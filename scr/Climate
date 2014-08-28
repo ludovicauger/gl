@@ -55,8 +55,12 @@ MONTHS=""
 
 echo $MONTHS
 
+#############################################################
+
 function convert2fa {
+
   # Generate Const.Clim.sfx
+
   MM_MAIN=`mandtg -month $DTG`
   ln -sf $LCLIMDIR/m$MM_MAIN      .
   ln -sf $LCLIMDIR/PGD.lfi        .
@@ -77,9 +81,59 @@ function convert2fa {
   fi
 }
 
+#############################################################
+
+function fix_pgd_oro {
+
+ #
+ # Ensure consistency in orography between the atmosphere and surfex
+ # Read gribpoint orography from the atmosphaeric file
+ # and insert it in the PGD.lfi file.
+ #
+
+ [ -s Const.Clim.$MM ] || ln -sf $LCLIMDIR/m$MM Const.Clim.$MM
+ ln -sf $LCLIMDIR/PGD_prel.lfi .
+
+cat > namgl << EOF
+&naminterp
+ INPUT_FORMAT='FA'
+ OUTPUT_FORMAT='memory',
+ INFILE='Const.Clim.${MM}'
+ READKEY(1:1)%FANAME='SURFGEOPOTENTIEL',
+ ISTOP=-$EZONE,
+ JSTOP=-$EZONE,
+/
+&naminterp
+ OUTPUT_FORMAT='FIXZS',
+ INPUT_FORMAT='lfi'
+ INFILE='PGD_prel.lfi'
+/
+&naminterp
+ INPUT_FORMAT='memory'
+ OUTPUT_FORMAT='lfi',
+ OUTFILE='PGD'
+/
+EOF
+
+env | grep GRIB
+
+ $BINDIR/gl_grib_api -n namgl || exit 1
+
+ mv PGD.lfi $LCLIMDIR/PGD.lfi
+
+
+ # Recreate  Const.Clim.sfx to be used in the forecast model
+ rm -f  $LCLIMDIR/Const.Clim.sfx
+ convert2fa
+
+}
+
+#############################################################
+
 if [ "$MONTHS" = "" ]
 then
  if [ "$SURFACE" == "surfex" ]; then
+   [ -f $LCLIMDIR/PGD.lfi ]  || fix_pgd_oro
    [ -f $LCLIMDIR/Const.Clim.sfx ] || convert2fa
  fi
  echo "Climate file(s) found... exit Climate"
@@ -438,7 +492,7 @@ gunzip rel_GL.Z
 for MM in $MONTHS
 do
 
-  mv  Const.Clim.${MM}  Const.Clim
+  mv Const.Clim.${MM} Const.Clim
 
   ln -sf ${cdb2}/veg${MM}_GL  veg_GL
   ln -sf ${cdb2}/lai${MM}_GL  lai_GL
@@ -527,45 +581,7 @@ done
 
 
 if [ $SURFACE == "surfex" -a ! -s $LCLIMDIR/PGD.lfi ] ; then
-
- #
- # Ensure consistency in orography between the atmosphere and surfex
- # Read gribpoint orography from the atmosphaeric file
- # and insert it in the PGD.lfi file.
- #
-
- ln -s $LCLIMDIR/PGD_prel.lfi .
-
-cat > namgl << EOF
-&naminterp
- INPUT_FORMAT='FA'
- OUTPUT_FORMAT='memory',
- INFILE='Const.Clim.${MM}'
- READKEY(1:1)%NAME='SURFGEOPOTENTIEL',
- ISTOP=-$EZONE,
- JSTOP=-$EZONE,
-/
-&naminterp
- OUTPUT_FORMAT='FIXZS',
- INPUT_FORMAT='lfi'
- INFILE='PGD_prel.lfi'
-/
-&naminterp
- INPUT_FORMAT='memory'
- OUTPUT_FORMAT='lfi',
- OUTFILE='PGD'
-/
-EOF
-
- $BINDIR/gl -n namgl || exit 1
-
- mv PGD.lfi $LCLIMDIR/PGD.lfi
-
-
- # Recreate  Const.Clim.sfx to be used in the forecast model
- rm -f  $LCLIMDIR/Const.Clim.sfx
- convert2fa
-
+  fix_pgd_oro || exit
 fi
 
 # Archive climate data

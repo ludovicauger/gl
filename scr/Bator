@@ -62,7 +62,7 @@ cp "${HM_LIB}"/nam/LISTE_LOC ./LISTE_LOC || \
 # White list for GPS
 ln -sf "${HM_LIB}"/nam/list.gpssol.11 list_gpssol
 
-"$BINDIR"/domain_prop "$CLIMDIR"/m"$MM" -f -LOW_LEFT > "$WRK"/foo$$ || exit
+"$BINDIR"/domain_prop_grib_api "$CLIMDIR"/m"$MM" -f -LOW_LEFT > "$WRK"/foo$$ || exit
 export LON1=$( tail -2 "$WRK"/foo$$ | head -1 | sed 's/ //g' )
 export LAT1=$( tail -1 "$WRK"/foo$$ | head -1 | sed 's/ //g' )
 

@@ -1,5 +1,5 @@
 #
-# HARMONIE system configuration for ecgate and c2a
+# HARMONIE system configuration for ecgb and c2a
 #
 
 # 1.  Identify and describe your system
@@ -65,7 +65,7 @@ if [ $HOST0_COMP = ecgb ]; then
   module load python/2.7.3-02
   module load ecaccess/4.0.2
   module load mode/64
-  module load grib_api/1.10.0
+  module load grib_api/1.11.0
   module load perl/5.16.3-01
 
   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
@@ -89,7 +89,7 @@ else
    module load pesslsmp/3.3
    module load emos/381
    module load jasper/1.900.1
-   module load grib_api/1.9.16
+   module load grib_api/1.11.0
    module load nag/23
    module load eclib/2008
    module load perl/5.14.2_64m
@@ -104,7 +104,7 @@ else
 
 fi
 
-export PRECOMPILED=/scratch/ms/spsehlam/hlam/common_rootpack/trunk_precompiled
+export PRECOMPILED=
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
 # built on top of PRECOMPILED's compiled binaries.
@@ -173,7 +173,8 @@ SMSFLAGDIR=`echo $HOME | sed "s/home/$hostc\/perm/"`/HARMONIE/$EXP
 
 # 6.6 GRIB API
 
-export GRIB_SAMPLES_PATH=/usr/local/lib/metaps/lib/grib_api/1.8.4/ifs_samples/grib1
+export GRIB_SAMPLES_PATH=/usr/local/lib/metaps/lib/grib_api/$GRIB_API_VERSION/ifs_samples/grib1
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:/usr/local/lib/metaps/lib/grib_api/$GRIB_API_VERSION/share/definitions
 
 
 # 6.8 GMKPACK
@@ -200,7 +201,7 @@ HM_COMDAT=$HM_DATA/..
 
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
-export RSYNC_EXCLUDE='--exclude=.svn --exclude=Precompiled --exclude=ecgate/ --exclude=ecgb/'
+export RSYNC_EXCLUDE="--exclude=.svn --exclude=Precompiled --exclude=ecgate/ --exclude=ecgb/ --exclude=$HM_REV/config-sh/hm_rev"
 export SVN=/usr/bin/svn
 
 #export PERM=/perm/ms/$GROUP/$USER

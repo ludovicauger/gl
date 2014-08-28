@@ -30,7 +30,7 @@ OUTFILE=ECMWF_CANARI_SST_SIC
 ln -sf $CLIMDIR/m$MM climate_aladin
 
 # Run the interpolation
-$MPPGL $BINDIR/gl_grib_api -sst $INFILE -o $OUTFILE || exit
+$MPPGL $BINDIR/gl_grib_api -sst $HOST_MODEL $INFILE -o $OUTFILE || exit
 
 # Archive
 cp $OUTFILE $ARCHIVE/${OUTFILE}_${YY}${MM}${DD}_${HH}

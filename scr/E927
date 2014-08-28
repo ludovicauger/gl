@@ -61,7 +61,7 @@ NAMELIST=$WRK/$WDIR/namelist_e927
 Get_namelist e927 $NAMELIST
 
 # Check if Q input is in gridpoint or spectral space
-if [ $( $BINDIR/domain_prop -f -QCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
+if [ $( $BINDIR/domain_prop_grib_api -f -QCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
    YQ_NL_LGP='.FALSE.'
    YQ_NL_LSP='.TRUE.'
    LSPRT='.FALSE.'
@@ -72,7 +72,7 @@ else
 fi
 
 # Check if input field is NH
-if [ $( $BINDIR/domain_prop -f -NHCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
+if [ $( $BINDIR/domain_prop_grib_api -f -NHCHECK ICMSH${CNMEXP}INIT ) -eq 1 ] ; then
    LNHDYN='.TRUE.'
 else
    LNHDYN='.FALSE.'
@@ -80,7 +80,7 @@ fi
 
 # NAMPAR
 if [ $VLEV = BOUNDARIES ] ; then
- export BDNLEV=$( $BINDIR/domain_prop ICMSH${CNMEXP}INIT -f -NLEV | tail -1 )
+ export BDNLEV=$( $BINDIR/domain_prop_grib_api ICMSH${CNMEXP}INIT -f -NLEV | tail -1 )
 fi
   NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV )
 NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )

@@ -1,5 +1,5 @@
 #
-# HARMONIE system configuration for ecgate and cca
+# HARMONIE system configuration for ecgb and cca
 #
 
 # 1.  Identify and describe your system
@@ -65,7 +65,7 @@ if [ $HOST0_COMP = ecgb ]; then
   module load python/2.7.3-02
   module load ecaccess/4.0.2
   module load mode/64
-  module load grib_api/1.10.0
+  module load grib_api/1.11.0
   module load perl/5.16.3-01
 
   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
@@ -167,7 +167,8 @@ SMSFLAGDIRH1=`echo $HOME | sed "s/home/perm/"`/HARMONIE/$EXP
 
 # 6.6 GRIB API
 
-export GRIB_SAMPLES_PATH=/usr/local/lib/metaps/lib/grib_api/1.8.4/ifs_samples/grib1
+export GRIB_SAMPLES_PATH=$GRIB_API_DIR/ifs_samples/grib1
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API_DIR/share/grib_api/definitions
 
 
 # 6.8 GMKPACK

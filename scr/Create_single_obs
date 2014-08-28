@@ -21,8 +21,8 @@ OUTDIR=$1
 FG=$WRK/first_guess
 
 # Get the domain centre point
-LAT=$( $BINDIR/domain_prop -4JB $FG -f | grep ELATC | cut -d"=" -f2  | sed 's/ //g' )
-LON=$( $BINDIR/domain_prop -4JB $FG -f | grep ELONC | cut -d"=" -f2  | sed 's/ //g' )
+LAT=$( $BINDIR/domain_prop_grib_api -4JB $FG -f | grep ELATC | cut -d"=" -f2  | sed 's/ //g' )
+LON=$( $BINDIR/domain_prop_grib_api -4JB $FG -f | grep ELONC | cut -d"=" -f2  | sed 's/ //g' )
 
 # Extract temperature at 500hPa in the centre of the domain
 cat > namgpt << EOF

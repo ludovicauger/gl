@@ -75,25 +75,25 @@ if [ ! "$HM_DATA" = "" ] ; then
 
    cat > namefld << EOF
 &naminterp
- readkey%ppp = 001,011,
- readkey%lll = 000,002,
- readkey%ttt = 105,105,
+ readkey%shortname = 'pres','t',
+ readkey%level     = 000,002,
+ readkey%levtype   = 'heightAboveGround','heightAboveGround',
 /
 EOF
 
    cat > namefld_an << EOF
 &naminterp
- readkey%ppp = 001,
- readkey%lll = 000,
- readkey%ttt = 105,
+ readkey%shortname = 'pres',
+ readkey%level     = 000,
+ readkey%levtype   = 'heightAboveGround',
 /
 EOF
 
    cat > namefld_sfc << EOF
 &naminterp
- readkey%ppp = 011,
- readkey%lll = 002,
- readkey%ttt = 105,
+ readkey%shortname = 't',
+ readkey%level     = 002,
+ readkey%levtype   = 'heightAboveGround',
 /
 EOF
 
@@ -192,10 +192,10 @@ if [ $FORCE = "yes" -o ! -s $ARCHIVE/fld_an_${DTG}+000$POST ] ; then
 
    fetch_file $AN_FILE
    [[ -s $AN_FILE ]] && \
-   $MPPGL $BINDIR/gl $FILE_FLAG -n namefld_an   $AN_FILE -o fld_an_${DTG}+000$POST
+   $MPPGL $BINDIR/gl_grib_api $FILE_FLAG -n namefld_an   $AN_FILE -o fld_an_${DTG}+000$POST
 
    if [ -s $SFC_FILE ] ; then
-      $MPPGL $BINDIR/gl $FILE_FLAG -n namefld_sfc $SFC_FILE -o sfc_file
+      $MPPGL $BINDIR/gl_grib_api $FILE_FLAG -n namefld_sfc $SFC_FILE -o sfc_file
       cat sfc_file >> fld_an_${DTG}+000$POST
    fi 
 
@@ -210,7 +210,7 @@ for LL in $FLDVER_HOURS ; do
       FILE=$( echo $FC_FILE | sed "s/@LLL@/$LLL/g" )
       fetch_file $FILE
       if [ -s $FILE ] ; then
-         $MPPGL $BINDIR/gl $FILE_FLAG -n namefld -o fld_fc_${DTG}+${LLL}$POST $FILE
+         $MPPGL $BINDIR/gl_grib_api $FILE_FLAG -n namefld -o fld_fc_${DTG}+${LLL}$POST $FILE
       fi 
    fi 
 

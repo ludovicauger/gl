@@ -42,7 +42,7 @@ else
   #
   # Create namelist for physical domain
   #
-  $BINDIR/domain_prop -f $CLIMDIR/m$FORCING_MM -4JB > domain.txt
+  $BINDIR/domain_prop_grib_api -f $CLIMDIR/m$FORCING_MM -4JB > domain.txt
   NDLON=`grep NDLON domain.txt | cut -d"=" -f2  | sed 's/ //g'`
   NDLON=$(( $NDLON - $EZONE ))
   NDLAT=`grep NDLAT domain.txt | cut -d"=" -f2  | sed 's/ //g'`

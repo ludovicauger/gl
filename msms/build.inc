@@ -16,6 +16,7 @@ if ( $ENV{MAKEUP} eq 'yes' )
   if ( $ENV{HOST1} )
          task Make_monitor_no_obsmon
          task Make_gl_simple
+         task Make_gl_grib_api_simple
   endif
          task Make_gl_grib_api
             trigger ( ../Makeup == complete )
@@ -55,6 +56,7 @@ else
   if( $ENV{HOST1} )
          task Make_monitor_no_obsmon
          task Make_gl_simple
+         task Make_gl_grib_api_simple
   endif
       endfamily # Utilities
 endif

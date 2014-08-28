@@ -24,9 +24,7 @@ else
 fi
 
 
-YY=$( mandtg -year  $DTG )
-MM=$( mandtg -month $DTG )
-DD=$( mandtg -day   $DTG )
+DATE=$( mandtg -date  $DTG )
 HH=$( mandtg -hour  $DTG )
 
 # 
@@ -76,12 +74,9 @@ fi
 # Namelist for surfex
 cat > namelist_makegrib${MG}_sfx << EOF
 &naminterp
- outkey%yy=$YY,
- outkey%mm=$MM,
- outkey%dd=$DD,
- outkey%hh=$HH,
- outkey%mn=00,
- outkey%ff=$FF,
+ outkey%date=$DATE,
+ outkey%time=${HH}00,
+ outkey%endstep=$FF,
  time_unit=$time_unit
 /
 EOF
@@ -89,17 +84,14 @@ EOF
 # Upper air 
 cat > namelist_makegrib${MG} << EOF
 &naminterp
- outkey%yy=$YY,
- outkey%mm=$MM,
- outkey%dd=$DD,
- outkey%hh=$HH,
- outkey%mn=00,
- outkey%ff=$FF,
+ outkey%date=$DATE,
+ outkey%time=${HH}00,
+ outkey%endstep=$FF,
  time_unit=$time_unit
- pppkey(1:3)%ppp =   1, 61,184
- pppkey(1:3)%ttt = 103,105,105,
- pppkey(1:3)%lll =   0,  0,  0,
- pppkey(1:3)%tri =   0,  4,  4,
+ pppkey(1:3)%shortname = 'pres','tp','tpsolid',
+ pppkey(1:3)%levtype   = 'heightAboveSea','heightAboveGround','heightAboveGround'
+ pppkey(1:3)%level     =   0,  0,  0,
+ pppkey(1:3)%tri       =   0,  4,  4,
  skipsurfex = .TRUE.,
  fstart(15) = $fstart,
  fstart(16) = $fstart,
@@ -137,14 +129,15 @@ cat >> namelist_rcr << EOF
  input_format='MEMORY'
  output_format='GRIB'
  outfile='${2}_rcr'
- pppkey%ppp = 001,011,033,034,052,071,
- pppkey%lll = 000,002,010,010,002,000,
- pppkey%ttt = 103,105,105,105,105,105,
+ pppkey(1:5)%shortname = 'pres','t','u','v','r','tcc',
+ pppkey(1:5)%level     =   0,  2, 10,10,2,0
+ pppkey(1:5)%levtype   = 'heightAboveSea','heightAboveGround','heightAboveGround',
+                         'heightAboveGround','heightAboveGround',
  lwrite_pponly =T,
 /
 EOF
 
-  $MPPGL $BINDIR/gl -p $1 -n namelist_rcr || exit
+  $MPPGL $BINDIR/gl_grib_api -p $1 -n namelist_rcr || exit
 
 else
 
@@ -153,7 +146,7 @@ else
   # Faster and less memory demanding
   #
 
-  $MPPGL $BINDIR/gl -p $1 -o $2 -n namelist_makegrib${MG} || exit
+  $MPPGL $BINDIR/gl_grib_api -p $1 -o $2 -n namelist_makegrib${MG} || exit
 
 fi
 
@@ -163,17 +156,14 @@ fi
 # Namelist for post-processed files
 cat > namelist_makegrib${MG}_pf << EOF
 &naminterp
- outkey%yy=$YY,
- outkey%mm=$MM,
- outkey%dd=$DD,
- outkey%hh=$HH,
- outkey%mn=00,
- outkey%ff=$FF,
+ outkey%date=$DATE,
+ outkey%time=${HH}00,
+ outkey%endstep=$FF,
  time_unit=$time_unit
- pppkey(1:2)%ppp =  61,184,
- pppkey(1:2)%ttt = 105,105,
- pppkey(1:2)%lll =   0,  0,
- pppkey(1:2)%tri =   4,  4,
+ pppkey(1:2)%shortname = 'tp','tpsolid',
+ pppkey(1:2)%levtype   = 'heightAboveGround','heightAboveGround'
+ pppkey(1:2)%level     =   0,  0,
+ pppkey(1:2)%tri       =   4,  4,
  fstart(15) = $fstart,
  fstart(16) = $fstart,
  fstart(162) = $fstart,
@@ -219,7 +209,7 @@ if [ $GTYPE = "ana" ] ; then
         else
           rcr_gl $ARCHIVE/ICMSHANAL+0000 $ARCHIVE/sa${DTG}+${FG}grib || exit
           if [ "$ANASURF" != "CANARI" ]; then
-            $MPPGL $BINDIR/gl -p $ARCHIVE/PREP.$suffix -o $ARCHIVE/sa${DTG}+${FG}grib_sfx -s -n namelist_makegrib${MG}_sfx || exit
+            $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/PREP.$suffix -o $ARCHIVE/sa${DTG}+${FG}grib_sfx -s -n namelist_makegrib${MG}_sfx || exit
           fi
         fi
       fi
@@ -228,16 +218,16 @@ if [ $GTYPE = "ana" ] ; then
       if [ $DTG != $DTGBEG ]; then
         if [ $ANAATMO == "4DVAR" ] || [ $ANAATMO == "3DVAR" ]; then
           if [ $ANAATMO == "4DVAR" ] ; then
-            $MPPGL $BINDIR/gl -p $ARCHIVE/an -o $ARCHIVE/an${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
+            $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/an -o $ARCHIVE/an${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
             # Exclude the duplicated orography
             sed -e "s/\//exclkey%name = 'SPECSURFGEOPOTEN', \//" namelist_makegrib${MG} > foo
-            $MPPGL $BINDIR/gl -p $ARCHIVE/an_begwin -o $ARCHIVE/ba${DTG}+${FG}grib -s -n foo || exit
+            $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/an_begwin -o $ARCHIVE/ba${DTG}+${FG}grib -s -n foo || exit
           else 
-            $MPPGL $BINDIR/gl -p $ARCHIVE/MXMIN1999+0000 -o $ARCHIVE/an${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
+            $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/MXMIN1999+0000 -o $ARCHIVE/an${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
             rcr_gl $ARCHIVE/ANAB1999+0000 $ARCHIVE/ba${DTG}+${FG}grib || exit 
           fi
         elif [ $ANAATMO = "blending" ]; then
-          $MPPGL $BINDIR/gl -p $ARCHIVE/blended_first_guess -o $ARCHIVE/ba${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
+          $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/blended_first_guess -o $ARCHIVE/ba${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
         fi
       fi
     fi
@@ -253,7 +243,7 @@ elif [ $GTYPE = "his" ] ; then
 elif [ $GTYPE = "fp" ] ; then
   A=PF${CNMEXP}${DOMAIN}+$FFFF     # Atmospheric file
   G=fc${DTG}+${FG}grib_fp          # Atmospheric GRIB file
-  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
+  $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
 
 # Historic SURFEX files
 elif [ $GTYPE = "sfx" ] ; then
@@ -263,14 +253,14 @@ elif [ $GTYPE = "sfx" ] ; then
     S=ICMSH${CNMEXP}+$FFFF.sfx
   fi
   GSFX=fc${DTG}+${FG}grib_sfx      # Surfex GRIB file
-  $MPPGL $BINDIR/gl -p $ARCHIVE/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}_sfx  || exit
+  $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}_sfx  || exit
 
 # All other files assumed to be Fullpos post-processed files
 else
   regfile="$WRK/registry_postpp_makegrib"
   A=PF${CNMEXP}000+${FFFF}${GTYPE} # Atmospheric file
   G=fc${DTG}+${FG}grib_${GTYPE}    # Atmospheric GRIB file
-  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
+  $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
 fi
 rm -f namelist_makegrib${MG}
 

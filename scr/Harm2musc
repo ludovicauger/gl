@@ -52,50 +52,51 @@ cat > naminterp_fa <<EOF
   OUTGEO%DLON       =   $GSIZE,
   OUTGEO%DLAT       =   $GSIZE,
   OUTGEO%NLAT       =   1,
-  OUTGEO%PROJECTION =   0,
-  ORDER             =   0
+  OUTGEO%GRIDTYPE =   'regular_ll',
+  ORDER             = 0
   LINTERP_FIELD     = F,
   GPLAT          = $LAT0,
   GPLON          = $LON0,
-  READKEY(1:14)%name  = 'SPECSURFGEOPOTEN', 'SURFPRESSION',
+  READKEY(1:14)%faname= 'SPECSURFGEOPOTEN', 'SURFPRESSION',
                        'SNNNWIND.U.PHYS',  'SNNNWIND.V.PHYS',
                        'SNNNTEMPERATURE',  'SNNNHUMI.SPECIFI',
                        'SNNNPRESS.DEPART', 'SNNNVERTIC.DIVER'
                        'SNNNLIQUID_WATER', 'SNNNSOLID_WATER',
                        'SNNNSNOW',         'SNNNRAIN',
                        'SNNNGRAUPEL',      'SNNNTKE',
-  READKEY(1:14)%lll  = 000,000,
+  READKEY(1:14)%level  = 000,000,
                        -1,-1,
                        -1,-1,
                        -1,-1,
                        -1,-1,
                        -1,-1,
                        -1,-1,
-  READKEY(1:14)%ttt  = 105,105,
-                       109,109,
-                       109,109,
-                       109,109,
-                       109,109,
-                       109,109,
-                       109,109,
+  READKEY(1:14)%levtype  = 'heightAboveGround','heightAboveGround',
+                       'hybrid','hybrid',
+                       'hybrid','hybrid',
+                       'hybrid','hybrid',
+                       'hybrid','hybrid',
+                       'hybrid','hybrid',
+                       'hybrid','hybrid',
   READKEY(1:14)%nnn  =   1,  1,  1,  1,  1, 
                          0,  1,  1,
                          0,  0,  0,
                          0,  0,  0,
-  PPPKEY%name = '#','SNNNFORC001','SNNNFORC002','SNNNFORC003'
-  PPPKEY%ttt = 109,109,109,109,
-  PPPKEY%lll = -1,-1,-1,-1,
-  PPPKEY%ppp = 32,-1,-1,-1,
-  PPPKEY%nnn = 0,0,0,0,
-  PPPKEY%lwrite = F,T,T,T,
-  IFORCE     = 011,051,032,
+  PPPKEY(1:4)%shortname  = 'ws','#','#','#',
+  PPPKEY(1:4)%faname  = '#','SNNNFORC001','SNNNFORC002','SNNNFORC003'
+  PPPKEY(1:4)%levtype = 'hybrid','hybrid','hybrid','hybrid',
+  PPPKEY(1:4)%level   = -1,-1,-1,-1,
+  PPPKEY(1:4)%pid     = 32,-1,-1,-1,
+  PPPKEY(1:4)%nnn     = 0,0,0,0,
+  PPPKEY(1:4)%lwrite  = F,T,T,T,
+  IFORCE              = 11,51,32,
 EOF
 
 case $PHYSICS in
 
  arome)
 cat >> naminterp_fa << EOF
-  READKEY(15:24)%name  = 
+  READKEY(15:24)%faname  = 
     'SURFAEROS.SEA   ',
     'SURFAEROS.LAND  ',
     'SURFAEROS.SOOT  ',
@@ -106,13 +107,14 @@ cat >> naminterp_fa << EOF
     'SURFTEMPERATURE',
     'SURFRESERV.NEIGE',
     'SURFIND.TERREMER ',
+  READKEY(15:24)%nnn = 0,0,0,0,0,0,0,0,0,0,
 EOF
  
  ;;
  alaro)
 
 cat >> naminterp_fa << EOF
-  READKEY(15:51)%name  = 
+  READKEY(15:51)%faname  = 
     'SURFAEROS.SEA   ',
     'SURFAEROS.LAND  ',
     'SURFAEROS.SOOT  ',
@@ -149,6 +151,10 @@ cat >> naminterp_fa << EOF
     'SURFIND.FOLIAIRE'
     'SURFRES.EVAPOTRA'
     'SURFGZ0.THERM',
+  READKEY(15:51)%nnn = 0,0,0,0,0,0,0,0,0,0,
+                       0,0,0,0,0,0,0,0,0,0,
+                       0,0,0,0,0,0,0,0,0,0,
+                       0,0,0,0,0,0,0,
 EOF
  ;;
  *)
@@ -180,10 +186,32 @@ EOF
 
 Cat_logs naminterp_fa naminterp_lfi
 
-$BINDIR/gl -l -n naminterp_fa  $INDIR/ICMSHHARM+0006    -o MUSC.fa  || exit
+$BINDIR/gl_grib_api -l -n naminterp_fa $INDIR/ICMSHHARM+0006 -o MUSC.fa  || exit
 
-cp MUSC.fa $ARCHIVE/.
-mv MUSC.fa $WRK/.
+
+cat > naminterp_atm_ascii << EOF
+&NAMINTERP
+  OUTPUT_FORMAT     = 'MUSC_ATM_ASCII',
+  INPUT_FORMAT      = 'FA',
+  OUTGEO%GRIDTYPE   = '#',
+/
+EOF
+
+$BINDIR/gl_grib_api -l -n naminterp_atm_ascii MUSC.fa -o MUSC.ascii -igd || exit
+
+# Generate MUSC FA file from the MUSC ASCII file
+cat > naminterp_atm_ascii_2_fa << EOF
+&NAMINTERP
+  OUTPUT_FORMAT     = 'MUSC_FORCING_FA',
+  INPUT_FORMAT      = 'MUSC_ATM_ASCII',
+  OUTGEO%GRIDTYPE =  '#',
+/
+EOF
+
+$BINDIR/gl_grib_api -n naminterp_atm_ascii_2_fa MUSC.ascii -o MUSC.fa.ascii.fa -igd || exit
+
+cp MUSC.* $ARCHIVE/.
+mv MUSC.* $WRK/.
 
 
 # Generate the SURFEX initial file if applicable
@@ -207,7 +235,7 @@ cat > naminterp_lfi <<EOF
   OUTGEO%NLEV       =  -1,
   OUTGEO%DLON       =   $GSIZE,
   OUTGEO%DLAT       =   $GSIZE,
-  OUTGEO%PROJECTION =   0,
+  OUTGEO%GRIDTYPE   =   'regular_ll',
   OUTGEO%ARAKAWA    =  'A',
   ORDER             =   0
   LINTERP_FIELD     = F,
@@ -219,12 +247,12 @@ EOF
   Cat_logs naminterp_lfi
 
   # Create the initial file
-  $BINDIR/gl -l -n naminterp_lfi $LFI_INFILE -o MUSC || exit
+  $BINDIR/gl_grib_api -l -n naminterp_lfi $LFI_INFILE -o MUSC || exit
   cp MUSC.lfi $ARCHIVE/.
   mv MUSC.lfi $WRK/.
 
   # Create a 1D PGD file required for the forecast
-  $BINDIR/gl -l -n naminterp_lfi $BDCLIM/PGD.lfi -o PGD || exit
+  $BINDIR/gl_grib_api -l -n naminterp_lfi $BDCLIM/PGD.lfi -o PGD || exit
   cp PGD.lfi $ARCHIVE/MUSC_PGD.lfi
   mv PGD.lfi $WRK/.
 
