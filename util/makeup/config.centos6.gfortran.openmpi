@@ -16,7 +16,7 @@ FOPT=-O0 -fbacktrace -fno-second-underscore -Wall -pedantic-errors -pedantic -fi
 COPT=-O0 -rdynamic
 
 CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -D_RTTOV_DO_DISTRIBCOEF 
-FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -D_RTTOV_DO_DISTRIBCOEF -DLFI=lfi -DFA=fa -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DUSE_HDF5
+FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -D_RTTOV_DO_DISTRIBCOEF -DLFI=lfi -DFA=fa -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DUSE_HDF5 -DODB_MONITOR
 
 CC=mpicc -g 
 CCFLAGS=$(COPT) $(CDEFS)
@@ -38,10 +38,10 @@ MPIDIR=/usr/lib64/openmpi
 NETCDFINC=/usr/include
 NETCDFLIB=-L/usr/lib64 -lnetcdf 
 
-INCLDIRS=-I/usr/lib64/gfortran/modules/
+INCLDIRS=-I/usr/lib64/gfortran/modules/ -I$(HM_LIB)/util/sqlite3/flibs/
 
 # External modules ( grib_api,netcdf), here we use the internal grib_api
-EXTMODS=netcdf,hdf5
+EXTMODS=netcdf,hdf5,sqlite
 
 SYSLIBS=-llapack -lblas -lnetcdf -lnetcdff -lhdf5_fortran -lhdf5
 
