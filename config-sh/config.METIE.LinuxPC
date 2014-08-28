@@ -32,6 +32,7 @@ module purge
 
 # Load OpenMPI module
 module load openmpi-x86_64
+module load metlib/odbapi/0.9.31-gnu
 
 # Check modules
 module list
@@ -90,7 +91,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB/src/odb/scripts:$HM_LIB:$GMKROOT/util:$PATH
 
 # Utilities
 
