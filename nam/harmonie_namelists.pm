@@ -557,7 +557,7 @@
   'NPRINTFR' => '10000,',
   'NPTP' => '1,',
   'VSIGQSAT' => '0.02,',
-  'LOCND2=.TRUE.,
+  'LOCND2'   => '.TRUE.',
  },
  NAMPHY=>{
   'LAERODES' => '.TRUE.,',
