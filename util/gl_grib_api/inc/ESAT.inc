@@ -22,14 +22,14 @@ c-------------------------------------------------------------------
      +   ,zc6e=0.378_jprb
      +)
       real(kind=jprb) esat,tt
-c     real(kind=jprb) esatw,desdtw,esati,desdti,desdt
+      real(kind=jprb) esatw,desdtw,esati,desdti,desdt
 c
       esat(tt)=estab(nint(xndegr*tt))
-c     desdt(tt)=destab(nint(xndegr*tt))
-c     esatw(tt)=estabw(nint(xndegr*tt))
-c     desdtw(tt)=destabw(nint(xndegr*tt))
-c     esati(tt)=estabi(nint(xndegr*tt))
-c     desdti(tt)=destabi(nint(xndegr*tt))
+      desdt(tt)=destab(nint(xndegr*tt))
+      esatw(tt)=estabw(nint(xndegr*tt))
+      desdtw(tt)=destabw(nint(xndegr*tt))
+      esati(tt)=estabi(nint(xndegr*tt))
+      desdti(tt)=destabi(nint(xndegr*tt))
 c     ------------------------------------------------------------
 c     Definition of function 'pecor(pp,tt)'
 c     The function is intended for handling

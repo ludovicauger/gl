@@ -553,7 +553,7 @@ C
             PTEC(JHOR-JSUB,JLEV) = TEC(JHOR,JLEV)*
      X           (REFPRE/PEC(JHOR-JSUB,JLEV))**(RAIR/CPAIR)
             RHEC(JHOR-JSUB,JLEV)=1.0E-05_jprb
-            QSAT = EPSILO*ESAT(MAX(TEC(JHOR,JLEV),100.0_jprb))/
+            QSAT = EPSILO*ESATW(MAX(TEC(JHOR,JLEV),100.0_jprb))/
      X           PEC(JHOR-JSUB,JLEV)
             IF (QSAT .GT. 1.0E-05_jprb) RHEC(JHOR-JSUB,JLEV)=
      X        MAX(MIN(QEC(JHOR,JLEV)/QSAT,1._jprb),RHEC(JHOR-JSUB,JLEV))
@@ -815,7 +815,7 @@ C
 C
          DO JLEV=NLEV,2,-1
             DO JHOR=JSTART,JSTOP
-               QSAT = EPSILO*ESAT(T(JHOR,JLEV))/PETA(JHOR-JSUB,JLEV)
+               QSAT = EPSILO*ESATW(T(JHOR,JLEV))/PETA(JHOR-JSUB,JLEV)
                Q(JHOR,JLEV) = RH(JHOR-JSUB,JLEV)*QSAT
                FI(JHOR-JSUB,JLEV) = FI(JHOR-JSUB,JLEV+1) +
      X              RAIR*(1._jprb+EPSM1I*Q(JHOR,JLEV))*T(JHOR,JLEV)*
@@ -861,7 +861,7 @@ C
       DO JLEV=1,NLEV
          DO JHOR=JSTART,JSTOP
             PETA(JHOR-JSUB,JLEV) =  AF(JLEV) + BF(JLEV)*PS(JHOR)
-            QSAT = EPSILO*ESAT(T(JHOR,JLEV))/PETA(JHOR-JSUB,JLEV)
+            QSAT = EPSILO*ESATW(T(JHOR,JLEV))/PETA(JHOR-JSUB,JLEV)
             Q(JHOR,JLEV) = RH(JHOR-JSUB,JLEV)*QSAT
          ENDDO
       ENDDO
