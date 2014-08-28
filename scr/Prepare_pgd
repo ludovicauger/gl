@@ -7,7 +7,7 @@ cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
-trap "Trapbody $WDIR ; exit 1" 0
+trap "Trapbody $WDIR $1 ; exit 1" 0
 
 #  Building of the surfex climate file for 
 #  the requested domain
@@ -150,7 +150,7 @@ $MPPGL $BINDIR/PGD || exit
 
 if [[ ! -s $CPGDFILE.$TYPE ]]
 then
- echo "Surfex climate file (PGD.$TYPE) generation failed... exit Prepare_pgd"
+ echo "Surfex climate file ($CPGDFILE.$TYPE) generation failed... exit Prepare_pgd"
  exit 1
 fi 
 
