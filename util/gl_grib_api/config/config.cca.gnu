@@ -1,5 +1,5 @@
 # Config file for gl using grib_api
-ARCH=cca
+ARCH=cca.gnu
 
 # CPP
 MACHINECPP :=
@@ -35,9 +35,14 @@ RMDIR   := rmdir
 #
 
 ALADINFLAG := -DALADIN
-MAKEUP ?= yes
 
 ifeq ($(ALADINFLAG),-DALADIN)
+
+# Some default settings for environment variables
+MAKEUP     ?= yes
+
+GRIB_API_LIB ?=-L/usr/local/lib/metaps/lib/grib_api/$(GRIB_API_VERSION)/lib -lgrib_api_f90 -lgrib_api -L/usr/local/apps/jasper/1.900.0/LP64/lib -ljasper -lm
+GRIB_API_INCLUDE ?=-I/usr/local/lib/metaps/lib/grib_api/$(GRIB_API_VERSION)/include -I/usr/local/apps/jasper/1.900.0/LP64/include	
 
 ifeq ($(MAKEUP),yes)
 FAINC_PATH ?= $(HM_LIB)/$(ARCH)/lib/src
@@ -54,9 +59,9 @@ FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
                                 -I$(FAINC_PATH)/bip/interface \
                                 -I$(FAINC_PATH)/arp/namelist \
                                 -I$(FAINC_PATH)/odb/interface \
-                                -I$(FAINC_PATH)/.intfb/arp
+                                -I$(FAINC_PATH)/.intfb
 
-FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -lxrd -ltal -ltfl -lxla -larp -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -lxrd -ltal -ltfl -lxla -larp -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
 
 else
 
@@ -64,7 +69,8 @@ else
 AUXLIBS ?=
 EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpidummy $(NETCDF_LIB)
 
-FAPATH ?= 
+
+FAPATH     ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 

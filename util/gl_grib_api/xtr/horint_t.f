@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
       subroutine horint_t(nx,ny,nlev_t,
      x                    fip,ttp,tdp,rhp,
      x                    ddp,ffp,qqp,
@@ -99,10 +98,11 @@ c
       inside_obs = .false.
       inside_obs(1:nobs) = inside(:,1)
 
+      CALL clear_interpol
+
 c
 c
 c-------------------------------------------------------------------------------
 c
       return
       end
-#endif

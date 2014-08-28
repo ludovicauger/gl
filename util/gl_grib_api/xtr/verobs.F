@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
       subroutine verobs(luse_list,year,month,day,hour,
      x                  synop_win,temp_win,
      x                  n_dim_s,n_s,stnr_s,
@@ -30,7 +29,7 @@ c Input and output parameters
      x          td_s(n_dim_s),
      x          pp_s(n_dim_s),
      x          ps_s(n_dim_s),
-     x          rr_s(n_dim_s),
+     x          rr_s(5,n_dim_s),
      x         vis_s(n_dim_s),
      x         lat_s(n_dim_s),
      x         lon_s(n_dim_s),
@@ -64,7 +63,7 @@ c Local declarations
 
       integer(kind=jpim) stnr
 
-      real(kind=jprb) Ntotal,DD,FF,TT,TD,PP,PS,RR,FI,VIS,PRES,
+      real(kind=jprb) Ntotal,DD,FF,TT,TD,PP,PS,RR(5),FI,VIS,PRES,
      $     TMIN,TMAX,GWIND1,GWIND2,XWIND2
 
       character*16 filnam
@@ -116,11 +115,7 @@ c-------------------------------------------------------------------------------
 
 c Initialize constants etc.
 
-c#ifdef PREC32
-c     idimc = 4*idim
-c#else
       idimc = 8*idim
-c#endif
 
       zeps   = 0.001_jprb
       gravit = 9.80665_jprb
@@ -351,16 +346,16 @@ c-------------------------------------------------------------------------------
 
 c Extract reported values from SYNOP report
 
-	 if( lsynop ) then
+      if( lsynop ) then
 
-		Ntotal=-99
-		DD=-99
-		FF=-99
-		TT=-99
-		TD=-99
-		PP=-99
-		PS=-99
-		RR=-99
+          Ntotal=-99
+          DD=-99
+          FF=-99
+          TT=-99
+          TD=-99
+          PP=-99
+          PS=-99
+          RR(:)=-99
                 VIS=-99
                 TMIN=-99
                 TMAX=-99
@@ -368,107 +363,127 @@ c Extract reported values from SYNOP report
                 GWIND2=-99
                 XWIND2=-99
 
-		found_any = .false.
-		do j=12,ksup(5)
+          found_any = .false.
+          do j=12,ksup(5)
 
-		   if( values(j) .lt. 1.e+38_jprb ) then
+             if( values(j) .lt. 1.e+38_jprb ) then
 
-			  if( ntdexp(j) .eq. 11011 ) then
-				 found_any = .true.
-				 DD = values(j)
-			  endif
+                 if( ntdexp(j) .eq. 11011 ) then
+                     found_any = .true.
+                     DD = values(j)
+                 endif
 
-			  if( ntdexp(j) .eq. 11012 ) then
-				 found_any = .true.
-				 FF = values(j)
-			  endif
+                 if( ntdexp(j) .eq. 11012 ) then
+                     found_any = .true.
+                     FF = values(j)
+                 endif
 
-			  if( ntdexp(j) .eq. 12004 ) then
-				 found_any = .true.
-				 TT = values(j)
-			  endif
+                 if( ntdexp(j) .eq. 12004 ) then
+                     found_any = .true.
+                     TT = values(j)
+                 endif
 
-			  if( ntdexp(j) .eq. 12006 ) then
-				 found_any = .true.
-				 TD = values(j)
-			  endif
+                 if( ntdexp(j) .eq. 12006 ) then
+                     found_any = .true.
+                     TD = values(j)
+                 endif
 
-			  if( ntdexp(j) .eq. 10051 ) then
-				 found_any = .true.
-				 PP = values(j)/100._jprb
-			  endif
+                 if( ntdexp(j) .eq. 10051 ) then
+                     found_any = .true.
+                     PP = values(j)/100._jprb
+                 endif
 
-			  if( ntdexp(j) .eq. 10004 ) then
-				 found_any = .true.
-				 PS = values(j)/100._jprb
-			  endif
+                 if( ntdexp(j) .eq. 10004 ) then
+                     found_any = .true.
+                     PS = values(j)/100._jprb
+                 endif
 
-			  if( ntdexp(j) .eq. 20010 ) then
-				 found_any = .true.
-				 Ntotal = values(j)/12.5_jprb
-			  endif
+                 if( ntdexp(j) .eq. 20010 ) then
+                     found_any = .true.
+                     Ntotal = values(j)/12.5_jprb
+                 endif
 
-			  if( ntdexp(j) .eq. 20001 ) then
-				 found_any = .true.
-				 VIS = values(j)
-			  endif
+                 if( ntdexp(j) .eq. 20001 ) then
+                     found_any = .true.
+                     VIS = values(j)
+                 endif
 
-			  if( ntdexp(j) .eq. 13022 .and.
-     x                         mod(hour,12) .eq. 6 ) then
-				 found_any = .true.
-				 RR = values(j)
-			  end if
+                 if( ntdexp(j) .eq. 13019 ) then
+                     found_any = .true.
+                     rr(1) = values(j)
+                 end if
+
+                 if( ntdexp(j) .eq. 13020 ) then
+                     found_any = .true.
+                     rr(2) = values(j)
+                 end if
+
+                 if( ntdexp(j) .eq. 13021 ) then
+                     found_any = .true.
+                     rr(3) = values(j)
+                 end if
+
+                 if( ntdexp(j) .eq. 13022 .and.
+     x               mod(hour,12) .eq. 6 ) then
+                     found_any = .true.
+                     rr(4) = values(j)
+                 end if
+
+                 if( ntdexp(j) .eq. 13023 ) then
+                     found_any = .true.
+                     rr(5) = values(j)
+                 end if
 
 c Maximum temperature latest 12 hours
 
-			  if( ntdexp(j) .eq. 12014 ) then
-				 found_any = .true.
-				 TMAX = values(j)
-			  end if
+                 if( ntdexp(j) .eq. 12014 ) then
+                     found_any = .true.
+                     TMAX = values(j)
+                 end if
 
 c Minimum temperature latest 12 hours
 
-			  if( ntdexp(j) .eq. 12015 ) then
-				 found_any = .true.
-				 TMIN = values(j)
-			  end if
+                 if( ntdexp(j) .eq. 12015 ) then
+                     found_any = .true.
+                     TMIN = values(j)
+                 end if
 
 c highest wind gust speed during the latest 10 minutes
 
-			  if( ntdexp(j) .eq. 11233 ) then
-				 found_any = .true.
-				 GWIND1 = values(j)
-			  end if
+                 if( ntdexp(j) .eq. 11233 ) then
+                     found_any = .true.
+                     GWIND1 = values(j)
+                 end if
 
 C maximum wind gust speed
 
-			  if( ntdexp(j) .eq. 11041 ) then
-				 found_any = .true.
-				 GWIND2 = values(j)
-			  end if
+                 if( ntdexp(j) .eq. 11041 ) then
+                     found_any = .true.
+                     GWIND2 = values(j)
+                 end if
 
 C maximum 10 meter mean wind speed
 
-			  if( ntdexp(j) .eq. 11230 ) then
-				 found_any = .true.
-				 XWIND2 = values(j)
-			  end if
+                 if( ntdexp(j) .eq. 11230 ) then
+                     found_any = .true.
+                     XWIND2 = values(j)
+                 end if
 
-		   end if
+             end if
 
-		end do
+          end do
 
-		if ( found_any ) then
+          if ( found_any ) then
 
-		   i_bl = nint(values(1))
-		   i_nr = nint(values(2))
-		     stnr_s(j_stn) = 1000*i_bl + i_nr
-		      lat_s(j_stn) = values(9) 
-		      lon_s(j_stn) = values(10) 
-		   height_s(j_stn) = values(11) 
+             i_bl = nint(values(1))
+             i_nr = nint(values(2))
+               stnr_s(j_stn) = 1000*i_bl + i_nr
+                lat_s(j_stn) = values(9) 
+                lon_s(j_stn) = values(10) 
+             height_s(j_stn) = values(11) 
 
-	       if ( .false. ) then
-    		   write(6,*)'SECOND WMO:',stnr_s(j_stn)
+            if ( .false. ) then
+               write(6,*)'SECOND WMO:',stnr_s(j_stn)
                write(6,*)'DATE:',values(4:6)
                write(6,*)'TIME:',values(7:8)
                write(6,*)'LAT,LON:',values(9:10)
@@ -486,7 +501,12 @@ C maximum 10 meter mean wind speed
             if( TD .ne. -99  ) td_s(j_stn) = TD
             if( PP .ne. -99  ) pp_s(j_stn) = PP
             if( PS .ne. -99  ) ps_s(j_stn) = PS
-            if( RR .ne. -99  ) rr_s(j_stn) = RR
+            if( RR(1) .ne. -99  ) rr_s(1,j_stn) = RR(1)
+            if( RR(2) .ne. -99  ) rr_s(2,j_stn) = RR(2)
+            if( RR(3) .ne. -99  ) rr_s(3,j_stn) = RR(3)
+            if( RR(4) .ne. -99  ) rr_s(4,j_stn) = RR(4)
+            if( RR(5) .ne. -99  ) rr_s(5,j_stn) = RR(5)
+
             if( VIS .ne. -99 ) vis_s(j_stn) = VIS
 
             if( TMIN .ne. -99 ) tm_s (j_stn) = TMIN
@@ -553,6 +573,10 @@ c Extract reported values from TEMP report
                         if( fi .lt. 1.e+38_jprb .and. 
      x                      abs(fi+99) .gt. 0.1_jprb ) 
      x                          fi_t(j,j_stn) = fi/gravit
+c                       Remove stations with erroneous 1000hPa height
+                        if( abs(pres_t(j)-1000._jprb).lt.zeps .and.
+     x                  fi_t(j,j_stn) .gt. 300._jprb )
+     x                  fi_t(j,j_stn) = -99._jprb
                         if( tt .lt. 1.e+38_jprb ) tt_t(j,j_stn) = tt
                         if( td .lt. 1.e+38_jprb ) td_t(j,j_stn) = td
                         if( dd .lt. 1.e+38_jprb ) dd_t(j,j_stn) = dd
@@ -582,4 +606,3 @@ c Wrong termination
       stop
 
       end
-#endif

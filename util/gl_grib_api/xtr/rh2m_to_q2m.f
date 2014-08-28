@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
       SUBROUTINE rh2m_to_q2m(t2m,q2m,ps,rh2m,nlon,nlat)
 
       USE glkind, ONLY: jpim,jprb
@@ -56,4 +55,3 @@ C-------------------------------------------------------------------
 C
       RETURN
       END
-#endif

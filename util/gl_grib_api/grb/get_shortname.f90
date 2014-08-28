@@ -1,0 +1,47 @@
+SUBROUTINE get_shortname(gid,key)
+
+ !
+ ! Get the shortname for a set of GRIB parameters
+ ! Ulf Andrae, SMHI, 2013
+ !
+
+ USE glkind, ONLY : jpim
+ USE grib_api
+ USE typez
+
+ IMPLICIT NONE 
+
+ INTEGER(KIND=jpim), INTENT(IN   ) :: gid
+ TYPE(grib_api_key), INTENT(INOUT) :: key
+
+ ! Local
+
+ INTEGER(KIND=jpim) :: ierr
+
+ !---------------------------------------------------
+
+ ! Set parameters important for the shortname
+ IF ( key%pid > 0 ) THEN
+   CALL grib_get(gid,'editionNumber'       ,key%gv      )
+   CALL grib_set(gid,'table2Version'       ,key%t2v     )
+   CALL grib_set(gid,'indicatorOfParameter',key%pid     )
+   CALL grib_set(gid,'level'               ,key%level   )
+   CALL grib_set(gid,'typeOfLevel'         ,key%levtype )
+
+   ! Get the shortname
+   CALL grib_get(gid,'shortName',key%shortname,ierr)
+
+   IF ( ierr /= grib_success .OR. &
+        TRIM(key%shortname) == 'unknown' ) &
+      key%shortname = '#'
+
+   ! Get unit and description at the same time
+   CALL grib_get(gid,'units',key%unit)
+   CALL grib_get(gid,'name',key%desc)
+ ELSE
+   key%shortname = '#'
+   key%unit = '#'
+   key%desc = '#'
+ ENDIF
+
+END SUBROUTINE get_shortname

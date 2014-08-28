@@ -1,12 +1,13 @@
  SUBROUTINE print_toc(gid)
 
- USE grib_api_list
+ USE glkind, ONLY : jpim
+ USE grib_api_list, ONLY : glist
 
  IMPLICIT NONE
 
  INTEGER, INTENT(IN) :: gid   ! GRIB header ID
 
- INTEGER :: k
+ INTEGER(KIND=jpim) :: k
 
  !-------------------------------------------------------------
 

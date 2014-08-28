@@ -52,6 +52,7 @@ C
 !     If you don't like the use of automatic arrays instead of
 !     allocatables you can define the symbol below in your config file
 #ifdef OPENMP_WORKS_WITH_ALLOCATABLE_ARRAYS
+      INTEGER(KIND=jpim) IERR
       REAL(KIND=jprb), ALLOCATABLE ::
      X       ETAEC(:),   AHEC(:),   BHEC(:),
      X       ETA(:),       AH(:),       BH(:),
@@ -98,7 +99,7 @@ C     USE DOUBLE PRECISION IN CASE OF 32 BITS ONLY
 C
       INTEGER(KIND=jpim) JLEV,JBLTEC,JPSCEC,JBLT,NHOR,JHOR,JHORP,JX,JY,
      X        JL1,NOVBLT,JSBLT,JBLTX,JLEVEC,JSTART,JSTOP,JSUB,
-     X        IERR,JLEN
+     X        JLEN
       REAL(KIND=jprb) QSAT,ETAPBL,ETAPSC,EPSM1I,W1,W2,ZTV
       REAL(KIND=jprb)    ZMDI
 

@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
 c Library:ver $RCSfile: fipint.F,v $, $Revision: 3.2 $ 
 c checked in by $Author: ksm $ at $Date: 2000/02/24 09:46:42 $ 
 c $State: Exp $, $Locker:  $ 
@@ -11,7 +10,7 @@ c RCS introduced in hirvda.
 c 
 
 C<A NAME="header"> 
-      SUBROUTINE FIPINT(FI,PS,FIS,TS,NLON,NLAT,NLEV,
+      SUBROUTINE FIPINT(FI,PS,FIS,TS,NLON,NLAT,NLEV,TOPLEV,
      X                  PRES,FIPRES,
      X                  AH,BH)
 C
@@ -22,8 +21,8 @@ C---------------------------------------------------------------------
 C
 C*    0.1 INPUT AND OUTPUT VARIABLES
 C
-      INTEGER(KIND=jpim) NLON,NLAT,NLEV
-      REAL(KIND=jprb)      FI(NLON*NLAT,NLEV+1),
+      INTEGER(KIND=jpim) NLON,NLAT,NLEV,TOPLEV
+      REAL(KIND=jprb)      FI(NLON*NLAT,TOPLEV:NLEV+1),
      X          PS(NLON*NLAT),
      X         FIS(NLON*NLAT),
      X          TS(NLON*NLAT),
@@ -36,7 +35,8 @@ C-----------------------------------------------------------------------
 C
 C*     0.3 WORK SPACE AND LOCAL VARIABLES
 C
-      REAL(KIND=jprb) ETAH(NLEV+1),ALETAH(NLEV+1),DALEHI(NLEV)
+      REAL(KIND=jprb) ETAH(TOPLEV:NLEV+1),ALETAH(TOPLEV:NLEV+1),
+     X                DALEHI(TOPLEV:NLEV)
 C
       INTEGER(KIND=jpim) JHOR,JLEV
       REAL(KIND=jprb) REFPRE,ALETA,TSTAR,ALFA,TZERO,TLAPSE,ALSINT
@@ -56,12 +56,12 @@ C-----------------------------------------------------------------------
 C
 C*     2.0 INITALIZE VERTICAL INTEGRATION WEIGHTS
 C
-      DO JLEV=1,NLEV+1
+      DO JLEV=TOPLEV,NLEV+1
          ETAH(JLEV) = AH(JLEV)/REFPRE + BH(JLEV)
          ALETAH(JLEV) =  LOG( ETAH(JLEV) )
       end do
 C
-      DO JLEV=2,NLEV+1
+      DO JLEV=TOPLEV+1,NLEV+1
          DALEHI(JLEV-1) = 1._jprb/( ALETAH(JLEV) - ALETAH(JLEV-1) )
       end do
 C
@@ -72,19 +72,19 @@ C*         EXTRAPOLATION ABOVE THE HIGHEST MODEL HALF LEVEL
 C
       DO JHOR=1,nlon*nlat
 C
-         zph1 = ah(1) + bh(1)*ps(jhor)
-         zph2 = ah(2) + bh(2)*ps(jhor)
+         zph1 = ah(toplev) + bh(toplev)*ps(jhor)
+         zph2 = ah(toplev+1) + bh(toplev+1)*ps(jhor)
 c
          IF( PRES.LE.zph1 ) THEN
 C
-            ALETA =  LOG( ETAH(1) +
-     X          ( ETAH(2) - ETAH(1) )*
+            ALETA =  LOG( ETAH(toplev) +
+     X          ( ETAH(toplev+1) - ETAH(toplev) )*
      X            ( zph1 - PRES )/
      X            ( zph1 - zph2 )    )
 C
-            FIPRES(JHOR) = FI(JHOR,1) +
-     X               ( ALETAH(1) - ALETA )*DALEHI(1)*
-     X               ( FI(JHOR,1) - FI(JHOR,2) )
+            FIPRES(JHOR) = FI(JHOR,TOPLEV) +
+     X               ( ALETAH(toplev) - ALETA )*DALEHI(toplev)*
+     X               ( FI(JHOR,toplev) - FI(JHOR,toplev+1) )
 C
          ENDIF
 C
@@ -95,7 +95,7 @@ C
 C*     4.0 LOOP OVER ALL HORIZONTAL GRIDPOINTS AND DO, IF NEEDED,
 C*         INTERPOLATION BETWEEN TWO MODEL HALF LEVELS
 C
-      DO JLEV=2,NLEV+1
+      DO JLEV=TOPLEV+1,NLEV+1
 C
           DO JHOR=1,nlon*nlat
 C
@@ -190,4 +190,3 @@ C
 C
       RETURN
       END
-#endif

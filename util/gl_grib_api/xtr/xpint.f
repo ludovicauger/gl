@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
 c Library:ver $RCSfile: xpint.F,v $, $Revision: 3.2 $ 
 c checked in by $Author: ksm $ at $Date: 2000/02/24 09:46:42 $ 
 c $State: Exp $, $Locker:  $ 
@@ -12,6 +11,7 @@ c
 
 C<A NAME="header"> 
       SUBROUTINE XPINT(PS,X,NLON,NLAT,NLEV,
+     X           TOPLEV,
      X           PRES,XPRES,SCALE,
      X           AF,BF)
 C
@@ -20,9 +20,9 @@ C
 C
 C----------------------------------------------------------------
 C
-      INTEGER(KIND=jpim) NLON,NLAT,NLEV
+      INTEGER(KIND=jpim) NLON,NLAT,NLEV,TOPLEV
       REAL(KIND=jprb)     PS(NLON*NLAT),
-     X          X(NLON*NLAT,NLEV),
+     X          X(NLON*NLAT,TOPLEV:NLEV),
      X         PRES,
      X     XPRES(NLON*NLAT),SCALE
       REAL(KIND=jprb) AF(NLEV),BF(NLEV)
@@ -33,7 +33,8 @@ C     0.1 LOCAL WORK SPACE AND LOCAL VARIABLES
 C
 C-------------------------------------------------------------------
 C
-      REAL(KIND=jprb) ETAF(NLEV),ALETAF(NLEV),DALETA(NLEV),ZALETA
+      REAL(KIND=jprb) ETAF(TOPLEV:NLEV),ALETAF(TOPLEV:NLEV),
+     X                DALETA(TOPLEV:NLEV),ZALETA
 C
       INTEGER(KIND=jpim) JHOR,KLEV
 C
@@ -48,12 +49,12 @@ C
 C      2.0   EXTRACT ETA LEVELS INFORMATION AND
 C            COMPUTE VERTICAL INTERPOLATION FACTORS
 C
-      DO KLEV=1,NLEV
+      DO KLEV=TOPLEV,NLEV
          ETAF(KLEV) = AF(KLEV)/REFPRE + BF(KLEV)
          ALETAF(KLEV) = LOG( ETAF(KLEV) )
       end do
 C
-      DO KLEV=2,NLEV
+      DO KLEV=TOPLEV+1,NLEV
          DALETA(KLEV-1) = 1.0_jprb/( ALETAF(KLEV) - ALETAF(KLEV-1) )
       end do
 C
@@ -63,10 +64,10 @@ C*    3.  EXTRAPOLATION ABOVE THE HIGHEST ETA LEVEL
 C
       DO JHOR=1,nlon*nlat
 c
-         zpf1 = af(1) + bf(1)*ps(jhor)
+         zpf1 = af(TOPLEV) + bf(TOPLEV)*ps(jhor)
 
          IF( PRES.LE.zpf1 ) THEN
-             XPRES(JHOR) = X(JHOR,1)
+             XPRES(JHOR) = X(JHOR,TOPLEV)
          ENDIF
 c
       end do
@@ -75,7 +76,7 @@ C----------------------------------------------------------------------
 C
 C     4. INTERPOLATION BETWEEN TWO ETA LEVELS
 C
-      DO KLEV=2,NLEV
+      DO KLEV=TOPLEV+1,NLEV
 C
          DO JHOR=1,nlon*nlat
 C
@@ -128,4 +129,3 @@ C---------------------------------------------------------------------
 C
       RETURN
       END
-#endif

@@ -129,6 +129,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
          key%shortname  = 'slt'
          key%level      = 0
          key%levtype    = 'surface'
+         key%tri        = 1
        CASE('racmo')
          key%faname     = '#'
          key%shortname  = 'unknown'
@@ -138,6 +139,10 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
      END SELECT
 
      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+     IF (key%pos == -1 ) THEN
+       key%tri = 0
+       CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+     ENDIF
      CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
                 slt(1:filegeo%nlon,1:filegeo%nlat))
 
@@ -175,6 +180,7 @@ ENDIF
     key%faname    = '#'
     key%shortname = 'sst'
     key%level     = 0
+    key%tri       = 1
     key%levtype   = 'surface'
   CASE('racmo')
     key%faname    = '#'
@@ -185,6 +191,11 @@ ENDIF
  END SELECT
 
  CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+ IF (key%pos == -1 ) THEN
+   key%tri = 0
+   CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+ ENDIF
+
  CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
             lsm(1:filegeo%nlon,1:filegeo%nlat))
  
@@ -263,6 +274,7 @@ ENDIF
        key%faname    = '#'
        key%shortname = 'lsm'
        key%level     = 0
+       key%tri       = 1
        key%levtype   = 'surface'
      CASE ('racmo')
        key%faname    = '#'
@@ -273,9 +285,12 @@ ENDIF
     END SELECT
 
     CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+    IF (key%pos == -1 ) THEN
+      key%tri = 0
+      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+    ENDIF
     CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
                lsm(1:filegeo%nlon,1:filegeo%nlat))
-
 
    IF (key%pos == -1 ) THEN
       lsm_available = .FALSE.
@@ -285,7 +300,6 @@ ENDIF
    ENDIF
 
  ENDIF
-
 
  ! Make sure we only use the lsm if the input grid and the output grid
  ! agrees if this is any land or not.
@@ -347,23 +361,29 @@ ENDIF
  !
    
  DO j=npar_surf_clim+1,npar_surf_clim + npar_surf
-    IF ( readkey(j)%shortname == '#' .AND.  &
-         readkey(j)%level     == -1  .AND.  &
-         readkey(j)%levtype   == '#' ) CYCLE
 
-    CALL gread(gid,filegeo%nlon,filegeo%nlat,readkey(j),   &
-               fullfld(1:filegeo%nlon,1:filegeo%nlat))
+   IF ( readkey(j)%shortname == '#' .AND.  &
+        readkey(j)%level     == -1  .AND.  &
+        readkey(j)%levtype   == '#' ) CYCLE
 
-    IF ( (      readkey(j)%pos ==  -1   .OR.     &
-                readkey(j)%pos == -99 ) .AND.    &
-          .NOT. readkey(j)%loptional          ) THEN
-      CALL print_grib_api_key('Missing:',readkey(j))
-      CALL abort
-    ENDIF
+   CALL soft_check_key(readkey(j),glist(gid)%key,glist(gid)%nkey)
+   IF (readkey(j)%pos < 0 ) THEN
+     readkey(j)%tri = 0
+     CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+   ENDIF
+   CALL gread(gid,filegeo%nlon,filegeo%nlat,readkey(j),   &
+              fullfld(1:filegeo%nlon,1:filegeo%nlat))
 
-    IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,fullfld)
+   IF ( readkey(j)%pos < 0 .AND. .NOT. &
+        readkey(j)%loptional ) THEN
+     CALL print_grib_api_key('Missing:',readkey(j))
+     CALL abort
+   ENDIF
 
-    SELECT CASE(readkey(j)%faname)
+
+   IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,fullfld)
+
+   SELECT CASE(readkey(j)%faname)
 
     ! TODO
     ! CASE('PROFTEMPERATURE') : mix layer2 and layer3
@@ -569,7 +589,7 @@ ENDIF
 
        ENDIF
 
-    END SELECT 
+   END SELECT 
 
  ENDDO
 

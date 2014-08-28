@@ -12,8 +12,6 @@ MODULE output_control
 
  SAVE
 
- TYPE (grib_api_head) :: ohead
-
  LOGICAL :: do_setup_output = .TRUE.
 
  !--------------------------------------------------
@@ -28,41 +26,31 @@ MODULE output_control
 
   do_setup_output = .TRUE.
 
-  CALL clear_grib_api_head(ohead)
-
  END SUBROUTINE clear_output
 
  !--------------------------------------------------
  !--------------------------------------------------
  !--------------------------------------------------
 
- SUBROUTINE setup_output(geo,nlev,ahalf,bhalf,     &
-                         ofile,ifile,otype,ounit)
+ SUBROUTINE setup_output(ofile,ifile,otype,oid, &
+                         ogeo)
+
+  USE grib_api 
 
   IMPLICIT NONE
 
-  TYPE(geometry),     INTENT(IN   ) :: geo
-  INTEGER(KIND=jpim), INTENT(IN   ) :: nlev
-  REAL(KIND=jprb),    INTENT(IN   ) :: ahalf(nlev+1),bhalf(nlev+1)
   CHARACTER(LEN=*),   INTENT(INOUT) :: ofile
   CHARACTER(LEN=*),   INTENT(IN   ) :: ifile,otype
-  INTEGER(KIND=jpim), INTENT(INOUT) :: ounit
+  INTEGER(KIND=jpim), INTENT(INOUT) :: oid
+  TYPE(geometry),     INTENT(IN   ) :: ogeo
 
 
-  INTEGER(KIND=jpim) :: iret
+  INTEGER(KIND=jpim) :: iret,gid
 
   !--------------------------------------------------------------
 
-  ohead%geo = geo
-
-  IF ( geo%nlev > 1 ) THEN
-
-     ALLOCATE(ohead%ahalf(geo%nlev+1),ohead%bhalf(geo%nlev+1))
-
-     ohead%ahalf = ahalf
-     ohead%bhalf = bhalf
-
-  ENDIF 
+  oid = -1
+  CALL allocate_grib_api_head(oid)
 
   SELECT CASE(TRIM(otype))
 
@@ -74,11 +62,15 @@ MODULE output_control
 
     IF (LEN(TRIM(ofile)) == 0 ) ofile = TRIM(ifile)//'.grib'
 
-    CALL pbopen(ounit,ofile,'W',iret)
+    glist(oid)%geo = ogeo
+    CALL grib_open_file(gid,ofile,'w',iret)
+    glist(oid)%unit = gid
 
     IF (iret /= 0 ) THEN
       WRITE(6,*)'Could not open ',TRIM(ofile),iret
       CALL abort
+    ELSE
+      WRITE(6,*)'New grib file ',TRIM(ofile),' created'
     ENDIF
 
    CASE DEFAULT

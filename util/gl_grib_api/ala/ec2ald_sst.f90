@@ -13,8 +13,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  USE glkind, ONLY: jpim,jprb
  USE typez,     ONLY : geometry,grib_api_key
  USE grib_api
- USE grib_api_list,  ONLY : glist,lgribprint,lgribinfo,soft_check_key
- USE spectral, ONLY : lnoextz
+ USE grib_api_list,  ONLY : glist,lgribprint,lgribinfo
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,missing_data
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
@@ -63,11 +62,6 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     WRITE(6,*)'Climate geometry:'
     CALL print_geo(climgeo)
  ENDIF
- IF(climgeo%nlon_e > 0 .OR. climgeo%nlat_e > 0) THEN
-   LNOEXTZ = .FALSE.
- ELSE
-   LNOEXTZ = .TRUE.
- ENDIF
 
  !
  ! Open infile in order to get geometry and fill file index
@@ -75,6 +69,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  lgribprint = .FALSE.
  lgribinfo  = .FALSE.
+ gid = -1
 
  CALL gropen(gid,infile)
 
@@ -183,12 +178,21 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     !
     ! Read from file
     !
+
     CALL gread(gid,filegeo%nlon,filegeo%nlat,readkey(j),  &
                fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
 
     IF ( readkey(j)%pos == -1 .OR. readkey(j)%pos == -99 ) THEN
-       CALL print_grib_api_key('Could not find:',readkey(j))
-       CALL abort
+
+      readkey(j)%tri = 1
+      CALL gread(gid,filegeo%nlon,filegeo%nlat,readkey(j),  &
+                 fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
+
+      IF ( readkey(j)%pos == -1 .OR. readkey(j)%pos == -99 ) THEN
+        CALL print_grib_api_key('Could not find:',readkey(j))
+        CALL abort
+      ENDIF
+
     ENDIF
 
     IF ( lwrap ) CALL wrap_field(filegeo,ingeo,nreadkey,j,fullfld)
@@ -211,13 +215,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ! Do not interpolate the extention zone
  !
  intpgeo = outgeo
- IF(LNOEXTZ) THEN
-   intpgeo%nlon = outgeo%nlon
-   intpgeo%nlat = outgeo%nlat
- ELSE
-   intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
-   intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
- ENDIF
+ intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
+ intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
 
  ! Setup the interpolation weights
  ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))

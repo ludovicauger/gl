@@ -37,17 +37,18 @@ RMDIR   := rmdir
 # ALADIN libraries
 # To compile without aladin functionality set ALADINFLAG empty
 #
+
 ALADINFLAG := -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
 # Some default settings for environment variables
-MAKEUP     ?= no
-FAPATH     ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+MAKEUP     ?= yes
+
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
-GRIB_API_LIB ?=-L/usr/local/lib/metaps/lib/grib_api/1.9.9/lib -lgrib_api_f90 -lgrib_api -L/usr/local/apps/jasper/1.900.0/LP64/lib -ljasper -lm
-GRIB_API_INCLUDE ?=-I/usr/local/lib/metaps/lib/grib_api/1.9.9/include -I/usr/local/apps/jasper/1.900.0/LP64/include	
+GRIB_API_LIB ?=-L/usr/local/lib/metaps/lib/grib_api/$(GRIB_API_VERSION)/lib -lgrib_api_f90 -lgrib_api -L/usr/local/apps/jasper/1.900.0/LP64/lib -ljasper -lm
+GRIB_API_INCLUDE ?=-I/usr/local/lib/metaps/lib/grib_api/$(GRIB_API_VERSION)/include -I/usr/local/apps/jasper/1.900.0/LP64/include	
 
 ifeq ($(MAKEUP),yes)
 
@@ -64,9 +65,14 @@ FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
                                 -I$(FAINC_PATH)/odb/interface \
                                 -I$(FAINC_PATH)/.intfb/arp
 	
-FALIB   := -L$(FALIB_PATH) -lbip -lxrd -ltal -ltfl -lxla -larp -lmpi_serial -lgribex -lbufr -lodb
+FALIB   := -L$(FALIB_PATH) -lbip -lxrd -ltal -ltfl -lxla -larp -lmse -lmpi_serial -lgribex -lbufr -lodb
 
 else
+
+
+FAPATH     ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+FAINC_PATH ?= $(FAPATH)
+FALIB_PATH ?= $(FAPATH)/lib
 
 FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
                                 -I$(FAINC_PATH)/src/local/arp/module \
@@ -93,7 +99,7 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/main/.intfb/arp
 
 
-FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -L/project/hirald/auxlibs/lib/ -lmpidummy
+FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -lmse.local -L/project/hirald/auxlibs/lib/ -lmpidummy
 EMOSLIB := -L/usr/local/lib/metaps/lib/000381 -lemos.R64.D64.I32
 
 endif

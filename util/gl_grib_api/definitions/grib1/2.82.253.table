@@ -1,0 +1,414 @@
+1 pres PRES Pressure Pa
+2 msl MSL Mean sea level pressure Pa
+3 ptend PTEND Pressure tendency Pa s**-1
+4 pv PV Potential vorticity K m**2 kg**-1 s**-1
+5 icaht ICAHT ICAO Standard Atmosphere reference height m
+6 z Z Geopotential m**2 s**-2
+7 gh GH Geopotential Height gpm
+8 h H Geometrical height m
+9 hstdv HSTDV Standard deviation of height m
+10 tco TCO Total column ozone kg m**-2
+11 t T Temperature K
+12 vptmp VPTMP Virtual potential temperature K
+13 pt PT Potential temperature K
+14 papt PAPT Pseudo-adiabatic potential temperature K
+15 tmax TMAX Maximum temperature K
+16 tmin TMIN Minimum temperature K
+17 td TD Dew point temperature K
+18 depr DEPR Dew point depression (or deficit) K
+19 lapr LAPR Lapse rate K s**-1
+20 vis VIS Visibility m
+23 rdsp RDSP Radar spectra (3) ~
+24 pli PLI Parcel lifted index (to 500 hPa) K
+25 ta TA Temperature anomaly K
+26 presa PRESA Pressure anomaly Pa
+27 gpa GPA Geopotential height anomaly gpm
+30 wvsp WVSP Wave spectra (3) ~
+31 wdir WDIR Wind direction Degree true
+32 ws WS Wind speed m s**-1
+33 u U U component of wind m s**-1
+34 v V V component of wind m s**-1
+35 strf STRF Stream function m**2 s**-1
+37 mntsf MNTSF Montgomery stream Function m**2 s**-1
+38 sgcvv SGCVV Sigma coordinate vertical velocity s**-1
+39 w W Vertical velocity Pa s**-1
+40 tw TW Vertical velocity m s**-1
+41 absv ABSV Absolute vorticity s**-1
+42 absd ABSD Absolute divergence s**-1
+43 vo VO Vorticity (relative) s**-1
+44 d D Divergence s**-1
+45 vucsh VUCSH Vertical u-component shear s**-1
+46 vvcsh VVCSH Vertical v-component shear s**-1
+47 dirc DIRC Direction of current Degree true
+48 spc SPC Speed of current m s**-1
+49 ucurr UCURR U-component of current  m s**-1
+50 vcurr VCURR V-component of current  m s**-1
+51 q Q Specific humidity kg kg**-1
+52 r R Relative humidity %
+53 mixr MIXR Humidity mixing ratio kg m**-2
+54 pwat PWAT Precipitable water kg m**-2
+55 vp VP Vapour pressure Pa
+56 satd SATD Saturation deficit Pa
+57 e E Evaporation m of water equivalent
+58 ciwc CIWC Cloud ice water content kg m**-2
+59 prate PRATE Precipitation rate kg m**-2 s**-1
+60 tstm TSTM Thunderstorm probability %
+61 tp TP Total precipitation kg m**-2
+62 lsp LSP large scale precipitation (water) kg m**-2
+63 acpcp ACPCP Convective precipitation (water) kg m**-2
+64 srweq SRWEQ Snow fall rate water equivalent kg m**-2 s**-1
+65 sf SF Snow Fall water equivalent kg m**-2
+66 sdp SDP Snow depth water equivalent kg m**-2
+67 mld MLD Mixed layer depth m
+68 tthdp TTHDP Transient thermocline depth m
+69 mthd MTHD Main thermocline depth m
+70 mtha MTHA Main thermocline anomaly m
+71 tcc TCC Total Cloud Cover %
+72 ccc CCC Convective cloud cover (0 - 1)
+73 lcc LCC Low cloud cover (0 - 1)
+74 mcc MCC Medium cloud cover (0 - 1)
+75 hcc HCC High cloud cover (0 - 1)
+76 cwat CWAT Cloud water kg m**-2
+77 bli BLI Best lifted index (to 500 hPa) K
+78 csf CSF Convective snowfall m of water equivalent
+79 lsf LSF Large-scale snowfall m of water equivalent
+80 wtmp WTMP Water temperature K
+81 lsm LSM Land-sea mask (0 - 1)
+82 dslm DSLM Deviation of sea-level from mean m
+83 srg SRG Surface roughness * g m
+84 al AL Albedo (0 - 1)
+85 slt SLT Soil Temperature K
+86 sm SM Soil Moisture kg m**-3
+87 veg VEG Vegetation fraction (0 - 1)
+88 s S Salinity kg kg**-1
+89 den DEN Density kg m**-3
+90 ro RO Runoff m
+91 icec ICEC Ice cover (1=land, 0=sea) (0 - 1)
+92 icetk ICETK Ice thickness m
+93 diced DICED Direction of ice drift Degree true
+94 siced SICED Speed of ice drift m s**-1
+95 uice UICE U-component of ice drift m s**-1
+96 vice VICE V-component of ice drift m s**-1
+97 iceg ICEG Ice growth rate m s**-1
+98 iced ICED Ice divergence s**-1
+99 snom SNOM Snow melt kg m**-2
+100 swh SWH Signific.height,combined wind waves+swell m
+101 mdww MDWW Mean direction of wind waves Degree true
+102 shww SHWW Significant height of wind waves m
+103 mpww MPWW Mean period of wind waves s
+104 swdir SWDIR Direction of swell waves Degree true
+105 swell SWELL Significant height of swell waves m
+106 swper SWPER Mean period of swell waves s
+107 mdps MDPS Mean direction of primary swell Degree true
+108 mpps MPPS Mean period of primary swell s
+109 dirsw DIRSW Secondary wave direction Degree true
+110 swp SWP Secondary wave period s
+111 nswrs NSWRS Net short-wave radiation flux (surface) J m**-2
+112 nlwrs NLWRS Net long-wave radiation flux (surface) J m**-2
+113 nswrt NSWRT Net short-wave radiationflux(atmosph.top) J m**-2
+114 nlwrt NLWRT Net long-wave radiation flux(atmosph.top) J m**-2
+115 lwavr LWAVR Long wave radiation flux J m**-2
+116 swavr SWAVR Short wave radiation flux J m**-2
+117 grad GRAD Global radiation flux J m**-2
+118 btmp BTMP Brightness temperature K
+119 lwrad LWRAD Radiance (with respect to wave number) W m**-1 sr**-1
+120 swrad SWRAD Radiance (with respect to wave length) W m**-1 sr**-1
+121 slhf SLHF Surface latent heat flux J m**-2
+122 sshf SSHF Surface sensible heat flux J m**-2
+123 bld BLD Boundary layer dissipation J m**-2
+124 uflx UFLX Momentum flux, u-component N m**-2
+125 vflx VFLX Momentum flux, v-component N m**-2
+126 wmixe WMIXE Wind mixing energy J
+127 imgd IMGD Image data ~
+128 armsp ARMSP Analysed RMS of PHI (CANARI) m**2 s**-2
+129 frmsp FRMSP Forecast RMS of PHI (CANARI) m**2 s**-2
+130 cssw CSSW SW net clear sky rad W m**-2
+131 cslw CSLW LW net clear sky rad W m**-2
+132 lhe LHE Latent heat flux through evaporation W m**-2
+133 msca MSCA Mask of significant cloud amount s**-1
+135 icei ICEI Icing index -
+136 psct PSCT Pseudo satellite image: cloud top temperature (infrared) -
+137 pstb PSTB Pseudo satellite image: water vapour Tb -
+138 pstbc PSTBC Pseudo satellite image: water vapour Tb + correction for clouds -
+139 pscw PSCW Pseudo satellite image: cloud water reflectivity (visible) -
+144 prtp PRTP Precipitation Type -
+158 mrad MRAD Surface downward moon radiation -
+160 cape CAPE CAPE out of the model J kg-1 
+161 xhail XHAIL AROME hail diagnostic kg m**-2
+162 ugst UGST Gust, u-component m s*-1
+163 vgst VGST Gust, v-component m s*-1
+166 mcn MCN MOCON out of the model  kg kg**-1 s**-1
+167 totqv TOTQV Total water vapour kg kg**-1
+181 rain RAIN Rain kg m**-2
+182 srain SRAIN Stratiform rain kg m**-2
+183 cr CR Convective rain kg m**-2
+184 snow SNOW Snow kg m**-2
+185 tpsolid TPSOLID Total solid precipitation kg m**-2
+186 cb CB Cloud base m
+187 ct CT Cloud top m
+188 ful FUL Fraction of urban land %
+190 asn ASN Snow albedo (0-1)
+191 rsn RSN Snow density kg m**-3
+192 w_i W_I Water on canopy (Interception content) kg m**-2
+193 w_so_ice W_SO_ICE Soil ice kg m**-2
+195 gwdu GWDU Gravity wave stress U-comp kg m**-1 s**-1
+196 gwdv GWDV Gravity wave stress V-comp kg m**-1 s**-1
+200 tke TKE TKE m**2 s**-2
+201 grpl GRPL Graupel kg m**-2
+204 hail HAIL Hail kg m**-2
+209 lgt LGT Lightning -
+210 refl REFL Simulated reflectivity  dBz ?
+212 pdep PDEP Pressure departure Pa
+213 vdiv VDIV Vertical Divergence s**-1
+214 upom UPOM Updraft omega ms*-1
+215 dnom DNOM Downdraft omega ms*-1
+216 upmf UPMF Updraft mesh fraction -
+217 dnmf DNMF Downdraft mesh fraction -
+220 stdo STDO Standard deviation of orography * g  m**2s**-2
+221 atop ATOP Anisotropy coeff of topography  rad
+222 dtop DTOP Direction of main axis of topography  -
+225 clfr CLFR Fraction of clay within soil  -
+226 slfr SLFR Fraction of sand within soil  -
+228 fg FG Gust m s*-1
+229 alb ALB Albedo of bare ground  -
+230 alv ALV Albedo of vegetation  -
+231 smnr SMNR Stomatal minimum resistance  s m**-1
+232 lai LAI Leaf area index  m**2 m**-2
+234 dvi DVI Dominant vegetation index  -
+235 se SE Surface emissivity  -
+237 sld SLD Soil depth m
+238 swv SWV Soil wetness kg m**-2
+239 zt ZT Thermal roughness length * g  m
+240 rev REV Resistance to evapotransiration  s m**-1
+241 rmn RMN Minimum relative moisture at 2 meters -
+242 rmx RMX Maximum relative moisture at 2 meters -
+243 dutp DUTP Duration of total precipitation s
+244 lhsub LHSUB Latent Heat Sublimation J kg**-1
+245 wevap WEVAP Water evaporation kg m**-2
+246 snsub SNSUB Snow Sublimation kg m**-2
+247 shis SHIS Snow history ???
+248 ao AO A Ozone kg kg**-1
+249 bo BO B Ozone kg kg**-1
+250 co CO C Ozone kg kg**-1
+251 aers AERS Surface aerosol sea kg kg**-1
+252 aerl AERL Surface aerosol land kg kg**-1
+253 aerc AERC Surface aerosol soot (carbon) kg kg**-1
+254 aerd AERD Surface aerosol desert kg kg**-1
+0 Reserved AERD Reserved Reserved
+1 pres AERD Pressure Pa
+2 msl AERD Pressure reduced to MSL Pa
+3 ptend AERD Pressure tendency Pa/s
+4 pv AERD Potential vorticity K*m2/kg/s
+5 icaht AERD ICAO Standard Atmosphere reference height m
+6 z AERD Geopotential m2/s2
+7 gh AERD Geopotential height Gpm
+8 h AERD Geometric height m
+9 hstdv AERD Standard deviation of height m
+10 tozne AERD Total ozone Dobson
+11 t AERD Temperature K
+12 vtmp AERD Virtual temperature K
+13 pt AERD Potential temperature K
+14 papt AERD Pseudo-adiabatic potential temperature K
+15 tmax AERD Maximum temperature K
+16 tmin AERD Minimum temperature K
+17 dpt AERD Dew point temperature K
+18 dptd AERD Dew point depression (or deficit) K
+19 lapr AERD Lapse rate K/m
+20 vis AERD Visibility m
+23 rdsp AERD Radar Spectra (3) -
+24 pli AERD Parcel lifted index (to 500 hPa) K
+25 ta AERD Temperature anomaly K
+26 presa AERD Pressure anomaly Pa
+27 gpa AERD Geopotential height anomaly Gpm
+30 wvsp AERD Wave Spectra (3) -
+31 wdir AERD Wind direction Deg. true
+32 ws AERD Wind speed m/s
+33 u AERD u-component of wind m/s
+34 v AERD v-component of wind m/s
+35 strf AERD Stream function m2/s
+37 mntsf AERD Montgomery stream function m2/s2
+38 sgcvv AERD Sigma coord. vertical velocity 1/s
+39 omega AERD Pressure Vertical velocity Pa/s
+40 w AERD Geometric Vertical velocity m/s
+41 absv AERD Absolute vorticity 1/s
+42 absd AERD Absolute divergence 1/s
+43 vo AERD Relative vorticity 1/s
+44 d AERD Relative divergence 1/s
+45 vusch AERD Vertical u-component shear 1/s
+46 vvsch AERD Vertical v-component shear 1/s
+47 dirc AERD Direction of current Deg. true
+48 spc AERD Speed of current m/s
+49 ucurr AERD u-component of current m/s
+50 vcurr AERD v-component of current m/s
+51 q AERD Specific humidity kg/kg
+52 r AERD Relative humidity %
+53 mixr AERD Humidity mixing ratio kg/kg
+54 pwat AERD Precipitable water kg/m2
+55 vp AERD Vapour pressure Pa
+56 satd AERD Saturation deficit Pa
+57 e AERD Evaporation m of water equivalent
+58 cice AERD Cloud Ice kg/m2
+59 prate AERD Precipitation rate kg/m2/s
+60 tstm AERD Thunderstorm probability %
+61 tp AERD Total precipitation kg/m2
+62 lsp AERD Large scale precipitation kg/m2
+63 acpcp AERD Convective precipitation kg/m2
+64 srweq AERD Snowfall rate water equivalent kg/m2/s
+65 sdwe AERD Water equiv. of accum. snow depth kg/m2
+66 sdp SDP Snow depth water equivalent kg m**-2
+67 mld SDP Mixed layer depth m
+68 tthdp SDP Transient thermocline depth m
+69 mthd SDP Main thermocline depth m
+70 mtha SDP Main thermocline anomaly m
+71 tcc SDP Total cloud cover %
+72 ccc SDP Convective cloud cover %
+73 lcc SDP Low cloud cover %
+74 mcc SDP Medium cloud cover %
+75 hcc SDP High cloud cover %
+76 cwat SDP Cloud water kg/m2
+77 bli SDP Best lifted index (to 500 hPa) K
+78 csf SDP Convective snow kg/m2
+79 lsf SDP Large scale snow kg/m2
+80 wtmp SDP Water Temperature K
+81 lsm SDP Land-sea mask (1=land 0=sea) (see note) Fraction
+82 dslm SDP Deviation of sea level from mean m
+83 sr SDP Surface roughness m
+84 al AL Albedo (0 - 1)
+85 st AL Soil temperature K
+86 ssw AL Soil moisture content kg/m2
+87 veg AL Vegetation %
+88 s AL Salinity kg/kg
+89 den AL Density kg/m3
+90 watr AL Water run off kg/m2
+91 icec AL Ice cover (ice=1 no ice=0)(see note) Fraction
+92 icetk AL Ice thickness m
+93 diced AL Direction of ice drift deg. true
+94 siced AL Speed of ice drift m/s
+95 uice AL u-component of ice drift m/s
+96 vice AL v-component of ice drift m/s
+97 iceg AL Ice growth rate m/s
+98 iced AL Ice divergence 1/s
+99 snom AL Snow melt kg/m2
+100 swh AL Significant height of combined wind waves and swell m
+101 mdww AL Direction of wind waves deg. true
+102 shww AL Significant height of wind waves m
+103 mpww AL Mean period of wind waves s
+104 swdir AL Direction of swell waves deg. true
+105 swell AL Significant height of swell waves m
+106 swper AL Mean period of swell waves s
+107 prwd AL Primary wave direction deg. true
+108 perpw AL Primary wave mean period s
+109 dirsw AL Secondary wave direction deg. true
+110 persw AL Secondary wave mean period s
+111 nswrs AL Net short wave radiation flux (surface) W/m2
+112 nlwrs AL Net long wave radiation flux (surface) W/m2
+113 nswrt AL Net short wave radiation flux (top of atmos.) W/m2
+114 nlwrt AL Net long wave radiation flux (top of atmos.) W/m2
+115 lwavr AL Long wave radiation flux W/m2
+116 swavr AL Short wave radiation flux W/m2
+117 grad AL Global radiation flux W/m2
+118 btmp AL Brightness temperature K
+119 lwrad AL Radiance (with respect to wave number) W/m/sr
+120 swrad AL Radiance (with respect to wave length) W/m3/sr
+121 lhtfl AL Latent heat net flux W/m2
+122 shtfl AL Sensible heat net flux W/m2
+123 bld AL Boundary layer dissipation W/m2
+124 uflx AL Momentum flux, u component N/m2
+125 vflx AL Momentum flux, v component N/m2
+126 wmixe AL Wind mixing energy J
+127 imgd AL Image data -
+128 mofl AL Momentum flux Pa
+129 qten AL Humidity tendencies ?
+130 radtop AL Radiation at top of atmosphere ?
+131 ctt AL Cloud top temperature, infrared K
+132 lhe LHE Latent heat flux through evaporation W m**-2
+133 wvbt LHE Water vapor brightness temperature, correction K
+134 cwref LHE Cloud water reflectivity Fraction
+135 maxgust LHE Maximum wind m/s
+136 mingust LHE Minimum wind m/s
+137 icc LHE Integrated cloud condensate kg/m2
+138 pstbc PSTBC Pseudo satellite image: water vapour Tb + correction for clouds -
+139 sd PSTBC Open land snow depth m
+140 tland PSTBC Temperature over land K
+141 qland PSTBC Specific humidity over land kg/kg
+142 rhland PSTBC Relative humidity over land Fraction
+143 dptland PSTBC Dew point over land K
+144 prtp PRTP Precipitation Type -
+158 mrad MRAD Surface downward moon radiation -
+160 slfr MRAD Slope fraction Fraction
+161 shfr MRAD Shadow fraction Fraction
+162 RSHA MRAD Shadow parameter RSHA -
+163 RSHB MRAD Shadow parameter RSHB -
+164 movegro MRAD Momentum vegetation roughness m
+165 susl MRAD Surface slope -
+166 skwf MRAD Sky wiew factor Fraction
+167 frasp MRAD Fraction of aspect -
+168 hero MRAD Heat roughness m
+169 al MRAD Albedo with solar angle correction Fraction
+181 rain RAIN Rain kg m**-2
+182 srain SRAIN Stratiform rain kg m**-2
+183 cr CR Convective rain kg m**-2
+184 snow SNOW Snow kg m**-2
+185 tpsolid TPSOLID Total solid precipitation kg m**-2
+186 cb CB Cloud base m
+187 ct CT Cloud top m
+188 ful FUL Fraction of urban land %
+189 swi FUL Soil wetness index -
+190 asn FUL Snow albedo Fraction
+191 dsn FUL Snow density ?
+192 watcn FUL Water on canopy level kg/m2
+193 ssi FUL Surface soil ice m3/m3
+194 frst FUL Fraction of surface type Fraction
+195 slt FUL Soil type code
+196 fol FUL Fraction of lake Fraction
+197 fof FUL Fraction of forest Fraction
+198 fool FUL Fraction of open land Fraction
+199 vgtyp FUL Vegetation type (Olsson land use) -
+200 TKE FUL Turbulent Kinetic Energy J/kg
+201 grpl GRPL Graupel kg m**-2
+204 orostdv GRPL Standard deviation of mesoscale orography gpm
+205 amo GRPL Anisotrophic mesoscale orography -
+206 anmo GRPL X-angle of mesoscale orography rad
+208 mssso GRPL Maximum slope of smallest scale orography rad
+209 sdsso GRPL Standard deviation of smallest scale orography gpm
+210 iceex GRPL Ice existence ?
+212 pdep PDEP Pressure departure Pa
+213 vdiv VDIV Vertical Divergence s**-1
+214 upom UPOM Updraft omega ms*-1
+215 dnom DNOM Downdraft omega ms*-1
+216 upmf UPMF Updraft mesh fraction -
+217 dnmf DNMF Downdraft mesh fraction -
+220 stdo STDO Standard deviation of orography * g  m**2s**-2
+221 atop ATOP Anisotropy coeff of topography  rad
+222 lcl ATOP Lifting condensation level m
+223 lnb ATOP Level of neutral buoyancy m
+224 ci ATOP Convective inhibation J/kg
+225 CAPE ATOP CAPE J/kg
+226 ptype ATOP Precipitation type code
+227 vfr ATOP Friction velocity m/s
+228 gust ATOP Wind gust m/s
+229 alb ALB Albedo of bare ground  -
+230 alv ALV Albedo of vegetation  -
+231 smnr SMNR Stomatal minimum resistance  s m**-1
+232 lai LAI Leaf area index  m**2 m**-2
+234 dvi DVI Dominant vegetation index  -
+235 se SE Surface emissivity  -
+237 sld SLD Soil depth m
+238 swv SWV Soil wetness kg m**-2
+239 zt ZT Thermal roughness length * g  m
+240 rev REV Resistance to evapotransiration  s m**-1
+241 rmn RMN Minimum relative moisture at 2 meters -
+242 rmx RMX Maximum relative moisture at 2 meters -
+243 dutp DUTP Duration of total precipitation s
+244 lhsub LHSUB Latent Heat Sublimation J kg**-1
+245 wevap WEVAP Water evaporation kg m**-2
+246 snsub SNSUB Snow Sublimation kg m**-2
+247 shis SHIS Snow history ???
+248 ao AO A Ozone kg kg**-1
+249 bo BO B Ozone kg kg**-1
+250 co CO C Ozone kg kg**-1
+251 anpr CO Analysed 12-hour precipitation (-12h/0h) kg/m2
+252 aerl AERL Surface aerosol land kg kg**-1
+253 aerc AERC Surface aerosol soot (carbon) kg kg**-1
+254 aerd AERD Surface aerosol desert kg kg**-1
+255 Missing AERD Missing Missing

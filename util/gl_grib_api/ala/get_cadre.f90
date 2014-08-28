@@ -3,7 +3,9 @@ SUBROUTINE get_cadre(geo,key)
   USE glkind, ONLY: jpim,jprb
   USE typez 
   USE cadre 
-  USE konstants 
+  USE konstants
+  USE grib_api_list, ONLY : glist
+  USE namelist_control, ONLY : printlev
 
   IMPLICIT NONE
 
@@ -14,7 +16,7 @@ SUBROUTINE get_cadre(geo,key)
   ! Local
   INTEGER(KIND=jpim) :: i
 
-  REAL(KIND=jprb) :: wx,wy
+  REAL(KIND=jprb) :: wx,wy,rtmlat,rtmlon
   ! ---------------------------------------------------
 
   !
@@ -89,6 +91,21 @@ SUBROUTINE get_cadre(geo,key)
         geo%dlat     = zcad4(15)
         geo%dlon     = zcad4(16)
 
+        IF ( ABS(geo%lonc) < 1.e-6_jprb .AND. &
+             ABS(geo%latc) < 1.e-6_jprb .AND. &
+             ABS(geo%projlon) > 1.e-6_jprb .AND. &
+             ABS(geo%projlat) > 1.e-6_jprb          ) THEN
+
+           !
+           ! Very old cadre ( from Hungarian example )
+           ! lonc,latc is not available so set it to lon0,lat0
+           !
+
+           geo%lonc = geo%projlon
+           geo%latc = geo%projlat
+ 
+        ENDIF
+
         IF ( ABS(zcad4(10)) < 1.e-6_jprb )                   geo%gridtype = 'mercator'
         IF ( zcad4(10) > 0._jprb .AND.  zcad4(2) < 1._jprb ) geo%gridtype = 'lambert'
         IF ( ABS(zcad4(10)-1._jprb) < 1.e-6_jprb )           geo%gridtype = 'polar_stereographic'
@@ -133,6 +150,8 @@ SUBROUTINE get_cadre(geo,key)
 
      SELECT CASE(geo%gridtype)
 
+     CASE('MUSC')
+        WRITE(6,*)'No projection, MUSC'
      CASE('lambert')
 
 
@@ -163,24 +182,32 @@ SUBROUTINE get_cadre(geo,key)
                    geo%dlon,geo%south,geo%west,    &
                    geo%projlat,geo%projlon)
 
-     CASE('rotated_mercator')
+     CASE('rotated_mercator','mercator')
 
-         CALL RTMERCATOR(geo%west,geo%south,     &
-          wx,wy,1,1,                          &
-          geo%lonc,                        &
-          geo%latc,                        &
-          geo%projlon,                       &
+       IF ( geo%gridtype == 'rotated_mercator' ) THEN
+         rtmlat = geo%latc
+         rtmlon = geo%projlon
+        ELSE
+         rtmlat = 0.0_jprb
+         rtmlon = 0.0_jprb
+        ENDIF
+
+       CALL rtmercator(geo%west,geo%south,       &
+          wx,wy,1,1,                             &
+          geo%lonc,                              &
+          rtmlat,                                &
+          rtmlon,                                &
           1)
-   
+
          wx = wx + (geo%nlon - 1 ) * geo%dlon
          wy = wy + (geo%nlat - 1 ) * geo%dlat
 
 
-         CALL RTMERCATOR(geo%east,geo%north,      &
-         wx,wy,1,1,                          &
-         geo%lonc,                        &
-         geo%latc,                        &
-         geo%projlon,                       &
+       CALL rtmercator(geo%east,geo%north,        &
+         wx,wy,1,1,                               &
+         geo%lonc,                                &
+         rtmlat,                                  &
+         rtmlon,                                  &
          -1)
 
      CASE DEFAULT
@@ -202,15 +229,22 @@ SUBROUTINE get_cadre(geo,key)
            WRITE(6,*)i,icad7(i)
         ENDDO
      ENDIF
- !   key = grib_api_key(0,0,0,0,icad7(1),icad7(2),icad7(3),icad7(4),00,icad7(7),0,0,0,0,0,  &
- !                 -1,0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+    key = grib_api_key('#','#','#','#','#','#','#', &
+                       0,0,0,0,                  &
+                       icad7(1)*10000+icad7(2)*100+icad7(3), &
+                       icad7(4)*100,0,icad7(7),0,0,0,0,0,-1,0,    &
+                       0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
   ELSE
- !   key = grib_api_key(0,0,0,0,2000,01,01,00,00,00,0,0,0,0,0,                              &
- !                 -1,0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+    key = grib_api_key('#','#','#','#','#','#','#', &
+                       0,0,0,0,20130128,0,0,0,0,0,0,0,0,-1,0, &
+                       0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
   ENDIF
 
-  geo%arakawa = 'A'
- 
+  geo%arakawa    = 'A'
+  geo%center     = 233
+  geo%subcenter  = 0
+  geo%process    = 38
+
   RETURN
 
 END SUBROUTINE get_cadre

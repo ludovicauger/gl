@@ -1,5 +1,9 @@
 SUBROUTINE openfa(klun,infile,geo,key,knrec)
 
+ !
+ ! Ulf Andrae, SMHI, 2006-2013
+ !
+
  USE glkind, ONLY: jpim,jprb
  USE typez
  USE cadre
@@ -7,15 +11,15 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
 
  IMPLICIT NONE
 
- INTEGER(KIND=jpim),          INTENT(IN )  :: klun
- CHARACTER(LEN=*), INTENT(IN )  :: infile
- TYPE(geometry),   INTENT(OUT)  :: geo
- TYPE(grib_api_key),    INTENT(OUT)  :: key
- INTEGER(KIND=jpim),          INTENT(OUT ) :: knrec
+ INTEGER(KIND=jpim),    INTENT(IN   )  :: klun
+ CHARACTER(LEN=*),      INTENT(IN   )  :: infile
+ TYPE(geometry),        INTENT(OUT  )  :: geo
+ TYPE(grib_api_key),    INTENT(INOUT)  :: key
+ INTEGER(KIND=jpim),    INTENT(OUT  ) :: knrec
 
+ ! Local
  INTEGER(KIND=jpim) :: iret,ilen,ipos
  CHARACTER(LEN=16) :: cname
- 
 
  !---------------------------------------------------------------
 
@@ -64,11 +68,7 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
       IF (ALLOCATED(zcad5)) DEALLOCATE(zcad5)
       ALLOCATE(zcad5(ilen))
       CALL lfilas(iret,klun,cname,zcad5,ilen)  !read it
-   CASE('ALD')
-      IF (ALLOCATED(icad6)) DEALLOCATE(icad6)
-      ALLOCATE(icad6(ilen))
-      CALL lfilas(iret,klun,cname,icad6,ilen)  !read it
-   CASE('FULLPOS','Const.Clim.Surfa')
+   CASE('ALD','CADRE.STANDARD.E','CADRE.CLIM','FULLPOS','Const.Clim.Surfa')
       IF (ALLOCATED(icad6)) DEALLOCATE(icad6)
       ALLOCATE(icad6(ilen))
       CALL lfilas(iret,klun,cname,icad6,ilen)  !read it
@@ -88,10 +88,6 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
  CALL init_geo(geo)
  CALL get_cadre(geo,key)
  CALL lfifer(iret,klun,' ')
-
- key%t2v = 1
-
- CALL clear_cadre
 
  RETURN
 

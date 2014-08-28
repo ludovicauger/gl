@@ -1,29 +1,15 @@
-#ifdef NOTYETFIXED
-c Library:ver $RCSfile: qtorh.F,v $, $Revision: 3.3 $ 
-c checked in by $Author: ksm $ at $Date: 2001/03/07 07:34:00 $ 
-c $State: Exp $, $Locker:  $ 
-c $Log: qtorh.F,v $
-c Revision 3.3  2001/03/07 07:34:00  ksm
-c NG: Inconsitancy with VAR code corrected.
-c
-c Revision 3.2  1999/11/03 10:43:05  ksm
-c NG+LB: esat_water inserted.
-c
-c Revision 3.1  1999/09/21 12:38:07  hirvda
-c RCS introduced in hirvda.
-c 
-
-C<A NAME="header"> 
-      SUBROUTINE QTORH(Q,RH,T,PS,AFULL,BFULL,NLON,NLAT,NLEV)
+      SUBROUTINE QTORH(Q,RH,T,PS,AFULL,BFULL,
+     X                 NLON,NLAT,NLEV,TOPLEV)
 C
       USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
 C
 C-------------------------------------------------------------------
 C
-      INTEGER(KIND=jpim) NLON,NLAT,NLEV
-      REAL(KIND=jprb) Q(NLON*NLAT,NLEV),RH(NLON*NLAT,NLEV),
-     X     T(NLON*NLAT,NLEV),PS(NLON*NLAT)
+      INTEGER(KIND=jpim) NLON,NLAT,NLEV,TOPLEV
+      REAL(KIND=jprb) Q(NLON*NLAT,TOPLEV:NLEV),
+     X    RH(NLON*NLAT,TOPLEV:NLEV),
+     X     T(NLON*NLAT,TOPLEV:NLEV),PS(NLON*NLAT)
       REAL(KIND=jprb) AFULL(NLEV), BFULL(NLEV)
 C
 C-----------------------------------------------------------------
@@ -59,7 +45,7 @@ C
       EPSILO = 0.622_jprb
       ZEPSI = EPSILO
 C
-      DO  KLEV=1,NLEV
+      DO  KLEV=TOPLEV,NLEV
          DO  KHOR=1,NHOR
 C
             ZPP = AFULL(KLEV) + PS(KHOR)*BFULL(KLEV)
@@ -77,4 +63,3 @@ C-------------------------------------------------------------------
 C
       RETURN
       END
-#endif

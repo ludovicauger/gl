@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
 C  HF 3/8 2004.
 c  Henrik Feddersen: Horizontal reduction of pressure to mean sea level. See Newsletter 46. Thanks to Carl Fortelius.
 C  Gauss-Seidel iteration at boundaries (1d) and in the interior
@@ -56,4 +55,3 @@ C  of the domain (2d).
 
       return
       end
-#endif

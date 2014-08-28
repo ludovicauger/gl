@@ -1,5 +1,4 @@
-#ifdef NOTYETFIXED
-SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
+SUBROUTINE cloud_base_top(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  ! 
  ! calculate base and top of significant (>4/8) clouds
@@ -7,20 +6,21 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  !
  ! Esbjörn Olsson, SMHI, feb 2010
 
- USE glkind, ONLY: jpim,jprb
- USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,         ONLY : glist,soft_check_key,maxkey
+ USE glkind,        ONLY: jpim,jprb
+ USE typez,         ONLY : geometry,grib_api_key
+ USE grib_api_list, ONLY : glist,soft_check_key
+ USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 
  ! Input
- INTEGER(KIND=jpim), INTENT(IN   ) :: par_ind,nreadkey
- TYPE(grib_api_key),      INTENT(IN   ) :: readkey(nreadkey)
- TYPE(geometry),     INTENT(IN   ) :: geo
- REAL(KIND=jprb),    TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
+ INTEGER(KIND=jpim),         INTENT(IN   ) :: gid,par_ind,nreadkey
+ TYPE(grib_api_key),         INTENT(IN   ) :: readkey(nreadkey)
+ TYPE(geometry),             INTENT(IN   ) :: geo
+ REAL(KIND=jprb),    TARGET, INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,ii,jx,jy,jk,n8
+ INTEGER(KIND=jpim) :: i,jx,jy,jk,n8
 
  REAL(KIND=jprb) :: afull, bfull, zdiff
 
@@ -39,19 +39,19 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  ! ---------------------------------------------------------------------------
 
  !
- write(*,*)'in to cloud_base_top, ppp= ',readkey(par_ind)%shortname
 
  key%levtype = 'hybrid'
+ key%tri     = 0
 
  DO i=1,geo%nlev
 
     key%level = i
 
-    key%shortname = 011
+    key%shortname = 't'
     CALL soft_check_key(key,readkey,nreadkey)
     t(:,:,i) = allfld(:,:,key%pos)
 
-    key%shortname = 071
+    key%shortname = 'tcc'
     CALL soft_check_key(key,readkey,nreadkey)
     cov(:,:,i) = allfld(:,:,key%pos)
 
@@ -61,9 +61,9 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  ! Copy surface pressure
  !
 
- key%shortname = 001
- key%level = 000
- key%levtype = 'surface'
+ key%shortname = 'pres'
+ key%level     = 0
+ key%levtype   = 'heightAboveGround'
   
  CALL soft_check_key(key,readkey,nreadkey)
  ps = allfld(:,:,key%pos)
@@ -79,22 +79,25 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
     do jx = 1,geo%nlon
 
        base(jx,jy) = -9._jprb
-       top(jx,jy) = -9._jprb
+        top(jx,jy) = -9._jprb
 
        jk = geo%nlev
 
-       call thick(ps(jx,jy),t(jx,jy,jk),pf(jx,jy,jk),t(jx,jy,jk),pf(jx,jy,jk),zdiff)
+       call thick(ps(jx,jy),t(jx,jy,jk),   &
+            pf(jx,jy,jk),t(jx,jy,jk),pf(jx,jy,jk),zdiff)
 
        zz(jx,jy,jk) = zdiff
 
        do jk = geo%nlev-1,1,-1
 
-          call thick(pf(jx,jy,jk+1),t(jx,jy,jk+1),pf(jx,jy,jk),t(jx,jy,jk),pf(jx,jy,jk),zdiff)
+          call thick(pf(jx,jy,jk+1),t(jx,jy,jk+1),    &
+               pf(jx,jy,jk),t(jx,jy,jk),pf(jx,jy,jk),zdiff)
           zz(jx,jy,jk) = zz(jx,jy,jk+1) + zdiff
           
        enddo
 
-       if(readkey(par_ind)%shortname == 235 .or. readkey(par_ind)%shortname == 77)then
+       if( readkey(par_ind)%shortname == 'cb' .or.      &
+           readkey(par_ind)%shortname == 'msca' )then
 
           jk = geo%nlev
 
@@ -110,7 +113,7 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
 
        endif
 
-       if(readkey(par_ind)%shortname == 236)then
+       if(readkey(par_ind)%shortname == 'ct' )then
 
           jk = 1
 
@@ -127,23 +130,25 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
 
  enddo
 
- if(readkey(par_ind)%shortname == 235)then
-    
+ where ( base < 0._jprb )
+  base = rmisval
+ endwhere
+
+ where ( top < 0._jprb )
+  top = rmisval
+ endwhere
+
+ select case(readkey(par_ind)%shortname)
+ case('cb')
     allfld(:,:,par_ind) = base(:,:)
-
- endif
-
- if(readkey(par_ind)%shortname == 236)then
-    
+ case('ct')
     allfld(:,:,par_ind) = top(:,:)
-
- endif
-
- if(readkey(par_ind)%shortname == 77)then
-    
+ case('msca')
     allfld(:,:,par_ind) = mask(:,:)
-
- endif
+ case default
+    write(6,*)'Uknown option',readkey(par_ind)%shortname
+    call abort
+ end select
  
  RETURN
 
@@ -161,4 +166,3 @@ SUBROUTINE THICK(P1,T1,P2,T2,PB,DZ)
   DZ = - DZ*29.259939_JPRB
 
 END SUBROUTINE THICK
-#endif

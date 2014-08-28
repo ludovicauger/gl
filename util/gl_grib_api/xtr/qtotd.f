@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
       SUBROUTINE QTOTD(Q,TD,PS,AFULL,BFULL,NLON,NLAT,NLEV)
 C
       USE glkind, ONLY: jpim,jprb
@@ -75,4 +74,3 @@ C-------------------------------------------------------------------
 C
       RETURN
       END
-#endif

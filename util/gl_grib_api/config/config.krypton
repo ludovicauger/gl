@@ -47,13 +47,11 @@ MAKEUP ?= no
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
-MAKEUP     ?= yes
-
 ifeq ($(MAKEUP),yes)
 FAINC_PATH ?= /nobackup/smhid9/sm_uandr/hm_home/krypton_testbed_trunk_mkp_11092/repository_copy/src
 FALIB_PATH ?= /nobackup/smhid9/sm_uandr/hm_home/krypton_testbed_trunk_mkp_11092/repository_copy/src
 FAINC_PATH ?= /nobackup/smhid9/sm_uandr/hm_home/krypton_testbed_trunk_mkp_11092/repository_copy/src
-EMOSLIB := -L$(FALIB_PATH) -lgribex -lbufr -lmpi_serial -lodb
+EMOSLIB :=
 
 
 FAMOD   :=                      -I$(FAINC_PATH)/tal/module \
@@ -69,9 +67,17 @@ FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
                                 -I$(FAINC_PATH)/odb/interface \
                                 -I$(FAINC_PATH)/.intfb/arp
 
-FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -lxrd -ltal -ltfl -lxla -larp -lmpi_serial -Xlinker -\)
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -lxrd -ltal -ltfl -lxla -larp -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
 
 else
+
+# EMOSLIB
+AUXLIBS ?= /home/harmonie/auxlibs/auxlibs_installer.1.5/INTEL/lib/
+EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpidummy $(NETCDF_LIB)
+
+FAPATH ?= /nobackup/smhid9/sm_uandr/hm_home/krypton_testbed_trunk_mkp_11092/repository_copy/src
+FAINC_PATH ?= $(FAPATH)
+FALIB_PATH ?= $(FAPATH)/lib
 
 FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
                                 -I$(FAINC_PATH)/src/local/arp/module \
@@ -99,13 +105,13 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
 
 
 FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lmse.local -lmpa.local -Xlinker -\)  
-# EMOSLIB
-AUXLIBS ?= /home/harmonie/auxlibs/cy38h1
-EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpi_serial $(NETCDF_LIB)
 
 endif
 
 endif
+
+# GRIBLIB
+GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
 
 # Flags
 FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(GRIB_API_INCLUDE)
@@ -113,6 +119,3 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90
-
-# grib_api, gribex, bufr
-GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)

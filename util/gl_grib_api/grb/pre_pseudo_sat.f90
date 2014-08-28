@@ -1,5 +1,4 @@
-#ifdef NOTYETFIXED
-SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
+SUBROUTINE pre_pseudo_sat(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  ! 
  ! Prepare for pseudo satellite calculations
@@ -10,12 +9,12 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,         ONLY : glist,soft_check_key,maxkey
+ USE grib_api_list,         ONLY : glist,soft_check_key
 
  IMPLICIT NONE
 
  ! Input
- INTEGER(KIND=jpim),        INTENT(IN   ) :: par_ind,nreadkey
+ INTEGER(KIND=jpim),        INTENT(IN   ) :: gid,par_ind,nreadkey
  TYPE(grib_api_key),  INTENT(IN   ) :: readkey(nreadkey)
  TYPE(geometry), INTENT(IN   ) :: geo
  REAL(KIND=jprb),TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
@@ -44,24 +43,25 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
  !
 
  key%levtype = 'hybrid'
+ key%tri     = 0
 
  DO i=1,geo%nlev
 
     key%level = i
 
-    key%shortname = 011
+    key%shortname = 't'
     CALL soft_check_key(key,readkey,nreadkey)
     t(:,:,i) = allfld(:,:,key%pos)
 
-    key%shortname = 051
+    key%shortname = 'q'
     CALL soft_check_key(key,readkey,nreadkey)
     q(:,:,i) = allfld(:,:,key%pos)
 
-    key%shortname = 076
+    key%shortname = 'cwat'
     CALL soft_check_key(key,readkey,nreadkey)
     cw(:,:,i) = allfld(:,:,key%pos)
 
-    key%shortname = 058
+    key%shortname = 'ciwc'
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos == -1 ) THEN
        ci(:,:,i) = 0._jprb
@@ -71,7 +71,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
        lci = .true.
     ENDIF
 
-    key%shortname = 079
+    key%shortname = 'snow'
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos == -1 ) THEN
        snow(:,:,i) = 0._jprb
@@ -88,16 +88,16 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
  ! Copy surface pressure and t0m
  !
 
- key%shortname = 001
- key%level = 000
- key%levtype = 'surface'
+ key%shortname = 'pres'
+ key%level     = 0
+ key%levtype   = 'heightAboveGround'
   
  CALL soft_check_key(key,readkey,nreadkey)
  ps = allfld(:,:,key%pos)
 
- key%shortname = 011
- key%level = 000
- key%levtype = 'surface'
+ key%shortname = 't'
+ key%level     = 0
+ key%levtype   = 'heightAboveGround'
   
  CALL soft_check_key(key,readkey,nreadkey)
  IF ( key%pos == -1 ) THEN
@@ -107,40 +107,29 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
     t0m = allfld(:,:,key%pos)
  ENDIF
 
- ! fraction of land in hirlam and aladin
- key%shortname = 081
- key%level = 000
- key%levtype = 'surface'
+ ! Fraction of land in hirlam and aladin
+ key%shortname = 'lsm'
+ key%level     = 0
+ key%levtype   = 'heightAboveGround'
 
  CALL soft_check_key(key,readkey,nreadkey)
 
  IF ( key%pos == -1 ) THEN
-
-    ! fraction of land in AROME
-    key%shortname = 001
-    key%level = 000
-    key%levtype = 113
-  
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos == -1) THEN
-       WRITE(6,*)'coast not found for aromefile'
-       CALL abort
-    ELSE
+    WRITE(6,*)'coast not found for aromefile'
+   CALL abort
+  ELSE
        coast = 1 - allfld(:,:,key%pos)
-    ENDIF
-
- ELSE
-    coast = allfld(:,:,key%pos)
  ENDIF
+
+ !In ALADIN and HIRLAM, coast=allfld(:,:,key%pos)
 
  CALL pseudo_sat(lci,geo%nlev,geo%nlon,geo%nlat,          &
                  ci,cw,snow,q,t,ps,t0m,coast,             &
                  allfld(:,:,par_ind),                     &
-                 glist(gid)%ahalf,glist(gid)%bhalf,                 &
-                 glist(gid)%afull,glist(gid)%bfull,                 &
+                 glist(gid)%ahalf,glist(gid)%bhalf,       &
+                 glist(gid)%afull,glist(gid)%bfull,       &
                  readkey(par_ind)%shortname)
  
  RETURN
 
 END SUBROUTINE pre_pseudo_sat
-#endif

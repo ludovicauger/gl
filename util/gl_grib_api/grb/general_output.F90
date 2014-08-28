@@ -1,4 +1,4 @@
-SUBROUTINE general_output(ounit,okey,ofld,otype)
+SUBROUTINE general_output(oid,okey,ofld,otype)
  
  !
  ! Output to GRIB
@@ -10,37 +10,88 @@ SUBROUTINE general_output(ounit,okey,ofld,otype)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE namelist_control, ONLY : lmisval,rmisval
+ USE namelist_control, ONLY : lmisval,rmisval,stepUnits
  USE output_control
+ USE grib_api
 
  IMPLICIT NONE
 
  ! Input
- INTEGER(KIND=jpim), INTENT(INOUT) :: ounit
+ INTEGER(KIND=jpim), INTENT(INOUT) :: oid
  TYPE (grib_api_key),     INTENT(INOUT) :: okey
- REAL(KIND=jprb),    INTENT(IN   ) :: ofld(ohead%geo%nlon,ohead%geo%nlat)
+ REAL(KIND=jprb),    INTENT(IN   ) :: ofld(glist(oid)%geo%nlon*glist(oid)%geo%nlat)
  CHARACTER(LEN=*),   INTENT(IN)    :: otype
+
+
+ LOGICAL, SAVE :: call_prep = .TRUE.
+ INTEGER, SAVE :: gid
+
+ TYPE(grib_api_key) :: key
 
  ! ----------------------------------------------------------------
 
  SELECT CASE(TRIM(otype))
 
- CASE('GRIB')
+  CASE('GRIB')
 
-    IF ( okey%shortname /= '#' .AND. okey%lwrite ) THEN
-       
-       IF ( .NOT. lmisval ) THEN
-          ! Turn on bitmap if necessary
-          lmisval = ( ANY(ABS(ofld-rmisval)<1.e-6_jprb))
-       ENDIF
-!      CALL gwrite(ounit,ohead%geo,okey,ofld)
-       ounit = -666
+   IF ( (okey%shortname /= '#' .AND.      &
+         okey%pid        > 0 ) .OR.       &
+         okey%lwrite         ) THEN
+
+    WRITE(6,*)'WRITE',okey%faname,okey%shortname,gid,call_prep
+
+    key = okey
+
+    IF ( call_prep ) THEN
+
+      !
+      ! Set all constant variables for this file
+      !
+
+      key%t2v       = okey%t2v
+
+      CALL grib_new_from_samples(gid,'GRIB1')
+      CALL prep_grib1(gid,key,glist(oid)%geo)
+      call_prep = .FALSE.
 
     ENDIF
 
- CASE DEFAULT
-    WRITE(6,*)'This option is not implemented',TRIM(otype)
-    CALL abort
+    IF ( key%shortname /= 'unknown' .AND. &
+         key%shortname /= '#'       ) CALL grib_set(gid,'shortName'  ,key%shortname)
+    IF ( key%pid       /= -1 )        CALL grib_set(gid,'indicatorOfParameter',key%pid)
+
+    CALL grib_set(gid,'typeOfLevel'         ,key%levtype  )
+    CALL grib_set(gid,'level'               ,key%level    )
+
+    CALL grib_set(gid,'dataDate'            ,key%date     )
+    CALL grib_set(gid,'dataTime'            ,key%time     )
+    CALL grib_set(gid,'timeRangeIndicator'  ,key%tri      )
+    CALL grib_set(gid,'stepUnits'           ,stepUnits      )
+    CALL grib_set(gid,'startStep'           ,key%startstep)
+    CALL grib_set(gid,'endStep'             ,key%endstep  )
+    CALL grib_set(gid,'bitsPerValue'        ,key%nbit     )
+
+    ! Set bitmap on/off
+    IF ( ANY(ABS(ofld-rmisval)<1.e-6_jprb)) THEN
+      CALL grib_set(gid,'missingValue',rmisval)
+      CALL grib_set(gid,'bitmapPresent',1)
+    ELSE
+      CALL grib_set(gid,'bitmapPresent',0)
+    ENDIF
+
+    ! Set the data
+    CALL grib_set(gid,'values',ofld)
+
+    CALL print_grib_api_key('WRITE: ',key)
+    CALL grib_write(gid,glist(oid)%unit)
+
+   ENDIF
+
+  CASE DEFAULT
+
+   WRITE(6,*)'This option is not implemented',TRIM(otype)
+   CALL abort
+
  END SELECT
 
  RETURN

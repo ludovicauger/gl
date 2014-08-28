@@ -12,9 +12,10 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : grib_api_key
- USE namelist_control, ONLY : outgeo,readkey,printlev,rmisval
+ USE namelist_control, ONLY : outgeo,readkey,printlev,output_format,&
+                              rmisval
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,&
-                              espareord,sp_oro,spg
+                              espareord,sp_oro,spg,clear_spectral
  USE grib_api_list,    ONLY : glist,lmakemean
  USE fa_and_grib
 
@@ -30,10 +31,11 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  ! Local
 
  INTEGER(KIND=jpim) :: j,iret,ounit,n1,n2
-
+ INTEGER(KIND=jpim) :: IREP,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL,INGRIG
  REAL(KIND=jprb) :: zmax,zmin
  REAL(KIND=jprb),  ALLOCATABLE :: spfld(:),spout(:),gpout(:,:)
 
+ LOGICAL :: lmusc = .FALSE.
  LOGICAL :: fix_biper
  ! This kind should be the same as in the lfi libraries
  CHARACTER(LEN=40) :: prefix = ' '
@@ -54,8 +56,23 @@ END INTERFACE
     WRITE(6,*)
  ENDIF 
 
+ IF ( TRIM(output_format) == 'MUSC_FORCING_FA' ) THEN
+   outgeo%nlon   = 1
+   outgeo%nlat   = 4
+   outgeo%nlon_e = 0
+   outgeo%nlat_e = 0
+   outgeo%nlon_i = 0
+   outgeo%nlat_i = 0
+   outgeo%truncx = 0
+   outgeo%truncy = 1
+   lmusc = .TRUE.
+   CALL clear_spectral
+ ELSE 
+   lmusc = .FALSE.
+ ENDIF
+
  ! Set truncation if not done already
- IF ( outgeo%truncx == 0 .OR. outgeo%truncy == 0 ) THEN
+ IF ( ( outgeo%truncx == 0 .OR. outgeo%truncy == 0 ) .AND. .NOT. lmusc) THEN
    outgeo%truncx = FLOOR((outgeo%nlon - 2 ) / 2._jprb )
    outgeo%truncy = FLOOR((outgeo%nlat - 2 ) / 2._jprb )
  ENDIF
@@ -115,6 +132,11 @@ END INTERFACE
 
  CALL makefa(ounit,outfile,nreadkey,outgeo,key)
 
+ IF ( lmusc ) THEN
+      INGRIG = 0
+      CALL FAVEUR(IREP,ounit,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+      CALL FAGOTE(IREP,ounit,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+ ENDIF
 
  DO j=1,nreadkey
 
@@ -129,17 +151,22 @@ END INTERFACE
        CALL split_faname(readkey(j)%faname,t)
     ELSE
        CALL find_grb(readkey(j),t,1)
-          IF ( t%shortname == '#' ) THEN
+          IF ( t%pid == -1 ) THEN
           CALL print_grib_api_key('No translation found for:',readkey(j))
           CALL abort
        ENDIF 
     ENDIF
 
 
-    IF ( n1 == nlon .AND. n2 == nlat ) THEN
+    IF ( lmusc ) THEN
+       gpout(1:n1,1:n2) = allfld(1,1,j)
+    ELSEIF ( n1 == nlon .AND. n2 == nlat ) THEN
        gpout(1:n1,1:n2) = allfld(:,:,j)
     ELSEIF ( outgeo%nlon == nlon .AND. outgeo%nlat == nlat ) THEN
        gpout = allfld(:,:,j)
+    ELSE
+       WRITE(6,*)'Stupid programmer'
+       CALL abort
     ENDIF
  
     prefix = t%full_name//'< '
@@ -170,7 +197,7 @@ END INTERFACE
        ENDIF
 
        ! Store logarithm of pressure
-       IF ( TRIM(readkey(j)%faname) == 'SURFPRESSION') gpout = LOG(gpout)
+       IF ( TRIM(readkey(j)%faname) == 'SURFPRESSION' .AND. .NOT. lmusc ) gpout = LOG(gpout)
 
        IF ( lmakemean )  THEN
         CALL calc_fld_stat(outgeo%nlon,outgeo%nlat, &
@@ -191,7 +218,7 @@ END INTERFACE
        ! This is a spectral field
        !
 
-       IF ( lbiper )                          &
+       IF ( lbiper .AND. .NOT. lmusc )        &
        CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
             1,outgeo%nlon-outgeo%nlon_e,      &
             outgeo%nlat-outgeo%nlat_e,1,      &

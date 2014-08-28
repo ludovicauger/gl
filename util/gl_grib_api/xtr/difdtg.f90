@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
 INTEGER FUNCTION difdtg(kd1,kt1,kd2,kt2)
 
   !     RETURNS 'DISTANCE' IN seconds
@@ -23,4 +22,3 @@ INTEGER FUNCTION difdtg(kd1,kt1,kd2,kt2)
   difdtg=(idat2c(kd2)-idat2c(kd1))*3600*24 +  &
        (ih2-ih1)*3600 + (im2-im1)*60 + (is2-is1)
 END FUNCTION difdtg
-#endif

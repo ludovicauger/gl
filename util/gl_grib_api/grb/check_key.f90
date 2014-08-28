@@ -24,15 +24,19 @@
 
     k%pos = -1
 
-    IF ( k%shortname == 'unknown' ) THEN
+    IF ( k%shortname == 'unknown' .OR. &
+         k%shortname == '#'            ) THEN
+
      CHECK_PID  : DO i=1,n
 
        found = (                               &
          k%level      == g(i)%level     .AND.  &
          k%pid        == g(i)%pid       .AND.  &
          k%levtype    == g(i)%levtype   .AND.  &
+         k%tri        == g(i)%tri       .AND.  &
          k%date       == g(i)%date      .AND.  &
          k%time       == g(i)%time      .AND.  &
+         k%endstep    == g(i)%endstep   .AND.  &
          k%startstep  == g(i)%startstep        &
         )
 
@@ -51,12 +55,24 @@
 
     ELSE
 
+     !WRITE(6,*)
+     !WRITE(6,*)'CHECK SHORTNAME:',k%shortname
+     !WRITE(6,*)'DATE/TIME',k%date,k%time,k%startstep,k%endstep,k%tri
+
      CHECK_SHORTNAME : DO i=1,n
+
+       !IF ( k%shortname == g(i)%shortname ) THEN
+         !WRITE(6,*)'I:',i
+         !WRITE(6,*)'CHECK SHORTNAME:',g(i)%shortname
+         !WRITE(6,*)'DATE/TIME',g(i)%date,g(i)%time,g(i)%startstep,&
+         !g(i)%endstep,g(i)%tri
+       !ENDIF
 
        found = (                               &
          k%level      == g(i)%level     .AND.  &
          k%shortname  == g(i)%shortname .AND.  &
          k%levtype    == g(i)%levtype   .AND.  &
+         k%tri        == g(i)%tri       .AND.  &
          k%date       == g(i)%date      .AND.  &
          k%time       == g(i)%time      .AND.  &
          k%startstep  == g(i)%startstep .AND.  &

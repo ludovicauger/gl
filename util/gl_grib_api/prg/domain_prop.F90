@@ -22,7 +22,10 @@ PROGRAM domain_prop
  USE grib_api_list
  USE namelist_control
  USE interpol
- USE konstants, ONLY : gravit,refpres,rho
+ USE konstants, ONLY : gravit,refpres,rho,radi
+#ifdef ALADIN
+ USE cadre
+#endif
 
  IMPLICIT NONE
 
@@ -33,7 +36,7 @@ PROGRAM domain_prop
  
  INTEGER, PARAMETER :: nunit = 9
 
- INTEGER(KIND=jpim) :: numarg,klun,ierr,     &
+ INTEGER(KIND=jpim) :: numarg,ierr,     &
             iminlat,iminlon,      &
             imaxlat,imaxlon,      &
             i,j,fid
@@ -63,6 +66,7 @@ PROGRAM domain_prop
  input_format   = 'GRIB'
  config         = ' '
  file           = '#'
+ fid            = -1
 
  ! Setup translations and turn off warnings and diagnostics
  
@@ -87,7 +91,13 @@ PROGRAM domain_prop
     CALL getarg(i,flag)
 
     SELECT CASE(TRIM(flag))
+#ifdef ALADIN
+       CASE('-4JB')
+         config = TRIM(flag(2:))
+         do_clear_cadre = .FALSE.
+#endif
        CASE('-MAX_EXT','-LOW_LEFT',            &
+            '-DTG',                            &
             '-DATE','-LATLON','-LATLON2',      &
             '-QCHECK','-NHCHECK',              &
             '-EKF_OFFLINE')
@@ -135,10 +145,8 @@ PROGRAM domain_prop
  ENDDO ARG_LOOP
 
  ! Open GRIB/FA/lfi file
- CALL aopen(klun,file)
+ CALL aopen(fid,file)
 
- fid = nhead
- 
  SELECT CASE(TRIM(config))
  
  CASE('CHECK_FIELD')
@@ -269,22 +277,100 @@ PROGRAM domain_prop
 
     ALLOCATE(fld(glist(fid)%geo%nlon,glist(fid)%geo%nlat))
     key%faname='ZS'
-    CALL aread(klun,glist(fid)%geo%nlon,glist(fid)%geo%nlat,key,fld)
+    CALL aread(fid,glist(fid)%geo%nlon,glist(fid)%geo%nlat,key,fld)
 
     WRITE(6,*)glist(fid)%geo%nlon*glist(fid)%geo%nlat
     WRITE(6,*)2
     WRITE(6,*)3600._jprb
-    WRITE(6,*)lfidate/10000
-    WRITE(6,*)MOD(lfidate/100,100)
-    WRITE(6,*)MOD(lfidate,100)
-    WRITE(6,*)lfitime/100
-    DO j=1,glist(fid)%geo%nlat
-       DO i=1,glist(fid)%geo%nlon
+    WRITE(6,*)outkey%date/10000
+    WRITE(6,*)MOD(outkey%date,10000)/100
+    WRITE(6,*)MOD(outkey%date,100)
+    WRITE(6,*)outkey%time/100
+    DO j=1,glist(nhead)%geo%nlat
+       DO i=1,glist(nhead)%geo%nlon
           WRITE(6,*)lat(i,j),lon(i,j),fld(i,j),hgt_low_mlev,hgt_low_mlev
        ENDDO
     ENDDO
 
     CALL clear_interpol
+
+#ifdef ALADIN
+ CASE('4JB')
+
+    !
+    ! Reextract and print domain information to be 
+    ! used in festat
+    !
+
+    IF ( input_format /= 'FA' ) THEN
+      WRITE(6,*)'Cannot extract this information from this input format:',input_format
+      CALL abort
+    ENDIF 
+     IF ( ABS(zcad4(15)-zcad4(16)) < 1.e-3_jprb .AND.      &
+             (zcad4(15) > 0.0_jprb .OR. zcad4(16) > 0.0_jprb )) THEN
+
+        ! Old file format
+
+        glist(nhead)%geo%lonc     = zcad4(02) / radi
+        glist(nhead)%geo%latc     = zcad4(03) / radi
+        glist(nhead)%geo%west     = zcad4(04) / radi
+        glist(nhead)%geo%south    = zcad4(05) / radi
+        glist(nhead)%geo%east     = zcad4(06) / radi
+        glist(nhead)%geo%north    = zcad4(07) / radi
+        glist(nhead)%geo%projlon  = zcad4(08) / radi
+        glist(nhead)%geo%projlat  = zcad4(09) / radi
+        glist(nhead)%geo%projlat2 = zcad4(09) / radi
+        glist(nhead)%geo%dlat     = zcad4(15)
+        glist(nhead)%geo%dlon     = zcad4(16)
+
+      ELSEIF ( ABS(zcad4(07)-zcad4(08)) < 1.e-2_jprb) THEN
+
+        ! New file format
+
+        glist(nhead)%geo%projlon  = zcad4(03) / radi
+        glist(nhead)%geo%projlat  = zcad4(04) / radi
+        glist(nhead)%geo%projlat2 = zcad4(04) / radi
+        glist(nhead)%geo%lonc     = zcad4(05) / radi
+        glist(nhead)%geo%latc     = zcad4(06) / radi
+        glist(nhead)%geo%dlat     = zcad4(07)
+        glist(nhead)%geo%dlon     = zcad4(08)
+        glist(nhead)%geo%west     = zcad4(13) / radi
+        glist(nhead)%geo%south    = zcad4(14) / radi
+        glist(nhead)%geo%east     = zcad4(15) / radi
+        glist(nhead)%geo%north    = zcad4(16) / radi
+     ELSE
+        WRITE(6,*)'Can not handle this cadre in get_cadre'
+        CALL abort
+     ENDIF
+
+     IF (glist(nhead)%geo%west >    180._jprb ) glist(nhead)%geo%west    = glist(nhead)%geo%west    - 360._jprb
+     IF (glist(nhead)%geo%east >    180._jprb ) glist(nhead)%geo%east    = glist(nhead)%geo%east    - 360._jprb
+     IF (glist(nhead)%geo%projlon > 180._jprb ) glist(nhead)%geo%projlon = glist(nhead)%geo%projlon - 360._jprb
+     IF (glist(nhead)%geo%lonc >    180._jprb ) glist(nhead)%geo%lonc    = glist(nhead)%geo%lonc    - 360._jprb
+
+    WRITE(6,*)'NDLON=' ,glist(nhead)%geo%nlon
+    WRITE(6,*)'NDLAT='  ,glist(nhead)%geo%nlat
+    WRITE(6,*)'NDGUX=' ,glist(nhead)%geo%nlon-glist(nhead)%geo%nlon_e
+    WRITE(6,*)'NDLUX=' ,glist(nhead)%geo%nlat-glist(nhead)%geo%nlat_e
+    WRITE(6,*)'ELON1=' ,glist(nhead)%geo%west
+    WRITE(6,*)'ELAT1=' ,glist(nhead)%geo%south
+    WRITE(6,*)'ELON2=' ,glist(nhead)%geo%east
+    WRITE(6,*)'ELAT2=' ,glist(nhead)%geo%north
+    WRITE(6,*)'ELON0=' ,glist(nhead)%geo%projlon
+    WRITE(6,*)'ELAT0=' ,glist(nhead)%geo%projlat
+    WRITE(6,*)'ELONC=' ,glist(nhead)%geo%lonc
+    WRITE(6,*)'ELATC=' ,glist(nhead)%geo%latc
+    WRITE(6,*)'PPL='   ,glist(nhead)%geo%nlat*glist(nhead)%geo%dlat/1000._JPRB
+    WRITE(6,*)'PPDELTAX=' ,glist(nhead)%geo%dlat/1000._JPRB
+    WRITE(6,*)'NFLEV=' ,glist(nhead)%geo%nlev
+    WRITE(6,*)'NSMAX=' ,glist(nhead)%geo%truncy
+    WRITE(6,*)'NMSMAX=',glist(nhead)%geo%truncx
+    WRITE(6,*)'AHALF=' ,glist(nhead)%ahalf
+    WRITE(6,*)'BHALF=' ,glist(nhead)%bhalf
+
+    CALL clear_cadre 
+
+#endif
 
  CASE DEFAULT
 
@@ -293,4 +379,4 @@ PROGRAM domain_prop
 
  END SELECT
 
-END 
+END

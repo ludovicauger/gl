@@ -19,7 +19,7 @@ SUBROUTINE get_harmonie_climate( &
  USE grib_api_list
  USE konstants, ONLY : refpres
  USE spectral,  ONLY : sp_oro,nspec,do_spectral,setup_spectral,&
-   & espareord,spg,truncx,lnoextz
+   & espareord,spg,truncx
  USE fa_and_grib
 
  IMPLICIT NONE
@@ -79,12 +79,10 @@ SUBROUTINE get_harmonie_climate( &
  ! 
 
  IF (do_spectral) CALL setup_spectral(climgeo)
- IF(.NOT.lnoextz) THEN
-   IF (ALLOCATED(sp_oro)) DEALLOCATE(sp_oro)
-   ALLOCATE(sp_oro(nspec))
-   WRITE(6,*)'Read spectral orography in get_harmonie_climate'
-   CALL facile(iret,klun,'SPECSURF'    ,0,'GEOPOTEN',sp_oro,.TRUE.)
- ENDIF
+ IF (ALLOCATED(sp_oro)) DEALLOCATE(sp_oro)
+ ALLOCATE(sp_oro(nspec))
+ WRITE(6,*)'Read spectral orography in get_harmonie_climate'
+ CALL facile(iret,klun,'SPECSURF'    ,0,'GEOPOTEN',sp_oro,.TRUE.)
 
  !
  ! Gridpoint orography 

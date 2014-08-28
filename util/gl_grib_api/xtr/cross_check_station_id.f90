@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
 SUBROUTINE cross_check_station_id(n,id)
 
  USE glkind, ONLY: jpim,jprb
@@ -29,4 +28,3 @@ SUBROUTINE cross_check_station_id(n,id)
  IF ( ierr /= 0 ) CALL abort
 
 END SUBROUTINE
-#endif

@@ -4,17 +4,17 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  ! Read a field from a fa file
  ! There are two ways of reading a field :
  !
- ! - Set inkey%faname = '#' to use glkind, only: jpim,jprb
  ! - Set inkey%faname = '#' to use the grib parameters
  !   inkey%shortname : parameter
- !   inkey%level : level
- !   inkey%levtype : type
+ !   inkey%level     : level
+ !   inkey%levtype   : type
+ !   inkey%tri       : time range indicator
  !
- ! - Set inkey%faname = 'SOME_ALADIN_NAME' to use the aladin name
+ ! - Set inkey%faname = 'SOME_FA_NAME' to use the aladin name
  ! 
  ! inkey%pos returns -1 if the fields was not found
  !
- ! Ulf Andrae, SMHI, 2005,2006
+ ! Ulf Andrae, SMHI, 2005-2013
  !
 
  USE glkind, ONLY: jpim,jprb
@@ -29,20 +29,19 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  IMPLICIT NONE 
 
  ! Input
- INTEGER(KIND=jpim),       INTENT(IN   ) :: lunit
- INTEGER(KIND=jpim),       INTENT(INOUT) :: nlon,nlat
+ INTEGER(KIND=jpim), INTENT(IN   ) :: lunit
+ INTEGER(KIND=jpim), INTENT(INOUT) :: nlon,nlat
  TYPE(grib_api_key), INTENT(INOUT) :: inkey
- REAL(KIND=jprb),          INTENT(OUT  ) :: fld(nlon,nlat)
+ REAL(KIND=jprb),    INTENT(OUT  ) :: fld(nlon,nlat)
 
  ! Local
 
  INTEGER(KIND=jpim) iret,&
          kngrib,knbits,kstron,puila
 
-
  CHARACTER(len=30) :: txt
 
- REAL(KIND=JPRB) :: wrk(nspec),wrk2(nspec)
+ REAL(KIND=JPRB), ALLOCATABLE :: wrk(:),wrk2(:)
 
  LOGICAL :: lexists,lspectral
 
@@ -52,7 +51,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
 
  IF ( inkey%faname == '#' ) THEN
     CALL find_grb(inkey,t,1)
-    IF ( t%shortname == '#' ) THEN
+    IF ( t%pid == -1 ) THEN
        CALL print_grib_api_key('No translation found for:',inkey)
        CALL abort
     ENDIF 
@@ -65,15 +64,17 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
     CALL abort
  ENDIF
 
- inkey%t2v = 1
+ !inkey%t2v = 238
 
  CALL find_fa(inkey%faname,t)
 
  IF ( inkey%faname /= '#' ) THEN
-    inkey%t2v = t%t2v
-    inkey%shortname = t%shortname
-    inkey%level = t%level
+    inkey%gv      = 1
+    inkey%t2v     = t%t2v
+    inkey%pid     = t%pid
+    inkey%level   = t%level
     inkey%levtype = t%levtype
+    inkey%tri     = t%tri
  ENDIF
 
  CALL fanion(iret,lunit,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
@@ -81,6 +82,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
         
  IF (lspectral .AND. lexists) THEN
 
+    IF (.NOT.ALLOCATED(wrk)) ALLOCATE(wrk(nspec),wrk2(nspec))
     CALL facile(iret,lunit,t%cpar,t%flev,t%ctyp,wrk,lspectral)
     CALL espareord(1,nspec,wrk,wrk2,.TRUE. )
     CALL spg(wrk2,nspec,fld,nlon,nlat)
@@ -110,13 +112,15 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  ENDIF
 
  IF ( printlev > 0 ) THEN
-    IF ( inkey%shortname == '#' ) THEN
+    IF ( inkey%shortname == '#' .AND. inkey%pid < 1 ) THEN
       WRITE(6,*)' READ ',TRIM(inkey%faname)
     ELSE
       txt = 'READ '//inkey%faname//'>'
       CALL print_grib_api_key(txt,inkey)
     ENDIF
  ENDIF
+
+ IF (ALLOCATED(wrk)) DEALLOCATE(wrk,wrk2)
 
  RETURN
 

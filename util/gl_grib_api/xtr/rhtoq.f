@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
       SUBROUTINE rhtoq(t,q,p,rh,nlon,nlat)
 
       USE glkind, ONLY: jpim,jprb
@@ -55,4 +54,3 @@ C-------------------------------------------------------------------
 C
       RETURN
       END
-#endif

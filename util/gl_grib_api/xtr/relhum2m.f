@@ -1,19 +1,3 @@
-#ifdef NOTYETFIXED
-c Library:ver $RCSfile: relhum2m.F,v $, $Revision: 3.3 $ 
-c checked in by $Author: ksm $ at $Date: 2001/03/07 07:34:00 $ 
-c $State: Exp $, $Locker:  $ 
-c $Log: relhum2m.F,v $
-c Revision 3.3  2001/03/07 07:34:00  ksm
-c NG: Inconsitancy with VAR code corrected.
-c
-c Revision 3.2  1999/11/03 10:44:09  ksm
-c NG+LB: esat_water inserted.
-c
-c Revision 3.1  1999/09/21 12:38:05  hirvda
-c RCS introduced in hirvda.
-c 
-
-C<A NAME="header"> 
       SUBROUTINE relhum2m(ts,t2m,q2m,ps,rh2m,nlon,nlat)
 C
       USE glkind, ONLY: jpim,jprb
@@ -77,4 +61,3 @@ C-------------------------------------------------------------------
 C
       RETURN
       END
-#endif

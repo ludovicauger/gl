@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
 c Library:ver $RCSfile: gpocom.F,v $, $Revision: 3.2 $ 
 c checked in by $Author: ksm $ at $Date: 2000/02/24 09:46:42 $ 
 c $State: Exp $, $Locker:  $ 
@@ -11,21 +10,23 @@ c RCS introduced in hirvda.
 c 
 
 C<A NAME="header"> 
-      SUBROUTINE GPOCOM(FIS,ps,T,Q,FI,ah,bh,NLON,NLAT,NLEV)
+      SUBROUTINE GPOCOM(FIS,PS,T,Q,FI,AH,BH,
+     X                  NLON,NLAT,NLEV,TOPLEV)
 C
       USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
 C
 C--------------------------------------------------------------------
 C
-      INTEGER(KIND=jpim) NLON,NLAT,NLEV
-      REAL(KIND=jprb)           FIS(NLON*NLAT),
-     x                ps(nlon*nlat), 
-     X            T(NLON*NLAT,NLEV),
-     X            Q(NLON*NLAT,NLEV),
-     X           FI(NLON*NLAT,NLEV+1),
-     x           ah(nlev+1),
-     x           bh(nlev+1)
+      INTEGER(KIND=jpim) NLON,NLAT,NLEV,TOPLEV
+      REAL(KIND=jprb) 
+     X          FIS(NLON*NLAT),
+     X           PS(NLON*NLAT), 
+     X            T(NLON*NLAT,TOPLEV:NLEV),
+     X            Q(NLON*NLAT,TOPLEV:NLEV),
+     X           FI(NLON*NLAT,TOPLEV:NLEV+1),
+     X           ah(nlev+1),
+     X           bh(nlev+1)
 C
 C-----------------------------------------------------------------------
 C
@@ -52,7 +53,7 @@ C-----------------------------------------------------------------------
 C
 C*      3.0   LAYER BY LAYER SUMMATION
 C
-      DO KLEV=NLEV,1,-1
+      DO KLEV=NLEV,TOPLEV,-1
 c
          DO KHOR=1,nlon*nlat
 c
@@ -71,4 +72,3 @@ C
       RETURN
 C
       END
-#endif

@@ -1,8 +1,7 @@
-#ifdef NOTYETFIXED
-SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
+SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,        &
                       CI,CW,SNOW,Q,T,PS,T0M,     &
                       COAST,FSTOR2,              &
-	              AH,BH,AF,BF,PARAMKEY)
+                      AH,BH,AF,BF,SHORTNAME)
  
  
  ! Compute cloud properties use glkind, only: jpim,jprb
@@ -18,14 +17,15 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
 
 ! Input
   LOGICAL, INTENT(IN ) :: LCI
-  INTEGER(KIND=jpim), INTENT(IN ) :: NLEV,NLON,NLAT,PARAMKEY
+  INTEGER(KIND=jpim), INTENT(IN ) :: NLEV,NLON,NLAT
   REAL(KIND=jprb),    INTENT(IN ) :: CW(NLON*NLAT,NLEV), T0M(NLON*NLAT), &
                           CI(NLON*NLAT,NLEV), SNOW(NLON*NLAT,NLEV), &
                           COAST(NLON*NLAT), &
                           T(NLON*NLAT,NLEV), AH(NLEV+1), &
                           BH(NLEV+1), AF(NLEV), BF(NLEV), &
                           PS(NLON*NLAT), Q(NLON*NLAT,NLEV)
-  
+
+ CHARACTER(LEN=*), INTENT(IN) :: SHORTNAME
 
 ! Output
   REAL(KIND=jprb),     INTENT(OUT ) :: FSTOR2(NLON*NLAT)
@@ -68,15 +68,15 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
 
 ! pseudo satellite images
 !=========================
-! 131 'surface' 0 = cloud top temperature (infrared)
-! 132 'surface' 0 = water vapour brightness temperature
-! 1'u' 'surface' 0 = water vapour br. temp. + correction for clouds
-! 1'v' 'surface' 0 = cloud water reflectivity (visible)
+! psct  'heightAboveGround' 0 = cloud top temperature (infrared)
+! pstb  'heightAboveGround' 0 = water vapour brightness temperature
+! pstbc 'heightAboveGround' 0 = water vapour br. temp. + correction for clouds
+! pswc  'heightAboveGround' 0 = cloud water reflectivity (visible)
 !
 ! See Hirlam newsletter 46 for the recipe that is used in the
 ! calculation of the pseudo satellite images
 !
-          IF( PARAMKEY .EQ. 131) THEN
+          IF( SHORTNAME .EQ. 'psct') THEN
 !*         8.1.4.22a Cloud top temperature image (radiation
 !                    temperature of clouds)
 !
@@ -95,8 +95,7 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
                FSTOR2(JHOR) = FSTOR2(JHOR) + 3*(COAST(JHOR)*(1._jprb-COAST(JHOR)))**2
             END DO
             END DO
-
-          ELSE IF( PARAMKEY .EQ. 132) THEN
+          ELSE IF( SHORTNAME .EQ. 'pstb') THEN
 
 !          8.1.4.22b Water vapour image (radiation temperature
 !                   of water vapour) with temperature and
@@ -120,7 +119,7 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
             END DO
             END DO
 
-          ELSE IF( PARAMKEY .EQ. 'u') THEN
+          ELSE IF( SHORTNAME .EQ. 'pstbc' ) THEN
          
 !*         8.1.4.22b Water vapour image (radiation temperature
 !                    of water vapour) with temperature and
@@ -147,7 +146,7 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
             END DO
             END DO
        
-          ELSE IF( PARAMKEY .EQ. 1'v') THEN
+          ELSE IF( SHORTNAME .EQ. 'pscw') THEN
       
 !*         8.1.4.22c Visible (reflectivity) image
 !                    (reflectivity of cloud water)
@@ -172,14 +171,14 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
 
               ELSE
 
-                 IF (T(JHOR,JK) .LT. 2'u'.16_jprb) THEN
+                 IF (T(JHOR,JK) .LT. 233.16_jprb) THEN
                     ZSATVAR=2._jprb*ZVSCST
                  ENDIF
 
 !        currently transitition from -4 to -36
 !cam3 test              IF (T(JHOR,JK).GE.237.16.AND.T(JHOR,JK).LT.269.16) THEN
 !cam3 test                ZSATVAR=0.5*ZVSCST+1.5*(269.16-T(JHOR,JK))/32.
-                 IF (T(JHOR,JK) .GE. 2'u'.16_jprb.AND.T(JHOR,JK) .LT. 273.16_jprb) THEN
+                 IF (T(JHOR,JK) .GE. 233.16_jprb.AND.T(JHOR,JK) .LT. 273.16_jprb) THEN
                     ZSATVAR=0.5_jprb*ZVSCST+1.5_jprb*(273.16_jprb-T(JHOR,JK))/40._jprb
 
                  ENDIF
@@ -202,6 +201,3 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
           END IF
 
 END SUBROUTINE pseudo_sat
-
-! LocalWords:  NLEV
-#endif

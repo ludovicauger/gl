@@ -1,6 +1,5 @@
-#ifdef NOTYETFIXED
       subroutine q2td2rh(press,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,
-     x   afull,bfull,nlon,nlat,nlev,found_any_plev)
+     x   afull,bfull,nlon,nlat,nlev,toplev,found_any_plev)
 c
 c     derive dew point temperature from ps and q using HIRLAM
 c     formulae and hence forth relative humidity and Q from td, t  
@@ -10,7 +9,7 @@ c
       use glkind, only: jpim,jprb
       implicit none
 
-      integer(kind=jpim) i,j,nlon,nlat,nlev
+      integer(kind=jpim) i,j,nlon,nlat,nlev,toplev
       logical found_any_plev
       real(kind=jprb)    ps(nlon*nlat),
      x        t2m(nlon*nlat),
@@ -18,10 +17,10 @@ c
      x        q2m(nlon*nlat),
      x        rh2m(nlon*nlat),
      x        press(nlev),
-     x        t(nlon*nlat,nlev),
-     x        td(nlon*nlat,nlev),
-     x        q(nlon*nlat,nlev),
-     x        rh(nlon*nlat,nlev)
+     x        t(nlon*nlat,toplev:nlev),
+     x        td(nlon*nlat,toplev:nlev),
+     x        q(nlon*nlat,toplev:nlev),
+     x        rh(nlon*nlat,toplev:nlev)
 c
       real(kind=jprb) tdpre,afull(nlev),bfull(nlev)
 c
@@ -76,7 +75,7 @@ C convert pressure level rh to q
       IF ( found_any_plev ) THEN
          write(6,*) 'derive Q from RH'
          DO i=1,nlon*nlat
-         DO j=1,nlev
+         DO j=toplev,nlev
             q(i,j) = 0.622_jprb*rh(i,j)*esat(t(i,j))/
      $           (press(j)*100._jprb - 0.378_jprb*rh(i,j)*esat(t(i,j)))
          end do
@@ -101,7 +100,7 @@ C
 C  DEFAULT VALUE T - 100
 C
       DO i=1,nlon*nlat
-      DO j=1,nlev
+      DO j=toplev,nlev
          IF ( found_any_plev ) THEN
             TDPRE=press(j)*100._jprb
          else
@@ -135,7 +134,7 @@ c Calculate relative and specific humidities using water-only
 c    saturation table
 c
       DO i=1,nlon*nlat
-      DO j=1,nlev
+      DO j=toplev,nlev
          IF ( found_any_plev ) THEN
             TDPRE=press(j)*100._jprb
          else
@@ -168,4 +167,3 @@ cccc            q2m(i) = 0.622 * esat_water(td2m(i))/ps(i)
       end do
 
       end
-#endif

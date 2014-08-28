@@ -6,7 +6,7 @@ SUBROUTINE print_grib_api_key(prefix,key)
  ! Ulf Andrae, SMHI, 2010
  !
 
- USE typez
+ USE typez, ONLY : geometry,grib_api_key
  USE mars
  USE grib_api_list, ONLY : lmakemean
 
@@ -21,9 +21,6 @@ SUBROUTINE print_grib_api_key(prefix,key)
  CHARACTER(LEN=200) :: wrk = ' '
 
  !----------------------------------------------------
-
- ! Get the text for this parameter
- ! CALL grib_text(key,txt)
 
  ! Write the basic information
  IF ( key%gv == 1 ) THEN
@@ -54,18 +51,28 @@ SUBROUTINE print_grib_api_key(prefix,key)
  ! Add forecast start interval
  IF ( key%startstep /= key%endstep ) THEN
     tmp = ''
-    WRITE(tmp,'(2(1A,I3.3))')'+',key%startstep,'-',key%endstep
+    WRITE(tmp,'(2(1A,I4.4))')'+',key%startstep,'-',key%endstep
     wrk = TRIM(wrk)//TRIM(tmp)
  ELSE
     tmp = ''
-    WRITE(tmp,'(1A,I3.3)')'+',key%endstep
+    WRITE(tmp,'(1A,I4.4)')'+',key%endstep
     wrk = TRIM(wrk)//TRIM(tmp)
  ENDIF
+ IF ( key%stepunits /= '#' ) wrk = TRIM(wrk)//TRIM(key%stepunits)
+
+ ! Add description and unit
+ wrk = TRIM(wrk)//' '//TRIM(key%desc)//' ('//TRIM(key%unit)//')'
 
  ! Spectral information if this looks like an FA file.....
  IF ( key%nnn /= -1 ) THEN
-    tmp = ''
-    WRITE(tmp,'(I3.3)')key%nnn
+    IF ( key%nnn == 0 ) THEN
+      tmp = 'GP'
+    ELSEIF ( key%nnn == 1 ) THEN
+      tmp = 'SP'
+    ELSE
+      WRITE(6,*)'Stupid programmer',key%nnn
+      CALL abort
+    ENDIF
     wrk = TRIM(wrk)//' '//TRIM(tmp)
  ENDIF
 

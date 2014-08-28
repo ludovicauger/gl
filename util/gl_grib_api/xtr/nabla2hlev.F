@@ -1,22 +1,23 @@
-#ifdef NOTYETFIXED
 C  HF 3/8 2004.
 c  Henrik Feddersen: Horizontal reduction of pressure to mean sea level. See Newsletter 46. Thanks to Carl Fortelius.
 C  Nabla^2 of f at constant geopotential corresponding to specified
 C  reference level or nlev-3, whichever is closer to the ground.
 
-      subroutine nabla2hlev(nlon,nlat,nlev,reflev,reffld,f,del_f)
+      subroutine nabla2hlev(nlon,nlat,nlev,toplev,
+     $                      reflev,reffld,f,del_f)
 
       use glkind, only: jpim,jprb
       implicit none
 
       integer(kind=jpim) 
-     $     nlon,nlat,nlev,nhor,i,i2,ilev,jlev,j,k
+     $     nlon,nlat,nlev,toplev,
+     $     nhor,i,i2,ilev,jlev,j,k
 
       real(kind=jprb)
      $     reflev,zref,z1
       real(kind=jprb)
-     $     reffld(nlon*nlat,nlev),
-     $     f(nlon*nlat,nlev),
+     $     reffld(nlon*nlat,toplev:nlev),
+     $     f(nlon*nlat,toplev:nlev),
      $     del_f(nlon*nlat)
       real(kind=jprb)
      $     dfdx(nlon*nlat),
@@ -137,4 +138,3 @@ c  Return d2fdx2+d2fdy2:
 
       return
       end
-#endif

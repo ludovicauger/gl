@@ -16,6 +16,8 @@ MODULE cadre
 
  LOGICAL :: lfainfo         = .FALSE.
  LOGICAL :: use_saved_cadre = .FALSE.
+ LOGICAL :: do_clear_cadre  = .TRUE.
+ LOGICAL :: lxundef_is_set  = .FALSE.
 
  INTEGER(KIND=JPIB), ALLOCATABLE :: icad1(:),icad3(:),icad6(:),icad7(:)
     REAL(KIND=JPRB), ALLOCATABLE :: zcad(:),zcad2(:),zcad4(:),zcad5(:)
@@ -46,6 +48,7 @@ MODULE cadre
 
   xundef      = 1.e20_jprb
   lfi_version = 5
+  lxundef_is_set  = .FALSE.
 
   RETURN
 
@@ -54,6 +57,28 @@ MODULE cadre
  !------------------------------------------------------------------------
  !------------------------------------------------------------------------
  !------------------------------------------------------------------------
+
+ SUBROUTINE clear_falfi
+
+  USE fa_mod
+  USE lfimod
+
+  IMPLICIT NONE
+  
+  INTEGER :: ierr
+
+  CALL free_fa(fa_com_default,ierr)
+  CALL free_lfi(lficom_default,ierr)
+
+  fa_com_default_init = .FALSE.
+  lficom_default_init = .FALSE.
+
+ END SUBROUTINE clear_falfi
+
+ !------------------------------------------------------------------------
+ !------------------------------------------------------------------------
+ !------------------------------------------------------------------------
+
 
  SUBROUTINE set_lfi_xundef(version)
 
@@ -68,9 +93,10 @@ MODULE cadre
     xundef = 1.e20_jprb
   END SELECT
 
+  lxundef_is_set = .TRUE.
+
  END SUBROUTINE set_lfi_xundef
 
 #endif
 
 END MODULE cadre
-

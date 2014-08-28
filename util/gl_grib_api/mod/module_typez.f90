@@ -43,7 +43,7 @@ MODULE typez
     REAL(KIND=jprb)    :: projlat,projlat2,projlon
 
     ! 
-    CHARACTER(LEN=20)  :: gridtype = ''
+    CHARACTER(LEN=30)  :: gridtype = ''
 
     ! Staggering
 
@@ -72,7 +72,7 @@ MODULE typez
     ! used for namelist options
     !
 
-    CHARACTER(LEN=20)            :: shortname ! Parameter name
+    CHARACTER(LEN=30)            :: shortname ! Parameter name
     CHARACTER(LEN=16)            :: faname    ! FA name
     INTEGER(KIND=jpim)           :: pid       ! grib1 parameter id
     INTEGER(KIND=jpim)           :: nnn       ! Gridpoint or spectral field 0 = gridpoint, 1 = spectral
@@ -88,16 +88,20 @@ MODULE typez
     ! Internal bookkeeping for GRIB/FA/LFI files
     !
 
-    CHARACTER(LEN=25) :: levtype   ! Level type
-    CHARACTER(LEN=20) :: shortname ! shortName
+    CHARACTER(LEN=35) :: levtype   ! Level type
+    CHARACTER(LEN=30) :: shortname ! shortName
     CHARACTER(LEN=16) :: faname    ! FA/lfi name
+    CHARACTER(LEN=30) :: unit      ! Parameter unit
+    CHARACTER(LEN=70) :: desc      ! Parameter description
+    CHARACTER(LEN=70) :: steptype  ! Step type (inst,ave,...)
+    CHARACTER(LEN=70) :: stepunits ! Unit of time step
 
     INTEGER(KIND=jpim) :: pid       ! indicator of Parameter
     INTEGER(KIND=jpim) :: gv        ! Grib version
     INTEGER(KIND=jpim) :: t2v       ! Table 2 version
     INTEGER(KIND=jpim) :: level     ! Level
-    INTEGER(KIND=jpim) :: date      ! Date
-    INTEGER(KIND=jpim) :: time      ! Time
+    INTEGER(KIND=jpim) :: date      ! Date yyyymmdd
+    INTEGER(KIND=jpim) :: time      ! Time hhmm
     INTEGER(KIND=jpim) :: startstep ! Starting forecast step
     INTEGER(KIND=jpim) :: endstep   ! End forecast step
     INTEGER(KIND=jpim) :: nacc      ! Number of accumulated fields
@@ -106,6 +110,7 @@ MODULE typez
     INTEGER(KIND=jpim) :: nnn       ! Gridpoint or spectral field 0 = gridpoint, 1 = spectral
     INTEGER(KIND=jpim) :: nbit      ! Precision
     INTEGER(KIND=jpim) :: marsType  ! marsType
+    INTEGER(KIND=jpim) :: tri       ! Time range indicator
 
     REAL(KIND=jprb)    :: fmin,fmen,fmax,fstd
 
@@ -113,6 +118,11 @@ MODULE typez
     LOGICAL :: loptional = .FALSE.
 
  END TYPE grib_api_key   
+
+ TYPE fldline
+   INTEGER(KIND=jpim)      :: ks,ke       ! Start and end pointer in the full readkey book keeping
+   REAL(KIND=jprb), POINTER :: fld(:,:,:)  ! Data
+ END TYPE fldline
 
  TYPE grib_api_head
 
@@ -129,8 +139,10 @@ MODULE typez
                           gh    = 0           ! Copy of the grib message in o_ind
 
     ! Vertical levels
-    REAL(KIND=jprb), POINTER :: ahalf(:),bhalf(:),     &
-                                afull(:),bfull(:)
+    REAL(KIND=jprb), POINTER :: ahalf(:) => NULL(),   &
+                                bhalf(:) => NULL(),   &
+                                afull(:) => NULL(),   &
+                                bfull(:) => NULL()
 
     LOGICAL :: allocated    = .FALSE.
     LOGICAL :: key_filled   = .FALSE.
@@ -141,10 +153,15 @@ MODULE typez
     CHARACTER(LEN=20 ) :: file_type = '#',     &       ! file type
                           framework = 'ALD'            ! FA framework
                           
-    TYPE(geometry),     POINTER :: geo,geo_u,geo_v
+    TYPE(geometry) :: geo,geo_u,geo_v
     TYPE(grib_api_key), POINTER :: key(:)
 
-    !REAL(KIND=jprb),    POINTER :: fld(:,:,:)
+    REAL(KIND=jprb),    POINTER :: fld(:,:,:)
+
+    INTEGER(KIND=jpim)          :: ml = 0       ! Max number of lines of fields
+    INTEGER(KIND=jpim)          :: nl = 0       ! field line pointer
+    INTEGER(KIND=jpim), POINTER :: kl(:)        ! Pointer from key to fl
+    TYPE(fldline),      POINTER :: fl(:)
 
  END TYPE grib_api_head
 
@@ -160,10 +177,94 @@ MODULE typez
          CHARACTER(LEN=clen) :: ctyp      = '#'
          INTEGER(KIND=jpim)  :: flev      = 1
          INTEGER(KIND=jpim)  :: t2v       = 0
-         CHARACTER(LEN=20)   :: shortname = '#'
-         CHARACTER(LEN=20)   :: levtype   = '#'
+         INTEGER(KIND=jpim)  :: pid       = 0
          INTEGER(KIND=jpim)  :: level     = 0
+         CHARACTER(LEN=20)   :: levtype   = '#'
+         INTEGER(KIND=jpim)  :: tri       = 0
          CHARACTER(LEN=full_name_len) :: txt =' '
+         CHARACTER(LEN=clen) :: unit =' '
  END TYPE trans 
+ 
+ ! FA 2 NETCDF translation
+
+ TYPE nctrans 
+         CHARACTER(LEN=clen) :: full_name =' ' ! Full FA name
+         CHARACTER(LEN=clen) :: ncname =' '    ! NETCDF name
+         CHARACTER(LEN=clen) :: unit =' '      ! Unit as given in NETCDF file
+         CHARACTER(LEN=clen) :: txt =' '       ! NETCDF text
+ END TYPE nctrans 
+
+ TYPE lfi_conf_type
+   CHARACTER(LEN=100) :: txt
+   CHARACTER(LEN=100) :: com
+   INTEGER(KIND=jprb), POINTER :: val(:)
+ END TYPE lfi_conf_type
+
+ TYPE lfi_header_type
+   INTEGER                      :: nc 
+   TYPE(lfi_conf_type), POINTER :: conf(:)
+ END TYPE lfi_header_type
+
+
+ CONTAINS 
+
+ !
+ !------------------------------------------------------
+ !------------------------------------------------------
+ !------------------------------------------------------
+ !
+
+ SUBROUTINE init_geo(geo)
+
+    !
+    ! Clear a geometry type
+    !
+
+    IMPLICIT NONE
+
+    TYPE(geometry), INTENT(OUT) :: geo
+
+    geo%nlon       = 0
+    geo%nlat       = 0
+    geo%nlev       = -1
+    geo%gridtype   = '#'
+    geo%center     = 233
+    geo%subcenter  = 255
+    geo%process    = 38
+
+    geo%scani_pos  = -1
+    geo%scanj_pos  = -1
+
+    geo%latc    = 999._jprb
+    geo%lonc    = 999._jprb
+    geo%west    = 0._jprb
+    geo%south   = 0._jprb
+    geo%east    = 0._jprb
+    geo%north   = 0._jprb
+    geo%dlon    = 0._jprb
+    geo%dlat    = 0._jprb
+    geo%polon   = 0._jprb
+    geo%polat   = 0._jprb
+    geo%projlon = 0._jprb
+    geo%projlat = 0._jprb
+    geo%projlat2= 0._jprb
+
+    geo%nlon_e  = -1
+    geo%nlat_e  = -1
+    geo%nlon_i  = -1
+    geo%nlat_i  = -1
+
+    geo%truncx  = 0
+    geo%truncy  = 0
+    geo%cie     = 0
+    geo%arakawa = '#'
+    
+    geo%do_geo = .TRUE.
+      
+ END SUBROUTINE init_geo
+
+ !
+ !------------------------------------------------
+ !
 
 END MODULE typez

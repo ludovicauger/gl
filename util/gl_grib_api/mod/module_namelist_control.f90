@@ -21,20 +21,33 @@ MODULE namelist_control
                                                       ! 0 is nearest, 1 is bilinear
  INTEGER(KIND=jpim) :: printlev                       ! Print level 0,1,2
  INTEGER(KIND=jpim) :: istart,istop,jstart,jstop      ! Start and end points of sub area
+ INTEGER(KIND=jpim) :: mlevlist(maxl)                 ! List of selected levels if 
+                                                      ! readkey%ttt=109 and readkey%lll=-1
 
- !INTEGER(KIND=jpim) :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
- !                                                     ! IFS orography extracted from MARS
+ INTEGER(KIND=jpim) :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
+ ! NetCDF
+ !INTEGER(KIND=jpim), PARAMETER :: hours_month1    = 744 ! Hours in months with 31 days
+ !INTEGER(KIND=jpim), PARAMETER :: hours_month2    = 672 ! Hours in months with 28 days
+ !INTEGER(KIND=jpim), PARAMETER :: hours_month2_ly = 696 ! Hours in months with 29 days
+ !INTEGER(KIND=jpim), PARAMETER :: hours_month4    = 720 ! Hours in months with 30 days
+ INTEGER(KIND=jpim), PARAMETER :: out_int         = 6   ! Out interval in gl -nc  
 
- ! LFI files does not (yet) contain start time of forecast
- !
- LOGICAL :: lffmin       = .FALSE.                    ! Time unit in minutes 
- INTEGER(KIND=jpim) :: lfidate                          ! lfi date
- INTEGER(KIND=jpim) :: lfitime                          ! lfi time
- INTEGER(KIND=jpim) :: lfill                          ! lfi forecast length in hours
- INTEGER(KIND=jpim) :: ffmin                          ! lfi forecast length in minutes used if lffmin = .TRUE.
+                                                      ! IFS orography extracted from MARS
 
- REAL(KIND=jprb)    ::                             &
-            afull(maxl),bfull(maxl),               &
+
+ CHARACTER(LEN=200) :: infile = '#'
+ CHARACTER(LEN=200) :: outfile = ' '
+
+ INTEGER(KIND=jpim) :: time_unit                      ! Time unit according to GRIB1 table 4
+ CHARACTER(LEN=10) :: stepUnits                       ! Time unit according to GRIB1 table 4
+
+ ! Namelist variables for generating offline surex forcing
+ INTEGER(KIND=jpim) :: forc_interv=1                ! Forcing interval in hours or timesteps (depending on lffmin)
+ REAL(KIND=jprb)    :: forc_tstep=3600.             ! Timestep for forcing
+ CHARACTER(LEN=6)   :: YFORCING_FILETYPE="NETCDF"   ! output file type:'ASCII ', 'BINARY', 'NETCDF'
+
+
+ REAL(KIND=jprb)    :: afull(maxl),bfull(maxl),    &
             ahalf(maxl),bhalf(maxl),               &
             gplat(maxp),gplon(maxp),               &
             sfis(maxp),                            &
@@ -47,7 +60,7 @@ MODULE namelist_control
                                            ! thresh_scale<=0, 
                                            ! threshold=abs(thresh_scale) 
 
- INTEGER(KIND=jpim) :: nobits_default =16  ! Default number of bits for encoding GRIB
+ INTEGER(KIND=jpim) :: nobits_default = 24 ! Default number of bits for encoding GRIB
  INTEGER(KIND=jpim) :: imisval             ! Missing value number for bitmap (en)coding
  REAL(KIND=jprb)    :: rmisval             ! Missing value number for bitmap (en)coding
  REAL(KIND=jprb)    :: misval              ! Missing value number for SAL verification
@@ -58,6 +71,11 @@ MODULE namelist_control
                                            ! xtool operators 
                                            ! (statistics is not calculated in misval points)
 
+ CHARACTER(LEN=20)  :: force(10) = '#'     ! Forcing mapping
+ INTEGER            :: iforce(10) = -1     ! Forcing mapping
+ INTEGER(KIND=jpim) :: fstart(0:256) = -1  ! Start forecast length for accumulated or max/min values
+
+ INTEGER(jpim)     :: maxfl = 0            ! Maximum number of field lines
 
  LOGICAL :: lpp_2d        = .FALSE.        ! Postprocess 2D academic fields
  LOGICAL :: lwrite_pponly = .FALSE.        ! Write only fields from pppkey
@@ -73,6 +91,7 @@ MODULE namelist_control
  LOGICAL :: ldemand_inside= .TRUE.         ! Demand that all points in the output domain
                                            ! should fit inside the input domain on 
                                            ! interpolation
+ LOGICAL :: lcheck_misval = .FALSE.        ! Check input data for missing values
  LOGICAL :: lresample          = .FALSE.   ! Resample to output grid
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
  LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
@@ -89,9 +108,16 @@ MODULE namelist_control
 
  LOGICAL :: do_shp                         ! Correct ps for station height difference
 
+ LOGICAL :: clear_mem_buf                  ! Clear the memory buffer mem when
+                                           ! "closing" the buffer with a call to aclose
+
+ LOGICAL :: skipsurfex                     ! Skip conversion of the surfex
+                                           ! fields in a combined FA file
+
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
- CHARACTER(LEN=10) :: input_format  = 'GRIB'              ! Format of input file
- CHARACTER(LEN=10) :: output_format = 'GRIB'              ! Format of output file
+ CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
+ CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
+ CHARACTER(LEN=20) :: output_type = 'NEW'                 ! Type of output, NEW or APPEND
  CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
  CHARACTER(LEN=20) :: input_source = '#'                  ! Data source for LBC generation ( ECMWF/HIRLAM )
 
@@ -113,11 +139,15 @@ MODULE namelist_control
            istart,istop,jstart,jstop,              &
            climate_file,                           &
            input_format,output_format,             &
+           output_type,                            &
+           clear_mem_buf,                          &
+           skipsurfex,                             &
            linterp_field,                          &
            lpp_2d,                                 &
            lwrite_pponly,                          &
            lphys_area,                             &
            ldemand_inside,                         &
+           lcheck_misval,                          &
            lignore_duplicates,                     &
            lswiconv,                               &
            loldtessel,                             &
@@ -130,8 +160,8 @@ MODULE namelist_control
            gplat,gplon,                            &
            readkey,pppkey,atmkey,xkey,             &
            exclkey,                                &
-           lfidate,lfitime,                        &
-           lffmin,ffmin,                           &
+           time_unit,                              &
+           stepunits,                              &
            polster_projlat,                        &
            vint_z_order,                           &
            operator,                               &
@@ -139,9 +169,13 @@ MODULE namelist_control
            imisval,rmisval,                        &
            nobits_default,                         &
            outkey,misval,salff,salmaxobj,          &
-           lmisval,                                &
+           mars_oro_param,lmisval,                 &
            change_keys,do_shp,sfis,                &
-           user_trans,input_source
+           user_trans,input_source,                &
+           mlevlist,forc_interv,forc_tstep,        &
+           yforcing_filetype,fstart,maxfl,         &
+           force,iforce,                           &
+           infile,outfile
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -165,14 +199,10 @@ MODULE namelist_control
   istart   = 0
   istop    = 0
   jstart   = 0
-  istop    = 0
+  jstop    = 0
 
-  lfidate  = 0
-  lfitime  = 0
-  lfill    = 0
-
-  lffmin   = .FALSE.
-  ffmin    = 0
+  time_unit = 1
+  stepunits = 'h'
 
   polster_projlat = 60._jprb
   
@@ -186,22 +216,14 @@ MODULE namelist_control
   ahalf = 0._jprb
   bhalf = 0._jprb
 
-  outkey = grib_api_key('#','#','#',   &
-                        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, &
-                        0._jprb,0._jprb,0._jprb,0._jprb,           &
-                        .TRUE.,.FALSE.)
-
-  readkey = grib_api_key('#','#','#',   &
-                        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, &
-                        0._jprb,0._jprb,0._jprb,0._jprb,           &
-                        .TRUE.,.FALSE.)
-
-! exclkey = grib_api_key(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
-!      0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
-!  pppkey = grib_api_key(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
-!       0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
+  CALL init_grib_api_key(1,outkey)
+  CALL init_grib_api_key(maxkey,readkey)
+  CALL init_grib_api_key(maxkey,pppkey)
+  CALL init_grib_api_key(maxekey,exclkey)
    atmkey = shortkey('#','#',-1,-1,0,.FALSE.)
   mlevkey = shortkey('#','#',-1,-1,0,.FALSE.)
+
+  mlevlist = -1
 
  !user_trans = trans('#','#','#',0,-1,-1,-1,-1,'#')
 
@@ -213,6 +235,7 @@ MODULE namelist_control
   lwrite_pponly  = .FALSE.
   write_gmt      = .FALSE.
   ldemand_inside = .TRUE.
+  lcheck_misval  = .FALSE.
   lresample      = .FALSE.
   qgropen        = .FALSE.
 
@@ -224,10 +247,13 @@ MODULE namelist_control
   climate_file  = 'climate_aladin'
   input_format  = 'GRIB'
   output_format = 'GRIB'
+  output_type   = 'NEW'
   operator      = 'DIFF'
   input_source  = '#'
 
   lmisval       = .FALSE.
+  clear_mem_buf = .FALSE.
+  skipsurfex    = .FALSE.
 
   ! SAL settings
   rmisval   = -99999._jprb
@@ -235,9 +261,6 @@ MODULE namelist_control
   misval    = -99._jprb
   salff     = -1
   salmaxobj = 500
-
-  ! Orography setting, contains PAR,TYPE,LEV
-  !mars_oro_param = (/129,001,'hybrid'/)
 
   !
   ! Extra keys
@@ -252,6 +275,11 @@ MODULE namelist_control
 
   do_shp = .FALSE.
   sfis   = rmisval
+
+  force  = '#'
+  iforce = -1
+  fstart = -1
+  maxfl  =  0
 
   RETURN
 

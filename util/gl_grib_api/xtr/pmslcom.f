@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
 c Library:ver $RCSfile: pmslcom.F,v $, $Revision: 3.2 $ 
 c checked in by $Author: ksm $ at $Date: 2000/02/24 09:46:42 $ 
 c $State: Exp $, $Locker:  $ 
@@ -98,4 +97,3 @@ C-----------------------------------------------------------------------
 C
       RETURN
       END
-#endif

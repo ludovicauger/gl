@@ -10,7 +10,7 @@ SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
  USE glkind, ONLY : jpim,jprb
  USE typez, ONLY : geometry,grib_api_key
  USE rotations, ONLY : rotate_winds,clear_rotation
- USE namelist_control, ONLY : maxkey
+ USE namelist_control, ONLY : maxkey,printlev
 
  IMPLICIT NONE
 
@@ -40,12 +40,14 @@ SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
 
  J_LOOP : DO j=1,nkey
 
-    IF ( key(j)%faname(1:6) == "ZON10M" ) THEN
+    IF ( key(j)%faname(1:6 ) == "ZON10M" .OR. &
+         key(j)%faname(5:10) == "ZON10M" ) THEN
 
          DO jj=1,nkey
 
-            IF ( key(jj)%faname(1:6) == "MER10M" .AND.  &
-                 key(jj)%levtype == key(j)%levtype     .AND.  &
+            IF ((key(jj)%faname(1:6 ) == "MER10M"     .OR.   &
+                 key(jj)%faname(5:10) == "MER10M" )   .AND.  &
+                 key(jj)%levtype == key(j)%levtype   .AND.  &
                  key(jj)%level == key(j)%level ) THEN
 
                  uin => fld(:,:, j)
@@ -54,6 +56,12 @@ SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
                  CALL rotate_winds(surfexgeo,geo,     &
                       uin ,vin,                       &
                       uout,vout)
+
+                 IF ( printlev > 1 ) THEN
+                    WRITE(6,*)'SURFEX ROTATION'
+                    WRITE(6,*)' u:',key( j)%faname
+                    WRITE(6,*)' v:',key(jj)%faname
+                 ENDIF
                  
                  fld(:,:,j ) = uout
                  fld(:,:,jj) = vout

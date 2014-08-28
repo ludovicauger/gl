@@ -1,4 +1,3 @@
-#ifdef NOTYETFIXED
 c Library:ver $RCSfile: tpint.F,v $, $Revision: 3.2 $ 
 c checked in by $Author: ksm $ at $Date: 2000/02/24 09:46:42 $ 
 c $State: Exp $, $Locker:  $ 
@@ -12,6 +11,7 @@ c
 
 C<A NAME="header"> 
       SUBROUTINE TPINT(T,PS,TS,FIS,NLON,NLAT,NLEV,
+     X                 TOPLEV,
      X                 PRES,TPRES,AF,BF)
 C
       USE glkind, ONLY: jpim,jprb
@@ -19,9 +19,9 @@ C
 C
 C----------------------------------------------------------------------
 C
-      INTEGER(KIND=jpim) NLON,NLAT,NLEV
+      INTEGER(KIND=jpim) NLON,NLAT,NLEV,TOPLEV
       REAL(KIND=jprb) PRES
-      REAL(KIND=jprb)      T(NLON*NLAT,NLEV),
+      REAL(KIND=jprb)      T(NLON*NLAT,TOPLEV:NLEV),
      X         PS(NLON*NLAT),
      X         TS(NLON*NLAT),
      X        FIS(NLON*NLAT),
@@ -33,7 +33,8 @@ C-----------------------------------------------------------------------
 C
 c     local declararations
 c
-      REAL(KIND=jprb) ETAF(NLEV),ALETAF(NLEV),DALEFI(NLEV-1)
+      REAL(KIND=jprb) ETAF(TOPLEV:NLEV),
+     x                ALETAF(TOPLEV:NLEV),DALEFI(TOPLEV:NLEV-1)
 C
       INTEGER(KIND=jpim) JHOR,JLEV
       REAL(KIND=jprb) TSTAR,ALSINT,FISDVG,ALFA,TZERO,TPLAT,TZPRIM,
@@ -54,12 +55,12 @@ C-----------------------------------------------------------------------
 C
 C*      2.0  COMPUTE VERTICAL INTERPOLATION FACTORS
 C
-      DO JLEV=1,NLEV
+      DO JLEV=TOPLEV,NLEV
           ETAF(JLEV) = AF(JLEV)/REFPRE + BF(JLEV)
           ALETAF(JLEV) =  LOG(ETAF(JLEV))
       END DO
 C
-      DO JLEV=2,NLEV
+      DO JLEV=TOPLEV+1,NLEV
          DALEFI(JLEV-1) = 1.0_jprb/( ALETAF(JLEV) - ALETAF(JLEV-1) )
       END DO
 C
@@ -69,9 +70,9 @@ C*      3.0  EXTRAPOLATION ABOVE THE HIGHEST MODEL LEVEL
 C
       DO JHOR=1,nlon*nlat
 C
-         zpf1 = af(1) + bf(1)*ps(jhor)
+         zpf1 = af(TOPLEV) + bf(TOPLEV)*ps(jhor)
          IF( PRES.LE.zpf1 ) THEN
-            TPRES(JHOR) = T(JHOR,1)
+            TPRES(JHOR) = T(JHOR,TOPLEV)
          ENDIF
 C
       end do
@@ -132,7 +133,7 @@ C-------------------------------------------------------------------
 C
 C       5.0 INTERPOLATION BETWEEN TWO MODEL LEVELS
 C
-      DO JLEV=2,NLEV
+      DO JLEV=TOPLEV+1,NLEV
 C
          DO JHOR=1,nlon*nlat
 C
@@ -162,4 +163,3 @@ C---------------------------------------------------------------------
 C
       RETURN
       END
-#endif

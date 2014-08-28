@@ -1,6 +1,3 @@
-#ifdef NOTYETFIXED
-c Library:xtr $Id$ 
-
       subroutine rdtemplist(unit,n_dim,n_l,
      x                  nam_l,stnr_l,lat_l,lon_l)
 c
@@ -38,6 +35,7 @@ c
 
       call cross_check_station_id(n_l,stnr_l(1:n_l))
 
+      close(unit)
+
       return
       end
-#endif

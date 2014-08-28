@@ -42,18 +42,16 @@ SUBROUTINE fill_geo(gid)
     SELECT CASE(i)
      
     CASE(1)
-        ALLOCATE(glist(gid)%geo_u)
         geo => glist(gid)%geo_u
         CALL init_geo(geo)
         IF ( glist(gid)%u_ind == 0 ) CYCLE
     CASE(2)
-        ALLOCATE(glist(gid)%geo_v)
         geo => glist(gid)%geo_v
         CALL init_geo(geo)
         IF ( glist(gid)%v_ind == 0 ) CYCLE
     CASE(3)
         IF ( glist(gid)%o_ind == 0 ) THEN
-          WRITE(6,*)'No abritrary field found' 
+          WRITE(6,*)'No arbitrary field found' 
           CALL abort
         ENDIF
         geo => glist(gid)%geo
@@ -66,22 +64,15 @@ SUBROUTINE fill_geo(gid)
 
     CALL grib_new_from_index(idx,igr)
 
-    ! Get center, process and type
+    ! Get (sub)center and process
+    CALL grib_get(igr,'centre'                     ,geo%center   )
+    CALL grib_get(igr,'subCentre'                  ,geo%subcenter)
+    CALL grib_get(igr,'generatingProcessIdentifier',geo%process  )
 
-!   CALL grib_get(igr,'identificationOfOriginatingGeneratingCentre', &
-!        geo%center)
-!   CALL grib_get(igr,'identificationOfOriginatingGeneratingSubCentre', &
-!        geo%subcenter)
-!   CALL grib_get(igr,'generatingProcessIdentifier',geo%process   )
-
+    !
+    ! Get grid type, scanning direction and corner points
+    !
     CALL grib_get(igr,'gridType' ,geo%gridtype,ierr)
-    IF ( ierr /= 0 ) THEN
-      
-    ENDIF 
-
-    !
-    ! Get scanning direction and corner points
-    !
 
     CALL grib_get(igr,'iScansPositively',scani_pos,ierr)
     IF ( ierr /= 0 ) THEN
@@ -124,8 +115,12 @@ SUBROUTINE fill_geo(gid)
     ENDIF
    
     ! Get the number of points
-    CALL grib_get(igr,'Ni'                                ,geo%nlon )
-    CALL grib_get(igr,'Nj'                                ,geo%nlat )
+    CALL grib_get(igr,'Ni'                                ,geo%nlon,ierr)
+    IF ( ierr /= 0 ) &
+    CALL grib_get(igr,'Nx'                                ,geo%nlon)
+    CALL grib_get(igr,'Nj'                                ,geo%nlat,ierr)
+    IF ( ierr /= 0 ) &
+    CALL grib_get(igr,'Ny'                                ,geo%nlon)
 
     SELECT CASE(TRIM(geo%gridtype))
 
@@ -143,6 +138,9 @@ SUBROUTINE fill_geo(gid)
       
       CALL grib_get(igr,'latitudeOfSouthernPoleInDegrees'   ,geo%polat)
       CALL grib_get(igr,'longitudeOfSouthernPoleInDegrees'  ,geo%polon)
+
+      IF ( geo%polon  <  -180._jprb ) geo%polon = geo%polon + 360._jprb
+      IF ( geo%polon >=   180._jprb ) geo%polon = geo%polon - 360._jprb
 
     CASE('polar_stereographic')
 

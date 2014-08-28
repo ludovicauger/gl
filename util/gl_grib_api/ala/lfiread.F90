@@ -6,10 +6,9 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
  ! Ulf Andrae, SMHI, 2005
  !
 
- USE glkind, ONLY: jpim,jprb
- USE typez
- USE fa_and_grib
- USE grib_api_list
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : trans,grib_api_key
+ USE fa_and_grib,      ONLY : find_grb
  USE namelist_control, ONLY : printlev
 
  IMPLICIT NONE 
@@ -33,7 +32,7 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
 
  IF ( inkey%faname == '#' ) THEN
     CALL find_grb(inkey,t,-1)
-    IF ( t%shortname == '#' ) THEN
+    IF ( t%pid == -1 ) THEN
        CALL print_grib_api_key('No translation found for:',inkey)
        CALL abort
     ENDIF 
@@ -41,7 +40,7 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
  ENDIF
 
  ! Search field by name
- call lfinfo(iret,lunit,TRIM(inkey%faname),ilen,ipos)
+ CALL lfinfo(iret,lunit,TRIM(inkey%faname),ilen,ipos)
 
  IF (ilen == 0 ) THEN
     CALL print_grib_api_key(' Could not find',inkey)
@@ -54,7 +53,7 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
  IF (ALLOCATED(zz)) DEALLOCATE(zz)
  ALLOCATE(zz(ilen))
 
- call lfilec(iret,lunit,inkey%faname,zz,ilen)
+ CALL lfilec(iret,lunit,inkey%faname,zz,ilen)
  istart=zz(2)+2+1+nlon+1+1
  ! Copy to field
  DO j=1,nlat

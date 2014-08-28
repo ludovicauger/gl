@@ -3,6 +3,7 @@ MODULE rotations
  !
  ! Module for rotation of winds between
  !  0 Lat/lon projection
+ !  1 Mercator
  !  3 Lambert projection
  !  5 Polar stereographic projection
  ! 10 Rotated lat/lon projection
@@ -16,6 +17,7 @@ MODULE rotations
  USE glkind, ONLY: jpim,jprb
  USE typez
  USE konstants
+ USE namelist_control, ONLY: rmisval
 
  IMPLICIT NONE
 
@@ -90,13 +92,14 @@ MODULE rotations
 
  INTEGER(KIND=jpim) :: i,j
  REAL(KIND=jprb)    :: x0,y0,n,phi,             &
-                       tang,sind,cosd
+                       tang,sind,cosd,          &
+                       rtmlat,rtmlon
 
  REAL(KIND=jprb), ALLOCATABLE ::    &
             ron(:,:),rat(:,:),      &
            diff(:,:),wrk(:,:)
 
- ! for RTMercator
+ ! for rtmercator
  REAL(KIND=jprb) :: c_lat0,s_lat0,           &
                     c_beta,s_beta,           &
                     c_alpha,s_alpha
@@ -204,15 +207,25 @@ MODULE rotations
                 outgeo%nlon,outgeo%nlat,  &
                 outgeo%polon,outgeo%polat,-1)
 
- CASE('rotated_mercator')
+ CASE('rotated_mercator','mercator')
 
     !
-    ! Rotated Tilted Mercator
+    ! (Rotated Tilted) Mercator
     !
-    CALL RTMERCATOR(outgeo%west,outgeo%south,    &
-                    x0,y0,1,1,                    &
-                    outgeo%lonc,outgeo%latc,      &
-                    outgeo%projlon,1)
+
+    IF ( outgeo%gridtype == 'rotated_mercator' ) THEN
+       rtmlat = outgeo%latc
+       rtmlon = outgeo%projlon
+    ELSE
+      rtmlat = 0.0_jprb
+      rtmlon = 0.0_jprb
+    ENDIF
+
+    CALL rtmercator(outgeo%west,outgeo%south,    &
+                    x0,y0,1,1,                   &
+                    outgeo%lonc,                 &
+                    rtmlat,rtmlon,               &
+                    1)
 
     DO j = 1, outgeo%nlat
        DO i = 1, outgeo%nlon
@@ -221,10 +234,11 @@ MODULE rotations
        ENDDO
     ENDDO
 
-    CALL RTMERCATOR(lon,lat,ron,rat,             &
-                    outgeo%nlon,outgeo%nlat,      &
-                    outgeo%lonc,outgeo%latc,      &
-                    outgeo%projlon,-1)
+    CALL rtmercator(lon,lat,ron,rat,             &
+                    outgeo%nlon,outgeo%nlat,     &
+                    outgeo%lonc,                 &
+                    rtmlat,rtmlon,               &
+                    -1)
     
  END SELECT
 
@@ -326,11 +340,19 @@ MODULE rotations
                 outgeo%nlon,outgeo%nlat,        &
                 ingeo%polon,ingeo%polat,-2)
 
- CASE('rotated_mercator')
+ CASE('rotated_mercator','mercator')
 
     !
-    ! Rotated Tilted Mercator projection
+    ! (Rotated Tilted) Mercator projection
     !
+
+    IF ( outgeo%gridtype == 'rotated_mercator' ) THEN
+      rtmlat = outgeo%latc
+      rtmlon = outgeo%projlon
+    ELSE
+      rtmlat = 0.0_jprb
+      rtmlon = 0.0_jprb
+    ENDIF
 
     IF (ALLOCATED(in_alpha)) DEALLOCATE(in_alpha)
     ALLOCATE(in_alpha(outgeo%nlon,outgeo%nlat))
@@ -340,10 +362,10 @@ MODULE rotations
              lamb(outgeo%nlon,outgeo%nlat),      &
              thet(outgeo%nlon,outgeo%nlat))
 
-    c_lat0 = cosd(ingeo%latc)
-    s_lat0 = sind(ingeo%latc)
-    c_beta = cosd(ingeo%projlon)
-    s_beta = sind(ingeo%projlon)
+    c_lat0 = cosd(rtmlat)
+    s_lat0 = sind(rtmlat)
+    c_beta = cosd(rtmlon)
+    s_beta = sind(rtmlon)
 
     diff = ( lon - ingeo%lonc )
 
@@ -352,12 +374,16 @@ MODULE rotations
 
     ! we need theta" in each point to obtain alpha
 
-    call RTMERCATOR(lon,lat,lon2,lat2,outgeo%nlon,   &
-                    outgeo%nlat,ingeo%lonc,ingeo%latc,&
-                    ingeo%projlon,1)
+    CALL rtmercator(lon,lat,lon2,lat2,             &
+                    outgeo%nlon,outgeo%nlat,       &
+                    ingeo%lonc,                    &
+                    rtmlat,rtmlon,                 &
+                    1)
 
-    CALL RTMERCATOR(lamb,thet,lon2,lat2,outgeo%nlon,  &
-                    outgeo%nlat,0,0,0,-1)
+    CALL rtmercator(lamb,thet,lon2,lat2,           &
+                    outgeo%nlon,outgeo%nlat,       &
+                    0.0_jprb,0.0_jprb,0.0_jprb,    &
+                    -1)
 
     DO j = 1, outgeo%nlat
        DO i = 1, outgeo%nlon
@@ -454,7 +480,15 @@ MODULE rotations
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%polon,outgeo%polat,2)
  
- CASE('rotated_mercator')
+ CASE('rotated_mercator','mercator')
+
+    IF ( outgeo%gridtype == 'rotated_mercator' ) THEN
+      rtmlat = outgeo%latc
+      rtmlon = outgeo%projlon
+    ELSE
+      rtmlat = 0.0_jprb
+      rtmlon = 0.0_jprb
+    ENDIF
 
     ALLOCATE(out_alpha(outgeo%nlon,outgeo%nlat))
     IF ( .NOT. ALLOCATED(lon2) )                 &
@@ -463,10 +497,10 @@ MODULE rotations
              lamb(outgeo%nlon,outgeo%nlat),      &
              thet(outgeo%nlon,outgeo%nlat))
 
-    c_lat0 = cosd(outgeo%latc)
-    s_lat0 = sind(outgeo%latc)
-    c_beta = cosd(outgeo%projlon)
-    s_beta = sind(outgeo%projlon)
+    c_lat0 = cosd(rtmlat)
+    s_lat0 = sind(rtmlat)
+    c_beta = cosd(rtmlon)
+    s_beta = sind(rtmlon)
 
     diff = ( lon - outgeo%lonc )
 
@@ -475,12 +509,17 @@ MODULE rotations
 
     ! we need the theta" in each point with respect to outgeo
 
-    call RTMERCATOR(lon,lat,ron,rat,outgeo%nlon,   &
-                    outgeo%nlat,outgeo%lonc,outgeo%latc,  &
-                    outgeo%projlon,1)
+    CALL rtmercator(lon,lat,ron,rat,          &
+                    outgeo%nlon,outgeo%nlat,  &
+                    outgeo%lonc,              &
+                    rtmlat,rtmlon,            &
+                    1)
  
-    CALL RTMERCATOR(lon2,lat2,ron,rat,outgeo%nlon,  &
-                  outgeo%nlat,0,0,0,-1)
+    CALL rtmercator(lon2,lat2,ron,rat,        &
+                    outgeo%nlon,outgeo%nlat,  &
+                    0.0_jprb,                 &
+                    0.0_jprb,0.0_jprb,        &
+                    -1)
 
     DO j = 1, outgeo%nlat
        DO i = 1, outgeo%nlon
@@ -508,7 +547,7 @@ MODULE rotations
  !
 
  IF ( ALLOCATED(lon2) ) DEALLOCATE(lon2,lat2,lamb,thet)
- DEALLOCATE(ron,rat,diff,wrk)
+ DEALLOCATE(lat,lon,ron,rat,diff,wrk)
 
  WRITE(6,*)'Rotation prepared from ', ingeo%gridtype,  &
                               ' to ',outgeo%gridtype
@@ -586,10 +625,10 @@ MODULE rotations
                 outgeo%nlon,outgeo%nlat,        &
                 ingeo%polon,ingeo%polat,-1)
 
- CASE('rotated_mercator')
+ CASE('rotated_mercator','mercator')
 
     !
-    ! Rotated Tilted Mercator projection
+    ! (Rotated Tilted) Mercator projection
     !
 
     uwrk = uin*COS(in_alpha) - vin*SIN(in_alpha)
@@ -635,16 +674,23 @@ MODULE rotations
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%polon,outgeo%polat,1)
 
- CASE('rotated_mercator')
+ CASE('rotated_mercator','mercator')
 
     !
-    ! Rotated Tilted Mercator projection
+    ! (Rotated Tilted) Mercator projection
     !
 
     uout = uwrk*COS(out_alpha) - vwrk*SIN(out_alpha)
     vout = uwrk*SIN(out_alpha) + vwrk*COS(out_alpha)
 
  END SELECT
+
+ !
+ ! Make sure we protect the missing value indicators
+ !
+
+ WHERE(ABS(uin-rmisval)<1.e-4_jprb) uout = rmisval
+ WHERE(ABS(vin-rmisval)<1.e-4_jprb) vout = rmisval
 
  DEALLOCATE(rat,ron,uwrk,vwrk)
 

@@ -235,7 +235,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
     '#                  ', &
     '#                  ', &
     '#                  '/)
-   !readkey(iis:iie)%t2v = (/128,128,128,128,128,128,128,128,-1,-1,-1/)
+   readkey(iis:iie)%tri = 1
 
    ! Data is pure gridpoint 
    readkey(iis:iie)%nnn = 0

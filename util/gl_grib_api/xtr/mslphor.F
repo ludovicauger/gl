@@ -1,26 +1,26 @@
-#ifdef NOTYETFIXED
 C  HF 3/8 2004.
 C  Calculation of mean sea level pressure using horizontal inter-
 C  polation; a simplification of the code in fiscoflt.f.
 
-      subroutine mslphor(nlon,nlat,nlev,fis,pf,ph,t,q,pmsl)
+      subroutine mslphor(nlon,nlat,nlev,toplev,
+     $                   fis,pf,ph,t,q,pmsl)
 
       use glkind, only: jpim,jprb
       implicit none
 
-      integer(kind=jpim) nlon,nlat,nlev
+      integer(kind=jpim) nlon,nlat,nlev,toplev
       real(kind=jprb)
      $     fis(nlon*nlat),
-     $     pf(nlon*nlat,nlev),
-     $     ph(nlon*nlat,nlev+1),
-     $     t(nlon*nlat,nlev),
-     $     q(nlon*nlat,nlev),
+     $     pf(nlon*nlat,toplev:nlev),
+     $     ph(nlon*nlat,toplev:nlev+1),
+     $     t(nlon*nlat,toplev:nlev),
+     $     q(nlon*nlat,toplev:nlev),
      $     pmsl(nlon*nlat)
 
 
       integer(kind=jpim) nhor,i,j
       real(kind=jprb)
-     $     phi(nlon*nlat,nlev),
+     $     phi(nlon*nlat,toplev:nlev),
      $     reflev,
      $     del_pf(nlon*nlat)
 
@@ -29,11 +29,11 @@ C  polation; a simplification of the code in fiscoflt.f.
 
 c  Geopotential on model (full) levels:
 
-      call geopot3d(nlon*nlat,nlev,ph,pf,t,q,fis,phi)
+      call geopot3d(nlon*nlat,nlev,toplev,ph,pf,t,q,fis,phi)
 
 c  Nabla^2 of pf at constant geopotential corresponding to nlev-3:
 
-      call nabla2hlev(nlon,nlat,nlev,reflev,phi,pf,del_pf)
+      call nabla2hlev(nlon,nlat,nlev,toplev,reflev,phi,pf,del_pf)
 
 c  Gauss-Seidel iterations to obtain a modified pmsl:
 
@@ -70,4 +70,3 @@ c  Set boundary values:
 
       return
       end
-#endif

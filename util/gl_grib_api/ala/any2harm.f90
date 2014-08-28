@@ -17,7 +17,7 @@ SUBROUTINE any2harm(infile,outfile)
                             soft_check_key,lmakemean
                        
  USE grib_api
- USE spectral , ONLY : truncx,lnoextz,do_spectral
+ USE spectral , ONLY : truncx,do_spectral
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,clear_interpol,demand_inside
  USE rotations, ONLY : rotate_winds,clear_rotation
@@ -91,14 +91,7 @@ SUBROUTINE any2harm(infile,outfile)
  CALL openfa(faunit,climate_file,climgeo,climkey,knrec)
  climgeo%nlev = -1
  truncx = climgeo%truncx
-
- IF(climgeo%nlon < 2*(truncx+1)) THEN
-   lnoextz     = .TRUE.
-   do_spectral = .FALSE.
- ELSE
-   lnoextz     = .FALSE.
-   do_spectral = .TRUE.
- ENDIF
+ do_spectral = .TRUE.
 
  IF (printlev > 0 ) THEN
     WRITE(6,*)'Climate geometry:'
@@ -113,6 +106,7 @@ SUBROUTINE any2harm(infile,outfile)
 
  lgribprint = .FALSE.
  lgribinfo  = .FALSE.
+ gid = -1 
 
  CALL gropen(gid,infile)
 

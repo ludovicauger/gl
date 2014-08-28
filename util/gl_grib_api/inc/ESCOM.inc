@@ -6,7 +6,7 @@ c Revision 1.2  2003/06/02 07:09:01  CFortelius
 c (HIRLAM version 6.1.1)
 c Saturation vapour pressure with respect to water and ice added
 c
-c Revision 1.1  1996/10/16 15:08:'u'  GCats
+c Revision 1.1  1996/10/16 15:08:33  GCats
 c Created from phys.apl, HIRLAM version 2.5.8, by Gerard Cats
 c
 C<A NAME="header">

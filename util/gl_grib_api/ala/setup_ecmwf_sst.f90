@@ -57,8 +57,9 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
      WRITE(6,*)'This is the ECMWF SST converter'
      readkey(iis:iie)%shortname = (/'ci ','sst','skt'/)
      readkey(iis:iie)%levtype   = 'surface'
-     readkey(iis:iie)%level     = 000
-     readkey(iis:iie)%nnn       = 000
+     readkey(iis:iie)%level     = 0
+     readkey(iis:iie)%nnn       = 0
+     readkey(iis:iie)%tri       = (/1,1,1/)
   CASE('racmo')
      WRITE(6,*)'This is the RACMO SST converter'
      readkey(iis:iie)%shortname = (/'unknown','unknown','unknown'/)
@@ -66,14 +67,15 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
      readkey(iis:iie)%levtype   = (/'meanSea          ',&
                                     'meanSea          ',&
                                     'heightAboveGround' /)
-     readkey(iis:iie)%level     = 000
-     readkey(iis:iie)%nnn       = 000
+     readkey(iis:iie)%level     = 0
+     readkey(iis:iie)%nnn       = 0
   CASE DEFAULT
      WRITE(6,*)'This is the default SST converter'
      readkey(iis:iie)%shortname = (/'ci ','sst','skt'/)
      readkey(iis:iie)%levtype   = 'surface'
-     readkey(iis:iie)%level     = 000
-     readkey(iis:iie)%nnn       = 000
+     readkey(iis:iie)%level     = 0
+     readkey(iis:iie)%nnn       = 0
+     readkey(iis:iie)%tri       = 0
  END SELECT
  readkey(iis:iie)%faname = (/ &
   'SURFSEA.ICECONC',&
@@ -93,6 +95,10 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
  ! Copy the time information from the file
  DO i=1,nreadkey
     CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey)
+    IF ( readkey(i)%pos <= 0 ) THEN
+      readkey(i)%tri = 0
+      CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey,.TRUE.)
+    ENDIF
  ENDDO
 
  ! Print a list 

@@ -15,7 +15,7 @@
     TYPE(geometry), INTENT(INOUT) :: geo
 
     ! Local
-    REAL(KIND=jprb) :: wx,wy
+    REAL(KIND=jprb) :: wx,wy,rtmlat,rtmlon
     !------------------------------------------------
 
     SELECT CASE(geo%gridtype)
@@ -30,26 +30,57 @@
             
     CASE('lambert')
 
+       !
+       ! Calculate south/west if central point is given
+       !
+
+       IF ( geo%lonc < 998._jprb .AND. geo%latc < 998._jprb .AND. &
+          ( ABS(geo%south) < 1.e-06_jprb .AND.         &
+            ABS(geo%west ) < 1.e-06_jprb .AND.         &
+            ABS(geo%north) < 1.e-06_jprb .AND.         &
+            ABS(geo%east ) < 1.e-06_jprb       )       &
+          ) THEN
+
+          CALL reglambert2(geo%lonc,geo%latc,           &
+              wx,wy,1,1,                                &
+              geo%projlon,                              &
+              geo%projlat,                              &
+              geo%projlat2,                             &
+              1)
+
+          wx = wx - (geo%nlon - geo%nlon_e - 1 ) * geo%dlon / 2._jprb
+          wy = wy - (geo%nlat - geo%nlon_e - 1 ) * geo%dlat / 2._jprb
+
+          CALL reglambert2(geo%west,geo%south,          &
+               wx,wy,1,1,                               &
+               geo%projlon,                             &
+               geo%projlat,                             &
+               geo%projlat2,                            &
+               -1)
+
+       ENDIF
+
+
        IF ( ABS(geo%south) < 1.e-06_jprb .AND.         &
             ABS(geo%west ) < 1.e-06_jprb       ) THEN 
 
           ! Find lower left corner
       
           CALL reglambert2(geo%east,geo%north, &
-               wx,wy,1,1,    &
-               geo%projlon,  &
-               geo%projlat,  &
-               geo%projlat2, &
+               wx,wy,1,1,                      &
+               geo%projlon,                    &
+               geo%projlat,                    &
+               geo%projlat2,                   &
                1)
 
           wx = wx - (geo%nlon - 1 ) * geo%dlon
           wy = wy - (geo%nlat - 1 ) * geo%dlat
 
           CALL reglambert2(geo%west,geo%south, &
-               wx,wy,1,1,    &
-               geo%projlon,  &
-               geo%projlat,  &
-               geo%projlat2, &
+               wx,wy,1,1,                      &
+               geo%projlon,                    &
+               geo%projlat,                    &
+               geo%projlat2,                   &
                -1)
 
        ELSEIF ( ABS(geo%north) < 1.e-06_jprb .AND.         &
@@ -58,23 +89,51 @@
           ! Find upper right corner
 
           CALL reglambert2(geo%west,geo%south, &
-               wx,wy,1,1,    &
-               geo%projlon,  &
-               geo%projlat,  &
-               geo%projlat2, &
+               wx,wy,1,1,                      &
+               geo%projlon,                    &
+               geo%projlat,                    &
+               geo%projlat2,                   &
                1)
 
           wx = wx + (geo%nlon - 1 ) * geo%dlon
           wy = wy + (geo%nlat - 1 ) * geo%dlat
       
           CALL reglambert2(geo%east,geo%north,         &
-               wx,wy,1,1,    &
-               geo%projlon,  &
-               geo%projlat,  &
-               geo%projlat2, &
+               wx,wy,1,1,                              &
+               geo%projlon,                            &
+               geo%projlat,                            &
+               geo%projlat2,                           &
                -1)
 
        ENDIF
+
+       !
+       ! Calculate central point of domain
+       !
+
+       IF ( geo%lonc > 998._jprb .AND. geo%latc > 998._jprb ) THEN
+
+          ! Find center 
+
+          CALL reglambert2(geo%west,geo%south,  &
+               wx,wy,1,1,                       &
+               geo%projlon,                     &
+               geo%projlat,                     &
+               geo%projlat2,                    &
+               1)
+
+          wx = wx + (geo%nlon + 1 ) * geo%dlon / 2._jprb
+          wy = wy + (geo%nlat + 1 ) * geo%dlat / 2._jprb
+
+          CALL reglambert2(geo%lonc,geo%latc, &
+              wx,wy,1,1,                      &
+              geo%projlon,                    &
+              geo%projlat,                    &
+              geo%projlat2,                   &
+              -1)
+
+       ENDIF
+
 
     CASE('polar_stereographic')
 
@@ -91,7 +150,16 @@
               
        ENDIF
 
-    CASE('rotated_mercator')
+    CASE('rotated_mercator','mercator')
+
+       ! Find lower left corner
+       IF ( geo%gridtype == 'rotated_mercator' ) THEN
+         rtmlat = geo%latc
+         rtmlon = geo%projlon
+       ELSE
+         rtmlat = 0.0_jprb
+         rtmlon = 0.0_jprb
+       ENDIF
 
        IF ( ABS(geo%south) < 1.e-06_jprb .AND.         &
             ABS(geo%west ) < 1.e-06_jprb       ) THEN
@@ -101,8 +169,8 @@
           CALL rtmercator(geo%east,geo%north,  &
                wx,wy,1,1,    &
                geo%lonc,     &
-               geo%latc,     &
-               geo%projlon,  &
+               rtmlat,       &
+               rtmlon,       &
                1)
 
           wx = wx - (geo%nlon - 1 ) * geo%dlon
@@ -111,8 +179,8 @@
           CALL rtmercator(geo%west,geo%south,  &
                wx,wy,1,1,    &
                geo%lonc,     &
-               geo%latc,     &
-               geo%projlon,  &
+               rtmlat,       &
+               rtmlon,       &
                -1)
 
        ELSEIF ( ABS(geo%north) < 1.e-06_jprb .AND.         &
@@ -123,18 +191,18 @@
           CALL rtmercator(geo%west,geo%south,  &
                wx,wy,1,1,    &
                geo%lonc,     &
-               geo%latc,     &
-               geo%projlon,  &
+               rtmlat,       &
+               rtmlon,       &
                1)
 
           wx = wx + (geo%nlon - 1 ) * geo%dlon
           wy = wy + (geo%nlat - 1 ) * geo%dlat
 
           CALL rtmercator(geo%east,geo%north,  &
-              wx,wy,1,1,     &
-              geo%lonc,      &
-              geo%latc,      &
-              geo%projlon,   &
+               wx,wy,1,1,    &
+               geo%lonc,     &
+               rtmlat,       &
+               rtmlon,       &
               -1)
 
        ENDIF

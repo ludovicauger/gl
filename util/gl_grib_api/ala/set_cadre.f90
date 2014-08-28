@@ -17,6 +17,7 @@ SUBROUTINE set_cadre(geo,key)
   INTEGER(KIND=jpim) :: gid
   REAL(KIND=jprb) :: ii,jj
   REAL(KIND=jprb) :: wx,wy,lonc,latc,wxi,wyi
+  REAL(KIND=jprb) :: rtmlon,rtmlat
 
   !
   ! ---------------------------------------------------
@@ -85,8 +86,17 @@ SUBROUTINE set_cadre(geo,key)
 
      zcad4 = 0._jprb
 
-     SELECT CASE(geo%gridtype) 
+     SELECT CASE(geo%gridtype)
 
+     CASE('MUSC')
+
+         icad3(1)  =  0
+         zcad4(01) = -1._jprb
+         zcad4(02) = 0._jprb
+         zcad4(04) = geo%projlat * radi
+         lonc = geo%lonc
+         latc = geo%latc
+         
      CASE('lambert')
 
          ! Find upper right corner
@@ -125,13 +135,21 @@ SUBROUTINE set_cadre(geo,key)
          zcad4(02) = SIN( geo%projlat * radi )
          zcad4(04) = geo%projlat * radi
 
-     CASE('rotated_mercator')
+     CASE('rotated_mercator','mercator')
+
+         IF ( geo%gridtype == 'rotated_mercator' ) THEN
+            rtmlat = geo%latc
+            rtmlon = geo%projlon
+         ELSE
+            rtmlat = 0.0_jprb
+            rtmlon = 0.0_jprb
+         ENDIF
 
          CALL rtmercator(geo%west,geo%south,        &
             wx,wy,1,1,                              &
             geo%lonc,                               &
-            geo%latc,                               &
-            geo%projlon,                            &
+            rtmlat,                                 &
+            rtmlon,                                 &
             1)
 
          wxi = wx + (geo%nlon - geo%nlon_e -1) * geo%dlon
@@ -140,20 +158,24 @@ SUBROUTINE set_cadre(geo,key)
          CALL rtmercator(geo%east,geo%north,        &
             wxi,wyi,1,1,                            &
             geo%lonc,                               &
-            geo%latc,                               &
-            geo%projlon,                            &
+            rtmlat,                                 &
+            rtmlon,                                 &
             -1)
 
          lonc = geo%lonc
          latc = geo%latc
 
-         zcad4(01) = -2._jprb
+         IF ( geo%gridtype == 'rotated_mercator' ) THEN
+           zcad4(01) = -2._jprb
+         ELSE
+           zcad4(01) = -1._jprb
+         ENDIF
          zcad4(02) = 0._jprb
          zcad4(04) = 0._jprb
 
      CASE DEFAULT
 
-        ! Only Lambert and RTMercator projections allowed ( for the time beeing )
+        ! Abort if projection not recognized
         WRITE(6,*)'Can not handle projection in set_cadre ',geo%gridtype
         CALL abort
 
@@ -162,12 +184,12 @@ SUBROUTINE set_cadre(geo,key)
      zcad4(03) = geo%projlon * radi
      zcad4(05) = lonc * radi 
      zcad4(06) = latc * radi
-     zcad4(07) = geo%dlat
-     zcad4(08) = geo%dlon
-     zcad4(09) = geo%nlat * geo%dlat
-     zcad4(10) = geo%nlon * geo%dlon
-     zcad4(11) = 2._jprb* pi / geo%dlat / REAL(geo%nlat)
-     zcad4(12) = 2._jprb* pi / geo%dlon / REAL(geo%nlon)
+     zcad4(07) = geo%dlon
+     zcad4(08) = geo%dlat
+     zcad4(09) = geo%nlon * geo%dlon
+     zcad4(10) = geo%nlat * geo%dlat
+     zcad4(11) = 2._jprb* pi / geo%dlon / REAL(geo%nlon)
+     zcad4(12) = 2._jprb* pi / geo%dlat / REAL(geo%nlat)
      zcad4(13) = geo%west  * radi
      zcad4(14) = geo%south * radi
      zcad4(15) = geo%east  * radi
