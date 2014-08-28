@@ -10,7 +10,7 @@ CCFLAGS := -O3 -xP -g  $(MACHINECPP)
 
 # Fortran
 FC := ifort
-MYFCFLAGS :=  -O3 -i4 -r8 -noauto -convert big_endian -traceback -assume byterecl -g -DLITTLE_ENDIAN
+MYFCFLAGS :=  -O3 -i4 -r8 -noauto -convert big_endian -traceback -assume byterecl -g 
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -67,7 +67,7 @@ endif
 
 # Flags
 FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
-CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) 
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90

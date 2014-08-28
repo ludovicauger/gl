@@ -14,7 +14,7 @@ CCFLAGS :=  -O0 -g $(MACHINECPP)
 
 # Fortran
 FC := ifort
-MYFCFLAGS := -O0 -traceback -g -DLITTLE_ENDIAN $(DEBUGFLAGS)
+MYFCFLAGS := -O0 -traceback -g  $(DEBUGFLAGS)
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -109,7 +109,7 @@ GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
 
 # Flags
 FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(GRIB_API_INCLUDE)
-CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) 
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90

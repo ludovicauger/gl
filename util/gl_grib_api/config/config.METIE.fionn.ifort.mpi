@@ -15,8 +15,8 @@ CCFLAGS := -O3 -fp-model precise -fno-alias -ip -g -w -traceback
 
 # Fortran
 FC := ifort
-#MYFCFLAGS := -O2 -m64 -traceback -g -i4 -r8 -DLITTLE_ENDIAN -convert big_endian
-MYFCFLAGS := -O3 -r8 -align all -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback -DLITTLE_ENDIAN -convert big_endian
+#MYFCFLAGS := -O2 -m64 -traceback -g -i4 -r8  -convert big_endian
+MYFCFLAGS := -O3 -r8 -align all -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback  -convert big_endian
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -25,7 +25,7 @@ MODEXT := mod
 # Link
 LD          := $(FC)
 #LDFLAGS     := -O2 -fpe0 -traceback -g 
-LDFLAGS     := -O3 -r8 -align all -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback -DLITTLE_ENDIAN -convert big_endian
+LDFLAGS     := -O3 -r8 -align all -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback  -convert big_endian
 
 # AR
 AR      := ar
@@ -102,7 +102,7 @@ endif
 
 # Flags
 FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) $(GRIB_API_INCLUDE) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
-CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN -DGRIB_API
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)  
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90 

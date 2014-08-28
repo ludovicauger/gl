@@ -2,7 +2,7 @@ ARCH=xt5pathscale
 
 # CPP
 MACHINECPP :=
-CPP     := cpp   -E -traditional -DPREC32 -DLITTLE_ENDIAN
+CPP     := cpp   -E -traditional -DPREC32 
 
 # C
 CC      := cc
@@ -12,7 +12,7 @@ CCFLAGS := -O2 -byteswapio -mp
 FC := ftn
 FREE  := -freeform -extend-source
 FIXED := -fixedform
-MYFCFLAGS := $(CCFLAGS) -O2 -i4 -r8 -byteswapio -DLITTLE_ENDIAN
+MYFCFLAGS := $(CCFLAGS) -O2 -i4 -r8 -byteswapio 
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
