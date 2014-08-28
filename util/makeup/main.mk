@@ -56,6 +56,7 @@ bindir:
 	-/bin/cp -p $(ALL_EXES) $(BINDIR)/
 	-/bin/cp -p $(BINDIR)/ioassign $(BINDIR)/IOASSIGN
 	-/bin/cp -p $(BINDIR)/ODBTOOLS $(BINDIR)/shuffle
+	-/bin/cp -p $(BINDIR)/dcagen   $(BINDIR)/dcagen.x
 	-/bin/cp -p $(BINDIR)/OFFLINE $(BINDIR)/SURFEX
 	ls -l $(BINDIR)
 

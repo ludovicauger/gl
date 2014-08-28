@@ -103,6 +103,9 @@ ANASURF_MODE="before"                   # When ANASURF should be done
                                         # both              : Before and after ANAATMO (Only for ANAATMO=4DVAR) 
 INCV="1,1,1,1"                          # Active EKF control variables. 1=WG2 2=WG1 3=TG2 4=TG1
 INCO="1,1,0"                            # Active EKF observation types (Element 1=T2m, element 2=RH2m and element 3=Soil moisture) 
+
+MAKEODB2=no                             # Conversion of ODB-1 to ODB-2 using odb_migrator
+
 SST=BOUNDARY                            # Which SST fields to be used in surface analysis
                                         # BOUNDARY          : SST interpolated from the boundary file. ECMWF boundaries utilize a special method.
                                         #                     HIRLAM and HARMONIE boundaries applies T0M which should be SST over sea. 
@@ -317,6 +320,7 @@ export FIELDMONITOR MAPBIN
 
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF ANASURF_INLINE VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST
+export MAKEODB2
 export NOUTERLOOP ILRES TSTEP4D
 export OBDIR OBSMONITOR
 export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
