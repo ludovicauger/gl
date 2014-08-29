@@ -118,7 +118,7 @@ void lfiouv_mt64_ (LFIOUV_ARGS_DECL)
   int unum = lfi_unum (KNUMER);
   lfi_grok_t lg;
   lficb_verb_t * vcb = &lficb_verb;
-  char * cstto = lfi_fstrdup (CDSTTO, CDSTTO_len);
+  char * cstto = lfi_fstrdup (CDSTTO, CDSTTO_len, NULL);
 
   if (istrue (*LDNOMM))
     {

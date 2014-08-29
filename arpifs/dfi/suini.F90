@@ -29,8 +29,8 @@ SUBROUTINE SUINI
 !     MODIFICATIONS
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      P.Termonia   : 08-12-22 move the call to SUDFI to SU0YOMB (for SSDFI)
-!      before cy37
+!      P.Termonia    08-12-22 move the call to SUDFI to SU0YOMB (for SSDFI) before cy37
+!      C. Payan      02-Apr-2014 base 40t1_bf.01 LJCDFI/LDFI consistency (moved from suvar)
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -38,6 +38,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LFPART2
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMINI   , ONLY : LDFI, LBIAS, LINCR, LINITER, LSCRINI
+USE YOMVAR   , ONLY : LJCDFI
 
 IMPLICIT NONE
 
@@ -73,11 +74,12 @@ IF (LBIAS) THEN
   LINCR= .FALSE.
 ENDIF
 
-!*      3. PRINT FINAL VALUES AND WARNING
-!          -------------------------------
+!*      3. PRINT FINAL VALUES AND WARNING/ABORT
+!          ------------------------------------
 
 WRITE(NULOUT,*) '****COMMON /YEMINI/****'
 WRITE(NULOUT,*) 'LDFI = ', LDFI
+IF (LJCDFI .AND. (.NOT.LDFI)) CALL ABOR1 (' SUVAR: LJCDFI requires LDFI')
 
 IF (LDFI) THEN
   WRITE(NULOUT,*) 'INITIAL FIELDS ARE INITIALIZED BY DFI IN ARPEGE/ALADIN'

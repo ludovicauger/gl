@@ -57,6 +57,8 @@ SUBROUTINE SUVAR(KULOUT)
 !      M. Rennie     13-Apr-2012: Remove LAEOLUSL2BP
 !      K. Yessad (oct 2013): cleaning, re-write in a readable way.
 !      LF. Meunier   29-Oct-2013: Remove L_OPENMP_CV
+!      C. Payan      02-Apr-2014, base 40t1_bf.01: LJCDFI and LDFI test moved to suini,
+!        call to SUDFI commented, done later in SU0YOMB (see ky comment)
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -64,7 +66,6 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,NSTOP    ,LBACKG   ,LFDBOP   ,LECMWF,   LELAM
 USE YOMSLREP , ONLY : LSLADREP
-USE YOMINI   , ONLY : LDFI
 USE YOMDIAGVAR,ONLY : DIAG_4DVAR
 USE YOMVCGL  , ONLY : NSAVEEV, NSAVEPC
 USE YOMMODERR, ONLY : N_COUPLED_WINDOWS
@@ -117,7 +118,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "sudfi.intfb.h"
+!#include "sudfi.intfb.h" !CP => to remove if validated, base 40t1_bf.01
 
 !     -------------------------------------------------------------------------
 
@@ -441,8 +442,6 @@ IF (LAVCGL .AND..NOT. LCONGRAD) CALL ABOR1 (' SUVAR: LAVCGL requires LCONGRAD')
 
 !        3.4 YOMVAR variables: other variables.
 
-IF (LJCDFI .AND. (.NOT.LDFI)) CALL ABOR1 (' SUVAR: LJCDFI requires LDFI')
-
 ! check: testings and resettings on LREFINC
 !  We can notice that if (LECMWF .AND. LFCOBS .AND. LTEST) there is no possible value for LREFINC
 IF (LTEST) THEN
@@ -686,7 +685,7 @@ IF (LMONITOR_OBSTATFC) WRITE(KULOUT,*) ' Forecast departure configuration LMONIT
 ! ky: this call to SUDFI is useless (provided that LJCDFI=T => LDFI=T),
 !  it cannot work (YOMINI not yet set-up),
 !  the normal call to SUDFI is done in SU0YOMB.
-IF (LJCDFI) CALL SUDFI
+!IF (LJCDFI) CALL SUDFI !CP => lines to remove if validated in base 40t1_bf.01
 
 ! The call to SUIOMI could be done there, because it sets-up YOMIOMI variables
 ! containing additional variables about minimisations.

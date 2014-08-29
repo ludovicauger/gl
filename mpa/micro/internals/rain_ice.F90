@@ -629,7 +629,7 @@ IF( IMICRO >= 0 ) THEN
         ZHLC_LRC(:) = MAX(0., ZRCT(:)-ZHLC_HRC(:))
         ZRF(:)      = ZHLC_HCF(:)
       ELSEWHERE ( ZRCT(:)>XRTMIN(2) .AND. ZCF(:)>0. )
-        ZHLC_LCF(:) = 0.0
+        ZHLC_HCF(:) = 0.0
         ZHLC_LCF(:) = ZCF(:)
         ZHLC_HRC(:) = 0.0
         ZHLC_LRC(:) = ZRCT(:)

@@ -88,7 +88,6 @@ IMPLICIT NONE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "wrgp2fafp.intfb.h"
-#include "sumpioh.intfb.h"
 #include "ini1wrfp.intfb.h"
 
 #include "namphmse.nam.h"
@@ -332,8 +331,6 @@ DO JFLDG = 1, INFG, INPC
   JFLDG1 = JFLDG
   JFLDG2 = MIN (JFLDG+INPC-1, INFG)
 
-  CALL SUMPIOH (NPROC, NSTROUT, JFLDG2-JFLDG1+1, KMYPROC=MYPROC)
-  
   CALL WRGP2FAFP (ZGPBUFL (:,JFLDG1:JFLDG2), YLFLDSC (JFLDG1:JFLDG2), &
                 & YDFACTXS=YLFACTX, KSIZEGS=ISIZEG, KTAG=MTAG_MFIO_FP2SX1FA)
   

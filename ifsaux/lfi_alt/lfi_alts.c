@@ -620,8 +620,8 @@ static void lfiouv_alts_ext (LFIOUV_ARGS_DECL, int stream)
       CDNOMF = CLNOMF;
     }
 
-  cnomf = lfi_fstrdup (CDNOMF, CDNOMF_len);
-  cstto = lfi_fstrdup (CDSTTO, CDSTTO_len);
+  cnomf = lfi_fstrdup (CDNOMF, CDNOMF_len, NULL);
+  cstto = lfi_fstrdup (CDSTTO, CDSTTO_len, NULL);
 
   fh = (lfi_alts_fh_t *)malloc (sizeof (lfi_alts_fh_t));
   memset (fh, 0, sizeof (*fh));

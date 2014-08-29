@@ -439,8 +439,13 @@ DO ipf = 1, klen
   IF (zp(klev) < 101325.0_JPRB) THEN
     pred(4,ipf) = pred(4,ipf) + zq(klev)*(101325.0_JPRB - zp(klev))/RG
   ENDIF
-  pred(5,ipf) = (zzlev(1)-zzlev(3))/RG   ! 2-10 hPa
-  pred(6,ipf) = (zzlev(2)-zzlev(4))/RG   ! 5-50 hPa
+  IF (zp(1) < zplev(1)) THEN
+    pred(5,ipf) = (zzlev(1)-zzlev(3))/RG   ! 2-10 hPa
+    pred(6,ipf) = (zzlev(2)-zzlev(4))/RG   ! 5-50 hPa
+  ELSE
+    pred(5,ipf) = 0.0_JPRB
+    pred(6,ipf) = 0.0_JPRB
+  ENDIF
   pred(7,ipf) = zws
   IF (znvang /= RMDI)THEN
     pred(8,ipf) = znvang

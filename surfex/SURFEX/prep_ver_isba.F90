@@ -165,11 +165,12 @@ DO JP=1,SIZE(XWG,3)
         XWGI(:,JL,JP) = ZWGTOT(:) - XWGMIN
       END WHERE
       !
-      WHERE(XWGI(:,JL,JP)>0.0.AND.XWGI(:,JL,JP)/=XUNDEF)
-        XTG(:,JL,JP) = MIN(XTT,XTG(:,JL,JP))
-      ELSEWHERE
-        XTG(:,JL,JP) = MAX(XTT,XTG(:,JL,JP))
-      ENDWHERE
+      ! comment AM:
+      !WHERE(XWGI(:,JL,JP)>0.0.AND.XWGI(:,JL,JP)/=XUNDEF)
+      !  XTG(:,JL,JP) = MIN(XTT,XTG(:,JL,JP))
+      !ELSEWHERE
+      !  XTG(:,JL,JP) = MAX(XTT,XTG(:,JL,JP))
+      !ENDWHERE
       !
     END WHERE
     !

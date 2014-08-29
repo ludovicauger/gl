@@ -163,7 +163,7 @@ ZSIGNVAL(:,:)=1.0_JPRB
 !                 deferred until all time slots are available.
 !      This is done by storing PHOFX for later use, then setting PHOFX=RMDI
 
-IF(LTC .AND. NTCOBS_L /= 0 .AND. &
+IF(LTC .AND. NTCOBS_L /= 0 .AND. (.NOT. LTESTADJH) .AND. &
    & (KOBSTYPE == NSYNOP .OR. KOBSTYPE == NDRIBU)) THEN  
 
 !*!OCL NOVREC

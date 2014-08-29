@@ -2952,9 +2952,11 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
       nbwsolbufr      = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(021101))),REAL(NABSO,jprb) ) )
       nbwsol          = MAX(nbwsol,MIN(NScaWSolMax_DcdAscat,nbwsolbufr))   ! nb of amb vectors we keep
       zentsup(kobs,5) = nbwsol
-      inbwbodies = MAX(inbwbodies,MIN( jpmxwbodies,NINT(MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(031001))),REAL(NABSO,jprb))) )) ! nb of wind bodies in bufr (between 1 and 144 !)
-!Home-made flag for scaqc (iniersca + ascatif adaptation, in kflag in ascatif)
-!                           BIT I+1*JPANT: LAND FRACTION EXCEEDED
+      ! nb of wind bodies in bufr (between 1 and 144 !)
+      inbwbodies = MAX(inbwbodies,MIN( jpmxwbodies,&
+      NINT(MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(031001))),REAL(NABSO,jprb))) ))
+      !Home-made flag for scaqc (iniersca + ascatif adaptation, in kflag in ascatif)
+      !                           BIT I+1*JPANT: LAND FRACTION EXCEEDED
       inc     = tconfig%ioffset(1)
       iflag_l1b = 0_jpim                    ! init flag of "home-made" prodflag
       XLFRMAX = 0._jprb
@@ -2984,8 +2986,10 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
 !if nb wind bodies>2 in bufr, bodies are reordered, the first is the most likely then the opposite, then the rest (if jmxwind>2)
         zddtab(:)   = rabsi
         zwmletab(:) = rabsi
-        zddtab(0:inbwbodies-1)   = values((/(j*kel+jc,jc=tconfig%iindice(011011),tconfig%iindice(011011)+(inbwbodies-1)*inc,inc)/))
-        zwmletab(0:inbwbodies-1) = ABS(values((/(j*kel+jc,jc=tconfig%iindice(021156),tconfig%iindice(021156)+(inbwbodies-1)*inc,inc)/)))
+        zddtab(0:inbwbodies-1)   = &
+        values((/(j*kel+jc,jc=tconfig%iindice(011011),tconfig%iindice(011011)+(inbwbodies-1)*inc,inc)/))
+        zwmletab(0:inbwbodies-1) = &
+        ABS(values((/(j*kel+jc,jc=tconfig%iindice(021156),tconfig%iindice(021156)+(inbwbodies-1)*inc,inc)/)))
         CALL SortScatIdx(nbwsolbufr,zddtab(0:inbwbodies-1),zwmletab(0:inbwbodies-1),rabsi,idxord(0:jmxwind-1))
         idxord(0:jmxwind-1)=idxord(0:jmxwind-1)-1 !because in BUFR's world, idx begins at 0
       ENDIF
