@@ -26,7 +26,7 @@
    'ENSBDMBR' => [ 0, 0, 1..20 ],
    'PHYSICS'  => [ 'arome','alaro','alaro','arome' ],
    'ENSCTL'   => [ '000',  '001',  '001',  '000' ],
-   'TSTEP'    => [ '60',  '90',  '90',  '60' ],
+   'TSTEP'    => [ '60',  '80',  '80',  '60' ],
 
 ### Normally NO NEED to change the variables below
    'ARCHIVE' => '${ARCHIVE}/mbr@EEE@/',

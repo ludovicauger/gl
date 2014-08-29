@@ -81,8 +81,8 @@ DFI="none"                              # Digital filter initialization (idfi|fd
                                         # fdfi : Full dfi
                                         # none : No initialization (AROME case)
 LSPBDC=no                               # Spectral boundary contions option off(no) | on(yes)
-LGRADSP=no                              # Apply Wedi/Hortal vorticity dealiasing
-LUNBC=no                                # Apply upper nested boundary condition
+LGRADSP=yes                             # Apply Wedi/Hortal vorticity dealiasing
+LUNBC=yes                               # Apply upper nested boundary condition
 
 # Highlighted physics switches
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"

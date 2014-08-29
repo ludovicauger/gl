@@ -328,18 +328,12 @@
 );
 
 %nh_alaro=(
- NAMCT0=>{
-  'LPC_FULL' => '.TRUE.,',
-  'LPC_NESC' => '.TRUE.,',
- },
- NAMDYN=>{
-  'LSETTLS' => '.FALSE.,',
-  'NSITER' => '1,',
-  'SITR' => '300.,',
-  'SITRA' => '50.,',
-  'SIPR' => '100000.,',
+ NAMDYNA=>{
+  'LGWADV' => '.TRUE.,',
+  'LRDBBC' => '.FALSE.,',
  },
 );
+
 # Vertical finite element
 %vfe=(
  NAMCT0=>{
