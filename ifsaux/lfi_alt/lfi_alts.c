@@ -28,6 +28,7 @@
 #include "lfi_fmul.h"
 #include "lfi_altm.h"
 #include "lfi_util.h"
+#include "lfi_grok.h"
 
 #include "drhook.h"
 
@@ -136,8 +137,11 @@ static void fh_open (lfi_alts_fh_t * fh, char * cnomf, char * cstto, int stream,
   *KREP = 0;
 
   if (stream)
-    {
-      fp = fopen (cnomf, "w");
+    {  
+      if ((cnomf[0] == '-') && (cnomf[1] == '\0'))
+        fp = stdout;
+      else
+        fp = fopen (cnomf, "w");
     }
   else if (strcmp (cstto, "NEW") == 0)
     {
@@ -620,8 +624,8 @@ static void lfiouv_alts_ext (LFIOUV_ARGS_DECL, int stream)
       CDNOMF = CLNOMF;
     }
 
-  cnomf = lfi_fstrdup (CDNOMF, CDNOMF_len);
-  cstto = lfi_fstrdup (CDSTTO, CDSTTO_len);
+  cnomf = lfi_fstrdup (CDNOMF, CDNOMF_len, NULL);
+  cstto = lfi_fstrdup (CDSTTO, CDSTTO_len, NULL);
 
   fh = (lfi_alts_fh_t *)malloc (sizeof (lfi_alts_fh_t));
   memset (fh, 0, sizeof (*fh));
@@ -1750,12 +1754,27 @@ lfi_hndl_t * lfi_get_alts_hndl (void * data)
 void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2, 
                      character_len CDNOMF1_len, character_len CDNOMF2_len)
 {
+  lfi_grok_t islfi = lfi_grok (CDNOMF1, CDNOMF1_len);
   /* Multi-file is opened with lfi_altm */
-  lfi_hndl_t * lfm = lfi_get_altm_hndl (NULL);
+  lfi_hndl_t * lfm;
   /* Target file is opened with lfi_alts */
-  lfi_hndl_t * lfs = lfi_get_alts_hndl (NULL);
+  lfi_hndl_t * lfs;
   integer64 INUMER = 1;
   integer64 INALDO;
+
+  *KREP = 0;
+
+  if (islfi != LFI_ALTM)
+    {
+      if ((*KREP = lfi_fsmartcopy (CDNOMF1, CDNOMF2, 1, CDNOMF1_len, CDNOMF2_len)) != 0)
+        goto error;
+      goto end;
+    }
+
+
+  lfm = lfi_get_altm_hndl (NULL);
+  lfs = lfi_get_alts_hndl (NULL);
+  
 
   {
     integer64 INTROU, INARES, INAMAX;
@@ -1790,6 +1809,8 @@ void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2,
       if (isized > 0)
         isize2 = isize2 + isize1 - isized;
       IFACMD = isize2 / isize1;
+      if (IFACMD < 6) 
+        IFACMD = 6;
       lfs->cb->lfifmd (lfs->data, &IFACMD);
     }
 
@@ -1843,10 +1864,10 @@ void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2,
     /* Update header */
 
     {
-      integer64 n = fh->hdr->inaph % fh->hdr->size;
-      fh->hdr->inaph = len / fh->hdr->size;
-      if (n > 0)
-        fh->hdr->inaph += (fh->hdr->size - n);
+      integer64 size = len * 8 + fh->hdr->size * 3; /* File size in bytes */
+      if (size % fh->hdr->size) /* Make size a multiple of fh->hdr->size */
+        size += (fh->hdr->size - (size % fh->hdr->size));
+      fh->hdr->inaph = size / fh->hdr->size;
       fh->hdr->inalo = INALDO;
       fh->hdr->iltal = len;
       fh->hdr->iaxpd = fh->hdr->inaph;
@@ -1902,6 +1923,8 @@ void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2,
 
   lfm->destroy (lfm);
   lfs->destroy (lfs);
+
+end:
 
   return;
 
