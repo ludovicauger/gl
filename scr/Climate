@@ -123,9 +123,10 @@ env | grep GRIB
 
 
  # Recreate  Const.Clim.sfx to be used in the forecast model
- rm -f  $LCLIMDIR/Const.Clim.sfx
- convert2fa
-
+ if [ $SURFEX_OUTPUT_FORMAT == "fa" ] ; then
+   rm -f  $LCLIMDIR/Const.Clim.sfx
+   convert2fa
+ fi
 }
 
 #############################################################
@@ -134,7 +135,9 @@ if [ "$MONTHS" = "" ]
 then
  if [ "$SURFACE" == "surfex" ]; then
    [ -f $LCLIMDIR/PGD.lfi ]  || fix_pgd_oro
-   [ -f $LCLIMDIR/Const.Clim.sfx ] || convert2fa
+   if [ $SURFEX_OUTPUT_FORMAT == "fa" ] ; then
+     [ -f $LCLIMDIR/Const.Clim.sfx ] || convert2fa
+   fi
  fi
  echo "Climate file(s) found... exit Climate"
  cd ..
