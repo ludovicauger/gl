@@ -44,7 +44,8 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
 ifeq ($(MAKEUP),yes)
 
-EMOSLIB :=
+# EMOSLIB
+EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr
 
 FAMOD   :=                      -I$(FAINC_PATH)/tal/module \
                                 -I$(FAINC_PATH)/arp/module \
@@ -57,9 +58,9 @@ FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
                                 -I$(FAINC_PATH)/bip/interface \
                                 -I$(FAINC_PATH)/arp/namelist \
                                 -I$(FAINC_PATH)/odb/interface \
-                                -I$(FAINC_PATH)/.intfb/arp
+                                -I$(FAINC_PATH)/.intfb
 
-FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -lxrd -ltal -ltfl -lxla -larp -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -lxrd -ltal -ltfl -lxla -larp -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
 
 else
 
