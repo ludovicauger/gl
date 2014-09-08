@@ -35,7 +35,6 @@ SUBROUTINE SP3TO7
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        A.Bogatchev   22-Feb-2006 SP7 arrays in YOMSPJB
-!        A.Bogatchev   15-04-2013 NFD2D => YOMDIMF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -64,7 +63,12 @@ ASSOCIATE( &
 SPA7%SP3D(:,:,:) = SPA3%SP3D(:,:,:)
 
 !     2-D FIELDS
-SPA7%SP2D(:,1:NFD2D) = SPA3%SP2D(:,1:NFD2D)
+
+IF (SPA7%NS2D /= 0) THEN
+! 2D fields on this V-set)
+  SPA7%SP2D(:,1:NFD2D) = SPA3%SP2D(:,1:NFD2D)
+  SPA7%SP2D(:,NFD2D+1:SPA7%NS2D)=0._JPRB
+ENDIF
 
 !     1-D FIELDS
 IF (LELAM) THEN
