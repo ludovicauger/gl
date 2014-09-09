@@ -149,7 +149,7 @@ subroutine setup_model()
       case('PRAIN')
         select case(trim(model))
           case("ALARO","AROME")
-            PPPKEY(i:i)%pid = 061
+            PPPKEY(i:i)%pid = 181
             PPPKEY(i:i)%levtype = 'hybrid'
             PPPKEY(i:i)%level =   0
             PPPKEY(i:i)%tri =   4
