@@ -27,24 +27,24 @@ LON=$( $BINDIR/domain_prop_grib_api -4JB $FG -f | grep ELONC | cut -d"=" -f2  | 
 # Extract temperature at 500hPa in the centre of the domain
 cat > namgpt << EOF
  &NAMINTERP
- OUTGEO%NLON       =   1 ,
- OUTGEO%NLAT       =   1,
- OUTGEO%NLEV       =  -1,
- OUTGEO%PROJECTION =   0,
- OUTGEO%ARAKAWA    =  'A',
- ORDER             =   0,
- PPPKEY(1:1)%ppp  = 011,
- PPPKEY(1:1)%lll  = 500,
- PPPKEY(1:1)%ttt  = 100,
- PPPKEY(1:1)%nnn  = 000,
- LINTERP_FIELD     = F,
- GPLAT          = $LAT,
- GPLON          = $LON,
- LWRITE_PPONLY=T,
+ outgeo%nlon       =   1 ,
+ outgeo%nlat       =   1,
+ outgeo%nlev       =  -1,
+ outgeo%gridtype   =  'regular_ll'
+ outgeo%arakawa    =  'A',
+ order             =   0,
+ pppkey(1:1)%shortname = 't'
+ pppkey(1:1)%level     = 500,
+ pppkey(1:1)%levtype   = 'isobaricInhPa',
+ pppkey(1:1)%nnn  = 000,
+ linterp_field     = F,
+ gplat          = $LAT,
+ gplon          = $LON,
+ lwrite_pponly=T,
 /
 EOF
 
-$BINDIR/gl -f $FG -n namgpt -s || exit
+$BINDIR/gl_grib_api -f $FG -n namgpt -s || exit
 
 # Extract and perturb the value
 OBINC=1.0
