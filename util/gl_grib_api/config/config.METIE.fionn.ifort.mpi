@@ -10,12 +10,10 @@ DEBUGFLAGS := -check all -O0 -ftrapuv  -align all -g
 
 # C
 CC      := icc
-#CCFLAGS :=  -O2 -m64 -g  $(MACHINECPP) 
 CCFLAGS := -O3 -fp-model precise -fno-alias -ip -g -w -traceback
 
 # Fortran
 FC := ifort
-#MYFCFLAGS := -O2 -m64 -traceback -g -i4 -r8  -convert big_endian
 MYFCFLAGS := -O3 -r8 -align all -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback  -convert big_endian
 
 # Modules
@@ -24,7 +22,6 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-#LDFLAGS     := -O2 -fpe0 -traceback -g 
 LDFLAGS     := -O3 -r8 -align all -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback  -convert big_endian
 
 # AR
@@ -53,7 +50,7 @@ FAMOD   :=                      -I$(FAINC_PATH)/tal/module \
                                 -I$(FAINC_PATH)/arp/module \
                                 -I$(FAINC_PATH)/tfl/module \
                                 -I$(FAINC_PATH)/xrd/module \
-                                -I$(FAINC_PATH)/xrd/fa 
+                                -I$(FAINC_PATH)/xrd/fa
 
 FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
                                 -I$(FAINC_PATH)/tfl/interface \
@@ -62,7 +59,7 @@ FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
                                 -I$(FAINC_PATH)/odb/interface \
                                 -I$(FAINC_PATH)/.intfb/arp
 
-FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -ltal -ltfl -lxla -larp -lxrd -larp -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -lxrd -ltal -ltfl -lxla -larp -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
 
 else
 FAPATH     ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
@@ -94,7 +91,7 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/main/.intfb/arp
 
 
-FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -Xlinker -\)  -lunsxref-verbose.local
+FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lmse.local -lmpa.local -Wl,--end-group -lunsxref-verbose.local
 
 endif
 
@@ -105,7 +102,7 @@ FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) $(GRIB_API_INCLUDE) -I$(ROOTDIR)/inc -
 CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)  
 
 # depf90mod.x search extensions ( -f is default )
-MODEXTS=-E F90 -E F -E f90 
+MODEXTS=-E F90 -E F -E f90
 
 # grib_api, gribex, bufr
 GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
