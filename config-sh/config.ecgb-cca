@@ -49,8 +49,7 @@ export HARMONIE_CONFIG
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
 export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
-HOST0_COMP=$( echo $HOST0 | sed "s/[0-9][0-9]//" )
-if [ $HOST0_COMP = ecgb ]; then
+if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
 
   # Load appropriate modules for ecgb
   source /usr/local/apps/module/init/bash
@@ -69,18 +68,21 @@ if [ $HOST0_COMP = ecgb ]; then
   module load perl/5.16.3-01
 
   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
-  HARMONIE_CONFIG=ecgb			# GNU-make (FFLAGS, etc)
+  HM_LIB=$HM_DATA/lib		        # Directory for scripts, compiled objects, executables
+  HARMONIE_CONFIG=ecgb			    # GNU-make (FFLAGS, etc)
 
 else
 
   HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
+  HM_LIB=$HM_DATA/lib		        # Directory for scripts, compiled objects, executables
+  #HM_LIB=$PERM/build_harmonie/$EXP/lib
   HARMONIE_CONFIG=cca
   HM_CS=gnu				# compiling system
   HARMONIE_CONFIG=${HARMONIE_CONFIG}.${HM_CS}
 
   # Load appropriate modules for cca 
-  printenv
-  source $HM_DATA/lib/config-sh/choose_PrgEnv.cca ${HM_CS}
+  [[ -s $HM_LIB/config-sh/choose_PrgEnv.cca ]] && \
+  source $HM_LIB/config-sh/choose_PrgEnv.cca ${HM_CS}
 
   # recognize ECFS
   export ECFS_SYS_PATH=/usr/local/apps/ecfs/2.0.13rc2
@@ -96,7 +98,6 @@ export PRECOMPILED=/scratch/ms/spsehlam/hlam/common_rootpack/trunk_precompiled/$
 # built on top of PRECOMPILED's compiled binaries.
 export MAKE_OWN_PRECOMPILED=no
 
-HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
 # Disable the re-location of the build until the makeup recompilation/rsync is solved
