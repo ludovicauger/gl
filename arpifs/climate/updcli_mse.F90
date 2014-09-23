@@ -37,7 +37,7 @@ USE YOMGEM   , ONLY : YRGEM
 USE YOMRIP   , ONLY : RSTATI
 USE YOMMP0   , ONLY : MYPROC, NSTRIN
 USE YOMOPH   , ONLY : NAGDIO
-USE ELBC0B_MOD, ONLY : TEFRCL
+USE ELBC0B_MOD, ONLY : YRELBC0B
 USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 !     ------------------------------------------------------------------
 
@@ -97,7 +97,7 @@ IZCT1=1
 IF (MYPROC <= NSTRIN) THEN
 
   !Update SST with LB file instead of clim file.
-  IBC1=RSTATI/TEFRCL
+  IBC1=RSTATI/YRELBC0B%TEFRCL
   
   !*    2.1 Opening Arpege files
  

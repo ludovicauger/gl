@@ -20,7 +20,7 @@ SUBROUTINE ELSRW(LDIFI)
 
 !     Externals.
 !     ---------
-!            ERLBC : Read  and write into buffer for time NETLS2
+!            ERLBC : Read  and write into buffer for time NETLS1+NEFRCL 
 
 !     Reference.
 !     ---------
@@ -47,8 +47,8 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMINI   , ONLY : LDFI
 USE YOMDFI   , ONLY : NEDFI    ,NSTDFI
 USE ELBC0A_MOD,ONLY : LCCPL
-USE ELBC0B_MOD,ONLY : NEFRCL
-USE ELBC3_MOD, ONLY : NETLS1   ,NETLS2
+USE ELBC0B_MOD,ONLY : YRELBC0B
+
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -73,36 +73,30 @@ IF (LHOOK) CALL DR_HOOK('ELSRW',0,ZHOOK_HANDLE)
 !      ----------------
 
 IF (NSTEP == NSTAR2) THEN
-  NETLS1=NSTEP
-  NETLS2=NETLS1+NEFRCL
+  YRELBC0B%NETLS1=NSTEP
 ENDIF
+
 !-----------------------------------------------------------------
 !*    2. Read LBC time step
 !      ---------------------
 
 IF (LDFI.AND.NEDFI == 6) THEN
-  LLREADCOU = (LDIFI.AND.(NSTEP == NETLS2).AND.(NSTEP /= NSTOP))&
-   & .OR.((.NOT.LDIFI).AND.(NSTEP+NSTDFI == NETLS2).AND.&
+  LLREADCOU = (LDIFI.AND.(NSTEP == (YRELBC0B%NETLS1+YRELBC0B%NEFRCL)).AND.(NSTEP /= NSTOP))&
+   & .OR.((.NOT.LDIFI).AND.(NSTEP+NSTDFI == (YRELBC0B%NETLS1+YRELBC0B%NEFRCL)).AND.&
    & (NSTEP /= NSTOP))
 ELSE
-  LLREADCOU=((NSTEP == NETLS2).AND.(NSTEP /= NSTOP))
+  LLREADCOU=((NSTEP == (YRELBC0B%NETLS1+YRELBC0B%NEFRCL)).AND.(NSTEP /= NSTOP))
 ENDIF
 IF (LLREADCOU) THEN
-  NETLS1=NETLS2
-  NETLS2=NETLS1+NEFRCL
+  YRELBC0B%NETLS1=YRELBC0B%NETLS1+YRELBC0B%NEFRCL
   IF (LCCPL) THEN
-    IFILE = (NETLS2-NSTAR2)/NEFRCL + 2
+    IFILE = ((YRELBC0B%NETLS1+YRELBC0B%NEFRCL)-NSTAR2)/YRELBC0B%NEFRCL + 2
   ELSE
-    IFILE = (NETLS2-NSTAR2)/NEFRCL + 1
+    IFILE = ((YRELBC0B%NETLS1+YRELBC0B%NEFRCL)-NSTAR2)/YRELBC0B%NEFRCL + 1
   ENDIF
   CALL ERLBC(IFILE)
 ENDIF
-!-----------------------------------------------------------------
-!*    3. Compute the weight EWB1 and EWB2
-!        --------------------------------
-!     B. Bochenek (Oct 2013)
-!     Moved to elbc0b_mod
-!     New management for coupling
+
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSRW',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSRW
