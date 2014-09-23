@@ -2849,7 +2849,7 @@ NANBOB=>{
 %femars=(
  NAMVAR=>{
   'LFEMARSD' => '.TRUE.,',
-  'LFEMARSD_WRITERAW' => '.TRUE.,',
+  'LFEMARSD_WRITERAW' => '.FALSE.,',
  },
  NEMCT0=>{
   'L_GPQ_BDIFF'=> '.TRUE.,',
