@@ -31,7 +31,7 @@ export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/	# directory with 
 # GRIB_API
 export GRIB_TEMPLATES_PATH=$HM_LIB/util/grib_api/samples
 export GRIB_SAMPLES_PATH=$HM_LIB/util/grib_api/samples
-export GRIB_DEFINITION_PATH=$HM_LIB/util/grib_api/definitions
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HM_LIB}/util/grib_api/fortran/.libs:${HM_LIB}/util/grib_api/src/.libs
 
 # No mpi => L_GATHERV_WRGP=F

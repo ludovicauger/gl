@@ -163,3 +163,4 @@ export NETCDF_LIB="-L$NETCDF_PREFIX/lib -lnetcdf -lnetcdff"  # Netcdf libraries
 # GRIB API
 export GRIB_API_INCLUDE="-I$GRIB_API/include"
 export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions

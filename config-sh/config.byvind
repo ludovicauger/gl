@@ -84,3 +84,6 @@ export FULLSMS=no
 export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA/sms_logfiles
+
+# Definition tables for grib_api
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions

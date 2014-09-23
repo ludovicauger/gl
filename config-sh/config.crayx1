@@ -170,3 +170,5 @@ export MAKEUP=no
 # built on top of PRECOMPILED's compiled binaries.
 export MAKE_OWN_PRECOMPILED=no
 
+# Definition tables for grib_api
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions

@@ -184,3 +184,5 @@ HM_COMDAT=$HM_DATA/..
 # leave empty to keep svn functionallity
 export RSYNC_EXCLUDE='--exclude=.svn'
 
+# Definition tables for grib_api
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions

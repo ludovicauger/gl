@@ -115,8 +115,7 @@ CDP=${CDP-$HM_LIB/msms/sms_cdp}
 #export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
 export MAKEUP_BUILD_GRIB_API_FLAG="-A"
 export GRIB_SAMPLES_PATH=/home/roger/grib_api/grib_api-1.9.9/lib/share/samples
-export GRIB_DEFINITION_PATH=/home/roger/grib_api/grib_api-1.9.9/lib/share/definitions
-
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:/home/roger/grib_api/grib_api-1.9.9/lib/share/definitions
 
 
 # NETCDF
