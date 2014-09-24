@@ -2811,6 +2811,12 @@ NANBOB=>{
   'YFORC_NL(1)%CNAME'=>'\'FORC001\',',
   'YFORC_NL(2)%CNAME'=>'\'FORC002\',',
   'YFORC_NL(3)%CNAME'=>'\'FORC003\',',
+  'YG_NL%NCOUPLING' => '0,',
+  'YI_NL%NCOUPLING' => '0,',
+  'YL_NL%NCOUPLING' => '0,',
+  'YQ_NL%NCOUPLING' => '0,',
+  'YR_NL%NCOUPLING' => '0,',
+  'YS_NL%NCOUPLING' => '0,',
  },
  NAMLSFORC=>{
   'LMUSCLFA'=>'.TRUE.,',
@@ -2828,6 +2834,9 @@ NANBOB=>{
   'NT_NUDG'=>'1',
   'NQV_NUDG'=>'2',
   'NU_NUDG'=>'3',
+ },
+ NAMOPH=>{
+  'NCADFORM' => '1',
  },
  NAMPAR0=>{
   'LMPOFF'   => '.TRUE.',
