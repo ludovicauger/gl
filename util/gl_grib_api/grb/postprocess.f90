@@ -27,6 +27,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
  INTEGER(KIND=jpim) :: i,j,u_ind,v_ind,nreadkey_orig,ikey
 
+ LOGICAL            :: just_copy
+
  TYPE(grib_api_key) :: inkey,climkey
 
  !------------------------------------------------------------------------------
@@ -51,6 +53,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
    IF (readkey(j)%pos == -1 ) THEN
 
      inkey%tri = 0
+     just_copy = .FALSE.
 
      SELECT CASE(readkey(j)%shortname)
 
@@ -70,6 +73,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
            CALL soft_check_key(inkey,readkey,nreadkey)
            IF ( inkey%pos /= -1 ) allfld(:,:,j) = allfld(:,:,inkey%pos)
 
+        ELSE
+         just_copy = .TRUE.
         END IF
 
      CASE('ws','wdir')
@@ -327,6 +332,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
          CALL column_integral(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
+        ELSEIF ( readkey(j)%levtype == 'hybrid' ) THEN 
+          just_copy = .TRUE.
         ELSE
 
          !
@@ -394,6 +401,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           !
 
           CALL prectype(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
      CASE('lgt')
 
           IF ( readkey(j)%levtype == 'entireAtmosphere' ) THEN
@@ -446,10 +454,20 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           ! or graupel. (Snow is calculated in 184 branch)
           !
 
-          CALL column_integral(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+          IF ( readkey(j)%levtype == 'entireAtmosphere' ) THEN
+           CALL column_integral(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+          ELSE
+           just_copy = .TRUE.
+          ENDIF
 
 
      CASE DEFAULT
+
+        just_copy = .TRUE.
+
+     END SELECT
+
+     IF ( just_copy ) THEN
 
         !
         ! If nothing special requested for this variable
@@ -460,11 +478,12 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
         inkey = readkey(j)
         CALL soft_check_key(inkey,readkey,nreadkey)
+
         IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
            allfld(:,:,j) = allfld(:,:,inkey%pos)
         ENDIF
 
-     END SELECT
+     ENDIF
 
      !
      ! Interpolate to pressure or z levels
@@ -475,7 +494,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
      IF (  do_plev ) THEN
 
-         CALL postp_pressure_level(nreadkey,readkey(1:nreadkey),      &
+         CALL postp_pressure_level(nreadkey,npppkey,readkey(1:nreadkey),      &
                                    outgeo,                            &
                                    glist(fid)%ahalf,glist(fid)%bhalf, &
                                    glist(fid)%afull,glist(fid)%bfull, &

@@ -1,4 +1,4 @@
-SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
+SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
                                 ah,bh,af,bf,allfld)
 
  ! 
@@ -17,7 +17,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  IMPLICIT NONE
 
  ! Input
- INTEGER(KIND=jpim),        INTENT(IN   ) :: nreadkey
+ INTEGER(KIND=jpim),        INTENT(IN   ) :: nreadkey,npppkey
  TYPE(grib_api_key),  INTENT(IN   ) :: readkey(nreadkey)
  TYPE(geometry), INTENT(IN   ) :: geo
  REAL(KIND=jprb),           INTENT(IN   ) :: ah(geo%nlev+1),bh(geo%nlev+1),   &
@@ -460,7 +460,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
              zweights(geo%nlon,geo%nlat,1))
  ENDIF
 
- DO i=1,nreadkey
+ DO i=nreadkey-npppkey+1,nreadkey
 
     LEVEL_TYPE : IF ( readkey(i)%levtype == 'heightAboveGroundHighPrecision' ) THEN
 
@@ -545,7 +545,6 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
        END SELECT
 
     ELSEIF ( readkey(i)%levtype == 'hybrid' ) THEN
-
 
        SELECT CASE(readkey(i)%shortname)
        CASE('pres')
