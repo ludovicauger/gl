@@ -129,23 +129,6 @@ env | grep GRIB
  fi
 }
 
-#############################################################
-
-if [ "$MONTHS" = "" ]
-then
- if [ "$SURFACE" == "surfex" ]; then
-   [ -f $LCLIMDIR/PGD.lfi ]  || fix_pgd_oro
-   if [ $SURFEX_OUTPUT_FORMAT == "fa" ] ; then
-     [ -f $LCLIMDIR/Const.Clim.sfx ] || convert2fa
-   fi
- fi
- echo "Climate file(s) found... exit Climate"
- cd ..
- rm -fr $WDIR
- trap - 0
- exit
-fi
-
 
 ######################################
 # No climate file found, check LCLIMDIR and HM_CLDATA
@@ -162,6 +145,13 @@ for MM in $NM ; do
 done
 
 if [ "$MONTHS" = "" ] ; then
+  if [ "$SURFACE" == "surfex" ]; then
+    [ -f $LCLIMDIR/PGD.lfi ]  || fix_pgd_oro
+    if [ $SURFEX_OUTPUT_FORMAT == "fa" ] ; then
+     [ -f $LCLIMDIR/Const.Clim.sfx ] || convert2fa
+    fi
+  fi
+  echo "Climate file(s) found... exit Climate"
   cd ..
   rm -fr $WDIR
   trap - 0
