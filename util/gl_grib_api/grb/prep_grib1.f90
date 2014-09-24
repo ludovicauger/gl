@@ -38,7 +38,6 @@ SUBROUTINE prep_grib1(gid,key,geo)
   CALL grib_set(gid,'subCentre'                    ,geo%subcenter )
   CALL grib_set(gid,'generatingProcessIdentifier'  ,geo%process   )
 
-  WRITE(6,*)'start,end',key%startstep,key%endstep
   ! Set general date/time information
   CALL grib_set(gid,'dataDate'            ,key%date      )
   CALL grib_set(gid,'dataTime'            ,key%time      )

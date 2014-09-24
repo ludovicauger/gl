@@ -19,6 +19,8 @@ SUBROUTINE output_2_grib(inkey,     &
 
  IMPLICIT NONE
 
+ REAL(KIND=jprb), PARAMETER :: gmisval = 9999._JPRB
+
  ! Input
  TYPE (grib_api_key),  INTENT(INOUT) :: inkey
  INTEGER(KIND=jpim),   INTENT(IN   ) :: nreadkey
@@ -28,7 +30,7 @@ SUBROUTINE output_2_grib(inkey,     &
  ! Local
 
  INTEGER(KIND=jpim) :: j,iret,oid,gid
-
+ REAL(KIND=jprb)    :: tmp(outgeo%nlon*outgeo%nlat)
  LOGICAL :: call_prep = .TRUE.
  !
 
@@ -106,19 +108,22 @@ SUBROUTINE output_2_grib(inkey,     &
     CALL grib_set(gid,'bitsPerValue'        ,inkey%nbit     )
 
     ! Set bitmap on/off
+    tmp(:) = allfld(:,j)
     IF ( ANY(ABS(allfld(:,j)-rmisval)<1.e-6_jprb)) THEN
-      CALL grib_set(gid,'missingValue',rmisval)
+      WHERE ( ABS(allfld(:,j)-rmisval)<1.e-6_jprb) & 
+      tmp(:) = gmisval
+      CALL grib_set(gid,'missingValue',gmisval)
       CALL grib_set(gid,'bitmapPresent',1)
     ELSE
       CALL grib_set(gid,'bitmapPresent',0)
     ENDIF
 
-    WRITE(6,*)inkey%faname,MINVAL(allfld(:,j)),&
-              SUM(allfld(:,j))/FLOAT(SIZE(allfld(:,j))), &
-              MAXVAL(allfld(:,j))
-
     ! Set the data
-    CALL grib_set(gid,'values',allfld(:,j))
+    CALL grib_set(gid,'values',tmp)
+
+    ! Update description
+    CALL grib_get(gid,'units',inkey%unit)
+    CALL grib_get(gid,'name',inkey%desc)
 
     CALL print_grib_api_key('WRITE: ',inkey)
     CALL grib_write(gid,oid)

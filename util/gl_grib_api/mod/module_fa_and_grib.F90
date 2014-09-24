@@ -443,22 +443,38 @@ MODULE fa_and_grib
   
   IMPLICIT NONE
   
-  INTEGER(KIND=jpim) :: i
+  INTEGER(KIND=jpim) :: i,gid
+
+  TYPE(grib_api_key) :: key
 
   IF (set_trans_tab) CALL init_trans
 
+  ! Clone a GRIB1 message from a suitable example
+  CALL grib_new_from_samples(gid,'GRIB1')
+  CALL grib_set(gid,'centre',233)
+
   DO i=2,numtrans
 
-    WRITE(6,'(I4,1X,A,3(I5),A,I5,1X,A,2X,A)')i,     &
+    key%t2v = trans_tab(i)%t2v 
+    key%pid = trans_tab(i)%pid 
+    key%level = trans_tab(i)%level 
+    key%levtype = trans_tab(i)%levtype 
+
+    CALL get_shortname(gid,key)
+
+    WRITE(6,'(I4,1X,A,3(I5),2(1X,A),I5,1X,A,2X,A)')i,     &
                trans_tab(i)%full_name,  &
                trans_tab(i)%t2v,        &
                trans_tab(i)%pid,        &
                trans_tab(i)%level,      &
+               key%shortname,           &
                trans_tab(i)%levtype,    &
                trans_tab(i)%tri,        &
           TRIM(trans_tab(i)%txt),       &
           TRIM(trans_tab(i)%unit)
   ENDDO
+
+  CALL grib_release(gid)
 
   RETURN
  END SUBROUTINE print_trans_tab

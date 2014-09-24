@@ -29,12 +29,6 @@ SUBROUTINE get_pid(maxkey,nrkey,npkey,key,geo)
 
    IF ( key(i)%shortname == '#' .OR. key(i)%pid /= -1 ) CYCLE
 
-   WRITE(6,*)'i',i, key(i)%t2v,key(i)%level, &
-                    key(i)%levtype,key(i)%shortname, &
-                    key(i)%pid
-
-   CALL flush(6)
-
    ! Set parameters important for the shortname
    CALL grib_set(gid,'table2Version' ,key(i)%t2v       )
    CALL grib_set(gid,'level'         ,key(i)%level     )

@@ -179,7 +179,7 @@ MODULE typez
          INTEGER(KIND=jpim)  :: t2v       = 0
          INTEGER(KIND=jpim)  :: pid       = 0
          INTEGER(KIND=jpim)  :: level     = 0
-         CHARACTER(LEN=20)   :: levtype   = '#'
+         CHARACTER(LEN=30)   :: levtype   = '#'
          INTEGER(KIND=jpim)  :: tri       = 0
          CHARACTER(LEN=full_name_len) :: txt =' '
          CHARACTER(LEN=clen) :: unit =' '
