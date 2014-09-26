@@ -117,7 +117,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIRF(KLON,KLEV)
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IIND2(2), IIND3(6)
-REAL(KIND=JPRB) :: ZCGAZ(KLON,KLEV), ZDIRF(KLON,KLEV+1)&
+REAL(KIND=JPRB) :: ZCGAZ(KLON,KLEV) &
  & ,  ZRTMP(KLON)       , ZCLRTMP(KLON) &
  & ,  ZFD(KLON,KLEV+1)  , ZFU(KLON,KLEV+1) &
  & ,  ZG(KLON)          , ZGG(KLON)  
@@ -133,16 +133,16 @@ REAL(KIND=JPRB) :: ZPIZAZ(KLON,KLEV)&
  & ,  ZR2(KLON,2)       , ZR3(KLON,6)         , ZR4(KLON,2)&
  & ,  ZR21(KLON)        , ZR22(KLON)  
 REAL(KIND=JPRB) :: ZS(KLON)&
- & ,  ZTAUAZ(KLON,KLEV) , ZTO1(KLON)          , ZTR(KLON,2,KLEV+1)&
- & ,  ZTRA1(KLON,KLEV+1), ZTRA2(KLON,KLEV+1)&
+ & ,  ZTAUAZ(KLON,KLEV) , ZTA1(KLON)          , ZTO1(KLON)&
+ & ,  ZTR(KLON,2,KLEV+1), ZTRA1(KLON,KLEV+1)  , ZTRA2(KLON,KLEV+1)&
  & ,  ZTRCLD(KLON)      , ZTRCLR(KLON)&
  & ,  ZTR1(KLON)        , ZTR2(KLON)&
  & ,  ZW(KLON)          , ZW1(KLON)           , ZW2(KLON,2)&
  & ,  ZW3(KLON,6)       , ZW4(KLON,2)         , ZW5(KLON,2)  
 REAL(KIND=JPRB) :: ZRR2(KLON,2)
 
-INTEGER(KIND=JPIM) :: IABSL, IKL, IKM1, JABS, JAJ, JAJP, JK, JKKI,&
- & JKKP4, JKL, JKLP1, JKM1, JL, JN, JN2J, JREF  
+INTEGER(KIND=JPIM) :: IABSL, IKL, IKM1, JABS, JAJ, JAJP, JK, &
+ & JKKI, JKKP4, JKL, JKLP1, JKM1, JL, JN, JN2J, JREF  
 
 REAL(KIND=JPRB) :: ZAA, ZBB, ZCNEB, ZRE11, ZRMUM1, ZWH2O, ZCHKG, ZCHKS
 REAL(KIND=JPRB) :: ZRR,ZRRJ,ZRRK
@@ -425,7 +425,6 @@ DO JK = 1 , KLEV+1
   DO JL = KIDIA,KFDIA
     PFDOWN(JL,JK) = ZRJ(JL,1,JK) * ZRL(JL,1) * ZRL(JL,3)&
      & + ZRJ(JL,2,JK) * ZRL(JL,2) * ZRL(JL,4)  
-    ZDIRF(JL,JK) = ZRJ(JL,1,JK) * ZRL(JL,1) * ZRL(JL,3)
     PFUP(JL,JK)   = ZRK(JL,1,JK) * ZRL(JL,5) * ZRL(JL,7)&
      & + ZRK(JL,2,JK) * ZRL(JL,6) * ZRL(JL,8)  
   ENDDO
@@ -546,8 +545,12 @@ DO JL = KIDIA,KFDIA
   PCDOWN(JL,KLEV+1) = ZFD(JL,KLEV+1) * RSUN(KNU)
 ENDDO
 
+DO JL = KIDIA,KFDIA
+  ZTA1(JL)=0.0_JPRB
+  ZTO1(JL)=0.0_JPRB
+ENDDO
 DO JK = 1 , KLEV
-  IKL=KLEV+1-JK
+  IKL  = KLEV+1-JK
   DO JL = KIDIA,KFDIA
     ZRR=1.0_JPRB/ZRMUE(JL,IKL)
     ZW1(JL) = ZW1(JL)+POZ(JL,  IKL) * ZRR
@@ -562,21 +565,18 @@ DO JK = 1 , KLEV
     PFDOWN(JL,IKL) = ((1.0_JPRB-PCLEAR(JL))*ZR1(JL)*ZR4(JL,1)*PFDOWN(JL,IKL)&
      & +PCLEAR(JL)*ZFD(JL,IKL)) * RSUN(KNU)  
     PCDOWN(JL,IKL) = ZFD(JL,IKL) * RSUN(KNU)
-    IF (JK.EQ.1) THEN
-      ZTO1(JL) = 0.0
-    ELSE
-      ZTO1(JL) = PTAU(JL,KNU,JK)*(1.-(POMEGA(JL,KNU,JK)* &
-     &           PCG(JL,KNU,JK)*PCG(JL,KNU,JK))) + ZTAUAZ(JL,JK)
-    ENDIF
+    ZTA1(JL)=ZTA1(JL)+ZTAUAZ(JL,IKL)
+    ZTO1(JL) = PTAU(JL,KNU,IKL)*(1.-(POMEGA(JL,KNU,IKL)* &
+   &           PCG(JL,KNU,IKL)*PCG(JL,KNU,IKL))) + ZTAUAZ(JL,IKL) + &
+   &           ZTO1(JL)
     IF (ZTO1(JL).GE.20.) THEN
       PDIRF(JL,IKL) = 0.0
       PDIFF(JL,IKL) = PFDOWN(JL,IKL)
     ELSE
-      PDIRF(JL,IKL) = (ZDIRF(JL,IKL)*ZR1(JL)*ZR4(JL,1)* &
-       &               (1.0_JPRB-PCLEAR(JL))*EXP(-ZTO1(JL)/PRMU(JL)) + &
-       &              ZFD(JL,IKL)/ZRJ0(JL,JAJ,IKL)* &
-       &               PCLEAR(JL)*EXP(-ZTAUAZ(JL,JK)/PRMU(JL)))* &
-       &              RSUN(KNU)*PRMU(JL)
+      PDIRF(JL,IKL) = (PFDOWN(JL,IKL)*EXP(-ZTO1(JL)/PRMU(JL)) + &
+     &                 ZR3(JL,1)*ZR3(JL,2)*ZR3(JL,3)*ZR4(JL,1)* &
+     &                 ZRJ0(JL,JAJ,IKL)*PCLEAR(JL)* &
+     &                 EXP(-ZTA1(JL)/PRMU(JL))) * RSUN(KNU)
       PDIFF(JL,IKL) = PFDOWN(JL,IKL) - PDIRF(JL,IKL)
     ENDIF
   ENDDO
