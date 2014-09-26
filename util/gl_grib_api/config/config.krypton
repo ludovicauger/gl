@@ -34,7 +34,7 @@ RMDIR   := rmdir
 
 # GRIB API
 GRIB_API_INCLUDE  ?= -I/home/harmonie/auxlibs/grib_api-1.9.9_INTEL12_0_3_174/lib/include
-GRIB_API_LIB  ?= -L/home/harmonie/auxlibs/grib_api-1.9.9_INTEL12_0_3_174/lib/lib/ -lgrib_api_f90 -lgrib_api -ljasper 
+GRIB_API_LIB  ?= -L/home/harmonie/auxlibs/grib_api-1.9.9_INTEL12_0_3_174/lib/lib/ -lgrib_api_f90 -lgrib_api -ljasper  
 
 
 #
@@ -51,7 +51,7 @@ ifeq ($(MAKEUP),yes)
 FAINC_PATH ?= /nobackup/smhid9/sm_uandr/hm_home/krypton_testbed_trunk_mkp_11092/repository_copy/src
 FALIB_PATH ?= /nobackup/smhid9/sm_uandr/hm_home/krypton_testbed_trunk_mkp_11092/repository_copy/src
 FAINC_PATH ?= /nobackup/smhid9/sm_uandr/hm_home/krypton_testbed_trunk_mkp_11092/repository_copy/src
-EMOSLIB :=
+EMOSLIB := -L$(FALIB_PATH) -lgribex -lbufr -lmpi_serial $(NETCDF_LIB)
 
 
 FAMOD   :=                      -I$(FAINC_PATH)/tal/module \
@@ -65,9 +65,9 @@ FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
                                 -I$(FAINC_PATH)/bip/interface \
                                 -I$(FAINC_PATH)/arp/namelist \
                                 -I$(FAINC_PATH)/odb/interface \
-                                -I$(FAINC_PATH)/.intfb/arp
+                                -I$(FAINC_PATH)/.intfb
 
-FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -lxrd -ltal -ltfl -lxla -larp -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -lxrd -ltal -ltfl -lxla -larp -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
 
 else
 
@@ -111,7 +111,7 @@ endif
 endif
 
 # GRIBLIB
-GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
+GRIBLIB := $(GRIB_API_LIB) -Wl,-rpath=$(GRIB_API)/fortran/.libs:$(GRIB_API)/src/.libs $(EMOSLIB)
 
 # Flags
 FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(GRIB_API_INCLUDE)

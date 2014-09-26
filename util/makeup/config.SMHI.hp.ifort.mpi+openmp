@@ -12,7 +12,7 @@ COPT=-O2 -Nmpi -Nmkl
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
      -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT -DODB_MONITOR \
-     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DUSE_SAMIO -DNO_CURSES \
+     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DNO_CURSES \
      -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DINTEL_BUG_MPOBSEQ -DUSE_HDF5
 
 CC=icc -g -traceback -fp-trap-all=common
@@ -28,7 +28,7 @@ NETCDF_INC=-I$(NETCDF_DIR)/include/
 NETCDF_LIB=-L$(NETCDF_DIR)/lib/ -lnetcdf -lnetcdff -Wl,-rpath=$(NETCDF_DIR)/lib
 
 HDFINCLUDES := -I/software/apps/hdf5/1.8.9/i1214/include
-HDFLIBS     := -L/software/apps/hdf5/1.8.9/i1214/lib -lhdf5_fortran -lhdf5 -lz
+HDFLIBS     := -L/software/apps/hdf5/1.8.9/i1214/lib -lhdf5_fortran -lhdf5 -lz -Wl,-rpath=/software/apps/hdf5/1.8.9/i1214/lib
 
 LD=ifort -g -traceback -openmp -openmp-threadprivate compat -mp1 -fpe0
 LDFLAGS=-fp-stack-check -openmp-lib compat
@@ -48,7 +48,7 @@ LD_MPI01 = -Nmpi -lmpi
 
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_MPI01) \
-         $(GRIB_API_LIB) \
+         $(GRIB_API_LIB)  -Wl,-rpath=$(ROOT)/grib_api/fortran/.libs:$(ROOT)/grib_api/src/.libs \
          $(NETCDF_LIB) $(HDFLIBS)
 
 INCLDIRS=$(NETCDF_INC) $(HDFINCLUDES) -I$(HM_LIB)/util/sqlite3/flibs/
