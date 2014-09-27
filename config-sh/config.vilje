@@ -86,6 +86,7 @@ export SVN=svn
 
 # Build options and settings
 export MAKEUP=yes
+export MAKEUP_BUILD_GRIB_API_FLAG="-A"
 
 # Derived environment variables depending on build options
 if [ "$MAKEUP" = "yes" ]; then
@@ -95,30 +96,37 @@ if [ "$MAKEUP" = "yes" ]; then
   # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
   # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
   # built on top of PRECOMPILED's compiled binaries.
-  export GRIB_API=/prod/forecast/lib/grib_api/1.9.9_fc12.0.5/                          # directory for grib_api libraries
-  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                      # directory with BUFR tables
-  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                      # directory with BUFR
+  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                       # directory with BUFR tables
+  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                       # directory with BUFR
   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
   export HDF_LIB="libhdf.a"                                                            # HDF library
+  # GRIB API
+  export GRIB_API=$HM_LIB/vilje/util/grib_api
+  export GRIB_TEMPLATES_PATH=$GRIB_API/samples
+  export GRIB_SAMPLES_PATH=$GRIB_API/samples
+  export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/definitions
+  export GRIB_API_INCLUDE="-I${GRIB_API}/fortran -I${GRIB_API}/src"
+  export GRIB_API_LIB="-L${GRIB_API}/fortran/.libs -lgrib_api_f90 -L${GRIB_API}/src/.libs -lgrib_api"
+  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/fortran/.libs:${GRIB_API}/src/.libs
 else
   export AUXLIBS=/prod/forecast/lib/auxlibs/v1.5/INTEL_FC12.0.5/lib        # Pre-installed auxlibs
-  export GRIB_API=/prod/forecast/lib/grib_api/1.9.9_fc12.0.5/              # directory for grib_api libraries
   export BUFR_TABLES=$AUXLIBS/bufrtables/                                  # directory with BUFR tables
   export BUFRTAB_DIR=$AUXLIBS/bufrtables/                                  # directory with BUFR
   export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                       # Grib definitions
   export HDF_LIB="libhdf.a"                                                # HDF library
+  # GRIB API
+  export GRIB_API=/prod/forecast/lib/grib_api/1.9.9_fc12.0.5/              # directory for grib_api libraries
+  export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/share/definitions
+  export GRIB_API_INCLUDE="-I$GRIB_API/include"
+  export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
+  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/lib 
 fi
 
 # NETCDF
 export NETCDF_INC="-I$NETCDF_PREFIX/include"                 # NETCDF root dir
 export NETCDF_LIB="-L$NETCDF_PREFIX/lib -lnetcdf -lnetcdff"  # Netcdf libraries
-
-# GRIB API
-export GRIB_API_INCLUDE="-I$GRIB_API/include"
-export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
-export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions
 
 export DR_HOOK=${DR_HOOK-1}
 export DR_HOOK_OPT=prof

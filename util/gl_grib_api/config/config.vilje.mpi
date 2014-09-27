@@ -45,7 +45,7 @@ ifeq ($(ALADINFLAG),-DALADIN)
 ifeq ($(MAKEUP),yes)
 
 # EMOSLIB
-EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr
+EMOSLIB := -L$(AUXLIBS) -lbufr
 
 FAMOD   :=                      -I$(FAINC_PATH)/tal/module \
                                 -I$(FAINC_PATH)/arp/module \
