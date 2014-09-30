@@ -12,6 +12,7 @@ open(OUT,">$out") or die "Could not write: '$out'\n";
 
 for $var ( sort keys %ENV ) {
    next if ( grep /^$var$/, @exclude );
+   next if ( $var =~ /\(\)$/ );   # exclude functions
    print OUT "export $var='".$ENV{$var}."'\n";
 }
 
