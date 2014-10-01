@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 #
 # Append mars RETRIEVE request to a file
 #

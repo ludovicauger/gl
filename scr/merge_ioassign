@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 #=============================================
 # Merge odb sub-bases for ECMA dbtype for
 #             

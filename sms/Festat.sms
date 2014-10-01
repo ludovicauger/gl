@@ -5,9 +5,7 @@
 default.sms:  the default SMS container
 %end
 
-if [ $DTG -eq $DTGEND ] ; then
- %ENVT% %TASK% %ARGS%
-fi
+%ENVT% %TASK% %ARGS%
 
 %include <end.h>
 

@@ -222,12 +222,12 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 @serial_cca_aprun_list = ('Listen','odb2ascii','Addsurf','gl_bd',
                           'Prep_ini_surfex','Bator','Climate',
                           'EKF_SURFEX_ref','EKF_SURFEX_perturbed',
-                          'Build_rootpack','Makeup',
+                          'Build_rootpack','Makeup','Femars',
                           'Harm2musc','Forecast_musc') ;
 
 # Parallel batch jobs on cca
 @par_list = ('Dfi','Forecast','Listen4Postpp','e927_bd',
-             'Screening','Minim','Canari',
+             'Screening','Minim','Canari','Festat',
 	         '4DVprolog','4DVtraj','4DVminim','4DVscreen',
              'fph2l','fpl2h_fg','fpl2h_an');
 
@@ -366,6 +366,7 @@ $job_list{'gl_bd'}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
 # PGD
 $job_list{'Prepare_pgd_lfi'}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=16000MB' ;
 $job_list{'Prepare_pgd_fa'}{'RESOURCES'}  = $submit_type.'-l EC_memory_per_task=16000MB' ;
+$job_list{'Femars'}{'RESOURCES'}          = $submit_type.'-l EC_memory_per_task=16000MB' ;
 
 # Postpp etc.
 for $task ( 'Listen4Postpp','fph2l' ) {

@@ -77,7 +77,7 @@ else
   HM_LIB=$HM_DATA/lib		        # Directory for scripts, compiled objects, executables
   #HM_LIB=$PERM/build_harmonie/$EXP/lib
   HARMONIE_CONFIG=cca
-  HM_CS=gnu				# compiling system
+  HM_CS=${HM_CS-gnu}				# compiling system
   HARMONIE_CONFIG=${HARMONIE_CONFIG}.${HM_CS}
 
   # Load appropriate modules for cca 

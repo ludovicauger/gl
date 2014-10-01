@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 
 # 
 # Convert radar in various formats to bufr accepted by bator

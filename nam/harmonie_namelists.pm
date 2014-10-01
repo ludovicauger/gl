@@ -2904,4 +2904,9 @@ NANBOB=>{
   'LFAPGD'  => '.FALSE.',
  },
 ) ;
+%femars_alaro=(
+ NAMPHY=>{
+  'LMPHYS' => '.FALSE.,',
+ },
+) ;
 
