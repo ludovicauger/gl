@@ -83,7 +83,7 @@ if ( $dtg eq $ENV{DTGBEG} and
 
 } else {
   $complete = 1 if ( &Env('ANASURF',$ensmbr) ne 'none' and ($SMSNAME =~ m~Boundaries/Prep_ini_surfex~ )) ;
-  $complete = 1 if ($SMSNAME =~ m~Festat~) if ( $dtg ne $ENV{DTGEND} ) ;
+  $complete = 1 if ($SMSNAME =~ m~Festat~ && $dtg ne $ENV{DTGEND} ) ;
 }
 
 # a sample algorithm (how to vary LL with time of day: long forecast at main hours only) 
