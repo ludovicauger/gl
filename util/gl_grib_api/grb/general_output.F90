@@ -16,6 +16,8 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 
  IMPLICIT NONE
 
+ REAL(KIND=jprb), PARAMETER :: gmisval = -9999._JPRB
+
  ! Input
  INTEGER(KIND=jpim), INTENT(INOUT) :: oid
  TYPE (grib_api_key),     INTENT(INOUT) :: okey
@@ -25,7 +27,7 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 
  LOGICAL, SAVE :: call_prep = .TRUE.
  INTEGER, SAVE :: gid
-
+ REAL(KIND=jprb)    :: tmp(glist(oid)%geo%nlon*glist(oid)%geo%nlat)
  TYPE(grib_api_key) :: key
 
  ! ----------------------------------------------------------------
@@ -72,8 +74,11 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
     CALL grib_set(gid,'bitsPerValue'        ,key%nbit     )
 
     ! Set bitmap on/off
-    IF ( ANY(ABS(ofld-rmisval)<1.e-6_jprb)) THEN
-      CALL grib_set(gid,'missingValue',rmisval)
+    tmp(:) = ofld(:)
+    IF ( ANY(ABS(ofld(:)-rmisval)<1.e-6_jprb)) THEN
+      WHERE ( ABS(ofld(:)-rmisval)<1.e-6_jprb) & 
+      tmp(:) = gmisval
+      CALL grib_set(gid,'missingValue',gmisval)
       CALL grib_set(gid,'bitmapPresent',1)
     ELSE
       CALL grib_set(gid,'bitmapPresent',0)

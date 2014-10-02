@@ -19,7 +19,7 @@ SUBROUTINE output_2_grib(inkey,     &
 
  IMPLICIT NONE
 
- REAL(KIND=jprb), PARAMETER :: gmisval = 9999._JPRB
+ REAL(KIND=jprb), PARAMETER :: gmisval = -9999._JPRB
 
  ! Input
  TYPE (grib_api_key),  INTENT(INOUT) :: inkey
