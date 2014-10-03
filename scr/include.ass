@@ -328,6 +328,9 @@ elif [ "$DOMAIN" = DENMARK ]; then
 elif [ "$DOMAIN" = DKCOEXP ]; then
    REDNMC=0.6
    REDZONE=150.
+elif [ "$DOMAIN" = IBERIA_2.5 ]; then
+   REDNMC=0.5
+   REDZONE=150.
 elif [ "$DOMAIN" = IRELAND25 ]; then
    REDNMC=0.6
 elif [ "$DOMAIN" = FINLAND ]; then
@@ -376,7 +379,7 @@ export PAOB_OBS=0              # PAOB not defined everywhere
 export SCATT_OBS=0             # Scatterometer data not defined everywhere
 export LIMB_OBS=0              # LIMB observations, GPS Radio Occultations
 export RADAR_OBS=0             # Radar 
-
+export GNSS_OBS=0              # GNSS
 
 #-- choice of ODB bases
 # 
@@ -413,10 +416,18 @@ fi
 export HM_SAT_CONST=${HM_SAT_CONST-$HM_LIB/const/sat_const}
 
 #---------------------------------------------------
+#   GNSS OBSERVATIONS (GPS ZTD) SETTINGS
+#---------------------------------------------------
+export ZTD_WL=no                # Use GNSS station white list
+export LSTATIC_BIAS=F           # Switch for bias correction or not, (T|F)
+export LVARBC_GNSS=F            # Switch for GNSS varbc 
+#
+#
+#---------------------------------------------------
 # BIAS CORRECTION SETTINGS
 #---------------------------------------------------
 export LVARBC="F"        # T|F
-[ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 -o $IASI_OBS -eq 1 ] && LVARBC="T"
+[ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 -o $IASI_OBS -eq 1 -o $LVARBC_GNSS = "T" ] && LVARBC="T"
 
 # Start with empty VARBC coefficients
 export VARBC_COLD_START=yes # yes|no

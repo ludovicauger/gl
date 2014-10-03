@@ -125,6 +125,10 @@ if [ $SIMULATION_TYPE == "climate" ] ; then
  EXTRA_FORECAST_OPTIONS="$EXTRA_FORECAST_OPTIONS cc01_mse"
 fi
 
+# VARBC
+$VARBC_NAM="varbc"
+[[ GNSS_OBS -eq 1 ]] && VARBC_NAM="$VARBC_NAM varbc_gnss"
+
 
 # Namelist rules
 # The order of aruments is important!
@@ -143,7 +147,7 @@ for NAMELIST in $NAMELISTS ; do
       fi
     fi
     [[ $NAMELIST == dfi ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG dfi"
-    [[ $NAMELIST == traj4d ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc traj4d"
+    [[ $NAMELIST == traj4d ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG $VARBC_NAM traj4d"
     [[ $NAMELIST == femars ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG femars femars_${PHYSICS}"
     ;;
 
@@ -171,19 +175,19 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
  screening)
-    NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening ${EXTRA_FORECAST_OPTIONS} varbc"
+    NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM"
     ;;
 
  minimization)
-    NAMELIST_CONFIG="$DEFAULT varbc minimization ${PHYSICS}_minimization ${EXTRA_FORECAST_OPTIONS}"
+    NAMELIST_CONFIG="$DEFAULT $VARBC_NAM minimization ${PHYSICS}_minimization ${EXTRA_FORECAST_OPTIONS}"
     ;;
 
  minim4d)
-    NAMELIST_CONFIG="$DEFAULT minimization dynamics ${DYNAMICS} ${PHYSICS} ${PHYSICS}_minimization ${SURFACE} ${EXTRA_FORECAST_OPTIONS} varbc minim4d"
+    NAMELIST_CONFIG="$DEFAULT minimization dynamics ${DYNAMICS} ${PHYSICS} ${PHYSICS}_minimization ${SURFACE} ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM minim4d"
     ;;
 
  screen4d)
-    NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d varbc"
+    NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM"
     ;;
 
  climate)

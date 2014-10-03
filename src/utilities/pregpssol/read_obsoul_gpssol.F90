@@ -34,8 +34,15 @@ SUBROUTINE READ_OBSOUL_GPSSOL(fic_obsoul_gpssol,nmax, &
     readloop: DO WHILE (iostatus == 0)
 
       READ(unit=55,fmt=*,iostat=iostatus,ERR=905)stu1,stu2,stu3,lat1,lon1,statid1
+      print *,'read_obsoul_gpssol1:',statid1,iostatus
+      IF (iostatus /= 0) EXIT
+
       READ(unit=55,fmt=*,iostat=iostatus,ERR=905)dat1,tim1,alt1,stu4,stu5,stu6
+      IF (iostatus /= 0) EXIT
+
       READ(unit=55,fmt=*,iostat=iostatus,ERR=905)stu7,dt1,obserr1,obsvalue1,stu8
+      print *,'read_obsoul_gpssol2:',iostatus
+      IF (iostatus /= 0) EXIT
 
       n=n+1
       statid(n)=statid1
@@ -46,8 +53,10 @@ SUBROUTINE READ_OBSOUL_GPSSOL(fic_obsoul_gpssol,nmax, &
       alt(n)=alt1
       dt(n)=dt1
       obsvalue(n)=obsvalue1
-      !print *,'statid/date/hhmmss/lat/lon/alt/dt/obsvalue'
-      !print *,statid(n),date(n),hhmmss(n),lat(n),lon(n),alt(n),dt(n),obsvalue(n)
+
+       print *,'statid/date/hhmmss/lat/lon/alt/dt/obsvalue,iostat '
+       print*,statid(n),date(n),hhmmss(n),lat(n),lon(n),alt(n),obsvalue(n),iostatus
+
  905  cycle readloop
     ENDDO readloop
 

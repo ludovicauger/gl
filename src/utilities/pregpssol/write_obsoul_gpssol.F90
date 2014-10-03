@@ -1,7 +1,7 @@
 SUBROUTINE WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
     kmodel,nmax,nmaxs,ns,dat0,tim0,statids,date,tslot_cent, &
     lats,lons,alts,dts,obsvalue,bias,obserrs,nobs,mask, &
-    flag_blacklist, flag_writerefdata)
+    flag_blacklist, flag_writerefdata,lstatic_bias)
   USE parkind1, ONLY:JPRB,JPIM
   implicit none
   
@@ -16,7 +16,8 @@ SUBROUTINE WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
                                                     bias,obserrs
   integer(KIND=JPIM), dimension(nmaxs,7), intent(in) :: nobs
   integer(KIND=JPIM), dimension(nmaxs,7,12), intent(in) :: mask
-  logical,                            intent(in) :: flag_blacklist,flag_writerefdata
+  logical,                            intent(in) :: flag_blacklist,flag_writerefdata,&
+                                                    lstatic_bias
 
   ! local variables
   integer(KIND=JPIM) :: i,j,k,l,iostatus,nrecords,date_0,factor_maxpossible
@@ -54,7 +55,8 @@ SUBROUTINE WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
             obsv=obsv+obsvalue(mask(i,j,k))
           ENDDO obsloop
           obsv=obsv/FLOAT(nobs(i,j))
-!         obsv=obsv-bias(i)
+!    Select if you want Static Bias  Correction
+          IF ( lstatic_bias ) obsv=obsv-bias(i)
           l=mask(i,j,1)
           IF (tslot_cent(j) == 0) THEN
             date_0=dat0
