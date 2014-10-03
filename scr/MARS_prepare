@@ -19,8 +19,8 @@ if [ $MODE == "STAGE" ] ; then
   # Step to the current DTG
   #
 
-  if [ $DTG -lt $DTGBEG ]; then
-    DTG=$DTGBEG
+  if [ $DTG -lt $StartDate$StartHour ]; then
+    DTG=$StartDate$StartHour
   fi
 
 fi
