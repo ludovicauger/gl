@@ -94,7 +94,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  ! Find which parameters to postprocess
  !
 
- DO i=1,nreadkey
+ DO i=nreadkey-npppkey+1,nreadkey
  
     ! Check for mslp
     IF ( readkey(i)%shortname == 'pres'           .AND. &
@@ -111,7 +111,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
          readkey(i)%levtype /= 'heightAboveGroundHighPrecision' .AND. &
          readkey(i)%levtype /= 'hybrid' ) CYCLE
 
-    IF (  readkey(i)%levtype /= 'heightAboveGroundHighPrecision' ) THEN
+    IF ( readkey(i)%levtype == 'heightAboveGroundHighPrecision' ) THEN
        ! If a height is expected we need this:
        do_fi = .TRUE.
        do_t  = .TRUE.
@@ -152,6 +152,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
         key         = readkey(i)
         key%levtype = 'hybrid'
+        key%level   = 1
         CALL soft_check_key(key,readkey,nreadkey)
 
           IF (key%pos /= -1 ) THEN
