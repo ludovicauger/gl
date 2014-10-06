@@ -187,6 +187,8 @@ ENSCTL=                                 # Which member is my control member? Nee
 ENSBDMBR=                               # Which host member is used for my boundaries? Use harmonie.pm to set.
 ENSMFAIL=                               # Failure tolerance for all members. Not yet implemented.
 ENSMDAFAIL=                             # Failure tolerance for members doing own DA. Not yet implemented.
+SLAFK=1.0
+SLAFLAG=0
 
 # *** This part is for EDA with observations perturbation
 PERTATMO=none   		    			# ECMAIN  : In-line observation perturbation using the default IFS way.
@@ -333,7 +335,7 @@ export ARSTRATEGY FREQ_RESET
 export IO_SERVER
 export MAIL_ON_ABORT
 
-export PERTATMO PERTSURF
+export PERTATMO PERTSURF SLAFLAG SLAFK
 export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL FESTAT
 
 # Define your testbed list here

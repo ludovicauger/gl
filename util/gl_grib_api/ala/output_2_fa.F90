@@ -1,5 +1,5 @@
 SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
-                       nlon,nlat)
+                       nlon,nlat,gid)
  
  !
  ! Output to FA file
@@ -23,7 +23,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  ! Input
  TYPE(grib_api_key), INTENT(INOUT) :: outkey
- INTEGER(KIND=jpim), INTENT(INOUT) :: nreadkey,nlon,nlat
+ INTEGER(KIND=jpim), INTENT(INOUT) :: nreadkey,nlon,nlat,gid
  CHARACTER(LEN=*),   INTENT(INOUT) :: outfile
  LOGICAL,            INTENT(IN   ) :: lbiper
  REAL(KIND=jprb),    INTENT(IN   ) :: allfld(nlon,nlat,nreadkey)
@@ -124,13 +124,13 @@ END INTERFACE
  ELSE
     ! Find the first appropriate non ASIMOF field
     j = 1
-    DO WHILE ( glist(1)%key(j)%shortname == '254' ) 
+    DO WHILE ( glist(gid)%key(j)%shortname == '254' ) 
       j = j + 1
     ENDDO
-    key = glist(1)%key(j)
+    key = glist(gid)%key(j)
  ENDIF
 
- CALL makefa(ounit,outfile,nreadkey,outgeo,key)
+ CALL makefa(ounit,outfile,nreadkey,outgeo,key,gid)
 
  IF ( lmusc ) THEN
       INGRIG = 0

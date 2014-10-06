@@ -19,7 +19,16 @@ default.sms:  the default SMS container
 
  BDLLMAX=$(( ((( $LL - 1 ) / $BDINT) +1 ) * $BDINT ))
  if [ $MLL -le $BDLLMAX ] ; then
-    ExtractBD $MLL || exit
+   ExtractBD $MLL $WRK/bdstrategy bd || exit
+
+   if [ "$SLAFLAG" -gt 0 ] ; then 
+
+    # Extract an extra boundary file in case of SLAF
+
+    MLL=$(( $MLL + $SLAFLAG ))
+    ExtractBD $MLL $WRK/bdstrategy_slaf slaf || exit
+
+  fi
  fi
 
 %include <end.h>

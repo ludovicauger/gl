@@ -1,5 +1,12 @@
 #!/bin/bash
 
+#
+# Prepare SURFEX input file from different sources
+# - ECMWF GRIB file
+# - HIRLAM GRIB file
+# - AROME/ALADIN/ALARO/ARPEGE input FA file
+# - SURFEX state FA/LFI file
+#
 
 . header.sh
 

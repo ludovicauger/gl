@@ -243,8 +243,8 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EPS'}{'DTG'}        = '2012061000' ;
  $test_defs{'AROME_EPS'}{'DTGEND'}     = '2012061012' ;
  $test_defs{'AROME_EPS'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
- $test_defs{'AROME_EPS'}{'INT_SINI_FILE'} = '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/mbr$ENSMBR/SURFXINI.$SURFEX_OUTPUT_FORMAT';
- $test_defs{'AROME_EPS'}{'INT_BDFILE'}    = '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/mbr$ENSMBR/ELSCF${CNMEXP}ALBC@NNN@';
+ $test_defs{'AROME_EPS'}{'INT_SINI_FILE'} = '$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT';
+ $test_defs{'AROME_EPS'}{'INT_BDFILE'}    = '$WRK/ELSCF${CNMEXP}ALBC@NNN@';
  
  my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr000';
  my $obdir=$host_defs{$host}{'OBDIR'}.'/mbr000';

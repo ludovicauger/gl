@@ -1,4 +1,4 @@
-SUBROUTINE set_cadre(geo,key)
+SUBROUTINE set_cadre(geo,key,gid)
 
   USE glkind, ONLY: jpim,jprb
   USE typez,     ONLY : grib_api_key,geometry
@@ -12,9 +12,9 @@ SUBROUTINE set_cadre(geo,key)
   ! Input 
   TYPE(geometry),      INTENT(IN) :: geo
   TYPE(grib_api_key ), INTENT(IN) :: key
+  INTEGER(KIND=jpim),  INTENT(IN) :: gid
 
   ! Local
-  INTEGER(KIND=jpim) :: gid
   REAL(KIND=jprb) :: ii,jj
   REAL(KIND=jprb) :: wx,wy,lonc,latc,wxi,wyi
   REAL(KIND=jprb) :: rtmlon,rtmlat
@@ -22,8 +22,6 @@ SUBROUTINE set_cadre(geo,key)
   !
   ! ---------------------------------------------------
   ! 
-
-  gid = 1
 
   CALL print_geo(geo)
 

@@ -751,7 +751,7 @@ SUBROUTINE any2any(infile,outfile)
                          outfile,       &
                          .TRUE.,        &
                          allfld,        &
-                         outgeo%nlon,outgeo%nlat)
+                         outgeo%nlon,outgeo%nlat,fid)
 
     CASE('FORCING')
        CALL  output_2_surfex_forcing(nreadkey,      &
@@ -786,7 +786,7 @@ SUBROUTINE any2any(infile,outfile)
                          outfile,       &
                          .FALSE.,       &
                          allfld,        &
-                         outgeo%nlon,outgeo%nlat)
+                         outgeo%nlon,outgeo%nlat,fid)
       ELSE
 
        IF (LEN(TRIM(outfile)) == 0 ) &

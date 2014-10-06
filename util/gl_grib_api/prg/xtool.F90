@@ -1241,7 +1241,7 @@ PROGRAM xtool
 #ifdef ALADIN
          CASE('FA')
 
-           CALL output_2_fa(outkey,nreadkey,outfile,accfld)
+           CALL output_2_fa(outkey,nreadkey,outfile,accfld,1)
 #endif
          CASE DEFAULT
 

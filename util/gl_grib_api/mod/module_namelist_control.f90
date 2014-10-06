@@ -101,7 +101,9 @@ MODULE namelist_control
                                            ! from the input file. Allows more flexibility
  LOGICAL :: lskip_surface                  ! Skip surface fields in ECMWF boundary interpolation
  LOGICAL :: ldemand_all_levels             ! Allow missing top levels in ECMWF input file 
+ LOGICAL :: lpert                          ! Prepare and add perturbation
 
+ REAL(KIND=jprb)  :: slafk = 1.0           ! Weights for SLAF perturbations
 
  LOGICAL :: change_keys   = .FALSE.
  LOGICAL :: qgropen
@@ -154,6 +156,7 @@ MODULE namelist_control
            luse_any_sfc_time,                      &
            lskip_surface,                          &
            ldemand_all_levels,                     &
+           lpert,slafk,                            &
            lresample,                              &
            lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &
@@ -242,6 +245,7 @@ MODULE namelist_control
   luse_any_sfc_time  = .FALSE.
   lskip_surface      = .FALSE.
   ldemand_all_levels = .TRUE.
+  lpert              = .FALSE.
   lignore_duplicates = .FALSE.
 
   climate_file  = 'climate_aladin'
@@ -280,6 +284,9 @@ MODULE namelist_control
   iforce = -1
   fstart = -1
   maxfl  =  0
+
+  ! SLAF
+  slafk = 1.0
 
   RETURN
 

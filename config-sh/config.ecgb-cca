@@ -176,7 +176,7 @@ export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API_DIR/s
 
 export GMKROOT=$HM_LIB/util/gmkpack
 export ROOTPACK=/scratch/ms/spsehlam/hlam/common_rootpack
-export GMKFILE=IBMP7.$HARMONIE_CONFIG
+export GMKFILE=XC30.$HM_CS.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$GMKROOT/util:$PATH
 export GMK_ALT_PERL=/usr/local/apps/perl/5.14.2_64m/bin/perl

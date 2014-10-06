@@ -1,30 +1,34 @@
 #!/bin/bash
-
-
 #
 # Extract/check boundary file given in bdstrategy
-# Input : Forecast length to extract 
+# Input : 
+#   Forecast length to extract
+#   bdstrategy file to use
+#   MODE (none slaf|slaf)
 # 
 
 cd $WRK 
 
-if [ $# -ne 1 ] ; then
-   echo "Usage ExtractBD ML, where ML is forecast length to extract"
+if [ $# -ne 3 ] ; then
+   echo "Usage ExtractBD ML BDSTRATEGY MODE, where ML is forecast length to extract"
    exit 1
 fi
 
+# Extract input information
 LLL=`perl -e "printf('%3.3i', '$1')"`
+BDSFILE=$2
+MODE=$3
 
 #
 # Get name of the final boundary file INT_BDFILE 
 # and the input boundary file FILE
 #
 
-INT_BDFILE=$( grep "${LLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-      FILE=$( grep "${LLL}|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
+INT_BDFILE=$( grep "${LLL}|" $BDSFILE | awk '{print substr($2,1)}' )
+      FILE=$( grep "${LLL}|" $BDSFILE | awk '{print substr($3,1)}' )
    FILEDIR=$( dirname $FILE ) 
 
-if [ -s $INT_BDFILE ] ; then
+if [ -s $INT_BDFILE -a "$MODE" != "slaf" ] ; then
 
    echo "Found interpolated $INT_BDFILE"
 
@@ -40,7 +44,7 @@ else
 
       # Extract boundary file with the method given in boundary strategy
 
-      EXT_ACCESS=$( grep "${LLL}|" $WRK/bdstrategy )
+      EXT_ACCESS=$( grep "${LLL}|" $BDSFILE )
       EXT_ACCESS=`perl -e '$_ ="'"$EXT_ACCESS"'"; @_=split(/ /); shift @_ ; shift @_ ;shift @_ ; print "@_"'`
       [[ -s $FILEDIR ]] || mkdir -p $FILEDIR
       $EXT_ACCESS $FILE || { echo "Could not fullfil $EXT_ACCESS $FILE" ; exit 1 ; }
@@ -51,8 +55,10 @@ else
 
 fi
 
+if [ "$MODE" != "slaf" ] ; then
  # Create a symbolic link to the bdinput files
  ln -sf $FILE $WRK/bdinput_$1
+fi
 
 trap - 0 
 exit

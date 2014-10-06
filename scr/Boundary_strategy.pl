@@ -112,6 +112,12 @@ if ( $ENV{LLMAIN} ) {
 } else { 
   $ll=$ENV{LL} ; 
 } ; 
+
+if ( $ENV{LLSHIFT} ) { 
+  $llshift = $ENV{LLSHIFT};
+} else {
+  $llshift = -1 ;
+} ;
  
 $strategy   = $ENV{BDSTRATEGY};
 $bdint      = $ENV{BDINT};
@@ -133,6 +139,7 @@ print " Boundary strategy\n" ;
 print "\n";
 print "       DTG: $dtg\n";
 print "        LL: $ll\n";
+if ( $ENV{LLSHIFT} ) { print "   LLSHIFT: $llshift\n"; } ;
 print "     BDINT: $bdint\n";
 print "   BDCYCLE: $bdcycle\n";
 print "  STRATEGY: $strategy\n";
@@ -182,11 +189,10 @@ if ( ( $strategy eq 'enda' )
      $hh_offset = 0;
    } ;
 } elsif ( $strategy eq 'eps_ec' ) { 
-   if ( $hh == 0 || $hh == 12 ) { 
-      $hh_offset = 0;
-   } else { 
-      $hh_offset = 6;
-   } ;
+## For EC-EPS at 00/12:
+   $hh_offset = $hh % 12;
+## For EC-EPS at 06/18:
+##   $hh_offset = ($hh + 6) % 12;   
 } else {
    $hh_offset = $hh % $bdcycle;
 }
@@ -462,21 +468,21 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
                print "SURFEX_INI| $int_sini_file $bdpath_sfx $rules{$host_model}{EXT_ACCESS} -k $i -d $mdate -h $mhour -l $ii -t\n";
                $write_surf_ini = 0;
              }
-             if ( $write_bd ) { print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} -k $i -d $mdate -h $mhour -l $ii -t\n";} 
+             if ( $write_bd && $i >= $llshift ) { print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} -k $i -d $mdate -h $mhour -l $ii -t\n";} 
           } else {
              if ( $write_sfx_in ) {
                print "SURFEX_INI| $int_sini_file $bdpath_sfx $rules{$host_model}{EXT_ACCESS} $ext_bdpath_sfx \n";
                $write_surf_ini = 0;
              }
              # Build boundary strategy rule for other data
-             if ( $write_bd ) { print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} $ext_bdpath \n";} 
+             if ( $write_bd && $i >= $llshift ) { print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} $ext_bdpath \n";} 
           } ;
        } else {
          if ( $write_sfx_in ) {
            print "SURFEX_INI| $int_sini_file $bdpath_sfx\n";
            $write_surf_ini = 0;
          }
-          if ( $write_bd ) { print "$pi|$vdtg $bdpath\n";} 
+          if ( $write_bd && $i >= $llshift ) { print "$pi|$vdtg $bdpath\n";} 
        }
        
        if ( $write_bd ) { $found_file_bd = 1;}

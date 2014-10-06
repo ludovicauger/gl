@@ -50,9 +50,11 @@ fi
 HH=`perl -e "printf('%2.2i', '$HH')"`
 H4=${HH}00
 
-if [ ${ENSMBR--1} -ge 0 ] ; then
-  E=$( echo ${ENSBDMBR:-$ENSMBR} | perl -pe  's/^0+(\d+)/$1/' )
+if [ ${ENSMBR:--1} -ge 0 -a $BDSTRATEGY != "simulate_operational" ] ; then
+  E=$( echo ${ENSBDMBR-$ENSMBR} | perl -pe  's/^0+(\d+)/$1/' )
   FILE_PREFETCH=$WRK/../mars_prefetch_${DATE}_${H4}+${LL}.$E
+elif [ ${ENSMBR--1} -ge 0 ] ; then
+  FILE_PREFETCH=$WRK/../mars_prefetch_${DATE}_${H4}+${LL}
 else
   FILE_PREFETCH=$WRK/mars_prefetch_${DATE}_${H4}+$LL
 fi

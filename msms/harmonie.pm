@@ -27,6 +27,14 @@
    'PHYSICS'  => [ 'arome','alaro','alaro','arome' ],
    'ENSCTL'   => [ '000',  '001',  '001',  '000' ],
    'TSTEP'    => [ '60',  '80',  '80',  '60' ],
+# START Example of SLAF setup
+#   'ENSBDMBR' => [ 0 ],
+#   'PHYSICS'  => ['arome'],
+#   'ENSCTL'   => ['000'],
+#   'TSTEP'    => ['60'],
+#   'SLAFLAG'  => [    0,    6,     6,    12,     12,   18,    18,    24,    24] ,
+#   'SLAFK'    => ['1.0','0.5','-5.0','0.75','-0.75','1.0','-1.0','1.25','-1.25'],
+# END Example of SLAF setup
 
 ### Normally NO NEED to change the variables below
    'ARCHIVE' => '${ARCHIVE}/mbr@EEE@/',

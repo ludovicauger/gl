@@ -38,6 +38,7 @@ if ls $hm_CMODS/config-sh; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/config-sh/ c
 # Update before we check the options. HM_WD shoud always be used!
 if ls $HM_WD/scr; then rsync -va $RSYNC_EXCLUDE $HM_WD/scr/ scr; fi
 if ls $HM_WD/sms; then rsync -va $RSYNC_EXCLUDE $HM_WD/sms/ sms; fi
+if ls $HM_WD/msms; then rsync -va $RSYNC_EXCLUDE $HM_WD/msms/ msms; fi
 
 # Check choices in config_exp.h
 # Make choices in include.ass available

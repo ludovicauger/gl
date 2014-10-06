@@ -16,6 +16,28 @@ default.sms:  the default SMS container
 
  cat $WRK/bdstrategy
 
+ if [ $SLAFLAG -gt 0 ] ; then
+
+   # Create the boundary strategy for the SLAF case
+   # Determine the right LL from LLMAIN
+   HH=$( mandtg -hour $DTG )
+   if [ ! -z "$LLMAIN" ] ; then
+     if [ $(( $HH % 12 )) -eq 0 ] ; then
+       LL=$LLMAIN
+     else
+       LL=$FCINT
+     fi
+     unset LLMAIN
+   fi
+
+   DTG=$( mandtg $DTG + -$SLAFLAG )
+   LL=$(( $LL + $SLAFLAG ))
+   export LLSHIFT=$SLAFLAG
+
+   Boundary_strategy.pl > $WRK/bdstrategy_slaf || exit
+
+ fi
+
 %include <end.h>
 
 %comment

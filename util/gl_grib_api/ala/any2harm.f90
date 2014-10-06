@@ -26,7 +26,7 @@ SUBROUTINE any2harm(infile,outfile)
                               max_atmkey,atmkey,mlevkey,outkey,         &
                               maxkey,                                   &
                               lswiconv,lskip_surface,ldemand_inside,    &
-                              input_source
+                              input_source,lpert
  USE konstants, ONLY : gconv,rd1
 
  IMPLICIT NONE
@@ -45,7 +45,7 @@ SUBROUTINE any2harm(infile,outfile)
             npar_surf,                     &
             npar_surf_clim,                &
             npar_mlev,                     &
-            order_sfc
+            order_sfc,pid
 
  REAL(KIND=jprb)   :: wx,wy
 
@@ -174,6 +174,8 @@ SUBROUTINE any2harm(infile,outfile)
     WRITE(6,*)'No vertical levels found'
     CALL abort
  ENDIF
+
+ IF ( lpert ) CALL prep_pert(gid,pid)
 
  CALL setup_harm_intp(gid,  &
        nreadkey,            &
@@ -330,6 +332,30 @@ SUBROUTINE any2harm(infile,outfile)
       CALL abort
     ENDIF
 
+    IF ( lpert ) THEN
+     surfkey = readkey(j)
+     CALL soft_check_key(surfkey,glist(pid)%key,glist(pid)%nkey)
+     IF ( surfkey%pos /= -1 ) THEN
+
+       CALL print_grib_api_key('Perturb:',readkey(j))
+       WRITE(6,*)' Org field (min/ave/max):',&
+        MINVAL(fullfld(1:filegeo%nlon,1:filegeo%nlat)),&
+        SUM(fullfld(1:filegeo%nlon,1:filegeo%nlat))/ &
+        FLOAT(filegeo%nlon*filegeo%nlat),&
+        MAXVAL(fullfld(1:filegeo%nlon,1:filegeo%nlat))
+       WRITE(6,*)'Pert field (min/ave/max):',&
+        MINVAL(glist(pid)%fld(:,:,surfkey%pos)), &
+        SUM(glist(pid)%fld(:,:,surfkey%pos))/ &
+        FLOAT(SIZE(glist(pid)%fld(:,:,surfkey%pos))),&
+        MAXVAL(glist(pid)%fld(:,:,surfkey%pos))
+
+       fullfld(1:filegeo%nlon,1:filegeo%nlat) = &
+       fullfld(1:filegeo%nlon,1:filegeo%nlat) + &
+       glist(pid)%fld(:,:,surfkey%pos)
+
+     ENDIF
+    ENDIF
+
     !
     ! Skip interpolation/staggering if the field is optional and not found
     !
@@ -443,6 +469,7 @@ SUBROUTINE any2harm(infile,outfile)
 
  CALL vinterp(npar_mlev,nreadkey,ingeo%nlev,readkey,      &
               intpgeo,allfld,                             &
+              afull(1:intpgeo%nlev),bfull(1:intpgeo%nlev), &
               inlev%af,inlev%bf,                          &
               climoro)
 
@@ -497,13 +524,14 @@ SUBROUTINE any2harm(infile,outfile)
                    .TRUE.,        &
                    allfld,        &
                    intpgeo%nlon,  &
-                   intpgeo%nlat)
+                   intpgeo%nlat,gid)
 
  !
  ! Clear memory
  !
 
  CALL clear_grib_api_head(glist(gid))
+ IF ( lpert ) CALL clear_grib_api_head(glist(pid))
  CALL clear_famemory
 
  RETURN

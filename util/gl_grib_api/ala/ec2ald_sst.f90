@@ -342,7 +342,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
                    outfile,       &
                    .FALSE.,       &
                    allfld,        &
-                   outgeo%nlon,outgeo%nlat)
+                   outgeo%nlon,outgeo%nlat,gid)
 
  DEALLOCATE(allfld)
 

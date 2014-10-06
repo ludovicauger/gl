@@ -1,5 +1,7 @@
-SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
-                   allfld,inafull,inbfull,fiout)
+SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
+                   intpgeo,allfld,                    &
+                   outafull,outbfull,inafull,inbfull, &
+                   fiout)
 
  ! 
  ! Interpolate model level fields vertically
@@ -9,7 +11,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
 
  USE glkind, ONLY: jpim,jprb
  USE typez, ONLY : grib_api_key,geometry
- USE namelist_control, ONLY : afull,bfull,mlevkey,printlev
+ USE namelist_control, ONLY : mlevkey,printlev
  USE grib_api_list,    ONLY : soft_check_key,soft_check_key_name
  USE konstants,        ONLY : refpres
 
@@ -21,6 +23,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  TYPE(geometry),           INTENT(INOUT) :: intpgeo
  REAL(KIND=jprb), TARGET,  INTENT(INOUT) :: allfld(intpgeo%nlon,intpgeo%nlat,nreadkey)
  REAL(KIND=jprb),          INTENT(IN   ) :: inafull(nlevin),inbfull(nlevin)
+ REAL(KIND=jprb),          INTENT(IN   ) :: outafull(intpgeo%nlev),outbfull(intpgeo%nlev)
  REAL(KIND=jprb),          INTENT(INOUT) :: fiout(intpgeo%nlon,intpgeo%nlat)
 
  ! Local
@@ -187,7 +190,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
              tin,uin,vin,qin,                             &
              mlev_scain,                                  &
              intpgeo%nlev,                                &
-             afull(1:intpgeo%nlev),bfull(1:intpgeo%nlev), &
+             outafull,outbfull,                           &
              fiout,psout,                                 &
              tout,uout,vout,qout,                         &
              mlev_scaout,                                 &

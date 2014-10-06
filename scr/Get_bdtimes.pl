@@ -23,10 +23,13 @@ open FILE, "< $ifile" or die "Could not open $ifile\n";
 %scda_hours = ();
 %date_hash = () ;
 
+$bdstrategy = "";
+
 @ensbdmbr = ();
 $ensctrl = -1;
 
 @non_scda_strategies = ('enda','eps_ec','era');
+@non_eps_strategies = ('simulate_operational');
 
 $do_scda     = 1;
 $is_ensemble = 0;
@@ -44,6 +47,7 @@ while ( <FILE> ) {
     # Extract the strategy
     @TMP = split(' ');
     $TMP[1] =~ s/ //g;
+    $bdstrategy = $TMP[1] ;
 
     if ( grep /$TMP[1]/,@non_scda_strategies) { $do_scda = 0 ; }
   
@@ -60,6 +64,11 @@ while ( <FILE> ) {
     } elsif ( $TMP[1] == 0 ) {
       $ensctrl = 0;
       $is_ensemble = 1;
+    }
+
+    if ( grep /$bdstrategy/,@non_eps_strategies) { 
+      $is_ensemble = 0  ;
+      $ensctrl     = -1 ;
     }
   
  } elsif ( /HOST_MODEL:/  ) {
@@ -91,6 +100,7 @@ while ( <FILE> ) {
     $kk   = sprintf("%.2i",$TMP[-8]);
     $hh   = sprintf("%.2i",$TMP[-4]);
     $ll   = sprintf("%.3i",$TMP[-2]);
+    $dtg  = $date.$hh ;
 
     # Treat forcecast length = 00 differently if not ensemble
     $myhash = "date" ;
@@ -99,14 +109,14 @@ while ( <FILE> ) {
 
     ${date_hash}{${myhash}} = $kk ;
 
-    unless ( grep /$ll/,@{ ${$myhash}{$date} }) { push @{ ${$myhash}{$date} }, $ll; }
+    unless ( grep /$ll/,@{ ${$myhash}{$dtg} }) { push @{ ${$myhash}{$dtg} }, $ll; }
 
     # Separate 00/12 and 06/18 following ECMWFs STREAM convention
 
     if ( ( $hh == 06 || $hh == 18 ) && $host_model eq "ifs" && $do_scda )  {
-       unless ( grep /$hh/,@{ $scda_hours{$date} }) { push @{ $scda_hours{$date} }, $hh; }
+       unless ( grep /$hh/,@{ $scda_hours{$dtg} }) { push @{ $scda_hours{$dtg} }, $hh; }
     } else {
-       unless ( grep /$hh/,@{ $oper_hours{$date} }) { push @{ $oper_hours{$date} }, $hh; }
+       unless ( grep /$hh/,@{ $oper_hours{$dtg} }) { push @{ $oper_hours{$dtg} }, $hh; }
     }
 
  }
@@ -129,24 +139,25 @@ for $myhash ( sort keys %{date_hash} ) {
  }
 
 
- for $date ( sort keys %{$myhash} ) {
+ for $dtg ( sort keys %{$myhash} ) {
 
-  $ll = join("/", @{ $${myhash}{$date} });
+  $ll = join("/", @{ $${myhash}{$dtg} });
 
+  $date = int ($dtg/100) ;
   $basecall="MARS_get_bd -c $mcmd -d $date -l $ll -f $ofile -k $date_hash{$myhash}";
 
   $basefile="$ENV{WRK}/mars_prefetch_[date]_[time]+[step]" ;
 
-  if ( exists ( $oper_hours{$date} ) ) {
+  if ( exists ( $oper_hours{$dtg} ) ) {
 
-     $hh = join("/", @{ $oper_hours{$date} } );
+     $hh = join("/", @{ $oper_hours{$dtg} } );
      $syscall = "$basecall -h $hh $ensmbr -s OPER -t ${basefile}${number}" ;
      print "$syscall \n";
      system("$syscall");
 
      if ( $ensctrl == 0 ) { 
        if ( $is_ensemble ) { $number = ".0"; } ;
-	   $hh = join("/", @{ $oper_hours{$date} } );
+	   $hh = join("/", @{ $oper_hours{$dtg} } );
        $syscall = "$basecall -h $hh -m $ensctrl -s OPER -t ${basefile}${number}" ;
        print "$syscall \n";
        system("$syscall");
@@ -154,8 +165,8 @@ for $myhash ( sort keys %{date_hash} ) {
 
   }
 
-  if ( exists ( $scda_hours{$date} ) ) {
-    $hh = join("/", @{ $scda_hours{$date} } );
+  if ( exists ( $scda_hours{$dtg} ) ) {
+    $hh = join("/", @{ $scda_hours{$dtg} } );
     $syscall = "$basecall -h $hh -s SCDA -t ${basefile}" ;
     print "$syscall \n";
     system("$syscall");

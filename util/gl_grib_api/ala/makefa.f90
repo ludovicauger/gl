@@ -1,5 +1,5 @@
 SUBROUTINE makefa(ounit,outfile,inrec,  &
-                  outgeo,outkey)
+                  outgeo,outkey,gid)
 
  !        
  ! Create a fa gridpoint file
@@ -17,18 +17,16 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
  ! Input
 
  INTEGER(KIND=jpim), INTENT(IN   ) :: ounit
- INTEGER(KIND=jpim), INTENT(INOUT) :: inrec
+ INTEGER(KIND=jpim), INTENT(INOUT) :: inrec,gid
  CHARACTER(LEN=*),   INTENT(IN   ) :: outfile
  TYPE(geometry),     INTENT(INOUT) :: outgeo
  TYPE(grib_api_key), INTENT(INOUT) :: outkey
 
  ! Local
 
- INTEGER(KIND=jpim) :: iret,knrec,i,outrec,gid
+ INTEGER(KIND=jpim) :: iret,knrec,i,outrec
 
  !-------------------------------------------------------------------------
-
- gid = 1
 
  CALL lfiouv(iret,ounit,.true.,TRIM(outfile),'UNKNOWN',.true.,.true.,0,inrec,knrec)
 
@@ -65,7 +63,7 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
     
  ENDIF
 
- CALL set_cadre(outgeo,outkey)
+ CALL set_cadre(outgeo,outkey,gid)
 
  WRITE(6,*)'Writing to:',TRIM(outfile)
 

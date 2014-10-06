@@ -120,7 +120,29 @@ if [ $MLL -gt 0 -a $SIMULATION_TYPE = "nwp" ] ; then
    echo LSKIP_SURFACE=T, >> naminterp
 fi
 
+#
+# Add SLAF perturbations if requested and this is not the initial file
+#
+if [ $SLAFLAG -gt 0 ] ; then
 
+ 
+  echo LPERT=T, >> naminterp
+  echo SLAFK=$SLAFK >> naminterp
+
+  SLL=$(( $MLL + $SLAFLAG ))
+  SLL=`perl -e "printf('%3.3i', '$SLL')"`
+  FILE=$( grep "${SLL}|" $WRK/bdstrategy_slaf | awk '{print substr($3,1)}' )
+
+  echo "Use fhe following files for SLAF with SLAFLAG:$SLAFLAG"
+  echo "  1:$INFILE"
+  echo "  2:$FILE"
+
+  ln -sf $INFILE file1
+  ln -sf $FILE   file2
+
+fi
+
+# Terminate the namelist
 echo ' /' >> naminterp
 
 # Climate file

@@ -7,6 +7,45 @@
 # 3. Call MARS to retrieve/stage the missing files.
 #
 
+# Modify LL in case of climate simulation
+if [ $SIMULATION_TYPE == "climate" ] ; then
+  LL=$( Update_LL )
+fi
+
+function slaf_strat () {
+
+ # Generate list for the SLAF boundary files
+ SSDTG=$DTG
+ SSLL=$LL
+
+ # Determine the right LL from LLMAIN
+ HH=$( mandtg -hour $SSDTG )
+ if [ ! -z "$LLMAIN" ] ; then
+  if [ $(( $HH % 12 )) -eq 0 ] ; then
+    LL=$LLMAIN
+  else
+    LL=$FCINT
+  fi
+  SSLLMAIN=$LLMAIN
+  unset LLMAIN
+ fi
+
+ DTG=$( mandtg $DTG + -$SLAFLAG )
+ LL=$(( $LL + $SLAFLAG ))
+ export LLSHIFT=$SLAFLAG
+
+ Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+
+ DTG=$SSDTG
+ LL=$SSLL
+ unset LLSHIFT
+ if [ ! -z $SSLLMAIN ] ; then
+  export LLMAIN=$SSLLMAIN
+  unset SSLLMAIN
+ fi
+
+}
+
 # Mode is STAGE or PREFETCH
 
 MODE=$1
@@ -44,24 +83,29 @@ rm -f $WRK/bdstrat_$MODE $WRK/mars_${MODE}*
 LOOP=0
 while [ $LOOP -eq 0 ] ; do
 
- if [ "$ENSMSEL" == "" ] ; then
+  if [ "$ENSMSEL" == "" ] ; then
     Boundary_strategy.pl >> $WRK/bdstrat_$MODE
- else
-   for ENSMBR in $( echo $ENSMSELX | sed 's/:/ /g' ) ; do
+  else
+    for ENSMBR in $( echo $ENSMSELX | sed 's/:/ /g' ) ; do
+
+      BDDIR=${LBDDIR}
+      source $HM_LIB/sms/config_mbr$ENSMBR.h
 
       WRK=$LWRK/mbr$ENSMBR
-      BDDIR=${LBDDIR}mbr$ENSMBR
       INT_BDFILE=${LINT_BDFILE}mbr$ENSMBR
       INT_SINI_FILE=${LINT_SINI_FILE}mbr$ENSMBR
 
       Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
 
-   done
- fi
+      # Generate the SLAF strategy if requested
+      [[ $SLAFLAG -gt 0 ]] && slaf_strat
+
+    done
+  fi
 
  if [ MODE == "STAGE" ] ; then
-   DTG=$( mandtg $DTG + $FCINT ) 
-   DIFF=$( mandtg $DTG - $SDTG ) 
+    DTG=$( mandtg $DTG + $FCINT ) 
+   DIFF=$( mandtg $DTG - $SDTG  )
    [ $DTG -le $DTGEND -a $DIFF -lt $MAXDIFF ] || LOOP=1
  else
    LOOP=1
@@ -73,6 +117,8 @@ WRK=$LWRK
 BDDIR=$LBDDIR
 INT_BDFILE=$LINT_BDFILE
 INT_SINI_FILE=$LINT_SINI_FILE
+
+[[ -s $WRK/bdstrat_$MODE ]] && cat $WRK/bdstrat_$MODE
 
 #
 # Create a list of fields we need to stage
