@@ -102,7 +102,7 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
 
       IF ( .not. found_any_mlev ) THEN  
 
-        key%levtype   = 'Pressure'
+        key%levtype   = 'isobaricInhPa'
         DO ilev=1,nlev_t
 
           key%level = pres_t(ilev)
