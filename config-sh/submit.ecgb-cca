@@ -71,14 +71,14 @@ $backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 'ERROR'            => $submit_type.'-j oe',
 'SUBMIT'           => "$RSH $ENV{HOST1} 'qsub -' < $jobfile-q",
 'KILL'             => "$RSH $ENV{HOST1} qdel \$PBS_JOBID",
-'CLIENT'        => "$HM_LIB1/msms/msms_client",
-'ZNPROC'        => 'export NPROC=1' ,
-'ZNPROCX'       => 'export NPROCX=1' ,
-'ZNPROCY'       => 'export NPROCY=1' ,
+'CLIENT'           => "$HM_LIB1/msms/msms_client",
+'ZNPROC'           => 'export NPROC=1' ,
+'ZNPROCX'          => 'export NPROCX=1' ,
+'ZNPROCY'          => 'export NPROCY=1' ,
 'ZMPPEXEC'         => 'export MPPEXEC="aprun -n 1"' ,
-'ZMPPGL'        => 'export MPPGL=""' ,
+'ZMPPGL'           => 'export MPPGL="aprun -q -n 1"' ,
 'ZZLOG'            => "exec 1>$jobout_cca 2>&1",
-'ZEMPTY'        => ''
+'ZEMPTY'           => ''
 );
 
 
@@ -221,6 +221,8 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 
 @serial_cca_aprun_list = ('Listen','odb2ascii','Addsurf','gl_bd',
                           'Prep_ini_surfex','Bator','Climate',
+                          'Interpol_ec_sst','Blend','Fldextr',
+                          'FetchOBS',
                           'EKF_SURFEX_ref','EKF_SURFEX_perturbed',
                           'Build_rootpack','Makeup','Femars',
                           'Harm2musc','Forecast_musc') ;
