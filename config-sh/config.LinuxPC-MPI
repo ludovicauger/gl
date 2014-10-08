@@ -15,6 +15,12 @@ export HM_DATA=$HOME/scratch/hm_home/$EXP  # HM_DATA on main HIRLAM host
 export HM_EXP=$HM_DATA/$EXP
 export HM_LIB=$HM_DATA/lib		   # directory for scripts, compiled objects, executables
 
+export MAKEUP=yes
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKE_OWN_PRECOMPILED=no
+
 # Path to auxiliry libraries, GRIB/BUFR/dummies
 export MAKEUP_BUILD_GRIB_API_FLAG= # -A # Use system library
 export GRIB_API=/usr # $HM_LIB/util/grib_api
@@ -34,6 +40,13 @@ export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                  
 export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                      # directory with BUFR
 export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
 export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
+
+# ODB scripts
+if [ "$MAKEUP" == "yes" ] ; then
+  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
+else
+  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
+fi
 
 # GMKPACK, normally only the location of the ROOTPACK should be changed
 export ROOTPACK=$HM_DATA/../rootpack
@@ -68,7 +81,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$ODB_SCRPATH:$PATH
 
 # Utilities
 
@@ -83,12 +96,6 @@ export FULLSMS=no
 export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA
-
-export MAKEUP=yes
-# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
-# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
-# built on top of PRECOMPILED's compiled binaries.
-export MAKE_OWN_PRECOMPILED=no
 
 # Configuration identifier for gmkpack and util config files
 export HARMONIE_CONFIG=linux.gfortran.mpi

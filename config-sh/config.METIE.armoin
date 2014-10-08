@@ -39,18 +39,30 @@ export GMKTMP=$HM_DATA/gmktmp
 # Extract version of fortran compiler
 export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g')
 
-export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/        # directory with BUFR tables
-export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/        # directory with BUFR tables
-export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables/
-export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates/
+if [ "$MAKEUP" == "yes" ] ; then
 
+  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/        # directory with BUFR tables
+  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/        # directory with BUFR tables
+  export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables/
+  export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates/
+  
+
+  export GRIB_API=/users/library/metlib/grib_api/1.9.16/intel
+  export GRIB_API_INCLUDE=-I${GRIB_API}/include
+  export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api"
+  export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:${GRIB_API}/share/definitions
+  export GRIB_TEMPLATES_PATH=${GRIB_API}/share/samples
+
+  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
+
+else
+
+  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
+
+fi
+
+# Jb statistics for 3DVAR
 export JBDIR=/users/library/data/harmonie_jbdata
-
-export GRIB_API=/users/library/metlib/grib_api/1.9.16/intel
-export GRIB_API_INCLUDE=-I${GRIB_API}/include
-export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api"
-export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:${GRIB_API}/share/definitions
-export GRIB_TEMPLATES_PATH=${GRIB_API}/share/samples
 
 # Climate and satellite data location
 export HM_CLDATA=/users/library/data/harmonie_climate/38h1  # climate data directory
@@ -90,7 +102,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$ODB_SCRPATH:$PATH
 
 # Utilities
 

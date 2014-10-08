@@ -286,7 +286,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     else
       IOBUF=1m
     fi
-    "$HM_LIB"/src/odb/scripts/create_ioassign -l "ECMA" -b ${IOBUF} -n "${BATOR_NBPOOL}" || \
+    create_ioassign -l "ECMA" -b ${IOBUF} -n "${BATOR_NBPOOL}" || \
                 { echo "IOASSIGN failed!" ; exit 1 ; }
 
     echo " "
@@ -564,7 +564,7 @@ if [ "$ANASURF" != "none" ] ; then
       else
         IOBUF=1m
       fi
-      "$HM_LIB"/src/odb/scripts/create_ioassign -l "ECMA" -b 8m -n "${BATOR_NBPOOL}" || \
+      create_ioassign -l "ECMA" -b 8m -n "${BATOR_NBPOOL}" || \
                 { echo "IOASSIGN failed!" ; exit 1 ; }
 
       echo " "

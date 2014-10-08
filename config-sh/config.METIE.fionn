@@ -65,13 +65,56 @@ HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 hm_CMODS=$home/hm_common_mods	# user modifications to all experiments, in FPFS
 
-# 3.  Path
+# Makeup settings
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKEUP=${MAKEUP-yes}
+export MAKEUP_BUILD_DIR=$HM_LIB         # Directory for Makeup compilation
+export MAKEUP_BUILD_GRIB_API_FLAG=""
+export PRECOMPILED=""
+export MAKE_OWN_PRECOMPILED=no
 
+# Derived environment variables depending on build options
+if [ "$MAKEUP" = "yes" ]; then
+  export AUXLIBS=$HM_LIB/util/auxlibs/                                              # Where makeup compiles AUXLIBS
+  #export PRECOMPILED="not_used"
+  #export MAKE_OWN_PRECOMPILED=no
+  # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+  # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+  # built on top of PRECOMPILED's compiled binaries.
+  export GRIB_API=$HOME/metapp/grib_api/1.10.4/intel-2013-sp1/                         # directory for grib_api libraries
+  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/                      # directory with BUFR tables
+  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/                      # directory with BUFR
+  export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
+  export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
+  export HDF_LIB="libhdf.a"                                                            # HDF library
+  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
+else
+  export AUXLIBS=$HM_LIB/util/auxlibs/                                                 # Pre-installed auxlibs
+  export GRIB_API=$HOME/metapp/grib_api/1.10.4/intel-2013-sp1/                         # directory for grib_api libraries
+  export BUFR_TABLES=$AUXLIBS/bufrtables/                                              # directory with BUFR tables
+  export BUFRTAB_DIR=$AUXLIBS/bufrtables/                                              # directory with BUFR
+  export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                            # Grib tables
+  export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                                   # Grib definitions
+  export HDF_LIB="libhdf.a"                                                            # HDF library
+  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
+fi
+
+# NETCDF
+export NETCDF_PREFIX=$HOME/metapp/netcdf/4.1.3/intel-2013-sp1                          # NETCDF root dir
+export NETCDF_INC="-I$NETCDF_PREFIX/include"                                           # NETCDF incl dir
+export NETCDF_LIB="-L$NETCDF_PREFIX/lib -lnetcdf -lnetcdff"                            # Netcdf libraries
+
+# GRIB API
+export GRIB_API_INCLUDE="-I$GRIB_API/include"
+export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
+export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions
 export PATH
 
 # add HARMONIE to the path
 
-PATH=$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
+PATH=$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$ODB_SCRPATH:$PATH
 
 # 4. Utilities
 
@@ -133,37 +176,3 @@ export RSYNC_EXCLUDE='--exclude=.svn'
 
 export RCP
 RCP=scp
-export MAKEUP=yes
-# Derived environment variables depending on build options
-if [ "$MAKEUP" = "yes" ]; then
-  export AUXLIBS=$HM_LIB/util/auxlibs/                                              # Where makeup compiles AUXLIBS
-  #export PRECOMPILED="not_used"
-  #export MAKE_OWN_PRECOMPILED=no
-  # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
-  # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
-  # built on top of PRECOMPILED's compiled binaries.
-  export GRIB_API=$HOME/metapp/grib_api/1.10.4/intel-2013-sp1/                         # directory for grib_api libraries
-  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/                      # directory with BUFR tables
-  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/                      # directory with BUFR
-  export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
-  export HDF_LIB="libhdf.a"                                                            # HDF library
-else
-  export AUXLIBS=$HM_LIB/util/auxlibs/                                                 # Pre-installed auxlibs
-  export GRIB_API=$HOME/metapp/grib_api/1.10.4/intel-2013-sp1/                         # directory for grib_api libraries
-  export BUFR_TABLES=$AUXLIBS/bufrtables/                                              # directory with BUFR tables
-  export BUFRTAB_DIR=$AUXLIBS/bufrtables/                                              # directory with BUFR
-  export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                            # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                                   # Grib definitions
-  export HDF_LIB="libhdf.a"                                                            # HDF library
-fi
-
-# NETCDF
-export NETCDF_PREFIX=$HOME/metapp/netcdf/4.1.3/intel-2013-sp1                          # NETCDF root dir
-export NETCDF_INC="-I$NETCDF_PREFIX/include"                                           # NETCDF incl dir
-export NETCDF_LIB="-L$NETCDF_PREFIX/lib -lnetcdf -lnetcdff"                            # Netcdf libraries
-
-# GRIB API
-export GRIB_API_INCLUDE="-I$GRIB_API/include"
-export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
-export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions

@@ -73,11 +73,17 @@ HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
 
 # 3.  Path
 
+# ODB scripts
+if [ "$MAKEUP" == "yes" ] ; then
+  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
+else
+  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
+fi
 export PATH
 
 # add HARMONIE to the path
 
-PATH=/ms_perm/hirlam/local/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
+PATH=/ms_perm/hirlam/local/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$ODB_SCRPATH:$PATH
 
 # BUFR
 export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/	# directory with BUFR tables

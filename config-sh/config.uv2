@@ -41,6 +41,8 @@ if [ "$MAKEUP" == "yes" ] ; then
    export GRIB_API_INCLUDE="-I${GRIB_API}/fortran -I${GRIB_API}/src"
    export GRIB_API_LIB="-L${GRIB_API}/fortran/.libs -lgrib_api_f90 -L${GRIB_API}/src/.libs -lgrib_api"
    export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/fortran/.libs:${GRIB_API}/src/.libs
+   # ODB scripts
+   export ODB_SCRPATH=$HM_LIB/src/odb/scripts
 else
    # BUFR
    export AUXLIBS=/mestap/home/shtuv/ALADIN/AUX/LIBS/AUX_ALD/INTEL/lib
@@ -52,6 +54,8 @@ else
    export GRIB_API=/mestap/home/shtuv/ALADIN/AUX/LIBS/GRIB_API_1.9.18_INTEL
    export GRIB_API_INCLUDE="-I/mestap/home/shtuv/ALADIN/AUX/LIBS/GRIB_API_1.9.18_INTEL/include"
    export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api -ljasper"
+   # ODB scripts
+   export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
 fi
 
 
@@ -106,7 +110,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$ODB_SCRPATH:$PATH
 
 # Utilities
 
