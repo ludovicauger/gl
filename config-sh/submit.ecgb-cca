@@ -215,14 +215,14 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
                   'Build_gmkpack');
 
 # Serial batch jobs on cca
-@serial_cca_list = ('default',
-                'Soda_oi_main','Testbed_comp',
-                'Prepare_pgd_fa','Prepare_pgd_lfi');
+@serial_cca_list = ('default','Soda_oi_main','Testbed_comp');
 
-@serial_cca_aprun_list = ('Listen','odb2ascii','Addsurf','gl_bd',
+@serial_cca_aprun_list = ('Listen','Listen4Makegrib',
+                          'odb2ascii','Addsurf','gl_bd',
+                          'Prepare_pgd_fa','Prepare_pgd_lfi',
                           'Prep_ini_surfex','Bator','Climate',
                           'Interpol_ec_sst','Blend','Fldextr',
-                          'FetchOBS',
+                          'FetchOBS','Makegrib_an',
                           'EKF_SURFEX_ref','EKF_SURFEX_perturbed',
                           'Build_rootpack','Makeup','Femars',
                           'Harm2musc','Forecast_musc') ;
