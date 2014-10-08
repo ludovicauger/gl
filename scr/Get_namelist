@@ -126,7 +126,7 @@ if [ $SIMULATION_TYPE == "climate" ] ; then
 fi
 
 # VARBC
-$VARBC_NAM="varbc"
+VARBC_NAM="varbc"
 [[ GNSS_OBS -eq 1 ]] && VARBC_NAM="$VARBC_NAM varbc_gnss"
 
 
