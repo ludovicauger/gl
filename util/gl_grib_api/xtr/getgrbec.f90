@@ -1,6 +1,6 @@
 SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
                     fis,ps,t,q,u,v,ts,                         &
-                    t2m,td2m,rh2m,u10m,v10m,accprt,            &
+                    t2m,td2m,rh2m,u10m,v10m,accprt,tmin,tmax,  &
                     gust,gus6,sn,pmslp,ntotal,mask,land_limit, &
                     fip,tp,qp,rhp,up,vp,                       &
                     pres_t,nlev_t,err_ind,                     &
@@ -33,6 +33,7 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
            t2m(nx,ny),  td2m(nx,ny),  rh2m(nx,ny),           &
           u10m(nx*ny),       v10m(nx*ny),                    &
         accprt(nx*ny),     accprc(nx*ny),                    &
+          tmin(nx*ny),    tmax(nx*ny),                       &
             sn(nx*ny),     gust(nx*ny),    gus6(nx*ny),      &
             pmslp(nx*ny),     ntotal(nx*ny),fmask(nx*ny)        
       REAL(KIND=jprb) land_limit,err_ind
@@ -411,6 +412,38 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
         CALL gread(gid,nx,ny,key,gus6)
       ELSE
         gus6 = err_ind
+      ENDIF
+    ENDIF
+
+!     Minimum temperature at 2 metres since last 6 hours
+
+    IF ( ANY ( ABS (tmin - err_ind) < 1.e-6_jprb)) THEN
+      key%levtype   = 'surface'
+      key%shortname = 'mn2t6'
+      key%level     = 0
+      key%tri       = 2
+      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      IF ( key%pos /= -1 ) THEN
+        key = glist(gid)%key(key%pos)
+        CALL gread(gid,nx,ny,key,tmin)
+      ELSE
+        tmin = err_ind
+      ENDIF
+    ENDIF
+
+!     Maximum temperature at 2 metres since last 6 hours
+
+    IF ( ANY ( ABS (tmax - err_ind) < 1.e-6_jprb)) THEN
+      key%levtype   = 'surface'
+      key%shortname = 'mx2t6'
+      key%level     = 0
+      key%tri       = 2
+      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      IF ( key%pos /= -1 ) THEN
+        key = glist(gid)%key(key%pos)
+        CALL gread(gid,nx,ny,key,tmax)
+      ELSE
+        tmax = err_ind
       ENDIF
     ENDIF
 !

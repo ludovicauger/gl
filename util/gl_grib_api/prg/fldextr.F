@@ -589,7 +589,7 @@ c
          call getgrbec(gid,modgeo%nlev,toplev,
      x            modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
-     x            t2m,td2m,rh2m,u10m,v10m,accprt,
+     x            t2m,td2m,rh2m,u10m,v10m,accprt,tmin,tmax,
      x            gust,gus6,sn,pmsl,ntotal,mask,land_limit,
      x            fip,ttp,qqp,rhp,uup,vvp,  
      x            pres_t(1:nlev_t),nlev_t,err_ind,
