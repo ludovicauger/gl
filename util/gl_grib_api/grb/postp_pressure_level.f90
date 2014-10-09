@@ -26,7 +26,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
  ! Local
  INTEGER(KIND=jpim) :: i,j,ii,npar,     &
-            parpos(nreadkey),        &
+            parpos(999),                &
             mslp_ind,vd_ind,u_ind,v_ind,gp_ind
 
  INTEGER(KIND=jpim), ALLOCATABLE :: zindex(:,:,:)
@@ -157,7 +157,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
           IF (key%pos /= -1 ) THEN
              npar = npar + 1 
-             parpos(i) = npar
+             parpos(readkey(i)%pid) = npar
              parname(npar) = readkey(i)%shortname
           ENDIF
        ENDIF
@@ -539,7 +539,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
           ELSE
             CALL zint(geo%nlon,geo%nlat,geo%nlev,    &
                     zweights,zindex,1,                &
-                    xx(:,:,:,parpos(i)), &
+                    xx(:,:,:,parpos(readkey(i)%pid)), &
                     allfld(:,:,i))
           ENDIF
 
@@ -654,7 +654,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
     CASE DEFAULT
 
        ! All other variables
-       CALL xpint(ps,xx(:,:,:,parpos(i)), &
+       CALL xpint(ps,xx(:,:,:,parpos(readkey(i)%pid)), &
                   geo%nlon,geo%nlat,geo%nlev,1,          &
                   100._jprb*readkey(i)%level,            &
                   allfld(:,:,i),1.0_jprb,af,bf)

@@ -283,6 +283,8 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
           readkey(nreadkey+j)%lwrite    = pppkey(i)%lwrite
           readkey(nreadkey+j)%nbit      = pppkey(i)%nbit
           readkey(nreadkey+j)%nnn    = pppkey(i)%nnn
+          readkey(nreadkey+j)%desc    = pppkey(i)%desc
+          readkey(nreadkey+j)%unit    = pppkey(i)%unit
 
           IF ( pppkey(i)%faname /= '#' .AND. nloop > 1 ) THEN
             readkey(nreadkey+j)%faname = pppkey(i)%faname
