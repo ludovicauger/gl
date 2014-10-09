@@ -370,6 +370,15 @@ $job_list{'Prepare_pgd_lfi'}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=
 $job_list{'Prepare_pgd_fa'}{'RESOURCES'}  = $submit_type.'-l EC_memory_per_task=16000MB' ;
 $job_list{'Femars'}{'RESOURCES'}          = $submit_type.'-l EC_memory_per_task=16000MB' ;
 
+# Festat, the number of nproc required depends on your sample
+$nproc_festat=240;
+$job_list{'Festat'}{'TASK_PER_NODE'}    = $submit_type.'-l EC_tasks_per_node=24' ;
+$job_list{'Festat'}{'TOTAL_TASKS'}      = $submit_type.'-l EC_total_tasks='.$nproc_festat ;
+$job_list{'Festat'}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task=2500MB' ;
+$job_list{'Festat'}{'THREADS_PER_TASK'} = $submit_type.'-l EC_threads_per_task=1' ;
+$job_list{'Festat'}{'ZMPPEXEC'}         = 'export MPPEXEC="aprun -n '.$nproc_festat.'"' ;
+
+
 # Postpp etc.
 for $task ( 'Listen4Postpp','fph2l' ) {
     $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=4' ;

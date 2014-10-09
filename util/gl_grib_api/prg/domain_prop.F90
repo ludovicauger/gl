@@ -349,9 +349,9 @@ PROGRAM domain_prop
      IF (glist(nhead)%geo%lonc >    180._jprb ) glist(nhead)%geo%lonc    = glist(nhead)%geo%lonc    - 360._jprb
 
     WRITE(6,*)'NDLON=' ,glist(nhead)%geo%nlon
-    WRITE(6,*)'NDLAT='  ,glist(nhead)%geo%nlat
-    WRITE(6,*)'NDGUX=' ,glist(nhead)%geo%nlon-glist(nhead)%geo%nlon_e
-    WRITE(6,*)'NDLUX=' ,glist(nhead)%geo%nlat-glist(nhead)%geo%nlat_e
+    WRITE(6,*)'NDGL='  ,glist(nhead)%geo%nlat
+    WRITE(6,*)'NDLUX=' ,glist(nhead)%geo%nlon-glist(nhead)%geo%nlon_e
+    WRITE(6,*)'NDGUX=' ,glist(nhead)%geo%nlat-glist(nhead)%geo%nlat_e
     WRITE(6,*)'ELON1=' ,glist(nhead)%geo%west
     WRITE(6,*)'ELAT1=' ,glist(nhead)%geo%south
     WRITE(6,*)'ELON2=' ,glist(nhead)%geo%east
@@ -360,8 +360,8 @@ PROGRAM domain_prop
     WRITE(6,*)'ELAT0=' ,glist(nhead)%geo%projlat
     WRITE(6,*)'ELONC=' ,glist(nhead)%geo%lonc
     WRITE(6,*)'ELATC=' ,glist(nhead)%geo%latc
-    WRITE(6,*)'PPL='   ,glist(nhead)%geo%nlat*glist(nhead)%geo%dlat/1000._JPRB
-    WRITE(6,*)'PPDELTAX=' ,glist(nhead)%geo%dlat/1000._JPRB
+    WRITE(6,*)'EDELX=' ,glist(nhead)%geo%dlon
+    WRITE(6,*)'EDELY=' ,glist(nhead)%geo%dlat
     WRITE(6,*)'NFLEV=' ,glist(nhead)%geo%nlev
     WRITE(6,*)'NSMAX=' ,glist(nhead)%geo%truncy
     WRITE(6,*)'NMSMAX=',glist(nhead)%geo%truncx

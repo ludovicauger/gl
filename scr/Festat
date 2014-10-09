@@ -19,7 +19,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 F4=`perl -e "printf('%4.4i', '$FCINT')"`
 F=$( find $ARCHIVE_ROOT -name "ICMSH${CNMEXP}+*" | head -1 )
-$BINDIR/domain_prop_grib_api -f -4JB $F | grep -E -v 'E(LAT|LON)C' > prop.dat
+$BINDIR/domain_prop_grib_api -f -4JB $F | grep -E -v 'E(LAT|LON)C|HALF' > prop.dat
 
 # Fetch the input files from the archive
 Access_lpfs -from "$HM_EXP/femars/*" .
@@ -55,7 +55,7 @@ EOF
 cat prop.dat >> fort.4
 echo "/" >> fort.4
 
-$BINDIR/FESTAT || exit
+$MPPEXEC $BINDIR/FESTAT || exit
 
 # Aarchive the result
 $MKDIR $EXTRARCH
