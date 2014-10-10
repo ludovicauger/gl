@@ -10,6 +10,8 @@ use File::Path ;;
  eidb => '233' ,
 ) ;
 
+die "Usage: ./gen_table.pl harmonie_grib1_2_grib2 [ hirlam_grib_2_grib2 other_translations... ]\n" if ( scalar(@ARGV) == 0 ) ;
+
 for $conf (@ARGV) {
 
  print "$conf \n";

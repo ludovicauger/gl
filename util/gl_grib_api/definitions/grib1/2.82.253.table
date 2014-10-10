@@ -131,6 +131,7 @@
 137 pstb PSTB Pseudo satellite image: water vapour Tb -
 138 pstbc PSTBC Pseudo satellite image: water vapour Tb + correction for clouds -
 139 pscw PSCW Pseudo satellite image: cloud water reflectivity (visible) -
+140 dni DNI Direct normal irradiance W m**-2
 144 prtp PRTP Precipitation Type -
 158 mrad MRAD Surface downward moon radiation -
 160 cape CAPE CAPE out of the model J kg-1 
@@ -139,6 +140,12 @@
 163 vgst VGST Gust, v-component m s*-1
 166 mcn MCN MOCON out of the model  kg kg**-1 s**-1
 167 totqv TOTQV Total water vapour kg kg**-1
+170 bt_oz_cs BT_OZ_CS Brightness temperature OZ clear K
+171 bt_oz_cl BT_OZ_CL Brightness temperature OZ cloud K
+172 bt_ir_cs BT_IR_CS Brightness temperature IR clear K
+173 bt_ir_cl BT_IR_CL Brightness temperature IR cloud K
+174 bt_wv_cs BT_WV_CS Brightness temperature WV clear K
+175 bt_wv_cl BT_WV_CL Brightness temperature WV cloud K-
 181 rain RAIN Rain kg m**-2
 182 srain SRAIN Stratiform rain kg m**-2
 183 cr CR Convective rain kg m**-2
@@ -345,6 +352,12 @@
 167 frasp MRAD Fraction of aspect -
 168 hero MRAD Heat roughness m
 169 al MRAD Albedo with solar angle correction Fraction
+170 bt_oz_cs BT_OZ_CS Brightness temperature OZ clear K
+171 bt_oz_cl BT_OZ_CL Brightness temperature OZ cloud K
+172 bt_ir_cs BT_IR_CS Brightness temperature IR clear K
+173 bt_ir_cl BT_IR_CL Brightness temperature IR cloud K
+174 bt_wv_cs BT_WV_CS Brightness temperature WV clear K
+175 bt_wv_cl BT_WV_CL Brightness temperature WV cloud K-
 181 rain RAIN Rain kg m**-2
 182 srain SRAIN Stratiform rain kg m**-2
 183 cr CR Convective rain kg m**-2

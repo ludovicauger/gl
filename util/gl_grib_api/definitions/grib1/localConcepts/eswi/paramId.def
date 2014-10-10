@@ -84,6 +84,36 @@
          table2Version = 253 ;
          indicatorOfParameter = 249 ;
         }
+#Brightness temperature IR cloud
+'82253173' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 173 ;
+        }
+#Brightness temperature IR clear
+'82253172' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 172 ;
+        }
+#Brightness temperature OZ cloud
+'82253171' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 171 ;
+        }
+#Brightness temperature OZ clear
+'82253170' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 170 ;
+        }
+#Brightness temperature WV cloud
+'82253175' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 175 ;
+        }
+#Brightness temperature WV clear
+'82253174' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 174 ;
+        }
 #Brightness temperature
 '82253118' = {
          table2Version = 253 ;
@@ -178,6 +208,11 @@
 '82253109' = {
          table2Version = 253 ;
          indicatorOfParameter = 109 ;
+        }
+#Direct normal irradiance
+'82253140' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 140 ;
         }
 #Downdraft mesh fraction
 '82253217' = {

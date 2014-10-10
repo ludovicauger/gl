@@ -475,6 +475,17 @@ $model  = "HARMONIE";
    table2Version=> '253',
    units=> 'W m**-2',
  },
+ dni => {
+   comment=> 'Direct normal irradiance',
+   discipline=> '0',
+   indicatorOfParameter=> '140',
+   paramId=> '253140',
+   parameterCategory=> '0',
+   parameterNumber=> '0',
+   shortname=> 'dni',
+   table2Version=> '253',
+   units=> 'W m**-2',
+ },
  cwat => {
    comment=> 'Cloud water',
    discipline=> '0',

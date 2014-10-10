@@ -101,6 +101,42 @@
          parameterCategory = 0 ;
          parameterNumber = 0 ;
         }
+#Brightness temperature IR cloud
+'82253173' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Brightness temperature IR clear
+'82253172' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Brightness temperature OZ cloud
+'82253171' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Brightness temperature OZ clear
+'82253170' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Brightness temperature WV cloud
+'82253175' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Brightness temperature WV clear
+'82253174' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
 #Brightness temperature
 '82253118' = {
          discipline = 0 ;
@@ -214,6 +250,12 @@
          discipline = 10 ;
          parameterCategory = 0 ;
          parameterNumber = 12 ;
+        }
+#Direct normal irradiance
+'82253140' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
         }
 #Downdraft mesh fraction
 '82253217' = {
