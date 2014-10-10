@@ -26,7 +26,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
  ! Local
  INTEGER(KIND=jpim) :: i,j,ii,npar,     &
-            parpos(999),                &
+            parpos(nreadkey),        &
             mslp_ind,vd_ind,u_ind,v_ind,gp_ind
 
  INTEGER(KIND=jpim), ALLOCATABLE :: zindex(:,:,:)
@@ -144,23 +144,29 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
        do_t   = .TRUE.
        do_q   = .TRUE.
     CASE DEFAULT
-      IF ( .NOT. (ANY(parname == readkey(i)%shortname)) ) THEN
 
-        ! 
-        ! Only add if we have any model levels for this parameter
-        ! 
+      ! 
+      ! Only add if we have any model levels for this parameter
+      ! 
 
-        key         = readkey(i)
-        key%levtype = 'hybrid'
-        key%level   = 1
-        CALL soft_check_key(key,readkey,nreadkey)
+      key         = readkey(i)
+      key%levtype = 'hybrid'
+      key%level   = 1
+      CALL soft_check_key(key,readkey,nreadkey)
 
-          IF (key%pos /= -1 ) THEN
-             npar = npar + 1 
-             parpos(readkey(i)%pid) = npar
-             parname(npar) = readkey(i)%shortname
-          ENDIF
-       ENDIF
+      IF (key%pos /= -1 ) THEN
+        DO ii=1,npar
+         IF ( parname(ii) == readkey(i)%shortname ) THEN
+           parpos(i) = ii
+           EXIT
+         ENDIF
+        ENDDO
+        IF ( parpos(i) == -1 ) THEN
+          npar = npar + 1 
+          parpos(i) = npar
+          parname(npar) = readkey(i)%shortname
+        ENDIF
+      ENDIF
 
     END SELECT
 
@@ -539,7 +545,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
           ELSE
             CALL zint(geo%nlon,geo%nlat,geo%nlev,    &
                     zweights,zindex,1,                &
-                    xx(:,:,:,parpos(readkey(i)%pid)), &
+                    xx(:,:,:,parpos(i)), &
                     allfld(:,:,i))
           ENDIF
 
@@ -654,7 +660,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
     CASE DEFAULT
 
        ! All other variables
-       CALL xpint(ps,xx(:,:,:,parpos(readkey(i)%pid)), &
+       CALL xpint(ps,xx(:,:,:,parpos(i)), &
                   geo%nlon,geo%nlat,geo%nlev,1,          &
                   100._jprb*readkey(i)%level,            &
                   allfld(:,:,i),1.0_jprb,af,bf)
