@@ -71,14 +71,15 @@ $backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 'ERROR'            => $submit_type.'-j oe',
 'SUBMIT'           => "$RSH $ENV{HOST1} 'qsub -' < $jobfile-q",
 'KILL'             => "$RSH $ENV{HOST1} qdel \$PBS_JOBID",
-'CLIENT'           => "$HM_LIB1/msms/msms_client",
-'ZNPROC'           => 'export NPROC=1' ,
-'ZNPROCX'          => 'export NPROCX=1' ,
-'ZNPROCY'          => 'export NPROCY=1' ,
+'CLIENT'        => "$HM_LIB1/msms/msms_client",
+'TRAILER'       => 'eoj $PBS_JOBID',
+'ZNPROC'        => 'export NPROC=1' ,
+'ZNPROCX'       => 'export NPROCX=1' ,
+'ZNPROCY'       => 'export NPROCY=1' ,
 'ZMPPEXEC'         => 'export MPPEXEC="aprun -n 1"' ,
 'ZMPPGL'           => 'export MPPGL="aprun -q -n 1"' ,
 'ZZLOG'            => "exec 1>$jobout_cca 2>&1",
-'ZEMPTY'           => ''
+'ZEMPTY'        => ''
 );
 
 
@@ -450,16 +451,17 @@ sub return_job
     $smshost = $job_list{$family}{'SMSHOST'};
     $kill    = $job_list{$family}{'KILL'};
     $client  = $job_list{$family}{'CLIENT'};
+    $trailer = $job_list{$family}{'TRAILER'};
 
     for $role ( sort keys %{ $job_list{$family} } ) {
        unless ( $role =~ /HOST/ || $role eq 'BACKGROUND'
 		|| $role eq 'SUBMIT' || $role eq 'KILL'
-		|| $role eq 'CLIENT' ) {
+		|| $role eq 'CLIENT' || $role eq 'TRAILER' ) {
           $tmp .= "$job_list{$family}{$role} \n";
        }
     }
 
-    return ($tmp,$submit,$host,$smshost,$kill,$client);
+    return ($tmp,$submit,$host,$smshost,$kill,$client,$trailer);
 };
 ########################################
 ########################################

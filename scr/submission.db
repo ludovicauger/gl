@@ -145,7 +145,7 @@ unless ( defined $jobout ) {
 # 
 # Fetch the host dependent settings in Env_submit
 # 
-($submit_commands,$submit,$host,$SMSHOST,$kill_cmd,$client) = &get_job($SMSNAME) ;
+($submit_commands,$submit,$host,$SMSHOST,$kill_cmd,$client,$trailer) = &get_job($SMSNAME) ;
 
 # Some jobs MUST be run on the local host, in the background
 if ( $SMSNAME =~ m~InitRun|LogProgress~ ) {
@@ -183,7 +183,7 @@ $headers.= "LL=$LL\n" if ($LL ne '');
 
 # create trailers
 
-$trailers	= &Trailers( $SMSNAME );
+$trailers	= &Trailers( $SMSNAME,$trailer );
 
  THE_END:
 1;	# to succeed do file
@@ -254,7 +254,7 @@ sub Trailers{
 # Trailers: template for trailers
 # synopsis: $jobheaders = Trailers( $JOB )
 # author: Gerard Cats, 15 April 2004
-   my $job = shift;
+   my($job,$trailer) = @_;
    my $lines = "";
 # code to wait for completion - but under (mini-)SMS, (mini-)SMS will do it
    unless ( $__mSMS__ or $__SMS__ ) {
@@ -283,6 +283,9 @@ EOH
 }
 
    } else {	# (mini-)SMS code
+      if ($trailer) {
+	 $lines .= "$trailer\n";
+      }
       $lines .= <<EOH;
 smscomplete
 trap - 0
