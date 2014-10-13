@@ -661,7 +661,7 @@
 'NRAZTS' => 'NRAZTSLIST',
 },
  NEMELBC0A=>{
-  'LESPCPL' => '.TRUE.',
+  'LESPCPL' => '.FALSE.',
   'NEFRSPCPL' => '1,',
   'NEK0' => 'ZNEK0,',
   'NEK1' => 'ZNEK1,',
