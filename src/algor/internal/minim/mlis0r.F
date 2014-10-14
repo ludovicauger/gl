@@ -258,8 +258,8 @@ c
   960 x(i)=xn(i)+t*d(i)
       go to 100
   999 continue
-      return
       IF (LHOOK) CALL DR_HOOK('MLIS0R',1,ZHOOK_HANDLE)
+      return
       end
 c
 c-----------------------------------------------------------------------
