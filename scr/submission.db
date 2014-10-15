@@ -283,13 +283,13 @@ EOH
 }
 
    } else {	# (mini-)SMS code
-      if ($trailer) {
-	 $lines .= "$trailer\n";
-      }
       $lines .= <<EOH;
 smscomplete
 trap - 0
 EOH
+      if ($trailer) {
+	 $lines .= "$trailer\n";
+      }
    }
    return $lines;
 }
