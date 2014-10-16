@@ -83,6 +83,7 @@ lamflag_namelist () {
  LSATEM=F
  LSATOB=F
  LSLIMB=F
+ LRADAR=F
 
  if [ "$SYNOP_OBS" -eq 1 ] ; then
     LSYNOP=T
@@ -105,7 +106,7 @@ lamflag_namelist () {
  fi
 
  if [ "$AMV_OBS" -eq 1 -a "$1" = VAR ] ; then
-	LSATOB=T
+    LSATOB=T
  fi
 
  if [ "$AMSUA_OBS" -eq 1 -o "$AMSUB_OBS" -eq 1 -o "$SEVIRI_OBS" -eq 1 ] ; then
@@ -124,6 +125,10 @@ lamflag_namelist () {
  
  if [ "$LIMB_OBS" -eq 1 ] ; then
     LSLIMB=T
+ fi
+
+ if [ "$RADAR_OBS" -eq 1 -a "$1" = VAR ] ; then
+    LRADAR=T
  fi
 
 # Create namelist
@@ -249,6 +254,20 @@ EOF
 
 }
 
+# Check if radar data is available
+if [ "$RADAR_OBS" = 1 ] ; then
+  RADAR=''
+  for F in $( ls -1 "$WRK"/radardata/ ) ; do
+    R=$( echo "$F" | cut -d "_" -f1 ) 
+    echo $RADAR | grep -q "$R" || RADAR="$RADAR $R"
+  done
+  if [ -z $RADAR ] ; then
+    echo "Warning: no radar data files found"
+    echo "Warning: switching off radar data"
+    export RADAR_OBS=0
+    types_BASE=$(echo ${types_BASE} | sed 's/ radarv//g')
+  fi
+fi
 
 # Check bufrtables
 Link_bufrtables
@@ -264,7 +283,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
   #-- recreate top odb dir
   RecreateDir "${d_DB}"
 
-  #-- create ECMA	 ODB sub-bases with batodb
+  #-- create ECMA ODB sub-bases with batodb
   for base in ${types_BASE}; do
     #--- ODB settings for batodb
     export ODB_CMA=ECMA
@@ -277,9 +296,9 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     export BATOR_NBPOOL=${NPOOLS}
 
     #--- prepare db dir
-    RecreateDir "${d_DB}"/ECMA."${base}"	   
+    RecreateDir "${d_DB}"/ECMA."${base}"   
     #-- create IOASSIGN file for the given sub-base
-    cd "${d_DB}"/ECMA."${base}"	
+    cd "${d_DB}"/ECMA."${base}"
     export ODB_IOASSIGN_MAXPROC=${NPOOLS}
     if [[ ${BATOR_NBPOOL} -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
       IOBUF=8m
@@ -377,46 +396,39 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           ln -sf "${HM_SAT_CONST}"/iasichannels ./iasichannels
           cp "${HM_LIB}"/nam/param_bator.cfg."${IASI_SOURCE}" ./param.cfg
         fi
-      elif [ "$base" = radarv  ] ; then	
+      elif [ "$base" = radarv  ] ; then
         if [ "$RADAR_OBS" -eq 1 ]; then
           cp "${HM_LIB}"/nam/param_bator.cfg.radarv ./param.cfg
           echo -e "\n\n\n Radar\n\n\n"
-          # Find available radars
-          RADAR=''
-          for F in $( ls -1 "$WRK"/radarbufr/ ) ; do
-            R=$( echo "$F" | cut -d "_" -f1 ) 
-            echo $RADAR | grep -q "$R" || RADAR="$RADAR $R"
-          done
-
           for R in $RADAR ; do
-            FV=$( find "$WRK"/radarbufr -name "*${R}_vr.bfr" ) 
-            FR=$( find "$WRK"/radarbufr -name "*${R}_zh.bfr" ) 
-            H5V=$( find "$WRK"/radarbufr -name "*${R}_vr.h5" )  
-            H5R=$( find "$WRK"/radarbufr -name "*${R}_zh.h5" )  
+            FV=$( find "$WRK"/radardata -name "*${R}_vr.bfr" ) 
+            FR=$( find "$WRK"/radardata -name "*${R}_zh.bfr" ) 
+            H5V=$( find "$WRK"/radardata -name "*${R}_vr.h5" )  
+            H5R=$( find "$WRK"/radardata -name "*${R}_zh.h5" )  
             echo "Checking for $FV"
             if [ -e "$FV" ]; then
               echo "${R}vr  BUFR     radarv           ${YMD} ${HH}">>refdata
-	          cat refdata
+              cat refdata
               ln -sf "$FV" ./BUFR."${R}"vr
             fi
             echo "Checking for $FR"
-	        if [ -e "$FR" ]; then
+            if [ -e "$FR" ]; then
               echo "${R}zh  BUFR     radarv           ${YMD} ${HH}">>refdata
               cat refdata
               ln -sf "$FR" ./BUFR."${R}"zh
             fi
-	        echo "Checking for $H5VR" 
-	        if [ -e "$H5V" ]; then 
-	          echo "${R}vr  HDF5     radarv           ${YMD} ${HH}">>refdata 
-	          cat refdata 
-	          ln -sf "$H5V" ./HDF5."${R}"vr
-	        fi 
-	        echo "Checking for $H5R" 
-	        if [ -e "$H5R" ]; then 
-	          echo "${R}zh  HDF5     radarv           ${YMD} ${HH}">>refdata 
-	          cat refdata 
-	          ln -sf "$H5R" ./HDF5."${R}"zh
-	        fi 
+            echo "Checking for $H5VR" 
+            if [ -e "$H5V" ]; then 
+              echo "${R}vr  HDF5     radarv           ${YMD} ${HH}">>refdata 
+              cat refdata 
+              ln -sf "$H5V" ./HDF5."${R}"vr
+            fi 
+            echo "Checking for $H5R" 
+            if [ -e "$H5R" ]; then 
+              echo "${R}zh  HDF5     radarv           ${YMD} ${HH}">>refdata 
+              cat refdata 
+              ln -sf "$H5R" ./HDF5."${R}"zh
+            fi 
           done
         else
           echo -e "\n\n\n No radar\n\n\n"
@@ -525,7 +537,7 @@ if [ "$ANASURF" != "none" ] ; then
     echo d_DB "$d_DB"
     RecreateDir "${d_DB}"
 
-    #-- create ECMA	 ODB sub-bases with batodb
+    #-- create ECMA ODB sub-bases with batodb
     for base in ${types_BASE_can}; do
       #--- ODB settings for batodb
       export BATOR_NBSLOT=1
@@ -555,9 +567,9 @@ if [ "$ANASURF" != "none" ] ; then
       export BATOR_NBPOOL=${NPOOLS_CANARI}
 
       #--- prepare db dir
-      RecreateDir "${d_DB}"/ECMA."${base}"	   
+      RecreateDir "${d_DB}"/ECMA."${base}"   
       #-- create IOASSIGN file for the given sub-base
-      cd "${d_DB}"/ECMA."${base}"	
+      cd "${d_DB}"/ECMA."${base}"
       export ODB_IOASSIGN_MAXPROC=${NPOOLS_CANARI}
       if [[ ${BATOR_NBPOOL} -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
         IOBUF=8m
@@ -587,8 +599,8 @@ if [ "$ANASURF" != "none" ] ; then
 
         [[ ! -s refdata ]] || rm -f refdata
         if [[ $SYNOP_OBS -eq 1 || $AIRCRAFT_OBS -eq 1 || \
- 		      $BUOY_OBS -eq 1  || $TEMP_OBS -eq 1     || \
-		      $PILOT_OBS -eq 1 ]] ; then
+              $BUOY_OBS -eq 1  || $TEMP_OBS -eq 1     || \
+              $PILOT_OBS -eq 1 ]] ; then
 
           echo "conv     OBSOUL   conv             ${d1} ${d2}">> refdata
           ln -sf "$OBSOUL" ./OBSOUL.conv

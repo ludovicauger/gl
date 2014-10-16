@@ -117,6 +117,7 @@ FCINT=03                                # Assimilation cycle interval [h]
 
 # **** Observations ****
 OBDIR=$HM_DATA/observations             # Observation file directory
+RADARDIR=$HM_DATA/radardata             # Radar observation file directory
 SINGLEOBS=no                            # Run single obs experiment with observation created by scr/Create_single_obs (no|yes)
 
 
@@ -324,7 +325,7 @@ export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF ANASURF_INLINE VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST
 export MAKEODB2
 export NOUTERLOOP ILRES TSTEP4D
-export OBDIR OBSMONITOR
+export OBDIR RADARDIR OBSMONITOR
 export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
 export CNMEXP RUNNING_MODE
 export INT_BDFILE INT_SINI_FILE
