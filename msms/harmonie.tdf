@@ -177,7 +177,7 @@ if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending'
             edit _mSMS_skip 1
 endif
             task Oulan 
-            task Radar2bufr 
+            task Prepradar
                complete ( ( $ENV{RADAR_OBS} eq '0' ) )
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@
