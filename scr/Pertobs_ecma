@@ -67,7 +67,7 @@ if [ "$PERTSURF" == "yes" ]; then
   export IOASSIGN=${d_DBCAN}/ECMA/IOASSIGN
   for base in $types_BASE_can; do
        cd $d_DBCAN/ECMA.$base
-       $BINDIR/PERTCMA $ENSMBR ECMA CANARI \
+        $MPPGL $BINDIR/PERTCMA $ENSMBR ECMA CANARI \
        || { echo "problem with pertobs executable" ; exit 1 ; }
   done
 
@@ -121,7 +121,7 @@ if [ "$PERTATMO" == "ECMAOFF" ]; then
   export IOASSIGN=${d_DBVAR}/ECMA/IOASSIGN
   for base in $types_BASE; do
      cd $d_DBVAR/ECMA.$base
-     $BINDIR/PERTCMA $ENSMBR ECMA \
+      $MPPGL $BINDIR/PERTCMA $ENSMBR ECMA \
       || { echo "problem with pertobs executable" ; exit 1 ; }
   done
   

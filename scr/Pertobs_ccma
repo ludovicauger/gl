@@ -31,7 +31,7 @@ cd $d_PERTOBS
 
 #-- Perturbing the observations
 cd ${d_DB_MINIM}/CCMA
-$BINDIR/PERTCMA $ENSMBR CCMA || \
+$MPPGL $BINDIR/PERTCMA $ENSMBR CCMA || \
 { echo "problem with observation in minimisation" ; exit 1; }   
 
 # Normal exit
