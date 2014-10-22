@@ -12,7 +12,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : gribkey
  USE namelist_control, ONLY : outgeo,readkey,printlev,mars_oro_param,&
-                              output_format
+                              output_format,rmisval
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,&
       &espareord,sp_oro,spg,clear_spectral
  USE griblist,         ONLY : print_gribkey,glist,lmakemean
@@ -146,10 +146,13 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
     ENDIF
 
     IF ( lmakemean ) THEN
-      WRITE(6,*)'FIELD',t%full_name
-      WRITE(6,*)'MAX',MAXVAL(allfld(:,:,j))
-      WRITE(6,*)'MIN',MINVAL(allfld(:,:,j))
-      WRITE(6,*)'AVE',SUM(allfld(:,:,j))/float(outgeo%nlon*outgeo%nlat)
+      CALL calc_fld_stat(outgeo%nlon,outgeo%nlat, &
+           allfld(:,:,j),rmisval, &
+           key%fmin,key%fmen,key%fmax,key%fstd,.TRUE.)
+      WRITE(6,*)'FIELD',key%name
+      WRITE(6,*)'MAX',key%fmax
+      WRITE(6,*)'MIN',key%fmin
+      WRITE(6,*)'AVE',key%fmen
     ENDIF
 
     prefix = t%full_name//'< '
