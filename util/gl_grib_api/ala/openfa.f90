@@ -13,7 +13,7 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
 
  INTEGER(KIND=jpim),    INTENT(IN   )  :: klun
  CHARACTER(LEN=*),      INTENT(IN   )  :: infile
- TYPE(geometry),        INTENT(OUT  )  :: geo
+ TYPE(geometry),        INTENT(INOUT)  :: geo
  TYPE(grib_api_key),    INTENT(INOUT)  :: key
  INTEGER(KIND=jpim),    INTENT(OUT  ) :: knrec
 

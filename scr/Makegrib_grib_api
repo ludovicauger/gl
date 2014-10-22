@@ -1,0 +1,272 @@
+#!/bin/bash
+#
+# Convert FA/lfi files to GRIB
+#
+
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+if [ "$#" -eq "2" ]; then
+  MG=$1
+  GTYPE=$2
+  if [ "$MG" -lt "0" ] ; then
+    echo "ERROR: The argument $MG to be used for making grib files is outside the forecast range"
+    exit 1
+  fi
+else
+  echo "Usage: $0 FC_HOUR/STEP TYPE"
+  exit 1
+fi
+
+
+DATE=$( mandtg -date  $DTG )
+HH=$( mandtg -hour  $DTG )
+
+# 
+# Prepare namelists for grib conversion
+# 
+
+# FF is forecast length in hours or timestep if TFLAG=min
+FF=$MG
+
+if [ $TFLAG = "min" ] ; then
+  time_unit=${GRIB_TIME_UNIT:-0}
+  case $time_unit in
+   0)
+     # 1 min
+     TIME_SCALE=1
+     ;;
+   13)
+     # 15 min
+     TIME_SCALE=15
+     ;;
+   14)
+     # 30 min
+     TIME_SCALE=30
+     ;;
+    *)
+     echo "Time unit not handled in Makegrib:",$time_unit
+     exit 1
+     ;;
+  esac
+  set +e
+  FF=$(( $FF * $TSTEP / 60 / $TIME_SCALE ))
+  F=$( echo $FF | perl -pe 's/^(0){1,}/$2/' )
+  FR=$(( $FREQ_RESET *  60 / $TIME_SCALE ))
+  fstart=$(( ( ( $F - 1 ) / $FR ) * $FR ))
+
+  [[ $fstart -lt 0 ]] && fstart=0
+  set -e 
+else
+  # Hours
+  time_unit=1
+  F=$( echo $FF | perl -pe 's/^(0){1,}/$2/' )
+  fstart=$(( ( ( $F - 1 ) / $FREQ_RESET ) * $FREQ_RESET ))
+
+  [[ $fstart -lt 0 ]] && fstart=0
+fi
+
+# Namelist for surfex
+cat > namelist_makegrib${MG}_sfx << EOF
+&naminterp
+ outkey%date=$DATE,
+ outkey%time=${HH}00,
+ outkey%endstep=$FF,
+ time_unit=$time_unit
+/
+EOF
+
+# Upper air 
+cat > namelist_makegrib${MG} << EOF
+&naminterp
+ outkey%date=$DATE,
+ outkey%time=${HH}00,
+ outkey%endstep=$FF,
+ time_unit=$time_unit
+ pppkey(1:3)%shortname = 'pres','tp','snow',
+ pppkey(1:3)%levtype   = 'heightAboveSea','heightAboveGround','heightAboveGround'
+ pppkey(1:3)%level     =   0,  0,  0,
+ pppkey(1:3)%tri       =   0,  4,  4,
+ skipsurfex = .TRUE.,
+ fstart(15) = $fstart,
+ fstart(16) = $fstart,
+ fstart(162) = $fstart,
+ fstart(163) = $fstart,
+/
+EOF
+
+function rcr_gl {
+
+ #
+ # Write to output files
+ # 1 Standard history file conversion
+ # 2 RCR subset file, with the suffix _rcr
+ # 
+ # $1 = Input  file
+ # $2 = Output file
+ #
+
+ if [ $RCR_POSTP = "yes" ] ; then
+
+cat > namelist_rcr << EOF
+&naminterp
+ output_format='MEMORY'
+/
+EOF
+
+head -n -1 namelist_makegrib${MG} >> namelist_rcr
+cat >> namelist_rcr << EOF
+ input_format='MEMORY'
+ output_format='GRIB'
+ outfile='$2'
+/
+&naminterp
+ input_format='MEMORY'
+ output_format='GRIB'
+ outfile='${2}_rcr'
+ pppkey(1:6)%shortname = 'pres','t','u','v','r','tcc',
+ pppkey(1:6)%level     =   0,  2, 10,10,2,0
+ pppkey(1:6)%levtype   = 'heightAboveSea','heightAboveGround','heightAboveGround',
+                         'heightAboveGround','heightAboveGround','heightAboveGround',
+ lwrite_pponly =T,
+/
+EOF
+
+  $MPPGL $BINDIR/gl_grib_api -p $1 -n namelist_rcr || exit
+
+else
+
+  #
+  # Standard conversion if rcr not requested. 
+  # Faster and less memory demanding
+  #
+
+  $MPPGL $BINDIR/gl_grib_api -p $1 -o $2 -n namelist_makegrib${MG} || exit
+
+fi
+
+}
+
+
+# Namelist for post-processed files
+cat > namelist_makegrib${MG}_pf << EOF
+&naminterp
+ outkey%date=$DATE,
+ outkey%time=${HH}00,
+ outkey%endstep=$FF,
+ time_unit=$time_unit
+ pppkey(1:2)%shortname = 'tp','snow',
+ pppkey(1:2)%levtype   = 'heightAboveGround','heightAboveGround'
+ pppkey(1:2)%level     =   0,  0,
+ pppkey(1:2)%tri       =   4,  4,
+ fstart(15) = $fstart,
+ fstart(16) = $fstart,
+ fstart(162) = $fstart,
+ fstart(163) = $fstart,
+/
+EOF
+
+
+#
+# Start file conversion
+#
+
+set +e
+FFFF=`perl -e "printf('%4.4i', '$MG')"`
+FFF=`perl -e "printf('%3.3i', '$MG')"`
+if [ $TFLAG = "h" ] ; then
+  FG=`perl -e "printf('%3.3i', '$MG')"`
+else
+  HH=$(( ( $MG * $TSTEP ) / 3600 ))
+  MIN=$(( ( $MG * $TSTEP ) % 3600 / 60 ))
+  HH=`perl -e "printf('%3.3i', '$HH')"`
+  MIN=`perl -e "printf('%2.2i', '$MIN')"`
+  FG=${HH}h${MIN}m
+fi
+set -e
+
+# Surfex output format if surfex is used
+if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+  suffix="lfi"
+else
+  suffix="fa"
+fi
+
+regfile=${REGFILE:-"$WRK/registry_makegrib"}
+# Analysis files
+if [ $GTYPE = "ana" ] ; then
+  if [ $MG -eq 0 ] ; then
+    if [ $ANASURF != "none" ] ; then
+      if [ $DTG != $DTGBEG ]; then
+        if [ -s $WRK/can_oper.dat -a $RUNNING_MODE == "operational" ] ; then
+          echo $( date +"%Y-%m-%d %T" ) >> $HM_DATA/severe_warnings.txt
+          echo "Surface assimilation failed, no grib file!" >>  $HM_DATA/severe_warnings.txt
+        else
+          rcr_gl $ARCHIVE/ICMSHANAL+0000 $ARCHIVE/sa${DTG}+${FG}grib || exit
+          if [ "$ANASURF" != "CANARI" ]; then
+            $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/PREP.$suffix -o $ARCHIVE/sa${DTG}+${FG}grib_sfx -s -n namelist_makegrib${MG}_sfx || exit
+          fi
+        fi
+      fi
+    fi
+    if [ $ANAATMO != "none" ]; then
+      if [ $DTG != $DTGBEG ]; then
+        if [ $ANAATMO == "4DVAR" ] || [ $ANAATMO == "3DVAR" ]; then
+          if [ $ANAATMO == "4DVAR" ] ; then
+            $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/an -o $ARCHIVE/an${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
+            # Exclude the duplicated orography
+            sed -e "s/\//exclkey%name = 'SPECSURFGEOPOTEN', \//" namelist_makegrib${MG} > foo
+            $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/an_begwin -o $ARCHIVE/ba${DTG}+${FG}grib -s -n foo || exit
+          else 
+            $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/MXMIN1999+0000 -o $ARCHIVE/an${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
+            rcr_gl $ARCHIVE/ANAB1999+0000 $ARCHIVE/ba${DTG}+${FG}grib || exit 
+          fi
+        elif [ $ANAATMO = "blending" ]; then
+          $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/blended_first_guess -o $ARCHIVE/ba${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
+        fi
+      fi
+    fi
+  fi
+
+# Historic file
+elif [ $GTYPE = "his" ] ; then
+  A=ICMSH${CNMEXP}+$FFFF           # Atmospheric file
+  G=fc${DTG}+${FG}grib             # Atmospheric GRIB file
+  rcr_gl $ARCHIVE/$A $ARCHIVE/${G} || exit 
+
+# Inline-fullpos file
+elif [ $GTYPE = "fp" ] ; then
+  A=PF${CNMEXP}${DOMAIN}+$FFFF     # Atmospheric file
+  G=fc${DTG}+${FG}grib_fp          # Atmospheric GRIB file
+  $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
+
+# Historic SURFEX files
+elif [ $GTYPE = "sfx" ] ; then
+  if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+    S=AROMOUT_.$FFFF.lfi
+  else
+    S=ICMSH${CNMEXP}+$FFFF.sfx
+  fi
+  GSFX=fc${DTG}+${FG}grib_sfx      # Surfex GRIB file
+  $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}_sfx  || exit
+
+# All other files assumed to be Fullpos post-processed files
+else
+  regfile="$WRK/registry_postpp_makegrib"
+  A=PF${CNMEXP}000+${FFFF}${GTYPE} # Atmospheric file
+  G=fc${DTG}+${FG}grib_${GTYPE}    # Atmospheric GRIB file
+  $MPPGL $BINDIR/gl_grib_api -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
+fi
+rm -f namelist_makegrib${MG}
+
+echo "#Makegrib#${MG}#${GTYPE}#" >> $regfile
+
+cd ..
+rm -fr $WDIR
+trap - 0
+exit

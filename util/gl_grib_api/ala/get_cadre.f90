@@ -242,7 +242,7 @@ SUBROUTINE get_cadre(geo,key)
 
   geo%arakawa    = 'A'
   geo%center     = 233
-  geo%subcenter  = 0
+  geo%subcenter  = 255
   geo%process    = 38
 
   RETURN

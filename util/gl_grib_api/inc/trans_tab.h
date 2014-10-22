@@ -262,7 +262,7 @@ trans_tab( i ) = trans('SURFC.OF.OZONE','SURF','C.OF.OZONE',1,253, 250,0,hag,0,'
 i = i + 1
 trans_tab( i ) = trans('SEASURFTEMPERATU','SEA','SURFTEMPERATU',1,253, 011,0,ms,0,'SST',temp)
 i = i + 1
-trans_tab( i ) = trans('TOPRAYT DIR SOM' ,'TOP','RAYT DIR SOM' ,1,253,117,0,nt,4,'TOA direct solar radiation',energy)
+trans_tab( i ) = trans('TOPRAYT DIR SOM' ,'TOP','RAYT DIR SOM' ,1,253,116,0,nt,4,'TOA direct solar radiation',energy)
 i = i + 1
 trans_tab( i ) = trans('MSLPRESSURE','MSL','PRESSURE',1,253,1,0,has,0,'MSLP',pres)
 

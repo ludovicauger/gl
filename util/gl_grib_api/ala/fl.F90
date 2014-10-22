@@ -53,6 +53,7 @@ SUBROUTINE fl(fid)
  klun => glist(fid)%unit
  geo  => glist(fid)%geo
  CALL init_grib_api_key(1,key)
+ CALL init_geo(geo)
 
  ! Clone a GRIB1 message from a suitable example
  CALL grib_new_from_samples(gid,'GRIB1')
@@ -237,7 +238,8 @@ SUBROUTINE fl(fid)
    !
    ! Find the corresponding GRIB parameters
    !
-    CALL find_fa(cname,t)
+
+   CALL find_fa(cname,t)
 
     IF ( t%t2v > 0 ) THEN
       key%t2v     = t%t2v
@@ -280,7 +282,7 @@ SUBROUTINE fl(fid)
     ENDIF
 
     ! Get the corresponding shortname
-    CALL get_shortname(gid,key)
+    IF ( .NOT. issurfex ) CALL get_shortname(gid,key)
 
     IF (lgribprint) THEN
        txt = key%faname // '>'
