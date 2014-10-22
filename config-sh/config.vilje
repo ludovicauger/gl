@@ -99,6 +99,7 @@ if [ "$MAKEUP" = "yes" ]; then
   export HDF_LIB="libhdf.a"                                                            # HDF library
   # GRIB API
   export GRIB_API=$HM_LIB/vilje/util/grib_api
+  export AM_MAKEFLAGS_GRIB_API="-j 1"
   export GRIB_TEMPLATES_PATH=$GRIB_API/samples
   export GRIB_SAMPLES_PATH=$GRIB_API/samples
   export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/definitions

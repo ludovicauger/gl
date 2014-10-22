@@ -44,6 +44,8 @@ include $(DEFAULTS)
 #-- Bring in system specific overrides
 include $(CONFIG)
 
+AM_MAKEFLAGS_GRIB_API?="-j $(NPES)"
+
 #-- Pass args on
 THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s%\b([a-z])\b([^/])%-\1\2%g;')
 
@@ -149,7 +151,7 @@ grib_api:
 		/bin/rm -f config.log.error ; \
 		./configure CC="$(CC)" FC="$(FC)" F77="$(FC)" CFLAGS="$(CCFLAGS)" FCFLAGS="$(FCFLAGS)" \
 			    $(GRIB_API_CONFIG_OPTS) ; \
-	  	$(MAKE) AM_MAKEFLAGS="-j $(NPES)" || (/bin/mv -fv config.log config.log.error ; $(MAKE) -i clean) ; \
+	  	$(MAKE) AM_MAKEFLAGS="$(AM_MAKEFLAGS_GRIB_API)" || (/bin/mv -fv config.log config.log.error ; $(MAKE) -i clean) ; \
 		if [[ "$(GRIB_API_INSTALL)" = yes ]] && [[ -f config.log ]] ; then \
 		  $(MAKE) install ; \
 		fi ; \
