@@ -137,7 +137,8 @@ RSH=ssh
 RCP=scp
 RSYNC="rsync -e $RSH"
 
-# 4.2 For (mini-)SMS
+# Fewer warnings from Makeup_configure 
+export CPP="cpp -w" 
 
 export FULLSMS
 FULLSMS=no

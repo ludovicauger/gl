@@ -210,7 +210,7 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 # Bacjground jobs on cca
 @backg_cca_list= ('Wait4file','Boundary_strategy','Prepare_cycle',
                   'Fetch_assim_data','Archive_fc','Archive_c2a','Cleancycle', 
-                  'Makeup_sync','Makeup_configure',
+                  'Makeup_sync',
                   'ExtractBDclim','Finalize_test_case_host1',
                   'SaniDisk_host1',
                   'Build_gmkpack');
@@ -219,6 +219,7 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 @serial_cca_list = ('default','Soda_oi_main','Testbed_comp');
 
 @serial_cca_aprun_list = ('Listen','Listen4Makegrib',
+                          'Makeup_configure','Makeup',
                           'odb2ascii','Addsurf','gl_bd',
                           'Prepare_pgd_fa','Prepare_pgd_lfi',
                           'Prep_ini_surfex','Bator','Climate',
