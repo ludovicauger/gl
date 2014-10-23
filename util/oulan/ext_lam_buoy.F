@@ -361,9 +361,11 @@
      &                          .AND. ZPSTA .NE. 999999.) THEN
           ZT   = ZT2M(JO) + 273.16
           ZTD  = ZDEW2M(JO) + 273.16
+         IF ( ZT.GT.100.0 .AND. ZTD.GT.100.0 ) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(7)
           ZPOB(INBP) = ZPSTA
+!OV: why NINT ?????, ZVAR is real!!
           ZVAR(INBP) = NINT( 100. * ( EW(ZTD) / EW(ZT) ) )
           ZHU        = ZVAR(INBP) / 100.
           ICQPA      = 3
@@ -391,6 +393,7 @@
             ZVAR(INBP) = ZQ
             IFLG(INBP) = IFLG(INBP-1)
           ENDIF
+         ENDIF
         ENDIF
 
 !  direction et force du vent
