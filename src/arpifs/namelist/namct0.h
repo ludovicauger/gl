@@ -32,7 +32,7 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LVERTFE,NVSCH,LSLADREP,LVECADIN &
               &,LPC_NESCT,LPC_NESC, LPC_FULL, LPC_CHEAP &
               &,LBACKG,LSPBSBAL,LAROME &
-              &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM
+              &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM,LMSGINIT
              
 
 !     ------------------------------------------------------------------

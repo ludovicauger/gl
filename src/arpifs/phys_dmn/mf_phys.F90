@@ -346,7 +346,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NFLSUL   ,NPROMA   ,& 
  & NPROMM   ,NPROMVC 
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LVERCOR  ,NSTOP    ,LNHDYN ,&
- & LAROME, LSFORCS
+ & LAROME, LSFORCS, LMSGINIT
 USE YOMCT3   , ONLY : NSTEP 
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GWMPA 
 USE YOMDYNA  , ONLY : LGWADV   ,LNH_PDVD ,LNH_GEOGW,L3DTURB
@@ -392,6 +392,7 @@ USE YOMGEM   , ONLY : TCSGEOM
 USE INTDYN_MOD,ONLY : YYTCTY0  ,YYTRCP0  ,YYTRCP9  ,YYTXYB0_PHY,YYTXYB9_PHY
 USE YOMLSFORC, ONLY : LMUSCLFA
 USE YOMSPSDT ,  ONLY : YGPSDT
+USE YOMGFL   ,  ONLY : GFL_MSG
 
 !     -------------------------------------------------------------------------
 
@@ -776,6 +777,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrphtrsf.intfb.h"
 #include "wrradcoef.intfb.h"
 #include "acajucv.intfb.h"
+#include "msginit.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MF_PHYS',0,ZHOOK_HANDLE)
@@ -804,6 +806,14 @@ ZEXT(:,:,:)=0.0_JPRB
 LLXFUMSE=.FALSE.
 IF (CDCONF == 'X') THEN
   LLXFUMSE=.TRUE.
+ENDIF
+
+! Perform cloud initialisation
+ IF (LMSGINIT.AND.(NSTEP==0) .AND. LAROME ) THEN
+   CALL MSGINIT(KST, KEND, NPROMA, NFLEVG, YDOROG%OROG, PREPHY0F,PGMV(1,1,&
+   & YT0%MT),PGFL(1,1,YQ%MP),PGFL(1,1,YL%MP),PGFL(1,1,YI%MP),&
+   & PGFL(1,1,YR%MP),PGFL(1,1,YS%MP),PGFL(1,1,YG%MP),PHIF0,GFL_MSG(1,1,KBL),&
+   & GFL_MSG(1,2,KBL), GFL_MSG(1,3,KBL))
 ENDIF
 
 ! Complete physics is called.

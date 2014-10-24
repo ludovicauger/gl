@@ -28,6 +28,7 @@ REAL(KIND=JPRB),POINTER :: GFL5       (:,:,:,:) => NULL()
 REAL(KIND=JPRB),POINTER :: GFL_DEPART (:,:,:,:) => NULL()
 REAL(KIND=JPRB),POINTER :: GFLPT      (:,:,:,:) => NULL()
 REAL(KIND=JPRB),POINTER :: GFLPC      (:,:,:,:) => NULL()
+REAL(KIND=JPRB),ALLOCATABLE :: GFL_MSG    (:,:,:)
 
 !     -------------------------------------------------------------------------
 

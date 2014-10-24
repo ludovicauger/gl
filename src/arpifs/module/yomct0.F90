@@ -493,5 +493,10 @@ LOGICAL :: LCOUPLO4_ENV
 LOGICAL :: LSFORC
 LOGICAL :: LSFORCS
 
+!     LMSGINIT : APPLY CLOUD INITIALISATION AFTER ANALYSIS, USING
+!                            MSG AND SYNOP
+
+LOGICAL :: LMSGINIT
+
 !     ------------------------------------------------------------------
 END MODULE YOMCT0

@@ -120,6 +120,8 @@ OBDIR=$HM_DATA/observations             # Observation file directory
 RADARDIR=$HM_DATA/radardata             # Radar observation file directory
 SINGLEOBS=no                            # Run single obs experiment with observation created by scr/Create_single_obs (no|yes)
 
+USE_MSG=no                              # Use MSG data for adjustment of inital profiles, EXPERIMENTAL! (no|yes)
+MSG_PATH=$SCRATCH/CLOUDS/               # Location of input MSG FA file, expected name is MSGcloudYYYYMMDDHH
 
 # **** 4DVAR ****
 NOUTERLOOP=1                            # 4DVAR outer loops, need to be 1 at present
@@ -336,6 +338,7 @@ export ARSTRATEGY FREQ_RESET
 export IO_SERVER
 export MAIL_ON_ABORT
 
+export USE_MSG MSG_PATH
 export PERTATMO PERTSURF SLAFLAG SLAFK
 export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL FESTAT
 
