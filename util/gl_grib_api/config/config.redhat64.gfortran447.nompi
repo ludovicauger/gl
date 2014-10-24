@@ -1,6 +1,4 @@
 ARCH=redhat64.gfortran447.nompi
-HM_LIB=/local_disk/scratch/hm_home/testbed_trunk_13175/lib
-FAPATH=/local_disk/scratch/hm_home/testbed_trunk_13175/lib/src
 MAKEUP=yes
 
 
@@ -108,7 +106,7 @@ endif
 
 endif
 
-GRIBLIB := $(GRIB_API_LIB) -L$(FAPATH) -lbufr 
+GRIBLIB := $(GRIB_API_LIB) -L$(FALIB_PATH) -lbufr 
 # Flags
 FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(GRIB_API_INCLUDE)
 CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
