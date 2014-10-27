@@ -79,6 +79,7 @@ export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$ODB_SCRPATH:$PATH
 # For the main unix platform
 export MAKE=make
 export MKDIR="mkdir -p"
+export CPP="cpp -w" # Fewer warnings from Makeup_configure 
 
 # mini-SMS
 export FULLSMS=no

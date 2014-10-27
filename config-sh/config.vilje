@@ -50,6 +50,7 @@ export HM_SAT_CONST=$HM_LIB/const/sat_const
 
 export MAKE=gmake
 export MKDIR="mkdir -p"
+export CPP="cpp -w" # Fewer warnings from Makeup_configure 
 
 # For (mini-)SMS and mXCDP
 
@@ -116,8 +117,8 @@ else
   export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                       # Grib definitions
   export HDF_LIB="libhdf.a"                                                # HDF library
   # GRIB API
-  export GRIB_API=/prod/forecast/lib/grib_api/1.9.9_fc12.0.5/              # directory for grib_api libraries
-  export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/share/definitions
+  export GRIB_API=/prod/forecast/lib/grib_api/1.10.4_fc12.0.5/              # directory for grib_api libraries
+  export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/share/grib_api/definitions
   export GRIB_API_INCLUDE="-I$GRIB_API/include"
   export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
   export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/lib 
