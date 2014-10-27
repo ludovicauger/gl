@@ -44,7 +44,7 @@ include $(DEFAULTS)
 #-- Bring in system specific overrides
 include $(CONFIG)
 
-AM_MAKEFLAGS_GRIB_API?="-j $(NPES)"
+AM_MAKEFLAGS_GRIB_API?=-j $(NPES)
 
 #-- Pass args on
 THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s%\b([a-z])\b([^/])%-\1\2%g;')
