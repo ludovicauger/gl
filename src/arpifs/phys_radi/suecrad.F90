@@ -105,12 +105,14 @@ USE YOERAD   , ONLY : NAER     , NOZOCL   ,&
  & LCCNL    ,LCCNO    ,NVOLCVERT ,NDECOLAT ,NMINICE ,&
  & LECSRAD  ,LHVOLCA  ,LNEWAER  ,LRRTM    ,LSRTM   ,LDIFFC  ,&
  & NRADINT  ,NRADRES  ,LVOLCSPEC,LVOLCDAMP,RVOLCSPEC,CRTABLEDIR,CRTABLEFIL,&
+ & NSWLIQOPT,NLWLIQOPT,NSWICEOPT,NLWICEOPT,&
  & NICEOPT  ,NLIQOPT  ,NRADIP   ,NRADLP   ,NINHOM  ,NLAYINH ,&
  & LRAYL    ,LOPTRPROMA,&
  & RCCNLND  ,RCCNSEA  ,RLWINHF  ,RSWINHF  ,RRe2De  ,RMINICE ,&
  & RPERTOZ  ,NPERTOZ  ,NMCICA   ,NGHGRAD  ,&
  & LNOTROAER,NPERTAER ,LECO2VAR ,LHGHG    ,NHINCSOL,NSCEN   ,&
  & LEDBUG   ,LEMODAL  ,LPERPET  ,LESO4HIS ,LETRACGMS,LAERCLIM, LDIAGFORCING
+USE YOESW    , ONLY : RSUN
 USE YOERDU   , ONLY : NUAER    ,NTRAER   ,R10E     ,&
  & REPLOG   ,REPSC    ,REPSCA  ,REPSCO   ,REPSCQ   ,REPSCT   ,&
  & REPSCW   ,DIFF  
@@ -274,12 +276,17 @@ LEMODAL=LE4ALB
 !  liquid water cloud 0: Fouquart    (SW), Smith-Shi   (LW)
 !                     1: Slingo      (SW), Savijarvi   (LW)
 !                     2: Slingo      (SW), Lindner-Li  (LW)
+!                     3: Nielsen     (SW), Smith-Shi   (LW)
 !  ice water cloud    0: Ebert-Curry (SW), Smith-Shi   (LW)
 !                     1: Ebert-Curry (SW), Ebert-Curry (LW)
 !                     2: Fu-Liou'93  (SW), Fu-Liou'93  (LW)
 !                     3: Fu'96       (SW), Fu et al'98 (LW)
 NLIQOPT=2           ! before 32R1 default=0    2
 NICEOPT=3           ! before 32R1 default=1    3
+NSWLIQOPT=NLIQOPT   ! LW and SW options possible to separate
+NLWLIQOPT=NLIQOPT
+NSWICEOPT=NICEOPT
+NLWICEOPT=NICEOPT
 
 !- default setting of cloud effective radius/diameter
 !  liquid water cloud 0: f(P) 10 to 45
@@ -303,7 +310,7 @@ NDECOLAT=2
 !- RRTM as LW scheme
 LRRTM  = LECMWF
 !- SRTM as SW scheme
-LSRTM = .TRUE.     ! before 32R1 default was .FALSE.    true
+LSRTM = .TRUE.     ! before 32R1 default was .FALSE.   
 
 ! -- McICA treatment of cloud-radiation interactions 
 ! - 1 is maximum-random, 2 is generalized cloud overlap (before 31R1 default=0 no McICA)
@@ -474,7 +481,8 @@ READ (NULNAM,NAERAD)
 
 IF (NRPROMA==0) NRPROMA=IRPROMA  ! restore default nrproma
 
-!- reset some parameters if SW6 is used (revert to pre-CY3?R1 operational configuration)
+!- reset some defaults if SW6 is used - AROME default
+!(revert to pre-CY3?R1 operational configuration)
 IF (.NOT.LSRTM) THEN
   NMcICA = 0
   LCCNL  = .FALSE. 
@@ -488,6 +496,10 @@ IF (.NOT.LSRTM) THEN
   NINHOM = 1
   RLWINHF= 0.7_JPRB
   RSWINHF= 0.7_JPRB
+  NSWLIQOPT=NLIQOPT   
+  NLWLIQOPT=NLIQOPT
+  NSWICEOPT=NICEOPT
+  NLWICEOPT=NICEOPT
 ENDIF
 
 ! New read of namelist to modify default values when LSRTM=.FALSE. 
@@ -1307,7 +1319,7 @@ ENDIF
 
 CALL SULWN
 IF(.NOT.LRAY) THEN
-  CALL SUSWN   (NTSW, NSW)
+  CALL SUSWN(NTSW, NSW)
   CALL SUCLOPN (NTSW, NSW, KLEV)
 ENDIF
 
@@ -1595,6 +1607,14 @@ IF (LOUTPUT) THEN
    & ,'' LDIFFC = '',L5 &
    & )')&
    & LONEWSW,NRADIP,NRADLP,NICEOPT,NLIQOPT,LDIFFC
+
+  WRITE(UNIT=KULOUT,FMT='(&
+   &  '' NLWICEOPT= '',I1 &
+   & ,'' NLWLIQOPT= '',I1 &
+   & ,'' NSWICEOPT= '',I1 &
+   & ,'' NSWLIQOPT= '',I1 &
+   & )')&
+   & NLWICEOPT,NLWLIQOPT,NSWICEOPT,NSWLIQOPT
   WRITE(UNIT=KULOUT,FMT='('' NMINICE= '',I1 &
    & ,'' NDECOLAT='',I3 &
    & )')&
@@ -1622,6 +1642,9 @@ IF (LOUTPUT) THEN
   WRITE(UNIT=KULOUT,FMT='('' LECSRAD= '',L5,'' NCSRADF= '',I1 &
    & )')&
    & LECSRAD,NCSRADF
+
+  WRITE(UNIT=KULOUT,FMT='('' RSUN FROM YOESW = '',6F10.5)')RSUN
+
 ENDIF
 
 !     ------------------------------------------------------------------
