@@ -56,7 +56,7 @@ FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
                                 -I$(FAINC_PATH)/odb/interface \
                                 -I$(FAINC_PATH)/.intfb/arp
 
-FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbip -lxrd -ltal -ltfl -lxla -larp -lmpi_serial -lgribex -lbufr -lodb -Wl,--end-group
+FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbip -lxrd -ltal -ltfl -lxla -larp -lmse -lmpi_serial -lgribex -lbufr -lodb -Wl,--end-group
 
 else
 

@@ -176,6 +176,12 @@ my $DECOMPOSITION = '2D';
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/jbdata',
   },
+  'pc4495' => {
+   'BDDIR'      => '/disk1/testbed_data/38h1/$BDLIB/',
+   'OBDIR'      => '/disk1/testbed_data/38h1/observations/',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
+   'JBDIR'      => '/disk1/testbed_data/38h1/jbdata',
+  },
  );
 
 unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
@@ -911,6 +917,33 @@ sub submission_host_defs{
        },
     },
     'pc4384' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx'   =>  '1',
+           'nprocy'   =>  '4',
+           'nproc_io' =>  '2',
+         },
+         '2D' => {
+           'nprocx'   =>  '2',
+           'nprocy'   =>  '2',
+           'nproc_io' =>  '2',
+         },
+       },
+       'BIG' => {
+         '1D' => {
+           'nprocx'   =>  '1',
+           'nprocy'   =>  '64',
+           'nproc_io' =>  '2',
+         },
+         '2D' => {
+           'nprocx'   =>  '8',
+           'nprocy'   =>  '8',
+           'nproc_io' =>  '2',
+         },
+       },
+    },
+    'pc4495' => {
        # Set PEs depending on domain
        'SMALL' => {
          '1D' => {

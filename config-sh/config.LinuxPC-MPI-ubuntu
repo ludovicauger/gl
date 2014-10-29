@@ -48,8 +48,8 @@ export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | aw
 
 
 # Climate data location
-export HM_CLDATA=$HOME/climdata
-export HM_SAT_CONST=$HM_LIB/const/sat_const
+export HM_CLDATA=$HOME/climdata/38h1.1
+export HM_SAT_CONST=$HOME/const/sat_const
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl
@@ -92,3 +92,4 @@ export NETCDF_LIB="-L/usr/lib -lnetcdf -lnetcdff"
 export HDF5_LIB="-L/usr/lib -lhdf5hl_fortran -lhdf5_fortran -lhdf5"
 
 export HARMONIE_CONFIG=linux.gfortran.mpi.ubuntu
+hm_CMODS=/home/trygveasp/hm_home/trunk
