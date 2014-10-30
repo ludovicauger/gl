@@ -100,6 +100,7 @@ SAVE
 !     1      - solar
 !     2      - thermal
 
+!   FCM_A(2)        : Tuning parameter for gas-cloud spectral overlap.
 !   FCM_DEL_A(2)    : Critical value of delta0 for computation of c_abs.
 !   FCM_DEL_D(2)    : Critical value of delta0 for computation of c_scat.
 !   FCM_MU_A(2)     : Exponent mu for computation of c_abs.
@@ -118,10 +119,6 @@ SAVE
 !   FCM_Q_DL(2,1:3) : Pade coefficients in denominator for k_scat, liquid.
 !   FCM_Q_GI(2,1:3) : Pade coefficients in denominator for g, ice.
 !   FCM_Q_GL(2,1:3) : Pade coefficients in denominator for g, liquid.
-!   N_CLOUD_MODEL   : Version of cloud model:
-!                       0 - no dependency on iwc/lwc, mean saturation
-!                       1 - dependency on iwc/lwc, saturation based on
-!                           effective delta0 approach
 !   REXP_NEB        : Scaling exponent for cloud fraction in definition
 !                     of effective delta0.
 
@@ -136,6 +133,7 @@ SAVE
 !   FSM_FF   - parameter for tuning profile ZMAK
 !   FSM_GG   - parameter for tuning profile ZMAK
 !   FSM_HH   - parameter for tuning profile ZMAK
+!   FSM_II   - parameter for tuning profile ZMAK
 
 ! Fitting parameters for gaseous transmissions (FGT):
 !   - symbol [X] denotes spectral band:
@@ -217,6 +215,7 @@ REAL(KIND=JPRB) :: USBI
 REAL(KIND=JPRB) :: USBN
 REAL(KIND=JPRB) :: VDP(5,6)
 REAL(KIND=JPRB) :: VNP(5,6)
+REAL(KIND=JPRB) :: FCM_A(N_SPBAND)
 REAL(KIND=JPRB) :: FCM_DEL_A(N_SPBAND)
 REAL(KIND=JPRB) :: FCM_DEL_D(N_SPBAND)
 REAL(KIND=JPRB) :: FCM_MU_A(N_SPBAND)
