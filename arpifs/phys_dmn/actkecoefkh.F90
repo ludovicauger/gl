@@ -111,7 +111,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG    
-USE YOMPHY   , ONLY : LCOEFK_QNSE
+USE YOMPHY   , ONLY : CGTURS
 USE YOMPHY0  , ONLY : NUPTKE,C_EPSILON
 USE YOMPHY2  , ONLY : TSPHY
 USE YEMGEO   , ONLY : YREGEO
@@ -285,7 +285,7 @@ ELSE
 
 !*
 !  Exchange coefficients for 3D turbulence (on full levels)
-IF (LCOEFK_QNSE) THEN
+IF (TRIM(CGTURS) == 'QNSE') THEN
 
   !  First the half levels quantities are collected
 !cdir unroll=8

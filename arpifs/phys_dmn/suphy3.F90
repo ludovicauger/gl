@@ -46,7 +46,7 @@ SUBROUTINE SUPHY3(KULOUT)
 !   Removed useless variables.
 
 !   2013-11, J. Masek
-!   Settings for ACRANEB2 scheme, phasing to cy40t1.
+!   Settings for ACRANEB2 scheme.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -63,12 +63,12 @@ USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
  & EORAY    ,GCD4     ,GCE4     ,QCO2     ,RII0     ,&
  & USAA     ,USAI     ,USAN     ,USBA     ,USBI     ,&
  & USBN     ,GIREC1   ,GIREC2   ,GIREC3   ,GIREC4   ,&
- & FCM_DEL_A,FCM_DEL_D,FCM_MU_A ,FCM_MU_D ,FCM_N_I  ,&
- & FCM_N_L  ,FCM_P_AI ,FCM_P_AL ,FCM_P_DI ,FCM_P_DL ,&
- & FCM_P_GI ,FCM_P_GL ,FCM_Q_AI ,FCM_Q_AL ,FCM_Q_DI ,&
- & FCM_Q_DL ,FCM_Q_GI ,FCM_Q_GL ,N_SPBAND ,REXP_NEB ,&
- & FSM_AA   ,FSM_BB   ,FSM_CC   ,FSM_DD   ,FSM_EE   ,&
- & FSM_FF   ,FSM_GG   ,FSM_HH   ,FSM_II             ,&
+ & FCM_A    ,FCM_DEL_A,FCM_DEL_D,FCM_MU_A ,FCM_MU_D ,&
+ & FCM_N_I  ,FCM_N_L  ,FCM_P_AI ,FCM_P_AL ,FCM_P_DI ,&
+ & FCM_P_DL ,FCM_P_GI ,FCM_P_GL ,FCM_Q_AI ,FCM_Q_AL ,&
+ & FCM_Q_DI ,FCM_Q_DL ,FCM_Q_GI ,FCM_Q_GL ,N_SPBAND ,&
+ & REXP_NEB ,FSM_AA   ,FSM_BB   ,FSM_CC   ,FSM_DD   ,&
+ & FSM_EE   ,FSM_FF   ,FSM_GG   ,FSM_HH   ,FSM_II   ,&
  & GOLCA    ,GOLCB    ,GOLCC                        ,&
  & FGTS_A   ,FGTS_B   ,FGTS_C   ,FGTS_ALPHA         ,&
  & FGTS_DELTA0        ,FGTS_D   ,FGTS_P00 ,FGTS_P   ,&
@@ -744,6 +744,7 @@ IF ( NRAY == 1 ) THEN
   REXP_NEB     = 8._JPRB
 ELSE
   ! liquid clouds - Stephens 1978, ice clouds - Edwards et al. 2007
+  FCM_A(1)     = 0._JPRB
   FCM_DEL_A(1) = 4.030E-01_JPRB
   FCM_P_AI(1,0)=-7.926E-01_JPRB
   FCM_P_AI(1,1)=-4.746E-02_JPRB
@@ -1055,6 +1056,7 @@ IF (LCLSATUR) THEN
     WRITE(KULOUT,'('' FCM_N_I        ='',1X,ES12.5)')    FCM_N_I
     WRITE(KULOUT,'('' FCM_N_L        ='',1X,ES12.5)')    FCM_N_L
   ELSE
+    WRITE(KULOUT,'('' FCM_A    (1)   ='',1X,ES12.5)')    FCM_A    (1)
     WRITE(KULOUT,'('' FCM_DEL_A(1)   ='',1X,ES12.5)')    FCM_DEL_A(1)
   ENDIF
   WRITE(KULOUT,'('' FCM_P_AI (:,0) ='',2(1X,ES12.5))') FCM_P_AI (:,0)
