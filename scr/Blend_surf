@@ -83,7 +83,7 @@ if [ "$SURFACE" == "old_surface" ] && [ "$ANAATMO" == "blending" ]; then
 
 
   # Create namelist
-  i_nvarb=${#cl_varb[@]}
+  i_nvarb=${#cl_cvarb[@]}
   cat > fort.4 <<EOF
   &NAMSCEN
   /
