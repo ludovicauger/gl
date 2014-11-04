@@ -658,7 +658,11 @@ sub AllSameStatus {
 # check whether all children of a node have the same status, recursively
    my($path,$nstat) = @_;
    if ($VAR_V{$path} != $nstat) {
-       return 0;
+      return 0;
+   } elsif (exists $Manually_submitted{$path}) {
+      return 0;
+   } elsif ($VAR_state{$path} == 1) {
+      return 0;
    } elsif ($VAR_T{$path} eq 'S') {
       for my $child ( split(' ',$SUBNODES{$path}) ) {
 	 if ( not &AllSameStatus($child,$nstat) ) {
