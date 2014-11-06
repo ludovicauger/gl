@@ -52,7 +52,7 @@ use yomcst ,      only : rpi,   rlvtt,    rd,       rcpd,    &
      &                   rcpv,   rmv,      rmd,      rg,     &
      &                   rtt,    rlstt,    ri0,              &
      &                   rsigma, ra,       romega 
-use yomphy0,      only : vkarmn
+use yomphy0,      only : YRPHY0
 
 use yhlconst    , only : pi,     latvap,   rair,     cpair,  &
      &                   ccpq,   epsilo,   gravit,   tmelt,  &
@@ -73,6 +73,7 @@ real(kind=jprb) :: zhook_handle
 !        1.1 Set implicit default values
 
   if (lhook) call dr_hook('suhlconst',0,zhook_handle)
+ASSOCIATE(VKARMN=>YRPHY0%VKARMN)
 
   pi       = rpi
   latvap   = rlvtt
@@ -112,5 +113,6 @@ if( kmype == 0 ) then
  & LATICE,RHOWATER,SOLAR,STEBOL,CARMAN,REARTH,OMEGA,CPV
 endif 
 
+END ASSOCIATE
 if (lhook) call dr_hook('suhlconst',1,zhook_handle)
 end subroutine suhlconst
