@@ -32,6 +32,7 @@
 !    21/11/2013  LF.Meunier, P Chambon : Add SAPHIR
 !    27/11/2013  LF.Meunier : AMSU-A/B, SSMIS and ATMS window channel check moved away
 !    07/05/204   C.Payan : Himawari-8/9 added (satob)
+!    11/09/2014  P.Chambon : enable SAPHIR assimilation
 !
 
 ! FAILCODE :
@@ -778,7 +779,6 @@ if (OBSTYP = satem) then
           if (PRESS = 2)        and (MODORO > 1500 ) then fail(CONSTANT); endif;
         endif;
 
-        fail(EXPERIMENTAL);
 
     endif;     ! SENSOR saphir
 
