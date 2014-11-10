@@ -106,6 +106,7 @@ my $DECOMPOSITION = '2D';
    'OBDIR'          => '$HM_REV/testbed_data/observations/',
    'CLIMDIR'        => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'          => '$HM_REV/testbed_data/jb_data',
+   'SMSTASKMAX'     => '-1',
   },
 
   'uv2' => {
@@ -181,6 +182,7 @@ my $DECOMPOSITION = '2D';
    'OBDIR'      => '/disk1/testbed_data/38h1/observations/',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '/disk1/testbed_data/38h1/jbdata',
+   'SMSTASKMAX'=> '2',
   },
  );
 
@@ -251,6 +253,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EPS'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
  $test_defs{'AROME_EPS'}{'INT_SINI_FILE'} = '$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT';
  $test_defs{'AROME_EPS'}{'INT_BDFILE'}    = '$WRK/ELSCF${CNMEXP}ALBC@NNN@';
+ $test_defs{'AROME_EPS'}{'USE_SMSTASKMAX'} =  $host_defs{$host}{'SMSTASKMAX'};
  
  my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr000';
  my $obdir=$host_defs{$host}{'OBDIR'}.'/mbr000';
@@ -590,7 +593,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  # Print extra settings
  for my $role ( sort keys %{ $test_defs{$config} } ) {
    if (!defined($changed_settings{$config}{$role}) ) {
-     unless ( $role eq "DTG" || $role eq "DTGEND" || $role eq "DECOMPOSITION" || $role eq "description" ) {
+     unless ( $role eq "DTG" || $role eq "DTGEND" || $role eq "DECOMPOSITION" || $role eq "description" || $role eq "SMSTASKMAX" ) {
        print " Add new settings $role=$test_defs{$config}{$role} \n";
        print CO "export $role=$test_defs{$config}{$role}\n";
      } ;
@@ -721,6 +724,13 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $starter .= "DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
  $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
  $starter .= "AUTOEXIT=1 " ;
+ # Set SMSTASKMAX if wanted
+ if ( defined($test_defs{$config}{'USE_SMSTASKMAX'}) ){
+   if ( $test_defs{$config}{'USE_SMSTASKMAX'} > 0 ) {
+     $starter .= "SMSTASKMAX=$test_defs{$config}{'SMSTASKMAX'} ";
+   }
+ }
+
  if ( $ENV{CONT_ON_FAILURE} ) { $starter .= "AUTOABORT=1 mSMS_WEBPORT=2 "; } ;
 
  print"\nStarting new experiment with:\n  $starter\n";

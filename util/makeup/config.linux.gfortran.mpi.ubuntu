@@ -14,7 +14,7 @@ BYTESWAPIO=-fconvert=big-endian
 
 MOD=mod
 
-FOPT=-O2 -fprotect-parens -fbacktrace -march=native -mtune=native # -flto=$(NPROC)
+FOPT=-O2 -fprotect-parens -fbacktrace -march=native -mtune=native -ffpe-trap=invalid,zero,overflow -finit-real=zero # -flto=$(NPROC)
 
 COPT=-O2 -march=native -mtune=native # -flto=$(NPROC)
 
