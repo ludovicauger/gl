@@ -15,6 +15,7 @@ SUBROUTINE WRGP2FAFP (PGPBUFL, YDFLDSC, YDFACTX, YDFACTXS, &
 !     Modifications.
 !     --------------
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !-------------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPRB, JPIM
@@ -23,7 +24,7 @@ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE YOMTAG, ONLY : MTAGDISTGP
 USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 USE YOMFPG, ONLY : NFPRGPLX, NFPRGPL
-USE YOMFPC, ONLY : NFPDOM, NFPGRIB, NFPBOYD, CFPDOM
+USE YOMFPC, ONLY : NFPDOM, NFPGRIB, CFPDOM
 USE YOMMP0, ONLY : MYPROC, NSTROUT, NPROC
 
 USE FPGPNORM_MOD, ONLY : FPGPNORMX
@@ -53,7 +54,6 @@ INTEGER (KIND=JPIM), INTENT (IN),    OPTIONAL :: KTAG
 #include "prepacka.intfb.h"
 #include "wrgathflnm.intfb.h"
 #include "abor1.intfb.h"
-#include "extfpfboyd.intfb.h"
 #include "diwrgrfp.intfb.h"
 
 
@@ -145,8 +145,6 @@ ALLOCATE (ZGPBUFG (IZVAL, INFL))
 
 CALL DIWRGRFP (MTAGDISTGP, INFG, IZVAL, NFPRGPL, NFPRGPLX, INFL, &
  & NFPRGPIND, NFPRGPNUM, INFD, IFLDOFF, PGPBUFL, ZGPBUFG)
-
-IF (NFPBOYD == -1) CALL EXTFPFBOYD (ZGPBUFG (:,:))
 
 ! "I/O" PROCESSORS ARE PRECONDITIONNING DATA 
 

@@ -54,6 +54,7 @@ SUBROUTINE CNT3
 !      H. Varella: July 2012: Read in ARPEGE format and write in RAW format
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      P. Brousseau (Apr 2014) IAU
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -61,7 +62,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2, NCONF, NSTOP, LNF, LOBSC1, LELAM, LECMWF, NSTART
+USE YOMCT0   , ONLY : NCONF, NSTOP, LNF, LOBSC1, LELAM, LECMWF, NSTART
 USE YOMMP0   , ONLY : NPROC
 USE YEMCT0   , ONLY : LEQLIMSAT
 USE YOMCT3   , ONLY : NSTEP
@@ -99,7 +100,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cnt4.intfb.h"
 #include "pertsekf_v2.intfb.h"
-#include "cprep4.intfb.h"
 #include "csta.intfb.h"
 #include "dfi.intfb.h"
 #include "elsac.intfb.h"
@@ -107,7 +107,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "reresf.intfb.h"
 #include "spnorm.intfb.h"
 #include "su3yom.intfb.h"
-#include "su4fpos.intfb.h"
 #include "sueqlimsat.intfb.h"
 #include "suforce.intfb.h"
 #include "suiauinif.intfb.h"
@@ -166,7 +165,7 @@ IF (.NOT.LELAM) THEN
   !*     3.1   Spherical geometry
 
   ! * restart and some other operations:
-  IF ((NCONF == 1.OR.NCONF == 302).AND..NOT.LFPART2) THEN
+  IF (NCONF == 1.OR.NCONF == 302) THEN
     CALL RERESF
     ! SETUP OZONE CHEMISTRY IN CASE OF RESTART
     IF(.NOT.LNF.AND.LEO3CH) THEN
@@ -212,22 +211,18 @@ IF (.NOT.LELAM) THEN
   IF (LNEMOCOUP) CALL ININEMO
 
   ! * update spectral array:
-  IF (.NOT.LFPART2) THEN
-    IF (LOBSC1.AND.LINITCV) CALL UPSPEC
-  ENDIF
+  IF (LOBSC1.AND.LINITCV) CALL UPSPEC
 
-  IF (.NOT.LFPART2) THEN
 
-    ! * Jc computation: all computation in CNT3AD.
+  ! * Jc computation: all computation in CNT3AD.
 
-    IF(LNF) CALL SPNORM(SPA3)
+  IF(LNF) CALL SPNORM(SPA3)
 
-    ! * Jg computation: all computation in CNT3AD.
+  ! * Jg computation: all computation in CNT3AD.
 
-    ! * digital filter initialisation:
-    IF (LNF.AND.LDFI) CALL DFI
+  ! * digital filter initialisation:
+  IF (LNF.AND.LDFI) CALL DFI
 
-  ENDIF
 
 ELSE
 
@@ -248,7 +243,7 @@ ELSE
     IF(LTEST.AND.NCONF == 801) CALL SWAP73
   ENDIF
 
-  IF (.NOT. LFPART2 .AND. LEQLIMSAT) CALL SUEQLIMSAT
+  IF (LEQLIMSAT) CALL SUEQLIMSAT
 
   ! * sponge setup:
   IF ( NFLEVG > 1 ) THEN
@@ -307,12 +302,7 @@ ENDIF
 !              ------------
 
 IF (.NOT.(LFEMARSF.OR.LFEMARSD)) THEN
-  IF (.NOT.LFPART2) THEN
-    CALL CNT4
-  ELSE
-    CALL SU4FPOS(0)
-    CALL CPREP4(LLOVER)
-  ENDIF
+  CALL CNT4
 ENDIF
 
 WRITE(UNIT=NULOUT,FMT='('' END CNT3'')')

@@ -40,6 +40,7 @@ SUBROUTINE SURIP(KULOUT)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 2011-Mar A.Alias LASTRF added to prevent drift in insolation
 !        Y. Bouteloup (Feb 2011) : Add RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -53,7 +54,7 @@ USE YOMRIP   , ONLY :  NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
  & RDTSA2   ,RDTS62   ,RDTS22   ,RTDT     ,&
  & RDECLU   ,RTMOLT   ,RIP0LU   ,RCODECLU ,RSIDECLU,RCOVSRLU,RSIVSRLU,&
  & LASTRF   ,RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF
-USE YOMCT0   , ONLY :  LFPART2  ,LECMWF
+USE YOMCT0   , ONLY :  LECMWF
 
 IMPLICIT NONE
 
@@ -83,7 +84,7 @@ ELSE
 ENDIF
 
 !*       1.3   READ NAMELIST.
-IF (NSUPERSEDE==0.AND..NOT.LFPART2) THEN
+IF (NSUPERSEDE==0) THEN
   CALL POSNAM(NULNAM,'NAMRIP')
   READ(NULNAM,NAMRIP)
 

@@ -42,13 +42,14 @@ SUBROUTINE SUVFPOSL(LDSTART)
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 08-Aug-2012 Cleanings + replace cfpfmt by nfpos
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2  ,NFPOS
+USE YOMCT0   , ONLY : NFPOS
 USE YOMFPC   , ONLY : LTRACEFP ,NFPDOM   ,LALLOFP
 USE YOMFPDIM , ONLY : NFPAUXB  ,NFPSPB   ,NFPDYNB
 USE YOMVPOS  , ONLY : QFPTYPE  ,XFPLEV   ,NFPOSDYN ,NFPTRDYN
@@ -73,7 +74,7 @@ IF (LDSTART) THEN
 !*       1. SETUP
 !           -----
 
-  LLIOSPEC=(NFPOS==2).OR.LFPART2 ! says the output data is spectral
+  LLIOSPEC=(NFPOS==2) ! says the output data is spectral
 
   IF (LLIOSPEC) THEN
 !   Spectral outputs :

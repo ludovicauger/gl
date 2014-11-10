@@ -33,8 +33,7 @@ SUBROUTINE PHYMFPOS(KPROMA,KPROMDLR,KST,KND,KFLDAUX,KFLDSPP,KGFL,YDIN,YDGFL,&
 !        PUT0      : zonal wind time t
 !        PVT0      : meridional wind time t
 !        PTT0      : temperature time t
-!        PSPDT0    : pressure departure variable if LFPART2=F;
-!                    pressure departure "pre-prehyd" if LFPART2=T.
+!        PSPDT0    : pressure departure variable
 !        PGRHL     : Graupels+Hail
 !        PGFL      : GFL
 !        PSPT0     : surface pressure variable time t
@@ -77,12 +76,13 @@ SUBROUTINE PHYMFPOS(KPROMA,KPROMDLR,KST,KND,KFLDAUX,KFLDSPP,KGFL,YDIN,YDGFL,&
 !   Y. Seity     : 15-06-2010 correction for ISPs in AROME Fullpos offline
 !   R. El Khatib 22-Aug-2012 cfpfmt=model replaced by .not.lhpos
 !   K. Yessad (Nov 2012): call GPHPRE.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LFPART2  ,LNHDYN, NSTOP
+USE YOMCT0   , ONLY : LNHDYN, NSTOP
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMVERT  , ONLY : YRVAB
@@ -402,25 +402,14 @@ IF (LLSMC.OR.LLASMC.OR.LLICV.OR.LLMTS.OR.LLPBL) THEN
     ! Compute NH pressure departure, and ZRRED=(pre/presim)*R
     IF (LLPBL) THEN
       IF (LNHDYN) THEN
-        IF (LFPART2) THEN
-          ! ZPDT0 contains pre-prehyd
-          DO JLEV=1,NFLEVG
-            DO JROF=KST,KND
-              ZNHPREF(JROF,JLEV)=ZPDT0(JROF,JLEV)+ZPRESF(JROF,JLEV)
-              ZRNHPPI(JROF,JLEV)=ZPRESF(JROF,JLEV)/ZNHPREF(JROF,JLEV)
-              ZRRED(JROF,JLEV)=ZR(JROF,JLEV)*ZRNHPPI(JROF,JLEV)
-            ENDDO
+        ! ZPDT0 contains pressure departure prognostic variable.
+        CALL GNHPRE(KPROMA,NFLEVG,KST,KND,ZPDT0,ZPRESF, &
+         & ZNHPREF,ZUSL_NHPPI,ZRNHPPI,ZUSL_PDEP)
+        DO JLEV=1,NFLEVG
+          DO JROF=KST,KND
+            ZRRED(JROF,JLEV)=ZR(JROF,JLEV)*ZRNHPPI(JROF,JLEV)
           ENDDO
-        ELSE
-          ! ZPDT0 contains pressure departure prognostic variable.
-          CALL GNHPRE(KPROMA,NFLEVG,KST,KND,ZPDT0,ZPRESF, &
-           & ZNHPREF,ZUSL_NHPPI,ZRNHPPI,ZUSL_PDEP)
-          DO JLEV=1,NFLEVG
-            DO JROF=KST,KND
-              ZRRED(JROF,JLEV)=ZR(JROF,JLEV)*ZRNHPPI(JROF,JLEV)
-            ENDDO
-          ENDDO
-        ENDIF
+        ENDDO
       ELSE
         ZNHPREF(KST:KND,1:NFLEVG)=ZPRESF(KST:KND,1:NFLEVG)
         ZRNHPPI(KST:KND,1:NFLEVG)=1.0_JPRB

@@ -48,6 +48,7 @@ SUBROUTINE SUGFL2
 !         NOTE: GFL variables which can be "fixed" are currently only
 !               the ones who have default %LADV=TRUE i.e. advected ones
 !      F. Vana  15-Mar-2013  Better setup for ECMWF linear physics.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -57,7 +58,7 @@ USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCST   , ONLY : RV, RCPV, RCW, RCS, RLVZER, RLSZER
 USE YOMGRIB, ONLY : NGRBQ, NGRBO3, NGRBCLWC, NGRBCIWC, NGRBCSWC, NGRBCRWC, &
  & NGRBCC, NGRBSNR
-USE YOMCT0   , ONLY : LFPART2, NCONF, LECMWF
+USE YOMCT0   , ONLY : NCONF, LECMWF
 USE YOEPHY , ONLY : LEPCLD
 USE YOMFA  , ONLY : YFAQ     ,YFAL     ,YFAI     ,YFAO3    ,&
  & YFAS     ,YFAR     ,YFAG     ,YFAH  ,YFATKE   ,YFAEFB1   ,YFAEFB2   ,YFAEFB3,&
@@ -113,10 +114,6 @@ ASSOCIATE(LADER=>YRDIMF%LADER, &
  & NTRAC=>YGFL%NTRAC, YGHG_NL=>YGFL%YGHG_NL, YTKE_NL=>YGFL%YTKE_NL)
 IF (LHOOK) CALL DR_HOOK('SUGFL2',0,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------
-
-IF( .NOT.LFPART2) THEN
-
-!      1.   CASE LFPART2=F
 
 !      1.1  Initial settings.
 
@@ -1479,13 +1476,6 @@ IF( .NOT.LFPART2) THEN
        & LDERS=.TRUE., LD5=.FALSE., LDT1=LLT1)
     ENDIF
   ENDDO
-
-ELSE
-
-!      2.   CASE LFPART2=T
-
-  WRITE(NULOUT,*) ' SUGFL2, LFPART2, YGFL%NUMFLDS=',YGFL%NUMFLDS
-ENDIF
 
 !-------------------------------------------------------------------------
 

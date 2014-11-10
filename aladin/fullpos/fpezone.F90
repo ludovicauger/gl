@@ -41,11 +41,11 @@ SUBROUTINE FPEZONE(LDEP2A,LDBIP,PBIBUF,KFIELDS,LDBOYD,PBIBUF2)
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     -------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LFPART2
 USE YOMMP0   , ONLY : NPROC    ,MYPROC
 USE YOMFPC   , ONLY : NFPBOYD
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPLUX   ,NFPGUX,  &
@@ -123,22 +123,13 @@ ICHUNKS=(KFIELDS-1)/IFLDSCH+1
 LLCIE=.TRUE.
 
 ! Boyd options
-LLBOYD=LDBOYD.AND..NOT.LFPART2
-IF (NFPBOYD == -1) THEN
-  JBOYD(1)=NFPBLX
-  JBOYD(2)=NFPBUX
-  JBOYD(3)=NFPBWX
-  JBOYD(4)=NFPBLY
-  JBOYD(5)=NFPBUY
-  JBOYD(6)=NFPBWY
-ELSE
-  JBOYD(1)=0
-  JBOYD(2)=0
-  JBOYD(3)=NFPBWX
-  JBOYD(4)=0
-  JBOYD(5)=0
-  JBOYD(6)=NFPBWY
-ENDIF
+LLBOYD=LDBOYD
+JBOYD(1)=0
+JBOYD(2)=0
+JBOYD(3)=NFPBWX
+JBOYD(4)=0
+JBOYD(5)=0
+JBOYD(6)=NFPBWY
 ZLBOYD=RFPBSCAL
 
 

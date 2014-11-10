@@ -53,6 +53,7 @@ SUBROUTINE WRMLFPL(CDCONF)
 !      H. Hersbach : 04-Dec-2009: 10m-neutral wind and friction velocity
 !      G. Balsamo/S. Boussetta : 17-Apr-2011: land carbon dioxide
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -60,7 +61,6 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : LSPLITOUT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LFDBOP   ,LOBSC1  
-USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMVAR   , ONLY : LTWBGV   ,LTWCGL
@@ -131,8 +131,6 @@ IF (LHOOK) CALL DR_HOOK('WRMLFPL',0,ZHOOK_HANDLE)
 
 !*       1.    PREPARATIONS.
 !              --------------
-
-IF( NFPCT0 <= 0 ) LSPLITOUT=.FALSE.
 
 CLMODE = 'a'
 

@@ -57,6 +57,7 @@ SUBROUTINE SUFPTR2
 !      R. El Khatib 22-Aug-2012 cfpfmt=model replaced by .not.lhpos
 !      Y. Seity    : 4-Sep-2012 bf for prepsurfex (PHI was over-written)
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      R. El Khatib 01-Sep-2014 Generalize option LFPCLSTOGMV
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,7 +82,7 @@ USE YOMAFN   , ONLY : GFP_ACOT ,GFP_DPAT ,GFP_SFIS ,GFP_LSM  ,GFP_SDOG , &
  & TFP_VJET ,TFP_PJET ,TFP_TCAO ,TFP_PCAO
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   , &
  & NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,NFPMASK ,NFP3F    , &
- & NFPLAKE  ,NFPSURFEX,LFPCAPEX
+ & NFPLAKE  ,NFPSURFEX,LFPCAPEX ,LFPCLSTOGMV
 USE YOMFPG   , ONLY : LFPOSHOR ,LFPEZO   ,LHPOS
 USE PTRFPB2  , ONLY : NFPVT0   ,MFPVT0   ,MAFPTR   ,NFP2SX1  ,MFP2SX1  ,CFP2SX1
 USE YOMPHY   , ONLY : LMPHYS
@@ -255,8 +256,8 @@ IF (LMPHYS.OR.LEPHYS) THEN
     CALL SET_NEXT(GFP_SST%ICOD,'SST')
   ENDIF
 
-! Cls temperature needed for XFU extreme temperatures and sometimes CAPE
-  LLTCLS=(LLCAPE.AND.LFPCAPEX)
+! Cls temperature needed for XFU extreme temperatures, gmv-to-cls option and sometimes CAPE
+  LLTCLS=(LLCAPE.AND.LFPCAPEX).OR.LFPCLSTOGMV
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
     DO JFLD=1,NFPXFU
       IF (CFPXFU(JFLD)==GFP_XX2T%CLNAME.OR.CFPXFU(JFLD)==GFP_XN2T%CLNAME) THEN
@@ -268,8 +269,8 @@ IF (LMPHYS.OR.LEPHYS) THEN
     CALL SET_NEXT(GFP_X2T%ICOD)
   ENDIF
 
-! Cls relative moisture needed for XFU extreme moistures and CAPE sometimes
-  LLRHCLS=(LLCAPE.AND.LFPCAPEX)
+! Cls relative moisture needed for XFU extreme moistures, gmv-to-cls option, and CAPE sometimes
+  LLRHCLS=(LLCAPE.AND.LFPCAPEX).OR.LFPCLSTOGMV
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
     DO JFLD=1,NFPXFU
       IF (CFPXFU(JFLD)==GFP_XX2HU%CLNAME.OR. &

@@ -113,6 +113,7 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,KOPLEV,CDCONF,PXLEV,YDIN_GFL,&
 !      R. El Khatib 15-Mar-2013 Enable CUF post-processing in NFPOS=2
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      R. El Khatib 01-Sep-2014 Generalize option LFPCLSTOGMV
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -123,12 +124,15 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYNCORE,ONLY : LDYNCORE
 USE YOMFPC   , ONLY : LFPRH100 ,FPBL     ,LFPQ     ,NFPCAPE  ,&
- & FPRHMIN  ,FPRHMAX  ,LFPCAPEX ,NFP3I    ,RFP3I
+ & FPRHMIN  ,FPRHMAX  ,LFPCAPEX ,NFP3I    ,RFP3I   ,LFPCLSTOGMV
 USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMVERT  , ONLY : YRVAB
 USE YOMSTA   , ONLY : YRSTA
-USE YOMCST   , ONLY : RG       ,RTT
+USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,&
+ & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
+ & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
+ & RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,RG
 USE YOMVPOS  , ONLY : QFPTYPE
 USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMAFN   , ONLY : TFP_SP   ,TFP_LNSP ,TFP_U    ,TFP_V    ,TFP_T    ,&
@@ -332,6 +336,7 @@ REAL(KIND=JPRB), PARAMETER :: PPROOF=30000._JPRB
 
 REAL(KIND=JPRB) :: ZPPIN(KPROMA,MAX(YRDIMV%NFLEVG,KOPLEV))
 REAL(KIND=JPRB) :: Z1SGM(KPROMA) ! Reverse of map factor
+REAL(KIND=JPRB) :: ZEW(KPROMA)
 REAL(KIND=JPRB) :: ZRHBNDS(2)
 
 REAL(KIND=JPRB) :: ZDTDPHI  ! dT/(g*dz1)
@@ -369,6 +374,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppltemp.intfb.h"
 #include "ppthpw.intfb.h"
 #include "ppwetpoint.intfb.h"
+
+#include "fcttrm.func.h"
 
 !     ------------------------------------------------------------------
 ASSOCIATE(NPPM=>YRDIMF%NPPM, &
@@ -1110,6 +1117,24 @@ IF (KOPLEV > 0) THEN
 
   DEALLOCATE(ZWHPP2)
   DEALLOCATE(ZPREH2)
+
+  !     2.3. Overwrite T at lowest level if option lfpclstogmv
+
+! Copy CLS fields T and Q into last model level, used for varpack when
+! the last model level correspond approximatively to 2m height.
+  IF (LFPCLSTOGMV) THEN
+!   Isolate non-vectorizing log
+    DO JI=KST,KND
+      ZEW(JI)=FOEW(PGAUX(JI,KTCLS),0._JPRB)
+    ENDDO
+!   Lowest output model level:
+    ILOC=MAXLOC(PXLEV(1:KOPLEV),DIM=1)
+    DO JI=KST,KND
+      ZTPP(JI,ILOC)=PGAUX(JI,KTCLS)
+      ZGFLPP(JI,ILOC,YLPPIC%IQ)=(PGAUX(JI,KRHCLS)*ZEW(JI)) &
+       & /(ZSPP(JI)*(RETV+1.0_JPRB)-RETV*ZEW(JI)*PGAUX(JI,KRHCLS))
+    ENDDO
+  ENDIF
 
 ENDIF ! (KOPLEV > 0)
 

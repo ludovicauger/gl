@@ -17,7 +17,6 @@ SUBROUTINE SUSPEC(YDSP,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LDSPOR)
 !               KFILE = 1 the CFNGSH file is read
 !               KFILE = 2 the CFNRF file is read
 !               KFILE = 3 the CFNBS file is read (bias, for recursive dfi)
-!               KFILE = 5 the CFNPL  file is read
 !               KFILE =12 the CFNBGHRSH file is read
 !               PSPVOR etc. - spectral fields
 !               LDRDGRIDSP: T (resp. F): GMV, GMVS and spectral GFL read as
@@ -57,6 +56,7 @@ SUBROUTINE SUSPEC(YDSP,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LDSPOR)
 !      M.Hamrud      01-Dec-2005 Generalized IO scheme
 !      K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
 !      E.Holm        13-Nov-2008 (KFILE=12)
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

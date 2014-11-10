@@ -90,13 +90,14 @@ SUBROUTINE CNT4
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   F. Bouttier  : 28-Nov-2013 add LGUSTBYPOS gust trigger mechanism
 !   F. Vana         5-Dec-2013 arguments update for GET_TRAJ_SPEC
+!   R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 ! End Modifications
 !      ----------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NULERR, NULNAM
-USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
+USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,NCONF    ,NSTOP    ,&
  & NFRPOS   ,NFRISP   ,NFRHIS   ,NFRSFXHIS  ,NFRGDI   ,NFRSDI   ,&
  & NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
  & NPRINTLEV,NFRMASSCON,LFDBOP   ,&
@@ -120,7 +121,6 @@ USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   ,LFPOS_EC_PHYS
 USE YOMCHK   , ONLY : LECHKEVO ,NFRQCHK
 USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
 USE YOMINI   , ONLY : LDFI     ,LSCRINI
-USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMMCC   , ONLY : LMCC03   ,LMCC04   ,LMCC05   ,NFRCPL, NOACOMM, &
   & LNEMOCOUP, LMULTIYR
 USE YOMMP0   , ONLY : MYPROC   ,NOUTTYPE ,NPROC
@@ -183,7 +183,7 @@ INTEGER(KIND=JPIM) :: IACTIM, ICPLEN,ICPLEN_ECF, IHOUR, IINC, ILAG,&
 
 LOGICAL :: LLCFU, LLCOLA,&
  & LLECH, LLECRAD, LLFDBOP, &
- & LLMLPP, LLSMLPP, LLOVER, LLPISP, &
+ & LLMLPP, LLSMLPP, LLPISP, &
  & LLPLPP, LLRQCFU, LLRQXFU, LLSLOT, &
  & LLSPNRM, LLGPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
  & LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLOBSC1, &
@@ -254,7 +254,6 @@ TYPE(spectral_field) :: YLSPEC
 #include "abor1.intfb.h"
 #include "save_merr_tend.intfb.h"
 #include "chkobtim.intfb.h"
-#include "cprep4.intfb.h"
 #include "cormass2.intfb.h"
 #include "cormass3b.intfb.h"
 #include "cormassdry.intfb.h"
@@ -591,7 +590,7 @@ DO JSTEP=NSTAR2,ISTOP
     ELSE
 
       ! * SI scheme:
-      IF (NSTOP > 0 .AND. .NOT.LFPART2) THEN
+      IF (NSTOP > 0) THEN
         IF (LNHDYN) THEN
           CALL SUNHSI(NULOUT,.FALSE.)
         ELSE
@@ -612,9 +611,7 @@ DO JSTEP=NSTAR2,ISTOP
 
   !*     3.6   Reset YOMCT3
 
-  IF (.NOT.LFPART2) THEN
-    NSTEP=JSTEP
-  ENDIF
+  NSTEP=JSTEP
 
   ! Forcing spectral fields with interpolated trajectory
   IF (LIFSMIN.AND.LTRAJHR.AND.LTRAJSAVE) THEN
@@ -786,7 +783,7 @@ DO JSTEP=NSTAR2,ISTOP
 
   !*     3.8.5  Not-lagged Full-post-processing on physics and fluxes
 
-  IF ((NFPOS /= 0).AND.NFPCT0 >= 1.AND.LLPLPP) THEN
+  IF ((NFPOS /= 0).AND.LLPLPP) THEN
     CALL GRIDFPOS (LLRQCFU,LLRQXFU,.FALSE.)
   ENDIF
 
@@ -866,30 +863,22 @@ DO JSTEP=NSTAR2,ISTOP
           CALL STEPO(CLCONF(1:1)//'00000000', SPA3)
         ENDIF
       ENDIF
-      IF (NFPCT0 >= 1) THEN
       ! Now FullPos-2 is coming on !!
       ! Prepare input data for post-processing
-        IF(L_OOPS) THEN
-          CALL PREDYNFPOS(.TRUE.,YLSPEC,.true.)
-        ELSE
-          CALL PREDYNFPOS(.TRUE.,SPA3)
-        ENDIF
-        CALL DYNFPOS
-      ! Recover input data after post-processing
-        IF(L_OOPS) THEN
-          CALL PREDYNFPOS(.FALSE.,YLSPEC,.true.)
-        ELSE
-          CALL PREDYNFPOS(.FALSE.,SPA3)
-        ENDIF
-      ! Do not re-do the current model outputs
-        CLCONF(1:1)= '0'
+      IF(L_OOPS) THEN
+        CALL PREDYNFPOS(.TRUE.,YLSPEC,.TRUE.)
       ELSE
-        CALL CPREP4(LLOVER)
-        IF (.NOT.LLOVER) THEN
-          IF (LHOOK) CALL DR_HOOK('CNT4',1,ZHOOK_HANDLE)
-          RETURN
-        ENDIF
+        CALL PREDYNFPOS(.TRUE.,SPA3)
       ENDIF
+      CALL DYNFPOS
+      ! Recover input data after post-processing
+      IF(L_OOPS) THEN
+        CALL PREDYNFPOS(.FALSE.,YLSPEC,.true.)
+      ELSE
+        CALL PREDYNFPOS(.FALSE.,SPA3)
+      ENDIF
+      ! Do not re-do the current model outputs
+       CLCONF(1:1)= '0'
     ENDIF ! NFPOS
 
     IF(LVAREPS) THEN
@@ -1132,7 +1121,7 @@ DO JSTEP=NSTAR2,ISTOP
   IF (LMODERR.AND.NTYPE_MODERR==2) CALL ADD_MODERR_TL(SPMODERR,GPMODERR,NSTEP)
   !*     3.14   Lagged Full-post-processing on physics and fluxes
 
-  IF ((NFPOS /= 0).AND.NFPCT0 >= 1.AND.LLPLPP) THEN
+  IF ((NFPOS /= 0).AND.LLPLPP) THEN
     IF (LAGPHY .AND. (NSTOP > 0) .AND. LEPHYS) THEN
       CALL GSTATS(17,0)
       CALL GRIDFPOS(LLRQCFU,LLRQXFU,.TRUE.)
@@ -1192,7 +1181,7 @@ DO JSTEP=NSTAR2,ISTOP
       ENDIF
     ENDIF
   ENDIF
-  IF ((NFPOS /= 0).AND.NFPCT0 >= 1) THEN
+  IF (NFPOS /= 0) THEN
     IF (LLPLPP .AND. MYPROC == 1)  THEN
       CALL GSTATS(1941,0)
       OPEN (UNIT=NULFPOS,FILE=CFPNCF,FORM='FORMATTED')

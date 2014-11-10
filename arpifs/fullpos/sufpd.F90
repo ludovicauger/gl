@@ -67,6 +67,7 @@ SUBROUTINE SUFPD
 !      R. El Khatib : 05-Sep-2012 Cleanings
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,8 +75,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMDIM   , ONLY : YRDIM
-USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP, NFPBOYD  ,&
- & LAGGED_BIPER, LRAW_BIPER
+USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP, NFPBOYD
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,RDELX    ,RDELY    ,&
  & RFPMS    ,NFPLUX   ,NFPGUX   ,&
  & RLONW    ,RLONE    ,RLATS    ,RLATN    , &
@@ -526,26 +526,14 @@ NFPBZONG=8
 NFPNOEXTZL=0
 NFPNOEXTZG=0
 
-IF (NFPBOYD == -1) THEN
-! Boyd defaults; values < 0 are set to appropriate defaults after reading the namelist
-  NFPBWX=11
-  NFPBWY=11
-  NFPBLX=-1
-  NFPBLY=-1
-  NFPBUX=-1
-  NFPBUY=-1
-  NFPBEX=-1
-  NFPBEY=-1
-ELSE
-  NFPBWX=0
-  NFPBWY=0
-  NFPBEX=NLON(1)-NFPLUX
-  NFPBEY=NLAT(1)-NFPGUX
-  NFPBLX=1
-  NFPBLY=1
-  NFPBUX=NFPLUX
-  NFPBUY=NFPGUX
-ENDIF
+NFPBWX=0
+NFPBWY=0
+NFPBEX=NLON(1)-NFPLUX
+NFPBEY=NLAT(1)-NFPGUX
+NFPBLX=1
+NFPBLY=1
+NFPBUX=NFPLUX
+NFPBUY=NFPGUX
 RFPBSCAL=3.
 
 !*       2. READ NAMELIST
@@ -560,17 +548,7 @@ IF (CFPFMT /= 'MODEL') THEN
     NFPBWX=0
     NFPBWY=0
   ENDIF
-  IF (NFPBOYD == -1) THEN
-!   Old-style management
-    NLAT(:)=NFPGUX
-    NLON(:)=NFPLUX
-    IF (NFPBLX<0) NFPBLX=NFPBWX+1
-    IF (NFPBUX<0) NFPBUX=NFPLUX-NFPBWX
-    IF (NFPBEX<0) NFPBEX=NFPBWX
-    IF (NFPBLY<0) NFPBLY=NFPBWY+1
-    IF (NFPBUY<0) NFPBUY=NFPGUX-NFPBWY
-    IF (NFPBEY<0) NFPBEY=NFPBWY
-  ELSEIF (NFPBOYD == 1 .AND.((.NOT.LAGGED_BIPER).AND.LRAW_BIPER)) THEN
+  IF (NFPBOYD == 1) THEN
     NFPBEX=NLON(1)-NFPLUX
     NFPBEY=NLAT(1)-NFPGUX
     NFPBLX=NFPBWX+1
@@ -702,34 +680,6 @@ IF (CFPFMT == 'LELAM') THEN
       WRITE(NULERR,*) CL
     ENDIF
   ENDDO
-ENDIF
-
-! Boyd checks (only for old-style management)
-IF (NFPBOYD == -1) THEN
-  ! check if G+P zone is still in C+I zone
-  IF (NFPBLX<=NFPBWX.OR.NFPBLY<=NFPBWY) THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='(''ERROR : NFPBWX > NFPBLX and/or NFPBWY > NFPBLY'')') 
-    WRITE(NULERR,*) CL
-  ENDIF
-  ! check what ?
-  IF (NFPBUX>NFPLUX-NFPBWX.OR.NFPBUY>NFPGUX-NFPBWY) THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='(''ERROR : NFPBUX > NFPLUX-NFPBWX and/or NFPBUY > NFPGUX-NFPBWY'')')
-    WRITE(NULERR,*) CL
-  ENDIF
-  ! check if technical E-zone (E) is smaller than the scientific E-zone (W)
-  IF (NFPBWX<NFPBEX .OR. NFPBWY<NFPBEY ) THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='(''ERROR : NFPBWX<NFPBEX or NFPBWY<NFPBEY'')')
-    WRITE(NULERR,*) CL
-  ENDIF
-  ! check if remainder of E-zone (W-E) can be divided into left and right zones
-  IF (MODULO(NFPBWX-NFPBEX,2) /= 0 .OR. MODULO(NFPBWY-NFPBEY,2) /=0 ) THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='(''ERROR : NFPBWX-NFPBEX and NFPBWY-NFPBEY should be even numbers'')')
-    WRITE(NULERR,*) CL
-  ENDIF
 ENDIF
 
 !*       4. PRINT OUT FINAL VALUES

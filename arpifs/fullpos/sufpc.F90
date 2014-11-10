@@ -70,6 +70,7 @@ SUBROUTINE SUFPC(CDPATH)
 !      R. El Khatib 17-Apr-2014 Split to sufpc + sufp_ctl
 !      R. El Khatib 16-May-2014 Fix the value of NFITI
 !      R. El Khatib 27-Jun-2014 Disable LRAW_BIPER=.T. (does not work properly)
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -90,7 +91,7 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM    ,&
  & NRFP3S   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,NFPPHY   ,&
  & NFP3DFS  ,NFP3DFP  ,NFP3DFH  ,NFP3DFT  ,NFP3DFV  ,NFP3DFI ,NFP3DFF  ,&
  & NFPCFU   ,NFPXFU   ,NFP3P    ,NFP3H    ,NFP3TH   ,NFP3I    ,NFP3F   ,&
- & NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPCLI   ,LAGGED_BIPER,LRAW_BIPER     ,&
+ & NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPCLI   ,LRAW_BIPER     ,&
  & FPBL     ,LFPLOSP  ,NFPMASK  ,&
  & RFPCORR  ,RFPVCAP  ,NFITP    ,NFITI    ,NFITH    ,NFITS   ,NFITF    ,&
  & NFITT    ,NFITV    ,LFPQ     ,LPUTZS   ,LFPCAPEX ,&
@@ -104,7 +105,6 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM    ,&
 USE YOMCST   , ONLY : RG
 USE YOMCT0   , ONLY : LECMWF   ,CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS, LARPEGEF
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFA    , ONLY : NVGRIB
 
 !     ------------------------------------------------------------------
@@ -263,14 +263,6 @@ IF (NFPOS==1) THEN
   NFITS=1
   NFITH=0
   NFITF=0
-ELSEIF(NFPOS/10==92) THEN
-  NFITP=1
-  NFITT=1
-  NFITV=1
-  NFITI=1
-  NFITS=1
-  NFITH=1
-  NFITF=1
 ELSE
   NFITP=2
   NFITT=2
@@ -340,7 +332,6 @@ FPRHMIN=0.0_JPRB
 
 LCRITSNOWTEMP=.TRUE.
 
-LAGGED_BIPER=.FALSE.
 LRAW_BIPER=.FALSE.
 LFPPACKING=LARPEGEF
 
@@ -419,8 +410,6 @@ DO JJ=1, JPOSXFU
   C1FPXFU(16*(JJ-1)+1:16*JJ) = CFPXFU(JJ)(1:16)
 ENDDO
 
-NFPCT0=1
-
 ! NFIT* validity
 IF (NFPOS==1) THEN
 ! Spectral fit for terrain-following levels on model geometry is excluded ; => reset to 0 if not 2 :
@@ -439,7 +428,7 @@ ELSEIF (NFPOS==2) THEN
   IF (NFITF /= 0) NFITF=2
 ENDIF
 
-NFPBOYD=MAX(MIN(NFPBOYD,1),-1)
+NFPBOYD=MAX(MIN(NFPBOYD,1),0)
 
 IF (NFPBOYD==1) LRAW_BIPER=.TRUE.
 
@@ -642,9 +631,7 @@ IF(LTRACEFP) THEN
    & ,'' LFPRH100 = '',L2,'' RFPCSAB = '',F9.6,'' RFPCD2  = '',F9.4 &
    & ,'' FPBL = '',F9.2,'' RFPCORR = '',F9.2)')&
    & LFPQ, LFPLOSP, LFPRH100,RFPCSAB,RFPCD2,FPBL, RFPCORR
-   IF (LAGGED_BIPER)  THEN
-     WRITE(UNIT=NULOUT,FMT='('' WARNING : LAGGED_BIPER HAS BEEN SET TO '',L2)') LAGGED_BIPER
-   ELSEIF (.NOT.LRAW_BIPER) THEN
+   IF (.NOT.LRAW_BIPER) THEN
      WRITE(UNIT=NULOUT,FMT='('' WARNING : LRAW_BIPER HAS BEEN CHANGED TO '', L2)') LRAW_BIPER
    ENDIF
   WRITE(UNIT=NULOUT,FMT='('' NFPDOM = '',I2,'' NFP3DF = '',I2 &

@@ -48,8 +48,9 @@ SUBROUTINE SUPHMF(KULOUT)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 04-11-16 Y. Seity : call suphmnh for AROME physics
 !      R. Zaaboul 28-Feb-2006: call suparar, suphmpa and suphmse (ex suphmnh)
-!      Y. Seity 06-07-10: nfpsurfex and lfpart2 in call suphmse (prepsurfex)  
+!      Y. Seity 06-07-10: nfpsurfex in call suphmse (prepsurfex)  
 !      E . Bazile 06-09-01 : call to suphmpa if LCVPPKF for ARPEGE/ALADIN.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 !*       1.    Call routines for specific physics' commons setup.
@@ -60,7 +61,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : LSOLV, LCVPPKF, LEDKF
 USE YOMARPHY , ONLY : LMPA, LMSE
-USE YOMCT0   , ONLY : LFPART2
 USE YOMFPC   , ONLY : NFPSURFEX
 
 IMPLICIT NONE
@@ -93,7 +93,7 @@ CALL SUCAPE(KULOUT)
 ! setup for AROME physics and SURFEX
 CALL SUPARAR(KULOUT)
 IF (LMPA.OR.LCVPPKF.OR.LEDKF) CALL SUPHMPA(KULOUT)
-IF (LMSE.AND.NFPSURFEX==0.AND.(.NOT.LFPART2)) CALL SUPHMSE(KULOUT)
+IF (LMSE.AND.NFPSURFEX==0) CALL SUPHMSE(KULOUT)
 
 !     ------------------------------------------------------------------
 

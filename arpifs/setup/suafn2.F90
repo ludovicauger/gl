@@ -92,6 +92,7 @@ SUBROUTINE SUAFN2
 !        JJMorcrette 20130730 15-variable aerosol model + oceanic DMS
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 09-Aug-2013 Bugfix
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -101,7 +102,7 @@ USE PARFPOS  , ONLY : JPOSSCVA, JPOSVX2, JPOSFSU, JPOSGHG, JPOSGRG, JPOSAERO, JP
 USE YOM_YGFL , ONLY : YGFL
 USE YOMAFN
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LNHDYN, LFPART2, NFPOS
+USE YOMCT0   , ONLY : LNHDYN, NFPOS
 USE FULLPOS_MIX, ONLY : TFP_SU, CTRL_TFP
 USE TYPE_FPDSPHYS, ONLY : GFP_SU, CTRL_GFP
 
@@ -170,7 +171,7 @@ ELSE
   CLFIS=' '
 ENDIF
 
-LLSF=.NOT.LFPART2
+LLSF=.TRUE.
 
 LL_LRCH4 = YLRCH4%LACTIVE
 LL_CH4S = YCH4S%LACTIVE

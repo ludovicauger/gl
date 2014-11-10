@@ -91,13 +91,10 @@ SAVE
 
 ! ----- variables linked to post-processing:
 ! NFPOS      : = 0   <=> Fullpos inactive
-! NFPOS      : = 1   <=> Fullpos active, standard backend post-processing
-! NFPOS      : = 2   <=> Fullpos active, configuration for model geometry changes (new style)
-! NFPOS      : = 927 <=> Fullpos active, configuration for model geometry changes (old style)
+! NFPOS      : = 1   <=> Fullpos active, standard back-end post-processing
+! NFPOS      : = 2   <=> Fullpos active, configuration for model geometry changes
 ! LECFPOS    : if .TRUE., restrict the usage of Fullpos outputs to an alternative to model ones
 ! CFPNCF     : name of Full-POS control file (pseudo-configuration 927)
-! LFPART2    : .T. = second part of interpolations for changing geometry
-!              (pseudo-configuration 927)
 ! CFDIRLST   : path of postprocessing listing file
 ! CNPPATH    : directory of postprocessing namelist files
 
@@ -345,7 +342,6 @@ LOGICAL :: LARPEGEF_RDGP_TRAJHR
 LOGICAL :: LARPEGEF_RDGP_TRAJBG
 CHARACTER (LEN = 120) ::  CNDISPP
 CHARACTER (LEN = 128) ::  CFPNCF
-LOGICAL :: LFPART2
 CHARACTER (LEN = 120) ::  CFDIRLST
 CHARACTER (LEN = 120) ::  CNPPATH
 LOGICAL :: LRETCFOU

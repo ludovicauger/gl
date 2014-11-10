@@ -56,6 +56,7 @@ SUBROUTINE SUDEFO_GFLATTR
 !      JJMorcrette   20120222  lidar simulator AEROU15
 !      JJMorcrette   20130709  AEROU17
 !      S. Malardel (Nov 2013): COMAD weights for SL interpolations
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -2804,7 +2805,7 @@ DO JGFL=1,JPPHYS
   YPHYS_NL(JGFL)%LPT = .FALSE.
   YPHYS_NL(JGFL)%LPC = .FALSE.
   YPHYS_NL(JGFL)%CNAME = 'XXXXXXXXXXXXXXX'
-  !-- AJGDB WATCH OUT: "Experimental" GRIB codes 81-88 used (but avoid 80 as used by specfitg!!!)
+  !-- AJGDB WATCH OUT: "Experimental" GRIB codes 81-88 used
   YPHYS_NL(JGFL)%IGRBCODE = GRIB_CODE_GFL_PHYS + JGFL - 1
   YPHYS_NL(JGFL)%NCOUPLING= 0
   YPHYS_NL(JGFL)%LTDIABLIN=.FALSE.

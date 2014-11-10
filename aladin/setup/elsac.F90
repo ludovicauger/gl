@@ -35,12 +35,13 @@ SUBROUTINE ELSAC
 !      A. Bogatchev 11-04-2014 phasing cy40, coherence with modidied modules
 !                              and renamed namelists and functions
 !      B. Bochenek (Oct 2013): cubic interpolation - read 3 LBC
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP  ,LOBSC1   ,LSCREEN
+USE YOMCT0   , ONLY : NCONF    ,NSTOP  ,LOBSC1   ,LSCREEN
 USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
 USE YOMINI   , ONLY : LDFI     ,LBIAS
 USE ELBC0A_MOD,ONLY : LQCPL    ,LCCPL    ,LEREADINI
@@ -110,7 +111,7 @@ ENDIF
 
 ISTEP=1
 
-IF (LECOBI.AND..NOT.LFPART2.AND.(NSTOP /= 0.OR.LDFI) ) THEN
+IF (LECOBI.AND.(NSTOP /= 0.OR.LDFI) ) THEN
   !ms  if LBIAS I have to read LBC for date & date-6h (for this in loop JFIC=0)
   IF ( LBIAS ) THEN
     IFIC=0
@@ -172,7 +173,7 @@ IF (LLREAD_INITIAL_DATA) THEN
   CALL SUEINIF(1,LLFIRST, SPA3)
   IF (NCONF == 501) LEREADINI=.FALSE.
 ENDIF
-IF (.NOT.LFPART2 .AND. LOBSC1 .AND. .NOT. LSCREEN) CALL UPSPEC
+IF (LOBSC1 .AND. .NOT. LSCREEN) CALL UPSPEC
 
 !*        4.1 Blending initial state with waves from ALBC000 file
 !             This can only happen for conf 701 = Canari
@@ -251,7 +252,7 @@ ENDIF ! LSMIXBC
 
 !*         4.2 Initialisation of initial conditions (DFI):
 
-IF (LDFI.AND..NOT.LFPART2) CALL DFI
+IF (LDFI) CALL DFI
 
 !----------------------------------------------------------------------
 !*    5. Restore coupling values needed for classical temporal loop

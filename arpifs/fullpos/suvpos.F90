@@ -71,6 +71,7 @@ SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib : 07-Jul-2014 remove exception on filtering U,V,Psi,Khi for PV surfaces
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -82,7 +83,7 @@ USE YOMAFN   , ONLY : TFP_DYNDS ,TFP_PSI  ,TFP_KHI  ,&
  & TFP_SMC  ,TFP_ASMC
 USE YOMFPC   , ONLY : NFPDOM   ,NFPXLEV  ,LTRACEFP
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
-USE YOMCT0   , ONLY : NFPOS    ,LFPART2
+USE YOMCT0   , ONLY : NFPOS
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMMP0   , ONLY : MYSETV   ,NPRTRV
 USE YOMFPF   , ONLY : LFPFIL
@@ -130,7 +131,7 @@ ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVPOS',0,ZHOOK_HANDLE)
 
 CALL SUFPFIT(CDCONF,IFIT,ISFPPLEV)
-LLSPECTRAL = (NFPOS==2 .OR. LFPART2)
+LLSPECTRAL = (NFPOS==2)
 LLOWPASS=ANY(LFPFIL(:))
 
 QFPTYPE%LL(:)=.FALSE.

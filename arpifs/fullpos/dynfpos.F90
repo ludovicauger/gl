@@ -49,6 +49,7 @@ SUBROUTINE DYNFPOS
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !    R. El Khatib : 27-May-2013 Compute matrixes in the setup
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,7 +60,7 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB  ,NFPSPD   ,NFPDYNB  ,NAFPOS   , &
  & NFPSPB  ,NFPGT0B  ,NFPSCA   ,NFPVEC   ,NFPSCAG  ,NFPVECG  , &
  & NFPIVEC ,NFPISCA  ,NFPIVECG ,NFPISCAG ,NFPUVMN
-USE YOMCT0   , ONLY : LALLOPR  ,LFPART2  ,NFPOS  ,LOPDIS
+USE YOMCT0   , ONLY : LALLOPR  ,LOPDIS
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMPFPB  , ONLY : GFPBUF   ,GFPBUF_DEP
 USE YOMFPG   , ONLY : LHPOS    ,NFPDISTRIB
@@ -98,13 +99,8 @@ IF (LHOOK) CALL DR_HOOK('DYNFPOS',0,ZHOOK_HANDLE)
 !*       1. FIND SCANS TO PERFORM
 !           ---------------------
 
-IF ((NFPOS/10 == 92).AND..NOT.LFPART2) THEN
-  IST=0
-  IEN=0
-ELSE
-  IST=1
-  IEN=7
-ENDIF
+IST=1
+IEN=7
 
 !*       2. LOOP ON SCANS
 !           -------------

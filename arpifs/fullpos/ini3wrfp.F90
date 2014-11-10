@@ -20,10 +20,9 @@ SUBROUTINE INI3WRFP(KFPCT0,CDFPFN,CDLEC,KUNIT,KBARP,LDOPEN,KDATEF)
 !            CDLEC  : file framework
 !            KUNIT  : logical unit number of output files
 !            KBARP  : expected number of fields to be written out
-!            KFPCT0 : Kind of call to CNT0 => kind of file to set up
-!                     0 or 1  => Output post-processing file
-!                     -1      => Intermediate post-processing file "PX"
+!            KFPCT0 : kind of file to set up
 !                     -9  => output climatology
+!                     absent or other values : regular pp file
 !            LDOPEN : .TRUE. if the file is not already opened
 
 !        IMPLICIT ARGUMENTS
@@ -58,6 +57,7 @@ SUBROUTINE INI3WRFP(KFPCT0,CDFPFN,CDLEC,KUNIT,KBARP,LDOPEN,KDATEF)
 !    R. El Khatib : 10-Aug-2012 Replace cfpfmt
 !    P. Marguinaud: 11-Sep-2012 Fix uninitalized variable
 !    P. Marguinaud: 10-Oct-2013 Make all arguments optional
+!    R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -68,10 +68,10 @@ USE YOMLUN   , ONLY : NPPPSH   ,NULFP01  ,NULFP02  ,&
  & NULFP13 ,NULFP14  ,NULFP15  
 USE PARFPOS  , ONLY : JPOSDOM
 USE YOMFPC   , ONLY : NFPDOM   ,CFPDOM, L_READ_MODEL_DATE
-USE YOMCT0   , ONLY : NFPOS    ,LFPART2, N3DINI
+USE YOMCT0   , ONLY : N3DINI
 USE YOMDYN   , ONLY : YRDYN
 USE YOMCT3   , ONLY : NSTEP
-USE YOMOPH   , ONLY : CFNPL    ,LINC     ,NTIMEFMT
+USE YOMOPH   , ONLY : LINC     ,NTIMEFMT
 USE YOMFPOP  , ONLY : CFPFN    ,CFPCA
 USE YOM4FPOS , ONLY : NFPOSPHY
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
@@ -157,11 +157,7 @@ WRITE(CLINC_SS,'(":",I2.2)') IINC_SS
 
 !*    1. Set file unit numbers & names
 
-IF (IFPCT0 == -1) THEN
-  IF (PRESENT (KUNIT)) KUNIT (1)=NPPPSH
-  IF (PRESENT (CDFPFN)) CDFPFN(1)=CFNPL
-  IF (PRESENT (CDLEC)) CDLEC (1)=CFPCA(1)
-ELSEIF (IFPCT0 == 0.OR.IFPCT0 == 1) THEN
+IF (IFPCT0 /= -9) THEN
   DO JD=1,NFPDOM
     ILEN=INDEX(CFPFN(JD),' ')-1
     IF (PRESENT (CDFPFN)) CDFPFN(JD)=CFPFN(JD)(1:ILEN)//'+'//CLINC_HH
@@ -179,15 +175,13 @@ ELSEIF (IFPCT0 == 0.OR.IFPCT0 == 1) THEN
       END SELECT
     ENDIF
   ENDDO
-ELSEIF (IFPCT0 == -9) THEN
+ELSE
   DO JD=1,NFPDOM
     ILEN=INDEX(CFPDOM(JD)//' ',' ')-1
     IF (PRESENT (CDFPFN)) CDFPFN(JD)='const.clim.'//CFPDOM(JD)(1:ILEN)
     IF (PRESENT (KUNIT)) KUNIT (JD)=IULFP(JD)
     IF (PRESENT (CDLEC)) CDLEC (JD)='CLIM.'//CFPDOM(JD)
   ENDDO
-ELSE
-  CALL ABOR1('INI3WRFP : INTERNAL ERROR ON IFPCT0')
 ENDIF
 
 !*    2. Granularity factor
@@ -207,11 +201,7 @@ ENDIF
 !*    3. Miscellaneous
 
 IF (PRESENT (KBARP)) THEN
-  IF (NFPOS==2 .OR. LFPART2) THEN
-    KBARP = NFPSPBG+NDYNFPL+NFPOSPHY
-  ELSE
-    KBARP = NDYNFPL+NFPOSPHY
-  ENDIF
+  KBARP = NFPSPBG+NDYNFPL+NFPOSPHY
 ENDIF
 
 IF (PRESENT (KDATEF)) THEN

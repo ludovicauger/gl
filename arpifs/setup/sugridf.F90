@@ -27,7 +27,6 @@ USE YOMDYNCORE, ONLY: LAQUA
 !               KFILE = 1 the CFNGSH file is read
 !               KFILE = 2 the CFNRF  file is read
 !               KFILE = 4 the CFNGG  file is read
-!               KFILE = 5 the CFNPL  file is read
 !               KFILE = 6 a climat. file is read
 !               KFILE = 8 the CFANS  file is read
 !        PSPOR
@@ -65,6 +64,7 @@ USE YOMDYNCORE, ONLY: LAQUA
 !      R. El Khatib  26-Nov-2008  Cleaning
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ----------------------------------------------------------------------
 
 IMPLICIT NONE

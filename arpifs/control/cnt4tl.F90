@@ -60,6 +60,7 @@ SUBROUTINE CNT4TL
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   K. Yessad (Feb 2012): various contributions.
 !   F. Vana  28-Nov-2013 : Redesigned trajectory handling.
+!   R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      -----------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -68,7 +69,7 @@ USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIMU, NSIM4D, NFRREF, NFRANA, NFRGRA, NSIM4DL, &
  & LTWINC, LTWANA, LJCDFI, LTRREF, LMODERR, LFCOBSTEST
-USE YOMCT0   , ONLY : LFPART2, LNHDYN, NCONF, NSTOP, NFRPOS, NFRISP, &
+USE YOMCT0   , ONLY : LNHDYN, NCONF, NSTOP, NFRPOS, NFRISP, &
  & NFRHIS, NFRSFXHIS, NFRGDI, NFRSDI, NFRDHFG, NFRDHFZ, NFRDHFD, &
  & NFRDHP, NPRINTLEV, NFRMASSCON, LFDBOP, LTWOTL, LOBS, LELAM, LECMWF
 USE YOMCT2   , ONLY : NSTAR2, NSTOP2
@@ -357,7 +358,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
   ELSE
 
     ! * SI scheme:
-    IF (NSTOP > 0 .AND. .NOT.LFPART2) THEN
+    IF (NSTOP > 0) THEN
       IF (LNHDYN) THEN
         CALL SUNHSI(NULOUT,.FALSE.)
       ELSE

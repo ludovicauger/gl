@@ -48,6 +48,7 @@ SUBROUTINE SUFPOPH
 !      R. El Khatib : IFPMEN computation moved here
 !      R. El Khatib : 05-Sep-2012 New E-zone management
 !      R. El Khatib 27-Sep-2013 Boyd window in frame
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928 + remove sunmen
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,17 +57,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : CNMEXP   ,LARPEGEF ,LELAM
 USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPDOM   ,NFPDOM   ,&
- & LTRACEFP  , NFPBOYD
+ & LTRACEFP
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,&
  & RLONW    ,RLONE    ,NFPLUX   ,NFPGUX   ,RLATC    ,RLONC   ,&
- & RDELX    ,RDELY    ,NFPBWX   ,NFPBWY   ,NFPBLX   ,NFPBLY  ,&
- & NFPBUX   ,NFPBUY   ,NFPBEX   ,NFPBEY   ,NFPBZONL ,NFPBZONG
+ & RDELX    ,RDELY    ,NFPBWX   ,NFPBWY   ,NFPBZONL ,NFPBZONG
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,&
- & NFPLEV   ,FPNLGINC ,NFPHTYP ,&
- & NFPTTYP  ,NMFPMAX  ,&
- & FPMUCEN  ,FPLOCEN  ,FPSTRET  ,&
- & FPLX     ,FPLY     ,FPLON0   ,&
- & FPLAT0   ,FPRPK    ,LFPMAP   ,LFPMRT  
+ & NFPLEV   ,NFPTTYP  ,NMFPMAX  ,FPMUCEN  ,FPLOCEN  ,FPSTRET  ,&
+ & FPLX     ,FPLY     ,FPLON0   ,FPLAT0   ,FPRPK    ,LFPMAP   ,LFPMRT  
 USE YOMFPOP  , ONLY : CFPFN    ,CFPCA
 USE YOMCST   , ONLY : RPI
 USE YOMVERT  , ONLY : YRVAB
@@ -94,7 +91,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sueframe.intfb.h"
 #include "sufpgrib.intfb.h"
 #include "suframe.intfb.h"
-#include "sunmen.intfb.h"
 #include "eggx_n.h"
 #include "trans_inq.h"
 
@@ -105,12 +101,11 @@ IF (LHOOK) CALL DR_HOOK('SUFPOPH',0,ZHOOK_HANDLE)
 !           --------------------------------------------
 
 IF (CFPFMT == 'GAUSS' .OR.(CFPFMT == 'MODEL' .AND. .NOT.LELAM))THEN
-  CALL TRANS_INQ(KRESOL=NFPRESOL(1),PMU=ZFPMU)
+  CALL TRANS_INQ(KRESOL=NFPRESOL(1),PMU=ZFPMU,KNMENG=IFPMEN)
   IF (CFPFMT == 'GAUSS') THEN
     DO JGL = 1, NLAT(1)
       ZSQM2(JGL) = SQRT(1.0_JPRB-ZFPMU(JGL)*ZFPMU(JGL))
     ENDDO
-    CALL SUNMEN(NFPMAX(1),NFPHTYP,NLAT(1),NFPRGRI,ZSQM2,1,NLAT(1),IFPMEN,FPNLGINC)
   ELSEIF (CFPFMT == 'MODEL') THEN
     DO JGL = 1,NLAT(1)
       IFPMEN(JGL) = NMENG(JGL)
@@ -130,11 +125,7 @@ ENDIF
 ILENPR=INDEX(CFPDIR,' ')-1
 DO J=1, NFPDOM
   CFPFN(J)=CFPDIR(1:ILENPR)//CNMEXP(1:4)//CFPDOM(J)
-  IF (NFPBOYD == -1) THEN
-    WRITE(UNIT=CFPCA(J),FMT='(''CADRE.BOYD.#'',I2.2)') J
-  ELSE
-    WRITE(UNIT=CFPCA(J),FMT='(''CADRE.SORTIE.#'',I2.2)') J
-  ENDIF
+  WRITE(UNIT=CFPCA(J),FMT='(''CADRE.SORTIE.#'',I2.2)') J
 ENDDO
 
 IF (LARPEGEF) THEN
@@ -178,22 +169,12 @@ IF (LARPEGEF) THEN
     ENDIF
     IBZONL=MIN(NFPBZONL,(NFPLUX-1)/2)
     IBZONG=MIN(NFPBZONG,(NFPGUX-1)/2)
-    IF (NFPBOYD == -1) THEN
-!     The center of domain should have been properly computed in sufpg2
-      ILON=NFPBUX-NFPBLX+NFPBWX+1
-      ILAT=NFPBUY-NFPBLY+NFPBWY+1
-      ILUX=ILON-NFPBEX
-      IGUX=ILAT-NFPBEY
-      IBWX=(NFPBWX-NFPBEX)/2
-      IBWY=(NFPBWY-NFPBEY)/2
-    ELSE
-      ILON=NLON(1)
-      ILAT=NLAT(1)
-      ILUX=NFPLUX
-      IGUX=NFPGUX
-      IBWX=NFPBWX
-      IBWY=NFPBWY
-    ENDIF
+    ILON=NLON(1)
+    ILAT=NLAT(1)
+    ILUX=NFPLUX
+    IGUX=NFPGUX
+    IBWX=NFPBWX
+    IBWY=NFPBWY
     CALL SUEFRAME(CFPCA(1),LFPMAP,NMFPMAX,NFPMAX(1),ILAT,ILON,&
      & LLGARD,LLFPMRT,&
      & ZLON0,ZLAT0,ZLONC,ZLATC,RDELX(1),RDELY(1),&

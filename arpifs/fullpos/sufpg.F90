@@ -47,15 +47,15 @@ SUBROUTINE SUFPG()
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE PARDIM   , ONLY : JPMXLE
-USE YOMCT0   , ONLY : LECMWF   ,NPRINTLEV,LELAM    ,NFPOS, LFPART2
+USE YOMCT0   , ONLY : LECMWF   ,NPRINTLEV,LELAM    ,NFPOS
 USE YOMMP0   , ONLY : LOUTPUT  ,NPROC
-USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,NFP3S    ,NFPCLI ,&
@@ -63,8 +63,7 @@ USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,NFP3S    ,NFPCLI ,
  & NFPBOYD
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLONC    ,RLATC    ,NFPLUX   ,&
  & NFPGUX   ,RLONW    ,RLONE    ,RLATS    ,RLATN   ,RDELX    ,RDELY    ,&
- & NFPSIZEG ,NFPBWX   ,NFPBWY   ,NFPBLX   ,NFPBLY   ,NFPBUX   ,NFPBUY  ,&
- & NFPBEX, NFPBEY
+ & NFPSIZEG ,NFPBWX   ,NFPBWY
 USE YOMFPG   , ONLY :  NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,LFPNEWGRID,&
  & NFPLEV   ,NFPHTYP  ,NFPTTYP  ,NMFPMAX  ,FPMUCEN  ,FPLOCEN  ,LFPNEWSPEC,&
  & FPSTRET  ,FPLX     ,FPLY     ,FPLON0   ,FPLAT0   ,FPRPK    ,FPNLGINC ,&
@@ -83,7 +82,7 @@ IMPLICIT NONE
 !-----------------------------------------------------------------------
 
 CHARACTER (LEN = 39) :: CL
-INTEGER(KIND=JPIM) :: IERR, J, JGL, JLEV, IEGP, ILON, ILAT
+INTEGER(KIND=JPIM) :: IERR, J, JGL, JLEV, IEGP
 LOGICAL :: LLESAME
 LOGICAL :: LLFPTRANS ! .TRUE. if output spectral transforms should take place
 REAL(KIND=JPRB) :: Z, Z1, Z2, ZEPS, ZNFMAX, ZNFPMAX, ZRDTODG
@@ -195,15 +194,10 @@ IF (.NOT.LELAM) THEN
     ENDDO
     FPNLGINC = 1._JPRB
 
-    IF (NFPBOYD == -1) THEN
-      NFPMAX(1) = (NFPBUY-NFPBLY+1)/2 ! linear truncation as default
-      NMFPMAX   = (NFPBUX-NFPBLX+1)/2 ! linear truncation as default
-    ELSE
-      Z1=(REAL(NLAT(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
-      Z2=(REAL(NLON(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
-      NFPMAX(1) = INT(Z1)
-      NMFPMAX   = INT(Z2)
-    ENDIF
+    Z1=(REAL(NLAT(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
+    Z2=(REAL(NLON(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
+    NFPMAX(1) = INT(Z1)
+    NMFPMAX   = INT(Z2)
 
     FPLX = RDELX(1)*REAL(NLON(1),JPRB)
     FPLY = RDELY(1)*REAL(NLAT(1),JPRB)
@@ -287,15 +281,10 @@ ELSE
     ENDDO
     FPNLGINC = 1._JPRB
 
-    IF (NFPBOYD == -1) THEN
-      NFPMAX(1) = (NFPBUY-NFPBLY+1)/2 ! linear truncation as default
-      NMFPMAX   = (NFPBUX-NFPBLX+1)/2 ! linear truncation as default
-    ELSE
-      Z1=(REAL(NLAT(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
-      Z2=(REAL(NLON(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
-      NFPMAX(1) = INT(Z1)
-      NMFPMAX   = INT(Z2)
-    ENDIF
+    Z1=(REAL(NLAT(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
+    Z2=(REAL(NLON(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
+    NFPMAX(1) = INT(Z1)
+    NMFPMAX   = INT(Z2)
 
 
     FPLON0=ELON0*ZRDTODG
@@ -326,14 +315,6 @@ ENDIF
 !*       3. CHECK VALUES
 !           ------------
 
-IF (NFPCT0 < 0) THEN     ! horizontal interpolations only
-  NFPLEV = NFLEVG
-  DO JLEV = 0,NFLEVG
-    FPVALH(JLEV) = YRVAB%VAH(JLEV)
-    FPVBH (JLEV) = YRVAB%VBH(JLEV)
-  ENDDO
-ENDIF
-
 LFPOSVER=(NFPLEV == NFLEVG) &
  & .AND.(MAXVAL(ABS(FPVALH(0:NFLEVG)-YRVAB%VAH(0:NFLEVG)))<ZEPS) &
  & .AND.(MAXVAL(ABS(FPVBH(0:NFLEVG)-YRVAB%VBH(0:NFLEVG)))<ZEPS)
@@ -348,7 +329,7 @@ IF (CFPFMT == 'MODEL'.AND..NOT.LELAM) THEN
   DO JGL = 1,NDGLG
     NFPRGRI(JGL) = NLOENG(JGL)
   ENDDO
-  IF (.NOT.LFPART2) FPNLGINC = 999._JPRB
+  FPNLGINC = 999._JPRB
   NFPMAX(1) = NSMAX
   NMFPMAX   = 1
 
@@ -403,7 +384,7 @@ ELSEIF (CFPFMT == 'MODEL'.AND.LELAM) THEN
   DO JGL = 1,NLAT(1)
     NFPRGRI(JGL) = NLON(1)
   ENDDO
-  IF (.NOT.LFPART2) FPNLGINC = 999._JPRB
+  FPNLGINC = 999._JPRB
 
   NFPMAX(1) = NSMAX
   NMFPMAX   = NMSMAX
@@ -580,29 +561,16 @@ ENDIF
 LLESAME=LELAM.AND.(.NOT.LFPNEWGRID).AND.(NLON(1) == NDLON).AND.(NLAT(1) == NDGLG)
 
 ! Actual number of points in the extension zone
-IF (NFPBOYD == -1) THEN
-  ILON=NFPBUX-NFPBLX+NFPBWX+1
-  ILAT=NFPBUY-NFPBLY+NFPBWY+1
-  IEGP=ILON*ILAT-(ILON-NFPBEX)*(ILAT-NFPBEY)
-ELSE
-  IEGP=NLAT(1)*NLON(1)-NFPLUX*NFPGUX
-ENDIF
+IEGP=NLAT(1)*NLON(1)-NFPLUX*NFPGUX
 LFPEZO=(CFPFMT == 'LELAM').AND.(IEGP > 0).AND..NOT.LLESAME
 
 IF (CFPFMT=='MODEL') THEN
   LFPNEWSPEC=.FALSE.
 ELSE
 ! Test on latitudes, longitudes to check the linearity of the grid.
-  IF (NFPBOYD == -1) THEN
-    LFPNEWSPEC=(NFPMAX(1) /= NSMAX .OR. (NFPBUX-NFPBLX+NFPBWX+1) /= NDLON)
-    IF (LELAM) THEN
-      LFPNEWSPEC=LFPNEWSPEC .OR. (NMFPMAX /= NMSMAX .OR. (NFPBUY-NFPBLY+NFPBWY+1) /= NDGLG)
-    ENDIF
-  ELSE
-    LFPNEWSPEC=(NFPMAX(1) /= NSMAX .OR. NLON(1) /= NDLON)
-    IF (LELAM) THEN
-      LFPNEWSPEC=LFPNEWSPEC .OR. (NMFPMAX /= NMSMAX .OR. NLAT(1) /= NDGLG)
-    ENDIF
+  LFPNEWSPEC=(NFPMAX(1) /= NSMAX .OR. NLON(1) /= NDLON)
+  IF (LELAM) THEN
+    LFPNEWSPEC=LFPNEWSPEC .OR. (NMFPMAX /= NMSMAX .OR. NLAT(1) /= NDGLG)
   ENDIF
 ENDIF
 
@@ -610,11 +578,9 @@ LHPOS=LFPNEWGRID.OR.LFPEZO
 ! Unfortunately, for now climatology is supported only through the horizontal
 ! interpolations mechanizm, so we should extend the activation of lhpos :
 LHPOS=LHPOS.OR.(NFPCLI>0)
-! Should only the truncation change, the lhpos could remain .false. But this
-! mean going to apache via pos, which is what we currently do in nfpos=927 under
-! the condition lfpart2. For now, lfpart2 is not yet replaced by a more flexible
-! code in pos/vpos, therefore we force lhpos=true (though the mechanism already
-! works for surface-independent post-processing) :
+! Should only the truncation change, then lhpos could remain .false. But this
+! mean going to apache via pos which is not yet re-coded. For now therefore we force lhpos=true
+!(though the mechanism already works for surface-independent post-processing) :
 LHPOS=LHPOS.OR.(NFPOS==2 .AND. LFPNEWSPEC)
 ! Alas again, if nfpos=1 there is no mechanism yet to transfer the output arrays from
 ! pos.f90 (gpp, hfpbuf) directly to the input arrays for fullpos I/Os (hfpbuf)
@@ -639,10 +605,7 @@ DO J=1, NFPDOM
     NFPSIZEG(J)=NLAT(J)*NLON(J)
   ENDIF
   NFPRGPG=NFPRGPG+NFPSIZEG(J)
-  IF (NFPBOYD == -1) THEN
-!   Old-stype management : window is included in output domain
-    NFPRGPG_DEP=NFPRGPG
-  ELSEIF(NFPBOYD == 1) THEN
+  IF(NFPBOYD == 1) THEN
     NFPRGPG_DEP=NFPRGPG_DEP+(NFPLUX+2*NFPBWX+2*(NLON(J)-NFPLUX))*(NFPGUX+2*NFPBWY+2*(NLAT(J)-NFPGUX))
   ELSE
     NFPRGPG_DEP=NFPRGPG ! no window
@@ -666,14 +629,6 @@ ENDIF
 
 LLFPTRANS=(LFPNEWGRID.OR.LFPNEWSPEC.OR.LFPEZO) .AND. &
         & (NFITP==2 .OR. NFITT==2 .OR. NFITV==2 .OR. NFITI==2 .OR. NFITH==2 .OR. NFITS==2)
-! In the case of the configuration e928 the spectral transforms are forced
-! in order to smooth the map factor in spectral space and validate nfpos=2
-! The conf 927 is left bugged for safe validation ;-)
-! Besides, the old implementation for Boyd biperiodicization may lead to wrong fft
-! numbers for the validation against nfpos=2, so the smoothing is disabled in this case, too
-IF ((CFPFMT == 'LELAM').AND.(NFPOS==928)) THEN
-  LLFPTRANS=(NFPBOYD /= -1)
-ENDIF
 
 ! Overwrite the value of NFPDISTRIB if necessary :
 IF (LFPOSBUF) THEN
