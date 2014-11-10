@@ -149,6 +149,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE_MASTERC
 #include "sufespecg1.h"
 #include "unbiaspec.h"
 #include "gathkspec.h"
+#include "ebalfestat.h"
 
 !-----------------------------------------------------------
 
@@ -156,7 +157,7 @@ IF (LHOOK) CALL DR_HOOK('ECALCOV',0,ZHOOK_HANDLE)
 
 IF (MYPROC == 1) WRITE(NULOUT,*) '===> ECALCOV:  dkstar=',PDJKSTAR
 
-IF (MYPROC == 1) WRITE(NULOUT,*) 'calcov : computing all vertical covariance matrices'
+IF (MYPROC == 1) WRITE(NULOUT,*) 'ecalcov : computing all vertical covariance matrices'
 
 ILEVP1=NFLEV+1
 
@@ -195,7 +196,7 @@ LOOPCOV : DO JCASE=1,NCMP
 !            and deduce unbiased increments of vor,qu,divu,Tu,psu
 
   IF (MYSETW == MASTERW .AND. MYSETK == MASTERK) THEN
-    WRITE(NULOUT,*) 'calcov: reading data, case=',MYCASE(JCASE), ' by C-task ', MYSETC
+    WRITE(NULOUT,*) 'ecalcov: reading data, case=',MYCASE(JCASE), ' by C-task ', MYSETC
   ENDIF
 
   IF (NPRTRK == 1 .AND. JCASE <= NCMP_INMEM) THEN
@@ -223,20 +224,20 @@ LOOPCOV : DO JCASE=1,NCMP
     ENDIF
   ENDIF
 
-IF (MYSETW == MASTERW) THEN
-       SCV1(:,:,:,JCASE)=0.0_JPRB
-       SCQ1(:,:,:,JCASE)=0.0_JPRB
-       SCD1(:,:,:,JCASE)=0.0_JPRB
-    SCQBPB1(:,:,:,JCASE)=0.0_JPRB
-  SCQBDIVU1(:,:,:,JCASE)=0.0_JPRB
-  SCQBTPSU1(:,:,:,JCASE)=0.0_JPRB
-      SCQU1(:,:,:,JCASE)=0.0_JPRB
-      SCDU1(:,:,:,JCASE)=0.0_JPRB
-       SCT1(:,:,:,JCASE)=0.0_JPRB
-    SCTBPB1(:,:,:,JCASE)=0.0_JPRB
-  SCTBDIVU1(:,:,:,JCASE)=0.0_JPRB
-      SCTU1(:,:,:,JCASE)=0.0_JPRB
-ENDIF
+  IF (MYSETW == MASTERW) THEN
+         SCV1(:,:,:,JCASE)=0.0_JPRB
+         SCQ1(:,:,:,JCASE)=0.0_JPRB
+         SCD1(:,:,:,JCASE)=0.0_JPRB
+      SCQBPB1(:,:,:,JCASE)=0.0_JPRB
+    SCQBDIVU1(:,:,:,JCASE)=0.0_JPRB
+    SCQBTPSU1(:,:,:,JCASE)=0.0_JPRB
+        SCQU1(:,:,:,JCASE)=0.0_JPRB
+        SCDU1(:,:,:,JCASE)=0.0_JPRB
+         SCT1(:,:,:,JCASE)=0.0_JPRB
+      SCTBPB1(:,:,:,JCASE)=0.0_JPRB
+    SCTBDIVU1(:,:,:,JCASE)=0.0_JPRB
+        SCTU1(:,:,:,JCASE)=0.0_JPRB
+  ENDIF
 
 !              3. Compute jkstar-covariances of
 !                 q,div,T,Pb,vor,divb,qb
@@ -246,7 +247,7 @@ ENDIF
 ! calculating the global variance ; the zink array must take these
 ! weights into account too)
 
-  IF (MYPROC == 1) WRITE(NULOUT,*) 'calcov: summing covariances'
+  IF (MYPROC == 1) WRITE(NULOUT,*) 'ecalcov: summing covariances'
 
   IPTRM=1
   DO JM=0,NMSMAX
@@ -569,7 +570,7 @@ IF (MYSETW==MASTERW .AND. MYSETK==MASTERK .AND. MYSETC==MASTERC) THEN
 
 !           4. Diagnostic of NMC variances and balance performance
 
-WRITE(NULOUT,*) 'calcov: diagnostics:'
+WRITE(NULOUT,*) 'ecalcov: diagnostics:'
 DO JL=1,NFLEV
   ZVARV(JL)=SUM(SCV(JL,JL,0:NSMAX))
   ZVARQ(JL)=SUM(SCQ(JL,JL,0:NSMAX))
@@ -602,14 +603,14 @@ WRITE(NULOUT,*) '       Vor          Q          Qu  '//                    &
         & '    Div          Divu  '//                                &
         & '    T          Tu  ' 
 DO JL=1,NFLEV
-  WRITE(*,'(I3.3,7(1X,G10.4))') JL,ZVARV(JL),ZVARQ(JL),           &
+  WRITE(NULOUT,'(I3.3,7(1X,G10.4))') JL,ZVARV(JL),ZVARQ(JL),           &
           & ZVARQU(JL),ZVARD(JL),                                    &
           & ZVARDU(JL),ZVART(JL),ZVARTU(JL) 
 ENDDO
 WRITE(NULOUT,*) ' vertical distribution of unexplained var ratio :'
 WRITE(NULOUT,*) '   Qu/Q           Divu/Div        Tu/T   '
 DO JL=1,NFLEV
-  WRITE(*,'(I3.3,3(1X,G11.4))') JL,                               &
+  WRITE(NULOUT,'(I3.3,3(1X,G11.4))') JL,                               &
                               & ZVARQU(JL)/(ZVARQ(JL)+TINY(ZZZ)),    &
                               & ZVARDU(JL)/(ZVARD(JL)+TINY(ZZZ)),    &
                               & ZVARTU(JL)/(ZVART(JL)+TINY(ZZZ)) 
@@ -695,7 +696,7 @@ DO JLOG=0,KLOGMAX
 ENDDO
 
 
-WRITE(NULOUT,*) 'calcov:   write ratio of q variance explained by Pb'
+WRITE(NULOUT,*) 'ecalcov:   write ratio of q variance explained by Pb'
 OPEN(27,FILE='explq_pb.xy')
 WRITE(27,*) KLOGMAX+1,NFLEV,PPL/4.0_JPRB,1,                          &
             & PPL/(4.*EXP(KLOGMAX/10.0_JPRB)),NFLEV 
@@ -707,7 +708,7 @@ DO JJ=1,NFLEV
 ENDDO
 CLOSE(27)
 
-WRITE(NULOUT,*) 'calcov:   write ratio of q variance explained by divu'
+WRITE(NULOUT,*) 'ecalcov:   write ratio of q variance explained by divu'
 OPEN(27,FILE='explq_divu.xy')
 WRITE(27,*) KLOGMAX+1,NFLEV,PPL/4.0_JPRB,1,                          &
             & PPL/(4.0_JPRB*EXP(KLOGMAX/10.0_JPRB)),NFLEV 
@@ -719,7 +720,7 @@ DO JJ=1,NFLEV
 ENDDO
 CLOSE(27)
 
-WRITE(NULOUT,*) 'calcov:   write ratio of q variance explained by tpsu'
+WRITE(NULOUT,*) 'ecalcov:   write ratio of q variance explained by tpsu'
 OPEN(27,FILE='explq_tpsu.xy')
 WRITE(27,*) KLOGMAX+1,NFLEV,PPL/4.0_JPRB,1,                          &
             & PPL/(4.0_JPRB*EXP(KLOGMAX/10.0_JPRB)),NFLEV 
@@ -731,7 +732,7 @@ DO JJ=1,NFLEV
 ENDDO
 CLOSE(27)
 
-WRITE(NULOUT,*) 'calcov:   write mean spectral pofiles of ratios of',      &
+WRITE(NULOUT,*) 'ecalcov:   write mean spectral pofiles of ratios of',      &
         & ' q variance explained by different predictors' 
 OPEN(27,FILE='explq_wave.y')
 WRITE(27,*) ' '' Horizontal scale (km) '',''Ratios'' '
@@ -747,7 +748,7 @@ DO JLOG=0,KLOGMAX
 ENDDO
 CLOSE(27)
 
-WRITE(NULOUT,*) 'calcov:   write mean vertical pofiles of ratios of',      &
+WRITE(NULOUT,*) 'ecalcov:   write mean vertical pofiles of ratios of',      &
         & ' q variance explained by different predictors' 
 OPEN(27,FILE='explq_lev.y')
 WRITE(27,*) ' ''q - Model level'',''Ratios'' '
@@ -762,7 +763,7 @@ DO JJ=1,NFLEV
 ENDDO
 CLOSE(27)
 
-WRITE(NULOUT,*) 'calcov:   write ratio of tps variance explained by Pb'
+WRITE(NULOUT,*) 'ecalcov:   write ratio of tps variance explained by Pb'
 OPEN(27,FILE='expltps_pb.xy')
 WRITE(27,*) KLOGMAX+1,NFLEV+1,PPL/4.0_JPRB,1,                        &
             & PPL/(4.0_JPRB*EXP(KLOGMAX/10.0_JPRB)),NFLEV+1 
@@ -774,7 +775,7 @@ DO JJ=1,NFLEV+1
 ENDDO
 CLOSE(27)
 
-WRITE(NULOUT,*) 'calcov:   write ratio of tps variance explained by divu'
+WRITE(NULOUT,*) 'ecalcov:   write ratio of tps variance explained by divu'
 OPEN(27,FILE='expltps_divu.xy')
 WRITE(27,*) KLOGMAX+1,NFLEV+1,PPL/4.0_JPRB,1,                        &
             & PPL/(4.0_JPRB*EXP(KLOGMAX/10.0_JPRB)),NFLEV+1 
@@ -787,7 +788,7 @@ ENDDO
 CLOSE(27)
 
 
-WRITE(NULOUT,*) 'calcov:   write mean spectral pofiles of ratios of',      &
+WRITE(NULOUT,*) 'ecalcov:   write mean spectral pofiles of ratios of',      &
         & ' t variance explained by different predictors' 
 OPEN(27,FILE='explt_wave.y')
 WRITE(27,*) ' '' Horizontal scale (km) '',''Ratios'' '
@@ -801,7 +802,7 @@ DO JLOG=0,KLOGMAX
 ENDDO
 CLOSE(27)
 
-WRITE(NULOUT,*) 'calcov:   write mean spectral pofiles of ratios of',      &
+WRITE(NULOUT,*) 'ecalcov:   write mean spectral pofiles of ratios of',      &
         & ' ps variance explained by different predictors' 
 OPEN(27,FILE='explps_wave.y')
 WRITE(27,*) ' '' Horizontal scale (km) '',''Ratios'' '
@@ -812,7 +813,7 @@ DO JLOG=0,KLOGMAX
                      & RATIOLOGTBDIVU(NFLEV+1,JLOG) 
 ENDDO
 CLOSE(27)
-WRITE(NULOUT,*) 'calcov:   write mean vertical pofiles of ratios of',      &
+WRITE(NULOUT,*) 'ecalcov:   write mean vertical pofiles of ratios of',      &
         & ' T variance explained by different predictors' 
 OPEN(27,FILE='explt_lev.y')
 WRITE(27,*) ' ''T - Model level'',''Ratios'' '
@@ -842,7 +843,7 @@ IF (LDBAL) THEN
 
 ENDIF
 
-WRITE(NULOUT,*) 'calcov: end'
+WRITE(NULOUT,*) 'ecalcov: end'
 
   IF (LHOOK) CALL DR_HOOK('ECALCOV>MASTER',1,ZHOOK_HANDLE_MASTER)
 

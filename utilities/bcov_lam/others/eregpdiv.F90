@@ -104,7 +104,7 @@ LOOPCASE : DO JCASE=1,NCMP
 !            1.0 Read unbiased increments of vor,div
 
   IF (MYSETW == MASTERW .AND. MYSETK == MASTERK) THEN
-    WRITE(NULOUT,*) 'regpdiv: reading data, case=',MYCASE(JCASE), ' by C-task ', MYSETC
+    WRITE(NULOUT,*) 'eregpdiv: reading data, case=',MYCASE(JCASE), ' by C-task ', MYSETC
   ENDIF
 
   IF (NPRTRK == 1 .AND. JCASE <= NCMP_INMEM) THEN
@@ -196,12 +196,12 @@ IF (MYSETW == MASTERW .AND. MYSETC == MASTERC) THEN
 
   IF (NCASES < NFLEV) THEN
     IF (MYSETK == MASTERK) THEN
-      WRITE(NULOUT,*) 'regpdiv : correcting ',nflev/ncases+1, ' ill-defined matrices' 
+      WRITE(NULOUT,*) 'eregpdiv : correcting ',nflev/ncases+1, ' ill-defined matrices' 
     ENDIF
   ENDIF
 
   IF (LBWRFIX .AND. MOD(NFLEV,2) == 1) THEN
-    IF (MYPROC == 1) WRITE(NULOUT,*) 'regpdiv: BLAS bitwise reproducibility workaround is active' 
+    IF (MYPROC == 1) WRITE(NULOUT,*) 'eregpdiv: BLAS bitwise reproducibility workaround is active' 
     ILE=NFLEV+1
     ALLOCATE(ZA(ILE,ILE),ZB(ILE,ILE))
     ZA(:,:)=0._JPRB
@@ -320,7 +320,7 @@ IF (MYSETW==MASTERW .AND. MYSETK==MASTERK .AND. MYSETC==MASTERC) THEN
   ENDDO
   CLOSE(27)
 
-  WRITE(NULOUT,*) 'regpdiv: end'
+  WRITE(NULOUT,*) 'eregpdiv: end'
 
   IF (LHOOK) CALL DR_HOOK('EREGPDIV>MASTER',1,ZHOOK_HANDLE_MASTER)
 
