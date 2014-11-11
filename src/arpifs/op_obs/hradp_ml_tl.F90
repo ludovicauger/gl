@@ -58,6 +58,7 @@ SUBROUTINE HRADP_ML_TL(KDLEN,KLEN,KSET,&
 !     J.Hague     02-May-2012: Updated for new_gom
 !     A. Geer     28-Feb-2012 Cloud sink protection moved to radtr
 !     Antje Inness   Jan 2013 : Introduce option to use MACC ozone in RTTOV
+!     LF Meunier  28-Avr-2014 : Fix uninitialized variable and remove GOTO
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -116,65 +117,69 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*          1.0   Initiate, set switches
 
 IF (LHOOK) CALL DR_HOOK('HRADP_ML_TL',0,ZHOOK_HANDLE)
-IOBSTYPE = NSATEM ! Used when called from BGOBS
-IF(KSET < 0) GOTO 4 ! Call from BGOBS
 
-IOBSTYPE = MOD(MTYPOB(KSET),100)
-IGRP =MOD(MTYPOB(KSET)/100,100)
-ICDTYP_TOVS = SATGRP_TABLE(IGRP)%codetype
-ISERIES     = SATGRP_TABLE(IGRP)%rtseries
-KCOEF       = SATGRP_TABLE(IGRP)%rtcoef_pos
-
-LLRAD1C= ICDTYP_TOVS == NGTHRB
-
-!Switch for MACC O3
+! Switch for MACC O3
+IND_GO3=-1 !LFM: IND_GO3 shouldn't be left uninitialized !!!
 IF(NGRG > 0 ) THEN
-  IND_GO3=-1
   DO JGRG=1,NGRG
     IF(TRIM(YGRG(JGRG)%CNAME) =='GO3') IND_GO3=JGRG
   ENDDO
 ENDIF
 
-!*          1.1   Compute satellite nadir and viewing angles.
-CALL HSATANG(KDLEN,KLEN,IOBSTYPE,ISERIES,ICDTYP_TOVS,IGRP,PNVANG,PZEANG)
+IF (KSET >= 0) THEN ! KSET < 0 if called from BGOBS
 
-!*          1.2   TOVS control variable, Skin temperature.
-IF(LTOVSCV .AND. LLRAD1C) THEN
-!OCL NOVREC
-  DO JOBS = 1,KLEN
-    ITOV  = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
-    PTS5(JOBS) = TOVSCVX5(ITOV,1)
-    PTS(JOBS)  = TOVSCVX(ITOV,1)
-    !*BR Update the Tskin sink variable in ODB
-    IF(NSIM4D == NSIM4DL) THEN
-      IF(NUPTRA /= NRESUPD) THEN
-        SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(NUPTRA+2))=TOVSCVX(ITOV,1)+TOVSCVX5(ITOV,1)
+  IOBSTYPE = MOD(MTYPOB(KSET),100)
+  IGRP =MOD(MTYPOB(KSET)/100,100)
+  ICDTYP_TOVS = SATGRP_TABLE(IGRP)%codetype
+  ISERIES     = SATGRP_TABLE(IGRP)%rtseries
+  KCOEF       = SATGRP_TABLE(IGRP)%rtcoef_pos
+
+  LLRAD1C= ICDTYP_TOVS == NGTHRB
+
+  !*          1.1   Compute satellite nadir and viewing angles.
+  CALL HSATANG(KDLEN,KLEN,IOBSTYPE,ISERIES,ICDTYP_TOVS,IGRP,PNVANG,PZEANG)
+
+  !*          1.2   TOVS control variable, Skin temperature.
+  IF(LTOVSCV .AND. LLRAD1C) THEN
+  !OCL NOVREC
+    DO JOBS = 1,KLEN
+      ITOV  = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
+      PTS5(JOBS) = TOVSCVX5(ITOV,1)
+      PTS(JOBS)  = TOVSCVX(ITOV,1)
+      !*BR Update the Tskin sink variable in ODB
+      IF(NSIM4D == NSIM4DL) THEN
+        IF(NUPTRA /= NRESUPD) THEN
+          SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(NUPTRA+2))=TOVSCVX(ITOV,1)+TOVSCVX5(ITOV,1)
+        ENDIF
       ENDIF
-    ENDIF
-  ENDDO
+    ENDDO
+  ENDIF
+
+  !*          1.2a   TOVS control variable, cloud sink
+  IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
+  !OCL NOVREC
+    DO JOBS = 1,KLEN
+      ITOV  = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
+        PCTOP5(JOBS)=TOVSCVX5(ITOV,2)
+        PCAMT5(JOBS)=TOVSCVX5(ITOV,3)
+        PCTOP(JOBS)=TOVSCVX(ITOV,2)
+        PCAMT(JOBS)=TOVSCVX(ITOV,3)
+  !     IF (NUPTRA == NRESUPD-1) THEN
+        ROBSU(JOBS,MDB_CTOPINC_AT_CLOUD_SINK)=TOVSCVX(ITOV,2)+TOVSCVX5(ITOV,2)
+        ROBSU(JOBS,MDB_CAMTINC_AT_CLOUD_SINK)=TOVSCVX(ITOV,3)+TOVSCVX5(ITOV,3)
+  !     ENDIF
+    ENDDO
+  ENDIF
+
+ELSE ! When called from BGOBS, we don't want to compute angles and to deal
+     ! with sink variables
+
+  IOBSTYPE = NSATEM
+
 ENDIF
-
-!*          1.2a   TOVS control variable, cloud sink
-IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
-
-!OCL NOVREC
-  DO JOBS = 1,KLEN
-    ITOV  = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
-      PCTOP5(JOBS)=TOVSCVX5(ITOV,2)
-      PCAMT5(JOBS)=TOVSCVX5(ITOV,3)
-      PCTOP(JOBS)=TOVSCVX(ITOV,2)
-      PCAMT(JOBS)=TOVSCVX(ITOV,3)
-!     IF (NUPTRA == NRESUPD-1) THEN
-      ROBSU(JOBS,MDB_CTOPINC_AT_CLOUD_SINK)=TOVSCVX(ITOV,2)+TOVSCVX5(ITOV,2)
-      ROBSU(JOBS,MDB_CAMTINC_AT_CLOUD_SINK)=TOVSCVX(ITOV,3)+TOVSCVX5(ITOV,3)
-!     ENDIF
-  ENDDO
-ENDIF
-
 
 !*          1.3   Replace ozone with climatology, if not avalable as
 !                 model field.
-4 CONTINUE
 IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE).AND.(IND_GO3==-1)) THEN
   IF (LECMWF) THEN
     CALL ABOR1('HRADP_ML_TL: No ozone and internal RTTOV interpolation not implemented')
@@ -198,7 +203,7 @@ IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE).AND.(IND_GO3==-1)) THEN
         ENDIF
       ENDDO
     ENDDO
-    PO3F = PO3F5
+    PO3F = 0.0_JPRB
   ENDIF
 ENDIF
 

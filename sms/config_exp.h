@@ -14,8 +14,8 @@ case $MAKEUP in
       BUILD_ROOTPACK=${BUILD_ROOTPACK-yes}    # Build your own ROOTPACK if it doesn't exists (yes|no)
                                               # This may take several hours!
                                               # Make sure you have write permissions in ROOTPACK directory defined in Env_system
-      REVISION=38h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
-      BRANCH=trunk
+      REVISION=40h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
+      BRANCH=branch
       VERSION=01                              # Version of revision/branch to use
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
 
@@ -81,8 +81,8 @@ DFI="none"                              # Digital filter initialization (idfi|fd
                                         # fdfi : Full dfi
                                         # none : No initialization (AROME case)
 LSPBDC=no                               # Spectral boundary contions option off(no) | on(yes)
-LGRADSP=yes                             # Apply Wedi/Hortal vorticity dealiasing
-LUNBC=yes                               # Apply upper nested boundary condition
+LGRADSP=no                              # Apply Wedi/Hortal vorticity dealiasing
+LUNBC=no                                # Apply upper nested boundary condition
 
 # Highlighted physics switches
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"
@@ -120,8 +120,6 @@ OBDIR=$HM_DATA/observations             # Observation file directory
 RADARDIR=$HM_DATA/radardata             # Radar observation file directory
 SINGLEOBS=no                            # Run single obs experiment with observation created by scr/Create_single_obs (no|yes)
 
-USE_MSG=no                              # Use MSG data for adjustment of inital profiles, EXPERIMENTAL! (no|yes)
-MSG_PATH=$SCRATCH/CLOUDS/               # Location of input MSG FA file, expected name is MSGcloudYYYYMMDDHH
 
 # **** 4DVAR ****
 NOUTERLOOP=1                            # 4DVAR outer loops, need to be 1 at present
@@ -290,7 +288,7 @@ FLDVER=no                               # Main switch for field verification (ye
 FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
 
 # *** Observation monitoring ***
-OBSMONITOR=plotlog:obstat               # Create Observation statistics plots
+OBSMONITOR=no                           # Create Observation statistics plots
                                         # Format: OBSMONITOR=Option1:Option2:...:OptionN
                                         # obstat: Daily usage maps and departures
                                         # plotlog: IFS log statistics
@@ -338,13 +336,12 @@ export ARSTRATEGY FREQ_RESET
 export IO_SERVER
 export MAIL_ON_ABORT
 
-export USE_MSG MSG_PATH
 export PERTATMO PERTSURF SLAFLAG SLAFK
 export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL FESTAT
 
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
-export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
+export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      ALARO ALARO_1D ALARO_3DVAR \
                      AROME_BD_ARO \
                      AROME_EKF \

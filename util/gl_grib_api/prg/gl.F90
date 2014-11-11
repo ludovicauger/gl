@@ -364,7 +364,7 @@ PROGRAM gl
  ! Cleanup
 #ifdef ALADIN
  CALL clear_cadre
- CALL clear_falfi
+! CALL clear_falfi
  CALL clear_spectral
 #endif
 

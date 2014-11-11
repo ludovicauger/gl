@@ -41,7 +41,7 @@ SUBROUTINE ESPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
 !     --------------
 !        Original : 03-03-26
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        C.Soci     07-Oct-2004 CY29 number of arguments in allocate_spec updated 
+!        C.Soci     07-Oct-2004 CY29 number of arguments in allocate_spec updated
 !        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
 !     ------------------------------------------------------------------

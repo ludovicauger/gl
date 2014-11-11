@@ -73,6 +73,7 @@ SUBROUTINE FPCORPHY(KBLOC,KST,KEND,KFPROMA,KFIELDS,PROW,KAUX,PAUX,KCLI,PCLI,&
 !      R. El khatib 26-Sep-2012 optional argument LDALT
 !      F. Bouyssel (Dec 2012): Fix for IANO=0 on surface temperature.
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      R. El Khatib 17-Feb-2014 Bugfix
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -668,8 +669,6 @@ IF (LL.AND..NOT.LLDONE) THEN
       IF (LMPHYS) THEN
         IF (LLALT) THEN
           ZTMP(KST:KEND)=ZTMP(KST:KEND)+ZALT(KST:KEND)
-        ELSE
-          IF (.NOT.PRESENT(LDALT)) CALL ABOR1('FPCORPHY : CAN T FIND ALTITUDE CORRECTION')
         ENDIF
       ENDIF
     ENDIF
@@ -737,8 +736,6 @@ IF (LL.AND..NOT.LLDONE) THEN
       IF (LMPHYS) THEN
         IF (LLALT) THEN
           ZTMP(KST:KEND)=ZTMP(KST:KEND)+ZALT(KST:KEND)
-        ELSE
-          IF (.NOT.PRESENT(LDALT)) CALL ABOR1('FPCORPHY : CAN T FIND ALTITUDE CORRECTION')
         ENDIF
       ENDIF
     ENDIF

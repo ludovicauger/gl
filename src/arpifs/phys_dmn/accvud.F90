@@ -169,6 +169,7 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !       R. Brozkova (Jan 2013): correction of activity and bouyancy indices.
 !       R. Brozkova (Nov 2013): closure modulation dependency on resolution.
 !                               detrainment computation correction.
+!       L. Bengtsson (Aug 2014): Updates to CA scheme
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -185,7 +186,8 @@ USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX    ,&
             &TUDGP    ,GCVADS  ,&
             &GCVALFA  ,GCVNU    ,RCIN    ,ETACUT   ,RDTFAC    ,&
             &TUDBU    ,TUDFR    ,GCVACHI ,GCVALMX  ,RMULACVG  ,&
-            &GCVBEE   ,GCVTAUDE ,GENVSRH ,ECMNPI 
+            &GCVBEE   ,GCVTAUDE ,GENVSRH ,ECMNPI, NWEIGHT     ,&
+            &NCATAU   ,NCAPEMAX ,NCVGMAX 
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMGEM   , ONLY : TEQH     ,REFLRHC
 USE YOMCT3   , ONLY : NSTEP

@@ -59,8 +59,6 @@ if [ $NAMELIST == ALL ] ; then
  GSIZE=${GSIZE-GSIZE}
  NDGUXG=${NDGUXG-NDGUXG}
  NDLUXG=${NLUXG-NDLUXG}
- NNOEXTZX=${NNOEXTZX-0}
- NNOEXTZY=${NNOEXTZY-0}
  SINLAT0=${SINLAT0-SINLAT0}
  BDINT=${BDINT-3}
  LMPOFF=${LMPOFF-.FALSE.}                      # .FALSE.|.TRUE.
@@ -117,12 +115,12 @@ CISBAL=$( echo $CISBA | sed "s/\-//" )
 
 # MUSC
 if [ $DOMAIN == MUSC ] ; then
- EXTRA_FORECAST_OPTIONS="$EXTRA_FORECAST_OPTIONS musc"
+ EXTRA_FORECAST_OPTIONS="$EXTRA_FORECAST_OPTIONS musc args"
 fi
 
 # Climate simulation
 if [ $SIMULATION_TYPE == "climate" ] ; then
- EXTRA_FORECAST_OPTIONS="$EXTRA_FORECAST_OPTIONS cc01_mse"
+ EXTRA_FORECAST_OPTIONS="$EXTRA_FORECAST_OPTIONS cc01_mse args"
 fi
 
 # VARBC
@@ -140,26 +138,26 @@ for NAMELIST in $NAMELISTS ; do
  case $NAMELIST in
 
  forecast|dfi|traj4d|femars)
-    NAMELIST_CONFIG="$DEFAULT dynamics $DYNAMICS $PHYSICS ${DYNAMICS}_${PHYSICS} $SURFACE $EXTRA_FORECAST_OPTIONS"
+    NAMELIST_CONFIG="$DEFAULT dynamics $DYNAMICS $PHYSICS ${DYNAMICS}_${PHYSICS} $SURFACE $EXTRA_FORECAST_OPTIONS args"
     if [ $POSTP == "inline" ]; then
       if [ $NAMELIST == "forecast" ] ; then
-        NAMELIST_CONFIG="$NAMELIST_CONFIG -r NAMFPC -r NAMSATS"
+        NAMELIST_CONFIG="$NAMELIST_CONFIG -r NAMFPC -r NAMSATS args"
       fi
     fi
-    [[ $NAMELIST == dfi ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG dfi"
-    [[ $NAMELIST == traj4d ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG $VARBC_NAM traj4d"
+    [[ $NAMELIST == dfi ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG dfi args"
+    [[ $NAMELIST == traj4d ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG $VARBC_NAM traj4d args"
     [[ $NAMELIST == femars ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG femars femars_${PHYSICS}"
     ;;
 
  e927|e927_surfex)
     NAMELIST_CONFIG="$DEFAULT fullpos e927 $E927_DYNAMICS"
-    [[ $NAMELIST == e927 ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG e927_${PHYSICS}"
-    [[ $NAMELIST == e927_surfex ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG e927_surfex"
+    [[ $NAMELIST == e927 ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG e927_${PHYSICS} args"
+    [[ $NAMELIST == e927_surfex ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG e927_surfex args"
     ;;
 
  e401|e501)
     NAMELIST_CONFIG="$DEFAULT TLAD_tests"
-    [[ $NAMELIST == e401 ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG e401"
+    [[ $NAMELIST == e401 ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG e401 args"
     ;;
 
  pp)
@@ -171,23 +169,23 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
  canari)
-    NAMELIST_CONFIG="$DEFAULT canari ${PHYSICS}_canari $EXTRA_FORECAST_OPTIONS"
+    NAMELIST_CONFIG="$DEFAULT canari ${PHYSICS}_canari $EXTRA_FORECAST_OPTIONS args"
     ;;
 
  screening)
-    NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM"
+    NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM args"
     ;;
 
  minimization)
-    NAMELIST_CONFIG="$DEFAULT $VARBC_NAM minimization ${PHYSICS}_minimization ${EXTRA_FORECAST_OPTIONS}"
+    NAMELIST_CONFIG="$DEFAULT $VARBC_NAM minimization ${PHYSICS}_minimization ${EXTRA_FORECAST_OPTIONS} args"
     ;;
 
  minim4d)
-    NAMELIST_CONFIG="$DEFAULT minimization dynamics ${DYNAMICS} ${PHYSICS} ${PHYSICS}_minimization ${SURFACE} ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM minim4d"
+    NAMELIST_CONFIG="$DEFAULT minimization dynamics ${DYNAMICS} ${PHYSICS} ${PHYSICS}_minimization ${SURFACE} ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM minim4d args"
     ;;
 
  screen4d)
-    NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM"
+    NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
     ;;
 
  climate)

@@ -43,8 +43,8 @@ SUBROUTINE SUEFRAME(CDMCA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
 !     KDLUX : upper first dimension of the domain of interest
 !     KDGUN : lower second dimension of the domain of interest
 !     KDGUX : upper second dimension of the domain of interest
-!     KBZONX: half-size of I zone in x
-!     KBZONY: half-size of I zone in y
+!     KBZONL: half-size of I zone in x
+!     KBZONG: half-size of I zone in y
 !     KFLEV : number of vertical levels
 !     PVP00 : ref. pressure
 !     PVALH : vertical function A
@@ -116,8 +116,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBZONX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBZONY 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBZONL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBZONG 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVP00
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVALH(0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV)
@@ -221,8 +221,8 @@ IDOM  (3)  = KDLUN
 IDOM  (4)  = KDLUX
 IDOM  (5)  = KDGUN
 IDOM  (6)  = KDGUX
-IDOM  (7)  = KBZONX
-IDOM  (8)  = KBZONY
+IDOM  (7)  = KBZONL
+IDOM  (8)  = KBZONG
 
 IF (KFLEV > 1) THEN
   CALL FACADE(CDMCA,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,&

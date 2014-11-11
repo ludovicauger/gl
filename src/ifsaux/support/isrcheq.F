@@ -5,10 +5,10 @@
       USE PARKIND1, ONLY : JPIM
       IMPLICIT NONE
       INTEGER(KIND=JPIM) :: isrcheq
-      INTEGER(KIND=JPIM) :: ARRAY(1+inc*(n-1))
-      INTEGER(KIND=JPIM) :: TARGET
       INTEGER(KIND=JPIM) :: N
       INTEGER(KIND=JPIM) :: INC
+      INTEGER(KIND=JPIM) :: ARRAY(1+inc*(n-1))
+      INTEGER(KIND=JPIM) :: TARGET
       INTEGER :: I, J
 !
       j=1

@@ -126,8 +126,8 @@ subroutine odb1_add_block(tbl,data,irow,icol,nrow,ncol)
   implicit none
 
   type (odb1_table) :: tbl
-  real*8            :: data(nrow,ncol)
   integer           :: irow,icol,ncol,nrow
+  real*8            :: data(nrow,ncol)
 
   integer           :: irowe,icole
 

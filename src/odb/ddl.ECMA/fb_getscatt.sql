@@ -1,1 +1,0 @@
-../ddl/fb_getscatt.sql

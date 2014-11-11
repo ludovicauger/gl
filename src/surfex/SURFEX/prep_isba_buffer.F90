@@ -38,7 +38,7 @@ USE MODD_PREP_ISBA,      ONLY : XGRID_SOIL, XWR_DEF
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_GRID_BUFFER,    ONLY : NNI
-USE MODN_PREP_ISBA,      ONLY : LEXTRAP_TG,LEXTRAP_WG,LEXTRAP_WGI
+USE MODN_PREP_ISBA,      ONLY : LEXTRAP_TG,LEXTRAP_WG,LEXTRAP_WGI,NDIM_EXTRAP
 USE MODD_ISBA_GRID_n,    ONLY : XLAT, XLON
 USE MODI_OI_HOR_EXTRAPOL_SURF
 USE MODI_PACK_SAME_RANK
@@ -53,18 +53,18 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
- CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
- CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
+CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 REAL,DIMENSION(:,:,:), POINTER  :: PFIELD    ! field to interpolate horizontally
 !
 !*      0.2    declarations of local variables
 !
-TYPE (DATE_TIME)                :: TZTIME_BUF    ! current date and time
+TYPE (DATE_TIME)                 :: TZTIME_BUF    ! current date and time
 CHARACTER(LEN=6)                 :: YINMODEL       ! model from which buffer originates
-REAL, DIMENSION(:,:), POINTER   :: ZFIELD         ! field read
-REAL, DIMENSION(:),   POINTER   :: ZFIELD1D       ! field read
-REAL, DIMENSION(:,:), POINTER   :: ZD             ! depth of field in the soil
+REAL, DIMENSION(:,:), POINTER    :: ZFIELD         ! field read
+REAL, DIMENSION(:),   POINTER    :: ZFIELD1D       ! field read
+REAL, DIMENSION(:,:), POINTER    :: ZD             ! depth of field in the soil
 REAL,DIMENSION(:),POINTER        :: ZLSM
 REAL,DIMENSION(:),POINTER        :: ZALT
 REAL,ALLOCATABLE,DIMENSION(:)    :: ZFIELD_EP
@@ -81,7 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ---------------
 !
 IF (LHOOK) CALL DR_HOOK('PREP_ISBA_BUFFER',0,ZHOOK_HANDLE)
- CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUF)
+CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUF)
 
 !
 !*      2.     Reading of field
@@ -134,7 +134,8 @@ SELECT CASE(HSURF)
               ENDDO
 
               ZFIELD_EP_IN(:) = ZFIELD_EP(:)
-              CALL OI_HOR_EXTRAPOL_SURF(NSIZE_NATURE,XLAT,XLON,ZFIELD_EP_IN(:),XLAT,XLON,ZFIELD_EP(:),OINTERP,PZS=ZALT,NDIM2=10)
+              CALL OI_HOR_EXTRAPOL_SURF(NSIZE_NATURE,XLAT,XLON,ZFIELD_EP_IN(:),XLAT,XLON,ZFIELD_EP(:), &
+                   & OINTERP,PZS=ZALT,NDIM2=NDIM_EXTRAP)
 
               ! Unpack to full rank
               CALL UNPACK_SAME_RANK(NR_NATURE,ZFIELD_EP(:),ZFIELD(:,ILAYER))
@@ -188,7 +189,8 @@ SELECT CASE(HSURF)
               ENDDO
 
               ZFIELD_EP_IN(:) = ZFIELD_EP
-              CALL OI_HOR_EXTRAPOL_SURF(NSIZE_NATURE,XLAT,XLON,ZFIELD_EP_IN(:),XLAT,XLON,ZFIELD_EP(:),OINTERP,NDIM2=10)
+              CALL OI_HOR_EXTRAPOL_SURF(NSIZE_NATURE,XLAT,XLON,ZFIELD_EP_IN(:),XLAT,XLON,ZFIELD_EP(:),&
+                   & OINTERP,NDIM2=NDIM_EXTRAP)
 
               ! Unpack to full rank
               CALL UNPACK_SAME_RANK(NR_NATURE,ZFIELD_EP(:),ZFIELD(:,ILAYER))
@@ -245,7 +247,8 @@ SELECT CASE(HSURF)
               ENDDO
           
               ZFIELD_EP_IN(:) = ZFIELD_EP
-              CALL OI_HOR_EXTRAPOL_SURF(NSIZE_NATURE,XLAT,XLON,ZFIELD_EP_IN(:),XLAT,XLON,ZFIELD_EP(:),OINTERP,NDIM2=10)
+              CALL OI_HOR_EXTRAPOL_SURF(NSIZE_NATURE,XLAT,XLON,ZFIELD_EP_IN(:),XLAT,XLON, &
+                   & ZFIELD_EP(:),OINTERP,NDIM2=NDIM_EXTRAP)
 
               ! Unpack to full rank
               CALL UNPACK_SAME_RANK(NR_NATURE,ZFIELD_EP(:),ZFIELD(:,ILAYER))

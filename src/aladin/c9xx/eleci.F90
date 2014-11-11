@@ -43,7 +43,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
-USE YEMDIM   , ONLY : NNOEXTZX ,NNOEXTZY
 
 !---------------------------------------------------------------------
 
@@ -59,7 +58,7 @@ INTEGER(KIND=JPIM)               :: KULOUT ! Argument NOT used
 
 !---------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZEXT((NDGLG-NNOEXTZY)*(NDLON-NNOEXTZX))
+REAL(KIND=JPRB) :: ZEXT(NDGLG*NDLON)
 LOGICAL :: LLCOSP
 
 INTEGER(KIND=JPIM) :: INC, INDEX1, INDEX2, INX, INY, ISHFT, JX, JY, IREP

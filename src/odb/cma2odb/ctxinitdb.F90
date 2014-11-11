@@ -158,16 +158,18 @@ tables(26) = nameid_t('SATHDR', JPCASE_SATHDR, NSMOS*IMULT + NSATEM, 'smos', .TR
 
 tables(27) = nameid_t('RADIANCE_BODY', JPCASE_SATBODY, 0, 'radiance_body', .TRUE., ' ')
 
-tables(28) = nameid_t('COLLOCATED_IMAGER_INFORMATION', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM , &
+tables(28) = nameid_t('SATHDR', JPCASE_SATHDR, NSMOS*IMULT + NSATEM, 'smos', .TRUE., ' ')
+
+tables(29) = nameid_t('COLLOCATED_IMAGER_INFORMATION', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM , &
               &    'collocated_imager_information', .TRUE., ' ')
 
-tables(29) = nameid_t('SATHDR', JPCASE_SATHDR,  NGPSRO*IMULT + NLIMB, 'gnssro', .TRUE., 'hdr2gnssro_body')
+tables(30) = nameid_t('SATHDR', JPCASE_SATHDR,  NGPSRO*IMULT + NLIMB, 'gnssro', .TRUE., 'hdr2gnssro_body')
 
-tables(30) = nameid_t('SATBODY', JPCASE_SATBODY, NGPSRO*IMULT + NLIMB, 'gnssro_body', .TRUE., ' ')
+tables(31) = nameid_t('SATBODY', JPCASE_SATBODY, NGPSRO*IMULT + NLIMB, 'gnssro_body', .TRUE., ' ')
 
-tables(31) = nameid_t('CONV', JPCASE_SATHDR,  0, 'conv', .TRUE., 'hdr2conv_body')
+tables(32) = nameid_t('CONV', JPCASE_SATHDR,  0, 'conv', .TRUE., 'hdr2conv_body')
 
-tables(32) = nameid_t('CONV_BODY', JPCASE_SATBODY, 0, 'conv_body', .TRUE., ' ')
+tables(33) = nameid_t('CONV_BODY', JPCASE_SATBODY, 0, 'conv_body', .TRUE., ' ')
 
 tables(34) = nameid_t('RAINGG', JPCASE_SATHDR,  NRADRR*IMULT + NRAINGG, 'raingg', .TRUE., 'hdr2raingg_body')
 

@@ -50,9 +50,7 @@ ln -sf "$FC_SIGNALS" "$CFNHWF"
 #
 
 NCONF=001		# IFS configuration
-VERSION=meteo		# Version
-ADVEC=sli		# Advection
-
+LSLAG=".TRUE."  # SL Advection
 
 #
 # Modify namelist
@@ -168,17 +166,6 @@ else
   lspbdc=.FALSE.
 fi
 
-# Input data for MSG cloud initialization
-if [ "$USE_MSG" = yes ] ; then
-  MSGFILE=$MSG_PATH/MSGcloud$DTG
-  if [ -e $MSGFILE ] ; then
-   export LMSGINIT=.TRUE.
-   ln -sf $MSGFILE ICMSHHARMANIN
-  else
-   export LMSGINIT=.FALSE.
-  fi
-fi
-
 #  Get namelist name
 NAMELIST=$WRK/$WDIR/namelist_forecast
 Get_namelist forecast "$NAMELIST"
@@ -199,15 +186,17 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NPROCY/$NPROCY/g" \
     -e "s/NPOSTS=NPOSTS/NPOSTS=$NPOSTS/g" \
     -e "s/NFPOS=NFPOS/NFPOS=$NFPOS/g" \
-    -e "s/NNOEXTZX=0/NNOEXTZX=$NNOEXTZX/g" \
-    -e "s/NNOEXTZY=0/NNOEXTZY=$NNOEXTZY/g" \
     -e "s/=LFMWRIT/=$LFMWRIT/g" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
     -e "s/=LFAPGD/=$LFAPGD/g" \
+    -e "s/NCONF=NCONF/NCONF=$NCONF/g" \
+    -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CNMEXP\"/g" \
+    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h$LL\"/g" \
+    -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+    -e "s/LSLAG=LSLAG/LSLAG=$LSLAG/g" \
     -e "s/=LGRADSP/=$lgradsp/g" \
     -e "s/=LUNBC/=$lunbc/g" \
     -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
-    -e "s/LMSGINIT=.FALSE./LMSGINIT=$LMSGINIT/g" \
     "$NAMELIST" > fort.4
 
 if [ "$POSTP" == inline ]; then       # selective namelists
@@ -279,7 +268,7 @@ if [ "$SURFACE" = surfex ] ; then
 fi
 
 export DR_HOOK=1
-$MPPEXEC "$BINDIR/$MODEL" -maladin -v"$VERSION" -e"$CNMEXP" -c$NCONF -t"$TSTEP" -fh"$LL" -a"$ADVEC" || exit
+$MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.* OUTPUT_LISTING
 

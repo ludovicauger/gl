@@ -207,6 +207,8 @@ LOGICAL :: LL_VW    ! True vertical velocity
 LOGICAL :: LL_WND   ! wind speed
 LOGICAL :: LL_WWS   ! surface true vertical velocity 
 LOGICAL :: LL_Z     ! Geopotential
+LOGICAL :: LL_PTB   ! Pressure of iso-T
+LOGICAL :: LL_HTB   ! height of iso-T
 LOGICAL :: LL_HTPW  ! height of iso-T'w=0 Celsius, from bottom
 LOGICAL :: LL_UJET  ! ICAO U component of the jet
 LOGICAL :: LL_VJET  ! ICAO V component of the jet
@@ -795,7 +797,7 @@ IF (LLAPA(2)) THEN
    & ZI_PRESH,ZI_PRESF,ZI_XYB(:,:,YYTXYB%M_LNPR),ZI_XYB(:,:,YYTXYB%M_ALPH),ZI_R,ZI_KAPA,ZI_RHF,&
    & ZTPP,ZUPP,ZVPP,ZPDEPP,ZWHPP2,ZWFPP,&
    & ZGFLPP(1:KPROMA,1:NFLEVG,1:IPPGFL),ZPHIPP,ZHUPP,ZPEORG)
-  
+
   IF (LL_HTB .OR. LL_PTB) THEN
     IF (NFP3I > 0) THEN
       DO JLEVP=1,NFP3I
@@ -1032,21 +1034,6 @@ IF (KOPLEV > 0) THEN
      & ZGFLPP(1,1,YLPPIC%IL),ZGFLPP(1,1,YLPPIC%IRR), &
      & ZGFLPP(1,1,YLPPIC%IS),ZGRHLPP,ZGFLPP(1,1,YLPPIC%II),ZVIRTPP)
   ENDIF
-  
-  !     2.2.3.8. Humid density
-
-  IF (LL_RHO) THEN
-    ! R as function of Qi, QL, Qv only
-    CALL GPRCP(KPROMA,KST,KND,KOPLEV,&
-     & PQ=ZGFLPP(1,1,YLPPIC%IQ),PQI=ZGFLPP(1,1,YLPPIC%II),&
-     & PQL=ZGFLPP(1,1,YLPPIC%IL),PR=ZR2PP)
-    DO JL=1,KOPLEV
-      DO JI= KST,KND
-      ZRHOPP(JI,JL)=(ZPREPP(JI,JL) + ZPDEPP(JI,JL))/&
-     & (ZR2PP(JI,JL)*ZTPP(JI,JL))
-      ENDDO
-    ENDDO
-  ENDIF
 
   !      2.2.3.8 Velocity potential & stream function
 
@@ -1166,7 +1153,7 @@ DO JCUF=1,KFPCUFNR
   CALL STORE_DATA(KCUFCOD(JCUF),PDATA1=PABUF(:,KCUFT2(JCUF)))
 ENDDO
 
-CALL STORE_DATA(TFP_PTB%ICOD ,PDATA2=ZPTB  ) 
+CALL STORE_DATA(TFP_PTB%ICOD ,PDATA2=ZPTB  )
 CALL STORE_DATA(TFP_HTB%ICOD ,PDATA2=ZHTB  )
 CALL STORE_DATA(TFP_U%ICOD   ,PDATA2=ZUPP   )
 CALL STORE_DATA(TFP_V%ICOD   ,PDATA2=ZVPP   )

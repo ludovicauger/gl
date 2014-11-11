@@ -5,7 +5,7 @@ SUBROUTINE LARCINA( &
  ! --- INPUT ---------------------------------------------------------
  & KST,KPROF,YDSL,KHVI,KSTABUF,LDFINDVSEP,LDSLHD,LDSLHDQUAD,LDINTV,&
  & KTIP,KROT,LDPLANE,PLSDEPI,&
- & YDGSGEOM,YDCSGEOM,KLATGPP,KLONGPP,&
+ & YDGSGEOM,YDCSGEOM,&
  & PSCO,PLEV,&
  & PKAPPA,PKAPPAM,PKAPPAH,PSTDDISU,PSTDDISV,PSTDDISW,PURL0,PVRL0,PWRL0,&
  ! --- INPUT/OUTPUT --------------------------------------------------
@@ -63,8 +63,6 @@ SUBROUTINE LARCINA( &
 !          PLSDEPI   - (Number of points by latitude) / (2 * PI) .
 !          YDGSGEOM  - grid point geometry.
 !          YDCSGEOM  - computational sphere geometry.
-!          KLATGPP   - Global row number in a LAM
-!          KLONGPP   - Global column number in a LAM
 !          PSCO      - information about geographic position of interpol. point.
 !          PLEV      - vertical coordinate of the interpolation point.
 !          PKAPPA    - kappa function ("coefficient of SLHD") based on the
@@ -179,7 +177,6 @@ LOGICAL           ,INTENT(IN)    :: LDPLANE
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(YDSL%NDGSAH:YDSL%NDGENH)
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLATGPP(NPROMA),KLONGPP(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCO(NPROMA,NFLEVG,YYTSCO%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(NPROMA,NFLEVG)

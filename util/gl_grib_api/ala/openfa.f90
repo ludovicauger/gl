@@ -1,4 +1,4 @@
-SUBROUTINE openfa(klun,infile,geo,key,knrec)
+SUBROUTINE openfa(klun,infile,geo,key,knrec,hnrec)
 
  !
  ! Ulf Andrae, SMHI, 2006-2013
@@ -16,6 +16,7 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
  TYPE(geometry),        INTENT(INOUT)  :: geo
  TYPE(grib_api_key),    INTENT(INOUT)  :: key
  INTEGER(KIND=jpim),    INTENT(OUT  ) :: knrec
+ INTEGER(KIND=jpim),    INTENT(OUT  ) :: hnrec
 
  ! Local
  INTEGER(KIND=jpim) :: iret,ilen,ipos
@@ -26,6 +27,8 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
  !
  !      Open LFI file and set diagnostics
  !
+
+ hnrec = 0
 
  IF ( printlev > 0 ) WRITE(6,'(2A)')'Open:', TRIM(infile)
 
@@ -48,14 +51,17 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
       IF (ALLOCATED(icad1)) DEALLOCATE(icad1)
       ALLOCATE(icad1(ilen))
       CALL lfilas(iret,klun,cname,icad1,ilen)  !read it
+      hnrec = hnrec + 1
    CASE('CADRE-FRANKSCHMI')
       IF (ALLOCATED(zcad2)) DEALLOCATE(zcad2)
       ALLOCATE(zcad2(ilen))
       CALL lfilas(iret,klun,cname,zcad2,ilen)  !read it
+      hnrec = hnrec + 1
    CASE('CADRE-REDPOINPOL')
       IF (ALLOCATED(icad3)) DEALLOCATE(icad3)
       ALLOCATE(icad3(ilen))
       CALL lfilas(iret,klun,cname,icad3,ilen)  !read it
+      hnrec = hnrec + 1
    CASE('CADRE-SINLATITUD')
       IF (ALLOCATED(zcad4)) DEALLOCATE(zcad4)
       ALLOCATE(zcad4(ilen))
@@ -64,21 +70,30 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
          ALLOCATE(saved_zcad4(ilen))
          saved_zcad4(1:18) = zcad4(1:18) 
       ENDIF
+      hnrec = hnrec + 1
    CASE('CADRE-FOCOHYBRID')
       IF (ALLOCATED(zcad5)) DEALLOCATE(zcad5)
       ALLOCATE(zcad5(ilen))
       CALL lfilas(iret,klun,cname,zcad5,ilen)  !read it
+      hnrec = hnrec + 1
    CASE('ALD','CADRE.STANDARD.E','CADRE.CLIM','FULLPOS','Const.Clim.Surfa')
       IF (ALLOCATED(icad6)) DEALLOCATE(icad6)
       ALLOCATE(icad6(ilen))
       CALL lfilas(iret,klun,cname,icad6,ilen)  !read it
+      hnrec = hnrec + 1
    CASE('ARP')
          WRITE(6,*)'Can not handle this file coming from ',TRIM(cname)
          CALL abort
+   CASE('DATX-DES-DONNEES')
+      IF (ALLOCATED(icad8)) DEALLOCATE(icad8)
+      ALLOCATE(icad8(ilen))
+      CALL lfilas(iret,klun,cname,icad8,ilen)  !read it
+      hnrec = hnrec + 1
    CASE('DATE-DES-DONNEES')
       IF (ALLOCATED(icad7)) DEALLOCATE(icad7)
       ALLOCATE(icad7(ilen))
       CALL lfilas(iret,klun,cname,icad7,ilen)  !read it
+      hnrec = hnrec + 1
    CASE DEFAULT
       EXIT
    END SELECT

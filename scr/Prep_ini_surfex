@@ -205,12 +205,17 @@ else
       -e "s/=LFMREAD/=${LFMREAD}/g" \
       -e "s/=LFMWRIT/=${LFMWRIT}/g" \
       -e "s/=LFAPGD/=$LFAPGD/g" \
+      -e "s/NCONF=NCONF/NCONF=001/g" \
+      -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CNMEXP\"/g" \
+      -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
+      -e "s/TSTEP=TSTEP/TSTEP=1./g" \
+      -e "s/LSLAG=LSLAG/LSLAG=.FALSE./g" \
       "$NAMELIST" > fort.4
 
   Cat_logs fort.4 PRE_REAL1.nam
 
   # Run e927
-  $MPPEXEC "$BINDIR"/"$MODEL" -maladin -vmeteo -e"$CNMEXP" -c001 -t1. -ft0 || exit
+  $MPPEXEC $BINDIR/$MODEL || exit
 
   Cat_logs NODE.001_01 OUTPUT_LISTING
 

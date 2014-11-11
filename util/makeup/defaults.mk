@@ -18,6 +18,7 @@ FCFLAGS=$(FOPT) $(DEFS)
 FCFREE=free-format
 FCFIXED=fixed-format
 AUTODBL=auto-double
+AUTODBLSFX=auto-double-sfx
 
 BYTESWAPIO=
 
@@ -34,12 +35,11 @@ AUX_EXES ?= $(LIBDISK)/PGD $(LIBDISK)/BLEND $(LIBDISK)/BLENDSUR $(LIBDISK)/OFFLI
 
 ODB_EXES=$(LIBDISK)/ODBTOOLS $(LIBDISK)/BATOR $(LIBDISK)/MANDALAY $(LIBDISK)/PERTCMA
 
-
 ODB_C_EXES=$(LIBDISK)/ioassign $(LIBDISK)/dcagen
 
-GL_EXES ?= $(LIBDISK)/domain_prop $(LIBDISK)/fldextr $(LIBDISK)/gl $(LIBDISK)/xtool $(LIBDISK)/create_forcing
+GL_EXES ?= $(LIBDISK)/domain_prop $(LIBDISK)/fldextr $(LIBDISK)/gl $(LIBDISK)/xtool
 
-MON_EXES=$(LIBDISK)/obsmon $(LIBDISK)/verobs $(LIBDISK)/jbconv
+MON_EXES=$(LIBDISK)/verobs $(LIBDISK)/jbconv
 
 OU_EXES=$(LIBDISK)/oulan $(LIBDISK)/ShuffleBufr
 

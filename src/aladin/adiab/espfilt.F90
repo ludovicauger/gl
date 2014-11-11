@@ -1,4 +1,5 @@
 SUBROUTINE ESPFILT(KSTA,KEND,KOFF, PSPVOR,PSPDIV,PSPSPD,PSPT)
+#ifdef FIXME
 !     ------------------------------------------------------------------
 
 !**** *ESPFILT* - HORIZONTAL SPECTRAL SPACE FILTERING (LAM)
@@ -77,4 +78,5 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('ESPFILT',1,ZHOOK_HANDLE)
 
+#endif
 END SUBROUTINE ESPFILT

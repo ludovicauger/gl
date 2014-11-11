@@ -64,11 +64,11 @@
  },
  NAM_COVER=> {
    YCOVER        => 'YCOVER,',
-   YFILETYPE     => '"DIRECT",',
+   YCOVERFILETYPE=> '"DIRECT",',
  },
  NAM_ZS=>{
    YZS           => '"gtopo30",',
-   YFILETYPE     => '"DIRECT",',
+   YZSFILETYPE   => '"DIRECT",',
  },
  NAM_SEABATHY=>{
    XUNIF_SEABATHY=>'0.,', 

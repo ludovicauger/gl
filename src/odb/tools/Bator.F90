@@ -44,6 +44,9 @@ USE PARDIMO,            ONLY : jpnotp
 USE MPL_MODULE
 USE ODB_MODULE
 USE BUFR_MODULE
+#ifdef USE_HDF5
+USE BATOR_DECODHDF5_MOD
+#endif
 
 IMPLICIT NONE
 
@@ -383,6 +386,5 @@ IF (lhook) CALL Dr_Hook('BATOR',1,zhook_handle)
 205 format(/,' Decompte global : nb obs = ',i8,/)
 300 format(/,'****** Definition des tables ******',/,23('-')) 
 804 format(/,'WARNING : bator - no data in pool ',i4,/)
-805 format(/,'WARNING : bator - No data ',/)
 
 END PROGRAM Bator

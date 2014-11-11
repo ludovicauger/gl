@@ -34,6 +34,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE MODN_PREP_ISBA_SNOW,       ONLY : CSNOW,NSNOW_LAYER,LSWEMAX,XSWEMAX
 USE MODN_PREP_GREENROOF_SNOW
 USE MODD_READ_NAMELIST,        ONLY : LNAM_READ
 !
@@ -75,8 +76,6 @@ INTEGER, INTENT(OUT)           :: KSNOW_LAYER  ! number of snow layers
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-CHARACTER(LEN=3) :: CSNOW
-INTEGER :: NSNOW_LAYER
 CHARACTER(LEN=28) :: CFILE_SNOW, CFILEPGD_SNOW
 LOGICAL :: LSNOW_IDEAL, LSNOW_FRAC_TOT
 REAL :: XASNOW
@@ -97,8 +96,8 @@ NAMELIST/NAM_PREP_ISBA_SNOW/CSNOW, NSNOW_LAYER, CFILE_SNOW, CTYPE_SNOW,  &
                             CFILEPGD_SNOW, CTYPEPGD_SNOW,                & 
                             LSNOW_IDEAL, LSNOW_FRAC_TOT,                 &
                             XWSNOW, XTSNOW, XRSNOW, XASNOW,              &
-                            XSG1SNOW, XSG2SNOW, XHISTSNOW, XAGESNOW
-
+                            XSG1SNOW, XSG2SNOW, XHISTSNOW, XAGESNOW,     &
+                            LSWEMAX,XSWEMAX
 NAMELIST/NAM_PREP_GREENROOF_SNOW/CSNOW_GR, NSNOW_LAYER_GR, CFILE_SNOW_GR, CTYPE_SNOW, &
                             CFILEPGD_SNOW_GR, CTYPEPGD_SNOW,                & 
                             LSNOW_IDEAL_GR, XWSNOW_GR, XTSNOW_GR, XRSNOW_GR, XASNOW_GR
@@ -129,7 +128,11 @@ IF (LNAM_READ) THEN
   XSG1SNOW_GR(:)    = XUNDEF
   XSG2SNOW_GR(:)    = XUNDEF
   XHISTSNOW_GR(:)   = XUNDEF
-  XAGESNOW_GR(:)    = XUNDEF  
+  XAGESNOW_GR(:)    = XUNDEF
+  !
+  LSWEMAX=.FALSE.
+  XSWEMAX=500.
+
   !
   CALL GET_LUOUT(HPROGRAM,ILUOUT)
   CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)

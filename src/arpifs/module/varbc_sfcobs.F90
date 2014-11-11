@@ -942,7 +942,8 @@ SUBROUTINE set_varbcix (cdkeys, kix, kng)
 !   Poli   Surface observations implementation 2010/07/30
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng), kng
+INTEGER(KIND=JPIM), INTENT(IN) :: kng
+INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng)
 CHARACTER(LEN=*)  , INTENT(IN) :: cdkeys(kng)
 
 INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs, ibody

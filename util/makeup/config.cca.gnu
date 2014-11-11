@@ -24,22 +24,23 @@ FOPT=-O2 -fbacktrace -fno-second-underscore
 
 COPT=-O2 -rdynamic
 
-DEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
-     -DSTATIC_LINKING -DNO_CURSES -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt \
-     -DODB_MONITOR -DUSE_HDF5
+CDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
+FDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES \
+      -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1 -DODB_MONITOR -DUSE_HDF5
 
-DEFS += -DUSE_SAMIO
+#DEFS += -DUSE_SAMIO
 
 CC=cc -m64 -g -fopenmp
-CCFLAGS=$(COPT) $(DEFS) -dynamic
+CCFLAGS=$(COPT) $(CDEFS) -dynamic
 CCFLAGS += -DBFDLIB
 
 FC=ftn -m64 -g -fopenmp
-FCFLAGS=$(FOPT) $(DEFS) $(BYTESWAPIO) -dynamic
+FCFLAGS=$(FOPT) $(FDEFS) $(BYTESWAPIO) -dynamic
 
 FCFREE=-ffree-form
 FCFIXED=-ffixed-form
 AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
+AUTODBLSFX=$(AUTODBL)
 
 #LIBDISK=/dev/shm/$(USER)
 
@@ -62,7 +63,7 @@ RANLIB=ls -l
 PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
-INCLDIRS=$(GRIB_API_INCLUDE) -I$(HM_LIB)/util/sqlite3/flibs/
+INCLDIRS=$(GRIB_API_INCLUDE)
 
 MPIDIR=$(MPICH_DIR)
 
@@ -84,7 +85,7 @@ BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
 AUXSOURCES=sources.crayxt
 
 # comma-separated list of external module references
-EXTMODS=grib_api,netcdf,hdf5,sqlite
+EXTMODS=grib_api,netcdf,hdf5
 
 NPES=12
 

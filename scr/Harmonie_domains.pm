@@ -17,6 +17,7 @@ use strict;
 #
 
 my $default_ezone=11;
+my $lnoextz=".FALSE.";
 
 sub Harmonie_domains{
   my $domain=shift;
@@ -623,7 +624,6 @@ sub Harmonie_domains{
 
   # EZONE if not given by user
   unless ( $domains{$domain}{'EZONE'} ) { $domains{$domain}{'EZONE'}=$default_ezone; }
-
   # NNOEXTZX if not given by user
   unless ( $domains{$domain}{'NNOEXTZX'} ) { $domains{$domain}{'NNOEXTZX'}=0; }
   # NNOEXTZY if not given by user
@@ -633,12 +633,8 @@ sub Harmonie_domains{
   my $NLON=$domains{$domain}{'NLON'};
   my $NLAT=$domains{$domain}{'NLAT'};
   my $EZONE=$domains{$domain}{'EZONE'};
-  my $NNOEXTZX=$domains{$domain}{'NNOEXTZX'};
-  my $NNOEXTZY=$domains{$domain}{'NNOEXTZY'};
   $domains{$domain}{'NDLUXG'}=$NLON - $EZONE ;
   $domains{$domain}{'NDGUXG'}=$NLAT - $EZONE ;
-  unless ( $NNOEXTZX == 0 ) { $domains{$domain}{'NDLUXG'}=$NLON - $NNOEXTZX ;}
-  unless ( $NNOEXTZY == 0 ) { $domains{$domain}{'NDGUXG'}=$NLAT - $NNOEXTZY ;}
 
   # Sinus of LAT0
   my $pi = 3.14159265358979;

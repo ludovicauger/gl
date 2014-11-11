@@ -27,7 +27,7 @@
 !
 !       AUTEUR :
 !       ----------
-!      Jean-marc AUDOIN ( CNRM/GMAP/EXT) puis (CNRM/RETIC) 
+!      Jean-marc AUDOIN ( CNRM/GMAP/EXT)
 !
 !       MODIFICATION
 !
@@ -84,7 +84,6 @@
 !         4/10/2010 rajout des champs mocage DYNSAL,BLACKC,PMANTH etc
 !         2/2/2011  rajout SURF DIAGHAIL diagnostic de grele
 !         21/04/2011  Rajout modele AROME Reunion  attention stress TENS.TURB ZO et ME
-!          7/11/2011  Rajout  densite d'air et niveaux au dessus mean sea level  niveau QNH (demande Fabec) 
 !------------------------------------------------------------------------------
 !
         USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -962,28 +961,6 @@
 !               Autres
           KSEC1(6)=-999
           ENDIF
-
-	ELSEIF(CDNOMA(1:3).EQ.'QNH') THEN
-!
-!	1.9/ CHAMPS AU NIVEAU DU CALAGE DE  L 'ALTIMETRE 
-!
-	CDPREF=CDNOMA(1:3)
-	CDSUFF=CDNOMA(4:)
-        KSEC1(1)=3
-        KSEC1(7)=102
-        KSEC1(8)=0
-        KSEC1(9)=0
-!
-	  IF(CDSUFF.EQ.'PRESSURE') THEN
-!      			Pression au niveau du calage de l altimetre 
-           KSEC1(6)=129
-           KFCC=16
-          ELSE
-!               Autres
-          KSEC1(6)=-999
-          ENDIF
-
-
 !
 !      2.0/ CHAMPS SUR NIVEAUX
 !
@@ -2083,52 +2060,6 @@
          KSEC1(6)=-999
           ENDIF
 !
-         ENDIF
-	ELSEIF(CDNOMA(1:1).EQ.'F') THEN
-!
-!      5/ CHAMP SUR NIVEAU  F AMSL altitude above mean sea level 
-!
-	CDPREF=CDNOMA(1:1)
-	CDSUFF=CDNOMA(2:)
-	READ(UNIT=CDNOMA(2:),FMT='(I4.4)',ERR=300) KNIV
-	CDSUFF=CDNOMA(6:)//'  '
-!
-          KSEC1(1)=1
-!                    niveau  
-          KSEC1(7)=103
-          KSEC1(8)=KNIV
-          KSEC1(9)=0
-	  IF(CDSUFF.EQ.'PRESSURE') THEN
-!      			pressure
-          KSEC1(6)=1
-          KFCC=16
-	  ELSEIF(CDSUFF.EQ.'TEMPERATURE') THEN
-!      			temperature
-          KSEC1(6)=11
-          KFCC=12
-	  ELSEIF(CDSUFF.EQ.'HUMI_RELATI') THEN
-!      			humidite relative
-          KSEC1(6)=52
-          KFCC=12
-          ELSEIF(CDSUFF.EQ.'HUMI.SPECIF') THEN
-!				  Humidite specifique
-           KSEC1(6)=51
-           KFCC=12                                     
-	  ELSEIF(CDSUFF.EQ.'VENT_ZONAL') THEN
-!      			Vent V
-          KSEC1(6)=33
-          KFCC=12
-	  ELSEIF(CDSUFF.EQ.'VENT_MERIDI') THEN
-! 				Vent U
-          KSEC1(6)=34
-         ELSEIF(CDSUFF.EQ.'HUMID_DENSI') THEN
-!                densite de l'air  . unite :  kg.m-3 
-
-          KSEC1(6)= 89
-          KFCC=12
-         ELSE
-!        Autres champs non referencee  en F 
-          KSEC1(6)=-999
          ENDIF
 
 !

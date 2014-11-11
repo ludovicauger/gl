@@ -43,9 +43,7 @@ SUBROUTINE clear_spectral
 
  IMPLICIT NONE
 
- INTERFACE
 #include "etrans_end.h"
- END INTERFACE
 
  CALL etrans_end
 
@@ -74,11 +72,9 @@ SUBROUTINE setup_spectral(geo)
 
  IMPLICIT NONE
 
- INTERFACE
 #include "setup_trans0.h"
 #include "esetup_trans.h"
 #include "etrans_inq.h"
- END INTERFACE
 
  ! Input
 
@@ -155,9 +151,7 @@ SUBROUTINE gps(p1d,ksp,p2d,kx,ky)
  IMPLICIT NONE
 
 
-INTERFACE
 #include "edir_trans.h"
-END INTERFACE
 
  INTEGER(KIND=jpim), INTENT(INOUT) :: kx,ky,ksp
  REAL(KIND=jprb), INTENT(INOUT) :: p1d(ksp),p2d(kx,ky) 
@@ -203,9 +197,7 @@ SUBROUTINE spg(p1d,ksp,p2d,kx,ky)
 
  IMPLICIT NONE
 
- INTERFACE
 #include "einv_trans.h"
- END INTERFACE
 
  INTEGER(KIND=jpim), INTENT(INOUT) :: kx,ky,ksp
  REAL(KIND=jprb), INTENT(INOUT) :: p1d(ksp),p2d(kx,ky) 

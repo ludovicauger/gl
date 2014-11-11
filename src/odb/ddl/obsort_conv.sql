@@ -22,4 +22,3 @@ CREATE VIEW obsort_conv AS
      AND ( groupid = 17 OR obstype IN ($synop,$airep,$dribu,$temp,$pilot) ) //IFS OR AAA-H
      AND  paral($pe, target)
 ;
-

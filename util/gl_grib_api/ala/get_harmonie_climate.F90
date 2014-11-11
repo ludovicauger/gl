@@ -36,7 +36,7 @@ SUBROUTINE get_harmonie_climate( &
 
  INTEGER(KIND=jpim), PARAMETER :: klun = 23
 
- INTEGER(KIND=jpim) :: knrec,iret,ibari,ibari2,i
+ INTEGER(KIND=jpim) :: knrec,iret,ibari,ibari2,i,hnrec
  INTEGER(KIND=jpim) :: kngrib,knbits,kstron,puila
 
  TYPE(geometry)     :: climgeo
@@ -56,7 +56,7 @@ SUBROUTINE get_harmonie_climate( &
  !
 
  use_saved_cadre = .TRUE.
- CALL openfa(klun,climfil,climgeo,key,knrec)
+ CALL openfa(klun,climfil,climgeo,key,knrec,hnrec)
 
  IF (climgeo%nlon /= nlon+nlon_e .OR.           &
      climgeo%nlat /= nlat+nlat_e ) THEN

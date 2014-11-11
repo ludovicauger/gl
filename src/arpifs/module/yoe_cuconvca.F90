@@ -64,40 +64,40 @@ SAVE
 !      SLDDLAT(YRSL%NASLB1)      : Array containing the difference of the gridbox's northern boundary latitude 
 !                             and the latitude of the gp (necessary because latitudes are not uniformly distributed)
 
-TYPE (randomNumberStream)     :: yd_random_stream_CA
-INTEGER(KIND=JPIM), PARAMETER :: NIJH=4
-INTEGER(KIND=JPIM), PARAMETER :: NBmax=8
-INTEGER(KIND=JPIM)            :: NLIVES
-INTEGER(KIND=JPIM)            :: NFERTYRS
-INTEGER(KIND=JPIM)            :: NSPINUP
+  TYPE (randomNumberStream)     :: yd_random_stream_CA
+  INTEGER(KIND=JPIM)            :: NIJH
+  INTEGER(KIND=JPIM), PARAMETER :: NBmax=8
+  INTEGER(KIND=JPIM)            :: NLIVES
+  INTEGER(KIND=JPIM)            :: NFERTYRS
+  INTEGER(KIND=JPIM)            :: NSPINUP
 
-INTEGER(KIND=JPIM),ALLOCATABLE:: NCELLCU(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NFERTCU(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NBLS(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NBSS(:,:,:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NRNBLS(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NRNBSS(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NBEW(:,:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NBNS(:,:,:)
-REAL(KIND=JPRB)   ,POINTER    :: RCUCONVCA(:)
-REAL(KIND=JPRB)   ,POINTER    :: RNLCONVCA(:)
-REAL(KIND=JPRB)   ,POINTER    :: RCAPECONVCA(:)
-REAL(KIND=JPRB)   ,ALLOCATABLE:: RWASALIVE(:)
-REAL(KIND=JPRB)   ,ALLOCATABLE:: RWGHTCU(:)
-REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATLONNBLS(:,:,:)
-REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATLONNBSS(:,:,:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NCELLCU(:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NFERTCU(:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NBLS(:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NBSS(:,:,:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NRNBLS(:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NRNBSS(:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NBEW(:,:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NBNS(:,:,:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE, TARGET :: RCUCONVCA(:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE, TARGET :: RNLCONVCA(:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE, TARGET :: RCAPECONVCA(:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE:: RWASALIVE(:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE:: RWGHTCU(:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATLONNBLS(:,:,:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATLONNBSS(:,:,:,:)
 
-REAL(KIND=JPRB)               :: RPROB_SURVIVE(0:8,0:8)
-REAL(KIND=JPRB)               :: RPROB_BIRTH(0:8,0:8)
-REAL(KIND=JPRB)               :: RPROB_FUN_FERT_S(0:16)
-REAL(KIND=JPRB)               :: RPROB_FUN_UW_DW_S(0:16)
-REAL(KIND=JPRB)               :: RPROB_FUN_FERT_B(0:16)
-REAL(KIND=JPRB)               :: RPROB_FUN_UW_DW_B(0:16)
+  REAL(KIND=JPRB)               :: RPROB_SURVIVE(0:8,0:8)
+  REAL(KIND=JPRB)               :: RPROB_BIRTH(0:8,0:8)
+  REAL(KIND=JPRB)               :: RPROB_FUN_FERT_S(0:16)
+  REAL(KIND=JPRB)               :: RPROB_FUN_UW_DW_S(0:16)
+  REAL(KIND=JPRB)               :: RPROB_FUN_FERT_B(0:16)
+  REAL(KIND=JPRB)               :: RPROB_FUN_UW_DW_B(0:16)
 
-REAL(KIND=JPRB)   ,ALLOCATABLE:: RLONDEP(:,:,:)
-REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATDEP(:,:,:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE:: RLONDEP(:,:,:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATDEP(:,:,:)
 
-REAL(KIND=JPRB)               :: RCA_SEEDPROB
+  REAL(KIND=JPRB)               :: RCA_SEEDPROB
   
 LOGICAL                       :: LCUCONV_CA
 LOGICAL                       :: LCA_ADVECT
@@ -337,7 +337,6 @@ USE YOMGEM   , ONLY : NGPTOT, NLOENG
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK 
 USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMDIM   , ONLY: NDGENL, NDGLG, NPROMA
-USE YEMDIM   , ONLY : NNOEXTZY
 USE YOMCST   , ONLY : RPI
 USE YOMLEG   , ONLY : YRCSGLEG
 
@@ -375,7 +374,7 @@ DO JLAT=1,NDGENL
   IF (ILG == 1) THEN
     ZDLA=0.5_JPRB*RPI-0.5_JPRB*(YRCSGLEG%RLATIG(ILG)+YRCSGLEG%RLATIG(ILG+1))
     ZDDLA=0.5_JPRB*RPI-YRCSGLEG%RLATIG(ILG)
-  ELSEIF (ILG == NDGLG-NNOEXTZY) THEN
+  ELSEIF (ILG == NDGLG) THEN
     ZDLA= 0.5_JPRB*(YRCSGLEG%RLATIG(ILG)+YRCSGLEG%RLATIG(ILG-1))+0.5_JPRB*RPI
     ZDDLA=0.5_JPRB*(YRCSGLEG%RLATIG(ILG-1)-YRCSGLEG%RLATIG(ILG))
   ELSE
@@ -450,7 +449,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP,  ONLY: MYLATS, MY_REGION_NS, MY_REGION_EW, NSTA, NONL, NPTRFRSTLAT
 USE YOMDIM, ONLY: NDGENL,NDGLG
-USE YEMDIM   , ONLY : NNOEXTZY
 USE YOMCST   , ONLY : RPI
 USE EINT_MOD , ONLY : YRSL
 USE YOMCT0   , ONLY : LRPLANE
@@ -493,8 +491,8 @@ DO JLAT=0,NDGENL+1
   ILG=MYLATS(1)+JLAT-1           !global latitude number
   IF (ILG < 1) THEN
     ILG=1
-  ELSEIF (ILG > NDGLG-NNOEXTZY) THEN
-    ILG=NDGLG-NNOEXTZY
+  ELSEIF (ILG > NDGLG) THEN
+    ILG=NDGLG
   ENDIF
 
   INRLON=YRSL%NSLONL(JLAT)             !number of gridpoints on this processor for current latitude
@@ -534,7 +532,7 @@ DO JLAT=1,NDGENL                            !loop over latitudes on this process
 
       ! LAM security
       IF (LRPLANE .AND. (ILGNB < 1)) ILGNB=1 
-      IF (LRPLANE .AND. (ILGNB > NDGLG-NNOEXTZY)) ILGNB=NDGLG-NNOEXTZY
+      IF (LRPLANE .AND. (ILGNB > NDGLG)) ILGNB=NDGLG
 
       !because there is no SL buffer in EW direction on lats containing all gp's there has to be done
       !this complicated logical
@@ -599,7 +597,7 @@ DO JLAT=1,NDGENL                            !loop over latitudes on this process
 
           ! LAM security
           IF (LRPLANE .AND. (ILGNB < 1)) ILGNB=1
-          IF (LRPLANE .AND. (ILGNB > NDGLG-NNOEXTZY)) ILGNB=NDGLG-NNOEXTZY
+          IF (LRPLANE .AND. (ILGNB > NDGLG)) ILGNB=NDGLG
 
           !because there is no SL buffer in EW direction on lats containing all gp's there has to be done
           !this complicated logical
@@ -1108,7 +1106,7 @@ REAL(KIND=JPRB)                     :: ZLATDEP, ZLONDEP
 INTEGER(KIND=JPIM)                  :: ILATDEP, ILATDEPG
 
 INTEGER(KIND=JPIM)                  :: ILONG, ILON
-REAL(KIND=JPRB)                     :: ZLATBOUND(1:NDGLG-NNOEXTZY-1) !,ZDLATG(1:NDGLG)
+REAL(KIND=JPRB)                     :: ZLATBOUND(1:NDGLG-1) !,ZDLATG(1:NDGLG)
 REAL(KIND=JPRB)                     :: ZDLONG, ZRADDEG
 REAL(KIND=JPRB)                     :: ZDLONGDEP, ZDLATDEP
 
@@ -1143,7 +1141,7 @@ ZLDLONG=SLDLONG
 
 !calculate latitude boundaries
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLAT)
-DO JLAT=1,NDGLG-NNOEXTZY-1
+DO JLAT=1,NDGLG-1
   ZLATBOUND(JLAT)=0.5_JPRB*(YRCSGLEG%RLATIG(JLAT)+YRCSGLEG%RLATIG(JLAT+1))
 ENDDO
 !$OMP END PARALLEL DO
@@ -1175,7 +1173,7 @@ DO JK=1,NGPTOT,NPROMA                           !
 
         !find global lat-index of dep point
         ILATDEPG=1
-        DO WHILE (ZLATDEP < ZLATBOUND(ILATDEPG) .AND. ILATDEPG < NDGLG-NNOEXTZY)!can this be replaced by something similar 
+        DO WHILE (ZLATDEP < ZLATBOUND(ILATDEPG) .AND. ILATDEPG < NDGLG)!can this be replaced by something similar 
                                                                        !to ilon calc below?
           ILATDEPG=ILATDEPG+1
         ENDDO

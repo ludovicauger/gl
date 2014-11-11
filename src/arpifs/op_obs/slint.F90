@@ -59,6 +59,7 @@ SUBROUTINE SLINT(KPROMB,KTSLOT,YDSL,YDGOM,KLSOBS,PLAT,PLON,KOBSTYP,POBSST)
 !     A.Geer       (Mar 2012): GOM modernisation
 !     G. Mozdzynski (May 2012): further cleaning
 !     S. Malardel (Nov 2013): COMAD weights for SL interpolations
+!     F. Taillefer (Feb 2014) : land-sea mask use validation
 !    -------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -85,7 +86,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLSOBS(KPROMB)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KPROMB) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KPROMB) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYP(KPROMB) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: POBSST(KPROMB) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: POBSST(KPROMB) 
 
 !    -------------------------------------------------------------------
 
@@ -103,7 +104,6 @@ INTEGER(KIND=JPIM) :: IL0S(KPROMB,1,0:3)
 INTEGER(KIND=JPIM) :: ISTALAT(YDSL%NDGSAH:YDSL%NDGENH)
 INTEGER(KIND=JPIM) :: IL0ULI(KPROMB,2,2), IL0UDI(KPROMB,0:3,0:3)
 INTEGER(KIND=JPIM) :: IDEP(KPROMB,NFLEVG)
-INTEGER(KIND=JPIM) :: ILATGPP(KPROMB),ILONGPP(KPROMB)
 
 INTEGER(KIND=JPIM) :: ISPLTHOI, IDIMK
 INTEGER(KIND=JPIM) :: IFLDN, IFLDX, IGLGLO, IHOR,&
@@ -180,8 +180,6 @@ CALL GOM_PRE_INTERP_ACCESS(YDGOM,YLPRE)
 IFLDX=YLPRE%ILEN_STORAGE
 IHOR=0
 IHVI=0
-ILATGPP=1
-ILONGPP=1
 ZDEPI=2.0_JPRB*RPI
 ZPIS2=0.5_JPRB*RPI
 
@@ -284,11 +282,15 @@ ELSEIF (IWIS == 203) THEN
   ENDDO
 ENDIF
 
-IF(LCANARI .AND. (LSLREJ .OR. LRLOI)) THEN
+ZDSLON_LSM(:,:,:)=ZDSLON(:,:,:)
+ZDSLAT_LSM(:,:)=ZDSLAT(:,:)
+ZDSLON_OCEAN(:,:,:)=ZDSLON(:,:,:)
+ZDSLAT_OCEAN(:,:)=ZDSLAT(:,:)
+
+IF((LCANARI .AND. LSLREJ) .OR. LRLOI) THEN
 
   ! Create modified weights for LSM-dependent interpolation
-  CALL SLINT_CANARI(KPROMB,KLSOBS,IL0ULI,ZDSLON,ZDSLAT, &
-    &   ZDSLON_LSM,ZDSLAT_LSM,ZDSLON_OCEAN,ZDSLAT_OCEAN,YDGOM)
+  CALL SLINT_CANARI(KPROMB,KLSOBS,IL0ULI,ZDSLON_LSM,ZDSLAT_LSM,ZDSLON_OCEAN,ZDSLAT_OCEAN,YDGOM)
 
 ENDIF
 
@@ -349,9 +351,6 @@ ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1020,1)
 
-!    -------------------------------------------------------------------
-!*       4. INTERPOLATIONS CONDITIONALLY REQUIRING LAND-SEA MASK
-!           ----------------------------------------------------
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLINT',1,ZHOOK_HANDLE)
 

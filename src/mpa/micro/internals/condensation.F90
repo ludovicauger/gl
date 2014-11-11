@@ -1,7 +1,7 @@
 !     ######spl
     SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE, KKL,     &
        PPABS, PZZ, PT, PRV, PRC, PRI, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI,      &
-       OSIGMAS, PSIGQSAT )
+       OSIGMAS, OCND2 ,PSIGQSAT )
     USE PARKIND1, ONLY : JPRB
     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################################################################
@@ -70,6 +70,8 @@
 !
 USE MODD_CST
 USE MODD_PARAMETERS
+USE MODI_ARO_ICECLD
+USE MODI_ARO_TIWMX
 !
 IMPLICIT NONE
 !
@@ -95,6 +97,7 @@ LOGICAL, INTENT(IN)                         :: OUSERI ! logical switch to comput
                                                       ! or only solid condensate (OUSERI=.FALSE.)
 LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma_s values
                                                       ! or that from turbulence scheme
+LOGICAL, INTENT(IN)                         :: OCND2  ! logical switch to separate liquid and ice
 REAL, INTENT(IN)                            :: PSIGQSAT ! use an extra "qsat" variance contribution (OSIGMAS case)
                                                         ! multiplied by PSIGQSAT
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRC    ! grid scale r_c mixing ratio (kg/kg)
@@ -116,6 +119,14 @@ REAL,    DIMENSION(KIU,KJU)  :: ZTMIN           ! minimum Temp. related to ITPL
 REAL :: ZTEMP, ZLV, ZLS, ZPV, ZQSL, ZPIV, ZQSI, ZFRAC, ZCOND, ZCPD ! thermodynamics
 REAL :: ZLL, DZZ, ZZZ                           ! used for length scales
 REAL :: ZAH, ZA, ZB, ZSBAR, ZQ1, ZSIGMA, ZDRW, ZDTL, ZSIG_CONV ! related to computation of Sig_s
+
+! related to OCND2 noise check :
+REAL :: ZRCOLD,ZTSP,ZRSP,  ZRSW, ZRFRAC,ZRSDIF ,ZRSB
+! related to OCND2  ice cloud calulation :
+REAL :: ZDUM1,ZDUM2,ZDUM3,ZDUM4,ZDUM5
+REAL, DIMENSION(KIU,KJU,KKU) :: TCLD
+! end OCND2
+
 !
 !*       0.3  Definition of constants :
 !
@@ -236,6 +247,7 @@ DO JK=IKTB,IKTE
       ZFRAC = ( 273.16 - ZTEMP ) / 20.  ! liquid/solid fraction
       ZFRAC = MAX( 0., MIN(1., ZFRAC ) )
       IF(.NOT. OUSERI) ZFRAC=0.
+      IF(OCND2) ZFRAC=0.
       ZQSL = ( 1. - ZFRAC ) * ZQSL + ZFRAC * ZQSI
       ZLV  = ( 1. - ZFRAC ) * ZLV  + ZFRAC * ZLS
 
@@ -297,8 +309,55 @@ DO JK=IKTB,IKTE
       ENDIF
 
       PRC(JI,JJ,JK) = (1.-ZFRAC) * ZCOND ! liquid condensate
-      PRI(JI,JJ,JK) = ZFRAC * ZCOND   ! solid condensate
+      IF(.NOT.OCND2) PRI(JI,JJ,JK) = ZFRAC * ZCOND   ! solid condensate
 
+      IF(OCND2)THEN
+   
+!        This check is mainly for noise reduction :
+!        -------------------------
+
+         ZRCOLD=PRC(JI,JJ,JK)
+         PRC(JI,JJ,JK) = ZCOND
+
+         ZTSP= ARO_TIWMX(PPABS(JI,JJ,JK),PT(JI,JJ,JK),PRV(JI,JJ,JK),&
+              & 0.,ZRSP,ZRSW,0.1)
+         ZRFRAC =    PRV(JI,JJ,JK) - ZCOND + ZRCOLD
+         IF( PRV(JI,JJ,JK) < ZRSW )THEN ! sub - saturation over water:
+            ! Avoid drying of cloudwater leading to supersaturation with
+            ! respect to water
+! 
+            ZRSDIF= MIN(0.,ZRSP-ZRFRAC)
+         ELSE  ! super - saturation over water:
+            ! Avoid depostition of water leading to sub-saturation with
+            ! respect to water
+            ZRSDIF= MAX(0.,ZRSP-ZRFRAC) 
+         ENDIF
+         ZRSB= ZCOND  - ZRSDIF
+
+         PRC(JI,JJ,JK) =  ZRSB
+ !       end check 
+
+ !       compute separate ice cloud:
+
+         ZZZ =  PZZ(JI,JJ,JK) -  PZZ(JI,JJ,JK-1)
+         CALL ARO_ICECLD( PPABS(JI,JJ,JK),PZZ(JI,JJ,JK),ZZZ,PT(JI,JJ,JK),PRV(JI,JJ,JK),-1., &
+              & PCLDFR(JI,JJ,JK),1.,TCLD(JI,JJ,JK),ZDUM1,ZDUM2,ZDUM3,ZDUM4)
+
+         ZDUM1 = MIN(1.0,100.* PRC(JI,JJ,JK)*SQRT(ZZZ/ZQSL)) ! clould liquid water 
+                                                        ! factor 
+         ZDUM2 = (0.8*PCLDFR(JI,JJ,JK)+0.2)*ZDUM1 ! water cloud, use 'statistical' cloud, 
+                                                  ! but reduce it in case of low liquid content
+
+         ZDUM3 = MAX(0.,TCLD(JI,JJ,JK)-PCLDFR(JI,JJ,JK)) ! pure ice cloud part
+
+         ZDUM4 = MAX(0.,MIN(1.,20.*PRI(JI,JJ,JK)*SQRT(ZZZ/ZQSI))) ! clould ice+solid 
+                                                            ! precip. water factor 
+
+         ZDUM5 = MIN(1., ZDUM2 + (0.9*ZDUM3+0.1)*ZDUM4) ! Rad cloud
+              ! Reduce ice cloud part in case of low ice water content
+         PCLDFR(JI,JJ,JK) = ZDUM5
+      ENDIF ! End OCND2 
+      
 ! s r_c/ sig_s^2
 !    PSIGRC(JI,JJ,JK) = PCLDFR(JI,JJ,JK)  ! use simple Gaussian relation
 !

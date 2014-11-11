@@ -308,8 +308,6 @@ i = i + 1
 trans_tab( i ) = trans('KT273ISOT_ALTIT','KT273','ISOT_ALTIT',1,253,8,27315,020,0,'Altitude of 0-degree isotherm',hgt)
 i = i + 1
 trans_tab( i ) = trans('KT263ISOT_ALTIT','KT263','ISOT_ALTIT',1,253,8,26315,020,0,'Altitude of -10-degree isotherm',hgt)
-i = i + 1
-trans_tab( i ) = trans('KT253ISOT_ALTIT','KT253','ISOT_ALTIT',1,253,8,25315,020,0,'Altitude of -20-degree isotherm',hgt)
 
 !
 ! Top Of Atmosphere
@@ -361,9 +359,9 @@ trans_tab( i ) = trans('SNNNNEBULOSI.TOT','S','NEBULOSI.TOT',1,253,71,1,109,0,'C
 i = i + 1
 trans_tab( i ) = trans('SNNNNEBULOSI.XFU','S','NEBULOSI.XFU',1,253,71,1,109,0,'Cloud fraction',frac)
 i = i + 1
-trans_tab( i ) = trans('SNNNSOLID_WATER','S','SOLID_WATER'  ,1,253, 058,1,109,0,'Cloud ice',water)
-i = i + 1
 trans_tab( i ) = trans('SNNNICE_CRYSTAL','S','ICE_CRYSTAL'  ,1,253, 058,1,109,0,'Cloud ice',water)
+i = i + 1
+trans_tab( i ) = trans('SNNNSOLID_WATER','S','SOLID_WATER'  ,1,253, 058,1,109,0,'Cloud ice',water)
 i = i + 1
 trans_tab( i ) = trans('SNNNFONC.COURANT','S','FONC.COURANT',1,253,35,1,109,0,'Stream function',m2_s_1) 
 i = i + 1

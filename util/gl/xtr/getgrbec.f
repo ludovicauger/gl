@@ -78,7 +78,7 @@ c
         key%ttt = 100
         DO 400 ilev=1,nlev_t
 
-          key%lll = NINT(pres_t(ilev))
+          key%lll = pres_t(ilev)
 
           !
           ! Temperature

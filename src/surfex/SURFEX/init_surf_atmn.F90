@@ -44,6 +44,7 @@ SUBROUTINE INIT_SURF_ATM_n(HPROGRAM,HINIT, OLAND_USE,                   &
 !!     (B.Decharme)  07/2011  Read pgd+prep
 !!     (S. Queguiner)  2011   Modif chemistry (2.4)
 !!     (B. Decharme)   2013   Read grid only once in AROME case
+!!     (G. Tanguy)     2013   Add IF(ALLOCATED(NMASK_FULL))  before deallocate
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -501,10 +502,10 @@ IF (CROUGH=='BE04') CALL READ_SSO_CANOPY_n(HPROGRAM,HINIT)
 !               ----------------------------------------
 !
 !* number of geographical points
-NSIZE_NATURE    = COUNT(XNATURE(:) > 1.E-20_JPRB )
-NSIZE_TOWN      = COUNT(XTOWN(:)   > 1.E-20_JPRB )
-NSIZE_WATER     = COUNT(XWATER(:)  > 1.E-20_JPRB )
-NSIZE_SEA       = COUNT(XSEA(:)    > 1.E-20_JPRB )
+NSIZE_NATURE    = COUNT(XNATURE(:) > 0.0)
+NSIZE_TOWN      = COUNT(XTOWN(:)   > 0.0)
+NSIZE_WATER     = COUNT(XWATER(:)  > 0.0)
+NSIZE_SEA       = COUNT(XSEA(:)    > 0.0)
 !
 ALLOCATE(NR_NATURE (NSIZE_NATURE))
 ALLOCATE(NR_TOWN   (NSIZE_TOWN  ))
@@ -649,7 +650,7 @@ XTIME_INIT_TOWN = XTIME_INIT_TOWN + (MPI_WTIME() - XTIME0)*100./MAX(1,NSIZE_TOWN
 !*      10.     Output radiative fields
 !               -----------------------
 !
-IF (SIZE(PDIR_ALB,1)>0)                                                   &
+IF (SIZE(PDIR_ALB)>0)                                                   &
   CALL AVERAGE_RAD(ZFRAC_TILE,                                            &
                    ZDIR_ALB_TILE, ZSCA_ALB_TILE, ZEMIS_TILE, ZTSRAD_TILE, &
                    PDIR_ALB,      PSCA_ALB,      PEMIS,      PTSRAD       )  
@@ -769,5 +770,3 @@ END SUBROUTINE UNPACK_SURF_INIT_ARG
 !==============================================================================
 !
 END SUBROUTINE INIT_SURF_ATM_n
-
-

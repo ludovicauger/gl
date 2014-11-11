@@ -23,7 +23,7 @@ export MAKEUP_BUILD_DIR=$HM_LIB
 export MAKEUP_BUILD_GRIB_API_FLAG="-A"
 
 # Configuration identifier for makeup and gl_grib_api config files
-export HARMONIE_CONFIG=redhat63.gfortran446
+export HARMONIE_CONFIG=redhat64.gfortran447
 
 # BUFR
 export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/	# directory with BUFR tables
@@ -46,7 +46,7 @@ export LMPOFF=.TRUE.
 export L_GATHERV_WRGP=.FALSE.
 
 # Climate data location
-export HM_CLDATA=/local_disk/local/harmonie/data/climate/38h1
+export HM_CLDATA=/local_disk/local/harmonie/data/climate/40h1
 
 
 export DR_HOOK=1

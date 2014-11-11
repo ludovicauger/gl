@@ -27,7 +27,7 @@ SUBROUTINE fl(fid)
  INTEGER(KIND=jpim) ilen,ipos,iret,ii, &
          kngrib,knbits,kstron, &
          puila,ibari,ibari2,knrec, &
-         gid,n,j,k,l,nfound,jj
+         gid,n,j,k,l,nfound,jj,hnrec
 
  INTEGER(KIND=8), ALLOCATABLE :: iwork(:)
 
@@ -67,7 +67,7 @@ SUBROUTINE fl(fid)
  !      Open LFI file and set diagnostics
  !
 
- CALL openfa(klun,glist(fid)%fname,geo,key,knrec)
+ CALL openfa(klun,glist(fid)%fname,geo,key,knrec,hnrec)
  CALL get_cadre_vlev(fid)
 
  ALLOCATE(gpwrk(geo%nlon*geo%nlat))
@@ -77,7 +77,7 @@ SUBROUTINE fl(fid)
  CALL lfimst(iret,klun,0)         ! do not print stats
 
  IF (glist(fid)%allocated) DEALLOCATE(glist(fid)%key)
- ALLOCATE(glist(fid)%key(knrec-7))
+ ALLOCATE(glist(fid)%key(knrec-hnrec))
  
  CALL lficas(iret,klun,startrec,ilen,ipos,.TRUE.) 
  CALL lficap(iret,klun,startrec,ilen,ipos,.FALSE.) 

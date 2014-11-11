@@ -1,5 +1,5 @@
 SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
- & KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,PWEIGHT,LDGRIDONLY,KNOEXTZX,KNOEXTZY)  
+ & KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,PWEIGHT,LDGRIDONLY,KNOEXTZL,KNOEXTZG)  
 !**** *ESETUP_TRANS* - Setup transform package for specific resolution
 
 !     Purpose.
@@ -16,8 +16,8 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     Explicit arguments : KLOEN,LDSPLIT,LDLINEAR_GRID are optional arguments
 !     -------------------- 
 !     KSMAX - spectral truncation required
-!     KDGL  - number of rows in the C+I+E area
-!     KLOEN(:) - number of points on each row in the X direction
+!     KDGL  - number of Gaussian latitudes
+!     KLOEN(:) - number of points on each Gaussian latitude [2*KDGL]
 !     LDSPLIT - true if split latitudes in grid-point space [false]
 !     LDLINEAR_GRID - true if linear grid
 !     KTMAX - truncation order for tendencies?
@@ -25,10 +25,6 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     KSMAX,KDGL,KTMAX and KLOEN are GLOBAL variables desribing the resolution
 !     in spectral and grid-point space
 !     LDGRIDONLY - true if only grid space is required
-!     KNOEXTZY: Number of rows in the extension zone not represented
-!                in grid-point space (E')
-!     KNOEXTZX: Number of points in X direction, in the extension zone 
-!                not represented in grid-point space (E')
 
 
 !     LDSPLIT describe the distribution among processors of
@@ -113,8 +109,8 @@ REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PEXWN
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PEYWN
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PTCDIS
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PWEIGHT(:)
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNOEXTZX
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNOEXTZY
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNOEXTZL
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNOEXTZG
 
 !ifndef INTERFACE
 
@@ -179,8 +175,6 @@ G%LREDUCED_GRID = .FALSE.
 G%LINEAR_GRID = .FALSE.
 D%LGRIDONLY = .FALSE.
 D%LSPLIT = .FALSE.
-RALD%NNOEXTZX=0
-RALD%NNOEXTZY=0
 
 ! NON-OPTIONAL ARGUMENTS
 R%NSMAX = KSMAX
@@ -199,20 +193,8 @@ ENDIF
 
 ! Optional arguments
 
-IF(PRESENT(KNOEXTZY)) THEN
-  RALD%NNOEXTZY=KNOEXTZY
-  IF(KNOEXTZY > 0 .AND. (RALD%NDGUX + RALD%NNOEXTZY) /= R%NDGL) THEN
-    CALL ABORT_TRANS ('ESETUP_TRANS: Inconsistent NDGUX, NNOEXTZY and NDGL')
-  ENDIF
-ENDIF
-IF(PRESENT(KNOEXTZX)) THEN
-  RALD%NNOEXTZX=KNOEXTZX
-  RALD%NDLUX=R%NDLON
-  R%NDLON=R%NDLON+KNOEXTZX
-ENDIF
-
 ALLOCATE(G%NLOEN(R%NDGL))
-IF(LLP2)WRITE(NOUT,9) 'G%NLOEN   ',SIZE(G%NLOEN   ),SHAPE(G%NLOEN   )
+IF(LLP2)WRITE(NOUT,9) 'NLOEN   ',SIZE(G%NLOEN   ),SHAPE(G%NLOEN   )
 
 IF (G%LREDUCED_GRID) THEN
   G%NLOEN(:) = KLOEN(1:R%NDGL)
@@ -257,6 +239,18 @@ ENDIF
 
 IF(PRESENT(LDGRIDONLY)) THEN
   D%LGRIDONLY=LDGRIDONLY
+ENDIF
+
+IF (PRESENT(KNOEXTZL)) THEN
+  R%NNOEXTZL=KNOEXTZL
+ELSE
+  R%NNOEXTZL=0
+ENDIF
+
+IF (PRESENT(KNOEXTZG)) THEN
+  R%NNOEXTZG=KNOEXTZG
+ELSE
+  R%NNOEXTZG=0
 ENDIF
 
 !     Setup resolution dependent structures

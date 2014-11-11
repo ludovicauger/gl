@@ -585,6 +585,7 @@ DO JK = 1 , KLEV
         ZDESR(JL) = MIN ( MAX( ZDESR(JL), 30.0_JPRB), 155.0_JPRB) ! new
         ! ZDESR(JL) = MIN ( MAX( ZDESR(JL), 45.0_JPRB), 350.0_JPRB) ! old
         ZRADIP(JL)= ZRefDe * ZDESR(JL)
+	ZRADIP(JL)= ZRADIP(JL) + 15._jprb
       ELSE
 !        ZDESR(JL) = 92.5_JPRB
         ZDESR(JL) = 80.0_JPRB

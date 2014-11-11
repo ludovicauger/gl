@@ -57,8 +57,7 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
  & SPT      ,SPQ      ,SPSP     ,SPUB     ,SPVB
 USE YOMCVA   , ONLY : SCALP_STRUCT 
 USE YOMLCZ   , ONLY : NEWNORMT0
-USE CONTROL_VECTORS ,ONLY : CONTROL_VECTOR, INVERSE,           &
-     &                      ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC
+USE CONTROL_VECTORS
 
 !     ------------------------------------------------------------
 

@@ -1,7 +1,7 @@
       SUBROUTINE GETFA(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
      x                 t2m,rh2m,u10m,v10m,gus6,accprl,accprc,
      x                 vis,tmin,tmax,
-     x                 ntotal,frland,mask,land_limit,
+     x                 ntotal,mask,land_limit,
      x                 key,
      x                 AFULL,BFULL,AHALF,BHALF,
      x                 err_ind,found_lsm,
@@ -35,8 +35,8 @@ C
      x  accprl(nx,ny),     accprc(nx,ny),
      x    tmin(nx,ny),     tmax(nx,ny),
      x  ntotal(nx,ny),     gus6(nx,ny),
-     x  frland(nx,ny),     vis(nx,ny),
-     x      cw(nx,ny),     ci(nx,ny),
+     x    work(nx,ny),     vis(nx,ny),
+     x      cw(nx,ny),
      x    rain(nx,ny),
      x    snow(nx,ny),
      x graupel(nx,ny),pf(nx,ny)
@@ -163,57 +163,39 @@ C
 
   500 CONTINUE
 
-      ENDIF
-
-C
-C
-C*                5.3.5  LOWEST MODEL LEVEL HYDROMETEORS
-C
-      
-      key%ttt = 109
       key%lll = nlev
-
+      
       cw = err_ind
       key%name = '#'
       key%ppp = 076
-      CALL print_gribkey('Try',key)
       CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
       IF ( key%pos /= -1 ) cw(:,:) = fldwrk(1:nx,1:ny)
-
-      ci = err_ind
-      key%name = '#'
-      key%ppp = 058
-      CALL print_gribkey('Try',key)
-      CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
-      IF ( key%pos /= -1 ) ci(:,:) = fldwrk(1:nx,1:ny)
 
       rain = err_ind
       key%name = '#'
       key%ppp = 181
-      CALL print_gribkey('Try',key)
       CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
       IF ( key%pos /= -1 ) rain(:,:) = fldwrk(1:nx,1:ny)
 
       snow = err_ind
       key%name = '#'
       key%ppp = 184
-      CALL print_gribkey('Try',key)
       CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
       IF ( key%pos /= -1 ) snow(:,:) = fldwrk(1:nx,1:ny)
 
       graupel = err_ind
       key%name = '#'
       key%ppp = 201
-      CALL print_gribkey('Try',key)
       CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,key,fldwrk)
       IF ( key%pos /= -1 ) graupel(:,:) = fldwrk(1:nx,1:ny)
 
-      lvisibility   = ( ALL(cw-err_ind>1.e-6)      .AND.
-     x                  ALL(ci-err_ind>1.e-6)      .AND.
-     x                  ALL(rain-err_ind>1.e-6)    .AND.
-     x                  ALL(snow-err_ind>1.e-6)    .AND.
-     x                  ALL(graupel-err_ind>1.e-6) )
+      lvisibility = ( ALL(cw-err_ind>1.e-6)   .AND.
+     x                ALL(rain-err_ind>1.e-6) .AND.
+     x                ALL(snow-err_ind>1.e-6) .AND.
+     x                ALL(graupel-err_ind>1.e-6) )
+     x               
 
+      ENDIF
 
 C
 C*             5.4  2 metre temperature
@@ -232,10 +214,6 @@ C
          T2M = fldwrk(1:nx,1:ny)
       ENDIF
       ENDIF
-
-      lvisibility = ( ALL( abs(t2m-err_ind)>1.e-6 )      .AND.
-     x                lvisibility )
-
 C
 C
 C*             5.5  2 metre relative humidity
@@ -254,9 +232,6 @@ C
          RH2M = fldwrk(1:nx,1:ny)
       ENDIF
       ENDIF
-
-      lvisibility = ( ALL( abs(rh2m-err_ind)>1.e-6 )      .AND.
-     x                lvisibility )
 
 C
 C*             5.6  10 metre u wind component
@@ -443,13 +418,11 @@ C
          CALL print_gribkey('Try',key)
          CALL aread(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          IF (key%pos /= -1 ) THEN
-            frland = fldwrk(1:nx,1:ny)
-            mask = ( frland >= land_limit )
+            work = fldwrk(1:nx,1:ny)
+            mask = ( work >= land_limit )
             found_lsm = .TRUE.
          ENDIF
       ENDIF
-
-      lvisibility = ( found_lsm .AND. lvisibility )
 
 C
 C
@@ -579,12 +552,8 @@ c
 
       IF ( lvisibility ) THEN
         pf = afull(nlev) + bfull(nlev)*ps
-        CALL visibility(glist%geo%projection,nx,ny,glist%geo%west,
-     x       glist%geo%south,glist%geo%projlon,glist%geo%projlat,
-     x       glist%geo%projlat2,glist%geo%polon,glist%geo%polat,
-     x       glist%geo%dlon,glist%geo%dlat,
-     x       cw,ci,rain,snow,
-     x       graupel,t(:,:,nlev),t2m,rh2m,frland,pf,vis)
+        CALL visibility(nx,ny,cw,rain,snow,
+     x       graupel,t(:,:,nlev),pf,vis)
       ENDIF
 c
 C-----------------------------------------------------------------------

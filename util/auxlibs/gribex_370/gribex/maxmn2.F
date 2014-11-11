@@ -92,10 +92,12 @@ C
       PARAMETER (JPSMALL = 1E-37)
 #endif
 #else
+#ifndef __INTEL_COMPILER
 #ifdef REAL_8
       PARAMETER (JPSMALL = 1E-308)
 #else
       PARAMETER (JPSMALL = 1E-38)
+#endif
 #endif
 #endif
 #endif
@@ -135,7 +137,7 @@ C
 C
 C     Adjust to an acceptable 'tiny' minimum
 C
-#ifdef __uxp__
+#if defined (__uxp__) || defined (__INTEL_COMPILER)
       VSMALL = TINY(PMIN)
 #else
       VSMALL = JPSMALL

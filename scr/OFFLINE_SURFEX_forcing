@@ -15,7 +15,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 if [ "$#" -ne "2" ]; then
   echo "Usage: $0 offset length"
-  echo "offset is in assumed negative: offset 6 = DTG -6 hours "
+  echo "offset is in assumed negative: offset 3 = DTG -3 hours "
   exit 1
 else
   offset=$1
@@ -97,47 +97,40 @@ EOF
   # Make the atmospheric forcing data 
   #
 
-  I=0
-  FORC_FILES=""
-  while [ $I -le $length ] ; do
-    LLLL=$(printf "%.4d" "$I")
-    LLL=$(printf "%.3d" "$I")
 
-    if [ "$offset" -eq "0" ]; then
-      # Input from boundary strategy
-      if [ "$HOST_MODEL" == "ifs" ] || [ "$HOST_MODEL" == "hir" ]; then
-        echo "Create forcing is not implemented for ifs and hir boundaries"
-        exit
-      else
-        adir=$( ArchDir $ARCHIVE_ROOT $FORCING_YY $FORCING_MM $FORCING_DD $FORCING_HH )
-        FORCING_FA=$( grep "${LLL}|" $adir/bdstrategy | awk '{print substr($3,1)}' )
-      fi
+  cd $WRK || exit 1
+  [ -d forcing_${FORCING_DTG}_${length} ] || mkdir forcing_${FORCING_DTG}_${length}
+  cat > domain_$DOMAIN.cfg << EOF
+domain
+$NDLON $NDLAT
+"+proj=lcc +lat_0=$ELAT0 +lon_0=$ELON0 +lat_1=$ELAT1 +lat_2=$ELAT0 +no_defs +R=6.371e+06"
+$ELON0 $ELON1 $PPDELTAX
+$ELAT0 $ELAT1 $PPDELTAX
+EOF
+ 
+  if [ "$offset" -eq "0" ]; then
+    # Input from boundary strategy
+    if [ "$HOST_MODEL" == "ifs" ] || [ "$HOST_MODEL" == "hir" ]; then
+      echo "Create forcing is not implemented for ifs and hir boundaries"
+      exit
     else
-      # Offline for EKF. Previous forecast
+
+##### TODO
+
       adir=$( ArchDir $ARCHIVE_ROOT $FORCING_YY $FORCING_MM $FORCING_DD $FORCING_HH )
-      FORCING_FA=$adir/ICMSH${CNMEXP}+$LLLL 
+      FORCING_FA=$( grep "${LLL}|" $adir/bdstrategy | awk '{print substr($3,1)}' ) 
+#####
     fi
-    if [ -s $FORCING_FA ] ; then
-      FORC_FILES="$FORC_FILES $FORCING_FA"
-    else
-      echo "Could not find $FORCING_FA in EKF_SURFEX"
-      exit 1
-    fi
-    I=$( expr $I + $interv ) 
-  done
-
-  # The namelist needs to be there, however empty
-  touch OPTIONS.nam
+  else
+    # Offline for EKF. Previous forecast
+    adir=$( ArchDir $ARCHIVE_ROOT $FORCING_YY $FORCING_MM $FORCING_DD $FORCING_HH )
+    FORCING_FA=$adir/ICMSH${CNMEXP}+@LLLL@
+    FORCING_GRIB=$adir/fc@YYYY@@MM@@DD@@HH@+@LLL@grib
+  fi
+  END_FORECAST=`mandtg $FORCING_DTG + $length`
 
   # Create forcing
-  $BINDIR/create_forcing -n namelist -f -s -m $PHYSICS $FORC_FILES
-
-  # Save the forcing in $WRK/forcing_$FORCING_DTG_$length
-  [ -d $WRK/forcing_${FORCING_DTG}_${length} ] || mkdir $WRK/forcing_${FORCING_DTG}_${length}
-  for forc_file in $offline_forc_files; do
-    mv $forc_file $WRK/forcing_${FORCING_DTG}_${length}/$forc_file
-  done
-
+  createForcingDomain.sh forcing_${FORCING_DTG}_${length} $FORCING_DTG $END_FORECAST domain_$DOMAIN.cfg -g -a -d -f grib -P $FORCING_GRIB
 fi
 
 #-------------------------------

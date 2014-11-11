@@ -33,7 +33,7 @@ export SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 # HARMONIE system
 
 export HARMONIE_CONFIG=vilje
-export HM_CLDATA=/prod/forecast/atmos/harmonie/clim_data/38h1.1/  # climate data directory
+export HM_CLDATA=/prod/forecast/atmos/harmonie/clim_data/40h1/    # climate data directory
 export HM_CLDATA_MODE=a+rx                                        # mode of the that directory
 
 # Experiment identifier and directories
@@ -43,7 +43,7 @@ export HM_DATA=$SCRATCH/$EXP
 export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 export HM_EXP=$HM_DATA/$EXP		# experiment archive directory in LPFS
 export HM_CMODS=	                # user modifications to all experiments, in FPFS
-export HM_SAT_CONST=$HM_LIB/const/sat_const
+export HM_SAT_CONST=/prod/forecast/atmos/harmonie/release/trunk/harmonie/const/sat_const
 
 
 # For the main linux platform

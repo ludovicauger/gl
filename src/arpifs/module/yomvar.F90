@@ -202,6 +202,7 @@ SAVE
 ! LFEMARSF   : .T. = write ARPEGE full field in GRIB format (to be used in femars)
 ! LFEMARSF_RAW:.T. = write ARPEGE full field in RAW  format (to be used in femars)
 ! LFEMARSD   : .T. = write ARPEGE difference field in GRIB format (to be used in femars)
+! LFEMARSD_WRITERAW   : .T. = write differences in raw binary format
 ! LTOY42     : Small resolution 4DVAR
 ! LSUSPQLIM  : Disable SUSPQLIM calculation
 ! LSPINT     : .T. = the low resolution fg and analyses will be directly read into

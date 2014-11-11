@@ -12,14 +12,9 @@ TYPE ALDDIM_TYPE
 
 ! COLLOCATION GRID DIMENSIONS
   
-  INTEGER(KIND=JPIM) :: NDGLSUR       ! Number of rows of latitudes+...
-  INTEGER(KIND=JPIM) :: NMSMAX        ! Zonal truncation
-  INTEGER(KIND=JPIM) :: NDGUX         ! Number of rows in zone C+I
-  INTEGER(KIND=JPIM) :: NDLUX         ! Number of points per row in zone C+I
-
-! Width of E'-zone (if > 0, the width of the E-zone should be 0)
-  INTEGER(KIND=JPIM) :: NNOEXTZX   ! X-direction
-  INTEGER(KIND=JPIM) :: NNOEXTZY   ! Y-direction
+INTEGER(KIND=JPIM) :: NDGLSUR       ! Number of rows of latitudes+...
+INTEGER(KIND=JPIM) :: NMSMAX        ! Zonal truncation
+INTEGER(KIND=JPIM) :: NDGUX         ! Number of rows in zone C+I
 END TYPE ALDDIM_TYPE
 
 TYPE(ALDDIM_TYPE),ALLOCATABLE,TARGET :: ALDDIM_RESOL(:)

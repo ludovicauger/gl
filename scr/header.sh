@@ -47,7 +47,7 @@ function conv {
         [ -f $FA ] && rm $FA
         FA_PARENT=$4
         # Create empty FA file first
-        $MPPEXEC $BINDIR/lfitools faempty $FA_PARENT $FA
+        $MPPEXEC_ALT $BINDIR/lfitools faempty $FA_PARENT $FA
       fi
     ;;
     "sfxfa2lfi")
@@ -59,7 +59,7 @@ function conv {
     ;;
   esac
 
-  $MPPEXEC $BINDIR/SFXTOOLS $CONV_MODE --sfx-fa--file $FA --sfx-lfi-file $LFI
+  $MPPEXEC_ALT $BINDIR/SFXTOOLS $CONV_MODE --sfx-fa--file $FA --sfx-lfi-file $LFI
 
   # Diagnostics
   #$BINDIR/lfitools lfidiff --lfi-file-1 $FA --lfi-file-2 $LFI

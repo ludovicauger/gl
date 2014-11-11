@@ -295,8 +295,7 @@ IF( .NOT.(LPC_CHEAP.AND.(NCURRENT_ITER > 0)) ) THEN
 
     CALL LAPINEA( &
      ! --- INPUT --------------------------------------------------------------
-     & IST,IEND,YDSL,YRGSGEOM(IBL),YRCSGEOM(IBL),NLATGPP(1,IBL),NLONGPP(1,IBL),&
-     & PB1(1,1),PB2(1,1,IBL),&
+     & IST,IEND,YDSL,YRGSGEOM(IBL),YRCSGEOM(IBL),PB1(1,1),PB2(1,1,IBL),&
      ! --- INPUT/OUTPUT -------------------------------------------------------
      & KVSEPC(IBL),KVSEPL(IBL),&
      ! --- OUTPUT -------------------------------------------------------------

@@ -37,7 +37,7 @@ HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 # 2.1 Climate and satellite coefficient data directories
 
 export HM_CLDATA HM_SAT_CONST
-HM_CLDATA=/project/hirlam/harmonie/climate/38h1.1         # Climate data directory
+HM_CLDATA=/project/hirlam/harmonie/climate/40h1         # Climate data directory
 HM_SAT_CONST=/project/hirlam/harmonie/sat_const/cy38h1.2  # Satellite const directory
 
 
@@ -91,9 +91,12 @@ else
   # Set fortran version
   export LIBFRT=$HM_CS
 
+  # Fewer warnings from Makeup_configure
+  export CPP="cpp -w"
+
 fi
 
-export PRECOMPILED=/scratch/ms/spsehlam/hlam/common_rootpack/trunk_precompiled/$HM_CS
+export PRECOMPILED=
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
 # built on top of PRECOMPILED's compiled binaries.

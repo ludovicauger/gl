@@ -57,6 +57,7 @@ SUBROUTINE SUFPTR2
 !      R. El Khatib 22-Aug-2012 cfpfmt=model replaced by .not.lhpos
 !      Y. Seity    : 4-Sep-2012 bf for prepsurfex (PHI was over-written)
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      T. Aspelien : 09-Sep-2013 Make LSM visible for SURFEX 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

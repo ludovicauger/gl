@@ -245,10 +245,10 @@ C
        END DO
        IF(OPRINT) THEN
           IF(OCTABLE) THEN
-             WRITE(KNTN,'(A,1X,A,A,A,A))') 'BUFR TABLES TO BE LOADED ',
+             WRITE(KNTN,'(A,1X,A,A,A,A)') 'BUFR TABLES TO BE LOADED ',
      1       YTABB,',',YTABC,',',YTABD
           ELSE
-             WRITE(KNTN,'(A,1X,A,A,A))') 'BUFR TABLES TO BE LOADED ',
+             WRITE(KNTN,'(A,1X,A,A,A)') 'BUFR TABLES TO BE LOADED ',
      1       YTABB,',',YTABD
           END IF
 

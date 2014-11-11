@@ -85,9 +85,7 @@ LOGICAL           ,OPTIONAL,INTENT(INOUT) :: LDSPOR
 !     ------------------------------------------------------------------
 
 LOGICAL :: LLDATA,LLINOR,LLSPOR,LLRDGRIDSP
-REAL(KIND=JPRB) :: ZSPNHX(NFLEVL,NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM) :: JLEV,JSP
 
 !     ------------------------------------------------------------------
 
@@ -163,7 +161,7 @@ ELSE
        & PSPA3(:,:,MSPTR_VOR),PSPA3(:,:,MSPTR_DIV),&
        & PSPA3(:,:,MSPTR_T),PSPA3(:,:,MSPTR_GFL:MSPTR_GFL+YGFL%NUMSPFLDS-1),&
        & PSPA2(:,MSPTR_SP),PSPA2(:,MSPTR_OR),&
-       & PSPA3(:,:,MSPTR_SPD),PSPA3(:,:,MSPTR_SVD),ZSPNHX,&
+       & PSPA3(:,:,MSPTR_SPD),PSPA3(:,:,MSPTR_SVD),&
        & PSPA1(:,MSPTR_UB),PSPA1(:,MSPTR_VB),LLINOR)  
       IF (NPRINTLEV >=2) THEN
         WRITE(NULOUT,*) ' SUSPEC: SUSPECA called '

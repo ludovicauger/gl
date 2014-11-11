@@ -793,7 +793,7 @@ DO IK=1,ntemp
 
    !JEW: changed to JPL2006
    rates_lut(kdmsoha,IK)= 1.11e-11*exp(-253./ztemp)
-   rates_lut(kdmsohb,IK)=1.0e-39*exp(5820./ztemp)
+   rates_lut(kdmsohb,IK)=1.0e-39_jprb*exp(5820._jprb/ztemp)
    rates_lut(kdmsohc,IK)=5.0e-30*exp(6280./ztemp)
    rates_lut(kdmsno3,IK)=zfarr(1.9e-13,500.,ztrec)!at 298 1.01e-12
    !JEW: changed to JPL2006  

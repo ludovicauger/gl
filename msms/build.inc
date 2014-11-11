@@ -15,7 +15,6 @@ if ( $ENV{MAKEUP} eq 'yes' )
            complete [ $ENV{OBSMONITOR} eq 'no' ]
   if ( $ENV{HOST1} )
          task Make_monitor_no_obsmon
-         task Make_gl_simple
          task Make_gl_grib_api_simple
   endif
          task Make_gl_grib_api
@@ -55,7 +54,6 @@ else
          task Make_oulan
   if( $ENV{HOST1} )
          task Make_monitor_no_obsmon
-         task Make_gl_simple
          task Make_gl_grib_api_simple
   endif
       endfamily # Utilities

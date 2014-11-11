@@ -87,6 +87,11 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NFPOS=NFPOS/NFPOS=0/g" \
     -e "s/=LFMWRIT/=$LFMWRIT/g" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
+    -e "s/NCONF=NCONF/NCONF=001/g" \
+    -e "s/CNMEXP=CNMEXP/CNMEXP=\"MUSC\"/g" \
+    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h$LL\"/g" \
+    -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+    -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     -e "s/=LFAPGD/=$LFAPGD/g" \
     -e "s/=LGRADSP/=$lgradsp/g" \
     -e "s/=LUNBC/=$lunbc/g" \
@@ -111,7 +116,7 @@ if [ $SURFACE = "surfex" ] ; then
 
 fi
 
-$MPPEXEC $BINDIR/$MODEL -c001 -vmeteo -maladin -eMUSC -t$TSTEP -fh$LL -asli || exit
+$MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE* OUTPUT_LISTING
 

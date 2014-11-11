@@ -204,7 +204,7 @@ ELSEIF ( NSPONGE == 2 ) THEN
 
     ! check NPROMA (negative value of NPROMA in namelist means that 
     ! it will not be optimized)
-    IF ( NPROMA /= NDGLG-NNOEXTZY ) THEN
+    IF ( NPROMA /= NDGLG ) THEN
       WRITE(NULOUT, *) &
        & 'Sponge activated in NH regime: Please set your NPROMA = -NDGL!'  
       CALL ABOR1('SUPONG: ABOR1 CALLED')

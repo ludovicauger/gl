@@ -146,7 +146,7 @@ WHERE(PN_FLOOR > 1.5)
    PF_MASS_FLOOR(:) = PF_FLOOR_MASS(:) / PMASS_O_BLD(:)
    PF_MASS_WALL (:) = PWALL_O_BLD(:) * PF_WALL_MASS(:) / PMASS_O_BLD(:)
    PF_MASS_WIN  (:) = PGLAZ_O_BLD (:) * PF_WIN_MASS(:)  / PMASS_O_BLD(:)
-ELSE WHERE
+ELSEWHERE
    !* 1 floor level -> no mass view factors ; roof and floor see each other
    !
    !           ROOF

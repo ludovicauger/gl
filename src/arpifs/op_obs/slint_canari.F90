@@ -1,5 +1,4 @@
-SUBROUTINE SLINT_CANARI(KPROMB,KLSOBS,KL0ULI, &
- & PDSLON_IN,PDSLAT_IN,PDSLON,PDSLAT,PDSLON1,PDSLAT1,YDGOM)
+SUBROUTINE SLINT_CANARI(KPROMB,KLSOBS,KL0ULI,PDSLON,PDSLAT,PDSLON1,PDSLAT1,YDGOM)
 
 !**** *SLINT_CANARI* - Observation interpolator.
 !                      Modification of weights by taking account of land-sea mask. 
@@ -17,8 +16,8 @@ SUBROUTINE SLINT_CANARI(KPROMB,KLSOBS,KL0ULI, &
 !            KL0ULI    :                                          (in)
 !            PDSLON    :                                          (inout)
 !            PDSLAT    :                                          (inout)
-!            PDSLON1   :                                          (out)
-!            PDSLAT1   :                                          (out)
+!            PDSLON1   :                                          (inout)
+!            PDSLAT1   :                                          (inout)
 
 !     Externals. See includes below.
 !     ---------
@@ -31,6 +30,7 @@ SUBROUTINE SLINT_CANARI(KPROMB,KLSOBS,KL0ULI, &
 !     A. Geer      28-May-2012  GOM rewrite - will need to revisit this
 !     A. Geer      27-Jul-2012  GOM rewrite: reintroduce Canari stuff and clean.
 !     F. Taillefer 02-Dec-2013  canari debugging when LSM used in the surface fields interpolation
+!     F. Taillefer 14-Feb-2014  validation of this land-sea mask use
 
 !    -------------------------------------------------------------------
 
@@ -46,12 +46,10 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)  :: KPROMB
 INTEGER(KIND=JPIM),INTENT(IN)  :: KLSOBS(KPROMB) 
 INTEGER(KIND=JPIM),INTENT(IN)  :: KL0ULI(KPROMB,2,2)
-REAL(KIND=JPRB)   ,INTENT(IN)  :: PDSLON_IN(KPROMB,1,0:3)
-REAL(KIND=JPRB)   ,INTENT(IN)  :: PDSLAT_IN(KPROMB,1)
-REAL(KIND=JPRB)   ,INTENT(OUT) :: PDSLON(KPROMB,1,0:3)
-REAL(KIND=JPRB)   ,INTENT(OUT) :: PDSLAT(KPROMB,1)
-REAL(KIND=JPRB)   ,INTENT(OUT) :: PDSLON1(KPROMB,1,0:3)
-REAL(KIND=JPRB)   ,INTENT(OUT) :: PDSLAT1(KPROMB,1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSLON(KPROMB,1,0:3)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSLAT(KPROMB,1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSLON1(KPROMB,1,0:3)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSLAT1(KPROMB,1)
 TYPE(TYPE_GOM)    ,INTENT(IN)  :: YDGOM
 
 !    -------------------------------------------------------------------
@@ -65,11 +63,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLINT_CANARI',0,ZHOOK_HANDLE)
 !    -------------------------------------------------------------------
-
-PDSLAT =PDSLAT_IN
-PDSLON =PDSLON_IN
-PDSLAT1=PDSLAT_IN
-PDSLON1=PDSLON_IN
 
 CALL GOM_GET_PRE_BUFFER(YDGOM,GID%VF_LSM,ZLSM)
 
@@ -93,6 +86,9 @@ IF(LSLREJ) THEN
     ENDIF
 
   ENDDO
+
+  PDSLON1(:,:,:)=PDSLON(:,:,:)
+  PDSLAT1(:,:)=PDSLAT(:,:)
 
   DO JROF = 1,KPROMB
     IF ( KLSOBS(JROF) == 2 ) THEN
@@ -206,14 +202,15 @@ IF (ZLSM21 > 0.5_JPRB .AND.&
 ENDIF
 
 !* if four points are land
-IF (ZLSM11 > 0.5_JPRB .AND.&
-& ZLSM12 > 0.5_JPRB .AND.&
-& ZLSM21 > 0.5_JPRB .AND.&
-& ZLSM22 > 0.5_JPRB ) THEN
+!IF (ZLSM11 > 0.5_JPRB .AND.&
+!& ZLSM12 > 0.5_JPRB .AND.&
+!& ZLSM21 > 0.5_JPRB .AND.&
+!& ZLSM22 > 0.5_JPRB ) THEN
   ! Completely zero weights signify an invalid interpolation
-  PDSLON(:) = 0._JPRB
-  PDSLAT    = 0._JPRB
-ENDIF
+!  PDSLON(:) = 0._JPRB
+!  PDSLAT    = 0._JPRB
+! FT : it is not possible to put RMDI in the departure due to the call to ACHMT in ppobsac
+!ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SLINT_CANARI:COMPUTE_WEIGHTS',1,ZHOOK_HANDLE)
 

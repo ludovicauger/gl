@@ -712,6 +712,10 @@ REAL(KIND=JPRB) :: ZHLICE5(KLON)
 REAL(KIND=JPRB) :: ZTLICE5 (KLON)
 REAL(KIND=JPRB) :: ZTLWML5 (KLON)
 
+! Dummies for radiation output
+REAL(KIND=JPRB) :: ZSWTOA(KLON)
+REAL(KIND=JPRB) :: ZFRSOPS(KLON)
+REAL(KIND=JPRB) :: ZFRSOFS(KLON)
 !----------------------------------------------------------------------------
 ! For convective/diffusive tracer Transport:
 

@@ -44,7 +44,6 @@ SUBROUTINE SUELEGA
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NDGLG
-USE YEMDIM   , ONLY : NNOEXTZY
 USE YOMLEG   , ONLY : YRCSGLEG
 
 !     ------------------------------------------------------------------
@@ -57,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUELEGA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------ 
 
-YRCSGLEG%RW(:)=1.0_JPRB/REAL(NDGLG-NNOEXTZY,JPRB) ! from suecuv.F90
+YRCSGLEG%RW(:)=1.0_JPRB/REAL(NDGLG,JPRB) ! from suecuv.F90
 YRCSGLEG%RMU(:)=0.0_JPRB                 ! from suegeo2.F90
 YRCSGLEG%RSQM2(:)=1.0_JPRB               ! from suecuv.F90
 YRCSGLEG%R1MU2(:)=0.0_JPRB

@@ -8,10 +8,7 @@ MODULE typez
  !
 
  TYPE levels
-    REAL(KIND=jprb), POINTER ::  af(:) => NULL(), &
-                                 bf(:) => NULL(), &
-                                 ah(:) => NULL(), &
-                                 bh(:) => NULL()
+    REAL(KIND=jprb), POINTER ::  af(:),bf(:),ah(:),bh(:)
  END TYPE levels
 
  TYPE point
@@ -27,6 +24,7 @@ MODULE typez
     LOGICAL :: allocated = .false.
     TYPE (point), POINTER :: p(:)
  END TYPE points
+
 
  TYPE geometry
 
@@ -50,7 +48,7 @@ MODULE typez
     CHARACTER(LEN=1) :: arakawa ='#'
 
     !
-    ! HARMONIE specific
+    ! Aladin specific
     !
 
     INTEGER(KIND=jpim) :: truncx,truncy   ! Spectral truncation
@@ -118,7 +116,7 @@ MODULE typez
 
  TYPE fldline
    INTEGER(KIND=jpim)      :: ks,ke       ! Start and end pointer in the full readkey book keeping
-   REAL(KIND=jprb), POINTER :: fld(:,:,:) => NULL() ! Data
+   REAL(KIND=jprb), POINTER :: fld(:,:,:)  ! Data
  END TYPE fldline
 
  TYPE gribhead
@@ -130,8 +128,8 @@ MODULE typez
     INTEGER(KIND=jpim) :: nkey = 0
     INTEGER(KIND=jpim) :: unit = 0
 
-    REAL(KIND=jprb), POINTER :: ahalf(:) => NULL(),bhalf(:) => NULL(),     &
-                                afull(:) => NULL(),bfull(:) => NULL()
+    REAL(KIND=jprb), POINTER :: ahalf(:),bhalf(:),     &
+                                afull(:),bfull(:)
 
     LOGICAL :: allocated    = .FALSE.
     LOGICAL :: key_filled   = .FALSE.
@@ -140,14 +138,14 @@ MODULE typez
     CHARACTER(LEN=200) :: file =' '
 
     TYPE(geometry)         :: geo
-    TYPE(gribkey), POINTER :: key(:) => NULL()
+    TYPE(gribkey), POINTER :: key(:)
 
-    REAL(KIND=jprb), POINTER :: fld(:,:,:) => NULL()
+    REAL(KIND=jprb), POINTER :: fld(:,:,:)
 
     INTEGER(KIND=jpim)          :: ml = 0       ! Max number of lines of fields
     INTEGER(KIND=jpim)          :: nl = 0       ! field line pointer
-    INTEGER(KIND=jpim), POINTER :: kl(:) => NULL()        ! Pointer from key to fl
-    TYPE(fldline),      POINTER :: fl(:) => NULL()
+    INTEGER(KIND=jpim), POINTER :: kl(:)        ! Pointer from key to fl
+    TYPE(fldline),      POINTER :: fl(:)
 
  END TYPE gribhead
 
@@ -184,12 +182,12 @@ MODULE typez
  TYPE lfi_conf_type
    CHARACTER(LEN=100) :: txt
    CHARACTER(LEN=100) :: com
-   INTEGER(KIND=jprb), POINTER :: val(:) => NULL()
+   INTEGER(KIND=jprb), POINTER :: val(:)
  END TYPE lfi_conf_type
 
  TYPE lfi_header_type
    INTEGER                      :: nc 
-   TYPE(lfi_conf_type), POINTER :: conf(:) => NULL()
+   TYPE(lfi_conf_type), POINTER :: conf(:)
  END TYPE lfi_header_type
 
 
@@ -250,5 +248,6 @@ MODULE typez
  !
  !------------------------------------------------
  !
+
 
 END MODULE typez

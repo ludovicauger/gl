@@ -34,6 +34,7 @@ SUBROUTINE ECOUPL1(LD_DFISTEP)
 !      A.bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                             and renamed namelists and functions
 !      B. Bochenek (Oct 2013): LDDFISTEP as an argument, EWB1,EWB2,LESWLS removed
+!      M. Hortal   March 2014: Introduction of upper boundary coupling LUNBC
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -41,8 +42,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NSTOP    ,NCONF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NGPBLKS
+USE YOMDIM   , ONLY : NGPBLKS  ,NPROMA
 USE YOMDIMV  , ONLY : NFLEVG
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMDYN   , ONLY : TSTEP
 USE YOMINI   , ONLY : LBIAS
 USE YOMDFI   , ONLY : NSTDFI   ,NSTDFIA
@@ -52,7 +54,8 @@ USE YOMGMV   , ONLY : GMVT1    ,GMVT1S
 USE ELBC0A_MOD,ONLY : LTENC    ,LALLTC   ,LQCPL    ,LCCPL      ,LRDLSG   ,NECOTL
 USE ELBC0B_MOD,ONLY : NDIMCPL  ,NEDLST   ,GMGT3    ,EALFAGT3GMV,EALFAGT3GMVS,EALFAGT3GFL,&
  & NIND_LIST, NIND_LEN ,NEFRCL   ,GMVCPL   ,GMVSCPL  ,GFLCPL   ,&
- & YYTGMVCPL,MGMV1     ,YYTGMVSCPL,MGMVS1  ,EWB      ,EWBDFIFW   ,EWBDFIBW
+ & YYTGMVCPL,MGMV1     ,YYTGMVSCPL,MGMVS1  ,EWB      ,EWBDFIFW   ,EWBDFIBW, &
+ & LUNBC ,GMVUCPL,GMVSUCPL,GMGT4,EALFAU_GMV,EALFAU_GFL
 USE ELBC3_MOD ,ONLY : NETLS1
 ! ----------------------------------------------------------------------------
 
@@ -62,7 +65,7 @@ LOGICAL  ,INTENT(IN)    :: LD_DFISTEP
 
 !      -----------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JGPBLKS,IPROMA,JIND,ICPL,JFL,JLEV
+INTEGER(KIND=JPIM) :: JGPBLKS,IPROMA,JIND,ICPL,JFL,JLEV,IIND
 INTEGER(KIND=JPIM) :: ITIMLEV, ISWAP
 
 REAL(KIND=JPRB)  :: ZGT1GMV(NEDLST,NFLEVG,YYTGMVCPL%NDIM),ZGT1GMVS(NEDLST,YYTGMVSCPL%NDIM)
@@ -82,8 +85,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "esc2r.h"
 #include "esrlxt1.h"
-
+#include "abor1.intfb.h"
 #include "eseimpls.intfb.h"
+#include "esurlxt1.intfb.h"
 
 ! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOUPL1',0,ZHOOK_HANDLE)
@@ -99,7 +103,7 @@ IF (LHOOK) CALL DR_HOOK('ECOUPL1',0,ZHOOK_HANDLE)
 IF (NCONF == 701) THEN
 
  ! Simple memory transfer, no temporal interpolation (horizontal derivatives are useless):
-  ISWAP=1
+  ISWAP=2
   ZGT3GMV(1:NEDLST,1:NFLEVG,1:YYTGMVCPL%NDIM)=GMVCPL(1:NEDLST,1:NFLEVG,1:YYTGMVCPL%NDIM,ISWAP)
   ZGT3GMVS(1:NEDLST,1:YYTGMVSCPL%NDIM)=GMVSCPL(1:NEDLST,1:YYTGMVSCPL%NDIM,ISWAP)
   ZGT3GFL(1:NEDLST,1:NFLEVG,1:NDIMCPL)=GFLCPL(1:NEDLST,1:NFLEVG,1:NDIMCPL,ISWAP)
@@ -128,7 +132,7 @@ ENDIF
 !*     1.2 Compute linear terms, add them to (ZGT3GMV, ZGT3GMVS, ZGT3GFL).
 
 ! ky: non-externalisable part of coupling.
-IF(NCONF /= 701 .AND..NOT.LSPBDC) THEN
+IF(NCONF /= 701) THEN
   CALL ESEIMPLS(GMGT3,ZGT3GMV,ZGT3GMVS)
 ENDIF
 
@@ -142,6 +146,21 @@ ENDIF
 !*     2.1 Fill (ZGT1GMV,ZGT1GMVS,ZGT1GFL) from (GMVT1,GMVT1S,GFLT1).
 
 CALL GSTATS(1847,0)
+ 
+! initialization by a large negative number
+!$OMP parallel
+!$OMP workshare
+ZGT1GMV(1:NEDLST,1:NFLEVG,1:YYTGMVCPL%NDIM)=-9999
+!$OMP end workshare
+IF(LUNBC) ZGT1UGMV(1:NGPTOT,1:NFLEVG,1:YYTGMVCPL%NDIM)=-9999
+!$OMP workshare
+ZGT1GMVS(1:NEDLST,1:YYTGMVSCPL%NDIM)=-9999
+!$OMP end workshare
+IF(LUNBC) ZGT1UGMVS(1:NGPTOT,1:YYTGMVSCPL%NDIM)=-9999
+!$OMP workshare
+ZGT1GFL(1:NEDLST,1:NFLEVG,1:NDIMCPL)=-9999
+!$OMP end workshare
+!$OMP end parallel
 
 !$OMP parallel
 !$OMP do private(IPROMA,ICPL,JLEV) schedule(dynamic,1)
@@ -193,30 +212,6 @@ ENDDO ! JGPBLKS
 !*     2.2 Relaxation and doubly periodicisation.
 
 ! ky: externalisable part of coupling.
-IF(LSPBDC) THEN
-  ZGT3GMV(:,:,:) =0._JPRB
-  ZGT3GMVS(:,:)=0._JPRB
-  DO JFL=1,YGFL%NUMSPFLDS
-    ZGT3GFL(:,:,JFL) =0._JPRB
-  ENDDO
-ELSEIF(LPREPSPBDC) THEN
-  DO JFL=1,YYTGMVCPL%NDIM
-    GMVT1(:,:,MGMV1(JFL),:)=0._JPRB
-    ZGT1GMV(:,:,JFL)=0._JPRB
-  ENDDO
-  DO JFL=1,YYTGMVSCPL%NDIM
-    GMVT1S(:,MGMVS1(JFL),:)=0._JPRB
-    ZGT1GMVS(:,JFL)=0._JPRB
-  ENDDO
-  ICPL=0
-  DO JFL=1,YGFL%NUMSPFLDS
-    IF (YGFLC(JFL)%NCOUPLING==1.OR.YGFLC(JFL)%NCOUPLING==-1) THEN
-      ICPL=ICPL+1
-      GFLT1(:,:,YGFLC(JFL)%MP1,:)=0._JPRB
-      ZGT1GFL(:,:,ICPL)=0._JPRB
-    ENDIF
-  ENDDO
-ENDIF
 CALL ESRLXT1(NEDLST,NFLEVG,YYTGMVCPL%NDIM,YYTGMVSCPL%NDIM,NDIMCPL,&
  & EALFAGT3GMV,EALFAGT3GMVS,EALFAGT3GFL,&
  & ZGT3GMV,ZGT3GMVS,ZGT3GFL,ZGT1GMV,ZGT1GMVS,ZGT1GFL)
@@ -268,11 +263,11 @@ DO JGPBLKS=1,NGPBLKS
   ENDDO
 
 ENDDO ! JGPBLKS
-!$OMP end parallel
 
 !*     3. PROVIDES UPPER COUPLER AT CURRENT INSTANT
 ! Relaxation on the upper levels
 IF(LUNBC) THEN
+#ifdef FIXME
   IF (.NOT.LLNO_TIME_INTER) THEN
 
 !*     3.1 Fill ZGT4GMV, ZGT4GMVS, ZGT4GFL from GMVUCPL, GMVSUCPL, GFLUCPL.
@@ -338,6 +333,7 @@ IF(LUNBC) THEN
     ENDDO
   ENDDO ! JGPBLKS
 !$OMP end parallel
+#endif
 ENDIF
 
 ! "time stepping" for coupled grid-point GFL fields (must go in STEPO and STEPOTL).
@@ -349,7 +345,7 @@ DO JFL=1,YGFL%NUMFLDS
     ENDIF
   ENDIF
 ENDDO
-!$OMP end parallel do
+!$OMP end parallel
 
 CALL GSTATS(1847,1)
 

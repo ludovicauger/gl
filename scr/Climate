@@ -65,8 +65,7 @@ function convert2fa {
   ln -sf $LCLIMDIR/m$MM_MAIN      .
   ln -sf $LCLIMDIR/PGD.lfi        .
   [ -f Const.Clim.sfx ] && rm Const.Clim.sfx
-  $MPPEXEC $BINDIR/lfitools faempty m$MM_MAIN Const.Clim.sfx
-  $MPPEXEC $BINDIR/SFXTOOLS sfxlfi2fa --sfx-fa--file Const.Clim.sfx --sfx-lfi-file PGD.lfi || rm Const.Clim.sfx
+  conv sfxlfi2fa Const.Clim.sfx PGD.lfi m$MM_MAIN || rm Const.Clim.sfx
   if [ -f Const.Clim.sfx ]; then
     mv Const.Clim.sfx $LCLIMDIR/.
   else
@@ -117,7 +116,7 @@ EOF
 
 env | grep GRIB
 
- $BINDIR/gl_grib_api -n namgl || exit 1
+ $ZMPPGL $BINDIR/gl_grib_api -n namgl || exit 1
 
  mv PGD.lfi $LCLIMDIR/PGD.lfi
 
@@ -175,18 +174,8 @@ if [ $LNSMAX_LINE -eq 0 ] ; then
 fi 
 
 # C+I
-echo 'NNOEXTZX='$NNOEXTZX
-echo 'NNOEXTZY='$NNOEXTZY
-if [ $NNOEXTZX -ne 0 ]; then
-  NDLUXG=`expr $LNLON - $NNOEXTZX`
-else
-  NDLUXG=`expr $LNLON - $EZONE`
-fi
-if [ $NNOEXTZY -ne 0 ]; then
-  NDGUXG=`expr $LNLAT - $NNOEXTZY`
-else
-  NDGUXG=`expr $LNLAT - $EZONE`
-fi
+NDLUXG=`expr $LNLON - $EZONE`
+NDGUXG=`expr $LNLAT - $EZONE`
 
 # Check rotated Mercator LLMRT flag
 LLMRT=${LLMRT-.FALSE.}

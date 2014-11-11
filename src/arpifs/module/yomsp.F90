@@ -77,6 +77,9 @@ REAL(KIND=JPRB),POINTER:: SPVB(:)         => NULL() ! mean value of V.
 
 REAL(KIND=JPRB), POINTER :: SPVOR_FLT(:,:) => NULL()! Vorticity (rot)  related filtered.
 REAL(KIND=JPRB), POINTER :: SPDIV_FLT(:,:) => NULL()! Divergence (div) related filtered.
+REAL(KIND=JPRB), POINTER:: SPUB_FLT(:)     => NULL() ! mean value of gradpsl
+REAL(KIND=JPRB), POINTER:: SPVB_FLT(:)     => NULL() ! mean value of gradpsm
+
 !     ------------------------------------------------------------------
 
 TYPE :: TYPE_YOMSP
@@ -115,6 +118,8 @@ REAL(KIND=JPRB),POINTER:: SPUB(:)          => NULL()
 REAL(KIND=JPRB),POINTER:: SPVB(:)          => NULL()
 REAL(KIND=JPRB),POINTER:: SPVOR_FLT(:,:)   => NULL()
 REAL(KIND=JPRB),POINTER:: SPDIV_FLT(:,:)   => NULL()
+REAL(KIND=JPRB),POINTER:: SPUB_FLT(:)      => NULL()
+REAL(KIND=JPRB),POINTER:: SPVB_FLT(:)      => NULL()
 END TYPE TYPE_YOMSP
 
 !     ------------------------------------------------------------------
@@ -164,6 +169,8 @@ SUBROUTINE SET_YOMSP(T)
   SPVB     => T%SPVB
   SPVOR_FLT  => T%SPVOR_FLT
   SPDIV_FLT  => T%SPDIV_FLT
+  SPUB_FLT  => T%SPUB_FLT
+  SPVB_FLT  => T%SPVB_FLT
 
   IF (LHOOK) CALL DR_HOOK('YOMSP:SET_YOMSP',1,ZHOOK_HANDLE)
 
@@ -214,6 +221,8 @@ SUBROUTINE SAVE_YOMSP(T)
   T%SPVB     => SPVB
   T%SPVOR_FLT  => SPVOR_FLT
   T%SPDIV_FLT  => SPDIV_FLT
+  T%SPUB_FLT  => SPUB_FLT
+  T%SPVB_FLT  => SPVB_FLT
 
   IF (LHOOK) CALL DR_HOOK('YOMSP:SAVE_YOMSP',1,ZHOOK_HANDLE)
 

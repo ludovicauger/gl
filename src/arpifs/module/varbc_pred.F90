@@ -439,8 +439,13 @@ DO ipf = 1, klen
   IF (zp(klev) < 101325.0_JPRB) THEN
     pred(4,ipf) = pred(4,ipf) + zq(klev)*(101325.0_JPRB - zp(klev))/RG
   ENDIF
-  pred(5,ipf) = (zzlev(1)-zzlev(3))/RG   ! 2-10 hPa
-  pred(6,ipf) = (zzlev(2)-zzlev(4))/RG   ! 5-50 hPa
+  IF (zp(1) < zplev(1)) THEN
+    pred(5,ipf) = (zzlev(1)-zzlev(3))/RG   ! 2-10 hPa
+    pred(6,ipf) = (zzlev(2)-zzlev(4))/RG   ! 5-50 hPa
+  ELSE
+    pred(5,ipf) = 0.0_JPRB
+    pred(6,ipf) = 0.0_JPRB
+  ENDIF
   pred(7,ipf) = zws
   IF (znvang /= RMDI)THEN
     pred(8,ipf) = znvang
@@ -877,11 +882,11 @@ SUBROUTINE accum_stats ( pred, kix, knpred, klen, kbdlen, kcount )
 !      kbdlen = max number of body entries
 !      kcount = actual number of body entries
 
-REAL(KIND=JPRB)   ,INTENT(IN) :: pred(0:knpred,klen) 
-INTEGER(KIND=JPIM),INTENT(IN) :: kix(klen,kbdlen)
 INTEGER(KIND=JPIM),INTENT(IN) :: knpred 
 INTEGER(KIND=JPIM),INTENT(IN) :: klen 
 INTEGER(KIND=JPIM),INTENT(IN) :: kbdlen 
+REAL(KIND=JPRB)   ,INTENT(IN) :: pred(0:knpred,klen) 
+INTEGER(KIND=JPIM),INTENT(IN) :: kix(klen,kbdlen)
 INTEGER(KIND=JPIM),INTENT(IN) :: kcount(klen) 
 
 INTEGER(KIND=JPIM) :: i, ipf, j, ix, ibd

@@ -94,6 +94,7 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
   'MAIL'      => $submit_type.' -m n',
   'ZAAALOG'   => 'umask 022; exec 1>'.$jobout.';exec 2>&1',
   'ZMPPEXEC'  => 'export MPPEXEC="mpiexec_mpt -np 1"',
+  'ZMPPEXEC_ALT' => 'export MPPEXEC_ALT="mpiexec_mpt -np 1"',
   'ZMPPGL'    => 'export MPPGL=""' ,
   'ZNPROC'    => 'export NPROC=1'  ,
   'ZNPROCX'   => 'export NPROCX=1' ,
@@ -142,7 +143,7 @@ $par_job{'ZNPROCY'}  = 'export NPROCY='.$nprocy;
 
 $job_list{'Makeup'}{'ZNPROC'}    = 'export NPROC=16';
 $job_list{'Makeup'}{'NODES'}     = $submit_type.' -l select=1:ncpus='.$ncpus.':mpiprocs='.$tasks.':mem='.$mem_node;
-$job_list{'Makeup'}{'WALLTIME'}  = $submit_type.' -l walltime=02:00:00';
+$job_list{'Makeup'}{'WALLTIME'}  = $submit_type.' -l walltime=03:00:00';
 
 $job_list{'Build_rootpack'}{'ZNPROC'}    = 'export GMK_THREADS='.$tasks;
 $job_list{'Build_rootpack'}{'WALLTIME'}  = $submit_type.' -l walltime=04:00:00';

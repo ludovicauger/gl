@@ -22,6 +22,7 @@ FCFLAGS=$(FOPT) $(DEFS)
 FCFREE=-free
 FCFIXED=-nofree
 AUTODBL=-r8
+AUTODBLSFX=$(AUTODBL)
 
 LD=mpif90 -g -traceback -fp-model strict -fpe0 -ftz -mkl
 LDFLAGS=-pc 64 -fp-stack-check

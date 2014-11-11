@@ -17,10 +17,8 @@ SAVE
 !   NBZONG : half-difference between the size of C+I and C zone in meridional direction
 !   NBZONL : half-difference between the size of C+I and C zone in zonal direction
 
-!   NNOEXTZX : Number of points of the extension zone in X direction 
-!               eliminated from the grid-point representation
-!   NNOEXTZY : Number of rows in Y direction eliminated from 
-!               the grid-point representation
+!   NNOEXTZL : alternative extension zone (E') zonal dimension
+!   NNOEXTZG : alternative extension zone (E') meridional dimension
 
 !   NISNAX : zonal limit wavenumbers within the ellipse
 !   NISMAX : meridional limit wavenumbers within the ellipse

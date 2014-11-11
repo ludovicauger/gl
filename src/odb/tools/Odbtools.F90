@@ -102,6 +102,4 @@ endif
 call mpl_end()
 IF (LHOOK) CALL DR_HOOK('ODBTOOLS',1,ZHOOK_HANDLE)
 
-CALL MPL_END ()
-
 END PROGRAM odbtools

@@ -22,7 +22,7 @@ USE YOMTAG   , ONLY : MTAGFCE
 USE YOMMP    , ONLY : NPROCM
 USE YOMMP0   , ONLY : MYSETW
 USE YOMDIM   , ONLY : NSMAX
-USE MPL_MODULE  ,ONLY : MPL_BROADCAST
+USE MPL_MODULE
 
 !    --------------------------------------------------------------
 

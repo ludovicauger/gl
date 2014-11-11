@@ -281,7 +281,7 @@ PUGG_WIN(:) = 1./(1./PU_WIN(:) - ZR_IW(:) - ZR_OW(:))
 WHERE (PU_WIN(:) > 4.5) 
   WHERE (PSHGC(:) < 0.7206)
     ZTRAN_WIN_NORM(:) = 0.939998 * PSHGC(:)**2 + 0.20332 * PSHGC(:)
-  ELSE WHERE
+  ELSEWHERE
     ZTRAN_WIN_NORM(:) = 1.30415 * PSHGC(:) - 0.30515
   END WHERE
 END WHERE 
@@ -289,7 +289,7 @@ END WHERE
 WHERE (PU_WIN(:) < 3.4)
   WHERE (PSHGC(:) <= 0.15)
     ZTRAN_WIN_NORM(:) = 0.41040 * PSHGC(:)
-  ELSE WHERE
+  ELSEWHERE
     ZTRAN_WIN_NORM(:) = 0.085775 * PSHGC(:)**2 + 0.963954 * PSHGC(:) - 0.084958
   END WHERE
 END WHERE
@@ -297,10 +297,10 @@ END WHERE
 WHERE (PU_WIN(:) >= 3.4 .AND. PU_WIN(:) <=4.5)
    WHERE(PSHGC(:) <= 0.15)
       ZTRAN_WIN_NORM(:) = 0.5* (0.939998 * PSHGC(:)**2 + (0.20332+0.41040) * PSHGC(:))
-   ELSE WHERE
+   ELSEWHERE
       WHERE(PSHGC(:) > 0.15 .AND. PSHGC(:) < 0.7206)
          ZTRAN_WIN_NORM(:) = 0.5 * ((0.939998+0.085775) * PSHGC(:)**2 + (0.20332 + 0.963954) * PSHGC(:) - 0.084958)
-      ELSE WHERE
+      ELSEWHERE
          ZTRAN_WIN_NORM(:) = 0.5*(0.085775 * PSHGC(:)**2 + (0.963954+1.30415) * PSHGC(:) - (0.084958+0.30515))
       END WHERE
    END WHERE
@@ -316,7 +316,7 @@ WHERE (PU_WIN(:) > 4.5)
                   + 9.945872 *(PSHGC(:)-ZTRAN_WIN_NORM(:)) + 7.426151 )
 !
   ZR_OS (:) = 1./ ( 2.225824*(PSHGC(:)-ZTRAN_WIN_NORM(:)) + 20.57708 )
-ELSE WHERE
+ELSEWHERE
    WHERE(PU_WIN(:) >= 3.4)
       ZR_IS(:) = 0.5 * (                                                &
                 1. / ( 29.436546*(PSHGC(:)-ZTRAN_WIN_NORM(:))**3        &
@@ -330,7 +330,7 @@ ELSE WHERE
                   1./ ( 2.225824*(PSHGC(:)-ZTRAN_WIN_NORM(:)) + 20.57708 ) &
                 + 1./ ( 5.763355*(PSHGC(:)-ZTRAN_WIN_NORM(:)) + 20.541528 ) )
 !
-   ELSE WHERE
+   ELSEWHERE
       ZR_IS (:) = 1./ (199.8208128*(PSHGC(:)-ZTRAN_WIN_NORM(:))**3       &
                   - 90.639733*(PSHGC(:)-ZTRAN_WIN_NORM(:))**2        &
                   + 19.737055*(PSHGC(:)-ZTRAN_WIN_NORM(:)) + 6.766575)

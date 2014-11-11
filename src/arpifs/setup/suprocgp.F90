@@ -110,7 +110,7 @@ ELSE      ! N_REGIONS_EW test
 
 !       General case when N_REGIONS_EW > 1
   IROF = 1
-  DO JGLG = 1,NDGLG-NNOEXTZY
+  DO JGLG = 1,NDGLG
     DO JLONG = 1,NLOENG(JGLG)
 
 !           find first a-set

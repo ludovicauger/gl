@@ -51,6 +51,7 @@ INTEGER(KIND=JPIM) :: MFRSOC0 ! pointer for "top clear sky shortwave radiative" 
 INTEGER(KIND=JPIM) :: MFRTHC0 ! pointer for "top clear sky longwave radiative" flux
 INTEGER(KIND=JPIM) :: MFRSOC1 ! pointer for "surface clear sky shortwave radiative" flux
 INTEGER(KIND=JPIM) :: MFRTHC1 ! pointer for "surface clear sky longwave radiative" flux
+INTEGER(KIND=JPIM) :: MFRSDNI ! pointer for "surface direct normal irradiance" flux
 INTEGER(KIND=JPIM) :: MFRSOPS ! pointer for "surface parallel solar" flux
 INTEGER(KIND=JPIM) :: MFRSOPT ! pointer for "top parallel solar" flux
 INTEGER(KIND=JPIM) :: MFRSOLU ! pointer for "surface downward moon radiation" flux

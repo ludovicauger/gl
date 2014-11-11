@@ -726,7 +726,8 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
 
   IF (LHOOK) CALL DR_HOOK('RadAvgBodies',0,ZHOOK_HANDLE)
 
-  WRITE(batout,*) '       Obs averaging is starting... ',KOBS,' headers ',KW,' bodies.'
+  WRITE(batout,'("Obs averaging is starting... ",I8," headers ",I8," bodies.")') &
+    & KOBS, KW
 
   ! Just in case there is nothing to do...
   IF (KOBS > 0) THEN
@@ -822,7 +823,8 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
 
   ENDIF
 
-  WRITE(batout,*) '       Obs averaging is done...     ',KOBS,' headers ',KW,' bodies.'
+  WRITE(batout,'("Obs averaging is done...",I8," headers ",I8," bodies.")') &
+    & KOBS, KW
 
   IF (LHOOK) CALL DR_HOOK('RadAvgBodies',1,ZHOOK_HANDLE)
 

@@ -176,6 +176,9 @@ LLSPSETUPONLY = .FALSE. ! Only create distributed spectral setup
 R%NSMAX = KSMAX
 R%NDGL  = KDGL
 R%NDLON = 2*KDGL
+! E'-defaults
+R%NNOEXTZL=0
+R%NNOEXTZG=0
 
 ! IMPLICIT argument :
 G%LAM = .FALSE.

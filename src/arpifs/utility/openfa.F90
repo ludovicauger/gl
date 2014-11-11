@@ -25,7 +25,6 @@ SUBROUTINE OPENFA (KFILE, KUNTIN, KDEB2, KFIN, KINDEX, &
 !                 7 = analysis low resolution
 !                 8 = Surface analysis
 !                 9 = coupling file (assumes LELAM=T)
-!                91 = file with boundary conditions to apply in spectral space
 
 !                10 = source climatology file (unique)
 !                13 = SURFEX init data
@@ -102,7 +101,6 @@ USE YOMOPH   , ONLY : CFNISH, VALHIO, VBHIO
 USE YOMFPC   , ONLY : LFPMOIS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
-USE YOMSPBD  , ONLY : LSPBDC
 USE YOMINI   , ONLY : LBIAS
 USE YEMGEO   , ONLY : LMAP
 USE YOMVAR   , ONLY : L3DFGAT
@@ -131,7 +129,7 @@ INTEGER(KIND=JPIM) :: IDATE(11)
 
 LOGICAL :: LLFICP, LLEXIST
 
-REAL(KIND=JPRB) :: ZGEMU(NDGSAG:NDGENG-NNOEXTZY)
+REAL(KIND=JPRB) :: ZGEMU(NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZEPS, ZFTIME, ZMTIME, ZMTIME1
 
 CHARACTER (LEN=7)   :: CLSTTU
@@ -158,7 +156,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('OPENFA',0,ZHOOK_HANDLE)
-WRITE(NULOUT,*) ' OPENFA enters, KFILE=',KFILE,' LSPBDC=',LSPBDC
 
 !     ------------------------------------------------------------------
 
@@ -307,14 +304,14 @@ ELSE
     ENDIF
     ISSS=IDATE(7)*3600+IDATE(4)*3600+IDATE(5)*60
     ZFTIME=RTIME(IDATE(1),IDATE(2),IDATE(3),ISSS,RDAY)
-    IF ((KFILE == 9 .OR. KFILE == 91) .AND. .NOT.LBIAS) THEN
+    IF (KFILE == 9 .AND. .NOT.LBIAS) THEN
       ZMTIME=RTIME(IAN,IMOI,IJOUR,NSSSSS,RDAY)+ISTEP*TSTEP+TEFRCL
     ELSEIF(KFILE == 11) THEN
       ZMTIME=RTIME(IAN,IMOI,IJOUR,NSSSSS,RDAY)+ISTEP*TSTEP
     ELSE
       ZMTIME=RTIME(IAN,IMOI,IJOUR,NSSSSS,RDAY)
     ENDIF 
-    IF ((KFILE == 9 .OR. KFILE == 91) .AND. NSTEP <= 0) THEN
+    IF (KFILE == 9 .AND. NSTEP <= 0) THEN
       ZMTIME1=ZMTIME-TEFRCL
     ELSE
       ZMTIME1=ZMTIME

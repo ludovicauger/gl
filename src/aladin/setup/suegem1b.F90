@@ -67,7 +67,6 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMCST   , ONLY : RPI
 USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGLG    ,&
  & NDGENL   ,NDLON    ,NDGUXG   ,NTCMAX   ,NDGLL
-USE YEMDIM   , ONLY : NNOEXTZX ,NNOEXTZY
 USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,&
  & NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,NTSTAGP  ,&
  & R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
@@ -94,7 +93,7 @@ IF (LHOOK) CALL DR_HOOK('SUEGEM1B',0,ZHOOK_HANDLE)
 
 ! k.y.: .NOT.LELAM counterpart of this piece of code is in part 1 of SUGEM1B
 
-R4JP   = REAL(NDGLG-NNOEXTZY,JPRB)/RPI ! should not be used in LAM models
+R4JP   = REAL(NDGLG,JPRB)/RPI ! should not be used in LAM models
 RC2P1  = 2.0_JPRB             ! should not be used in LAM models
 RC2M1  = 0.0_JPRB             ! should not be used in LAM models
 RCOR0  = 0.0_JPRB
@@ -127,12 +126,12 @@ ENDDO
 IF (LRETCFOU.OR.LWRTCFOU) THEN
 
   ! * Case NTCMAX=NDLON/2:
-  IF (NTCMAX == NDLON/2) NMENTC(1:NDGLG-NNOEXTZY)=NLOENG(1:NDGLG-NNOEXTZY)/2
+  IF (NTCMAX == NDLON/2) NMENTC(1:NDGLG)=NLOENG(1:NDGLG)/2
 
   ! * Other cases: one always assumes that:
   !   - NTCMAX <= NMSMAX in plane geometry.
   IF (.NOT.(NTCMAX == NDLON/2)) THEN
-    DO JGLGLO=1,NDGLG-NNOEXTZY
+    DO JGLGLO=1,NDGLG
       NMENTC(JGLGLO)=MIN(NMENG(JGLGLO),NTCMAX)
     ENDDO
   ENDIF
@@ -149,7 +148,7 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
     WRITE(UNIT=NULOUT,FMT='('' (-- print DM-global array NMENTC --) '')')
     WRITE(UNIT=NULOUT,FMT='('' (JGLGLO,NMENTC) '')')
     WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,'')''))')&
-     & (JGLGLO,NMENTC(JGLGLO),JGLGLO=1,NDGLG-NNOEXTZY)  
+     & (JGLGLO,NMENTC(JGLGLO),JGLGLO=1,NDGLG)  
   ENDIF
 ENDIF
 

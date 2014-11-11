@@ -57,7 +57,7 @@ USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
-USE MPL_MODULE  ,ONLY : MPL_BARRIER
+USE MPL_MODULE
 
 !     ------------------------------------------------------------------
 

@@ -1,1 +1,0 @@
-../ddl/fb_gethdr.sql

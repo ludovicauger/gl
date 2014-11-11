@@ -96,6 +96,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        S.Martinez  : 2011-09 put writes related to "Alaro TOUCANS/pTKE scheme" under key LCOEFKTKE
 !        I. Bastak-Duran, F. Vana : 26-Jan-2012 Update of Toucans/pTKE setup
 !        JF. Gueremy : 2012-10 Autoconv ratio Conv/Stra, supercooled rain (RRAUTCS,RSPCRR)
+!        L. Bengtsson: 2014-08 Update to CA setup
 ! ------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -167,7 +168,8 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & LCVNAUV,LCVEOD,GSDMIN,GSDMAX,GALMIN,GALMAX,GSDAMIN,GSDAMAX,GEXPKD,GREMIN,GREMAX, &
  & GCHI0,LADVLIM,NCVCLOS,NCVSIG,LCVUVM,RRAUTCS,RSPCRR,GFSURF,GSHELL, &
  & GFRIC,GUDDD,GSIGA,GNHDSMOW,GDEPTH,GALTAU,GKEDDRE,GNHACC,GTDCL,LCVMICC, &
- & GEVAVF
+ & GEVAVF, &
+ & NWEIGHT  ,NCATAU   ,NCAPEMAX ,NCVGMAX
 
 ! ------------------------------------------------------------------------
 

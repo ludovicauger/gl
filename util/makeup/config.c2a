@@ -15,7 +15,7 @@ FOPT=-O3 -qstrict -qnosave -qsmp=omp -q64=largetype -qarch=pwr7 -qextname -qsave
 COPT=-O2 -qarch=pwr7 
 
 CDEFS=-DRS6K -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DINTERCEPT_ALLOC -DUSE_ALLOCA_H=1 -DHPM
-FDEFS=-WF,-qnotrigraph,-DRS6K,-DHIGHRES,-DADDRESS64,-D_ABI64,-DBLAS,-DUSE_SAMIO,-D_RTTOV_DO_DISTRIBCOEF,-DFA=fa,-DLFI=lfi,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DODB_MONITOR,-DUSE_HDF5
+FDEFS=-WF,-qnotrigraph,-DRS6K,-DHIGHRES,-DADDRESS64,-D_ABI64,-DBLAS,-DUSE_SAMIO,-D_RTTOV_DO_DISTRIBCOEF,-DFA=fa,-DLFI=lfi,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DODB_MONITOR,-DUSE_HDF5,-DGRIB_API_1
 
 CC=mpcc_r -g -q64
 CCFLAGS=-I/usr/lpp/ppe.poe/include $(COPT) $(CDEFS)
@@ -26,6 +26,7 @@ FCFLAGS=$(FOPT) $(FDEFS)
 FCFREE=-qsuffix=cpp=F90 -qfree=F90
 FCFIXED=-qsuffix=cpp=F -qfixed
 AUTODBL=-qautodbl=dbl4 -qdpc=e
+AUTODBLSFX=-qrealsize=8
 
 HDFINCLUDES := -I$(HDF5)/include
 HDFLIBS     := -L$(HDF5)/lib -lhdf5 -lhdf5_fortran -L/usr/local/apps/zlib/current/lib/ -lz -L/usr/local/apps/szip/2.1/LP64/lib -lsz
@@ -77,5 +78,5 @@ BUFR_CCFLAGS=$(GRIBEX_CCFLAGS)
 AUXSOURCES=sources.ibm_power6
 
 # comma-separated list of external module references
-EXTMODS=grib_api,netcdf,hdf5,sqlite
+EXTMODS=grib_api,netcdf,hdf5,iso_c_binding,odb_c_binding,omp_lib,sqlite
 

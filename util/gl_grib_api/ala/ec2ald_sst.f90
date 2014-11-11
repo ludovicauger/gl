@@ -36,7 +36,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
             nreadkey,                &
             knrec,                   &
             ksst,kice,kts,           &
-            mr,gid
+            mr,gid,hnrec
 
  REAL(KIND=jprb)   :: wx,wy
  REAL(KIND=jprb)   :: FMIN, FMAX, FMEAN
@@ -56,7 +56,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ! Open and close the climate file to get the output geometry
  faunit = 23
  use_saved_cadre = .TRUE.
- CALL openfa(faunit,climate_file,climgeo,climkey,knrec)
+ CALL openfa(faunit,climate_file,climgeo,climkey,knrec,hnrec)
  climgeo%nlev = -1
  IF (printlev > 0 ) THEN
     WRITE(6,*)'Climate geometry:'

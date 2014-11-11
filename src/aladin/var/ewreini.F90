@@ -32,8 +32,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : LTWGRA, LGRASCAL
-USE CONTROL_VECTORS ,ONLY : CONTROL_VECTOR,                    &
-     &                      ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC
+USE CONTROL_VECTORS
 
 !     ------------------------------------------------------------------
 

@@ -65,11 +65,9 @@ SUBROUTINE setup_spectral
 
  IMPLICIT NONE
 
- INTERFACE
 #include "setup_trans0.h"
 #include "esetup_trans.h"
 #include "etrans_inq.h"
- END INTERFACE
 
  INTEGER(KIND=JPIM) :: jn
  INTEGER(KIND=JPIM) ,ALLOCATABLE :: kloen(:),kesm0(:)
@@ -136,9 +134,7 @@ SUBROUTINE gps(p1d,ksp,p2d,kx,ky)
  IMPLICIT NONE
 
 
-INTERFACE
 #include "edir_trans.h"
-END INTERFACE
 
  INTEGER(KIND=JPIM), INTENT(INOUT) :: kx,ky,ksp
  REAL(KIND=JPRB), INTENT(INOUT) :: p1d(ksp),p2d(dimx,dimy) 
@@ -176,9 +172,7 @@ SUBROUTINE spg(p1d,ksp,p2d,kx,ky)
 
  IMPLICIT NONE
 
- INTERFACE
 #include "einv_trans.h"
- END INTERFACE
 
  INTEGER(KIND=JPIM), INTENT(INOUT) :: kx,ky,ksp
  REAL(KIND=JPRB), INTENT(INOUT) :: p1d(ksp),p2d(dimx,dimy) 

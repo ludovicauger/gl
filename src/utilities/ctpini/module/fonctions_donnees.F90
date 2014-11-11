@@ -518,12 +518,12 @@ CONTAINS
   ! calcul de la grille verticale, i.e. de la pression aux inter-couches.
   SUBROUTINE CREER_GRILLE_VERT(PSURF,PREFER,PAHYBR,PBHYBR,KNLOPA,KNLATI,NFLEVL,ZPRE)
     ! arguments de la subroutine
+    INTEGER(KIND=JPIM), INTENT(IN)  :: NFLEVL                  ! nombre de niveaux verticaux
     REAL(KIND=JPRB), DIMENSION(:), INTENT(IN) :: PSURF         ! pression de surface
     REAL(KIND=JPRB),               INTENT(IN) :: PREFER        ! pression de référence coordonné hybride
     REAL(KIND=JPRB), DIMENSION(0:NFLEVL), INTENT(IN) :: PAHYBR,PBHYBR ! fonctions de la coordonnée hybride
     INTEGER(KIND=JPIM), DIMENSION(:), INTENT(IN)  :: KNLOPA    ! nombre de longitudes apr latitude
     INTEGER(KIND=JPIM), INTENT(IN)  :: KNLATI                  ! nombre de latitudes
-    INTEGER(KIND=JPIM), INTENT(IN)  :: NFLEVL                  ! nombre de niveaux verticaux
     REAL(KIND=JPRB), DIMENSION(:,:,:), INTENT(INOUT) :: ZPRE   ! pression 3D
     ! variables locales
     INTEGER :: ILIT,JLON,JGL,JLEV

@@ -92,7 +92,7 @@ INTEGER(KIND=JPIM),INTENT(OUT),OPTIONAL :: KCPLSIZE(KFIELDS)
 !     NFPSFLDG : field pointers for concatenated spectral arrays
 !     RFPSLEVG : level pointers for concatenated spectral arrays
 
-REAL(KIND=JPRB) :: ZUNIT, ZKCS
+REAL(KIND=JPRB) :: ZUNIT
 
 INTEGER(KIND=JPIM) :: ID, IFLDA, IFLDR, JD, JFL
 INTEGER(KIND=JPIM) :: IIL

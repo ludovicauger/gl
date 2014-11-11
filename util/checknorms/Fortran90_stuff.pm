@@ -266,7 +266,10 @@ CRACK:    {
 	elsif(/^\@/) {
 	  $content='compiler_directive';
 	}
-	
+	elsif(/^(CATCH|CATCH_L|PCATCH|TRY|THROW|THROWM|THROW_L|THROWM_L|INFO|WARN)\b/) {
+	  $content='throw.h';
+	}
+
 	else{
 	  if(/^END\b/) {
 	    $prog_unit=pop(@punit);
@@ -393,7 +396,7 @@ CRACK:    {
     $decl=$href->{decl};
     if($unit_count == $prev_unit_count) {
       if($decl and $prev_exec) {
-	unless ($content eq 'FORMAT' | $content eq 'DATA' ) {
+	unless ($content eq 'FORMAT' | $content eq 'DATA' | $content eq 'throw.h') {
 	  print STDERR "$href->{first_line} $href->{statement}";
 	  print STDERR "Decleration after executable statement\n";
           warn "Failed at $href->{first_line} $href->{statement}\n";
@@ -423,6 +426,7 @@ CRACK:    {
 sub study_exec{
   my($content,$prog_info,$study_called) = @_;
   our ($name,$nest_par);
+
   if(/^(\w+\s*:\s*)*IF\s*$nest_par\s*THEN/) {
     $$content='IF_construct';
   }
@@ -550,6 +554,12 @@ sub study_exec{
     $$content='array_assign';
   }
   elsif(/^($name\s*($nest_par)*\s*%\s*$name\s*($nest_par)* *)+=/o) { #ZMYTYPE(JK)%ICOMP(JL) = ...
+    $$content='array_assign';
+  }
+  elsif(/^$name\s*%\s*$name\s*($nest_par)*\s*%\s*$name\s*=/o) { #AUX_TL%S(IPROF)%PFRACTION_SURF = ...
+    $$content='array_assign';
+  }
+  elsif(/^$name\s*%\s*$name\s*%\s*$name\s*%\s*$name\s*%\s*$name\s*=/o) { #TS%DATA%K%RADIANCE%BT = ...
     $$content='array_assign';
   }
   elsif(/^$name\s*($nest_par)($nest_par)\s*=/o) {        #CLNAME(JK)(1:5) = ......
@@ -1167,7 +1177,7 @@ sub remove_unused_vars {
 }
 #==========================================================================
 sub tidy_decl {
-# Tidy up declarions
+# Tidy up declarations
   my($statements) = @_;
   my($href,$content);
 
@@ -1614,7 +1624,7 @@ sub parse_prog_unit {
     $type='program';
     $$unit_name=$1;
   }
-  elsif(/^ *(?:RECURSIVE)? *(SUBROUTINE) +($name)\b/io |
+  elsif(/^ *(?:RECURSIVE|ELEMENTAL)? *(SUBROUTINE) +($name)\b/io |
 	/^ *(?:$type_spec)?\s*(FUNCTION) +($name)\b/io) {
     $type=lc($1);
     $$unit_name=$2;
@@ -1736,7 +1746,7 @@ sub f90_indent {
 #==========================================================================
 
 sub tidy {
-# Straigthforward tidiyng of statements
+# Straigthforward tidying of statements
   my($statements) = @_;
   my($href,$content);
   foreach $href (@$statements) {
@@ -1828,7 +1838,7 @@ sub process_include_files {
 }
 #==========================================================================
 sub get_inc_lines{
-# Recurcivly get lines from include files, flatten into array of lines
+# Recurcively get lines from include files, flatten into array of lines
   my ($fname,$lines) = @_;
   my ($VPATH,@vpath,@tmp_lines);
 
@@ -2333,7 +2343,7 @@ sub remake_arg_decl{
 	  $arghash{$arg}{dim}=$1;
 	}
       }
-      if($arghash{$arg}{dimuse}) { # Put declerations of args first
+      if($arghash{$arg}{dimuse}) { # Put declarations of args first
 	$linedec=sprintf "%-18s%s%-14s%s%s%s%s %s",
 	$arghash{$arg}{type},$arghash{$arg}{other},$arghash{$arg}{intent},
 	    ' :: ',$arg,$arghash{$arg}{dim},$arghash{$arg}{comment},"\n";

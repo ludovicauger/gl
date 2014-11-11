@@ -25,6 +25,7 @@ FCFLAGS=$(FOPT) $(FDEFS) $(BYTESWAPIO)
 FCFREE=-ffree-form
 FCFIXED=-ffixed-form
 AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
+AUTODBLSFX=$(AUTODBL)
 
 #LIBDISK=/dev/shm/$USER
 

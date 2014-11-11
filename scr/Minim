@@ -125,6 +125,11 @@ ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
         -e "s/NREDNMC/${REDNMC}/"  \
         -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
         -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/"  \
+        -e "s/NCONF=NCONF/NCONF=131/g" \
+        -e "s/CNMEXP=CNMEXP/CNMEXP=\"MIN1\"/g" \
+        -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
+        -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+        -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
 	    $NAMELIST > fort.4 || \
         { echo "Sorry, no namelist!" ; exit 1 ; }
 

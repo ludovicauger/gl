@@ -249,7 +249,7 @@ WHERE (ZASSIM(:) >= ZDECLINE(:,1))
   ZDECLINE(:,2)  = ZBIOMASS(:,2) * (1.0-EXP(-1.0*XDAY/PSEFOLD(:)))
   ZSTORAGE(:,1)  = ZBIOMASS(:,2) - PBIOMASS(:,2) + ZDECLINE(:,2) + PRESP_BIOMASS(:,2)
   !
-ELSE WHERE
+ELSEWHERE
   !
   ! 3.2 - Senescence phase
   !

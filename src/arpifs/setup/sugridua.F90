@@ -45,7 +45,6 @@ SUBROUTINE SUGRIDUA(KFILE)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Y. Seity 04-11-16 Initialisation of TKE for AROME
 !      Y. Bouteloup 06-April-2006 : No read of GFL in coupling file when NCOUPLING/=1
-!      U. Andrae 2011-07-13: Force selected fields > 0.0_JPRB
 !      R. El Khatib 10-Aug-2011 NIOLEVG management
 !      P. Marguinaud 11-Sep-2012 Refactor using IOGRIDUA_MOD, IOFLDDESC_MOD and RDFA2GP
 ! End Modifications
@@ -158,51 +157,6 @@ DO JKGLO = 1, NGPTOT, NPROMA
   ENDDO
 
 ENDDO
-
-!
-! READ CLOUD MASK (NWC SAF) AND CLOUD TOP TEMPERATURE (MSG) 
-! AND CLOUD BASE HEIGHT (SYNOP)
-!
-
-IF (LMSGINIT) THEN
-
-  IGGP=3
-  IBLMAX = (NGPTOT-1)/NPROMA + 1
-  ALLOCATE(ZGPFIELDS(NGPTOT,IGGP))
-  ALLOCATE(CLPREF(IGGP),ILEV(IGGP),CLSUFF(IGGP))
-  IF(.NOT. ALLOCATED(GFL_MSG))  ALLOCATE(GFL_MSG(NPROMA,IGGP,IBLMAX))
-
-  ILEV(1)=1
-  ILEV(2)=1
-  ILEV(3)=1
-  CLPREF(1)='S   '
-  CLPREF(2)='S   '
-  CLPREF(3)='S   '
-  CLSUFF(1)='CLOUD_WATER ' ! cloud amount
-  CLSUFF(2)='CLOUD_FRACTI' ! cloud top temperature
-  CLSUFF(3)='HUMI.SPECIFI'  ! cloud base height
-
-  KKFILE=7
-  CALL RDPXFA(ZGPFIELDS,CLPREF,ILEV,CLSUFF,IGGP,KKFILE)
-!**********
-  DO JKGLO=1,NGPTOT,NPROMA
-    IBL=(JKGLO-1)/NPROMA+1
-    IST=1
-    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    IGFL=0
-    DO JGFL=1,3 ! YGFL%NUMFLDS
-      IGFL=IGFL+1
-      IOFF=IGFL-1
-      JLEV=1
-       DO JROF=IST,IEND
-         GFL_MSG(JROF,JGFL,IBL)=ZGPFIELDS(JROF+JKGLO-1,IOFF+JLEV)
-       ENDDO
-    ENDDO
-  ENDDO
-
-!**********
-  DEALLOCATE(ZGPFIELDS,CLPREF,ILEV,CLSUFF)
-ENDIF  !  END READING CLOUD MASK AND SYNOP
 
 !------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)

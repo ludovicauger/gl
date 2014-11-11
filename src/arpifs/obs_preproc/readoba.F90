@@ -89,12 +89,12 @@ IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
 LL_ecmwf = .TRUE.
 LLSCREEN= LSCREEN .AND. .NOT.LMONITOR_OBSTATFC
 !--ODB
-CALL getenv('NENSFNB', CL_member)
+CALL ec_getenv('NENSFNB', CL_member)
 NENSFNB=0
 if (CL_member /= ' ') then
   read(CL_member,*) NENSFNB
 endif
-CALL getenv('ODB_CMA', CL_dbname)
+CALL ec_getenv('ODB_CMA', CL_dbname)
 if (CL_dbname /= ' ') then
   call ec_getenv('ODB_CMA_MODE', CL_dbmode)
   if (CL_dbmode == ' ') CL_dbmode = 'OLD' ! Could be 'READONLY', too; for testing etc. purposes

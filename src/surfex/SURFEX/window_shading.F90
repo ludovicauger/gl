@@ -69,7 +69,7 @@ WHERE(O_SHADE)
   PTRAN_WIN (:) = PSHGC_SH (:)
   PABS_WINSH(:) = PTRAN_WIN(:) * PABS_WIN(:)
   PALB_WIN  (:) = PALB_WALL(:)
-ELSE WHERE
+ELSEWHERE
   PTRAN_WIN(:) = PTRAN_WIN(:)
   PABS_WINSH(:) = PABS_WIN(:)                                
   PALB_WIN  (:) = 1. - PABS_WIN(:) - PTRAN_WIN(:)

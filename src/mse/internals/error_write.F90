@@ -45,7 +45,7 @@ IMPLICIT NONE
 !*      0.1   Declarations of arguments
 !
 INTEGER,             INTENT(IN) :: KLUOUT   ! output listing logical unit
-CHARACTER(LEN=16),   INTENT(IN) :: HREC     ! name of the article to be WRITE
+CHARACTER(LEN=*),    INTENT(IN) :: HREC     ! name of the article to be WRITE
 INTEGER,             INTENT(IN) :: KRESP    ! KRESP  : return-code if a problem appears
 !
 !*      0.2   Declarations of local variables

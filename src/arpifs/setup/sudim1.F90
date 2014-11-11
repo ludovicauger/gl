@@ -209,9 +209,9 @@ ENDIF
 IPROMA=NPROMA
 
 NDGUNG= 1
-NDGUXG= NDGLG-NNOEXTZY
+NDGUXG= NDGLG
 NDLUNG= 1
-NDLUXG= NDLON-NNOEXTZX
+NDLUXG= NDLON
 
 ! provisional value to avoid uninitialised value in configurations which do not call SUVERT;
 ! recomputed in SUVERT when actually useful
@@ -298,8 +298,6 @@ IF (LECMWF) THEN
     NTOZ1D=0
     NVCLIS=8
   ENDIF
-  NNOEXTZY=0
-  NNOEXTZX=0
 ELSE
   IF (NSUPERSEDE == 1.OR.LFPART2) THEN
     NDGLG=NUDGL
@@ -325,8 +323,6 @@ ELSE
       NDGUNG=NULIM(5)
       NDGUXG=NULIM(6)
     ENDIF
-    NNOEXTZY=0
-    NNOEXTZX=0
   ENDIF
 
   IF (NCONF == 701) THEN

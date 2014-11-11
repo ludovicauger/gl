@@ -17,6 +17,7 @@ PUBLIC :: NULERR, NULSTAT, NULNAM, NSCRTCH, NULFP10, NULCL1, NULFP11, &
         & NEFLSS, NULFPOS, NEFLS, NINMSH, NINISH, &
         & NINIGG, NFGISH, NULTRAJBG, NBIAS, NPPPSH, NPDIRL, NULHWF, &
         & NULRCF, NULUSR1, NULUSR2, NULUSR3, NULUSR4, NULUSR5, &
+        & NPRT0,  NPRT1,  NPRT2,  NPRT3,  NPRT4,&
         & NUIO_SERV_LOG, RESERVE_LUN, FREE_LUN, FOPEN
 
 !     ------------------------------------------------------------------

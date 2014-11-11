@@ -77,6 +77,7 @@ $backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 'ZNPROCX'       => 'export NPROCX=1' ,
 'ZNPROCY'       => 'export NPROCY=1' ,
 'ZMPPEXEC'         => 'export MPPEXEC="aprun -n 1"' ,
+'ZMPPEXEC_ALT'     => 'export MPPEXEC_ALT="aprun -n 1"' ,
 'ZMPPGL'           => 'export MPPGL="aprun -q -n 1"' ,
 'ZZLOG'            => "exec 1>$jobout_cca 2>&1",
 'ZEMPTY'        => ''
@@ -179,7 +180,6 @@ $par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx;
 $par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
 $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc_fc.'"' ;
-$par_job{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
 $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 #
 # Build list of jobs 
@@ -223,6 +223,9 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
                           'odb2ascii','Addsurf','gl_bd',
                           'Prepare_pgd_fa','Prepare_pgd_lfi',
                           'Prep_ini_surfex','Bator','Climate',
+                          'Fldextr','Interpol_ec_sst','Blend',
+                          'Prepare_pgd_fa','Prepare_pgd_lfi',
+                          'FetchOBS','Makeup_configure',
                           'Interpol_ec_sst','Blend','Fldextr',
                           'FetchOBS','Makegrib_an',
                           'Pertobs_ecma','Pertobs_ccma',
@@ -345,6 +348,11 @@ $job_list{'Build_rootpack'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=1
 $job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=1000MB' ;
 $job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=16' ;
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=16' ;
+
+# Makeup_configure
+$job_list{'Makeup_configure'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=32' ;
+$job_list{'Makeup_configure'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=32' ;
+$job_list{'Makeup_configure'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=1000MB' ;
 
 # Makeup
 $job_list{'Makeup'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=8' ;

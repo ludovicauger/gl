@@ -41,7 +41,7 @@ $nnode_fc =( $nprocx * $nprocy + $nproc_io ) / $ntasks ;
 $npools= $nprocx * $nprocy ;
 
 # Canari pools, could be different
-$npools_canari= 32;
+$npools_canari= 4;
 $npools_canari = $nproc if ( $npools_canari > $nproc );
 $nodes_canari= ceil($npools_canari / $maxtasks );
 

@@ -1,6 +1,6 @@
 !     #########
       SUBROUTINE GET_FLUX_n(HPROGRAM,KI,PRN,PH,PLE,PLEI,PGFLUX,PT2M,PQ2M,   &
-                            PHU2M,PZON10M,PMER10M,PSURFLWNET,PSURFSWNET     )  
+                            PHU2M,PZON10M,PMER10M,PSURFLWNET,PSURFSWNET,PCD )  
 !     ########################################
 !
 !!****  *GET_FLUX_n* - routine to get some surface fields
@@ -38,11 +38,11 @@
 USE MODI_GET_LUOUT
 USE MODD_SURF_PAR,        ONLY   : XUNDEF
 !
-USE MODD_DIAG_SURF_ATM_n, ONLY   : XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,   &
-                                     XAVG_T2M, XAVG_Q2M, XAVG_HU2M,        &
-                                     XAVG_ZON10M, XAVG_MER10M,             &
-                                     LSURF_BUDGET, N2M, XAVG_LEI,          &
-                                     XAVG_LWD, XAVG_LWU, XAVG_SWD, XAVG_SWU  
+USE MODD_DIAG_SURF_ATM_n, ONLY   : XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX, &
+                                   XAVG_T2M, XAVG_Q2M, XAVG_HU2M,        &
+                                   XAVG_ZON10M, XAVG_MER10M, XAVG_CD,    &
+                                   LSURF_BUDGET, N2M, XAVG_LEI, LCOEF,   &
+                                   XAVG_LWD, XAVG_LWU, XAVG_SWD, XAVG_SWU  
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -54,7 +54,7 @@ IMPLICIT NONE
 !              -------------------------
 !
  CHARACTER(LEN=6),    INTENT(IN)     :: HPROGRAM
-INTEGER,             INTENT(IN)     :: KI        ! Number of points
+INTEGER,              INTENT(IN)     :: KI        ! Number of points
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PRN       ! Net radiation at surface    (W/m2)
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PH        ! Sensible heat flux          (W/m2)
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PLE       ! Total Latent heat flux      (W/m2)
@@ -66,8 +66,8 @@ REAL, DIMENSION(KI),  INTENT(OUT)    :: PHU2M     ! Air relative humidity at 2 m
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PZON10M   ! zonal Wind at 10 meters     (m/s)
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PMER10M   ! meridian Wind at 10 meters  (m/s)
 !
-REAL, DIMENSION(KI),  INTENT(OUT) :: PSURFLWNET   ! LW net at the surface
-REAL, DIMENSION(KI),  INTENT(OUT) :: PSURFSWNET   ! SW net at the surface
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PSURFLWNET   ! LW net at the surface
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PSURFSWNET   ! SW net at the surface
 !
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PCD       ! exchange coeficient at the surface
 !
@@ -113,7 +113,14 @@ IF (N2M>0)      THEN
         PHU2M    = XUNDEF
         PZON10M  = XUNDEF
         PMER10M  = XUNDEF
-ENDIF           
+ENDIF   
+!
+IF (LCOEF) THEN
+  PCD      = XAVG_CD
+ELSE
+  PCD      = XUNDEF
+ENDIF
+!
 !
 PCD      = XAVG_CD
 !

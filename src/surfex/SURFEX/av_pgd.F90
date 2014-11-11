@@ -349,7 +349,7 @@ END DO
 !
   CASE ('ARI')
 !
-    WHERE ( ZSUM_COVER_WEIGHT(:) > 1.E-20_JPRB )
+    WHERE ( ZSUM_COVER_WEIGHT(:) >0. )
       PFIELD(:) = ZWORK(:) / ZSUM_COVER_WEIGHT(:)
     END WHERE
 !
@@ -360,7 +360,7 @@ END DO
 !
   CASE('INV' )
 !
-    WHERE ( ZSUM_COVER_WEIGHT(:) > 1.E-20_JPRB )
+    WHERE ( ZSUM_COVER_WEIGHT(:) >0. )
       PFIELD(:) = ZSUM_COVER_WEIGHT(:) / ZWORK(:)
     END WHERE
 !
@@ -372,7 +372,7 @@ END DO
 !
   CASE('CDN')
 !
-    WHERE ( ZSUM_COVER_WEIGHT(:) > 1.E-20_JPRB )
+    WHERE ( ZSUM_COVER_WEIGHT(:) >0. )
       PFIELD(:) = ZDZ(:) * EXP( - SQRT(ZSUM_COVER_WEIGHT(:)/ZWORK(:)) )
     END WHERE
 !
@@ -675,7 +675,6 @@ DO JJ=1,ICOVER
           CALL ABOR1_SFX('AV_PATCH_PGD_1D: (1) AVERAGING TYPE NOT ALLOWED')
         ENDIF
         !
-!$OMP PARALLEL DO PRIVATE(JI,ZCOVER_WEIGHT)
         DO JI=1,SIZE(PCOVER,1)
           IF (PCOVER(JI,JCOVER)/=0.) THEN
             ZCOVER_WEIGHT =  PCOVER(JI,JCOVER) * ZWEIGHT(JCOVER,JVEGTYPE)      
@@ -683,7 +682,6 @@ DO JJ=1,ICOVER
             ZWORK(JI,JPATCH) = ZWORK(JI,JPATCH) + ZVAL(JI) * ZCOVER_WEIGHT
           ENDIF
         ENDDO
-!$OMP END PARALLEL DO 
         !
       ENDIF
       !   
@@ -1024,7 +1022,7 @@ END DO
 !
   CASE ('ARI')
 !
-    WHERE ( ZSUM_COVER_WEIGHT(:,:) > 1.E-20_JPRB )
+    WHERE ( ZSUM_COVER_WEIGHT(:,:) >0. )
       PFIELD(:,:) = ZWORK(:,:) / ZSUM_COVER_WEIGHT(:,:)
     END WHERE
 !
@@ -1035,7 +1033,7 @@ END DO
 !
   CASE('INV' )
 !
-    WHERE ( ZSUM_COVER_WEIGHT(:,:) > 1.E-20_JPRB )
+    WHERE ( ZSUM_COVER_WEIGHT(:,:) >0. )
       PFIELD(:,:) = ZSUM_COVER_WEIGHT(:,:) / ZWORK(:,:)
     END WHERE
 !
@@ -1047,7 +1045,7 @@ END DO
 !
   CASE('CDN')
 !
-    WHERE ( ZSUM_COVER_WEIGHT(:,:) > 1.E-20_JPRB )
+    WHERE ( ZSUM_COVER_WEIGHT(:,:) >0. )
       PFIELD(:,:) = ZDZ(:,:) * EXP( - SQRT(ZSUM_COVER_WEIGHT(:,:)/ZWORK(:,:)) )
     END WHERE
 !
@@ -1402,7 +1400,7 @@ SELECT CASE (HATYPE)
 !
   CASE ('ARI')
 !
-    WHERE ( ZSUM_COVER_WEIGHT_PATCH(:,:,:) > 1.E-20_JPRB )
+    WHERE ( ZSUM_COVER_WEIGHT_PATCH(:,:,:) >0. )
       PFIELD(:,:,:) =  ZWORK(:,:,:) / ZSUM_COVER_WEIGHT_PATCH(:,:,:)
     END WHERE
 !
@@ -1413,7 +1411,7 @@ SELECT CASE (HATYPE)
 !
   CASE('INV' )
 !
-    WHERE ( ZSUM_COVER_WEIGHT_PATCH(:,:,:) > 1.E-20_JPRB )
+    WHERE ( ZSUM_COVER_WEIGHT_PATCH(:,:,:) >0. )
       PFIELD(:,:,:) = ZSUM_COVER_WEIGHT_PATCH(:,:,:) / ZWORK(:,:,:)
     END WHERE
 !-------------------------------------------------------------------------------!
@@ -1424,7 +1422,7 @@ SELECT CASE (HATYPE)
 !
   CASE('CDN')
 !
-    WHERE ( ZSUM_COVER_WEIGHT_PATCH(:,:,:) > 1.E-20_JPRB )
+    WHERE ( ZSUM_COVER_WEIGHT_PATCH(:,:,:) >0. )
       PFIELD(:,:,:) = ZDZ(:,:,:) * EXP( - SQRT(ZSUM_COVER_WEIGHT_PATCH(:,:,:)/ZWORK(:,:,:)) )
     END WHERE
 !

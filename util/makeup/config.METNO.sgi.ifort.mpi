@@ -10,20 +10,20 @@ MOD=mod
 FOPT=-noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 -fp-model strict -ftz
 COPT=-O2
 
-DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
-     -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT -DODB_MONITOR \
-     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES \
-     -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
+# Keep it on one line to make sure the parsing does not break
+CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES
+FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1
 
 CC=icc -g -traceback
-CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64 
+CCFLAGS=$(COPT) $(CDEFS) -Dlinux -DFOPEN64
 
 FC=ifort -g -traceback
-FCFLAGS=$(FOPT) $(DEFS)
+FCFLAGS=$(FOPT) $(FDEFS)
 
 FCFREE=-free
 FCFIXED=-nofree
 AUTODBL=-r8
+AUTODBLSFX=$(AUTODBL)
 
 LD=ifort -g -traceback -fp-model strict -fpe0 -ftz
 LDFLAGS=-pc 64 -fp-stack-check
@@ -62,7 +62,7 @@ NPES=8
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=grib_api,netcdf,hdf5,sqlite
+EXTMODS=grib_api,netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))

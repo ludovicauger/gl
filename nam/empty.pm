@@ -22,7 +22,11 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAEPHY=>{
 },
+ NAEPHLI=>{
+},
  NAERAD=>{
+},
+ NAEVOL=>{
 },
  NAIMPO=>{
 },
@@ -37,6 +41,8 @@ CLOUD_DETECT_COEFFS=>{
  NAMCAPE=>{
 },
  NAMCFU=>{
+},
+ NAMCHEM=>{
 },
  NAMCHET=>{
 },
@@ -56,6 +62,8 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAMCOM=>{
 },
+ NAMCOSJO=>{
+},
  NAMCOUPLO4=>{
 },
  NAMCT0=>{
@@ -65,6 +73,8 @@ CLOUD_DETECT_COEFFS=>{
  NAMCUMF=>{
 },
  NAMCUMFS=>{
+},
+ NAMCVER=>{
 },
  NAMCVMNH=>{
 },
@@ -124,15 +134,11 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAMGFL=>{
 },
- NAMGOM=>{
-},
  NAMGRIB=>{
 },
  NAMGWD=>{
 },
  NAMGWWMS=>{
-},
- NAMHCP=>{
 },
  NAMHLOPT=>{
 },
@@ -147,8 +153,6 @@ CLOUD_DETECT_COEFFS=>{
  NAMJFH=>{
 },
  NAMJG=>{
-},
- NAMJO=>{
 },
  NAMLCZ=>{
 },
@@ -167,8 +171,6 @@ CLOUD_DETECT_COEFFS=>{
  NAMMTS=>{
 },
  NAMMWAVE=>{
-},
- NAMNMI=>{
 },
  NAMNN=>{
 },
@@ -234,10 +236,6 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAMSIMPHL=>{
 },
- NAMSKF=>{
-},
- NAMSPBD=>{
-},
  NAMSPSDT=>{
 },
  NAMSSMI=>{
@@ -250,7 +248,7 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAMTESTVAR=>{
 },
- NAMTLEVOL=>{
+ NAMTHLIM=>{
 },
  NAMTOPH=>{
 },
@@ -267,8 +265,6 @@ CLOUD_DETECT_COEFFS=>{
  NAMVAREPS=>{
 },
  NAMVDOZ=>{
-},
- NAMVFP=>{
 },
  NAMVRTL=>{
 },
@@ -329,5 +325,11 @@ CLOUD_DETECT_COEFFS=>{
  NAMVV1=>{
 },
  NAMSPNG=>{
+},
+ NAMARG=>{
+},
+ NAMRLX=>{
+},
+ NAMINTFLEX=>{
 },
 );

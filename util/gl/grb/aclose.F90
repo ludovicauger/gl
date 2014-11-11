@@ -41,8 +41,6 @@ SUBROUTINE aclose(lunit,file_format,oper,ierr)
     CASE('GRIB')
         CALL pbclose(lunit,ierr)
 #ifdef ALADIN
-    CASE('MUSC_ATM_ASCII')
-        CLOSE(lunit)
     CASE('FA')
         CALL fairme(ierr,lunit,'CLOSE')
     CASE('LFI')

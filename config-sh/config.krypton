@@ -70,7 +70,7 @@ fi
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$NETCDF_DIR/lib:/software/apps/hdf5/1.8.9/i1214/lib/
 
 # GMKPACK, normally only the location of the ROOTPACK should be changed
-export ROOTPACK=/nobackup/smhid9/sm_uandr/rootpack
+export ROOTPACK=/nobackup/smhid10/sm_uandr/rootpack
 export GMKROOT=$HM_LIB/util/gmkpack
 export GMKFILE=INTEL.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
@@ -83,7 +83,7 @@ export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d ',' -f 2 | cut -s -d ' ' -f 3 | s
 export HDF5_DIR=/software/apps/hdf5/1.8.9/i1214/
 
 # Climate and satellite data location
-export HM_CLDATA=/nobackup/smhid9/sm_uandr/HARMONIE/data/harmonie_climate/38h1.1
+export HM_CLDATA=/nobackup/smhid9/sm_uandr/HARMONIE/data/harmonie_climate/40h1
 export HM_SAT_CONST=/nobackup/smhid9/sm_uandr/HARMONIE/data/sat_const/38h1
 
 # Perl and location of Perl-Tk toolkit

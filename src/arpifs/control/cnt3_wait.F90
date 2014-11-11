@@ -15,7 +15,6 @@ IMPLICIT NONE
 INTEGER (KIND=JPIM), INTENT (INOUT) :: KCNT3
 
 #include "suarg.intfb.h"
-#include "sualspa.intfb.h"
 #include "sualspa1.intfb.h"
 #include "sufprfpbuf_clim.intfb.h"
 #include "abor1.intfb.h"

@@ -49,7 +49,6 @@ LOGICAL           ,INTENT(IN)    :: LDKEEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "euvcopy.intfb.h"
-#include "sualspa.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RDSPEC',0,ZHOOK_HANDLE)

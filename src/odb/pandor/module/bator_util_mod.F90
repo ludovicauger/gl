@@ -581,7 +581,10 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
 ! nombre d elements du sous-tableau:
   NELT = (2*DX+1)*(2*DY+1)
 
-  ALLOCATE(PTAB_FILTRE(NCOL,NLIN),NBWAG(NCOL,NLIN),STAT=iretalloc)
+  IF (ALLOCATED(NBWAG)) DEALLOCATE(NBWAG)
+  IF (ALLOCATED(PTAB_FILTRE)) DEALLOCATE(PTAB_FILTRE)
+
+  ALLOCATE(PTAB_FILTRE(NLIN,NCOL),NBWAG(NLIN,NCOL),STAT=iretalloc)
   IF (iretalloc /= 0) CALL Abor1('** ERROR : BATOR_FILTER_RADAR() cannot allocate memory for PTAB_FILTRE(:,:),NBWAG(:,:)')
   NBWAG(:,:) = 0
 
@@ -824,54 +827,56 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
  ! write(BATOUT, *)'ordered errors: ', LINE(KI), PTAB(LINE(KI)%IX,LINE(KI)%JY)
  !   ENDDO
 
-          MEAN_ERR  = 0.
-          MEAN_VAL = 0.
-          IF (MOD(KK, 2) == 0  .AND. KK >= (COEFMEDIAN - 1)) THEN
-
-            MEAN_ERR =( LINE(KK/2)%ERR + LINE(KK/2 +1)%ERR )/2.
-            MEAN_VAL= (PTAB(LINE(KK/2)%IX,LINE(KK/2)%JY) + &
-                    &  PTAB(LINE(KK/2 +1)%IX,LINE(KK/2 +1)%JY) )/2.
-
-          ELSEIF ( (MOD(KK, 2) /= 0) .AND. KK >= COEFMEDIAN ) THEN
-
-            DO KI = NINT(FLOAT(KK)/2.) -1, NINT(FLOAT(KK)/2.) +1
-              MEAN_ERR = MEAN_ERR + LINE(KI)%ERR
-              MEAN_VAL= MEAN_VAL + PTAB(LINE(KI)%IX,LINE(KI)%JY)
-            ENDDO
-
-            MEAN_ERR = MEAN_ERR /3.
-            MEAN_VAL= MEAN_VAL /3.
-          ELSE  ! not enough obs
-            PTAB(II,JJ)  = RABSO  
-            CYCLE
-          ENDIF
-
-
-          IF (filter) THEN  
-            THRESHOLD = 5.   ! elevation check 
-          ELSE               
-            THRESHOLD = 10.  ! pixel check
-          ENDIF
-          IF (ABS(PTAB(II,JJ) - MEAN_VAL) > THRESHOLD)  THEN
-            IF (filter) THEN
-              PTAB(II,JJ)  = RABSO   ! remove the obs if elevation check
-            ELSE
-              PTAB(II,JJ)  = MEAN_VAL ! change the obs if pixel check
-            ENDIF
-          ELSE
-
-            DO KI= 1,KK
-              IF (ABS(MEAN_ERR - LINE(KI)%ERR) > 10.) THEN    ! error > 10 m/s --->
-                PTAB(LINE(KI)%IX,LINE(KI)%JY)=RABSO   ! valore eliminato
+              MEAN_ERR  = 0.
+              MEAN_VAL = 0.
+              IF (MOD(KK, 2) == 0  .AND. KK >= (COEFMEDIAN - 1)) THEN
+                 
+                 MEAN_ERR =( LINE(KK/2)%ERR + LINE(KK/2 +1)%ERR )/2.
+                 MEAN_VAL= (PTAB(LINE(KK/2)%IX,LINE(KK/2)%JY) + &
+                      &  PTAB(LINE(KK/2 +1)%IX,LINE(KK/2 +1)%JY) )/2.
+                 
+              ELSEIF ( (MOD(KK, 2) /= 0) .AND. KK >= COEFMEDIAN ) THEN
+                 
+                 DO KI = NINT(FLOAT(KK)/2.) -1, NINT(FLOAT(KK)/2.) +1
+                    MEAN_ERR = MEAN_ERR + LINE(KI)%ERR
+                    MEAN_VAL= MEAN_VAL + PTAB(LINE(KI)%IX,LINE(KI)%JY)
+                 ENDDO
+                 
+                 MEAN_ERR = MEAN_ERR /3.
+                 MEAN_VAL= MEAN_VAL /3.
+              ELSE  ! not enough obs
+!        write(BATOUT, *)' '
+!        write(BATOUT, '(a,x,I3,a)')' Not enough observations for the analysis (',KK,'). Observation rejected'
+!        write(BATOUT, *)' '
+                 PTAB(II,JJ)  = RABSO  
+                 CYCLE
               ENDIF
-            ENDDO
-          ENDIF
+
+              IF (filter) THEN  
+                 THRESHOLD = 5.   ! elevation check 
+              ELSE               
+                 THRESHOLD = 10.  ! pixel check
+              ENDIF
+              IF (ABS(PTAB(II,JJ) - MEAN_VAL) > THRESHOLD)  THEN
+                 IF (filter) THEN
+                    PTAB(II,JJ)  = RABSO   ! remove the obs if elevation check
+                 ELSE
+                    PTAB(II,JJ)  = MEAN_VAL ! change the obs if pixel check
+                 ENDIF
+              ELSE
+
+                 DO KI= 1,KK
+                    IF (ABS(MEAN_ERR - LINE(KI)%ERR) > 10.) THEN    ! error > 10 m/s --->
+                       PTAB(LINE(KI)%IX,LINE(KI)%JY)=RABSO   ! valore eliminato
+                    ENDIF
+                 ENDDO
+              ENDIF
 
            ELSE    ! if_of_kk
        
  !  KK=0 ---> no other observations around! this is noise
 
-          PTAB(II,JJ)  = RABSO
+              PTAB(II,JJ)  = RABSO
       
            ENDIF   if_of_kk
    
@@ -1470,79 +1475,6 @@ endif
 !endif
 
 
-! Mapping end
-!--------------
- 
-! LHOOK unset
-!--------------
-IF (LHOOK) CALL DR_HOOK('MAP_MFIDS',1,ZHOOK_HANDLE)
-
-END SUBROUTINE map_mfids
-
-!=====================================================================
-
-!=====================================================================
-
-SUBROUTINE map_mfids(kgroupid, ksatid, kobstype, kcodetype, ksensor, kreportype, ksatinst)
-!#########################################################################################
-!
-! Routine doing mapping between obs subsets ids from the IFS/AAA's old world to a new world,
-!   based on (ECMWF/...?) ODB governance, http://data-portal.ecmwf.int/odbgov/
-! Try to paste to ECMWF routine ~odb/cma2odb/map_reportype, for what is useful for MF (and
-!   Harmonie?) use.
-!
-! Author: christophe.payan@meteo.fr Date:27/09/2012 Base: cy38t1_r2, cy38t1
-!
-! Modifications:
-!   none
-!
-!#########################################################################################
-
-! Declarations
-!--------------
-
-integer(kind=JPIM), intent(out)  :: kgroupid
-integer(kind=JPIM), intent(in)   :: ksensor, ksatid
-integer(kind=JPIM), intent(in)   :: kobstype, kcodetype
-integer(kind=JPIM), intent(out)  :: kreportype, ksatinst
-real(kind=JPRB) :: ZHOOK_HANDLE
-
-! LHOOK set
-!--------------
-IF (LHOOK) CALL DR_HOOK('MAP_MFIDS',0,ZHOOK_HANDLE)
-
-! Mapping
-!--------------
-if ((ksensor == 150) .and. (ksatid == 2) .and. &
-(kobstype == 9) .and. (kcodetype == 122)) then
-  kgroupid = 10
-  kreportype = 9003
-  ksatinst = 150
-endif
-if ((ksensor == 313) .and. (ksatid == 281) .and. &
-(kobstype == 9) .and. (kcodetype == 301)) then
-  kgroupid = 10
-  kreportype = 9004
-  ksatinst = 313
-endif
-if ((ksensor == 190) .and. (ksatid == 4) .and. &
-(kobstype == 9) .and. (kcodetype == 139)) then
-  kgroupid = 10
-  kreportype = 9005
-  ksatinst = 190
-endif
-if ((ksensor == 288) .and. (ksatid == 421) .and. &
-(kobstype == 9) .and. (kcodetype == 302)) then
-  kgroupid = 10
-  kreportype = 9006
-  ksatinst = 288
-endif
-if ((ksensor == 190) .and. (ksatid == 3) .and. &
-(kobstype == 9) .and. (kcodetype == 139)) then
-  kgroupid = 10
-  kreportype = 9007
-  ksatinst = 190
-endif
 ! Mapping end
 !--------------
  

@@ -43,9 +43,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  TYPE(trans)   :: t
  TYPE(grib_api_key) :: key
 
-INTERFACE
 #include "fpbipere.h"
-END INTERFACE
 
 
  ! ----------------------------------------------------------------

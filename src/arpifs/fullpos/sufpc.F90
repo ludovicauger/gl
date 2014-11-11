@@ -70,6 +70,7 @@ SUBROUTINE SUFPC(CDPATH)
 !                               Control of CFPFMT with NFPOS
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 27-Sep-2013 Flexible location of biperiodicization (temporary)
+!      R. El Khatib 27-Jun-2014 Disable LRAW_BIPER=.T. (does not work properly)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -273,7 +274,7 @@ IF (NFPOS==1) THEN
   NFITP=1
   NFITT=1
   NFITV=1
-  NFITI=1
+  NFITI=0
   NFITS=1
   NFITH=0
   NFITF=0
@@ -360,7 +361,6 @@ FPRHMIN=0.0_JPRB
 LCRITSNOWTEMP=.TRUE.
 
 LAGGED_BIPER=.FALSE.
-LRAW_BIPER=(NFPOS /= 927)
 
 !*       2. READ NAMELIST
 !           -------------
@@ -405,6 +405,8 @@ ELSE
   CLOSE(NULNAM)
   LFPCNT=.TRUE.
 ENDIF
+
+LRAW_BIPER=.FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -472,6 +474,7 @@ IF (NFPOS==1) THEN
 ! Spectral fit for terrain-following levels on model geometry is excluded ; => reset to 0 if not 2 :
   IF (NFITS==1) NFITS=0
   IF (NFITH==1) NFITH=0
+  IF (NFITI==1) NFITI=0
   IF (NFITF==1) NFITF=0
 ELSEIF (NFPOS==2) THEN
 ! Spectral fit on model geometry is excluded ; => change to 2 if not 0 :
@@ -1001,8 +1004,6 @@ IF(LTRACEFP) THEN
    & LFPQ, LFPLOSP, LFPRH100,RFPCSAB,RFPCD2,FPBL, RFPCORR
    IF (LAGGED_BIPER)  THEN
      WRITE(UNIT=NULOUT,FMT='('' WARNING : LAGGED_BIPER HAS BEEN SET TO '',L2)') LAGGED_BIPER
-   ELSEIF ((LRAW_BIPER .NEQV.(NFPOS /= 927))) THEN
-     WRITE(UNIT=NULOUT,FMT='('' WARNING : LRAW_BIPER HAS BEEN CHANGED TO '', L2)') LRAW_BIPER
    ENDIF
   WRITE(UNIT=NULOUT,FMT='('' NFPDOM = '',I2,'' NFP3DF = '',I2 &
    & ,'' NFP2DF = '',I2,'' NFPPHY = '',I2,'' NFPCFU = '',I2 &

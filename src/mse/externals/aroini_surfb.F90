@@ -99,7 +99,6 @@ INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KDAY       ! Current Day
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KSSSSS     ! Number of seconds since 0 TU
 REAL(KIND=JPRB),     INTENT(IN), OPTIONAL :: PLOCEN     ! Longitude of the pole of stretching
 REAL(KIND=JPRB),     INTENT(IN), OPTIONAL :: PSTRET     ! Stretching factor
-
 #include "abor1.intfb.h"
 
 !

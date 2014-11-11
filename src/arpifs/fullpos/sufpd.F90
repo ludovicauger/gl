@@ -122,12 +122,12 @@ IF (.NOT.LELAM.AND.(CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL')) THEN
   ! * Arrival grid and departure grid are Gaussian grids
   !   Default values as the global model
   !   (RDELX,RDELY) is given in degrees.
-  NLAT(1)=NDGLG-NNOEXTZY
-  NLON(1)=NDLON-NNOEXTZX
+  NLAT(1)=NDGLG
+  NLON(1)=NDLON
   RLONC(1)=0.0_JPRB
   RLATC(1)=0.0_JPRB
-  RDELX(1)=180._JPRB/REAL(NDGLG-NNOEXTZY,JPRB)
-  RDELY(1)=360._JPRB/REAL(NDLON-NNOEXTZX,JPRB)
+  RDELX(1)=180._JPRB/REAL(NDGLG,JPRB)
+  RDELY(1)=360._JPRB/REAL(NDLON,JPRB)
   NFPLUX=0
   NFPGUX=0
 ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
@@ -151,8 +151,8 @@ ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
   NFPLUX=NDLUXG
   NFPGUX=NDGUXG
   IF (CFPFMT == 'MODEL'.OR.NFPOS > 1) THEN
-    NLON(1)=NDLON-NNOEXTZX
-    NLAT(1)=NDGLG-NNOEXTZY
+    NLON(1)=NDLON
+    NLAT(1)=NDGLG
   ELSE
     NLON(1)=NDLUXG
     NLAT(1)=NDGUXG
@@ -524,8 +524,8 @@ ELSE
 ENDIF
 
 ! width of E' zone
-NFPNOEXTZX=0
-NFPNOEXTZY=0
+NFPNOEXTZL=0
+NFPNOEXTZG=0
 
 IF (NFPBOYD == -1) THEN
 ! Boyd defaults; values < 0 are set to appropriate defaults after reading the namelist
@@ -595,7 +595,7 @@ ENDIF
 !     Compute RFPMS:
 IF (.NOT.LELAM.AND.(CFPFMT == 'MODEL')) THEN
   ! * Arrival grid = departure grid = same Gaussian grid
-  RFPMS(1)=RPI*RA/REAL(NDGLG-NNOEXTZY,JPRB)
+  RFPMS(1)=RPI*RA/REAL(NDGLG,JPRB)
 ELSEIF (.NOT.LELAM.AND.(CFPFMT == 'GAUSS')) THEN
   ! * Arrival grid and departure grid are Gaussian grids
   RFPMS(1)=RPI*RA/REAL(NLAT(1),JPRB)

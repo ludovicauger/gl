@@ -186,6 +186,7 @@ SUBROUTINE CPTEND_NEW ( KPROMA, KSTART, KPROF, KFLEV,PGNORDL,PGNORDM,&
 !        Modified 11-03-31 by M. Deque : Relax. of Meso. Specific Humidity added (fix)
 !        2011-09-07 J.M. Piriou: PCMT convection scheme.
 !        2013-11, D. Degrauwe: Bugfix (use halflevel cp in case of NDPSFI=1).
+!        2014-02 JMP : Debug ZFHIMCC
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -396,8 +397,8 @@ IF(LGPCMT) THEN
   ENDDO
   DO JLEV= 1, KFLEV
     DO JROF = KSTART, KPROF
-      ZFHIMCC(JROF,JLEV)=ZFHIMCC(JROF,JLEV-1)+(PFIMCC(JROF,JLEV)-PFIMCC(JROF,JLEV-1)) &
-        & *(FOLH(PT(JROF,JLEV),0.0_JPRB)-FOLH(PT(JROF,JLEV),1.0_JPRB))
+      ZFHIMCC(JROF,JLEV)=ZFHIMCC(JROF,JLEV-1)-(PFIMCC(JROF,JLEV)-PFIMCC(JROF,JLEV-1)) &
+        & *(RLVZER-RLSZER)
     ENDDO
   ENDDO
 ELSE

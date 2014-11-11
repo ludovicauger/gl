@@ -624,7 +624,7 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
       WRITE(IULTMP,*) 'GRIDPOINT CORRELATION FOR VARIABLE ',&
        & JFIL,' AT LEVEL ',JLEV,' :'  
       WRITE(IULTMP,*) '  dist(km)    correl       mu       colat'
-      DO JGL=1,NDGLG-NNOEXTZY
+      DO JGL=1,NDGLG
         WRITE(IULTMP,FMT='(4(1X,E11.4))')&
          & RA*ACOS(YRCSGLEG%RMU(JGL))/1000._JPRB,&
          & ZREEL(1+NSTAGP(JGL),JLEV), &

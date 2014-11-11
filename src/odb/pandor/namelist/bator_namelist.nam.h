@@ -21,10 +21,12 @@
 !   02/02/2012 : F. Guillaume : adding TS_ATMS
 !   22/02/2012 : F. Guillaume : adding NbTempMaxLevels,TempSondOrTraj
 !   26/06/2012 : F. Guillaume : adding TS_SEVIRI
+!   20/09/2012 : L. Berre G. Desroziers : adding LPERTOBS and NMEMBER
 !   28/09/2012 : C. Payan     : ASCAT_RESOL renamed ASCAT_XYGRID, right definition
 !   02/10/2012 : F. GUILLAUME : adding TS_CRIS
 !   20/09/2012 : L. Berre G. Desroziers : adding LPERTOBS and NMEMBER
 !   05/02/2013 : C. Payan     : LSCAT_REORDER added
+!   27/02/2014 : C. Payan     : ECTERR_ASCAT25_UVBYCELL, ECTERR_OSCAT50_UVBYCELL added
 !-------------------------------------------------------------------
 
    NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, &
@@ -34,7 +36,7 @@
                      & TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_AMSUB, &
                      & TS_HIRS, TS_AIRS, TS_GEOWIND, TS_ATMS, TS_SEVIRI, &
                      & TS_CRIS, LSCAT_UVBYCELL, NScaWSolMax_DcdAscat, LSCAT_REORDER, &
+                     & ECTERR_ASCAT25_UVBYCELL, ECTERR_OSCAT50_UVBYCELL, &
                      & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
                      & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj, &
-                     & LPERTOBS, NMEMBER
-
+	             & LPERTOBS, NMEMBER, LMFBUFR

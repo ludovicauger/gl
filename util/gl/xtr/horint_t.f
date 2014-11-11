@@ -8,8 +8,7 @@
      x                    fip_obs,ttp_obs,rhp_obs,
      x                    ddp_obs,ffp_obs,qqp_obs,
      x                    fis_obs,tdp_obs,
-     x                    modgeo,obsgeo,iexclude,
-     x                    err_ind)
+     x                    modgeo,obsgeo,iexclude)
 c
       use glkind, only: jpim,jprb
       use typez, only : geometry
@@ -43,11 +42,9 @@ c
 
       type(geometry) :: modgeo,obsgeo
       integer(kind=jpim) :: order,klev
-      real(kind=jprb) :: err_ind
 c
 c-------------------------------------------------------------------------------
       CALL clear_interpol
-      CALL set_interpol_misval(err_ind)
 
       order = 1
       iex   = iexclude 

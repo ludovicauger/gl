@@ -264,7 +264,7 @@ IO_LOOP: do jf=1,nfiles
     endif
     do j=1,ncols
       jcol = abs(colmap(j))
-      if (LL_removeblanks) z(j)=transfer(adjustl(transfer(z(j),cblank8)),rblank8)
+      !if (LL_removeblanks) z(j)=transfer(adjustl(transfer(z(j),cblank8)),rblank8)
       x(i,jcol) = z(j)
     enddo
   enddo

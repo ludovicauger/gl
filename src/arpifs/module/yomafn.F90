@@ -55,7 +55,6 @@ TYPE(FULLPOS_TYPE) :: TFP_P     ! Pressure
 TYPE(FULLPOS_TYPE) :: TFP_MG    ! Montgomery geopotential
 TYPE(FULLPOS_TYPE) :: TFP_PD    ! Pressure departure (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VD    ! Vertical Divergence (NH)
-TYPE(FULLPOS_TYPE) :: TFP_NHX   ! X term of D4 (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VW    ! true vertical velocity w (NH)
 TYPE(FULLPOS_TYPE) :: TFP_SRE   ! Simulated reflectivity (microphysics)
 TYPE(FULLPOS_TYPE) :: TFP_THV   ! virtual theta (microphysics)

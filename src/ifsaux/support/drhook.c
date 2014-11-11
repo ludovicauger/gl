@@ -35,6 +35,12 @@ If *ALSO* intending to run on IBM P5+ systems, then set also BOTH
 #define PMAPI_P6
  */
 
+#ifndef INTEL
+#ifdef __INTEL_COMPILER
+#define INTEL
+#endif
+#endif
+
 #if defined(PMAPI_P7)
 #define ENTRY_4 5
 #define ENTRY_6 4
@@ -166,6 +172,7 @@ static int opt_gencore = 0;
 static int opt_gencore_signal = 0;
 
 static int hpm_grp = 0;
+static int opt_random_memstat = 0; /* > 0 if to obtain random memory stats (maxhwm, maxstk) for tid=1. Updated when rand() % opt_random_memstat == 0 */
 
 typedef struct drhook_timeline_t {
   unsigned long long int calls[2]; /* 0=drhook_begin , 1=drhook_end */

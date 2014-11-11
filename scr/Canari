@@ -120,7 +120,8 @@ ln -sf ${HM_SAT_CONST}/* .
 ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
 ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 
-ln -sf $HM_LIB/const/bias_corr/var.amv.bias_info.01 amv_bias_info
+#--- fetching consts
+cp ${HM_LIB}/const/bias_corr/*amv* .
 
 #--- check odb
 CheckDir ${d_DBCAN}
@@ -231,6 +232,11 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
     -e "s/=LFMWRIT/=${LFMWRIT}/g" \
     -e "s/=LFAPGD/=$LFAPGD/g" \
+    -e "s/NCONF=NCONF/NCONF=701/g" \
+    -e "s/CNMEXP=CNMEXP/CNMEXP=\"ANAL\"/g" \
+    -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
+    -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+    -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     $NAMELIST > fort.4 || \
         { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
 
@@ -340,8 +346,7 @@ if [ "$ANASURF_INLINE" == "yes" -a "$ANASURF" != "CANARI" ]; then
   Cat_logs EXSEG1.nam
 fi
 
-$MPPEXEC $BINDIR/$MODEL -c701 -maladin -vmeteo -eANAL -t1. \
-                        -ft0 -asli -procs ${NPROC} || exit
+$MPPEXEC $BINDIR/$MODEL || exit 1
 
 if [ ! -f ICMSHANAL+0000 ]; then
   echo "CANARI didn't produce analysis file!"

@@ -152,9 +152,9 @@ ENDIF
 
 !*       2.2 Initialize collocation grid dimensioning.
 
+NDGNH =(NDGLG+1)/2
 IF (LELAM) THEN
   NDGSUR=0
-  NDGNH =NDGLG-NNOEXTZY
 ELSE
   ! number of extra-latitudes needed for horizontal interpolations
   NDGSUR=NSTENCILWIDE
@@ -276,12 +276,12 @@ NS1D  =2
 IF (LELAM) THEN
   CALL SUEDIM(NSEFRE,NSPECG)
   IF (LFPART2) THEN
-    NNOEXTZY=NFPNOEXTZY
-    NNOEXTZX=NFPNOEXTZX
+    NNOEXTZG=NFPNOEXTZG
+    NNOEXTZL=NFPNOEXTZL
   ENDIF
   ! daand: fix for run with E'-zone, in which case the C+I+E-zone may be odd.
-  ! I know this is quite dirty, but NNOEXTZY and NNOEXTZX are not known yet when NDLSUR is calculated.
-  IF (NNOEXTZY >0 .OR. NNOEXTZX >0) THEN
+  ! I know this is quite dirty, but NNOEXTZG and NNOEXTZL are not known yet when NDLSUR is calculated.
+  IF (NNOEXTZG>0.OR.NNOEXTZL>0) THEN
     IDLSUR=NDLON
     NDSUR1=3
     NDLSUR=IDLSUR+NDSUR1

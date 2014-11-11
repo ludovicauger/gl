@@ -64,7 +64,7 @@ USE YOMVAR   , ONLY : NSIM4D   ,NDIAG
 USE YOMLCZ   , ONLY : LOCNORM  ,COENEWQTERM
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
 USE YEMCOSJR , ONLY : FUVB
-USE MPL_MODULE  ,ONLY : MPL_ALLREDUCE
+USE MPL_MODULE
 
 !     ------------------------------------------------------------------
 

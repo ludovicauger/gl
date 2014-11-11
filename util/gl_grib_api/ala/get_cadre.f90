@@ -223,19 +223,39 @@ SUBROUTINE get_cadre(geo,key)
   ! Description
 
   IF (ALLOCATED(icad7)) THEN
-     IF ( lfainfo ) THEN
-        WRITE(6,*)'icad7'
-        DO i = 1,UBOUND(icad7,1)
-           WRITE(6,*)i,icad7(i)
-        ENDDO
+
+   IF ( lfainfo ) THEN
+     WRITE(6,*)'icad7'
+     DO i = 1,UBOUND(icad7,1)
+       WRITE(6,*)i,icad7(i)
+     ENDDO
+     IF ( ALLOCATED(icad8))THEN
+       WRITE(6,*)'icad8'
+       DO i = 1,UBOUND(icad8,1)
+         WRITE(6,*)i,icad8(i)
+       ENDDO
      ENDIF
-    key = grib_api_key('#','#','#','#','#','#','#', &
-                       0,0,0,0,                  &
-                       icad7(1)*10000+icad7(2)*100+icad7(3), &
-                       icad7(4)*100,0,icad7(7),0,0,0,0,0,-1,0,    &
-                       0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
+   ENDIF
+
+   IF ( ALLOCATED(icad8))THEN
+
+     ! Check the extended date array
+     ! Functionality to be extended later
+
+     IF ( icad8(8) /= 0 ) THEN
+       WRITE(6,*)'Cannot handle time precision',icad8(8)
+       CALL ABORT
+     ENDIF
+
+   ENDIF
+    
+   key = grib_api_key('#','#','#','#','#','#','#', &
+                      0,0,0,0,                  &
+                      icad7(1)*10000+icad7(2)*100+icad7(3), &
+                      icad7(4)*100,0,icad7(7),0,0,0,0,0,-1,0,    &
+                      0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
   ELSE
-    key = grib_api_key('#','#','#','#','#','#','#', &
+   key = grib_api_key('#','#','#','#','#','#','#', &
                        0,0,0,0,20130128,0,0,0,0,0,0,0,0,-1,0, &
                        0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
   ENDIF

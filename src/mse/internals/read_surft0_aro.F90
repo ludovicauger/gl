@@ -54,7 +54,7 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),  INTENT(IN)    :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),   INTENT(IN)    :: HREC     ! name of the article to be read
 INTEGER,            INTENT(OUT)   :: KYEAR    ! year
 INTEGER,            INTENT(OUT)   :: KMONTH   ! month
 INTEGER,            INTENT(OUT)   :: KDAY     ! day
@@ -68,7 +68,7 @@ INTEGER           :: IGRID          ! IGRID : grid indicator
 INTEGER           :: ILENCH         ! ILENCH : length of comment string 
 INTEGER           :: ILEN
 !
-CHARACTER(LEN=16)              :: YRECFM    ! Name of the article to be written
+CHARACTER(LEN=12)              :: YRECFM    ! Name of the article to be written
 INTEGER, DIMENSION(3)  :: ITDATE
 LOGICAL :: LLNOREAD
 !-------------------------------------------------------------------------------

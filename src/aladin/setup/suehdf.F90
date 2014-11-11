@@ -60,11 +60,11 @@ SUBROUTINE SUEHDF
 !      A. Bogatchev 12-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed namelists and functions
 !     ------------------------------------------------------------------
-USE YOMMP , ONLY : MYPROC
+USE YOMMP0 , ONLY : MYPROC
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT,  NULERR 
 USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NUMP
 USE YOMDIMV  , ONLY : NFLEVG 
 USE YOMDIMF  , ONLY : LSPT
@@ -79,6 +79,7 @@ USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    , RDIGFLE    ,&
  & RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE, RDSVDE
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
+USE YOMDYNDIFF , ONLY : LGRADSP
 USE YEMDIM   , ONLY : NSECPLG
 USE YOM_YGFL , ONLY : YQ       ,YO3       ,YQ_NL   ,YO3_NL
 
@@ -199,6 +200,7 @@ IF (.NOT.LRDISPE_EC) THEN
           IN=YRLEP%NPME(IM)+JN
 
           IF(LGRADSP) THEN
+#ifdef FIXME
             IF(IM + ISHIFTX > IGGX) THEN
               ZFACX = 32._JPRB*EXP(-0.5_JPRB*REAL(IM+ISHIFTX-NMSMAX,JPRB)**2/&
                &REAL(IM+ISHIFTX-IGGX,JPRB)**2)
@@ -215,6 +217,7 @@ IF (.NOT.LRDISPE_EC) THEN
             REFILV(JLEV,IN)=1._JPRB/(1._JPRB+ZFAC)
             REFILD(JLEV,IN)=1._JPRB/(1._JPRB+ZFAC/5000._JPRB)
             IF(REFILD(JLEV,IN) < ZMIN) ZMIN=REFILD(JLEV,IN)
+#endif
           ENDIF
 
           ! * vorticity

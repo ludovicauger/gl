@@ -278,6 +278,7 @@
       go to 100
   999 continue
       IF (LHOOK) CALL DR_HOOK('MLIS0R',1,ZHOOK_HANDLE)
+      return
       endsubroutine mlis0r
 !
 !-----------------------------------------------------------------------

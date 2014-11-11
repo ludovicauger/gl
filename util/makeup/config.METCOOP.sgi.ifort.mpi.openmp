@@ -20,6 +20,7 @@ FCFLAGS=$(FOPT) $(DEFS)
 FCFREE=-free
 FCFIXED=-nofree
 AUTODBL=-r8
+AUTODBLSFX=$(AUTODBL)
 
 LD=ifort -g -traceback -openmp -openmp-threadprivate compat -mp1 -fpe0
 LDFLAGS=-fp-stack-check -openmp-lib compat

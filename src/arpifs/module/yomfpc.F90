@@ -34,7 +34,6 @@ SAVE
 !     CFPXFU, C1FPXFU : names of instantaneous fluxes fields to be post-proc
 !     Remark: C1FPXXX=CFPXXX(1)//CFPXXX(2)//...//CFPXXX(JPOSXXX)
 !      for XXX=DOM,3DF,2DF,PHY,CFU,XFU.
-!     L_READ_MODEL_DATE: if: .TRUE. read date from the model
 
 !     Variables used for ECMWF
 

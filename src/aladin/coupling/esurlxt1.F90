@@ -51,7 +51,7 @@ SUBROUTINE ESURLXT1(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GFL,&
 !----------------------------------------------------------------------
  
 USE YOMLUN , ONLY : NULERR
-USE YOMMP , ONLY : MYPROC
+USE YOMMP0 , ONLY : MYPROC
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

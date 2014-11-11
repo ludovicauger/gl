@@ -117,12 +117,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CUBASMCN',0,ZHOOK_HANDLE)
+
 !*    1.           CALCULATE ENTRAINMENT AND DETRAINMENT RATES
 !                  -------------------------------------------
 
 !DIR$ IVDEP
 !OCL NOVREC
-IF (LHOOK) CALL DR_HOOK('CUBASMCN',0,ZHOOK_HANDLE)
 DO JL=KIDIA,KFDIA
   IF(.NOT.LDCUM(JL).AND.KLAB(JL,KK+1) == 0 ) THEN
     IF(LMFMID.AND.PGEO(JL,KK) > 5000.0_JPRB.AND.PGEO(JL,KK)<1.E5_JPRB &

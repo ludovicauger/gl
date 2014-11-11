@@ -60,6 +60,7 @@ SUBROUTINE HRADP_ML(KMODE,KDLEN,KLEN,KSET,&
 !     A. Geer     28-Feb-2012 Cloud sink protection moved to radtr
 !     Antje Inness   Jan 2013 : Introduce option to use MACC ozone in RTTOV
 !     LF Meunier  14-Nov-2013: Ts control variable bg error becomes sensor specific
+!     LF Meunier  28-Avr-2014: Fix uninitialized variable
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -73,7 +74,6 @@ USE YOMSATS  , ONLY : SATGRP_TABLE, TOVSCVX5 ,TVTSBGE_LAND, &
  & TVTSBGE_SEA, TVTSBGE_ICE, SATOBGRP_TABLE, MSENSOR_MSG, O3CLRT, RADPRE
 USE YOMVAR   , ONLY : LTOVSCV, NUPTRA, LCLDSINK, CTOPBGE, CAMTBGE
 USE YOMCOCTP , ONLY : NGTHRB, NSATOB
-USE YOMANCS  , ONLY : RMDI
 USE YOMOBSET , ONLY : MTYPOB
 USE YOM_YGFL , ONLY : NGRG,YGRG
 USE YOMDB
@@ -140,8 +140,8 @@ ENDIF
 LLRAD1C = ICDTYP_TOVS == NGTHRB 
 
 !Switch for MACC O3
+IND_GO3=-1 !LFM: IND_GO3 shouldn't be left uninitialized !!!
 IF(NGRG > 0 ) THEN
-  IND_GO3=-1
   DO JGRG=1,NGRG
     IF(TRIM(YGRG(JGRG)%CNAME) =='GO3') IND_GO3=JGRG
   ENDDO
@@ -249,11 +249,11 @@ ENDIF
 
 
 !*          1.3   Replace ozone with climate, if not avalable as model field.
-DO JOBS = 1,KLEN
-  IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE).AND.(IND_GO3==-1)) THEN
-    IF (LECMWF) THEN
-      CALL ABOR1('HRADP_ML: No ozone and internal RTTOV interpolation not implemented')
-    ELSE
+IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE).AND.(IND_GO3==-1)) THEN
+  IF (LECMWF) THEN
+    CALL ABOR1('HRADP_ML: No ozone and internal RTTOV interpolation not implemented')
+  ELSE
+    DO JOBS = 1,KLEN
       PO3F5(JOBS,0) = O3CLRT(1)
       DO JLEV = 1, NFLEVG
         IF (PPRESH5(JOBS,JLEV) <= RADPRE(1)) THEN
@@ -271,9 +271,9 @@ DO JOBS = 1,KLEN
           PO3F5(JOBS,JLEV) = 0.5*(O3CLRT(JLEVTOP) + O3CLRT(JLEVTOP+1))
         ENDIF
       ENDDO
-    ENDIF
+    ENDDO
   ENDIF
-ENDDO
+ENDIF
 
 
 !*          1.6   Perform the post-processing of 2M temperature and humidity

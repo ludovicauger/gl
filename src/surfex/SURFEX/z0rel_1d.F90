@@ -80,10 +80,10 @@ ZLOC(:) = 0.
 WHERE (OMASK(:))
   ZLOC  (:) = 0.25 * XCDZ0EFF/(2.*XKARMAN**2)                  &
                    * (PAOSIP(:)+PAOSIM(:)+PAOSJP(:)+PAOSJM(:))        
-  WHERE ( ZLOC(:) > 1.E-20_JPRB )
+  WHERE ( ZLOC(:) > 0. )
     PZ0REL(:) = 0.25 * (PHO2IP(:)+PHO2IM(:)+PHO2JP(:)+PHO2JM(:)) &
                      * EXP(-SQRT(1./ZLOC(:)))
-    PZ0REL(:) = MAX(PZ0REL(:),1E-10)
+    PZ0REL(:) = MAX(PZ0REL(:),1.E-10)
   ELSEWHERE
     PZ0REL(:) = 1.E-10
   END WHERE

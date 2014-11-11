@@ -67,7 +67,7 @@ INTEGER,                   INTENT(OUT)::KRESP  ! return-code if problems araised
 !*      0.2   Declarations of local variables
 !
 INTEGER(KIND=8), DIMENSION(3)  :: ITDATE    ! date array
-CHARACTER(LEN=16)              :: YRECFM    ! Name of the article to be written
+CHARACTER(LEN=12)              :: YRECFM    ! Name of the article to be written
 CHARACTER(LEN=JPXKRK)          :: YCOMMENT  ! Comment string
 !
 !-------------------------------------------------------------------------------

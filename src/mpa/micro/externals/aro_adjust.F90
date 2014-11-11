@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE  ARO_ADJUST(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT,  &
-                                  OSUBG_COND, OSIGMAS, &
+                                  OSUBG_COND, OSIGMAS, OCND2, &
                                   PTSTEP, PSIGQSAT, &
                                   PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
@@ -103,6 +103,7 @@ LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
 LOGICAL,                  INTENT(IN)   :: OSIGMAS  ! Switch for Sigma_s:
                                         ! use values computed in CONDENSATION
                                         ! or that from turbulence scheme
+LOGICAL,                  INTENT(IN)   :: OCND2
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step
 REAL,                     INTENT(IN)   :: PSIGQSAT ! coeff applied to qsat variance contribution
 !
@@ -298,6 +299,7 @@ END SELECT
         & HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
         & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
         & OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
+        & OCND2=OCND2, &
         & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
         & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
@@ -312,6 +314,7 @@ END SELECT
         & HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
         & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
         & OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
+        & OCND2=OCND2, &
         & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
         & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &

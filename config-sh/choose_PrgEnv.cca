@@ -39,17 +39,6 @@ if [[ $# -eq 1 ]] ; then
             eval $($module_cmd unload emos)
             eval $($module_cmd load emos)
 
-#-- ODB-API for ODB-1 to ODB-2 conversion
-            eval $($module_cmd unload odb_api/0.9.31)
-            eval $($module_cmd load odb_api/0.9.31)
-
-#-- Perl
-            eval $($module_cmd unload perl/5.18.1)
-            eval $($module_cmd load perl/5.18.1)
-
-#-- ECFS is not loaded properly for all shells ( aka all users )
-            eval $($module_cmd unload ecfs)
-            eval $($module_cmd load ecfs)
             $module_cmd -l list
             if [[ $newenv = intel ]] ; then
                 if [[ ${LD_LIBRARY_PATH:+1} ]] ; then

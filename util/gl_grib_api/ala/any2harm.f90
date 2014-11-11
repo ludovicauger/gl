@@ -41,7 +41,7 @@ SUBROUTINE any2harm(infile,outfile)
  INTEGER(KIND=jpim) :: i,j,jj,             &
             gid,faunit,iret,               &
             nreadkey,nsurfkey,             &
-            knrec,                         &
+            knrec,hnrec,                   &
             npar_surf,                     &
             npar_surf_clim,                &
             npar_mlev,                     &
@@ -88,7 +88,7 @@ SUBROUTINE any2harm(infile,outfile)
  ! and determine if extension zone exists
  !
  faunit = 23
- CALL openfa(faunit,climate_file,climgeo,climkey,knrec)
+ CALL openfa(faunit,climate_file,climgeo,climkey,knrec,hnrec)
  climgeo%nlev = -1
  truncx = climgeo%truncx
  do_spectral = .TRUE.

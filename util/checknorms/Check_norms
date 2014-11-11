@@ -18,9 +18,9 @@
 # Ulf Andrae, SMHI, 2012
 # 
 
-SRCDIR=/local_disk/local/harmonie/trunk/src
+SRCDIR=/local_disk/local/harmonie/branches/phasing/cy40/makeup.redhat64.gfortran447/src
 INTFBROOT=""
-PROJ="arp"
+PROJ=""
 FILE=""
 VPATH=""
 
@@ -38,7 +38,7 @@ done
 
 export INTFBROOT=${INTFBROOT:-$SRCDIR}
 export INTFBDIR=$INTFBROOT/.intfb:$INTFBROOT/xrd/include:$INTFBROOT/mpa/conv/interface
-export VPATH=${VPATH:-$SRCDIR/arp/function:$SRCDIR/arp/namelist:$INTFBDIR}
+export VPATH=${VPATH:-$SRCDIR/arp/function:$SRCDIR/arp/namelist:$SRCDIR/bla/include:$SRCDIR/odb/interface:$SRCDIR/tfl/interface:$SRCDIR/sur/interface:/$INTFBDIR:$SRCDIR/sat/include}
 
 WHITELIST=${WHITELIST-./checknorms_whitelist.txt}
 WHITELIST="--whitelist $WHITELIST"

@@ -57,7 +57,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "readvec.intfb.h"
 #include "stepo.intfb.h"
-#include "sualspa.intfb.h"
 
 !     ------------------------------------------------------------------
 

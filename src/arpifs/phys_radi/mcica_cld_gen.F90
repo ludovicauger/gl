@@ -55,12 +55,6 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KNX_LOC
 LOGICAL, INTENT(IN) :: LDPPH, LDMAXRAN
 
 
-INTEGER(KIND=JPIM), INTENT(IN) :: & ! Counter and array sizes
-  & KLON,                 & ! Length of latitude band   
-  & KIDIA,                & ! Starting index for latitude
-  & KFDIA,                & ! Ending point for latitude
-  & KLEV                    ! Number of layers
-
 REAL(KIND=JPRB), INTENT(IN) :: &
   & PNUAGE(KLON,KLEV),     & ! Column cloud fraction
   & PICEWCIN(KLON,KLEV),   & ! Column in-cloud ice water mixing ratio profile    (kg/kg)
@@ -68,6 +62,12 @@ REAL(KIND=JPRB), INTENT(IN) :: &
   & PLIQWCIN(KLON,KLEV),   & ! Column in-cloud liquid water mixing ratio profile (kg/kg)
   & PGLAT(KLON),          & ! Latitude
   & PGLON(KLON)             ! Longitude
+
+INTEGER(KIND=JPIM), INTENT(IN) :: & ! Counter and array sizes
+  & KLON,                 & ! Length of latitude band   
+  & KIDIA,                & ! Starting index for latitude
+  & KFDIA,                & ! Ending point for latitude
+  & KLEV                    ! Number of layers
 
 REAL(KIND=JPRB), INTENT(IN) :: &
   & PRLC_CF(KLON,KLEV),     & ! Cloud fraction decorrelation length               (km)

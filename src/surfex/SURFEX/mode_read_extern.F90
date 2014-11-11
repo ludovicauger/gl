@@ -546,15 +546,22 @@ IF (HFIELD=='WG    ' .OR. HFIELD=='WGI   ') THEN
             ZVAR(JNI,JLAYER,JPATCH) = &
             & MAX(MIN(ZVAR(JNI,JLAYER,JPATCH),ZWSAT(JNI)),0.)
           !
-          PFIELD(:,JLAYER,JPATCH) = (ZVAR(:,JLAYER,JPATCH) - ZWWILT(:)) / (ZWFC(:) - ZWWILT(:))
-        END WHERE
+            PFIELD(JNI,JLAYER,JPATCH) = &
+            & (ZVAR(JNI,JLAYER,JPATCH) - ZWWILT(JNI)) / &
+            & (ZWFC(JNI) - ZWWILT(JNI))
+          ENDIF
+        END DO
       END DO
     END DO
   ELSE IF (HFIELD=='WGI   ') THEN
     DO JPATCH=1,IPATCH
       DO JLAYER=1,ILAYER
-        WHERE(ZVAR(:,JLAYER,JPATCH)/=XUNDEF) &
-          PFIELD(:,JLAYER,JPATCH) = ZVAR(:,JLAYER,JPATCH) / ZWSAT(:)  
+        DO JNI=1,KNI
+          IF(ZVAR(JNI,JLAYER,JPATCH)/=XUNDEF) THEN
+            PFIELD(JNI,JLAYER,JPATCH) = &
+           & ZVAR(JNI,JLAYER,JPATCH) / ZWSAT(JNI)  
+          ENDIF
+        END DO
       END DO
     END DO
   END IF
