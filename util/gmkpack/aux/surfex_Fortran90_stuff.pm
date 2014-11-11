@@ -563,6 +563,12 @@ sub study_exec{
   elsif(/^END *WHERE\b/) {
     $$content='ENDWHERE';
   }
+  elsif(/^ASSOCIATE\b/) {
+    $$content='ASSOCIATE';
+  }
+  elsif(/^END ?ASSOCIATE\b/){
+    $$content='ENDASSOCIATE';
+  }
   elsif(/^$name\s*=/o) {                                 #ZVAR = ....
     $$content='scal_assign';
   }
@@ -2197,7 +2203,7 @@ sub create_interface_block {
       }
     }
        if($content eq 'END SUBROUTINE' or $content eq 'END FUNCTION') { # Add END statement to interface block
-      $myhref->{post_insert} = "END INTERFACE\n"."END MODULE MODI_".$tstatm0;
+      $myhref->{post_insert} = "\nEND INTERFACE\n"."END MODULE MODI_".$tstatm0;
 #       print '5',$myhref->{statement};     
       push(@$interface_block,$myhref);
     #  last;

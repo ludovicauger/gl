@@ -45,7 +45,7 @@ $GMKROOT/aux/my_check_inc_intfb.pl $1 1> intfb_report 2>&1
   done
   for subroutine in $(comm -13 include calls) ; do
     if [ $(grep -c ${subroutine}.h explicit) -eq 0 ] ; then
-      if [ -f $MKTOP/*/$GMKINTFB/*/${subroutine}.intfb.h ] ; then
+      if [ $(find $MKTOP/*/$GMKINTFB/* -name "${subroutine}.intfb.h" -print | wc -l) -ne 0 ] ; then
         echo MISSING INTERFACE BLOCK - ADD LINE : \#include \"${subroutine}.intfb.h\" >> intfb_fatal
       fi
     fi

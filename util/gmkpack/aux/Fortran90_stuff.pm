@@ -538,6 +538,12 @@ sub study_exec{
   elsif(/^END ?WHERE\b/) {
     $$content='ENDWHERE';
   }
+  elsif(/^ASSOCIATE\b/) {
+    $$content='ASSOCIATE';
+  }
+  elsif(/^END ?ASSOCIATE\b/){
+    $$content='ENDASSOCIATE';
+  }
   elsif(/^$name\s*=/o) {                                 #ZVAR = ....
     $$content='scal_assign';
   }

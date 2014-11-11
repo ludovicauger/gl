@@ -109,11 +109,13 @@ else
   \rm -rf odbstuffpack
   exit 1
 fi
-cmp -s $packlist packlist.upd
+sort -u $packlist > packlist.sorted
+sort -u packlist.upd > packlist.upd.sorted
+cmp -s packlist.sorted packlist.upd.sorted
 if [ $? -ne 0 ] ; then
   echo
   echo WARNING : removed unsupported update sql files :
-  comm -23 $packlist packlist.upd
+  comm -23 packlist.sorted packlist.upd.sorted
   \mv packlist.upd $packlist
 fi
 

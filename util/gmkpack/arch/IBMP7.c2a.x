@@ -30,8 +30,8 @@ LIBFRT = echo $LIBFRT
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -q64=largetype -qextname -NS32648 -qarch=pwr6 -qnoescape
-VCCFLAGS = -c -q64 -qarch=pwr5
+FRTFLAGS = -c -q64=largetype -qextname -NS32648 -qarch=pwr5
+VCCFLAGS = -c -q64 -qarch=pwr5 -qsmp=omp
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
 # -O3 optimization level must be activated.
@@ -69,6 +69,11 @@ DBG_FRTFLAGS = -g -O0
 
 BCD_FRTFLAGS = -C
 
+# NaN pre-initialisation flag
+# ---------------------------
+
+NAN_FRTFLAGS = -qinitauto=7FF77777 -qsigtrap -qflttrap=inv:en
+
 # Listing compilation flag
 # ------------------------
 
@@ -83,10 +88,17 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -WF,-DBLAS,-DRS6K,-DADDRESS64,-DHIGHRES,-D_RTTOV_DO_DISTRIBCOEF,-DFA=fa,-DLFI=lfi,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DUSE_HDF5
-MACROS_CC = -DRS6K -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DHPM -DHAS_LAPACK
+MACROS_FRT = -WF,-DBLAS,-DRS6K,-DADDRESS64,-DHIGHRES,-D_RTTOV_DO_DISTRIBCOEF,-DFA=fa,-DLFI=lfi,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DUSE_HDF5 -DGRIB_API_1
+MACROS_CC = -DRS6K -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DHPM -DHAS_LAPACK -DGRIB_API_1
 MACROS_ODB98 = -DRS6K -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 MACROS_BL95 = -DRS6K -DIS_MAIN_PROG -DSTATIC_LINKING
+
+GMK_FCFLAGS_MPA = -qautodbl=dbl4 -qdpc=e
+GMK_FCFLAGS_MSE = -qrealsize=8 -WF,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DFA=fa,-DLFI=lfi,-DAIX64
+GMK_FCFLAGS_SURFEX = -qrealsize=8 -qnoescape -WF,-DARO=aro,-DOL=ol,-DASC=asc,-DTXT=txt,-DFA=fa,-DLFI=lfi,-DAIX64
+
+GMK_FCFLAGS_SATRAD = -WF,-DRTTOV_ECMWF
+GMK_FCFLAGS_SAT = -WF,-DRTTOV_ECMWF
 
 # Fortran (cross-)linker
 # ----------------------
@@ -113,11 +125,6 @@ LNK_FLAGS = -b64 -qsmp=omp -bbigtoc -bmaxstack:0x8000000000
 
 LNK_STARTG = -breorder
 LNK_ENDG   =
-
-# Fortran Flag for allowing multiple defined symbols (if the loader as one)
-# -------------------------------------------------------------------------
-
-LNK_MULDEFS = -bobjreorder
 
 # Load map flag
 # -------------

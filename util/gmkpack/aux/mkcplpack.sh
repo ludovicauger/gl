@@ -23,7 +23,7 @@
 #
 ########################################################################
 
-GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+GMK_SUPPORT=/home/gmap/mrpm/khatib/public/bin/gmkpack_support
 
 $GMKROOT/aux/licensepack.sh
 if [ $? -ne 0 ] ; then

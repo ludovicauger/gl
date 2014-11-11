@@ -83,7 +83,7 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DBLAS -DLINUX -DLITTLE_ENDIAN -DLITTLE -DHIGHRES -DADDRESS64 -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
+MACROS_FRT = -DBLAS -DLINUX -DLITTLE_ENDIAN -DLITTLE -DHIGHRES -DADDRESS64 -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1
 MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DHIGHRES -DADDRESS64 -DINTEL -D_ABI64 -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DPOINTER_64 -DNO_CURSES
 
 MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING -DHIGHRES -DADDRESS64 -DINTEL
@@ -108,7 +108,7 @@ LNK_CC = icc
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS = -g -traceback -fp-stack-check -pc 64 -noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 -fp-model strict -ftz
+LNK_FLAGS = -g -traceback -fp-stack-check -pc 64 -noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 -fp-model strict -ftz -openmp-threadprivate compat
 
 
 # Fortran Flag for start/end group libraries

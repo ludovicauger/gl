@@ -18,7 +18,7 @@
 #
 ########################################################################
 #
-GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+GMK_SUPPORT=/home/gmap/mrpm/khatib/public/bin/gmkpack_support
 #
 # When called from inside a compilation script TARGET_PACK will be initialized
 # Otherwise users will get the "default" arch file.

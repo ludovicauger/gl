@@ -29,7 +29,7 @@ trap "cd $GMKTMP ; \rm -rf gmkfilemaker.$$ ; echo Working directory removed ; ex
 mkdir -p $TMPDIR
 
 # The next line MUST start at column #1
-GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+GMK_SUPPORT=/home/gmap/mrpm/khatib/public/bin/gmkpack_support
 
 echo
 echo "                    WELCOME TO GMKFILEMAKER !"
@@ -133,7 +133,7 @@ elif [ "$SYSNAME" = "super-ux" ] ; then
   echo "You should better use a cross-compilation platform."
   exit 1
 else
-  FORTRAN_LIST="mpiifort ifort sxf90 pgf90 pathf95 gfortran g95"
+  FORTRAN_LIST="mpiifort ifort sxf90 pgf90 pathf95 gfortran g95 ftn"
   for FORTRAN in $FORTRAN_LIST ; do
     type $FORTRAN > /dev/null 2>&1
     if [ $? -eq 0 ] ; then
@@ -764,7 +764,6 @@ fi
 if [ "$LIBTEST" != "BROKEN" ] ; then
   $COMPILER $LDOPT libtest.o -lncurses  2>/dev/null
   itest=$?
-  echo "libncurses has been found"
 else
   itest=1
 fi
@@ -775,6 +774,8 @@ if [ $itest -ne 0 ] ; then
   grep "^GMK_CFLAGS_ODB" ${GMKFILE} | sed "s/$/ -DNO_CURSES/" > ${GMKFILE}.middle
   cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
   \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
+else
+  echo "libncurses has been found"
 fi
 
 

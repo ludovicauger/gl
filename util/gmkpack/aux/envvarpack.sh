@@ -12,7 +12,7 @@
 #
 ########################################################################
 
-GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+GMK_SUPPORT=/home/gmap/mrpm/khatib/public/bin/gmkpack_support
 
 if [ "$(\ls -1t $TARGET_PACK/.gmkfile 2>/dev/null | tail -1)" ] ; then
   GMKFILEPATH=$TARGET_PACK/.gmkfile

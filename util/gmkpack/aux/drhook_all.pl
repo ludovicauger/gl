@@ -1,4 +1,4 @@
-#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.5.14/aux
+#!/usr/bin/perl  -I/home/gmap/mrpm/khatib/public/bin/gmkpack.6.5.18/aux
 #
 package db;
 

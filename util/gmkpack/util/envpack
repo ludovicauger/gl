@@ -64,7 +64,7 @@ if [ "$GMK_SUPPORT" ] ; then
   echo "GMK_SUPPORT       = $GMK_SUPPORT"
 else
 # Defined at installation time:
-GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+GMK_SUPPORT=/home/gmap/mrpm/khatib/public/bin/gmkpack_support
 #
   echo "GMK_SUPPORT       = default value ($GMK_SUPPORT)"
 fi

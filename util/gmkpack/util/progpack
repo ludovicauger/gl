@@ -21,7 +21,7 @@ else
   GMKROOT=$(dirname $(dirname $(which gmkpack | awk '{print $NF}')))
 fi
 export GMKTMP=${GMKTMP:=/tmp}
-GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+GMK_SUPPORT=/home/gmap/mrpm/khatib/public/bin/gmkpack_support
 
 echo Executables :
 for dir in $GMKROOT/link $HOME/.gmkpack/link ; do

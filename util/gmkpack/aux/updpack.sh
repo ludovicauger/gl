@@ -76,8 +76,14 @@ if [ -s headers_list ] ; then
 #       The next sed contains a tabulation !! The trick is because cut/awk failed for too long lines
         for nextfile in $(grep "${radical}\.ok" $GMAKDIR/view | sed "s/[	]*=.*$//" | cut -d"'" -f2) ; do
           N1=$(grep -nh "@${nextfile}" $2 | cut -d":" -f1)
-          if [ $N1 -gt $N0 ] ; then
-            nextext=$(echo $nextfile | $AWK -F"." '{print $NF}')
+          nextext=$(echo $nextfile | $AWK -F"." '{print $NF}')
+          if [ "$nextext" = "h" ] || [ "$nextext" = "inc" ] ; then
+            nextobj=$(dirname $nextfile)/$(basename $nextfile .${nextext}).ok
+            if [ -f $nextobj ] ; then
+              \rm -f $nextobj
+              echo $nextobj removed by missing $object
+            fi
+          elif [ $N1 -gt $N0 ] ; then
             nextobj=$(dirname $nextfile)/$(basename $nextfile .${nextext}).o
             if [ -f $nextobj ] ; then
               \rm -f $nextobj

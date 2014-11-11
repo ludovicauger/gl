@@ -1,39 +1,41 @@
-# Configuration file for armoin.irmet.ie, with ifort11 compiler
-#
+
+# ARCHITECTURE FILE FOR LINUX PLATFORMS WITH INTEL COMPILER
+# =========================================================
+
 # Fortran (cross-)compiler
 # ------------------------
-# 
-FRTNAME= ifort
+
+FRTNAME = mpif90
 
 # C (cross-)compiler
 # ------------------
 
-VCCNAME = icc
+VCCNAME = /opt/intel/Compiler/11.1/072/bin/intel64/icc 
 
 # Native C compiler
 # -----------------
 
-CCNATIVE = icc
+CCNATIVE = /opt/intel/Compiler/11.1/072/bin/intel64/icc 
 
-# Native C linker for parallel programs
-# -------------------------------------
+# Native C linker flags
+# ---------------------
 
-LNK_MPCCNATIVE = 
+LNK_MPCCNATIVE = -shared-intel
 
 # Fortran compiler default version (stamp)
 # ----------------------------------------
 
-LIBFRT = echo $LIBFRT
+LIBFRT = echo MPIINTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\.//g')
 
 # Basic compilation flags
 # -----------------------
 
-# FRTFLAGS = -c -noauto  -convert big_endian  -xT -m64 -assume byterecl  -check all -warn all -WB
-FRTFLAGS = -c -noauto  -convert big_endian  -xT -m64 -pc 64  -assume byterecl -mcmodel=medium -i-dynamic
-VCCFLAGS = -O3 -c -I local/odb/include -mcmodel=medium -i-dynamic
+FRTFLAGS = -c -convert big_endian -assume byterecl -traceback -fpic -fp-model source
+VCCFLAGS = -c
 # Option -C in order to create files without compiling inside odb98
-# Option -O3 because without it just crashes !
-ODBFLAGS = -C -O3 
+# In order to have any effect from the following -1 or -A options,
+# -O3 optimization level must be activated.
+ODBFLAGS = -C -O3
 
 # Fortran double precision flags
 # ------------------------------
@@ -54,24 +56,28 @@ FIXED_FRTFLAG = -fixed
 # Optimized compilation flag
 # --------------------------
 
-# OPT_FRTFLAGS = -g -O3  -traceback  -align all -ftz -ip -fno-alias
 OPT_FRTFLAGS = -g -O2 -traceback  -align all -ftz  -fno-alias
-OPT_VCCFLAGS = 
+OPT_VCCFLAGS = -g -O2 
 
 # Debugging compilation flag
 # --------------------------
 
-DBG_FRTFLAGS = -g -debug full -O0 -traceback  -align all -check all -warn all
+DBG_FRTFLAGS = -g -O0
 
 # Bound checking compilation flag
 # -------------------------------
 
 BCD_FRTFLAGS = -check bounds
 
+# NaN pre-initialisation flag
+# ---------------------------
+
+NAN_FRTFLAGS = -fp-stack-check -ftrapuv -fpe0 -fp-speculation=strict -check uninit -check pointers
+
 # Listing compilation flag
 # ------------------------
 
-LIST_FRTFLAGS = -list -show include
+LIST_FRTFLAGS = -list
 LIST_VCCFLAGS =
 
 # Filename extension for listing
@@ -82,154 +88,169 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DBLAS -DLINUX -DLITTLE_ENDIAN -DLITTLE -DHIGHRES -DADDRESS64 -DINTEL -DFA=fa -DLFI=lfi 
-MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DHIGHRES -DADDRESS64 -DINTEL -D_ABI64
-MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING -DHIGHRES -DADDRESS64 -DINTEL
-MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H -DHIGHRES -DADDRESS64 -DINTEL
+MACROS_FRT = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DADDRESS64 -DGRIB_API_1
+MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DGRIB_API_1
+MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING
+MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 
+GMK_FCFLAGS_SATRAD = -D_RTTOV_DO_DISTRIBCOEF
+GMK_FCFLAGS_SAT = -D_RTTOV_DO_DISTRIBCOEF
+
+GMK_FCFLAGS_SURFEX = -r8 -DARO -DOL -DASC -DTXT -DFA -DLFI
+GMK_FCFLAGS_MSE = -r8
+GMK_FCFLAGS_MPA = -r8
+
+GMK_FCFLAGS_XRD = -DHIGHRES -DBLAS
+GMK_FCFLAGS_IFSAUX = -DHIGHRES -DBLAS
+GMK_FCFLAGS_XLA = -DBLAS
+GMK_FCFLAGS_ALGOR = -DBLAS
+GMK_CFLAGS_XRD = -DPOINTER_64
+GMK_CFLAGS_IFSAUX = -DPOINTER_64
+GMK_CFLAGS_ODB = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DCANARI -DHAS_LAPACK
+GMK_FCFLAGS_ODB = -DHAS_MAGICS -DNEW_MAGICS
+GMK_CFLAGS_BLA = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H
 
 # Fortran (cross-)linker
 # ----------------------
 
-LNK_STD = mpif90
+LNK_STD = ifort
 
 # Message Passing Fortran (cross-)linker
 # --------------------------------------
 
 LNK_MPI = mpif90
 
-# cc (cross-)linker
+# Cc (cross-)linker
 # -----------------
 
-LNK_CC = mpicc 
+LNK_CC = /opt/intel/Compiler/11.1/072/bin/intel64/icc
 
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS = -shared-intel -shared-libgcc
-
+LNK_FLAGS = -shared-intel -shared-libgcc -mkl
 
 # Fortran Flag for start/end group libraries
 # ------------------------------------------
 
-# LNK_STARTG = -Wl,--start-group
-# LNK_ENDG   = -Wl,--end-group
-LNK_STARTG = 
-LNK_ENDG   =
-
-# Fortran Flag for allowing multiple defined symbols (if the loader as one)
-# -------------------------------------------------------------------------
-
-LNK_MULDEFS =
+LNK_STARTG = -Wl,--start-group
+LNK_ENDG   = -Wl,--end-group
 
 # Load map flag
 # -------------
 
-LNK_MAP =
+LNK_MAP = -Wl,-M
 
 # User libraries (absolute filename or short name) :
 # ------------------------------------------------
 
 # "Read Grib from BDAP":
-LD_USR01 = /users/library/package/auxlibs/1.5/intel/lib/librgb.a
+LD_USR01 = /users/library/package/auxlibs/1.5/intel/lib/librgbR64.a
 # "Bufr decoding":
-LD_USR02 = /users/library/package/auxlibs/1.5/intel/lib/libbufr.a
-# "ec":
-LD_USR03 = 
+LD_USR02 = /users/library/package/auxlibs/1.5/intel/lib/libbufrR64.a
 # "Gribex (or emos)":
-LD_USR04 = /users/library/package/auxlibs/1.5/intel/lib/libgribex.a
+LD_USR04 = /users/library/package/auxlibs/1.5/intel/lib/libgribexR64.a
 # "ecmwf field database":
-LD_USR05 = /users/library/package/auxlibs/1.5/intel/lib/libfdbdummy.a
+LD_USR05 = /users/library/package/auxlibs/1.5/intel/lib/libfdbdummyR64.a
 # "ecmwf wave model":
-LD_USR06 = /users/library/package/auxlibs/1.5/intel/lib/libwamdummy.a
-# 
-LD_USR07 = 
+LD_USR06 = /users/library/package/auxlibs/1.5/intel/lib/libwamdummyR64.a
+# "C code generated by blacklist":
+LD_USR07 =
 # "Nag":
-LD_USR08 = /users/library/package/auxlibs/1.5/intel/lib/libnaglitedummy.a
+LD_USR08 = /users/library/package/auxlibs/1.5/intel/lib/libnaglitedummyR64.a
 # "OASIS":
-LD_USR09 = /users/library/package/auxlibs/1.5/intel/lib/liboasisdummy.a
-
-# "NETCDF":
-LD_USR_NETCDF = /users/library/package/auxlibs/1.5/intel/lib/libnetcdfdummy.a
+LD_USR09 = /users/library/package/auxlibs/1.5/intel/lib/liboasisdummyR64.a
+# "Grib_api":
+LD_USR_GRIB_API_F90 = /users/library/metlib/grib_api/1.10.4/intel/lib/libgrib_api_f90.a
+LD_USR_GRIB_API = /users/library/metlib/grib_api/1.10.4/intel/lib/libgrib_api.a
+# "JPEG library":
+LD_USR_JPEG =
+# "EECFI" for aeolus:
+LD_USR_EECFI =
+# "Netcdf :"
+LD_USR_NETCDF_F = /users/library/metlib/netcdf/4.1.3/intel/lib/libnetcdff.a
+LD_USR_NETCDF = /users/library/metlib/netcdf/4.1.3/intel/lib/libnetcdf.a
+# "Meteo-France dummies library (IFS only):"
+LD_USR_MF_DUMMY =
+# "Magics :"
+LD_USR_MAGPLUS = /users/library/metlib/magics++/2.14.11/intel/lib/libMagPlusDouble.a
+LD_USR_MAGICS = /users/library/metlib/magics++/2.14.11/intel/lib/libMagPlusSingle.a
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
 
 # Lapack:
-LD_LANG01 = /opt/intel/Compiler/11.1/046/mkl/lib/em64t/libmkl_intel_lp64.a
-
+LD_LANG01 =
 # Blas:
-LD_LANG02 = /opt/intel/Compiler/11.1/046/mkl/lib/em64t/libmkl_intel_thread.a
+LD_LANG02 =
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 # ------------------------------------------------------------------------------
 
-LD_SYS01 = /opt/intel/Compiler/11.1/046/mkl/lib/em64t/libmkl_core.a
-LD_SYS02 = /users/library/package/auxlibs/1.5/intel/lib/libibmdummy.a
-LD_SYS03 = /opt/intel/Compiler/11.1/046/lib/intel64/libsvml.a
-LD_SYS04 = /opt/intel/Compiler/11.1/046/lib/intel64/libguide.a
-LD_SYS05 = /opt/intel/Compiler/11.1/046/lib/intel64/libpthread.a
-LD_SYS06 = /opt/intel/Compiler/11.1/046/lib/intel64/libirc.a
+LD_SYS01 = /users/library/package/auxlibs/1.5/intel/lib/libibmdummyR64.a
+LD_SYS02 =
+LD_SYS03 =
+LD_SYS04 =
+LD_SYS05 =
+LD_SYS06 =
 LD_SYS07 =
-LD_SYS08 = 
 
 # MPI libraries (absolute filename or short name) :
 # -----------------------------------------------
 
-LD_MPI01 = /users/library/package/mpich2/1.1.1p1/intel/lib/libfmpich.a
-LD_MPI02 = /users/library/package/mpich2/1.1.1p1/intel/lib/libmpich.a
+LD_MPI01 =
+LD_MPI02 =
+LD_MPI03 =
+
+LD_MPI_DUMMY =
 
 # Precompiler libraries
 # ----------------------
 
-LD_LIBC  = -lc
-LD_LIBM  = -lm
+LD_LIBC  =
+LD_LIBM  =
 LD_LIBVFL =
 
-# MPI include path
-# ----------------
-
-INC_MPI =  /users/library/package/mpich2/1.1.1p1/intel/include
-
-# Dummy include files path (path1:path2:...)
+# External include pathes (path1:path2:...)
 # ------------------------------------------
 
-DUMMY_INCPATH =
+INCLUDEPATH = /users/library/metlib/grib_api/1.10.4/intel/include:/users/library/metlib/netcdf/4.1.3/intel/include
+
 
 # ranlib
 # ------
 
 RANLIB = 
 
-# nm option for BSD format
-# ------------------------
+# (Cross-) nm command & options for BSD format
+# --------------------------------------------
 
-NMOPTS = nm
+NMOPTS = /usr/bin/nm 
 
-# awk program
-# -----------
+# Native awk program
+# ------------------
 
-AWK = /bin/awk
+AWK = /usr/bin/awk 
 
-# archive
-# -------
+# (Cross-)archive
+# ---------------
 
-AR = ar 
+AR = /usr/bin/ar 
 
 # Native archive
---------------
+# --------------
 
-ARNATIVE = ar
+ARNATIVE = /usr/bin/ar 
 
 # Native preprocessor
-# ------------------------
+# -------------------
 
-CPP = /usr/bin/cpp
+CPP = /usr/bin/cpp 
 
-# lex
-# ---
+# Native lex program
+# ------------------
 
-LEX = flex -l
+LEX = /usr/bin/flex -l
 
 # Includes & modules
 # ------------------
@@ -242,10 +263,15 @@ MODEXT = mod
 
 GGET =
 
+# External script used to generate and pre-process th blacklist file
+# ------------------------------------------------------------------
+
+GMK_BL_GENERATOR =
+
 # Epilog of script
 # ----------------
 
-EPILOG = 
+EPILOG = echo Finished on \$(date)
 
 # Prefix of user's $(SHELL)rc file
 # --------------------------------
@@ -342,11 +368,6 @@ GMK_ICS = ics_
 
 GMK_NQS_NODES = 
 
-# Submission cards : small memory
-# -------------------------------
-
-GMK_NQS_SMALL = 
-
 # Submission cards : large memory
 # -------------------------------
 
@@ -383,5 +404,12 @@ GMK_NQS_OTHER =
 GMK_NQS_OTHER = 
 GMK_NQS_OTHER = 
 
+# Compiler feature extension for aeolus software
+# ----------------------------------------------
 GMK_AEOLUS_F90 = ifort
+
+# LatLon handling extension for aeolus software
+# ---------------------------------------------
 GMK_AEOLUS_LATLON_HANDLING = simple
+
+GMK_CFLAGS_BLACKLIST = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H

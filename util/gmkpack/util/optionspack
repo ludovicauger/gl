@@ -17,7 +17,14 @@
 ########################################################################
 #
 export GMKTMP=${GMKTMP:=/tmp}
-GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+if [ ! -d $GMKTMP ] ; then
+  mkdir -p $GMKTMP
+fi
+if [ ! -d $GMKTMP ] ; then
+  echo "can t make dir $GMKTMP"
+  exit 1
+fi
+GMK_SUPPORT=/home/gmap/mrpm/khatib/public/bin/gmkpack_support
 
 if [ ! -d $HOME/.gmkpack/arch ] ; then
   mkdir -p $HOME/.gmkpack/arch

@@ -17,7 +17,7 @@
 ########################################################################
 #
 # Defined at installation time:
-GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+GMK_SUPPORT=/home/gmap/mrpm/khatib/public/bin/gmkpack_support
 
 export GMKTMP=${GMKTMP:=/tmp}
 
