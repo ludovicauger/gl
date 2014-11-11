@@ -86,7 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "reftim.intfb.h"
 #include "stord.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*
@@ -262,4 +262,7 @@ ENDDO GLOBAL_LOOP
 !        6.       RETURN
 !                 ------
 IF (LHOOK) CALL DR_HOOK('REDOR',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE REDOR

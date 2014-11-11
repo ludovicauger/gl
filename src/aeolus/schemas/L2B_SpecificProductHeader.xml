@@ -8,6 +8,8 @@
       J. de Kloe  27-Apr-2007 initial version
       J. de Kloe  23-Jan-2008 added xmlns attribute in root tag
       J. de Kloe  15-Dec-2010 added unit attributes
+      J. de Kloe  25-May-2011 added a few more unit attributes
+      J. de Kloe  04-May-2012 adapted to new CM file format
 
 ==========================================================================-->
 
@@ -16,126 +18,222 @@
 
   <Sph_Descriptor>AEOLUS_L2B_SPECIFIC_HEADER</Sph_Descriptor>
   <Spare_1>   </Spare_1>
-  <Num_BRC>2</Num_BRC>
-  <Intersect_Start_Lat>-37785284</Intersect_Start_Lat>
-  <Intersect_Start_Long>278862340</Intersect_Start_Long>
-  <Intersect_Stop_Lat>-35369087</Intersect_Stop_Lat>
-  <Intersect_Stop_Long>278129198</Intersect_Stop_Long>
-  <Sat_Track>0.000000</Sat_Track>
+  <NumMeasurements>10</NumMeasurements>
+  <NumMieGroups>3</NumMieGroups>
+  <NumRayleighGroups>4</NumRayleighGroups>
+  <NumMieWindResults>12</NumMieWindResults>
+  <NumRayleighWindResults>127</NumRayleighWindResults>
+  <NumMieProfiles>6</NumMieProfiles>
+  <NumRayleighProfiles>8</NumRayleighProfiles>
+  <NumAMDprofiles>9</NumAMDprofiles>
+  <Intersect_Start_Lat unit="10-6DegN">-37785284</Intersect_Start_Lat>
+  <Intersect_Start_Long unit="10-6DegE">278862340</Intersect_Start_Long>
+  <Intersect_Stop_Lat unit="10-6DegN">-35369087</Intersect_Stop_Lat>
+  <Intersect_Stop_Long unit="10-6DegE">278129198</Intersect_Stop_Long>
+  <Sat_Track unit="deg">0.000000</Sat_Track>
   <Spare_2>   </Spare_2>
-  <M_Mie>1</M_Mie>
-  <M_Rayleigh>1</M_Rayleigh>
-  <M_Meas>67</M_Meas>
-  <Num_Valid_Mie_Profiles>2</Num_Valid_Mie_Profiles>
-  <Num_Valid_Rayleigh_Profiles>2</Num_Valid_Rayleigh_Profiles>
-  <Num_Clear_Mie_Profiles>2</Num_Clear_Mie_Profiles>
-  <Num_Clear_Rayleigh_Profiles>2</Num_Clear_Rayleigh_Profiles>
-  <Num_Cloud_Mie_Profiles>0</Num_Cloud_Mie_Profiles>
-  <Num_Cloud_Rayleigh_Profiles>0</Num_Cloud_Rayleigh_Profiles>
-  <Num_Mie_Prof_Warm_Pulses>0</Num_Mie_Prof_Warm_Pulses>
-  <Num_Rayleigh_Prof_Warm_Pulses>0</Num_Rayleigh_Prof_Warm_Pulses>
-  <Num_Profiles_Surface_Mie>0</Num_Profiles_Surface_Mie>
-  <Num_Profiles_Surface_Ray>0</Num_Profiles_Surface_Ray>
-  <Num_Valid_Obs_Prof_L1B_Mie>0</Num_Valid_Obs_Prof_L1B_Mie>
-  <Num_Valid_Obs_Prof_L1B_Ray>0</Num_Valid_Obs_Prof_L1B_Ray>
-  <Num_Valid_Meas_Prof_L1B_Mie>0</Num_Valid_Meas_Prof_L1B_Mie>
-  <Num_Valid_Meas_Prof_L1B_Ray>0</Num_Valid_Meas_Prof_L1B_Ray>
-  <Num_Valid_Obs_Bins_L1B_Mie>0</Num_Valid_Obs_Bins_L1B_Mie>
-  <Num_Valid_Obs_Bins_L1B_Ray>0</Num_Valid_Obs_Bins_L1B_Ray>
-  <Num_Valid_Meas_Bins_L1B_Mie>0</Num_Valid_Meas_Bins_L1B_Mie>
-  <Num_Valid_Meas_Bins_L1B_Ray>0</Num_Valid_Meas_Bins_L1B_Ray>
-  <Num_Invalid_Meas_Prof_L1B_Mie>0</Num_Invalid_Meas_Prof_L1B_Mie>
-  <Num_Invalid_Meas_Prof_L1B_Ray>0</Num_Invalid_Meas_Prof_L1B_Ray>
-  <Num_Invalid_Meas_Prof_L2B_Mie>0</Num_Invalid_Meas_Prof_L2B_Mie>
-  <Num_Invalid_Meas_Prof_L2B_Ray>0</Num_Invalid_Meas_Prof_L2B_Ray>
-  <Num_Invalid_Meas_Bins_L1B_Mie>0</Num_Invalid_Meas_Bins_L1B_Mie>
-  <Num_Invalid_Meas_Bins_L1B_Ray>0</Num_Invalid_Meas_Bins_L1B_Ray>
-  <Num_Invalid_Meas_Bins_L2B_Mie>0</Num_Invalid_Meas_Bins_L2B_Mie>
-  <Num_Invalid_Meas_Bins_L2B_Ray>0</Num_Invalid_Meas_Bins_L2B_Ray>
+  <Num_Valid_Clear_Mie_Profiles>3</Num_Valid_Clear_Mie_Profiles>
+  <Num_Valid_Clear_Rayleigh_Prof>4</Num_Valid_Clear_Rayleigh_Prof>
+  <Num_Valid_Cloud_Mie_Profiles>3</Num_Valid_Cloud_Mie_Profiles>
+  <Num_Valid_Cloud_Rayleigh_Prof>4</Num_Valid_Cloud_Rayleigh_Prof>
+  <Num_Invalid_Clear_Mie_Profiles>0</Num_Invalid_Clear_Mie_Profiles>
+  <Num_Invalid_Clear_Rayleigh_Prof>0</Num_Invalid_Clear_Rayleigh_Prof>
+  <Num_Invalid_Cloud_Mie_Profiles>0</Num_Invalid_Cloud_Mie_Profiles>
+  <Num_Invalid_Cloud_Rayleigh_Prof>0</Num_Invalid_Cloud_Rayleigh_Prof>
+  <Num_Profiles_Surface_Mie>2</Num_Profiles_Surface_Mie>
+  <Num_Profiles_Surface_Ray>1</Num_Profiles_Surface_Ray>
+  <Num_Valid_Clear_Winds_L2B_Mie>1</Num_Valid_Clear_Winds_L2B_Mie>
+  <Num_Valid_Clear_Winds_L2B_Ray>15</Num_Valid_Clear_Winds_L2B_Ray>
+  <Num_Valid_Cloud_Winds_L2B_Mie>2</Num_Valid_Cloud_Winds_L2B_Mie>
+  <Num_Valid_Cloud_Winds_L2B_Ray>13</Num_Valid_Cloud_Winds_L2B_Ray>
+  <Num_Invalid_Clear_Winds_L2B_Mie>3</Num_Invalid_Clear_Winds_L2B_Mie>
+  <Num_Invalid_Clear_Winds_L2B_Ray>50</Num_Invalid_Clear_Winds_L2B_Ray>
+  <Num_Invalid_Cloud_Winds_L2B_Mie>7</Num_Invalid_Cloud_Winds_L2B_Mie>
+  <Num_Invalid_Cloud_Winds_L2B_Ray>49</Num_Invalid_Cloud_Winds_L2B_Ray>
   <Spare_3>   </Spare_3>
-  <Num_Valid_Obs_L2B_Mie>0</Num_Valid_Obs_L2B_Mie>
-  <Num_Valid_Obs_L2B_Ray>0</Num_Valid_Obs_L2B_Ray>
-  <Spare_4>   </Spare_4>
-  <List_of_Dsds count="10">
+  <List_of_Dsds count="19">
     <Dsd>
-      <Ds_Name>Geolocation_ADS</Ds_Name>
+      <Ds_Name>Meas_Map_ADS</Ds_Name>
       <Ds_Type>A</Ds_Type>
       <Filename></Filename>
-      <Ds_Offset unit="bytes">+00000000000000005544</Ds_Offset>
-      <Ds_Size unit="bytes">+0000005848</Ds_Size>
-      <Num_Dsr>+0000000002</Num_Dsr>
-      <Dsr_Size unit="bytes">+0000002924</Dsr_Size>
+      <Ds_Offset unit="bytes">+00000000000000010108</Ds_Offset>
+      <Ds_Size unit="bytes">+0000003080</Ds_Size>
+      <Num_Dsr>+0000000010</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000308</Dsr_Size>
       <Byte_Order>3210</Byte_Order>
-      <Spare_1>   </Spare_1>
+      <Spare_1>
+</Spare_1>
     </Dsd>
     <Dsd>
-      <Ds_Name>Product_Confidence_Data_ADS</Ds_Name>
+      <Ds_Name>Mie_Grouping_ADS</Ds_Name>
       <Ds_Type>A</Ds_Type>
       <Filename></Filename>
-      <Ds_Offset unit="bytes">+00000000000000011392</Ds_Offset>
-      <Ds_Size unit="bytes">+0000092278</Ds_Size>
-      <Num_Dsr>+0000000002</Num_Dsr>
-      <Dsr_Size unit="bytes">+0000046139</Dsr_Size>
+      <Ds_Offset unit="bytes">+00000000000000013188</Ds_Offset>
+      <Ds_Size unit="bytes">+0000000090</Ds_Size>
+      <Num_Dsr>+0000000003</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000030</Dsr_Size>
       <Byte_Order>3210</Byte_Order>
-      <Spare_1>   </Spare_1>
+      <Spare_1>
+</Spare_1>
     </Dsd>
     <Dsd>
-      <Ds_Name>Mie_HLOSwind_MDS</Ds_Name>
-      <Ds_Type>M</Ds_Type>
+      <Ds_Name>Rayleigh_Grouping_ADS</Ds_Name>
+      <Ds_Type>A</Ds_Type>
       <Filename></Filename>
-      <Ds_Offset unit="bytes">+00000000000000103670</Ds_Offset>
-      <Ds_Size unit="bytes">+0000010190</Ds_Size>
-      <Num_Dsr>+0000000002</Num_Dsr>
-      <Dsr_Size unit="bytes">+0000005095</Dsr_Size>
+      <Ds_Offset unit="bytes">+00000000000000013278</Ds_Offset>
+      <Ds_Size unit="bytes">+0000000120</Ds_Size>
+      <Num_Dsr>+0000000004</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000030</Dsr_Size>
       <Byte_Order>3210</Byte_Order>
-      <Spare_1>   </Spare_1>
+      <Spare_1>
+</Spare_1>
     </Dsd>
     <Dsd>
-      <Ds_Name>Rayleigh_HLOSwind_MDS</Ds_Name>
+      <Ds_Name>Mie_Geolocation_ADS</Ds_Name>
+      <Ds_Type>A</Ds_Type>
+      <Filename></Filename>
+      <Ds_Offset unit="bytes">+00000000000000013398</Ds_Offset>
+      <Ds_Size unit="bytes">+0000000000</Ds_Size>
+      <Num_Dsr>+0000000000</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000131</Dsr_Size>
+      <Byte_Order>3210</Byte_Order>
+      <Spare_1>
+</Spare_1>
+    </Dsd>
+    <Dsd>
+      <Ds_Name>Rayleigh_Geolocation_ADS</Ds_Name>
+      <Ds_Type>A</Ds_Type>
+      <Filename></Filename>
+      <Ds_Offset unit="bytes">+00000000000000013398</Ds_Offset>
+      <Ds_Size unit="bytes">+0000000000</Ds_Size>
+      <Num_Dsr>+0000000000</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000131</Dsr_Size>
+      <Byte_Order>3210</Byte_Order>
+      <Spare_1>
+</Spare_1>
+    </Dsd>
+    <Dsd>
+      <Ds_Name>AMD_Product_Confid_Data_ADS</Ds_Name>
+      <Ds_Type>A</Ds_Type>
+      <Filename></Filename>
+      <Ds_Offset unit="bytes">+00000000000000013398</Ds_Offset>
+      <Ds_Size unit="bytes">+0000000486</Ds_Size>
+      <Num_Dsr>+0000000009</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000054</Dsr_Size>
+      <Byte_Order>3210</Byte_Order>
+      <Spare_1>
+</Spare_1>
+    </Dsd>
+    <Dsd>
+      <Ds_Name>BRC_Product_Confid_Data_ADS</Ds_Name>
+      <Ds_Type>A</Ds_Type>
+      <Filename></Filename>
+      <Ds_Offset unit="bytes">+00000000000000013884</Ds_Offset>
+      <Ds_Size unit="bytes">+0000011490</Ds_Size>
+      <Num_Dsr>+0000000010</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000001149</Dsr_Size>
+      <Byte_Order>3210</Byte_Order>
+      <Spare_1>
+</Spare_1>
+    </Dsd>
+    <Dsd>
+      <Ds_Name>Mie_Wind_Prod_Conf_Data_ADS</Ds_Name>
+      <Ds_Type>A</Ds_Type>
+      <Filename></Filename>
+      <Ds_Offset unit="bytes">+00000000000000025374</Ds_Offset>
+      <Ds_Size unit="bytes">+0000000000</Ds_Size>
+      <Num_Dsr>+0000000000</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000137</Dsr_Size>
+      <Byte_Order>3210</Byte_Order>
+      <Spare_1>
+</Spare_1>
+    </Dsd>
+    <Dsd>
+      <Ds_Name>Rayl_Wind_Prod_Conf_Data_ADS</Ds_Name>
+      <Ds_Type>A</Ds_Type>
+      <Filename></Filename>
+      <Ds_Offset unit="bytes">+00000000000000025374</Ds_Offset>
+      <Ds_Size unit="bytes">+0000000000</Ds_Size>
+      <Num_Dsr>+0000000000</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000058</Dsr_Size>
+      <Byte_Order>3210</Byte_Order>
+      <Spare_1>
+</Spare_1>
+    </Dsd>
+    <Dsd>
+      <Ds_Name>Mie_Wind_MDS</Ds_Name>
       <Ds_Type>M</Ds_Type>
       <Filename></Filename>
-      <Ds_Offset unit="bytes">+00000000000000113860</Ds_Offset>
-      <Ds_Size unit="bytes">+0000010958</Ds_Size>
-      <Num_Dsr>+0000000002</Num_Dsr>
-      <Dsr_Size unit="bytes">+0000005479</Dsr_Size>
+      <Ds_Offset unit="bytes">+00000000000000025374</Ds_Offset>
+      <Ds_Size unit="bytes">+0000000000</Ds_Size>
+      <Num_Dsr>+0000000000</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000034</Dsr_Size>
       <Byte_Order>3210</Byte_Order>
-      <Spare_1>   </Spare_1>
+      <Spare_1>
+</Spare_1>
+    </Dsd>
+    <Dsd>
+      <Ds_Name>Rayleigh_Wind_MDS</Ds_Name>
+      <Ds_Type>M</Ds_Type>
+      <Filename></Filename>
+      <Ds_Offset unit="bytes">+00000000000000025374</Ds_Offset>
+      <Ds_Size unit="bytes">+0000000000</Ds_Size>
+      <Num_Dsr>+0000000000</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000050</Dsr_Size>
+      <Byte_Order>3210</Byte_Order>
+      <Spare_1>
+</Spare_1>
+    </Dsd>
+    <Dsd>
+      <Ds_Name>Mie_Profile_MDS</Ds_Name>
+      <Ds_Type>M</Ds_Type>
+      <Filename></Filename>
+      <Ds_Offset unit="bytes">+00000000000000025374</Ds_Offset>
+      <Ds_Size unit="bytes">+0000000000</Ds_Size>
+      <Num_Dsr>+0000000000</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000126</Dsr_Size>
+      <Byte_Order>3210</Byte_Order>
+      <Spare_1>
+</Spare_1>
+    </Dsd>
+    <Dsd>
+      <Ds_Name>Rayleigh_Profile_MDS</Ds_Name>
+      <Ds_Type>M</Ds_Type>
+      <Filename></Filename>
+      <Ds_Offset unit="bytes">+00000000000000025374</Ds_Offset>
+      <Ds_Size unit="bytes">+0000000000</Ds_Size>
+      <Num_Dsr>+0000000000</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000126</Dsr_Size>
+      <Byte_Order>3210</Byte_Order>
+      <Spare_1>
+</Spare_1>
     </Dsd>
     <Dsd>
       <Ds_Name>Aeolus_Level_1B_Product</Ds_Name>
       <Ds_Type>R</Ds_Type>
-      <Filename>AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002</Filename>
+      <Filename>[Undefined]</Filename>
       <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
       <Ds_Size unit="bytes">+0000000000</Ds_Size>
       <Num_Dsr>+0000000000</Num_Dsr>
       <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
       <Byte_Order>3210</Byte_Order>
-      <Spare_1>   </Spare_1>
+      <Spare_1>
+</Spare_1>
     </Dsd>
     <Dsd>
       <Ds_Name>Aux_Met_Product</Ds_Name>
       <Ds_Type>R</Ds_Type>
-      <Filename>AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</Filename>
+      <Filename>[Undefined]</Filename>
       <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
       <Ds_Size unit="bytes">+0000000000</Ds_Size>
       <Num_Dsr>+0000000000</Num_Dsr>
       <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
       <Byte_Order>3210</Byte_Order>
-      <Spare_1>   </Spare_1>
+      <Spare_1>
+</Spare_1>
     </Dsd>
     <Dsd>
-      <Ds_Name>Aeolus_RBC</Ds_Name>
-      <Ds_Type>R</Ds_Type>
-      <Filename>AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001</Filename>
-      <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
-      <Ds_Size unit="bytes">+0000000000</Ds_Size>
-      <Num_Dsr>+0000000000</Num_Dsr>
-      <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
-      <Byte_Order>3210</Byte_Order>
-      <Spare_1>   </Spare_1>
-    </Dsd>
-    <Dsd>
-      <Ds_Name>Clim_Product</Ds_Name>
+      <Ds_Name>Aux_RBC_Product</Ds_Name>
       <Ds_Type>R</Ds_Type>
       <Filename>[Undefined]</Filename>
       <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
@@ -143,10 +241,11 @@
       <Num_Dsr>+0000000000</Num_Dsr>
       <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
       <Byte_Order>3210</Byte_Order>
-      <Spare_1>   </Spare_1>
+      <Spare_1>
+</Spare_1>
     </Dsd>
     <Dsd>
-      <Ds_Name>Cal_Product</Ds_Name>
+      <Ds_Name>Aux_Clim_Product</Ds_Name>
       <Ds_Type>R</Ds_Type>
       <Filename>[Undefined]</Filename>
       <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
@@ -154,18 +253,32 @@
       <Num_Dsr>+0000000000</Num_Dsr>
       <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
       <Byte_Order>3210</Byte_Order>
-      <Spare_1>   </Spare_1>
+      <Spare_1>
+</Spare_1>
+    </Dsd>
+    <Dsd>
+      <Ds_Name>Aux_Cal_Product</Ds_Name>
+      <Ds_Type>R</Ds_Type>
+      <Filename>[Undefined]</Filename>
+      <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
+      <Ds_Size unit="bytes">+0000000000</Ds_Size>
+      <Num_Dsr>+0000000000</Num_Dsr>
+      <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+      <Byte_Order>3210</Byte_Order>
+      <Spare_1>
+</Spare_1>
     </Dsd>
     <Dsd>
       <Ds_Name>Level_2B_Proc_Params</Ds_Name>
       <Ds_Type>R</Ds_Type>
-      <Filename>AE_TEST_AUX_PAR_2B_20050112T000000_20110112T000000_0012.EEF</Filename>
+      <Filename>[Undefined]</Filename>
       <Ds_Offset unit="bytes">+00000000000000000000</Ds_Offset>
       <Ds_Size unit="bytes">+0000000000</Ds_Size>
       <Num_Dsr>+0000000000</Num_Dsr>
       <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
       <Byte_Order>3210</Byte_Order>
-      <Spare_1>   </Spare_1>
+      <Spare_1>
+</Spare_1>
     </Dsd>
   </List_of_Dsds>
 </Specific_Product_Header>

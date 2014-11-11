@@ -231,8 +231,8 @@ ENDDO
 IF ( NPRINTLEV > 0 ) WRITE(*,*) ' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS
 
 IF ( NPRINTLEV > 0 ) THEN
-  WRITE(*,*) 'Mean T2m increments  ',SUM(ZT2INC)/KI,KI
-  WRITE(*,*) 'Mean HU2m increments ',SUM(ZH2INC)/KI,KI
+  WRITE(*,*) 'Mean T2m increments  ',SUM(ZT2INC)/KI
+  WRITE(*,*) 'Mean HU2m increments ',SUM(ZH2INC)/KI
 ENDIF
 
 ! Interface (define arrays and perform unit conversions)
@@ -336,11 +336,11 @@ PTP(:)    = ZTP(:)
 ! PRINT statistics of the soil analysis
 
 WRITE(*,*) '---------------------------------------------------------------'
-WRITE(*,*) 'Mean WS increments over NATURE ',SUM(ZWSINC)/KI,KI
-WRITE(*,*) 'Mean WP increments over NATURE ',SUM(ZWPINC)/KI,KI
-WRITE(*,*) 'Mean TS increments over NATURE ',SUM(ZTSINC)/KI,KI
-WRITE(*,*) 'Mean TP increments over NATURE ',SUM(ZTPINC)/KI,KI
-WRITE(*,*) 'Mean TL increments over NATURE ',SUM(ZTLINC)/KI,KI
+WRITE(*,*) 'Mean WS increments over NATURE ',SUM(ZWSINC)/KI
+WRITE(*,*) 'Mean WP increments over NATURE ',SUM(ZWPINC)/KI
+WRITE(*,*) 'Mean TS increments over NATURE ',SUM(ZTSINC)/KI
+WRITE(*,*) 'Mean TP increments over NATURE ',SUM(ZTPINC)/KI
+WRITE(*,*) 'Mean TL increments over NATURE ',SUM(ZTLINC)/KI
 WRITE(*,*) '---------------------------------------------------------------'
 
 ! Update modified variables

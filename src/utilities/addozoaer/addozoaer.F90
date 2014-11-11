@@ -190,7 +190,7 @@ IF (LCLIM) THEN
   I=0
   DO J=1,NLATP
     DO JJ=1,ILONP(J)
-	I=I+1
+      I=I+1
       POZA(I)=ZOZA(I+IPOLE)
       POZB(I)=ZOZB(I+IPOLE)
       POZC(I)=ZOZC(I+IPOLE)

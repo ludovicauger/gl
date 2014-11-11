@@ -15,7 +15,7 @@ program TestProfileInterpolate
   !                                in a print statement, to prevent the sgi
   !                                f90 compiler to add commas between the
   !                                numbers (which breaks our testsuite!)
-  !
+  !      02-Nov-2012  J. de Kloe   remove unused use imports
   !---------------------------------------------------
   !  #]
   !  #[ Used modules
@@ -26,17 +26,17 @@ program TestProfileInterpolate
   USE ProfileInterpolate, only: delete_profile
   USE ProfileInterpolate, only: interp_type_log, interp_type_linear, &
                                 interp_type_spline
-  USE ProfileInterpolate, only: extrap_type_none, extrap_type_log
+  USE ProfileInterpolate, only: extrap_type_log ! extrap_type_none, 
   USE ProfileInterpolate, only: extrap_type_linear, extrap_type_edgeval
   USE ProfileInterpolate, only: extrap_type_z_sq
   USE ProfileInterpolate, only: IntegrateInterpolatedProfile
   USE ProfileInterpolate, only: convert_log_to_normal
-  USE ProfileInterpolate, only: InterpolateVerbosityError
-  USE ProfileInterpolate, only: InterpolateVerbosityWarn
+!  USE ProfileInterpolate, only: InterpolateVerbosityError
+!  USE ProfileInterpolate, only: InterpolateVerbosityWarn
   USE ProfileInterpolate, only: InterpolateVerbosityReport
 
   USE LunManager,   only: get_lun, free_lun
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error, program_abort1
   USE numerics,     only: r8_,missing_real, missing_indicator_real
   !  #]
   !  #[ Variables, types and parameters
@@ -108,19 +108,19 @@ program TestProfileInterpolate
   call init_profile(pressure_profile1,altitude, pressure, nr_of_levels,&
        "pressure_profile1", error_flag, interpolation_type = interp_type_log)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+       call program_abort1(error_flag,"init_profile")
 
   ! a pressure profile using linear interpolation
   call init_profile(pressure_profile2,altitude, pressure, nr_of_levels,&
        "pressure_profile2", error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+       call program_abort1(error_flag,"init_profile")
 
   ! a pressure profile using spline interpolation
   call init_profile(pressure_profile3,altitude, pressure, nr_of_levels,&
        "pressure_profile3", error_flag,interpolation_type = interp_type_spline)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+       call program_abort1(error_flag,"init_profile")
 
   !call print_profile(pressure_profile3)
 
@@ -180,7 +180,7 @@ program TestProfileInterpolate
                     extrapolation_type_down = extrap_type_linear,&
                     extrapolation_type_up   = extrap_type_linear)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+       call program_abort1(error_flag,"init_profile")
 
   ! use log interpolation and log extrapolation
   call init_profile(artificial_profile2,test_z, test_val, nr_of_test_levels,&
@@ -189,7 +189,7 @@ program TestProfileInterpolate
                     extrapolation_type_down = extrap_type_log,&
                     extrapolation_type_up   = extrap_type_log)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+       call program_abort1(error_flag,"init_profile")
 
   ! use spline interpolation and extrap extrapolation
   call init_profile(artificial_profile3,test_z, test_val, nr_of_test_levels,&
@@ -198,7 +198,7 @@ program TestProfileInterpolate
                     extrapolation_type_down = extrap_type_edgeval,&
                     extrapolation_type_up   = extrap_type_edgeval)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+       call program_abort1(error_flag,"init_profile")
 
   ! use default (=linear) interpolation and extrap extrapolation
   call init_profile(artificial_profile4,test_z, test_val, nr_of_test_levels,&
@@ -206,7 +206,7 @@ program TestProfileInterpolate
                     extrapolation_type_down = extrap_type_edgeval,&
                     extrapolation_type_up   = extrap_type_edgeval)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+       call program_abort1(error_flag,"init_profile")
 
   ! use default (=linear) interpolation and z_sq extrapolation
   call init_profile(artificial_profile5,test_z, test_val, nr_of_test_levels,&
@@ -215,14 +215,14 @@ program TestProfileInterpolate
                     extrapolation_type_up   = extrap_type_z_sq,&
                     z_scale_down=0.1_r8_, z_scale_up=0.1_r8_)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+       call program_abort1(error_flag,"init_profile")
 
   ! use default (=linear) interpolation and default (none) extrapolation
   call init_profile(artificial_profile6,test_z, test_val, nr_of_test_levels,&
                     "artificial_profile6",error_flag,&
                     Verbosity=InterpolateVerbosityReport)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+       call program_abort1(error_flag,"init_profile")
 
   
   filename = "testprofile2.dat"
@@ -260,7 +260,7 @@ program TestProfileInterpolate
   call convert_log_to_normal(artificial_profile1, error_flag, &
                              below_this_is_zero=-1._r8_)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+       call program_abort1(error_flag,"init_profile")
 
   print *,"succesfully called convert_log_to_normal()"
 
@@ -290,7 +290,7 @@ program TestProfileInterpolate
 !                    extrapolation_type_down = extrap_type_z_sq,&
                     SkipMissingData=.true.)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+       call program_abort1(error_flag,"init_profile")
 
 !  print *,"testprint missing_only_profile:"
 !  call print_profile(artificial_profile1)
@@ -329,7 +329,7 @@ program TestProfileInterpolate
 !                    extrapolation_type_up   = extrap_type_z_sq,&
                     SkipMissingData=.true.)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+       call program_abort1(error_flag,"init_profile")
 
 !  print *,"testprint single_point_profile:"
 !  call print_profile(artificial_profile1)

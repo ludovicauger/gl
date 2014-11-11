@@ -46,8 +46,17 @@ module DataSetDescriptor
   !    11-Jun-2008  J. de Kloe made Read_DSD_from_KVT generic
   !    25-Jun-2010  J. de Kloe added seek_dataset and verify_dataset_nbytes
   !    12-Jul-2010  J. de Kloe added error handlers on some write statements
-  ! 
-  !  #] 
+  !    24-Mar-2011  J. de Kloe make subelements of the datasetdescriptor type
+  !                            private, and phase out use of verbosity module
+  !    28-Mar-2011  J. de Kloe pack derived values in a separate struct with
+  !                            private subelements, and make the normal
+  !                            subelements public again.
+  !    29-Mar-2011  J. de Kloe replaced all print statements by logmsg calls
+  !    01-Jun-2011  J. de Kloe rename 'value' variable to kvt_value
+  !    03-Nov-2011  J. de Kloe remove workarounds
+  !    23-Feb-2012  J. de Kloe added subroutine do_ds_distance_check
+  !
+  !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, max_str_len, &
@@ -71,8 +80,6 @@ module DataSetDescriptor
   USE ErrorHandler, only: no_error, error_programming, &
                           error_reading_file, error_writing_file
                           !error_allocate
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE Numerics, only: i8_
   USE LunManager, only: fileunit_stdout
   USE Compiler_Features, only: newline
@@ -100,6 +107,17 @@ module DataSetDescriptor
 
   character(len=maxlen_Byte_Order) :: L2B_DS_Byte_Order="3210"
 
+  TYPE DSD_derived_values
+     !  #[
+     private
+     integer(IntAd) :: start_of_ds            ! = DS_Offset + 1
+     integer(IntAd) :: end_of_ds              ! = DS_Offset+DS_SIZE
+     integer(IntAl) :: nr_of_dataset_records  ! = NUM_DSR
+     integer(IntAl) :: size_of_one_dsr        ! = DSR_SIZE
+     integer(IntAl) :: size_of_ds             ! = DS_SIZE
+  END type DSD_derived_values
+     !  #]
+
   TYPE DSD_type ! see section 3.3.3 of the L1B_iodd_2.1 (table 3.8)
      !  #[ data set descriptor
      character(len=maxlen_DS_Name)    :: DS_Name
@@ -112,20 +130,13 @@ module DataSetDescriptor
      character(len=maxlen_Byte_Order) :: Byte_Order
      !character(len=2) :: Spare_1
      !
-     ! the next items are numerical values derived from the stringvalues above
-     integer(IntAd) :: start_of_ds            ! = DS_Offset + 1
-     integer(IntAd) :: end_of_ds              ! = DS_Offset+DS_SIZE
-     integer(IntAl) :: nr_of_dataset_records  ! = NUM_DSR
-     integer(IntAl) :: size_of_one_dsr        ! = DSR_SIZE
-     integer(IntAl) :: size_of_ds             ! = DS_SIZE
+     ! The next type packs together the numerical values derived
+     ! from the stringvalues above
+     ! these are private members of this type and should not be
+     ! used directly, but only through the "get" functions.
+     type(DSD_derived_values) :: derived_values
   END TYPE DSD_type
      !  #]
-
-  ! the default verbosity setting is Err (as silent as possible)
-  ! (this switch is not yet set by an init routine, and can be set 
-  !  to VerbosityReport manually for debugging purposes)
-!  integer, save :: LocalVerbosity = VerbosityError
-  integer, save :: LocalVerbosity = VerbosityReport
 
   !  #]
   !  #[ interfaces for overloading functions
@@ -157,8 +168,8 @@ contains
     
     error_flag = no_error
     IF (.not. associated(DSD)) THEN
-       print *,"ERROR in Init_DSD():"
-       print *,"The pointer to this DSD seems not associated !!"
+       call logmsg(log_error,"ERROR in Init_DSD(): "//&
+            "The pointer to this DSD seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -176,11 +187,11 @@ contains
     DSD%BYTE_ORDER(:) = ' '
     !DSD%Spare_1
 
-    DSD%start_of_ds            = missing_indicator_bytes
-    DSD%end_of_ds              = missing_indicator_bytes
-    DSD%nr_of_dataset_records  = missing_indicator_bytes
-    DSD%size_of_one_dsr        = missing_indicator_bytes
-    DSD%size_of_ds             = missing_indicator_bytes
+    DSD%derived_values%start_of_ds            = missing_indicator_bytes
+    DSD%derived_values%end_of_ds              = missing_indicator_bytes
+    DSD%derived_values%nr_of_dataset_records  = missing_indicator_bytes
+    DSD%derived_values%size_of_one_dsr        = missing_indicator_bytes
+    DSD%derived_values%size_of_ds             = missing_indicator_bytes
 
   end subroutine Init_DSD
     !  #]
@@ -196,12 +207,25 @@ contains
          len("DS_Type")    + 1 + maxlen_DS_Type                     + 1 + &
          len("Filename")   + 1 + maxlen_Filename   + 2              + 1 + &
          len("DS_Offset")  + 1 + maxlen_IntAd      + len("<bytes>") + 1 + &
-         len("DS_Size")    + 1 + maxlen_IntAl                       + 1 + &
-         len("NUM_DSR")    + 1 + maxlen_IntAl      + len("<bytes>") + 1 + &
+         len("DS_Size")    + 1 + maxlen_IntAl      + len("<bytes>") + 1 + &
+         len("NUM_DSR")    + 1 + maxlen_IntAl                       + 1 + &
          len("DSR_Size")   + 1 + maxlen_IntAl      + len("<bytes>") + 1 + &
          len("Byte_Order") + 1 + maxlen_Byte_Order + 2              + 1 + &
          32+1 ! spare_1
-                   
+    
+    ! size:
+    ! 7+1+28+2+1 = 39
+    ! 7+1+1+1    = 10
+    ! 8+1+62+2+1 = 74
+    ! 9+1+21+7+1 = 39
+    ! 7+1+11+7+1 = 27
+    ! 7+1+11+1   = 20 
+    ! 8+1+11+7+1 = 28
+    ! 10+1+4+2+1 = 18
+    ! 32+1       = 33
+    ! --------- +
+    ! 39+10+74+39+27+20+28+18+33 = 288
+    
   end function GetByteSize_DSD_KVT
     !  #]
   subroutine Print_DSD(DSD,prefix,error_flag)
@@ -254,11 +278,8 @@ contains
 
     txt = DSD%DS_OFFSET
     IF (len_trim(txt).eq.0) THEN ! this should never happen
-       print *,"WARNING in AsciiWrite_DSD():"
-       print *,"Empty string for %DS_OFFSET is not allowed for KVT output!"
-       print *,"Allowing it for now, since we used this practice as missing"
-       print *,"value for the last year ..."
-       !error_flag = error_writing_file
+       call logmsg(log_warn,"WARNING in AsciiWrite_DSD(): "//&
+            "Empty string for %DS_OFFSET is not allowed for KVT output! ")
        txt = "[empty]"
     END IF
     IF (trim(txt) .eq. missing_indicator_bytes_IntAd) txt = "[missing]"
@@ -267,11 +288,8 @@ contains
 
     txt = DSD%DS_SIZE
     IF (len_trim(txt).eq.0) THEN ! this should never happen
-       print *,"WARNING in AsciiWrite_DSD():"
-       print *,"Empty string for %DS_SIZE is not allowed for KVT output!"
-       print *,"Allowing it for now, since we used this practice as missing"
-       print *,"value for the last year ..."
-       !error_flag = error_writing_file
+       call logmsg(log_warn,"WARNING in AsciiWrite_DSD(): "//&
+            "Empty string for %DS_SIZE is not allowed for KVT output!")
        txt = "[empty]"
     END IF
     IF (trim(txt) .eq. missing_indicator_bytes_IntAl) txt = "[missing]"
@@ -280,11 +298,8 @@ contains
 
     txt = DSD%NUM_DSR
     IF (len_trim(txt).eq.0) THEN ! this should never happen
-       print *,"WARNING in AsciiWrite_DSD():"
-       print *,"Empty string for %NUM_DSR is not allowed for KVT output!"
-       print *,"Allowing it for now, since we used this practice as missing"
-       print *,"value for the last year ..."
-       !error_flag = error_writing_file
+       call logmsg(log_warn,"WARNING in AsciiWrite_DSD(): "//&
+            "Empty string for %NUM_DSR is not allowed for KVT output!")
        txt = "[empty]"
     END IF
     IF (trim(txt) .eq. missing_indicator_bytes_IntAl) txt = "[missing]"
@@ -293,11 +308,8 @@ contains
 
     txt = DSD%DSR_SIZE
     IF (len_trim(txt).eq.0) THEN ! this should never happen
-       print *,"WARNING in AsciiWrite_DSD():"
-       print *,"Empty string for %DSR_SIZE is not allowed for KVT output!"
-       print *,"Allowing it for now, since we used this practice as missing"
-       print *,"value for the last year ..."
-       !error_flag = error_writing_file
+       call logmsg(log_warn,"WARNING in AsciiWrite_DSD(): "//&
+            "Empty string for %DSR_SIZE is not allowed for KVT output!")
        txt = "[empty]"
     END IF
     IF (trim(txt) .eq. missing_indicator_bytes_IntAl) txt = "[missing]"
@@ -314,46 +326,48 @@ contains
     ! the next items are derived from the character strings above
     ! for our own convenience, and are not part of the DSD datastructure
 
-    IF (DSD%start_of_ds .eq. missing_indicator_bytes) THEN
+    IF (DSD%derived_values%start_of_ds .eq. missing_indicator_bytes) THEN
        txt_IntAd = "[missing]"
     ELSE
-       call SetIntAd(DSD%start_of_ds,txt_IntAd,error_flag)
+       call SetIntAd(DSD%derived_values%start_of_ds,txt_IntAd,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%start_of_ds            = "//trim(txt_IntAd)
-
-    IF (DSD%end_of_ds .eq. missing_indicator_bytes) THEN
+    
+    IF (DSD%derived_values%end_of_ds .eq. missing_indicator_bytes) THEN
        txt_IntAd = "[missing]"
     ELSE
-       call SetIntAd(DSD%end_of_ds,txt_IntAd,error_flag)
+       call SetIntAd(DSD%derived_values%end_of_ds,txt_IntAd,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%end_of_ds              = "//trim(txt_IntAd)
-
-    IF (DSD%nr_of_dataset_records .eq. missing_indicator_bytes) THEN
+    
+    IF ( DSD%derived_values%nr_of_dataset_records .eq. &
+         missing_indicator_bytes) THEN
        txt_IntAl = "[missing]"
     ELSE
-       call SetIntAl(DSD%nr_of_dataset_records,txt_IntAl,error_flag)
+       call SetIntAl(DSD%derived_values%nr_of_dataset_records,&
+                     txt_IntAl,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%nr_of_dataset_records  = "//trim(txt_IntAl)
-
-    IF (DSD%size_of_one_dsr .eq. missing_indicator_bytes) THEN
+    
+    IF (DSD%derived_values%size_of_one_dsr .eq. missing_indicator_bytes) THEN
        txt_IntAl = "[missing]"
     ELSE
-       call SetIntAl(DSD%size_of_one_dsr,txt_IntAl,error_flag)
+       call SetIntAl(DSD%derived_values%size_of_one_dsr,txt_IntAl,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%size_of_one_dsr        = "//trim(txt_IntAl)
-
-    IF (DSD%size_of_ds .eq. missing_indicator_bytes) THEN
+    
+    IF (DSD%derived_values%size_of_ds .eq. missing_indicator_bytes) THEN
        txt_IntAl = "[missing]"
     ELSE
-       call SetIntAl(DSD%size_of_ds,txt_IntAl,error_flag)
+       call SetIntAl(DSD%derived_values%size_of_ds,txt_IntAl,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
     write(fileunit,"(a)",err=999) &
@@ -389,8 +403,7 @@ contains
     write(count,"(i2)") which_DSD
     path_dsd = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/List_of_Dsds/Dsd["//trim(adjustl(count))//"]"
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"Writing xml data to: ",trim(path_dsd)
+    call logmsg(log_debug,"Writing xml data to: "//trim(path_dsd))
 
     ! add the <DSD></DSD> tags
     path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/List_of_Dsds"
@@ -471,7 +484,7 @@ contains
     !  #]
   subroutine Get_DSD_from_xml_tree(xml_tree, path_in, &
                                    DSD, which_DSD, exp_ds_name, exp_ds_type,&
-                                   error_flag,workaround,workaround2)
+                                   error_flag)
     !  #[
     TYPE(xml_node_type), pointer     :: xml_tree    ! input
     character(len=*),    intent(in)  :: path_in     ! input
@@ -480,8 +493,6 @@ contains
     character(len=*),    intent(in)  :: exp_ds_name ! input
     character(len=*),    intent(in)  :: exp_ds_type ! input
     integer,             intent(out) :: error_flag  ! output
-    logical, optional,   intent(in)  :: workaround  ! optional input
-    logical, optional,   intent(in)  :: workaround2 ! optional input
 
     ! local variables                                                          
     integer                     :: ios
@@ -496,33 +507,21 @@ contains
     integer(IntAd)              :: value_IntAd
     integer(IntAl)              :: value_IntAl
     integer                     :: pos
-    logical                     :: use_workaround
-    logical                     :: use_workaround2
+    character(len=30)           :: txt1, txt2
 
     ! init
     error_flag = no_error
 
-    ! implemented workarounds:
-    ! -workaround: allows the tag List_of_Data_Set_Descriptors in stead
-    !              of the correct one List_of_Dsds
-    ! -workaround2: allows for the unit attributes to be missing in the xml
-
-    use_workaround = .false.
-    if (present(workaround)) use_workaround = workaround
-
-    use_workaround2 = .false.
-    if (present(workaround2)) use_workaround2 = workaround2
-
     IF (.not. associated(DSD)) THEN
-       print *,"ERROR in Get_DSD_from_xml_tree():"
-       print *,"the pointer DSD seems not associated !!!"
+       call logmsg(log_error,"ERROR in Get_DSD_from_xml_tree: "//&
+            "the pointer DSD seems not associated !!!")
        error_flag = error_programming
        return
     END IF
 
     IF (.not. associated(xml_tree)) THEN
-       print *,"ERROR in Get_DSD_from_xml_tree():"
-       print *,"the pointer xml_tree seems not associated !!!"
+       call logmsg(log_error,"ERROR in Get_DSD_from_xml_tree: "//&
+            "the pointer xml_tree seems not associated !!!")
        error_flag = error_programming
        return
     END IF
@@ -532,15 +531,7 @@ contains
     ! requested DSD actually exists
     !------------------------------
 
-    ! this change is only present in the L1B product v1.08 for now,
-    ! but it will probably be necessary to adapt all our files.
-    ! To enable a gradual shift, use this workaround switch.
-    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name
-    if (use_workaround) then
-       path = trim(path)//"/List_of_Data_Set_Descriptors"
-    else
-       path = trim(path)//"/List_of_Dsds"
-    end if
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/List_of_Dsds"
 
     attr_name = "count"
     call xml_tree_read_string_attribute(xml_tree,path,attr_name,attr_value,&
@@ -550,9 +541,12 @@ contains
     IF (ios .ne. 0) goto 999
 
     IF (which_DSD .gt. DSD_count) THEN
-       print *,"ERROR in Get_DSD_from_xml_tree():"
-       print *,"DSD nr ",which_DSD," was requested"
-       print *,"but this file only seems to contain ",DSD_count," DSD's !!!"
+       write(txt1,*,err=995) which_DSD
+       write(txt2,*,err=996) DSD_count
+       call logmsg(log_error,"ERROR in Get_DSD_from_xml_tree: "//&
+            "DSD nr "//trim(adjustl(txt1))//" was requested "//&
+            "but this file only seems to contain "//trim(adjustl(txt2))//&
+            " DSD's !!!")
        error_flag = error_reading_file
        return
     END IF
@@ -563,12 +557,7 @@ contains
 
     write(which_DSD_string,"(i2.2)") which_DSD
 
-    if (use_workaround) then
-       dsd_path = trim(path)//"/Data_Set_Descriptor["//&
-                  trim(which_DSD_string)//"]"
-    else
-       dsd_path = trim(path)//"/Dsd["//trim(which_DSD_string)//"]"
-    end if
+    dsd_path = trim(path)//"/Dsd["//trim(which_DSD_string)//"]"
 
     path = trim(dsd_path)//"/Ds_Name"
     call xml_node_get_string(xml_tree,path,text,error_flag) 
@@ -579,9 +568,9 @@ contains
 
     ! check if the name of this dataset equals the expected name
     IF (trim(DSD%DS_Name) .ne. trim(exp_ds_name)) THEN
-       print *,"ERROR in Get_DSD_from_xml_tree():"
-       print *,"expected a dataset named:  ",trim(exp_ds_name)
-       print *,"but found a dataset named: ",trim(DSD%DS_Name)
+       call logmsg(log_error,"ERROR in Get_DSD_from_xml_tree: "//&
+            "expected a dataset named:  "//trim(exp_ds_name)//&
+            " but found a dataset named: "//trim(DSD%DS_Name))
        error_flag = error_reading_file
        return
     END IF
@@ -596,18 +585,18 @@ contains
     ! check the result
     pos = verify(trim(DSD%DS_Type),"MAGR")
     IF (pos .ne. 0) THEN
-       print *,"ERROR in Get_DSD_from_xml_tree():"
-       print *,"item: DS_TYPE is only allowed to have the values M,A,G or R"
-       print *,"but is seems to contain: ",trim(DSD%DS_Type)
+       call logmsg(log_error,"ERROR in Get_DSD_from_xml_tree: "//&
+            "item: DS_TYPE is only allowed to have the values M,A,G or R "//&
+            "but is seems to contain: "//trim(DSD%DS_Type))
        error_flag = error_reading_file
        return
     END IF
 
     ! check if the type of this dataset equals the expected type
     IF (trim(DSD%DS_Type) .ne. trim(exp_ds_type)) THEN
-       print *,"ERROR in Get_DSD_from_xml_tree():"
-       print *,"expected a dataset of type:  ",trim(exp_ds_type)
-       print *,"but found a dataset of type: ",trim(DSD%DS_Type)
+       call logmsg(log_error,"ERROR in Get_DSD_from_xml_tree: "//&
+            "expected a dataset of type:  "//trim(exp_ds_type)//&
+            " but found a dataset of type: "//trim(DSD%DS_Type))
        error_flag = error_reading_file
        return
     END IF
@@ -629,8 +618,7 @@ contains
     ! check the unit
     expected_unit = 'bytes'
     call Check_Unit_from_xml_tree(xml_tree,path,&
-                                  expected_unit, error_flag, &
-                                  warn_only=use_workaround2)
+                                  expected_unit, error_flag)
     IF (error_flag .ne. no_error) return
 
     path = trim(dsd_path)//"/Ds_Size"
@@ -643,8 +631,7 @@ contains
     ! check the unit
     expected_unit = 'bytes'
     call Check_Unit_from_xml_tree(xml_tree,path,&
-                                  expected_unit, error_flag, &
-                                  warn_only=use_workaround2)
+                                  expected_unit, error_flag)
     IF (error_flag .ne. no_error) return
 
     path = trim(dsd_path)//"/Num_Dsr"
@@ -664,8 +651,7 @@ contains
     ! check the unit
     expected_unit = 'bytes'
     call Check_Unit_from_xml_tree(xml_tree,path,&
-                                  expected_unit, error_flag, &
-                                  warn_only=use_workaround2)
+                                  expected_unit, error_flag)
     IF (error_flag .ne. no_error) return
 
     path = trim(dsd_path)//"/Byte_Order"
@@ -676,25 +662,176 @@ contains
                                "Get_DSD_from_xml_tree")
 
     call GetIntAd(DSD%DS_Offset,value_IntAd,error_flag)
-    DSD%start_of_ds     = value_IntAd+1
+    DSD%derived_values%start_of_ds     = value_IntAd+1
     call GetIntAl(DSD%NUM_DSR,value_IntAl,error_flag)
-    DSD%nr_of_dataset_records  = value_IntAl
+    DSD%derived_values%nr_of_dataset_records  = value_IntAl
     call GetIntAl(DSD%DSR_SIZE,value_IntAl,error_flag)
-    DSD%size_of_one_dsr = value_IntAl
+    DSD%derived_values%size_of_one_dsr = value_IntAl
     call GetIntAl(DSD%DS_SIZE,value_IntAl,error_flag)
-    DSD%size_of_ds      = value_IntAl
+    DSD%derived_values%size_of_ds = value_IntAl
 
-    DSD%end_of_ds       = DSD%start_of_ds+DSD%size_of_ds-1
+    DSD%derived_values%end_of_ds  = DSD%derived_values%start_of_ds + &
+                                    DSD%derived_values%size_of_ds - 1
+
+    ! sanity check
+    if ( DSD%derived_values%size_of_ds .ne. &
+         DSD%derived_values%size_of_one_dsr * &
+         DSD%derived_values%nr_of_dataset_records) then
+       write(txt1,*,err=997) DSD%derived_values%size_of_ds
+       write(txt2,*,err=998) DSD%derived_values%size_of_one_dsr * &
+                             DSD%derived_values%nr_of_dataset_records
+       call logmsg(log_error,'inconsistency detected in DSD definition! '//&
+            'size_of_ds = '//trim(adjustl(txt1))//' is expected to be '//&
+            'equal to size_of_one_dsr * nr_of_dataset_records = '//&
+            trim(adjustl(txt2)))
+       error_flag = error_reading_file
+    end if
 
     return
 
-999 print *,"ERROR in Get_DSD_from_xml_tree():"
-    print *,"error converting DSD_count from string to real..."
-    print *,"attr_value holding DSD_count = ",trim(attr_value)
+995 call logmsg(log_error,'ERROR in Get_DSD_from_xml_tree: could not '//&
+         'convert integer which_DSD to string!')
+    error_flag = error_programming
+    return 
+
+996 call logmsg(log_error,'ERROR in Get_DSD_from_xml_tree: could not '//&
+         'convert integer DSD_count to string!')
+    error_flag = error_programming
+    return 
+
+997 call logmsg(log_error,'ERROR in Get_DSD_from_xml_tree: could not '//&
+         'convert integer DSD%size_of_ds to string!')
+    error_flag = error_programming
+    return 
+
+998 call logmsg(log_error,'ERROR in Get_DSD_from_xml_tree: could not '//&
+         'convert integer DSD%size_of_one_dsr * DSD%nr_of_dataset_records '//&
+         'to string!')
+    error_flag = error_programming
+    return 
+
+999 call logmsg(log_error,"ERROR in Get_DSD_from_xml_tree: "//&
+         "error converting DSD_count from string to real... "//&
+         "attr_value holding DSD_count = "//trim(attr_value))
     error_flag = error_reading_file
     return
 
   end subroutine Get_DSD_from_xml_tree
+    !  #]
+  function get_start_of_ds(DSD) result(start_of_ds)
+    !  #[
+    TYPE(DSD_type), pointer :: DSD         ! input
+    integer(IntAd)          :: start_of_ds ! result
+
+    start_of_ds = DSD%derived_values%start_of_ds
+
+  end function get_start_of_ds
+    !  #]
+  function get_end_of_ds(DSD) result(end_of_ds)
+    !  #[
+    TYPE(DSD_type), pointer :: DSD       ! input
+    integer(IntAd)          :: end_of_ds ! result
+
+    end_of_ds = DSD%derived_values%end_of_ds
+
+  end function get_end_of_ds
+    !  #]
+  function get_nr_of_dataset_records(DSD) result(nr_of_dataset_records)
+    !  #[
+    TYPE(DSD_type), pointer :: DSD                   ! input
+    integer(IntAl)          :: nr_of_dataset_records ! result
+
+    nr_of_dataset_records = DSD%derived_values%nr_of_dataset_records
+
+  end function get_nr_of_dataset_records
+    !  #]
+  function get_size_of_one_dsr(DSD) result(size_of_one_dsr)
+    !  #[
+    TYPE(DSD_type), pointer :: DSD             ! input
+    integer(IntAl)          :: size_of_one_dsr ! result
+
+    size_of_one_dsr = DSD%derived_values%size_of_one_dsr
+
+  end function get_size_of_one_dsr
+    !  #]
+  function get_size_of_ds(DSD) result(size_of_ds)
+    !  #[
+    TYPE(DSD_type), pointer :: DSD        ! input
+    integer(IntAl)          :: size_of_ds ! result
+
+    size_of_ds = DSD%derived_values%size_of_ds
+
+  end function get_size_of_ds
+    !  #]
+  function get_start_of_dsr(DSD,which_DS) result(start_of_dsr)
+    !  #[
+    TYPE(DSD_type), pointer    :: DSD          ! input
+    integer,        intent(in) :: which_DS     ! input
+    integer(IntAd)             :: start_of_dsr ! result
+
+    start_of_dsr = DSD%derived_values%start_of_ds + &
+                   (which_DS-1)*DSD%derived_values%size_of_one_dsr
+
+  end function get_start_of_dsr
+    !  #]
+  function get_end_of_dsr(DSD,which_DS) result(end_of_dsr)
+    !  #[
+    TYPE(DSD_type), pointer    :: DSD        ! input
+    integer,        intent(in) :: which_DS   ! input
+    integer(IntAd)             :: end_of_dsr ! result
+
+    end_of_dsr = DSD%derived_values%start_of_ds + &
+                 which_DS*DSD%derived_values%size_of_one_dsr
+
+  end function get_end_of_dsr
+    !  #]
+  function get_ds_distance(DSD1,DSD2) result(DS_distance)
+    !  #[
+    TYPE(DSD_type), pointer :: DSD1        ! input
+    TYPE(DSD_type), pointer :: DSD2        ! input
+    integer(IntAd)          :: DS_distance ! result
+
+    DS_distance = DSD2%derived_values%start_of_ds - &
+                  DSD1%derived_values%end_of_ds - 1
+
+  end function get_ds_distance
+    !  #]
+  subroutine do_ds_distance_check(dsd1,namedsd1,dsd2,namedsd2,filetype,&
+                                  check_ok,error_flag)
+    !  #[
+    TYPE(DSD_type),   pointer     :: dsd1, dsd2   ! input
+    character(len=*), intent(in)  :: namedsd1, namedsd2 ! input
+    character(len=*), intent(in)  :: filetype     ! input; L1B, L2B, etc.
+    logical,          intent(out) :: check_ok     ! result
+    integer,          intent(out) :: error_flag   ! output
+    
+    ! local variables
+    character(len=30) :: txt
+    integer(IntAd)    :: DS_distance
+
+    ! init
+    check_ok = .true.
+    error_flag = no_error
+
+    DS_distance = get_ds_distance(dsd1, dsd2)
+    IF (DS_distance .ne. 0) THEN
+       write(txt,*,err=990) DS_distance
+       call logmsg(log_warn,"WARNING: there seem to be unexpected "//&
+            "extra bytes between the "//trim(namedsd1)//&
+            " and the "//trim(namedsd2)//" datasets. "//&
+            "Maybe the "//trim(filetype)//" fileformat has changed? "//&
+            "DS_distance = "//trim(adjustl(txt)))
+       check_ok = .false.
+    END IF
+    
+    return
+
+990 call logmsg(log_error,"could not convert DS_distance from "//&
+         "integer to string")
+    error_flag = error_programming
+    return
+
+  end subroutine do_ds_distance_check
     !  #]
   !-------------------------
   subroutine Fill_DSD_items (DSD, &
@@ -777,8 +914,7 @@ contains
        DSD%Filename = filename_without_path(1:maxlen_Filename)
     END IF
 
-
-    DSD%start_of_ds = Ds_Offset+1
+    DSD%derived_values%start_of_ds = Ds_Offset+1
     call SetIntAd(Ds_Offset,DSD%DS_Offset,error_flag)
     IF (error_flag .ne. no_error) THEN
        call logmsg(log_error,"ERROR in Fill_DSD_items: "//&
@@ -788,20 +924,20 @@ contains
 
     IF ( (Dsr_Size .eq. missing_indicator_bytes) .and. &
          (Num_Dsr  .eq. missing_indicator_bytes)) THEN
-       DSD%size_of_ds = missing_indicator_bytes ! indicates missing condition
+       DSD%derived_values%size_of_ds = missing_indicator_bytes
     ELSE
-       DSD%size_of_ds = Dsr_Size * Num_Dsr
+       DSD%derived_values%size_of_ds = Dsr_Size * Num_Dsr
     END IF
-    call SetIntAl(DSD%size_of_ds,DSD%DS_Size,error_flag)
+    call SetIntAl(DSD%derived_values%size_of_ds,DSD%DS_Size,error_flag)
     IF (error_flag .ne. no_error) THEN
        call logmsg(log_error,"ERROR in Fill_DSD_items: "//&
             "problem with conversion of size_of_ds.")
        return
     ENDIF
 
-    DSD%end_of_ds = Ds_Offset + DSD%size_of_ds
+    DSD%derived_values%end_of_ds = Ds_Offset + DSD%derived_values%size_of_ds
 
-    DSD%nr_of_dataset_records = Num_Dsr
+    DSD%derived_values%nr_of_dataset_records = Num_Dsr
     call SetIntAl(Num_Dsr,DSD%NUM_DSR,error_flag)
     IF (error_flag .ne. no_error) THEN
         call logmsg(log_error,"ERROR in Fill_DSD_items: "//&
@@ -809,7 +945,7 @@ contains
        return
     ENDIF
 
-    DSD%size_of_one_dsr = Dsr_Size
+    DSD%derived_values%size_of_one_dsr = Dsr_Size
     call SetIntAl(Dsr_Size,DSD%DSR_Size,error_flag)
     IF (error_flag .ne. no_error) THEN
         call logmsg(log_error,"ERROR in Fill_DSD_items: "//&
@@ -857,11 +993,12 @@ contains
 
     ! local variables
     character(len=64) :: varname
-    character(len=64) :: value
+    character(len=64) :: kvt_value
     character(len=64) :: phys_unit
     integer           :: max_value_length
     integer(i8_)      :: begpos, endpos
     integer(IntAl)    :: Dsd_Size, expected_Dsd_Size
+    character(len=30) :: txt1, txt2
 
     ! only used to check whether sizes remain identicall between 
     ! different calls to this routine
@@ -878,77 +1015,78 @@ contains
     IF (error_flag .ne. no_error) goto 998
 
     IF (.not. associated(DSD)) THEN
-       print *,"Write_DSD_to_KVT: The pointer to this DSD seems not associated"
-       print *,"Write_DSD_to_KVT: Writing empty tags instead"
+       call logmsg(log_error,"Write_DSD_to_KVT: The pointer to this "//&
+            "DSD seems not associated "//&
+            "Write_DSD_to_KVT: Writing empty tags instead")
        ! Spare_1: this is a spare value without content
-       max_value_length = 254
+       max_value_length = GetByteSize_DSD_KVT()
        call write_spare_kvt_string(fileunit,max_value_length,error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! writing DS_Name
        varname="DS_NAME"
-       value=DSD%DS_Name
-       max_value_length=maxlen_DS_Name
-       call write_kvt_string(fileunit,varname,value,max_value_length, &
+       kvt_value=DSD%DS_Name
+       max_value_length=maxlen_DS_Name ! = 28
+       call write_kvt_string(fileunit,varname,kvt_value,max_value_length, &
                              error_flag, use_quotes=.true.)
        IF (error_flag .ne. no_error) goto 998
 
        ! writing DS_Type
        varname="DS_TYPE"
-       value=DSD%DS_Type
-       max_value_length=maxlen_DS_Type
-       call write_kvt_string(fileunit,varname,value,max_value_length, &
+       kvt_value=DSD%DS_Type
+       max_value_length=maxlen_DS_Type ! = 1
+       call write_kvt_string(fileunit,varname,kvt_value,max_value_length, &
                              error_flag)
        IF (error_flag .ne. no_error) goto 998
 
        ! writing DS_Filename
        varname="FILENAME"
-       value=DSD%Filename
-       max_value_length=maxlen_Filename
-       call write_kvt_string(fileunit,varname,value,max_value_length, &
+       kvt_value=DSD%Filename
+       max_value_length=maxlen_Filename ! = 62
+       call write_kvt_string(fileunit,varname,kvt_value,max_value_length, &
                              error_flag, use_quotes=.true.)
        IF (error_flag .ne. no_error) goto 998
 
        ! writing DS_Offset
        varname="DS_OFFSET"
-       value=DSD%DS_Offset
-       max_value_length=maxlen_IntAd  ! =21
+       kvt_value=DSD%DS_Offset
+       max_value_length=maxlen_IntAd  ! = 21
        phys_unit="bytes"
-       call write_kvt_string(fileunit,varname,value,max_value_length, &
+       call write_kvt_string(fileunit,varname,kvt_value,max_value_length, &
                              error_flag, phys_unit=phys_unit)
        IF (error_flag .ne. no_error) goto 998
 
        ! writing DS_Size
        varname="DS_SIZE"
-       value=DSD%DS_Size
-       max_value_length=maxlen_IntAl  ! =11
+       kvt_value=DSD%DS_Size
+       max_value_length=maxlen_IntAl  ! = 11
        phys_unit="bytes"
-       call write_kvt_string(fileunit,varname,value,max_value_length, &
+       call write_kvt_string(fileunit,varname,kvt_value,max_value_length, &
                              error_flag, phys_unit=phys_unit)
        IF (error_flag .ne. no_error) goto 998
        
        ! writing NUM_Dsret
        varname="NUM_DSR"
-       value=DSD%NUM_DSR
-       max_value_length=maxlen_IntAl  ! =11
-       call write_kvt_string(fileunit,varname,value,max_value_length,&
+       kvt_value=DSD%NUM_DSR
+       max_value_length=maxlen_IntAl  ! = 11
+       call write_kvt_string(fileunit,varname,kvt_value,max_value_length,&
                              error_flag)
        IF (error_flag .ne. no_error) goto 998
    
        ! writing DSR_Size
        varname="DSR_SIZE"
-       value=DSD%DSR_Size
-       max_value_length=maxlen_IntAl  ! =11
+       kvt_value=DSD%DSR_Size
+       max_value_length=maxlen_IntAl  ! = 11
        phys_unit="bytes"
-       call write_kvt_string(fileunit,varname,value,max_value_length, &
+       call write_kvt_string(fileunit,varname,kvt_value,max_value_length, &
                              error_flag, phys_unit=phys_unit)
        IF (error_flag .ne. no_error) goto 998
       
        ! writing Byte_Order
        varname="BYTE_ORDER"
-       value=DSD%Byte_Order
-       max_value_length=maxlen_Byte_Order
-       call write_kvt_string(fileunit,varname,value,max_value_length, &
+       kvt_value=DSD%Byte_Order
+       max_value_length=maxlen_Byte_Order ! = 4
+       call write_kvt_string(fileunit,varname,kvt_value,max_value_length, &
                              error_flag, use_quotes=.true.)
        IF (error_flag .ne. no_error) goto 998
     ENDIF
@@ -969,11 +1107,13 @@ contains
 
        expected_Dsd_Size = GetByteSize_DSD_KVT()
        IF (Dsd_Size .ne. expected_Dsd_Size) THEN
-          print *,"ERROR in Write_DSD_to_KVT_gen():"
-          print *,"nbytes_written  = ",Dsd_Size
-          print *,"nbytes_expected = ",expected_Dsd_Size
-          print *,"something went wrong when writing a DSD to the KVT"
-          print *,"part of the binary file, probably a programming error ..."
+          write(txt1,*,err=996) Dsd_Size
+          write(txt2,*,err=997) expected_Dsd_Size
+          call logmsg(log_error,"ERROR in Write_DSD_to_KVT_gen: "//&
+               "nbytes_written  = "//trim(adjustl(txt1))//&
+               " nbytes_expected = "//trim(adjustl(txt2))//&
+               " something went wrong when writing a DSD to the KVT"//&
+               " part of the binary file, probably a programming error ...")
           error_flag = error_programming
           return
        END IF
@@ -981,8 +1121,8 @@ contains
     ELSE
        ! compare with size calculated previously
        IF (Stored_Dsd_Size .ne. Dsd_Size) THEN
-          print *,'Write_DSD_to_KVT: '//&
-               'WARNING: The size of L2B DSDs seems to change'
+          call logmsg(log_error,'Write_DSD_to_KVT: '//&
+               'WARNING: The size of L2B DSDs seems to change')
        ENDIF
     ENDIF
 
@@ -991,7 +1131,17 @@ contains
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Write_DSD_to_KVT"
+996 call logmsg(log_error,"ERROR in Write_DSD_to_KVT_gen: "//&
+         "could not convert integer Dsd_Size to a string")
+    error_flag = error_programming
+    return
+
+997 call logmsg(log_error,"ERROR in Write_DSD_to_KVT_gen: "//&
+         "could not convert integer expected_Dsd_Size to a string")
+    error_flag = error_programming
+    return
+
+998 call logmsg(log_error,"ABORTING subroutine Write_DSD_to_KVT")
     return
 
   end subroutine Write_DSD_to_KVT_gen
@@ -1049,13 +1199,14 @@ contains
 
     ! local variables
     character(len=max_str_len) :: exp_name
-    character(len=max_str_len) :: value
+    character(len=max_str_len) :: kvt_value
     character(len=max_str_len) :: exp_phys_unit
     integer                    :: exp_val_length
     logical                    :: do_Compare
     integer(IntAd)             :: Ds_Offset
 !    integer                    :: filesize
     integer                    :: pos
+    character(len=30)          :: txt1, txt2, txt3, txt4
 
     !-----------------------------
     ! Reading the DSD KVT elements
@@ -1063,8 +1214,8 @@ contains
 
     error_flag = no_error
     IF (.not. associated(DSD)) THEN
-       print *,"ERROR in Read_DSD_from_KVT():"
-       print *,"The pointer to this DSD seems not associated !!"
+       call logmsg(log_error,"ERROR in Read_DSD_from_KVT: "//&
+            "The pointer to this DSD seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -1073,11 +1224,12 @@ contains
     IF (present(Compare)) do_Compare = Compare
 
     IF (do_Compare) THEN
-       print *,"Read_DSD_from_KVT: reading and comparing DSD-KVT items "
-       print *,"for ",trim(exp_ds_name)," DSD with the XML items in memory"
+       call logmsg(log_debug,"Read_DSD_from_KVT: "//&
+            "reading and comparing DSD-KVT items "//&
+            "for "//trim(exp_ds_name)//" DSD with the XML items in memory")
     ELSE
-       print *,"Read_DSD_from_KVT: reading DSD-KVT items "       
-       print *,"for ",trim(exp_ds_name)," DSD"
+       call logmsg(log_debug,"Read_DSD_from_KVT: reading DSD-KVT items "//&
+            "for "//trim(exp_ds_name)//" DSD")
     END IF
 
     !------------------------------
@@ -1087,23 +1239,23 @@ contains
     ! read the DS_NAME
     exp_val_length = len(DSD%DS_Name)
     exp_name       = "DS_NAME"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(DSD%DS_Name, value, &
+       call Compare_XML_to_KVT_item_Repl(DSD%DS_Name, kvt_value, &
                                          "DSD%DS_Name",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%DS_Name = value(1:maxlen_DS_Name)
+       DSD%DS_Name = kvt_value(1:maxlen_DS_Name)
     END IF
 
     ! check if the name of this dataset equals the expected name
-    IF (trim(value) .ne. trim(exp_ds_name)) THEN
-       print *,"ERROR in Read_DSD_from_KVT():"
-       print *,"expected a dataset named:  ",trim(exp_ds_name)
-       print *,"but found a dataset named: ",trim(value)
+    IF (trim(kvt_value) .ne. trim(exp_ds_name)) THEN
+       call logmsg(log_error,"ERROR in Read_DSD_from_KVT: "//&
+            "expected a dataset named: "//trim(exp_ds_name)//&
+            " but found a dataset named: "//trim(kvt_value))
        error_flag = error_reading_file
        return
     END IF
@@ -1111,33 +1263,33 @@ contains
     ! read the DS_TYPE
     exp_val_length = len(DSD%DS_Type)
     exp_name       = "DS_TYPE"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(DSD%DS_Type, value, &
+       call Compare_XML_to_KVT_item_Repl(DSD%DS_Type, kvt_value, &
                                          "DSD%DS_Type",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%DS_Type = value(1:maxlen_DS_Type)
+       DSD%DS_Type = kvt_value(1:maxlen_DS_Type)
     END IF
 
     ! check the result
-    pos = verify(trim(value),"MAGR")
+    pos = verify(trim(kvt_value),"MAGR")
     IF (pos .ne. 0) THEN
-       print *,"ERROR in Read_DSD_from_KVT():"
-       print *,"item: DS_TYPE is only allowed to have the values M,A,G or R"
-       print *,"but is seems to contain: ",trim(value)
+       call logmsg(log_error,"ERROR in Read_DSD_from_KVT: "//&
+            "item: DS_TYPE is only allowed to have the values M,A,G or R "//&
+            "but is seems to contain: "//trim(kvt_value))
        error_flag = error_reading_file
        return
     END IF
 
     ! check if the type of this dataset equals the expected type
-    IF (trim(value) .ne. trim(exp_ds_type)) THEN
-       print *,"ERROR in Read_DSD_from_KVT():"
-       print *,"expected a dataset of type:  ",trim(exp_ds_type)
-       print *,"but found a dataset of type: ",trim(value)
+    IF (trim(kvt_value) .ne. trim(exp_ds_type)) THEN
+       call logmsg(log_error,"ERROR in Read_DSD_from_KVT: "//&
+            "expected a dataset of type: "//trim(exp_ds_type)//&
+            "but found a dataset of type: "//trim(kvt_value))
        error_flag = error_reading_file
        return
     END IF
@@ -1145,27 +1297,26 @@ contains
     ! read the FILENAME
     exp_val_length = len(DSD%Filename)
     exp_name       = "FILENAME"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(DSD%Filename, value, &
+       call Compare_XML_to_KVT_item_Repl(DSD%Filename, kvt_value, &
                                          "DSD%Filename",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%Filename = value(1:maxlen_Filename)
+       DSD%Filename = kvt_value(1:maxlen_Filename)
     END IF
 
     IF (DSD%DS_TYPE .eq. "R") THEN
-       IF (len_trim(value) .eq. 0) THEN
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
-             print *,"WARNING in Read_DSD_from_KVT():"
-             print *,"the DSD%FILENAME field should have a value for"
-             print *,"DS_TYPE=R, but the filename seems to be missing !!!"
-             print *,"DSD%DS_NAME = ",trim(DSD%DS_NAME)
-             print *,"continuing ..."
-          END IF
+       IF (len_trim(kvt_value) .eq. 0) THEN
+          call logmsg(log_warn,"WARNING in Read_DSD_from_KVT(): "//&
+               "the DSD%FILENAME field should have a value for "//&
+               "DS_TYPE=R, but the filename seems to be missing !!! "//&
+               "DSD%DS_NAME = ["//trim(DSD%DS_NAME)//&
+               "] continuing ...")
+       END IF
 ! disabled this test, since reference file don't need to be present
 ! when reading/using a file. They just describe what was used when
 ! this file was produced. JK, 02-Aug-2006
@@ -1173,23 +1324,22 @@ contains
 !          ! check if the external reference file is present !
 !          ! use the c-stat function to do this, which returns -1
 !          ! in case the file can not be found
-!          filesize = get_filesize(value)
+!          filesize = get_filesize(kvt_value)
 !          IF (filesize .lt. 0) THEN
-!             IF (LocalVerbosity .ge. VerbosityWarn) THEN
-!                print *,"WARNING in Read_DSD_from_KVT():"
-!                print *,"the file given by DSD%FILENAME could not be found !!"
-!                print *,"DSD%DS_NAME  = ",trim(DSD%DS_NAME)
-!                print *,"DSD%FILENAME = ",trim(value)
-!                print *,"continuing ..."
+!             call logmsg(log_warn,"WARNING in Read_DSD_from_KVT(): "//&
+!                  "the file given by DSD%FILENAME could not be found !! "//&
+!                  "DSD%DS_NAME  = ["//trim(DSD%DS_NAME)//&
+!                  "] DSD%FILENAME = ["//trim(kvt_value)//&
+!                  "] continuing ...")
 !             END IF
 !          END IF
-       END IF
+!       END IF
     ELSE
-       IF (len_trim(value) .ne. 0) THEN
-          print *,"ERROR in Read_DSD_from_KVT():"
-          print *,"the DSD%FILENAME field can only have a value for"
-          print *,"DS_TYPE=R, but this DSD with type: ",trim(DSD%DS_TYPE)
-          print *,"has FILENAME=[",trim(value),"]"
+       IF (len_trim(kvt_value) .ne. 0) THEN
+          call logmsg(log_error,"ERROR in Read_DSD_from_KVT: "//&
+               "the DSD%FILENAME field can only have a value for "//&
+               "DS_TYPE=R, but this DSD with type: "//trim(DSD%DS_TYPE)//&
+               "has FILENAME=["//trim(kvt_value)//"]")
           error_flag = error_reading_file
           return
        END IF
@@ -1199,90 +1349,90 @@ contains
     exp_val_length = len(DSD%DS_Offset)
     exp_name       = "DS_OFFSET"
     exp_phys_unit  = "bytes"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,&
          expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(DSD%DS_Offset, value, &
+       call Compare_XML_to_KVT_item_Repl(DSD%DS_Offset, kvt_value, &
             "DSD%DS_Offset",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%DS_Offset = value(1:maxlen_IntAd)
+       DSD%DS_Offset = kvt_value(1:maxlen_IntAd)
     END IF
 
     ! read the DS_Size
     exp_val_length = len(DSD%DS_Size)
     exp_name       = "DS_SIZE"
     exp_phys_unit  = "bytes"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,&
          expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(DSD%DS_Size, value, &
+       call Compare_XML_to_KVT_item_Repl(DSD%DS_Size, kvt_value, &
             "DSD%DS_Size",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%DS_Size = value(1:maxlen_IntAl)
+       DSD%DS_Size = kvt_value(1:maxlen_IntAl)
     END IF
 
     ! read the NUM_DSR
     exp_val_length = len(DSD%NUM_DSR)
     exp_name       = "NUM_DSR"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(DSD%NUM_DSR, value, &
+       call Compare_XML_to_KVT_item_Repl(DSD%NUM_DSR, kvt_value, &
             "DSD%NUM_DSR",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%NUM_DSR = value(1:maxlen_IntAl)
+       DSD%NUM_DSR = kvt_value(1:maxlen_IntAl)
     END IF
 
     ! read the DSR_Size
     exp_val_length = len(DSD%DSR_Size)
     exp_name       = "DSR_SIZE"
     exp_phys_unit  = "bytes"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,&
          expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(DSD%DSR_Size, value, &
+       call Compare_XML_to_KVT_item_Repl(DSD%DSR_Size, kvt_value, &
             "DSD%DSR_Size",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%DSR_Size = value(1:maxlen_IntAl)
+       DSD%DSR_Size = kvt_value(1:maxlen_IntAl)
     END IF
 
     ! read the BYTE_ORDER
     exp_val_length = len(DSD%BYTE_ORDER)
     exp_name       = "BYTE_ORDER"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
 
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(DSD%BYTE_ORDER, value, &
+       call Compare_XML_to_KVT_item_Repl(DSD%BYTE_ORDER, kvt_value, &
             "DSD%BYTE_ORDER",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%BYTE_ORDER = value(1:maxlen_Byte_Order)
+       DSD%BYTE_ORDER = kvt_value(1:maxlen_Byte_Order)
     END IF
 
     ! ee_cfi formatted files MUST be big-endian
     ! so check if the byte order is specified accordingly
-    IF (value .ne. "3210") THEN
-       print *,"ERROR in Read_DSD_from_KVT():"
-       print *,"expected byteorder is: [3210] (bigendian)"
-       print *,"but this DSD seems to use: [",trim(value),"]"
+    IF (kvt_value .ne. "3210") THEN
+       call logmsg(log_error,"ERROR in Read_DSD_from_KVT: "//&
+            "expected byteorder is: [3210] (bigendian) "//&
+            "but this DSD seems to use: ["//trim(kvt_value)//"]")
        goto 998
     END IF
 
@@ -1297,34 +1447,40 @@ contains
 
     call GetIntAd(DSD%DS_Offset,Ds_Offset,error_flag)
     IF (error_flag .ne. no_error) goto 998
-    call GetIntAl(DSD%DS_Size,DSD%size_of_ds,error_flag)
+    call GetIntAl(DSD%DS_Size,DSD%derived_values%size_of_ds,error_flag)
     IF (error_flag .ne. no_error) goto 998
-    call GetIntAl(DSD%NUM_DSR,DSD%nr_of_dataset_records,error_flag)
+    call GetIntAl(DSD%NUM_DSR,DSD%derived_values%nr_of_dataset_records,&
+                  error_flag)
     IF (error_flag .ne. no_error) goto 998
-    call GetIntAl(DSD%DSR_Size,DSD%size_of_one_dsr,error_flag)
+    call GetIntAl(DSD%DSR_Size,DSD%derived_values%size_of_one_dsr,error_flag)
     IF (error_flag .ne. no_error) goto 998
-    DSD%start_of_ds = Ds_Offset+1
-    DSD%end_of_ds   = Ds_Offset + DSD%size_of_ds
+    DSD%derived_values%start_of_ds = Ds_Offset+1
+    DSD%derived_values%end_of_ds   = Ds_Offset + DSD%derived_values%size_of_ds
 
-    IF (DSD%size_of_one_dsr .ne. missing_indicator_bytes) THEN
-       IF (DSD%size_of_ds .ne. DSD%nr_of_dataset_records*DSD%size_of_one_dsr) THEN
-          print *,"ERROR in Read_DSD_from_KVT():"
-          print *,"ERROR in the definition of this dataset"
-          print *,"DSD%size_of_ds             = ",DSD%size_of_ds
-          print *,"DSD%nr_of_dataset_records  = ",DSD%nr_of_dataset_records
-          print *,"DSD%size_of_one_dsr        = ",DSD%size_of_one_dsr
-          print *,"DSD%size_of_ds should be identical to: "
-          print *,"DSD%nr_of_dataset_records*DSD%size_of_one_dsr = ",&
-                   DSD%nr_of_dataset_records*DSD%size_of_one_dsr
-          print *,"but it is not...."
+    IF (DSD%derived_values%size_of_one_dsr .ne. missing_indicator_bytes) THEN
+       IF ( DSD%derived_values%size_of_ds .ne. &
+            DSD%derived_values%nr_of_dataset_records*&
+            DSD%derived_values%size_of_one_dsr       ) THEN
+          write(txt1,*,err=994) DSD%derived_values%size_of_ds
+          write(txt2,*,err=995) DSD%derived_values%nr_of_dataset_records
+          write(txt3,*,err=996) DSD%derived_values%size_of_one_dsr
+          write(txt4,*,err=997) DSD%derived_values%nr_of_dataset_records*&
+                                DSD%derived_values%size_of_one_dsr
+          call logmsg(log_error,"ERROR in Read_DSD_from_KVT: "//&
+               "ERROR in the definition of this dataset "//&
+               "DSD%derived_values%size_of_ds = "//trim(adjustl(txt1))//&
+               " DSD%derived_values%nr_of_dataset_records = "//&
+               trim(adjustl(txt2))//&
+               " DSD%derived_values%size_of_one_dsr = "//trim(adjustl(txt3))//&
+               " DSD%derived_values%size_of_ds should be identical to: "//&
+               "DSD%nr_of_dataset_records*DSD%size_of_one_dsr = "//&
+               trim(adjustl(txt4))//" but it is not....")
           error_flag = error_reading_file
           return
        END IF
     ELSE
-       IF (LocalVerbosity .ge. VerbosityWarn) THEN
-          print *,"WARNING: No check defined yet for the case of dsr_size=-1"
-          print *,"Assuming all is OK...."
-       END IF
+       call logmsg(log_debug,"No check defined yet for the case of "//&
+            "dsr_size=-1. Assuming all is OK....")
     END IF
 
     !------------------------------
@@ -1332,7 +1488,28 @@ contains
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Read_DSD_from_KVT"
+994 call logmsg(log_error,"ERROR in Read_DSD_from_KVT_gen: "//&
+         "could not convert integer DSD%derived_values%size_of_ds to string.")
+    error_flag = error_programming
+    return
+
+995 call logmsg(log_error,"ERROR in Read_DSD_from_KVT_gen: could not "//&
+         "convert integer DSD%derived_values%nr_of_dataset_records to string.")
+    error_flag = error_programming
+    return
+
+996 call logmsg(log_error,"ERROR in Read_DSD_from_KVT_gen: could not "//&
+         "convert integer DSD%derived_values%size_of_one_dsr to string.")
+    error_flag = error_programming
+    return
+
+997 call logmsg(log_error,"ERROR in Read_DSD_from_KVT_gen: could not "//&
+         "convert integer DSD%derived_values%nr_of_dataset_records*"//&
+         "DSD%derived_values%size_of_one_dsr to string.")
+    error_flag = error_programming
+    return
+
+998 call logmsg(log_error,"ABORTING subroutine Read_DSD_from_KVT")
     return
 
   end subroutine Read_DSD_from_KVT_gen
@@ -1404,8 +1581,8 @@ contains
     ! dataset_name should be a descriptive string like "PCD" or "Geoloc"
 
     ! local variables
-    character(len=25) :: dsr_txt
-    character(len=25) :: num_dsr_txt
+    character(len=30) :: dsr_txt
+    character(len=30) :: num_dsr_txt
     integer(IntAd)    :: pos
 
     IF (.not. associated(DSD)) THEN
@@ -1418,9 +1595,10 @@ contains
     END  IF
 
     IF ( (DataSetRecord_to_read .lt. 1) .or. &
-         (DataSetRecord_to_read .gt. DSD%nr_of_dataset_records)) THEN
+         (DataSetRecord_to_read .gt. &
+         DSD%derived_values%nr_of_dataset_records)) THEN
        write(dsr_txt,    *,err=998) DataSetRecord_to_read
-       write(num_dsr_txt,*,err=999) DSD%nr_of_dataset_records
+       write(num_dsr_txt,*,err=999) DSD%derived_values%nr_of_dataset_records
        call logmsg(log_error,"ERROR in reading "//trim(file_type)//&
             " file; dataset: "//trim(dataset_name)//&
             " invalid DSR number:"//&
@@ -1432,7 +1610,8 @@ contains
     
     ! set the file position to the start of the requested datablock
     ! taking into account which BRC to handle
-    pos = DSD%start_of_ds + (DataSetRecord_to_read-1)*DSD%size_of_one_dsr
+    pos = DSD%derived_values%start_of_ds + &
+         (DataSetRecord_to_read-1)*DSD%derived_values%size_of_one_dsr
     call SetFilePointer(fileunit,pos,error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -1472,16 +1651,16 @@ contains
 
     ! local variables
     integer :: nbytes_given_in_dsd, nbytes_read
-    character(len=25) :: nbytes_read_txt
-    character(len=25) :: nbytes_expected_txt
-    character(len=25) :: nbytes_given_in_dsd_txt
-    character(len=25) :: pos_start_txt
-    character(len=25) :: pos_end_txt
+    character(len=60) :: nbytes_read_txt
+    character(len=60) :: nbytes_expected_txt
+    character(len=60) :: nbytes_given_in_dsd_txt
+    character(len=60) :: pos_start_txt
+    character(len=60) :: pos_end_txt
 
     error_flag = no_error
 
     nbytes_read         = pos_end - pos_start
-    nbytes_given_in_dsd = DSD%size_of_one_dsr
+    nbytes_given_in_dsd = DSD%derived_values%size_of_one_dsr
     
     IF (nbytes_read .ne. nbytes_expected) THEN
        write(nbytes_read_txt,    *,err=995) nbytes_read
@@ -1509,7 +1688,7 @@ contains
 
        call logmsg(log_error,"ERROR in reading "//trim(file_type)//&
             " file; dataset: "//trim(dataset_name)//&
-            " nbytes_expected = "//trim(adjustl(nbytes_expected_txt))//&
+            " nbytes_read = "//trim(adjustl(nbytes_read_txt))//&
             " nbytes_given_in_dsd = "//&
             trim(adjustl(nbytes_given_in_dsd_txt))//&
             " something went wrong when reading this dataset "//&

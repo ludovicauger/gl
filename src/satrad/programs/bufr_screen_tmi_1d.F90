@@ -33,6 +33,7 @@
 ! 
 !     03-Aug-2007   Alan Geer     Increase speed 8x  
 !     17-Apr-2010  R. El Khatib   dynamic allocation for bufr arrays
+!     19-Sep-2012  Alan Geer      Change land threshold to avoid deep convection appearing as land 
 
       REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       
@@ -140,7 +141,7 @@
                     &   MOD (ISCAN,I_LINE_THIN) == 0          .AND. &
                     &   MOD (IFOV+1, I_FOV_THIN ) == 0        .AND. &
                     &   MOD (IFOV ,2 )          == 1          .AND. &
-		    &   ZT10H < 200.0                         .AND. & ! Simple Ocean Check
+		    &   ZT10H < 240.0                         .AND. & ! Simple Ocean Check
                     &   .NOT. LREJECT  ) THEN   
 		          
                         ! Copy this observation into the output message. Testing showed 

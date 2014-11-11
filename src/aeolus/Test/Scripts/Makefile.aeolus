@@ -3,7 +3,7 @@
 #                                                      # 
 #    Written by:  Jos de Kloe                          #
 #    created:     12-Dec-2006                          #
-#    last change: 31-Jul-2009                          #
+#    last change: 02-Dec-2011                          #
 #------------------------------------------------------#
 
 # implemented tests
@@ -17,6 +17,7 @@
 # 8: run L2C_ReportGenerator.py JobOrder.L2C_Test.xml
 # 9: run L2B_ReportGenerator.py JobOrder.IFS_Test.xml -IFS_Mode
 # 10: run skip_empty_lines.sc input_emptyline_test.txt
+# 11: run CheckForUpperCaseModuleNames.py ../../
 
 # remark: the @ makes the commands silent
 #         the - makes the makefile continue, also in case of errors
@@ -50,6 +51,7 @@ SCRIPT7  = L2A_ReportGenerator.py
 SCRIPT8  = L2C_ReportGenerator.py
 SCRIPT9  = L2B_ReportGenerator.py
 SCRIPT10 = skip_empty_lines.sc
+SCRIPT11 = CheckForUpperCaseModuleNames.py
 
 TESTOUTPUT1         = testoutput1.$(SCRIPT1)
 TESTOUTPUT2         = testoutput2.$(SCRIPT2a)
@@ -61,6 +63,7 @@ TESTOUTPUT7         = testoutput7.$(SCRIPT7)
 TESTOUTPUT8         = testoutput8.$(SCRIPT8)
 TESTOUTPUT9         = testoutput9.$(SCRIPT9)
 TESTOUTPUT10        = testoutput10.$(SCRIPT10)
+TESTOUTPUT11        = testoutput10.$(SCRIPT11)
 EXPECTEDTESTOUTPUT1  = $(TESTOUTPUT1).expected
 EXPECTEDTESTOUTPUT2  = $(TESTOUTPUT2).expected
 EXPECTEDTESTOUTPUT3  = $(TESTOUTPUT3).expected
@@ -71,6 +74,7 @@ EXPECTEDTESTOUTPUT7  = $(TESTOUTPUT7).expected
 EXPECTEDTESTOUTPUT8  = $(TESTOUTPUT8).expected
 EXPECTEDTESTOUTPUT9  = $(TESTOUTPUT9).expected
 EXPECTEDTESTOUTPUT10 = $(TESTOUTPUT10).expected
+EXPECTEDTESTOUTPUT11 = $(TESTOUTPUT11).expected
 TEST1               = test1.done
 TEST2               = test2.done
 TEST3a              = test3a.done
@@ -91,6 +95,7 @@ TEST9a              = test9a.done
 TEST9b              = test9b.done
 TEST9c              = test9c.done
 TEST10              = test10.done
+TEST11              = test11.done
 
 INPUTLOGFILE        = testlog.log
 INPUTJOBORDERFILE4  = JobOrder.TestReportGenerator.xml
@@ -138,7 +143,7 @@ EXPECTEDOUTPUTLISTFILE9     = $(OUTPUTLISTFILE9).expected
 
 # REMARK 3:
 # the variable $(PYTHON_TESTS) contains now references to 
-# tests 2, 3a/b/c, 4a/b/c, 6, 7a/b/c, 8a/b/c, 9a/b/c
+# tests 2, 3a/b/c, 4a/b/c, 6, 7a/b/c, 8a/b/c, 9a/b/c and 11
 # in case python is installed, or a reference
 # to dummy if python is not installed.
 
@@ -265,6 +270,10 @@ $(TEST10): $(TESTOUTPUT10)
 	@-../compare_result $(TESTOUTPUT10) \
                   $(EXPECTEDTESTOUTPUT10) 10; touch $(TEST10)
 
+$(TEST11): $(TESTOUTPUT11)
+	@-../compare_result $(TESTOUTPUT11) \
+                  $(EXPECTEDTESTOUTPUT11) 11; touch $(TEST11)
+
 #--------------------------------------------------------------------
 # execute the scripts to be tested 
 #--------------------------------------------------------------------
@@ -327,6 +336,9 @@ $(TESTOUTPUT10): $(SCRIPT10)
 	@-csplit $(TESTOUTPUT10).tmp "%a little test file%" > /dev/null
 	@-mv xx00 $(TESTOUTPUT10)
 
+$(TESTOUTPUT11): $(SCRIPT11)
+	@-./$(SCRIPT11) $(ROOTDIR) > $(TESTOUTPUT11)
+
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles
 #--------------------------------------------------------------------
@@ -364,6 +376,9 @@ $(SCRIPT8): $(TESTINGDIR)/$(SCRIPT3)
 
 $(SCRIPT10): $(TESTINGDIR)/$(SCRIPT10)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT10) $(SCRIPT10)
+
+$(SCRIPT11): $(TESTINGDIR)/$(SCRIPT11)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT11) $(SCRIPT11)
 
 #--------------------------------------------------------------------
 # dummy code, to enable skipping the tests
@@ -403,6 +418,7 @@ dummy:
 	@echo "TEST 9b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
 	@echo "TEST 9c SKIPPED in directory ${PWD}"
 	@echo "TEST 9c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 11 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
 	@touch dummy
 
 #--------------------------------------------------------------------
@@ -413,7 +429,7 @@ clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2) $(TESTOUTPUT3)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT4) $(TESTOUTPUT5) $(TESTOUTPUT6)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT7) $(TESTOUTPUT8) $(TESTOUTPUT9)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT10)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT10) $(TESTOUTPUT11)
 	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE3) $(OUTPUTLISTFILE3)
 	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE4) $(OUTPUTLISTFILE4)
 	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE7) $(OUTPUTLISTFILE7)
@@ -426,11 +442,11 @@ clean:
 	@$(RM) $(RMFLAGS) $(TEST7a) $(TEST7b) $(TEST7c)
 	@$(RM) $(RMFLAGS) $(TEST8a) $(TEST8b) $(TEST8c)
 	@$(RM) $(RMFLAGS) $(TEST9a) $(TEST9b) $(TEST9c)
-	@$(RM) $(RMFLAGS) $(TEST10)
+	@$(RM) $(RMFLAGS) $(TEST10) $(TEST11)
 	@$(RM) $(RMFLAGS) $(SCRIPT1) $(SCRIPT2a) $(SCRIPT2b)
 	@$(RM) $(RMFLAGS) $(SCRIPT3) $(SCRIPT5)  $(SCRIPT6)
-	@$(RM) $(RMFLAGS) $(SCRIPT7) $(SCRIPT8)  $(SCRIPT9)
-	@$(RM) $(RMFLAGS) $(SCRIPT9)
+	@$(RM) $(RMFLAGS) $(SCRIPT7) $(SCRIPT8)  $(SCRIPT10)
+	@$(RM) $(RMFLAGS) $(SCRIPT11)
 	@$(RM) $(RMFLAGS) *.tmp xx* tmp* 
 	@$(RM) $(RMFLAGS) *.tmp2
 	@$(RM) $(RMFLAGS) AE_*_ALD_REP_2A_*.EEF

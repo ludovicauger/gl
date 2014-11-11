@@ -160,11 +160,10 @@ SUBROUTINE GPPVO(KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
 !      K. Yessad (Dec 2008): remove useless dummy arguments
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RG       ,RATM
-USE YOMGEM   , ONLY : YRVAB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RATM
+USE YOMVERT  , ONLY : YRVAB
 
 !     ------------------------------------------------------------------
 

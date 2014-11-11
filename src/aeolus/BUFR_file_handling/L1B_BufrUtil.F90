@@ -40,21 +40,27 @@ module L1B_BufrUtil
   !                                 L1B_bufr_encode routine
   !   09-May-2008 J. de Kloe        added optional FakeDate in the
   !                                 L1B_bufr_encode routine
-  !   05-Jun-2008 J. de Kloe        imported changes from branch nl8_CY32R1_Jun04
+  !   05-Jun-2008 J. de Kloe        imported changes from branch
+  !                                 nl8_CY32R1_Jun04
   !   24-Oct-2008 J. de Kloe        adapted to the changes in l1b_cal_ads.F90
   !   07-Nov-2008 J. de Kloe        rename Geoid_Separation_of_Height_Bin to 
   !                                 Geoid_Separation
   !   08-Dec-2008 J. de Kloe        added optional FakeYear in the
   !                                 L1B_bufr_encode routine
   !   05-Feb-2009 J. de Kloe        added new adm_bufr_descr_codes module to
-  !                                 have a central place to define the descriptors
-  !   05-Feb-2009 J. de Kloe        pass the descriptor to the routine fill_one_element
-  !                                 to allow range checking before starting the
-  !                                 BUFR encoding process (usefull for debugging!)
-  !   19-Mar-2009 J. de Kloe        Added extra checks and fixes to prevent any warnings
-  !                                 to be printed from within the BUFR library
-  !   01-Apr-2009 J. de Kloe        change RVIND definition to have 8-byte precision
-  !   16-Apr-2009 J. de Kloe        fixed lat,lon,alt problem with L1B v1.11 and newer
+  !                                 have a central place to define the
+  !                                 descriptors
+  !   05-Feb-2009 J. de Kloe        pass the descriptor to the routine
+  !                                 fill_one_element to allow range checking
+  !                                 before starting the BUFR encoding process
+  !                                 (usefull for debugging!)
+  !   19-Mar-2009 J. de Kloe        Added extra checks and fixes to prevent 
+  !                                 any warnings to be printed from within 
+  !                                 the BUFR library
+  !   01-Apr-2009 J. de Kloe        change RVIND definition to have 8-byte
+  !                                 precision
+  !   16-Apr-2009 J. de Kloe        fixed lat,lon,alt problem with L1B v1.11
+  !                                 and newer
   !   23-Apr-2009 D. Tan            Type fix for HP-UX
   !   23-Apr-2009 J. de Kloe        fixed problem on 64-bit linux
   !   15-Jun-2009 J. de Kloe/Charles Desportes change default integer constant
@@ -75,6 +81,9 @@ module L1B_BufrUtil
   !   27-May-2010 B.Krzeminski      Additional parameters for L2BP v01.50
   !   19-Nov-2010 J. de Kloe        fix some mixed-up Mie/Rayleigh flag fields
   !                                 and adapt to L1B v5.06, IODD 3.11
+  !   07-Jul-2011 J. de Kloe        remove workarounds to read old L1B file
+  !                                 versions
+  !   28-Mar-2012 J. de Kloe        small compatibility bugfix to 64-bit linux
   !                                 
   !  #] ---------------------------------
   !  #[ Modules Used
@@ -1511,9 +1520,9 @@ contains
 
     ! 0.0 local variables
     integer     :: i, &
-                   iprint, &
                    nelements_l1b
 
+    integer(i4_) :: iprint
     integer(i4_) :: ktdexp(kelem)
     integer(i4_) :: bufr_error_flag
 
@@ -1658,49 +1667,43 @@ contains
 
     i=i+1;  values( i) = BCODE_POS_LOS_GEOID
 
-    if (L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
-       ! used for L1B v1.10 and before
-       i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection / DEGREE_SCALE
+    if (L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%&
+            lat_of_DEM_intersection .ne. missing_indicator_IntAl) then 
+       i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%&
+                                Geoloc_of_DEM_Intersection%&
+                                lat_of_DEM_intersection / DEGREE_SCALE
     else
-       if (L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then 
-          ! used for L1B v1.11 and later
-          i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection / DEGREE_SCALE
-       else
-          i=i+1;  values( i) = RVIND
-       end if
+       i=i+1;  values( i) = RVIND
     end if
-    ! TODO: consider use of tmp_lat and fill_one_element as per fill_L1B_bufr_data_meas?
 
-    if (L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
-       ! used for L1B v1.10 and before
-       tmp_lon =  L1B%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection / DEGREE_SCALE
+    ! TODO: consider use of tmp_lat and fill_one_element 
+    !       as per fill_L1B_bufr_data_meas?
+
+    if (L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%&
+            lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
+       tmp_lon =  L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%&
+                      lon_of_DEM_intersection / DEGREE_SCALE
     else
-       if (L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
-          ! used for L1B v1.11 and later
-          tmp_lon =  L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection / DEGREE_SCALE
-       else
-          tmp_lon = RVIND
-       end if
+       tmp_lon = RVIND
     end if
 
     if (.not. missing_real(tmp_lon)) then
        if ( tmp_lon > DEGREE_REF_LON ) tmp_lon = tmp_lon - 2*DEGREE_REF_LON
     end if
     i=i+1;  values( i) = tmp_lon
+
     ! TODO: consider use of fill_one_element as per fill_L1B_bufr_data_meas?
 
-    if (.not. missing_real(L1B%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection)) then
-       ! used for L1B v1.10 and before
-       i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection
+    if (.not. missing_real(L1B%Geoloc_ADS%Obs_Geoloc%&
+                 Geoloc_of_DEM_Intersection%alt_of_DEM_intersection)) then
+       i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%&
+                            Geoloc_of_DEM_Intersection%alt_of_DEM_intersection
     else
-       if (.not. missing_real(L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection)) then
-          ! used for L1B v1.11 and later
-          i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection
-       else
-          i=i+1;  values( i) = RVIND
-       end if
+       i=i+1;  values( i) = RVIND
     end if
-    ! TODO: consider use of tmp_alt and fill_one_element as per fill_L1B_bufr_data_meas?
+
+    ! TODO: consider use of tmp_alt and fill_one_element
+    !       as per fill_L1B_bufr_data_meas?
 
     i=i+1;  values( i) = BCODE_DATA_HEA
 
@@ -2494,36 +2497,30 @@ contains
                        AOCS_LOS_Velocity,ADM_Los_Velocity,"AOCS_LOS_Velocity",&
                        workaround=workaround)
 
-    ! note that this also works if both fields are missing, since then it does not
-    ! matter which one you copy
-    if (L1B%Geoloc_ADS%Meas_Geoloc(imeas)%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
-       ! used for L1B v1.10 and before
-       tmp_lat = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%lat_of_DEM_intersection / DEGREE_SCALE
+    ! note that this also works if both fields are missing,
+    ! since then it does not matter which one you copy
+    if (L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%&
+            lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
+       tmp_lat = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%&
+            Geoloc_of_DEM_Intersection%lat_of_DEM_intersection / DEGREE_SCALE
     else
-       if (L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
-          ! used for L1B v1.11 and later
-          tmp_lat = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection / DEGREE_SCALE
-       else
-          tmp_lat = RVIND
-       end if
+       tmp_lat = RVIND
     end if
-    !i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%lat_of_DEM_intersection / DEGREE_SCALE
+
+    !i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%&
+    !                         lat_of_DEM_intersection / DEGREE_SCALE
     !i=i+1;  values( i) = tmp_lat
     ! replaced by:
     call fill_one_element(values, i, tmp_lat,&
-                          DD_latitude_high_accuracy,"Latitude_of_DEM_intersection",&
-                          workaround=workaround)
+                  DD_latitude_high_accuracy,"Latitude_of_DEM_intersection",&
+                  workaround=workaround)
 
-    if (L1B%Geoloc_ADS%Meas_Geoloc(imeas)%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
-       ! used for L1B v1.10 and before
-       tmp_lon = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%lon_of_DEM_intersection / DEGREE_SCALE
+    if (L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%&
+            lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
+       tmp_lon = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%&
+            Geoloc_of_DEM_Intersection%lon_of_DEM_intersection / DEGREE_SCALE
     else
-       if (L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
-          ! used for L1B v1.11 and later
-          tmp_lon = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection / DEGREE_SCALE
-       else
-          tmp_lon = RVIND
-       end if
+       tmp_lon = RVIND
     end if
 
     if (.not. missing_real(tmp_lon)) then
@@ -2533,20 +2530,17 @@ contains
     !i=i+1;  values( i) = tmp_lon
     ! replaced by:
     call fill_one_element(values, i, tmp_lon, &
-                          DD_longitude_high_accuracy,"Longitude_of_DEM_intersection",&
-                          workaround=workaround)
+              DD_longitude_high_accuracy,"Longitude_of_DEM_intersection",&
+              workaround=workaround)
 
-    if (.not. missing_real(L1B%Geoloc_ADS%Meas_Geoloc(imeas)%alt_of_DEM_intersection)) then
-       ! used for L1B v1.10 and before
-       tmp_alt = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%alt_of_DEM_intersection
+    if (.not. missing_real(L1B%Geoloc_ADS%Meas_Geoloc(imeas)%&
+                   Geoloc_of_DEM_Intersection%alt_of_DEM_intersection)) then
+       tmp_alt = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%&
+            Geoloc_of_DEM_Intersection%alt_of_DEM_intersection
     else
-       if (.not. missing_real(L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection)) then
-          ! used for L1B v1.11 and later
-          tmp_alt = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection
-       else
-          tmp_alt = RVIND
-       end if
+       tmp_alt = RVIND
     end if
+
     !i=i+1;  values( i) = L1B%Geoloc_ADS%Meas_Geoloc(imeas)%alt_of_DEM_intersection
     !i=i+1;  values( i) = tmp_alt
     ! replaced by:

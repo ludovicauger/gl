@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 setenv BUFR_TABLES ../BUFR_tables/
 

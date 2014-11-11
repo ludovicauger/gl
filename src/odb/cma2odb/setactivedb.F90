@@ -3,9 +3,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb
 implicit none
-INTERFACE
 #include "abortdb.h"
-END INTERFACE
 character(len=*), intent(in) :: cdname
 logical, intent(in), OPTIONAL :: LDall
 INTEGER(KIND=JPIM) :: j
@@ -33,4 +31,8 @@ else
   CALL abortdb('SETACTIVEDB','Database "'//trim(cdname)//'" not opened',NUMSIMDB)
 endif
 IF (LHOOK) CALL DR_HOOK('SETACTIVEDB',1,ZHOOK_HANDLE)
+
+#include "activedb_undef.h"
+#include "itdef_undef.h"
+
 END SUBROUTINE setactivedb

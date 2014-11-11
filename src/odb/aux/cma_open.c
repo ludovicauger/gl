@@ -4,6 +4,14 @@
 #include "cdrhook.h"
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+/*
+ * P. Marguinaud : 10-10-2013 : Rename files before overwriting (by using env. ODB_OVERWRITE_METHOD)
+ */
 
 static o_lock_t CMAIO_mylock[MAX_CMAIO_LOCKS] = { 0 } ; /* A specific OMP-lock; initialized only once in
 							   odb/lib/codb.c, routine codb_init_omp_locks_() */
@@ -274,6 +282,38 @@ cma_open_(integer4       *unit,
 	{
 	  char *m = pcmaio->io.read_only ? "r" : "w";
 	  if (append_mode) m = "a";
+          if (*m == 'w')
+            {   
+              static int odb_w = -1; 
+              if (odb_w < 0)
+                {   
+                  char * codb_w = getenv ("ODB_OVERWRITE_METHOD");
+                  if (codb_w)
+                    sscanf (codb_w, "%d", &odb_w);
+                  else
+                    odb_w = 0;
+                }   
+              if (odb_w == 1)
+                {   
+                  unlink (pbin->true_name);
+                }   
+              else if (odb_w == 2)
+                {   
+                  char tmp[1024];
+                  char * ext;
+                  int i;
+                  strcpy (tmp, pbin->true_name);
+                  ext = tmp + strlen (pbin->true_name);
+                  for (i = 0; ; i++)
+                    {   
+                      struct stat st; 
+                      sprintf (ext, ".%6.6d", i); 
+                      if (stat (tmp, &st) == -1) 
+                        break;
+                    }   
+                  rename (pbin->true_name, tmp);
+                }   
+            }   
 	  fp = fopen(pbin->true_name, m);
 	}
 #endif

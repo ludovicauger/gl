@@ -71,14 +71,14 @@ SUBROUTINE LASSIE(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL,&
 !      K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RD
-USE YOMCT0   , ONLY : LTWOTL   ,LSPRT
-USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
+USE YOMCT0   , ONLY : LTWOTL, LSPRT
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : LIMPF
-USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0      ,YT9
+USE YOMGMV   , ONLY : NDIMGMV, NDIMGMVS, YT0, YT9
 USE YOM_YGFL , ONLY : YGFL
 
 !     ------------------------------------------------------------------

@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 # this is a script to enable the test suite to check whether
 # a data file exists or not, from within the Makefiles in the Test dir

@@ -19,13 +19,17 @@ REAL(KIND=JPRB), DIMENSION(59) :: TREF
 
 INTEGER(KIND=JPIM), DIMENSION(224) :: NGM
 INTEGER(KIND=JPIM), DIMENSION(14)  :: NGC, NGS
-! Use for 112 g-points
-INTEGER(KIND=JPIM), DIMENSION(112) :: NGBSW, NGN
-! Use for 224 g-points
-!INTEGER(KIND=JPIM), DIMENSION(224) :: NGBSW, NGN
 
 REAL(KIND=JPRB), DIMENSION(16)  :: WT, WTSM
 REAL(KIND=JPRB), DIMENSION(224) :: RWGT
+
+
+! Use for 56 g-points
+!INTEGER(KIND=JPIM), DIMENSION(56) :: NGBSW, NGN
+! Use for 112 g-points
+!INTEGER(KIND=JPIM), DIMENSION(112) :: NGBSW, NGN
+! Use for 224 g-points
+!INTEGER(KIND=JPIM), DIMENSION(224) :: NGBSW, NGN
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM SW RADIATION **
@@ -38,7 +42,7 @@ REAL(KIND=JPRB), DIMENSION(224) :: RWGT
 !  NG     : INTEGER : Number of k-coefficients in spectral intervals
 !  NSPA   : INTEGER :
 !  NSPB   : INTEGER :
-! NMPSRTM : INTEGER : MAAPING INDICES FOR 6-SPECTRAL INT. SURFACE ALBEDO 
+! NMPSRTM : INTEGER : MAPPING INDICES FOR 6-SPECTRAL INT. SURFACE ALBEDO 
 ! WAVENUM1: REAL    : Lower wavenumber spectral limit
 ! WAVENUM2: REAL    : Higher wavenumber spectral limit
 ! DELWAVE : REAL    : Spectral interval width
@@ -49,12 +53,14 @@ REAL(KIND=JPRB), DIMENSION(224) :: RWGT
 !  NGS    : INTEGER : The cumulative sum of new g-points for each band
 !  NGM    : INTEGER : The index of each new g-point relative to the
 !                     original 16 g-points for each band.
-!  NGN    : INTEGER : The number of original g-points that are combined 
-!                     to make each new g-point in each band.
-!  NGB    : INTEGER : The band index for each new g-point.
+!
 !  WT     : REAL    : RRTM weights for 16 g-points.
 !  WTSUM  : REAL    : Sum of the weights
-!  RWGT   : REAL    : 
+!  RWGT   : REAL    :
+! 
+!  NGN    : INTEGER : The number of original g-points that are combined 
+!                     to make each new g-point in each band.
+!  NGBSW  : INTEGER : The band index for each new g-point.
 !     -----------------------------------------------------------------
 END MODULE YOESRTWN
 

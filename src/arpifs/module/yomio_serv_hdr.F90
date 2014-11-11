@@ -7,56 +7,139 @@ MODULE YOMIO_SERV_HDR
 !      Philippe Marguinaud  *METEO-FRANCE*
 !      Original : 01-01-2011
 
-USE PARKIND1, ONLY : JPIM, JPIB
+!      Modifications :
+!      P.Marguinaud : 11-09-2012 : Refactor using IOFLDDESC_MOD
+!      P.Marguinaud : 10-10-2013 : Freeze & thaw routines
+
+USE PARKIND1, ONLY : JPIM, JPRB
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_HDR_TYPE_NON = 0, &
                                & NIO_SERV_HDR_TYPE_FLD = 1, &
-                               & NIO_SERV_HDR_TYPE_STO = 2
+                               & NIO_SERV_HDR_TYPE_STO = 2, &
+                               & NIO_SERV_HDR_TYPE_CLO = 3
 
-INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_HDR_IDOM_FPA = 99, & ! All Fullpos domains
-                               & NIO_SERV_HDR_IDOM_MDL = 0     ! Model domain
+INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_HDR_IDOM_FPA = 99, & ! All Fullpos domains (full)
+                               & NIO_SERV_HDR_IDOM_MDL = 0     ! Model domain (full)
 
 !                                                      12345678
 CHARACTER(LEN=8),   PARAMETER :: CIO_SERV_HDR_MAGIC = "IO_SERV_"
 
+TYPE IO_SERV_HDR1
+  SEQUENCE
+  CHARACTER(LEN=8)   :: CMAGIC = CIO_SERV_HDR_MAGIC !  Magic string
+! Field specific
+! General
+  INTEGER(KIND=JPIM) :: NTYPE = -1_JPIM             !  NIO_SERV_HDR_TYPE_FLD (field) 
+                                                    !  NIO_SERV_HDR_TYPE_STO (stop)
+                                                    !  NIO_SERV_HDR_TYPE_CLO (close)
+  INTEGER(KIND=JPIM) :: ISTEP                       !  Model step
+  INTEGER(KIND=JPIM) :: IDATEF (22)                 !  Date
+  INTEGER(KIND=JPIM) :: IDOM    = 0                 !  Domain, 0=model, 99=Fullpos domains
+  INTEGER(KIND=JPIM) :: IHH     = 0                 !  Hour   (for output file)
+  INTEGER(KIND=JPIM) :: IMM     = 0                 !  Minute (for output file)
+  INTEGER(KIND=JPIM) :: ISS     = 0                 !  Second (for output file)
+END TYPE IO_SERV_HDR1
 
+TYPE IO_SERV_HDR2
+  SEQUENCE
+  CHARACTER(LEN=8)   :: CMAGIC    = CIO_SERV_HDR_MAGIC !  Magic string
+  INTEGER(KIND=JPIM) :: NFLDS     =  0_JPIM            !  Number of fields to be send
+  INTEGER(KIND=JPIM) :: NSIZEG    =  0_JPIM            !  Global field size
+  INTEGER(KIND=JPIM) :: NSIZEL    =  0_JPIM            !  Local field size
+  INTEGER(KIND=JPIM) :: MYSETW    =  0_JPIM            !  YOMMP
+  INTEGER(KIND=JPIM) :: MYSETV    =  0_JPIM            !  YOMMP
+  INTEGER(KIND=JPIM) :: MYPROC    =  0_JPIM            !  YOMMP
+  INTEGER(KIND=JPIM) :: MYSETA    =  0_JPIM            !  YOMMP
+  INTEGER(KIND=JPIM) :: MYSETB    =  0_JPIM            !  YOMMP
+  INTEGER(KIND=JPIM) :: IHASFLDSC =  0_JPIM            !  Field headers present
+  INTEGER(KIND=JPIM) :: ISSPEC    =  0_JPIM            !  Spectral field
+  INTEGER(KIND=JPIM) :: ITAG      =  0_JPIM            !  Tag
+  INTEGER(KIND=JPIM) :: NPETOT    =  0_JPIM            !  Number of processing elements involved
+                                                       !  to create this field
+  INTEGER(KIND=JPIM) :: NPELOC    =  0_JPIM            !  Rank of processing element
+  INTEGER(KIND=JPIM) :: ISPARE    =  0_JPIM
+END TYPE IO_SERV_HDR2
 
 ! Derived type size must be a multiple of 8 bytes, so that
 ! it can be TRANSFERed into double precision arrays
-TYPE IO_SERV_HDR
+TYPE IO_SERV_HDRF
   SEQUENCE
-  CHARACTER(LEN=8)   :: CMAGIC = CIO_SERV_HDR_MAGIC !   8 ! Magic string
-  INTEGER(KIND=JPIM) :: NTYPE = -1_JPIM             !  12 ! NIO_SERV_HDR_TYPE_FLD (field) 
-                                                    !    or NIO_SERV_HDR_TYPE_STO (stop)
-  INTEGER(KIND=JPIM) :: NFLDS = -1_JPIM             !  16 ! Number of fields to be send
-  INTEGER(KIND=JPIM) :: NHDSZ = -1_JPIM             !  20 ! Header size
-  INTEGER(KIND=JPIM) :: NFLSZ = -1_JPIM             !  24 ! Field size
-  CHARACTER(LEN=4)   :: CPREF = "XXXX"              !  28 ! Field prefix
-  CHARACTER(LEN=16)  :: CSUFF = "XXXXXXXXXXXXXXXX"  !  44 ! Field suffix
-  INTEGER(KIND=JPIM) :: NLEVL = -1_JPIM             !  48 ! Field level
-! field specific
-  LOGICAL            :: LSPEC = .FALSE.             !  52 ! Spectral field
-  LOGICAL            :: LGEOP = .FALSE.             !  56 ! Geopotential
-  INTEGER(KIND=JPIM) :: NSIZPK = -1_JPIM            !  60 ! Packed field size
-  INTEGER(KIND=JPIM) :: NNBPDG = -1_JPIM            !  64 ! Bits used for packing
-  LOGICAL            :: LNBPDG = .FALSE.            !  68 ! Pack?
-  INTEGER(KIND=JPIM) :: NGRIBL = -1                 !  72 ! Grib level
+  TYPE (IO_SERV_HDR1) :: YH1
+  TYPE (IOFLDDESC)    :: YFLDSC
+END TYPE IO_SERV_HDRF
 
-  INTEGER(KIND=JPIM) :: ISTEP                       !  76 ! Model step
-  INTEGER(KIND=JPIM) :: IDATEF (11)                 ! 120 ! Date
-  INTEGER(KIND=JPIM) :: IDOM    = 0                 ! 124 ! Domain, 0=model, 1=Fullpos first domain, etc...
-  INTEGER(KIND=JPIB) :: IFPMASK = 0                 ! 132 ! Fullpos mask
-  INTEGER(KIND=JPIM) :: IHH     = 0                 ! 136 ! Hour   (for output file)
-  INTEGER(KIND=JPIM) :: IMM     = 0                 ! 140 ! Minute (for output file)
-  INTEGER(KIND=JPIM) :: ISPARE
-END TYPE IO_SERV_HDR
+TYPE IO_SERV_HDRG
+  SEQUENCE
+  TYPE (IO_SERV_HDR1) :: YH1
+  TYPE (IO_SERV_HDR2) :: YH2
+  INTEGER(KIND=JPIM)  :: IPAD      =  0_JPIM        !  Skip words after header
+  INTEGER(KIND=JPIM)  :: ISPARE    =  0_JPIM
+END TYPE IO_SERV_HDRG
 
-INTEGER(KIND=JPIM) :: NIO_SERV_HDR_SIZE = 0
+INTEGER(KIND=JPIM) :: NIO_SERV_HDRF_SIZE = 0, &
+                    & NIO_SERV_HDRG_SIZE = 0, &
+                    & NIO_SERV_HDR1_SIZE = 0, &
+                    & NIO_SERV_HDR2_SIZE = 0
 
 SAVE
 
+CONTAINS
+
+#define LHOOK .FALSE.
+REAL (KIND=JPRB) FUNCTION IO_SERV_FREEZE_HDRF (YDHF)
+DIMENSION :: IO_SERV_FREEZE_HDRF (NIO_SERV_HDRF_SIZE)
+TYPE (IO_SERV_HDRF), INTENT (IN) :: YDHF
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK ('YOMIO_SERV_HDR:IO_SERV_FREEZE_HDRF',0,ZHOOK_HANDLE)
+IO_SERV_FREEZE_HDRF = TRANSFER (YDHF, IO_SERV_FREEZE_HDRF)
+IF (LHOOK) CALL DR_HOOK ('YOMIO_SERV_HDR:IO_SERV_FREEZE_HDRF',1,ZHOOK_HANDLE)
+END FUNCTION IO_SERV_FREEZE_HDRF
+
+TYPE (IO_SERV_HDRF) FUNCTION IO_SERV_THAW_HDRF (P)
+REAL (KIND=JPRB), INTENT (IN) :: P (NIO_SERV_HDRF_SIZE)
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK ('YOMIO_SERV_HDR:IO_SERV_THAW_HDRF',0,ZHOOK_HANDLE)
+IO_SERV_THAW_HDRF = TRANSFER (P, IO_SERV_THAW_HDRF)
+IF (LHOOK) CALL DR_HOOK ('YOMIO_SERV_HDR:IO_SERV_THAW_HDRF',1,ZHOOK_HANDLE)
+END FUNCTION IO_SERV_THAW_HDRF
+
+REAL (KIND=JPRB) FUNCTION IO_SERV_FREEZE_HDRG (YDHG)
+DIMENSION :: IO_SERV_FREEZE_HDRG (NIO_SERV_HDRG_SIZE)
+TYPE (IO_SERV_HDRG), INTENT (IN) :: YDHG
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK ('YOMIO_SERV_HDR:IO_SERV_FREEZE_HDRG',0,ZHOOK_HANDLE)
+IO_SERV_FREEZE_HDRG = TRANSFER (YDHG, IO_SERV_FREEZE_HDRG)
+IF (LHOOK) CALL DR_HOOK ('YOMIO_SERV_HDR:IO_SERV_FREEZE_HDRG',1,ZHOOK_HANDLE)
+END FUNCTION IO_SERV_FREEZE_HDRG
+
+TYPE (IO_SERV_HDRG) FUNCTION IO_SERV_THAW_HDRG (P)
+REAL (KIND=JPRB), INTENT (IN) :: P (NIO_SERV_HDRG_SIZE)
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK ('YOMIO_SERV_HDR:IO_SERV_THAW_HDRG',0,ZHOOK_HANDLE)
+IO_SERV_THAW_HDRG = TRANSFER (P, IO_SERV_THAW_HDRG)
+IF (LHOOK) CALL DR_HOOK ('YOMIO_SERV_HDR:IO_SERV_THAW_HDRG',1,ZHOOK_HANDLE)
+END FUNCTION IO_SERV_THAW_HDRG
+
+REAL (KIND=JPRB) FUNCTION IO_SERV_FREEZE_HDR1 (YDH1)
+DIMENSION :: IO_SERV_FREEZE_HDR1 (NIO_SERV_HDR1_SIZE)
+TYPE (IO_SERV_HDR1), INTENT (IN) :: YDH1
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK ('YOMIO_SERV_HDR:IO_SERV_FREEZE_HDR1',0,ZHOOK_HANDLE)
+IO_SERV_FREEZE_HDR1 = TRANSFER (YDH1, IO_SERV_FREEZE_HDR1)
+IF (LHOOK) CALL DR_HOOK ('YOMIO_SERV_HDR:IO_SERV_FREEZE_HDR1',1,ZHOOK_HANDLE)
+END FUNCTION IO_SERV_FREEZE_HDR1
+
+TYPE (IO_SERV_HDR1) FUNCTION IO_SERV_THAW_HDR1 (P)
+REAL (KIND=JPRB), INTENT (IN) :: P (NIO_SERV_HDR1_SIZE)
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK ('YOMIO_SERV_HDR:IO_SERV_THAW_HDR1',0,ZHOOK_HANDLE)
+IO_SERV_THAW_HDR1 = TRANSFER (P, IO_SERV_THAW_HDR1)
+IF (LHOOK) CALL DR_HOOK ('YOMIO_SERV_HDR:IO_SERV_THAW_HDR1',1,ZHOOK_HANDLE)
+END FUNCTION IO_SERV_THAW_HDR1
+#undef LHOOK
+
 END MODULE YOMIO_SERV_HDR
-
-

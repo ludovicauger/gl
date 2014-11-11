@@ -99,7 +99,7 @@ TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 #include "p_4_sort.intfb.h"
 #include "setran.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 
@@ -226,4 +226,7 @@ DEALLOCATE(IRAND)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('THIN_RED_PRESORT',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE THIN_RED_PRESORT

@@ -83,19 +83,19 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 !
-CHARACTER(LEN=*),     INTENT(IN)   :: HC1DRY  ! C1 for dry soil formulation
+ CHARACTER(LEN=*),     INTENT(IN)   :: HC1DRY  ! C1 for dry soil formulation
 !                                             ! 'DEF' Default: Giard and Bazile
 !                                             ! 'GB93' Giordani 1993, Braud 1993
 !                                             ! (discontinuous at WILT)
 !
-CHARACTER(LEN=*),     INTENT(IN)   :: HSCOND  ! thermal conductivity formulation
+ CHARACTER(LEN=*),     INTENT(IN)   :: HSCOND  ! thermal conductivity formulation
 !                                             ! 'NP89':  Noilhan and Planton 
 !                                             !  (1989: McCumber-Pielke (1981) and
 !                                             !  Clapp and Hornberger (1978))
 !                                             ! 'PL98' Method of Johansen (1975) as
 !                                             ! presented by Peters-Lidard (JAS: 1998)
 !
-CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
+ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
 !                                               !         (Douville et al. 1995)
 !                                               ! '3-L' = 3-L snow scheme (option)
 !                                               !         (Boone and Etchevers 2000)
@@ -155,7 +155,7 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PCS, PFROZEN1
 !                                      PFROZEN1   = fraction of ice in superficial
 !                                               soil
 !
-CHARACTER(LEN=*),     INTENT(IN)  :: HKSAT      ! soil hydraulic profil option
+ CHARACTER(LEN=*),     INTENT(IN)  :: HKSAT      ! soil hydraulic profil option
 !                                               ! 'DEF'  = ISBA homogenous soil
 !                                               ! 'SGH'  = ksat exponential decay
 !
@@ -517,7 +517,7 @@ ENDIF
 !               --------------
 ! Including vertical diffusion limiting factor for surface soil ice:
 !
-IF(HKSAT=='SGH')THEN
+IF(HKSAT=='SGH' .OR. HKSAT=='EXP')THEN
 !
 ! Adjusted root-zone soil water content
 !

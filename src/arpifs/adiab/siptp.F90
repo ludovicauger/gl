@@ -54,11 +54,10 @@ SUBROUTINE SIPTP(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !      K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCST   , ONLY : RD, RCPD, RCVD
 USE YOMDYN   , ONLY : SITR
 
 !     ------------------------------------------------------------------

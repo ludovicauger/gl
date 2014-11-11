@@ -23,6 +23,8 @@ REAL(KIND=JPRB) :: RFCAER, RMUZUV
 !     -----------------------------------------------------------------
 ! NRADUV : INTEGER : number of UV intervals describing the 280-400 nm part of 
 !                    the spectrum (depends on spectral resolution)
+! NUV    : INTEGER : number of UV intervals describing the 280-400 nm part of 
+!                    the spectrum (depends on spectral resolution)
 ! NUVTIM : INTEGER : maximum length of time within a forecast during which 
 !                    the UV processor is called
 ! JPUV   : INTEGER : array for mapping the UV spectral indices onto the standard SW 

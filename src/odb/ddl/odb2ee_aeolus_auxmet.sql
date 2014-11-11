@@ -1,7 +1,6 @@
 CREATE VIEW odb2ee_aeolus_auxmet AS
     SELECT seqno@hdr,
-lat@hdr, lon@hdr,
-lat@aeolus_auxmet, lon@aeolus_auxmet, lev@aeolus_auxmet,
+lat@hdr, lon@hdr, lev@aeolus_auxmet,
 ptop@aeolus_auxmet, pnom@aeolus_auxmet, ztop@aeolus_auxmet, znom@aeolus_auxmet, 
 u@aeolus_auxmet, v@aeolus_auxmet, 
 t@aeolus_auxmet, rh@aeolus_auxmet, 

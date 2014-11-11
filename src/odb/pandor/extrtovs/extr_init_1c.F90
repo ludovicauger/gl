@@ -114,6 +114,9 @@ implicit none
   IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_1',1,ZHOOK_HANDLE)
 
 return
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE extr_init_1c_1
 
 !#####################################################################
@@ -176,6 +179,9 @@ implicit none
  1020 format(' Extraction of satellite ',I3,', ',I6,' reports')
 
 return
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE extr_init_1c_2
 
 !#####################################################################
@@ -192,6 +198,8 @@ USE PARKIND1, ONLY : JPRB
 USE EXTR_MODULE_1C, ONLY : RMDI
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+  IMPLICIT NONE
+  INTEGER :: KNBMOCMA,KVALSUTI
   REAL ROBUTI(KNBMOCMA,KVALSUTI)
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

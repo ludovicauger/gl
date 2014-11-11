@@ -1,4 +1,5 @@
-SUBROUTINE EGATH_SPEC(PSPECG,KFGATHG,KTO,KVSET,KRESOL,PSPEC,LDIM1_IS_FLD)
+INTERFACE
+SUBROUTINE EGATH_SPEC(PSPECG,KFGATHG,KTO,KVSET,KRESOL,PSPEC,LDIM1_IS_FLD,KSMAX,KMSMAX,LDZA0IP)
 
 !**** *EGATH_SPEC* - Gather global spectral array from processors
 
@@ -19,12 +20,12 @@ SUBROUTINE EGATH_SPEC(PSPECG,KFGATHG,KTO,KVSET,KRESOL,PSPEC,LDIM1_IS_FLD)
 !     KRESOL      - resolution tag  which is required ,default is the
 !                   first defined resulution (input)
 !     PSPEC(:,:)  - Local spectral array
-!     LDIM1_IS_FLD - IF TRUE FIRST DIMENSION OF PSCPEC AND PSPECG IS THE FIELD DIMENSION (.T.)
+!     LDIM1_IS_FLD - If TRUE first dimension of PSCPEC and PSPECG is the field dimension [.T.]
 !
 !     Method.
 !     -------
 
-!     Externals.  ESET_RESOL   - set resolution
+!     Externals.  SET_RESOL   - set resolution
 !     ----------  EGATH_SPEC_CONTROL - control routine
 
 !     Author.
@@ -34,10 +35,11 @@ SUBROUTINE EGATH_SPEC(PSPECG,KFGATHG,KTO,KVSET,KRESOL,PSPEC,LDIM1_IS_FLD)
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
-!        R. Hamdi   Feb. 2006 Phasing CY31
 
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
 
 IMPLICIT NONE
 
@@ -49,9 +51,14 @@ INTEGER(KIND=JPIM)          , INTENT(IN)  :: KTO(:)
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KVSET(:)
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KRESOL
 REAL(KIND=JPRB)    ,OPTIONAL, INTENT(IN)  :: PSPEC(:,:)
-LOGICAL            ,OPTIONAL, INTENT(IN)  :: LDIM1_IS_FLD	
+LOGICAL            ,OPTIONAL, INTENT(IN)  :: LDIM1_IS_FLD
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KSMAX
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KMSMAX
+LOGICAL            ,OPTIONAL, INTENT(IN)  :: LDZA0IP
 
 
 !     ------------------------------------------------------------------
 
 END SUBROUTINE EGATH_SPEC
+
+END INTERFACE

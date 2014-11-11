@@ -51,14 +51,11 @@ SUBROUTINE SRTM_VRTQDR &
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE PARSRTM  , ONLY : JPGPT 
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOESRTM  , ONLY : JPGPT 
+USE YOMDIMV  , ONLY : NFLEVG
 !USE YOESWN   , ONLY : NDBUG
-
-USE YOMDIM , ONLY : NFLEVG
 
 IMPLICIT NONE
 

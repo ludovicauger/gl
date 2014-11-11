@@ -22,14 +22,14 @@ SUBROUTINE GEMS_TEND( KIDIA, KFDIA, KLEV, KLON, PTENGFL, PTENC)
 
 !     Modifications :
 !    ----------------
-
+!        A. Inness     28-Mar-2012  Changes for CHEM fields
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOM_YGFL , ONLY : NAERO, NGRG, &
- & YGHG, NGHG, YTRAC , NTRAC, YGFL, YGRG, YAERO
+USE YOM_YGFL , ONLY : NAERO, NGRG, NCHEM, &
+ & YGHG, NGHG, YTRAC , NTRAC, YGFL, YGRG, YAERO, YCHEM
 
 IMPLICIT NONE
 
@@ -86,6 +86,15 @@ DO JEXT=1,NAERO
     ENDDO
   ENDDO
 ENDDO
+DO JEXT=1,NCHEM
+  ITRC=ITRC+1 
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      PTENGFL(JL,JK,YCHEM(JEXT)%MP1)=PTENC(JL,JK,ITRC)
+    ENDDO
+  ENDDO
+ENDDO
+
 
 
 !-----------------------------------------------------------------------

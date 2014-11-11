@@ -9,7 +9,7 @@
     J. de Kloe  29-Apr-2007 initial version
 ==========================================================================-->
 
-<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2C_01.50">
+<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2C_02.00">
   <Fixed_Header>
     <File_Name>AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0001</File_Name>
     <File_Description>Level 2C Product</File_Description>
@@ -101,8 +101,6 @@
       <Num_Clear_Rayleigh_Profiles>1</Num_Clear_Rayleigh_Profiles>
       <Num_Cloud_Mie_Profiles>1</Num_Cloud_Mie_Profiles>
       <Num_Cloud_Rayleigh_Profiles>1</Num_Cloud_Rayleigh_Profiles>
-      <Num_Mie_Prof_Warm_Pulses>0</Num_Mie_Prof_Warm_Pulses>
-      <Num_Rayleigh_Prof_Warm_Pulses>0</Num_Rayleigh_Prof_Warm_Pulses>
       <Num_Profiles_Surface_Mie>0</Num_Profiles_Surface_Mie>
       <Num_Profiles_Surface_Ray>0</Num_Profiles_Surface_Ray>
       <Num_Valid_Obs_Prof_L1B_Mie>0</Num_Valid_Obs_Prof_L1B_Mie>

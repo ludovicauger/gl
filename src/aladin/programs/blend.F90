@@ -120,9 +120,7 @@ NAMELIST/NAMBLEND/ CLFNAME,Z_NSIGN, &
  & L_HYDRO,L_NH,L_Q,L_LOPEZ,L_AROME,L_TKE,L_3MT,L_NOCHKDAT
 
 !-----------------------------------------------------------------------------
-INTERFACE
 #include "echien.h"
-END INTERFACE
 #include "abor1.intfb.h"
 #include "updcal.intfb.h"
 #include "posnam.intfb.h"

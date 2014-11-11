@@ -135,7 +135,7 @@ LOGICAL :: LLWAG1(KMXWAG,KMXSELG), LLWAG2(KMXWAG)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "qabitu.h"
+#include "qabitu.func.h"
 #include "openmp_obs.h"
 
 !--------------------------------------------------------------------
@@ -397,4 +397,7 @@ ENDDO ! KH
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASPIA',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CASPIA

@@ -16,10 +16,6 @@
 # General settings and compiler options
 include  ../../Makeoptions
 
-# Settings for the Tests (defines the OSTYPE and the diff command)
-# no longer used
-#include  ../TestMakeoptions
-
 # directory to inspect
 DATADIR     = ../../input_rpt/
 

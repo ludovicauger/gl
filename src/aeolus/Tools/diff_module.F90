@@ -1,65 +1,67 @@
 module diff_module
   !  #[ documentation
-  !     a collection of routines used by the difftool command
-  !     
-  !     written by: J. de Kloe, KNMI
+  ! a collection of routines used by the difftool command
+  !  
+  ! written by: J. de Kloe, KNMI
   !
-  !     Modifications:
-  !     12-May-2006 D. Tan      Null use of ParKind1 module
-  !     18-Jul-2006 J. de Kloe  added reporting of linenumbers
-  !     11-Aug-2006 J. de Kloe  repaired a memory leak
-  !     17-Aug-2006 P. Poli     changed linenumbers* from pointers to arrays
-  !     15-Sep-2006 J. de Kloe  change text in error in case file cannot
-  !                             bee opened.
-  !     11-Dec-2006 J. de Kloe  added -i1/--ifort1  -i2/--ifort2 switches
-  !     12-Dec-2006 J. de Kloe  implemented exception for empty files
-  !     19-Feb-2007 J. de Kloe  using error_diff_tool_syntax_error imported
-  !                             from the errorhandler now.
-  !     19-Feb-2007 J. de Kloe  added a note on a newly found known problem
-  !     18-Apr-2007 J. de Kloe  added use of Compiler_Features
-  !     01-Jun-2007 J. de Kloe  fixed a small bug in the linenumber print
-  !     03-Aug-2007 J. de Kloe  fixed a bug due to the double call to 
-  !                             compare_words, which failed when one of the
-  !                             words was a REALACC/ENDREALACC command
-  !                             and the other was not.
-  !     19-Oct-2007 J. de Kloe  added several nullify statements to
-  !                             suppress g95 warnings
-  !     16-Jan-2008 J. de Kloe  phase out integer kind i_ 
-  !     26-Feb-2008 P. Poli     add --necsx1 switch
-  !     03-Oct-2008 J. de Kloe  removed -i1/--ifort1  -i2/--ifort2 switches
-  !                             and replaced by more generic code
-  !     08-Oct-2008 J. de Kloe  Added reading of a second longlines testfile
-  !                             needed to catch linebreaking on SUNOS
-  !     12-Dec-2008 J. de Kloe  remove an unused variable
-  !     13-Feb-2009 J. de Kloe  fix the bug that reals where not recognised
-  !                             when they ended at the line breaking pos 
-  !                             (typically the 80th char on a line for the SUN)
-  !                             also make the determine_is_real() function a 
-  !                             bit more generic.
-  !     13-Feb-2009 J. de Kloe  removed the NECSX exception, since the output
-  !                             of reals with missing exponent indicater 'E' 
-  !                             or 'D' occurs for more compilers (at least 
-  !                             also g95, see also the remarks in the 
-  !                             normalise_real() subroutine.
-  !     22-Jul-2009 J. de Kloe  added the REALABSACC/ENDREALABSACC
-  !                             pair of commands
-  !     04-Aug-2009 J. de Kloe  add a safetycheck on some special characters
-  !     14-Aug-2009 J. de Kloe  fix typos in 2 error messages
-  !     05-Aug-2010 J. de Kloe  added DIFFTOOLIGNORE/DIFFTOOLENDIGNORE commands
-  !     06-Aug-2010 J. de Kloe  added a check to make sure the DIFFTOOLIGNORE
-  !                             command to start an ignore block is present
-  !                             in both files.
-  !     06-Dec-2010 J. de Kloe  implemented the escape_commands() function
-  !                             to prevent commands like REALACC to appear
-  !                             in error messages (needed to be able to test
-  !                             our testoutputs with this same difftool!)
-  !     06-Dec-2010 J. de Kloe  implemented a fix for a bug that only occurred
-  !                             at very special occasions when 
-  !                             handle_broken_lines was active, and when a
-  !                             line ended exactly at character 80 AND the
-  !                             next line had no leading space (so the 1st line
-  !                             used a default write and ended at column 80,
-  !                             and the 2nd line used a formatted write....).
+  ! Modifications:
+  !  12-May-2006 D. Tan      Null use of ParKind1 module
+  !  18-Jul-2006 J. de Kloe  added reporting of linenumbers
+  !  11-Aug-2006 J. de Kloe  repaired a memory leak
+  !  17-Aug-2006 P. Poli     changed linenumbers* from pointers to arrays
+  !  15-Sep-2006 J. de Kloe  change text in error in case file cannot
+  !                          bee opened.
+  !  11-Dec-2006 J. de Kloe  added -i1/--ifort1  -i2/--ifort2 switches
+  !  12-Dec-2006 J. de Kloe  implemented exception for empty files
+  !  19-Feb-2007 J. de Kloe  using error_diff_tool_syntax_error imported
+  !                          from the errorhandler now.
+  !  19-Feb-2007 J. de Kloe  added a note on a newly found known problem
+  !  18-Apr-2007 J. de Kloe  added use of Compiler_Features
+  !  01-Jun-2007 J. de Kloe  fixed a small bug in the linenumber print
+  !  03-Aug-2007 J. de Kloe  fixed a bug due to the double call to 
+  !                          compare_words, which failed when one of the
+  !                          words was a REALACC/ENDREALACC command
+  !                          and the other was not.
+  !  19-Oct-2007 J. de Kloe  added several nullify statements to
+  !                          suppress g95 warnings
+  !  16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  !  26-Feb-2008 P. Poli     add --necsx1 switch
+  !  03-Oct-2008 J. de Kloe  removed -i1/--ifort1  -i2/--ifort2 switches
+  !                          and replaced by more generic code
+  !  08-Oct-2008 J. de Kloe  Added reading of a second longlines testfile
+  !                          needed to catch linebreaking on SUNOS
+  !  12-Dec-2008 J. de Kloe  remove an unused variable
+  !  13-Feb-2009 J. de Kloe  fix the bug that reals where not recognised
+  !                          when they ended at the line breaking pos 
+  !                          (typically the 80th char on a line for the SUN)
+  !                          also make the determine_is_real() function a 
+  !                          bit more generic.
+  !  13-Feb-2009 J. de Kloe  removed the NECSX exception, since the output
+  !                          of reals with missing exponent indicater 'E' 
+  !                          or 'D' occurs for more compilers (at least 
+  !                          also g95, see also the remarks in the 
+  !                          normalise_real() subroutine.
+  !  22-Jul-2009 J. de Kloe  added the REALABSACC/ENDREALABSACC
+  !                          pair of commands
+  !  04-Aug-2009 J. de Kloe  add a safetycheck on some special characters
+  !  14-Aug-2009 J. de Kloe  fix typos in 2 error messages
+  !  05-Aug-2010 J. de Kloe  added DIFFTOOLIGNORE/DIFFTOOLENDIGNORE commands
+  !  06-Aug-2010 J. de Kloe  added a check to make sure the DIFFTOOLIGNORE
+  !                          command to start an ignore block is present
+  !                          in both files.
+  !  06-Dec-2010 J. de Kloe  implemented the escape_commands() function
+  !                          to prevent commands like REALACC to appear
+  !                          in error messages (needed to be able to test
+  !                          our testoutputs with this same difftool!)
+  !  06-Dec-2010 J. de Kloe  implemented a fix for a bug that only occurred
+  !                          at very special occasions when 
+  !                          handle_broken_lines was active, and when a
+  !                          line ended exactly at character 80 AND the
+  !                          next line had no leading space (so the 1st line
+  !                          used a default write and ended at column 80,
+  !                          and the 2nd line used a formatted write....).
+  !  02-May-2011 J. de Kloe  fix a subtle problem during reconstruction of
+  !                          broken words that surfaced on the sun machine
   !
   !  #]
   !  #[ known problems:
@@ -87,7 +89,7 @@ module diff_module
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE ErrorHandler, only: no_error, program_abort, error_cmdline_options, &
+  USE ErrorHandler, only: no_error, error_cmdline_options, &
                           error_reading_file, error_opening_file, &
                           error_writing_file, &
                           error_programming, error_allocate, &
@@ -728,8 +730,8 @@ contains
           ! to enable glueing the words together later
           !
           ! use the property that default formatted text output always
-          ! starts with a space, and is truncated at the 80th character
-          ! when compiling with ifort.....
+          ! starts with a space, and is truncated at for example the 80th
+          ! character when compiling with ifort.....
 
           IF (buffer1(i) .eq. newline) THEN
              line_end =i
@@ -778,13 +780,8 @@ contains
        IF (buffer2(i) .eq. newline) linecount2 = linecount2 + 1
 
        IF (handle_broken_lines) THEN
-          ! exception for lines broken at the 80th character for example
-          ! by ifort compiled executables. Leave the newline in for this case
-          ! to enable glueing the words together later
-          !
-          ! use the property that default formatted text output always
-          ! starts with a space, and is truncated at the 80th character
-          ! when compiling with ifort....
+          ! exception for broken lines for buffer 2
+          ! (see explanation above for buffer 1)
 
           IF (buffer2(i) .eq. newline) THEN
              line_end =i
@@ -850,7 +847,12 @@ contains
                           chararray2string(word2),&
                           words_differ, keep_word1, keep_word2, &
                           error_flag,silent=.true.)
-       IF (error_flag .ne. no_error) return
+       IF (error_flag .ne. no_error) THEN
+          print *,'the problem occurred at:'
+          print *,'buffer 1, line:',linenumbers1(current_pos_buffer1)
+          print *,'buffer 2, line:',linenumbers2(current_pos_buffer2)
+          return
+       END IF
 
        !IF (words_differ) THEN
        !   print *,words_differ,handle_broken_lines,&
@@ -1130,6 +1132,7 @@ contains
     real(r8_), save   :: allowed_abs_diff
 
     integer           :: n, n1, n2, nc
+    integer           :: n1_corrected, n2_corrected
     character(len=20) :: command
     logical           :: do_not_switch_mode
     logical           :: is_real_word1, is_real_word2
@@ -1160,8 +1163,30 @@ contains
     if (present(dont_switch_mode)) &
          do_not_switch_mode = dont_switch_mode
 
-    command = word1_input
-    n = len_trim(word1_input)
+    ! take into account the possibility that a newline character
+    ! is glued to the end of the word (which is used as a signal
+    ! when the handle-broken-lines switch is active)
+    n1_corrected = len_trim(word1_input)
+    if (n1_corrected .gt. 1) then
+       if (word1_input(n1_corrected:n1_corrected) .eq. newline) then
+          !print *,'n1_corrected=',n1_corrected,&
+          !        ' word1_input = ['//word1_input//"]"
+          n1_corrected = n1_corrected - 1
+       end if
+    end if
+
+    n2_corrected = len_trim(word2_input)
+    if (n2_corrected .gt. 1) then
+       if (word2_input(n2_corrected:n2_corrected) .eq. newline) then
+          !print *,'n2_corrected=',n2_corrected,&
+          !        ' word2_input = ['//word2_input//"]"
+          n2_corrected = n2_corrected - 1
+       end if
+    end if
+
+    n = n1_corrected
+    command = word1_input(1:n)
+
     nc = len(realacc_command_start)
     IF (n .ge. nc) THEN
        IF (word1_input(1:nc) .eq. realacc_command_start) &
@@ -1253,7 +1278,7 @@ contains
              ! finally check to verify that there is no junk glued to
              ! the end of the ENDREALACC command (which is not permitted!)
              nc = len(realacc_command_end)
-             if (len_trim(word1_input) .gt. nc) then
+             if (n .gt. nc) then
                 print *,"Found unexpected junk following the "//&
                      trim(escape_commands(realacc_command_end))//" command!"
                 print *,"This is not allowed."
@@ -1287,7 +1312,7 @@ contains
              ! finally check to verify that there is no junk glued to
              ! the end of the ENDREALABSACC command (which is not permitted!)
              nc=len(realabsacc_command_end)
-             if (len_trim(word1_input) .gt. nc) then
+             if (n .gt. nc) then
                 print *,"Found unexpected junk following the "//&
                      trim(escape_commands(realabsacc_command_end))// " command!"
                 print *,"This is not allowed."
@@ -1322,7 +1347,7 @@ contains
              ! between the DIFFTOOLIGNORE/DIFFTOOLENDIGNORE markers
              ! differ for both files (which is allowed), and we need to
              ! swallow some more words before ending the ignore mode
-             n2 = len_trim(word2_input)
+             n2 = n2_corrected
              nc = len(ignore_command_end)
              IF (n2 .ge. nc) THEN
                 IF (word2_input(1:nc) .eq. ignore_command_end) THEN
@@ -1335,7 +1360,7 @@ contains
              ! the end of the DIFFTOOLENDIGNORE command 
              ! (which is not permitted!)
              nc = len(ignore_command_end)
-             if (len_trim(word1_input) .gt. nc) then
+             if (n .gt. nc) then
                 print *,"Found unexpected junk following the "//&
                      trim(escape_commands(ignore_command_end))//" command!"
                 print *,"This is not allowed."
@@ -1464,12 +1489,12 @@ contains
        file2_at_ignore_end = .false.
 
        nc = len(ignore_command_end)
-       n1 = len_trim(word1_input)
+       n1 = n
        IF (n1 .ge. nc) THEN
           IF (word1_input(1:nc) .eq. ignore_command_end) &
                file1_at_ignore_end = .true.
        END IF
-       n2 = len_trim(word2_input)
+       n2 = n2_corrected
        IF (n2 .ge. nc) THEN
           IF (word2_input(1:nc) .eq. ignore_command_end) &
                file2_at_ignore_end = .true.
@@ -1487,8 +1512,8 @@ contains
        ! of this switch in file2 will be silently ignored)
 
        nc = len(ignore_command_start)
-       !n1 = len_trim(word1_input)
-       !n2 = len_trim(word1_input)
+       !n1 = n
+       !n2 = n
        IF (n1 .ge. nc) THEN
           IF (word1_input(1:nc) .eq. ignore_command_START) THEN
              second_file_ok = .false.

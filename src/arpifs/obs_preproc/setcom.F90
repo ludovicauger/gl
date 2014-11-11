@@ -33,14 +33,20 @@ SUBROUTINE SETCOM
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCMA   , ONLY : NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXTRMCH
-USE YOMLVLY  , ONLY : NMXSTLV  ,NMXLAYER
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK , DR_HOOK
+USE YOMCMA   , ONLY : NMXTOCH, NMXATOCH, NMXSSMCH, NMXTRMCH
+USE YOMLVLY  , ONLY : NMXSTLV, NMXLAYER
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "ccsetod.intfb.h"
+#include "setcomod.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('SETCOM',0,ZHOOK_HANDLE)
 
 !*
 !-----------------------------------------------------------------------
@@ -48,16 +54,9 @@ IMPLICIT NONE
 !        1.         CMA (ODB) GENERAL COMMON VARIABLES
 !                   ----------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "ccsetod.intfb.h"
-#include "setcomod.intfb.h"
-IF (LHOOK) CALL DR_HOOK('SETCOM',0,ZHOOK_HANDLE)
-1 CONTINUE
-
 !*          1.1   SHARED VARIABLES
 
-CALL SETCOMOD(NULOUT)
+CALL SETCOMOD
 
 !*          1.2     TOVS/LEVEL-1C/GEOS CHANNELS
 

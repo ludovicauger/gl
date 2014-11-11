@@ -18,6 +18,8 @@
 #                            differing date/time stamp after each run #
 #    J. de Kloe, 04-Aug-2010 added DIFFTOOLIGNORE switches in case    #
 #                            there is some output to stderr           #
+#    J. de Kloe, 23-May-2011 add call to the new script               #
+#                            check_for_internal_compiler_error.sc     #
 #                                                                     #
 #---------------------------------------------------------------------#
 
@@ -73,6 +75,10 @@ $(TEST): $(TESTOUTPUT)
 	@-../compare_result_reals $(TESTOUTPUT).tmp \
                                   $(EXPECTEDTESTOUTPUT).tmp \
                                   $(COUNT) > $(TEST)
+	@-../../Scripts/check_for_internal_compiler_error.sc \
+                                  $(TESTINGDIR) $(EXECUTABLE) \
+                                  $(TESTOUTPUT) $(COUNT)
+
 #--------------------------------------------------------------------
 # execute the executable to be tested
 #--------------------------------------------------------------------

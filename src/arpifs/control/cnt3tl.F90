@@ -38,25 +38,20 @@ SUBROUTINE CNT3TL
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LNPROJ
-USE YOMMP    , ONLY : NUMVMO
 USE YOEPHY   , ONLY : LEPHYS
-USE YOEPHLI , ONLY  : LPHYLIN
-USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
+USE YOEPHLI  , ONLY : LPHYLIN
+USE GFL_SUBS_MOD, ONLY : DEACT_CLOUD_GFL
 
 IMPLICIT NONE
 
 LOGICAL :: LLPHYLIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "cnmitl.intfb.h"
 #include "cnt4tl.intfb.h"
 #include "csta.intfb.h"
-#include "fltmode.intfb.h"
 #include "su3yom.intfb.h"
 
 !      -----------------------------------------------------------
@@ -77,20 +72,6 @@ ENDIF
 CALL CSTA
 LLPHYLIN=LPHYLIN
 LPHYLIN=.TRUE.
-
-!      -----------------------------------------------------------
-
-!*       4.    FILTERING. 
-!              ----------
-
-!*       4.1   NORMAL MODE INITIALIZATION.
-!              ---------------------------
-
-IF (LNMIRQ) THEN
-  CALL CNMITL
-ELSEIF (LNPROJ) THEN
-  CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
-ENDIF
 
 !      -----------------------------------------------------------
 

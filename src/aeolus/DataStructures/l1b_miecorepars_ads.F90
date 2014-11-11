@@ -1,21 +1,24 @@
 module L1B_MieCorePars_ADS
   !  #[ Documentation
   !
-  !     a module to handle the L1B Mie Core Parameters Global Annotation Dataset
+  !  a module to handle the L1B Mie Core Parameters Global Annotation Dataset
   !
-  !     See also the L1BP files: 
-  !          L1bP_Draft_1/aeolus/common/PFR/src/
-  !             PFR_LevelOneBProduct???MieCoreParams???DSR.cc/.hh
+  !  See also the L1BP files: 
+  !       L1bP_Draft_1/aeolus/common/PFR/src/
+  !          PFR_LevelOneBProduct???MieCoreParams???DSR.cc/.hh
   !
-  !     for the code that defines this datablock in the L1BP
+  !  for the code that defines this datablock in the L1BP
   !
-  !     Written by J. de Kloe, KNMI 
-  !     created:     24-Jun-2010
+  !  Written by J. de Kloe, KNMI 
+  !  created:     24-Jun-2010
   !
-  !     Modifications:
-  !     18-Nov-2010 J. de Kloe  updated IODD referencing in comments
-  !                             and make some integer constants explicitely
-  !                             4 byte precision
+  !  Modifications:
+  !  18-Nov-2010 J. de Kloe  updated IODD referencing in comments
+  !                          and make some integer constants explicitely
+  !                          4 byte precision
+  !  16-May-2011 J. de Kloe  added some missing REALACC commands
+  !  16-Feb-2012 J. de kloe  simplify Get_ByteSize* functions
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -136,6 +139,8 @@ contains
     character(len=maxlen_IntAul)      :: str_IntAul
     character(len=maxlen_BoolXML)     :: str_bool
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
     call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%gaussian_width_A,&
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
@@ -148,11 +153,15 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%peak_error_threshold        = "//trim(str_FAdoxy)
 
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
     call SetIntAul_or_Missing(L1B_MieCorePars_ADS%max_num_iterations,&
                               str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%max_num_iterations          = "//trim(str_IntAul)
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
 
     call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%initial_peak_index_x0,&
                                 str_FAdoxy,error_flag)
@@ -179,11 +188,15 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%residual_error_threshold    = "//trim(str_FAdoxy)
 
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
     call SetIntAuc_or_Missing(L1B_MieCorePars_ADS%max_iterations_Lorentz_fit,&
                               str_IntAuc,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%max_iterations_Lorentz_fit  = "//trim(str_IntAuc)
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
 
     call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%FWHM_upper_threshold,&
                                 str_FAdoxy,error_flag)
@@ -225,6 +238,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%nonlinear_opt_threshold     = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     call SetIntAul_or_Missing(L1B_MieCorePars_ADS%max_iterations_nonlin_opt,&
                               str_IntAul,error_flag)
@@ -434,17 +449,15 @@ contains
     !  #]
   function GetByteSize_L1B_MieCorePars_ADS() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
-    c_bytesize = 0_IntAl
-
-    c_bytesize = c_bytesize + c_bytelen_FAdoxy*2_IntAl
-    c_bytesize = c_bytesize + c_bytelen_IntAul
-    c_bytesize = c_bytesize + c_bytelen_FAdoxy*4_IntAl
-    c_bytesize = c_bytesize + c_bytelen_IntAuc
-    c_bytesize = c_bytesize + c_bytelen_FAdoxy*6_IntAl
-    c_bytesize = c_bytesize + c_bytelen_IntAul*2_IntAl
-    c_bytesize = c_bytesize + c_bytelen_Bool
+    c_bytesize = c_bytelen_FAdoxy*2 + &
+                 c_bytelen_IntAul   + &
+                 c_bytelen_FAdoxy*4 + &
+                 c_bytelen_IntAuc   + &
+                 c_bytelen_FAdoxy*6 + &
+                 c_bytelen_IntAul*2 + &
+                 c_bytelen_Bool
 
     ! typical sizes
     ! memory size = 2*8 + 8 + 4*8 + 2 + 6*8 + 2*4 + 4 = 118

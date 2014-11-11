@@ -4,17 +4,27 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEPHY   , ONLY : LECURR   ,LE4ALB   
-USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,NCLIAER, &
+USE YOMMCC   , ONLY : NCLIMTOT ,NCLIMR   ,NCLIGC   ,NCLIAER, &
  & NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,&
- & NOACOMM  ,LMCC01_MSE,  LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
- & LMCCEC   ,LMCCIEC  ,LMCCICEIC,&
- & LMCC05   ,NFRCPL   ,LCURR    ,LGELATO
+ & NOACOMM  ,LMCC03   ,LMCC04   ,&
+ & LMCCEC   ,LMCCIEC  ,&
+ & LMCC05   ,NFRCPL   ,&
+ & LNEMOCOUP, LNEMO1WAY, NJDCR1, LNEMOLIMGET, LNEMOLIMPUT, &
+ & TEMPSEA, FRACICE, TEMPICE, ALBICE, THKICE, SNTICE, &
+ & LMCCDYNSEAICE, &
+ & TAUX_OCE, TAUY_OCE, TAUX_ICE, TAUY_ICE, &
+ & QS___OCE, QS___ICE, QNS__OCE, QNS__ICE, DQDT_ICE, &
+ & EVAP_TOT, EVAP_ICE, PRCP_LIQ, PRCP_SOL, &
+ & ZLAKE, OCEANBC, &
+ & RUNOFF, OCERUNOFF
 USE YOMCT0   , ONLY : NSTOP    ,NPRINTLEV,LALLOPR
 USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMCOM  , ONLY :  SSTMSK   ,OMLDTH   ,GTTLIN   ,SSTPRE
 USE YOM_YGFL , ONLY : NACTAERO
+USE YOMLUN   , ONLY : NULOUT
+USE YOS_SOIL , ONLY : RCIMIN
 
 !**** *SUMCCLAG* * - ROUTINE TO INITIALIZE SWITCHES FOR THE CLIMATE VERSION
 
@@ -55,7 +65,7 @@ USE YOM_YGFL , ONLY : NACTAERO
 !                                 coupled model in UPDCPL mode (LMCC05,NFRCPL)
 !      JJMorcrette, 20060605 MODIS albedo
 !      JJMorcrette, 20061026 DU, BC, OM, SU, VOL, SOA climatological fields
-!      S. Boussetta/G.Balsamo      May 2009   (Add switch for variable LAI: LELAIV)
+!      S. Boussetta/G.Balsamo      May 2009   (Add switch for variable LAI: LLELAIV)
 !      A.Alias    ,20091014 new keys LCURR and LGELAT added
 !                           MPI1 + ocean currents (J-F. Gueremy)
 !                           Print of NOACOMM added (E.Maisonnave)
@@ -67,14 +77,12 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 INTEGER(KIND=JPIM)               :: IOPROC, ISTEP, ITIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-LOGICAL    :: LLP, LELAIV
+LOGICAL    :: LLP, LLELAIV
 
 !      ----------------------------------------------------------------
 
 #include "inicou.intfb.h"
 #include "sucom.intfb.h"
-
-#include "nammcc.h"
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMCCLAG',0,ZHOOK_HANDLE)
@@ -94,18 +102,18 @@ ENDIF
 ! To initialize the YOMCOM common used by the COM coupling.
 
 NCLIGC(:)=-999
-LELAIV = .TRUE.
+LLELAIV = .TRUE.
 
 IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
-  IF (LMCC04) THEN !OASIS COUPLER ACTIVE IN ECMWF ROUTINES
-    IF((.not.LE4ALB) .and. (.not.LELAIV) .and. (.not.LECURR) ) THEN !NO( MODIS albedo + variable LAI + ocean current)
+  IF (LMCC04.AND.(.NOT.LNEMO1WAY)) THEN !OASIS COUPLER ACTIVE IN ECMWF ROUTINES
+    IF((.not.LE4ALB) .and. (.not.LLELAIV) .and. (.not.LECURR) ) THEN !NO( MODIS albedo + variable LAI + ocean current)
         NCLIMTOT=3
         NCLIMR=1
         NCLIGC(1)=174
         NCLIGC(2)=139
         NCLIGC(3)=31
      ENDIF
-    IF((.not.LE4ALB) .and. (.not.LELAIV) .and. (LECURR) ) THEN !NO( MODIS albedo + variable LAI) + ocean current
+    IF((.not.LE4ALB) .and. (.not.LLELAIV) .and. (LECURR) ) THEN !NO( MODIS albedo + variable LAI) + ocean current
         NCLIMTOT=5
         NCLIMR=1
         NCLIGC(1)=174
@@ -114,7 +122,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(4)=131
         NCLIGC(5)=132
      ENDIF
-    IF((LE4ALB) .and. (.not.LELAIV) .and. (.not.LECURR) ) THEN ! MODIS albedo + No(variable LAI + ocean current)
+    IF((LE4ALB) .and. (.not.LLELAIV) .and. (.not.LECURR) ) THEN ! MODIS albedo + No(variable LAI + ocean current)
         NCLIMTOT=7
         NCLIMR=5
         NCLIGC(1)=174
@@ -125,7 +133,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(6)=139
         NCLIGC(7)=31
     ENDIF
-    IF((.not.LE4ALB) .and. (LELAIV) .and. (.not.LECURR) ) THEN ! variable LAI  + No(MODIS albedo + ocean current)
+    IF((.not.LE4ALB) .and. (LLELAIV) .and. (.not.LECURR) ) THEN ! variable LAI  + No(MODIS albedo + ocean current)
         NCLIMTOT=5
         NCLIMR=3
         NCLIGC(1)=174
@@ -134,7 +142,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(4)=66
         NCLIGC(5)=67
     ENDIF
-    IF((LE4ALB) .and. (.not.LELAIV) .and. (LECURR) ) THEN !No variable LAI  + (MODIS albedo + ocean current)
+    IF((LE4ALB) .and. (.not.LLELAIV) .and. (LECURR) ) THEN !No variable LAI  + (MODIS albedo + ocean current)
         NCLIMTOT=9
         NCLIMR=5
         NCLIGC(1)=174
@@ -147,7 +155,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(8)=131
         NCLIGC(9)=132
     ENDIF
-    IF((LE4ALB) .and. (LELAIV) .and. (.not.LECURR) ) THEN !( variable LAI  + MODIS albedo) + No ocean current
+    IF((LE4ALB) .and. (LLELAIV) .and. (.not.LECURR) ) THEN !( variable LAI  + MODIS albedo) + No ocean current
         NCLIMTOT=9
         NCLIMR=7
         NCLIGC(1)=174
@@ -160,7 +168,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(8)=139
         NCLIGC(9)=31
     ENDIF
-    IF((.not.LE4ALB) .and. (LELAIV) .and. (LECURR) ) THEN !(variable LAI  + ocean current) + No MODIS albedo 
+    IF((.not.LE4ALB) .and. (LLELAIV) .and. (LECURR) ) THEN !(variable LAI  + ocean current) + No MODIS albedo 
         NCLIMTOT=7
         NCLIMR=3
         NCLIGC(1)=174
@@ -171,7 +179,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(6)=131
         NCLIGC(7)=132
     ENDIF
-    IF((LE4ALB) .and. (LELAIV) .and. (LECURR) ) THEN ! variable LAI  + MODIS albedo +  ocean current
+    IF((LE4ALB) .and. (LLELAIV) .and. (LECURR) ) THEN ! variable LAI  + MODIS albedo +  ocean current
         NCLIMTOT=11
         NCLIMR=7
         NCLIGC(1)=174
@@ -205,14 +213,14 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
     ENDIF
 
   ELSE  !OASIS COUPLER NOT ACTIVE IN ECMWF ROUTINES
-    IF((.not.LE4ALB) .and. (.not.LELAIV)) THEN !NO( MODIS albedo + variable LAI)
+    IF((.not.LE4ALB) .and. (.not.LLELAIV)) THEN !NO( MODIS albedo + variable LAI)
         NCLIMR=3
         NCLIMTOT=NCLIMR
         NCLIGC(1)=31
         NCLIGC(2)=139
         NCLIGC(3)=174
      ENDIF
-    IF((LE4ALB) .and. (.not.LELAIV)) THEN ! MODIS albedo + No(variable LAI)
+    IF((LE4ALB) .and. (.not.LLELAIV)) THEN ! MODIS albedo + No(variable LAI)
         NCLIMR=7
         NCLIMTOT=NCLIMR
         NCLIGC(1)=31
@@ -223,7 +231,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(6)=17
         NCLIGC(7)=18
     ENDIF
-    IF((.not.LE4ALB) .and. (LELAIV)) THEN ! variable LAI  + No(MODIS albedo)
+    IF((.not.LE4ALB) .and. (LLELAIV)) THEN ! variable LAI  + No(MODIS albedo)
         NCLIMR=5
         NCLIMTOT=NCLIMR
         NCLIGC(1)=31
@@ -232,7 +240,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(4)=66
         NCLIGC(5)=67
     ENDIF
-    IF((LE4ALB) .and. (LELAIV)) THEN ! variable LAI  + MODIS albedo
+    IF((LE4ALB) .and. (LLELAIV)) THEN ! variable LAI  + MODIS albedo
         NCLIMR=9
         NCLIMTOT=NCLIMR
         NCLIGC(1)=31
@@ -263,6 +271,8 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
     NJDCR=-999
   ENDIF
 
+  NJDCR1=-999
+
 ! Allocates the necessary space
 
   ALLOCATE(CLIMR(NGPTOT,ITIM,NCLIMTOT))
@@ -270,9 +280,51 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
    & WRITE(KULOUT,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)")&
    & 'CLIMR     ',SIZE(CLIMR   ),SHAPE(CLIMR    )  
 
+  ALLOCATE(ZLAKE(NGPTOT,ITIM,2))
+
+  ALLOCATE(OCEANBC(NGPTOT,2))
+  WRITE(NULOUT,*) 'OCEANBC ALLOCATED'
+
 ENDIF  !END BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
 
 CALL SUCOM (KULOUT)
+
+! ALLOCATE LIM GET/PUT ARRAYS
+
+! Kristian. Temporary For NEMO/LIM change rcimin
+IF (LMCCDYNSEAICE) THEN
+   RCIMIN=0.005_JPRB
+   WRITE(UNIT=KULOUT,FMT='(A)')'SUMCC: DYNAMIC SEA ICE SWITCH.'
+   WRITE(UNIT=KULOUT,FMT='(A,F10.6)')'RCIMIN RESET TO ',RCIMIN
+ENDIF
+
+IF(LNEMOLIMGET) THEN
+   ALLOCATE(TEMPSEA(NGPTOT)); TEMPSEA(:)=0.0_JPRB
+   ALLOCATE(FRACICE(NGPTOT)); FRACICE(:)=0.0_JPRB
+   ALLOCATE(TEMPICE(NGPTOT)); TEMPICE(:)=0.0_JPRB
+   ALLOCATE(ALBICE(NGPTOT)); ALBICE(:)=0.0_JPRB
+   ALLOCATE(THKICE(NGPTOT)); THKICE(:)=0.0_JPRB
+   ALLOCATE(SNTICE(NGPTOT)); SNTICE(:)=0.0_JPRB
+ENDIF
+IF(LNEMOLIMPUT) THEN
+   ALLOCATE(TAUX_OCE(NGPTOT)); TAUX_OCE(:)=0.0_JPRB
+   ALLOCATE(TAUY_OCE(NGPTOT)); TAUY_OCE(:)=0.0_JPRB
+   ALLOCATE(TAUX_ICE(NGPTOT)); TAUX_ICE(:)=0.0_JPRB
+   ALLOCATE(TAUY_ICE(NGPTOT)); TAUY_ICE(:)=0.0_JPRB
+   ALLOCATE(QS___OCE(NGPTOT)); QS___OCE(:)=0.0_JPRB
+   ALLOCATE(QS___ICE(NGPTOT)); QS___ICE(:)=0.0_JPRB
+   ALLOCATE(QNS__OCE(NGPTOT)); QNS__OCE(:)=0.0_JPRB
+   ALLOCATE(QNS__ICE(NGPTOT)); QNS__ICE(:)=0.0_JPRB
+   ALLOCATE(DQDT_ICE(NGPTOT)); DQDT_ICE(:)=0.0_JPRB
+   ALLOCATE(EVAP_TOT(NGPTOT)); EVAP_TOT(:)=0.0_JPRB
+   ALLOCATE(EVAP_ICE(NGPTOT)); EVAP_ICE(:)=0.0_JPRB
+   ALLOCATE(PRCP_LIQ(NGPTOT)); PRCP_LIQ(:)=0.0_JPRB
+   ALLOCATE(PRCP_SOL(NGPTOT)); PRCP_SOL(:)=0.0_JPRB
+
+   ALLOCATE(RUNOFF(NGPTOT),OCERUNOFF(NGPTOT))
+   RUNOFF(:) = 0.0_JPRB
+   OCERUNOFF(:) = 0.0_JPRB
+ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
@@ -284,7 +336,7 @@ CALL SUCOM (KULOUT)
 ! With OASIS, IOPROC must be 1. (see wrcodm.F)
 IOPROC=1
 
-IF((LMCC03.AND.NOACOMM /= 5).OR.(LMCC04))THEN
+IF((.NOT.LNEMOCOUP).AND.((LMCC03.AND.NOACOMM /= 5).OR.(LMCC04)))THEN
   ISTEP=INT(TSTEP)
   IF (NOACOMM == 5) THEN
      WRITE(KULOUT,'(A)')'OASIS3 run in SUMCCLAG'

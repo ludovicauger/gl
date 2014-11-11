@@ -70,6 +70,8 @@ SUBROUTINE SUPROCFP_DEP(LDFPBUF,PLA,PLO,KPROCFP)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad : 27-Feb-2007: rename into SUPROCFP_DEP, adapt, clean.
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
+!        R. El Khatib 27-Sep-2013 Differentiation between interpolation grid and
+!        output grid
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,8 +79,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
 USE YOMDIM   , ONLY : NDGLG    ,NDGUNG   ,NDLUNG   ,NDLUXG
-USE YEMDIM   , ONLY : NNOEXTZY
-USE YOMFPG   , ONLY : NFPRGPG
+USE YOMFPG   , ONLY : NFPRGPG_DEP
 USE YOMGEM   , ONLY : NLOENG   ,R4JP     ,NGPTOTG
 USE YOMCST   , ONLY : RPI
 USE YOMLEG   , ONLY : YRCSGLEG
@@ -89,9 +90,9 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDFPBUF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLA(NFPRGPG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLO(NFPRGPG) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KPROCFP(NFPRGPG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLA(NFPRGPG_DEP)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLO(NFPRGPG_DEP)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KPROCFP(NFPRGPG_DEP)
 
 !-----------------------------------------------------------------------
 
@@ -105,6 +106,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 #include "suprocgp.intfb.h"
+#include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -133,7 +135,7 @@ CALL SUPROCGP(IPROCGP)
 IF (LDFPBUF) THEN
 
   IF (LELAM) THEN
-    DO JJPG=1,NFPRGPG
+    DO JJPG=1,NFPRGPG_DEP
 
       ZFRL =PLA(JJPG)/EDELY
       ILAG =INT(ZFRL)+NDGUNG
@@ -153,7 +155,7 @@ IF (LDFPBUF) THEN
 
     ENDDO
   ELSE
-    DO JJPG=1,NFPRGPG
+    DO JJPG=1,NFPRGPG_DEP
 
       IZLATG=INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)
       ILAG  =INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)&
@@ -178,6 +180,9 @@ IF (LDFPBUF) THEN
 
 ELSE
 
+  IF (SIZE(KPROCFP) /= SIZE(IPROCGP)) THEN
+    CALL ABOR1('SUPROCFP_DEP : INTERNAL ERROR NFPRGPG_DEP /= NGPTOTG')
+  ENDIF
   KPROCFP(:)=IPROCGP(:)
 
 ENDIF

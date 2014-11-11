@@ -1,4 +1,4 @@
-SUBROUTINE gpsro_op(kdlen,kdbdy,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
+ SUBROUTINE gpsro_op(kdlen,kdbdy,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
                   & P_TF5,P_QF5,P_GEOPF5,P_ZXPP, &
                   & P_ZXPP_N,P_ZXPP_DNDZ,P_ZXPP_D2NDZ2,P_ZXPP_T,K_LEVM, &
                   & LD_QC_DNDZ,LD_QC_D2NDZ2)
@@ -63,18 +63,17 @@ SUBROUTINE gpsro_op(kdlen,kdbdy,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 !     Paul Poli       2007/03/09 : Added quality indicators based on background
 !     Paul Poli       2007/03/14 : Added temperature output
 !     Sean Healy      2009/03/03 : Introduced compressibility
+!     Sean Healy      2013/03/04 : check RoC + Undul value
 !     -------------------------------------------------------------------------
 
-
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMANCS  , ONLY : rdegrees,RMDI
-USE YOMDIM, ONLY : nflevg
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMANCS  , ONLY : RDEGREES, RMDI
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
+USE YOMLIMB,  ONLY : ROC_MAX, ROC_MIN, RUNDUL_MAX
 
 IMPLICIT NONE
 
@@ -118,6 +117,8 @@ INTEGER(KIND=JPIM) :: I_LEVM(K_IMXCOUNT) ! model level number
 LOGICAL         :: LLD_QC1(K_IMXCOUNT), LLD_QC2(K_IMXCOUNT)
 REAL(KIND=JPRB) :: Z_ZGT(K_IMXCOUNT)  ! obs geopotential height
 REAL(KIND=JPRB) :: Z_TEMPATOBSL(K_IMXCOUNT) ! temperature at obs geop. height
+REAL(KIND=JPRB) :: Z_PWT(K_IMXCOUNT)  ! For estimating the pressure at the ob.
+REAL(KIND=JPRB) :: Z_PRES_AT_OB
 
 ! new compressibility factors
 
@@ -156,7 +157,17 @@ DO i = 1, klen
   Z_LAT = ROBHDR(i,MDBLAT)*rdegrees
   
   Z_ROC = SATHDR(i,MDB_RADCURV) + SATHDR(i,MDB_UNDULATION)
+
+!  
+! Simple check for physically reasonable RoC and undulation
+! The H(x) have been initialised to missing.  
+!
+    
+  IF (SATHDR(i,MDB_RADCURV) > ROC_MAX .OR. SATHDR(i,MDB_RADCURV) < ROC_MIN ) CYCLE  
+
+  IF (ABS(SATHDR(i,MDB_UNDULATION)) > RUNDUL_MAX) CYCLE
  
+
 ! extract the impact parameters from ROBODY
 
   Z_A(:) = RMDI
@@ -235,21 +246,59 @@ DO i = 1, klen
 
   CALL gpscalc_alpha(K_IMXCOUNT, &
    & nflevg,   &
+   & Z_ROC,     &  ! radius of curvature
    & Z_A,        &
    & Z_REFRAC,   &
    & Z_NR,       &
    & Z_Z,        &
+   & Z_TEMP,     & ! new for modified refractivity between model levels
    & Z_ALPHA,    &
    & Z_N,        &
    & Z_DNDZ,     &
    & Z_D2NDZ2,   &
    & I_LEVM,     &
    & LLD_QC1,     &
-   & LLD_QC2)
+   & LLD_QC2,     &
+   & Z_PWT)
 
 ! Now store the bending angles
 
   P_ZXPP(i,1:K_IMXCOUNT) = Z_ALPHA(1:K_IMXCOUNT)           
+
+! Now estimate pressure at the ob. and store
+
+  j=1
+  I_L=1
+       
+  DO I_K = MLNKH2B(i),MLNKH2B(i+1) - 1
+     
+    IF (K_IVNMRQ(i,I_L) == nvnumb(76)) THEN
+
+       IF (Z_ALPHA(j) == RMDI .OR. Z_PWT(j) == RMDI) THEN
+       
+           ROBODY(I_K,MDB_JACOBIAN_PEAK) = RMDI
+       ELSE   
+
+! interpolate pressure between model levels to ob.
+           Z_PRES_AT_OB = & 
+          &Z_PWT(j)*LOG(Z_PRES(I_LEVM(j))) + (1.0_JPRB- Z_PWT(j))*LOG(Z_PRES(I_LEVM(j)+1))    
+
+           Z_PRES_AT_OB = EXP(Z_PRES_AT_OB)
+! store value in body
+           ROBODY(I_K,MDB_JACOBIAN_PEAK) = Z_PRES_AT_OB
+
+       ENDIF  
+
+      j=j+1
+
+    ENDIF 
+      
+    I_L = I_L + 1
+      
+    IF (j > K_IMXCOUNT) EXIT
+            
+  ENDDO
+
 
 ! Store refractivity and refractivity vertical gradient, if required
 
@@ -322,5 +371,7 @@ DO i = 1, klen
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_OP',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE gpsro_op

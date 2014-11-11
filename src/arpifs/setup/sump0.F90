@@ -1,22 +1,5 @@
 subroutine sump0(kulout,kulnam)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : NCONF    ,NPROC    ,&
- & NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU 
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,LSPLITOUT,NWRTOUT,&
- & NSTRIN   ,NSTROUT  ,NFLDIN   ,NSLPAD   ,NOUTTYPE ,&
- & NUMLL    ,NPSURF   ,LEQ_REGIONS ,&
- & NCOMBFLEN,LSYNC_SLCOM ,LSYNC_TRANS, &
- & M_BARRINC_DIWRGRID, L_GATHERV_WRGP,&
- & NDISTIO, LWRGRIDALLTOALL, LWRGRIDUNSCRAMBLE, &
- & LUSEWRGRIDALL,LWRGRIDOPENMP
-USE YOMOMPDIST , ONLY : LOMPDIST
-USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,LPPTSF
-USE YOMCPG   , ONLY : LCPG_SPLIT
-USE EINT_MOD , ONLY : YRSL, YRAD
-
 !**** *sump0*   - Sets up distributed memory variables - part 0
 
 !     Purpose.
@@ -58,9 +41,21 @@ USE EINT_MOD , ONLY : YRSL, YRAD
 !      R. El Khatib  11-May-2007 LSLONDEM=.T. as default
 !      Y. Seity      31-Aug-2007 LSYNC_SLCOM LSYNC_TRANS
 !      K. Yessad (Jan 2010): remove useless variables.
-!        P. Marguinaud 18-May-2010 Add NDISTIO 
-!        P. Marguinaud 14-Jun-2010 Add a message about NDISTIO 
+!      P. Marguinaud 18-May-2010 Add NDISTIO 
+!      P. Marguinaud 14-Jun-2010 Add a message about NDISTIO 
+!      P. Marguinaud 11-Sep-2012 IO parameters initialization + cleaning
+!      P. Marguinaud 10-Oct-2013 Remove various IO options
 !     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM , JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : NCONF, NPROC, NPRINTLEV, LFDBOP, LALLOPR, LWRTCFOU, LECMWF
+USE YOMMP0   , ONLY : LSPLIT, LSPLITOUT, NWRTOUT, NSTRIN, NSTROUT, &
+ & NFLDIN, NSLPAD, NOUTTYPE, LEQ_REGIONS, NCOMBFLEN, &
+ & LSYNC_SLCOM, LSYNC_TRANS, M_BARRINC_DIWRGRID, L_GATHERV_WRGP, LSLDEBUG, &
+ & NDISTIO, LUSEWRGRIDALL
+USE YOMIO    , ONLY : NPPBUFLEN, NPPFILES, LPPTSF
+USE EINT_MOD , ONLY : YRSL, YRAD
 
 IMPLICIT NONE
 
@@ -84,7 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "nampar1.h"
+#include "nampar1.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMP0',0,ZHOOK_HANDLE)
@@ -136,22 +131,22 @@ ncombflen=1800000
 nppbuflen=100000
 nppfiles=0
 
-lompdist=.false.
 lsync_slcom=.false.
 lsync_trans=.false.
+lsldebug=.false.
+
 ndistio=0
-lwrgridalltoall=.false.
-lwrgridunscramble=.false.
 lusewrgridall=.false.
-LWRGRIDOPENMP=.FALSE.
 call posnam(kulnam,'NAMPAR1')
 read(kulnam,nampar1)
 
-WRITE(KULOUT,'(''LUSEWRGRIDALL = '',L2,'' LWRGRIDUNSCRAMBLE = '',L2, &
- & '' LWRGRIDALLTOALL = '',L2)') LUSEWRGRIDALL, LWRGRIDUNSCRAMBLE, LWRGRIDALLTOALL
+NSTRIN = MIN (NSTRIN, NPROC)
+IF (NSTRIN <=0) NSTRIN = NPROC
+
+WRITE(KULOUT,'(''LUSEWRGRIDALL = '',L2)') LUSEWRGRIDALL
 WRITE(KULOUT,'(''NDISTIO = '',30I2)') NDISTIO
-if (ndistio(1) /= 0 .and. ndistio(1) /=1 .and. ndistio(1) /= 2) then
-  WRITE(KULOUT,*) "NDISTIO(1) must be either 0, 1 or 2"
+if (.not. (ndistio(1) >= 0 .and. ndistio(1) <=3)) then
+  WRITE(KULOUT,*) "NDISTIO(1) must be either 0, 1, 2 or 3"
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SUMP0: ABOR1 CALLED')
 endif
@@ -206,16 +201,9 @@ endif
 
 llp = nprintlev >= 1.or. lallopr
 iu = kulout
-write(iu,*) ' OUTPUT FROM SUMP0'
-if(llp)write(iu,9) 'NUMLL    ',size(numll    ),shape(numll    )
-if(llp)write(iu,9) 'NPSURF   ',size(npsurf   ),shape(npsurf   )
-if(llp)write(iu,9) 'NPRCIDS  ',size(nprcids  ),shape(nprcids  )
-9 format(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-
 write(iu,'('' NCOMBFLEN  '',I12)') ncombflen
 write(iu,'('' LSYNC_SLCOM  '',L2)') lsync_slcom
 write(iu,'('' LSYNC_TRANS  '',L2)') lsync_trans
-write(iu,'('' LOMPDIST = '',L2)')LOMPDIST
 write(iu,'('' YRSL%LSLONDEM = '',L2)')YRSL%LSLONDEM
 write(iu,'('' YRAD%LSLONDEM = '',L2)')YRAD%LSLONDEM
 write(iu,'('' NOUTTYPE = '',I2,'' NSTRIN = '',I4,'' NSTROUT = '',I4)') &
@@ -224,9 +212,6 @@ write(iu,'('' NFLDIN = '',I4)') NFLDIN
 write(iu,*)' LSPLITOUT = ',LSPLITOUT,' NWRTOUT = ',NWRTOUT
 write(iu,*)' L_GATHERV_WRGP = ',L_GATHERV_WRGP,' M_BARRINC_DIWRGIRD = ',M_BARRINC_DIWRGRID
 write(iu,'('' LUSEWRGRIDALL  '',L2)') lusewrgridall
-write(iu,'('' LWRGRIDALLTOALL  '',L2)') lwrgridalltoall
-write(iu,'('' LWRGRIDOPENMP  '',L2)') lwrgridopenmp
-write(iu,'('' LWRGRIDUNSCRAMBLE  '',L2)') lwrgridunscramble
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMP0',1,ZHOOK_HANDLE)

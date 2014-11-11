@@ -1,4 +1,4 @@
-SUBROUTINE SCAN2MTL(CDCONF)
+SUBROUTINE SCAN2MTL(CDCONF,LD_TST_GPGFL,LD_DFISTEP)
 
 !**** *SCAN2MTL* - Interface to computations in grid-point space
 
@@ -9,8 +9,10 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !     ----------
 !        *CALL* *SCAN2MTL(....)
 
-!        Explicit arguments :  CDCONF - configuration of work (see doc.)
+!        Explicit arguments :
 !        --------------------  
+!        CDCONF       : configuration of work (see doc.)
+!        LD_TST_GPGFL : if T, do timestepping on grid-point GFL.
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -47,46 +49,67 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
 !      J.Hague Mar 2011: Replace part with COBSALLTL for Observation Interpolation
 !      J.Hague Jun 2011: Add Call to COBSALL for YGOM5
+!      A. Geer Jan 2012: COBSALL before and after the GP model for diagnostic physics
+!      J. HAgue Apr 2012: Rewrite based on A Geer GOM Rewrite
 !      F. vana 19-03-2012 : all time-steps treated consistently in terms Tv -> T conversion
+!      A. Geer Jun 2012: Due to all-sky moist physics dependence, some of GOM5 must 
+!                        be filled here.
 !      V.Guidard 12-06-2012:temporary fix for ozone pointer in sigma_b computation
 !    -------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS 
-USE YOMCT0   , ONLY :    LSPRT  , NSTOP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA, NGPBLKS, NDLON, NDGLG
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCT0   , ONLY : LSPRT, NSTOP, LELAM, LECMWF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMGEM   , ONLY : NGPTOT  ,NGPTOTG 
+USE YOMGEM   , ONLY : NGPTOT, NGPTOT_CAP  
 USE YOMGC    , ONLY : YRGSGEOM, YRGSGEOM_NB, YROROG
 USE YOMVAR   , ONLY : NSIM4D, NSIM4DL
-USE YOMTNEWT , ONLY : LIDMODEL
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_GRID
-USE YOMLCZ   , ONLY : LFORCEWR ,GPFORCEU ,GPFORCEV ,&
- & GPFORCET,GPFORCEQ ,GPFORCESP  
-USE TESTVAR_MIX, ONLY: LTESTINC
-USE RANDOM_NUMBERS_MIX, ONLY : GAUSSIAN_DISTRIBUTION
-USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
- & YT0,YT1,YT5  
-USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
+USE YOMVRTL  , ONLY : LIDMODEL
+USE YOMLCZ   , ONLY : LFORCEWR, GPFORCEU, GPFORCEV, GPFORCET, GPFORCEQ, GPFORCESP
+USE YOMGMV   , ONLY : GMV, GMVS, GMVT1, GMVT1S, YT0, YT1
+USE YOMGMV5  , ONLY : GMV5, GMV5S, GMV_DEPART, GMVS_DEPART, YT5  
+USE YOMGFL   , ONLY : GFL, GFLT1
+USE YOMGFL5  , ONLY : GFL5, GFL_DEPART
 USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YGFLC
-USE YOMHCP,  ONLY : LAVALOC
+USE YOEPHY   , ONLY : LEPHYS
+USE GOM_MOD  , ONLY : GOM, GOM5
+USE YOMECTAB , ONLY : YECVAR
+USE TESTVAR_MIX,ONLY: LTESTINC
+USE SURFACE_FIELDS_MIX, ONLY : SD_VD, YSP_SBD, YSP_SGD, YSP_RRD, YSD_VDD, &
+ & YSD_VFD, YSD_VVD, YSD_WSD
+USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_GRID, GET_TRAJ_SFC
 USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
-USE YOEPHY, ONLY: LEPHYS
-USE GOMS_MIX   , ONLY : YGOM, YGOM5
-USE YOMECTAB   , ONLY : YECVAR
+USE RANDOM_NUMBERS_MIX, ONLY : GAUSSIAN_DISTRIBUTION
 
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=9), INTENT(IN) :: CDCONF
+LOGICAL         , INTENT(IN) :: LD_TST_GPGFL
+LOGICAL         , INTENT(IN) :: LD_DFISTEP
+
 
 !    -------------------------------------------------------------------
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZPERTTSG(:), ZPERTTS(:)
 INTEGER(KIND=JPIM) :: IBL, ICEND, ICSTA, IOFF, JKGLO, JLEV, JL, &
-                    & JGFL
-LOGICAL :: LLMODEL,LLINC
+                    & JGFL, IGPCOMP, IST, IEND, IBLK
+LOGICAL :: LLINC,LL_GP_DONE
+
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP_SB5(:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP_SG5(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP_RR5(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP_CL5(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP_X25(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP_CI5(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSD_VF5(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSD_VV5(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSD_VD5(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSD_WS5(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSD_VX5(:,:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -99,7 +122,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gp_model_tl.intfb.h"
 #include "reset_spert.intfb.h"
 #include "lcnorggtl.intfb.h"
-#include "lcnoravar.intfb.h"
 #include "save_test4dinc.intfb.h"
 #include "vec2gp.intfb.h"
 
@@ -111,26 +133,27 @@ IF (LHOOK) CALL DR_HOOK('SCAN2MTL',0,ZHOOK_HANDLE)
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
 !    -------------------------------------------------------------------
 
+! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
+! used for model computations
+IF (LELAM) THEN
+  IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
+ELSE
+  IGPCOMP=NGPTOT
+ENDIF
+
 LLINC=.FALSE.
 
 IF(.NOT.ASSOCIATED(GMVT1))  ALLOCATE(GMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS))
 IF(.NOT.ASSOCIATED(GMVT1S)) ALLOCATE(GMVT1S(NPROMA,YT1%NDIMS,NGPBLKS))
 IF(.NOT.ASSOCIATED(GFLT1))  ALLOCATE(GFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS))
 
-! Try to guess when we are in an actual model time step...
-LLMODEL =       (CDCONF(2:2)=='A') &
-        & .AND. (CDCONF(3:3)=='A') &
-        & .AND. (CDCONF(4:4)=='0' .OR. CDCONF(4:4)=='A') &
-        & .AND. (CDCONF(5:5)=='0') &
-        & .AND. (CDCONF(6:6)=='0' .OR. CDCONF(6:6)=='V')
-
 !    -------------------------------------------------------------------
 !*       2.   TRAJECTORY HANDLING
 !    -------------------------------------------------------------------
 
-IF((CDCONF(5:5) /= 'L').OR. LSPRT) THEN
+IF((CDCONF(5:5) /= 'L') .OR. LSPRT) THEN
   IF( LTRAJGP )THEN
-!             retrieve grid-point trajectory
+    ! retrieve grid-point trajectory
     IF (.NOT.ASSOCIATED(GMV5))  ALLOCATE (GMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
     IF (.NOT.ASSOCIATED(GMV5S)) ALLOCATE (GMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
     IF (.NOT.ASSOCIATED(GFL5))  ALLOCATE (GFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
@@ -167,7 +190,7 @@ IF (LTESTINC .AND. NSIM4D==NSIM4DL) THEN
 ENDIF
 
 !*       3.x IDENTITY MODEL
-IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == 'P') THEN
+IF (CDCONF(3:3) /= '0')THEN
   IF (LIDMODEL .AND. CDCONF(6:6)=='V') THEN
     GMV_DEPART(:,:,1:YT0%NDIM,:) = GMV(:,:,1:YT0%NDIM,:)
     GMVS_DEPART(:,1:YT0%NDIMS,:) = GMVS(:,1:YT0%NDIMS,:)
@@ -187,16 +210,45 @@ IF (NSTEP == 0 .AND. LEPHYS) CALL RESET_SPERT(NSTEP)
 !*       4.    COMPARISON WITH OBSERVATIONS
 !     ------------------------------------------------------------------
 
+LL_GP_DONE = .FALSE.
+
 IF (CDCONF(6:6) == 'V') THEN
 
-!  --- moved out of COBSALLTL ----
-  IF(NSIM4D == 0 ) THEN
-    CALL GSTATS(8,0) 
-    CALL COBSALL(CDCONF,YGOM%YGLOB,YGOM5,YECVAR)
-    CALL GSTATS(8,1) 
+  IF (NSIM4D == 0) THEN
+
+    ! Get SURFACE FIELDS from Trajectory
+    ALLOCATE (ZSP_SB5(NPROMA,YSP_SBD%NLEVS,YSP_SBD%NDIM,NGPBLKS))
+    ALLOCATE (ZSP_SG5(NPROMA,YSP_SGD%NDIM,NGPBLKS))
+    ALLOCATE (ZSP_RR5(NPROMA,YSP_RRD%NDIM,NGPBLKS))
+    ALLOCATE (ZSP_CL5(1,1,NGPBLKS)) ! Not yet used in cobs
+    ALLOCATE (ZSP_X25(1,1,NGPBLKS)) ! Not yet used in cobs
+    ALLOCATE (ZSP_CI5(1,1,NGPBLKS)) ! Not yet used in cobs
+    ALLOCATE (ZSD_VF5(NPROMA,YSD_VFD%NDIM,NGPBLKS))
+    ALLOCATE (ZSD_VV5(NPROMA,YSD_VVD%NDIM,NGPBLKS))
+    ALLOCATE (ZSD_VD5(NPROMA,YSD_VDD%NDIM,NGPBLKS))
+    ALLOCATE (ZSD_WS5(NPROMA,YSD_WSD%NDIM,NGPBLKS))
+    ALLOCATE (ZSD_VX5(1,1,NGPBLKS)) ! Not yet used in cobs
+    DO JKGLO=1,IGPCOMP,NPROMA 
+      IST=1
+      IEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
+      IBLK=(JKGLO-1)/NPROMA+1
+      CALL GET_TRAJ_SFC(NSTEP,IBLK,IST,IEND,&
+        & PSP_SB=ZSP_SB5(:,:,:,IBLK), &
+        & PSP_SG=ZSP_SG5(:,:,IBLK),PSP_RR=ZSP_RR5(:,:,IBLK),PSD_VF=ZSD_VF5(:,:,IBLK), &
+        & PSD_VV=ZSD_VV5(:,:,IBLK),PSD_VD=ZSD_VD5(:,:,IBLK),PSD_WS=ZSD_WS5(:,:,IBLK))
+    ENDDO
+
+    CALL GSTATS(8,0)
+
+    CALL COBSALL(YT5%NDIM,GOM5,YECVAR,GFL5,GMV5,GMV5S,&
+      & ZSP_SB5,ZSP_SG5,ZSP_RR5,ZSP_CL5,ZSP_X25,ZSP_CI5,&
+      & ZSD_VF5,ZSD_VV5,ZSD_VD5,ZSD_WS5,ZSD_VX5,LL_GP_DONE,LDAFTER_GP_MODEL=.FALSE.)  
+
+    CALL GSTATS(8,1)
+ 
   ENDIF
 
-  CALL COBSALLTL(CDCONF,YGOM%YGLOB,YGOM,YECVAR)
+  CALL COBSALLTL(GOM,YECVAR,GFL,GMV,GMVS,SD_VD,LL_GP_DONE,LDAFTER_GP_MODEL=.FALSE.)
 
 !*       4.4   GRID PONT CALCULATIONS FOR SIGMA_B OR SIGMA_A
 
@@ -210,10 +262,14 @@ ELSEIF (CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B') THEN
   ZPERTTS(1:NGPTOT)=ZPERTTSG(YRGSGEOM_NB%NUNIQUEGP(1:NGPTOT))
   DEALLOCATE(ZPERTTSG)
   CALL GSTATS(1046,0)
-  ! V. Guidard Temporary fix, should solved a better way
-  YO3%MP=6
-  YO3%MP5=6
-  ! End VG 
+
+IF(.NOT.LECMWF)THEN
+! V. Guidard Temporary fix, should solved a better way
+YO3%MP=6
+YO3%MP5=6
+! End VG 
+ENDIF
+
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
 !$OMP&PRIVATE(JKGLO,ICEND,IBL,IOFF)
   DO JKGLO=1,NGPTOT,NPROMA
@@ -229,7 +285,7 @@ ELSEIF (CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B') THEN
      & GMV5(:,:,YT5%MT,IBL),GFL5(:,:,YQ%MP5,IBL),&
      & GFL5(:,:,YO3%MP5,IBL),GFL5(:,:,:,IBL),&
      & GMV5S(:,YT5%MSP,IBL),YROROG(IBL)%OROG,YRGSGEOM(IBL)%GELAT,&
-     & YRGSGEOM(IBL)%GELAM,ZPERTTS(IOFF),YGOM,YGOM5)
+     & YRGSGEOM(IBL)%GELAM,ZPERTTS(IOFF),GOM,GOM5)
   ENDDO
 !$OMP END PARALLEL DO
   CALL GSTATS(1046,1)
@@ -241,7 +297,27 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (CDCONF(4:4) /= '0') THEN
-  CALL GP_MODEL_TL(CDCONF)
+  CALL GP_MODEL_TL(CDCONF,LD_DFISTEP)
+  LL_GP_DONE = .TRUE.
+ENDIF
+
+IF (CDCONF(6:6) == 'V') THEN
+
+  IF (NSIM4D == 0) THEN
+
+    CALL GSTATS(8,0)
+
+    CALL COBSALL(YT5%NDIM,GOM5,YECVAR,GFL5,GMV5,GMV5S,&
+      & ZSP_SB5,ZSP_SG5,ZSP_RR5,ZSP_CL5,ZSP_X25,ZSP_CI5,&
+      & ZSD_VF5,ZSD_VV5,ZSD_VD5,ZSD_WS5,ZSD_VX5,LL_GP_DONE,LDAFTER_GP_MODEL=.TRUE.)  
+    DEALLOCATE(ZSP_SB5,ZSP_SG5,ZSP_RR5,ZSP_CL5,ZSP_X25,ZSP_CI5,ZSD_VF5,ZSD_VV5,ZSD_VD5,ZSD_WS5,ZSD_VX5)
+
+    CALL GSTATS(8,1)
+
+  ENDIF
+
+  CALL COBSALLTL(GOM,YECVAR,GFL,GMV,GMVS,SD_VD,LL_GP_DONE,LDAFTER_GP_MODEL=.TRUE.)
+
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -281,21 +357,13 @@ IF(CDCONF(5:5) == 'L')THEN
       ENDDO
     ENDIF
 
-    IF (.NOT. LAVALOC) THEN
-      CALL LCNORGGTL (ICSTA,ICEND,&
-       & YRGSGEOM(IBL)%GELAM,YRGSGEOM(IBL)%GELAT,YRGSGEOM(IBL)%GM,&
-       & GMV(:,:,YT0%MU,IBL) ,GMV(:,:,YT0%MV,IBL) ,GMV(:,:,YT0%MT,IBL),&
-       & GFL(:,:,YQ%MP,IBL) ,GMVS(:,YT0%MSP,IBL),&
-       & GMVT1(:,:,YT1%MU,IBL) ,GMVT1(:,:,YT1%MV,IBL) ,GMVT1(:,:,YT1%MT,IBL),&
-       & GFLT1(:,:,YQ%MP1,IBL) ,GMVT1S(:,YT1%MSP,IBL))  
-    ELSE
-      CALL LCNORAVAR (ICSTA,ICEND,&
-       & YRGSGEOM(IBL)%GELAM,YRGSGEOM(IBL)%GELAT,YRGSGEOM(IBL)%GM,&
-       & GMV(:,:,YT0%MU,IBL) ,GMV(:,:,YT0%MV,IBL) ,GMV(:,:,YT0%MT,IBL),&
-       & GFL(:,:,YQ%MP,IBL) ,GMVS(:,YT0%MSP,IBL),&
-       & GMVT1(:,:,YT1%MU,IBL) ,GMVT1(:,:,YT1%MV,IBL) ,GMVT1(:,:,YT1%MT,IBL),&
-       & GFLT1(:,:,YQ%MP1,IBL) ,GMVT1S(:,YT1%MSP,IBL))  
-    ENDIF
+    CALL LCNORGGTL (ICSTA,ICEND,&
+     & YRGSGEOM(IBL)%GELAM,YRGSGEOM(IBL)%GELAT,YRGSGEOM(IBL)%GM,&
+     & GMV(:,:,YT0%MU,IBL) ,GMV(:,:,YT0%MV,IBL) ,GMV(:,:,YT0%MT,IBL),&
+     & GFL(:,:,YQ%MP,IBL) ,GMVS(:,YT0%MSP,IBL),&
+     & GMVT1(:,:,YT1%MU,IBL) ,GMVT1(:,:,YT1%MV,IBL) ,GMVT1(:,:,YT1%MT,IBL),&
+     & GFLT1(:,:,YQ%MP1,IBL) ,GMVT1S(:,YT1%MSP,IBL))
+
   ENDDO
 !cjfe!$OMP END DO
 !cjfe!$OMP END PARALLEL
@@ -307,7 +375,7 @@ CALL GSTATS(34,1)
 !*       8.    "TIME-STEPPING" FOR GRID-POINT GFL FIELDS
 !     ------------------------------------------------------------------
 
-IF (CDCONF(7:7) /= '0') THEN
+IF (LD_TST_GPGFL) THEN
   DO JGFL=1,YGFL%NUMFLDS
     IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
       IF (YGFLC(JGFL)%NCOUPLING==0) THEN

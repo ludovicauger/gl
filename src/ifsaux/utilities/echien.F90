@@ -105,6 +105,7 @@ SUBROUTINE ECHIEN(CDNAMC,KTYPTR,LDMAP,&
 !        Modified 12-10-2002 by J. Masek : Bugfix for 2D model (LMAP=.F.).
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modification : 17-Nov-2004 JD Gril (Mercator Rotated-Tilted)
+!      R. El Khatib 27-Sep-2013 Boyd window in frame
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -149,7 +150,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGELAM(:,:), ZGELAT(:,:), ZGM(:,:),&
 
 INTEGER(KIND=JPIM) :: IERR, IERRA, II, INIVER, INLATI, INXLON, ITRONC, &
  & ITYPTR, JFLEV, JL, JLEV, IROTEQ, ISOTRP, IGIVO, IMAXLEV, IMAXGL, & 
- & IMAXLON, IMAXTRUNC 
+ & IMAXLON, IMAXTRUNC , IBWX, IBWY
 
 LOGICAL :: LLMAP, LLGARD
 
@@ -160,9 +161,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "eggx_n.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 
@@ -296,6 +295,8 @@ ELSE
   ZLAT1=ZSINLA(14)
   ZLON2=ZSINLA(15)
   ZLAT2=ZSINLA(16)
+  IBWX=INT(ZSINLA(17))
+  IBWY=INT(ZSINLA(18))
 
 ENDIF
 
@@ -489,6 +490,19 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
        & ,' FILE = ',INLOPA(8), ' ; ARGUMENT = ',KNLOPA(8)  
     ENDIF
 
+    IF (KINF == 0 .AND. ZSINLA(1) < 0.0_JPRB) THEN
+      IF(IBWX < INT(PSINLA(17))) THEN
+        WRITE(KULOUT,*) ' PORTION OF SCIENTIFIC E-ZONE LYING INSIDE C+I (X AXIS) TOO BIG : '&
+         & ,' FILE = ',IBWX, ' ; ARGUMENT = ',REAL(PSINLA(17),KIND=JPRB)
+        IERR=1
+      ENDIF
+      IF(IBWY < INT(PSINLA(18))) THEN
+        WRITE(KULOUT,*) ' PORTION OF SCIENTIFIC E-ZONE LYING INSIDE C+I (Y AXIS) TOO BIG : '&
+         & ,' FILE = ',IBWY, ' ; ARGUMENT = ',REAL(PSINLA(18),KIND=JPRB)
+        IERR=1
+      ENDIF
+    ENDIF
+
   ELSE
 
     IF(ABS(ZELX-PSINLA(9)) > ZEPS) THEN
@@ -575,6 +589,8 @@ ELSEIF(KINF == 1) THEN
     PSINLA(1) = -1.0_JPRB
   ELSE
     PSINLA(1) = ZSINLA(1)
+    PSINLA(17)= ZSINLA(17)
+    PSINLA(18)= ZSINLA(18)
   ENDIF
   PSINLA(2) = ZRPK
   PSINLA(3) = ZLON0

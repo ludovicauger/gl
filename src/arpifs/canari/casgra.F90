@@ -80,7 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cachbu.intfb.h"
 
-#include "qadits.h"
+#include "qadits.func.h"
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
@@ -163,4 +163,7 @@ KMXGSL=MAXVAL(NINSELG(KTYPO,1:KNBPH,KTSK))
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASGRA',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CASGRA

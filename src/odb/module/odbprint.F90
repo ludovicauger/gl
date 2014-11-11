@@ -1001,5 +1001,7 @@ endif
 IF (LHOOK) CALL DR_HOOK('ODBPRINT:PRTDATA',1,ZHOOK_HANDLE)
 END SUBROUTINE prtdata
 
-END MODULE odbprint
+#undef trimadjL
+#undef trimadjR
 
+END MODULE odbprint

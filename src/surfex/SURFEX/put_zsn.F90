@@ -33,9 +33,11 @@
 !-------------------------------------------------------------------------------
 !      
 USE MODD_SURF_ATM_n, ONLY : NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
-                              NR_WATER,    NR_TOWN,    NR_NATURE, &
-                              CWATER, NSIZE_SEA, NR_SEA,         &
-                            CSEA, CNATURE, CWATER, CTOWN    
+                            NR_WATER,    NR_TOWN,    NR_NATURE,    &
+                            CWATER, NSIZE_SEA, NR_SEA,             &
+                            CSEA, CNATURE, CWATER, CTOWN,          &
+                            NDIM_FULL, NSIZE_FULL, XNATURE, XSEA,  &
+                            XWATER, XTOWN
 !
 !*       0.    DECLARATIONS
 !              ------------
@@ -53,13 +55,15 @@ USE MODI_PUT_ZS_SEA_n
 USE MODI_PUT_ZS_SURF_ATM_n
 !
 USE MODI_PUT_ZS_TOWN_n
+USE MODI_GET_SIZE_FULL_n
+USE MODI_GET_1D_MASK
 !
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM
+ CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM
 INTEGER,             INTENT(IN)  :: KI      ! horizontal dim. of cover
 REAL, DIMENSION(KI), INTENT(IN)  :: PZS     ! orography
 !
@@ -75,7 +79,7 @@ IF (LHOOK) CALL DR_HOOK('PUT_ZS_N',0,ZHOOK_HANDLE)
 !*       1. Full surface
 !           ------------
 !
-CALL PUT_ZS_SURF_ATM_n(HPROGRAM,KI,PZS)
+ CALL PUT_ZS_SURF_ATM_n(HPROGRAM,KI,PZS)
 !
 !*       2. inland water
 !           ------------
@@ -104,8 +108,8 @@ CONTAINS
 SUBROUTINE PACK_ZS(KSIZE,KMASK,YTYPE)
 !
 INTEGER, INTENT(IN)               :: KSIZE
-INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
-CHARACTER(LEN=1), INTENT(IN)      :: YTYPE
+INTEGER, POINTER, DIMENSION(:)    :: KMASK
+ CHARACTER(LEN=1), INTENT(IN)      :: YTYPE
 !
 REAL, DIMENSION(KSIZE) :: ZP_ZS
 INTEGER :: JJ
@@ -114,6 +118,22 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! input arguments:
 !
 IF (LHOOK) CALL DR_HOOK('PUT_ZS_N:PACK_ZS',0,ZHOOK_HANDLE)
+!
+IF (.NOT.ASSOCIATED(KMASK)) THEN
+  ALLOCATE(KMASK (KSIZE))
+  IF (KSIZE>0) THEN
+    CALL GET_SIZE_FULL_n(HPROGRAM,NDIM_FULL,NSIZE_FULL)
+    IF (YTYPE=='W') THEN
+      CALL GET_1D_MASK( KSIZE, NSIZE_FULL, XWATER, KMASK)
+    ELSEIF (YTYPE=='N') THEN
+      CALL GET_1D_MASK( KSIZE, NSIZE_FULL, XNATURE, KMASK)
+    ELSEIF (YTYPE=='T') THEN
+      CALL GET_1D_MASK( KSIZE, NSIZE_FULL, XTOWN, KMASK)
+    ELSEIF (YTYPE=='S') THEN
+      CALL GET_1D_MASK( KSIZE, NSIZE_FULL, XSEA, KMASK)
+    ENDIF     
+  ENDIF
+ENDIF
 !
 DO JJ=1,KSIZE
   ZP_ZS(JJ)         = PZS         (KMASK(JJ))

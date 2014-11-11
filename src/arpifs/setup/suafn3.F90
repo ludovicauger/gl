@@ -78,7 +78,13 @@ SUBROUTINE SUAFN3
 !      T. Wilhelmsson: 25-Mar-2010 Add 6 hourly min/max fields
 !      T. Wilhelmsson: 20-Dec-2010 Add 3 hourly min/max fields
 !      G.Balsamo/S.Boussetta: 17-Apr-2011 Add land carbon dioxide
+!      P.Bechtold    : 09-Aug-2011 Add CIN, convective Indices
+!      M Ahlgrimm  31 Oct 2011 Clear-sky downward radiation at surface
+!      A. Inness  23 Mar 2012 Add total column chemistry fields TCCHEM
+!      JJMorcrette 20130213 PP optical depths GEMS/MACC aerosols
 !      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      Y. Bouteloup : 03-Oct-2013 Add LCONV, ICONV, RCONV and SCONV
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -87,7 +93,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOM_YGFL  ,ONLY : YLRCH4, YCH4S
 
 USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU  ,&
- & JPOSAERO  ,JPOSGHG   ,JPOSGRG , JPOSTRAC
+ & JPOSAERO  ,JPOSGHG   ,JPOSGRG , JPOSTRAC, JPOSCHEM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LARPEGEF ,NPRINTLEV,NFPOS
 USE YOMAFN
@@ -151,6 +157,9 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Atmospheric graupel......','TFP_GR  ',TFP_GR  )
   CALL PRINT_TFP('Atmospheric hail.........','TFP_HL  ',TFP_HL  )
   CALL PRINT_TFP('Turbulent kinetic energy.','TFP_TKE ',TFP_TKE )
+  CALL PRINT_TFP('First variable EFB scheme','TFP_EFB1',TFP_EFB1)
+  CALL PRINT_TFP('Secon variable EFB scheme','TFP_EFB2',TFP_EFB2)
+  CALL PRINT_TFP('Third variable EFB scheme','TFP_EFB3',TFP_EFB3)
   CALL PRINT_TFP('Potential temperature....','TFP_TH  ',TFP_TH  )
   CALL PRINT_TFP('Wet bulb pot. temperature','TFP_THPW',TFP_THPW)
   CALL PRINT_TFP('Cloud fraction...........','TFP_CLF ',TFP_CLF )
@@ -180,12 +189,20 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('UD Vertical Velocity.....','TFP_UOM ',TFP_UOM )
   CALL PRINT_TFP('UD pseudohist entrainment','TFP_UEN ',TFP_UEN )
   CALL PRINT_TFP('Cnv pseudohist cloud frac','TFP_UNEBH ',TFP_UNEBH )
+  CALL PRINT_TFP('Total turbulent energy...','TFP_TTE ',TFP_TTE )
+  CALL PRINT_TFP('Prognostic mixing length.','TFP_MXL ',TFP_MXL )
+  CALL PRINT_TFP('Deficit to saturation^2..','TFP_SCC2 ',TFP_SCC2 )
+  CALL PRINT_TFP('Skewness Tompkins........','TFP_GCCA ',TFP_GCCA )
   CALL PRINT_TFP('RK scheme temper tend ...','TFP_RKTH ',TFP_RKTH )
   CALL PRINT_TFP('RK scheme vapor  tend ...','TFP_RKTQV',TFP_RKTQV)
   CALL PRINT_TFP('RK scheme condens tend ..','TFP_RKTQC',TFP_RKTQC)
   CALL PRINT_TFP('Lifting Condensation Level','TFP_LCL ',TFP_LCL )
   CALL PRINT_TFP('Free Convection Level     ','TFP_FCL ',TFP_FCL )
   CALL PRINT_TFP('Equilibrium Level         ','TFP_EL  ',TFP_EL )
+  CALL PRINT_TFP('Convective Liquid Water...','TFP_LCONV',TFP_LCONV )
+  CALL PRINT_TFP('Convective Solid Water....','TFP_ICONV',TFP_ICONV )
+  CALL PRINT_TFP('Convective Rain...........','TFP_RCONV',TFP_RCONV )
+  CALL PRINT_TFP('Convective Snow...........','TFP_SCONV',TFP_SCONV )
   DO JVAR=1,JPOSGHG
     WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'GHG nr ',JVAR,'.....'
     WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_GHG(',JVAR,')'
@@ -229,6 +246,16 @@ IF (NPRINTLEV >=1) THEN
     IF (JVAR > ILIMIT) THEN
       WRITE(UNIT=NULOUT, &
        & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSGRG  
+      EXIT
+    ENDIF    
+  ENDDO
+  DO JVAR=1,JPOSCHEM
+    WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'CHEM var nr ',JVAR,'.....'
+    WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_CHEM(',JVAR,')'
+    CALL PRINT_TFP(CLTEXT,CLVARN,TFP_CHEM(JVAR))
+    IF (JVAR > ILIMIT) THEN
+      WRITE(UNIT=NULOUT, &
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSCHEM 
       EXIT
     ENDIF    
   ENDDO
@@ -346,7 +373,6 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('CO2 .fire. emis...................','GFP_CO2FIRE ',GFP_CO2FIRE )
   CALL PRINT_GFP('CH4 .surf. flux...................','GFP_CH4AG ',GFP_CH4AG )
   CALL PRINT_GFP('CH4 .fire. emis...................','GFP_CH4F ',GFP_CH4F )
-  CALL PRINT_GFP('SF6 .anth. emis...................','GFP_SF6    ',GFP_SF6)
   CALL PRINT_GFP('Land/sea mask.....................','GFP_LSM  ',GFP_LSM  )
   CALL PRINT_GFP('OUTPUT gp orography (*g)..........','GFP_GFIS ',GFP_GFIS )
   CALL PRINT_GFP('INTERPOLATED gp orography (*g)....','GFP_SFIS ',GFP_SFIS )
@@ -462,6 +488,15 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Volcanic Continuous emission SO2..','GFP_VOLC ',GFP_VOLC )
   CALL PRINT_GFP('Volcanic Explosive emission SO2...','GFP_VOLE ',GFP_VOLE )
   CALL PRINT_GFP('Secondary organic matter..........','GFP_SOA  ',GFP_SOA  )
+  CALL PRINT_GFP('Optical depth total aerosols......','GFP_ODTO ',GFP_ODTO )
+  CALL PRINT_GFP('Optical depth sea salt aerosols...','GFP_ODSS ',GFP_ODSS )
+  CALL PRINT_GFP('Optical depth dust aerosols.......','GFP_ODDU ',GFP_ODDU )
+  CALL PRINT_GFP('Optical depth organic M aerosols..','GFP_ODOM ',GFP_ODOM )
+  CALL PRINT_GFP('Optical depth black C aerosols....','GFP_ODBC ',GFP_ODBC )
+  CALL PRINT_GFP('Optical depth sulphate aerosols...','GFP_ODSU ',GFP_ODSU )
+  CALL PRINT_GFP('Particulate matter le 1 um .......','GFP_AEPM1 ',GFP_AEPM1 )
+  CALL PRINT_GFP('Particulate matter le 2.5um.......','GFP_AEPM25',GFP_AEPM25)
+  CALL PRINT_GFP('Particulate matter le 10um .......','GFP_AEPM10',GFP_AEPM10)
   DO JVAR=1,JPOSGRG
     WRITE(CLTEXU,FMT='(A24,I2.2,A8)') 'Surf flux of GRG var nr ',JVAR,'........'
     CALL PRINT_GFP(CLTEXU,'GFP_GRGFLX',GFP_GRGFLX(JVAR) )
@@ -536,6 +571,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('S.S.HEAT.FLUX.  ..................','GFP_SSHF ',GFP_SSHF )
   CALL PRINT_GFP('SURF SOLAR CLEAR..................','GFP_SSRC ',GFP_SSRC )
   CALL PRINT_GFP('S.SOLAR.RAD.DOWN..................','GFP_SSRD ',GFP_SSRD )
+  CALL PRINT_GFP('S.SOLAR.RAD.DOWN CLEAR............','GFP_SSRDC',GFP_SSRDC)
   CALL PRINT_GFP('SEA SURF. TEMP. ..................','GFP_SST  ',GFP_SST  )
   CALL PRINT_GFP('OCEAN U-CURRENT ..................','GFP_UCUR ',GFP_UCUR )
   CALL PRINT_GFP('OCEAN V-CURRENT ..................','GFP_VCUR ',GFP_VCUR )
@@ -546,6 +582,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('S.THERMAL.RAD.  ..................','GFP_STR  ',GFP_STR  )
   CALL PRINT_GFP('SURF THERM CLEAR..................','GFP_STRC ',GFP_STRC )
   CALL PRINT_GFP('S.THERM.RAD.DOWN..................','GFP_STRD ',GFP_STRD )
+  CALL PRINT_GFP('S.THERM.RAD.DOWN CLEAR............','GFP_STRDC',GFP_STRDC)
   CALL PRINT_GFP('SUNSHI. DURATION..................','GFP_SUND ',GFP_SUND )
   CALL PRINT_GFP('LEV1RESERV.EAU  ..................','GFP_SWL1 ',GFP_SWL1 )
   CALL PRINT_GFP('LEV2RESERV.EAU  ..................','GFP_SWL2 ',GFP_SWL2 )
@@ -571,6 +608,10 @@ IF (NPRINTLEV >=1) THEN
     WRITE(CLTEXU,FMT='(A24,I2.2,A8)') 'Total column GRG var nr ',JVAR,'........'
     CALL PRINT_GFP(CLTEXU,'GFP_TCGRG',GFP_TCGRG(JVAR) )
   ENDDO
+  DO JVAR=1,JPOSCHEM
+    WRITE(CLTEXU,FMT='(A24,I2.2,A8)') 'Total column CHEM var nr ',JVAR,'........'
+    CALL PRINT_GFP(CLTEXU,'GFP_TCCHEM',GFP_TCCHEM(JVAR) )
+  ENDDO
   CALL PRINT_GFP('TOT.COL.WATER   ..................','GFP_TCW  ',GFP_TCW  )
   CALL PRINT_GFP('TOT.COL.WATVAPOU..................','GFP_TCWV ',GFP_TCWV )
   CALL PRINT_GFP('TOT.COL.LIQ.WAT ..................','GFP_TCLW ',GFP_TCLW )
@@ -588,7 +629,10 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('HORIZ.VISIBILITY..................','GFP_VISIH',GFP_VISIH)
   CALL PRINT_GFP('ZERO DEG.LEVEL  ..................','GFP_0DEGL',GFP_0DEGL)
   CALL PRINT_GFP('SURF.ROUGHNESS  ..................','GFP_Z0F  ',GFP_Z0F  )
-  CALL PRINT_GFP('Conv.avail.potential energy.......','GFP_CAPE ',GFP_CAPE )
+  CALL PRINT_GFP('CONV.AVAIL.POTENTIAL ENERGY.......','GFP_CAPE ',GFP_CAPE )
+  CALL PRINT_GFP('CONV. INHIBITION .................','GFP_CIN  ',GFP_CIN  )
+  CALL PRINT_GFP('CONV. K-INDEX    .................','GFP_KINDX',GFP_KINDEX )
+  CALL PRINT_GFP('CONV. TT-INDEX   .................','GFP_TTIND',GFP_TTINDEX )
 
   WRITE(UNIT=NULOUT,FMT='(/,'' CUMULATED FLUXES :'')')
 

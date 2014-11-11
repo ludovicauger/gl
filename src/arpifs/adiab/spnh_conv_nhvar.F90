@@ -43,15 +43,15 @@ SUBROUTINE SPNH_CONV_NHVAR(LDMODEL_TO_FILE)
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
-USE YOMCT0   , ONLY : LNHDYN   ,LELAM
-USE YOMDIM   , ONLY : NFLEVG   ,LSPT 
-USE YOMDYNA  , ONLY : NVDVAR   ,LNH_PDVD ,LNH_GEOGW
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LNHDYN, LELAM
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : LSPT 
+USE YOMDYNA  , ONLY : NVDVAR, LNH_PDVD, LNH_GEOGW
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMLUN   , ONLY : NULOUT
-USE YOM_YGFL , ONLY : YQ       ,YL       ,YI
+USE YOM_YGFL , ONLY : YQ, YL, YI
 
 !------------------------------------------------------------------------------
 

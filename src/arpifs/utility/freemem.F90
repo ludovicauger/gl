@@ -41,13 +41,15 @@ SUBROUTINE FREEMEM
 !      R. El Khatib 30-Apr-2010 Deallocation of Surfex elementary surfaces
 !      K. Yessad (Oct 2011): new sponge
 !      R. El Khatib 02-Mar-2012 Support for mixed multi-spectral resolutions
+!      M. Fisher   7-March-2012 Replace DEALGES by DEALLOCATE_JB_STRUCT
+!      M. Fisher 15-Feb-2013 Only call DEALCTV if SUALCTV has been called
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
+USE PARKIND1  ,ONLY : JPIM    ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0    ,ONLY : LELAM
-USE YOMTRANS  ,ONLY : LETRANS
+USE YOMCT0    ,ONLY : LELAM, NCONF
 USE YOMARPHY  ,ONLY : LMSE
+USE YOMJG     ,ONLY : JB_STRUCT, DEALLOCATE_JB_STRUCT
 USE SPNG_MOD  ,ONLY : DEALLO_SPNG
 USE SPGEOM_MOD,ONLY : DEALLO_SPGEOM
 
@@ -55,9 +57,15 @@ USE SPGEOM_MOD,ONLY : DEALLO_SPGEOM
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: JRESOL, IDEF_RESOL
+LOGICAL, ALLOCATABLE :: LLETRANS(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
+#include "trans_inq.h"
+#include "trans_end.h"
+#include "etrans_end.h"
 
 #include "dealcan.intfb.h"
 #include "dealcos.intfb.h"
@@ -68,7 +76,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealges.intfb.h"
 #include "deallo.intfb.h"
 #include "dealmod.intfb.h"
-#include "dealnmi.intfb.h"
 #include "dealsc2.intfb.h"
 #include "dealscr.intfb.h"
 #include "dealspa.intfb.h"
@@ -106,7 +113,10 @@ CALL DEALCOS
 !*       5.    RELEASE CONTROL VARIABLE RELATED ARRAYS
 !              ---------------------------------------
 
-CALL DEALCTV
+IF (NCONF/100 /= 9 .AND. NCONF /= 1 .AND. NCONF /= 302 .AND. NCONF /= 201 .AND. NCONF /= 701 &
+  & .AND.ASSOCIATED(JB_STRUCT)) THEN
+  CALL DEALCTV
+ENDIF
 
 !*       7.    RELEASE CANARI RELATED ARRAYS 
 !              -----------------------------
@@ -134,35 +144,41 @@ CALL DEALSCR(.TRUE.)
 CALL DEALMOD
 CALL DEALLO_SPNG
 
-!*       12.   RELEASE ARRAYS USED IN NMI.
-!              ---------------------------
-
-CALL DEALNMI
-
-!*       13.   RELEASE ARRAYS USED SLOW FOURIER TRANSFORMS OF 'TC' COEFFICIENTS.
+!*       12.   RELEASE ARRAYS USED SLOW FOURIER TRANSFORMS OF 'TC' COEFFICIENTS.
 !              -----------------------------------------------------------------
 
 CALL DEALTC
 
-!*       14.    RELEASE SPACE ALLOCATED FOR ALADIN
+!*       13.    RELEASE SPACE ALLOCATED FOR ALADIN
 !               ----------------------------------
 
 IF (LELAM) CALL DEELLO
 
-!*       6.    RELEASE FIRST GUESS CONSTRAINT RELATED ARRAYS
-!              ---------------------------------------------
+!*       14.    RELEASE FIRST GUESS CONSTRAINT RELATED ARRAYS
+!               ---------------------------------------------
 
+IF (ASSOCIATED(JB_STRUCT)) THEN
+  CALL DEALLOCATE_JB_STRUCT(JB_STRUCT)
+  DEALLOCATE(JB_STRUCT)
+ENDIF
+JB_STRUCT => NULL()
 CALL DEALGES
 
 !*       15.    RELEASE SPACE ALLOCATED BY TRANSFORM PACKAGE
 !               --------------------------------------------
 
-IF (ANY(LETRANS(:))) THEN 
-! etrans_end will release anything that is needed in a global model resolution
+CALL TRANS_INQ(KDEF_RESOL=IDEF_RESOL)
+ALLOCATE(LLETRANS(IDEF_RESOL))
+DO JRESOL=1,IDEF_RESOL
+  CALL TRANS_INQ(KRESOL=JRESOL,LDLAM=LLETRANS(JRESOL))
+ENDDO
+IF (ANY(LLETRANS(:))) THEN 
+  ! etrans_end will release anything that is needed in a global model resolution
   CALL ETRANS_END('FINAL')
 ELSE
   CALL TRANS_END('FINAL')
 ENDIF
+DEALLOCATE(LLETRANS)
 
 !*       16.    RELEASE SPACE ALLOCATED BY SURFEX
 !               --------------------------------------------
@@ -183,4 +199,3 @@ CALL DEALSFORC
 
 IF (LHOOK) CALL DR_HOOK('FREEMEM',1,ZHOOK_HANDLE)
 END SUBROUTINE FREEMEM
-

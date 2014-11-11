@@ -36,15 +36,17 @@ SUBROUTINE COSJC
 !      K.Yessad      sep 2010    organigramme simplification + cleanings
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0    ,ONLY : LELAM
-USE YOMDIM   , ONLY : NSPEC2   ,NS3D     ,NS2D     ,NFLSUR   ,NFLEVL 
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP5A3    ,SP5A2    ,SPA1    ,SP5A1
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LELAM
+USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIMV  , ONLY : NFLSUR, NFLEVL 
+USE YOMDIMF  , ONLY : NS3D, NS2D
+USE YOMSP    , ONLY : SPA3, SPA2, SPA1
+USE YOMSP5   , ONLY : SP5A3, SP5A2, SP5A1
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVRTL  , ONLY : L131TL
 USE YOMCT3   , ONLY : NSTEP
-USE YOMVAR   , ONLY : LJCNMI   ,LJCNMTL
 USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 !     ------------------------------------------------------------------
@@ -59,8 +61,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "add3to5.intfb.h"
 #include "add5to3.intfb.h"
-#include "nmijc.intfb.h"
-#include "nmijctl.intfb.h"
 #include "stepo.intfb.h"
 #include "swap53.intfb.h"
 
@@ -116,25 +116,13 @@ ENDIF
 CALL SWAP53
 !     ------------------------------------------------------------------
 
-!*    4.    Evaluate JC and its gradient.
-!           -----------------------------
-
-! * Constraint |dG/dt|2 in Jc.
-IF(LJCNMI) THEN
-  CALL NMIJC
-ELSEIF(LJCNMTL) THEN   
-  CALL NMIJCTL
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*    5.    Combines the gradients.
+!*    4.    Combines the gradients.
 !           -----------------------
 
 CALL ADD5TO3
 !     ------------------------------------------------------------------
 
-!*    6.    PRINT.
+!*    5.    PRINT.
 !           ------
 
 WRITE(UNIT=NULOUT,FMT='('' END JC COMPUTATIONS '')')

@@ -17,6 +17,7 @@
                             a 2-byte integer (hopefully more portable)
      16-Sep-2009 J. de Kloe fixed some small memory leaks found by using
                             valgrind on the main L2B_processor program
+     13-Jul-2012 J. de Kloe clean-up an unused variable
    ---------------------------------------------
 */
 /* #] */
@@ -146,7 +147,6 @@ int get_stat_result_c4_(char *name,         /* input: filename */
            then the fortran stringsize of the filename        */
 #define NAMEBUFFLEN 257
 
-  long size;
   char namebuff[NAMEBUFFLEN];
   char *fname;
   int stat_error_flag;   /* needed for getting the filesize */

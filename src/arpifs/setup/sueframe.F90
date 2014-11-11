@@ -2,8 +2,8 @@ SUBROUTINE SUEFRAME(CDMCA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
  & LDGARD,LDMRT,PELON0,PELAT0,PELONC,PELATC,PEDELX,PEDELY,&
  & PELON1,PELAT1,PELON2,PELAT2,&
  & PERPK,PELX,PELY,PEXWN,PEYWN,&
- & KDLUN,KDLUX,KDGUN,KDGUX,KBZONX,KBZONY,KFLEV,&
- & PVP00,PVALH,PVBH,KDOM,KS)  
+ & KDLUN,KDLUX,KDGUN,KDGUX,KBZONL,KBZONG,KFLEV,&
+ & PVP00,PVALH,PVBH,KDOM,KS,KBWX,KBWY)
 
 !**** *SUEFRAME* - Set up the frame of ARPEGE/ALADIN file
 
@@ -51,6 +51,8 @@ SUBROUTINE SUEFRAME(CDMCA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
 !     PVBH  : vertical function B
 !     KDOM  : how the area C+I and E are computed
 !     KS    : unpacked undertruncation
+!     KBWX  : portion of scientific E-zone lying inside C+I, x axis
+!     KBWY  : portion of scientific E-zone lying inside C+I, y axis
 
 !        Implicit arguments : None.
 !        --------------------
@@ -77,11 +79,12 @@ SUBROUTINE SUEFRAME(CDMCA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
 !        Modified : 05-03-01 Ryad El Khatib : Cleanups
 !        JD. Gril : 10-02-2005 Mercator Rotated/tilted Arg
 !        JD. Gril : 01-02-2006 Test for LMRT=.T. and NCADFORM=0 => abort
+!      R. El Khatib 27-Sep-2013 Boyd window in frame
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMOP , ONLY : NCADFORM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMOPH   , ONLY : NCADFORM
 
 IMPLICIT NONE
 
@@ -120,6 +123,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVALH(0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDOM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBWX
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBWY
 
 REAL(KIND=JPRB) :: ZGEOM(18)
 INTEGER(KIND=JPIM) :: IDOM(8),ISUBTR(1)
@@ -206,8 +211,8 @@ ELSE
   ZGEOM (14) = PELAT1
   ZGEOM (15) = PELON2
   ZGEOM (16) = PELAT2
-  ZGEOM (17) = 0.0_JPRB             ! free
-  ZGEOM (18) = 0.0_JPRB             ! free
+  ZGEOM (17) = REAL(KBWX,KIND=JPRB)
+  ZGEOM (18) = REAL(KBWY,KIND=JPRB)
 ENDIF
 
 IDOM  (1)  = KS

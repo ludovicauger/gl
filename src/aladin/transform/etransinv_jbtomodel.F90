@@ -36,7 +36,8 @@ SUBROUTINE ETRANSINV_JBTOMODEL (PSPEC,PREEL)
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM     , ONLY : NPROMA, NSPEC2, NFLSUR
+USE YOMDIM     , ONLY : NPROMA, NSPEC2
+USE YOMDIMV    , ONLY : NFLSUR
 USE YOMMP      , ONLY : NBSETLEV
 
 !     ------------------------------------------------------------------
@@ -52,9 +53,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "einv_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBTOMODEL',0,ZHOOK_HANDLE)

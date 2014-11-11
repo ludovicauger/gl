@@ -43,6 +43,7 @@ SUBROUTINE SULUN
 !      M. Ko"hler    06-Jun-2006 Single Column Model option (LSCMEC)
 !      K. Yessad (Aug 2009): prune conf 912.
 !      P. Marguinaud 01-Jan-2011 IO server LUN reservation.
+!      P. Marguinaud 10-Oct-2013 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +62,7 @@ USE YOMLUN   , ONLY :  NULOUT   ,NULNAM   ,NPOSSH   ,&
  & NULFPOS  ,NSCRTCH  ,NULERR   ,&
  & NULRAD   ,NTCSR    ,NULRTL   ,&
  & NEGASH   ,NULTRAJHR,NULTRAJBG,&
- & NUIO_SERV_LOG, NUIO_SERV_WRT
+ & NUIO_SERV_LOG
 USE YOMCT0   , ONLY : LSCMEC
 
 IMPLICIT NONE
@@ -145,7 +146,6 @@ WRITE(UNIT=NULOUT,FMT='('' NEGASH = '',I3)') NEGASH
 WRITE(UNIT=NULOUT,FMT='('' NULTRAJHR = '',I3)') NULTRAJHR
 WRITE(UNIT=NULOUT,FMT='('' NULTRAJBG = '',I3)') NULTRAJBG
 WRITE(UNIT=NULOUT,FMT='('' NUIO_SERV_LOG = '',I3)') NUIO_SERV_LOG
-WRITE(UNIT=NULOUT,FMT='('' NUIO_SERV_WRT = '',10(1X,I3))') NUIO_SERV_WRT(1:10)
 
 !     ------------------------------------------------------------------
 

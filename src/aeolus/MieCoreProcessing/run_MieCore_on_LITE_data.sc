@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 echo "Usage:"
 echo "./run_MieCore_on_LITE_data.sc <scene letter>"

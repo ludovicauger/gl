@@ -32,6 +32,8 @@ CREATE VIEW robody_traj AS
          varbc_ix,                                // r/o
          biascorr                   UPDATED,      // possibly updated
          biascorr_fg                UPDATED,      // possibly updated
+         jacobian_peak              UPDATED, // MDB_JACOBIAN_PEAK
+         jacobian_hpeak             UPDATED, // MDB_JACOBIAN_HPEAK
   FROM   timeslot_index, index, hdr, body, update[1:$NMXUPD], errstat
   WHERE	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR
            (timeslot@timeslot_index == $tslot))

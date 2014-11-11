@@ -34,16 +34,29 @@
 !!    Original    15/12/97
 !!    F.solmon    01/06/00 adaptation for patch approach
 !!    B.Decharme  01/03/09 Arrange cover by user
+!!    G.Pigeon      08/12 add ROUGH_WALL/ROUGH_ROOF
+!!    V. Masson     04/13 merges Arrange cover & garden use option in arrange_cover routine
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
 !            -----------
-
+!
 USE MODD_TYPE_DATE_SURF
+!
+USE MODD_SURFEX_MPI,     ONLY : WLOG_MPI
+!
+USE MODD_SURFEX_OMP,     ONLY : IDC
+!
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
+!
+USE MODD_DATA_COVER_n,   ONLY : XDATA_NATURE_n => XDATA_NATURE, &
+                                XDATA_GARDEN_n => XDATA_GARDEN, &
+                                XDATA_VEGTYPE_n=> XDATA_VEGTYPE
 !
 USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER, &
                                   XDATA_LAI, XDATA_VEGTYPE, XDATA_H_TREE,           &
+                                  XDATA_ALB_VEG_VIS, XDATA_ALB_VEG_NIR,             &
+                                  XDATA_ALB_SOIL_VIS, XDATA_ALB_SOIL_NIR,           &
                                   XDATA_ALBNIR_VEG, XDATA_ALBVIS_VEG,               &
                                   XDATA_ALBUV_VEG, XDATA_RSMIN,                     &
                                   XDATA_RGL, XDATA_CV, XDATA_GAMMA, XDATA_GMES,     &
@@ -69,18 +82,26 @@ USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER
                                   XDATA_GMES_ST, XDATA_BSLAI_ST, XDATA_SEFOLD_ST,   &
                                   XDATA_GC_ST, XDATA_DMAX_ST, TDATA_SEED,           &
                                   TDATA_REAP, XDATA_WATSUP, XDATA_IRRIG,            &
-                                  XDATA_LAI_ALL_YEARS, LREAD_DATA_COVER
+                                  XDATA_LAI_ALL_YEARS, LREAD_DATA_COVER,            &
+                                  XDATA_HC_FLOOR, XDATA_TC_FLOOR, XDATA_D_FLOOR,    & 
+                                  XDATA_TCOOL_TARGET, XDATA_THEAT_TARGET,           &
+                                  XDATA_F_WASTE_CAN, XDATA_EFF_HEAT, XDATA_QIN,     &
+                                  XDATA_QIN_FRAD, XDATA_SHGC, XDATA_U_WIN, XDATA_GR,&
+                                  XDATA_SHGC_SH, XDATA_FLOOR_HEIGHT, XDATA_INF,     &
+                                  XDATA_F_WATER_COND, XDATA_QIN_FLAT,               &
+                                  XDATA_HR_TARGET, XDATA_V_VENT, XDATA_CAP_SYS_HEAT,&
+                                  XDATA_CAP_SYS_RAT, XDATA_T_ADP, XDATA_M_SYS_RAT,  &
+                                  XDATA_COP_RAT, XDATA_T_SIZE_MAX, XDATA_T_SIZE_MIN,&
+                                  XDATA_SHADE, XDATA_NATVENT, XDATA_ROUGH_ROOF,     &
+                                  XDATA_ROUGH_WALL, XDATA_FRAC_GR
 !
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, NVT_NO, NVT_ROCK, NVT_SNOW,     &
                                   NVT_TREE, NVT_CONI, NVT_EVER, NVT_C3,   &
                                   NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG,    &
-                                  NVT_PARK, NURBTYPE, NUR_DENSE,          &
-                                  NUR_SUB, NUR_ZIC, NUR_PORT, NUR_RAR,    &
-                                  NUR_AIRPT, NUR_MINES, NUR_PARK,         &
-                                  NUR_SPORT, JPCOVER, NDATA_ROAD_LAYER,   &
+                                  NVT_PARK, JPCOVER, NDATA_ROAD_LAYER,    &
                                   NDATA_WALL_LAYER, NDATA_ROOF_LAYER,     &
-                                  CNAMES, NBARE_SOIL, NROCK, NSEA, NWATER,&
-                                  NPERMSNOW  
+                                  NDATA_FLOOR_LAYER, CNAMES, NBARE_SOIL,  &
+                                  NROCK, NSEA, NWATER, NPERMSNOW  
 !
 USE MODD_WRITE_COVER_TEX,ONLY : CNAME, CLANG
 !
@@ -90,7 +111,9 @@ USE MODE_POS_SURF
 !
 USE MODI_READ_COVERS_PARAM
 !
-USE MODI_DEFAULT_DATA_COVER
+USE MODI_DEFAULT_DATA_COVER_1
+USE MODI_DEFAULT_DATA_COVER_2
+!
 USE MODI_DEFAULT_LAI_ECO1_01
 USE MODI_DEFAULT_LAI_ECO1_02
 USE MODI_DEFAULT_LAI_ECO1_03
@@ -104,11 +127,35 @@ USE MODI_DEFAULT_LAI_ECO1_10
 USE MODI_DEFAULT_LAI_ECO1_11
 USE MODI_DEFAULT_LAI_ECO1_12
 !
+USE MODI_DEFAULT_ALB_ECO1_01_1
+USE MODI_DEFAULT_ALB_ECO1_02_1
+USE MODI_DEFAULT_ALB_ECO1_03_1
+USE MODI_DEFAULT_ALB_ECO1_04_1
+USE MODI_DEFAULT_ALB_ECO1_05_1
+USE MODI_DEFAULT_ALB_ECO1_06_1
+USE MODI_DEFAULT_ALB_ECO1_07_1
+USE MODI_DEFAULT_ALB_ECO1_08_1
+USE MODI_DEFAULT_ALB_ECO1_09_1
+USE MODI_DEFAULT_ALB_ECO1_10_1
+USE MODI_DEFAULT_ALB_ECO1_11_1
+USE MODI_DEFAULT_ALB_ECO1_12_1
+USE MODI_DEFAULT_ALB_ECO1_01_2
+USE MODI_DEFAULT_ALB_ECO1_02_2
+USE MODI_DEFAULT_ALB_ECO1_03_2
+USE MODI_DEFAULT_ALB_ECO1_04_2
+USE MODI_DEFAULT_ALB_ECO1_05_2
+USE MODI_DEFAULT_ALB_ECO1_06_2
+USE MODI_DEFAULT_ALB_ECO1_07_2
+USE MODI_DEFAULT_ALB_ECO1_08_2
+USE MODI_DEFAULT_ALB_ECO1_09_2
+USE MODI_DEFAULT_ALB_ECO1_10_2
+USE MODI_DEFAULT_ALB_ECO1_11_2
+USE MODI_DEFAULT_ALB_ECO1_12_2
+!
 USE MODI_ARRANGE_COVER
 USE MODI_COVER301_573
 USE MODI_ECOCLIMAP2_LAI
 USE MODI_INI_DATA_PARAM
-USE MODI_UPDATE_DATA_FRAC_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -121,8 +168,10 @@ IMPLICIT NONE
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
-INTEGER         :: JCOVER       ! loop counters on covers and decades
+INTEGER         :: JCOVER, JVEGTYPE       ! loop counters on covers and decades
 INTEGER         :: ICPT_SEA, ICPT_WATER
+!
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*    0.3    Declaration of namelists
@@ -132,14 +181,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
                                 
 IF (LHOOK) CALL DR_HOOK('INI_DATA_COVER',0,ZHOOK_HANDLE)
 !
-IF (ALLOCATED(XDATA_TOWN)) THEN
-  CALL UPDATE_DATA_FRAC_n(XDATA_NATURE,XDATA_TOWN,XDATA_GARDEN,LGARDEN,  &
-                          XDATA_BLD, XDATA_WALL_O_HOR                    )
-  IF (LHOOK) CALL DR_HOOK('INI_DATA_COVER',1,ZHOOK_HANDLE)
-  RETURN
-END IF
+IF (IDC==0) THEN
 !
-!-------------------------------------------------------------------------------
+!$OMP SINGLE
 !
 !*    1.1    artificial surfaces fraction
 !            ----------------------------
@@ -200,18 +244,6 @@ NVT_IRR   = 9      ! irrigated crops
 NVT_GRAS  =10      ! grassland
 NVT_TROG  =11      ! tropical grassland
 NVT_PARK  =12      ! peat bogs, parks and gardens (irrigated grass)
-!
-NURBTYPE = 9
-!
-NUR_DENSE = 13     ! urban dense
-NUR_SUB   = 14     ! suburban
-NUR_ZIC   = 15     ! industries
-NUR_PORT  = 16     ! port facilities
-NUR_RAR   = 17     ! road and rail
-NUR_AIRPT = 18     ! airports
-NUR_MINES = 19     ! mines
-NUR_PARK  = 20     ! park
-NUR_SPORT = 21     ! leisure areas
 !
 !*    2.1    leaf area index
 !            ---------------
@@ -311,6 +343,24 @@ XDATA_ALBVIS_VEG (:,:) = XUNDEF
 ALLOCATE(XDATA_ALBUV_VEG(JPCOVER,NVEGTYPE))
 !
 XDATA_ALBUV_VEG (:,:) = XUNDEF
+!
+!-------------------------------------------------------------------------------
+!
+ALLOCATE(XDATA_ALB_VEG_VIS(JPCOVER,36,NVEGTYPE))
+!
+XDATA_ALB_VEG_VIS (:,:,:) = XUNDEF
+!
+ALLOCATE(XDATA_ALB_VEG_NIR(JPCOVER,36,NVEGTYPE))
+!
+XDATA_ALB_VEG_NIR (:,:,:) = XUNDEF
+!
+ALLOCATE(XDATA_ALB_SOIL_VIS(JPCOVER,36,NVEGTYPE))
+!
+XDATA_ALB_SOIL_VIS (:,:,:) = XUNDEF
+!
+ALLOCATE(XDATA_ALB_SOIL_NIR(JPCOVER,36,NVEGTYPE))
+!
+XDATA_ALB_SOIL_NIR (:,:,:) = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
@@ -629,6 +679,7 @@ XDATA_EMIS_WALL (:) = XUNDEF
 NDATA_ROOF_LAYER=3
 NDATA_ROAD_LAYER=3
 NDATA_WALL_LAYER=3
+NDATA_FLOOR_LAYER=3
 !-------------------------------------------------------------------------------
 !
 !*    3.5    heat capacity for artificial surfaces
@@ -645,6 +696,10 @@ XDATA_HC_ROAD (:,:) = XUNDEF
 ALLOCATE(XDATA_HC_WALL(JPCOVER,NDATA_WALL_LAYER))
 !
 XDATA_HC_WALL (:,:) = XUNDEF
+!
+ALLOCATE(XDATA_HC_FLOOR(JPCOVER,NDATA_FLOOR_LAYER))
+!
+XDATA_HC_FLOOR (:,:) = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
@@ -663,6 +718,10 @@ ALLOCATE(XDATA_TC_WALL(JPCOVER,NDATA_WALL_LAYER))
 !
 XDATA_TC_WALL (:,:) = XUNDEF
 !
+ALLOCATE(XDATA_TC_FLOOR(JPCOVER,NDATA_FLOOR_LAYER))
+!
+XDATA_TC_FLOOR (:,:) = XUNDEF
+!
 !-------------------------------------------------------------------------------
 !
 !*    3.7    depth for artificial surfaces layers
@@ -679,6 +738,10 @@ XDATA_D_ROAD (:,:) = XUNDEF
 ALLOCATE(XDATA_D_WALL(JPCOVER,NDATA_WALL_LAYER))
 !
 XDATA_D_WALL (:,:) = XUNDEF
+!
+ALLOCATE(XDATA_D_FLOOR(JPCOVER,NDATA_FLOOR_LAYER))
+!
+XDATA_D_FLOOR (:,:) = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
@@ -721,15 +784,90 @@ XDATA_CAN_HW_RATIO (:) = XUNDEF
 !*    3.12   anthropogenic fluxes
 !            --------------------
 !
-ALLOCATE(XDATA_H_TRAFFIC(JPCOVER))
-ALLOCATE(XDATA_LE_TRAFFIC(JPCOVER))
-ALLOCATE(XDATA_H_INDUSTRY(JPCOVER))
+ALLOCATE(XDATA_H_TRAFFIC  (JPCOVER))
+ALLOCATE(XDATA_LE_TRAFFIC (JPCOVER))
+ALLOCATE(XDATA_H_INDUSTRY (JPCOVER))
 ALLOCATE(XDATA_LE_INDUSTRY(JPCOVER))
 !
 XDATA_H_TRAFFIC  (:) = XUNDEF
 XDATA_LE_TRAFFIC (:) = XUNDEF
 XDATA_H_INDUSTRY (:) = XUNDEF
 XDATA_LE_INDUSTRY(:) = XUNDEF
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.13   For TEB-BEM
+!            ------------
+!
+ALLOCATE(XDATA_TCOOL_TARGET (JPCOVER))
+ALLOCATE(XDATA_THEAT_TARGET (JPCOVER))
+!
+XDATA_TCOOL_TARGET (:) = XUNDEF
+XDATA_THEAT_TARGET (:) = XUNDEF
+!
+ALLOCATE(XDATA_F_WASTE_CAN (JPCOVER))
+ALLOCATE(XDATA_EFF_HEAT    (JPCOVER))
+ALLOCATE(XDATA_QIN         (JPCOVER))
+ALLOCATE(XDATA_QIN_FRAD    (JPCOVER))
+ALLOCATE(XDATA_SHGC        (JPCOVER))
+ALLOCATE(XDATA_U_WIN       (JPCOVER))
+ALLOCATE(XDATA_GR          (JPCOVER))
+ALLOCATE(XDATA_SHGC_SH     (JPCOVER))
+ALLOCATE(XDATA_FLOOR_HEIGHT(JPCOVER))
+ALLOCATE(XDATA_INF         (JPCOVER))
+!
+XDATA_F_WASTE_CAN (:) = XUNDEF
+XDATA_EFF_HEAT    (:) = XUNDEF
+XDATA_QIN         (:) = XUNDEF
+XDATA_QIN_FRAD    (:) = XUNDEF
+XDATA_SHGC        (:) = XUNDEF
+XDATA_U_WIN       (:) = XUNDEF
+XDATA_GR          (:) = XUNDEF
+XDATA_SHGC_SH     (:) = XUNDEF
+XDATA_FLOOR_HEIGHT(:) = XUNDEF
+XDATA_INF         (:) = XUNDEF
+!
+ALLOCATE(XDATA_F_WATER_COND(JPCOVER))
+ALLOCATE(XDATA_QIN_FLAT    (JPCOVER))
+ALLOCATE(XDATA_HR_TARGET   (JPCOVER))
+ALLOCATE(XDATA_V_VENT      (JPCOVER))
+ALLOCATE(XDATA_CAP_SYS_HEAT(JPCOVER))
+ALLOCATE(XDATA_CAP_SYS_RAT (JPCOVER))
+ALLOCATE(XDATA_T_ADP       (JPCOVER))
+ALLOCATE(XDATA_M_SYS_RAT   (JPCOVER))
+ALLOCATE(XDATA_COP_RAT     (JPCOVER))
+ALLOCATE(XDATA_T_SIZE_MAX  (JPCOVER))
+ALLOCATE(XDATA_T_SIZE_MIN  (JPCOVER))
+ALLOCATE(XDATA_SHADE       (JPCOVER))
+ALLOCATE(XDATA_NATVENT     (JPCOVER))
+!
+XDATA_F_WATER_COND(:) = XUNDEF
+XDATA_QIN_FLAT    (:) = XUNDEF
+XDATA_HR_TARGET   (:) = XUNDEF
+XDATA_V_VENT      (:) = XUNDEF
+XDATA_CAP_SYS_HEAT(:) = XUNDEF
+XDATA_CAP_SYS_RAT (:) = XUNDEF
+XDATA_T_ADP       (:) = XUNDEF
+XDATA_M_SYS_RAT   (:) = XUNDEF
+XDATA_COP_RAT     (:) = XUNDEF
+XDATA_T_SIZE_MAX  (:) = XUNDEF
+XDATA_T_SIZE_MIN  (:) = XUNDEF
+XDATA_SHADE       (:) = 0.
+XDATA_NATVENT     (:) = 0.
+!
+ALLOCATE(XDATA_ROUGH_ROOF (JPCOVER))
+ALLOCATE(XDATA_ROUGH_WALL (JPCOVER))
+XDATA_ROUGH_ROOF(:) = XUNDEF 
+XDATA_ROUGH_WALL(:) = XUNDEF
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.13   For greenroof
+!            -------------
+!
+ALLOCATE(XDATA_FRAC_GR (JPCOVER))
+!
+XDATA_FRAC_GR (:) = 0.
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
@@ -750,7 +888,9 @@ XDATA_LE_INDUSTRY(:) = XUNDEF
 IF (LREAD_DATA_COVER) THEN
   CALL READ_COVERS_PARAM(1)
 ELSE
-  CALL DEFAULT_DATA_COVER
+  CALL DEFAULT_DATA_COVER_1
+  CALL DEFAULT_DATA_COVER_2
+!
   CALL DEFAULT_LAI_ECO1_01
   CALL DEFAULT_LAI_ECO1_02
   CALL DEFAULT_LAI_ECO1_03
@@ -763,9 +903,36 @@ ELSE
   CALL DEFAULT_LAI_ECO1_10
   CALL DEFAULT_LAI_ECO1_11
   CALL DEFAULT_LAI_ECO1_12
+!
+  CALL DEFAULT_ALB_ECO1_01_1
+  CALL DEFAULT_ALB_ECO1_02_1
+  CALL DEFAULT_ALB_ECO1_03_1
+  CALL DEFAULT_ALB_ECO1_04_1
+  CALL DEFAULT_ALB_ECO1_05_1
+  CALL DEFAULT_ALB_ECO1_06_1
+  CALL DEFAULT_ALB_ECO1_07_1
+  CALL DEFAULT_ALB_ECO1_08_1
+  CALL DEFAULT_ALB_ECO1_09_1
+  CALL DEFAULT_ALB_ECO1_10_1
+  CALL DEFAULT_ALB_ECO1_11_1
+  CALL DEFAULT_ALB_ECO1_12_1
+!
+  CALL DEFAULT_ALB_ECO1_01_2
+  CALL DEFAULT_ALB_ECO1_02_2
+  CALL DEFAULT_ALB_ECO1_03_2
+  CALL DEFAULT_ALB_ECO1_04_2
+  CALL DEFAULT_ALB_ECO1_05_2
+  CALL DEFAULT_ALB_ECO1_06_2
+  CALL DEFAULT_ALB_ECO1_07_2
+  CALL DEFAULT_ALB_ECO1_08_2
+  CALL DEFAULT_ALB_ECO1_09_2
+  CALL DEFAULT_ALB_ECO1_10_2
+  CALL DEFAULT_ALB_ECO1_11_2
+  CALL DEFAULT_ALB_ECO1_12_2
+!
 ENDIF
 !
-CALL COVER301_573
+ CALL COVER301_573
 !
 !-------------------------------------------------------------------------------
 !
@@ -791,7 +958,54 @@ DO JCOVER = 1, JPCOVER
   ENDIF
   !
   IF (XDATA_TOWN(JCOVER)==0.) CYCLE
+  !
   XDATA_CAN_HW_RATIO(JCOVER) = 0.5 * XDATA_WALL_O_HOR(JCOVER) / (1.-XDATA_BLD (JCOVER))
+  !
+  XDATA_HC_FLOOR(JCOVER,:) = 2016000.
+  XDATA_TC_FLOOR(JCOVER,:) = 1.95
+  XDATA_D_FLOOR(JCOVER,1) = 0.01
+  XDATA_D_FLOOR(JCOVER,2) = 0.04
+  XDATA_D_FLOOR(JCOVER,3) = 0.10
+  !
+  XDATA_TCOOL_TARGET(JCOVER) = 297.16
+  XDATA_THEAT_TARGET(JCOVER) = 292.16
+  XDATA_F_WASTE_CAN(JCOVER)  = 1.0
+  XDATA_EFF_HEAT(JCOVER)     = 0.9
+  XDATA_QIN(JCOVER)          = 5.8
+  XDATA_QIN_FRAD(JCOVER)     = 0.2
+  XDATA_QIN_FLAT(JCOVER)     = 0.2
+  XDATA_SHGC(JCOVER)         = 0.763
+  XDATA_U_WIN(JCOVER)        = 2.716
+  XDATA_GR(JCOVER)           = 0.3
+  XDATA_SHGC_SH(JCOVER)      = 0.763
+  XDATA_FLOOR_HEIGHT(JCOVER) = 3.0
+  XDATA_INF(JCOVER)          = 0.5
+  XDATA_F_WATER_COND(JCOVER) = 0.
+  XDATA_QIN_FLAT(JCOVER)     = 0.2
+  XDATA_HR_TARGET(JCOVER)    = 0.5
+  XDATA_V_VENT(JCOVER)       = 0.0
+  XDATA_CAP_SYS_HEAT(JCOVER) = 100.
+  XDATA_CAP_SYS_RAT(JCOVER)  = 90.
+  XDATA_T_ADP(JCOVER)        = 285.66
+  XDATA_M_SYS_RAT(JCOVER)    = 0.0067
+  XDATA_COP_RAT(JCOVER)      = 2.5
+  XDATA_T_SIZE_MAX(JCOVER)   = 301.95
+  XDATA_T_SIZE_MIN(JCOVER)   = 268.96
+  XDATA_SHADE(JCOVER)        = 0.0
+  XDATA_NATVENT(JCOVER)      = 0.0  
+  XDATA_ROUGH_ROOF(JCOVER)   = 1.52  
+  XDATA_ROUGH_WALL(JCOVER)   = 1.52  
+  !  
+  IF (XDATA_GARDEN(JCOVER)/=0.) THEN
+    DO JVEGTYPE=1,NVEGTYPE
+      IF (XDATA_VEGTYPE(JCOVER,JVEGTYPE)/=0.) THEN
+        XDATA_ALB_SOIL_NIR(JCOVER,:,JVEGTYPE) = 0.3
+        XDATA_ALB_SOIL_VIS(JCOVER,:,JVEGTYPE) = 0.1
+        XDATA_ALB_VEG_NIR (JCOVER,:,JVEGTYPE) = 0.3
+        XDATA_ALB_VEG_VIS (JCOVER,:,JVEGTYPE) = 0.1    
+      ENDIF
+    ENDDO
+  ENDIF
   !
 END DO
 !
@@ -1891,34 +2105,30 @@ ELSE
   ENDDO
 END IF
 !
+!$OMP END SINGLE
+!
+ENDIF
 !-------------------------------------------------------------------------------
 !
-!*    8.     Arrange cover (optional nam_pgd_arrange_cover)
-!            ----------------------------------------------
+!*    9.     Arrange cover (optional nam_pgd_arrange_cover & option to use !gardens or not)
+!            ------------------------------------------------------------------------------
 !
-CALL ARRANGE_COVER
+ CALL ARRANGE_COVER(XDATA_NATURE,XDATA_TOWN,XDATA_SEA,XDATA_WATER,XDATA_VEGTYPE, &
+                    XDATA_GARDEN,LGARDEN, XDATA_BLD, XDATA_WALL_O_HOR            )
 !
 !-------------------------------------------------------------------------------
 !
-!*    9.     LAI for ecoclimap2: climatological or not
+!*   10.     LAI for ecoclimap2: climatological or not
 !            -----------------------------------------
 !
-CALL ECOCLIMAP2_LAI
+ CALL ECOCLIMAP2_LAI
 !
 !-------------------------------------------------------------------------------
 !
-!*   10.     Takes into account gardens or not in parameters
-!            -----------------------------------------------
-!
-CALL UPDATE_DATA_FRAC_n(XDATA_NATURE,XDATA_TOWN,XDATA_GARDEN,LGARDEN,  &
-                        XDATA_BLD, XDATA_WALL_O_HOR                    )
-!
-!-------------------------------------------------------------------------------
-!
-!*    10.    Secondary variables on natural covers
+!*    11.    Secondary variables on natural covers
 !            -------------------------------------
 !
-CALL INI_DATA_PARAM(XDATA_VEGTYPE, PSURF=XDATA_NATURE, PSURF2=XDATA_GARDEN, PH_TREE=XDATA_H_TREE,PLAI=XDATA_LAI, &
+ CALL INI_DATA_PARAM(XDATA_VEGTYPE_n, PSURF=XDATA_NATURE_n, PSURF2=XDATA_GARDEN_n, PH_TREE=XDATA_H_TREE,PLAI=XDATA_LAI, &
                                   PALBNIR_VEG=XDATA_ALBNIR_VEG, PALBVIS_VEG=XDATA_ALBVIS_VEG,                    &
                                   PALBUV_VEG=XDATA_ALBUV_VEG, PRSMIN=XDATA_RSMIN,                                &
                                   PRGL=XDATA_RGL, PCV=XDATA_CV, PGAMMA=XDATA_GAMMA,                              &
@@ -1932,6 +2142,10 @@ CALL INI_DATA_PARAM(XDATA_VEGTYPE, PSURF=XDATA_NATURE, PSURF2=XDATA_GARDEN, PH_T
                                   PCE_NITRO=XDATA_CE_NITRO,PCF_NITRO=XDATA_CF_NITRO,PCNA_NITRO=XDATA_CNA_NITRO,  &
                                   PGMES_ST=XDATA_GMES_ST, PGC_ST=XDATA_GC_ST, PBSLAI_ST=XDATA_BSLAI_ST,          &
                                   PSEFOLD_ST=XDATA_SEFOLD_ST, PDMAX_ST=XDATA_DMAX_ST)
+!
+IDC = 1
+!
+!
 !
 IF (LHOOK) CALL DR_HOOK('INI_DATA_COVER',1,ZHOOK_HANDLE)
 !

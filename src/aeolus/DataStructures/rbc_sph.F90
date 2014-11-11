@@ -30,12 +30,17 @@ module RBC_SPH
   !    16-Jan-2008 J. de Kloe phase out integer kind i_
   !    01-Oct-2008 J. de Kloe make a number of string truncations 
   !                           explicit to avoid warnings with gfortran
+  !    24-Mar-2011 J. de Kloe phase out use of verbosity module
+  !    05-Jul-2011 J. de Kloe implement AsciiWrite subroutine
+  !    30-Oct-2012 J. de Kloe add case_insensitive_name and WarnOnly switches
+  !                           and adapt to AuxRBC version 2.0
+  !    27-Nov-2012 J. de Kloe use uppercase KVT tagnames
   !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, &
-                    max_str_len, xml_node_get_string, xml_set_fixed_header, &
+                    max_str_len, xml_node_get_string, &
                     check_length_xml_item, check_string_length, &
                     xml_tree_set_string_node_value, xml_tree_add_child, &
                     ee_vh_name, ee_sph_name, xml_add_SPH_item, &
@@ -47,7 +52,7 @@ module RBC_SPH
                               IntAd, &
                               FAdoxy, maxlen_FAdo36, maxlen_FAdo56, &
                               SetFAdoxy, Remove_Plus_Sign
-  USE DataSetDescriptor, only: DSD_type, Init_DSD, Print_DSD, &
+  USE DataSetDescriptor, only: DSD_type, Init_DSD, AsciiWrite_DSD, &
                                Add_DSD_to_xml_SPH, Write_DSD_to_KVT, &
                                Get_DSD_from_xml_tree, GetByteSize_DSD_KVT, &
                                Read_DSD_from_KVT, &
@@ -56,12 +61,11 @@ module RBC_SPH
                         read_kvt_string, read_spare_kvt_string, &
                         Compare_XML_to_KVT_item_Repl
   ! support modules
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
-                          error_reading_file
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
+                          error_reading_file, error_writing_file
   USE Compiler_Features, only: newline
-
+  USE LunManager, only: fileunit_stdout
   !  #]
   !  #[ Type definitions and parameters
   implicit none
@@ -74,16 +78,19 @@ module RBC_SPH
   !
   ! DS_Names for "attached datasets" in the RBC product file
   !
-  character(len=maxlen_DS_Name) ,parameter :: RBC_DS_Name_RBC_ADS=&
+  character(len=maxlen_DS_Name) ,parameter :: RBC_DS_Name_RBC_ADS = &
                                      "Rayleigh_Brillouin_ADS      "
-  character(len=maxlen_DS_Name) ,parameter :: RBC_DS_Name_FP_MDS=&
+  character(len=maxlen_DS_Name) ,parameter :: RBC_DS_Name_PAR_ADS = &
+                                     "PAR_ADS                     "
+  character(len=maxlen_DS_Name) ,parameter :: RBC_DS_Name_FP_MDS  = &
                                      "Fabry_Perot_MDS             "
 
   ! DS_Types (annotation/measurement) for "attached datasets" in
   ! the RBC product file
-  character(len=maxlen_DS_Type) ,parameter :: RBC_DS_Type_RBC_ADS="A"
+  character(len=maxlen_DS_Type) ,parameter :: RBC_DS_Type_RBC_ADS = "A"
   ! DS_Types for "reference datasets" in the RBC product file
-  character(len=maxlen_DS_Type) ,parameter :: RBC_DS_Type_FP_MDS="R"
+  character(len=maxlen_DS_Type) ,parameter :: RBC_DS_Type_PAR_ADS = "R"
+  character(len=maxlen_DS_Type) ,parameter :: RBC_DS_Type_FP_MDS  = "R"
 
   TYPE RBC_SPH_type
      !  #[
@@ -115,17 +122,12 @@ module RBC_SPH
      character(len=maxlen_FAdo36)         :: Average_Error_FP_Response_B
      ! Spare 3
      TYPE(DSD_type), pointer :: RBC_DSD
+     TYPE(DSD_type), pointer :: RBC_PAR_DSD
      TYPE(DSD_type), pointer :: FP_DSD
      !
   END TYPE RBC_SPH_type
     !  #]
 
-  ! the default verbosity setting is Err (as silent as possible)
-  ! (this switch is not yet set by an init routine, and can be set 
-  !  to VerbosityReport manually for debugging purposes)
-  integer, save :: LocalVerbosity = VerbosityError
-!  integer, save :: LocalVerbosity = VerbosityReport
-  
   !  #]
   !  #[ Module interface
   ! all is public for the moment, unless specified explicitely otherwise
@@ -176,135 +178,180 @@ contains
     RBC_SPH%Average_Error_FP_Response_B   = ' '
     ! Spare 3
     nullify(RBC_SPH%RBC_DSD)
+    nullify(RBC_SPH%RBC_PAR_DSD)
     nullify(RBC_SPH%FP_DSD)
 
   end subroutine Init_RBC_SPH
     !  #]
-  subroutine Print_RBC_SPH(RBC_SPH,error_flag,prefix)
+  subroutine Print_RBC_SPH(RBC_SPH,prefix,error_flag)
     !  #[
     TYPE(RBC_SPH_type), pointer     :: RBC_SPH
+    character(len=*),   intent(in)  :: prefix
     integer,            intent(out) :: error_flag
-    character(len=*), optional, intent(in) :: prefix
+
+    call AsciiWrite_RBC_SPH(RBC_SPH,fileunit_stdout,prefix,error_flag)
+    
+  end subroutine Print_RBC_SPH
+    !  #]
+  subroutine AsciiWrite_RBC_SPH(RBC_SPH,fileunit,prefix,error_flag)
+    !  #[
+    TYPE(RBC_SPH_type), pointer     :: RBC_SPH
+    integer,            intent(in)  :: fileunit
+    character(len=*),   intent(in)  :: prefix
+    integer,            intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
-    character(len=256) :: tmp_prefix
 
     error_flag = no_error
 
-    tmp_prefix = "..."
-    IF (present(prefix)) tmp_prefix = prefix
-
     IF (.not. associated(RBC_SPH)) THEN
-       print *,"[pointer to RBC_SPH is not associated so nothing to print]"
+       write(fileunit,"(a)",err=999) trim(prefix)//"[seems not associated]"
        return
     END IF
 
     txt = RBC_SPH%SPH_Descriptor
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Sph_Descriptor = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Sph_Descriptor = "//trim(txt)
 
     ! Spare 1
 
     txt = RBC_SPH%Ref_RBC_Suite
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Ref_RBC_Suite  = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_RBC_Suite  = "//trim(txt)
 
     txt = RBC_SPH%Num_P
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Num_P          = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_P          = "//trim(txt)
 
     txt = RBC_SPH%Num_T
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Num_T          = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_T          = "//trim(txt)
 
     txt = RBC_SPH%Num_F
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Num_F          = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_F          = "//trim(txt)
 
     txt = RBC_SPH%Num_FP
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Num_FP         = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_FP         = "//trim(txt)
 
     txt = RBC_SPH%Num_Fd
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Num_Fd         = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Fd         = "//trim(txt)
 
     txt = RBC_SPH%Num_RR
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Num_RR         = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_RR         = "//trim(txt)
 
     ! Spare 2
 
     txt = RBC_SPH%P_min
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%P_min          = ",trim(txt)," <Pa>"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%P_min          = "//trim(txt)//" <Pa>"
 
     txt = RBC_SPH%P_max
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%P_max          = ",trim(txt)," <Pa>"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%P_max          = "//trim(txt)//" <Pa>"
 
     txt = RBC_SPH%T_min
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%T_min          = ",trim(txt)," <10-2K>"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%T_min          = "//trim(txt)//" <10-2K>"
 
     txt = RBC_SPH%T_max
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%T_max          = ",trim(txt)," <10-2K>"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%T_max          = "//trim(txt)//" <10-2K>"
 
     !
     txt = RBC_SPH%Laser_Freq_Offset_Start
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Laser_Freq_Offset_Start       = ",trim(txt)," <MHz>"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Laser_Freq_Offset_Start       = "//&
+         trim(txt)//" <MHz>"
 
     txt = RBC_SPH%Laser_Freq_Offset_Stop
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Laser_Freq_Offset_Stop        = ",trim(txt)," <MHz>"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Laser_Freq_Offset_Stop        = "//&
+         trim(txt)//" <MHz>"
 
     txt = RBC_SPH%Total_Num_of_Observations
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Observations     = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Observations     = "//trim(txt)
 
     txt = RBC_SPH%Total_Num_of_Measurements
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Measurements     = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Measurements     = "//trim(txt)
 
     txt = RBC_SPH%Total_Num_of_Reference_Pulses
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Reference_Pulses = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Reference_Pulses = "//trim(txt)
 
     txt = RBC_SPH%Total_Num_of_Corrupt_Mie_Meas
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Corrupt_Mie_Meas = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Corrupt_Mie_Meas = "//trim(txt)
 
     txt = RBC_SPH%Total_Num_of_Corrupt_Ray_Meas
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Corrupt_Ray_Meas = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Corrupt_Ray_Meas = "//trim(txt)
 
     txt = RBC_SPH%Total_Num_of_Corrupt_Mie_RefP
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Corrupt_Mie_RefP = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Corrupt_Mie_RefP = "//trim(txt)
 
     txt = RBC_SPH%Total_Num_of_Corrupt_Ray_RefP
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Corrupt_Ray_RefP = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Corrupt_Ray_RefP = "//trim(txt)
 
     txt = RBC_SPH%Average_Error_FP_Response_A
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Average_Error_FP_Response_A   = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Average_Error_FP_Response_A   = "//trim(txt)
 
     txt = RBC_SPH%Average_Error_FP_Response_B
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Average_Error_FP_Response_B   = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Average_Error_FP_Response_B   = "//trim(txt)
 
     ! Spare 3
 
-    call Print_DSD(RBC_SPH%RBC_DSD,trim(tmp_prefix)//"%RBC_DSD",error_flag)
+    call AsciiWrite_DSD(RBC_SPH%RBC_DSD,fileunit,&
+                        trim(prefix)//"%RBC_DSD",error_flag)
     if (error_flag .ne. no_error) return
-    call Print_DSD(RBC_SPH%FP_DSD,trim(tmp_prefix)//"%FP_DSD",error_flag)
+    call AsciiWrite_DSD(RBC_SPH%RBC_PAR_DSD,fileunit,&
+                        trim(prefix)//"%RBC_PAR_DSD",error_flag)
+    if (error_flag .ne. no_error) return
+    call AsciiWrite_DSD(RBC_SPH%FP_DSD,fileunit,&
+                        trim(prefix)//"%FP_DSD",error_flag)
     if (error_flag .ne. no_error) return
 
-  end subroutine Print_RBC_SPH
+    return
+    
+999 call logmsg(log_error,"error writing to ascii output file")
+    error_flag = error_writing_file
+    
+    return
+    
+  end subroutine AsciiWrite_RBC_SPH
     !  #]
   subroutine Delete_RBC_SPH(RBC_SPH)
     !  #[
@@ -312,6 +359,9 @@ contains
 
     IF (associated(RBC_SPH%RBC_DSD)) &
          deallocate(RBC_SPH%RBC_DSD)
+
+    IF (associated(RBC_SPH%RBC_PAR_DSD)) &
+         deallocate(RBC_SPH%RBC_PAR_DSD)
 
     IF (associated(RBC_SPH%FP_DSD)) &
          deallocate(RBC_SPH%FP_DSD)
@@ -587,13 +637,17 @@ contains
     IF (error_flag .ne. no_error) return
 
     path_dsd = trim(path)//"/List_of_Dsds"
-    call xml_tree_add_and_set_attribute(xml_tree,path_dsd,"count","2",&
+    call xml_tree_add_and_set_attribute(xml_tree,path_dsd,"count","3",&
                                         error_flag)
 
     call Add_DSD_to_xml_SPH(xml_tree, path_in, RBC_SPH%RBC_DSD, 1, error_flag)
     IF (error_flag .ne. no_error) return
     
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, RBC_SPH%FP_DSD, 2, error_flag)
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, RBC_SPH%RBC_PAR_DSD, 2, &
+         error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, RBC_SPH%FP_DSD, 3, error_flag)
     IF (error_flag .ne. no_error) return
     
     return
@@ -825,6 +879,21 @@ contains
                                error_flag)
     IF (error_flag .ne. no_error) return
 
+    allocate(RBC_SPH%RBC_PAR_DSD,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       error_flag = error_allocate
+       return
+    END IF
+
+    call Init_DSD(RBC_SPH%RBC_PAR_DSD,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! get the RBC_PAR_DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree, path_in, RBC_SPH%RBC_PAR_DSD, 2, &
+                               RBC_DS_Name_PAR_ADS, RBC_DS_Type_PAR_ADS, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+
     allocate(RBC_SPH%FP_DSD,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
        error_flag = error_allocate
@@ -835,7 +904,7 @@ contains
     IF (error_flag .ne. no_error) return
 
     ! get the FP_DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree, path_in, RBC_SPH%FP_DSD, 2, &
+    call Get_DSD_from_xml_tree(xml_tree, path_in, RBC_SPH%FP_DSD, 3, &
                                RBC_DS_Name_FP_MDS, RBC_DS_Type_FP_MDS, &
                                error_flag)
     IF (error_flag .ne. no_error) return
@@ -858,6 +927,7 @@ contains
     integer           :: max_value_length
     integer           :: filepos_end,filepos_start
     integer           :: nbytes_written, nbytes_expected
+    character(len=30) :: filepos_txt
 
     !---------------------------------
     ! Writing the RBC SPH KVT elements
@@ -875,11 +945,13 @@ contains
     ! to what was expected from the GetByteSize_RBC_SPH_KVT() function
     ! so store the filepointer before we write anything
     inquire(unit=fileunit,nextrec=filepos_start)
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"in Write_RBC_SPH_to_KVT: filepos_start = ",filepos_start
+
+    write(filepos_txt,*,err=999) filepos_start
+    call logmsg(log_debug,"in Write_RBC_SPH_to_KVT: "//&
+         "filepos_start = "//trim(adjustl(filepos_txt)))
 
     ! SPH_Descriptor 
-    varname          = "Sph_Descriptor"
+    varname          = "SPH_DESCRIPTOR"
     value            = RBC_SPH%SPH_Descriptor
     max_value_length = maxlen_SPH_Descriptor
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
@@ -892,44 +964,44 @@ contains
     IF (error_flag .ne. no_error) return
 
     ! Ref_RBC_Suite
-    varname          = "Ref_RBC_Suite"
+    varname          = "REF_RBC_SUITE"
     value            = RBC_SPH%Ref_RBC_Suite
     max_value_length = maxlen_Ref_RBC_Suite
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
                           use_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Num_P"
+    varname          = "NUM_P"
     value            = RBC_SPH%Num_P
     max_value_length = maxlen_IntAs
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Num_T"
+    varname          = "NUM_T"
     value            = RBC_SPH%Num_T
     max_value_length = maxlen_IntAs
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Num_F"
+    varname          = "NUM_F"
     value            = RBC_SPH%Num_F
     max_value_length = maxlen_IntAs
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Num_FP"
+    varname          = "NUM_FP"
     value            = RBC_SPH%Num_FP
     max_value_length = maxlen_IntAs
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Num_Fd"
+    varname          = "NUM_FD"
     value            = RBC_SPH%Num_Fd
     max_value_length = maxlen_IntAs
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Num_RR"
+    varname          = "NUM_RR"
     value            = RBC_SPH%Num_RR
     max_value_length = maxlen_IntAs
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
@@ -940,7 +1012,7 @@ contains
     call write_spare_kvt_string(fileunit,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "P_min"
+    varname          = "P_MIN"
     value            = RBC_SPH%P_min
     phys_unit        = "Pa"
     max_value_length = maxlen_IntAul
@@ -948,7 +1020,7 @@ contains
                           error_flag, phys_unit=phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "P_max"
+    varname          = "P_MAX"
     value            = RBC_SPH%P_max
     phys_unit        = "Pa"
     max_value_length = maxlen_IntAul
@@ -956,7 +1028,7 @@ contains
                           error_flag, phys_unit=phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "T_min"
+    varname          = "T_MIN"
     value            = RBC_SPH%T_min
     phys_unit        = "10-2K"
     max_value_length = maxlen_IntAus
@@ -964,7 +1036,7 @@ contains
                           error_flag, phys_unit=phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "T_max"
+    varname          = "T_MAX"
     value            = RBC_SPH%T_max
     phys_unit        = "10-2K"
     max_value_length = maxlen_IntAus
@@ -973,7 +1045,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
 
     !
-    varname          = "Laser_Freq_Offset_Start"
+    varname          = "LASER_FREQ_OFFSET_START"
     value            = RBC_SPH%Laser_Freq_Offset_Start
     phys_unit        = "MHz"
     max_value_length = maxlen_FAdo56
@@ -981,7 +1053,7 @@ contains
                           error_flag, phys_unit=phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Laser_Freq_Offset_Stop"
+    varname          = "LASER_FREQ_OFFSET_STOP"
     value            = RBC_SPH%Laser_Freq_Offset_Stop
     phys_unit        = "MHz"
     max_value_length = maxlen_FAdo56
@@ -989,49 +1061,49 @@ contains
                           error_flag, phys_unit=phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Total_Num_of_Observations"
+    varname          = "TOTAL_NUM_OF_OBSERVATIONS"
     value            = RBC_SPH%Total_Num_of_Observations
     max_value_length = maxlen_IntAl
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Total_Num_of_Measurements"
+    varname          = "TOTAL_NUM_OF_MEASUREMENTS"
     value            = RBC_SPH%Total_Num_of_Measurements
     max_value_length = maxlen_IntAl
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Total_Num_of_Reference_Pulses"
+    varname          = "TOTAL_NUM_OF_REFERENCE_PULSES"
     value            = RBC_SPH%Total_Num_of_Reference_Pulses
     max_value_length = maxlen_IntAl
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Total_Num_of_Corrupt_Mie_Meas"
+    varname          = "TOTAL_NUM_OF_CORRUPT_MIE_MEAS"
     value            = RBC_SPH%Total_Num_of_Corrupt_Mie_Meas
     max_value_length = maxlen_IntAl
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Total_Num_of_Corrupt_Ray_Meas"
+    varname          = "TOTAL_NUM_OF_CORRUPT_RAY_MEAS"
     value            = RBC_SPH%Total_Num_of_Corrupt_Ray_Meas
     max_value_length = maxlen_IntAl
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Total_Num_of_Corrupt_Mie_RefP"
+    varname          = "TOTAL_NUM_OF_CORRUPT_MIE_REFP"
     value            = RBC_SPH%Total_Num_of_Corrupt_Mie_RefP
     max_value_length = maxlen_IntAl
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Total_Num_of_Corrupt_Ray_RefP"
+    varname          = "TOTAL_NUM_OF_CORRUPT_RAY_REFP"
     value            = RBC_SPH%Total_Num_of_Corrupt_Ray_RefP
     max_value_length = maxlen_IntAl
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Average_Error_FP_Response_A"
+    varname          = "AVERAGE_ERROR_FP_RESPONSE_A"
     value            = RBC_SPH%Average_Error_FP_Response_A
 !    phys_unit        = "AU"
     max_value_length = maxlen_FAdo36
@@ -1039,7 +1111,7 @@ contains
                           error_flag) !, phys_unit=phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
-    varname          = "Average_Error_FP_Response_B"
+    varname          = "AVERAGE_ERROR_FP_RESPONSE_B"
     value            = RBC_SPH%Average_Error_FP_Response_B
 !    phys_unit        = "AU"
     max_value_length = maxlen_FAdo36
@@ -1056,6 +1128,10 @@ contains
     call Write_DSD_to_KVT(RBC_SPH%RBC_DSD,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
+    ! Write RBC_PAR_DSD
+    call Write_DSD_to_KVT(RBC_SPH%RBC_PAR_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
     ! Write FP_DSD
     call Write_DSD_to_KVT(RBC_SPH%FP_DSD,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998
@@ -1063,8 +1139,10 @@ contains
     ! as double check, compare the number of bytes written
     ! to what was expected from the GetByteSize_RBC_SPH_KVT() function
     inquire(unit=fileunit,nextrec=filepos_end)
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"in Write_RBC_SPH_to_KVT: filepos_end = ",filepos_end
+
+    write(filepos_txt,*,err=999) filepos_end
+    call logmsg(log_debug,"in Write_RBC_SPH_to_KVT: "//&
+         "filepos_end = "//trim(adjustl(filepos_txt)))
 
     nbytes_written  = filepos_end-filepos_start
     nbytes_expected = GetByteSize_RBC_SPH_KVT()
@@ -1085,6 +1163,10 @@ contains
     return
 
 998 print *,"ABORTING subroutine Write_RBC_SPH_to_KVT"
+    return
+
+999 print *,"could nog convert filepos_start or filepos_end to a string"
+    error_flag = error_programming
     return
 
   end subroutine Write_RBC_SPH_to_KVT
@@ -1136,14 +1218,16 @@ contains
 
     ! read the SPH_Descriptor 
     exp_val_length = len(RBC_SPH%SPH_Descriptor)
-    exp_name       = "Sph_Descriptor"
+    exp_name       = "SPH_DESCRIPTOR"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,expect_quotes=.true.)
+         expected_value_length=exp_val_length,expect_quotes=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%SPH_Descriptor, value, &
-                                    "RBC_SPH%Sph_Descriptor",error_flag)
+                                    "RBC_SPH%Sph_Descriptor",error_flag,&
+                                    WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%SPH_Descriptor = value(1:maxlen_SPH_Descriptor)
@@ -1156,14 +1240,16 @@ contains
 
     ! read the Ref_RBC_Suite
     exp_val_length = len(RBC_SPH%Ref_RBC_Suite)
-    exp_name       = "Ref_RBC_Suite"
+    exp_name       = "REF_RBC_SUITE"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,expect_quotes=.true.)
+         expected_value_length=exp_val_length,expect_quotes=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%Ref_RBC_Suite, value, &
-                                    "RBC_SPH%Ref_RBC_Suite",error_flag)
+                                    "RBC_SPH%Ref_RBC_Suite",error_flag,&
+                                    WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Ref_RBC_Suite = value(1:maxlen_Ref_RBC_Suite)
@@ -1171,14 +1257,16 @@ contains
 
     ! read the Num_P
     exp_val_length = len(RBC_SPH%Num_P)
-    exp_name       = "Num_P"
+    exp_name       = "NUM_P"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%Num_P, value, &
-            "RBC_SPH%Num_P",error_flag,CompareAsInteger=.true.)
+            "RBC_SPH%Num_P",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Num_P = value(1:maxlen_IntAs)
@@ -1186,14 +1274,16 @@ contains
 
     ! read the Num_T
     exp_val_length = len(RBC_SPH%Num_T)
-    exp_name       = "Num_T"
+    exp_name       = "NUM_T"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%Num_T, value, &
-            "RBC_SPH%Num_T",error_flag,CompareAsInteger=.true.)
+            "RBC_SPH%Num_T",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Num_T = value(1:maxlen_IntAs)
@@ -1201,14 +1291,16 @@ contains
 
     ! read the Num_F
     exp_val_length = len(RBC_SPH%Num_F)
-    exp_name       = "Num_F"
+    exp_name       = "NUM_F"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%Num_F, value, &
-            "RBC_SPH%Num_F",error_flag,CompareAsInteger=.true.)
+            "RBC_SPH%Num_F",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Num_F = value(1:maxlen_IntAs)
@@ -1216,14 +1308,16 @@ contains
 
     ! read the Num_FP
     exp_val_length = len(RBC_SPH%Num_FP)
-    exp_name       = "Num_FP"
+    exp_name       = "NUM_FP"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%Num_FP, value, &
-            "RBC_SPH%Num_FP",error_flag,CompareAsInteger=.true.)
+            "RBC_SPH%Num_FP",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Num_FP = value(1:maxlen_IntAs)
@@ -1231,14 +1325,16 @@ contains
 
     ! read the Num_Fd
     exp_val_length = len(RBC_SPH%Num_Fd)
-    exp_name       = "Num_Fd"
+    exp_name       = "NUM_FD"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%Num_Fd, value, &
-            "RBC_SPH%Num_Fd",error_flag,CompareAsInteger=.true.)
+            "RBC_SPH%Num_Fd",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Num_Fd = value(1:maxlen_IntAs)
@@ -1246,14 +1342,16 @@ contains
 
     ! read the Num_RR
     exp_val_length = len(RBC_SPH%Num_RR)
-    exp_name       = "Num_RR"
+    exp_name       = "NUM_RR"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%Num_RR, value, &
-            "RBC_SPH%Num_RR",error_flag,CompareAsInteger=.true.)
+            "RBC_SPH%Num_RR",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Num_RR = value(1:maxlen_IntAs)
@@ -1266,16 +1364,18 @@ contains
 
     ! read the P_min
     exp_val_length = len(RBC_SPH%P_min)
-    exp_name       = "P_min"
+    exp_name       = "P_MIN"
     exp_phys_unit  = "Pa"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
-         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%P_min, value, &
-            "RBC_SPH%P_min",error_flag,CompareAsInteger=.true.)
+            "RBC_SPH%P_min",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%P_min = value(1:maxlen_IntAul)
@@ -1283,16 +1383,18 @@ contains
 
     ! read the P_max
     exp_val_length = len(RBC_SPH%P_max)
-    exp_name       = "P_max"
+    exp_name       = "P_MAX"
     exp_phys_unit  = "Pa"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
-         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%P_max, value, &
-            "RBC_SPH%P_max",error_flag,CompareAsInteger=.true.)
+            "RBC_SPH%P_max",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%P_max = value(1:maxlen_IntAul)
@@ -1300,16 +1402,18 @@ contains
 
     ! read the T_min
     exp_val_length = len(RBC_SPH%T_min)
-    exp_name       = "T_min"
+    exp_name       = "T_MIN"
     exp_phys_unit  = "10-2K"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
-         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%T_min, value, &
-            "RBC_SPH%T_min",error_flag,CompareAsInteger=.true.)
+            "RBC_SPH%T_min",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%T_min = value(1:maxlen_IntAus)
@@ -1317,16 +1421,18 @@ contains
 
     ! read the T_max
     exp_val_length = len(RBC_SPH%T_max)
-    exp_name       = "T_max"
+    exp_name       = "T_MAX"
     exp_phys_unit  = "10-2K"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
-         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%T_max, value, &
-            "RBC_SPH%T_max",error_flag,CompareAsInteger=.true.)
+            "RBC_SPH%T_max",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%T_max = value(1:maxlen_IntAus)
@@ -1335,16 +1441,18 @@ contains
     !
     ! read the Laser_Freq_Offset_Start
     exp_val_length = len(RBC_SPH%Laser_Freq_Offset_Start)
-    exp_name       = "Laser_Freq_Offset_Start"
+    exp_name       = "LASER_FREQ_OFFSET_START"
     exp_phys_unit  = "MHz"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
-         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Laser_Freq_Offset_Start, value, &
-            "RBC_SPH%Laser_Freq_Offset_Start",error_flag,CompareAsReal=.true.)
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Laser_Freq_Offset_Start, &
+            value, "RBC_SPH%Laser_Freq_Offset_Start",&
+            error_flag,CompareAsReal=.true.,WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Laser_Freq_Offset_Start = value(1:maxlen_FAdo56)
@@ -1352,16 +1460,18 @@ contains
 
     ! read the Laser_Freq_Offset_Stop
     exp_val_length = len(RBC_SPH%Laser_Freq_Offset_Stop)
-    exp_name       = "Laser_Freq_Offset_Stop"
+    exp_name       = "LASER_FREQ_OFFSET_STOP"
     exp_phys_unit  = "MHz"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
-         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Laser_Freq_Offset_Stop, value, &
-            "RBC_SPH%Laser_Freq_Offset_Stop",error_flag,CompareAsReal=.true.)
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Laser_Freq_Offset_Stop,&
+            value, "RBC_SPH%Laser_Freq_Offset_Stop",&
+            error_flag,CompareAsReal=.true.,WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Laser_Freq_Offset_Stop = value(1:maxlen_FAdo56)
@@ -1369,14 +1479,16 @@ contains
 
     ! read the Total_Num_of_Observations
     exp_val_length = len(RBC_SPH%Total_Num_of_Observations)
-    exp_name       = "Total_Num_of_Observations"
+    exp_name       = "TOTAL_NUM_OF_OBSERVATIONS"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Observations, value, &
-            "RBC_SPH%Total_Num_of_Observations",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Observations,&
+            value, "RBC_SPH%Total_Num_of_Observations",error_flag,&
+            CompareAsInteger=.true.,WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Total_Num_of_Observations = value(1:maxlen_IntAl)
@@ -1384,14 +1496,16 @@ contains
 
     ! read the Total_Num_of_Measurements
     exp_val_length = len(RBC_SPH%Total_Num_of_Measurements)
-    exp_name       = "Total_Num_of_Measurements"
+    exp_name       = "TOTAL_NUM_OF_MEASUREMENTS"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Measurements, value, &
-            "RBC_SPH%Total_Num_of_Measurements",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Measurements, &
+            value, "RBC_SPH%Total_Num_of_Measurements",error_flag,&
+            CompareAsInteger=.true.,WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Total_Num_of_Measurements = value(1:maxlen_IntAl)
@@ -1399,14 +1513,16 @@ contains
 
     ! read the Total_Num_of_Reference_Pulses
     exp_val_length = len(RBC_SPH%Total_Num_of_Reference_Pulses)
-    exp_name       = "Total_Num_of_Reference_Pulses"
+    exp_name       = "TOTAL_NUM_OF_REFERENCE_PULSES"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Reference_Pulses, value, &
-            "RBC_SPH%Total_Num_of_Reference_Pulses",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Reference_Pulses,&
+            value, "RBC_SPH%Total_Num_of_Reference_Pulses",error_flag,&
+            CompareAsInteger=.true., WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Total_Num_of_Reference_Pulses = value(1:maxlen_IntAl)
@@ -1414,14 +1530,16 @@ contains
 
     ! read the Total_Num_of_Corrupt_Mie_Meas
     exp_val_length = len(RBC_SPH%Total_Num_of_Corrupt_Mie_Meas)
-    exp_name       = "Total_Num_of_Corrupt_Mie_Meas"
+    exp_name       = "TOTAL_NUM_OF_CORRUPT_MIE_MEAS"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Corrupt_Mie_Meas, value, &
-            "RBC_SPH%Total_Num_of_Corrupt_Mie_Meas",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Corrupt_Mie_Meas,&
+            value, "RBC_SPH%Total_Num_of_Corrupt_Mie_Meas",error_flag,&
+            CompareAsInteger=.true.,WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Total_Num_of_Corrupt_Mie_Meas = value(1:maxlen_IntAl)
@@ -1429,14 +1547,16 @@ contains
 
     ! read the Total_Num_of_Corrupt_Ray_Meas
     exp_val_length = len(RBC_SPH%Total_Num_of_Corrupt_Ray_Meas)
-    exp_name       = "Total_Num_of_Corrupt_Ray_Meas"
+    exp_name       = "TOTAL_NUM_OF_CORRUPT_RAY_MEAS"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Corrupt_Ray_Meas, value, &
-            "RBC_SPH%Total_Num_of_Corrupt_Ray_Meas",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Corrupt_Ray_Meas,&
+            value, "RBC_SPH%Total_Num_of_Corrupt_Ray_Meas",error_flag,&
+            CompareAsInteger=.true.,WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Total_Num_of_Corrupt_Ray_Meas = value(1:maxlen_IntAl)
@@ -1444,14 +1564,16 @@ contains
 
     ! read the Total_Num_of_Corrupt_Mie_RefP
     exp_val_length = len(RBC_SPH%Total_Num_of_Corrupt_Mie_RefP)
-    exp_name       = "Total_Num_of_Corrupt_Mie_RefP"
+    exp_name       = "TOTAL_NUM_OF_CORRUPT_MIE_REFP"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Corrupt_Mie_RefP, value, &
-            "RBC_SPH%Total_Num_of_Corrupt_Mie_RefP",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Corrupt_Mie_RefP,&
+            value, "RBC_SPH%Total_Num_of_Corrupt_Mie_RefP",error_flag,&
+            CompareAsInteger=.true.,WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Total_Num_of_Corrupt_Mie_RefP = value(1:maxlen_IntAl)
@@ -1459,14 +1581,16 @@ contains
 
     ! read the Total_Num_of_Corrupt_Ray_RefP
     exp_val_length = len(RBC_SPH%Total_Num_of_Corrupt_Ray_RefP)
-    exp_name       = "Total_Num_of_Corrupt_Ray_RefP"
+    exp_name       = "TOTAL_NUM_OF_CORRUPT_RAY_REFP"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Corrupt_Ray_RefP, value, &
-            "RBC_SPH%Total_Num_of_Corrupt_Ray_RefP",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Total_Num_of_Corrupt_Ray_RefP,&
+            value, "RBC_SPH%Total_Num_of_Corrupt_Ray_RefP",error_flag,&
+            CompareAsInteger=.true.,WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Total_Num_of_Corrupt_Ray_RefP = value(1:maxlen_IntAl)
@@ -1474,16 +1598,19 @@ contains
 
     ! read the Average_Error_FP_Response_A
     exp_val_length = len(RBC_SPH%Average_Error_FP_Response_A)
-    exp_name       = "Average_Error_FP_Response_A"
+    exp_name       = "AVERAGE_ERROR_FP_RESPONSE_A"
 !    exp_phys_unit  = "AU"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,&        ! expected_phys_unit=exp_phys_unit, 
-         is_numerical=.true.)
+         expected_value_length=exp_val_length,&
+         ! expected_phys_unit=exp_phys_unit, 
+         is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Average_Error_FP_Response_A, value, &
-            "RBC_SPH%Average_Error_FP_Response_A",error_flag,CompareAsReal=.true.)
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Average_Error_FP_Response_A,&
+            value, "RBC_SPH%Average_Error_FP_Response_A",error_flag,&
+            CompareAsReal=.true.,WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Average_Error_FP_Response_A = value(1:maxlen_FAdo36)
@@ -1491,16 +1618,19 @@ contains
 
     ! read the Average_Error_FP_Response_B
     exp_val_length = len(RBC_SPH%Average_Error_FP_Response_B)
-    exp_name       = "Average_Error_FP_Response_B"
+    exp_name       = "AVERAGE_ERROR_FP_RESPONSE_B"
 !    exp_phys_unit  = "AU"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,&        ! expected_phys_unit=exp_phys_unit, 
-         is_numerical=.true.)
+         expected_value_length=exp_val_length,&
+        ! expected_phys_unit=exp_phys_unit, 
+         is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Average_Error_FP_Response_B, value, &
-            "RBC_SPH%Average_Error_FP_Response_B",error_flag,CompareAsReal=.true.)
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%Average_Error_FP_Response_B,&
+            value, "RBC_SPH%Average_Error_FP_Response_B",error_flag,&
+            CompareAsReal=.true.,WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%Average_Error_FP_Response_B = value(1:maxlen_FAdo36)
@@ -1534,6 +1664,32 @@ contains
        call Read_DSD_from_KVT(RBC_SPH%RBC_DSD,fileunit,&
                               RBC_DS_Name_RBC_ADS, &
                               RBC_DS_Type_RBC_ADS, &
+                              error_flag,Compare)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+
+    IF (.not. associated(RBC_SPH%RBC_PAR_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(RBC_SPH%RBC_PAR_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          print *,"Allocation failure in subroutine Read_RBC_SPH_from_KVT()"
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(RBC_SPH%RBC_PAR_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the RBC_PAR_DSD without comparing
+       call Read_DSD_from_KVT(RBC_SPH%RBC_PAR_DSD,fileunit,&
+                              RBC_DS_Name_PAR_ADS, &
+                              RBC_DS_Type_PAR_ADS, error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the RBC_PAR_DSD and compare if needed
+       call Read_DSD_from_KVT(RBC_SPH%RBC_PAR_DSD,fileunit,&
+                              RBC_DS_Name_PAR_ADS, &
+                              RBC_DS_Type_PAR_ADS, &
                               error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
     END IF
@@ -1612,7 +1768,7 @@ contains
              len("Average_Error_FP_Response_B")   + 1 + maxlen_FAdo36                + 1 + &
              !
              40+1+& ! spare_3
-             2 * GetByteSize_DSD_KVT()  ,IntAl)
+             3 * GetByteSize_DSD_KVT()  ,IntAl)
 
 !         print *,"tests lengths of items in RBC_SPH KVT part"
 !         print *,len("Sph_Descriptor") + 1 + maxlen_SPH_Descriptor + 2      + 1

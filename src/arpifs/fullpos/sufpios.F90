@@ -50,7 +50,7 @@ USE YOMFPIOS , ONLY : NFPXFLD
 
 IMPLICIT NONE
 
-#include "namfpios.h"
+#include "namfpios.nam.h"
 !     ------------------------------------------------------------------
 
 !*       1.    I/O PARAMETERS UNDER USER CONTROL.

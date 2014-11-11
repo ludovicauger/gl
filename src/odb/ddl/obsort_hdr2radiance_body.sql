@@ -15,10 +15,10 @@ CREATE VIEW obsort_hdr2radiance_body AS
   SELECT target, seqno
     FROM index, hdr, sat, radiance, body, radiance_body
    WHERE (   ($all = 1)
-	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
-	  OR ($all = 2) )
+	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1) )
      AND  paral($pe, target)
      AND (#radiance_body >= 1)
      AND (radiance_body.len@radiance > 0)
-     AND ((obstype = $satem) AND (codetype = $ssmi OR codetype = $atovs))
+     AND ((obstype = $satem OR obstype = $allsky)
+           AND (codetype = $ssmi OR codetype = $atovs))
 ;

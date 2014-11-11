@@ -35,6 +35,7 @@ SUBROUTINE EUVCOPY(LDREAD)
 !     --------------
 !        Original : 98-03-30 From STEPO
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev 15-04-2013 NFLEVL => YOMDIMV
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -42,9 +43,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXLE
 USE YOMSP    , ONLY : SPA1     ,SPUB     ,SPVB
-USE YOMDIM   , ONLY : NFLEVL
-USE YOMCT0   , ONLY : LALLOPR
-USE YOMLUN   , ONLY : NULOUT
+USE YOMDIMV  , ONLY : NFLEVL
 
 !     ------------------------------------------------------------------
 

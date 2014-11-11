@@ -4,15 +4,14 @@ SUBROUTINE GPMKTEND(KST,KEND,PTSPHY,&
  & PUT9,PVT9 ,PTT9,&
  & PGFL)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
- & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R
-USE YOMCST   , ONLY : RLVTT    ,RLSTT    ,RTT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOM_YGFL , ONLY : YGFL, YGFLC
+USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, R5ALVCP, &
+ & R5ALSCP, RALVDCP, RALSDCP, RTWAT, RTICE, RTICECU, RTWAT_RTICE_R, RTWAT_RTICECU_R
+USE YOMCST   , ONLY : RLVTT, RLSTT, RTT
 
 !**** *GPMKTEND - Convert t+dt values to tendencies 
 
@@ -75,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 !     ------------------------------------------------------------------
 

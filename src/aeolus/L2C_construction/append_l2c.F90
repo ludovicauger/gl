@@ -1,10 +1,9 @@
 module Append_L2C
-
-  ! Documentation
+  !  #[ Documentation
   ! ----------------------
   ! This module serves two main purposes:
   !
-  ! * Checks the consisntency between the Aeolus L2B product generated
+  ! * Checks the consistency between the Aeolus L2B product generated
   !   by the standalone L2B processor and IFS subroutine version of
   !   the L2B processor.
   !
@@ -23,8 +22,8 @@ module Append_L2C
   !   Subsequent rows contain corresponding values or NULL for missig data.
   !   Rows are expected to be sorted by seqno, date, time, channel, bin2b
   !   and hlos_method.
-  !     IMPORTANT: if the entire BRC has no valid observations it still has to be
-  !   present in the input file (with missing data written as NULL) - i.e
+  !     IMPORTANT: if the entire BRC has no valid observations it still has to
+  !   be present in the input file (with missing data written as NULL) - i.e
   !   for every BRC in the standalone processor product we require
   !   corresponding BRC to be present in the subroutine processor output.
   !   (see also comments in the ParseBin() subroutine).
@@ -40,8 +39,14 @@ module Append_L2C
   ! 11-Oct-2010 C. Payan     Adapt for NEC-SX optimization
   ! 02-Dec-2010 J. de Kloe   make 2 int-to-real conversions explicit,
   !                          and a small bugfix
+  ! 18-Nov-2011 J. de Kloe   move bit handling to the helper routines
+  !                          ee_bit_set, ee_bit_clear, ee_bit_test
+  ! 24-Nov-2011 J. de Kloe   adapt to modified L2C_PCD structure
+  ! 15-Mar-2012 J. de Kloe   some modifications in a first attempt to get
+  !                          this one compiled for the new datastructure
   !
-
+  !  #]
+  !  #[ modules used
   use ParKind1, only:
 
   use Numerics, only: &
@@ -64,6 +69,7 @@ module Append_L2C
       get_lun, free_lun, fileunit_stdout
 
   use EE_CFI_DataTypes, only: &
+      ee_bit_set, ee_bit_clear, ee_bit_test, &
       IntAs, IntAuc, FAdoxy, &
       missing_indicator_IntAs, &
       missing_indicator_IntAl, &
@@ -81,12 +87,9 @@ module Append_L2C
 
   use AeolusConstants, only: N_Range_Gates
 
-
+  !  #]
+  !  #[ types, variables and parameters
   implicit none
-
-  save
-
-
 
   integer, parameter :: max_obs_type = 5
   integer, parameter :: stand_l2bp   = 1
@@ -99,7 +102,6 @@ module Append_L2C
   real   , parameter      :: azimuth_maxdiff  = 1.0    !deg
   integer, parameter      :: hlos_maxdiff     = 1      !cm/s
   real   , parameter      :: hloserr_maxdiff  = 0.01   !m/s
-
 
   type subrtobs_type
     integer               :: seqno                     !numeric
@@ -118,14 +120,12 @@ module Append_L2C
     integer(kind=intAs)   :: analysis_hlos             !cm/s
   end type
 
-
   type subrt_bin_type
     type (subrtobs_type)  :: stored_obs
     logical               :: obs_is_stored
     type (subrtobs_type)  :: obs(max_obs_type)    !array for a single bin
     integer               :: nobs                 !number of actual obs in a bin
   end type
-
 
   type obs_stats_type
     integer :: n_obs(2)        !number of valid standalone and subrt obs
@@ -146,35 +146,22 @@ module Append_L2C
     type (bin_stats_type), pointer :: bin(:)
   end type
 
+  integer, save :: inull
+  real, save    :: rnull
 
-
-  integer :: inull
-  real    :: rnull
-
-
+  !  #]
 contains
-
-
-
-
   !=============================================================
   !      MAIN SUBROUTINE CALLED FROM L2C_PROCESSOR PROGRAM
   !=============================================================
-
-
-  subroutine AppendL2C (L2BC_Headers, L2BC, Num_BRC, M_Mie, M_Rayleigh, &
-                        odbcontents_path, error_flag)
-
+  subroutine AppendL2C (L2BC_Headers, L2BC, odbcontents_path, error_flag)
+    !  #[
     type(L2BC_HDR_DataType), intent(inout) :: L2BC_Headers
-    type(L2BC_BRC_DataType), intent(inout) :: L2BC(:)
-    integer, intent(in)  :: Num_BRC
-    integer, intent(in)  :: M_Mie
-    integer, intent(in)  :: M_Rayleigh
+    type(L2BC_BRC_DataType), intent(inout) :: L2BC
     character(len=256)   :: odbcontents_path
     integer, intent(out) :: error_flag
 
     ! local variables
-
     type (subrt_bin_type):: subrt_bin       !structure for a single subrt bin
     type (lexer_type)    :: lex             !lexer object
     type(stats_type)     :: mie_stats       !Mie data consistency statistics
@@ -184,14 +171,11 @@ contains
     logical              :: eof             !end of file flag
     integer              :: iBRC            !basic repeat cycle
     integer              :: ibin            !bin number
-    integer              :: stand_nobs      ! same as Mie_MDS%N_Obs_Mie_Actual
-    integer              :: subrt_nobs      !# valid subrt observations in a bin
+    integer              :: standalone_nwinds ! num L2B wind results (stand.)
+    integer              :: subroutine_nwinds ! num L2B wind results (subr.)
     !actual input arguments for MatchSiblingObservations()
-    integer(kind=intAuc) :: stand_obstype(max_obs_type)
-    logical              :: stand_valid(max_obs_type)
-    !indexes of sibling observations (or 0's for missing siblings):
-    integer              :: sibling_of_stand(max_obs_type)
-    integer              :: sibling_of_subrt(max_obs_type)
+    integer(kind=intAuc) :: standalone_obstype
+    logical              :: standalone_valid
 
     real(kind=FAdoxy)    :: lat1, lon1, lat2, lon2
     integer(kind=intAs)  :: x1_intAs, x2_intAs
@@ -214,9 +198,9 @@ contains
     open (unit=unit, file=odbcontents_path, status="OLD", err=997)
 
     call lexer_init(lex, unit)
-    lex%path = odbcontents_path    !Remember input file name (for error msgs)
-    lex%ctype(10) = ctype_symb      !We want newlines (ASCII=10) to be tokenized
-                                    ! (default behavior is to ignore newlines)
+    lex%path = odbcontents_path ! Remember input file name (for error msgs)
+    lex%ctype(10) = ctype_symb  ! We want newlines (ASCII=10) to be tokenized
+                                ! (default behavior is to ignore newlines)
 
     call ParseHeader (lex, err);  if (err) goto 999
 
@@ -224,80 +208,72 @@ contains
     write (*,'(A10)') "REALACC(4)"
 
 
-    do iBRC = 1, Num_BRC
+    standalone_nwinds = size(L2BC%Mie_MDS)
 
-      stand_nobs = L2BC(iBRC)%Mie_MDS%N_Obs_Mie_Actual
+    do iwind = 1, standalone_nwinds
 
-      do ibin = 1, N_Range_Gates
+       call ParseBin (lex, subrt_bin, eof, err);
+       if (err) goto 999
+       if (eof) goto 996
 
-        call ParseBin (lex, subrt_bin, eof, err);
-        if (err) goto 999
-        if (eof) goto 996
+       ! todo: repair this if needed
+       subroutine_nwinds = subrt_bin%nobs
 
-        subrt_nobs = subrt_bin%nobs
+       standalone_obstype = L2BC%Mie_MDS(iwind)%WindResult%observation_type
+       standalone_valid   = L2BC%Mie_MDS(iwind)%WindResult%Validity_Flag
 
-        do iobs = 1, stand_nobs
-          stand_obstype(iobs) = L2BC(iBRC)%Mie_MDS%Mie_Profile(iobs)%Obs_Type
-          stand_valid(iobs)   = L2BC(iBRC)%Mie_MDS%Mie_Profile(iobs)% &
-                                Height_Bin(ibin)%Validity_Flag
-        enddo
+       !call MatchSiblingObservations (stand_obstype, stand_valid, stand_nobs, &
+       !                               subrt_bin, ibin, sibling_of_stand,      &
+       !                               sibling_of_subrt, mie_stats)
+       
+       !if (any(sibling_of_stand(1:stand_nobs) == 0) .or. &
+       !     any(sibling_of_subrt(1:subrt_nobs) == 0)) then
+       !   !print warnings and skip this pair of bins.
+       !   call PrintObsMatchError ("Mie", iBRC, ibin, sibling_of_stand, &
+       !                       stand_nobs, sibling_of_subrt, subrt_nobs)
+       !endif
 
-        call MatchSiblingObservations (stand_obstype, stand_valid, stand_nobs, &
-                                       subrt_bin, ibin, sibling_of_stand,      &
-                                       sibling_of_subrt, mie_stats)
+       !if (sibling_of_stand(iobs) == 0) then
+       !   !Sibling is missing for this observation; set flag
+       !   !and skip to the nex observation
+       !   call SetMieObsQCFlag(L2BC, iBRC, ibin, iobs)
+       !   cycle
+       !endif
 
-        if (any(sibling_of_stand(1:stand_nobs) == 0) .or. &
-            any(sibling_of_subrt(1:subrt_nobs) == 0)) then
-          !print warnings and skip this pair of bins.
-          call PrintObsMatchError ("Mie", iBRC, ibin, sibling_of_stand, &
-                              stand_nobs, sibling_of_subrt, subrt_nobs)
-        endif
+       !jobs = sibling_of_stand(iobs)
+       !obstype = stand_obstype(iobs)
 
+       ! Consistency check for Mie geolocation data
+       
+       numvals_consistent = .true. !reset flag
+       geoloc_consistent = .true. !reset flag
 
-        do iobs = 1, stand_nobs
+       lat1 = IntAl2FAdoxy(L2BC%Geoloc_ADS(iwind)%WindResult_Geolocation%&
+                                Latitude_COG,  scale=1.E-6)
+       lon1 = IntAl2FAdoxy(L2BC%Geoloc_ADS(iwind)%WindResult_Geolocation%&
+                                Longitude_COG, scale=1.E-6)
+       lat2 = IntAl2FAdoxy(subrt_bin%obs(jobs)%latitude_cog,  scale=1.E-6)
+       lon2 = IntAl2FAdoxy(subrt_bin%obs(jobs)%longitude_cog, scale=1.E-6)
 
-          if (sibling_of_stand(iobs) == 0) then
-            !Sibling is missing for this observation; set flag
-            !and skip to the nex observation
-            call SetMieObsQCFlag(L2BC, iBRC, ibin, iobs)
-            cycle
-          endif
-
-          jobs = sibling_of_stand(iobs)
-          obstype = stand_obstype(iobs)
-
-
-          ! Consistency check for Mie geolocation data
-
-          numvals_consistent = .true. !reset flag
-          geoloc_consistent = .true. !reset flag
-
-          lat1 = IntAl2FAdoxy(L2BC(iBRC)%Geoloc_ADS%Mie_Geolocation(iobs)% &
-                 Height_Bin(ibin)%Latitude_COG,  scale=1.E-6)
-          lon1 = IntAl2FAdoxy(L2BC(iBRC)%Geoloc_ADS%Mie_Geolocation(iobs)% &
-                 Height_Bin(ibin)%Longitude_COG, scale=1.E-6)
-          lat2 = IntAl2FAdoxy(subrt_bin%obs(jobs)%latitude_cog,  scale=1.E-6)
-          lon2 = IntAl2FAdoxy(subrt_bin%obs(jobs)%longitude_cog, scale=1.E-6)
-
-          if (get_distance_grcircle (lat1,lon1,lat2,lon2) > geoloc_maxdiff) then
-            geoloc_consistent = .false.
-            call SetFAdoFull_or_Missing(lat1,s1,error_flag);
-            if (error_flag .ne. no_error) goto 998
-            call SetFAdoFull_or_Missing(lon1,s2,error_flag);
-            if (error_flag .ne. no_error) goto 998
-            call SetFAdoFull_or_Missing(lat2,s3,error_flag);
-            if (error_flag .ne. no_error) goto 998
-            call SetFAdoFull_or_Missing(lon2,s4,error_flag);
-            if (error_flag .ne. no_error) goto 998
-            call PrintConsistencyError(iBRC,ibin,iobs, &
-                 "Inconsistent Mie lat/lon       : STAND:" // trim(s1(1:10)) //&
-                 "/" // trim(s2(1:10)) // ", SUBRT:" // trim(s3(1:10)) // "/"//&
-                 trim(s4(1:10)))
-          endif
-
-          x1_FAdoxy = L2BC(iBRC)%Geoloc_ADS% Mie_Geolocation(iobs)% &
-                      Height_Bin(ibin)%LOS_azimuth
-          x2_FAdoxy = subrt_bin%obs(jobs)%los_azimuth
+       if (get_distance_grcircle (lat1,lon1,lat2,lon2) > geoloc_maxdiff) then
+          geoloc_consistent = .false.
+          call SetFAdoFull_or_Missing(lat1,s1,error_flag);
+          if (error_flag .ne. no_error) goto 998
+          call SetFAdoFull_or_Missing(lon1,s2,error_flag);
+          if (error_flag .ne. no_error) goto 998
+          call SetFAdoFull_or_Missing(lat2,s3,error_flag);
+          if (error_flag .ne. no_error) goto 998
+          call SetFAdoFull_or_Missing(lon2,s4,error_flag);
+          if (error_flag .ne. no_error) goto 998
+          call PrintConsistencyError(iBRC,ibin,iobs, &
+               "Inconsistent Mie lat/lon       : STAND:" // trim(s1(1:10)) //&
+               "/" // trim(s2(1:10)) // ", SUBRT:" // trim(s3(1:10)) // "/"//&
+               trim(s4(1:10)))
+       endif
+       
+       x1_FAdoxy = L2BC%Geoloc_ADS(iwind)% Mie_Geolocation(iobs)% &
+            Height_Bin(ibin)%LOS_azimuth
+       x2_FAdoxy = subrt_bin%obs(jobs)%los_azimuth
 
           if (abs(x1_FAdoxy - x2_FAdoxy) > azimuth_maxdiff) then
             geoloc_consistent = .false.
@@ -320,7 +296,7 @@ contains
           ! Consistency check for Mie HLOS wind velocity retrieval
 
 
-          x1_IntAs = L2BC(iBRC)%Mie_MDS%Mie_Profile(iobs)%Height_Bin(ibin)% &
+          x1_IntAs = L2BC%Mie_MDS(iwind)%Mie_Profile(iobs)%Height_Bin(ibin)% &
                      Mie_Wind_Velocity
           x2_IntAs = subrt_bin%obs(jobs)%wind_velocity
 
@@ -342,7 +318,8 @@ contains
           ! Consistency check for Mie wind velocity retrieval error estimation
 
 
-          x1_FAdoxy = L2BC(iBRC)% PCD_ADS%Mie_Processing_QC%Obs_Mie_QC(iobs)% &
+          x1_FAdoxy = L2BC%Wind_PCD_ADS(iwind)%&
+                      Mie_Processing_QC%Obs_Mie_QC(iobs)% &
                       Obs_Mie_Bin_QC(ibin)%Hlos_Error_Estimate
           x2_FAdoxy = subrt_bin%obs(iobs)%hlos_error_estimate
 
@@ -376,61 +353,61 @@ contains
           ! Fill Mie L2C elements
 
 
-          !L2BC(iBRC)% Assim_PCD_ADS% L2C_Mie_Quality_Params(iobs)% &
+          !L2BC%Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params(iobs)% &
           !            Obs_Type = subrt_bin%obs(iobs)%obs_type
 
-          !L2BC(iBRC)% Assim_PCD_ADS% L2C_Mie_Quality_Params(iobs)% &
+          !L2BC%Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params(iobs)% &
           !           L2B_Mie_Obs_Screening% L2B_Mie_Obs_QC = ...
 
-          !L2BC(iBRC)% Assim_PCD_ADS% L2C_Mie_Quality_Params(iobs)% &
+          !L2BC%Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params(iobs)% &
           !           L2B_Mie_Obs_Screening% L2B_Mie_Obs_QC_Flags = ...
 
-          L2BC(iBRC)% Assim_PCD_ADS% L2C_Mie_Quality_Params(iobs)% &
+          L2BC%Assim_PCD_ADS(iwind)% L2C_Mie_Quality_Params(iobs)% &
           L2C_Mie_Bin_QC(ibin)% Assimilation_Model_PCD% &
           Background_hlos = subrt_bin%obs(iobs)%background_hlos
 
-          L2BC(iBRC)% Assim_PCD_ADS% L2C_Mie_Quality_Params(iobs)% &
+          L2BC%Assim_PCD_ADS(iwind)% L2C_Mie_Quality_Params(iobs)% &
           L2C_Mie_Bin_QC(ibin)% Assimilation_Model_PCD% &
           Background_hlos_error = subrt_bin%obs(iobs)%background_hlos_error
 
-          !L2BC(iBRC)% Assim_PCD_ADS% L2C_Mie_Quality_Params(iobs)% &
+          !L2BC%Assim_PCD_ADS(iwind)% L2C_Mie_Quality_Params(iobs)% &
           !           L2C_Mie_Bin_QC(ibin)% Assimilation_Model_PCD% &
           !           L2B_hlos_reliability = ...
 
-          L2BC(iBRC)% Assim_PCD_ADS% L2C_Mie_Quality_Params(iobs)% &
+          L2BC%Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params(iobs)% &
           L2C_Mie_Bin_QC(ibin)% Assimilation_Model_PCD% &
           Analysis_hlos = subrt_bin%obs(iobs)%analysis_hlos
 
-          !L2BC(iBRC)% Assim_PCD_ADS% L2C_Mie_Quality_Params(iobs)% &
+          !L2BC%Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params(iobs)% &
           !           L2C_Mie_Bin_QC(ibin)% Assimilation_Model_PCD% &
           !           Zonal_Wind_Background_Error = ...
 
-          L2BC(iBRC)% Mie_VecWind_MDS% N_Obs_Mie_Actual = &
-          L2BC(iBRC)% Mie_MDS% N_Obs_Mie_Actual
+          L2BC%Mie_VecWind_MDS(iwind)%N_Obs_Mie_Actual = &
+          L2BC%Mie_MDS(iwind)%N_Obs_Mie_Actual
 
-          !L2BC(iBRC)% Mie_VecWind_MDS% MieVec_Profile(iobs)% Obs_Type = ...
+          !L2BC%Mie_VecWind_MDS(iwind)%MieVec_Profile(iobs)% Obs_Type = ...
 
-          !L2BC(iBRC)% Mie_VecWind_MDS% MieVec_Profile(iobs)% &
-          !           Height_Bin_VecWind(ibin)% Validity_Flag = ...
+          !L2BC%Mie_VecWind_MDS(iwind)%MieVec_Profile(iobs)% &
+          !     Height_Bin_VecWind(ibin)% Validity_Flag = ...
 
-          !L2BC(iBRC)% Mie_VecWind_MDS% MieVec_Profile(iobs)% &
-          !           Height_Bin_VecWind(ibin)% Background_Zonal_WindVeloc = ...
+          !L2BC%Mie_VecWind_MDS(iwind)%MieVec_Profile(iobs)% &
+          !     Height_Bin_VecWind(ibin)% Background_Zonal_WindVeloc = ...
 
-          !L2BC(iBRC)% Mie_VecWind_MDS% MieVec_Profile(iobs)% &
-          !           Height_Bin_VecWind(ibin)% Background_Meridional_WindVeloc = ...
+          !L2BC%Mie_VecWind_MDS(iwind)%MieVec_Profile(iobs)% &
+          !     Height_Bin_VecWind(ibin)% Background_Meridional_WindVeloc = ...
 
-          !L2BC(iBRC)% Mie_VecWind_MDS% MieVec_Profile(iobs)% &
-          !           Height_Bin_VecWind(ibin)% Analysis_Zonal_WindVeloc = ...
+          !L2BC%Mie_VecWind_MDS(iwind)%MieVec_Profile(iobs)% &
+          !     Height_Bin_VecWind(ibin)% Analysis_Zonal_WindVeloc = ...
 
-          !L2BC(iBRC)% Mie_VecWind_MDS% MieVec_Profile(iobs)% &
-          !           Height_Bin_VecWind(ibin)% Analysis_Meridional_WindVeloc = ...
+          !L2BC%Mie_VecWind_MDS(iwind)%MieVec_Profile(iobs)% &
+          !     Height_Bin_VecWind(ibin)% Analysis_Meridional_WindVeloc = ...
 
 
         enddo   !iobs
       enddo   !ibin
 
 
-      stand_nobs = L2BC(iBRC)% Rayleigh_MDS% N_Obs_Rayleigh_Actual
+      standalone_nwinds = size(L2BC%Rayleigh_MDS)
 
       do ibin = 1, N_Range_Gates
 
@@ -550,8 +527,9 @@ contains
           ! Consistency check for Rayleigh HLOS wind retrieval error estimation
 
 
-          x1_FAdoxy = L2BC(iBRC)% PCD_ADS%Rayleigh_Processing_QC% &
-            Obs_Rayleigh_QC(iobs)% Obs_Rayleigh_Bin_QC(ibin)%Hlos_Error_Estimate
+          x1_FAdoxy = L2BC(iBRC)%Wind_PCD_ADS%&
+               Rayleigh_Processing_QC%Obs_Rayleigh_QC(iobs)%&
+               Obs_Rayleigh_Bin_QC(ibin)%Hlos_Error_Estimate
           x2_FAdoxy = subrt_bin%obs(iobs)%hlos_error_estimate
 
           if (abs(x1_FAdoxy - x2_FAdoxy) > hloserr_maxdiff) then
@@ -705,19 +683,12 @@ contains
     goto 777
 
   end subroutine AppendL2C
-
-
-
-
-
-
+    !  #]
   !=======================================
   !  SUBROUTINES FOR PARSING INPUT FILE
   !=======================================
-
-
-
   subroutine ParseHeader (lex, err)
+    !  #[
     type (lexer_type), intent(inout) :: lex
     logical, intent(out) :: err
     err = .false.
@@ -738,9 +709,7 @@ contains
     call ParseNewline (lex, err);                         if (err) goto 999
     999 return
   end subroutine
-
-
-
+    !  #]
 
   !---------------------------------------------------------
   !NOTE: Even if the whole BRC contains no valid observations,
@@ -761,6 +730,7 @@ contains
 
 
   subroutine ParseBin (lex, subrt_bin, eof, err)
+    !  #[
     type (lexer_type), intent(inout) :: lex
     type (subrt_bin_type), intent(inout) :: subrt_bin
     logical, intent(out) :: eof  !true = no more bins
@@ -826,14 +796,10 @@ contains
     999 continue
     err = .true.
     goto 998
-  end subroutine
-
-
-
-
-
+  end subroutine ParseBin
+    !  #]
   subroutine ParseObs (lex, obs, eof, err)
-
+    !  #[
     type (lexer_type), intent(inout) :: lex
     type (subrtobs_type), intent(inout) :: obs
     logical, intent(out) :: eof
@@ -974,12 +940,10 @@ contains
     999 continue
     err = .true.
     return
-  end subroutine
-
-
-
-
+  end subroutine ParseObs
+    !  #]
   subroutine ParseReal (lex, rval, err)
+    !  #[
     type (lexer_type), intent(inout) :: lex
     real, intent (out) :: rval
     logical, intent(out) :: err
@@ -1000,12 +964,10 @@ contains
       err = .true.
       return
     endif
-  end subroutine
-
-
-
-
+  end subroutine ParseReal
+    !  #]
   subroutine ParseInt (lex, ival, err)
+    !  #[
     type (lexer_type), intent(inout) :: lex
     integer, intent (out) :: ival
     logical, intent(out) :: err
@@ -1025,12 +987,10 @@ contains
       err = .true.
       return
     endif
-  end subroutine
-
-
-
-
+  end subroutine ParseInt
+    !  #]
   subroutine ParseExpectedWord (lex, word, err)
+    !  #[
     type (lexer_type), intent(inout) :: lex
     character (len=*), intent(in) :: word
     logical, intent(out) :: err
@@ -1046,12 +1006,10 @@ contains
       err = .true.
       return
     endif
-  end subroutine
-
-
-
-
+  end subroutine ParseExpectedWord
+    !  #]
   subroutine ParseNewline (lex, err)
+    !  #[
     type (lexer_type), intent(inout) :: lex
     logical, intent(out) :: err
     err = .false.
@@ -1066,17 +1024,13 @@ contains
       err = .true.
       return
     endif
-  end subroutine
-
-
-
-!==============================
-!     PRINTING ERRORS
-!==============================
-
-
-
+  end subroutine ParseNewline
+    !  #]
+  !==============================
+  !     PRINTING ERRORS
+  !==============================
   subroutine PrintLexerError (lex)
+    !  #[
     type (lexer_type), intent (inout) :: lex
     character(len=2) :: s
     if (lex%err == lexer_err_ioerr) then
@@ -1085,13 +1039,10 @@ contains
     else
       call logmsg(log_error, trim(lexer_err_msg(lex%err)))
     endif
-  end subroutine
-
-
-
-
-
+  end subroutine PrintLexerError
+    !  #]
   subroutine PrintParseError (lex, info)
+    !  #[
     type (lexer_type), intent(inout) :: lex
     character(len=*), intent(in) :: info
     character(len=15) :: s1, s2
@@ -1102,13 +1053,10 @@ contains
     call logmsg(log_error, trim(lex%path) // ' line ' // trim(s1) // ' column '&
          // trim(s2) // ' token "' // trim(lex%cval) // '"; ' // trim(info))
   end subroutine
-
-
-
-
-
+    !  #]
   subroutine PrintObsMatchError (channel_name, iBRC, ibin, sibling_of_stand, &
                                  stand_nobs, sibling_of_subrt, subrt_nobs)
+    !  #[
     character(len=*), intent(in) :: channel_name
     integer, intent(in) :: iBRC
     integer, intent(in) :: ibin
@@ -1145,13 +1093,10 @@ contains
     endif
     !TODO: uncomment when better subrt L2BC data available
     !call logmsg(log_warn, trim(s1))
-  end subroutine
-
-
-
-
-
+  end subroutine PrintObsMatchError
+    !  #]
   subroutine PrintConsistencyError(iBRC, ibin, iobs, msg)
+    !  #[
     integer, intent(in) :: iBRC, ibin, iobs
     character (len=*), intent(in) :: msg
     character (len=10) :: s
@@ -1159,41 +1104,33 @@ contains
     !TODO: uncomment when better subrt L2BC data available
     !write(s,'(I0.3,1X,I0.2,1X,I0.2,1X)') iBRC, ibin, iobs
     !call logmsg(log_warn, s // msg)
-  end subroutine
-
-
-
+  end subroutine PrintConsistencyError
+    !  #]
   subroutine SetMieObsQCFlag (L2BC, iBRC, ibin, iobs)
+    !  #[
     type(L2BC_BRC_DataType), intent(inout) :: L2BC(:)
     integer, intent(in) :: iBRC, ibin, iobs
-    L2BC(iBRC)%Assim_PCD_ADS%L2C_Mie_Quality_Params(iobs)% &
-       L2C_Mie_Bin_QC(ibin)%L2B_Mie_Obs_Screening%L2B_Mie_Obs_QC_Flags = &
-    ibset (L2BC(iBRC)%Assim_PCD_ADS%L2C_Mie_Quality_Params(iobs)% &
-       L2C_Mie_Bin_QC(ibin)%L2B_Mie_Obs_Screening%L2B_Mie_Obs_QC_Flags, 1-1)
-  end subroutine
-
-
-
+    call ee_bit_set(L2BC(iBRC)%Assim_PCD_ADS%L2C_Mie_Quality_Params(iobs)% &
+                    L2C_Mie_Bin_QC(ibin)%L2B_Mie_Obs_Screening%&
+                    L2B_Mie_Obs_QC_Flags, &
+                    1)
+  end subroutine SetMieObsQCFlag
+    !  #]
   subroutine SetRayleighObsQCFlag (L2BC, iBRC, ibin, iobs)
+    !  #[
     type(L2BC_BRC_DataType), intent(inout) :: L2BC(:)
     integer, intent(in) :: iBRC, ibin, iobs
-    L2BC(iBRC)%Assim_PCD_ADS%L2C_Rayleigh_Quality_Params(iobs)% &
-       L2C_Rayleigh_Bin_QC(ibin)%L2B_Rayleigh_Obs_Screening%L2B_Rayleigh_Obs_QC_Flags = &
-    ibset (L2BC(iBRC)%Assim_PCD_ADS%L2C_Rayleigh_Quality_Params(iobs)% &
-       L2C_Rayleigh_Bin_QC(ibin)%L2B_Rayleigh_Obs_Screening%L2B_Rayleigh_Obs_QC_Flags, 1-1)
-  end subroutine
-
-
-
-
-!=============================
-!     MISC SUBROUTINES
-!=============================
-
-
-
-
+    call ee_bit_set(L2BC(iBRC)%Assim_PCD_ADS%L2C_Rayleigh_Quality_Params(iobs)% &
+                    L2C_Rayleigh_Bin_QC(ibin)%L2B_Rayleigh_Obs_Screening%&
+                    L2B_Rayleigh_Obs_QC_Flags, &
+                    1)
+  end subroutine SetRayleighObsQCFlag
+    !  #]
+  !=============================
+  !     MISC SUBROUTINES
+  !=============================
   subroutine InitSubrtBin (bin)
+    !  #[
     type (subrt_bin_type), intent(out) :: bin
     integer :: iobs
     bin%nobs = 0
@@ -1215,12 +1152,10 @@ contains
     enddo
     bin%stored_obs = bin%obs(1)
     bin%obs_is_stored = .false.
-  end subroutine
-
-
-
-
+  end subroutine InitSubrtBin
+    !  #]
   subroutine InitStats (stats)
+    !  #[
     type (stats_type), intent(out) :: stats
     integer :: ibin, obstype, iver
     allocate (stats%bin(24))
@@ -1237,12 +1172,10 @@ contains
         stats%bin(ibin)%obs(obstype)%hlos_err  = 0
       enddo
     enddo
-  end subroutine
-
-
-
-
+  end subroutine InitStats
+    !  #]
   subroutine DeleteStats (stats)
+    !  #[
     type (stats_type), intent(out) :: stats
     integer :: bin
     do bin = 1, 24
@@ -1254,12 +1187,9 @@ contains
     deallocate(stats%bin)
     nullify(stats%bin)
   end subroutine
-
-
-
-
-
+    !  #]
   subroutine PrintStats(mie_stats, rayleigh_stats, err, path)
+    !  #[
     type(stats_type), intent(in), target :: mie_stats
     type(stats_type), intent(in), target :: rayleigh_stats
     logical, intent(out) :: err
@@ -1358,14 +1288,12 @@ contains
     err = .true.
     goto 777
 
-  end subroutine
-
-
-
-
+  end subroutine PrintStats
+    !  #]
   subroutine MatchSiblingObservations (stand_obstype, stand_valid, stand_nobs, &
                                        subrt_bin, bin_num, sibling_of_stand,   &
                                        sibling_of_subrt, stats)
+    !  #[
     integer(kind=intAuc), intent(in) :: stand_obstype(:)
     logical, intent(in) :: stand_valid(:)
     integer, intent(in) :: stand_nobs
@@ -1434,10 +1362,10 @@ contains
       endif
     enddo
 
-  end subroutine
-
-
+  end subroutine MatchSiblingObservations
+    !  #]
   integer(kind=IntAs) function real2intAs (val, scale)
+    !  #[
     real, intent(in) :: val
     real, optional, intent(in) :: scale
     real :: f = 1.0
@@ -1447,11 +1375,10 @@ contains
     else
       real2intAs = missing_indicator_IntAs
     endif
-  end function
-
-
-
+  end function real2intAs
+    !  #]  
   integer(kind=IntAl) function real2intAl (val, scale)
+    !  #[
     real, intent(in) :: val
     real, optional, intent(in) :: scale
     real :: f = 1.0
@@ -1461,11 +1388,10 @@ contains
     else
       real2intAl = missing_indicator_IntAl
     endif
-  end function
-
-
-
+  end function real2intAl
+    !  #]
   integer(kind=IntAuc) function int2intAuc (val, scale)
+    !  #[
     integer, intent(in) :: val
     integer, optional, intent(in) :: scale
     integer :: f = 1
@@ -1475,11 +1401,10 @@ contains
     else
       int2intAuc = missing_indicator_IntAuc
     endif
-  end function
-
-
-
+  end function int2intAuc
+    !  #]
   integer(kind=IntAs) function int2intAs (val, scale)
+    !  #[
     integer, intent(in) :: val
     integer, optional, intent(in) :: scale
     integer :: f = 1
@@ -1489,11 +1414,10 @@ contains
     else
       int2intAs = missing_indicator_IntAs
     endif
-  end function
-
-
-
+  end function int2intAs
+    !  #]
   real(kind=FAdoxy) function real2FAdoxy (val, scale)
+    !  #[
     real, intent(in) :: val
     integer, optional, intent(in) :: scale
     integer :: f = 1
@@ -1503,10 +1427,10 @@ contains
     else
       real2FAdoxy = missing_indicator_FAdoxy
     endif
-  end function
-
-
+  end function real2FAdoxy
+    !  #]
   real(kind=FAdoxy) function IntAl2FAdoxy (val, scale)
+    !  #[
     integer(kind=IntAl), intent(in) :: val
     real, optional, intent(in) :: scale
     real(kind=FAdoxy) :: f = 1.0
@@ -1516,7 +1440,7 @@ contains
     else
       IntAl2FAdoxy = missing_indicator_FAdoxy
     endif
-  end function
-
-
+  end function IntAl2FAdoxy
+    !  #]
+  !---------------------------------------------------------
 end module

@@ -42,6 +42,8 @@ SUBROUTINE INIT_SURF_ATM_n(HPROGRAM,HINIT, OLAND_USE,                   &
 !!     (B.Decharme)  04/2009  Read precipitation forcing from the restart file for ARPEGE/ALADIN run
 !!     (A. Lemonsu)    2009   New key read for urban green areas
 !!     (B.Decharme)  07/2011  Read pgd+prep
+!!     (S. Queguiner)  2011   Modif chemistry (2.4)
+!!     (B. Decharme)   2013   Read grid only once in AROME case
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -71,8 +73,8 @@ USE MODD_SURF_ATM_SSO_n, ONLY : CROUGH, XAOSIP, XAOSIM, XAOSJP, XAOSJM, &
                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM,         &
                                 XZ0EFFIP, XZ0EFFIM, XZ0EFFJP, XZ0EFFJM, &
                                 XZ0REL, XZ0EFFJPDIR, XFRACZ0, XCOEFBE
-USE MODD_CH_SURF_n,      ONLY : CCH_NAMES, LCH_EMIS, LRW_CH_EMIS, &
-                                LCH_SURF_EMIS, CCHEM_SURF_FILE, CAER_NAMES  
+USE MODD_CH_SURF_n,      ONLY : CCH_NAMES, LCH_EMIS, LCH_SURF_EMIS, &
+                                CCHEM_SURF_FILE, CAER_NAMES, CCH_EMIS
 USE MODD_SV_n,           ONLY : NBEQ, CSV, NSV_CHSBEG, NSV_CHSEND, &
                                 NSV_DSTBEG, NSV_DSTEND, NDSTEQ,    &
                                 NSV_SLTBEG, NSV_SLTEND, NSLTEQ,    &
@@ -80,7 +82,7 @@ USE MODD_SV_n,           ONLY : NBEQ, CSV, NSV_CHSBEG, NSV_CHSEND, &
 USE MODD_DST_SURF,       ONLY : NDSTMDE, NDST_MDEBEG, LVARSIG_DST, LRGFIX_DST 
 USE MODD_SLT_SURF,       ONLY : NSLTMDE, NSLT_MDEBEG, LVARSIG_SLT, LRGFIX_SLT                                
 USE MODD_SURF_ATM_GRID_n,ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR, &
-                                NGRID_PAR
+                                NGRID_PAR, XGRID_FULL_PAR
 
 USE MODD_DIAG_SURF_ATM_n,ONLY : N2M, LT2MMW, L2M_MIN_ZS, LSURF_BUDGET, &
                                 LRAD_BUDGET, LCOEF, XDIAG_TSTEP,   &
@@ -88,12 +90,20 @@ USE MODD_DIAG_SURF_ATM_n,ONLY : N2M, LT2MMW, L2M_MIN_ZS, LSURF_BUDGET, &
                                 LSURF_BUDGETC, LRESET_BUDGETC,     &
                                 LPROVAR_TO_DIAG, LSELECT, CSELECT  
 USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
-USE MODD_DATA_COVER,     ONLY : LCLIM_LAI, NYEAR, XDATA_LAI_ALL_YEARS, XDATA_LAI, &
+USE MODD_DATA_COVER_n,   ONLY : NYEAR
+USE MODD_DATA_COVER,     ONLY : LCLIM_LAI, XDATA_LAI_ALL_YEARS, XDATA_LAI, &
                                 NECO2_START_YEAR, NECO2_END_YEAR  
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_CHS_AEROSOL,    ONLY : LVARSIGI, LVARSIGJ
 USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_CANOPY, LNOWRITE_TEXFILE  
+!
+USE MODD_SURFEX_MPI, ONLY : XTIME_INIT_SEA, XTIME_INIT_WATER, XTIME_INIT_NATURE, XTIME_INIT_TOWN, &
+                            NRANK, NPIO, NWG_LAYER_TOT, NSIZE
+USE MODD_SURFEX_OMP, ONLY : NINDX2SFX, NWORK, NWORK2, XWORK, XWORK2, XWORK3, &
+                            NWORK_FULL, NWORK2_FULL, XWORK_FULL, XWORK2_FULL
+!
+USE MODD_MASK, ONLY: NMASK_FULL
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_DEFAULT_SSO
@@ -104,6 +114,7 @@ USE MODI_READ_SURF_ATM_CONF_n
 USE MODI_READ_SURF_ATM_DATE
 USE MODI_READ_NAM_PREP_SURF_n
 USE MODI_READ_SURF
+USE MODI_GET_SIZES_PARALLEL
 USE MODI_SUNPOS
 USE MODI_GET_SIZE_FULL_n
 USE MODI_READ_COVER_n
@@ -112,14 +123,14 @@ USE MODI_SUBSCALE_Z0EFF
 USE MODI_READ_SSO_CANOPY_n
 USE MODI_READ_DUMMY_n
 USE MODI_READ_GRID
+USE MODI_READ_GRIDTYPE
 USE MODI_END_IO_SURF_n
 USE MODI_PREP_CTRL_SURF_ATM
 USE MODI_AVERAGE_RAD
-USE MODI_WRITE_COVER_TEX_START
-USE MODI_WRITE_COVER_TEX_END
 USE MODI_INIT_CHEMICAL_n
 USE MODI_CH_INIT_DEPCONST
 USE MODI_CH_INIT_EMISSION_n
+USE MODI_CH_INIT_SNAP_n
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODI_READ_PRECIP_n
@@ -137,27 +148,28 @@ USE MODI_READ_ECO2_IRRIG
 USE MODI_READ_LCLIM_LAI
 USE MODI_READ_LECOCLIMAP
 USE MODI_SURF_VERSION
-USE MODI_WRITE_COVER_TEX_COVER
 USE MODI_GET_LUOUT
 USE MODI_SET_SURFEX_FILEIN
-!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
-!
 IMPLICIT NONE
+!
+#ifndef NOMPI
+INCLUDE 'mpif.h'
+#endif
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=3),                 INTENT(IN)  :: HINIT     ! choice of fields to initialize
+ CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=3),                 INTENT(IN)  :: HINIT     ! choice of fields to initialize
 LOGICAL,                          INTENT(IN)  :: OLAND_USE ! 
 INTEGER,                          INTENT(IN)  :: KI        ! number of points
 INTEGER,                          INTENT(IN)  :: KSV       ! number of scalars
 INTEGER,                          INTENT(IN)  :: KSW       ! number of short-wave spectral bands
-CHARACTER(LEN=6), DIMENSION(KSV), INTENT(IN)  :: HSV       ! name of all scalar variables
+ CHARACTER(LEN=6), DIMENSION(KSV), INTENT(IN)  :: HSV       ! name of all scalar variables
 REAL,             DIMENSION(KI),  INTENT(IN)  :: PCO2      ! CO2 concentration (kg/m3)
 REAL,             DIMENSION(KI),  INTENT(IN)  :: PRHOA     ! air density
 REAL,             DIMENSION(KI),  INTENT(IN)  :: PZENITH   ! solar zenithal angle
@@ -173,29 +185,34 @@ INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                           !  midnight (UTC, s)
 !
-CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
-CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
-CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
+ CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
+ CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
+ CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
+!
+CHARACTER(LEN=3)  :: YREAD
 !
 INTEGER           :: ISWB     ! number of shortwave bands
 INTEGER           :: JTILE    ! loop counter on tiles
 INTEGER           :: IRESP    ! error return code
 INTEGER           :: ILUOUT   ! unit of output listing file
 INTEGER           :: ICH      ! unit of input chemical file
+INTEGER           :: IVERSION, IBUGFIX       ! surface version
+!
+INTEGER           :: ISIZE_OMP(0:0)
 !
 LOGICAL           :: LZENITH  ! is the PZENITH field initialized ?
 !
-REAL, DIMENSION(:,:), ALLOCATABLE                       :: ZFRAC_TILE     ! fraction of each surface type
-REAL, DIMENSION(SIZE(PZENITH),SIZE(PSW_BANDS),NTILESFC) :: ZDIR_ALB_TILE  ! direct albedo
-REAL, DIMENSION(SIZE(PZENITH),SIZE(PSW_BANDS),NTILESFC) :: ZSCA_ALB_TILE  ! diffuse albedo
-REAL, DIMENSION(SIZE(PZENITH),NTILESFC)                 :: ZEMIS_TILE     ! emissivity
-REAL, DIMENSION(SIZE(PZENITH),NTILESFC)                 :: ZTSRAD_TILE    ! radiative temperature
-REAL, DIMENSION(SIZE(PZENITH))                          :: ZZENITH        ! zenith angle
-REAL, DIMENSION(SIZE(PZENITH))                          :: ZAZIM          ! azimuth angle
-REAL, DIMENSION(SIZE(PZENITH))                          :: ZTSUN          ! solar time since midnight
+REAL, DIMENSION(:,:), ALLOCATABLE   :: ZFRAC_TILE     ! fraction of each surface type
+REAL, DIMENSION(KI,KSW,NTILESFC)    :: ZDIR_ALB_TILE  ! direct albedo
+REAL, DIMENSION(KI,KSW,NTILESFC)    :: ZSCA_ALB_TILE  ! diffuse albedo
+REAL, DIMENSION(KI,NTILESFC)        :: ZEMIS_TILE     ! emissivity
+REAL, DIMENSION(KI,NTILESFC)        :: ZTSRAD_TILE    ! radiative temperature
+REAL, DIMENSION(KI)                 :: ZZENITH        ! zenith angle
+REAL, DIMENSION(KI)                 :: ZAZIM          ! azimuth angle
+REAL, DIMENSION(KI)                 :: ZTSUN          ! solar time since midnight
 !
 REAL, DIMENSION(:),     ALLOCATABLE :: ZP_ZENITH   ! zenithal angle
 REAL, DIMENSION(:),     ALLOCATABLE :: ZP_AZIM     ! azimuthal angle
@@ -205,10 +222,15 @@ REAL, DIMENSION(:,:),   ALLOCATABLE :: ZP_DIR_ALB  ! direct albedo
 REAL, DIMENSION(:,:),   ALLOCATABLE :: ZP_SCA_ALB  ! diffuse albedo
 REAL, DIMENSION(:),     ALLOCATABLE :: ZP_EMIS     ! emissivity
 REAL, DIMENSION(:),     ALLOCATABLE :: ZP_TSRAD    ! radiative temperature
+!
+DOUBLE PRECISION :: XTIME0
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('INIT_SURF_ATM_N',0,ZHOOK_HANDLE)
+!
+!
 CPROGNAME=HPROGRAM
 !
 IF (HTEST/='OK') THEN
@@ -217,11 +239,11 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
-CALL SURF_VERSION
+ CALL SURF_VERSION
 !
 !-------------------------------------------------------------------------------
 !
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IF (LNAM_READ) THEN
  !
@@ -241,17 +263,14 @@ ENDIF
 !
 !        0.2. Defaults from file header
 !    
-CALL READ_DEFAULT_SURF_ATM_n(HPROGRAM)
+ CALL READ_DEFAULT_SURF_ATM_n(HPROGRAM)
 !
 !*       1.     Reading of configuration
 !               ------------------------
 !
 !        1.1. general options (diagnostics, etc...)
 !
-CALL READ_SURF_ATM_CONF_n(HPROGRAM)
-!
-CALL WRITE_COVER_TEX_START(HPROGRAM)
-CALL WRITE_COVER_TEX_COVER
+ CALL READ_SURF_ATM_CONF_n(HPROGRAM)
 !
 !        1.2. Date
 !
@@ -286,43 +305,73 @@ END SELECT
 !
 !         Initialisation for IO
 !
-CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ') ! change input file name to pgd name
-CALL INIT_IO_SURF_n(HPROGRAM,'FULL  ','SURF  ','READ ')
+ CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ') ! change input file name to pgd name
+ CALL INIT_IO_SURF_n(HPROGRAM,'FULL  ','SURF  ','READ ')
 !
+ CALL READ_SURF(HPROGRAM,'VERSION',IVERSION,IRESP)
+ CALL READ_SURF(HPROGRAM,'BUG',IBUGFIX,IRESP)
+!
+IF (IVERSION>7 .OR. IVERSION==7 .AND.IBUGFIX>=2) THEN
+  CALL READ_SURF(HPROGRAM,'STORAGETYPE',YREAD,IRESP)
+ENDIF
 !         reading
 !
-CALL READ_SURF(HPROGRAM,'SEA   ',CSEA   ,IRESP)
-CALL READ_SURF(HPROGRAM,'WATER ',CWATER ,IRESP)
-CALL READ_SURF(HPROGRAM,'NATURE',CNATURE,IRESP)
-CALL READ_SURF(HPROGRAM,'TOWN  ',CTOWN  ,IRESP)
+ CALL READ_SURF(HPROGRAM,'SEA   ',CSEA   ,IRESP)
+ CALL READ_SURF(HPROGRAM,'WATER ',CWATER ,IRESP)
+ CALL READ_SURF(HPROGRAM,'NATURE',CNATURE,IRESP)
+ CALL READ_SURF(HPROGRAM,'TOWN  ',CTOWN  ,IRESP)
 !
-CALL READ_SURF(HPROGRAM,'DIM_FULL  ',NDIM_FULL,  IRESP)
-CALL READ_SURF(HPROGRAM,'DIM_SEA   ',NDIM_SEA,   IRESP)
-CALL READ_SURF(HPROGRAM,'DIM_NATURE',NDIM_NATURE,IRESP)
-CALL READ_SURF(HPROGRAM,'DIM_WATER ',NDIM_WATER, IRESP)
-CALL READ_SURF(HPROGRAM,'DIM_TOWN  ',NDIM_TOWN,  IRESP)
-CALL READ_LECOCLIMAP(HPROGRAM,LECOCLIMAP)
-CALL READ_ARRANGE_COVER(HPROGRAM,LWATER_TO_NATURE,LTOWN_TO_ROCK)
-CALL READ_COVER_GARDEN(HPROGRAM,LGARDEN)
+ CALL READ_SURF(HPROGRAM,'DIM_FULL  ',NDIM_FULL,  IRESP)
+IF (HINIT=='PRE') THEN
+  NINDX2SFX = NDIM_FULL
+  NSIZE = NDIM_FULL
+  CALL END_IO_SURF_n(HPROGRAM)
+  !Initialize full mask with good dimension
+  IF (ALLOCATED(NMASK_FULL)) DEALLOCATE(NMASK_FULL)
+  CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ')
+  CALL INIT_IO_SURF_n(HPROGRAM,'FULL  ','SURF  ','READ ')
+  ALLOCATE(NWORK(NDIM_FULL))
+  ALLOCATE(XWORK(NDIM_FULL))
+  ALLOCATE(NWORK2(NDIM_FULL,10))  
+  ALLOCATE(XWORK2(NDIM_FULL,10))
+  ALLOCATE(XWORK3(NDIM_FULL,10,10))
+  IF (NRANK==NPIO) THEN
+    ALLOCATE(NWORK_FULL(NDIM_FULL))
+    ALLOCATE(XWORK_FULL(NDIM_FULL))
+    ALLOCATE(NWORK2_FULL(NDIM_FULL,10))
+    ALLOCATE(XWORK2_FULL(NDIM_FULL,10))
+  ELSE
+    ALLOCATE(NWORK_FULL(0))
+    ALLOCATE(XWORK_FULL(0))
+    ALLOCATE(NWORK2_FULL(0,0))
+    ALLOCATE(XWORK2_FULL(0,0))
+  ENDIF
+ENDIF  
+ CALL READ_SURF(HPROGRAM,'DIM_SEA   ',NDIM_SEA,   IRESP)
+ CALL READ_SURF(HPROGRAM,'DIM_NATURE',NDIM_NATURE,IRESP)
+ CALL READ_SURF(HPROGRAM,'DIM_WATER ',NDIM_WATER, IRESP)
+ CALL READ_SURF(HPROGRAM,'DIM_TOWN  ',NDIM_TOWN,  IRESP)
+ CALL READ_LECOCLIMAP(HPROGRAM,LECOCLIMAP)
+ CALL READ_ARRANGE_COVER(HPROGRAM,LWATER_TO_NATURE,LTOWN_TO_ROCK)
+ CALL READ_COVER_GARDEN(HPROGRAM,LGARDEN)
 !
 !* reads if climatological LAI is used or not for ecoclimap2. If not, looks for year to be used.
-CALL READ_LCLIM_LAI(HPROGRAM,LCLIM_LAI)
+ CALL READ_LCLIM_LAI(HPROGRAM,LCLIM_LAI)
 IF (.NOT. LCLIM_LAI .AND. TTIME%TDATE%YEAR >= NECO2_START_YEAR &
                      .AND. TTIME%TDATE%YEAR <= NECO2_END_YEAR   ) NYEAR=TTIME%TDATE%YEAR
-CALL INI_DATA_COVER
-CALL READ_ECO2_IRRIG(HPROGRAM)
-!
+ CALL INI_DATA_COVER
+ CALL READ_ECO2_IRRIG(HPROGRAM)
 !
 !*       2.     Cover fields and grid:
 !               ---------------------
 !
 !        2.0. Get number of points on this proc
 !
-CALL GET_SIZE_FULL_n(HPROGRAM,NDIM_FULL,NSIZE_FULL)
+ CALL GET_SIZE_FULL_n(HPROGRAM,NDIM_FULL,NSIZE_FULL)
 !
 !        2.1. Read cover
 !
-CALL READ_COVER_n(HPROGRAM)
+ CALL READ_COVER_n(HPROGRAM)
 !
 !        2.2. Read grid
 !
@@ -330,30 +379,73 @@ ALLOCATE(XLAT       (NSIZE_FULL))
 ALLOCATE(XLON       (NSIZE_FULL))
 ALLOCATE(XMESH_SIZE (NSIZE_FULL))
 ALLOCATE(XZ0EFFJPDIR(NSIZE_FULL))
-CALL READ_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP,XZ0EFFJPDIR)
+ CALL READ_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP,XZ0EFFJPDIR)
 NGRID_PAR=SIZE(XGRID_PAR)
 !
 !        2.3. Initialize zenith and azimuth angles if not done yet
 !
 LZENITH = ALL(PZENITH /= XUNDEF)
-IF (.NOT. LZENITH) &
-  CALL SUNPOS(KYEAR, KMONTH, KDAY, PTIME, XLON, XLAT, ZTSUN, ZZENITH, ZAZIM)
+IF (.NOT. LZENITH) THEN
+  CALL GET_SIZES_PARALLEL(1,KI,0,ISIZE_OMP)
+  CALL SUNPOS(ISIZE_OMP,KYEAR, KMONTH, KDAY, PTIME, XLON, XLAT, ZTSUN, ZZENITH, ZAZIM)
+ENDIF
+
+!
+IF (HPROGRAM/='AROME '.AND.NRANK==NPIO) THEN
+  !
+  IF (.NOT.ASSOCIATED(XGRID_FULL_PAR)) THEN
+    CALL READ_GRIDTYPE(HPROGRAM,CGRID,NGRID_PAR,NDIM_FULL,.FALSE.,HDIR='A')
+    ALLOCATE(XGRID_FULL_PAR(NGRID_PAR))
+    CALL READ_GRIDTYPE(HPROGRAM,CGRID,NGRID_PAR,NDIM_FULL,.TRUE.,&
+                       XGRID_FULL_PAR,IRESP,HDIR='A')
+  ENDIF
+  !
+ENDIF
 !
 !*       2.4     Allocation of chemical species name, chemical index of HSV array 
 !
-CALL INIT_CHEMICAL_n(ILUOUT, KSV, HSV, NBEQ, CSV, NAEREQ,            &
+ CALL INIT_CHEMICAL_n(ILUOUT, KSV, HSV, NBEQ, CSV, NAEREQ,            &
                      NSV_CHSBEG, NSV_CHSEND, NSV_AERBEG, NSV_AEREND, &
                      CCH_NAMES, CAER_NAMES, NDSTEQ, NSV_DSTBEG,      &
                      NSV_DSTEND, NSLTEQ, NSV_SLTBEG, NSV_SLTEND      )
 !
 !        2.4 Initialize Chemical Emissions
 !
-CALL READ_SURF(HPROGRAM,'CH_EMIS',LCH_EMIS,IRESP)
-IF (LCH_EMIS) LRW_CH_EMIS = .TRUE.
+ CALL READ_SURF(HPROGRAM,'CH_EMIS',LCH_EMIS,IRESP)
+!
+IF (LCH_EMIS) THEN
+  !
+  IF ( IVERSION<7 .OR. IVERSION==7 .AND. IBUGFIX<3 ) THEN
+    CCH_EMIS='AGGR'
+  ELSE
+    CALL READ_SURF(HPROGRAM,'CH_EMIS_OPT',CCH_EMIS,IRESP)
+  END IF
+  !
+  IF (NBEQ > 0) THEN
+    !
+    CALL OPEN_NAMELIST(HPROGRAM,ICH,HFILE=CCHEM_SURF_FILE)
+    !
+    IF (LCH_SURF_EMIS) THEN
+      IF (CCH_EMIS=='AGGR') THEN
+        CALL CH_INIT_EMISSION_n(HPROGRAM,NSIZE_FULL,ICH,PRHOA) 
+      ELSE
+        CALL CH_INIT_SNAP_n(HPROGRAM,NSIZE_FULL,HINIT,ICH,PRHOA)
+      END IF
+    ENDIF
+    !
+    !*       2.5 Initialization of dry deposition scheme (chemistry)
+    !    
+    IF (HINIT=='ALL') CALL CH_INIT_DEPCONST(ICH,ILUOUT,CSV(NSV_CHSBEG:NSV_CHSEND))
+    !
+    CALL CLOSE_NAMELIST(HPROGRAM,ICH)
+    !
+  ENDIF
+  !
+END IF
 !
 !*       2.5 Subgrid orography
 !
-CALL READ_SSO_n(HPROGRAM)
+ CALL READ_SSO_n(HPROGRAM)
 !
 !*       2.6 Orographic roughness length
 !
@@ -363,19 +455,19 @@ ALLOCATE(XZ0EFFJP(NSIZE_FULL))
 ALLOCATE(XZ0EFFJM(NSIZE_FULL))
 ALLOCATE(XZ0REL  (NSIZE_FULL))
 !
-CALL SUBSCALE_Z0EFF(XAOSIP,XAOSIM,XAOSJP,XAOSJM,         &
+ CALL SUBSCALE_Z0EFF(XAOSIP,XAOSIM,XAOSJP,XAOSJM,         &
                     XHO2IP,XHO2IM,XHO2JP,XHO2JM,0.,      &
                     XZ0EFFIP,XZ0EFFIM,XZ0EFFJP,XZ0EFFJM, &
                     XZ0REL                               )
 !
 !*       2.7 Dummy fields
 !
-CALL READ_DUMMY_n(HPROGRAM)
+ CALL READ_DUMMY_n(HPROGRAM)
 !
 !         End of IO
 !
-CALL END_IO_SURF_n(HPROGRAM)
-CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
+ CALL END_IO_SURF_n(HPROGRAM)
+ CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
 !
 !-----------------------------------------------------------------------------------------------------
 ! END READ PGD FILE
@@ -384,24 +476,12 @@ CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
 !
 !         Initialisation for IO
 !
-CALL INIT_IO_SURF_n(HPROGRAM,'FULL  ','SURF  ','READ ')
+ CALL INIT_IO_SURF_n(HPROGRAM,'FULL  ','SURF  ','READ ')
 !
 !*       2.8 Allocations and Initialization of diagnostics
 !
 IF (HINIT=='ALL') CALL ALLOC_DIAG_SURF_ATM_n(HPROGRAM,KSW)
 !
-!         reading
-
-IF (NBEQ > 0) THEN
-  CALL OPEN_NAMELIST(HPROGRAM,ICH,HFILE=CCHEM_SURF_FILE)
-  IF (LCH_SURF_EMIS) CALL CH_INIT_EMISSION_n(HPROGRAM,NSIZE_FULL,ICH,PRHOA)
-!
-!*       Initialization of dry deposition scheme (chemistry)
-!
-  CALL CH_INIT_DEPCONST(ICH,ILUOUT,CSV(NSV_CHSBEG:NSV_CHSEND))
-  CALL CLOSE_NAMELIST(HPROGRAM,ICH)
-!
-END IF
 !
 !*       Canopy fields if Beljaars et al 2004 parameterization is used
 !
@@ -409,11 +489,11 @@ IF (CROUGH=='BE04') CALL READ_SSO_CANOPY_n(HPROGRAM,HINIT)
 !
 !*       Precip fields (for ARPEGE/ALADIN run)
 !
-CALL READ_PRECIP_n(HPROGRAM,HINIT)
+ CALL READ_PRECIP_n(HPROGRAM,HINIT)
 !
 !         End of IO
 !
-CALL END_IO_SURF_n(HPROGRAM)
+ CALL END_IO_SURF_n(HPROGRAM)
 !
 !-----------------------------------------------------------------------------------------------------
 !
@@ -452,6 +532,10 @@ ZSCA_ALB_TILE = XUNDEF
 ZEMIS_TILE    = XUNDEF
 ZTSRAD_TILE   = XUNDEF
 !
+#ifndef NOMPI
+XTIME0 = MPI_WTIME()
+#endif
+!
 !*       6.     Initialization of sea
 !               ---------------------
 !
@@ -459,7 +543,7 @@ JTILE               = JTILE + 1
 ZFRAC_TILE(:,JTILE) = XSEA(:)
 !
 ! pack variables which are arguments to this routine
-CALL PACK_SURF_INIT_ARG(NSIZE_SEA,NR_SEA)
+ CALL PACK_SURF_INIT_ARG(NSIZE_SEA,NR_SEA)
 !
 ! initialization
 IF (NDIM_SEA>0) &
@@ -471,8 +555,12 @@ IF (NDIM_SEA>0) &
                   'OK'                                               )  
 !
 !
-CALL UNPACK_SURF_INIT_ARG(JTILE,NSIZE_SEA,NR_SEA)  
+ CALL UNPACK_SURF_INIT_ARG(JTILE,NSIZE_SEA,NR_SEA)  
 !
+#ifndef NOMPI
+XTIME_INIT_SEA = XTIME_INIT_SEA + (MPI_WTIME() - XTIME0)*100./MAX(1,NSIZE_SEA)
+XTIME0 = MPI_WTIME()
+#endif
 !
 !*       7.     Initialization of lakes
 !               -----------------------
@@ -482,7 +570,7 @@ JTILE               = JTILE + 1
 ZFRAC_TILE(:,JTILE) = XWATER(:)
 !
 ! pack variables which are arguments to this routine
-CALL PACK_SURF_INIT_ARG(NSIZE_WATER,NR_WATER)
+ CALL PACK_SURF_INIT_ARG(NSIZE_WATER,NR_WATER)
 !
 ! initialization
 IF (NDIM_WATER>0) &
@@ -493,8 +581,12 @@ IF (NDIM_WATER>0) &
                            KYEAR,KMONTH,KDAY,PTIME, HATMFILE,HATMFILETYPE,    &
                            'OK'                                               )
 !
-CALL UNPACK_SURF_INIT_ARG(JTILE,NSIZE_WATER,NR_WATER)  
+ CALL UNPACK_SURF_INIT_ARG(JTILE,NSIZE_WATER,NR_WATER)
 !
+#ifndef NOMPI
+XTIME_INIT_WATER = XTIME_INIT_WATER + (MPI_WTIME() - XTIME0)*100./MAX(1,NSIZE_WATER)
+XTIME0 = MPI_WTIME()
+#endif
 !
 !*       8.     Initialization of vegetation scheme
 !               -----------------------------------
@@ -504,7 +596,12 @@ JTILE               = JTILE + 1
 ZFRAC_TILE(:,JTILE) = XNATURE(:)
 !
 ! pack variables which are arguments to this routine
-CALL PACK_SURF_INIT_ARG(NSIZE_NATURE,NR_NATURE)
+ CALL PACK_SURF_INIT_ARG(NSIZE_NATURE,NR_NATURE)
+!
+!$OMP SINGLE
+IF ( ALLOCATED(NWG_LAYER_TOT) ) DEALLOCATE(NWG_LAYER_TOT)
+ALLOCATE(NWG_LAYER_TOT(NDIM_FULL,1))
+!$OMP END SINGLE
 !
 ! initialization
 IF (NDIM_NATURE>0) &
@@ -515,18 +612,22 @@ IF (NDIM_NATURE>0) &
                      KYEAR,KMONTH,KDAY,PTIME, HATMFILE,HATMFILETYPE,    &
                      'OK'                                               )
 !
-CALL UNPACK_SURF_INIT_ARG(JTILE,NSIZE_NATURE,NR_NATURE)  
 !
+ CALL UNPACK_SURF_INIT_ARG(JTILE,NSIZE_NATURE,NR_NATURE)  
+!
+#ifndef NOMPI
+XTIME_INIT_NATURE = XTIME_INIT_NATURE + (MPI_WTIME() - XTIME0)*100./MAX(1,NSIZE_NATURE)
+XTIME0 = MPI_WTIME()
+#endif
 !
 !*       9.     Initialization of urban scheme
 !               ------------------------------
-!
 !
 JTILE               = JTILE + 1
 ZFRAC_TILE(:,JTILE) = XTOWN(:)
 !
 ! pack variables which are arguments to this routine
-CALL PACK_SURF_INIT_ARG(NSIZE_TOWN,NR_TOWN)
+ CALL PACK_SURF_INIT_ARG(NSIZE_TOWN,NR_TOWN)
 !
 ! initialization
 IF (NDIM_TOWN>0) &
@@ -538,8 +639,11 @@ IF (NDIM_TOWN>0) &
                    'OK'                                               )  
 !
 !
-CALL UNPACK_SURF_INIT_ARG(JTILE,NSIZE_TOWN,NR_TOWN)  
+ CALL UNPACK_SURF_INIT_ARG(JTILE,NSIZE_TOWN,NR_TOWN)  
 !
+#ifndef NOMPI
+XTIME_INIT_TOWN = XTIME_INIT_TOWN + (MPI_WTIME() - XTIME0)*100./MAX(1,NSIZE_TOWN)
+#endif
 !
 !
 !*      10.     Output radiative fields
@@ -557,17 +661,15 @@ DEALLOCATE(ZFRAC_TILE)
 !*      11.     check diagnostics flag
 !               -----------------------
 !
-IF(LPROVAR_TO_DIAG)THEN
-   IF (NDIM_WATER>0.AND.CWATER=='FLAKE ') THEN
-       CALL ABOR1_SFX('For the moment LPROVAR_TO_DIAG can not be activated with CWATER=FLAKE')
-   ENDIF
-   IF (NDIM_TOWN>0.AND.CTOWN=='TEB') THEN
-       CALL ABOR1_SFX('For the moment LPROVAR_TO_DIAG can not be activated with CTOWN=TEB')
-   ENDIF
-ENDIF 
+!IF(LPROVAR_TO_DIAG)THEN
+!   IF (NDIM_WATER>0.AND.CWATER=='FLAKE ') THEN
+!       CALL ABOR1_SFX('For the moment LPROVAR_TO_DIAG can not be activated with CWATER=FLAKE')
+!   ENDIF
+!   IF (NDIM_TOWN>0.AND.CTOWN=='TEB') THEN
+!       CALL ABOR1_SFX('For the moment LPROVAR_TO_DIAG can not be activated with CTOWN=TEB')
+!   ENDIF
+!ENDIF 
 !
-!-------------------------------------------------------------------------------
-CALL WRITE_COVER_TEX_END(HPROGRAM)
 !-------------------------------------------------------------------------------
 !==============================================================================
 IF (LHOOK) CALL DR_HOOK('INIT_SURF_ATM_N',1,ZHOOK_HANDLE)
@@ -577,7 +679,7 @@ SUBROUTINE PACK_SURF_INIT_ARG(KSIZE,KMASK)
 !
 INTEGER, INTENT(IN)               :: KSIZE
 INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
-INTEGER JJ
+INTEGER :: JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! input arguments:
@@ -667,3 +769,5 @@ END SUBROUTINE UNPACK_SURF_INIT_ARG
 !==============================================================================
 !
 END SUBROUTINE INIT_SURF_ATM_n
+
+

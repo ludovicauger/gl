@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SURFBC    (KIDIA,KFDIA,KLON,KTILES,&
  & PTVL   ,PTVH   ,PSOTY  ,PSDOR,PCVLC  ,PCVHC,&
  & PLAILC  ,PLAIHC, PLAILI, PLAIHI,&
@@ -134,3 +135,4 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 END SUBROUTINE SURFBC
+END INTERFACE

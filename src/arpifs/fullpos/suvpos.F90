@@ -66,22 +66,25 @@ SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      R. El Khatib : 03-11-13 Fix on QFPTYPE%ISPD
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib: 19-Jul-2012 LFIT* => NFIT* + NFITS, NFITH, NSPFIL*
+!      R. El Khatib: 22-Aug-2012 Replace tests on cfpfmt
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSDYN
-USE YOMAFN   , ONLY : TFP_DYNDS,TFP_U    ,TFP_V    ,TFP_PSI  ,TFP_KHI  ,&
- & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,&
- & TFP_HUX  ,TFP_P    ,TFP_TH   ,TFP_PV   ,&
- & TFP_SMC  ,TFP_ASMC ,TFP_T    ,TFP_Z
-USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT   ,NFPXLEV  ,LFITP    ,LFITT    ,&
- & LFITV    ,LFITI   ,LFITF
+USE YOMLUN   , ONLY : NULOUT
+USE YOMAFN   , ONLY : TFP_DYNDS ,TFP_U    ,TFP_V    ,TFP_PSI  ,TFP_KHI  ,&
+ & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,TFP_HUX  ,&
+ & TFP_SMC  ,TFP_ASMC
+USE YOMFPC   , ONLY : NFPDOM   ,NFPXLEV  ,LTRACEFP
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
-USE YOMCT0   , ONLY : NPRTRV
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMMP    , ONLY : MYSETV
-USE YOMFPF   , ONLY : LFPBED
+USE YOMCT0   , ONLY : NFPOS    ,LFPART2  ,NPRTRV
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMMP0   , ONLY : MYSETV
+USE YOMFPF   , ONLY : LFPBED   ,LFPFIL
+USE YOMFPG   , ONLY : LHPOS
 
 IMPLICIT NONE
 
@@ -109,9 +112,12 @@ INTEGER(KIND=JPIM) :: ISFPPLEV        ! Filter indicator of the current pp. leve
 INTEGER(KIND=JPIM) :: ILOC(1)
 
 LOGICAL :: LLSUPL  ! a supplementary condition
-LOGICAL :: LLMODEL ! .T. if post-processing on model grid
-LOGICAL :: LLFIT   ! Overwriting of the atribute fit/no-fit
+LOGICAL :: LLSPECTRAL ! .T. if post-processing written out as spectral coefficients
+LOGICAL :: LLOWPASS  ! .T. if any low-pass filter active
+INTEGER(KIND=JPIM) :: IFIT   ! Overwriting of the attribute fit/no-fit
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "sufpfit.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -119,7 +125,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              --------------
 
 IF (LHOOK) CALL DR_HOOK('SUVPOS',0,ZHOOK_HANDLE)
-LLMODEL = (CFPFMT == 'MODEL')
+
+CALL SUFPFIT(CDCONF,IFIT,ISFPPLEV)
+LLSPECTRAL = (NFPOS==2 .OR. LFPART2)
+LLOWPASS=ANY(LFPFIL(:))
 
 QFPTYPE%LL(:)=.FALSE.
 
@@ -141,23 +150,41 @@ IF (CDCONF /= 'M') THEN
     DO J=1,KN2FLD
       ICOD=KI2FLD(J)
 !     The next line enable to remove automatically the uncomputable fields
-      QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0).OR.LLMODEL
+!     We give a chance to surface fields if .not.lhpos because any pp level
+!     should be suitable
+      QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0).OR..NOT.LHPOS
+!       The next block is for debugging purpose
+        IF (LTRACEFP .AND. .FALSE.) THEN
+          IF (QFPTYPE%LL(ICOD)) THEN
+            WRITE(NULOUT,'(''SUVPOS : POST-PROCESSING ON FIELD '',A16, &
+             & '' FOR CONFIGURATION '',A1)') TFP_DYNDS(ICOD)%CLNAME(1:16),CDCONF
+          ELSE 
+            WRITE(NULOUT,'(''SUVPOS : MISSED FIELD '',A16, '' FOR CONFIGURATION '',A1,L2,L2)') &
+             & TFP_DYNDS(ICOD)%CLNAME(1:16),CDCONF,(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0)
+          ENDIF
+        ENDIF
       SELECT CASE (TFP_DYNDS(ICOD)%LLGP)
       CASE (.TRUE.)
         IF (ICOD == TFP_ASMC%ICOD .OR. ICOD == TFP_SMC%ICOD) THEN
-!           Force spectral fit
+!         Force spectral fit
           QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,1)
         ELSE
-!           No spectral fit
+!         No spectral fit
           QFPTYPE%ISF(ICOD)=0
         ENDIF
       CASE DEFAULT
-        SELECT CASE (CDCONF)
-        CASE ('Z','E','L')
-          QFPTYPE%ISF(ICOD)=0
-        CASE DEFAULT
-          QFPTYPE%ISF(ICOD)=TFP_DYNDS(ICOD)%ISF
-        END SELECT
+        QFPTYPE%ISF(ICOD)=TFP_DYNDS(ICOD)%ISF
+        IF (QFPTYPE%ISF(ICOD) == 3 .AND. .NOT.LLOWPASS) THEN
+          QFPTYPE%ISF(ICOD)=1
+        ENDIF
+!       Monitoring of the spectral fit on 2D fields :
+        IF (LTRACEFP) THEN
+          IF (QFPTYPE%LL(ICOD) .AND. QFPTYPE%ISF(ICOD) > 1) THEN
+            WRITE(NULOUT,'(''SUVPOS : SPECTRAL FILTER ACTIVE (ISF='',I1,'') ON FIELD '',A16, &
+             & '' FOR CONFIGURATION '',A1)') &
+             & QFPTYPE%ISF(ICOD),TFP_DYNDS(ICOD)%CLNAME(1:16),CDCONF
+          ENDIF
+        ENDIF
       END SELECT
       QFPTYPE%ILEV(ICOD)=1
       QFPTYPE%ILVP(1,ICOD)=1
@@ -173,26 +200,10 @@ IF (CDCONF /= 'M') THEN
 
 !*       2.3  Request on 3D fields 
 
-  SELECT CASE (CDCONF)
-  CASE ('B')
-    ISFPPLEV=TFP_P%ISF
-    LLFIT=LFITP
-  CASE ('T')
-    ISFPPLEV=TFP_TH%ISF
-    LLFIT=LFITT
-  CASE ('V')
-    ISFPPLEV=TFP_PV%ISF
-    LLFIT=LFITV
-  CASE ('K')
-    ISFPPLEV=TFP_T%ISF
-    LLFIT=LFITI
-  CASE ('S')
+! Low-pass and gaussian filters are exclusive
+  IF (ISFPPLEV== 3 .AND. .NOT.LLOWPASS) THEN
     ISFPPLEV=1
-    LLFIT=.TRUE.
-  CASE DEFAULT
-    ISFPPLEV=0
-    LLFIT=.FALSE.
-  END SELECT
+  ENDIF
 
   DO J=1,KN3FLD
     ICOD=KI3FLD(J)
@@ -203,12 +214,23 @@ IF (CDCONF /= 'M') THEN
 !       No spectral fit
       QFPTYPE%ISF(ICOD)=0
     CASE DEFAULT
-      SELECT CASE (LLFIT)
-      CASE (.TRUE.)
+      SELECT CASE (IFIT)
+      CASE (1,2)
         QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,ISFPPLEV)
+        IF (QFPTYPE%ISF(ICOD)==3 .AND. .NOT.LLOWPASS) THEN
+          QFPTYPE%ISF(ICOD)=1
+        ENDIF
       CASE DEFAULT
+!       The filter is switched off
         QFPTYPE%ISF(ICOD)=0
       END SELECT
+      IF (LTRACEFP) THEN
+        IF (QFPTYPE%LL(ICOD) .AND. QFPTYPE%ISF(ICOD) > 1) THEN
+          WRITE(NULOUT,'(''SUVPOS : SPECTRAL FILTER ACTIVE (ISF='',I1,'') ON FIELD '',A16, &
+           & '' FOR CONFIGURATION '',A1)') &
+           & QFPTYPE%ISF(ICOD),TFP_DYNDS(ICOD)%CLNAME(1:16),CDCONF
+        ENDIF
+      ENDIF
     END SELECT
     QFPTYPE%ILEV(ICOD)=KLEVS(J)
   ENDDO
@@ -254,10 +276,10 @@ ENDIF
 !*       3.    CONTROL REQUESTS
 !              ----------------
 
-!        3.0   For continuity with the previous libraries
+!        3.0  For continuity with the previous libraries
 
-! U,V,Psi,Khi are not filtered if "THX" filter is selected
-IF (LFPBED) THEN
+! U,V,Psi,Khi are not filtered if "THX" filter is selected for PV surfaces only
+IF (LFPBED .AND. CDCONF=='V') THEN
   QFPTYPE%ISF(TFP_U%ICOD)=MIN(1,QFPTYPE%ISF(TFP_U%ICOD))
   QFPTYPE%ISF(TFP_V%ICOD)=MIN(1,QFPTYPE%ISF(TFP_V%ICOD))
   QFPTYPE%ISF(TFP_PSI%ICOD)=MIN(1,QFPTYPE%ISF(TFP_PSI%ICOD))
@@ -295,8 +317,9 @@ ENDDO
 
 QFPTYPE%LLXR(:)=.FALSE.
 
-IF (LLMODEL) THEN
+IF (LLSPECTRAL) THEN
 ! Vectors will be considered as individual "scalars" if fitted
+! because nothing else follows 
   DO J=1,JPOSDYN
     IF (ABS(TFP_DYNDS(J)%IORDR) == 1) THEN
       QFPTYPE%ILED(J)=QFPTYPE%ILED(J)*(1-MIN(QFPTYPE%ISF(J),1))
@@ -346,7 +369,13 @@ ENDIF
 
 QFPTYPE%ISKP(:)=1
 
-! Vor and Div are computed from U and V if spectral fit is active
+! Vor and Div can be computed from U and V if spectral fit is active
+I=TFP_VOR%ICOD
+QFPTYPE%LL(I)=QFPTYPE%LL(I).AND. &
+            & ((IFIT == 2).OR.(CDCONF/='Z'.AND.CDCONF/='E'.AND.CDCONF/='L'))
+I=TFP_DIV%ICOD
+QFPTYPE%LL(I)=QFPTYPE%LL(I).AND. &
+            & ((IFIT == 2).OR.(CDCONF/='Z'.AND.CDCONF/='E'.AND.CDCONF/='L'))
 QFPTYPE%ISKP(TFP_ABS%ICOD)=1+MIN(QFPTYPE%ISF(TFP_ABS%ICOD),1)
 QFPTYPE%ISKP(TFP_VOR%ICOD)=1+MIN(QFPTYPE%ISF(TFP_VOR%ICOD),1)
 QFPTYPE%ISKP(TFP_DIV%ICOD)=1+MIN(QFPTYPE%ISF(TFP_DIV%ICOD),1)
@@ -358,17 +387,19 @@ QFPTYPE%ISKP(TFP_ASMC%ICOD)=2
 !        3.4   Special difficulties related to spectral space :
 
 ! Khi, Psi can be computed only in spectral space :
-I=TFP_KHI%ICOD  ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) >= 1)
-I=TFP_PSI%ICOD  ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) >= 1)
+I=TFP_KHI%ICOD  ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(IFIT >= 1)
+I=TFP_PSI%ICOD  ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(IFIT >= 1)
 
-IF (LLMODEL) THEN
+IF (LLSPECTRAL) THEN
 
 ! Absolute Vorticity as spectral field would need to add the Coriolis parameter
 ! just before writing out to file and thus extra spectral transforms.
 ! Better remove it for the time being :
+! ?? Not very convincing ...
   I=TFP_ABS%ICOD ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) == 0)
 
 ! Computation of Extrema are out of object since cls fields are at disposal :
+! ??
   QFPTYPE%LL(TFP_TX%ICOD)=.FALSE.
   QFPTYPE%LL(TFP_TN%ICOD)=.FALSE.
   QFPTYPE%LL(TFP_HUX%ICOD)=.FALSE.

@@ -11,12 +11,13 @@ SUBROUTINE PRT_CONV_DIAGS
 !     Modifications.
 !     --------------
 !        Original : 03-Nov-2004
+!        M.Fisher : 15-Feb-2013 CVA_STRUCT
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMLUN  , ONLY: NULOUT
-USE YOMCVA  , ONLY: YVAZX
+USE YOMCVA  , ONLY: CVA_STRUCT
 USE YOMVCGL , ONLY: NVCGLEV, YVCGLEV, RCGLEV, NVCGLPC, YVCGLPC
 
 IMPLICIT NONE
@@ -34,7 +35,7 @@ IF (LHOOK) CALL DR_HOOK('PRT_CONV_DIAGS',0,ZHOOK_HANDLE)
 ! Control vector
 ! --------------
 WRITE(NULOUT,*)'PRT_CONV_DIAGS: Control Vector'
-CALL PRT_CTLVEC_NORMS(YVAZX,'VAZX')
+CALL PRT_CTLVEC_NORMS(CVA_STRUCT%YVAZX,'VAZX')
 
 ! Preconditioning vectors
 ! -----------------------

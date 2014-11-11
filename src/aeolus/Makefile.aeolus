@@ -1,17 +1,24 @@
-#------------------------------------------------------------#
-#    Makefile for the ADM L2B processor                      #
-#                                                            #
-#    written by:  Jos de Kloe/David Tan                      #
-#    created:     17-Feb-2005                                #
-#                                                            #
-#    Modifications:                                          #
-#    04-Jul-2008 added printing of software version          #
-#    29-Apr-2009 added Set_Permissions2 script               #
-#    14-Sep-2009 added call to retrieve_compiler_versions.sc #
-#    04-Dec-2009 added Scripts/build_echo.sc script          #
-#    18-Jun-2010 handle groundtrack directory                #
-#                                                            #
-#------------------------------------------------------------#
+#-----------------------------------------------------------------------#
+#    Makefile for the ADM L2B processor                                 #
+#                                                                       #
+#    written by:  Jos de Kloe/David Tan                                 #
+#    created:     17-Feb-2005                                           #
+#                                                                       #
+#    Modifications:                                                     #
+#    04-Jul-2008 J. de Kloe added printing of software version          #
+#    29-Apr-2009 J. de Kloe added Set_Permissions2 script               #
+#    14-Sep-2009 J. de Kloe added call to retrieve_compiler_versions.sc #
+#    04-Dec-2009 J. de Kloe added Scripts/build_echo.sc script          #
+#    18-Jun-2010 J. de Kloe handle groundtrack directory                #
+#    08-Sep-2011 J. de Kloe add make exception for BUFR_tables dir      #
+#                      and some cleaning up                             #
+#    11-Apr-2012 J. de Kloe added an install step                       #
+#    04-May-2012 J. de Kloe move 2 use_ scripts to the Scripts dir      #
+#    20-Jun-2012 J. de Kloe activate compilation of the external        #
+#                           directory                                   #
+#                                                                       #
+#                                                                       #
+#-----------------------------------------------------------------------#
 
 TARGETS = all clean test cleantest ee2bufr ee2bufrtest help
 SHELL   = /bin/sh
@@ -26,12 +33,12 @@ L2BP_VERSION=`grep software_version support/aeolusconstants.F90 | cut -s -d'"' -
 # list dirs with extension "/" (using -F option), 
 # then grep all results having "/" as last character, 
 # then delete this "/" character to obtain the clean folder names
-# also exclude the "CVS", "lost+found", "input_data" and "input_rpt" directories.
+# exclude several directories that might be present on some systems, like:
+#    CVS, lost+found,
+# exclude several directories that need no build step:
+#    input_data, input_rpt ee_cfi_software, Scripts, TempObjectsDir, schemas
+
 # also exclude the Test directory, since testing is a different (next) step
-# also exclude the ee_cfi_software, Scripts,
-# Matlab_Tools and TempObjectsDir directories, 
-# which need no compilation (for now).
-# Also exclude the schemas directory,
 # and the external directory which for now is for compilation in NWP centres only.
 # also exclude the support and main directories
 # and manually place them first and last in the list
@@ -40,38 +47,45 @@ L2BP_VERSION=`grep software_version support/aeolusconstants.F90 | cut -s -d'"' -
 #  except for "main" which may depend and everything.
 # groundtrack directory is also excluded (used only at ECMWF)
 
-#SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v TempObjectsDir | grep -v Scripts | grep -v BUFR_install | grep -v BUFR_file_handling | grep -v BUFR_tables | grep -v Matlab_Tools | cut -d/ -f1`
-#
 # no longer excluded: BUFR_install, BUFR_file_handling, BUFR_tables
 # Potential TODO: shell variable to control exclusion of BUFR_* directories
 #
-SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v Application_Client_Example | grep -v TempObjectsDir | grep -v Scripts | grep -v Matlab_Tools | grep -v schemas | grep -v external | grep -v Python_Tools | grep -v groundtrack | cut -d/ -f1`
+SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v Application_Client_Example | grep -v lib | grep -v TempObjectsDir | grep -v Scripts | grep -v BUFR_tables | grep -v schemas | grep -v external | grep -v groundtrack | cut -d/ -f1`
 
-
-SUBDIRS2 = support $(SUBDIRS1) main Application_Client_Example
+SUBDIRS2 = support ODB2_file_handling $(SUBDIRS1) main Application_Client_Example lib
 
 all: Makeoptions Systemsettings xml_module Preproc_module \
      Scripts/TmpFiles/osname.tmpfile
-	@chmod a+x ./Scripts/Set_Permissions
-	@./Scripts/Set_Permissions
+	@chmod a+x ./Scripts/Set_Permissions.sc
+	@./Scripts/Set_Permissions.sc
 	@./Scripts/RemoveObsoleteDirs
 	@-Scripts/build_echo.sc "Compiling L2BP software, version: "$(L2BP_VERSION)
 	@for name in $(SUBDIRS2); do\
         ( Scripts/build_echo.sc "Make in $$name "; \
         cd $$name ; make -f $(MAKEFILE_NAME) ; ); \
         done
-	@./Scripts/Set_Permissions
+	@./Scripts/Set_Permissions.sc
 
 ee2bufr: Makeoptions Systemsettings xml_module
-	@chmod a+x ./Scripts/Set_Permissions
-	@./Scripts/Set_Permissions
+	@chmod a+x ./Scripts/Set_Permissions.sc
+	@./Scripts/Set_Permissions.sc
 	@cd Tools; make -f $(MAKEFILE_NAME)
 	@cd BUFR_file_handling; make -f $(MAKEFILE_NAME)
-	@./Scripts/Set_Permissions
+	@./Scripts/Set_Permissions.sc
 
-help: Set_Makeoptions
-	@chmod a+x ./Set_Makeoptions
-	./Set_Makeoptions -h
+help: Set_Makeoptions.sc
+	@chmod a+x ./Set_Makeoptions.sc
+	./Set_Makeoptions.sc -h
+
+#--------------------------------------------------------------------
+# call the install step
+#--------------------------------------------------------------------
+
+# todo: change the hardcoded dir ../install
+# by a variable defined in the configure stage
+
+install:
+	@-./Scripts/install_L2BP.sc ../install
 
 #--------------------------------------------------------------------
 # some code to clean up 
@@ -99,14 +113,14 @@ cleanall: clean cleanmakeoptions cleansystemsettings
 #--------------------------------------------------------------------
 test:
 	cd Test; make -f $(MAKEFILE_NAME)
-	@./Scripts/Set_Permissions
+	@./Scripts/Set_Permissions.sc
 
 #--------------------------------------------------------------------
 # execute the tests related to the ee2bufr tool
 #--------------------------------------------------------------------
 ee2bufrtest:
 	@cd BUFR_file_handling; make -f $(MAKEFILE_NAME) test
-	@./Scripts/Set_Permissions
+	@./Scripts/Set_Permissions.sc
 
 #--------------------------------------------------------------------
 # clean all available test directories
@@ -121,9 +135,9 @@ cleantest:
 
 # autmatically create a Makeoptions file to enhance portability of 
 # the code. 
-Makeoptions: Set_Makeoptions
-	@chmod a+x ./Set_Makeoptions
-	./Set_Makeoptions
+Makeoptions: Set_Makeoptions.sc
+	@chmod a+x ./Set_Makeoptions.sc
+	./Set_Makeoptions.sc
 
 # Run the ./Scripts/retrieve_compiler_versions.py script
 # to gather some information on the available compiler versions
@@ -137,19 +151,18 @@ Scripts/TmpFiles/osname.tmpfile: Makeoptions
 # may be different for each system
 # REMARK: the created file Systemsettings will not be removed by
 # the make clean command. If you need to change the settings
-# just edit it by hand, or run the ./Scripts/Set_Systemsettings
+# just edit it by hand, or run the ./Scripts/Set_Systemsettings.sc
 # manually.
-Systemsettings: ./Scripts/Set_Systemsettings
-	@chmod a+x ./Scripts/Set_Systemsettings
-	./Scripts/Set_Systemsettings
+Systemsettings: ./Scripts/Set_Systemsettings.sc
+	@chmod a+x ./Scripts/Set_Systemsettings.sc
+	./Scripts/Set_Systemsettings.sc
 
 # take the simple_xml module as default for handling xml
 # (this can be changed by executing the little scrips
-#  use_simple_xml/use_ee_cfi_software)
+#  Scripts/use_simple_xml.sc or Scripts/use_ee_cfi_software.sc)
 xml_module:
-	@chmod a+x ./use_simple_xml
-	./use_simple_xml
-#	ln -fs simple_xml xml_module
+	@chmod a+x ./Scripts/use_simple_xml.sc
+	./Scripts/use_simple_xml.sc
 
 # make a symlink to the generic name Preproc_module
 # to enable local met centers to link their preprocessing code

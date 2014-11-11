@@ -8,7 +8,10 @@ USE PARKIND1  ,ONLY : JPIM , JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE PARSRTM  , ONLY : JPG, JPSW
-USE YOESRTWN , ONLY : NG, NGM, WT, NGC, NGN, RWGT, WTSM
+USE YOESRTM  , ONLY : NGN
+USE YOESRTWN , ONLY : NG, NGM, WT, NGC, RWGT, WTSM
+!USE YOESRTWN , ONLY : NG, NGM, WT, NGC, NGN, RWGT, WTSM
+!USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
@@ -18,6 +21,7 @@ REAL(KIND=JPRB)    :: ZWTSUM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!#include "susrtmcf.intfb.h"
 #include "susrtm.intfb.h"
 #include "srtm_kgb16.intfb.h"
 #include "srtm_kgb17.intfb.h"
@@ -52,6 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SRTM_INIT',0,ZHOOK_HANDLE)
 
+!CALL SUSRTMCF
 CALL SUSRTM
 
 !-- read in the molecular absorption coefficients
@@ -89,22 +94,37 @@ CALL SRTM_KGB29
 !-- Compute relative weighting for new g-point combinations.
 
 IGCSM = 0
+!WRITE(NULOUT,9001) JPSW,JPG
+9001 format(1x,'srtm_init JPSW=',I3,' JPG=',I3)
 DO IBND = 1,JPSW
   IPRSM = 0
+!  WRITE(NULOUT,9002) IBND,NGC(IBND)
+9002 format(1x,'srtm_init NGC(',I3,')=',I3)
   IF (NGC(IBND) < JPG) THEN
     DO IGC = 1,NGC(IBND)
       IGCSM = IGCSM + 1
       ZWTSUM = 0.
+!      WRITE(NULOUT,9003) IGC,IGCSM,NGN(IGCSM)
+9003  format(1x,'srtm_init IGC=',I3,' NGN(',I3,')=',I3)
       DO IPR = 1, NGN(IGCSM)
         IPRSM = IPRSM + 1
+!        WRITE(NULOUT,9004) IPR,IPRSM,WT(IPRSM)
+9004    format(1x,'srtm_init IPR=',I3,' WT(',I3,')=',E14.7)
         ZWTSUM = ZWTSUM + WT(IPRSM)
       ENDDO
+!      WRITE(NULOUT,9005) IGC,ZWTSUM
+9005  format(1x,'srtm_init WTSM(',I3,')=',E14.7)
       WTSM(IGC) = ZWTSUM
     ENDDO
 
+!    WRITE(NULOUT,9006) IBND+15,NG(IBND+15)
+9006 format(1x,'srtm_init NG(',I3,')=',I3)
     DO IG = 1,NG(IBND+15)
       IND = (IBND-1)*JPG + IG
+!!      WRITE(NULOUT,9007) IND,NGM(IND), IG,WT(IG), WTSM(NGM(IND)), IND,RWGT(IND)
+9007 format(1x,'srtm_init NGM(',I3,')=',I3,' WT(',I3,')=',E13.7,' WTSM=',E13.7,' RWGT(',I3,')=',E13.7)
       RWGT(IND) = WT(IG)/WTSM(NGM(IND))
+!      WRITE(NULOUT,9007) IND,NGM(IND),IG,WT(IG),WTSM(NGM(IND)),IND,RWGT(IND)
     ENDDO
   ELSE
     DO IG = 1,NG(IBND+15)

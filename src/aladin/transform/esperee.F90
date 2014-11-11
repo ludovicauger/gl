@@ -45,6 +45,7 @@ SUBROUTINE ESPEREE(KFLSUR,KFIELD,PSPEC,PREEL,PREELL,PREELM)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad (May 2010): optional calculation of derivatives
 !      K. Yessad (Jan 2011): merge ESPEREE and ESPEREE_DER.
+!      A. Bogatchev 14-04-2013 MYSETV => YOMMP0
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,7 +54,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NSPEC2 
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP    , ONLY : MYSETV
+USE YOMMP0   , ONLY : MYSETV
 
 !     ------------------------------------------------------------------
 
@@ -77,9 +78,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "einv_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPEREE',0,ZHOOK_HANDLE)

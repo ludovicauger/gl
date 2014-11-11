@@ -19,6 +19,7 @@ SUBROUTINE SUELGES
 !     R. El Ouaraini / L. Berre   18-Feb-2004 Bi-Fourier f for beta-plane
 !     A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     T. Montmerle: May 2011      oopsimization
+!     B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -26,7 +27,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC2
+USE YOMDIM   , ONLY : NSMAX    ,NSPEC2
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMJG    , ONLY : JB_STRUCT  ! SHUM, BFACT, SCORI_R, SCORI_I, LJBBALBETA
 
 !     ------------------------------------------------------------------

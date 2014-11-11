@@ -32,100 +32,114 @@ module AuxiliaryModule
 
   !  #]
   !  #[ Modifications:
-  !      25-Feb-2005 J. de Kloe  Original version.
-  !      17-Mar-2005 D. Tan      Read from aux data from ODB rpt.
-  !      22-Apr-2005 J. de Kloe  added the error handling module
-  !      03-May-2005 D. Tan      Print lat and lon for each profile
-  !      09-May-2005 D. Tan      Limit which profiles are printed
-  !      20-May-2005 J. de Kloe  added the write_aux_met_data routine
-  !      31-May-2005 J. de Kloe  added simple_xml module
-  !      21-Jun-2005 D. Tan      Convert geopotential to geop.height
-  !      21-Jun-2005 D. Tan      Take profile lat/lon from data file.
-  !      22-Jun-2005 D. Tan      Calculate profile date/time from tslot@index.
-  !      05-Aug-2005 D. Tan      Read AMD from EE binary file (one profile).
-  !      26-Aug-2005 D. Tan      Allow skipping of profiles when reading 
-  !                              ODB rpt.
-  !      30-Aug-2005 J. de Kloe  added REALACC/ENDREALACC to the output
-  !      27-Sep-2005 J. de Kloe  moved L2B_AMD_SPH to its own module
-  !      19-Oct-2005 D. Tan      No workaround for AMD_FH.
-  !      24-Nov-2005 J. de Kloe  changed timestep to r8_ type
-  !      03-Jan-2006 J. de Kloe  small xml-module interface change
-  !      11-Jan-2006 J. de Kloe  added use of the new DateTime type
-  !      25-Jan-2006 P. Poli     modified GetAuxiliaryData: added KNMI 
-  !                              metdb reading
-  !      31-Jan-2006 D. Tan      Additional parameters in Profile_Type.
-  !      03-Feb-2006 D. Tan      Convertor RawProfile_to_AMD_DataStructure
-  !      10-Feb-2006 D. Tan      Merge fixes
-  !      14-Feb-2006 D. Tan,     Rename file_type_AMD with _20060131
-  !      20-Feb-2006 J. de Kloe  Corrected handling of missing numbers
-  !                              and adapted to changed Fill_MPH_items()
-  !      27-Feb-2006 D. Tan      Trap negative rh and cc
-  !      02-Mar-2006 J. de Kloe  adapted to changed XML_module
-  !      06-Mar-2006 D. Tan      Profile_type r8_ precision
-  !      10-Mar-2006 D. Tan      Read ODB variables into r8_ precision
-  !      30-Mar-2006 D. Tan      Introduce fill_off_nadir flag.
-  !      07-Apr-2006 D. Tan      Surface geopotential converted to metres
-  !                              + 1st Convertor AMD_DataStructure_to_RawProfile
-  !      12-May-2006 D. Tan      Null use of ParKind1 module
-  !      31-Jul-2006 J. de Kloe  renamed set_file_pointer to SetFilePointer
-  !      07-Aug-2006 J. de Kloe  added delete routine for L2B_AMD_SPH
-  !      17-Aug-2006 P. Poli     Removed obsolete variables
-  !      04-Sep-2006 P. Poli     Fixed inconsistencies in (P,z)nom/base/top
-  !                              in routine GetAuxiliaryData
-  !      17-Apr-2007 D. Tan      Remove obsolete routines WriteAuxMetData,
-  !                              WriteAMDtoBinaryFile (non-public),
-  !                              ReadRawAMD_DBL,
-  !                              GetRawAuxiliaryDataEEformat,
-  !                              and obsolete file_type_AMD_20060131.
-  !      03-May-2007 D. Tan      TestPrintAuxiliaryData with non-pointer 
-  !                              argument
-  !      29-May-2007 D. Tan      Move Copy_AMD_to_WorkingData() and
-  !                              subsidiary routines from l2bp_module, and
-  !                              hence remove AMD_DataStructure_to_RawProfile.
-  !      06-Jun-2007 P. Poli     Fix memory leak: add routine Delete_Profile 
-  !                              Remove variable knmi_z_1 (not set, not used)
-  !      26-Jun-2007 J. de Kloe  added some prints for dummy variables that are
-  !                              set but never used (except for stepping over 
-  !                              unused parts of the input file), to prevent
-  !                              the g95 compiler from printing
-  !                              warnings about them.
-  !      28-Jun-2007 J. de kloe  Split GetAuxiliaryData in 2 parts. One 
-  !                              containing code to handle ECMWF's ODB input 
-  !                              (name remains GetAuxiliaryData)
-  !                              and one to handle KNMI ascii input named 
-  !                              GetAuxiliaryDataKnmi(). Removed the conversion
-  !                              to the 60 levels used by the ODB output, since
-  !                              our code should be robust enough to use 
-  !                              different numbers of vertical levels
-  !                              (not yet finished due to other priorities)
-  !      02-Aug-2007 J. de Kloe  finished the above splitting of the 
-  !                              GetAuxiliaryData
-  !                              routine. Code is in working order again.
-  !      06-Aug-2007 D. Tan      Revert p and T interpolation pending further
-  !                              study
-  !      07-Aug-2007 D. Tan      Tidy column indexing in GetAuxiliaryData
-  !      07-Aug-2007 D. Tan      New interface to GetAuxiliaryData which
-  !                              returns multiple profiles
-  !      09-Aug-2007 D. Tan      Extended format for ODB rpt files - 4 new 
-  !                              columns
-  !      10-Aug-2007 D. Tan      Pass num_model_layers as GetAuxiliaryData arg.
-  !      04-Sep-2007 P. Poli     change L1B_DataType to L1B_BRC_DataType
-  !      19-Oct-2007 P. Poli     split AMD_DataType in two parts:
-  !                              AMD_HDR_DataType and AMD_BRC_DataType
-  !      26-Oct-2007 J. de Kloe  made DateTimeType public to allow compilation
-  !                              with g95 -std=f95
-  !      12-Nov-2007 J. de Kloe  removed several not needed items from 
-  !                              the line: use xml_module 
-  !      16-Jan-2008 J. de Kloe  phase out integer kind i_ and real kind r_
-  !      17-Jan-2008 J. de Kloe  removed a last few 64bit incompatibilities
-  !      12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
-  !      22-Jul-2008 D. Tan      Pass column_widths for different ODB rpt files
-  !      23-Jul-2008 D. Tan      Introduce FakeAnDate optional argument
-  !      07-Nov-2008 J. de Kloe  rename Geoid_Separation_of_Height_Bin to
-  !                              Geoid_Separation
-  !      03-Feb-2009 D. Tan      Introduce FakeYear optional argument
-  !      16-Mar-2011 M. Rennie   Change sonde_type@hdr to retrtype@hdr
-
+  !  25-Feb-2005 J. de Kloe  Original version.
+  !  17-Mar-2005 D. Tan      Read from aux data from ODB rpt.
+  !  22-Apr-2005 J. de Kloe  added the error handling module
+  !  03-May-2005 D. Tan      Print lat and lon for each profile
+  !  09-May-2005 D. Tan      Limit which profiles are printed
+  !  20-May-2005 J. de Kloe  added the write_aux_met_data routine
+  !  31-May-2005 J. de Kloe  added simple_xml module
+  !  21-Jun-2005 D. Tan      Convert geopotential to geop.height
+  !  21-Jun-2005 D. Tan      Take profile lat/lon from data file.
+  !  22-Jun-2005 D. Tan      Calculate profile date/time from tslot@index.
+  !  05-Aug-2005 D. Tan      Read AMD from EE binary file (one profile).
+  !  26-Aug-2005 D. Tan      Allow skipping of profiles when reading 
+  !                          ODB rpt.
+  !  30-Aug-2005 J. de Kloe  added REALACC/ENDREALACC to the output
+  !  27-Sep-2005 J. de Kloe  moved L2B_AMD_SPH to its own module
+  !  19-Oct-2005 D. Tan      No workaround for AMD_FH.
+  !  24-Nov-2005 J. de Kloe  changed timestep to r8_ type
+  !  03-Jan-2006 J. de Kloe  small xml-module interface change
+  !  11-Jan-2006 J. de Kloe  added use of the new DateTime type
+  !  25-Jan-2006 P. Poli     modified GetAuxiliaryData: added KNMI 
+  !                          metdb reading
+  !  31-Jan-2006 D. Tan      Additional parameters in Profile_Type.
+  !  03-Feb-2006 D. Tan      Convertor RawProfile_to_AMD_DataStructure
+  !  10-Feb-2006 D. Tan      Merge fixes
+  !  14-Feb-2006 D. Tan,     Rename file_type_AMD with _20060131
+  !  20-Feb-2006 J. de Kloe  Corrected handling of missing numbers
+  !                          and adapted to changed Fill_MPH_items()
+  !  27-Feb-2006 D. Tan      Trap negative rh and cc
+  !  02-Mar-2006 J. de Kloe  adapted to changed XML_module
+  !  06-Mar-2006 D. Tan      Profile_type r8_ precision
+  !  10-Mar-2006 D. Tan      Read ODB variables into r8_ precision
+  !  30-Mar-2006 D. Tan      Introduce fill_off_nadir flag.
+  !  07-Apr-2006 D. Tan      Surface geopotential converted to metres
+  !                          + 1st Convertor AMD_DataStructure_to_RawProfile
+  !  12-May-2006 D. Tan      Null use of ParKind1 module
+  !  31-Jul-2006 J. de Kloe  renamed set_file_pointer to SetFilePointer
+  !  07-Aug-2006 J. de Kloe  added delete routine for L2B_AMD_SPH
+  !  17-Aug-2006 P. Poli     Removed obsolete variables
+  !  04-Sep-2006 P. Poli     Fixed inconsistencies in (P,z)nom/base/top
+  !                          in routine GetAuxiliaryData
+  !  17-Apr-2007 D. Tan      Remove obsolete routines WriteAuxMetData,
+  !                          WriteAMDtoBinaryFile (non-public),
+  !                          ReadRawAMD_DBL,
+  !                          GetRawAuxiliaryDataEEformat,
+  !                          and obsolete file_type_AMD_20060131.
+  !  03-May-2007 D. Tan      TestPrintAuxiliaryData with non-pointer 
+  !                          argument
+  !  29-May-2007 D. Tan      Move Copy_AMD_to_WorkingData() and
+  !                          subsidiary routines from l2bp_module, and
+  !                          hence remove AMD_DataStructure_to_RawProfile.
+  !  06-Jun-2007 P. Poli     Fix memory leak: add routine Delete_Profile 
+  !                          Remove variable knmi_z_1 (not set, not used)
+  !  26-Jun-2007 J. de Kloe  added some prints for dummy variables that are
+  !                          set but never used (except for stepping over 
+  !                          unused parts of the input file), to prevent
+  !                          the g95 compiler from printing
+  !                          warnings about them.
+  !  28-Jun-2007 J. de kloe  Split GetAuxiliaryData in 2 parts. One 
+  !                          containing code to handle ECMWF's ODB input 
+  !                          (name remains GetAuxiliaryData)
+  !                          and one to handle KNMI ascii input named 
+  !                          GetAuxiliaryDataKnmi(). Removed the conversion
+  !                          to the 60 levels used by the ODB output, since
+  !                          our code should be robust enough to use 
+  !                          different numbers of vertical levels
+  !                          (not yet finished due to other priorities)
+  !  02-Aug-2007 J. de Kloe  finished the above splitting of the 
+  !                          GetAuxiliaryData
+  !                          routine. Code is in working order again.
+  !  06-Aug-2007 D. Tan      Revert p and T interpolation pending further
+  !                          study
+  !  07-Aug-2007 D. Tan      Tidy column indexing in GetAuxiliaryData
+  !  07-Aug-2007 D. Tan      New interface to GetAuxiliaryData which
+  !                          returns multiple profiles
+  !  09-Aug-2007 D. Tan      Extended format for ODB rpt files - 4 new 
+  !                          columns
+  !  10-Aug-2007 D. Tan      Pass num_model_layers as GetAuxiliaryData arg.
+  !  04-Sep-2007 P. Poli     change L1B_DataType to L1B_BRC_DataType
+  !  19-Oct-2007 P. Poli     split AMD_DataType in two parts:
+  !                          AMD_HDR_DataType and AMD_BRC_DataType
+  !  26-Oct-2007 J. de Kloe  made DateTimeType public to allow compilation
+  !                          with g95 -std=f95
+  !  12-Nov-2007 J. de Kloe  removed several not needed items from 
+  !                          the line: use xml_module 
+  !  16-Jan-2008 J. de Kloe  phase out integer kind i_ and real kind r_
+  !  17-Jan-2008 J. de Kloe  removed a last few 64bit incompatibilities
+  !  12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !  22-Jul-2008 D. Tan      Pass column_widths for different ODB rpt files
+  !  23-Jul-2008 D. Tan      Introduce FakeAnDate optional argument
+  !  07-Nov-2008 J. de Kloe  rename Geoid_Separation_of_Height_Bin to
+  !                          Geoid_Separation
+  !  03-Feb-2009 D. Tan      Introduce FakeYear optional argument
+  !  16-Mar-2011 M. Rennie   Change sonde_type@hdr to retrtype@hdr
+  !  15-Jul-2011 M. Rennie   Remove conversion from geopotential to
+  !                          geopotential height,
+  !                          now expecting geometric height as input
+  !  02-Dec-2011 J. de Kloe  adapted to workingdata changes
+  !  15-Dec-2011 J. de Kloe  adapted to workingdata changes
+  !  02-Jan-2012 J. de Kloe  bugfix: add scale conversion to u,v elements
+  !  03-Jan-2012 J. de Kloe  adapted to workingdata changes
+  !  16-Nov-2012 J. de Kloe  bugfix in filling of surface items in subr.
+  !                          GetAuxiliaryDataKnmi as reported by Matic
+  !  22-Nov-2012 M. Rennie   Put in option to do geopotential height to 
+  !                          geometric height conversion for those
+  !                          who want to do it in the L2BP itself.  
+  !  27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
+  !  19-Dec-2012 J. de Kloe  bugfix in geopotential height conversion code
+  !
   !  #]
   !  #[ Modules used:
 
@@ -142,7 +156,9 @@ module AuxiliaryModule
                          GetIntAus, &
                          format_IntAl, format_IntAus, format_IntAs, &
                          FAdoxy_to_IntAuc, FAdoxy_to_IntAs, FAdoxy_to_IntAus, &
-                         FAdoxy_to_IntAl, FAdoxy_to_IntAul, IntAd
+                         FAdoxy_to_IntAl, FAdoxy_to_IntAul, IntAd, &
+                         IntAuc_to_FAdoxy, IntAs_to_FAdoxy, IntAus_to_FAdoxy, &
+                         IntAl_to_FAdoxy, IntAul_to_FAdoxy
   USE DateTimeMod, only: date_type
 
  ! define the default integer and real to be used by the module
@@ -163,9 +179,10 @@ module AuxiliaryModule
        interp_type_log, extrap_type_log, interp_type_spline, &
        extrap_type_edgeval
 
+  USE height_conv, only: geop_to_geom
   USE XML_module, only: Init_XML
 
-  USE KVT_module, only: write_kvt_string, Init_KVT_module
+  USE KVT_module, only: write_kvt_string
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
        write_int4_to_bin_file, write_int4array_to_bin_file, &
        write_real4_to_bin_file, write_real4array_to_bin_file, &
@@ -189,10 +206,11 @@ module AuxiliaryModule
   USE L1B_DataStructure, only: L1B_BRC_DataType
 
   ! define the Working_DataStructure
-  USE Working_DataStructure, only: WorkingDataType, &
+  USE Working_DataStructure, only: Meas_Level_Data_Type, &
                       WD_MieRangeGateType      => MieRangeGateType, &
                       WD_RayleighRangeGateType => RayleighRangeGateType
-
+  ! WorkingDataType
+  USE AeolusConstants, only: N_range_gates
   !  #]
   !  #[ Parameter/Variable/Type declarations
 
@@ -290,10 +308,8 @@ contains
          call print_verbosity_setting(LocalVerbosity,&
                                       ModuleName="AuxiliaryModule")
 
-    call Init_XML(error_flag) !(ChoosenVerbosity=LocalVerbosity)
+    call Init_XML(error_flag)
     IF (error_flag .ne. no_error) return
-
-    call Init_KVT_module ! (ChoosenVerbosity=VerbosityReport)
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&
@@ -397,9 +413,6 @@ contains
     
     integer          :: print_level, read_statement_number 
     
-    real(r8_), parameter :: Rg = 9.80665 ! Would be appended with _JPRB in IFS
-                                 ! Later, move to a universal parameter module
-
     TYPE(DateTimeType) :: datetime_analysis ! struct
     TYPE(DateTimeType) :: datetime_timeslot ! struct
     real(r8_)          :: time_change  ! in seconds    
@@ -718,8 +731,6 @@ contains
                 ! TODO: retrtype@hdr
                 read_statement_number = 255
 
-                ! Convert from geopotential to geopotential height
-                znom = znom / Rg
 
                if( print_level .ge. 1 ) then
                    IF (LocalVerbosity .ge. VerbosityReport) THEN
@@ -748,8 +759,8 @@ contains
                 if ( model_level .gt. 1 ) profiles(i)%P_base( model_level - 1 ) = ptop
                 profiles(i)%P_top ( model_level ) = ptop
 
-                if ( model_level .gt. 1 ) profiles(i)%z_base( model_level - 1 ) = ztop / Rg
-                profiles(i)%z_top ( model_level ) = ztop / Rg
+                if ( model_level .gt. 1 ) profiles(i)%z_base( model_level - 1 ) = ztop
+                profiles(i)%z_top ( model_level ) = ztop
           
                 profiles(i)%err_T( model_level ) = err_T
                 profiles(i)%u( model_level ) = u
@@ -943,10 +954,10 @@ contains
                 profiles(i)%vs = v10
                 profiles(i)%ps = ps
                 profiles(i)%err_ps = err_ps
-                profiles(i)%zs = zs / Rg ! geopotential converted to metres
+                profiles(i)%zs = zs
 
                 profiles(i)%P_base(nlevels) = ps
-                profiles(i)%z_base(nlevels) = zs / Rg
+                profiles(i)%z_base(nlevels) = zs
              !  #]
              endif
              !  #]
@@ -1153,7 +1164,7 @@ contains
        IF (ios .ne. 0) goto 997
     END DO
     !  #]
-    !  #[ read definition line 1
+    !  #[ read definition line 1 (n_knmi_profiles, n_knmi_levels)
     ! note that astuff150 now contains data, read by the list 
     ! read statement executed in the above loop
     read( astuff150, *, iostat=ios ) n_knmi_profiles, n_knmi_levels
@@ -1183,9 +1194,40 @@ contains
              STAT=AllocStatus)
     IF (AllocStatus .ne. 0) goto 999
     !  #]
+
+    ! allocate 1 profile
+    nprofiles = n_knmi_profiles
+    allocate(profiles(nprofiles),STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) goto 999    
+
+    !  #[ initialisations and allocations of the output arrays
+
+    ! allocate profiles needed to fill all AMD file fields
+    DO i=1,nprofiles
+       allocate(profiles(i)%z(     n_knmi_levels), &
+                profiles(i)%z_base(n_knmi_levels), &
+                profiles(i)%z_top( n_knmi_levels), &
+                profiles(i)%T_nom( n_knmi_levels), &
+                profiles(i)%P_nom( n_knmi_levels), &
+                profiles(i)%P_base(n_knmi_levels), &
+                profiles(i)%P_top( n_knmi_levels), &
+                profiles(i)%err_T( n_knmi_levels), &
+                profiles(i)%u(     n_knmi_levels), &
+                profiles(i)%v(     n_knmi_levels), &
+                profiles(i)%rh(    n_knmi_levels), &
+                profiles(i)%err_rh(n_knmi_levels), &
+                profiles(i)%q(     n_knmi_levels), &
+                profiles(i)%cc(    n_knmi_levels), &
+                profiles(i)%clwc(  n_knmi_levels), &
+                profiles(i)%ciwc(  n_knmi_levels), STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) goto 999
+    END DO
+    !  #]
     
+    ! read the ascii profiles and fill the profile structure
     readloop: DO prof=1, n_knmi_profiles
        !  #[  read a KNMI ascii profiles
+
        print *,"GetAuxiliaryDataKnmi: reading KNMI profile: ",prof
        !  #[ read surface and ancillary information line 
        astuff150(:) = ' '
@@ -1306,43 +1348,6 @@ contains
        !  #]
 
        !  #]
-    END DO readloop
-
-    ! Close input file
-    close(file_unit)
-    call free_lun(file_unit)
-
-    !  #[ initialisations and allocations of the output arrays
-
-    ! allocate 1 profile
-    nprofiles = n_knmi_profiles
-    allocate(profiles(nprofiles),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-
-    ! allocate profiles needed to fill all AMD file fields
-    DO i=1,nprofiles
-       allocate(profiles(i)%z(     n_knmi_levels), &
-                profiles(i)%z_base(n_knmi_levels), &
-                profiles(i)%z_top( n_knmi_levels), &
-                profiles(i)%T_nom( n_knmi_levels), &
-                profiles(i)%P_nom( n_knmi_levels), &
-                profiles(i)%P_base(n_knmi_levels), &
-                profiles(i)%P_top( n_knmi_levels), &
-                profiles(i)%err_T( n_knmi_levels), &
-                profiles(i)%u(     n_knmi_levels), &
-                profiles(i)%v(     n_knmi_levels), &
-                profiles(i)%rh(    n_knmi_levels), &
-                profiles(i)%err_rh(n_knmi_levels), &
-                profiles(i)%q(     n_knmi_levels), &
-                profiles(i)%cc(    n_knmi_levels), &
-                profiles(i)%clwc(  n_knmi_levels), &
-                profiles(i)%ciwc(  n_knmi_levels), STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) goto 999
-    END DO
-    !  #]
-
-    ! fill the profile structure
-    fillloop: DO prof=1, n_knmi_profiles
        level_loop: DO l=1,n_knmi_levels
           !  #[
           wanted_z_base = knmi_z_base(l)
@@ -1388,7 +1393,11 @@ contains
        profiles(prof)%ellipsoid_ground_level = 456.78 ! dummy values
        
     !  #]
-    END DO fillloop
+    END DO readloop
+
+    ! Close input file
+    close(file_unit)
+    call free_lun(file_unit)
 
     !  #[ clean up after the work is done
     deallocate(knmi_z_base,knmi_z_mid,knmi_z_top)
@@ -1705,16 +1714,13 @@ contains
   end subroutine RawProfile_to_AMD_DataStructure
     !  #]
   subroutine Copy_AMD_to_WorkingData(from_off_nadir_flag, &
-                                     AMD_DSR,&
-                                     L1B,WorkingData,&
-                                             error_flag)
+                                     AMD_DSR,WD_Meas_Level_Data,error_flag)
     !  #[
-
     logical           ,     intent(in)    :: from_off_nadir_flag ! input
     TYPE(AMD_BRC_DataType), intent(in)    :: AMD_DSR             ! input
-    TYPE(L1B_BRC_DataType), intent(in)    :: L1B
-    TYPE(WorkingDataType),  intent(inout) :: WorkingData ! input (for the altitudes)
-                                                         ! output (working data)
+    TYPE(Meas_Level_Data_Type), &
+                            intent(inout) :: WD_Meas_Level_Data
+    ! input (for the altitudes, geoid_offset); output (for met. data)
     integer,                intent(out)   :: error_flag
 
     ! local variables
@@ -1726,13 +1732,15 @@ contains
     ! determine n_model_layers
     n_model_layers = 0
     IF (associated(AMD_DSR%Met_MDS_off_nadir%Met_Layer)) &
-       n_model_layers=maxval((/n_model_layers,size(AMD_DSR%Met_MDS_off_nadir%Met_Layer)/))
+       n_model_layers=max(n_model_layers,&
+                          size(AMD_DSR%Met_MDS_off_nadir%Met_Layer))
     IF (associated(AMD_DSR%Met_MDS_nadir%Met_Layer)) &
-       n_model_layers=maxval((/n_model_layers,size(AMD_DSR%Met_MDS_nadir%Met_Layer)/))
+       n_model_layers=max(n_model_layers,&
+                          size(AMD_DSR%Met_MDS_nadir%Met_Layer))
 
     IF (n_model_layers < 1) THEN
-       print *,"ERROR: maxval((/size(AMD_DSR%Met_MDS_off_nadir%Met_Layer), "
-       print *,"                size(AMD_DSR%Met_MDS_nadir%Met_Layer)/))"
+       print *,"ERROR: maxval(size(AMD_DSR%Met_MDS_off_nadir%Met_Layer), "
+       print *,"              size(AMD_DSR%Met_MDS_nadir%Met_Layer))"
        print *,"n_model_layers < 1 inside Copy_AMD_to_WorkingData!!!"
        error_flag = error_programming
        return
@@ -1745,9 +1753,8 @@ contains
                                 raw_profile, error_flag)
     IF ( error_flag .ne. no_error ) return
 
-    call Interp_RawProf_to_WorkingData(&
-                                raw_profile, L1B, &
-                                WorkingData, error_flag)
+    call Interp_RawProf_to_WorkingData(raw_profile, &
+                                       WD_Meas_Level_Data, error_flag)
     IF ( error_flag .ne. no_error ) return
 
     call Delete_Profile(raw_profile)
@@ -1769,8 +1776,16 @@ contains
     TYPE(AMD_Met_MDS_type),    pointer :: AMD_Met_MDS_Selected
     integer :: i_layer, n_model_layers
     integer :: n_raw_profiles ! only needed for testoutput preservation
+    real(r8_) :: tmp_z
+    logical :: convert_Z_to_z  ! Set to .TRUE. if want to convert from
+                               ! geopotenital height to geometric height
 
     error_flag = no_error
+
+    ! Firstly convert the raw_profile%z from geopotential height to 
+    ! geometric height if required
+    convert_Z_to_z=.FALSE.  !For ECMWF this makes sense since the
+                            !conversion is already done in the IFS
 
     !-------------------------------------
     ! Determine the number of model layers
@@ -1793,26 +1808,38 @@ contains
     ! Copy from AMD_DSR to RawProfile non-array elements
     !---------------------------------------------------
 
+    ! convert the integers to reals, taking possible missing numbers and scale factors into account
     RawProfile%DateTime = AMD_Geoloc_ADS_selected%DateTime
-    RawProfile%lat      = AMD_Geoloc_ADS_selected%Latitude  * 1.e-6_r8_
-    RawProfile%lon      = AMD_Geoloc_ADS_selected%Longitude * 1.e-6_r8_
+    RawProfile%lat      = IntAl_to_FAdoxy(AMD_Geoloc_ADS_selected%Latitude, 1.e-6_r8_)
+    RawProfile%lon      = IntAl_to_FAdoxy(AMD_Geoloc_ADS_selected%Longitude, 1.e-6_r8_)
 
-    RawProfile%us = AMD_Met_MDS_selected%us * 1.e-2_r8_
-    RawProfile%vs = AMD_Met_MDS_selected%vs * 1.e-2_r8_
-    RawProfile%ps = real(AMD_Met_MDS_selected%ps,r8_)
+    RawProfile%us = IntAs_to_FAdoxy(AMD_Met_MDS_selected%us, 1.e-2_r8_)
+    RawProfile%vs = IntAs_to_FAdoxy(AMD_Met_MDS_selected%vs, 1.e-2_r8_)
+    RawProfile%ps = IntAul_to_FAdoxy(AMD_Met_MDS_selected%ps)
     RawProfile%err_ps = AMD_Met_MDS_selected%err_ps
-    RawProfile%zs = AMD_Met_MDS_selected%zs * 1.e-2_r8_ ! activate when not missing
+    RawProfile%zs = IntAl_to_FAdoxy(AMD_Met_MDS_selected%zs, 1.e-2_r8_) ! activate when not missing
 
     !---------------------------------------
     ! Copy from AMD_DSR to RawProfile arrays
     !---------------------------------------
 
     layer_loop: DO i_layer = 1, n_model_layers
-       RawProfile%z(i_layer)    = AMD_Met_MDS_selected%met_layer(i_layer)%znom * 1.e-2_r8_
-       RawProfile%P_nom(i_layer)= AMD_Met_MDS_selected%met_layer(i_layer)%pnom
-       RawProfile%T_nom(i_layer)= AMD_Met_MDS_selected%met_layer(i_layer)%t * 1.e-2_r8_
-       RawProfile%u(i_layer)    = AMD_Met_MDS_selected%met_layer(i_layer)%u
-       RawProfile%v(i_layer)    = AMD_Met_MDS_selected%met_layer(i_layer)%v
+       ! convert the integers to reals, taking possible missing numbers and scale factors into account
+
+       tmp_z=IntAl_to_FAdoxy(AMD_Met_MDS_selected%met_layer(i_layer)%znom,&
+                             1.e-2_r8_)
+       IF (convert_Z_to_z) THEN
+          !geopotential to geometric
+          RawProfile%z(i_layer)=geop_to_geom(tmp_z,RawProfile%lat)
+          !print *, 'geom hgt:',raw_profile%z(i)
+       ELSE
+          RawProfile%z(i_layer)=tmp_z
+       END IF
+
+       RawProfile%P_nom(i_layer)= IntAul_to_FAdoxy(AMD_Met_MDS_selected%met_layer(i_layer)%pnom)
+       RawProfile%T_nom(i_layer)= IntAus_to_FAdoxy(AMD_Met_MDS_selected%met_layer(i_layer)%t, 1.e-2_r8_)
+       RawProfile%u(i_layer)    = IntAs_to_FAdoxy(AMD_Met_MDS_selected%met_layer(i_layer)%u, 1.e-2_r8_)
+       RawProfile%v(i_layer)    = IntAs_to_FAdoxy(AMD_Met_MDS_selected%met_layer(i_layer)%v, 1.e-2_r8_)
     END DO layer_loop
 
 
@@ -1823,32 +1850,29 @@ contains
        print *, 'Conversion from AMD_DataStructure to RawProfile ...'
        n_raw_profiles = 1
        print *,"n_raw_profiles = ",n_raw_profiles
-       call TestPrintAuxiliaryData(RawProfile)
+       !call TestPrintAuxiliaryData(RawProfile)
 
   end subroutine Copy_AMD_to_RawProfile
     !  #]
-  subroutine Interp_RawProf_to_WorkingData( &
-                                     raw_profile, L1B, &
-                                     WorkingData, error_flag)
+  subroutine Interp_RawProf_to_WorkingData(raw_profile, &
+                                           WD_Meas_Level_Data, error_flag)
 
     !  #[
-    TYPE(profile_type),     intent(in)    :: raw_profile
-    TYPE(L1B_BRC_DataType), intent(in)    :: L1B
-    TYPE(WorkingDataType),  intent(inout) :: WorkingData ! input (for the altitudes)
-                                                         ! output (working data)
-    integer,                intent(out)   :: error_flag
+    TYPE(profile_type), intent(in) :: raw_profile ! input
+    TYPE(Meas_Level_Data_Type), &
+         target, intent(inout) :: WD_Meas_Level_Data
+    ! input (for the altitudes, geoid_offset); output (for met. data)
+    integer, intent(out) :: error_flag ! result
 
     ! local variables
     TYPE(WD_MieRangeGateType),      pointer :: WD_MieRangeGate 
     TYPE(WD_RayleighRangeGateType), pointer :: WD_RayleighRangeGate 
-    integer :: m, r
-
-    ! this is no longer a parameter, but the actual value, 
-    ! read from the L1B file, and used for dimensioning the Working datastructure
-    integer   :: N_meas
-    integer   :: N_range_gates
-    real(r8_) :: altitude_mid_wgs84, geoid_above_wgs84 ! Both relative to WGS84
-    real(r8_) :: altitude_mid                          ! Relative to geoid
+    integer :: r !, i 
+    real(r8_) :: altitude_mid  ! Relative to geoid
+!    logical :: convert_Z_to_z  ! Set to .TRUE. if want to convert from
+!                               ! geopotenital height to geometric height
+!    real(r8_)  :: lat, tmp_z
+    
 
     ! to enable interpolation using the ProfileInterpolate module
     type(ProfileInterpolate_type) :: Interp_P_nom
@@ -1856,15 +1880,8 @@ contains
     type(ProfileInterpolate_type) :: Interp_u
     type(ProfileInterpolate_type) :: Interp_v
 
-! init
+    ! init
     error_flag = no_error
-    N_meas = size(WorkingData%MieMeas)
-    N_range_gates = size(WorkingData%MieMeas(1)%RangeGate) ! 24 ! current used nr of gates    
-
-    ! Get the geoid offset from L1B data for conversion of
-    ! L1B altitudes to NWP geopotential height in interpolations
-    !
-    geoid_above_wgs84 = L1B%Geoloc_ADS%Obs_Geoloc%Geoid_Separation
 
     IF (.not. associated(raw_profile%z)) THEN
        print *,"ERROR in Interp_RawProf_to_WorkingData():"
@@ -1902,6 +1919,24 @@ contains
        error_flag = error_programming
        return
     END IF
+
+!    ! Firstly convert the raw_profile%z from geopotential height to 
+!    ! geometric height if required
+!    convert_Z_to_z=.FALSE.  !For ECMWF this makes sense since the
+!                            !conversion is already done in the IFS
+!
+!    IF (convert_Z_to_z) THEN
+!      ! loop over raw_profile levels
+!      DO i=1,raw_profile%nlevels
+!        tmp_z=raw_profile%z(i)
+!        lat=raw_profile%lat
+!        !print *, 'geop hgt:',tmp_z
+!        !print *, 'lat:',lat
+!        !geopotential to geometric
+!        raw_profile%z(i)=geop_to_geom(tmp_z,lat)
+!        !print *, 'geom hgt:',raw_profile%z(i)
+!      END DO
+!    END IF
 
     call ProfileInterpolate_Init_Profile(Interp_P_nom,&
          raw_profile%z,raw_profile%P_nom,raw_profile%nlevels,&
@@ -1941,44 +1976,39 @@ contains
          extrapolation_type_down=extrap_type_edgeval,&
          extrapolation_type_up=extrap_type_edgeval)
 
-    meas_loop: DO m=1,N_meas
-       rangegate_loop: DO r=1,N_range_gates
-          ! set some pointers for shorter notation to the working data structs
-          WD_RayleighRangeGate => WorkingData%RayleighMeas(m)%RangeGate(r)
-          WD_MieRangeGate      => WorkingData%MieMeas(     m)%RangeGate(r)
+    rangegate_loop: DO r=1,N_range_gates
+       ! set some pointers for shorter notation to the working data structs
+       WD_RayleighRangeGate => WD_Meas_Level_Data%RayleighMeas%RangeGate(r)
+       WD_MieRangeGate      => WD_Meas_Level_Data%MieMeas%RangeGate(r)
 
-          !=============================================================
-          ! copy the needed Rayleigh data
-          !=============================================================
+       !=============================================================
+       ! copy the needed Rayleigh data
+       !=============================================================
+       
+       altitude_mid = &
+            (WD_RayleighRangeGate%alt_bottom_from_geoid + &
+             WD_RayleighRangeGate%alt_top_from_geoid      )/2._r8_
 
-          altitude_mid_wgs84 = &
-               (WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start + &
-                WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end      )/2._r8_
-          altitude_mid = altitude_mid_wgs84 - geoid_above_wgs84 ! Now above geoid
+       
+       WD_RayleighRangeGate%p = interpolate(Interp_P_nom,altitude_mid)
+       WD_RayleighRangeGate%T = interpolate(Interp_T_nom,altitude_mid)
+       WD_RayleighRangeGate%u = interpolate(Interp_u,    altitude_mid)
+       WD_RayleighRangeGate%v = interpolate(Interp_v,    altitude_mid)
+       
+       !=============================================================
+       ! copy the needed Mie data
+       !=============================================================
+       
+       altitude_mid = &
+            (WD_MieRangeGate%alt_bottom_from_geoid + &
+             WD_MieRangeGate%alt_top_from_geoid      )/2._r8_
 
-
-          WD_RayleighRangeGate%p = interpolate(Interp_P_nom,altitude_mid)
-          WD_RayleighRangeGate%T = interpolate(Interp_T_nom,altitude_mid)
-          WD_RayleighRangeGate%u = interpolate(Interp_u,    altitude_mid)
-          WD_RayleighRangeGate%v = interpolate(Interp_v,    altitude_mid)
-
-          !=============================================================
-          ! copy the needed Mie data
-          !=============================================================
-
-          altitude_mid_wgs84 = &
-               (WorkingData%MieMeas(m)%RangeGate(r)%alt_start + &
-                WorkingData%MieMeas(m)%RangeGate(r)%alt_end     )/2._r8_
-          altitude_mid = altitude_mid_wgs84 - geoid_above_wgs84 ! Now above geoid
-
-          WD_MieRangeGate%p = interpolate(Interp_P_nom,altitude_mid)
-          WD_MieRangeGate%T = interpolate(Interp_T_nom,altitude_mid)
-          WD_MieRangeGate%u = interpolate(Interp_u,    altitude_mid)
-          WD_MieRangeGate%v = interpolate(Interp_v,    altitude_mid)
-
-       END DO rangegate_loop
-    END DO meas_loop
-
+       WD_MieRangeGate%p = interpolate(Interp_P_nom,altitude_mid)
+       WD_MieRangeGate%T = interpolate(Interp_T_nom,altitude_mid)
+       WD_MieRangeGate%u = interpolate(Interp_u,    altitude_mid)
+       WD_MieRangeGate%v = interpolate(Interp_v,    altitude_mid)
+       
+    END DO rangegate_loop
     
     call ProfileInterpolateDeleteProfile(Interp_P_nom)
     call ProfileInterpolateDeleteProfile(Interp_T_nom)

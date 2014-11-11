@@ -1,5 +1,5 @@
-SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
- & KGRIB,KBITS,CDLEC,KNOMA,KLONGA,CDNOMA,KSTART,KLEN,KLENPACK)  
+SUBROUTINE PREPACKA(YDFACTX, KDOM,YDFLDSC,KFLDS,KMASK,YDCPDSC, &
+                  & KSTART,KLEN,PFIELD,PVALCO,KRESOL)
 
 !**** *PREPACKA*  - preliminar packing of gridpoint or spectral data 
 !                   before writing out to file
@@ -18,24 +18,16 @@ SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
 !        --------------------
 
 !            KDOM    : number of subdomains
-!            PREAL   : global fields to pack
-!            CDPREF  : prefix of field names
-!            KLEV    : level  of field names
-!            CDSUFF  : suffix of field names
+!            PFIELD   : global fields packed (input/output)
 !            KFLDS   : number of fields to pack
-!            KDIMG   : Size of fields in PREAL
 !            KMASK   : binary mask ; =0 to skip the field (no write out) ;
 !                      else =1
-!            LDCOSP  : .TRUE. for spectral data ; else gridpoint data
-!            KGRIB   : level of GRIB encoding
-!            KBITS   : number of bits to code with        
-!            CDLEC   : file framework for encoding        
 !            KNOMA   : length of field name to write afterward
-!            KLONGA  : length of field to write afterward
-!            CDNOMA  : field name to write afterward
-!            KSTART  : start adress of fields in PREAL
-!            KLEN    : actual size of fields in PREAL
-!            KLENPACK: OVERDIMENSIONED size of fields for packing in PREAL 
+!            KSTART  : start adress of fields in PFIELD
+!            KLEN    : actual size of fields in PFIELD
+!            KRESOL  : spectral transforms resolution indicator
+!            PVALCO  : If present, then this array will hold compressed data,
+!                      and PFIELD will not be overwritten
 
 !        Implicit arguments :
 !        --------------------
@@ -65,171 +57,157 @@ SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
 !      R. El Ouaraini : 03-Oct-06 GRIBEX: INGRIG is computed from KGRIB(NFPGRIB) instead of INGRIB(NVGRIB)
 !      P.Marguinaud   : 26-Apr-2012 : Adapt for IO server (compression now performed
 !                                     in PREPACKA1)
+!      P.Marguinaud   : 06-Jun-2012 Set date in FA units used for compression
+!      R. El Khatib : 20-Aug-2012 PSPECG + KRESOL and replace model dimensionning
+!      P.Marguinaud   : 11-Sep-2012 Add extra argument PVALCO
+!      R. El Khatib : 08-Feb-2013 Bugfix
+!      P.Marguinaud   : 10-Oct-2013 Re-write using field descriptors and FACTX
+!      R. El Khatib : 09-Aug-2013 Bugfix (no call to ellips in not LDCOSP)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NSCRTCH
-USE YOMDIM   , ONLY : NSEFRE, NSMAX, NMSMAX
-USE YOMFPD   , ONLY : NLAT, NLON, NCPLSIZE, NBITEXP, NBITMANT, &
-                    & LWRITECOMPACT
-USE YEMDIM   , ONLY : NISMAX
-USE YEMLAP   , ONLY : NCPL4M
-USE YOMCT0   , ONLY : LELAM 
-
+USE YOMFPD   , ONLY : NLAT, NLON
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+USE IOCPTDESC_MOD, ONLY : IOCPTDESC
+USE FACTX_MOD, ONLY : FACTX, OPENCPFACTX, JPFAOVSZ
+USE FA_MOD, ONLY : FA_COM, FA_COM_DEFAULT
+USE OML_MOD, ONLY : OML_MY_THREAD
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDOM 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMG 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREAL(KDIMG,KFLDS) 
-CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPREF(KFLDS) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV(KFLDS) 
-CHARACTER(LEN=*)  ,INTENT(IN)    :: CDSUFF(KFLDS) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KMASK(KFLDS,KDOM) 
-LOGICAL           ,INTENT(IN)    :: LDCOSP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGRIB 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBITS(KFLDS) 
-CHARACTER(LEN=*)  ,INTENT(IN)    :: CDLEC(KDOM) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KNOMA(KFLDS,KDOM) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KLONGA(KFLDS,KDOM) 
-CHARACTER(LEN=*)  ,INTENT(OUT)   :: CDNOMA(KFLDS,KDOM) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTART(KDOM) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN(KDOM) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLENPACK(KDOM) 
-INTEGER(KIND=JPIM) :: JPMAXBIT
-INTEGER(KIND=JPIM) :: JPFAOVRSZ
+TYPE(FACTX),       INTENT(INOUT),           TARGET :: YDFACTX (:)
+INTEGER(KIND=JPIM),INTENT(IN)                      :: KDOM 
+INTEGER(KIND=JPIM),INTENT(IN)                      :: KFLDS 
+TYPE (IOFLDDESC)  ,INTENT(IN)                      :: YDFLDSC(KFLDS)
+INTEGER(KIND=JPIM),INTENT(IN)                      :: KMASK(KFLDS,KDOM) 
+TYPE (IOCPTDESC)  ,INTENT(INOUT)                   :: YDCPDSC(KFLDS,KDOM)
+INTEGER(KIND=JPIM),INTENT(IN)                      :: KSTART(KDOM) 
+INTEGER(KIND=JPIM),INTENT(IN)                      :: KLEN(KDOM) 
+REAL(KIND=JPRB)   ,INTENT(IN),              TARGET :: PFIELD(:,:) 
+REAL (KIND=JPRB),  INTENT(INOUT),           TARGET :: PVALCO (:,:)
+INTEGER(KIND=JPIM),INTENT(IN),    OPTIONAL         :: KRESOL
 
-PARAMETER(JPMAXBIT=31)
-PARAMETER(JPFAOVRSZ=2)
+#include "trans_inq.h"
+#include "etrans_inq.h"
 
-CHARACTER(LEN=16) :: CLTMP
-CHARACTER (LEN=6) ::  CLSTTU, CLNAME
-REAL(KIND=JPRB) :: ZWORK(KDIMG)
-REAL(KIND=JPRB), ALLOCATABLE :: ZFIELD(:,:), ZVALCO(:), ZORDER(:,:)
-LOGICAL :: LLNOM, LLERFA, LLIMST, LLFILE_TO_MODEL
+#include "abor1.intfb.h"
+#include "updtrans.intfb.h"
+#include "prepacka1_mt.intfb.h"
 
-INTEGER(KIND=JPIM) :: IBIT, ICOD, IDMOPL, INBARI, INBARP, INBCSP, INBPDG, II, IJ
-INTEGER(KIND=JPIM) :: INGRIB, INIMES, IPUILA, IREP, ISTRON, IUNTIN, JFLD, JD, IGPTOTG,IPACK
-INTEGER(KIND=JPIM) :: JI, INGRIG
-REAL(KIND=JPRB),ALLOCATABLE :: ZGP_PACK(:)
+LOGICAL :: LLETRANS
+LOGICAL :: LLOPENMP
+
+INTEGER(KIND=JPIM) :: JM, ISEFRE, ISMAX, IMSMAX
+INTEGER(KIND=JPIM) :: IREP, JFLD, JDOM, JDF
+INTEGER(KIND=JPIM) :: IGRIB, ITID
+INTEGER(KIND=JPIM) :: IMINCO, IMAXCO, IMINFL, IMAXFL
+INTEGER(KIND=JPIM), ALLOCATABLE :: IISNAX(:), IISMAX(:), ICPL4M(:)
+TYPE (FACTX),  POINTER :: YLFACTX
+TYPE (FA_COM), POINTER :: YLFA
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-INTERFACE
-#include "compact.h"
-END INTERFACE
-
-#include "prepacka1.intfb.h"
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREPACKA',0,ZHOOK_HANDLE)
 !      -----------------------------------------------------------
 
+IF (ANY(YDFLDSC%LSPEC) .AND. (KDOM > 1)) THEN
+  CALL ABOR1('PREPACKA : NOT SUITABLE FOR MULTI-SPECTRAL PACKING')
+ENDIF
+
+IF (ANY (YDFLDSC%LSPEC)) THEN
+  IF (PRESENT(KRESOL)) THEN
+    CALL UPDTRANS(KRESOL,LLETRANS)
+    IF (LLETRANS) THEN
+      CALL ETRANS_INQ(KRESOL=KRESOL,KSMAX=ISMAX,KMSMAX=IMSMAX)
+    ELSE
+      CALL TRANS_INQ(KRESOL=KRESOL,KSMAX=ISMAX)
+      IMSMAX=ISMAX
+    ENDIF
+  ELSE
+    CALL UPDTRANS(1,LLETRANS)
+    IF (LLETRANS) THEN
+      CALL ETRANS_INQ(KSMAX=ISMAX,KMSMAX=IMSMAX)
+    ELSE
+      CALL TRANS_INQ(KSMAX=ISMAX)
+      IMSMAX=ISMAX
+    ENDIF
+  ENDIF
+  ALLOCATE(IISMAX(0:ISMAX),IISNAX(0:IMSMAX),ICPL4M(0:IMSMAX))
+  IF (LLETRANS) THEN
+    CALL ELLIPS(ISMAX,IMSMAX,IISNAX,IISMAX)
+    DO JM=0,IMSMAX
+      ICPL4M(JM) = 4*(IISNAX(JM)+1)
+    ENDDO
+    ISEFRE=SUM(ICPL4M(:))
+  ELSE
+    IISMAX(:)=HUGE(1_JPIM)
+    ICPL4M(:)=HUGE(1_JPIM)
+    ISEFRE=(ISMAX+1)*(ISMAX+1)
+  ENDIF
+ELSE ! dummies
+  ALLOCATE(IISMAX(0:1),IISNAX(0:1),ICPL4M(0:1))
+  IISMAX(:)=HUGE(1_JPIM)
+  ICPL4M(:)=HUGE(1_JPIM)
+  ISEFRE=1
+ENDIF
+
+
 !*    1.    SETUP PACKING ENVIRONMENT WITHOUT OPENING FILE
 !           ----------------------------------------------
 
-IGPTOTG=NLAT(1)*NLON(1)
-ALLOCATE(ZGP_PACK(IGPTOTG))
+DO JDOM = 1, KDOM
+  IF (ANY (KMASK (:,JDOM) /= 0)) THEN
+    CALL OPENCPFACTX (YDFACTX (JDOM))
+  ENDIF
+ENDDO
+
+LLOPENMP=ALL (YDFACTX%YIOOPTS%LFACPT_OPENMP)
+
+!$OMP  PARALLEL PRIVATE (JDF, JDOM, JFLD, ITID, YLFA, IGRIB,        &
+!$OMP&                   IMINCO, IMAXCO, IMINFL, IMAXFL, YLFACTX),  &
+!$OMP& IF (LLOPENMP)
+
+ITID = OML_MY_THREAD ()
+
+!$OMP DO SCHEDULE(DYNAMIC, 1)
+DO JDF = 1, KDOM * KFLDS
+
+  JDOM = 1 + (JDF-1) / KFLDS
+  JFLD = 1 + MODULO (JDF-1, KFLDS)
+
+  IF (KMASK (JFLD,JDOM) /= 1) CYCLE
+
+  YLFACTX => YDFACTX (JDOM)
+
+  IF (LLOPENMP) THEN
+    YLFA => YLFACTX%YFABYTID (ITID)
+  ELSE
+    YLFA => FA_COM_DEFAULT
+  ENDIF
+
+  IGRIB=YDFLDSC (JFLD)%NGRIBL
+
+  IMINCO = KSTART(JDOM)+JPFAOVSZ*(JDOM-1)
+  IMAXCO = KSTART(JDOM)+JPFAOVSZ*JDOM+KLEN(JDOM)-1
+  IMINFL = KSTART(JDOM)
+  IMAXFL = KSTART(JDOM)+KLEN(JDOM)-1
 
 
-INIMES=1
-INBARI=0
-INBARP=KFLDS
-IUNTIN=NSCRTCH
-LLNOM=.FALSE.
-LLERFA=.TRUE.
-LLIMST=.TRUE.
-CLSTTU='NEW'
-LLFILE_TO_MODEL=.FALSE.
-ALLOCATE(ZFIELD(1,MAXVAL(KLEN)))
-ALLOCATE(ZVALCO(MAXVAL(KLENPACK)))
-IF (LDCOSP) ALLOCATE(ZORDER(1,NSEFRE))
-
-! Space data before packing
-IF (KDOM > 1) THEN
-  DO JFLD=1,KFLDS
-    DO JD=2,KDOM
-      DO JI=KSTART(JD),KSTART(JD)-1+KLEN(JD) 
-        ZWORK(JI)=PREAL(JI,JFLD)
-      ENDDO 
-    ENDDO
-    DO JD=2,KDOM
-      DO JI=KSTART(JD),KSTART(JD)-1+KLEN(JD)
-        PREAL(JI+JPFAOVRSZ,JFLD)=ZWORK(JI)
-      ENDDO
-    ENDDO
-  ENDDO
-  DO JD=2,KDOM
-    KSTART(JD)=KSTART(JD)+JPFAOVRSZ
-  ENDDO
-ENDIF
-
-DO JD=1,KDOM
-
-  CALL FANOUV(IREP,IUNTIN,LLNOM,CLNAME,CLSTTU,LLERFA,LLIMST,INIMES,&
-   & INBARP,INBARI,CDLEC(JD))  
-
-!*    2.    PACK FIELDS
-!           -----------
-
-  DO JFLD=1,KFLDS
-
-    IF (KMASK(JFLD,JD) == 1) THEN
-
-!*        2.1 Extract a global field from global array
-
-      DO JI=1,KLEN(JD)
-        ZFIELD(1,JI)=PREAL(KSTART(JD)-1+JI,JFLD)
-      ENDDO 
-      
-      CALL PREPACKA1 (KBITS (JFLD), IUNTIN, KGRIB, LDCOSP, KLEN (JD), KLENPACK (JD), CDPREF (JFLD), &
-                    & KLEV (JFLD), CDSUFF (JFLD), ZFIELD, NSEFRE, LELAM, NSMAX, NMSMAX, NCPL4M, &
-                    & NISMAX, KLONGA (JFLD,JD), KNOMA (JFLD,JD) , CDNOMA (JFLD,JD), ZVALCO)
-
-      IF (.NOT. (LDCOSP .AND. INGRIG==0)) THEN
-         IF (LWRITECOMPACT) THEN
-          IPACK=0
-          ZGP_PACK(:)=0.
-          CLTMP=CDSUFF(JFLD)
-            DO IJ=1,NLAT(1)
-               DO II=1,NLON(1)
-                  IF ((IJ<=NCPLSIZE).OR.(IJ>=NLAT(1)-NCPLSIZE).OR.(II<=NCPLSIZE).OR.&
-                       &(II>=NLON(1)-NCPLSIZE)) THEN
-                     IPACK=IPACK+1
-                     ZGP_PACK(IPACK)=ZFIELD(1,(IJ-1)*NLON(1)+II)
-                   ENDIF
-               ENDDO
-            ENDDO
-            CALL COMPACT(ZGP_PACK,IPACK,NBITEXP,NBITMANT,ZVALCO(2:MAXVAL(KLENPACK)))
-            KLONGA(JFLD,JD)=IPACK+1
-         ENDIF
-      ENDIF
-
-!*        2.4 Re-inject the global field in global array. ZVALCO may carry 
-!*            non representable floats, therefore make a memcopy
-
-      CALL ECMWF_TRANSFER(PREAL(KSTART(JD):KSTART(JD)+KLONGA(JFLD,JD)-1,JFLD), &
-       & JPRB*KLONGA(JFLD,JD),ZVALCO(1:KLONGA(JFLD,JD)),JPRB*KLONGA(JFLD,JD))
-
-    ENDIF
-
-  ENDDO
-
-!*    3.    FLUSH OUT PACKING ENVIRONMENT
-!           -----------------------------
-
-  CLSTTU='DELETE'
-  CALL FAIRNO(IREP,IUNTIN,CLSTTU)
+  CALL PREPACKA1_MT (YLFA, YLFACTX%IUNITCP, YDFLDSC (JFLD), PFIELD (IMINFL:IMAXFL,JFLD),   &
+                   & ISEFRE, LLETRANS, ISMAX, IMSMAX, ICPL4M, IISMAX, YDCPDSC (JFLD,JDOM), &
+                   & PVALCO (IMINCO:IMAXCO,JFLD))
 
 ENDDO
-IF (LDCOSP) DEALLOCATE(ZORDER)
-DEALLOCATE(ZFIELD)
-DEALLOCATE(ZVALCO)
-DEALLOCATE(ZGP_PACK)
+!$OMP END DO
+  
+!$OMP END PARALLEL
 
-!     ------------------------------------------------------------------
+
+DEALLOCATE(IISMAX,IISNAX,ICPL4M)
 
 IF (LHOOK) CALL DR_HOOK('PREPACKA',1,ZHOOK_HANDLE)
+
 END SUBROUTINE PREPACKA

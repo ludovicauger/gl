@@ -1,4 +1,4 @@
-SUBROUTINE EBALOMEGA (PVOR,PT,PDIV)
+SUBROUTINE EBALOMEGA (YDLAP,YDLEP,PVOR,PT,PDIV)
 
 !**** *EBALOMEGA*  - approximate quasi-geotrophic omega equation
 
@@ -37,20 +37,24 @@ SUBROUTINE EBALOMEGA (PVOR,PT,PDIV)
 !        G. Faure     25-sep-2008 optional scale-dependent relaxation of balance, 
 !        and removal of (small, but irrelevant for plane geometry) curvature terms 
 !        T. Montmerle (May 2011) : oopsimization
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG, NSMAX, NMSMAX, NUMP
-USE YOMMP    , ONLY : NBSETLEV, NPTRSV, NSPEC2V, MYSETN
+USE YOMDIM   , ONLY : NSPEC2, NPROMA, NSMAX, NMSMAX, NUMP
+USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
+USE YOMMP0   , ONLY : MYSETN
+USE YOMMP    , ONLY : NBSETLEV, NPTRSV, NSPEC2V
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YRGSGEOM
 USE YOMSTA   , ONLY : STPRE, STTEM
 USE YOMCST   , ONLY : RD, RKAPPA, ROMEGA, RA, RPI
-USE YOMLAP   , ONLY : NVALUE, MYMS
+USE YOMLAP   , ONLY : TYPE_LAP
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMLUN   , ONLY : NULOUT
-USE YEMLAP   , ONLY : RLEPDIM, NPME, MVALUE, NCPL4M, NESM0
+USE YEMLAP   , ONLY : TYPE_LEP
 USE YEMGEO   , ONLY : ELY
 USE YOMJG    , ONLY : JB_STRUCT  ! ELC, LJB_OMEGA_BALANCE_RELAX
 
@@ -61,6 +65,8 @@ IMPLICIT NONE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(NFLEVL,NSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(NFLEVL,NSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIV(NFLEVL,NSPEC2) 
+TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TYPE_LEP)    ,INTENT(IN)    :: YDLEP
 
 !     ------------------------------------------------------------------
 
@@ -89,15 +95,13 @@ REAL(KIND=JPRB) :: ZRELAX
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
-#include "fkstar.h"
+#include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
 
@@ -218,13 +222,13 @@ ZBELOW(ILEV-1) =  ZCORI*ZCORI*ZDP/(STPRE(IUP)-STPRE(ILEV))
 ZDIAG(ILEV)    = -ZBELOW(ILEV-1)
 
 DO JSP=1,NSPEC2V
-  IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
-  IM=MVALUE(JSP+NPTRSV(MYSETN)-1)
+  IN=YDLAP%NVALUE(JSP+NPTRSV(MYSETN)-1)
+  IM=YDLEP%MVALUE(JSP+NPTRSV(MYSETN)-1)
   
   IF ((IN==0) .AND.(IM==0)) THEN
     ZLOCALG(:,JSP) = 0.0_JPRB
   ELSE
-    ZDWORK(:) = ZDIAG(:) + RLEPDIM(NPME(IM)+IN)*ZSTAB(:)
+    ZDWORK(:) = ZDIAG(:) + YDLEP%RLEPDIM(YDLEP%NPME(IM)+IN)*ZSTAB(:)
     ZAWORK(:) = ZABOVE(:)
     ZBWORK(:) = ZBELOW(:)
     ZWORK(:)  = ZDIVG(:,JSP)
@@ -274,9 +278,9 @@ IKSTAR_ELC=INT(ELY/JB_STRUCT%CONFIG%ELC+0.49)
 ! is inspired by the spectral filter used in fltbgerr.F90
 
 DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
-  DO JN=0,NCPL4M(IM)-1
-    INM=NESM0(IM)+JN
+  IM=YDLAP%MYMS(JMLOC)
+  DO JN=0,YDLEP%NCPL4M(IM)-1
+    INM=YDLEP%NESM0(IM)+JN
     IN=JN/4
     IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
     ZRELAX = COS(0.5_JPRB*RPI* &

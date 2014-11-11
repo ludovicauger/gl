@@ -62,9 +62,9 @@ stop
 END PROGRAM Rs_t_bias_stat_groups
 subroutine revise_odb_groups(kout,cl_type,cl_group)
 
-! 
+!
 ! Read a number of TEMP feedback statistics created using ODB
-! Mix them and create a new outstat file useful for 
+! Mix them and create a new outstat file useful for
 ! creating biastables
 !
 ! Ulf Andrae, ECMWF, 2006
@@ -87,23 +87,23 @@ LOGICAL :: lgrp
 
  ! --------------------------
 
-INTEGER(4) ::     							&
-              i,j,ii,jj,k,l,m,				&
-              t_ncat,o_ncat,				&
-              imap(ndg,ncg),jmap(ndg,ncg),	&
-              t_idsta(ndg,ncg),			    &
-              t_idend(ndg,ncg),		    	&
-              o_idsta(ndg,ncg),		    	&
-              o_idend(ndg,ncg),		    	&
+INTEGER(4) ::                               &
+              i,j,ii,jj,k,l,m,              &
+              t_ncat,o_ncat,                &
+              imap(ndg,ncg),jmap(ndg,ncg),  &
+              t_idsta(ndg,ncg),             &
+              t_idend(ndg,ncg),             &
+              o_idsta(ndg,ncg),             &
+              o_idend(ndg,ncg),             &
               lats(ndg,ncg), late(ndg,ncg), &
               lons(ndg,ncg), lone(ndg,ncg), &
-              o_nccc(ncg),t_nccc(ncg),		&
-              o_nsmp(ncg),t_nsmp(ncg),		&
-              cflag(ncg),					&
-              t_nmr(nlv,nal,ncg),			&
-              o_nmr(nlv,nal,ncg),			&
-              sbic(nlv),sbir(nlv),			&
-              sum_sbic,sum_sbir,    		&
+              o_nccc(ncg),t_nccc(ncg),      &
+              o_nsmp(ncg),t_nsmp(ncg),      &
+              cflag(ncg),                   &
+              t_nmr(nlv,nal,ncg),           &
+              o_nmr(nlv,nal,ncg),           &
+              sbic(nlv),sbir(nlv),          &
+              sum_sbic,sum_sbir,            &
               t_minsq,t_maxsq,t_isll,       &
               o_minsq,o_maxsq,o_isll,       &
               t_iocr,t_ihomo,               &
@@ -115,21 +115,21 @@ INTEGER(4) :: jcha_chk, ipass
 INTEGER(4) :: n_t_cdg(ncg)
 
 REAL(8)    ::                               &
-              bur,							&
-              o_bic(nlv,nal,ncg),			&
-              t_bic(nlv,nal,ncg),			&
-              o_bir(nlv,nal,ncg),			&
-              t_bir(nlv,nal,ncg),			&
-              o_rmr(nlv,nal,ncg),			&
-              t_rmr(nlv,nal,ncg),			&
-              o_str(nlv,nal,ncg),			&
-              t_str(nlv,nal,ncg),			&
+              bur,                          &
+              o_bic(nlv,nal,ncg),           &
+              t_bic(nlv,nal,ncg),           &
+              o_bir(nlv,nal,ncg),           &
+              t_bir(nlv,nal,ncg),           &
+              o_rmr(nlv,nal,ncg),           &
+              t_rmr(nlv,nal,ncg),           &
+              o_str(nlv,nal,ncg),           &
+              t_str(nlv,nal,ncg),           &
               hlv(nlv)
 
 CHARACTER(LEN= 32) :: cexp
-CHARACTER(LEN= 12) :: cqc 
-CHARACTER(LEN= 64) ::              					&
-                      t_cntry(ndg,ncg),t_cntry_aux(ndg,ncg),t_cdg(ncg),	&
+CHARACTER(LEN= 12) :: cqc
+CHARACTER(LEN= 64) ::                                                  &
+                      t_cntry(ndg,ncg),t_cntry_aux(ndg,ncg),t_cdg(ncg),&
                       o_cntry(ndg,ncg),o_cntry_aux(ndg,ncg),o_cdg(ncg)
 CHARACTER(LEN=  8) :: Cl_type, cl_group
 
@@ -160,11 +160,11 @@ t_isll  = -1
 
 CALL read_country(kout,cl_type,       &
                  &luncntry,lgrp,      &
-                 &t_ncat,ndg,ncg,	  &
+                 &t_ncat,ndg,ncg,     &
                  &t_idsta,t_idend,    &
                  &lats,late,lons,lone,&
                  &t_cntry,t_cdg,n_t_cdg,&
-                 &t_nccc  ) 
+                 &t_nccc  )
 
 t_cntry_aux = t_cntry
 
@@ -212,12 +212,12 @@ FILE_LOOP : DO lunoutstat=100,200
   CALL read_odb_outstat(kout,lunoutstat,&
                         ncg,nlv,nal,ndg,&
                         o_bic,o_bir,o_rmr,o_str, &
-                        hlv,o_nmr,		   	     &
+                        hlv,o_nmr,               &
                         o_idsta,o_idend,cflag,   &
                         o_ncat,o_minsq,o_maxsq,  &
                         cexp,cqc,o_cntry,o_cdg,  &
                         o_isll,o_iocr,o_ihomo,   &
-                        o_nsmp,o_nccc,read_status)		
+                        o_nsmp,o_nccc,read_status)
 
   print *,' cexp ',read_status,cexp
 
@@ -226,7 +226,7 @@ FILE_LOOP : DO lunoutstat=100,200
   o_cntry_aux = o_cntry
 
   IF(lprint) WRITE(kout,*)'DONE read_outstat'
-   
+
 ! Check consistency between the current and the last outstat file
 
   IF ( t_ihomo /= -1 ) THEN
@@ -245,7 +245,7 @@ FILE_LOOP : DO lunoutstat=100,200
   t_iocr  = o_iocr
   t_ihomo = o_ihomo
   t_isll  = o_isll
-  
+
   imap = 0
   jmap = 0
 
@@ -278,7 +278,7 @@ FILE_LOOP : DO lunoutstat=100,200
 !          t_cntry_aux(i,j)(jcha_chk:jcha_chk) = ','
 !       endif
 !     enddo
-     
+
       o_ncat_loop: DO jj=1,o_ncat
 
         o_nccc_loop: DO ii=1,o_nccc(jj)
@@ -290,9 +290,9 @@ FILE_LOOP : DO lunoutstat=100,200
 !             o_cntry_aux(ii,jj)(jcha_chk:jcha_chk) = ','
 !           endif
 !         enddo
-         
-          IF ( o_cntry_aux(ii,jj) == t_cntry_aux(i,j) .AND.				&
-               o_idsta    (ii,jj) == t_idsta    (i,j) .AND.				&
+
+          IF ( o_cntry_aux(ii,jj) == t_cntry_aux(i,j) .AND.             &
+               o_idsta    (ii,jj) == t_idsta    (i,j) .AND.             &
                o_idend    (ii,jj) == t_idend    (i,j)       ) THEN
             imap(i,j)=ii
             jmap(i,j)=jj
@@ -302,11 +302,11 @@ FILE_LOOP : DO lunoutstat=100,200
       ENDDO o_ncat_loop
 
       WRITE(kout,'(3(I6,x),2(I9,x),A)') ipass,j,i,t_idsta(i,j),t_idend(i,j),trim(t_cntry(i,j))
-       
+
       3456 continue
     ENDDO t_nccc_loop
   ENDDO t_ncat_loop
-   
+
   IF (lprint) THEN
     WRITE(kout,*)'These are your new groups :', t_ncat
     WRITE(kout,*)'Count  Group Member  Group Member                 Name '
@@ -319,26 +319,26 @@ FILE_LOOP : DO lunoutstat=100,200
     END DO
     WRITE(kout,*)
   ENDIF
-   
+
 ! Combine according to table
-   
+
   DO j=1,t_ncat
     DO i=1,t_nccc(j)
-     
+
 ! The group may not be in the outstat file
       IF ( jmap(i,j) == 0 ) CYCLE
-   
-      t_nmr(:,:,j) = t_nmr(:,:,j) + o_nmr(:,:,jmap(i,j)) 
+
+      t_nmr(:,:,j) = t_nmr(:,:,j) + o_nmr(:,:,jmap(i,j))
       t_bic(:,:,j) = t_bic(:,:,j) + o_bic(:,:,jmap(i,j)) * o_nmr(:,:,jmap(i,j))
       t_bir(:,:,j) = t_bir(:,:,j) + o_bir(:,:,jmap(i,j)) * o_nmr(:,:,jmap(i,j))
       t_rmr(:,:,j) = t_rmr(:,:,j) + o_rmr(:,:,jmap(i,j))**2    &
                                   * o_nmr(:,:,jmap(i,j))
 
       t_nsmp(j)    = MAXVAL(t_nmr(:,:,j))
-  
+
     END DO
   END DO
-   
+
 ENDDO FILE_LOOP
 
 !
@@ -379,7 +379,7 @@ WRITE(lunnewstat,'(A32,I12,12X,A12,3X,I1)') cexp,t_ncat,cqc,t_ihomo
 !WRITE(lunnewstat,'(A12,I12,12X,A12,3X,I1)') cexp(1:12),t_ncat,cqc,t_ihomo
 write(kout,'(4I12)') t_minsq,t_maxsq,t_isll,t_iocr
 WRITE(lunnewstat,'(4I12)') t_minsq,t_maxsq,t_isll,t_iocr
- 
+
 NCAT_LOOP : DO j=1,t_ncat
 
 ! IF ( t_nsmp(j) == 0 ) CYCLE
@@ -389,7 +389,7 @@ NCAT_LOOP : DO j=1,t_ncat
   WRITE(lunnewstat,*)
   write(kout,'(A64,3A8,x,A3,x,A3)') &
   & 'Combined Country                                                ',' Max obs',' Members','    Flag','CGr',' Grp'
-                                                
+
   write(kout,'(A64,3I8,X,I3,X,i3)') t_cdg(j),t_nsmp(j),t_nccc(j),cflag(j),n_t_cdg(j),j
   WRITE(lunnewstat,'(A64,3I8,X,I3,X,i3)') t_cdg(j),t_nsmp(j),t_nccc(j),cflag(j),n_t_cdg(j),j
   DO jj=1,t_nccc(j)
@@ -417,16 +417,16 @@ NCAT_LOOP : DO j=1,t_ncat
     END DO
 
     write(kout,'(F5.0,4(5(1X,F6.2),1X),5I6)') hlv(L),      &
-                (t_bic(l,m,j),M=1,nal),		&
-                (t_bir(l,m,j),M=1,nal),		&
-                (t_rmr(l,m,j),M=1,nal),		&
-                (t_str(l,m,j),M=1,nal),		&
+                (t_bic(l,m,j),M=1,nal),     &
+                (t_bir(l,m,j),M=1,nal),     &
+                (t_rmr(l,m,j),M=1,nal),     &
+                (t_str(l,m,j),M=1,nal),     &
                 (t_nmr(l,m,j),M=1,nal)
-    WRITE(lunnewstat,'(F5.0,4(5(1X,F6.2),1X),5I6)')hlv(L),		&
-                (t_bic(l,m,j),M=1,nal),		&
-                (t_bir(l,m,j),M=1,nal),		&
-                (t_rmr(l,m,j),M=1,nal),		&
-                (t_str(l,m,j),M=1,nal),		&
+    WRITE(lunnewstat,'(F5.0,4(5(1X,F6.2),1X),5I6)')hlv(L),      &
+                (t_bic(l,m,j),M=1,nal),     &
+                (t_bir(l,m,j),M=1,nal),     &
+                (t_rmr(l,m,j),M=1,nal),     &
+                (t_str(l,m,j),M=1,nal),     &
                 (t_nmr(l,m,j),M=1,nal)
 
   END DO
@@ -496,7 +496,7 @@ MODE_1_3     = 'READONLY'
 NO_POOLS_1_3 = 0
 H_1_3        = 0
 call OPEN_DB     (DBNAME_1_3,MODE_1_3,NO_POOLS_1_3,H_1_3)
-NO_VIEWS_1_3 = 1 
+NO_VIEWS_1_3 = 1
 VIEW_1_1_3   = 'sondehdr'
 CALL ADD_VIEW    (H_1_3,VIEW_1_1_3)
 CALL View_SELECT (H_1_3,VIEW_1_1_3,NO_VIEW_1_1_3_ROWS,NO_VIEW_1_1_3_COLS,1)
@@ -511,7 +511,7 @@ MODE_1_1     = 'READONLY'
 NO_POOLS_1_1 = 0
 H_1_1        = 0
 call OPEN_DB     (DBNAME_1_1,MODE_1_1,NO_POOLS_1_1,H_1_1)
-NO_VIEWS_1_1 = 1 
+NO_VIEWS_1_1 = 1
 VIEW_1_1_1   = 'table11_hdr'
 CALL ADD_VIEW    (H_1_1,VIEW_1_1_1)
 CALL View_SELECT (H_1_1,VIEW_1_1_1,NO_VIEW_1_1_1_ROWS,NO_VIEW_1_1_1_COLS,1)
@@ -546,7 +546,7 @@ IF(CL_TYPE == 'YES') THEN
     WRITE(C64(41:48),'(a8)') TABLE_1_3_HDR(I, 8)
     WRITE(C64(49:56),'(a8)') TABLE_1_3_HDR(I, 9)
     WRITE(C64(57:64),'(a8)') TABLE_1_3_HDR(I,10)
-  
+
     NCTG = NCTG+1
     NCCC(NCTG) = 1
     IDSTA(1,NCTG) = IDS
@@ -749,7 +749,7 @@ IMPLICIT NONE
 
 INTEGER(4) :: NXCG,NXLV,NXAL,NXDG,LUNIN
 
-! --- ARRAYS FOR STATISTICS FOR EACH CATEGORY 
+! --- ARRAYS FOR STATISTICS FOR EACH CATEGORY
 INTEGER(4), DIMENSION (NXLV,NXAL,NXCG) :: NMR ! number of cases
 
 REAL(8)   , DIMENSION (NXLV,NXAL,NXCG) :: BIC,BIR ! obs-fg departure (bias)
@@ -765,7 +765,7 @@ INTEGER(4) :: NCTG     ! number of station groups
 INTEGER(4) :: MINSQ    ! start time in sequential minutes
                     ! since 1801.1.1.00.00UTC
 INTEGER(4) :: MAXSQ    ! end time in sequential minutes
-                    ! since 1801.1.1.00.00UTC     
+                    ! since 1801.1.1.00.00UTC
 INTEGER(4) :: ISLL,IOCR,N,NN,L,M,IHOMO, kout, group
 
 CHARACTER(LEN=*) :: CEXP  ! experiment identifier (number)
@@ -784,7 +784,7 @@ INTEGER(4) :: NCAT_FOUND,IERR,I_aux_1,I_aux_2,I_aux_3
 
 !---------------------------------------------------------------------------
 
-       
+
 NCAT_FOUND  = 0
 READ_STATUS = 0
 
@@ -798,7 +798,7 @@ IF(IERR.NE.0) THEN
   RETURN
 ENDIF
 
-!     READ 
+!     READ
 
 IERR = 0
 

@@ -4,22 +4,25 @@ module LatLon_Handling
   !---------------------------------------------------
   ! a library to manage the latlon handling in fortran90 programs
   !
-  ! For now, this is just a copy of latlon_handling_simple.F90
-  ! but my idea is that we can modify this copy to use the
-  ! ee_cfi routines in explorer_lib that basically do the same thing, i.e.:
+  ! this module interfaces to the ee_cfi routines in explorer_lib to
+  ! allow calculation of latlon distances.
+  ! It defines the same interface as our own implementation
+  ! in latlon_handling_simple.F90 to allow easy comparisons.
   !
-  ! xl_geod_to_cart()  see p. 122 of the manual LibSum.pdf
-  ! xl_cart_to_geod()  see p. 125 of the manual LibSum.pdf
-  ! xl_geod_distance() see p. 148 of the manual LibSum.pdf
+  ! The subroutines from ee_cfi that we use are:
+  ! xl_geod_to_cart()  see sec. 7.23, p. 127 of the manual LibSum_v4.2.pdf
+  ! xl_cart_to_geod()  see sec. 7.24, p. 130 of the manual LibSum_v4.2.pdf
+  ! xl_geod_distance() see sec. 7.36, p. 166 of the manual LibSum_v4.2.pdf
   !
-  ! which could replace our routines:
+  ! and these replace our routines:
   !   latlon2xyz_radius1()
   !   xyz2latlon_radius1()
   !   get_distance_grcircle()
   !
   ! Having both functional, with a switch, would be nice to be able to 
   ! validate one implementation against the other.
-  ! To switch run one of the scripts use_ee_cfi_software or use_simple_xml
+  ! To switch run one of the scripts use_ee_cfi_software.sc 
+  ! or use_simple_xml.sc
   ! 
   !---------------------------------------------------
   !    Written by:  J. de Kloe, KNMI
@@ -31,7 +34,11 @@ module LatLon_Handling
   !                          including the necessary error handlers
   ! 16-Jan-2008 J. de Kloe   phase out integer kind i_ 
   ! 10-Aug-2009 J. de Kloe   added ensure_lon_range_180_180
-  ! 
+  ! 19-Jul-2011 J. de Kloe   adapted to cfi v4.2 (used to be v3.7)
+  ! 29-Sep-2011 J. de Kloe   corrected interface to xl_geod_distance
+  ! 09-Nov-2011 J. de Kloe   added automatic switching between 32-bit and
+  !                          64-bit interface to c-code
+  !
   !---------------------------------------------------
 
   !  #]
@@ -39,9 +46,10 @@ module LatLon_Handling
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE c_support, only: convert_string_c_to_fortran
   USE StringTools, only: chararray2string
-  USE Numerics, only: r8_,i4_,&
+  USE Numerics, only: r8_,i2_,i4_,i8_,nbytes_i4_,nbytes_i8_,&
                       missing_indicator_real_r8, missing_real
-  USE ErrorHandler, only: no_error,error_programming
+  USE ErrorHandler, only: no_error,error_programming, &
+                          error_c_interface
   !  #]
   !  #[ Variables and parameters
   IMPLICIT NONE
@@ -55,25 +63,25 @@ module LatLon_Handling
   ! so 1 degree corresponds to 40075.098/360.=111.3 km
   ! see http://nl.wikipedia.org/wiki/Aarde
 
-! TODO: move these constants to the aeolus_constants module
-  real(r8_),  parameter :: pi =  3.14159265358979323846_r8_ ! = pi
+  ! TODO: move these constants to the aeolus_constants module
+  real(r8_), parameter :: pi =  3.14159265358979323846_r8_ ! = pi
   real(r8_), parameter :: deg2rad = pi/180._r8_
   real(r8_), parameter :: rad2deg = 180._r8_/pi
 
-  integer(i4_), parameter :: Max_Cod_Local = 256
+  integer, parameter :: Max_Cod_Local = 256
   ! REMIND that this Max_Cod_Local parameter is also defined inside the 
   ! interface specification of subroutines xl_get_code and xl_get_msg.
   ! If this value changes, it should change in both places !
-  integer(i4_), parameter :: Max_Str_Local = 256
-  ! REMIND that this Max_Cod_Local parameter is also defined inside the 
+  integer, parameter :: Max_Str_Local = 256
+  ! REMIND that this Max_Str_Local parameter is also defined inside the 
   ! interface specification of subroutine xl_get_msg.
   ! If this value changes, it should change in both places !
   
-  logical,      save :: module_is_initialised = .false.
-  integer(i4_), save :: e1,e2,e3,e4,e5,w1,w2
-  integer(i4_), save :: Geod_to_Cart_id,Cart_to_Geod_id
-  integer(i4_), save :: Geod_Distance_id, Max_Cod, Max_Str
-
+  logical, save :: module_is_initialised = .false.
+  integer, save :: e1,e2,e3,w1,w2
+  integer, save :: Geod_to_Cart_id,Cart_to_Geod_id
+  integer, save :: Geod_Distance_id, Max_Cod, Max_Str
+  logical, save :: show_warnings
   !  #]
   !  #[ interface definition
   ! choose which of the routines will be exported to the user
@@ -92,50 +100,108 @@ module LatLon_Handling
      module procedure get_distance_ee_cfi
   end interface
 
+  ! interface definition to a little helper function 
+  ! that requests the size of a c long type
+  ! (returns the value of sizeof(long))
+  interface
+     function get_size_of_long() result(size)
+       USE numerics, only:i2_
+       integer(i2_) :: size
+     end function get_size_of_long
+  end interface
+
   ! define the interface to the external c code in explorer_lib
   ! using the ee_lib_wrapper.c as a simple wrapper around it
   ! to fix the underscore problem
   interface
-     subroutine xl_geod_distance(lon1, lat1, lon2, lat2, h,&
-                                 distance, az_1_to_2, az_2_to_1, status)
+     subroutine xl_geod_distance_c4(lon1, lat1, lon2, lat2, h,&
+                                    distance, az_1_to_2, az_2_to_1, status)
        USE numerics, only: i4_
        USE numerics, only: r8_
-       real(r8_),    intent(in)  :: lon1, lat1, lon2, lat2, h      ! inputs
+       
+       real(r8_),    intent(in)  :: lon1, lat1, lon2, lat2 ! inputs
+       real(r8_),    intent(in)  :: h                      ! inputs
        real(r8_),    intent(out) :: distance, az_1_to_2, az_2_to_1 ! outputs
        integer(i4_), intent(out) :: status ! output
-     end subroutine xl_geod_distance
-     subroutine xl_get_code(func_id, ext_status, & ! inputs
-                            n, vec, status)        ! outputs
+     end subroutine xl_geod_distance_c4
+     subroutine xl_geod_distance_c8(lon1, lat1, lon2, lat2, h,&
+                                    distance, az_1_to_2, az_2_to_1, status)
+       USE numerics, only: i8_
+       USE numerics, only: r8_
+       
+       real(r8_),    intent(in)  :: lon1, lat1, lon2, lat2 ! inputs
+       real(r8_),    intent(in)  :: h                      ! inputs
+       real(r8_),    intent(out) :: distance, az_1_to_2, az_2_to_1 ! outputs
+       integer(i8_), intent(out) :: status ! output
+     end subroutine xl_geod_distance_c8
+
+     subroutine xl_get_code_c4(func_id, ext_status, & ! inputs
+                               n, vec, status)        ! outputs
        USE numerics, only: i4_
-       integer(i4_), parameter   :: Max_Cod_Local = 256
+       integer, parameter   :: Max_Cod_Local = 256
        integer(i4_), intent(in)  :: func_id
        integer(i4_), intent(in)  :: ext_status
        integer(i4_), intent(out) :: n
        integer(i4_), dimension(Max_Cod_Local), intent(out) :: vec
        integer(i4_), intent(out) :: status
-     end subroutine xl_get_code
-     subroutine xl_get_msg(func_id, ext_status, & ! inputs
-                           n, msg, status)        ! outputs
+     end subroutine xl_get_code_c4
+     subroutine xl_get_code_c8(func_id, ext_status, & ! inputs
+                               n, vec, status)        ! outputs
+       USE numerics, only: i8_
+       integer, parameter   :: Max_Cod_Local = 256
+       integer(i8_), intent(in)  :: func_id
+       integer(i8_), intent(in)  :: ext_status
+       integer(i8_), intent(out) :: n
+       integer(i8_), dimension(Max_Cod_Local), intent(out) :: vec
+       integer(i8_), intent(out) :: status
+     end subroutine xl_get_code_c8
+
+     subroutine xl_get_msg_c4(func_id, ext_status, & ! inputs
+                              n, msg, status)        ! outputs
        USE numerics, only: i4_
-       integer(i4_), parameter   :: Max_Cod_Local = 256
-       integer(i4_), parameter   :: Max_Str_Local = 256
+       integer, parameter   :: Max_Cod_Local = 256
+       integer, parameter   :: Max_Str_Local = 256
        integer(i4_), intent(in)  :: func_id
        integer(i4_), intent(in)  :: ext_status
        integer(i4_), intent(out) :: n
        character, dimension(Max_Cod_Local,Max_Str_Local), intent(out) :: msg
        integer(i4_), intent(out) :: status
-     end subroutine xl_get_msg
-     subroutine get_some_defs(Geod_to_Cart_id,&
-                              Cart_to_Geod_id,&
-                              Geod_Distance_id,&
-                              Max_Cod, Max_Str) ! outputs
+     end subroutine xl_get_msg_c4
+     subroutine xl_get_msg_c8(func_id, ext_status, & ! inputs
+                              n, msg, status)        ! outputs
+       USE numerics, only: i8_
+       integer, parameter   :: Max_Cod_Local = 256
+       integer, parameter   :: Max_Str_Local = 256
+       integer(i8_), intent(in)  :: func_id
+       integer(i8_), intent(in)  :: ext_status
+       integer(i8_), intent(out) :: n
+       character, dimension(Max_Cod_Local,Max_Str_Local), intent(out) :: msg
+       integer(i8_), intent(out) :: status
+     end subroutine xl_get_msg_c8
+
+     subroutine get_some_defs_c4(Geod_to_Cart_id,&
+                                 Cart_to_Geod_id,&
+                                 Geod_Distance_id,&
+                                 Max_Cod, Max_Str) ! outputs
        USE numerics, only: i4_
        integer(i4_), intent(out) :: Geod_to_Cart_id
        integer(i4_), intent(out) :: Cart_to_Geod_id
        integer(i4_), intent(out) :: Geod_Distance_id
        integer(i4_), intent(out) :: Max_Cod
        integer(i4_), intent(out) :: Max_Str
-     end subroutine get_some_defs     
+     end subroutine get_some_defs_c4
+     subroutine get_some_defs_c8(Geod_to_Cart_id,&
+                                 Cart_to_Geod_id,&
+                                 Geod_Distance_id,&
+                                 Max_Cod, Max_Str) ! outputs
+       USE numerics, only: i8_
+       integer(i8_), intent(out) :: Geod_to_Cart_id
+       integer(i8_), intent(out) :: Cart_to_Geod_id
+       integer(i8_), intent(out) :: Geod_Distance_id
+       integer(i8_), intent(out) :: Max_Cod
+       integer(i8_), intent(out) :: Max_Str
+     end subroutine get_some_defs_c8
+
   end interface
 
   private :: get_angle_distance_grcircle, get_distance_flat
@@ -145,20 +211,89 @@ module LatLon_Handling
   !  #]
 contains ! routines to handle the data in this module
   !--------------------------------
-  subroutine InitLatLonhandlingModule
+  subroutine InitLatLonhandlingModule(error_flag,show_warnings_in)
     !  #[
-    ! REMARK: don't call this routine manually !
+    ! REMARK: there is no need to call this routine manually !
     !         It is called automatically the first time
     !         the get_distance_ee_cfi routine is called.
+    !         The only reason to call it manually is when you wish
+    !         to set the show_warnings flag, which is currently
+    !         used by TestLatLonHandling to suppress some warnings
+    !         that prevent reproducible output.
+
     ! This routine retrieves some some global constants 
     ! from the ee_cfi header files
 
-    ! get the error and warning codes
-    call get_xl_geod_dist_errors(e1,e2,e3,e4,e5,w1,w2)
-    
+    integer, intent(out)          :: error_flag       ! output
+    logical, intent(in), optional :: show_warnings_in ! optional input
+
+    ! local variables
+    integer(i2_) :: longsize
+    integer(i4_) :: e1_c4,e2_c4,e3_c4,w1_c4,w2_c4
+    integer(i8_) :: e1_c8,e2_c8,e3_c8,w1_c8,w2_c8
+    integer(i4_) :: Geod_to_Cart_id_c4,Cart_to_Geod_id_c4
+    integer(i8_) :: Geod_to_Cart_id_c8,Cart_to_Geod_id_c8
+    integer(i4_) :: Geod_Distance_id_c4, Max_Cod_c4, Max_Str_c4
+    integer(i8_) :: Geod_Distance_id_c8, Max_Cod_c8, Max_Str_c8
+
+    ! init
+    error_flag = no_error
+    show_warnings = .true.
+    if (present(show_warnings_in)) show_warnings = show_warnings_in
+
+    longsize = get_size_of_long()
+    !print *,"inside F90: longsize = ",longsize
+
+    if (longsize .eq. nbytes_i4_) then
+       ! get the error and warning codes
+       call get_xl_geod_dist_errors_c4(e1_c4,e2_c4,e3_c4,w1_c4,w2_c4)
+       e1 = e1_c4
+       e2 = e2_c4
+       e3 = e3_c4
+       w1 = w1_c4
+       w2 = w2_c4
+    elseif (longsize .eq. nbytes_i8_) then
+       ! get the error and warning codes
+       call get_xl_geod_dist_errors_c8(e1_c8,e2_c8,e3_c8,w1_c8,w2_c8)
+       e1 = int(e1_c8)
+       e2 = int(e2_c8)
+       e3 = int(e3_c8)
+       w1 = int(w1_c8)
+       w2 = int(w2_c8)
+    else
+       print *,"ERROR in InitLatLonhandlingModule():"
+       print *,"The interface between c and Fortran90 expects the long integer"
+       print *,"type in c to hold either 4 or 8 bytes, but in stead the"
+       print *,"current machine seems to use: ",longsize
+       error_flag = error_c_interface
+       return
+    end if
+
     ! get some function ID's and Max_Cod needed for error handling
-    call get_some_defs(Geod_to_Cart_id, Cart_to_Geod_id,&
-                       Geod_Distance_id, Max_Cod, Max_Str)
+    if (longsize .eq. nbytes_i4_) then
+       call get_some_defs_c4(Geod_to_Cart_id_c4, Cart_to_Geod_id_c4,&
+                             Geod_Distance_id_c4, Max_Cod_c4, Max_Str_c4)
+       Geod_to_Cart_id  = Geod_to_Cart_id_c4
+       Cart_to_Geod_id  = Cart_to_Geod_id_c4
+       Geod_Distance_id = Geod_Distance_id_c4
+       Max_Cod          = Max_Cod_c4
+       Max_Str          = Max_Str_c4
+    elseif (longsize .eq. nbytes_i8_) then
+       call get_some_defs_c8(Geod_to_Cart_id_c8, Cart_to_Geod_id_c8,&
+                             Geod_Distance_id_c8, Max_Cod_c8, Max_Str_c8)
+       Geod_to_Cart_id  = int(Geod_to_Cart_id_c8)
+       Cart_to_Geod_id  = int(Cart_to_Geod_id_c8)
+       Geod_Distance_id = int(Geod_Distance_id_c8)
+       Max_Cod          = int(Max_Cod_c8)
+       Max_Str          = int(Max_Str_c8)
+    else
+       print *,"ERROR in InitLatLonhandlingModule:"
+       print *,"The interface between c and Fortran90 expects the long integer"
+       print *,"type in c to hold either 4 or 8 bytes, but in stead the"
+       print *,"current machine seems to use: ",longsize
+       error_flag = error_c_interface
+       return
+    end if
 
     IF (Max_Cod_Local .ne. Max_Cod) THEN
        print *,"WARNING in InitLatLonhandlingModule:"
@@ -298,15 +433,35 @@ contains ! routines to handle the data in this module
     real(r8_) :: distance            ! result
 
     ! local variables
-    real(r8_)    :: az_1_to_2, az_2_to_1, h
-    integer(i4_) :: ext_status,status,n,i
-    integer(i4_), dimension(Max_Cod_Local)               :: vec
+    integer(i2_) :: longsize
+    real(r8_)    :: az_1_to_2, az_2_to_1
+    real(r8_)    :: h
+
+    integer :: ext_status
+    integer(i4_) :: ext_status_c4
+    integer(i8_) :: ext_status_c8
+    integer :: status,n
+    integer(i4_) :: status_c4,n_c4
+    integer(i8_) :: status_c8,n_c8
+    integer,      dimension(Max_Cod_Local) :: vec
+    integer(i4_), dimension(Max_Cod_Local) :: vec_c4
+    integer(i8_), dimension(Max_Cod_Local) :: vec_c8
+    integer(i4_) :: Geod_Distance_id_c4
+    integer(i8_) :: Geod_Distance_id_c8
+
+    integer :: i
     character,    dimension(Max_Cod_Local,Max_Str_Local) :: msg
     character(len=Max_Str_Local) :: txt
-
+    integer :: error_flag       
+    
     ! define some global constants retrieved from the ee_cfi header files
-    IF (.not. module_is_initialised) &
-         call InitLatLonhandlingModule
+    IF (.not. module_is_initialised) THEN
+       call InitLatLonhandlingModule(error_flag)
+       if (error_flag .ne. no_error) then
+          distance = missing_indicator_real_r8
+          return
+       end if
+    END IF
 
     ! if any of the inputs is missing, return with missing
     if ( missing_real(lat1) .or. missing_real(lon1) .or. &
@@ -317,14 +472,35 @@ contains ! routines to handle the data in this module
 
     ! warning: if you forget to fill h, and it turns out to contain NaN
     ! then the c-code called below crashes with a segmentation fault
-    h=0.0_r8_
-    call xl_geod_distance(lon1, lat1, lon2, lat2, h,&       ! inputs
-                          distance, az_1_to_2, az_2_to_1, & ! outputs
-                          ext_status)                       ! outputs
+    h = 0.0_r8_
+
+    longsize = get_size_of_long()
+    !print *,"inside F90: longsize = ",longsize
+
+    if (longsize .eq. nbytes_i4_) then
+       call xl_geod_distance_c4(lon1, lat1, lon2, lat2, h,&       ! inputs
+                                distance, az_1_to_2, az_2_to_1, & ! outputs
+                                ext_status_c4)                    ! outputs
+       ext_status = ext_status_c4
+    elseif (longsize .eq. nbytes_i8_) then
+       call xl_geod_distance_c8(lon1, lat1, lon2, lat2, h,&       ! inputs
+                                distance, az_1_to_2, az_2_to_1, & ! outputs
+                                ext_status_c8)                    ! outputs
+       ext_status = int(ext_status_c8)
+    else
+       print *,"ERROR in get_distance_ee_cfi():"
+       print *,"The interface between c and Fortran90 expects the long integer"
+       print *,"type in c to hold either 4 or 8 bytes, but in stead the"
+       print *,"current machine seems to use: ",longsize
+       error_flag = error_c_interface
+       return
+    end if
 
     distance = distance*1.e-3_r8_ ! convert [m] to [km]
 
-    if (ext_status .ne. 0) then
+    if ( (ext_status .lt. 0) .or. &
+         (show_warnings .and. (ext_status .gt. 0) ) ) then
+
        if (ext_status .lt. 0) print *,"ERROR in xl_geod_distance:"
        if (ext_status .gt. 0) print *,"WARNING in xl_geod_distance:"
 
@@ -333,7 +509,31 @@ contains ! routines to handle the data in this module
           distance = missing_indicator_real_r8
        end if
        
-       call xl_get_code(Geod_Distance_id, ext_status, n, vec, status)   
+       if (longsize .eq. nbytes_i4_) then
+          Geod_Distance_id_c4 = 1234 ! some dummy code
+          call xl_get_code_c4(Geod_Distance_id_c4, ext_status_c4, &
+                              n_c4, vec_c4, status_c4)
+          ext_status       = ext_status_c4
+          n                = n_c4
+          vec              = vec_c4
+          status           = status_c4
+       elseif (longsize .eq. nbytes_i8_) then
+          Geod_Distance_id_c8 = 12345678 ! some dummy code
+          call xl_get_code_c8(Geod_Distance_id_c8, ext_status_c8, &
+                              n_c8, vec_c8, status_c8)
+          ext_status       = int(ext_status_c8)
+          n                = int(n_c8)
+          vec              = int(vec_c8)
+          status           = int(status_c8)
+       else
+          print *,"ERROR in get_distance_ee_cfi():"
+          print *,"The interface between c and Fortran90 expects the long"
+          print *,"integer type in c to hold either 4 or 8 bytes, "
+          print *,"but in stead the current machine seems to use: ",longsize
+          error_flag = error_c_interface
+          return
+       end if
+
        IF (status .lt. 0) THEN
           print *,"call to xl_get_code() failed in Get_distance_ee_cfi"
        ELSE
@@ -344,7 +544,30 @@ contains ! routines to handle the data in this module
                   print *,"Warning code reported by xl_get_code(): ",vec(i)
           END DO
        END IF
-       call xl_get_msg(Geod_Distance_id, ext_status, n, msg, status)   
+
+       if (longsize .eq. nbytes_i4_) then
+          Geod_Distance_id_c4 = 4321 ! some dummy code
+          call xl_get_msg_c4(Geod_Distance_id_c4, ext_status_c4, &
+                             n_c4, msg, status_c4)
+          ext_status       = ext_status_c4
+          n                = n_c4
+          status           = status_c4
+       elseif (longsize .eq. nbytes_i8_) then
+          Geod_Distance_id_c8 = 87654321 ! some dummy code
+          call xl_get_msg_c8(Geod_Distance_id_c8, ext_status_c8, &
+                             n_c8, msg, status_c8)
+          ext_status       = int(ext_status_c8)
+          n                = int(n_c8)
+          status           = int(status_c8)
+       else
+          print *,"ERROR in get_distance_ee_cfi():"
+          print *,"The interface between c and Fortran90 expects the long"
+          print *,"integer type in c to hold either 4 or 8 bytes, "
+          print *,"but in stead the current machine seems to use: ",longsize
+          error_flag = error_c_interface
+          return
+       end if
+
        IF (status .lt. 0) THEN
           print *,"call to xl_get_msg() failed in Get_distance_ee_cfi"
        ELSE

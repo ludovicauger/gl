@@ -41,13 +41,14 @@ SUBROUTINE ETRANSDIR_JB(KSCALE,PSPA3,PSPA2,PSPA1,PGP3,PGP2)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFTHER   ,NFLSUR   ,NSPEC2   ,NPROMA   ,NFLEVG   ,&
- & NFLEVL
-USE YOMCVA   , ONLY : NVA3D, NVA2D, NVA1D
+USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
+USE YOMDIMF  , ONLY : NFTHER
+USE YOMDIMV  , ONLY : NFLSUR   ,NFLEVG   ,NFLEVL
+USE YOMCVA   , ONLY : CVA_DATA
 USE YOMMP     ,ONLY : NBSETLEV ,NBSETSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : JB_STRUCT ! N_SPJB_VARS, SPJB_VARS_INFO
-USE YOMGRB   , ONLY : NGRBQ
+USE YOMGRIB  , ONLY : NGRBQ
 
 !     ------------------------------------------------------------------
 
@@ -55,9 +56,9 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2  (:,:,:),PGP3(:,:,:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NVA3D)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2(       NSPEC2,NVA2D)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA1(NFLSUR,       NVA1D)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,CVA_DATA%NVA3D)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2(       NSPEC2,CVA_DATA%NVA2D)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA1(NFLSUR,       CVA_DATA%NVA1D)
 
 !     ------------------------------------------------------------------
 
@@ -72,9 +73,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:,:)
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "edir_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 
@@ -110,7 +109,7 @@ IF (SIZE(PSPA3,3) < 2+NFTHER+JGFL) THEN
    &'at least be ',2+NFTHER+JGFL
   CALL ABOR1('ETRANSDIR_JB: Too few spectral fields declared in Jb buffer ')
 ENDIF
-IF (NVA1D < 2) CALL ABOR1('ETRANSDIR_JB: nva1d too small ')
+IF (CVA_DATA%NVA1D < 2) CALL ABOR1('ETRANSDIR_JB: nva1d too small ')
 
 
 !     -----------------------------------
@@ -144,9 +143,9 @@ IVSETSC(IOFFLEV+1) = NBSETSP
 !*    5. copy PGP3 and PGP2 into ZGP
 !     -----------------------------------------------------------
 !!!B.C no more GP_OFFSETS => no more check (will have to fix that)
-       ! in the ZGP output, care must be taken that all fields are stored according to gp_offsets
-       ! which is called by cvargptl/ad
-       ! we check this here for security as well (what an incredibly bug-proof code ...)
+! in the ZGP output, care must be taken that all fields are stored according to gp_offsets
+! which is called by cvargptl/ad
+! we check this here for security as well (what an incredibly bug-proof code ...)
 
 !CALL GP_OFFSETS (IVOR, IDIV, IT, IQ, IO3, ISP)
 !IF ((IVOR/=1).OR.(IDIV/=1+NFLEVG).OR.(IT/=1+2*NFLEVG).OR.(IQ/=1+3*NFLEVG).OR.&
@@ -155,8 +154,8 @@ IVSETSC(IOFFLEV+1) = NBSETSP
 !ENDIF
 
 !     get from ZGP into input arrays
-ZGP(:,1:NFLEVG*NVA3D,:) = PGP3(:,1:NFLEVG*NVA3D,:)
-ZGP(:,NFLEVG*NVA3D+1:NFLEVG*NVA3D+NVA2D,:) = PGP2(:,1:NVA2D,:)
+ZGP(:,1:NFLEVG*CVA_DATA%NVA3D,:) = PGP3(:,1:NFLEVG*CVA_DATA%NVA3D,:)
+ZGP(:,NFLEVG*CVA_DATA%NVA3D+1:NFLEVG*CVA_DATA%NVA3D+CVA_DATA%NVA2D,:) = PGP2(:,1:CVA_DATA%NVA2D,:)
 
 !     -----------------------------------
 !*    4. Spectral transforms using TAL

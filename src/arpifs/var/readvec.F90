@@ -1,4 +1,4 @@
-SUBROUTINE READVEC (cdfile,pritz,pbltop,LDJB,KIOPROC)
+SUBROUTINE READVEC (cdfile,pritz,pbltop,LDJB,LD_READ_O3,KIOPROC)
 
 !*** *READVEC*
 
@@ -8,13 +8,14 @@ SUBROUTINE READVEC (cdfile,pritz,pbltop,LDJB,KIOPROC)
 !      SPA3 and SPA3. 
 
 !      If LDJB==T then the input file is required to contain fields for
-!      all variables in SPA3JB and SPA2JB. In addition, if "pbltop" is
-!      present, the inout file should contain boundary-layer top.
+!      all variables in SPA3JB and SPA2JB. (In this case, LD_READ_O3 is
+!      ignored. In addition, if "pbltop" is present, the input file
+!      should contain boundary-layer top.
 
-!      If LDJB==F (deprecated) then thr following fields only are read:
+!      If LDJB==F (deprecated) then the following fields only are read:
 !      vorticity, divergence, temperature, specific humidity, ozone (if
-!      the model includes ozone, and this is not the RRKF), lnsp and
-!      boundary-layer top (if "pbltop" is present).
+!      the model includes ozone, LD_READ_O3 is true or not present), lnsp
+!      and boundary-layer top (if "pbltop" is present).
 
 !   Interface.
 !   ----------
@@ -25,6 +26,9 @@ SUBROUTINE READVEC (cdfile,pritz,pbltop,LDJB,KIOPROC)
 !                     cdfile  -- name of file containing the vector
 !                     ldjb    -- .TRUE. (default) => read into SPA3JB
 !                                and SPA2JB (otherwise SPA3 and SPA2)
+!                     ld_read_o3  -- .TRUE. (default) => read ozone
+!                                    .FALSE. Do not read ozone
+!                                    NB: ld_read_o3 is ignored if LDJB==.T.
 !                     kioproc -- rank of the processor doing the reading
 !   Explicit Output:
 !                     pritz   -- optional argument. Used to return the
@@ -49,17 +53,17 @@ SUBROUTINE READVEC (cdfile,pritz,pbltop,LDJB,KIOPROC)
 !    H.Varella     01-March-2011 Consider the rank of the processor doing the reading
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP,     SPO3
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIMV  , ONLY : NFLEVL
+USE YOMSP    , ONLY : SPVOR, SPDIV, SPT, SPQ, SPSP, SPO3
 USE YOMMP    , ONLY : NPSP
-USE YOMGRB   , ONLY : NGRBVO   ,NGRBD    ,NGRBT    ,NGRBQ    ,&
- & NGRBO3   ,NGRBLNSP ,NGRBBLH  
+USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP, NGRBBLH  
 USE YOMGEM   , ONLY : NGPTOT
-USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, IO_INQUIRE,&
+USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, IO_INQUIRE, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, CLOSE_IOREQUEST
-USE YOMJG    , ONLY : JB_STRUCT ! SPJB_VARS_INFO SKFCONF%LSKF, JB_DATA%SPJB
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMVAR   , ONLY : LFCOBS
 
 IMPLICIT NONE
@@ -68,9 +72,10 @@ CHARACTER(LEN=*)           ,INTENT(IN)    :: CDFILE
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PRITZ 
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PBLTOP(NGPTOT) 
 LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDJB
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LD_READ_O3
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KIOPROC
 
-LOGICAL :: LLJB
+LOGICAL :: LLJB, LL_READ_O3
 INTEGER(KIND=JPIM) :: I2D,I3D,IRITZGBH1,IRITZGBH2,J3D,J2D,ICODE
 INTEGER(KIND=JPIM) :: IGRIB2D(100),IGRIB3D(100)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
@@ -86,6 +91,12 @@ ELSE
   LLJB=.TRUE.
 ENDIF
 
+IF (PRESENT(LD_READ_O3)) THEN
+  LL_READ_O3=LD_READ_O3
+ELSE
+  LL_READ_O3=.TRUE.
+ENDIF
+
 IF (LLJB) THEN
   i2d=JB_STRUCT%JB_DATA%SPJB%ns2g
   i3d=JB_STRUCT%JB_DATA%SPJB%ns3d
@@ -97,7 +108,7 @@ IF (LLJB) THEN
     I2D=I2D+1
     IGRIB2D(I2D) = NGRBBLH
   ENDIF
-ELSEIF (LFCOBS .OR. JB_STRUCT%SKFCONF%LSKF .OR. &
+ELSEIF (LFCOBS .OR. LL_READ_O3 .OR. &
       & .NOT.ANY(JB_STRUCT%SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3)) THEN
   IF (PRESENT(PBLTOP)) THEN
     I3D=4

@@ -61,6 +61,8 @@ SUBROUTINE SUEVARGP
 !                   enilhbal1, enilhbal2, lcorcosu_*, lstream
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      T. Montmerle (May 2011) : oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed namelist function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +74,8 @@ USE YEMDIM   , ONLY : NNOEXTZX ,NNOEXTZY
 USE YOMGEM   , ONLY : NGPTOT   
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCST   , ONLY : RPI
-USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF  
+USE YOMMP    , ONLY : NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF  
+USE YOMMP0   , ONLY : MYSETB   
 USE YEMVARGP , ONLY : GVARGP   ,EVAREPSILON,LEVARGP  ,&
  & EXPVAR   ,NBZONVAR_EW,NBZONVAR_NS, ENIL1, ENIL2   ,&
  & LCORCOSU_AUTO,LCORCOSU_STAT,LCORCOSU_HBAL, ENILHBAL1,&
@@ -92,7 +95,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "nemvar.h"
+#include "nemvar.nam.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 

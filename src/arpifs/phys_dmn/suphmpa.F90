@@ -43,19 +43,26 @@ SUBROUTINE SUPHMPA(KULOUT)
 !        Y. Seity : 28-March-2007 Move chemistry setup under suphmse       
 !        O.Riviere: 01/10/2008 removal of call to now obsolete aro_iniapft
 !        S.Riette: 24 Aug 2011 add call to AROINI_NEB
+!        Y.Seity: 9 Feb 2014 : add autoconversion setup (*CRIAUT*)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDYN, ONLY : TSTEP
-USE YOMPARAR, ONLY : NSPLITR,NSV,LOWARM,LAROBU_ENABLE,NRR,CMICRO,CSEDIM,CMF_UPDRAFT,XLINI
+USE YOMPARAR, ONLY : NSPLITR,NSV,LOWARM,LAROBU_ENABLE,NRR,CMICRO,CSEDIM,&
+ &    CMF_UPDRAFT,XLINI,XALP_PERT,XABUO,XBENTR,XBDETR,XCMF,XENTR_MF, &
+ &    XCRAD_MF,XENTR_DRY,XDETR_DRY,XDETR_LUP,XKCF_MF,XKRC_MF,&
+ &    XTAUSIGMF,XPRES_UV,XFRAC_UP_MAX,XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1,&
+ &    XR,XLAMBDA,RCRIAUTI,RT0CRIAUTI,RCRIAUTC,LCRIAUTI
+
 USE YOMARPHY, ONLY : LMICRO,LTURB,LKFBCONV,LMFSHAL,LMPA
-USE YOMPHY, ONLY : LCVPPKF
+USE YOMPHY, ONLY : LCVPPKF,LEDKF
 USE YOMLDDH   , ONLY : LSDDH
 USE YOMCT0 ,ONLY : LTWOTL
 USE YEMGEO, ONLY : LMAP
-USE YOMDIM    ,ONLY : NPROMA   ,NFLEVG   
+USE YOMDIM    ,ONLY : NPROMA
+USE YOMDIMV   ,ONLY : NFLEVG
 
 !     ------------------------------------------------------------------
 
@@ -94,7 +101,7 @@ CHARACTER (LEN=4)   :: CLSV_ADV_SCHEME  ! type of advection scheme for tracer sc
 #include "aro_subudget.h"
 #include "aroini_budget.h"
 #include "aroini_turb.h"
-#include "aroini_mfshal.h"
+!#include "aroini_mfshal.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMPA',0,ZHOOK_HANDLE)
@@ -107,7 +114,8 @@ CALL AROINI_CSTMNH (KULOUT,LTWOTL,.NOT.LMAP)
 !       2. Initialisation for microphysics scheme
 
 ZTSTEP=TSTEP
-CALL AROINI_MICRO (KULOUT,ZTSTEP,LOWARM,CMICRO,NSPLITR,CSEDIM)
+CALL AROINI_MICRO (KULOUT,ZTSTEP,LOWARM,CMICRO,NSPLITR,CSEDIM,LCRIAUTI,&
+                   RCRIAUTI,RT0CRIAUTI,RCRIAUTC)
 
 !       3. Initialisation of Budget
 
@@ -167,7 +175,10 @@ CALL AROINI_TURB(XLINI)
 
 !       5. Initialisation of Mass Flux Shallow convection scheme
 
-IF(LMFSHAL) CALL AROINI_MFSHAL
+IF(LMFSHAL.OR.LEDKF) CALL AROINI_MFSHAL(XALP_PERT,XABUO,XBENTR,XBDETR,XCMF,XENTR_MF,XCRAD_MF,XENTR_DRY,&
+ &          XDETR_DRY,XDETR_LUP,XKCF_MF,XKRC_MF,XTAUSIGMF,XPRES_UV,XFRAC_UP_MAX,&
+ &          XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1,XR,XLAMBDA)
+
 
 !       6. Initialisation of Convection scheme
 

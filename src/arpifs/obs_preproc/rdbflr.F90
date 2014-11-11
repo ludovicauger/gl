@@ -55,7 +55,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KFRALT
 INTEGER(KIND=JPIM) :: ICMRFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*
@@ -106,4 +106,7 @@ IF(KFRALT > KRDBMX) KRDBMX = KFRALT
 !        3.       RETURN
 !                 ------
 IF (LHOOK) CALL DR_HOOK('RDBFLR',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE RDBFLR

@@ -28,13 +28,13 @@ SUBROUTINE FLTBGVARENS(KTRUNC,KTRUNC_PS)
 !      Modified   09-11-25 S.Martinez - Fix norms violations
 !-----------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK 
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK 
+USE YOMCT0   , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NS3D
-USE YOMJG    , ONLY : JB_STRUCT ! SPJB_VARS_INFO, N_SPJB_VARS, NFLEVTR
-USE YOMMP    , ONLY : MYPROC
+USE YOMDIMF  , ONLY : NS3D
+USE YOMJG    , ONLY : JB_STRUCT
+USE YOMMP0   , ONLY : MYPROC
 USE MPL_MODULE
 
 !-----------------------------------------------------------------------

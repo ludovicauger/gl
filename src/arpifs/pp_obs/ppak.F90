@@ -13,10 +13,7 @@ SUBROUTINE PPAK(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEV_AK,KPPM,KLEVB,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PPAK(KPROMA,KSTART,KPROF,KFLEV,KLEVP,PWEIGHT,KLOLEV,KLEVB,
-!                      PRES,PLNPRES,LDBELS,LDBLES,
-!                      PRXP,PRXPD,PGRGF,
-!                      PGRGPP)
+!        *CALL* *PPAK(...)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -72,6 +69,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -93,13 +92,18 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXPD(KPROMA,0:KFLEV,KPPM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGRGF(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGRGPP(KPROMA,KLEVP) 
 
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ISLCT, JL, JLEVP,IAK
 INTEGER(KIND=JPIM) :: IAB, IBL
 
 REAL(KIND=JPRB) :: ZCOL(KPROMA,0:KFLEV),ZGRG(KPROMA,KLEVP,0:KLEV_AK),ZRGI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 #include "gppwc.intfb.h"
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PPAK',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    POST-PROCESS GRG field
@@ -107,7 +111,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.1   COMPUTE PWC ON MODEL HALF LEVELS. PWC=0 AT TOP OF MODEL.
 
-IF (LHOOK) CALL DR_HOOK('PPAK',0,ZHOOK_HANDLE)
 CALL GPPWC(KPROMA,KSTART,KPROF,KFLEV,ZCOL,PGRGF(1,1),PRXP)
 
 
@@ -148,7 +151,6 @@ DO JLEVP=KLOLEV,KLEVP
     IF(LDBLES(IAK,JLEVP)) THEN
       DO JL=KSTART,KPROF
         IF(LDBELS(JL,IAK,JLEVP)) THEN
-!          ZGRG(JL,JLEVP,IAK)=0.0_JPRB
           ZGRG(JL,JLEVP,IAK)=ZCOL(JL,KFLEV)&
            & +PGRGF(JL,KFLEV)*(PRES(JL,JLEVP,IAK)-PRXP(JL,KFLEV,1))*ZRGI
         ENDIF
@@ -159,14 +161,8 @@ ENDDO
 
 !*       1.2   COMPUTE SUM(ZGRG*PWEIGHT)
 
-!PGRGPP(:,:)=0.0_JPRB
-!Do IAK=1,KLEV_AK
-!    PGRGPP(:,:)=PGRGPP(:,:) + &
-!     &         (ZGRG(:,:,IAK)-ZGRG(:,:,IAK-1))*PWEIGHT(:,:,IAK)
-!ENDDO
-
 PGRGPP(:,:)=0.0_JPRB
-Do IAK=1,KLEV_AK
+DO IAK=1,KLEV_AK
   DO JLEVP=KLOLEV,KLEVP
     DO JL=KSTART,KPROF
       PGRGPP(JL,JLEVP)=PGRGPP(JL,JLEVP) + &

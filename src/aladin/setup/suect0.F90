@@ -45,8 +45,8 @@ SUBROUTINE SUECT0(KULOUT)
 !      K. Yessad (Jan 2010): remove useless variables.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !        O. Vignes  : 11-05-09  Added LSMIXBC option
-!      M. Hortal : 29-04-13 Boundary conditions applied in spectral space
-!            in case of no extension zone in grid-point space
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,8 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
-#include "nemct0.h"
-#include "namspbd.h"
+#include "nemct0.nam.h"
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUECT0',0,ZHOOK_HANDLE)

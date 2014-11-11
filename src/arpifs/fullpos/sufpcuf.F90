@@ -33,13 +33,14 @@ SUBROUTINE SUFPCUF
 !     MODIFICATIONS.
 !     --------------
 !     K. Yessad (Dec 2008): add comments + cleanings
+!     R. El Khatib 20-Mar-2013 Enable on-line post-proc of CUF
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK      ,DR_HOOK
 USE YOMAFN   , ONLY : TFP_DYNDS  ,TFP_CUF1  ,TFP_CUF2  ,TFP_CUF3  ,TFP_CUF4  ,&
  & TFP_CUF5
-USE YOMMCUF  , ONLY : LREACUF    ,NCUFNR
+USE YOMMCUF  , ONLY : NCUFNR
 
 !-----------------------------------------------------------------------------
 
@@ -51,27 +52,25 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUFPCUF',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------------
 
-IF (LREACUF) THEN
-  IF (NCUFNR >=1) THEN
-    TFP_CUF1%ILMOD=1
-    TFP_DYNDS(TFP_CUF1%ICOD)%ILMOD=1
-  ENDIF
-  IF (NCUFNR >=2) THEN
-    TFP_CUF2%ILMOD=1
-    TFP_DYNDS(TFP_CUF2%ICOD)%ILMOD=1
-  ENDIF
-  IF (NCUFNR >=3) THEN
-    TFP_CUF3%ILMOD=1
-    TFP_DYNDS(TFP_CUF3%ICOD)%ILMOD=1
-  ENDIF
-  IF (NCUFNR >=4) THEN
-    TFP_CUF4%ILMOD=1
-    TFP_DYNDS(TFP_CUF4%ICOD)%ILMOD=1
-  ENDIF
-  IF (NCUFNR >=5) THEN
-    TFP_CUF5%ILMOD=1
-    TFP_DYNDS(TFP_CUF5%ICOD)%ILMOD=1
-  ENDIF
+IF (NCUFNR >=1) THEN
+  TFP_CUF1%ILMOD=1
+  TFP_DYNDS(TFP_CUF1%ICOD)%ILMOD=1
+ENDIF
+IF (NCUFNR >=2) THEN
+  TFP_CUF2%ILMOD=1
+  TFP_DYNDS(TFP_CUF2%ICOD)%ILMOD=1
+ENDIF
+IF (NCUFNR >=3) THEN
+  TFP_CUF3%ILMOD=1
+  TFP_DYNDS(TFP_CUF3%ICOD)%ILMOD=1
+ENDIF
+IF (NCUFNR >=4) THEN
+  TFP_CUF4%ILMOD=1
+  TFP_DYNDS(TFP_CUF4%ICOD)%ILMOD=1
+ENDIF
+IF (NCUFNR >=5) THEN
+  TFP_CUF5%ILMOD=1
+  TFP_DYNDS(TFP_CUF5%ICOD)%ILMOD=1
 ENDIF
 
 !-----------------------------------------------------------------------------

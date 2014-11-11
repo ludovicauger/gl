@@ -62,13 +62,12 @@ SUBROUTINE GPGRXYBTL(&
 !        K. Yessad (Dec 2011): use YDVAB.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDYN   , ONLY : NDLNPR
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDYNA  , ONLY : NDLNPR
 USE YOMCVER  , ONLY : LVERTFE 
-USE YOMGEM   , ONLY : TVAB
-USE INTDYN_MOD,ONLY : YYTXYB   ,YYTXYBT  ,YYTXYBDER,YYTXYBDERT
+USE YOMVERT  , ONLY : TVAB
+USE INTDYN_MOD,ONLY : YYTXYB, YYTXYBT, YYTXYBDER, YYTXYBDERT
 
 !     ------------------------------------------------------------------
 

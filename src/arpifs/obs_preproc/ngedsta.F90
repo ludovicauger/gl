@@ -47,7 +47,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KDSTA(4)
 INTEGER(KIND=JPIM) ::  ICMDSTA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 !*
 !     ------------------------------------------------------------------
 

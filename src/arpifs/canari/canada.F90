@@ -130,9 +130,7 @@ LOGICAL :: LLBP
 REAL(KIND=JPRB) :: ZA2, ZKZ, ZNU2, ZVAR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "mxmaop.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "caimma.intfb.h"
@@ -144,8 +142,8 @@ END INTERFACE
 #include "catrma.intfb.h"
 #include "casela.intfb.h"
 
-#include "qabitu.h"
-#include "qavari.h"
+#include "qabitu.func.h"
+#include "qavari.func.h"
 #include "openmp_obs.h"
 
 !--------------------------------------------------------------------
@@ -547,4 +545,7 @@ ENDIF
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANADA',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CANADA

@@ -13,28 +13,31 @@ module L1B_Meas_ADS
   !       based on L1B_PCD_MDS and L1B_US_MDS written by J. de Kloe, KNMI 
   !     created:     01-09-2005
   !
-  !     Modifications:
-  !      15-Sep-2005 D. Tan,    Fixed length for reference pulse allocation.
-  !      25-Okt-2005 J. de Kloe, corrected end label for L1B_Meas_ADS_type,
-  !                              removed some memory leaks, 
-  !                              repaired error handling
-  !      10-Jan-2006 J. de Kloe new DateTime type
-  !      21-Feb-2006 P. Poli    Upgraded to DLR IODD L1B-IODD.231105
-  !      28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !      12-May-2006 D. Tan     Null use of ParKind1 module
-  !      03-Nov-2006 P. Poli    upgrade to L1BP v1.04 ;
-  !                             moved and cleaned-up reading part
-  !      30-Nov-2006 D. Tan     Type change IntAs to IntAus for Mie 
-  !                             spectrometer counts
-  !      03-Jan-2008 J. de Kloe added nullify statements to make the code
-  !                             more robust
-  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !      23-Jul-2010 J. de Kloe completely rewritten, added Write, AsciiWrite
-  !                             and GetByteSize routines, and reordered all
-  !                             subroutines to match the order in which the 
-  !                             data structure types are defined
-  !      18-Nov-2010 J. de Kloe updated IODD referencing in comments
-  !                             and make some integer conversions explicit
+  !  Modifications:
+  !  15-Sep-2005 D. Tan,    Fixed length for reference pulse allocation.
+  !  25-Okt-2005 J. de Kloe, corrected end label for L1B_Meas_ADS_type,
+  !                          removed some memory leaks, 
+  !                          repaired error handling
+  !  10-Jan-2006 J. de Kloe new DateTime type
+  !  21-Feb-2006 P. Poli    Upgraded to DLR IODD L1B-IODD.231105
+  !  28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
+  !  12-May-2006 D. Tan     Null use of ParKind1 module
+  !  03-Nov-2006 P. Poli    upgrade to L1BP v1.04 ;
+  !                         moved and cleaned-up reading part
+  !  30-Nov-2006 D. Tan     Type change IntAs to IntAus for Mie 
+  !                         spectrometer counts
+  !  03-Jan-2008 J. de Kloe added nullify statements to make the code
+  !                         more robust
+  !  16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !  23-Jul-2010 J. de Kloe completely rewritten, added Write, AsciiWrite
+  !                         and GetByteSize routines, and reordered all
+  !                         subroutines to match the order in which the 
+  !                         data structure types are defined
+  !  18-Nov-2010 J. de Kloe updated IODD referencing in comments
+  !                         and make some integer conversions explicit
+  !  13-May-2011 J. de Kloe add a forgotten REALACC command
+  !  23-May-2011 J. de Kloe remove an unused PrintAll switch
+  !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
   !
   !  #]
   !  #[ Modules used
@@ -43,7 +46,7 @@ module L1B_Meas_ADS
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: &
        DateTimeType,Construct_KVT_DateTime, InitDateTime,  &
-       read_DateTime_from_bin_file, &
+       read_DateTime_from_bin_file, DateTimeMissing, &
        read_IntAus_from_bin_file, missing_indicator_IntAus, IntAus, &
        read_IntAul_from_bin_file, missing_indicator_IntAul, IntAul, &
        read_IntAl_from_bin_file,  missing_indicator_IntAl,  IntAl, &
@@ -55,7 +58,7 @@ module L1B_Meas_ADS
        write_DateTime_to_bin_file, &
        write_sparebytes_to_bin_file, read_sparebytes_from_bin_file, &
        read_Boolean_from_bin_file, write_Boolean_to_bin_file, &
-       int2txt, maxlen_DateTime_KVT, maxlen_IntAus, &
+       maxlen_DateTime_KVT, maxlen_IntAus, &
        maxlen_FAdoxy_full, maxlen_IntAl, maxlen_IntAul, &
        c_bytelen_IntAl, c_bytelen_IntAus, c_bytelen_FAdoxy, &
        c_bytelen_Bool, c_bytelen_IntAul, c_bytelen_DateTime
@@ -201,9 +204,9 @@ contains
     !  #]
   function GetByteSize_alt_bin_Mie_spectr() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
-    c_bytesize = 20_IntAl*c_bytelen_IntAus
+    c_bytesize = 20*c_bytelen_IntAus
 
     ! typical sizes
     ! memory size = 20*4 = 80 bytes
@@ -311,9 +314,9 @@ contains
     !  #]
   function GetByteSize_alt_bin_Rayl_spectr() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
-    c_bytesize = 1_IntAl*c_bytelen_FAdoxy
+    c_bytesize = c_bytelen_FAdoxy
 
     ! typical sizes
     ! memory size = 1*8 = 8 bytes
@@ -457,13 +460,13 @@ contains
     !  #[
     TYPE(mie_measurement_spectrum_type), &
                       intent(in)  :: Mie_measurement_spectrum ! input
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
-    c_bytesize = 0_IntAl
+    c_bytesize = 0
     
     if (associated(Mie_measurement_spectrum%Mie_spectra_alt_bin)) then
        c_bytesize = c_bytesize + &
-            int(size(Mie_measurement_spectrum%Mie_spectra_alt_bin),IntAl) * &
+            size(Mie_measurement_spectrum%Mie_spectra_alt_bin) * &
             GetByteSize_alt_bin_Mie_spectr()
     end if
 
@@ -517,7 +520,7 @@ contains
     ! local variables
     integer  :: r
     integer :: N_rows
-    character(len=25) :: txt1, txt2
+    character(len=30) :: txt1, txt2
 
     N_rows = N_range_gates + 1 ! include one background radiation sample
 
@@ -677,13 +680,13 @@ contains
   function GetByteSize_Meas_time_delay(time_delays) result(c_bytesize)
     !  #[
     TYPE(time_delay_type), intent(in) :: time_delays ! input
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
-    c_bytesize = 0_IntAl
+    c_bytesize = 0
     
     if (associated(time_delays%bin_layer_integration_time)) then
        c_bytesize = c_bytesize + &
-            int(size(time_delays%bin_layer_integration_time),IntAl) * &
+            size(time_delays%bin_layer_integration_time) * &
             c_bytelen_IntAl
     end if
 
@@ -740,7 +743,7 @@ contains
     ! local variables
     integer(IntAl)    :: value_IntAl
     integer           :: i, s
-    character(len=25) :: txt1, txt2
+    character(len=30) :: txt1, txt2
 
    IF (.not. associated(time_delays%bin_layer_integration_time)) THEN
        call logmsg(log_error,"ERROR in Read_measurement_time_delay(): "//&
@@ -805,27 +808,25 @@ contains
   end subroutine Init_validity_indicators
     !  #]
   subroutine Print_validity_indicators(validity_indicators, &
-                                       prefix, PrintAll, error_flag)
+                                       prefix, error_flag)
     !  #[
     TYPE(validity_indicator_type), &
                       intent(in)  :: validity_indicators ! input
     character(len=*), intent(in)  :: prefix      ! input
-    logical,          intent(in)  :: PrintAll    ! input
     integer,          intent(out) :: error_flag  ! output
 
     call AsciiWrite_validity_indicators(validity_indicators, fileunit_stdout, &
-                                        prefix, PrintAll, error_flag)
+                                        prefix, error_flag)
 
   end subroutine Print_validity_indicators
     !  #]
   subroutine AsciiWrite_validity_indicators(validity_indicators, fileunit, &
-                                            prefix, PrintAll, error_flag)
+                                            prefix, error_flag)
     !  #[
     TYPE(validity_indicator_type), &
                       intent(in)  :: validity_indicators ! input
     integer,          intent(in)  :: fileunit    ! input
     character(len=*), intent(in)  :: prefix      ! input
-    logical,          intent(in)  :: PrintAll    ! input
     integer,          intent(out) :: error_flag  ! output
 
     ! local variable
@@ -882,9 +883,9 @@ contains
     !  #]
   function GetByteSize_Val_Indicators() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
-    c_bytesize = 5_IntAl*c_bytelen_Bool
+    c_bytesize = 5*c_bytelen_Bool
 
     ! typical sizes
     ! memory size = 5*8 = 40 bytes
@@ -1102,7 +1103,11 @@ contains
     END IF
 
     ! print the date and time
-    DateTimeString = Construct_KVT_DateTime(Meas_ADS%start_of_obs_datetime)
+    if (DateTimeMissing(Meas_ADS%start_of_obs_datetime)) then
+       DateTimeString = "[missing]"
+    else
+       DateTimeString = Construct_KVT_DateTime(Meas_ADS%start_of_obs_datetime)
+    end if
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%start_of_obs_datetime   = "//trim(DateTimeString)
 
@@ -1134,6 +1139,8 @@ contains
        write(fileunit,"(a)",err=999) &
             trim(prefix)//"%Mie_reference_pulses(:) [not associated]"
     END IF
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
 
     ! Print the Rayleigh reference pulses
     IF (associated(Meas_ADS%Rayleigh_reference_pulses_A)) THEN
@@ -1167,7 +1174,7 @@ contains
           step = s-1
        END IF
 
-       DO m=1,s,s-1
+       DO m=1,s,step
           write(str_cntr,"(i2.2)",err=998) m
           call AsciiWrite_altbin_Rayl_spectrom(&
                Meas_ADS%Rayleigh_reference_pulses_B(m), fileunit, &
@@ -1179,6 +1186,8 @@ contains
        write(fileunit,"(a)",err=999) &
             trim(prefix)//"%Rayleigh_reference_pulses_B(:) [not associated]"
     END IF
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     ! Print the Mie measurement data
     IF (associated(Meas_ADS%Mie_measurement_data)) THEN
@@ -1228,7 +1237,7 @@ contains
           call AsciiWrite_validity_indicators(&
                Meas_ADS%validity_indicators(m), fileunit, &
                trim(prefix)//"%validity_indicators("//&
-               trim(adjustl(str_cntr))//")", PrintAll, error_flag)
+               trim(adjustl(str_cntr))//")", error_flag)
           if (error_flag .ne. no_error) return
        END DO
     ELSE
@@ -1253,9 +1262,9 @@ contains
   function GetByteSize_L1B_Meas_ADS(Meas_ADS) result(c_bytesize)
     !  #[
     TYPE(L1B_Meas_ADS_type), pointer :: Meas_ADS   ! input
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
-    c_bytesize = 0_IntAl
+    c_bytesize = 0
 
     IF (.not. associated(Meas_ADS)) return
     
@@ -1266,7 +1275,7 @@ contains
         
     if (associated(Meas_ADS%Mie_reference_pulses)) then
        c_bytesize = c_bytesize + &
-            int(size(Meas_ADS%Mie_reference_pulses),IntAl) * & ! 67
+            size(Meas_ADS%Mie_reference_pulses) * & ! 67
             GetByteSize_alt_bin_Mie_spectr() ! 40 (80)
     end if
 
@@ -1329,7 +1338,7 @@ contains
        return
     END IF
 
-    call logmsg(log_debug,"reading the binary Meas_ADS")
+    call logmsg(log_debug,"writing the binary Meas_ADS")
 
     ! write the 12 byte datetime field
     call write_DateTime_to_bin_file(fileunit,&
@@ -1446,7 +1455,7 @@ contains
     ! local variables
     integer(IntAul)   :: value_IntAul
     integer           :: m
-    character(len=25) :: txt1, txt2
+    character(len=30) :: txt1, txt2
 
     error_flag = no_error
 

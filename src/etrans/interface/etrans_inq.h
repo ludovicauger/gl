@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE ETRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
  & KGPTOT,KGPTOTG,KGPTOTMX,KGPTOTL,&
  & KMYMS,KESM0,KUMPP,KPOSSP,KPTRMS,KALLMS,KDIM0G,&
@@ -5,8 +6,9 @@ SUBROUTINE ETRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
  & KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,KSTA,KONL,&
  & KULTPP,KPTRLS,&
  & KPRTRW,KMYSETW,KMYSETV,KMY_REGION_NS,KMY_REGION_EW,&
- & LDSPLITLAT,&
- & PMU,PGW,PRPNM,KLEI3,KSPOLEGL,KPMS,KCPL2M,KPROCM)  
+ & LDSPLITLAT,LDLINEAR_GRID,&
+ & KSMAX,KMSMAX,KNVALUE,KMVALUE,PLEPINM,KDEF_RESOL,LDLAM,&
+ & PMU,PGW,PRPNM,KLEI3,KSPOLEGL,KPMS,KCPL2M,KCPL4M,KPROCM)  
 
 !**** *ETRANS_INQ* - Extract information from the transform package
 
@@ -21,6 +23,10 @@ SUBROUTINE ETRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !     -------------------- 
 !     KRESOL   - resolution tag for which info is required ,default is the
 !                first defined resulution (input)
+
+!                   MULTI-TRANSFORMS MANAGEMENT
+!     KDEF_RESOL - number or resolutions defined
+!     LDLAM      - .T. if the corresponding resolution is LAM, .F. if it is global
 
 !                   SPECTRAL SPACE
 !     KSPEC    - number of complex spectral coefficients on this PE
@@ -40,6 +46,11 @@ SUBROUTINE ETRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !     KALLMS   - Wave numbers for all wave-set concatenated together 
 !                to give all wave numbers in wave-set order
 !     KDIM0G   - Defines partitioning of global spectral fields among PEs
+!     KSMAX    - spectral truncation - n direction
+!     KMSMAX   - spectral truncation - m direction
+!     KNVALUE  - n value for each KSPEC2 spectral coeffient
+!     KMVALUE  - m value for each KSPEC2 spectral coeffient
+!     LDLINEAR_GRID : .TRUE. if the grid is linear
 
 !                 GRIDPOINT SPACE                  
 !     KFRSTLAT    - First latitude of each a-set in grid-point space
@@ -79,6 +90,7 @@ SUBROUTINE ETRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !     KLEI3    - First dimension of Legendre polynomials
 !     KSPOLEGL - Second dimension of Legendre polynomials
 !     KPMS     - Adress for legendre polynomial for given M (NSMAX)
+!     PLEPINM  - Eigen-values of the inverse Laplace operator
 
 !     Method.
 !     -------
@@ -96,6 +108,7 @@ SUBROUTINE ETRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Nmiri       15-Nov-2007 Phasing with TFL 32R3
 !        A.Bogatchev   16-Sep-2010 Phasing with TFL 36R4
+!        R. El Khatib 08-Aug-2012 KSMAX,KMSMAX,KNVALUE,KMVALUE,PLEPINM,LDLAM,KDEF_RESOL,LDLINEAR_GRID
 
 !     ------------------------------------------------------------------
 
@@ -144,6 +157,16 @@ INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KLEI3
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSPOLEGL 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPMS(0:) 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KCPL2M(0:) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KCPL4M(0:) 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPROCM(0:) 
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KSMAX
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KMSMAX
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KNVALUE(:)
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KMVALUE(:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT) :: PLEPINM(:)
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KDEF_RESOL
+LOGICAL           ,OPTIONAL,INTENT(OUT)   :: LDLAM
+LOGICAL           ,OPTIONAL,INTENT(OUT)   :: LDLINEAR_GRID
 
 END SUBROUTINE ETRANS_INQ
+END INTERFACE

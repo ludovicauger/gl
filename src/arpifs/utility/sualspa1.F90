@@ -39,16 +39,14 @@ SUBROUTINE SUALSPA1
 !        M. Hortal (Apr 2013): application of boundary conditions in spectral
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  ,LRUBC  
-USE YOMDIM   , ONLY : NFD2D    ,NFC2D    ,NSPEC2   ,NS2D    
-USE YOMSP    , ONLY : SPA2     ,SPD2D    ,SPSP     ,SPC2D    ,&
- & SPOR     ,SPEVELT1  
-USE YOMSPBD  , ONLY : SPA2BD, LSPBDC, SPA2CPL, SPSPBD
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, LRUBC  
+USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIMF  , ONLY : NFD2D, NFC2D, NS2D    
+USE YOMSP    , ONLY : SPA2, SPD2D, SPSP, SPC2D, SPOR, SPEVELT1  
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGRB   , ONLY : NGRBLNSP, NGRBZ, NGRBSP2
+USE YOMGRIB  , ONLY : NGRBLNSP, NGRBZ, NGRBSP2
 USE YOMSP_PTRS,ONLY : MSPTR_OR, MSPTR_SP
 
 !     ------------------------------------------------------------------

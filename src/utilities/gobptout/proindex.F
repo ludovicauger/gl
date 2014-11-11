@@ -3,8 +3,8 @@
 !       BUT.
 !      ------
 !
-! 	INITIALISATION pour LAPLACE 
-!                    
+!       INITIALISATION pour LAPLACE
+!
 !
 !       METHODE.
 !     ------------
@@ -27,17 +27,19 @@
 !        --------------
 !------------------------------------------------------------------
 !
-      IMPLICIT NONE
-!     
-       INTEGER :: KTRONC
-!        
-      INTEGER,DIMENSION(0:KTRONC)  :: IASMOG
-      INTEGER,DIMENSION(0:KTRONC)  :: ISPZERO
-      INTEGER,DIMENSION((KTRONC+1)*(KTRONC+1)) :: ISPINDXG
-      INTEGER     :: JM,INSM,I
-      INTEGER     :: JN
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
-!      
+      IMPLICIT NONE
+!
+      INTEGER(KIND=JPIM) :: KTRONC
+!
+      INTEGER(KIND=JPIM),DIMENSION(0:KTRONC)  :: IASMOG
+      INTEGER(KIND=JPIM),DIMENSION(0:KTRONC)  :: ISPZERO
+      INTEGER(KIND=JPIM),DIMENSION((KTRONC+1)*(KTRONC+1)) :: ISPINDXG
+      INTEGER(KIND=JPIM) :: JM,INSM,I
+      INTEGER(KIND=JPIM) :: JN
+!
+!
         INSM=1
         DO JM=0,KTRONC
           IASMOG(JM)=INSM
@@ -63,4 +65,4 @@
         ENDDO
 !
         RETURN
-        END
+        ENDSUBROUTINE PROINDEX

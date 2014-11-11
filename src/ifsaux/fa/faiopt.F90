@@ -1,5 +1,6 @@
+! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FAIOPT_MT                                             &
+SUBROUTINE FAIOPT_MT64                                           &
 &                     (FA,  KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU,  &
 &                      LDERFA, LDIMST, KNIMES, CDNOMC)
 USE FA_MOD, ONLY : FA_COM
@@ -44,14 +45,14 @@ IMPLICIT NONE
 !
 !
 TYPE(FA_COM) :: FA
-INTEGER (KIND=JPLIKM) KREP, KNUMER, KNIMES
+INTEGER (KIND=JPLIKB) KREP, KNUMER, KNIMES
 !
 CHARACTER CPNOMD*(*)
 PARAMETER ( CPNOMD='%%%%% FICHIER SANS NOM %%%%%' )
 !
-INTEGER (KIND=JPLIKM) IRANG, IRANGC
+INTEGER (KIND=JPLIKB) IRANG, IRANGC
 LOGICAL LDNOMM, LDERFA, LDIMST
-INTEGER (KIND=JPLIKM) IREP
+INTEGER (KIND=JPLIKB) IREP
 !
 CHARACTER CDNOMF*(*), CDSTTU*(*), CDNOMC*(*)
 !
@@ -61,7 +62,7 @@ IF (LHOOK) CALL DR_HOOK('FAIOPT_MT',0,ZHOOK_HANDLE)
 
 IREP=0
 IRANG=0
-CALL FANUMU_MT                    &
+CALL FANUMU_MT64                  &
 &               (FA, KNUMER, IRANG)
 
 IF (IRANG .EQ. 0) THEN
@@ -69,17 +70,17 @@ IF (IRANG .EQ. 0) THEN
   GOTO 1001
 ENDIF
 
-IRANGC=FA%NUCADR(IRANG)
-CDNOMC=FA%CNOMCA(IRANGC)
-LDNOMM=FA%LNOMME(IRANG)
-KNIMES=FA%NIVOMS(IRANG)
-LDERFA=FA%LERRFA(IRANG)
+IRANGC=FA%FICHIER(IRANG)%NUCADR
+CDNOMC=FA%CADRE(IRANGC)%CNOMCA
+LDNOMM=FA%FICHIER(IRANG)%LNOMME
+KNIMES=FA%FICHIER(IRANG)%NIVOMS
+LDERFA=FA%FICHIER(IRANG)%LERRFA
 CDNOMF=CPNOMD
 CDSTTU=''
 LDIMST=.FALSE.
 
 IF (LDNOMM) THEN
-  CALL LFIOPT_MT                                        &
+  CALL LFIOPT_MT64                                       &
 &                 (FA%LFI, IREP, KNUMER, LDNOMM, CDNOMF,  &
 &                  CDSTTU, LDERFA, LDIMST, KNIMES)
 
@@ -95,6 +96,33 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
+SUBROUTINE FAIOPT64                                      &
+&           (KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
+&           LDIMST, KNIMES, CDNOMC)
+USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
+&                   FA_COM_DEFAULT_INIT,  &
+&                   NEW_FA_DEFAULT
+USE LFI_PRECISION
+IMPLICIT NONE
+! Arguments
+INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
+INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN   
+LOGICAL                LDNOMM                                 !   OUT
+CHARACTER (LEN=*)      CDNOMF                                 !   OUT
+CHARACTER (LEN=*)      CDSTTU                                 !   OUT
+LOGICAL                LDERFA                                 !   OUT
+LOGICAL                LDIMST                                 !   OUT
+INTEGER (KIND=JPLIKB)  KNIMES                                 !   OUT
+CHARACTER (LEN=*)      CDNOMC                                 !   OUT
+
+IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
+
+CALL FAIOPT_MT64                                             &
+&           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
+&           LDIMST, KNIMES, CDNOMC)
+
+END SUBROUTINE
+
 SUBROUTINE FAIOPT                                        &
 &           (KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
 &           LDIMST, KNIMES, CDNOMC)
@@ -122,3 +150,46 @@ CALL FAIOPT_MT                                               &
 
 END SUBROUTINE
 
+SUBROUTINE FAIOPT_MT                                         &
+&           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
+&           LDIMST, KNIMES, CDNOMC)
+USE FA_MOD, ONLY : FA_COM
+USE LFI_PRECISION
+IMPLICIT NONE
+! Arguments
+TYPE (FA_COM)          FA                                     ! INOUT
+INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
+INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
+LOGICAL                LDNOMM                                 !   OUT
+CHARACTER (LEN=*)      CDNOMF                                 !   OUT
+CHARACTER (LEN=*)      CDSTTU                                 !   OUT
+LOGICAL                LDERFA                                 !   OUT
+LOGICAL                LDIMST                                 !   OUT
+INTEGER (KIND=JPLIKM)  KNIMES                                 !   OUT
+CHARACTER (LEN=*)      CDNOMC                                 !   OUT
+! Local integers
+INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
+INTEGER (KIND=JPLIKB)  INUMER                                 ! IN   
+INTEGER (KIND=JPLIKB)  INIMES                                 !   OUT
+! Convert arguments
+
+INUMER     = INT (    KNUMER, JPLIKB)
+
+CALL FAIOPT_MT64                                             &
+&           (FA, IREP, INUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
+&           LDIMST, INIMES, CDNOMC)
+
+KREP       = INT (      IREP, JPLIKM)
+KNIMES     = INT (    INIMES, JPLIKM)
+
+END SUBROUTINE
+
+!INTF KREP            OUT 
+!INTF KNUMER        IN    
+!INTF LDNOMM          OUT 
+!INTF CDNOMF          OUT 
+!INTF CDSTTU          OUT 
+!INTF LDERFA          OUT 
+!INTF LDIMST          OUT 
+!INTF KNIMES          OUT 
+!INTF CDNOMC          OUT 

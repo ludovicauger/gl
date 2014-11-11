@@ -105,7 +105,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "reftim.intfb.h"
 #include "thin_red_presort.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !     ------------------------------------------------------------------
@@ -457,7 +457,7 @@ OUTER_LOOP2: DO JOUT = 1, IGNUM-1
         CALL FLUSH(NULOUT)
       ENDIF
       ROBODY(ILEV,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(ILEV,MDBDSTA))
-      ROBODY(ILEV,MDBDEV1) = ZCHEV1( ROBODY(ILEV,MDBDEV1),ND1EVENT(18))
+      ROBODY(ILEV,MDBDEV1) = ZCHEV1( ROBODY(ILEV,MDBDEV1),ND1EVENT%DUPLICATE)
     ENDDO
 !*
 !           5.11  CLOSE THE LOOP OVER THE THE OBSERVATIONS
@@ -485,4 +485,7 @@ ENDIF
 7 CONTINUE
 DEALLOCATE(ZKEY )
 IF (LHOOK) CALL DR_HOOK('DUPLI_NO_SQ',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE DUPLI_NO_SQ

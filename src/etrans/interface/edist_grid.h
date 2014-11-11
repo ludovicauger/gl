@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE EDIST_GRID(PGPG,KPROMA,KFDISTG,KFROM,KRESOL,PGP)
 
 !**** *EDIST_GRID* - Distribute global gridpoint array among processors
@@ -52,3 +53,4 @@ REAL(KIND=JPRB)             , INTENT(OUT) :: PGP(:,:,:)
 !     ------------------------------------------------------------------
 
 END SUBROUTINE EDIST_GRID
+END INTERFACE

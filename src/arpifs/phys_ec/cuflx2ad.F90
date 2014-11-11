@@ -240,8 +240,8 @@ REAL(KIND=JPRB) :: Z1S, Z2S, ZALFAW, ZDENOM, ZDRFL1, ZCONS1, &
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !DIR$ VFUNCTION EXPHF
-#include "fcttre.h"
-#include "fcttread.h"
+#include "fcttre.func.h"
+#include "fcttread.func.h"
 
 !--------------------------------------------------------------------
 !*             SPECIFY CONSTANTS

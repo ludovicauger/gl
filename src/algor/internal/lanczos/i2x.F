@@ -1,16 +1,19 @@
-      CHARACTER*6 FUNCTION I2X(N)
-C
-C     .. Scalar Arguments ..
-      INTEGER                  N
-C     .. Local Scalars ..
-      INTEGER                  I, J, K
-      CHARACTER*16             XDIGIT
-C     .. Intrinsic Functions ..
-      INTRINSIC                ABS, MOD
-C     .. Data statements ..
+      FUNCTION I2X(N)
+!
+      USE PARKIND1, ONLY : JPIM
+!
+      IMPLICIT NONE
+!
+      CHARACTER(LEN=6) :: I2X
+!     .. Scalar Arguments ..
+      INTEGER(KIND=JPIM) :: N
+!     .. Local Scalars ..
+      INTEGER(KIND=JPIM) :: I, J, K
+      CHARACTER(LEN=16) :: XDIGIT
+!     .. Data statements ..
       DATA                     XDIGIT/'0123456789abcdef'/
-C     .. Executable Statements ..
-C
+!     .. Executable Statements ..
+!
       I2X(1:6) = '     0'
       I = ABS(N)
       DO 20 J = 6, 1, -1
@@ -21,4 +24,4 @@ C
          END IF
    20 CONTINUE
       RETURN
-      END
+      ENDFUNCTION I2X

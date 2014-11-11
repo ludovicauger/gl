@@ -11,9 +11,9 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
                        & batnam, batout, it_date_slot, inbslot, ndate, CenterSlots, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
-                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,&
+                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,LSCAT_REORDER,&
                        & llprint, nbsaut, ectero, nfreq_sev, nlon_grib, nlat_grib, &
-                       & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, & 
+                       & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, &
                        & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
                        & rdtdz, ncisid, ncilon, ncilat, ncirln, ncilbo, ncilet, nabso, rabso, &
                        & radians, rcoef, ratmst, ratmsp, prpaob, ncialt, ncirfl, ncistd, &
@@ -22,8 +22,8 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, naeolus_variable, &
                        & naeolus_spectrometer, naeolus_tripod_corr, &
                        & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
-                       & NbTempMaxLevels,TempSondOrTraj,LMFBUFR, &
-                       & LPERTOBS, NMEMBER
+                       & NbTempMaxLevels,TempSondOrTraj, &
+                       & LPERTOBS, NMEMBER, SATMINALTI
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATT, &
                        & NSCAT3SQ, NSCAT6SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -84,7 +84,7 @@ SUBROUTINE bator_initloc
   REAL(KIND=JPRB)     :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM)  :: xx, iretalloc
 
-#include "bator_namelist.h"
+#include "bator_namelist.nam.h"
 
 !#include "posnam.intfb.h"
 #include "sucmad1.intfb.h"
@@ -173,6 +173,9 @@ SUBROUTINE bator_initloc
 ! niveaux paob
   PRPAOB(1:3)=(/ 99000._JPRB, 96500._JPRB, 93500._JPRB /)
 
+! altitude minimale pour un satellite (m)
+  SATMINALTI = 90000._JPRB
+
 ! init pointeurs fichier oulan
   NCILET   =   12 + 3 ! longueur partie fixe entete obs (nb valeurs) + lamflag
   NCILBO   =    5  ! longueur d'un wagon (nb valeurs)
@@ -242,7 +245,7 @@ SUBROUTINE bator_initloc
 
   ECTERO(:,:,:,:) = RABSO
   Z_VAL=8.0_JPRB * RG
-! ECTERO(iotp, istp, ivnm, niveau)   istp=1,2 pour synop   1 à 5 pour satob  cf ecrerrstat
+! ECTERO(iotp, istp, ivnm, niveau)   istp=1,2 pour synop   1 ï¿½ 5 pour satob  cf ecrerrstat
 ! SYNOP : variables initialisees 1, 11, 39, 41, 42, 58, 80, 92 - non init. 7, 91
   ECTERO(NSYNOP,:,1,1)=Z_VAL                                         ! geopotentiel    itsp=1 ou 2 (ship)
   ECTERO(NSYNOP,:,39,1)=1.4_JPRB                                     ! temperatures    itsp=1 ou 2 (ship)
@@ -399,6 +402,7 @@ SUBROUTINE bator_initloc
   ZSAMPL_RADAR=5000.
 
   LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
+  LSCAT_REORDER(:)=.FALSE.
   ASCAT_XYGRID=25000._JPRB
 
   INbTypeObs       = 100   ! nombre de blocs de donnees contenus dans param.cfg par defaut
@@ -430,11 +434,7 @@ SUBROUTINE bator_initloc
     TS_SSMI(xx)%t_satsid    = SATOBSSID(-9,.TRUE.) 
     TS_SSMI(xx)%t_surf      = SATOBSSURF(.FALSE.,.TRUE.) 
     TS_HIRS(xx)%t_select    = SATOBSSEL(1,1,-9,-9,.TRUE.,19,-9,.TRUE.) 
-    IF(LMFBUFR) THEN
-       TS_IASI(xx)%t_select  =  SATOBSSEL(0,0,-9,-9,.TRUE.,314,-9,.TRUE.) 
-    ELSE
-       TS_IASI(xx)%t_select  =  SATOBSSEL(0,0,-9,-9,.TRUE.,366,-9,.TRUE.)
-    ENDIF
+    TS_IASI(xx)%t_select    = SATOBSSEL(0,0,-9,-9,.TRUE.,314,-9,.TRUE.) 
     TS_CRIS(xx)%t_select    = SATOBSSEL(0,0,-9,-9,.TRUE.,331,-9,.TRUE.)
     TS_AIRS(xx)%t_select    = SATOBSSEL(2,1,-9,-9,.FALSE.,324,-9,.TRUE.) 
     TS_GEOWIND(xx)%t_select = SATOBSWIND('TBD',0,.FALSE.,-9,-9,.TRUE.)
@@ -553,8 +553,6 @@ SUBROUTINE bator_initloc
   TS_IASI(4)%t_select%TabFov(1:15) = (/ 1,9,17,25,33,41,49,57,65,73,81,89,97,105,113 /)
   TS_IASI(4)%t_select%TabFovInterlace(1:15) = (/ 5,13,21,29,37,45,53,61,69,77,85,93,101,109,117 /)
   TS_IASI(3)%t_select%ChannelsList(:) = -1
-  TS_IASI(3)%t_select%TabFov(1:15) = (/ 1,9,17,25,33,41,49,57,65,73,81,89,97,105,113 /)
-  TS_IASI(3)%t_select%TabFovInterlace(1:15) = (/ 5,13,21,29,37,45,53,61,69,77,85,93,101,109,117 /)
 
 ! ----->> actual (38t1) default values for CRIS selection structure (ECMWF & MF)
   TS_CRIS(224)%t_select%ChannelsList(1:331) = (/    1,    3,    5,    7,    9,   11,   13,   15,   17,   19, &
@@ -677,6 +675,10 @@ SUBROUTINE bator_initloc
   LPERTOBS=.FALSE.
   NMEMBER=0
 
+! Initialisation des variables de perturbation des observations
+  LPERTOBS=.FALSE.
+  NMEMBER=0
+
   OPEN (BATNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
   READ (BATNAM,NADIRS,ERR=902,END=903)
 901 CONTINUE
@@ -779,7 +781,7 @@ SUBROUTINE bator_initloc
 
   WRITE(BATOUT,'(''ZSAMPL_RADAR = '',F14.5)') ZSAMPL_RADAR
   WRITE(BATOUT,'("NbTempMaxLevels = ", I5)') NbTempMaxLevels
-  WRITE(BATOUT, '("TempSondOrTraj = ", L)') TempSondOrTraj
+  WRITE(BATOUT, '("TempSondOrTraj = ", L8)') TempSondOrTraj
 
   IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',1,ZHOOK_HANDLE)
   RETURN
@@ -900,8 +902,8 @@ SUBROUTINE bator_initdate
 !  D. Puech   CNRM/GMAP/AAD    03/2005
 !       initialisation des dates
 !  F. Guillaume : fichier ficdate obligatoire
-!                 rajout de la différence de temps du centre
-!                 du slot / début du slot en secondes
+!                 rajout de la diffï¿½rence de temps du centre
+!                 du slot / dï¿½but du slot en secondes
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM) :: j, iret
@@ -1004,15 +1006,23 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('airs')
         knbw   = 324
         kilsup =  11
+        kilw   =  7
       CASE ('aqua', 'amsua')
         knbw   = 15
         kilsup = 10
+        kilw   =  7
+      CASE ('saphir')
+        knbw   =  6
+        kilsup = 10
+        kilw   =  7
       CASE ('amsub')
         knbw   =  5
         kilsup = 10
+        kilw   =  7
       CASE ('atms')
         knbw   =  TS_ATMS(-1)%t_select%nbchannels
         kilsup =  10
+        kilw   =  7
       CASE ('ascat') ! Scatts together because same writtings
         knbw   =  9
         kilw   = 17
@@ -1024,18 +1034,20 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('qscat')
         knbw   = 16
         kilsup =  5
-      CASE ('kuscat','oscat') !Oscat will be removed in 39t1
+      CASE ('kuscat','oscat')
         knbw   = 16
         kilsup =  5
       CASE ('hirs')
         knbw   = 19
         kilsup = 10
+        kilw   =  7
       CASE ('geowind')
         knbw   = 2
         kilsup = 14
       CASE ('sev')
         knbw   = TS_SEVIRI(-1)%t_select%nbchannels
         kilsup = 9
+        kilw   = 7
       CASE ('gpsro') ! Allow for a maximum of 'NbMaxLevels' levels per profile.
         knbw   =   1
         kilw   =   9
@@ -1044,9 +1056,11 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('ssmi')
         knbw   =  7
         kilsup = 10
+        kilw   =  7
       CASE ('ssmis')
         knbw   = 24
         kilsup = 10
+        kilw   =  7
       CASE ('radarv')
         knbw   =      3
         kilw   =     12
@@ -1055,15 +1069,17 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('iasi','iasi2')
         knbw   =  TS_IASI(-1)%t_select%nbchannels 
         kilsup =  12
+        kilw   =  7
       CASE ('cris')
         knbw   =  TS_CRIS(-1)%t_select%nbchannels
         kilsup =  12
+        kilw   =  7
       CASE ('aeolus') !TOCH
         kcoobs = naeolus_hdrperbrc
         knbw   = naeolus_variable !* kcoobs !TOCH
         kilsup = 3
       CASE ('synop')
-        knbw = 9
+        knbw = 13
         kilsup = 1
       CASE ('buoyomm')
         knbw = 6
@@ -1114,9 +1130,11 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('sev')
         knbw   =  8
         kilsup = 12
+        kilw   =  7
       CASE ('sevb')
         knbw   =  8
         kilsup = 12
+        kilw   =  7
       CASE DEFAULT
         WRITE(cl_error,'("Fichier REFDATA incorrect : type ",A16," inconnu.")') kctype
         CALL Abor1(TRIM(cl_error))

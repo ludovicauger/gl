@@ -4,39 +4,39 @@ subroutine cin_cape(klev,pt,pqv,pp,pcin,pcape,klc,klfc,klnb,kcloud,pthetae_top,p
 ! --------------------------------------------------------------
 ! Subject:
 ! Method:
-!	Ascents will be computed starting from each level of the input profile.
-!	The parcel is raised from its level of origin LO to the level of condensation LC,
-!	then to its level of free convection LFC (the parcel becomes buoyant),
-!	then to the level of neutral buoyancy LNB, where the the parcel becomes unbuoyant.
-!	All computations are done without any entrainment of environmental air.
+!   Ascents will be computed starting from each level of the input profile.
+!   The parcel is raised from its level of origin LO to the level of condensation LC,
+!   then to its level of free convection LFC (the parcel becomes buoyant),
+!   then to the level of neutral buoyancy LNB, where the the parcel becomes unbuoyant.
+!   All computations are done without any entrainment of environmental air.
 ! Externals:
 ! Auteur/author:   2000-09, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! In input: 
-!	klev: number of levels.
-!	pt: temperature (K).
-!	pqv: specific humidity (no dim).
-!	pp: pressure (Pa).
+! In input:
+!   klev: number of levels.
+!   pt: temperature (K).
+!   pqv: specific humidity (no dim).
+!   pp: pressure (Pa).
 ! WARNING: pressure values are supposed to icrease from pp(1) to pp(klev).
 ! In output:
-!	pcin (J/kg): CIN, Convection INhibition,
-!	       massic energy to raise the parcel from 
-!	       LO to LC then to LFC (see above).
-!	       Only negative terms are cumulated.
-!	pcape (J/kg): CAPE, Convection Available Potential Energy,
-!	       massic energy  provided by the raise of the parcel
-!	       from LFC to LNB (see above).
-!	       Only positive terms are cumulated.
-!	klc(jlev) LC of the parcel raised from jlev.
-!	klfc(jlev) LFC of the parcel raised from jlev.
-!	klnb(jlev) LNB of the parcel raised from jlev.
-!	kcloud: 1 if convective cloud at this level,
-!	        2 if "near saturation" cloud at this level,
-!	        0 if no cloud at this level.
-!	        If both convective and "near saturation" are present, the ouput is 1.
-!	pthetae_top (K): array receiving the potential temperature of the parcel raised up to the LNB.
-!	pprec (kg/m2): precipitations cumulated over all ascents.
+!   pcin (J/kg): CIN, Convection INhibition,
+!          massic energy to raise the parcel from
+!          LO to LC then to LFC (see above).
+!          Only negative terms are cumulated.
+!   pcape (J/kg): CAPE, Convection Available Potential Energy,
+!          massic energy  provided by the raise of the parcel
+!          from LFC to LNB (see above).
+!          Only positive terms are cumulated.
+!   klc(jlev) LC of the parcel raised from jlev.
+!   klfc(jlev) LFC of the parcel raised from jlev.
+!   klnb(jlev) LNB of the parcel raised from jlev.
+!   kcloud: 1 if convective cloud at this level,
+!           2 if "near saturation" cloud at this level,
+!           0 if no cloud at this level.
+!           If both convective and "near saturation" are present, the ouput is 1.
+!   pthetae_top (K): array receiving the potential temperature of the parcel raised up to the LNB.
+!   pprec (kg/m2): precipitations cumulated over all ascents.
 ! --------------------------------------------------------------
 !
 USE PARKIND1  ,ONLY : JPIM ,JPRB
@@ -111,373 +111,373 @@ pprec=0._JPRB
 !-------------------------------------------------
 !
 do jlev1=klev,1,-1
-	!
-	!-------------------------------------------------
-	! ipos: 
-	!	0 if parcel between LO and LC.
-	!	1 if parcel between LC and LFC.
-	!	2 if parcel between LFC and LNB.
-	!	3 if parcel between LNB and top of profile.
-	!-------------------------------------------------
-	!
-	ipos=0 
-	!
-	!-------------------------------------------------
-	! For each LO, one will raise the parcel up to the top.
-	!-------------------------------------------------
-	!
-	zt=pt(jlev1)
-	zqv=pqv(jlev1)
-	if(zqv/qs(zt,pp(jlev1)) > 0.9) then
-		!
-		!-------------------------------------------------
-		! "Near saturation" cloud.
-		!-------------------------------------------------
-		!
-		if(kcloud(jlev1) == 0) kcloud(jlev1)=2
-	endif
-	zprec=0._JPRB
-	zql=0._JPRB
-	zqi=0._JPRB
-	do jlev=jlev1,2,-1
-		!
-		!-------------------------------------------------
-		! Saturation specific humidity.
-		!-------------------------------------------------
-		!
-		zqs=qs(zt,pp(jlev))
-		!
-		!-------------------------------------------------
-		! Pressure and saturation.
-		!-------------------------------------------------
-		!
-		zpress=pp(jlev)
-		llsat=zqv > 0.99*zqs ! true if saturated parcel.
-		!
-		!-------------------------------------------------
-		! The parcel buoyancy is computed from the ratio
-		! between density of the parcel (which is a mixture of dry air, water vapour zqv
-		! and condensates zqc) and density of the environmental air.
-		! Note that zqc is zql+zqi and thus will be 0. if zretained=0.,
-		! i.e. if liquid and ice sustents are supposed to precipitate instantaneously.
-		!-------------------------------------------------
-		!
-		zqc=zql+zqi
-		zbuoy=(trho(zt,zqv,zqc)/tv(pt(jlev),pqv(jlev))-1._JPRB)*r_hum(pqv(jlev))*pt(jlev)
-		llbuoy=zbuoy >= 0._JPRB ! true if buoyant parcel.
-		!
-		!-------------------------------------------------
-		! CIN and CAPE integrals.
-		!-------------------------------------------------
-		!
-		if(jlev < jlev1) then
-			zdlog=log(pp(jlev+1)/pp(jlev))
-			zrt=0.5_JPRB*(zbuoy+zbuoy_prec)*zdlog
-			!zrt=0.5_JPRB*(zbuoy+zbuoy_prec)*(pp(jlev+1)-pp(jlev))/(0.5_JPRB*(pp(jlev)+pp(jlev+1)))
-			if(zrt > 0._JPRB) then
-				!
-				!-------------------------------------------------
-				! Cumulate CAPE if positive contribution.
-				!-------------------------------------------------
-				!
-				pcape(jlev1)=pcape(jlev1)+zrt
-			else
-				!
-				!-------------------------------------------------
-				! Cumulate CIN if negative contribution and below LFC.
-				!-------------------------------------------------
-				!
-				if(ipos <= 1) pcin(jlev1)=pcin(jlev1)+zrt
-			endif
-		endif
-		zbuoy_prec=zbuoy
-		if(lldebug .and. jlev1 == klev) then
-			!
-			!-------------------------------------------------
-			! Saturation and CAPE profiles.
-			!-------------------------------------------------
-			!
-			write(77,fmt='(3i3,5(a,g9.3),a,i3,2(a,l3),2(a,g9.3))') &
-			& jlev1,jlev,klev-jlev+1,' zqv=',zqv,' zqs=',zqs,' zt=',zt-rtt &
-			& ,' pt=',pt(jlev)-rtt,' pp=',pp(jlev)/100.,' ipos=',ipos,' sat=',llsat,' buoy=',llbuoy &
-			&,' pcin=',pcin(jlev1),' pcape=',pcape(jlev1)
-			!
-			!-------------------------------------------------
-			! Theta, thetaV and thetaVL profiles.
-			!-------------------------------------------------
-			!
-			write(78,fmt='(1(a,i2.2),5(a,g10.4),2(a,l3),9(a,g10.4))') &
-			& 'niv=',jlev,' theta = ',theta(pp(jlev),zt),' thetaV = ',thetav(pp(jlev),zt,zqv) &
-			& ,' thetaVL = ',thetavl(pp(jlev),zt,zqv,zqc)
-			!
-			!-------------------------------------------------
-			! Theta, thetaV and thetaVL profiles.
-			!-------------------------------------------------
-			!
-			write(79,fmt='(9g16.7)') theta(pp(jlev),zt),-real(jlev)
-			write(80,fmt='(9g16.7)') thetav(pp(jlev),zt,zqv),-real(jlev)
-			write(81,fmt='(9g16.7)') thetal_KE(pp(jlev),zt,zqv,zqc),-real(jlev)
-			write(82,fmt='(9g16.7)') thetavl(pp(jlev),zt,zqv,zqc),-real(jlev)
-			!
-			!-------------------------------------------------
-			! qv and qc=ql+qi profiles.
-			!-------------------------------------------------
-			!
-			write(83,fmt='(9g16.7)') zqv,-real(jlev)
-			write(84,fmt='(9g16.7)') zqc,-real(jlev)
-		endif
-		!
-		!-------------------------------------------------
-		! Check-up transitions between LC, LFC and LNB.
-		!-------------------------------------------------
-		!
-		if(llsat) then	
-			!
-			!-------------------------------------------------
-			! Saturated parcel.
-			!-------------------------------------------------
-			!
-			if(llbuoy) then
-				!
-				!-------------------------------------------------
-				! Buoyant parcel.
-				!-------------------------------------------------
-				!
-				if(ipos == 0) then
-					!
-					!-------------------------------------------------
-					! While raising to LC, one has found both LC and LFC!...
-					!-------------------------------------------------
-					!
-					ipos=2
-					klc(jlev1)=jlev
-					klfc(jlev1)=jlev
-				elseif(ipos == 1) then
-					!
-					!-------------------------------------------------
-					! While raising to LFC, one has found LFC.
-					!-------------------------------------------------
-					!
-					ipos=2
-					klfc(jlev1)=jlev
-				elseif(ipos == 2) then
-					!
-					!-------------------------------------------------
-					! While raising to LNB, one has to go on raising.
-					!-------------------------------------------------
-					!
-				else
-					print*,'cin_cape/ERROR: unexpected ipos!...'
-					stop 'call abort'
-				endif
-			else
-				!
-				!-------------------------------------------------
-				! Unbuoyant parcel.
-				!-------------------------------------------------
-				!
-				if(ipos == 0) then
-					!
-					!-------------------------------------------------
-					! While raising to LC, one has found LC.
-					!-------------------------------------------------
-					!
-					ipos=1
-					klc(jlev1)=jlev
-				elseif(ipos == 1) then
-					!
-					!-------------------------------------------------
-					! While raising to LFC, one has to go on raising.
-					!-------------------------------------------------
-					!
-				elseif(ipos == 2) then
-					!
-					!-------------------------------------------------
-					! While raising to LNB, one has found LNB.
-					! Raising from jlev1 can be stopped here.
-					!-------------------------------------------------
-					!
-					ipos=3
-					klnb(jlev1)=jlev
-					exit
-				else
-					print*,'cin_cape/ERROR: unexpected ipos!...'
-					stop 'call abort'
-				endif
-			endif
-		else
-			!
-			!-------------------------------------------------
-			! Unsaturated parcel.
-			!-------------------------------------------------
-			!
-			if(llbuoy) then
-				!
-				!-------------------------------------------------
-				! Buoyant parcel.
-				!-------------------------------------------------
-				!
-				if(ipos == 0) then
-					!
-					!-------------------------------------------------
-					! While raising to LC, one has to go on raising.
-					!-------------------------------------------------
-					!
-				elseif(ipos == 1) then
-					!
-					!-------------------------------------------------
-					! The parcel is unsaturated and buoyant, above LC.
-					! Thus another LC point exists above.
-					! One restarts the search for LC.
-					!-------------------------------------------------
-					!
-					ipos=0
-				elseif(ipos == 2) then
-					!
-					!-------------------------------------------------
-					! Go on raising to LNB (ipos=2).
-					!-------------------------------------------------
-					!
-				else
-					print*,'cin_cape/ERROR: unexpected ipos!...'
-					stop 'call abort'
-				endif
-			else
-				!
-				!-------------------------------------------------
-				! Unbuoyant parcel.
-				!-------------------------------------------------
-				!
-				if(ipos == 0) then
-					!
-					!-------------------------------------------------
-					! Go on raising to LC (ipos=0).
-					!-------------------------------------------------
-					!
-				elseif(ipos == 1) then
-					!
-					!-------------------------------------------------
-					! Go on raising to LFC (ipos=1).
-					!-------------------------------------------------
-					!
-				elseif(ipos == 2) then
-					!
-					!-------------------------------------------------
-					! While raising to LNB, one has found LNB.
-					! Raising from jlev1 can be stopped here.
-					!-------------------------------------------------
-					!
-					ipos=3
-					klnb(jlev1)=jlev
-					exit
-				else
-					print*,'cin_cape/ERROR: unexpected ipos!...'
-					stop 'call abort'
-				endif
-			endif
-		endif
-		if(llsat) then
-			!
-			!-------------------------------------------------
-			! If the parcel is supersaturated, supersaturation is removed.
-			! This is done trough an isobaric transformation from (zt,zqv) to (zt1,zqv1).
-			!-------------------------------------------------
-			!
-			call evol_ad_hum_isobare(zt,zqv,pp(jlev),zt1,zqv1)
-			zadd=zretained*(zqv-zqv1)
-			if(zt1 >= rtt) then
-				zql=zql+zadd
-			else
-				zqi=zqi+zadd
-			endif
-			!
-			!-------------------------------------------------
-			! Moist adiabatic ascent.
-			! Transformation from (zt1,zqv1) to (zt2,zqv2).
-			!-------------------------------------------------
-			!
-			zt2=t_evol_ad_hum(zt1,pp(jlev),pp(jlev-1))
-			zqv2=qs(zt2,pp(jlev-1))
-			if(zqv1 > zqv2) then
-				zadd=zretained*(zqv1-zqv2)
-				if(zt2 >= rtt) then
-					zql=zql+zadd
-				else
-					zqi=zqi+zadd
-				endif
-			endif
-			!
-			!-------------------------------------------------
-			! Cumulate precipitations from ascent started at jlev1.
-			!-------------------------------------------------
-			!
-			zprec=zprec+(zqv-zqv2)*(pp(jlev)-pp(jlev-1))/rg
-			if(zqv < zqv2) then
-				print*,'cin_cape/ERROR: negative precipitations!... ' &
-				& ,zprec,zqv,zqv2,pp(jlev),pp(jlev-1)
-				stop 'call abort'
-			endif
-			!
-			!-------------------------------------------------
-			! Update parcel state.
-			!-------------------------------------------------
-			!
-			zt=zt2
-			zqv=zqv2
-		else
-			!
-			!-------------------------------------------------
-			! Dry adiabatic ascent.
-			!-------------------------------------------------
-			!
-			zt=t_evol_ad_seche(zt,zqv,pp(jlev),pp(jlev-1))
-		endif
-	enddo
-	if(lldebug .and. jlev1 == klev) print*,'Final ql=',zql,', final qi=',zqi
-	!
-	!-------------------------------------------------
-	! If CAPE is 0, CIN is put also to 0, in order
-	! not to saturate the graphics with very negatice CINs
-	! where anyway no convection is to be expected.
-	!-------------------------------------------------
-	!
-	!if(pcape(jlev1) == 0._JPRB) pcin(jlev1) = 0._JPRB
-	!
-	!-------------------------------------------------
-	! If some CAPE exists, al levels from LC to LNB are cloudy ones.
-	!-------------------------------------------------
-	!
-	if(pcape(jlev1) /= 0._JPRB) then
-		if(klc(jlev1) == 0 .or. klnb(jlev1) == 0) then
-			!
-			!-------------------------------------------------
-			! Buoyancy in dry air. No cloud.
-			!-------------------------------------------------
-			!
-		else
-			!
-			!-------------------------------------------------
-			! Usual case, for which buoyancy appeared
-			! at LFC, i.e. AFTER saturation.
-			!-------------------------------------------------
-			!
-			if(lldebug) print*,'Parcel raised from level ',jlev1,': LNB at ',klnb(jlev1),', LC at ',klc(jlev1)
-			do jlev=klnb(jlev1),klc(jlev1)
-				kcloud(jlev)=1
-			enddo
-			pprec=pprec+zprec
-		endif
-	endif
-	!
-	!-------------------------------------------------
-	! Compute potential temperature at LNB.
-	!-------------------------------------------------
-	!
-	if(ipos == 3) then
-		pthetae_top(jlev1)=theta(zpress,zt)
-	else
-		pthetae_top(jlev1)=theta(pp(jlev1),pt(jlev1))
-	endif
+    !
+    !-------------------------------------------------
+    ! ipos:
+    !   0 if parcel between LO and LC.
+    !   1 if parcel between LC and LFC.
+    !   2 if parcel between LFC and LNB.
+    !   3 if parcel between LNB and top of profile.
+    !-------------------------------------------------
+    !
+    ipos=0
+    !
+    !-------------------------------------------------
+    ! For each LO, one will raise the parcel up to the top.
+    !-------------------------------------------------
+    !
+    zt=pt(jlev1)
+    zqv=pqv(jlev1)
+    if(zqv/qs(zt,pp(jlev1)) > 0.9) then
+        !
+        !-------------------------------------------------
+        ! "Near saturation" cloud.
+        !-------------------------------------------------
+        !
+        if(kcloud(jlev1) == 0) kcloud(jlev1)=2
+    endif
+    zprec=0._JPRB
+    zql=0._JPRB
+    zqi=0._JPRB
+    do jlev=jlev1,2,-1
+        !
+        !-------------------------------------------------
+        ! Saturation specific humidity.
+        !-------------------------------------------------
+        !
+        zqs=qs(zt,pp(jlev))
+        !
+        !-------------------------------------------------
+        ! Pressure and saturation.
+        !-------------------------------------------------
+        !
+        zpress=pp(jlev)
+        llsat=zqv > 0.99*zqs ! true if saturated parcel.
+        !
+        !-------------------------------------------------
+        ! The parcel buoyancy is computed from the ratio
+        ! between density of the parcel (which is a mixture of dry air, water vapour zqv
+        ! and condensates zqc) and density of the environmental air.
+        ! Note that zqc is zql+zqi and thus will be 0. if zretained=0.,
+        ! i.e. if liquid and ice sustents are supposed to precipitate instantaneously.
+        !-------------------------------------------------
+        !
+        zqc=zql+zqi
+        zbuoy=(trho(zt,zqv,zqc)/tv(pt(jlev),pqv(jlev))-1._JPRB)*r_hum(pqv(jlev))*pt(jlev)
+        llbuoy=zbuoy >= 0._JPRB ! true if buoyant parcel.
+        !
+        !-------------------------------------------------
+        ! CIN and CAPE integrals.
+        !-------------------------------------------------
+        !
+        if(jlev < jlev1) then
+            zdlog=log(pp(jlev+1)/pp(jlev))
+            zrt=0.5_JPRB*(zbuoy+zbuoy_prec)*zdlog
+            !zrt=0.5_JPRB*(zbuoy+zbuoy_prec)*(pp(jlev+1)-pp(jlev))/(0.5_JPRB*(pp(jlev)+pp(jlev+1)))
+            if(zrt > 0._JPRB) then
+                !
+                !-------------------------------------------------
+                ! Cumulate CAPE if positive contribution.
+                !-------------------------------------------------
+                !
+                pcape(jlev1)=pcape(jlev1)+zrt
+            else
+                !
+                !-------------------------------------------------
+                ! Cumulate CIN if negative contribution and below LFC.
+                !-------------------------------------------------
+                !
+                if(ipos <= 1) pcin(jlev1)=pcin(jlev1)+zrt
+            endif
+        endif
+        zbuoy_prec=zbuoy
+        if(lldebug .and. jlev1 == klev) then
+            !
+            !-------------------------------------------------
+            ! Saturation and CAPE profiles.
+            !-------------------------------------------------
+            !
+            write(77,fmt='(3i3,5(a,g9.3),a,i3,2(a,l3),2(a,g9.3))') &
+            & jlev1,jlev,klev-jlev+1,' zqv=',zqv,' zqs=',zqs,' zt=',zt-rtt &
+            & ,' pt=',pt(jlev)-rtt,' pp=',pp(jlev)/100.,' ipos=',ipos,' sat=',llsat,' buoy=',llbuoy &
+            &,' pcin=',pcin(jlev1),' pcape=',pcape(jlev1)
+            !
+            !-------------------------------------------------
+            ! Theta, thetaV and thetaVL profiles.
+            !-------------------------------------------------
+            !
+            write(78,fmt='(1(a,i2.2),5(a,g10.4),2(a,l3),9(a,g10.4))') &
+            & 'niv=',jlev,' theta = ',theta(pp(jlev),zt),' thetaV = ',thetav(pp(jlev),zt,zqv) &
+            & ,' thetaVL = ',thetavl(pp(jlev),zt,zqv,zqc)
+            !
+            !-------------------------------------------------
+            ! Theta, thetaV and thetaVL profiles.
+            !-------------------------------------------------
+            !
+            write(79,fmt='(9g16.7)') theta(pp(jlev),zt),-real(jlev)
+            write(80,fmt='(9g16.7)') thetav(pp(jlev),zt,zqv),-real(jlev)
+            write(81,fmt='(9g16.7)') thetal_KE(pp(jlev),zt,zqv,zqc),-real(jlev)
+            write(82,fmt='(9g16.7)') thetavl(pp(jlev),zt,zqv,zqc),-real(jlev)
+            !
+            !-------------------------------------------------
+            ! qv and qc=ql+qi profiles.
+            !-------------------------------------------------
+            !
+            write(83,fmt='(9g16.7)') zqv,-real(jlev)
+            write(84,fmt='(9g16.7)') zqc,-real(jlev)
+        endif
+        !
+        !-------------------------------------------------
+        ! Check-up transitions between LC, LFC and LNB.
+        !-------------------------------------------------
+        !
+        if(llsat) then
+            !
+            !-------------------------------------------------
+            ! Saturated parcel.
+            !-------------------------------------------------
+            !
+            if(llbuoy) then
+                !
+                !-------------------------------------------------
+                ! Buoyant parcel.
+                !-------------------------------------------------
+                !
+                if(ipos == 0) then
+                    !
+                    !-------------------------------------------------
+                    ! While raising to LC, one has found both LC and LFC!...
+                    !-------------------------------------------------
+                    !
+                    ipos=2
+                    klc(jlev1)=jlev
+                    klfc(jlev1)=jlev
+                elseif(ipos == 1) then
+                    !
+                    !-------------------------------------------------
+                    ! While raising to LFC, one has found LFC.
+                    !-------------------------------------------------
+                    !
+                    ipos=2
+                    klfc(jlev1)=jlev
+                elseif(ipos == 2) then
+                    !
+                    !-------------------------------------------------
+                    ! While raising to LNB, one has to go on raising.
+                    !-------------------------------------------------
+                    !
+                else
+                    print*,'cin_cape/ERROR: unexpected ipos!...'
+                    stop 'call abort'
+                endif
+            else
+                !
+                !-------------------------------------------------
+                ! Unbuoyant parcel.
+                !-------------------------------------------------
+                !
+                if(ipos == 0) then
+                    !
+                    !-------------------------------------------------
+                    ! While raising to LC, one has found LC.
+                    !-------------------------------------------------
+                    !
+                    ipos=1
+                    klc(jlev1)=jlev
+                elseif(ipos == 1) then
+                    !
+                    !-------------------------------------------------
+                    ! While raising to LFC, one has to go on raising.
+                    !-------------------------------------------------
+                    !
+                elseif(ipos == 2) then
+                    !
+                    !-------------------------------------------------
+                    ! While raising to LNB, one has found LNB.
+                    ! Raising from jlev1 can be stopped here.
+                    !-------------------------------------------------
+                    !
+                    ipos=3
+                    klnb(jlev1)=jlev
+                    exit
+                else
+                    print*,'cin_cape/ERROR: unexpected ipos!...'
+                    stop 'call abort'
+                endif
+            endif
+        else
+            !
+            !-------------------------------------------------
+            ! Unsaturated parcel.
+            !-------------------------------------------------
+            !
+            if(llbuoy) then
+                !
+                !-------------------------------------------------
+                ! Buoyant parcel.
+                !-------------------------------------------------
+                !
+                if(ipos == 0) then
+                    !
+                    !-------------------------------------------------
+                    ! While raising to LC, one has to go on raising.
+                    !-------------------------------------------------
+                    !
+                elseif(ipos == 1) then
+                    !
+                    !-------------------------------------------------
+                    ! The parcel is unsaturated and buoyant, above LC.
+                    ! Thus another LC point exists above.
+                    ! One restarts the search for LC.
+                    !-------------------------------------------------
+                    !
+                    ipos=0
+                elseif(ipos == 2) then
+                    !
+                    !-------------------------------------------------
+                    ! Go on raising to LNB (ipos=2).
+                    !-------------------------------------------------
+                    !
+                else
+                    print*,'cin_cape/ERROR: unexpected ipos!...'
+                    stop 'call abort'
+                endif
+            else
+                !
+                !-------------------------------------------------
+                ! Unbuoyant parcel.
+                !-------------------------------------------------
+                !
+                if(ipos == 0) then
+                    !
+                    !-------------------------------------------------
+                    ! Go on raising to LC (ipos=0).
+                    !-------------------------------------------------
+                    !
+                elseif(ipos == 1) then
+                    !
+                    !-------------------------------------------------
+                    ! Go on raising to LFC (ipos=1).
+                    !-------------------------------------------------
+                    !
+                elseif(ipos == 2) then
+                    !
+                    !-------------------------------------------------
+                    ! While raising to LNB, one has found LNB.
+                    ! Raising from jlev1 can be stopped here.
+                    !-------------------------------------------------
+                    !
+                    ipos=3
+                    klnb(jlev1)=jlev
+                    exit
+                else
+                    print*,'cin_cape/ERROR: unexpected ipos!...'
+                    stop 'call abort'
+                endif
+            endif
+        endif
+        if(llsat) then
+            !
+            !-------------------------------------------------
+            ! If the parcel is supersaturated, supersaturation is removed.
+            ! This is done trough an isobaric transformation from (zt,zqv) to (zt1,zqv1).
+            !-------------------------------------------------
+            !
+            call evol_ad_hum_isobare(zt,zqv,pp(jlev),zt1,zqv1)
+            zadd=zretained*(zqv-zqv1)
+            if(zt1 >= rtt) then
+                zql=zql+zadd
+            else
+                zqi=zqi+zadd
+            endif
+            !
+            !-------------------------------------------------
+            ! Moist adiabatic ascent.
+            ! Transformation from (zt1,zqv1) to (zt2,zqv2).
+            !-------------------------------------------------
+            !
+            zt2=t_evol_ad_hum(zt1,pp(jlev),pp(jlev-1))
+            zqv2=qs(zt2,pp(jlev-1))
+            if(zqv1 > zqv2) then
+                zadd=zretained*(zqv1-zqv2)
+                if(zt2 >= rtt) then
+                    zql=zql+zadd
+                else
+                    zqi=zqi+zadd
+                endif
+            endif
+            !
+            !-------------------------------------------------
+            ! Cumulate precipitations from ascent started at jlev1.
+            !-------------------------------------------------
+            !
+            zprec=zprec+(zqv-zqv2)*(pp(jlev)-pp(jlev-1))/rg
+            if(zqv < zqv2) then
+                print*,'cin_cape/ERROR: negative precipitations!... ' &
+                & ,zprec,zqv,zqv2,pp(jlev),pp(jlev-1)
+                stop 'call abort'
+            endif
+            !
+            !-------------------------------------------------
+            ! Update parcel state.
+            !-------------------------------------------------
+            !
+            zt=zt2
+            zqv=zqv2
+        else
+            !
+            !-------------------------------------------------
+            ! Dry adiabatic ascent.
+            !-------------------------------------------------
+            !
+            zt=t_evol_ad_seche(zt,zqv,pp(jlev),pp(jlev-1))
+        endif
+    enddo
+    if(lldebug .and. jlev1 == klev) print*,'Final ql=',zql,', final qi=',zqi
+    !
+    !-------------------------------------------------
+    ! If CAPE is 0, CIN is put also to 0, in order
+    ! not to saturate the graphics with very negatice CINs
+    ! where anyway no convection is to be expected.
+    !-------------------------------------------------
+    !
+    !if(pcape(jlev1) == 0._JPRB) pcin(jlev1) = 0._JPRB
+    !
+    !-------------------------------------------------
+    ! If some CAPE exists, al levels from LC to LNB are cloudy ones.
+    !-------------------------------------------------
+    !
+    if(pcape(jlev1) /= 0._JPRB) then
+        if(klc(jlev1) == 0 .or. klnb(jlev1) == 0) then
+            !
+            !-------------------------------------------------
+            ! Buoyancy in dry air. No cloud.
+            !-------------------------------------------------
+            !
+        else
+            !
+            !-------------------------------------------------
+            ! Usual case, for which buoyancy appeared
+            ! at LFC, i.e. AFTER saturation.
+            !-------------------------------------------------
+            !
+            if(lldebug) print*,'Parcel raised from level ',jlev1,': LNB at ',klnb(jlev1),', LC at ',klc(jlev1)
+            do jlev=klnb(jlev1),klc(jlev1)
+                kcloud(jlev)=1
+            enddo
+            pprec=pprec+zprec
+        endif
+    endif
+    !
+    !-------------------------------------------------
+    ! Compute potential temperature at LNB.
+    !-------------------------------------------------
+    !
+    if(ipos == 3) then
+        pthetae_top(jlev1)=theta(zpress,zt)
+    else
+        pthetae_top(jlev1)=theta(pp(jlev1),pt(jlev1))
+    endif
 enddo
 end
 function hcla(klev,ptheta,pz,cdmethode)
@@ -493,21 +493,21 @@ function hcla(klev,ptheta,pz,cdmethode)
 ! Modifications:
 ! --------------------------------------------------------------
 ! Input:
-!	klev: nombre de niveaux du profil de theta.
-!	ptheta: profil vertical de theta (K).
-!	   Remarque: s'il est disponible, il est préférable de fournir en entrée
-!	   theta_vl plutôt que theta: le diagnostic de PBL sera plus précis.
-!	pz: profil vertical de l'élévation (m).
-!	    ATTENTION: pz doit croître de klev à 1.
+!   klev: nombre de niveaux du profil de theta.
+!   ptheta: profil vertical de theta (K).
+!      Remarque: s'il est disponible, il est préférable de fournir en entrée
+!      theta_vl plutôt que theta: le diagnostic de PBL sera plus précis.
+!   pz: profil vertical de l'élévation (m).
+!      ATTENTION: pz doit croître de klev à 1.
 !      pz doit être une élévation au dessus de la surface,
 !      i.e. ne doit pas être une altitude. pz(klev) peut être
-!      nul ou non, i.e. les tableaux d'entrée 
+!      nul ou non, i.e. les tableaux d'entrée
 !      peuvent contenir ou non la surface.
-!	cdmethode: méthode de calcul de la hauteur de CLA:
-!	    plusieurs méthodes ont en effet été codées dans la présente fonction.
-!	    Voir les commentaires plus bas pour détail des méthodes.
+!   cdmethode: méthode de calcul de la hauteur de CLA:
+!      plusieurs méthodes ont en effet été codées dans la présente fonction.
+!      Voir les commentaires plus bas pour détail des méthodes.
 ! Output:
-!	hcla: hauteur de la couche limite atmosphérique (m).
+!   hcla: hauteur de la couche limite atmosphérique (m).
 ! --------------------------------------------------------------
 !
 !-------------------------------------------------
@@ -528,27 +528,27 @@ INTEGER(KIND=JPIM) ilev
 !-------------------------------------------------
 !
 if(pz(klev) /= 0._JPRB) then
-	!
-	!-------------------------------------------------
-	! Il faut ajouter la surface.
-	!-------------------------------------------------
-	!
-	ilev=klev+1
-	do jlev=1,klev
-		zz(jlev)=pz(jlev)
-		ztheta(jlev)=ptheta(jlev)
-	enddo
-	zz(klev+1)=0._JPRB
-	ztheta(klev+1)=ptheta(klev)
+    !
+    !-------------------------------------------------
+    ! Il faut ajouter la surface.
+    !-------------------------------------------------
+    !
+    ilev=klev+1
+    do jlev=1,klev
+        zz(jlev)=pz(jlev)
+        ztheta(jlev)=ptheta(jlev)
+    enddo
+    zz(klev+1)=0._JPRB
+    ztheta(klev+1)=ptheta(klev)
 else
-	!
-	!-------------------------------------------------
-	! La surface est déjà présente. Rien à ajouter.
-	!-------------------------------------------------
-	!
-	ilev=klev
-	zz=pz
-	ztheta=ptheta
+    !
+    !-------------------------------------------------
+    ! La surface est déjà présente. Rien à ajouter.
+    !-------------------------------------------------
+    !
+    ilev=klev
+    zz=pz
+    ztheta=ptheta
 endif
 !
 !-------------------------------------------------
@@ -556,106 +556,106 @@ endif
 !-------------------------------------------------
 !
 if(cdmethode(1:len_trim(cdmethode)) == 'DINT') then
-	!
-	!-------------------------------------------------
-	! Méthode par double intégrale.
-	! Auteur: J.M. Piriou 2002.
-	! Avantages:
-	!	- robustesse numérique
-	! Défauts:
-	!-------------------------------------------------
-	!
-	zkhi0=0.25
-	zkhi1=0.12
-	!
-	!-------------------------------------------------
-	! Intégrale ascendante.
-	!-------------------------------------------------
-	!
-	hcla=0._JPRB
-	zint=0._JPRB
-	do jlev=ilev-1,1,-1
-		!
-		!-------------------------------------------------
-		! Intégrale de theta.
-		!-------------------------------------------------
-		!
-		zint=zint+(zz(jlev)-zz(jlev+1))*0.5_JPRB*(ztheta(jlev)+ztheta(jlev+1))
-		!
-		!-------------------------------------------------
-		! Ecart entre theta du niveau courant 
-		! et la moyenne de theta entre la surface et le niveau courant.
-		!-------------------------------------------------
-		!
-		zmoy=1._JPRB/zz(jlev)*zint
-		zx=ztheta(jlev)-zmoy
-		!
-		!-------------------------------------------------
-		! Fonction poids psi.
-		!-------------------------------------------------
-		!
-		!zpsi=1._JPRB/(1._JPRB+exp(max(-10.,min(10.,(zx-zkhi0)/(zkhi1/6.)))))
-		zpsi=max(0._JPRB,min(1._JPRB,(zkhi0-zx)/zkhi1+0.5_JPRB))
-		!
-		!-------------------------------------------------
-		! Intégrale de dz, avec pour poids psi.
-		!-------------------------------------------------
-		!
-		hcla=hcla+(zz(jlev)-zz(jlev+1))*zpsi
-	enddo
+    !
+    !-------------------------------------------------
+    ! Méthode par double intégrale.
+    ! Auteur: J.M. Piriou 2002.
+    ! Avantages:
+    !   - robustesse numérique
+    ! Défauts:
+    !-------------------------------------------------
+    !
+    zkhi0=0.25
+    zkhi1=0.12
+    !
+    !-------------------------------------------------
+    ! Intégrale ascendante.
+    !-------------------------------------------------
+    !
+    hcla=0._JPRB
+    zint=0._JPRB
+    do jlev=ilev-1,1,-1
+        !
+        !-------------------------------------------------
+        ! Intégrale de theta.
+        !-------------------------------------------------
+        !
+        zint=zint+(zz(jlev)-zz(jlev+1))*0.5_JPRB*(ztheta(jlev)+ztheta(jlev+1))
+        !
+        !-------------------------------------------------
+        ! Ecart entre theta du niveau courant
+        ! et la moyenne de theta entre la surface et le niveau courant.
+        !-------------------------------------------------
+        !
+        zmoy=1._JPRB/zz(jlev)*zint
+        zx=ztheta(jlev)-zmoy
+        !
+        !-------------------------------------------------
+        ! Fonction poids psi.
+        !-------------------------------------------------
+        !
+        !zpsi=1._JPRB/(1._JPRB+exp(max(-10.,min(10.,(zx-zkhi0)/(zkhi1/6.)))))
+        zpsi=max(0._JPRB,min(1._JPRB,(zkhi0-zx)/zkhi1+0.5_JPRB))
+        !
+        !-------------------------------------------------
+        ! Intégrale de dz, avec pour poids psi.
+        !-------------------------------------------------
+        !
+        hcla=hcla+(zz(jlev)-zz(jlev+1))*zpsi
+    enddo
 elseif(cdmethode(1:len_trim(cdmethode)) == 'AY1996') then
-	!
-	!-------------------------------------------------
-	! Méthode par simple intégrale, ref Ayotte and al., 1996, in BLM.
-	! Avantages:
-	!	- simplicité
-	!	- robustesse numérique
-	! Défauts:
-	!	- sensible aux "Diracs", i.e. aux niveaux où une forte
-	!	  fluctuation de theta existe, même si le niveau n'est pas d'épaisseur significative;
-	!	  exemples: présence d'instabilités numériques, forte inversion
-	!	  entre le niveau le plus bas et la surface, 
-	!	  conduisant alors à une hauteur estimée de CLA nulle.
-	!	- l'épaisseur de CLA est discrète, i.e. passe brusquement
-	!	  de la hauteur d'un niveau à celle du suivant, ce même si 
-	!	  le profil de theta évolue continûment.
-	!-------------------------------------------------
-	!
-	!
-	!-------------------------------------------------
-	! Intégrale ascendante.
-	!-------------------------------------------------
-	!
-	zint=0._JPRB
-	do jlev=ilev-1,1,-1
-		!
-		!-------------------------------------------------
-		! Intégrale de theta.
-		!-------------------------------------------------
-		!
-		zint=zint+(zz(jlev)-zz(jlev+1))*0.5_JPRB*(ztheta(jlev)+ztheta(jlev+1))
-		!
-		!-------------------------------------------------
-		! Ecart entre theta du niveau courant 
-		! et la moyenne de theta entre la surface et le niveau courant.
-		!-------------------------------------------------
-		!
-		zmoy=1._JPRB/zz(jlev)*zint
-		zx=ztheta(jlev)-zmoy
-		!
-		!-------------------------------------------------
-		! .
-		!-------------------------------------------------
-		!
-		if(zx > 0.25) then
-			hcla=zz(jlev+1)
-			return
-		endif
-	enddo
+    !
+    !-------------------------------------------------
+    ! Méthode par simple intégrale, ref Ayotte and al., 1996, in BLM.
+    ! Avantages:
+    !   - simplicité
+    !   - robustesse numérique
+    ! Défauts:
+    !   - sensible aux "Diracs", i.e. aux niveaux où une forte
+    !     fluctuation de theta existe, même si le niveau n'est pas d'épaisseur significative;
+    !     exemples: présence d'instabilités numériques, forte inversion
+    !     entre le niveau le plus bas et la surface,
+    !     conduisant alors à une hauteur estimée de CLA nulle.
+    !   - l'épaisseur de CLA est discrète, i.e. passe brusquement
+    !     de la hauteur d'un niveau à celle du suivant, ce même si
+    !     le profil de theta évolue continûment.
+    !-------------------------------------------------
+    !
+    !
+    !-------------------------------------------------
+    ! Intégrale ascendante.
+    !-------------------------------------------------
+    !
+    zint=0._JPRB
+    do jlev=ilev-1,1,-1
+        !
+        !-------------------------------------------------
+        ! Intégrale de theta.
+        !-------------------------------------------------
+        !
+        zint=zint+(zz(jlev)-zz(jlev+1))*0.5_JPRB*(ztheta(jlev)+ztheta(jlev+1))
+        !
+        !-------------------------------------------------
+        ! Ecart entre theta du niveau courant
+        ! et la moyenne de theta entre la surface et le niveau courant.
+        !-------------------------------------------------
+        !
+        zmoy=1._JPRB/zz(jlev)*zint
+        zx=ztheta(jlev)-zmoy
+        !
+        !-------------------------------------------------
+        ! .
+        !-------------------------------------------------
+        !
+        if(zx > 0.25) then
+            hcla=zz(jlev+1)
+            return
+        endif
+    enddo
 else
-	write(*,fmt=*) 'hcla/ERREUR: méthode de calcul de la CLA non attendue!...'
-	write(*,fmt=*) cdmethode(1:len_trim(cdmethode))
-	stop 'call abort'
+    write(*,fmt=*) 'hcla/ERREUR: méthode de calcul de la CLA non attendue!...'
+    write(*,fmt=*) cdmethode(1:len_trim(cdmethode))
+    stop 'call abort'
 endif
 end
 function cp(pqv,pql,pqi)
@@ -681,7 +681,7 @@ USE const_ther, ONLY : RCPD
 USE const_ther, ONLY : RCPV
 USE const_ther, ONLY : RCW
 USE const_ther, ONLY : RCS
-implicit none 
+implicit none
 REAL(KIND=JPRB) :: PQV
 REAL(KIND=JPRB) :: PQL
 REAL(KIND=JPRB) :: pqi
@@ -802,23 +802,23 @@ subroutine evol_ad_hum_isobare(pt0,pqv0,pp0,pt,pqv)
 ! Arguments explicites:
 ! Arguments implicites:
 ! Methode:
-!	On résout en T 
-!	     f(T)=cp*(T-T0)+L*(q-q0)=0
-!	avec la contrainte q=qs(T,p0),
-!	On résout par la méthode de Newton, en itérant
-!	T --> T-f(T)/f'(T), avec pour point de départ T0.
+!   On résout en T
+!      f(T)=cp*(T-T0)+L*(q-q0)=0
+!   avec la contrainte q=qs(T,p0),
+!   On résout par la méthode de Newton, en itérant
+!   T --> T-f(T)/f'(T), avec pour point de départ T0.
 ! Externes:
 ! Auteur/author:   2000-09, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pt0: température de départ (K).
-!	pqv0: humidité spécifique de départ (kg/kg).
-!	pp0: pression de départ et d'arrivée (Pa).
+! En entree:
+!   pt0: température de départ (K).
+!   pqv0: humidité spécifique de départ (kg/kg).
+!   pp0: pression de départ et d'arrivée (Pa).
 ! En sortie:
-!	pt: température d'arrivée (K).
-!	pqv: humidité spécifique d'arrivée (kg/kg).
-!	     Elle est égale à qs(pt,pp0).
+!   pt: température d'arrivée (K).
+!   pqv: humidité spécifique d'arrivée (kg/kg).
+!       Elle est égale à qs(pt,pp0).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 USE const_ther, ONLY : RCPD
@@ -843,36 +843,36 @@ pqv=qs(pt,pp0)
 zql=0._JPRB
 zqi=0._JPRB
 do jit=1,10
-	zt_depart=pt
-	!
-	!-------------------------------------------------
-	! Chaleur latente.
-	!-------------------------------------------------
-	!
-	zdelarg=max(0._JPRB,sign(1._JPRB,rtt-pt))
-	zl=folh(pt,zdelarg)
-	!
-	!-------------------------------------------------
-	! Itération de Newton.
-	!-------------------------------------------------
-	!
-	zcp=cp(pqv,zql,zqi)
-	pt=pt-(zcp*(pt-pt0)+zl*(pqv-pqv0)) &
-	& /(zcp+(rcpv-rcpd+zl)*fderqs(pt,pp0)+pqv*fderfolh(zdelarg))
-	!
-	!-------------------------------------------------
-	! Vapeur saturante.
-	!-------------------------------------------------
-	!
-	pqv=qs(pt,pp0)
-	!
-	!-------------------------------------------------
-	! On sort de la boucle de Newton
-	! si on a la solution à epsilon près.
-	!-------------------------------------------------
-	!
-	if(abs(pt-zt_depart) < 0.01) exit
-	zt_depart=pt
+    zt_depart=pt
+    !
+    !-------------------------------------------------
+    ! Chaleur latente.
+    !-------------------------------------------------
+    !
+    zdelarg=max(0._JPRB,sign(1._JPRB,rtt-pt))
+    zl=folh(pt,zdelarg)
+    !
+    !-------------------------------------------------
+    ! Itération de Newton.
+    !-------------------------------------------------
+    !
+    zcp=cp(pqv,zql,zqi)
+    pt=pt-(zcp*(pt-pt0)+zl*(pqv-pqv0)) &
+    & /(zcp+(rcpv-rcpd+zl)*fderqs(pt,pp0)+pqv*fderfolh(zdelarg))
+    !
+    !-------------------------------------------------
+    ! Vapeur saturante.
+    !-------------------------------------------------
+    !
+    pqv=qs(pt,pp0)
+    !
+    !-------------------------------------------------
+    ! On sort de la boucle de Newton
+    ! si on a la solution à epsilon près.
+    !-------------------------------------------------
+    !
+    if(abs(pt-zt_depart) < 0.01) exit
+    zt_depart=pt
 enddo
 end
 function fderqs(pt,pp)
@@ -1017,12 +1017,12 @@ function hr(pp,pt,pqv)
 ! Auteur/author:   2000-10, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pp pression en Pa.
-!	pt température en K.
-!	pqv humidité spécifique de la vapeur d'eau (sans dimension).
-! En sortie: 
-!	hr (sans dimension).
+! En entree:
+!   pp pression en Pa.
+!   pt température en K.
+!   pqv humidité spécifique de la vapeur d'eau (sans dimension).
+! En sortie:
+!   hr (sans dimension).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 implicit none
@@ -1040,22 +1040,22 @@ subroutine point_condens(pt0,pqv0,pp0,ptcond,ppcond)
 ! Arguments explicites:
 ! Arguments implicites:
 ! Methode:
-!	On résout en p
-!	     qs(T,p)=qv0
-!	     avec T=T0*(p0/p)**(R/cp)
-!	On résout par la méthode de Newton, en itérant
-!	p --> p-f(p)/f'(p), avec pour point de départ p0.
+!   On résout en p
+!      qs(T,p)=qv0
+!      avec T=T0*(p0/p)**(R/cp)
+! On résout par la méthode de Newton, en itérant
+!   p --> p-f(p)/f'(p), avec pour point de départ p0.
 ! Externes:
 ! Auteur/author:   2000-10, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pt0: température de départ (K).
-!	pqv0: humidité spécifique de départ (Pa).
-!	pp0: pression de départ (Pa).
+! En entree:
+!   pt0: température de départ (K).
+!   pqv0: humidité spécifique de départ (Pa).
+!   pp0: pression de départ (Pa).
 ! En sortie:
-!	ptcond température du point de condensation (K).
-!	ppcond pression du point de condensation (Pa).
+!   ptcond température du point de condensation (K).
+!   ppcond pression du point de condensation (Pa).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 implicit none
@@ -1077,13 +1077,13 @@ ppcond=pp0
 zdp=5.
 zqv=0._JPRB
 do jit=1,10
-	zpprec=ppcond
-	zfonc=qs(ptcond,ppcond) ! valeur en p.
-	ztplus=t_evol_ad_seche(ptcond,zqv,ppcond,ppcond+zdp) ! T(p+dp).
-	zderi=(qs(ztplus,ppcond+zdp)-zfonc)/zdp ! dérivée [qs(T(p+dp),p+dp)-qs(T,p)]/dp.
-	ppcond=ppcond-(zfonc-pqv0)/zderi
-	ptcond=t_evol_ad_seche(ptcond,zqv,zpprec,ppcond)
-	if(abs(ppcond-zpprec) < 50.) exit
+    zpprec=ppcond
+    zfonc=qs(ptcond,ppcond) ! valeur en p.
+    ztplus=t_evol_ad_seche(ptcond,zqv,ppcond,ppcond+zdp) ! T(p+dp).
+    zderi=(qs(ztplus,ppcond+zdp)-zfonc)/zdp ! dérivée [qs(T(p+dp),p+dp)-qs(T,p)]/dp.
+    ppcond=ppcond-(zfonc-pqv0)/zderi
+    ptcond=t_evol_ad_seche(ptcond,zqv,zpprec,ppcond)
+    if(abs(ppcond-zpprec) < 50.) exit
 enddo
 end
 function qs(pt,pp)
@@ -1168,23 +1168,23 @@ function t_evol_ad_hum(pt0,pp0,pp)
 ! Arguments explicites:
 ! Arguments implicites:
 ! Methode:
-!	On résout en T 
-!	     f(T)=cp*(T-T0)+L*(q-q0)+phi-phi0=0
-!	soit f(T)=cp*(T-T0)+L*(q-q0)-R*T*log(p/p0)=0
-!	avec la contrainte q=qs(T,p),
-!	et sachant que q0=qs(T0,p0).
-!	On résout par la méthode de Newton, en itérant
-!	T --> T-f(T)/f'(T), avec pour point de départ T0.
+!   On résout en T
+!      f(T)=cp*(T-T0)+L*(q-q0)+phi-phi0=0
+!   soit f(T)=cp*(T-T0)+L*(q-q0)-R*T*log(p/p0)=0
+!   avec la contrainte q=qs(T,p),
+!   et sachant que q0=qs(T0,p0).
+!   On résout par la méthode de Newton, en itérant
+!   T --> T-f(T)/f'(T), avec pour point de départ T0.
 ! Externes:
 ! Auteur/author:   2000-09, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pt0: température de départ (K).
-!	pp0: pression de départ (Pa).
-!	pp: pression d'arrivée (Pa).
+! En entree:
+!   pt0: température de départ (K).
+!   pp0: pression de départ (Pa).
+!   pp: pression d'arrivée (Pa).
 ! En sortie:
-!	température d'arrivée (K).
+!   température d'arrivée (K).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 USE const_ther, ONLY : RCPD
@@ -1227,59 +1227,59 @@ zetape=5000. ! pas de pression conseillé (Pa).
 ietapes=nint(abs(pp-pp0)/zetape)+1
 zt=pt0
 do jetapes=1,ietapes
-	zp_depart=pp0+(pp-pp0)*real(jetapes-1)/real(ietapes)
-	zp_arrivee=pp0+(pp-pp0)*real(jetapes)/real(ietapes)
-	zt_depart=zt
-	zqv_depart=qs(zt_depart,zp_depart)
-	zql=0._JPRB
-	zqi=0._JPRB
-	zlog=log(zp_arrivee/zp_depart)
-	do jit=1,10
-		!
-		!-------------------------------------------------
-		! Vapeur saturante.
-		!-------------------------------------------------
-		!
-		zqv=qs(zt,zp_arrivee)
-		!
-		!-------------------------------------------------
-		! Chaleur latente.
-		!-------------------------------------------------
-		!
-		zdelarg=max(0._JPRB,sign(1._JPRB,rtt-zt_depart))
-		!
-		! Calcul où l'on considère que toute la chaleur latente libérée
-		! est récupérée par la vapeur d'eau pour se réchauffer.
-		!
-		zl=folh(zt,zdelarg) ; zderl=fderfolh(zdelarg)
-		!
-		! Calcul où l'on considère qu'une part seulement de la chaleur latente libérée
-		! est récupérée par la vapeur d'eau pour se réchauffer:
-		! le reste reste dans l'eau liquide ou glace.
-		! Ce calcul fournit des CAPE plus réalistes,
-		! mais n'est pas conservatif d'une énergie totale
-		! qui ne prendrait pas en compte l'énergie interne des particules
-		! d'eau et de glace.
-		!
-		!zratio=0.92 ; zl=zratio*folh(zt,zdelarg) ; zderl=zratio*fderfolh(zdelarg) 
-		!
-		!-------------------------------------------------
-		! Itération de Newton.
-		!-------------------------------------------------
-		!
-		zrdlog=r_hum(zqv)*zlog
-		zcp=cp(zqv,zql,zqi)
-		zt_prec=zt
-		zt=zt-(zcp*(zt-zt_depart)+zl*(zqv-zqv_depart)-zt*zrdlog) &
-		& /(zcp+(rcpv-rcpd+zl-zlog*zt*(rv-rd))*fderqs(zt,zp_arrivee)+zqv*zderl-zrdlog)
-		!
-		!-------------------------------------------------
-		! On sort de la boucle de Newton
-		! si on a la solution à epsilon près.
-		!-------------------------------------------------
-		!
-		if(abs(zt-zt_prec) < 0.01) exit
-	enddo
+    zp_depart=pp0+(pp-pp0)*real(jetapes-1)/real(ietapes)
+    zp_arrivee=pp0+(pp-pp0)*real(jetapes)/real(ietapes)
+    zt_depart=zt
+    zqv_depart=qs(zt_depart,zp_depart)
+    zql=0._JPRB
+    zqi=0._JPRB
+    zlog=log(zp_arrivee/zp_depart)
+    do jit=1,10
+        !
+        !-------------------------------------------------
+        ! Vapeur saturante.
+        !-------------------------------------------------
+        !
+        zqv=qs(zt,zp_arrivee)
+        !
+        !-------------------------------------------------
+        ! Chaleur latente.
+        !-------------------------------------------------
+        !
+        zdelarg=max(0._JPRB,sign(1._JPRB,rtt-zt_depart))
+        !
+        ! Calcul où l'on considère que toute la chaleur latente libérée
+        ! est récupérée par la vapeur d'eau pour se réchauffer.
+        !
+        zl=folh(zt,zdelarg) ; zderl=fderfolh(zdelarg)
+        !
+        ! Calcul où l'on considère qu'une part seulement de la chaleur latente libérée
+        ! est récupérée par la vapeur d'eau pour se réchauffer:
+        ! le reste reste dans l'eau liquide ou glace.
+        ! Ce calcul fournit des CAPE plus réalistes,
+        ! mais n'est pas conservatif d'une énergie totale
+        ! qui ne prendrait pas en compte l'énergie interne des particules
+        ! d'eau et de glace.
+        !
+        !zratio=0.92 ; zl=zratio*folh(zt,zdelarg) ; zderl=zratio*fderfolh(zdelarg)
+        !
+        !-------------------------------------------------
+        ! Itération de Newton.
+        !-------------------------------------------------
+        !
+        zrdlog=r_hum(zqv)*zlog
+        zcp=cp(zqv,zql,zqi)
+        zt_prec=zt
+        zt=zt-(zcp*(zt-zt_depart)+zl*(zqv-zqv_depart)-zt*zrdlog) &
+        & /(zcp+(rcpv-rcpd+zl-zlog*zt*(rv-rd))*fderqs(zt,zp_arrivee)+zqv*zderl-zrdlog)
+        !
+        !-------------------------------------------------
+        ! On sort de la boucle de Newton
+        ! si on a la solution à epsilon près.
+        !-------------------------------------------------
+        !
+        if(abs(zt-zt_prec) < 0.01) exit
+    enddo
 enddo
 t_evol_ad_hum=zt
 end
@@ -1295,14 +1295,14 @@ function t_evol_ad_seche(pt0,pqv0,pp0,pp)
 ! Auteur/author:   2000-09, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pt0: température de départ (K).
-!	pqv0: humidité spécifique de départ (et d'arrivée, puisqu'aucune condensation ici) (kg/kg).
-!	      l'humidité spécifique sert simplement à calculer R et cp.
-!	pp0: pression de départ (Pa).
-!	pp: pression d'arrivée (Pa).
+! En entree:
+!   pt0: température de départ (K).
+!   pqv0: humidité spécifique de départ (et d'arrivée, puisqu'aucune condensation ici) (kg/kg).
+!         l'humidité spécifique sert simplement à calculer R et cp.
+!   pp0: pression de départ (Pa).
+!   pp: pression d'arrivée (Pa).
 ! En sortie:
-!	t_evol_ad_seche: température d'arrivée (K).
+!   t_evol_ad_seche: température d'arrivée (K).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 implicit none
@@ -1349,11 +1349,11 @@ zt=280.
 !
 zdt=0.1
 do jit=1,10
-	zes=es(zt)
-	zderi=(es(zt+zdt)-zes)/zdt
-	ztprec=zt
-	zt=zt-(zes-pe)/zderi
-	if(abs(zt-ztprec) < 0.01) exit
+    zes=es(zt)
+    zderi=(es(zt+zdt)-zes)/zdt
+    ztprec=zt
+    zt=zt-(zes-pe)/zderi
+    if(abs(zt-ztprec) < 0.01) exit
 enddo
 td=zt
 end
@@ -1369,11 +1369,11 @@ function theta(pp,pt)
 ! Auteur/author:   98-01, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pt température en K.
-!	pp pression en Pa.
-! En sortie: 
-!	theta en K.
+! En entree:
+!   pt température en K.
+!   pp pression en Pa.
+! En sortie:
+!   theta en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 USE const_ther, ONLY : RATM
@@ -1398,11 +1398,11 @@ function t(pp,ptheta)
 ! Auteur/author:   2001-01, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	ptheta potential temperature in K.
-!	pp pressure in Pa.
-! En sortie: 
-!	t in K.
+! En entree:
+!   ptheta potential temperature in K.
+!   pp pressure in Pa.
+! En sortie:
+!   t in K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 USE const_ther, ONLY : RATM
@@ -1427,11 +1427,11 @@ function thetad(pp,pqv)
 ! Auteur/author:   2000-09, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pp pression en Pa.
-!	pqv humidité spécifique de la vapeur d'eau (sans dimension).
-! En sortie: 
-!	thetad en K.
+! En entree:
+!   pp pression en Pa.
+!   pqv humidité spécifique de la vapeur d'eau (sans dimension).
+! En sortie:
+!   thetad en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 USE const_ther, ONLY : RATM
@@ -1460,12 +1460,12 @@ function thetae(pp,pt,pqv)
 ! Auteur/author:   2000-10, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pp pression en Pa.
-!	pt température en K.
-!	pqv humidité spécifique de la vapeur d'eau (sans dimension).
-! En sortie: 
-!	thetae en K.
+! En entree:
+!   pp pression en Pa.
+!   pt température en K.
+!   pqv humidité spécifique de la vapeur d'eau (sans dimension).
+! En sortie:
+!   thetae en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 implicit none
@@ -1494,16 +1494,16 @@ logical llsat
 !
 llsat=pqv >= qs(pt,pp)
 if(llsat) then
-	!
-	!-------------------------------------------------
-	! La particule est sursaturée dès le départ.
-	! On élimine cette sursaturation.
-	!-------------------------------------------------
-	!
-	call evol_ad_hum_isobare(pt,pqv,pp,zt,zqv)
+    !
+    !-------------------------------------------------
+    ! La particule est sursaturée dès le départ.
+    ! On élimine cette sursaturation.
+    !-------------------------------------------------
+    !
+    call evol_ad_hum_isobare(pt,pqv,pp,zt,zqv)
 else
-	zt=pt
-	zqv=pqv
+    zt=pt
+    zqv=pqv
 endif
 zplim=10000. ! pression d'arrêt d'ascendance (Pa).
 zdeltap=500. ! pas de pression pour la discrétisation (Pa).
@@ -1512,51 +1512,51 @@ zpprec=pp
 ztprec=zt
 zqvprec=zqv
 do jetapes=1,ietapes
-	zp=pp+(zplim-pp)*real(jetapes)/real(ietapes)
-	if(llsat) then
-		!
-		!-------------------------------------------------
-		! Particule saturée. Ascendance adiabatique humide.
-		!-------------------------------------------------
-		!
-		zt=t_evol_ad_hum(ztprec,zpprec,zp)
-		zqv=qs(zt,zp)
-	else
-		!
-		!-------------------------------------------------
-		! Particule insaturée. Ascendance adiabatique sèche.
-		!-------------------------------------------------
-		!
-		zt=t_evol_ad_seche(ztprec,zqvprec,zpprec,zp)
-		if(zqvprec > qs(zt,zp)) then
-			!
-			!-------------------------------------------------
-			! On atteint le point de condensation.
-			! On élimine cette sursaturation.
-			!-------------------------------------------------
-			!
-			call evol_ad_hum_isobare(zt,zqvprec,zp,zt1,zqv1)
-			llsat=.true.
-			zt=zt1
-			zqv=zqv1
-		else
-			!
-			!-------------------------------------------------
-			! On n'atteint pas le point de condensation.
-			! qv est reconduit égal à lui-même.
-			!-------------------------------------------------
-			!
-			zqv=zqvprec
-		endif
-	endif
-	!
-	!-------------------------------------------------
-	! Le niveau courant devient le précédent.
-	!-------------------------------------------------
-	!
-	ztprec=zt
-	zqvprec=zqv
-	zpprec=zp
+    zp=pp+(zplim-pp)*real(jetapes)/real(ietapes)
+    if(llsat) then
+        !
+        !-------------------------------------------------
+        ! Particule saturée. Ascendance adiabatique humide.
+        !-------------------------------------------------
+        !
+        zt=t_evol_ad_hum(ztprec,zpprec,zp)
+        zqv=qs(zt,zp)
+    else
+        !
+        !-------------------------------------------------
+        ! Particule insaturée. Ascendance adiabatique sèche.
+        !-------------------------------------------------
+        !
+        zt=t_evol_ad_seche(ztprec,zqvprec,zpprec,zp)
+        if(zqvprec > qs(zt,zp)) then
+            !
+            !-------------------------------------------------
+            ! On atteint le point de condensation.
+            ! On élimine cette sursaturation.
+            !-------------------------------------------------
+            !
+            call evol_ad_hum_isobare(zt,zqvprec,zp,zt1,zqv1)
+            llsat=.true.
+            zt=zt1
+            zqv=zqv1
+        else
+            !
+            !-------------------------------------------------
+            ! On n'atteint pas le point de condensation.
+            ! qv est reconduit égal à lui-même.
+            !-------------------------------------------------
+            !
+            zqv=zqvprec
+        endif
+    endif
+    !
+    !-------------------------------------------------
+    ! Le niveau courant devient le précédent.
+    !-------------------------------------------------
+    !
+    ztprec=zt
+    zqvprec=zqv
+    zpprec=zp
 enddo
 !
 !-------------------------------------------------
@@ -1586,12 +1586,12 @@ function thetae_bolton(pp,pt,pqv)
 ! Auteur/author:   2000-09, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pp pression en Pa.
-!	pt température en K.
-!	pqv humidité spécifique de la vapeur d'eau (sans dimension).
-! En sortie: 
-!	thetae_bolton en K.
+! En entree:
+!   pp pression en Pa.
+!   pt température en K.
+!   pqv humidité spécifique de la vapeur d'eau (sans dimension).
+! En sortie:
+!   thetae_bolton en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 USE const_ther, ONLY : RATM
@@ -1606,10 +1606,10 @@ REAL(KIND=JPRB) :: ZTCOND,thetae_bolton,e
 ze=e(max(0._JPRB,pqv),pp)
 zr=pqv/(1._JPRB-pqv)*1000. ! r en g/kg.
 if(ze /= 0._JPRB) then
-	ztcond=2840./(3.5*log(pt)-log(ze/100.)-4.805)+55. ! equ. (21) de Bolton 1980.
-	!zhr=ze/es(pt) ; ztcond=1._JPRB/(1._JPRB/(pt-55.)-log(zhr)/2840.)+55. ! equ. (22) de Bolton 1980.
+    ztcond=2840./(3.5*log(pt)-log(ze/100.)-4.805)+55. ! equ. (21) de Bolton 1980.
+    !zhr=ze/es(pt) ; ztcond=1._JPRB/(1._JPRB/(pt-55.)-log(zhr)/2840.)+55. ! equ. (22) de Bolton 1980.
 else
-	ztcond=pt
+    ztcond=pt
 endif
 thetae_bolton=pt*(ratm/pp)**(0.2854*(1._JPRB-0.28E-3*zr)) &
 &*exp((3.376/ztcond-0.00254)*zr*(1+0.81E-3*zr)) ! equ. (43) de Bolton 1980.
@@ -1632,11 +1632,11 @@ function thetaes(pp,pt)
 ! Auteur/author:   2000-10, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pp pression en Pa.
-!	pt température en K.
-! En sortie: 
-!	thetaes en K.
+! En entree:
+!   pp pression en Pa.
+!   pt température en K.
+! En sortie:
+!   thetaes en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 implicit none
@@ -1653,16 +1653,16 @@ function thetaes_bolton(pp,pt)
 ! Sujet:
 ! Arguments explicites:
 ! Arguments implicites:
-! Methode: 
+! Methode:
 ! Externes:
 ! Auteur/author:   2000-09, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pp pression en Pa.
-!	pt température en K.
-! En sortie: 
-!	thetaes_bolton en K.
+! En entree:
+!   pp pression en Pa.
+!   pt température en K.
+! En sortie:
+!   thetaes_bolton en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 implicit none
@@ -1886,17 +1886,17 @@ ztiter=ztin
 ! NEWTON LOOP.
 !
 do jit=1,nbiter
-	!
-	! CALCULS DEPENDANT DE L'OPTION NEIGE.
-	! SNOW OPTION DEPENDENT CALCULATIONS.
-	!
-	zdelta=max(0._JPRB,sign(1._JPRB,rtt-ztiter))
-	!
-	zew= es (ztiter)
-	zdlew= fodles (ztiter)
-	zf=zcons+zrrt*log(zew)-zcpt*log(ztiter)
-	zdf=zrrt*zdlew-zcpt/ztiter
-	ztiter=ztiter-zf/zdf
+    !
+    ! CALCULS DEPENDANT DE L'OPTION NEIGE.
+    ! SNOW OPTION DEPENDENT CALCULATIONS.
+    !
+    zdelta=max(0._JPRB,sign(1._JPRB,rtt-ztiter))
+    !
+    zew= es (ztiter)
+    zdlew= fodles (ztiter)
+    zf=zcons+zrrt*log(zew)-zcpt*log(ztiter)
+    zdf=zrrt*zdlew-zcpt/ztiter
+    ztiter=ztiter-zf/zdf
 enddo
 !
 ! *
@@ -1953,9 +1953,9 @@ zpiter=max(zpiter,zepsp)
 ! NEWTON LOOP (ONE MORE ITERATION FOR P THAN FOR T).
 !
 do jit=1,nbiter+1
-	zf=zcons+rd*log(zpiter)-zfunct/zpiter
-	zdf=(rd*zpiter+zfunct)/zpiter**2
-	zpiter=zpiter-zf/zdf
+    zf=zcons+rd*log(zpiter)-zfunct/zpiter
+    zdf=(rd*zpiter+zfunct)/zpiter**2
+    zpiter=zpiter-zf/zdf
 enddo
 !
 ! RETOUR A LA PRESSION REELLE.
@@ -1995,17 +1995,17 @@ ztiter=rtt*(ratm/zpiter)**zkappa
 ! NEWTON LOOP.
 !
 do jit=1,nbiter
-	zew= es(ztiter)
-	zcws=rcw+zdel*(rcs-rcw)
-	zlhz=zlhzw+zdel*(zlhzi-zlhzw)
-	zlh= folh (ztiter,zdel)
-	zlstc=zlh/ztiter+zcws*rv/(zlh/ztiter)
-	zrs=zrdsv*zew/(ratm-zew)
-	zf=zs2-rcpd*log(ztiter)+rd*log(ratm-zew)-zrs*zlstc
-	zdf=-rcpd/ztiter-zrs*((ratm/(ratm-zew))*zlstc*zlh/(rv &
-& 	*ztiter**2)+zcws*rv*zlhz/zlh**2+(rcpv-zcws) &
-& 	/ztiter)
-	ztiter=ztiter-zf/zdf
+    zew= es(ztiter)
+    zcws=rcw+zdel*(rcs-rcw)
+    zlhz=zlhzw+zdel*(zlhzi-zlhzw)
+    zlh= folh (ztiter,zdel)
+    zlstc=zlh/ztiter+zcws*rv/(zlh/ztiter)
+    zrs=zrdsv*zew/(ratm-zew)
+    zf=zs2-rcpd*log(ztiter)+rd*log(ratm-zew)-zrs*zlstc
+    zdf=-rcpd/ztiter-zrs*((ratm/(ratm-zew))*zlstc*zlh/(rv &
+&     *ztiter**2)+zcws*rv*zlhz/zlh**2+(rcpv-zcws) &
+&     /ztiter)
+    ztiter=ztiter-zf/zdf
 enddo
 !
 ! STOCKAGE DU RESULTAT.
@@ -2025,12 +2025,12 @@ function thetav(pp,pt,pqv)
 ! Auteur/author:   2000-09, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pp pression en Pa.
-!	pt température en K.
-!	pqv humidité spécifique de la vapeur d'eau (sans dimension).
-! En sortie: 
-!	thetav en K.
+! En entree:
+!   pp pression en Pa.
+!   pt température en K.
+!   pqv humidité spécifique de la vapeur d'eau (sans dimension).
+! En sortie:
+!   thetav en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 USE const_ther, ONLY : RATM
@@ -2051,21 +2051,21 @@ function thetal_KE(pp,pt,pqv,pqc)
 ! Sujet:
 ! Arguments explicites:
 ! Arguments implicites:
-! Methode: 
-!	Kerry A. Emanuel, "Atmospheric Convection", 1994 Oxford University Press, 200 Madison Avenue, New York.
-!	thetal calculé ici est celui associé à une transformation adiabatique humide réversible.
-!	Si pqc est non nul, il est donc plus consistant d'avoir pqv=qsat.
+! Methode:
+!   Kerry A. Emanuel, "Atmospheric Convection", 1994 Oxford University Press, 200 Madison Avenue, New York.
+!   thetal calculé ici est celui associé à une transformation adiabatique humide réversible.
+!   Si pqc est non nul, il est donc plus consistant d'avoir pqv=qsat.
 ! Externes:
 ! Auteur/author:   2001-07, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pp pression en Pa.
-!	pt température en K.
-!	pqv humidité spécifique de la vapeur d'eau (sans dimension).
-!	pqc humidité spécifique de la somme de tous les condensats ayant atteint leur vitesse limite (qliq+qice+qrain+...) (sans dimension).
-! En sortie: 
-!	thetal en K.
+! En entree:
+!   pp pression en Pa.
+!   pt température en K.
+!   pqv humidité spécifique de la vapeur d'eau (sans dimension).
+!   pqc humidité spécifique de la somme de tous les condensats ayant atteint leur vitesse limite (qliq+qice+qrain+...) (sans dimension).
+! En sortie:
+!   thetal en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 USE const_ther, ONLY : RATM
@@ -2119,9 +2119,9 @@ zlv=folh(pt,zdelarg)
 !
 zmult1=(1._JPRB-zrl/(rd/rv+zrt))**zkappa
 if(zrl < zrt) then
-	zmult2=(1._JPRB-zrl/zrt)**(-zgamma)
+    zmult2=(1._JPRB-zrl/zrt)**(-zgamma)
 else
-	zmult2=1._JPRB
+    zmult2=1._JPRB
 endif
 zmult3=exp(-zlv*zrl/((rcpd+zrt*rcpv)*pt))
 thetal_KE=pt*(ratm/pp)**zkappa &
@@ -2134,21 +2134,21 @@ function thetavl(pp,pt,pqv,pqc)
 ! Sujet:
 ! Arguments explicites:
 ! Arguments implicites:
-! Methode: 
-!	Kerry A. Emanuel, "Atmospheric Convection", 1994 Oxford University Press, 200 Madison Avenue, New York.
-!	Thetavl calculé ici est celui associé à une transformation adiabatique humide réversible.
-!	Si pqc est non nul, il est donc plus consistant d'avoir pqv=qsat.
+! Methode:
+!   Kerry A. Emanuel, "Atmospheric Convection", 1994 Oxford University Press, 200 Madison Avenue, New York.
+!   Thetavl calculé ici est celui associé à une transformation adiabatique humide réversible.
+!   Si pqc est non nul, il est donc plus consistant d'avoir pqv=qsat.
 ! Externes:
 ! Auteur/author:   2001-07, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pp pression en Pa.
-!	pt température en K.
-!	pqv humidité spécifique de la vapeur d'eau (sans dimension).
-!	pqc humidité spécifique de la somme de tous les condensats ayant atteint leur vitesse limite (qliq+qice+qrain+...) (sans dimension).
-! En sortie: 
-!	thetavl en K.
+! En entree:
+!   pp pression en Pa.
+!   pt température en K.
+!   pqv humidité spécifique de la vapeur d'eau (sans dimension).
+!   pqc humidité spécifique de la somme de tous les condensats ayant atteint leur vitesse limite (qliq+qice+qrain+...) (sans dimension).
+! En sortie:
+!   thetavl en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 USE const_ther, ONLY : RATM
@@ -2203,9 +2203,9 @@ zlv=folh(pt,zdelarg)
 zmult1=(1._JPRB-zrl/(1._JPRB+zrt))
 zmult2=(1._JPRB-zrl/(rd/rv+zrt))**(zkappa-1._JPRB)
 if(zrl < zrt) then
-	zmult3=(1._JPRB-zrl/zrt)**(-zgamma)
+    zmult3=(1._JPRB-zrl/zrt)**(-zgamma)
 else
-	zmult3=1._JPRB
+    zmult3=1._JPRB
 endif
 zmult4=exp(-zlv*zrl/((rcpd+zrt*rcpv)*pt))
 thetavl=tv(pt,pqv)*(ratm/pp)**zkappa &
@@ -2223,11 +2223,11 @@ function tv(pt,pqv)
 ! Auteur/author:   2000-09, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pt température en K.
-!	pqv humidité spécifique de la vapeur d'eau (sans dimension).
-! En sortie: 
-!	tv en K.
+! En entree:
+!   pt température en K.
+!   pqv humidité spécifique de la vapeur d'eau (sans dimension).
+! En sortie:
+!   tv en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 USE const_ther, ONLY : RD
@@ -2261,12 +2261,12 @@ function wetpoint(pp,pt,pqv)
 ! Auteur/author:   2000-10, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pp pression en Pa.
-!	pt température en K.
-!	pqv humidité spécifique de la vapeur d'eau (sans dimension).
-! En sortie: 
-!	wetpoint (K).
+! En entree:
+!   pp pression en Pa.
+!   pt température en K.
+!   pqv humidité spécifique de la vapeur d'eau (sans dimension).
+! En sortie:
+!   wetpoint (K).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 implicit none
@@ -2504,17 +2504,17 @@ ztiter=ztin
 ! NEWTON LOOP.
 !
 do jit=1,nbiter
-	!
-	! CALCULS DEPENDANT DE L'OPTION NEIGE.
-	! SNOW OPTION DEPENDENT CALCULATIONS.
-	!
-	zdelta=max(0._JPRB,sign(1._JPRB,rtt-ztiter))
-	!
-	zew= es (ztiter)
-	zdlew= fodles (ztiter)
-	zf=zcons+zrrt*log(zew)-zcpt*log(ztiter)
-	zdf=zrrt*zdlew-zcpt/ztiter
-	ztiter=ztiter-zf/zdf
+    !
+    ! CALCULS DEPENDANT DE L'OPTION NEIGE.
+    ! SNOW OPTION DEPENDENT CALCULATIONS.
+    !
+    zdelta=max(0._JPRB,sign(1._JPRB,rtt-ztiter))
+    !
+    zew= es (ztiter)
+    zdlew= fodles (ztiter)
+    zf=zcons+zrrt*log(zew)-zcpt*log(ztiter)
+    zdf=zrrt*zdlew-zcpt/ztiter
+    ztiter=ztiter-zf/zdf
 enddo
 !
 ! *
@@ -2570,9 +2570,9 @@ zpiter=max(zpiter,zepsp)
 ! NEWTON LOOP (ONE MORE ITERATION FOR P THAN FOR T).
 !
 do jit=1,nbiter+1
-	zf=zcons+rd*log(zpiter)-zfunct/zpiter
-	zdf=(rd*zpiter+zfunct)/zpiter**2
-	zpiter=zpiter-zf/zdf
+    zf=zcons+rd*log(zpiter)-zfunct/zpiter
+    zdf=(rd*zpiter+zfunct)/zpiter**2
+    zpiter=zpiter-zf/zdf
 enddo
 !
 ! RETOUR A LA PRESSION REELLE.
@@ -2612,17 +2612,17 @@ ztiter=rtt*(pp/zpiter)**zkappa
 ! NEWTON LOOP.
 !
 do jit=1,nbiter
-	zew= es(ztiter)
-	zcws=rcw+zdel*(rcs-rcw)
-	zlhz=zlhzw+zdel*(zlhzi-zlhzw)
-	zlh= folh (ztiter,zdel)
-	zlstc=zlh/ztiter+zcws*rv/(zlh/ztiter)
-	zrs=zrdsv*zew/(pp-zew)
-	zf=zs2-rcpd*log(ztiter)+rd*log(pp-zew)-zrs*zlstc
-	zdf=-rcpd/ztiter-zrs*((pp/(pp-zew))*zlstc*zlh/(rv &
-& 	*ztiter**2)+zcws*rv*zlhz/zlh**2+(rcpv-zcws) &
-& 	/ztiter)
-	ztiter=ztiter-zf/zdf
+    zew= es(ztiter)
+    zcws=rcw+zdel*(rcs-rcw)
+    zlhz=zlhzw+zdel*(zlhzi-zlhzw)
+    zlh= folh (ztiter,zdel)
+    zlstc=zlh/ztiter+zcws*rv/(zlh/ztiter)
+    zrs=zrdsv*zew/(pp-zew)
+    zf=zs2-rcpd*log(ztiter)+rd*log(pp-zew)-zrs*zlstc
+    zdf=-rcpd/ztiter-zrs*((pp/(pp-zew))*zlstc*zlh/(rv &
+&     *ztiter**2)+zcws*rv*zlhz/zlh**2+(rcpv-zcws) &
+&     /ztiter)
+    ztiter=ztiter-zf/zdf
 enddo
 !
 ! STOCKAGE DU RESULTAT.
@@ -2642,12 +2642,12 @@ function trho(pt,pqv,pqc)
 ! Auteur:   2001-07, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-! En entree: 
-!	pt température en K.
-!	pqv humidité spécifique de la vapeur d'eau (sans dimension).
-!	pqc humidité spécifique de la somme de tous les condensats ayant atteint leur vitesse limite (qliq+qice+qrain+...) (sans dimension).
-! En sortie: 
-!	trho en K.
+! En entree:
+!   pt température en K.
+!   pqv humidité spécifique de la vapeur d'eau (sans dimension).
+!   pqc humidité spécifique de la somme de tous les condensats ayant atteint leur vitesse limite (qliq+qice+qrain+...) (sans dimension).
+! En sortie:
+!   trho en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
 USE const_ther, ONLY : RD

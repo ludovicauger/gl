@@ -41,32 +41,39 @@ subroutine bgvecs
 !    C.Cardinali  03-12-03 : Analysis Sensitivity to Observations
 !    M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!    H.Varella    21-06-11 : Write random background vectors to gribfull files with the key LWRIBVEC_FULL
+!    H.Varella    21-06-11 : Write random background vectors to gribfull 
+!                            files with the key LWRIBVEC_FULL
+!    H.Varella    26-07-12 : Write random background vectors to raw 
+!                            files with the key LFEMARSF_RAW
+!    M.Fisher    15-Feb-2013 SCALP_STRUCT
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFD2D    ,NS3D     ,NS2D     ,NSPEC2   ,NFLSUR, NGPBLKS
-USE YOMCT0   , ONLY : LFDBOP   ,LOBS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA, NSPEC2, NGPBLKS
+USE YOMDIMV  , ONLY : NFLEVG, NFLSUR
+USE YOMDIMF  , ONLY : NFD2D, NS3D, NS2D
+USE YOMCT0   , ONLY : LFDBOP, LOBS
 USE YOMCT3   , ONLY : NSTEP
-USE YOMCVA   , ONLY : YRSCALPSQRT
-USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC , LWRIBVEC_FULL, &
- & LBGTRUNC ,LBGM     ,NSSBGV_COUNT, LANOBS  , LMODERR
-USE YOMJG    , ONLY : JB_STRUCT ! LSUBBG, LCTLFG, NOFCEF, N_SPJB_VARS,
-                                ! SPJB_VARS_INFO, FCEBUF
+USE YOMCVA   , ONLY : SCALP_STRUCT
+USE YOMVAR   , ONLY : NBGVECS, MBGVEC, NOANEF, LTWBGV, LWRIBVEC, &
+ & LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS, LMODERR, LWRIBVEC_FULL, LFEMARSF_RAW
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMANEB  , ONLY : NANEBQ   ,NANEBVO  ,ANEBUF
-USE YOMMP    , ONLY : NOUTTYPE ,NPSP
+USE YOMANEB  , ONLY : NANEBQ, NANEBVO, ANEBUF
+USE YOMMP0   , ONLY : NOUTTYPE
+USE YOMMP    , ONLY : NPSP
 USE YOMIO    , ONLY : LPPTSF
-USE YOMVRTL  , ONLY : L131TL   ,LTLINT
-USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,SPA3     ,SPA2
+USE YOMVRTL  , ONLY : L131TL, LTLINT
+USE YOMSP    , ONLY : SPA3, SPA2
+USE YOMSP5   , ONLY : SP5A3, SP5A2
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGRB   , ONLY : NGRBVO, NGRBQ
-USE TRAJECTORY_MOD, ONLY: ltrajgp, get_traj_spec
+USE YOMGRIB  , ONLY : NGRBVO, NGRBQ
+USE YOMMODERR, ONLY : NTYPE_MODERR, MSTEPERR
+USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
-USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, MSTEPERR
 USE RANDOM_NUMBERS_MIX
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=)
@@ -111,6 +118,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealldfi.intfb.h"
 #include "abor1.intfb.h"
 #include "weak_constraint_tl.intfb.h"
+#include "writetmp.intfb.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
@@ -179,7 +187,7 @@ IF (NBGVECS > 0) THEN
     CALL GSTATS(1444,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
     DO j=1,SIZE(YL_ZCHI_DV%data)
-      YL_ZCHI_DV%data(j) = YL_ZCHI_DV%data(j) * YRSCALPSQRT%data(j)
+      YL_ZCHI_DV%data(j) = YL_ZCHI_DV%data(j) * SCALP_STRUCT%YRSCALPSQRT%data(j)
     ENDDO
 !$OMP END PARALLEL DO
     CALL GSTATS(1444,1)
@@ -254,7 +262,7 @@ IF (NBGVECS > 0) THEN
     CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
     ISEED=ISEED+1
     IF (.NOT. LBGM) NSTEP=0
-    call STEPOTL('0AA00A000')
+    IF (.NOT.LWRIBVEC_FULL) call STEPOTL('0AA00A000')
 
 !--- compute random background vectors in gribfull format
 
@@ -266,12 +274,17 @@ IF (NBGVECS > 0) THEN
     ENDIF
 
 !--- write out vector
+!--- (in GRIB if LGRBOP=T, in FA otherwise)
+!--- (see wrmlpp.F90 : CDCONF='A' preserves both options)
 
     if (LWRIBVEC) then
-      call wrmlpp ('?')
+      call wrmlpp ('A')
       call PPFLUSH
       call PPCLOSE
     endif
+
+    IF (LFEMARSF_RAW) CALL WRITETMP(MBGVEC,SPA3(1:NFLEVG,:,:),SPA2(:,:))
+
   enddo
 
   call deallocate_ctlvec(YL_ZCHI_DV)
@@ -289,9 +302,10 @@ IF (NBGVECS > 0) THEN
   endif
 
 !--- Divide sum of squares by the number of vectors
-
-  zrnbg = 1.0_JPRB/real(NBGVECS,JPRB)
-  call scaleae (zrnbg)
+  IF (.NOT.LWRIBVEC_FULL) THEN
+    zrnbg = 1.0_JPRB/real(NBGVECS,JPRB)
+    call scaleae (zrnbg)
+  ENDIF
 ENDIF
 
 !-----------------------------------------------------------------------
@@ -354,7 +368,7 @@ ENDIF
 
 !--- filter to reduce the random noise.
 
-if (LBGTRUNC) call FLTBGERR
+if (LBGTRUNC .OR. .NOT.LWRIBVEC_FULL) call FLTBGERR
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGVECS',1,ZHOOK_HANDLE)

@@ -105,22 +105,19 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
 !      Y. Seity :01-2012 : add independant options per variable for LESCALE
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RATM     ,RV       ,RCPV     ,RETV     ,RCW      ,&
- & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
- & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD    ,RG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RATM, RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, &
+ & RALPW, RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD, RG
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMDYNA  , ONLY : LRWSDLR    
 USE YOMDYNCORE,ONLY : LDYNCORE
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LNEIGE
-USE YOMGEM   , ONLY : YRVAB
-USE YOMPPVI  , ONLY : LESCALE  ,LESCALE_T, LESCALE_Q, LESCALE_U, LESCALE_PD,&
- & LESCALE_GFL, LPPVIVX  ,RPPVIVX  ,RPPVIVP 
-USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLD
+USE YOMVERT  , ONLY : YRVAB
+USE YOMPPVI  , ONLY : LESCALE  ,LESCALE_T, LESCALE_Q, LESCALE_U, &
+ & LESCALE_PD, LESCALE_GFL, LPPVIVX  ,RPPVIVX  ,RPPVIVP 
+USE TYPE_GFLFLDS, ONLY : TYPE_IGFLFLD
 USE INTDYN_MOD,ONLY : YYTXYB
 
 !     -----------------------------------------------------------------
@@ -244,7 +241,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppuv.intfb.h"
 #include "ppsta.intfb.h"
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APACHE',0,ZHOOK_HANDLE)

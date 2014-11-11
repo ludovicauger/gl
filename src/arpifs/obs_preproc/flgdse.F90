@@ -59,7 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FLGDSE',0,ZHOOK_HANDLE)

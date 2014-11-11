@@ -1,45 +1,49 @@
 module L2B_AuxPar_DataStructure
   !  #[ Description
-  !     a module to define the L2B AuxPar GADS datastructure
-  !     used by the L2B processor
+  ! a module to define the L2B AuxPar GADS datastructure
+  ! used by the L2B processor
   !
-  !     created: 05-04-2006, by: J. de Kloe
+  ! created: 05-04-2006, by: J. de Kloe
   !
-  !     Modifications
-  !     10-Apr-2006 J.de Kloe  implemented WVM_Params reading
-  !     24-Apr-2006 J. de Kloe fully implemented now
-  !     03-May-2006 D. Tan     Remove Mie_Core_Use_Threshold 
-  !                            (cf SNR_Threshold).
-  !     12-May-2006 D. Tan     Null use of ParKind1 module
-  !     01-Nov-2006 J. de Kloe added AMD_Matchup_Params_type
-  !     03-Nov-2006 P. Poli    upgrade to L1BP v1.04
-  !     05-Mar-2007 J. de Kloe added Rangebin_Mismatch_Tolerance and
-  !                            implemented CLM_Matchup_Params handling
-  !     07-Aug-2007 D. Tan     Fix SPR#20 (extra underscores)
-  !     11-Dec-2007 D. Tan     Comment out check_length_xml_item twice
-  !     17-Dec-2007 J. de Kloe implemented unit checking for Mie Core pars
-  !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !     03-Jul-2008 J. de Kloe added ZWC_Params_Type
-  !     17-Jul-2008 J. de Kloe added a pair of REALACC commands in the
-  !                            ZWC_Params ascii write routine
-  !     01-Oct-2008 J. de Kloe make a few string truncations 
-  !                            explicit to avoid warnings with gfortran
-  !     28-Nov-2008 J. de Kloe added Scat_Ratio_One_If_No_Mie choice 
-  !                            for the Scat_Ratio_Method
-  !     05-Jan-2010 J. de Kloe added Ignore_Mie_Meas_Invalid_Switch and
-  !                            Ignore_Rayl_Meas_Invalid_Switch to the 
-  !                            datastructure
-  !     05-Jan-2010 J. de Kloe moved the Get*from_xml_tree subroutines to 
-  !                            the ee_cfi_datatypes module
-  !     11-Jan-2010 J. de Kloe implement method Scat_Ratio_from_L1B_refined
-  !     19-Jan-2010 J. de Kloe implement additional switches and screening pars
-  !     23-Mar-2010 J. de Kloe various format and unit changes
-  !     30-Jun-2010 J. de Kloe added Copy_L1B_Mie_Core_Algorithm_Params 
-  !                            and Maximum_Altitude_for_Assuming_Rho_1
-  !     09-Jul-2010 J. de Kloe renamed Maximum_Altitude_for_Assuming_Rho_1
-  !                            to Minimum_Altitude_for_Assuming_Rho_1
-  !     12-Jul-2010 J. de Kloe added error handlers on some write statements
-  ! 
+  ! Modifications
+  ! 10-Apr-2006 J.de Kloe  implemented WVM_Params reading
+  ! 24-Apr-2006 J. de Kloe fully implemented now
+  ! 03-May-2006 D. Tan     Remove Mie_Core_Use_Threshold 
+  !                        (cf SNR_Threshold).
+  ! 12-May-2006 D. Tan     Null use of ParKind1 module
+  ! 01-Nov-2006 J. de Kloe added AMD_Matchup_Params_type
+  ! 03-Nov-2006 P. Poli    upgrade to L1BP v1.04
+  ! 05-Mar-2007 J. de Kloe added Rangebin_Mismatch_Tolerance and
+  !                        implemented CLM_Matchup_Params handling
+  ! 07-Aug-2007 D. Tan     Fix SPR#20 (extra underscores)
+  ! 11-Dec-2007 D. Tan     Comment out check_length_xml_item twice
+  ! 17-Dec-2007 J. de Kloe implemented unit checking for Mie Core pars
+  ! 16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  ! 03-Jul-2008 J. de Kloe added ZWC_Params_Type
+  ! 17-Jul-2008 J. de Kloe added a pair of REALACC commands in the
+  !                        ZWC_Params ascii write routine
+  ! 01-Oct-2008 J. de Kloe make a few string truncations 
+  !                        explicit to avoid warnings with gfortran
+  ! 28-Nov-2008 J. de Kloe added Scat_Ratio_One_If_No_Mie choice 
+  !                        for the Scat_Ratio_Method
+  ! 05-Jan-2010 J. de Kloe added Ignore_Mie_Meas_Invalid_Switch and
+  !                        Ignore_Rayl_Meas_Invalid_Switch to the 
+  !                        datastructure
+  ! 05-Jan-2010 J. de Kloe moved the Get*from_xml_tree subroutines to 
+  !                        the ee_cfi_datatypes module
+  ! 11-Jan-2010 J. de Kloe implement method Scat_Ratio_from_L1B_refined
+  ! 19-Jan-2010 J. de Kloe implement additional switches and screening pars
+  ! 23-Mar-2010 J. de Kloe various format and unit changes
+  ! 30-Jun-2010 J. de Kloe added Copy_L1B_Mie_Core_Algorithm_Params 
+  !                        and Maximum_Altitude_for_Assuming_Rho_1
+  ! 09-Jul-2010 J. de Kloe renamed Maximum_Altitude_for_Assuming_Rho_1
+  !                        to Minimum_Altitude_for_Assuming_Rho_1
+  ! 12-Jul-2010 J. de Kloe added error handlers on some write statements
+  ! 24-Mar-2011 J. de Kloe phase out use of verbosity module
+  ! 22-Sep-2011 J. de Kloe added BRC_Grouping_Params
+  ! 22-Sep-2011 J. de Kloe remove warmup_pulse_min_height switch
+  ! 05-Jan-2012 J. de Kloe small reorder of constant parameters
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -76,8 +80,6 @@ module L2B_AuxPar_DataStructure
        GetIntAul_from_xml_tree, GetFAdoxy_from_xml_tree, &
        Check_Unit_from_xml_tree
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE numerics, only: r8_
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file, error_reading_file
@@ -117,6 +119,25 @@ module L2B_AuxPar_DataStructure
   END TYPE MPH_Default_Fields_Type
   !  #]
   !  #[ WVM Params and subtypes
+
+  TYPE BRC_Grouping_Params_type
+     integer(IntAuc) :: grouping_method
+     ! note:  -1 signals missing for the next 6 fields
+     real(FAdoxy)    :: max_vert_rangebin_misalignm_mie ! [m]
+     real(FAdoxy)    :: max_vert_rangebin_misalignm_ray ! [m]
+     real(FAdoxy)    :: max_horiz_acc_length_mie        ! [km]
+     real(FAdoxy)    :: max_horiz_acc_length_rayleigh   ! [km]
+     real(FAdoxy)    :: max_all_gap_between_mie_meas    ! [km]
+     real(FAdoxy)    :: max_all_gap_between_rayl_meas   ! [km]
+  END type BRC_Grouping_Params_type
+
+  ! possible grouping methods:
+  integer(IntAuc), parameter :: grouping_method_undefined = 0
+  integer(IntAuc), parameter :: grouping_method_classic   = 1
+  integer(IntAuc), parameter :: grouping_method_advanced  = 2
+
+  character(len=*), parameter :: unit_vert_misalignment = "m"
+  character(len=*), parameter :: unit_hor_misalignment  = "km"
 
   TYPE Threshold_Type
      real(FAdoxy) :: Threshold_Value ! [none] or [m-1]
@@ -186,6 +207,8 @@ module L2B_AuxPar_DataStructure
   integer(IntAuc), parameter :: Scat_Ratio_from_RaylOnly    = 4
   ! assume 1 if we have no Mie rangebin for this Rayleigh rangebin
   integer(IntAuc), parameter :: Scat_Ratio_One_If_No_Mie    = 5
+  ! dont use the fall-back option
+  integer(IntAuc), parameter :: Scat_Ratio_Dont_Use         = 99
   
   ! posible sources for extinction by particles
   integer, parameter :: PartExt_Method_Undefined   = 0
@@ -197,9 +220,6 @@ module L2B_AuxPar_DataStructure
   integer, parameter :: MolExt_Method_Undefined    = 0
   integer, parameter :: MolExt_Method_Parametrised = 1
   integer, parameter :: MolExt_Method_Proper       = 2
-
-  ! dont use the fall-back option
-  integer(IntAuc), parameter :: Scat_Ratio_Dont_Use      = 99
 
   TYPE Error_Quantifier_Params_type
      integer(IntAuc) :: ErrorQuantMethod_Mie
@@ -384,11 +404,11 @@ module L2B_AuxPar_DataStructure
      character(len=WVM_maxlen_File_Type)      :: File_Type
      ! shouldn't the next item be in a Sph_Default_Fields section ???
      character(len=WVM_maxlen_Sph_Descriptor) :: Sph_Descriptor
-     real(FAdoxy)       :: Warmup_Pulse_Min_Height ! [m]
      real(FAdoxy)       :: Rangebin_Mismatch_Tolerance ! [m]
      logical            :: Line_of_Sight_Wind_Flag
      integer(IntAs)     :: N_Obs_Mie_Max
      integer(IntAs)     :: N_Obs_Rayleigh_Max
+     TYPE(BRC_Grouping_Params_type)       :: brc_grouping_params
      TYPE(Classification_Params_type)     :: Classification_Params
      TYPE(Optical_Properties_Params_type) :: Optical_Properties_Params
      TYPE(Error_Quantifier_Params_type)   :: Error_Quantifier_Params
@@ -400,7 +420,6 @@ module L2B_AuxPar_DataStructure
      TYPE(ZWC_Params_Type)                :: ZWC_Params
   END TYPE WVM_Params_Type
 
-  character(len=*), parameter :: unit_Warmup_Pulse_Min_Height = "m"
   character(len=*), parameter :: unit_Rangebin_Mismatch_Toler = "m"
 
   !  #]
@@ -913,6 +932,282 @@ contains
   !  #]
   !-----------------------------------------------------
   !  #[ WVM Params
+  subroutine Init_BRC_Grouping_Params(BRC_Grouping_Params)
+    !  #[
+    TYPE(BRC_Grouping_Params_type), intent(out) :: BRC_Grouping_Params
+    
+    BRC_Grouping_Params%grouping_method = grouping_method_undefined
+    BRC_Grouping_Params%max_vert_rangebin_misalignm_mie = missing_indicator_FAdoxy
+    BRC_Grouping_Params%max_vert_rangebin_misalignm_ray = missing_indicator_FAdoxy
+    BRC_Grouping_Params%max_Horiz_acc_length_mie        = missing_indicator_FAdoxy
+    BRC_Grouping_Params%max_Horiz_acc_length_rayleigh   = missing_indicator_FAdoxy
+    BRC_Grouping_Params%max_all_gap_between_mie_meas    = missing_indicator_FAdoxy
+    BRC_Grouping_Params%max_all_gap_between_rayl_meas   = missing_indicator_FAdoxy
+
+  end subroutine Init_BRC_Grouping_Params
+    !  #]
+  !subroutine Delete_BRC_Grouping_Params(BRC_Grouping_Params)
+    !  #[ not needed at the moment
+  !  TYPE(BRC_Grouping_Params_type), intent(out) :: BRC_Grouping_Params
+  !  
+  !end subroutine Delete_BRC_Grouping_Params
+    !  #]
+  subroutine Get_BRC_Grouping_Method_Text(BRC_Grouping_Method,&
+                                          BRC_Grouping_Method_Text,error_flag)
+    !  #[
+    integer(IntAuc),  intent(in)  :: BRC_Grouping_Method
+    character(len=*), intent(out) :: BRC_Grouping_Method_Text
+    integer,          intent(out) :: error_flag
+
+    BRC_Grouping_Method_Text(:) = ' '
+    error_flag    = no_error
+
+    select case(BRC_Grouping_Method)
+    case(grouping_method_undefined)
+       BRC_Grouping_Method_Text = "undefined"
+    case(grouping_method_classic)
+       BRC_Grouping_Method_Text = "classic"
+    case(grouping_method_advanced)
+       BRC_Grouping_Method_Text = "advanced"
+    case default
+       call logmsg(log_error,"ERROR in Get_BRC_Grouping_Method_Text "//&
+                   "unknown enum value for BRC_Grouping_Method")
+       error_flag = error_writing_file
+       return
+    end select
+
+  end subroutine Get_BRC_Grouping_Method_Text
+    !  #]
+  subroutine Get_BRC_Grouping_Method_Code(BRC_Grouping_Method_Text, &
+                                          BRC_Grouping_Method,error_flag)
+    !  #[
+    character(len=*), intent(in)  :: BRC_Grouping_Method_Text
+    integer(IntAuc),  intent(out) :: BRC_Grouping_Method
+    integer,          intent(out) :: error_flag
+
+    BRC_Grouping_Method = grouping_method_undefined
+    error_flag = no_error
+
+    select case(trim(BRC_Grouping_Method_Text))
+    case("undefined")
+       ! this should only be used for initialisation of the datastructure
+       ! as missing, and should not be present in the input file!
+       call logmsg(log_error,"ERROR in Get_BRC_Grouping_Method_Code: "//&
+         "invalid setting for BRC_Grouping_Method: [undefined]"//&
+         " this should only be used for initialisation of the "//&
+         " datastructure as missing_indicator, and should not be present"//&
+         " in the L2B_Aux_Par input file!")
+       error_flag = error_reading_file
+       return
+    case("classic")
+       BRC_Grouping_Method = grouping_method_classic
+    case("advanced")
+       BRC_Grouping_Method = grouping_method_advanced
+    case default
+       call logmsg(log_error,"ERROR in Get_BRC_Grouping_Method_Code: "//&
+            "invalid setting for BRC_Grouping_Method: ["//&
+            trim(BRC_Grouping_Method_Text)//"] this grouping type is unknown")
+       error_flag = error_reading_file
+       return
+   end select
+
+ end subroutine Get_BRC_Grouping_Method_Code
+    !  #]
+  subroutine AsciiWrite_BRC_Grouping_Params(BRC_Grouping_Params,fileunit,&
+                                            prefix, error_flag)
+    !  #[
+    TYPE(BRC_Grouping_Params_type), intent(in)  :: BRC_Grouping_Params
+    integer,                        intent(in)  :: fileunit
+    character(len=*),               intent(in)  :: prefix
+    integer,                        intent(out) :: error_flag
+
+    ! local variables
+    character(len=256) :: txt
+    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
+
+    error_flag = no_error
+    call Get_BRC_Grouping_Method_Text(BRC_Grouping_Params%grouping_method,&
+                                      txt,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%grouping_method                 = "//trim(txt)
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(&
+         BRC_Grouping_Params%max_vert_rangebin_misalignm_mie,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%max_vert_rangebin_misalignm_mie = "//&
+         trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(&
+         BRC_Grouping_Params%max_vert_rangebin_misalignm_ray,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%max_vert_rangebin_misalignm_ray = "//&
+         trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(&
+         BRC_Grouping_Params%max_horiz_acc_length_mie,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%max_horiz_acc_length_mie        = "//&
+         trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(&
+         BRC_Grouping_Params%max_horiz_acc_length_rayleigh,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%max_horiz_acc_length_rayleigh   = "//&
+         trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(&
+         BRC_Grouping_Params%max_all_gap_between_mie_meas,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%max_all_gap_between_mie_meas    = "//&
+         trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(&
+         BRC_Grouping_Params%max_all_gap_between_rayl_meas,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%max_all_gap_between_rayl_meas   = "//&
+         trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_BRC_Grouping_Params "//&
+                          "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_BRC_Grouping_Params
+    !  #]
+  subroutine Get_BRC_GroupParams_fr_xml_tree(xml_tree, xml_path, &
+                                             BRC_Grouping_Params, error_flag)
+    !  #[
+    TYPE(xml_node_type),            pointer     :: xml_tree
+    character(len=*),               intent(in)  :: xml_path
+    TYPE(BRC_Grouping_Params_type), intent(out) :: BRC_Grouping_Params
+    integer,                        intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len) :: path
+    character(len=max_str_len) :: text
+    real(FAdoxy) :: value_FAdoxy
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. associated(xml_tree)) THEN
+       call logmsg(log_error,"ERROR in Get_BRC_GroupParams_fr_xml_tree():"//&
+            "the pointer xml_tree seems not associated !!!")
+       error_flag = error_programming
+       return
+    END IF
+
+    !------------------------------
+    ! copying the BRC_Grouping_Params XML elements
+    !------------------------------
+
+    path = trim(xml_path)//"/Grouping_Method"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    call Get_BRC_Grouping_Method_Code(text,&
+         BRC_Grouping_Params%grouping_method,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Max_Vertical_Rangebin_Misalignment_Mie"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,value_FAdoxy,&
+                                 error_flag,unit=unit_vert_misalignment)
+    IF (error_flag .ne. no_error) return
+
+    if (value_FAdoxy .lt. -0.5) then
+       BRC_Grouping_Params%max_vert_rangebin_misalignm_mie = &
+            missing_indicator_FAdoxy
+    else
+       BRC_Grouping_Params%max_vert_rangebin_misalignm_mie = value_FAdoxy
+    end if
+
+    path = trim(xml_path)//"/Max_Vertical_Rangebin_Misalignment_Rayleigh"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,value_FAdoxy,&
+                                 error_flag,unit=unit_vert_misalignment)
+    IF (error_flag .ne. no_error) return
+
+    if (value_FAdoxy .lt. -0.5) then
+       BRC_Grouping_Params%max_vert_rangebin_misalignm_ray = &
+            missing_indicator_FAdoxy
+    else
+       BRC_Grouping_Params%max_vert_rangebin_misalignm_ray = value_FAdoxy
+    end if
+
+    path = trim(xml_path)//"/Max_Horizontal_Accumulation_Length_Mie"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,value_FAdoxy, &
+                                 error_flag,unit=unit_hor_misalignment)
+    IF (error_flag .ne. no_error) return
+
+    if (value_FAdoxy .lt. -0.5) then
+       BRC_Grouping_Params%max_horiz_acc_length_mie = &
+            missing_indicator_FAdoxy
+    else
+       BRC_Grouping_Params%max_horiz_acc_length_mie = value_FAdoxy
+    end if
+
+    path = trim(xml_path)//"/Max_Horizontal_Accumulation_Length_Rayleigh"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,value_FAdoxy,&
+                                 error_flag,unit=unit_hor_misalignment)
+    IF (error_flag .ne. no_error) return
+
+    if (value_FAdoxy .lt. -0.5) then
+       BRC_Grouping_Params%max_horiz_acc_length_rayleigh = &
+            missing_indicator_FAdoxy
+    else
+       BRC_Grouping_Params%max_horiz_acc_length_rayleigh = value_FAdoxy
+    end if
+
+    path = trim(xml_path)//"/Max_Allowed_Gap_Between_Mie_Measurements"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,value_FAdoxy,&
+                                 error_flag,unit=unit_hor_misalignment)
+    IF (error_flag .ne. no_error) return
+
+    if (value_FAdoxy .lt. -0.5) then
+       BRC_Grouping_Params%max_all_gap_between_mie_meas = &
+            missing_indicator_FAdoxy
+    else
+       BRC_Grouping_Params%max_all_gap_between_mie_meas = value_FAdoxy
+    end if
+
+    path = trim(xml_path)//"/Max_Allowed_Gap_Between_Rayleigh_Measurements"
+    call GetFAdoxy_from_xml_tree(xml_tree,path,value_FAdoxy,&
+                                 error_flag,unit=unit_hor_misalignment)
+    IF (error_flag .ne. no_error) return
+
+    if (value_FAdoxy .lt. -0.5) then
+       BRC_Grouping_Params%max_all_gap_between_rayl_meas = &
+            missing_indicator_FAdoxy
+    else
+       BRC_Grouping_Params%max_all_gap_between_rayl_meas = value_FAdoxy
+    end if
+
+  end subroutine Get_BRC_GroupParams_fr_xml_tree
+    !  #]
+  !-----------------------------------------------------
   subroutine Init_Classification_Params(Classification_Params)
     !  #[
     TYPE(Classification_Params_type), intent(out) :: Classification_Params
@@ -3439,12 +3734,12 @@ contains
 
     WVM_Params%File_Type(:)                    = ' '
     WVM_Params%Sph_Descriptor(:)               = ' '
-    WVM_Params%Warmup_Pulse_Min_Height         = missing_indicator_FAdoxy
     WVM_Params%Rangebin_Mismatch_Tolerance     = missing_indicator_FAdoxy
     WVM_Params%Line_of_Sight_Wind_Flag         = .false.
     WVM_Params%N_Obs_Mie_Max                   = missing_indicator_IntAs
     WVM_Params%N_Obs_Rayleigh_Max              = missing_indicator_IntAs
 
+    call Init_BRC_Grouping_Params(WVM_Params%brc_grouping_params)
     call Init_Classification_Params(WVM_Params%Classification_Params)
     call Init_Optical_Properties_Params(WVM_Params%Optical_Properties_Params)
     call Init_Error_Quantifier_Params(WVM_Params%Error_Quantifier_Params)
@@ -3493,13 +3788,6 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Sph_Descriptor                  = "//trim(txt)
 
-    call SetFAdoFull_or_Missing(WVM_Params%Warmup_Pulse_Min_Height,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Warmup_Pulse_Min_Height         = "//&
-         trim(str_FAdoxy)//" ["//unit_Warmup_Pulse_Min_Height//"]"
-
     call SetFAdoFull_or_Missing(WVM_Params%Rangebin_Mismatch_Tolerance,&
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
@@ -3527,6 +3815,10 @@ contains
          trim(prefix)//"%N_Obs_Rayleigh_Max              = "//trim(str_IntAs)
 
     write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    call AsciiWrite_BRC_Grouping_Params(WVM_Params%brc_grouping_params,&
+         fileunit,trim(prefix)//"%brc_grouping_params", error_flag)
+    IF (error_flag .ne. no_error) return
 
     call AsciiWrite_Classific_Params(WVM_Params%Classification_Params, &
          fileunit, trim(prefix)//"%Classification_Params", error_flag)
@@ -3618,12 +3910,6 @@ contains
     WVM_Params%Sph_Descriptor = check_length_xml_item(text,path,&
          WVM_maxlen_Sph_Descriptor,"Get_WVM_Params_from_xml_tree")
 
-    path = trim(xml_path)//"/Warmup_Pulse_Min_Height"
-    call GetFAdoxy_from_xml_tree(xml_tree,path,&
-         WVM_Params%Warmup_Pulse_Min_Height,error_flag,&
-         unit=unit_Warmup_Pulse_Min_Height)
-    IF (error_flag .ne. no_error) return
-
     path = trim(xml_path)//"/Rangebin_Mismatch_Tolerance"
     call GetFAdoxy_from_xml_tree(xml_tree,path,&
          WVM_Params%Rangebin_Mismatch_Tolerance,error_flag,&
@@ -3654,6 +3940,11 @@ contains
     path = trim(xml_path)//"/N_Obs_Rayleigh_Max"
     call GetIntAs_from_xml_tree(xml_tree,path,&
          WVM_Params%N_Obs_Rayleigh_Max,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Get_BRC_GroupParams_fr_xml_tree(xml_tree, &
+         trim(xml_path)//"/BRC_Grouping_Params", &
+         WVM_Params%BRC_Grouping_Params, error_flag)
     IF (error_flag .ne. no_error) return
 
     call Get_Class_Params_from_xml_tree(xml_tree, &

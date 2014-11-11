@@ -16,6 +16,7 @@ program Difftool
   !                             and replaced by more generic code
   !     13-Feb-2009  J. de Kloe removed the NECSX exception since the missing
   !                             exponent indicator seems to occur more often
+  !     14-Nov-2012  J. de Kloe remove unused use imports
   !
   ! a program that basically compares 2 files, and
   ! only prints a warning in case they are not found to be equal.
@@ -61,9 +62,10 @@ program Difftool
   USE diff_module, only: Init_diff_module, &
                          load_file, compare_buffers_binary, &
                          compare_buffers_word_by_word
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
+  USE VerbosityControl, only: VerbosityError, & !VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
-  USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
+  USE ErrorHandler, only: no_error, error_cmdline_options
+  USE logging, only: program_abort
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   !  #]
   !  #[ Variables

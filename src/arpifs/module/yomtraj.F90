@@ -17,7 +17,6 @@ MODULE YOMTRAJ
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
-USE GRIB_HEADER_MIX
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
 IMPLICIT NONE

@@ -38,6 +38,7 @@ SUBROUTINE ACVPPKF( KIDIA,KFDIA,KLON,KTDIA,KLEV, &
 !  04/2010  F. Bouyssel : Bug correction on KNLAB computation
 !  09/2010  O. Spaniel : Bug correction in expression SQRT(MIN)
 !  04/2011  F. Bouyssel : Correction of a jlon loop (kidia,kfdia)
+!  12/2012  E. Bazile   : Modif of W_turb and qc and cc fct of mass flux.
 
 !  Peter.Bechtold@ecmwf.int
 
@@ -74,7 +75,7 @@ USE YOMPHY0  , ONLY : RPRTH    ,RKFBTAU  ,RKFBNBX   ,RQLCR,&
 USE YOMCVMNH , ONLY : LSETTADJ, OTADJS, LSMOOTH,& 
  & XA25, XCRAD, XCDEPTH, XCDEPTH_D, XDTPERT, XATPERT, XBTPERT,XENTR, &
  & XZLCL, XZPBL, XWTRIG, XNHGAM, XTFRZ1, XTFRZ2, XSTABT, XSTABC,XAW,XBW
-
+USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
 !-----------------------------------------------------------------
 
 IMPLICIT NONE
@@ -145,11 +146,13 @@ REAL(KIND=JPRB) :: ZRHO   (KLON,0:KLEV+1)
 REAL(KIND=JPRB) :: ZCH1   (KLON,KLEV,0)
 REAL(KIND=JPRB) :: ZCH1TEN(KLON,KLEV,0)
 REAL(KIND=JPRB) :: ZTKECLS(KLON)
+REAL(KIND=JPRB) :: ZUMFMAX(KLON)
 
 !-----------------------------------------------------------------
 
 #include "convection_shal.h"
-#include "fcttrm.h"
+#include "fcttrm.func.h"
+#include "wrscmr.intfb.h"
 
 !-----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACVPPKF',0,ZHOOK_HANDLE)
@@ -159,14 +162,14 @@ ZVMD=RCPV-RCPD
 ZWMD=RCW-RCPD
 ZSMD=RCS-RCPD
 
+ZUMFMAX(:)=1.E-12_JPRB
 ZW(:,:)=0.0_JPRB
 ZTKECLS(:)=0.0_JPRB
 IF (LECT) THEN
   DO JLEV=1,KLEV
-  DO JLON=KIDIA,KFDIA
-     ZW(JLON,JLEV) = -PVERVEL(JLON,JLEV)*PR(JLON,JLEV)*PT(JLON,JLEV)/RG & 
-                    &   + SQRT(MIN(3.0_JPRB,MAX(ECTMIN,PTKE(JLON,JLEV)))/AECLS4)
-  ENDDO
+    DO JLON=KIDIA,KFDIA
+      ZW(JLON,JLEV) = SQRT(MIN(3.0_JPRB,MAX(ECTMIN,PTKE(JLON,JLEV)))/AECLS4)
+    ENDDO
   ENDDO
   DO JLON=KIDIA,KFDIA
      ZTKECLS(JLON)=PTKE(JLON,KLEV) 
@@ -273,6 +276,8 @@ CALL  CONVECTION_SHAL( KLON, KLEV, KIDIA, KFDIA, I_KBDIA, KTDIA, &
  & LLUVTRANS, ZDUDT, ZDVDT, &
  & LLOCHTRANS, I_KCH1, ZCH1, ZCH1TEN )
 
+IF(LMUSCLFA) CALL WRSCMR(IMUSCLFA,'ZMF_shal',ZUMF,KLON,KLEV)
+
 ! Calcul de la production thermique pour la TKE
 PPRODTH(:,:)=0.0_JPRB
 IF (RPRTH > 0._JPRB) THEN
@@ -325,8 +330,18 @@ IF (RKFBTAU > 0._JPRB) THEN
       ZDQCDT=MAX(0.0_JPRB,ZDQLDT(JLON,JLEV)+ZDQIDT(JLON,JLEV))
       PQCPP (JLON,JLEV)=RKFBTAU*ZDQCDT*FLOAT(KNLAB(JLON,JLEV))
       PNEBPP(JLON,JLEV)=MAX(ZEPS,MIN(RKFBNBX,PQCPP(JLON,JLEV)/RQLCR))
+      ZUMFMAX(JLON)=MAX(ZUMFMAX(JLON),ZUMF(JLON,JLEV))
     ENDDO
   ENDDO
+  IF (.NOT.LSMOOTH) THEN
+    DO JLEV=1,KLEV
+      DO JLON=KIDIA,KFDIA
+        PQCPP (JLON,JLEV)=PQCPP(JLON,JLEV) &
+         & *MIN(1.0_JPRB,ZUMF(JLON,JLEV)/ZUMFMAX(JLON))
+        PNEBPP(JLON,JLEV)=MAX(ZEPS,MIN(RKFBNBX,PQCPP(JLON,JLEV)/RQLCR))
+      ENDDO
+    ENDDO
+  ENDIF
 ENDIF ! Fin du calcul de la nebulosite et de l'eau condensee
 
 LLCONDWT=.FALSE.

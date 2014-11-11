@@ -24,8 +24,9 @@ MODULE BATOR_MODULE
 !          22/02/2012 Guillaume F. : adding NbTempMaxLevels, TempSondOrTraj
 !          07/03/2012 Payan C.     : ECTERO 2nd dimension increased for SCATT data, base 38_main
 !          26/06/2012 Guillaume F. : adding TS_SEVIRI declaration
-!          20/09/2012 Berre L. Desroziers G. : adding LPERTOBS, NMEMBER
 !          02/10/2012 Guidard V.   : adding TS_CRIS declaration
+!          20/09/2012 Berre L. Desroziers G. : adding LPERTOBS, NMEMBER
+!          04/09/2013 Meunier LF.  : add threshold for satellite altitude SATMINALTI
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -97,9 +98,6 @@ LOGICAL                                              :: LLPRINT
 INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
 INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
 
-! to chose between MF Harmonie BUFR/settings
-LOGICAL                                              :: LMFBUFR
-
 ! zsampl_radar : First arbitrary sampling of radar data (in m)
 REAL(KIND=JPRB)    :: zsampl_radar
 
@@ -108,7 +106,7 @@ INTEGER(KIND=jpim) :: nsatidata
 
 ! scatterometer data
 INTEGER(KIND=JPIM) :: NScaWSolMax_DcdAscat
-LOGICAL,DIMENSION(JPEOTO) :: LSCAT_UVBYCELL 
+LOGICAL,DIMENSION(JPEOTO) :: LSCAT_REORDER ,LSCAT_UVBYCELL 
 ! UVBYCELL ECTERR arrays declaration (last R for ratio)
 REAL(KIND=JPRB),DIMENSION( 1:42,124:125) :: ECTERR_ASCAT25_UVBYCELL
 REAL(KIND=JPRB),DIMENSION( 1:36,124:125) :: ECTERR_OSCAT50_UVBYCELL
@@ -136,6 +134,9 @@ REAL(KIND=JPRB),DIMENSION(JPNVAS) :: RATMSZ, RATMST, RATMSP, RDTDZ
 
 ! niveaux pressions paob
 REAL(KIND=JPRB),DIMENSION(3)    :: PRPAOB
+
+! altitude minimale pour un satellite
+REAL(KIND=JPRB)                 :: SATMINALTI 
 
 ! indices tableaux pointeurs fichier oulan
 INTEGER(KIND=JPIM) :: NCILET, NCILBO, NCIRLN, NCIOTP, NCIOCH, NCILAT, NCILON, NCIDAT

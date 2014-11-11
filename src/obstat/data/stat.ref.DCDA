@@ -1,0 +1,3530 @@
+#obstat version 0
+### This file defines 'soft' statistics for the obstat program.
+### it is an modernized version of the old rmsstat output.
+###  * now contains all routinely used data
+###  * plus some important non-active data : drops, profs, atovs, geos, nesdis
+###  * convert synop-RH profile into histograms
+###  * remove satob histograms
+### less: distinction between high- and low satobs in histograms
+### Gridded statistics are defined after soft statistics
+##################################### RMS for CONVENTIONAL DATA ########
+BEGIN STATDEF
+comment= 'TEMP-Uwind'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 101 102 106
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+################################
+BEGIN STATDEF
+comment= 'TEMP-Vwind'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 101 102 106
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'PILOT-Uwind'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 91 92
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+################################
+BEGIN STATDEF
+comment= 'PILOT-Vwind'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 91 92
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'AIREP-Uwind'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 142 143 144 145
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'AIREP-Vwind'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 142 143 144 145
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SATOB-Uwind'
+statkind= 1
+areaNSEW= Arctic
+types= 82 83 85 86 87
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SATOB-Uwind'
+statkind= 1
+areaNSEW= N.Midlat
+types= 82 83 85 86 87
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SATOB-Uwind'
+statkind= 1
+areaNSEW= Tropics
+types= 82 83 85 86 87
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SATOB-Uwind'
+statkind= 1
+areaNSEW= S.Midlat
+types= 82 83 85 86 87
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SATOB-Uwind'
+statkind= 1
+areaNSEW= Antarctic
+types= 82 83 85 86 87
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SATOB-Vwind'
+statkind= 1
+areaNSEW= Arctic
+types= 82 83 85 86 87
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SATOB-Vwind'
+statkind= 1
+areaNSEW= N.Midlat
+types= 82 83 85 86 87
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SATOB-Vwind'
+statkind= 1
+areaNSEW= Tropics
+types= 82 83 85 86 87
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SATOB-Vwind'
+statkind= 1
+areaNSEW= S.Midlat
+types= 82 83 85 86 87
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SATOB-Vwind'
+statkind= 1
+areaNSEW= Antarctic
+types= 82 83 85 86 87
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'AMprofiler-Uwind'
+statkind= 1
+areaNSEW= N.Amer
+types= 95
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'AMprofiler-Vwind'
+statkind= 1
+areaNSEW= N.Amer
+types= 95
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'AMprofiler-wind'
+statkind= 1
+areaNSEW= N.Amer
+types= 95
+params= 11003 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'EUprofiler-Uwind'
+statkind= 1
+areaNSEW= Europe
+types= 96
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'EUprofiler-Vwind'
+statkind= 1
+areaNSEW= Europe
+types= 96
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'EUprofiler-wind'
+statkind= 1
+areaNSEW= Europe
+types= 96
+params= 11003 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'JPprofiler-Uwind'
+statkind= 1
+areaNSEW= Japan
+types= 96
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'JPprofiler-Vwind'
+statkind= 1
+areaNSEW= Japan
+types= 96
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'JPprofiler-wind'
+statkind= 1
+areaNSEW= Japan
+types= 96
+params= 11003 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'TEMP-T'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 101 102 106
+params= 12001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'AIREP-T'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 142 143 144 145
+params= 12001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+################################# RMS for 1C ATOVS, IASI and other satellite data #############
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-14 MSU Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20501
+flagfilter= 5
+nbbin= 4
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-15 AMSU-A Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20603
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-16 AMSU-A Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20703
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-17 AMSU-A Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20803
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-18 AMSU-A Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20903
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-19 AMSU-A Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 22303
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'TOVS-1C aqua-20 AMSU-A Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 22203
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'EUMETSAT TOVS-1C metop-a AMSU-A Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 403
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-15 AMSU-B Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20604
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-16 AMSU-B Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20704
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-17 AMSU-B Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20804
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-18 AMSU-B /MHS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20904
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-19 MHS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 22315
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'EUMETSAT TOVS-1C metop-a MHS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 415
+flagfilter= 5
+nbbin= 5
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-14 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20500
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-15 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20600
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-16 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20700
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-17 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20800
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-18 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 20900
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'All TOVS-1C noaa-19 HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 22300
+flagfilter= 5
+nbbin= 15
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'EUMETSAT TOVS-1C metop-a HIRS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 400
+flagfilter= 5
+nbbin= 15
+END STATDEF
+##################################### FY3A data
+BEGIN STATDEF
+comment= 'MWRI Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 127
+params= 12062
+items=  9 10 18
+instrument= 52043
+flagfilter= 2
+nbbin= 10
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'MWTS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 52040
+flagfilter= 5
+nbbin= 4
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'MWHS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 52041
+flagfilter= 5
+nbbin= 5
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'IRAS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 52042
+flagfilter= 2
+nbbin= 20
+END STATDEF
+##################################### ATOVS data ends
+BEGIN STATDEF
+comment= 'AIRS NASA-1 Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 57
+params= 12063
+items=  9 10 18
+instrument= 78411
+flagfilter= 5
+nbbin= 327
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'IASI Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 416
+flagfilter= 5
+nbbin= 8461
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'CHAMP'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     411020
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'GRACE-A'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7221020
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'COSMIC-1S'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7401020
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'COSMIC-2S'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7411020
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'COSMIC-3S'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7421020
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'COSMIC-4S'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7431020
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'COSMIC-5S'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7441020
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'COSMIC-6S'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7451020
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'COSMIC-1R'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7401021
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'COSMIC-2R'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7411021
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'COSMIC-3R'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7421021
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'COSMIC-4R'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7431021
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'COSMIC-5R'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7441021
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'COSMIC-6R'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 250
+params= 15037
+items=     35 32
+instrument=     7451021
+flagfilter= 5
+nbbin= 44
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'SSMI-1C dmsp-13 SSMI Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 24606
+flagfilter= 5
+nbbin= 7
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'SSMI-1C dmsp-14 SSMI Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 24706
+flagfilter= 5
+nbbin= 7
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'SSMI-1C dmsp-15 SSMI Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 24806
+flagfilter= 5
+nbbin= 7
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'SSMIS-1C dmsp-16 SSMIS Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 54 55
+params= 12062
+items=  9 10 18
+instrument= 24910
+flagfilter= 5
+nbbin= 24
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'AMSRE-1C EOS-2 Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 55
+params= 12062
+items=  9 10 18
+instrument= 78417
+flagfilter= 5
+nbbin= 12
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'TMI-1C trmm-1 Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 55
+params= 12062
+items=  9 10 18
+instrument= 28209
+flagfilter= 5
+nbbin= 9
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SSMI-1C dmsp-13 SSMI All sky radiances'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 129
+params= 12062
+items=  9 10 18
+instrument= 246006
+flagfilter= 5
+nbbin= 7
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'SSMI-1C dmsp-14 SSMI All sky radiances'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 129
+params= 12062
+items=  9 10 18
+instrument= 247006
+flagfilter= 5
+nbbin= 7
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'SSMI-1C dmsp-15 SSMI All sky radiances'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 129
+params= 12062
+items=  9 10 18
+instrument= 248006
+flagfilter= 5
+nbbin= 7
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'AMSRE-1C EOS-2 All sky radiances'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 129
+params= 12062
+items=  9 10 18
+instrument= 784017
+flagfilter= 5
+nbbin= 12
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'TMI-1C trmm-1 All sky radiances'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 129
+params= 12062
+items=  9 10 18
+instrument= 282009
+flagfilter= 5
+nbbin= 9
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'SSMIS-1C dmsp-16 SSMIS All sky radiances'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 129
+params= 12062
+items=  9 10 18
+instrument= 249010
+flagfilter= 2
+nbbin= 24
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'SSMIS-1C dmsp-17 SSMIS All sky radiances'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 129
+params= 12062
+items=  9 10 18
+instrument= 285010
+flagfilter= 5
+nbbin= 24
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'SSMIS-1C dmsp-18 SSMIS All sky radiances'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 129
+params= 12062
+items=  9 10 18
+instrument= 286010
+flagfilter= 2
+nbbin= 24
+END STATDEF
+##################################### CORIOLIS/WINDSAT###
+BEGIN STATDEF
+comment= 'CORIOLIS/WINDSAT Tb'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 129
+params= 12062
+items=  9 10 18
+instrument= 283030
+flagfilter= 2
+nbbin= 16
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'Meteosat-5 Tb WV'
+statkind= 2
+areaNSEW= NH.Tr.SH 0.9 1.1
+types= 89
+params= 12062
+items=  9 10 18
+instrument= 52
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'Meteosat-7 Tb WV'
+statkind= 2
+areaNSEW= NH.Tr.SH 0.9 1.1
+types= 89
+params= 12062
+items=  9 10
+instrument= 54
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'Meteosat-8 Tb WV6.2'
+statkind= 2
+areaNSEW= NH.Tr.SH 1.9 2.1
+types= 189
+params= 12062
+items=  9 10 18
+instrument= 55
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'Meteosat-8 Tb WV7.3'
+statkind= 2
+areaNSEW= NH.Tr.SH 2.9 3.1
+types= 189
+params= 12062
+items=  9 10 18
+instrument= 55
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Meteosat-9 Tb WV6.2'
+statkind= 2
+areaNSEW= NH.Tr.SH 1.9 2.1
+types= 189
+params= 12062
+items=  9 10 18
+instrument= 56
+flagfilter= 2
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Meteosat-9 Tb WV7.3'
+statkind= 2
+areaNSEW= NH.Tr.SH 2.9 3.1
+types= 189
+params= 12062
+items=  9 10 18
+instrument= 56
+flagfilter= 2
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'GOES-8 TB WV'
+statkind= 2
+areaNSEW= NH.Tr.SH 1.9 2.1
+types= 89
+params= 12062
+items=  9 10 18
+instrument= 252
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'GOES-9 TB WV'
+statkind= 2
+areaNSEW= NH.Tr.SH 1.9 2.1
+types= 89
+params= 12062
+items=  9 10 18
+instrument= 253
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'GOES-10 TB WV'
+statkind= 2
+areaNSEW= NH.Tr.SH 1.9 2.1
+types= 89
+params= 12062
+items=  9 10 18
+instrument= 254
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'GOES-11 TB WV'
+statkind= 2
+areaNSEW= NH.Tr.SH 1.9 2.1
+types= 89
+params= 12062
+items=  9 10 18
+instrument= 255
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'GOES-12 TB WV'
+statkind= 2
+areaNSEW= NH.Tr.SH 1.9 2.1
+types= 89
+params= 12062
+items=  9 10 18
+instrument= 256
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'GOES-13 TB WV'
+statkind= 2
+areaNSEW= NH.Tr.SH 1.9 2.1
+types= 89
+params= 12062
+items=  9 10 18
+instrument= 257
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'MTSAT-1R TB WV'
+statkind= 2
+areaNSEW= NH.Tr.SH 2.9 3.1
+types= 89
+params= 12062
+items=  9 10 18
+instrument= 171
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'MTSAT-2 TB WV'
+statkind= 2
+areaNSEW= NH.Tr.SH 2.9 3.1
+types= 89
+params= 12062
+items=  9 10 18
+instrument= 172
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone SCIA'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 60175011
+flagfilter= 5
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone OMI'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 785394001
+flagfilter= 5
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone ERS-2 GOME'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 2170001
+flagfilter= 2
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone MetOp-A GOME-2'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 4220001
+flagfilter= 2
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone MetOp-B GOME-2'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 3220001
+flagfilter= 2
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone NPP OMPS TCO'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 224947001
+flagfilter= 2
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone Aura-MLS'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 785387002
+flagfilter= 2
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone NOAA-16 SBUV'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 207624001
+flagfilter= 2
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone NOAA-17 SBUV'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 208624001
+flagfilter= 5
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone NOAA-18 SBUV'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 209624001
+flagfilter= 5
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone NOAA-19 SBUV'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 223624001
+flagfilter= 2
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone NPP OMPS NP'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 224947011
+flagfilter= 2
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+#################################### HISTOGRAMS for CONVENTIONAL DATA ####
+BEGIN STATDEF
+comment= 'SYNOP-U10m/V10m'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 1 3 9 11 13 19
+params= 11192 11193
+items=     9    10
+instrument=       999
+flagfilter= 5
+sizebin= 1.
+nbbin= 40
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'DRIBU-U10m/V10m'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 21 22
+params= 11192 11193
+items=     9    10
+instrument=       999
+flagfilter= 5
+sizebin= 1.
+nbbin= 40
+END STATDEF
+##########################
+BEGIN STATDEF
+comment= 'ERS SCAT-U10m/V10m'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 122
+params= 11192 11193
+items=  9 10
+instrument= 999
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+##########################
+BEGIN STATDEF
+comment= 'ALL ASCAT-U10m/V10m'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 139
+params= 11192 11193
+items=  9 10
+instrument= 999
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+##########################
+BEGIN STATDEF
+comment= 'ASCAT-U10m/V10m'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 139
+params= 11192 11193
+items=  9 10
+instrument= 999
+datastream= 0
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+##########################
+BEGIN STATDEF
+comment= 'EARS ASCAT-U10m/V10m'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 139
+params= 11192 11193
+items=  9 10
+instrument= 999
+datastream= 1
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+##########################
+BEGIN STATDEF
+comment= 'QuikSCAT-U10m/V10m'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 137
+params= 11192 11193
+items=  9 10
+instrument= 999
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+#############################
+BEGIN STATDEF
+comment= 'SSM/I windspeed'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 127
+params= 11012
+items=     9    10
+instrument=       999
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'TEMP-rh'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 101 102 106
+params= 12001 13001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'TEMP-q'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 101 102 106
+params= 13001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SYNOP-RH2m'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 1 3 9 11 13 19
+params= 13192
+items=     9    10
+instrument=       999
+flagfilter= 5
+sizebin= 5.
+nbbin= 40
+END STATDEF
+##################################
+BEGIN STATDEF
+comment= 'SSMI-TCWV dmsp-13 (kg.m-2)'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 127
+params= 13016
+items=  9 10 18
+instrument= 246
+flagfilter= 5
+sizebin= 1.
+nbbin= 40
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'SSMI-TCWV dmsp-14 (kg.m-2)'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 127
+params= 13016
+items=  9 10 18
+instrument= 247
+flagfilter= 5
+sizebin= 1.
+nbbin= 40
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'SSMI-TCWV dmsp-15 (kg.m-2)'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 127
+params= 13016
+items=  9 10 18
+instrument= 248
+flagfilter= 5
+sizebin= 1.
+nbbin= 40
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'TMI TRMM rain Tb'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 129
+params= 13016
+items=  9 10 18
+instrument= 282
+flagfilter= 5
+sizebin= 1.
+nbbin= 40
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'AMSRE-1C EOS-2 rain Tb'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 129
+params= 13016
+items=  9 10 18
+instrument= 784
+flagfilter= 5
+sizebin= 1.
+nbbin= 40
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'ENVISAT MERIS TCWV (kg.m-2)'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 214
+params= 13016
+items=  9 10 18
+instrument= 60174
+flagfilter= 5
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'Drop-wind'
+statkind= 1
+areaNSEW= Globe
+types= 103
+params= 11003 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'Drop-T'
+statkind= 1
+areaNSEW= Globe
+types= 103
+params= 12001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'Drop-rh'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 103
+params= 12001 13001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'Drop-q'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 103
+params= 13001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+############################
+BEGIN STATDEF
+comment= 'SYNOP-Ps (Pa)'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 1 3 9 11 13 19
+params= 7004
+items=     9    10
+instrument=       999
+flagfilter= 5
+sizebin= 20.
+nbbin= 40
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'METAR-Ps (Pa)'
+statkind= 2
+areaNSEW= Globe
+types= 140
+params= 7004
+items=     9    10
+instrument=       999
+flagfilter= 5
+sizebin= 20.
+nbbin= 40
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'DRIBU-Ps (Pa)'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 21 22
+params= 7004
+items=     9    10
+instrument=       999
+flagfilter= 5
+sizebin= 20.
+nbbin= 40
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'PAOB-Ps (Pa)'
+statkind= 2
+areaNSEW= Globe
+types= 161 163 164
+params= 10051
+items=     9    10
+instrument=       999
+flagfilter= 5
+sizebin= 20.
+nbbin= 40
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SYNOPland-gz (m2.s-2)'
+statkind= 2
+areaNSEW= Globe
+types= 1 3
+params= 10195
+items=     9    10
+instrument=       999
+flagfilter= 5
+sizebin= 5.
+nbbin= 40
+END STATDEF
+############################## PASSIVE DATA MONITORED ###
+BEGIN STATDEF
+comment= 'Ground-based GPS  Atm. path delay'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 110
+params= 128
+items=  9 10
+instrument= 999
+flagfilter= 9
+sizebin= 0.005
+nbbin= 40
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'satem500-PWC (kg/m2)'
+statkind= 2
+areaNSEW= Globe
+types= 65
+params= 13016
+items=     9    10
+instrument=       999
+flagfilter= 9
+sizebin= 1.
+nbbin= 40
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'TEMP-z (m)'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 101 102 106
+params= 10195
+items=     9    10
+instrument=       999
+flagfilter= 9
+END STATDEF
+################################
+BEGIN STATDEF
+comment= 'satem500-dz (m)'
+statkind= 1
+areaNSEW= NH.Tr.SH
+types= 65
+params= 10195
+items=     9    10
+instrument=       999
+flagfilter= 9
+nbbin= 7
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'MSG-1 Tb'
+statkind= 2
+areaNSEW= NH.Tr.SH 1.9 2.1
+types= 189
+params= 12063
+items=  9 10
+instrument= 7121
+flagfilter= 9
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'MSG-1 Tb'
+statkind= 2
+areaNSEW= NH.Tr.SH 2.9 3.1
+types= 189
+params= 12063
+items=  9 10
+instrument= 7121
+flagfilter= 9
+sizebin= 0.5
+nbbin= 40
+END STATDEF
+############### Radiosonde statistics for the polar regions
+#####################################
+BEGIN STATDEF
+comment= 'TEMP-Uwind'
+statkind= 1
+areaNSEW= N.PolarC
+types= 101 102 106
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+################################
+BEGIN STATDEF
+comment= 'TEMP-Vwind'
+statkind= 1
+areaNSEW= N.PolarC
+types= 101 102 106
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'TEMP-T'
+statkind= 1
+areaNSEW= N.PolarC
+types= 101 102 106
+params= 12001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'TEMP-q'
+statkind= 1
+areaNSEW= N.PolarC
+types= 101 102 106
+params= 13001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'TEMP-Uwind'
+statkind= 1
+areaNSEW= S.PolarC
+types= 101 102 106
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+################################
+BEGIN STATDEF
+comment= 'TEMP-Vwind'
+statkind= 1
+areaNSEW= S.PolarC
+types= 101 102 106
+params= 11004
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'TEMP-T'
+statkind= 1
+areaNSEW= S.PolarC
+types= 101 102 106
+params= 12001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'TEMP-q'
+statkind= 1
+areaNSEW= S.PolarC
+types= 101 102 106
+params= 13001
+items=     9    10
+instrument=       999
+flagfilter= 5
+END STATDEF
+############################################## USAGE CHARTS #####
+BEGIN STATDEF
+comment= 'pagebreak'
+statkind= 7
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'RAOB-Uwind'
+statkind= 3
+areaNSEW= Globe
+types= 91 92 101 102 106
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+################################
+BEGIN STATDEF
+comment= 'AIREP-Uwind'
+statkind= 3
+areaNSEW= Globe
+types= 142 143 144 145
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'AMprofiler-Uwind'
+statkind= 3
+areaNSEW= N.Amer
+types= 95
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'EUprofiler-Uwind'
+statkind= 3
+areaNSEW= Europe
+types= 96
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'JPprofiler-Uwind'
+statkind= 3
+areaNSEW= Japan
+types= 96
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'TEMP-T'
+statkind= 3
+areaNSEW= Globe
+types= 101 102 106
+params= 12001
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'AIREP-T'
+statkind= 3
+areaNSEW= Globe
+types= 142 143 144 145
+params= 12001
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+#####################################
+BEGIN STATDEF
+comment= 'SYNOPland-U10m'
+statkind= 3
+areaNSEW= Globe
+types= 1 3
+params= 11192
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SYNOPship-U10m'
+statkind= 3
+areaNSEW= Globe
+types= 9 11 13 19
+params= 11192
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+##########################
+BEGIN STATDEF
+comment= 'ERS SCAT-U10m'
+statkind= 3
+areaNSEW= Globe
+types= 122
+params= 11192
+items=  9 10
+instrument= 999
+flagfilter= 2
+END STATDEF
+##########################
+BEGIN STATDEF
+comment= 'ASCAT SCAT-U10m'
+statkind= 3
+areaNSEW= Globe
+types= 139
+params= 11192
+items=  9 10
+instrument= 999
+flagfilter= 2
+END STATDEF
+##########################
+BEGIN STATDEF
+comment= 'QuikSCAT-U10m'
+statkind= 3
+areaNSEW= Globe
+types= 137
+params= 11192
+items=  9 10
+instrument= 999
+flagfilter= 2
+END STATDEF
+#############################
+BEGIN STATDEF
+comment= 'SSM/I windspeed'
+statkind= 3
+areaNSEW= Globe
+types= 127
+params= 11012
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'TEMP-q'
+statkind= 3
+areaNSEW= Globe
+types= 101 102 106
+params= 13001
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SYNOP-RH2m'
+statkind= 3
+areaNSEW= Globe
+types= 1 3 9 11 13 19
+params= 13192
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+##################################
+BEGIN STATDEF
+comment= 'MW imager rain (kg.m-2)'
+statkind= 3
+areaNSEW= Globe
+types= 127
+params= 13016
+items=  9 10
+instrument= 999
+flagfilter= 2
+END STATDEF
+##################################
+BEGIN STATDEF
+comment= 'MW imagers rain'
+statkind= 3
+areaNSEW= Globe
+types= 127
+params= 12062
+items=  9 10
+instrument= 999
+flagfilter= 2
+END STATDEF
+#################################
+BEGIN STATDEF
+comment= 'Drop-wind'
+statkind= 3
+areaNSEW= Globe
+types= 103
+params= 11003
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'Drop-T'
+statkind= 3
+areaNSEW= Globe
+types= 103
+params= 12001
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+############################
+BEGIN STATDEF
+comment= 'SYNOPland-Ps (Pa)'
+statkind= 3
+areaNSEW= Globe
+types= 1 3
+params= 7004
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+############################
+BEGIN STATDEF
+comment= 'SYNOPship-Ps (Pa)'
+statkind= 3
+areaNSEW= Globe
+types= 9 11 13 19
+params= 7004
+items=     9    10
+instrument=       999
+flagfilter= 2
+END STATDEF
+##############################
+BEGIN STATDEF
+comment= 'SATOB wind'
+statkind= 3
+areaNSEW= Globe
+types= 82 83 85 86 87
+params= 11003 11004
+items=     9    10
+instrument=      999
+flagfilter= 2
+END STATDEF
+############################## PART2-GRIDDED STATISTICS ############
+#For more optimisation, each data has two stat blocks to generate 
+#low resolution statistics with more flags and reduced time steps in 
+#addition to high resolution gridded statistics
+################GPSRO/GRAS (low res grid tslot=6 & more flags)######
+BEGIN STATDEF
+comment= 'GPSRO GRAS'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+tslot= 6
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 42020 42021
+wildcard= y
+flagfilter= 2 5 6 7 9
+nbbin= 50
+END STATDEF
+###########################(High res grid tslot=12)######################
+BEGIN STATDEF
+comment= 'GPSRO GRAS'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 42020 42021
+wildcard= y
+flagfilter= 2 5 9
+nbbin= 50
+END STATDEF
+################GPSRO/CHAMP(low res grid tslot=6 & more flags)#################
+BEGIN STATDEF
+comment= 'GPSRO CHAMP'
+statkind= 8
+highresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+tslot= 6
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 411020 411021
+wildcard= y
+flagfilter= 2 5 6 7 9
+nbbin= 50
+END STATDEF
+#####################(high res grid tslot=12)###################################
+BEGIN STATDEF
+comment= 'GPSRO CHAMP'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 411020 411021
+wildcard= y
+flagfilter= 2 5 9
+nbbin= 50
+END STATDEF
+################GPSRO/GRACE(low res grid tslot=6 & more flags)##############
+BEGIN STATDEF
+comment= 'GPSRO GRACE'
+statkind= 8
+highresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+tslot= 6
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7221020 7221021
+wildcard= y
+flagfilter= 2 5 6 7 9
+nbbin= 50
+END STATDEF
+################GPSRO/GRACE(high res grid tslot=12)############
+BEGIN STATDEF
+comment= 'GPSRO GRACE'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7221020 7221021
+wildcard= y
+flagfilter= 2 5 9
+nbbin= 50
+END STATDEF
+################GPSRO/COSMIC-1(low res grid tslot=6 & more flags)#############
+BEGIN STATDEF
+comment= 'GPSRO COSMIC-1'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+tslot= 6
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7401020 7401021
+wildcard= y
+flagfilter= 2 5 6 7 9
+nbbin= 50
+END STATDEF
+################GPSRO/COSMIC-1(high res grid tslot=12)#############
+BEGIN STATDEF
+comment= 'GPSRO COSMIC-1'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7401020 7401021
+wildcard= y
+flagfilter= 2 5 9
+nbbin= 50
+END STATDEF
+################GPSRO/COSMIC-2(low res grid tslot=6 & more flags)#######
+BEGIN STATDEF
+comment= 'GPSRO COSMIC-2'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+tslot= 6
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7411020 7411021
+wildcard= y
+flagfilter= 2 5 6 7 9
+nbbin= 50
+END STATDEF
+################GPSRO/COSMIC-2(high res grid tslot=12)#######
+BEGIN STATDEF
+comment= 'GPSRO COSMIC-2'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7411020 7411021
+wildcard= y
+flagfilter= 2 5 9
+nbbin= 50
+END STATDEF
+################GPSRO/COSMIC-3(low res grid tslot=6 & more flags)########
+BEGIN STATDEF
+comment= 'GPSRO COSMIC-3'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+tslot= 6
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7421020 7421021
+wildcard= y
+flagfilter= 2 5 6 7 9
+nbbin= 50
+END STATDEF
+################GPSRO/COSMIC-3(high res grid tslot=12)########
+BEGIN STATDEF
+comment= 'GPSRO COSMIC-3'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7421020 7421021
+wildcard= y
+flagfilter= 2 5 9
+nbbin= 50
+END STATDEF
+################GPSRO/COSMIC-4(low res grid tslot=6 & more flags)########
+BEGIN STATDEF
+comment= 'GPSRO COSMIC-4'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+tslot= 6
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7431020 7431021
+wildcard= y
+flagfilter= 2 5 6 7 9
+nbbin= 50
+END STATDEF
+################GPSRO/COSMIC-4(high res grid tslot=12)########
+BEGIN STATDEF
+comment= 'GPSRO COSMIC-4'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7431020 7431021
+wildcard= y
+flagfilter= 2 5 9
+nbbin= 50
+END STATDEF
+################GPSRO/COSMIC-5(low res grib tslot=6 & more flags)#######
+BEGIN STATDEF
+comment= 'GPSRO COSMIC-5'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+tslot= 6
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7441020 7441021
+wildcard= y
+flagfilter= 2 5 6 7 9
+nbbin= 50
+END STATDEF
+################GPSRO/COSMIC-5(high res grib tslot=12)#######
+BEGIN STATDEF
+comment= 'GPSRO COSMIC-5'
+statkind= 8
+alarm= n
+lowresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7441020 7441021
+wildcard= y
+flagfilter= 2 5 9
+nbbin= 50
+END STATDEF
+################GPSRO/COSMIC-6(low res grid tslot=6 & more flags)###########
+BEGIN STATDEF
+comment= 'GPSRO COSMIC-6'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+tslot= 6
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7451020 7451021
+wildcard= y
+flagfilter= 2 5 6 7 9
+nbbin= 50
+END STATDEF
+################GPSRO/COSMIC-6(high res grid tslot=12)###########
+BEGIN STATDEF
+comment= 'GPSRO COSMIC-6'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 20.
+types= 250
+params= 15037
+items=     56 35 32
+instrument= 7451020 7451021
+wildcard= y
+flagfilter= 2 5 9
+nbbin= 50
+END STATDEF
+################MHS/AMSUB(low res gribs tslot=6 & more flags)#########
+BEGIN STATDEF
+comment= 'MHS/AMSUB Tb'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+surfaces= 2 4
+tslot= 6
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 20604 20704 20804 20904 415 22315
+datastream= 0 1 2
+flagfilter= 2 5 40 11
+nbbin= 5
+END STATDEF
+################MHS/AMSUB(high res gribs+scan grib tslot=12)#########
+BEGIN STATDEF
+comment= 'MHS/AMSUB Tb'
+statkind= 8
+fovgrib= y
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+surfaces= 2 4
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 20604 20704 20804 20904 415 22315
+datastream= 0 1 2
+flagfilter= 2 5 40
+nbbin= 5
+sizebin2= 6.
+nbbin2= 15
+coorditem2= 38
+END STATDEF
+################AMSUA(low res grib tslot=6 & more flags) ##########################
+BEGIN STATDEF
+comment= 'AMSUA Tb'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+surfaces= 2 4
+tslot= 6
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 20603 20703 20803 20903 22203 403 22303
+datastream= 0 1 2
+flagfilter= 2 5 40 11
+nbbin= 15
+END STATDEF
+################AMSUA(high res grib+scan gribs tslot=12) ##########################
+BEGIN STATDEF
+comment= 'AMSUA Tb'
+statkind= 8
+fovgrib= y
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+surfaces= 2 4
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 20603 20703 20803 20903 22203 403 22303
+datastream= 0 1 2
+flagfilter= 2 5 40
+nbbin= 15
+sizebin2= 3.
+nbbin2= 10
+coorditem2= 38
+END STATDEF
+################HIRS(low res grib tslot=6 & more flags)################
+BEGIN STATDEF
+comment= 'HIRS Tb'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+surfaces= 2 4
+tslot= 6
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 20600 20700 20800 20900 400 22300
+flagfilter= 2 5 40 11
+nbbin= 20
+END STATDEF
+################HIRS(high res grib tslot=12)################
+BEGIN STATDEF
+comment= 'HIRS Tb'
+statkind= 8
+fovgrib= y
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+surfaces= 2 4
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 20600 20700 20800 20900 400 22300
+flagfilter= 2 5 40
+nbbin= 20
+sizebin2= 4.
+nbbin2= 14
+coorditem2= 38
+END STATDEF
+#######################AIRS(low res grids tslot=6 & more flags)###########
+BEGIN STATDEF
+comment= 'AIRS Tb'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 10.
+tslot= 6
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 78411
+flagfilter=  2 5 40
+nbbin= 327
+END STATDEF
+#######################AIRS(high res grids tslot=12)###########
+BEGIN STATDEF
+comment= 'AIRS Tb'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 10.
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 78411
+flagfilter=  2 5 40
+nbbin= 327
+END STATDEF
+#######################IASI(low res grid tslot=6 & more flags)################
+BEGIN STATDEF
+comment= 'IASI Tb'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 10.
+tslot= 6
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 416
+flagfilter=  2 5 40 
+nbbin= 373
+END STATDEF
+#######################IASI(high res grid tslot=12)################
+BEGIN STATDEF
+comment= 'IASI Tb'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 10.
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 416
+flagfilter=  2 5 40
+nbbin= 373
+END STATDEF
+#####################SSMI(low res grid tslot=6 & more flags)###########
+BEGIN STATDEF
+comment= 'SSMI-1C Tb'
+statkind= 8
+orbitstat= y
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+tslot= 6
+types= 129
+params= 12062
+items=  8 9 10 18
+instrument= 248006
+flagfilter= 2 5 40 41 42
+nbbin= 7
+END STATDEF
+#####################SSMI(high res grid tslot=12)###########
+BEGIN STATDEF
+comment= 'SSMI-1C Tb'
+statkind= 8
+orbitstat= y
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+types= 129
+params= 12062
+items=  8 9 10 18
+instrument= 248006
+flagfilter= 2 5 40
+nbbin= 7
+END STATDEF
+##################AMSRE((low res grid tslot=6 & more flags)###############
+BEGIN STATDEF
+comment= 'AMSRE-1C Tb'
+statkind= 8
+orbitstat= y
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+tslot= 6
+types= 129
+params= 12062
+items=  8 9 10 18
+instrument= 784017
+flagfilter= 2 5 40 41 42
+nbbin= 12
+END STATDEF
+##################AMSRE(high res grid tslot=12)###############
+BEGIN STATDEF
+comment= 'AMSRE-1C Tb'
+statkind= 8
+orbitstat= y
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+types= 129
+params= 12062
+items=  8 9 10 18
+instrument= 784017
+flagfilter= 2 5 40
+nbbin= 12
+END STATDEF
+###################TMI(low res grid tslot=6 & more flags)##################
+BEGIN STATDEF
+comment= 'TMI Tb'
+statkind= 8
+solartimegrib= y
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+tslot= 6
+types= 129
+params= 12062
+items=  8 9 10 18
+instrument= 282009
+flagfilter= 2 5 40 41 42
+nbbin= 6
+END STATDEF
+###################TMI(high res grid tslot=12)##################
+BEGIN STATDEF
+comment= 'TMI Tb'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+types= 129
+params= 12062
+items=  8 9 10 18
+instrument= 282009
+flagfilter= 2 5 40
+nbbin= 6
+END STATDEF
+###################SSMIS((low res grid tslot=6 & more flags)#########
+BEGIN STATDEF
+comment= 'SSMIS-1C Tb'
+statkind= 8
+orbitstat= y
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+tslot= 6
+types= 129
+params= 12062
+items=  8 9 10 18
+instrument= 249010 285010 286010
+flagfilter= 2 5 40 41 42
+nbbin= 24
+END STATDEF
+###################SSMIS(low res grid tslot=6 & more flags)#########
+BEGIN STATDEF
+comment= 'SSMIS-1C Tb'
+statkind= 8
+orbitstat= y
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+types= 129
+params= 12062
+items=  8 9 10 18
+instrument= 249010 285010 286010
+flagfilter= 2 5 40
+nbbin= 24
+END STATDEF
+###################WINDSAT(low res grid tslot=6 & more flags)#####################
+BEGIN STATDEF
+comment= 'CORIOLIS/WINDSAT Tb'
+statkind= 8
+orbitstat= y
+highresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+tslot= 6
+types= 129
+params= 12062
+items=  8 9 10 18
+instrument= 283030
+flagfilter= 2 5 40 41 42
+nbbin= 16
+END STATDEF
+###################WINDSAT(high res grid tslot=12)#####################
+BEGIN STATDEF
+comment= 'CORIOLIS/WINDSAT Tb'
+statkind= 8
+orbitstat= y
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+types= 129
+params= 12062
+items=  8 9 10 18
+instrument= 283030
+flagfilter= 2 5 40
+nbbin= 16
+END STATDEF
+###################ASCAT(low res grid tslot=6 & more flags)##########
+BEGIN STATDEF
+comment= 'ASCAT-U10m/V10m'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+tslot= 6
+types= 139
+params= 11192 11193
+items=  8 9 10 18
+instrument= 4
+datastream= 0 1
+flagfilter= 2 5 6 7 9
+nbbin= 1
+END STATDEF
+###################ASCAT(high res grid tslot=12)##########
+BEGIN STATDEF
+comment= 'ASCAT-U10m/V10m'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+types= 139
+params= 11192 11193
+items=  8 9 10 18
+instrument= 4
+datastream= 0 1
+flagfilter= 2 5 6 7 9
+nbbin= 1
+END STATDEF
+###################ASCAT Soil moisture)#######################
+BEGIN STATDEF
+comment= 'ASCAT Soil moisture'
+statkind= 8
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1. 30. 2.5
+tslot= 6
+types= 139
+params= 180
+items=  8 9 10 18
+instrument= 4
+flagfilter= 2 5
+nbbin= 1
+END STATDEF
+#####################MERIS(low res grid tslot=6 & more flags)################
+BEGIN STATDEF
+comment= 'ENVISAT MERIS TCWV (kg.m-2)'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 1. 30. 2.5
+tslot= 6
+types= 214
+params= 13016
+items=  8 9 10 18
+instrument= 60174
+flagfilter= 2 5
+nbbin= 1
+END STATDEF
+#####################MERIS(high res grid tslot=12)###############
+BEGIN STATDEF
+comment= 'ENVISAT MERIS TCWV (kg.m-2)'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1. 30. 2.5
+types= 214
+params= 13016
+items=  8 9 10 18
+instrument= 60174
+flagfilter= 2 5
+nbbin= 1
+END STATDEF
+###################SCAT(low res grid tslot=6 & more flags)######################################
+BEGIN STATDEF
+comment= 'ERS SCAT-U10m/V10m'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+tslot= 6
+types= 122
+params= 11192 11193
+items=  8 9 10 18
+instrument= 2
+flagfilter= 2 5 6 7 9
+nbbin= 1
+END STATDEF
+###################SCAT(high res grid tslot=12)######################################
+BEGIN STATDEF
+comment= 'ERS SCAT-U10m/V10m'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+types= 122
+params= 11192 11193
+items=  8 9 10 18
+instrument= 2
+flagfilter= 2 5 6 7 9
+nbbin= 1
+END STATDEF
+##################MWTS(low res grid tslot=6 & more flags)###################
+BEGIN STATDEF
+comment= 'MWTS Tb'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+surfaces= 2 4
+tslot= 6
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 52040
+flagfilter= 2 5 11 40
+nbbin= 4
+END STATDEF
+###################MWTS(high res grib tslot=12)###################
+BEGIN STATDEF
+comment= 'MWTS Tb'
+statkind= 8
+lowresgrib= n
+fovgrib= y
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 52040
+flagfilter= 2 5 40
+nbbin= 4
+sizebin2= 1.
+nbbin2= 15
+coorditem2= 38
+END STATDEF
+####################MWHS(low res grid tslot=6 & more flags)#################
+BEGIN STATDEF
+comment= 'MWHS Tb'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+surfaces= 2 4
+tslot= 6
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 52041
+flagfilter= 2 5 11 40
+nbbin= 5
+END STATDEF
+#####################MWHS(high res grib tslot=12)####################################
+BEGIN STATDEF
+comment= 'MWHS Tb'
+statkind= 8
+fovgrib= y
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 1.5 30. 2.5
+types= 54 55
+params= 12062
+items=  8 9 10 18
+instrument= 52041
+flagfilter= 2 5 40
+nbbin= 5
+sizebin2= 6.
+nbbin2= 17
+coorditem2= 38
+END STATDEF
+#####################CSR MET-7 (low res)#############
+BEGIN STATDEF
+comment= 'Meteosat-7 Tb'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 1
+types= 89
+params= 12062
+items=  8 9 10 18
+instrument= 54
+flagfilter= 2 5 12 30 31 32
+nbbin= 2
+END STATDEF
+#####################CSR MET-7 (high res)#############
+BEGIN STATDEF
+comment= 'Meteosat-7 Tb'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 3
+types= 89
+params= 12062
+items=  8 9 10 18
+instrument= 54
+flagfilter= 2 5 12 30 31 32
+nbbin= 2
+END STATDEF
+#####################CSR MET-9 (low res)#############
+BEGIN STATDEF
+comment= 'Meteosat-9 Tb'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 1
+types= 89
+params= 12062
+items=  8 9 10 18
+instrument= 56
+flagfilter= 2 5 12 30 31 32
+nbbin= 8
+END STATDEF
+#####################CSR MET-9 (high res)#############
+BEGIN STATDEF
+comment= 'Meteosat-9 Tb'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 3
+types= 89
+params= 12062
+items=  8 9 10 18
+instrument= 56
+flagfilter= 2 5 12 30 31 32
+nbbin= 8
+END STATDEF
+#####################CSR GEOS (low res)#############
+BEGIN STATDEF
+comment= 'GEOS-11-GEOS-13 Tb'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 1
+types= 89
+params= 12062
+items=  8 9 10 18
+instrument= 256 257
+flagfilter= 2 5 12 30 31 32
+nbbin= 4
+END STATDEF
+#####################CSR GEOS#############
+BEGIN STATDEF
+comment= 'GEOS-11-GEOS-13 Tb'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 3
+types= 89
+params= 12062
+items=  8 9 10 18
+instrument= 256 257
+flagfilter= 2 5 12 30 31 32
+nbbin= 4
+END STATDEF
+#####################CSR MTSAT (low res)#############
+BEGIN STATDEF
+comment= 'MTSAT Tb'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 3
+types= 89
+params= 12062
+items=  8 9 10 18
+instrument= 171 172
+flagfilter= 2 5 12 30 31 32
+nbbin= 4
+END STATDEF
+#####################CSR MTSAT (high res)#############
+BEGIN STATDEF
+comment= 'MTSAT Tb'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 3
+types= 89
+params= 12062
+items=  8 9 10 18
+instrument= 171 172
+flagfilter= 2 5 12 30 31 32
+nbbin= 4
+END STATDEF
+#################SATOB MET-9(low res grid tslot=3 & more levels)#############
+BEGIN STATDEF
+comment= 'SATOB MET-9 wind'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 2.5
+tslot= 3
+types=    82    83    85    86    87
+params= 11003 11004
+items=     8  9  10 18
+instrument= 56301 56202 56200 56205 56100 56105
+flagfilter=  2 5 22 23
+nbbin= 23
+pres_t= 0 5000 10000 15000 20000 25000 30000 35000 40000 45000 50000 55000 60000 65000 70000 75000 80000 85000 90000 95000 0 40000 70000
+pres_b= 5000 10000 15000 20000 25000 30000 35000 40000 45000 50000 55000 60000 65000 70000 75000 80000 85000 90000 95000 110000 40000 70000 110000
+END STATDEF
+#####################SATOB MET-9(high res grid tslot=12)#############
+BEGIN STATDEF
+comment= 'SATOB MET-9 wind'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 2.5
+types=    82    83    85    86    87
+params= 11003 11004
+items=     8  9  10 18
+instrument= 56301 56202 56200 56205 56100 56105
+flagfilter=  2 5 22 23
+nbbin= 3
+pres_t= 0 40000 70000
+pres_b= 40000 70000 110000
+END STATDEF
+#####################SATOB GOES-11_GOES-12 (low res grib tslot=3 & more levels)#############
+BEGIN STATDEF
+comment= 'SATOB GOES-11_GOES-12 wind'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 2.5
+tslot= 3
+types=    82    83    85    86    87
+params= 11003 11004
+items=     8  9  10 18
+instrument= 255101 255101 255300 255305 255102 257101 257201 257300 257305 257102
+flagfilter=  2 5 22 23
+nbbin= 23
+pres_t= 0 5000 10000 15000 20000 25000 30000 35000 40000 45000 50000 55000 60000 65000 70000 75000 80000 85000 90000 95000 0 40000 70000
+pres_b= 5000 10000 15000 20000 25000 30000 35000 40000 45000 50000 55000 60000 65000 70000 75000 80000 85000 90000 95000 110000 40000 70000 110000
+END STATDEF
+#####################SATOB#############
+BEGIN STATDEF
+comment= 'SATOB GOES-11_GOES-12 wind'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 2.5
+types=    82    83    85    86    87
+params= 11003 11004
+items=     8  9  10 18
+instrument= 255101 255101 255300 255305 255102 257101 257201 257300 257305 257102
+flagfilter=  2 5 22 23
+nbbin= 3
+pres_t= 0 40000 70000
+pres_b= 40000 70000 110000
+END STATDEF
+#####################SATOB MTSAT_MET-7_FY(low res grib tslot=3 & more levels)#############
+BEGIN STATDEF
+comment= 'SATOB MTSAT_MET-7_FY wind'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 2.5
+tslot= 3
+types=    82    83    85    86    87
+params= 11003 11004
+items=     8  9  10 18
+instrument= 540 541 542 545 1710 1711 1712 1713 1715 5141 5143 5151 5153
+flagfilter=  2 5 22 23
+nbbin= 23
+pres_t= 0 5000 10000 15000 20000 25000 30000 35000 40000 45000 50000 55000 60000 65000 70000 75000 80000 85000 90000 95000 0 40000 70000
+pres_b= 5000 10000 15000 20000 25000 30000 35000 40000 45000 50000 55000 60000 65000 70000 75000 80000 85000 90000 95000 110000 40000 70000 110000
+END STATDEF
+#####################SATOB MTSAT_MET-7_FY (high res grib tslot=12)#############
+BEGIN STATDEF
+comment= 'SATOB MTSAT_MET-7_FY wind'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 2.5
+types=    82    83    85    86    87
+params= 11003 11004
+items=     8  9  10 18
+instrument= 540 541 542 545 1710 1711 1712 1713 1715 5141 5143 5151 5153
+flagfilter=  2 5 22 23
+nbbin= 3
+pres_t= 0 40000 70000
+pres_b= 40000 70000 110000
+END STATDEF
+#####################SATOB AVHRR(low res grid tslot=3 & more levels)#############
+BEGIN STATDEF
+comment= 'SATOB AVHRR wind'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 2.5
+tslot= 3
+types=    82    83    85    86    87
+params= 11003 11004
+items=     8  9  10 18
+instrument= 2061 2071 2081 2091 41
+flagfilter=  2 5 22 23
+nbbin= 23
+pres_t= 0 5000 10000 15000 20000 25000 30000 35000 40000 45000 50000 55000 60000 65000 70000 75000 80000 85000 90000 95000 0 40000 70000
+pres_b= 5000 10000 15000 20000 25000 30000 35000 40000 45000 50000 55000 60000 65000 70000 75000 80000 85000 90000 95000 110000 40000 70000 110000
+END STATDEF
+#####################SATOB(high res grid tslot=12)#############
+BEGIN STATDEF
+comment= 'SATOB AVHRR wind'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 2.5
+types=    82    83    85    86    87
+params= 11003 11004
+items=     8  9  10 18
+instrument= 2061 2071 2081 2091
+flagfilter=  2 5 22 23
+nbbin= 3
+pres_t= 0 40000 70000
+pres_b= 40000 70000 110000
+END STATDEF
+#####################SATOB MODIS(low res grid tslot=3 & more levels)#############
+BEGIN STATDEF
+comment= 'SATOB MODIS wind'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 2.5
+tslot= 3
+types=    82    83    85    86    87
+params= 11003 11004
+items=     8  9  10 18
+instrument= 7830 7831 7835 7833 7840 7841 7845 7843
+datastream= 0 1
+flagfilter=  2 5 22 23
+nbbin= 23
+pres_t= 0 5000 10000 15000 20000 25000 30000 35000 40000 45000 50000 55000 60000 65000 70000 75000 80000 85000 90000 95000 0 40000 70000
+pres_b= 5000 10000 15000 20000 25000 30000 35000 40000 45000 50000 55000 60000 65000 70000 75000 80000 85000 90000 95000 110000 40000 70000 110000
+END STATDEF
+#####################SATOB(high res grid tslot=12)#############
+BEGIN STATDEF
+comment= 'SATOB MODIS wind'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 360. 2.5
+types=    82    83    85    86    87
+params= 11003 11004
+items=     8  9  10 18
+instrument= 7830 7831 7835 7833 7840 7841 7845 7843
+datastream= 0 1
+flagfilter=  2 5 22 23
+nbbin= 3
+pres_t= 0 40000 70000
+pres_b= 40000 70000 110000
+END STATDEF
+#######################SBUV(low res grib tslot=6)#############
+BEGIN STATDEF
+comment= 'Ozone NOAA-18 SBUV'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 6
+types= 206
+params= 15020
+items=  8 9 10 18
+instrument= 207624001 208624001 209624001 223624001
+flagfilter= 2 5
+nbbin= 6
+pres_t=  10.    100.    160.    410.    640.   1600. 
+pres_b= 100.    160.    410.    640.   1600. 101325.  
+scatwrite= y
+scatitems= 8 80 8 90 80 90 8 4 8 34 9 4 10 4 9 34 10 34
+scatareas= GLOBE N.Hemis S.Hemis 
+END STATDEF
+BEGIN SCATITEM 8 80 90
+#bin     min       max       incr
+ 1       0.5       2.5       0.125
+ 2       1.0       5.0       0.25
+ 3       5.0      15.0       0.5
+ 4      10.0      40.0       1.5
+ 5      10.0      80.0       2.5
+ 6     100.0     500.0      20.0
+END SCATITEM
+BEGIN SCATITEM 9 10
+#bin     min       max       incr
+ 1       -2.0      2.0        0.1
+ 2       -2.0      2.0        0.1
+ 3       -4.0      4.0        0.25
+ 4       -6.0      6.0        0.5
+ 5      -20.0     20.0        2.5
+ 6     -140.0    140.0       10.0
+END SCATITEM
+BEGIN SCATITEM 4
+#bin     min       max       incr
+9999    -90.0      90.0       2.5
+END SCATITEM
+BEGIN SCATITEM 34
+#bin     min       max       incr
+9999      0.0      90.0       2.5
+END SCATITEM
+#######################SBUV(high res grib tslot=12)#############
+BEGIN STATDEF
+comment= 'Ozone NOAA SBUV'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+types= 206
+params= 15020
+items=  8 9 10 18
+instrument= 207624001 208624001 209624001
+flagfilter= 2 5
+nbbin= 6
+END STATDEF
+#######################Total Column ozone instruments(low res grib tslot=6)#############
+BEGIN STATDEF
+comment= 'Total Column ozone instruments'
+statkind= 8
+highresgrib= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 6
+types= 206
+params= 15020
+items=  8 9 10 18
+instrument= 4220001 785394001 60175011 56207001 
+flagfilter= 2 5
+nbbin= 2
+pres_t= 1. 0.
+pres_b= 101325. 100.
+scatwrite= y
+scatitems= 8 80  8 90  80 90  80 4  90 4  8 4  8 34  9 4  10 4  9 34  10 34
+scatareas= GLOBE N.Hemis S.Hemis 
+END STATDEF
+BEGIN SCATITEM 8 80 90
+#bin     min       max       incr
+9999      0.0     750.0      25.0
+END SCATITEM
+BEGIN SCATITEM 9 10
+#bin     min       max       incr
+9999    -140.0    140.0      10.0
+END SCATITEM
+BEGIN SCATITEM 4
+#bin     min       max       incr
+9999    -90.0      90.0       2.5
+END SCATITEM
+BEGIN SCATITEM 34
+#bin     min       max       incr
+9999      0.0      90.0       2.5
+END SCATITEM
+#######################Total Column ozone instruments(high res grib tslot=12)#############
+BEGIN STATDEF
+comment= 'Total Column ozone instruments'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+types= 206
+params= 15020
+items=  8 9 10 18
+instrument= 4220001 785394001 60175011 56207001 
+flagfilter= 2 5
+nbbin= 1
+END STATDEF
+#######################GOMOS OZONE(low res grib tslot=6)#############
+BEGIN STATDEF
+comment= 'GOMOS OZONE'
+statkind= 8
+highresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 6
+types= 206
+params= 15020
+items=  8 9 10 18
+instrument= 60172004
+flagfilter= 2
+nbbin= 16
+pres_t= 10. 20. 40. 70. 110. 170.  260. 390. 610. 1000.  2000.  4000. 6000.  8000.  10000. 100. 
+pres_b= 20. 40. 70. 110.  170.  260.  390.  610. 1000.  2000. 4000.  6000. 8000. 10000.  15000. 10000. 
+scatwrite= y
+scatitems= 8 80  8 90  80 90  80 4  90 4  8 4  8 34  9 4  10 4  9 34  10 34
+scatareas= GLOBE N.Hemis S.Hemis 
+END STATDEF
+BEGIN SCATITEM 8 80 90
+#bin     min       max       incr
+ 1       0.0     0.4          0.02
+ 2       0.0     0.8          0.04
+ 3       0.0     2.0          0.1
+ 4       0.0     4.0          0.2
+ 5       0.0     6.0          0.2
+ 6       0.0    12.0          0.5
+ 7       0.0    24.0          1.0
+ 8       0.0    60.0          2.5
+ 9       0.0   100.0          5.0
+ 10      0.0   200.0         10.0
+ 11      0.0   200.0         10.0
+ 12      0.0   200.0         10.0
+ 13      0.0   200.0         10.0
+ 14      0.0   400.0         20.0
+ 15      0.0   600.0         25.0
+ 16      0.0   600.0         25.0
+END SCATITEM
+BEGIN SCATITEM 9 10
+#bin     min       max       incr
+ 1      -0.2    0.2          0.04
+ 2      -0.4    0.4          0.08
+ 3      -0.8    0.8          0.08
+ 4      -0.8    0.8          0.08
+ 5      -2.0    2.0          0.1
+ 6      -4.0    4.0          0.2
+ 7     -10.0   10.0          0.5
+ 8     -12.0   12.0          0.5
+ 9     -30.0   30.0          1.5
+ 10    -40.0   40.0          2.0
+ 11   -100.0  100.0          5.0
+ 12   -100.0  100.0          5.0
+ 13   -120.0  120.0         10.0
+ 14   -600.0  600.0         30.0
+ 15   -600.0  600.0         30.0
+ 16   -600.0  600.0         30.0
+END SCATITEM
+BEGIN SCATITEM 4
+#bin     min       max       incr
+9999    -90.0      90.0       2.5
+END SCATITEM
+BEGIN SCATITEM 34
+#bin     min       max       incr
+9999      0.0      90.0       2.5
+END SCATITEM
+#######################GOMOS OZONE(high res grib tslot=12)#############
+BEGIN STATDEF
+comment= 'ENVISAT GOMOS OZONE'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+types= 206
+params= 15020
+items=  8 9 10 18
+instrument= 60172004
+flagfilter= 2
+nbbin= 16
+pres_t= 10. 20. 40. 70. 110. 170.  260. 390. 610. 1000.  2000.  4000. 6000.  8000.  10000. 100.
+pres_b= 20. 40. 70. 110.  170.  260.  390.  610. 1000.  2000. 4000.  6000. 8000. 10000.  15000. 10000.
+END STATDEF
+#######################AURS/MLS(low res grib tslot=6)#############
+BEGIN STATDEF
+comment= 'AURA/MLS O3'
+statkind= 8
+highresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 6
+types= 206
+params= 15020
+items=  8 9 10 18
+instrument= 785387002
+flagfilter= 2 5
+nbbin= 17
+pres_t=  14678.  10000.   6813. 4642.  3162. 2154. 1468. 1000.   681.  464.  316.  215.  147.    100.     68.     22. 2.  
+pres_b=  21544.  14678.  10000. 6813.  4644. 3162. 2154. 1468.  1000.  681.  464.  316.  215.    147.    100.     68. 22. 
+scatwrite= y
+scatitems= 8 80  8 90  80 90  80 4  90 4  8 4  8 34  9 4  10 4  9 34  10 34
+scatareas= GLOBE N.Hemis S.Hemis 
+END STATDEF
+BEGIN SCATITEM 8 80 90
+#bin     min       max       incr
+ 1      0.0   600.0         25.0
+ 2      0.0   600.0         25.0
+ 3      0.0   600.0         25.0
+ 4      0.0   400.0         20.0
+ 5      0.0   200.0         10.0
+ 6      0.0   200.0         10.0
+ 7      0.0   200.0         10.0
+ 8      0.0   100.0          5.0
+ 9      0.0    60.0          2.5
+ 10     0.0    24.0          1.0
+ 11     0.0    12.0          0.5
+ 12     0.0     6.0          0.2
+ 13     0.0     4.0          0.2
+ 14     0.0     2.0          0.1
+ 15     0.0     0.8          0.04
+ 16     0.0     0.4          0.02
+ 17     0.0     0.4          0.02
+END SCATITEM
+BEGIN SCATITEM 9 10
+#bin     min       max       incr
+ 1   -600.0  600.0         30.0
+ 2   -600.0  600.0         30.0
+ 3   -600.0  600.0         30.0
+ 4   -600.0  600.0         30.0
+ 5   -120.0  120.0         10.0
+ 6   -100.0  100.0          5.0
+ 7   -100.0  100.0          5.0
+ 8    -40.0   40.0          2.0
+ 9    -30.0   30.0          1.5
+ 10    -12.0   12.0          0.5
+ 11    -10.0   10.0          0.5
+ 12     -4.0    4.0          0.2
+ 13     -2.0    2.0          0.1
+ 14     -0.8    0.8          0.08
+ 15     -0.8    0.8          0.08
+ 16     -0.4    0.4          0.08
+ 17     -0.2    0.2          0.04
+END SCATITEM
+BEGIN SCATITEM 4
+#bin     min       max       incr
+9999    -90.0      90.0       2.5
+END SCATITEM
+BEGIN SCATITEM 34
+#bin     min       max       incr
+9999      0.0      90.0       2.5
+END SCATITEM
+#######################AURA/MLS(high res grib tslot=12)#############
+BEGIN STATDEF
+comment= 'AURA/MLS'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+types= 206
+params= 15020
+items=  8 9 10 18
+instrument= 785387002
+flagfilter= 2 5
+nbbin= 17
+pres_t=  14678.  10000.   6813. 4642.  3162. 2154. 1468. 1000.   681.  464.  316.  215.  147.    100.     68.     22. 2.
+pres_b=  21544.  14678.  10000. 6813.  4644. 3162. 2154. 1468.  1000.  681.  464.  316.  215.    147.    100.     68. 22.
+END STATDEF
+#######################GOMOS T(low res grib tslot=6)#############
+BEGIN STATDEF
+comment= 'GOMOS T'
+statkind= 8
+highresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 6
+types= 206
+params= 12001
+items=  8 9 10 18
+instrument= 60172004
+flagfilter= 2
+nbbin= 16
+pres_t= 10. 20. 40. 70. 110. 170.  260. 390. 610. 1000.  2000.  4000. 6000.  8000.  10000. 100.
+pres_b= 20. 40. 70. 110.  170.  260.  390.  610. 1000.  2000. 4000.  6000. 8000. 10000.  15000. 10000.
+scatwrite= y
+scatitems= 8 80  8 90  80 90  80 4  90 4  8 4  9 4  10 4 
+scatareas= GLOBE N.Hemis S.Hemis 
+END STATDEF
+BEGIN SCATITEM 8 80 90
+#bin     min       max       incr
+9999       180.0   300          5.
+END SCATITEM
+BEGIN SCATITEM 9 10
+#bin     min       max       incr
+9999     -40.0    40.0        4.0
+END SCATITEM
+BEGIN SCATITEM 4
+#bin     min       max       incr
+9999    -90.0      90.0       2.5
+END SCATITEM
+#######################GOMOS T(high res grib tslot=12)#############
+BEGIN STATDEF
+comment= 'ENVISAT GOMOS T'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+types= 206
+params= 12001
+items=  8 9 10 18
+instrument= 60172004
+flagfilter= 2 
+nbbin= 16
+pres_t= 10. 20. 40. 70. 110. 170.  260. 390. 610. 1000.  2000.  4000. 6000.  8000.  10000. 100.
+pres_b= 20. 40. 70. 110.  170.  260.  390.  610. 1000.  2000. 4000.  6000. 8000. 10000.  15000. 10000.
+END STATDEF
+#######################GOMOS WV(low res grib tslot=6)#############
+BEGIN STATDEF
+comment= 'GOMOS WV'
+statkind= 8
+highresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+tslot= 6
+types= 206
+params= 13098
+items=  8 9 10 18
+instrument= 60172004
+flagfilter= 2 
+nbbin= 16
+channels= 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+END STATDEF
+#######################GOMOS WV(high res grib tslot=12)#############
+BEGIN STATDEF
+comment= 'ENVISAT GOMOS WV'
+statkind= 8
+lowresgrib= n
+alarm= n
+areaNSEW= GLOBE
+grid= REGULAR 2. 30. 2.5
+types= 206
+params= 13098
+items=  8 9 10 18
+instrument= 60172004
+flagfilter= 2
+nbbin= 16
+END STATDEF
+#######################GOMOS OZONE#############
+BEGIN STATDEF
+comment= 'GOMOS OZONE'
+statkind= 1
+areaNSEW= GLOBE
+types= 206
+params= 15020
+items=  8 9 10 18
+instrument= 60172004
+flagfilter= 2 
+nbbin= 16
+END STATDEF

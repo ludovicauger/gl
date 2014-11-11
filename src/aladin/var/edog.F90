@@ -48,6 +48,7 @@ SUBROUTINE EDOG(PLON0,PLAT0,PLON1,PLAT1,PLON2,PLAT2,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 01-12-06 Cleaning sm variables
 !      B. Chapnik   : 09-sep-2008 : introduces the LABORT optional argument
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,8 +56,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NDLON   ,NDGUXG   ,NDLUXG   ,&
- & NFLEVG  ,NSMAX   ,NMSMAX  
-USE YEMDIM   , ONLY : NNOEXTZX ,NNOEXTZY
+ & NSMAX   ,NMSMAX  
+USE YOMDIMV  , ONLY : NFLEVG
 USE YEMGEO   , ONLY : ELON0   ,ELAT0   ,ELON1   ,ELON2   ,ELAT1   ,ELAT2
 
 !     ------------------------------------------------------------------

@@ -83,4 +83,6 @@ WRITE(*,*) '          N FOR RESULTS ON SCREEN'
 WRITE(*,*) ' TRY AGAIN !!!'
 END SUBROUTINE TEXTERR
 
+#include "mykind_undef.h"
+
 END MODULE FRODO_MOD

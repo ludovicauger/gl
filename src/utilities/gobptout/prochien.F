@@ -1,6 +1,6 @@
-      SUBROUTINE PROCHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,
-     &           PCODIL,KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,
-     &           KHTYP,KFLEV,PREF,PVALH,PVBH,LDPOLE,KQUAD,KINF,
+      SUBROUTINE PROCHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,                  &
+     &           PCODIL,KTRONC,KDGL,KNXLON,KNLOPA,KNOZPA,PSINLA,        &
+     &           KHTYP,KFLEV,PREF,PVALH,PVBH,LDPOLE,KQUAD,KINF,         &
      &           KDGSA,KDGEN,PEPS,LDFICP,KULOUT)
 
 !**** PRO .....CHIEN*  - CHeck Input ENvironment
@@ -117,28 +117,55 @@
 !        ------------------------
 !        Modification : 2010-03-24  JMA limite automatique
 
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE SDL_MOD   , ONLY : SDL_SRLABORT
 
 !     ------------------------------------------------------------------
-      IMPLICIT LOGICAL(L)
+!      IMPLICIT LOGICAL(L)
+      IMPLICIT NONE
 !     ------------------------------------------------------------------
 
+      INTEGER(KIND=JPIM) :: KTYPTR
+      INTEGER(KIND=JPIM) :: KTRONC
+      INTEGER(KIND=JPIM) :: KDGL
+      INTEGER(KIND=JPIM) :: KNXLON
+      INTEGER(KIND=JPIM) :: KHTYP
+      INTEGER(KIND=JPIM) :: KFLEV
+      INTEGER(KIND=JPIM) :: KQUAD
+      INTEGER(KIND=JPIM) :: KDGEN
+      INTEGER(KIND=JPIM) :: KDGSA
+      INTEGER(KIND=JPIM) :: KINF
+      INTEGER(KIND=JPIM) :: KULOUT
+      REAL(KIND=JPRB) :: PSLAPO
+      REAL(KIND=JPRB) :: PLOCEN
+      REAL(KIND=JPRB) :: PCODIL
+      REAL(KIND=JPRB) :: PREF
+      REAL(KIND=JPRB) :: PEPS
+      LOGICAL :: LDPOLE
+      LOGICAL :: LDFICP
+      CHARACTER(LEN=16) :: CDNAMC
 
-      CHARACTER*16 CDNAMC
+      INTEGER(KIND=JPIM) :: KNLOPA(KDGSA:KDGEN),KNOZPA(KDGSA:KDGEN)
 
-      INTEGER KNLOPA(KDGSA:KDGEN),KNOZPA(KDGSA:KDGEN)
-
-      REAL PVALH(0:KFLEV),PVBH(0:KFLEV)
-      REAL PSINLA(KDGSA:KDGEN)
+      REAL(KIND=JPRB) :: PVALH(0:KFLEV),PVBH(0:KFLEV)
+      REAL(KIND=JPRB) :: PSINLA(KDGSA:KDGEN)
 
 !* Local arrays:
 
-      INTEGER, ALLOCATABLE,DIMENSION(:) :: INLOPA
-      INTEGER, ALLOCATABLE,DIMENSION(:) :: INOZPA
-      REAL, ALLOCATABLE,DIMENSION(:) :: ZVALH,ZVBH
-      REAL, ALLOCATABLE,DIMENSION(:) :: ZSINLA
-      INTEGER          :: IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON
-      LOGICAL LLGARD
+      INTEGER(KIND=JPIM),ALLOCATABLE,DIMENSION(:) :: INLOPA
+      INTEGER(KIND=JPIM),ALLOCATABLE,DIMENSION(:) :: INOZPA
+      REAL(KIND=JPRB),ALLOCATABLE,DIMENSION(:) :: ZVALH,ZVBH
+      REAL(KIND=JPRB),ALLOCATABLE,DIMENSION(:) :: ZSINLA
+      INTEGER(KIND=JPIM) :: IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON
+      LOGICAL :: LLGARD
+      
+      INTEGER(KIND=JPIM) :: IDGL,IDGNH,IERR,IERRA,IHTYP
+      INTEGER(KIND=JPIM) :: INIVER,INLATI,INXLON
+      INTEGER(KIND=JPIM) :: IQUADF,ISTROW,ITRONC,ITYPTR
+      INTEGER(KIND=JPIM) :: JFLEV,JL,JLAT,JLEV
+      REAL(KIND=JPRB) :: ZCLOPO,ZCODIL,ZEPS,ZMUNPOL,ZREF
+      REAL(KIND=JPRB) :: ZSLAPO,ZSLOPO,ZX1,ZX2
+      LOGICAL :: LLPOLE
 
 !     ------------------------------------------------------------------
 !      0.0      Limite Size truncature ..
@@ -157,8 +184,8 @@
 !              -------------------------
 
       WRITE(KULOUT,*) ' HAF, HAF : CADRE : ',CDNAMC
-      CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,
-     &            INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,
+      CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,     &
+     &            INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH, &
      &            ZVBH,LLGARD)
 
 
@@ -168,7 +195,7 @@
 !              Test - type of file
 
       IF(ITYPTR.LT.0) THEN
-        WRITE(KULOUT,*) 'YOU ARE USING A FILE ALADIN ',
+        WRITE(KULOUT,*) 'YOU ARE USING A FILE ALADIN ',                 &
      &   'WHILE THE MODEL EXPECTS A FILE ARPEGE'
         CALL SDL_SRLABORT
       ENDIF
@@ -192,7 +219,7 @@
 
       LLPOLE=KDGSA.LE.0.AND.LDPOLE
 
-      ZMUNPOL = 1. - PEPS
+      ZMUNPOL = 1.0_JPRB - PEPS
       IF(ZSINLA(1).GE.ZMUNPOL) THEN
         WRITE(KULOUT,*) ' FILE CONTAINS THE POLES '
         LDFICP = .TRUE.
@@ -202,9 +229,9 @@
 !         The following test ensures that the fields of the file
 !         will be read properly :
           IF(INLOPA(1).NE.INLOPA(2)) THEN
-            WRITE(KULOUT,*) ' FILE ROWS #1 AND #2 DO NOT HAVE THE ',
+            WRITE(KULOUT,*) ' FILE ROWS #1 AND #2 DO NOT HAVE THE ',    &
      &      'SAME NUMBER OF LONGITUDES'
-            WRITE(KULOUT,*) ' THIS MAKES THE MODEL UNABLE TO READ THE '
+            WRITE(KULOUT,*) ' THIS MAKES THE MODEL UNABLE TO READ THE ' &
      &      ,'FILE PROPERLY'
             CALL SDL_SRLABORT
           ENDIF
@@ -256,7 +283,7 @@
 !*      3.1  Spectral dimensions
 
         IF(ITRONC.NE.KTRONC) THEN
-          WRITE(KULOUT,*) ' TRUNCATION MISMATCH : '
+          WRITE(KULOUT,*) ' TRUNCATION MISMATCH : '                     &
      &    ,'FILE = ',ITRONC, ' ; ARGUMENT = ',KTRONC
           IERR=1
         ENDIF
@@ -264,13 +291,13 @@
 !*      3.2  Spectral-related dimensions
 
         IF(INXLON.NE.KNXLON) THEN
-          WRITE(KULOUT,*) ' MAX. NUMBER OF LONGITUDES MISMATCH : '
+          WRITE(KULOUT,*) ' MAX. NUMBER OF LONGITUDES MISMATCH : '      &
      &    ,'FILE = ',INXLON, ' ; ARGUMENT = ',KNXLON
           IERR=1
         ENDIF
         IF (LDFICP) THEN
           IF(INLATI.NE.(KDGL+2)) THEN
-            WRITE(KULOUT,*) 'MAX. NUMBER OF LATITUDES MISMATCH : '
+            WRITE(KULOUT,*) 'MAX. NUMBER OF LATITUDES MISMATCH : '      &
      &      ,'FILE = ',INLATI, ' INCLUDING POLES ; ARGUMENT = ',KDGL
             IERR=1
           ELSE
@@ -281,15 +308,15 @@
             ENDIF
             DO JLAT = ISTROW, (INLATI-1)/2
               IF(KNLOPA(JLAT).NE.INLOPA(JLAT+1)) THEN
-                WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH ON ',
-     &           'ROW ',JLAT,' : ', 
+                WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH ON ',   &
+     &           'ROW ',JLAT,' : ',                                     &
      &           'FILE = ',INLOPA(JLAT+1), ' ; ARGUMENT = ',KNLOPA(JLAT)
                 IERR=1
               ENDIF
               IF (KINF.EQ.0) THEN
                 IF(KNOZPA(JLAT).NE.INOZPA(JLAT+1)) THEN
-                  WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',
-     &           'ROW ',JLAT,' : ', 
+                  WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',         &
+     &           'ROW ',JLAT,' : ',                                     &
      &           'FILE = ',INOZPA(JLAT+1), ' ; ARGUMENT = ',KNOZPA(JLAT)
                   IERR=1
                 ENDIF
@@ -298,21 +325,21 @@
           ENDIF
         ELSE
           IF(INLATI.NE.(KDGL)) THEN
-            WRITE(KULOUT,*) 'NUMBER OF LATITUDES MISMATCH : '
+            WRITE(KULOUT,*) 'NUMBER OF LATITUDES MISMATCH : '           &
      &      ,'FILE = ',INLATI, ' (NO POLES) ; ARGUMENT = ',KDGL
             IERR=1
           ELSE
             DO JLAT = 1, (INLATI+1)/2
               IF(KNLOPA(JLAT).NE.INLOPA(JLAT)) THEN
-                WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH ON ',
-     &           'ROW ',JLAT,' : ', 
+                WRITE(KULOUT,*) ' NUMBER OF LONGITUDES MISMATCH ON ',   &
+     &           'ROW ',JLAT,' : ',                                     &
      &           'FILE = ',INLOPA(JLAT), ' ; ARGUMENT = ',KNLOPA(JLAT)
                 IERR=1
               ENDIF
               IF (KINF.EQ.0) THEN
                 IF(KNOZPA(JLAT).NE.INOZPA(JLAT)) THEN
-                  WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',
-     &           'ROW ',JLAT,' : ', 
+                  WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',         &
+     &           'ROW ',JLAT,' : ',                                     &
      &           'FILE = ',INOZPA(JLAT), ' ; ARGUMENT = ',KNOZPA(JLAT)
                   IERR=1
                 ENDIF
@@ -325,37 +352,37 @@
 !*      3.3  Horizontal geometry
 
         IF(IHTYP.NE.KHTYP) THEN
-          WRITE(KULOUT,*) ' HORIZONTAL GRID MISMATCH : '
+          WRITE(KULOUT,*) ' HORIZONTAL GRID MISMATCH : '                &
      &    ,'FILE = ',IHTYP, ' ; ARGUMENT = ',KHTYP
           IERR=1
         ENDIF
         IF(ITYPTR.NE.KTYPTR) THEN
-          WRITE(KULOUT,*) ' TRANSFORMATION MISMATCH : '
+          WRITE(KULOUT,*) ' TRANSFORMATION MISMATCH : '                 &
      &    ,'FILE = ',ITYPTR, ' ; ARGUMENT = ',KTYPTR
           IERR=1
         ENDIF
         IF(ABS(PSLAPO-ZSLAPO).GT.PEPS) THEN
-          WRITE(KULOUT,*) ' SINE OF LATITUDE OF POLE MISMATCH  : '
+          WRITE(KULOUT,*) ' SINE OF LATITUDE OF POLE MISMATCH  : '      &
      &    ,'FILE = ',ZSLAPO, ' ; ARGUMENT = ',PSLAPO
           IERR=1
         ENDIF
         IF(ABS(COS(PLOCEN)-ZCLOPO).GT.PEPS) THEN
-          WRITE(KULOUT,*) ' COSINE OF LONGITUDE OF POLE MISMATCH : '
+          WRITE(KULOUT,*) ' COSINE OF LONGITUDE OF POLE MISMATCH : '    &
      &    ,'FILE = ',ZCLOPO, ' ; ARGUMENT = ',COS(PLOCEN)
           IERR=1
         ENDIF
         IF(ABS(SIN(PLOCEN)-ZSLOPO).GT.PEPS) THEN
-          WRITE(KULOUT,*) ' SINE OF LONGITUDE OF POLE MISMATCH : '
+          WRITE(KULOUT,*) ' SINE OF LONGITUDE OF POLE MISMATCH : '      &
      &    ,'FILE = ',ZSLOPO, ' ; ARGUMENT = ',SIN(PLOCEN)
           IERR=1
         ENDIF
         IF(ABS(ZCODIL-PCODIL).GT.PEPS) THEN
-          WRITE(KULOUT,*) ' STRETCHING MISMATCH : '
+          WRITE(KULOUT,*) ' STRETCHING MISMATCH : '                     &
      &    ,'FILE = ',ZCODIL, ' ; ARGUMENT = ',PCODIL
           IERR=1
         ENDIF
         IF(KQUAD.NE.IQUADF) THEN
-          WRITE(KULOUT,*) ' QUADRATURE MISMATCH : ',
+          WRITE(KULOUT,*) ' QUADRATURE MISMATCH : ',                    &
      &    'FILE = ',IQUADF, ' ; ARGUMENT = ',KQUAD
           IERR=1
         ENDIF
@@ -365,29 +392,29 @@
 
         IF (KINF.EQ.0) THEN
           IF(INIVER.NE.KFLEV) THEN
-            WRITE(KULOUT,*) ' NUMBER OF LEVELS MISMATCH : '
+            WRITE(KULOUT,*) ' NUMBER OF LEVELS MISMATCH : '             &
      &      ,'FILE = ',INIVER, ' ; ARGUMENT = ',KFLEV
             IERR=1
           ELSE
-            ZEPS=PEPS*10.*MAX(ZREF,PREF)
+            ZEPS=PEPS*10.0_JPRB*MAX(ZREF,PREF)
             IERRA=0
             DO JFLEV = 0,KFLEV
               IF(ABS(ZVALH(JFLEV)*ZREF-PVALH(JFLEV)*PREF).GT.ZEPS) THEN
-                WRITE(KULOUT,*) ' VERTICAL FUNCTION *A* MISMATCH ON ',
-     &                          'LEVEL ',JFLEV,' : ',
+                WRITE(KULOUT,*) ' VERTICAL FUNCTION *A* MISMATCH ON ',  &
+     &                          'LEVEL ',JFLEV,' : ',                   &
      &           'FILE = ',ZVALH(JFLEV), ' ; ARGUMENT = ',PVALH(JFLEV)
                 IERRA=1
                 IERR=1
               ENDIF
               IF(ABS(ZVBH(JFLEV)-PVBH(JFLEV)).GT.PEPS) THEN
-                WRITE(KULOUT,*) ' VERTICAL FUNCTION *B* MISMATCH ON ',
-     &                          'LEVEL ',JFLEV,' : ',
+                WRITE(KULOUT,*) ' VERTICAL FUNCTION *B* MISMATCH ON ',  &
+     &                          'LEVEL ',JFLEV,' : ',                   &
      &           'FILE = ',ZVBH(JFLEV), ' ; ARGUMENT = ',PVBH(JFLEV)
                 IERR=1
               ENDIF
-            ENDDO          
+            ENDDO
             IF (IERRA.NE.0) THEN
-              WRITE(KULOUT,*) ' REFERENCE PRESSURE : ',
+              WRITE(KULOUT,*) ' REFERENCE PRESSURE : ',                 &
      &                        'FILE = ',ZREF, ' ; ARGUMENT = ',PREF
             ENDIF
           ENDIF
@@ -412,7 +439,7 @@
         KTYPTR = ITYPTR
         PCODIL = ZCODIL
         PSLAPO = ZSLAPO
-        PLOCEN = SIGN(1.,ZSLOPO)*ACOS(ZCLOPO)
+        PLOCEN = SIGN(1.0_JPRB,ZSLOPO)*ACOS(ZCLOPO)
         KTRONC = ITRONC
         KFLEV  = INIVER
         PREF   = ZREF
@@ -469,5 +496,3 @@
 
       RETURN
       END SUBROUTINE PROCHIEN
-
-

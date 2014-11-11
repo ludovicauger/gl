@@ -46,44 +46,7 @@ MODULE MOD_CPARAM
   !----------------------------------------------------------------------
   ! Global parameters which users may want to edit to optimise
   ! for their application
-#ifdef NECSX
-  Integer(Kind=jpim), PARAMETER :: jppf   = 256      ! Max no. profiles per RTTOV call
-#else
-  Integer(Kind=jpim), PARAMETER :: jppf   = 8        ! Max no. profiles per RTTOV call
-#endif
-  Integer(Kind=jpim), PARAMETER :: jpch   = 8461     ! Max. no. of channels 
-  Integer(Kind=jpim), PARAMETER :: jpchus = 8461     ! Max. no. of channels computed/call 
   Integer(Kind=jpim), PARAMETER :: jpnsat = 60       ! Max no sensors to be used 
-  !----------------------------------------------------------------------
-  !Global parameters normally not changed by users
-  Integer(Kind=jpim), PARAMETER :: jplev  = 44       ! No. of pressure levels
-  Integer(Kind=jpim), PARAMETER :: jpnav  =  8       ! No. of profile variables
-  Integer(Kind=jpim), PARAMETER :: jpnsav =  5       ! No. of surface air variables
-  Integer(Kind=jpim), PARAMETER :: jpnssv =  6       ! No. of skin variables
-  Integer(Kind=jpim), PARAMETER :: jpncv  =  2       ! No. of cloud variables
-  Integer(Kind=jpim), PARAMETER :: jpchpf = jppf*jpchus ! Max no. of profs * chans used
-  Integer(Kind=jpim), PARAMETER :: iu1    = 10       ! Default Unit for rt coeff files
-  Integer(Kind=jpim), PARAMETER :: nulout = 0        ! Unit for error messages
-
-  Integer(Kind=jpim), parameter :: jpplat=15         ! No of platforms
-  Integer(Kind=jpim), parameter :: jpinst=30         ! No of instruments (starting at 0)
-  !
-
-  ! Global scalars:F
-  Integer(Kind=jpim) :: njpnsat     ! Total max sats to be used
-  Integer(Kind=jpim) :: njplev      ! No. of pressure levels
-  Integer(Kind=jpim) :: njpnav      ! No. of profile variables
-  Integer(Kind=jpim) :: njpnsav     ! No. of surface air variables
-  Integer(Kind=jpim) :: njpnssv     ! No. of skin variables
-  Integer(Kind=jpim) :: njpncv      ! No. of cloud variables
-  Integer(Kind=jpim) :: njppf       ! Max no. profiles
-  Integer(Kind=jpim) :: njpch       ! Max. no. of tovs channels 
-  Integer(Kind=jpim) :: njpchus     ! Max. no. of channels used tovs
-  Integer(Kind=jpim) :: njpchpf     ! Max no. of profs * chans used
-  Integer(Kind=jpim) :: njpcofm     ! Mixed gas coeffs (max)
-  Integer(Kind=jpim) :: njpcofw     ! Water vapour coeffs (max)
-  Integer(Kind=jpim) :: njpcofo     ! Ozone coeffs (max)
-  Integer(Kind=jpim) :: nmwcldtop   ! Upper level for lwp calcs
 
   type( rttov_coefs ), target :: coef(jpnsat)    ! combined coefficients 
 

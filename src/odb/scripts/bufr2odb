@@ -645,6 +645,7 @@ if [[ $dbname = ECMA  &&  $task != surf_conv ]] ; then
   set -xv
   cd $WDIR
   dir=$dbname.$task
+  export DOFDBK=false
   if [[ $DOFDBK != true ]] ; then
     echo "***Warning: Removing BUFR-data from ECMA-database, since no feedback-BUFR will be created"
     find $dir -name 'bufr' -type f -print | xargs rm -f

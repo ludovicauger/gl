@@ -1,0 +1,3 @@
+SUBROUTINE FANDAT
+! Obsolete; to be removed
+END SUBROUTINE

@@ -7,6 +7,9 @@ SUBROUTINE IO_SERV_LOG (YDIOS, CDMESS, KTYPE, LDCLOSE)
 !      Philippe Marguinaud *METEO FRANCE* 
 !      Original : 01-01-2011
 
+!     Modifications :
+!     P. Marguinaud : 10-10-2013 : Cleaning
+
 
 USE PARKIND1,   ONLY : JPRB, JPIM
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
@@ -46,9 +49,8 @@ IF (PRESENT (CDMESS)) THEN
 
   IF (.NOT. YDIOS%LLOG_OPEN) THEN
 
-
-    YDIOS%ZBTIME = INT (ZTIME)
-    WRITE (CLBTIME, '(E20.15)') YDIOS%ZBTIME
+    YDIOS%ZBTIME = ZTIME
+    WRITE (CLBTIME, '(E20.15)') ZTIME
 
 !-- No XML-files by export MFIO_SERV_LOG=/dev/null 
     CALL EC_GETENV("MFIO_SERV_LOG", CLIO_SERV_LOG)
@@ -82,17 +84,17 @@ IF (PRESENT (CDMESS)) THEN
   SELECT CASE (ITYPE1)
 
     CASE (1)
-      WRITE (NUIO_SERV_LOG, *) '<'//TRIM (CDMESS)//' time="'//TRIM(CLTIME)//'">'
+      WRITE (NUIO_SERV_LOG, '(A)') '<'//TRIM (CDMESS)//' time="'//TRIM(CLTIME)//'">'
 
     CASE (2)
-      WRITE (NUIO_SERV_LOG, *) '</'//TRIM (CDMESS)//'>'
+      WRITE (NUIO_SERV_LOG, '(A)') '</'//TRIM (CDMESS)//'>'
 
     CASE (3)
-      WRITE (NUIO_SERV_LOG, *) '<'//TRIM (CDMESS)//' time="'//TRIM(CLTIME)//'"/>'
+      WRITE (NUIO_SERV_LOG, '(A)') '<'//TRIM (CDMESS)//' time="'//TRIM(CLTIME)//'"/>'
 
     CASE DEFAULT
 
-      WRITE (NUIO_SERV_LOG, *) TRIM (CDMESS)
+      WRITE (NUIO_SERV_LOG, '(A)') TRIM (CDMESS)
 
   END SELECT
 

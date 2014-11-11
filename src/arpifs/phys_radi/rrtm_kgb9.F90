@@ -1,11 +1,3 @@
-!option! -Nv -NO
-#ifdef VPP
-!OCL SCALAR
-#endif
-#ifdef RS6K
-@PROCESS NOOPTIMIZE
-#endif
-!pgi$r opt=0 
 SUBROUTINE RRTM_KGB9
 
 !     Originally by Eli J. Mlawer, Atmospheric & Environmental Research.
@@ -16,17 +8,15 @@ SUBROUTINE RRTM_KGB9
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN    ,ONLY : NULRAD
-USE YOMCT0    ,ONLY : NPROC
-USE YOMMP     ,ONLY : MYPROC
-USE MPL_MODULE,ONLY : MPL_BROADCAST
-USE YOMTAG    ,ONLY : MTAGRAD
-
-USE YOERRTO9 , ONLY : KAO     ,KBO     ,SELFREFO   ,FRACREFAO  ,&
- & FRACREFBO, ABSN2OO  
-USE YOERRTA9 , ONLY : N2OREF  ,H2OREF  ,CH4REF     ,ETAREF     ,STRRAT
+USE PARKIND1  , ONLY : JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMLUN    , ONLY : NULRAD
+USE YOMCT0    , ONLY : NPROC
+USE YOMMP0    , ONLY : MYPROC
+USE MPL_MODULE, ONLY : MPL_BROADCAST
+USE YOMTAG    , ONLY : MTAGRAD
+USE YOERRTO9  , ONLY : KAO, KBO, SELFREFO, FRACREFAO, FRACREFBO, ABSN2OO  
+USE YOERRTA9  , ONLY : N2OREF, H2OREF, CH4REF, ETAREF, STRRAT
 
 !     ------------------------------------------------------------------
 

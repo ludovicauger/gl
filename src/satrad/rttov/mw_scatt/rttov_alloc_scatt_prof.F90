@@ -1,5 +1,5 @@
 !
-SUBROUTINE rttov_alloc_scatt_prof ( nprof, cld_profiles, nlev, use_totalice, asw, init)
+SUBROUTINE rttov_alloc_scatt_prof ( nprof, cld_profiles, nlev, use_totalice, asw, init, mmr_snowrain)
 ! Description:
 ! allocation/deallocation of a RTTOV_SCATT cld_profile structure
 !
@@ -24,10 +24,12 @@ SUBROUTINE rttov_alloc_scatt_prof ( nprof, cld_profiles, nlev, use_totalice, asw
 !  1.0      28/04/2010  New F90 code (Alan Geer)
 !
 
-USE YOMHOOK,  ONLY: LHOOK , DR_HOOK
-use parkind1, only: jpim, jprb, jplm
+use parkind1, only: jpim, jplm
 use rttov_types, only : profile_cloud_type 
-
+!INTF_OFF
+use parkind1, only: jprb
+USE YOMHOOK,  ONLY: LHOOK , DR_HOOK
+!INTF_ON
 IMPLICIT NONE
 
 integer(kind=jpim), intent(in) :: nlev         ! number of levels
@@ -35,11 +37,12 @@ integer(kind=jpim), intent(in) :: nprof        ! number of profiles
 integer(kind=jpim), intent(in) :: asw          ! 1=allocate,      0=deallocate
 logical(kind=jplm), optional,  intent(in) :: init         ! true=zero contents, false=don't bother
 logical(kind=jplm), intent(in) :: use_totalice ! Choose separate ciw and snow, or totalice
+logical(kind=jplm), optional, intent(in) :: mmr_snowrain ! snow and rain input units are: False => kg/m2/s  True => kg/kg
 type(profile_cloud_type), intent (inout) :: cld_profiles (nprof)
 !INTF_END
   
 integer(kind=jpim) :: iprof
-logical(kind=jplm) :: init1
+logical(kind=jplm) :: init1, lmmr
 real(kind=jprb)    :: ZHOOK_HANDLE
 
 if (lhook) call dr_hook('RTTOV_ALLOC_SCATT_PROF',0_jpim,zhook_handle)
@@ -47,11 +50,15 @@ if (lhook) call dr_hook('RTTOV_ALLOC_SCATT_PROF',0_jpim,zhook_handle)
 init1 = .false.
 if(present(init)) init1 = init
 
+lmmr = .true.
+if(present(mmr_snowrain)) lmmr = mmr_snowrain
+
 if( asw .eq. 1) then 
   do iprof = 1, nprof
 
     cld_profiles (iprof) % nlevels      = nlev 
     cld_profiles (iprof) % use_totalice = use_totalice
+    cld_profiles (iprof) % mmr_snowrain = lmmr
     cld_profiles (iprof) % cfrac        = 0.0_JPRB    
    
     allocate( cld_profiles (iprof) % ph (nlev+1) )

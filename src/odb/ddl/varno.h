@@ -1,100 +1,106 @@
 // Variable numbers (varno@body) :
-
-SET $u = 3;		// UPPER AIR U COMPONENT   = NVNUMB(  1)
-SET $v = 4;		// UPPER AIR V COMPONENT   = NVNUMB(  2)
-SET $z = 1;		// GEOPOTENTIAL            = NVNUMB(  3)
-SET $dz = 57;		// THICKNESS               = NVNUMB(  4)
-SET $rh = 29;		// UPPER AIR REL. HUMIDITY = NVNUMB(  5)
-SET $pwc = 9;		// PWC                     = NVNUMB(  6) 
-SET $rh2m = 58;		// 2M REL. HUMIDITY        = NVNUMB(  7) 
-SET $t = 2;		// UPPER AIR TEMPERATURE   = NVNUMB(  8)
-SET $td = 59;		// UPPER AIR DEW POINT     = NVNUMB(  9)
-SET $t2m = 39;		// 2M TEMPERATURE          = NVNUMB( 10)
-SET $td2m = 40;		// 2M DEW POINT            = NVNUMB( 11)
-SET $ts = 11;		// SURFACE TEMPERATURE     = NVNUMB( 12)
-SET $ptend = 30;	// PRESSURE TENDENCY       = NVNUMB( 13)
-SET $w = 60;		// PAST WEATHER (W)        = NVNUMB( 14)
-SET $ww = 61;		// PRESENT WEATHER (WW)    = NVNUMB( 15)
-SET $vv = 62;		// VISIBILITY              = NVNUMB( 16)
-SET $ch = 63;		// TYPE OF HIGH CLOUDS (Ch)= NVNUMB( 17)
-SET $cm = 64;		// TYPE OF MIDDLE CLOUDS (Cm) = NVNUMB( 18)
-SET $cl = 65;		// TYPE OF LOW CLOUDS (Cl) = NVNUMB( 19)
-SET $nh = 66;		// CLOUD BASE HEIGHT (Nh)  = NVNUMB( 20)
-SET $nn = 67;		// LOW CLOUD AMOUNT (N)    = NVNUMB( 21)
-SET $hshs = 68;		// ADDITIONAL CLOUD GROUP HEIGHT (hh) = NVNUMB( 22)
-SET $c = 69;		// ADDITIONAL CLOUD GROUP TYPE (C) = NVNUMB( 23)
-SET $ns = 70;		// ADDITIONAL CLOUD GROUP AMOUNT (Ns) = NVNUMB( 24)
-SET $sdepth = 71;	// SNOW DEPTH              = NVNUMB( 25)
-SET $e = 72;		// STATE OF GROUND (E)     = NVNUMB( 26)
-SET $tgtg = 73;		// GROUND TEMPERATURE (TgTg) = NVNUMB( 27)
-SET $spsp1 = 74;	// SPECIAL PHENOMENA (SpSp)#1 = NVNUMB( 28)
-SET $spsp2 = 75;	// SPECIAL PHENOMENA (SpSp)#2 = NVNUMB( 29)
-SET $rs = 76;		// ICE CODE TYPE (Rs)      = NVNUMB( 30)
-SET $eses = 77;		// ICE THICKNESS (EsEs)    = NVNUMB( 31)
-SET $is = 78;		// ICE (Is)                = NVNUMB( 32)
-SET $trtr = 79;		// ORIGINAL TIME PERIOD OF RAIN OBS. (TrTr) = NVNUMB( 33)
-SET $rr = 80;		// 6HR RAIN (LIQUID PART)  = NVNUMB( 34)
-SET $jj = 81;		// MAX. TEMPERATURE (JJ)   = NVNUMB( 35)
-SET $vs = 82;		// SHIP SPEED (Vs)         = NVNUMB( 36)
-SET $ds = 83;		// SHIP DIRECTION (Ds)     = NVNUMB( 37)
-SET $hwhw = 84;		// WAVE HEIGHT             = NVNUMB( 38)
-SET $pwpw = 85;		// WAVE PERIOD             = NVNUMB( 39)
-SET $dwdw = 86;		// WAVE DIRECTION          = NVNUMB( 40)
-SET $gclg = 87;		// GENERAL CLOUD GROUP     = NVNUMB( 41)
-SET $rhlc = 88;		// REL. HUMIDITY FROM LOW CLOUDS    = NVNUMB( 42)
-SET $rhmc = 89;		// REL. HUMIDITY FROM MIDDLE CLOUDS = NVNUMB( 43)
-SET $rhhc = 90;		// REL. HUMIDITY FROM HIGH CLOUDS   = NVNUMB( 44)
-SET $n = 91;		// TOTAL AMOUNT OF CLOUDS  = NVNUMB( 45)
-SET $sfall = 92;	// 6HR SNOWFALL (SOLID PART OF RAIN) = NVNUMB( 46)
-SET $ps = 110;		// SURFACE PRESSURE        = NVNUMB( 47)
-SET $dd = 111;		// WIND DIRECTION          = NVNUMB( 48)
-SET $ff = 112;		// WIND FORCE              = NVNUMB( 49)
-SET $rawbt = 119;	// BRIGHTNESS TEMPERATURE  = NVNUMB( 50)
-SET $rawra = 120;	// RAW RADIANCE            = NVNUMB( 51)
-SET $satcl = 121;	// CLOUD AMOUNT FROM SATELLITE = NVNUMB( 52)
-SET $scatss = 122;	// SIGMA 0 = NVNUMB( 53)
-SET $du = 5;		// WIND SHEAR (DU) = NVNUMB( 54)
-SET $dv = 6;		// WIND SHEAR (DV) = NVNUMB( 55)
-SET $u10m = 41;		// 10M U COMPONENT = NVNUMB( 56)
-SET $v10m = 42;		// 10M V COMPONENT = NVNUMB( 57)
-SET $rhlay = 19;	// LAYER REL. HUMIDITY = NVNUMB( 58)
-SET $auxil = 200;	// AUX. VARIABLE = NVNUMB( 59)
-SET $cllqw = 123;	// CLOUD LIQUID WATER = NVNUMB( 60)
-SET $scatdd = 124;	// AMBIGUOUS V COMPONENT = NVNUMB( 61)
-SET $scatff = 125;	// AMBIGUOUS U COMPONENT = NVNUMB( 62)
-SET $q = 7;		// SPECIFIC HUMIDITY (Q) = NVNUMB( 63)
-SET $scatwd = 126;	// AMBIGUOUS WIND DIRECTION = NVNUMB( 64)
-SET $scatws = 127;	// AMBIGUOUS WIND SPEED     = NVNUMB( 65)
-SET $vsp = 8;		// VERTICAL SPEED = NVNUMB( 66)
-SET $vt = 56;		// VIRTUAL TEMPERATURE = NVNUMB( 67)
-SET $o3lay = 206;	// LAYER OZONE = NVNUMB( 68)
-SET $height = 156;	// HEIGHT = NVNUMB( 69)
-SET $apdss = 128;       // ATMOSPHERIC PATH DELAY IN SATELLITE SIGNAL = NVNUMB( 74)
-SET $1dvar = 215;       // 1D-VAR MODEL LEVEL (PSEUDO)-VARIABLE = NVNUMB(70)
-SET $w2 = 160;          // PAST WEATHER 2 (used in synoptic maps) = NVNUMB(71)
-SET $cpt = 130;         // CHARACTERISTIC OF PRESSURE TENDENCY (used in synoptic maps) = NVNUMB(72)
-SET $tsts = 12;         // SEA WATER TEMPERATURE (used in synoptic maps) = NVNUMB(73)
-SET $refl = 192;        // REFLECTIVITE RADAR = NVNUMB(74)
-SET $bend_angle = 162;  // GPSRO BENDING ANGLE = NVNUMB(76)
-SET $los = 187;		// HLOS WIND COMPONENT   = NVNUMB(77)
-SET $aerod = 174;       // AEROSOL OPTICAL DEPTH AT 0.55 microns= NVNUMB(78)
-SET $grg1 = 181;        // GRG1: NO2/NOx = NVNUMB(80)
-SET $grg2 = 182;        // GRG2: SO2 = NVNUMB(81)
-SET $grg3 = 183;        // GRG3: SO = NVNUMB(82)
-SET $grg4 = 184;        // GRG4: HCHO = NVNUMB(83)
-SET $grg5 = 185;        // GRG5: GO3 = NVNUMB(84)
-SET $cod   = 175;       // CLOUD OPTICAL DEPTH = NVNUMB(85)
-SET $rao   = 176;       // FINE MODE (< 2.5 micron) AEROSOL OPTICAL DEPTH AT 0.55 microns = NVNUMB(86)
-SET $od    = 177;       // OPTICAL DEPTH = NVNUMB(87)
-SET $rfltnc = 178;      // REFLECTANCE = NVNUMB(88)
-SET $nsoilm = 179;      // NORMALIZED SOIL MOISTURE = NVNUMB(89)
-SET $soilm  = 180;      //            SOIL MOISTURE = NVNUMB(90)
-SET $flgt_phase = 201;     // 008004 phase of aircraft flight (BoM/MetOffice) = NVNUMB(91)
-SET $dopp = 195;        // Doppler wind = NVNUMB(93)
-SET $ghg1 = 186;        // GHG1: Carbon Dioxide = NVNUMB(94)
-SET $ghg2 = 188;        // GHG2: Methane = NVNUMB(95)
-SET $ghg3 = 189;        // GHG3: Nitrous Oxide = NVNUMB(96)
-SET $bt_real=190;       // BRIGHTNESS TEMPERATURE REAL PART=NVNUMB(97)
-SET $bt_imaginary=191;  // BRIGHTNESS TEMPERATURE IMAGINARY PART=NVNUMB(98)
-SET $prc  = 202;        // Radar rain rate = NVNUMB(99)
-SET $lnprc = 203;       // log(radar rain rate mm/h + epsilon) = NVNUMB(100)
+SET  $u  =  3 ;                  //   upper air u component     
+SET  $v  =  4 ;                  //   upper air v component     
+SET  $z  =  1 ;                  //   geopotential              
+SET  $dz  =  57 ;                  //   thickness                 
+SET  $rh  =  29 ;                  //   upper air rel. humidity   
+SET  $pwc  =  9 ;                  //   precipitable water content      
+SET  $rh2m  =  58 ;                  //   2m rel. humidity          
+SET  $t  =  2 ;                  //   upper air temperature     
+SET  $td  =  59 ;                  //   upper air dew point       
+SET  $t2m  =  39 ;                  //   2m temperature            
+SET  $td2m  =  40 ;                  //   2m dew point              
+SET  $ts  =  11 ;                  //   surface temperature       
+SET  $ptend  =  30 ;                  //   pressure tendency         
+SET  $w  =  60 ;                  //   past weather (w)          
+SET  $ww  =  61 ;                  //   present weather (ww)      
+SET  $vv  =  62 ;                  //   visibility                
+SET  $ch  =  63 ;                  //   type of high clouds (ch)  
+SET  $cm  =  64 ;                  //   type of middle clouds (cm)   
+SET  $cl  =  65 ;                  //   type of low clouds (cl)   
+SET  $nh  =  66 ;                  //   cloud base height (nh)    
+SET  $nn  =  67 ;                  //   low cloud amount (n)      
+SET  $hshs  =  68 ;                  //   additional cloud group height (hh)   
+SET  $c  =  69 ;                  //   additional cloud group type (c)   
+SET  $ns  =  70 ;                  //   additional cloud group amount (ns)   
+SET  $sdepth  =  71 ;                  //   snow depth                
+SET  $e  =  72 ;                  //   state of ground (e)       
+SET  $tgtg  =  73 ;                  //   ground temperature (tgtg)   
+SET  $spsp1  =  74 ;                  //   special phenomena (spsp)#1   
+SET  $spsp2  =  75 ;                  //   special phenomena (spsp)#2   
+SET  $rs  =  76 ;                  //   ice code type (rs)        
+SET  $eses  =  77 ;                  //   ice thickness (eses)      
+SET  $is  =  78 ;                  //   ice (is)                  
+SET  $trtr  =  79 ;                  //   original time period of rain obs. (trtr)   
+SET  $rr  =  80 ;                  //   6hr rain (liquid part)    
+SET  $jj  =  81 ;                  //   max. temperature (jj)     
+SET  $vs  =  82 ;                  //   ship speed (vs)           
+SET  $ds  =  83 ;                  //   ship direction (ds)       
+SET  $hwhw  =  84 ;                  //   wave height               
+SET  $pwpw  =  85 ;                  //   wave period               
+SET  $dwdw  =  86 ;                  //   wave direction            
+SET  $gclg  =  87 ;                  //   general cloud group       
+SET  $rhlc  =  88 ;                  //   rel. humidity from low clouds      
+SET  $rhmc  =  89 ;                  //   rel. humidity from middle clouds   
+SET  $rhhc  =  90 ;                  //   rel. humidity from high clouds     
+SET  $n  =  91 ;                  //   total amount of clouds    
+SET  $sfall  =  92 ;                  //   6hr snowfall (solid part of rain)   
+SET  $ps  =  110 ;                  //   surface pressure          
+SET  $dd  =  111 ;                  //   wind direction            
+SET  $ff  =  112 ;                  //   wind force                
+SET  $rawbt  =  119 ;                  //   brightness temperature    
+SET  $rawra  =  120 ;                  //   raw radiance              
+SET  $satcl  =  121 ;                  //   cloud amount from satellite   
+SET  $scatss  =  122 ;                  //   sigma 0   
+SET  $du  =  5 ;                  //   wind shear (du)   
+SET  $dv  =  6 ;                  //   wind shear (dv)   
+SET  $u10m  =  41 ;                  //   10m u component   
+SET  $v10m  =  42 ;                  //   10m v component   
+SET  $rhlay  =  19 ;                  //   layer rel. humidity   
+SET  $cllqw  =  123 ;                  //   cloud liquid water   
+SET  $scatdd  =  124 ;                  //   ambiguous v component   
+SET  $scatff  =  125 ;                  //   ambiguous u component   
+SET  $q  =  7 ;                  //   specific humidity (q)   
+SET  $scatwd  =  126 ;                  //   ambiguous wind direction   
+SET  $scatws  =  127 ;                  //   ambiguous wind speed       
+SET  $vsp  =  8 ;                  //   vertical speed   
+SET  $vt  =  56 ;                  //   virtual temperature   
+SET  $o3lay  =  206 ;                  //   layer ozone   
+SET  $height  =  156 ;                  //   height   
+SET  $1dvar  =  215 ;                  //   1d-var model level (pseudo)-variable   
+SET  $w2  =  160 ;                  //   past weather 2 (used in synoptic maps)   
+SET  $cpt  =  130 ;                  //   characteristic of pressure tendency (used in synoptic maps)   
+SET  $tsts  =  12 ;                  //   sea water temperature (used in synoptic maps)   
+SET  $refl  =  192 ;                  //   radar reflectivity  
+SET  $apdss  =  128 ;                  //   atmospheric path delay in satellite signal   
+SET  $bend_angle  =  162 ;                  //   radio occultation bending angle   
+SET  $los  =  187 ;                  //   horizontal line-of-sight wind component     
+SET  $aerod  =  174 ;                  //   aerosol optical depth at 0.55 microns  
+SET   $limb_radiance =  163 ;                  //  Limb Radiances  
+SET  $grg1  =  181 ;                  //   grg1: no2/nox   
+SET  $grg2  =  182 ;                  //   grg2: so2   
+SET  $grg3  =  183 ;                  //   grg3: so   
+SET  $grg4  =  184 ;                  //   grg4: hcho   
+SET  $grg5  =  185 ;                  //   grg5: go3   
+SET  $cod  =  175 ;                  //   cloud optical depth   
+SET  $rao  =  176 ;                  //   Ratio of fine mode to total aerosol optical depth at 0.55 microns   
+SET  $od  =  177 ;                  //   optical depth   
+SET  $rfltnc  =  178 ;                  //   Aerosol reflectance multi-channel   
+SET  $nsoilm  =  179 ;                  //   normalized soil moisture  (0-100%) 
+SET  $soilm  =  180 ;                  //  soil moisture   
+SET  $flgt_phase  =  201 ;                  //   phase of aircraft flight  
+SET  $height_assignment_method  =  211 ;                  //  Height assignment method   
+SET  $dopp  =  195 ;                  //   radar doppler wind   
+SET  $ghg1  =  186 ;                  //   ghg1: carbon dioxide   
+SET  $ghg2  =  188 ;                  //   ghg2: methane   
+SET  $ghg3  =  189 ;                  //   ghg3: nitrous oxide   
+SET  $bt_real  =  190 ;                  //   brightness temperature real part  
+SET  $bt_imaginary  =  191 ;                  //   brightness temperature imaginary part  
+SET  $prc  =  202 ;                  //   radar rain rate   
+SET  $lnprc  =  203 ;                  //   log(radar rain rate mm/h + epsilon)   
+SET  $libksc  =  222 ;                  //  lidar backscattering  
+SET  $ralt_swh  =  220 ;                  //   significant wave height (m)           
+SET  $ralt_sws  =  221 ;                  //   surface wind speed (m/s)              
+SET  $rawbt_clear  =  193 ;                  //   brightness temperature for clear   
+SET  $rawbt_cloudy  =  194 ;                  //   brightness temperature for cloudy   
+SET  $binary_snow_cover = 223;                // binary snow cover (0: no snow / 1: presence of snow)

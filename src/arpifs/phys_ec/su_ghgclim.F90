@@ -1,12 +1,5 @@
 SUBROUTINE SU_GHGCLIM ( KINDAT, KMINUT, KSTEP, KUPGHG )
 
-!!!
-!!! #ifdef RS6K
-!!! @PROCESS NOOPTIMIZE
-!!! #endif
-!!! !pgi$r opt=0 
-!!!
-
 !**   GREENHOUSE GASES CLIMATOLOGIES FROM D.CARIOLLE 2D MODEL* 
 
 !     PURPOSE.
@@ -60,7 +53,6 @@ USE YOERADGHG ,ONLY : RSINCL, RCLCO2, RCLCH4, RCLN2O, RCLNO2, &
 USE YOERDI    ,ONLY : RCARDI, RCH4, RN2O, RNO2, RCFC11, RCFC12
 
 USE YOMCT0    ,ONLY : NPRINTLEV
-!USE YOMCT3    ,ONLY : NSTEP
 USE YOMLUN    ,ONLY : NULOUT
 USE YOMCLIM   ,ONLY : RGHG1, RGHG2, RGHG3, RGHG4, RGHG5, RGHG6, RGHG7, RGHG8, RGHG9
 USE YOECMIP5 , ONLY : LGHGCMIP5 ! should be temporary
@@ -104,7 +96,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE2
 LOGICAL :: LHOOK_SAVE=.false.
 
 #include "abor1.intfb.h"
-#include "fcttim.h"
+#include "fcttim.func.h"
 #include "su_co2clim.intfb.h"      
 #include "su_ch4clim.intfb.h"     
 #include "su_n2oclim.intfb.h"     

@@ -28,16 +28,14 @@ SUBROUTINE CSSTBLD
 !     --------------
 !-------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
-USE YEMDIM   , ONLY : NNOEXTZX ,NNOEXTZY
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NINISH
-USE YOMOP    , ONLY : CNMCA
-USE YOMCT0   , ONLY : CNMEXP   ,LELAM
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMCLTC  , ONLY : NLONTC   ,NLATTC   ,NLONTCLK ,NLATTCLK ,LAKEFIELD
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NDGLG, NDLON, NDGUNG, NDGUXG, NDLUNG, NDLUXG
+USE YOMLUN   , ONLY : NULOUT, NULNAM, NINISH
+USE YOMOPH   , ONLY : CNMCA
+USE YOMCT0   , ONLY : CNMEXP, LELAM
+USE YOMRIP   , ONLY : NINDAT, NSSSSS
+USE YOMCLTC  , ONLY : NLONTC, NLATTC, NLONTCLK, NLATTCLK, LAKEFIELD
 USE YOMCLI   , ONLY : LGLOBE
 
 IMPLICIT NONE
@@ -59,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "inclitc.intfb.h"
 #include "updcal.intfb.h"
 
-#include "namcltc.h"
+#include "namcltc.nam.h"
 
 !-------------------------------------------------------------------------------
 !     1. READ NAMELIST.

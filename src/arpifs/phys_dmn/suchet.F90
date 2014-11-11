@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0    ,ONLY : NPROC
 USE YOMCHET   ,ONLY : MAXPHVAR ,GCHET ,GCHETN
-USE YOMDIM    ,ONLY : NFLEVG
+USE YOMDIMV   ,ONLY : NFLEVG
 USE YOMLUN    ,ONLY : NULNAM, NULOUT, NULUSR3, NULUSR4, NULUSR5
 
 IMPLICIT NONE
@@ -52,7 +52,7 @@ LOGICAL :: LLCHET
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "namchet.h"
+#include "namchet.nam.h"
 !--------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCHET',0,ZHOOK_HANDLE)
 

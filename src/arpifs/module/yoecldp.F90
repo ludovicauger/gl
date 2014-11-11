@@ -69,6 +69,7 @@ SAVE
 !      RCLDTOPCF       REAL Cloud fraction threshold that defines cloud top 
 !      RDEPLIQREFRATE  REAL Fraction of deposition rate in cloud top layer
 !      RDEPLIQREFDEPTH REAL Depth of supercooled liquid water layer (m)
+!      RVRFACTOR       REAL KESSLER FACTOR=5.09E-3 FOR EVAPORATION OF CLEAR-SKY RAIN  (KESSLER,1969)
 
 REAL(KIND=JPRB) :: RAMID
 REAL(KIND=JPRB) :: RCLDIFF
@@ -80,6 +81,7 @@ REAL(KIND=JPRB) :: RPRC1
 REAL(KIND=JPRB) :: RPRC2
 REAL(KIND=JPRB) :: RCLDMAX
 REAL(KIND=JPRB) :: RPECONS
+REAL(KIND=JPRB) :: RVRFACTOR
 REAL(KIND=JPRB) :: RPRECRHMAX
 REAL(KIND=JPRB) :: RTAUMEL
 REAL(KIND=JPRB) :: RAMIN
@@ -105,6 +107,55 @@ REAL(KIND=JPRB) :: RCCNSU
 REAL(KIND=JPRB) :: RCLDTOPCF
 REAL(KIND=JPRB) :: RDEPLIQREFRATE
 REAL(KIND=JPRB) :: RDEPLIQREFDEPTH
+!--------------------------------------------------------
+! Autoconversion/accretion (Khairoutdinov and Kogan 2000)
+!--------------------------------------------------------
+REAL(KIND=JPRB) :: RCL_KKAac
+REAL(KIND=JPRB) :: RCL_KKBac
+REAL(KIND=JPRB) :: RCL_KKAau
+REAL(KIND=JPRB) :: RCL_KKBauq
+REAL(KIND=JPRB) :: RCL_KKBaun
+REAL(KIND=JPRB) :: RCL_KK_cloud_num_sea
+REAL(KIND=JPRB) :: RCL_KK_cloud_num_land
+!--------------------------------------------------------
+! Snow riming 
+!--------------------------------------------------------
+REAL(KIND=JPRB) :: RCL_AS
+REAL(KIND=JPRB) :: RCL_BS
+REAL(KIND=JPRB) :: RCL_CS
+REAL(KIND=JPRB) :: RCL_DS
+REAL(KIND=JPRB) :: RCL_X1S
+REAL(KIND=JPRB) :: RCL_X2S
+REAL(KIND=JPRB) :: RCL_X3S
+REAL(KIND=JPRB) :: RCL_X4S
+REAL(KIND=JPRB) :: RCL_CONST1S
+REAL(KIND=JPRB) :: RCL_CONST2S
+REAL(KIND=JPRB) :: RCL_CONST3S
+
+!--------------------------------------------------------
+! Rain evaporation (Abel and Boutle 2013)
+!--------------------------------------------------------
+REAL(KIND=JPRB) :: RDENSWAT
+REAL(KIND=JPRB) :: RDENSREF
+REAL(KIND=JPRB) :: RCL_AR
+REAL(KIND=JPRB) :: RCL_BR
+REAL(KIND=JPRB) :: RCL_CR
+REAL(KIND=JPRB) :: RCL_DR
+REAL(KIND=JPRB) :: RCL_X1R
+REAL(KIND=JPRB) :: RCL_X2R
+REAL(KIND=JPRB) :: RCL_X4R
+REAL(KIND=JPRB) :: RCL_KA273
+REAL(KIND=JPRB) :: RCL_CDENOM1
+REAL(KIND=JPRB) :: RCL_CDENOM2
+REAL(KIND=JPRB) :: RCL_CDENOM3
+REAL(KIND=JPRB) :: RCL_SCHMIDT
+REAL(KIND=JPRB) :: RCL_DYNVISC
+REAL(KIND=JPRB) :: RCL_CONST1R
+REAL(KIND=JPRB) :: RCL_CONST2R
+REAL(KIND=JPRB) :: RCL_CONST3R
+REAL(KIND=JPRB) :: RCL_CONST4R
+REAL(KIND=JPRB) :: RCL_FAC1
+REAL(KIND=JPRB) :: RCL_FAC2
 
 LOGICAL :: LCLDEXTRA, LCLDBUDGET
 

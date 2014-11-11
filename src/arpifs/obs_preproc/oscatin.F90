@@ -121,9 +121,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
-#include "stmfun_ifs.h"
+#include "stmfun_ifs.func.h"
 
 #include "openmp_obs.h"
 
@@ -507,7 +507,7 @@ UPDATE_BODIES: DO JALL = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
 
    IF(IV == 0) THEN
       IAUSTAT = ICHSTAT_REJECT( IAUSTAT )
-      IAUEVEN1=ICHEV1(IAUEVEN1,ND1EVENT(17))
+      IAUEVEN1=ICHEV1(IAUEVEN1,ND1EVENT%NOT_ANALYSIS_VARNO)
    ELSE
       IF(NMKCMVSE(JVAR(IV),KCDSQNO,KOBSQNO) == 0) THEN
          IAUSTAT = ICHSTAT_REJECT( IAUSTAT )
@@ -646,4 +646,7 @@ DEALLOCATE(ZROBODY,ZSATBODY,IORDER,IBODY)
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('OSCATIN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE OSCATIN

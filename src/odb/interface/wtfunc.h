@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE wtfunc(&
     &klog_io, &
     &CD_CWTLABEL, KWTMETHOD,&
@@ -18,3 +19,4 @@ REAL(KIND=JPRB),    intent(in)  :: PWTLIST(KWTLIST_LEN)
 REAL(KIND=JPRB),    intent(in)  :: PWTSCALING
 INTEGER(KIND=JPIM), intent(out) :: kerror_code
 END SUBROUTINE wtfunc
+END INTERFACE

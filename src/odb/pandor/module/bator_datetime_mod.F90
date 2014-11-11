@@ -7,6 +7,7 @@
 ! -------- --------- --------- --------- --------- --------- --------- --------- --------- ---------
 ! History           |     0.1 | first draft
 !                   |     1.0 | adaptation for Bator uses
+!                   |     1.1 | add Diff_Date
 ! ======== ========= ========= ========= ========= ========= ========= ========= ========= =========
 
 MODULE bator_datetime_mod
@@ -18,7 +19,7 @@ USE YOMHOOK , ONLY     : lhook, Dr_Hook
 IMPLICIT NONE
 PRIVATE
 
-PUBLIC :: New_DateFromArray, Return_DateArray, Add_Date
+PUBLIC :: New_DateFromArray, Return_DateArray, Add_Date, Diff_Date
 PUBLIC :: TDate
 
 ! Definition du type utilisateur Date et declarations 
@@ -53,6 +54,7 @@ CONTAINS
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION New_DateFromArray(date)
+IMPLICIT NONE
 TYPE(TDate)                      :: New_DateFromArray
 INTEGER,DIMENSION(6),INTENT(IN)  :: date
 REAL(KIND=jprb)                  :: zhook_handle
@@ -74,6 +76,7 @@ END FUNCTION
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION DateToJulien(date)
+IMPLICIT NONE
 INTEGER                         :: DateToJulien
 INTEGER,DIMENSION(6),INTENT(IN) :: date
 INTEGER                         :: AA,MM,JJ,CC
@@ -103,6 +106,7 @@ END FUNCTION
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION HeureToSeconds(date)
+IMPLICIT NONE
 INTEGER                         :: HeureToSeconds
 INTEGER,DIMENSION(6),INTENT(IN) :: date
 REAL(KIND=jprb)                 :: zhook_handle
@@ -120,6 +124,7 @@ END FUNCTION
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION DateToSeconds(jj,hh)
+IMPLICIT NONE
 INTEGER(Big)       :: DateToSeconds
 INTEGER,INTENT(IN) :: jj,hh
 REAL(KIND=jprb)    :: zhook_handle
@@ -137,6 +142,7 @@ END FUNCTION
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION IsBissextile(an)
+IMPLICIT NONE
 INTEGER             :: IsBissextile
 INTEGER, INTENT(IN) :: an
 REAL(KIND=jprb)     :: zhook_handle
@@ -158,6 +164,7 @@ END FUNCTION IsBissextile
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION IsInIntervalle(x,BorneInf,BorneSup)
+IMPLICIT NONE
 LOGICAL            :: IsInIntervalle
 INTEGER,INTENT(IN) :: x, BorneInf, BorneSup
 REAL(KIND=jprb)    :: zhook_handle
@@ -179,6 +186,7 @@ END FUNCTION IsInIntervalle
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION NbreJourMois(mo,an)
+IMPLICIT NONE
 INTEGER             :: NbreJourMois
 INTEGER, INTENT(IN) :: mo,an
 REAL(KIND=jprb)     :: zhook_handle
@@ -203,6 +211,7 @@ END FUNCTION
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION DateTabVerify(date)
+IMPLICIT NONE
 LOGICAL                         :: DateTabVerify
 INTEGER,DIMENSION(6),INTENT(IN) :: date
 INTEGER                         :: jo,mo,an,he,mi,se
@@ -229,6 +238,7 @@ END FUNCTION
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION DateTDateVerify(date)
+IMPLICIT NONE
 LOGICAL                ::DateTDateVerify
 TYPE(TDate),INTENT(IN) :: date
 REAL(KIND=jprb)        :: zhook_handle
@@ -250,6 +260,7 @@ END FUNCTION
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION YearVerify(an)
+IMPLICIT NONE
 LOGICAL            :: YearVerify
 INTEGER,INTENT(IN) :: an
 REAL(KIND=jprb)    :: zhook_handle
@@ -264,6 +275,7 @@ END FUNCTION
 
 
 FUNCTION MonthVerify(mo)
+IMPLICIT NONE
 LOGICAL             :: MonthVerify
 INTEGER, INTENT(IN) :: mo
 REAL(KIND=jprb)     :: zhook_handle
@@ -278,6 +290,7 @@ END FUNCTION
 
 
 FUNCTION DayVerify(jo,mo,an)
+IMPLICIT NONE
 LOGICAL             :: DayVerify
 INTEGER, INTENT(IN) :: jo,mo,an
 REAL(KIND=jprb)     :: zhook_handle
@@ -292,6 +305,7 @@ END FUNCTION
 
 
 FUNCTION HourVerify(he)
+IMPLICIT NONE
 LOGICAL            :: HourVerify
 INTEGER,INTENT(IN) :: he
 REAL(KIND=jprb)    :: zhook_handle
@@ -306,6 +320,7 @@ END FUNCTION
 
 
 FUNCTION MinSecVerify(MiSe)
+IMPLICIT NONE
 LOGICAL            :: MinSecVerify
 INTEGER,INTENT(IN) :: MiSe
 REAL(KIND=jprb)    :: zhook_handle
@@ -323,6 +338,7 @@ END FUNCTION
 ! --------------------------------------------------------------------------------------------------
 
 SUBROUTINE JulienToDate(xdate,jj,mm,an)
+IMPLICIT NONE
 TYPE(TDate),INTENT(IN) :: xdate
 INTEGER,INTENT(OUT)    :: jj,mm,an
 INTEGER                :: Z,A,B,C,D,E
@@ -356,6 +372,7 @@ END SUBROUTINE
 ! --------------------------------------------------------------------------------------------------
 
 SUBROUTINE SecondsToHeure(xdate,he,mi,se)
+IMPLICIT NONE
 TYPE(TDate),INTENT(IN) :: xdate
 INTEGER,INTENT(OUT)    :: he,mi,se
 INTEGER                :: sec
@@ -377,6 +394,7 @@ END SUBROUTINE
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION Add_Date(date,seconds)
+IMPLICIT NONE
 TYPE(TDate)           :: Add_Date
 TYPE(TDate),INTENT(IN):: date
 INTEGER,INTENT(IN)    :: seconds
@@ -399,10 +417,29 @@ IF (lhook) CALL dr_hook('Add_Date',1,zhook_handle)
 
 END FUNCTION
 
+
+! Difference en secondes entre deux dates
+! --------------------------------------------------------------------------------------------------
+
+FUNCTION Diff_Date(date1, date2)
+IMPLICIT NONE
+INTEGER               :: Diff_Date
+TYPE(TDate),INTENT(IN):: date1, date2
+REAL(KIND=jprb)       :: zhook_handle
+
+IF (lhook) CALL dr_hook('Diff_Date',0,zhook_handle)
+
+Diff_Date = date1%DateInSeconds - date2%DateInSeconds
+
+IF (lhook) CALL dr_hook('Diff_Date',1,zhook_handle)
+
+END FUNCTION
+
 ! Impression d'une date (TDate)
 ! --------------------------------------------------------------------------------------------------
 
 SUBROUTINE PrintDate(xdate)
+IMPLICIT NONE
 TYPE(TDate),INTENT(IN) :: xdate
 INTEGER                :: jo,mo,an,he,mi,se
 REAL(KIND=jprb)        :: zhook_handle
@@ -422,6 +459,7 @@ END SUBROUTINE PrintDate
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION Return_DateArray(xdate)
+IMPLICIT NONE
 TYPE(TDate),INTENT(IN)           :: xdate
 INTEGER,DIMENSION(6)             :: Return_DateArray
 REAL(KIND=jprb)                  :: zhook_handle

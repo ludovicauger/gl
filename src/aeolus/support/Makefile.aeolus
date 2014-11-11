@@ -14,6 +14,9 @@
 # 31-Mar-2010 J. de Kloe add use of logging module in profileinterpolate   #
 # 14-Dec-2010 J. de Kloe add dependency of errorhandler to the             #
 #                        compiler_features module                          #
+# 24-May-2011 J. de Kloe add TestBufferedLogging                           #
+# 20-Jul-2011 J. de Kloe allow use of latlon_handling_eecfi.F90            #
+# 05-Dec-2011 M P Rennie Compile height conversion routines
 #                                                                          #
 #--------------------------------------------------------------------------#
 
@@ -62,7 +65,8 @@ EXECUTABLE8 = TestInterp1
 EXECUTABLE9 = TestAeolusConstants
 EXECUTABLE10= TestCompiler_Features
 EXECUTABLE11= TestStringTools
-EXECUTABLE12= TestLogging
+EXECUTABLE12A = TestLogging
+EXECUTABLE12B = TestBufferedLogging
 EXECUTABLE13= TestProfileInterpolate
 EXECUTABLE14= TestLatLonHandling
 EXECUTABLE15= TestTempFileHandling
@@ -72,8 +76,8 @@ EXECUTABLE18= test_binning_1D
 EXECUTABLE19= GetByteSizeDefaultInteger
 EXECUTABLE20= GetByteSizeLong
 EXECUTABLE21= GetByteSizeInt
-EXECUTABLE22= TestLexer
-
+#EXECUTABLE22= TestLexer
+EXECUTABLE23= TestHeightConv
 
 # objects needed by each executable
 OBJECTS_COMMON = parkind1.o
@@ -120,17 +124,20 @@ OBJECTS18   = $(OBJECTS_COMMON) binning.o numerics.o errorhandler.o \
 OBJECTS19   =
 OBJECTS20   =
 OBJECTS21   =
-OBJECTS22   = ${OBJECTS3} lexer.o
+#OBJECTS22   = ${OBJECTS3} lexer.o
+OBJECTS23   = $(OBJECTS_COMMON) height_conv.o numerics.o aeolusconstants.o
+
+
 
 # make all test programs when make is used without options
 all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  \
      $(EXECUTABLE4)  $(EXECUTABLE5)  $(EXECUTABLE6)  \
      $(EXECUTABLE7)  $(EXECUTABLE8)  $(EXECUTABLE9)  \
-     $(EXECUTABLE10) $(EXECUTABLE11) $(EXECUTABLE12) \
+     $(EXECUTABLE10) $(EXECUTABLE11) $(EXECUTABLE12A) $(EXECUTABLE12B)\
      $(EXECUTABLE13) $(EXECUTABLE14) $(EXECUTABLE15) \
      $(EXECUTABLE16) $(EXECUTABLE17) $(EXECUTABLE18) \
      $(EXECUTABLE19) $(EXECUTABLE20) $(EXECUTABLE21) \
-     $(EXECUTABLE22)
+     $(EXECUTABLE22) $(EXECUTABLE23)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -198,11 +205,17 @@ $(EXECUTABLE11): $(EXECUTABLE11).o $(OBJECTS11)
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE11) \
                 $(EXECUTABLE11).o $(OBJECTS11)
 
-# link the twelfth executable
-$(EXECUTABLE12): $(EXECUTABLE12).o $(OBJECTS12)
+# link the 12A executable
+$(EXECUTABLE12A): $(EXECUTABLE12A).o $(OBJECTS12)
 	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE12) \
-                $(EXECUTABLE12).o $(OBJECTS12)
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE12A) \
+                $(EXECUTABLE12A).o $(OBJECTS12)
+
+# link the 12B executable
+$(EXECUTABLE12B): $(EXECUTABLE12B).o $(OBJECTS12)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE12B) \
+                $(EXECUTABLE12B).o $(OBJECTS12)
 
 # link the thirteenth executable
 $(EXECUTABLE13): $(EXECUTABLE13).o $(OBJECTS13)
@@ -251,10 +264,16 @@ $(EXECUTABLE21): $(EXECUTABLE21).o
 	$(CLINK) $(CLINKFLAGS) -o $(EXECUTABLE21) $(EXECUTABLE21).o
 
 # link the twenty second executable
-$(EXECUTABLE22): $(EXECUTABLE22).o $(OBJECTS22)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE22) \
-                $(EXECUTABLE22).o $(OBJECTS22)
+#$(EXECUTABLE22): $(EXECUTABLE22).o $(OBJECTS22)
+#	@echo linking the program
+#	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE22) \
+#                $(EXECUTABLE22).o $(OBJECTS22)
+
+# link the twenty third executable
+$(EXECUTABLE23): $(EXECUTABLE23).o $(OBJECTS23)
+	 @echo linking the program
+	 $(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE23) \
+                $(EXECUTABLE23).o $(OBJECTS23)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
@@ -279,7 +298,9 @@ $(EXECUTABLE10).o: $(EXECUTABLE10).F90 $(OBJECTS10)
 
 $(EXECUTABLE11).o: $(EXECUTABLE11).F90 $(OBJECTS11)
 
-$(EXECUTABLE12).o: $(EXECUTABLE12).F90 $(OBJECTS12)
+$(EXECUTABLE12A).o: $(EXECUTABLE12A).F90 $(OBJECTS12)
+
+$(EXECUTABLE12B).o: $(EXECUTABLE12B).F90 $(OBJECTS12)
 
 $(EXECUTABLE13).o: $(EXECUTABLE13).F90 $(OBJECTS13)
 
@@ -299,7 +320,9 @@ $(EXECUTABLE20).o: $(EXECUTABLE20).c   $(OBJECTS20)
 
 $(EXECUTABLE21).o: $(EXECUTABLE21).c   $(OBJECTS21)
 
-$(EXECUTABLE22).o: $(EXECUTABLE22).F90 $(OBJECTS22)
+#$(EXECUTABLE22).o: $(EXECUTABLE22).F90 $(OBJECTS22)
+
+$(EXECUTABLE23).o: $(EXECUTABLE23).F90 $(OBJECTS23)
 
 datetimemod.o: $(OBJECTS_COMMON) datetimemod.F90 numerics.o errorhandler.o
 
@@ -316,29 +339,31 @@ c_support.o: $(OBJECTS_COMMON) c_support.F90 errorhandler.o numerics.o
 
 f90_c_support.o: f90_c_support.c
 
-interp1.o: $(OBJECTS_COMMON) numerics.o errorhandler.o
+interp1.o: $(OBJECTS_COMMON) interp1.F90 numerics.o errorhandler.o
 
 arraytools.o: $(OBJECTS_COMMON) arraytools.F90 numerics.o
 
 compiler_features.o: $(OBJECTS_COMMON) compiler_features.F90 numerics.o
 
-aeolusconstants.o: $(OBJECTS_COMMON) numerics.o 
+aeolusconstants.o: $(OBJECTS_COMMON) aeolusconstants.F90 numerics.o 
 
 tempfile_handling.o: $(OBJECTS_COMMON) c_support.o errorhandler.o \
-                     lunmanager.o
+                     lunmanager.o tempfile_handling.F90
 
 gnuplot_module.o: $(OBJECTS_COMMON) c_support.o errorhandler.o \
                   lunmanager.o tempfile_handling.o numerics.o \
-                  stringtools.o
+                  stringtools.o gnuplot_module.F90
 
 binning.o: $(OBJECTS_COMMON) binning.F90 numerics.o errorhandler.o \
            lunmanager.o stringtools.o compiler_features.o
 
-lexer.o: lexer.F90 lunmanager.o stringtools.o
+#lexer.o: lexer.F90 lunmanager.o stringtools.o
+
+height_conv.o: $(OBJECTS_COMMON) height_conv.F90 numerics.o aeolusconstants.o
 
 #--------------------------------------------------------------------
 # create the symbolic link to the compiler_features compatibility code
-# the CMP_EXT variable is set by the Set_Makeoptions script
+# the CMP_EXT variable is set by the ./Set_Makeoptions.sc script
 #--------------------------------------------------------------------
 compiler_features.F90: compiler_features_$(CMP_EXT).F90
 	$(LN) $(LNFLAGS) compiler_features_$(CMP_EXT).F90 compiler_features.F90
@@ -349,22 +374,24 @@ logging.o: $(OBJECTS_COMMON) logging.F90 numerics.o stringtools.o \
            lunmanager.o datetimemod.o aeolusconstants.o compiler_features.o \
            c_support.o f90_c_support.o errorhandler.o
 
-profileinterpolate.o: $(OBJECTS_COMMON) interp1.o errorhandler.o numerics.o \
+profileinterpolate.o: $(OBJECTS_COMMON) profileinterpolate.F90 \
+                      interp1.o errorhandler.o numerics.o \
                       lunmanager.o compiler_features.o \
                       stringtools.o logging.o datetimemod.o aeolusconstants.o \
                       c_support.o f90_c_support.o
 
-latlon_handling.o: $(OBJECTS_COMMON) numerics.o errorhandler.o \
+latlon_handling.o: $(OBJECTS_COMMON) latlon_handling.F90 \
+                   numerics.o errorhandler.o \
                    stringtools.o c_support.o f90_c_support.o
 
 #--------------------------------------------------------------------
 # create the symbolic link to the latlon_handling_simple.F90 compatibility
 # code by default. 
-# TODO: add a switch to allow using the use_ee_cfi_software for lat-lon
-# handling, in which case a symlink to latlon_handling_eecfi.F90 needs
-# to be made
+# Nornmally this is done inside ../use_ee_cfi_software.sc or inside
+# ../use_simple_xml.sc but in case these are not called for whatever
+# reason, use the simple one as default
 #--------------------------------------------------------------------
-latlon_handling.F90: latlon_handling_simple.F90
+latlon_handling.F90:
 	$(LN) $(LNFLAGS) latlon_handling_simple.F90 latlon_handling.F90
 
 ee_lib_wrapper.o: ee_lib_wrapper.c
@@ -382,7 +409,7 @@ parkind1.F90: parkind1_dummy.F90
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again
@@ -407,7 +434,8 @@ clean:
 	$(RM) $(RMFLAGS) $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)
 	$(RM) $(RMFLAGS) $(EXECUTABLE4)  $(EXECUTABLE5)  $(EXECUTABLE6)
 	$(RM) $(RMFLAGS) $(EXECUTABLE7)  $(EXECUTABLE8)  $(EXECUTABLE9)
-	$(RM) $(RMFLAGS) $(EXECUTABLE10) $(EXECUTABLE11) $(EXECUTABLE12)
+	$(RM) $(RMFLAGS) $(EXECUTABLE10) $(EXECUTABLE11) 
+	$(RM) $(RMFLAGS) $(EXECUTABLE12A) $(EXECUTABLE12B)
 	$(RM) $(RMFLAGS) $(EXECUTABLE13) $(EXECUTABLE14) $(EXECUTABLE15)
 	$(RM) $(RMFLAGS) $(EXECUTABLE16) $(EXECUTABLE17) $(EXECUTABLE18)
 	$(RM) $(RMFLAGS) $(EXECUTABLE19) $(EXECUTABLE20) $(EXECUTABLE21)

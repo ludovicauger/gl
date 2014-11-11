@@ -1,17 +1,14 @@
 MODULE yomstdin
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
+USE PARKIND1, ONLY : JPIM, JPRB
 USE parconst
 
-
 IMPLICIT NONE
-
 
 !..   Belongs to OBSORT
 !     (Sami Saarinen 22/9/1997)
 
-!--   The following are in NAMELIST /namstdin/
+!--   The following are in NAMELIST /nam_stdin/
 
 INTEGER(KIND=JPIM) ::    NULOUT         ! stderr
 INTEGER(KIND=JPIM) ::    NIN5           ! stdin
@@ -71,7 +68,7 @@ INTEGER(KIND=JPIM) ::    PRINT_NFIRST_OBS   ! Print N first obs. [0 is def.] to 
 INTEGER(KIND=JPIM) ::    BACKWARD_TIME      ! Backward margin (toward init time from ANTIME; usually negative)
 INTEGER(KIND=JPIM) ::    FORWARD_TIME       ! Forward margin (toward end time from ANTIME; usually positive)
 
-!--   The following are **NOT** in NAMELIST /namstdin/
+!--   The following are **NOT** in NAMELIST /nam_stdin/
 
 INTEGER(KIND=JPIM) ::    CMA_DDRLEN(MAXFILES,2)    ! Total DDR-len per file (1=input, 2=output)
 INTEGER(KIND=JPIM) ::    CMA_DATALEN(0:MAXFILES,2) ! DATA/CMA-array len per file
@@ -96,7 +93,7 @@ INTEGER(KIND=JPIM) ::    nobs_from_bufr            ! # of CMA-obs. calculated af
 
 logical  SYNC_TIMESLOTS ! Syncronize time slots across procs (TRUE, except V(irtual)MATCHUP)
 
-!--   In NAMELIST /namstdin/, but CHARACTER-strings
+!--   In NAMELIST /nam_stdin/, but CHARACTER-strings
 
 character(len=MAXFILENAME_LEN)    LOG_FILE              ! Name of the logfile ('logfile.%p', '/dev/null' or '-')
 character(len=MAXFILENAME_LEN)    NMLFILE               ! Namelist file name ('NAMLIS')

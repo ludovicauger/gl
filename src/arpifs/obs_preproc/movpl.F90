@@ -53,15 +53,14 @@ SUBROUTINE MOVPL(KLEN)
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF
 USE YOMCOCTP , ONLY : NAIREP
 USE YOMSCC   , ONLY : RFIND_AIREP, LSCDPR
 USE YOMDB
-USE ECSORT_MIX   , ONLY : KEYSORT
+USE ECSORT_MIX,ONLY : KEYSORT
 
 IMPLICIT NONE
 
@@ -93,7 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ngersta.intfb.h"
 #include "thiair.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*
@@ -454,4 +453,7 @@ ENDDO REDUNDANCY_TYPE_LOOP
 IF ( ALLOCATED(IDPAI) ) DEALLOCATE (IDPAI)
 
 IF (LHOOK) CALL DR_HOOK('MOVPL',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE MOVPL

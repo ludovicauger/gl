@@ -1,6 +1,14 @@
-      INTEGER FUNCTION ISRCHFLTPV(N,ARRAY,INC,TARGET,NBITER)
-      REAL             ARRAY(1+INC*(N-1))
-C
+      FUNCTION ISRCHFLTPV(N,ARRAY,INC,TARGET,NBITER)
+      USE PARKIND1, ONLY : JPIM, JPRB
+      IMPLICIT NONE
+      INTEGER(KIND=JPIM) :: ISRCHFLTPV
+      REAL(KIND=JPRB) :: ARRAY(1+INC*(N-1))
+      REAL(KIND=JPRB) :: TARGET
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: INC
+      INTEGER(KIND=JPIM) :: NBITER
+      INTEGER   :: I
+!
       IF (N.LE.0) THEN
         ISRCHFLTPV=0
         RETURN
@@ -17,7 +25,7 @@ C
                 ENDIF
              ENDIF
           ENDIF
-3       CONTINUE
+ 3      CONTINUE
         DO I=N-NBITER+1,N
           IF ( ARRAY(1+INC*(I-1)).LT.TARGET ) THEN
             ISRCHFLTPV=I
@@ -34,7 +42,7 @@ C
                 ENDIF
              ENDIF
           ENDIF
-2       CONTINUE
+ 2      CONTINUE
         DO I=N-NBITER+1,N
           IF ( ARRAY(1+INC*(I-1)).LT.TARGET ) THEN
             ISRCHFLTPV=I
@@ -49,7 +57,7 @@ C
                       RETURN
              ENDIF
           ENDIF
-1       CONTINUE 
+ 1      CONTINUE
         DO I=N-NBITER+1,N
           IF ( ARRAY(1+INC*(I-1)).LT.TARGET ) THEN
             ISRCHFLTPV=I
@@ -62,10 +70,10 @@ C
                       ISRCHFLTPV=I
                       RETURN
           ENDIF
-4       CONTINUE
-        ELSE 
+ 4      CONTINUE
+        ELSE
         CALL ABOR1('ISRCHFLTPV: ERROR WITH NBITER VALUE')
         ENDIF
         ISRCHFLTPV=N+1
       ENDIF
-      END
+      ENDFUNCTION ISRCHFLTPV

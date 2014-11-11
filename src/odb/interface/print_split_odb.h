@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE print_split_odb(log_io,&
     &message, timeslot,&
     &obs, number_of_obs,&
@@ -17,3 +18,4 @@ INTEGER(KIND=JPIM), intent(in) :: split_box(4, vnprocA, vnprocB)
 INTEGER(KIND=JPIM), intent(in) :: number_of_obs_per_box(vnprocA, vnprocB)
 REAL(KIND=JPRB), intent(in)    :: box_weight(vnprocA, vnprocB)
 END SUBROUTINE print_split_odb
+END INTERFACE

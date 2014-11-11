@@ -42,15 +42,12 @@ SUBROUTINE SUIOS
 !     ------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY :  CNMEXP
-USE YOMCT0B  , ONLY :  LECMWF
-USE YOMIOS   , ONLY :  CIOSPRF  ,CIOISPRF ,CFRCF    ,&
- & NPCKFGP  ,NPCKFCF  ,NPCKFXF  ,NPCKFGX  ,NPCKFGN
-
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : CNMEXP, LECMWF
+USE YOMIOS   , ONLY : CIOSPRF, CIOISPRF, CFRCF, &
+ & NPCKFGP, NPCKFCF, NPCKFXF, NPCKFGX , NPCKFGN
+USE YOMLUN   , ONLY : NULOUT, NULNAM
 
 IMPLICIT NONE
 
@@ -58,7 +55,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "namios.h"
+#include "namios.nam.h"
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------

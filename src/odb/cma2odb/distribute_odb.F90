@@ -15,13 +15,13 @@ USE yomparallel, only : MYPROC
 USE yomvirt  , ONLY   : vnproc
 USE YOMSTDIN , ONLY   : NULOUT
 USE MPL_MODULE, ONLY  : MPL_MYRANK, MPL_NPROC, MPL_BARRIER
+USE YOMVAR    , ONLY  : LMONITOR_OBSTATFC
 
-USE yomct0b, only     : LECMWF
+USE yomct0, only      : LECMWF
 USE yomstdin, only    : MIN_YEAR
 USE odb_module
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "opendb.h"
 #include "ctxinitdb.h"
@@ -31,7 +31,6 @@ INTERFACE
 #include "setactivedb.h"
 #include "closedb.h"
 #include "swapoutdb.h"
-END INTERFACE
 
 
 INTERFACE SETPARAM_OBSORT
@@ -48,7 +47,7 @@ INTEGER(KIND=JPIM), intent(inout)  :: kandat,kantim, num_time_slots
 logical  , intent(in)              :: force_writable, force_swapout
 character(len=*), intent(in)       :: dbase_in
 INTEGER(KIND=JPIM)                 :: iall, iret, npools, i, j, k
-INTEGER(KIND=JPIM)                 :: imxupd, imxupd_db, imxenkf_db, imxfcdiag_db
+INTEGER(KIND=JPIM)                 :: imxupd, imxupd_db, imxenkf_db, imxenda_db, imxfcdiag_db
 INTEGER(KIND=JPIM)                 :: nb_rows, nb_lpools
 INTEGER(KIND=JPIM),allocatable     :: iobstype(:), icodetype(:), isensor(:), iwindow_offset(:)
 INTEGER(KIND=JPIM)                 :: npoolmask_len
@@ -100,13 +99,14 @@ else
     ihandle = getactivedb()
     imxupd_db = ODB_getval(ihandle, '$nmxupd')
     imxenkf_db = ODB_getval(ihandle, '$nmxenkf')
+    imxenda_db = ODB_getval(ihandle, '$nmxenda')
     imxfcdiag_db = ODB_getval(ihandle, '$nmxfcdiag')
     if (knmxupd == -1) then 
         imxupd = imxupd_db        ! Got it right now ... uh ?
     else
        imxupd = knmxupd
     end if
-    CALL ctxinitdb(dbase_in, ' ', 0, imxupd_db, imxenkf_db, imxfcdiag_db) ! Need *TRUE* $NMXUPD here ?!
+    CALL ctxinitdb(dbase_in, ' ', 0, imxupd_db, imxenkf_db, imxenda_db, imxfcdiag_db) ! Need *TRUE* $NMXUPD here ?!
     npools = NPOOLSDB(j)
     opened_here = .FALSE.
   endif
@@ -116,7 +116,7 @@ else
   CALL obsproc_init(log_io)
 
   NULOUT = log_io
-  if (trim(dbase_in) == 'CCMA') then
+  if (trim(dbase_in) == 'CCMA' .OR. LMONITOR_OBSTATFC) then
     vnproc = MPL_NPROC()
   end if
   ipes = vnproc
@@ -125,7 +125,7 @@ else
          &                                 vnproc,ipes
   endif
 
-if (LECMWF .and. trim(dbase_in) == 'CCMA') then
+if (LECMWF .and. trim(dbase_in) == 'CCMA' .OR. LMONITOR_OBSTATFC) then
 !*AF So here everything is in timeslot_index and desc tables
   num_time_slots = 0
   iret=0
@@ -186,10 +186,10 @@ end if
   info(6) = iall
   info(7) = ipes
 
-   if (trim(dbase_in) .eq. 'CCMA') then     ! we process all pools having distribtype = 1
+   if (trim(dbase_in) .eq. 'CCMA') then     ! we process together all pools having distribtype = 1
       iversion=1                            ! but window_offset by window_offset
    else
-      iversion=0
+      iversion=0                            ! we process one (obstype,codetype,sensor) at a time
    end if
 
   CALL GETDB('OBSDIST', iversion, nb_rows, info, 0, ZINFO, 0, &
@@ -237,7 +237,7 @@ end if
        do i= 1, nb_rows
          iret = 0
 ! for each (obstype,codetype,sensor), I will get the list of pools
-         CALL GETDB('OBSDIST_POOLNO', iversion, iret, info, 0, ZINFO, 0, &
+         CALL GETDB('OBSDIST_POOLNO', 0, iret, info, 0, ZINFO, 0, &
                   & -1, -1, -1, iobstype(i), icodetype(i), isensor(i)) 
 !*AF         write(0,*) 'iobstype(i), icodetype(i), isensor(i) = ', iobstype(i), icodetype(i), isensor(i)
 !*AF         write(0,*) 'OBSDIST_POOLNO = ', iret
@@ -252,16 +252,12 @@ end if
             end do
 !*AF            write(0,*) 'isensor = ', isensor(i), poolno_list(i, 1), &
 !*AF                                                 poolno_list(i, nb_lpools) 
-            CALL PUTDB('OBSDIST_POOLNO', iversion, iret, info, 0, ZINFO, 0)
+            CALL PUTDB('OBSDIST_POOLNO', 0, iret, info, 0, ZINFO, 0)
          end if
        end do
     end if
 ! now we have the list of pools for this sub-database
 
-!   if (trim(dbase_in) .eq. 'CCMA') then     ! we process all pools having distribtype = 1
-! remove redundant pools in poolno_list
-!     nb_rows = 1  ! we run distributedb only once
-!   end if
 !== Do the actual shuffle
      do i=1, nb_rows
          CALL DISTRIBUTEDB(dbase_in, iall, ipes, imxupd, &
@@ -269,7 +265,7 @@ end if
 
          !== Handle the remaining tables
 
-         if (trim(dbase_in) == 'CCMA') then
+         if (trim(dbase_in) == 'CCMA' .OR. LMONITOR_OBSTATFC) then
             !*AF check what else need to be done
             do j = 1, size(poolno_list(i,:))
                !*AF LLddr_init = .false.
@@ -283,15 +279,10 @@ end if
                end if
             end do
          end if
-         !*AF  CALL gather4poolmask(L_swapout)
       end do
 
 !== Gather information for poolmask-table & save outgoing DB
-! ... do be done?
-!*AF if (trim(dbase_in) == 'CCMA') then
-!*AF needs to be done if we want to use poolmask with CCMAs.
   CALL gather4poolmask(L_swapout)
-!*AF end if
 
 !== Close source (in) database
 
@@ -314,5 +305,7 @@ endif
 if (MYPROC == 1) write(0,*) 'Leaving DISTRIBUTE_ODB for '//trim(dbase_in)
 !*AFCALL MPL_BARRIER(CDSTRING='DISTRIBUTE_ODB')
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTE_ODB',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE DISTRIBUTE_ODB

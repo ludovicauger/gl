@@ -42,14 +42,13 @@ SUBROUTINE JGHCORI(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KVALUE)
 !     MODIFICATIONS.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   
-USE YOMJG    , ONLY : JB_STRUCT ! FGSCNM3D, FGSCNM2D, N_SPJB_VARS
-                                !,SPJB_VARS_INFO
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVL   
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMMP    , ONLY : MYLEVS, NPSP
 
 IMPLICIT NONE

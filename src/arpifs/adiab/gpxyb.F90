@@ -65,13 +65,12 @@ SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !                 value (LVERTFE,NDLNPR)=(F,1) in the SI NH linear model.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDYN   , ONLY : NDLNPR   ,RHYDR0
-USE YOMCST   , ONLY : RD       ,RCVD
-USE YOMGEM   , ONLY : YRVAB
-USE YOMCVER  , ONLY : LVERTFE  ,LRNHC1
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDYNA  , ONLY : NDLNPR, RHYDR0
+USE YOMCST   , ONLY : RD, RCVD
+USE YOMVERT  , ONLY : YRVAB
+USE YOMCVER  , ONLY : LVERTFE, LRNHC1
 
 !     ------------------------------------------------------------------
 

@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE ESPECNORM(PSPEC,KVSET,KMASTER,KRESOL,PMET,PNORM)
 
 !**** *ESPECNORM* - Compute global spectral norms
@@ -52,3 +53,4 @@ INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KRESOL
 !     ------------------------------------------------------------------
 
 END SUBROUTINE ESPECNORM
+END INTERFACE

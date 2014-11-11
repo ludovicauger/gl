@@ -1,0 +1,152 @@
+SUBROUTINE WRSPECA_GP (YDFACTX)
+
+!**** *WRSPECA_GP*  - Write spectral fields in grid-point format
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE*
+!      Original : 11-09-2012
+
+!      Modifications :
+!      P. Marguinaud : 10-10-2013 : Use FACTX
+
+USE PARKIND1, ONLY : JPRB, JPIM
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+
+USE YOMLUN, ONLY : NULOUT
+USE YOMCT0, ONLY : NPRTRV, LELAM, LWRSPECA_GP_UV
+USE YOMDIM, ONLY : NSPEC2
+USE YOMDIMV, ONLY : NFLEVG
+USE YOMGEM, ONLY : NGPTOT
+USE YOMMP0, ONLY : MYSETV
+USE YOMMP, ONLY : NBSETLEV
+USE YOMSP, ONLY : SPVOR, SPDIV
+USE YOMTAG, ONLY : MTAG_MFIO_WRSPECA_GP
+
+USE IOSPECA_MOD, ONLY : &
+                      & IOSPECA_SELECTD,        &
+                      & IOSPECA_SELECTF,        &
+                      & IOSPECA_START,          &
+                      & IOSPECA_COUNT,          &
+                      & IOSPECA_FINISH,         &
+                      & IOSPECA_VSETOFF,        &
+                      & NSPECACT_WRITE_GP,      &
+                      & IOSPECA_PFCF2UV_GP,     &
+                      & IOSPECA_FLDDESC_SP2GP
+
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+
+USE FACTX_MOD, ONLY : FACTX
+
+IMPLICIT NONE
+
+TYPE (FACTX), INTENT (INOUT) :: YDFACTX
+
+#include "inv_trans.h"
+#include "einv_trans_px.intfb.h"
+#include "wrgp2fa.intfb.h"
+
+TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC_SP (:), YLFLDSC_GP (:)
+REAL (KIND=JPRB), ALLOCATABLE :: ZSPBUFL (:,:) 
+REAL (KIND=JPRB), ALLOCATABLE :: ZGPBUFL (:,:,:)  
+INTEGER (KIND=JPIM) :: IFLDSCH (NPRTRV), IVSETOFF (NPRTRV)
+INTEGER (KIND=JPIM) :: IFLDSPG  ! Total number of fields
+INTEGER (KIND=JPIM) :: IFLDSPL  ! Number of fields in this V-set
+INTEGER (KIND=JPIM) :: IFLGPOFF ! Offset of requested fields in grid-point array
+INTEGER (KIND=JPIM) :: IUGPOFF 
+INTEGER (KIND=JPIM) :: IVGPOFF 
+
+LOGICAL :: LLUV ! U/V in output file instead of flow potential/current function
+                ! This is for the global model only; AROME/ALADIN save U/V
+
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK ('WRSPECA_GP',0,ZHOOK_HANDLE)
+
+IF (.NOT. LELAM) THEN
+  WRITE (NULOUT, *) "WRSPECA_GP: LWRSPECA_GP_UV = ", LWRSPECA_GP_UV, &
+  & " (SAVE U/V INSTEAD OF PHI/KHI) "
+  LLUV = LWRSPECA_GP_UV
+ELSE
+  LLUV = .FALSE.
+ENDIF
+
+CALL IOSPECA_START (NSPECACT_WRITE_GP)
+
+CALL IOSPECA_COUNT (NSPECACT_WRITE_GP, IFLDSPG)
+
+IF (IFLDSPG > 0) THEN
+
+  ALLOCATE (YLFLDSC_SP (IFLDSPG), YLFLDSC_GP (IFLDSPG))
+
+  CALL IOSPECA_SELECTD (NSPECACT_WRITE_GP, YLFLDSC_SP)
+
+  CALL IOSPECA_VSETOFF (YLFLDSC_SP%IVSET, IFLDSCH, IVSETOFF)
+
+  IFLDSPL = IFLDSCH (MYSETV)
+
+  IF (LLUV) THEN
+    IUGPOFF  = 0
+    IVGPOFF  = NFLEVG
+    IFLGPOFF = 2 * NFLEVG ! NFLEVG U 2D fields + NFLEVG V 2D fields
+  ELSE
+    IUGPOFF  = -1
+    IVGPOFF  = -1
+    IFLGPOFF = 0
+  ENDIF
+
+  ALLOCATE (ZSPBUFL (IFLDSPL, NSPEC2), ZGPBUFL (NGPTOT, IFLGPOFF + IFLDSPG, 1))
+
+  CALL IOSPECA_SELECTF (NSPECACT_WRITE_GP, IFLDSPL, IVSETOFF (MYSETV), &
+                      & 0_JPIM, YLFLDSC_SP, ZSPBUFL)
+
+! Spectral to grid-point
+
+  IF (LELAM) THEN
+
+    CALL EINV_TRANS_PX (PSPSCALAR=ZSPBUFL,          &
+                   & KVSETSC=YLFLDSC_SP%IVSET,      &
+                   & KPROMA=NGPTOT, PGP=ZGPBUFL)
+
+  ELSEIF (LLUV) THEN
+
+    CALL INV_TRANS (PSPVOR=SPVOR, PSPDIV=SPDIV, KVSETUV=NBSETLEV, &
+                  & PSPSCALAR=ZSPBUFL, KVSETSC=YLFLDSC_SP%IVSET,  &
+                  & KPROMA=NGPTOT, PGP=ZGPBUFL)
+
+  ELSE
+
+    CALL INV_TRANS (PSPSCALAR=ZSPBUFL, KVSETSC=YLFLDSC_SP%IVSET,  &
+                  & KPROMA=NGPTOT, PGP=ZGPBUFL)
+
+  ENDIF
+
+! Convert spectral descriptors to gridpoint
+
+  CALL IOSPECA_FLDDESC_SP2GP (YLFLDSC_SP, YLFLDSC_GP)
+
+  IF (LLUV) THEN
+
+! Replace gridpoint potential flow/current function with U/V
+
+    CALL IOSPECA_PFCF2UV_GP (YLFLDSC_SP, YLFLDSC_GP, &
+                           & PGPBUFLU=ZGPBUFL (1:NGPTOT,IUGPOFF+1:IUGPOFF+NFLEVG,1), &
+                           & PGPBUFLV=ZGPBUFL (1:NGPTOT,IVGPOFF+1:IVGPOFF+NFLEVG,1), &
+                           & PGPBUFL=ZGPBUFL (1:NGPTOT,IFLGPOFF+1:IFLGPOFF+IFLDSPG,1))
+
+  ENDIF
+
+! Write gridpoint fields
+
+  CALL WRGP2FA (IFLDSPG, ZGPBUFL (1:NGPTOT,IFLGPOFF+1:IFLGPOFF+IFLDSPG,1), &
+              & YLFLDSC_GP, YDFACTX, KTAG=MTAG_MFIO_WRSPECA_GP)
+
+  DEALLOCATE (YLFLDSC_SP, YLFLDSC_GP, ZSPBUFL, ZGPBUFL)
+
+ENDIF
+
+CALL IOSPECA_FINISH (NSPECACT_WRITE_GP)
+
+IF (LHOOK) CALL DR_HOOK ('WRSPECA_GP',1,ZHOOK_HANDLE)
+
+END SUBROUTINE WRSPECA_GP

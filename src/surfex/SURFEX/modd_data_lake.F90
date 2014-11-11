@@ -2,9 +2,9 @@
         MODULE MODD_DATA_LAKE
 !     #####################
 !
-CHARACTER(LEN=80), PARAMETER :: CLAKELTA = 'LAKE_LTA_NEW.nc'            ! The dataset file name
-CHARACTER(LEN=80), PARAMETER :: CLAKELDB = 'GlobalLakeDepth'    ! The file name of the map for global lake depth
-CHARACTER(LEN=80), PARAMETER :: CSTATUSLDB = 'GlobalLakeStatus' ! The file name of the map for global lake depth
+ CHARACTER(LEN=80), PARAMETER :: CLAKELTA = 'LAKE_LTA_NEW.nc'            ! The dataset file name
+ CHARACTER(LEN=80), PARAMETER :: CLAKELDB = 'GlobalLakeDepth'    ! The file name of the map for global lake depth
+ CHARACTER(LEN=80), PARAMETER :: CSTATUSLDB = 'GlobalLakeStatus' ! The file name of the map for global lake depth
 !
 INTEGER, PARAMETER :: NLONG=360, & ! Number of grid boxes of the "lake grid" in longitude
                       NLATG=150    ! Number of grid boxes of the "lake grid" in latitude
@@ -30,6 +30,19 @@ REAL, DIMENSION(NGRADSTATUS_LDB+1), PARAMETER :: XBOUNDGRADSTATUS_LDB = (/-99999
 REAL, PARAMETER :: XSMALL_DUMMY = -99999.0 ! Small value
 !
 REAL, PARAMETER :: XC_SMALL=0.01 ! Small value for the lake depth
+!
+REAL :: XAUXT_SNOW = 273.15
+REAL :: XAUXT_ICE = 273.15
+REAL :: XAUXT_MNW = 273.15
+REAL :: XAUXT_WML = 273.15
+REAL :: XAUXT_BOT = 273.15
+REAL :: XAUXT_B1 = 273.15
+REAL :: XAUXCT = 0.0
+REAL :: XAUXH_SNOW = 0.0
+REAL :: XAUXH_ICE = 0.0
+REAL :: XAUXH_ML = 0.0
+REAL :: XAUXH_B1 = 0.0
+REAL :: XAUXT_SFC = 273.15
 !
 !REAL, PARAMETER :: XT_DUMMY=273.15, & ! Dummy value for temperature
 !                   XC_DUMMY=0.0,    & ! Dummy value for the shape-factor

@@ -331,8 +331,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "acntclsad.intfb.h"
 
-#include "fcttrm.h"
-#include "fcttrmad.h"
+#include "fcttrm.func.h"
+#include "fcttrmad.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACHMTAD',0,ZHOOK_HANDLE)

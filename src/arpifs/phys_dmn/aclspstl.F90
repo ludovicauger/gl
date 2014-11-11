@@ -94,7 +94,7 @@ USE YOMCST   , ONLY : RG       ,RV           ,RCPV     ,&
  & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
  & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD,RDT 
-USE YOMGEM  , ONLY : YRVAB
+USE YOMVERT , ONLY : YRVAB
 USE YOMSTA  , ONLY : STPRE
 
 IMPLICIT NONE
@@ -167,10 +167,10 @@ REAL(KIND=JPRB)::ZPFPEVPL(KLON,0:KLEV),ZPFPEVPN(KLON,0:KLEV)
 REAL(KIND=JPRB)::ZPFPEVPL5(KLON,0:KLEV),ZPFPEVPN5(KLON,0:KLEV)
 REAL(KIND=JPRB)::ZMODULQCPROG
 REAL(KIND=JPRB)::ZFLUXCOR5,ZFLUXCOR,ZIGEL
-#include "fctdoi.h"
-#include "fctdoitl.h"
-#include "fcttrm.h"
-#include "fcttrmtl.h"
+#include "fctdoi.func.h"
+#include "fctdoitl.func.h"
+#include "fcttrm.func.h"
+#include "fcttrmtl.func.h"
 #include "acmicrotl.intfb.h"
 #include "acnebsmtl.intfb.h"
 #include "advprcstl.intfb.h"

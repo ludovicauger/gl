@@ -88,7 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "stord.intfb.h"
 #include "thin_red_presort.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*
@@ -356,4 +356,7 @@ DEALLOCATE(ZGLMLR)
 7 CONTINUE
 DEALLOCATE(ZKEY )
 IF (LHOOK) CALL DR_HOOK('REDML_NO_SQ',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE REDML_NO_SQ

@@ -10,32 +10,36 @@ module AMD_Met_MDS
   !
   !     created:     31-Jan-2006
   !
-  !     Modifications:
-  !      31-Jan-2006  D. Tan     Original version
-  !      02-Feb-2006  D. Tan     Upgrade to TN2.1, V2.0 (30 Jan 2006)
-  !      09-Feb-2006  P. Poli    Added writing and reading routines
-  !      14-Mar-2006  D. Tan     Enable request of Which_dsr.
-  !      24-Mar-2006  D. Tan     Remove Num_of_Model_Layers
-  !      09-May-2006  D. Tan     Remove offset bug compensation
-  !      12-May-2006  D. Tan     Null use of ParKind1 module
-  !      31-Jul-2006  J. de Kloe renamed set_file_pointer to SetFilePointer
-  !      23-Apr-2007  J. de Kloe phase out fillwithzeros code
-  !      24-Apr-2007  J. de Kloe Annotated GetByteSize routines
-  !      24-Apr-2007  J. de Kloe phase out the SummaryVars code
-  !      16-Jan-2008  J. de Kloe phase out integer kind i_
-  !      17-Jan-2008  J. de Kloe removed a last few 64bit incompatibilities
-  !      22-Feb-2008  J. de Kloe allow met_ads to be empty now
-  !      07-Aug-2009  J. de Kloe add some REALABSACC commands to compensate
-  !                              for rounding errors on nec-sx at MF.
-  !      14-Sep-2009  J. de Kloe replaced missing_indicator definitions
-  !                              by the ones from ee_cfi_datatypes
-  !      14-Sep-2009  J. de Kloe CloudCover (cc) is IntAuc so use REALABSACC
-  !                              rather than REALACC
+  !  Modifications:
+  !  31-Jan-2006  D. Tan     Original version
+  !  02-Feb-2006  D. Tan     Upgrade to TN2.1, V2.0 (30 Jan 2006)
+  !  09-Feb-2006  P. Poli    Added writing and reading routines
+  !  14-Mar-2006  D. Tan     Enable request of Which_dsr.
+  !  24-Mar-2006  D. Tan     Remove Num_of_Model_Layers
+  !  09-May-2006  D. Tan     Remove offset bug compensation
+  !  12-May-2006  D. Tan     Null use of ParKind1 module
+  !  31-Jul-2006  J. de Kloe renamed set_file_pointer to SetFilePointer
+  !  23-Apr-2007  J. de Kloe phase out fillwithzeros code
+  !  24-Apr-2007  J. de Kloe Annotated GetByteSize routines
+  !  24-Apr-2007  J. de Kloe phase out the SummaryVars code
+  !  16-Jan-2008  J. de Kloe phase out integer kind i_
+  !  17-Jan-2008  J. de Kloe removed a last few 64bit incompatibilities
+  !  22-Feb-2008  J. de Kloe allow met_ads to be empty now
+  !  07-Aug-2009  J. de Kloe add some REALABSACC commands to compensate
+  !                          for rounding errors on nec-sx at MF.
+  !  14-Sep-2009  J. de Kloe replaced missing_indicator definitions
+  !                          by the ones from ee_cfi_datatypes
+  !  14-Sep-2009  J. de Kloe CloudCover (cc) is IntAuc so use REALABSACC
+  !                          rather than REALACC
+  !  24-Mar-2011  J. de Kloe phase out use of verbosity module
+  !  25-Mar-2011  J. de Kloe adapt to changed datasetdescriptor interface
+  !  04-Jan-2012  J. de Kloe disable some debug prints
+  !  16-Feb-2012  J. de kloe simplify Get_ByteSize* functions
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE DataSetDescriptor, only: DSD_type
+  USE DataSetDescriptor, only: DSD_type, get_start_of_dsr, get_end_of_dsr
   USE EE_CFI_Datatypes, only:            c_bytelen_Bool,   &
        IntAuc, maxlen_IntAuc, SetIntAuc, c_bytelen_IntAuc, &
        write_IntAuc_to_bin_file,  read_IntAuc_from_bin_file,  &
@@ -62,13 +66,12 @@ module AMD_Met_MDS
        read_SpareBytes_from_bin_file
 
   USE DirectBinaryIO, only: SetFilePointer
-
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Numerics, only: i8_, real2txt, &
                       missing_indicator_integer, &
                       missing_indicator_real
-  USE ErrorHandler, only: no_error, error_programming, error_allocate,error_reading_file
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
+  USE ErrorHandler, only: no_error, error_programming, error_allocate,&
+                          error_reading_file
 
   !  #]
   !  #[ type definitions
@@ -131,24 +134,14 @@ module AMD_Met_MDS
   END TYPE AMD_Met_MDS_type
      !  #]
 
-  ! the default verbosity setting is Err (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
-
   !  #]
 contains
   !---------------------------------------------------------------------
-  subroutine Init_AMD_Met_MDS_module(ChoosenVerbosity)
+! phased out since it has nothing more to do
+!  subroutine Init_AMD_Met_MDS_module()
     !  #[
-    integer, intent(in), optional :: ChoosenVerbosity
-
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
-
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"AMD_Met_MDS module has been initialised"
-       call print_verbosity_setting(LocalVerbosity,ModuleName="AMD_Met_MDS")
-    END IF
-
-  end subroutine Init_AMD_Met_MDS_module
+!
+!  end subroutine Init_AMD_Met_MDS_module
     !  #]
   !---------------------------------------------------------------------
   subroutine Init_AMD_Met_Layer(Met_Layer, error_flag)
@@ -297,7 +290,7 @@ contains
     !  #]
   function GetByteSize_Met_Layer() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
     
     c_bytesize = &
          1*c_bytelen_IntAc     + &
@@ -420,8 +413,7 @@ contains
             Met_Layer%ciwc, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"Write_Met_Layer: done with Write_Met_Layer"
+    !call logmsg(log_debug,"Write_Met_Layer: done with Write_Met_Layer")
 
     !------------------------------
     ! done
@@ -536,8 +528,7 @@ contains
             Met_Layer%ciwc, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"Read_Met_Layer: done with Read_Met_Layer"
+    !call logmsg(log_debug,"Read_Met_Layer: done with Read_Met_Layer")
 
     !------------------------------
     ! done
@@ -612,10 +603,9 @@ contains
   function GetByteSize_AMD_Met_MDS(Met_MDS) result(c_bytesize)
     !  #[
     TYPE(AMD_Met_MDS_type), intent(in) :: Met_MDS
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
     
     c_bytesize = &
-         int(&
 !             1*c_bytelen_DateTime + &
              2                     + & ! spare bytes
              2*c_bytelen_IntAs     + &
@@ -624,7 +614,7 @@ contains
              1*c_bytelen_IntAl     + &
              2                     + & ! spare bytes
              size(Met_MDS%Met_Layer)*GetByteSize_Met_Layer() + &
-             2                      ,IntAl)   ! spare bytes
+             2                         ! spare bytes
 
     ! typical size:
     ! fortran size = 2+2*2+8+8+4+2+60*99+2 = 5970 bytes
@@ -792,8 +782,7 @@ contains
     call write_SpareBytes_to_bin_file(fileunit,nr_of_zero_bytes,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"Write_AMD_Met_MDS: done with Write_AMD_Met_MDS"
+    call logmsg(log_debug,"Write_AMD_Met_MDS: done with Write_AMD_Met_MDS")
 
     !------------------------------
     ! done
@@ -830,7 +819,7 @@ contains
        return
     END IF
 
-    pos = Met_DSD%start_of_ds + (which_DSR-1)*Met_DSD%size_of_one_dsr
+    pos = get_start_of_dsr(Met_DSD,which_DSR)
     call SetFilePointer(fileunit,pos,error_flag)
     IF (error_flag .ne. no_error) return
     
@@ -883,7 +872,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     
     ! calculate expected end-position after reading this block of data
-    endpos = Met_DSD%start_of_ds + which_DSR*Met_DSD%size_of_one_dsr
+    endpos = get_end_of_dsr(Met_DSD,which_DSR)
     ! request the current file position
     inquire(unit=fileunit,nextrec=currentpos)
     
@@ -897,8 +886,7 @@ contains
        return
     END IF
     
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"Read_AMD_Met_MDS: done with Read_AMD_Met_MDS"
+    call logmsg(log_debug,"Read_AMD_Met_MDS: done with Read_AMD_Met_MDS")
     
     !------------------------------
     ! done

@@ -84,8 +84,8 @@ USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,          &
  & V10MX    ,SPRECIP  ,SWFC     ,LHUMID   ,LISSEW   ,&
  & SIGT2MO  ,SIGH2MO  ,ANEBUL   ,NNEBUL   ,SNEIGT   ,&
  & NNEIGT   ,SNEIGW   ,NNEIGW   ,SCOEFT   ,SCOEFH   ,&
- & RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,RCLIMWP  ,RCLIMN   ,&
- & RCLIMV   ,SEVAP    ,SICE     ,SMU0  
+ & RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,RCLIMWP  ,RCLIMSN  ,&
+ & RCLIMN   ,RCLIMV   ,SEVAP    ,SICE     ,SMU0
 USE SURFACE_FIELDS_MIX, ONLY : YSP_SGD, YSP_SG,YSP_RRD, YSP_RR,YSD_VVD, YSD_VV,&
  & YSD_VFD, YSD_VF, YSP_CID, YSP_CI, YSP_X2D, YSP_X2, YSP_SBD, YSP_SB,&
  & YSD_VXD, YSD_VX
@@ -137,7 +137,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cacdgu.intfb.h"
 #include "tsl.intfb.h"
 
-#include "fctveg.h"
+#include "fctveg.func.h"
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CACSTS',0,ZHOOK_HANDLE)
@@ -481,7 +481,8 @@ DO JROF = 1 , KNBPT
     PSP_SB(JROF,1,YSP_SB%YQ%MP0) = (1.0_JPRB-ZCLIMCA)*PSP_SB(JROF,1,YSP_SB%YQ%MP0)+ ZCLIMCA*ZWPC
 
 ! rappel de Sn avec correction eventuelle pour fonte
-    ZSNA = (1.0_JPRB-RCLIMCA)*PSP_SG(JROF,YSP_SG%YF%MP0)+RCLIMCA*ZSNC
+    ZCLIMCA = RCLIMSN * RCLIMCA
+    ZSNA = (1.0_JPRB-ZCLIMCA)*PSP_SG(JROF,YSP_SG%YF%MP0)+ZCLIMCA*ZSNC
     ZCOEF= RSNSA/21600._JPRB * ZECHGU
     ZMSN = MAX (0.0_JPRB, ZCOEF*(PSP_CI(JROF,YSP_CI%YCI(4)%MP0)-RTT))**RSNSB
     PSP_SG(JROF,YSP_SG%YF%MP0) = MAX (ZSNA-ZMSN ,0.0_JPRB)

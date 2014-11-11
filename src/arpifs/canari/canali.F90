@@ -25,7 +25,7 @@ USE PARDIMO  , ONLY : JPNOTP
 USE QAPAVU   , ONLY : JPPXZ    ,JPPXT    ,JPPXU    ,JPPXV    ,          &
  & JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN   ,JPPXT2   ,&
  & JPPXH2   ,JPPXU1   ,JPPXV1  
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,          &
  & NTEMP    ,NPILOT   ,NSATEM  
@@ -66,13 +66,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "nalori.h"
-#include "nactex.h"
-#include "naimpo.h"
-#include "namcok.h"
-#include "nadock.h"
-#include "nacobs.h"
-#include "nactan.h"
+#include "nalori.nam.h"
+#include "nactex.nam.h"
+#include "naimpo.nam.h"
+#include "namcok.nam.h"
+#include "nadock.nam.h"
+#include "nacobs.nam.h"
+#include "nactan.nam.h"
 
 IF (LHOOK) CALL DR_HOOK('CANALI',0,ZHOOK_HANDLE)
 WRITE (NULOUT,801)

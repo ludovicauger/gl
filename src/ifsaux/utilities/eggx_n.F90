@@ -180,9 +180,7 @@ LOGICAL                  :: LLMRT
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "eggx.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

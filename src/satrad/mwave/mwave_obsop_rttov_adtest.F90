@@ -5,8 +5,10 @@
       &  phys_ph_fw  , &  ! in: pressure half levels
       &  phys_t_fw   , &  ! in: temperature
       &  phys_q_fw   , &  ! in: spec. humidity
-      &  phys_rfl_fw , &  ! in: rain flux 
-      &  phys_sfl_fw , &  ! in: snow flux
+      &  phys_rain_fw, &  ! in: rain mmr (large scale) 
+      &  phys_snow_fw, &  ! in: snow mmr
+      &  phys_crain_fw,&  ! in: rain mmr (convective) 
+      &  phys_csnow_fw,&  ! in: snow mmr
       &  phys_cwc_fw , &  ! in: cloud water content 
       &  phys_cic_fw , &  ! in: cloud ice content 
       &  phys_cc_fw  , &  ! in: cloud coverage    
@@ -25,8 +27,10 @@
       &  phys_ph_tl  , &  ! in: pressure half levels, TL
       &  phys_t_tl   , &  ! in: temperature, TL
       &  phys_q_tl   , &  ! in: spec. humidity, TL
-      &  phys_rfl_tl , &  ! in: rain flux, TL 
-      &  phys_sfl_tl , &  ! in: snow flux, TL
+      &  phys_rain_tl, &  ! in: rain mmr (large scale) 
+      &  phys_snow_tl, &  ! in: snow mmr
+      &  phys_crain_tl,&  ! in: rain mmr (convective) 
+      &  phys_csnow_tl,&  ! in: snow mmr
       &  phys_cwc_tl , &  ! in: cloud water content, TL 
       &  phys_cic_tl , &  ! in: cloud ice content, TL 
       &  phys_cc_tl  , &  ! in: cloud coverage, TL    
@@ -81,7 +85,8 @@
     
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_fw
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_fw   , phys_t_fw  , phys_q_fw   , &
-                                                                      &  phys_sfl_fw , phys_rfl_fw, phys_cwc_fw , &
+                                                                      &  phys_snow_fw , phys_rain_fw, &
+                                                                      &  phys_csnow_fw , phys_crain_fw, phys_cwc_fw , &
                                                                       &  phys_cic_fw , phys_cc_fw    
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
                                                                       &  phys_u10_fw , phys_v10_fw, phys_lsm , &
@@ -90,7 +95,8 @@
 
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_tl
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_tl   , phys_t_tl  , phys_q_tl  , &
-                                                                      &  phys_sfl_tl , phys_rfl_tl, phys_cwc_tl, &
+                                                                      &  phys_snow_tl , phys_rain_tl, &
+                                                                      &  phys_csnow_tl, phys_crain_tl, phys_cwc_tl, &
                                                                       &  phys_cic_tl , phys_cc_tl    
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_tl , phys_q2m_tl, &
                                                                       &  phys_u10_tl , phys_v10_tl, &
@@ -102,7 +108,8 @@
 !* LOCAL								          
     real    (kind=jprb), dimension (kproma,kflevg+1)  :: zphys_ph_ad
     real    (kind=jprb), dimension (kproma,kflevg)    :: zphys_p_ad   , zphys_t_ad  , zphys_q_ad   , &
-                                                      &  zphys_sfl_ad , zphys_rfl_ad, zphys_cwc_ad , &
+                                                      &  zphys_snow_ad , zphys_rain_ad, &
+                                                      &  zphys_csnow_ad, zphys_crain_ad, zphys_cwc_ad , &
                                                       &  zphys_cic_ad , zphys_cc_ad    
     real    (kind=jprb), dimension (kproma)           :: zphys_t2m_ad , zphys_q2m_ad, &
                                                       &  zphys_u10_ad , zphys_v10_ad, &
@@ -131,8 +138,10 @@
       &  phys_ph_fw   , & ! in: pressure half levels
       &  phys_t_fw    , & ! in: temperature
       &  phys_q_fw    , & ! in: spec. humidity
-      &  phys_rfl_fw  , & ! in: rain flux 
-      &  phys_sfl_fw  , & ! in: snow flux
+      &  phys_rain_fw , & ! in: rain flux 
+      &  phys_snow_fw , & ! in: snow flux
+      &  phys_crain_fw, & ! in: rain flux 
+      &  phys_csnow_fw, & ! in: snow flux
       &  phys_cwc_fw  , & ! in: cloud water content 
       &  phys_cic_fw  , & ! in: cloud ice content 
       &  phys_cc_fw   , & ! in: cloud coverage    
@@ -151,8 +160,10 @@
       &  phys_ph_tl  , &  ! in: pressure half levels, TL
       &  phys_t_tl   , &  ! in: temperature, TL
       &  phys_q_tl   , &  ! in: spec. humidity, TL
-      &  phys_rfl_tl , &  ! in: rain flux, TL 
-      &  phys_sfl_tl , &  ! in: snow flux, TL
+      &  phys_rain_tl, &  ! in: rain flux, TL 
+      &  phys_snow_tl, &  ! in: snow flux, TL
+      &  phys_crain_tl, &  ! in: rain flux, TL 
+      &  phys_csnow_tl, &  ! in: snow flux, TL
       &  phys_cwc_tl , &  ! in: cloud water content, TL 
       &  phys_cic_tl , &  ! in: cloud ice content, TL 
       &  phys_cc_tl  , &  ! in: cloud coverage, TL    
@@ -179,8 +190,10 @@
     zphys_ph_ad  (:,:) = 0.0_jprb
     zphys_t_ad   (:,:) = 0.0_jprb
     zphys_q_ad   (:,:) = 0.0_jprb
-    zphys_rfl_ad (:,:) = 0.0_jprb
-    zphys_sfl_ad (:,:) = 0.0_jprb
+    zphys_rain_ad (:,:) = 0.0_jprb
+    zphys_snow_ad (:,:) = 0.0_jprb
+    zphys_crain_ad (:,:) = 0.0_jprb
+    zphys_csnow_ad (:,:) = 0.0_jprb
     zphys_cwc_ad (:,:) = 0.0_jprb
     zphys_cic_ad (:,:) = 0.0_jprb
     zphys_cc_ad  (:,:) = 0.0_jprb
@@ -199,8 +212,10 @@
       &  phys_ph_fw   , & ! in: pressure half levels
       &  phys_t_fw    , & ! in: temperature
       &  phys_q_fw    , & ! in: spec. humidity
-      &  phys_rfl_fw  , & ! in: rain flux 
-      &  phys_sfl_fw  , & ! in: snow flux
+      &  phys_rain_fw  , & ! in: rain 
+      &  phys_snow_fw  , & ! in: snow 
+      &  phys_crain_fw  , & ! in: rain 
+      &  phys_csnow_fw  , & ! in: snow 
       &  phys_cwc_fw  , & ! in: cloud water content 
       &  phys_cic_fw  , & ! in: cloud ice content 
       &  phys_cc_fw   , & ! in: cloud coverage    
@@ -219,8 +234,10 @@
       &  zphys_ph_ad  , & ! in: pressure half levels, AD
       &  zphys_t_ad   , & ! in: temperature, AD
       &  zphys_q_ad   , & ! in: spec. humidity, AD
-      &  zphys_rfl_ad , & ! in: rain flux, AD 
-      &  zphys_sfl_ad , & ! in: snow flux, AD
+      &  zphys_rain_ad , & ! in: rain  AD 
+      &  zphys_snow_ad , & ! in: snow  AD
+      &  zphys_crain_ad , & ! in: rain  AD 
+      &  zphys_csnow_ad , & ! in: snow  AD
       &  zphys_cwc_ad , & ! in: cloud water content, AD 
       &  zphys_cic_ad , & ! in: cloud ice content, AD 
       &  zphys_cc_ad  , & ! in: cloud coverage, AD    
@@ -242,8 +259,10 @@
 	                    + phys_ph_tl  (i_proma,i_lev) * zphys_ph_ad  (i_proma,i_lev) &
 	                    + phys_t_tl   (i_proma,i_lev) * zphys_t_ad   (i_proma,i_lev) &
 	                    + phys_q_tl   (i_proma,i_lev) * zphys_q_ad   (i_proma,i_lev) &
-	                    + phys_rfl_tl (i_proma,i_lev) * zphys_rfl_ad (i_proma,i_lev) &
-	                    + phys_sfl_tl (i_proma,i_lev) * zphys_sfl_ad (i_proma,i_lev) &
+	                    + phys_rain_tl (i_proma,i_lev) * zphys_rain_ad (i_proma,i_lev) &
+	                    + phys_snow_tl (i_proma,i_lev) * zphys_snow_ad (i_proma,i_lev) &
+                        + phys_crain_tl (i_proma,i_lev) * zphys_crain_ad (i_proma,i_lev) &
+                        + phys_csnow_tl (i_proma,i_lev) * zphys_csnow_ad (i_proma,i_lev) &
 	                    + phys_cwc_tl (i_proma,i_lev) * zphys_cwc_ad (i_proma,i_lev) &
 	                    + phys_cic_tl (i_proma,i_lev) * zphys_cic_ad (i_proma,i_lev) &
 	                    + phys_cc_tl  (i_proma,i_lev) * zphys_cc_ad  (i_proma,i_lev) 

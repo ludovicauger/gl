@@ -1,7 +1,7 @@
 SUBROUTINE LAITRE_GMV( &
  ! --- INPUT ---------------------------------------------------------
  & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KWK, &
- & LDSLHD,LDQM,LDQMH,KL0,PLSCAW,PRSCAW,PXSL, &
+ & LDCOMAD,LDSLHD,LDQM,LDQMH,KL0,PLSCAW,PRSCAW,PXSL, &
  ! --- OUTPUT --------------------------------------------------------
  & POUT)
 
@@ -21,6 +21,7 @@ SUBROUTINE LAITRE_GMV( &
 !     KFLDN      - number of the first field
 !     KFLDX      - number of the last field
 !     KWK        - set of horizontal non-linear weights to be used.
+!     LDCOMAD    - switch for COMAD interpolation
 !     LDSLHD     - switch: .T. = diffusive interpolation (SLHD)
 !                          .F. = normal interpolation
 !     LDQM       - use three-dimensional quasi-monotone interpolation
@@ -55,6 +56,9 @@ SUBROUTINE LAITRE_GMV( &
 !    K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !    K. Yessad Nov 2008: interpolation routines: merge QM with not-QM version.
 !    K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!    M. Diamantakis (May 2012): add option for Bermejo & Staniforth QMSL filter
+!                               for consistency with the quasi-monotone mass fixer 
+!    S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !    ----------------------------------------------------------------------
 
@@ -74,6 +78,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWK
+LOGICAL           ,INTENT(IN)    :: LDCOMAD
 LOGICAL           ,INTENT(IN)    :: LDSLHD
 LOGICAL           ,INTENT(IN)    :: LDQM
 LOGICAL           ,INTENT(IN)    :: LDQMH
@@ -114,6 +119,12 @@ IF (LDSLHD) THEN
    & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
    & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
    & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
+   & PXSL,POUT)
+ELSEIF (LDCOMAD) THEN
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,IQM, &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLAMAD),PRSCAW(1,1,YYTRSCAW%M_WCLAMAD(KWK)), &
+   & PLSCAW(1,1,YYTLSCAW%M_WDLOMAD),PRSCAW(1,1,YYTRSCAW%M_WCLOMAD(KWK)), &
+   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWMAD), &
    & PXSL,POUT)
 ELSE
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,IQM, &

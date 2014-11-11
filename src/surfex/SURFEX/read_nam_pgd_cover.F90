@@ -53,9 +53,9 @@ IMPLICIT NONE
 !*    0.1    Declaration of arguments
 !            ------------------------
 !                                   
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM    ! Type of program
-CHARACTER(LEN=28),   INTENT(OUT)   :: HCOVER      ! file name for cover types
-CHARACTER(LEN=6),    INTENT(OUT)   :: HFILETYPE   ! data file type
+ CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM    ! Type of program
+ CHARACTER(LEN=28),   INTENT(OUT)   :: HCOVER      ! file name for cover types
+ CHARACTER(LEN=6),    INTENT(OUT)   :: HFILETYPE   ! data file type
 REAL, DIMENSION(:),  INTENT(OUT)   :: PUNIF_COVER ! value of each cover (cover will be uniform on the horizontal)
 REAL,                INTENT(OUT)   :: PRM_COVER   ! limit of coverage under which the cover is removed. Default is 1.E-6
 REAL,                INTENT(OUT)   :: PRM_COAST   ! limit of coast coverage
@@ -79,8 +79,8 @@ LOGICAL                           :: GFOUND    ! flag when namelist is present
 REAL, DIMENSION(JPCOVER) :: XUNIF_COVER ! value of each cover (cover will be
 !                                                   uniform on the horizontal)
 !
-CHARACTER(LEN=28)        :: YCOVER      ! file name for cover types
-CHARACTER(LEN=6)         :: YFILETYPE   ! data file type
+ CHARACTER(LEN=28)        :: YCOVER      ! file name for cover types
+ CHARACTER(LEN=6)         :: YCOVERFILETYPE   ! data file type
 REAL                     :: XRM_COVER   ! limit of coverage under which the
                                         ! cover is removed. Default is 1.E-6
 REAL                     :: XRM_COAST   ! limit of coast coverage under which
@@ -100,7 +100,7 @@ REAL                     :: XLAT_ANT    ! Lattitude limit from Orca grid (Antart
 LOGICAL                  :: LIMP_COVER  ! Imposed values for Cover from another PGD file
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-NAMELIST/NAM_COVER/ YCOVER, YFILETYPE, XUNIF_COVER, XRM_COVER, XRM_COAST, &
+NAMELIST/NAM_COVER/ YCOVER, YCOVERFILETYPE, XUNIF_COVER, XRM_COVER, XRM_COAST, &
                       XRM_LAKE, XRM_SEA, LORCA_GRID, XLAT_ANT, LIMP_COVER  
 !
 !-------------------------------------------------------------------------------
@@ -111,7 +111,7 @@ NAMELIST/NAM_COVER/ YCOVER, YFILETYPE, XUNIF_COVER, XRM_COVER, XRM_COAST, &
 IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_COVER',0,ZHOOK_HANDLE)
 XUNIF_COVER(:) = 0.
 YCOVER         = '                          '
-YFILETYPE      = '      '
+YCOVERFILETYPE      = '      '
 XRM_COVER      = 1.E-6
 XRM_COAST      = 1.0
 XRM_LAKE       = 0.0
@@ -122,24 +122,24 @@ XLAT_ANT       = -77.0
 !
 LIMP_COVER     = .FALSE.
 !
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !-------------------------------------------------------------------------------
 !
 !*    2.      Reading of namelist
 !             -------------------
 !
-CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
+ CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
-CALL POSNAM(ILUNAM,'NAM_COVER',GFOUND,ILUOUT)
+ CALL POSNAM(ILUNAM,'NAM_COVER',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_COVER)
 !
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+ CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 !-------------------------------------------------------------------------------
 !
 HCOVER      = YCOVER      ! file name for cover types
-HFILETYPE   = YFILETYPE   ! data file type
+HFILETYPE   = YCOVERFILETYPE   ! data file type
 PUNIF_COVER = XUNIF_COVER ! value of each cover (cover will be uniform on the horizontal)
 PRM_COVER   = XRM_COVER   ! limit of coverage under which the cover is removed. Default is 1.E-6
 PRM_COAST   = XRM_COAST   ! limit of coast coverage

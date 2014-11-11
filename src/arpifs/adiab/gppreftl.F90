@@ -66,14 +66,12 @@ SUBROUTINE GPPREFTL(KPROMA,KSTART,KPROF,KFLEV,&
 !      Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
 !     ---------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LAPRXPK
-USE YOMDYN   , ONLY : NDLNPR
-USE YOMCST   , ONLY : RD       ,RCVD
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDYNA  , ONLY : LAPRXPK, NDLNPR
+USE YOMCST   , ONLY : RD, RCVD
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
 
 !     ------------------------------------------------------------------
 

@@ -107,12 +107,12 @@ SUBROUTINE SUFPDYN(KTFPP,KTFPH,KTFPTH,KTFPPV,KTFPS,KTFPI,KTFPF,K2FPB,&
 !                                in "select" namelist
 !        S.Martinez  : 11-Aug-2010 do not produce anything if block NAMFP* is empty
 !                                  in "select" namelist
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULNAM   ,NULERR  ,NULOUT
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMLUN   , ONLY : NULNAM   ,NULERR
 USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSLE   ,JPOSDYN  ,JPOS2DF  ,JPOS3DF
 USE YOMAFN   , ONLY : TFP_DYNDS
 USE YOMFPC   , ONLY : CFPDOM   ,CFP2DF   ,C1FP3DF  ,&
@@ -122,7 +122,7 @@ USE YOMFPC   , ONLY : CFPDOM   ,CFP2DF   ,C1FP3DF  ,&
  & NFP3DFS  ,NFP3DFP  ,NFP3DFH  ,NFP3DFT  ,NFP3DFV  ,NFP3DFI  ,NFP3DFF  ,&
  & NFP2DF   ,NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3F    ,&
  & NFP3S    ,NFP3I
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF
 
 IMPLICIT NONE
 
@@ -210,13 +210,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "sufpdom.intfb.h"
 
-#include "namfpdyp.h"
-#include "namfpdyh.h"
-#include "namfpdyt.h"
-#include "namfpdyv.h"
-#include "namfpdys.h"
-#include "namfpdyi.h"
-#include "namfpdyf.h"
+#include "namfpdyp.nam.h"
+#include "namfpdyh.nam.h"
+#include "namfpdyt.nam.h"
+#include "namfpdyv.nam.h"
+#include "namfpdys.nam.h"
+#include "namfpdyi.nam.h"
+#include "namfpdyf.nam.h"
 
 IF (LHOOK) CALL DR_HOOK('SUFPDYN',0,ZHOOK_HANDLE)
 IXD=JPOSDOM
@@ -250,9 +250,8 @@ IF (.NOT.LDNOFIL) THEN
   READ(NULNAM,NAMFPDY2)
 
   DO J=1, JPOS2DF
-    IF (CL2DF(J) == ' ') GO TO 213
+    IF (CL2DF(J) == ' ') EXIT
   ENDDO
-  213 CONTINUE
   I2DF=J-1
   LL2DF=( I2DF > 0 )
 
@@ -315,9 +314,8 @@ IF (.NOT.LDNOFIL) THEN
     ENDIF
 
     DO J=1, JPOS3DF
-      IF (CL3DF(J) == ' ') GO TO 2232
+      IF (CL3DF(J) == ' ') EXIT
     ENDDO
-    2232 CONTINUE
     II3DF=J-1
     LL3DF(JSCAN)=( II3DF > 0 )
     I3DF(JSCAN)=II3DF
@@ -654,9 +652,8 @@ IF (.NOT.LDNOFIL) THEN
 
     DO JF=1, II3DF
       DO JL=1, JPOSLE
-        IF (IL3DF(JL,JF) <= 0) GO TO 2243
+        IF (IL3DF(JL,JF) <= 0) EXIT
       ENDDO
-      2243 CONTINUE
       ILEV3(JF)=JL-1
     ENDDO
 

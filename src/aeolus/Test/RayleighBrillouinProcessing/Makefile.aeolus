@@ -18,10 +18,6 @@
 # General settings and compiler options
 include  ../../Makeoptions
 
-# Settings for the Tests (defined the OSTYPE and the diff command)
-# no longer used
-#include  ../TestMakeoptions
-
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../RayleighBrillouinProcessing/
 

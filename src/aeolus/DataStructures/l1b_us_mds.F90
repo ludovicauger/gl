@@ -12,33 +12,52 @@ module L1B_US_MDS
   !     Written by J. de Kloe, KNMI 
   !     created:     25-07-2005
   !
-  !     Modifications:
-  !      05-Sep-2005 D. Tan     Upgrade to DLR TDS v1.2
-  !                             Ref AE.TN.DLR.IODD-L1B.050705 (draft).
-  !      10-Jan-2006 J. de Kloe new DateTime type
-  !      22-Feb-2006 P. Poli    Upgrade to DLR IODD L1B-IODD.231105
-  !      28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !      12-May-2006 D. Tan     Null use of ParKind1 module
-  !      03-Nov-2006 P. Poli    moved and cleaned-up reading part
-  !      03-Jan-2008 J. de Kloe added nullify statements to make the code
-  !                             more robust
-  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !      07-Oct-2008 J. de Kloe force input parameters of the btest() function
-  !                             to have identical integer type, to prevent 
-  !                             ANSI warnings on SUNOS
-  !      18-Nov-2010 J. de Kloe updated IODD referencing in comments
-  ! 
+  ! Modifications:
+  !  05-Sep-2005 D. Tan     Upgrade to DLR TDS v1.2
+  !                         Ref AE.TN.DLR.IODD-L1B.050705 (draft).
+  !  10-Jan-2006 J. de Kloe new DateTime type
+  !  22-Feb-2006 P. Poli    Upgrade to DLR IODD L1B-IODD.231105
+  !  28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
+  !  12-May-2006 D. Tan     Null use of ParKind1 module
+  !  03-Nov-2006 P. Poli    moved and cleaned-up reading part
+  !  03-Jan-2008 J. de Kloe added nullify statements to make the code
+  !                         more robust
+  !  16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !  07-Oct-2008 J. de Kloe force input parameters of the btest() function
+  !                         to have identical integer type, to prevent 
+  !                         ANSI warnings on SUNOS
+  !  18-Nov-2010 J. de Kloe updated IODD referencing in comments
+  !  10-Mar-2011 J. de Kloe added AsciiWrite and Write subroutines
+  !                         and GetByteSize functions
+  !  10-mar-2011 J. de Kloe replaced all print statements by logmsg() calls
+  !  06-Apr-2011 J. de Kloe reordered some parameter lists to make them more
+  !                         consistent with the other datasets
+  !  03-Nov-2011 J. de Kloe remove double consistency checks
+  !  18-Nov-2011 J. de Kloe move bit handling to the helper routines
+  !                         ee_bit_set, ee_bit_clear, ee_bit_test
+  !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i8_, r8_, real2txt
-  USE DataSetDescriptor, only: DSD_type
-  USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, InitDateTime, &
-                              read_DateTime_from_bin_file, maxlen_DateTime_KVT, &
-                              read_IntAuc_from_bin_file, missing_indicator_IntAuc, IntAuc, &
-                              read_FAdoxy_from_bin_file, missing_indicator_FAdoxy, FAdoxy
-  USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer, read_logical1_from_bin_file
-  USE ErrorHandler, only: no_error, error_programming, error_allocate, error_reading_file
+  USE DataSetDescriptor, only: DSD_type, get_start_of_dsr, get_end_of_dsr
+  USE EE_CFI_Datatypes, only: &
+       ee_bit_set, ee_bit_clear, ee_bit_test, &
+       DateTimeType,Construct_KVT_DateTime, InitDateTime, &
+       read_DateTime_from_bin_file, maxlen_DateTime_KVT, &
+       write_DateTime_to_bin_file, &
+       read_IntAuc_from_bin_file, missing_indicator_IntAuc, IntAuc, &
+       read_FAdoxy_from_bin_file, missing_indicator_FAdoxy, FAdoxy, &
+       maxlen_IntAucFlags, SetIntAucFlags, maxlen_Fadoxy_full, &
+       SetFAdoFull_or_Missing, DateTimeMissing, &
+       write_IntAuc_to_bin_file, write_FAdoxy_to_bin_file, &
+       IntAl, c_bytelen_IntAuc, c_bytelen_FAdoxy, c_bytelen_DateTime
+  USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer, &
+       read_logical1_from_bin_file
+  USE ErrorHandler, only: no_error, error_programming, error_allocate, &
+       error_reading_file, error_writing_file
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE LunManager, only: fileunit_stdout, get_filename
   !  #]
   !  #[ type definitions
 
@@ -71,6 +90,65 @@ module L1B_US_MDS
   !  #]
 contains
   !---------------------------------------------------------------------
+  subroutine AsciiWrite_Data_Quality_Flags(Flags,fileunit,prefix,error_flag)
+    !  #[ this one is common for Mie and Rayleigh channel
+    integer(IntAuc),  intent(in)  :: Flags      ! input
+    integer,          intent(in)  :: fileunit   ! input
+    character(len=*), intent(in)  :: prefix     ! input
+    integer,          intent(out) :: error_flag ! output
+
+    ! bit 1: overall validity. Data invalid 1, otherwise 0
+    ! bit 2: 0 [Bin-level validity spare. Default 0]
+    ! bit 3: Data saturation found 1, otherwise 0
+    ! bit 4: Data spike found 1, otherwise 0
+    ! bit 5: 0 [Measurement-level validity spare. Default 0]
+    ! bit 6: Source packet invalid 1, otherwise 0
+    ! bit 7: Laser Frequency not locked 1, otherwise 0
+    ! bit 8: Spacecraft attitude not on target 1, otherwise 0
+
+    IF (ee_bit_test(Flags, 1)) THEN
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "==>flag 1 raised: overall validity. Data invalid"
+    END IF
+    IF (ee_bit_test(Flags, 2)) THEN
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "==>flag 2 raised: spare [this flag should never be set]"
+    END IF
+    IF (ee_bit_test(Flags, 3)) THEN
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "==>flag 3 raised: Data saturation found"
+    END IF
+    IF (ee_bit_test(Flags, 4)) THEN
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "==>flag 4 raised: Data spike found"
+    END IF
+    IF (ee_bit_test(Flags, 5)) THEN
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "==>flag 5 raised: spare [this flag should never be set]"
+    END IF
+    IF (ee_bit_test(Flags, 6)) THEN
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "==>flag 6 raised: Source packet invalid"
+    END IF
+    IF (ee_bit_test(Flags, 7)) THEN
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "==>flag 7 raised: Laser Frequency not locked"
+    END IF
+    IF (ee_bit_test(Flags, 8)) THEN
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "==>flag 8 raised: Spacecraft attitude not on target"
+    END IF
+
+    return
+
+    999 call logmsg(log_error,"ERROR in AsciiWrite_Data_Quality_Flags: "//&
+         "error while writing to outputfile: "//trim(get_filename(fileunit)))
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Data_Quality_Flags
+    !  #]
+  !---------------------------------------------------------------------
   subroutine Init_Rangebin_US_Mie(Rangebin_US_Mie)
     !  #[
 
@@ -82,17 +160,60 @@ contains
   end subroutine Init_Rangebin_US_Mie
 
     !  #]
-  subroutine Print_Rangebin_US_Mie(Rangebin_US_Mie)
+  subroutine Print_Rangebin_US_Mie(Rangebin_US_Mie, prefix, error_flag)
     !  #[
-    TYPE(Rangebin_US_Mie_type), intent(in) :: Rangebin_US_Mie
-    character(len=13) :: txt
-    print *,"...%Data_Quality_Flag = ",Rangebin_US_Mie%Data_Quality_Flag
-    txt = real2txt(Rangebin_US_Mie%Useful_Signal)
-    print *,"...%Useful_Signal     = ",txt
-    IF (Rangebin_US_Mie%Data_Quality_Flag .ne. 0) &
-         call Print_Data_Quality_Flags(Rangebin_US_Mie%Data_Quality_Flag)
+    TYPE(Rangebin_US_Mie_type), intent(in)  :: Rangebin_US_Mie ! input
+    character(len=*),           intent(in)  :: prefix          ! input
+    integer,                    intent(out) :: error_flag      ! output
+
+    call AsciiWrite_Rangebin_US_Mie(Rangebin_US_Mie, &
+                                    fileunit_stdout, prefix, error_flag)
 
   end subroutine Print_Rangebin_US_Mie
+    !  #]
+  subroutine AsciiWrite_Rangebin_US_Mie(Rangebin_US_Mie, &
+                                        fileunit, prefix, error_flag)
+    !  #[
+    TYPE(Rangebin_US_Mie_type), intent(in)  :: Rangebin_US_Mie ! input
+    integer,                    intent(in)  :: fileunit        ! input
+    character(len=*),           intent(in)  :: prefix          ! input
+    integer,                    intent(out) :: error_flag      ! output
+
+    ! local variables
+    character(len=maxlen_IntAucFlags) :: str_IntAucFlags
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+
+    call SetIntAucFlags(Rangebin_US_Mie%Data_Quality_Flag,&
+                        str_IntAucFlags,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Data_Quality_Flag = "//trim(str_IntAucFlags)
+
+    IF (Rangebin_US_Mie%Data_Quality_Flag .ne. 0) THEN
+       call AsciiWrite_Data_Quality_Flags(Rangebin_US_Mie%Data_Quality_Flag,&
+            fileunit,trim(prefix)//"%Data_Quality_Flag",error_flag)
+       if (error_flag .ne. no_error) return
+    END IF
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(Rangebin_US_Mie%Useful_Signal,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Useful_Signal     = "//&
+         trim(str_FAdoxy)//" [PixelLevel]"
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+    
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Rangebin_US_Mie: "//&
+         "error while writing to outputfile: "//trim(get_filename(fileunit)))
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Rangebin_US_Mie
     !  #]
   subroutine Read_Rangebin_US_Mie(Rangebin_US_Mie,fileunit,error_flag)
     !  #[
@@ -112,7 +233,7 @@ contains
     Rangebin_US_Mie%Data_Quality_Flag = value_IntAuc
 
     ! bit 1: overall validity. Data invalid 1, otherwise 0
-    ! bit 2: 0 [Bin-level validity spare. Default 0]
+    ! bit 2: SNR ratio below given threshold 1, otherwise 0
     ! bit 3: Data saturation found 1, otherwise 0
     ! bit 4: Data spike found 1, otherwise 0
     ! bit 5: 0 [Measurement-level validity spare. Default 0]
@@ -120,35 +241,14 @@ contains
     ! bit 7: Laser Frequency not locked 1, otherwise 0
     ! bit 8: Spacecraft attitude not on target 1, otherwise 0
 
-    ! check to make sure that bits 2 and 5 are zero
-    IF (btest(value_IntAuc, int(2 - 1,IntAuc))) THEN
-       print *,"Error in Read_Rangebin_US_Mie:"
-       print *,"bit 2 of Rangebin_US_Mie%Data_Quality_Flag was expected to be 0"
-       print *,"but this flags seems to be set to 1 !!!!"
+    ! check to make sure that bits 5 is zero
+    IF (ee_bit_test(value_IntAuc, 5)) THEN
+       call logmsg(log_error,"Error in Read_Rangebin_US_Mie: "//&
+            "bit 5 of Rangebin_US_Mie%Data_Quality_Flag was expected "//&
+            "to be 0 but this flags seems to be set to 1 !!!!")
        error_flag = error_reading_file
        return
     END IF
-    IF (btest(value_IntAuc, int(5 - 1,IntAuc))) THEN
-       print *,"Error in Read_Rangebin_US_Mie:"
-       print *,"bit 5 of Rangebin_US_Mie%Data_Quality_Flag was expected to be 0"
-       print *,"but this flags seems to be set to 1 !!!!"
-       error_flag = error_reading_file
-       return
-    END IF
-
-    ! test prints
-    !IF (value_i1 .ne. 0) THEN
-    !   print *,"btest(value_i1, 1 - 1) = ",btest(value_i1, 1 - 1)
-    !   print *,"btest(value_i1, 2 - 1) = ",btest(value_i1, 2 - 1)
-    !   print *,"btest(value_i1, 3 - 1) = ",btest(value_i1, 3 - 1)
-    !   print *,"btest(value_i1, 4 - 1) = ",btest(value_i1, 4 - 1)
-    !   print *,"btest(value_i1, 5 - 1) = ",btest(value_i1, 5 - 1)
-    !   print *,"btest(value_i1, 6 - 1) = ",btest(value_i1, 6 - 1)
-    !   print *,"btest(value_i1, 7 - 1) = ",btest(value_i1, 7 - 1)
-    !   print *,"btest(value_i1, 8 - 1) = ",btest(value_i1, 8 - 1)
-    !   print *,"value_i1 = ",value_i1
-    !   stop
-    !END IF
 
     ! read the usefull signal strength
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
@@ -156,6 +256,36 @@ contains
     Rangebin_US_Mie%Useful_Signal = value_FAdoxy
  
   end subroutine Read_Rangebin_US_Mie
+    !  #]
+  subroutine Write_Rangebin_US_Mie(Rangebin_US_Mie,fileunit,error_flag)
+    !  #[
+    TYPE(Rangebin_US_Mie_type), intent(in)  :: Rangebin_US_Mie ! input
+    integer,                    intent(in)  :: fileunit    ! input
+    integer,                    intent(out) :: error_flag  ! output
+
+    error_flag = no_error
+
+    call write_IntAuc_to_bin_file(fileunit,&
+         Rangebin_US_Mie%Data_Quality_Flag,error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    call write_FAdoxy_to_bin_file(fileunit,&
+         Rangebin_US_Mie%Useful_Signal,error_flag)
+    IF (error_flag .ne. no_error) return
+ 
+  end subroutine Write_Rangebin_US_Mie
+    !  #]
+  function GetByteSize_Rangebin_US_Mie() result(c_bytesize)
+    !  #[
+    integer :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_IntAuc + c_bytelen_FAdoxy
+
+    ! typical sizes
+    ! memory size = 2+8 = 10 bytes
+    ! file   size = 1+8 =  9 bytes
+
+  end function GetByteSize_Rangebin_US_Mie
     !  #]
   !---------------------------------
   subroutine Init_Rangebin_US_Rayleigh(Rangebin_US_Rayleigh)
@@ -170,19 +300,70 @@ contains
   end subroutine Init_Rangebin_US_Rayleigh
 
     !  #]
-  subroutine Print_Rangebin_US_Rayleigh(Rangebin_US_Rayleigh)
+  subroutine Print_Rangebin_US_Rayleigh(Rangebin_US_Rayleigh, &
+                                        prefix, error_flag)
     !  #[
-    TYPE(Rangebin_US_Rayleigh_type), intent(in) :: Rangebin_US_Rayleigh
-    character(len=13) :: txt
-    print *,"...%Data_Quality_Flag = ",Rangebin_US_Rayleigh%Data_Quality_Flag
-    txt = real2txt(Rangebin_US_Rayleigh%Useful_Signal_Channel_A)
-    print *,"...%Useful_Signal_Channel_A = ",txt
-    txt = real2txt(Rangebin_US_Rayleigh%Useful_Signal_CHannel_B)
-    print *,"...%Useful_Signal_Channel_B = ",txt
-    IF (Rangebin_US_Rayleigh%Data_Quality_Flag .ne. 0) &
-         call Print_Data_Quality_Flags(Rangebin_US_Rayleigh%Data_Quality_Flag)
+    TYPE(Rangebin_US_Rayleigh_type), intent(in)  :: Rangebin_US_Rayleigh ! input
+    character(len=*),                intent(in)  :: prefix          ! input
+    integer,                         intent(out) :: error_flag      ! output
+
+    call AsciiWrite_Rangebin_US_Rayleigh(Rangebin_US_Rayleigh, &
+                                         fileunit_stdout, prefix, error_flag)
 
   end subroutine Print_Rangebin_US_Rayleigh
+    !  #]
+  subroutine AsciiWrite_Rangebin_US_Rayleigh(Rangebin_US_Rayleigh, &
+                                             fileunit, prefix, error_flag)
+    !  #[
+    TYPE(Rangebin_US_Rayleigh_type), &
+                      intent(in)  :: Rangebin_US_Rayleigh ! input
+    integer,          intent(in)  :: fileunit             ! input
+    character(len=*), intent(in)  :: prefix               ! input
+    integer,          intent(out) :: error_flag           ! output
+
+    ! local variables
+    character(len=maxlen_IntAucFlags) :: str_IntAucFlags
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+
+    call SetIntAucFlags(Rangebin_US_Rayleigh%Data_Quality_Flag,&
+                        str_IntAucFlags,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Data_Quality_Flag       = "//trim(str_IntAucFlags)
+
+    IF (Rangebin_US_Rayleigh%Data_Quality_Flag .ne. 0) THEN
+       call AsciiWrite_Data_Quality_Flags(&
+            Rangebin_US_Rayleigh%Data_Quality_Flag,&
+            fileunit,trim(prefix)//"%Data_Quality_Flag",error_flag)
+       if (error_flag .ne. no_error) return
+    END IF
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(Rangebin_US_Rayleigh%Useful_Signal_Channel_A,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Useful_Signal_Channel_A = "//&
+         trim(str_FAdoxy)//" [PixelLevel]"
+
+    call SetFAdoFull_or_Missing(Rangebin_US_Rayleigh%Useful_Signal_Channel_B,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Useful_Signal_Channel_B = "//&
+         trim(str_FAdoxy)//" [PixelLevel]"
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Rangebin_US_Rayleigh: "//&
+         "error while writing to outputfile: "//trim(get_filename(fileunit)))
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Rangebin_US_Rayleigh
     !  #]
   subroutine Read_Rangebin_US_Rayleigh(Rangebin_US_Rayleigh,fileunit,error_flag)
     !  #[
@@ -202,7 +383,7 @@ contains
     Rangebin_US_Rayleigh%Data_Quality_Flag = value_IntAuc
 
     ! bit 1: overall validity. Data invalid 1, otherwise 0
-    ! bit 2: 0 [Bin-level validity spare. Default 0]
+    ! bit 2: SNR ratio below given threshold 1, otherwise 0
     ! bit 3: Data saturation found 1, otherwise 0
     ! bit 4: Data spike found 1, otherwise 0
     ! bit 5: 0 [Measurement-level validity spare. Default 0]
@@ -210,35 +391,14 @@ contains
     ! bit 7: Laser Frequency not locked 1, otherwise 0
     ! bit 8: Spacecraft attitude not on target 1, otherwise 0
 
-    ! check to make sure that bits 2 and 5 are zero
-    IF (btest(value_IntAuc, int(2 - 1,IntAuc))) THEN
-       print *,"Error in Read_Rangebin_US_Rayleigh:"
-       print *,"bit 2 of Rangebin_US_Rayleigh%Data_Quality_Flag was expected to be 0"
-       print *,"but this flags seems to be set to 1 !!!!"
+    ! check to make sure that bit 5 is zero
+    IF (ee_bit_test(value_IntAuc, 5)) THEN
+       call logmsg(log_error,"Error in Read_Rangebin_US_Rayleigh: "//&
+            "bit 5 of Rangebin_US_Rayleigh%Data_Quality_Flag was "//&
+            "expected to be 0 but this flags seems to be set to 1 !!!!")
        error_flag = error_reading_file
        return
     END IF
-    IF (btest(value_IntAuc, int(5 - 1,IntAuc))) THEN
-       print *,"Error in Read_Rangebin_US_Rayleigh:"
-       print *,"bit 5 of Rangebin_US_Rayleigh%Data_Quality_Flag was expected to be 0"
-       print *,"but this flags seems to be set to 1 !!!!"
-       error_flag = error_reading_file
-       return
-    END IF
-
-    ! test prints
-    !IF (value_i1 .ne. 0) THEN
-    !   print *,"btest(value_i1, 1 - 1) = ",btest(value_i1, 1 - 1)
-    !   print *,"btest(value_i1, 2 - 1) = ",btest(value_i1, 2 - 1)
-    !   print *,"btest(value_i1, 3 - 1) = ",btest(value_i1, 3 - 1)
-    !   print *,"btest(value_i1, 4 - 1) = ",btest(value_i1, 4 - 1)
-    !   print *,"btest(value_i1, 5 - 1) = ",btest(value_i1, 5 - 1)
-    !   print *,"btest(value_i1, 6 - 1) = ",btest(value_i1, 6 - 1)
-    !   print *,"btest(value_i1, 7 - 1) = ",btest(value_i1, 7 - 1)
-    !   print *,"btest(value_i1, 8 - 1) = ",btest(value_i1, 8 - 1)
-    !   print *,"value_i1 = ",value_i1
-    !   stop
-    !END IF
 
     ! read the usefull signal strength, Channel A
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
@@ -252,47 +412,41 @@ contains
  
   end subroutine Read_Rangebin_US_Rayleigh
     !  #]
-  subroutine Print_Data_Quality_Flags(Flags)
+  subroutine Write_Rangebin_US_Rayleigh(Rangebin_US_Rayleigh,fileunit,&
+                                        error_flag)
     !  #[
-    integer(IntAuc), intent(in) :: Flags
+    TYPE(Rangebin_US_Rayleigh_type), intent(in) :: Rangebin_US_Rayleigh ! input
+    integer, intent(in)  :: fileunit    ! input
+    integer, intent(out) :: error_flag  ! output
 
-    ! bit 1: overall validity. Data invalid 1, otherwise 0
-    ! bit 2: 0 [Bin-level validity spare. Default 0]
-    ! bit 3: Data saturation found 1, otherwise 0
-    ! bit 4: Data spike found 1, otherwise 0
-    ! bit 5: 0 [Measurement-level validity spare. Default 0]
-    ! bit 6: Source packet invalid 1, otherwise 0
-    ! bit 7: Laser Frequency not locked 1, otherwise 0
-    ! bit 8: Spacecraft attitude not on target 1, otherwise 0
+    error_flag = no_error
 
-    print *,"bit 1 = ",btest(Flags, int(1 - 1,IntAuc))
-    print *,"bit 2 = ",btest(Flags, int(2 - 1,IntAuc))
-    print *,"bit 3 = ",btest(Flags, int(3 - 1,IntAuc))
-    print *,"bit 4 = ",btest(Flags, int(4 - 1,IntAuc))
-    print *,"bit 5 = ",btest(Flags, int(5 - 1,IntAuc))
-    print *,"bit 6 = ",btest(Flags, int(6 - 1,IntAuc))
-    print *,"bit 7 = ",btest(Flags, int(7 - 1,IntAuc))
-    print *,"bit 8 = ",btest(Flags, int(8 - 1,IntAuc))
-    print *,"Flags = ",Flags
-
-    IF (btest(Flags, int(1 - 1,IntAuc))) &
-         print *,"flag 1: overall validity. Data invalid"
-    IF (btest(Flags, int(2 - 1,IntAuc))) &
-         print *,"flag 2: spare [this flag should never be set]"
-    IF (btest(Flags, int(3 - 1,IntAuc))) &
-         print *,"flag 3: Data saturation found"
-    IF (btest(Flags, int(4 - 1,IntAuc))) &
-         print *,"flag 4: Data spike found"
-    IF (btest(Flags, int(5 - 1,IntAuc))) &
-         print *,"flag 5: spare [this flag should never be set]"
-    IF (btest(Flags, int(6 - 1,IntAuc))) &
-         print *,"flag 6: Source packet invalid"
-    IF (btest(Flags, int(7 - 1,IntAuc))) &
-         print *,"flag 7: Laser Frequency not locked"
-    IF (btest(Flags, int(8 - 1,IntAuc))) &
-         print *,"flag 8: Spacecraft attitude not on target"
+    call write_IntAuc_to_bin_file(fileunit,&
+         Rangebin_US_Rayleigh%Data_Quality_Flag,error_flag)
+    IF (error_flag .ne. no_error) return
     
-  end subroutine Print_Data_Quality_Flags
+    call write_FAdoxy_to_bin_file(fileunit,&
+         Rangebin_US_Rayleigh%Useful_Signal_Channel_A,error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    call write_FAdoxy_to_bin_file(fileunit,&
+         Rangebin_US_Rayleigh%Useful_Signal_Channel_B,error_flag)
+    IF (error_flag .ne. no_error) return
+ 
+  end subroutine Write_Rangebin_US_Rayleigh
+    !  #]
+  function GetByteSize_Rangebin_US_Rayl() result(c_bytesize)
+    !  #[
+    integer :: c_bytesize ! result
+
+    c_bytesize =   c_bytelen_IntAuc + &
+                 2*c_bytelen_FAdoxy
+
+    ! typical sizes
+    ! memory size = 2+2*8 = 18 bytes
+    ! file   size = 1+2*8 = 17 bytes
+
+  end function GetByteSize_Rangebin_US_Rayl
     !  #]
   !---------------------------------------------------------------------
   subroutine Init_US(US, N_range_gates, error_flag)
@@ -313,14 +467,14 @@ contains
     ELSE
        allocate(US%Mie(N_range_gates+1),STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_US"
+          call logmsg(log_error,"Allocation failure in subroutine Init_US")
           error_flag = error_allocate
           return
        END IF
        
        allocate(US%Rayleigh(N_range_gates+1),STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_US"
+          call logmsg(log_error,"Allocation failure in subroutine Init_US")
           error_flag = error_allocate
           return
        END IF
@@ -349,40 +503,80 @@ contains
 
   end subroutine Delete_US
     !  #]
-  subroutine Print_US(US)
+  subroutine Print_US(US, prefix, PrintAll, error_flag)
     !  #[
-    TYPE(US_type), intent(in) :: US
+    TYPE(US_type),    intent(in)  :: US         ! input
+    character(len=*), intent(in)  :: prefix     ! input
+    logical,          intent(in)  :: PrintAll   ! input
+    integer,          intent(out) :: error_flag ! output
+
+    call AsciiWrite_US(US, fileunit_stdout, prefix, PrintAll, error_flag)
+
+  end subroutine Print_US
+    !  #]
+  subroutine AsciiWrite_US(US, fileunit, prefix, PrintAll, error_flag)
+    !  #[
+    TYPE(US_type),    intent(in)  :: US         ! input
+    integer,          intent(in)  :: fileunit   ! input
+    character(len=*), intent(in)  :: prefix     ! input
+    logical,          intent(in)  :: PrintAll   ! input
+    integer,          intent(out) :: error_flag ! output
 
     ! local variables
-    integer :: r, s
+    integer :: r, s, step
+    character(len=2) :: str_cntr
 
     IF (associated(US%Mie)) THEN
-       print *,"US%Mie%..."
        s = size(US%Mie)
-       print "(a,i2,a)","==> size(US%Mie) = ",s,&
-            " [printing first and last one]"
-       DO r=1,s,s-1
-          print "(' US%Mie(',i2.2,')%...')",r
-          call Print_Rangebin_US_Mie(US%Mie(r))
+       IF (PrintAll .or. (s .le. 1) ) THEN
+          step=1
+       ELSE
+          step = s-1
+       END IF
+       DO r=1,s,step
+          write(str_cntr,"(i2.2)",err=998) r
+          call AsciiWrite_Rangebin_US_Mie(US%Mie(r), fileunit, &
+               trim(prefix)//"%Mie("//trim(adjustl(str_cntr))//")",&
+               error_flag)
+          if (error_flag .ne. no_error) return
        END DO
     ELSE
-       print *,"US%Mie [seems not associated]"
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Mie(:) = [not associated]"
     END IF
 
     IF (associated(US%Rayleigh)) THEN
-       print *,"US%Rayleigh%..."
        s = size(US%Rayleigh)
-       print "(a,i2,a)","==> size(US%Rayleigh) = ",s,&
-            " [printing first and last one]"
-       DO r=1,s,s-1
-          print "(' US%Rayleigh(',i2.2,')%...')",r
-          call Print_Rangebin_US_Rayleigh(US%Rayleigh(r))
+       IF (PrintAll .or. (s .le. 1) ) THEN
+          step=1
+       ELSE
+          step = s-1
+       END IF
+       DO r=1,s,step
+          write(str_cntr,"(i2.2)",err=998) r
+          call AsciiWrite_Rangebin_US_Rayleigh(US%Rayleigh(r), fileunit, &
+               trim(prefix)//"%Rayleigh("//trim(adjustl(str_cntr))//")",&
+               error_flag)
+          if (error_flag .ne. no_error) return
        END DO
     ELSE
-       print *,"US%Rayleigh [seems not associated]"
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Rayleigh(:) = [not associated]"
     END IF
 
-  end subroutine Print_US
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_US: "//&
+         "could not convert the counter r to a string ..")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_US: "//&
+         "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_US
     !  #]
   subroutine Read_US(US, fileunit, N_range_gates, error_flag)
     !  #[
@@ -393,27 +587,32 @@ contains
 
     ! local variables
     integer :: r
+    character(len=2) :: txt1, txt2
 
     error_flag = no_error
     IF (.not. associated(US%Mie)) THEN
-       print *,"ERROR in Read_US()"
-       print *,"the datastructure US%Mie(:) seems to be not associated ...."
+       call logmsg(log_error,"ERROR in Read_US: "//&
+            "the datastructure US%Mie(:) seems to be not associated ....")
        error_flag = error_programming
        return
     END IF
 
     IF (.not. associated(US%Rayleigh)) THEN
-       print *,"ERROR in Read_US()"
-       print *,"the datastructure US%Rayleigh(:) seems to be not associated..."
+       call logmsg(log_error,"ERROR in Read_US: "//&
+            "the datastructure US%Rayleigh(:) seems to be not associated...")
        error_flag = error_programming
     END IF
 
     ! check if the struct was initialised with the correct nr of rangegates
     IF (N_range_gates .ne. size(US%Mie)) THEN
-       print *,"ERROR in Read_US()"
-       print *,"the datastructure US%Mie(:) has room for",size(US%Mie)
-       print *,"rangegates, but the nr of rangegates in the current"
-       print *,"datafile seems to be ",N_range_gates
+       write(txt1,*,err=998) size(US%Mie)
+       write(txt2,*,err=999) N_range_gates
+       call logmsg(log_error,"ERROR in Read_US: "//&
+            "the datastructure US%Mie(:) has room for"//&
+            trim(adjustl(txt1))//&
+            " rangegates, but the nr of rangegates in the current "//&
+            "datafile seems to be "//&
+            trim(adjustl(txt2)))
        error_flag = error_programming
        return
     END IF
@@ -426,11 +625,14 @@ contains
 
     ! check if the struct was initialised with the correct nr of rangegates
     IF (N_range_gates .ne. size(US%Rayleigh)) THEN
-       print *,"ERROR in Read_US()"
-       print *,"the datastructure US%Rayleigh(:) has room for",&
-            size(US%Rayleigh)
-       print *,"rangegates, but the nr of rangegates in the current"
-       print *,"datafile seems to be ",N_range_gates
+       write(txt1,*,err=997) size(US%Rayleigh)
+       write(txt2,*,err=999) N_range_gates
+       call logmsg(log_error,"ERROR in Read_US: "//&
+            "the datastructure US%Rayleigh(:) has room for"//&
+            trim(adjustl(txt1))//&
+            " rangegates, but the nr of rangegates in the current "//&
+            "datafile seems to be "//&
+            trim(adjustl(txt2)))
        error_flag = error_programming
        return
     END IF
@@ -441,7 +643,84 @@ contains
        IF (error_flag .ne. no_error) return
     END DO
 
+    return
+
+997 call logmsg(log_error,"ERROR in Read_US: could not convert "//&
+         "size(US%Rayleigh) from integer to string")
+    error_flag = error_programming
+    return
+
+998 call logmsg(log_error,"ERROR in Read_US: could not convert "//&
+         "size(US%Mie) from integer to string")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in Read_US: could not convert "//&
+         "N_range_gates from integer to string")
+    error_flag = error_programming
+    return
+
   end subroutine Read_US
+    !  #]
+  subroutine Write_US(US, fileunit, error_flag)
+    !  #[
+    TYPE(US_type), intent(in)  :: US            ! input
+    integer,       intent(in)  :: fileunit      ! input
+    integer,       intent(out) :: error_flag    ! result
+
+    ! local variables
+    integer :: r
+
+    error_flag = no_error
+    IF (.not. associated(US%Mie)) THEN
+       call logmsg(log_error,"ERROR in Write_US: "//&
+            "the datastructure US%Mie(:) seems to be not associated ....")
+       error_flag = error_programming
+       return
+    END IF
+
+    IF (.not. associated(US%Rayleigh)) THEN
+       call logmsg(log_error,"ERROR in Write_US: "//&
+            "the datastructure US%Rayleigh(:) seems to be not associated...")
+       error_flag = error_programming
+    END IF
+
+    DO r=1,size(US%Mie)
+       call Write_Rangebin_US_Mie(US%Mie(r),fileunit,error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO
+
+    DO r=1,size(US%Rayleigh)
+       call Write_Rangebin_US_Rayleigh(US%Rayleigh(r),fileunit,error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO
+
+  end subroutine Write_US
+    !  #]
+  function GetByteSize_US(US) result(c_bytesize)
+    !  #[
+    TYPE(US_type) :: US ! input
+    integer       :: c_bytesize ! result
+
+    c_bytesize = 0
+
+    if (associated(US%Mie)) then
+       c_bytesize = c_bytesize + &
+            size(US%Mie) * &
+            GetByteSize_Rangebin_US_Mie()
+    end if
+
+    if (associated(US%Rayleigh)) then
+       c_bytesize = c_bytesize + &
+            size(US%Rayleigh) * &
+            GetByteSize_Rangebin_US_Rayl()
+    end if
+
+    ! typical sizes
+    ! memory size = 25*10 + 25*18 = 700 bytes
+    ! file   size = 25* 9 + 25*17 = 650 bytes
+
+  end function GetByteSize_US
     !  #]
   !---------------------------------------------------------------------
   subroutine Init_L1B_US_MDS(US_MDS, N_meas, N_range_gates, error_flag)
@@ -457,8 +736,8 @@ contains
     error_flag = no_error
 
     IF (.not. associated(US_MDS)) THEN
-       print *,"ERROR in Init_L1B_US_MDS: "
-       print *,"pointer US_MDS seems not associated !!!"
+       call logmsg(log_error,"ERROR in Init_L1B_US_MDS: "//&
+            "pointer US_MDS seems not associated !!!")
        error_flag = error_programming
        return
     END IF
@@ -473,7 +752,8 @@ contains
     ELSE
        allocate(US_MDS%Meas_US(N_meas),STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_US_MDS"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Init_L1B_US_MDS")
           error_flag = error_allocate
           return
        END IF
@@ -507,49 +787,92 @@ contains
 
   end subroutine Delete_L1B_US_MDS
     !  #]
-  subroutine Print_L1B_US_MDS(US_MDS)
+  subroutine Print_L1B_US_MDS(US_MDS, prefix, PrintAll, error_flag)
     !  #[
-    TYPE(L1B_US_MDS_type), pointer     :: US_MDS
+    TYPE(L1B_US_MDS_type), pointer     :: US_MDS     ! input
+    character(len=*),      intent(in)  :: prefix     ! input
+    logical,               intent(in)  :: PrintAll   ! input
+    integer,               intent(out) :: error_flag ! output
+
+    call AsciiWrite_L1B_US_MDS(US_MDS, fileunit_stdout, prefix, &
+                               PrintAll, error_flag)
+
+  end subroutine Print_L1B_US_MDS
+    !  #]
+  subroutine AsciiWrite_L1B_US_MDS(US_MDS, fileunit, prefix, PrintAll, &
+                                   error_flag)
+    !  #[
+    TYPE(L1B_US_MDS_type), pointer     :: US_MDS     ! input
+    integer,               intent(in)  :: fileunit   ! input
+    character(len=*),      intent(in)  :: prefix     ! input
+    logical,               intent(in)  :: PrintAll   ! input
+    integer,               intent(out) :: error_flag ! output
 
     ! local variables
-    integer       :: m, s
+    integer          :: m, s, step
+    character(len=2) :: str_cntr
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
-    IF (associated(US_MDS)) THEN
-       print *,"US_MDS%..."
-    ELSE
-       print *,"US_MDS [seems not associated]"
+    IF (.not. associated(US_MDS)) THEN
+       call logmsg(log_error,"ERROR in AsciiWrite_L1B_US_MDS: "//&
+            "US_MDS seems not associated. This should never happen")
+       error_flag = error_programming
        return
     END IF
 
     ! print the date and time
-    DateTimeString = Construct_KVT_DateTime(US_MDS%start_of_obs_datetime)
-    print *,"...%start_of_obs_datetime: "//trim(DateTimeString)
+    if (DateTimeMissing(US_MDS%start_of_obs_datetime)) then
+       DateTimeString = "[missing]"
+    else
+       DateTimeString = Construct_KVT_DateTime(US_MDS%start_of_obs_datetime)
+    end if
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%start_of_obs_datetime: "//trim(DateTimeString)
 
-    print *,"...%Obs_US%..."
-    call Print_US(US_MDS%Obs_US)
+    call AsciiWrite_US(US_MDS%Obs_US,fileunit,&
+                       trim(prefix)//"%Obs_US",PrintAll,error_flag)
+    if (error_flag .ne. no_error) return
 
     IF (associated(US_MDS%Meas_US)) THEN
        s = size(US_MDS%Meas_US)
-       print "(a,i2,a)","==> size(US_MDS%Meas_US) = ",s,&
-            " [printing first and last one]"
-       DO m=1,s,s-1
-          print "(' US_MDS%Meas_US(',i2.2,')%...')",m
-          call Print_US(US_MDS%Meas_US(m))
+       IF (PrintAll .or. (s .le. 1) ) THEN
+          step=1
+       ELSE
+          step = s-1
+       END IF
+
+       DO m=1,s,step
+          write(str_cntr,"(i2.2)",err=998) m
+          call AsciiWrite_US(US_MDS%Meas_US(m),fileunit,&
+               trim(prefix)//"%Meas_US("//trim(adjustl(str_cntr))//")",&
+               PrintAll,error_flag)
+          if (error_flag .ne. no_error) return
        END DO
     ELSE
-       print *,"...%Meas_US(:) = [NOT ASSOCIATED]"
+        write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Meas_US(:) = [not associated]"
     END IF
 
-  end subroutine Print_L1B_US_MDS
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_L1B_US_MDS: "//&
+         "could not convert the counter m to a string ..")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_L1B_US_MDS: "//&
+         "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_L1B_US_MDS
     !  #]
-  subroutine Read_L1B_US_MDS(US_DSD,fileunit,which_DS,N_Meas_Max,&
+  subroutine Read_L1B_US_MDS(US_DSD,fileunit,N_Meas_Max,&
                              N_range_gates,US_MDS,error_flag)
     !  #[
 
     TYPE(DSD_type),         pointer     :: US_DSD       ! input
     integer,                intent(in)  :: fileunit     ! input
-    integer,                intent(in)  :: which_DS     ! input
     integer,                intent(in)  :: N_Meas_Max   ! input 
     !                       (used for checking validity of the dataset !)
     integer,                intent(in)  :: N_range_gates ! input
@@ -558,9 +881,8 @@ contains
     integer,                intent(out) :: error_flag   ! result    
 
     ! local variables
-    integer(i8_)      :: pos, endpos
-    integer           :: currentpos
     integer           :: m
+    character(len=2)  :: txt1, txt2
 
     error_flag = no_error
 
@@ -569,47 +891,45 @@ contains
     ! for the code that defines this datablock in the L1BP
 
     IF (.not. associated(US_DSD)) THEN
-       print *,"ERROR in Read_L1B_US_MDS()"
-       print *,"the pointer US_DSD seems not associated"
+       call logmsg(log_error,"ERROR in Read_L1B_US_MDS: "//&
+            "the pointer US_DSD seems not associated")
        error_flag = error_programming
        return
     END IF
 
     IF (.not. associated(US_MDS)) THEN
-       print *,"ERROR in Read_L1B_US_MDS:"
-       print *,"the pointer US_MDS seems not associated"
+       call logmsg(log_error,"ERROR in Read_L1B_US_MDS: "//&
+            "the pointer US_MDS seems not associated")
        error_flag = error_programming
        return
     END IF
 
-    pos = US_DSD%start_of_ds + (which_DS-1)*US_DSD%size_of_one_dsr
-    call SetFilePointer(fileunit,pos,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    print *,"trying to read the binary US_MDS nr. ",which_DS
-
     ! read the 12 byte datetime field
     call read_DateTime_from_bin_file(fileunit,&
          US_MDS%start_of_obs_datetime,error_flag)
+    if (error_flag .ne. no_error) return
 
     call Read_US(US_MDS%Obs_US, fileunit, N_range_gates+1, error_flag)
     IF (error_flag .ne. no_error) return
 
     IF (.not. associated(US_MDS%Meas_US)) THEN
-       print *,"ERROR in Read_L1B_US_MDS()"
-       print *,"the datastructure US_MDS%Meas_US(:) seems to be"
-       print *,"not associated ...."
+       call logmsg(log_error,"ERROR in Read_L1B_US_MDS: "//&
+            "the datastructure US_MDS%Meas_US(:) seems to be "//&
+            "not associated ....")
        error_flag = error_programming
        return
     END IF
 
     ! check if the struct was initialised with the correct nr of measurements
     IF (N_meas_Max .ne. size(US_MDS%Meas_US)) THEN
-       print *,"ERROR in Read_L1B_US_MDS()"
-       print *,"the datastructure L1B%US_MDS%Meas_US(:) has room for ",&
-            size(US_MDS%Meas_US)
-       print *,"measurements, but the nr of measurements in the current"
-       print *,"datafile seems to be ",N_meas_Max
+       write(txt1,*,err=998) size(US_MDS%Meas_US)
+       write(txt2,*,err=999) N_meas_Max
+       call logmsg(log_error,"ERROR in Read_L1B_US_MDS: "//&
+            "the datastructure L1B%US_MDS%Meas_US(:) has room for "//&
+            trim(adjustl(txt1))//&
+            " measurements, but the nr of measurements in the current "//&
+            "datafile seems to be "//&
+            trim(adjustl(txt2)))
        error_flag = error_programming
        return
     END IF
@@ -619,22 +939,86 @@ contains
        IF (error_flag .ne. no_error) return
     END DO
 
-    ! calculate expected end-position after reading this block of data
-    endpos = US_DSD%start_of_ds + which_DS*US_DSD%size_of_one_dsr
-    ! request the current file position
-    inquire(unit=fileunit,nextrec=currentpos)
-    
-    IF (currentpos .ne. endpos) THEN
-       print *,"ERROR in Read_L1B_US_MDS():"
-       print *,"there seems to be a problem while reading this binary dataset"
-       print *,"expected file position after this DSR is: ",endpos
-       print *,"but the actual position seems to be:      ",currentpos
-       print *,"Maybe the fileformat definition has changed ???"
-       error_flag = error_reading_file
+    return
+
+998 call logmsg(log_error,"ERROR in Read_L1B_US_MDS: could not convert "//&
+         "size(US_MDS%Meas_US) from integer to string")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in Read_L1B_US_MDS: could not convert "//&
+         "N_meas_Max from integer to string")
+    error_flag = error_programming
+    return
+
+  end subroutine Read_L1B_US_MDS
+    !  #]
+  subroutine Write_L1B_US_MDS(US_MDS,fileunit,error_flag)
+    !  #[
+    TYPE(L1B_US_MDS_type),  pointer     :: US_MDS       ! input
+    integer,                intent(in)  :: fileunit     ! input
+    integer,                intent(out) :: error_flag   ! output
+
+    ! local variables
+    integer :: m
+
+    error_flag = no_error
+
+    IF (.not. associated(US_MDS)) THEN
+       call logmsg(log_error,"ERROR in Write_L1B_US_MDS: "//&
+            "the pointer US_MDS seems not associated")
+       error_flag = error_programming
        return
     END IF
 
-  end subroutine Read_L1B_US_MDS
+    call logmsg(log_debug,"writing the binary US_MDS")
+
+    ! write the 12 byte datetime field
+    call write_DateTime_to_bin_file(fileunit,&
+         US_MDS%start_of_obs_datetime,error_flag)
+
+    call Write_US(US_MDS%Obs_US, fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    IF (.not. associated(US_MDS%Meas_US)) THEN
+       call logmsg(log_error,"ERROR in Write_L1B_US_MDS: "//&
+            "the datastructure US_MDS%Meas_US(:) seems to be "//&
+            "not associated ....")
+       error_flag = error_programming
+       return
+    END IF
+
+    DO m=1,size(US_MDS%Meas_US)
+       call Write_US(US_MDS%Meas_US(m), fileunit, error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO
+
+  end subroutine Write_L1B_US_MDS
+    !  #]
+  function GetByteSize_L1B_US_MDS(US_MDS) result(c_bytesize)
+    !  #[
+    TYPE(L1B_US_MDS_type),  pointer :: US_MDS ! input
+    integer :: c_bytesize ! result
+
+    c_bytesize = 0
+
+    if (.not. associated(US_MDS)) return
+
+    !                                     file (mem)
+    c_bytesize = c_bytelen_DateTime + & ! 12 (20)
+                 GetByteSize_US(US_MDS%Obs_US)
+
+    if (associated(US_MDS%Meas_US)) then
+       c_bytesize = c_bytesize + &
+            size(US_MDS%Meas_US) * &
+            GetByteSize_US(US_MDS%Meas_US(1))
+    end if
+
+    ! typical sizes
+    ! memory size = 20 + 700 + 67*700 = 47620 bytes
+    ! file   size = 12 + 650 + 67*650 = 44212 bytes
+
+  end function GetByteSize_L1B_US_MDS
     !  #]
   !---------------------------------------------------------------------
 end module L1B_US_MDS

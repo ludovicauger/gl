@@ -63,6 +63,14 @@ SUBROUTINE smos_screen (kstart,kend,kproma,klevs, &    ! in    : dimensions
      IF (yd_smos_phys (i) % lsm < 0.5_JPRB) &
        & yd_smos_tb (i) % screen (ipol,iang) = ibset (yd_smos_tb (i) % screen(ipol,iang), smos_sea)
      
+     !* Check for snow forecasted pixels (reject if > 1 cm of snow) 
+     IF (yd_smos_phys (i) % sndp > 0.01_JPRB) &
+       & yd_smos_tb (i) % screen (ipol,iang) = ibset (yd_smos_tb (i) % screen(ipol,iang), smos_sea)
+
+     !* Check for frozen soil (reject if t2m > 0 degrees)
+     IF (yd_smos_phys (i) % t2m < 273.0_JPRB) &
+       & yd_smos_tb (i) % screen (ipol,iang) = ibset (yd_smos_tb (i) % screen(ipol,iang), smos_sea)
+
      !* Set active flag    
      IF (yd_smos_tb (i) % screen (ipol,iang) == 0) &
        & yd_smos_tb (i) % screen (ipol,iang) = ibset (yd_smos_tb (i) % screen(ipol,iang), smos_use)

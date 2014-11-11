@@ -41,17 +41,18 @@ SUBROUTINE ESPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
 !     --------------
 !        Original : 03-03-26
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        C.Soci     07-Oct-2004 CY29 number of arguments in allocate_spec updated
+!        C.Soci     07-Oct-2004 CY29 number of arguments in allocate_spec updated 
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCVA, ONLY: NGRBVAR
-USE YOMLAP, ONLY: NVALUE
-USE YEMLAP, ONLY: MVALUE
-USE SPECTRAL_FIELDS_MOD ,ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), &
-     &                          ALLOCATE_SPEC, DEALLOCATE_SPEC
-USE CONTROL_VECTORS ,ONLY : CONTROL_VECTOR
+USE YOMCVA, ONLY: CVA_DATA 
+USE YOMLAP, ONLY: YRLAP
+USE YEMLAP, ONLY: YRLEP
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, DEALLOCATE_SPEC, ALLOCATE_SPEC
+USE CONTROL_VECTORS
 
 !     ------------------------------------------------------------------
 
@@ -67,20 +68,20 @@ INTEGER(KIND=JPIM) :: jf, im, jnm, in, ikstar
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-#include "fkstar.h"
+#include "fkstar.func.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPTRLCZ',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBVAR)
-YL_ZSPEC=YD_PVIN%initcv(:)
+CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,CVA_DATA%NGRBVAR)
+YL_ZSPEC=YD_PVIN%initcv%data(:)
 
 !     ------------------------------------------------------------------
 
 DO jf=1,YL_ZSPEC%ns3d
   DO jnm=1,YL_ZSPEC%nspec2
-    im=MVALUE(jnm)
-    in=NVALUE(jnm)
+    im=YRLEP%MVALUE(jnm)
+    in=YRLAP%NVALUE(jnm)
     ikstar=FKSTAR(in,im,YL_ZSPEC%nsmax,YL_ZSPEC%nmsmax)
     IF (ikstar>=KWTRMIN .AND. ikstar<=KWTRMAX) THEN
       YL_ZSPEC%sp3d(:,jnm,jf) = 0.0_JPRB
@@ -90,8 +91,8 @@ ENDDO
 
 DO jf=1,YL_ZSPEC%ns2d
   DO jnm=1,YL_ZSPEC%nspec2
-    im=MVALUE(jnm)
-    in=NVALUE(jnm)
+    im=YRLEP%MVALUE(jnm)
+    in=YRLAP%NVALUE(jnm)
     ikstar=FKSTAR(in,im,YL_ZSPEC%nsmax,YL_ZSPEC%nmsmax)
     IF (ikstar>=KWTRMIN .AND. ikstar<=KWTRMAX) THEN
       YL_ZSPEC%sp2d(jnm,jf) = 0.0_JPRB
@@ -99,7 +100,7 @@ DO jf=1,YL_ZSPEC%ns2d
   ENDDO
 ENDDO
 
-YD_PVIN%initcv(:)=YL_ZSPEC
+YD_PVIN%initcv%data(:)=YL_ZSPEC
 
 IF (KWTRMIN > 0) THEN
   DO jf=1,YL_ZSPEC%ns1d

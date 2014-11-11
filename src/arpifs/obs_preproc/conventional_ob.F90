@@ -59,7 +59,7 @@ USE YOMDB
 USE YOMCOCTP , ONLY : NSYNOP  ,NAIREP ,NDRIBU    &
  & ,NTEMP      ,NPILOT    ,NPAOB     &
  & ,NLDPCD     ,NSHPCD    ,NWPPCD     ,NEWPPCD   &
- & ,NDWLPCD                                      &     
+ & ,NDWLPCD    ,NJWPPCD                          &     
  & ,NSYNOPSQ   ,NAIREPSQ  ,NDRIBUSQ              &
  & ,NTEMPSQ    ,NPILOTSQ  ,NPAOBSQ   &
  & ,NLDPCDSQ   ,NSHPCDSQ  ,NWPPCDSQ   ,NEWPPCDSQ &
@@ -83,10 +83,8 @@ REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "airepin.intfb.h"
@@ -193,6 +191,10 @@ OBS_LOOP_CONV: DO JOBS = 1, ILEN
       IF(LMKCMARPL(NDWLPCDSQ,NPILOTSQ))   CALL DWLIN(IOBS,&
          & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
          & LLMESAGE,LLTAKEN)
+    ELSEIF(ICDTYPE == NJWPPCD) THEN
+      ! This hook is necessary to avoid aborts when doing preprocessing
+      ! using the COPE framework. The reason is that wind profiler
+      ! codetypes used to be assigned in EWPRFIN subroutine.
     ELSE
       WRITE(NULOUT,'(''0ERROR IN SUBROUTINE CONVENTIONAL_OB'')')
       WRITE(NULOUT,'('' UNKNOWN PILOT CODE TYPE'',I10)') ICDTYPE
@@ -226,4 +228,7 @@ CALL PUTDB('CONVENTIONAL',1,IRET,INFO,0,ZINFO,0)
 !                 ------
 
 IF (LHOOK) CALL DR_HOOK('CONVENTIONAL_OB',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CONVENTIONAL_OB

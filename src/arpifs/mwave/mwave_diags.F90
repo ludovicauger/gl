@@ -59,8 +59,8 @@ do ilev = 1, klev
   zdz (ilev) = yd_mwave_phys % t (ilev) * zdlnp (ilev) * rd / rg 
 enddo 
 
-pdiag (imwave_rain_sfc) =      yd_mwave_phys % rfl (klev)
-pdiag (imwave_snow_sfc) =      yd_mwave_phys % sfl (klev)
+pdiag (imwave_rain_sfc) =      yd_mwave_phys % rfl (klev) + yd_mwave_phys % crfl (klev) 
+pdiag (imwave_snow_sfc) =      yd_mwave_phys % sfl (klev) + yd_mwave_phys % csfl (klev)
 pdiag (imwave_tcwv)     = sum (yd_mwave_phys % q   (1:klev) * zdp / rg)
 pdiag (imwave_tclw)     = sum (yd_mwave_phys % cwc (1:klev) * zdp / rg)
 pdiag (imwave_tciw)     = sum (yd_mwave_phys % cic (1:klev) * zdp / rg)

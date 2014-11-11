@@ -94,6 +94,7 @@ SUBROUTINE CUFLXN &
 !      03-08-28 : Clean up LINPHYS; Bugs in Evapor.    P.BECHTOLD
 !      05-02-11 : Extend DDMflux to surface if zero    P.BECHTOLD
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      N.Semane+P.Bechtold     04-10-2012 Add RCVRFACTOR factor for small planet
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -105,7 +106,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC
-USE YOECUMF  , ONLY : RCUCOV   ,RCPECONS ,RTAUMEL  ,RMFCFL
+USE YOECUMF  , ONLY : RCUCOV   ,RCPECONS , RCVRFACTOR, RTAUMEL  ,RMFCFL, RHEBC
 
 IMPLICIT NONE
 
@@ -160,7 +161,7 @@ REAL(KIND=JPRB) :: ZALFAW, ZCONS1, ZCONS1A, ZCONS2, &
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !DIR$ VFUNCTION EXPHF
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 !--------------------------------------------------------------------
 !*             SPECIFY CONSTANTS
@@ -183,8 +184,7 @@ DO JL=KIDIA,KFDIA
   ! zrhebc(jl)=rhebc
     zrhebc(jl)=0.7_jprb
   else
-  ! zrhebc(jl)=rhebc
-    zrhebc(jl)=0.9_jprb
+    ZRHEBC(JL)=RHEBC
   endif
 ENDDO
 ! TO GET IDENTICAL RESULTS FOR DIFFERENT NPROMA FORCE KTOPM2 TO 2
@@ -351,7 +351,7 @@ DO JK=KTOPM2,KLEV
       ZRFL=PMFLXR(JL,JK)+PMFLXS(JL,JK)
       IF(ZRFL > 1.E-20_JPRB) THEN
         ZDRFL1=RCPECONS*MAX(0.0_JPRB,PQSEN(JL,JK)-PQEN(JL,JK))*RCUCOV*&
-         & (SQRT(PAPH(JL,JK)/PAPH(JL,KLEV+1))/5.09E-3_JPRB*&
+         & (SQRT(PAPH(JL,JK)/PAPH(JL,KLEV+1))/RCVRFACTOR*&
          & ZRFL/RCUCOV)**0.5777_JPRB*&
          & (PAPH(JL,JK+1)-PAPH(JL,JK))  
         ZRNEW=ZRFL-ZDRFL1

@@ -234,8 +234,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------
 
-#include "fcttrm.h"
-#include "fctdoi.h"
+#include "fcttrm.func.h"
+#include "fctdoi.func.h"
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACMODO',0,ZHOOK_HANDLE)
@@ -282,7 +282,7 @@ ZEPSDAL=1.E-12_JPRB
 ZEPSSNP=1.E-12_JPRB
 ZALPHA=1.E+03_JPRB
 
-ZFP(:,:)=PFPLSL(:,:)+PFPLSN(:,:)
+ZFP(KIDIA:KFDIA,:)=PFPLSL(KIDIA:KFDIA,:)+PFPLSN(KIDIA:KFDIA,:)
 
 DO JLON=KIDIA,KFDIA
   ZSNP(JLON,KTDIA-1)=FONICE(PT(JLON,KTDIA))

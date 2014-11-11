@@ -160,10 +160,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 
-#include "fcttrm.h"
-#include "fcttrmad.h"
-#include "fctdoiad.h"
-#include "fctdoi.h"
+#include "fcttrm.func.h"
+#include "fcttrmad.func.h"
+#include "fctdoiad.func.h"
+#include "fctdoi.func.h"
                                                                                 
 !     ------------------------------------------------------------------
 

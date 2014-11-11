@@ -38,21 +38,22 @@ SUBROUTINE PPRESET(KTIME,LDNOPPFIL,CDYFILE)
 !     --------------
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMFPC   , ONLY : LFPCNT
-USE YOMAUXB  , ONLY : GAUXBUF
-USE GRIDPOINT_BUFFERS_MIX, ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
- &                            DEALLOCATE_GRIDPOINT_BUFFER
+USE YOMFPTRANS,ONLY : NMDLRESOL
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTIME 
 LOGICAL           ,INTENT(OUT)   :: LDNOPPFIL 
 CHARACTER(LEN=*)  ,INTENT(INOUT) :: CDYFILE 
+
+INTEGER(KIND=JPIM) :: INBFPRESOL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "dealfpos.intfb.h"
@@ -60,6 +61,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "subfpos.intfb.h"
 #include "sufpc.intfb.h"
 #include "sufpd.intfb.h"
+#include "sufpg.intfb.h"
 
 !*       1. RESET CONTROL VARIABLES
 !           -----------------------
@@ -71,14 +73,10 @@ IF (LFPCNT) THEN
   LDNOPPFIL=.TRUE.
   CALL SUFPC(CDYFILE)
   CALL SUFPD
-  CALL SUBFPOS
-ENDIF
-
-!*       2. RESET GP BUFFERS DIMENSIONS
-!           ---------------------------
-
-IF(ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF)) THEN
-  CALL DEALLOCATE_GRIDPOINT_BUFFER(GAUXBUF)
+  CALL SUFPG(INBFPRESOL)
+! will work miraculously until input and output geometries differ and
+! output spectral transforms are needed. REK
+  CALL SUBFPOS(NMDLRESOL)
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('PPRESET',1,ZHOOK_HANDLE)

@@ -43,11 +43,10 @@ SUBROUTINE SUCFU(KULOUT)
 !      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
-USE YOMDIM   , ONLY : NFLEVG   ,NIOLEVG 
+USE YOMDIMV  , ONLY : NFLEVG   ,NIOLEVG 
 USE YOMCFU   , ONLY : JPFUST   ,NCFUTS   ,NFRRC    ,NFRCFU   ,TYPE_CFU ,&
  & NTYPCFU  ,NFDCFU   ,LCUMFU   ,LREACFU  ,LSTRD    ,LSTRC    ,&
  & LSTRT    ,LFPLC    ,LFPLCG   ,LFPLCH   ,LFPLS    ,LFPLSG   ,&
@@ -70,9 +69,8 @@ USE PTRGFU   , ONLY : MSTRDU   ,MSTRDV   ,MSTRCU   ,MSTRCV   ,MFDICQ   ,&
  & MFCLN    ,MFEVL    ,MFEVN    ,MFONTE   ,MFCHSP   ,MFEVV    ,&
  & MFLWSP   ,MFTR     ,MRUISL   ,MRUISP   ,MRUISS   ,MNEBCON  ,&
  & MNEBHAU  ,MNEBMOY  ,MNEBBAS  ,MFGEL    ,&
- & MFGELS   ,MFRSOC1  ,MFRTHC1  ,MFDUTP   ,MFRSDNI
-USE YOMCT0   , ONLY : NFPOS
-USE YOMCT0B  , ONLY : LECMWF
+ & MFGELS   ,MFRSOC1  ,MFRTHC1  ,MFDUTP   
+USE YOMCT0   , ONLY : LECMWF    ,NFPOS
 USE YOMSTA   , ONLY : STPRE
 USE YOMAFN   , ONLY : GFP_CBLD ,GFP_CCCC ,GFP_CCHS ,GFP_CWS  ,GFP_CVSS ,&
  & GFP_CCSG ,GFP_CLSG ,GFP_CCSH,GFP_CLSH ,GFP_CCP  ,GFP_CCSF ,&
@@ -102,7 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "seapre.intfb.h"
 #include "sufpcfu.intfb.h"
 
-#include "namcfu.h"
+#include "namcfu.nam.h"
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.

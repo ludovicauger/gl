@@ -105,7 +105,7 @@ REAL(KIND=JPRB) :: ZQMAX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !DIR$ VFUNCTION EXPHF
-#include "fcttre.h"
+#include "fcttre.func.h"
 !----------------------------------------------------------------------
 
 !     1.           DEFINE CONSTANTS

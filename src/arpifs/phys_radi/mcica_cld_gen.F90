@@ -7,6 +7,8 @@ SUBROUTINE MCICA_CLD_GEN &
 ! from Barker, Cole and Raisanen
 
 ! JJMorcrette 20060115  adapted to ECMWF system by 
+! PBechtold+NSemane 13082012 add RG/RD for small planet
+! N. Semane+P.Bechtold 04-10-2012 add RPLRG for small planet
 
 ! --------------------------------------------------------------------
 ! Driver to call stochastic cloud generator and produce subcolumns of
@@ -16,6 +18,8 @@ SUBROUTINE MCICA_CLD_GEN &
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE YOMCST  , ONLY : RG, RD
+USE YOMDYNCORE, ONLY : RPLRG
 
 IMPLICIT NONE
 
@@ -30,9 +34,7 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB), PARAMETER :: &
  & M2KM = 1.0_JPRB/1000.0_JPRB, & ! Convert meters to kilometers
- & CUT  = 0.001_JPRB          , & ! Cutoff for cloud amount    
- & GRAV = 9.80665_JPRB        , & ! Gravitational acceleration,  (M s-2)
- & RGASD = 287.05_JPRB            ! Gas constant for dry air     (J K-1 kg-1)
+ & CUT  = 0.001_JPRB              ! Cutoff for cloud amount    
 
 ! KNX_LOC, LDPPH, LDMAXRAN should be passed in somehow not defined as PARAMETERS
 
@@ -100,7 +102,7 @@ REAL(KIND=JPRB) :: &
 
 REAL(KIND=JPRB) :: &
   & ZPLAY,  & ! Pressure at layer midpoint                     (Pa)
-  & ZROG      ! Dry air gas constant/gravity (RGASD/GRAV)
+  & ZROG      ! Dry air gas constant/gravity (RD/RG)
 
 REAL(KIND=JPRB) :: &
   & ZQI_PROF(KLON,KLEV), & ! Temporary array to convert ice water content     (kg/kg) -> (g/m^3)
@@ -143,7 +145,7 @@ ENDDO
 
 ! Compute the heights of mid-layers
 
-ZROG=RGASD/GRAV    
+ZROG=RD/(RG/RPLRG)
 
 DO JK = 1, KLEV
   DO JL = KIDIA, KFDIA
@@ -159,7 +161,7 @@ DO JK = 1, KLEV
 ! Compute layer height               
     IF (PNUAGE(JL,JK) > CUT) THEN
 ! ZRHO in kg/m^3                  
-      ZRHO            = 1000.0_JPRB * ZPLAY/(RGASD*PT(JL,JK))
+      ZRHO            = 1000.0_JPRB * ZPLAY/(RD*PT(JL,JK))
       ZDMULT(JL,JK)   = ZRHO !/PNUAGE(JL,JK) ! Divide by cloud amount if not provided in-cloud water contents
       ZQI_PROF(JL,JK) = PICEWCIN(JL,JK)*ZDMULT(JL,JK)
       ZQS_PROF(JL,JK) = PSNOWCIN(JL,JK)*ZDMULT(JL,JK)

@@ -21,7 +21,7 @@ subroutine balanced_reduction (pkappa,kmaxit,kmaxevecs)
 !      Outputs: kmaxit      -- the number of iterations actually performed
 !               kmaxevecs   -- the number of eigenpairs actually converged
 
-!      Implicit input:  SCALP from YOMCVA
+!      Implicit input:  SCALP_STRUCT from YOMCVA
 
 !      Implicit output: Balancing vectors are written to svifs and svevo.
 
@@ -44,19 +44,19 @@ subroutine balanced_reduction (pkappa,kmaxit,kmaxevecs)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Hamrud      01-May-2006 Generalized IO scheme
+!        M.Fisher      15-Feb-2013 YSCALPSQRT, YRSCALPSQRT are now in SCALP_STRUCT
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LECMWF, LOPDIS
+USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLCZ   , ONLY : L_SOS, L_EOFS, NRITZREAD, NRITZNUMB, NRITZGBH1, NRITZGBH2
-USE YOMCT0   , ONLY : LOPDIS
-USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI
+USE YOMCT1   , ONLY : N1POS, N1HIS, N1GDI, N1SDI
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
-USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
+USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, TYPE_IOSTREAM, CLOSE_IOSTREAM
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
 
 USE CONTROL_VECTORS
@@ -348,8 +348,8 @@ do jm=iter,1,-1
       YL_ZX(ij)%data = YL_ZX(ij)%data + YL_ZV(jk)%data * z_ev_matrix(jk,jm)
       YL_ZY(ij)%data = YL_ZY(ij)%data + YL_ZZ(jk)%data * z_ev_matrix(jk,jm)
     enddo
-    YL_ZX(ij)%data = YL_ZX(ij)%data * YRSCALPSQRT%data / SQRT(ztheta(ij))
-    YL_ZY(ij)%data = YL_ZY(ij)%data * YRSCALPSQRT%data * SQRT(ztheta(ij))
+    YL_ZX(ij)%data = YL_ZX(ij)%data * SCALP_STRUCT%YRSCALPSQRT%data / SQRT(ztheta(ij))
+    YL_ZY(ij)%data = YL_ZY(ij)%data * SCALP_STRUCT%YRSCALPSQRT%data * SQRT(ztheta(ij))
   endif
 ENDDO
 
@@ -392,8 +392,8 @@ ENDIF
 !--- Test bi-orthogonality
 
 DO j=1,ingood
-  YL_ZY(j)%data = YL_ZY(j)%data * YSCALPSQRT%data
-  YL_ZX(j)%data = YL_ZX(j)%data * YSCALPSQRT%data
+  YL_ZY(j)%data = YL_ZY(j)%data * SCALP_STRUCT%YSCALPSQRT%data
+  YL_ZX(j)%data = YL_ZX(j)%data * SCALP_STRUCT%YSCALPSQRT%data
 ENDDO
   
 write (nulout,*) 'Check bi-orthogonality of internal vectors'
@@ -434,8 +434,8 @@ ENDDO
 !!$!--- re-check bi-orthogonality
 !!$
 !!$DO j=1,ingood
-!!$  YL_ZY(j)%data = YL_ZY(j)%data * YSCALPSQRT%data
-!!$  YL_ZX(j)%data = YL_ZX(j)%data * YSCALPSQRT%data
+!!$  YL_ZY(j)%data = YL_ZY(j)%data * SCALP_STRUCT%YSCALPSQRT%data
+!!$  YL_ZX(j)%data = YL_ZX(j)%data * SCALP_STRUCT%YSCALPSQRT%data
 !!$ENDDO
 !!$  
 !!$write (nulout,*) 'Check bi-orthogonality of written vectors'

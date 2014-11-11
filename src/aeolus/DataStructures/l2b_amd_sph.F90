@@ -41,13 +41,16 @@ module L2B_AMD_SPH
   !  D. Tan     02-Apr-2009 Shift Input_DSD filling from WriteAMDtoBinaryFile
   !  D. Tan     13-May-2009 Update setting of L2B_AMD_SPH%Num_Input_Files and
   !                         L2B_AMD_SPH%Num_Files_Predict_Orbit
+  !  J. de Kloe 23-Mar-2011 phase out DSDs_are_available variable
+  !  J. de Kloe 01-Jun-2011 rename 'value' variable to kvt_value or mph_value
+  !  J. de Kloe 27-Nov-2012 use uppercase KVT tagnames
   !
   !  #] 
   !  #[ Modules used
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: max_str_len, xml_node_type, xml_node_get_string, &
-                        xml_set_fixed_header, check_length_xml_item, &
+                        check_length_xml_item, &
                         check_string_length, xml_tree_set_string_node_value, &
                         xml_add_SPH_item, xml_tree_add_child, &
                         ee_sph_name, ee_vh_name, &
@@ -75,7 +78,6 @@ module L2B_AMD_SPH
                                maxlen_DS_Name, maxlen_DS_Type
 
   USE KVT_module, only: write_kvt_string, write_spare_kvt_string, &
-                        Init_KVT_module, &
                         read_kvt_string, read_spare_kvt_string
  
   ! support modules
@@ -136,7 +138,6 @@ module L2B_AMD_SPH
      character(len=maxlen_IntAus)           :: Num_Input_Files
      character(len=maxlen_IntAus)           :: Num_Files_Predict_Orbit
      ! Spare_3
-     logical :: DSDs_are_available ! set .true. when reading was successfull
      TYPE(DSD_type), pointer :: GeoADS1_DSD
      TYPE(DSD_type), pointer :: GeoADS2_DSD
      TYPE(DSD_type), pointer :: MDS1_DSD
@@ -214,7 +215,6 @@ contains
     ! the Input_DS filenames are examined.  
     !
     ! Spare_3
-    L2B_AMD_SPH%DSDs_are_available = .false.
     nullify(L2B_AMD_SPH%GeoADS1_DSD)
     nullify(L2B_AMD_SPH%GeoADS2_DSD)
     nullify(L2B_AMD_SPH%MDS1_DSD)
@@ -380,8 +380,6 @@ contains
     ! Spare_3
 
     ! the list of 4 DSD's
-    print *,"...%DSDs_are_available            = ",&
-         L2B_AMD_SPH%DSDs_are_available
     print *,"L2B_AMD_SPH%GeoADS1_DSD%..."
     call Print_DSD(L2B_AMD_SPH%GeoADS1_DSD,"...",error_flag)
     if (error_flag .ne. no_error) return
@@ -874,7 +872,7 @@ contains
 
     ! local variables
     character(len=64) :: varname
-    character(len=64) :: value
+    character(len=64) :: kvt_value
     character(len=64) :: phys_unit
     integer           :: max_value_length,begpos,endpos
     integer(IntAl)    :: size_SPH_calc
@@ -896,10 +894,11 @@ contains
     inquire(unit=fileunit,nextrec=begpos)
        
     !SPH_Descriptor
-    varname="Sph_Descriptor"
-    value=L2B_AMD_SPH%SPH_Descriptor
+    varname="SPH_DESCRIPTOR"
+    kvt_value=L2B_AMD_SPH%SPH_Descriptor
     max_value_length=maxlen_SPH_Descriptor
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag,&
                           use_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
 
@@ -909,91 +908,103 @@ contains
     IF (error_flag .ne. no_error) goto 998
 
     !Ref_NWP_Suite
-    varname="Ref_NWP_Suite"
-    value=L2B_AMD_SPH%Ref_NWP_Suite
+    varname="REF_NWP_SUITE"
+    kvt_value=L2B_AMD_SPH%Ref_NWP_Suite
     max_value_length=maxlen_Ref_NWP_Suite
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag,&
                           use_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     !Fcst_Initial_Time
-    varname="Fcst_Initial_Time"
-    value=L2B_AMD_SPH%Fcst_Initial_Time
+    varname="FCST_INITIAL_TIME"
+    kvt_value=L2B_AMD_SPH%Fcst_Initial_Time
     max_value_length=maxlen_DateTime_KVT
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag,&
                           use_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     !Model_Timestep
-    varname="Model_Timestep"
-    value=L2B_AMD_SPH%Model_Timestep
+    varname="MODEL_TIMESTEP"
+    kvt_value=L2B_AMD_SPH%Model_Timestep
     max_value_length=maxlen_IntAl
     phys_unit="s"
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag,&
                           phys_unit=phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
     !Model_Grid_Type
-    varname="Model_Grid_Type"
-    value=L2B_AMD_SPH%Model_Grid_Type
+    varname="MODEL_GRID_TYPE"
+    kvt_value=L2B_AMD_SPH%Model_Grid_Type
     max_value_length=maxlen_Model_Grid_Type
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     !Model_Resol_Par1
-    varname="Model_Resol_Par1"
-    value=L2B_AMD_SPH%Model_Resol_Par1
+    varname="MODEL_RESOL_PAR1"
+    kvt_value=L2B_AMD_SPH%Model_Resol_Par1
     max_value_length=maxlen_IntAs
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     !Model_Resol_Par2
-    varname="Model_Resol_Par2"
-    value=L2B_AMD_SPH%Model_Resol_Par2
+    varname="MODEL_RESOL_PAR2"
+    kvt_value=L2B_AMD_SPH%Model_Resol_Par2
     max_value_length=maxlen_IntAs
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     !Num_of_Model_Layers
-    varname="Num_of_Model_Layers"
-    value=L2B_AMD_SPH%Num_of_Model_Layers
+    varname="NUM_OF_MODEL_LAYERS"
+    kvt_value=L2B_AMD_SPH%Num_of_Model_Layers
     max_value_length=maxlen_IntAus
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     !Num_Records_in_DS1
-    varname="Num_Records_in_DS1"
-    value=L2B_AMD_SPH%Num_Records_in_DS1
+    varname="NUM_RECORDS_IN_DS1"
+    kvt_value=L2B_AMD_SPH%Num_Records_in_DS1
     max_value_length=maxlen_IntAl
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     !Num_Records_in_DS2
-    varname="Num_Records_in_DS2"
-    value=L2B_AMD_SPH%Num_Records_in_DS2
+    varname="NUM_RECORDS_IN_DS2"
+    kvt_value=L2B_AMD_SPH%Num_Records_in_DS2
     max_value_length=maxlen_IntAl
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     !Num_Avail_L1B_Obs
-    varname="Num_Avail_L1B_Obs"
-    value=L2B_AMD_SPH%Num_Avail_L1B_Obs
+    varname="NUM_AVAIL_L1B_OBS"
+    kvt_value=L2B_AMD_SPH%Num_Avail_L1B_Obs
     max_value_length=maxlen_IntAl
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     !Num_Missing_L1B_Obs
-    varname="Num_Missing_L1B_Obs"
-    value=L2B_AMD_SPH%Num_Missing_L1B_Obs
+    varname="NUM_MISSING_L1B_OBS"
+    kvt_value=L2B_AMD_SPH%Num_Missing_L1B_Obs
     max_value_length=maxlen_IntAl
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     !Num_Computed_Locations
-    varname="Num_Computed_Locations"
-    value=L2B_AMD_SPH%Num_Computed_Locations
+    varname="NUM_COMPUTED_LOCATIONS"
+    kvt_value=L2B_AMD_SPH%Num_Computed_Locations
     max_value_length=maxlen_IntAl
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     ! Spare_2: this is a spare value without content
@@ -1002,17 +1013,19 @@ contains
     IF (error_flag .ne. no_error) goto 998
     
     !Num_Input_Files
-    varname="Num_Input_Files"
-    value=L2B_AMD_SPH%Num_Input_Files
+    varname="NUM_INPUT_FILES"
+    kvt_value=L2B_AMD_SPH%Num_Input_Files
     max_value_length=maxlen_IntAus
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     !Num_Files_Predict_Orbit
-    varname="Num_Files_Predict_Orbit"
-    value=L2B_AMD_SPH%Num_Files_Predict_Orbit
+    varname="NUM_FILES_PREDICT_ORBIT"
+    kvt_value=L2B_AMD_SPH%Num_Files_Predict_Orbit
     max_value_length=maxlen_IntAus
-    call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+    call write_kvt_string(fileunit,varname,kvt_value,&
+                          max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     ! Spare_3: this is a spare value without content
@@ -1084,7 +1097,7 @@ contains
 
     ! local variables
     character(len=max_str_len) :: exp_name
-    character(len=max_str_len) :: value
+    character(len=max_str_len) :: kvt_value
     character(len=max_str_len) :: exp_phys_unit
     integer                    :: exp_val_length !, N_Meas_Max
 
@@ -1102,16 +1115,17 @@ contains
 
     ! read the specific product header descriptor
     exp_val_length = len(SPH%Sph_Descriptor)
-    exp_name       = "Sph_Descriptor"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,expect_quotes=.true.)
+    exp_name       = "SPH_DESCRIPTOR"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,expect_quotes=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Sph_Descriptor, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Sph_Descriptor, kvt_value, &
 !         "SPH%Sph_Descriptor",do_CompareOnly, do_Compare)
 
     ! store the result
-    SPH%Sph_Descriptor = value(1:maxlen_SPH_Descriptor)
+    SPH%Sph_Descriptor = kvt_value(1:maxlen_SPH_Descriptor)
 
     ! Spare_1: this is a spare value without content
     exp_val_length = 40
@@ -1120,162 +1134,174 @@ contains
 
     ! read the reference of the NWP suite that produced the met data
     exp_val_length = len(SPH%Ref_NWP_Suite)
-    exp_name       = "Ref_NWP_Suite"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,expect_quotes=.true.)
+    exp_name       = "REF_NWP_SUITE"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,expect_quotes=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Ref_NWP_Suite, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Ref_NWP_Suite, kvt_value, &
 !         "SPH%Ref_NWP_Suite",do_CompareOnly, do_Compare)
 
     ! store the result
-    SPH%Ref_NWP_Suite = value(1:maxlen_Ref_NWP_Suite)
+    SPH%Ref_NWP_Suite = kvt_value(1:maxlen_Ref_NWP_Suite)
 
     ! read the forecast initial date/time
     exp_val_length = len(SPH%Fcst_Initial_Time)
-    exp_name       = "Fcst_Initial_Time"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,expect_quotes=.true.)
+    exp_name       = "FCST_INITIAL_TIME"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,expect_quotes=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Fcst_Initial_Time, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Fcst_Initial_Time, kvt_value, &
 !         "SPH%Fcst_Initial_Time",do_CompareOnly, do_Compare,&
 !         CompareAsDate=.true.)
 
     ! store the result
-    SPH%Fcst_Initial_Time = value(1:maxlen_DateTime_KVT)
+    SPH%Fcst_Initial_Time = kvt_value(1:maxlen_DateTime_KVT)
 
     ! read the model timestep
     exp_val_length = len(SPH%Model_Timestep)
-    exp_name       = "Model_Timestep"
+    exp_name       = "MODEL_TIMESTEP"
     exp_phys_unit  = "s"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
-         expected_phys_unit=exp_phys_unit)
+         expected_phys_unit=exp_phys_unit,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Model_Timestep, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Model_Timestep, kvt_value, &
 !         "SPH%Model_Timestep",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Model_Timestep = value(1:maxlen_IntAl)
+    SPH%Model_Timestep = kvt_value(1:maxlen_IntAl)
 
     ! read the model grid type
     exp_val_length = len(SPH%Model_Grid_Type)
-    exp_name       = "Model_Grid_Type"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length) !,expect_quotes=.true.)
+    exp_name       = "MODEL_GRID_TYPE"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,&
+         case_insensitive_name=.true.) !,expect_quotes=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Model_Grid_Type, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Model_Grid_Type, kvt_value, &
 !         "SPH%Model_Grid_Type",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Model_Grid_Type = value(1:maxlen_Model_Grid_Type)
+    SPH%Model_Grid_Type = kvt_value(1:maxlen_Model_Grid_Type)
 
     ! read the model resolution parameter#1
     exp_val_length = len(SPH%Model_Resol_Par1)
-    exp_name       = "Model_Resol_Par1"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+    exp_name       = "MODEL_RESOL_PAR1"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Model_Resol_Par1, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Model_Resol_Par1, kvt_value, &
 !         "SPH%Model_Resol_Par1",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Model_Resol_Par1 = value(1:maxlen_IntAs)
+    SPH%Model_Resol_Par1 = kvt_value(1:maxlen_IntAs)
 
     ! read the model resolution parameter#2
     exp_val_length = len(SPH%Model_Resol_Par2)
-    exp_name       = "Model_Resol_Par2"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+    exp_name       = "MODEL_RESOL_PAR2"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Model_Resol_Par2, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Model_Resol_Par2, kvt_value, &
 !         "SPH%Model_Resol_Par2",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Model_Resol_Par2 = value(1:maxlen_IntAs)
+    SPH%Model_Resol_Par2 = kvt_value(1:maxlen_IntAs)
 
     ! read the number of model layers
     exp_val_length = len(SPH%Num_of_Model_Layers)
-    exp_name       = "Num_of_Model_Layers"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+    exp_name       = "NUM_OF_MODEL_LAYERS"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Num_of_Model_Layers, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Num_of_Model_Layers, kvt_value, &
 !         "SPH%Num_of_Model_Layers",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_of_Model_Layers = value(1:maxlen_IntAus)
+    SPH%Num_of_Model_Layers = kvt_value(1:maxlen_IntAus)
 
     ! read the number of records in DS#1
     exp_val_length = len(SPH%Num_Records_in_DS1)
-    exp_name       = "Num_Records_in_DS1"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+    exp_name       = "NUM_RECORDS_IN_DS1"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Num_Records_in_DS1, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Num_Records_in_DS1, kvt_value, &
 !         "SPH%Num_Recods_in_DS1",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Records_in_DS1 = value(1:maxlen_IntAl)
+    SPH%Num_Records_in_DS1 = kvt_value(1:maxlen_IntAl)
 
     ! read the number of records in DS#2
     exp_val_length = len(SPH%Num_Records_in_DS2)
-    exp_name       = "Num_Records_in_DS2"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+    exp_name       = "NUM_RECORDS_IN_DS2"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Num_Records_in_DS2, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Num_Records_in_DS2, kvt_value, &
 !         "SPH%Num_Recods_in_DS2",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Records_in_DS2 = value(1:maxlen_IntAl)
+    SPH%Num_Records_in_DS2 = kvt_value(1:maxlen_IntAl)
 
     ! read the number of available L1B observations
     exp_val_length = len(SPH%Num_Avail_L1B_Obs)
-    exp_name       = "Num_Avail_L1B_Obs"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+    exp_name       = "NUM_AVAIL_L1B_OBS"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Num_Avail_L1B_Obs, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Num_Avail_L1B_Obs, kvt_value, &
 !         "SPH%Num_Avail_L1B_Obs",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Avail_L1B_Obs = value(1:maxlen_IntAl)
+    SPH%Num_Avail_L1B_Obs = kvt_value(1:maxlen_IntAl)
 
     ! read the number of missing L1B observations
     exp_val_length = len(SPH%Num_Missing_L1B_Obs)
-    exp_name       = "Num_Missing_L1B_Obs"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+    exp_name       = "NUM_MISSING_L1B_OBS"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Num_Missing_L1B_Obs, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Num_Missing_L1B_Obs, kvt_value, &
 !         "SPH%Num_Missing_L1B_Obs",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Missing_L1B_Obs = value(1:maxlen_IntAl)
+    SPH%Num_Missing_L1B_Obs = kvt_value(1:maxlen_IntAl)
 
     ! read the number of computed locations (from orbit predictions)
     exp_val_length = len(SPH%Num_Computed_Locations)
-    exp_name       = "Num_Computed_Locations"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+    exp_name       = "NUM_COMPUTED_LOCATIONS"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Num_Computed_Locations, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Num_Computed_Locations, kvt_value, &
 !         "SPH%Num_Computed_Locations",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Computed_Locations = value(1:maxlen_IntAl)
+    SPH%Num_Computed_Locations = kvt_value(1:maxlen_IntAl)
 
     ! Spare_2: this is a spare value without content
     exp_val_length = 40
@@ -1284,31 +1310,34 @@ contains
 
     ! read the number of input files (L1B or Predicted Orbit)
     exp_val_length = len(SPH%Num_Input_Files)
-    exp_name       = "Num_Input_Files"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+    exp_name       = "NUM_INPUT_FILES"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Num_Input_Files, value, &
+!    call Fill_or_Compare_MPH_item(SPH%Num_Input_Files, kvt_value, &
 !         "SPH%Num_Input_Files",do_CompareOnly, do_Compare,is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Input_Files = value(1:maxlen_IntAus)
+    SPH%Num_Input_Files = kvt_value(1:maxlen_IntAus)
 
     ! read the number of predicted orbit files
     exp_val_length = len(SPH%Num_Files_Predict_Orbit)
-    exp_name       = "Num_Files_Predict_Orbit"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
+    exp_name       = "NUM_FILES_PREDICT_ORBIT"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.,&
+         case_insensitive_name=.true.)
     IF (error_flag .ne. no_error) return
 
-!    call Fill_or_Compare_MPH_item(SPH%Num_Files_Predict_Orbit, value, &
-!         "SPH%Num_Files_Predict_Orbit",do_CompareOnly, do_Compare,is_numerical=.true.)
+!    call Fill_or_Compare_MPH_item(SPH%Num_Files_Predict_Orbit, kvt_value, &
+!         "SPH%Num_Files_Predict_Orbit",do_CompareOnly, do_Compare,&
+!         is_numerical=.true.)
 
     ! store the result
-    SPH%Num_Files_Predict_Orbit = value(1:maxlen_IntAus)
+    SPH%Num_Files_Predict_Orbit = kvt_value(1:maxlen_IntAus)
 
-    ! Spare_3: this is a spare value without content
+    ! Spare_3: this is a spare kvt_value without content
     exp_val_length = 40
     call read_spare_kvt_string(fileunit,exp_val_length,error_flag)
     IF (error_flag .ne. no_error) return

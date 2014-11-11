@@ -104,8 +104,8 @@ REAL(KIND=JPRB)                 ::   ZQSI,ZQSW,&
 !  EXTERNAL FUNCTIONS:
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 
-#include "fctdoi.h"
-#include "fcttrm.h"
+#include "fctdoi.func.h"
+#include "fcttrm.func.h"
 
 IF (LHOOK) CALL DR_HOOK('HLEVAPPREC',0,ZHOOK_HANDLE)
       

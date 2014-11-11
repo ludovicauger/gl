@@ -65,12 +65,15 @@ SUBROUTINE SUNDDH
 !     18-dec-08: O.Riviere Possibility of having new data flow in Arpege/Aladin also
 !     K. Yessad (Jan 2010): remove useless variables.
 !     JJMorcrette 20100212 PP of CBASE, ODEGL and VISIH
+!     M. Ahlgrimm 31-Oct-2011 Add rain, snow and PEXTRA to DDH output
+!     M. Ahlgrimm 31-Oct-2011 Clear-sky downward radiation at surface
+!     R Engelen 20111024 Clean-up SF6
+!     26-10-11, L. Jones: MACC: Bug fix and removal of duplicate logic.
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR 
 USE YOMLDDH  , ONLY : LSDDH    ,LHDGLB   ,LHDZON   ,LHDDOP   ,&
  & LHDLFA   ,LHDHKS   ,LHDMCI   ,LHDENT   ,&
@@ -104,18 +107,18 @@ USE YOMSDDH  , ONLY : NHDQLNVA ,NHDQLNTD ,NHDQLNFD ,NHDQLNFP ,&
  & NHDQLNTP ,NHDPASVA ,NHDPASTD ,NHDPASFD ,NHDPASFP ,&
  & NHDPASTP ,LHDQLN   ,LHDPAS  
 USE YOEPHY   , ONLY : LAGPHY   ,LEPCLD
-USE YOMCT0   , ONLY : LNHDYN
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LNHDYN   ,LECMWF
 USE YOMDYNA  , ONLY : LNHX
-USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES
-USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
+USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES,   NVEXTR
+USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD, YSD_VF
 USE YOMPHY   , ONLY : LCONDWT ,LPROCLD  ,NPHY ,JPHYARO,JPHYMF,& 
  & L3MT, LSTRAPRO, NDPSFI
-USE YOM_YGFL , ONLY : NGFL_EXT, LCO2SFC, NGHG, NTRAC, NACTAERO,LCH4SFC,YCH4S, &
- & LGRGSFC,NGRG,LFIRE, YGFL,YQ
+USE YOM_YGFL , ONLY : NGHG, NTRAC, NACTAERO, YCH4S, NGRG, YGFL, YQ
 USE YOMARPHY , ONLY : LMPA, LBUFLUX
-USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFTHER
-USE DDH_MIX,ONLY:SUDDHFLEX
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NFTHER
+USE DDH_MIX  , ONLY : SUDDHFLEX
 USE YOMMP    , ONLY : NSPEC2VDDH,NSPEC2V  ,NSPEC2VF
 
 !     ------------------------------------------------------------------
@@ -133,7 +136,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "sucddh.intfb.h"
 
-#include "namddh.h"
+#include "namddh.nam.h"
 
 !     ------------------------------------------------------------------
 
@@ -293,13 +296,14 @@ IF(LHDHKS) THEN
         ENDIF
         NHDQLNTP= 0  ! number of physical tendencies
       ELSE
-        NHDQLNVA=2
-        NHDQLNTD=2
-        NHDQLNFD=2
+        NHDQLNVA=4  ! total number of variables for water
+        NHDQLNTD=4 !number of dynamical tendendies for water
+        NHDQLNFD=4 !number of dynamical fluxes for water
+
         IF (LCONDWT.AND.LPROCLD) THEN
           NHDQLNFP=14
         ELSE
-          NHDQLNFP=10
+          NHDQLNFP=14
         ENDIF
         NHDQLNTP=0
       ENDIF
@@ -324,10 +328,15 @@ IF(LHDHKS) THEN
   ENDIF
 ENDIF
 
-IF(LHDHKS.AND..NOT.LHDQLN.AND.NGFL_EXT >= 1) THEN
+!IF(LHDHKS.AND..NOT.LHDQLN.AND.NGFL_EXT >= 1) THEN
+!switch on option for passive extra variables - M. Ahlgrimm
+IF(LHDHKS.AND.NVEXTR >= 1) THEN
+
 !        DIAGNOSTIC DES VARIABLES PASSIVES (extra-GFL).
   LHDPAS=.TRUE.
-  NHDPASVA=NGFL_EXT
+!original
+!  NHDPASVA=NGFL_EXT
+  NHDPASVA=NVEXTR
   NHDPASTD=0
   NHDPASFD=0
   NHDPASFP=0
@@ -419,16 +428,7 @@ IF (LECMWF) THEN
 !      number of free-style variables
 ! GHG fields included in DDH if present (if NGHG/=0)
 
-  NDHVFS = 17 + NGHG + NACTAERO + NTRAC + NGRG
-! SF6 included in flexible tracers
-! SF6 included in DDH if present 
-! All Tracers included
-!  DO JTRAC=1,NTRAC
-!    IF(YTRAC(JTRAC)%IGRBCODE==210182) THEN
-!      NDHVFS=NDHVFS+1
-!      EXIT
-!    ENDIF
-!  ENDDO
+  NDHVFS = 24 + NGHG + NACTAERO + NTRAC + NGRG
 
   IF(YCH4S%LACTIVE)THEN
     NDHVFS=NDHVFS+1
@@ -477,23 +477,25 @@ IF (LECMWF) THEN
 !-- add FDIR and CDIR
 !  NDHFFS = 28
 !-- add CBASE, ODEGL and VISIH
-   NDHFFS = 31
-
+!   NDHFFS = 31
+!-- add surface downward clear-sky LW and SW
+   NDHFFS = 29
 !  add NACTAERO*7 flux variables to get DDH of aerosol physics
   IF (NACTAERO > 0) NDHFFS = NDHFFS + NACTAERO * 7
-!    add 3 CO2 surface flux variables when LCO2SFC = .T and
-!     1 CO2 fire flux if LFIRE is .T as well
-!        2 CH4 surface flux variables when LCH4SFC true
-  IF(LCO2SFC) NDHFFS = NDHFFS + 3_JPIM
-  IF(LCO2SFC .AND. LFIRE) NDHFFS = NDHFFS + 1_JPIM
-  IF(LCH4SFC) NDHFFS = NDHFFS + 1_JPIM
-  IF(LCH4SFC .AND. LFIRE) NDHFFS = NDHFFS + 1_JPIM
-!    add SF6 surface flux if present
-!  IF(ANY(YTRAC(:)%IGRBCODE==210182)) NDHFFS = NDHFFS + 1_JPIM
-  IF(NTRAC > 0 ) NDHFFS = NDHFFS + NTRAC 
 
-!    add GRG surface flux variables when LGRGSFC = .T
-  IF(LGRGSFC) NDHFFS = NDHFFS + NGRG 
+  IF (YSD_VF%YCO2O%LSET) NDHFFS = NDHFFS + 1
+  IF (YSD_VF%YCO2B%LSET) NDHFFS = NDHFFS + 1
+  IF (YSD_VF%YCO2A%LSET) NDHFFS = NDHFFS + 1
+  IF (YSD_VF%YCO2F%LSET) NDHFFS = NDHFFS + 1
+  IF (YSD_VF%YCH4AG%LSET) NDHFFS = NDHFFS + 1
+  IF (YSD_VF%YCH4F%LSET) NDHFFS = NDHFFS + 1
+  DO JJ=1,NTRAC
+    IF (YSD_VF%YTRACFLX(JJ)%LSET) NDHFFS = NDHFFS + 1
+  ENDDO
+  DO JJ=1,NGRG
+    IF (YSD_VF%YGRGFLX(JJ)%LSET) NDHFFS = NDHFFS + 1
+  ENDDO
+
 ELSE
 
   NDHFSP = 17
@@ -678,15 +680,17 @@ IF (LSDDH .AND. NPHY==JPHYARO) THEN
   LFLEXDIA=.TRUE.
   NDHCV=180 ! hopefully it is enough 
   NDHCVSU=NDHCV
+  NDHCVSUN= NDHCVSU
 ENDIF
 
 IF (LSDDH .AND. NPHY==JPHYMF .AND. LFLEXDIA) THEN
   !
   ! NDHCV IS THE NUMBER OF INITIAL VARIABLES + NUMBER OF TENDENCIES/FLUXES.
   ! NDHVV IS THE NUMBER OF FINAL   VARIABLES.
-  NDHCV=MAX(NDHCV,200)
-  NDHVV=MAX(NDHVV,30)
+  NDHCV=MAX(NDHCV,600)
+  NDHVV=MAX(NDHVV,60)
   NDHCVSU=NDHCV
+  NDHCVSUN= NDHCVSU
   WRITE (NULOUT,*) ' DDH FORCE DIMENSIONNING IN CASE LFLEXDIA=T : NDHCV=',NDHCV
   WRITE (NULOUT,*) '                                              NDHVV=',NDHVV
 ENDIF

@@ -51,27 +51,32 @@ SUBROUTINE ELSWA3
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 07-07-04 : R. Radu : optional spectral coupling
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      K. Yessad (May 2012): externalisation of coupling.
+!      A.bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                            and renamed namelists and functions
+!      B. Bochenek (Oct 2013): cubic LBC interpolation
 !     ------------------------------------------------------------------ 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NGPBLKS  ,NSPEC2   ,NS3D     ,NFD2D    &
-  &,NFLEVL  ,NPROMA
-USE YOMGEM  , ONLY  : NGPTOT
-USE YOMSPBD  , ONLY : LSPBDC   ,SPA3CPL  ,SPA3BD   ,SPA2CPL  ,SPA2BD
-USE YOMCT0   , ONLY : NCONF
+USE YOMDIM   , ONLY : NGPBLKS  ,NSPEC2 
+USE YOMDIMF  , ONLY : NS3D     ,NFD2D
+USE YOMDIMV  , ONLY : NFLEVG   ,NFLEVL
+USE YOMCT0   , ONLY : NCONF    ,NSTOP
+USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : NRUBC
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMGFL   , ONLY : GFL
 USE YOMGMV   , ONLY : GMV      ,GMVS
-USE ELBC0A_MOD,ONLY : LQCPL    ,LTENC    ,LALLTC   ,LRDLSG   ,LESPCPL  ,LSPTENC
+USE ELBC0A_MOD,ONLY : LQCPL    ,LCCPL    ,LTENC    ,LALLTC   ,LRDLSG   ,&
+ & LESPCPL  ,LSPTENC
 USE ELBC0B_MOD,ONLY : NEFRCL   ,NDIMCPL  ,NEDLST   ,NIND_LIST,NIND_LEN ,&
- & YYTGMVCPL,MGMV0    ,YYTGMVSCPL,MGMVS0   ,GMVCPL   ,GMVSCPL  ,GFLCPL   ,&
- & GMVSTENC ,GT3SPBUF, GMVUCPL, GMVSUCPL, LUNBC
-USE ELBC3_MOD, ONLY : NDD01    ,LESWLS
+ & YYTGMVCPL,MGMV0    ,YYTGMVSCPL,MGMVS0   ,GMVCPL   ,GMVSCPL  ,GFLCPL ,&
+ & GMVSTENC ,GT3SPBUF
+USE ELBC3_MOD, ONLY : NDD01
 
 !     ------------------------------------------------------------------
 
@@ -92,11 +97,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "epak3w.h"
+#include "epak3wsp.h"
+
 #include "abor1.intfb.h"
-#include "epak3w.intfb.h"
 #include "erdlsgrad.intfb.h"
 #include "etransinvh.intfb.h"
-#include "epak3wsp.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSWA3',0,ZHOOK_HANDLE)
@@ -198,14 +204,9 @@ DO JGPBLKS=1,NGPBLKS
 ENDDO ! JGPBLKS
 
 ! ky: externalisable part of coupling.
-  CALL EPAK3W(NEDLST,NFLEVG,YYTGMVCPL%NDIMT,YYTGMVSCPL%NDIMT,NDIMCPL,&
-   & NDD01,NEFRCL,LESWLS,LQCPL,LTENC,LALLTC,&
-   & ZGT3GMV,ZGT3GMVS,ZGT3GFL,GMVCPL,GMVSCPL,GFLCPL)
-IF(LUNBC) THEN
-  CALL EPAK3W(NGPTOT,NFLEVG,YYTGMVCPL%NDIMT,YYTGMVSCPL%NDIMT,0,&
-   & NDD01,NEFRCL,LESWLS,LQCPL,LTENC,LALLTC,&
-   & ZGT4GMV,ZGT4GMVS,ZGT3GFL,GMVUCPL,GMVSUCPL,GFLCPL)
-ENDIF
+CALL EPAK3W(NEDLST,NFLEVG,YYTGMVCPL%NDIMT,YYTGMVSCPL%NDIMT,NDIMCPL,&
+ & NDD01,NEFRCL,NSTEP,NSTOP,LQCPL,LCCPL,LTENC,LALLTC,&
+ & ZGT3GMV,ZGT3GMVS,ZGT3GFL,GMVCPL,GMVSCPL,GFLCPL)
 
 ! Fill GMVSTENC with GMVSCPL (both arrays must have the same dimensions in this case).
   IF (LTENC) GMVSTENC(:,:,:)=GMVSCPL(:,:,:)
@@ -228,7 +229,7 @@ IF (LESPCPL) THEN
   ENDDO
 
   ! ky: externalisable part of spectral nudging.
-  CALL EPAK3WSP(NSPEC2,IFLD,LESWLS,LSPTENC,ZSP3,GT3SPBUF)
+  CALL EPAK3WSP(NSPEC2,IFLD,LSPTENC,ZSP3,GT3SPBUF)
 
   DEALLOCATE(ZSP3)
 ENDIF

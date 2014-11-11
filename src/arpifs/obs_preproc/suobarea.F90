@@ -1,4 +1,4 @@
-SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT)
+SUBROUTINE SUOBAREA(KTSLOTNO)
 
 !**** *SUOBAREA* - Set up group id (areatype) and satellite names for ODB
 
@@ -21,57 +21,53 @@ SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT)
 
 !     Modifications
 !     -------------
-!      M.Hamrud    01-Oct-2003 CY28 Cleaning
-!      N.Bormann   041223 : Area based on LIMBGRP for LIMB obs (prev. RARAD)
-!      S.Saarinen    09-Feb-2005 CY30 Cleaning & obtain "satellite" names
-!      A.Dethof    03-Feb-2006 Check retrieval type for ozone information
+!     M.Hamrud    01-Oct-2003 CY28 Cleaning
+!     N.Bormann   041223 : Area based on LIMBGRP for LIMB obs (prev. RARAD)
+!        S.Saarinen    09-Feb-2005 CY30 Cleaning & obtain "satellite" names
+!     A.Dethof    03-Feb-2006 Check retrieval type for ozone information
 !                             (contains averaging kernel info) to sort data
 !                             into sets with and without AK information
-!      D.Tan         24-Jun-2005 Recognize Aeolus within PILOT
-!      A.Fouilloux  30-Mar-2010 changed MDB_IDENT_AT_HDR by MDB_SATID_AT_SAT
+!        D.Tan         24-Jun-2005 Recognize Aeolus within PILOT
+!        A.Fouilloux  30-Mar-2010 changed MDB_IDENT_AT_HDR by MDB_SATID_AT_SAT
+!        M.Rennie     06-Jun-2011 Remove test on Aeolus
+!        A.Geer       05-Jan-2012 Add NALLSKY which acts like NSATEM & shares satgrp_table
 !      C.Payan     24-Sep-2012 Backphasing dig_CY38R1_test_ascatb on 38t1_bf
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMTVRAD , ONLY : NSATGRP  ,SATGRP_TABLE   ,NSATOBGRP  ,SATOBGRP_TABLE
+USE YOMSATS  , ONLY : NSATGRP, SATGRP_TABLE, NSATOBGRP, SATOBGRP_TABLE
 USE YOMLIMB  , ONLY : NLIMBGRP ,Y_LIMBGRP_TABLE
 USE YOMDB
-USE YOMDIMO  , ONLY : NOBTOT
-USE YOMLUN   , ONLY : NULERR   ,NULOUT
-USE YOMCOCTP , ONLY : NSATEM   ,NSATOB  ,CCMOCTP, NPILOT   ,NDWLPCD ,NSTRESAT
-USE YOMCOSJO , ONLY : JOT
+!USE YOMDIMO  , ONLY : NOBTOT
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCOCTP , ONLY : NSTRESAT
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KTSLOTNO
-INTEGER(KIND=JPIM),INTENT(IN) :: KOBTOT 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ICDTYP,ISATID,ISENSOR,ICOUNT,JJ,IRETR
+INTEGER(KIND=JPIM) :: ICDTYP,ISATID,ISENSOR,ICOUNT,IRETR
 INTEGER(KIND=JPIM) :: IOBTYP
-INTEGER(KIND=JPIM) :: IRET,IRET_SAT,IRET_SATOB,INFO(0),IOBTOT,JGRP,JOBS,IMETHOD
+INTEGER(KIND=JPIM) :: IRET,IRET_SAT,IRET_SATOB,INFO(0),JGRP,JOBS,IMETHOD
 INTEGER(KIND=JPIM) :: IRET_LIMB
 INTEGER(KIND=JPIM) :: IRET_SCATT, IREPORTYPE
 INTEGER(KIND=JPIM), ALLOCATABLE :: IAREA(:)
 
-CHARACTER(LEN=8) :: CLtmp
 REAL(KIND=JPRB) :: ZINFO(0)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 
@@ -84,12 +80,6 @@ IF (LHOOK) CALL DR_HOOK('SUOBAREA',0,ZHOOK_HANDLE)
 !*       1. INITIALIZE
 !*          ----------
 
-IF (KTSLOTNO >= 1) THEN
-  IOBTOT = KOBTOT
-ELSE
-  IOBTOT = NOBTOT
-ENDIF
-
 !     -------------------------------------------------------------
 !*       2. GET NON-SATELLITE DATA
 !*          ----------------------
@@ -101,27 +91,13 @@ CALL GSTATS(1799,1)
 WRITE(NULOUT,*) ' SUOBAREA: KTSLOTNO, IRET=', KTSLOTNO, IRET
 
 !*          2.1   Fix group id to 1 (to be used by ecset.F90 for instance)
-!                 except for Aeolus (DWL) within PILOT - set group id to 2
 
 DO JOBS = 1,IRET
   ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = 1
 
   IOBTYP = ROBSU(JOBS,MDBOTP)
   ICDTYP = ROBSU(JOBS,MDB_CODETYPE_AT_HDR)
-  IF( IOBTYP == NPILOT .AND. ICDTYP == NDWLPCD ) THEN
-     ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = 2
-  ENDIF
-ENDDO
 
-!*          2.2   Obtain "SATellite NAMEs" (satname[1:4]@hdr) ; see also sualcos.F90
-
-DO JOBS = 1,IRET
-  ICDTYP = ROBSU(JOBS,MDB_CODETYPE_AT_HDR)
-  DO JJ=1,SIZE(MDB_REPORT_DESCRIPTION_AT_HDR)
-    CLtmp = CCMOCTP(ICDTYP)((JJ-1)*8+1:JJ*8)
-    ROBSU(JOBS,MDB_REPORT_DESCRIPTION_AT_HDR(JJ)) = &
-   & transfer(CLtmp, ROBSU(JOBS,MDB_REPORT_DESCRIPTION_AT_HDR(JJ)))
-  ENDDO
 ENDDO
 
 !*          2.3   Store in ODB
@@ -129,7 +105,7 @@ ENDDO
 CALL PUTDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO, 0)
 
 !     -------------------------------------------------------------
-!*       3. GET SATELLITE DATA - All are NSATEM
+!*       3. GET SATELLITE DATA - All are NSATEM or NALLSKY
 !*          -----------------------------------
 
 IRET_SAT = 0
@@ -140,7 +116,8 @@ WRITE(NULOUT,*) ' SUOBAREA_SAT: KTSLOTNO, IRET=', KTSLOTNO, IRET_SAT
 !*       4. Loop CMA observation array
 !           --------------------------
 
-!*          4.1   For SATEM data we pick up the 'Sat data group number'.
+!*          4.1   We pick up the 'Sat data group number'. The satgrp_table
+!*                is shared by both SATEM and ALLSKY data.
 
 ICOUNT = 0
 DO JGRP=1,NSATGRP
@@ -163,13 +140,6 @@ DO JGRP=1,NSATGRP
 
 !-- Assign group id (to be used by ecset.F90 for instance)
     ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = JGRP
-
-!-- Assign also "SATellite NAMEs" (report_description[1:4]@hdr) ; see also surad.F90
-    DO JJ=1,SIZE(MDB_REPORT_DESCRIPTION_AT_HDR)
-      CLtmp = JOT(NSATEM)%jost(JGRP)%sname((JJ-1)*8+1:JJ*8)
-      ROBSU(JOBS,MDB_REPORT_DESCRIPTION_AT_HDR(JJ)) = &
-       & transfer(CLtmp, ROBSU(JOBS,MDB_REPORT_DESCRIPTION_AT_HDR(JJ)))
-    ENDDO
 
 !-- This many found so far
     ICOUNT = ICOUNT + 1
@@ -210,13 +180,6 @@ DO JGRP=1,NSATOBGRP
 
 !-- Assign group id (to be used by ecset.F90 for instance)
     ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = JGRP
-
-!-- Assign also "SATellite NAMEs" (report_description[1:4]@hdr) ; see also suamv.F90
-    DO JJ=1,SIZE(MDB_REPORT_DESCRIPTION_AT_HDR)
-      CLtmp = JOT(NSATOB)%jost(JGRP)%sname((JJ-1)*8+1:JJ*8)
-      ROBSU(JOBS,MDB_REPORT_DESCRIPTION_AT_HDR(JJ)) = &
-       & transfer(CLtmp, ROBSU(JOBS,MDB_REPORT_DESCRIPTION_AT_HDR(JJ)))
-    ENDDO
 
 !-- This many found so far
     ICOUNT = ICOUNT + 1
@@ -293,13 +256,6 @@ CALL GETDB('SUOBAREA_SCATT', 0, IRET_SCATT, INFO, 0, ZINFO, 0,&
 CALL GSTATS(1799,1)
 WRITE(NULOUT,*) ' SUOBAREA_SCATT: ',IRET_SCATT
 
-IF (IRET+IRET_SAT+IRET_SATOB+IRET_LIMB+IRET_SCATT /= IOBTOT) THEN
-  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
-  WRITE(NULERR,*)'Expecting IOBTOT=',IOBTOT,&
-   & ' but got =',IRET,IRET_SAT,IRET_SATOB,IRET_LIMB, IRET_SCATT 
-  CALL ABORTDB('SUOBAREA','INCONSISTENCIES FROM GETDB',&
-   &   IRET+IRET_SAT+IRET_SATOB+IRET_LIMB+IRET_SCATT)
-ENDIF
 
 !*       9. Loop CMA observation array
 !           --------------------------
@@ -334,4 +290,7 @@ CALL PUTDB('SUOBAREA_SCATT', 0, IRET_SCATT, INFO, 0, ZINFO, 0)
 CALL GSTATS(1799,1)
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUOBAREA',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE SUOBAREA

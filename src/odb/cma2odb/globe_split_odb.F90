@@ -37,9 +37,7 @@ REAL(KIND=JPRB),    intent(inout) :: box_weight(vnprocA, vnprocB)
 
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "merge_clusters_odb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: total_number_of_obs_per_box(vnprocA, vnprocB)
 REAL(KIND=JPRB)    :: total_box_weight(vnprocA, vnprocB)
@@ -101,7 +99,7 @@ if (CLUSTER_CHECK) LLrememba = .FALSE.
 if (LLrememba .and. tslot == 1) LLrememba = .FALSE.
 if (LLrememba .and. sum(number_of_obs_per_box) == 0) LLrememba = .FALSE.
 
-if (myproc == 1) then
+if (myproc == 1.and.LDprint_obs_distribution_info) then
   write(log_io,'(1x,a,3i6)')&
     &'GLOBE_SPLIT_ODB: Geographical sorting: vnprocA & vnprocB, wt-method = ',&
     &vnprocA, vnprocB, kwtmethod
@@ -154,7 +152,7 @@ box_weight(:,:)  = 0
 nobsA = number_of_obs
 wtotalA = sum(obs(1:nobsA, jp_key_wt))
 
-if (myproc == 1) &
+if (myproc == 1.and.LDprint_obs_distribution_info) &
   &write(log_io,'(1x,a,f15.2)')'             Total weight (wtotalA) = ',wtotalA
 
 
@@ -408,7 +406,7 @@ endif
 
 
 if (number_of_obs > 1 .and. LWTREMAP .and. .not.(COLLECT_NODE > 0)) then
-  if (myproc == 1) write(log_io,*)'GLOBE_SPLIT_ODB: Re-mapping observations ...'
+  if (myproc == 1.and.LDprint_obs_distribution_info) write(log_io,*)'GLOBE_SPLIT_ODB: Re-mapping observations ...'
 
   allocate(obstmp(number_of_obs,3))
 
@@ -466,7 +464,7 @@ if (nobs /= number_of_obs) then
   write(log_io,*)'    Splitting gives =',nobs
   call abor1(' Error in GLOBE_SPLIT_ODB: Some obs. are missing')
 else
-  if (myproc == 1) then
+  if (myproc == 1.and.LDprint_obs_distribution_info) then
     write(log_io,*)'*** Obs. distribution info ***'
     total_number_of_obs_per_box(:,:) = total_number_of_obs_per_box(:,:) + number_of_obs_per_box(:,:)
     total_box_weight(:,:) = total_box_weight(:,:) + box_weight(:,:)

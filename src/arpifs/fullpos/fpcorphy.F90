@@ -1,5 +1,5 @@
 SUBROUTINE FPCORPHY(KBLOC,KST,KEND,KFPROMA,KFIELDS,PROW,KAUX,PAUX,KCLI,PCLI,&
- & LDUSE)  
+ & LDUSE,LDALT)  
 
 !**** *FPCORPHY*  - FULL-POS corrector on physical fields after
 !                   horizontal interpolations
@@ -28,6 +28,7 @@ SUBROUTINE FPCORPHY(KBLOC,KST,KEND,KFPROMA,KFIELDS,PROW,KAUX,PAUX,KCLI,PCLI,&
 !         KCLI   : number of fields in climatology row
 !         PCLI   : climatology fields row
 !         LDUSE  : .TRUE. to use the auxilary buffer
+!         LDALT  : force or not altitude correction
 
 !        OUTPUT:
 !         PROW  : output row for physics
@@ -69,6 +70,9 @@ SUBROUTINE FPCORPHY(KBLOC,KST,KEND,KFPROMA,KFIELDS,PROW,KAUX,PAUX,KCLI,PCLI,&
 !                    been called in the setup
 !      K. Yessad (Oct 2011): encapsulated FPLAKE.
 !    T. Aspelien : 11-04-11 Using option 7 if LCRITSNOWTEMP=.false.
+!      R. El khatib 26-Sep-2012 optional argument LDALT
+!      F. Bouyssel (Dec 2012): Fix for IANO=0 on surface temperature.
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -124,8 +128,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAUX(KFPROMA,KAUX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLI(KFPROMA,KCLI) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLI(KFPROMA,0:KCLI) 
 LOGICAL           ,INTENT(IN)    :: LDUSE 
+LOGICAL           ,INTENT(IN), OPTIONAL    :: LDALT
 
 !     ------------------------------------------------------------------
 
@@ -186,9 +191,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"
@@ -620,22 +623,26 @@ ENDIF
 
 !     3.3 Altitude correction for interpolated fields
 
-LLALT=.TRUE.
-IF (ICFIS > 0) THEN
-  ZDTSGDZ=RDTDZ1/RG
-  IF (LDUSE.AND.IXFIS > 0) THEN
-    DO JI=KST,KEND
-      ZALT(JI)=ZDTSGDZ*(PCLI(JI,ICFIS)-PROW(JI,IXFIS))
-    ENDDO
-  ELSEIF (IAFIS > 0) THEN
-    DO JI=KST,KEND
-      ZALT(JI)=ZDTSGDZ*(PCLI(JI,ICFIS)-PROW(JI,IAFIS))
-    ENDDO
+IF (PRESENT(LDALT)) THEN
+  LLALT=LDALT
+ELSE
+  LLALT=.TRUE.
+  IF (ICFIS > 0) THEN
+    ZDTSGDZ=RDTDZ1/RG
+    IF (LDUSE.AND.IXFIS > 0) THEN
+      DO JI=KST,KEND
+        ZALT(JI)=ZDTSGDZ*(PCLI(JI,ICFIS)-PAUX(JI,IXFIS))
+      ENDDO
+    ELSEIF (IAFIS > 0) THEN
+      DO JI=KST,KEND
+        ZALT(JI)=ZDTSGDZ*(PCLI(JI,ICFIS)-PROW(JI,IAFIS))
+      ENDDO
+    ELSE
+      LLALT=.FALSE.
+    ENDIF
   ELSE
     LLALT=.FALSE.
   ENDIF
-ELSE
-  LLALT=.FALSE.
 ENDIF
 
 !     3.4 SST (for the time being : it is an "interpolated" SST)
@@ -662,7 +669,7 @@ IF (LL.AND..NOT.LLDONE) THEN
         IF (LLALT) THEN
           ZTMP(KST:KEND)=ZTMP(KST:KEND)+ZALT(KST:KEND)
         ELSE
-          CALL ABOR1('FPCORPHY : CAN T FIND ALTITUDE CORRECTION')
+          IF (.NOT.PRESENT(LDALT)) CALL ABOR1('FPCORPHY : CAN T FIND ALTITUDE CORRECTION')
         ENDIF
       ENDIF
     ENDIF
@@ -725,13 +732,13 @@ ELSE
 ENDIF
 IF (LL.AND..NOT.LLDONE) THEN
   IF ((.NOT.LFPOSHOR) .OR. IANO == 0 .OR. NFPCLI <= 1) THEN
-    IF (NFPCLI == 1) THEN
+    IF (IANO == 0 .OR. NFPCLI == 1) THEN
 !     Don't do altitude correction if ECMWF
       IF (LMPHYS) THEN
         IF (LLALT) THEN
           ZTMP(KST:KEND)=ZTMP(KST:KEND)+ZALT(KST:KEND)
         ELSE
-          CALL ABOR1('FPCORPHY : CAN T FIND ALTITUDE CORRECTION')
+          IF (.NOT.PRESENT(LDALT)) CALL ABOR1('FPCORPHY : CAN T FIND ALTITUDE CORRECTION')
         ENDIF
       ENDIF
     ENDIF

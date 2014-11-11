@@ -26,38 +26,45 @@ SUBROUTINE CAIN(YDVAZX)
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        L.Isaksen     05-Sep-2005 Adapt for grid point q
 !        A.Dethof      23-Jan-2007 Add GEMS GRG fields    
+!        M.Fisher      15-Feb-2013 SCALP_STRUCT and CVA_DATA
 !     ------------------------------------------------------------------
 
-USE PARKIND1, ONLY: JPIM, JPRB
-USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMDIM  , ONLY: NS3D, NS2D, NFLEVL, NSPEC2, NPROMA
-USE YOMCT0  , ONLY: NCONF, LELAM
-USE YOMMP   , ONLY: NPSP, NBSETLEV
-USE YOMSP   , ONLY: SPA3, SPA2, SPA1
-USE YOMGFL  , ONLY: GFL
-USE YOM_YGFL, ONLY: YQ, YO3, YGHG, NGHG, YGRG, NGRG
-USE YOMTVRAD, ONLY: TOVSCVX,NVATOVLEN
-USE YOMDIMO , ONLY: NOBNTV
-USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV, YSCALP
-USE YOMVAR  , ONLY: LVARBC
-USE VARBC_SETUP, ONLY: YVARBC, NOBGROUP, NOBPARAM
-USE YOMMODEL_ERROR, ONLY: NDIM_MODERR, SPMODERR, GPMODERR, SPCTLMODERR, SPGPMODERR
-USE YOMJG, ONLY: JB_STRUCT ! WJBCONF%LJBWAVELET
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NSPEC2, NPROMA
+USE YOMDIMV  , ONLY : NFLEVL
+USE YOMDIMF  , ONLY : NS3D, NS2D
+USE YOMCT0   , ONLY : LR2D, NCONF, LELAM
+USE YOMMP    , ONLY : NPSP, NBSETLEV
+USE YOMSP    , ONLY : SPA3, SPA2, SPA1
+USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YQ, YO3, YGHG, NGHG, YGRG, NGRG
+USE YOMSATS  , ONLY : TOVSCVX, NVATOVLEN
+USE YOMDIMO  , ONLY : NOBNTV
+USE YOMCVA   , ONLY : CVA_DATA, SCALP_STRUCT
+USE YOMVAR   , ONLY : LVARBC
+USE YOMTS    , ONLY : TSCVX
+USE YOMMODERR, ONLY : NDIM_MODERR, SPMODERR, GPMODERR, SPCTLMODERR, SPGPMODERR
+USE YOMJG    , ONLY : JB_STRUCT
+USE VARBC_SETUP, ONLY : YVARBC, NOBGROUP, NOBPARAM
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
-USE YOMTS, ONLY : TSCVX
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend, il, jj, jghg, jgrg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 
-INTERFACE
+!     ------------------------------------------------------------------
+
 #include "inv_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "spec2grid.intfb.h"
@@ -66,14 +73,16 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAIN',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 CALL GSTATS(1838,0)
 
 IF (JB_STRUCT%WJBCONF%LJBWAVELET) CALL ABOR1 ('CAIN CANNOT BE USED WITH WAVELET JB')
 
-!     2.1   ADJOINT OF CAINAD IF SCALP=0.
+!     2.1   ADJOINT OF CAINAD IF SCALP_STRUCT%SCALP=0.
 !           -----------------------------
 IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
-  WHERE (YSCALP%data==0.0_JPRB) YDVAZX%data=0.0_JPRB
+  WHERE (SCALP_STRUCT%YSCALP%data==0.0_JPRB) YDVAZX%data=0.0_JPRB
 ENDIF
 
 ! Initial condition
@@ -81,32 +90,32 @@ ENDIF
 IF (YDVAZX%linitcv) THEN
   ii=0
   IF (NPSP==1) THEN
-    DO jf=1,NVA2D
+    DO jf=1,CVA_DATA%NVA2D
       DO js=1,NSPEC2
         ii=ii+1
-        SPA2(js,jf)=YDVAZX%initcv(ii)
+        SPA2(js,jf)=YDVAZX%initcv%data(ii)
       ENDDO
     ENDDO
   ENDIF
-  IF (NS3D > NVA3D) THEN
-    CALL ABOR1('CAIN: UNEXPECTED INCONSITENCY NS3D > NVA3D ')
+  IF (NS3D > CVA_DATA%NVA3D) THEN
+    CALL ABOR1('CAIN: UNEXPECTED INCONSITENCY NS3D > CVA_DATA%NVA3D ')
   ENDIF
   DO jf=1,NS3D
     DO js=1,NSPEC2
       DO jl=1,NFLEVL
         ii=ii+1
-        SPA3(jl,js,jf)=YDVAZX%initcv(ii)
+        SPA3(jl,js,jf)=YDVAZX%initcv%data(ii)
       ENDDO
     ENDDO
   ENDDO
 ! Transform spectral control vector fields to grid point model state fields where required
-  IF (NS3D < NVA3D) THEN
+  IF (NS3D < CVA_DATA%NVA3D) THEN
     ALLOCATE(ZSP(NFLEVL,NSPEC2))
     IF (YQ%LGP) THEN
       DO js=1,NSPEC2
         DO jl=1,NFLEVL
           ii=ii+1
-          ZSP(jl,js)=YDVAZX%initcv(ii)
+          ZSP(jl,js)=YDVAZX%initcv%data(ii)
         ENDDO
       ENDDO
       CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
@@ -116,7 +125,7 @@ IF (YDVAZX%linitcv) THEN
       DO js=1,NSPEC2
         DO jl=1,NFLEVL
           ii=ii+1
-          ZSP(jl,js)=YDVAZX%initcv(ii)
+          ZSP(jl,js)=YDVAZX%initcv%data(ii)
         ENDDO
       ENDDO
       CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
@@ -127,7 +136,7 @@ IF (YDVAZX%linitcv) THEN
         DO js=1,NSPEC2
           DO jl=1,NFLEVL
             ii=ii+1
-            ZSP(jl,js)=YDVAZX%initcv(ii)
+            ZSP(jl,js)=YDVAZX%initcv%data(ii)
           ENDDO
         ENDDO
         CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
@@ -139,7 +148,7 @@ IF (YDVAZX%linitcv) THEN
         DO js=1,NSPEC2
           DO jl=1,NFLEVL
             ii=ii+1
-            ZSP(jl,js)=YDVAZX%initcv(ii)
+            ZSP(jl,js)=YDVAZX%initcv%data(ii)
           ENDDO
         ENDDO
         CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
@@ -148,7 +157,7 @@ IF (YDVAZX%linitcv) THEN
     ENDDO
     DEALLOCATE(ZSP)
   ENDIF
-  IF (SIZE(YDVAZX%initcv)/=ii) CALL ABOR1('CAIN: initcv wrong length')
+  IF (SIZE(YDVAZX%initcv%data)/=ii) CALL ABOR1('CAIN: initcv wrong length')
 ELSE
   SPA2(:,:)  =0.0_JPRB
   SPA3(:,:,:)=0.0_JPRB
@@ -172,7 +181,7 @@ ENDIF
 ! ---------------------
 IF (YDVAZX%ltovscv) THEN
   ii=0
-  DO jf=1,NVATOVV
+  DO jf=1,CVA_DATA%NVATOVV
     DO js=1,NVATOVLEN
       ii=ii+1
       TOVSCVX(js,jf)=YDVAZX%tovscv(ii)
@@ -199,7 +208,7 @@ ENDIF
 ! ---------------
 IF (YDVAZX%lam1d) THEN
   ii=0
-  DO jf=1,NVA1D
+  DO jf=1,CVA_DATA%NVA1D
     DO jl=1,NFLEVL
       ii=ii+1
       SPA1(jl,jf)=YDVAZX%lamcv(ii)
@@ -227,13 +236,13 @@ CALL SPECIMZERO
 
 !     2.2   PARTICULAR CASE FOR 2D MODELS
 !           -----------------------------
-IF (NCONF/100 == 2.OR.NCONF/10 == 42.OR.NCONF/10 == 52) THEN
+IF (LR2D) THEN
   IF (NPSP==1) THEN
-    DO jf=NVA2D+1,NS2D
+    DO jf=CVA_DATA%NVA2D+1,NS2D
       SPA2(:,jf)=0.0_JPRB
     ENDDO
   ENDIF
-  DO jf=NVA3D+1,NS3D
+  DO jf=CVA_DATA%NVA3D+1,NS3D
     SPA3(:,:,jf)=0.0_JPRB
   ENDDO
   IF (LELAM) THEN
@@ -243,5 +252,6 @@ ENDIF
 
 CALL GSTATS(1838,1)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAIN',1,ZHOOK_HANDLE)
 END SUBROUTINE CAIN

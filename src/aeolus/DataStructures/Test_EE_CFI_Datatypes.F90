@@ -6,6 +6,7 @@ program TestEE_CFI_Datatypes
   !   13-Oct-2008 J. de Kloe  added some tests for SetIntAd
   !   21-Apr-2009 J. de Kloe  added invalid input test for the routine
   !                           Convert_XML_to_KVT_DateTime
+  !   16-May-2011 J. de Kloe  added some DateTime increment/differencing tests
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -17,6 +18,7 @@ program TestEE_CFI_Datatypes
   type(DateTimeType) :: DateTime, DateTime2
   character(len=maxlen_DateTime_XML) :: DateTime_XML
   character(len=maxlen_DateTime_KVT) :: DateTime_KVT
+  real(r8_) :: duration, time_increment
 
   integer :: error_flag
   integer(IntAd)              :: val_IntAd
@@ -132,5 +134,29 @@ program TestEE_CFI_Datatypes
   print *,"DateTime(avg) = ",DateTime_KVT
   print *,"---"
   !  #]
+
+  !  #[ DateTime increment/differencing tests
+  call SetDateTime(DateTime,2011,4,6,12,18,21.0_r8_)
+  DateTime2 = DateTime
+  time_increment = 123.999_r8_ ! seconds
+
+  print *,"before:"
+  call PrintDateTime(DateTime)
+
+  call IncrementDateTime(DateTime2,time_increment)
+
+  print *,"REALACC(12)"
+  print *,"after incrementing by: ",time_increment," seconds"
+  print *,"ENDREALACC"
+
+  call PrintDateTime(DateTime2)
+
+  duration = get_time_difference(DateTime,DateTime2)
+
+  print *,"REALACC(12)"
+  print *,"calculated difference: ",duration," [s]"
+  print *,"ENDREALACC"
+  !  #]
+
   print *,"Done with test program"
 end program TestEE_CFI_Datatypes

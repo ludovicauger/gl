@@ -23,9 +23,8 @@ SUBROUTINE SETCOMCM(KOUT)
 !        K. Yessad (Jan 2010): remove useless variables.
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
-USE PARCMA   , ONLY : JPMXGRCL ,JPMXVAR  ,JPMXOTP
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE PARCMA   , ONLY : JPMXVAR  ,JPMXOTP
 USE YOMCMA   , ONLY : NMXDEP   ,NMXUPD   ,&
             &NMXNVO   ,NMXVPL   ,NMXOTP   ,NMXOCT   ,&
             &NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXMSUCH ,&

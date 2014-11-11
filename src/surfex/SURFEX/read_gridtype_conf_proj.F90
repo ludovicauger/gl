@@ -38,7 +38,6 @@ USE MODI_GET_LUOUT
 !
 USE MODE_GRIDTYPE_CONF_PROJ
 !
-!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -49,14 +48,14 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),       INTENT(IN)    :: HPROGRAM   ! calling program
+ CHARACTER(LEN=6),       INTENT(IN)    :: HPROGRAM   ! calling program
 INTEGER,                INTENT(INOUT) :: KGRID_PAR  ! real size of PGRID_PAR
 INTEGER,                INTENT(IN)    :: KLU        ! number of points
 LOGICAL,                INTENT(IN)    :: OREAD      ! flag to read the grid
 INTEGER,                INTENT(IN)    :: KSIZE      ! estimated size of PGRID_PAR
 REAL, DIMENSION(KSIZE), INTENT(OUT)   :: PGRID_PAR  ! parameters defining this grid
 INTEGER,                INTENT(OUT)   :: KRESP      ! error return code
-CHARACTER(LEN=1),       INTENT(IN)    :: HDIR       ! reading directive
+ CHARACTER(LEN=1),       INTENT(IN)    :: HDIR       ! reading directive
 !                                                   ! 'A' : all field
 !                                                   ! 'H' : field on this processor only
 !
@@ -91,33 +90,34 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              --------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_CONF_PROJ',0,ZHOOK_HANDLE)
-CALL READ_SURF(HPROGRAM,'LAT0',ZLAT0,KRESP)
-CALL READ_SURF(HPROGRAM,'LON0',ZLON0,KRESP)
-CALL READ_SURF(HPROGRAM,'RPK ',ZRPK, KRESP)
-CALL READ_SURF(HPROGRAM,'BETA',ZBETA,KRESP)
+!
+ CALL READ_SURF(HPROGRAM,'LAT0',ZLAT0,KRESP,HDIR=HDIR)
+ CALL READ_SURF(HPROGRAM,'LON0',ZLON0,KRESP,HDIR=HDIR)
+ CALL READ_SURF(HPROGRAM,'RPK ',ZRPK, KRESP,HDIR=HDIR)
+ CALL READ_SURF(HPROGRAM,'BETA',ZBETA,KRESP,HDIR=HDIR)
 !
 !---------------------------------------------------------------------------
 !
 !*       2.    Reading parameters of the grid
 !              ------------------------------
 !
-CALL READ_SURF(HPROGRAM,'LATORI',ZLATORI,KRESP)
-CALL READ_SURF(HPROGRAM,'LONORI',ZLONORI,KRESP)
-CALL READ_SURF(HPROGRAM,'IMAX ',IIMAX, KRESP)
-CALL READ_SURF(HPROGRAM,'JMAX ',IJMAX, KRESP)
+ CALL READ_SURF(HPROGRAM,'LATORI',ZLATORI,KRESP,HDIR=HDIR)
+ CALL READ_SURF(HPROGRAM,'LONORI',ZLONORI,KRESP,HDIR=HDIR)
+ CALL READ_SURF(HPROGRAM,'IMAX ',IIMAX, KRESP,HDIR=HDIR)
+ CALL READ_SURF(HPROGRAM,'JMAX ',IJMAX, KRESP,HDIR=HDIR)
 !
-CALL READ_SURF(HPROGRAM,'XX',ZX,KRESP,HDIR=HDIR)
-CALL READ_SURF(HPROGRAM,'YY',ZY,KRESP,HDIR=HDIR)
+ CALL READ_SURF(HPROGRAM,'XX',ZX,KRESP,HDIR=HDIR)
+ CALL READ_SURF(HPROGRAM,'YY',ZY,KRESP,HDIR=HDIR)
 !
-CALL READ_SURF(HPROGRAM,'DX',ZDX,KRESP,HDIR=HDIR)
-CALL READ_SURF(HPROGRAM,'DY',ZDY,KRESP,HDIR=HDIR)
+ CALL READ_SURF(HPROGRAM,'DX',ZDX,KRESP,HDIR=HDIR)
+ CALL READ_SURF(HPROGRAM,'DY',ZDY,KRESP,HDIR=HDIR)
 !
 !---------------------------------------------------------------------------
 !
 !*       4.    All this information stored into pointer PGRID_PAR
 !              --------------------------------------------------
 !
-CALL PUT_GRIDTYPE_CONF_PROJ(ZGRID_PAR,ZLAT0,ZLON0,ZRPK,ZBETA,&
+ CALL PUT_GRIDTYPE_CONF_PROJ(ZGRID_PAR,ZLAT0,ZLON0,ZRPK,ZBETA,&
                               ZLATORI,ZLONORI,IIMAX,IJMAX,     &
                               ZX,ZY,ZDX,ZDY                    )  
 !

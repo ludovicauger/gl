@@ -34,10 +34,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO  , ONLY : JPNOTP
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE QAPAVU   , ONLY : JPPXHU
 USE YOMPHY   , ONLY : LNEIGE
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
@@ -92,7 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "caneva.intfb.h"
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !**----------------------------------------------------------------------
 !**       1. Initialisations.

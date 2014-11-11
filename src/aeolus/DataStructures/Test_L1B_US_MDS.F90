@@ -7,12 +7,14 @@ program Test_L1B_US_MDS
   !      12-May-2006  D. Tan       Null use of ParKind1 module
   !      17-Oct-2007  J. de Kloe   added a nullify statement
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
-  !
+  !      10-Mar-2011  J. de Kloe   updated interface to Print_L1B_US_MDS
+  !                                and added GetByteSize_L1B_US_MDS test
   !  #]
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_US_MDS
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
 
   implicit none
 
@@ -32,7 +34,10 @@ program Test_L1B_US_MDS
        call program_abort(error_flag,"Init_L1B_US_MDS")
 
   print *,"printing datastructure: "
-  call Print_L1B_US_MDS(US_MDS)
+  call Print_L1B_US_MDS(US_MDS, prefix="US_MDS",&
+                        PrintAll=.false., error_flag=error_flag)
+
+  print *,"GetByteSize_L1B_US_MDS(US_MDS): ",GetByteSize_L1B_US_MDS(US_MDS)
 
   print *,"deleting"
   call Delete_L1B_US_MDS(US_MDS)

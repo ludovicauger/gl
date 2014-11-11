@@ -53,19 +53,18 @@ SUBROUTINE ETRANSINV_MDL(PSPVOR,PSPDIV,PSPMEANU,PSPMEANV,PSPSP,PSPHV,PSPGFL,&
 !      O.Spaniel     Oct-2004 phasing for AL29
 !      R.Brozkova    Jul-2005 cleaning the specific VDAUX structure
 !      K. Yessad (Jan 2011): cleanings.
-!      M. Hortal     Nov-2013 adaptation of Wedi's LGRADSP
+!      A. Bogatchev 14-04-2013 coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM    ,ONLY : NSPEC2 , LVOR   ,LUVDER ,NPROMA ,NGPBLKS  ,&
-          & NFLEVG ,NFTHER
-USE YOMGEM    ,ONLY : NGPTOT
-USE YOMMP     ,ONLY : NBSETLEV,NBSETSP,MYSETV
-USE YOM_YGFL  ,ONLY : YGFL, YEZDIAG
-USE YOMGMV    ,ONLY : YT0,  YT9
-USE YOMCT3    ,ONLY : NSTEP
-USE YOMDYNDIFF  ,ONLY : LGRADSP
+USE YOMDIM    ,ONLY : NSPEC2 , NPROMA 
+USE YOMDIMF   ,ONLY : NFTHER , LVOR   ,LUVDER 
+USE YOMDIMV   ,ONLY : NFLEVG 
+USE YOMMP     ,ONLY : NBSETLEV,NBSETSP
+USE YOMMP0    ,ONLY : MYSETV
+USE YOM_YGFL  ,ONLY : YGFL
+USE YOMGMV    ,ONLY : YT0
 USE YOMMDDH  , ONLY : MSIDDH_U1  ,MSIDDH_V1 ,&
    & MHDDDH_U  ,MHDDDH_V  ,MHDDDH_Q  ,NDIMSIGMV
 USE YOMCT0   , ONLY : LNHDYN
@@ -120,9 +119,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "einv_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_MDL',0,ZHOOK_HANDLE)

@@ -14,6 +14,8 @@ module UnformattedIO
   !   16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !   12-Mar-2008 J. de Kloe added standalone_version switch to 
   !                          InitUnformattedIO and CloseUnformattedIO
+  !   01-Mar-2012 J. de Kloe fix some small integer type issues
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -221,7 +223,8 @@ contains
     integer,                    intent(out)   :: error_flag
     
     ! local
-    integer(i4_)       :: value, j, dummytail
+    integer      :: j
+    integer(i4_) :: value, dummytail
 
     error_flag = no_error
 
@@ -257,7 +260,8 @@ contains
     integer,                 intent(out)   :: error_flag
     
     ! local
-    integer(i4_) :: j, dummytail
+    integer      :: j
+    integer(i4_) :: dummytail
     real(r8_)    :: value
 
     error_flag = no_error

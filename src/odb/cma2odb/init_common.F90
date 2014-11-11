@@ -29,10 +29,8 @@ character*(*), intent(in) :: CDNAME
 ! === END OF INTERFACE BLOCK ===
 
 
-INTERFACE
 #include "allocate_msg.h"
 #include "memory_usage.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), parameter :: max_obstype    = JPMXOTP
 
@@ -43,7 +41,7 @@ logical LL_allocate
 
 character(len=len(CDNAME)) CLNAME
 
-#include "physproc.h"
+#include "physproc.func.h"
 
 CLNAME = CDNAME
 call toupper(CLNAME)

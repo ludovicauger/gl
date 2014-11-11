@@ -24,9 +24,10 @@ module BufrWrapper
   !   31-Mar-2009  J. de Kloe  added interfaces for all routines that are
   !                            used from the BUFR library and added extra 
   !                            arrays to the BufrMsgType
-  !   22-Apr-2009  J. de Kloe  added runtime check to RuntimeCheck_PBIO_interface
-  !                            to check interface of the bunpck() routine
-  !                            (which indirectly also checks the gbyte() routine)
+  !   22-Apr-2009  J. de Kloe  added runtime check to 
+  !                            RuntimeCheck_PBIO_interface to the 
+  !                            check interface of the bunpck() routine (which
+  !                            indirectly also checks the gbyte() routine)
   !   23-Apr-2009 J. de Kloe   adapted to 64-linux with default 8 byte integers
   !                            by forcing all BUFR routines to use explicit
   !                            4-byte integers in their interfaces
@@ -43,6 +44,11 @@ module BufrWrapper
   !   25-May-2010 B.Krzeminski added generic interface for the
   !                            fill_one_element()
   !   27-May-2010 B.Krzeminski Additional parameters for L2BP v01.50
+  !   20-May-2011 J. de Kloe   make kbpw_i4 integer(i4_) and make initialising
+  !                            and handling of the bufr_error_flag parameter
+  !                            more consistent, as suggested by David
+  !                            in his email of 1-Sep-2009
+  !   07-Sep-2011 J. de Kloe   a few corrections needed for 64-bit gfortran
   !
   !  #]
 
@@ -370,7 +376,7 @@ module BufrWrapper
      end subroutine BUXDES
        !  #]
      subroutine BUFREN(KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
-                       KTDLEN,KTDLST,KDLEN,KDATA,KELEM,KVALS,&
+                       KTDLEN,KTDLST,KDLEN,KDATA,KELEM,KVALS_in,&
                        VALUES,CVALS,KBUFL,KBUFF,KERR)
        !  #[
        ! see: ../BUFR_install/bufr_*/bufrdc/bufren.F
@@ -385,6 +391,8 @@ module BufrWrapper
        integer, parameter :: jsec3  = LENGTHSEC3
        integer, parameter :: jsec4  = LENGTHSEC4
        integer, parameter :: jbufl  = MAXBUFRMSGSIZE ! max length bufr message  
+       integer, parameter :: kvals  = MAXNREXPDESCR*MAXNRSUBSETS ! max nr of values
+
        ! inputs
        integer(i4_), dimension(jsec0), intent(in) :: KSEC0 ! section0 data
        integer(i4_), dimension(jsec1), intent(in) :: KSEC1 ! section1 data
@@ -396,10 +404,10 @@ module BufrWrapper
        integer(i4_),                   intent(in) :: KDLEN ! length of replication factor list
        integer(i4_), dimension(KDLEN), intent(in) :: KDATA ! list of replication factors
        integer(i4_),                   intent(in) :: KELEM ! nr of descriptors
-       integer(i4_),                   intent(in) :: KVALS ! dimension of values array
-       real(r8_), dimension(kvals), intent(in) :: VALUES ! to be encoded values (8byte reals)
+       integer(i4_),                   intent(in) :: KVALS_in ! dimension of values array
+       real(r8_), dimension(KVALS), intent(in) :: VALUES ! to be encoded values (8byte reals)
        character(len=STRLENVALS),&
-               dimension(kvals), intent(in)  :: CVALS ! list of strings to be encoded
+               dimension(KVALS), intent(in)  :: CVALS ! list of strings to be encoded
        ! outputs
        integer(i4_),                  intent(out) :: KBUFL ! length of bufr msg in words
        integer(i4_),dimension(KVALS), intent(out) :: KBUFF ! encoded BUFR Message
@@ -407,7 +415,7 @@ module BufrWrapper
      end subroutine BUFREN
        !  #]
      subroutine BUFREX(KBUFL,KBUFF,KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
-                       KELEM,CNAMES,CUNITS,KVALS,VALUES,CVALS,KERR)
+                       KELEM,CNAMES,CUNITS,KVALS_in,VALUES,CVALS,KERR)
        !  #[
        ! see: ../BUFR_install/bufr_*/bufrdc/bufrex.F
 
@@ -422,11 +430,13 @@ module BufrWrapper
        integer, parameter :: jsec4  = LENGTHSEC4
        integer, parameter :: jbufl  = MAXBUFRMSGSIZE ! max length bufr message  
        integer, parameter :: jsup   = LENGTHKSUP
+       integer, parameter :: kvals  = MAXNREXPDESCR*MAXNRSUBSETS ! max nr of values
+
        ! inputs
        integer(i4_),                  intent(in) :: KBUFL ! length of bufr msg in words
        integer(i4_),dimension(KVALS), intent(in) :: KBUFF ! encoded BUFR Message
        integer(i4_),                  intent(in) :: KELEM ! nr of descriptors
-       integer(i4_),                  intent(in) :: KVALS ! dimension of values array
+       integer(i4_),                  intent(in) :: KVALS_in ! dimension of values array
        ! outputs
        integer(i4_), dimension(jsup),  intent(out) :: KSUP  ! suplementary data
        integer(i4_), dimension(jsec0), intent(out) :: KSEC0 ! section0 data
@@ -438,10 +448,10 @@ module BufrWrapper
             intent(out) :: CNAMES ! names of descriptors
        character(len=STRLENUNITS), dimension(KELEM), &
             intent(out) :: CUNITS ! units of descriptors
-       real(r8_), dimension(kvals), &
+       real(r8_), dimension(KVALS), &
             intent(out) :: VALUES ! decoded values (8byte reals)
        character(len=STRLENVALS),&
-            dimension(kvals), intent(out) :: CVALS ! list of decoded strings
+            dimension(KVALS), intent(out) :: CVALS ! list of decoded strings
        integer(i4_),                  intent(out) :: KERR  ! return error code
      end subroutine BUFREX
        !  #]
@@ -640,6 +650,7 @@ module BufrWrapper
     module procedure fill_one_element_i2, fill_one_element_i4, &
     fill_one_element_i8, fill_one_element_r8, fill_one_element_new
   end interface fill_one_element
+  !  #]
 contains
   !-----------------------------------------------------
   subroutine InitBufrWrapperModule(debug_in)
@@ -701,7 +712,7 @@ contains
     !integer      :: default_integer
     integer(i2_) :: nbytes_fortint
 
-    integer, parameter :: kbpw_i4 = 32
+    integer(i4_), parameter :: kbpw_i4 = 32
     integer(i4_), parameter :: ksize_i4 = 32 ! try to unpack 32 bits 
 
     ! source array
@@ -1081,6 +1092,7 @@ contains
        end if
     end if
 
+    bufr_error_flag = 0
     if (debug) print *,"DEBUG: calling PBOPEN"
     call pbopen(BufrFile%cFileUnit,   &
                 BufrFile%BufrFileName,&
@@ -1134,6 +1146,7 @@ contains
        return
     end if
 
+    bufr_error_flag = 0
     if (debug) print *,"DEBUG: calling PBCLOSE"
     call pbclose(BufrFile%cFileUnit,&
                  bufr_error_flag)
@@ -1752,6 +1765,7 @@ contains
     end if
 
     ! read the encoded BFUR data 
+    bufr_error_flag = 0
     if (debug) print *,"DEBUG: calling PBBUFR"
     call pbbufr(BufrFile%cFileUnit,           & ! input:  fileunit
                 BufrMsg%buffer,               & ! output: the actual data
@@ -2034,8 +2048,6 @@ contains
        print *,"------------------------"
     end if
 
-    if (debug) print *,"DEBUG: calling BUXDES"
-
     ! WARNING:
     ! if you have the num_descriptors wrong, and the first replication
     ! has less elements than the second one (I had 6,11 in stead of 12,11
@@ -2045,6 +2057,8 @@ contains
     ! (note that the second replication is hidden inside
     !  def_descrlist_l2b_ray_mds_1prof here)
 
+    bufr_error_flag = 0
+    if (debug) print *,"DEBUG: calling BUXDES"
     call buxdes(iprint,&
                 BufrMsg%ksec1,&
                 BufrMsg%ktdlst_size,&
@@ -2239,6 +2253,7 @@ contains
     end if
 
     ! 3.0 encode message
+    bufr_error_flag = 0
     if (debug) print *,"DEBUG: calling BUFREN"
     call bufren( &
          BufrMsg%ksec0, BufrMsg%ksec1, &
@@ -2288,6 +2303,7 @@ contains
     end if
 
     ! 4.2 message
+    bufr_error_flag = 0
     if (debug) print *,"DEBUG: calling BUFREX"
     call bufrex(BufrMsg%SizeWords, & ! input
                 BufrMsg%Buffer,    & ! input
@@ -2359,6 +2375,7 @@ contains
 
     ! 4.1 sections
     ! decode sections 012 (not needed here, since bufrex does this as well)
+    bufr_error_flag = 0
     if (debug) print *,"DEBUG: calling BUS012"
     call bus012(BufrMsg%SizeWords, BufrMsg%Buffer, & ! input
                 BufrMsg%ksup,  BufrMsg%ksec0,      &           ! outputs
@@ -2372,6 +2389,7 @@ contains
     endif
 
     ! 4.3 fill the descriptor list arrays (only needed for printing)
+    bufr_error_flag = 0
     if (debug) print *,"DEBUG: calling BUSEL"
     call busel(BufrMsg%ktdlst_size, & ! output
                BufrMsg%ktdlst, BufrMsg%ktdexp_size, & ! output
@@ -2394,6 +2412,7 @@ contains
 
     if (BufrMsg%ksec1(5) .eq. 128) then ! (PRESENCE SECT 2) (0/128 = no/yes)
        ! print section 2
+       bufr_error_flag = 0
        if (debug) print *,"DEBUG: calling BUUKEY"
        call buukey(BufrMsg%ksec1, BufrMsg%ksec2, &     ! input
                    key, BufrMsg%ksup, bufr_error_flag) ! output
@@ -2722,7 +2741,7 @@ contains
           ! return
        end if
 
-       bufr_error_flag = no_error
+       bufr_error_flag = 0
        if (debug) print *,"DEBUG: calling BTABLE"
        call BTABLE(filename,table_b_name,bufr_error_flag)
        ! note that this error handling differs from what we are used to, 
@@ -2732,7 +2751,7 @@ contains
        ! again on no_error after the call.
        ! err=6 dimension J too small, or read error
        ! err=61: could not open file
-       if (bufr_error_flag .ne. no_error) then
+       if (bufr_error_flag .ne. 0) then
           print *,"ERROR in fill_one_element():"
           print *,"Loading BUFR table B failed, filename = "//trim(filename)
           stop 1
@@ -3665,6 +3684,7 @@ contains
     ! the size of the created BUFR message (no compression is used on
     ! sections 0-3 and 5) ...
     
+    bufr_error_flag = 0
     if (debug) print *,"DEBUG: calling BUPKEY"
     call bupkey(int(key,i4_),BufrMsg%ksec1,BufrMsg%ksec2,bufr_error_flag)
     if (bufr_error_flag.gt.0) then

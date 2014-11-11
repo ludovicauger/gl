@@ -18,7 +18,6 @@ CREATE VIEW sufger_robhdr_1 AS
          instrument_type,                     // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
-	 sensor,                       // r/o
          lat, lon,                     // r/o
   FROM   timeslot_index, index, hdr
   WHERE	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))

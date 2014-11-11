@@ -2,84 +2,84 @@
       SUBROUTINE SVJUST (YH, LDYH, IORD)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-C      ##################################
+!      ##################################
       REAL YH
       INTEGER LDYH, IORD
       DIMENSION YH(LDYH,*)
-C-----------------------------------------------------------------------
-C Call sequence input -- YH, LDYH, IORD
-C Call sequence output -- YH
-C COMMON block input -- NQ, METH, LMAX, HSCAL, TAU(13), N
-C COMMON block variables accessed..
-C     /SVOD01/ -- HSCAL, TAU(13), LMAX, METH, N, NQ,
-C
-C Subroutines called by SVJUST.. SAXPY
-C Function routines called by SVJUST.. None
-C-----------------------------------------------------------------------
-C This subroutine adjusts the YH array on reduction of order,
-C and also when the order is increased for the stiff option (METH = 2).
-C Communication with SVJUST uses the following..
-C IORD  = An integer flag used when METH = 2 to indicate an order
-C         increase (IORD = +1) or an order decrease (IORD = -1).
-C HSCAL = Step size H used in scaling of Nordsieck array YH.
-C         (If IORD = +1, SVJUST assumes that HSCAL = TAU(1).)
-C See References 1 and 2 for details.
-C-----------------------------------------------------------------------
-C
-C Type declarations for labeled COMMON block SVOD01 --------------------
-C
-      REAL ACNRM, CCMXJ, CONP, CRATE, DRC, EL,
-     1     ETA, ETAMAX, H, HMIN, HMXI, HNEW, HSCAL, PRL1,
-     2     RC, RL1, TAU, TQ, TN, UROUND
-      INTEGER ICF, INIT, IPUP, JCUR, JSTART, JSV, KFLAG, KUTH,
-     1        L, LMAX, LYH, LEWT, LACOR, LSAVF, LWM, LIWM,
-     2        LOCJS, MAXORD, METH, MITER, MSBJ, MXHNIL, MXSTEP,
-     3        N, NEWH, NEWQ, NHNIL, NQ, NQNYH, NQWAIT, NSLJ,
-     4        NSLP, NYH
-C
-C Type declarations for local variables --------------------------------
-C
+!-----------------------------------------------------------------------
+! Call sequence input -- YH, LDYH, IORD
+! Call sequence output -- YH
+! COMMON block input -- NQ, METH, LMAX, HSCAL, TAU(13), N
+! COMMON block variables accessed..
+!     /SVOD01/ -- HSCAL, TAU(13), LMAX, METH, N, NQ,
+!
+! Subroutines called by SVJUST.. SAXPY
+! Function routines called by SVJUST.. None
+!-----------------------------------------------------------------------
+! This subroutine adjusts the YH array on reduction of order,
+! and also when the order is increased for the stiff option (METH = 2).
+! Communication with SVJUST uses the following..
+! IORD  = An integer flag used when METH = 2 to indicate an order
+!         increase (IORD = +1) or an order decrease (IORD = -1).
+! HSCAL = Step size H used in scaling of Nordsieck array YH.
+!         (If IORD = +1, SVJUST assumes that HSCAL = TAU(1).)
+! See References 1 and 2 for details.
+!-----------------------------------------------------------------------
+!
+! Type declarations for labeled COMMON block SVOD01 --------------------
+!
+      REAL ACNRM, CCMXJ, CONP, CRATE, DRC, EL,                          &
+     &     ETA, ETAMAX, H, HMIN, HMXI, HNEW, HSCAL, PRL1,               &
+     &     RC, RL1, TAU, TQ, TN, UROUND
+      INTEGER ICF, INIT, IPUP, JCUR, JSTART, JSV, KFLAG, KUTH,          &
+     &        L, LMAX, LYH, LEWT, LACOR, LSAVF, LWM, LIWM,              &
+     &        LOCJS, MAXORD, METH, MITER, MSBJ, MXHNIL, MXSTEP,         &
+     &        N, NEWH, NEWQ, NHNIL, NQ, NQNYH, NQWAIT, NSLJ,            &
+     &        NSLP, NYH
+!
+! Type declarations for local variables --------------------------------
+!
       REAL ALPH0, ALPH1, HSUM, ONE, PROD, T1, XI,XIOLD, ZERO
       INTEGER I, IBACK, J, JP1, LP1, NQM1, NQM2, NQP1
-C-----------------------------------------------------------------------
-C The following Fortran-77 declaration is to cause the values of the
-C listed (local) variables to be saved between calls to this integrator.
-C-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
+! The following Fortran-77 declaration is to cause the values of the
+! listed (local) variables to be saved between calls to this integrator.
+!-----------------------------------------------------------------------
       SAVE ONE, ZERO
-C
-      COMMON /SVOD01/ ACNRM, CCMXJ, CONP, CRATE, DRC, EL(13),
-     1                ETA, ETAMAX, H, HMIN, HMXI, HNEW, HSCAL, PRL1,
-     2                RC, RL1, TAU(13), TQ(5), TN, UROUND,
-     3                ICF, INIT, IPUP, JCUR, JSTART, JSV, KFLAG, KUTH,
-     4                L, LMAX, LYH, LEWT, LACOR, LSAVF, LWM, LIWM,
-     5                LOCJS, MAXORD, METH, MITER, MSBJ, MXHNIL, MXSTEP,
-     6                N, NEWH, NEWQ, NHNIL, NQ, NQNYH, NQWAIT, NSLJ,
-     7                NSLP, NYH
-C
+!
+      COMMON /SVOD01/ ACNRM, CCMXJ, CONP, CRATE, DRC, EL(13),           &
+     &                ETA, ETAMAX, H, HMIN, HMXI, HNEW, HSCAL, PRL1,    &
+     &                RC, RL1, TAU(13), TQ(5), TN, UROUND,              &
+     &                ICF, INIT, IPUP, JCUR, JSTART, JSV, KFLAG, KUTH,  &
+     &                L, LMAX, LYH, LEWT, LACOR, LSAVF, LWM, LIWM,      &
+     &                LOCJS, MAXORD, METH, MITER, MSBJ, MXHNIL, MXSTEP, &
+     &                N, NEWH, NEWQ, NHNIL, NQ, NQNYH, NQWAIT, NSLJ,    &
+     &                NSLP, NYH
+!
       DATA ONE /1.0E0/, ZERO /0.0E0/
-C
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SVJUST',0,ZHOOK_HANDLE)
-      IF ((NQ .EQ. 2) .AND. (IORD .NE. 1))  THEN 
+      IF ((NQ .EQ. 2) .AND. (IORD .NE. 1))  THEN
         IF (LHOOK) CALL DR_HOOK('SVJUST',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
       NQM1 = NQ - 1
       NQM2 = NQ - 2
       GO TO (100, 200), METH
-C-----------------------------------------------------------------------
-C Nonstiff option...
-C Check to see if the order is being increased or decreased.
-C-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
+! Nonstiff option...
+! Check to see if the order is being increased or decreased.
+!-----------------------------------------------------------------------
  100  CONTINUE
       IF (IORD .EQ. 1) GO TO 180
-C Order decrease. ------------------------------------------------------
+! Order decrease. ------------------------------------------------------
       DO 110 J = 1, LMAX
  110    EL(J) = ZERO
       EL(2) = ONE
       HSUM = ZERO
       DO 130 J = 1, NQM2
-C Construct coefficients of x*(x+xi(1))*...*(x+xi(j)). -----------------
+! Construct coefficients of x*(x+xi(1))*...*(x+xi(j)). -----------------
         HSUM = HSUM + TAU(J)
         XI = HSUM/HSCAL
         JP1 = J + 1
@@ -87,37 +87,37 @@ C Construct coefficients of x*(x+xi(1))*...*(x+xi(j)). -----------------
           I = (J + 3) - IBACK
  120      EL(I) = EL(I)*XI + EL(I-1)
  130    CONTINUE
-C Construct coefficients of integrated polynomial. ---------------------
+! Construct coefficients of integrated polynomial. ---------------------
       DO 140 J = 2, NQM1
  140    EL(J+1) = REAL(NQ)*EL(J)/REAL(J)
-C Subtract correction terms from YH array. -----------------------------
+! Subtract correction terms from YH array. -----------------------------
       DO 170 J = 3, NQ
         DO 160 I = 1, N
  160      YH(I,J) = YH(I,J) - YH(I,L)*EL(J)
  170    CONTINUE
       IF (LHOOK) CALL DR_HOOK('SVJUST',1,ZHOOK_HANDLE)
       RETURN
-C Order increase. ------------------------------------------------------
-C Zero out next column in YH array. ------------------------------------
+! Order increase. ------------------------------------------------------
+! Zero out next column in YH array. ------------------------------------
  180  CONTINUE
       LP1 = L + 1
       DO 190 I = 1, N
  190    YH(I,LP1) = ZERO
       IF (LHOOK) CALL DR_HOOK('SVJUST',1,ZHOOK_HANDLE)
       RETURN
-C-----------------------------------------------------------------------
-C Stiff option...
-C Check to see if the order is being increased or decreased.
-C-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
+! Stiff option...
+! Check to see if the order is being increased or decreased.
+!-----------------------------------------------------------------------
  200  CONTINUE
       IF (IORD .EQ. 1) GO TO 300
-C Order decrease. ------------------------------------------------------
+! Order decrease. ------------------------------------------------------
       DO 210 J = 1, LMAX
  210    EL(J) = ZERO
       EL(3) = ONE
       HSUM = ZERO
       DO 230 J = 1,NQM2
-C Construct coefficients of x*x*(x+xi(1))*...*(x+xi(j)). ---------------
+! Construct coefficients of x*x*(x+xi(1))*...*(x+xi(j)). ---------------
         HSUM = HSUM + TAU(J)
         XI = HSUM/HSCAL
         JP1 = J + 1
@@ -125,14 +125,14 @@ C Construct coefficients of x*x*(x+xi(1))*...*(x+xi(j)). ---------------
           I = (J + 4) - IBACK
  220      EL(I) = EL(I)*XI + EL(I-1)
  230    CONTINUE
-C Subtract correction terms from YH array. -----------------------------
+! Subtract correction terms from YH array. -----------------------------
       DO 250 J = 3,NQ
         DO 240 I = 1, N
  240      YH(I,J) = YH(I,J) - YH(I,L)*EL(J)
  250    CONTINUE
       IF (LHOOK) CALL DR_HOOK('SVJUST',1,ZHOOK_HANDLE)
       RETURN
-C Order increase. ------------------------------------------------------
+! Order increase. ------------------------------------------------------
  300  DO 310 J = 1, LMAX
  310    EL(J) = ZERO
       EL(3) = ONE
@@ -143,7 +143,7 @@ C Order increase. ------------------------------------------------------
       HSUM = HSCAL
       IF (NQ .EQ. 1) GO TO 340
       DO 330 J = 1, NQM1
-C Construct coefficients of x*x*(x+xi(1))*...*(x+xi(j)). ---------------
+! Construct coefficients of x*x*(x+xi(1))*...*(x+xi(j)). ---------------
         JP1 = J + 1
         HSUM = HSUM + TAU(JP1)
         XI = HSUM/HSCAL
@@ -157,11 +157,11 @@ C Construct coefficients of x*x*(x+xi(1))*...*(x+xi(j)). ---------------
  330    CONTINUE
  340  CONTINUE
       T1 = (-ALPH0 - ALPH1)/PROD
-C Load column L + 1 in YH array. ---------------------------------------
+! Load column L + 1 in YH array. ---------------------------------------
       LP1 = L + 1
       DO 350 I = 1, N
  350    YH(I,LP1) = T1*YH(I,LMAX)
-C Add correction terms to YH array. ------------------------------------
+! Add correction terms to YH array. ------------------------------------
       NQP1 = NQ + 1
       DO 370 J = 3, NQP1
         CALL SAXPY (N, EL(J), YH(1,LP1), 1, YH(1,J), 1 )

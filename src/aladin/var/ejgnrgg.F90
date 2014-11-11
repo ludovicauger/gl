@@ -48,11 +48,6 @@ SUBROUTINE EJGNRGG (KNUMB,KSTGLO,PVARGP,&
 !     ----------
 
 !          SC2RDG - read in gridpoind array from work file
-!          GPPREH  - compute half level pressure
-!          GPXYB   - computes auxillary arrays related to the hybrid coordinate
-!          GPPREF  - compute full level pressure
-!          QNEGLIM - limits specific humidity to positive values
-!          GPRH    - computes Es and RH from T and q
 
 !     REFERENCE.
 !     ----------
@@ -79,8 +74,9 @@ SUBROUTINE EJGNRGG (KNUMB,KSTGLO,PVARGP,&
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YEMVARGP , ONLY : LEVARGP
 USE YOMJG    , ONLY : JB_STRUCT  ! LJB_NONLINEAR_CVHUM,
                                  ! SPJB_VARS_INFO, N_SPJB_VARS, NOFCEF

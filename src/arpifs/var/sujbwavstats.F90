@@ -17,13 +17,12 @@ SUBROUTINE SUJBWAVSTATS
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM,     ONLY : NFLEVG
-USE YOMJG , ONLY : JB_STRUCT ! SPJB_VARS_INFO, N_SPJB_VARS,
-                             ! WJBCONF%N_WAVELET_SCALES, WAVELET_VCORS
-USE YOMGRB , ONLY : NGRBT, NGRBLNSP
+USE PARKIND1,  ONLY : JPIM, JPRB
+USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
+USE YOMDIMV,   ONLY : NFLEVG
+USE YOMJG,     ONLY : JB_STRUCT
+USE YOMGRIB,   ONLY : NGRBT, NGRBLNSP
+USE YOMCT0,    ONLY : LECMWF
 
 IMPLICIT NONE
 
@@ -32,6 +31,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sujbwavalls.intfb.h"
 #include "sujbwavgen.intfb.h"
+#include "sujbwavgen_hybraw.intfb.h"
 
 !     -----------------------------------------------------------------
 
@@ -72,7 +72,11 @@ ENDDO
 
 !       Calculate the covariance matrices
 
-CALL SUJBWAVGEN
+IF (LECMWF) THEN
+  CALL SUJBWAVGEN
+ELSE
+  CALL SUJBWAVGEN_HYBRAW
+ENDIF
 
 !       Deallocate
 

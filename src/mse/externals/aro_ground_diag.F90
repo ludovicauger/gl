@@ -1,18 +1,17 @@
-      SUBROUTINE ARO_GROUND_DIAG( KBL, KGPCOMP, KLON, KST, KEND, & 
+      SUBROUTINE ARO_GROUND_DIAG( KBL, KGPCOMP, KLON, KST, KEND, &
            & KLEV, KORDER, KDGUNG, KDGUXG,KDLUNG, KDLUXG,OSURFEX_KFROM,&
            & PZS, PFEV, PUN, PVN, PHEIGHT, PLWNET, PSWNET,PINDX, PINDY, &
            & PQS, PGZ0, PGZ0H, PT2M, PQ2M, PRH2M, PU10M, PV10M, PFCLL, PFCLN, &
-           & PFEVL, PFEVN, PSSO_STDEV, PTWSNOW , PBUDLW, PBUDSW, PLE, PTOWN, &
-           & PCD                                                             )
+           & PFEVL, PFEVN, PSSO_STDEV, PTWSNOW , PBUDLW, PBUDSW, PLE, PTOWN)
 
       USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-!!****  *AC_GROUND_PARAM*  
+!!****  *AC_GROUND_PARAM*
 
 !!    PURPOSE
 !!    -------
-!      Get surface diagnostics for ALADIN/ARPEGE 
+!      Get surface diagnostics for ALADIN/ARPEGE
 
 !!**  METHOD
 !!    ------
@@ -28,11 +27,11 @@
 
 !!    AUTHOR
 !!    ------
-!!	L. Kraljevic          * Meteo-France *
+!!      L. Kraljevic          * Meteo-France *
 
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    08/2006 
+!!      Original    08/2006
 !       F. Bouyssel 05/2007 Use of PZS, PU, PV, PRH2M, PFCLL, PFCLN
 !       M. Jidane   08/2008 Z0 and Z0H recovery from the various tiles
 !       S. Riette   01/2010 Wind interpolation when 10m level is higher than
@@ -64,7 +63,7 @@ IMPLICIT NONE
 
 !*      0.1    declarations of arguments
 
- 
+
 INTEGER(KIND=JPIM),                 INTENT(IN)  :: KBL       ! NPROMA-packat number
 INTEGER(KIND=JPIM),                 INTENT(IN)  :: KGPCOMP
 INTEGER(KIND=JPIM),                 INTENT(IN)  :: KLON      ! horizontal dimension
@@ -76,7 +75,7 @@ INTEGER(KIND=JPIM),                 INTENT(IN)  :: KORDER    ! 1 when levels are
 INTEGER(KIND=JPIM),                 INTENT(IN)  :: KDGUNG, KDGUXG,KDLUNG, KDLUXG !dim param
                                                   ! to fill E-Zone
 LOGICAL,                 INTENT(IN)  :: OSURFEX_KFROM  ! for communications
-REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PZS       ! orography (of atmospheric model) 
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PZS       ! orography (of atmospheric model)
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PFEV      ! surface flux of water vapor (m/s*kg/kg)
 REAL(KIND=JPRB), DIMENSION(KLON,KLEV),   INTENT(IN)  :: PUN  ! zonal wind at lowest model level
 REAL(KIND=JPRB), DIMENSION(KLON,KLEV),   INTENT(IN)  :: PVN  ! meridional wind at lowest model level
@@ -87,10 +86,10 @@ REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PINDX     ! x coordinate on t
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PINDY     ! y coordinate on the plane
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PQS       ! surface humidity
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PGZ0      ! rougness lenght for momentum
-REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PGZ0H     ! rouhness length for heat 
-REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PT2M      ! temperature at 2m 
-REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PQ2M      ! specific humidity at 2m 
-REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PRH2M     ! relative humidity at 2m 
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PGZ0H     ! rouhness length for heat
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PT2M      ! temperature at 2m
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PQ2M      ! specific humidity at 2m
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PRH2M     ! relative humidity at 2m
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PU10M     ! zonal wind at 10m
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PV10M     ! meridional wind at 10m
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PFCLL     ! flux de chaleur latente (liquide)
@@ -103,8 +102,7 @@ REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PBUDLW    ! Longwave budget b
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PBUDSW    ! Shortwave budget betwwen ARP and SURFEX
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PLE       ! Surface latent heat flux
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PTOWN     ! Fraction that is town
-REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PCD       ! exchange coeficient at the surface
- 
+
 !-------------------------------------------------------------------------------
 
 !*      0.2    declarations of local variables
@@ -135,6 +133,7 @@ REAL, DIMENSION(KLON)    :: ZTOWN
 REAL, DIMENSION(KLON)    :: ZRN
 REAL, DIMENSION(KLON)    :: ZH
 REAL, DIMENSION(KLON)    :: ZLE
+REAL, DIMENSION(KLON)    :: ZLEI
 REAL, DIMENSION(KLON)    :: ZGFLUX
 REAL, DIMENSION(KLON)    :: Z0EFF
 REAL, DIMENSION(KLON)    :: ZDELT
@@ -175,45 +174,47 @@ CALL GET_SURF_VAR_n(CPROGRAM_MSE,KLON,1, PZS=ZZS,   &
    PZ0_NATURE =ZZ0_NATURE,  PZ0_TOWN  =ZZ0_TOWN,    &
    PZ0H_SEA   =ZZ0H_SEA,    PZ0H_WATER=ZZ0H_WATER,  &
    PZ0H_NATURE=ZZ0H_NATURE, PZ0H_TOWN =ZZ0H_TOWN,   &
-   PQS_SEA    =ZQS_SEA,     PQS_WATER =ZQS_WATER,   & 
+   PQS_SEA    =ZQS_SEA,     PQS_WATER =ZQS_WATER,   &
    PQS_NATURE =ZQS_NATURE,  PQS_TOWN  =ZQS_TOWN,    &
    PSEA=ZSEA, PWATER=ZWATER,                        &
    PNATURE=ZNATURE,  PTOWN=ZTOWN, &
    PSSO_STDEV=PSSO_STDEV, PTWSNOW=PTWSNOW )
- 
-CALL GET_FLUX_n(CPROGRAM_MSE, KLON, ZRN, ZH,   &
-   ZLE, ZGFLUX, PT2M, PQ2M, PRH2M, ZU10M,  &
-   ZV10M, PCD, PSURFLWNET=ZSURFLWNET,PSURFSWNET=ZSURFSWNET )
 
-PLE= -1.0 * ZLE   
+CALL GET_FLUX_n(CPROGRAM_MSE, KLON, ZRN, ZH,   &
+   ZLE, ZLEI, ZGFLUX, PT2M, PQ2M, PRH2M, ZU10M,  &
+   ZV10M,PSURFLWNET=ZSURFLWNET,PSURFSWNET=ZSURFSWNET)
+
+PLE= -1.0 * ZLE
+
+PTOWN = ZTOWN
 
 PTOWN = ZTOWN
 
 ! #############################################################################
 ! Au lieu de faire juste une moyenne lineaire de ces champs,
-! il vaudrait mieux, pour QS, passer par une moyenne des flux de chaleur et faire 
+! il vaudrait mieux, pour QS, passer par une moyenne des flux de chaleur et faire
 ! la derive ensuite, et pour les Z0 une loi en log ...
 !
 PGZ0 = ZSEA   *ZZ0_SEA    + &
      & ZWATER *ZZ0_WATER  + &
      & ZNATURE*ZZ0_NATURE + &
-     & ZTOWN  *ZZ0_TOWN   
+     & ZTOWN  *ZZ0_TOWN
 
 PGZ0H = ZSEA   *ZZ0H_SEA    + &
       & ZWATER *ZZ0H_WATER  + &
       & ZNATURE*ZZ0H_NATURE + &
-      & ZTOWN  *ZZ0H_TOWN   
+      & ZTOWN  *ZZ0H_TOWN
 
 PQS = ZSEA   *ZQS_SEA    + &
     & ZWATER *ZQS_WATER  + &
     & ZNATURE*ZQS_NATURE + &
-    & ZTOWN  *ZQS_TOWN   
+    & ZTOWN  *ZQS_TOWN
 ! #############################################################################
 
 PT2M = PT2M + &
    (PZS - ZZS) * XT_CLIM_GRAD
 
-PGZ0  = XG * PGZ0 
+PGZ0  = XG * PGZ0
 PGZ0H = XG * PGZ0H
 
 
@@ -225,7 +226,7 @@ PFCLN = - ZLE * ZDELT
 !  ZU10M and ZV10M. Where these values are found, starting from the bottom, we
 !  look for the model level just below 10m and we interpolate linearly the
 !  model wind field.
-  
+
   !Bottom and top levels
   IF(KORDER==1) THEN
     IBOT=1
@@ -271,7 +272,7 @@ PFCLN = - ZLE * ZDELT
     PV10M = 0.
   END WHERE
 
-!  PGZ0  = XG * PGZ0 
+!  PGZ0  = XG * PGZ0
 !  PGZ0H = XG * PGZ0H
 
 ! Radiative budget between ARP and SURFEX
@@ -284,8 +285,8 @@ PFCLN = - ZLE * ZDELT
   PFCLN = - ZLE * ZDELT
   PFEVL = - PFEV * ( 1.0 - ZDELT )
   PFEVN = - PFEV * ZDELT
- 
-  
+
+
 IF (.NOT. LGAUSS) THEN
 !  In E zone
 
@@ -296,7 +297,7 @@ IF (.NOT. LGAUSS) THEN
 
   DO JI=KST,KEND
     ZEMASK(JI)=MAX(0.0,SIGN(1.0,(PINDX(JI)-ZDLUN)*(ZDLUX-PINDX(JI))))&
-     & *MAX(0.0,SIGN(1.0,(PINDY(JI)-ZDGUN)*(ZDGUX-PINDY(JI))))  
+     & *MAX(0.0,SIGN(1.0,(PINDY(JI)-ZDGUN)*(ZDGUX-PINDY(JI))))
   ENDDO
 
   WHERE (ZEMASK(:) == 0.)
@@ -320,7 +321,7 @@ IF (.NOT. LGAUSS) THEN
   WHERE (PTWSNOW(:) == XUNDEF)
     PTWSNOW(:) = 0.0
   ENDWHERE
-ENDIF 
+ENDIF
 ! Rotate the wind components (not done now)
 
 IF (LHOOK) CALL DR_HOOK('ARO_GROUND_DIAG',1,ZHOOK_HANDLE)

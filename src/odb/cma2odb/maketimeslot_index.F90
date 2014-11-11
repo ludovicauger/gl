@@ -1,18 +1,17 @@
 SUBROUTINE maketimeslot_index(KPOOLNO, KNUMTSL, ktsl)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMNUMC   ,ONLY : NMDI
 
 USE YOMDB
 use odb_module
 
 IMPLICIT NONE
-INTERFACE
 #include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "getatdb.h"
 #include "putatdb.h"
-END INTERFACE
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPOOLNO, KNUMTSL
 INTEGER(KIND=JPIM), INTENT(IN)  :: ktsl(0:KNUMTSL,2)
 
@@ -76,6 +75,7 @@ if (ilen /= 0) then
     ROBHDR(JTS,MDB_TIMESLOT_AT_TIMESLOT_INDEX) = itsl(jts, 1)
     ROBHDR(JTS,MDB_ENDDATE_AT_TIMESLOT_INDEX) = itsl(jts, 2)
     ROBHDR(JTS,MDB_ENDTIME_AT_TIMESLOT_INDEX) = itsl(jts, 3)
+    ROBHDR(JTS,MDB_MODSTEP_AT_TIMESLOT_INDEX) = NMDI
     ROBHDR(JTS,MLNK_TIMESLOT_INDEX2INDEX(2)) = icounts(jts)
   ENDDO
   CALL PUTATDB('@TIMESLOT_INDEX', -1, INFO, 2)
@@ -84,5 +84,7 @@ if (ilen /= 0) then
 endif
 
 IF (LHOOK) CALL DR_HOOK('MAKETIMESLOT_INDEX',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE maketimeslot_index

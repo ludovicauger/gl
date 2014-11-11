@@ -79,10 +79,8 @@ CHARACTER (LEN = 8) :: CL_Previous_FLIGHT_ID, CL_Current_FLIGHT_ID
 LOGICAL :: LL_new_flight, Ll_do_previous_time, Ll_do_initial_time
 
 !     ------------------------------------------------------------------
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 
@@ -407,4 +405,7 @@ CALL PUTDB('AIREP_FLIGHT_STAGE',0,IRET,INFO,0,ZINFO,0)
 WRITE(NULOUT,'('' *** Exit AIREP_FLIGHT_PHASE '')')
 CALL FLUSH(NULOUT)
 IF (LHOOK) CALL DR_HOOK('AIREP_FLIGHT_PHASE',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE AIREP_FLIGHT_PHASE

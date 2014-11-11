@@ -42,11 +42,11 @@ SUBROUTINE CTVTOTTL(KSTART,KPROF,PT,PQ,PT5,PQ5)
 !        M.Jidane  08-04-2006 : Reintro of R dep. on q variables under key
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCST   , ONLY : RD       ,RV
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCST   , ONLY : RD, RV
 USE YOMDYN   , ONLY : LDRY_ECMWF
 
 !     ------------------------------------------------------------------

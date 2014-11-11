@@ -25,11 +25,11 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    09/2003 
+!!      Original    09/2003
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -55,7 +55,7 @@ INTEGER, INTENT(OUT) :: KLUDES ! logical unit of .des file
 
 !
 !*   initialisation of logical units of  .des files
-! 
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AROGET_DESFM_N',0,ZHOOK_HANDLE)
 IF (HACTION=='READ ') THEN

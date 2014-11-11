@@ -19,6 +19,7 @@ program PlotMieCoreAtmDBScanResult
   !  14-Jul-2009 J. de Kloe added innerloop statistics and
   !                         forcing of x or y scale ranges
   !  29-Sep-2009 J. de Kloe added lat/lon selection
+  !  02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -26,15 +27,19 @@ program PlotMieCoreAtmDBScanResult
                             gp_set_plot_property, gp_add_dataset, &
                             gp_add_3d_dataset, &
                             gp_create_plot, gp_close_plot, &
-                            DataStyle_Lines, DataStyle_LinesPoints, &
+                            DataStyle_Lines, &
                             DataStyle_Points, &
-                            gp_color_blue, gp_color_red, gp_color_black, &
-                            gp_line_full, gp_line_dashed, gp_line_dotted, &
-                            output_type_ps, output_type_eps, output_type_png,&
+                            gp_color_blue, gp_color_red, &
+                            gp_line_full, &
+                            output_type_png,&
                             gp_palette_white_blue, gp_add_hor_line
+  ! DataStyle_LinesPoints, gp_color_black, gp_line_dashed, gp_line_dotted, &
+  ! output_type_eps, output_type_ps, 
+
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE Numerics, only: r8_, missing_indicator_real, missing_real
-  USE ErrorHandler, only: no_error, error_cmdline_options, program_abort
+  USE ErrorHandler, only: no_error, error_cmdline_options
+  USE logging, only: program_abort
   USE LunManager, only: get_lun, free_lun
   USE Binning, only: binned_2D_data_type, init_2D_bin, add_to_2D_bin, &
                      close_2D_bin, print_2D_bin
@@ -166,9 +171,9 @@ program PlotMieCoreAtmDBScanResult
   end type restriction_type
 
   ! possible actions for the restriction type
-  integer, parameter :: action_undefined    = -1
+  !integer, parameter :: action_undefined    = -1
   integer, parameter :: action_dont_use     =  1
-  integer, parameter :: action_abs_dont_use =  2
+  !integer, parameter :: action_abs_dont_use =  2
   integer, parameter :: action_display_info =  3
 
   type(restriction_list_type), pointer :: restriction_list

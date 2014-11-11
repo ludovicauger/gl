@@ -15,6 +15,9 @@ module StringTools
   !   26-Oct-2007 J. de Kloe  added new subroutine Split_filename_and_extension
   !   16-Jan-2008 J. de Kloe  phase out integer kind i_ 
   !   10-Mar-2008 J. de Kloe  removed bug in Split_filename_and_extension
+  !   21-Nov-2012 J. de Kloe  add an error message in case string2chararray
+  !                           is used in a way that makes older gfortran and
+  !                           g95 versions crash
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -105,6 +108,12 @@ contains
     character(len=1), dimension(len(text)) :: chararray ! output
 
     integer :: n, i
+
+    if (len(text) .eq.0) then
+       print *,'ERROR: string2chararray cannot take empty strings as input!'
+       print *,"Please handle this exception before calling string2chararray."
+       stop 1
+    end if
 
     chararray(:) = ' '
     n = len_trim(text)

@@ -24,10 +24,8 @@ INTEGER(KIND=JPIM) :: IBODY, INFO(1), INLV, IRET, JO, JW
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 
@@ -51,4 +49,7 @@ CALL PUTDB('CAIFC1', 0, IRET, INFO, 0, ZINFO, 0)
 !--------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CAIFC1',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CAIFC1

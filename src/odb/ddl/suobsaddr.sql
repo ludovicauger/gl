@@ -16,7 +16,7 @@ CREATE VIEW suobsaddr AS
          retrtype,  // for debugging purposes only
          areatype,       // for debugging purposes only
 	 abnob UPDATED, 
-	 mapomm UPDATED,
+	 maptovscv UPDATED,
          codetype, // r/o
     FROM timeslot_index, index, hdr
    WHERE ($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot)

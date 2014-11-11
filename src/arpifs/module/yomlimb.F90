@@ -73,7 +73,6 @@ TYPE y_limbgrp_t
  INTEGER(KIND=JPIM)         :: satgroup           ! Satellite data group number
  INTEGER(KIND=JPIM)         :: rtid               ! SatID used by RTLIMB
  INTEGER(KIND=JPIM)         :: rtseries           ! Series/platform
- INTEGER(KIND=JPIM)         :: rtsubtype          ! Subtype (not used)
  INTEGER(KIND=JPIM)         :: rtcoef_pos         ! Pointer to RT-coefficients
  INTEGER(KIND=JPIM)         :: nlsat              ! Number of levels used in RT model
  REAL(KIND=JPRB), POINTER   :: radpre(:)          ! Pressure levels used in RT model
@@ -110,6 +109,15 @@ TYPE(y_limb_chan_sel_t), ALLOCATABLE, TARGET  :: Y_LIMB_CHAN_SEL(:) ! Channel se
 
 REAL(KIND=JPRB), PARAMETER :: dtheta = 6.27844E-3_JPRB ! T511 in Radians
 !REAL(KIND=JPRB), PARAMETER :: dtheta = 0.01976042_JPRB  ! 125 km in radians
+REAL(KIND=JPRB), PARAMETER :: RINT_HEIGHT = 1.0E4_JPRB
+
+
+! radius of curvature values sbh 5-3-2013
+
+REAL(KIND=JPRB), PARAMETER :: ROC_MAX = 6.6E6_JPRB
+REAL(KIND=JPRB), PARAMETER :: ROC_MIN = 6.2E6_JPRB
+REAL(KIND=JPRB), PARAMETER :: RUNDUL_MAX = 1.5E2_JPRB
+
 
 ! SBH 7-4-2006
 

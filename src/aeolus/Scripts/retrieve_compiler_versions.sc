@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 ##############################################################
 # a wrapper script script around retrieve_compiler_versions.py

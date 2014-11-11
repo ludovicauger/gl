@@ -46,9 +46,11 @@ SUBROUTINE SUPARAR(KULOUT)
 !     Dec-2010 A.Alias: MLSM added when LMSE is used
 !     2011-06: M. Jerczynski - some cleaning to meet norms
 !     Fev. 2012: S. Riette, CSEDIM=EULE changed to CSEDIM=SPLI according to MNH
-!     Fev. 2012: Y. Seity, ass LMNHLEV option
+!     Janv. 2013: Y. Bouteloup add initialization of tuning variables for MF scheme
+!     2013-11, J. Masek: Correct inclusion of ACRANEB/ACRANEB2 when LMSE.
+!     Fev. 2014: Y. Seity, add xcriauti anc xcriautc setup
 ! End Modifications
-!     ------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
@@ -56,16 +58,23 @@ USE YOM_YGFL  ,ONLY : YH
 USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          MINPRR   ,MACPRR   ,MINPRS   ,MACPRS   ,MINPRG   ,MACPRG   , &
  &          MALBDIR  ,MALBSCA  ,MVTS     ,MVEMIS   ,MSWDIR   ,MSWDIF   , &
- &          LOSUBG_COND        ,CSUBG_AUCV        ,LOWARM   , LOSEDIC , &
+ &          LOSUBG_COND        ,CSUBG_AUCV_RC     ,LOWARM   , LOSEDIC , &
  &          LOSIGMAS ,LOLSMC, LOTOWNC, LSQUALL  ,NREFROI1 ,NREFROI2 , &
  &          VSQUALL  ,NPTP     , &
  &          NPRINTFR ,LDIAGWMAX,NDIAGWMAX,NDTCHEM  ,LAROBU_ENABLE,&
  &          MRAIN    ,MSNOW    ,MGZ0     ,MGZ0H    ,MVQS, MLSM,&
  &          CMF_UPDRAFT,CMF_CLOUD,LMIXUV ,CMICRO   ,CSEDIM,&
- &          VSIGQSAT ,XLINI    , LMNHLEV ,LOCND2   ,RADGR, RADSN
-USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
-USE YOMDIM    ,ONLY : NUNDEFLD
+ &          VSIGQSAT ,XLINI, &
+ &          XALP_PERT,XABUO,XBENTR,XBDETR,XCMF,XENTR_MF,XCRAD_MF,XENTR_DRY,&
+ &          XDETR_DRY,XDETR_LUP,XKCF_MF,XKRC_MF,XTAUSIGMF,XPRES_UV,XFRAC_UP_MAX,&
+ &          XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1,LTHETAS,XR,XLAMBDA,&
+ &          CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF,&
+ &          RCRIAUTI,RT0CRIAUTI,RCRIAUTC,LCRIAUTI
+
+USE YOMPHY    ,ONLY : LRAY     ,LRAYFM   ,LRAYFM15
+USE YOMDIMF   ,ONLY : NUNDEFLD
 USE YOMARPHY  ,ONLY : LMPA     ,LMSE
+USE YOMCT0    ,ONLY : LSFORCS
 USE YOMIOS    ,ONLY : NPCKFGP 
 USE YOMLUN    ,ONLY : NULNAM
 USE YOMGPPB   ,ONLY : GPARBUF
@@ -88,7 +97,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "posnam.intfb.h"
-#include "namparar.h"
+#include "namparar.nam.h"
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -100,6 +109,12 @@ IF (LHOOK) CALL DR_HOOK('SUPARAR',0,ZHOOK_HANDLE)
 ! for microphysics
 !default for time splitting in  microphysics
 CSEDIM='STAT'
+!autoconversions threshold
+RCRIAUTI=0.2E-4
+RT0CRIAUTI=(LOG10(RCRIAUTI)+3.5)/0.06
+RCRIAUTC=0.5E-3
+LCRIAUTI=.FALSE.
+
 
 IF (YH%LACTIVE) THEN
   NRR=7
@@ -113,7 +128,6 @@ ELSE
   CMICRO='ICE3'
 ENDIF
 LOSUBG_COND=.FALSE.
-CSUBG_AUCV='SIGM'
 VSIGQSAT=0._JPRB
 LOSIGMAS=.FALSE.
 LOSEDIC=.FALSE.
@@ -131,30 +145,71 @@ LOWARM=.TRUE.
 LOLSMC=.FALSE.
 LOTOWNC=.FALSE.
 
-LOCND2=.FALSE.
-RADGR=0._JPRB
-RADSN=0._JPRB
-
 ! default option for Mass Flux Scheme (Pergaud et al)
 CMF_UPDRAFT = 'EDKF'
 ! DIRE ou STAT
 CMF_CLOUD ='DIRE'
 LMIXUV= .TRUE.
 
+!  Default for Mass Flux Scheme tuning variables
+
+XALP_PERT   = 0.3_JPRB  ! coefficient for the perturbation of
+                   ! theta_l and r_t at the first level of 
+                   ! the updraft
+XABUO       = 1._JPRB   ! coefficient of the buoyancy term in the w_up equation  
+XBENTR      = 1._JPRB   ! coefficient of the entrainment term in the w_up equation
+XBDETR      = 0._JPRB   ! coefficient of the detrainment term in the w_up equation
+XCMF        = 0.065_JPRB! coefficient for the mass flux at the first level 
+                                ! of the updraft (closure) 
+XENTR_MF    = 0.035_JPRB! entrainment constant (m/Pa) = 0.2 (m)
+XCRAD_MF    = 50._JPRB  ! cloud radius in cloudy part
+XENTR_DRY   = 0.55_JPRB ! coefficient for entrainment in dry part 
+XDETR_DRY   = 10._JPRB  ! coefficient for detrainment in dry part
+XDETR_LUP   = 1._JPRB   !  coefficient for detrainment in dry part
+XKCF_MF     = 2.75_JPRB ! coefficient for cloud fraction
+XKRC_MF     = 1._JPRB   ! coefficient for convective rc
+XTAUSIGMF   = 600._JPRB  
+XPRES_UV    = 0.5_JPRB  ! coefficient for pressure term in wind mixing
+XFRAC_UP_MAX= 0.33_JPRB ! maximum Updraft fraction
+XALPHA_MF = 2._JPRB     ! coefficient for updraft fraction in STA2 cloud scheme
+XSIGMA_MF = 20._JPRB    ! coefficient for sigma in STA2 cloud scheme
+
+!  tuning variables for compute_updraft_rhcj10
+
+XA1    =  2._JPRB/3._JPRB   !  Value Rio et al 2010
+XB     =  0.002_JPRB        !  Value Rio et al 2010
+XC     =  0.012_JPRB        !  Value Rio et al 2010
+XBETA1 =  0.9_JPRB          !  Value Rio et al 2010
+
+!  Parameters for closure assumption of Hourdin et al 2002
+
+XR     =  2._JPRB    ! Aspect ratio of updraft, value Hourdin et al 2002
+
+!  Thermodynamic parameter
+
+XLAMBDA  = 0._JPRB     ! Lambda to compute ThetaS1 from ThetaL
+LTHETAS  = .FALSE.     !  Switch to use Thetas insteed of Thetal (TRUE for Thetas)
+
 ! default value for chemical time step factor
 NDTCHEM=1_JPIM
 ! default value for Budget
 LAROBU_ENABLE=.FALSE.
-! default value for vertical levels 
-LMNHLEV=.TRUE.
+! Subgrid rain scheme
+CSUBG_AUCV_RC='PDF'
+CSUBG_RC_RR_ACCR='NONE'
+CSUBG_RR_EVAP='NONE'
+CSUBG_RPR_PDF='SIGM'
 
 ! for turbulence scheme
-XLINI=0. ! 0.1 in Meso-NH
+XLINI=0._JPRB ! 0.1 in Meso-NH
 
 !      2.read namelist for parametrisations and consistency checks
+
 CALL POSNAM(NULNAM,'NAMPARAR')
 READ (NULNAM,NAMPARAR)
-IF (.NOT.LMPA.AND..NOT.LRAYFM.AND..NOT.LRAYFM15) THEN
+
+IF (LTHETAS) XLAMBDA  = 5.87_JPRB
+IF (.NOT.LMSE.AND..NOT.LRAYFM.AND..NOT.LRAYFM15) THEN
   NSWB_MNH=1
 ENDIF
 IF ( CMICRO /= 'ICE3' .AND. CMICRO /= 'ICE4' ) THEN
@@ -166,8 +221,21 @@ ENDIF
 IF ( CSEDIM /= 'SPLI' .AND. CSEDIM /= 'STAT' ) THEN
     CALL ABOR1("AROME Microphysics sedimentation must be EULE or STAT")
 ENDIF
-IF ( CSUBG_AUCV /= 'SIGM' .AND. CSUBG_AUCV /= 'CLFR' ) THEN
-    CALL ABOR1("switch for autoconvertion CSUBG_AUCV must be SIGM or CLFR")
+IF ( CSUBG_AUCV_RC /= 'PDF ' .AND. CSUBG_AUCV_RC /= 'CLFR' .AND. &
+   & CSUBG_AUCV_RC /= 'NONE' ) THEN
+    CALL ABOR1("switch for autoconvertion CSUBG_AUCV_RC must be 'PDF ', 'CLFR' or 'NONE'")
+ENDIF
+IF ( CSUBG_RC_RR_ACCR(1:4)/='NONE' .AND. CSUBG_RC_RR_ACCR(1:4)/='PRFR' ) THEN
+    CALL ABOR1("switch for rc rr accretion (CSUBG_RC_RR_ACCR) must be NONE or PRFR")
+ENDIF
+IF ( CSUBG_RR_EVAP(1:4)/='NONE' .AND. CSUBG_RR_EVAP(1:4)/='CLFR' .AND. &
+   & CSUBG_RR_EVAP(1:4)/='PRFR' ) THEN
+    CALL ABOR1("switch for rr evaporation (CSUBG_RR_EVAP) must be NONE, CLFR or PRFR")
+ENDIF
+IF ( CSUBG_RPR_PDF(1:4)/= 'SIGM' .AND. CSUBG_RPR_PDF(1:9) /= 'HLCRECTPD' .AND. &
+   & CSUBG_RPR_PDF(1:12) /= 'HLCTRIANGPDF' .AND. & CSUBG_RPR_PDF(1:12) /= 'HLCQUADRAPDF' &
+   & .AND. CSUBG_RPR_PDF(1:12) /= 'HLCISOTRIPDF' ) THEN
+    CALL ABOR1("CSUBG_RPR_PDF must be SIGM, HLCRECTPD, HLCTRIANGPDF, HLCQUADRAPDF or HLCISOTRIPDF")
 ENDIF
 
 
@@ -206,7 +274,7 @@ IF (LMPA) THEN
   MACPRS=4
   MINPRG=5
   MACPRG=6
-  IF (LMSE) THEN
+  IF (LMSE.OR.LSFORCS) THEN
     NGPAR=NGPAR+4+4*NSWB_MNH
     MALBDIR=7
     MALBSCA=7+NSWB_MNH
@@ -231,7 +299,7 @@ ELSE
     MALBSCA=9
     MALBDIR=MALBSCA+NSWB_MNH
     NGPAR=NGPAR+2*NSWB_MNH
-    IF (LRAYFM.OR.LRAYFM15) THEN
+    IF (LRAY.OR.LRAYFM.OR.LRAYFM15) THEN
       MSWDIR=MALBDIR+NSWB_MNH
       MSWDIF=MSWDIR+NSWB_MNH
       NGPAR=NGPAR+2*NSWB_MNH
@@ -248,10 +316,13 @@ ENDIF
 
 !         4. Write in kulout
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPARAR '')')
-WRITE(UNIT=KULOUT,FMT='('' LOSUBG_COND = '',L5,'' CSUBG_AUCV = '',A4, &
+WRITE(UNIT=KULOUT,FMT='('' LOSUBG_COND = '',L5,'' CSUBG_AUCV_RC = '',A4, &
  & '' LOSEDIC = '',L5,''LOSIGMAS ='',L5,''LSQUALL = '',L5,&
  & '' LOLSMC = '',L5,'' LOTOWNC = '',L5,'' VSIGQSAT = '',F6.2)')&
- & LOSUBG_COND, CSUBG_AUCV, LOSEDIC, LOSIGMAS,LSQUALL,LOLSMC,LOTOWNC,VSIGQSAT
+ & LOSUBG_COND, CSUBG_AUCV_RC, LOSEDIC, LOSIGMAS,LSQUALL,LOLSMC,LOTOWNC,VSIGQSAT
+WRITE(UNIT=KULOUT,FMT='('' CSUBG_RC_RR_ACCR = '',A80, &
+& '' CSUBG_RR_EVAP  = '',A80, '' CSUBG_RPR_PDF = '',A80)')&
+& CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF
 WRITE(UNIT=KULOUT,FMT='('' NREFROI1 = '',I3, &
  & '' NREFROI2 = '',I3,'' VSQUALL = '',f6.2)')NREFROI1, NREFROI2,VSQUALL  
 WRITE(UNIT=KULOUT,FMT='('' NGPAR = '',I3, &
@@ -273,16 +344,31 @@ WRITE(UNIT=KULOUT,FMT='('' NRR = '',I3, &
  & '' NRRL = '',I3,'' NRRI = '',I3)')&
  & NRR, NRRL, NRRI
 WRITE(UNIT=KULOUT,FMT='( &
- & '' CMICRO  = '',A4,'' CSEDIM = '',A4)')&
- & CMICRO,CSEDIM
+ & '' CMICRO  = '',A4,'' CSEDIM = '',A4,'' LCRIAUTI = '',L5)')&
+ & CMICRO,CSEDIM,LCRIAUTI
+WRITE(UNIT=KULOUT,FMT='( &
+ & '' RCRIAUTI  = '',E13.6,'' RT0CRIAUTI  = '',E13.6,'' RCRIAUTC = '',E13.6)')&
+ & RCRIAUTI,RT0CRIAUTI,RCRIAUTC
 WRITE(UNIT=KULOUT,FMT='('' CMF_UPDRAFT = '',A4, &
  & '' CMF_CLOUD  = '',A4)')&
  & CMF_UPDRAFT,CMF_CLOUD
+ 
+WRITE(UNIT=KULOUT,FMT='(''Mass Flux Scheme tuning variables :'')')
+WRITE(UNIT=KULOUT,FMT='(''XALP_PERT = '',F6.3,'' XABUO = '',F6.3,'' XBENTR = '',F6.3,&
+&'' XBDETR = '',F6.3,'' XCMF = '',F6.3,'' XENTR_MF = '',F6.3,'' XCRAD_MF = '',F6.3,&
+&'' XENTR_DRY = '',F6.3,'' XDETR_DRY = '',F6.3,'' XDETR_LUP = '',F6.3,&
+&'' XKCF_MF = '',F6.3,'' XKCF_MF = '',F6.3,'' XTAUSIGMF = '',F6.2,'' XPRES_UV = '',F6.3,& 
+&'' XFRAC_UP_MAX = '',F6.3,'' XALPHA_MF = '',F6.3,'' XSIGMA_MF = '',F6.3)') &
+&XALP_PERT,XABUO,XBENTR,XBDETR,XCMF,XENTR_MF,XCRAD_MF,XENTR_DRY,XDETR_DRY,XDETR_LUP,&
+&XKCF_MF,XKCF_MF,XTAUSIGMF,XPRES_UV,XFRAC_UP_MAX,XALPHA_MF,XSIGMA_MF
+
+WRITE(UNIT=KULOUT,FMT='(''Tuning variables for compute_updraft_rhcj10 :'')')
+WRITE(UNIT=KULOUT,FMT='(''XA1 = '',F6.3,'' XB = '',F6.3,'' XC = '',F6.3,&
+&'' XBETA1 = '',F6.3,'' XR = '',F6.3,'' XLAMBDA = '',F6.3)') &
+&XA1,XB,XC,XBETA1,XR,XLAMBDA
+
+
 WRITE(UNIT=KULOUT,FMT='('' XLINI = '',f6.2)') XLINI
-WRITE(UNIT=KULOUT,FMT='('' LMNHLEV = '',L5)') LMNHLEV
-WRITE(UNIT=KULOUT,FMT='('' LOCND2 = '',L5)') LOCND2
-WRITE(UNIT=KULOUT,FMT='('' RADSN = '',f6.2)') RADSN
-WRITE(UNIT=KULOUT,FMT='('' RADGR = '',f6.2)') RADGR
 
 
 ! -----------------------------------------------------------------------

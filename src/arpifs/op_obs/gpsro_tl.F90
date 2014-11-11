@@ -52,15 +52,14 @@ SUBROUTINE gpsro_TL(kdlen,kdbdy,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
 !     Sean Healy      2004/10/26 : Original
 !     -------------------------------------------------------------------------
 
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMANCS, ONLY : rdegrees,RMDI
-USE YOMDIM, ONLY : nflevg
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMANCS  , ONLY : RDEGREES, RMDI
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
+USE YOMLIMB,  ONLY : ROC_MAX, ROC_MIN, RUNDUL_MAX
 
 IMPLICIT NONE
 
@@ -120,7 +119,8 @@ REAL(KIND=JPRB) :: ZCOMP_WET_INV_PRIME(nflevg)        ! inverse of comp. of wate
 ! loop through each ob
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_TL',0,ZHOOK_HANDLE)
-P_ZXPP_PRIME(:,:) = 0.0_JPRB
+
+P_ZXPP_PRIME(:,:) = RMDI ! used to be set to 0.0
 
 DO i = 1, klen
 
@@ -129,7 +129,14 @@ DO i = 1, klen
   Z_LAT = ROBHDR(i,MDBLAT)*rdegrees
   Z_ROC = SATHDR(i,MDB_RADCURV) + SATHDR(i,MDB_UNDULATION)
   
-!!   write (0,*) 'gpslat-roc',lat,roc
+!  
+! Simple check for physically reasonable RoC and undulation
+! The H(x) have been initialised to missing.  
+!
+
+  IF (SATHDR(i,MDB_RADCURV) > ROC_MAX .OR. SATHDR(i,MDB_RADCURV) < ROC_MIN ) CYCLE  
+
+  IF (ABS(SATHDR(i,MDB_UNDULATION)) > RUNDUL_MAX) CYCLE
    
 ! extract the impact parameters from ROBODY
 
@@ -227,11 +234,14 @@ DO i = 1, klen
         
   CALL gpscalc_alphaTL(K_IMXCOUNT, &
    & nflevg,   &
+   & Z_ROC,     &  ! radius of curvature   
    & Z_A,        &
    & Z_REFRAC,   &
    & Z_REFRAC_PRIME, &
    & Z_NR,       &
    & Z_NR_PRIME, &
+   & Z_TEMP, &
+   & Z_TEMP_PRIME, &
    & Z_ALPHA_PRIME)           
         
 ! Now store the bending angles
@@ -241,5 +251,7 @@ DO i = 1, klen
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_TL',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE gpsro_TL

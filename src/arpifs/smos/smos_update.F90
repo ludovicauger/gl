@@ -27,9 +27,10 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
  USE YOMHOOK    ,ONLY : LHOOK,   DR_HOOK
  USE YOMDB
  USE YOMVNMB   , ONLY : NVNUMB
+ USE YOMCT3    , ONLY : NSTEP
  USE YOMNMEV   , ONLY : NR1EVENT
- USE YOMECTAB  , ONLY : YECVAR
  USE YOMGEM    , ONLY : NGPTOT
+ USE YOMLUN    , ONLY : NULOUT
  USE YOMSMOS   , ONLY : NPOL_MAX, NANG_MAX, SMOS_OBS_POS
  USE PARSMOS    ,ONLY : NSMOS_ANG, DELTA_ANG
 
@@ -47,12 +48,10 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
  REAL(KIND=JPRB)                :: ZHOOK_HANDLE, ZOBSANG
 
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 !
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 
  IF (LHOOK) CALL DR_HOOK('SMOS_UPDATE',0,ZHOOK_HANDLE)
@@ -60,16 +59,13 @@ END INTERFACE
 !Loop polaristions 
  DO IPOL = 0, NPOL_MAX-1
 
-  ! This variables are not used in GETDB, since they are hardcoded in SQL request
-  ! IOBSTYPE= NSMOS    ! SMOS obstype
-  ! ICDTYP  = NSMOS     ! SMOS codetype
-  ! ISENSOR = 18        ! SMOS sensor identification number
-  INFO(1) = YECVAR%NTSLOTNOS
-  INFO(2) = YECVAR%NTSLOTNOE
-  INFO(3) = IPOL 
-
+  INFO(1) = NSTEP
+  INFO(2) = NSTEP
+  INFO(3) = IPOL
   CALL GETDB('MWAVE_UPDATE_SMOS',0, ILEN, INFO, 3, ZINFO, 0, &
        & -1, -1, -1, -1, -1, -1)  
+
+     WRITE(NULOUT,*) 'SMOS_UPDATE: IPOL,ILEN FROM GETDB,NGPTOT,NSTEP=',IPOL,ILEN,NGPTOT,NSTEP
 
    DO IANG = 1, NANG_MAX
 
@@ -95,7 +91,7 @@ END INTERFACE
          ROBHDR (JOBS,MDB_TB_SMOS)       = PSMOS_TB_BUF(JROF,IPOL,IANG)    ! Background value
          ! Reject observations for atmospheric 4DVAR analysis
          ROBHDR (JOBS,MDBRST)  = ZCHSTAT_REJECT (ROBHDR (JOBS,MDBRST))
-         ROBHDR (JOBS,MDBREV1) = ZCHEV1 (ROBHDR (JOBS,MDBREV1),NR1EVENT(16))
+         ROBHDR (JOBS,MDBREV1) = ZCHEV1 (ROBHDR (JOBS,MDBREV1),NR1EVENT%QC_FAILED)
 
          DO JBODY=1,ICMBDY
           IBODY = MLNKH2B(JOBS)+(JBODY-1)
@@ -107,7 +103,7 @@ END INTERFACE
             ! Compute and store fg
             ROBODY(IBODY,MDBOMF)  = ZOBS - PSMOS_TB_BUF (JROF,IPOL,IANG) 
             ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
-            ZOBSERR = 0.04_JPRB
+            ZOBSERR = 1_JPRB
             ROBODY (IBODY,MDBOER) = ZOBSERR    ! Initial TB Obserr for reference
           ENDIF
 
@@ -125,5 +121,7 @@ END INTERFACE
   ENDDO ! ipol-loop
 
   IF (LHOOK) CALL DR_HOOK('SMOS_UPDATE',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE SMOS_UPDATE

@@ -57,6 +57,15 @@ module FixedHeader
   !   07-Dec-2010 J. de Kloe adapted to the new convention that file_class
   !                          must have 4 characters, and modified some
   !                          comments on the possible values of file_class
+  !   29-Mar-2011 J. de Kloe replaced all print statements by logmsg calls
+  !   12-Apr-2011 J. de Kloe adapted Create_EE_CFI_Filename to the file naming
+  !                          scheme used by the L1BP
+  !   13-Apr-2011 J. de Kloe added subroutine Increment_File_Version
+  !   13-May-2011 J. de Kloe fix a wrongly placed bracket that caused problems
+  !                          in the L1B product filename generation
+  !   16-May-2011 J. de Kloe add optional AbsOrbitNumber parameter in 
+  !                          Fill_FH_items subroutine
+  !   22-Jun-2011 J. de Kloe added subroutine Change_File_Type
   !
   !  #] 
   !  #[ Modules used
@@ -68,16 +77,18 @@ module FixedHeader
   ! support modules
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file, error_writing_file
-  USE EE_CFI_Datatypes, only: DateTimeType, &
+  USE EE_CFI_Datatypes, only: DateTimeType, & !PrintDateTime, &
                               InitDateTime, IncrementDateTime, &
                               TestDateTime, missing_DateTime_KVT, &
                               DateTime2String, GetCurrentDateTime, &
                               DateTime_StartOfMission_XML, &
-                              DateTime_EndOfMission_XML
+                              Get_Time_from_DateTime, &
+                              DateTime_EndOfMission_XML, get_time_difference
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Numerics, only: r8_
   USE LunManager, only: fileunit_stdout
   USE AeolusConstants, only: software_version
+  USE DateTimeMod, only: time_type
   !  #]
   !  #[ Type definitions and parameters
 
@@ -96,6 +107,9 @@ module FixedHeader
 
   ! for Nominal L1B input files
   character(len=10), parameter :: file_type_L1B_N   = "ALD_U_N_1B"
+
+  ! for Super-BRC files (modified L1B files)
+  character(len=10), parameter :: file_type_L2S_N   = "ALD_U_N_2S"
 
   ! for Nominal L2B output files
   character(len=10), parameter :: file_type_L2B_N   = "ALD_U_N_2B"
@@ -271,8 +285,8 @@ contains
     
     error_flag = no_error
     IF (.not. associated(FH)) THEN
-       print *,"ERROR in Init_FH():"
-       print *,"The pointer to this FH seems not associated !!"
+       call logmsg(log_error,"ERROR in Init_FH: "//&
+            "The pointer to this FH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -442,15 +456,15 @@ contains
     path_FH = trim(path_in)//"/"//ee_fh_name
 
     IF (.not. associated(FH)) THEN
-       print *,"ERROR in Get_FH_from_xml_tree():"
-       print *,"the pointer FH seems not associated !!!"
+       call logmsg(log_error,"ERROR in Get_FH_from_xml_tree: "//&
+            "the pointer FH seems not associated !!!")
        error_flag = error_programming
        return
     END IF
 
     IF (.not. associated(xml_tree)) THEN
-       print *,"ERROR in Get_FH_from_xml_tree():"
-       print *,"the pointer xml_tree seems not associated !!!"
+       call logmsg(log_error,"ERROR in Get_FH_from_xml_tree: "//&
+            "the pointer xml_tree seems not associated !!!")
        error_flag = error_programming
        return
     END IF
@@ -558,9 +572,9 @@ contains
     return
 
     ! error handler
-999 print *,"Error converting File_Version_String into an integer"
-    print *,"unable to fill: FH%File_Version"
-    print *,"File_Version_String: ",trim(File_Version_String)
+999 call logmsg(log_error,"Error converting File_Version_String "//&
+         "into an integer unable to fill: FH%File_Version. "//&
+         "File_Version_String: "//trim(File_Version_String))
     error_flag = error_reading_file
     return
 
@@ -572,7 +586,9 @@ contains
                            ValidityPeriodStart, ValidityPeriodStop,&
                            file_version, system, &
                            creator, creator_version, &
-                           error_flag)
+                           StartStopConvention, &
+                           error_flag, &
+                           AbsOrbitNumber)
     !  #[
     TYPE(FH_type),       pointer    :: FH                  ! filled on output
     ! file_name : is generated from the other fields
@@ -587,8 +603,10 @@ contains
     character(len=*),    intent(in) :: system              ! text
     character(len=*),    intent(in) :: creator             ! text
     character(len=*),    intent(in) :: creator_version     ! text
+    logical,             intent(in) :: StartStopConvention ! switch
     ! creation_date : generated using the system clock
     integer,             intent(out):: error_flag          ! result
+    character(len=6), optional, intent(in) :: AbsOrbitNumber ! optional input
 
     ! local variables
 
@@ -596,16 +614,41 @@ contains
     character(len=max_str_len) :: tmp_txt
 
     ! local variables
+    integer                    :: pos
     character(len=max_str_len) :: File_Version_String
     TYPE(DateTimeType)         :: datetime_current
     character(len=max_str_len) :: tmp_filename
+    character(len=6)           :: AbsOrbitNumberCopy
 
     error_flag = no_error
     IF (.not. associated(FH)) THEN
-       print *,"ERROR in Fill_FH_items():"
-       print *,"The pointer to this FH seems not associated !!"
+       call logmsg(log_error,"ERROR in Fill_FH_items: "//&
+            "The pointer to this FH seems not associated !!")
        error_flag = error_programming
        return
+    END IF
+
+    AbsOrbitNumberCopy = '999999' ! a dummy value in case it is not used
+    IF (present(AbsOrbitNumber)) THEN
+       ! sanity check, ensure the number contains digits only
+       pos = verify(AbsOrbitNumber,"0123456789")
+       if (pos .ne. 0) then
+          call logmsg(log_error,"ERROR in Fill_FH_items: "//&
+               "AbsOrbitNumber must consist of digits only but the "//&
+               "current string is: ["//AbsOrbitNumber//"]")
+          error_flag = error_writing_file
+       end if
+       AbsOrbitNumberCopy = AbsOrbitNumber ! fill with the actual value
+    ELSE
+       ! sanity check
+       IF (.not. StartStopConvention) THEN
+          call logmsg(log_error,"the optional AbsOrbitNumber is a required "//&
+               "input parameter for subroutine Fill_FH_items in case "//&
+               "StartStopConvention is set to .false., but currently it "//&
+               "seems to be missing...")
+          error_flag = error_programming
+          return
+       END IF
     END IF
 
     ! test the validity if the provided datetimes
@@ -635,8 +678,6 @@ contains
     FH%Notes            = notes
 
     ! this is always the same for our software (so no checks needed)
-    ! ("Aeolus" seems also possible)
-    ! Poli: fixed bug -- previous version was using Aeolus
     FH%mission          = "Aeolus"
 
     IF (len_trim(file_class) .gt. maxlen_file_class) THEN
@@ -663,11 +704,11 @@ contains
     !IF ( (trim(file_class) .ne. "OPER") .and. &
     !     (trim(file_class) .ne. "TEST") .and. & 
     !     (trim(file_class) .ne. "RPRO")       ) THEN
-    !   print *,"WARNING in Fill_FH_items():"
-    !   print *,"file_class is allowed to have the strings"
-    !   print *,"OPER and RPRO, but this seems yet another class:"
-    !   print *,"file_class = [",trim(file_class),"]"
-    !   print *,"are you sure this is correct ?"
+    !   call logmsg(log_error,"WARNING in Fill_FH_items: "//&
+    !        "file_class is allowed to have the strings "//&
+    !        "OPER and RPRO, but this seems yet another class: "//&
+    !        "file_class = ["//trim(file_class)//"] "//&
+    !        "are you sure this is correct ?")
     !END IF
     FH%file_class       = file_class
 
@@ -741,7 +782,8 @@ contains
     tmp_filename = &
          Create_EE_CFI_Filename(FH%file_class, FH%file_type, &
                                 FH%file_version, ValidityPeriodStart, &
-                                ValidityPeriodStop)
+                                ValidityPeriodStop, StartStopConvention, &
+                                AbsOrbitNumberCopy)
 
     ! extra safety check on the length of the generated filename
     IF (len_trim(tmp_filename) .gt. maxlen_file_name) THEN
@@ -767,7 +809,6 @@ contains
     !  #]
   subroutine Copy_FH_to_xml_tree(FH, path, xml_tree, error_flag)
     !  #[
-
     TYPE(FH_type),       pointer    :: FH           ! input
     character(len=*),    intent(in) :: path         ! input
     TYPE(xml_node_type), pointer    :: xml_tree     ! points to updated struct
@@ -781,8 +822,8 @@ contains
     path_FH = trim(path)//"/Fixed_Header"
 
     IF (.not. associated(FH)) THEN
-       print *,"ERROR in  Copy_FH_to_xml_tree():"
-       print *,"the input FH pointer seems not associated !!!!"
+       call logmsg(log_error,"ERROR in  Copy_FH_to_xml_tree: "//&
+            "the input FH pointer seems not associated !!!!")
        error_flag = error_programming
        return
     END IF
@@ -807,21 +848,79 @@ contains
 
   end subroutine Copy_FH_to_xml_tree
     !  #]
+  subroutine Increment_File_Version(FH,error_flag)
+    !  #[
+    ! assuming FH is fully filled, this routine increments the file
+    ! version and updates the filename which is stored in the FH accordingly
+    TYPE(FH_type), pointer :: FH ! input, will update: File_name, File_Version 
+    integer,       intent(out):: error_flag ! output
+
+    ! local variables
+    integer :: len_filename
+    character(len=maxlen_file_version) :: version_string
+
+    ! init
+    error_flag = no_error
+
+    len_filename = len_trim(FH%File_name)
+    !version_string = FH%File_name(len_filename-3:len_filename)
+    !print *,'version_string_in = ['//version_string//']'
+
+    FH%File_Version = FH%File_Version + 1
+    write(version_string,'(i4.4)',err=999) FH%File_Version
+
+    !print *,'version_string_out = ['//version_string//']'
+
+    FH%File_name(len_filename-3:len_filename) = version_string
+
+    return
+
+999 call logmsg(log_error,"ERROR in Increment_File_Version: "//&
+         "could not convert FH%File_Version to a string. "//&
+         "This probably is caused by a programming mistake. ")
+    error_flag = error_programming
+    return
+
+  end subroutine Increment_File_Version
+    !  #]
+  subroutine Change_File_Type(FH,new_file_type)
+    !  #[
+    ! assuming FH is fully filled, this routine replaces the file type
+    ! and updates the filename which is stored in the FH accordingly
+    TYPE(FH_type), pointer :: FH ! input, will update: File_name, File_Type
+    character(len=maxlen_file_type), intent(in) :: new_file_type
+
+    FH%File_Type = new_file_type
+    FH%File_name(9:18) = new_file_type
+
+  end subroutine Change_File_Type
+    !  #]
   !---------------------------------
   ! private routine for this module
   function Create_EE_CFI_Filename(file_class,file_type,file_version,&
-                    DateTimeStart, DateTimeStop) result(aux_filename)
+                    DateTimeStart, DateTimeStop, StartStopConvention, &
+                    AbsOrbitNumber) result(aux_filename)
     !  #[
 
-    character(len=*)   :: file_class    ! input
-    character(len=*)   :: file_type     ! input
-    integer            :: file_version  ! input
-    TYPE(DateTimeType) :: DateTimeStart ! input struct(YYYY,MM,DD)
-    TYPE(DateTimeType) :: DateTimeStop  ! input struct(YYYY,MM,DD)
-    character(len=max_str_len) :: aux_filename ! result
+    character(len=*),   intent(in) :: file_class    ! input
+    character(len=*),   intent(in) :: file_type     ! input
+    integer,            intent(in) :: file_version  ! input
+    TYPE(DateTimeType), intent(in) :: DateTimeStart ! input struct(YYYY,MM,DD)
+    TYPE(DateTimeType), intent(in) :: DateTimeStop  ! input struct(YYYY,MM,DD)
+    logical,            intent(in) :: StartStopConvention ! input
+    character(len=6),   intent(in) :: AbsOrbitNumber ! input 
+    character(len=max_str_len)     :: aux_filename   ! result
+
+    ! Note: AbsOrbitNumber is only used in case StartStopConvention
+    ! is set to False (as is used for L1B product files)
 
     ! local variables
     character(len=max_str_len) :: file_version_str
+    real(r8_)        :: SensingPeriodDuration    ! in [s]
+    integer          :: milliseconds
+    character(len=9) :: SensingPeriodDurationStr ! in [ms]
+    character(len=3) :: zzz                      ! in [ms]
+    TYPE(time_type)  :: time
 
     ! used filename definitions:
     ! AMD filename: see L2B/C IODD and ExtICD
@@ -830,34 +929,87 @@ contains
     ! 1234567890123456789012345678901234567890123456789012345
     !          1         2         3         4         5
     !
-    ! L2B filename: see TN2.2 (version 1.1, 06-04-2005), p.25, sec.6.1
+    ! L2B filename: 
+    ! see L2B IODD v1.40, 28-02-2000), p.16/17, sec.3.1
     ! AE_cccc_ALD_U_X_2B_yyyymmddThhmmss_yyyymmddThhmmss_vvvv.EEE
     !
     ! where cccc='OPER' or 'TEST', and
     ! where X='N' for near-real-time (or nominal) processed data
     !   and X='R' for reprocessed data (TBC)
     !   and X='N' for test data
-    ! and yyyymmddThhmmss = start/stop datetime os the sensing sequence
+    ! and yyyymmddThhmmss = start/stop datetime of the sensing sequence
     ! and vvvv=file version number (0001=initial version)
     ! and EEE=header=".HDR" or ".DBL"
     !
-    ! However, an alternative definition seems to exist for the
-    ! L2B filename: see TN2.1 (version 1.1, 14-02-2005), p.15, sec.5.1
-    ! AE_OPER_ALD_C_X_2B_yyyymmddThhmmss_uuuuuuuuu_oooooo_vvvv.EEE
-    ! where uuuuuuuuu = the duration of the sensing period in [ms]
+    ! However, an alternative definition exists, which is used by the
+    ! L1BP software: 
+    ! see L1B IODD v3.12, 20-12-2010), p.45/46, sec.3.1
+    ! AE_cccc_tttttttttt_yyyymmddThhmmsszzz_uuuuuuuuu_oooooo_vvvv.EEE
+    ! where:
+    !   cccc = the file class (OPER or TEST etc)
+    !   tttttttttt = file type identifier (ALD_U_N_1B)
+    !   yyyymmddThhmmsszzz = start datetime with [ms] precision
+    !   uuuuuuuuu = the duration of the sensing period in [ms]
     !   and oooooo = the absolute orbit number
-    ! [this is what is used for the L1B filename]
+    !   vvvv=file version number (0001=initial version)
+    !   EEE = EEF or HDR or DBL
     !
-    ! I will use the first definition for now.
+    ! If the switch StartStopConvention is set to ,true. the first
+    ! convention is used. If it is set to false the second convention
+    ! (for L1B filenames) is used.
 
     file_version_str(:) = ' '
-    write(file_version_str,"(i4.4)") file_version
-    aux_filename = 'AE'//'_'//&      ! 'AE'
-         trim(file_class)//'_'//&   ! 'OPER', 'TEST' or 'RPRO'
-         trim(file_type)//'_'//&    ! 'ALD_U_X_2B' or 'AUX_MET_12'
-         trim(DateTime2String(DateTimeStart,round_floor=.true.))//'_'//&
-         trim(DateTime2String(DateTimeStop, round_ceil =.true.))//'_'//&
-         trim(file_version_str)
+    write(file_version_str,"(i4.4)",err=997) file_version
+    if (StartStopConvention) then
+       ! use the L2B convention. Also used for the L2C, AuxClm, AuxMet, 
+       ! and AuxRBC filetypes
+       aux_filename = 'AE'//'_'//&      ! 'AE'
+            trim(file_class)//'_'//&   ! 'OPER', 'TEST' or 'RPRO'
+            trim(file_type)//'_'//&    ! 'ALD_U_X_2B' or 'AUX_MET_12'
+            trim(DateTime2String(DateTimeStart,round_floor=.true.))//'_'//&
+            trim(DateTime2String(DateTimeStop, round_ceil =.true.))//'_'//&
+            trim(file_version_str)
+    else
+       ! use the L1B convention
+       SensingPeriodDuration = get_time_difference(DateTimeStart,DateTimeStop)
+       write(SensingPeriodDurationStr,"(i9.9)",err=998) &
+            floor(SensingPeriodDuration*1000)
+
+       ! milliseconds
+       time = Get_Time_from_DateTime(DateTimeStart)
+       
+       milliseconds = floor(time%second*1000 - floor(time%second)*1000)
+       write(zzz,'(i3.3)',err=999) milliseconds
+
+       aux_filename = 'AE'//'_'//&      ! 'AE'
+            trim(file_class)//'_'//&   ! 'OPER', 'TEST' or 'RPRO'
+            trim(file_type)//'_'//&    ! 'ALD_U_X_2B' or 'AUX_MET_12'
+            trim(DateTime2String(DateTimeStart,round_floor=.true.))//&
+            zzz//'_'//SensingPeriodDurationStr//'_'//&
+            AbsOrbitNumber//'_'//trim(file_version_str)
+    end if
+
+    return
+
+997 call logmsg(log_error,"ERROR in Create_EE_CFI_Filename: "//&
+         "could not convert file_version to a string. This probably is "//&
+         "caused by a programming mistake. Returning with dummy filename.")
+    aux_filename = '[undefined]'
+    return
+
+998 call logmsg(log_error,"ERROR in Create_EE_CFI_Filename: "//&
+         "could not convert SensingPeriodDuration to a string. "//&
+         "This probably is "//&
+         "caused by a programming mistake. Returning with dummy filename.")
+    aux_filename = '[undefined]'
+    return
+
+999 call logmsg(log_error,"ERROR in Create_EE_CFI_Filename: "//&
+         "could not convert milliseconds to a string. "//&
+         "This probably is "//&
+         "caused by a programming mistake. Returning with dummy filename.")
+    aux_filename = '[undefined]'
+    return
 
   end function Create_EE_CFI_Filename
     !  #]

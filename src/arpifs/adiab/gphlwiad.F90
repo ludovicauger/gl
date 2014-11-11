@@ -46,10 +46,9 @@ SUBROUTINE GPHLWIAD(KPROMA,KSTART,KPROF,&
 !        K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
 
 !     ----------------------------------------------------------------------
 

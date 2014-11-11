@@ -52,11 +52,9 @@ INTEGER(KIND=JPIM) :: INFO(1), IRSTA(4), IDSTA(4), ICMBDY(KDLEN)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(1), ZPERT
 REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:)
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "ngedsta.intfb.h"
 #include "ngersta.intfb.h"
@@ -150,4 +148,7 @@ IF (ILEN>0 .AND. (IOBSTYPE /= NSATOB .OR. .NOT.LPERT_SATOB_CORR)) THEN
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('PERTOBS_UNCORR',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE PERTOBS_UNCORR

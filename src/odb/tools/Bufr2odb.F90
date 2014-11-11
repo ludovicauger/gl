@@ -1,5 +1,7 @@
 PROGRAM bufr2odb
+#ifdef ODB_API_SUPPORT
  USE PARKIND1  ,ONLY : JPIM, JPRB
+ USE MPL_MODULE  ,ONLY : MPL_INIT, MPL_END
 !
 !
 !**** *bufr2odb*
@@ -94,13 +96,15 @@ PROGRAM bufr2odb
     INTEGER(KIND=JPIM)                 :: istype, istype_prev
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE_OMP
-    INTEGER(KIND=JPIM)                 :: INDENT, IMODLEV
+    INTEGER(KIND=JPIM)                 :: INDENT
     INTEGER(KIND=JPIM)                 :: number_of_pools_actual, izero
     INTEGER(KIND=JPIM), allocatable    :: pool_list(:)
     LOGICAL                            :: lallsky
-    LOGICAL                            :: lsurface ! to know whether this is for surface analysis or upper-air analysis
+
+#include "bufr2odb.h"
 
     IF (LHOOK) CALL DR_HOOK('BUFR2ODB',0,ZHOOK_HANDLE)
+    CALL MPL_INIT(KOUTPUT=1)
 
 !----------------------------------------------------------------------------------
 !   Initialize parallel processing
@@ -120,17 +124,12 @@ PROGRAM bufr2odb
 
 
     read_channels=.true.
-    lsurface = .false.
+    read_subsets=.true.
 
 
     number_of_updates = 0
 
 !   Get program arguments
-
-
-    imodlev = 0 ! No. of model levels (sensed from $LEVELS)
-    call codb_getenv("LEVELS",cdigit)
-    if (cdigit /= ' ') read(cdigit,'(i20)') imodlev
 
     no_messages = -1
     call codb_getenv("NUM_MESS",no_mess)
@@ -172,8 +171,6 @@ PROGRAM bufr2odb
        j = j + 1
     elseif(carg(j) == '-n') then
        copen='NEW'
-    elseif(carg(j) == '-p') then
-       lsurface = .TRUE.
     elseif(carg(j) == '-l' .AND. j < narg) then
        dbase=carg(j+1)
        j = j + 1
@@ -218,7 +215,7 @@ PROGRAM bufr2odb
     if (excess_pools > 0) npools = ODB_addpools(h, excess_pools)
 
 
-    call getmemstat(0, 'BUFR2ODB after ODB_OPEN')
+!   call getmemstat(0, 'BUFR2ODB after ODB_OPEN')
 
     if (myproc == 1) write(0,*) 'Opened database="'//trim(dbase)//'" : npools=',npools
     if (myproc == 1) write(0,*) 'old_npools, excess_pools = ',old_npools, excess_pools 
@@ -329,8 +326,7 @@ PROGRAM bufr2odb
 !       Synop land, ship, buoy, bathy and tesac surface
 !       -----------------------------------------------
 
-        call bufr2odb_synop(h,n,ierr,lsurface)
-!*AF snow data should be included for surface analysis only (lsurface=.TRUE.)
+        call bufr2odb_synop(h,n,ierr)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_synop'
            call bexit(2)
@@ -341,8 +337,7 @@ PROGRAM bufr2odb
 !
 !        Snow depth from new additional stations
 !        ---------------------------------------
-!*AF snow data should be included for surface analysis only (lsurface=.TRUE.)
-         call bufr2odb_snow(h,n,ierr,lsurface)
+         call bufr2odb_snow(h,n,ierr)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_snow'
            call bexit(2)
@@ -412,6 +407,17 @@ PROGRAM bufr2odb
              print*,'Error in bufr2odb_ssmis_1d'
              call bexit(2)
           end if
+
+      case ( 190 )
+
+!     ASR  8 channel radiances
+!     ------------------------
+
+      call bufr2odb_asr(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_asr'
+           call bexit(2)
+        end if
 
       case ( 154 )
 
@@ -491,12 +497,25 @@ PROGRAM bufr2odb
            call bexit(2)
         end if
 
+!       Rain gauges.
+!       ------------
+      case ( 126 )
+
+!       Rain gauges
+!       -----------
+
+        call bufr2odb_rain_gauges(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_rain_gauges'
+           call bexit(2)
+        end if
+
       case ( 127 )
       
 !       SSM/I Brightness Temp 
 !       ---------------------
 
-          call bufr2odb_ssmi(h,n,thinning,imodlev,ierr)
+          call bufr2odb_ssmi(h,n,thinning,ierr)
           if(ierr /= 0) then
              print*,'Error in bufr2odb_ssmi'
              call bexit(2)
@@ -717,6 +736,18 @@ PROGRAM bufr2odb
            call bexit(2)
         end if
 
+      case ( 165 )
+
+!       IMS data
+!       ---------
+
+        call bufr2odb_ims(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_ims'
+           call bexit(2)
+        end if
+
+
 
       case ( 250 )
 
@@ -730,19 +761,17 @@ PROGRAM bufr2odb
            call bexit(2)
         end if
 
+      case ( 202 )
 
-      case ( 251 )
+!       NPP/JPSS CrIS radiances    
+!       ----------------------
 
-!       AEOLUS L1B windprofile data
-!       ---------------------------
-
-        ierr = 0
-        call bufr2odb_aeolus(h,n,imodlev,ierr)
+        thinning=1  
+        call bufr2odb_cris(h,n,thinning,ierr)
         if(ierr /= 0) then
-           print*,'Error in bufr2odb_aeolus'
+           print*,'Error in bufr2odb_cris'
            call bexit(2)
         end if
-
 
       case ( 240 ) 
 
@@ -795,12 +824,15 @@ PROGRAM bufr2odb
 
 !-- Close database with save
 
-    call getmemstat(0, 'BUFR2ODB before ODB_CLOSE')
+!   call getmemstat(0, 'BUFR2ODB before ODB_CLOSE')
 
     rc = ODB_close(h, save=.TRUE.)
 
     rc = ODB_end()
 
+    if (allocated(number_subset_per_pool)) deallocate(number_subset_per_pool)
+
+    CALL MPL_END()
     IF (LHOOK) CALL DR_HOOK('BUFR2ODB',1,ZHOOK_HANDLE)
 
 CONTAINS
@@ -818,5 +850,5 @@ else
   call codb_sleep(20)
 endif
 END SUBROUTINE usage
-
+#endif
  END PROGRAM bufr2odb

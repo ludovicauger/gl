@@ -67,7 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "updcal.intfb.h"
 #include "read_cmip5ghg.intfb.h"
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 IF (LHOOK) CALL DR_HOOK('UPDRGAS',0,ZHOOK_HANDLE)
 
@@ -1025,7 +1025,6 @@ ZINSOLM(1801:1848) = (/ &
 !*         1. SETTING CONSTANT VALUES
 !             -----------------------
 
-!!! IF (LHOOK) CALL DR_HOOK('UPDRGAS',0,ZHOOK_HANDLE)
 IF(.NOT.LNF.AND.NSTADD == 0) THEN
 ! IN CASE OF RESTART:
   ITIME=NINT(TSTEP)
@@ -1180,7 +1179,7 @@ ELSE
     ZSOLINY=ZINCSOL(151)
 
   ENDIF
-  WRITE(NULOUT,*)"UPDRGAS, DATE AND GHG CONCENTRATIONS: ",IYR,IMN,IDY,ZCONC
+!  WRITE(NULOUT,*)"UPDRGAS, DATE AND GHG CONCENTRATIONS: ",IYR,IMN,IDY,ZCONC
 
   IF(NHINCSOL == 3) THEN
 !-- Solar constant for NHINCSOL=3. After 2008, use a 13 year repeat cycle
@@ -1217,8 +1216,8 @@ ELSE
     
 ENDIF
 
-WRITE(NULOUT,*)"UPDRGAS, RSOLINC,RCARDI,RCH4,RN2O,RCFC11,RCFC12,RNO2: "&
-              &        , RSOLINC,RCARDI,RCH4,RN2O,RCFC11,RCFC12,RNO2
+!WRITE(NULOUT,*)"UPDRGAS, RSOLINC,RCARDI,RCH4,RN2O,RCFC11,RCFC12,RNO2: "&
+!              &        , RSOLINC,RCARDI,RCH4,RN2O,RCFC11,RCFC12,RNO2
 
 !     ------------------------------------------------------------------
 

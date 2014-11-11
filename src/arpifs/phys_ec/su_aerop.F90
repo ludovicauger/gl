@@ -46,7 +46,7 @@ SUBROUTINE SU_AEROP
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOEAERATM , ONLY : NBCOPT, NDDOPT
+USE YOEAERATM , ONLY : NBCOPTP, NDDOPTP
 
 USE YOEAEROP  , ONLY : ALF_SU, ASY_SU, OMG_SU, ALF_OM, ASY_OM, OMG_OM, &
   & ALF_DD, ASY_DD, OMG_DD, ALF_SS, ASY_SS, OMG_SS, ALF_BC, ASY_BC, OMG_BC, &
@@ -133,10 +133,10 @@ OMG_SU(:,:) =1._JPRB
 RALI_SU(:,:)=0._JPRB
 
 !------------------------------------ BLACK CARBON ---------------------------------------------
-!-- from O.B.'s black carbon Mie code 20090312	(black_carbon/mie_bc_l_work)
+!-- from O.B.'s black carbon Mie code 20090312(black_carbon/mie_bc_l_work)
 
 ! rmin_dry  rmax_dry   r_0_dry    sigma    rho
-! 0.005E-6  0.50E-6   0.0118E-6	    2	 1.000E+3
+! 0.005E-6  0.50E-6   0.0118E-6    2       1.000E+3
 
 ! flat refractive index: Real 1.750  Imaginary 0.45 from O.Boucher
 
@@ -497,7 +497,7 @@ RALI_SU( :,19) = (/ &
 
 ! NB: the particle size distribution parameters also follow the sulphate parameters
 ! rmin_dry  rmax_dry   r_0_dry    sigma    rho
-! 0.002E-6  20.0E-6   0.0355E-6	    2	 1.769E+3
+! 0.002E-6  20.0E-6   0.0355E-6    2       1.769E+3
 
 ! alpha_aer_om
 !-- Wavelength=0.3400E-06
@@ -822,7 +822,7 @@ RALI_OM( :,19) = (/ &
 
 ! NB: the particle size distribution parameters also follow the sulphate parameters
 ! rmin      rmax        r_0       sigma    rho
-! 0.03E-6  20.0E-6    0.29E-6	    2	 2.610E+3
+! 0.03E-6  20.0E-6    0.29E-6     2        2.610E+3
 
 !           bin1,         bin2,         bin3
 
@@ -5194,7 +5194,7 @@ ENDIF
 ! CO2      |         no         |         no         |        yes          |
 ! O2       |         no         |         no         |        yes          |
 ! O3       |        yes         |        yes         |        yes          |
-! NO2      |        yes         |        yes         |	      yes          |
+! NO2      |        yes         |        yes         |        yes          |
 
 
 !- Lidar wavelengths to be simulated
@@ -6981,13 +6981,13 @@ ZASYS_DD( :,14, 3) = (/  0.174993E+00_JPRB,  0.471971E+00_JPRB,  0.857582E+00_JP
 
 !-- choose and fill the optical properties array for DUST
 
-ALFL_DD(:,1:16) = ZALFL_DD(:,1:16,NDDOPT)
-ASYL_DD(:,1:16) = ZASYL_DD(:,1:16,NDDOPT)
-OMGL_DD(:,1:16) = ZOMGL_DD(:,1:16,NDDOPT)
+ALFL_DD(:,1:16) = ZALFL_DD(:,1:16,NDDOPTP)
+ASYL_DD(:,1:16) = ZASYL_DD(:,1:16,NDDOPTP)
+OMGL_DD(:,1:16) = ZOMGL_DD(:,1:16,NDDOPTP)
 
-ALFS_DD(:,1:14) = ZALFS_DD(:,1:14,NDDOPT)
-ASYS_DD(:,1:14) = ZASYS_DD(:,1:14,NDDOPT)
-OMGS_DD(:,1:14) = ZOMGS_DD(:,1:14,NDDOPT)
+ALFS_DD(:,1:14) = ZALFS_DD(:,1:14,NDDOPTP)
+ASYS_DD(:,1:14) = ZASYS_DD(:,1:14,NDDOPTP)
+OMGS_DD(:,1:14) = ZOMGS_DD(:,1:14,NDDOPTP)
 
 !===============================================================================================================
 
@@ -7304,7 +7304,7 @@ ASYS_OM( :,13) = (/ &
  & 0.802231E+00_JPRB,0.802231E+00_JPRB,0.802231E+00_JPRB,0.802231E+00_JPRB,0.858441E+00_JPRB,0.865852E+00_JPRB &
  &,0.874021E+00_JPRB,0.883506E+00_JPRB,0.895531E+00_JPRB,0.903388E+00_JPRB,0.913646E+00_JPRB,0.929794E+00_JPRB /)
 !-- Wavelength=    820. -    2600.
-ALFS_OM( :,14) = (/ &
+ASYS_OM( :,14) = (/ &
  & 0.906510E-01_JPRB,0.906510E-01_JPRB,0.906510E-01_JPRB,0.906510E-01_JPRB,0.106852E+00_JPRB,0.112574E+00_JPRB &
  &,0.119509E+00_JPRB,0.128520E+00_JPRB,0.141981E+00_JPRB,0.152466E+00_JPRB,0.168705E+00_JPRB,0.205420E+00_JPRB /)
 
@@ -7362,7 +7362,7 @@ OMGS_OM( :,13) = (/ &
  & 0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB &
  &,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB /)
 !-- Wavelength=    820. -    2600.
-ALFS_OM( :,14) = (/ &
+OMGS_OM( :,14) = (/ &
  & 0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB &
  &,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB /)
 
@@ -7496,13 +7496,13 @@ ZOMGS_BC( :, 3) = (/ &
 
 !-- choose and fill the optical properties array for BLACK CARBON
 
-ALFL_BC(1:16)= ZALFL_BC(1:16,NBCOPT)
-ASYL_BC(1:16)= ZASYL_BC(1:16,NBCOPT)
-OMGL_BC(1:16)= ZOMGL_BC(1:16,NBCOPT)
+ALFL_BC(1:16)= ZALFL_BC(1:16,NBCOPTP)
+ASYL_BC(1:16)= ZASYL_BC(1:16,NBCOPTP)
+OMGL_BC(1:16)= ZOMGL_BC(1:16,NBCOPTP)
  
-ALFS_BC(1:14)= ZALFS_BC(1:14,NBCOPT)
-ASYS_BC(1:14)= ZASYS_BC(1:14,NBCOPT)
-OMGS_BC(1:14)= ZOMGS_BC(1:14,NBCOPT)
+ALFS_BC(1:14)= ZALFS_BC(1:14,NBCOPTP)
+ASYS_BC(1:14)= ZASYS_BC(1:14,NBCOPTP)
+OMGS_BC(1:14)= ZOMGS_BC(1:14,NBCOPTP)
  
  
 !================================================================================================================
@@ -7820,7 +7820,7 @@ ASYS_SU( :,13) = (/ &
  & 0.802231E+00_JPRB,0.802231E+00_JPRB,0.802231E+00_JPRB,0.802231E+00_JPRB,0.858441E+00_JPRB,0.865852E+00_JPRB &
  &,0.874021E+00_JPRB,0.883506E+00_JPRB,0.895531E+00_JPRB,0.903388E+00_JPRB,0.913646E+00_JPRB,0.929794E+00_JPRB /)
 !-- Wavelength=  820. -  2600.
-ALFS_SU( :,14) = (/ &
+ASYS_SU( :,14) = (/ &
  & 0.906510E-01_JPRB,0.906510E-01_JPRB,0.906510E-01_JPRB,0.906510E-01_JPRB,0.106852E+00_JPRB,0.112574E+00_JPRB &
  &,0.119509E+00_JPRB,0.128520E+00_JPRB,0.141981E+00_JPRB,0.152466E+00_JPRB,0.168705E+00_JPRB,0.205420E+00_JPRB /)
 
@@ -7878,7 +7878,7 @@ OMGS_SU( :,13) = (/ &
  & 0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB &
  &,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB /)
 !-- Wavelength=  820. -  2600.
-ALFS_SU( :,14) = (/ &
+OMGS_SU( :,14) = (/ &
  & 0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB &
  &,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB,0.100000E+01_JPRB /)
   

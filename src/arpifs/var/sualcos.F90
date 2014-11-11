@@ -17,34 +17,35 @@ SUBROUTINE SUALCOS
 
 !     Modifications
 !     -------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      N.Bormann   : 04-12-23 Move JOT allocation for LIMB obs to sulimb
-!      V. Guidard    01-Apr-2004 bugfix on FUVB + add Jk event
-!      R. El Khatib: 31-Aug-2007 Remove NVATOVV from allocations
-!      Y.Tremolet    29-May-2008 Print Jo table by bins
-!      A. Geer          22-Nov-2010 Event summary table
-!     G. De Chiara     22-Feb-2012  Move JOT allocation for SCATT obs to suscat 
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     N.Bormann       : 04-12-23 Move JOT allocation for LIMB obs to sulimb
+!        V. Guidard    01-Apr-2004 bugfix on FUVB + add Jk event
+!     R. El Khatib: 31-Aug-2007 Remove NVATOVV from allocations
+!        Y.Tremolet    29-May-2008 Print Jo table by bins
+!     A. Geer          22-Nov-2010 Event summary table 
+!     A. Geer          03-Jan-2012  New obstype for all-sky satellite radiances
+!     G. De Chiara     22-Feb-2012  Move JOT allocation for SCATT obs to suscat
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIMO  , ONLY : JPXVAR
-USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NF3D     ,NFD2D    ,NUMP
+USE YOMDIM   , ONLY : NUMP
+USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
+USE YOMDIMF  , ONLY : NF3D, NFD2D
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMDIMO  , ONLY : NOBTOT
-USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOBSC1   ,&
- & LSIMOB   ,LALLOPR  ,LELAM   ,LOBS, LSCREEN
-USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, FJOS, NPRTBINS, JPST
-USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
-USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
-USE YEMCOSJR , ONLY : FUVB     ,FUVBSEL
+USE YOMCT0   , ONLY : NCONF, NPRINTLEV, LOBSC1, LSIMOB, LALLOPR, LELAM, LOBS, LSCREEN
+USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NJOTISZ, FJOS, NPRTBINS, JPST
+USE YOMCOSJC , ONLY : FJCCOST, RINCLJC
+USE YOMCOSJR , ONLY : FALTSEL, FSURSEL, FSPALT, FSPSUR
+USE YEMCOSJR , ONLY : FUVB, FUVBSEL
 USE YOMMP    , ONLY : NPSP
-USE YOMVAR   , ONLY : LAVARC
-USE YOMCOCTP , ONLY : CCMOOTP, CCMOCTP, MNOCTP, NSATOB, NSATEM, NLIMB, NSCATT  
+USE YOMCOCTP , ONLY : CCMOOTP, CCMOCTP, MNOCTP, NSATOB, NSATEM, NLIMB, NALLSKY, NSCATT  
 USE YEMJK    , ONLY : LEJK
 USE YOMNMEV  , ONLY : NODEV1
-USE YOMMODEL_ERROR, ONLY: N_COUPLED_WINDOWS
+USE YOMMODERR, ONLY : N_COUPLED_WINDOWS
 
 IMPLICIT NONE
 
@@ -94,7 +95,8 @@ IF((.NOT.LSIMOB.AND.NCONF/100 == 1).OR.NCONF/100 == 7 &
       CALL CMOCTMAP_INV('SQTOCODE',NULOUT,IOBTYP,ICDTYP,JOTPNEW,IDUM)
       JOT(IOBTYP)%name=CCMOOTP(IOBTYP)
       IF(.NOT.(IOBTYP == NSATEM  .OR. IOBTYP == NSATOB .OR. &
-            &  IOBTYP == NLIMB  .OR. IOBTYP == NSCATT))THEN
+            &  IOBTYP == NALLSKY .OR. IOBTYP == NLIMB  .OR. &
+            &  IOBTYP == NSCATT))THEN
         INOCTP=MNOCTP(IOBTYP)
         ALLOCATE(JOT(IOBTYP)%jost(INOCTP))
         JOT(IOBTYP)%size=INOCTP
@@ -144,7 +146,7 @@ ENDIF
 
 !   --- COST FUNCTION IN GRID-POINT SPACE -----------------------
 
-IF(NCONF/100 == 8.OR.LAVARC.OR.LEJK) THEN
+IF(NCONF/100 == 8.OR.LEJK) THEN
   ALLOCATE(FALTSEL(NFLEVG,NF3D))
   IF(LLP)WRITE(IU,9) 'FALTSEL  ',SIZE(FALTSEL  ),SHAPE(FALTSEL )
   ALLOCATE(FSURSEL(NFD2D))
@@ -153,7 +155,7 @@ ENDIF
 
 !   --- COST FUNCTION IN SPECTRAL SPACE -----------------------
 
-IF(NCONF/100 == 8.OR.LAVARC.OR.LEJK) THEN
+IF(NCONF/100 == 8.OR.LEJK) THEN
   IF (LELAM) THEN
     ALLOCATE(FUVB(NFLEVG,2))
     WRITE(IU,9) 'FUVB    ',SIZE(FUVB   ),SHAPE(FUVB   )

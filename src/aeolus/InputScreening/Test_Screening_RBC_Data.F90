@@ -13,9 +13,9 @@ program Test_Screening_RBC_Data
                                Init_RBC_DataStructure, Delete_RBC_DataStructure
   USE ReadRBCdata, only: ReadRBCfile, InitReadRBCfileModule
   USE screening_rbc_data, only: screen_rbc_data
-  USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
+  USE ErrorHandler, only: no_error, error_cmdline_options
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE logging, only: Init_Logging
+  USE logging, only: Init_Logging, program_abort
   !  #]
   !  #[ variables
   implicit none

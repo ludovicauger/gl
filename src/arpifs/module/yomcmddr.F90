@@ -61,7 +61,8 @@ SAVE
 !                                  RADIANCE) OBS.
 !        41     NCD1NRO3     I     NO. OF SATEM (RETRIEVED OZONE LAYERS) OBS.
 !        42     NCD1NRAD     I     NO. OF RADAR REFL.
-!        43-50               I     RESERVED
+!        43     NCD1NRAL     I     NO. OF RADAR ALTIMETER OBS.
+!        44-50               I     RESERVED
 !        51     NCD1AL       I     TOTAL LENGTH OF ECMA
 !        52     NCD1TVA      I     TYPE OF VAR. ANAL.
 !        53     NCD1CON      I     IFS CONF. NO.
@@ -257,6 +258,7 @@ INTEGER(KIND=JPIM) :: NCD1NSSM          ! I
 INTEGER(KIND=JPIM) :: NCD1NAT           ! I
 INTEGER(KIND=JPIM) :: NCD1NRO3          ! I
 INTEGER(KIND=JPIM) :: NCD1NRAD          ! I
+INTEGER(KIND=JPIM) :: NCD1NRAL          ! I
 INTEGER(KIND=JPIM) :: NCD1AL            ! I
 INTEGER(KIND=JPIM) :: NCD1TVA           ! I
 INTEGER(KIND=JPIM) :: NCD1CON           ! I

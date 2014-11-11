@@ -145,7 +145,7 @@ REAL(KIND=JPRB) :: ZEPS1,ZHUCOE,ZHUTIL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-#include "fcttre.h"
+#include "fcttre.func.h"
 !     ------------------------------------------------------------------
 
 !*         1.0    SET-UP CONSTANTS

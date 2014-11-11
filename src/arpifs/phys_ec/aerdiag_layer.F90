@@ -1,0 +1,104 @@
+SUBROUTINE AERDIAG_LAYER(KDIM, GEMSL, PAUX, state, PDIAG, AUXL, &
+ ! Input/Output quantities
+ & PSURF)
+
+!**** *AERDIAG_LAYER* - Routine called when radiation scheme is by-passed
+
+!     PURPOSE.
+!     --------
+
+!**   INTERFACE.
+!     ----------
+
+!        EXPLICIT ARGUMENTS :
+!        --------------------
+!     ==== INPUTS ===
+! KDIM     : Derived variable for dimensions
+! GEMSL        : Derived variables for local GEMS quantities
+! PAUX     : Derived variables for general auxiliary quantities
+! state    : Derived variable for model state
+! PDIAG    : Derived variable for diagnostics quantities
+! AUXL     : Derived variables for local auxiliary quantities
+
+!     ==== Input/Output ====
+! PSURF    : Derived variables for general surface quantities
+
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF RESEARCH DEPARTMENT DOCUMENTATION OF THE IFS
+
+!     AUTHOR.
+!     -------
+!      Original : 2012-12-04  F. VANA (c) ECMWF
+
+!     MODIFICATIONS.
+!     --------------
+
+!-----------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMPHYDER ,ONLY : DIMENSION_TYPE, AUX_DIAG_LOCAL_TYPE, &
+  &  SURF_AND_MORE_TYPE, AUX_DIAG_TYPE, STATE_TYPE, AUX_TYPE, GEMS_LOCAL_TYPE
+USE SURFACE_FIELDS_MIX , ONLY : YSD_VF
+USE YOECLDP  , ONLY : NCLDQL, NCLDQI
+!-----------------------------------------------------------------------
+
+IMPLICIT NONE
+
+TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
+TYPE (GEMS_LOCAL_TYPE)         , INTENT (IN)   :: GEMSL
+TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
+TYPE (STATE_TYPE)              , INTENT (IN)   :: state
+TYPE (AUX_DIAG_TYPE)           , INTENT (IN)   :: PDIAG
+TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT (IN)   :: AUXL
+TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
+
+!-----------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "aer_diag1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('AERDIAG_LAYER',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*         1.     Unroll derived structures and call aer_diag1
+
+CALL AER_DIAG1 &
+  &( KDIM%KIDIA , KDIM%KFDIA, KDIM%KLON  , KDIM%KTDIA, KDIM%KLEV, KDIM%KLEVX, KDIM%KFLDX, AUXL%IEXT3D, &
+  &  GEMSL%ZAEROP, PAUX%PAPRS, PAUX%PAPRSF, state%a  , state%cld(:,:,NCLDQI)   , state%cld(:,:,NCLDQL)  , &
+  &  PSURF%PSD_VF(:,YSD_VF%YLSM%MP)  , state%q   , PDIAG%PQSAT , state%T  , AUXL%ZWND , &
+  &  PSURF%PSD_XA)
+
+
+WHERE (state%a(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV) >  0.001_JPRB)
+  PSURF%PSD_XA(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,AUXL%IEXT3D+11)= &
+    &  state%cld(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,NCLDQI)/state%a(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV)
+  PSURF%PSD_XA(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,AUXL%IEXT3D+12)= &
+    &  state%cld(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,NCLDQL)/state%a(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV)
+  PSURF%PSD_XA(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,AUXL%IEXT3D+13)= state%a(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV)
+ELSEWHERE
+  PSURF%PSD_XA(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,AUXL%IEXT3D+11)= 0._JPRB
+  PSURF%PSD_XA(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,AUXL%IEXT3D+12)= 0._JPRB
+  PSURF%PSD_XA(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,AUXL%IEXT3D+13)= 0._JPRB
+ENDWHERE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('AERDIAG_LAYER',1,ZHOOK_HANDLE)
+END SUBROUTINE AERDIAG_LAYER

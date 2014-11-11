@@ -63,7 +63,7 @@ SUBROUTINE SUECSO4 ( KINDAT, KMINUT )
   LOGICAL                    ,SAVE :: LLEW
 
 #include "abor1.intfb.h"
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 
 !     ------------------------------------------------------------------

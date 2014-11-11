@@ -1,5 +1,5 @@
 !option! -O extendreorder
-SUBROUTINE EJGHCORI(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE)
+SUBROUTINE EJGHCORI(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE,KMVALUE)
 
 !**** *EJGHCORI*   - DIVISION OF NORMALISED BACKGROUND ERRORS
 !                   IN SPECTRAL SPACE, FOR A GIVEN ZONAL WAVENUMBER,
@@ -50,15 +50,17 @@ SUBROUTINE EJGHCORI(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE)
 !      R. El kathib 09-08-28 Optimizations.   
 !      O. Spaniel  10-09-28  CY37 phasing.
 !      T. Montmerle (May 2011) : oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVL   ,NSMAX   ,NMSMAX
+USE YOMDIM   , ONLY : NSMAX   ,NMSMAX
+USE YOMDIMV  , ONLY : NFLEVL
 USE YOMJG    , ONLY : JB_STRUCT ! FGSCNM3D, FGSCNM2D, N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMMP    , ONLY : MYLEVS, NPSP
-USE YEMLAP   , ONLY : MVALUE
 USE YOMGSTATS, ONLY : LSYNCSTATS
 
 !     ------------------------------------------------------------------
@@ -71,6 +73,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP2D(:,:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNVALUE(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMVALUE(:)
 
 !     ------------------------------------------------------------------
 
@@ -79,7 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fkstar.h"
+#include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJGHCORI',0,ZHOOK_HANDLE)
@@ -96,7 +99,7 @@ DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
   IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
     IF (NPSP==1) THEN
       DO JNM=KSPSTA,KSPEND
-        IKSTAR=FKSTAR(KNVALUE(JNM),MVALUE(JNM),NSMAX,NMSMAX)
+        IKSTAR=FKSTAR(KNVALUE(JNM),KMVALUE(JNM),NSMAX,NMSMAX)
         PSP2D(JNM,IPTJB) = PSP2D(JNM,IPTJB)/ &
            &  JB_STRUCT%JB_DATA%FGSCNM2D(IKSTAR,IPTJB)
       ENDDO
@@ -104,7 +107,7 @@ DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
   ELSE
     DO JNM=KSPSTA,KSPEND
       DO JLV=1,NFLEVL
-        IKSTAR=FKSTAR(KNVALUE(JNM),MVALUE(JNM),NSMAX,NMSMAX)
+        IKSTAR=FKSTAR(KNVALUE(JNM),KMVALUE(JNM),NSMAX,NMSMAX)
         PSP3D(JLV,JNM,IPTJB) = PSP3D(JLV,JNM,IPTJB)/ &
            &  JB_STRUCT%JB_DATA%FGSCNM3D(MYLEVS(JLV),IKSTAR,IPTJB)
       ENDDO

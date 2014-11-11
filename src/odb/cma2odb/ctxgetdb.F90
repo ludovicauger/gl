@@ -32,14 +32,12 @@ USE yomlun, only : NULOUT, NULERR
 USE odb_module
 
 implicit none
-INTERFACE
 #include "abortdb.h"
 #include "intcoldb.h"
 #include "mapvardb.h"
 #include "rlnkdb2.h"
 #include "rlnkdb.h"
 #include "addviewdb.h"
-END INTERFACE
 
 character(len=*), intent(in)  :: cdhook ! trim()'med
 INTEGER(KIND=JPIM), intent(in)  :: kexecv
@@ -867,6 +865,7 @@ CALL dget('dget() ROBAUX('//CLnumba(iicase)//')', &
      & NCOLS_ROBAUX(iicase))
 END SUBROUTINE dget_robaux
 
-
+#include "activedb_undef.h"
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE ctxgetdb

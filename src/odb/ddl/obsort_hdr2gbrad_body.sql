@@ -15,8 +15,7 @@ CREATE VIEW obsort_hdr2gbrad_body AS
   SELECT target, seqno
     FROM index, hdr, gbrad, body, gbrad_body
    WHERE (   ($all = 1)
-	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
-	  OR ($all = 2 ) )
+	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1) )
      AND  paral($pe, target)
      AND (#gbrad_body >= 1)
      AND (gbrad_body.len@gbrad > 0)

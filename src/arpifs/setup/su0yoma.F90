@@ -58,18 +58,16 @@ SUBROUTINE SU0YOMA
 !      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !      R. El Khatib  29-Mar-2010 suclmicst moved in the setup.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      M. Fisher   7-March-2012 Move Jb setup into SU0YOMB
 !      K. Yessad (Nov 2011): call to SUSAVTEND moved from SUDYN to SU0YOMA.
 !      B. Bochenek (Apr 2012): call to SUNDDH moved to SU0YOMB
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMJG, ONLY : JB_STRUCT
-
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV, LMINIM   ,LELAM    ,NPROC&
-                    &,NCONF    ,LOBS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT, NULNAM
+USE YOMRIP   , ONLY : NINDAT, NSSSSS
+USE YOMCT0   , ONLY : LFPART2, NPRINTLEV, LMINIM, LELAM, NPROC, LOBS
 USE ENKF_MIX , ONLY : SETUP_ENKF
 USE SATS_MIX , ONLY : SUSATS
 USE YOMCLMICST,ONLY : SETUP_CLMICST
@@ -98,18 +96,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suechk.intfb.h"
 #include "suect0.intfb.h"
 #include "suini.intfb.h"
-#include "suello.intfb.h"
 #include "sufa.intfb.h"
 #include "sufpc.intfb.h"
 #include "sufpd.intfb.h"
 #include "sugfl.intfb.h"
 #include "suiomi.intfb.h"
-#include "sujb.intfb.h"
 #include "sulun.intfb.h"
 #include "sump0.intfb.h"
 #include "sumpini.intfb.h"
 #include "sumsc.intfb.h"
-#include "sunmi.intfb.h"
 #include "sunud.intfb.h"
 #include "surip.intfb.h"
 #include "susavtend.intfb.h"
@@ -120,9 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sujfh.intfb.h"
 #include "su_surf_flds.intfb.h"
 
-INTERFACE
 #include "sucst_ifsaux.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -195,10 +188,9 @@ CALL SUFA
 WRITE(NULOUT,*) '------ Set up model time ------------',CLINE
 CALL SURIP(NULOUT)
 
-!*    Initialize control of NMI and DFI
-WRITE(NULOUT,*) '------ Set up NMI/DFI initialization ',CLINE
+!*    Initialize control of DFI
+WRITE(NULOUT,*) '------ Set up DFI initialization ',CLINE
 CALL SUINI
-CALL SUNMI
 
 !*    Initialize constants
 WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
@@ -252,16 +244,6 @@ CALL SUAFN
 WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
 CALL SUFPC(' ')
 
-!*    Initialize Jb parameters
-CALL GSTATS(1934,1)
-WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
-! Dirty fix! 
-IF (NCONF /= 201) THEN
-  ALLOCATE(JB_STRUCT)
-  CALL SUJB (JB_STRUCT)
-ENDIF
-CALL GSTATS(1934,0)
-
 !*    Initialize dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 2)  ------',CLINE
 CALL SUDIM2
@@ -298,9 +280,9 @@ CALL SETUP_CLMICST
 !*    Allocate grid point and spectral arrays
 WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE
 CALL SUALLO
-IF(LELAM) CALL SUELLO
 
 CALL GSTATS(1934,1)
+
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU0YOMA',1,ZHOOK_HANDLE)

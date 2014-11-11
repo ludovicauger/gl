@@ -5,6 +5,7 @@ CREATE TABLE errstat AS (
   repres_error pk9real,                 // REPRESENTATIVENESS ERROR
   pers_error pk9real,                   // PERSISTENCE ERROR
   fg_error pk9real,                     // FIRST GUESS ERROR
+  eda_spread pk9real,                   // SPREAD FROM EDA
 
 // very specific to resat... why everybody has it?
   obs_ak_error pk9real,                 // OBSERVATION ERROR WITHOUT CONTRIBUTION FROM PROFILE ERROR

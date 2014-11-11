@@ -16,7 +16,7 @@ SET $hdr_min = -1;
 CREATE VIEW obsdist_radiance_body AS
   SELECT distribid, seqno, window_offset, "*@radiance_body"
     FROM hdr, sat, radiance, radiance_body, body
-   WHERE obstype = $satem
+   WHERE ((obstype = $satem) OR (obstype = $allsky))
      AND codetype = $ssmi
      AND (obstype = $obstype OR $obstype = -1 )
      AND (codetype = $codetype OR $codetype = -1)

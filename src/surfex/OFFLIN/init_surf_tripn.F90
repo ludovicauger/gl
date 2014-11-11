@@ -38,6 +38,9 @@ SUBROUTINE INIT_SURF_TRIP_n(HPROGRAM, KI, KSW, ORESTART, KYEAR,     &
 !
 USE MODD_CSTS,       ONLY : XDAY
 !
+USE MODD_SURFEX_MPI, ONLY : NPROC
+USE MODD_SURFEX_OMP, ONLY : NBLOCKTOT
+!
 USE MODI_GET_LUOUT
 USE MODI_GET_CONF_ISBA_n
 !
@@ -54,7 +57,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM    ! program calling surf. schemes
+ CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM    ! program calling surf. schemes
 LOGICAL,                          INTENT(IN)  :: ORESTART    
 INTEGER,                          INTENT(IN)  :: KI         ! Surfex grid dimension
 INTEGER,                          INTENT(IN)  :: KSW        ! Number of spectral bands
@@ -65,7 +68,7 @@ INTEGER,                          INTENT(OUT) :: KTRIP_MONTH ! current output mo
 INTEGER,                          INTENT(OUT) :: KTRIP_COUNT ! current TRIP counter
 !
 REAL,             DIMENSION(KI),  INTENT(IN)  :: PZENITH   ! solar zenithal angle
-REAL,             DIMENSION(KSW), INTENT(IN)  :: PSW_BANDS ! middle wavelength of each band
+REAL,             DIMENSION(KI), INTENT(IN)  :: PSW_BANDS ! middle wavelength of each band
 REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PDIR_ALB  ! direct albedo for each band
 REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each band
 REAL,             DIMENSION(KI),  INTENT(OUT) :: PEMIS     ! emissivity
@@ -74,7 +77,7 @@ REAL,             DIMENSION(KI),  INTENT(OUT) :: PTSRAD    ! radiative temperatu
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-CHARACTER(LEN=10) :: YGRID
+ CHARACTER(LEN=10) :: YGRID
 !
 LOGICAL :: LTRIP
 LOGICAL :: LFLOOD
@@ -86,13 +89,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('INIT_SURF_TRIP_N',0,ZHOOK_HANDLE)
-CALL INI_CSTS
+ CALL INI_CSTS
 !
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 ! * 1. Get ISBA configuration
 !      
-CALL GET_CONF_ISBA_n(LTRIP,LFLOOD,YGRID,IDIMTAB)
+ CALL GET_CONF_ISBA_n(LTRIP,LFLOOD,YGRID,IDIMTAB)
 !
 ! * 2. Initialyse TRIP
 !
@@ -103,6 +106,9 @@ IF(.NOT.LTRIP)THEN
   ENDIF
 !
 ELSE
+!
+ IF (NPROC>1) CALL ABOR1_SFX('INIT_SURF_TRIPN: TRIP CANNOT RUN WITH MORE THAN 1 MPI TASK') 
+ IF (NBLOCKTOT>1) CALL ABOR1_SFX("INIT_SURF_TRIPN: TRIP CANNOT RUN WITH NUMEROUS OPENMP BLOCKS")
 !
  KTRIP_MONTH=0
  IF(PDURATION/XDAY<=31.)THEN

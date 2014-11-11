@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 # this script executes a simple little program that writes some
 # very long lines to stdout, but using the default * format

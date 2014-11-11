@@ -19,6 +19,9 @@ SUBROUTINE SUEQLIMSAT
 !     2004-09-27: Original
 !     A.Bogatchev 15-10-2010  : Fixes + cleaning
 !     T. Montmerle (May 2011) : oopsimization
+!     A.Bogatchev 2-09-2012  : Fixed bug
+!     A.Bogatchev 11-04-2013:phasing cy40, coherence with modified modules
+!                            and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -29,8 +32,10 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD  
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2   ,NPROMA
-USE YOMGEM   , ONLY : YRVAB    ,NGPTOT
+USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
+USE YOMDIMV  , ONLY : NFLEVG,   NFLEVL
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMVERT  , ONLY : YRVAB
 USE YOMPHY   , ONLY : LNEIGE
 USE YOMCT0   , ONLY : LSPRT    ,LELAM
 USE YOMSP    , ONLY : SPT      ,SPQ      ,SPSP
@@ -57,14 +62,14 @@ LOGICAL :: LLCOR,  LLSPRT
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
 #include "spnorm.intfb.h"
 #include "gpnorm3.intfb.h"
 #include "especrt.intfb.h"
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEQLIMSAT',0,ZHOOK_HANDLE)
@@ -142,53 +147,55 @@ LSPRT=.FALSE.
 !*    2.    Adjust Grid-Point specific humidity if LGPQ
 !*          otherwise spectral Q.
 !           -------------------------------------------
-IF (.NOT. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
+IF(ASSOCIATED(JB_STRUCT)) THEN
+ IF (.NOT. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
 
-  DO JST=1,NGPTOT,NPROMA
-
-    IST=JST
-    IEND=MIN(IST+NPROMA-1,NGPTOT)
-    IPROF=IEND-IST+1
+   DO JST=1,NGPTOT,NPROMA
+ 
+     IST=JST
+     IEND=MIN(IST+NPROMA-1,NGPTOT)
+     IPROF=IEND-IST+1
 
 !*       2.1  FIND SURFACE PRESSURE
 
-    DO JROF=IST,IEND
-      ZPRSHO(JROF-IST+1,NFLEVG) = EXP(ZSPGP(JROF))
-    ENDDO
-
+     DO JROF=IST,IEND
+       ZPRSHO(JROF-IST+1,NFLEVG) = EXP(ZSPGP(JROF))
+     ENDDO
+ 
 !*       2.2  COMPUTE PRESSURES OF ETA LEVELS
 
-    CALL GPPRE(NPROMA,1,IPROF,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRSHO,ZPRSFO)
-
+     CALL GPHPRE(NPROMA,NFLEVG,1,IPROF,YRVAB,ZPRSHO,PRESF=ZPRSFO)
+ 
 !*       2.25 LOOP OVER ALL VERTICAL LEVELS
 
-    DO JLEVEL=NFLEVG,1,-1
+     DO JLEVEL=NFLEVG,1,-1
 
 
 !*       2.3   TREAT LEVELS 
 
-      DO JROF=1,IPROF
-        ZFULLP(JROF)=ZPRSFO(JROF,JLEVEL)
-        IIND=JROF+IST-1
-        ZT=ZREET(IIND,JLEVEL)
-        ZPRESS=ZFULLP(JROF)
-        IF (LNEIGE) THEN
-          ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-ZT))
-        ELSE
-          ZDELTA=0.0_JPRB
-        ENDIF
-        ZESLEV=FOEW(ZT,ZDELTA)
-        ZQSAT=FOQS(ZESLEV/ZPRESS)
+       DO JROF=1,IPROF
+         ZFULLP(JROF)=ZPRSFO(JROF,JLEVEL)
+         IIND=JROF+IST-1
+         ZT=ZREET(IIND,JLEVEL)
+         ZPRESS=ZFULLP(JROF)
+         IF (LNEIGE) THEN
+           ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-ZT))
+         ELSE
+           ZDELTA=0.0_JPRB
+         ENDIF
+         ZESLEV=FOEW(ZT,ZDELTA)
+         ZQSAT=FOQS(ZESLEV/ZPRESS)
 !*            LIMIT VALUES
 
-        ZREEQ(IIND,JLEVEL)=MAX(0.0_JPRB,MIN(ZREEQ(IIND,JLEVEL),ZQSAT))
-      ENDDO
+         ZREEQ(IIND,JLEVEL)=MAX(0.0_JPRB,MIN(ZREEQ(IIND,JLEVEL),ZQSAT))
+       ENDDO
 
-    ENDDO
+     ENDDO
 
-  ENDDO
+   ENDDO
 
-ENDIF
+ ENDIF
+ENDIF 
 
 
 !*       3.1   Convert to RT from T, if necessary.

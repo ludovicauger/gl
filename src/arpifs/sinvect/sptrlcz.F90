@@ -16,12 +16,13 @@ SUBROUTINE SPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
 !       Original : 02-08-02
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Leutbecher  12-May-2004 bugfix
+!        M.Fisher 15-Feb-2013 CVA_DATA
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCVA, ONLY: NGRBVAR
-USE YOMLAP, ONLY: MYMS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCVA   , ONLY : CVA_DATA
+USE YOMLAP   , ONLY : YRLAP
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, DEALLOCATE_SPEC, ALLOCATE_SPEC
 USE CONTROL_VECTORS
 
@@ -46,18 +47,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPTRLCZ',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,NGRBVAR)
+CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,CVA_DATA%NGRBVAR)
 
 ! This limitation could be removed to allow for model error SVs
 ! or combined SVs. YT.
 IF (.NOT.YD_PVIN%linitcv) CALL ABOR1('SPTRLCZ: No initial condition')
 
-YL_ZSPEC=YD_PVIN%initcv(:)
+YL_ZSPEC=YD_PVIN%initcv%data(:)
 
 
 DO jf=1,YL_ZSPEC%ns3d
   DO jm=1,YL_ZSPEC%nump
-    im=MYMS(jm)
+    im=YRLAP%MYMS(jm)
     DO jn=im,YL_ZSPEC%nsmax
       IF (jn<KWTRMIN .OR. jn>KWTRMAX) THEN
         js0=YL_ZSPEC%nasm0(im) + 2*(jn-im)
@@ -70,7 +71,7 @@ ENDDO
 
 DO jf=1,YL_ZSPEC%ns2d
   DO jm=1,YL_ZSPEC%nump
-    im=MYMS(jm)
+    im=YRLAP%MYMS(jm)
     DO jn=im,YL_ZSPEC%nsmax
       IF (jn<KWTRMIN .OR. jn>KWTRMAX) THEN
         js0=YL_ZSPEC%nasm0(im) + 2*(jn-im)
@@ -81,7 +82,7 @@ DO jf=1,YL_ZSPEC%ns2d
   ENDDO
 ENDDO
 
-YD_PVIN%initcv(:)=YL_ZSPEC
+YD_PVIN%initcv%data(:)=YL_ZSPEC
 
 CALL DEALLOCATE_SPEC(YL_ZSPEC)
 

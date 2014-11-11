@@ -737,11 +737,13 @@
 !     modifications.
 !     --------------
 !
+      IMPLICIT NONE
 !
       integer,dimension(6)  :: ktime
 !
       integer, dimension(13)  :: idm
       integer :: idays,iy,i,ksec
+      INTEGER :: ITM
 !
       data idm/0,31,28,31,30,31,30,31,31,30,31,30,31/
 !
@@ -772,7 +774,9 @@
       ksec=itm*60+ktime(6)
 !
       return
-      END
+      ENDSUBROUTINE YMDHMS2S
+!
+!
       SUBROUTINE S2YMDHMS(kseconds,ktime)
 !
 !**** *s2ymdhms*
@@ -824,6 +828,7 @@
 !          none.
 !
 !
+      IMPLICIT NONE
 !
       integer,dimension(6) ::  ktime
 !
@@ -877,4 +882,4 @@
       ktime(3)=idays+1
 !
       return
-      END
+      ENDSUBROUTINE S2YMDHMS

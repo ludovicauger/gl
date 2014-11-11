@@ -274,7 +274,7 @@ call flush(iout)
 POOLS_LOOP: do jpool = 1 , npools
 
   ipool = jpool
- 
+
   if(     ll_monthly_processing) then
     if(jpool /= month_pool) cycle POOLS_LOOP
   else if(ll_yearly_processing ) then
@@ -307,7 +307,7 @@ POOLS_LOOP: do jpool = 1 , npools
   ic = ODB_remove(ih,table_2,poolno=ipool)
 
 ! LOOP OVER COUNTRYRSTRHBIAS ROWS
-  
+
   RSTRH_ROW_LOOP_1: DO JROW_rstrh = 1 , no_rows_table_1
 
 ! Update hdr
@@ -316,7 +316,7 @@ POOLS_LOOP: do jpool = 1 , npools
 
 
 ! LOOP OVER ERACOUNTRYTABLE11 ROWS
-  
+
     TABLE11_ROW_LOOP: do JROW_table11 = 1 , no_rows_table_11
       iactiv_11 = hdr_11(JROW_table11, 2)
       if(iactiv_11 == 1) then
@@ -341,7 +341,7 @@ POOLS_LOOP: do jpool = 1 , npools
           hdr(JROW_rstrh, 8) = hdr_11(JROW_table11, 8)
           hdr(JROW_rstrh, 9) = hdr_11(JROW_table11, 9)
           hdr(JROW_rstrh,10) = hdr_11(JROW_table11,10)
- 
+
           hdr(JROW_rstrh,11) = hdr_11(JROW_table11,11)
           hdr(JROW_rstrh,12) = hdr_11(JROW_table11,12)
           hdr(JROW_rstrh,13) = hdr_11(JROW_table11,13)
@@ -376,7 +376,7 @@ POOLS_LOOP: do jpool = 1 , npools
       &ilat_to   == 0 .AND.&
       &ilon_from == 0 .AND.&
       &ilon_to == 0         ) THEN
-	  ilat_from = -90
+      ilat_from = -90
       ilat_to   =  90
       ilon_from = -180
       ilon_to   =  180
@@ -388,7 +388,7 @@ POOLS_LOOP: do jpool = 1 , npools
 
 
     IF(ilat_from /= - 90 .OR. ilat_to /=  90.OR. &
-      &ilon_from /= -180 .OR. ilon_to /= 180      ) THEN  
+      &ilon_from /= -180 .OR. ilon_to /= 180      ) THEN
       CLTLN = 'xxS-xxN,xxxW-xxxE '
       WRITE(CLTLN( 1: 2),'(I2)') ABS(ilat_from)
       IF(ilat_from  < 0) CLTLN( 3: 3) = 'S'
@@ -419,7 +419,7 @@ POOLS_LOOP: do jpool = 1 , npools
     hdr(JROW_rstrh,26) = transfer(CL_CNTRY(57:64),hdr(JROW_rstrh,26))
 
 ! LOOP OVER ERACOUNTRYTABLE12 ROWS
-  
+
 !   if(CL_GROUP == 'yes') THEN
       if(igroup == 0) then
         hdr(JROW_rstrh,28) = hdr(JROW_rstrh,19)
@@ -466,7 +466,7 @@ POOLS_LOOP: do jpool = 1 , npools
         endif
         2222 continue
       endif
-!   else  
+!   else
 !     hdr(JROW_rstrh,28) = hdr(JROW_rstrh,19)
 !     hdr(JROW_rstrh,29) = hdr(JROW_rstrh,20)
 !     hdr(JROW_rstrh,30) = hdr(JROW_rstrh,21)

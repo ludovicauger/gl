@@ -50,13 +50,12 @@ SUBROUTINE SUPHY2(KULOUT)
 !      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMGEM   , ONLY : YRVAB
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMCT0   , ONLY : LECMWF
+USE YOMVERT  , ONLY : YRVAB
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,LMULAF   ,&
  & XMULAF   ,XDAMP    ,HCLP     ,HTCLS    ,&
  & LRAFTUR  , LRAFTKE, GZ0RAF   ,FACRAF   ,&
@@ -81,7 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "namphy2.h"
+#include "namphy2.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHY2',0,ZHOOK_HANDLE)

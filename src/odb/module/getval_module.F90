@@ -42,6 +42,8 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_dz
  INTEGER(KIND=JPIM)   :: g_pwc
  INTEGER(KIND=JPIM)   :: g_rawbt
+ INTEGER(KIND=JPIM)   :: g_rawbt_clear
+ INTEGER(KIND=JPIM)   :: g_rawbt_cloudy
  INTEGER(KIND=JPIM)   :: g_rawra
  INTEGER(KIND=JPIM)   :: g_cllqw
  INTEGER(KIND=JPIM)   :: g_scatss
@@ -85,6 +87,10 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_cod
  INTEGER(KIND=JPIM)   :: g_bt_real
  INTEGER(KIND=JPIM)   :: g_bt_imaginary
+ INTEGER(KIND=JPIM)   :: g_libksc
+ INTEGER(KIND=JPIM)   :: g_ralt_swh
+ INTEGER(KIND=JPIM)   :: g_ralt_sws
+ INTEGER(KIND=JPIM)   :: g_binary_snow_cover
 
 contains 
 
@@ -174,6 +180,12 @@ g_flgt_phase = ODB_getval(h,'$flgt_phase')
 g_cod=ODB_getval(h,'$cod')
 g_bt_real=ODB_getval(h,'$bt_real')
 g_bt_imaginary=ODB_getval(h,'$bt_imaginary')
+g_libksc=ODB_getval(h,'$libksc')
+g_ralt_swh=ODB_getval(h,'$ralt_swh')
+g_ralt_sws=ODB_getval(h,'$ralt_sws')
+g_rawbt_clear=ODB_getval(h,'$rawbt_clear')
+g_rawbt_cloudy=ODB_getval(h,'$rawbt_cloudy') 
+g_binary_snow_cover=ODB_getval(h,'$binary_snow_cover') 
 
 return
 

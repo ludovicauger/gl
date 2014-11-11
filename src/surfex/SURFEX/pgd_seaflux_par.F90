@@ -62,7 +62,7 @@ IMPLICIT NONE
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
-CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
+ CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
 LOGICAL         ,    INTENT(OUT)   :: OSST_DATA
 !
 !
@@ -78,7 +78,7 @@ INTEGER               :: JTIME     ! loop counter on time
 !*    0.3    Declaration of namelists
 !            ------------------------
 !
-INTEGER            :: NTIME
+INTEGER            :: NTIME_SST
 INTEGER, PARAMETER :: NTIME_MAX    = 365
 !
 REAL, DIMENSION(NTIME_MAX)     :: XUNIF_SST        ! sea surface temperature
@@ -91,11 +91,11 @@ LOGICAL                        :: LSST_DATA
 !
 ! name of files containing data
 !
-CHARACTER(LEN=28), DIMENSION(NTIME_MAX)   :: CFNAM_SST        ! sea surface temperature
-CHARACTER(LEN=6),  DIMENSION(NTIME_MAX)   :: CFTYP_SST        ! sea surface temperature
+ CHARACTER(LEN=28), DIMENSION(NTIME_MAX)   :: CFNAM_SST        ! sea surface temperature
+ CHARACTER(LEN=6),  DIMENSION(NTIME_MAX)   :: CFTYP_SST        ! sea surface temperature
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-NAMELIST/NAM_DATA_SEAFLUX/NTIME, LSST_DATA, XUNIF_SST, CFNAM_SST, CFTYP_SST, &
+NAMELIST/NAM_DATA_SEAFLUX/NTIME_SST, LSST_DATA, XUNIF_SST, CFNAM_SST, CFTYP_SST, &
                             NYEAR_SST, NMONTH_SST, NDAY_SST, XTIME_SST  
 !-------------------------------------------------------------------------------
 !
@@ -103,7 +103,7 @@ NAMELIST/NAM_DATA_SEAFLUX/NTIME, LSST_DATA, XUNIF_SST, CFNAM_SST, CFTYP_SST, &
 !             ---------------
 !
 IF (LHOOK) CALL DR_HOOK('PGD_SEAFLUX_PAR',0,ZHOOK_HANDLE)
-NTIME             = 12
+NTIME_SST         = 12
 XUNIF_SST (:)     = XUNDEF ! sea surface temperature
 !
 CFNAM_SST (:)     = '                            '
@@ -121,24 +121,24 @@ LSST_DATA         = .FALSE.
 !*    2.      Input file for cover types
 !             --------------------------
 !
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
-CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
 !
-CALL POSNAM(ILUNAM,'NAM_DATA_SEAFLUX',GFOUND,ILUOUT)
+ CALL POSNAM(ILUNAM,'NAM_DATA_SEAFLUX',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_DATA_SEAFLUX)
 !
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+ CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
 OSST_DATA         = LSST_DATA
 IF (.NOT. LSST_DATA .AND. LHOOK) CALL DR_HOOK('PGD_SEAFLUX_PAR',1,ZHOOK_HANDLE)
 IF (.NOT. LSST_DATA) RETURN
 !
-IF (NTIME > NTIME_MAX) THEN
-   WRITE(ILUOUT,*)'NTIME SHOULD NOT EXCEED',NTIME_MAX
+IF (NTIME_SST > NTIME_MAX) THEN
+   WRITE(ILUOUT,*)'NTIME_SST SHOULD NOT EXCEED',NTIME_MAX
    CALL ABOR1_SFX('PGD_SEAFLUX_PAR: NTIME TOO BIG')
 ENDIF
-ALLOCATE(XDATA_SST     (NDIM,NTIME))
-ALLOCATE(TDATA_SST     (NTIME))
+ALLOCATE(XDATA_SST     (NDIM,NTIME_SST))
+ALLOCATE(TDATA_SST     (NTIME_SST))
 !
 !-------------------------------------------------------------------------------
 !
@@ -147,7 +147,7 @@ ALLOCATE(TDATA_SST     (NTIME))
 !
 CATYPE = 'ARI'
 !
-DO JTIME=1,NTIME
+DO JTIME=1,NTIME_SST
   CALL PGD_FIELD(HPROGRAM,'SST: sea surface temperature','SEA',CFNAM_SST(JTIME),   &
                    CFTYP_SST(JTIME),XUNIF_SST(JTIME),XDATA_SST(:,JTIME))  
 !                 

@@ -39,12 +39,14 @@ SUBROUTINE CVARU2IAD
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG, NSPEC2
-USE YOMLAP   , ONLY : NVALUE
-USE YOMJG    , ONLY : JB_STRUCT ! JB_DATA%SPJB, FP2TPS
-USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V, NPSP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMLAP   , ONLY : YRLAP
+USE YOMJG    , ONLY : JB_STRUCT
+USE YOMMP0   , ONLY : MYSETN
+USE YOMMP    , ONLY : NPTRSV, NSPEC2V, NPSP
 
 !     ------------------------------------------------------------------
 
@@ -59,9 +61,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "mxmaop.h"
-END INTERFACE
 
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
@@ -83,7 +83,7 @@ CALL TRMTOS(PSPT =JB_STRUCT%JB_DATA%SPJB%TEM,PSPSP=ZSP,&
 !           ------------------------------
 
 DO JSP=1,NSPEC2V
-  IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
+  IN=YRLAP%NVALUE(JSP+NPTRSV(MYSETN)-1)
 
   ZTPS(1:NFLEVG) = ZSPTG(1:NFLEVG,JSP)
   ZSPTG(1:NFLEVG,JSP) = 0.0_JPRB

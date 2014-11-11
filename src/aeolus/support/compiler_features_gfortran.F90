@@ -16,13 +16,13 @@ MODULE Compiler_Features
   !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !    29-Apr-2009 J. de Kloe added getenv_aeolus
   !    14-Dec-2010 J. de Kloe added exit_aeolus
+  !    08-Sep-2011 J. de Kloe small fix for 64-bit gfortran
   !
   !---------------------------------------------------
 
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i4_
   !  #]
   !  #[ Variables and parameters
   IMPLICIT NONE
@@ -48,7 +48,7 @@ CONTAINS
   subroutine getarg_aeolus(i_in,c_out)
     !  #[
     ! Returns the string of arguments in input
-    integer (i4_),    intent(in)  :: i_in
+    integer,          intent(in)  :: i_in
     character(len=*), intent(out) :: c_out
     ! WARNING: gfortran refuses to compile when you use
     !          an explicit interface for getarg() !!!

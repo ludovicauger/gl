@@ -1,5 +1,5 @@
 !     #########
-      SUBROUTINE COTWOINIT_n(PVEGTYPE,PGMES,PCO2,PGC,PDMAX,                 &
+      SUBROUTINE COTWOINIT_n(HPHOTO,PVEGTYPE,PGMES,PCO2,PGC,PDMAX,            &
                             PABC,PPOI,PANMAX,                                 &
                             PFZERO,PEPSO,PGAMM,PQDGAMM,PQDGMES,PT1GMES,       &
                             PT2GMES,PAMAX,PQDAMAX,PT1AMAX,PT2AMAX,PAH,PBH,    &
@@ -52,6 +52,7 @@
 !!      A.L. Gibelin  04/2009    TAU_WOOD for NCB option 
 !!      A.L. Gibelin  04/2009    Suppress useless GPP and RDK arguments 
 !!      A.L. Gibelin  07/2009    Suppress PPST and PPSTF as outputs
+!!      B. Decharme   05/2012 : Optimization
 !!
 !-------------------------------------------------------------------------------
 !
@@ -63,7 +64,6 @@ USE MODD_CO2V_PAR,       ONLY : XTOPT, XFZERO1, XFZERO2, XEPSO, XGAMM, XQDGAMM, 
                                   XQDAMAX, XT1AMAX, XT2AMAX, XAH, XBH,            &
                                   XDSPOPT, XIAOPT, XAW, XBW, XMCO2, XMC, XTAU_WOOD  
 ! 
-USE MODD_ISBA_n,         ONLY : CPHOTO
 USE MODI_COTWO  
 !
 !*       0.     DECLARATIONS
@@ -78,7 +78,7 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 !
-!
+ CHARACTER(LEN=3),   INTENT(IN)   :: HPHOTO      ! type of photosynthesis
 REAL,DIMENSION(:,:),INTENT(IN)   :: PVEGTYPE
 !                                     PVEGTYPE = fraction of each
 !                                     vegetation classification index;
@@ -110,9 +110,9 @@ REAL,DIMENSION(:),INTENT(OUT)  :: PFZERO, PEPSO, PGAMM, PQDGAMM, PQDGMES,  &
 !                                     PEPSO     = maximum initial quantum use efficiency 
 !                                                 (kgCO2 kgAir-1 J-1 PAR)
 !                                     PGAMM     = CO2 conpensation concentration (kgCO2 kgAir-1)
-!                                     PQDGAMM   = Q10 function for CO2 conpensation 
+!                                     PQDGAMM   = Log of Q10 function for CO2 conpensation 
 !                                                 concentration
-!                                     PQDGMES   = Q10 function for mesophyll conductance 
+!                                     PQDGMES   = Log of Q10 function for mesophyll conductance 
 !                                     PT1GMES   = reference temperature for computing 
 !                                                 compensation concentration function for 
 !                                                 mesophyll conductance: minimum temperature 
@@ -120,7 +120,7 @@ REAL,DIMENSION(:),INTENT(OUT)  :: PFZERO, PEPSO, PGAMM, PQDGAMM, PQDGMES,  &
 !                                                 compensation concentration function for 
 !                                                 mesophyll conductance: maximum temperature
 !                                     PAMAX     = leaf photosynthetic capacity (Units of kgCO2 kgAir-1 m s-1)
-!                                     PQDAMAX   = Q10 function for leaf photosynthetic capacity
+!                                     PQDAMAX   = Log of Q10 function for leaf photosynthetic capacity
 !                                     PT1AMAX   = reference temperature for computing 
 !                                                 compensation concentration function for leaf 
 !                                                 photosynthetic capacity: minimum temperature
@@ -154,6 +154,7 @@ REAL, DIMENSION(SIZE(PANMAX))     :: ZCO2INIT3, ZCO2INIT4, ZCO2INIT5
 !                                    optimum temperature for determining maximum 
 !                                    photosynthesis rate, and soil water stress (none)
 REAL, DIMENSION(SIZE(PDMAX))      :: ZDMAX
+REAL, DIMENSION(SIZE(PDMAX))      :: ZWORK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                                    Local variable in order to initialise DMAX
 !                                    following Calvet, 2000 (AST or LST cases)
@@ -194,7 +195,7 @@ ZCO2INIT5(:) = 0.
 ! DETERMINE GAUSSIAN WEIGHTS NEEDED FOR CO2 MODEL 
 ! -----------------------------------------------
 !
-CALL GAULEG(0.0,1.0,PABC,PPOI,SIZE(PABC))
+ CALL GAULEG(0.0,1.0,PABC,PPOI,SIZE(PABC))
 !
 !
 ! INITIALIZE VARIOUS PARAMETERS FOR CO2 MODEL:
@@ -210,7 +211,7 @@ DO JCLASS=1,NVEGTYPE
   END IF
   !
   ZTOPT  (:) = ZTOPT  (:) + XTOPT  (ICO2TYPE) * PVEGTYPE(:,JCLASS)
-  IF (CPHOTO == 'AGS' .OR. CPHOTO == 'LAI') THEN
+  IF (HPHOTO == 'AGS' .OR. HPHOTO == 'LAI') THEN
      PFZERO (:) = PFZERO (:) + XFZERO1 (ICO2TYPE) * PVEGTYPE(:,JCLASS)
   ELSE
      IF((JCLASS==NVT_TREE) .OR. (JCLASS==NVT_CONI) .OR. (JCLASS==NVT_EVER)) THEN
@@ -237,6 +238,10 @@ DO JCLASS=1,NVEGTYPE
   !
 END DO
 !
+PQDGAMM(:)=LOG(PQDGAMM(:))
+PQDGMES(:)=LOG(PQDGMES(:))
+PQDAMAX(:)=LOG(PQDAMAX(:))
+!
 !
 ! INITIALIZE VARIOUS VARIABLES FOR CO2 MODEL:
 ! -------------------------------------------
@@ -244,14 +249,23 @@ END DO
 !
 ! compute temperature responses:
 !
-ZGAMMT(:) = PGAMM(:)*(PQDGAMM(:)**(0.1*(ZTOPT(:)-25.0)))
+!before optimization (with non log PQDGAMM) : 
+!ZGAMMT(:) = PGAMM(:)*(PQDGAMM(:)**(0.1*(ZTOPT(:)-25.0)))
+ZWORK (:) = (0.1*(ZTOPT(:)-25.0)) * PQDGAMM(:)
+ZGAMMT(:) = PGAMM(:)*EXP(ZWORK(:))
 !
-ZANMAX(:) = ( PAMAX(:)*PQDAMAX(:)**(0.1*(ZTOPT(:)-25.0)) )    &
-               /( (1.0+EXP(0.3*(PT1AMAX(:)-ZTOPT(:))))*         &
+!before optimization (with non log PQDAMAX) :
+!ZANMAX(:) = ( PAMAX(:)*PQDAMAX(:)**(0.1*(ZTOPT(:)-25.0)) ) / ...
+ZWORK (:) = (0.1*(ZTOPT(:)-25.0)) * PQDAMAX(:)
+ZANMAX(:) = ( PAMAX(:)*EXP(ZWORK(:)) )                   &
+               /( (1.0+EXP(0.3*(PT1AMAX(:)-ZTOPT(:))))*  &
                   (1.0+EXP(0.3*(ZTOPT(:)-PT2AMAX(:)))) )  
 !
-ZGMEST(:) = ( PGMES(:)*PQDGMES(:)**(0.1*(ZTOPT(:)-25.0)) )    &
-               /( (1.0+EXP(0.3*(PT1GMES(:)-ZTOPT(:))))*               &
+!before optimization (with non log PQDGMES) :
+!ZGMEST(:) = ( PGMES(:)*PQDGMES(:)**(0.1*(ZTOPT(:)-25.0)) )    &
+ZWORK (:) = (0.1*(ZTOPT(:)-25.0)) * PQDGMES(:)
+ZGMEST(:) = ( PGMES(:)*EXP(ZWORK(:)) )                   &
+               /( (1.0+EXP(0.3*(PT1GMES(:)-ZTOPT(:))))*  &
                   (1.0+EXP(0.3*(ZTOPT(:)-PT2GMES(:)))) )  
 !
 !
@@ -267,7 +281,7 @@ ZGMEST(:) = ZGMEST(:)*ZCO2INIT5(:)
 !
 ! Initialise DMAX following Calvet (2000) in the case of 'AST' or 'LST' photosynthesis option
 !
-IF((CPHOTO=='AST').OR.(CPHOTO=='LST').OR.(CPHOTO=='NIT').OR.(CPHOTO=='NCB')) THEN
+IF((HPHOTO=='AST').OR.(HPHOTO=='LST').OR.(HPHOTO=='NIT').OR.(HPHOTO=='NCB')) THEN
    ZDMAX(:) = EXP((LOG(ZGMEST(:)*1000.)-PAH(:))/PBH(:))/1000.
 ELSE
    ZDMAX(:) = PDMAX(:)
@@ -282,7 +296,7 @@ ZANMAX(:)=ZANMAX(:)/1.2
 ZEPSO(:)=PEPSO(:)/1.2
 ZGAMMT(:)=ZGAMMT(:)*XMCO2/XMD*1e-6
 !
-CALL COTWO(PCO2, ZCO2INIT5, ZCO2INIT4, ZCO2INIT3, ZGAMMT, &
+ CALL COTWO(PCO2, ZCO2INIT5, ZCO2INIT4, ZCO2INIT3, ZGAMMT, &
            PFZERO, ZEPSO, ZANMAX, ZGMEST, PGC, ZDMAX,     &
            PANMAX, ZGS, ZRDK                              )                     
 ! change by sebastien PEPSO change into ZEPSO for units consistency

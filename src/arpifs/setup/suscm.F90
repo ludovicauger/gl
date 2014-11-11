@@ -54,7 +54,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 
-#include "namscm.h"
+#include "namscm.nam.h"
 
 !-------------------------------------------------
 ! 1. Default values.

@@ -51,9 +51,8 @@ SUBROUTINE GPRH(LDWMORH,KPROMA,KSTART,KPROF,KFLEV,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
@@ -63,8 +62,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMDYNCORE, ONLY: LDYNCORE, LAQUA
+USE YOMCT0   , ONLY : LECMWF
+USE YOMDYNCORE,ONLY : LDYNCORE, LAQUA
 
 !     ------------------------------------------------------------------
 
@@ -92,8 +91,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fcttre.h"
-#include "fcttrm.h"
+#include "fcttre.func.h"
+#include "fcttrm.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPRH',0,ZHOOK_HANDLE)

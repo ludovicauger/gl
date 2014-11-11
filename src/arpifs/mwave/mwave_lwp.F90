@@ -8,10 +8,9 @@ FUNCTION MWAVE_LWP( K1D_Y, PTB_OBS, PZEN, KSENS_ID, LD_MWAVE, LD_SLANT)
 ! from Karstens, Simmer and Ruprecht (1994) in Meteorol. Atmos. Phys, 54, 
 ! p.157-171. 
 
-! Fits for TMI, SSMIS, AMSR-E, and a revised functional form incorporating
-! zenith angle dependence for use with AMSU-A are described in Geer,
-! "Liquid water path regressions for microwave imagers and sounders",
-! ECMWF/EUMETSAT fellowship report no. XX, 2010
+! A revised functional form incorporating zenith angle dependence for use 
+! with AMSU-A is described in Geer, "Assimilation of rain and cloud affected
+! radiances at ECMWF", ECMWF/EUMETSAT fellowship programme 5th year report, 2011
 
 ! The now obsolete clear-sky parameters for TMI, SSMIS and AMSRE were fitted by
 ! Niels Bormann using RTTOV simulated radiances from first guess fields. 
@@ -28,12 +27,14 @@ FUNCTION MWAVE_LWP( K1D_Y, PTB_OBS, PZEN, KSENS_ID, LD_MWAVE, LD_SLANT)
 ! 17-Sept-2008  Alan Geer      Allow use of different coefficients with
 !                              all-sky 4D-Var of mw imagers
 ! 06-July-2010  Alan Geer      Add AMSU-A capability and rename
+! 20-Apr -2011  Alan Geer      Revised AMSU-A LWP formula 
+! 21-Nove-2011  LF Meunier     Move AMSU-A/ATMS emissivity corr. in the YLCOEF structure
 
 USE PARKIND1    , ONLY: JPIM, JPRB
 USE YOMHOOK     , ONLY: LHOOK, DR_HOOK
 USE YOMANCS     , ONLY: RMDI, RADIANS 
-USE GET_LWPCOEFF_MIX , ONLY: RTBCONST, YCOEFF, REMIS_AMSUA_24, REMIS_AMSUA_31, GET_LWPCOEFF 
-USE YOMTVRAD    , ONLY : MSENSOR_AMSUA
+USE GET_LWPCOEFF_MIX , ONLY: YCOEFF, GET_LWPCOEFF 
+USE YOMSATS     , ONLY : MSENSOR_AMSUA
  
 IMPLICIT NONE
 
@@ -47,7 +48,7 @@ REAL(KIND=JPRB)                :: MWAVE_LWP   ! Liquid water path [kg m^-2]
 
 TYPE(YCOEFF)    :: YLCOEFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB) :: ZTB22V, ZTB37V, ZEMIS_CORRECT(2), ZSECZEN
+REAL(KIND=JPRB) :: ZTB22V, ZTB37V, ZEMIS_CORRECT, ZCOSZEN
 
 IF (LHOOK) CALL DR_HOOK('MWAVE_LWP',0,ZHOOK_HANDLE)
 
@@ -55,13 +56,12 @@ MWAVE_LWP = 0.0_JPRB
  
 IF ( GET_LWPCOEFF(KSENS_ID, YLCOEFF, LD_MWAVE) ) THEN
 
-  IF( KSENS_ID == MSENSOR_AMSUA ) THEN
-    ZSECZEN          = 1.0_JPRB/COS(RADIANS*PZEN)
-    ZEMIS_CORRECT(1) = REMIS_AMSUA_24(1)*EXP(REMIS_AMSUA_24(2)*ZSECZEN)
-    ZEMIS_CORRECT(2) = REMIS_AMSUA_31(1)*EXP(REMIS_AMSUA_31(2)*ZSECZEN)
+  IF (YLCOEFF%ZAEMIS /= 0._JPRB .AND. YLCOEFF%ZBEMIS /= 0) THEN
+    ZCOSZEN       = COS(RADIANS*PZEN)
+    ZEMIS_CORRECT = ZCOSZEN*(YLCOEFF%ZAEMIS + YLCOEFF%ZBEMIS*ZCOSZEN)
   ELSE
-    ZSECZEN            = 1.0_JPRB
-    ZEMIS_CORRECT(1:2) = 0.0_JPRB
+    ZCOSZEN       = 1._JPRB
+    ZEMIS_CORRECT = 0._JPRB
   ENDIF
 
   IF( PTB_OBS (YLCOEFF%I22V) /= RMDI .AND. PTB_OBS (YLCOEFF%I37V) /= RMDI ) THEN
@@ -69,12 +69,12 @@ IF ( GET_LWPCOEFF(KSENS_ID, YLCOEFF, LD_MWAVE) ) THEN
     ZTB22V = PTB_OBS (YLCOEFF%I22V) + YLCOEFF%ZABIAS
     ZTB37V = PTB_OBS (YLCOEFF%I37V) + YLCOEFF%ZBBIAS
 
-    IF (ZTB22V < RTBCONST .AND. ZTB37V < RTBCONST) THEN
+    IF (ZTB22V < YLCOEFF%ZTBCONST .AND. ZTB37V < YLCOEFF%ZTBCONST) THEN
 
-      MWAVE_LWP = YLCOEFF%ZCONST + &
-        & YLCOEFF%ZA * (LOG(RTBCONST - ZTB22V) - ZEMIS_CORRECT(1)) - &
-        & YLCOEFF%ZB * (LOG(RTBCONST - ZTB37V) - ZEMIS_CORRECT(2)) 
-      IF(.NOT.LD_SLANT) MWAVE_LWP = MWAVE_LWP / ZSECZEN 
+      MWAVE_LWP = YLCOEFF%ZCONST - ZEMIS_CORRECT &
+              & + YLCOEFF%ZA * LOG(YLCOEFF%ZTBCONST - ZTB22V) &
+              & - YLCOEFF%ZB * LOG(YLCOEFF%ZTBCONST - ZTB37V)
+      IF(.NOT.LD_SLANT) MWAVE_LWP = MWAVE_LWP * ZCOSZEN 
 
     ELSE
 

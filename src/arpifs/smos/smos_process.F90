@@ -20,6 +20,7 @@ SUBROUTINE SMOS_PROCESS(PSMOS_OBS_BUF,KSMOS_BUF,PSMOS_ANGLE,&
 !          J. Munoz Sabater  11-06-2010 : Added angular configuration
 !          J. Munoz Sabater  July -2010 : New structure for smos_process
 !          J. Munoz Sabater  Oct  -2010 : Use new frame for ODB
+!          J. Munoz Sabater  Feb  -2012 : Use timeslot for observations and ODB query
 !     ------------------------------------------------------------------
 
  USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -28,9 +29,11 @@ SUBROUTINE SMOS_PROCESS(PSMOS_OBS_BUF,KSMOS_BUF,PSMOS_ANGLE,&
  USE YOMANCS  , ONLY : RMDI
  USE YOMGEM    ,ONLY : NGPTOT
  USE YOMECTAB  ,ONLY : YECVAR
+ USE YOMCT3   , ONLY : NSTEP
  USE YOMSMOS   ,ONLY : NPOL_MAX, NANG_MAX, SMOS_NO_OBS, SMOS_USE, SMOS_OBS_POS
+ USE YOMSEKF   ,ONLY : LUSEKF_REF
  USE PARSMOS   ,ONLY : NSMOS_ANG, DELTA_ANG
- USE YOMLUN   , ONLY : NULERR 
+ USE YOMLUN   , ONLY : NULOUT 
 
  IMPLICIT NONE
 
@@ -44,16 +47,15 @@ SUBROUTINE SMOS_PROCESS(PSMOS_OBS_BUF,KSMOS_BUF,PSMOS_ANGLE,&
  REAL(KIND=JPRB)                   :: ZOBSANG
  INTEGER(KIND=JPIM)                :: i_count
  INTEGER(KIND=JPIM)                :: ILEN, JOBS
- INTEGER(KIND=JPIM)                :: IPOL, IANG, JJ 
+ INTEGER(KIND=JPIM)                :: IPOL, IANG, JJ, IKK 
  INTEGER(KIND=JPIM)                :: JBODY, INFO(3), IRET, IBODY, JROF
  INTEGER(KIND=JPIM)                :: ICMBDY 
+ INTEGER(KIND=JPIM)                :: INUM_TIMESLOT, IOFFSET
  INTEGER(KIND=JPIM), DIMENSION(NGPTOT) :: IPOS_OBS
  REAL(KIND=JPRB),    DIMENSION(NGPTOT) :: ZDIST, ZSEQNO 
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 !
 #include "openmp_obs.h"
 
@@ -66,17 +68,38 @@ END INTERFACE
  PSMOS_FARAD   (:,:,:) = RMDI
  PSMOS_GEOMET  (:,:,:) = RMDI
 
+   IF (.NOT.LUSEKF_REF) THEN
+      ! Store NSTEP in ODB to later retrieve it in (one timeslot) SEKF
+       CALL GETDB('UPDATE_TIMESLOT_INDEX',0, ILEN, INFO, 0, ZINFO, 0, &
+              & -1, -1, -1, -1, -1, -1)
+       IF (ILEN > 0) THEN
+         INUM_TIMESLOT = MAXVAL(ROBHDR(:,MDB_NUMTSL_AT_DESC))
+         IOFFSET=0
+
+         DO JJ=1, ILEN / INUM_TIMESLOT
+               DO IKK= YECVAR%NTSLOTNOS , YECVAR%NTSLOTNOE
+                 ROBHDR(IKK + IOFFSET,MDB_MODSTEP_AT_TIMESLOT_INDEX) = NSTEP
+               ENDDO
+           IOFFSET = IOFFSET + INUM_TIMESLOT
+         ENDDO
+         WRITE(NULOUT,*) 'MODSTEP SMOS_PROCESS: NOS, NOE, NSTEP=',&
+          & YECVAR%NTSLOTNOS, YECVAR%NTSLOTNOE, MDB_MODSTEP_AT_TIMESLOT_INDEX, NSTEP
+       ENDIF
+
+       CALL PUTDB('UPDATE_TIMESLOT_INDEX',0, IRET, INFO, 0, ZINFO, 0)
+   ENDIF
+
+
  ! Start loop per polarisation
  DO IPOL = 0, NPOL_MAX-1
- 
-   INFO(1) =YECVAR%NTSLOTNOS
-   INFO(2) =YECVAR%NTSLOTNOE
-   INFO(3) =IPOL 
 
+   INFO(1) = NSTEP
+   INFO(2) = NSTEP
+   INFO(3) = IPOL 
    CALL GETDB('MWAVE_PROCESS_SMOS',0, ILEN, INFO, 3, ZINFO, 0, &
               & -1, -1, -1, -1, -1, -1)
 
-   WRITE(NULERR,*) 'SMOS_PROCESS: ILEN FROM GETDB,NGPTOT=',ipol,ILEN,NGPTOT
+!   WRITE(NULOUT,*) 'SMOS_PROCESS: IPOL,ILEN FROM GETDB,NGPTOT,NSTEP=',ipol,ILEN,NGPTOT,NSTEP
 
    ! Loop for incidence angles to be monitored
    DO IANG = 1, NANG_MAX
@@ -159,14 +182,16 @@ END INTERFACE
     ENDDO  ! observations loop
 
     ! Loop per grid-point
-    DO JJ=1,NGPTOT 
-      IF (IPOS_OBS(JJ)>0) THEN
-        ! Borrow a temporal flag for active observations in observation space 
-        ROBHDR(IPOS_OBS(JJ),MDB_TB_FLAG_SMOS) = SMOS_OBS_POS
-      ENDIF
-    ENDDO
+    IF (.NOT.LUSEKF_REF) THEN
+     DO JJ=1,NGPTOT 
+       IF (IPOS_OBS(JJ)>0) THEN
+         ! Borrow a temporal flag for active observations in observation space 
+         ROBHDR(IPOS_OBS(JJ),MDB_TB_FLAG_SMOS) = SMOS_OBS_POS
+       ENDIF
+     ENDDO
+    ENDIF
 
-    WRITE(NULERR,*) 'SMOS_PROCESS: POL, ANGLEBIN, OBS:',IPOL, IANG, i_count
+    WRITE(NULOUT,*) 'SMOS_PROCESS: POL, ANGLEBIN, OBS:',IPOL, IANG, i_count
 
   ENDDO ! iang-loop
    
@@ -175,5 +200,7 @@ END INTERFACE
  ENDDO ! ipol-loop
 
  IF (LHOOK) CALL DR_HOOK('SMOS_PROCESS',1,ZHOOK_HANDLE)
- 
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE SMOS_PROCESS

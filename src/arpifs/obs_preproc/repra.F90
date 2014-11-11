@@ -34,7 +34,8 @@ SUBROUTINE REPRA(KOBS,KPOS,KPOSM)
 !**   MODIFICATIONS
 !     -------------
 !       J.Hague     21-Mar-2011  YGOM Derived Type added
-
+!       A.Geer      26-Mar-2012  GOM modernisation
+!       P.Poli      25-May-2012  Fix bug for handling PMSL obs in altitude
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,7 +52,7 @@ USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
 USE YOMCHEV  , ONLY : CR1EVENT
 USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
  & RH3700   ,RP700    ,RP850    ,RP1000  
-USE GOMS_MIX , ONLY : YGOM
+USE GOM_MOD , ONLY : GOM, GID, GOM_GET
 USE YOMDB
 
 IMPLICIT NONE
@@ -65,16 +66,16 @@ INTEGER(KIND=JPIM) :: ICMPILID, ICMTELID, ICMVCO, ICMVNM,&
  & IDAT, IDEVENT, ILEVID, IOBTYP, IREF, IREVENT, &
  & ISYPCD  
 
-LOGICAL :: LLPRACT
+LOGICAL :: LLPRACT, LLGOT
 
 REAL(KIND=JPRB) :: ZCMPPP, ZCMVAR, ZDIF, ZMPS, ZNOR, ZOBLAT,&
- & ZOBLON, ZPPCRR, ZREF, ZSTALT  
+ & ZOBLON, ZPPCRR, ZREF, ZSTALT, ZMPS_GOM(1)  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "ngedeve.intfb.h"
 #include "ngereve.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*
@@ -131,9 +132,9 @@ IF(IOBTYP == NSYNOP) THEN
 !*
 !           3.2   CHECK FOR MISSING STATION ALTITUDE
 
-    IF(IRLIST(NR1EVENT(13)) == 1) THEN
+    IF(IRLIST(NR1EVENT%STALT_MISSING) == 1) THEN
       IF(LSCDPR) THEN
-        WRITE(NULOUT,'('' * REPRA: '',A)') CR1EVENT(13)
+        WRITE(NULOUT,'('' * REPRA: '',A)') CR1EVENT(6)
       ENDIF
       GOTO 7
     ENDIF
@@ -170,10 +171,22 @@ IF(IOBTYP == NSYNOP) THEN
 !*
 !           3.4   SEA LEVEL PRESSURE OBSERVATION
 
-  ELSEIF(ICMVNM == NVNUMB(47) .AND. ISYPCD == NPRESCD( 1)) THEN
+! The checks below on PMSL, for stations in altitude,
+! assume that MDBPPP contains pressure.
+! In modern times all stations in altitude report their PS at
+! the station level (consequently all PMSL observations used 
+! by operations are actually at sea-level -- not subject to this test).
+! For that reason this bug only affected reanalysis: ERA-40 for sure,
+! but that bug was fixed for the ERA-Interim extension 1979-1988.
+  ELSEIF(ICMVNM == NVNUMB(47) .AND. ISYPCD == NPRESCD( 1) .AND. ICMVCO==1) THEN
     IDAT = ROBHDR(KOBS,MDBDAT)
     IREF = 19820430
-    ZMPS = EXP(YGOM%YS(KPOSM)%SP)/100._JPRB
+    LLGOT = GOM_GET(GOM, KPOSM, GID%SP, ZMPS_GOM, LD_NO_MULTIPOINT=.TRUE.)
+    IF(LLGOT) THEN
+      ZMPS = EXP(ZMPS_GOM(1))/100._JPRB
+    ELSE
+      CALL ABOR1('GOM does not contain SP')
+    ENDIF
     ZREF = 1060._JPRB
     ZNOR = 1000._JPRB
     ZDIF = 30._JPRB
@@ -186,7 +199,7 @@ IF(IOBTYP == NSYNOP) THEN
 
       IF(ABS(ZCMPPP-ZMPS-100._JPRB) < ZDIF) THEN
         ROBODY(KPOS,MDBPPP) = ROBODY(KPOS,MDBPPP) - 10000._JPRB
-        ROBODY(KPOS,MDBDEV1) = ZCHEV1( ROBODY(KPOS,MDBDEV1),ND1EVENT( 7))
+        ROBODY(KPOS,MDBDEV1) = ZCHEV1( ROBODY(KPOS,MDBDEV1),ND1EVENT%BAD_PRACTICE)
 !*
 !             3.4.3   INFORM
 
@@ -207,7 +220,7 @@ IF(IOBTYP == NSYNOP) THEN
           IF(ABS(ZCMPPP-ZMPS-100._JPRB) <= ABS(ZCMPPP-ZMPS) .OR.&
              & ABS(ZCMPPP-ZMPS-100._JPRB) < ZDIF) THEN  
             ROBODY(KPOS,MDBPPP) = ROBODY(KPOS,MDBPPP) - 10000._JPRB
-            ROBODY(KPOS,MDBDEV1) = ZCHEV1( ROBODY(KPOS,MDBDEV1),ND1EVENT( 7))
+            ROBODY(KPOS,MDBDEV1) = ZCHEV1( ROBODY(KPOS,MDBDEV1),ND1EVENT%BAD_PRACTICE)
           ENDIF
 !*
 !             3.4.6   PRESSURE LESS THAN 1000hPa
@@ -216,7 +229,7 @@ IF(IOBTYP == NSYNOP) THEN
           IF(ABS(ZCMPPP-ZMPS+100._JPRB) <= ABS(ZCMPPP-ZMPS) .OR.&
              & ABS(ZCMPPP-ZMPS+100._JPRB) < ZDIF) THEN  
             ROBODY(KPOS,MDBPPP) = ROBODY(KPOS,MDBPPP) + 10000._JPRB
-            ROBODY(KPOS,MDBDEV1) = ZCHEV1( ROBODY(KPOS,MDBDEV1),ND1EVENT( 7))
+            ROBODY(KPOS,MDBDEV1) = ZCHEV1( ROBODY(KPOS,MDBDEV1),ND1EVENT%BAD_PRACTICE)
           ENDIF
         ENDIF
       ENDIF
@@ -240,7 +253,7 @@ ELSEIF(IOBTYP == NTEMP) THEN
 !*
 !           4.2   CHECK FOR MISSING VERTICAL COORDINATE
 
-  IF(IDLIST(ND1EVENT( 1)) == 1) THEN
+  IF(IDLIST(ND1EVENT%VERTCO_MISSING) == 1) THEN
     IF(LSCDPR) THEN
       WRITE(NULOUT,'('' * REPRA: MISSING VERT.CO. '',I8)') IOBTYP
     ENDIF
@@ -272,7 +285,7 @@ ELSEIF(IOBTYP /= NPILOT) THEN
 !*
 !           5.2   CHECK FOR MISSING VERTICAL COORDINATE
 
-  IF(IDLIST(ND1EVENT( 1)) == 1) THEN
+  IF(IDLIST(ND1EVENT%VERTCO_MISSING) == 1) THEN
     IF(LSCDPR) THEN
       WRITE(NULOUT,'('' * REPRA: MISSING VERT.CO. '',I8)') IOBTYP
     ENDIF
@@ -295,7 +308,7 @@ ENDIF
 
 IF(LLPRACT) THEN
   ROBODY(KPOS,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(KPOS,MDBDSTA))
-  ROBODY(KPOS,MDBDEV1) = ZCHEV1( ROBODY(KPOS,MDBDEV1),ND1EVENT( 7))
+  ROBODY(KPOS,MDBDEV1) = ZCHEV1( ROBODY(KPOS,MDBDEV1),ND1EVENT%BAD_PRACTICE)
 ENDIF
 !*
 !     ------------------------------------------------------------------
@@ -305,4 +318,7 @@ ENDIF
 
 7 CONTINUE
 IF (LHOOK) CALL DR_HOOK('REPRA',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE REPRA

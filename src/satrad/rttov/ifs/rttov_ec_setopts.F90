@@ -45,7 +45,7 @@ Implicit None
     opts % addclouds = lcloud
   EndIf
   opts % ozone_data = .true.
-  If(coef % coef % nco2 > 0) Then
+  If((coef % coef % nco2 > 0).and. (.not.linterp)) Then
     opts % co2_data = .true. 
   Endif
   If(coef % coef % nn2o > 0 .and. ltracer(2)) Then

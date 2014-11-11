@@ -49,16 +49,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 namelist/namcheck_limits/ CL_FNAME1,CL_FNAME3 
 !      -----------------------------------------------------------------
 
-INTERFACE
 #include "echien.h"
 #include "sucst_ifsaux.h"
-END INTERFACE
 
 #include "sucst.intfb.h"
 #include "sudyncore.intfb.h"
 #include "updcal.intfb.h"
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHECK_LIMITS',0,ZHOOK_HANDLE)

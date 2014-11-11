@@ -23,4 +23,8 @@ if (NUMSIMDB > 0) then
   endif
 endif
 IF (LHOOK) CALL DR_HOOK('ISOPENDB',1,ZHOOK_HANDLE)
+
+#include "activedb_undef.h"
+#include "itdef_undef.h"
+
 END FUNCTION isopendb

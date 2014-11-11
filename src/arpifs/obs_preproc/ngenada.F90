@@ -40,7 +40,7 @@ USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC ,&
  & NCMDREBP ,NCMDREOC ,NCMDBLBP ,NCMDBLOC,&
  & NCMDPABP, NCMDPAOC
 USE YOMCMHDR , ONLY : NCMRPABP, NCMRPAOC
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF
 
 IMPLICIT NONE
 
@@ -53,7 +53,7 @@ LOGICAL :: LLACT, LLREJ, LLBLA
 LOGICAL :: LLREPPAS, LLPAS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
@@ -103,6 +103,9 @@ IF(ASSOCIATED(MLNKH2B))THEN
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('NGENADA',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE NGENADA
 
 logical function lnanq(KA)
@@ -132,5 +135,3 @@ data I_mask4/zFFF7FFFFFFFFFFFF/
 #endif
   lnans=((KA >= I_mask1.and.KA <= I_mask2) .or. (KA >= I_mask3.and.KA <= I_mask4))
 end function lnans
-
-

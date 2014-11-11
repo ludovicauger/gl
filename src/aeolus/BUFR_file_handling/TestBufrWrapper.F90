@@ -11,7 +11,9 @@ program TestBufrWrapper
   ! 06-Apr-2009 J. de Kloe reordered REALACC commands to prevent nesting them
   ! 08-Apr-2009 D. Tan     one more REALACC command
   ! 27-Apr-2009 J. de Kloe adapt to 64-bit fixes for linux
-  ! 10-Aug-2009 J. de Kloe added tests for textstring encoding and delayed replication
+  ! 10-Aug-2009 J. de Kloe added tests for textstring encoding and delayed 
+  !                        replication
+  ! 02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -24,9 +26,10 @@ program TestBufrWrapper
                                   Delayed_Descr_Repl_Factor, &
                                   get_replication_code
   use bufrwrapper
-  use ErrorHandler, only: no_error, program_abort
-  use Numerics, only : r8_, missing_indicator_real_r8, &
-                       missing_indicator_integer_i4_
+  use ErrorHandler, only: no_error
+  use logging, only: program_abort
+  use Numerics, only : r8_, missing_indicator_real_r8
+  !                     missing_indicator_integer_i4_
   !  #]
   !  #[ variables and parameters
 

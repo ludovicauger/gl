@@ -14,7 +14,6 @@ CREATE VIEW get_soe_resat AS
          solar_elevation,        // r/o
          methane_correction UPDATED,        // r/o
          surface_height,        // r/o
-         sensor,
          retrtype,
   FROM   timeslot_index, index, hdr, sat, resat
   WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))

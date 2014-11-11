@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 # Remark:
 # on some systems the shell may print some extra lines when it starts
@@ -38,3 +38,5 @@ if ( ${count_eq} != '0' ) then
   cat ${tmp_file}
   echo ""
 endif
+
+\rm -rf ${tmp_file}

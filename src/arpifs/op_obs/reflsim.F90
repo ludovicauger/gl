@@ -6,14 +6,14 @@ SUBROUTINE REFLSIM(KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PTF5,PQF5,PCLWF5,&
 ! M.Jurasek & E. Wattrelot 04/05/27
 ! needs XRHOLW, PRHODREF ?, PCIT
 
-USE PARKIND1,ONLY : JPIM,  JPRB
-USE YOMCST  ,ONLY : RPI,RA,RG,RTT
-USE YOMDIM  ,ONLY : NFLEVG
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE YOMANCS ,ONLY : RMDI, RDEGREES ! 180/PI
-USE YOMCLMICST, ONLY : MOMG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RPI, RA, RG, RTT
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMANCS  , ONLY : RMDI, RDEGREES ! 180/PI
+USE YOMCLMICST,ONLY : MOMG
 USE YOMDB   
-!USE YOMLUN  ,ONLY : NULOUT
+!USE YOMLUN   , ONLY : NULOUT
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KDLEN,KDBDY,KLEN,KDCOUNT
@@ -84,7 +84,7 @@ ILEVTOP = 15
 ZTHETA(:) = RPI/2._JPRB
 
 !*       0.1     CHARACTERISTICS OF THE SPECIES
-!   	        ------------------------------
+!        ------------------------------
 
 
 !*       0.1.1    Raindrops characteristics
@@ -124,7 +124,7 @@ Z_XCXG = -0.5_JPRB
 ! XCXG = -1.0 ! Test of Ziegler (1988)
 
 !!*       0.2     DIMENSIONAL DISTRIBUTIONS OF THE SPECIES
-!	            ----------------------------------------
+!         ----------------------------------------
 
 !*       0.2.1    Raindrops distribution
 
@@ -381,5 +381,6 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('REFLSIM',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE  REFLSIM

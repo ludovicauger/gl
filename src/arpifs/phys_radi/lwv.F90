@@ -70,16 +70,19 @@ SUBROUTINE LWV &
 
 !     AUTHOR.
 !     -------
-!      JEAN-JACQUES MORCRETTE  *ECMWF*
-!      ORIGINAL : 89-07-14
+!        JEAN-JACQUES MORCRETTE  *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M. Janiskova  22-Nov-2006 call for reduced LW routines (H2O and CO2 only)
-!      M. Janiskova   4-Apr-2007 additional arguments passed from
-!                                the routine for AD computation
-!      M. Janiskova  19-May-2008 using shorter NPROMALW instead of KLON
+!        ORIGINAL : 89-07-14
+!        JJ Morcrette 96-06-07 Surface LW window emissivity
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M. Janiskova  22-Nov-2006 call for reduced LW routines 
+!                                  (H2O and CO2 only)
+!        M. Janiskova   4-Apr-2007 additional arguments passed from
+!                                  the routine for AD computation
+!        M. Janiskova  19-May-2008 using shorter NPROMALW instead of KLON
+!        M. Janiskova  02-Mar-2012 initialization for PCNTRB
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -144,6 +147,13 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTTPB1(KLON,KLEV+1)
 
 !-----------------------------------------------------------------------
 
+!*       0.1   ARGUMENTS
+!              ---------
+
+!-----------------------------------------------------------------------
+
+!              ------------
+
 REAL(KIND=JPRB) :: ZDWFSU(KLON,NSIL)  
 
 INTEGER(KIND=JPIM) :: JA, JK, JL
@@ -177,6 +187,10 @@ DO JA=1,NSIL
   DO JL=KIDIA,KFDIA
     ZDWFSU(JL,JA)=0.0_JPRB
   ENDDO
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  PCNTRB(JL,KLEV+1,KLEV+1)=0.0_JPRB
 ENDDO
 
 !     ------------------------------------------------------------------

@@ -9,62 +9,66 @@ module AMD_DataStructure
   !     created:     31-Jan-2006, by: David Tan, ECMWF
   !     based on:    L2B_DataStructure by Jos de Kloe.
   !
-  !     Modifications
-  !      D. Tan     31-Jan-2006 Original version
-  !      D. Tan     02-Feb-2006 Activate both off_nadir datasets.
-  !      P. Poli    07-Feb-2006 Implemented writing and headers handling
-  !      D. Tan     14-Feb-2006 Change default validity period
-  !      J. de Kloe 20-Feb-2006 some small corrections to prevent memory leaks
-  !      J. de Kloe 20-Feb-2006 adapted to changes in the XML_module
-  !      J. de Kloe 22-Feb-2006 Change precision, r_ to r8_.
-  !      J. de Kloe 06-Mar-2006 removed use of program_abort
-  !      D. Tan     14-Mar-2006 Activate nadir datasets.
-  !      D. Tan     12-May-2006 Null use of ParKind1 module
-  !      P. Poli    26-Jul-2006 Added reset of AMD%*H_is_available in Delete
-  !      P. Poli    17-Aug-2006 Removed obsolete variables
-  !      P. Poli    18-Sep-2006 Call routine Fill_L2B_AMD_SPH_items
-  !      J. de Kloe 23-Apr-2007 phase out fillwithzeros code
-  !      J. de Kloe 24-Apr-2007 phase out SummaryVars
-  !      J. de Kloe 30-Jul-2007 adapt to changed interface of Fill_FH_Items
-  !      P. Poli    03-Sep-2007 changed L1B to L1B_Headers in Handle_AMDHeaders
-  !      P. Poli    04-Sep-2007 changed L1B_DataType to L1B_HDR_DataType
-  !      J. de Kloe 18-Oct-2007 adapt to changed interface of Fill_MPH_Items
-  !      P. Poli    19-Oct-2007 - Split AMD_DataType in two parts:
-  !                             AMD_HDR_DataType and AMD_BRC_DataType
-  !                             - Suppressed nr_of_model_levels inside
-  !                             AMD datastructure
-  !                             - Split routine Init_AMD_DataStructure
-  !                             into Init_AMD_HDR_DataStructure and
-  !                             Init_AMD_BRC_DataStructure
-  !                             - Split routine Delete_AMD_DataStructure
-  !                             into Delete_AMD_HDR_DataStructure and
-  !                             Delete_AMD_BRC_DataStructure
-  !                             - Split routine Print_AMD_DataStructure
-  !                             into Print_AMD_HDR_DataStructure and
-  !                             Print_AMD_BRC_DataStructure
-  !                             - Replaced GetByteSize_AMD_DataStructArray
-  !                             by GetByteSize_AMD_BRC_DataStructArray
-  !                             - Split GetByteSize_AMD_DataStructure
-  !                             into GetByteSize_AMD_HDR_DataStructure and
-  !                             GetByteSize_AMD_BRC_DataStructure
-  !                             - Allocation of FH,MPH,SPH now done in 
-  !                             Init_AMD_HDR_DataStructure, to ensure symmetry
-  !                             with Delete_AMD_HDR_DataStructure.
-  !      J. de Kloe 26-Oct-2007 fixed too long subroutine names
-  !      J. de Kloe 14-Nov-2007 changed the timestep value slighthly
-  !      J. de Kloe 06-Dec-2007 changed interface for Fill_FH and
-  !                             Fill_MPH routines
-  !      16-Jan-2008 J. de Kloe phase out integer kind i_
-  !      17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
-  !      21-Jan-2008 J. de kloe added workaround in call to GetByteSize_MPH_KVT
-  !                             to not change the fileformat for now.
-  !      21-Feb-2008 J. de Kloe removed the workaround again, since it was
-  !                             caused by a misunderstanding on L1B side
-  !      25-Feb-2008 D. Tan     New Ref_Doc and Proc_Center
-  !      25-Feb-2008 J. de Kloe merged in a comment
-  !      23-Jul-2008 D. Tan     New optional arguments in Handle_AMDHeaders
-  !      14-Aug-2008 Tan/Poli   Optional arg for init_amd_brc_datastructure
-  !      02-Apr-2009 D. Tan     Input_DSD_Filenames in Init_AMD_HDR_DataStructure
+  !  Modifications
+  !  D. Tan     31-Jan-2006 Original version
+  !  D. Tan     02-Feb-2006 Activate both off_nadir datasets.
+  !  P. Poli    07-Feb-2006 Implemented writing and headers handling
+  !  D. Tan     14-Feb-2006 Change default validity period
+  !  J. de Kloe 20-Feb-2006 some small corrections to prevent memory leaks
+  !  J. de Kloe 20-Feb-2006 adapted to changes in the XML_module
+  !  J. de Kloe 22-Feb-2006 Change precision, r_ to r8_.
+  !  J. de Kloe 06-Mar-2006 removed use of program_abort
+  !  D. Tan     14-Mar-2006 Activate nadir datasets.
+  !  D. Tan     12-May-2006 Null use of ParKind1 module
+  !  P. Poli    26-Jul-2006 Added reset of AMD%*H_is_available in Delete
+  !  P. Poli    17-Aug-2006 Removed obsolete variables
+  !  P. Poli    18-Sep-2006 Call routine Fill_L2B_AMD_SPH_items
+  !  J. de Kloe 23-Apr-2007 phase out fillwithzeros code
+  !  J. de Kloe 24-Apr-2007 phase out SummaryVars
+  !  J. de Kloe 30-Jul-2007 adapt to changed interface of Fill_FH_Items
+  !  P. Poli    03-Sep-2007 changed L1B to L1B_Headers in Handle_AMDHeaders
+  !  P. Poli    04-Sep-2007 changed L1B_DataType to L1B_HDR_DataType
+  !  J. de Kloe 18-Oct-2007 adapt to changed interface of Fill_MPH_Items
+  !  P. Poli    19-Oct-2007 - Split AMD_DataType in two parts:
+  !                         AMD_HDR_DataType and AMD_BRC_DataType
+  !                         - Suppressed nr_of_model_levels inside
+  !                         AMD datastructure
+  !                         - Split routine Init_AMD_DataStructure
+  !                         into Init_AMD_HDR_DataStructure and
+  !                         Init_AMD_BRC_DataStructure
+  !                         - Split routine Delete_AMD_DataStructure
+  !                         into Delete_AMD_HDR_DataStructure and
+  !                         Delete_AMD_BRC_DataStructure
+  !                         - Split routine Print_AMD_DataStructure
+  !                         into Print_AMD_HDR_DataStructure and
+  !                         Print_AMD_BRC_DataStructure
+  !                         - Replaced GetByteSize_AMD_DataStructArray
+  !                         by GetByteSize_AMD_BRC_DataStructArray
+  !                         - Split GetByteSize_AMD_DataStructure
+  !                         into GetByteSize_AMD_HDR_DataStructure and
+  !                         GetByteSize_AMD_BRC_DataStructure
+  !                         - Allocation of FH,MPH,SPH now done in 
+  !                         Init_AMD_HDR_DataStructure, to ensure symmetry
+  !                         with Delete_AMD_HDR_DataStructure.
+  !  J. de Kloe 26-Oct-2007 fixed too long subroutine names
+  !  J. de Kloe 14-Nov-2007 changed the timestep value slighthly
+  !  J. de Kloe 06-Dec-2007 changed interface for Fill_FH and
+  !                         Fill_MPH routines
+  !  16-Jan-2008 J. de Kloe phase out integer kind i_
+  !  17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
+  !  21-Jan-2008 J. de kloe added workaround in call to GetByteSize_MPH_KVT
+  !                         to not change the fileformat for now.
+  !  21-Feb-2008 J. de Kloe removed the workaround again, since it was
+  !                         caused by a misunderstanding on L1B side
+  !  25-Feb-2008 D. Tan     New Ref_Doc and Proc_Center
+  !  25-Feb-2008 J. de Kloe merged in a comment
+  !  23-Jul-2008 D. Tan     New optional arguments in Handle_AMDHeaders
+  !  14-Aug-2008 Tan/Poli   Optional arg for init_amd_brc_datastructure
+  !  02-Apr-2009 D. Tan     Input_DSD_Filenames in Init_AMD_HDR_DataStruct
+  !  12-Apr-2011 J. de Kloe adapt to changed interface of Fill_FH_Items
+  !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
+  !  23-Feb-2012 J. de kloe remove an unused subroutine argument
+  !
   !  #]
   !  #[ modules used
 
@@ -405,8 +409,8 @@ contains
           !1234567890123456789012345678901
   function GetByteSize_AMD_HDR_DataStruct(AMD) result(c_bytesize)
     !  #[
-    TYPE(AMD_HDR_DataType), intent(in)  :: AMD        ! input
-    integer(IntAl)                  :: c_bytesize ! result
+    TYPE(AMD_HDR_DataType), intent(in) :: AMD        ! input
+    integer                            :: c_bytesize ! result
     
     c_bytesize = 0
     if (associated(AMD%MPH)) then
@@ -424,8 +428,8 @@ contains
     !  #]
   function GetByteSize_AMD_BRC_DataStruct(AMD) result(c_bytesize)
     !  #[
-    TYPE(AMD_BRC_DataType), intent(in)  :: AMD        ! input
-    integer(IntAl)                      :: c_bytesize ! result
+    TYPE(AMD_BRC_DataType), intent(in) :: AMD        ! input
+    integer                            :: c_bytesize ! result
     
     c_bytesize = 0
     if (associated(AMD%Geoloc_ADS_off_nadir)) then
@@ -451,9 +455,10 @@ contains
     !  #]
   function GetByteSize_AMD_BRC_DataStrArr(Num_BRC,AMD) result(c_bytesize)
     !  #[
-    integer,                             intent(in) :: Num_BRC ! input
-    type(AMD_BRC_DataType), dimension(1:Num_BRC), intent(in) :: AMD     ! input
-    integer(IntAl) :: c_bytesize ! result
+    integer, intent(in) :: Num_BRC ! input
+    type(AMD_BRC_DataType), dimension(1:Num_BRC), &
+             intent(in) :: AMD     ! input
+    integer             :: c_bytesize ! result
 
     ! local variable
     integer :: iBRC
@@ -473,7 +478,8 @@ contains
   end function GetByteSize_AMD_BRC_DataStrArr
     !  #]
   !---------------------------------------------
-  subroutine Handle_AMDHeaders (AMD_Header, AMD, &
+  subroutine Handle_AMDHeaders (AMD_Header, & 
+!             AMD, &
 !             Num_BRC, &
              error_flag, &
 !             POfilename, &
@@ -495,7 +501,7 @@ contains
   ! (*) AMD is the datastructure from which you want to extract the information
   ! to update the headers of AMD_Header.
   type(AMD_HDR_DataType),         intent(inout):: AMD_Header
-  type(AMD_BRC_DataType),         intent(inout):: AMD
+!  type(AMD_BRC_DataType),         intent(inout):: AMD
 !  integer,               intent(in)   :: Num_BRC
   integer,                intent(out)  :: error_flag
 !  character(len=*),  optional,intent(in)   :: POfilename
@@ -623,7 +629,9 @@ contains
      call Fill_FH_items(AMD_Header%FH, &
           file_description, notes, file_class, file_type, &
           DateTimeStart, DateTimeStop, file_version, &
-          system, creator, creator_version, error_flag)
+          system, creator, creator_version, &
+          StartStopConvention=.true., &
+          error_flag=error_flag)
      IF (error_flag .ne. no_error) return
      print *,'Handle_AMDHeaders: Filled FH'
   ENDIF ! do_init on FH

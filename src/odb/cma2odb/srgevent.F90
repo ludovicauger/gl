@@ -70,7 +70,7 @@ REAL(KIND=JPRB) :: PCONF, PDD, PFF, PTARG
 
 !-----------------------------------------------------------------------
 
-#include "stmfun.h"
+#include "stmfun.func.h"
 
 !        1.             SET/REMOVE/GET REPORT EVENT
 !                       ---------------------------

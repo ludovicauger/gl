@@ -9,10 +9,8 @@ USE odb_module
 USE yomlun, only : NULOUT
 USE context, only : mctx_debug_proc
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "update_desc.h"
-END INTERFACE
 logical         , intent(in)    :: ldsave
 INTEGER(KIND=JPIM) :: j, iret, ihandle
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -31,7 +29,7 @@ endif
 
 if (ldsave) CALL update_desc(-1)
 
-call getmemstat(0,'In CLOSEDB before ODB_close() of '//trim(COPENDB(NACTIVEDB)))
+!call getmemstat(0,'In CLOSEDB before ODB_close() of '//trim(COPENDB(NACTIVEDB)))
 
 iret = ODB_close(ihandle, save=ldsave)
 NHANDLEDB(NACTIVEDB) = 0
@@ -47,4 +45,8 @@ if (ODBMP_myproc == 1 .and. L_debug) CALL ctxprint(0, 'In CLOSEDB', CACTIVEDB)
 if (NULOUT == 20) call flush(NULOUT)
 
 IF (LHOOK) CALL DR_HOOK('CLOSEDB',1,ZHOOK_HANDLE)
+
+#include "activedb_undef.h"
+#include "itdef_undef.h"
+
 END SUBROUTINE closedb

@@ -1,7 +1,7 @@
 SUBROUTINE GRID_BICONSERV (KLAT_IN,KLON_IN,PLAT_IN,KIN,&
                          & KLAT_OUT,KLON_OUT,PLAT_OUT,KOUT,&
                          & PFLD_IN,PFLD_OUT, &
-                         & LDPAR,KLEVEL,PSPIN,PSPOUT)
+                         & LDPAR,KLEVEL,PSP_IN,PSP_OUT)
 
 !    Purpose.
 !    --------
@@ -31,8 +31,8 @@ SUBROUTINE GRID_BICONSERV (KLAT_IN,KLON_IN,PLAT_IN,KIN,&
 !    Optional:
 !      LDPAR    - parity for extra-polar calculations
 !      KLEVEL   - vertical level
-!      PSPIN  - surface pressure at input  res. (for conserving 3D interp)
-!      PSPOUT - surface pressure at output res. (for conserving 3D interp)
+!      PSP_IN   - surface pressure at input  res. (for conserving 3D interp)
+!      PSP_OUT  - surface pressure at output res. (for conserving 3D interp)
 
 !    Author.
 !    -------
@@ -47,13 +47,14 @@ SUBROUTINE GRID_BICONSERV (KLAT_IN,KLON_IN,PLAT_IN,KIN,&
 !      20080204 Elias Holm: Surface pressure on input/output and
 !                           simplified
 !      20081015 Elias Holm: Simplify and reorder calculations for speed
+!      20130312 Elias Holm: Minor cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMGEM    ,ONLY : YRVAB
-USE YOMCST    ,ONLY : RPI
-USE ECSORT_MIX   , ONLY : KEYSORT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMVERT  , ONLY : YRVAB
+USE YOMCST   , ONLY : RPI
+USE ECSORT_MIX,ONLY : KEYSORT
 
 IMPLICIT NONE
 
@@ -69,8 +70,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD_IN(KIN)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLD_OUT(KOUT) 
 LOGICAL, OPTIONAL, INTENT(IN)    :: LDPAR
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KLEVEL
-REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PSPIN(KIN)
-REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PSPOUT(KOUT)
+REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PSP_IN(KIN)
+REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PSP_OUT(KOUT)
 
 INTEGER(KIND=JPIM) :: IND_IN  (KLAT_IN)
 INTEGER(KIND=JPIM) :: ILON_IN (-2:KLAT_IN+3)
@@ -115,18 +116,18 @@ ZCC2=1.0_JPRB/1536._JPRB
 ZCC3=1.0_JPRB/15360._JPRB
 
 ZPARITY=1.0_JPRB
-LLCONS3D=PRESENT(PSPOUT) .AND. PRESENT(KLEVEL)
+LLCONS3D=PRESENT(PSP_IN) .AND. PRESENT(PSP_OUT) .AND. PRESENT(KLEVEL)
 IF (PRESENT(LDPAR)) THEN
   IF (.NOT.LDPAR) ZPARITY=-1.0_JPRB
 ENDIF
 
 ALLOCATE(ZFLD_IN(KIN))
 CALL GSTATS(1470,0)
-IF (PRESENT(PSPIN) .AND. PRESENT(KLEVEL) ) THEN
+IF (LLCONS3D) THEN
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
   DO J=1,KIN
     ZFLD_IN(J)=PFLD_IN(J)*( (YRVAB%VAH(KLEVEL)-YRVAB%VAH(KLEVEL-1)) &
-            &            +(YRVAB%VBH(KLEVEL)-YRVAB%VBH(KLEVEL-1))*PSPIN(J) )
+            &            +(YRVAB%VBH(KLEVEL)-YRVAB%VBH(KLEVEL-1))*PSP_IN(J) )
   ENDDO
 !$OMP END PARALLEL DO
 ELSE
@@ -461,7 +462,7 @@ DO JBL=1, IBL_OUT
       IF (LLCONS3D) THEN
         PFLD_OUT(JNUM) =  ((ZPRIMY(JLON,JOUTY)-ZPRIMY(JLON,JOUTY-1))*ZDHI) &
          & /( (YRVAB%VAH(KLEVEL)-YRVAB%VAH(KLEVEL-1)) &
-         & +(YRVAB%VBH(KLEVEL)-YRVAB%VBH(KLEVEL-1))*PSPOUT(JNUM) )
+         & +(YRVAB%VBH(KLEVEL)-YRVAB%VBH(KLEVEL-1))*PSP_OUT(JNUM) )
       ELSE
         PFLD_OUT(JNUM) =  (ZPRIMY(JLON,JOUTY)-ZPRIMY(JLON,JOUTY-1))*ZDHI
       ENDIF

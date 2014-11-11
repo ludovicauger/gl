@@ -1,4 +1,5 @@
 SUBROUTINE GEN_CORR_PERT(PGRIDL,P_LENGTH_SCALE,CDTYPE,YDSTREAM,PSPEC,LD_USE_REDUCED_RESOL)
+!DEC$ NOOPTIMIZE
 
 !**** SUBROUTINE GEN_CORR_PERT - GENERATE HORIZONTALLY-CORRELATED PERTURBATIONS
 
@@ -42,15 +43,17 @@ SUBROUTINE GEN_CORR_PERT(PGRIDL,P_LENGTH_SCALE,CDTYPE,YDSTREAM,PSPEC,LD_USE_REDU
 !     G. Radnoti  07-June-2006: optional input spectral array instead of random gaussian
 !                               inside+some fixes  allow grid resolution different from
 !                               model resolution
+!     R. El Khatib 10-Jul-2013 Intel compiler directive
 !     ----------------------------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,  DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RA
-USE YOMLAP   , ONLY : RLAPDI, NASM0, NASM0G, MYMS, NSPZERO
+USE YOMLAP   , ONLY : YRLAP
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMDIM   , ONLY : NSPEC2, NSMAX, NUMP
-USE YOMMP    , ONLY : MYSETW, MYSETV, NPROCM
+USE YOMMP0   , ONLY : MYSETW, MYSETV
+USE YOMMP    , ONLY : NPROCM
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCOSJO , ONLY : OBSCOR_GRID_DEF
@@ -75,9 +78,7 @@ REAL(KIND=JPRB), POINTER :: ZLAPDI(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPECG(:),ZSPA(:,:),ZSPDIV(:,:)
 
 LOGICAL :: LLSQRT, LLRED
-INTERFACE
 #include "inv_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 
@@ -102,11 +103,11 @@ ELSE
   INUMP=NUMP
   IGPTOT=NGPTOT
   IPROCM=NPROCM(0)
-  IMYMS      =>     MYMS
-  INASM0G    =>     NASM0G
-  INASM0     =>     NASM0
-  ISPZERO    =>     NSPZERO
-  ZLAPDI     =>     RLAPDI
+  IMYMS      =>     YRLAP%MYMS
+  INASM0G    =>     YRLAP%NASM0G
+  INASM0     =>     YRLAP%NASM0
+  ISPZERO    =>     YRLAP%NSPZERO
+  ZLAPDI     =>     YRLAP%RLAPDI
 ENDIF
 ALLOCATE(ZGN(0:ISMAX))
 IF (SIZE(PGRIDL,1)/=IGPTOT .OR. SIZE(PGRIDL,3)/=1) THEN

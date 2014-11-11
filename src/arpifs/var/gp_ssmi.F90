@@ -55,10 +55,8 @@ INTEGER(KIND=JPIM) :: JBODY, INFO(0), IRET, JSTREAM1D
 INTEGER(KIND=JPIM) :: ICMBDY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(0)
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "gp_nearest.intfb.h"
 #include "gp_ssmi_obs2gp.intfb.h"
@@ -183,5 +181,7 @@ CALL GSTATS(1975,3)
 CALL GSTATS(1975,1)
 
 IF (LHOOK) CALL DR_HOOK('GP_SSMI',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE GP_SSMI

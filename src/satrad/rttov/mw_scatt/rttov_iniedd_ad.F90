@@ -58,18 +58,19 @@ Subroutine rttov_iniedd_ad (&
   ! Declarations:
   ! Modules used:
   ! Imported Type Definitions:
-   
-  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
-  
+
   Use rttov_types, Only :    &
        & geometry_Type        ,&
-       & profile_cloud_Type   ,&
        & profile_scatt_aux 
 
+  Use parkind1, Only : jpim
+!INTF_OFF
   Use rttov_const, Only: adk_adjoint, adk_k, min_ssa, ccthres
 
-  Use parkind1, Only : jpim     ,jprb
-  
+  Use parkind1, Only : jprb
+
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+!INTF_ON
   Implicit None
 
 !* Subroutine arguments:
@@ -95,7 +96,7 @@ Subroutine rttov_iniedd_ad (&
 
   !- End of header --------------------------------------------------------
 
-  if (lhook) call dr_hook('RTTOV_INIEDD_AD',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INIEDD_AD',0_jpim,zhook_handle)
 
   if (nprofilesad == nprofiles) then 
     adk = adk_adjoint   ! Adjoint mode
@@ -282,6 +283,6 @@ Subroutine rttov_iniedd_ad (&
     end do
   end do
 
-  if (lhook) call dr_hook('RTTOV_INIEDD_AD',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INIEDD_AD',1_jpim,zhook_handle)
 
 End subroutine rttov_iniedd_ad

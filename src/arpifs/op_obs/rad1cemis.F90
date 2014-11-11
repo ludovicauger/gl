@@ -53,6 +53,7 @@ SUBROUTINE RAD1CEMIS(KOBS,K_ISENSOR,PANGL,P_ZANGL,&
 !                           use bias corrected radiances in these regressions
 ! V Guidard      23/02/07 : Add IASI (after A Collard)
 ! A Collard      07/11/06 : Add IASI
+! Tony Mc        07/10/11 : Add CRIS
 ! A Geer         17/09/07 : Move MW imager LWP regressions to shared function
 ! F Karbou, N Bormann   09/05/07 : to calculate land emissivities at mw frequencies 
 ! A Geer          9/01/09 : Minor change to MW imager LWP regression function interface      
@@ -60,25 +61,26 @@ SUBROUTINE RAD1CEMIS(KOBS,K_ISENSOR,PANGL,P_ZANGL,&
 ! W Bell         05/02/09 : Add Windsat      
 ! Q Lu                  11/03/09 : Add fy3a IRAS, MWTS, MWHS, MWRI 
 ! N Bormann      22/03/11 : Add ATMS
+! LF Meunier     22/08/12 : Store PBATS vegetation type in ODB
+! LF Meunier, P Chambon 21/11/13 :  Add SAPHIR
 !-----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NMXTCH
-USE YOMDB   
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMTVRAD , ONLY : MSENSOR_HIRS, MSENSOR_MSU, MSENSOR_SSU, &
- & MSENSOR_IRAS,  MSENSOR_MWTS,  MSENSOR_MWHS,MSENSOR_MWRI,   &
+USE YOMSATS  , ONLY : MSENSOR_HIRS, MSENSOR_MSU, MSENSOR_SSU, &
+ & MSENSOR_IRAS, MSENSOR_MWTS, MSENSOR_MWHS,MSENSOR_MWRI,   &
  & MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_MHS, MSENSOR_CHANOFFL, &
  & MSENSOR_VTPR1, MSENSOR_VTPR2, MSENSOR_METEOSAT, &
- & MSENSOR_GOESIMG,MSENSOR_SSMI,MSENSOR_SSMIS,MSENSOR_AIRS, &
+ & MSENSOR_GOESIMG, MSENSOR_SSMI, MSENSOR_SSMIS, MSENSOR_AIRS, &
  & MSENSOR_MTSATIMG, MSENSOR_VISSR, MSENSOR_AMSRE, MSENSOR_TMI, &
- & MSENSOR_MSG,MSENSOR_CHANCOUNT,MSENSOR_MSG_HR, MSENSOR_IASI, &
- & MSENSOR_WINDSAT, MSENSOR_ATMS
+ & MSENSOR_MSG, MSENSOR_CHANCOUNT, MSENSOR_MSG_HR, MSENSOR_IASI, &
+ & MSENSOR_WINDSAT, MSENSOR_ATMS, MSENSOR_SAPHIR, MSENSOR_CRIS
 USE YOMEMIS , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, RLSTH
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF
 USE SATS_MIX , ONLY : MEMIS_SW
+USE YOMDB   
 
 !-----------------------------------------------------------------------------
 
@@ -125,7 +127,7 @@ LOGICAL, EXTERNAL :: MWAVE_CLOUD
 #include "emis_mw.intfb.h"
 #include "emis_mw_n.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------------
@@ -156,8 +158,6 @@ IF ( P_ZLS5 > RLSTH &
 
   ELSE
 
-    ! get emissivity from an atlas
-
     CALL EMIS_ATLAS (K_ISENSOR,P_ZLAT,P_ZLON,P_ZANGL,&
      & IPFOV,ZZEMIS,PBATS_VEG) 
 
@@ -172,6 +172,9 @@ IF ( P_ZLS5 > RLSTH &
       ENDDO
     ENDDO
 
+    ! Store BATS climatology in ODB typesurf@radiance
+    SATHDR(KOBS,MDB_TYPESURF_AT_RADIANCE) = NINT(PBATS_VEG)
+
   ENDIF
 
 ENDIF
@@ -184,7 +187,7 @@ IF(       K_ISENSOR == MSENSOR_MSU  .OR. K_ISENSOR == MSENSOR_AMSUA &
    & .OR. K_ISENSOR == MSENSOR_SSMI .OR. K_ISENSOR == MSENSOR_SSMIS &
    & .OR. K_ISENSOR == MSENSOR_AMSUB.OR. K_ISENSOR == MSENSOR_MHS &
    & .OR. K_ISENSOR == MSENSOR_TMI  .OR. K_ISENSOR == MSENSOR_AMSRE &
-   & .OR. K_ISENSOR == MSENSOR_WINDSAT ) THEN  
+   & .OR. K_ISENSOR == MSENSOR_SAPHIR .OR. K_ISENSOR == MSENSOR_WINDSAT ) THEN  
 
   IF( MEMIS_SW == 1 ) THEN
     Z23R = 270._JPRB
@@ -210,40 +213,6 @@ IF(       K_ISENSOR == MSENSOR_MSU  .OR. K_ISENSOR == MSENSOR_AMSUA &
 
     CALL EMIS_MW_N (K_ISENSOR,PANGL,P_ZLS5,P_ZTS5,P_ZSN5,P_ZWS5,P_ZCI5,&
                   & Z23R,Z31R,Z50R,Z89R,K_ISUR_M,ZEMIS)  
-
-
-    !* SSM/I, TMI, AMSRE, SSMIS, WindSat cloud and rain detection     
-    IF(K_ISENSOR == MSENSOR_SSMI  .OR. K_ISENSOR == MSENSOR_SSMIS .OR. &
-     & K_ISENSOR == MSENSOR_MWRI  .OR. &
-     & K_ISENSOR == MSENSOR_AMSRE .OR. K_ISENSOR == MSENSOR_TMI .OR. &
-     & K_ISENSOR == MSENSOR_WINDSAT ) THEN
-
-      DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (7mw)
-        IF(ROBODY(JBODY,MDBVNM) == NVNUMB(50)) THEN
-          ICHAN = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
-          IF(ICHAN >= 1 .AND. ICHAN <= IMWCHANS) THEN
-            ZTB_MWIMAGER (ICHAN) = ROBODY(JBODY,MDBVAR)
-          ENDIF
-        ENDIF
-      ENDDO
-
-      IF ( P_ZLS5 < 0.01_JPRB ) THEN 
-        IF ( MWAVE_CLOUD( IMWCHANS, ZTB_MWIMAGER, P_ZANGL, K_ISENSOR, &
-          & ZLWP, LL_D37, LL_LWP, .FALSE.) ) THEN
-          IF (LL_LWP) K_ISUR_M = 10 ! ~ cloudy observation
-          IF (K_ISENSOR == MSENSOR_SSMIS .AND. ZLWP > 0.3_JPRB) THEN
-            K_ISUR_M = 13 ! SSMIS - some sounding channels have a higher threshold
-          ENDIF
-          IF (LL_D37) K_ISUR_M = 11 ! ~ rainy observation 
-        ENDIF  
-      ENDIF
-
-      SATHDR(KOBS,MDB_CLDPTOP1_AT_RADIANCE) = ZLWP
-
-      IF (K_ISENSOR == MSENSOR_SSMI .AND. P_ZLS5 >= 0.01_JPRB ) K_ISUR_M = 12
-      IF (P_ZCI5 >= 0.01_JPRB) K_ISUR_M = 12
-
-    ENDIF
  
   ELSE
     CALL EMIS_MW (K_ISENSOR,P_ZLS5,P_ZTS5,P_ZSN5,P_ZWS5,P_ZCI5,ZEMIS)
@@ -259,9 +228,11 @@ ELSEIF (K_ISENSOR == MSENSOR_HIRS .OR. K_ISENSOR == MSENSOR_MSG .OR. &
    & K_ISENSOR == MSENSOR_MSG_HR .OR. K_ISENSOR == MSENSOR_IRAS) THEN  
 
   CALL EMIS_IR(P_ZLS5,P_ZTS5,P_ZSN5,P_ZWS5,ZEMIS    )
-ELSEIF (K_ISENSOR == MSENSOR_AIRS .OR. K_ISENSOR == MSENSOR_IASI) THEN
 
-! AIRS and IASI emissivity calculations dummied for now
+ELSEIF (K_ISENSOR == MSENSOR_AIRS .OR. K_ISENSOR == MSENSOR_IASI .OR.&
+       &K_ISENSOR == MSENSOR_CRIS) THEN
+
+! AIRS and IASI and CrIS emissivity calculations dummied for now
  
 ELSEIF (K_ISENSOR == MSENSOR_SSU) THEN
 
@@ -276,7 +247,8 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
   ICHAN = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
   IF(LDRADPP) ICHAN=ICHAN-MSENSOR_CHANOFFL(K_ISENSOR)
 
-  IF(K_ISENSOR == MSENSOR_AIRS .OR. K_ISENSOR == MSENSOR_IASI) THEN
+  IF(K_ISENSOR == MSENSOR_AIRS .OR. K_ISENSOR == MSENSOR_IASI .OR. &
+   & K_ISENSOR == MSENSOR_CRIS) THEN
 
     SATBODY(JBODY,MDB_EMIS_RTIN) = 0.0_JPRB  ! should activate ISEM in RTTOV
 
@@ -302,4 +274,7 @@ ENDDO
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RAD1CEMIS',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE RAD1CEMIS

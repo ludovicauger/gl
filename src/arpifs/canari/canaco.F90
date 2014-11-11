@@ -19,15 +19,14 @@ SUBROUTINE CANACO ( KOPT )
 
 !****-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMOBA   , ONLY : MUTILW
 USE YOMDB
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE QABOIT   , ONLY : MNBOBO   ,MPROBO
 USE QACTEX   , ONLY : LAECHK   ,LAEUPFLG
 
@@ -42,11 +41,9 @@ INTEGER(KIND=JPIM) :: IBOX, IND, ITYPO, IRET, INFO(1), IVERS, JOBS, JWAG,&
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "caapar.intfb.h"
 #include "casnd1.intfb.h"
@@ -191,4 +188,7 @@ ENDIF
 
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANACO',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CANACO

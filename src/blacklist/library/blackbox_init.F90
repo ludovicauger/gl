@@ -28,7 +28,7 @@ IF (LHOOK) CALL DR_HOOK('BLACKBOX_INIT', 0, ZHOOK_HANDLE)
       CALL dynamic_linking(KRETCODE)
       if (KRETCODE /= 0) then
          write(KOUT,*) 'BLACKBOX_INIT: Dynamic linking failed'
-	 IF (LHOOK) CALL DR_HOOK('BLACKBOX_INIT', 1, ZHOOK_HANDLE)
+         IF (LHOOK) CALL DR_HOOK('BLACKBOX_INIT', 1, ZHOOK_HANDLE)
          return
       endif
 
@@ -63,7 +63,7 @@ IF (LHOOK) CALL DR_HOOK('BLACKBOX_INIT', 0, ZHOOK_HANDLE)
 
       do j=0,NAME_INDEX_LEN-1
          call fget_symbol(j, CL, is_char, is_special) ! C-routine in "dynamic_symbols.c"
-         CL_is_char = 'No'   
+         CL_is_char = 'No'
          if (is_char == 1) CL_is_char = 'Yes'
          CL_is_special = 'No'
          if (is_special == 1) CL_is_special = 'Yes'

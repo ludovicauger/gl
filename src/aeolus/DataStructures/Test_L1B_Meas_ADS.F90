@@ -15,7 +15,8 @@ program Test_L1B_Meas_ADS
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_Meas_ADS
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
 
   implicit none
 

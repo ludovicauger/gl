@@ -347,12 +347,10 @@ USE YOMCMDDR, ONLY : NCD1OT,  NCD1OD, NCD1TSL_NUMSLOTS
 USE YOMCOCTP, ONLY : NSATOB, NSATEM, NGTHR1, NGTHR2, NGTHRB, NRADAR
 
 implicit none
-INTERFACE
 #include "opendb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "closedb.h"
-END INTERFACE
 
 character(len=20), INTENT(IN) :: CD_DBNAME
 character :: ch1*8,ch2*2, chtitre*100
@@ -589,6 +587,9 @@ call closedb(.false.)
 113 format(a18,6i7,i9,4i7)
 
 IF (LHOOK) CALL DR_HOOK('MANDALAY_GENE',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE mandalay_gene
 
 !==============================================================

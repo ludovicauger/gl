@@ -59,12 +59,13 @@ SUBROUTINE CPG_PT ( KSTART, KPROF,LDGET,KFLDN,KFLDX,  &
 !        Y.Seity : 07-12-18 : Add YH (Hail) GFL tendency
 ! -----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOM_YGFL , ONLY : YGFL, YQ, YL, YO3, YA, YI, YR, YS, YG, YH, YTKE,&
-                     &  YCPF,YEXT,NGFL_EXT
-USE YOMDIM   , ONLY : NPROMA, NFLEVG
-USE YOMGMV   , ONLY : YT9,NDIMGMV,NDIMGMVS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOM_YGFL , ONLY : YGFL, YQ, YL, YO3, YA, YI, YR, YS, YG, YH, YTKE, &
+ & YCPF, YEXT, NGFL_EXT
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMGMV   , ONLY : YT9, NDIMGMV, NDIMGMVS
 
 ! -----------------------------------------------------------------------------
 

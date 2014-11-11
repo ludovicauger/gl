@@ -4,21 +4,34 @@ program Test_Screening_L1B_Data
   !     written by: J. de Kloe (KNMI)
   !     based on: ../L1B_file_handling/TestReadL1Bdata.F90
   !
-  !     Modifications:
-  !        08-Jun-2006  J. de Kloe  initial version
-  !        28-Aug-2007  D. Tan      remove reference to obsolete routine
-  !        04-Sep-2007  P. Poli     introduced L1B_Headers, change
-  !                                 L1B_DataType to L1B_BRC_DataType and
-  !                                 L1B_HDR_DataType
-  !        16-Jan-2008  J. de Kloe  phase out integer kind i_
-  !        12-Mar-2008  J. de Kloe  adapted to changed interface of 
-  !                                 DirectBinaryIO
-  !        26-Sep-2008  J. de Kloe  phase out use of Verbosity module
-  !        23-Oct-2008  J. de Kloe  adapted to changed InitWorkingdata call
-  !        27-Oct-2008  J. de Kloe  adapted to new interface 
-  !                                 of Init_L1B_BRC_DataStructure
-  !        22-Jun-2009  J. de Kloe  added workaround to allow reading
-  !                                 of old L1B fileformats
+  ! Modifications:
+  !    08-Jun-2006  J. de Kloe  initial version
+  !    28-Aug-2007  D. Tan      remove reference to obsolete routine
+  !    04-Sep-2007  P. Poli     introduced L1B_Headers, change
+  !                             L1B_DataType to L1B_BRC_DataType and
+  !                             L1B_HDR_DataType
+  !    16-Jan-2008  J. de Kloe  phase out integer kind i_
+  !    12-Mar-2008  J. de Kloe  adapted to changed interface of 
+  !                             DirectBinaryIO
+  !    26-Sep-2008  J. de Kloe  phase out use of Verbosity module
+  !    23-Oct-2008  J. de Kloe  adapted to changed InitWorkingdata call
+  !    27-Oct-2008  J. de Kloe  adapted to new interface 
+  !                             of Init_L1B_BRC_DataStructure
+  !    22-Jun-2009  J. de Kloe  added workaround to allow reading
+  !                             of old L1B fileformats
+  !    22-Mar-2011  J. de Kloe  import get_N_Meas_Max from L1B_SPH
+  !    23-Mar-2011  J. de Kloe  removed Allow_Old_L1B_FileFormats workaround
+  !    24-Mar-2011  J. de Kloe  added a sanity check on N_Meas
+  !    01-Sep-2011  J. de Kloe  adapted to interface changes
+  !    21-Sep-2011  J. de Kloe  adapted to new grouping scheme
+  !    22-Sep-2011  J. de Kloe  move AuxPar reading to before grouping 
+  !                             because grouping now uses AuxPar inputs
+  !    24-Nov-2011  J. de Kloe  adapted to l2b_pcd changes
+  !    01-Dec-2011  J. de Kloe  adapted to workingdata changes
+  !    26-Jan-2012  J. de Kloe  adapted to workingdata changes
+  !    08-Mar-2012  J. de Kloe  adapted to l2b_pcd changes
+  !    14-Nov-2012  J. de Kloe  remove unused use imports
+  !
   !  #]
   !  #[ Modules used
 
@@ -29,22 +42,21 @@ program Test_Screening_L1B_Data
                                Init_L1B_BRC_DataStructure, &
                                Delete_L1B_HDR_DataStructure, &
                                Delete_L1B_BRC_DataStructure
-  USE L2B_PCD_ADS, only: L1B_Input_Screening_type, Init_L1B_Input_Screening,&
-                         Delete_L1B_Input_Screening
-
+  USE L1B_SPH, only: get_N_Meas_Max
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Init_L2B_AuxPar, &
                                       Delete_L2B_AuxPar
   USE Working_DataStructure, only: WorkingDataType,&
-                                   InitWorkingData, DeleteWorkingData
+       InitWorkingData, DeleteWorkingData, AllocateMeasLevelData
   USE Read_L2B_AuxPar_data, only: InitRead_L2B_AuxPar_fileModule, &
                                   Read_L2B_AuxPar_file
 
   USE ReadL1Bdata, only: ReadL1Bfile, InitReadL1BfileModule
   USE screening_l1b_data, only: screen_l1b_data
-  USE EE_CFI_DataTypes, only: IntAs, IntAul
-  USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
+  USE EE_CFI_DataTypes, only: IntAus !, IntAul
+  USE ErrorHandler, only: no_error, error_cmdline_options, &
+                          error_reading_file
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-
+  USE logging, only: program_abort
   !  #]
   !  #[ variables
   implicit none
@@ -53,14 +65,12 @@ program Test_Screening_L1B_Data
   character(len=256) :: L1B_Filename        ! without extension
   character(len=256) :: L2B_AuxPar_Filename ! with .EEF extension
   TYPE(L1B_HDR_DataType) :: L1B_Headers
-  TYPE(L1B_BRC_DataType) :: L1B
-  TYPE(L1B_Input_Screening_type) :: L1B_Screening
+  TYPE(L1B_BRC_DataType), dimension(:), pointer :: L1B
   TYPE(L2B_AuxPar_Type)          :: L2B_AuxPar
   TYPE(WorkingDataType)          :: WorkingData
-  integer :: N_meas, P
-  integer :: N_range_gates
-  integer :: N_Obs_Mie_Max, N_Obs_Rayleigh_Max
-  logical :: Allow_Old_L1B_FileFormats
+  integer :: status
+  integer :: N_meas
+  integer :: m
   !  #]
   !  #[ program code
 
@@ -78,19 +88,13 @@ program Test_Screening_L1B_Data
   ! get the L2B_AuxPar filename given on the commandline (with extension)
   call getarg_aeolus(2,L2B_AuxPar_Filename)
 
-  ! temporary hack to allow reading old format L1B files
-  ! TODO: remove these 2 lines a.s.a.p.
-  print *,"Temporary hack: allowing old L1B format files for now ...."
-  Allow_Old_L1B_FileFormats = .true.
-  
   call Init_L1B_HDR_DataStructure(L1B_Headers, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L1B_HDR_DataStructure")  
 
-  call Init_L1B_BRC_DataStructure(L1B, NF_Order=0_IntAul, &
-                                  error_flag=error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L1B_BRC_DataStructure")  
+  allocate(L1B(1),stat=status)
+  if (status .ne. 0) call program_abort(error_flag,"allocation error")
+  call Init_L1B_BRC_DataStructure(L1B(1))
 
   call InitReadL1BfileModule(standalone_version=.true.,error_flag=error_flag)
   IF (error_flag .ne. no_error) &
@@ -98,28 +102,14 @@ program Test_Screening_L1B_Data
 
   ! read all datablocks for DSR=1
   call ReadL1Bfile(L1B_Headers,L1B_Filename,error_flag, &
-       L1B=L1B,ReadAll=.true.,which_DSR=1,&
-       Allow_Old_L1B_FileFormats=Allow_Old_L1B_FileFormats)
+       L1B=L1B(1),ReadAll=.true.,which_DSR=1)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadL1Bfile")
 
-  N_meas             = L1B_Headers%SPH%N_Meas_Max
-  P                  = L1B%PCD_ADS%npulses
-  N_range_gates      = 24
-  N_Obs_Mie_Max      = 4
-  N_Obs_Rayleigh_Max = 4
-
-!  print *,"initialising working arrays..."
-  call InitWorkingData(WorkingData, &
-                 int(N_range_gates,IntAs), int(N_Meas,IntAs), &
-                 int(P,IntAs), &
-                 int(N_Obs_Mie_Max,IntAs), int(N_Obs_Rayleigh_Max,IntAs),&
-                 error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"InitWorkingData")
-!  print *,"done initialising working arrays"
-
-  print *,"N_meas = ",N_meas
-!  print *,"N_meas = ",L1B%nr_of_measurements
+  N_meas = get_N_Meas_Max(L1B_Headers%SPH)
+  if (N_meas .eq. -1) then
+     call program_abort(error_reading_file,&
+          'Test_Screening_L1B_Data:get_N_Meas_Max')
+  end if
 
   ! init L2B_AuxPars module and datastruct
   call InitRead_L2B_AuxPar_fileModule(error_flag)
@@ -135,27 +125,42 @@ program Test_Screening_L1B_Data
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Read_L2B_AuxPar_file")
 
-  ! init the L2B PCD substructure
-  call Init_L1B_Input_Screening(L1B_Screening, int(N_Meas,IntAs),&
-                                int(N_range_gates,IntAs),error_flag)
+  !  print *,"initialising working arrays..."
+  call InitWorkingData(WorkingData)
+
+  call AllocateMeasLevelData(WorkingData, N_meas, error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L1B_Input_Screening")
-  
+       call program_abort(error_flag,"AllocateMeasLevelData")
+
+!  print *,"done initialising working arrays"
+
+  print *,"N_meas = ",N_meas
+!  print *,"N_meas = ",L1B%nr_of_measurements
+
+  do m=1,N_meas
+     WorkingData%Meas_Level_Data(m)%&
+          Which_L1B_BRC = 1
+     WorkingData%Meas_Level_Data(m)%&
+          Which_L1B_Meas_within_this_BRC = int(m,IntAus)
+  end do
+
   ! change this threshold to force a threshold passed message
   ! (for testing purposes)
   L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%&
        L1B_Obs_Screening_Params%L1B_Laser_Freq_Unlocked_Thresh = -1
 
-  call Screen_L1B_Data(L1B, WorkingData, L1B_Screening, &
-                       L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params,&
-                       error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Screen_L1B_Data")
-  
+  do m=1,N_meas
+     call Screen_L1B_Data(L1B, WorkingData, m, &
+                  L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params,&
+                  error_flag)
+     IF (error_flag .ne. no_error) &
+          call program_abort(error_flag,"Screen_L1B_Data")
+  end do
+
   call DeleteWorkingData(WorkingData)
-  call Delete_L1B_Input_Screening(L1B_Screening)
   call Delete_L2B_AuxPar(L2B_AuxPar)
-  call Delete_L1B_BRC_DataStructure(L1B)
+  call Delete_L1B_BRC_DataStructure(L1B(1))
   call Delete_L1B_HDR_DataStructure(L1B_Headers)
+  deallocate(L1B)
   !  #]
 end program Test_Screening_L1B_Data

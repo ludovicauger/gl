@@ -38,19 +38,22 @@ SUBROUTINE SUJBSTD(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
 !      01-08-07 R. El Khatib : Pruning options 
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
+!      K. Yessad (Nov 2012): call GPHPRE.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX 
-USE YOMCT0   , ONLY : NPROC    ,NCONF    ,LBACKG
-USE YOMJG    , ONLY : JB_STRUCT ! REDNMC   ,FCEMN3D, FCEMN2D, FCEMN
-                                !,SPJB_VARS_INFO, N_SPJB_VARS
-USE YOMLAP   , ONLY : RLAPIN
-USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
-USE YOMGEM   , ONLY : YRVAB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NSMAX
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCT0   , ONLY : NPROC, NCONF, LBACKG
+USE YOMJG    , ONLY : JB_STRUCT
+USE YOMLAP   , ONLY : YRLAP
+USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
+USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -63,6 +66,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVP(KLEV,KLEV,0:KNUMB-1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVO3(KLEV,KLEV,0:KNUMB-1) 
+
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZVARP(NFLEVG),ZVARD(NFLEVG),ZVARQ(NFLEVG),ZVARO3(NFLEVG),&
  & ZVART(NFLEVG),ZVARTU(NFLEVG),ZVARSP,ZVARSPU  
@@ -77,15 +82,17 @@ INTEGER(KIND=JPIM) :: IL, ILV950, J1, JJ, JLEV, IPTJBVO, IPTJBD, &
 LOGICAL :: LLO3JB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "suecges.intfb.h"
 
-!     -----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUJBSTD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !        0. Preliminary checks
-
-IF (LHOOK) CALL DR_HOOK('SUJBSTD',0,ZHOOK_HANDLE)
 
 LLO3JB=ANY(JB_STRUCT%SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3)
 
@@ -142,14 +149,14 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
    & ' inverse Laplacian of vorticity'  
 !       The factor 0.5 is necessary in 2-D.
   DO J1=1,NFLEVG
-    ZVARU(J1)  = SUM(-0.5_JPRB*RLAPIN(0:NSMAX)*PCOVP(J1,J1,0:NSMAX))
+    ZVARU(J1)  = SUM(-0.5_JPRB*YRLAP%RLAPIN(0:NSMAX)*PCOVP(J1,J1,0:NSMAX))
   ENDDO
 
   WRITE(NULOUT,*) ' Total mass profile is given by ',&
    & ' scaled streamfunction above 950hPa'  
 !       Find lowest level above 950hPa in std atm (alt 630m)
   ZPRESH(NFLEVG)=YRVAB%VP00
-  CALL GPPRE(1,1,1,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRESH,ZPRESF)
+  CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
   ILV950=-HUGE(ILV950)
   DO JLEV=1,NFLEVG
     IF(ZPRESF(JLEV)<95000._JPRB) ILV950=JLEV
@@ -160,7 +167,7 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
 !         Do not try to understand this formula
     ZFUDGE=(1.6_JPRB+REAL(IL,JPKZ)/REAL(NFLEVG,JPKZ)*(1.3_JPRB-1.6_JPRB))* &
      & 0.00005_JPRB  
-    ZVARP(J1)  = SUM( (RLAPIN(0:NSMAX)**2)*PCOVP(IL,IL,0:NSMAX) )&
+    ZVARP(J1)  = SUM( (YRLAP%RLAPIN(0:NSMAX)**2)*PCOVP(IL,IL,0:NSMAX) )&
      & * (ZFUDGE**2)  
   ENDDO
 
@@ -284,5 +291,6 @@ IF (NPROC>1) THEN
 ENDIF
 IF(NCONF==801.AND. .NOT.LBACKG) CALL SUECGES
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUJBSTD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBSTD

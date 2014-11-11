@@ -5,14 +5,14 @@
 
 !!    PURPOSE
 !!    -------
-!       module for type structure in  DDH  
+!       module for type structure in  DDH
 
 !!**  IMPLICIT ARGUMENTS
 !!    ------------------
 
 !!    AUTHOR
 !!    ------
-!!	O.Riviere   *Meteo France*
+!!    O.Riviere   *Meteo France*
 !-------------------------------------------------------------------------------
 
 
@@ -29,14 +29,14 @@ SAVE
 
 
 TYPE DDHFLEX
-  CHARACTER(LEN=11)::CNAME !name of field 
+  CHARACTER(LEN=11)::CNAME !name of field
   CHARACTER(LEN=1)::CFLUX !'F' if flux 'V' if variable 'T' if tendency
   CHARACTER(LEN=3)::CMOD  ! 'ARP','ARO': name of model
   LOGICAL:: LKDDH !TRUE if to be stored into DDH
-  
+
 ! rfield has to be a pointer because allocatable not allowed in structure type
   REAL(KIND=JPRB),DIMENSION(:,:),POINTER:: RFIELD  ! value of retrieved field
-  INTEGER(KIND=JPIM):: NFIELDIND! position of flux in ddh array 
+  INTEGER(KIND=JPIM):: NFIELDIND! position of flux in ddh array
 END TYPE DDHFLEX
 
 
@@ -44,7 +44,7 @@ END TYPE DDHFLEX
 
 REAL(KIND=JPRB),DIMENSION(:,:,:),ALLOCATABLE,TARGET::RDDH_FIELD
 ! ddh_field is the target of rfield
- 
+
 TYPE(DDHFLEX),ALLOCATABLE,DIMENSION(:):: RDDH_DESCR ! array of several structure type
 INTEGER(KIND=JPIM):: NFLEVGDDH=0   ! number of processed field
 INTEGER(KIND=JPIM):: NPROMADDH=0   ! number of processed field
@@ -53,8 +53,8 @@ INTEGER(KIND=JPIM):: NTOTFIELD=0 !nb of fields in structure
 INTEGER(KIND=JPIM):: NTOTVAR=0 ! nb of var. in structure
 INTEGER(KIND=JPIM):: NTOTFSL=0 ! nb of SL fields. in structure
 LOGICAL,DIMENSION(:),ALLOCATABLE:: LMASKDDH ! mask for operations in ddh operators
-CHARACTER(LEN=13)::CNAMEINI ! name of first field                                           
-LOGICAL:: LALLOC=.FALSE.  !if TRUE allocation of arrrays completed 
+CHARACTER(LEN=13)::CNAMEINI ! name of first field
+LOGICAL:: LALLOC=.FALSE.  !if TRUE allocation of arrrays completed
 
 
 REAL(KIND=JPRB),DIMENSION(:,:,:),ALLOCATABLE,TARGET::RDDHSURF_FIELD
@@ -67,7 +67,7 @@ INTEGER(KIND=JPIM):: NTOTSVFS=0 ! nb of surface free style var. in structure
 LOGICAL,DIMENSION(:),ALLOCATABLE:: LMASKDDHVAS ! mask for operations in ddh operators
 LOGICAL,DIMENSION(:),ALLOCATABLE:: LMASKDDHVFS ! mask for operations in ddh operators
 LOGICAL,DIMENSION(:),ALLOCATABLE:: LMASKDDHSURF ! mask for operations in ddh operators
-CHARACTER(LEN=13)::CNAMESURFINI ! name of first surface field 
+CHARACTER(LEN=13)::CNAMESURFINI ! name of first surface field
 LOGICAL:: LALLOCSURF=.FALSE.  !if TRUE allocation of arrrays completed
 
 
@@ -80,9 +80,9 @@ CONTAINS
 !-----------------------------------------------
 ! SUBROUTINE ADD_FIELD_3D
 ! allocates on the fly the flexible DDH structure
-! during first time step and then stores the 
+! during first time step and then stores the
 ! velues of retrieved fields into it
-! PMAT= Value of field to retrieve 
+! PMAT= Value of field to retrieve
 ! CDNAME= Name of field
 ! CDFLUX='F','V','T' if flux,variable or tendency
 ! LDINST=TRUE if instantaneous field
@@ -92,13 +92,13 @@ CONTAINS
 SUBROUTINE ADD_FIELD_3D(PMAT,CDNAME,CDFLUX,CDMOD,LDINST,LDDH,LDSLFD)
 REAL(KIND=JPRB),DIMENSION(:,:),INTENT(IN) :: PMAT
 CHARACTER(LEN=*),INTENT(IN)::CDNAME
-CHARACTER(LEN=1),INTENT(IN):: CDFLUX                                         
-CHARACTER(LEN=3),INTENT(IN):: CDMOD 
-LOGICAL,INTENT(IN)::LDINST,LDDH                                    
-LOGICAL,OPTIONAL,INTENT(IN)::LDSLFD     
+CHARACTER(LEN=1),INTENT(IN):: CDFLUX
+CHARACTER(LEN=3),INTENT(IN):: CDMOD
+LOGICAL,INTENT(IN)::LDINST,LDDH
+LOGICAL,OPTIONAL,INTENT(IN)::LDSLFD
 REAL(KIND=JPRB),DIMENSION(:,:,:),ALLOCATABLE::ZDDH_FIELD_BKP
 INTEGER(KIND=JPIM)::IDIM1,IDIM2,IDIM3,ITEST
-TYPE(DDHFLEX),ALLOCATABLE,DIMENSION(:):: YLDDH_DESCR_BKP                                             
+TYPE(DDHFLEX),ALLOCATABLE,DIMENSION(:):: YLDDH_DESCR_BKP
 LOGICAL::LLSLFD
 
 #include "abor1.intfb.h"
@@ -126,36 +126,36 @@ IF(.NOT.LALLOC) THEN
     LALLOC=.TRUE.
   ENDIF
 ENDIF
-   
+
 IF (LALLOC .AND. NFIELDDDH == NTOTFIELD) THEN
-  NFIELDDDH=NFIELDDDH-NTOTFIELD       
+  NFIELDDDH=NFIELDDDH-NTOTFIELD
   RDDH_FIELD(:,:,:)=0.0
 ENDIF
 
-        
-        
+
+
 IDIM1=NPROMADDH
 
 IDIM2=NFLEVGDDH+1! arrays are stored on (nflevg+1) levels
                  ! with eventually last level equal to zero
                  ! for tendencies and variables
 
-        
+
 IF (.NOT.LALLOC) THEN ! (re-)allocation of arrays
-  NTOTFIELD=NTOTFIELD+1 !updates total number of fields                                         
-  IF(CDFLUX=='V') NTOTVAR=NTOTVAR+1 
+  NTOTFIELD=NTOTFIELD+1 !updates total number of fields
+  IF(CDFLUX=='V') NTOTVAR=NTOTVAR+1
   IF(LLSLFD) NTOTFSL=NTOTFSL+1
-  
+
   IF (NFIELDDDH == 0)  THEN
-    ALLOCATE(RDDH_DESCR(1))                                    
-  
-    
+    ALLOCATE(RDDH_DESCR(1))
+
+
     ALLOCATE(RDDH_FIELD(IDIM1,IDIM2,1))
     RDDH_FIELD(:,:,:)=0.
-    CNAMEINI=CDNAME ! stores name of first field                                     
+    CNAMEINI=CDNAME ! stores name of first field
     IDIM3=0
 
-  ELSE !NFIELDDDH=0                                         
+  ELSE !NFIELDDDH=0
         ! add a field to rddh_descr
     ALLOCATE(YLDDH_DESCR_BKP(NFIELDDDH))
     YLDDH_DESCR_BKP=RDDH_DESCR
@@ -163,55 +163,55 @@ IF (.NOT.LALLOC) THEN ! (re-)allocation of arrays
     ALLOCATE(RDDH_DESCR(NFIELDDDH+1))
     RDDH_DESCR(1:NFIELDDDH)=YLDDH_DESCR_BKP(1:NFIELDDDH)
     DEALLOCATE(YLDDH_DESCR_BKP)
-    
-    IDIM3=SIZE(RDDH_FIELD,3) 
+
+    IDIM3=SIZE(RDDH_FIELD,3)
     ! reallocation of rddh_field in order to increase dimension
     ALLOCATE(ZDDH_FIELD_BKP(IDIM1,IDIM2,IDIM3))
-    ZDDH_FIELD_BKP=RDDH_FIELD ! temporary bkp of rddh_field 
+    ZDDH_FIELD_BKP=RDDH_FIELD ! temporary bkp of rddh_field
     DEALLOCATE(RDDH_FIELD)
-    ALLOCATE(RDDH_FIELD(IDIM1,IDIM2,IDIM3+1)) !one field added 
+    ALLOCATE(RDDH_FIELD(IDIM1,IDIM2,IDIM3+1)) !one field added
     RDDH_FIELD(:,:,:)=0.0
-    RDDH_FIELD(1:IDIM1,1:IDIM2,1:IDIM3)=ZDDH_FIELD_BKP(1:IDIM1,1:IDIM2,1:IDIM3) 
-    DEALLOCATE(ZDDH_FIELD_BKP)                                            
-        
+    RDDH_FIELD(1:IDIM1,1:IDIM2,1:IDIM3)=ZDDH_FIELD_BKP(1:IDIM1,1:IDIM2,1:IDIM3)
+    DEALLOCATE(ZDDH_FIELD_BKP)
+
   ENDIF !NFIELDDDH=0
-  
-  IF (CDFLUX =='F') THEN 
+
+  IF (CDFLUX =='F') THEN
     RDDH_FIELD(1:SIZE(PMAT,1),1:IDIM2,IDIM3+1)=PMAT(1:SIZE(PMAT,1),1:IDIM2) !stores new flux
-  ELSE   
+  ELSE
     RDDH_FIELD(1:SIZE(PMAT,1),1:IDIM2-1,IDIM3+1)=PMAT(1:SIZE(PMAT,1),1:IDIM2-1) !stores new tend/var
     RDDH_FIELD(1:SIZE(PMAT,1),IDIM2,IDIM3+1)=0.0
   ENDIF
 
   ! stores new attributes
-  RDDH_DESCR(NFIELDDDH+1)%CNAME=CDNAME                    
+  RDDH_DESCR(NFIELDDDH+1)%CNAME=CDNAME
   RDDH_DESCR(NFIELDDDH+1)%CMOD=CDMOD
   RDDH_DESCR(NFIELDDDH+1)%CFLUX=CDFLUX
   RDDH_DESCR(NFIELDDDH+1)%LKDDH=LDDH
 
-  ALLOCATE(RDDH_DESCR(NFIELDDDH+1)%RFIELD(IDIM1,IDIM2))                                                     
-  RDDH_DESCR(NFIELDDDH+1)%RFIELD=> RDDH_FIELD(1:IDIM1,1:IDIM2,IDIM3+1)        
-  RDDH_DESCR(NFIELDDDH+1)%NFIELDIND=NFIELDDDH+1        
+  ALLOCATE(RDDH_DESCR(NFIELDDDH+1)%RFIELD(IDIM1,IDIM2))
+  RDDH_DESCR(NFIELDDDH+1)%RFIELD=> RDDH_FIELD(1:IDIM1,1:IDIM2,IDIM3+1)
+  RDDH_DESCR(NFIELDDDH+1)%NFIELDIND=NFIELDDDH+1
 
-ELSE 
-                
+ELSE
+
 !-------------------------------
 
 
-  IF (CDFLUX =='F') THEN 
-    RDDH_FIELD(1:SIZE(PMAT,1),1:SIZE(RDDH_FIELD,2),NFIELDDDH+1)=PMAT(1:SIZE(PMAT,1),1:SIZE(RDDH_FIELD,2))     
+  IF (CDFLUX =='F') THEN
+    RDDH_FIELD(1:SIZE(PMAT,1),1:SIZE(RDDH_FIELD,2),NFIELDDDH+1)=PMAT(1:SIZE(PMAT,1),1:SIZE(RDDH_FIELD,2))
   ELSE
-    RDDH_FIELD(1:SIZE(PMAT,1),1:SIZE(RDDH_FIELD,2)-1,NFIELDDDH+1)=PMAT(1:SIZE(PMAT,1),1:SIZE(RDDH_FIELD,2)-1) 
+    RDDH_FIELD(1:SIZE(PMAT,1),1:SIZE(RDDH_FIELD,2)-1,NFIELDDDH+1)=PMAT(1:SIZE(PMAT,1),1:SIZE(RDDH_FIELD,2)-1)
     RDDH_FIELD(1:SIZE(PMAT,1),SIZE(RDDH_FIELD,2),NFIELDDDH+1)=0.0
   ENDIF
-        
-  RDDH_DESCR(NFIELDDDH+1)%RFIELD => RDDH_FIELD(:,:,NFIELDDDH+1)        
+
+  RDDH_DESCR(NFIELDDDH+1)%RFIELD => RDDH_FIELD(:,:,NFIELDDDH+1)
 
 ENDIF
 
 
 
-NFIELDDDH=NFIELDDDH+1                                             
+NFIELDDDH=NFIELDDDH+1
 
 !IF (LHOOK) CALL DR_HOOK('ADD_FIELD_3D',1,ZHOOK_HANDLE)
 
@@ -225,9 +225,9 @@ END SUBROUTINE ADD_FIELD_3D
 !-----------------------------------------------
 ! SUBROUTINE ADD_FIELD_2D
 ! allocates on the fly the flexible DDH structure
-! during first time step and then stores the 
+! during first time step and then stores the
 ! velues of retrieved fields into it
-! PMAT= Value of field to retrieve 
+! PMAT= Value of field to retrieve
 ! CDNAME= Name of field
 ! CDFLUX='F','V','S' if flux,variable or tendency
 ! LDINST=TRUE if instantaneous field
@@ -272,20 +272,20 @@ IDIM2=1          ! arrays are stored on surface level
 
 
 IF (.NOT.LALLOCSURF) THEN ! (re-)allocation of arrays
-  NTOTSURF=NTOTSURF+1 !updates total number of fields                                         
+  NTOTSURF=NTOTSURF+1 !updates total number of fields
   IF(CDFLUX=='V') NTOTSVAR=NTOTSVAR+1
   IF(CDFLUX=='S') NTOTSVFS=NTOTSVFS+1
 
   IF (NSURFDDH == 0)  THEN
-    
+
     ALLOCATE(RDDHSURF_DESCR(1))
     ALLOCATE(RDDHSURF_FIELD(IDIM1,IDIM2,1))
     RDDHSURF_FIELD(:,:,:)=0.
-    CNAMESURFINI=CDNAME ! stores name of first field                                     
+    CNAMESURFINI=CDNAME ! stores name of first field
     IDIM3=0
- 
-  ELSE !NSURFDDH=0             
- 
+
+  ELSE !NSURFDDH=0
+
     ! add a field to rddh_descr
     ALLOCATE(YSLDDH_DESCR_BKP(NSURFDDH))
     YSLDDH_DESCR_BKP=RDDHSURF_DESCR
@@ -297,9 +297,9 @@ IF (.NOT.LALLOCSURF) THEN ! (re-)allocation of arrays
     IDIM3=SIZE(RDDHSURF_FIELD,3)
     ! reallocation of rddh_field in order to increase dimension
     ALLOCATE(ZSDDH_FIELD_BKP(IDIM1,IDIM2,IDIM3))
-    ZSDDH_FIELD_BKP=RDDHSURF_FIELD ! temporary bkp of rddh_field 
+    ZSDDH_FIELD_BKP=RDDHSURF_FIELD ! temporary bkp of rddh_field
     DEALLOCATE(RDDHSURF_FIELD)
-    ALLOCATE(RDDHSURF_FIELD(IDIM1,IDIM2,IDIM3+1)) !one field added 
+    ALLOCATE(RDDHSURF_FIELD(IDIM1,IDIM2,IDIM3+1)) !one field added
     RDDHSURF_FIELD(:,:,:)=0.0
     RDDHSURF_FIELD(1:IDIM1,1:IDIM2,1:IDIM3)=ZSDDH_FIELD_BKP(1:IDIM1,1:IDIM2,1:IDIM3)
     DEALLOCATE(ZSDDH_FIELD_BKP)
@@ -337,7 +337,7 @@ END SUBROUTINE ADD_FIELD_2D
 ! INITIALISE ET DESALLOUE LES STRUCTURES DDH
 
 SUBROUTINE RESET_DDHFLEX
-  
+
 !IF (LHOOK) CALL DR_HOOK('RESET_DDHFLEX',0,ZHOOK_HANDLE)
 IF(ALLOCATED(RDDH_DESCR)) DEALLOCATE(RDDH_DESCR)
 IF(ALLOCATED(RDDH_FIELD)) DEALLOCATE(RDDH_FIELD)
@@ -358,11 +358,11 @@ CNAMESURFINI='XXXXXXXXX'
 LALLOCSURF=.FALSE.
 
 !IF (LHOOK) CALL DR_HOOK('RESET_DDH_FLEX',1,ZHOOK_HANDLE)
-  
+
 END SUBROUTINE RESET_DDHFLEX
 
 
-!------------------------------------------------      
+!------------------------------------------------
 ! creates the mask needed for computation on DDH ARRAYS
 ! mask has same dimension than pddhcv in ppsydh
 ! namely (nflevg+1)*(ndhcvsu+ndhvv)
@@ -379,16 +379,16 @@ DO JFIELD=1,NTOTFIELD
   ENDIF
 ENDDO
 
-! variables at initial time  
-LMASKDDH(NTOTFIELD*(NFLEVGDDH+1)+1:(NTOTFIELD+NTOTVAR)*(NFLEVGDDH+1))=.TRUE.  
+! variables at initial time
+LMASKDDH(NTOTFIELD*(NFLEVGDDH+1)+1:(NTOTFIELD+NTOTVAR)*(NFLEVGDDH+1))=.TRUE.
 
-END SUBROUTINE MK_MASK 
+END SUBROUTINE MK_MASK
 
 
 
-!------------------------------------------------      
+!------------------------------------------------
 ! creates the mask needed for computation on DDH ARRAYS
-! mask has same dimension than pddhcv in ppsydh namely 
+! mask has same dimension than pddhcv in ppsydh namely
 ! (ndhcssu+ndhvs)or(ntotsurf+ntotsvar) within new struct.
 
 SUBROUTINE MK_MASKSURF
@@ -411,7 +411,7 @@ DO JFIELD=1,NTOTSURF
   LMASKDDHSURF(JFIELD)=LMASKDDHVAS(JFIELD).OR.LMASKDDHVFS(JFIELD)
 ENDDO
 
-! surface variables at initial time  
+! surface variables at initial time
 LMASKDDHSURF(NTOTSURF+1:NTOTSURF+NTOTSVAR)=.TRUE.
 
 END SUBROUTINE MK_MASKSURF
@@ -428,6 +428,6 @@ NFLEVGDDH=KLEV
 NPROMADDH=KPROMA
 
 END SUBROUTINE SUDDHFLEX
-!------------------------------------------------      
+!------------------------------------------------
 END MODULE DDH_MIX
 

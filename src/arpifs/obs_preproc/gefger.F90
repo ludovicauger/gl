@@ -51,9 +51,9 @@ SUBROUTINE GEFGER(KTSLOT)
 !                           INIFGER to avoid repeating for all time slots
 !     C Koepken 30/10/2001: use HIRS channels to estimate errors for 
 !                           GOES imager channels
-!     R. El Khatib : 01-08-07 Pruning options
+!        R. El Khatib : 01-08-07 Pruning options
 !     M Szyndel 15/8/03:  Use HIRS channels to estimate errors in MSG radiances
-!     M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     M Szyndel        23-Mar-2004 Add MTSAT and FY-2
 !     P Poli           28-Aug-2006 Set GPSRO f.g. error for MF
 !     Antje Dethof     12-May-2005 Introduce GRG fields
@@ -62,46 +62,51 @@ SUBROUTINE GEFGER(KTSLOT)
 !     Anne Fouilloux   31-Mar-2010 Use new codetype for meris
 !     Alan Geer        21-Sep-2010 Generalised all-sky treatment to allow AMSU-A
 !     J Hague          21-Mar-2011 YGOM Derived type added
+!     Niels Bormann    28-Oct-2011 Add EDA spread
+!     Alan Geer        20-Apr-2011 AMSU-A new error model
+!     Alan Geer        03-Jan-2012 New obstype for all-sky radiances
+!     Alan Geer        26-Mar-2012 GOM modernisation
+!     Elias Holm       13-Mar-2013 Multiply by REDNMC for consistency with B
+!     Niels Bormann    15-Feb-2013 Allow different resolution for ES and EF/SES fields
+!     P. Chambon, LF Meunier  21-Nov-2013 Add SAPHIR
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT, NULERR
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,RETV     ,&
- & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
- & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
- & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
+USE YOMCT0   , ONLY : LECMWF
+USE YOMJG    , ONLY : JB_STRUCT
+USE YOMCST   , ONLY : RG, RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, &
+ & RALPW, RBETW, RGAMW, RALPS,RBETS, RGAMS, RALPD, RBETD, RGAMD  
 USE YOMOBSET_THSAFE
 USE YOMOBSET , ONLY : MTYPOB
-USE YOMTVRAD , ONLY : MSENSOR_METEOSAT   ,MSENSOR_CHANOFFL, &
+USE YOMSATS  , ONLY : MSENSOR_METEOSAT, MSENSOR_CHANOFFL, &
  & MSENSOR_VTPR1,MSENSOR_VTPR2,MSENSOR_HIRS,MSENSOR_MSU   , &
  & MSENSOR_SSU  ,MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_GOESIMG, &
  & MSENSOR_SSMI, MSENSOR_MSG, MSENSOR_MTSATIMG, MSENSOR_VISSR, &
  & MSENSOR_SSMIS, MSENSOR_TMI, MSENSOR_AMSRE, MSENSOR_MHS, &
- & SATGRP_TABLE, SATOBGRP_TABLE
-USE YOMCOCTP , ONLY : NSATEM ,NSSMI  ,NGTHRB ,NTCWC ,NSATOB ,NLIMB
+ & MSENSOR_ATMS, MSENSOR_SAPHIR, SATGRP_TABLE, SATOBGRP_TABLE
+USE YOMCOCTP , ONLY : NSATEM ,NSSMI  ,NGTHRB ,NTCWC ,NSATOB ,NLIMB, NALLSKY
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : ND1EVENT
-USE YOMGEM   , ONLY : YRVAB
-USE YOMGRB   , ONLY : NGRBT    ,NGRBU    ,NGRBV    ,NGRBQ    ,&
- & NGRBLNSP ,NGRBGH   ,NGRBBTMP  ,NGRBTCWV ,NGRBO3   ,&
- & NGRBTCO3, NGRBR ,NGRBGRG                                
+USE YOMVERT  , ONLY : YRVAB
+USE YOMGRIB  , ONLY : NGRBT, NGRBU, NGRBV, NGRBQ, NGRBLNSP, NGRBGH, &
+ & NGRBBTMP, NGRBTCWV, NGRBO3, NGRBTCO3, NGRBR, NGRBGRG                                
 USE YOMDB
 USE YOMSCC   , ONLY : LSCDPR
-USE YOMFGER  , ONLY : JPMAXVAR ,MNROWS  ,MNVARS  ,MNFLDS  ,&
- & MNPTE   ,MNLEVMX  ,MLONE   ,MFIELDS ,MNLEVS  ,&
- & RZLATE  ,RZLON0E  ,RZDLONE ,RZA     ,RZB     ,RZEGRID  
-USE GOMS_MIX , ONLY : YGOM
-USE YOMECTAB , ONLY : NOBSPROFS
+USE YOMFGER  , ONLY : JPMAXVAR, MNROWS, MNVARS, MNFLDS, MNPTE, MNLEVMX, &
+ & MLONE, MFIELDS, MNLEVS, RZLATE, RZLON0E, RZDLONE, RZA, RZB, RZEGRID, &
+ & MNROWS_ES,MNPTE_ES,MLONE_ES,RZLATE_ES,RZLON0E_ES,RZDLONE_ES,RZESGRID
+USE GOM_MOD  , ONLY : GOM, GOM_GET, GID
 USE YOM_YGFL , ONLY : JPGRG
-USE YOMMWAVE, ONLY : MWAVE_ID, MWAVE_ERROR_MODEL, MWAVE_GETSAT 
+USE YOMMWAVE , ONLY : MWAVE_ID, MWAVE_ERROR_MODEL, MWAVE_GETSAT 
 USE MPL_MODULE
-USE OML_MOD, ONLY : OML_MY_THREAD
-USE YOMLIMB,   ONLY : Y_LIMBGRP_TABLE
+USE OML_MOD  , ONLY : OML_MY_THREAD
+USE YOMLIMB  , ONLY : Y_LIMBGRP_TABLE
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -113,43 +118,42 @@ INTEGER(KIND=JPIM) :: ICDTYPE, ICH, ICMCH, ICMVCO,&
  & ISENSOR, ITLEV, IVAR, IVGH, &
  & IVLNSP, IVO3, IVQ, IVR, IVT, IVTBT, IVTCO3, IVTCWV, &
  & IVU, IVV, JLEV, JNLV, JOBS, JSET, JVAR, &
- & IDEVN1, IDEV17, IDSTAT, IDREJ, INSTA, IDSTA(4), &
- & IMAPOMM, ITID, JGRG, JSAT, ISATID, ISCANPOS
+ & IDEVN1, IDEV13, IDSTAT, IDREJ, INSTA, IDSTA(4), &
+ & IMAPOMM, ITID, JGRG, JSAT, ISATID
 
 INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: IVGRG
 
 LOGICAL :: LLGH, LLLNSP, LLO3, LLQ, LLRAD1C, LLMWAVE, LLT, LLTBT,&
  & LLTCO3, LLTCWV, LLU, LLV, LLVINT, LLR, &
- & LLAERSM, LLAERLG  
+ & LLAERSM, LLAERLG, LL_ES_INFO, LLGOT
 
 LOGICAL, DIMENSION(JPGRG) :: LLGRG
 
 REAL(KIND=JPRB) :: Z, ZCMPPP(1,1), ZCMPRL, ZESOP, ZEXP, ZFGEMIN,&
  & ZFGER, ZMODPS, ZOBLAT(1), ZOBLON(1), ZQS, ZTTT(1,1), &
- & ZW   , ZOBER
+ & ZW   , ZOBER, ZMODPS_GOM(1)
 
-REAL(KIND=JPRB) :: ZCPROX
-
-#include "fcobs.h"
-#include "fcttrm.h"
-
-!-----------------------------------------------------------------------
-
+REAL(KIND=JPRB) :: ZCPROX, ZENITH
 
 INTEGER(KIND=JPIM), DIMENSION(JPMAXVAR) :: IFLDOFF
 
-REAL(KIND=JPRB) ::  ZVALM(2),ZMODPH(0:NFLEVG),ZMODPF(NFLEVG),ZMODT(0:NFLEVG)
+REAL(KIND=JPRB) ::  ZVALM(2),ZMODPH(0:NFLEVG),ZMODPF(NFLEVG),ZMODT(0:NFLEVG,1)
+REAL(KIND=JPRB) ::  ZVALM_ES(2)
 
 REAL(KIND=JPRB),DIMENSION(:,:), ALLOCATABLE :: ZIGRID,ZPRSFI,ZVALH
+REAL(KIND=JPRB),DIMENSION(:,:), ALLOCATABLE :: ZIGRID_ES,ZVALH_ES
 INTEGER(KIND=JPIM) :: IPREVSL, INFO(1), IRET, IGRP
 REAL(KIND=JPRB) :: ZINFO(1)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
+!-----------------------------------------------------------------------
+
+#include "fcobs.func.h"
+#include "fcttrm.func.h"
+
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "gppre.intfb.h"
@@ -158,13 +162,15 @@ END INTERFACE
 #include "suvifce.intfb.h"
 
 #include "openmp_obs.h"
+
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GEFGER',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
 !        0.    INITIALIZE
 
 !           0.1   INFORM
 
-IF (LHOOK) CALL DR_HOOK('GEFGER',0,ZHOOK_HANDLE)
 ITID = OML_MY_THREAD()
 WRITE(NULOUT,'(''     GEFGER '')')
 
@@ -195,6 +201,7 @@ LLAERLG = .FALSE.
 DO JGRG=1,JPGRG
   LLGRG(JGRG) = .FALSE.
 ENDDO
+LL_ES_INFO = ALLOCATED(RZESGRID)
 
 
 !           1.5   SETUP LOGICAL PARAMETERS AND INFORM
@@ -296,11 +303,13 @@ ENDDO
 
 ALLOCATE(ZIGRID(1,MNFLDS))
 ALLOCATE(ZVALH(1,0:MNLEVMX))
+ALLOCATE(ZIGRID_ES(1,MNFLDS))
+ALLOCATE(ZVALH_ES(1,0:MNLEVMX))
 ALLOCATE(ZPRSFI(1,0:MNLEVMX))
 IF(LSCDPR) THEN
-  WRITE(NULOUT,9990) 'ZIGRID   ',SIZE(ZIGRID   ),SHAPE(ZIGRID   )
-  WRITE(NULOUT,9990) 'ZVALH    ',SIZE(ZVALH    ),SHAPE(ZVALH    )
-  WRITE(NULOUT,9990) 'ZPRSFI   ',SIZE(ZPRSFI   ),SHAPE(ZPRSFI   )
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'ZIGRID   ',SIZE(ZIGRID   ),SHAPE(ZIGRID   )
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'ZVALH    ',SIZE(ZVALH    ),SHAPE(ZVALH    )
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'ZPRSFI   ',SIZE(ZPRSFI   ),SHAPE(ZPRSFI   )
 ENDIF
 
 !           2.3   LOOP OVER ALL THE OBSERVATION SETS
@@ -314,7 +323,7 @@ SET_LOOP: DO JSET = 1, OBSET(ITID)%NSETOT
 IOBTYP = MOD(OBSET(ITID)%MTYPOB(JSET),100)
 IGRP =MOD(OBSET(ITID)%MTYPOB(JSET)/100,100)
 
-IF(IOBTYP == NSATEM) THEN
+IF(IOBTYP == NSATEM .OR. IOBTYP == NALLSKY) THEN
   ICDTYPE=SATGRP_TABLE(IGRP)%codetype
 ELSEIF(IOBTYP == NSATOB)THEN
   ICDTYPE= SATOBGRP_TABLE(IGRP)%codetype
@@ -342,7 +351,7 @@ ENDIF
 !   ICDTYPE= ROBHDR(IOBS,MDB_CODETYPE_AT_HDR)
 !   IF(ICDTYPE /= ROBHDR(IOBS,MDB_CODETYPE_AT_HDR)) write(0,*)'ICDTYPE',ICDTYPE,ROBHDR(IOBS,MDB_CODETYPE_AT_HDR)
 
-    IF(IOBTYP == NSATEM) THEN
+    IF(IOBTYP == NSATEM .OR. IOBTYP == NALLSKY) THEN
       LLRAD1C= (ICDTYPE == NGTHRB)
       LLMWAVE= (ICDTYPE == NSSMI)
 !*AF add LLTCWV as meris has a new codetype...
@@ -356,19 +365,22 @@ ENDIF
 
     CALL SUHIFCE(RZLON0E,RZDLONE,RZLATE,MNROWS,MLONE,ZOBLON,ZOBLAT,1,&
      & MNPTE,MNFLDS,RZEGRID,ZIGRID)  
+    IF(LL_ES_INFO)THEN
+      CALL SUHIFCE(RZLON0E_ES,RZDLONE_ES,RZLATE_ES,MNROWS_ES,MLONE_ES,&
+       & ZOBLON,ZOBLAT,1,&
+       & MNPTE_ES,MNFLDS,RZESGRID,ZIGRID_ES)  
+    ENDIF
 
 !           2.7   PREPARE FOR INTERPOLATION IN THE VERTICAL
 !                 -----------------------------------------
 
 !*          2.8   MODEL SURFACE PRESSURE AT OBSERVATION LOCATION
 
-!    WRITE(NULOUT,*)"IMAPOMM, IOBSTYPE sont dans gefger",IMAPOMM,ROBHDR(IOBS,MDBOTP)
-    IF (NOBSPROFS(IOBTYP)==1) THEN
-       ZMODPS = YGOM%YS(IMAPOMM)%SP
-       ZMODPS=EXP(ZMODPS)
+    LLGOT = GOM_GET(GOM, IMAPOMM, GID%SP, ZMODPS_GOM, LD_NO_MULTIPOINT=.TRUE.)
+    IF(LLGOT) THEN
+      ZMODPS=EXP(ZMODPS_GOM(1))
     ELSE
-       ZMODPS = YGOM%YS_2D(IMAPOMM)%SP(1)
-       ZMODPS=EXP(ZMODPS)
+      CALL ABOR1('GOM does not contain SP')
     ENDIF
 !*
 !           2.9   INITIALIZE VARIABLE LOOP PARAMETERS
@@ -384,6 +396,8 @@ ENDIF
       INLEVM = 1
       ZVALM(1) = RMDI
       ZVALM(2) = RMDI
+      ZVALM_ES(1) = RMDI
+      ZVALM_ES(2) = RMDI
       ZFGEMIN  = TINY(Z)
 
 !           2.11  VARIABLE NAME
@@ -477,6 +491,32 @@ ENDIF
                & .OR.  ISENSOR == MSENSOR_SSU   .OR. ISENSOR == MSENSOR_AMSUA &
                & .OR.  ISENSOR == MSENSOR_AMSUB .OR. ISENSOR == MSENSOR_MHS) THEN  
               ICMCH=ICMCH+MSENSOR_CHANOFFL(ISENSOR)  ! Add channel offset
+            ELSEIF(ISENSOR == MSENSOR_ATMS)THEN
+              SELECT CASE (ICMCH)
+               CASE(1,2,3)
+                 ICMCH=27+ICMCH                      ! AMSU-A 1-3
+               CASE(4)
+                 ICMCH=30                            ! New channel - take AMSU-A 3
+               CASE(5,6,7,8,9,10,11,12,13,14,15,16)
+                 ICMCH=26+ICMCH                      ! AMSU-A 4-15
+               CASE(17)
+                 ICMCH=44                            ! MHS 2
+               CASE(18,19)
+                 ICMCH=47                            ! MHS 5 (19 is new)
+               CASE(20,21)
+                 ICMCH=46                            ! MHS 4 (21 is new)
+               CASE(22)
+                 ICMCH=45                            ! MHS 3 
+              END SELECT
+            ELSEIF(ISENSOR == MSENSOR_SAPHIR)THEN
+              SELECT CASE (ICMCH)
+               CASE(6,5)
+                 ICMCH=47                            ! MHS 5
+               CASE(4,3)
+                 ICMCH=46                            ! MHS 4
+               CASE(2,1)
+                 ICMCH=45                            ! MHS 3 
+              END SELECT
             ELSEIF(ISENSOR == MSENSOR_SSMI) THEN
               ICMCH=ICMCH+47                         ! Appended after AMSUB/MHS
             ELSEIF(ISENSOR == MSENSOR_SSMIS) THEN
@@ -558,8 +598,8 @@ ENDIF
       IF(ICMVCO /= 1) THEN
         CALL NGEDSTA(IDSTAT,INSTA,IDSTA)
         IDREJ  = IDSTA(3)  
-        IDEV17 = IBITS(IDEVN1,ND1EVENT(17)-1,1)
-        IF(IDREJ == 1 .AND. IDEV17 == 1) THEN
+        IDEV13 = IBITS(IDEVN1,ND1EVENT%NOT_ANALYSIS_VARNO-1,1)
+        IF(IDREJ == 1 .AND. IDEV13 == 1) THEN
           CYCLE DAT_LOOP
         ELSE
 !         DO NOT PRINT FOR DD AND FF (TOO BIG), AND THE REST
@@ -569,7 +609,7 @@ ENDIF
 !          &'' IN  GEFGER: '')')
 !         WRITE(NULOUT,'('' '',2(F9.2,1X),3(I3,1X),F9.2,1x,2(i2,1x))')&
 !          &ZOBLAT*RDEGREES,ZOBLON*RDEGREES,&
-!          &IOBTYP,ICMVNM,ICMVCO,ZCMPPP(1,1),IDEV17,IDREJ
+!          &IOBTYP,ICMVNM,ICMVCO,ZCMPPP(1,1),IDEV13,IDREJ
 !         CALL FLUSH(NULOUT)
 !         IF(IOBTYP /= 2)        THEN
 !           CALL ABOR1(' GEFGER ')
@@ -613,14 +653,13 @@ ENDIF
         LLVINT = .TRUE.
 
 !              2.14.5 SURFACE PRESSURE, OR CONVERT FROM HEIGHT
-      ELSEIF(ICMVNM == NVNUMB(47)) THEN
-        IF(LLLNSP) THEN
-          IVAR = IVLNSP
-          LLVINT = .FALSE.
-        ELSE
-          IVAR = IVGH
-          LLVINT = .TRUE.
-        ENDIF
+      ELSEIF(ICMVNM == NVNUMB(47) .AND. LLLNSP) THEN
+        IVAR = IVLNSP
+        LLVINT = .FALSE.
+        ZFGEMIN=0.1_JPRB
+      ELSEIF(ICMVNM == NVNUMB(47) .AND. LLGH) THEN
+        IVAR = IVGH
+        LLVINT = .TRUE.
         ZFGEMIN=0.1_JPRB
 
 !              2.14.6 TOTAL COLUMN OZONE
@@ -707,6 +746,7 @@ ENDIF
         DO JLEV=1,MNLEVS(IVAR)
           ZPRSFI(1,JLEV) = RZA(JLEV,IVAR)+ ZMODPS*RZB(JLEV,IVAR)
           ZVALH (1,JLEV) = ZIGRID(1,JLEV+IFLDOFF(IVAR))
+          IF(LL_ES_INFO) ZVALH_ES (1,JLEV) = ZIGRID_ES(1,JLEV+IFLDOFF(IVAR))
           IF(ZPRSFI(1,JLEV) > ZCMPPP(1,1) .AND.&
            & ILEVB == -1                     ) ILEVB=JLEV  
           IF(INLEVM == 2) THEN
@@ -715,25 +755,30 @@ ENDIF
           ENDIF
         ENDDO
         ZVALH(1,0) = ZVALH(1,1)
+        IF(LL_ES_INFO) ZVALH_ES(1,0) = ZVALH_ES(1,1)
         ZPRSFI(1,0) = 0.0_JPRB
 
 !*          2.16  INTERPOLATE FORECAST ERRORS IN THE VERTICAL
 
         IF(ILEVB == -1) THEN
           ZVALM(1)=ZVALH (1,MNLEVS(IVAR))
+          IF(LL_ES_INFO) ZVALM_ES(1)=ZVALH_ES (1,MNLEVS(IVAR))
         ELSE
           ILEVA=ILEVB-1
           ZW=(ZPRSFI(1,ILEVB)-ZCMPPP(1,1))/(ZPRSFI(1,ILEVB)-ZPRSFI(1,ILEVA))
           ZVALM(1)=ZVALH(1,ILEVB)+ZW*(ZVALH(1,ILEVA)-ZVALH(1,ILEVB))
+          IF(LL_ES_INFO) ZVALM_ES(1)=ZVALH_ES(1,ILEVB)+ZW*(ZVALH_ES(1,ILEVA)-ZVALH_ES(1,ILEVB))
         ENDIF
 
         IF(INLEVM == 2) THEN
           IF(ILEVB2 == -1) THEN
             ZVALM(2)=ZVALH (1,MNLEVS(IVAR))
+            IF(LL_ES_INFO) ZVALM_ES(2)=ZVALH_ES (1,MNLEVS(IVAR))
           ELSE
             ILEVA2=ILEVB2-1
             ZW=(ZPRSFI(1,ILEVB2)-ZCMPRL)/(ZPRSFI(1,ILEVB2)-ZPRSFI(1,ILEVA2))
             ZVALM(2)=ZVALH(1,ILEVB2)+ZW*(ZVALH(1,ILEVA2)-ZVALH(1,ILEVB2))
+            IF(LL_ES_INFO) ZVALM_ES(2)=ZVALH_ES(1,ILEVB2)+ZW*(ZVALH_ES(1,ILEVA2)-ZVALH_ES(1,ILEVB2))
           ENDIF
         ENDIF
 
@@ -754,15 +799,21 @@ ENDIF
 !                 2.18.1.1   CALCULATE PRESSURE ON MODELS LEVELS
 
             ZMODPH(NFLEVG) = ZMODPS
+
+            ! ky: call to GPPRE must be replaced by:
+            ! CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZMODPH,PRESF=ZMODPF)
             CALL GPPRE(1,1,1,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZMODPH,ZMODPF)
 
 !*                2.18.1.2 INTERPOLATE MODEL TEMPERATURE IN THE VERTICAL
 
-            DO JLEV=1, NFLEVG
-              ZMODT(JLEV) = YGOM%YUA(IMAPOMM)%T(JLEV)
-            ENDDO
-            ZMODT(0) = ZMODT(1)
-            CALL SUVIFCE(ZMODT,ZMODPF,1,1,NFLEVG,ZTTT,ZCMPPP,1)
+            LLGOT = GOM_GET(GOM, IMAPOMM, GID%T, ZMODT(1:NFLEVG,:), LD_NO_MULTIPOINT=.TRUE.)
+            IF(LLGOT) THEN
+              ZMODT(0,1) = ZMODT(1,1)
+            ELSE
+              CALL ABOR1('GOM does not contain T')
+            ENDIF
+
+            CALL SUVIFCE(ZMODT(:,1),ZMODPF,1,1,NFLEVG,ZTTT,ZCMPPP,1)
 
 !*                2.18.1.3 CALCULATE SATURATION Q
 
@@ -795,7 +846,7 @@ ENDIF
           IF(ICDTYPE == NSSMI) THEN
 
             ! All-sky radiances - mean of cloud proxy variable
-            ZCPROX = 0.5 * (ROBHDR (IOBS,MDB_OB_P37) + ROBHDR (IOBS,MDB_FG_P37)) 
+            ZCPROX = 0.5 * (SATHDR (IOBS,MDB_OB_P37) + SATHDR (IOBS,MDB_FG_P37)) 
 
             ! Find satellite index in mwave_id array
             JSAT = MWAVE_GETSAT( ISATID, ISENSOR )
@@ -804,11 +855,11 @@ ENDIF
               CALL ABOR1(' GEFGER all-sky (mwave) FG error estimate - sensor unknown ')
             ENDIF
 
-            ISCANPOS = ROBHDR (IOBS,MDB_SCANPOS_AT_RADIANCE)
+            ZENITH = ROBHDR (IOBS,MDB_ZENITH_AT_SAT)
             ICH = NINT(ZCMPPP(1,1))
             IF ( ICH <= MWAVE_ID (JSAT) % NCHANNELS) THEN
               ! Estimate FG error 
-              ZVALM(1) = MWAVE_ERROR_MODEL (ZCPROX, JSAT, ICH, ISCANPOS, LDOBS = .FALSE.)
+              ZVALM(1) = MWAVE_ERROR_MODEL (ZCPROX, JSAT, ICH, ZENITH, LDOBS = .FALSE.)
             ELSE
               ZVALM(1) = 3._JPRB
             ENDIF
@@ -824,6 +875,7 @@ ENDIF
               IF(ICH == ICMCH) ITLEV=JLEV
             ENDDO
             IF(ITLEV /= 0) ZVALM(1)=ZIGRID(1,ITLEV+IFLDOFF(IVAR))
+            IF(ITLEV /= 0 .AND. LL_ES_INFO) ZVALM_ES(1)=ZIGRID_ES(1,ITLEV+IFLDOFF(IVAR))
           ENDIF
 
           ENDIF
@@ -831,11 +883,13 @@ ENDIF
         ELSEIF(ICMVNM == NVNUMB(6) .AND. LLTCWV) THEN
           IF(ICDTYPE == NTCWC) THEN
             ZVALM(1) = ZIGRID(1,1+IFLDOFF(IVAR))
+            IF(LL_ES_INFO) ZVALM_ES(1) = ZIGRID_ES(1,1+IFLDOFF(IVAR))
           ENDIF
 
 !              2.18.5 TOTAL COLUMN OZONE (No FGE for ozone layers, yet)
         ELSEIF(ICMVNM == NVNUMB(68) .AND. LLTCO3) THEN
           ZVALM(1) = ZIGRID(1,1+IFLDOFF(IVAR))
+          IF(LL_ES_INFO) ZVALM_ES(1) = ZIGRID_ES(1,1+IFLDOFF(IVAR))
 
 !              2.18.6 AEROSOL OPTICAL DEPTH
         ELSEIF(ICMVNM == NVNUMB(78)) THEN
@@ -873,8 +927,10 @@ ENDIF
       ELSEIF(ICMVNM == NVNUMB(47)) THEN
         IF(LLLNSP) THEN
           ZVALM(1) = ZMODPS*ZIGRID(1,1+IFLDOFF(IVAR))
+          IF(LL_ES_INFO) ZVALM_ES(1) = ZMODPS*ZIGRID_ES(1,1+IFLDOFF(IVAR))
         ELSE
           IF(ZVALM(1) /= RMDI) ZVALM(1) = ZVALM(1)*RG*1.225_JPRB
+          IF(ZVALM_ES(1) /= RMDI .AND. LL_ES_INFO) ZVALM_ES(1) = ZVALM_ES(1)*RG*1.225_JPRB
         ENDIF
       ENDIF
 
@@ -884,6 +940,12 @@ ENDIF
         ZFGER = ZVALM(1)*ZVALM(1) + ZVALM(2)*ZVALM(2)&
          & - 2*EXP(-ZEXP/2.0_JPRB)*ZVALM(1)*ZVALM(2)  
         ZVALM(1)=SQRT(ZFGER)
+
+        IF(LL_ES_INFO)THEN
+          ZFGER = ZVALM_ES(1)*ZVALM_ES(1) + ZVALM_ES(2)*ZVALM_ES(2)&
+           & - 2*EXP(-ZEXP/2.0_JPRB)*ZVALM_ES(1)*ZVALM_ES(2)  
+          ZVALM_ES(1)=SQRT(ZFGER)
+        ENDIF
       ENDIF
 
 !*          2.21  INSERT THE INTERPOLATED BACKGROUND ERROR INTO ODB
@@ -891,7 +953,16 @@ ENDIF
       IF(ZVALM(1) == RMDI) THEN
         ROBODY(ILEV,MDBFGE) = RMDI
       ELSE
-        ROBODY(ILEV,MDBFGE) = MAX(ZVALM(1),ZFGEMIN)
+        IF(ICMVNM == NVNUMB(50)) THEN
+          ROBODY(ILEV,MDBFGE) = MAX(ZVALM(1),ZFGEMIN)
+        ELSE
+          ROBODY(ILEV,MDBFGE) = MAX(ZVALM(1)*JB_STRUCT%CONFIG%REDNMC,ZFGEMIN)
+        ENDIF
+      ENDIF
+      IF(ZVALM_ES(1) == RMDI) THEN
+        ROBODY(ILEV,MDB_EDA_SPREAD) = RMDI
+      ELSE
+        ROBODY(ILEV,MDB_EDA_SPREAD) = ZVALM_ES(1)
       ENDIF
 
 !*          2.22  CLOSE THE LOOPS
@@ -914,17 +985,19 @@ ENDDO SET_LOOP
 
 DEALLOCATE (ZIGRID)
 DEALLOCATE (ZVALH )
+DEALLOCATE (ZIGRID_ES)
+DEALLOCATE (ZVALH_ES )
 DEALLOCATE (ZPRSFI)
 IF(LSCDPR) THEN
-  WRITE(NULOUT,9991) 'ZIGRID   '
-  WRITE(NULOUT,9991) 'ZVALH    '
-  WRITE(NULOUT,9991) 'ZPRSFI   '
+  WRITE(NULOUT,'('' ARRAY ZIGRID DEALLOCATED'')')
+  WRITE(NULOUT,'('' ARRAY ZVALH  DEALLOCATED'')')
+  WRITE(NULOUT,'('' ARRAY ZPRSFI DEALLOCATED'')')
 ENDIF
-
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GEFGER',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE GEFGER

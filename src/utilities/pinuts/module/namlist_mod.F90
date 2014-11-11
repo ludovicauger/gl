@@ -2,7 +2,7 @@ MODULE NAMLIST
 
 ! Version 2011.2408 by JD GRIL
 
-#include "mykind.h"
+!RJ #include "mykind.h"
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE NEW_TYPES, ONLY : RANGE_SS, WUV, VALOUTEGGX, TRUNC

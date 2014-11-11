@@ -300,10 +300,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------
 
-INTERFACE
 #include "eggmlt.h"
 #include "eggrvs.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

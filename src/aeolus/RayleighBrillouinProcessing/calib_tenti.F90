@@ -30,7 +30,8 @@ PROGRAM CALIB_TENTI
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
   USE Arraytools, only: fcalcn,farray1
   USE RBC_Table_Dimensions, only: FSR,USR,df,dP,Pmin,Pmax,dT,Tmin,Tmax
   USE TentiSpectrum, only: FSPEC_TENTI4grid, WRITE_TENTISPECTRUM, &

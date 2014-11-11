@@ -16,8 +16,7 @@ CREATE VIEW suobarea_sat AS
          obstype, 
          satellite_identifier@sat, 
          sensor,
-         report_description[1:4] UPDATED,
     FROM timeslot_index, index, hdr, sat
    WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
-         AND (obstype = $satem)
+         AND ((obstype = $satem) OR (obstype = $allsky))
 ;

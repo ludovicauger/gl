@@ -26,7 +26,7 @@ USE QAREF    , ONLY : REF_STAT ,&
 
 IMPLICIT NONE
 
-#include "nam_canape.h"
+#include "nam_canape.nam.h"
 
 INTEGER(KIND=JPIM) :: JI, JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

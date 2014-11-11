@@ -26,7 +26,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel    *Meteo France*	
+!!      S.Malardel    *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -53,7 +53,7 @@ INTEGER         ,  INTENT(OUT) :: KSIZE_FULL ! total number of points on this pr
 !
 !-------------------------------------------------------------------------------
 !
-! 
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AROGET_SIZE_FULL_N',0,ZHOOK_HANDLE)
 KSIZE_FULL = NKPROMA

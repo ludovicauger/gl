@@ -13,9 +13,7 @@ INTEGER(KIND=JPIM),       intent(in)  :: log_io
 
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "updcal2.h"
-END INTERFACE
 
 INTERFACE SETPARAM_OBSORT
 #include "intarr_setparam_obsort.h"

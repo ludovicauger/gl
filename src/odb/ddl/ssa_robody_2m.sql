@@ -9,18 +9,16 @@ READONLY;
 
 CREATE VIEW ssa_robody_2m AS // SSA-analysis (2m analyses); ROBODY-part
   SELECT seqno,                      // r/o; Must become first
+         entryno,
          varno,                      // r/o
-         datum_rdbflag@body UPDATED,       // r/o
-         datum_status@body UPDATED,        // possibly updated
-         datum_anflag@body UPDATED,        // possibly updated
-         datum_event1@body UPDATED,        // possibly updated
-         datum_event2@body UPDATED,        // possibly updated
-         obsvalue UPDATED,           // possibly updated
-         fg_depar  UPDATED,          // possibly updated
-         an_depar  UPDATED,          // possibly updated
+         datum_status@surfbody_feedback UPDATED,       
+         datum_sfc_event@surfbody_feedback UPDATED,        
+         lsm@surfbody_feedback UPDATED,
+         obsvalue ,           
          level@conv_body,                 // r/o
-    FROM hdr, body, conv, conv_body
-   WHERE (obstype = $synop OR
-          obstype = $dribu OR
-          obstype = $temp)
+    FROM hdr, body, conv, conv_body, surfbody_feedback
+   WHERE  (reportype >= 16001 AND reportype <= 16009 ) 
+      OR ( (reportype == 16019 OR reportype == 16020 OR reportype == 16022 OR reportype == 16023 OR reportype == 16024) 
+           AND ( varno  == 2 OR varno == 39 OR varno == 59 OR varno == 40
+            OR varno == 29 OR varno == 58 )) 
 ;

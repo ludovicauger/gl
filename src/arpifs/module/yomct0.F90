@@ -1,10 +1,25 @@
 MODULE YOMCT0
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB
 
 IMPLICIT NONE
 
 SAVE
+
+!!! Remark: some of "dynamics" variables currently in YOMCT0 must later go in YOMDYNA.
+
+!!! The following variables are good candidates to be moved in YOMDYNA:
+!!! LRUBC (goes with NRUBC)
+!!! LREGETA,LVFE_REGETA (YOMDYNA or may go with YRVETA)
+!!! LPC_FULL,LPC_CHEAP,LPC_NESC,LPC_NESCT (goes with NSITER)
+!!! LRFRIC (goes with LRFRICISOTR)
+!!! LVERCOR (goes with LRWSDL.. keys)
+!!! maybe LNHDYN too?
+
+!!! Removing the command-line option will lead to move some YOMCT0 variables
+!!! from NAMCT0 to NAMARG:
+!!! NCONF,NSTOP,LECMWF,LELAM,CNMEXP,LSLAG
+!!! maybe LTWOTL too
 
 !     ------------------------------------------------------------------
 
@@ -78,7 +93,6 @@ SAVE
 ! LARPEGEF_RDGP_INIT     : .T. = use grid-point ARPEGE files
 ! LARPEGEF_RDGP_TRAJHR   : .T. = use grid-point ARPEGE files for HR trajectory
 ! LARPEGEF_RDGP_TRAJBG   : .T. = use grid-point ARPEGE files for background
-! LARPEGEF_WRGP_HIST     : .T. = write grid-point ARPEGE files
 ! CNDISPP    : directory of display files
 
 ! ----- variables linked to post-processing:
@@ -110,6 +124,8 @@ SAVE
 ! ----- other variables:
 ! LNF        : .T. = start, .F. = restart
 ! LSMSSIG    : .T. = send signals to SMS (ECMWF supervisor)
+! CMETER     :  SMS or ECFLOW meter command (ECMWF supervisor)
+! CEVENT     :  SMS or ECFLOW event command (ECMWF supervisor)
 ! LOPDIS     : .T. = calls OPDIS
 ! NCYCLE     : cycle identifier
 ! CNMEXP     : name of the experiment
@@ -136,11 +152,6 @@ SAVE
 ! LVERCOR   : .T./.F.: thin layer hypothesis relaxed/applied.
 
 ! ----- vertical discretisation, vertical boundaries:
-! LAPRXPK   : way of computing full-levels pressures in primitive equation
-!             hydrostatic model.
-!             .T.: full levels are computed by PK=(PK+1/2 + PK-1/2)*0.5
-!             .F.: full levels are computed by a more complicated formula
-!                  consistent with "alpha" in geopotential formula.
 ! LREGETA   : .T.: for the interlayer L, ETA(L)=L/NFLEVG
 !             .F.: for the interlayer L, ETA(L)=A(L)/P0+B(L)
 ! LVFE_REGETA: cf. LREGETA for "eta" used in VFE operators.
@@ -189,9 +200,12 @@ SAVE
 ! NFRDHFD   : write-up frequency of "limited domain" DDH
 ! NFRDHP    : write-up frequency of DDH files
 ! NPOSTS    : array containing postprocessing steps
+! NPOSTSMIN : array containing postprocessing steps (minutes)
 ! NPISPS    : array containing isp (animation !) steps
 ! NHISTS    : array containing history write-up steps
-! NSFXHISTS   : array containing history write-up steps for surface
+! NHISTSMIN : array containing history write-up steps (minutes)
+! NSFXHISTS    : array containing history write-up steps for surface
+! NSFXHISTSMIN : array containing history write-up steps (minutes) for surface
 ! NMASSCONS : array containing mass conservation fixup steps
 ! NGDITS    : array containing grid point diagnostics steps
 ! NSDITS    : array containing spectral diagnostics steps
@@ -220,6 +234,7 @@ SAVE
 ! LSCREEN_OPENMP : .T. = 4DVAR screening runs in OpenMP-parallel mode over timeslots
 ! L_SPLIT_SCREEN .T. = to split screenng
 ! L_SCREEN_CALL: .T. = call to screening routine SCREEN
+! LMONITORING : .T. = monitor data which are not in 4dvar
 ! LOBSREF : .T. = comparison to observation for the trajectory (NCONF=131)
 ! LIFSMIN : .T. = if running minimisation
 ! LIFSTRAJ: .T. = if running high resolution trajectory integration
@@ -243,6 +258,13 @@ SAVE
 !     LINFLAT       .T. Inflation of perturbed backgrounds (6h fc wrt beg. of window)
 !     LINFLP9       .T. Inflation of 9h fcsts (wrt beg. of window)
 !     LINFLF1       .T. Neutral inflation (i.e. inflation factor =1)
+
+!========== ECMWF / METEO-FRANCE SWITCHES ======================================
+
+!*  Control variables for the default set-up DO NOT USE THEM OUT OF THE SET-UP !ub
+
+! LECMWF  : .T. = set-up default values used at ECMWF
+!           .F. = set-up default values used at METEO-FRANCE
 
 !========== ALADIN SWITCHES ===================================================
 
@@ -276,9 +298,6 @@ SAVE
 !                 requested for special cases LMESSP=.T. and NPROC=1
 !         : .F. = (default) full message passing features
 ! NPROC   : Total number of processors requested for this run
-! N_REGIONS_NS : Number of regions (LEQ_REGIONS=T) or NPRGPNS (LEQ_REGIONS=F)
-! N_REGIONS_EW : Maximum number of partitions for all regions
-! N_REGIONS : Number of partitions in each region
 ! NPRGPNS : Number of processors used during grid-point phase in North-South
 !           direction (previously known as NPROCA)
 ! NPRGPEW : Number of processors used during grid-point phase in East-West
@@ -351,7 +370,6 @@ LOGICAL :: LARPEGEF_TRAJBG
 LOGICAL :: LARPEGEF_RDGP_INIT
 LOGICAL :: LARPEGEF_RDGP_TRAJHR
 LOGICAL :: LARPEGEF_RDGP_TRAJBG
-LOGICAL :: LARPEGEF_WRGP_HIST
 CHARACTER (LEN = 120) ::  CNDISPP
 CHARACTER (LEN = 128) ::  CFPNCF
 LOGICAL :: LFPART2
@@ -363,8 +381,10 @@ LOGICAL :: LRFOUTCNORM(4)
 LOGICAL :: LRGPTCNORM(3)
 LOGICAL :: LNF
 LOGICAL :: LSMSSIG
+CHARACTER (LEN = 25) :: CEVENT
+CHARACTER (LEN = 25) :: CMETER
 LOGICAL :: LOPDIS
-INTEGER(KIND=JPIM) :: NCYCLE=141
+INTEGER(KIND=JPIM) :: NCYCLE=144
 CHARACTER (LEN = 16) ::  CNMEXP
 CHARACTER (LEN = 2) ::  CFCLASS
 CHARACTER (LEN = 2) ::  CTYPE
@@ -378,7 +398,6 @@ LOGICAL :: LSLAG
 LOGICAL :: LTWOTL
 LOGICAL :: LRFRIC
 LOGICAL :: LVERCOR
-LOGICAL :: LAPRXPK
 LOGICAL :: LREGETA
 LOGICAL :: LVFE_REGETA
 LOGICAL :: LRUBC
@@ -405,9 +424,12 @@ INTEGER(KIND=JPIM) :: NFRDHFD
 INTEGER(KIND=JPIM) :: NFRDHP
 INTEGER(KIND=JPIM) :: N6BINS
 INTEGER(KIND=JPIM) :: NPOSTS(0:JPNPST)
+INTEGER(KIND=JPIM) :: NPOSTSMIN(0:JPNPST)
 INTEGER(KIND=JPIM) :: NPISPS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NHISTS(0:JPNPST)
+INTEGER(KIND=JPIM) :: NHISTSMIN(0:JPNPST)
 INTEGER(KIND=JPIM) :: NSFXHISTS(0:JPNPST)
+INTEGER(KIND=JPIM) :: NSFXHISTSMIN(0:JPNPST)
 INTEGER(KIND=JPIM) :: NMASSCONS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NGDITS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NSDITS(0:JPNPST)
@@ -428,6 +450,7 @@ LOGICAL :: LSCREEN
 LOGICAL :: LSCREEN_OPENMP
 LOGICAL :: L_SPLIT_SCREEN
 LOGICAL :: L_SCREEN_CALL
+LOGICAL :: LMONITORING
 LOGICAL :: LOBSREF
 LOGICAL :: LIFSMIN
 LOGICAL :: LIFSTRAJ
@@ -439,6 +462,9 @@ INTEGER(KIND=JPIM) :: NINTERPINCR
 LOGICAL :: LINFLAT
 LOGICAL :: LINFLP9
 LOGICAL :: LINFLF1
+
+! * ECMWF / METEO-FRANCE:
+LOGICAL :: LECMWF
 
 ! * ALADIN:
 LOGICAL :: LELAM
@@ -463,9 +489,6 @@ REAL(KIND=JPRB) :: REXTZ0H
 ! * Distributed memory:
 LOGICAL :: LMPOFF
 INTEGER(KIND=JPIM) :: NPROC
-INTEGER(KIND=JPIM) :: N_REGIONS_NS
-INTEGER(KIND=JPIM) :: N_REGIONS_EW
-INTEGER(KIND=JPIM),ALLOCATABLE :: N_REGIONS(:)
 INTEGER(KIND=JPIM) :: NPRGPNS
 INTEGER(KIND=JPIM) :: NPRGPEW
 INTEGER(KIND=JPIM) :: NPRTRNS
@@ -493,10 +516,16 @@ LOGICAL :: LCOUPLO4_ENV
 LOGICAL :: LSFORC
 LOGICAL :: LSFORCS
 
-!     LMSGINIT : APPLY CLOUD INITIALISATION AFTER ANALYSIS, USING
-!                            MSG AND SYNOP
+! * SPECTRAL/GRID-POINT IO
 
-LOGICAL :: LMSGINIT
+! Write spectral data in GP using WRSPECA_GP
+LOGICAL :: LWRSPECA_GP = .FALSE.
+! Read spectral data in GP using SUSPECA_GP
+LOGICAL :: LSUSPECA_GP = .FALSE.
+! Write spectral data in U/V GP representation
+LOGICAL :: LWRSPECA_GP_UV = .FALSE.
+! Read spectral data in U/V GP representation
+LOGICAL :: LSUSPECA_GP_UV = .FALSE.
 
 !     ------------------------------------------------------------------
 END MODULE YOMCT0

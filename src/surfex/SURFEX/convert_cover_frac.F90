@@ -1,5 +1,5 @@
 !     #########
-      SUBROUTINE CONVERT_COVER_FRAC   (PCOVER,                     &
+      SUBROUTINE CONVERT_COVER_FRAC   (PCOVER, OCOVER,           &
                                          PSEA,PNATURE,PTOWN,PWATER   )  
 !     ##############################################################
 !
@@ -37,8 +37,7 @@
 !            -----------
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_DATA_COVER,  ONLY : XDATA_SEA, XDATA_WATER
-USE MODD_DATA_COVER_n,ONLY : XDATA_NATURE, XDATA_TOWN
+USE MODD_DATA_COVER_n,ONLY : XDATA_NATURE, XDATA_TOWN, XDATA_SEA, XDATA_WATER
 !
 USE MODI_AV_PGD
 !
@@ -52,6 +51,7 @@ IMPLICIT NONE
 !            ------------------------
 !
 REAL, DIMENSION(:,:), INTENT(IN)    :: PCOVER
+LOGICAL, DIMENSION(:), INTENT(IN)   :: OCOVER
 REAL, DIMENSION(:),   INTENT(OUT)   :: PSEA
 REAL, DIMENSION(:),   INTENT(OUT)   :: PNATURE
 REAL, DIMENSION(:),   INTENT(OUT)   :: PTOWN
@@ -65,10 +65,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !             -------------------------
 !
 IF (LHOOK) CALL DR_HOOK('CONVERT_COVER_FRAC',0,ZHOOK_HANDLE)
-CALL AV_PGD (PSEA    ,PCOVER(:,:),XDATA_SEA    (:),'ALL','ARI')
-CALL AV_PGD (PTOWN   ,PCOVER(:,:),XDATA_TOWN   (:),'ALL','ARI')
-CALL AV_PGD (PNATURE ,PCOVER(:,:),XDATA_NATURE (:),'ALL','ARI')
-CALL AV_PGD (PWATER  ,PCOVER(:,:),XDATA_WATER  (:),'ALL','ARI')
+ CALL AV_PGD (PSEA    ,PCOVER(:,:),XDATA_SEA    (:),'ALL','ARI',OCOVER(:))
+ CALL AV_PGD (PTOWN   ,PCOVER(:,:),XDATA_TOWN   (:),'ALL','ARI',OCOVER(:))
+ CALL AV_PGD (PNATURE ,PCOVER(:,:),XDATA_NATURE (:),'ALL','ARI',OCOVER(:))
+ CALL AV_PGD (PWATER  ,PCOVER(:,:),XDATA_WATER  (:),'ALL','ARI',OCOVER(:))
 
 !
 WHERE (PSEA   (:) == XUNDEF) PSEA   (:) = 0.

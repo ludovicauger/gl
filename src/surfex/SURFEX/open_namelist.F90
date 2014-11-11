@@ -45,6 +45,12 @@ USE MODI_OPEN_NAMELIST_FA
 #ifdef LFI
 USE MODI_OPEN_NAMELIST_LFI
 #endif
+#ifdef NC
+USE MODI_OPEN_NAMELIST_NC
+#endif
+#ifdef MNH
+USE MODI_MNHOPEN_NAMELIST
+#endif
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -54,15 +60,15 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 INTEGER,           INTENT(OUT) :: KLUNAM   ! logical unit of namelist
-CHARACTER(LEN=28), INTENT(IN), OPTIONAL :: HFILE ! ASCII file to open
+ CHARACTER(LEN=28), INTENT(IN), OPTIONAL :: HFILE ! ASCII file to open
 
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-CHARACTER(LEN=28) :: YFILE
+ CHARACTER(LEN=28) :: YFILE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -74,6 +80,7 @@ ELSE
   YFILE = '                           '
 END IF
 
+!$OMP SINGLE
 IF (HPROGRAM=='MESONH') THEN
 #ifdef MNH
   CALL MNHOPEN_NAMELIST(HPROGRAM,KLUNAM,YFILE)
@@ -98,7 +105,13 @@ ELSE IF (HPROGRAM=='LFI   ') THEN
 #ifdef LFI
   CALL OPEN_NAMELIST_LFI(HPROGRAM,KLUNAM,YFILE)
 #endif
+ELSE IF (HPROGRAM=='NC    ') THEN
+#ifdef NC
+  CALL OPEN_NAMELIST_NC(HPROGRAM,KLUNAM,YFILE)
+#endif
 END IF
+!$OMP END SINGLE COPYPRIVATE(KLUNAM)
+!
 IF (LHOOK) CALL DR_HOOK('OPEN_NAMELIST',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

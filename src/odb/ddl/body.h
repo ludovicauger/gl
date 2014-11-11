@@ -3,11 +3,10 @@
 //
 CREATE TABLE body AS (
   entryno               pk1int,                      // ENTRY SQ. NO. 
-  obsvalue              pk9real,                     // OBSERVED VARIABLE
+  obsvalue              pk9real,                     // OBSERVED VARIABLE as used in IFS (may contain noise correction, etc.)
   varno                 pk1int,                      // VARIABLE NUMBER
   vertco_type           pk1int,                      // VERTICAL COORDINATE TYPE
   vertco_reference_1    pk9real,                     // VERTICAL COORDINATE REFERENCE 1
-// vertco_reference_2 to be cleaned; contained many thing but rarely vertical coordinate reference 2...
   vertco_reference_2    pk9real,                     // VERTICAL COORDINATE REFERENCE 2
 
 // DATUM flags
@@ -23,6 +22,7 @@ CREATE TABLE body AS (
   biascorr              pk9real,                     // RADIANCE BIAS CORRECTION
   biascorr_fg           pk9real,                     // FG bias correction
   tbcorr                pk9real,                     // Correction to Brightness temperature (radiance only)
+  wdeff_bcorr           pk9real,                     // Wind-induced error bias correction for rain gauges
 
   an_depar              pk9real,                     // OBSERVED MINUS ANALYSED VALUE
   fg_depar              pk9real,                     // OBSERVED MINUS FIRST GUESS VALUE
@@ -34,6 +34,12 @@ CREATE TABLE body AS (
   fc_sens_obs           pk9real,                     // forecast sensitivity to the observations
   an_sens_obs           pk9real,                     // analysis sensitivity to the obs
 
+  jacobian_peak         pk9real,  // used for ENKF; to move to radiance_body and gnssro_body
+  jacobian_peakl        pk9real, // used for ENKF; to move to radiance_body and gnssro_body
+  jacobian_hpeak        pk9real, // used for ENKF; to move to radiance_body and gnssro_body
+  jacobian_hpeakl       pk9real, // used for ENKF; to move to radiance_body and gnssro_body
+
+
 #ifdef CANARI
   mf_vertco_type        pk1int,                      // vertical coordinate type
   mf_log_p              pk9real,                     // pressure used in CANARI (Log P)
@@ -43,7 +49,5 @@ CREATE TABLE body AS (
 // for resat data only
   nlayer                pk1int,                      // layer number used in resat varbc  
 
-// For ensemble data assimilation. We would need to switch as this column is not useful elsewhere.
-  enda_count            pk1int,                      // Number of enda-members active for this body-entry
 );
 

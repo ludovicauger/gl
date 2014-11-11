@@ -1,25 +1,27 @@
 SUBROUTINE DFI3(LDIAB,KDIGLST,KDFI,LDIFH,PTSTEP,LDMPHYS,LDEPHYS,&
  & KNINDAT,KNSSSSS,PSPA3,PSPA2,PSPA1,PGFLGPQ)
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LELAM    ,LOBSC1   ,NSTOP
-USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
+USE YOMCT0   , ONLY : LNHDYN, LTWOTL, LELAM, LOBSC1, NSTOP
+USE YOMCT2   , ONLY : NSTAR2, NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG, NFD2D    ,NFLSUR   ,NSPEC2   , &
- &                    NS3D  
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    , &
- &                    NCURRENT_ITER      ,LRHDI_LASTITERPC
+USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIMV  , ONLY : NFLEVL, NFLEVG, NFLSUR
+USE YOMDIMF  , ONLY : NFD2D, NS3D  
+USE YOMDYN   , ONLY : TSTEP, TDT, NSITER, LSTRHD, LSIDG, NCURRENT_ITER, &
+ & LRHDI_LASTITERPC
 USE YEMDYN   , ONLY : LESIDG
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMINI   , ONLY : LSCRINI
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMPHY   , ONLY : LMPHYS
 USE YOM_YGFL , ONLY : YGFL
 USE YOMSP    , ONLY : SPA3, SPD2D, SPA1
-USE YOMJCDFI , ONLY : RACCSPA3,RACCSPA2,RACCSPA1
-USE YOMMP    , ONLY : MYSETV   ,NBSETSP
+USE YOMJCDFI , ONLY : RACCSPA3, RACCSPA2, RACCSPA1
+USE YOMMP0   , ONLY : MYSETV
+USE YOMMP    , ONLY : NBSETSP
 
 !**** *DFI3*  - Controls integration for digital filter initialization
 !                   on lowest level
@@ -76,6 +78,7 @@ USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 !   A.Bogatchev&C.Fischer : 09-06-2009 restore accumulation in DF
 !   K. Essaouini & R. El Khatib 23-Jul-2009 Fix restored accumulation in DF
 !   K. Yessad (Dec 2009): CLCONF(4:4)='A' for corrector step too.
+!   B. Bochenek (Oct 2013): CLCONF(7:7)='D' for DFI
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -109,9 +112,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "chkobtim.intfb.h"
@@ -149,7 +150,7 @@ CLCONF(3:3)='A'
 CLCONF(4:4)='A'
 CLCONF(5:5)='0'
 CLCONF(6:6)='0'
-CLCONF(7:7)='A'
+CLCONF(7:7)='D'
 CLCONF(8:8)='A'
 ! CLCONF(9:9)='A' if horizontal diffusion required, 'I' else
 

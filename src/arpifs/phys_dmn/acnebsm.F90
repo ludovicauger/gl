@@ -98,6 +98,7 @@ SUBROUTINE ACNEBSM ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !     2006-01-25, F. Bouyssel : Modification in the use of RFACNSM
 !     2006-10-30, F. Bouyssel : Autoconversion before radiation
 !     2012-02-22, R. Brozkova : Cleaning obsolet options (LNSMLIS, LAUTONEB)
+!     2012-12-12, F. Bouyssel : Limitation on PNEBS as done before
 
 !-----------------------------------------------------------------------
 
@@ -145,8 +146,8 @@ REAL(KIND=JPRB) :: ZESAT,ZESP,ZQSAT
 INTEGER(KIND=JPIM) :: JLON,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttrm.h"
-#include "fctdoi.h"
+#include "fcttrm.func.h"
+#include "fctdoi.func.h"
                                                                                 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBSM',0,ZHOOK_HANDLE)
@@ -241,6 +242,7 @@ DO JLEV=KTDIA,KLEV
       !
     PQCS (JLON,JLEV) = ZSURF(JLEV) * ZQCS * ZSIGS
     PNEBS(JLON,JLEV) = ZSURF(JLEV) * PNEBS(JLON,JLEV) * RFACNSM
+    PNEBS(JLON,JLEV) = MIN(1.0_JPRB-ZEPS1,MAX(PNEBS(JLON,JLEV),ZEPS1))
       !
   ENDDO
 ENDDO

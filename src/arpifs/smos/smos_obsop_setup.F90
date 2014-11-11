@@ -6,7 +6,7 @@ subroutine smos_obsop_setup
 
 !     1. Read CMEM parameterisation options 
 
-!     SMOS_OBSOP_SETUP is called from SUVAR
+!     SMOS_OBSOP_SETUP is called from SUVAR or CSEKF2
 
 
 !**** Modules
@@ -24,8 +24,8 @@ implicit none
 real (kind=jprb)    :: zhook_handle
 
 #include "posnam.intfb.h"  
-#include "namoptcmem.h"
-#include "namradcmem.h"
+#include "namoptcmem.nam.h"
+#include "namradcmem.nam.h"
 
 if (lhook) call dr_hook ('SMOS_OBSOP_SETUP',0,zhook_handle)
 

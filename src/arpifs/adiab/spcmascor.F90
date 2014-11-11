@@ -1,4 +1,4 @@
-SUBROUTINE SPCMASCOR
+SUBROUTINE SPCMASCOR( YDLAP )
 
 !**** *SPCMASCOR* - MASS CORRECTION IN SPECTRAL SPACE.
 !                   "MASCOR" cheap formulation of mass corrector.
@@ -42,11 +42,13 @@ USE YOMCT0   , ONLY : NPRINTLEV
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMASS  , ONLY : GMASSINC, GMASSI, GMASS0
 USE YOMSP    , ONLY : SPSP
-USE YOMLAP   , ONLY : NASM0
+USE YOMLAP   , ONLY : TYPE_LAP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+
+TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -64,17 +66,17 @@ IF (NPRINTLEV >= 1 ) THEN
   WRITE(NULERR,*) '   Current mass = ',GMASS0
   WRITE(NULERR,*) '   Increment    = ',GMASSINC
   WRITE(NULERR,*) '   Uncorrected value:'
-  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',SPSP(NASM0(0))
-  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(SPSP(NASM0(0)))
+  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',SPSP(YDLAP%NASM0(0))
+  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(SPSP(YDLAP%NASM0(0)))
 ENDIF
 
 ! * apply mass correction.
-SPSP(NASM0(0))=SPSP(NASM0(0))-GMASSINC
+SPSP(YDLAP%NASM0(0))=SPSP(YDLAP%NASM0(0))-GMASSINC
 
 IF ( NPRINTLEV >= 1 ) THEN
   WRITE(NULERR,*) '   Corrected value:'
-  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',SPSP(NASM0(0))
-  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(SPSP(NASM0(0)))
+  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',SPSP(YDLAP%NASM0(0))
+  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(SPSP(YDLAP%NASM0(0)))
   WRITE(NULERR,*)'*** SPCMASCOR at step ',NSTEP,' ***  END  ***'
 ENDIF
 

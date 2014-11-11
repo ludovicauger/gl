@@ -13,7 +13,8 @@ CREATE VIEW obsort_update_1 AS
   SELECT target, seqno, "/.*@update.*/"
     FROM index, hdr, update[1], body
    WHERE ( ($all = 1)
-         OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
-	 OR ($all = 2 ) )
+         OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1) )
+//   AND update_1.len > 0
+//   AND update_1.len == body.len
      AND  paral($pe, target)
 ;

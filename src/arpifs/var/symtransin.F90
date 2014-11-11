@@ -1,4 +1,4 @@
-SUBROUTINE SYMTRANSIN(PST5,PGFLT5,PSPS5,PST7,PGFLT7,PSPS7)
+SUBROUTINE SYMTRANSIN(PST5,PGFLT5,PSPS5,PST7,PGFLT7,PSPS7,PGFL)
 
 !     SYMTRANSIN - Nonlinear inverse transform from the control
 !                  variable to the analysis increments using
@@ -17,6 +17,9 @@ SUBROUTINE SYMTRANSIN(PST5,PGFLT5,PSPS5,PST7,PGFLT7,PSPS7)
 !       PST7       Background temperature
 !       PGFLT7     Background gridpoint fields
 !       PSPS7      Background surface pressure
+
+!     Input/Output: 
+!       PGFL       Unified_treatment grid-point fields at t
 
 !     Method:      The symmetrizing control variable transform
 !     -------      normalizes the control variable dx with 
@@ -72,25 +75,19 @@ SUBROUTINE SYMTRANSIN(PST5,PGFLT5,PSPS5,PST7,PGFLT7,PSPS7)
 !                             Remove CUANCAPE. Simplify inversion.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY :     NFLEVL   ,NFLEVG   ,&
- & NPROMA   ,NSPEC2  ,NGPBLKS  
-USE YOMSP    , ONLY : SPT      ,SPSP
-USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
- & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
- & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD
-USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
- & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA, NSPEC2, NGPBLKS  
+USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
+USE YOMSP    , ONLY : SPT, SPSP
+USE YOMCST   , ONLY : RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, & 
+ & RALPW, RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD
+USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, R5ALVCP, &
+ & R5ALSCP, RTWAT_RTICE_R, RTWAT_RTICECU_R, RALVDCP, RALSDCP, RTWAT, RTICE, RTICECU  
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMMP    , ONLY : NBSETLEV
-USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
-USE YOMJG    , ONLY : JB_STRUCT, TYPE_JBCHVAR ! LJB_NONLINEAR_CVHUM,
-                                ! LJB_NONLINEAR_CVO3, JBCHVAR
+USE YOM_YGFL , ONLY : YGFL, YQ, YO3
+USE YOMJG    , ONLY : JB_STRUCT, TYPE_JBCHVAR
 
 IMPLICIT NONE
 
@@ -98,12 +95,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PST5(NFLEVL,NSPEC2), PSPS5(NSPEC2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PST7(NFLEVL,NSPEC2), PSPS7(NSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT5(NPROMA,NFLEVG,YGFL%NDIM0,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT7(NPROMA,NFLEVG,YGFL%NDIM0,NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM0,NGPBLKS) 
 REAL(KIND=JPRB) :: ZTT0(NPROMA,NFLEVG,NGPBLKS), ZPS0(NPROMA,NGPBLKS)
 ! REAL(KIND=JPRB) :: ZTT5(NPROMA,NFLEVG,NGPBLKS), ZPS5(NPROMA,NGPBLKS)
 ! REAL(KIND=JPRB) :: ZTTM(NPROMA,NFLEVG,NGPBLKS), ZPSM(NPROMA,NGPBLKS)
 REAL(KIND=JPRB) :: ZPRSH0(NPROMA,0:NFLEVG), ZPRSF0(NPROMA,NFLEVG)
 ! REAL(KIND=JPRB) :: ZPRSH5(NPROMA,0:NFLEVG), ZPRSF5(NPROMA,NFLEVG)
-!REAL(KIND=JPRB) :: ZPRSHM(NPROMA,0:NFLEVG), ZPRSFM(NPROMA,NFLEVG)
+! REAL(KIND=JPRB) :: ZPRSHM(NPROMA,0:NFLEVG), ZPRSFM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZES0(NPROMA,NFLEVG),ZRH0(NPROMA,NFLEVG),ZQP0(NPROMA,NFLEVG)
 ! REAL(KIND=JPRB) :: ZES5(NPROMA,NFLEVG),ZRH5(NPROMA,NFLEVG),ZQP5(NPROMA,NFLEVG)
 ! REAL(KIND=JPRB) :: ZQPM(NPROMA,NFLEVG)
@@ -116,13 +114,11 @@ INTEGER(KIND=JPIM) :: ILTROP0(NPROMA)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttrm.h"
-#include "fcttre.h"
-#include "fjbchvar.h"
+#include "fcttrm.func.h"
+#include "fcttre.func.h"
+#include "fjbchvar.func.h"
 
-INTERFACE
 #include "inv_trans.h"
-END INTERFACE
 
 #include "pregprh.intfb.h"
 #include "speree.intfb.h"
@@ -166,7 +162,7 @@ DO JKGLO=1,NGPTOT,NPROMA
   ICEND = MIN(NPROMA,NGPTOT-JKGLO+1)
 
 !*       2.1   ANALYSIS 
-  CALL PREGPRH (ICEND,ZTT0(1,1,IBL),GFL(:,:,YQ%MP,IBL),&
+  CALL PREGPRH (ICEND,ZTT0(1,1,IBL),PGFL(1,1,YQ%MP,IBL),&
               & ZPS0(1,IBL),ZQP0,ZPRSH0,ZPRSF0,ZES0,ZRH0,ILTROP0)
 
 ! EH: below not needed in present cycle, but leave for next cycle updates
@@ -180,7 +176,7 @@ DO JKGLO=1,NGPTOT,NPROMA
 ! ZPSM(1:ICEND,         IBL) = 0.5_JPRB*(    ZPSM(1:ICEND,               IBL) &
 !                            &           +   ZPS0(1:ICEND,               IBL) )
 ! ZQM (1:ICEND,1:NFLEVG    ) = 0.5_JPRB*(  PGFLT5(1:ICEND,1:NFLEVG,YQ%MP,IBL) &
-!                            &           +    GFL(1:ICEND,1:NFLEVG,YQ%MP,IBL) )
+!                            &           +   PGFL(1:ICEND,1:NFLEVG,YQ%MP,IBL) )
 ! CALL PREGPRH (ICEND,ZTTM(1,1,IBL),ZQM,&
 !             & ZPSM(1,IBL),ZQPM,ZPRSHM,ZPRSFM,ZESM,ZRHM,ILTROPM)
 ! EH: end not needed in present cycle
@@ -211,8 +207,8 @@ DO JKGLO=1,NGPTOT,NPROMA
                  &/(ZPRSF0(JROF,JLEV)*(1.0_JPRB+RETV)-ZES0(JROF,JLEV)*RETV)
           ZDQMIN =ZRHMIN*ZQS              -PGFLT5(JROF,JLEV,YQ%MP,IBL)
           ZDQMAX =ZRHMAX*ZQS              -PGFLT5(JROF,JLEV,YQ%MP,IBL)
-          ZDQ    =GFL(JROF,JLEV,YQ%MP,IBL)-PGFLT5(JROF,JLEV,YQ%MP,IBL)
-          GFL(JROF,JLEV,YQ%MP,IBL)=PGFLT5(JROF,JLEV,YQ%MP,IBL)              &
+          ZDQ    =PGFL(JROF,JLEV,YQ%MP,IBL)-PGFLT5(JROF,JLEV,YQ%MP,IBL)
+          PGFL(JROF,JLEV,YQ%MP,IBL)=PGFLT5(JROF,JLEV,YQ%MP,IBL)              &
                                 & + MAX( MIN( ZDQ, MAX( 0._JPRB, ZDQMAX ) ),&
                                 &                  MIN( 0._JPRB, ZDQMIN ) )
         ENDIF

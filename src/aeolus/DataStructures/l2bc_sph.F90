@@ -52,33 +52,60 @@ module L2BC_SPH
   !   01-Oct-2008 J. de Kloe  make a number of string truncations 
   !                           explicit to avoid warnings with gfortran
   !   12-Jul-2010 J. de Kloe  added error handlers on several write statements
-  !   18-Nov=2010  J. de Kloe implemented units for those items that need
+  !   18-Nov=2010 J. de Kloe  implemented units for those items that need
   !                           it and added and activated the AsciiWrite routine
+  !   23-Mar-2011 J. de Kloe  replaced all print statements by logmsg() calls
+  !   23-Mar-2011 J. de Kloe  remove use of the name 'variable' since that has
+  !                           become a reserved fortran attribute in 
+  !                           fortran2003. This hopefully will prevent 
+  !                           future trouble when compilers start to implement
+  !                           the fortran2003 standard. See also:
+  !                      http://developers.sun.com/solaris/articles/f2k.html
+  !                           (thanks to the emacs syntax highlighting
+  !                           feature that pointed me to this)
+  !   25-Mar-2011 J. de Kloe  adapt the the changed datasetdescriptor interface
+  !   11-Apr-2011 J. de Kloe  added units in the xml handling
+  !   13-Sep-2011 J. de Kloe  change counters for meas. and obs. to IntAus
+  !   21-Sep-2011 J. de Kloe  phase out the last few warmup related fields
+  !   10-Nov-2011 J. de Kloe  phase out use of N_Meas_Max
+  !   23-Nov-2011 J. de Kloe  split the PCD ADS into 3 parts
+  !   21-Feb-2012 J. de Kloe  small bugfix in DS naming
+  !   28-Feb-2012 J. de Kloe  adapted to changed l2bc_datastructure
+  !   08-Mar-2012 J. de Kloe  rename l2b_brc_pcd_ads to l2b_brc_pcd_ads
+  !   14-Mar-2012 J. de Kloe  bugfix in GetByteSize_L2BC_SPH_KVT
+  !   15-Mar-2012 J. de Kloe  split Fill_L2BC_SPH_items in Fill_L2B_SPH_items
+  !                           and Fill_L2C_SPH_items
+  !   16-Mar-2012 J. de Kloe  added Mie/Rayleigh grouping DSD's
+  !   20-Mar-2012 J. de Kloe  phase out N_Obs_Max_Mie/N_Obs_Max_Rayleigh
+  !   18-Apr-2012 J. de Kloe  update to the new CM situation
+  !   27-Nov-2012 J. de Kloe  use uppercase KVT tagnames
   !
   !  #] 
   !  #[ Modules used
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: max_str_len, xml_node_type, xml_node_get_string, &
-                        xml_set_fixed_header, check_length_xml_item, &
+                        check_length_xml_item, &
                         check_string_length, xml_tree_set_string_node_value, &
                         xml_tree_add_child, ee_vh_name, ee_sph_name, &
                         xml_tree_add_and_set_attribute, &
                         xml_add_SPH_item, xml_tree_read_string_attribute
 
   USE EE_CFI_Datatypes, only: &
-       IntAuc, maxlen_IntAuc, SetIntAuc, GetIntAuc, &
-       IntAus, maxlen_IntAus, SetIntAus, &
-       IntAl,  maxlen_IntAl,  SetIntAl,  &
-       IntAd, &
+       IntAus, maxlen_IntAus, SetIntAus, GetIntAus, &
+       IntAul, maxlen_IntAul, SetIntAul, GetIntAul, &
+       IntAl,  maxlen_IntAl,  SetIntAl, &
+       IntAd, Check_Unit_from_xml_tree, &
        FAdoxy, maxlen_FAdo36, SetFAdo36, &
        maxlen_FAdoxy, SetFAdoFull_or_Missing, &
-       Remove_Plus_Sign, FAdoxy
+       Remove_Plus_Sign, FAdoxy, &
+       missing_indicator_IntAus, missing_indicator_intaul, &
+       missing_indicator_IntAl, missing_indicator_FAdoxy
   USE DataSetDescriptor, only: DSD_type, Init_DSD, AsciiWrite_DSD, &
-                               Add_DSD_to_xml_SPH, Write_DSD_to_KVT, &
-                               Get_DSD_from_xml_tree, Read_DSD_from_KVT, &
-                               GetByteSize_DSD_KVT, Print_DSD, &
-                               maxlen_DS_Name, maxlen_DS_Type
+       Add_DSD_to_xml_SPH, Write_DSD_to_KVT, &
+       Get_DSD_from_xml_tree, Read_DSD_from_KVT, &
+       GetByteSize_DSD_KVT, Print_DSD, get_start_of_ds, &
+       maxlen_DS_Name, maxlen_DS_Type, get_ds_distance, do_ds_distance_check
   USE KVT_module, only: write_kvt_string, write_spare_kvt_string, &
                         read_kvt_string,  read_spare_kvt_string, &
                         Compare_XML_to_KVT_item_Repl
@@ -90,162 +117,205 @@ module L2BC_SPH
        error_reading_file, error_writing_file
   USE LunManager, only: fileunit_stdout
   USE Compiler_Features, only: newline
-  USE AeolusConstants, only: N_range_gates, N_Meas_Max, &
-                             N_Obs_Max_Mie, N_Obs_Max_Rayleigh
+  USE AeolusConstants, only: N_range_gates
 
   !  #]
   !  #[ Type definitions and parameters
   implicit none
 
-  ! Names of attached datasets in L2B products
-  character(len=maxlen_DS_Name) ,parameter :: L2B_DS_Name_Geolocation_ADS=&
-                                     "Geolocation_ADS             "
-  character(len=maxlen_DS_Name) ,parameter :: L2B_DS_Name_PCD_ADS=&
-                                     "Product_Confidence_Data_ADS "
-  character(len=maxlen_DS_Name) ,parameter :: L2B_DS_Name_Mie_MDS=&
-                                     "Mie_HLOSwind_MDS            "
-  character(len=maxlen_DS_Name) ,parameter :: L2B_DS_Name_Rayleigh_MDS=&
-                                     "Rayleigh_HLOSwind_MDS       "
+  ! Names of attached datasets in L2B products ! maxlen_DS_Name = 28
+  character(len=maxlen_DS_Name), parameter :: &
+       L2B_DS_Name_Meas_Map_ADS        = "Meas_Map_ADS                "
+  character(len=maxlen_DS_Name), parameter :: &
+       L2B_DS_Name_Mie_Grouping_ADS    = "Mie_Grouping_ADS            "
+  character(len=maxlen_DS_Name), parameter :: &
+       L2B_DS_Name_Rayl_Grouping_ADS   = "Rayleigh_Grouping_ADS       "
+  character(len=maxlen_DS_Name), parameter :: &
+       L2B_DS_Name_Mie_Geoloc_ADS      = "Mie_Geolocation_ADS         "
+  character(len=maxlen_DS_Name), parameter :: &
+       L2B_DS_Name_Rayl_Geoloc_ADS     = "Rayleigh_Geolocation_ADS    "
+  character(len=maxlen_DS_Name), parameter :: &
+       L2B_DS_Name_AMD_PCD_ADS         = "AMD_Product_Confid_Data_ADS "
+  character(len=maxlen_DS_Name), parameter :: &
+       L2B_DS_Name_Meas_PCD_ADS        = "Meas_Product_Confid_Data_ADS"
+  character(len=maxlen_DS_Name), parameter :: &
+       L2B_DS_Name_Mie_Wind_PCD_ADS    = "Mie_Wind_Prod_Conf_Data_ADS "
+  character(len=maxlen_DS_Name), parameter :: &
+       L2B_DS_Name_Rayl_Wind_PCD_ADS   = "Rayl_Wind_Prod_Conf_Data_ADS"
+  character(len=maxlen_DS_Name),parameter :: &
+       L2B_DS_Name_Mie_Wind_MDS        = "Mie_Wind_MDS                "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2B_DS_Name_Rayl_Wind_MDS       = "Rayleigh_Wind_MDS           "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2B_DS_Name_Mie_Profile_MDS     = "Mie_Profile_MDS             "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2B_DS_Name_Rayl_Profile_MDS    = "Rayleigh_Profile_MDS        "
   
   ! Names of attached datasets in L2C products
-  character(len=maxlen_DS_Name) ,parameter :: L2C_DS_Name_AssimPCD_ADS=&
-                                     "Assim_PCD_ADS               "
-  character(len=maxlen_DS_Name) ,parameter :: L2C_DS_Name_MieVec_MDS=&
-                                     "Mie_VecWind_MDS             "
-  character(len=maxlen_DS_Name) ,parameter :: L2C_DS_Name_RayleighVec_MDS=&
-                                     "Rayleigh_VecWind_MDS        "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2C_DS_Name_Mie_AssimPCD_ADS    = "Mie_Assim_PCD_ADS           "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2C_DS_Name_Rayl_AssimPCD_ADS   = "Rayl_Assim_PCD_ADS          "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2C_DS_Name_MieVec_MDS          = "Mie_VecWind_MDS             "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2C_DS_Name_RayleighVec_MDS     = "Rayleigh_VecWind_MDS        "
   
   ! Names of reference datasets in L2B products
-  character(len=maxlen_DS_Name) ,parameter :: L2B_DS_Name_L1B_Product=&
-                                     "Aeolus_Level_1B_Product     "
-  character(len=maxlen_DS_Name) ,parameter :: L2B_DS_Name_Met_MDS=&
-                                     "Aux_Met_Product             "
-  character(len=maxlen_DS_Name) ,parameter :: L2B_DS_Name_RBC_Product=&
-                                     "Aeolus_RBC                  "
-  character(len=maxlen_DS_Name) ,parameter :: L2B_DS_Name_CLM_Product=&
-                                     "Clim_Product                "
-  character(len=maxlen_DS_Name) ,parameter :: L2B_DS_Name_CAL_Product=&
-                                     "Cal_Product                 "
-  character(len=maxlen_DS_Name) ,parameter :: L2B_DS_Name_L2B_Param_ADS=&
-                                     "Level_2B_Proc_Params        "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2B_DS_Name_L1B_Product         = "Aeolus_Level_1B_Product     "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2B_DS_Name_Aux_Met_MDS         = "Aux_Met_Product             "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2B_DS_Name_Aux_RBC_Product     = "Aux_RBC_Product             "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2B_DS_Name_Aux_CLM_Product     = "Aux_Clim_Product            "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2B_DS_Name_Aux_CAL_Product     = "Aux_Cal_Product             "
+  character(len=maxlen_DS_Name),parameter ::&
+       L2B_DS_Name_L2B_Param_ADS       = "Level_2B_Proc_Params        "
 
   ! Names of reference datasets in L2C products
-  character(len=maxlen_DS_Name) ,parameter :: L2C_DS_Name_L2B_Product=&
-                                     "Aeolus_Level_2B_Product     "
-  character(len=maxlen_DS_Name) ,parameter :: L2C_DS_Name_L2C_Param_ADS=&
-                                     "Level_2C_Proc_Params        "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2C_DS_Name_L2B_Product     = "Aeolus_Level_2B_Product     "
+  character(len=maxlen_DS_Name),parameter :: &
+       L2C_DS_Name_L2C_Param_ADS   = "Level_2C_Proc_Params        "
 
   ! Types (Annotation/Measurement) of attached datasets in L2B products
-  character(len=maxlen_DS_Type) ,parameter :: L2B_DS_Type_Geolocation_ADS = "A"
-  character(len=maxlen_DS_Type) ,parameter :: L2B_DS_Type_PCD_ADS         = "A"
-  character(len=maxlen_DS_Type) ,parameter :: L2B_DS_Type_Mie_MDS         = "M"
-  character(len=maxlen_DS_Type) ,parameter :: L2B_DS_Type_Rayleigh_MDS    = "M"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Meas_Map_ADS      = "A"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Mie_Grouping_ADS  = "A"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Rayl_Grouping_ADS = "A"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Mie_Geoloc_ADS    = "A"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Rayl_Geoloc_ADS   = "A"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_AMD_PCD_ADS       = "A"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Meas_PCD_ADS      = "A"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Mie_Wind_PCD_ADS  = "A"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Rayl_Wind_PCD_ADS = "A"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Mie_Wind_MDS      = "M"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Rayl_Wind_MDS     = "M"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Mie_Profile_MDS   = "M"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Rayl_Profile_MDS  = "M"
   
   ! Types (Annotation/Measurement) of attached datasets in L2C products
-  character(len=maxlen_DS_Type) ,parameter :: L2C_DS_Type_AssimPCD_ADS    = "A"
-  character(len=maxlen_DS_Type) ,parameter :: L2C_DS_Type_MieVec_MDS      = "M"
-  character(len=maxlen_DS_Type) ,parameter :: L2C_DS_Type_RayleighVec_MDS = "M"
+  character(len=maxlen_DS_Type),parameter :: L2C_DS_Type_Mie_AssimPCD_ADS  = "A"
+  character(len=maxlen_DS_Type),parameter :: L2C_DS_Type_Rayl_AssimPCD_ADS = "A"
+  character(len=maxlen_DS_Type),parameter :: L2C_DS_Type_MieVec_MDS        = "M"
+  character(len=maxlen_DS_Type),parameter :: L2C_DS_Type_RayleighVec_MDS   = "M"
 
   ! DS_Types for "reference datasets" in the L2B product file
-  character(len=maxlen_DS_Type) ,parameter :: L2B_DS_Type_L1B_Product     = "R"
-  character(len=maxlen_DS_Type) ,parameter :: L2B_DS_Type_Met_MDS         = "R"
-  character(len=maxlen_DS_Type) ,parameter :: L2B_DS_Type_RBC_Product     = "R"
-  character(len=maxlen_DS_Type) ,parameter :: L2B_DS_Type_CLM_Product     = "R"
-  character(len=maxlen_DS_Type) ,parameter :: L2B_DS_Type_CAL_Product     = "R"
-  character(len=maxlen_DS_Type) ,parameter :: L2B_DS_Type_L2B_Param_ADS   = "R"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_L1B_Product       = "R"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Aux_Met_MDS       = "R"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Aux_RBC_Product   = "R"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Aux_CLM_Product   = "R"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_Aux_CAL_Product   = "R"
+  character(len=maxlen_DS_Type),parameter :: L2B_DS_Type_L2B_Param_ADS     = "R"
 
   ! DS_Types for "reference datasets" in the L2C product file
-  character(len=maxlen_DS_Type) ,parameter :: L2C_DS_Type_L2B_Product     = "R"
-  character(len=maxlen_DS_Type) ,parameter :: L2C_DS_Type_L2C_Param_ADS   = "R"
+  character(len=maxlen_DS_Type),parameter :: L2C_DS_Type_L2B_Product       = "R"
+  character(len=maxlen_DS_Type),parameter :: L2C_DS_Type_L2C_Param_ADS     = "R"
 
   integer, parameter :: maxlen_SPH_Descriptor   = 28
 
   ! these numbers are constant for the L2B and L2C file types
   ! but since they are used both in this module, and in the 
   ! l2bc_datastructure module, it is better to use parameters for them
-  character(len=2), parameter :: Num_DSD_string_L2B="10"
-  character(len=2), parameter :: Num_DSD_string_L2C="15"
-  integer,          parameter :: Num_DSD_L2B = 10
-  integer,          parameter :: Num_DSD_L2C = 15
-  integer,          parameter :: Num_DS_L2B  = 4
-  integer,          parameter :: Num_DS_L2C  = 7
+  character(len=2), parameter :: Num_DSD_string_L2B="19"
+  character(len=2), parameter :: Num_DSD_string_L2C="25"
+  integer,          parameter :: Num_DSD_L2B = 19
+  integer,          parameter :: Num_DSD_L2C = 25
+  integer,          parameter :: Num_DS_L2B  = 13 ! used by the l2b writer
+  integer,          parameter :: Num_DS_L2C  = 17 ! used by the l2c writer
 
   TYPE L2BC_SPH_type
      !  #[
-     character(len=maxlen_SPH_Descriptor)    :: SPH_Descriptor
+     character(len=maxlen_SPH_Descriptor) :: SPH_Descriptor
      ! Spare_1
-     character(len=maxlen_IntAus)            :: Num_BRC
-     character(len=maxlen_IntAl)             :: Intersect_Start_Lat
-     character(len=maxlen_IntAl)             :: Intersect_Start_Long
-     character(len=maxlen_IntAl)             :: Intersect_Stop_Lat
-     character(len=maxlen_IntAl)             :: Intersect_Stop_Long
-     character(len=maxlen_FAdo36)            :: Sat_Track
+     ! these next 8 numbers are needed to allocate the L2BC datastructure
+     ! before the actual binary data can be read
+     character(len=maxlen_IntAus) :: NumMeasurements
+     character(len=maxlen_IntAus) :: NumMieGroups
+     character(len=maxlen_IntAus) :: NumRayleighGroups
+     character(len=maxlen_IntAul) :: NumMieWindResults
+     character(len=maxlen_IntAul) :: NumRayleighWindResults
+     character(len=maxlen_IntAus) :: NumMieProfiles
+     character(len=maxlen_IntAus) :: NumRayleighProfiles
+     character(len=maxlen_IntAus) :: NumAMDprofiles
+     !
+     character(len=maxlen_IntAl)  :: Intersect_Start_Lat
+     character(len=maxlen_IntAl)  :: Intersect_Start_Long
+     character(len=maxlen_IntAl)  :: Intersect_Stop_Lat
+     character(len=maxlen_IntAl)  :: Intersect_Stop_Long
+     character(len=maxlen_FAdo36) :: Sat_Track
+     !
      ! Spare_2
-     character(len=maxlen_IntAuc)            :: M_Mie
-     character(len=maxlen_IntAuc)            :: M_Rayleigh
-     character(len=maxlen_IntAuc)            :: M_Meas ! added 22-3-2006, JK
-     character(len=maxlen_IntAus)            :: Num_Valid_Mie_Profiles
-     character(len=maxlen_IntAus)            :: Num_Valid_Rayleigh_Profiles
-     character(len=maxlen_IntAus)            :: Num_Clear_Mie_Profiles
-     character(len=maxlen_IntAus)            :: Num_Clear_Rayleigh_Profiles
-     character(len=maxlen_IntAus)            :: Num_Cloud_Mie_Profiles
-     character(len=maxlen_IntAus)            :: Num_Cloud_Rayleigh_Profiles
-     character(len=maxlen_IntAus)            :: Num_Mie_Prof_Warm_Pulses
-     character(len=maxlen_IntAus)            :: Num_Rayleigh_Prof_Warm_Pulses
      !
-     character(len=maxlen_IntAus)            :: Num_Profiles_Surface_Mie
-     character(len=maxlen_IntAus)            :: Num_Profiles_Surface_Ray
+     ! report nr of profiles that hold at least one valid wind retrieval
+     character(len=maxlen_IntAus) :: Num_Valid_Clear_Mie_Profiles
+     character(len=maxlen_IntAus) :: Num_Valid_Clear_Rayleigh_Prof
+     character(len=maxlen_IntAus) :: Num_Valid_Cloud_Mie_Profiles
+     character(len=maxlen_IntAus) :: Num_Valid_Cloud_Rayleigh_Prof
      !
-     character(len=maxlen_IntAus)            :: Num_Valid_Obs_Prof_L1B_Mie
-     character(len=maxlen_IntAus)            :: Num_Valid_Obs_Prof_L1B_Ray
-     character(len=maxlen_IntAus)            :: Num_Valid_Meas_Prof_L1B_Mie
-     character(len=maxlen_IntAus)            :: Num_Valid_Meas_Prof_L1B_Ray
+     ! report nr of profiles that hold no valid wind retrieval at all
+     character(len=maxlen_IntAus) :: Num_Invalid_Clear_Mie_Profiles
+     character(len=maxlen_IntAus) :: Num_Invalid_Clear_Rayleigh_Prof
+     character(len=maxlen_IntAus) :: Num_Invalid_Cloud_Mie_Profiles
+     character(len=maxlen_IntAus) :: Num_Invalid_Cloud_Rayleigh_Prof
      !
-     character(len=maxlen_IntAus)            :: Num_Valid_Obs_Bins_L1B_Mie
-     character(len=maxlen_IntAus)            :: Num_Valid_Obs_Bins_L1B_Ray
-     character(len=maxlen_IntAus)            :: Num_Valid_Meas_Bins_L1B_Mie
-     character(len=maxlen_IntAus)            :: Num_Valid_Meas_Bins_L1B_Ray
+     ! report nr of profiles reaching the surface
+     character(len=maxlen_IntAus) :: Num_Profiles_Surface_Mie
+     character(len=maxlen_IntAus) :: Num_Profiles_Surface_Ray
      !
-     character(len=maxlen_IntAus)            :: Num_Invalid_Meas_Prof_L1B_Mie
-     character(len=maxlen_IntAus)            :: Num_Invalid_Meas_Prof_L1B_Ray
-     character(len=maxlen_IntAus)            :: Num_Invalid_Meas_Prof_L2B_Mie
-     character(len=maxlen_IntAus)            :: Num_Invalid_Meas_Prof_L2B_Ray
+     ! report nr of individual valid wind retrievals
+     character(len=maxlen_IntAul) :: Num_Valid_Clear_Winds_L2B_Mie
+     character(len=maxlen_IntAul) :: Num_Valid_Clear_Winds_L2B_Ray
+     character(len=maxlen_IntAul) :: Num_Valid_Cloud_Winds_L2B_Mie
+     character(len=maxlen_IntAul) :: Num_Valid_Cloud_Winds_L2B_Ray
      !
-     character(len=maxlen_IntAus)            :: Num_Invalid_Meas_Bins_L1B_Mie
-     character(len=maxlen_IntAus)            :: Num_Invalid_Meas_Bins_L1B_Ray
-     character(len=maxlen_IntAus)            :: Num_Invalid_Meas_Bins_L2B_Mie
-     character(len=maxlen_IntAus)            :: Num_Invalid_Meas_Bins_L2B_Ray
+     ! report nr of individual invalid wind retrievals
+     character(len=maxlen_IntAul) :: Num_Invalid_Clear_Winds_L2B_Mie
+     character(len=maxlen_IntAul) :: Num_Invalid_Clear_Winds_L2B_Ray
+     character(len=maxlen_IntAul) :: Num_Invalid_Cloud_Winds_L2B_Mie
+     character(len=maxlen_IntAul) :: Num_Invalid_Cloud_Winds_L2B_Ray
+     !                               1234567890123456789012345678901
      !
-     ! Spare_3                                  1234567890123456789012345678901
+     ! Spare_3
      !
-     ! TODO: Renaming below to make clear that Obs refers to
-     !       scalar observations at range-gate level.
-     ! E.g. Num_Valid_Obs_L2B_Mie   -> Num_Valid_Obs_Bin_L2B_Mie
-     !      Num_Valid_Obs_L2B_Ray   -> Num_Valid_Obs_Bin_L2B_Ray
-     !      Num_Invalid_Obs_L2C_Mie -> Num_Invalid_Obs_Bin_L2C_Mie
-     !      Num_Invalid_Obs_L2C_Ray -> Num_Invalid_Obs_Bin_L2C_Ray
+     ! the L2C elements:
      !
-     character(len=maxlen_IntAus)            :: Num_Valid_Obs_L2B_Mie
-     character(len=maxlen_IntAus)            :: Num_Valid_Obs_L2B_Ray
+     ! report nr of individual valid wind retrievals
+     character(len=maxlen_IntAul) :: Num_Valid_Clear_Winds_L2C_Mie  ! (L2C only)
+     character(len=maxlen_IntAul) :: Num_Valid_Clear_Winds_L2C_Ray  ! (L2C only)
+     character(len=maxlen_IntAul) :: Num_Valid_Cloud_Winds_L2C_Mie  ! (L2C only)
+     character(len=maxlen_IntAul) :: Num_Valid_Cloud_Winds_L2C_Ray  ! (L2C only)
      !
-     ! the L2C elements
-     character(len=maxlen_IntAus)            :: Num_Invalid_Obs_L2C_Mie ! (L2C only)
-     character(len=maxlen_IntAus)            :: Num_Invalid_Obs_L2C_Ray ! (L2C only)
+     ! report nr of individual invalid wind retrievals
+     character(len=maxlen_IntAul) :: Num_Invalid_Clear_Winds_L2C_Mie !(L2C only)
+     character(len=maxlen_IntAul) :: Num_Invalid_Clear_Winds_L2C_Ray !(L2C only)
+     character(len=maxlen_IntAul) :: Num_Invalid_Cloud_Winds_L2C_Mie !(L2C only)
+     character(len=maxlen_IntAul) :: Num_Invalid_Cloud_Winds_L2C_Ray !(L2C only)
+     !                               1234567890123456789012345678901
      !
-     ! Spare_4 (L2B and L2C)                    1234567890123456789012345678901
+     ! Spare_4 (L2C only)
      !
-     ! Note that the following DSD's are resorted now (2-mar-2007,JK)
-     ! First the attached datasets, then the referenced datasets
-     !
-     ! the 4 attached L2B-related DSD's
-     TYPE(DSD_type), pointer :: Geolocation_DSD
-     TYPE(DSD_type), pointer :: PCD_DSD
-     TYPE(DSD_type), pointer :: Mie_DSD
-     TYPE(DSD_type), pointer :: Rayleigh_DSD
-     ! the 3 attached L2C-related DSDs
-     TYPE(DSD_type), pointer :: Assim_PCD_DSD        ! (L2C only)
-     TYPE(DSD_type), pointer :: Mie_VecWind_DSD      ! (L2C only)
-     TYPE(DSD_type), pointer :: Rayleigh_VecWind_DSD ! (L2C only)
+     ! the 13 attached L2B-related DSD's
+     TYPE(DSD_type), pointer :: Meas_Map_DSD
+     TYPE(DSD_type), pointer :: Mie_Grouping_DSD
+     TYPE(DSD_type), pointer :: Rayleigh_Grouping_DSD
+     TYPE(DSD_type), pointer :: Mie_Geolocation_DSD
+     TYPE(DSD_type), pointer :: Rayleigh_Geolocation_DSD
+     TYPE(DSD_type), pointer :: AMD_PCD_DSD
+     TYPE(DSD_type), pointer :: Meas_PCD_DSD
+     TYPE(DSD_type), pointer :: Mie_Wind_PCD_DSD
+     TYPE(DSD_type), pointer :: Rayleigh_Wind_PCD_DSD
+     TYPE(DSD_type), pointer :: Mie_Wind_DSD
+     TYPE(DSD_type), pointer :: Rayleigh_Wind_DSD
+     TYPE(DSD_type), pointer :: Mie_Profile_DSD
+     TYPE(DSD_type), pointer :: Rayleigh_Profile_DSD
+     ! the 4 attached L2C-related DSDs
+     TYPE(DSD_type), pointer :: Mie_Assim_PCD_DSD      ! (L2C only)
+     TYPE(DSD_type), pointer :: Rayleigh_Assim_PCD_DSD ! (L2C only)
+     TYPE(DSD_type), pointer :: Mie_VecWind_DSD        ! (L2C only)
+     TYPE(DSD_type), pointer :: Rayleigh_VecWind_DSD   ! (L2C only)
      ! the 6 referenced L2B-related DSD's
      TYPE(DSD_type), pointer :: L1B_DSD
      TYPE(DSD_type), pointer :: Met_DSD
@@ -262,7 +332,7 @@ module L2BC_SPH
 
   !  #]
   !  #[ Module interface
-! all is public for the moment
+  ! all is public for the moment
   !  #]
 contains
   !---------------------------------
@@ -273,8 +343,8 @@ contains
     
     error_flag = no_error
     IF (.not. associated(L2BC_SPH)) THEN
-       print *,"ERROR in Init_L2BC_SPH():"
-       print *,"The pointer to this L2BC_SPH seems not associated !!"
+       call logmsg(log_error,"ERROR in Init_L2BC_SPH(): "//&
+            "The pointer to this L2BC_SPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -283,64 +353,197 @@ contains
     ! the form x(:)=' ' to initialise the strings
 
     L2BC_SPH%SPH_Descriptor(:)                = ' '
+    !
     ! Spare_1
-    L2BC_SPH%Num_BRC(:)                       = ' '
-    L2BC_SPH%Intersect_Start_Lat(:)           = ' '
-    L2BC_SPH%Intersect_Start_Long(:)          = ' '
-    L2BC_SPH%Intersect_Stop_Lat(:)            = ' '
-    L2BC_SPH%Intersect_Stop_Long(:)           = ' '
-    L2BC_SPH%Sat_Track(:)                     = ' '
+    !
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%NumMeasurements,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%NumMieGroups,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%NumRayleighGroups,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+    
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%NumMieWindResults,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+    
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%NumRayleighWindResults,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%NumMieProfiles,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%NumRayleighProfiles,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%NumAMDprofiles,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    !
+    call SetIntAl(missing_indicator_IntAl,&
+         L2BC_SPH%Intersect_Start_Lat,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+         L2BC_SPH%Intersect_Start_Long,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+         L2BC_SPH%Intersect_Stop_Lat,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+         L2BC_SPH%Intersect_Stop_Long,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetFAdo36(missing_indicator_FAdoxy,&
+         L2BC_SPH%Sat_Track,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+    !
     ! Spare_2
-    L2BC_SPH%M_Mie(:)                         = ' '
-    L2BC_SPH%M_Rayleigh(:)                    = ' '
-    L2BC_SPH%M_Meas(:)                        = ' '
-    L2BC_SPH%Num_Valid_Mie_Profiles(:)        = ' '
-    L2BC_SPH%Num_Valid_Rayleigh_Profiles(:)   = ' '
-    L2BC_SPH%Num_Clear_Mie_Profiles(:)        = ' '
-    L2BC_SPH%Num_Clear_Rayleigh_Profiles(:)   = ' '
-    L2BC_SPH%Num_Cloud_Mie_Profiles(:)        = ' '
-    L2BC_SPH%Num_Cloud_Rayleigh_Profiles(:)   = ' '
-    L2BC_SPH%Num_Mie_Prof_Warm_Pulses(:)      = ' '
-    L2BC_SPH%Num_Rayleigh_Prof_Warm_Pulses(:) = ' '
     !
-    L2BC_SPH%Num_Profiles_Surface_Mie(:)      = ' '
-    L2BC_SPH%Num_Profiles_Surface_Ray(:)      = ' '
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%Num_Valid_Clear_Mie_Profiles,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%Num_Valid_Clear_Rayleigh_Prof,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%Num_Valid_Cloud_Mie_Profiles,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%Num_Valid_Cloud_Rayleigh_Prof,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
     !
-    L2BC_SPH%Num_Valid_Obs_Prof_L1B_Mie(:)    = ' '
-    L2BC_SPH%Num_Valid_Obs_Prof_L1B_Ray(:)    = ' '
-    L2BC_SPH%Num_Valid_Meas_Prof_L1B_Mie(:)   = ' '
-    L2BC_SPH%Num_Valid_Meas_Prof_L1B_Ray(:)   = ' '
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%Num_Invalid_Clear_Mie_Profiles,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%Num_Invalid_Clear_Rayleigh_Prof,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%Num_Invalid_Cloud_Mie_Profiles,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%Num_Invalid_Cloud_Rayleigh_Prof,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
     !
-    L2BC_SPH%Num_Valid_Obs_Bins_L1B_Mie(:)    = ' '
-    L2BC_SPH%Num_Valid_Obs_Bins_L1B_Ray(:)    = ' '
-    L2BC_SPH%Num_Valid_Meas_Bins_L1B_Mie(:)   = ' '
-    L2BC_SPH%Num_Valid_Meas_Bins_L1B_Ray(:)   = ' '
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%Num_Profiles_Surface_Mie,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAus(missing_indicator_IntAus,&
+         L2BC_SPH%Num_Profiles_Surface_Ray,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
     !
-    L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Mie(:) = ' '
-    L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Ray(:) = ' '
-    L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Mie(:) = ' '
-    L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Ray(:) = ' '
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Valid_Clear_Winds_L2B_Mie,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Valid_Clear_Winds_L2B_Ray,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Mie,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Ray,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
     !
-    L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Mie(:) = ' '
-    L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Ray(:) = ' '
-    L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Mie(:) = ' '
-    L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Ray(:) = ' '
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Mie,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Ray,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Mie,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Ray,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    !
     ! Spare_3
-    L2BC_SPH%Num_Valid_Obs_L2B_Mie(:)         = ' '
-    L2BC_SPH%Num_Valid_Obs_L2B_Ray(:)         = ' '
-    ! the L2C elements
-    L2BC_SPH%Num_Invalid_Obs_L2C_Mie(:)       = ' '
-    L2BC_SPH%Num_Invalid_Obs_L2C_Ray(:)       = ' '
+    !
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Valid_Clear_Winds_L2C_Mie,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Valid_Clear_Winds_L2C_Ray,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Mie,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Ray,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    !
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Mie,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Ray,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Mie,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAul(missing_indicator_IntAul,&
+         L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Ray,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    !
     ! spare 4 
+    !
+    nullify(L2BC_SPH%Meas_Map_DSD)             ! L2B
+    nullify(L2BC_SPH%Mie_Grouping_DSD)         ! L2B
+    nullify(L2BC_SPH%Rayleigh_Grouping_DSD)    ! L2B
+    nullify(L2BC_SPH%Mie_Geolocation_DSD)      ! L2B
+    nullify(L2BC_SPH%Rayleigh_Geolocation_DSD) ! L2B
+    nullify(L2BC_SPH%AMD_PCD_DSD)              ! L2B
+    nullify(L2BC_SPH%Meas_PCD_DSD)             ! L2B
+    nullify(L2BC_SPH%Mie_Wind_PCD_DSD)         ! L2B
+    nullify(L2BC_SPH%Rayleigh_Wind_PCD_DSD)    ! L2B
+    nullify(L2BC_SPH%Mie_Wind_DSD)             ! L2B
+    nullify(L2BC_SPH%Rayleigh_Wind_DSD)        ! L2B
+    nullify(L2BC_SPH%Mie_Profile_DSD)          ! L2B
+    nullify(L2BC_SPH%Rayleigh_Profile_DSD)     ! L2B
 
-    nullify(L2BC_SPH%Geolocation_DSD) ! L2B
-    nullify(L2BC_SPH%PCD_DSD)         ! L2B
-    nullify(L2BC_SPH%Mie_DSD)         ! L2B
-    nullify(L2BC_SPH%Rayleigh_DSD)    ! L2B
-
-    nullify(L2BC_SPH%Assim_PCD_DSD)        ! L2C
-    nullify(L2BC_SPH%Mie_VecWind_DSD)      ! L2C
-    nullify(L2BC_SPH%Rayleigh_VecWind_DSD) ! L2C
+    nullify(L2BC_SPH%Mie_Assim_PCD_DSD)        ! L2C
+    nullify(L2BC_SPH%Rayleigh_Assim_PCD_DSD)   ! L2C
+    nullify(L2BC_SPH%Mie_VecWind_DSD)          ! L2C
+    nullify(L2BC_SPH%Rayleigh_VecWind_DSD)     ! L2C
 
     nullify(L2BC_SPH%L1B_DSD)       ! L2B
     nullify(L2BC_SPH%Met_DSD)       ! L2B
@@ -351,6 +554,11 @@ contains
 
     nullify(L2BC_SPH%L2B_DSD)       ! L2C
     nullify(L2BC_SPH%L2C_Param_DSD) ! L2C
+
+    return
+
+999 call logmsg(log_error,'aborting Init_L2BC_SPH')
+    return
 
   end subroutine Init_L2BC_SPH
     !  #]
@@ -393,10 +601,45 @@ contains
 
     ! Spare_1
 
-    txt = L2BC_SPH%Num_BRC
+    txt = L2BC_SPH%NumMeasurements
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_BRC                       = "//trim(txt)
+         trim(prefix)//"%NumMeasurements               = "//trim(txt)
+
+    txt = L2BC_SPH%NumMieGroups
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%NumMieGroups                  = "//trim(txt)
+
+    txt = L2BC_SPH%NumRayleighGroups
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%NumRayleighGroups             = "//trim(txt)
+
+    txt = L2BC_SPH%NumMieWindResults
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%NumMieWindResults             = "//trim(txt)
+
+    txt = L2BC_SPH%NumRayleighWindResults
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%NumRayleighWindResults        = "//trim(txt)
+
+    txt = L2BC_SPH%NumMieProfiles
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%NumMieProfiles                = "//trim(txt)
+
+    txt = L2BC_SPH%NumRayleighProfiles
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%NumRayleighProfiles           = "//trim(txt)
+
+    txt = L2BC_SPH%NumAMDprofiles
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%NumAMDprofiles                = "//trim(txt)
 
     txt = L2BC_SPH%Intersect_Start_Lat
     IF (len_trim(txt).eq.0) txt = "[empty]"
@@ -418,200 +661,198 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Intersect_Stop_Long           = "//trim(txt)
 
-    ! Spare_2
-
     txt = L2BC_SPH%Sat_Track
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Sat_Track                     = "//trim(txt)
 
-    txt = L2BC_SPH%M_Mie
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%M_Mie                         = "//trim(txt)
+    ! Spare_2
 
-    txt = L2BC_SPH%M_Rayleigh
+    txt = L2BC_SPH%Num_Valid_Clear_Mie_Profiles
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%M_Rayleigh                    = "//trim(txt)
+         trim(prefix)//"%Num_Valid_Clear_Mie_Profiles  = "//trim(txt)
 
-    txt = L2BC_SPH%M_Meas
+    txt = L2BC_SPH%Num_Valid_Clear_Rayleigh_Prof
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%M_Meas                        = "//trim(txt)
+         trim(prefix)//"%Num_Valid_Clear_Rayleigh_Prof = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Valid_Mie_Profiles
+    txt = L2BC_SPH%Num_Valid_Cloud_Mie_Profiles
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Valid_Mie_Profiles        = "//trim(txt)
+         trim(prefix)//"%Num_Valid_Cloud_Mie_Profiles  = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Valid_Rayleigh_Profiles
+    txt = L2BC_SPH%Num_Valid_Cloud_Rayleigh_Prof
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Valid_Rayleigh_Profiles   = "//trim(txt)
+         trim(prefix)//"%Num_Valid_Cloud_Rayleigh_Prof = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Clear_Mie_Profiles
+    txt = L2BC_SPH%Num_Invalid_Clear_Mie_Profiles
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Clear_Mie_Profiles        = "//trim(txt)
+         trim(prefix)//"%Num_Invalid_Clear_Mie_Profiles  = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Clear_Rayleigh_Profiles
+    txt = L2BC_SPH%Num_Invalid_Clear_Rayleigh_Prof
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Clear_Rayleigh_Profiles   = "//trim(txt)
+         trim(prefix)//"%Num_Invalid_Clear_Rayleigh_Prof = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Cloud_Mie_Profiles
+    txt = L2BC_SPH%Num_Invalid_Cloud_Mie_Profiles
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Cloud_Mie_Profiles        = "//trim(txt)
+         trim(prefix)//"%Num_Invalid_Cloud_Mie_Profiles  = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Cloud_Rayleigh_Profiles
+    txt = L2BC_SPH%Num_Invalid_Cloud_Rayleigh_Prof
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Cloud_Rayleigh_Profiles   = "//trim(txt)
-
-    txt = L2BC_SPH%Num_Mie_Prof_Warm_Pulses
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Mie_Prof_Warm_Pulses      = "//trim(txt)
-
-    txt = L2BC_SPH%Num_Rayleigh_Prof_Warm_Pulses
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Rayleigh_Prof_Warm_Pulses = "//trim(txt)
+         trim(prefix)//"%Num_Invalid_Cloud_Rayleigh_Prof = "//trim(txt)
+    !
 
     txt = L2BC_SPH%Num_Profiles_Surface_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Profiles_Surface_Mie      = "//trim(txt)
+         trim(prefix)//"%Num_Profiles_Surface_Mie = "//trim(txt)
 
     txt = L2BC_SPH%Num_Profiles_Surface_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Profiles_Surface_Ray      = "//trim(txt)
-    !
-    txt = L2BC_SPH%Num_Valid_Obs_Prof_L1B_Mie
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Valid_Obs_Prof_L1B_Mie    = "//trim(txt)
+         trim(prefix)//"%Num_Profiles_Surface_Ray = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Valid_Obs_Prof_L1B_Ray
+    txt = L2BC_SPH%Num_Valid_Clear_Winds_L2B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Valid_Obs_Prof_L1B_Ray    = "//trim(txt)
+         trim(prefix)//"%Num_Valid_Clear_Winds_L2B_Mie = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Valid_Meas_Prof_L1B_Mie
+    txt = L2BC_SPH%Num_Valid_Clear_Winds_L2B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Valid_Meas_Prof_L1B_Mie   = "//trim(txt)
+         trim(prefix)//"%Num_Valid_Clear_Winds_L2B_Ray = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Valid_Meas_Prof_L1B_Ray
+    txt = L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Valid_Meas_Prof_L1B_Ray   = "//trim(txt)
+         trim(prefix)//"%Num_Valid_Cloud_Winds_L2B_Mie = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Valid_Obs_Bins_L1B_Mie
+    txt = L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Valid_Obs_Bins_L1B_Mie    = "//trim(txt)
+         trim(prefix)//"%Num_Valid_Cloud_Winds_L2B_Ray = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Valid_Obs_Bins_L1B_Ray
+    txt = L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Valid_Obs_Bins_L1B_Ray    = "//trim(txt)
+         trim(prefix)//"%Num_Invalid_Clear_Winds_L2B_Mie = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Valid_Meas_Bins_L1B_Mie
+    txt = L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Valid_Meas_Bins_L1B_Mie   = "//trim(txt)
+         trim(prefix)//"%Num_Invalid_Clear_Winds_L2B_Ray = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Valid_Meas_Bins_L1B_Ray
+    txt = L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Mie
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Valid_Meas_Bins_L1B_Ray   = "//trim(txt)
+         trim(prefix)//"%Num_Invalid_Cloud_Winds_L2B_Mie = "//trim(txt)
 
-    txt = L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Mie
+    txt = L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Ray
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Invalid_Meas_Prof_L1B_Mie = "//trim(txt)
-
-    txt = L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Ray
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Invalid_Meas_Prof_L1B_Ray = "//trim(txt)
-
-    txt = L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Mie
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Invalid_Meas_Prof_L2B_Mie = "//trim(txt)
-
-    txt = L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Ray
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Invalid_Meas_Prof_L2B_Ray = "//trim(txt)
-
-    txt = L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Mie
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Invalid_Meas_Bins_L1B_Mie = "//trim(txt)
-
-    txt = L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Ray
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Invalid_Meas_Bins_L1B_Ray = "//trim(txt)
-
-    txt = L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Mie
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Invalid_Meas_Bins_L2B_Mie = "//trim(txt)
-
-    txt = L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Ray
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Invalid_Meas_Bins_L2B_Ray = "//trim(txt)
+         trim(prefix)//"%Num_Invalid_Cloud_Winds_L2B_Ray = "//trim(txt)
 
     ! Spare_3
 
-    txt = L2BC_SPH%Num_Valid_Obs_L2B_Mie
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Valid_Obs_L2B_Mie         = "//trim(txt)
-    
-    txt = L2BC_SPH%Num_Valid_Obs_L2B_Ray
-    IF (len_trim(txt).eq.0) txt = "[empty]"
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_Valid_Obs_L2B_Ray         = "//trim(txt)
-
     IF (L2C_flag) THEN
-       txt = L2BC_SPH%Num_Invalid_Obs_L2C_Mie
-       IF (len_trim(txt).eq.0) txt = "[empty]"
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Num_Invalid_Obs_L2C_Mie       = "//trim(txt)
 
-       txt = L2BC_SPH%Num_Invalid_Obs_L2C_Ray
+       txt = L2BC_SPH%Num_Valid_Clear_Winds_L2C_Mie
        IF (len_trim(txt).eq.0) txt = "[empty]"
        write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Num_Invalid_Obs_L2C_Ray       = "//trim(txt)
+            trim(prefix)//"%Num_Valid_Clear_Winds_L2C_Mie = "//trim(txt)
+       
+       txt = L2BC_SPH%Num_Valid_Clear_Winds_L2C_Ray
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Num_Valid_Clear_Winds_L2C_Ray = "//trim(txt)
+
+       txt = L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Mie
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Num_Valid_Cloud_Winds_L2C_Mie = "//trim(txt)
+       
+       txt = L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Ray
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Num_Valid_Cloud_Winds_L2C_Ray = "//trim(txt)
+       
+       txt = L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Mie
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Num_Invalid_Clear_Winds_L2C_Mie = "//trim(txt)
+       
+       txt = L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Ray
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Num_Invalid_Clear_Winds_L2C_Ray = "//trim(txt)
+       
+       txt = L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Mie
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Num_Invalid_Cloud_Winds_L2C_Mie = "//trim(txt)
+       
+       txt = L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Ray
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Num_Invalid_Cloud_Winds_L2C_Ray = "//trim(txt)
+
+       ! Spare_4
+
     END IF
 
-    ! Spare_4
-
-    call AsciiWrite_DSD(L2BC_SPH%Geolocation_DSD,fileunit,&
-         trim(prefix)//"%Geolocation_DSD",error_flag)
+    call AsciiWrite_DSD(L2BC_SPH%Meas_Map_DSD,fileunit,&
+         trim(prefix)//"%Meas_Map_DSD",error_flag)
     IF (error_flag .ne. no_error) return
-    call AsciiWrite_DSD(L2BC_SPH%PCD_DSD, fileunit, &
-         trim(prefix)//"%PCD_DSD",error_flag)
+    call AsciiWrite_DSD(L2BC_SPH%Mie_Grouping_DSD,fileunit,&
+         trim(prefix)//"%Mie_Grouping_DSD",error_flag)
     IF (error_flag .ne. no_error) return
-    call AsciiWrite_DSD(L2BC_SPH%Mie_DSD, fileunit, &
-         trim(prefix)//"%Mie_DSD",error_flag)
+    call AsciiWrite_DSD(L2BC_SPH%Rayleigh_Grouping_DSD,fileunit,&
+         trim(prefix)//"%Rayleigh_Grouping_DSD",error_flag)
     IF (error_flag .ne. no_error) return
-    call AsciiWrite_DSD(L2BC_SPH%Rayleigh_DSD, fileunit, &
-         trim(prefix)//"%Rayleigh_DSD",error_flag)
+    call AsciiWrite_DSD(L2BC_SPH%Mie_Geolocation_DSD,fileunit,&
+         trim(prefix)//"%Mie_Geolocation_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+    call AsciiWrite_DSD(L2BC_SPH%Rayleigh_Geolocation_DSD,fileunit,&
+         trim(prefix)//"%Rayleigh_Geolocation_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+    call AsciiWrite_DSD(L2BC_SPH%AMD_PCD_DSD, fileunit, &
+         trim(prefix)//"%AMD_PCD_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+    call AsciiWrite_DSD(L2BC_SPH%Meas_PCD_DSD, fileunit, &
+         trim(prefix)//"%Meas_PCD_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+    call AsciiWrite_DSD(L2BC_SPH%Mie_Wind_PCD_DSD, fileunit, &
+         trim(prefix)//"%Mie_Wind_PCD_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+    call AsciiWrite_DSD(L2BC_SPH%Rayleigh_Wind_PCD_DSD, fileunit, &
+         trim(prefix)//"%Rayleigh_Wind_PCD_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+    call AsciiWrite_DSD(L2BC_SPH%Mie_Wind_DSD, fileunit, &
+         trim(prefix)//"%Mie_Wind_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+    call AsciiWrite_DSD(L2BC_SPH%Rayleigh_Wind_DSD, fileunit, &
+         trim(prefix)//"%Rayleigh_Wind_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+    call AsciiWrite_DSD(L2BC_SPH%Mie_Profile_DSD, fileunit, &
+         trim(prefix)//"%Mie_Profile_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+    call AsciiWrite_DSD(L2BC_SPH%Rayleigh_Profile_DSD, fileunit, &
+         trim(prefix)//"%Rayleigh_Profile_DSD",error_flag)
     IF (error_flag .ne. no_error) return
 
     IF (L2C_flag) THEN
-       call AsciiWrite_DSD(L2BC_SPH%Assim_PCD_DSD, fileunit, &
-            trim(prefix)//"%Assim_PCD_DS",error_flag)
+       call AsciiWrite_DSD(L2BC_SPH%Mie_Assim_PCD_DSD, fileunit, &
+            trim(prefix)//"%Mie_Assim_PCD_DS",error_flag)
+       IF (error_flag .ne. no_error) return
+       call AsciiWrite_DSD(L2BC_SPH%Rayleigh_Assim_PCD_DSD, fileunit, &
+            trim(prefix)//"%Rayleigh_Assim_PCD_DS",error_flag)
        IF (error_flag .ne. no_error) return
        call AsciiWrite_DSD(L2BC_SPH%Mie_VecWind_DSD, fileunit, &
             trim(prefix)//"%Mie_VecWind_DSD",error_flag)
@@ -663,19 +904,37 @@ contains
 
     TYPE(L2BC_SPH_type), pointer :: L2BC_SPH
 
-    ! the list of 9 L2B-related DSD's
+    IF (associated(L2BC_SPH%Meas_Map_DSD)) &
+         deallocate(L2BC_SPH%Meas_Map_DSD)
+    IF (associated(L2BC_SPH%Mie_Grouping_DSD)) &
+         deallocate(L2BC_SPH%Mie_Grouping_DSD)
+    IF (associated(L2BC_SPH%Rayleigh_Grouping_DSD)) &
+         deallocate(L2BC_SPH%Rayleigh_Grouping_DSD)
+    IF (associated(L2BC_SPH%Mie_Geolocation_DSD)) &
+         deallocate(L2BC_SPH%Mie_Geolocation_DSD)
+    IF (associated(L2BC_SPH%Rayleigh_Geolocation_DSD)) &
+         deallocate(L2BC_SPH%Rayleigh_Geolocation_DSD)
+    IF (associated(L2BC_SPH%AMD_PCD_DSD)) &
+         deallocate(L2BC_SPH%AMD_PCD_DSD)
+    IF (associated(L2BC_SPH%Meas_PCD_DSD)) &
+         deallocate(L2BC_SPH%Meas_PCD_DSD)
+    IF (associated(L2BC_SPH%Mie_Wind_PCD_DSD)) &
+         deallocate(L2BC_SPH%Mie_Wind_PCD_DSD)
+    IF (associated(L2BC_SPH%Rayleigh_Wind_PCD_DSD)) &
+         deallocate(L2BC_SPH%Rayleigh_Wind_PCD_DSD)
+    IF (associated(L2BC_SPH%Mie_Wind_DSD)) &
+         deallocate(L2BC_SPH%Mie_Wind_DSD)
+    IF (associated(L2BC_SPH%Rayleigh_Wind_DSD)) &
+         deallocate(L2BC_SPH%Rayleigh_Wind_DSD)
+    IF (associated(L2BC_SPH%Mie_Profile_DSD)) &
+         deallocate(L2BC_SPH%Mie_Profile_DSD)
+    IF (associated(L2BC_SPH%Rayleigh_Profile_DSD)) &
+         deallocate(L2BC_SPH%Rayleigh_Profile_DSD)
 
-    IF (associated(L2BC_SPH%Geolocation_DSD)) &
-         deallocate(L2BC_SPH%Geolocation_DSD)
-    IF (associated(L2BC_SPH%PCD_DSD)) &
-         deallocate(L2BC_SPH%PCD_DSD)
-    IF (associated(L2BC_SPH%Mie_DSD)) &
-         deallocate(L2BC_SPH%Mie_DSD)
-    IF (associated(L2BC_SPH%Rayleigh_DSD)) &
-         deallocate(L2BC_SPH%Rayleigh_DSD)
-
-    IF (associated(L2BC_SPH%Assim_PCD_DSD)) &
-         deallocate(L2BC_SPH%Assim_PCD_DSD)
+    IF (associated(L2BC_SPH%Mie_Assim_PCD_DSD)) &
+         deallocate(L2BC_SPH%Mie_Assim_PCD_DSD)
+    IF (associated(L2BC_SPH%Rayleigh_Assim_PCD_DSD)) &
+         deallocate(L2BC_SPH%Rayleigh_Assim_PCD_DSD)
     IF (associated(L2BC_SPH%Mie_VecWind_DSD)) &
          deallocate(L2BC_SPH%Mie_VecWind_DSD)
     IF (associated(L2BC_SPH%Rayleigh_VecWind_DSD)) &
@@ -701,30 +960,24 @@ contains
 
   end subroutine Delete_L2BC_SPH
     !  #]
-  subroutine Fill_L2BC_SPH_items(L2B_SPH, &
-       SPH_Descriptor, Num_BRC, &
+  subroutine Fill_L2B_SPH_items(L2BC_SPH, SPH_Descriptor, &
+       NumMeasurements, &
+       NumMieGroups, NumRayleighGroups, NumMieWindResults, &
+       NumRayleighWindResults, NumMieProfiles, NumRayleighProfiles, &
+       NumAMDprofiles, &
        Intersect_Start_Lat, Intersect_Start_Long, &
        Intersect_Stop_Lat, Intersect_Stop_Long, &
-       Sat_Track, M_Mie0, M_Rayleigh0, M_Meas0, &
-       Num_Valid_Mie_Profiles,        Num_Valid_Rayleigh_Profiles,&
-       Num_Clear_Mie_Profiles,        Num_Clear_Rayleigh_Profiles,&
-       Num_Cloud_Mie_Profiles,        Num_Cloud_Rayleigh_Profiles,&
-       Num_Mie_Prof_Warm_Pulses,      Num_Rayleigh_Prof_Warm_Pulses,&
-       Num_Profiles_Surface_Mie,      Num_Profiles_Surface_Ray,&
-       Num_Valid_Obs_Prof_L1B_Mie,    Num_Valid_Obs_Prof_L1B_Ray, &
-       Num_Valid_Meas_Prof_L1B_Mie,   Num_Valid_Meas_Prof_L1B_Ray,&
-       Num_Valid_Obs_Bins_L1B_Mie,    Num_Valid_Obs_Bins_L1B_Ray, &
-       Num_Valid_Meas_Bins_L1B_Mie,   Num_Valid_Meas_Bins_L1B_Ray,&
-       Num_Invalid_Meas_Prof_L1B_Mie, Num_Invalid_Meas_Prof_L1B_Ray,&
-       Num_Invalid_Meas_Prof_L2B_Mie, Num_Invalid_Meas_Prof_L2B_Ray,&
-       Num_Invalid_Meas_Bins_L1B_Mie, Num_Invalid_Meas_Bins_L1B_Ray,&
-       Num_Invalid_Meas_Bins_L2B_Mie, Num_Invalid_Meas_Bins_L2B_Ray,&
-       Num_Valid_Obs_L2B_Mie,         Num_Valid_Obs_L2B_Ray,&
-       error_flag, &
-       ! the following optional flag and 2 optional items are the
-       ! additional L2C SPH parameters
-       L2C_flag,&
-       Num_Invalid_Obs_L2C_Mie,       Num_Invalid_Obs_L2C_Ray)
+       Sat_Track, &
+       Num_Valid_Clear_Mie_Profiles, Num_Valid_Clear_Rayleigh_Prof, &
+       Num_Valid_Cloud_Mie_Profiles, Num_Valid_Cloud_Rayleigh_Prof, &
+       Num_Invalid_Clear_Mie_Profiles, Num_Invalid_Clear_Rayleigh_Prof, &
+       Num_Invalid_Cloud_Mie_Profiles, Num_Invalid_Cloud_Rayleigh_Prof, &
+       Num_Profiles_Surface_Mie, Num_Profiles_Surface_Ray, &
+       Num_Valid_Clear_Winds_L2B_Mie, Num_Valid_Clear_Winds_L2B_Ray, &
+       Num_Valid_Cloud_Winds_L2B_Mie, Num_Valid_Cloud_Winds_L2B_Ray, &
+       Num_Invalid_Clear_Winds_L2B_Mie, Num_Invalid_Clear_Winds_L2B_Ray, &
+       Num_Invalid_Cloud_Winds_L2B_Mie, Num_Invalid_Cloud_Winds_L2B_Ray, &
+       error_flag)
     !  #[
 
     ! Remark: the DSD structures are not yet filled inside this routine
@@ -734,509 +987,340 @@ contains
     ! on the L2B_Datastructure module, which in turn is dependent on this
     ! SPH module, and this cyclic dependency cannot be properly compiled.
 
-    TYPE(L2BC_SPH_type), pointer  :: L2B_SPH       ! filled on output
+    TYPE(L2BC_SPH_type), pointer  :: L2BC_SPH       ! filled on output
     character(len=*), intent(in)  :: SPH_Descriptor
-    integer(IntAus),  intent(in)  :: Num_BRC
+    integer(IntAus),  intent(in)  :: NumMeasurements
+    integer(IntAus),  intent(in)  :: NumMieGroups
+    integer(IntAus),  intent(in)  :: NumRayleighGroups
+    integer(IntAul),  intent(in)  :: NumMieWindResults
+    integer(IntAul),  intent(in)  :: NumRayleighWindResults
+    integer(IntAus),  intent(in)  :: NumMieProfiles
+    integer(IntAus),  intent(in)  :: NumRayleighProfiles
+    integer(IntAus),  intent(in)  :: NumAMDprofiles
     integer(IntAl),   intent(in)  :: Intersect_Start_Lat
     integer(IntAl),   intent(in)  :: Intersect_Start_Long
     integer(IntAl),   intent(in)  :: Intersect_Stop_Lat
     integer(IntAl),   intent(in)  :: Intersect_Stop_Long
     real(FAdoxy),     intent(in)  :: Sat_Track
-    integer(IntAuc),  intent(in)  :: M_Mie0
-    integer(IntAuc),  intent(in)  :: M_Rayleigh0
-    integer(IntAuc),  intent(in)  :: M_Meas0
-    integer(IntAus),  intent(in)  :: Num_Valid_Mie_Profiles
-    integer(IntAus),  intent(in)  :: Num_Valid_Rayleigh_Profiles
-    integer(IntAus),  intent(in)  :: Num_Clear_Mie_Profiles
-    integer(IntAus),  intent(in)  :: Num_Clear_Rayleigh_Profiles
-    integer(IntAus),  intent(in)  :: Num_Cloud_Mie_Profiles
-    integer(IntAus),  intent(in)  :: Num_Cloud_Rayleigh_Profiles
-    integer(IntAus),  intent(in)  :: Num_Mie_Prof_Warm_Pulses
-    integer(IntAus),  intent(in)  :: Num_Rayleigh_Prof_Warm_Pulses
+
+    integer(IntAus),  intent(in)  :: Num_Valid_Clear_Mie_Profiles
+    integer(IntAus),  intent(in)  :: Num_Valid_Clear_Rayleigh_Prof
+    integer(IntAus),  intent(in)  :: Num_Valid_Cloud_Mie_Profiles
+    integer(IntAus),  intent(in)  :: Num_Valid_Cloud_Rayleigh_Prof
+    integer(IntAus),  intent(in)  :: Num_Invalid_Clear_Mie_Profiles
+    integer(IntAus),  intent(in)  :: Num_Invalid_Clear_Rayleigh_Prof
+    integer(IntAus),  intent(in)  :: Num_Invalid_Cloud_Mie_Profiles
+    integer(IntAus),  intent(in)  :: Num_Invalid_Cloud_Rayleigh_Prof
     integer(IntAus),  intent(in)  :: Num_Profiles_Surface_Mie
     integer(IntAus),  intent(in)  :: Num_Profiles_Surface_Ray
-    integer(IntAus),  intent(in)  :: Num_Valid_Obs_Prof_L1B_Mie
-    integer(IntAus),  intent(in)  :: Num_Valid_Obs_Prof_L1B_Ray
-    integer(IntAus),  intent(in)  :: Num_Valid_Meas_Prof_L1B_Mie
-    integer(IntAus),  intent(in)  :: Num_Valid_Meas_Prof_L1B_Ray
-    integer(IntAus),  intent(in)  :: Num_Valid_Obs_Bins_L1B_Mie
-    integer(IntAus),  intent(in)  :: Num_Valid_Obs_Bins_L1B_Ray
-    integer(IntAus),  intent(in)  :: Num_Valid_Meas_Bins_L1B_Mie
-    integer(IntAus),  intent(in)  :: Num_Valid_Meas_Bins_L1B_Ray
-    integer(IntAus),  intent(in)  :: Num_Invalid_Meas_Prof_L1B_Mie
-    integer(IntAus),  intent(in)  :: Num_Invalid_Meas_Prof_L1B_Ray
-    integer(IntAus),  intent(in)  :: Num_Invalid_Meas_Prof_L2B_Mie
-    integer(IntAus),  intent(in)  :: Num_Invalid_Meas_Prof_L2B_Ray
-    integer(IntAus),  intent(in)  :: Num_Invalid_Meas_Bins_L1B_Mie
-    integer(IntAus),  intent(in)  :: Num_Invalid_Meas_Bins_L1B_Ray
-    integer(IntAus),  intent(in)  :: Num_Invalid_Meas_Bins_L2B_Mie
-    integer(IntAus),  intent(in)  :: Num_Invalid_Meas_Bins_L2B_Ray
-    integer(IntAus),  intent(in)  :: Num_Valid_Obs_L2B_Mie
-    integer(IntAus),  intent(in)  :: Num_Valid_Obs_L2B_Ray
-    integer,          intent(out) :: error_flag    ! result
-    ! L2C items
-    integer(IntAus), optional, intent(in) :: Num_Invalid_Obs_L2C_Mie
-    integer(IntAus), optional, intent(in) :: Num_Invalid_Obs_L2C_Ray
-    logical,         optional, intent(in) :: L2C_flag
+
+    integer(IntAul),  intent(in)  :: Num_Valid_Clear_Winds_L2B_Mie
+    integer(IntAul),  intent(in)  :: Num_Valid_Clear_Winds_L2B_Ray
+    integer(IntAul),  intent(in)  :: Num_Valid_Cloud_Winds_L2B_Mie
+    integer(IntAul),  intent(in)  :: Num_Valid_Cloud_Winds_L2B_Ray
+    integer(IntAul),  intent(in)  :: Num_Invalid_Clear_Winds_L2B_Mie
+    integer(IntAul),  intent(in)  :: Num_Invalid_Clear_Winds_L2B_Ray
+    integer(IntAul),  intent(in)  :: Num_Invalid_Cloud_Winds_L2B_Mie
+    integer(IntAul),  intent(in)  :: Num_Invalid_Cloud_Winds_L2B_Ray
+
+    integer,          intent(out) :: error_flag    ! output
 
     ! local variables
-    logical :: L2C_flag_local
-    integer(IntAus) :: MaxNumL2BMeasPossible
-    integer(IntAus) :: MaxNumL2BMieProfPossible
-    integer(IntAus) :: MaxNumL2BRayProfPossible
-    integer(IntAus) :: MaxNumL2BMieBinsPossible
-    integer(IntAus) :: MaxNumL2BRayBinsPossible
-    integer(IntAus) :: MaxNumL1BObsProfPossible
-    integer(IntAus) :: MaxNumL1BMeasPossible
-    integer(IntAus) :: MaxNumL1BObsBinsPossible
-    integer(IntAus) :: MaxNumL1BMeasBinsPossible
-    character(len=maxlen_IntAuc) :: txt_IntAuc
     character(len=maxlen_IntAus) :: txt_IntAus
+    character(len=maxlen_IntAul) :: txt_IntAul
     character(len=maxlen_FAdoxy) :: txt_FAdoxy
 
     ! init
     error_flag = no_error
 
-    MaxNumL2BMeasPossible    = Num_BRC*M_Meas0
-    MaxNumL2BMieProfPossible = Num_BRC*M_Mie0
-    MaxNumL2BRayProfPossible = Num_BRC*M_Rayleigh0
-    MaxNumL2BMieBinsPossible = Num_BRC*M_Mie0     *N_range_gates
-    MaxNumL2BRayBinsPossible = Num_BRC*M_Rayleigh0*N_range_gates
-
-    MaxNumL1BObsProfPossible  = Num_BRC
-    MaxNumL1BMeasPossible     = Num_BRC*M_Meas0
-    MaxNumL1BObsBinsPossible  = Num_BRC*N_range_gates
-    MaxNumL1BMeasBinsPossible = Num_BRC*M_Meas0*N_range_gates
-
-    ! interpret optional arugment(s)
-    L2C_flag_local=.false.
-    IF (present(L2C_flag)) L2C_flag_local=L2C_flag
-
-    IF (.not. associated(L2B_SPH)) THEN
-       print *,"ERROR in Fill_L2BC_SPH_items():"
-       print *,"The pointer to this L2B_SPH seems not associated !!"
+    IF (.not. associated(L2BC_SPH)) THEN
+       call logmsg(log_error,"ERROR in Fill_L2BC_SPH_items(): "//&
+            "The pointer to this L2BC_SPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
 
-    call  check_string_length(SPH_Descriptor,"Sph_Descriptor",&
-         maxlen_SPH_Descriptor,"Fill_L2BC_SPH_items") 
-    L2B_SPH%SPH_Descriptor = SPH_Descriptor
-
-    IF ( (Num_BRC .lt. 0) .or. (Num_BRC .gt. 9999)) THEN
-       call SetIntAus(Num_BRC,txt_IntAus,error_flag)
+    !  #[ SPH_Descriptor
+    call check_string_length(SPH_Descriptor,"Sph_Descriptor",&
+                             maxlen_SPH_Descriptor,"Fill_L2BC_SPH_items") 
+    L2BC_SPH%SPH_Descriptor = SPH_Descriptor
+    !  #]
+    !  #[ NumMeasurements
+    IF (NumMeasurements .lt. 0) THEN
+       call SetIntAus(NumMeasurements,txt_IntAus,error_flag)
        IF (error_flag .ne. no_error) return
        call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value for Num_BRC, are you sure this is correct? "//&
-            "Num_BRC = "//trim(txt_IntAus))
+            "unlikely value NumMeasurements = "//trim(txt_IntAus))
     END IF
-    call SetIntAus(Num_BRC,L2B_SPH%Num_BRC,error_flag)
+    call SetIntAus(NumMeasurements,L2BC_SPH%NumMeasurements,error_flag)
     IF (error_flag .ne. no_error) return
-
-    call SetIntAl(Intersect_Start_Lat,L2B_SPH%Intersect_Start_Lat,error_flag)
+    !  #]
+    !  #[ NumMieGroups
+    IF (NumMieGroups .lt. 0) THEN
+       call SetIntAus(NumMieGroups,txt_IntAus,error_flag)
+       IF (error_flag .ne. no_error) return
+       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
+            "unlikely value NumMieGroups = "//trim(txt_IntAus))
+    END IF
+    call SetIntAus(NumMieGroups,L2BC_SPH%NumMieGroups,error_flag)
     IF (error_flag .ne. no_error) return
-
-    call SetIntAl(Intersect_Start_Long,L2B_SPH%Intersect_Start_Long,error_flag)
+    !  #]
+    !  #[ NumRayleighGroups
+    IF (NumRayleighGroups .lt. 0) THEN
+       call SetIntAus(NumRayleighGroups,txt_IntAus,error_flag)
+       IF (error_flag .ne. no_error) return
+       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
+            "unlikely value NumRayleighGroups = "//trim(txt_IntAus))
+    END IF
+    call SetIntAus(NumRayleighGroups,L2BC_SPH%NumRayleighGroups,error_flag)
     IF (error_flag .ne. no_error) return
-
-    call SetIntAl(Intersect_Stop_Lat,L2B_SPH%Intersect_Stop_Lat,error_flag)
+    !  #]
+    !  #[ NumMieWindResults
+    IF (NumMieWindResults .lt. 0) THEN
+       call SetIntAul(NumMieWindResults,txt_IntAul,error_flag)
+       IF (error_flag .ne. no_error) return
+       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
+            "unlikely value NumMieWindResults = "//trim(txt_IntAus))
+    END IF
+    call SetIntAul(NumMieWindResults,L2BC_SPH%NumMieWindResults,error_flag)
     IF (error_flag .ne. no_error) return
-
-    call SetIntAl(Intersect_Stop_Long,L2B_SPH%Intersect_Stop_Long,error_flag)
+    !  #]
+    !  #[ NumRayleighWindResults
+    IF (NumRayleighWindResults .lt. 0) THEN
+       call SetIntAul(NumRayleighWindResults,txt_IntAul,error_flag)
+       IF (error_flag .ne. no_error) return
+       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
+            "unlikely value NumRayleighWindResults = "//trim(txt_IntAus))
+    END IF
+    call SetIntAul(NumRayleighWindResults,L2BC_SPH%NumRayleighWindResults,&
+                   error_flag)
     IF (error_flag .ne. no_error) return
-
+    !  #]
+    !  #[ NumMieProfiles
+    IF (NumMieProfiles .lt. 0) THEN
+       call SetIntAus(NumMieProfiles,txt_IntAus,error_flag)
+       IF (error_flag .ne. no_error) return
+       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
+            "unlikely value NumMieProfiles = "//trim(txt_IntAus))
+    END IF
+    call SetIntAus(NumMieProfiles,L2BC_SPH%NumMieProfiles,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ NumRayleighProfiles
+    IF (NumRayleighProfiles .lt. 0) THEN
+       call SetIntAus(NumRayleighProfiles,txt_IntAus,error_flag)
+       IF (error_flag .ne. no_error) return
+       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
+            "unlikely value NumRayleighProfiles = "//trim(txt_IntAus))
+    END IF
+    call SetIntAus(NumRayleighProfiles,L2BC_SPH%NumRayleighProfiles,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ NumAMDprofiles
+    IF (NumAMDprofiles .lt. 0) THEN
+       call SetIntAus(NumAMDprofiles,txt_IntAus,error_flag)
+       IF (error_flag .ne. no_error) return
+       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
+            "unlikely value NumAMDprofiles = "//trim(txt_IntAus))
+    END IF
+    call SetIntAus(NumAMDprofiles,L2BC_SPH%NumAMDprofiles,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Intersect_Start_Lat
+    call SetIntAl(Intersect_Start_Lat,L2BC_SPH%Intersect_Start_Lat,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Intersect_Start_Long
+    call SetIntAl(Intersect_Start_Long,L2BC_SPH%Intersect_Start_Long,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Intersect_Stop_Lat
+    call SetIntAl(Intersect_Stop_Lat,L2BC_SPH%Intersect_Stop_Lat,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Intersect_Stop_Long
+    call SetIntAl(Intersect_Stop_Long,L2BC_SPH%Intersect_Stop_Long,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Sat_Track
     IF (Sat_Track .lt. -360. .or. Sat_Track .gt. 360.) THEN
        call SetFAdoFull_or_Missing(Sat_Track,txt_FAdoxy,error_flag)
        IF (error_flag .ne. no_error) return
        call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
             "Sat_Track ="//trim(txt_FAdoxy),realacc_precision=12)
     END IF
-    call SetFAdo36(Sat_Track,L2B_SPH%Sat_Track,error_flag)
+    call SetFAdo36(Sat_Track,L2BC_SPH%Sat_Track,error_flag)
     IF (error_flag .ne. no_error) return
-
-    IF ( (M_Mie0 .lt. 0) .or. &
-         (M_Mie0 .gt. N_Obs_Max_Mie) ) THEN
-       call SetIntAuc(M_Mie0,txt_IntAuc,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value M_Mie0 = "//trim(txt_IntAuc))
-    END IF
-    call SetIntAuc(M_Mie0,L2B_SPH%M_Mie,error_flag)
+    !  #]
+    !  #[ Num_Valid_Clear_Mie_Profiles
+    call SetIntAus(Num_Valid_Clear_Mie_Profiles,&
+                   L2BC_SPH%Num_Valid_Clear_Mie_Profiles,error_flag)
     IF (error_flag .ne. no_error) return
-
-    IF ( (M_Rayleigh0 .lt. 0) .or. &
-         (M_Rayleigh0 .gt. N_Obs_Max_Rayleigh) ) THEN
-       call SetIntAuc(M_Rayleigh0,txt_IntAuc,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value M_Rayleigh0 = "//trim(txt_IntAuc))
-    END IF
-    call SetIntAuc(M_Rayleigh0,L2B_SPH%M_Rayleigh,error_flag)
+    !  #]
+    !  #[ Num_Valid_Clear_Rayleigh_Prof
+    call SetIntAus(Num_Valid_Clear_Rayleigh_Prof,&
+                   L2BC_SPH%Num_Valid_Clear_Rayleigh_Prof,error_flag)
     IF (error_flag .ne. no_error) return
-
-    IF ( (M_Meas0 .lt. 0) .or. &
-         (M_Meas0 .gt. N_Meas_Max) ) THEN
-       call SetIntAuc(M_Meas0,txt_IntAuc,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value M_Meas0 = "//trim(txt_IntAuc))
-    END IF
-    call SetIntAuc(M_Meas0,L2B_SPH%M_Meas,error_flag)
+    !  #]
+    !  #[ Num_Valid_Cloud_Mie_Profiles
+    call SetIntAus(Num_Valid_Cloud_Mie_Profiles,&
+                   L2BC_SPH%Num_Valid_Cloud_Mie_Profiles,error_flag)
     IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Valid_Mie_Profiles .lt. 0) .or. &
-         (Num_Valid_Mie_Profiles .gt. MaxNumL2BMieProfPossible) ) THEN
-       call SetIntAus(Num_Valid_Mie_Profiles,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Valid_Mie_Profiles = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Valid_Mie_Profiles,&
-                   L2B_SPH%Num_Valid_Mie_Profiles,error_flag)
+    !  #]
+    !  #[ Num_Valid_Cloud_Rayleigh_Prof
+    call SetIntAus(Num_Valid_Cloud_Rayleigh_Prof,&
+                   L2BC_SPH%Num_Valid_Cloud_Rayleigh_Prof,error_flag)
     IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Valid_Rayleigh_Profiles .lt. 0) .or. &
-         (Num_Valid_Rayleigh_Profiles .gt. MaxNumL2BRayProfPossible) ) THEN
-       call SetIntAus(Num_Valid_Rayleigh_Profiles,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Valid_Rayleigh_Profiles = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Valid_Rayleigh_Profiles,&
-                   L2B_SPH%Num_Valid_Rayleigh_Profiles,error_flag)
+    !  #]
+    !  #[ Num_Invalid_Clear_Mie_Profiles
+    call SetIntAus(Num_Invalid_Clear_Mie_Profiles,&
+                   L2BC_SPH%Num_Invalid_Clear_Mie_Profiles,error_flag)
     IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Clear_Mie_Profiles .lt. 0) .or. &
-         (Num_Clear_Mie_Profiles .gt. MaxNumL2BMieProfPossible) ) THEN
-       call SetIntAus(Num_Clear_Mie_Profiles,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Clear_Mie_Profiles = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Clear_Mie_Profiles,&
-                   L2B_SPH%Num_Clear_Mie_Profiles,error_flag)
+    !  #]
+    !  #[ Num_Invalid_Clear_Rayleigh_Prof
+    call SetIntAus(Num_Invalid_Clear_Rayleigh_Prof,&
+                   L2BC_SPH%Num_Invalid_Clear_Rayleigh_Prof,error_flag)
     IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Clear_Rayleigh_Profiles .lt. 0) .or. &
-         (Num_Clear_Rayleigh_Profiles .gt. MaxNumL2BRayProfPossible) ) THEN
-       call SetIntAus(Num_Clear_Rayleigh_Profiles,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Clear_Rayleigh_Profiles = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Clear_Rayleigh_Profiles,&
-                   L2B_SPH%Num_Clear_Rayleigh_Profiles,error_flag)
+    !  #]
+    !  #[ Num_Invalid_Cloud_Mie_Profiles
+    call SetIntAus(Num_Invalid_Cloud_Mie_Profiles,&
+                   L2BC_SPH%Num_Invalid_Cloud_Mie_Profiles,error_flag)
     IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Cloud_Mie_Profiles .lt. 0) .or. &
-         (Num_Cloud_Mie_Profiles .gt. MaxNumL2BMieProfPossible) ) THEN
-       call SetIntAus(Num_Cloud_Mie_Profiles,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Cloud_Mie_Profiles = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Cloud_Mie_Profiles,&
-                   L2B_SPH%Num_Cloud_Mie_Profiles,error_flag)
+    !  #]
+    !  #[ Num_Invalid_Cloud_Rayleigh_Prof
+    call SetIntAus(Num_Invalid_Cloud_Rayleigh_Prof,&
+                   L2BC_SPH%Num_Invalid_Cloud_Rayleigh_Prof,error_flag)
     IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Cloud_Rayleigh_Profiles .lt. 0) .or. &
-         (Num_Cloud_Rayleigh_Profiles .gt. MaxNumL2BRayProfPossible) ) THEN
-       call SetIntAus(Num_Cloud_Rayleigh_Profiles,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Cloud_Rayleigh_Profiles = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Cloud_Rayleigh_Profiles,&
-                   L2B_SPH%Num_Cloud_Rayleigh_Profiles,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Mie_Prof_Warm_Pulses .lt. 0) .or. &
-         (Num_Mie_Prof_Warm_Pulses .gt. MaxNumL2BMieProfPossible) ) THEN
-       call SetIntAus(Num_Mie_Prof_Warm_Pulses,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Mie_Prof_Warm_Pulses = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Mie_Prof_Warm_Pulses,&
-                   L2B_SPH%Num_Mie_Prof_Warm_Pulses,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Rayleigh_Prof_Warm_Pulses .lt. 0) .or. &
-         (Num_Rayleigh_Prof_Warm_Pulses .gt. MaxNumL2BRayProfPossible) ) THEN
-       call SetIntAus(Num_Rayleigh_Prof_Warm_Pulses,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Rayleigh_Prof_Warm_Pulses = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Rayleigh_Prof_Warm_Pulses,&
-                   L2B_SPH%Num_Rayleigh_Prof_Warm_Pulses,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Profiles_Surface_Mie .lt. 0) .or. &
-         (Num_Profiles_Surface_Mie .gt. MaxNumL2BMieProfPossible) ) THEN
-       call SetIntAus(Num_Profiles_Surface_Mie,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Profiles_Surface_Mie = "//trim(txt_IntAus))
-    END IF
+    !  #]
+    !  #[ Num_Profiles_Surface_Mie
     call SetIntAus(Num_Profiles_Surface_Mie,&
-                   L2B_SPH%Num_Profiles_Surface_Mie,error_flag)
+                   L2BC_SPH%Num_Profiles_Surface_Mie,error_flag)
     IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Profiles_Surface_Ray .lt. 0) .or. &
-         (Num_Profiles_Surface_Ray .gt. MaxNumL2BRayProfPossible) ) THEN
-       call SetIntAus(Num_Profiles_Surface_Ray,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Profiles_Surface_Ray = "//trim(txt_IntAus))
-    END IF
+    !  #]
+    !  #[ Num_Profiles_Surface_Ray
     call SetIntAus(Num_Profiles_Surface_Ray,&
-                   L2B_SPH%Num_Profiles_Surface_Ray,error_flag)
+                   L2BC_SPH%Num_Profiles_Surface_Ray,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Num_Valid_Clear_Winds_L2B_Mie
+    call SetIntAul(Num_Valid_Clear_Winds_L2B_Mie,&
+                   L2BC_SPH%Num_Valid_Clear_Winds_L2B_Mie,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Num_Valid_Clear_Winds_L2B_Ray
+    call SetIntAul(Num_Valid_Clear_Winds_L2B_Ray,&
+                   L2BC_SPH%Num_Valid_Clear_Winds_L2B_Ray,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Num_Valid_Cloud_Winds_L2B_Mie
+    call SetIntAul(Num_Valid_Cloud_Winds_L2B_Mie,&
+                   L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Mie,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Num_Valid_Cloud_Winds_L2B_Ray
+    call SetIntAul(Num_Valid_Cloud_Winds_L2B_Ray,&
+                   L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Ray,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Num_Invalid_Clear_Winds_L2B_Mie
+    call SetIntAul(Num_Invalid_Clear_Winds_L2B_Mie,&
+                   L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Mie,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Num_Invalid_Clear_Winds_L2B_Ray
+    call SetIntAul(Num_Invalid_Clear_Winds_L2B_Ray,&
+                   L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Ray,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Num_Invalid_Cloud_Winds_L2B_Mie
+    call SetIntAul(Num_Invalid_Cloud_Winds_L2B_Mie,&
+                   L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Mie,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Num_Invalid_Cloud_Winds_L2B_Ray
+    call SetIntAul(Num_Invalid_Cloud_Winds_L2B_Ray,&
+                   L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Ray,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+
+  end subroutine Fill_L2B_SPH_items
+    !  #]
+  subroutine Fill_L2C_SPH_items(L2BC_SPH, SPH_Descriptor, &
+       Num_Valid_Clear_Winds_L2C_Mie, Num_Valid_Clear_Winds_L2C_Ray, &
+       Num_Valid_Cloud_Winds_L2C_Mie, Num_Valid_Cloud_Winds_L2C_Ray, &
+       Num_Invalid_Clear_Winds_L2C_Mie, Num_Invalid_Clear_Winds_L2C_Ray, &
+       Num_Invalid_Cloud_Winds_L2C_Mie, Num_Invalid_Cloud_Winds_L2C_Ray, &
+       error_flag)
+    !  #[
+
+    ! Remark: the DSD structures are not yet filled inside this routine
+    ! To get the needed sizes the GetByteSize functions are used,
+    ! this is done in the WriteL2Bdata module.
+    ! If we would do it here, the SPH module would become dependant
+    ! on the L2B_Datastructure module, which in turn is dependent on this
+    ! SPH module, and this cyclic dependency cannot be properly compiled.
+
+    TYPE(L2BC_SPH_type), pointer  :: L2BC_SPH       ! filled on output
+    character(len=*), intent(in)  :: SPH_Descriptor          ! input
+    integer(IntAul),  intent(in)  :: Num_Valid_Clear_Winds_L2C_Mie
+    integer(IntAul),  intent(in)  :: Num_Valid_Clear_Winds_L2C_Ray
+    integer(IntAul),  intent(in)  :: Num_Valid_Cloud_Winds_L2C_Mie
+    integer(IntAul),  intent(in)  :: Num_Valid_Cloud_Winds_L2C_Ray
+    integer(IntAul),  intent(in)  :: Num_Invalid_Clear_Winds_L2C_Mie
+    integer(IntAul),  intent(in)  :: Num_Invalid_Clear_Winds_L2C_Ray
+    integer(IntAul),  intent(in)  :: Num_Invalid_Cloud_Winds_L2C_Mie
+    integer(IntAul),  intent(in)  :: Num_Invalid_Cloud_Winds_L2C_Ray
+
+    integer,          intent(out) :: error_flag    ! output
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. associated(L2BC_SPH)) THEN
+       call logmsg(log_error,"ERROR in Fill_L2BC_SPH_items(): "//&
+            "The pointer to this L2BC_SPH seems not associated !!")
+       error_flag = error_programming
+       return
+    END IF
+
+    call check_string_length(SPH_Descriptor,"Sph_Descriptor",&
+                             maxlen_SPH_Descriptor,"Fill_L2BC_SPH_items") 
+    L2BC_SPH%SPH_Descriptor = SPH_Descriptor
+
+
+    call SetIntAul(Num_Valid_Clear_Winds_L2C_Mie,&
+                   L2BC_SPH%Num_Valid_Clear_Winds_L2C_Mie,error_flag)
     IF (error_flag .ne. no_error) return
 
-    !
-
-    IF ( (Num_Valid_Obs_Prof_L1B_Mie .lt. 0) .or. &
-         (Num_Valid_Obs_Prof_L1B_Mie .gt. MaxNumL1BObsProfPossible) ) THEN
-       call SetIntAus(Num_Valid_Obs_Prof_L1B_Mie,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Valid_Obs_Prof_L1B_Mie = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Valid_Obs_Prof_L1B_Mie,&
-                   L2B_SPH%Num_Valid_Obs_Prof_L1B_Mie,error_flag)
+    call SetIntAul(Num_Valid_Clear_Winds_L2C_Ray,&
+                   L2BC_SPH%Num_Valid_Clear_Winds_L2C_Ray,error_flag)
     IF (error_flag .ne. no_error) return
 
-    IF ( (Num_Valid_Obs_Prof_L1B_Ray .lt. 0) .or. &
-         (Num_Valid_Obs_Prof_L1B_Ray .gt. MaxNumL1BObsProfPossible) ) THEN
-       call SetIntAus(Num_Valid_Obs_Prof_L1B_Ray,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Valid_Obs_Prof_L1B_Ray = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Valid_Obs_Prof_L1B_Ray,&
-                   L2B_SPH%Num_Valid_Obs_Prof_L1B_Ray,error_flag)
+    call SetIntAul(Num_Valid_Cloud_Winds_L2C_Mie,&
+                   L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Mie,error_flag)
     IF (error_flag .ne. no_error) return
 
-    IF ( (Num_Valid_Meas_Prof_L1B_Mie .lt. 0) .or. &
-         (Num_Valid_Meas_Prof_L1B_Mie .gt. MaxNumL1BMeasPossible) ) THEN
-       call SetIntAus(Num_Valid_Meas_Prof_L1B_Mie,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Valid_Meas_Prof_L1B_Mie = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Valid_Meas_Prof_L1B_Mie,&
-                   L2B_SPH%Num_Valid_Meas_Prof_L1B_Mie,error_flag)
+    call SetIntAul(Num_Valid_Cloud_Winds_L2C_Ray,&
+                   L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Ray,error_flag)
     IF (error_flag .ne. no_error) return
 
-    IF ( (Num_Valid_Meas_Prof_L1B_Ray .lt. 0) .or. &
-         (Num_Valid_Meas_Prof_L1B_Ray .gt. MaxNumL1BMeasPossible) ) THEN
-       call SetIntAus(Num_Valid_Meas_Prof_L1B_Ray,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Valid_Meas_Prof_L1B_Ray = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Valid_Meas_Prof_L1B_Ray,&
-                   L2B_SPH%Num_Valid_Meas_Prof_L1B_Ray,error_flag)
+    call SetIntAul(Num_Invalid_Clear_Winds_L2C_Mie,&
+                   L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Mie,error_flag)
     IF (error_flag .ne. no_error) return
 
-    !
-
-    IF ( (Num_Valid_Obs_Bins_L1B_Mie .lt. 0) .or. &
-         (Num_Valid_Obs_Bins_L1B_Mie .gt. MaxNumL1BObsBinsPossible) ) THEN
-       call SetIntAus(Num_Valid_Obs_Bins_L1B_Mie,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Valid_Obs_Bins_L1B_Mie = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Valid_Obs_Bins_L1B_Mie,&
-                   L2B_SPH%Num_Valid_Obs_Bins_L1B_Mie,error_flag)
+    call SetIntAul(Num_Invalid_Clear_Winds_L2C_Ray,&
+                   L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Ray,error_flag)
     IF (error_flag .ne. no_error) return
 
-    IF ( (Num_Valid_Obs_Bins_L1B_Ray .lt. 0) .or. &
-         (Num_Valid_Obs_Bins_L1B_Ray .gt. MaxNumL1BObsBinsPossible) ) THEN
-       call SetIntAus(Num_Valid_Obs_Bins_L1B_Ray,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Valid_Obs_Bins_L1B_Ray = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Valid_Obs_Bins_L1B_Ray,&
-                   L2B_SPH%Num_Valid_Obs_Bins_L1B_Ray,error_flag)
+    call SetIntAul(Num_Invalid_Cloud_Winds_L2C_Mie,&
+                   L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Mie,error_flag)
     IF (error_flag .ne. no_error) return
 
-    IF ( (Num_Valid_Meas_Bins_L1B_Mie .lt. 0) .or. &
-         (Num_Valid_Meas_Bins_L1B_Mie .gt. MaxNumL1BMeasBinsPossible) ) THEN
-       call SetIntAus(Num_Valid_Meas_Bins_L1B_Mie,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Valid_Meas_Bins_L1B_Mie = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Valid_Meas_Bins_L1B_Mie,&
-                   L2B_SPH%Num_Valid_Meas_Bins_L1B_Mie,error_flag)
+    call SetIntAul(Num_Invalid_Cloud_Winds_L2C_Ray,&
+                   L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Ray,error_flag)
     IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Valid_Meas_Bins_L1B_Ray .lt. 0) .or. &
-         (Num_Valid_Meas_Bins_L1B_Ray .gt. MaxNumL1BMeasBinsPossible) ) THEN
-       call SetIntAus(Num_Valid_Meas_Bins_L1B_Ray,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Valid_Meas_Bins_L1B_Ray = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Valid_Meas_Bins_L1B_Ray,&
-                   L2B_SPH%Num_Valid_Meas_Bins_L1B_Ray,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    !
-
-    IF ( (Num_Invalid_Meas_Prof_L1B_Mie .lt. 0) .or. &
-         (Num_Invalid_Meas_Prof_L1B_Mie .gt. MaxNumL1BMeasPossible) ) THEN
-       call SetIntAus(Num_Invalid_Meas_Prof_L1B_Mie,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Invalid_Meas_Prof_L1B_Mie = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Invalid_Meas_Prof_L1B_Mie,&
-                   L2B_SPH%Num_Invalid_Meas_Prof_L1B_Mie,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Invalid_Meas_Prof_L1B_Ray .lt. 0) .or. &
-         (Num_Invalid_Meas_Prof_L1B_Ray .gt. MaxNumL1BMeasPossible) ) THEN
-       call SetIntAus(Num_Invalid_Meas_Prof_L1B_Ray,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Invalid_Meas_Prof_L1B_Ray = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Invalid_Meas_Prof_L1B_Ray,&
-                   L2B_SPH%Num_Invalid_Meas_Prof_L1B_Ray,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Invalid_Meas_Prof_L2B_Mie .lt. 0) .or. &
-         (Num_Invalid_Meas_Prof_L2B_Mie .gt. MaxNumL2BMeasPossible) ) THEN
-       call SetIntAus(Num_Invalid_Meas_Prof_L2B_Mie,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Invalid_Meas_Prof_L2B_Mie = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Invalid_Meas_Prof_L2B_Mie,&
-                   L2B_SPH%Num_Invalid_Meas_Prof_L2B_Mie,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Invalid_Meas_Prof_L2B_Ray .lt. 0) .or. &
-         (Num_Invalid_Meas_Prof_L2B_Ray .gt. MaxNumL2BMeasPossible) ) THEN
-       call SetIntAus(Num_Invalid_Meas_Prof_L2B_Ray,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Invalid_Meas_Prof_L2B_Ray = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Invalid_Meas_Prof_L2B_Ray,&
-                   L2B_SPH%Num_Invalid_Meas_Prof_L2B_Ray,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    !
-
-    IF ( (Num_Invalid_Meas_Bins_L1B_Mie .lt. 0) .or. &
-         (Num_Invalid_Meas_Bins_L1B_Mie .gt. MaxNumL1BMeasBinsPossible) ) THEN
-       call SetIntAus(Num_Invalid_Meas_Bins_L1B_Mie,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Invalid_Meas_Bins_L1B_Mie = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Invalid_Meas_Bins_L1B_Mie,&
-                   L2B_SPH%Num_Invalid_Meas_Bins_L1B_Mie,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Invalid_Meas_Bins_L1B_Ray .lt. 0) .or. &
-         (Num_Invalid_Meas_Bins_L1B_Ray .gt. MaxNumL1BMeasBinsPossible) ) THEN
-       call SetIntAus(Num_Invalid_Meas_Bins_L1B_Ray,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Invalid_Meas_Bins_L1B_Ray = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Invalid_Meas_Bins_L1B_Ray,&
-                   L2B_SPH%Num_Invalid_Meas_Bins_L1B_Ray,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Invalid_Meas_Bins_L2B_Mie .lt. 0) .or. &
-         (Num_Invalid_Meas_Bins_L2B_Mie .gt. MaxNumL1BMeasBinsPossible) ) THEN
-       call SetIntAus(Num_Invalid_Meas_Bins_L2B_Mie,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Invalid_Meas_Bins_L2B_Mie = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Invalid_Meas_Bins_L2B_Mie,&
-                   L2B_SPH%Num_Invalid_Meas_Bins_L2B_Mie,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    IF ( (Num_Invalid_Meas_Bins_L2B_Ray .lt. 0) .or. &
-         (Num_Invalid_Meas_Bins_L2B_Ray .gt. MaxNumL1BMeasBinsPossible) ) THEN
-       call SetIntAus(Num_Invalid_Meas_Bins_L2B_Ray,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Invalid_Meas_Bins_L2B_Ray = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Invalid_Meas_Bins_L2B_Ray,&
-                   L2B_SPH%Num_Invalid_Meas_Bins_L2B_Ray,error_flag)
-    IF (error_flag .ne. no_error) return
-    
-    IF ( (Num_Valid_Obs_L2B_Mie .lt. 0) .or. &
-         (Num_Valid_Obs_L2B_Mie .gt. MaxNumL2BMieBinsPossible) ) THEN
-       call SetIntAus(Num_Valid_Obs_L2B_Mie,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Valid_Obs_L2B_Mie = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Valid_Obs_L2B_Mie,&
-         L2B_SPH%Num_Valid_Obs_L2B_Mie,error_flag)
-    IF (error_flag .ne. no_error) return
-    
-    IF ( (Num_Valid_Obs_L2B_Ray .lt. 0) .or. &
-         (Num_Valid_Obs_L2B_Ray .gt. MaxNumL2BRayBinsPossible) ) THEN
-       call SetIntAus(Num_Valid_Obs_L2B_Ray,txt_IntAus,error_flag)
-       IF (error_flag .ne. no_error) return
-       call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value Num_Valid_Obs_L2B_Ray = "//trim(txt_IntAus))
-    END IF
-    call SetIntAus(Num_Valid_Obs_L2B_Ray,&
-         L2B_SPH%Num_Valid_Obs_L2B_Ray,error_flag)
-    IF (error_flag .ne. no_error) return
-    
-    IF (L2C_flag_local) THEN
-
-       IF ( .not. present(Num_Invalid_Obs_L2C_Mie) .or. &
-            .not. present(Num_Invalid_Obs_L2C_Ray)       ) THEN
-          call logmsg(log_error,"ERROR in Fill_L2BC_SPH_items: "//&
-               "when filling the L2C_SPH the parameters "//&
-               "Num_Invalid_Obs_L2C_Mie and Num_Invalid_Obs_L2C_Ray "//&
-               "should both be present, but one of them is missing in "//&
-               "the call to Fill_L2BC_SPH_items()....")
-          error_flag = error_programming
-       END IF
-
-       IF ( (Num_Invalid_Obs_L2C_Mie .lt. 0) .or. &
-            (Num_Invalid_Obs_L2C_Mie .gt. MaxNumL2BMieBinsPossible) ) THEN
-          call SetIntAus(Num_Invalid_Obs_L2C_Mie,txt_IntAus,error_flag)
-          IF (error_flag .ne. no_error) return
-          call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-               "unlikely value Num_Invalid_Obs_L2C_Mie = "//trim(txt_IntAus))
-       END IF
-       call SetIntAus(Num_Invalid_Obs_L2C_Mie,&
-            L2B_SPH%Num_Invalid_Obs_L2C_Mie,error_flag)
-       IF (error_flag .ne. no_error) return
-
-       IF ( (Num_Invalid_Obs_L2C_Ray .lt. 0) .or. &
-            (Num_Invalid_Obs_L2C_Ray .gt. MaxNumL2BRayBinsPossible) ) THEN
-          call SetIntAus(Num_Invalid_Obs_L2C_Ray,txt_IntAus,error_flag)
-          IF (error_flag .ne. no_error) return
-          call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-               "unlikely value Num_Invalid_Obs_L2C_Ray = "//trim(txt_IntAus))
-       END IF
-       call SetIntAus(Num_Invalid_Obs_L2C_Ray,&
-            L2B_SPH%Num_Invalid_Obs_L2C_Ray,error_flag)
-       IF (error_flag .ne. no_error) return
-    
-    END IF
-    
-  end subroutine Fill_L2BC_SPH_items
+       
+  end subroutine Fill_L2C_SPH_items
     !  #]
   subroutine Copy_L2BC_SPH_to_xml_tree(L2BC_SPH, path_in, &
                                        xml_tree, error_flag, L2C_flag)
@@ -1258,6 +1342,7 @@ contains
     L2C_flag_local=.false.
     IF (present(L2C_flag)) L2C_flag_local=L2C_flag
 
+    ! init
     error_flag = no_error
 
     ! add the <Specific_Product_Header></Specific_Product_Header> tags
@@ -1274,33 +1359,61 @@ contains
     call xml_add_SPH_item(xml_tree, path_in, "Spare_1",newline,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_BRC",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_BRC),error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "NumMeasurements",&
+                    Remove_Plus_Sign(L2BC_SPH%NumMeasurements),error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "NumMieGroups",&
+                          Remove_Plus_Sign(L2BC_SPH%NumMieGroups),error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "NumRayleighGroups",&
+         Remove_Plus_Sign(L2BC_SPH%NumRayleighGroups),error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "NumMieWindResults",&
+         Remove_Plus_Sign(L2BC_SPH%NumMieWindResults),error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "NumRayleighWindResults",&
+         Remove_Plus_Sign(L2BC_SPH%NumRayleighWindResults),error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "NumMieProfiles",&
+         Remove_Plus_Sign(L2BC_SPH%NumMieProfiles),error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "NumRayleighProfiles",&
+         Remove_Plus_Sign(L2BC_SPH%NumRayleighProfiles),error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "NumAMDprofiles",&
+         Remove_Plus_Sign(L2BC_SPH%NumAMDprofiles),error_flag )
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "Intersect_Start_Lat",&
                           Remove_Plus_Sign(L2BC_SPH%Intersect_Start_Lat),&
-                          error_flag )
+                          error_flag, phys_unit='10-6DegN')
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "Intersect_Start_Long",&
                           Remove_Plus_Sign(L2BC_SPH%Intersect_Start_Long),&
-                          error_flag )
+                          error_flag, phys_unit='10-6DegE')
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "Intersect_Stop_Lat",&
                           Remove_Plus_Sign(L2BC_SPH%Intersect_Stop_Lat),&
-                          error_flag )
+                          error_flag, phys_unit='10-6DegN')
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "Intersect_Stop_Long",&
                           Remove_Plus_Sign(L2BC_SPH%Intersect_Stop_Long),&
-                          error_flag )
+                          error_flag, phys_unit='10-6DegE')
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "Sat_Track",&
                           Remove_Plus_Sign(L2BC_SPH%Sat_Track),&
-                          error_flag )
+                          error_flag, phys_unit='deg')
     IF (error_flag .ne. no_error) return
 
     ! Spare_2
@@ -1308,153 +1421,94 @@ contains
                           newline,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "M_Mie",&
-                          Remove_Plus_Sign(L2BC_SPH%M_Mie),&
-                          error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Clear_Mie_Profiles",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Valid_Clear_Mie_Profiles),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "M_Rayleigh",&
-                          Remove_Plus_Sign(L2BC_SPH%M_Rayleigh),&
-                          error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Clear_Rayleigh_Prof",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Valid_Clear_Rayleigh_Prof),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "M_Meas",&
-                          Remove_Plus_Sign(L2BC_SPH%M_Meas),&
-                          error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Cloud_Mie_Profiles",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Valid_Cloud_Mie_Profiles),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Mie_Profiles",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Valid_Mie_Profiles),&
-                          error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Cloud_Rayleigh_Prof",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Valid_Cloud_Rayleigh_Prof),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Rayleigh_Profiles",&
-                      Remove_Plus_Sign(L2BC_SPH%Num_Valid_Rayleigh_Profiles),&
-                      error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Clear_Mie_Profiles",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Clear_Mie_Profiles),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Clear_Mie_Profiles",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Clear_Mie_Profiles),&
-                          error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Clear_Rayleigh_Prof",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Clear_Rayleigh_Prof),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Clear_Rayleigh_Profiles",&
-                       Remove_Plus_Sign(L2BC_SPH%Num_Clear_Rayleigh_Profiles),&
-                       error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Cloud_Mie_Profiles",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Cloud_Mie_Profiles),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Cloud_Mie_Profiles",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Cloud_Mie_Profiles),&
-                          error_flag )
-    IF (error_flag .ne. no_error) return
-
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Cloud_Rayleigh_Profiles",&
-                       Remove_Plus_Sign(L2BC_SPH%Num_Cloud_Rayleigh_Profiles),&
-                       error_flag )
-    IF (error_flag .ne. no_error) return
-
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Mie_Prof_Warm_Pulses",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Mie_Prof_Warm_Pulses),&
-                          error_flag )
-    IF (error_flag .ne. no_error) return
-
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Rayleigh_Prof_Warm_Pulses",&
-                     Remove_Plus_Sign(L2BC_SPH%Num_Rayleigh_Prof_Warm_Pulses),&
-                     error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Cloud_Rayleigh_Prof",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Cloud_Rayleigh_Prof),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "Num_Profiles_Surface_Mie",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Profiles_Surface_Mie),&
-                          error_flag )
+         Remove_Plus_Sign(L2BC_SPH%Num_Profiles_Surface_Mie),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "Num_Profiles_Surface_Ray",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Profiles_Surface_Ray),&
-                          error_flag )
+         Remove_Plus_Sign(L2BC_SPH%Num_Profiles_Surface_Ray),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    !
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Obs_Prof_L1B_Mie",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Valid_Obs_Prof_L1B_Mie),&
-                          error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Clear_Winds_L2B_Mie",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Valid_Clear_Winds_L2B_Mie),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Obs_Prof_L1B_Ray",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Valid_Obs_Prof_L1B_Ray),&
-                          error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Clear_Winds_L2B_Ray",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Valid_Clear_Winds_L2B_Ray),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Meas_Prof_L1B_Mie",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Valid_Meas_Prof_L1B_Mie),&
-                          error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Cloud_Winds_L2B_Mie",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Mie),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Meas_Prof_L1B_Ray",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Valid_Meas_Prof_L1B_Ray),&
-                          error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Cloud_Winds_L2B_Ray",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Ray),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    !
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Obs_Bins_L1B_Mie",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Valid_Obs_Bins_L1B_Mie),&
-                          error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Clear_Winds_L2B_Mie",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Mie),&
+         error_flag )
+    IF (error_flag .ne. no_error) return
+    
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Clear_Winds_L2B_Ray",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Ray),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Obs_Bins_L1B_Ray",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Valid_Obs_Bins_L1B_Ray),&
-                          error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Cloud_Winds_L2B_Mie",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Mie),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Meas_Bins_L1B_Mie",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Valid_Meas_Bins_L1B_Mie),&
-                          error_flag )
-    IF (error_flag .ne. no_error) return
-
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Meas_Bins_L1B_Ray",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Valid_Meas_Bins_L1B_Ray),&
-                          error_flag )
-    IF (error_flag .ne. no_error) return
-
-    !
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Meas_Prof_L1B_Mie",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Mie),&
-                          error_flag )
-    IF (error_flag .ne. no_error) return
-
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Meas_Prof_L1B_Ray",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Ray),&
-                          error_flag )
-    IF (error_flag .ne. no_error) return
-
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Meas_Prof_L2B_Mie",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Mie),&
-                          error_flag )
-    IF (error_flag .ne. no_error) return
-
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Meas_Prof_L2B_Ray",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Ray),&
-                          error_flag )
-    IF (error_flag .ne. no_error) return
-
-    !
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Meas_Bins_L1B_Mie",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Mie),&
-                          error_flag )
-    IF (error_flag .ne. no_error) return
-
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Meas_Bins_L1B_Ray",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Ray),&
-                          error_flag )
-    IF (error_flag .ne. no_error) return
-
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Meas_Bins_L2B_Mie",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Mie),&
-                          error_flag )
-    IF (error_flag .ne. no_error) return
-
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Meas_Bins_L2B_Ray",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Ray),&
-                          error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Cloud_Winds_L2B_Ray",&
+         Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Ray),&
+         error_flag )
     IF (error_flag .ne. no_error) return
 
     ! Spare_3
@@ -1462,30 +1516,61 @@ contains
                           newline,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Obs_L2B_Mie",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Valid_Obs_L2B_Mie),error_flag )
-    IF (error_flag .ne. no_error) return
-       
-    call xml_add_SPH_item(xml_tree, path_in, "Num_Valid_Obs_L2B_Ray",&
-                          Remove_Plus_Sign(L2BC_SPH%Num_Valid_Obs_L2B_Ray),error_flag )
-    IF (error_flag .ne. no_error) return
-       
     IF (L2C_flag_local) THEN
-       call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Obs_L2C_Mie",&
-                             Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Obs_L2C_Mie),&
-                             error_flag )
-       IF (error_flag .ne. no_error) return
-       
-       call xml_add_SPH_item(xml_tree, path_in, "Num_Invalid_Obs_L2C_Ray",&
-                             Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Obs_L2C_Ray),&
-                             error_flag )
-       IF (error_flag .ne. no_error) return
-       
-    END IF
 
-    ! Spare_4
-    call xml_add_SPH_item(xml_tree, path_in, "Spare_4",newline,error_flag)
-    IF (error_flag .ne. no_error) return
+       call xml_add_SPH_item(xml_tree, path_in, &
+            "Num_Valid_Clear_Winds_L2C_Mie",&
+            Remove_Plus_Sign(L2BC_SPH%Num_Valid_Clear_Winds_L2C_Mie),&
+            error_flag )
+       IF (error_flag .ne. no_error) return
+       
+       call xml_add_SPH_item(xml_tree, path_in, &
+            "Num_Valid_Clear_Winds_L2C_Ray",&
+            Remove_Plus_Sign(L2BC_SPH%Num_Valid_Clear_Winds_L2C_Ray),&
+            error_flag )
+       IF (error_flag .ne. no_error) return
+       
+       call xml_add_SPH_item(xml_tree, path_in, &
+            "Num_Valid_Cloud_Winds_L2C_Mie",&
+            Remove_Plus_Sign(L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Mie),&
+            error_flag )
+       IF (error_flag .ne. no_error) return
+       
+       call xml_add_SPH_item(xml_tree, path_in, &
+            "Num_Valid_Cloud_Winds_L2C_Ray",&
+            Remove_Plus_Sign(L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Ray),&
+            error_flag )
+       IF (error_flag .ne. no_error) return
+       
+       call xml_add_SPH_item(xml_tree, path_in, &
+            "Num_Invalid_Clear_Winds_L2C_Mie",&
+            Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Mie),&
+            error_flag )
+       IF (error_flag .ne. no_error) return
+       
+       call xml_add_SPH_item(xml_tree, path_in, &
+            "Num_Invalid_Clear_Winds_L2C_Ray",&
+            Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Ray),&
+            error_flag )
+       IF (error_flag .ne. no_error) return
+       
+       call xml_add_SPH_item(xml_tree, path_in, &
+            "Num_Invalid_Cloud_Winds_L2C_Mie",&
+            Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Mie),&
+            error_flag )
+       IF (error_flag .ne. no_error) return
+       
+       call xml_add_SPH_item(xml_tree, path_in, &
+            "Num_Invalid_Cloud_Winds_L2C_Ray",&
+            Remove_Plus_Sign(L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Ray),&
+            error_flag )
+       IF (error_flag .ne. no_error) return
+              
+       ! Spare_4
+       call xml_add_SPH_item(xml_tree, path_in, "Spare_4",newline,error_flag)
+       IF (error_flag .ne. no_error) return
+
+    END IF
 
     ! add the <List_of_DSDs></List_of_DSDs> tags
     path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name
@@ -1501,79 +1586,140 @@ contains
     call xml_tree_add_and_set_attribute(xml_tree,path_dsd,"count",&
                                         trim(dsd_count_string),&
                                         error_flag)
+    IF (error_flag .ne. no_error) return
+
     which_DSD = 0
 
     which_DSD = which_DSD + 1
-    call Add_DSD_to_xml_SPH(xml_tree, path_in,L2BC_SPH%Geolocation_DSD, which_DSD, &
-                            error_flag)
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L2BC_SPH%Meas_Map_DSD, &
+                            which_DSD, error_flag)
     IF (error_flag .ne. no_error) return
 
     which_DSD = which_DSD + 1
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%PCD_DSD, which_DSD, error_flag)
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L2BC_SPH%Mie_Grouping_DSD, &
+                            which_DSD, error_flag)
     IF (error_flag .ne. no_error) return
 
     which_DSD = which_DSD + 1
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Mie_DSD, which_DSD, error_flag)
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L2BC_SPH%Rayleigh_Grouping_DSD, &
+                            which_DSD, error_flag)
     IF (error_flag .ne. no_error) return
 
     which_DSD = which_DSD + 1
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Rayleigh_DSD, which_DSD, &
-                            error_flag)
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L2BC_SPH%Mie_Geolocation_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,&
+                            L2BC_SPH%Rayleigh_Geolocation_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%AMD_PCD_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Meas_PCD_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Mie_Wind_PCD_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Rayleigh_Wind_PCD_DSD,&
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Mie_Wind_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Rayleigh_Wind_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Mie_Profile_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Rayleigh_Profile_DSD, &
+                            which_DSD, error_flag)
     IF (error_flag .ne. no_error) return
 
     IF (L2C_flag_local) THEN
        which_DSD = which_DSD + 1
-       call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Assim_PCD_DSD, which_DSD, &
-                               error_flag)
+       call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Mie_Assim_PCD_DSD, &
+                               which_DSD, error_flag)
        IF (error_flag .ne. no_error) return
 
        which_DSD = which_DSD + 1
-       call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Mie_VecWind_DSD, which_DSD, &
-                               error_flag)
+       call Add_DSD_to_xml_SPH(xml_tree, path_in, &
+                               L2BC_SPH%Rayleigh_Assim_PCD_DSD, &
+                               which_DSD, error_flag)
        IF (error_flag .ne. no_error) return
 
        which_DSD = which_DSD + 1
-       call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Rayleigh_VecWind_DSD, &
+       call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Mie_VecWind_DSD, &
+                               which_DSD, error_flag)
+       IF (error_flag .ne. no_error) return
+
+       which_DSD = which_DSD + 1
+       call Add_DSD_to_xml_SPH(xml_tree,path_in,L2BC_SPH%Rayleigh_VecWind_DSD, &
                                which_DSD, error_flag)
        IF (error_flag .ne. no_error) return
     END IF
 
     which_DSD = which_DSD + 1
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%L1B_DSD, which_DSD, error_flag)
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%L1B_DSD, &
+                            which_DSD, error_flag)
     IF (error_flag .ne. no_error) return
 
     which_DSD = which_DSD + 1
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Met_DSD, which_DSD, error_flag)
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%Met_DSD, &
+                            which_DSD, error_flag)
     IF (error_flag .ne. no_error) return
 
     which_DSD = which_DSD + 1
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%RBC_DSD, which_DSD, error_flag)
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%RBC_DSD, &
+                            which_DSD, error_flag)
     IF (error_flag .ne. no_error) return
 
     which_DSD = which_DSD + 1
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%CLM_DSD, which_DSD, error_flag)
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%CLM_DSD, &
+                            which_DSD, error_flag)
     IF (error_flag .ne. no_error) return
 
     which_DSD = which_DSD + 1
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%CAL_DSD, which_DSD, error_flag)
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%CAL_DSD, &
+                            which_DSD, error_flag)
     IF (error_flag .ne. no_error) return
 
     which_DSD = which_DSD + 1
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%L2B_Param_DSD, which_DSD, &
-                            error_flag)
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%L2B_Param_DSD, &
+                            which_DSD, error_flag)
     IF (error_flag .ne. no_error) return
 
     ! TODO: consistency_DSDs(L2BC_SPH,L2C_flag_local)
 
     IF (L2C_flag_local) THEN
        which_DSD = which_DSD + 1
-       call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%L2B_DSD, which_DSD, &
-                               error_flag)
+       call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%L2B_DSD, &
+                               which_DSD, error_flag)
        IF (error_flag .ne. no_error) return
 
        which_DSD = which_DSD + 1
-       call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%L2C_Param_DSD, which_DSD, &
-                               error_flag)
+       call Add_DSD_to_xml_SPH(xml_tree, path_in, L2BC_SPH%L2C_Param_DSD, &
+                               which_DSD, error_flag)
        IF (error_flag .ne. no_error) return
     END IF
 
@@ -1594,6 +1740,7 @@ contains
     character(len=max_str_len) :: path
     character(len=max_str_len) :: text
     character(len=max_str_len) :: attr_value
+    character(len=10)          :: expected_unit
     character(len=2)           :: expected_dsd_count
     integer                    :: AllocStatus, which_DSD
     logical                    :: L2C_flag_local
@@ -1606,15 +1753,15 @@ contains
     IF (present(L2C_flag)) L2C_flag_local=L2C_flag
 
     IF (.not. associated(L2BC_SPH)) THEN
-       print *,"ERROR in Get_L2BC_SPH_from_xml_tree():"
-       print *,"the pointer L2BC_SPH seems not associated !!!"
+       call logmsg(log_error,"ERROR in Get_L2BC_SPH_from_xml_tree(): "//&
+            "the pointer L2BC_SPH seems not associated !!!")
        error_flag = error_programming
        return
     END IF
 
     IF (.not. associated(xml_tree)) THEN
-       print *,"ERROR in Get_L2BC_SPH_from_xml_tree():"
-       print *,"the pointer xml_tree seems not associated !!!"
+       call logmsg(log_error,"ERROR in Get_L2BC_SPH_from_xml_tree(): "//&
+            "the pointer xml_tree seems not associated !!!")
        error_flag = error_programming
        return
     END IF
@@ -1623,7 +1770,7 @@ contains
     ! copying the L2BC_SPH XML elements
     !----------------------------------
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/Sph_Descriptor"
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/Sph_Descriptor"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     L2BC_SPH%SPH_Descriptor = &
@@ -1631,22 +1778,90 @@ contains
                                "Get_L2BC_SPH_from_xml_tree")
 
     ! Spare_1: no need to read this one
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/Num_BRC"
+    !  #[ NumMeasurements
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/NumMeasurements"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_BRC = &
+    L2BC_SPH%NumMeasurements = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+    !  #]
+    !  #[ NumMieGroups
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/NumMieGroups"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L2BC_SPH%NumMieGroups = &
+         check_length_xml_item(text,path,maxlen_IntAus,&
+                               "Get_L2BC_SPH_from_xml_tree")
+    !  #]
+    !  #[ NumRayleighGroups
+    path = trim(path_in)//"/"//ee_vh_name//"/"//&
+         ee_sph_name//"/NumRayleighGroups"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L2BC_SPH%NumRayleighGroups = &
+         check_length_xml_item(text,path,maxlen_IntAus,&
+                               "Get_L2BC_SPH_from_xml_tree")
+    !  #]
+    !  #[ NumMieWindResults
+    path = trim(path_in)//"/"//ee_vh_name//"/"//&
+         ee_sph_name//"/NumMieWindResults"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L2BC_SPH%NumMieWindResults = &
+         check_length_xml_item(text,path,maxlen_IntAul,&
+                               "Get_L2BC_SPH_from_xml_tree")
+    !  #]
+    !  #[ NumRayleighWindResults
+    path = trim(path_in)//"/"//ee_vh_name//"/"//&
+         ee_sph_name//"/NumRayleighWindResults"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L2BC_SPH%NumRayleighWindResults = &
+         check_length_xml_item(text,path,maxlen_IntAul,&
+                               "Get_L2BC_SPH_from_xml_tree")
+    !  #]
+    !  #[ NumMieProfiles
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/NumMieProfiles"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L2BC_SPH%NumMieProfiles = &
+         check_length_xml_item(text,path,maxlen_IntAus,&
+                               "Get_L2BC_SPH_from_xml_tree")
+    !  #]
+    !  #[ NumRayleighProfiles
+    path = trim(path_in)//"/"//ee_vh_name//"/"//&
+         ee_sph_name//"/NumRayleighProfiles"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L2BC_SPH%NumRayleighProfiles = &
+         check_length_xml_item(text,path,maxlen_IntAus,&
+                               "Get_L2BC_SPH_from_xml_tree")
+    !  #]
+    !  #[ NumAMDprofiles
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/NumAMDprofiles"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L2BC_SPH%NumAMDprofiles = &
+         check_length_xml_item(text,path,maxlen_IntAus,&
+                               "Get_L2BC_SPH_from_xml_tree")
+    !  #]
+    !  #[ Intersect_Start_Lat
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Intersect_Start_Lat"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     L2BC_SPH%Intersect_Start_Lat = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L2BC_SPH_from_xml_tree")
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+    ! check the unit
+    expected_unit = '10-6DegN'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Intersect_Start_Long
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Intersect_Start_Long"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
@@ -1654,7 +1869,14 @@ contains
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L2BC_SPH_from_xml_tree")
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+    ! check the unit
+    expected_unit = '10-6DegE'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Intersect_Stop_Lat
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Intersect_Stop_Lat"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
@@ -1662,7 +1884,14 @@ contains
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L2BC_SPH_from_xml_tree")
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+    ! check the unit
+    expected_unit = '10-6DegN'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Intersect_Stop_Long
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Intersect_Stop_Long"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
@@ -1670,7 +1899,14 @@ contains
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L2BC_SPH_from_xml_tree")
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+    ! check the unit
+    expected_unit = '10-6DegE'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ Sat_Track
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Sat_Track"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
@@ -1678,282 +1914,261 @@ contains
          check_length_xml_item(text,path,maxlen_FAdo36,&
                                "Get_L2BC_SPH_from_xml_tree")
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/M_Mie"
+    ! check the unit
+    expected_unit = 'deg'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    ! Spare_2: no need to read this one
+    !  #[ Num_Valid_Clear_Mie_Profiles
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Valid_Clear_Mie_Profiles"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%M_Mie = &
-         check_length_xml_item(text,path,maxlen_IntAuc,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/M_Meas"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%M_Meas = &
-         check_length_xml_item(text,path,maxlen_IntAuc,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/M_Rayleigh"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%M_Rayleigh = &
-         check_length_xml_item(text,path,maxlen_IntAuc,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Valid_Mie_Profiles"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Valid_Mie_Profiles = &
+    L2BC_SPH%Num_Valid_Clear_Mie_Profiles = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Valid_Rayleigh_Profiles"
+    !  #]
+    !  #[ Num_Valid_Clear_Rayleigh_Prof
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Valid_Clear_Rayleigh_Prof"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Valid_Rayleigh_Profiles = &
+    L2BC_SPH%Num_Valid_Clear_Rayleigh_Prof = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Clear_Mie_Profiles"
+    !  #]
+    !  #[ Num_Valid_Cloud_Mie_Profiles
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Valid_Cloud_Mie_Profiles"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Clear_Mie_Profiles = &
+    L2BC_SPH%Num_Valid_Cloud_Mie_Profiles = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Clear_Rayleigh_Profiles"
+    !  #]
+    !  #[ Num_Valid_Cloud_Rayleigh_Prof
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Valid_Cloud_Rayleigh_Prof"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Clear_Rayleigh_Profiles = &
+    L2BC_SPH%Num_Valid_Cloud_Rayleigh_Prof = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Cloud_Mie_Profiles"
+    !  #]
+    !  #[ Num_Invalid_Clear_Mie_Profiles
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Invalid_Clear_Mie_Profiles"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Cloud_Mie_Profiles = &
+    L2BC_SPH%Num_Invalid_Clear_Mie_Profiles = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Cloud_Rayleigh_Profiles"
+    !  #]
+    !  #[ Num_Invalid_Clear_Rayleigh_Prof
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Invalid_Clear_Rayleigh_Prof"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Cloud_Rayleigh_Profiles = &
+    L2BC_SPH%Num_Invalid_Clear_Rayleigh_Prof = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Mie_Prof_Warm_Pulses"
+    !  #]
+    !  #[ Num_Invalid_Cloud_Mie_Profiles
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Invalid_Cloud_Mie_Profiles"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Mie_Prof_Warm_Pulses = &
+    L2BC_SPH%Num_Invalid_Cloud_Mie_Profiles = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Rayleigh_Prof_Warm_Pulses"
+    !  #]
+    !  #[ Num_Invalid_Cloud_Rayleigh_Prof
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Invalid_Cloud_Rayleigh_Prof"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Rayleigh_Prof_Warm_Pulses = &
+    L2BC_SPH%Num_Invalid_Cloud_Rayleigh_Prof = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+    !  #]
+    !  #[ Num_Profiles_Surface_Mie
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Num_Profiles_Surface_Mie"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     L2BC_SPH%Num_Profiles_Surface_Mie = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+    !  #]
+    !  #[ Num_Profiles_Surface_Ray
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Num_Profiles_Surface_Ray"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     L2BC_SPH%Num_Profiles_Surface_Ray = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Valid_Obs_Prof_L1B_Mie"
+    !  #]
+    !  #[ Num_Valid_Clear_Winds_L2B_Mie
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Valid_Clear_Winds_L2B_Mie"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Valid_Obs_Prof_L1B_Mie = &
+    L2BC_SPH%Num_Valid_Clear_Winds_L2B_Mie = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Valid_Obs_Prof_L1B_Ray"
+    !  #]
+    !  #[ Num_Valid_Clear_Winds_L2B_Ray
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Valid_Clear_Winds_L2B_Ray"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Valid_Obs_Prof_L1B_Ray = &
+    L2BC_SPH%Num_Valid_Clear_Winds_L2B_Ray = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Valid_Meas_Prof_L1B_Mie"
+    !  #]
+    !  #[ Num_Valid_Cloud_Winds_L2B_Mie
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Valid_Cloud_Winds_L2B_Mie"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Valid_Meas_Prof_L1B_Mie = &
+    L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Mie = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Valid_Meas_Prof_L1B_Ray"
+    !  #]
+    !  #[ Num_Valid_Cloud_Winds_L2B_Ray
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Valid_Cloud_Winds_L2B_Ray"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Valid_Meas_Prof_L1B_Ray = &
+    L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Ray = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Valid_Obs_Bins_L1B_Mie"
+    !  #]
+    !  #[ Num_Invalid_Clear_Winds_L2B_Mie
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Invalid_Clear_Winds_L2B_Mie"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Valid_Obs_Bins_L1B_Mie = &
+    L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Mie = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Valid_Obs_Bins_L1B_Ray"
+    !  #]
+    !  #[ Num_Invalid_Clear_Winds_L2B_Ray
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Invalid_Clear_Winds_L2B_Ray"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Valid_Obs_Bins_L1B_Ray = &
+    L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Ray = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Valid_Meas_Bins_L1B_Mie"
+    !  #]
+    !  #[ Num_Invalid_Cloud_Winds_L2B_Mie
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Invalid_Cloud_Winds_L2B_Mie"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Valid_Meas_Bins_L1B_Mie = &
+    L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Mie = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Valid_Meas_Bins_L1B_Ray"
+    !  #]
+    !  #[ Num_Invalid_Cloud_Winds_L2B_Ray
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Invalid_Cloud_Winds_L2B_Ray"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Valid_Meas_Bins_L1B_Ray = &
+    L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Ray = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Invalid_Meas_Prof_L1B_Mie"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Mie = &
-         check_length_xml_item(text,path,maxlen_IntAus,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Invalid_Meas_Prof_L1B_Ray"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Ray = &
-         check_length_xml_item(text,path,maxlen_IntAus,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Invalid_Meas_Prof_L2B_Mie"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Mie = &
-         check_length_xml_item(text,path,maxlen_IntAus,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Invalid_Meas_Prof_L2B_Ray"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Ray = &
-         check_length_xml_item(text,path,maxlen_IntAus,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Invalid_Meas_Bins_L1B_Mie"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Mie = &
-         check_length_xml_item(text,path,maxlen_IntAus,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Invalid_Meas_Bins_L1B_Ray"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Ray = &
-         check_length_xml_item(text,path,maxlen_IntAus,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Invalid_Meas_Bins_L2B_Mie"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Mie= &
-         check_length_xml_item(text,path,maxlen_IntAus,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Invalid_Meas_Bins_L2B_Ray"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Ray = &
-         check_length_xml_item(text,path,maxlen_IntAus,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
+    !  #]
     ! Spare_3: no need to read this one
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Valid_Obs_L2B_Mie"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Valid_Obs_L2B_Mie = &
-         check_length_xml_item(text,path,maxlen_IntAus,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Valid_Obs_L2B_Ray"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L2BC_SPH%Num_Valid_Obs_L2B_Ray = &
-         check_length_xml_item(text,path,maxlen_IntAus,&
-                               "Get_L2BC_SPH_from_xml_tree")
-
     IF (L2C_flag_local) THEN
-       path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-            "/Num_Invalid_Obs_L2C_Mie"
+       !  #[ Num_Valid_Clear_Winds_L2C_Mie
+       path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/Num_Valid_Clear_Winds_L2C_Mie"
        call xml_node_get_string(xml_tree,path,text,error_flag)
        IF (error_flag .ne. no_error) return
-       L2BC_SPH%Num_Invalid_Obs_L2C_Mie = &
+       L2BC_SPH%Num_Valid_Clear_Winds_L2C_Mie = &
             check_length_xml_item(text,path,maxlen_IntAus,&
                                   "Get_L2BC_SPH_from_xml_tree")
-
-       path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-            "/Num_Invalid_Obs_L2C_Ray"
+       !  #]
+       !  #[ Num_Valid_Clear_Winds_L2C_Ray
+       path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/Num_Valid_Clear_Winds_L2C_Ray"
        call xml_node_get_string(xml_tree,path,text,error_flag)
        IF (error_flag .ne. no_error) return
-       L2BC_SPH%Num_Invalid_Obs_L2C_Ray = &
+       L2BC_SPH%Num_Valid_Clear_Winds_L2C_Ray = &
             check_length_xml_item(text,path,maxlen_IntAus,&
                                   "Get_L2BC_SPH_from_xml_tree")
-
+       !  #]
+       !  #[ Num_Valid_Cloud_Winds_L2C_Mie
+       path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/Num_Valid_Cloud_Winds_L2C_Mie"
+       call xml_node_get_string(xml_tree,path,text,error_flag)
+       IF (error_flag .ne. no_error) return
+       L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Mie = &
+            check_length_xml_item(text,path,maxlen_IntAus,&
+                                  "Get_L2BC_SPH_from_xml_tree")
+       !  #]
+       !  #[ Num_Valid_Cloud_Winds_L2C_Ray
+       path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/Num_Valid_Cloud_Winds_L2C_Ray"
+       call xml_node_get_string(xml_tree,path,text,error_flag)
+       IF (error_flag .ne. no_error) return
+       L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Ray = &
+            check_length_xml_item(text,path,maxlen_IntAus,&
+                                  "Get_L2BC_SPH_from_xml_tree")
+       !  #]
+       !  #[ Num_Invalid_Clear_Winds_L2C_Mie
+       path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/Num_Invalid_Clear_Winds_L2C_Mie"
+       call xml_node_get_string(xml_tree,path,text,error_flag)
+       IF (error_flag .ne. no_error) return
+       L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Mie = &
+            check_length_xml_item(text,path,maxlen_IntAus,&
+                                  "Get_L2BC_SPH_from_xml_tree")
+       !  #]
+       !  #[ Num_Invalid_Clear_Winds_L2C_Ray
+       path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/Num_Invalid_Clear_Winds_L2C_Ray"
+       call xml_node_get_string(xml_tree,path,text,error_flag)
+       IF (error_flag .ne. no_error) return
+       L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Ray = &
+            check_length_xml_item(text,path,maxlen_IntAus,&
+                                  "Get_L2BC_SPH_from_xml_tree")
+       !  #]
+       !  #[ Num_Invalid_Cloud_Winds_L2C_Mie
+       path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/Num_Invalid_Cloud_Winds_L2C_Mie"
+       call xml_node_get_string(xml_tree,path,text,error_flag)
+       IF (error_flag .ne. no_error) return
+       L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Mie = &
+            check_length_xml_item(text,path,maxlen_IntAus,&
+                                  "Get_L2BC_SPH_from_xml_tree")
+       !  #]
+       !  #[ Num_Invalid_Cloud_Winds_L2C_Ray
+       path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+            "/Num_Invalid_Cloud_Winds_L2C_Ray"
+       call xml_node_get_string(xml_tree,path,text,error_flag)
+       IF (error_flag .ne. no_error) return
+       L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Ray = &
+            check_length_xml_item(text,path,maxlen_IntAus,&
+                                  "Get_L2BC_SPH_from_xml_tree")
+       !  #]
        ! Spare_4: no need to read this one
     END IF
 
+    !  #[ List_of_Dsds
     path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/List_of_Dsds"
     call xml_tree_read_string_attribute(xml_tree,path,"count",attr_value,&
                                         error_flag)
     IF (error_flag .ne. no_error) return
-    
+    !  #]
+
     IF (L2C_flag_local) THEN
        expected_dsd_count = Num_DSD_string_L2C
     ELSE
@@ -1969,111 +2184,310 @@ contains
     end if
 
     which_DSD = 0
-    !  #[ DSD 1 Geolocation_DSD
-
+    !  #[ DSD 1 Meas_Map_DSD
     which_DSD = which_DSD + 1
-    IF (.not.associated(L2BC_SPH%Geolocation_DSD)) THEN
-       allocate(L2BC_SPH%Geolocation_DSD,STAT=AllocStatus)
+    IF (.not.associated(L2BC_SPH%Meas_Map_DSD)) THEN
+       allocate(L2BC_SPH%Meas_Map_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           error_flag = error_allocate
           return
        END IF
 
-       call Init_DSD(L2BC_SPH%Geolocation_DSD,error_flag)
+       call Init_DSD(L2BC_SPH%Meas_Map_DSD,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L2BC_SPH%Geolocation_DSD,which_DSD,&
-                               L2B_DS_Name_Geolocation_ADS,&
-                               L2B_DS_Type_Geolocation_ADS,error_flag)
+                               L2BC_SPH%Meas_Map_DSD,which_DSD,&
+                               L2B_DS_Name_Meas_Map_ADS,&
+                               L2B_DS_Type_Meas_Map_ADS,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 2 Mie_Grouping_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L2BC_SPH%Mie_Grouping_DSD)) THEN
+       allocate(L2BC_SPH%Mie_Grouping_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L2BC_SPH%Mie_Grouping_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L2BC_SPH%Mie_Grouping_DSD,which_DSD,&
+                               L2B_DS_Name_Mie_Grouping_ADS,&
+                               L2B_DS_Type_Mie_Grouping_ADS,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 3 Rayleigh_Grouping_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L2BC_SPH%Rayleigh_Grouping_DSD)) THEN
+       allocate(L2BC_SPH%Rayleigh_Grouping_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L2BC_SPH%Rayleigh_Grouping_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L2BC_SPH%Rayleigh_Grouping_DSD,which_DSD,&
+                               L2B_DS_Name_Rayl_Grouping_ADS,&
+                               L2B_DS_Type_Rayl_Grouping_ADS,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 4 Mie_Geolocation_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L2BC_SPH%Mie_Geolocation_DSD)) THEN
+       allocate(L2BC_SPH%Mie_Geolocation_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L2BC_SPH%Mie_Geolocation_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L2BC_SPH%Mie_Geolocation_DSD,which_DSD,&
+                               L2B_DS_Name_Mie_Geoloc_ADS,&
+                               L2B_DS_Type_Mie_Geoloc_ADS,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 5 Geolocation_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L2BC_SPH%Rayleigh_Geolocation_DSD)) THEN
+       allocate(L2BC_SPH%Rayleigh_Geolocation_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L2BC_SPH%Rayleigh_Geolocation_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L2BC_SPH%Rayleigh_Geolocation_DSD,which_DSD,&
+                               L2B_DS_Name_Rayl_Geoloc_ADS,&
+                               L2B_DS_Type_Rayl_Geoloc_ADS,error_flag)
     IF (error_flag .ne. no_error) return
 
     !  #]
-    !  #[ DSD 2 PCD_DSD
+    !  #[ DSD 6 AMD_PCD_DSD
     which_DSD = which_DSD + 1
-    IF (.not.associated(L2BC_SPH%PCD_DSD)) THEN
-       allocate(L2BC_SPH%PCD_DSD,STAT=AllocStatus)
+    IF (.not.associated(L2BC_SPH%AMD_PCD_DSD)) THEN
+       allocate(L2BC_SPH%AMD_PCD_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           error_flag = error_allocate
           return
        END IF
 
-       call Init_DSD(L2BC_SPH%PCD_DSD,error_flag)
+       call Init_DSD(L2BC_SPH%AMD_PCD_DSD,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L2BC_SPH%PCD_DSD,which_DSD,&
-                               L2B_DS_Name_PCD_ADS, &
-                               L2B_DS_Type_PCD_ADS, error_flag)
+                               L2BC_SPH%AMD_PCD_DSD,which_DSD,&
+                               L2B_DS_Name_AMD_PCD_ADS, &
+                               L2B_DS_Type_AMD_PCD_ADS, error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 3 Mie_DSD
+    !  #[ DSD 7 Meas_PCD_DSD
     which_DSD = which_DSD + 1
-    IF (.not.associated(L2BC_SPH%Mie_DSD)) THEN
-       allocate(L2BC_SPH%Mie_DSD,STAT=AllocStatus)
+    IF (.not.associated(L2BC_SPH%Meas_PCD_DSD)) THEN
+       allocate(L2BC_SPH%Meas_PCD_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           error_flag = error_allocate
           return
        END IF
 
-       call Init_DSD(L2BC_SPH%Mie_DSD,error_flag)
+       call Init_DSD(L2BC_SPH%Meas_PCD_DSD,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L2BC_SPH%Mie_DSD,which_DSD,&
-                               L2B_DS_Name_Mie_MDS,&
-                               L2B_DS_Type_Mie_MDS, error_flag)
+                               L2BC_SPH%Meas_PCD_DSD,which_DSD,&
+                               L2B_DS_Name_Meas_PCD_ADS, &
+                               L2B_DS_Type_Meas_PCD_ADS, error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 4 Rayleigh_DSD
+    !  #[ DSD 8 Mie_Wind_PCD_DSD
     which_DSD = which_DSD + 1
-    IF (.not.associated(L2BC_SPH%Rayleigh_DSD)) THEN
-       allocate(L2BC_SPH%Rayleigh_DSD,STAT=AllocStatus)
+    IF (.not.associated(L2BC_SPH%Mie_Wind_PCD_DSD)) THEN
+       allocate(L2BC_SPH%Mie_Wind_PCD_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           error_flag = error_allocate
           return
        END IF
 
-       call Init_DSD(L2BC_SPH%Rayleigh_DSD,error_flag)
+       call Init_DSD(L2BC_SPH%Mie_Wind_PCD_DSD,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L2BC_SPH%Rayleigh_DSD,which_DSD,&
-                               L2B_DS_Name_Rayleigh_MDS, &
-                               L2B_DS_Type_Rayleigh_MDS, error_flag)
+                               L2BC_SPH%Mie_Wind_PCD_DSD,which_DSD,&
+                               L2B_DS_Name_Mie_Wind_PCD_ADS, &
+                               L2B_DS_Type_Mie_Wind_PCD_ADS, error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 9 Rayleigh_Wind_PCD_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L2BC_SPH%Rayleigh_Wind_PCD_DSD)) THEN
+       allocate(L2BC_SPH%Rayleigh_Wind_PCD_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L2BC_SPH%Rayleigh_Wind_PCD_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L2BC_SPH%Rayleigh_Wind_PCD_DSD,which_DSD,&
+                               L2B_DS_Name_Rayl_Wind_PCD_ADS, &
+                               L2B_DS_Type_Rayl_Wind_PCD_ADS, error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 10 Mie_Wind_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L2BC_SPH%Mie_Wind_DSD)) THEN
+       allocate(L2BC_SPH%Mie_Wind_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L2BC_SPH%Mie_Wind_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L2BC_SPH%Mie_Wind_DSD,which_DSD,&
+                               L2B_DS_Name_Mie_Wind_MDS,&
+                               L2B_DS_Type_Mie_Wind_MDS, error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 11 Rayleigh_Wind_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L2BC_SPH%Rayleigh_Wind_DSD)) THEN
+       allocate(L2BC_SPH%Rayleigh_Wind_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L2BC_SPH%Rayleigh_Wind_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L2BC_SPH%Rayleigh_Wind_DSD,which_DSD,&
+                               L2B_DS_Name_Rayl_Wind_MDS, &
+                               L2B_DS_Type_Rayl_Wind_MDS, error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 12 Mie_Profile_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L2BC_SPH%Mie_Profile_DSD)) THEN
+       allocate(L2BC_SPH%Mie_Profile_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L2BC_SPH%Mie_Profile_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L2BC_SPH%Mie_Profile_DSD,which_DSD,&
+                               L2B_DS_Name_Mie_Profile_MDS,&
+                               L2B_DS_Type_Mie_Profile_MDS, error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 13 Rayleigh_Profile_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L2BC_SPH%Rayleigh_Profile_DSD)) THEN
+       allocate(L2BC_SPH%Rayleigh_Profile_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L2BC_SPH%Rayleigh_Profile_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L2BC_SPH%Rayleigh_Profile_DSD,which_DSD,&
+                               L2B_DS_Name_Rayl_Profile_MDS, &
+                               L2B_DS_Type_Rayl_Profile_MDS, error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
 
     IF (L2C_flag_local) THEN
-       !  #[ DSD 5 Assim_PCD_DSD
+       !  #[ DSD 14 Mie_Assim_PCD_DSD
        which_DSD = which_DSD + 1
-       IF (.not.associated(L2BC_SPH%Assim_PCD_DSD)) THEN
-          allocate(L2BC_SPH%Assim_PCD_DSD,STAT=AllocStatus)
+       IF (.not.associated(L2BC_SPH%Mie_Assim_PCD_DSD)) THEN
+          allocate(L2BC_SPH%Mie_Assim_PCD_DSD,STAT=AllocStatus)
           IF (AllocStatus .ne. 0) THEN
              error_flag = error_allocate
              return
           END IF
        
-          call Init_DSD(L2BC_SPH%Assim_PCD_DSD,error_flag)
+          call Init_DSD(L2BC_SPH%Mie_Assim_PCD_DSD,error_flag)
           IF (error_flag .ne. no_error) return
        END IF
        
        ! get the DSD from the xml_tree structure
        call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                                  L2BC_SPH%Assim_PCD_DSD,which_DSD,&
-                                  L2C_DS_Name_AssimPCD_ADS,&
-                                  L2C_DS_Type_AssimPCD_ADS,error_flag)
+                                  L2BC_SPH%Mie_Assim_PCD_DSD,which_DSD,&
+                                  L2C_DS_Name_Mie_AssimPCD_ADS,&
+                                  L2C_DS_Type_Mie_AssimPCD_ADS,error_flag)
        IF (error_flag .ne. no_error) return
        !  #]
-       !  #[ DSD 6 Mie_VecWind_DSD
+       !  #[ DSD 15 Rayleigh_Assim_PCD_DSD
+       which_DSD = which_DSD + 1
+       IF (.not.associated(L2BC_SPH%Rayleigh_Assim_PCD_DSD)) THEN
+          allocate(L2BC_SPH%Rayleigh_Assim_PCD_DSD,STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             error_flag = error_allocate
+             return
+          END IF
+       
+          call Init_DSD(L2BC_SPH%Rayleigh_Assim_PCD_DSD,error_flag)
+          IF (error_flag .ne. no_error) return
+       END IF
+       
+       ! get the DSD from the xml_tree structure
+       call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                                  L2BC_SPH%Rayleigh_Assim_PCD_DSD,which_DSD,&
+                                  L2C_DS_Name_Rayl_AssimPCD_ADS,&
+                                  L2C_DS_Type_Rayl_AssimPCD_ADS,error_flag)
+       IF (error_flag .ne. no_error) return
+       !  #]
+       !  #[ DSD 16 Mie_VecWind_DSD
        which_DSD = which_DSD + 1
        IF (.not.associated(L2BC_SPH%Mie_VecWind_DSD)) THEN
           allocate(L2BC_SPH%Mie_VecWind_DSD,STAT=AllocStatus)
@@ -2093,7 +2507,7 @@ contains
                                  L2C_DS_Type_MieVec_MDS, error_flag)
        IF (error_flag .ne. no_error) return
        !  #]
-       !  #[ DSD 7 Rayleigh_VecWind_DSD
+       !  #[ DSD 17 Rayleigh_VecWind_DSD
        which_DSD = which_DSD + 1
        IF (.not.associated(L2BC_SPH%Rayleigh_VecWind_DSD)) THEN
           allocate(L2BC_SPH%Rayleigh_VecWind_DSD,STAT=AllocStatus)
@@ -2116,7 +2530,7 @@ contains
        !  #]
     END IF
 
-    !  #[ DSD  5 or  8 L1B_DSD
+    !  #[ DSD 14 or 18 L1B_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L2BC_SPH%L1B_DSD)) THEN
        allocate(L2BC_SPH%L1B_DSD,STAT=AllocStatus)
@@ -2136,7 +2550,7 @@ contains
                                L2B_DS_Type_L1B_Product, error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD  6 or  9 Met_DSD
+    !  #[ DSD 15 or 19 Met_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L2BC_SPH%Met_DSD)) THEN
        allocate(L2BC_SPH%Met_DSD,STAT=AllocStatus)
@@ -2152,11 +2566,11 @@ contains
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L2BC_SPH%Met_DSD,which_DSD,&
-                               L2B_DS_Name_Met_MDS,&
-                               L2B_DS_Type_Met_MDS, error_flag)
+                               L2B_DS_Name_Aux_Met_MDS,&
+                               L2B_DS_Type_Aux_Met_MDS, error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD  7 or 10 RBC_DSD
+    !  #[ DSD 16 or 20 RBC_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L2BC_SPH%RBC_DSD)) THEN
        allocate(L2BC_SPH%RBC_DSD,STAT=AllocStatus)
@@ -2172,11 +2586,11 @@ contains
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L2BC_SPH%RBC_DSD,which_DSD,&
-                               L2B_DS_Name_RBC_Product, &
-                               L2B_DS_Type_RBC_Product, error_flag)
+                               L2B_DS_Name_Aux_RBC_Product, &
+                               L2B_DS_Type_Aux_RBC_Product, error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD  8 or 11 CLM_DSD
+    !  #[ DSD 17 or 21 CLM_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L2BC_SPH%CLM_DSD)) THEN
        allocate(L2BC_SPH%CLM_DSD,STAT=AllocStatus)
@@ -2192,11 +2606,11 @@ contains
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L2BC_SPH%CLM_DSD,which_DSD,&
-                               L2B_DS_Name_CLM_Product, &
-                               L2B_DS_Type_CLM_Product, error_flag)
+                               L2B_DS_Name_Aux_CLM_Product, &
+                               L2B_DS_Type_Aux_CLM_Product, error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD  9 or 12 CLM_DSD
+    !  #[ DSD 18 or 22 CLM_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L2BC_SPH%CAL_DSD)) THEN
        allocate(L2BC_SPH%CAL_DSD,STAT=AllocStatus)
@@ -2212,11 +2626,11 @@ contains
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
                                L2BC_SPH%CAL_DSD,which_DSD,&
-                               L2B_DS_Name_CAL_Product, &
-                               L2B_DS_Type_CAL_Product, error_flag)
+                               L2B_DS_Name_Aux_CAL_Product, &
+                               L2B_DS_Type_Aux_CAL_Product, error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
-    !  #[ DSD 10 or 13 L2B_Param_DSD
+    !  #[ DSD 19 or 23 L2B_Param_DSD
     which_DSD = which_DSD + 1
     IF (.not.associated(L2BC_SPH%L2B_Param_DSD)) THEN
        allocate(L2BC_SPH%L2B_Param_DSD,STAT=AllocStatus)
@@ -2238,7 +2652,7 @@ contains
     !  #]
 
     IF (L2C_flag_local) THEN
-       !  #[ DSD 14 L2B_DSD
+       !  #[ DSD 24 L2B_DSD
        which_DSD = which_DSD + 1
        IF (.not.associated(L2BC_SPH%L2B_DSD)) THEN
           allocate(L2BC_SPH%L2B_DSD,STAT=AllocStatus)
@@ -2257,7 +2671,7 @@ contains
                                   L2C_DS_Type_L2B_Product, error_flag)
        IF (error_flag .ne. no_error) return
        !  #]
-       !  #[ DSD 15 L2C_Param_DSD
+       !  #[ DSD 25 L2C_Param_DSD
        which_DSD = which_DSD + 1
        IF (.not.associated(L2BC_SPH%L2C_Param_DSD)) THEN
           allocate(L2BC_SPH%L2C_Param_DSD,STAT=AllocStatus)
@@ -2285,16 +2699,15 @@ contains
   subroutine Write_L2BC_SPH_to_KVT(L2BC_SPH, fileunit, error_flag, L2C_flag)
     !  #[
     ! Writes the L2B/L2C Specific Product Header (KVT values).
-    ! 28-11-2005   P. Poli  Original code. From TN2.1 v1.2 dated 06-09-2005
 
-    TYPE(L2BC_SPH_type), pointer   :: L2BC_SPH
-    integer,             intent(in)  :: fileunit
-    integer,             intent(out) :: error_flag
-    logical, optional,   intent(in)  :: L2C_flag
+    TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH   ! input
+    integer,             intent(in)  :: fileunit   ! input
+    integer,             intent(out) :: error_flag ! output
+    logical, optional,   intent(in)  :: L2C_flag   ! optional input
 
     ! local variables
-    character(len=64) :: varname
-    character(len=64) :: value
+    character(len=64) :: var_name
+    character(len=64) :: var_value
     character(len=64) :: phys_unit
     integer           :: max_value_length,begpos,endpos
     integer(IntAl)    :: size_SPH_calc
@@ -2310,8 +2723,8 @@ contains
 
     error_flag = no_error
     IF (.not. associated(L2BC_SPH)) THEN
-       print *,"ERROR in Write_L2BC_SPH_to_KVT():"
-       print *,"The pointer to this SPH seems not associated !!"
+       call logmsg(log_error,"ERROR in Write_L2BC_SPH_to_KVT(): "//&
+            "The pointer to this SPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -2319,345 +2732,424 @@ contains
     ! save start position
     inquire(unit=fileunit,nextrec=begpos)
 
-       !  #[ SPH_Descriptor 
-       varname="Sph_Descriptor"
-       value=L2BC_SPH%SPH_Descriptor
-       max_value_length=maxlen_SPH_Descriptor
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
-                             use_quotes=.true.)
+    !  #[ SPH_Descriptor 
+    var_name="SPH_DESCRIPTOR"
+    var_value=L2BC_SPH%SPH_Descriptor
+    max_value_length=maxlen_SPH_Descriptor
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag,&
+                          use_quotes=.true.)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Spare_1
+    ! Spare_1: this is a spare value without content
+    max_value_length = 40
+    call write_spare_kvt_string(fileunit,max_value_length,error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ NumMeasurements
+    var_name="NUMMEASUREMENTS"
+    var_value=L2BC_SPH%NumMeasurements
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ NumMieGroups
+    var_name="NUMMIEGROUPS"
+    var_value=L2BC_SPH%NumMieGroups
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ NumRayleighGroups
+    var_name="NUMRAYLEIGHGROUPS"
+    var_value=L2BC_SPH%NumRayleighGroups
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ NumMieWindResults
+    var_name="NUMMIEWINDRESULTS"
+    var_value=L2BC_SPH%NumMieWindResults
+    max_value_length=maxlen_IntAul
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ NumRayleighWindResults
+    var_name="NUMRAYLEIGHWINDRESULTS"
+    var_value=L2BC_SPH%NumRayleighWindResults
+    max_value_length=maxlen_IntAul
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ NumMieProfiles
+    var_name="NUMMIEPROFILES"
+    var_value=L2BC_SPH%NumMieProfiles
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ NumRayleighProfiles
+    var_name="NUMRAYLEIGHPROFILES"
+    var_value=L2BC_SPH%NumRayleighProfiles
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ NumAMDprofiles
+    var_name="NUMAMDPROFILES"
+    var_value=L2BC_SPH%NumAMDprofiles
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Intersect_Start_Lat
+    var_name="INTERSECT_START_LAT"
+    var_value=L2BC_SPH%Intersect_Start_Lat
+    max_value_length=maxlen_IntAl  ! =11
+    phys_unit="10-6DegN"
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag, &
+                          phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Intersect_Start_Long
+    var_name="INTERSECT_START_LONG"
+    var_value=L2BC_SPH%Intersect_Start_Long
+    max_value_length=maxlen_IntAl  ! =11
+    phys_unit="10-6DegE"
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag, &
+                          phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Intersect_Stop_Lat
+    var_name="INTERSECT_STOP_LAT"
+    var_value=L2BC_SPH%Intersect_Stop_Lat
+    max_value_length=maxlen_IntAl  ! =11
+    phys_unit="10-6DegN"
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag, &
+                          phys_unit=phys_unit )
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Intersect_Stop_Long
+    var_name="INTERSECT_STOP_LONG"
+    var_value=L2BC_SPH%Intersect_Stop_Long
+    max_value_length=maxlen_IntAl  ! =11
+    phys_unit="10-6DegE"
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag, &
+                          phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Sat_Track
+    var_name="SAT_TRACK"
+    var_value=L2BC_SPH%Sat_Track
+    max_value_length=maxlen_FAdo36  ! =11
+    phys_unit="deg"
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag, &
+                          phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Spare_2: 
+    ! Spare_2: this is a spare value without content
+    max_value_length = 40
+    call write_spare_kvt_string(fileunit,max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Valid_Clear_Mie_Profiles
+    var_name="NUM_VALID_CLEAR_MIE_PROFILES"
+    var_value=L2BC_SPH%Num_Valid_Clear_Mie_Profiles
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Valid_Clear_Rayleigh_Prof
+    var_name="NUM_VALID_CLEAR_RAYLEIGH_PROF"
+    var_value=L2BC_SPH%Num_Valid_Clear_Rayleigh_Prof
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Valid_Cloud_Mie_Profiles
+    var_name="NUM_VALID_CLOUD_MIE_PROFILES"
+    var_value=L2BC_SPH%Num_Valid_Cloud_Mie_Profiles
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Valid_Cloud_Rayleigh_Prof
+    var_name="NUM_VALID_CLOUD_RAYLEIGH_PROF"
+    var_value=L2BC_SPH%Num_Valid_Cloud_Rayleigh_Prof
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Invalid_Clear_Mie_Profiles
+    var_name="NUM_INVALID_CLEAR_MIE_PROFILES"
+    var_value=L2BC_SPH%Num_Invalid_Clear_Mie_Profiles
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Invalid_Clear_Rayleigh_Prof
+    var_name="NUM_INVALID_CLEAR_RAYLEIGH_PROF"
+    var_value=L2BC_SPH%Num_Invalid_Clear_Rayleigh_Prof
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Invalid_Cloud_Mie_Profiles
+    var_name="NUM_INVALID_CLOUD_MIE_PROFILES"
+    var_value=L2BC_SPH%Num_Invalid_Cloud_Mie_Profiles
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Invalid_Cloud_Rayleigh_Prof
+    var_name="NUM_INVALID_CLOUD_RAYLEIGH_PROF"
+    var_value=L2BC_SPH%Num_Invalid_Cloud_Rayleigh_Prof
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Profiles_Surface_Mie
+    var_name="NUM_PROFILES_SURFACE_MIE"
+    var_value=L2BC_SPH%Num_Profiles_Surface_Mie
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Profiles_Surface_Ray
+    var_name="NUM_PROFILES_SURFACE_RAY"
+    var_value=L2BC_SPH%Num_Profiles_Surface_Ray
+    max_value_length=maxlen_IntAus
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Valid_Clear_Winds_L2B_Mie
+    var_name="NUM_VALID_CLEAR_WINDS_L2B_MIE"
+    var_value=L2BC_SPH%Num_Valid_Clear_Winds_L2B_Mie
+    max_value_length=maxlen_IntAul
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Valid_Clear_Winds_L2B_Ray
+    var_name="NUM_VALID_CLEAR_WINDS_L2B_RAY"
+    var_value=L2BC_SPH%Num_Valid_Clear_Winds_L2B_Ray
+    max_value_length=maxlen_IntAul
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Valid_Cloud_Winds_L2B_Mie
+    var_name="NUM_VALID_CLOUD_WINDS_L2B_MIE"
+    var_value=L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Mie
+    max_value_length=maxlen_IntAul
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Valid_Cloud_Winds_L2B_Ray
+    var_name="NUM_VALID_CLOUD_WINDS_L2B_RAY"
+    var_value=L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Ray
+    max_value_length=maxlen_IntAul
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Invalid_Clear_Winds_L2B_Mie
+    var_name="NUM_INVALID_CLEAR_WINDS_L2B_MIE"
+    var_value=L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Mie
+    max_value_length=maxlen_IntAul
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Invalid_Clear_Winds_L2B_Ray
+    var_name="NUM_INVALID_CLEAR_WINDS_L2B_RAY"
+    var_value=L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Ray
+    max_value_length=maxlen_IntAul
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Invalid_Cloud_Winds_L2B_Mie
+    var_name="NUM_INVALID_CLOUD_WINDS_L2B_MIE"
+    var_value=L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Mie
+    max_value_length=maxlen_IntAul
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Invalid_Cloud_Winds_L2B_Ray
+    var_name="NUM_INVALID_CLOUD_WINDS_L2B_RAY"
+    var_value=L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Ray
+    max_value_length=maxlen_IntAul
+    call write_kvt_string(fileunit,var_name,var_value,&
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Spare_3
+    ! Spare_3: this is a spare value without content
+    max_value_length = 40
+    call write_spare_kvt_string(fileunit,max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    IF (L2C_flag_local) THEN
+       !  #[ Num_Valid_Clear_Winds_L2C_Mie
+       var_name="NUM_VALID_CLEAR_WINDS_L2C_MIE"
+       var_value=L2BC_SPH%Num_Valid_Clear_Winds_L2C_Mie
+       max_value_length=maxlen_IntAul
+       call write_kvt_string(fileunit,var_name,var_value,&
+                             max_value_length,error_flag)
        IF (error_flag .ne. no_error) goto 998
        !  #]
-       !  #[ Spare_1
-       ! Spare_1: this is a spare value without content
-       max_value_length = 40
-       call write_spare_kvt_string(fileunit,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) return
-       !  #]
-       !  #[ Num_BRC
-       varname="Num_BRC"
-       value=L2BC_SPH%Num_BRC
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+       !  #[ Num_Valid_Clear_Winds_L2C_Ray
+       var_name="NUM_VALID_CLEAR_WINDS_L2C_RAY"
+       var_value=L2BC_SPH%Num_Valid_Clear_Winds_L2C_Ray
+       max_value_length=maxlen_IntAul
+       call write_kvt_string(fileunit,var_name,var_value,&
+                             max_value_length,error_flag)
        IF (error_flag .ne. no_error) goto 998
        !  #]
-       !  #[ Intersect_Start_Lat
-       varname="Intersect_Start_Lat"
-       value=L2BC_SPH%Intersect_Start_Lat
-       max_value_length=maxlen_IntAl  ! =11
-       phys_unit="10-6DegN"
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag, &
-                             phys_unit=phys_unit)
+       !  #[ Num_Valid_Cloud_Winds_L2C_Mie
+       var_name="NUM_VALID_CLOUD_WINDS_L2C_MIE"
+       var_value=L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Mie
+       max_value_length=maxlen_IntAul
+       call write_kvt_string(fileunit,var_name,var_value,&
+                             max_value_length,error_flag)
        IF (error_flag .ne. no_error) goto 998
        !  #]
-       !  #[ Intersect_Start_Long
-       varname="Intersect_Start_Long"
-       value=L2BC_SPH%Intersect_Start_Long
-       max_value_length=maxlen_IntAl  ! =11
-       phys_unit="10-6DegE"
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag, &
-       phys_unit=phys_unit)
+       !  #[ Num_Valid_Cloud_Winds_L2C_Ray
+       var_name="NUM_VALID_CLOUD_WINDS_L2C_RAY"
+       var_value=L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Ray
+       max_value_length=maxlen_IntAul
+       call write_kvt_string(fileunit,var_name,var_value,&
+                             max_value_length,error_flag)
        IF (error_flag .ne. no_error) goto 998
        !  #]
-       !  #[ Intersect_Stop_Lat
-       varname="Intersect_Stop_Lat"
-       value=L2BC_SPH%Intersect_Stop_Lat
-       max_value_length=maxlen_IntAl  ! =11
-       phys_unit="10-6DegN"
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag, &
-                             phys_unit=phys_unit )
+       !  #[ Num_Invalid_Clear_Winds_L2C_Mie
+       var_name="NUM_INVALID_CLEAR_WINDS_L2C_MIE"
+       var_value=L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Mie
+       max_value_length=maxlen_IntAul
+       call write_kvt_string(fileunit,var_name,var_value,&
+                             max_value_length,error_flag)
        IF (error_flag .ne. no_error) goto 998
        !  #]
-       !  #[ Intersect_Stop_Long
-       varname="Intersect_Stop_Long"
-       value=L2BC_SPH%Intersect_Stop_Long
-       max_value_length=maxlen_IntAl  ! =11
-       phys_unit="10-6DegE"
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag, &
-                             phys_unit=phys_unit)
+       !  #[ Num_Invalid_Clear_Winds_L2C_Ray
+       var_name="NUM_INVALID_CLEAR_WINDS_L2C_RAY"
+       var_value=L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Ray
+       max_value_length=maxlen_IntAul
+       call write_kvt_string(fileunit,var_name,var_value,&
+                             max_value_length,error_flag)
        IF (error_flag .ne. no_error) goto 998
        !  #]
-       !  #[ Sat_Track
-
-       varname="Sat_Track"
-       value=L2BC_SPH%Sat_Track
-       max_value_length=maxlen_FAdo36  ! =11
-       phys_unit="deg"
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag, &
-                             phys_unit=phys_unit)
-       IF (error_flag .ne. no_error) goto 998
-
-       !  #]
-       !  #[ Spare_2: 
-       ! Spare_2: this is a spare value without content
-       max_value_length = 40
-       call write_spare_kvt_string(fileunit,max_value_length,error_flag)
+       !  #[ Num_Invalid_Cloud_Winds_L2C_Mie
+       var_name="NUM_INVALID_CLOUD_WINDS_L2C_MIE"
+       var_value=L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Mie
+       max_value_length=maxlen_IntAul
+       call write_kvt_string(fileunit,var_name,var_value,&
+                             max_value_length,error_flag)
        IF (error_flag .ne. no_error) goto 998
        !  #]
-       !  #[ M_Mie
-       varname="M_Mie"
-       value=L2BC_SPH%M_Mie
-       max_value_length=maxlen_IntAuc
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
+       !  #[ Num_Invalid_Cloud_Winds_L2C_Ray
+       var_name="NUM_INVALID_CLOUD_WINDS_L2C_RAY"
+       var_value=L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Ray
+       max_value_length=maxlen_IntAul
+       call write_kvt_string(fileunit,var_name,var_value,&
+                             max_value_length,error_flag)
        IF (error_flag .ne. no_error) goto 998
        !  #]
-       !  #[ M_Rayleigh
-       varname="M_Rayleigh"
-       value=L2BC_SPH%M_Rayleigh
-       max_value_length=maxlen_IntAuc
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ M_Meas
-       varname="M_Meas"
-       value=L2BC_SPH%M_Meas
-       max_value_length=maxlen_IntAuc
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Valid_Mie_Profiles
-       varname="Num_Valid_Mie_Profiles"
-       value=L2BC_SPH%Num_Valid_Mie_Profiles
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Valid_Rayleigh_Profiles
-       varname="Num_Valid_Rayleigh_Profiles"
-       value=L2BC_SPH%Num_Valid_Rayleigh_Profiles
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Clear_Mie_Profiles
-       varname="Num_Clear_Mie_Profiles"
-       value=L2BC_SPH%Num_Clear_Mie_Profiles
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Clear_Rayleigh_Profiles
-       varname="Num_Clear_Rayleigh_Profiles"
-       value=L2BC_SPH%Num_Clear_Rayleigh_Profiles
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Cloud_Mie_Profiles
-       varname="Num_Cloud_Mie_Profiles"
-       value=L2BC_SPH%Num_Cloud_Mie_Profiles
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Cloud_Rayleigh_Profiles
-       varname="Num_Cloud_Rayleigh_Profiles"
-       value=L2BC_SPH%Num_Cloud_Rayleigh_Profiles
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Mie_Prof_Warm_Pulses
-       varname="Num_Mie_Prof_Warm_Pulses"
-       value=L2BC_SPH%Num_Mie_Prof_Warm_Pulses
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Rayleigh_Prof_Warm_Pulses
-       varname="Num_Rayleigh_Prof_Warm_Pulses"
-       value=L2BC_SPH%Num_Rayleigh_Prof_Warm_Pulses
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Profiles_Surface_Mie
-       varname="Num_Profiles_Surface_Mie"
-       value=L2BC_SPH%Num_Profiles_Surface_Mie
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Profiles_Surface_Ray
-       varname="Num_Profiles_Surface_Ray"
-       value=L2BC_SPH%Num_Profiles_Surface_Ray
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Valid_Obs_Prof_L1B_Mie
-       varname="Num_Valid_Obs_Prof_L1B_Mie"
-       value=L2BC_SPH%Num_Valid_Obs_Prof_L1B_Mie
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Valid_Obs_Prof_L1B_Ray
-       varname="Num_Valid_Obs_Prof_L1B_Ray"
-       value=L2BC_SPH%Num_Valid_Obs_Prof_L1B_Ray
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Valid_Meas_Prof_L1B_Mie
-       varname="Num_Valid_Meas_Prof_L1B_Mie"
-       value=L2BC_SPH%Num_Valid_Meas_Prof_L1B_Mie
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Valid_Meas_Prof_L1B_Ray
-       varname="Num_Valid_Meas_Prof_L1B_Ray"
-       value=L2BC_SPH%Num_Valid_Meas_Prof_L1B_Ray
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Valid_Obs_Bins_L1B_Mie
-       varname="Num_Valid_Obs_Bins_L1B_Mie"
-       value=L2BC_SPH%Num_Valid_Obs_Bins_L1B_Mie
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Valid_Obs_Bins_L1B_Ray
-       varname="Num_Valid_Obs_Bins_L1B_Ray"
-       value=L2BC_SPH%Num_Valid_Obs_Bins_L1B_Ray
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Valid_Meas_Bins_L1B_Mie
-       varname="Num_Valid_Meas_Bins_L1B_Mie"
-       value=L2BC_SPH%Num_Valid_Meas_Bins_L1B_Mie
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Valid_Meas_Bins_L1B_Ray
-       varname="Num_Valid_Meas_Bins_L1B_Ray"
-       value=L2BC_SPH%Num_Valid_Meas_Bins_L1B_Ray
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Invalid_Meas_Prof_L1B_Mie
-       varname="Num_Invalid_Meas_Prof_L1B_Mie"
-       value=L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Mie
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Invalid_Meas_Prof_L1B_Ray
-       varname="Num_Invalid_Meas_Prof_L1B_Ray"
-       value=L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Ray
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Invalid_Meas_Prof_L2B_Mie
-       varname="Num_Invalid_Meas_Prof_L2B_Mie"
-       value=L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Mie
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Invalid_Meas_Prof_L2B_Ray
-       varname="Num_Invalid_Meas_Prof_L2B_Ray"
-       value=L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Ray
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Invalid_Meas_Bins_L1B_Mie
-       varname="Num_Invalid_Meas_Bins_L1B_Mie"
-       value=L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Mie
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Invalid_Meas_Bins_L1B_Ray
-       varname="Num_Invalid_Meas_Bins_L1B_Ray"
-       value=L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Ray
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Invalid_Meas_Bins_L2B_Mie
-       varname="Num_Invalid_Meas_Bins_L2B_Mie"
-       value=L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Mie
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Invalid_Meas_Bins_L2B_Ray
-       varname="Num_Invalid_Meas_Bins_L2B_Ray"
-       value=L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Ray
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Spare_3
-       ! Spare_3: this is a spare value without content
-       max_value_length = 40
-       call write_spare_kvt_string(fileunit,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Valid_Obs_L2B_Mie
-       varname="Num_Valid_Obs_L2B_Mie"
-       value=L2BC_SPH%Num_Valid_Obs_L2B_Mie
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       !  #[ Num_Valid_Obs_L2B_Ray
-       varname="Num_Valid_Obs_L2B_Ray"
-       value=L2BC_SPH%Num_Valid_Obs_L2B_Ray
-       max_value_length=maxlen_IntAus
-       call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-       !  #]
-       IF (L2C_flag_local) THEN
-          !  #[ Num_Invalid_Obs_L2C_Mie
-          varname="Num_Invalid_Obs_L2C_Mie"
-          value=L2BC_SPH%Num_Invalid_Obs_L2C_Mie
-          max_value_length=maxlen_IntAus
-          call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-          IF (error_flag .ne. no_error) goto 998
-          !  #]
-          !  #[ Num_Invalid_Obs_L2C_Ray
-          varname="Num_Invalid_Obs_L2C_Ray"
-          value=L2BC_SPH%Num_Invalid_Obs_L2C_Ray
-          max_value_length=maxlen_IntAus
-          call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
-          IF (error_flag .ne. no_error) goto 998
-          !  #]
-       END IF
        !  #[ Spare_4
        ! Spare_4: this is a spare value without content
        max_value_length = 40
        call write_spare_kvt_string(fileunit,max_value_length,error_flag)
        IF (error_flag .ne. no_error) goto 998
        !  #]
-
-    ! Write Geolocation_DSD
-    call Write_DSD_to_KVT(L2BC_SPH%Geolocation_DSD,fileunit,error_flag)
+    END IF
+    
+    ! Write Meas_Map_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%Meas_Map_DSD,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    ! Write PCD_DSD
-    call Write_DSD_to_KVT(L2BC_SPH%PCD_DSD,fileunit,error_flag)
+    ! Write Mie_Grouping_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%Mie_Grouping_DSD,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    ! Write Mie_DSD
-    call Write_DSD_to_KVT(L2BC_SPH%Mie_DSD,fileunit,error_flag)
+    ! Write Rayleigh_Grouping_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%Rayleigh_Grouping_DSD,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    ! Write Rayleigh_DSD
-    call Write_DSD_to_KVT(L2BC_SPH%Rayleigh_DSD,fileunit,error_flag)
+    ! Write Mie_Geolocation_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%Mie_Geolocation_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write Rayleigh_Geolocation_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%Rayleigh_Geolocation_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write AMD_PCD_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%AMD_PCD_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write Meas_PCD_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%Meas_PCD_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write Mie_Wind_PCD_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%Mie_Wind_PCD_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write Rayleigh_Wind_PCD_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%Rayleigh_Wind_PCD_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write Mie_Wind_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%Mie_Wind_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write Rayleigh_Wind_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%Rayleigh_Wind_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write Mie_Profile_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%Mie_Profile_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write Rayleigh_Profile_DSD
+    call Write_DSD_to_KVT(L2BC_SPH%Rayleigh_Profile_DSD,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     IF (L2C_flag_local) THEN
-       ! Write Assim_PCD_DSD
-       call Write_DSD_to_KVT(L2BC_SPH%Assim_PCD_DSD,fileunit,error_flag)
+       ! Write Mie_Assim_PCD_DSD
+       call Write_DSD_to_KVT(L2BC_SPH%Mie_Assim_PCD_DSD,fileunit,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+       
+       ! Write Rayleigh_Assim_PCD_DSD
+       call Write_DSD_to_KVT(L2BC_SPH%Rayleigh_Assim_PCD_DSD, &
+                             fileunit,error_flag)
        IF (error_flag .ne. no_error) goto 998
        
        ! Write Mie_VecWind_DSD
@@ -2713,11 +3205,15 @@ contains
     size_SPH_calc = int(endpos-begpos,IntAl)
 
     ! compare size with GetByteSize result
-    IF (size_SPH_calc .ne. GetByteSize_L2B_SPH_KVT(L2C_flag)) THEN
+    IF (size_SPH_calc .ne. GetByteSize_L2BC_SPH_KVT(L2C_flag)) THEN
        call logmsg(log_error,"ERROR in Write_L2BC_SPH_to_KVT: "//&
             "SPH size calculated by GetByteSize_L2B_SPH_KVT does not "//&
             "match actual nr of bytes written to file !!!")
        error_flag = error_programming
+print *,"TESTJOS: size_SPH_calc = ",size_SPH_calc
+print *,"TESTJOS: GetByteSize_L2BC_SPH_KVT(L2C_flag) = ",&
+     GetByteSize_L2BC_SPH_KVT(L2C_flag)
+print *,"TESTJOS: L2C_flag = ",L2C_flag
        return
     ENDIF
 
@@ -2726,7 +3222,7 @@ contains
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Write_L2BC_SPH_to_KVT"
+998 call logmsg(log_error,"ABORTING subroutine Write_L2BC_SPH_to_KVT")
     return
 
   end subroutine Write_L2BC_SPH_to_KVT
@@ -2750,7 +3246,7 @@ contains
 
     ! local variables
     character(len=max_str_len) :: exp_name
-    character(len=max_str_len) :: value
+    character(len=max_str_len) :: kvt_value
     character(len=max_str_len) :: exp_phys_unit
     integer                    :: exp_val_length
     integer                    :: AllocStatus
@@ -2759,9 +3255,11 @@ contains
     logical                    :: do_Compare
     logical                    :: order_as_expected
     logical                    :: distance_check_ok
+    logical                    :: check_ok
     logical                    :: L2C_flag_local
     character(len=3)           :: L2BC_string
     character(len=7)           :: L2BCsph_string
+    character(len=30)          :: txt1, txt2, txt3
 
     !---------------------------------
     ! Reading the L2B SPH KVT elements
@@ -2777,8 +3275,8 @@ contains
     L2BCsph_string = L2BC_string//"_SPH"
 
     IF (.not. associated(L2BC_SPH)) THEN
-       print *,"ERROR in Read_L2BC_SPH_from_KVT():"
-       print *,"The pointer to this L2BC_SPH seems not associated !!"
+       call logmsg(log_error,"ERROR in Read_L2BC_SPH_from_KVT(): "//&
+            "The pointer to this L2BC_SPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -2787,27 +3285,27 @@ contains
     IF (present(Compare)) do_Compare = Compare
 
     IF (do_Compare) THEN
-       print *,"Read_L2BC_SPH_from_KVT: reading and comparing "//&
-            trim(L2BC_string)//" SPH-KVT"
-       print *,"items with the XML items in memory"
+       call logmsg(log_debug,"Read_L2BC_SPH_from_KVT: "//&
+            "reading and comparing "//trim(L2BC_string)//" SPH-KVT "//&
+            "items with the XML items in memory")
     ELSE
-       print *,"Read_L2BC_MPH_from_KVT: reading "//&
-            trim(L2BC_string)//" SPH-KVT items "
+       call logmsg(log_debug,"Read_L2BC_MPH_from_KVT: reading "//&
+            trim(L2BC_string)//" SPH-KVT items ")
     END IF
 
     !  #[ read the SPH_Descriptor 
     exp_val_length = len(L2BC_SPH%SPH_Descriptor)
-    exp_name       = "Sph_Descriptor"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    exp_name       = "SPH_DESCRIPTOR"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%SPH_Descriptor, value, &
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%SPH_Descriptor, kvt_value, &
             trim(L2BCsph_string)//"%Sph_Descriptor",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%SPH_Descriptor = value(1:maxlen_SPH_Descriptor)
+       L2BC_SPH%SPH_Descriptor = kvt_value(1:maxlen_SPH_Descriptor)
     END IF
     !  #]
 
@@ -2817,108 +3315,225 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
 
-    !  #[ read Num_BRC
-    exp_val_length = len(L2BC_SPH%Num_BRC)
-    exp_name       = "Num_BRC"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    !  #[ read NumMeasurements
+    exp_val_length = len(L2BC_SPH%NumMeasurements)
+    exp_name       = "NUMMEASUREMENTS"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_BRC, value, &
-            trim(L2BCsph_string)//"%Num_BRC",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%NumMeasurements, kvt_value, &
+            trim(L2BCsph_string)//"%NumMeasurements",&
+            error_flag, CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_BRC = value(1:maxlen_IntAus)
+       L2BC_SPH%NumMeasurements = kvt_value(1:maxlen_IntAus)
+    END IF
+    !  #]
+    !  #[ read NumMieGroups
+    exp_val_length = len(L2BC_SPH%NumMieGroups)
+    exp_name       = "NUMMIEGROUPS"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%NumMieGroups, kvt_value, &
+            trim(L2BCsph_string)//"%NumMieGroups",&
+            error_flag, CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%NumMieGroups = kvt_value(1:maxlen_IntAus)
+    END IF
+    !  #]
+    !  #[ read NumRayleighGroups
+    exp_val_length = len(L2BC_SPH%NumRayleighGroups)
+    exp_name       = "NUMRAYLEIGHGROUPS"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%NumRayleighGroups, &
+            kvt_value, trim(L2BCsph_string)//"%NumRayleighGroups",&
+            error_flag, CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%NumRayleighGroups = kvt_value(1:maxlen_IntAus)
+    END IF
+    !  #]
+    !  #[ read NumMieWindResults
+    exp_val_length = len(L2BC_SPH%NumMieWindResults)
+    exp_name       = "NUMMIEWINDRESULTS"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%NumMieWindResults, &
+            kvt_value, trim(L2BCsph_string)//"%NumMieWindResults",&
+            error_flag, CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%NumMieWindResults = kvt_value(1:maxlen_IntAul)
+    END IF
+    !  #]
+    !  #[ read NumRayleighWindResults
+    exp_val_length = len(L2BC_SPH%NumRayleighWindResults)
+    exp_name       = "NUMRAYLEIGHWINDRESULTS"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%NumRayleighWindResults, &
+            kvt_value, trim(L2BCsph_string)//"%NumRayleighWindResults",&
+            error_flag, CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%NumRayleighWindResults = kvt_value(1:maxlen_IntAul)
+    END IF
+    !  #]
+    !  #[ read NumMieProfiles
+    exp_val_length = len(L2BC_SPH%NumMieProfiles)
+    exp_name       = "NUMMIEPROFILES"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%NumMieProfiles, kvt_value, &
+            trim(L2BCsph_string)//"%NumMieProfiles",&
+            error_flag, CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%NumMieProfiles = kvt_value(1:maxlen_IntAus)
+    END IF
+    !  #]
+    !  #[ read NumRayleighProfiles
+    exp_val_length = len(L2BC_SPH%NumRayleighProfiles)
+    exp_name       = "NUMRAYLEIGHPROFILES"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%NumRayleighProfiles, &
+            kvt_value, trim(L2BCsph_string)//"%NumRayleighProfiles",&
+            error_flag, CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%NumRayleighProfiles = kvt_value(1:maxlen_IntAus)
+    END IF
+    !  #]
+    !  #[ read NumAMDprofiles
+    exp_val_length = len(L2BC_SPH%NumAMDprofiles)
+    exp_name       = "NUMAMDPROFILES"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%NumAMDprofiles, kvt_value, &
+            trim(L2BCsph_string)//"%NumAMDprofiles",&
+            error_flag, CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%NumAMDprofiles = kvt_value(1:maxlen_IntAus)
     END IF
     !  #]
     !  #[ read Intersect_Start_Lat
     exp_val_length = len(L2BC_SPH%Intersect_Start_Lat)
-    exp_name       = "Intersect_Start_Lat"
+    exp_name       = "INTERSECT_START_LAT"
     exp_phys_unit  = "10-6DegN"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
          expected_phys_unit=exp_phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Intersect_Start_Lat, value, &
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Intersect_Start_Lat, &
+            kvt_value, &
             trim(L2BCsph_string)//"%Intersect_Start_Lat",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Intersect_Start_Lat = value(1:maxlen_IntAl)
+       L2BC_SPH%Intersect_Start_Lat = kvt_value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read Intersect_Start_Long
     exp_val_length = len(L2BC_SPH%Intersect_Start_Long)
-    exp_name       = "Intersect_Start_Long"
+    exp_name       = "INTERSECT_START_LONG"
     exp_phys_unit  = "10-6DegE"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
          expected_phys_unit=exp_phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Intersect_Start_Long,value,&
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Intersect_Start_Long,&
+            kvt_value,&
             trim(L2BCsph_string)//"%Intersect_Start_Long",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Intersect_Start_Long = value(1:maxlen_IntAl)
+       L2BC_SPH%Intersect_Start_Long = kvt_value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read Intersect_Stop_Lat
     exp_val_length = len(L2BC_SPH%Intersect_Stop_Lat)
-    exp_name       = "Intersect_Stop_Lat"
+    exp_name       = "INTERSECT_STOP_LAT"
     exp_phys_unit  = "10-6DegN"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
          expected_phys_unit=exp_phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Intersect_Stop_Lat, value, &
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Intersect_Stop_Lat, &
+            kvt_value, &
             trim(L2BCsph_string)//"%Intersect_Stop_Lat",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Intersect_Stop_Lat = value(1:maxlen_IntAl)
+       L2BC_SPH%Intersect_Stop_Lat = kvt_value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read Intersect_Stop_Long
     exp_val_length = len(L2BC_SPH%Intersect_Stop_Long)
-    exp_name       = "Intersect_Stop_Long"
+    exp_name       = "INTERSECT_STOP_LONG"
     exp_phys_unit  = "10-6DegE"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
          expected_phys_unit=exp_phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Intersect_Stop_Long,value,&
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Intersect_Stop_Long,&
+            kvt_value,&
             trim(L2BCsph_string)//"%Intersect_Stop_Long",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Intersect_Stop_Long = value(1:maxlen_IntAl)
+       L2BC_SPH%Intersect_Stop_Long = kvt_value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read Sat_Track
     exp_val_length = len(L2BC_SPH%Sat_Track)
-    exp_name       = "Sat_Track"
+    exp_name       = "SAT_TRACK"
     exp_phys_unit  = "deg"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
          expected_phys_unit=exp_phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Sat_Track, value, &
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Sat_Track, kvt_value, &
             trim(L2BCsph_string)//"%Sat_Track",error_flag,CompareAsReal=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Sat_Track = value(1:maxlen_FAdo36)
+       L2BC_SPH%Sat_Track = kvt_value(1:maxlen_FAdo36)
     END IF
     !  #]
 
@@ -2928,467 +3543,308 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
 
-    !  #[ read M_Mie
-    exp_val_length = len(L2BC_SPH%M_Mie)
-    exp_name       = "M_Mie"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%M_Mie, value, &
-            trim(L2BCsph_string)//"%M_Mie",error_flag,CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%M_Mie = value(1:maxlen_IntAuc)
-    END IF
-    !  #]
-    !  #[ read M_Rayleigh
-    exp_val_length = len(L2BC_SPH%M_Rayleigh)
-    exp_name       = "M_Rayleigh"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%M_Rayleigh, value, &
-            trim(L2BCsph_string)//"%M_Rayleigh",error_flag,&
-            CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%M_Rayleigh = value(1:maxlen_IntAuc)
-    END IF
-    !  #]
-    !  #[ read M_Meas
-    exp_val_length = len(L2BC_SPH%M_Meas)
-    exp_name       = "M_Meas"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%M_Meas, value, &
-            trim(L2BCsph_string)//"%M_Meas",error_flag,CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%M_Meas = value(1:maxlen_IntAuc)
-    END IF
-    !  #]
-    !  #[ read Num_Valid_Mie_Profiles
-    exp_val_length = len(L2BC_SPH%Num_Valid_Mie_Profiles)
-    exp_name       = "Num_Valid_Mie_Profiles"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Valid_Mie_Profiles, &
-            value, trim(L2BCsph_string)//"%Num_Valid_Mie_Profiles",error_flag,&
-            CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Valid_Mie_Profiles = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Valid_Rayleigh_Profiles
-    exp_val_length = len(L2BC_SPH%Num_Valid_Rayleigh_Profiles)
-    exp_name       = "Num_Valid_Rayleigh_Profiles"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Valid_Rayleigh_Profiles, &
-            value, trim(L2BCsph_string)//"%Num_Valid_Rayleigh_Profiles",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Valid_Rayleigh_Profiles = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Clear_Mie_Profiles
-    exp_val_length = len(L2BC_SPH%Num_Clear_Mie_Profiles)
-    exp_name       = "Num_Clear_Mie_Profiles"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Clear_Mie_Profiles, &
-            value, trim(L2BCsph_string)//"%Num_Clear_Mie_Profiles",error_flag,&
-            CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Clear_Mie_Profiles = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Clear_Rayleigh_Profiles
-    exp_val_length = len(L2BC_SPH%Num_Clear_Rayleigh_Profiles)
-    exp_name       = "Num_Clear_Rayleigh_Profiles"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Clear_Rayleigh_Profiles, &
-            value, trim(L2BCsph_string)//"%Num_Clear_Rayleigh_Profiles",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Clear_Rayleigh_Profiles = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Cloud_Mie_Profiles
-    exp_val_length = len(L2BC_SPH%Num_Cloud_Mie_Profiles)
-    exp_name       = "Num_Cloud_Mie_Profiles"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Cloud_Mie_Profiles, &
-            value, trim(L2BCsph_string)//"%Num_Cloud_Mie_Profiles",error_flag,&
-            CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Cloud_Mie_Profiles = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Cloud_Rayleigh_Profiles
-    exp_val_length = len(L2BC_SPH%Num_Cloud_Rayleigh_Profiles)
-    exp_name       = "Num_Cloud_Rayleigh_Profiles"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Cloud_Rayleigh_Profiles, &
-            value, trim(L2BCsph_string)//"%Num_Cloud_Rayleigh_Profiles",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Cloud_Rayleigh_Profiles = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Mie_Prof_Warm_Pulses
-    exp_val_length = len(L2BC_SPH%Num_Mie_Prof_Warm_Pulses)
-    exp_name       = "Num_Mie_Prof_Warm_Pulses"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Mie_Prof_Warm_Pulses,&
-            value, trim(L2BCsph_string)//"%Num_Mie_Prof_Warm_Pulses",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Mie_Prof_Warm_Pulses = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Rayleigh_Prof_Warm_Pulses
-    exp_val_length = len(L2BC_SPH%Num_Rayleigh_Prof_Warm_Pulses)
-    exp_name       = "Num_Rayleigh_Prof_Warm_Pulses"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    !  #[ Num_Valid_Clear_Mie_Profiles
+    exp_val_length = len(L2BC_SPH%Num_Valid_Clear_Mie_Profiles)
+    exp_name       = "NUM_VALID_CLEAR_MIE_PROFILES"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(&
-            L2BC_SPH%Num_Rayleigh_Prof_Warm_Pulses,&
-            value, trim(L2BCsph_string)//"%Num_Rayleigh_Prof_Warm_Pulses",&
-            error_flag, CompareAsInteger=.true.)
+            L2BC_SPH%Num_Valid_Clear_Mie_Profiles, &
+            kvt_value, trim(L2BCsph_string)//"%Num_Valid_Clear_Mie_Profiles",&
+            error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Rayleigh_Prof_Warm_Pulses = value(1:maxlen_IntAus)
+       L2BC_SPH%Num_Valid_Clear_Mie_Profiles = kvt_value(1:maxlen_IntAus)
     END IF
     !  #]
-    !  #[ read Num_Profiles_Surface_Mie
+    !  #[ Num_Valid_Clear_Rayleigh_Prof
+    exp_val_length = len(L2BC_SPH%Num_Valid_Clear_Rayleigh_Prof)
+    exp_name       = "NUM_VALID_CLEAR_RAYLEIGH_PROF"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Valid_Clear_Rayleigh_Prof, &
+            kvt_value, trim(L2BCsph_string)//"%Num_Valid_Clear_Rayleigh_Prof",&
+            error_flag,CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%Num_Valid_Clear_Rayleigh_Prof = kvt_value(1:maxlen_IntAus)
+    END IF
+    !  #]
+    !  #[ Num_Valid_Cloud_Mie_Profiles
+    exp_val_length = len(L2BC_SPH%Num_Valid_Cloud_Mie_Profiles)
+    exp_name       = "NUM_VALID_CLOUD_MIE_PROFILES"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Valid_Cloud_Mie_Profiles, &
+            kvt_value, trim(L2BCsph_string)//"%Num_Valid_Cloud_Mie_Profiles",&
+            error_flag,CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%Num_Valid_Cloud_Mie_Profiles = kvt_value(1:maxlen_IntAus)
+    END IF
+    !  #]
+    !  #[ Num_Valid_Cloud_Rayleigh_Prof
+    exp_val_length = len(L2BC_SPH%Num_Valid_Cloud_Rayleigh_Prof)
+    exp_name       = "NUM_VALID_CLOUD_RAYLEIGH_PROF"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Valid_Cloud_Rayleigh_Prof, &
+            kvt_value, trim(L2BCsph_string)//"%Num_Valid_Cloud_Rayleigh_Prof",&
+            error_flag,CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%Num_Valid_Cloud_Rayleigh_Prof = kvt_value(1:maxlen_IntAus)
+    END IF
+    !  #]
+    !  #[ Num_Invalid_Clear_Mie_Profiles
+    exp_val_length = len(L2BC_SPH%Num_Invalid_Clear_Mie_Profiles)
+    exp_name       = "NUM_INVALID_CLEAR_MIE_PROFILES"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Invalid_Clear_Mie_Profiles, &
+            kvt_value, trim(L2BCsph_string)//"%Num_Invalid_Clear_Mie_Profiles",&
+            error_flag,CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%Num_Invalid_Clear_Mie_Profiles = kvt_value(1:maxlen_IntAus)
+    END IF
+    !  #]
+    !  #[ Num_Invalid_Clear_Rayleigh_Prof
+    exp_val_length = len(L2BC_SPH%Num_Invalid_Clear_Rayleigh_Prof)
+    exp_name       = "NUM_INVALID_CLEAR_RAYLEIGH_PROF"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Invalid_Clear_Rayleigh_Prof, kvt_value, &
+            trim(L2BCsph_string)//"%Num_Invalid_Clear_Rayleigh_Prof",&
+            error_flag,CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%Num_Invalid_Clear_Rayleigh_Prof = kvt_value(1:maxlen_IntAus)
+    END IF
+    !  #]
+    !  #[ Num_Invalid_Cloud_Mie_Profiles
+    exp_val_length = len(L2BC_SPH%Num_Invalid_Cloud_Mie_Profiles)
+    exp_name       = "NUM_INVALID_CLOUD_MIE_PROFILES"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Invalid_Cloud_Mie_Profiles, &
+            kvt_value, trim(L2BCsph_string)//"%Num_Invalid_Cloud_Mie_Profiles",&
+            error_flag,CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%Num_Invalid_Cloud_Mie_Profiles = kvt_value(1:maxlen_IntAus)
+    END IF
+    !  #]
+    !  #[ Num_Invalid_Cloud_Rayleigh_Prof
+    exp_val_length = len(L2BC_SPH%Num_Invalid_Cloud_Rayleigh_Prof)
+    exp_name       = "NUM_INVALID_CLOUD_RAYLEIGH_PROF"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+         expected_value_length=exp_val_length,is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Invalid_Cloud_Rayleigh_Prof, kvt_value, &
+            trim(L2BCsph_string)//"%Num_Invalid_Cloud_Rayleigh_Prof",&
+            error_flag,CompareAsInteger=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       L2BC_SPH%Num_Invalid_Cloud_Rayleigh_Prof = kvt_value(1:maxlen_IntAus)
+    END IF
+    !  #]
+    !  #[ Num_Profiles_Surface_Mie
     exp_val_length = len(L2BC_SPH%Num_Profiles_Surface_Mie)
-    exp_name       = "Num_Profiles_Surface_Mie"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    exp_name       = "NUM_PROFILES_SURFACE_MIE"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Profiles_Surface_Mie,&
-            value, trim(L2BCsph_string)//"%Num_Profiles_Surface_Mie",&
-            error_flag, CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Profiles_Surface_Mie, &
+            kvt_value, trim(L2BCsph_string)//"%Num_Profiles_Surface_Mie",&
+            error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Profiles_Surface_Mie = value(1:maxlen_IntAus)
+       L2BC_SPH%Num_Profiles_Surface_Mie = kvt_value(1:maxlen_IntAus)
     END IF
     !  #]
-    !  #[ read Num_Profiles_Surface_Ray
+    !  #[ Num_Profiles_Surface_Ray
     exp_val_length = len(L2BC_SPH%Num_Profiles_Surface_Ray)
-    exp_name       = "Num_Profiles_Surface_Ray"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    exp_name       = "NUM_PROFILES_SURFACE_RAY"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Profiles_Surface_Ray,&
-            value, trim(L2BCsph_string)//"%Num_Profiles_Surface_Ray",&
-            error_flag, CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Profiles_Surface_Ray, &
+            kvt_value, trim(L2BCsph_string)//"%Num_Profiles_Surface_Ray",&
+            error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Profiles_Surface_Ray = value(1:maxlen_IntAus)
+       L2BC_SPH%Num_Profiles_Surface_Ray = kvt_value(1:maxlen_IntAus)
     END IF
     !  #]
-    !  #[ read Num_Valid_Obs_Prof_L1B_Mie
-    exp_val_length = len(L2BC_SPH%Num_Valid_Obs_Prof_L1B_Mie)
-    exp_name       = "Num_Valid_Obs_Prof_L1B_Mie"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    !  #[ Num_Valid_Clear_Winds_L2B_Mie
+    exp_val_length = len(L2BC_SPH%Num_Valid_Clear_Winds_L2B_Mie)
+    exp_name       = "NUM_VALID_CLEAR_WINDS_L2B_MIE"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Valid_Obs_Prof_L1B_Mie,&
-            value, trim(L2BCsph_string)//"%Num_Valid_Obs_Prof_L1B_Mie",&
-            error_flag, CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Valid_Clear_Winds_L2B_Mie, &
+            kvt_value, trim(L2BCsph_string)//"%Num_Valid_Clear_Winds_L2B_Mie",&
+            error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Obs_Prof_L1B_Mie = value(1:maxlen_IntAus)
+       L2BC_SPH%Num_Valid_Clear_Winds_L2B_Mie = kvt_value(1:maxlen_IntAus)
     END IF
     !  #]
-    !  #[ read Num_Valid_Obs_Prof_L1B_Ray
-    exp_val_length = len(L2BC_SPH%Num_Valid_Obs_Prof_L1B_Ray)
-    exp_name       = "Num_Valid_Obs_Prof_L1B_Ray"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    !  #[ Num_Valid_Clear_Winds_L2B_Ray
+    exp_val_length = len(L2BC_SPH%Num_Valid_Clear_Winds_L2B_Ray)
+    exp_name       = "NUM_VALID_CLEAR_WINDS_L2B_RAY"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Valid_Obs_Prof_L1B_Ray,&
-            value, trim(L2BCsph_string)//"%Num_Valid_Obs_Prof_L1B_Ray",&
-            error_flag, CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Valid_Clear_Winds_L2B_Ray, &
+            kvt_value, trim(L2BCsph_string)//"%Num_Valid_Clear_Winds_L2B_Ray",&
+            error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Obs_Prof_L1B_Ray = value(1:maxlen_IntAus)
+       L2BC_SPH%Num_Valid_Clear_Winds_L2B_Ray = kvt_value(1:maxlen_IntAus)
     END IF
     !  #]
-    !  #[ read Num_Valid_Meas_Prof_L1B_Mie
-    exp_val_length = len(L2BC_SPH%Num_Valid_Meas_Prof_L1B_Mie)
-    exp_name       = "Num_Valid_Meas_Prof_L1B_Mie"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    !  #[ Num_Valid_Cloud_Winds_L2B_Mie
+    exp_val_length = len(L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Mie)
+    exp_name       = "NUM_VALID_CLOUD_WINDS_L2B_MIE"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Valid_Meas_Prof_L1B_Mie,&
-            value, trim(L2BCsph_string)//"%Num_Valid_Meas_Prof_L1B_Mie",&
-            error_flag, CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Mie, &
+            kvt_value, trim(L2BCsph_string)//"%Num_Valid_Cloud_Winds_L2B_Mie",&
+            error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Meas_Prof_L1B_Mie = value(1:maxlen_IntAus)
+       L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Mie = kvt_value(1:maxlen_IntAus)
     END IF
     !  #]
-    !  #[ read Num_Valid_Meas_Prof_L1B_Ray
-    exp_val_length = len(L2BC_SPH%Num_Valid_Meas_Prof_L1B_Ray)
-    exp_name       = "Num_Valid_Meas_Prof_L1B_Ray"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    !  #[ Num_Valid_Cloud_Winds_L2B_Ray
+    exp_val_length = len(L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Ray)
+    exp_name       = "NUM_VALID_CLOUD_WINDS_L2B_RAY"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Valid_Meas_Prof_L1B_Ray,&
-            value, trim(L2BCsph_string)//"%Num_Valid_Meas_Prof_L1B_Ray",&
-            error_flag, CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Ray, &
+            kvt_value, trim(L2BCsph_string)//"%Num_Valid_Cloud_Winds_L2B_Ray",&
+            error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Meas_Prof_L1B_Ray = value(1:maxlen_IntAus)
+       L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Ray = kvt_value(1:maxlen_IntAus)
     END IF
     !  #]
-    !  #[ read Num_Valid_Obs_Bins_L1B_Mie
-    exp_val_length = len(L2BC_SPH%Num_Valid_Obs_Bins_L1B_Mie)
-    exp_name       = "Num_Valid_Obs_Bins_L1B_Mie"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    !  #[ Num_Invalid_Clear_Winds_L2B_Mie
+    exp_val_length = len(L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Mie)
+    exp_name       = "NUM_INVALID_CLEAR_WINDS_L2B_MIE"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Valid_Obs_Bins_L1B_Mie,&
-            value, trim(L2BCsph_string)//"%Num_Valid_Obs_Bins_L1B_Mie",&
-            error_flag, CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Mie, kvt_value, &
+            trim(L2BCsph_string)//"%Num_Invalid_Clear_Winds_L2B_Mie",&
+            error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Obs_Bins_L1B_Mie = value(1:maxlen_IntAus)
+       L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Mie = kvt_value(1:maxlen_IntAus)
     END IF
     !  #]
-    !  #[ read Num_Valid_Obs_Bins_L1B_Ray
-    exp_val_length = len(L2BC_SPH%Num_Valid_Obs_Bins_L1B_Ray)
-    exp_name       = "Num_Valid_Obs_Bins_L1B_Ray"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    !  #[ Num_Invalid_Clear_Winds_L2B_Ray
+    exp_val_length = len(L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Ray)
+    exp_name       = "NUM_INVALID_CLEAR_WINDS_L2B_RAY"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Valid_Obs_Bins_L1B_Ray,&
-            value, trim(L2BCsph_string)//"%Num_Valid_Obs_Bins_L1B_Ray",&
-            error_flag, CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Ray, kvt_value, &
+            trim(L2BCsph_string)//"%Num_Invalid_Clear_Winds_L2B_Ray",&
+            error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Obs_Bins_L1B_Ray = value(1:maxlen_IntAus)
+       L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Ray = kvt_value(1:maxlen_IntAus)
     END IF
     !  #]
-    !  #[ read Num_Valid_Meas_Bins_L1B_Mie
-    exp_val_length = len(L2BC_SPH%Num_Valid_Meas_Bins_L1B_Mie)
-    exp_name       = "Num_Valid_Meas_Bins_L1B_Mie"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    !  #[ Num_Invalid_Cloud_Winds_L2B_Mie
+    exp_val_length = len(L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Mie)
+    exp_name       = "NUM_INVALID_CLOUD_WINDS_L2B_MIE"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Valid_Meas_Bins_L1B_Mie,&
-            value, trim(L2BCsph_string)//"%Num_Valid_Meas_Bins_L1B_Mie",&
-            error_flag, CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Mie, kvt_value, &
+            trim(L2BCsph_string)//"%Num_Invalid_Cloud_Winds_L2B_Mie",&
+            error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Meas_Bins_L1B_Mie = value(1:maxlen_IntAus)
+       L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Mie = kvt_value(1:maxlen_IntAus)
     END IF
     !  #]
-    !  #[ read Num_Valid_Meas_Bins_L1B_Ray
-    exp_val_length = len(L2BC_SPH%Num_Valid_Meas_Bins_L1B_Ray)
-    exp_name       = "Num_Valid_Meas_Bins_L1B_Ray"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+    !  #[ Num_Invalid_Cloud_Winds_L2B_Ray
+    exp_val_length = len(L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Ray)
+    exp_name       = "NUM_INVALID_CLOUD_WINDS_L2B_RAY"
+    call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Valid_Meas_Bins_L1B_Ray,&
-            value, trim(L2BCsph_string)//"%Num_Valid_Meas_Bins_L1B_Ray",&
-            error_flag, CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(&
+            L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Ray, kvt_value, &
+            trim(L2BCsph_string)//"%Num_Invalid_Cloud_Winds_L2B_Ray",&
+            error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       L2BC_SPH%Num_Valid_Meas_Bins_L1B_Ray = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Invalid_Meas_Prof_L1B_Mie
-    exp_val_length = len(L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Mie)
-    exp_name       = "Num_Invalid_Meas_Prof_L1B_Mie"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Mie,&
-            value, trim(L2BCsph_string)//"%Num_Invalid_Meas_Prof_L1B_Mie",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Mie = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Invalid_Meas_Prof_L1B_Ray
-    exp_val_length = len(L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Ray)
-    exp_name       = "Num_Invalid_Meas_Prof_L1B_Ray"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Ray,&
-            value, trim(L2BCsph_string)//"%Num_Invalid_Meas_Prof_L1B_Ray",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Invalid_Meas_Prof_L1B_Ray = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Invalid_Meas_Prof_L2B_Mie
-    exp_val_length = len(L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Mie)
-    exp_name       = "Num_Invalid_Meas_Prof_L2B_Mie"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Mie,&
-            value, trim(L2BCsph_string)//"%Num_Invalid_Meas_Prof_L2B_Mie",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Mie = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Invalid_Meas_Prof_L2B_Ray
-    exp_val_length = len(L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Ray)
-    exp_name       = "Num_Invalid_Meas_Prof_L2B_Ray"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Ray,&
-            value, trim(L2BCsph_string)//"%Num_Invalid_Meas_Prof_L2B_Ray",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Invalid_Meas_Prof_L2B_Ray = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Invalid_Meas_Bins_L1B_Mie
-    exp_val_length = len(L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Mie)
-    exp_name       = "Num_Invalid_Meas_Bins_L1B_Mie"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Mie,&
-            value, trim(L2BCsph_string)//"%Num_Invalid_Meas_Bins_L1B_Mie",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Mie = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Invalid_Meas_Bins_L1B_Ray
-    exp_val_length = len(L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Ray)
-    exp_name       = "Num_Invalid_Meas_Bins_L1B_Ray"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Ray,&
-            value, trim(L2BCsph_string)//"%Num_Invalid_Meas_Bins_L1B_Ray",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Invalid_Meas_Bins_L1B_Ray = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Invalid_Meas_Bins_L2B_Mie
-    exp_val_length = len(L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Mie)
-    exp_name       = "Num_Invalid_Meas_Bins_L2B_Mie"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Mie,&
-            value, trim(L2BCsph_string)//"%Num_Invalid_Meas_Bins_L2B_Mie",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Mie = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Invalid_Meas_Bins_L2B_Ray
-    exp_val_length = len(L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Ray)
-    exp_name       = "Num_Invalid_Meas_Bins_L2B_Ray"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Ray,&
-            value, trim(L2BCsph_string)//"%Num_Invalid_Meas_Bins_L2B_Ray",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Invalid_Meas_Bins_L2B_Ray = value(1:maxlen_IntAus)
+       L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Ray = kvt_value(1:maxlen_IntAus)
     END IF
     !  #]
 
@@ -3398,199 +3854,554 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
 
-    !  #[ read Num_Valid_Obs_L2B_Mie
-    exp_val_length = len(L2BC_SPH%Num_Valid_Obs_L2B_Mie)
-    exp_name       = "Num_Valid_Obs_L2B_Mie"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-    
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Valid_Obs_L2B_Mie,&
-            value, trim(L2BCsph_string)//"%Num_Valid_Obs_L2B_Mie",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Valid_Obs_L2B_Mie = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-    !  #[ read Num_Valid_Obs_L2B_Ray
-    exp_val_length = len(L2BC_SPH%Num_Valid_Obs_L2B_Ray)
-    exp_name       = "Num_Valid_Obs_L2B_Ray"
-    call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.)
-    IF (error_flag .ne. no_error) goto 998
-    
-    IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Valid_Obs_L2B_Ray,&
-            value, trim(L2BCsph_string)//"%Num_Valid_Obs_L2B_Ray",&
-            error_flag, CompareAsInteger=.true.)
-       IF (error_flag .ne. no_error) goto 998
-    ELSE
-       L2BC_SPH%Num_Valid_Obs_L2B_Ray = value(1:maxlen_IntAus)
-    END IF
-    !  #]
-
     IF (L2C_flag_local) THEN
-       !  #[ read Num_Invalid_Obs_L2C_Mie
-       exp_val_length = len(L2BC_SPH%Num_Invalid_Obs_L2C_Mie)
-       exp_name       = "Num_Invalid_Obs_L2C_Mie"
-       call read_kvt_string(fileunit,exp_name,value,error_flag,&
+       !  #[ Num_Valid_Clear_Winds_L2C_Mie
+       exp_val_length = len(L2BC_SPH%Num_Valid_Clear_Winds_L2C_Mie)
+       exp_name       = "NUM_VALID_CLEAR_WINDS_L2C_MIE"
+       call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
             expected_value_length=exp_val_length,is_numerical=.true.)
        IF (error_flag .ne. no_error) goto 998
        
        IF (do_Compare) THEN
-          call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Invalid_Obs_L2C_Mie,&
-               value, trim(L2BCsph_string)//"%Num_Invalid_Obs_L2C_Mie",&
-               error_flag, CompareAsInteger=.true.)
+          call Compare_XML_to_KVT_item_Repl(&
+               L2BC_SPH%Num_Valid_Clear_Winds_L2C_Mie, kvt_value, &
+               trim(L2BCsph_string)//"%Num_Valid_Clear_Winds_L2C_Mie",&
+               error_flag,CompareAsInteger=.true.)
           IF (error_flag .ne. no_error) goto 998
        ELSE
-          L2BC_SPH%Num_Invalid_Obs_L2C_Mie = value(1:maxlen_IntAus)
+          L2BC_SPH%Num_Valid_Clear_Winds_L2C_Mie = kvt_value(1:maxlen_IntAus)
        END IF
        !  #]
-       !  #[ read Num_Invalid_Obs_L2C_Ray
-       exp_val_length = len(L2BC_SPH%Num_Invalid_Obs_L2C_Ray)
-       exp_name       = "Num_Invalid_Obs_L2C_Ray"
-       call read_kvt_string(fileunit,exp_name,value,error_flag,&
+       !  #[ Num_Valid_Clear_Winds_L2C_Ray
+       exp_val_length = len(L2BC_SPH%Num_Valid_Clear_Winds_L2C_Ray)
+       exp_name       = "NUM_VALID_CLEAR_WINDS_L2C_RAY"
+       call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
             expected_value_length=exp_val_length,is_numerical=.true.)
        IF (error_flag .ne. no_error) goto 998
        
        IF (do_Compare) THEN
-          call Compare_XML_to_KVT_item_Repl(L2BC_SPH%Num_Invalid_Obs_L2C_Ray,&
-               value, trim(L2BCsph_string)//"%Num_Invalid_Obs_L2C_Ray",&
-               error_flag, CompareAsInteger=.true.)
+          call Compare_XML_to_KVT_item_Repl(&
+               L2BC_SPH%Num_Valid_Clear_Winds_L2C_Ray, kvt_value, &
+               trim(L2BCsph_string)//"%Num_Valid_Clear_Winds_L2C_Ray",&
+               error_flag,CompareAsInteger=.true.)
           IF (error_flag .ne. no_error) goto 998
        ELSE
-          L2BC_SPH%Num_Invalid_Obs_L2C_Ray = value(1:maxlen_IntAus)
+          L2BC_SPH%Num_Valid_Clear_Winds_L2C_Ray = kvt_value(1:maxlen_IntAus)
        END IF
        !  #]
+       !  #[ Num_Valid_Cloud_Winds_L2C_Mie
+       exp_val_length = len(L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Mie)
+       exp_name       = "NUM_VALID_CLOUD_WINDS_L2C_MIE"
+       call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+            expected_value_length=exp_val_length,is_numerical=.true.)
+       IF (error_flag .ne. no_error) goto 998
+       
+       IF (do_Compare) THEN
+          call Compare_XML_to_KVT_item_Repl(&
+               L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Mie, kvt_value, &
+               trim(L2BCsph_string)//"%Num_Valid_Cloud_Winds_L2C_Mie",&
+               error_flag,CompareAsInteger=.true.)
+          IF (error_flag .ne. no_error) goto 998
+       ELSE
+          L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Mie = kvt_value(1:maxlen_IntAus)
+       END IF
+       !  #]
+       !  #[ Num_Valid_Cloud_Winds_L2C_Ray
+       exp_val_length = len(L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Ray)
+       exp_name       = "NUM_VALID_CLOUD_WINDS_L2C_RAY"
+       call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+            expected_value_length=exp_val_length,is_numerical=.true.)
+       IF (error_flag .ne. no_error) goto 998
+       
+       IF (do_Compare) THEN
+          call Compare_XML_to_KVT_item_Repl(&
+               L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Ray, kvt_value, &
+               trim(L2BCsph_string)//"%Num_Valid_Cloud_Winds_L2C_Ray",&
+               error_flag,CompareAsInteger=.true.)
+          IF (error_flag .ne. no_error) goto 998
+       ELSE
+          L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Ray = kvt_value(1:maxlen_IntAus)
+       END IF
+       !  #]
+       !  #[ Num_Invalid_Clear_Winds_L2C_Mie
+       exp_val_length = len(L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Mie)
+       exp_name       = "NUM_INVALID_CLEAR_WINDS_L2C_MIE"
+       call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+            expected_value_length=exp_val_length,is_numerical=.true.)
+       IF (error_flag .ne. no_error) goto 998
+       
+       IF (do_Compare) THEN
+          call Compare_XML_to_KVT_item_Repl(&
+               L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Mie, kvt_value, &
+               trim(L2BCsph_string)//"%Num_Invalid_Clear_Winds_L2C_Mie",&
+               error_flag,CompareAsInteger=.true.)
+          IF (error_flag .ne. no_error) goto 998
+       ELSE
+          L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Mie = kvt_value(1:maxlen_IntAus)
+       END IF
+       !  #]
+       !  #[ Num_Invalid_Clear_Winds_L2C_Ray
+       exp_val_length = len(L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Ray)
+       exp_name       = "NUM_INVALID_CLEAR_WINDS_L2C_RAY"
+       call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+            expected_value_length=exp_val_length,is_numerical=.true.)
+       IF (error_flag .ne. no_error) goto 998
+       
+       IF (do_Compare) THEN
+          call Compare_XML_to_KVT_item_Repl(&
+               L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Ray, kvt_value, &
+               trim(L2BCsph_string)//"%Num_Invalid_Clear_Winds_L2C_Ray",&
+               error_flag,CompareAsInteger=.true.)
+          IF (error_flag .ne. no_error) goto 998
+       ELSE
+          L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Ray = kvt_value(1:maxlen_IntAus)
+       END IF
+       !  #]
+       !  #[ Num_Invalid_Cloud_Winds_L2C_Mie
+       exp_val_length = len(L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Mie)
+       exp_name       = "NUM_INVALID_CLOUD_WINDS_L2C_MIE"
+       call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+            expected_value_length=exp_val_length,is_numerical=.true.)
+       IF (error_flag .ne. no_error) goto 998
+       
+       IF (do_Compare) THEN
+          call Compare_XML_to_KVT_item_Repl(&
+               L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Mie, kvt_value, &
+               trim(L2BCsph_string)//"%Num_Invalid_Cloud_Winds_L2C_Mie",&
+               error_flag,CompareAsInteger=.true.)
+          IF (error_flag .ne. no_error) goto 998
+       ELSE
+          L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Mie = kvt_value(1:maxlen_IntAus)
+       END IF
+       !  #]
+       !  #[ Num_Invalid_Cloud_Winds_L2C_Ray
+       exp_val_length = len(L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Ray)
+       exp_name       = "NUM_INVALID_CLOUD_WINDS_L2C_RAY"
+       call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+            expected_value_length=exp_val_length,is_numerical=.true.)
+       IF (error_flag .ne. no_error) goto 998
+       
+       IF (do_Compare) THEN
+          call Compare_XML_to_KVT_item_Repl(&
+               L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Ray, kvt_value, &
+               trim(L2BCsph_string)//"%Num_Invalid_Cloud_Winds_L2C_Ray",&
+               error_flag,CompareAsInteger=.true.)
+          IF (error_flag .ne. no_error) goto 998
+       ELSE
+          L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Ray = kvt_value(1:maxlen_IntAus)
+       END IF
+       !  #]
+
+       !  #[ Read Spare_4: this is a spare value without content
+       exp_val_length = 40
+       call read_spare_kvt_string(fileunit,exp_val_length,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+       !  #]    
     END IF
 
-    !  #[ Read Spare_4: this is a spare value without content
-    exp_val_length = 40
-    call read_spare_kvt_string(fileunit,exp_val_length,error_flag)
-    IF (error_flag .ne. no_error) goto 998
-    !  #]
-    
-    !  #[ read the Geolocation_DSD
-    IF (.not. associated(L2BC_SPH%Geolocation_DSD)) THEN
+    !  #[ read the Meas_Map_DSD
+    IF (.not. associated(L2BC_SPH%Meas_Map_DSD)) THEN
        ! allow this, to enable the possibility of reading the dbl file only,
        ! without reading the HDR files.
-       allocate(L2BC_SPH%Geolocation_DSD,STAT=AllocStatus)
+       allocate(L2BC_SPH%Meas_Map_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
-       call Init_DSD(L2BC_SPH%Geolocation_DSD,error_flag)
+       call Init_DSD(L2BC_SPH%Meas_Map_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 998
 
-       ! Read the Geolocation_DSD without comparing
-       call Read_DSD_from_KVT(L2BC_SPH%Geolocation_DSD,fileunit,&
-            L2B_DS_Name_Geolocation_ADS,L2B_DS_Type_Geolocation_ADS,error_flag)
+       ! Read the Meas_Map_DSD without comparing
+       call Read_DSD_from_KVT(L2BC_SPH%Meas_Map_DSD,fileunit,&
+            L2B_DS_Name_Meas_Map_ADS,L2B_DS_Type_Meas_Map_ADS,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Meas_Map_DSD and compare if needed
+       call Read_DSD_from_KVT(L2BC_SPH%Meas_Map_DSD,fileunit,&
+            L2B_DS_Name_Meas_Map_ADS,L2B_DS_Type_Meas_Map_ADS,&
+            error_flag,Compare)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
+    !  #[ read the Mie_Grouping_DSD
+    IF (.not. associated(L2BC_SPH%Mie_Grouping_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(L2BC_SPH%Mie_Grouping_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(L2BC_SPH%Mie_Grouping_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the Mie_Grouping_DSD without comparing
+       call Read_DSD_from_KVT(L2BC_SPH%Mie_Grouping_DSD,fileunit,&
+            L2B_DS_Name_Mie_Grouping_ADS, &
+            L2B_DS_Type_Mie_Grouping_ADS, error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Mie_Grouping_DSD and compare if needed
+       call Read_DSD_from_KVT(L2BC_SPH%Mie_Grouping_DSD,fileunit,&
+            L2B_DS_Name_Mie_Grouping_ADS, &
+            L2B_DS_Type_Mie_Grouping_ADS, error_flag, Compare)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
+    !  #[ read the Rayleigh_Grouping_DSD
+    IF (.not. associated(L2BC_SPH%Rayleigh_Grouping_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(L2BC_SPH%Rayleigh_Grouping_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(L2BC_SPH%Rayleigh_Grouping_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the Rayleigh_Grouping_DSD without comparing
+       call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_Grouping_DSD,fileunit,&
+            L2B_DS_Name_Rayl_Grouping_ADS, &
+            L2B_DS_Type_Rayl_Grouping_ADS, error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Rayleigh_Grouping_DSD and compare if needed
+       call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_Grouping_DSD,fileunit,&
+            L2B_DS_Name_Rayl_Grouping_ADS, &
+            L2B_DS_Type_Rayl_Grouping_ADS, error_flag, Compare)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
+    !  #[ read the Mie_Geolocation_DSD
+    IF (.not. associated(L2BC_SPH%Mie_Geolocation_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(L2BC_SPH%Mie_Geolocation_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(L2BC_SPH%Mie_Geolocation_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the Mie_Geolocation_DSD without comparing
+       call Read_DSD_from_KVT(L2BC_SPH%Mie_Geolocation_DSD,fileunit,&
+            L2B_DS_Name_Mie_Geoloc_ADS,&
+            L2B_DS_Type_Mie_Geoloc_ADS,error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! Read the Geolocation_DSD and compare if needed
-       call Read_DSD_from_KVT(L2BC_SPH%Geolocation_DSD,fileunit,&
-            L2B_DS_Name_Geolocation_ADS,L2B_DS_Type_Geolocation_ADS,error_flag,Compare)
+       call Read_DSD_from_KVT(L2BC_SPH%Mie_Geolocation_DSD,fileunit,&
+            L2B_DS_Name_Mie_Geoloc_ADS,&
+            L2B_DS_Type_Mie_Geoloc_ADS,error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]
-    !  #[ read the PCD_DSD
-    IF (.not. associated(L2BC_SPH%PCD_DSD)) THEN
+    !  #[ read the Rayleigh_Geolocation_DSD
+    IF (.not. associated(L2BC_SPH%Rayleigh_Geolocation_DSD)) THEN
        ! allow this, to enable the possibility of reading the dbl file only,
        ! without reading the HDR files.
-       allocate(L2BC_SPH%PCD_DSD,STAT=AllocStatus)
+       allocate(L2BC_SPH%Rayleigh_Geolocation_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
-       call Init_DSD(L2BC_SPH%PCD_DSD,error_flag)
+       call Init_DSD(L2BC_SPH%Rayleigh_Geolocation_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 998
 
-       ! Read the PCD_DSD without comparing
-       call Read_DSD_from_KVT(L2BC_SPH%PCD_DSD,fileunit,&
-            L2B_DS_Name_PCD_ADS,L2B_DS_Type_PCD_ADS,error_flag)
+       ! Read the Rayleigh_Geolocation_DSD without comparing
+       call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_Geolocation_DSD,fileunit,&
+            L2B_DS_Name_Rayl_Geoloc_ADS,&
+            L2B_DS_Type_Rayl_Geoloc_ADS,error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       ! Read the PCD_DSD and compare if needed
-       call Read_DSD_from_KVT(L2BC_SPH%PCD_DSD,fileunit,&
-            L2B_DS_Name_PCD_ADS,L2B_DS_Type_PCD_ADS,error_flag,Compare)
+       ! Read the Geolocation_DSD and compare if needed
+       call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_Geolocation_DSD,fileunit,&
+            L2B_DS_Name_Rayl_Geoloc_ADS,&
+            L2B_DS_Type_Rayl_Geoloc_ADS,error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]
-    !  #[ read the Mie_DSD
-    IF (.not. associated(L2BC_SPH%Mie_DSD)) THEN
+    !  #[ read the AMD_PCD_DSD
+    IF (.not. associated(L2BC_SPH%AMD_PCD_DSD)) THEN
        ! allow this, to enable the possibility of reading the dbl file only,
        ! without reading the HDR files.
-       allocate(L2BC_SPH%Mie_DSD,STAT=AllocStatus)
+       allocate(L2BC_SPH%AMD_PCD_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
-       call Init_DSD(L2BC_SPH%Mie_DSD,error_flag)
+       call Init_DSD(L2BC_SPH%AMD_PCD_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 998
 
-       ! Read the Mie_DSD without comparing
-       call Read_DSD_from_KVT(L2BC_SPH%Mie_DSD,fileunit,&
-            L2B_DS_Name_Mie_MDS,L2B_DS_Type_Mie_MDS,error_flag)
+       ! Read the AMD_PCD_DSD without comparing
+       call Read_DSD_from_KVT(L2BC_SPH%AMD_PCD_DSD,fileunit,&
+            L2B_DS_Name_AMD_PCD_ADS,L2B_DS_Type_AMD_PCD_ADS,error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       ! Read the Mie_DSD and compare if needed
-       call Read_DSD_from_KVT(L2BC_SPH%Mie_DSD,fileunit,&
-            L2B_DS_Name_Mie_MDS,L2B_DS_Type_Mie_MDS,error_flag,Compare)
+       ! Read the AMD_PCD_DSD and compare if needed
+       call Read_DSD_from_KVT(L2BC_SPH%AMD_PCD_DSD,fileunit,&
+            L2B_DS_Name_AMD_PCD_ADS,L2B_DS_Type_AMD_PCD_ADS,&
+            error_flag,Compare)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
+    !  #[ read the Meas_PCD_DSD
+    IF (.not. associated(L2BC_SPH%Meas_PCD_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(L2BC_SPH%Meas_PCD_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(L2BC_SPH%Meas_PCD_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the Meas_PCD_DSD without comparing
+       call Read_DSD_from_KVT(L2BC_SPH%Meas_PCD_DSD,fileunit,&
+            L2B_DS_Name_Meas_PCD_ADS,L2B_DS_Type_Meas_PCD_ADS,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Meas_PCD_DSD and compare if needed
+       call Read_DSD_from_KVT(L2BC_SPH%Meas_PCD_DSD,fileunit,&
+            L2B_DS_Name_Meas_PCD_ADS,L2B_DS_Type_Meas_PCD_ADS,&
+            error_flag,Compare)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
+    !  #[ read the Mie_Wind_PCD_DSD
+    IF (.not. associated(L2BC_SPH%Mie_Wind_PCD_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(L2BC_SPH%Mie_Wind_PCD_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(L2BC_SPH%Mie_Wind_PCD_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the Mie_Wind_PCD_DSD without comparing
+       call Read_DSD_from_KVT(L2BC_SPH%Mie_Wind_PCD_DSD,fileunit,&
+            L2B_DS_Name_Mie_Wind_PCD_ADS,&
+            L2B_DS_Type_Mie_Wind_PCD_ADS,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Mie_Wind_PCD_DSD and compare if needed
+       call Read_DSD_from_KVT(L2BC_SPH%Mie_Wind_PCD_DSD,fileunit,&
+            L2B_DS_Name_Mie_Wind_PCD_ADS,&
+            L2B_DS_Type_Mie_Wind_PCD_ADS,&
+            error_flag,Compare)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
+    !  #[ read the Rayleigh_Wind_PCD_DSD
+    IF (.not. associated(L2BC_SPH%Rayleigh_Wind_PCD_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(L2BC_SPH%Rayleigh_Wind_PCD_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(L2BC_SPH%Rayleigh_Wind_PCD_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the Rayleigh_Wind_PCD_DSD without comparing
+       call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_Wind_PCD_DSD,fileunit,&
+            L2B_DS_Name_Rayl_Wind_PCD_ADS,&
+            L2B_DS_Type_Rayl_Wind_PCD_ADS,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Wind_PCD_DSD and compare if needed
+       call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_Wind_PCD_DSD,fileunit,&
+            L2B_DS_Name_Rayl_Wind_PCD_ADS,&
+            L2B_DS_Type_Rayl_Wind_PCD_ADS,&
+            error_flag,Compare)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
+    !  #[ read the Mie_Wind_DSD
+    IF (.not. associated(L2BC_SPH%Mie_Wind_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(L2BC_SPH%Mie_Wind_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(L2BC_SPH%Mie_Wind_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the Mie_Wind_DSD without comparing
+       call Read_DSD_from_KVT(L2BC_SPH%Mie_Wind_DSD,fileunit,&
+            L2B_DS_Name_Mie_Wind_MDS,&
+            L2B_DS_Type_Mie_Wind_MDS,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Mie_Wind_DSD and compare if needed
+       call Read_DSD_from_KVT(L2BC_SPH%Mie_Wind_DSD,fileunit,&
+            L2B_DS_Name_Mie_Wind_MDS,&
+            L2B_DS_Type_Mie_Wind_MDS,error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]
     !  #[ read the Rayleigh_DSD
-    IF (.not. associated(L2BC_SPH%Rayleigh_DSD)) THEN
+    IF (.not. associated(L2BC_SPH%Rayleigh_Wind_DSD)) THEN
        ! allow this, to enable the possibility of reading the dbl file only,
        ! without reading the HDR files.
-       allocate(L2BC_SPH%Rayleigh_DSD,STAT=AllocStatus)
+       allocate(L2BC_SPH%Rayleigh_Wind_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
-       call Init_DSD(L2BC_SPH%Rayleigh_DSD,error_flag)
+       call Init_DSD(L2BC_SPH%Rayleigh_Wind_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 998
 
        ! Read the Mie_DSD without comparing
-       call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_DSD,fileunit,&
-            L2B_DS_Name_Rayleigh_MDS,L2B_DS_Type_Rayleigh_MDS,error_flag)
+       call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_Wind_DSD,fileunit,&
+            L2B_DS_Name_Rayl_Wind_MDS,&
+            L2B_DS_Type_Rayl_Wind_MDS,error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! Read the Mie_DSD and compare if needed
-       call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_DSD,fileunit,&
-            L2B_DS_Name_Rayleigh_MDS,L2B_DS_Type_Rayleigh_MDS,error_flag,Compare)
+       call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_Wind_DSD,fileunit,&
+            L2B_DS_Name_Rayl_Wind_MDS,&
+            L2B_DS_Type_Rayl_Wind_MDS,error_flag,Compare)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
+    !  #[ read the Mie_Profile_DSD
+    IF (.not. associated(L2BC_SPH%Mie_Profile_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(L2BC_SPH%Mie_Profile_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(L2BC_SPH%Mie_Profile_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the Mie_Profile_DSD without comparing
+       call Read_DSD_from_KVT(L2BC_SPH%Mie_Profile_DSD,fileunit,&
+            L2B_DS_Name_Mie_Profile_MDS,&
+            L2B_DS_Type_Mie_Profile_MDS,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Mie_Profile_DSD and compare if needed
+       call Read_DSD_from_KVT(L2BC_SPH%Mie_Profile_DSD,fileunit,&
+            L2B_DS_Name_Mie_Profile_MDS,&
+            L2B_DS_Type_Mie_Profile_MDS,error_flag,Compare)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
+    !  #[ read the Rayleigh_Profile_DSD
+    IF (.not. associated(L2BC_SPH%Rayleigh_Profile_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(L2BC_SPH%Rayleigh_Profile_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(L2BC_SPH%Rayleigh_Profile_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the Mie_DSD without comparing
+       call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_Profile_DSD,fileunit,&
+            L2B_DS_Name_Rayl_Profile_MDS,&
+            L2B_DS_Type_Rayl_Profile_MDS,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Mie_DSD and compare if needed
+       call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_Profile_DSD,fileunit,&
+            L2B_DS_Name_Rayl_Profile_MDS,&
+            L2B_DS_Type_Rayl_Profile_MDS,error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]
 
     IF (L2C_flag_local) THEN
-       !  #[ read the Assim_PCD_DSD
-       IF (.not. associated(L2BC_SPH%Assim_PCD_DSD)) THEN
+       !  #[ read the Mie_Assim_PCD_DSD
+       IF (.not. associated(L2BC_SPH%Mie_Assim_PCD_DSD)) THEN
           ! allow this, to enable the possibility of reading the dbl file only,
           ! without reading the HDR files.
-          allocate(L2BC_SPH%Assim_PCD_DSD,STAT=AllocStatus)
+          allocate(L2BC_SPH%Mie_Assim_PCD_DSD,STAT=AllocStatus)
           IF (AllocStatus .ne. 0) THEN
-             print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+             call logmsg(log_error,"Allocation failure in "//&
+                  "subroutine Read_L2BC_SPH_from_KVT()")
              error_flag = error_allocate
              goto 998
           END IF
-          call Init_DSD(L2BC_SPH%Assim_PCD_DSD,error_flag)
+          call Init_DSD(L2BC_SPH%Mie_Assim_PCD_DSD,error_flag)
           IF (error_flag .ne. no_error) goto 998
           
-          ! Read the Assim_PCD_DSD without comparing
-          call Read_DSD_from_KVT(L2BC_SPH%Assim_PCD_DSD,fileunit,&
-               L2C_DS_Name_AssimPCD_ADS,L2C_DS_Type_AssimPCD_ADS,error_flag)
+          ! Read the Mie_Assim_PCD_DSD without comparing
+          call Read_DSD_from_KVT(L2BC_SPH%Mie_Assim_PCD_DSD,fileunit,&
+               L2C_DS_Name_Mie_AssimPCD_ADS,&
+               L2C_DS_Type_Mie_AssimPCD_ADS,error_flag)
           IF (error_flag .ne. no_error) goto 998
        ELSE
-          ! Read the Assim_PCD_DSD and compare if needed
-          call Read_DSD_from_KVT(L2BC_SPH%Assim_PCD_DSD,fileunit,&
-               L2C_DS_Name_AssimPCD_ADS,L2C_DS_Type_AssimPCD_ADS,error_flag,Compare)
+          ! Read the Mie_Assim_PCD_DSD and compare if needed
+          call Read_DSD_from_KVT(L2BC_SPH%Mie_Assim_PCD_DSD,fileunit,&
+               L2C_DS_Name_Mie_AssimPCD_ADS,&
+               L2C_DS_Type_Mie_AssimPCD_ADS,error_flag,Compare)
+          IF (error_flag .ne. no_error) goto 998
+       END IF
+       !  #]
+       !  #[ read the Rayleigh_Assim_PCD_DSD
+       IF (.not. associated(L2BC_SPH%Rayleigh_Assim_PCD_DSD)) THEN
+          ! allow this, to enable the possibility of reading the dbl file only,
+          ! without reading the HDR files.
+          allocate(L2BC_SPH%Rayleigh_Assim_PCD_DSD,STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             call logmsg(log_error,"Allocation failure in "//&
+                  "subroutine Read_L2BC_SPH_from_KVT()")
+             error_flag = error_allocate
+             goto 998
+          END IF
+          call Init_DSD(L2BC_SPH%Rayleigh_Assim_PCD_DSD,error_flag)
+          IF (error_flag .ne. no_error) goto 998
+          
+          ! Read the Rayleigh_Assim_PCD_DSD without comparing
+          call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_Assim_PCD_DSD,fileunit,&
+               L2C_DS_Name_Rayl_AssimPCD_ADS,&
+               L2C_DS_Type_Rayl_AssimPCD_ADS,error_flag)
+          IF (error_flag .ne. no_error) goto 998
+       ELSE
+          ! Read the Rayleigh_Assim_PCD_DSD and compare if needed
+          call Read_DSD_from_KVT(L2BC_SPH%Rayleigh_Assim_PCD_DSD,fileunit,&
+               L2C_DS_Name_Rayl_AssimPCD_ADS,&
+               L2C_DS_Type_Rayl_AssimPCD_ADS,error_flag,Compare)
           IF (error_flag .ne. no_error) goto 998
        END IF
        !  #]
@@ -3600,7 +4411,8 @@ contains
           ! without reading the HDR files.
           allocate(L2BC_SPH%Mie_VecWind_DSD,STAT=AllocStatus)
           IF (AllocStatus .ne. 0) THEN
-             print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+             call logmsg(log_error,"Allocation failure in "//&
+                  "subroutine Read_L2BC_SPH_from_KVT()")
              error_flag = error_allocate
              goto 998
           END IF
@@ -3624,7 +4436,8 @@ contains
           ! without reading the HDR files.
           allocate(L2BC_SPH%Rayleigh_VecWind_DSD,STAT=AllocStatus)
           IF (AllocStatus .ne. 0) THEN
-             print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+             call logmsg(log_error,"Allocation failure in "//&
+                  "subroutine Read_L2BC_SPH_from_KVT()")
              error_flag = error_allocate
              goto 998
           END IF
@@ -3651,7 +4464,8 @@ contains
        ! without reading the HDR files.
        allocate(L2BC_SPH%L1B_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -3676,7 +4490,8 @@ contains
        ! without reading the HDR files.
        allocate(L2BC_SPH%Met_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -3685,12 +4500,14 @@ contains
 
        ! Read the Met_DSD without comparing
        call Read_DSD_from_KVT(L2BC_SPH%Met_DSD,fileunit,&
-            L2B_DS_Name_Met_MDS,L2B_DS_Type_Met_MDS,error_flag)
+            L2B_DS_Name_Aux_Met_MDS, &
+            L2B_DS_Type_Aux_Met_MDS,error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! Read the Met_DSD and compare if needed
        call Read_DSD_from_KVT(L2BC_SPH%Met_DSD,fileunit,&
-            L2B_DS_Name_Met_MDS,L2B_DS_Type_Met_MDS,error_flag,Compare)
+            L2B_DS_Name_Aux_Met_MDS, &
+            L2B_DS_Type_Aux_Met_MDS,error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]
@@ -3701,7 +4518,8 @@ contains
        ! without reading the HDR files.
        allocate(L2BC_SPH%RBC_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -3710,12 +4528,14 @@ contains
 
        ! Read the RBC_DSD without comparing
        call Read_DSD_from_KVT(L2BC_SPH%RBC_DSD,fileunit,&
-            L2B_DS_Name_RBC_Product,L2B_DS_Type_RBC_Product,error_flag)
+            L2B_DS_Name_Aux_RBC_Product, &
+            L2B_DS_Type_Aux_RBC_Product,error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! Read the RBC_DSD and compare if needed
        call Read_DSD_from_KVT(L2BC_SPH%RBC_DSD,fileunit,&
-            L2B_DS_Name_RBC_Product,L2B_DS_Type_RBC_Product,error_flag,Compare)
+            L2B_DS_Name_Aux_RBC_Product, &
+            L2B_DS_Type_Aux_RBC_Product,error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
     END IF
 
@@ -3727,7 +4547,8 @@ contains
        ! without reading the HDR files.
        allocate(L2BC_SPH%CLM_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -3736,12 +4557,14 @@ contains
 
        ! Read the CLM_DSD without comparing
        call Read_DSD_from_KVT(L2BC_SPH%CLM_DSD,fileunit,&
-            L2B_DS_Name_CLM_Product,L2B_DS_Type_CLM_Product,error_flag)
+            L2B_DS_Name_Aux_CLM_Product,&
+            L2B_DS_Type_Aux_CLM_Product,error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! Read the CLM_DSD and compare if needed
        call Read_DSD_from_KVT(L2BC_SPH%CLM_DSD,fileunit,&
-            L2B_DS_Name_CLM_Product,L2B_DS_Type_CLM_Product,error_flag,Compare)
+            L2B_DS_Name_Aux_CLM_Product,&
+            L2B_DS_Type_Aux_CLM_Product,error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
     END IF
 
@@ -3752,7 +4575,8 @@ contains
        ! without reading the HDR files.
        allocate(L2BC_SPH%CAL_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -3761,12 +4585,14 @@ contains
 
        ! Read the CAL_DSD without comparing
        call Read_DSD_from_KVT(L2BC_SPH%CAL_DSD,fileunit,&
-            L2B_DS_Name_CAL_Product,L2B_DS_Type_CAL_Product,error_flag)
+            L2B_DS_Name_Aux_CAL_Product, &
+            L2B_DS_Type_Aux_CAL_Product,error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! Read the CAL_DSD and compare if needed
        call Read_DSD_from_KVT(L2BC_SPH%CAL_DSD,fileunit,&
-            L2B_DS_Name_CAL_Product,L2B_DS_Type_CAL_Product,error_flag,Compare)
+            L2B_DS_Name_Aux_CAL_Product,&
+            L2B_DS_Type_Aux_CAL_Product,error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]
@@ -3776,7 +4602,8 @@ contains
        ! without reading the HDR files.
        allocate(L2BC_SPH%L2B_Param_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L2BC_SPH_from_KVT()")
           error_flag = error_allocate
           goto 998
        END IF
@@ -3802,7 +4629,8 @@ contains
           ! without reading the HDR files.
           allocate(L2BC_SPH%L2B_DSD,STAT=AllocStatus)
           IF (AllocStatus .ne. 0) THEN
-             print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+             call logmsg(log_error,"Allocation failure in "//&
+                  "subroutine Read_L2BC_SPH_from_KVT()")
              error_flag = error_allocate
              goto 998
           END IF
@@ -3816,7 +4644,8 @@ contains
        ELSE
           ! Read the L2B_DSD and compare if needed
           call Read_DSD_from_KVT(L2BC_SPH%L2B_DSD,fileunit,&
-               L2C_DS_Name_L2B_Product,L2C_DS_Type_L2B_Product,error_flag,Compare)
+               L2C_DS_Name_L2B_Product,L2C_DS_Type_L2B_Product,error_flag,&
+               Compare)
           IF (error_flag .ne. no_error) goto 998
        END IF
        !  #]
@@ -3826,7 +4655,8 @@ contains
           ! without reading the HDR files.
           allocate(L2BC_SPH%L2C_Param_DSD,STAT=AllocStatus)
           IF (AllocStatus .ne. 0) THEN
-             print *,"Allocation failure in subroutine Read_L2BC_SPH_from_KVT()"
+             call logmsg(log_error,"Allocation failure in "//&
+                  "subroutine Read_L2BC_SPH_from_KVT()")
              error_flag = error_allocate
              goto 998
           END IF
@@ -3848,20 +4678,55 @@ contains
 
     !  #[ check if the DS's are in the expected order
     order_as_expected = .true.
-    IF ( L2BC_SPH%Geolocation_DSD%start_of_ds .gt. &
-         L2BC_SPH%PCD_DSD%start_of_ds) order_as_expected = .false.
-    IF ( L2BC_SPH%PCD_DSD%start_of_ds .gt. &
-         L2BC_SPH%Mie_DSD%start_of_ds) order_as_expected = .false.
-    IF ( L2BC_SPH%Mie_DSD%start_of_ds .gt. &
-         L2BC_SPH%Rayleigh_DSD%start_of_ds) order_as_expected = .false.
+    IF ( get_start_of_ds(L2BC_SPH%Meas_Map_DSD) .gt. &
+         get_start_of_ds(L2BC_SPH%Mie_Grouping_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(L2BC_SPH%Mie_Grouping_DSD) .gt. &
+         get_start_of_ds(L2BC_SPH%Rayleigh_Grouping_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(L2BC_SPH%Rayleigh_Grouping_DSD) .gt. &
+         get_start_of_ds(L2BC_SPH%Mie_Geolocation_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(L2BC_SPH%Mie_Geolocation_DSD) .gt. &
+         get_start_of_ds(L2BC_SPH%Rayleigh_Geolocation_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(L2BC_SPH%Rayleigh_Geolocation_DSD) .gt. &
+         get_start_of_ds(L2BC_SPH%AMD_PCD_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(L2BC_SPH%AMD_PCD_DSD) .gt. &
+         get_start_of_ds(L2BC_SPH%Meas_PCD_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(L2BC_SPH%Meas_PCD_DSD) .gt. &
+         get_start_of_ds(L2BC_SPH%Mie_Wind_PCD_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(L2BC_SPH%Mie_Wind_PCD_DSD) .gt. &
+         get_start_of_ds(L2BC_SPH%Rayleigh_Wind_PCD_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(L2BC_SPH%Rayleigh_Wind_PCD_DSD) .gt. &
+         get_start_of_ds(L2BC_SPH%Mie_Wind_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(L2BC_SPH%Mie_Wind_DSD) .gt. &
+         get_start_of_ds(L2BC_SPH%Rayleigh_Wind_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(L2BC_SPH%Rayleigh_wind_DSD) .gt. &
+         get_start_of_ds(L2BC_SPH%Mie_Profile_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(L2BC_SPH%Mie_Profile_DSD) .gt. &
+         get_start_of_ds(L2BC_SPH%Rayleigh_Profile_DSD)) &
+         order_as_expected = .false.
 
     IF (L2C_flag_local) THEN
-       IF ( L2BC_SPH%Rayleigh_DSD%start_of_ds .gt. &
-            L2BC_SPH%Assim_PCD_DSD%start_of_ds) order_as_expected = .false.
-       IF ( L2BC_SPH%Assim_PCD_DSD%start_of_ds .gt. &
-            L2BC_SPH%Mie_VecWind_DSD%start_of_ds) order_as_expected = .false.
-       IF ( L2BC_SPH%Mie_VecWind_DSD%start_of_ds .gt. &
-            L2BC_SPH%Rayleigh_VecWind_DSD%start_of_ds) &
+       IF ( get_start_of_ds(L2BC_SPH%Rayleigh_Profile_DSD) .gt. &
+            get_start_of_ds(L2BC_SPH%Mie_Assim_PCD_DSD)) &
+            order_as_expected = .false.
+       IF ( get_start_of_ds(L2BC_SPH%Mie_Assim_PCD_DSD) .gt. &
+            get_start_of_ds(L2BC_SPH%Rayleigh_Assim_PCD_DSD)) &
+            order_as_expected = .false.
+       IF ( get_start_of_ds(L2BC_SPH%Rayleigh_Assim_PCD_DSD) .gt. &
+            get_start_of_ds( L2BC_SPH%Mie_VecWind_DSD)) &
+            order_as_expected = .false.
+       IF ( get_start_of_ds(L2BC_SPH%Mie_VecWind_DSD) .gt. &
+            get_start_of_ds(L2BC_SPH%Rayleigh_VecWind_DSD)) &
             order_as_expected = .false.
     END IF
 
@@ -3871,9 +4736,8 @@ contains
     ! the L2B_DSD and L2C_Param_DSD point to
     ! external files so their filepointer start values cannot be checked
 
-    print *,"-------------------------------------------------"
     IF (order_as_expected) THEN
-       print *,"DSD order is OK"
+       call logmsg(log_debug,"DSD order is OK")
     ELSE
        call logmsg(log_error,"ERROR in Read_L2BC_SPH_from_KVT: "//&
             "order of DSD's is not as expected for this file")
@@ -3889,72 +4753,135 @@ contains
     ! request a filepointer pointing to the first byte AFTER
     ! the last byte of the KVT header
     inquire(unit=fileunit,nextrec=filepos)
-    DS_distance = filepos - L2BC_SPH%Geolocation_DSD%start_of_ds
+    DS_distance = filepos - get_start_of_ds(L2BC_SPH%Meas_Map_DSD)
     IF ( DS_distance .ne. 0) THEN
-       print *,"WARNING: there seem to be unexpected extra bytes"
-       print *,"between the KVT header and the Geolocation_ADS"
-       print *,"DS_distance = ",DS_distance
-       print *,"filepos = ",filepos
-       print *,trim(L2BCsph_string)//"%Geolocation_DSD%start_of_ds = ",&
-            L2BC_SPH%Geolocation_DSD%start_of_ds
-       distance_check_ok = .false.
-    END IF
-    
-    DS_distance = L2BC_SPH%PCD_DSD%start_of_ds - &
-         L2BC_SPH%Geolocation_DSD%end_of_ds - 1
-    IF ( DS_distance .ne. 0) THEN
-       print *,"WARNING: there seem to be unexpected extra bytes"
-       print *,"between the Geolocation_ADS and the PCD_ADS"
-       print *,"DS_distance = ",DS_distance
-       distance_check_ok = .false.
-    END IF
-    
-    DS_distance = L2BC_SPH%Mie_DSD%start_of_ds - &
-         L2BC_SPH%PCD_DSD%end_of_ds - 1
-    IF ( DS_distance .ne. 0) THEN
-       print *,"WARNING: there seem to be unexpected extra bytes"
-       print *,"between the PCD_ADS and the Mie_MDS"
-       print *,"DS_distance = ",DS_distance
+       write(txt1,*,err=990) DS_distance
+       write(txt2,*,err=991) filepos
+       write(txt3,*,err=992) get_start_of_ds(L2BC_SPH%Meas_Map_DSD)
+       call logmsg(log_warn,"WARNING: there seem to be unexpected extra "//&
+            "bytes between the KVT header and the Meas_Map_ADS. "//&
+            "Maybe the L2B fileformat has changed? "//&
+            "DS_distance = "//trim(adjustl(txt1))//&
+            "; filepos = "//trim(adjustl(txt2))//&
+            "; "//trim(L2BCsph_string)//"%Meas_Map_DSD%start_of_ds = "//&
+            trim(adjustl(txt3)))
        distance_check_ok = .false.
     END IF
 
-    DS_distance = L2BC_SPH%Rayleigh_DSD%start_of_ds - &
-         L2BC_SPH%Mie_DSD%end_of_ds - 1
-    IF ( DS_distance .ne. 0) THEN
-       print *,"WARNING: there seem to be unexpected extra bytes"
-       print *,"between the Mie_ADS and the Rayleigh_MDS"
-       print *,"DS_distance = ",DS_distance
-       distance_check_ok = .false.
-    END IF
+    call do_ds_distance_check(&
+         L2BC_SPH%Meas_Map_DSD,    "Meas_Map_DSD",&
+         L2BC_SPH%Mie_Grouping_DSD,"Mie_Grouping_DSD",&
+         L2BC_string, check_ok, error_flag)
+    if (error_flag .ne. no_error) return
+    if (.not. check_ok) distance_check_ok = .false.
+
+    call do_ds_distance_check(&
+         L2BC_SPH%Mie_Grouping_DSD,     "Mie_Grouping_DSD",&
+         L2BC_SPH%Rayleigh_Grouping_DSD,"Rayleigh_Grouping_DSD",&
+         L2BC_string, check_ok, error_flag)
+    if (error_flag .ne. no_error) return
+    if (.not. check_ok) distance_check_ok = .false.
+
+    call do_ds_distance_check(&
+         L2BC_SPH%Rayleigh_Grouping_DSD, "Rayleigh_Grouping_DSD",&
+         L2BC_SPH%Mie_Geolocation_DSD,   "Mie_Geolocation_DSD",&
+         L2BC_string, check_ok, error_flag)
+    if (error_flag .ne. no_error) return
+    if (.not. check_ok) distance_check_ok = .false.
+
+    call do_ds_distance_check(&
+         L2BC_SPH%Mie_Geolocation_DSD,     "Mie_Geolocation_DSD",&
+         L2BC_SPH%Rayleigh_Geolocation_DSD,"Rayleigh_Geolocation_DSD",&
+         L2BC_string, check_ok, error_flag)
+    if (error_flag .ne. no_error) return
+    if (.not. check_ok) distance_check_ok = .false.
+    
+    call do_ds_distance_check(&
+         L2BC_SPH%Rayleigh_Geolocation_DSD,"Rayleigh_Geolocation_DSD",&
+         L2BC_SPH%AMD_PCD_DSD,             "AMD_PCD_DSD",&
+         L2BC_string, check_ok, error_flag)
+    if (error_flag .ne. no_error) return
+    if (.not. check_ok) distance_check_ok = .false.
+    
+    call do_ds_distance_check(&
+         L2BC_SPH%AMD_PCD_DSD, "AMD_PCD_DSD",&
+         L2BC_SPH%Meas_PCD_DSD,"Meas_PCD_DSD",&
+         L2BC_string, check_ok, error_flag)
+    if (error_flag .ne. no_error) return
+    if (.not. check_ok) distance_check_ok = .false.
+    
+    call do_ds_distance_check(&
+         L2BC_SPH%Meas_PCD_DSD,    "Meas_PCD_DSD",&
+         L2BC_SPH%Mie_Wind_PCD_DSD,"Mie_Wind_PCD_DSD",&
+         L2BC_string, check_ok, error_flag)
+    if (error_flag .ne. no_error) return
+    if (.not. check_ok) distance_check_ok = .false.
+
+    call do_ds_distance_check(&
+         L2BC_SPH%Mie_Wind_PCD_DSD,     "Mie_Wind_PCD_DSD",&
+         L2BC_SPH%Rayleigh_Wind_PCD_DSD,"Rayleigh_Wind_PCD_DSD",&
+         L2BC_string, check_ok, error_flag)
+    if (error_flag .ne. no_error) return
+    if (.not. check_ok) distance_check_ok = .false.
+    
+    call do_ds_distance_check(&
+         L2BC_SPH%Rayleigh_Wind_PCD_DSD,"Rayleigh_Wind_PCD_DSD",&
+         L2BC_SPH%Mie_Wind_DSD,         "Mie_Wind_DSD",&
+         L2BC_string, check_ok, error_flag)
+    if (error_flag .ne. no_error) return
+    if (.not. check_ok) distance_check_ok = .false.
+    
+    call do_ds_distance_check(&
+         L2BC_SPH%Mie_Wind_DSD,     "Mie_Wind_DSD",&
+         L2BC_SPH%Rayleigh_Wind_DSD,"Rayleigh_Wind_DSD",&
+         L2BC_string, check_ok, error_flag)
+    if (error_flag .ne. no_error) return
+    if (.not. check_ok) distance_check_ok = .false.
+    
+    call do_ds_distance_check(&
+         L2BC_SPH%Rayleigh_Wind_DSD,"Rayleigh_Wind_DSD",&
+         L2BC_SPH%Mie_Profile_DSD,  "Mie_Profile_DSD",&
+         L2BC_string, check_ok, error_flag)
+    if (error_flag .ne. no_error) return
+    if (.not. check_ok) distance_check_ok = .false.
+    
+    call do_ds_distance_check(&
+         L2BC_SPH%Mie_Profile_DSD,     "Mie_Profile_DSD",&
+         L2BC_SPH%Rayleigh_Profile_DSD,"Rayleigh_Profile_DSD",&
+         L2BC_string, check_ok, error_flag)
+    if (error_flag .ne. no_error) return
+    if (.not. check_ok) distance_check_ok = .false.
     
     IF (L2C_flag_local) THEN
-       DS_distance = L2BC_SPH%Assim_PCD_DSD%start_of_ds - &
-            L2BC_SPH%Rayleigh_DSD%end_of_ds - 1
-       IF ( DS_distance .ne. 0) THEN
-          print *,"WARNING: there seem to be unexpected extra bytes"
-          print *,"between the Rayleigh_ADS and the Assim_PCD_ADS"
-          print *,"DS_distance = ",DS_distance
-          distance_check_ok = .false.
-       END IF
+       
+       call do_ds_distance_check(&
+            L2BC_SPH%Rayleigh_Profile_DSD,"Rayleigh_Profile_DSD",&
+            L2BC_SPH%Mie_Assim_PCD_DSD,   "Mie_Assim_PCD_DSD",&
+            L2BC_string, check_ok, error_flag)
+       if (error_flag .ne. no_error) return
+       if (.not. check_ok) distance_check_ok = .false.
+       
+       call do_ds_distance_check(&
+            L2BC_SPH%Mie_Assim_PCD_DSD,     "Mie_Assim_PCD_DSD",&
+            L2BC_SPH%Rayleigh_Assim_PCD_DSD,"Rayleigh_Assim_PCD_DSD",&
+            L2BC_string, check_ok, error_flag)
+       if (error_flag .ne. no_error) return
+       if (.not. check_ok) distance_check_ok = .false.
 
-       DS_distance = L2BC_SPH%Mie_VecWind_DSD%start_of_ds - &
-            L2BC_SPH%Assim_PCD_DSD%end_of_ds - 1
-       IF ( DS_distance .ne. 0) THEN
-          print *,"WARNING: there seem to be unexpected extra bytes"
-          print *,"between the Assim_PCD_ADS and the Mie_VecWind_MDS"
-          print *,"DS_distance = ",DS_distance
-          distance_check_ok = .false.
-       END IF
-
-       DS_distance = L2BC_SPH%Rayleigh_VecWind_DSD%start_of_ds - &
-            L2BC_SPH%Mie_VecWind_DSD%end_of_ds - 1
-       IF ( DS_distance .ne. 0) THEN
-          print *,"WARNING: there seem to be unexpected extra bytes"
-          print *,"between the Mie_VecWind_MDS and the Rayleigh_VecWind_MDS"
-          print *,"DS_distance = ",DS_distance
-          distance_check_ok = .false.
-       END IF
-
+       call do_ds_distance_check(&
+            L2BC_SPH%Rayleigh_Assim_PCD_DSD,"Rayleigh_Assim_PCD_DSD",&
+            L2BC_SPH%Mie_VecWind_DSD,       "Mie_VecWind_DSD",&
+            L2BC_string, check_ok, error_flag)
+       if (error_flag .ne. no_error) return
+       if (.not. check_ok) distance_check_ok = .false.
+       
+       call do_ds_distance_check(&
+            L2BC_SPH%Mie_VecWind_DSD,     "Mie_VecWind_DSD",&
+            L2BC_SPH%Rayleigh_VecWind_DSD,"Rayleigh_VecWind_DSD",&
+            L2BC_string, check_ok, error_flag)
+       if (error_flag .ne. no_error) return
+       if (.not. check_ok) distance_check_ok = .false.
+       
     END IF
        
     ! the L1B_DSD, Met_DSD, RBC_DSD, CLM_DSD and L2B_Param_DSD point to 
@@ -3964,7 +4891,7 @@ contains
     ! external files so their distance values have no meaning
 
     IF (distance_check_ok) THEN
-       print *,"DS distance check OK"
+       call logmsg(log_debug,"DS distance check OK")
     ELSE
        call logmsg(log_error,"ERROR in Read_L2BC_SPH_from_KVT: DS"//&
             " distance check failed. The end_of_ds field in one DSD seems"//&
@@ -3987,13 +4914,28 @@ contains
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Read_L2BC_SPH_to_KVT"
+990 call logmsg(log_error,"could not convert DS_distance from "//&
+         "integer to string")
+    error_flag = error_programming
+    goto 998
+
+991 call logmsg(log_error,"could not convert filepos from "//&
+         "integer to string")
+    error_flag = error_programming
+    goto 998
+
+992 call logmsg(log_error,"could not convert "//&
+         "L2BC_SPH%Geolocation_DSD%start_of_ds from integer to string")
+    error_flag = error_programming
+    goto 998
+
+998 call logmsg(log_error,"ABORTING subroutine Read_L2BC_SPH_to_KVT")
     return
 
   end subroutine Read_L2BC_SPH_from_KVT
     !  #]
   !---------------------------------
-  function GetByteSize_L2B_SPH_KVT(L2C_flag) result(KVT_bytesize)
+  function GetByteSize_L2BC_SPH_KVT(L2C_flag) result(KVT_bytesize)
     !  #[
     ! optional input parameter
     logical,   optional, intent(in)  :: L2C_flag
@@ -4010,105 +4952,165 @@ contains
 
     ! KVT sizes have size(key)+size(=)+size(value)+size(terminator)
     KVT_bytesize = &
-         !     len(key)                len(=)  len(value)      len(unit)   len(terminator)
-         !                                                  or len(quotes)
-         int(len("Sph_Descriptor")       + 1 + maxlen_SPH_Descriptor + 2         + 1 + &
+         !     len(key)                  len(=)  len(value)      len(unit)   len(terminator)
+         !                                                    or len(quotes)
+         int(len("Sph_Descriptor")         + 1 + maxlen_SPH_Descriptor + 2         + 1 + &
              40+1+& ! spare_1
-             len("Num_BRC")              + 1 + maxlen_IntAus                     + 1 + &
-             len("Intersect_Start_Lat")  + 1 + maxlen_IntAl  + len("<10-6DegN>") + 1 + &
-             len("Intersect_Start_Long") + 1 + maxlen_IntAl  + len("<10-6DegE>") + 1 + &
-             len("Intersect_Stop_Lat")   + 1 + maxlen_IntAl  + len("<10-6DegN>") + 1 + &
-             len("Intersect_Stop_Long")  + 1 + maxlen_IntAl  + len("<10-6DegE>") + 1 + &
-             len("Sat_Track")            + 1 + maxlen_FAdo36 + len("<deg>")      + 1,IntAl)
+             len("NumMeasurements")        + 1 + maxlen_IntAus                     + 1 + &
+             len("NumMieGroups")           + 1 + maxlen_IntAus                     + 1 + &
+             len("NumRayleighGroups")      + 1 + maxlen_IntAus                     + 1 + &
+             len("NumMieWindResults")      + 1 + maxlen_IntAul                     + 1 + &
+             len("NumRayleighWindResults") + 1 + maxlen_IntAul                     + 1 + &
+             len("NumMieProfiles")         + 1 + maxlen_IntAus                     + 1 + &
+             len("NumRayleighProfiles")    + 1 + maxlen_IntAus                     + 1 + &
+             len("NumAMDprofiles")         + 1 + maxlen_IntAus                     + 1 + &
+             len("Intersect_Start_Lat")    + 1 + maxlen_IntAl  + len("<10-6DegN>") + 1 + &
+             len("Intersect_Start_Long")   + 1 + maxlen_IntAl  + len("<10-6DegE>") + 1 + &
+             len("Intersect_Stop_Lat")     + 1 + maxlen_IntAl  + len("<10-6DegN>") + 1 + &
+             len("Intersect_Stop_Long")    + 1 + maxlen_IntAl  + len("<10-6DegE>") + 1 + &
+             len("Sat_Track")              + 1 + maxlen_FAdo36 + len("<deg>")      + 1,IntAl)
  
     KVT_bytesize = KVT_bytesize + &         
          int(40+1+& ! spare_2
-             len("M_Mie")                + 1 + maxlen_IntAuc                     + 1 + &
-             len("M_Rayleigh")           + 1 + maxlen_IntAuc                     + 1 + &
-             len("M_Meas")               + 1 + maxlen_IntAuc                     + 1 + &
-             len("Num_Valid_Mie_Profiles")        + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Valid_Rayleigh_Profiles")   + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Clear_Mie_Profiles")        + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Clear_Rayleigh_Profiles")   + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Cloud_Mie_Profiles")        + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Cloud_Rayleigh_Profiles")   + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Mie_Prof_Warm_Pulses")      + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Rayleigh_Prof_Warm_Pulses") + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Profiles_Surface_Mie")      + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Profiles_Surface_Ray")      + 1 + maxlen_IntAus            + 1,IntAl)
-    KVT_bytesize = KVT_bytesize + &         
-         int(len("Num_Valid_Obs_Prof_L1B_Mie")    + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Valid_Obs_Prof_L1B_Ray")    + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Valid_Meas_Prof_L1B_Mie")   + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Valid_Meas_Prof_L1B_Ray")   + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Valid_Obs_Bins_L1B_Mie")    + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Valid_Obs_Bins_L1B_Ray")    + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Valid_Meas_Bins_L1B_Mie")   + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Valid_Meas_Bins_L1B_Ray")   + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Invalid_Meas_Prof_L1B_Mie") + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Invalid_Meas_Prof_L1B_Ray") + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Invalid_Meas_Prof_L2B_Mie") + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Invalid_Meas_Prof_L2B_Ray") + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Invalid_Meas_Bins_L1B_Mie") + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Invalid_Meas_Bins_L1B_Ray") + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Invalid_Meas_Bins_L2B_Mie") + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Invalid_Meas_Bins_L2B_Ray") + 1 + maxlen_IntAus            + 1,IntAl)
-    KVT_bytesize = KVT_bytesize + &         
-         int(40+1+& ! spare_3
-             len("Num_Valid_Obs_L2B_Mie")         + 1 + maxlen_IntAus            + 1 + &
-             len("Num_Valid_Obs_L2B_Ray")         + 1 + maxlen_IntAus            + 1 + &
-             ! the optional L2C items are added below
-             40+1+& ! spare_4
-             Num_DSD_L2B*GetByteSize_DSD_KVT(),IntAl) ! the 10 L2B DSD's
-    ! the optional L2C DSD's are added below
+             len("Num_Valid_Clear_Mie_Profiles")    + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Clear_Rayleigh_Prof")   + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Cloud_Mie_Profiles")    + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Cloud_Rayleigh_Prof")   + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Invalid_Clear_Mie_Profiles")  + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Invalid_Clear_Rayleigh_Prof") + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Invalid_Cloud_Mie_Profiles")  + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Invalid_Cloud_Rayleigh_Prof") + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Profiles_Surface_Mie")        + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Profiles_Surface_Ray")        + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Clear_Winds_L2B_Mie")   + 1 + maxlen_IntAul            + 1 + &
+             len("Num_Valid_Clear_Winds_L2B_Ray")   + 1 + maxlen_IntAul            + 1 + &
+             len("Num_Valid_Cloud_Winds_L2B_Mie")   + 1 + maxlen_IntAul            + 1 + &
+             len("Num_Valid_Cloud_Winds_L2B_Ray")   + 1 + maxlen_IntAul            + 1 + &
+             len("Num_Invalid_Clear_Winds_L2B_Mie") + 1 + maxlen_IntAul            + 1 + &
+             len("Num_Invalid_Clear_Winds_L2B_Ray") + 1 + maxlen_IntAul            + 1 + &
+             len("Num_Invalid_Cloud_Winds_L2B_Mie") + 1 + maxlen_IntAul            + 1 + &
+             len("Num_Invalid_Cloud_Winds_L2B_Ray") + 1 + maxlen_IntAul            + 1 + &
+             40+1,IntAl) ! spare_3
+    ! the optional L2C items are added below
     
+    KVT_bytesize = KVT_bytesize + &         
+         int(Num_DSD_L2B*GetByteSize_DSD_KVT(),IntAl) ! the 19 L2B DSD's
+    ! the optional L2C DSD's are added below
     
     IF (L2C_flag_local) THEN
        KVT_bytesize = KVT_bytesize + &
             ! len(key)                len(=)  len(value)      len(unit)   len(terminator)
             !                                              or len(quotes)
-            int(len("Num_Invalid_Obs_L2C_Mie") + 1 + maxlen_IntAus + 1 + &
-                len("Num_Invalid_Obs_L2B_Ray") + 1 + maxlen_IntAus + 1 + &
-                (Num_DSD_L2C-Num_DSD_L2B)*GetByteSize_DSD_KVT(),IntAl) ! the 5 L2C DSD's
+            int(len("Num_Valid_Clear_Winds_L2C_Mie")   + 1 + maxlen_IntAul + 1 + &
+                len("Num_Valid_Clear_Winds_L2C_Ray")   + 1 + maxlen_IntAul + 1 + &
+                len("Num_Valid_Cloud_Winds_L2C_Mie")   + 1 + maxlen_IntAul + 1 + &
+                len("Num_Valid_Cloud_Winds_L2C_Ray")   + 1 + maxlen_IntAul + 1 + &
+                len("Num_Invalid_Clear_Winds_L2C_Mie") + 1 + maxlen_IntAul + 1 + &
+                len("Num_Invalid_Clear_Winds_L2C_Ray") + 1 + maxlen_IntAul + 1 + &
+                len("Num_Invalid_Cloud_Winds_L2C_Mie") + 1 + maxlen_IntAul + 1 + &
+                len("Num_Invalid_Cloud_Winds_L2C_Ray") + 1 + maxlen_IntAul + 1 + &
+                (Num_DSD_L2C-Num_DSD_L2B)*GetByteSize_DSD_KVT() + & ! the 6 L2C DSD's
+                40+1,IntAl) ! spare_4
     END IF
 
-  end function GetByteSize_L2B_SPH_KVT
+  end function GetByteSize_L2BC_SPH_KVT
     !  #]
-  subroutine Get_M_Meas(L2BC_SPH,M_Meas,error_flag)
+  subroutine Get_NumMeasurements(L2BC_SPH,NumMeasurements,error_flag)
     !  #[
-    TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH   ! input
-    integer(IntAuc),     intent(out) :: M_Meas     ! output
-    integer,             intent(out) :: error_flag ! output
+    TYPE(L2BC_SPH_type), intent(in)  :: L2BC_SPH        ! input
+    integer(IntAus),     intent(out) :: NumMeasurements ! output
+    integer,             intent(out) :: error_flag      ! output
 
     error_flag = no_error
-    call GetIntAuc(L2BC_SPH%M_Meas,M_Meas,error_flag)
+    call GetIntAus(L2BC_SPH%NumMeasurements,NumMeasurements,error_flag)
     IF (error_flag .ne. no_error) return
 
-  end subroutine Get_M_Meas
+  end subroutine Get_NumMeasurements
     !  #]
-  subroutine Get_M_Mie(L2BC_SPH,M_Mie,error_flag)
+  subroutine Get_NumMieGroups(L2BC_SPH,NumMieGroups,error_flag)
     !  #[
-    TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH   ! input
-    integer(IntAuc),     intent(out) :: M_Mie      ! output
-    integer,             intent(out) :: error_flag ! output
+    TYPE(L2BC_SPH_type), intent(in)  :: L2BC_SPH     ! input
+    integer(IntAus),     intent(out) :: NumMieGroups ! output
+    integer,             intent(out) :: error_flag   ! output
 
     error_flag = no_error
-    call GetIntAuc(L2BC_SPH%M_Mie,M_Mie,error_flag)
+    call GetIntAus(L2BC_SPH%NumMieGroups,NumMieGroups,error_flag)
     IF (error_flag .ne. no_error) return
 
-  end subroutine Get_M_Mie
+  end subroutine Get_NumMieGroups
     !  #]
-  subroutine Get_M_Rayleigh(L2BC_SPH,M_Rayleigh,error_flag)
+  subroutine Get_NumRayleighGroups(L2BC_SPH,NumRayleighGroups,error_flag)
     !  #[
-    TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH   ! input
-    integer(IntAuc),     intent(out) :: M_Rayleigh ! output
-    integer,             intent(out) :: error_flag ! output
+    TYPE(L2BC_SPH_type), intent(in)  :: L2BC_SPH          ! input
+    integer(IntAus),     intent(out) :: NumRayleighGroups ! output
+    integer,             intent(out) :: error_flag        ! output
 
     error_flag = no_error
-    call GetIntAuc(L2BC_SPH%M_Rayleigh,M_Rayleigh,error_flag)
+    call GetIntAus(L2BC_SPH%NumRayleighGroups,NumRayleighGroups,error_flag)
     IF (error_flag .ne. no_error) return
 
-  end subroutine Get_M_Rayleigh
+  end subroutine Get_NumRayleighGroups
+    !  #]
+  subroutine Get_NumMieWindResults(L2BC_SPH,NumMieWindResults,error_flag)
+    !  #[
+    TYPE(L2BC_SPH_type), intent(in)  :: L2BC_SPH          ! input
+    integer(IntAul),     intent(out) :: NumMieWindResults ! output
+    integer,             intent(out) :: error_flag        ! output
+
+    error_flag = no_error
+    call GetIntAul(L2BC_SPH%NumMieWindResults,NumMieWindResults,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Get_NumMieWindResults
+    !  #]
+  subroutine Get_NumRayleighWindResults(L2BC_SPH,NumRayleighWindResults,&
+                                        error_flag)
+    !  #[
+    TYPE(L2BC_SPH_type), intent(in)  :: L2BC_SPH               ! input
+    integer(IntAul),     intent(out) :: NumRayleighWindResults ! output
+    integer,             intent(out) :: error_flag             ! output
+
+    error_flag = no_error
+    call GetIntAul(L2BC_SPH%NumRayleighWindResults,NumRayleighWindResults,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Get_NumRayleighWindResults
+    !  #]
+  subroutine Get_NumMieProfiles(L2BC_SPH,NumMieProfiles,error_flag)
+    !  #[
+    TYPE(L2BC_SPH_type), intent(in)  :: L2BC_SPH       ! input
+    integer(IntAus),     intent(out) :: NumMieProfiles ! output
+    integer,             intent(out) :: error_flag     ! output
+
+    error_flag = no_error
+    call GetIntAus(L2BC_SPH%NumMieProfiles,NumMieProfiles,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Get_NumMieProfiles
+    !  #]
+  subroutine Get_NumRayleighProfiles(L2BC_SPH,NumRayleighProfiles,error_flag)
+    !  #[
+    TYPE(L2BC_SPH_type), intent(in)  :: L2BC_SPH            ! input
+    integer(IntAus),     intent(out) :: NumRayleighProfiles ! output
+    integer,             intent(out) :: error_flag          ! output
+
+    error_flag = no_error
+    call GetIntAus(L2BC_SPH%NumRayleighProfiles,NumRayleighProfiles,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Get_NumRayleighProfiles
+    !  #]
+  subroutine Get_NumAMDprofiles(L2BC_SPH,NumAMDprofiles,error_flag)
+    !  #[
+    TYPE(L2BC_SPH_type), intent(in)  :: L2BC_SPH       ! input
+    integer(IntAus),     intent(out) :: NumAMDprofiles ! output
+    integer,             intent(out) :: error_flag     ! output
+
+    error_flag = no_error
+    call GetIntAus(L2BC_SPH%NumAMDprofiles,NumAMDprofiles,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Get_NumAMDprofiles
     !  #]
   !---------------------------------
 end module L2BC_SPH

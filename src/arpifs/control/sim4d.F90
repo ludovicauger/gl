@@ -56,60 +56,56 @@ SUBROUTINE SIM4D(KINDIC,KDPROB,YDVAZX,PZF,YDVAZG,KITER)
 !      M.Hamrud      01-Dec-2005 Generalized IO scheme
 !      F. Vana, R. Brozkova 13-Jan-2009 : switching off M-F physics before
 !                                         variational computation
+!      M. Fisher 15-Feb-2013 : Introduce SCALP_STRUCT and CVA_STRUCT
 !     ----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NCNTVAR  ,&
- & LGUESS   ,NPROC   ,LBACKG  
+USE YOMCT0   , ONLY : NCONF, NSTOP, LGUESS, NPROC, LECMWF
 USE YOMCT1   , ONLY : N1SDI
 USE YOMSLREP , ONLY : LSLADREP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCOSJB , ONLY : FJBCOST, LJBZERO, LJPZERO, LJTZERO, LJLZERO
 USE YOMCOSJO , ONLY : LADJOBS
-USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT, YVAZ0
-USE YOMVAR   , ONLY :     NSIMU    ,NSIM4D   ,NDIAG, &
- & NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  , LAVARC ,&
- & NITER4D  ,LTWGRA   ,LTWINC   ,LSKIPMIN ,LMODERR ,&
- & LGRASCAL, LJCDFI   ,LMPCGL   ,LAVCGL   ,LCONGRAD
-USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
+USE YOMCVA   , ONLY : SCALP_STRUCT, CVA_STRUCT
+USE YOMVAR   , ONLY : NSIMU, NSIM4D, NDIAG, NFRREF, NFRANA, NFRGRA, &
+ & NSIM4DL, NITER4D, LTWGRA, LSKIPMIN, LMODERR ,&
+ & LGRASCAL, LJCDFI, LMPCGL, LAVCGL, LCONGRAD
+USE YOMSIMPHL, ONLY : LSIMPH, LTRAJPS
 USE YOPHLC   , ONLY : LSPHLC
-USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
-  & LHMTO    ,LNEBCO   ,LRAY     ,LSFHYD  ,L3MT, LCVPRO, LCDDPRO,&
-  & LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP, LPTKE, LCONDWT
-USE YOMPHY0  , ONLY : ECMNP    ,GWDCD    ,GWDSE
+USE YOMPHY   , ONLY : LMPHYS, LNEIGE, LCVRA, LGWD, LHMTO, LNEBCO, LRAY, LSFHYD, &
+ & L3MT, LCVPRO, LCDDPRO, LSTRA, LTHERMO, LVDIF, LNEBN, LCVPP, LPTKE, LCONDWT
+USE YOMPHY0  , ONLY : ECMNP, GWDCD, GWDSE
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSP    , ONLY : SPA2, SPA3, SPA1
-USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT
-USE YOMLCZ   ,ONLY  : LFORCE   ,LFORCEWR
-USE YOMJG    , ONLY : JB_STRUCT ! LSUBBG, LCTLFG
+USE YOMVRTL  , ONLY : L131TL, LTLINT
+USE YOMLCZ   , ONLY : LFORCE, LFORCEWR
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMJQ    , ONLY : FJQCOST, LJQZERO
-USE VARBC_SETUP, ONLY : AFJPCOST
+USE VARBC_SETUP,ONLY: AFJPCOST
 USE YOMMP    , ONLY : NPSP
-USE YOMDIM   , ONLY : NFD2D
+USE YOMDIMF  , ONLY : NFD2D
 USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       ,YO3
-USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, SPMODERR, GPMODERR, NDIM_MODERR, NPRTMODERR
+USE YOM_YGFL , ONLY : YGFL, YGFLC, YQ, YO3
+USE YOMMODERR, ONLY : NTYPE_MODERR, SPMODERR, GPMODERR, NDIM_MODERR, NPRTMODERR
 USE CONTROL_VECTORS
 USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=)
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KINDIC ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDPROB ! Argument NOT used
+INTEGER(KIND=JPIM)                 :: KINDIC ! Argument NOT used
+INTEGER(KIND=JPIM)                 :: KDPROB ! Argument NOT used
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZF 
+REAL(KIND=JPRB)     ,INTENT(INOUT) :: PZF 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KITER 
+INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KITER 
 !     ------------------------------------------------------------------
 
 !   IANATS/IGRATS : ARRAY CONTAINING ITERATIONS FOR WHICH THE
 !   ANALYSIS/GRADIENT WILL BE WRITTEN TO FILE
 INTEGER(KIND=JPIM) :: IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
 INTEGER(KIND=JPIM) :: IREFTS(0:NSTOP/NFRREF)
-INTEGER(KIND=JPIM) :: IHECPS(0:NSTOP)
 
 TYPE(control_vector) :: YL_ZWORK
 
@@ -123,7 +119,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "cain.intfb.h"
-#include "cainin.intfb.h"
 #include "chavar.intfb.h"
 #include "chavarin.intfb.h"
 #include "chavarinad.intfb.h"
@@ -135,18 +130,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fjvarbc.intfb.h"
 #include "lcnortl.intfb.h"
 #include "monvar.intfb.h"
-#include "ppclose.intfb.h"
-#include "ppflush.intfb.h"
 #include "precond.intfb.h"
 #include "scaas.intfb.h"
 #include "stepo.intfb.h"
 #include "su2yom.intfb.h"
-#include "suallav.intfb.h"
 #include "sualldfi.intfb.h"
 #include "suallt.intfb.h"
 #include "sbsfgs.intfb.h"
 #include "sucos.intfb.h"
-#include "deallav.intfb.h"
 #include "dealldfi.intfb.h"
 #include "suspec.intfb.h"
 #include "suslad3.intfb.h"
@@ -173,7 +164,7 @@ IF (LSKIPMIN.AND.NSIM4D==NSIM4DL) YDVAZX=0.0_JPRB
 
 WRITE(NULOUT,*) '-------Simulator : initializations ---------',&
  & '-------------------------------'  
-CALL MONVAR(IREFTS,IANATS,IGRATS,IHECPS)
+CALL MONVAR(IREFTS,IANATS,IGRATS)
 IF(NSIM4D == 0) THEN
   WRITE(UNIT=NULOUT,FMT='('' AN WRITE-OUT EVENTS, IANATS '')')
   WRITE(UNIT=NULOUT,FMT='(40I2)') (IANATS(J),J=0,NSIMU/NFRANA)
@@ -203,13 +194,13 @@ IF(LGUESS)THEN
   YDVAZG%data(:) = YDVAZX%data(:)
   IF (JB_STRUCT%JB_DATA%LSUBBG .AND. .NOT.LADJOBS) THEN
     IF (JB_STRUCT%CONFIG%LCTLFG) THEN
-      YDVAZG%data(:) = YDVAZG%data(:) + YVAZ0%data(:)
+      YDVAZG%data(:) = YDVAZG%data(:) + CVA_STRUCT%YVAZ0%data(:)
     ELSEIF (LMODERR) THEN
-      YDVAZG%moderr(:) = YDVAZG%moderr(:) + YVAZ0%moderr(:)
+      YDVAZG%moderr(:) = YDVAZG%moderr(:) + CVA_STRUCT%YVAZ0%moderr(:)
     ENDIF
   ENDIF
 
-  IF (LJBZERO.AND.YDVAZG%linitcv) YDVAZG%initcv(:) = 0.0_JPRB
+  IF (LJBZERO.AND.YDVAZG%linitcv) YDVAZG%initcv%data(:) = 0.0_JPRB
   IF (LJTZERO.AND.YDVAZG%ltovscv) YDVAZG%tovscv(:) = 0.0_JPRB
   IF (LJLZERO.AND.YDVAZG%lam1d  ) YDVAZG%lamcv (:) = 0.0_JPRB
   IF (LJQZERO.OR.(LMODERR.AND.NTYPE_MODERR==1)) THEN
@@ -239,9 +230,7 @@ CALL GSTATS(49,1)
 
 !        1.4   ALLOCATE ADDITIONAL MEMORY FOR TRAJECTORY.
 
-IF(NCONF == 801.AND..NOT.L131TL.AND..NOT.L801TL) THEN
-  CALL SUALLT
-ENDIF
+IF(NCONF == 801) CALL SUALLT
 
 !     .   1.5  Initialize the digital filter when the Jc is formulated
 !     .        in terms of the DFI (memory allocation done in SU2DFI)
@@ -249,9 +238,7 @@ ENDIF
 IF(L131TL.AND.LJCDFI) THEN
   CALL SUALLDFI(NULOUT)
 ENDIF
-IF(L131TL.AND.LAVARC) THEN
-  CALL SUALLAV(NULOUT)
-ENDIF
+
 !     ------------------------------------------------------------------
 
 !        2.  Fill SPA3 by the control variable and come back to physical
@@ -277,32 +264,12 @@ CALL CHAVARIN (YDVAZX)
 
 !        2.7   CHANGE FROM MODEL VARIABLES to TL MODEL VARIABLES
 
-IF (L131TL.OR.L801TL) THEN
+IF (L131TL) THEN
   WRITE(NULOUT,*) '-------Simulator : change from model to TL ',&
    & ' variables -------------------'  
   IF (JB_STRUCT%JB_DATA%LSUBBG) CALL SBSFGS
 ENDIF
 
-IF (L801TL) THEN
-!back to model variables
-  IF(LBACKG) THEN
-    CALL ALLOCATE_CTLVEC(YL_ZWORK)
-    CALL CAININ(YL_ZWORK)
-    JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
-    NCNTVAR=2
-    CALL CHAVARIN(YL_ZWORK)
-    NCNTVAR=1
-    JB_STRUCT%JB_DATA%LSUBBG=.TRUE.
-    CALL DEALLOCATE_CTLVEC(YL_ZWORK)
-  ENDIF
-
-  LTWINC = .TRUE.
-  NSTEP = 0
-  CALL STEPO('A00000000')
-  CALL PPFLUSH
-  CALL PPCLOSE
-  LTWINC = .FALSE.
-ENDIF
 IF (NSIM4D==0) CALL FLUSH(NULOUT)
 
 IF (LSKIPMIN.AND.NSIM4D==NSIM4DL) THEN
@@ -327,9 +294,9 @@ CALL GSTATS(50,2)
 
 WRITE(NULOUT,*) '-------Simulator : call direct and adjoint ',&
  & ' model -----------------------'  
-IF (L131TL.OR.L801TL) THEN
+IF (L131TL) THEN
   LTLINT=.TRUE.
-  IF(L131TL.OR.L801TL) THEN
+  IF(L131TL) THEN
     IF (LFORCE) THEN
       CALL ALLOCATE_CTLVEC(YL_ZWORK)
       LFORCEWR=.TRUE.
@@ -417,16 +384,7 @@ IF (NSIM4D==0) CALL FLUSH(NULOUT)
 !        5.2   COME BACK TO CONTROL VARIABLE SPACE
 
 CALL GSTATS(50,3)
-IF (L801TL.AND.LBACKG) THEN
-  WRITE(NULOUT,*) 'APPLY SQRT B'
-  NCNTVAR=2
-  JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
-  CALL CHAVARINAD (YDVAZG)
-  JB_STRUCT%JB_DATA%LSUBBG=.TRUE.
-  NCNTVAR=1
-ELSE
-  CALL CHAVARINAD (YDVAZG)
-ENDIF
+CALL CHAVARINAD (YDVAZG)
 CALL GSTATS(50,1)
 
 !     ------------------------------------------------------------------
@@ -434,9 +392,7 @@ CALL GSTATS(50,1)
 !*       6.    SUM UP COST FUNCTION, RELEASE SPACE FOR TRAJECTORY.
 !              ---------------------------------------------------
 
-IF(NCONF == 801.AND..NOT.L131TL.AND..NOT.L801TL) THEN
-  CALL DEALLT
-ENDIF
+IF(NCONF == 801) CALL DEALLT
 
 CALL GSTATS(48,0)
 CALL EVCOST(PZF)
@@ -461,9 +417,7 @@ ENDIF
 IF(L131TL.AND.LJCDFI) THEN
   CALL DEALLDFI(NULOUT)
 ENDIF
-IF(L131TL.AND.LAVARC) THEN
-  CALL DEALLAV(NULOUT)
-ENDIF
+
 !     ------------------------------------------------------------------
 
 !        7.    DIAGNOSTIC WRITE OUT OF GRADIENT
@@ -506,9 +460,9 @@ ENDIF
 !             of variable, so don't do anything here if LAVCGL==.true.)
 
 IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) THEN
-  YDVAZG%data = YDVAZG%data * YSCALPSQRT%data
+  YDVAZG%data = YDVAZG%data * SCALP_STRUCT%YSCALPSQRT%data
   CALL PRECOND(YDVAZG,-1)
-  YDVAZG%data = YDVAZG%data * YRSCALPSQRT%data
+  YDVAZG%data = YDVAZG%data * SCALP_STRUCT%YRSCALPSQRT%data
 ENDIF
 
 IF (NPRTMODERR>=2.AND.(NSIM4D<=2.OR.NSIM4D==NSIM4DL)) THEN

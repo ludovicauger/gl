@@ -58,6 +58,8 @@ module rttov_types
   !
   ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
   !
+  ! 1.25   25/10/2011  Decreased threshold for cloudy streams (Ph. Lopez)
+  !
   ! Code Description:
   !   Language:           Fortran 90.
   !   Software Standards: "European Standards for Writing and
@@ -149,6 +151,7 @@ module rttov_types
 
   Integer(Kind=jpim) :: nlevels ! number of atmospheric levels (nlevels+1 for ph)
   logical(Kind=jplm) :: use_totalice ! False => separate ice and snow  True => total ice
+  logical(Kind=jplm) :: mmr_snowrain ! snow and rain input units are: False => kg/m2/s  True => kg/kg
   Real(Kind=jprb) :: cfrac      ! Average cloud fraction (only used if lusercfrac = .true.)
 
   Real(Kind=jprb), Pointer :: ph(:)        ! nlevels+1 of half-level model pressures (hPa)
@@ -484,6 +487,13 @@ module rttov_types
   Real(Kind=jprb), pointer :: b1(:,:)         ! temperature gradient
   Real(Kind=jprb), pointer :: bn(:,:)         ! upper level temperature
   end type profile_scatt_aux
+
+  ! Auxillary variables for RTTOV_SCATT (emissivity retrieval)
+  Type eddington_sfc_type
+  Real(Kind=jprb), pointer :: tau(:)
+  Real(Kind=jprb), pointer :: t_up(:)
+  Real(Kind=jprb), pointer :: t_down(:)
+  end type eddington_sfc_type
 
   type opdp_path_type
      ! path optical depths as predicted or interpolated (unitless)
@@ -872,7 +882,7 @@ module rttov_types
 #ifndef NECSX
   Type rttov_options
     Integer(Kind=jpim) :: ipcreg = -1_jpim
-    Real(Kind=jprb)    :: cldstr_threshold=0.05_jprb
+    Real(Kind=jprb)    :: cldstr_threshold=0.001_jprb
     Logical(Kind=jplm) :: addinterp  = .false.
     Logical(Kind=jplm) :: addpc      = .false.
     Logical(Kind=jplm) :: addradrec  = .false.

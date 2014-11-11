@@ -90,6 +90,7 @@
     real (Kind=jprb), target :: cp__sp   (kflevg,kproma)
    
     real    (kind=jprb) :: emissivity_d  (nchannels)     
+    real    (kind=jprb) :: emissivity_out  (nchannels)
     integer (kind=jpim) :: frequencies   (nchannels) 
     type(rttov_chanprof):: chanprof      (nchannels)
     logical             :: calcemiss     (nchannels)
@@ -212,7 +213,8 @@
       & coef_pointer,         & ! in
       & scatt_coef_pointer,   & ! in
       & calcemiss,            & ! in
-      & emissivity_d,         & ! inout
+      & emissivity_d,         & ! in
+      & emissivity_out,       & ! out
       & radiance_d,           & ! inout
       & pcfrac )                ! out (forward model diagnostic only)
 

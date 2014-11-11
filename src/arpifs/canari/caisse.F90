@@ -28,7 +28,7 @@ SUBROUTINE CAISSE (KGUESS)
 !  ARGUMENT DE SORTIE :
 !  ------------------
 !     Explicite : aucun
-!     Implicite : - QASSET : tableau ESIG
+!     Implicite : - QASSET : tableau ESIG 
 !                 - QAGPSF : tableaux RSGPHI et RSGHUM.
 
 !  MODIFICATIONS :
@@ -41,6 +41,8 @@ SUBROUTINE CAISSE (KGUESS)
 !     10-04-23  R. El Khatib     use disgrid_mod & diwrgrid_mod
 !     12-01-05  F. Taillefer     use new QACOST type structure
 !     Feb 2011  G.Mozdzynski     OOPS cleaning, use of derived type TGSGEOM
+!     Jun 2012  P.Marguinaud     Fix array bounds
+!     K. Yessad (Nov 2012): call GPHPRE.
 !****------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,18 +50,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGENL   ,NDLON    ,NDLSM    ,NDLUNG   ,&
  & NDGUNG   ,NDLUXG   ,NDGUXG   ,NDGLG    ,NDGENG   ,&
- & NFLEVG   ,NFLSUR   ,NSMAX    ,NSPEC2   ,&
- & NUMP     ,NDGSAG   ,NMSMAX
-USE YEMDIM   , ONLY : NNOEXTZX ,NNOEXTZY
+ & NSMAX    ,NSPEC2   ,NUMP     ,NDGSAG   ,NMSMAX
+USE YOMDIMV  , ONLY : NFLEVG   ,NFLSUR
 USE YOMLUN   , ONLY : NULOUT   ,NULASE
 USE YOMCT0   , ONLY : LELAM
-USE YOMGEM   , ONLY : YRVAB    ,NSTAGP   ,NGPTOT   ,NLOENG   ,NGPTOTG
+USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NLOENG   ,NGPTOTG
+USE YOMVERT  , ONLY : YRVAB
 USE YOMGC    , ONLY : YRGSGEOM_NB
-USE YOMLAP   , ONLY : NASM0    ,MYMS
-USE YEMLAP   , ONLY : NESM0    ,NCPLM
-USE YOMMP    , ONLY : NSTA     ,NONL     ,MYPROC   ,NPTRFLOFF,MY_REGION_EW
-
-USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD
+USE YOMLAP   , ONLY : YRLAP
+USE YEMLAP   , ONLY : YRLEP
+USE YOMMP0   , ONLY : MYPROC
+USE YOMMP    , ONLY : NSTA     ,NONL     ,NPTRFLOFF,MY_REGION_EW
+USE YOMOPH   , ONLY : NAGDIO   ,MAXFIELD
 USE QALORI   , ONLY : RCAPRP   ,NCAMNS   ,NCAPLS
 USE QACTAN   , ONLY : NCANLI   ,NCANLS
 USE QACOST   , ONLY : TYPE_QACOST
@@ -106,21 +108,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !****------------------------------------------------------------------------
 
-INTERFACE
 #include "etibihie.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cainsu.intfb.h"
 #include "capdgu.intfb.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 #include "suarpio.intfb.h"
 
-#include "qastat.h"
+#include "qastat.func.h"
 
 !****------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAISSE',0,ZHOOK_HANDLE)
@@ -446,7 +446,7 @@ IF ( LELAM ) THEN
   IF (MYPROC == IPROC) THEN
     DO JLEV = 1 , NFLEVG
       ZAEPHI(:)=ESIG(JLEV,:)
-      CALL DIWRGRID_RECV(1,ZAEPHI,JLEV,ZGESIG(1,JLEV))
+      CALL DIWRGRID_RECV(1,ZAEPHI,JLEV,ZGESIG(:,JLEV))
       DO JLA = NDGUNG , NDGUXG
         DO JLON = NDLUNG , NDLUXG
           ZZEPHI(JLON,JLEV,JLA)=ZGESIG(JLON+ISTAGP(JLA)-1,JLEV)
@@ -497,9 +497,9 @@ IF ( .NOT.LELAM ) THEN
   ZCST = -8._JPRB*LOG(0.1_JPRB)
   ZB   = -0.5_JPRB*ZCST/(NSMAX*NSMAX)
   DO JMLOC = 1 , NUMP
-    IM=MYMS(JMLOC)
+    IM=YRLAP%MYMS(JMLOC)
     DO JN = IM , NSMAX
-      IND = NASM0(IM)+(JN-IM)*2
+      IND = YRLAP%NASM0(IM)+(JN-IM)*2
       ZFONC = EXP(ZB*JN*JN)
       DO JLEV = 1 , NFLEVG
         ZIPHI(JLEV,IND) = ZIPHI(JLEV,IND)*ZFONC
@@ -516,12 +516,12 @@ ELSE
 
   ZRBELL = -2.0_JPRB*LOG(0.1_JPRB)
   DO JM = 1 , NUMP
-    IM = MYMS(JM)
-    DO JN = 0 , NCPLM(IM)-1
+    IM = YRLAP%MYMS(JM)
+    DO JN = 0 , YRLEP%NCPLM(IM)-1
       ZARG = (REAL(JN,JPRB)/REAL(NSMAX,JPRB))**2 +&
        & (REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2
       ZTLUM = EXP(-ZRBELL*ZARG)
-      ISTART = NESM0(IM)+4*JN
+      ISTART = YRLEP%NESM0(IM)+4*JN
       IEND   = ISTART + 3
       DO JIND = ISTART , IEND
         DO JLEV = 1 , NFLEVG
@@ -571,7 +571,7 @@ DO JLA = 1 , NDGENL
     IROF=IROF+1
     ZLAT=YRGSGEOM_NB%GELAT(IROF)
     ZPRESH(NFLEVG)=101325._JPRB
-    CALL GPPRE(1,1,1,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRESH,ZPRESF)
+    CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
 
     DO JLEV=1,NFLEVG
       ZPRESF(JLEV) = LOG( ZPRESF(JLEV) )

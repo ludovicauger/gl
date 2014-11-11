@@ -15,10 +15,10 @@ SUBROUTINE JQHCORIN(YDSPEC)
 !       Original 24-Oct-2003
 !     ------------------------------------------------------------------
 
-USE PARKIND1, ONLY: JPIM, JPRB
-USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMLAP  , ONLY: MYMS
-USE YOMJQ   , ONLY: ERRHCOR
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLAP   , ONLY : YRLAP
+USE YOMJQ    , ONLY : ERRHCOR
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
 IMPLICIT NONE
@@ -34,7 +34,7 @@ IF (LHOOK) CALL DR_HOOK('JQHCORIN',0,ZHOOK_HANDLE)
 DO jf=1,YDSPEC%NS2D
   js=0
   DO jm=1,YDSPEC%NUMP
-    im=MYMS(jm)
+    im=YRLAP%MYMS(jm)
     DO jn=im,YDSPEC%NSMAX
       DO jir=0,1
         js=js+1
@@ -48,7 +48,7 @@ ENDDO
 DO jf=1,YDSPEC%NS3D
   js=0
   DO jm=1,YDSPEC%NUMP
-    im=MYMS(jm)
+    im=YRLAP%MYMS(jm)
     DO jn=im,YDSPEC%NSMAX
       DO jir=0,1
         js=js+1

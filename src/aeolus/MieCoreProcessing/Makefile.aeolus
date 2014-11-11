@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     25-Apr-2006               #
-#    last change: 13-Jan-2010               #
+#    last change: 23-Aug-2011               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -15,6 +15,10 @@ include ../support/Objects.txt
 
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
@@ -69,31 +73,31 @@ all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) \
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
-                $(EXECUTABLE1).o $(OBJECTS1) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE1).o $(OBJECTS1) $(LIBS_DIR) $(LIBS)
 
 # link the second executable
 $(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
-                $(EXECUTABLE2).o $(OBJECTS2) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE2).o $(OBJECTS2) $(LIBS_DIR) $(LIBS)
 
 # link the 3rd executable
 $(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
-                $(EXECUTABLE3).o $(OBJECTS3) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE3).o $(OBJECTS3) $(LIBS_DIR) $(LIBS)
 
 # link the 4rd executable
 $(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE4) \
-                $(EXECUTABLE4).o $(OBJECTS4)
+                $(EXECUTABLE4).o $(OBJECTS4) $(LIBS_DIR) $(LIBS)
 
 # link the 5th executable
 $(EXECUTABLE5): $(EXECUTABLE5).o $(OBJECTS5)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE5) \
-                $(EXECUTABLE5).o $(OBJECTS5)
+                $(EXECUTABLE5).o $(OBJECTS5) $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
@@ -137,7 +141,7 @@ $(OBJECTS_DIRECTBINARYIO):
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again
@@ -151,11 +155,12 @@ again:
 #--------------------------------------------------------------------
 .PHONY : clean
 clean:
-	$(RM) $(RMFLAGS)  *.mod
-	$(RM) $(RMFLAGS)  *.o
-	$(RM) $(RMFLAGS)  *~
+	$(RM) $(RMFLAGS) *.mod
+	$(RM) $(RMFLAGS) *.o *.so *.png
+	$(RM) $(RMFLAGS) *~
 	$(RM) $(RMFLAGS)  MieCore*Result.dat
 	$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
 	$(RM) $(RMFLAGS) $(EXECUTABLE3) $(EXECUTABLE4)
 	$(RM) $(RMFLAGS) $(EXECUTABLE5)
+	$(RM) $(RMFLAGS) python_interface_helper.F90
 #--------------------------------------------------------------------

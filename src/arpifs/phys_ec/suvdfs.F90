@@ -68,7 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      INSERT STATEMENT FUNCTIONS (PSI-FUNCTIONS)
 
-#include "fcvdfs.h"
+#include "fcvdfs.func.h"
 
 !*     1. INITIALIZE CONSTANTS IN COMMON BLOCK
 !         ---------- --------- -- ------ -----

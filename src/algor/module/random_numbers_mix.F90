@@ -1,5 +1,5 @@
 #ifdef RS6K
-@PROCESS HOT NOSTRICT
+@PROCESS HOT(NOVECTOR) NOSTRICT
 #endif
 MODULE random_numbers_mix
 USE PARKIND1, ONLY : JPRB
@@ -240,7 +240,8 @@ SUBROUTINE uniform_distribution (px,yd_stream)
   ! This test is a little dirty but Fortran 90 doesn't allow for the initialization
   !   of components of derived types. 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:UNIFORM_DISTRIBUTION',0,ZHOOK_HANDLE)
+! DR_HOOK removed to reduce overhead
+! IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:UNIFORM_DISTRIBUTION',0,ZHOOK_HANDLE)
   if(yd_stream%initTest /= initValue) &
     & CALL abor1 ('uniform_distribution called before initialize_random_numbers')
   
@@ -259,7 +260,8 @@ SUBROUTINE uniform_distribution (px,yd_stream)
   yd_stream%iused=yd_stream%iused+ifilled
   
   IF (ifilled==in)  THEN 
-    IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:UNIFORM_DISTRIBUTION',1,ZHOOK_HANDLE)
+!   IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:UNIFORM_DISTRIBUTION',1,ZHOOK_HANDLE)
+! DR_HOOK removed to reduce overhead
     RETURN
   ENDIF
   
@@ -295,7 +297,8 @@ SUBROUTINE uniform_distribution (px,yd_stream)
     ifilled = ifilled+yd_stream%iused
   ENDDO
   
-IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:UNIFORM_DISTRIBUTION',1,ZHOOK_HANDLE)
+!IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:UNIFORM_DISTRIBUTION',1,ZHOOK_HANDLE)
+! DR_HOOK removed to reduce overhead
 END SUBROUTINE uniform_distribution
 !-------------------------------------------------------------------------------
 SUBROUTINE gaussian_distribution (px, yd_stream)

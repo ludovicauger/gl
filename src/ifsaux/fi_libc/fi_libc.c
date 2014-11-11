@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include <sys/time.h>
 #include <string.h>
+#include <errno.h>
 
 
 void fi_gettimeofday_ (double * t)
@@ -40,6 +41,11 @@ void fi_fclose_ (fi_integer4 * err, FILE ** fpp)
   *err = fclose (*fpp);
 }
 
+void fi_fread_ (fi_integer8 * err, void * ptr, fi_integer8 * size, fi_integer8 * nmemb, FILE ** fpp)
+{
+  *err = fread (ptr, *size, *nmemb, *fpp);
+}
+
 void fi_fwrite_ (fi_integer8 * err, const void * ptr, fi_integer8 * size, fi_integer8 * nmemb, FILE ** fpp)
 {
   *err = fwrite (ptr, *size, *nmemb, *fpp);
@@ -53,6 +59,11 @@ void fi_fseek_ (fi_integer4 * err, FILE ** fpp, fi_integer8 * offset, fi_integer
 void fi_fileno_ (fi_integer4 * err, FILE ** fpp)
 {
   *err = fileno (*fpp);
+}
+
+void fi_ftell_ (fi_integer8 * err, FILE ** fpp)
+{
+  *err = ftell (*fpp);
 }
 
 void fi_fstat_ (fi_integer4 *err, fi_integer4 *fd, fi_integer8 buf[13])
@@ -95,3 +106,22 @@ void fi_chdir_ (const char * path, int path_len)
   p[path_len] = '\0';
   chdir (p);
 }
+
+void fi_fflush_ (fi_integer4* err, FILE **fpp)
+{
+  *err = fflush (*fpp);
+}
+
+void fi_errno_ (fi_integer4* err)
+{
+  *err = errno;
+}
+
+void fi_unlink_ (fi_integer4* err, const char * path, int path_len)
+{
+  char p[path_len+1];
+  memcpy (p, path, path_len);
+  p[path_len] = '\0';
+  *err = unlink (p);
+}
+

@@ -48,12 +48,12 @@ SUBROUTINE SUSTA
 !      K. Yessad (Dec 2011): use GPHPRE.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST   , ONLY : RG       ,RD
-USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : YRVAB
+USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT  ,LECMWF
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMSTA   , ONLY : STPRE    ,STPHI    ,STTEM    ,STDEN    ,&
  & STZ      ,RZTROP   ,RZSTRA   ,RZSTR2   ,RZSTPO   ,&
@@ -71,8 +71,7 @@ USE YOMSTA   , ONLY : STPRE    ,STPHI    ,STTEM    ,STDEN    ,&
  & VDTDZ1   ,VDTDZ2   ,VDTDZ3   ,VDTDZ4   ,VDTDZ5   ,&
  & VDTDZ6   ,VDTDZ7   ,VDTDZ8   ,VDTDZ9   ,NLEXTRAP ,&
  & HEXTRAP  ,STPREH
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMDYNCORE, ONLY: LDYNCORE, RT00_DYN
+USE YOMDYNCORE, ONLY: LDYNCORE, RT00_DYN, RPLRG
 
 !     ------------------------------------------------------------------
 
@@ -90,7 +89,7 @@ REAL(KIND=JPRB) :: ZDIFF, ZDZ, ZMIN, ZMIN1, ZSUR, ZTHRESH, ZZDT, ZZDZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-#include "namsta.h"
+#include "namsta.nam.h"
 !     ------------------------------------------------------------------
 
 #include "gphpre.intfb.h"
@@ -187,10 +186,10 @@ DO JJPR=1,JPPRO-1
   ZZDZ=ZZ(JJPR+1)-ZZ(JJPR)
   IF (ZZDT /= 0.0_JPRB) THEN
     ZT(JJPR+1)=ZT(JJPR)+ZZDT*ZZDZ
-    ZP(JJPR+1)=ZP(JJPR)*(1.0_JPRB+ZZDT*ZZDZ/ZT(JJPR))**(-RG/RD/ZZDT)
+    ZP(JJPR+1)=ZP(JJPR)*(1.0_JPRB+ZZDT*ZZDZ/ZT(JJPR))**(-RG/RPLRG/RD/ZZDT)
   ELSE
     ZT(JJPR+1)=ZT(JJPR)
-    ZP(JJPR+1)=ZP(JJPR)*EXP( -RG/RD/ZT(JJPR)*ZZDZ )
+    ZP(JJPR+1)=ZP(JJPR)*EXP( -RG/RPLRG/RD/ZT(JJPR)*ZZDZ )
   ENDIF
 ENDDO
 

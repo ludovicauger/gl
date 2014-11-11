@@ -181,8 +181,8 @@ IF (CIDVEG /= 'Tessel'.AND.CIDVEG /= 'Ecoclimap') &
 IF(CITVEG/= 'Tsurf'.AND.CITVEG/= 'Tair'.AND.CITVEG/= 'Tir') &
   & CALL ABOR_CMEM('Wrong CITVEG choice. Choose Tsurf, Tair or Tr')
 
-IF(CFINOUT/= 'gribapi'.AND.CFINOUT/= 'gribex'.AND.CFINOUT/= 'netcdf'.AND.CFINOUT/= 'ascii'.AND.CFINOUT/= 'IFS') &
-  & CALL ABOR_CMEM('Wrong CFINOUT choice.  Choose gribapi, gribex, netcdf, ascii or IFS')
+IF(CFINOUT/= 'gribapi'.AND.CFINOUT/= 'netcdf'.AND.CFINOUT/= 'ascii'.AND.CFINOUT/= 'IFS') &
+  & CALL ABOR_CMEM('Wrong CFINOUT choice.  Choose gribapi, netcdf, ascii or IFS')
 
 !-------------------------------------
 ! 4 Set Constants, and make conversions

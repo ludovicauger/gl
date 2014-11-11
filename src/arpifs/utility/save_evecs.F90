@@ -11,13 +11,14 @@ SUBROUTINE SAVE_EVECS
 !     Modifications.
 !     --------------
 !        Original : 03-Nov-2004
+!        M.Fisher : 15-Feb-2013 CVA_STRUCT
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMLUN  , ONLY: NULOUT
 USE YOMCT0  , ONLY: CNMEXP
-USE YOMCVA  , ONLY: YVAZX
+USE YOMCVA  , ONLY: CVA_STRUCT
 USE YOMVAR  , ONLY: LEVECCNTL, NUPTRA
 USE YOMVCGL , ONLY: NVCGLEV, YVCGLEV, NVCGLPC, YVCGLPC, NSAVEPC, NSAVEEV
 
@@ -41,7 +42,7 @@ IF (.NOT.LEVECCNTL) CALL ABOR1('SAVE_EVECS: Cannot save EV in model space')
 WRITE(NULOUT,*)"SAVE_EVECS: Saving control vector."
 clfile="CV"//CNMEXP(1:4)//"XXX000"
 WRITE(clfile( 7: 9),'(I3.3)') NUPTRA
-CALL WRITE_CTLVEC_GRIB(clfile,YVAZX)
+CALL WRITE_CTLVEC_GRIB(clfile,CVA_STRUCT%YVAZX)
 
 ! Preconditioning vectors
 ! -----------------------

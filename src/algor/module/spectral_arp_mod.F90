@@ -169,7 +169,7 @@ END SUBROUTINE allocate_arp
 !
 SUBROUTINE SET_SEED_ARP(ydarp,kseed)
 
-TYPE (SPECTRAL_ARP), INTENT(OUT) :: ydarp
+TYPE (SPECTRAL_ARP), INTENT(INOUT) :: ydarp
 INTEGER(KIND=JPIM), INTENT(IN) ::  kseed
 
 INTEGER(KIND=JPIM) :: inflevg,inflevl,ispec2,ispec2g
@@ -406,7 +406,7 @@ REAL(KIND=JPRB)    :: znoise, zphi, zphi_fac0, zlimit
 REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: znar2d
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: znar3d
 !
-#include "fkstar.h"
+#include "fkstar.func.h"
 !
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

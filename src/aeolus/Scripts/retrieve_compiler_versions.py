@@ -5,7 +5,7 @@
 # This script requests some version numbers for the Fortran90 and c
 # compiler, and for the python interpreter on the current system.
 # Note that this script will be run twice. First it will be called
-# by Set_Systemsettings on the machine used for compilation of the
+# by Set_Systemsettings.sc on the machine used for compilation of the
 # L2BP software. Then is will be run by the run_feedback_agent.py
 # script (only in case any trouble is detected in the Test suite),
 # on the machine that runs the tests.
@@ -285,7 +285,7 @@ def RetrieveCompilerVersions(TmpfileDir):
 
 # in case this python script is run as a standalone program,
 # typically happens when testing manually from the commandline
-# or when being called from Set_Systemsettings, execute the following code:
+# or when being called from Set_Systemsettings.sc, execute the following code:
 # (this is skipped when the file is imported into an other python script)
 if __name__ == "__main__":
     TmpfileDir="./TmpFiles"

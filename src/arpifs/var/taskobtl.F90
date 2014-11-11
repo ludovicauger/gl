@@ -11,7 +11,7 @@ SUBROUTINE TASKOBTL
 !**   ---------   DEPENDING ON MULTITASKING IMPLEMENTATION
 !**         The common YOMOBSET is an implicit input of TASKOB
 
-!     EXTERNALS. 
+!     EXTERNALS.  
 !     ----------
 
 !     Author: Mats Hamrud 
@@ -19,28 +19,29 @@ SUBROUTINE TASKOBTL
 
 !     MODIFICATIONS
 !     -------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      P.Burton   :  09/11/04 Thread-safe LVARBC code
-!      S. Healy   :  14/03/05 Changes for 2d operators
-!      G. Radnoti :  21/02/06 Double scan for correlated obs error model
-!      S. Saarinen   :  26-Sep-2007 Obs. group based Dr.Hook'ing in KSET-loop
-!      S. Saarinen   :  16-Nov-2007 Added ZTIMER to dynamically load balance the KSET-loop
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P.Burton   :  09/11/04 Thread-safe LVARBC code
+!        S. Healy   :  14/03/05 Changes for 2d operators
+!        G. Radnoti :  21/02/06 Double scan for correlated obs error model
+!     S. Saarinen   :  26-Sep-2007 Obs. group based Dr.Hook'ing in KSET-loop
+!     S. Saarinen   :  16-Nov-2007 Added ZTIMER to dynamically load balance the KSET-loop
+!     A. Geer       :  05-Jan-2012 New allsky obstype / remove hardcoded obstypes
+!        J Hague    :  02-May-2012 Updated for new_gom
 !-----------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : L_TASKOBTL_USE_SORTED_TIMES
-USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,NSETOT
+USE YOMCOCTP , ONLY : NSATEM, NALLSKY, NSATOB
+USE YOMOBSET , ONLY : MTYPOB, MLNSET, MMXBDY, NSETOT
 USE OML_MOD  , ONLY : OML_MAX_THREADS, OML_INIT_LOCK
 USE YOMECTAB , ONLY : NOBSPROFS
-
 USE YOMCOSJO , ONLY : LOBSCOR, OBSCOR_AUX, NBCORBLK
-USE YOMTVRAD , ONLY : SATGRP_TABLE  , CHSENSOR, MXSENSOR, &
-                    & SATOBGRP_TABLE,CHMETHOD, MXMETHOD
-USE ECSORT_MIX   , ONLY : KEYSORT
-USE YOMMP    , ONLY : MYPROC
+USE YOMSATS  , ONLY : SATGRP_TABLE, CHSENSOR, MXSENSOR, SATOBGRP_TABLE,CHMETHOD, MXMETHOD
+USE ECSORT_MIX,ONLY : KEYSORT
+USE YOMMP0   , ONLY : MYPROC
 USE YOMLUN   , ONLY : NULOUT
-USE GOMS_MIX   , ONLY : YGOM, YGOM5
+USE GOM_MOD  , ONLY : GOM, GOM5
 
 !-----------------------------------------------------------------------
 
@@ -106,7 +107,7 @@ DO JSET=NSETOT,1,-1
 !*       1.1  OBSERVATION TYPE
 
   ITYPOB = MOD(MTYPOB(ICSET),100)
-  IF (ITYPOB == 7) THEN ! ATOVS
+  IF ((ITYPOB == NSATEM) .OR. (ITYPOB == NALLSKY)) THEN ! ATOVS
     IGRP = MTYPOB(ICSET)/100
     ISENSOR = SATGRP_TABLE(IGRP)%SENSOR
     ICODETYPE = SATGRP_TABLE(IGRP)%CODETYPE
@@ -118,7 +119,7 @@ DO JSET=NSETOT,1,-1
       WRITE(CLOBSGRP,1000) &
            & 'TASKOBTL>OBSGRP=','<UNDEF>',ISATID,ISENSOR,ICODETYPE,ITYPOB
     ENDIF
-  ELSEIF (ITYPOB == 3) THEN ! SATOB
+  ELSEIF (ITYPOB == NSATOB) THEN ! SATOB
     IGRP = MTYPOB(ICSET)/100
     IMETHOD = SATOBGRP_TABLE(IGRP)%METHOD
     ICODETYPE = SATOBGRP_TABLE(IGRP)%CODETYPE
@@ -150,7 +151,7 @@ DO JSET=NSETOT,1,-1
 
 !*       1.3      CALL THE APPROPRIATE OBS OPERATOR
 
-  CALL HOPTL(IDLEN,IMXBDY,ICSET,IHORIZ,1,YGOM,YGOM5)
+  CALL HOPTL(IDLEN,IMXBDY,ICSET,IHORIZ,1,GOM,GOM5)
 
 !*       1.5      NEXT AVAILABLE SET
 
@@ -182,7 +183,7 @@ IF (ISCAN == 2) THEN
 !*       1.1/2  OBSERVATION TYPE
 
     ITYPOB = MOD(MTYPOB(ICSET),100)
-    IF (ITYPOB == 7) THEN ! ATOVS
+    IF ((ITYPOB == NSATEM) .OR. (ITYPOB == NALLSKY)) THEN ! ATOVS
       IGRP = MTYPOB(ICSET)/100
       ISENSOR = SATGRP_TABLE(IGRP)%SENSOR
       ICODETYPE = SATGRP_TABLE(IGRP)%CODETYPE
@@ -194,7 +195,7 @@ IF (ISCAN == 2) THEN
         WRITE(CLOBSGRP,1000) &
              & 'TASKOBTL>OBSG_2=','<UNDEF>',ISATID,ISENSOR,ICODETYPE,ITYPOB
       ENDIF
-    ELSEIF (ITYPOB == 3) THEN ! SATOB
+    ELSEIF (ITYPOB == NSATOB) THEN ! SATOB
       IGRP = MTYPOB(ICSET)/100
       IMETHOD = SATOBGRP_TABLE(IGRP)%METHOD
       ICODETYPE = SATOBGRP_TABLE(IGRP)%CODETYPE
@@ -226,7 +227,7 @@ IF (ISCAN == 2) THEN
 
 !*       1.3      CALL THE APPROPRIATE OBS OPERATOR
 
-    CALL HOPTL(IDLEN,IMXBDY,ICSET,IHORIZ,2,YGOM,YGOM5)
+    CALL HOPTL(IDLEN,IMXBDY,ICSET,IHORIZ,2,GOM,GOM5)
 
 !*       1.5      NEXT AVAILABLE SET
 

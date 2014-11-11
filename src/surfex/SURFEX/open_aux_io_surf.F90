@@ -55,14 +55,18 @@ USE MODI_OPEN_AUX_IO_SURF_LFI
 USE MODI_OPEN_AUX_IO_SURF_OL
 #endif
 !
+#ifdef MNH
+USE MODI_MNHOPEN_AUX_IO_SURF
+#endif
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=28), INTENT(IN)  :: HFILE     ! file name
-CHARACTER(LEN=6),  INTENT(IN)  :: HFILETYPE ! main program
-CHARACTER(LEN=6),  INTENT(IN)  :: HMASK
+ CHARACTER(LEN=28), INTENT(IN)  :: HFILE     ! file name
+ CHARACTER(LEN=6),  INTENT(IN)  :: HFILETYPE ! main program
+ CHARACTER(LEN=6),  INTENT(IN)  :: HMASK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables

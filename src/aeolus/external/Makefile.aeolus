@@ -11,6 +11,7 @@
 # 13-Feb-2009 J. de Kloe  move the .PHONY target below the all: target to  #
 #                         trouble at ecgate.                               #
 # 13-Jan-2010 J. de Kloe  remove unneeded dependency on Preproc_module     #
+# 25-Aug-2011 J. de Kloe  add dependency on the new BrcGrouping module
 #--------------------------------------------------------------------------#
 
 #--------------------------------------------------------------------------#
@@ -97,6 +98,9 @@ include ../InputScreening/Objects.txt
 # Definition of the objects needed to read the L2B_AuxPar file
 include ../L2B_AuxPar_file_handling/Objects.txt
 
+# Definition of the objects needed to do BRC grouping
+include ../L1B_BRC_Grouping/Objects.txt
+
 # Definition of the objects in main
 include ../main/Objects.txt
 
@@ -124,8 +128,8 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_THINLAYER) \
               $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_INPUT_SCREENING) \
+              $(MODINCFLAG)$(DEP_BRC_GROUPING) \
               $(MODINCFLAG)$(DEP_MAIN)
-#              $(MODINCFLAG)$(DEP_PREPROC)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # objects to be imported from the standalone L2BP
@@ -151,9 +155,9 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
 	      $(OBJECTS_THINLAYER) \
               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
               $(OBJECTS_INPUT_SCREENING) \
+	      $(OBJECTS_BRC_GROUPING) \
               $(OBJECTS_MAIN) \
               yomlun_ifsaux.o
-#              $(OBJECTS_PREPROC)
 
 # objects to be made by this script
 OBJECTS     = aeolus_l2bp_odb_transfers.o \
@@ -273,6 +277,9 @@ $(OBJECTS_L2B_AUXPAR_FILE_HANDLING):
 $(OBJECTS_INPUT_SCREENING):
 	cd $(DEP_INPUT_SCREENING); $(MAKE) -f Makefile.aeolus
 
+$(OBJECTS_BRC_GROUPING):
+	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
+
 $(OBJECTS_MAIN):
 	cd $(DEP_MAIN); $(MAKE) -f Makefile.aeolus
 
@@ -286,7 +293,7 @@ $(OBJECTS_MAIN):
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

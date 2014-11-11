@@ -1,5 +1,5 @@
 !     #########
-      SUBROUTINE BUILD_PRONOSLIST_n(TPEMISS,TPPRONOS,KCH,KLUOUT,KVERB)
+      SUBROUTINE BUILD_PRONOSLIST_n(KEMIS_NBR,HEMIS_NAME,TPPRONOS,KCH,KLUOUT,KVERB)
 !!    #######################################################################
 !!
 !!*** *BUILD_PRONOSLIST*
@@ -29,8 +29,9 @@ USE MODI_CH_OPEN_INPUTB
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
+USE MODD_SURFEX_OMP, ONLY : NBLOCK
 USE MODD_TYPE_EFUTIL
-USE MODD_SV_n,  ONLY: NBEQ,  CSV, NSV_CHSBEG, NSV_CHSEND,NSV_AERBEG, NSV_AEREND
+USE MODD_SV_n,  ONLY: CSV
 !------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -45,7 +46,8 @@ IMPLICIT NONE
 !
 !*       0.1  declaration of arguments
 !
-TYPE(EMISSVAR_T), DIMENSION(:),INTENT(IN)  :: TPEMISS
+INTEGER,                       INTENT(IN)  :: KEMIS_NBR ! number of emitted species
+ CHARACTER(LEN=6), DIMENSION(KEMIS_NBR), INTENT(IN) :: HEMIS_NAME ! name of emitted species
 TYPE(PRONOSVAR_T),             POINTER     :: TPPRONOS
 INTEGER,                       INTENT(IN)  :: KCH     ! logical unit of input chemistry file
 INTEGER,                       INTENT(IN)  :: KLUOUT  ! output listing channel
@@ -53,15 +55,15 @@ INTEGER,                       INTENT(IN)  :: KVERB   ! verbose level
 !
 !*       0.2  declaration of local variables
 !
-CHARACTER(LEN=256) :: YINPLINE ! input agregation line read from Namelist
+ CHARACTER(LEN=256) :: YINPLINE ! input agregation line read from Namelist
 INTEGER :: INDX     ! 
 INTEGER :: INBCOEFF ! Numer of agregations coeff for one species
 INTEGER :: JI       ! loop index
 INTEGER :: INDX_PRO ! index of the pronostic variable in CNAMES array
 INTEGER :: IERR
-CHARACTER(LEN=32) :: YPRO_NAME, YEMIS_NAME ! Name of the pronostic & emission species
+ CHARACTER(LEN=32) :: YPRO_NAME, YEMIS_NAME ! Name of the pronostic & emission species
 LOGICAL :: GFOUND
-CHARACTER(LEN=6), DIMENSION(:),POINTER :: CNAMES
+ CHARACTER(LEN=6), DIMENSION(:),POINTER :: CNAMES
 TYPE(PRONOSVAR_T),             POINTER :: HEAD,CURRENT
 INTEGER :: IEQ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -72,23 +74,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ---------------------
 !
 IF (LHOOK) CALL DR_HOOK('BUILD_PRONOSLIST_N',0,ZHOOK_HANDLE)
-IF (KVERB >= 6) THEN
-  WRITE(KLUOUT,*) '********     SUBROUTINE (CHIMIE): BUILD_PRONOSLIST     ********'
-END IF
 !
 ! CNAMES points on chemical variables name
-IF (NSV_AEREND > 0) THEN
-CNAMES => CSV(NSV_CHSBEG:NSV_AEREND)
-IEQ = NSV_AEREND - NSV_CHSBEG + 1
-ELSE
-CNAMES => CSV(NSV_CHSBEG:NSV_CHSEND)
-IEQ = NSV_CHSEND  - NSV_CHSBEG + 1
-END IF
-
+CNAMES => CSV
+IEQ = SIZE(CSV)
 !
 ! Namelist is opened and the agregation eq. are reached
 !
-CALL CH_OPEN_INPUTB("AGREGATION", KCH , KLUOUT)
+!$OMP SINGLE
+ CALL CH_OPEN_INPUTB("AGREGATION", KCH , KLUOUT)
+!$OMP END SINGLE
 !
 ! Parse each eq. line and build the TPPRONOS list
 !
@@ -98,7 +93,9 @@ DO
 !
 ! Read a line and convert 'tab' to 'space' characters
 ! until the keyword 'END_AGREGATION' is reached
+!$OMP SINGLE
   READ(KCH,'(A)',IOSTAT=IERR) YINPLINE
+!$OMP END SINGLE COPYPRIVATE(YINPLINE,IERR)
   IF (IERR /= 0) EXIT
   YINPLINE = TRIM(ADJUSTL(YINPLINE))
   IF (LEN_TRIM(YINPLINE) == 0) CYCLE ! skip blank line
@@ -109,7 +106,6 @@ DO
 !Extract pronostic variable name
   INDX = INDEX(YINPLINE,' ')
   YPRO_NAME = YINPLINE(1:INDX-1)
-  WRITE(KLUOUT,*) 'YPRO_NAME = ',YPRO_NAME
 !
 ! search the variable in CNAMES, STOP if not FOUND
   GFOUND = .FALSE.
@@ -123,7 +119,7 @@ DO
   IF (.NOT. GFOUND) THEN
     WRITE(KLUOUT,*) 'BUILD_PRONOSLIST ERROR : ',TRIM(YPRO_NAME),&
             ' not found in pronostic variables list !'  
-    CALL ABOR1_SFX('CH_BUILDPRONOSN: VARIABLE NOT FOUND')
+    CALL ABOR1_SFX('BUILD_PRONOSLISTN: VARIABLE NOT FOUND')
   END IF
 !
 ! If YPRO_NAME variable already encountered : append the new equation (coeffs)
@@ -158,7 +154,7 @@ DO
       WRITE(KLUOUT,*) 'FATAL ERROR : Number of aggregation coefficients for ',&
              TRIM(YPRO_NAME),' exceeds constant JPNBCOEFFMAX = ',JPNBCOEFFMAX  
       WRITE(KLUOUT,*) '=> You should increase the JPNBCOEFFMAX value in modd_type_efutil.f90'
-      CALL ABOR1_SFX('CH_BUILDPRONOSN: NUMBER OF AGGREGATION COEFFICIENTS TOO BIG')
+      CALL ABOR1_SFX('BUILD_PRONOSLISTN: NUMBER OF AGGREGATION COEFFICIENTS TOO BIG')
     END IF
     READ(YINPLINE(1:INDX-1),*) CURRENT%XCOEFF(INBCOEFF)
 !
@@ -169,8 +165,8 @@ DO
 !
 ! check EMIS species name
     GFOUND = .FALSE.
-    DO JI=1,SIZE(TPEMISS)
-      IF (TPEMISS(JI)%CNAME == YEMIS_NAME) THEN
+    DO JI=1,KEMIS_NBR
+      IF (TRIM(HEMIS_NAME(JI)) == TRIM(YEMIS_NAME)) THEN
         GFOUND = .TRUE.
         CURRENT%NEFINDEX(INBCOEFF) = JI
         EXIT
@@ -179,31 +175,31 @@ DO
     IF (.NOT. GFOUND) THEN
       WRITE(KLUOUT,*) 'ERROR : ',TRIM(YEMIS_NAME),&
               ' not found in emission variables list !'  
-      CALL ABOR1_SFX('CH_BUILDPRONOSN: UNKNOWN EMISSION VARIABLE')
+      CALL ABOR1_SFX('BUILD_PRONOSLISTN: UNKNOWN EMISSION VARIABLE')
     END IF
   END DO
   CURRENT%NBCOEFF = INBCOEFF
 END DO
-
 !
 ! Update TPPRONOS pointer with head of list
 TPPRONOS => HEAD
 !
 IF (KVERB >= 6) THEN
-  WRITE(KLUOUT,*) 'BUILD_PRONOSLIST: Affichage resultats'
+  WRITE(KLUOUT,*) 'BUILD_PRONOSLIST: Aggregation results'
   CURRENT=>HEAD
   DO WHILE(ASSOCIATED(CURRENT))
-    WRITE(KLUOUT,*) 'BUILD_PRONOSLIST: Species ',TRIM(CNAMES(CURRENT%NAMINDEX)),' (index ',&
-            CURRENT%NAMINDEX,' in CNAMES)'  
+    WRITE(KLUOUT,*) 'Emission for Atmospheric Chemical Species ',TRIM(CNAMES(CURRENT%NAMINDEX)),' (index ',&
+            CURRENT%NAMINDEX,' in CSV)'  
+    WRITE(KLUOUT,*) 'is aggregated with the following weights from the Emission Inventory Species:'
     DO JI=1,CURRENT%NBCOEFF
-      WRITE(KLUOUT,*) CURRENT%XCOEFF(JI),TPEMISS(CURRENT%NEFINDEX(JI))%CNAME
+      WRITE(KLUOUT,*) CURRENT%XCOEFF(JI),HEMIS_NAME(CURRENT%NEFINDEX(JI))
     END DO
     CURRENT=>CURRENT%NEXT
   END DO
-  WRITE(KLUOUT,*) '******** END SUBROUTINE (CHIMIE): BUILD_PRONOSLIST     ********'
 END IF
-
+!
 IF (LHOOK) CALL DR_HOOK('BUILD_PRONOSLIST_N',1,ZHOOK_HANDLE)
+!
 CONTAINS 
 !!
 !!    ###########################
@@ -240,11 +236,11 @@ IMPLICIT NONE
 !
 !*       0.1  declaration of arguments
 !
-CHARACTER(len=*),INTENT(INOUT) :: HTEXT
+ CHARACTER(len=*),INTENT(INOUT) :: HTEXT
 !
 !*       0.2  declaration of local variables
 !
-CHARACTER, PARAMETER :: YPTAB = CHAR(9) ! TAB character is ASCII : 9
+ CHARACTER, PARAMETER :: YPTAB = CHAR(9) ! TAB character is ASCII : 9
 INTEGER              :: JI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !

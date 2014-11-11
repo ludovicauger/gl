@@ -1,4 +1,4 @@
-SUBROUTINE WROUTGPGB(PGGFLD,KGPTOT,KGPTOTG,KGPTOTMX,KGGMAX,KGRIBIO,&
+SUBROUTINE WROUTGPGB(PGGFLD,KGPTOT,KGGMAX,KGRIBIO,&
  & CDLEVTYPE,CDMODE)  
 
 !**** *WROUTGPGB* - GRIB codes and writes out grid-point fields
@@ -13,7 +13,6 @@ SUBROUTINE WROUTGPGB(PGGFLD,KGPTOT,KGPTOTG,KGPTOTMX,KGGMAX,KGRIBIO,&
 
 !        Explicit arguments : PGGFLD  - fields to be written out   
 !        -------------------- KGPTOT  - number of gridpoints on your proc.
-!                             KGPTOTG - global number of gridpoints 
 !                             KGGMAX  - number of fields to write out
 !                             KGRIBIO - help array for GRIB coding
 !                             CDLEVTYPE - type of level for fields
@@ -50,15 +49,15 @@ SUBROUTINE WROUTGPGB(PGGFLD,KGPTOT,KGPTOTG,KGPTOTMX,KGGMAX,KGRIBIO,&
 !      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : LECFPOS   ,NPROC
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LECFPOS, NPROC
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMCT3   , ONLY : NSTEP
-USE YOMGRB   , ONLY : NSTEPLPP  
-USE YOMOP    , ONLY : CFNGG    ,LINC     ,CFNINGG, CFNBGV
-USE YOMMP    , ONLY : NOUTTYPE
+USE YOMGRIB  , ONLY : NSTEPLPP  
+USE YOMOPH   , ONLY : CFNGG, LINC, CFNINGG, CFNBGV
+USE YOMMP0   , ONLY : NOUTTYPE
 USE YOMDYN   , ONLY : TSTEP
 USE YOMVAR   , ONLY : LTWINC, NSIM4D, MBGVEC, LTWBGV
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, &
@@ -73,8 +72,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPTOT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGGMAX 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGGFLD(KGPTOT,KGGMAX) 
-INTEGER(KIND=JPIM)               :: KGPTOTG ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KGPTOTMX ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGRIBIO(2,KGGMAX) 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDLEVTYPE 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDMODE

@@ -11,13 +11,11 @@ use yomdb
 use odb_module
 
 implicit none
-INTERFACE
 #include "append_num.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "storedb.h"
 #include "abortdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: khandle, kpoolno, kmxupd
 
@@ -131,5 +129,7 @@ if (.not.LLokay) then
   CALL abortdb('CHECK_LINKSDB','Something dodgy in the LINKs {body,errstat,update[*]}@hdr',kpoolno)
 endif
 IF (LHOOK) CALL DR_HOOK('CHECK_LINKSDB',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE check_linksdb

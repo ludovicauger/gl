@@ -6,6 +6,7 @@ program TestReadJobOrderFile
   !
   !     Modifications:
   !     16-Jan-2008 J. de Kloe phase out integer kind i_
+  !     22-Jun-2011 J. de Kloe add TaskName parameter to ReadJobOrderFile()
   !
   !  #]
 
@@ -13,7 +14,9 @@ program TestReadJobOrderFile
   USE JobOrder_DataStructure, only: JobOrderData_type, Init_JobOrderData, &
                                     Print_JobOrderData, Delete_JobOrderData
   USE ReadJobOrderData, only: ReadJobOrderFile
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE logging, only: program_abort
+  USE AeolusConstants, only: software_TaskName_L2BP
 
   implicit none
 
@@ -27,7 +30,7 @@ program TestReadJobOrderFile
   call Init_JobOrderData(test_JobOrderData)
 
   call ReadJobOrderFile(test_JobOrderData,filename_JobOrder,&
-                        Task_Number,error_flag)
+                        software_TaskName_L2BP, Task_Number,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"ReadJobOrderFile")
 

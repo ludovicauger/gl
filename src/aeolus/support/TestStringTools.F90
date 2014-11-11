@@ -7,8 +7,11 @@ program TestStringTools
   !   13-Dec-2006  J. de Kloe   added some trim() statements
   !   26-Oct-2007  J. de Kloe   added some new tests for the new subroutine
   !                             Split_filename_and_extension
-  !   10-Mar-2008  J. de added  added extra testcase for
+  !   10-Mar-2008  J. de Kloe   added extra testcase for
   !                             Split_filename_and_extension
+  !   21-Nov-2012  J. de Kloe   fix first string2chararray test and add a
+  !                             commented test that fails on older gfortran
+  !                             and g95 versions.
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE StringTools
@@ -24,9 +27,16 @@ program TestStringTools
 
   ! init and print 
   txt(:)     = ' '
-  chararr(:) = ' '
+  chararr(:) = string2chararray(txt)
   print *,"txt                   = [",txt,"]"
   print *,"string2chararray(txt) = [",chararr,"]"
+
+  ! test with empty string
+  ! ==>this assignment fails for many fortran compilers, so even if it is
+  ! ==>valid fortran, don't use this!
+  !chararr(:) = string2chararray('')
+  !print *,"txt                   = ['']"
+  !print *,"string2chararray(txt) = [",chararr,"]"
 
   ! fill with a test value and print
   txt = "Hello world"

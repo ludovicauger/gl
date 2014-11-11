@@ -49,6 +49,7 @@ SUBROUTINE SUFPSC2
 !      R. El Khatib : 23-may-2005 NFPBLOFF
 !      M. Jidane    : 19-04-2006  Correction of a bug in allocation of NFPBLOFF
 !      K. Yessad    : 27-Feb-2007 Adapt to arrival geometry, clean.
+!      R. El Khatib : 16-Jul-2012 Enable NFPROMA < 0
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,7 +59,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMDIM   , ONLY : NPROMA
 USE YOMFPG   , ONLY : NFPRGPL  ,LFPOSBUF
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT  ,NFPBLOFF
-USE YOMFPC   , ONLY : LTRACEFP
+USE YOMFPC   , ONLY : LTRACEFP ,LALLOFP
 
 !     ------------------------------------------------------------------
 
@@ -71,7 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "namfpsc2.h"
+#include "namfpsc2.nam.h"
 
 !     ------------------------------------------------------------------
 
@@ -87,25 +88,23 @@ IF (LHOOK) CALL DR_HOOK('SUFPSC2',0,ZHOOK_HANDLE)
 !*       1. COMPUTES SEGMENTATION 
 !           ---------------------
 
-SELECT CASE (LFPOSBUF)
+NFPROMA=NPROMA
 
-CASE (.TRUE.)
+IF (LFPOSBUF) THEN
 
   !      1.1 Read namelist & control
 
-  NFPROMA=NPROMA
   CALL POSNAM(NULNAM,'NAMFPSC2')
   READ(NULNAM,NAMFPSC2)
 
-  IPROMA=MIN(NFPROMA,NFPRGPL)
-  NFPROMA=MAX(1,IPROMA+1-MOD(IPROMA,2))
+  IF (NFPROMA < 0 ) THEN
+    NFPROMA=-NFPROMA
+  ELSE
+    IPROMA=MIN(NFPROMA,NFPRGPL)
+    NFPROMA=MAX(1,IPROMA+1-MOD(IPROMA,2))
+  ENDIF
 
-CASE DEFAULT
-
-  ! Use model-shaped buffer segmentation :
-  NFPROMA=NPROMA
-
-END SELECT
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -127,7 +126,7 @@ IF (ALLOCATED(NFPEND)) DEALLOCATE(NFPEND)
 ALLOCATE(NFPEND(NFPBLOCS))
 IF (ALLOCATED(NFPBLOFF)) DEALLOCATE(NFPBLOFF)
 ALLOCATE(NFPBLOFF(NFPBLOCS))
-IF (LTRACEFP) THEN
+IF (LALLOFP) THEN
   WRITE(NULOUT,CLFMT) 'NFPSTART ',SIZE(NFPSTART),SHAPE(NFPSTART)
   WRITE(NULOUT,CLFMT) 'NFPEND   ',SIZE(NFPEND),SHAPE(NFPEND)
   WRITE(NULOUT,CLFMT) 'NFPBLOFF ',SIZE(NFPBLOFF),SHAPE(NFPBLOFF)
@@ -145,7 +144,7 @@ ENDIF
 
 IF (ALLOCATED(NFPSORT)) DEALLOCATE(NFPSORT)
 ALLOCATE(NFPSORT(NFPROMA,NFPBLOCS))
-IF (LTRACEFP) WRITE(NULOUT,CLFMT) 'NFPSORT   ',SIZE(NFPSORT),SHAPE(NFPSORT)
+IF (LALLOFP) WRITE(NULOUT,CLFMT) 'NFPSORT   ',SIZE(NFPSORT),SHAPE(NFPSORT)
 DO J=1,NFPRGPL
   IBLOC=(J-1)/NFPROMA+1
   IRANK=J-(IBLOC-1)*NFPROMA

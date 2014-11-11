@@ -1,4 +1,4 @@
-SUBROUTINE BALVERTI(PSPZZP,YDSPEC)
+SUBROUTINE BALVERTI(YDLAP,PSPZZP,YDSPEC)
 
 !      BALVERTI - Recombine balanced and unbalanced fields, inverse
 
@@ -45,25 +45,28 @@ SUBROUTINE BALVERTI(PSPZZP,YDSPEC)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Fisher      08-Jun-2005 Generalize Jb for GEMS
+!        M.Fisher      15-Feb-2013 CVA_DATA
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2 
-USE YOMLAP   , ONLY : NVALUE
-USE YOMJG    , ONLY : JB_STRUCT ! STPS     ,SDIV     ,SO3 ,SPJB_VARS_INFO,
-                                ! N_SPJB_VARS
-USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V, NPSP
-USE YOMGRB   , ONLY : NGRBO3
-USE YOMCVA   , ONLY : NVA3D
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NSPEC2 
+USE YOMDIMV  , ONLY : NFLEVG, NFLSUR
+USE YOMLAP   , ONLY : TYPE_LAP
+USE YOMJG    , ONLY : JB_STRUCT
+USE YOMMP0   , ONLY : MYSETN
+USE YOMMP    , ONLY : NPTRSV, NSPEC2V, NPSP
+USE YOMGRIB  , ONLY : NGRBO3
+USE YOMCVA   , ONLY : CVA_DATA
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPZZP(NFLSUR,NSPEC2) 
-TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
+TYPE(TYPE_LAP)      ,INTENT(IN)    :: YDLAP
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PSPZZP(NFLSUR,NSPEC2) 
+TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSPEC
 
 !     ------------------------------------------------------------------
 
@@ -76,16 +79,14 @@ REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSO3G(:,:,:)
 REAL(KIND=JPRB) :: ZSP(NSPEC2)
 REAL(KIND=JPRB) :: ZSPSPG(NSPEC2V)
-LOGICAL         :: LLSELECT3D(NVA3D)
+LOGICAL         :: LLSELECT3D(CVA_DATA%NVA3D)
 INTEGER(KIND=JPIM) :: JFIELD
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "mxmaop.h"
-END INTERFACE
 
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
@@ -119,7 +120,7 @@ CALL TRMTOS (PSPVOR=PSPZZP,PSPDIV=YDSPEC%DIV,PSPT=YDSPEC%TEM, &
 !           ---------------------------------------------------
 
 DO JSP=1,NSPEC2V
-  IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
+  IN=YDLAP%NVALUE(JSP+NPTRSV(MYSETN)-1)
 
 !           2.1 Divergence
 
@@ -145,7 +146,7 @@ ENDDO
 
 IF (ANY(JB_STRUCT%SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3)) THEN
   DO JSP=1,NSPEC2V
-    IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
+    IN=YDLAP%NVALUE(JSP+NPTRSV(MYSETN)-1)
     ZBUF(1:NFLEVG)=ZSZPG(1:NFLEVG,JSP)
     CALL MXMAOP(JB_STRUCT%JB_DATA%SO3(:,:,IN),1,NFLEVG,&
      & ZBUF,1,NFLEVG,ZO3,1,NFLEVG,&

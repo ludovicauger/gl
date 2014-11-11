@@ -447,17 +447,7 @@ endif
   ENDIF
   TREF_FICOBS(kfic)%nbsubset = 1
   IF (TREF_FICOBS(kfic)%type == 'radarv') THEN
-! Ridal: A first data thinning if the data has too high resolution.
-! In the first attempt we only thin in x-direction (not azimuth angles). 
-! It is assumed that many data points means high horizontal resolution.
-! Corresponding changes need to be made in bator_lbufr_radar_harm
-! Again only done for harmonie bufr-files
-    if((nomfic(11:12) == 'zh') .or. (nomfic(11:12) == 'vr')) then
-      if (iveclength_fin > 800) iveclength_fin=iveclength_fin/8
-      TREF_FICOBS(kfic)%coobs = iveclength_fin*isubsets_fin  ! Ridal: Calculation of coobs
-    endif
-!    IF (ksup(6) > 1) inbloc = inbloc/512 ! cas des BUFR avec 512 subsets
-    IF (ksup(6) > 1) inbloc = inbloc/ksup(6) !Ridal: Removed hard coded value
+    IF (ksup(6) > 1) inbloc = inbloc/ksup(6) ! cas des BUFR avec multiples subsets
     TREF_FICOBS(kfic)%nbsubset = inbloc
     inbloc                     = 1
   ENDIF
@@ -1052,7 +1042,7 @@ END SUBROUTINE bator_lecrefdata
 
 SUBROUTINE bator_elim
 
-#include "bator_fonction.h"
+#include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM)                     :: jobs, iotp, icodmes, iprod, iprod_sec, inlv, inbniv
   INTEGER(KIND=JPIM),DIMENSION(NBLOCMAX) :: itlnloc

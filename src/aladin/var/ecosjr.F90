@@ -41,26 +41,26 @@ SUBROUTINE ECOSJR
 !      03-04-08 : C. Fischer phase with cy26
 !      V. Guidard    01-Apr-2004 bugfix on FUVB
 !      K. Yessad (jul 2011): report COSJR bugfix introduced in CY37R3.
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLEVL   ,NF3D     ,NFD2D    ,NSPEC2   ,NUMP
+USE YOMDIM   , ONLY : NSPEC2   ,NUMP
+USE YOMDIMF  , ONLY : NF3D     ,NFD2D
+USE YOMDIMV  , ONLY : NFLEVG  ,NFLEVL
 USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 USE YOMCST   , ONLY : RCPD     ,RLVTT
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
-                      & SPT      ,SPQ      ,&
-                      & SP5T     ,SP5Q     ,&
-                      & SPSP     ,SP5SP, SPUB, SPVB, SP5UB, SP5VB
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP     ,SPUB, SPVB
+USE YOMSP5   , ONLY : SP5VOR   ,SP5DIV   ,SP5T     ,SP5Q     ,SP5SP    ,SP5UB, SP5VB
 USE YOMSPJB , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q  , SP7SP, SP7UB, SP7VB
-USE YOMLAP   , ONLY : MYMS
-USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
+USE YOMLAP   , ONLY : YRLAP 
+USE YEMLAP   , ONLY : YRLEP
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG
-USE YOMVRTL  , ONLY : L801TL
 USE YOMLCZ   , ONLY : LOCNORM  ,COENEWQTERM
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
 USE YEMCOSJR , ONLY : FUVB
@@ -114,28 +114,15 @@ ZSPUB(:)   =SPUB(:)
 ZSPVB(:)   =SPVB(:)
 IF (NPSP == 1) ZSPSP(:)=SPSP(:)
 
-!                          compute dX - Xfcast - Xref
-!                       This only works at the end of the integration,
-!                       because spvor has not been touched since cnt3tl.
-IF (L801TL) THEN
-  SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)+SPVOR(:,:)
-  SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)+SPDIV(:,:)
-  SPT(:,:)  =SP5T(:,:)  -SP7T(:,:)  +SPT(:,:)
-  SPQ(:,:)  =SP5Q(:,:)  -SP7Q(:,:)  +SPQ(:,:)
-  SPUB(:)   =SP5UB(:)   -SP7UB(:)   +SPUB(:)
-  SPVB(:)   =SP5VB(:)   -SP7VB(:)   +SPVB(:)
-  IF (NPSP==1) SPSP(:)=SP5SP(:)-SP7SP(:)+SPSP(:)
+!                          compute X - Xref (works at any time)
+SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)
+SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)
+SPT(:,:)  =SP5T(:,:)  -SP7T(:,:)
+SPQ(:,:)  =SP5Q(:,:)  -SP7Q(:,:)
+SPUB(:)   =SP5UB(:)   -SP7UB(:)
+SPVB(:)   =SP5VB(:)   -SP7VB(:)
+IF (NPSP == 1) SPSP(:)=SP5SP(:)-SP7SP(:)
 
-!                          or, compute X - Xref (works at any time)
-ELSE
-  SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)
-  SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)
-  SPT(:,:)  =SP5T(:,:)  -SP7T(:,:)
-  SPQ(:,:)  =SP5Q(:,:)  -SP7Q(:,:)
-  SPUB(:)   =SP5UB(:)   -SP7UB(:)
-  SPVB(:)   =SP5VB(:)   -SP7VB(:)
-  IF (NPSP == 1) SPSP(:)=SP5SP(:)-SP7SP(:)
-ENDIF
 !                  Mask Operator
 IF(LOCNORM) THEN
   CALL STEPO  ('0K0000000')
@@ -143,10 +130,10 @@ IF(LOCNORM) THEN
 ENDIF
 
 DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
-  DO JN=0,NCPL4M(IM)-1
-    ISP=NESM0(IM)+JN
-    IMN=NPME(IM)+JN/4
+  IM=YRLAP%MYMS(JMLOC)
+  DO JN=0,YRLEP%NCPL4M(IM)-1
+    ISP=YRLEP%NESM0(IM)+JN
+    IMN=YRLEP%NPME(IM)+JN/4
 
     ZSP=SIRPRG/SIRPRN/2.0_JPRB
     Z=ZSP*(SPSP(ISP))**2
@@ -155,8 +142,8 @@ DO JMLOC=1,NUMP
 !                 3D Weights
     DO JLEV=1,NFLEVL
       ILEV=MYLEVS(JLEV)
-      ZVOR=-RLEPINM(IMN)*SIDELP(ILEV)/2.0_JPRB
-      ZDIV=-RLEPINM(IMN)*SIDELP(ILEV)/2.0_JPRB
+      ZVOR=-YRLEP%RLEPINM(IMN)*SIDELP(ILEV)/2.0_JPRB
+      ZDIV=-YRLEP%RLEPINM(IMN)*SIDELP(ILEV)/2.0_JPRB
       ZT  =RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
       ZQ=COENEWQTERM*( (RLVTT**2)/(RCPD*SITR) )&
        & *SIDELP(ILEV)/2.0_JPRB

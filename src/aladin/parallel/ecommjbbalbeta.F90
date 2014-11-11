@@ -11,6 +11,7 @@ SUBROUTINE ECOMMJBBALBETA(PSCORI_R,PSCORI_I)
 
 !    Author.   Rachida El Ouaraini & Loik Berre, November 2003
 !    ------
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !    --------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -18,7 +19,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTAG   , ONLY : MTAGFCE
-USE YOMMP    , ONLY : MYSETW   ,NPROCM
+USE YOMMP    , ONLY : NPROCM
+USE YOMMP0   , ONLY : MYSETW
 USE YOMDIM   , ONLY : NSMAX
 USE MPL_MODULE  ,ONLY : MPL_BROADCAST
 

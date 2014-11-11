@@ -62,19 +62,18 @@ Subroutine rttov_eddington_tl ( &
   ! Modules used:
   ! Imported Type Definitions:
   
-  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
-
   Use rttov_types, Only :      &
        & geometry_Type        ,&
        & profile_Type         ,&
-       & profile_cloud_Type   ,&
        & profile_scatt_aux    
 
+  Use parkind1, Only : jpim     ,jprb
+!INTF_OFF
   Use rttov_const, Only:       &
        & tcosmic, ccthres
 
-  Use parkind1, Only : jpim     ,jprb
-  
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+!INTF_ON
   Implicit None
 
 !* Subroutine arguments:
@@ -126,7 +125,7 @@ Subroutine rttov_eddington_tl ( &
 #include "rttov_boundaryconditions_tl.intfb.h"
 #include "rttov_integratesource_tl.intfb.h"
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_TL',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_TL',0_jpim,ZHOOK_HANDLE)
 
   j_up    (:,:) = 0.0_JPRB
   j_up_tl (:,:) = 0.0_JPRB
@@ -279,6 +278,6 @@ Subroutine rttov_eddington_tl ( &
                                & + (scatt_aux    % ref_cld (:) * irad_do    (:)) * tau_t_tl (:)
   cld_bt    (:) = irad_up    (:) +  scatt_aux    % ref_cld (:) * irad_do    (:)  * tau_t    (:)
   
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_TL',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON_TL',1_jpim,ZHOOK_HANDLE)
 
 End Subroutine rttov_eddington_tl

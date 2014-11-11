@@ -61,15 +61,17 @@ SUBROUTINE SISEVE(KLEV,KLON,PV1,PV2,KNLON)
 !      M.Hamrud   01-Oct-2003 CY28 Cleaning
 !      K.Yessad   16-Mar-2005 Cleaning 
 !      J.Vivoda + KY  02-Mar-2006 VFE for NH model
+!      P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMDYN   , ONLY : SILNPR   ,SITLAF   ,SIPR     ,SIRDEL
-USE YOMGEM   , ONLY : YRVAB    ,YRVETA
-USE YOMCVER  , ONLY : LRNHC1   ,LVERTFE  ,LVFE_LAPL,LVFE_LAPL_BC
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDYN   , ONLY : SILNPR, SITLAF, SITLAH, SIPR, SIRDEL
+USE YOMVERT  , ONLY : YRVAB, YRVETA
+USE YOMVERTFE, ONLY : RDERI, RDDERI, RDERBF00, RDERBF01, RDERBH00, RDDERBF01
+USE YOMCVER  , ONLY : LRNHC1, LVERTFE, LVFE_LAPL, LVFE_LAPL_BC, LVFE_DERIB, &
+ & LVFE_INT_ECMWF, LVFE_LAPL_HALF
 
 !     ------------------------------------------------------------------
 
@@ -84,24 +86,25 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV2(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZA(NFLEVG), ZC(NFLEVG), ZRM(NFLEVG)
-REAL(KIND=JPRB) :: ZPRTOP
+REAL(KIND=JPRB) :: ZPRTOP,ZDPRE,ZDETA
 
 INTEGER(KIND=JPIM) :: IBOT1, IBOT2, ILEV1, ILEV2, ILEV3, ITOP1, ITOP2
 INTEGER(KIND=JPIM) :: JLEV, JLON, IDT
 
-REAL(KIND=JPRB) :: ZIN(KNLON,NFLEVG)
+REAL(KIND=JPRB) :: ZIN1(KNLON,0:NFLEVG+1)
 REAL(KIND=JPRB) :: ZINDETA(KNLON,NFLEVG)
 REAL(KIND=JPRB) :: ZINDETA2(KNLON,NFLEVG)
 REAL(KIND=JPRB) :: ZP2MDETA(KNLON,NFLEVG)
+REAL(KIND=JPRB) :: ZOUTH(KNLON,0:NFLEVG)
 
-LOGICAL :: LLVFE,LLVFE_LAPL_BC,LLVFE_LAPL
+LOGICAL :: LLVFE,LLVFE_LAPL_BC,LLVFE_LAPL,LLVFE_LAPL_HALF,LLVFE_DERIB
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "abor1.intfb.h"
 #include "verder.intfb.h"
-#include "verdder.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -116,10 +119,14 @@ IF (LRNHC1) THEN
   LLVFE=.FALSE.
   LLVFE_LAPL_BC=.FALSE.
   LLVFE_LAPL=.FALSE.
+  LLVFE_LAPL_HALF=.FALSE.
+  LLVFE_DERIB=.FALSE.
 ELSE
   LLVFE=LVERTFE
   LLVFE_LAPL_BC=LVFE_LAPL_BC
   LLVFE_LAPL=LVFE_LAPL
+  LLVFE_LAPL_HALF=LVFE_LAPL_HALF
+  LLVFE_DERIB=LVFE_DERIB
 ENDIF
 
 IF( .NOT.(LLVFE.AND.LLVFE_LAPL_BC.AND.LLVFE_LAPL) )THEN
@@ -159,11 +166,16 @@ ENDIF
 !*       2.    INNER LAYERS (AND BOUNDARY CONDITIONS FOR VFE)
 !              ----------------------------------------------
 
-IF(LLVFE.AND.LLVFE_LAPL)THEN
+IF(LLVFE.AND.LLVFE_LAPL.AND.(LVFE_INT_ECMWF .OR. ((.NOT.LVFE_INT_ECMWF).AND.(.NOT.LLVFE_LAPL_HALF)) ))THEN
 
-  ! --- VFE ---
-  ! In this formulation the vertical laplacian
-  ! is computed without proper bottom boundary conditions.
+  ! --- VFE: cases LVFE_INT_ECMWF=T or (LVFE_INT_ECMWF,LVFE_LAPL_HALF)=(F,F) ---
+  ! In this formulation the vertical laplacian is computed without proper bottom boundary conditions.
+  ! This piece of code uses RDERBH00, RDERBF01, RDDERBF01, RDERBF00 if LVFE_DERIB=T (.NOT.LVFE_INT_ECMWF only).
+  ! This piece of code uses RDERI and RDDERI if LVFE_DERIB=F (both LVFE_INT_ECMWF and .NOT.LVFE_INT_ECMWF).
+
+  IF (LVFE_INT_ECMWF .AND. LLVFE_DERIB) THEN
+    CALL ABOR1(' SISEVE: case LVFE_INT_ECMWF .AND. LVFE_DERI  is not implemented! ')
+  ENDIF
 
   ! * precompute pi(l)/[d pi/d eta](l):
   DO JLEV=1,NFLEVG
@@ -172,30 +184,51 @@ IF(LLVFE.AND.LLVFE_LAPL)THEN
     ZC(JLEV)  = ZA(JLEV)*ZRM(JLEV)
   ENDDO
 
-  ! * transform PV1 into form appropriate for VERDER and VERDDER:
+  ! * transform PV1 into form appropriate for VERDER:
   DO JLEV=1,NFLEVG
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
-      ZIN(JLON,JLEV)=PV1(IDT) ! array to be derivated
+      ZIN1(JLON,JLEV)=PV1(IDT) ! array to be derivated
     ENDDO
   ENDDO
 
   ! * term: 1/[d pi/d eta] * d/deta ( pi^2/[d pi/d eta] ) * ( d X/deta )
-  CALL VERDER(KNLON,1,KNLON,NFLEVG,ZIN,ZINDETA)
+  IF (LLVFE_DERIB) THEN
+    DO JLON=1,KNLON
+      ZIN1(JLON,0       )=0.0_JPRB
+      ZIN1(JLON,NFLEVG+1)=0.0_JPRB
+    ENDDO
+    CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG,RDERBF01,ZIN1,ZINDETA)
+  ELSE
+    CALL VERDER(KNLON,1,KNLON,NFLEVG,NFLEVG,RDERI,ZIN1(1:KNLON,1:NFLEVG),ZINDETA)
+  ENDIF
+
   ! * term: (pi/[d pi/d eta])^2  d^2 X/deta^2
-  CALL VERDDER(KNLON,1,KNLON,NFLEVG,ZIN,ZINDETA2)
+  IF (LLVFE_DERIB) THEN
+    CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG,RDDERBF01,ZIN1,ZINDETA2)
+  ELSE
+    CALL VERDER(KNLON,1,KNLON,NFLEVG,NFLEVG,RDDERI,ZIN1(1:KNLON,1:NFLEVG),ZINDETA2)
+  ENDIF
 
   ! * d/deta (p^2/[d pi/d eta])
   DO JLEV=1,NFLEVG
     DO JLON=1,KNLON
-      ZIN(JLON,JLEV)=ZA(JLEV)
+      ZIN1(JLON,JLEV)=ZA(JLEV)
     ENDDO
   ENDDO
-  CALL VERDER(KNLON,1,KNLON,NFLEVG,ZIN,ZP2MDETA)
+  IF (LLVFE_DERIB) THEN
+    DO JLON=1,KNLON
+      ZIN1(JLON,0       )=0.0_JPRB
+      ZIN1(JLON,NFLEVG+1)=ZIN1(JLON,NFLEVG)
+    ENDDO
+    CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG,RDERBF00,ZIN1,ZP2MDETA)
+  ELSE
+    CALL VERDER(KNLON,1,KNLON,NFLEVG,NFLEVG,RDERI,ZIN1(1:KNLON,1:NFLEVG),ZP2MDETA)
+  ENDIF
 
   ! * compute PV2 = 2 * pi_l/[d pi/d eta]_l * dX/deta 
   !   + (pi_l/[d pi/d eta]_l)**2 * d^2 X/deta^2
-  IF(LVFE_LAPL_BC)THEN
+  IF(LLVFE_LAPL_BC)THEN
     DO JLEV=1,NFLEVG
       DO JLON=1,KNLON
         IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
@@ -209,6 +242,71 @@ IF(LLVFE.AND.LLVFE_LAPL)THEN
         IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
         PV2(IDT)= ZRM(JLEV)*ZP2MDETA(JLON,JLEV)*ZINDETA(JLON,JLEV) + &
          & ZC(JLEV)*ZINDETA2(JLON,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
+ELSEIF(LLVFE.AND.LLVFE_LAPL.AND.(.NOT.LVFE_INT_ECMWF).AND.LLVFE_LAPL_HALF)THEN
+
+  ! --- VFE: case (LVFE_INT_ECMWF=F, LLVFE_LAPL_HALF=T) ---
+  ! This piece of code uses RDERBH00.
+  ! Two separate first order derivatives are done, with an intermediate half level quantity.
+
+  ! * term: 1/[d pi/d eta] * d/deta ( pi*qhat )
+  DO JLEV=1,NFLEVG
+    DO JLON=1,KNLON
+      IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
+      ZIN1(JLON,JLEV)=SITLAF(JLEV)*PV1(IDT) ! qhat
+    ENDDO
+  ENDDO
+  ! TBC (derivative at model top)
+  ZIN1(1:KNLON,0)       = 0.0_JPRB
+  ! BBC (derivative at model surface in linear model is 0)
+  ZIN1(1:KNLON,NFLEVG+1)=ZIN1(1:KNLON,NFLEVG)*SITLAH(NFLEVG)/SITLAF(NFLEVG)
+
+  ! * derivate using RDERBH00 operator from full levels to half levels transition
+  CALL VERDER(KNLON,1,KNLON,NFLEVG+2,NFLEVG+1,RDERBH00,ZIN1,ZOUTH)
+
+  ! * rescale ZOUTH
+  IF(LLVFE_LAPL_BC)THEN
+    DO JLEV=0,NFLEVG
+      IF (JLEV == 0) THEN
+        ZDPRE=SITLAF(1)-SITLAH(0)
+        ZDETA=YRVETA%VFE_ETAF(1)-YRVETA%VFE_ETAH(0)
+      ELSEIF (JLEV == NFLEVG) THEN
+        ZDPRE=SITLAH(NFLEVG)-SITLAF(NFLEVG)
+        ZDETA=YRVETA%VFE_ETAH(NFLEVG)-YRVETA%VFE_ETAF(NFLEVG)
+      ELSE
+        ZDPRE=SITLAF(JLEV+1)-SITLAF(JLEV)
+        ZDETA=YRVETA%VFE_ETAF(JLEV+1)-YRVETA%VFE_ETAF(JLEV)
+      ENDIF
+      DO JLON=1,KNLON
+        ZOUTH(JLON,JLEV)=ZOUTH(JLON,JLEV)*(ZDETA/ZDPRE)
+      ENDDO
+    ENDDO
+  ELSE
+    DO JLEV=1,NFLEVG-1
+      ZDPRE=SITLAF(JLEV+1)-SITLAF(JLEV)
+      ZDETA=YRVETA%VFE_ETAF(JLEV+1)-YRVETA%VFE_ETAF(JLEV)
+      DO JLON=1,KNLON
+        ZOUTH(JLON,JLEV)=ZOUTH(JLON,JLEV)*(ZDETA/ZDPRE)
+      ENDDO
+    ENDDO
+  ENDIF
+
+  ! * term pi/[d pi/d eta] * d ZOUTH/deta (from half back to full levels)
+  IF(LLVFE_LAPL_BC)THEN
+    DO JLEV=1,NFLEVG
+      DO JLON=1,KNLON
+        IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
+        PV2(IDT)=(ZOUTH(JLON,JLEV)-ZOUTH(JLON,JLEV-1))/SILNPR(JLEV)
+      ENDDO
+    ENDDO
+  ELSE
+    DO JLEV=2,NFLEVG-1
+      DO JLON=1,KNLON
+        IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
+        PV2(IDT)=(ZOUTH(JLON,JLEV)-ZOUTH(JLON,JLEV-1))/SILNPR(JLEV)
       ENDDO
     ENDDO
   ENDIF

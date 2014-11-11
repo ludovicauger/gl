@@ -62,7 +62,7 @@ SUBROUTINE rttov_calcbt_basic(chanprof, coeffs, rad, tb)
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_BASIC',0,ZHOOK_HANDLE)
   nchannels = size(chanprof)
   DO i = 1, nchannels
-    If ( rad(i) /= RMDI ) Then
+    If ( rad(i) /= RMDI .AND. rad(i) > 0.0_JPRB ) Then
       chan    = chanprof(i)%chan
       tstore  = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / rad(i))
       tb(i)   = (tstore - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)

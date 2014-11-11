@@ -1,5 +1,9 @@
  SUBROUTINE JFH_BIND()
-#ifdef RS6K
+#ifndef RS6K
+ write(0,*) "JFH_BIND compiled without -DRS6K so not binding"
+ return
+ end
+#else
 !     PURPOSE.
 !     --------
 !       Binds task and threads to CPUs for LL submitted jobs 
@@ -57,20 +61,20 @@
  integer icpu,ier
  integer i,ii,mdum
  integer ismt, is_smt_on  
- integer ifirst
+ integer ifirst, iprt, ira
  logical lflg
  CHARACTER*120 C,C1,C2
- CHARACTER*3 CB
+ CHARACTER*3 CB, CC
  CHARACTER*1000 CBM
  SAVE        CB,CBM
  data ifirst/0/
-#if !defined (SERIAL)
- include "mpif.h"
+#ifndef SERIAL
+#include "mpif.h"
 #endif
 
  CALL SYSTEM("hostname")
 
-#if !defined (SERIAL)
+#ifndef SERIAL
  CALL MPI_INITIALIZED(LFLG,IER)
  IF(LFLG) THEN
    CALL MPI_COMM_RANK(MPI_COMM_WORLD,ip,ier)
@@ -122,8 +126,24 @@
 !       write(6,*) "NMAP,Map=",NMAP,(MAP(I),I=1,NMAP)
      ENDIF
 
+     ira=0
+     CALL GETENV("JFH_RA_DET",CC)
+     IF(CC.EQ."yes".OR.CC.EQ."YES") ira=1
+!    write(0,*) "CC,ira=",CC,ira
+     iprt=0
+     CALL GETENV("JFH_RA_PRT",CC)
+     IF(CC.EQ."yes".OR.CC.EQ."YES") iprt=1
+
+!$OMP PARALLEL 
+     if(ira==1) then
+!      write(0,*) "Calling ra_det"
+       call ra_det(2,iprt)
+     endif
+!$OMP END PARALLEL 
+
 !$OMP PARALLEL PRIVATE(IT,IPROC)
      IT=OMP_GET_THREAD_NUM()
+     if(ira==1) call ra_check(2,iprt)
      IPROC=nt*ip+IT
      IPROC=MOD(IPROC,NMAP)
 !    write(0,*) "i,it,IPROC=",i,it,IPROC
@@ -142,5 +162,5 @@
 !$OMP END PARALLEL
  write(0,*) "CPUs = ",(ita(i),i=1,nt)
  deallocate(ita,map,jcpu,id0,id1)
-#endif
  end
+#endif

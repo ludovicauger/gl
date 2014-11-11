@@ -1,10 +1,11 @@
+INTERFACE
 SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out, &
                        force_writable, force_swapout, &
                        kandat, kantim, knmxupd, &
                        ktbmar, ktfmar, &
                        num_time_slots, &
                        kprocA, kprocB, &
-                       KWTMETHOD, LdWTINDEP, LdWTREMAP, LIFS, &
+                       KWTMETHOD, LdWTINDEP, LdWTREMAP, LIFS, kobs_averaged, &
                        force_all)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
@@ -17,4 +18,6 @@ INTEGER(KIND=JPIM), intent(in) :: KWTMETHOD
 logical  , intent(in) :: force_writable, force_swapout, LdWTINDEP, LdWTREMAP, LIFS
 logical  , intent(in), optional :: force_all
 character(len=*), intent(in) :: dbase_in, dbase_out
+INTEGER(KIND=JPIM), optional, intent(in) :: kobs_averaged
 END SUBROUTINE SHUFFLE_ODB
+END INTERFACE

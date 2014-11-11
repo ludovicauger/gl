@@ -1,16 +1,14 @@
-SUBROUTINE SUJBCOVNOISE (PCOVTPS,PCOVP,PCOVD,PCOVQ,&
- & KLEV,KNUMB)  
+SUBROUTINE SUJBCOVNOISE (PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)  
  
-USE PARKIND1  ,ONLY  : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY  : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY  : NDGLG     ,NDGNH    ,NSMAX    ,NTMAX
-USE YEMDIM   , ONLY : NNOEXTZY
+USE PARKIND1 , ONLY  : JPIM, JPRB
+USE YOMHOOK  , ONLY  : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY  : NDGLG, NDGNH, NSMAX
 USE YOMCT0   , ONLY  : NPRTRW
-USE YOMJG    , ONLY  : JB_STRUCT ! NSMAXT, WJBCONF%N_BGMEMBERS
+USE YOMJG    , ONLY  : JB_STRUCT
 USE YOMLEG   , ONLY  : YRCSGLEG
 USE YOMLUN   , ONLY  : NULOUT
-USE YOMMP    , ONLY  : NPRCIDS  ,MYPROC, MYSETW   ,NPROCM   ,&
- & MYSETV  
+USE YOMMP0   , ONLY  : NPRCIDS, MYPROC, MYSETW, MYSETV  
+USE YOMMP    , ONLY  : NPROCM
 USE YOMTAG   , ONLY  : MTAGFCE
 USE MPL_MODULE
  
@@ -25,7 +23,7 @@ USE MPL_MODULE
 
 !     Explicit arguments : In/out : PCOVx    = covariances for parameter x
 !     -------------------- In     : KLEV     = number of levels in PCOVx
-!		           In     : KNUMB    = number of spectral matrices in PCOVx
+!                          In     : KNUMB    = number of spectral matrices in PCOVx
  
 !     Method.
 !     -------
@@ -50,7 +48,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVP(KLEV,KLEV,0:KNUMB-1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
 
-REAL(KIND=JPRB) :: ZPNM0(NDGNH,2*NTMAX),ZPNM0_TP(2*NTMAX,NDGNH)
+REAL(KIND=JPRB) :: ZPNM0(NDGNH,2*NSMAX),ZPNM0_TP(2*NSMAX,NDGNH)
 REAL(KIND=JPRB), ALLOCATABLE :: ZCOVSP(:,:),ZCOVGP(:,:),ZCOVGPSQ(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPSE(:,:) 
  
@@ -65,9 +63,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "trans_inq.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "set2pe.intfb.h"
@@ -91,11 +87,11 @@ IF (LHOOK) CALL DR_HOOK('SUJBCOVNOISE',0,ZHOOK_HANDLE)
  
 !        0.3 Prepare the Legendre polynomials
  
-IBFLEN=NDGNH*(2*NTMAX)
+IBFLEN=NDGNH*(2*NSMAX)
 ITAG=MTAGFCE+4
 IF (MYSETW==NPROCM(0)) THEN
   ZPNM0(:,:)=0.0_JPRB
-  CALL TRANS_INQ(PRPNM=ZPNM0(1:NDGNH,1:2*NTMAX))
+  CALL TRANS_INQ(PRPNM=ZPNM0(1:NDGNH,1:2*NSMAX))
   DO JROC=1,NPRTRW-1
   ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
   CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
@@ -141,7 +137,7 @@ VAR_LOOP : DO JFIL=1,IVARMAX
   ZCOVGPSQ(:,:)=0.0_JPRB
   ZPSE    (:,:)=0.0_JPRB
  
-!     Loop on levels	
+!     Loop on levels
 
   IF (JFIL==1) THEN
     CLNAME='power_noise_T'
@@ -179,7 +175,7 @@ VAR_LOOP : DO JFIL=1,IVARMAX
 
 !          2.2  Convert into gridpoint structure with inverse Legendre transform
 
-    IOF=NTMAX+2
+    IOF=NSMAX+2
     DO JGL=1,NDGNH
       ZSYM=0._JPRB
       ZASY=0._JPRB
@@ -199,7 +195,7 @@ VAR_LOOP : DO JFIL=1,IVARMAX
  
  !         2.4  Convert back to spectral repres. with direct Legendre transform
  
-    IOF=NTMAX+2
+    IOF=NSMAX+2
     ZCOVSP(JLEV,:)=0.0_JPRB
     DO JGL=1,(NDGLG-NNOEXTZY)/2
       ZSYM=ZCOVGPSQ(JLEV,JGL)+ZCOVGPSQ(JLEV,NDGLG-NNOEXTZY+1-JGL)
@@ -212,7 +208,7 @@ VAR_LOOP : DO JFIL=1,IVARMAX
       ENDDO
     ENDDO
  
-! 	  2.5  Calculate the power spectrum  
+!   2.5  Calculate the power spectrum  
     
     DO JN=0,JB_STRUCT%CONFIG%NSMAXT
       ZPSE(JLEV,JN)=ZCOVSP(JLEV,JN)

@@ -15,22 +15,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM), parameter :: jsec2=4096
     INTEGER(KIND=JPIM), parameter :: jsec3=   4
     INTEGER(KIND=JPIM), parameter :: jsec4=   2
-#ifdef _BUFR_JELEM
-    INTEGER(KIND=JPIM), parameter :: jelem=_BUFR_JELEM
-    INTEGER(KIND=JPIM), parameter :: KELEM=_BUFR_JELEM
-#else
     INTEGER(KIND=JPIM), parameter :: jelem=160000
     INTEGER(KIND=JPIM), parameter :: KELEM=160000
-#endif
     INTEGER(KIND=JPIM), parameter :: JBUFL=5000000
     INTEGER(KIND=JPIM), parameter :: jbpw =  32
-#ifdef _BUFR_JWORK
-    INTEGER(KIND=JPIM), parameter :: jwork=_BUFR_JWORK
-    INTEGER(KIND=JPIM), parameter :: KVALS=_BUFR_JWORK
-#else
     INTEGER(KIND=JPIM), parameter :: jwork=4096000
     INTEGER(KIND=JPIM), parameter :: KVALS=4096000
-#endif
     INTEGER(KIND=JPIM), parameter :: jkey=46
     INTEGER(KIND=JPIM), parameter :: jbyte=2400000
 

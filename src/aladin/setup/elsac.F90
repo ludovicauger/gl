@@ -32,6 +32,9 @@ SUBROUTINE ELSAC
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      K. Yessad (Oct 2011): in-line former ELSIN + cleanings.
+!      A. Bogatchev 11-04-2014 phasing cy40, coherence with modidied modules
+!                              and renamed namelists and functions
+!      B. Bochenek (Oct 2013): cubic interpolation - read 3 LBC
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -39,17 +42,19 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP  ,LOBSC1   ,LSCREEN
 USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
-USE YOMINI   , ONLY : NEINI    ,LBIAS
-USE ELBC0A_MOD,ONLY : LQCPL    ,LEREADINI
+USE YOMINI   , ONLY : LDFI     ,LBIAS
+USE ELBC0A_MOD,ONLY : LQCPL    ,LCCPL    ,LEREADINI
 USE ELBC0B_MOD,ONLY : LECOBI
-USE ELBC3_MOD, ONLY : LESWLS   ,NDD01
+USE ELBC3_MOD, ONLY : NDD01
 USE YEMCT0   , ONLY : LSMIXBC, ERESBC, VEXPLSMIX
-USE YOMDIM   , ONLY : NFLSUR, NSPEC2, NS3D, NS2D, NFLEVL, NSMAX, NMSMAX
+USE YOMDIM   , ONLY : NSPEC2, NSMAX, NMSMAX
+USE YOMDIMV  , ONLY : NFLSUR, NFLEVL
+USE YOMDIMF  , ONLY : NS3D, NS2D
 USE YOMMP    , ONLY : NPSP
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1
-USE YOMGEM   , ONLY : YRVETA
-USE YOMLAP   , ONLY : NVALUE
-USE YEMLAP   , ONLY : MVALUE
+USE YOMVERT  , ONLY : YRVETA
+USE YOMLAP   , ONLY : YRLAP
+USE YEMLAP   , ONLY : YRLEP
 USE YEMGEO   , ONLY : EDELX, EDELY
 USE YOMSP_PTRS, ONLY : MSPTR_SP
 
@@ -61,8 +66,7 @@ INTEGER(KIND=JPIM) :: IECLS, IEFLS, IFIC, ISTEP, JFIC
 INTEGER(KIND=JPIM) :: IM, IN, ISP, IPAR, JLEV, INMAX, IKLS, IKHR, IKSTAR
 REAL(KIND=JPRB) :: ZWVER, ZWHOR, ZWWRK, ZWTOT
 
-LOGICAL :: LLCOPY_3_TO_7, LLEDF, LLENMI, LLFIRST, LLINIT, LLREAD_INITIAL_DATA
-LOGICAL :: LLMIXPS
+LOGICAL :: LLCOPY_3_TO_7, LLFIRST, LLREAD_INITIAL_DATA, LLMIXPS
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPA3BC(:,:,:),ZSPA2BC(:,:),ZSPA1BC(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -70,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------------
 
 #include "dfi.intfb.h"
-#include "elsirf.intfb.h"
+#include "sueinif.intfb.h"
 #include "elswa3.intfb.h"
 #include "sp3to7.intfb.h"
 #include "sp7to3.intfb.h"
@@ -99,11 +103,13 @@ ENDIF
 
 ISTEP=1
 
-IF (LECOBI.AND..NOT.LFPART2.AND.(NSTOP /= 0.OR.NEINI /= 0) ) THEN
+IF (LECOBI.AND..NOT.LFPART2.AND.(NSTOP /= 0.OR.LDFI) ) THEN
   !ms  if LBIAS I have to read LBC for date & date-6h (for this in loop JFIC=0)
   IF ( LBIAS ) THEN
     IFIC=0
     ISTEP=-1
+  ELSEIF (LCCPL) THEN
+    IFIC=3
   ELSE
     IFIC=2
   ENDIF
@@ -112,22 +118,6 @@ ELSEIF (LECOBI .AND. NCONF  ==  701) THEN
 ELSE
   IFIC=0
 ENDIF
-
-IF (NEINI == 2) THEN
-  LLEDF=.TRUE.
-  LLENMI=.FALSE.
-ELSE
-  IF (NEINI == 1) THEN
-    LLEDF=.FALSE.
-    LLENMI=.TRUE.
-  ELSE
-    LLEDF=.FALSE.
-    LLENMI=.FALSE.
-  ENDIF
-ENDIF
-
-WRITE(UNIT=NULOUT,FMT='(''NMI on INITIAL FIELDS : '',L3)')LLENMI
-WRITE(UNIT=NULOUT,FMT='(''D.F. on INITIAL FIELDS : '',L3)')LLEDF
 
 !----------------------------------------------------------------------
 !*    3. Loop on the boundary data files: Read/Write.
@@ -138,17 +128,12 @@ NDD01=0
 
 DO JFIC=1,IFIC,ISTEP
 
-  CALL ELSIRF(JFIC,LLFIRST)
+  CALL SUEINIF(JFIC,LLFIRST)
 
-  IF (JFIC == 1) THEN
-    LESWLS=.TRUE.
-  ELSE
-    LESWLS=.FALSE.
-  ENDIF
   IECLS=NEFLS+JFIC-1
 
-!*  ndd01 indicates the part of gt3buf, where 0 and T lbc will be written
-  IF (LQCPL.AND.(IFIC == 2)) THEN
+  !*  ndd01 indicates the part of gt3buf, where 0 and T lbc will be written
+  IF ((LQCPL.OR.LCCPL).AND.((IFIC == 2).OR.(IFIC == 3))) THEN
     NDD01=JFIC
   ENDIF
   CALL ELSWA3
@@ -159,7 +144,7 @@ ENDDO
 
 IF( LSMIXBC ) THEN
   LLMIXPS = VEXPLSMIX < 0.05_JPRB .OR. VEXPLSMIX > 8.001_JPRB
-! Save spectral arrays before reading of initial state
+  ! Save spectral arrays before reading of initial state
   ALLOCATE(ZSPA3BC(NFLSUR,NSPEC2,NS3D))
   IF (LLMIXPS) ALLOCATE(ZSPA2BC(NSPEC2,NS2D))
   ALLOCATE(ZSPA1BC(NFLEVL,2))
@@ -167,6 +152,7 @@ IF( LSMIXBC ) THEN
   IF (LLMIXPS) ZSPA2BC = SPA2
   ZSPA1BC = SPA1
 ENDIF
+
 !----------------------------------------------------------------------
 !*    4. Initial state :
 !    -------------------
@@ -176,7 +162,7 @@ LLREAD_INITIAL_DATA=(NCONF /= 501).OR.LEREADINI
 
 ! * read initial conditions:
 IF (LLREAD_INITIAL_DATA) THEN
-  CALL ELSIRF(1,LLFIRST)
+  CALL SUEINIF(1,LLFIRST)
   IF (NCONF == 501) LEREADINI=.FALSE.
 ENDIF
 IF (.NOT.LFPART2 .AND. LOBSC1 .AND. .NOT. LSCREEN) CALL UPSPEC
@@ -204,10 +190,10 @@ IF( LSMIXBC ) THEN
     ENDIF
     WRITE(NULOUT,*) JLEV, ZWVER
     DO ISP=1,NSPEC2
-      IM = MVALUE(ISP)
-      IN = NVALUE(ISP)
+      IM = YRLEP%MVALUE(ISP)
+      IN = YRLAP%NVALUE(ISP)
       ZWWRK = SQRT( (REAL(IN,JPRB)/REAL(NSMAX,JPRB))**2 + &
- &                  (REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2 )
+       &            (REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2 )
       IKSTAR = NINT(REAL(INMAX,JPRB)*ZWWRK)
       IF (IKSTAR <= IKLS) THEN
         ZWHOR = 1.0_JPRB
@@ -217,25 +203,25 @@ IF( LSMIXBC ) THEN
         ZWHOR = REAL(IKHR-IKSTAR,JPRB)/REAL(IKHR-IKLS,JPRB)
       ENDIF
       ZWTOT = ZWVER*ZWHOR
-! Upper air fields: vor, div, T, q
+      ! Upper air fields: vor, div, T, q
       DO IPAR=1,NS3D
         SPA3(JLEV,ISP,IPAR) = ZWTOT*ZSPA3BC(JLEV,ISP,IPAR) + &
- &                 (1.0_JPRB-ZWTOT)*SPA3(JLEV,ISP,IPAR)
+         & (1.0_JPRB-ZWTOT)*SPA3(JLEV,ISP,IPAR)
       ENDDO
     ENDDO
-! Mean wind
+    ! Mean wind
     DO IPAR=1,2
       SPA1(JLEV,IPAR) = ZWVER*ZSPA1BC(JLEV,IPAR) + &
- &           (1.0_JPRB-ZWVER)*SPA1(JLEV,IPAR)
+       & (1.0_JPRB-ZWVER)*SPA1(JLEV,IPAR)
     ENDDO
   ENDDO
-! Surface pressure
+  ! Surface pressure
   IF( LLMIXPS ) THEN
     DO ISP=1,NSPEC2
-      IM = MVALUE(ISP)
-      IN = NVALUE(ISP)
+      IM = YRLEP%MVALUE(ISP)
+      IN = YRLAP%NVALUE(ISP)
       ZWWRK = SQRT( (REAL(IN,JPRB)/REAL(NSMAX,JPRB))**2 + &
- &                  (REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2 )
+       &            (REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2 )
       IKSTAR = NINT(REAL(INMAX,JPRB)*ZWWRK)
       IF (IKSTAR <= IKLS) THEN
         ZWTOT = 1.0_JPRB
@@ -246,21 +232,19 @@ IF( LSMIXBC ) THEN
       ENDIF
       IF (NPSP == 1) THEN
         SPA2(ISP,MSPTR_SP) = ZWTOT*ZSPA2BC(ISP,MSPTR_SP) + &
- &                (1.0_JPRB-ZWTOT)*SPA2(ISP,MSPTR_SP)
+         & (1.0_JPRB-ZWTOT)*SPA2(ISP,MSPTR_SP)
       ENDIF
     ENDDO
   ENDIF
-ENDIF
+  ! Deallocations:
+  DEALLOCATE(ZSPA3BC)
+  IF( LLMIXPS ) DEALLOCATE(ZSPA2BC)
+  DEALLOCATE(ZSPA1BC)
+ENDIF ! LSMIXBC
 
+!*         4.2 Initialisation of initial conditions (DFI):
 
-!*         4.2 Initialisation of initial conditions:
-LLINIT=((LLEDF).OR.(LLENMI).AND..NOT.LFPART2)
-IF (LLINIT) THEN
-  ! Normal Mode Initialization call
-  IF (LLENMI) WRITE(UNIT=NULOUT,FMT='(A)') 'NMI NOT YET IMPLENTED'
-  ! Digital filters initialization call
-  IF (LLEDF) CALL DFI
-ENDIF
+IF (LDFI.AND..NOT.LFPART2) CALL DFI
 
 !----------------------------------------------------------------------
 !*    5. Restore coupling values needed for classical temporal loop
@@ -271,12 +255,5 @@ IF ((NCONF == 501).AND.LLCOPY_3_TO_7) THEN
 ENDIF
 
 !     ----------------------------------------------------------------------
-
-IF( LSMIXBC ) THEN
-  DEALLOCATE(ZSPA3BC)
-  IF( LLMIXPS ) DEALLOCATE(ZSPA2BC)
-  DEALLOCATE(ZSPA1BC)
-ENDIF
-
 IF (LHOOK) CALL DR_HOOK('ELSAC',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSAC

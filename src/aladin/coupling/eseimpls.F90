@@ -44,6 +44,8 @@ SUBROUTINE ESEIMPLS(PGM,PGT3GMV,PGT3GMVS)
 !      I. Santos and I. Martinez (Mar 2010): RTM variable map factor.
 !      K. Yessad (May 2010): gather some non externalisable code.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      A. Bogatchev 11-04-2014 phasing cy40 coherence with modified modules
+!                              and renamed namelists and functions
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,7 +54,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN   ,LSLAG    ,LTWOTL
 USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
 USE YOMDYN   , ONLY : BETADT   ,SITRA    ,VESL     ,XIDT     ,TDT
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMSPBD  , ONLY : LPREPSPBDC
 USE YEMDYN   , ONLY : LESIDG

@@ -2,16 +2,19 @@ MODULE DEBUG_MOD
 
 ! Version 2005.1118 by JD GRIL
 
-#include "mykind.h"
+!RJ #include "mykind.h"
 USE PARKIND1, ONLY : JPIM, JPRB
 
 ! si mode debug - si stderr est defini alors on utilise cette sortie (avec possibilite de "a.out 2> debug_log")
 !                           - sinon on utilise stdout (valeur 6)
 ! sinon on redirige les sorties debug vers peripherique "null" 
 
+IMPLICIT NONE
+
 CONTAINS
 
 FUNCTION FREE_FILEID(DEB,FIN) RESULT(OUD)
+IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN),OPTIONAL                   :: DEB,FIN
 INTEGER(KIND=JPIM)                                       :: OUD
 ! renvoie le premier identificateur libre entre DEB et FIN
@@ -36,6 +39,7 @@ OUD=I
 END FUNCTION FREE_FILEID
 
 FUNCTION OPEN_DEBUG(LDBG) RESULT(OUD)
+IMPLICIT NONE
 LOGICAL, INTENT(IN)                                      :: LDBG
 INTEGER(KIND=JPIM)                                       :: OUD
 ! -si LDBG est vrai alors cherche stderr comme identificateur de fichier pour le mode debug
@@ -58,7 +62,9 @@ END IF
 END FUNCTION OPEN_DEBUG
 
 FUNCTION CLOSE_DEBUG() RESULT(IOSTATUS)
+IMPLICIT NONE
 INTEGER(KIND=JPIM)                                       :: IOSTATUS
+INTEGER(KIND=JPIM) :: IND
 ! - ferme "/dev/null" s'il a ete ouvert, le code erreur est alors celui de close (>0 ou 0 si ok)
 ! - ne ferme pas les entrees sorties standard (stderr,stdout) et
 ! renvoie -1 si elles etaient ouvertes pour le mode debug

@@ -1,11 +1,18 @@
 MODULE YOMSEKF
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE PARSEKF   ,ONLY : N_OBSTIME_MAX, N_ANALTIME_MAX, N_SOILM_MAX
+USE PARKIND1, ONLY : JPIM, JPRB
 
 IMPLICIT NONE
 
 SAVE
+
+!     ------------------------------------------------------------------
+
+!     N_OBSTIME_MAX : Maximum number of observation times in one sekf
+!                     analysis window
+!     N_ANALTIME_MAX: Maximum number of analysis times in one sekf
+!                     analysis window
+!     N_SOILM_MAX:    Maximum number of analysed soil layers (moisture)
 
 !     ------------------------------------------------------------------
 !*    Variables for the simplfied EKF soil moisture analysis.
@@ -125,6 +132,7 @@ SAVE
 !     T2M_FG     :     Temperature at 2 m from the fg & pert. runs
 !     TD2M_FG    :     Dew point temperature at 2 m from the fg & pert. runs
 !                               *FG are global 5D (NPROMA, NSLAY, NBLOCK, NSTEP, N_SEKF_CV+1)
+!     TTB_FG     :     CMEM radiances from the fg & pert. runs
 
 !     Observation screening and spatial / temporal matching
 !     -----------------------------------------------------
@@ -168,6 +176,7 @@ SAVE
 !     LUSE_T2M       : True if analysed 2 m temperature data are used for the SEKF
 !     LUSE_RH2M      : True if analysed 2 m relativ humidity data are used for the SEKF
 !     LUSE_ASCAT     : True if ASCAT soil moisture is used for the SEKF
+!     LUSE_SMOS      : True if SMOS soil moisture is used for the SEKF
 !     LUSE_JATM      : True is J computed from full 3D perturbed run
 
 !     Author:
@@ -175,8 +184,13 @@ SAVE
 !     2008-06-12 - Klaus Scipal - extended namelist (error estimates) 
 !     2009-02-03 - Patricia de Rosnay - Offline Jacobian computation
 !     2009-10-12 - Patricia de Rosnay - Offline Jacobian completed
+!     2011-01-10 - Joaquin Munoz Sabater - Introduce SMOS variables
 
 !     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM), PARAMETER :: N_OBSTIME_MAX=10
+INTEGER(KIND=JPIM), PARAMETER :: N_ANALTIME_MAX=10
+INTEGER(KIND=JPIM), PARAMETER :: N_SOILM_MAX=4
 
 INTEGER(KIND=JPIM) :: N_SEKF_OUPT
 INTEGER(KIND=JPIM) :: N_SEKF_CV
@@ -184,7 +198,7 @@ INTEGER(KIND=JPIM) :: N_SEKF_PT
 INTEGER(KIND=JPIM) :: NSLAY
 
 INTEGER(KIND=JPIM) :: NOBS_SCREEN
-INTEGER(KIND=JPIM), ALLOCATABLE :: NOBS_ASCAT(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NOBS_ASCAT(:,:), NOBS_SMOS(:,:)
 INTEGER(KIND=JPIM) :: NOBS_ASCAT_TOT
 INTEGER(KIND=JPIM) :: NOBS_SEKF_MAX
 INTEGER(KIND=JPIM) :: NANAL
@@ -208,6 +222,7 @@ REAL(KIND=JPRB)    :: ANA_ERR
 REAL(KIND=JPRB)    :: T2M_ERR
 REAL(KIND=JPRB)    :: RH2M_ERR
 REAL(KIND=JPRB)    :: ASCAT_ERR
+REAL(KIND=JPRB)    :: SMOS_ERR
 
 ! For coupled Jacobians: save trajectories
 REAL(KIND=JPRB), ALLOCATABLE :: FKF_TENT(:,:,:,:)
@@ -337,6 +352,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: SKF_PSOE1(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: VOL_SM_FG(:,:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: T2M_FG(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: TD2M_FG(:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: TTB_FG(:,:,:,:,:,:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: T2M_OBS(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: TD2M_OBS(:,:,:)
@@ -357,7 +373,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: SEKF_G(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SEKF_J(:,:,:)
 
 LOGICAL :: LUSEKF_REF
-LOGICAL :: LUSE_T2M, LUSE_RH2M, LUSE_ASCAT
+LOGICAL :: LUSE_T2M, LUSE_RH2M, LUSE_ASCAT, LUSE_SMOS
 LOGICAL :: LUSE_JATM  ! switch for offline jacobians
 LOGICAL :: PERT_CHESS
 
@@ -367,6 +383,16 @@ TYPE TYPE_ASCAT_OBS
 END TYPE TYPE_ASCAT_OBS
 
 TYPE(TYPE_ASCAT_OBS), ALLOCATABLE :: YLASCATOBS(:)
+
+TYPE TYPE_SMOS_OBS
+  REAL(KIND=JPRB)     :: ZOBS
+  INTEGER(KIND=JPIM)  :: ISTEP
+  INTEGER(KIND=JPIM)  :: IPOL
+  REAL(KIND=JPRB)     :: ZANG
+END TYPE TYPE_SMOS_OBS
+
+TYPE(TYPE_SMOS_OBS), ALLOCATABLE :: YLSMOSOBS(:,:,:)
+
 
 !     ------------------------------------------------------------------
 END MODULE YOMSEKF

@@ -1,10 +1,10 @@
 SUBROUTINE AMV_OBERR(kdlen,klen,kobstype,porog,presh5,presf5,   &
  & pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,pclwf5,pciwf5,pccf5,ptstar5,   &
- & pt05,plnpr5,palph5,plat,plon,YDGOM)  
+ & pt05,plnpr5,palph5,plat,plon)  
 
 !**** *AMV_OBERR - Specify observation error for AMVs, including
 !                  translating pressure uncertainty into a wind error
-
+!
 !     Niels Bormann    ECMWF     19/10/2010
 
 !     PURPOSE
@@ -43,25 +43,30 @@ SUBROUTINE AMV_OBERR(kdlen,klen,kobstype,porog,presh5,presf5,   &
 
 !**   MODIFICATIONS
 !     -------------
+!
+!     K. Salonen      11/03/2013 : Criterion to limit the magnitude of the AMV error due to error in height assignment
+!                                  Updated default values for tracking and heigth errors    
+!     LF. Meunier     26/08/2013 : Disabling the observation error assigmnent
+!                                  at Meteo-France
 !----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG, NPPM
-USE YOMDB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NPPM
 USE YOMVNMB  , ONLY : NVNUMB
-!USE YOMNMEV  , ONLY : ND1EVENT
+USE YOMDB
+USE YOMNMEV  , ONLY : ND1EVENT
 USE YOM_AMV_OBERROR, ONLY : AMV_ERROR_TABLE
-USE GOMS_MIX , ONLY : TYPE_GOMALL
-
+USE YOMANCS  , ONLY : NMDI
+USE YOMCT0   , ONLY : LECMWF
 
 IMPLICIT NONE
 
 ! Arguments
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! Number of obs in set for dimensioning
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! Actual number of obs in set
-INTEGER(KIND=JPIM)               :: KOBSTYPE ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE ! Obs. type
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KDLEN) ! Orography
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KDLEN,0:NFLEVG) ! Model half level pressure [Pa]
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) ! Model full level pressure [Pa]
@@ -81,10 +86,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5(KDLEN,NFLEVG) ! Log of the ratio of p
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KDLEN,NFLEVG) ! Coefficients of the hydrostatics
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KDLEN) ! Latitude of profile/obs
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KDLEN) ! Longitude of profile/obs
-TYPE(TYPE_GOMALL) ,INTENT(INOUT) :: YDGOM
 
 REAL(KIND=JPRB) :: ZSIGMA 
-REAL(KIND=JPRB) :: ZTRACKE
+REAL(KIND=JPRB) :: ZTRACKE ! Tracking error (same for u and v wind components)
+REAL(KIND=JPRB) :: ZHEIGHTE_U ! Error due to error in height assignment (u)
+REAL(KIND=JPRB) :: ZHEIGHTE_V ! Error due to error in height assignment (v)
 
 REAL(KIND=JPRB) :: ZPRES(KDLEN,1)
 REAL(KIND=JPRB) :: ZOVERT(KDLEN,1)
@@ -112,7 +118,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "ppobsa.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 
@@ -141,7 +147,7 @@ ICOUNT = IMXCOUNT
 CALL PPOBSA(KDLEN,KLEN,IMXCOUNT,'U',KOBSTYPE,ICOUNT,NFLEVG,NPPM,ZPRES,POROG,&
  & PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,&
  & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,&
- & 2,ZRESULT,YDGOM)  
+ & 2,ZRESULT)  
 
 !*   2   Calculate difference profile
 
@@ -163,8 +169,12 @@ DO JOBS = 1,KLEN
   ISATID       = SATHDR(JOBS,MDB_SATID_AT_SAT)
   ICOMP_METHOD = SATHDR(JOBS,MDBSBCMM)
 
+  IF (ABS(IHAM) == NMDI)THEN
+     IHAM = 15
+  ENDIF
+
   ZSIGMA = 8000._JPRB  ! Default value for height assignment uncertainty
-  ZTRACKE = 2._JPRB   ! Default value for tracking error  
+  ZTRACKE = 2.5_JPRB   ! Default value for tracking error  
 
   DO I = 1, SIZE(AMV_ERROR_TABLE)
     IF(      AMV_ERROR_TABLE(I)%satellite_identifier     == ISATID       &
@@ -181,8 +191,8 @@ DO JOBS = 1,KLEN
   SATHDR(JOBS,MDB_ERROR_IN_H_ASSIGNMENT_AT_SATOB) = ZSIGMA
 
   ! Calculate tropopause height
-
-  CALL TROPLEV(KDLEN,1,KLEN,NFLEVG,PTF5(:,1:NFLEVG),PQF5(:,1:NFLEVG),PRESF5,ILTROP)
+  
+  CALL TROPLEV(KDLEN,1,KLEN,NFLEVG,.TRUE.,PTF5(:,1:NFLEVG),PQF5(:,1:NFLEVG),PRESF5,ILTROP)
 
   ! Calculate Gaussian weighting function 
 
@@ -197,7 +207,7 @@ DO JOBS = 1,KLEN
    &   * ( ZVERT(JOBS,NFLEVG) - ZVERT(JOBS,NFLEVG-1))
 
   ! Trim to zero outside +- 5*sigma, normalise to 1
-  ! Above 100 hPa weighting function is zero
+  ! Above the tropopause height weighting function is zero
 
   WHERE(ABS(ZVERT(JOBS,:)-ZOVERT(JOBS,1)) > 5.*ZSIGMA)
     ZWGT(JOBS,:) = 0.0_JPRB
@@ -214,8 +224,11 @@ DO JOBS = 1,KLEN
   ENDIF
   
 
-  SATHDR(JOBS, MDB_H_ASSIGNMENT_ERROR_U_AT_SATOB) = SQRT(SUM(ZWGT(JOBS,:) * ZDUF5(JOBS,1:NFLEVG)**2 ))
-  SATHDR(JOBS, MDB_H_ASSIGNMENT_ERROR_V_AT_SATOB) = SQRT(SUM(ZWGT(JOBS,:) * ZDVF5(JOBS,1:NFLEVG)**2 ))
+  ZHEIGHTE_U = SQRT(SUM(ZWGT(JOBS,:) * ZDUF5(JOBS,1:NFLEVG)**2 ))
+  ZHEIGHTE_V = SQRT(SUM(ZWGT(JOBS,:) * ZDVF5(JOBS,1:NFLEVG)**2 ))
+
+  SATHDR(JOBS, MDB_H_ASSIGNMENT_ERROR_U_AT_SATOB) = ZHEIGHTE_U 
+  SATHDR(JOBS, MDB_H_ASSIGNMENT_ERROR_V_AT_SATOB) = ZHEIGHTE_V 
 
   SATHDR(JOBS,MDB_TRACKING_ERROR_U_AT_SATOB) = ZTRACKE
   SATHDR(JOBS,MDB_TRACKING_ERROR_V_AT_SATOB) = ZTRACKE
@@ -223,28 +236,43 @@ DO JOBS = 1,KLEN
 ! Calculate uncertainty due to pressure variation
 
   LLHEROK=.TRUE.
-  DO IBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
-    IF(ROBODY(IBODY,MDBVNM) == NVNUMB(1))THEN      ! U
-!      Combine tracking and height assignment error for U and store in ROBODY(IBODY,MDBFOE)
-    ELSEIF(ROBODY(IBODY,MDBVNM) == NVNUMB(2))THEN  ! V
-!      Combine tracking and height assignment error for V and store in ROBODY(IBODY,MDBFOE)
-    ELSE
-      CYCLE
-    ENDIF
 
-    ! Check for cases for which error due to p uncertainty is large
-  ENDDO
+  IF (LECMWF) THEN
 
-  ! Cases with too large p uncertainty are rejected here
+    DO IBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+      IF(ROBODY(IBODY,MDBVNM) == NVNUMB(1))THEN      ! U
+  !      Combine tracking and height assignment error for U and store in ROBODY(IBODY,MDBFOE)
+         ROBODY(IBODY,MDBFOE) = SQRT(ZTRACKE**2 + ZHEIGHTE_U**2)
+      ELSEIF(ROBODY(IBODY,MDBVNM) == NVNUMB(2))THEN  ! V
+  !      Combine tracking and height assignment error for V and store in ROBODY(IBODY,MDBFOE)
+         ROBODY(IBODY,MDBFOE) = SQRT(ZTRACKE**2 + ZHEIGHTE_V**2)
+      ELSE
+        CYCLE
+      ENDIF
+
+
+  ! Check for cases for which error due to p uncertainty is large
+  ! If error due to error in height is larger than four times the tracking error for u or for v, observation is rejected
+
+      IF(ZHEIGHTE_U > 4.*ZTRACKE .OR. ZHEIGHTE_V > 4.*ZTRACKE)THEN
+         LLHEROK=.FALSE.
+      ENDIF
+
+    ENDDO
+
+  ENDIF
+
   IF(.NOT.LLHEROK)THEN
     DO IBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
-!      ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
-!      ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(22))
+      ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
+      ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT%VERTCO_CONSISTENCY)
     ENDDO
   ENDIF
 
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('AMV_OBERR',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE AMV_OBERR

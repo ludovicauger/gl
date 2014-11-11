@@ -7,7 +7,7 @@
 #                                                               #
 #    Modifications:                                             #
 #    J. de Kloe 17-Mar-2011 adapted to new L1B v5.07 test files #
-#                                                               #
+#    J. de Kloe 10-Nov-2011 adapted to new L1B filenames        #
 #---------------------------------------------------------------#
 
 # General settings and compiler options
@@ -27,9 +27,9 @@ TESTOUTPUT2         = testoutput2.$(EXECUTABLE2)
 EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
 EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
 
-# L1B testfile with N=67, NumBRC=2
+# L1B testfile with N=30, NumBRC=2
 DATADIR_L1B = ../../input_data/l1b_current_version/Test_TN3_1_0054/
-DATAFILE_L1B   = AE_TEST_ALD_U_N_1B_20101002T000001988_000028051_017071_0001
+DATAFILE_L1B   = AE_TEST_ALD_U_N_1B_20101002T000000059_000012000_017071_0001
 DATAFILE_L1B_HDR   = $(DATAFILE_L1B).HDR
 DATAFILE_L1B_DBL   = $(DATAFILE_L1B).DBL
 

@@ -75,22 +75,20 @@ SUBROUTINE SUAMV
 !        K.Salonen     1-Apr-2011 Call to amv_read_oberror
 !---------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARDIMO  , ONLY : JPXVAR
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE yom_amv_reassign, ONLY : tpc_info, npc_info, &
- & jpmax_nam_len, jpmax_npreds, amv_pc_info,jpmax_regfiles
-USE yomlun   , ONLY : nulout, nulerr
-USE yomana   , ONLY : nandat
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOM_AMV_REASSIGN, ONLY : TPC_INFO, NPC_INFO, &
+ & JPMAX_NAM_LEN, JPMAX_NPREDS, AMV_PC_INFO, JPMAX_REGFILES
+USE YOMLUN   , ONLY : NULOUT, NULERR
+USE YOMANA   , ONLY : NANDAT
 USE YOMANCS  , ONLY : NMDI
-USE yomvar   , ONLY : lamv_reassign_passive
-USE YOMTVRAD , ONLY : SATOBGRP_TABLE,NSATOBGRP, MXGEOSATN, CHGEOSATN,CHMETHOD,&
+USE YOMVAR   , ONLY : LAMV_REASSIGN_PASSIVE
+USE YOMSATS  , ONLY : SATOBGRP_TABLE, NSATOBGRP, MXGEOSATN, CHGEOSATN, CHMETHOD,&
  & MXMETHOD  
-USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, NPRTBINS
-USE YOMCOCTP , ONLY : NSATOB   ,CCMOOTP
+USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NJOTISZ, NPRTBINS
+USE YOMCOCTP , ONLY : NSATOB, CCMOOTP
 USE YOMNMEV  , ONLY : NODEV1
-
 USE YOMDB
 
 IMPLICIT NONE
@@ -133,11 +131,9 @@ NAMELIST  /amv_pcor_in/  isat_id, icomp_method_number, ipreds,&
  & clpred_names, zsat_lon, clobs_oper, zsigma, lasym_fgcheck,llow_spd_check,zrejmod_factor,&
  & zoerr_factor  
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "amv_read_oberror.intfb.h"
@@ -216,7 +212,6 @@ do J=1,NSATOBGRP
 
   SATOBGRP_TABLE(J)%rtid         = -9
   SATOBGRP_TABLE(J)%rtseries     = -9
-  SATOBGRP_TABLE(J)%rtsubtype    = -9
   SATOBGRP_TABLE(J)%rtcoef_pos   = -9
 
   ALLOCATE(JOT(NSATOB)%jost(j)%cost (JPXVAR,NPRTBINS))
@@ -505,5 +500,7 @@ DO j=1,nsatobgrp
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('SUAMV',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE SUAMV

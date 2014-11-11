@@ -7,48 +7,49 @@ module DirectBinaryIO
   ! split from KVT_module: 12-07-2005 by J. de Kloe
   !
   ! Modifications:
-  !    05-Sep-2005  D. Tan     Add read_real8array_from_bin_file.
-  !    09-Nov-2005  J. de Kloe Added read routines for all int and real types
-  !    29-Nov-2005  P. Poli    Added routine write_logical1_to_bin_file
-  !    12-Dec-2005  D. Tan     Declare as public write_int8_to_bin_file
-  !    19-Dec-2005  J. de Kloe Change default from private to public
-  !    04-Jan-2006  J. de Kloe added routine write_uns_int1_to_bin_file
-  !    09-Jan-2006  P. Poli/J. de Kloe
-  !                      Added routines write_uns_int1array_to_bin_file,
-  !                      write_real8_to_bin_file, write_uns_int2_to_bin_file
-  !                      write_uns_int4_to_bin_file, read_zero_bytes_bin_file
-  !    23-Jan-2006  J. de Kloe added open/close routines
-  !    07-Mar-2006  P. Poli flag_nocheck added to read_logical1_from_bin_file()
-  !    07-Mar-2006  J. de Kloe added some interface routines to the new
-  !                            Buffering module
-  !    12-May-2006  D. Tan     Null use of ParKind1 module
-  !    27-Jul-2006  J. de Kloe added a first few generic routines
-  !    28-Jul-2006  J. de Kloe added deletion of tempfile and use of pid
-  !    31-Jul-2006  J. de Kloe added generic Set/Get/Advance filepointer
-  !                            routines and open/close routines
-  !    20-Mar-2007  J. de Kloe changed flag_nocheck to workaround_in in 
-  !                            read_logical1_from_bin_file, and changed the
-  !                            the code to display a warning in stead of an
-  !                            error if an exception occurs and the workaround 
-  !                            is activated.
-  !    11-Apr-2007  D. Tan     Upgrade one log_warn to log_error 
-  !    09-Apr-2007  J. de Kloe added some debugging code in 
-  !                            read_logical1_from_bin_file()
-  !    16-Jan-2008  J. de Kloe phase out integer kind i_ 
-  !    12-Mar-2008  J. de Kloe added standalone_version switch to
-  !                            init and close subroutines
-  !    11-Jun-2008  J. de Kloe added a subroutine RetrieveFileName and
-  !                            a function GetFileSize that can handle the
-  !                            generic fileunit type
-  !    11-Jun-2008  J. de Kloe enable setting of the BufferSize in 
-  !                            OpenDirectBinaryFile()
-  !    17-Mar-2009  J. de Kloe added use of the tempfile_handling module
-  !    17-Mar-2009  J. de Kloe adapted to work on machines that have no
-  !                            1 byte integer kind (like the NECSX at MF)
-  !    24-Mar-2009  D. Tan     Compile fix write_int1_to_buffbin_file NECSX
-  !    24-Mar-2009  D. Tan     Comment out two debug prints TESTJOS1/2
-  !    22-Apr-2009  J. de Kloe made get_machine_mem_properties and 
-  !                            get_machine_io_properties public.
+  ! 05-Sep-2005  D. Tan     Add read_real8array_from_bin_file.
+  ! 09-Nov-2005  J. de Kloe Added read routines for all int and real types
+  ! 29-Nov-2005  P. Poli    Added routine write_logical1_to_bin_file
+  ! 12-Dec-2005  D. Tan     Declare as public write_int8_to_bin_file
+  ! 19-Dec-2005  J. de Kloe Change default from private to public
+  ! 04-Jan-2006  J. de Kloe added routine write_uns_int1_to_bin_file
+  ! 09-Jan-2006  P. Poli/J. de Kloe
+  !                   Added routines write_uns_int1array_to_bin_file,
+  !                   write_real8_to_bin_file, write_uns_int2_to_bin_file
+  !                   write_uns_int4_to_bin_file, read_zero_bytes_bin_file
+  ! 23-Jan-2006  J. de Kloe added open/close routines
+  ! 07-Mar-2006  P. Poli flag_nocheck added to read_logical1_from_bin_file()
+  ! 07-Mar-2006  J. de Kloe added some interface routines to the new
+  !                         Buffering module
+  ! 12-May-2006  D. Tan     Null use of ParKind1 module
+  ! 27-Jul-2006  J. de Kloe added a first few generic routines
+  ! 28-Jul-2006  J. de Kloe added deletion of tempfile and use of pid
+  ! 31-Jul-2006  J. de Kloe added generic Set/Get/Advance filepointer
+  !                         routines and open/close routines
+  ! 20-Mar-2007  J. de Kloe changed flag_nocheck to workaround_in in 
+  !                         read_logical1_from_bin_file, and changed the
+  !                         the code to display a warning in stead of an
+  !                         error if an exception occurs and the workaround 
+  !                         is activated.
+  ! 11-Apr-2007  D. Tan     Upgrade one log_warn to log_error 
+  ! 09-Apr-2007  J. de Kloe added some debugging code in 
+  !                         read_logical1_from_bin_file()
+  ! 16-Jan-2008  J. de Kloe phase out integer kind i_ 
+  ! 12-Mar-2008  J. de Kloe added standalone_version switch to
+  !                         init and close subroutines
+  ! 11-Jun-2008  J. de Kloe added a subroutine RetrieveFileName and
+  !                         a function GetFileSize that can handle the
+  !                         generic fileunit type
+  ! 11-Jun-2008  J. de Kloe enable setting of the BufferSize in 
+  !                         OpenDirectBinaryFile()
+  ! 17-Mar-2009  J. de Kloe added use of the tempfile_handling module
+  ! 17-Mar-2009  J. de Kloe adapted to work on machines that have no
+  !                         1 byte integer kind (like the NECSX at MF)
+  ! 24-Mar-2009  D. Tan     Compile fix write_int1_to_buffbin_file NECSX
+  ! 24-Mar-2009  D. Tan     Comment out two debug prints TESTJOS1/2
+  ! 22-Apr-2009  J. de Kloe made get_machine_mem_properties and 
+  !                         get_machine_io_properties public.
+  ! 27-Feb-2012  J. de Kloe remove 2 unused parameters
   !
   !  #]
   !  #[ Modules used:
@@ -3317,11 +3318,11 @@ contains
     integer             :: filepos, ios
     character(len=256)  :: filename
     character(len=1024) :: txt
-    character(len=1)    :: tmp_byte
+    character(len=1)    :: tmp_byte ! should have length: nbytes_logical
     logical             :: nmd, workaround
     character(len=6)    :: value_txt
     character(len=10)   :: filepos_txt
-    integer, parameter  :: nbytes_logical = 1
+    !integer, parameter  :: nbytes_logical = 1 ! unused
 
     ! init
     error_flag = no_error
@@ -3405,10 +3406,10 @@ contains
     ! local variables
     integer            :: filepos
     character(len=256) :: filename
-    character(len=1)   :: tmp_byte
+    character(len=1)   :: tmp_byte ! should have length: nbytes_logical
     logical            :: nmd
 
-    integer, parameter :: nbytes_logical = 1
+    !integer, parameter :: nbytes_logical = 1 ! unused
 
     ! init
     error_flag = no_error

@@ -58,18 +58,16 @@ SUBROUTINE FPMODPREC(KGP,YD_PGPBUF,KFLDPTP)
 !            unexpected numerical variations. Note that this workaround may
 !            be irrelevent when the source code of this subroutine is deeply 
 !            re-written.
-!   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      G. Mozdzynski (May 2012): further cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NPROC    ,LELAM
-USE YOMDIM   , ONLY : NDGLG    ,NDGUXG   ,NDLUXG   ,NDGSAL    ,&
- & NPROMA   ,NDGENL  ,NDGSAG   ,NDGENG  
-USE YEMDIM   , ONLY : NNOEXTZY
+USE YOMDIM   , ONLY : NDGLG    ,NDGUXG   ,NDLUXG   ,NPROMA   ,NDGENL
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOT_CAP
-USE YOMMP    , ONLY : MY_REGION_EW   ,NSTA     ,NONL     ,&
- & NFRSTLOFF,NPTRFLOFF,MYFRSTACTLAT,MYLSTACTLAT  
+USE YOMMP    , ONLY : MY_REGION_EW ,NSTA ,NONL     ,NFRSTLOFF,NPTRFLOFF
 USE GRIDPOINT_BUFFERS_MIX , ONLY : gridpoint_buffer
 USE YOMFPG  , ONLY : LFPOSBUF
 USE EINT_MOD, ONLY : YRFP
@@ -231,13 +229,9 @@ IF (NPROC > 1) THEN
   CALL SLCOMM(YRFP,IDUMARR,KGP,.FALSE.,0,ZDATAI)  
 ENDIF
 IF (LELAM) THEN
-  CALL ESLEXTPOL(YRFP,NDGSAG,NDGENG,NDGSAL,NDGENL,KGP,&
-   & NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
-   & ZDATAI)
+  CALL ESLEXTPOL(YRFP,KGP,IDUMARR,1,ZDATAI)
 ELSE
-  CALL SLEXTPOL(YRFP,NDGSAG,NDGENG,NDGSAL,NDGENL,KGP,&
-   & NDGLG-NNOEXTZY,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
-   & ZPARFP1,ZDATAI)  
+  CALL SLEXTPOL(YRFP,KGP,IDUMARR,1,ZPARFP1,ZDATAI)  
 ENDIF
 
 !          *** Store modified field

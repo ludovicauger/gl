@@ -54,9 +54,7 @@ INTEGER(KIND=JPIM) :: IND_LAT,IND_LON,IND_TSLOT,IND_PRES,INVARS,IACTIM
 INTEGER(KIND=JPIM) :: ILEVL
 REAL(KIND=JPRB), ALLOCATABLE    :: ZGRID(:,:,:),ZSPEC(:,:),ZSPDIV(:,:) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTERFACE
 #include "inv_transad.h"
-END INTERFACE
 
 #include "interp_obsad.intfb.h"
 #include "interp_obs.intfb.h"

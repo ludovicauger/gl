@@ -1,24 +1,28 @@
-      integer function get_opt(clopt,clarg,llmpoff)
+      function get_opt(clopt,clarg,llmpoff)
       use mpl_arg_mod
-C
-C     CRAY function
-C
-C     The get_opt utility breaks up options in command lines for easy parsing
-C     by shell procedures and checks for legal options.
-C     CLOPT is a string of recognized option letters.
-C     CLARG is the option-argument.
-C
-C     Author : Vijay Saravane *METEO-FRANCE*
-C
-      character(len=*) clopt,clarg
-      character(len=len(clarg)) copt
-      character*1 copt1
-      logical llmpoff
+!
+!     CRAY function
+!
+!     The get_opt utility breaks up options in command lines for easy parsing
+!     by shell procedures and checks for legal options.
+!     CLOPT is a string of recognized option letters.
+!     CLARG is the option-argument.
+!
+!     Author : Vijay Saravane *METEO-FRANCE*
+!
+      USE PARKIND1, ONLY : JPIM
+!Disable because iargc() issue       IMPLICIT NONE
+      INTEGER(KIND=JPIM) :: GET_OPT
+      CHARACTER(LEN=*) :: clopt,clarg
+      CHARACTER(LEN=len(clarg)) :: copt
+      CHARACTER(LEN=1) :: copt1
+      LOGICAL :: llmpoff
+      INTEGER(KIND=JPIM) :: iarg, nbargs
       data iarg /1/
       save iarg
-c
-c-----------------------------------------------
-c
+!
+!-----------------------------------------------
+!
 #ifdef T3D
       nbargs=IPXFARGC()
 #else
@@ -26,14 +30,14 @@ c
         nbargs=iargc()
       else
         nbargs=mpl_iargc()
-      endif 
+      endif
 #endif
-c si on a lu tous les arguments on sort ...
+! si on a lu tous les arguments on sort ...
       if (iarg.gt.nbargs) then
          get_opt = 0
          return
       endif
-c sinon on prend l'option en cours ...
+! sinon on prend l'option en cours ...
 #ifdef T3D
       call PXFGETARG(iarg,copt,ilen,ierr)
 #else
@@ -44,13 +48,13 @@ c sinon on prend l'option en cours ...
       endif
 #endif
       copt1=copt(2:2)
-c si c'est pas une bonne option on sort ...
+! si c'est pas une bonne option on sort ...
       if (index(clopt,copt1).eq.0) then
          get_opt = 0
          return
       endif
-c sinon on prend l'argument de l'option
-c cet argument est utilise dans getvarg
+! sinon on prend l'argument de l'option
+! cet argument est utilise dans getvarg
       if (len_trim(copt).ge.3) then  ! l argument est colle a l'option
          clarg=copt(3:len_trim(copt))
          iarg=iarg+1
@@ -66,20 +70,29 @@ c cet argument est utilise dans getvarg
 #endif
          iarg=iarg+2
       endif
-c
-c et on retourne la valeur du caractere de l'option
+!
+! et on retourne la valeur du caractere de l'option
       get_opt = iachar(copt1)
-c
+!
       return
-      end
+      endfunction get_opt
+!
+!
 #ifdef SV2
       subroutine getarg(iarg, clarg)
-      integer, intent(in) :: iarg
-      character(len=*), intent(out) :: clarg
-      integer ilen, ierr
+      USE PARKIND1, ONLY : JPIM
+      IMPLICIT NONE
+      INTEGER(KIND=JPIM), intent(in) :: iarg
+      CHARACTER(LEN=*), intent(out) :: clarg
+      INTEGER(KIND=JPIM) :: ilen, ierr
       call PXFGETARG(iarg,clarg,ilen,ierr)
-      end
-      integer function iargc()
+      endsubroutine getarg
+!
+!
+      function iargc()
+      USE PARKIND1, ONLY : JPIM
+      IMPLICIT NONE
+      INTEGER(KIND=JPIM) :: iargc
       iargc = IPXFARGC()
-      end
+      endfunction iargc
 #endif

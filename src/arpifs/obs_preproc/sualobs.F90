@@ -17,6 +17,7 @@ SUBROUTINE SUALOBS
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      15-Feb-2005 New-style GOM arrays
+!      A.Geer        22-Mar-2012 GOM rewrite
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -31,8 +32,6 @@ USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,MTSLSET
 USE YOMOBSET_THSAFE
 USE YOMCMDDR , ONLY : NLEND1I  ,NLEND1R  ,NLEND2I  ,NLEND2R
 USE OML_MOD  , ONLY : OML_MAX_THREADS
-USE YOMVRTL  , ONLY : LOBSTL
-USE GOMS_MIX , ONLY : YGOM, YGOM5
 
 IMPLICIT NONE
 
@@ -40,8 +39,6 @@ INTEGER(KIND=JPIM) :: IU, IMAX_THREADS, ITID
 
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "sugoms.intfb.h"
 
 !    -------------------------------------------------------------------
 !*          1.   OBS ARRAYS AND ITS RELATED TABLES
@@ -62,14 +59,6 @@ IF(.NOT.ALLOCATED(MOBDD1)) THEN
   IF(LLP)WRITE(IU,9) 'ROBDD1   ',SIZE(ROBDD1   ),SHAPE(ROBDD1   )
   ALLOCATE(ROBDD2(NLEND2R))
   IF(LLP)WRITE(IU,9) 'ROBDD2   ',SIZE(ROBDD2   ),SHAPE(ROBDD2   )
-ENDIF
-
-!    -------------------------------------------------------------------
-!*          2.  ARRAYS OF MODEL VAR AT OBS POINTS
-!               ---------------------------------
-CALL SUGOMS(YGOM)
-IF(LOBSTL)THEN
-  CALL SUGOMS(YGOM5)
 ENDIF
 
 !    -------------------------------------------------------------------

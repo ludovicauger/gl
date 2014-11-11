@@ -1,6 +1,7 @@
       SUBROUTINE OPTBADCV
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      IMPLICIT NONE
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OPTBADCV',0,ZHOOK_HANDLE)
       WRITE(6,*) ' ******** FAILURE TO CONVERGE *********** '
@@ -9,4 +10,4 @@
       WRITE(6,*) ' CHECK WITH A FREQUENCY RESPONSE '
       WRITE(6,*) ' **************************************** '
       IF (LHOOK) CALL DR_HOOK('OPTBADCV',1,ZHOOK_HANDLE)
-      END
+      ENDSUBROUTINE OPTBADCV

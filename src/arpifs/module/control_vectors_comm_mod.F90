@@ -11,25 +11,26 @@ MODULE CONTROL_VECTORS_COMM_MOD
 !     M.Hamrud   01-Oct-2003 CY28 Cleaning
 !     M.Fisher   17-Mar-2004 Wavelet Jb
 !     Y.Tremolet 25-Jul-2004 Model Error and LINITCV
+!     M.Fisher   15-Feb-2013 Control vectors globals are now in a struct
 ! ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0,  ONLY: NPROC, NPRTRV, NPRTRW, LELAM
-USE YOMDIM,  ONLY: NFLEVL, NFLEVG, NPROMA
-USE YOMMP ,  ONLY: MYPROC, NPTRLL, NUMLL
-USE YOMDIMO, ONLY: NOBNTVG, NOBNTVBP
-USE YOMTAG , ONLY: MT_DISTRIBUTED_VECTOR
-USE YOMLUN,  ONLY: NULOUT, NULERR
+USE PARKIND1,   ONLY : JPIM, JPRB
+USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
+USE YOMCT0,     ONLY : NPROC, NPRTRV, NPRTRW, LELAM
+USE YOMDIM,     ONLY : NPROMA
+USE YOMDIMV,    ONLY : NFLEVL, NFLEVG
+USE YOMMP0,     ONLY : MYPROC
+USE YOMMP,      ONLY : NPTRLL, NUMLL
+USE YOMDIMO,    ONLY : NOBNTVG, NOBNTVBP
+USE YOMTAG,     ONLY : MT_DISTRIBUTED_VECTOR
+USE YOMLUN,     ONLY : NULOUT, NULERR
+USE YOMJG,      ONLY : JB_STRUCT
+USE MPL_MODULE, ONLY : MPL_SCATTERV, MPL_GATHERV, MPL_ALLGATHERV, MPL_ALLTOALLV, MPL_BROADCAST
+USE YOMGEM,     ONLY : RMUCEN   ! Only here to avoid dependency problem, nothing actually used
+USE YOMTS,      ONLY : NVATSOFF
+USE YOMSATS,    ONLY : NVATOVINDX
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, DEALLOCATE_SPEC, INQ_SPEC
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ASSIGNMENT(=)
-USE CONTROL_VECTORS_DATA_MIX, ONLY: NGPTOTL, NBLOCKSL, NSCALES,&
- & NVATOVV,NVATOVOFF,NLENTOVSCVP,NLENTOVSCVG
-USE YOMJG, ONLY : JB_STRUCT ! GRID_DEFINITION
-USE MPL_MODULE, ONLY : MPL_SCATTERV, MPL_GATHERV, MPL_ALLGATHERV, MPL_ALLTOALLV, MPL_BROADCAST
-USE YOMGEM, ONLY : RMUCEN   ! Only here to avoid dependency problem, nothing actually used
-USE YOMTS, ONLY : NVATSOFF
-USE YOMTVRAD, ONLY : NVATOVINDX
 
 IMPLICIT NONE
 PRIVATE
@@ -37,10 +38,8 @@ PUBLIC SCATTER_CTLVEC, MULTISCATTER_CTLVEC,&
      & GATHER_CTLVEC, ALLGATHER_CTLVEC, MULTIGATHER_CTLVEC,&
      & ALLGATHER_CVSECTION, SET_CVSECTION, GET_CVINDEX  
 
-INTERFACE
 #include "gath_grid.h"
 #include "dist_grid.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "pe2set.intfb.h"
@@ -493,7 +492,7 @@ IF (ydcv%lwaveletjb)  THEN
   IF (kend>JB_STRUCT%GRID_DEFINITION(1)%NGPTOTG) &
     & CALL ABOR1('ALLGATHER_CVSECTION: kend>GRID_DEFINITION(1)%NGPTOTG .AND. ydcv%lwaveletjb')
 
-  If (ydcv%nscales/=NSCALES) CALL ABOR1 ('ALLGATHER_CVSECTION: ydcv%nscales/=NSCALES')
+  If (ydcv%nscales/=ydcv%struct%NSCALES) CALL ABOR1 ('ALLGATHER_CVSECTION: ydcv%nscales/=ydcv%struct%NSCALES')
 
   ALLOCATE (ZLOCGP(JB_STRUCT%GRID_DEFINITION(1)%NGPTOT,1,1))
   ALLOCATE (ZGLOBGP(JB_STRUCT%GRID_DEFINITION(1)%NGPTOTG,1))
@@ -502,8 +501,8 @@ IF (ydcv%lwaveletjb)  THEN
   IOFF3=0
 
   DO JPT=1,JB_STRUCT%GRID_DEFINITION(1)%NGPTOT
-    IPT=ydcv%ibgn_scale(1)+IOFF1+IOFF3
-    ZLOCGP(JPT,1,1) = ydcv%initcv(IPT)
+    IPT=ydcv%initcv%ibgn_scale(1)+IOFF1+IOFF3
+    ZLOCGP(JPT,1,1) = ydcv%initcv%data(IPT)
     IOFF1=IOFF1+1
     IF (MOD(IOFF1,NPROMA)==0) THEN
       IOFF1=0
@@ -557,7 +556,7 @@ ELSE
     IF (jj/=1) CALL ABOR1('Error finding jv')
     jj=0
     DO iw=1,NPRTRW
-      DO jm=1,ylsp%NUMPP(iw)
+      DO jm=1,ylsp%numpp(iw)
         im=ylsp%ms_proc(jm,iw)
         IF (im==0) THEN
           jw=iw
@@ -638,7 +637,7 @@ IF (ydcv%lwaveletjb) THEN
   IF (kend>JB_STRUCT%GRID_DEFINITION(1)%NGPTOTG) &
     & CALL ABOR1('SET_CVSECTION: kend>GRID_DEFINITION(1)%NGPTOTG .AND. ydcv%lwaveletjb')
 
-  If (ydcv%nscales/=NSCALES) CALL ABOR1 ('SET_CVSECTION: ydcv%nscales/=NSCALES')
+  If (ydcv%nscales/=ydcv%struct%NSCALES) CALL ABOR1 ('SET_CVSECTION: ydcv%nscales/=ydcv%struct%NSCALES')
 
   ALLOCATE (ZLOCGP(JB_STRUCT%GRID_DEFINITION(1)%NGPTOT,1,1))
   ALLOCATE (ZGLOBGP(JB_STRUCT%GRID_DEFINITION(1)%NGPTOTG,1))
@@ -647,8 +646,8 @@ IF (ydcv%lwaveletjb) THEN
   IOFF3=0
 
   DO JPT=1,JB_STRUCT%GRID_DEFINITION(1)%NGPTOT
-    IPT=ydcv%ibgn_scale(1)+IOFF1+IOFF3
-    ZLOCGP(JPT,1,1) = ydcv%initcv(IPT)
+    IPT=ydcv%initcv%ibgn_scale(1)+IOFF1+IOFF3
+    ZLOCGP(JPT,1,1) = ydcv%initcv%data(IPT)
     IOFF1=IOFF1+1
     IF (MOD(IOFF1,NPROMA)==0) THEN
       IOFF1=0
@@ -674,8 +673,8 @@ IF (ydcv%lwaveletjb) THEN
   IOFF3=0
 
   DO JPT=1,JB_STRUCT%GRID_DEFINITION(1)%NGPTOT
-    IPT=ydcv%ibgn_scale(1)+IOFF1+IOFF3
-    ydcv%initcv(IPT) = ZLOCGP(JPT,1,1)
+    IPT=ydcv%initcv%ibgn_scale(1)+IOFF1+IOFF3
+    ydcv%initcv%data(IPT) = ZLOCGP(JPT,1,1)
     IOFF1=IOFF1+1
     IF (MOD(IOFF1,NPROMA)==0) THEN
       IOFF1=0
@@ -712,7 +711,7 @@ ELSE
     IF (jj/=1) CALL ABOR1('Error finding jv')
     jj=0
     DO iw=1,NPRTRW
-      DO jm=1,ylsp%NUMPP(iw)
+      DO jm=1,ylsp%numpp(iw)
         im=ylsp%ms_proc(jm,iw)
         IF (im==0) THEN
           jw=iw
@@ -770,10 +769,10 @@ IF (ydcv%linitcv) THEN
   CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
   IF (.NOT.LELAM) THEN
     DO jf=1,ylsp%ns2d
-      DO jm=1,ylsp%NUMP
+      DO jm=1,ylsp%nump
         im=ylsp%ms_proc(jm,ja)
         ilen=2*(ylsp%nsmax-im+1)
-        jsoff=jfoff+ylsp%NASM0G(im)-1
+        jsoff=jfoff+ylsp%nasm0g(im)-1
         DO jn=1,ilen
           ii=ii+1
           kindx(ii)=jsoff+jn
@@ -783,10 +782,10 @@ IF (ydcv%linitcv) THEN
     ENDDO
   ELSE
     DO jf=1,ylsp%ns2d
-      DO jm=1,ylsp%NUMP
+      DO jm=1,ylsp%nump
         im=ylsp%ms_proc(jm,ja)
         ilen=ylsp%ncpl4m(im)
-        jsoff=jfoff+ylsp%NESM0G(im)-1
+        jsoff=jfoff+ylsp%nesm0g(im)-1
         DO jn=1,ilen
           ii=ii+1
           kindx(ii)=jsoff+jn
@@ -798,10 +797,10 @@ IF (ydcv%linitcv) THEN
   jfoff=ylsp%nspec2g*ylsp%ns2g
   IF (.NOT.LELAM) THEN
     DO jf=1,ylsp%ns3d
-      DO jm=1,ylsp%NUMP
+      DO jm=1,ylsp%nump
         im=ylsp%ms_proc(jm,ja)
         ilen=2*(ylsp%nsmax-im+1)
-        jsoff=jfoff+(ylsp%NASM0G(im)-1)*ylsp%nflevg
+        jsoff=jfoff+(ylsp%nasm0g(im)-1)*ylsp%nflevg
         DO jn=1,ilen
           DO jl=1,ylsp%nflevl
             il=ylsp%nptrll(jb)+jl-1
@@ -815,10 +814,10 @@ IF (ydcv%linitcv) THEN
     ENDDO
   ELSE
     DO jf=1,ylsp%ns3d
-      DO jm=1,ylsp%NUMP
+      DO jm=1,ylsp%nump
         im=ylsp%ms_proc(jm,ja)
         ilen=ylsp%ncpl4m(im)
-        jsoff=jfoff+(ylsp%NESM0G(im)-1)*ylsp%nflevg
+        jsoff=jfoff+(ylsp%nesm0g(im)-1)*ylsp%nflevg
         DO jn=1,ilen
           DO jl=1,ylsp%nflevl
             il=ylsp%nptrll(jb)+jl-1
@@ -842,10 +841,10 @@ IF (ydcv%nmoderr>0) THEN
     ifoff=jfoff
     IF (.NOT.LELAM) THEN
       DO jf=1,ylsp%ns2d
-        DO jm=1,ylsp%NUMP
+        DO jm=1,ylsp%nump
           im=ylsp%ms_proc(jm,ja)
           ilen=2*(ylsp%nsmax-im+1)
-          jsoff=ifoff+ylsp%NASM0G(im)-1
+          jsoff=ifoff+ylsp%nasm0g(im)-1
           DO jn=1,ilen
             ii=ii+1
             kindx(ii)=jsoff+jn
@@ -855,10 +854,10 @@ IF (ydcv%nmoderr>0) THEN
       ENDDO
       jfoff=jfoff+ylsp%nspec2g*ylsp%ns2g
       DO jf=1,ylsp%ns3d
-        DO jm=1,ylsp%NUMP
+        DO jm=1,ylsp%nump
           im=ylsp%ms_proc(jm,ja)
           ilen=2*(ylsp%nsmax-im+1)
-          jsoff=jfoff+(ylsp%NASM0G(im)-1)*ylsp%nflevg
+          jsoff=jfoff+(ylsp%nasm0g(im)-1)*ylsp%nflevg
           DO jn=1,ilen
             DO jl=1,ylsp%nflevl
               il=ylsp%nptrll(jb)+jl-1
@@ -872,10 +871,10 @@ IF (ydcv%nmoderr>0) THEN
       ENDDO
     ELSE
       DO jf=1,ylsp%ns2d
-        DO jm=1,ylsp%NUMP
+        DO jm=1,ylsp%nump
           im=ylsp%ms_proc(jm,ja)
           ilen=ylsp%ncpl4m(im)
-          jsoff=ifoff+ylsp%NESM0G(im)-1
+          jsoff=ifoff+ylsp%nesm0g(im)-1
           DO jn=1,ilen
             ii=ii+1
             kindx(ii)=jsoff+jn
@@ -885,10 +884,10 @@ IF (ydcv%nmoderr>0) THEN
       ENDDO
       jfoff=jfoff+ylsp%nspec2g*ylsp%ns2g
       DO jf=1,ylsp%ns3d
-        DO jm=1,ylsp%NUMP
+        DO jm=1,ylsp%nump
           im=ylsp%ms_proc(jm,ja)
           ilen=ylsp%ncpl4m(im)
-          jsoff=jfoff+(ylsp%NESM0G(im)-1)*ylsp%nflevg
+          jsoff=jfoff+(ylsp%nesm0g(im)-1)*ylsp%nflevg
           DO jn=1,ilen
             DO jl=1,ylsp%nflevl
               il=ylsp%nptrll(jb)+jl-1
@@ -908,12 +907,12 @@ ENDIF
 ! TOVS variable if needed
 ! -----------------------
 IF (ydcv%ltovscv) THEN
-  DO jf=1,NVATOVV
-    DO jj=1,NLENTOVSCVP(myproc)
+  DO jf=1,ydcv%struct%NVATOVV
+    DO jj=1,ydcv%struct%NLENTOVSCVP(myproc)
       ii=ii+1
-      kindx(ii)=jfoff+NVATOVOFF(myproc)+jj
+      kindx(ii)=jfoff+ydcv%struct%NVATOVOFF(myproc)+jj
     ENDDO
-    jfoff=jfoff+NLENTOVSCVG
+    jfoff=jfoff+ydcv%struct%NLENTOVSCVG
   ENDDO
 ENDIF
  
@@ -981,22 +980,22 @@ DO jp=1,NPROC
 ! -----------------
   IF (ydcv%linitcv) THEN
     IF (ydcv%lwaveletjb) THEN
-      if (ydcv%nscales==NSCALES) then
-        klen(jp) = NPROMA*(NFLEVG*ydcv%ns3d+ydcv%ns2d)*SUM((NGPTOTL(:,ia,ib)+NPROMA-1)/NPROMA)
+      if (ydcv%nscales==ydcv%struct%NSCALES) then
+        klen(jp) = NPROMA*(NFLEVG*ydcv%ns3d+ydcv%ns2d)*SUM((ydcv%struct%NGPTOTL(:,ia,ib)+NPROMA-1)/NPROMA)
       else
-        ITEMP=3+NSCALES-ydcv%nscales
+        ITEMP=3+ydcv%struct%NSCALES-ydcv%nscales
         klen(jp) = NPROMA*(NFLEVG*ydcv%ns3d+ydcv%ns2d) &
-                & *( 2*((NGPTOTL(2+NSCALES-ydcv%nscales,ia,ib)+NPROMA-1)/NPROMA)      &
-                &   +SUM((NGPTOTL(ITEMP:,ia,ib)+NPROMA-1)/NPROMA))
+                & *( 2*((ydcv%struct%NGPTOTL(2+ydcv%struct%NSCALES-ydcv%nscales,ia,ib)+NPROMA-1)/NPROMA)      &
+                &   +SUM((ydcv%struct%NGPTOTL(ITEMP:,ia,ib)+NPROMA-1)/NPROMA))
       endif
 
       IF (jp==MYPROC) THEN
-        if (ydcv%nscales==NSCALES) then
-          imylen = nproma*(nflevg*ydcv%ns3d+ydcv%ns2d)*sum(NBLOCKSL(:))
+        if (ydcv%nscales==ydcv%struct%NSCALES) then
+          imylen = nproma*(nflevg*ydcv%ns3d+ydcv%ns2d)*sum(ydcv%struct%NBLOCKSL(:))
         else
-          ITEMP=3+NSCALES-ydcv%nscales
+          ITEMP=3+ydcv%struct%NSCALES-ydcv%nscales
           imylen = nproma*(nflevg*ydcv%ns3d+ydcv%ns2d) &
-                & *(2*nblocksl(2+NSCALES-ydcv%nscales)+sum(nblocksl(ITEMP:)))
+                & *(2*ydcv%struct%nblocksl(2+ydcv%struct%NSCALES-ydcv%nscales)+sum(ydcv%struct%nblocksl(ITEMP:)))
         endif
         IF (klen(jp)/=imylen) THEN
           WRITE (NULOUT,*) 'GET_CVLENGTHS: Error calculating initicv lengths'
@@ -1008,13 +1007,13 @@ DO jp=1,NPROC
       CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
       ispec2=0
       IF (.NOT.LELAM) THEN
-        DO jm=1,ylsp%NUMPP(ja)
+        DO jm=1,ylsp%numpp(ja)
           im=ylsp%ms_proc(jm,ja)
           ilen=ylsp%nsmax-im+1
           ispec2=ispec2+2*ilen
         ENDDO
       ELSE
-        DO jm=1,ylsp%NUMPP(ja)
+        DO jm=1,ylsp%numpp(ja)
           im=ylsp%ms_proc(jm,ja)
           ilen=ylsp%ncpl4m(im)
           ispec2=ispec2+ilen
@@ -1034,13 +1033,13 @@ DO jp=1,NPROC
     CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
     ispec2=0
     IF (.NOT.LELAM) THEN
-      DO jm=1,ylsp%NUMPP(ja)
+      DO jm=1,ylsp%numpp(ja)
         im=ylsp%ms_proc(jm,ja)
         ilen=ylsp%nsmax-im+1
         ispec2=ispec2+2*ilen
       ENDDO
     ELSE
-      DO jm=1,ylsp%NUMPP(ja)
+      DO jm=1,ylsp%numpp(ja)
         im=ylsp%ms_proc(jm,ja)
         ilen=ylsp%ncpl4m(im)
         ispec2=ispec2+ilen
@@ -1055,7 +1054,7 @@ DO jp=1,NPROC
 ! TOVS variable
 ! -------------
   IF (ydcv%ltovscv) THEN
-    klen(jp)=klen(jp)+NVATOVV*NLENTOVSCVP(jp)
+    klen(jp)=klen(jp)+ydcv%struct%NVATOVV*ydcv%struct%NLENTOVSCVP(jp)
   ENDIF
  
 ! TS variable
@@ -1104,8 +1103,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:PACK_CV',0,ZHOOK_HANDLE)
 
 IF (ydcv%ltovscv) THEN
-  ALLOCATE(ivatovindxinv(NLENTOVSCVG))
-  DO jj = 1, NLENTOVSCVG
+  ALLOCATE(ivatovindxinv(ydcv%struct%NLENTOVSCVG))
+  DO jj = 1, ydcv%struct%NLENTOVSCVG
     ivatovindxinv(nvatovindx(jj)) = jj
   ENDDO
 ENDIF
@@ -1127,7 +1126,7 @@ DO jp=1,NPROC
       inflds = nflevg*ydcv%ns3d+ydcv%ns2d
 
       DO jscale=1,ydcv%nscales
-        iscale=max(jscale,2)+NSCALES-ydcv%nscales
+        iscale=max(jscale,2)+ydcv%struct%NSCALES-ydcv%nscales
 
         igptot=JB_STRUCT%GRID_DEFINITION(iscale)%NGPTOTL(ia,ib)
         ALLOCATE (zgploc(igptot))
@@ -1189,10 +1188,10 @@ DO jp=1,NPROC
       CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
       IF (.NOT.LELAM) THEN
         DO jf=1,ylsp%ns2l(jb)
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=2*(ylsp%nsmax-im+1)
-            jsoff=jfoff+ylsp%NASM0G(im)-1
+            jsoff=jfoff+ylsp%nasm0g(im)-1
             DO jn=1,ilen
               ii=ii+1
               pbuf(ii)=pcv(jsoff+jn)
@@ -1202,10 +1201,10 @@ DO jp=1,NPROC
         ENDDO
       ELSE
         DO jf=1,ylsp%ns2l(jb)
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=ylsp%ncpl4m(im)
-            jsoff=jfoff+ylsp%NESM0G(im)-1
+            jsoff=jfoff+ylsp%nesm0g(im)-1
             DO jn=1,ilen
               ii=ii+1
               pbuf(ii)=pcv(jsoff+jn)
@@ -1217,10 +1216,10 @@ DO jp=1,NPROC
       jfoff=ylsp%nspec2g*ylsp%ns2g
       IF (.NOT.LELAM) THEN
         DO jf=1,ylsp%ns3d
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=2*(ylsp%nsmax-im+1)
-            jsoff=jfoff+(ylsp%NASM0G(im)-1)*ylsp%nflevg
+            jsoff=jfoff+(ylsp%nasm0g(im)-1)*ylsp%nflevg
             DO jn=1,ilen
               DO jl=1,ylsp%numll(jb)
                 il=ylsp%nptrll(jb)+jl-1
@@ -1234,10 +1233,10 @@ DO jp=1,NPROC
         ENDDO
       ELSE
         DO jf=1,ylsp%ns3d
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=ylsp%ncpl4m(im)
-            jsoff=jfoff+(ylsp%NESM0G(im)-1)*ylsp%nflevg
+            jsoff=jfoff+(ylsp%nesm0g(im)-1)*ylsp%nflevg
             DO jn=1,ilen
               DO jl=1,ylsp%numll(jb)
                 il=ylsp%nptrll(jb)+jl-1
@@ -1262,10 +1261,10 @@ DO jp=1,NPROC
       ifoff=jfoff
       IF (.NOT.LELAM) THEN
         DO jf=1,ylsp%ns2l(jb)
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=2*(ylsp%nsmax-im+1)
-            jsoff=ifoff+ylsp%NASM0G(im)-1
+            jsoff=ifoff+ylsp%nasm0g(im)-1
             DO jn=1,ilen
               ii=ii+1
               pbuf(ii)=pcv(jsoff+jn)
@@ -1275,10 +1274,10 @@ DO jp=1,NPROC
         ENDDO
         jfoff=jfoff+ylsp%nspec2g*ylsp%ns2g
         DO jf=1,ylsp%ns3d
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=2*(ylsp%nsmax-im+1)
-            jsoff=jfoff+(ylsp%NASM0G(im)-1)*ylsp%nflevg
+            jsoff=jfoff+(ylsp%nasm0g(im)-1)*ylsp%nflevg
             DO jn=1,ilen
               DO jl=1,ylsp%numll(jb)
                 il=ylsp%nptrll(jb)+jl-1
@@ -1292,10 +1291,10 @@ DO jp=1,NPROC
         ENDDO
       ELSE
         DO jf=1,ylsp%ns2l(jb)
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=ylsp%ncpl4m(im)
-            jsoff=ifoff+ylsp%NESM0G(im)-1
+            jsoff=ifoff+ylsp%nesm0g(im)-1
             DO jn=1,ilen
               ii=ii+1
               pbuf(ii)=pcv(jsoff+jn)
@@ -1305,10 +1304,10 @@ DO jp=1,NPROC
         ENDDO
         jfoff=jfoff+ylsp%nspec2g*ylsp%ns2g
         DO jf=1,ylsp%ns3d
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=ylsp%ncpl4m(im)
-            jsoff=jfoff+(ylsp%NESM0G(im)-1)*ylsp%nflevg
+            jsoff=jfoff+(ylsp%nesm0g(im)-1)*ylsp%nflevg
             DO jn=1,ilen
               DO jl=1,ylsp%numll(jb)
                 il=ylsp%nptrll(jb)+jl-1
@@ -1328,12 +1327,12 @@ DO jp=1,NPROC
 ! Pack TOVS variable if needed
 ! ----------------------------
   IF (ydcv%ltovscv) THEN
-    DO jf=1,NVATOVV
-      DO jj=1,NLENTOVSCVP(jp)
+    DO jf=1,ydcv%struct%NVATOVV
+      DO jj=1,ydcv%struct%NLENTOVSCVP(jp)
         ii=ii+1
-        pbuf(ii)=pcv(jfoff+ivatovindxinv(NVATOVOFF(jp)+jj))
+        pbuf(ii)=pcv(jfoff+ivatovindxinv(ydcv%struct%NVATOVOFF(jp)+jj))
       ENDDO
-      jfoff=jfoff+NLENTOVSCVG
+      jfoff=jfoff+ydcv%struct%NLENTOVSCVG
     ENDDO
   ENDIF
  
@@ -1411,8 +1410,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:UNPACK_CV',0,ZHOOK_HANDLE)
 
 IF (ydcv%ltovscv) THEN
-  ALLOCATE(ivatovindxinv(NLENTOVSCVG))
-  DO jj = 1, NLENTOVSCVG
+  ALLOCATE(ivatovindxinv(ydcv%struct%NLENTOVSCVG))
+  DO jj = 1, ydcv%struct%NLENTOVSCVG
     ivatovindxinv(nvatovindx(jj)) = jj
   ENDDO
 ENDIF
@@ -1434,7 +1433,7 @@ DO jp=1,NPROC
       inflds = nflevg*ydcv%ns3d+ydcv%ns2d
 
       DO jscale=1,ydcv%nscales
-        iscale=max(jscale,2)+NSCALES-ydcv%nscales
+        iscale=max(jscale,2)+ydcv%struct%NSCALES-ydcv%nscales
 
         igptot=JB_STRUCT%GRID_DEFINITION(iscale)%NGPTOTL(ia,ib)
         ALLOCATE (zgploc(igptot))
@@ -1493,10 +1492,10 @@ DO jp=1,NPROC
       CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
       IF (.NOT.LELAM) THEN
         DO jf=1,ylsp%ns2l(jb)
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=2*(ylsp%nsmax-im+1)
-            jsoff=jfoff+ylsp%NASM0G(im)-1
+            jsoff=jfoff+ylsp%nasm0g(im)-1
             DO jn=1,ilen
               ii=ii+1
               pcv(jsoff+jn)=pbuf(ii)
@@ -1506,10 +1505,10 @@ DO jp=1,NPROC
         ENDDO
       ELSE
         DO jf=1,ylsp%ns2l(jb)
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=ylsp%ncpl4m(im)
-            jsoff=jfoff+ylsp%NESM0G(im)-1
+            jsoff=jfoff+ylsp%nesm0g(im)-1
             DO jn=1,ilen
               ii=ii+1
               pcv(jsoff+jn)=pbuf(ii)
@@ -1521,10 +1520,10 @@ DO jp=1,NPROC
       jfoff=ylsp%nspec2g*ylsp%ns2g
       IF (.NOT.LELAM) THEN
         DO jf=1,ylsp%ns3d
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=2*(ylsp%nsmax-im+1)
-            jsoff=jfoff+(ylsp%NASM0G(im)-1)*ylsp%nflevg
+            jsoff=jfoff+(ylsp%nasm0g(im)-1)*ylsp%nflevg
             DO jn=1,ilen
               DO jl=1,ylsp%numll(jb)
                 il=ylsp%nptrll(jb)+jl-1
@@ -1538,10 +1537,10 @@ DO jp=1,NPROC
         ENDDO
       ELSE
         DO jf=1,ylsp%ns3d
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=ylsp%ncpl4m(im)
-            jsoff=jfoff+(ylsp%NESM0G(im)-1)*ylsp%nflevg
+            jsoff=jfoff+(ylsp%nesm0g(im)-1)*ylsp%nflevg
             DO jn=1,ilen
               DO jl=1,ylsp%numll(jb)
                 il=ylsp%nptrll(jb)+jl-1
@@ -1566,10 +1565,10 @@ DO jp=1,NPROC
       ifoff=jfoff
       IF (.NOT.LELAM) THEN
         DO jf=1,ylsp%ns2l(jb)
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=2*(ylsp%nsmax-im+1)
-            jsoff=ifoff+ylsp%NASM0G(im)-1
+            jsoff=ifoff+ylsp%nasm0g(im)-1
             DO jn=1,ilen
               ii=ii+1
               pcv(jsoff+jn)=pbuf(ii)
@@ -1579,10 +1578,10 @@ DO jp=1,NPROC
         ENDDO
         jfoff=jfoff+ylsp%nspec2g*ylsp%ns2g
         DO jf=1,ylsp%ns3d
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=2*(ylsp%nsmax-im+1)
-            jsoff=jfoff+(ylsp%NASM0G(im)-1)*ylsp%nflevg
+            jsoff=jfoff+(ylsp%nasm0g(im)-1)*ylsp%nflevg
             DO jn=1,ilen
               DO jl=1,ylsp%numll(jb)
                 il=ylsp%nptrll(jb)+jl-1
@@ -1596,10 +1595,10 @@ DO jp=1,NPROC
         ENDDO
       ELSE
         DO jf=1,ylsp%ns2l(jb)
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=ylsp%ncpl4m(im)
-            jsoff=ifoff+ylsp%NESM0G(im)-1
+            jsoff=ifoff+ylsp%nesm0g(im)-1
             DO jn=1,ilen
               ii=ii+1
               pcv(jsoff+jn)=pbuf(ii)
@@ -1609,10 +1608,10 @@ DO jp=1,NPROC
         ENDDO
         jfoff=jfoff+ylsp%nspec2g*ylsp%ns2g
         DO jf=1,ylsp%ns3d
-          DO jm=1,ylsp%NUMPP(ja)
+          DO jm=1,ylsp%numpp(ja)
             im=ylsp%ms_proc(jm,ja)
             ilen=ylsp%ncpl4m(im)
-            jsoff=jfoff+(ylsp%NESM0G(im)-1)*ylsp%nflevg
+            jsoff=jfoff+(ylsp%nesm0g(im)-1)*ylsp%nflevg
             DO jn=1,ilen
               DO jl=1,ylsp%numll(jb)
                 il=ylsp%nptrll(jb)+jl-1
@@ -1632,12 +1631,12 @@ DO jp=1,NPROC
 ! Unpack TOVS variable if needed
 ! ------------------------------
   IF (ydcv%ltovscv) THEN
-    DO jf=1,NVATOVV
-      DO jj=1,NLENTOVSCVP(jp)
+    DO jf=1,ydcv%struct%NVATOVV
+      DO jj=1,ydcv%struct%NLENTOVSCVP(jp)
         ii=ii+1
-        pcv(jfoff+ivatovindxinv(NVATOVOFF(jp)+jj))=pbuf(ii)
+        pcv(jfoff+ivatovindxinv(ydcv%struct%NVATOVOFF(jp)+jj))=pbuf(ii)
       ENDDO
-      jfoff=jfoff+NLENTOVSCVG
+      jfoff=jfoff+ydcv%struct%NLENTOVSCVG
     ENDDO
   ENDIF
 

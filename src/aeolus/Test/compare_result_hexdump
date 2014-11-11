@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 #--------------------------------------------------------------------#
 #    written by:  Jos de Kloe                                        #
@@ -13,6 +13,8 @@
 #                           available on the current machine         #
 #    05-Nov-2007 J. de Kloe added explicit \rm for the difffile      #
 #                           added a touch for the resultfile         #
+#    07-Dec-2012 J. de Kloe add compatibility to older 'head'        #
+#                           as is used on the MF NEC machine.        #
 #                                                                    #
 #--------------------------------------------------------------------#
 
@@ -35,6 +37,27 @@
 # compare_result_hexdump <file1> <file2> <testnr> <n> <m1> <m2>
 #
 #=======================================================================
+
+# the recommendation given in:
+#     info coreutils 'head invocation'
+# would be to replace "head -n ${cnt}q" by "sed ${cnt}q"
+# which should be more compatible to older systems
+# but for readability, for now let's use the next if/then/else in stead
+
+set MAKEOPTIONSFILE = ../../Makeoptions
+set F90 = `grep '^F90 ' ${MAKEOPTIONSFILE} | awk '{print $3}'`
+
+set HEAD = head
+set TAIL = tail
+if ( "$F90" == "sxf90" ) then
+  # allow for compatibility with older unix styles
+  set HEADOPT = ' -'
+  set TAILOPT = ' -'
+else
+  # the newer unix/linux convention
+  set HEADOPT = ' -n'
+  set TAILOPT = ' -n'
+endif
 
 # this script is called from within the subdirectories in
 # this directory, so to get the output here, the "../" is needed
@@ -71,7 +94,7 @@ endif
 #        to compare the result ...)
 
 # first check whether od is a valid command or not
-# remember that this script is always called from on of the subdirs
+# remember that this script is always called from one of the subdirs
 # of this Test directory, therefore the ../ is needed
 od -t x1 -A n ../compare_result_hexdump >& /dev/null
 if ( $status != 0 ) then
@@ -83,17 +106,17 @@ if ( $status != 0 ) then
 endif
 
 
-#hexdump -C $1 | head -$6 > temp.hexdump
-od -t x1 -A n  $1 | head -$6 > temp.hexdump
-head -$4      temp.hexdump > part1.hexdump
-tail -$npart2 temp.hexdump > part2.hexdump
+#hexdump -C $1 | ${HEAD} ${HEADOPT}$6 > temp.hexdump
+od -t x1 -A n  $1 | ${HEAD} ${HEADOPT}$6 > temp.hexdump
+${HEAD} ${HEADOPT}$4      temp.hexdump > part1.hexdump
+${TAIL} ${TAILOPT}$npart2 temp.hexdump > part2.hexdump
 cat part1.hexdump part2.hexdump > $1.hexdump
 \rm -f temp.hexdump part1.hexdump part2.hexdump
 
-#hexdump -C $2 | head -$6 > temp.hexdump
-od -t x1 -A n $2 | head -$6 > temp.hexdump
-head -$4      temp.hexdump > part1.hexdump
-tail -$npart2 temp.hexdump > part2.hexdump
+#hexdump -C $2 | ${HEAD} ${HEADOPT}$6 > temp.hexdump
+od -t x1 -A n $2 | ${HEAD} ${HEADOPT}$6 > temp.hexdump
+${HEAD} ${HEADOPT}$4      temp.hexdump > part1.hexdump
+${TAIL} ${TAILOPT}$npart2 temp.hexdump > part2.hexdump
 cat part1.hexdump part2.hexdump > $2.hexdump
 \rm -f temp.hexdump part1.hexdump part2.hexdump
 

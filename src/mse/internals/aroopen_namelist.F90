@@ -25,11 +25,11 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!      Original    02/2004 
+!!      Original    02/2004
 !!      S. Malardel 09-2008 : add PGD Case
 !-------------------------------------------------------------------------------
 !
@@ -65,11 +65,11 @@ IF (LHOOK) CALL DR_HOOK('AROOPEN_NAMELIST',0,ZHOOK_HANDLE)
 IF (LEN_TRIM(HFILE)>0) THEN
   CNAM = HFILE
 ELSE IF (CMODE=='PGD   ') THEN
-    WRITE(CNAM,FMT='(A7,I1,A20)') 'PRE_PGD',1,'.nam                ' 
+    WRITE(CNAM,FMT='(A7,I1,A20)') 'PRE_PGD',1,'.nam                '
 ELSE IF (CMODE=='PRE   ') THEN
     WRITE(CNAM,FMT='(A8,I1,A19)') 'PRE_REAL',1,'.nam               '
 ELSE
-    WRITE(CNAM,FMT='(A5,I1,A22)') 'EXSEG',1,'.nam                  '    
+    WRITE(CNAM,FMT='(A5,I1,A22)') 'EXSEG',1,'.nam                  '
 ENDIF
 !
 KLUNAM=39

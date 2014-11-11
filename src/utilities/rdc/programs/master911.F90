@@ -23,34 +23,37 @@ PROGRAM MASTER911
 !     Modifications.
 !     --------------
 !        Original : June 2009
+!        R. El Khatib 26-Jun-2013 Modularization, optimization.
 ! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB     ,JPIM
 USE PARKIND2  ,ONLY : JPRH
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE MPL_MODULE, ONLY : MPL_INIT ,MPL_MYRANK
+USE MPL_MODULE, ONLY : MPL_INIT ,MPL_MYRANK ,MPL_BUFFER_METHOD, MPL_END, MPL_NPROC
 
 ! ---------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZFACTD,ZFACTDREF,ZSIZE,ZSIZEREF,ZSTRET
-REAL(KIND=JPRB) :: ZRA,ZPI,ZCST(2)
-REAL(KIND=JPRB) :: ZSEUIL,ZNCS,ZDLON,ZDGL
-REAL(KIND=JPRH),ALLOCATABLE :: ZDLMU(:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZSQM2(:),ZZW(:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZFN(:,:), ZFNLAT(:)
-REAL(KIND=JPRB) :: ZFNN
+REAL(KIND=JPRB) :: ZSEUIL,ZDGL
 
+INTEGER(KIND=JPIM) :: IULOUT
 INTEGER(KIND=JPIM) :: INIMES
-INTEGER(KIND=JPIM) :: IULOUT,IULNAM,IULDILA,IULCONT,IPRINTLEV,INPROC
+INTEGER(KIND=JPIM) :: IULNAM,IULDILA,IULCONT,IOPROC
+INTEGER(KIND=JPIM) :: IPRINTLEV,IMPL_OUTPUT,INPROC
+INTEGER(KIND=JPIM) :: IMBX_SIZE,IMP_TYPE
 INTEGER(KIND=JPIM) :: IMYPROC,ITAG
-INTEGER(KIND=JPIM) :: INSMAX,INSMIN,INDGLG,INDGNH,IOUTENV(4),IFACTD
-INTEGER(KIND=JPIM) :: ISTART,IK,IODD,JN,JGL
+INTEGER(KIND=JPIM) :: INSMAX,INSMIN,INSLIM,INDGLG,IOUTENV(6),IFACTD
+INTEGER(KIND=JPIM) :: ITEST, ITESTIO, IDLON, IDGLH, IDGLHRAW
 
 LOGICAL :: LLPROVIDED_NSMAX
 LOGICAL :: LLIMST
+LOGICAL :: LLIO_PNM
+LOGICAL :: LLOPT_NSLIM
+
+CHARACTER(LEN=32) :: CLENV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -60,118 +63,154 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! NAM911: contains variables for externalised configuration 911
 !--------------------------------------------------------------------
 
-! IPRINTLEV: printings level
-! INPROC   : total numbers of processors.
-! INSMAX   : upper truncation.
-! INSMIN   : lower truncation.
-! INDGLG   : number of Gaussian latitudes (must be an even number)
-! ZSTRET   : stretching coefficient.
+! IPRINTLEV       : printings level (0, 1 or 2).
+! IMPL_OUTPUT     : printings level in MPL communications (put 2 for more printings)
+! INPROC          : number of mpi tasks.
+! IMBX_SIZE       : user-provided mailbox size
+! IMP_TYPE        : 1=blocked   (MPI_SEND/RECV)
+!                 : 2=buffered  (MPI_BSEND/MPI_BRECV)
+!                 : 3=immediate (MPI_ISEND/MPI_IRECV)
+! INSMAX          : upper truncation.
+! INSMIN          : lower truncation.
+! INSLIM          : intermediate truncation for optimisations, assumed to be >= INSMIN.
+!                   if INSMIN <= INSLIM < INSMAX, DILA/CONT articles are split
+!                    into WNUM and WNUC.
+! LLOPT_NSLIM     : active only if INSMIN <= INSLIM < INSMAX; in this case
+!                   articles named WNUC are not written.
+! INDGLG          : number of Gaussian latitudes (must be an even number)
+! ZSTRET          : stretching coefficient.
 ! LLPROVIDED_NSMAX: T (resp. F): INSMAX,INDGLG are provided
-!            (resp. not provided) in the namelist. If F, INSMAX,INDGLG
-!            are automatically recomputed in the code.
+!                   (resp. not provided) in the namelist. If F, INSMAX,INDGLG
+!                   are automatically recomputed in the code.
+! LLIO_PNM        : T: alternate architecture storing PNM in LFI files (call to SUDIL_IO).
+!                   F: architecture which does not store PNM in LFI files (call to SUDIL).
+! ITEST           : For testing in DILATB (between 0 and 2).
+! ITESTIO         : For testing : 0 = No I/Os ; 1 = with I/Os 
 
-NAMELIST / NAM911 / IPRINTLEV,INPROC,INSMAX,INSMIN,INDGLG,ZSTRET, &
- & LLPROVIDED_NSMAX
+NAMELIST / NAM911 / IPRINTLEV,IMPL_OUTPUT,IMBX_SIZE,IMP_TYPE, &
+ & INSMAX,INSMIN,INSLIM,LLOPT_NSLIM,INDGLG,ZSTRET,ITESTIO,&
+ & LLPROVIDED_NSMAX,LLIO_PNM,ITEST,IULOUT
 
 ! ---------------------------------------------------------------------------
 
-INTERFACE
 #include "sudil.h"
-#include "sugaw36.h"
 #include "suncmax.h"
-END INTERFACE
 
 ! ---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MASTER911',0,ZHOOK_HANDLE)
 ! ---------------------------------------------------------------------------
 
+!       0. Sets-up distributed memory environment.
+
+CALL EC_GETENV('DR_HOOK_NOT_MPI',CLENV)
+IF (CLENV == '1' .OR. CLENV == 'true' .OR. CLENV == 'TRUE') THEN
+  CALL MPL_INIT
+ENDIF
+
 !       1. Computes some default values.
 
 ! Logical units (must be consistent with arp/yomlun.F90 ones).
-IULOUT=20
+IULOUT=6
 IULNAM=4
 IULDILA=46
 IULCONT=47
 
 ! Printings.
 IPRINTLEV=0
+IMPL_OUTPUT=0
 
 ! Distributed memory environment.
-INPROC=1
+IMBX_SIZE=4000000
+IMP_TYPE=2
 
 ! Dimensions and geometry.
 INSMAX=159
 INSMIN=42
-INDGLG=240
+INSLIM=9999
+INDGLG=160
 ZSTRET=3.0_JPRB
 LLPROVIDED_NSMAX=.TRUE.
 
+! Use of LFI files to store PNM.
+LLIO_PNM=.FALSE.
+
+! Other control variables for LFI files.
+LLIMST=.FALSE.
+INIMES=0
+LLOPT_NSLIM=.FALSE.
+
+! Testing.
+IF (INSMAX <= 200) THEN
+  ITEST=2
+ELSE
+  ITEST=1
+ENDIF
+ITESTIO=1
+
 !       2. Reads namelist.
 
+OPEN(IULNAM,ACTION="READ")
 READ (IULNAM,NAM911)
 
 !       3. Sets-up non modifiable constants.
 
-! Universal constants (must be consistent with arp/yomcst.F90 ones).
-ZRA=6371229._JPRB
-ZPI=2.0_JPRB*ASIN(1.0_JPRB)
-ZCST(1)=ZRA
-ZCST(2)=ZPI
+INPROC=MPL_NPROC()
+IMYPROC=MPL_MYRANK()
+CALL MPL_BUFFER_METHOD(KMP_TYPE=IMP_TYPE,KMBX_SIZE=IMBX_SIZE)
 
-!       4. Sets-up distributed memory environment.
-
-! CLOSE(IULNAM)
-IF (INPROC>1) THEN
-  CALL MPL_INIT(KOUTPUT=IPRINTLEV,KUNIT=IULOUT)
-ENDIF
-! OPEN(IULNAM,ACTION="READ")
-
-IF (INPROC>1) THEN
-  IMYPROC=MPL_MYRANK()
-ELSE
-  IMYPROC=1
-ENDIF
 
 ITAG=600
+IOPROC=1
 
 !       5. Other set-up and some printings.
 
-! * Automatic calculation of INSMAX,INDGLG,INDGNH knowing INSMIN,ZSTRET.
+! * Automatic calculation of INSMAX and INDGLG knowing INSMIN,ZSTRET.
 !   Compilation with quadruple precision is highly recommended.
 IF (.NOT.LLPROVIDED_NSMAX) THEN
   ZSEUIL=1.E-13_JPRB
   CALL SUNCMAX(INSMIN,ZSTRET,ZSEUIL,INSMAX)
-  IF (ZSTRET > 1.0_JPRB) THEN
-    ZNCS=3._JPRB
-  ELSE
-    ZNCS=1._JPRB
-  ENDIF
-  ZDLON=3._JPRB*REAL(INSMAX,JPRB)+ZNCS
-  ZDGL=0.5_JPRB*ZDLON
-  INDGLG=NINT(ZDGL)
-  INDGLG=INDGLG+MOD(INDGLG,2)
+! INDGLG should be a multiple of 4 to fit the spectral transforms package.
+  IDGLHRAW=(INSMAX+1)/2
+  IDGLH=2*((IDGLHRAW+1)/2)
+  INDGLG=2*IDGLH
+  IDLON=2*INDGLG
+! ZSTRET > 1 assumed
+  INSMAX=(IDLON-3)/2
 ENDIF
 
-INDGNH=INDGLG/2
-
 ! * Printings of namelist values:
-WRITE(UNIT=IULOUT,FMT='('' '')')
-WRITE(UNIT=IULOUT,FMT='('' MASTER911 printings: namelist variables '')')
-WRITE(UNIT=IULOUT,FMT='('' IPRINTLEV = '',I6)') IPRINTLEV
-WRITE(UNIT=IULOUT,FMT='('' INPROC = '',I6)') INPROC
-WRITE(UNIT=IULOUT,FMT='('' INSMAX = '',I6)') INSMAX
-WRITE(UNIT=IULOUT,FMT='('' INSMIN = '',I6)') INSMIN
-WRITE(UNIT=IULOUT,FMT='('' INDGLG = '',I6)') INDGLG
-WRITE(UNIT=IULOUT,FMT='('' ZSTRET = '',E20.14)') ZSTRET
-WRITE(UNIT=IULOUT,FMT='('' LLPROVIDED_NSMAX = '',L2)') LLPROVIDED_NSMAX
-WRITE(UNIT=IULOUT,FMT='('' '')')
-CALL FLUSH(IULOUT)
+IF (IMYPROC==1) THEN
+  WRITE(UNIT=IULOUT,FMT='('' '')')
+  WRITE(UNIT=IULOUT,FMT='('' MASTER911 printings: namelist variables '')')
+  WRITE(UNIT=IULOUT,FMT='('' IPRINTLEV = '',I6)') IPRINTLEV
+  WRITE(UNIT=IULOUT,FMT='('' IMPL_OUTPUT = '',I6)') IMPL_OUTPUT
+  WRITE(UNIT=IULOUT,FMT='('' INPROC = '',I6)') INPROC
+  WRITE(UNIT=IULOUT,FMT='('' IMBX_SIZE = '',I12)') IMBX_SIZE
+  WRITE(UNIT=IULOUT,FMT='('' IMP_TYPE = '',I2)') IMP_TYPE
+  WRITE(UNIT=IULOUT,FMT='('' INSMAX = '',I6)') INSMAX
+  WRITE(UNIT=IULOUT,FMT='('' INSMIN = '',I6)') INSMIN
+  WRITE(UNIT=IULOUT,FMT='('' INSLIM = '',I6)') INSLIM
+  WRITE(UNIT=IULOUT,FMT='('' LLOPT_NSLIM = '',L2)') LLOPT_NSLIM
+  WRITE(UNIT=IULOUT,FMT='('' INDGLG = '',I6)') INDGLG
+  WRITE(UNIT=IULOUT,FMT='('' ZSTRET = '',E20.14)') ZSTRET
+  WRITE(UNIT=IULOUT,FMT='('' LLPROVIDED_NSMAX = '',L2)') LLPROVIDED_NSMAX
+  WRITE(UNIT=IULOUT,FMT='('' LLIO_PNM = '',L2)') LLIO_PNM
+  WRITE(UNIT=IULOUT,FMT='('' ITEST = '',I4, '' ITESTIO = '',I4)') ITEST, ITESTIO
+  WRITE(UNIT=IULOUT,FMT='('' '')')
+  CALL FLUSH(IULOUT)
+ENDIF
 
 ! * IOUTENV for outputs environment.
 IOUTENV(1)=IULOUT
 IOUTENV(2)=IPRINTLEV
-IOUTENV(3)=IULDILA
-IOUTENV(4)=IULCONT
+IOUTENV(3)=IOPROC
+IF (IMYPROC == IOPROC) THEN
+  IOUTENV(4)=1
+ELSE
+  IOUTENV(4)=0
+ENDIF
+IOUTENV(5)=IULDILA
+IOUTENV(6)=IULCONT
 
 ! * Granularity factor for dilatation-contraction matrices (IFACTD).
 !   Must be consistent with the content of arp/setup/sufrag.F90
@@ -187,50 +226,22 @@ IF (ZSTRET > 1.0_JPRB) THEN
 ELSE
   IFACTD=1
 ENDIF
-WRITE(UNIT=IULOUT,FMT='('' MASTER911 printings: granularity factor '')')
-WRITE(UNIT=IULOUT,FMT='('' IFACTD = '',I6)') IFACTD
-WRITE(UNIT=IULOUT,FMT='('' '')')
-CALL FLUSH(IULOUT)
+IF (IMYPROC==1) THEN
+  WRITE(UNIT=IULOUT,FMT='('' MASTER911 printings: granularity factor '')')
+  WRITE(UNIT=IULOUT,FMT='('' IFACTD = '',I6)') IFACTD
+  WRITE(UNIT=IULOUT,FMT='('' '')')
+ENDIF
 
-! * Calculation of Gaussian weights for truncation INSMAX:
-ISTART=1
-ALLOCATE(ZFN(0:INDGLG,0:INDGLG))
-ALLOCATE(ZFNLAT(0:INDGLG/2)) 
-ALLOCATE(ZSQM2(INDGLG)) 
-ALLOCATE(ZDLMU(INDGLG)) 
-ALLOCATE(ZZW(INDGLG)) 
-! Belousov, Swarztrauber use ZFN(0,0)=SQRT(2._JPRB)
-! IFS normalisation chosen to be 0.5*Integral(Pnm**2) = 1
-ZFN(0,0)=2._JPRB
-DO JN=ISTART,INDGLG
-  ZFNN=ZFN(0,0)
-  DO JGL=1,JN
-    ZFNN=ZFNN*SQRT(1._JPRB-0.25_JPRB/REAL(JGL**2,JPRB))
-  ENDDO
-  IODD=MOD(JN,2)
-  ZFN(JN,JN)=ZFNN
-  DO JGL=2,JN-IODD,2
-    ZFN(JN,JN-JGL)=ZFN(JN,JN-JGL+2) &
-     & *REAL((JGL-1)*(2*JN-JGL+2),JPRB)/REAL(JGL*(2*JN-JGL+1),JPRB)
-  ENDDO
-ENDDO
-IODD=MOD(INDGLG,2)
-IK=IODD   
-DO JGL=IODD,INDGLG,2
-  ZFNLAT(IK)=ZFN(INDGLG,JGL)
-  IK=IK+1
-ENDDO 
-CALL SUGAW36(IOUTENV,ZCST,INDGLG,ZFNLAT,ZSQM2(1),ZDLMU,ZZW)
-DEALLOCATE(ZSQM2)
-DEALLOCATE(ZFN)
-DEALLOCATE(ZFNLAT)
+!       6. Checkings.
 
-!       6. Calls SUDIL.
+IF(INSLIM < INSMIN) THEN
+  CALL ABOR1(' MASTER911: INSLIM >= INSMIN')
+ENDIF
 
-CALL SUDIL(INSMAX,INSMIN,INDGLG,INDGNH,INPROC,IMYPROC,IOUTENV,ZSTRET,LLIMST,&
- & INIMES,IFACTD,ITAG,ZDLMU,ZZW) 
-DEALLOCATE(ZDLMU) 
-DEALLOCATE(ZZW) 
+CALL SUDIL(INSMAX,INSMIN,INSLIM,INDGLG,INPROC,IMYPROC,IOUTENV,ZSTRET,LLIMST,&
+ & INIMES,IFACTD,ITAG,LLOPT_NSLIM,ITEST,ITESTIO,LLIO_PNM,IMBX_SIZE)
+
+CALL MPL_END
 
 ! ---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MASTER911',1,ZHOOK_HANDLE)

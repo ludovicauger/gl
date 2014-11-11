@@ -37,37 +37,31 @@ SUBROUTINE HRETR_AEOLUS(KDLEN,KDBDY,KSET,YDGOM)
 
 !**   MODIFICATIONS
 !     -------------
-!     Blazej Krzeminski 15/Oct/2010: first version, copied from 36r4 HRETR.F90
-!     Alan Geer         23/Mar/2011: Preints interface modified
+!     Blazej Krzeminski 15-Oct-2010: first version, copied from 36r4 HRETR.F90
+!     Alan Geer         23-Mar-2011: Preints interface modified
 !     J. Hague:         21-Mar-2011: YDGOM Derived type added
 !     Alan Geer         13-Jun-2011: Clean gom/gom5 code duplication
+!     M. Rennie         03-Jun-2011: Aeolus now codetype NDWLPCD, in obstype NLIDAR
+!     M. Rennie         01-Nov-2011: Tidy-up code
+!     Alan Geer         26-Mar-2012: GOM modernisation
 !     ------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPPM
-USE YOMDIMO  , ONLY : NLSAT
-USE YOMCT0   , ONLY : LCANARI
-USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
- & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,RBETW    ,&
- & RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
- & RGAMD    ,RG
-USE YOMVAR   , ONLY : NUPTRA, LAEOLUSAMD
-USE YOMOBS   , ONLY : LMFSCREEN, LCACHMT
-USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MTSLSET
-USE YOMCOCTP , ONLY : NAIREP   ,NPILOT   ,NDWLPCD
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NPPM
+USE SATS_MIX , ONLY : NLSAT
+USE YOMCST   , ONLY : RG
+USE YOMVAR   , ONLY : NUPTRA
+USE YOMOBSET , ONLY : MTYPOB, MLNSET, MTSLSET
+USE YOMCOCTP , ONLY : NDWLPCD
 USE YOMLUN   , ONLY : NULERR
-USE YOMANCS  , ONLY : RMDI     ,RADIANS
-USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,RALVDCP  ,&
- & RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,RTWAT_RTICE_R      ,&
- & RTWAT_RTICECU_R
+USE YOMANCS  , ONLY : RMDI
 USE TYPE_GEMS_PROFILES, ONLY : TYPE_GEMSPROF, NGEMS
 USE YOMDB
-USE AEOLUS_PROCESSING_MOD, only: aeolus_getamd, aeolus_l2bp_wrapper
-
-USE GOMS_MIX , ONLY : TYPE_GOMALL
+USE AEOLUS_PROCESSING_MOD, ONLY: AEOLUS_GETAMD
+USE INTDYN_MOD,ONLY : YYTXYB
+USE GOM_MOD  , ONLY : TYPE_GOM
 
 IMPLICIT NONE
 
@@ -75,7 +69,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET
 
-TYPE(TYPE_GOMALL), INTENT(INOUT) :: YDGOM
+TYPE(TYPE_GOM), INTENT(IN) :: YDGOM
  
 !   ZPRESH5 :   Half level pressure values at obs points of set KSET
 !   ZPRESF5 :   Full level pressure values at obs points of set KSET
@@ -88,15 +82,8 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG)   :: ZPRESF5,ZGEOPF5
 !   ZPXZ5,ZPXZD5 : Intermediate variables (see PPINITZ)
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,NPPM) ::ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5
 
-!   ZALPH5  :   Coefficients of the hydrostatics (see GPXYB)
-!   ZLNPR5  :   LOG. of the ratio of pressure (see GPXYB)
-!   ZDELP5  :   Pressure diff. across layers (see GPXYB)
-!   ZRDELP5 :   Inverse of the above
-!   ZRTGR5  :   For press. grad. term and ene. conv. (see GPXYB) -
-!   ZRPRE5  :   Inverse of pressure
-!   ZRPP5   :   Inverse of P(j)*P(j+1)
-REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) ::&
- & ZALPH5,ZLNPR5,ZDELP5,ZRDELP5,ZRTGR5,ZRPRE5,ZRPP5  
+!For GPHPRE
+REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG,YYTXYB%NDIM) :: ZXYB5
 
 !   ZT05    :   Surface temperature (see CTSTAR)
 !   ZTSTAR5 :   Surface temperature (see CTSTAR)
@@ -114,9 +101,6 @@ REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZT05,ZTSTAR5,ZTS5,ZOROG5,ZCI5,&
 
 !   Model surface fields, at observation points
 REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZSLM5,ZWS5,ZVEG5,ZWL5,ZSN5,ZZ05
-
-!   Effective cloud top and effective cloud effective emissivity
-REAL(KIND=JPRB), DIMENSION(KDLEN,3) :: ZEFF_PTOP,ZEFF_NE
 
 !   Variables for the surface layer observation operators
 REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZCPTGZ5,ZWET5,ZQS5,ZCPTS5,ZRI5,ZBN5,ZBM5,ZBH5
@@ -145,83 +129,33 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) :: ZCP5,ZRF5,ZKAP5
 
 INTEGER(KIND=JPIM), DIMENSION(KDLEN) :: ICOUNT
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZPS5(:),ZTQOPP5(:,:,:),ZPRES(:,:)
-
-!   Parameters/arrays of the interface to ADVAR:
-!   JP1DIN/OUT: LENGTH OF THE INPUT/OUTPUT ARRAY OF ADVAR
-
-! For TOVS radiances
-REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:), ZVPOBS(:,:), ZOBSC(:,:) 
-REAL(KIND=JPRB), ALLOCATABLE :: ZTBCLR(:,:)  ! Model clear brightness temps
-REAL(KIND=JPRB), ALLOCATABLE :: ZTBTOT(:,:)  ! Model total brightness temps
-REAL(KIND=JPRB), ALLOCATABLE :: ZCLDLEV(:,:) ! Cloud level (AIRS&IASI)
-REAL(KIND=JPRB), ALLOCATABLE :: ZTAUSFC(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZVARBC(:,:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: IXVARBC(:,:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: ICLDFLG(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZOMF(:,:), ZXPRED(:,:)
-
-! For ozone bias correction
-REAL(KIND=JPRB), ALLOCATABLE :: ZSOLAR(:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZVAROUT(:,:,:)
-INTEGER (KIND=JPIM), ALLOCATABLE :: IC2I(:,:)
-LOGICAL, ALLOCATABLE :: LLQCATLAS(:)
-
-
-! For AIRS neural network bias correction
-REAL(KIND=JPRB), ALLOCATABLE :: ZOBS(:,:), ZNNBIAS(:,:)
-
-!   ZW   : Weights used for mean layer winds
-!   ZTAU : Transmittances on RTTOV pressure levels
-!   ZRADCLDLEV overcast radiances at every level        
-!   ZCHAN: Channel for RT mean layer SATOBS
-!   ZXDUM: Dummy argument
-REAL(KIND=JPRB), ALLOCATABLE :: ZW(:,:), ZTAU(:,:,:), ZRADCLDLEV(:,:,:), ZCHAN(:,:), ZXDUM(:,:),  &
- & ZT2M5(:),ZQ2M5(:),ZCTOP5(:),ZCAMT5(:)  
 
 ! Other local variables
 
-INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,ICDTYP,IGRP,&
+INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,IGRP,&
  & IS,INFO(1),IRET,&
  & ITSLOT,ISENSOR_GETDB
-INTEGER(KIND=JPIM) :: JOBS
-! add ipnlv integer array , zrhmin, zrhmax, ZPRH,ZPES for inversion of radar reflectivities
-INTEGER(KIND=JPIM), DIMENSION(KDLEN,KDBDY) :: IVAR
-REAL(KIND=JPRB) :: ZPRED(8,1)
+
 ! end of adding variables for reflectivities
 REAL(KIND=JPRB) :: ZINFO(1)
-LOGICAL :: LL_AIREP,&
- & LL_SFC_OP, LL_MF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 TYPE (TYPE_GEMSPROF), DIMENSION(KDLEN,NGEMS) :: YLGEMSPROF5
 REAL(KIND=JPRB), TARGET :: Z_MODELPROF(KDLEN,NGEMS,NFLEVG)
 REAL(KIND=JPRB), TARGET :: Z_RTTOVPROF(KDLEN,NGEMS,NLSAT)
 INTEGER(KIND=JPIM) :: JLEN,IGEMS
-REAL(KIND=JPRB), PARAMETER :: ZHSAT_AQUA=705000.0_JPRB  ! Nominal satellite altitude aqua
 
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
-#include "abor1.intfb.h"
-!#include "aeolus_processing_mod.intfb.h"
 #include "ppobsa.intfb.h"
 #include "ppobsas.intfb.h"
 #include "preint.intfb.h"
 #include "preints.intfb.h"
-#include "fcobs.h"
-#include "fcttrm.h"
-#include "fcttre.h"
-
 #include "openmp_obs.h"
 
-!*
-!     ------------------------------------------------------------------
-!*
 !        1.       Introduction
 !                 ------------
 
@@ -233,7 +167,6 @@ IOBSTYPE = MOD(MTYPOB(KSET),100)
 IGRP     = MOD(MTYPOB(KSET)/100,100)
 ITSLOT   = MTSLSET(KSET)
 
-ZPRED=0.0_JPRB
 
 DO JLEN=1,KDLEN
   DO IGEMS=1,NGEMS
@@ -257,23 +190,6 @@ IF (IRET /= ILEN) THEN
   CALL ABORTDB('HRETR_AEOLUS', 'INCONSISTENCIES FROM GETDB', IRET)
 ENDIF
 
-!*          1.1   Switches
-
-!*          1.1.1 Types of TOVS/RAD1C/SSMI/REO3 processing
-LL_AIREP= IOBSTYPE    == NAIREP
-
-!*          1.1.2 Are surface/cloud/radiance operators required or not
-
-LL_SFC_OP=.FALSE.
-
-!*          1.1.2.1 Aeolus AMD requires 10-m wind
-!                   Current obstype for Aeolus is PILOT
-
-LL_SFC_OP = ( LAEOLUSAMD ) .AND. ANY(IOBSTYPE == (/NPILOT/))
-
-!*          1.1.3 Meteo-France case
-
-LL_MF=LMFSCREEN .OR. LCANARI
 
 !*          1.2   Interpolation preparation
 
@@ -283,47 +199,42 @@ LL_MF=LMFSCREEN .OR. LCANARI
 
 ! standard vertical profile routine
 
-CALL PREINT(KDLEN,ILEN,KSET,ZOROG5,&
+CALL PREINT(KDLEN,1,ILEN,KSET,ZOROG5,&
     & ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,&
     & ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5,ZCP5,ZRF5,ZKAP5,&
     & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,&
     & ZCSWF5,ZCRWF5,ZCGWF5,&
     & ZTSTAR5,ZT05,&
-    & ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,&
-    & ZRPRE5,ZRPP5,YDGOM,YDGEMSPROF5=YLGEMSPROF5)  
+    & ZXYB5,&
+    & YDGOM,YDGEMSPROF5=YLGEMSPROF5)  
 
 
-!*          1.2.2 Surface (normally not required)
+!*          1.2.2 Surface
 
-IF(LL_SFC_OP) CALL PREINTS(KDLEN,ILEN,KSET,&
+CALL PREINTS(KDLEN,1,ILEN,KSET,&
  & ZPRESH5,&
  & ZUF5,ZVF5,ZTF5,ZQF5,ZQN5,ZTS5,ZSST5,ZU05,ZV05,ZU10N5,ZV10N5,ZCHN5,&
  & ZRF5,ZWS5,ZVEG5,ZCI5,ZWL5,ZSN5,ZSLM5,ZZ05,&
  & ZES5,ZCPTGZ5,ZWET5,ZQS5,ZCPTS5,ZAPHI5,&
- & ZRI5,ZBN5,ZBM5,ZBH5,ZLS5,ZAL5,ZLNPR5,ZALPH5,YDGOM)  
-
-!*          1.2.3 Radiance
-
-ZEFF_PTOP(:,:)=RMDI        
-ZEFF_NE(:,:)=RMDI                                       
+ & ZRI5,ZBN5,ZBM5,ZBH5,ZLS5,ZAL5,&
+ & ZXYB5(1,1,YYTXYB%M_LNPR),ZXYB5(1,1,YYTXYB%M_ALPH),&
+ & YDGOM)  
 
 
 !*          1.2.4 Aeolus Level-2B processing
-IF(IOBSTYPE == NPILOT)THEN
-  JOBS = 1
-  ICDTYP=ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
-  IF(ICDTYP == NDWLPCD)THEN
 
-    ! Compute RH and 10-m wind etc
+
+! Compute RH and 10-m wind etc
 
 !   Compute relative humidity
-    ICOUNT(1:ILEN)=NFLEVG
-    CALL PPOBSA(KDLEN,ILEN,NFLEVG,'H',IOBSTYPE,ICOUNT,NFLEVG,NPPM, &
- & ZPRESF5,ZOROG5,&
- & ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,&
- & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,&
- & ZCLWF5,ZCIWF5,ZCCF5,ZTSTAR5,ZT05,ZLNPR5,ZALPH5,&
- & 1,ZRHF5,YDGOM)  
+ICOUNT(1:ILEN)=NFLEVG
+CALL PPOBSA(KDLEN,ILEN,NFLEVG,'H',IOBSTYPE,ICOUNT,NFLEVG,NPPM, &
+  & ZPRESF5,ZOROG5,&
+  & ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,&
+  & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,&
+  & ZCLWF5,ZCIWF5,ZCCF5,ZTSTAR5,ZT05,&
+  & ZXYB5(1,1,YYTXYB%M_LNPR),ZXYB5(1,1,YYTXYB%M_ALPH),&
+  & 1,ZRHF5)  
 ! Argument 7 is pressure of requested output - here full model level pressures.
 ! Argument 3 is second dimension of Argument 7.
 
@@ -331,74 +242,36 @@ IF(IOBSTYPE == NPILOT)THEN
 
 !           Compute interpolation heights
 !*          Adapt from From HOP3.5   Surface wind data
-    ZUV10M5(1:ILEN,1) = RMDI 
-    ZUV10M5(1:ILEN,2) = RMDI 
-    ZINTHUV(1:ILEN) = 10._JPRB*RG
+ZUV10M5(1:ILEN,1) = RMDI 
+ZUV10M5(1:ILEN,2) = RMDI 
+ZINTHUV(1:ILEN) = 10._JPRB*RG
 
 !*          From HOP4.5.2 Surface operators
 
-    IF(.NOT.LL_SFC_OP) CALL ABOR1('HRETR_AEOLUS: Aeolus requires LL_SFC_OP=.T.')
-    IF(.NOT.LCACHMT) THEN
-      ICOUNT(1:ILEN)=1
-      CALL PPOBSAS(KDLEN,ILEN,1,'U10',ZINTHUV,IOBSTYPE,ICOUNT,NFLEVG,&
-       & ZZ0SCAT,&
-       & ZPRESF5,ZUF5,ZVF5,ZTF5,ZQN5,ZU05,ZV05,&
-       & ZCPTGZ5,ZCPTS5,ZAPHI5,ZES5,ZRI5,ZBN5,ZBM5,ZBH5,2,ZUV10M5,YDGOM)
-    ELSE
-       CALL ABOR1('HRETR_AEOLUS: CANARI sfc op not enabled for Aeolus')
-    ENDIF
-
-    ! Load arrays into odb
-    CALL aeolus_getamd(ZTF5, &
-&                      ZPRESH5, ZGEOPH5, &
-&                      ZPRESF5, ZGEOPF5, &
-&                      ZUF5,    ZVF5   , &
-&                      ZQF5,    ZCLWF5 , ZCIWF5, ZCCF5, &
-&                      ZRHF5,   ZUV10M5,                &
-&                      ILEN,    KDLEN                   &
-&                         )
-    CALL aeolus_l2bp_wrapper(ILEN)
-    !CALL aeolus_l2b_to_body(ILEN) !TODO: restore when odb layout is updated
-  ENDIF
-ENDIF
+ICOUNT(1:ILEN)=1
+CALL PPOBSAS(KDLEN,ILEN,1,'U10',ZINTHUV,IOBSTYPE,ICOUNT,NFLEVG,&
+    & ZZ0SCAT,&
+    & ZPRESF5,ZUF5,ZVF5,ZTF5,ZQN5,ZU05,ZV05,&
+    & ZCPTGZ5,ZCPTS5,ZAPHI5,ZES5,ZRI5,ZBN5,ZBM5,ZBH5,2,ZUV10M5)
 
 
 
-IF(ALLOCATED(ZPS5))DEALLOCATE(ZPS5)
-IF(ALLOCATED(ZTAU))DEALLOCATE(ZTAU)
-IF(ALLOCATED(ZRADCLDLEV))DEALLOCATE(ZRADCLDLEV)
-IF(ALLOCATED(ZTQOPP5))DEALLOCATE(ZTQOPP5)
-IF(ALLOCATED(ZPRES))DEALLOCATE(ZPRES)
-IF(ALLOCATED(ZVPOBS))DEALLOCATE(ZVPOBS)
-IF(ALLOCATED(ZVARBC))DEALLOCATE(ZVARBC)
-IF(ALLOCATED(ZXPRED))DEALLOCATE(ZXPRED)
-IF(ALLOCATED(ZOMF))DEALLOCATE(ZOMF)
-IF(ALLOCATED(IXVARBC))DEALLOCATE(IXVARBC)
-IF(ALLOCATED(ZTBCLR))DEALLOCATE(ZTBCLR)
-IF(ALLOCATED(ZTBTOT))DEALLOCATE(ZTBTOT)
-IF(ALLOCATED(ZEM5))DEALLOCATE(ZEM5)
-IF(ALLOCATED(ZOBS))DEALLOCATE(ZOBS)
-IF(ALLOCATED(ZVAROUT))DEALLOCATE(ZVAROUT)
-IF(ALLOCATED(IC2I))DEALLOCATE(IC2I)
-IF(ALLOCATED(LLQCATLAS))DEALLOCATE(LLQCATLAS)
-IF(ALLOCATED(ZCLDLEV))DEALLOCATE(ZCLDLEV)
-IF(ALLOCATED(ZOBSC))DEALLOCATE(ZOBSC)
-IF(ALLOCATED(ICLDFLG))DEALLOCATE(ICLDFLG)
-IF(ALLOCATED(ZTAUSFC))DEALLOCATE(ZTAUSFC)
-IF(ALLOCATED(ZNNBIAS))DEALLOCATE(ZNNBIAS)
-IF(ALLOCATED(ZT2M5))DEALLOCATE(ZT2M5)
-IF(ALLOCATED(ZQ2M5))DEALLOCATE(ZQ2M5)
-IF(ALLOCATED(ZCTOP5))DEALLOCATE(ZCTOP5)
-IF(ALLOCATED(ZCAMT5))DEALLOCATE(ZCAMT5)
-IF(ALLOCATED(ZW))DEALLOCATE(ZW)
-IF(ALLOCATED(ZCHAN))DEALLOCATE(ZCHAN)
-IF(ALLOCATED(ZXDUM))DEALLOCATE(ZXDUM)
-IF(ALLOCATED(ZSOLAR))DEALLOCATE(ZSOLAR)
-
+! Load arrays into odb
+CALL aeolus_getamd(ZTF5, &
+  &                ZPRESH5, ZGEOPH5, &
+  &                ZPRESF5, ZGEOPF5, &
+  &                ZUF5,    ZVF5   , &
+  &                ZQF5,    ZCLWF5 , ZCIWF5, ZCCF5, &
+  &                ZRHF5,   ZUV10M5,                &
+  &                ILEN,    KDLEN                   &
+  &                 )
 
 !*         14.2    Say good-bye to ODB
 
 CALL PUTDB('HRETR_AEOLUS', NUPTRA, IRET, INFO, 0,ZINFO,0)
 
 IF (LHOOK) CALL DR_HOOK('HRETR_AEOLUS',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE HRETR_AEOLUS

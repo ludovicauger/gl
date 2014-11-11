@@ -99,8 +99,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fcobs.h"
-#include "stmfun_ifs.h"
+#include "fcobs.func.h"
+#include "stmfun_ifs.func.h"
 #include "openmp_obs.h"
 !*
 
@@ -143,4 +143,7 @@ KPFLAG = IBITS(INT(ROBODY(KP,MDBRDFL)),NCMBPFBP+NCMBFLBP,NCMBFLOC)
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GETSETE',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE GETSETE

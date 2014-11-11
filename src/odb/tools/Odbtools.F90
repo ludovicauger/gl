@@ -31,15 +31,14 @@ INTEGER(KIND=JPIM) :: ipos, iloc
 INTEGER(KIND=JPIM) :: rc, myproc, nproc, pid
 logical :: LL_to_odb, LL_to_ecma, LL_shuffle, LL_finish
 
-INTERFACE
 #include "abortdb.h"
-END INTERFACE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBTOOLS',0,ZHOOK_HANDLE)
 
 !-- The very first thing: initialize parallel- and ODB processing
 
+call mpl_init()
 #ifdef RS6K
 CALL SET_ERR_TRAP
 #endif
@@ -100,6 +99,7 @@ else
 !-- If you ever end up here, something must have gone wrong ...
   CALL abortdb('ODBTOOLS','Unrecognized tool "'//trim(clstr(ipos:))//'"',ipos)
 endif
+call mpl_end()
 IF (LHOOK) CALL DR_HOOK('ODBTOOLS',1,ZHOOK_HANDLE)
 
 CALL MPL_END ()

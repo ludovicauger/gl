@@ -1,1 +1,0 @@
-../ddl/smon_slmoist.sql

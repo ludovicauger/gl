@@ -57,6 +57,7 @@ SUBROUTINE SUEGEM1B
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      K. Yessad (Jul 2011): SLHDP, GSGEOM and CSGEOM now in SUEBIG.
 !      K. Yessad (Dec 2011): renaming into SUEGEM1B; make it the mirror of SUGEM1B.
+!      B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,8 +74,8 @@ USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,&
  & REFLCAPE ,REFLKUO  ,REFLRHC  ,TEQC     ,TEQK     ,TEQH
 USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT  ,LRETCFOU ,LWRTCFOU
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : MY_REGION_EW,MYSETW   ,NPTRLS   ,NONL     ,NPTRFLOFF,MYLATS
-
+USE YOMMP    , ONLY : MY_REGION_EW,NPTRLS   ,NONL     ,NPTRFLOFF,MYLATS
+USE YOMMP0   , ONLY : MYSETW
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

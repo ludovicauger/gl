@@ -36,12 +36,12 @@ SUBROUTINE TRANSDIR_NHCONV(LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM   , ONLY : NFLSUR   ,NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLSUR, NFLEVG
 USE YOMDYNA  , ONLY : LNHX
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMSP    , ONLY : SPSPD    ,SPSVD    ,SPNHX
+USE YOMSP    , ONLY : SPSPD, SPSVD, SPNHX
 
 !------------------------------------------------------------------------------
 

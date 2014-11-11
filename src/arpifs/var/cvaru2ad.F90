@@ -39,10 +39,11 @@ SUBROUTINE CVARU2AD
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG, NSPEC2
-USE YOMJG    , ONLY : JB_STRUCT ! JB_DATA%SPJB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMMP    , ONLY : NSPEC2V, NPSP
 
 !     ------------------------------------------------------------------

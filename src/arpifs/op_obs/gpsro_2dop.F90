@@ -46,16 +46,14 @@
 !     Sean Healy      2004/10/26 : Original
 !     -------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMANCS  , ONLY : rdegrees,RMDI
-USE YOMDIM, ONLY : nflevg
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMANCS  , ONLY : RDEGREES, RMDI
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
-USE YOMLIMB, ONLY : dtheta
-
+USE YOMLIMB  , ONLY : DTHETA
 
 IMPLICIT NONE
 
@@ -204,5 +202,7 @@ DO i = 1, klen
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DOP',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE gpsro_2dop

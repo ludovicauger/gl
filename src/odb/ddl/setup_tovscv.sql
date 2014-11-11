@@ -14,8 +14,9 @@ CREATE VIEW setup_tovscv AS
          instrument_type,
          retrtype,
          areatype,
-// get abnob & mapomm for debugging purposes only
-	     abnob, mapomm,
+// get abnob for debugging purposes only
+	       abnob, 
+         maptovscv,
          skintemper,
          skintemp[1:$NMXUPD]@radiance,
    FROM  index, hdr, sat, radiance

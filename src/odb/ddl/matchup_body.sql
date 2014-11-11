@@ -15,7 +15,8 @@ CREATE VIEW matchup_body AS
          datum_anflag@body UPDATED,
          datum_status@body UPDATED,
          datum_event1@body UPDATED,
-         an_depar@body UPDATED
+         an_depar@body UPDATED,
+         an_sens_obs@body UPDATED,
     FROM timeslot_index, index, hdr, body
    WHERE target > 0
      AND 1 <= procid - $hdr_min + 1 <= $hdr_max

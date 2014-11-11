@@ -23,9 +23,7 @@ INTEGER(KIND=JPIM), intent(in)  :: log_io
 INTEGER(KIND=JPIM), intent(out) :: ret_code
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "print_wtfuncs.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: YYYY, MM, DD, HH, SS, j
 logical is_leap_year

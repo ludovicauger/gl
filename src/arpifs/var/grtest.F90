@@ -62,7 +62,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0    ,ONLY : NCONF
 USE YOMVAR  , ONLY: NSIM4D, NITER4D
-USE YOMVRTL  , ONLY : L801TL
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
@@ -115,7 +114,7 @@ CALL ALLOCATE_CTLVEC(YL_ZGY)
 
 YL_ZY=YD_PX
 WRITE(KOUT,*) '   calling simulator...'
-if( .not. l801tl.AND.nconf/100==8 ) call restart_cnt3
+if(nconf/100==8 ) call restart_cnt3
 CALL SIMUL(4,idum,YL_ZY,ZFY,YL_ZGY,0)
 ZF0=ZFY
 
@@ -146,7 +145,7 @@ TSTLOOP : DO
 
   YL_ZY%data=YD_PX%data+ZA*YL_ZH%data
   WRITE(KOUT,*) '   calling simulator...'
-  if( .not. l801tl.AND.nconf/100==8 ) call restart_cnt3
+  if(nconf/100==8 ) call restart_cnt3
   CALL SIMUL(4,idum,YL_ZY,ZFY,YL_ZGY,ITEST+1)
   ZFA=ZFY
   CALL SCAPR(idum,YL_ZGY,YL_ZH,ZDFA)

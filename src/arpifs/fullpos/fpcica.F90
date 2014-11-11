@@ -121,7 +121,7 @@ REAL(KIND=JPRB), POINTER :: PP(:)
 #include "fpcincape.intfb.h"
 !---------
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !-------------------------------------------------
 ! INITIALIZE TO ZERO.

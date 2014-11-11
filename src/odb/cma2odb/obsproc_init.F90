@@ -3,7 +3,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odbmp, only : ODBMP_myproc
 USE yomdb
-USE YOMCT0B, ONLY : LECMWF
+USE YOMCT0, ONLY : LECMWF
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: io
 logical, parameter :: init_bufr = .TRUE.

@@ -55,11 +55,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "qabitu.h"
-INTERFACE
+#include "qabitu.func.h"
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 
@@ -366,4 +364,7 @@ CALL PUTDB('CAVISO', 0, IRET, INFO, 0, ZINFO, 0)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAVISO',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CAVISO

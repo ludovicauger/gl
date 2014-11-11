@@ -87,17 +87,20 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZFHPSL , ZFHPSN , ZFPLSL , ZFPLSN
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZDIFTQ , ZDIFTS , ZDIFCQ , ZDIFCS 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZCOVPTOT 
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTPROC5, ZQPROC5, ZUPROC5, ZVPROC5
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTPROC , ZQPROC , ZUPROC , ZVPROC
 
 REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC5
 
 REAL (KIND=JPRB) :: ZTSPHY 
 
 REAL (KIND=JPRB), DIMENSION (KLON)      :: ZFACT5, ZFACT25, ZDPH5, ZFACT35
-REAL (KIND=JPRB), DIMENSION (:,:,:), ALLOCATABLE :: ZCEN5, ZTENC5
-REAL (KIND=JPRB), DIMENSION (:),     ALLOCATABLE :: ZSCAV5
+REAL (KIND=JPRB), DIMENSION (1,1,1)  :: ZCEN5, ZTENC5
+REAL (KIND=JPRB), DIMENSION (1,1,1)  :: ZXEN5, ZTENX5
+REAL (KIND=JPRB), DIMENSION (1)      :: ZSCAV5
 
 INTEGER (KIND=JPIM), DIMENSION (KLON) :: IBASC, ITOPC, JTOPC, JBASEC, JBOTSC, JTYPE
-INTEGER (KIND=JPIM) :: ISTEP, ISTART, IIDIA, IFDIA, ITDIA
+INTEGER (KIND=JPIM) :: ISTART, IIDIA, IFDIA, ITDIA
 INTEGER (KIND=JPIM) :: JL, JK, ITRAC
      
 LOGICAL, DIMENSION (KLON) :: LLLAND, LLCUM, LLSC 
@@ -118,7 +121,6 @@ IF (LHOOK) CALL DR_HOOK('PHYS_TL',0,ZHOOK_HANDLE)
 IIDIA  =    1
 IFDIA  = KLON
 ITDIA  =    1
-ISTEP  =    1
 ISTART =    1
 ITOPC  = KLEV
 IBASC  =    1
@@ -177,12 +179,13 @@ CALL SATURTL(IIDIA,IFDIA,KLON,ITDIA,KLEV,PP5, PT5, ZQSAT5, &
                                       &  PP , PT , ZQSAT )
 ITRAC=0
 CALL CUCALLN2TL (IIDIA  , IFDIA  , KLON   , KLEV                     , &
-              &  ISTEP  , LLLAND , LLRAIN1D                          , &
+              &  LLLAND , LLRAIN1D                                   , &
               &  ZTSPHY                                              , &
               &  PT5    , PQ5,     ZU5,     ZV5                      , &
               &  ZW5    , ZDIFTQ5, ZDIFTS5, PPH5                     , &
               &  PP5    , PPH5   , ZGEOM15, ZGEOMH5                  , &
-              &  PTENT5 , PTENQ5 , ZTENU5 , ZTENV5 , ZARPRC5         , &
+              &  ZTPROC5,  PTENT5, ZQPROC5,  PTENQ5                  , &
+              &  ZUPROC5,  ZTENU5, ZVPROC5,  ZTENV5, ZARPRC5         , &
               &  ITOPC  , IBASC  , JTYPE                             , &
               &  JBASEC , JTOPC  , JBOTSC , LLCUM  , LLSC            , &
               &  ZLU5   , ZLUDE5 , ZMFU5  , ZMFD5                    , &
@@ -192,26 +195,45 @@ CALL CUCALLN2TL (IIDIA  , IFDIA  , KLON   , KLEV                     , &
               &  PT     , PQ     , ZU ,     ZV                       , &
               &  ZW     , ZDIFTQ , ZDIFTS , PPH                      , &
               &  PP     , PPH    , ZGEOM1 , ZGEOMH                   , &
-              &  PTENT  , PTENQ  , ZTENU  , ZTENV                    , &
+              &  ZTPROC , PTENT  , ZQPROC , PTENQ                    , &
+              &  ZUPROC , ZTENU  , ZVPROC , ZTENV                    , &
               &  ZLU    , ZLUDE  , ZMFU   , ZMFD                     , &
               &  ZDIFCQ , ZDIFCS , ZFHPCL , ZFHPCN                   , &
               &  ZFPLCL , ZFPLCN , ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN , &
-              &  ZCEN5  , ZTENC5)
+              &  ZXEN5  , ZTENX5)
+PTENT (:,:) = PTENT (:,:) + ZTPROC (:,:)
+PTENQ (:,:) = PTENQ (:,:) + ZQPROC (:,:)
+ZTENU (:,:) = ZTENU (:,:) + ZUPROC (:,:)
+ZTENV (:,:) = ZTENV (:,:) + ZVPROC (:,:)
+PTENT5(:,:) = PTENT5(:,:) + ZTPROC5(:,:)
+PTENQ5(:,:) = PTENQ5(:,:) + ZQPROC5(:,:)
+ZTENU5(:,:) = ZTENU5(:,:) + ZUPROC5(:,:)
+ZTENV5(:,:) = ZTENV5(:,:) + ZVPROC5(:,:)
+
        
 CALL CLOUDSTTL (IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
              &  LLRAIN1D, ZTSPHY                        , &
              &  PPH5   , PP5    , PQ5    , ZQSAT5 , PT5 , &
              &  ZLUDE5 , ZLU5                           , &
-             &  PTENT5 , PTENQ5                         , &
+             &  ZTPROC5, PTENT5 , ZQPROC5, PTENQ5       , &
              &  PDCC5  , PDQI5  , PDQL5                 , &
              &  ZFPLSL5, ZFPLSN5, ZFHPSL5, ZFHPSN5      , &
              &  ZCOVPTOT5                               , &
              &  PPH    , PP     , PQ     , ZQSAT  , PT  , &
              &  ZLUDE  , ZLU                            , &
-             &  PTENT  , PTENQ                          , &
+             &  ZTPROC ,PTENT   , ZQPROC, PTENQ         , &
              &  PDCC   , PDQI   , PDQL                  , &
              &  ZFPLSL , ZFPLSN , ZFHPSL , ZFHPSN       , &
              &  ZCOVPTOT )
+DO JK=1,KLEV
+  DO JL=1,KLON
+    PTENT (JL,JK) = PTENT (JL,JK) + ZTPROC (JL,JK)
+    PTENQ (JL,JK) = PTENQ (JL,JK) + ZQPROC (JL,JK)
+    PTENT5(JL,JK) = PTENT5(JL,JK) + ZTPROC5(JL,JK)
+    PTENQ5(JL,JK) = PTENQ5(JL,JK) + ZQPROC5(JL,JK)
+  ENDDO
+ENDDO
+
 
 DO JL = 1, KLON
 !   DO JK = 1, KLEV + 1

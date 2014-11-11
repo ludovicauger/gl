@@ -43,16 +43,15 @@ SUBROUTINE SUPHY1(KULOUT)
 !      Modified by E. Bazile   : 04-02-24 Introduce NCHSP.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jan 2010): remove useless variables.
-!        A. Alias (Oct 2010): Introduction of LALBMERCLIM
+!      A. Alias (Oct 2010): Introduction of LALBMERCLIM
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RCS
-USE SURFACE_FIELDS_MIX   , ONLY : YSD_VVD, YSP_SBD
-USE YOMCT0B  , ONLY : LECMWF
+USE SURFACE_FIELDS_MIX , ONLY : YSD_VVD, YSP_SBD
+USE YOMCT0   , ONLY : LECMWF
 USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RCTVEG   ,&
  & RGL      ,SODELX   ,GCZ0H    ,ALBGLA   ,ALBMAX   ,&
  & ALBMER   ,ALBMED   ,ALBMIN   ,ALCRIN   ,ALRCN1   ,ALRCN2   ,&
@@ -97,8 +96,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "namphy1.h"
-#include "namvdoz.h"
+#include "namphy1.nam.h"
+#include "namvdoz.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHY1',0,ZHOOK_HANDLE)

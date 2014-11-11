@@ -70,11 +70,12 @@ SUBROUTINE LATTEX_TNT(KST,KPROF,KXLAG,PESGP,PESGM,PXT9,PMOY1X,PXSI9,&
 !     F. Vana   22-Feb-2011 : optin N[X]LAG=4
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM    ,ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
-USE YOMDYN    ,ONLY : NSPLTHOI
-USE YOMLDDH   ,ONLY : LRSIDDH
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG, NFLSA, NFLEN
+USE YOMDYN   , ONLY : NSPLTHOI
+USE YOMLDDH  , ONLY : LRSIDDH
 
 !     ------------------------------------------------------------------
 

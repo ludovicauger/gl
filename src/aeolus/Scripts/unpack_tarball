@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 # Note: non-gnu versions of tar often have problems unpacking tar files
 # created by gnutar (the only one available on many linux machines, 
@@ -24,6 +24,7 @@
 # 15-Jan-2010 J. de Kloe  made ECMWF cases more generic
 # 29-Jan-2010 J. de Kloe  moved selection of the tar executable to be used
 #                         to the Set_Systemsettings script
+# 20-May-2011 J. de Kloe  add an explicit 'exit 0' in case of success
 
 if (-e "$1") then
   echo "unpacking tarzipped archive: $1"
@@ -80,5 +81,5 @@ echo "removing temporary copy of tar file"
 \rm temp.tar
 
 echo "file was successfully unpacked"
-
+exit 0
 # done

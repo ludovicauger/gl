@@ -69,24 +69,23 @@ SUBROUTINE SUREO3
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Dethof      06-Aug-2004 Introduce reo thinning
-!        R. Dragani    20 Feb 2009 Fill a SATREO3GRP_TABLE (defined in yomtvrad.F90)  
+!        R. Dragani    20 Feb 2009 Fill a SATREO3GRP_TABLE (defined in yomsats.F90)  
 !        A. Inness     19-Aug-2009 Add varno to SATREO3GRP_TABLE
 !---------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE yom_reo3_bcor, ONLY : reo3_bc_info,o3bc_info,ch4bc_info,nbc_info, &
-&  nch4bc_info, jpmax_nam_len, jpmax_npreds
-USE yom_reo3_thin, ONLY : reo3_thin_info,o3thin_info,n_reo3_thin_info
-USE YOMTVRAD , ONLY : SATGRP_TABLE, SATREO3GRP_TABLE, NSATREO3GRP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOM_REO3_BCOR, ONLY : REO3_BC_INFO, O3BC_INFO, CH4BC_INFO, NBC_INFO, &
+&  NCH4BC_INFO, JPMAX_NAM_LEN, JPMAX_NPREDS
+USE YOM_REO3_THIN, ONLY : REO3_THIN_INFO, O3THIN_INFO, N_REO3_THIN_INFO
+USE YOMSATS  , ONLY : SATGRP_TABLE, SATREO3GRP_TABLE, NSATREO3GRP
 USE YOMCOCTP , ONLY : NSTRESAT
-USE yomlun   , ONLY : nulout
-USE yomana   , ONLY : nandat
-USE YOMVAR   , ONLY : lreo3_bcor, lch4_bcor
+USE YOMLUN   , ONLY : NULOUT
+USE YOMANA   , ONLY : NANDAT
+USE YOMVAR   , ONLY : LREO3_BCOR, LCH4_BCOR
 USE YOMOBS   , ONLY : LREO3THIN_NO_SQ
 USE GRG_PHOTOLYSIS_MIX , ONLY : FINT
-USE YOM_YGFL, ONLY : NGRG, NGHG
+USE YOM_YGFL , ONLY : NGRG, NGHG
 USE YOMDB
 
 IMPLICIT NONE
@@ -143,10 +142,8 @@ NAMELIST  /reo3_thin_in/  isensor,ivarno,zmind,zfind
 NAMELIST  /ch4_bcor_in/  isat_id,isensor,ivarno,ipreds,clpred_names, &
  & zpred_min,zpred_max,clbcor_inst  
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 
@@ -643,5 +640,7 @@ ENDDO
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE SUREO3

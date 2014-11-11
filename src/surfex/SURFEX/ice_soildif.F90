@@ -2,7 +2,7 @@
       SUBROUTINE ICE_SOILDIF(PTSTEP, PTAUICE, PKSFC_IVEG, PLEGI,                 &
                             PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ,              &
                             PTG, PWGI, PWG, KWG_LAYER,                           &
-                            PDELTAT, PDZG, PWGI_EXCESS                           )  
+                            PDZG, PWGI_EXCESS                                    )  
 !     ##########################################################################
 !
 !!****  *ICE_SOILDIF*  
@@ -54,8 +54,14 @@
 !                              (avoids rare but possible oscillatory behavior)
 !                              Also, add minimum (numerical) melt/freeze efficieny to prevent
 !                              prolonged periods of small ice amounts approaching zero.
-!      Modified    05/2010     Decharme
-!                              Possibility to use Brook and Corey or Van Genuchten
+!
+!!      Modified    01/06/11   Boone
+!                              Use apparent heat capacity linearization for freezing
+!                              (when temperature depenence on ice change is direct)
+!                              Do away with efficiency coefficients as they acted to provide
+!                              numerical stability: not needed as apparent heat capacity increases
+!                              the effective heat capacity thus increasing stability.
+!                              NOTE: for now considers Brooks & Corey type water retention.
 !
 !      Modified    08/2011     Decharme
 !                              Optimization
@@ -64,7 +70,7 @@
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_CSTS,     ONLY : XLMTT, XTT, XG, XCI, XRHOLI, XRHOLW, XLSTT 
+USE MODD_CSTS,     ONLY : XLMTT, XTT, XG, XCI, XRHOLI, XRHOLW
 USE MODD_ISBA_PAR, ONLY : XWGMIN
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -80,14 +86,11 @@ REAL, DIMENSION(:), INTENT(IN)      :: PTAUICE, PKSFC_IVEG, PLEGI
 !                                      PKSFC_IVEG = effect of surface layer insolation on phase changes
 !                                                    Giard and Bazile (2000): non-dimensional
 !                                      PTAUICE    = soil phase change characteristic time scale (s)
-!                                      PLEGI      = ice sublimation
+!                                      PLEGI      = ice sublimation (m s-1)
 !
-REAL, DIMENSION(:,:), INTENT(IN)    :: PSOILHCAPZ, PWSATZ, PDELTAT
+REAL, DIMENSION(:,:), INTENT(IN)    :: PSOILHCAPZ, PWSATZ
 !                                      PSOILHCAPZ = soil heat capacity [J/(m3 K)]
 !                                      PWSATZ     = soil porosity (m3/m3)
-!                                      PDELTAT    = change in temperature over the time
-!                                                   step before adjustment owing to phase 
-!                                                   changes (K)
 !
 REAL, DIMENSION(:,:), INTENT(IN)    :: PDZG
 !                                      PDZG   = Layer thickness (DIF option)
@@ -171,6 +174,7 @@ DO JL=1,INL
 !
 !     Calculate maximum temperature for ice based on Gibbs free energy: first
 !     compute soil water potential using Brook and Corey (1966) model:
+!     psi=mpotsat*(w/wsat)**(-bcoef)
 !
       ZWORK = PWG(JJ,JL)/PWSATZ(JJ,JL)
       ZLOG  = PBCOEFZ(JJ,JL)*LOG(ZWORK)
@@ -194,7 +198,7 @@ DO JL=1,INL
       ENDIF
 !
 !     *Melt* ice if energy and ice available:
-      ZPHASEM  = (PTSTEP/PTAUICE(JJ))*MIN(ZK(JJ,JL)*XCI*XRHOLI*MAX(0.,ZDELTAT),ZWGIM*XLMTT*XRHOLW)
+      ZPHASEM  = (PTSTEP/PTAUICE(JJ))*MIN(ZK(JJ,JL)*XCI*XRHOLI*MAX(0.0,ZDELTAT),ZWGIM*XLMTT*XRHOLW)
 !
 !     *Freeze* liquid water if energy and water available:
       ZPHASEF  = (PTSTEP/PTAUICE(JJ))*MIN(ZK(JJ,JL)*XCI*XRHOLI*MAX(0.0,-ZDELTAT),MAX(0.0,ZWGM-ZWGMAX)*XLMTT*XRHOLW)
@@ -216,7 +220,7 @@ ENDDO
 ! 3. Adjust surface soil ice content for sublimation
 !    -----------------------------------------------
 !
-PWGI(:,1) = PWGI(:,1) - PLEGI(:)*PTSTEP/(XLSTT*XRHOLW*PDZG(:,1))
+PWGI(:,1) = PWGI(:,1) - PLEGI(:)*PTSTEP/PDZG(:,1)
 !
 ! The remaining code in this block are merely constraints to ensure a highly
 ! accurate water budget: most of the time this code will not have any

@@ -12,7 +12,8 @@
 # J. de Kloe  29-Sep-2008 activate build of all executables again   #
 # J. de Kloe  23-Oct-2008 added some missing dependencies           #
 # J. de Kloe  13-Jan-2010 remove unneeded dependency on Thinlayer   #
-#                                                                   #
+# J. de Kloe  19 Jul-2011 change XML_LIBS_DIR/XML_LIBS into         #
+#                         LIBS_DIR/LIBS                             #
 #-------------------------------------------------------------------#
 
 # targets: all again clean datafiles
@@ -38,6 +39,10 @@ include ../KVT_module/Objects.txt
 
 # include a little file defining which RBC_FileHandling objects to use
 include ../RBC_FileHandling/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
 
 # include the dependency to the support modules in the compiler options
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
@@ -122,31 +127,31 @@ all: $(EXECUTABLE1).x $(EXECUTABLE2).x $(EXECUTABLE3).x \
 $(EXECUTABLE1).x: $(EXECUTABLE1).o $(OBJECTS1) $(DATAFILE1)
 	@echo linking the 1st program, link = $(LINK)
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1).x \
-                $(EXECUTABLE1).o $(OBJECTS1) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE1).o $(OBJECTS1) $(LIBS_DIR) $(LIBS)
 
 # link the second executable
 $(EXECUTABLE2).x: $(EXECUTABLE2).o $(OBJECTS2)
 	@echo linking the 2nd program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2).x \
-                $(EXECUTABLE2).o $(OBJECTS2) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE2).o $(OBJECTS2) $(LIBS_DIR) $(LIBS)
 
 # link the third executable
 $(EXECUTABLE3).x: $(EXECUTABLE3).o $(OBJECTS3)
 	@echo linking the 3rd program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3).x \
-                $(EXECUTABLE3).o $(OBJECTS3) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE3).o $(OBJECTS3) $(LIBS_DIR) $(LIBS)
 
 # link the fourth executable
 $(EXECUTABLE4).x: $(EXECUTABLE4).o $(OBJECTS4)
 	@echo linking the 4th program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE4).x \
-                $(EXECUTABLE4).o $(OBJECTS4) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE4).o $(OBJECTS4) $(LIBS_DIR) $(LIBS)
 
 # link the fifth executable
 $(EXECUTABLE5): $(EXECUTABLE5).o $(OBJECTS5)
 	@echo linking the 5th program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE5) \
-                $(EXECUTABLE5).o $(OBJECTS5) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE5).o $(OBJECTS5) $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
@@ -203,9 +208,9 @@ $(DATAFILE2): $(DATAFILE2).gz
 	gunzip tempfile2.gz
 	\mv tempfile2 $(DATAFILE2)
 $(DATAFILE1).gz:
-	cd ..; ./install_binary_datapack
+	cd ..; ./Scripts/install_binary_datapack.sc
 $(DATAFILE2).gz:
-	cd ..; ./install_binary_datapack
+	cd ..; ./Scripts/install_binary_datapack.sc
 #
 # Now the versions based on the Gauss model
 #
@@ -218,14 +223,14 @@ $(DATAFILE2GAUSS): $(DATAFILE2GAUSS).gz
 	gunzip tempfile2gauss.gz
 	\mv tempfile2gauss $(DATAFILE2GAUSS)
 $(DATAFILE1GAUSS).gz:
-	cd ..; ./install_binary_datapack
+	cd ..; ./Scripts/install_binary_datapack.sc
 $(DATAFILE2GAUSS).gz:
-	cd ..; ./install_binary_datapack
+	cd ..; ./Scripts/install_binary_datapack.sc
 #--------------------------------------------------------------------
 # generate the Makeoptions include file, in case it is not yet present
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; ./Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

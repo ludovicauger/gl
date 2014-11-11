@@ -13,8 +13,7 @@ CREATE VIEW obsort_auxiliary AS
   SELECT target, seqno, "*@auxiliary"
     FROM index, hdr, sat, auxiliary, body
    WHERE (   ($all = 1)
-	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
-	  OR ($all = 2) )
+	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1) )
      AND  paral($pe, target)
      AND  auxiliary.len > 0
      AND  auxiliary.len == body.len

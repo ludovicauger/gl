@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 # a script to recompile only the changed routines of the BUFR
 # library, without untarring a fresh copy of the package 

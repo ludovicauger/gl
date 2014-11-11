@@ -60,7 +60,7 @@ USE YOMCST    , ONLY: RTT
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
 REAL(KIND=JPRB),INTENT(IN)  :: pso4g(klon ,klev), ptp1(klon ,klev), prelhum(klon ,klev)       
-	       
+      
 REAL(KIND=JPRB),INTENT(OUT) :: pbnrate(klon ,klev), palpha(klon ,klev), pbeta(klon ,klev)
 
 INTEGER(KIND=JPIM) :: jl,          jk

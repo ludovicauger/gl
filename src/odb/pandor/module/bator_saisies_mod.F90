@@ -45,7 +45,7 @@ SUBROUTINE bator_saisieloco
 !        F. Guillaume  06-Dec-2010 Subcenter added for atovs
 !-------------------------------------------------------------
 
-#include "bator_fonction.h"
+#include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, itypspe, idivers
   REAL(KIND=JPRB)    :: ZHOOK_HANDLE
@@ -123,7 +123,7 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
 !  arguments
 !-------------------------------------------------------------
 
-#include "bator_fonction.h"
+#include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM),DIMENSION(INBPOOL,JPNOTP,6), INTENT(OUT) :: KTNBDATA
   INTEGER(KIND=JPIM),DIMENSION(JPXSATS,2)                     :: itnbsat
@@ -451,6 +451,8 @@ SUBROUTINE bator_saisielndiapw(klndiap,kw,klndiapw)
 
   IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNDIAPW',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE bator_saisielndiapw
 
 !=====================================================================
@@ -630,6 +632,8 @@ SUBROUTINE bator_saisielnlocw(ktlnloc,kvnm,kobs,vppp,klnlocw)
 
 801  format(/,' Warning : double action sur LISTE_LOC : varno ',i3,' ligne ',i3,/)
 802  format(/,' Warning : Incoherence sur LISTE_LOC : ',i3,/)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE bator_saisielnlocw
 

@@ -15,11 +15,16 @@
       J. de Kloe  26-Jan-2010 adapted to recent AuxPar modifications
       J. de Kloe  24-Mar-2010 adapted to recent AuxPar modifications
       J. de Kloe  20-Jul-2010 adapted to recent AuxPar modifications
+      J. de Kloe  25-May-2011 change name of datatype to FAdoxy_degrees
+                              to clearly distinguish it from FAdoxy_deg
+                              which is used in the L2B_SPH
+      J. de Kloe  23-Sep-2011 added BRC_Grouping_Params
+      J. de Kloe  28-Nov-2012 Increase xmlns and ref_doc to 02.00
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:l2bauxpar="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50"
-           targetNamespace="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50"
+           xmlns:l2bauxpar="http://www.esa.int/schemas/ae/AUX_PAR_2B_02.00"
+           targetNamespace="http://www.esa.int/schemas/ae/AUX_PAR_2B_02.00"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->
@@ -140,11 +145,11 @@
     <xs:sequence>
       <xs:element name="File_Type"                                   type="l2bauxpar:String"   />
       <xs:element name="Sph_Descriptor"                              type="l2bauxpar:String"   />
-      <xs:element name="Warmup_Pulse_Min_Height"                     type="l2bauxpar:FAdoxy_m" />
       <xs:element name="Rangebin_Mismatch_Tolerance"                 type="l2bauxpar:FAdoxy_m" />
       <xs:element name="Line_of_Sight_Wind_Flag"                     type="l2bauxpar:Boolean"  />
       <xs:element name="N_Obs_Mie_Max"                               type="l2bauxpar:IntAuc"   />
       <xs:element name="N_Obs_Rayleigh_Max"                          type="l2bauxpar:IntAuc"   />
+      <xs:element ref="l2bauxpar:BRC_Grouping_Params"/>
       <xs:element ref="l2bauxpar:Classification_Params"/>
       <xs:element ref="l2bauxpar:Optical_Properties_Params"/>
       <xs:element ref="l2bauxpar:Error_Quantifier_Params"/>
@@ -157,6 +162,28 @@
     </xs:sequence>
   </xs:complexType>
 </xs:element> <!-- WVM_Params -->
+
+<xs:element name="BRC_Grouping_Params">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="Grouping_Method"                               type="l2bauxpar:Grouping_type" />
+      <xs:element name="Max_Vertical_Rangebin_Misalignment_Mie"        type="l2bauxpar:FAdoxy_m"  />  
+      <xs:element name="Max_Vertical_Rangebin_Misalignment_Rayleigh"   type="l2bauxpar:FAdoxy_m"  />  
+      <xs:element name="Max_Horizontal_Accumulation_Length_Mie"        type="l2bauxpar:FAdoxy_km" />  
+      <xs:element name="Max_Horizontal_Accumulation_Length_Rayleigh"   type="l2bauxpar:FAdoxy_km" />  
+      <xs:element name="Max_Allowed_Gap_Between_Mie_Measurements"      type="l2bauxpar:FAdoxy_km" />  
+      <xs:element name="Max_Allowed_Gap_Between_Rayleigh_Measurements" type="l2bauxpar:FAdoxy_km" />  
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+<xs:simpleType name="Grouping_type">
+  <xs:restriction base="xs:string">
+    <xs:pattern value="classic|advanced"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
 
 <xs:element name="Classification_Params">
   <xs:complexType>
@@ -443,20 +470,20 @@
 <xs:element name="L1B_Geolocation_Screening_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Latitude_Min"              type="l2bauxpar:FAdoxy_deg"/>
-      <xs:element name="Latitude_Max"              type="l2bauxpar:FAdoxy_deg"/>
-      <xs:element name="Longitude_Min"             type="l2bauxpar:FAdoxy_deg"/>
-      <xs:element name="Longitude_Max"             type="l2bauxpar:FAdoxy_deg"/>
+      <xs:element name="Latitude_Min"              type="l2bauxpar:FAdoxy_degrees"/>
+      <xs:element name="Latitude_Max"              type="l2bauxpar:FAdoxy_degrees"/>
+      <xs:element name="Longitude_Min"             type="l2bauxpar:FAdoxy_degrees"/>
+      <xs:element name="Longitude_Max"             type="l2bauxpar:FAdoxy_degrees"/>
       <xs:element name="Altitude_Min"              type="l2bauxpar:FAdoxy_km"/>
       <xs:element name="Altitude_Max"              type="l2bauxpar:FAdoxy_km"/>
       <xs:element name="Altitude_DEM_Min"          type="l2bauxpar:FAdoxy_km"/>
       <xs:element name="Altitude_DEM_Max"          type="l2bauxpar:FAdoxy_km"/>
       <xs:element name="Geoid_Separation_Min"      type="l2bauxpar:FAdoxy_km"/>
       <xs:element name="Geoid_Separation_Max"      type="l2bauxpar:FAdoxy_km"/>
-      <xs:element name="Topocentric_Elevation_Min" type="l2bauxpar:FAdoxy_deg"/>
-      <xs:element name="Topocentric_Elevation_Max" type="l2bauxpar:FAdoxy_deg"/>
-      <xs:element name="Topocentric_Azimuth_Min"   type="l2bauxpar:FAdoxy_deg"/>
-      <xs:element name="Topocentric_Azimuth_Max"   type="l2bauxpar:FAdoxy_deg"/>
+      <xs:element name="Topocentric_Elevation_Min" type="l2bauxpar:FAdoxy_degrees"/>
+      <xs:element name="Topocentric_Elevation_Max" type="l2bauxpar:FAdoxy_degrees"/>
+      <xs:element name="Topocentric_Azimuth_Min"   type="l2bauxpar:FAdoxy_degrees"/>
+      <xs:element name="Topocentric_Azimuth_Max"   type="l2bauxpar:FAdoxy_degrees"/>
       <xs:element name="AOCS_LOS_Velocity_Min"     type="l2bauxpar:FAdoxy_m_s"/>
       <xs:element name="AOCS_LOS_Velocity_Max"     type="l2bauxpar:FAdoxy_m_s"/>
     </xs:sequence>

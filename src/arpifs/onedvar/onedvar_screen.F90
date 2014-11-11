@@ -70,8 +70,8 @@ use yomhook      , only: lhook, dr_hook
 use yomancs      , only: rmdi 
 
 !* IFS
-use yomdim       , only: nflevg  
-use yomgem       , only: yrvab
+use yomdimv      , only: nflevg  
+use yomvert      , only: yrvab
 use yomcst       , only: rg, rpi
       
 use paronedvar, only: npred_bias, rt_min, rt_max, rq_min, rq_max

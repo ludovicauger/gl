@@ -1,4 +1,4 @@
-SUBROUTINE WRPVLFP(CDCONF)
+SUBROUTINE WRPVLFP
 
 !**** *WRPVLFP*  - WRITES OUT THE POTENTIAL VORTICITY LEVEL 
 !                  POST-PROCESSED FIELDS IN GRIB
@@ -12,7 +12,7 @@ SUBROUTINE WRPVLFP(CDCONF)
 !     ----------
 !        *CALL* *WRPVLFP(...)
 
-!        EXPLICIT ARGUMENTS :     CDCONF - CONFIGURATION OF CALL
+!        EXPLICIT ARGUMENTS :     
 !        --------------------
 
 !        IMPLICIT ARGUMENTS :      THE SPECTRAL ARRAY.
@@ -43,33 +43,35 @@ SUBROUTINE WRPVLFP(CDCONF)
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib: 29-Feb-2012 simplified interface to norms computation
+!      R. El Khatib: 19-Jul-2012 LFIT* => NFIT*
+!      R. El Khatib: 10-Aug-2012 prepare for Fullpos-2
+!      R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY :   LSPLITOUT,MYPROC   ,MYSETV   
+USE YOMMP0   , ONLY : LSPLITOUT,MYPROC   ,MYSETV   
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY :         &
- & LFDBOP  
-USE YOMDIM   , ONLY : NPROMA   ,NSPEC2   
-USE YOMGRB   , ONLY :          NGRBZ    ,NGRBSP   ,NGRBMSL  ,&
- & NGRBLNSP   
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMAUXB  , ONLY : GAUXBUF
+USE YOMCT0   , ONLY : LFDBOP    ,NFPOS   ,LFPART2 
+USE YOM_GRIB_CODES , ONLY : NGRBZ    ,NGRBSP   ,NGRBMSL  ,NGRBLNSP   
 USE YOMAFN   , ONLY : TFP_DYNDS
-USE YOMFPC   , ONLY : CFPFMT   ,MFP3DFV  ,&
- & NFP3DFV  ,NFP2DF   ,LFITV  
-USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPG  ,NFPRGPLX
+USE YOMFPC   , ONLY : MFP3DFV  ,NFP3DFV  ,NFP2DF   ,NFITV  
+USE YOMFPG   , ONLY : NFPRGPL
 USE YOMDFPB  , ONLY : HFPBUF
 USE YOMFP4L  , ONLY : NFLDFPL  ,NDYNFPL  ,NFPSPBL  ,NFPSPBG  ,LFPSRFL  ,&
  & LFPSSRFG ,NFPSFLDG ,NFPSSETG ,NFPSLOCG ,RFPSLEVG ,RLEVFPL  
 USE YOMFPSP  , ONLY : SPBFP
 USE YOMFPSC2 , ONLY : NFPROMA
+USE YOMFPTRANS,ONLY : NFPRESOL
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 CHARACTER (LEN = 1) ::  CLMODE, CLP
@@ -82,58 +84,45 @@ INTEGER(KIND=JPIM),ALLOCATABLE  :: ISKIPU(:)
 INTEGER(KIND=JPIM),ALLOCATABLE  :: IGRIBIOSH(:,:),IGRIBIOGG(:,:)
 
 INTEGER(KIND=JPIM) :: IBSET, IEND, IFIELDST, IFLD, IGRIBCD, II, IJUMP, ILEVEL, ILOCLV, &
- & IGGMAX, IMAXDYFLD, IMAXPTS, ISKIP, ISPEC2, IST, IFF, J, JF,      &
+ & IGGMAX, IMAXDYFLD, IMAXPTS, JKGLO, ISPEC2, IST, IFF, J, JF,      &
  & JFLD, JNM, IF  
 
-LOGICAL :: LLDYN, LLSURF, LLUPPER
+LOGICAL :: LLSURF, LLUPPER
 
 REAL(KIND=JPRB) :: ZMEAN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "specnorm.h"
-END INTERFACE
+!     ------------------------------------------------------------------
 
+#include "trans_inq.h"
+
+#include "fpspnorm.intfb.h"
 #include "prepfdb.intfb.h"
 #include "wroutgpgb.intfb.h"
 #include "wroutspgb.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRPVLFP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    PREPARATIONS.
 !              --------------
 
-IF (LHOOK) CALL DR_HOOK('WRPVLFP',0,ZHOOK_HANDLE)
 CLMODE = 'w'
 
-IF (CDCONF == 'E') THEN
-  CLP='P'
-ELSEIF (CDCONF == 'U') THEN
-  CLP='H'
-ELSEIF (CDCONF == 'Y') THEN
-  CLP='V'
-ELSEIF (CDCONF == 'M') THEN
-  CLP='T'
-ELSEIF (CDCONF == 'Z') THEN
-  CLP='S'
-ENDIF
-
-ISPEC2  = NSPEC2
+CLP='V'
 
 !     *  COMPUTE FIELD POINTERS
 
-LLDYN=CDCONF == 'E'.OR.CDCONF == 'U'.OR.CDCONF == 'Y'.OR.&
- & CDCONF == 'M'.OR.CDCONF == 'Z'  
-
 IMAXDYFLD = NDYNFPL
 
-IF (LLDYN.AND.(NFP3DFV+NFP2DF) > 0) THEN
+IF (NFP3DFV+NFP2DF > 0) THEN
   ALLOCATE(IFLDPTU(IMAXDYFLD))
   ALLOCATE(IGRIBU(IMAXDYFLD))
   ALLOCATE(ILEVELU(IMAXDYFLD))
   ALLOCATE(ISENDU(IMAXDYFLD))
   ALLOCATE(ISKIPU(IMAXDYFLD))
-  IF( LFITV ) THEN
+  IF( NFITV>0 ) THEN
     ALLOCATE(IGRIBIOSH(4,NFPSPBG+1))
   ENDIF
 ENDIF
@@ -152,7 +141,7 @@ ENDIF
 !*       2.1   EXTRACT AND COPY SPECTRAL FIELDS
 !              --------------------------------
 
-IF (NFPSPBG > 0.AND.LFITV.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
+IF (NFPSPBG > 0.AND.(NFITV>0).AND.(NFPOS==2 .OR. LFPART2)) THEN
 
 ! Initialise igribiosh data structure
 !   1 - grib code
@@ -166,6 +155,7 @@ IF (NFPSPBG > 0.AND.LFITV.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
     IGRIBIOSH(3,J)=NFPSSETG(J)
     IGRIBIOSH(4,J)=NFPSLOCG(J)
   ENDDO
+  CALL TRANS_INQ(KRESOL=NFPRESOL(1),KSPEC2=ISPEC2)
   ALLOCATE(ZPTRFLD(ISPEC2,NFPSPBL))
   IFF=0
   DO JF=1,NFPSPBG
@@ -181,7 +171,7 @@ IF (NFPSPBG > 0.AND.LFITV.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
 
 ! Compute and write out spectral norms
   WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')
-  CALL SPECNORM(PSPEC=SPBFP,KVSET=NFPSSETG,KMASTER=1,PNORM=ZSD)
+  CALL FPSPNORM(KRESOL=NFPRESOL(1),PSPEC=SPBFP,KVSET=NFPSSETG,KMASTER=1,PNORM=ZSD)
   IF (MYPROC == 1) THEN
     DO JF=1,NFPSPBG
       IGRIBCD = IGRIBIOSH(1,JF)
@@ -189,8 +179,8 @@ IF (NFPSPBG > 0.AND.LFITV.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
       IBSET  = IGRIBIOSH(3,JF)
       ILOCLV = IGRIBIOSH(4,JF)
       ZMEAN=ZSD(JF)
-      LLSURF=LLDYN.AND.LFPSSRFG(JF)
-      LLUPPER=LLDYN.AND..NOT.LLSURF
+      LLSURF=LFPSSRFG(JF)
+      LLUPPER=.NOT.LLSURF
       IF (LLUPPER) THEN
         WRITE(NULOUT,FMT='(1X, A1,I5.5,I3.3,'' : '',E21.15)') CLP,ILEVEL,&
          & IGRIBCD,ZMEAN  
@@ -202,7 +192,7 @@ IF (NFPSPBG > 0.AND.LFITV.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
 
 !  Gather global fields and write out
 
-  CALL WROUTSPGB(ZPTRFLD,NFPSPBG,IGRIBIOSH,'v')
+  CALL WROUTSPGB(ZPTRFLD,NFPSPBG,IGRIBIOSH,'v',KRESOL=NFPRESOL(1))
   DEALLOCATE(ZPTRFLD)
 
 ENDIF
@@ -218,7 +208,7 @@ ELSE
   CLMODE = 'a'
 ENDIF
 
-IF (LLDYN.AND.(NFP3DFV+NFP2DF) > 0) THEN
+IF (NFP3DFV+NFP2DF > 0) THEN
 
 !*       3.1   COPY FROM NPROMA FORMAT TO FIELD FORMAT
 
@@ -257,13 +247,9 @@ IF (LLDYN.AND.(NFP3DFV+NFP2DF) > 0) THEN
 
   IFIELDST = NDYNFPL
 
-  IF( CFPFMT == 'GAUSS' ) THEN
+! (cfpfmt /= gauss) => (cfpfmt == model) => (lfposbuf=F) => (ngptot,nproma)=(nfprgpl,nfproma).REK.
     IJUMP    = MIN(NFPRGPL,NFPROMA)
     IMAXPTS  = NFPRGPL
-  ELSE
-    IJUMP    = MIN(NGPTOT,NPROMA)
-    IMAXPTS  = NGPTOT
-  ENDIF
 
 ! Loop over all fields
 
@@ -280,19 +266,13 @@ IF (LLDYN.AND.(NFP3DFV+NFP2DF) > 0) THEN
       IGRIBIOGG(1,IFF) = IGRIBCD
       IGRIBIOGG(2,IFF) = ILEVEL
      
-      II=0
-      DO IST=1,IMAXPTS,IJUMP
-        IEND  = MIN(IST+IJUMP-1,IMAXPTS)
-        ISKIP = IEND-IST+1
+      DO JKGLO=1,NFPRGPL,NFPROMA
+        II=(JKGLO-1)/NFPROMA+1
+        IST=1
+        IEND=MIN(NFPROMA,NFPRGPL-JKGLO+1)
         DO J=IST,IEND
-          IF( CFPFMT == 'GAUSS' ) THEN
-            ZREAL(J,IFF) = HFPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
-          ELSE
-!mf This needs changing. Gridpoint buffers should be accessed using SC2RDG.
-            ZREAL(J,IFF) = GAUXBUF%GPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
-          ENDIF
+          ZREAL(J+JKGLO-1,JF) = HFPBUF(J,IFLDPTU(JF),II)
         ENDDO
-        II = II+IMAXDYFLD
       ENDDO
     ENDIF
   ENDDO
@@ -301,7 +281,7 @@ IF (LLDYN.AND.(NFP3DFV+NFP2DF) > 0) THEN
 
 !  Gather global fields and write out
   IF(IGGMAX > 0) THEN
-    CALL WROUTGPGB(ZREAL,NFPRGPL,NFPRGPG,NFPRGPLX,IGGMAX,IGRIBIOGG,'v',CLMODE)
+    CALL WROUTGPGB(ZREAL,NFPRGPL,IGGMAX,IGRIBIOGG,'v',CLMODE)
   ENDIF
   DEALLOCATE(ZREAL)
   DEALLOCATE(IGRIBIOGG)
@@ -310,20 +290,20 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LLDYN.AND.(NFP3DFV+NFP2DF) > 0) THEN
+IF (NFP3DFV+NFP2DF > 0) THEN
   DEALLOCATE(IFLDPTU)
   DEALLOCATE(IGRIBU)
   DEALLOCATE(ILEVELU)
   DEALLOCATE(ISENDU)
   DEALLOCATE(ISKIPU)
-  IF( LFITV ) THEN
+  IF( NFITV>0 ) THEN
     DEALLOCATE(IGRIBIOSH)
   ENDIF
-  IF (ALLOCATED(SPBFP)) DEALLOCATE(SPBFP)
 ENDIF
 
 CALL GRSVCK(1)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRPVLFP',1,ZHOOK_HANDLE)
 END SUBROUTINE WRPVLFP
 

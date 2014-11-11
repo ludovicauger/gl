@@ -91,10 +91,10 @@ SUBROUTINE CP_FORCING( &
 !        2012-10-15, E. Bazile: Bug correction (found by R. Roehrig) Qv tendency.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
- 
-USE YOMDIM   , ONLY : NFLEVG ,NPROMA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOM_YGFL , ONLY : NGFL_FORC
 USE YOMRIP   , ONLY : RSTATI
 USE YOMPHY2  , ONLY : TSPHY

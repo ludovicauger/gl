@@ -1,7 +1,7 @@
 MODULE TYPE_GFLFLDS
 
 USE PARKIND1  ,ONLY : JPIM
-USE YOM_YGFL  ,ONLY : JPGRG,JPAERO,JPGHG,JPNOGW,JPUVP,JPAEROUT,JPERA40, &
+USE YOM_YGFL  ,ONLY : JPGRG,JPAERO,JPGHG,JPCHEM,JPNOGW,JPUVP,JPAEROUT,JPERA40, &
  & JPGFL,JPNAMED_GFL,JPFORC,JPEZDIAG,JPTRAC,JPSLDIA,JPCH4S
 
 IMPLICIT NONE
@@ -15,7 +15,7 @@ SAVE
 ! Modifications:
 
 ! ky: to be moved later in YOM_YGFL
-INTEGER(KIND=JPIM),PARAMETER :: JPEXT=JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPFORC- &
+INTEGER(KIND=JPIM),PARAMETER :: JPEXT=JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPCHEM-JPFORC- &
  & JPEZDIAG-JPAERO-JPTRAC-JPERA40-JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP
 
 TYPE TYPE_IGFLFLD
@@ -46,6 +46,10 @@ INTEGER(KIND=JPIM) :: IUAL      ! updraught mesh fraction (for ALARO physics)
 INTEGER(KIND=JPIM) :: IUOM      ! updraught vertical velocity (for ALARO physics)
 INTEGER(KIND=JPIM) :: IUEN      ! pseudo-historic entrainment (for ALARO physics)
 INTEGER(KIND=JPIM) :: IUNEBH    ! pseudo-historic convective cloudiness (for ALARO physics)
+INTEGER(KIND=JPIM) :: ITTE      ! total turbulent energy
+INTEGER(KIND=JPIM) :: IMXL      ! prognostic mixing lentgh
+INTEGER(KIND=JPIM) :: ISCC2     ! deficit to saturation^2 for Tompkins scheme
+INTEGER(KIND=JPIM) :: IGCCA     ! skewness for Tompkins scheme
 INTEGER(KIND=JPIM) :: IRKTH     ! Rasch-Kristjansson enthalpy tendency.
 INTEGER(KIND=JPIM) :: IRKTQV    ! Rasch-Kristjansson water vapour tendency.
 INTEGER(KIND=JPIM) :: IRKTQC    ! Rasch-Kristjansson condensates tendency.
@@ -63,6 +67,7 @@ INTEGER(KIND=JPIM) :: IEZDIAG   ! Easy diagnostics (for AROME physics)
 INTEGER(KIND=JPIM) :: IGHG      ! Greenhouse gases (ECMWF)
 INTEGER(KIND=JPIM) :: ITRAC     ! Tracers (ECMWF)
 INTEGER(KIND=JPIM) :: IGRG      ! Reactive gases (ECMWF)
+INTEGER(KIND=JPIM) :: ICHEM     ! Chemical species (ECMWF)
 INTEGER(KIND=JPIM) :: IGRGTEND  ! Tendencies for reactive gases (ECMWF)
 INTEGER(KIND=JPIM) :: IERA40    ! ERA40 reanalysis fields
 INTEGER(KIND=JPIM) :: INOGW     ! Diagnostic fields for NORO GWD scheme (ECMWF)
@@ -135,6 +140,10 @@ INTEGER(KIND=JPIM) :: IUAL      ! updraught mesh fraction (for ALARO physics)
 INTEGER(KIND=JPIM) :: IUOM      ! updraught vertical velocity (for ALARO physics)
 INTEGER(KIND=JPIM) :: IUEN      ! pseudo-historic entrainment (for ALARO physics)
 INTEGER(KIND=JPIM) :: IUNEBH    ! pseudo-historic convective cloudiness (for ALARO physics)
+INTEGER(KIND=JPIM) :: ITTE      ! total turbulent energy
+INTEGER(KIND=JPIM) :: IMXL      ! prognostic mixing lentgh
+INTEGER(KIND=JPIM) :: ISCC2     ! deficit to saturation^2 for Tompkins scheme
+INTEGER(KIND=JPIM) :: IGCCA     ! skewness for Tompkins scheme
 INTEGER(KIND=JPIM) :: IRKTH     ! Rasch-Kristjansson enthalpy tendency.
 INTEGER(KIND=JPIM) :: IRKTQV    ! Rasch-Kristjansson water vapour tendency.
 INTEGER(KIND=JPIM) :: IRKTQC    ! Rasch-Kristjansson condensates tendency.
@@ -152,6 +161,7 @@ INTEGER(KIND=JPIM) :: IEZDIAG   ! Easy diagnostics (for AROME physics)
 INTEGER(KIND=JPIM) :: IGHG      ! Greenhouse gases (ECMWF)
 INTEGER(KIND=JPIM) :: ITRAC     ! Tracers (ECMWF)
 INTEGER(KIND=JPIM) :: IGRG      ! Reactive gases (ECMWF)
+INTEGER(KIND=JPIM) :: ICHEM     ! Chemistry fields (ECMWF)
 INTEGER(KIND=JPIM) :: IGRGTEND  ! Tendencies for reactive gases (ECMWF)
 INTEGER(KIND=JPIM) :: IERA40    ! ERA40 reanalysis fields
 INTEGER(KIND=JPIM) :: INOGW     ! Diagnostic fields for NORO GWD scheme (ECMWF)
@@ -224,6 +234,10 @@ LOGICAL :: LLUAL      ! updraught mesh fraction (for ALARO physics)
 LOGICAL :: LLUOM      ! updraught vertical velocity (for ALARO physics)
 LOGICAL :: LLUEN      ! pseudo-historic entrainment (for ALARO physics)
 LOGICAL :: LLUNEBH    ! pseudo-historic convective cloudiness (for ALARO physics)
+LOGICAL :: LLTTE      ! total turbulent energy
+LOGICAL :: LLMXL      ! prognostic mixing length
+LOGICAL :: LLSCC2     ! deficit to saturation^2 for Tompkins scheme
+LOGICAL :: LLGCCA     ! skewness for Tompkins scheme
 LOGICAL :: LLRKTH     ! Rasch-Kristjansson enthalpy tendency.
 LOGICAL :: LLRKTQV    ! Rasch-Kristjansson water vapour tendency.
 LOGICAL :: LLRKTQC    ! Rasch-Kristjansson condensates tendency.
@@ -241,6 +255,7 @@ LOGICAL :: LLEZDIAG(JPEZDIAG) ! Easy diagnostics (for AROME physics)
 LOGICAL :: LLGHG(JPGHG)       ! Greenhouse gases (ECMWF)
 LOGICAL :: LLTRAC(JPTRAC)     ! Tracers (ECMWF)
 LOGICAL :: LLGRG(JPGRG)       ! Reactive gases (ECMWF)
+LOGICAL :: LLCHEM(JPCHEM)     ! Chemistry fields (ECMWF) 
 LOGICAL :: LLGRGTEND(JPGRG)   ! Tendencies for reactive gases (ECMWF)
 LOGICAL :: LLERA40(JPERA40)   ! ERA40 reanalysis fields
 LOGICAL :: LLNOGW(JPNOGW)     ! Diagnostic fields for NORO GWD scheme (ECMWF)

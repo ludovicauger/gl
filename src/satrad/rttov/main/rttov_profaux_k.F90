@@ -39,6 +39,7 @@ SUBROUTINE rttov_profaux_k( &
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
+!  1.5    25/10/2011  Security value for B factor of Wyser (2003) (P. Lopez)
 !
 ! Code Description:
 !   Language:           Fortran 90.
@@ -80,7 +81,7 @@ SUBROUTINE rttov_profaux_k( &
   REAL   (KIND=jprb) :: amcfarq     , bmcfarq     , cmcfarq, zmcfarq, zmcfarq_k
   REAL   (KIND=jprb) :: ztempc      , ztempc_k
   REAL   (KIND=jprb) :: zradipou_upp, zradipou_low
-  REAL   (KIND=jprb) :: bwyser      , bwyser_k    , nft
+  REAL   (KIND=jprb) :: bwyser , bwyser2  , bwyser_k    , nft
   REAL(KIND=jprb), PARAMETER :: rtt      = 273.15_JPRB
   REAL(KIND=jprb), PARAMETER :: rtou_upp =  - 20._JPRB
   REAL(KIND=jprb), PARAMETER :: rtou_low =  - 60._JPRB
@@ -139,12 +140,17 @@ SUBROUTINE rttov_profaux_k( &
               bwyser = bwyser + (     &
                 & 0.001_JPRB * ((273._JPRB - profiles(j)%t(lev)) ** 1.5_JPRB) * Log10(profiles(j)%cloud(6, lay) / 50._JPRB))
             ENDIF
+! Security value for Wyser's B factor (not lower than -6.)
+            bwyser2=bwyser
+            if (bwyser < -6.0_JPRB) bwyser2 = -6.0_JPRB
             nft = (sqrt(3._JPRB) + 4._JPRB) / (3._JPRB * sqrt(3._JPRB))
             aux_prof_k%fac2_dg(lay, i) =      &
               & aux_prof_k%fac2_dg(lay, i) + aux_prof_k%dg(lay, i) * 2._JPRB * 4._JPRB * sqrt(3._JPRB) / 9._JPRB
             aux_prof_k%fac1_dg(lay, i) = aux_prof_k%fac1_dg(lay, i) + aux_prof_k%fac2_dg(lay, i) / nft
             bwyser_k                   = bwyser_k +      &
-              & aux_prof_k%fac1_dg(lay, i) * (203.3_JPRB + 2 * bwyser * 37.91_JPRB + 3 * bwyser * bwyser * 2.3696_JPRB)
+              & aux_prof_k%fac1_dg(lay, i) * (203.3_JPRB + 2 * bwyser2 * 37.91_JPRB + 3 * bwyser2 * bwyser2 * 2.3696_JPRB)
+! Security value for Wyser's B factor (not lower than -6.)
+            if (bwyser < -6.0_JPRB) bwyser_k = 0._JPRB
             IF (profiles(j)%t(lev) < 273._JPRB) THEN
               profiles_k(i)%t(lev)        = profiles_k(i)%t(lev) -                                     &
                 & bwyser_k * 0.001_JPRB * 1.5_JPRB * ((273._JPRB - profiles(j)%t(lev)) ** 0.5_JPRB) *  &

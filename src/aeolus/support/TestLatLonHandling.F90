@@ -5,14 +5,18 @@ program Test_latlon_handling
   !  27-Oct-2006  J. de Kloe   added deltas to the test code
   !  16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !  10-Aug-2009  J. de Kloe   added test_normalise_lon
+  !  18-Jul-2011  J. de Kloe   added call to InitLatLonhandlingModule
+  !  09-Nov-2011  J. de Kloe   added an error flag to InitLatLonhandlingModule
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE LatLon_Handling, only: get_midpoint, get_distance,&
+  USE LatLon_Handling, only: InitLatLonhandlingModule, &
+                             get_midpoint, get_distance,&
                              latlon2xyz_radius1, xyz2latlon_radius1, &
                              ensure_lon_range_180_180
   USE numerics, only: r8_
+  USE ErrorHandler, only: no_error, program_abort1
   !  #]
   !  #[ variables
   IMPLICIT NONE     ! no implicit variable typing
@@ -20,9 +24,15 @@ program Test_latlon_handling
   ! variables
   real(r8_) :: lat1,lon1,lat2,lon2,lat_exp,lon_exp
   real(r8_) :: dist_exp,lat, lon
-  integer   :: i_lat,i_lon
+  integer   :: i_lat,i_lon, error_flag
   character(len=256) :: txt
   !  #]
+  call InitLatLonhandlingModule(error_flag,show_warnings_in=.false.)
+  if (error_flag .ne. no_error) then
+     print *,'Error occurred in: InitLatLonhandlingModule'
+     call program_abort1(error_flag,'InitLatLonhandlingModule')
+  end if
+
   print *,"REALACC(6)"
   !  #[ test 1: latlon->xyz->latlon conversions
   DO i_lon=-179,180

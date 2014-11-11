@@ -45,14 +45,14 @@ SUBROUTINE SUTOPH(KULOUT)
 !      M. Deque   05-09-12 : default RCLX
 !      M. Deque   05-09-12 : default TPSCLIM
 !      E. Bazile and I. Beau 2011-01-18 : NTRELAX (T,Q,U) for 1D model MUSC
+!      Y. Bouteloup 2013-11-04 : New formulation of the drag meso for Qv
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULNAM
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF
 USE YOMSTA   , ONLY : STPRE
 USE YOMTOPH  , ONLY : RMESOU   ,RMESOT   ,NTQSAT   ,NTDIFU   ,&
  & NTCOEF   ,NTDRAG   ,NTCVIM   ,NTPLUI   ,NTRADI   ,&
@@ -62,7 +62,7 @@ USE YOMTOPH  , ONLY : RMESOU   ,RMESOT   ,NTQSAT   ,NTDIFU   ,&
  & ETNEBU   ,ETOZON   ,ETDRME   ,ETRELAXT , ETRELAXQ , ETRELAXU ,&
  & XDRMUK   ,XDRMUX   ,XDRMUP   ,&
  & XDRMTK   ,XDRMTX   ,XDRMTP   ,NTCOET   ,ETCOET   ,&
- & RMESOQ   ,XDRMQK   ,XDRMQP   ,RFMESOQ  ,RCLX     ,&
+ & RMESOQ   ,XDRMQK   ,XDRMQP   ,XDRMQX   ,RFMESOQ  ,RCLX     ,&
  & NTAJUC   ,ETAJUC   ,TPSCLIM
 USE YOMPHY   , ONLY : LRAY     ,LRAYFM   ,LRAYFM15 ,LRRMES
 USE YOEPHY   , ONLY : LAGPHY
@@ -86,7 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "namtoph.h"
+#include "namtoph.nam.h"
 
 !     ------------------------------------------------------------------
 
@@ -95,8 +95,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     PMESUF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAP**1.5,1.E-10),0. )
 PMESUF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAP,1.E-10_JPRB),0.0_JPRB )
 PMESTF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAP,1.E-10_JPRB),0.0_JPRB )
-PMESQF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAP,1.E-10_JPRB),0.0_JPRB )
-
+PMESQF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAPX,1.E-10_JPRB),0.0_JPRB )
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
@@ -153,6 +152,7 @@ XDRMTX=0._JPRB
 XDRMTP=0._JPRB
 XDRMQK=0._JPRB
 XDRMQP=0._JPRB
+XDRMQX=0._JPRB
 
 RFMESOQ=3.725E-06_JPRB
 RCLX=0.0_JPRB
@@ -255,7 +255,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.    INITIALIZE MESOSPHERIC DRAG FOR U,V AND T
+!*       4.    INITIALIZE MESOSPHERIC DRAG FOR U,V,T and Qv
 !              -----------------------------------------
 
 IF (LRRMES.AND..NOT.LAGPHY) THEN
@@ -268,6 +268,7 @@ IF (LRRMES.AND..NOT.LAGPHY) THEN
     RMESOQ(JLEV)=XDRMQK*PMESQF(STPRE(JLEV),XDRMQP)
     IF (XDRMUX /= 0.0_JPRB) RMESOU(JLEV)=MIN(RMESOU(JLEV),XDRMUX)
     IF (XDRMTX /= 0.0_JPRB) RMESOT(JLEV)=MIN(RMESOT(JLEV),XDRMTX)
+    IF (XDRMQX /= 0.0_JPRB) RMESOQ(JLEV)=MIN(RMESOQ(JLEV),XDRMQX)
     ZMESU=1.0_JPRB/MAX(1.E-8_JPRB,RMESOU(JLEV)*3600._JPRB*24._JPRB)
     ZMEST=1.0_JPRB/MAX(1.E-8_JPRB,RMESOT(JLEV)*3600._JPRB*24._JPRB)
     ZMESQ=1.0_JPRB/MAX(1.E-8_JPRB,RMESOQ(JLEV)*3600._JPRB*24._JPRB)

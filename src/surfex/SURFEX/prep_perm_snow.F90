@@ -24,6 +24,8 @@ SUBROUTINE PREP_PERM_SNOW(TPSNOW,PTG,PPERM_SNOW_FRAC,KSNOW)
 !!      Original    01/2004
 !!      B. Decharme 03/2009: Consistency with Arpege permanent
 !!                                          snow/ice treatment
+!!      B. Decharme 07/2012: 3-L or Crocus adjustments
+!!      M. Lafaysse 09/2012: adaptation with new snow age in Crocus
 !!------------------------------------------------------------------
 !
 
@@ -31,7 +33,8 @@ USE MODD_TYPE_SNOW
 USE MODD_CSTS,           ONLY : XTT
 USE MODD_DATA_COVER_PAR, ONLY : NVT_SNOW
 USE MODD_SNOW_PAR,       ONLY : XRHOSMAX, XANSMAX, XANSMIN, &
-                                XAGLAMAX, XAGLAMIN, XHGLA
+                                XAGLAMAX, XAGLAMIN, XHGLA,  &
+                                XRHOSMAX_ES
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE MODD_ISBA_PAR,       ONLY : XWGMIN
@@ -47,8 +50,6 @@ USE MODE_SNOW3L
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-!
-USE MODI_GREGODSTRATI
 !
 IMPLICIT NONE
 !
@@ -73,7 +74,9 @@ REAL, DIMENSION(:),   ALLOCATABLE   :: ZPSN        ! permanent snow fraction
 LOGICAL, DIMENSION(:),  ALLOCATABLE :: LWORK
 INTEGER                             :: IWORK
 !
+REAL              ::ZRHOSMAX
 REAL              ::ZAGE_NOW
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
@@ -86,8 +89,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 IF (LHOOK) CALL DR_HOOK('PREP_PERM_SNOW',0,ZHOOK_HANDLE)
+!
+ZRHOSMAX=XRHOSMAX
+IF(TPSNOW%SCHEME=='3-L'.OR.TPSNOW%SCHEME=='CRO')THEN
+  ZRHOSMAX=XRHOSMAX_ES
+ENDIF
+!
 ALLOCATE(ZPSN(SIZE(PTG,1)))
-ZPSN(:) = MIN ( PPERM_SNOW_FRAC(:,NVT_SNOW) , 0.999 )
+ZPSN(:) = MIN ( PPERM_SNOW_FRAC(:,NVT_SNOW) , 0.9999 )
 !
 !* if no permanent snow present
 !
@@ -106,16 +115,18 @@ ZWSNOW_PERM(:) = WSNOW_FROM_SNOW_FRAC_GROUND(ZPSN)
 !
 IF(LGLACIER)THEN
 !  limited to 33.3 meters of aged snow
-   ZWSNOW_PERM(:) = MIN(ZWSNOW_PERM(:),XHGLA * XRHOSMAX )
+   ZWSNOW_PERM(:) = MIN(ZWSNOW_PERM(:),XHGLA * ZRHOSMAX )
 ELSE
 !  limited to 2. meters of aged snow
-   ZWSNOW_PERM(:) = MIN(ZWSNOW_PERM(:),2.0 * XRHOSMAX )
+   ZWSNOW_PERM(:) = MIN(ZWSNOW_PERM(:),2.0 * ZRHOSMAX )
 ENDIF
 !
 !* permanent snow can be added only if deep soil temperature is below 5 C
 !  (glaciers on subgrid mountains tops that are contained in the grid mesh are neglected)
 !
-WHERE(PTG(:,SIZE(PTG,2))>XTT+5.) ZWSNOW_PERM(:) = 0.
+IF(.NOT.LGLACIER)THEN
+  WHERE(PTG(:,SIZE(PTG,2))>XTT+5.) ZWSNOW_PERM(:) = 0.
+ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
@@ -139,7 +150,7 @@ DO JLAYER=1,TPSNOW%NLAYER
   ENDIF
 !
   WHERE(LWORK(:))
-    TPSNOW%RHO(:,JLAYER,KSNOW) = XRHOSMAX
+    TPSNOW%RHO(:,JLAYER,KSNOW) = ZRHOSMAX
   END WHERE
 !
 !* albedo
@@ -157,28 +168,27 @@ DO JLAYER=1,TPSNOW%NLAYER
 END DO
 !
 IF (TPSNOW%SCHEME=='CRO') THEN
-CALL GREGODSTRATI(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY,   &
-                     TTIME%TIME,ZAGE_NOW)
+
 DO JLAYER=1,TPSNOW%NLAYER/4
   WHERE(LWORK(:))
-            !TPSNOW%RHO(:,JLAYER,KSNOW) = XRHOSMAX*         &
+            !TPSNOW%RHO(:,JLAYER,KSNOW) = ZRHOSMAX*         &
             !      (1.+ FLOAT(JLAYER)/FLOAT(TPSNOW%NLAYER)) 
            TPSNOW%GRAN1(:,JLAYER,KSNOW) = MIN(-1.,-99.*     &
                   (1.-4*FLOAT(JLAYER)/FLOAT(TPSNOW%NLAYER))) 
            TPSNOW%GRAN2(:,JLAYER,KSNOW) = 50. 
            TPSNOW%HIST(:,JLAYER,KSNOW) = 0 
-           TPSNOW%AGE(:,JLAYER,KSNOW) = ZAGE_NOW-365.*FLOAT(JLAYER-1)/ &
+           TPSNOW%AGE(:,JLAYER,KSNOW) = 365.*FLOAT(JLAYER-1)/ &
                                         FLOAT(TPSNOW%NLAYER)
   END WHERE
 END DO
 DO JLAYER=1+TPSNOW%NLAYER/4,TPSNOW%NLAYER
   WHERE(LWORK(:))
-           !TPSNOW%RHO(:,JLAYER,KSNOW) = XRHOSMAX*         &
+           !TPSNOW%RHO(:,JLAYER,KSNOW) = ZRHOSMAX*         &
            !       (1.+ FLOAT(JLAYER)/FLOAT(TPSNOW%NLAYER)) 
            TPSNOW%GRAN1(:,JLAYER,KSNOW) = 99. 
            TPSNOW%GRAN2(:,JLAYER,KSNOW) = 0.0003 
            TPSNOW%HIST(:,JLAYER,KSNOW) = 0 
-           TPSNOW%AGE(:,JLAYER,KSNOW) = ZAGE_NOW-3650.*FLOAT(JLAYER-1)/ &
+           TPSNOW%AGE(:,JLAYER,KSNOW) = 3650.*FLOAT(JLAYER-1)/ &
                                         FLOAT(TPSNOW%NLAYER) 
   END WHERE
 END DO
@@ -208,7 +218,7 @@ ZD(:) = 0.
 DO JLAYER=1,TPSNOW%NLAYER
   ZD(:) = ZD(:) + TPSNOW%WSNOW(:,JLAYER,KSNOW)/TPSNOW%RHO(:,JLAYER,KSNOW)
 END DO
-ZD(:) = ZD(:) + (ZWSNOW_PERM(:)-ZWSNOW(:))/XRHOSMAX
+ZD(:) = ZD(:) + (ZWSNOW_PERM(:)-ZWSNOW(:))/ZRHOSMAX
 !
 !* modified snow content profile
 !
@@ -232,7 +242,7 @@ SELECT CASE(TPSNOW%SCHEME)
         TPSNOW%WSNOW(:,JLAYER,KSNOW) = ZDEPTH(:,JLAYER) * TPSNOW%RHO(:,JLAYER,KSNOW)
       END WHERE
       WHERE(ZWSNOW(:)==0. .AND. TPSNOW%WSNOW(:,JLAYER,KSNOW)/=XUNDEF)
-        TPSNOW%WSNOW(:,JLAYER,KSNOW) = ZDEPTH(:,JLAYER) * XRHOSMAX
+        TPSNOW%WSNOW(:,JLAYER,KSNOW) = ZDEPTH(:,JLAYER) * ZRHOSMAX
       END WHERE
    END DO
    DEALLOCATE(ZDEPTH)
@@ -307,7 +317,7 @@ DEALLOCATE(ZPSN)
 !*       6.    Masking where there is no snow
 !              ------------------------------
 !
-CALL MKFLAG_SNOW(TPSNOW)
+ CALL MKFLAG_SNOW(TPSNOW)
 IF (LHOOK) CALL DR_HOOK('PREP_PERM_SNOW',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

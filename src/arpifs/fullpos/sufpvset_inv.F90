@@ -1,4 +1,4 @@
-SUBROUTINE SUFPVSET_INV(KVSETSC,KVSETVD)
+SUBROUTINE SUFPVSET_INV(KFPTRV,KVSETSC,KVSETVD)
 
 !**** *SUFPVSET_INV * - Set up V-set for Full-Pos inverse transforms.
 
@@ -11,6 +11,7 @@ SUBROUTINE SUFPVSET_INV(KVSETSC,KVSETVD)
 
 !     Explicit arguments : 
 !     --------------------
+!        KFPTRV  : Number of MPI tasks for fields distribution
 !        KVSETSC : V-set for each scalar field
 !        KVSETVD : V-set for each pair of field (Vorticity,Divergence)
 !                  (they MUST be on the same V-set)
@@ -31,19 +32,19 @@ SUBROUTINE SUFPVSET_INV(KVSETSC,KVSETVD)
 !     --------------
 !        Original : 03-02-11 From TRANSINV_FP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Ryad El Khatib 03-Aug-2012 Cleanings
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN
-USE YOMCT0   , ONLY : NPRTRV
-USE YOMFPDIM , ONLY : NFPISCAG ,NFPIVECG
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KVSETSC(NFPISCAG) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KVSETVD(NFPIVECG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPTRV
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KVSETSC(:) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KVSETVD(:) 
 INTEGER(KIND=JPIM) :: J, INC, IJ, IPSCA, IPVEC, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -52,7 +53,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPVSET_INV',0,ZHOOK_HANDLE)
-SELECT CASE (NPRTRV)
+SELECT CASE (KFPTRV)
 CASE (1)
   KVSETSC(:)=1
   KVSETVD(:)=1
@@ -78,8 +79,8 @@ CASE (2:)
       ENDDO
     END SELECT
   ENDDO
-  IF (IPSCA /= NFPISCAG) CALL ABOR1('SUFPVSET_INV : INTERNAL ERROR IPSCA')
-  IF (IPVEC /= NFPIVECG) CALL ABOR1('SUFPVSET_INV : INTERNAL ERROR IPVEC')
+  IF (IPSCA /= SIZE(KVSETSC)) CALL ABOR1('SUFPVSET_INV : INTERNAL ERROR IPSCA')
+  IF (IPVEC /= SIZE(KVSETVD)) CALL ABOR1('SUFPVSET_INV : INTERNAL ERROR IPVEC')
 END SELECT
 
 !     ------------------------------------------------------------------

@@ -23,9 +23,7 @@ PRIVATE
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
 
-INTERFACE
 #include "fodb_checkviewreg.h"
-END INTERFACE
 
 INTERFACE ODB_setval
 MODULE PROCEDURE & 
@@ -832,5 +830,13 @@ END FUNCTION ODB_control_word_info_matrix
 #define REAL_VERSION 8
 #include "fodbutil.h"
 #undef REAL_VERSION
+
+#ifndef USE_CTRIM
+#undef ctrim
+#undef CTRIM
+#endif
+
+#undef trimadjL
+#undef trimadjR
 
 END MODULE odbutil

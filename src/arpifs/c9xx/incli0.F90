@@ -104,8 +104,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "inter0.intfb.h"
 #include "posnam.intfb.h"
 
-#include "namcla.h"
-#include "namcli.h"
+#include "namcla.nam.h"
+#include "namcli.nam.h"
 
 !     ------------------------------------------------------------------
 !*

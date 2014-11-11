@@ -9,13 +9,11 @@ USE yomnumc, only : NMDI
 USE MPL_MODULE, ONLY : MPL_allgatherv
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "getatdb.h"
 #include "putatdb.h"
-END INTERFACE
 
 logical, INTENT(IN) :: LDswapout
 
@@ -575,5 +573,8 @@ do jes=1,size(parr)
 enddo
 IF (LHOOK) CALL DR_HOOK('MY_MAXVAL',1,ZHOOK_HANDLE)
 end function my_maxval
+
+#include "activedb_undef.h"
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE gather4poolmask

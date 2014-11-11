@@ -3,12 +3,13 @@
 SUBROUTINE RTTOV_EC( &
      & errorstatus, ksat, nchannels, nprofiles, nlevels, ntoplevels, &
      & channels, lprofiles,                                          &
-     & ppres,pav, psav, pssv, ksurf, emissivity, pcv,                &
+     & ppres, pav, pt2m, pq2m, ppsurf, pu10m, pv10m,                 &
+     & pctp, pcfrac, ptskin, ksurf, emissivity,                      &
      & pzenith, pazimuth, psolzenith, psolazimuth,                   &
      & plat, plon, porog,                                            &
      & lcloud, linterp,ltracer,                                      &
      & ptbclr, pradclr, ptbtot, pradtot, pradcld, pradcldlev,        &
-     & tau, tausfc, lretr_emis_tskin, pobs, pvarout)
+     & tau, tausfc, lretr_emis_tskin, pobs, pvarout, pcape)
 !
 !    This software was developed within the context of 
 !    the EUMETSAT Satellite Application Facility on 
@@ -58,6 +59,9 @@ SUBROUTINE RTTOV_EC( &
 !        09/08/2007  Revamp for RTTOV-9 (N. Bormann)
 !        10/02/2009  Flexible interface for tracers (R. Engelen)
 !        08/03/2011  RTTOV-10 and ntoplevels option (N. Bormann)
+!        20/07/2011  Update IFS/RTTOV interface (N. Bormann)
+!        25/10/2011  Eff. diameter from Wyser (2003) instead of McFarqhar et al. (2003) (P. Lopez)
+!                    Added option for CAPE-dependent cloud type definition.
 !        07/11/2012  Nullify profiles (P.Marguinaud)
 !
 ! Code Description:
@@ -111,11 +115,6 @@ use rttov_options_default_mod
 
   USE MOD_CPARAM, ONLY : &
   ! Imported Scalar Variables with intent (in):
-  & njpnsat  ,   &! Total max sats to be used
-  & njpnav   ,   &! No. of profile variables
-  & njpnsav  ,   &! No. of surface air variables
-  & njpnssv  ,   &! No. of skin variables
-  & njpncv   ,   &! No. of cloud variables
   & coef     ,   &! Combined coefficients
   & default_ocean_salinity
    
@@ -158,11 +157,16 @@ use rttov_options_default_mod
   Real(Kind=jprb)    , INTENT(in) :: ppres(nlevels,nprofiles)! Pressure levels (hpa) of 
                                          !   atmospheric profile vectors
 
-  Real(Kind=jprb) , INTENT(in)    :: pav(nlevels,njpnav+2,nprofiles)! Atmosp. profile variables
-  Real(Kind=jprb) , INTENT(in)    :: psav(njpnsav,nprofiles)    ! Surface air variables
-  Real(Kind=jprb) , INTENT(in)    :: pssv(njpnssv,nprofiles)    ! Surface skin variables
+  Real(Kind=jprb) , INTENT(in)    :: pav(:,:,:)! Atmosp. profile variables
+  Real(Kind=jprb) , INTENT(in)    :: pt2m(nprofiles)! 2m-temperature
+  Real(Kind=jprb) , INTENT(in)    :: pq2m(nprofiles)! 2m-humidity
+  Real(Kind=jprb) , INTENT(in)    :: ppsurf(nprofiles)! Surface pressure [hPa]
+  Real(Kind=jprb) , INTENT(in)    :: pu10m(nprofiles)! 10m-wind (u-component)
+  Real(Kind=jprb) , INTENT(in)    :: pv10m(nprofiles)! 10m-wind (v-component)
+  Real(Kind=jprb) , INTENT(in)    :: pctp (nprofiles) ! Cloud top pressure [hPa]
+  Real(Kind=jprb) , INTENT(in)    :: pcfrac(nprofiles)! Cloud fraction
+  Real(Kind=jprb) , INTENT(in)    :: ptskin(nprofiles)! Surface skin temperature
   Integer(Kind=jpim) , INTENT(in) :: ksurf(nprofiles)      ! Surface type index
-  Real(Kind=jprb) , INTENT(in)    :: pcv(njpncv,nprofiles)      ! Cloud variables
   Real(Kind=jprb) , INTENT(in)    :: pzenith(nprofiles)! Local satellite zenith angle (deg)
   Real(Kind=jprb) , INTENT(in)    :: pazimuth(nprofiles)! Local satellite azimuth angle (deg)
   Real(Kind=jprb) , INTENT(in)    :: psolzenith(nprofiles)! Solar zenith angle (deg)
@@ -199,6 +203,8 @@ use rttov_options_default_mod
   Real(Kind=jprb) , INTENT(out)    :: pvarout(4,nchannels)
   Logical, INTENT(in)   :: lretr_emis_tskin  ! switch for emis/tskin retrievals
 
+  Real(Kind=jprb) , OPTIONAL, INTENT(in) :: pcape(nprofiles)  ! CAPE [J/kg]
+
 
 ! Local variables:
 
@@ -228,6 +234,8 @@ use rttov_options_default_mod
   Real(Kind=jprb), target :: p__ch4 (nlevels+ntoplevels,nprofiles)
   Real(Kind=jprb), target :: p__n2o (nlevels+ntoplevels,nprofiles)
 
+! WBDB delete -1 in dimensioning  p__cloud
+
   Real(Kind=jprb), target :: p__cloud (ncldtyp, nlevels+ntoplevels-1, nprofiles)
   Real(Kind=jprb), target :: p__cfrac (ncldtyp, nlevels+ntoplevels-1, nprofiles)
 
@@ -250,12 +258,13 @@ use rttov_options_default_mod
 
   Real(Kind=jprb)        :: pcld(nlevels,nprofiles)
   Real(Kind=jprb)        :: pcld2(nlevels-1,nprofiles)
+  Real(Kind=jprb)        :: pclfrac2(nlevels-1,nprofiles)
 
   Real(Kind=jprb)         :: tbcosmic(nchannels)
   Real(Kind=jprb)         :: radcosmic(nchannels)
   Real(Kind=jprb)         :: radobs(nchannels)
   Real(Kind=jprb)         :: radskin(nchannels)
-  Real(Kind=jprb)         :: ee, em, ss, ss1, ss2, em1, em2, rup, rdn, rco, rts, rtb, trans,tttt
+  Real(Kind=jprb)         :: ee, em, ss, ss1, ss2, em1, em2, rup, rdn, rco, rts, rtb, trans
   Integer(Kind=jpim) :: inearestlev_surf(nprofiles)
   Integer(Kind=jpim) :: n
   Integer(Kind=jpim) :: id
@@ -309,7 +318,7 @@ use rttov_options_default_mod
     Do j = 1, nprofiles
       profiles(j) % cloud    => p__cloud(:,:,j)
       profiles(j) % cfrac    => p__cfrac(:,:,j)
-      profiles(j) % idg = 4   ! IW -> eff diameter using McFarquar et al (2003)
+      profiles(j) % idg = 2   ! IW -> eff diameter using Wyser (2003)
       profiles(j) % ish = 2   ! Ice crystal shape: Aggregates
     End Do
   End If
@@ -375,23 +384,60 @@ use rttov_options_default_mod
        pcld(:,j) = (pav(:,4,j) * ppres(:,j) *100._JPRB * rm)/&
           &       (rgp * pav(:,1,j))*1000._JPRB
        pcld2(:,j) = (pcld(1:nlevels-1,j)+pcld(2:nlevels,j))/2._JPRB
+       pclfrac2(:,j) = Max(0._JPRB,Min(1._JPRB,&
+          &         (pav(1:nlevels-1,6,j)+pav(2:nlevels,6,j))/2._JPRB))
 
-       If(ksurf(j) == 1)Then
-         ! Maritime stratus
-         Where(pcld2(:,j) > 1.0E-10_JPRB) 
-           profiles(j) % cloud(2,ntoplevels+1:nlevels+ntoplevels-1) = pcld2(:,j)
-           profiles(j) % cfrac(2,ntoplevels+1:nlevels+ntoplevels-1) = &
-            &       Max(0._JPRB,Min(1._JPRB,&
-            &         (pav(1:nlevels-1,6,j)+pav(2:nlevels,6,j))/2._JPRB))
-         End Where
+       If (present(pcape)) then 
+         ! Cloud type assignment dependent on CAPE, if available as argument.
+         ! Convective clouds (if CAPE larger than 250 J.kg^-1)
+         If (pcape(j) > 250._JPRB) then
+           If(ksurf(j) == 1)Then
+             ! Maritime cumulus
+             Where(pcld2(:,j) > 1.0E-10_JPRB) 
+               profiles(j) % cloud(5,ntoplevels+1:nlevels+ntoplevels-1) = pcld2(:,j)
+               profiles(j) % cfrac(5,ntoplevels+1:nlevels+ntoplevels-1) = pclfrac2(:,j)
+             End Where
+           Else
+             ! Continental cumulus
+             Where(pcld2(:,j) > 1.0E-10_JPRB)
+               profiles(j) % cloud(3,ntoplevels+1:nlevels+ntoplevels-1) = pcld2(:,j)
+               profiles(j) % cfrac(3,ntoplevels+1:nlevels+ntoplevels-1) = pclfrac2(:,j)
+             End Where
+           End If
+         Else
+         ! Stratiform clouds
+           If(ksurf(j) == 1)Then
+             ! Maritime stratus
+             Where(pcld2(:,j) > 1.0E-10_JPRB) 
+               profiles(j) % cloud(2,ntoplevels+1:nlevels+ntoplevels-1) = pcld2(:,j)
+               profiles(j) % cfrac(2,ntoplevels+1:nlevels+ntoplevels-1) = pclfrac2(:,j)
+             End Where
+           Else
+             ! Continental stratus
+             Where(pcld2(:,j) > 1.0E-10_JPRB)
+               profiles(j) % cloud(1,ntoplevels+1:nlevels+ntoplevels-1) = pcld2(:,j)
+               profiles(j) % cfrac(1,ntoplevels+1:nlevels+ntoplevels-1) = pclfrac2(:,j)
+             End Where
+           End If
+         End If
+
        Else
-         ! Continental stratus
-         Where(pcld2(:,j) > 1.0E-10_JPRB)
-           profiles(j) % cloud(1,ntoplevels+1:nlevels+ntoplevels) = pcld2(:,j)
-           profiles(j) % cfrac(1,ntoplevels+1:nlevels+ntoplevels) = &
-            &        Max(0._JPRB,Min(1._JPRB,&
-            &         (pav(1:nlevels-1,6,j)+pav(2:nlevels,6,j))/2._JPRB))
-         End Where
+
+         ! Otherwise assume stratus-type by default.
+         If(ksurf(j) == 1)Then
+           ! Maritime stratus
+           Where(pcld2(:,j) > 1.0E-10_JPRB) 
+             profiles(j) % cloud(2,ntoplevels+1:nlevels+ntoplevels-1) = pcld2(:,j)
+             profiles(j) % cfrac(2,ntoplevels+1:nlevels+ntoplevels-1) = pclfrac2(:,j)
+           End Where
+         Else
+           ! Continental stratus
+           Where(pcld2(:,j) > 1.0E-10_JPRB)
+             profiles(j) % cloud(1,ntoplevels+1:nlevels+ntoplevels-1) = pcld2(:,j)
+             profiles(j) % cfrac(1,ntoplevels+1:nlevels+ntoplevels-1) = pclfrac2(:,j)
+           End Where
+         End If
+
        End If
 
        ! Cirrus/ice clouds
@@ -401,10 +447,8 @@ use rttov_options_default_mod
        pcld2(:,j) = (pcld(1:nlevels-1,j)+pcld(2:nlevels,j))/2._JPRB
 
        Where( pcld2(:,j) > 1.0E-10_JPRB )
-         profiles(j) % cloud(6,ntoplevels+1:nlevels+ntoplevels) = pcld2(:,j)
-         profiles(j) % cfrac(6,ntoplevels+1:nlevels+ntoplevels) = &
-            &       Max(0._JPRB,Min(1._JPRB,&
-            &         (pav(1:nlevels-1,6,j)+pav(2:nlevels,6,j))/2._JPRB))
+         profiles(j) % cloud(6,ntoplevels+1:nlevels+ntoplevels-1) = pcld2(:,j)
+         profiles(j) % cfrac(6,ntoplevels+1:nlevels+ntoplevels-1) = pclfrac2(:,j)
        End Where
      End If
 
@@ -443,15 +487,15 @@ use rttov_options_default_mod
 
      ! Fill surface data
 
-     profiles(j) % s2m % t = psav(1,j)
-     profiles(j) % s2m % q = psav(2,j) * q_mixratio_to_ppmv
-     profiles(j) % s2m % p = psav(3,j)
-     profiles(j) % s2m % u = psav(4,j)
-     profiles(j) % s2m % v = psav(5,j)
+     profiles(j) % s2m % t = pt2m(j)
+     profiles(j) % s2m % q = pq2m(j) * q_mixratio_to_ppmv
+     profiles(j) % s2m % p = ppsurf(j)
+     profiles(j) % s2m % u = pu10m(j)
+     profiles(j) % s2m % v = pv10m(j)
      profiles(j) % s2m % o = pav(nlevels,3,j) * o3_mixratio_to_ppmv ! doesn't seem to be used 
      profiles(j) % s2m % wfetc = 100000.0_JPRB ! used for solar computations only
 
-     profiles(j) % skin % t = pssv(1,j)
+     profiles(j) % skin % t = ptskin(j)
      profiles(j) % skin % fastem(1)  = 0.0_JPRB
      profiles(j) % skin % fastem(2)  = 0.0_JPRB
      profiles(j) % skin % fastem(3)  = 0.0_JPRB
@@ -463,8 +507,8 @@ use rttov_options_default_mod
 
      ! Fill cloud and other data
 
-     profiles(j) % ctp            = pcv(1,j)
-     profiles(j) % cfraction      = pcv(2,j)
+     profiles(j) % ctp            = pctp(j)
+     profiles(j) % cfraction      = pcfrac(j)
 
      profiles(j) % zenangle       = pzenith(j)
      profiles(j) % azangle        = pazimuth(j)

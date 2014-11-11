@@ -1,17 +1,19 @@
-SUBROUTINE COBSALLTL(CDCONF,YDG,YDGOM,YDECVAR)
+SUBROUTINE COBSALLTL(YDGOM,YDECVAR,PGFL,PGMV,PGMVS,PSD_VD,LDGP_DONE,LDAFTER_GP_MODEL)
 
 !**** *COBSALLTL* 
 
 !     Purpose. 
 !     --------
 
-!        Interpolation to Observation points (TL)
+!        Interpolation to Observation points (TL). Called twice, both before
+!        and after the GP model, so as to allow the use of diagnostic 
+!        fields in observation operators. 
 
 !     Interface.
 !     ----------
 !        *CALL* *COBSALLTL(....)
 
-!        Explicit arguments :  CDCONF - configuration of work (see doc.)
+!        Explicit arguments :
 !        --------------------  
 
 !        Implicit arguments :  None.
@@ -36,46 +38,50 @@ SUBROUTINE COBSALLTL(CDCONF,YDG,YDGOM,YDECVAR)
 !        J.Hague Mar 2011: Central part of SCAN2MTL for Observation Interpolation
 !        J.Hague Mar-2011: YDGOM Derived type added
 !        J.Hague Jun-2011: Calls to COSBSALL moved to SCAN2MTL, Only YGOM filled
+!        J.Hague Aug-2011: RPAROB1 part of YDGOM
+!        A.Geer  Dec-2011: Called both before and after physics, for diagnostic fields
+!        J Hague May-2012: Updated for new_gom
+!        G. Mozdzynski (May 2012): further cleaning
+!        A.Geer  Nov-2012  GOMS more private: new access methods
 !    -------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NDGLG    ,NDGSAG   ,NDGENG   ,&
- & NDGENL   ,NDGSAL  
-USE YEMDIM   , ONLY : NNOEXTZY
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA, NGPBLKS
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCT0   , ONLY : NPROC, LOBS, LELAM
-USE YOMSC2   , ONLY : NFLDOBB1, NFLDOBB1_TLAD
 USE YOMGC    , ONLY : YRGSGEOM, YROROG
-USE YOMGEM   , ONLY : NGPTOT   ,NLOENG ,NGPTOT_CAP
-USE YOMVRTL  , ONLY : LOBSTL
-USE YOMMP    , ONLY : NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT
-USE YOMVAR   , ONLY : LMODERR
-USE YOMTNEWT , ONLY : LIDMODEL
-USE YOMGMV , ONLY : GMV,GMVS,GMV_DEPART,GMVS_DEPART,&
- & YT0
-USE YOMGFL     , ONLY : GFL,GFL_DEPART
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOT_CAP
+USE YOMVRTL  , ONLY : LOBSTL, LIDMODEL
+USE YOMGMV   , ONLY : YT0, NDIMGMV, NDIMGMVS
+USE YOMGMV5  , ONLY : GMV_DEPART, GMVS_DEPART
+USE YOMGFL5  , ONLY : GFL_DEPART
 USE YOM_YGFL , ONLY : YGFL
-USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
-USE MODULE_OBB1_MIX,ONLY : RPAROB1_TLAD
-USE EINT_MOD, ONLY : YROB
-USE YOMGLOBS, ONLY : TGLOBS
-USE GOMS_MIX   , ONLY : TYPE_GOMALL
-USE YOMECTAB   , ONLY : TECVAR
+USE EINT_MOD , ONLY : YROB
+USE GOM_MOD  , ONLY : TYPE_GOM, GOM_MAKE_PRE_INTERP, GOM_FINISH_PRE_INTERP, &
+ & TYPE_PRE_INTERP_ACCESS, GOM_PRE_INTERP_ACCESS, GOM_SENDOBS_NUMBER
+USE YOMECTAB , ONLY : TECVAR
+USE SURFACE_FIELDS_MIX, ONLY : YSD_VDD
 
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9) , INTENT(IN)    :: CDCONF
-TYPE(TGLOBS)     , INTENT(INOUT) :: YDG
-TYPE(TYPE_GOMALL), INTENT(INOUT) :: YDGOM
+TYPE(TYPE_GOM)   , INTENT(INOUT) :: YDGOM
 TYPE(TECVAR)     , INTENT(INOUT) :: YDECVAR
+REAL(KIND=JPRB)  , INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM,NGPBLKS)
+REAL(KIND=JPRB)  , INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV,NGPBLKS)
+REAL(KIND=JPRB)  , INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VD(NPROMA,YSD_VDD%NDIM,NGPBLKS)
+LOGICAL          , INTENT(IN)    :: LDAFTER_GP_MODEL
+LOGICAL          , INTENT(IN)    :: LDGP_DONE ! To handle the last timestep, when GP model
+                                             ! does not run
 
 !    -------------------------------------------------------------------
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF1(:,:)
-INTEGER(KIND=JPIM) :: IBL, ICEND,  IOFF, JKGLO, IGPCOMP
+INTEGER(KIND=JPIM) :: IBL, ICEND,  IOFF, JKGLO, IGPCOMP, JTSLOT
 INTEGER(KIND=JPIM) :: IDUMARR(2)
+TYPE(TYPE_PRE_INTERP_ACCESS) :: YLPRE
 LOGICAL :: LLINC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -83,12 +89,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !    -------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "cobslagtl.intfb.h"
-#include "cobstl.intfb.h"
+#include "obshor.intfb.h"
+#include "cobs.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
 #include "eslextpol.intfb.h"
-#include "add_modbias_tl.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('COBSALLTL',0,ZHOOK_HANDLE)
 
@@ -102,75 +107,67 @@ ELSE
 ENDIF
 LLINC=.FALSE.
 
-  IF (LIDMODEL) THEN
-    GMV(:,:,1:YT0%NDIM,:) = GMV_DEPART(:,:,1:YT0%NDIM,:)
-    GMVS(:,1:YT0%NDIMS,:) = GMVS_DEPART(:,1:YT0%NDIMS,:)
-    GFL(:,:,1:YGFL%NDIM0,:) = GFL_DEPART(:,:,1:YGFL%NDIM0,:)
-  ENDIF
+IF (LIDMODEL .AND. (.NOT. LDAFTER_GP_MODEL)) THEN
+  PGMV(:,:,1:YT0%NDIM,:) = GMV_DEPART(:,:,1:YT0%NDIM,:)
+  PGMVS(:,1:YT0%NDIMS,:) = GMVS_DEPART(:,1:YT0%NDIMS,:)
+  PGFL(:,:,1:YGFL%NDIM0,:) = GFL_DEPART(:,:,1:YGFL%NDIM0,:)
+ENDIF
 
-!*       4.1 NON-LAGGED PART OF COMPUTATIONS
+IF (LOBS) THEN
+  IF (.NOT. LDAFTER_GP_MODEL) CALL GOM_MAKE_PRE_INTERP(YROB%NASLB1,YDGOM)
 
-  IF (LOBS) THEN
-    IF (.NOT. ALLOCATED(ZOBBUF1))   ALLOCATE (ZOBBUF1(YROB%NASLB1,NFLDOBB1))
-
-    CALL GSTATS(1041,0)
+  CALL GSTATS(1041,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
 !$OMP&PRIVATE(JKGLO,ICEND,IBL,IOFF)
-    DO JKGLO=1,IGPCOMP,NPROMA
-      ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
-      IBL=(JKGLO-1)/NPROMA+1
-      IOFF=JKGLO
-      IF(LOBSTL)THEN
-!                 Grab & fill trajectory buffers first
-!                 fill perturbation buffers later
-        CALL COBSTL(1,ICEND,YROB,JKGLO,YRGSGEOM(IBL),YROROG(IBL),&
-         & GMV(:,:,:,IBL),GMVS(:,:,IBL),GFL(:,:,:,IBL),ZOBBUF1,YDGOM)  
-
-        IF (LMODERR.AND.NTYPE_MODERR==3) THEN
-          CALL ADD_MODBIAS_TL(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR(1),YROB)
-        ENDIF
-
-      ELSE
-         CALL ABOR1(' LOBSTL=false should not occur in COBSALLTL')
-      ENDIF
-    ENDDO
-!$OMP END PARALLEL DO
-    CALL GSTATS(1041,1)
-
-!*       4.2 DISTRIBUTED MEMORY : COMMUNICATION BETWEEN PROCESSORS
-
-    IF (NPROC > 1) THEN
-      CALL GSTATS(59,0)
-      CALL SLCOMM(YROB,IDUMARR,NFLDOBB1_TLAD,LLINC,0,ZOBBUF1)
-      CALL GSTATS(59,1)
-    ENDIF
-
-    IF (.NOT.LELAM) THEN
-      CALL SLEXTPOL(YROB,NDGSAG,NDGENG-NNOEXTZY,NDGSAL,NDGENL,NFLDOBB1_TLAD,&
-       & NDGLG-NNOEXTZY,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
-       & RPAROB1_TLAD,ZOBBUF1)
-    ELSE
-      CALL ESLEXTPOL(YROB,NDGSAG,NDGENG-NNOEXTZY,NDGSAL,NDGENL,NFLDOBB1_TLAD,&
-       & NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
-       & ZOBBUF1)
-    ENDIF
-
-!*       4.3 LAGGED PART OF COMPUTATIONS.
-
+  DO JKGLO=1,IGPCOMP,NPROMA
+    ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
+    IBL=(JKGLO-1)/NPROMA+1
+    IOFF=JKGLO
     IF(LOBSTL)THEN
-!              Interpolate perturbation into GOMU arrays, release buffers
-      CALL COBSLAGTL(YROB,.FALSE.,ZOBBUF1,YDG,YDGOM,YDECVAR)
-
+      CALL COBS(1,ICEND,NDIMGMV,YROB,JKGLO,YRGSGEOM(IBL),YROROG(IBL),&
+        & PGMV(:,:,:,IBL),PGMVS(:,:,IBL),PGFL(:,:,:,IBL),&
+        & YDGOM,LDGP_DONE,LDAFTER_GP_MODEL,&
+        & PSD_VD=PSD_VD(:,:,IBL))
     ELSE
-!             Interpolate X5+X0 into GOMU arrays, release buffers
       CALL ABOR1(' LOBSTL=false should not occur in COBSALLTL')
-!     CALL COBSLAG(YROB,.FALSE.,ZOBBUF1,YDG,YDGOM,YDECVAR)
     ENDIF
+  ENDDO
+!$OMP END PARALLEL DO
+  CALL GSTATS(1041,1)
+ENDIF
 
-    IF (ALLOCATED(ZOBBUF1)) DEALLOCATE(ZOBBUF1)
+IF (LOBS .AND. LDAFTER_GP_MODEL) THEN
 
+  CALL GOM_PRE_INTERP_ACCESS(YDGOM,YLPRE)
+
+  ! Distributed memory : communication between processors
+  IF (NPROC > 1) THEN
+    CALL GSTATS(59,0)
+    CALL SLCOMM(YROB,IDUMARR,YLPRE%ILEN_STORAGE,LLINC,0,YLPRE%STORAGE)
+    CALL GSTATS(59,1)
   ENDIF
 
+  IF (.NOT.LELAM) THEN
+    CALL SLEXTPOL(YROB,YLPRE%ILEN_STORAGE,IDUMARR,1,YLPRE%RPAROB1,YLPRE%STORAGE)
+  ELSE
+    CALL ESLEXTPOL(YROB,YLPRE%ILEN_STORAGE,IDUMARR,1,YLPRE%STORAGE)
+  ENDIF
+
+  IF(LOBSTL)THEN
+    DO JTSLOT = YDECVAR%NTSLOTNOS,YDECVAR%NTSLOTNOE
+      YDECVAR%NTSLOTNO  = JTSLOT
+
+      ! Interpolation by timeslot
+      CALL OBSHOR(YROB,.FALSE.,GOM_SENDOBS_NUMBER(YDGOM,JTSLOT),YDGOM,JTSLOT)
+
+    ENDDO
+  ELSE
+    CALL ABOR1(' LOBSTL=false should not occur in COBSALLTL')
+  ENDIF
+
+  CALL GOM_FINISH_PRE_INTERP(YDGOM)
+
+ENDIF
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('COBSALLTL',1,ZHOOK_HANDLE)

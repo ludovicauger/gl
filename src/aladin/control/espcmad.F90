@@ -1,4 +1,4 @@
-SUBROUTINE ESPCMAD(CDCONF)
+SUBROUTINE ESPCMAD(CDCONF,YDLAP,YDLEP)
 
 !**** *ESPCMAD* - Interface to spectral calculations in LAM models (AD code)
 
@@ -44,13 +44,16 @@ SUBROUTINE ESPCMAD(CDCONF)
 !      M.Janousek   : Sep 2005: replace ETRSTOM/ETRMTOS by TRSTOM/TRMTOS
 !      K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !      K. Yessad (Feb 2012): simplifications for tests and CDCONF.
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCT0   , ONLY : LR3D     ,LNHDYN
+USE YOMLAP   , ONLY : TYPE_LAP
+USE YEMLAP   , ONLY : TYPE_LEP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
  & SPGFL   ,SPSPD    ,SPSVD    ,SPNHX    ,SPSP
 USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
@@ -64,6 +67,8 @@ USE YOM_YGFL , ONLY : YGFL
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TYPE_LEP)    ,INTENT(IN)    :: YDLEP
 
 !     ------------------------------------------------------------------
 
@@ -184,7 +189,7 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
   !   All spectral columns are done in one go
   IF (LLDOHD .AND. NSPEC2V > 0) THEN
-    CALL ESPCHORAD(1,NSPEC2V,LLONEM,&
+    CALL ESPCHORAD(YDLAP,YDLEP,1,NSPEC2V,LLONEM,&
      & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
   ENDIF
 
@@ -199,7 +204,7 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
     IF (LNHDYN) THEN
       CALL ABOR1('ESPCMAD: Adjoint of NH model not coded')
     ELSE 
-      CALL ESPCSIAD(IM,1,NSPEC2V,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)
+      CALL ESPCSIAD(YDLAP,YDLEP,IM,1,NSPEC2V,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)
     ENDIF
   ENDIF
 

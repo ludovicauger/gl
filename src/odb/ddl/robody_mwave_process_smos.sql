@@ -5,7 +5,6 @@
 READONLY;
 
 SET $hdr_min = 999;
-SET $hdr_max = 0;
 SET $all     = -1;
 
 CREATE VIEW robody_mwave_process_smos AS
@@ -14,4 +13,4 @@ CREATE VIEW robody_mwave_process_smos AS
          obsvalue,        // MDBVAR
 
   FROM   timeslot_index, index, hdr, body, smos
-  WHERE  (timeslot@timeslot_index BETWEEN $hdr_min AND $hdr_max) AND codetype == 400 AND obstype == 7 AND varno == 190 AND polarisation == $all
+  WHERE  model_timestep@timeslot_index==$hdr_min AND codetype == 400 AND obstype == 7 AND varno == 190 AND polarisation == $all

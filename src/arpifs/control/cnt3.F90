@@ -50,33 +50,30 @@ SUBROUTINE CNT3
 !      B. Chapnik:  22-sep-2008 allows upspec for aladin
 !      G. Desroziers 22-Dec-2008: Enable transf. of ARPEGE file in GRIB format (to be used in femars)
 !      K. Yessad: Sep 2010: merge CMAC and CNMI + cleanings.
+!      R. El Khatib : 16-Jul-2012 Fullpos move away from STEPO
+!      H. Varella: July 2012: Read in ARPEGE format and write in RAW format
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG, NFLEVL, NSPEC2 ,NSMAX,NPROMA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NSPEC2 ,NSMAX
+USE YOMDIMV  , ONLY : NFLEVG, NFLEVL
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2, NCONF, NSTOP, LNF, LOBSC1, LELAM, NPROC
+USE YOMCT0   , ONLY : LFPART2, NCONF, NSTOP, LNF, LOBSC1, LELAM, NPROC, LECMWF
 USE YEMCT0   , ONLY : LEQLIMSAT
-USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,LNPROJ  
-USE YOMINI   , ONLY : NEINI
-USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMVAR   , ONLY : LTEST    ,LINITCV, LFEMARSF, LFEMARSD, &
-            &LFEMARSD_WRITERAW
-USE YOMMP    , ONLY : NUMVMO, NBSETLEV
+USE YOMCT3   , ONLY : NSTEP
+USE YOMINI   , ONLY : LDFI
+USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
+USE YOMVAR   , ONLY : LTEST, LINITCV, LFEMARSF, LFEMARSF_RAW, LFEMARSD
 USE YOEPHY   , ONLY : LEO3CH, LEPCLD, LEPHYS
 USE YOERAD   , ONLY : LECO2VAR, LHGHG
 USE YOMPHY   , ONLY : LREASUR
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
-            &SPT     ,SPQ      ,SPSP     ,SPOR     ,SPUB     ,&
-            &SPVB
-USE YOMGEM   , ONLY : YRVAB
+USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPT, SPQ, SPSP, SPOR
+USE YOMVERT  , ONLY : YRVAB
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE STOPH_MIX , ONLY : LFORCENL 
-USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
-USE YOMGFL  , ONLY : GFL
-USE YOM_YGFL , ONLY : YQ
+USE STOPH_MIX, ONLY : LFORCENL 
+USE YOMMCC   , ONLY : LNEMOCOUP
+USE GFL_SUBS_MOD, ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
 
 !      -----------------------------------------------------------
 
@@ -86,30 +83,21 @@ LOGICAL :: LLOVER
 
 REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:), ZSPA2(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSPQ1(:,:),ZSPQ2(:,:), ZSPQ(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZPUB(:,:),ZPVB(:,:)
-
-INTEGER(KIND=JPIM) :: JLEV
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP3D(:,:,:), ZSP2D(:,:)
 
 CHARACTER (LEN = 9) ::  CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
-INTERFACE
 #include "user_clock.h"
-#include "edir_trans.h"
-END INTERFACE
 
-#include "cnmi.intfb.h"
 #include "cnt4.intfb.h"
 #include "pertsekf_v2.intfb.h"
 #include "cprep4.intfb.h"
 #include "csta.intfb.h"
-#include "dealnmi.intfb.h"
 #include "dfi.intfb.h"
 #include "elsac.intfb.h"
-#include "fltmode.intfb.h"
 #include "opdis.intfb.h"
 #include "reresf.intfb.h"
 #include "spnorm.intfb.h"
@@ -123,7 +111,10 @@ END INTERFACE
 #include "updrgas.intfb.h"
 #include "upspec.intfb.h"
 #include "grbspa.intfb.h"
+#include "grbspa_mf.intfb.h"
 #include "suinif.intfb.h"
+#include "ininemo.intfb.h"
+#include "writetmp.intfb.h"
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CNT3',0,ZHOOK_HANDLE)
@@ -196,6 +187,9 @@ IF (.NOT.LELAM) THEN
   CALL SETOASIS3
 #endif
 
+  !* NEMO initialization.
+  IF (LNEMOCOUP) CALL ININEMO
+
   ! * update spectral array:
   IF (.NOT.LFPART2) THEN
     IF (LOBSC1.AND.LINITCV) CALL UPSPEC
@@ -205,20 +199,12 @@ IF (.NOT.LELAM) THEN
 
     ! * Jc computation: all computation in CNT3AD.
 
-    ! * normal mode initialisation:
-    IF(LNF) THEN
-      CALL SPNORM(0)
-      IF (LNMIRQ) THEN
-        CALL CNMI(LDRESET=LSTDNMI)
-      ELSEIF (LNPROJ) THEN
-        CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
-      ENDIF
-    ENDIF
+    IF(LNF) CALL SPNORM(0)
 
     ! * Jg computation: all computation in CNT3AD.
 
     ! * digital filter initialisation:
-    IF (LNF.AND.(NEINI == 2.OR.NEINI == 4)) CALL DFI
+    IF (LNF.AND.LDFI) CALL DFI
 
   ENDIF
 
@@ -247,7 +233,7 @@ ENDIF
 
 !      -----------------------------------------------------------
 
-!*       4. Read in ARPEGE format and write in GRIB format
+!*       4. Read in ARPEGE format and write in GRIB/RAW format
 !           ----------------------------------------------
 
 IF (LFEMARSF.OR.LFEMARSD) THEN
@@ -255,19 +241,13 @@ IF (LFEMARSF.OR.LFEMARSD) THEN
     WRITE (NULOUT,*)'CNT3: must run conf CNT3 with LFEMARSF or LFEMARSD with one proc only !'
     CALL ABOR1('CNT3: ABOR1 CALLED')
   ENDIF
-  ! Read first file
+!
+! Read first file
+! Note that SPA3,SPA2 seem to be already initialized somewhere before (via ICMSHFCSTINIT)
+! so that "CALL SUINIF(6)" could be avoided in a future version
   LREASUR=.FALSE.
   CALL SUINIF(6)
-
-  ALLOCATE (ZSPQ(NFLEVL,NSPEC2))
-!*  Transform grid point to spectral
-
-  IF (YQ%LGP) THEN
-    ALLOCATE (ZSPQ1(NFLEVL,NSPEC2))
-    CALL EDIR_TRANS(PSPSCALAR=ZSPQ1,&
-      & KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GFL(:,:,YQ%MP,:))
-  ENDIF
-
+!
   IF (LFEMARSD) THEN
     ALLOCATE (ZSPA3(SIZE(SPA3,1),SIZE(SPA3,2),SIZE(SPA3,3)))
     ALLOCATE (ZSPA2(SIZE(SPA2,1),SIZE(SPA2,2)))
@@ -301,6 +281,7 @@ IF (LFEMARSF.OR.LFEMARSD) THEN
   ENDIF
 
   WRITE(NULOUT,*) 'norms of increments at date ',NINDAT
+  NSTEP = 0
   CALL SPNORM(0)
 
   IF (YQ%LGP) THEN
@@ -315,7 +296,10 @@ IF (LFEMARSF.OR.LFEMARSD) THEN
   ENDIF
 
   ! Write in GRIB format
-  CALL GRBSPA(NFLEVL,NSMAX,NSPEC2,YRVAB%VAH,YRVAB%VBH,SPVOR,SPDIV,SPT,ZSPQ,SPSP,&
+IF(LECMWF)THEN
+  CALL GRBSPA(NFLEVL,NSMAX,NSPEC2,SPVOR,SPDIV,SPT,SPQ,SPSP,SPOR)
+ELSE
+  CALL GRBSPA_MF(NFLEVL,NSMAX,NSPEC2,YRVAB%VAH,YRVAB%VBH,SPVOR,SPDIV,SPT,SPQ,SPSP,&
    & SPOR,NINDAT,NSSSSS)
 
   IF ( LFEMARSD .AND. LFEMARSD_WRITERAW ) THEN
@@ -341,6 +325,22 @@ IF (LFEMARSF.OR.LFEMARSD) THEN
   
 ENDIF
 
+  IF (LFEMARSF_RAW) THEN
+    ! Write in RAW format
+    ALLOCATE (ZSP3D(NFLEVL,NSPEC2,4))
+    ALLOCATE (ZSP2D(NSPEC2,1))
+    ZSP3D(:,:,1)=SPVOR(:,:)
+    ZSP3D(:,:,2)=SPDIV(:,:)
+    ZSP3D(:,:,3)=SPT(:,:)
+    ZSP3D(:,:,4)=SPQ(:,:)
+    ZSP2D(:,1)=SPSP(:)
+    CALL WRITETMP(0,ZSP3D,ZSP2D)
+    DEALLOCATE (ZSP3D)
+    DEALLOCATE (ZSP2D)
+  ENDIF
+
+ENDIF
+
 !      -----------------------------------------------------------
 
 !*       5.    INTEGRATION.
@@ -348,16 +348,10 @@ ENDIF
 
 IF (.NOT.(LFEMARSF.OR.LFEMARSD)) THEN
   IF (.NOT.LFPART2) THEN
-    ! Deallocate arrays only used in normal mode initialization
-    IF (NCONF/100 == 0 .OR. NCONF == 302) THEN
-      CALL DEALNMI
-    ENDIF
-
     CALL CNT4
   ELSE
     CALL SU4FPOS(0)
-    CLCONF(1:1)='0'
-    CALL CPREP4(CLCONF,LLOVER)
+    CALL CPREP4(LLOVER)
   ENDIF
 ENDIF
 

@@ -1,3 +1,5 @@
+! TODO: merge this module with ../support/aeolusconstants.F90
+
 module L2B_parameters
   !  #[ Documentation
   ! 
@@ -74,10 +76,10 @@ contains
     !  #]
   function GetObsTypeText(Obs_Type) result(txt)
     !  #[
-    integer(IntAuc)    :: Obs_Type ! input 
+    integer            :: Obs_Type ! input 
     character(len=256) :: txt      ! result
 
-    select case (int(Obs_Type))
+    select case (Obs_Type)
     case(Obs_Type_undefined)
        txt = "undefined_obs_type"
     case(Obs_Type_cloudy_returns)

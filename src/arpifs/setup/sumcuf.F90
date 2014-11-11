@@ -30,18 +30,20 @@ SUBROUTINE SUMCUF
 !  Rachida El Ouaraini & Ryad El Khatib: 05-07-27 Add LREACUF to read CUF fields. 
 !  Ryad El Khatib 27-Feb-2008 Bugfix
 !  O.Spaniel 27-Sep-2010 Bugfix - size for the declaration of arrays 
+!  K. Yessad (Aug 2013): merge PARMCUF and YOMMCUF into YOMMCUF.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE PARMCUF   ,ONLY : JPMFNR   ,JPMFOR
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM    ,ONLY : NSPEC2
 USE YOMDYN    ,ONLY : TSTEP
-USE YOMMCUF   ,ONLY : NCUFNR   ,NCUFOR   ,RMCUFA   ,RMCUFB   ,RMCUFSP  ,&
-                     & RMCUFFP  ,LMCUF  ,LREACUF  ,RMCUFI
+USE YOMMCUF   ,ONLY : JPMFNR   ,JPMFOR   ,NCUFNR   ,NCUFOR   ,&
+ & RMCUFA   ,RMCUFB   ,RMCUFSP  ,RMCUFFP  ,LMCUF  ,LREACUF  ,RMCUFI
 USE YOMLUN    ,ONLY : NULOUT   ,NULNAM
 USE YOMCST    ,ONLY : RPI
+
+!------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -56,13 +58,16 @@ REAL(KIND=JPRB),    ALLOCATABLE :: ZPOLER(:),ZPOLEI(:),ZPOLEN(:),ZFAC(:)  , &
                                 &  ZBR(:)   ,ZBI(:)
 LOGICAL                         :: LLCONT   ,LLJ
 
-#include "abor1.intfb.h"
-#include "posnam.intfb.h"
-#include "nammcuf.h"
-#include "sufpcuf.intfb.h"
 !------------------------------------------------------------------
 
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+#include "nammcuf.nam.h"
+#include "sufpcuf.intfb.h"
+
+!------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMCUF',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------
 
 ! 1. Defaults and namelist:
 ! -------------------------
@@ -201,6 +206,6 @@ IF (LMCUF) THEN
   RMCUFFP(:,:,:)=0._JPRB
 ENDIF
 
+!------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMCUF',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUMCUF

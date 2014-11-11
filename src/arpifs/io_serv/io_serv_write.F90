@@ -1,276 +1,120 @@
-SUBROUTINE IO_SERV_WRITE (YDIOS, YDVARS, KRET)
+SUBROUTINE IO_SERV_WRITE (YDIOS, YDFL, YDHG, KFLDDOM, KFLDOFF, PFLBUFR, YDCPDSC)
 
-!**** *IO_SERV_WRITE*  - Write compressed data to a binary or FA file
+!**** *IO_SERV_WRITE*  - Write compressed data to a FA file
 
 !     Author. 
 !     ------- 
 !      Philippe Marguinaud *METEO-FRANCE*
 !      Original : 01-01-2011
 
+!      Modifications :
+!      P.Marguinaud : 11-09-2012 : Set file indicator
+!      P.Marguinaud : 10-10-2013 : Re-write without pthreads & fifos
+
 
 USE PARKIND1,       ONLY : JPRB, JPIM
 USE YOMHOOK,        ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV,     ONLY : IO_SERV,                   &
-                         & IO_SERV_CFIELD_FIFO_SHIFT, &
-                         & NIO_SERV_PROCESS_WRIT,     &
                          & NUNIT
-USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDR,               &
-                         & NIO_SERV_HDR_TYPE_STO,     &
-                         & NIO_SERV_HDR_IDOM_MDL,     &
-                         & NIO_SERV_HDR_SIZE
-USE YOMIO_SERV_WRITE, ONLY : IO_SERV_WRITE_VARS
-USE YOMLUN,           ONLY : NULHWF
-USE FA_MOD, ONLY : FREE_FA
-USE LFIMOD, ONLY : FREE_LFI
+USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDRG,              &
+                         & NIO_SERV_HDR_IDOM_MDL
+USE IOCPTDESC_MOD,  ONLY : IOCPTDESC
+USE YOMIO_SERV_FALFI,  ONLY : IO_SERV_FALFI
 
 IMPLICIT NONE
 
 ! io_serv struct
-TYPE (IO_SERV),                INTENT (INOUT) :: YDIOS
+TYPE (IO_SERV),                           INTENT (INOUT) :: YDIOS
 ! Write parameters
-TYPE (IO_SERV_WRITE_VARS),     INTENT (INOUT) :: YDVARS
-INTEGER (KIND=JPIM),           INTENT (OUT)   :: KRET
+TYPE (IO_SERV_FALFI),                     INTENT (INOUT) :: YDFL
+TYPE (IO_SERV_HDRG),                      INTENT (IN)    :: YDHG
+INTEGER (KIND=JPIM),                      INTENT (IN)    :: KFLDDOM (:)
+INTEGER (KIND=JPIM),                      INTENT (IN)    :: KFLDOFF (:)
+REAL(KIND=JPRB),                          INTENT (IN)    :: PFLBUFR (:)
+TYPE (IOCPTDESC),                         INTENT (IN)    :: YDCPDSC (:)
 
-#include "io_serv_create_fa.intfb.h"
+#include "io_serv_inc.intfb.h"
+#include "io_serv_get_reqid.intfb.h"
 
-TYPE(IO_SERV_HDR), POINTER :: YLHDR
-REAL(KIND=JPRB)    :: ZADDR   ! stack addr
 INTEGER(KIND=JPIM) :: IUNIT
-INTEGER(KIND=JPIM) :: IDOM
 INTEGER(KIND=JPIM) :: INBARI
+INTEGER(KIND=JPIM) :: INIMES
+INTEGER(KIND=JPIM) :: JFLD
 INTEGER(KIND=JPIM) :: IERR
 CHARACTER(LEN=32)  :: CLNC
+CHARACTER(LEN=64)  :: CLFILENAME
+CHARACTER(LEN=16)  :: CLINC
+CHARACTER(LEN=64)  :: CLEXT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_WRITE',0,ZHOOK_HANDLE)
 
-KRET = 0_JPIM
-INBARI = 0_JPIM
+CALL IO_SERV_GET_REQID (YDIOS, YDHG, CDREQID=CLEXT)
 
-IF (.NOT. YDVARS%LINIT) THEN
+IUNIT = 0
 
-  YDVARS%LLWRT = YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_WRIT
-  CALL PADDRS (YDVARS%CLADDR, ZADDR)
-  
-  IF (YDVARS%LLWRT) THEN
+DO JFLD = 1, SIZE (YDCPDSC)
 
-    SELECT CASE (YDIOS%NOUTPUT_FMT)
+  IF (IUNIT /= NUNIT + KFLDDOM (JFLD)) THEN
 
-      CASE (0) ! binary
+    IF (IUNIT /= 0) &
+      & CALL FAIRME_MT (YDFL%YFA, IERR, IUNIT, 'KEEP')
 
-        WRITE (YDVARS%CLF, '("io_serv.",I6.6)') YDIOS%MYPROC_WRIO
-        YDVARS%CLF = TRIM (YDVARS%CLF)//"."//TRIM (YDVARS%CLADDR)//".dat"
-        CALL FI_FOPEN (YDVARS%IFP, YDVARS%CLF, "w")
-
-      CASE (1) ! FA
-
-        YDVARS%CLDIR = '.'
-
-        IF (YDIOS%NTHREADS_WRITE > 1) THEN
-          YDVARS%CLDIR = YDVARS%CLADDR
-          CALL FI_MKDIR (TRIM (YDVARS%CLDIR))
-        ENDIF
-
-        CALL IO_SERV_CREATE_FA (YDVARS%YLFA, YDVARS%YLLFI, YDIOS%MODELPAR, &
-                              & .FALSE., INBARI, IERR)
-
-        ALLOCATE (YDVARS%LLFOPEN (0:YDIOS%MODELPAR%NFPDOM))
-        YDVARS%LLFOPEN = .FALSE.
-
-      CASE DEFAULT
-    END SELECT 
-  
-  ENDIF
-
-  YDVARS%LINIT = .TRUE.
-
-ENDIF
-
-! Get data to process
-CALL IO_SERV_CFIELD_FIFO_SHIFT (YDIOS%IO_SERV_CFIFO, YDVARS%YLC, YDIOS%LUSE_MT_WRITE)
-
-IF (.NOT. ASSOCIATED (YDVARS%YLC)) THEN
-  KRET = 2_JPIM
-  IF (LHOOK) CALL DR_HOOK ('IO_SERV_WRITE',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
-
-! Get a pointer to header
-YLHDR => YDVARS%YLC%PAYLOAD%YHDR
-
-YDVARS%LLSTOP = YLHDR%NTYPE == NIO_SERV_HDR_TYPE_STO
-
-IF (YDVARS%LLWRT .AND. (.NOT. YDVARS%LLSTOP)) THEN
-
-  SELECT CASE (YDIOS%NOUTPUT_FMT)
-
-    CASE (0) ! binary
-
-      YDVARS%IMEMB = YDVARS%YLC%PAYLOAD%NLONGD
-      YDVARS%ISIZE = JPRB
-     
-! write data
-      CALL FI_FWRITE (YDVARS%INWR, YDVARS%YLC%PAYLOAD%PBUF (1), YDVARS%ISIZE, YDVARS%IMEMB, YDVARS%IFP)
-
-      YDVARS%IOFFSET = YDVARS%IOFFSET + YDVARS%IMEMB * YDVARS%ISIZE
-
-    CASE (1) ! FA
-
-      IF (YDVARS%ISTEP /= YLHDR%ISTEP) THEN
-
-
-! Close files
-
-        DO IDOM = 0, YDIOS%MODELPAR%NFPDOM
-
-          IUNIT = NUNIT+IDOM
-          
-          IF (YDVARS%LLFOPEN (IDOM)) THEN
-            CALL FAIRME_MT (YDVARS%YLFA, IERR, IUNIT, 'KEEP')
-            YDVARS%LLFOPEN (IDOM) = .FALSE.
-
-            ! Create a witness file for the different file types
-            IF (IDOM == NIO_SERV_HDR_IDOM_MDL) THEN
-              CLNC='hiwif'
-            ELSE
-              CLNC=TRIM(YDIOS%MODELPAR%YPARAMFP (IDOM)%CFPDOM)
-            ENDIF
-
-            OPEN (UNIT=NULHWF,FILE=CLNC,FORM='FORMATTED')
-            REWIND(NULHWF)
-            IF (YDIOS%MODELPAR%LINC) THEN
-              WRITE(NULHWF,'(I4.4)')YDVARS%IHH
-            ELSE
-              WRITE(NULHWF,'(I4.4)')YDVARS%ISTEP
-            ENDIF
-            CLOSE(UNIT=NULHWF,STATUS='KEEP')
-
-          ENDIF
-
-        ENDDO
-
-        YDVARS%ISTEP = YLHDR%ISTEP
-        YDVARS%IHH   = YLHDR%IHH
-
-      ENDIF
-
-      IDOM = YLHDR%IDOM
-      IUNIT = NUNIT+IDOM
-
-! Open file if needed
-
-      IF (.NOT. YDVARS%LLFOPEN (IDOM)) THEN
+    IUNIT = NUNIT + KFLDDOM (JFLD)
 
 ! Select FA frame
-        IF (IDOM == NIO_SERV_HDR_IDOM_MDL) THEN
-          CLNC = YDIOS%MODELPAR%YFRAME%CNC
-        ELSE
-          CLNC = YDIOS%MODELPAR%YFRAMEFP(IDOM)%CNC
-        ENDIF
 
-! Open file; maybe already exists, although unlikely
+    IF (KFLDDOM (JFLD) == NIO_SERV_HDR_IDOM_MDL) THEN
+      CLNC = YDIOS%MODELPAR%YFRAME%CNC
+    ELSE
+      CLNC = YDIOS%MODELPAR%YFRAMEFP(KFLDDOM (JFLD))%CNC
+    ENDIF
 
-        IF (YDIOS%MODELPAR%LINC) THEN
-          WRITE (YDVARS%CFILENAME, '("+",I4.4)') YDVARS%IHH
-        ELSE
-          WRITE (YDVARS%CFILENAME, '("+",I4.4)') YDVARS%ISTEP
-        ENDIF
+! Build filename
 
-        IF (IDOM == NIO_SERV_HDR_IDOM_MDL) THEN
+    CALL IO_SERV_INC (YDIOS, YDHG%YH1, CLINC)
+   
+    CLFILENAME = '+'//TRIM (CLINC)//TRIM (CLEXT)
+   
+    IF (KFLDDOM (JFLD) == NIO_SERV_HDR_IDOM_MDL) THEN
+      CLFILENAME = 'ICMSH'//TRIM(YDIOS%MODELPAR%CNMEXP)//TRIM (CLFILENAME)
+    ELSE
+      CLFILENAME = 'PF' // TRIM (YDIOS%MODELPAR%CNMEXP) // &
+                 & TRIM(YDIOS%MODELPAR%YPARAMFP (KFLDDOM (JFLD))%CFPDOM) &
+                 & // TRIM (CLFILENAME)
+    ENDIF
+   
+! Open file
 
-          YDVARS%CFILENAME = 'ICMSH'//TRIM(YDIOS%MODELPAR%CNMEXP)//TRIM (YDVARS%CFILENAME)
-
-        ELSE
-
-          YDVARS%CFILENAME = 'PF' // TRIM (YDIOS%MODELPAR%CNMEXP) // &
-                           & TRIM(YDIOS%MODELPAR%YPARAMFP (IDOM)%CFPDOM) &
-                           & // TRIM (YDVARS%CFILENAME)
-
-        ENDIF
-
-        CALL FAITOU_MT (YDVARS%YLFA, IERR, IUNIT, .TRUE.,                 &
-                      & TRIM(YDVARS%CLDIR)//'/'//TRIM(YDVARS%CFILENAME), &
-                      & 'UNKNOWN', .TRUE., .FALSE., 1_JPIM, 1_JPIM, INBARI, CLNC)
- 
-        YDVARS%LLFOPEN (IDOM) = .TRUE.
-
-        CALL FANDAR_MT (YDVARS%YLFA, IERR, IUNIT, YLHDR%IDATEF)
-
-        IF (YDIOS%MODELPAR%LELAM) THEN
-          CALL FAUTIF_MT (YDVARS%YLFA, IERR, IUNIT, 'ALD')
-        ELSE
-          CALL FAUTIF_MT (YDVARS%YLFA, IERR, IUNIT, 'ARP')
-        ENDIF
-
-
+    INBARI = 0_JPIM
+    INIMES = YDIOS%NMSG_LEVEL-1
+    CALL FAITOU_MT (YDFL%YFA, IERR, IUNIT, .TRUE., TRIM(CLFILENAME), &
+                  & 'UNKNOWN', .TRUE., .FALSE., INIMES, 1_JPIM, INBARI, CLNC)
+   
+    CALL FANDAX_MT (YDFL%YFA, IERR, IUNIT, YDHG%YH1%IDATEF)
+   
+    IF (KFLDDOM (JFLD) == NIO_SERV_HDR_IDOM_MDL) THEN
+      IF (YDIOS%MODELPAR%LELAM) THEN
+        CALL FAUTIF_MT (YDFL%YFA, IERR, IUNIT, 'ALD')
+      ELSE
+        CALL FAUTIF_MT (YDFL%YFA, IERR, IUNIT, 'ARP')
       ENDIF
-
-! Write compressed data
-      CALL FAISAN_MT (YDVARS%YLFA, IERR, IUNIT, YDVARS%YLC%PAYLOAD%CNOMA, &
-                    & YDVARS%YLC%PAYLOAD%PBUF (NIO_SERV_HDR_SIZE+1), YDVARS%YLC%PAYLOAD%NLONGD)
-
-    CASE DEFAULT
-  END SELECT
-
-
-ENDIF
-
-! Free written data
-
-DEALLOCATE (YDVARS%YLC%PAYLOAD%PBUF)
-DEALLOCATE (YDVARS%YLC)
-
-
-! Shutdown
-IF (YDVARS%LLSTOP) THEN
-
-  IF (YDVARS%LLWRT) THEN 
-
-    SELECT CASE (YDIOS%NOUTPUT_FMT)
-
-      CASE (0) ! binary
-        CALL FI_FCLOSE (IERR, YDVARS%IFP)
-
-      CASE (1) ! FA
-
-        DO IDOM = 0, YDIOS%MODELPAR%NFPDOM
-          IF (YDVARS%LLFOPEN (IDOM)) THEN
-            CALL FAIRME_MT (YDVARS%YLFA, IERR, NUNIT+IDOM, 'KEEP')
-
-            ! Create a witness file for the different file types
-            IF (IDOM == NIO_SERV_HDR_IDOM_MDL) THEN
-              CLNC='hiwif'
-            ELSE
-              CLNC=TRIM(YDIOS%MODELPAR%YPARAMFP (IDOM)%CFPDOM)
-            ENDIF
-
-            OPEN (UNIT=NULHWF,FILE=CLNC,FORM='FORMATTED')
-            REWIND(NULHWF)
-            IF (YDIOS%MODELPAR%LINC) THEN
-              WRITE(NULHWF,'(I4.4)')YDVARS%IHH
-            ELSE
-              WRITE(NULHWF,'(I4.4)')YDVARS%ISTEP
-            ENDIF
-            CLOSE(UNIT=NULHWF,STATUS='KEEP')
-
-          ENDIF
-        ENDDO
-
-        CALL FREE_LFI (YDVARS%YLLFI, IERR)
-        CALL FREE_FA (YDVARS%YLFA, IERR)
-
-      CASE DEFAULT
-    END SELECT 
+    ELSE
+      CALL FAUTIF_MT (YDFL%YFA, IERR, IUNIT, 'FULLPOS')
+    ENDIF
 
   ENDIF
 
-  IF (ASSOCIATED (YDVARS%LLFOPEN)) &
-    & DEALLOCATE (YDVARS%LLFOPEN)
+! Write compressed data
+  CALL FAISAN_MT (YDFL%YFA, IERR, IUNIT, YDCPDSC (JFLD)%CNOMA,                    &
+                & PFLBUFR (KFLDOFF (JFLD)+1:KFLDOFF (JFLD)+YDCPDSC (JFLD)%ILONGD), &
+                & YDCPDSC (JFLD)%ILONGD)
 
-  KRET = 1_JPIM
 
-ENDIF
+ENDDO
+
+CALL FAIRME_MT (YDFL%YFA, IERR, IUNIT, 'KEEP')
 
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_WRITE',1,ZHOOK_HANDLE)
 

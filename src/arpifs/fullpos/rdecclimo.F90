@@ -1,4 +1,4 @@
-SUBROUTINE RDECCLIMO(PFIELD,KGP,KFIELDS,KCOD,KLI,LDMASK)
+SUBROUTINE RDECCLIMO(PFIELD,KGP,KFIELDS,KCOD,KLI)
 
 !**** *RDCLIMO*  - READ OUTPUT CLIMATOLOGY
 
@@ -18,7 +18,6 @@ SUBROUTINE RDECCLIMO(PFIELD,KGP,KFIELDS,KCOD,KLI,LDMASK)
 !        KCOD   : FIELDS CODES
 !        KLI    : CLIMATOLOGY OPTION (1 => constant values ;
 !                                     2 or 3 => monthly values)
-!        LDMASK : logical mask in order to skip fields.
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -46,6 +45,7 @@ SUBROUTINE RDECCLIMO(PFIELD,KGP,KFIELDS,KCOD,KLI,LDMASK)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 05-03-15 Cleanings
 !      T. Wilhelmsson 11-01-24 Switch to GRIB_API
+!      R. El Khatib : 01-Aug-2013 Remove LDMASK
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,7 +68,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFIELD(KGP,KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOD(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLI 
-LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS) 
 
 CHARACTER(LEN=15+JPOSLEN) :: CLFPFN(2)
 CHARACTER(LEN=2)          :: CLMONTH(2)
@@ -79,7 +78,7 @@ INTEGER(KIND=JPIM) :: IPARAM, IRET, IUNITGG, J, JD, JFLD, JGL, JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 
@@ -146,10 +145,7 @@ DO JD=1,NFPDOM
       IF( GFP_PHYDS(KCOD(JJ))%IGRIB == IPARAM) IFLD=JJ
     ENDDO
 
-    IF (LDMASK(IFLD)) THEN
-      WRITE(NULOUT,*) 'PARAMETER ',IPARAM,' SKIPPED BY MYPROC'
-      CYCLE
-    ELSEIF (IPARAM /= GFP_LSM%IGRIB .AND. IPARAM /= GFP_GFIS%IGRIB) THEN
+    IF (IPARAM /= GFP_LSM%IGRIB .AND. IPARAM /= GFP_GFIS%IGRIB) THEN
       WRITE(NULOUT,*) 'CLIMATE FIELD NOT USED ... ',IPARAM
       CYCLE
     ELSE

@@ -5,7 +5,7 @@
 
 
       implicit none
-C m,n : dimensions of x, exactly as specified in the calling program
+! m,n : dimensions of x, exactly as specified in the calling program
       integer i, j, m, n
       real x(m,n)
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -17,4 +17,4 @@ C m,n : dimensions of x, exactly as specified in the calling program
  1    continue
       IF (LHOOK) CALL DR_HOOK('ZERO2',1,ZHOOK_HANDLE)
       return
-      end
+      endsubroutine zero2

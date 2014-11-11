@@ -70,9 +70,10 @@ CHARACTER(LEN=*), PARAMETER :: modname = 'VarBC_eval'
 
 ! Arrays for parallel summation
 ! -----------------------------
-INTEGER(KIND=JPRB) :: mxparams_comp
-REAL(KIND=JPRB), ALLOCATABLE :: aparams_comp(:,:,:)   ! aparams partial sum 
-REAL(KIND=JPRB), ALLOCATABLE :: nparams_comp(:,:)     ! aparams number of terms
+INTEGER(KIND=JPIM) :: jpmxparams_comp = 10000
+INTEGER(KIND=JPIM) :: mxparams_comp
+REAL(KIND=JPRB),    ALLOCATABLE :: aparams_comp(:,:,:) ! aparams partial sum 
+INTEGER(KIND=JPIM), ALLOCATABLE :: nparams_comp(:,:)   ! aparams number of terms
 
 #include "abor1.intfb.h"
 
@@ -229,8 +230,11 @@ DO ibd = 1, kmxcount
     ! Accumulate statistics for histogram (to be finalized in varbc_setup)
     ! --------------------------------------------------------------------
     IF (pomf(ipf,ibd)/=RMDI .and. .not. YVARBC(ix)%llmode) THEN
-
-      ib = NINT( NHSTBINS * ( 0.5 + pomf(ipf,ibd) / YVARBC(ix)%DFGDEP ) )
+      if ( abs(YVARBC(ix)%DFGDEP) < 0.0000000001_JPRB ) then
+         ib=0
+      else 
+         ib = NINT( NHSTBINS * ( 0.5 + pomf(ipf,ibd) / YVARBC(ix)%DFGDEP ) )
+      endif
       IF ((ib>0).AND.(ib<=NHSTBINS)) NHSTFGDEP_COMP(ix,ib,itid) = &
                                    & NHSTFGDEP_COMP(ix,ib,itid) + 1
     ENDIF  
@@ -444,7 +448,7 @@ DO ibd = 1, kmxcount
            &  'mxparams_comp', mxparams_comp
             CALL ABOR1(myname//': NPARAMS_COMP > MXPARAMS_COMP')
           ENDIF
-          APARAMS_COMP(NINT(NPARAMS_COMP(ip,ix)),ip,ix) = &
+          APARAMS_COMP(NPARAMS_COMP(ip,ix),ip,ix) = &
             & pbias(ipf,ibd)*ppred(YVARBC(ix)%NPREDCS(ip),ipf)
         ENDIF
       ENDDO
@@ -504,8 +508,9 @@ IF (.NOT.LREPRO4DVAR) THEN
     CALL GSTATS(1067,1)
   ENDIF
 ELSE
-  ! Assumes no more than 25% of a task's observations to the same group.
-  MXPARAMS_COMP = NOBTOT/4
+  ! Assumes no more than 25% of a task's observations to the same group,
+  ! but allows at least JPMXPARAMS_COMP observations
+  MXPARAMS_COMP = MIN(NOBTOT,MAX(NOBTOT/4,JPMXPARAMS_COMP))
   ALLOCATE(APARAMS_COMP(MXPARAMS_COMP,JPMXNPARAM,NOBGROUP))
   ALLOCATE(NPARAMS_COMP(JPMXNPARAM,NOBGROUP))
 

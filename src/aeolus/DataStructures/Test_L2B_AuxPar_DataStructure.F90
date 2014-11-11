@@ -12,7 +12,8 @@ program Test_L2B_AuxPar_DataStructure
   USE L2B_AuxPar_DataStructure, only: Init_L2B_AuxPar, Delete_L2B_AuxPar, &
                                       Print_L2B_AuxPar, L2B_AuxPar_Type
 !  USE L2B_AuxPar_SPH, only: Delete_L2B_AuxPar_SPH
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
   !  #]
   !  #[ variables
   implicit none

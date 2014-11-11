@@ -6,14 +6,16 @@ IMPLICIT NONE
 
 SAVE
 
+! Modifications :
+! P.Marguinaud : 11-Sep-2012 : Add tags for MF IOs
+! P.Marguinaud : 10-Oct-2013 : Add/remove tags for MF IOs
+
 !     ------------------------------------------------------------------
 !*    Tag identifiers used in message passing communication
 
 ! MTAGLM: tag for transpositions done in TRLTOM.
 ! MTAGMS: tag for transpositions done in TRMTOS.
 ! MTAGSM: tag for transpositions done in TRSTOM.
-! MTAGMV: tag for transpositions done in TRMTOV.
-! MTAGVH: tag for transpositions done in TRVTOH.
 ! MTAGSPNO: tag for communications done in COMMSPNORM and COMMSPNORM1.
 ! MTAGSLAG: tag for halo constitution (horizontal interpolations
 !  in the semi-Lagrangian scheme, the observation interpolator or FULLPOS).
@@ -30,13 +32,15 @@ SAVE
 !  GATHERCOST1, GATHERCOST2, GATHERCOSTO and GATHERJCVERT.
 ! MTAGGSUM: tag for communications done in CASND1, CASNDR1 and GATHERSUM.
 ! MTAGGLOBSI: tag for communications done in CAEXCO and CAUPDO.
-! MTAGOBSEQ: tag for communications done in MPOBSEQ.
-! MTAGOBSEQAD: tag for communications done in MPOBSEQAD.
+! MTAGGOMMP: tag for communications done in GOM_MESSAGE_PASSING.
+! MTAGGOMMPAD: tag for communications done in GOM_MESSAGE_PASSING_AD.
 ! MTAGFCE: tag for communications done in
 !  COMMFCE1, COMMFCE2, COMMJBBAL and COMMJBDAT.
 ! MTAGSIG: tag for communications done in SIGCHECK.
 ! MTAGBRPR: tag for communications done in BRPTOB and GATHERT.
 ! MTAGGPNORM: tag for communications done in GPNORM1.
+! MTAGSPNORM: tag for communications done in COMMSPNORM.
+! MTAGWAMNORM: tag for communications done in IFSTOWAM.
 ! MTAGDDHRES: tag for communications done in DDHRCV and DDHSND.
 ! MTAGDDH1: tag for communications done in DISTDDH.
 ! MTAGDDH2: tag for communications done in DLADDH.
@@ -45,7 +49,6 @@ SAVE
 ! MTAGGETV: tag for communications done in SUHESS.
 ! MT_DISTRIBUTED_VECTOR: tag for communications done in SUMPINI.
 ! MTAGLCZ: tag for communications done in COMMNSEC1.
-! MTAGGOM: tag for communications done in GATHERGOM.
 ! MTAGFREQ: tag for communications done in GATHERFREQ.
 ! MTAGEIGMD: tag for communications done in GATHEREIGMD.
 ! MTAGKE: tag for communications done in VMODEENERGY.
@@ -58,8 +61,6 @@ SAVE
 INTEGER(KIND=JPIM), PARAMETER :: MTAGLM                =   600
 INTEGER(KIND=JPIM), PARAMETER :: MTAGMS                =  1000
 INTEGER(KIND=JPIM), PARAMETER :: MTAGSM                =  1200
-INTEGER(KIND=JPIM), PARAMETER :: MTAGMV                =  1400
-INTEGER(KIND=JPIM), PARAMETER :: MTAGVH                =  1600
 INTEGER(KIND=JPIM), PARAMETER :: MTAGSPNO              =  2200
 INTEGER(KIND=JPIM), PARAMETER :: MTAGSLAG              =  2400
 INTEGER(KIND=JPIM), PARAMETER :: MTAGRAD               =  2800
@@ -72,15 +73,16 @@ INTEGER(KIND=JPIM), PARAMETER :: MTAGGPNORM            =  5400
 INTEGER(KIND=JPIM), PARAMETER :: MTAGBRPR              =  5600
 INTEGER(KIND=JPIM), PARAMETER :: MTAGLCZ               =  6000
 INTEGER(KIND=JPIM), PARAMETER :: MTAGFREQ              =  6400
-INTEGER(KIND=JPIM), PARAMETER :: MTAGGOM               =  6600
 INTEGER(KIND=JPIM), PARAMETER :: MTAGEIGMD             =  6700
 INTEGER(KIND=JPIM), PARAMETER :: MTAGKE                =  6800
+INTEGER(KIND=JPIM), PARAMETER :: MTAGSPNORM            =  7000
+INTEGER(KIND=JPIM), PARAMETER :: MTAGWAMNORM           =  7200
 INTEGER(KIND=JPIM), PARAMETER :: MTAGDISTSP            = 10000
 INTEGER(KIND=JPIM), PARAMETER :: MTAGDISTGP            = 11000
 INTEGER(KIND=JPIM), PARAMETER :: MTAGDISTGP_DEP        = 12000
 INTEGER(KIND=JPIM), PARAMETER :: MTAGGLOBSI            = 22001
-INTEGER(KIND=JPIM), PARAMETER :: MTAGOBSEQ             = 23000
-INTEGER(KIND=JPIM), PARAMETER :: MTAGOBSEQAD           = 23001
+INTEGER(KIND=JPIM), PARAMETER :: MTAGGOMMP             = 23000
+INTEGER(KIND=JPIM), PARAMETER :: MTAGGOMMPAD           = 23001
 INTEGER(KIND=JPIM), PARAMETER :: MTAGDDHRES            = 24000
 INTEGER(KIND=JPIM), PARAMETER :: MTAGSIG               = 26000
 INTEGER(KIND=JPIM), PARAMETER :: MTAGDDH1              = 27000
@@ -90,5 +92,20 @@ INTEGER(KIND=JPIM), PARAMETER :: MTAGDDH4              = 30000
 INTEGER(KIND=JPIM), PARAMETER :: MTAGGETV              = 30200
 INTEGER(KIND=JPIM), PARAMETER :: MT_DISTRIBUTED_VECTOR = 32000
 INTEGER(KIND=JPIM), PARAMETER :: MTAGDISTFO            = 32300
+
+
+! Tags for MF IO; suffix is subroutine name
+INTEGER(KIND=JPIM), PARAMETER :: MTAG_MFIO_WRFU        = 40000
+INTEGER(KIND=JPIM), PARAMETER :: MTAG_MFIO_WRGRIDA     = 42000
+INTEGER(KIND=JPIM), PARAMETER :: MTAG_MFIO_WRGRIDALL   = 43000
+INTEGER(KIND=JPIM), PARAMETER :: MTAG_MFIO_WRGRIDUA    = 44000
+INTEGER(KIND=JPIM), PARAMETER :: MTAG_MFIO_WRSFX       = 45000
+INTEGER(KIND=JPIM), PARAMETER :: MTAG_MFIO_WRSPECA_GP  = 46000
+INTEGER(KIND=JPIM), PARAMETER :: MTAG_MFIO_WRXFU       = 47000
+INTEGER(KIND=JPIM), PARAMETER :: MTAG_MFIO_WRSPECA     = 48000
+INTEGER(KIND=JPIM), PARAMETER :: MTAG_MFIO_FP2SX1FA    = 49000
+INTEGER(KIND=JPIM), PARAMETER :: MTAG_MFIO_WRHFP       = 50000
+INTEGER(KIND=JPIM), PARAMETER :: MTAG_MFIO_WRSFP       = 51000
+INTEGER(KIND=JPIM), PARAMETER :: MTAG_MFIO_END         = 52000
 
 END MODULE YOMTAG

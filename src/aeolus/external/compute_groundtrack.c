@@ -105,14 +105,14 @@ if (argc != 6) {
    }
 
   for (i=i1; i<i2+1; i++) {
-    sprintf(config_filename,"config_file_%5d.tmp",orbit[i]);
+    sprintf(config_filename,"config_file_%05d.tmp",orbit[i]);
     ierr=write_config_file(i,nint); 
     if (ierr == 1) exit(EXIT_FAILURE);
 
     ierr=groundtrack(config_filename);
     if (ierr == 1) exit(EXIT_FAILURE);
 
-    sprintf(input_file,"swath_long_lat_%5d.tmp",orbit[i]);
+    sprintf(input_file,"swath_long_lat_%05d.tmp",orbit[i]);
     if ((fp_in = fopen(input_file,"r")) == NULL)
     {
 	 printf("\nCannot open input file %s for reading\n",input_file);
@@ -486,7 +486,8 @@ if (year % 4 == 0) imday[1]=29;
 months = 0;
 days=day;
 while (months < month-1) {
-  days += imday[month];
+  /* M. Rennie bug fix, month to months in index */
+  days += imday[months];    
   months++;
 }
 
@@ -518,7 +519,7 @@ char output_filename[24];
 FILE *fp_out, *fopen();
 int i;
 
-   sprintf(output_filename,"config_file_%5d.tmp",orbit[entryno]);
+   sprintf(output_filename,"config_file_%05d.tmp",orbit[entryno]);
 
    if ((fp_out = fopen(output_filename,"w")) == NULL)
    {
@@ -534,7 +535,7 @@ int i;
    fprintf(fp_out,"%d\n",nint);
    fprintf(fp_out,"swath_data_nadir.txt\n");
    fprintf(fp_out,"swath_data_35deg.txt\n");
-   fprintf(fp_out,"swath_long_lat_%5ld.tmp\n",orbit[entryno]);
+   fprintf(fp_out,"swath_long_lat_%05ld.tmp\n",orbit[entryno]);
 
 fclose(fp_out);
 return(0);

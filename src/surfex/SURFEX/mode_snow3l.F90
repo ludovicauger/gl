@@ -41,8 +41,9 @@
 !!                              _ Routine to compute average grain
 !                       type when snow depth< 3 cm. 
 !     S. Morin          02/2011 - Add routines for Crocus
-!                             
-!-----------------------------------------------------------------------------
+!     A. Boone          02/2012 - Add optimization of do-loops.
+!     M. Lafaysse       01/2013 - Remove SNOWCROWLIQMAX routines (not used)
+!----------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !
@@ -52,12 +53,6 @@ INTERFACE SNOW3LWLIQMAX
   MODULE PROCEDURE SNOW3LWLIQMAX_2D
   MODULE PROCEDURE SNOW3LWLIQMAX_1D
 END INTERFACE
-INTERFACE SNOWCROWLIQMAX
-  MODULE PROCEDURE SNOWCROWLIQMAX_3D
-  MODULE PROCEDURE SNOWCROWLIQMAX_2D
-  MODULE PROCEDURE SNOWCROWLIQMAX_1D
-END INTERFACE
-!
 INTERFACE SNOW3LHOLD
   MODULE PROCEDURE SNOW3LHOLD_3D
   MODULE PROCEDURE SNOW3LHOLD_2D
@@ -231,119 +226,6 @@ PWLIQMAX(:) = ZHOLDMAXR(:)*ZSNOWRHO(:)
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_1D',1,ZHOOK_HANDLE)
 !
 END FUNCTION SNOW3LWLIQMAX_1D
-!####################################################################
-!####################################################################
-      FUNCTION SNOWCROWLIQMAX_3D(PSNOWRHO) RESULT(PWLIQMAX)
-!
-!!    PURPOSE
-!!    -------
-!     Calculate the maximum liquid water holding capacity of
-!     snow layer(s).
-!
-USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
-USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES
-!
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
-!
-IMPLICIT NONE
-!
-!*      0.1    declarations of arguments
-!
-REAL, DIMENSION(:,:,:), INTENT(IN)                                  :: PSNOWRHO ! (kg/m3)
-!
-REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: PWLIQMAX ! (kg/m3)
-!
-!*      0.2    declarations of local variables
-!
-REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),SIZE(PSNOWRHO,3)) :: ZSNOWRHO
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------
-! Evaluate capacity using upper density limit:
-!
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROWLIQMAX_3D',0,ZHOOK_HANDLE)
-ZSNOWRHO(:,:,:) = MIN(XRHOSMAX_ES, PSNOWRHO(:,:,:))
-
-! Maximum liquid water holding capacity of the snow (kg/m3):
-PWLIQMAX(:,:,:)  = 0.05*XRHOLW*(1-ZSNOWRHO(:,:,:)/XRHOLI)
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROWLIQMAX_3D',1,ZHOOK_HANDLE)
-!
-END FUNCTION SNOWCROWLIQMAX_3D
-!####################################################################
-      FUNCTION SNOWCROWLIQMAX_2D(PSNOWRHO) RESULT(PWLIQMAX)
-!
-!!    PURPOSE
-!!    -------
-!     Calculate the maximum liquid water holding capacity of
-!     snow layer(s).
-!
-USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
-USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES
-!
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
-!
-IMPLICIT NONE
-!
-!*      0.1    declarations of arguments
-!
-REAL, DIMENSION(:,:), INTENT(IN)                   :: PSNOWRHO ! (kg/m3)
-!
-REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: PWLIQMAX ! (kg/m3)
-!
-!*      0.2    declarations of local variables
-!
-REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZSNOWRHO
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!----------------------------------------------------------------------
-! Evaluate capacity using upper density limit:
-!
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROWLIQMAX_2D',0,ZHOOK_HANDLE)
-ZSNOWRHO(:,:) = MIN(XRHOSMAX_ES, PSNOWRHO(:,:))
-!
-! Maximum liquid water holding capacity of the snow (kg/m3):
-PWLIQMAX(:,:)  = 0.05*XRHOLW*(1-ZSNOWRHO(:,:)/XRHOLI)   
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROWLIQMAX_2D',1,ZHOOK_HANDLE)
-!
-END FUNCTION SNOWCROWLIQMAX_2D
-!####################################################################
-      FUNCTION SNOWCROWLIQMAX_1D(PSNOWRHO) RESULT(PWLIQMAX)
-!
-!!    PURPOSE
-!!    -------
-!     Calculate the maximum liquid water holding capacity of
-!     snow layer(s).
-!
-USE MODD_CSTS,     ONLY : XRHOLW,XRHOLI
-USE MODD_SNOW_PAR, ONLY : XRHOSMAX_ES   
-!
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
-!
-IMPLICIT NONE
-!
-!*      0.1    declarations of arguments
-!
-REAL, DIMENSION(:), INTENT(IN)  :: PSNOWRHO ! (kg/m3)
-!
-REAL, DIMENSION(SIZE(PSNOWRHO)) :: PWLIQMAX ! (kg/m3)
-!
-!*      0.2    declarations of local variables
-!
-REAL, DIMENSION(SIZE(PSNOWRHO)) :: ZSNOWRHO
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!----------------------------------------------------------------------
-! Evaluate capacity using upper density limit:
-!
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROWLIQMAX_1D',0,ZHOOK_HANDLE)
-ZSNOWRHO(:) = MIN(XRHOSMAX_ES, PSNOWRHO(:))
-!
-! Maximum liquid water holding capacity of the snow (kg/m3):
-PWLIQMAX(:)  = 0.05*XRHOLW*(1-ZSNOWRHO(:)/XRHOLI)      
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROWLIQMAX_1D',1,ZHOOK_HANDLE)
-!
-END FUNCTION SNOWCROWLIQMAX_1D
-!####################################################################
 !####################################################################
 !####################################################################
       FUNCTION SNOW3LHOLD_3D(PSNOWRHO,PSNOWDZ) RESULT(PWHOLDMAX)
@@ -546,6 +428,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! computation of water holding capacity based on Crocus, 
 !taking into account the conversion between wet and dry density - 
 !S. Morin/V. Vionnet 2010 12 09
+
+! PWHOLDMAX is expressed in m water for each layer
+! In short, PWHOLDMAX = XPERCENTAGEPORE * porosity * PSNOWDZ .
+! The porosity is computed as (rho_ice - (rho_snow - lwc))/(rho_ice)
+! where everything has to be in kg m-3 units. In practice, since
+! PSNOWLIQ is expressed in m water, expressing the lwc in kg m-3
+! is achieved as PSNOWLIQ*XRHOLW/PSNOWDZ. After some rearranging one
+! obtains the equation given above.
+! Note that equation (19) in Vionnet et al., GMD 2012, is wrong,
+! because it does not take into account the fact that liquid water
+! content has to be substracted from total density to compute the
+! porosity.
+
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_3D',0,ZHOOK_HANDLE)
 PWHOLDMAX(:,:,:) = 0.05/XRHOLI * (PSNOWDZ * (XRHOLI-PSNOWRHO) + PSNOWLIQ*XRHOLW)    
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_3D',1,ZHOOK_HANDLE)
@@ -576,6 +471,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! computation of water holding capacity based on Crocus, 
 !taking into account the conversion between wet and dry density - 
 !S. Morin/V. Vionnet 2010 12 09
+
+! PWHOLDMAX is expressed in m water for each layer
+! In short, PWHOLDMAX = XPERCENTAGEPORE * porosity * PSNOWDZ .
+! The porosity is computed as (rho_ice - (rho_snow - lwc))/(rho_ice)
+! where everything has to be in kg m-3 units. In practice, since
+! PSNOWLIQ is expressed in m water, expressing the lwc in kg m-3
+! is achieved as PSNOWLIQ*XRHOLW/PSNOWDZ. After some rearranging one
+! obtains the equation given above.
+! Note that equation (19) in Vionnet et al., GMD 2012, is wrong,
+! because it does not take into account the fact that liquid water
+! content has to be substracted from total density to compute the
+! porosity.
+
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_2D',0,ZHOOK_HANDLE)
 PWHOLDMAX(:,:) = 0.05/XRHOLI * (PSNOWDZ * (XRHOLI-PSNOWRHO) + PSNOWLIQ*XRHOLW)    
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_2D',1,ZHOOK_HANDLE)
@@ -608,6 +516,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! computation of water holding capacity based on Crocus, 
 !taking into account the conversion between wet and dry density -
 !S. Morin/V. Vionnet 2010 12 09
+
+! PWHOLDMAX is expressed in m water for each layer
+! In short, PWHOLDMAX = XPERCENTAGEPORE * porosity * PSNOWDZ .
+! The porosity is computed as (rho_ice - (rho_snow - lwc))/(rho_ice)
+! where everything has to be in kg m-3 units. In practice, since
+! PSNOWLIQ is expressed in m water, expressing the lwc in kg m-3
+! is achieved as PSNOWLIQ*XRHOLW/PSNOWDZ. After some rearranging one
+! obtains the equation given above.
+! Note that equation (19) in Vionnet et al., GMD 2012, is wrong,
+! because it does not take into account the fact that liquid water
+! content has to be substracted from total density to compute the
+! porosity.
+
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_1D',0,ZHOOK_HANDLE)
 PWHOLDMAX(:) = 0.05/XRHOLI * (PSNOWDZ * (XRHOLI-PSNOWRHO) + PSNOWLIQ*XRHOLW)  
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_1D',1,ZHOOK_HANDLE)
@@ -638,6 +559,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! computation of water holding capacity based on Crocus, 
 !taking into account the conversion between wet and dry density - 
 !S. Morin/V. Vionnet 2010 12 09
+
+! PWHOLDMAX is expressed in m water for each layer
+! In short, PWHOLDMAX = XPERCENTAGEPORE * porosity * PSNOWDZ .
+! The porosity is computed as (rho_ice - (rho_snow - lwc))/(rho_ice)
+! where everything has to be in kg m-3 units. In practice, since
+! PSNOWLIQ is expressed in m water, expressing the lwc in kg m-3
+! is achieved as PSNOWLIQ*XRHOLW/PSNOWDZ. After some rearranging one
+! obtains the equation given above.
+! Note that equation (19) in Vionnet et al., GMD 2012, is wrong,
+! because it does not take into account the fact that liquid water
+! content has to be substracted from total density to compute the
+! porosity.
+
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_0D',0,ZHOOK_HANDLE)
 PWHOLDMAX = 0.05/XRHOLI * (PSNOWDZ * (XRHOLI-PSNOWRHO) + PSNOWLIQ*XRHOLW) 
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_0D',1,ZHOOK_HANDLE)
@@ -897,10 +831,11 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PSNOWDZ
 !
 !*      0.1    declarations of local variables
 !
-INTEGER JJ
+INTEGER                           :: JJ, JI
 !
-INTEGER                           :: INLVLS
-     
+INTEGER                           :: INLVLS, INI
+!   
+REAL, DIMENSION(SIZE(PSNOW))      :: ZWORK
 !
 ! ISBA-ES snow grid parameters
 !
@@ -926,6 +861,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID_2D',0,ZHOOK_HANDLE)
 INLVLS = SIZE(PSNOWDZ(:,:),2)
+INI    = SIZE(PSNOWDZ(:,:),1)
+!
+ZWORK(:)  = 0.0
 !
 ! 1. Calculate current grid for 3-layer (default) configuration):
 ! ---------------------------------------------------------------
@@ -969,7 +907,9 @@ IF(INLVLS == 3)THEN
 !
 ELSE IF(INLVLS>3 .AND. INLVLS<10) THEN
       DO JJ=1,INLVLS
-      PSNOWDZ(:,JJ)  = PSNOW(:)/INLVLS
+         DO JI=1,INI
+            PSNOWDZ(JI,JJ)  = PSNOW(JI)/INLVLS
+         ENDDO
       ENDDO
 !
      PSNOWDZ(:,INLVLS) = PSNOWDZ(:,INLVLS) + (PSNOWDZ(:,1) - MIN(0.05, PSNOWDZ(:,1)))
@@ -1038,7 +978,7 @@ ELSE IF(INLVLS==10) THEN
       PSNOWDZ(:,7) = MIN(0.01, PSNOW(:)/INLVLS)
       PSNOWDZ(:,8) = MIN(0.01, PSNOW(:)/INLVLS)
       PSNOWDZ(:,9) = MIN(0.01, PSNOW(:)/INLVLS)
-      PSNOWDZ(:,INLVLS) = PSNOW(:) - SUM(PSNOWDZ(:,1:9))
+      PSNOWDZ(:,INLVLS) = PSNOW(:) - SUM(PSNOWDZ(:,1:9),2)
      END WHERE
 
      WHERE(PSNOW > XSNOWCRITD+0.07 .AND. PSNOW<=0.19)
@@ -1051,7 +991,7 @@ ELSE IF(INLVLS==10) THEN
       PSNOWDZ(:,7) = 0.01+(PSNOW(:)-0.1)/9
       PSNOWDZ(:,8) = 0.01+(PSNOW(:)-0.1)/9
       PSNOWDZ(:,9) = 0.01+(PSNOW(:)-0.1)/9
-      PSNOWDZ(:,INLVLS) = PSNOW(:) - SUM(PSNOWDZ(:,1:9))
+      PSNOWDZ(:,INLVLS) = PSNOW(:) - SUM(PSNOWDZ(:,1:9),2)
      END WHERE
 
      WHERE(PSNOW > 0.19 .AND. PSNOW<=0.27)
@@ -1064,7 +1004,7 @@ ELSE IF(INLVLS==10) THEN
       PSNOWDZ(:,7) = 0.02+(PSNOW(:)-0.19)/8
       PSNOWDZ(:,8) = 0.02+(PSNOW(:)-0.19)/8
       PSNOWDZ(:,9) = 0.02+(PSNOW(:)-0.19)/8
-      PSNOWDZ(:,INLVLS) = PSNOW(:) - SUM(PSNOWDZ(:,1:9))
+      PSNOWDZ(:,INLVLS) = PSNOW(:) - SUM(PSNOWDZ(:,1:9),2)
      END WHERE
 
       WHERE(PSNOW > 0.27 .AND. PSNOW<=0.41)
@@ -1077,7 +1017,7 @@ ELSE IF(INLVLS==10) THEN
       PSNOWDZ(:,7) = 0.03+(PSNOW(:)-0.27)/7
       PSNOWDZ(:,8) = 0.03+(PSNOW(:)-0.27)/7
       PSNOWDZ(:,9) = 0.03+(PSNOW(:)-0.27)/7
-      PSNOWDZ(:,INLVLS) = PSNOW(:) - SUM(PSNOWDZ(:,1:9))
+      PSNOWDZ(:,INLVLS) = PSNOW(:) - SUM(PSNOWDZ(:,1:9),2)
      END WHERE
 
       WHERE(PSNOW > 0.41 .AND. PSNOW<=0.71)
@@ -1090,7 +1030,7 @@ ELSE IF(INLVLS==10) THEN
       PSNOWDZ(:,7) = 0.05+(PSNOW(:)-0.41)/6
       PSNOWDZ(:,8) = 0.05+(PSNOW(:)-0.41)/6
       PSNOWDZ(:,9) = 0.05+(PSNOW(:)-0.41)/6
-      PSNOWDZ(:,INLVLS) = PSNOW(:) - SUM(PSNOWDZ(:,1:9))
+      PSNOWDZ(:,INLVLS) = PSNOW(:) - SUM(PSNOWDZ(:,1:9),2)
      END WHERE
   
       WHERE(PSNOW > 0.71)
@@ -1103,7 +1043,7 @@ ELSE IF(INLVLS==10) THEN
       PSNOWDZ(:,7) = 0.1+(PSNOW(:)-0.71)/5
       PSNOWDZ(:,8) = 0.1+(PSNOW(:)-0.71)/5
       PSNOWDZ(:,9) = 0.1+(PSNOW(:)-0.71)/5
-      PSNOWDZ(:,INLVLS) = PSNOW(:) - SUM(PSNOWDZ(:,1:9))
+      PSNOWDZ(:,INLVLS) = PSNOW(:) - SUM(PSNOWDZ(:,1:9),2)
      END WHERE
        
 ! ajout EB pour permettre cas INLVLS > 10
@@ -1114,18 +1054,24 @@ ELSE
       PSNOWDZ(:,4) = MIN(0.03*PSNOW(:),PSNOW(:)/INLVLS)
       PSNOWDZ(:,5) = MIN(0.05*PSNOW(:),PSNOW(:)/INLVLS)
       PSNOWDZ(:,INLVLS)=MIN(0.05*PSNOW(:),PSNOW(:)/INLVLS) 
+      ZWORK(:) = SUM(PSNOWDZ(:,1:5),2)
       DO JJ=6,INLVLS-1,1
-         PSNOWDZ(:,JJ) = (PSNOW(:) - SUM(PSNOWDZ(:,1:5))-PSNOWDZ(:,INLVLS)) &
-          /(INLVLS-6) 
-      END DO
+         DO JI=1,INI
+            PSNOWDZ(JI,JJ) = (PSNOW(JI) - ZWORK(JI) - PSNOWDZ(JI,INLVLS)) &
+                 /(INLVLS-6) 
+         ENDDO
+      ENDDO
 !
 ENDIF
 !
 DO JJ=1,INLVLS
-  WHERE(PSNOW(:)==XUNDEF)
-    PSNOWDZ(:,JJ) = XUNDEF
-  END WHERE
-END DO
+   DO JI=1,INI
+      IF(PSNOW(JI)==XUNDEF)THEN
+         PSNOWDZ(JI,JJ) = XUNDEF
+      ENDIF
+   ENDDO
+ENDDO
+!
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID_2D',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE SNOW3LGRID_2D
@@ -1170,7 +1116,8 @@ REAL, DIMENSION(:), INTENT(OUT) :: PSNOWDZ
 INTEGER JJ
 !
 INTEGER                           :: INLVLS
-     
+!
+REAL                              :: ZWORK
 !
 ! ISBA-ES snow grid parameters
 !
@@ -1181,7 +1128,7 @@ REAL, PARAMETER, DIMENSION(10)    :: ZSGCOEF3  = (/0.025, 0.033, 0.043,&
       
 ! Minimum total snow depth at which surface layer thickness is constant:
 !
-REAL, PARAMETER                   :: ZSNOWTRANS = 0.20                ! (m)
+REAL, PARAMETER                   :: ZSNOWTRANS  = 0.20                ! (m)
 REAL, PARAMETER                   :: ZSNOWTRANS1 = 0.40                ! (m)
 REAL, PARAMETER                   :: ZSNOWTRANS2 = 0.6061                ! (m)
 REAL, PARAMETER                   :: ZSNOWTRANS3 = 0.7143               ! (m)
@@ -1234,7 +1181,7 @@ IF(INLVLS == 3)THEN
 !plm
 ELSE IF(INLVLS>3 .AND. INLVLS<10) THEN
       DO JJ=1,INLVLS
-      PSNOWDZ(JJ)  = PSNOW/INLVLS
+         PSNOWDZ(JJ)  = PSNOW/INLVLS
       ENDDO
 !
      PSNOWDZ(INLVLS) = PSNOWDZ(INLVLS) + (PSNOWDZ(1) - MIN(0.05, PSNOWDZ(1)))
@@ -1332,8 +1279,9 @@ ELSE
       PSNOWDZ(4) = MIN(0.03*PSNOW,PSNOW/INLVLS)
       PSNOWDZ(5) = MIN(0.05*PSNOW,PSNOW/INLVLS)
       PSNOWDZ(INLVLS)=MIN(0.05*PSNOW,PSNOW/INLVLS) 
+      ZWORK = SUM(PSNOWDZ(1:5))          
       DO JJ=6,INLVLS-1,1
-         PSNOWDZ(JJ) = (PSNOW - SUM(PSNOWDZ(1:5))-PSNOWDZ(INLVLS)) &
+         PSNOWDZ(JJ) = (PSNOW - ZWORK -PSNOWDZ(INLVLS)) &
           /(INLVLS-6) 
       END DO
 !
@@ -1607,55 +1555,62 @@ USE PARKIND1  ,ONLY : JPRB
 !
 !       0.2 declaration of local variables
 !
-         INTEGER JJ
-         INTEGER                              :: INLVLS
+         INTEGER                              :: JI, JJ
+         INTEGER                              :: INLVLS, INI
 !
          REAL, DIMENSION(SIZE(PSNOWGRAN1,1)) ::KGRAN1, KGRAN2, KHIST    
          REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !         
 !       0.3 initialization         
 !
-        IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LAVGRAIN',0,ZHOOK_HANDLE)
-        INLVLS    = SIZE(PSNOWGRAN1,2) 
-        KGRAN1(:) = 0.0
-        KGRAN2(:) = 0.0
-        KHIST(:)  = 0.0
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LAVGRAIN',0,ZHOOK_HANDLE)
+INLVLS    = SIZE(PSNOWGRAN1,2) 
+INI       = SIZE(PSNOWGRAN1,1) 
+KGRAN1(:) = 0.0
+KGRAN2(:) = 0.0
+KHIST(:)  = 0.0
 !
 !      
 !         
 DO JJ=1,INLVLS
-        WHERE(PNDENT(:)==0.0 .AND. PNVIEU(:)==0.0)
-              KGRAN1(:) = 1.0
-              KGRAN2(:) = 1.0 
-              KHIST(:)  = 1.0
-        ELSEWHERE(PNDENT(:)>=PNVIEU(:))      ! more dendritic than non dendritic snow layer
-                WHERE(PSNOWGRAN1(:,JJ)<0.0)
-                  KGRAN1(:)=KGRAN1(:)+PSNOWGRAN1(:,JJ)
-                  KGRAN2(:)=KGRAN2(:)+PSNOWGRAN2(:,JJ)
-                ENDWHERE  
-        ELSEWHERE                              ! more non dendritic than dendritic snow layers  
-                WHERE(PSNOWGRAN1(:,JJ)>=0)
-                  KGRAN1(:) = KGRAN1(:)+PSNOWGRAN1(:,JJ)
-                  KGRAN2(:) = KGRAN2(:)+PSNOWGRAN2(:,JJ)
-                  KHIST(:)  = KHIST(:)+PSNOWHIST(:,JJ) 
-                ENDWHERE  
-        ENDWHERE
-END DO      
+   DO JI=1,INI
+      IF(PNDENT(JI)==0.0 .AND. PNVIEU(JI)==0.0)THEN
+         KGRAN1(JI)    = 1.0
+         KGRAN2(JI)    = 1.0 
+         KHIST(JI)     = 1.0
+      ELSEIF(PNDENT(JI)>=PNVIEU(JI))THEN      ! more dendritic than non dendritic snow layer
+         IF(PSNOWGRAN1(JI,JJ)<0.0)THEN
+            KGRAN1(JI) = KGRAN1(JI)+PSNOWGRAN1(JI,JJ)
+            KGRAN2(JI) = KGRAN2(JI)+PSNOWGRAN2(JI,JJ)
+         ENDIF
+      ELSE                              ! more non dendritic than dendritic snow layers  
+         IF(PSNOWGRAN1(JI,JJ)>=0)THEN
+            KGRAN1(JI) = KGRAN1(JI)+PSNOWGRAN1(JI,JJ)
+            KGRAN2(JI) = KGRAN2(JI)+PSNOWGRAN2(JI,JJ)
+            KHIST(JI)  = KHIST(JI)+PSNOWHIST(JI,JJ) 
+         ENDIF
+      ENDIF
+   ENDDO
+ENDDO
+!
 DO JJ=1,INLVLS
-        WHERE(PNDENT(:)==0.0 .AND. PNVIEU(:)==0.0)
-                KGRAN1(:)=1.0
-        ELSEWHERE(PNDENT(:)>=PNVIEU(:))
-                ZSNOWGRAN1N(:,JJ)= KGRAN1(:)/PNDENT(:)   
-                ZSNOWGRAN2N(:,JJ)= KGRAN2(:)/PNDENT(:)
-                ZSNOWHISTN(:,JJ) = 0.0
-        ELSEWHERE
-                ZSNOWGRAN1N(:,JJ)= KGRAN1(:)/PNVIEU(:)
-                ZSNOWGRAN2N(:,JJ)= KGRAN2(:)/PNVIEU(:)
-                ZSNOWHISTN(:,JJ) = KHIST(:)/PNVIEU(:)
-        ENDWHERE
-END DO
-        IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LAVGRAIN',1,ZHOOK_HANDLE)
-        END SUBROUTINE SNOW3LAVGRAIN         
+   DO JI=1,INI
+      IF(PNDENT(JI)==0.0 .AND. PNVIEU(JI)==0.0)THEN
+         KGRAN1(JI)        =1.0
+      ELSEIF(PNDENT(JI)>=PNVIEU(JI))THEN
+         ZSNOWGRAN1N(JI,JJ)= KGRAN1(JI)/PNDENT(JI)   
+         ZSNOWGRAN2N(JI,JJ)= KGRAN2(JI)/PNDENT(JI)
+         ZSNOWHISTN(JI,JJ) = 0.0
+      ELSE
+         ZSNOWGRAN1N(JI,JJ)= KGRAN1(JI)/PNVIEU(JI)
+         ZSNOWGRAN2N(JI,JJ)= KGRAN2(JI)/PNVIEU(JI)
+         ZSNOWHISTN(JI,JJ) = KHIST(JI) /PNVIEU(JI)
+      ENDIF
+   ENDDO
+ENDDO
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LAVGRAIN',1,ZHOOK_HANDLE)
+END SUBROUTINE SNOW3LAVGRAIN         
 !        
 !####################################################################
 !####################################################################
@@ -1696,7 +1651,6 @@ END FUNCTION SNOW3LDIFTYP
 !####################################################################
 !####################################################################
 !####################################################################
-
 
 END MODULE MODE_SNOW3L
 

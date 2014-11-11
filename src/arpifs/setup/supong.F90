@@ -51,24 +51,26 @@ SUBROUTINE SUPONG
 !   08-Jun-2004 J. Masek   NH cleaning (NPDVAR), removal of old sponge
 !   25-Nov-2004 Y. Seity   Add new variables for GPRCP
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Nov 2012): call GPHPRE.
 ! End Modifications
 !------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCST   , ONLY : RPI      ,RG
-USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,NPROC
-USE YOMDIM   , ONLY : NPROMA   ,NDGLG    ,NFLEVG   ,NMSMAX   ,LSPT
-USE YEMDIM   , ONLY : NNOEXTZY
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RPI, RG
+USE YOMCT0   , ONLY : LNHDYN, LTWOTL, NPROC
+USE YOMDIM   , ONLY : NPROMA, NDGLG, NMSMAX
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : LSPT
 USE YOMDYNA  , ONLY : NPDVAR
 USE YOMDYN   , ONLY : TSTEP
-USE YOMGEM   , ONLY : YRVAB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMLUN   , ONLY : NULNAM   ,NULOUT
-USE YOMPONG  , ONLY : NSPONGE  ,REPONBT  ,REPONTP  ,REPONTAU ,REPONGF  , &
- &                    REPONGH  ,RT_SPNG  ,RU_SPNG  ,RV_SPNG
-USE YOMSP    , ONLY : SPOR     ,SPSP     ,SPT      ,SPQ      ,SPL      , &
- &                    SPI      ,SPSPD    ,SPUB     ,SPVB  
-USE YOM_YGFL , ONLY : YQ       ,YL       ,YI
+USE YOMVERT  , ONLY : YRVAB
+USE YOMLUN   , ONLY : NULNAM, NULOUT
+USE YOMPONG  , ONLY : NSPONGE, REPONBT, REPONTP, REPONTAU, REPONGF, &
+ & REPONGH, RT_SPNG, RU_SPNG, RV_SPNG
+USE YOMSP    , ONLY : SPOR, SPSP, SPT, SPQ, SPL, SPI, SPSPD, SPUB, SPVB  
+USE YOM_YGFL , ONLY : YQ, YL, YI
+USE INTDYN_MOD,ONLY : YYTXYB
 
 ! -----------------------------------------------------------------------------
 
@@ -82,22 +84,16 @@ REAL(KIND=JPRB) :: ZARG, ZPIS, ZTSTEP
 REAL(KIND=JPRB) :: ZQ     (NFLEVG)  ! specific humidity q
 REAL(KIND=JPRB) :: ZL     (NFLEVG)  ! specific mass of liquid water qw
 REAL(KIND=JPRB) :: ZI     (NFLEVG)  ! specific mass of ice qi
-REAL(KIND=JPRB) :: ZRR     (NFLEVG)  ! specific mass of rain qr
+REAL(KIND=JPRB) :: ZRR    (NFLEVG)  ! specific mass of rain qr
 REAL(KIND=JPRB) :: ZS     (NFLEVG)  ! specific mass of snow qs
 REAL(KIND=JPRB) :: ZG     (NFLEVG)  ! specific mass of graupel qg
 REAL(KIND=JPRB) :: ZPIF   (NFLEVG)  ! pi at full levels
-REAL(KIND=JPRB) :: ZALPH  (NFLEVG)  ! alpha
-REAL(KIND=JPRB) :: ZLNPR  (NFLEVG)  ! delta(pi)/pi
-REAL(KIND=JPRB) :: ZDPI   (NFLEVG)  ! delta(pi)
-REAL(KIND=JPRB) :: ZRDPI  (NFLEVG)  ! 1/delta(pi)
-REAL(KIND=JPRB) :: ZRPIF  (NFLEVG)  ! 1/pi at full levels
-REAL(KIND=JPRB) :: ZRPP   (NFLEVG)  ! 1/pi**2 at full levels
-REAL(KIND=JPRB) :: ZRTGR  (NFLEVG)  ! 1/delta(pi)*(VDELB + VC/pi)
+REAL(KIND=JPRB) :: ZXYB   (NFLEVG,YYTXYB%NDIM)  ! XYB structure
 REAL(KIND=JPRB) :: ZPD    (NFLEVG)  ! NH pressure departure (depends on NPDVAR)
 REAL(KIND=JPRB) :: ZPPI   (NFLEVG)  ! p/pi
 REAL(KIND=JPRB) :: ZR     (NFLEVG)  ! R, resp. R*(pi/p) for NH
 REAL(KIND=JPRB) :: ZCP    (NFLEVG)  ! cp
-REAL(KIND=JPRB) :: ZKAPPA (NFLEVG)  ! R/cp
+REAL(KIND=JPRB) :: ZKAP   (NFLEVG)  ! R/cp
 REAL(KIND=JPRB) :: ZALTF  (NFLEVG)  ! full level altitude / geopotential
 
 REAL(KIND=JPRB) :: ZPIH (0:NFLEVG)  ! hydrostatic pressure pi on half levels
@@ -107,20 +103,16 @@ CHARACTER(LEN = 80) :: CLFMT
 
 ! -----------------------------------------------------------------------------
 
-#include "nampong.h"
+#include "nampong.nam.h"
 
 #include "abor1.intfb.h"
 #include "gpgeo.intfb.h"
-#include "gppref.intfb.h"
-#include "gppreh.intfb.h"
+#include "gphpre.intfb.h"
 #include "gprcp.intfb.h"
-#include "gpxyb.intfb.h"
 #include "posnam.intfb.h"
 
 !---------------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUPONG',0,ZHOOK_HANDLE)
-
 ! -----------------------------------------------------------------------------
 
 ! -----
@@ -233,10 +225,8 @@ ELSEIF ( NSPONGE == 2 ) THEN
     ! temperature
     RT_SPNG(JLEV) = SPT(JLEV, 1)
 
-    ! U-wind
+    ! U-wind and V-wind
     RU_SPNG(JLEV) = SPUB(JLEV)
-
-    ! V-wind
     RV_SPNG(JLEV) = SPVB(JLEV)
 
     ! specific humidity
@@ -261,15 +251,9 @@ ELSEIF ( NSPONGE == 2 ) THEN
     ENDIF
 
     ! No sponge for rain, snow and graupel
-    ! rain
     ZRR(1:NFLEVG) = 0.0_JPRB
-
-    ! snow
     ZS(1:NFLEVG) = 0.0_JPRB
-
-    ! graupel
     ZG(1:NFLEVG) = 0.0_JPRB
-
 
     ! NH pressure departure
     IF ( LNHDYN ) THEN
@@ -282,33 +266,14 @@ ELSEIF ( NSPONGE == 2 ) THEN
   ! determine mean geopotential of levels
   ! -----
 
-  ! compute half level pressure
+  ! ky: call to GPPREH+GPXYB+GPPREF must be replaced by:
+  ! compute upper air pressures
   ZPIH(NFLEVG) = ZPIS
-  CALL GPPREH( &
-   & 1        ,1        ,1        ,NFLEVG   ,YRVAB%VAH, &
-   & YRVAB%VBH,ZPIH                                     &
-   & )  
-
-  ! compute auxiliary quantities
-  CALL GPXYB( &
-   & 1        ,1        ,1        ,NFLEVG   ,YRVAB%VDELB, &
-   & YRVAB%VC ,ZPIH     ,ZDPI     ,ZRDPI    ,ZLNPR      , &
-   & ZALPH    ,ZRTGR    ,ZRPIF    ,ZRPP                   &
-   & )  
-
-  ! compute full level pressure
-  CALL GPPREF( &
-   & 1        ,1        ,1        ,NFLEVG   , &
-   & ZALPH    ,ZPIH     ,ZPIF                 &
-   & )  
+  CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPIH,PXYB=ZXYB,PRESF=ZPIF)
 
   ! compute R, cp, kappa
-  CALL GPRCP( &
-   & 1        ,1        ,1        ,NFLEVG   ,PQ=ZQ    , &
-   & PQI=ZI , PQL=ZL , PQR=ZRR , PQS=ZS , PQG=ZG , &
-   & PCP=ZCP, PR=ZR , PKAP=ZKAPPA   &
-   & )  
-
+  CALL GPRCP(1,1,1,NFLEVG,PQ=ZQ, &
+   & PQI=ZI,PQL=ZL,PQR=ZRR,PQS=ZS,PQG=ZG,PCP=ZCP,PR=ZR,PKAP=ZKAP)  
 
   IF ( LNHDYN ) THEN
 
@@ -336,10 +301,8 @@ ELSEIF ( NSPONGE == 2 ) THEN
   ! compute geopotential
   IF ( NPDVAR == 2 ) THEN
     ZALTH(NFLEVG) = SPOR(1)
-    CALL GPGEO( &
-     & 1        ,1        ,1        ,NFLEVG   ,ZALTH    , &
-     & ZALTF    ,RT_SPNG  ,ZR       ,ZLNPR    ,ZALPH      &
-     & )  
+    CALL GPGEO(1,1,1,NFLEVG,ZALTH,ZALTF, &
+     & RT_SPNG,ZR,ZXYB(1,YYTXYB%M_LNPR),ZXYB(1,YYTXYB%M_ALPH))
 
     ! convert geopotential to altitude
     ZALTH(0) = ZALTH(0)/RG

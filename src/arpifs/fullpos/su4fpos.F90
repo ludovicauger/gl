@@ -40,14 +40,14 @@ SUBROUTINE SU4FPOS(KTIME)
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMAFN   , ONLY : TFP_DYNDS
-USE YOMFPC   , ONLY : CFPDOM   ,RFP3P    ,RFP3H    ,RFP3TH   ,RFP3PV   ,&
+USE PARKIND1  ,ONLY :  JPIM     ,JPRB
+USE YOMHOOK   ,ONLY :  LHOOK    ,DR_HOOK
+USE YOMLUN   , ONLY :  NULOUT
+USE YOMAFN   , ONLY :  TFP_DYNDS
+USE YOMFPC   , ONLY :  CFPDOM   ,RFP3P    ,RFP3H    ,RFP3TH   ,RFP3PV   ,&
  & RFP3I    ,RFP3F  ,NRFP3S   ,LTRACEFP ,LFPCNT
 USE YOM4FPOS , ONLY :  NOFPP    ,NOFPH    ,NOFPS    ,NOFPPV   , &
  & NOFPTH   ,NOFPI    ,NCPFP    ,NCHFP    ,NCTFP    ,NCIFP    , &
@@ -57,8 +57,7 @@ USE YOM4FPOS , ONLY :  NOFPP    ,NOFPH    ,NOFPS    ,NOFPPV   , &
  & NC2FP    ,NI2FP    ,NOFP2F   ,NTFPP    ,NTFPH    ,NTFPTH   ,NTFPI   ,&
  & NTFPPV   ,NTFPS    ,NOFPF    ,NCFFP    ,NAFPF    ,NIFFP    ,NFFP    ,&
  & NTFPF
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY :  LECMWF   ,NPRINTLEV
 
 IMPLICIT NONE
 
@@ -170,7 +169,7 @@ IF (LTRACEFP .AND. NPRINTLEV >= 2 .AND. &
   ENDDO
 
 !        Post-processing on T levels :
-  CL(1:1)='I'
+  CL(1:1)='K'
   DO JFLD=1,NTFPI
     CL(5:)=TFP_DYNDS(NCIFP(JFLD))%CLNAME(1:12)
     DO JLEV=1,NOFPI(JFLD)

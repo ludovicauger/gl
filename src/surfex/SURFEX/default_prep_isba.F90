@@ -43,7 +43,7 @@ USE MODD_PREP_ISBA,  ONLY : CFILE_ISBA, CTYPE, CFILEPGD_ISBA, CTYPEPGD,       &
                               CFILE_TG_SURF, CFILE_TG_ROOT, CFILE_TG_DEEP,    &
                               XTG_SURF, XTG_ROOT, XTG_DEEP,                   &
                               XWR_DEF, LEXTRAP_TG, LEXTRAP_WG, LEXTRAP_WGI,   &
-                              LEXTRAP_SN, NDIM_EXTRAP
+                              LEXTRAP_SN 
 !
 USE MODN_PREP_ISBA,  ONLY : LISBA_CANOPY
 !
@@ -104,8 +104,6 @@ LEXTRAP_TG   = .FALSE.
 LEXTRAP_WG   = .FALSE.
 LEXTRAP_WGI  = .FALSE.
 LEXTRAP_SN   = .FALSE.
-
-NDIM_EXTRAP  = -1
  
 IF (LHOOK) CALL DR_HOOK('DEFAULT_PREP_ISBA',1,ZHOOK_HANDLE)
 

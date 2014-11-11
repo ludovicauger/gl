@@ -42,6 +42,8 @@ SUBROUTINE SUEOROG(PSPOR)
 !                     calling sequence of  EINV_TRANS, EDIR_TRANS after G.R.  
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TOROG
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules 
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,7 +52,7 @@ USE YOMDIM   , ONLY : NSPEC2   ,NPROMA   ,NGPBLKS
 USE YOMCT0   , ONLY : LNHDYN   ,NPRTRV   
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YROROG
-USE YOMMP    , ONLY : MYSETV
+USE YOMMP0   , ONLY : MYSETV
 
 !     ------------------------------------------------------------------
 
@@ -82,10 +84,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEOROG',0,ZHOOK_HANDLE)

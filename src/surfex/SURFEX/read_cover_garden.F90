@@ -13,14 +13,14 @@ IMPLICIT NONE
 !* dummy arguments
 !  ---------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 LOGICAL,           INTENT(OUT) :: OGARDEN   ! T: Definition of urban green areas
 !
 !
 !* local variables
 !  ---------------
 !
-CHARACTER(LEN=16) :: YRECFM     ! Name of the article to be read
+ CHARACTER(LEN=12) :: YRECFM     ! Name of the article to be read
 INTEGER           :: IRESP      ! reading return code
 !
 INTEGER           :: IVERSION   ! surface version
@@ -32,7 +32,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('READ_COVER_GARDEN',0,ZHOOK_HANDLE)
 YRECFM='VERSION'
-CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+ CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
 !
 IF (IVERSION<=5) THEN
   OGARDEN = .FALSE.

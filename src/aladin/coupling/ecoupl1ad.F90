@@ -26,14 +26,20 @@ SUBROUTINE ECOUPL1AD
 !                             the original author of this routine ...)
 !      K. Yessad   May 2010: Reorganise code to allow future externalisation.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      K. Yessad (May 2012): externalisation of coupling.
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed namelists and functions
+!      B. Bochenek (Oct 2013) use of ELBC3_MOD removed
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NCONF
-USE YOMDIM   , ONLY : NFLEVG   ,NGPBLKS
+USE YOMCT0   , ONLY : NSTOP
+USE YOMDIM   , ONLY : NGPBLKS
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : TSTEP
+USE YOMCT3   , ONLY : NSTEP
 USE YOMINI   , ONLY : LBIAS
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMGFL   , ONLY : GFLT1
@@ -41,8 +47,7 @@ USE YOMGMV   , ONLY : GMVT1    ,GMVT1S
 USE ELBC0A_MOD,ONLY : LQCPL    ,NECOAD
 USE ELBC0B_MOD,ONLY : NDIMCPL  ,NEDLST   ,GMGT3    ,EALFAGT3GMV,EALFAGT3GMVS,EALFAGT3GFL,&
  & NIND_LIST, NIND_LEN ,NEFRCL   ,GMVCPL   ,GMVSCPL  ,GFLCPL   ,&
- & YYTGMVCPL,MGMV1     ,YYTGMVSCPL,MGMVS1
-USE ELBC3_MOD ,ONLY : EWB1     ,EWB2     ,LESWLS
+ & YYTGMVCPL,MGMV1     ,YYTGMVSCPL,MGMVS1  ,EWB
  
 ! ----------------------------------------------------------------------------
 
@@ -56,15 +61,14 @@ REAL(KIND=JPRB)  :: ZGT1GFL(NEDLST,NFLEVG,NDIMCPL)
 REAL(KIND=JPRB)  :: ZGT3GMV(NEDLST,NFLEVG,YYTGMVCPL%NDIMT),ZGT3GMVS(NEDLST,YYTGMVSCPL%NDIMT)
 REAL(KIND=JPRB)  :: ZGT3GFL(NEDLST,NFLEVG,NDIMCPL)
 
-LOGICAL :: LL1T
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 
+#include "esc2rad.h"
+#include "esrlxt1ad.h"
+
 #include "eseimplsad.intfb.h"
-#include "esc2rad.intfb.h"
-#include "esrlxt1ad.intfb.h"
 
 ! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOUPL1AD',0,ZHOOK_HANDLE)
@@ -192,12 +196,11 @@ CALL ESEIMPLSAD(GMGT3,ZGT3GMV,ZGT3GMVS)
 
 !*     1.1 Fill ZGT3GMV, ZGT3GMVS, ZGT3GFL from GMVCPL, GMVSCPL, GFLCPL.
 
-LL1T = (NCONF==701)
 IF (NECOAD == -1) THEN
   ITIMLEV=1
   ! ky: externalisable part of coupling.
   CALL ESC2RAD(NEDLST,NFLEVG,YYTGMVCPL%NDIMT,YYTGMVSCPL%NDIMT,NDIMCPL,ITIMLEV, &
-   & NEFRCL,LL1T,LBIAS,LESWLS,LQCPL,TSTEP,EWB1,EWB2, &
+   & NSTOP,NEFRCL,NSTEP,LBIAS,LQCPL,TSTEP, EWB,&
    & PGMVCPL=GMVCPL,PGMVSCPL=GMVSCPL,PGFLCPL=GFLCPL,&
    & PGT3GMV=ZGT3GMV,PGT3GMVS=ZGT3GMVS,PGT3GFL=ZGT3GFL)
 ENDIF

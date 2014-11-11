@@ -32,12 +32,12 @@ export AEOLUS2B_CLINK=sx${mpi}c++
 # various cleaning
 chmod u+x Scripts/Set_Permissions
 ./Scripts/Set_Permissions
-./use_simple_xml
-./Set_Makeoptions
+./Scripts/use_simple_xml.sc
+./Set_Makeoptions.sc
 make -f Makefile.aeolus cleansystemsettings
-./use_simple_xml
-./Scripts/Set_Systemsettings
-./install_binary_datapack
+./Scripts/use_simple_xml.sc
+./Scripts/Set_Systemsettings.sc
+./Scripts/install_binary_datapack.sc
 make -f Makefile.aeolus clean
 
 # compilation

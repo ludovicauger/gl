@@ -47,12 +47,11 @@
 !            -----------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_SURF_ATM_GRID_n,  ONLY : CGRID, XGRID_PAR, NGRID_PAR
+USE MODD_SURF_ATM_GRID_n,  ONLY : CGRID, XGRID_PAR, NGRID_PAR, NNEAR
 USE MODD_SURF_ATM_n,       ONLY : NSIZE_FULL, NDIM_FULL
 !
 USE MODI_GET_INTERP_HALO
 USE MODI_GET_NEAR_MESHES
-USE MODI_SUM_ON_ALL_PROCS
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -62,7 +61,7 @@ IMPLICIT NONE
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
-CHARACTER(LEN=6),      INTENT(IN)     :: HPROGRAM ! host program
+ CHARACTER(LEN=6),      INTENT(IN)     :: HPROGRAM ! host program
 INTEGER,               INTENT(IN)     :: KLUOUT   ! output listing
 INTEGER,               INTENT(IN)     :: KNPTS    ! number of points to interpolate with
 INTEGER,DIMENSION(:),  INTENT(INOUT)  :: KCODE    ! code for each point
@@ -84,24 +83,17 @@ INTEGER                                     :: JD ! data point index
 INTEGER                                     :: JS ! loop counter on data points
 INTEGER                                     :: JL ! loop counter on points to initialize
 INTEGER                                     :: JP, JPP ! loops counter on KNPTS
-INTEGER, DIMENSION(SIZE(KCODE))             :: ISIZE
 REAL :: ZDIST ! square distance between two interpolating and interpolated points
 REAL, DIMENSION(0:KNPTS)                :: ZNDIST ! 3 nearest square distances
 REAL, DIMENSION(0:KNPTS,SIZE(PFIELD,2)) :: ZNVAL  ! 3 corresponding field values
 REAL, DIMENSION(SIZE(PFIELD,2))         :: ZSUM
 !
-INTEGER                          :: ISIZE0
 INTEGER                          :: INEAR_NBR      ! number of points to scan
-INTEGER, DIMENSION(:,:), ALLOCATABLE :: INEAR      ! points to scan
-INTEGER                              :: ILIST      ! number of points to interpolate
-LOGICAL, DIMENSION(:), ALLOCATABLE   :: GLIST      ! list   of points to interpolate
 INTEGER                          :: JLIST          ! loop counter on points to interpolate
 INTEGER                          :: ICOUNT         ! counter
 INTEGER                          :: INPTS
 INTEGER                          :: ISCAN          ! number of points to scan
 INTEGER, DIMENSION(:), ALLOCATABLE :: IINDEX       ! list of index to scan
-INTEGER                          :: ISCAN_ALL      ! number of data points
-INTEGER, DIMENSION(:), ALLOCATABLE :: IINDEX_ALL   ! list of all data points
 INTEGER                            :: IHALO        ! halo available
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
@@ -109,50 +101,35 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INTERPOL_NPTS',0,ZHOOK_HANDLE)
 IL = SIZE(PFIELD,1)
 !
-ISIZE(:) = 1.
-ISIZE0 = SUM_ON_ALL_PROCS(HPROGRAM,CGRID,ISIZE(:)==1)
-!
-CALL GET_INTERP_HALO(HPROGRAM,CGRID,IHALO)
+ CALL GET_INTERP_HALO(HPROGRAM,CGRID,IHALO)
 !
 INEAR_NBR = (2*IHALO+1)**2
 !
-ALLOCATE(GLIST(IL))
-GLIST = (KCODE==0)
-ILIST = COUNT(GLIST)
-ALLOCATE(INEAR(ILIST,INEAR_NBR))
-!
-ALLOCATE(IINDEX_ALL(IL))
-IINDEX_ALL(:) = 0
 !
 ALLOCATE(IINDEX(IL))
 IINDEX(:) = 0
 !
-ISCAN_ALL = COUNT(KCODE(:)>0)
 !
-JS = 0
-DO JD=1,IL
-  IF (KCODE(JD)>0) THEN
-    JS = JS+1
-    IINDEX_ALL(JS) = JD
-  END IF
-END DO
+IF (.NOT.ASSOCIATED(NNEAR)) THEN
+  ALLOCATE(NNEAR(IL,INEAR_NBR))
+  NNEAR(:,:) = 0
+  CALL GET_NEAR_MESHES(CGRID,NGRID_PAR,NSIZE_FULL,XGRID_PAR,INEAR_NBR,NNEAR)
+ENDIF
 !
-CALL GET_NEAR_MESHES(CGRID,NGRID_PAR,NSIZE_FULL,XGRID_PAR,INEAR_NBR,GLIST,ILIST,INEAR)
-!
-JLIST = 0
 DO JL=1,IL
+
   IF (KCODE(JL)/=0) CYCLE
-  JLIST = JLIST + 1
+
   ZNDIST (1:KNPTS) = 1.E20
   ZNDIST (0) = 0.
   ZNVAL(0:KNPTS,:) = 0.
   !
   ICOUNT = 0
   DO JD=1,INEAR_NBR
-    IF (INEAR(JLIST,JD)>0) THEN
-      IF (KCODE(INEAR(JLIST,JD))>0) THEN  
+    IF (NNEAR(JL,JD)>0) THEN
+      IF (KCODE(NNEAR(JL,JD))>0) THEN  
         ICOUNT = ICOUNT+1
-        IINDEX(ICOUNT) = INEAR(JLIST,JD)
+        IINDEX(ICOUNT) = NNEAR(JL,JD)
       END IF
     END IF
   END DO
@@ -161,14 +138,8 @@ DO JL=1,IL
     ISCAN = ICOUNT
     INPTS = MIN(ICOUNT,KNPTS)
   ELSE
-    IF (NDIM_FULL/=ISIZE0) THEN
-      ! point can not be interpolated further than halo in multiprocessor run
-      KCODE(JL) = -4
-      CYCLE
-    END IF
-    INPTS = KNPTS
-    ISCAN  = ISCAN_ALL
-    IINDEX = IINDEX_ALL
+    KCODE(JL) = -4
+    CYCLE
   END IF
   !
   !
@@ -214,9 +185,6 @@ DO JL=1,IL
   !
 END DO
 !
-DEALLOCATE(GLIST     )
-DEALLOCATE(INEAR     )
-DEALLOCATE(IINDEX_ALL)
 DEALLOCATE(IINDEX    )
 IF (LHOOK) CALL DR_HOOK('INTERPOL_NPTS',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------

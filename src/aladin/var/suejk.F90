@@ -36,6 +36,8 @@ SUBROUTINE SUEJK
 !        Original :    01-Apr-2004
 !        B Chapnik: 03-Jun-08 introduction of different tuning parameters ALPHAKVOR, DIV, ETC...
 !                             and tuning coef. array ZALPHAK
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed namelist
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -44,7 +46,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YEMJK    , ONLY : LEJK     ,NSMAXJK, &
 & ALPHAKT, ALPHAKQ, ALPHAKVOR, ALPHAKDIV, ALPHAKP, &
 & PRESINFJK, PRESUPJK
-USE YOMVAR   , ONLY : LAVARC   ,L3DFGAT
+USE YOMVAR   , ONLY : L3DFGAT
 USE YOMCT0   , ONLY : NCONF    ,LELAM
 
 !     ------------------------------------------------------------------
@@ -55,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "nemjk.h"
+#include "nemjk.nam.h"
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
@@ -95,8 +97,8 @@ IF (LEJK) THEN
 
   IF (.NOT.LELAM) CALL ABOR1('Jk is only meaningful in a LAM'  // &
     & ' for the time being')
-  IF ((NCONF/100 == 8).OR.(LAVARC)) THEN
-    CALL ABOR1('LAVARC OR NCONF/100 == 8 NOT SUPPORTED WITH LEJK')
+  IF (NCONF/100 == 8) THEN
+    CALL ABOR1('NCONF/100 == 8 NOT SUPPORTED WITH LEJK')
   ENDIF
   IF (L3DFGAT) CALL ABOR1('L3DFGAT NOT SUPPORTED WITH LEJK')
 ENDIF

@@ -11,7 +11,7 @@ SET $kset = 0;
 
 CREATE VIEW robhdr AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob, mapomm,                // r/o
+         abnob, mapomm, maptovscv,     // r/o
          sensor,                       // r/o
          body.len,                     // r/o
          obstype,                      // r/o

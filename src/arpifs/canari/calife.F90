@@ -10,7 +10,8 @@ SUBROUTINE CALIFE(KREP1,KREP2)
 !*          divers et ecart-types pour PHI et Hu. Ces initialisations dependent
 !*          de l'echeance du guess IGUESS et de l'utilisation selon LAESTU
 !*          d'ecart-type autres que ceux en DATA (assimilation des stats)
-!*          A la fin de CALIFE, les commons QACOSS et QASSET sont remplis.
+!*          A la fin de CALIFE, les commons QACOSS et
+!           YOMJG::JB_STRUCT%JB_DATA%ESIG sont remplis.
 !*  
 !*    ROUTINE APPELANTE : CANARI
 !*    -----------------
@@ -24,13 +25,12 @@ SUBROUTINE CALIFE(KREP1,KREP2)
 !*    ---------------   QACTEX pour LAESTU et LAESTA
 !*------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULASE
 USE YOMTAG   , ONLY : MTAGGSUM
 USE YOMCT0   , ONLY : NPROC
-USE YOMMP    , ONLY : MYPROC   ,NSTRIN   ,NSTROUT
+USE YOMMP0   , ONLY : MYPROC   ,NSTRIN   ,NSTROUT
 USE QAPASS   , ONLY : JPNBGU
 USE QACTEX   , ONLY : LAESTU   ,LAESTA
 USE MPL_MODULE

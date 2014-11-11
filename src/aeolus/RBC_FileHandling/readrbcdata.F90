@@ -4,7 +4,7 @@ module ReadRBCdata
   !     a module to read the 2 files describing the RBC look-up table
   !     of the Aeolus instrument
   !             
-  ! created: 16-02-2006 by J. de Kloe
+  ! created: 16-Feb-2006 by J. de Kloe
   !
   ! Modifications:
   !     02-Mar-2006  J. de Kloe  adapted to changes in the XML_module
@@ -24,6 +24,11 @@ module ReadRBCdata
   !                              call to Read_MPH_from_KVT
   !     21-Feb-2008 J. de Kloe   removed the workaround again
   !     12-Mar-2008 J. de Kloe   adapted to changed interface of DirectBinaryIO
+  !     06-Jul-2011 J. de Kloe   phase out verbosity module
+  !     05-Jan-2012 J. de Kloe   disable error after detecting non-matching 
+  !                              namespace, to allow testing new RBC file
+  !                              format versions.
+  !     27-Nov-2012 J. de Kloe   remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -35,13 +40,12 @@ module ReadRBCdata
   USE RBC_SPH, only: Init_RBC_SPH, Get_RBC_SPH_from_xml_tree, Print_RBC_SPH,&
                      Read_RBC_SPH_from_KVT
   USE RBC_DataStructure, only: RBC_DataType, Init_RBC_DS, Read_RBC_DS, &
-                               Read_RBC_DS_Buff, GetByteSize_RBC_DS, &
-                               Init_RBC_DataStruct_Module
+                               Read_RBC_DS_Buff, GetByteSize_RBC_DS
   USE EE_CFI_DataTypes, only: IntAs, GetIntAs, IntAd
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree, ee_h_name,&
                         xml_tree_get_namespace, uri_ns_header
-  USE KVT_module, only: max_str_len, Init_KVT_module
+  USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, BigEndian , &
                             OpenDirectBinaryFile,CloseDirectBinaryFile, &
                             OpenBuffDirectBinaryFile,&
@@ -50,8 +54,6 @@ module ReadRBCdata
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, error_reading_file,&
                           error_allocate
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE AeolusConstants, only: iodd_version_AuxRBC
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   !  #]  
@@ -62,8 +64,8 @@ module ReadRBCdata
   ! make all module contents private, unless explicitely stated otherwise
   private
 
-  ! the default verbosity setting is Error (as silent as possible)
-  integer, save :: LocalVerbosity = VerbosityError
+  ! a debug switch
+  logical, parameter :: debug = .false.
 
   ! remember the initialisation state of the module
   logical, save :: module_is_initialised = .false.
@@ -74,31 +76,21 @@ module ReadRBCdata
   !  #]
 contains
   !---------------------------------
-  subroutine InitReadRBCfileModule(standalone_version, error_flag, &
-                                   ChoosenVerbosity)
+  subroutine InitReadRBCfileModule(standalone_version, error_flag)
+
     !  #[
     logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
-    integer, optional, intent(in)  :: ChoosenVerbosity
 
     error_flag = no_error
-
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
-
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         call print_verbosity_setting(LocalVerbosity,ModuleName="ReadRBCdata")
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
-    call Init_XML(error_flag) !(ChoosenVerbosity=VerbosityReport)
+    call Init_XML(error_flag)
     if (error_flag .ne. no_error) return
-
-    call Init_RBC_DataStruct_Module(ChoosenVerbosity)
 
     module_is_initialised = .true.
 
@@ -158,8 +150,7 @@ contains
 
     ! to check later if: RBC%FH%File_Name .eq. filename
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"Reading RBC header file..."
+    call logmsg(log_debug,"Reading RBC header file...")
 
     nullify(xml_tree)
     call xml_load_file(filename_hdr, xml_tree, error_flag)
@@ -175,29 +166,23 @@ contains
 
     ! check whether this namespace is really present in the input file
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
-    if (error_flag .ne. no_error) then
-       ! allow this attribute to be missing for now, to allow use
-       ! of outdated files.
-       ! TODO: remove this exception
-       error_flag = no_error
-       call logmsg(log_warn,"WARNING in ReadRBCfile_HDR: "//&
-                   "could not find xmlns attribute in the root tag "//&
-                   "of file: "//trim(filename_hdr))
-    else
-       if (trim(xml_namespace_RBC) .ne. trim(xml_namespace_uri)) &
-            call logmsg(log_warn,"WARNING in ReadRBCfile_HDR: "//&
-                        "expected an xmlns attribute with content: "//&
-                        trim(xml_namespace_RBC)//", but found an "//&
-                        "xmlns attribute with content: "//&
-                        trim(xml_namespace_uri)//". This input file may "//&
-                        "not be compatible with the current software!")
-    end if
+    IF (error_flag .ne. no_error) return
 
+    if (trim(xml_namespace_RBC) .ne. trim(xml_namespace_uri)) then
+       call logmsg(log_warn,"WARNING in ReadRBCfile_HDR: "//&
+                   "expected an xmlns attribute with content: "//&
+                   trim(xml_namespace_RBC)//", but found an "//&
+                   "xmlns attribute with content: "//&
+                   trim(xml_namespace_uri)//". This input file may "//&
+                   "not be compatible with the current software!")
+       !error_flag = error_reading_file
+       !return
+    end if
 
     call logmsg(log_debug,"ReadRBCfile_HDR: the xml file was "//&
                           "successfully read")
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"==================="
        call xml_tree_print(xml_tree, error_flag)
        IF (error_flag .ne. no_error) return
@@ -246,22 +231,21 @@ contains
     ! done                         
     !------------------------------
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        call Print_FH(RBC%FH,prefix="RBC%FH",error_flag=error_flag)
        IF (error_flag .ne. no_error) return
        call Print_MPH(RBC%MPH,prefix="RBC%MPH",error_flag=error_flag)
        IF (error_flag .ne. no_error) return
-       call Print_RBC_SPH(RBC%SPH,error_flag,prefix="RBC%SPH")
+       call Print_RBC_SPH(RBC%SPH,prefix="RBC%SPH",error_flag=error_flag)
        IF (error_flag .ne. no_error) return
     END IF
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"deallocating xml items"
+    call logmsg(log_debug,"deallocating xml items")
+
     call delete_xml_tree(xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"done with reading RBC header file"
+    call logmsg(log_debug,"done with reading RBC header file")
 
     return
 
@@ -292,10 +276,7 @@ contains
     error_flag = no_error
     nullify(BufferedFile)
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"Reading RBC binary file:"
-       print *,trim(filename_dbl)
-    END IF
+    call logmsg(log_debug,"Reading RBC binary file: "//trim(filename_dbl))
 
     call OpenDirectBinaryFile(filename_dbl,"read",fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 999
@@ -347,7 +328,7 @@ contains
        IF (error_flag .ne. no_error) goto 999
     END IF
 
-    !IF (LocalVerbosity .ge. VerbosityReport) THEN
+    !IF (debug) THEN
     !   call Print_FH(RBC%FH,prefix="RBC%FH")
     !   call Print_MPH(RBC%MPH,prefix="RBC%MPH")
     !   call Print_RBC_SPH(RBC%SPH,prefix="RBC%SPH")
@@ -437,8 +418,7 @@ contains
        END IF
     END IF
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"done with reading RBC binary file"
+    call logmsg(log_debug,"done with reading RBC binary file")
 
     !------------------------------
     ! done

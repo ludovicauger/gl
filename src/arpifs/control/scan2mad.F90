@@ -1,4 +1,4 @@
-SUBROUTINE SCAN2MAD(CDCONF)
+SUBROUTINE SCAN2MAD(CDCONF,LD_TST_GPGFL)
 
 !**** *SCAN2MAD* - Grid-point space computations (adjoint)
 
@@ -9,8 +9,10 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !     ----------
 !        *CALL* *SCAN2MAD(....)
 
-!        Explicit arguments :  CDCONF - configuration of work (see doc.)
+!        Explicit arguments :
 !        --------------------
+!        CDCONF       : configuration of work (see doc.)
+!        LD_TST_GPGFL : if T, do timestepping on grid-point GFL.
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -48,40 +50,43 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !      J.Hague Mar 2011: Replace part with COBSALLAD for Observation Interpolation
+!      A. Geer Jan 2012: COBSALL before and after the GP model for diagnostic physics
 !      F. vana 19-03-2012 : all time-steps treated consistently in terms Tv -> T conversion
 !    -------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,&
- & NPROMA   ,&
- & NGPBLKS 
-USE YOMCT0   , ONLY : LSPRT    , NSTOP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA, NGPBLKS 
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCT0   , ONLY : LSPRT, NSTOP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGEM   , ONLY : NGPTOT   
 USE YOMGC    , ONLY : YRGSGEOM
-USE YOMTNEWT , ONLY : LIDMODEL
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_GRID
-USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
- & YT0,YT1,YT5
-USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
-USE YOM_YGFL , ONLY : YGFL,YQ,YGFLC
+USE YOMGMV   , ONLY : GMV, GMVS, GMVT1, GMVT1S, YT0, YT1
+USE YOMGMV5  , ONLY : GMV5, GMV5S,GMV_DEPART, GMVS_DEPART, YT5
+USE YOMGFL   , ONLY : GFL, GFLT1
+USE YOMGFL5  , ONLY : GFL5, GFL_DEPART
+USE YOM_YGFL , ONLY : YGFL, YQ, YGFLC
+USE YOEPHY   , ONLY : LEPHYS 
+USE YOMDYNDIFF,ONLY : LGRADSP
+USE GOM_MOD  , ONLY : GOM
+USE YOMECTAB , ONLY : YECVAR
+USE YOMVRTL  , ONLY : LIDMODEL
 USE TESTVAR_MIX, ONLY: LTESTADJM
-USE YOEPHY, ONLY: LEPHYS 
-USE GOMS_MIX   , ONLY : YGOM
-USE YOMECTAB   , ONLY : YECVAR
+USE SURFACE_FIELDS_MIX, ONLY : SD_VD
+USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_GRID
 
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=9), INTENT(IN) :: CDCONF
+LOGICAL         , INTENT(IN) :: LD_TST_GPGFL
 
 !    -------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IBL, ICEND, IEND,ICSTA,IOFF,JKGLO,IST
 INTEGER(KIND=JPIM) :: JGFL
-LOGICAL :: LLMODEL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -103,19 +108,11 @@ IF (LHOOK) CALL DR_HOOK('SCAN2MAD',0,ZHOOK_HANDLE)
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
 !    -------------------------------------------------------------------
 
-! Try to guess when we are in an actual model time step...
-LLMODEL =       (CDCONF(2:2)=='A') &
-        & .AND. (CDCONF(3:3)=='A') &
-        & .AND. (CDCONF(4:4)=='0' .OR. CDCONF(4:4)=='A') &
-        & .AND. (CDCONF(5:5)=='0') &
-        & .AND. (CDCONF(6:6)=='0' .OR. CDCONF(6:6)=='V')
-
 !    -------------------------------------------------------------------
 !*       2.   TRAJECTORY HANDLING
 !    -------------------------------------------------------------------
 
-IF((CDCONF(4:4) /= '0'.OR. CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'X' ) &
- & .OR. LSPRT ) THEN
+IF((CDCONF(4:4) /= '0'.OR. CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'X').OR.LSPRT) THEN
   IF( LTRAJGP )THEN
     ! retrieve grid-point trajectory
     IF (.NOT.ASSOCIATED(GMV5))  ALLOCATE(GMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
@@ -148,7 +145,7 @@ ENDIF
 !*       8.    "TIME-STEPPING" FOR GRID-POINT GFL FIELDS
 !     ------------------------------------------------------------------
 
-IF (CDCONF(7:7) /= '0') THEN
+IF (LD_TST_GPGFL) THEN
   CALL GSTATS(1044,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IBL,JGFL)
   DO JKGLO=1,NGPTOT,NPROMA
@@ -171,14 +168,19 @@ CALL GSTATS(1044,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,IBL,JGFL)
 DO JKGLO=1,NGPTOT,NPROMA
   IBL=(JKGLO-1)/NPROMA+1
-  GMV(:,:,1:YT0%NDIM,IBL)=0.0_JPRB
+  IF( .NOT. LGRADSP ) THEN
+    GMV(:,:,1:YT0%NDIM,IBL)=0.0_JPRB
+  ELSE
+    GMV(:,:,1:YT0%NDIM-2,IBL)=0.0_JPRB
+    IF (NSTEP == NSTOP-1) GMV(:,:,YT0%NDIM-1:YT0%NDIM,IBL)=0.0_JPRB
+  ENDIF
   GMVS(:,1:YT0%NDIMS,IBL)=0.0_JPRB
   DO JGFL=1,YGFL%NUMFLDS
     IF(YGFLC(JGFL)%LT1) THEN
-      IF (LTESTADJM .AND. YGFLC(JGFL)%LGP .AND. CDCONF(7:7) == '0') THEN
-!        GR: in test of adjoint we start from a non-zero state so
-!        we must avoid zeroing if there was no swapping to GFLT1 before...      
-!        to be cleaned...
+      IF (LTESTADJM .AND. YGFLC(JGFL)%LGP .AND. .NOT.LD_TST_GPGFL) THEN
+        ! GR: in test of adjoint we start from a non-zero state so
+        ! we must avoid zeroing if there was no swapping to GFLT1 before...      
+        ! to be cleaned...
       ELSE
          GFL(:,:,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
       ENDIF
@@ -186,6 +188,10 @@ DO JKGLO=1,NGPTOT,NPROMA
         GFL(:,:,YGFLC(JGFL)%MPL,IBL) = 0.0_JPRB
         GFL(:,:,YGFLC(JGFL)%MPM,IBL) = 0.0_JPRB
       ENDIF
+    ENDIF
+    IF (YGFLC(JGFL)%LDIAG .AND. YGFLC(JGFL)%NCOUPLING==0) THEN
+      ! Initialise adjoint to zero for diagnostic fields
+      GFL(:,:,YGFLC(JGFL)%MP,IBL)= 0._JPRB
     ENDIF
   ENDDO
 ENDDO
@@ -222,6 +228,14 @@ ENDIF
 IF (NSTEP == NSTOP .AND. LEPHYS) CALL RESET_SPERT(NSTEP)
 
 !     ------------------------------------------------------------------
+!*       4.    COMPARISON WITH OBSERVATIONS
+!     ------------------------------------------------------------------
+
+IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
+  CALL COBSALLAD(GOM,YECVAR,GFL,GMV,GMVS,SD_VD,LDAFTER_GP_MODEL=.TRUE.)
+ENDIF
+
+!     ------------------------------------------------------------------
 !*       5.    GRIDPOINT MODEL (ADJOINT).
 !     ------------------------------------------------------------------
 
@@ -232,11 +246,9 @@ IF (CDCONF(4:4) /= '0') THEN
 ENDIF
 
 CALL GSTATS(35,1)
-!     ------------------------------------------------------------------
-!*       4.    COMPARISON WITH OBSERVATIONS
-!     ------------------------------------------------------------------
+
 IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
-  CALL COBSALLAD(YGOM%YGLOB,YGOM,YECVAR)
+  CALL COBSALLAD(GOM,YECVAR,GFL,GMV,GMVS,SD_VD,LDAFTER_GP_MODEL=.FALSE.)
 ENDIF
 
 !    -------------------------------------------------------------------
@@ -270,7 +282,7 @@ ENDIF
 
 CALL GSTATS(35,1)
 
-!*       3.x IDENTITY MODEL
+!*       3.3 IDENTITY MODEL
 IF(CDCONF(3:3) /= '0')THEN
   IF (LIDMODEL .AND. CDCONF(6:6) == 'V') THEN
     GMV(:,:,1:YT0%NDIM,:) = GMV_DEPART(:,:,1:YT0%NDIM,:)

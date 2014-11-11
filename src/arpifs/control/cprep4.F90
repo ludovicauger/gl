@@ -1,4 +1,4 @@
-SUBROUTINE CPREP4(CDCONF,LDOVER)
+SUBROUTINE CPREP4(LDOVER)
 
 !**** *CPREP4*  - TRANSFORMATION FILE ARPEGE TO FILE ARPEGE
 
@@ -13,7 +13,6 @@ SUBROUTINE CPREP4(CDCONF,LDOVER)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!           CDCONF : configuration of STEPO
 !           LDOVER : .TRUE. if post-processing is finished for the current step 
 
 !        IMPLICIT ARGUMENTS
@@ -41,6 +40,8 @@ SUBROUTINE CPREP4(CDCONF,LDOVER)
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 16-Jul-2012 Move away from STEPO
+!      R. El Khatib : 01-Aug-2012 Remove argument to DYNFPOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,38 +49,40 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NPPPSH
 USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,LFDBOP   ,LARPEGEF ,NPROC
-USE YOMFPC   , ONLY :    NFPINCR
 USE YOMCT3   , ONLY : NSTEP
-USE YOMOP    , ONLY : LINC     ,NFDBREF  ,CFNPL
+USE YOMOPH   , ONLY : LINC     ,NFDBREF  ,CFNPL
 USE YOMDYN   , ONLY : TSTEP
-USE YOMFPCT0 , ONLY : NFPCT0   ,FPINCR
-USE YOMSP    , ONLY : SPA3
-USE YOMMP    , ONLY : MYPROC
-USE MPL_MODULE
-USE FDBSUBS_MOD
+USE YOMFPCT0 , ONLY : NFPCT0
+USE YOMMP0   , ONLY : MYPROC
+USE MPL_MODULE, ONLY : MPL_BROADCAST
+USE FDBSUBS_MOD, ONLY : ICLOSEFDBSUBS
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)  ,INTENT(INOUT) :: CDCONF 
 LOGICAL           ,INTENT(OUT)   :: LDOVER 
+
 !     ------------------------------------------------------------------
 
 CHARACTER (LEN = 16) ::  CLLEC
 
-INTEGER(KIND=JPIM) :: IFILE, IINC, INFILE, IOS, ISTAT, ISTEP, IREP, INBARI
+INTEGER(KIND=JPIM) :: IINC, INFILE, IOS, ISTAT, ISTEP, IREP, INBARI
 
 LOGICAL :: LLEXIST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cnt0.intfb.h"
+#include "predynfpos.intfb.h"
 #include "dynfpos.intfb.h"
 #include "freemem.intfb.h"
 #include "gridfpos.intfb.h"
-#include "stepo.intfb.h"
-#include "sualspa.intfb.h"
-#include "suinif.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPREP4',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    HORIZONTAL INTERPOLATIONS
@@ -87,7 +90,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !       1.0  CONTROL IF POST-PROCESSING IS OVER
 
-IF (LHOOK) CALL DR_HOOK('CPREP4',0,ZHOOK_HANDLE)
 ISTEP=NSTEP
 IF (LINC) THEN
   IINC=NINT(REAL(ISTEP,JPRB)*TSTEP/3600._JPRB)
@@ -122,10 +124,6 @@ IF (NFPCT0 /= 0) THEN
 !           1.1  FINISH PREVIOUS STEP AND MAKE RESTART FILE IF NECESSARY
 
     WRITE(NULOUT,*) ' FIRST PART OF CPREP4 '
-    IF (CDCONF(1:1) /= '0'.AND.CDCONF(1:1) /= 'A') THEN
-      CDCONF(2:9)='00000000'
-      CALL STEPO(CDCONF)
-    ENDIF
     IF (LARPEGEF) THEN
       INQUIRE(FILE=CFNPL,EXIST=LLEXIST)
       IF (LLEXIST) THEN
@@ -140,37 +138,10 @@ IF (NFPCT0 /= 0) THEN
 
 !              1.2  HORIZONTAL POST-PROCESSING
 
-    IF (NFPINCR == 1) THEN
-!           1st horizontal interpolation with bogussed state (increment=+1.)
-      FPINCR=+1.0_JPRB
-      WRITE(NULOUT,FMT='('' NFPCT0 = '',I2,'' FPINCR = '',F4.1)')&
-       & NFPCT0, FPINCR  
-    ENDIF
     CALL GRIDFPOS(.TRUE.,.TRUE.,.FALSE.)
-    CALL DYNFPOS(CDCONF,.FALSE.)
-    CDCONF(2:9)='00000000'
-    CALL STEPO(CDCONF)
-    IF (NFPINCR == 1) THEN
-!           2nd horizontal interpolation with boundary conditions (increment=-1.)
-      NFPCT0=NFPCT0+1
-      IF (NFPCT0 == -1) THEN
-        FPINCR=-1.0_JPRB
-        WRITE(NULOUT,FMT='('' NFPCT0 = '',I2,'' FPINCR = '',&
-         & F4.1)') NFPCT0, FPINCR  
-        IF (.NOT.ASSOCIATED(SPA3)) THEN
-          CALL SUALSPA
-        ENDIF
-        IFILE=9
-        CALL SUINIF(IFILE)
-        CALL GRIDFPOS(.TRUE.,.TRUE.,.FALSE.)
-        CDCONF(1:1)='0'
-        CALL DYNFPOS(CDCONF,.FALSE.)
-        CDCONF(2:9)='00000000'
-        CALL STEPO(CDCONF)
-      ELSE
-        CALL ABOR1('CPREP4 : INTERNAL ERROR NFPCT0')
-      ENDIF
-    ENDIF
+    CALL PREDYNFPOS(.TRUE.)
+    CALL DYNFPOS
+    CALL PREDYNFPOS(.FALSE.)
 
 !              1.3  GO TO OUTPUT GEOMETRY
 
@@ -186,7 +157,6 @@ IF (NFPCT0 /= 0) THEN
     NFPCT0=1
     LFPART2=NFPCT0 == 0
   ELSE
-    CDCONF(1:1)='0'
     IF (LHOOK) CALL DR_HOOK('CPREP4',1,ZHOOK_HANDLE)
     RETURN
   ENDIF
@@ -200,11 +170,9 @@ ELSE
 !           2.2  VERTICAL POST-PROCESSING
 
   CALL GRIDFPOS(.TRUE.,.TRUE.,.FALSE.)
-  CDCONF(1:1)='0'
-  CALL DYNFPOS(CDCONF,.TRUE.)
-  CDCONF(2:9)='00000000'
-  CALL STEPO(CDCONF)
-  CDCONF(1:1)='0'
+  CALL PREDYNFPOS(.TRUE.)
+  CALL DYNFPOS
+  CALL PREDYNFPOS(.FALSE.)
 
 !           2.3  SIGNAL POST-PROCESSING IS OVER
 

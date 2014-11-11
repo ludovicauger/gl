@@ -76,7 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 
@@ -142,11 +142,14 @@ IF(LLUPDVQC) THEN
       ENDIF
 
 !        1.2.3    Set event to record that VARQC has been performed
-      ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(27))
+      ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT%VARQC_PERFORMED)
     ENDIF
   ENDDO
 ENDIF
 
 !-----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SETQCCMA',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE SETQCCMA

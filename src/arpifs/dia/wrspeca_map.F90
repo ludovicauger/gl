@@ -1,0 +1,106 @@
+SUBROUTINE WRSPECA_MAP (PIOPROC1A, PIOPROC2A)
+
+!**** *WRSPECA_MAP*  - IO of spectral fields with IO server
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE*
+!      Original : 10-10-2013
+
+!      Modifications :
+!      P. Marguinaud : 10-10-2013 : Use only a fraction of IO tasks
+
+
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
+
+USE YOMMP0,  ONLY : MYSETV
+USE YOMCT0, ONLY : NPRTRV
+
+USE YOMTAG, ONLY : MTAG_MFIO_WRSPECA
+
+USE IOSPECA_MOD, ONLY : &
+                      & IOSPECA_SELECTD,    &
+                      & IOSPECA_SELECTF,    &
+                      & IOSPECA_START,      &
+                      & IOSPECA_COUNT,      &
+                      & IOSPECA_FINISH,     &
+                      & IOSPECA_VSETOFF,    &
+                      & NSPECACT_WRITE
+
+USE YOMIO_SERV,     ONLY : IO_SERV_C001
+
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+
+USE YOMIO_SERV_MAP_PLAN, ONLY : IO_SERV_MAP_PLAN
+
+IMPLICIT NONE
+
+REAL (KIND=JPRB), INTENT (IN) :: PIOPROC1A
+REAL (KIND=JPRB), INTENT (IN) :: PIOPROC2A
+
+#include "io_serv_map_send_part1.intfb.h"
+#include "io_serv_map_send_part2.intfb.h"
+
+TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSCL (:)  ! Global list of field descriptors
+TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSCG (:)  ! List of field descriptors on this V-set
+TYPE (IO_SERV_MAP_PLAN)       :: YLIOSMPP
+INTEGER (KIND=JPIM)           :: IFNUMG        ! Global number of fields
+INTEGER (KIND=JPIM)           :: IFNUML        ! Number of fields on this V-set
+INTEGER (KIND=JPIM)           :: IFOFFL        ! Offset of fields of this V-set in global list
+INTEGER (KIND=JPIM)           :: IVSETOFF (NPRTRV)
+REAL (KIND=JPRB)              :: ZIOPROC1, ZIOPROC2
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      -----------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('WRSPECA_MAP',0,ZHOOK_HANDLE)
+
+CALL IOSPECA_START (NSPECACT_WRITE)
+
+CALL IOSPECA_COUNT (NSPECACT_WRITE, IFNUMG)
+
+IF (IFNUMG > 0) THEN
+
+  ALLOCATE (YLFLDSCG (IFNUMG))
+
+  CALL IOSPECA_SELECTD (NSPECACT_WRITE, YLFLDSCG)
+  CALL IOSPECA_VSETOFF (YLFLDSCG%IVSET, KVSETOFF=IVSETOFF)
+
+  IFNUML = COUNT (YLFLDSCG%IVSET == MYSETV)
+  IFOFFL = IVSETOFF (MYSETV)
+
+  ZIOPROC1 = REAL (IFOFFL, JPRB) / REAL (IFNUMG, JPRB)
+  ZIOPROC2 = REAL (IFOFFL+IFNUML, JPRB) / REAL (IFNUMG, JPRB)
+
+
+  ZIOPROC1 = PIOPROC1A + ZIOPROC1 * (PIOPROC2A - PIOPROC1A)
+  ZIOPROC2 = PIOPROC1A + ZIOPROC2 * (PIOPROC2A - PIOPROC1A)
+
+  IF (IFNUML > 0) THEN
+
+    ALLOCATE (YLFLDSCL (IFNUML))
+    YLFLDSCL = PACK (YLFLDSCG, YLFLDSCG%IVSET == MYSETV)
+   
+    CALL IO_SERV_MAP_SEND_PART1 (IO_SERV_C001, YLFLDSCL, MTAG_MFIO_WRSPECA,     &
+                               & YLIOSMPP, PIOPROC1=ZIOPROC1, PIOPROC2=ZIOPROC2)
+    CALL IOSPECA_SELECTF (NSPECACT_WRITE, IFNUML, 0_JPIM,  &
+                        & 0_JPIM, YLFLDSCL, YLIOSMPP%YLBUFD)
+    CALL IO_SERV_MAP_SEND_PART2 (IO_SERV_C001, YLIOSMPP)
+
+    DEALLOCATE (YLFLDSCL)
+
+  ENDIF
+
+  IO_SERV_C001%LSENTFLD = .TRUE.
+
+  DEALLOCATE (YLFLDSCG)
+
+ENDIF 
+
+CALL IOSPECA_FINISH (NSPECACT_WRITE)
+
+IF (LHOOK) CALL DR_HOOK('WRSPECA_MAP',1,ZHOOK_HANDLE)
+
+END SUBROUTINE WRSPECA_MAP

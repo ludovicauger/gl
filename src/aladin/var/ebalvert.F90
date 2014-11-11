@@ -1,4 +1,4 @@
-SUBROUTINE EBALVERT(PSPZZP,YDSPEC,LDJBBAL,PSPDIV,PSPT,PSPSP)
+SUBROUTINE EBALVERT(YDLAP,YDLEP,PSPZZP,YDSPEC,LDJBBAL,PSPDIV,PSPT,PSPSP)
 
 !      EBALVERT - Recombine balanced and unbalanced fields
 
@@ -46,23 +46,30 @@ SUBROUTINE EBALVERT(PSPZZP,YDSPEC,LDJBBAL,PSPDIV,PSPT,PSPSP)
 !      M.Janousek: 2005-05-20 TRMTOS,TRSTOM call with all agrs optional
 !      R. El Kathib : 2009-08-28  Optimizations. Inlining of MXPAOP
 !      T. Montmerle (May 2011) : oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
+!      T. Moene (January 2014) : corrected 2nd dimension of ZGFL from NSPEC2V to NSPEC2
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,NSMAX    ,NMSMAX
-USE YOMLAP   , ONLY : NVALUE
-USE YEMLAP   , ONLY : MVALUE
+USE YOMDIM   , ONLY : NSPEC2  ,NSMAX    ,NMSMAX
+USE YOMDIMV  , ONLY : NFLEVG  ,NFLSUR
+USE YOMLAP   , ONLY : TYPE_LAP
+USE YEMLAP   , ONLY : TYPE_LEP
 USE YOMJG    , ONLY : JB_STRUCT  ! STPS, SDIV, SHUM
-USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V, NPSP
+USE YOMMP0   , ONLY : MYSETN
+USE YOMMP    , ONLY : NPTRSV   ,NSPEC2V, NPSP
 USE SPECTRAL_FIELDS_MOD , ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPZZP(NFLSUR,NSPEC2)
+TYPE(TYPE_LEP)      ,INTENT(IN)              :: YDLEP
+TYPE(TYPE_LAP)      ,INTENT(IN)              :: YDLAP
+REAL(KIND=JPRB)     ,INTENT(IN)              :: PSPZZP(NFLSUR,NSPEC2) 
 TYPE(SPECTRAL_FIELD),OPTIONAL, INTENT(INOUT) :: YDSPEC
 LOGICAL             ,OPTIONAL, INTENT(IN)    :: LDJBBAL
 REAL(KIND=JPRB)     ,OPTIONAL, INTENT(OUT)   :: PSPDIV(NFLSUR,NSPEC2)
@@ -85,14 +92,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "mxmaop.h"
-END INTERFACE
 
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
 
-#include "fkstar.h"
+#include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALVERT',0,ZHOOK_HANDLE)
@@ -132,8 +137,8 @@ ENDIF
 CALL GSTATS(1090,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSP,IN,IM,IKSTAR,ZIH,ZHUM,ZIN,ZTPS,ZDIV)
 DO JSP=1,NSPEC2V
-  IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
-  IM=MVALUE(JSP+NPTRSV(MYSETN)-1)
+  IN=YDLAP%NVALUE(JSP+NPTRSV(MYSETN)-1)
+  IM=YDLEP%MVALUE(JSP+NPTRSV(MYSETN)-1)
   IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
 
 !  2.1  humidity

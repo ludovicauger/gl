@@ -14,10 +14,8 @@ USE YOMDB
 USE FCQODB_MODULE
 USE YOMVNMB, ONLY : NVNUMB
 implicit none
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 CHARACTER(LEN=4)  ,INTENT(IN)    :: CD_NOMBASE 
 INTEGER(KIND=JPIM) :: icq(30), ilela(30)
@@ -30,7 +28,7 @@ CHARACTER(LEN=8)  :: clindic
 CHARACTER(LEN=20) :: cdata(6)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcqodb_fonction.h"
+#include "fcqodb_fonction.func.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('FCQODB_SYNOP',0,ZHOOK_HANDLE)
@@ -150,4 +148,7 @@ boucle_data : do jdata=1,6
 enddo boucle_data
 
 IF (LHOOK) CALL DR_HOOK('FCQODB_SYNOP',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE fcqodb_synop

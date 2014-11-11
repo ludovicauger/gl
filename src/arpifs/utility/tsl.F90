@@ -52,7 +52,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-#include "fctast.h"
+#include "fctast.func.h"
 
 IF (LHOOK) CALL DR_HOOK('TSL',0,ZHOOK_HANDLE)
 

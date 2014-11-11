@@ -35,6 +35,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 !          Qifeng Lu        *ECMWF*       May   2010 add FY3B (IRAS, MWTS, MWHS )
 !          Alan Geer        *ECMWF*       Sep   2010 unhack Aqua AMSU-A (was "NOAA-20")
 !          Niels Bormann    *ECMWF*       Mar   2011 correct azimuth for AMSU-A (was ascending/decending flag)
+!          Niels Bormann    *ECMWF*       Feb   2013 unhack NOAA-18 MHS (was mapped to AMSU-B)
 !
       INTEGER(KIND=JPIM), PARAMETER :: JSUP =     9, &
                             JSEC0=     3, &
@@ -308,9 +309,10 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       ISSI=NINT( max(-1.0_JPRB ,VALUES((IK-1)*KEL+8)) )
       IGENC=NINT( VALUES((IK-1)*KEL+2))
 
-      IF(ISSI == 11 .AND. ISAT == 209)THEN    ! NOAA-18 MHS; mapped to AMSUB
-        VALUES((IK-1)*KEL+8) = 4
-        ISSI = 4
+      ! Make sure NOAA-18 MHS is coded as MHS not AMSU-B
+      IF(ISSI == 4 .AND. ISAT == 209)THEN    
+        VALUES((IK-1)*KEL+8) = 11
+        ISSI = 11
       ENDIF
  
       ! Make sure NOAA-19 MHS is coded as MHS not AMSU-B
@@ -598,7 +600,8 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
 ! Apply AMSU-A antenna correction (AQUA, METOP)
 
-             IF((ISAT.EQ.784 .OR. ISAT.EQ.4) .AND. .NOT. LHAS_ANTCOR ) THEN
+             IF((ISAT.EQ.784 .OR. ISAT.EQ.4) .AND. .NOT. LHAS_ANTCOR &
+                    &  .AND. NINT( VALUES(IX) ) /= NVIND) THEN
                CALL ANTENNA_CORRECT(ISAT,ISSI,I,IFOV,VALUES(IX),IERR)
                IF (IERR .NE. 0) THEN
                  PRINT *, 'failed to apply amsu-a antenna pattern correction', ISSI,I,VALUES(IX)

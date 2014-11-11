@@ -32,11 +32,11 @@ SUBROUTINE GP_SSMI_INV
 !                                 precautions are needed here.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMVAR    ,ONLY : NUPTRA, MUPTRA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMVAR   , ONLY : NUPTRA, MUPTRA
 USE YOMDB
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMCT0   , ONLY : NPROC
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : NR1EVENT
@@ -80,14 +80,12 @@ INTEGER(KIND=JPIM) :: IODBTOTG,ITAG,IPROC,ISTREAM1D
 REAL(KIND=JPRB) :: ZINFO(0)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "gp_ssmi_igp2obs.intfb.h"
 #include "gp_ssmi_gp2obs.intfb.h"
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('GP_SSMI_INV',0,ZHOOK_HANDLE)
@@ -194,7 +192,7 @@ IF (NUPTRA == 0) THEN
         ! Note that passively monitored observations are set to rejected here,
         ! along with other erroneous 1D-Var retrievals
         ROBHDR (JOBS,MDBRST)  = ZCHSTAT_REJECT (ROBHDR (JOBS,MDBRST))
-        ROBHDR (JOBS,MDBREV1) = ZCHEV1 (ROBHDR (JOBS,MDBREV1),NR1EVENT(16))
+        ROBHDR (JOBS,MDBREV1) = ZCHEV1 (ROBHDR (JOBS,MDBREV1),NR1EVENT%QC_FAILED)
       ENDIF
        
       ! Write 1D-Var output to ODB(ECMA) in all cases where observation 
@@ -410,5 +408,7 @@ DEALLOCATE(OB_JROF_GP)
 CALL GSTATS(1955,1)
 
 IF (LHOOK) CALL DR_HOOK('GP_SSMI_INV',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE GP_SSMI_INV

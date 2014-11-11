@@ -10,32 +10,35 @@ module MieResponse
   !          and additionally a residual error and a validity flag.
   !          Processing is described in AE.TN.DLR.ACS-L1B.100306.
   !
-  !    Written by:  Dorit Huber, DLR
-  !    created:     27-03-2006
-  !    Modification:
-  !       
-  !       27-mar-2006 D. Huber,   initial version, only empty frame
-  !       22-may-2006 D. Huber,   all subroutines coded
-  !       24-may-2006 D. Tan,     Uncomment null use of ParKind1 module
-  !       16-jun-2006 J. de Kloe, added REALACC/ENDREALACC commands
-  !       10-jul-2006 P. Poli     added output OffsetSub
-  !       17-Aug-2006 P. Poli     Removed obsolete variables and fixed precision
-  !                               loss problems with explicit type conversions
-  !       08-Nov-2006 P. Poli     Added printouts when error_flag/=0
-  !       14-Feb-2007 P. Poli     Remove tobs correction (now done in L1bP)
-  !       03-Dec-2007 P. Poli     Re-introduce tobs correction (not done in L1bP)
-  !       17-Jan-2008 J. de Kloe  changed all real constants to FAdoxy type
-  !       09-Feb-2009 J. de Kloe  Change handling of detection chain offset.
-  !       18-Mar-2009 J. de Kloe  removed the ChoosenVerbosity parameter from some 
-  !                               functions in which it was not used to prevent 
-  !                               warnings issued by some g95 versions
-  !       15-Jul-2009 J. de Kloe  added optional InnerLoopIterations parameter
-  !                               to allow studying the inner loop properties
-  !       17-Jul-2009 J. de Kloe  fixed IterativeOptSearch to do the correct number
-  !                               of loops (to fix the issue reported in AE-IPF-60)
-  !       15-Jan-2010 D. Tan,     Weight_col20 in OffsetSubtraction
-  !       07-May-2010 J. de Kloe  added Weight_col20 to the interface of the
-  !                               ComputeMieResponse subroutine
+  ! Written by:  Dorit Huber, DLR
+  ! created:     27-03-2006
+  ! Modification:
+  !    
+  !  27-mar-2006 D. Huber,   initial version, only empty frame
+  !  22-may-2006 D. Huber,   all subroutines coded
+  !  24-may-2006 D. Tan,     Uncomment null use of ParKind1 module
+  !  16-jun-2006 J. de Kloe, added REALACC/ENDREALACC commands
+  !  10-jul-2006 P. Poli     added output OffsetSub
+  !  17-Aug-2006 P. Poli     Removed obsolete variables and fixed precision
+  !                          loss problems with explicit type conversions
+  !  08-Nov-2006 P. Poli     Added printouts when error_flag/=0
+  !  14-Feb-2007 P. Poli     Remove tobs correction (now done in L1bP)
+  !  03-Dec-2007 P. Poli     Re-introduce tobs correction (not done in L1bP)
+  !  17-Jan-2008 J. de Kloe  changed all real constants to FAdoxy type
+  !  09-Feb-2009 J. de Kloe  Change handling of detection chain offset.
+  !  18-Mar-2009 J. de Kloe  removed the ChoosenVerbosity parameter from some 
+  !                          functions in which it was not used to prevent 
+  !                          warnings issued by some g95 versions
+  !  15-Jul-2009 J. de Kloe  added optional InnerLoopIterations parameter
+  !                          to allow studying the inner loop properties
+  !  17-Jul-2009 J. de Kloe  fixed IterativeOptSearch to do the correct number
+  !                          of loops (to fix the issue reported in AE-IPF-60)
+  !  15-Jan-2010 D. Tan,     Weight_col20 in OffsetSubtraction
+  !  07-May-2010 J. de Kloe  added Weight_col20 to the interface of the
+  !                          ComputeMieResponse subroutine
+  !  23-May-2011 J. de Kloe  remove a number of unused ChoosenVerbosity
+  !                          switches
+  !  25-Jan-2012 J. de Kloe  added boolean flags to signal Mie problems
   !
   !---------------------------------------------------
   !  #]
@@ -43,7 +46,7 @@ module MieResponse
   !
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
-  USE ErrorHandler, only: no_error, error_programming
+  USE ErrorHandler, only: no_error, error_programming, error_allocate
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, FAdoxy
   !  #]
   !  #[ module parameters and variables
@@ -70,15 +73,18 @@ module MieResponse
 contains 
   !-----------------------------------
   subroutine ComputeMieResponse(ChoosenVerbosity,StartFWHM, &
-                                ResErrThresh,MaxItLorFit, FWHMUpThresh, &
-                                FWHMLoThresh, PeakHeightUpThresh, &
-                                PeakHeightLoThresh, PeakLocThresh, &
-                                NonLinOptThresh, MaxItNonLinOpt, &
-                                NumSpecSubSamp, tobs, accd, PeakLoc, FWHM, &
-                                Offset, OffsetSub, &
-                                PeakHeight, ValFlag, ResErr, &
-                                isMeas, weight_col20, NumIt, error_flag, &
-                                InnerLoopIterations)
+                ResErrThresh,MaxItLorFit, FWHMUpThresh, &
+                FWHMLoThresh, PeakHeightUpThresh, &
+                PeakHeightLoThresh, PeakLocThresh, &
+                NonLinOptThresh, MaxItNonLinOpt, &
+                NumSpecSubSamp, tobs, accd, PeakLoc, FWHM, &
+                Offset, OffsetSub, &
+                PeakHeight, &
+                flag_MaxItLorFit,flag_ResErrThresh,flag_MaxItNonLinOpt,&
+                flag_PeakHeightLoThresh,flag_PeakHeightUpThresh,&
+                flag_FWHMLoThresh,flag_FWHMUpThresh,flag_PeakLocThresh,&
+                ValFlag, ResErr, isMeas, weight_col20, NumIt, error_flag, &
+                InnerLoopIterations_out)
     !  #[
 
     ! A routine to process a single accd line in 8 steps as described
@@ -96,16 +102,26 @@ contains
     real(FAdoxy), intent(in), dimension(1:numACCDCols) :: accd        ! input
     logical,        intent(in) :: isMeas                              ! input
     real(FAdoxy),   intent(in) :: weight_col20                        ! input
-    real(FAdoxy),   intent(out) :: PeakLoc,FWHM,Offset,OffsetSub, &
+    real(FAdoxy),   intent(out) :: PeakLoc,FWHM,Offset,OffsetSub, &   ! output
                                    PeakHeight,ResErr                  ! output
+    logical,        intent(out) :: flag_MaxItLorFit                   ! output
+    logical,        intent(out) :: flag_ResErrThresh                  ! output
+    logical,        intent(out) :: flag_MaxItNonLinOpt                ! output
+    logical,        intent(out) :: flag_PeakHeightLoThresh            ! output
+    logical,        intent(out) :: flag_PeakHeightUpThresh            ! output
+    logical,        intent(out) :: flag_FWHMLoThresh                  ! output
+    logical,        intent(out) :: flag_FWHMUpThresh                  ! output
+    logical,        intent(out) :: flag_PeakLocThresh                 ! output
     logical,        intent(out) :: ValFlag                            ! output
     integer(IntAs), intent(out) :: NumIt                              ! output
     integer(IntAs), intent(out) :: error_flag                         ! output
-    ! optional output
-    integer, dimension(:), optional, intent(out) :: InnerLoopIterations 
+    ! optional output (size usually should be MaxItLorFit+1)
+    integer, dimension(:), optional, intent(out) :: InnerLoopIterations_out
 
     ! local variables
     real(FAdoxy)  :: PeakDiff
+    integer :: status
+    integer, dimension(:), allocatable :: InnerLoopIterations
 
     ! Check input
     IF (ChoosenVerbosity .ge. VerbosityReport) THEN
@@ -117,14 +133,21 @@ contains
     IF ( isNearZero(SUM(accd)) .OR. &
          isNearZero(SUM(tobs)) .OR. &
          (NumSpecSubSamp .LE. 0)) THEN
-       print *,"ERROR:mieresponse: sum(accd) or sum(tobs) is near zero or NumSpecSubSamp<0"
+       print *,"ERROR:mieresponse: sum(accd) or sum(tobs) is "//&
+            "near zero or NumSpecSubSamp<0"
        error_flag = error_programming
        return
     END IF
     
     ValFlag = .false.
 
-    if (present(InnerLoopIterations)) InnerLoopIterations(:) = -1
+    allocate(InnerLoopIterations(MaxItLorFit+1),stat=status)
+    if (status .ne. 0) then
+       print *,"Allocation error in ComputeMieResponse"
+       error_flag = error_allocate
+       return
+    end if
+    InnerLoopIterations(:) = -1
 
     ! step 1
     call OffsetSubtraction(accd,weight_col20,OffsetSub)
@@ -206,15 +229,25 @@ contains
 
     PeakLoc = SUM(com) + 3.0_FAdoxy
 
+    flag_MaxItLorFit    = (NumIt  .le. MaxItLorFit)
+    flag_ResErrThresh   = (ResErr .le. ResErrThresh)
+    flag_MaxItNonLinOpt = .true.
+    flag_MaxItNonLinOpt = (InnerLoopIterations(NumIt+1) .le. MaxItNonLinOpt)
 
     ! step 7
     PeakDiff = ABS(PeakLoc - SUM(maxj))
-    IF ( (PeakHeightLoThresh .LT.  peakHeightLocal)    .AND. &
-         (peakHeightLocal .LT. PeakHeightUpThresh)     .AND. &
-         (FWHMLoThresh .LT. FWHM)                      .AND. & 
-         (FWHM .LT. FWHMUpThresh)                      .AND. &
-         (PeakDiff .LT. PeakLocThresh)                        ) THEN
 
+    flag_PeakHeightLoThresh = (PeakHeightLoThresh .GE.  peakHeightLocal)
+    flag_PeakHeightUpThresh = (peakHeightLocal .GE. PeakHeightUpThresh)
+    flag_FWHMLoThresh       = (FWHMLoThresh .GE. FWHM)
+    flag_FWHMUpThresh       = (FWHM .GE. FWHMUpThresh)  
+    flag_PeakLocThresh      = (PeakDiff .GE. PeakLocThresh)
+
+    IF ( .not. (flag_PeakHeightLoThresh .or. &
+                flag_PeakHeightUpThresh .or. &
+                flag_FWHMLoThresh       .or. &
+                flag_FWHMUpThresh       .or. &
+                flag_PeakLocThresh           ) ) THEN
        ValFlag = .true.
     END IF
 
@@ -231,6 +264,8 @@ contains
     Offset     = offsetLocal + miny
     PeakHeight = peakHeightLocal * maxy
     error_flag = no_error
+    if (present(InnerLoopIterations_out)) &
+         InnerLoopIterations_out(:) = InnerLoopIterations(:)
 
   end subroutine ComputeMieResponse
 
@@ -412,7 +447,8 @@ contains
   end function SubSamplesf_j 
     !  #] 
 
-  function TargetFunc(x_i, StartFWHM, NumSpecSubSamp, ChoosenVerbosity) result (residual)
+  function TargetFunc(x_i, StartFWHM, NumSpecSubSamp) result (residual)
+!,ChoosenVerbosity) result (residual)
     !  #[
     ! Function to be optimized by simplex as described
     ! in AE.TN.DLR.ACS-L1B.100306.
@@ -420,7 +456,7 @@ contains
     ! interface
     real(FAdoxy),   intent(in) :: x_i, StartFWHM             ! input 
     integer(IntAs), intent(in) :: NumSpecSubSamp             ! input 
-    integer,        intent(in) :: ChoosenVerbosity           ! input  
+!    integer,        intent(in) :: ChoosenVerbosity           ! input  
     real(FAdoxy)               :: residual                   ! result 
 
     ! local variables
@@ -472,9 +508,9 @@ contains
     integer(IntAuc)                           :: j, good, worse, worst
     real(FAdoxy)                              :: dummy1, dummy0
     real(FAdoxy), dimension(1:3,1:2)          :: vertices
-    real(FAdoxy), dimension(1:3)              :: funcvalues 
+    real(FAdoxy), dimension(1:3)              :: funcvalues
 !    real(FAdoxy), dimension(1:2)              :: xmin  ! never used
-    real(FAdoxy)                              :: tmpResError, tmpFWHM, tmpcom                    
+    real(FAdoxy)                              :: tmpResError, tmpFWHM, tmpcom
 
  
     dummy1 = 1.0_FAdoxy
@@ -538,9 +574,12 @@ contains
       vertices(3,1) = SUM(com)
       vertices(3,2) = 1.1_FAdoxy * tmpFWHM
 
-      funcvalues(1) = TargetFunc(vertices(1,1), vertices(1,2), NumSpecSubSamp, ChoosenVerbosity)
-      funcvalues(2) = TargetFunc(vertices(2,1), vertices(2,2), NumSpecSubSamp, ChoosenVerbosity)
-      funcvalues(3) = TargetFunc(vertices(3,1), vertices(3,2), NumSpecSubSamp, ChoosenVerbosity)
+      funcvalues(1) = TargetFunc(vertices(1,1), vertices(1,2), NumSpecSubSamp)
+!, ChoosenVerbosity)
+      funcvalues(2) = TargetFunc(vertices(2,1), vertices(2,2), NumSpecSubSamp)
+!, ChoosenVerbosity)
+      funcvalues(3) = TargetFunc(vertices(3,1), vertices(3,2), NumSpecSubSamp)
+!, ChoosenVerbosity)
     
       IF (ChoosenVerbosity .ge. VerbosityReport) THEN
          print *, " input vertices and function values"
@@ -554,10 +593,11 @@ contains
 
       if (present(InnerLoopIterations)) then
          call simplex(vertices, funcvalues, NonLinOptThresh, NumSpecSubSamp, &
-                      MaxItNonLinOpt, ChoosenVerbosity,InnerLoopIterations(NumIt+1)) 
+                      MaxItNonLinOpt, InnerLoopIterations(NumIt+1)) 
+!                      MaxItNonLinOpt, ChoosenVerbosity,InnerLoopIterations(NumIt+1)) 
       else
          call simplex(vertices, funcvalues, NonLinOptThresh, NumSpecSubSamp, &
-                      MaxItNonLinOpt, ChoosenVerbosity)
+                      MaxItNonLinOpt) !, ChoosenVerbosity)
       end if
 
       ! Find best new vertice in array of vertices
@@ -581,7 +621,7 @@ contains
     !  #] 
 
   subroutine simplex(vertices, funcvalues, NonLinOptThresh, NumSpecSubSamp, &
-                     MaxItNonLinOpt, ChoosenVerbosity,&
+                     MaxItNonLinOpt, & ! ChoosenVerbosity,&
                      InnerLoopIterations) 
     !  #[
     ! Nelder/Mead algorithm
@@ -589,7 +629,7 @@ contains
     ! interface 
     integer(IntAs), intent(in) :: MaxItNonLinOpt, NumSpecSubSamp  ! input 
     real(FAdoxy),   intent(in) :: NonLinOptThresh                 ! input  
-    integer,        intent(in) :: ChoosenVerbosity                ! input 
+!    integer,        intent(in) :: ChoosenVerbosity                ! input 
     real(FAdoxy), dimension(1:3,1:2), intent(inout) :: vertices   ! input/output
     real(FAdoxy), dimension(1:3),     intent(inout) :: funcvalues ! input/output
     integer, optional, intent(out) :: InnerLoopIterations ! optional output
@@ -616,7 +656,8 @@ contains
       
       call reflectVertice(vertices, good, worse, worst, reflected)
 
-      residual = TargetFunc(reflected(1), reflected(2), NumSpecSubSamp, ChoosenVerbosity)
+      residual = TargetFunc(reflected(1), reflected(2), NumSpecSubSamp)
+!, ChoosenVerbosity)
       it = it + 1_IntAuc
       IF (residual .LE. funcvalues(worst)) THEN     
 
@@ -630,7 +671,8 @@ contains
 
          call extendVertice(vertices, good, worse, worst, extended)
 
-         residual = TargetFunc(extended(1), extended(2), NumSpecSubSamp, ChoosenVerbosity)
+         residual = TargetFunc(extended(1), extended(2), NumSpecSubSamp)
+!, ChoosenVerbosity)
          it = it + 1_IntAuc
          ! Check if extensions is even better than reflection
          IF (residual .LE. funcvalues(worst)) THEN
@@ -643,7 +685,8 @@ contains
 
         call contractVertice(vertices, good, worse, worst, contracted) 
 
-        residual = TargetFunc(contracted(1), contracted(2), NumSpecSubSamp, ChoosenVerbosity)
+        residual = TargetFunc(contracted(1), contracted(2), NumSpecSubSamp)
+!, ChoosenVerbosity)
         it = it + 1_IntAuc
         IF (residual .LE. funcvalues(worst)) THEN
 
@@ -658,10 +701,12 @@ contains
            ! Calculate new function values 
 
            funcvalues(worse) = TargetFunc(vertices(worse,1), vertices(worse,2), & 
-                                          NumSpecSubSamp, ChoosenVerbosity) 
+                                          NumSpecSubSamp)
+!, ChoosenVerbosity) 
 
            funcvalues(worst) = TargetFunc(vertices(worst,1), vertices(worst,2), &
-                                          NumSpecSubSamp, ChoosenVerbosity)
+                                          NumSpecSubSamp)
+!, ChoosenVerbosity)
            it = it + 2_IntAuc
         END IF
       END IF

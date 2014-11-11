@@ -5,7 +5,6 @@
 READONLY; // .. except where  UPDATED qualifier was found
 
 SET $hdr_min = 999;   // changed in the call to GETDB
-SET $hdr_max = 0;     // changed in the call to GETDB
 SET $all     = -1;
 
 CREATE VIEW robhdr_mwave_process_smos AS
@@ -17,5 +16,5 @@ CREATE VIEW robhdr_mwave_process_smos AS
          pixel_rot_angle,               // MDB_TB_GEO_SMOS
          report_tbflag@smos UPDATED,    // MDB_TB_FLAG_SMOS smos
   FROM   timeslot_index, index, hdr, smos
-  WHERE  (timeslot@timeslot_index  BETWEEN $hdr_min AND $hdr_max) AND codetype == 400 AND obstype == 7 and polarisation == $all 
+  WHERE  model_timestep@timeslot_index==$hdr_min AND codetype == 400 AND obstype == 7 and polarisation == $all 
 

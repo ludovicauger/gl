@@ -18,7 +18,7 @@ SUBROUTINE CTCAB (KDUM,YD_PU,YD_PV)
 
 !        Implicit arguments :
 !        --------------------
-!        SCALP  : from YOMCVA
+!        SCALP_STRUCT  : from YOMCVA
 
 !     Method.
 !     -------
@@ -44,12 +44,13 @@ SUBROUTINE CTCAB (KDUM,YD_PU,YD_PV)
 !      M.Fisher    : 02-07-15 - Don't call PRECOND if LAVCGL.OR.LCONGRAD
 !      Y.Tremolet  : 02-08-05 - Use control_vectors.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher      15-Feb-2013 SCALP_STRUCT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCVA   , ONLY : YRSCALPSQRT
+USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : LMPCGL, LAVCGL, LCONGRAD
 USE CONTROL_VECTORS
 
@@ -64,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     --------------------------------------------------
 
-!*    1.  CHANGE BASIS (WITH SPECIAL TREATMENT FOR SCALP=0.)
+!*    1.  CHANGE BASIS (WITH SPECIAL TREATMENT FOR SCALP_STRUCT%SCALP=0.)
 !     ------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CTCAB',0,ZHOOK_HANDLE)
@@ -72,7 +73,7 @@ YD_PV=YD_PU
 
 IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) CALL PRECOND(YD_PV,-2)
 
-YD_PV%data=YD_PV%data*YRSCALPSQRT%data
+YD_PV%data=YD_PV%data*SCALP_STRUCT%YRSCALPSQRT%data
 
 !     --------------------------------------------------
 

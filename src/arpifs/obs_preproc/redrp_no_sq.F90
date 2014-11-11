@@ -88,7 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "reftim.intfb.h"
 #include "thin_red_presort.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*
@@ -410,7 +410,7 @@ LOOP_GL1: DO JOBS1 = 1, NGLSYN
 
     IF(IPR1 <= IPR2) THEN
       ROBHDR(IOBS,MDBRST ) = ZCHSTAT_REJECT( ROBHDR(IOBS,MDBRST))
-      ROBHDR(IOBS,MDBREV1) = ZCHEV1( ROBHDR(IOBS,MDBREV1),NR1EVENT(10))
+      ROBHDR(IOBS,MDBREV1) = ZCHEV1( ROBHDR(IOBS,MDBREV1),NR1EVENT%REDUNDANT)
       WRITE(NULOUT,'(''                        ''&
        &             '' OBS: DT/NDATA '',I4,''/'',I2,&
        &             '' REF: DT/NDATA '',I4,''/'',I2  )') &
@@ -418,7 +418,7 @@ LOOP_GL1: DO JOBS1 = 1, NGLSYN
        &             (IRF-IAN),IACD1
     ELSE
       ROBHDR(IREFPO,MDBRST ) = ZCHSTAT_REJECT( ROBHDR(IREFPO,MDBRST))
-      ROBHDR(IREFPO,MDBREV1) = ZCHEV1( ROBHDR(IREFPO,MDBREV1),NR1EVENT(10))
+      ROBHDR(IREFPO,MDBREV1) = ZCHEV1( ROBHDR(IREFPO,MDBREV1),NR1EVENT%REDUNDANT)
       WRITE(NULOUT,'(''                        ''&
        &             '' REF: DT/NDATA '',I4,''/'',I2,&
        &             '' OBS: DT/NDATA '',I4,''/'',I2)') &
@@ -458,4 +458,7 @@ DEALLOCATE(ZGLSYN)
 10 CONTINUE
 DEALLOCATE(ZKEY )
 IF (LHOOK) CALL DR_HOOK('REDRP_NO_SQ',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE REDRP_NO_SQ

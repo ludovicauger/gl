@@ -3,20 +3,22 @@ program ConvertKnmiAscToAMD
   !     a program convert meteo files in KNMI ASCII format
   !     to Earth Explorer format, suitable for input for the L2BP software
   !
-  !     written by: J. de Kloe (KNMI)
-  !     created:    02-Aug-2006
+  !  written by: J. de Kloe (KNMI)
+  !  created:    02-Aug-2006
   !
-  !     Modifications:
-  !     02-Aug-2006  J. de Kloe  first try, based on the code previously 
-  !                              available in: TestWriteAMDdata.F90
-  !     19-Oct-2007  P. Poli     split AMD_DataType in two parts:
-  !                              AMD_HDR_DataType and AMD_BRC_DataType
-  !     17-Jan-2008  J. de Kloe  removed a last few 64bit incompatibilities
-  !     22-Feb-2008  J. de Kloe  added FillNadir/FillOffNadir flags
-  !     12-Mar-2008  J. de Kloe  adapted to changed interface of DirectBinaryIO
-  !     07-Apr-2008  J. de Kloe  added a commandline option to enable forcing
-  !                              the T-profile to a given value
-  !     03-Aug-2009  J. de Kloe  implemented profilelist/pl option
+  !  Modifications:
+  !  02-Aug-2006  J. de Kloe  first try, based on the code previously 
+  !                           available in: TestWriteAMDdata.F90
+  !  19-Oct-2007  P. Poli     split AMD_DataType in two parts:
+  !                           AMD_HDR_DataType and AMD_BRC_DataType
+  !  17-Jan-2008  J. de Kloe  removed a last few 64bit incompatibilities
+  !  22-Feb-2008  J. de Kloe  added FillNadir/FillOffNadir flags
+  !  12-Mar-2008  J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !  07-Apr-2008  J. de Kloe  added a commandline option to enable forcing
+  !                           the T-profile to a given value
+  !  03-Aug-2009  J. de Kloe  implemented profilelist/pl option
+  !  23-Feb-2012  J. de Kloe  adapt to interface changes
+  !
   !  #]
   !  #[ Modules used
 
@@ -44,8 +46,9 @@ program ConvertKnmiAscToAMD
   ! support modules
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE ErrorHandler, only: no_error, program_abort, error_cmdline_options, &
+  USE ErrorHandler, only: no_error, error_cmdline_options, &
                           request_program_to_stop, error_allocate
+  USE Logging, only: program_abort
   !  #]
   !  #[ local variables and parameters
 
@@ -402,7 +405,8 @@ program ConvertKnmiAscToAMD
   num_profiles_offnadir = 0
   if (FillOffNadir) num_profiles_offnadir = num_profiles_to_convert
 
-  call Handle_AMDHeaders(AMD_Headers, AMD(1), &
+  call Handle_AMDHeaders(AMD_Headers, &
+!       AMD(1), &
        error_flag, &
        int(profiles(1)%nlevels,IntAus),    & ! Num_of_Model_Layers
        int(num_profiles_offnadir,IntAl),   & ! Num_Records_in_DS1 (offnadir)

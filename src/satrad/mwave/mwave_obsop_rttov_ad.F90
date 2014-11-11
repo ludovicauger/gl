@@ -5,8 +5,10 @@
                                   &  phys_ph_fw  , &                     ! in: pressure half levels
                                   &  phys_t_fw   , &                     ! in: temperature
                                   &  phys_q_fw   , &                     ! in: spec. humidity
-                                  &  phys_rfl_fw , &                     ! in: rain flux 
-                                  &  phys_sfl_fw , &                     ! in: snow flux
+                                  &  phys_rain_fw , &                    ! in: rain mmr (large scale)
+                                  &  phys_snow_fw , &                    ! in: snow mmr
+                                  &  phys_crain_fw, &                    ! in: rain mmr (convective)
+                                  &  phys_csnow_fw, &                    ! in: snow mmr
                                   &  phys_cwc_fw , &                     ! in: cloud water content 
                                   &  phys_cic_fw , &                     ! in: cloud ice content 
                                   &  phys_cc_fw  , &                     ! in: cloud coverage    
@@ -25,8 +27,10 @@
                                   &  phys_ph_ad  , &                     ! in: pressure half levels, AD
                                   &  phys_t_ad   , &                     ! in: temperature, AD
                                   &  phys_q_ad   , &                     ! in: spec. humidity, AD
-                                  &  phys_rfl_ad , &                     ! in: rain flux, AD 
-                                  &  phys_sfl_ad , &                     ! in: snow flux, AD
+                                  &  phys_rain_ad , &                    ! in: rain mmr (large-scale), AD 
+                                  &  phys_snow_ad , &                    ! in: snow mmr, AD
+                                  &  phys_crain_ad, &                    ! in: rain mmr (convective), AD 
+                                  &  phys_csnow_ad, &                    ! in: snow mmr, AD
                                   &  phys_cwc_ad , &                     ! in: cloud water content, AD 
                                   &  phys_cic_ad , &                     ! in: cloud ice content, AD 
                                   &  phys_cc_ad  , &                     ! in: cloud coverage, AD    
@@ -64,6 +68,7 @@
 !     06-Mar-2009   W. Bell     Add azimuth angle for windsat-like sensors
 !     07-Apr-2010   Alan Geer   Cloud / precip fraction consistent with physics 
 !     08-Mar-2011   Niels Bormann RTTOV-10
+!     13-Dec-2012   Alan Geer   Snow and rain in terms of mass mixing ratio [kg/kg]
 
 !**** MODULES
     use yomlun     , only: nulout, nulerr      
@@ -101,7 +106,8 @@
 
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_fw
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_fw   , phys_t_fw  , phys_q_fw  , &
-                                                                      &  phys_sfl_fw , phys_rfl_fw, phys_cwc_fw, &
+                                                                      &  phys_snow_fw , phys_rain_fw, &
+                                                                      &  phys_csnow_fw , phys_crain_fw, phys_cwc_fw, &
                                                                       &  phys_cic_fw , phys_cc_fw    
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
                                                                       &  phys_u10_fw , phys_v10_fw, phys_lsm, &
@@ -110,7 +116,8 @@
 
     real    (kind=jprb), intent (inout), dimension (kproma,kflevg+1)  :: phys_ph_ad
     real    (kind=jprb), intent (inout), dimension (kproma,kflevg)    :: phys_p_ad   , phys_t_ad  , phys_q_ad  , &
-                                                                      &  phys_sfl_ad , phys_rfl_ad, phys_cwc_ad, &
+                                                                      &  phys_snow_ad , phys_rain_ad, &
+                                                                      &  phys_csnow_ad , phys_crain_ad, phys_cwc_ad, &
                                                                       &  phys_cic_ad , phys_cc_ad    
     real    (kind=jprb), intent (inout), dimension (kproma)           :: phys_t2m_ad , phys_q2m_ad, &
                                                                       &  phys_u10_ad , phys_v10_ad, &
@@ -192,6 +199,7 @@
        profiles_fw (i_proma) % q   => p__q   (:,i_proma) 
 
        cld_profiles_fw (i_proma) % use_totalice = .false.
+       cld_profiles_fw (i_proma) % mmr_snowrain = .true.
        cld_profiles_fw (i_proma) % nlevels = kflevg 
        cld_profiles_fw (i_proma) % ph  => cp__ph   (:,i_proma)
        cld_profiles_fw (i_proma) % cc  => cp__cc   (:,i_proma)
@@ -207,6 +215,7 @@
        profiles_ad (i_proma) % q   => pad__q   (:,i_proma) 
 
        cld_profiles_ad (i_proma) % use_totalice = .false.
+       cld_profiles_ad (i_proma) % mmr_snowrain = .true.
        cld_profiles_ad (i_proma) % nlevels = kflevg 
        cld_profiles_ad (i_proma) % ph  => cpad__ph   (:,i_proma)
        cld_profiles_ad (i_proma) % cc  => cpad__cc   (:,i_proma)
@@ -256,8 +265,8 @@
 
 !* Control variable + other fields 
        cld_profiles_fw (i_proma) % ph   (1:kflevg+1) = phys_ph_fw  (i_proma,1:kflevg+1) / 100.0_JPRB
-       cld_profiles_fw (i_proma) % rain (1:kflevg)   = phys_rfl_fw (i_proma,1:kflevg)
-       cld_profiles_fw (i_proma) % sp   (1:kflevg)   = phys_sfl_fw (i_proma,1:kflevg)                                          
+       cld_profiles_fw (i_proma) % rain (1:kflevg)   = phys_rain_fw (i_proma,1:kflevg) + phys_crain_fw (i_proma,1:kflevg)
+       cld_profiles_fw (i_proma) % sp   (1:kflevg)   = phys_snow_fw (i_proma,1:kflevg) + phys_csnow_fw (i_proma,1:kflevg)                                          
        cld_profiles_fw (i_proma) % clw  (1:kflevg)   = phys_cwc_fw (i_proma,1:kflevg)
        cld_profiles_fw (i_proma) % ciw  (1:kflevg)   = phys_cic_fw (i_proma,1:kflevg)                                        
        cld_profiles_fw (i_proma) % cc   (1:kflevg)   = phys_cc_fw  (i_proma,1:kflevg)
@@ -384,7 +393,6 @@
                        & emissivity_ad,      &! inout
                        & radiance_fw,        &! inout
                        & radiance_ad,        &! inout 
-                       & lnewcld = .true.,   &! in (use revised cloud partitioning)
                        & lusercfrac = .true. )! in (we'll supply the cfrac via cld_profiles_fw)
           
 
@@ -410,8 +418,10 @@
        profiles_ad (i_proma) % t    (:) = 0.0_JPRB
        profiles_ad (i_proma) % q    (:) = 0.0_JPRB
        
-       phys_rfl_ad (i_proma,1:kflevg)   = phys_rfl_ad (i_proma,1:kflevg)   + cld_profiles_ad (i_proma) % rain (1:kflevg)
-       phys_sfl_ad (i_proma,1:kflevg)   = phys_sfl_ad (i_proma,1:kflevg)   + cld_profiles_ad (i_proma) % sp   (1:kflevg)
+       phys_rain_ad (i_proma,1:kflevg)  = phys_rain_ad (i_proma,1:kflevg)  + cld_profiles_ad (i_proma) % rain (1:kflevg)
+       phys_snow_ad (i_proma,1:kflevg)  = phys_snow_ad (i_proma,1:kflevg)  + cld_profiles_ad (i_proma) % sp   (1:kflevg)
+       phys_crain_ad (i_proma,1:kflevg) = phys_crain_ad (i_proma,1:kflevg) + cld_profiles_ad (i_proma) % rain (1:kflevg)
+       phys_csnow_ad (i_proma,1:kflevg) = phys_csnow_ad (i_proma,1:kflevg) + cld_profiles_ad (i_proma) % sp   (1:kflevg)
        phys_cwc_ad (i_proma,1:kflevg)   = phys_cwc_ad (i_proma,1:kflevg)   + cld_profiles_ad (i_proma) % clw  (1:kflevg)
        phys_cic_ad (i_proma,1:kflevg)   = phys_cic_ad (i_proma,1:kflevg)   + cld_profiles_ad (i_proma) % ciw  (1:kflevg)
        phys_cc_ad  (i_proma,1:kflevg)   = phys_cc_ad  (i_proma,1:kflevg)   + cld_profiles_ad (i_proma) % cc   (1:kflevg)			 

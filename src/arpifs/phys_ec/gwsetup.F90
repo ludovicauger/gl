@@ -80,6 +80,7 @@ SUBROUTINE GWSETUP &
 !     MODIFICATIONS.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A. Beljaars   15-Jun-2012 suppressing some resolution dependence
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -138,7 +139,7 @@ LOGICAL :: LLO
 
 REAL(KIND=JPRB) :: ZCONS1, ZCONS2, ZDELP, ZDWIND, ZGGEENV, ZGGEOM1,&
  & ZGVAR, ZHGEO, ZPHI, ZRHOM, ZRHOP, ZST, ZSTABM, &
- & ZSTABP, ZU, ZVT1, ZVT2, ZWIND  
+ & ZSTABP, ZU, ZVT1, ZVT2, ZWIND, Z1D2RG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -156,6 +157,7 @@ ILEVH =KLEV/3
 
 ZCONS1=1.0_JPRB/RD
 ZCONS2=RG**2/RCPD
+Z1D2RG=1.0_JPRB/(2.0_JPRB*RG)
 
 !     ------------------------------------------------------------------
 
@@ -180,8 +182,8 @@ ENDDO
 !       ----------------------------
 DO JK=KLEV,ILEVH,-1
   DO JL=KIDIA,KFDIA
-    ZHCRIT(JL,JK)=4._JPRB*PHSTD(JL)
-    ZHGEO=PGEOM1(JL,JK)/RG
+    ZHCRIT(JL,JK)=4.4_JPRB*PHSTD(JL)
+    ZHGEO=(PGEOM1(JL,JK)+PGEOM1(JL,JK-1))*Z1D2RG
     LL1(JL,JK)=(ZHGEO > ZHCRIT(JL,JK))
     IF(LL1(JL,JK).NEQV.LL1(JL,JK+1)) THEN
       KKNU(JL)=JK
@@ -190,8 +192,8 @@ DO JK=KLEV,ILEVH,-1
 ENDDO
 DO JK=KLEV,ILEVH,-1
   DO JL=KIDIA,KFDIA
-    ZHCRIT(JL,JK)=3._JPRB*PHSTD(JL)
-    ZHGEO=PGEOM1(JL,JK)/RG
+    ZHCRIT(JL,JK)=3.3_JPRB*PHSTD(JL)
+    ZHGEO=(PGEOM1(JL,JK)+PGEOM1(JL,JK-1))*Z1D2RG
     LL1(JL,JK)=(ZHGEO > ZHCRIT(JL,JK))
     IF(LL1(JL,JK).NEQV.LL1(JL,JK+1)) THEN
       KKNU2(JL)=JK
@@ -200,8 +202,8 @@ DO JK=KLEV,ILEVH,-1
 ENDDO
 DO JK=KLEV,ILEVH,-1
   DO JL=KIDIA,KFDIA
-    ZHCRIT(JL,JK)=2.0_JPRB*PHSTD(JL)
-    ZHGEO=PGEOM1(JL,JK)/RG
+    ZHCRIT(JL,JK)=2.2_JPRB*PHSTD(JL)
+    ZHGEO=(PGEOM1(JL,JK)+PGEOM1(JL,JK-1))*Z1D2RG
     LL1(JL,JK)=(ZHGEO > ZHCRIT(JL,JK))
     IF(LL1(JL,JK).NEQV.LL1(JL,JK+1)) THEN
       IKNUB(JL)=JK
@@ -210,8 +212,8 @@ DO JK=KLEV,ILEVH,-1
 ENDDO
 DO JK=KLEV,ILEVH,-1
   DO JL=KIDIA,KFDIA
-    ZHCRIT(JL,JK)=PHSTD(JL)
-    ZHGEO=PGEOM1(JL,JK)/RG
+    ZHCRIT(JL,JK)=1.1_JPRB*PHSTD(JL)
+    ZHGEO=(PGEOM1(JL,JK)+PGEOM1(JL,JK-1))*Z1D2RG
     LL1(JL,JK)=(ZHGEO > ZHCRIT(JL,JK))
     IF(LL1(JL,JK).NEQV.LL1(JL,JK+1)) THEN
 !            IKNUL(JL)=KLEV   ! BUG
@@ -384,8 +386,25 @@ DO JK=2,KLEV-1
 
     IF(LDGWD(JL)) THEN
 
-      IF (JK >= KKNU2(JL)) THEN
+      IF (JK == KKNU2(JL)) THEN
 
+!       first level: integrate half layer only (below full level)
+        ZNUM(JL)=PNU(JL)
+        ZWIND=(PULOW(JL)*PUM1(JL,JK)+PVLOW(JL)*PVM1(JL,JK))/&
+         & MAX(SQRT(PULOW(JL)**2+PVLOW(JL)**2),GVSEC)  
+        ZWIND=MAX(ABS(ZWIND),GVSEC)
+        ZDELP=PAPHM1(JL,JK)-PAPM1(JL,JK)
+        ZSTABP=ZSQST(JL,JK+1)
+        ZRHOP=PRHO(JL,JK+1)
+        PNU(JL) = PNU(JL) + (ZDELP/RG)*&
+         & (ZSTABP/ZRHOP)/ZWIND  
+        IF((ZNUM(JL) <= GFRCRIT).AND.(PNU(JL) > GFRCRIT)&
+         & .AND.(KKENVH(JL) == KLEV))&
+         & KKENVH(JL)=JK  
+
+      ELSEIF (JK > KKNU2(JL)) THEN
+
+!       first level: integrate full layer (half above, half below full level)
         ZNUM(JL)=PNU(JL)
         ZWIND=(PULOW(JL)*PUM1(JL,JK)+PVLOW(JL)*PVM1(JL,JK))/&
          & MAX(SQRT(PULOW(JL)**2+PVLOW(JL)**2),GVSEC)  

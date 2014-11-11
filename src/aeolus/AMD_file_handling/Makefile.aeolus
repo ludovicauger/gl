@@ -5,7 +5,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     02-Feb-2006              #
-#    last change: 13-Jan-2010              #
+#    last change: 19-Jul-2011              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -16,6 +16,10 @@ include ../support/Objects.txt
 
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
@@ -31,20 +35,28 @@ include ../auxiliary/Objects.txt
 # Definition of the objects for KVT_module
 include ../KVT_module/Objects.txt
 
+# Definition of the objects for the odb2 module
+include ../ODB2_file_handling/Objects.txt
+
 # include the dependency to the support and other modules 
 # in the compiler options
+
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
               $(MODINCFLAG)$(DEP_XML) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
-              $(MODINCFLAG)$(DEP_AUXILIARY)
+              $(MODINCFLAG)$(DEP_AUXILIARY) \
+              $(MODINCFLAG)$(DEP_ODB2_FILE_HANDLING)
+
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
-EXECUTABLE1 = TestWriteAMDdata
+EXECUTABLE1 = ODB_to_AMDdata
 EXECUTABLE2 = TestReadAMDdata
 EXECUTABLE3 = ConvertKnmiAscToAMD
+EXECUTABLE4 = TestWriteAMDdata
+
 
 # objects needed by the executables
 DEP_OBJECTS = $(OBJECTS_SUPPORT) \
@@ -52,32 +64,40 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_XML) \
               $(OBJECTS_DIRECTBINARYIO) \
               $(OBJECTS_KVT_MODULE) \
-              $(OBJECTS_AUXILIARY)
+              $(OBJECTS_AUXILIARY) \
+              $(OBJECTS_ODB2_FILE_HANDLING)
 
 OBJECTS1    = writeamddata.o $(DEP_OBJECTS)
 OBJECTS2    = readamddata.o  $(DEP_OBJECTS)
 OBJECTS3    = writeamddata.o $(DEP_OBJECTS)
+OBJECTS4    = writeamddata.o $(DEP_OBJECTS)
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(EXECUTABLE4)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
-                $(EXECUTABLE1).o $(OBJECTS1) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE1).o $(OBJECTS1) $(LIBS_DIR) $(LIBS)
 
 # link the 2nd executable
 $(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
-                $(EXECUTABLE2).o $(OBJECTS2) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE2).o $(OBJECTS2) $(LIBS_DIR) $(LIBS)
 
 # link the 3rd executable
 $(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
-                $(EXECUTABLE3).o $(OBJECTS3) $(XML_LIBS_DIR) $(XML_LIBS)
+                $(EXECUTABLE3).o $(OBJECTS3) $(LIBS_DIR) $(LIBS)
+
+# link the fourth executable
+$(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE4) \
+                $(EXECUTABLE4).o $(OBJECTS4) $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
@@ -85,6 +105,8 @@ $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 $(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
 
 $(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
+
+$(EXECUTABLE4).o: $(EXECUTABLE4).F90 $(OBJECTS4)
 
 # make the Write_AMD_module module
 writeamddata.o: writeamddata.F90 $(DEP_OBJECTS)
@@ -127,6 +149,6 @@ clean:
 	$(RM) $(RMFLAGS) *.mod
 	$(RM) $(RMFLAGS) *.o
 	$(RM) $(RMFLAGS) *~
-	$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+	$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(EXECUTABLE4)
 #--------------------------------------------------------------------
 

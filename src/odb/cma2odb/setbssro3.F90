@@ -1,8 +1,8 @@
 SUBROUTINE SETBSSRO3(KOUT)
 
 !**** SUBROUTINE SETBSSRO3 - DEFINE EXPECTED EXPANDED BUFR FORMAT FOR
-!                            SATELLITE SOUNDING (RETRIEVED OZONE LAYERS) 
-!                            OBSERVATION TYPE AS WELL AS A NUMBER OF 
+!                            SATELLITE SOUNDING (RETRIEVED OZONE LAYERS)
+!                            OBSERVATION TYPE AS WELL AS A NUMBER OF
 !                            LOOKUP TABLES
 
 !        D. VASILJEVIC / E. HOLM     ECMWF     2000-01-05
@@ -11,7 +11,7 @@ SUBROUTINE SETBSSRO3(KOUT)
 !     -------
 
 !        DEFINE THE EXPECTED EXPANDED BUFR FORMAT FOR SATELLITE
-!     SOUNDING (RETRIEVED OZONE LAYERS) OBSERVATION TYPES AS WELL 
+!     SOUNDING (RETRIEVED OZONE LAYERS) OBSERVATION TYPES AS WELL
 !     AS A NUMBER OF LOOKUP TABLES
 
 !**   INTERFACE
@@ -38,7 +38,7 @@ SUBROUTINE SETBSSRO3(KOUT)
 
 !     MODIFICATIONS
 !     -------------
-!		A. Dethof	3/7/2002	Include T and PWC for reo3 BUFR
+!        A. Dethof  3/7/2002    Include T and PWC for reo3 BUFR
 
 !-----------------------------------------------------------------------
 

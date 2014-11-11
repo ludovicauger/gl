@@ -12,7 +12,16 @@ CREATE TABLE radiance AS (
   cldne[1:3]                                   pk9real,  // CLOUD EMISSIVITY FROM TOVS HIRS RADIANCES: 3 values for 3 differents methods
   skintemper                                   pk9real,  // skin temperture background error 
   skintemp[$NMXUPD]                            pk9real,  // SKIN TEMPERATURE, per NRESUPD
+  scatterindex_89_157                          pk9real,  // Scatter index from 89 and 157 GHz channels
+  scatterindex_23_89                           pk9real,  // Scatter index from 23 and 89 GHz channels
+  scatterindex_23_165                          pk9real,  // Scatter index from 23 and 165 GHz channels
+  lwp_obs                                      pk9real,  // Regression-based liquid water path from observations
 
+  asr_pclear                                   pk1int,   // All-sky AMOUNT SEGMENT CLOUD FREE ASR RADIANCES
+  asr_pcloudy                                  pk1int,   // All-sky CLOUD AMOUNT IN SEGMENT ASR RADIANCES
+  asr_pcloudy_low                              pk1int,   // All-sky CLOUD AMOUNT IN SEGMENT LOW-CLOUDS
+  asr_pcloudy_middle                           pk1int,   // All-sky CLOUD AMOUNT IN SEGMENT MIDLE-CLOUDS
+  asr_pcloudy_high                             pk1int,   // All-sky CLOUD AMOUNT IN SEGMENT HIGH-CLOUDS
 // Children tables
   allsky                                       @LINK,    // allsky/mwave processing
   cloud_sink                                   @LINK,    // processing of cloud sink variables, still unclear...
@@ -32,9 +41,11 @@ CREATE TABLE radiance_body AS(
   emis_atlas      pk9real,      // Surface emissivity estimate from an atlas
   emis_retr       pk9real,      // Surface emissivity retrieved from observations and FG
   emis_fg         pk9real,      // Surface emissivity used in FG simulations (pre-set or RTTOV-internal)
-  cold_nedt             pk9real,                     //  NOISE-EQUIVALENT DELTA TEMPERATURE WHILE VIEWING COLD TARGET
-  warm_nedt             pk9real,                     //  NOISE-EQUIVALENT DELTA TEMPERATURE WHILE VIEWING COLD TARGET
-  channel_qc            pk1int,                      //  Channel quality 12 bits
+  cold_nedt       pk9real,      //  NOISE-EQUIVALENT DELTA TEMPERATURE WHILE VIEWING COLD TARGET
+  warm_nedt       pk9real,      //  NOISE-EQUIVALENT DELTA TEMPERATURE WHILE VIEWING COLD TARGET
+  channel_qc      pk1int,       //  Channel quality 12 bits
+  nobs_averaged   pk1int,       // number of obs. used for averaging obsvalues (mask can be 2x2, 3x3, etc.)
+  stdev_averaged  pk9real,      // Standard deviation of averaged values
 
 );
 

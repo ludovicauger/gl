@@ -1,11 +1,11 @@
 SUBROUTINE SPCSI(&
  ! --- INPUT -----------------------------------------------------------------
- & KM,KMLOC,KSTA,KEND,LDONEM, &
+ & YDLAP,KM,KMLOC,KSTA,KEND,LDONEM, &
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG, &
- & PSPTNDSI_VORG,PSPTNDSI_DIVG,PSPTNDSI_TG, &
- ! --- INPUT OPTIONAL --------------------------------------------------------               
- & PSPAUXG)                                                                      
+ & PSPTNDSI_VORG,PSPTNDSI_DIVG,PSPTNDSI_TG,&
+ ! --- INPUT OPTIONAL --------------------------------------------------------
+ & PSPAUXG)
 
 !**** *SPCSI* - SPECTRAL SPACE SEMI-IMPLICIT COMPUTATIONS FOR HYD MODEL.
 
@@ -57,16 +57,18 @@ SUBROUTINE SPCSI(&
 !      T.Wilhelmsson 09-09-25: Remove LFULLM requirement for LIMPF
 !      K. Yessad (Feb 2012): tests on LL3D, LLDOSI in the caller, simplifications.
 !      P. Marguinaud (Nov 2012): Fix unallocated array arguments
+!      P. Marguinaud (Sep 2012) : Make PSPAUXG optional
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-
-USE YOMMP    , ONLY : MYSETV, NPTRSV, NPTRSVF, NSPEC2V, NSPEC2VF
-USE YOMDIM   , ONLY : NFLEVG, NSMAX
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMMP0   , ONLY : MYSETV
+USE YOMMP    , ONLY : NPTRSV, NPTRSVF, NSPEC2V, NSPEC2VF
+USE YOMDIM   , ONLY : NSMAX
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SIMO, SIMI, SIVP, SIHEG, SIHEG2, &
  & TDT, RBTS2, LSIDG, LIMPF
-USE YOMLAP   , ONLY : NVALUE, NSE0L, RLAPDI, RLAPIN
+USE YOMLAP   , ONLY : TYPE_LAP
 USE YOMGEM   , ONLY : RSTRET
 USE YOMLDDH  , ONLY : LRSIDDH
 USE SPGEOM_MOD, ONLY : SCGMAP
@@ -75,6 +77,7 @@ USE SPGEOM_MOD, ONLY : SCGMAP
 
 IMPLICIT NONE
 
+TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMLOC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
@@ -109,19 +112,27 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "mxmaop.h"
-END INTERFACE
 
 #include "mxptma.h"
 #include "mxture.h"
 #include "mxturs.h"
+#include "abor1.intfb.h"
 #include "sigam.intfb.h"
 #include "spcimpfsolve.intfb.h"
 #include "sitnu.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPCSI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+!*       0.    TESTINGS.
+!              ---------
+
+IF (LIMPF .AND. .NOT.PRESENT(PSPAUXG)) THEN
+  CALL ABOR1(' SPCSI: If LIMPF=T, argument PSPAUXG must be present!')
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       1.    MEMORY TRANSFER.
@@ -157,18 +168,20 @@ ZBDT2=(ZBDT*RSTRET)**2
 
 !*        2.3  Computes right-hand side of Helmholtz equation.
 
-IF( .NOT.LDONEM ) CALL GSTATS(1655,0)
+IF( .NOT.LDONEM ) CALL GSTATS(1655,0) ! Main routines and loops in SIGAM chain are parallel
 CALL SIGAM(1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
+
 IF( .NOT.LDONEM ) CALL GSTATS(1655,1)
 
 IF( .NOT.LDONEM ) CALL GSTATS(1656,0)
+
 IF (LSIDG) THEN
   IF (KM > 0) THEN
 !$OMP PARALLEL DO PRIVATE(JSP,JLEV,IN)
     DO JSP=KSTA,KEND
       DO JLEV=1,NFLEVG
-        IN=NVALUE(JSP+IOFF)
-        ZSDIV(JLEV,JSP)=RLAPIN(IN)*PSPDIVG(JLEV,JSP)-ZBDT*ZSDIV(JLEV,JSP)      
+        IN=YDLAP%NVALUE(JSP+IOFF)
+        ZSDIV(JLEV,JSP)=YDLAP%RLAPIN(IN)*PSPDIVG(JLEV,JSP)-ZBDT*ZSDIV(JLEV,JSP)      
       ENDDO
     ENDDO
 !$OMP END PARALLEL DO
@@ -176,8 +189,8 @@ IF (LSIDG) THEN
 !$OMP PARALLEL DO PRIVATE(JSP,JLEV,IN)
     DO JSP=KSTA,KEND
       DO JLEV=1,NFLEVG
-        IN=NVALUE(JSP+IOFF)
-        ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)-ZBDT*RLAPDI(IN)*ZSDIV(JLEV,JSP)  
+        IN=YDLAP%NVALUE(JSP+IOFF)
+        ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)-ZBDT*YDLAP%RLAPDI(IN)*ZSDIV(JLEV,JSP)  
       ENDDO
     ENDDO
 !$OMP END PARALLEL DO
@@ -188,8 +201,8 @@ ELSE
 !$OMP PARALLEL DO PRIVATE(JSP,JLEV,IN)
   DO JSP=KSTA,KEND
     DO JLEV=1,NFLEVG
-      IN=NVALUE(JSP+IOFF)
-      ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)-ZBDT*RLAPDI(IN)*ZSDIV(JLEV,JSP)
+      IN=YDLAP%NVALUE(JSP+IOFF)
+      ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)-ZBDT*YDLAP%RLAPDI(IN)*ZSDIV(JLEV,JSP)
     ENDDO
   ENDDO
 !$OMP END PARALLEL DO
@@ -212,10 +225,10 @@ IF( .NOT.LDONEM ) CALL GSTATS(1656,1)
 
 !           Current space --> vertical eigenmodes space.
 
-IF( .NOT.LDONEM ) CALL GSTATS(2020,0)
+IF( .NOT.LDONEM ) CALL GSTATS(1660,0) ! MXMAOP Call to SGEMMX Parallelised
 CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP(:,KSTA:KEND),1,NFLEVG,&
  & NFLEVG,NFLEVG,ISPCOL)  
-IF( .NOT.LDONEM ) CALL GSTATS(2020,1)
+IF( .NOT.LDONEM ) CALL GSTATS(1660,1)
 
 IF (LSIDG) THEN
 
@@ -224,7 +237,7 @@ IF (LSIDG) THEN
 
   !             Reorganisation of divergence
 
-  IS0=NSE0L(KMLOC)
+  IS0=YDLAP%NSE0L(KMLOC)
   IS02=0
   II=MIN(KM,1)+1
   ZSDIVPL(:,:,:)=0.0_JPRB
@@ -265,7 +278,7 @@ ELSE
 
     !               Solve complex pentadiagonal system
 
-    CALL SPCIMPFSOLVE(LDONEM,ZSDIVP,ZSPDIVP)
+    CALL SPCIMPFSOLVE(LDONEM,YDLAP,ZSDIVP,ZSPDIVP)
 
   ELSE
 
@@ -275,7 +288,7 @@ ELSE
     DO JSP=KSTA,KEND
       DO JLEV=1,NFLEVG
         ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLAPDI(NVALUE(JSP+IOFF)))  
+         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*YDLAP%RLAPDI(YDLAP%NVALUE(JSP+IOFF)))  
       ENDDO
     ENDDO
   ENDIF
@@ -283,10 +296,10 @@ ENDIF
 
 !           Vertical eigenmodes space --> current space.
 
-IF( .NOT.LDONEM ) CALL GSTATS(2020,0)
+IF( .NOT.LDONEM ) CALL GSTATS(1660,0) ! MXMAOP Calls SGEMMX in parallel region
 CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP(:,KSTA:KEND),1,NFLEVG,PSPDIVG(:,KSTA:KEND),1,&
  & NFLEVG,NFLEVG,NFLEVG,ISPCOL)  
-IF( .NOT.LDONEM ) CALL GSTATS(2020,1)
+IF( .NOT.LDONEM ) CALL GSTATS(1660,1)
 
 IF (LSIDG) THEN
 
@@ -338,7 +351,7 @@ ENDIF
 !         (GMBAR**2 * DIVprim(t+dt)) --> [ tau * (GMBAR**2 * DIVprim(t+dt)) ]
 !                                    and [  nu * (GMBAR**2 * DIVprim(t+dt)) ]
 
-IF( .NOT.LDONEM ) CALL GSTATS(1657,0)
+IF( .NOT.LDONEM ) CALL GSTATS(1657,0)  ! Main routines and loops in SITNU chain are parallel
 CALL SITNU(1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
 IF( .NOT.LDONEM ) CALL GSTATS(1657,1)
 

@@ -40,7 +40,7 @@ USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,&
  & NNEBUL   ,SNEIGT   ,NNEIGT   ,SNEIGW   ,NNEIGW   ,&
  & SCOEFT   ,SCOEFH   ,RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,&
  & RCLIMWP  ,RCLIMN   ,RCLIMV   ,SEVAP    ,SICE     ,&
- & SMU0     ,L_SM_WP  ,NR_SM_WP ,RA_SM_WP  
+ & SMU0     ,L_SM_WP  ,NR_SM_WP ,RA_SM_WP ,RCLIMSN
 
 IMPLICIT NONE
 
@@ -52,17 +52,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "nacveg.h"
+#include "nacveg.nam.h"
 
 !**---------------------------------------------------------------------
 !**  0. Analyse de surface sans ISBA : initialisation minimale.
 !**     ------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CAVEGI',0,ZHOOK_HANDLE)
+
 RCLIMTS = 1.0_JPRB
 RCLIMTP = 1.0_JPRB
 RCLIMWS = 1.0_JPRB
 RCLIMWP = 1.0_JPRB
+RCLIMSN = 1.0_JPRB
 RCLIMN = 10._JPRB
 RCLIMV =  5._JPRB
 LISSEW = .FALSE.
@@ -137,6 +139,7 @@ RCLIMTS = 0.0_JPRB
 RCLIMTP = 1.0_JPRB
 RCLIMWP = 0.1_JPRB
 RCLIMWS = 0.0_JPRB
+RCLIMSN = 1.0_JPRB
 RCLIMN  = 0.0_JPRB
 RCLIMV  = 1.0_JPRB
 LISSEW  = .TRUE.
@@ -209,7 +212,7 @@ WRITE (NULOUT,20)&
  & LHUMID, LISSEW, LSGOBS, SIGT2MO, SIGH2MO,&
  & ANEBUL, NNEBUL, SNEIGT, NNEIGT, SNEIGW, NNEIGW,&
  & SCOEFT, SCOEFH,&
- & RCLIMTS, RCLIMTP, RCLIMWS, RCLIMWP, RCLIMN, RCLIMV,&
+ & RCLIMTS, RCLIMTP, RCLIMWS, RCLIMWP, RCLIMSN, RCLIMN, RCLIMV,&
  & L_SM_WP, NR_SM_WP ,RA_SM_WP  
 20 FORMAT(/,&
  & '     NAMELIST NACVEG (ANALYSE DE SURFACE ISBA)',/,&
@@ -229,6 +232,7 @@ WRITE (NULOUT,20)&
  & ' RAPPEL VERS LA CLIM. :',/,3X,&
  & ' RCLIMTS :',F5.2,' RCLIMTP :',F5.2,&
  & ' RCLIMWS :',F5.2,' RCLIMWP :',F5.2,&
+ & ' RCLIMSN :',F5.2,&
  & ' RCLIMN :',F5.2,' RCLIMV :',F5.2,/,&
  & ' SPATIAL SMOOTHING OF SWI AND CHANGING Wp : ',/,&
  & ' L_SM_WP :',L2,' NR_SM_WP :',I2,' RA_SM_WP :',F10.3,//)  

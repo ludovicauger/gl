@@ -113,22 +113,16 @@ SUBROUTINE VDFHGHTNHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, PTMST, KST
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,RLVTT    ,&
                     & RLSTT    ,RATM     ,RTT      ,RLMLT
-
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
                     & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,&
                     & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
                     & RTICECU  ,RTWAT_RTICE_R      ,RTWAT_RTICECU_R
-
-
 USE YOEVDF   , ONLY : RKAP    
 USE YOECUMF  , ONLY : RTAUMEL
-
 
 IMPLICIT NONE
 
@@ -194,16 +188,14 @@ REAL(KIND=JPRB) ::    ZUSTAR (KLON)      , ZWSTAR(KLON)       , ZKHVFL(KLON)    
                     & ZTENH(KLON,0:KLEV) , ZRHOH (KLON,0:KLEV), ZTHVEN(KLON,KLEV)
     
 REAL(KIND=JPRB) ::    ZSTAR(KLON), ZCHICRIT(KLON,0:KLEV),ZMEANCHICRIT(KLON)   , &
-                    & ZDETRSHALLOW(KLON), ZVARQ(KLON,0:KLEV), ZQ1(KLON,0:KLEV)  , &
+                    & ZDETRSHALLOW(KLON), ZVARQ(KLON,0:KLEV), &
                     & ZFRACMB(KLON) , ZMINIMUM(KLON) ,  &
                     & ZEXNERH(KLON,0:KLEV), ZQVENH(KLON,0:KLEV), &
                     & ZTHTVENH(KLON,0:KLEV), ZTHTLUH(KLON,0:KLEV), &
                     & ZTHTENH(KLON,0:KLEV), &
                     & ZTHTVUH(KLON,0:KLEV), ZTHTLEH(KLON,0:KLEV), ZESATU(KLON,0:KLEV),&
                     & ZDQSDTU(KLON,0:KLEV),ZGAMMA(KLON,0:KLEV),ZDUMFUNC(KLON,0:KLEV), &
-                    & ZPRES_0, ZKAPPA,ZQSATU(KLON,0:KLEV), ZDQDZ(KLON,0:KLEV), ZRHOUP(KLON,0:KLEV)
-
-REAL(KIND=JPRB) ::    ZWSTCLD , ZDZFULL
+                    & ZPRES_0, ZKAPPA,ZQSATU(KLON,0:KLEV)
 
 !--- updraft parameters ---
 REAL(KIND=JPRB) ::    ZWU2H (KLON,0:KLEV,KDRAFT), ZWUH, &
@@ -211,9 +203,7 @@ REAL(KIND=JPRB) ::    ZWU2H (KLON,0:KLEV,KDRAFT), ZWUH, &
     & ZTUH  (KLON,0:KLEV,KDRAFT), ZEPS  (KLON,0:KLEV,KDRAFT), &
     & ZDETR (KLON,0:KLEV,KDRAFT), ZFRAC (KLON,0:KLEV,KDRAFT), &
     & ZBUOF (KLON,KLEV,KDRAFT)  , &
-                    & ZDELTAMINEPS(KLON,0:KLEV), ZQSATH(KLON,0:KLEV), &
-                    & ZQSATH2(KLON,0:KLEV), ZESATH2(KLON,0:KLEV),&
-                    &  ZCAPE1(KLON)
+                    & ZDELTAMINEPS(KLON,0:KLEV), ZCAPE1(KLON)
 
 REAL(KIND=JPRB) ::    ZQSATM, ZSATDEF, &
                     & ZUPFLXL(KLON,0:KLEV,KDRAFT), ZUPFLXN(KLON,0:KLEV,KDRAFT), &
@@ -226,7 +216,6 @@ REAL(KIND=JPRB) ::    ZFRACMAX , ZFACMAXEXC , ZFRACTEST , ZFACTESTEXC , &
                     & ZFACEXC(KLON,KDRAFT), ZDUMFRAC, ZDUMR
 
 LOGICAL ::            LLDONE(KLON,KDRAFT)
-
 
 INTEGER(KIND=JPIM) :: IS, JK, JL, JD
 
@@ -255,14 +244,12 @@ INTEGER(KIND=JPIM) :: IZI(KLON,KDRAFT)
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "vdfparcelhl.intfb.h"
 #include "vdfstcucrithl.intfb.h"
 #include "vdfpdftablehl.intfb.h"
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 
 
@@ -899,7 +886,7 @@ KPLCL(JL,3) = 0
        
           PMFLX(JL,JK,JD)  = ZFRACB(JL,JD) * ZWUH * ZRHOH(JL,JK)
   
-  IF (JD == 3 .AND. JK .GE. KPLCL(JL,3) ) THEN
+  IF (JD == 3 .AND. JK >= KPLCL(JL,3) ) THEN
     ! do only below LCL !!
 
             PMFLX(JL,JK,JD)  = 0.3_JPRB * 0.1_JPRB * ZWSTAR(JL) *  &
@@ -1081,7 +1068,7 @@ ZCHICRIT(JL,JK) =  MIN(ZCHICRIT(JL,JK),1._JPRB)
           
            ! ZDELTAMINEPS should be named ZEPSMINDELTA 
       
-           IF (JK+1 .GE. IKSTAR(JL)) THEN !lower half cloud layer
+           IF (JK+1 >= IKSTAR(JL)) THEN !lower half cloud layer
 
               ! With changed eps formulation change zdeltamineps also
 

@@ -13,7 +13,7 @@
             EXIT
           ENDIF
         ENDDO
-	IF (ISRCHFGE_RESULT.LT.0) THEN
+        IF (ISRCHFGE_RESULT.LT.0) THEN
         ISRCHFGE_RESULT=ISRCHFGE_N+1
-	ENDIF
+        ENDIF
       ENDIF

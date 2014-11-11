@@ -36,6 +36,7 @@
 !              ------------
 !
 USE MODD_SEAFLUX_n,      ONLY : XSST, XZ0, LINTERPOL_SST, &
+                                  XPERTFLUX, LPERTFLUX, &
                                   CINTERPOL_SST, XSST_MTH, TTIME  
 USE MODD_OCEAN_n,        ONLY : LMERCATOR
 !
@@ -52,19 +53,19 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
+ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER           :: JMTH, INMTH
-CHARACTER(LEN=2 ) :: YMTH
+ CHARACTER(LEN=2 ) :: YMTH
 !
 INTEGER           :: ILU          ! 1D physical dimension
 !
 INTEGER           :: IRESP          ! Error code after redding
 !
-CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
+ CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
@@ -74,7 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_N',0,ZHOOK_HANDLE)
 YRECFM='SIZE_SEA'
-CALL GET_TYPE_DIM_n('SEA   ',ILU)
+ CALL GET_TYPE_DIM_n('SEA   ',ILU)
 !
 !*       2.     Prognostic fields:
 !               -----------------
@@ -108,6 +109,11 @@ ELSE
 !
 ENDIF
 !
+!* stochastic flux perturbation pattern
+!
+ALLOCATE(XPERTFLUX(ILU))
+IF( LPERTFLUX ) CALL READ_SURF(HPROGRAM,'PERTSEAFLUX',XPERTFLUX(:),IRESP)
+!
 !-------------------------------------------------------------------------------
 !
 !*       3.     Semi-prognostic fields:
@@ -118,7 +124,7 @@ ENDIF
 ALLOCATE(XZ0(ILU))
 YRECFM='Z0SEA'
 XZ0(:) = 0.001
-CALL READ_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP)
+ CALL READ_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP)
 IF (LHOOK) CALL DR_HOOK('READ_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !------------------------------------------------------------------------------

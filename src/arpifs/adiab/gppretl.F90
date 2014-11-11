@@ -58,7 +58,7 @@ SUBROUTINE GPPRETL(KPROMA,KSTART,KPROF,KFLEV,PVBH,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LAPRXPK
+USE YOMDYNA  , ONLY : LAPRXPK
 
 !     ------------------------------------------------------------------
 

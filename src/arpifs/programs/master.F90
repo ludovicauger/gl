@@ -6,9 +6,6 @@ USE OML_MOD    ,ONLY : OML_INIT_LOCK, OML_MAX_THREADS
 USE STACK_MIX  ,ONLY : INIT_STACK
 USE YOMABRT    ,ONLY : MAB_LOCK
 USE YOMIO_SERV ,ONLY : IO_SERV_C001
-#ifdef USE_SAMIO
-USE SAMIO_MOD
-#endif
 #ifdef RS6K
 USE YOMERRTRAP ,ONLY : SET_ERR_TRAP
 #endif
@@ -17,6 +14,7 @@ IMPLICIT NONE
 
 ! P. Marguinaud : 01-Jan-2001 : Support for IO server
 ! R. El Khatib  : 22-Mar-2011 : conditional support for IBM high perf monitoring
+! P. Marguinaud : 10-Oct-2013 : Change IO server init & exit routines
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL :: LLHOOK_SAVE
@@ -28,12 +26,12 @@ INTEGER(KIND=JPIB) :: IRTC,JI
 #include "cnt0.intfb.h"
 #include "couplo4_inimpi.intfb.h"
 #include "couplo4_endmpi.intfb.h"
-#include "io_serv_open.intfb.h"
-#include "io_serv_close.intfb.h"
-#include "io_serv_recv_run.intfb.h"
+#include "io_serv_init.intfb.h"
+#include "io_serv_exit.intfb.h"
+#include "io_serv_run.intfb.h"
 
 ! IO_SERV has to be initialized before any DR_HOOK call.
-CALL IO_SERV_OPEN (IO_SERV_C001)
+CALL IO_SERV_INIT (IO_SERV_C001)
 
 LLHOOK_SAVE = LHOOK
 LHOOK = .FALSE.
@@ -54,19 +52,11 @@ CALL COUPLO4_INIMPI
 CALL INIOASIS3
 #endif
 
-! Initialize SAMIO async I/O scheme before any DR_HOOK, too
-! ... but only when the French I/O server has not been set active as they may not co-exist
-#ifdef USE_SAMIO
-IF (.NOT.IO_SERV_C001%LIO_SERV) THEN
-   CALL SAMIO_INIT(LLHOOK_SAVE)
-ENDIF
-#endif
-
 LHOOK = LLHOOK_SAVE
 
 IF (IO_SERV_C001%LIO_SERV) THEN
 
-  CALL IO_SERV_RECV_RUN (IO_SERV_C001)
+  CALL IO_SERV_RUN (IO_SERV_C001)
 
 ELSE
 
@@ -102,6 +92,6 @@ CALL ENDOASIS3
 
 CALL COUPLO4_ENDMPI
 
-CALL IO_SERV_CLOSE (IO_SERV_C001)
+CALL IO_SERV_EXIT (IO_SERV_C001)
 
 END PROGRAM MASTER

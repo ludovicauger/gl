@@ -37,6 +37,7 @@ SUBROUTINE rttov_profaux_ad( &
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
+!  1.5    25/10/2011  Security value for B factor of Wyser (2003) (P. Lopez)
 !
 ! Code Description:
 !   Language:           Fortran 90.
@@ -76,7 +77,7 @@ SUBROUTINE rttov_profaux_ad( &
   REAL   (KIND=jprb) :: amcfarq     , bmcfarq     , cmcfarq, zmcfarq, zmcfarq_ad
   REAL   (KIND=jprb) :: ztempc      , ztempc_ad
   REAL   (KIND=jprb) :: zradipou_upp, zradipou_low
-  REAL   (KIND=jprb) :: bwyser      , bwyser_ad   , nft
+  REAL   (KIND=jprb) :: bwyser ,  bwyser2  , bwyser_ad   , nft
   REAL(KIND=jprb), PARAMETER :: rtt      = 273.15_JPRB
   REAL(KIND=jprb), PARAMETER :: rtou_upp =  - 20._JPRB
   REAL(KIND=jprb), PARAMETER :: rtou_low =  - 60._JPRB
@@ -134,12 +135,17 @@ SUBROUTINE rttov_profaux_ad( &
               bwyser = bwyser + (     &
                 & 0.001_JPRB * ((273._JPRB - prof(iprof)%t(lev)) ** 1.5_JPRB) * Log10(prof(iprof)%cloud(6, lay) / 50._JPRB))
             ENDIF
+! Security value for Wyser's B factor (not lower than -6.)
+            bwyser2=bwyser
+            if (bwyser < -6.0_JPRB) bwyser2 = -6.0_JPRB
             nft = (sqrt(3._JPRB) + 4._JPRB) / (3._JPRB * sqrt(3._JPRB))
             aux_ad%fac2_dg(lay, iprof) =      &
               & aux_ad%fac2_dg(lay, iprof) + aux_ad%dg(lay, iprof) * 2._JPRB * 4._JPRB * sqrt(3._JPRB) / 9._JPRB
             aux_ad%fac1_dg(lay, iprof) = aux_ad%fac1_dg(lay, iprof) + aux_ad%fac2_dg(lay, iprof) / nft
             bwyser_ad                  = bwyser_ad +      &
-              & aux_ad%fac1_dg(lay, iprof) * (203.3_JPRB + 2 * bwyser * 37.91_JPRB + 3 * bwyser * bwyser * 2.3696_JPRB)
+              & aux_ad%fac1_dg(lay, iprof) * (203.3_JPRB + 2 * bwyser2 * 37.91_JPRB + 3 * bwyser2 * bwyser2 * 2.3696_JPRB)
+! Security value for Wyser's B factor (not lower than -6.)
+            if (bwyser < -6.0_JPRB) bwyser_ad = 0._JPRB
             IF (prof(iprof)%t(lev) < 273._JPRB) THEN
               prof_ad(iprof)%t(lev)        = prof_ad(iprof)%t(lev) -                                    &
                 & bwyser_ad * 0.001_JPRB * 1.5_JPRB * ((273._JPRB - prof(iprof)%t(lev)) ** 0.5_JPRB) *  &

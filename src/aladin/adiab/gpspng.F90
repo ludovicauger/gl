@@ -100,12 +100,13 @@ SUBROUTINE GPSPNG( &
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA   ,LUVDER   , &
- &                    LVOR     ,NSPEC2
+USE YOMDIM   , ONLY : NPROMA   ,NSPEC2
+USE YOMDIMF  , ONLY : NFTHER   ,LUVDER   ,LVOR
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYNA  , ONLY : NVDVAR   ,ND4SYS   ,LNHX     ,LNHXDER  ,LRWSDLR
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMPONG  , ONLY : REPONGF  ,REPONGH  ,RT_SPNG  ,RU_SPNG  ,RV_SPNG
-USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
+USE YOMCVER  , ONLY : LVFE_GW  ,LVERTFE
 USE YOM_YGFL , ONLY : YQ       ,YL       ,YI       ,YO3      ,YA
 
 ! -----------------------------------------------------------------------------
@@ -171,10 +172,8 @@ REAL(KIND=JPRB) :: ZSPM(1, NSPEC2)
 
 ! -----------------------------------------------------------------------------
 
-INTERFACE
 #include "edir_trans.h"
 #include "einv_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "gnhgw2svd.intfb.h"

@@ -8,7 +8,7 @@ FUNCTION MWAVE_CLOUD( K1D_Y, PTB_OBS, PZEN, KSENS_ID, PLWP, LD_D37, LD_LWP, LD_M
 ! This function is also used by rad1cemis.F90 and onedvar_fstscrn.F90
 ! to perform a cloud and rain test and to decide whether to pass data 
 ! through the clear or the rainy sky paths. However, that functionality
-! has been obselete since the introduction of all-sky in 2009.
+! has been obsolete since the introduction of all-sky in 2009.
 
 ! Changes
 ! -------

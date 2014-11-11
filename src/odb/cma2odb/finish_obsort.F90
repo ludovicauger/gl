@@ -23,10 +23,8 @@ INTEGER(KIND=JPIM), intent(out) :: kerror_code
 
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "memory_usage.h"
 #include "freemem_obsort.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: iret
 INTEGER(KIND=JPIM) :: t1, t2, iusrcl

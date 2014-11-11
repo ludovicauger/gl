@@ -47,16 +47,15 @@ SUBROUTINE DECIS(KTSLOT)
 !    07/10/2009 : E. Sevault : optional global barrier (not efficient in vector case)
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT, NULERR
+USE YOMCOCTP , ONLY : NSCATT, NAIREP
+USE OML_MOD  , ONLY : OML_MY_THREAD
+!USE YOMCT0   , ONLY : LECMWF
 USE YOMDB
 USE YOMOBSET_THSAFE
 USE YOMOBS
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCOCTP , ONLY : NSCATT   ,NAIREP
-USE OML_MOD, ONLY : OML_MY_THREAD
-!USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
 
@@ -76,10 +75,8 @@ REAL(KIND=JPRB) :: ZHOOK_ECSET_LOOP123
 !REAL(KIND=JPRB) :: ZHOOK_BARR
 !REAL(KIND=JPRB) :: ZHOOK_BARRTS
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "blackhat.intfb.h"

@@ -2,7 +2,7 @@ MODULE CADRE_FA
 
 ! Version 2010.1006 by JD GRIL
 
-#include "mykind.h"
+!RJ #include "mykind.h"
 !
 USE PARKIND1, ONLY : JPIM, JPRB
 USE NEW_TYPES, ONLY : FACAD, CST_FA
@@ -487,8 +487,8 @@ IF (PRESENT(NFILE)) THEN
   OPEN(OU,FILE=NFILE,FORM=CFORM)
 END IF
 A='(1X,A16,4X,I8,4X,I10,4X,L4)' 
-B='(1X,F18.16,A10,I2,A4,F18.16)'
-C='(1X,A55,F19.15)'
+B='(1X,F18.16,A10,I3,A4,F18.16)'
+C='(1X,A55,F20.15)'
 WRITE(OU,*) '*******************************************************'                            
 WRITE(OU,*) '*******************************************************'                            
 WRITE(OU,*) '         INFO CADRE FICHIER : ', DACAFA%CNOMF

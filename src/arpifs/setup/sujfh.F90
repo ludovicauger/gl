@@ -41,7 +41,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 
-#include "namjfh.h"
+#include "namjfh.nam.h"
 
 !-----------------------------------------------------------------------------
 

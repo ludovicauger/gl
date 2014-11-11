@@ -29,18 +29,27 @@ SAVE
 ! RFPNORX     : (local)  meridional/along X component of compass matrix (DM-ARR)
 ! RFPNORY     : (local)  longitudinal/along Y component of compass matrix (DM-ARR)
 ! NFPNUMD_DEP : (local)  subdomain index of the output points (DM-DEP)
-! NFPRGPG     : (global) total number of output points where to interpolate
+! NFPRGPG     : (global) total number of points in output
+! NFPRGPG_DEP : (global) total number of points where to interpolate
 ! NFPRGPL     : (local)  total number of output points where to interpolate (DM-ARR)
 ! NFPRGPLX    : (global) maximum value of NFPRGPL among all processors (DM-ARR)
 ! NFPRGPL_DEP : (local)  total number of output points where to interpolate (DM-DEP)
 ! NFPRGPLX_DEP: (global) maximum value of NFPRGPL among all processors (DM-DEP)
-! LFPOSHOR    : (global) .TRUE. for actual horizontal processing
-! LFPOSVER    : (global) .TRUE. if pp on a set of model levels identical to
+! LFPNEWGRID  : .TRUE. if the input and the output grids (CORE only LAM !) are different
+! LFPNEWSPEC  : .TRUE. if the input and the output specta (truncations + linearity) are different
+! LFPEZO      : .TRUE. if an extension zone should be computed (but it does not tell how nor why)
+! LHPOS       : .TRUE. if any horizontal gridpoint post-processing (core or E-zone)
+! LFPOSBUF    : .TRUE. if the horizontal gridpoint buffers should be shaped for post-processing
+!               (otherwise they are shaped like the modeln meaning for LAM that the E-zone is included)
+! LFPOSHOR    : .TRUE. for actual horizontal interpolations and not sampling only
+! LFPOSVER    : .TRUE. if pp on a set of model levels identical to
 !               the departure one (i.e. NFPLEV=NFLEVG, FPVALH=VAH, FPVBH=VBH). 
-! LFPEZO      : (global) .TRUE. for actual biperiodicisation
-! LFPOSBUF    : (global) .TRUE. to set up fullpos buffer (else : model-shaped buffer)
-! LFPDISTRIB  : (global) .TRUE.: additional transposition between departure
-!               geometry and arrival geometry in FULL-POS.
+! NFPDISTRIB  : (global) : additional transposition between departure geometry and arrival geometry in FULL-POS.
+!             : = 0 : no transposition
+!             : = 1 : basic transposition for gridoint outputs only
+!             : = 2 : advanced transposition for compatibility with spectral transforms
+! NFPTRANS    : Number of spectral transforms in output resolutions
+! NFPGRID     : Number of grids without spectral transforms in output resolutions
 
 !========== FOR GAUSSIAN GRID AS OUTPUT ONLY =============
 
@@ -51,13 +60,11 @@ SAVE
 !         : 2 = number of points read on namelist namfpg
 ! FPNLGINC: increment to get non-linear grid
 ! NFPRGRI : nunber of active points on a parallel
-! NFPMEN  : max. zonal wave number for a given parallel
 ! FPSTRET : STRETCHING FACTOR
 ! NFPTTYP : 1 = POLE OF STRETCHING, POLE OF THE COLLOCATION GRID
 !             AT THE NORTHERN POLE OF THE REAL EARTH.
 !           2 = POLE OF STRETCHING, POLE OF THE COLLOCATION GRID
 !             ANYWHERE ON THE REAL EARTH.
-! RFPMU   : sine of the outpu gaussian latitudes
 
 !========== FOR ALADIN SUBDOMAIN AS OUTPUT ONLY =============
 
@@ -80,13 +87,12 @@ REAL(KIND=JPRB),ALLOCATABLE:: RFPLO(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPLA_DEP(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPLO_DEP(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPGMS_DEP(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RFPMU(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPGM(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPNORX(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPNORY(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NFPMEN(:)
 INTEGER(KIND=JPIM) :: NFPLEV
 INTEGER(KIND=JPIM) :: NFPRGPG
+INTEGER(KIND=JPIM) :: NFPRGPG_DEP
 INTEGER(KIND=JPIM) :: NFPRGPL
 INTEGER(KIND=JPIM) :: NFPRGPLX
 INTEGER(KIND=JPIM) :: NFPRGPL_DEP
@@ -109,7 +115,12 @@ LOGICAL :: LFPOSHOR
 LOGICAL :: LFPOSVER
 LOGICAL :: LFPEZO
 LOGICAL :: LFPOSBUF
-LOGICAL :: LFPDISTRIB
+LOGICAL :: LFPNEWGRID
+LOGICAL :: LFPNEWSPEC
+LOGICAL :: LHPOS
+INTEGER(KIND=JPIM) :: NFPDISTRIB
+INTEGER(KIND=JPIM) :: NFPTRANS
+INTEGER(KIND=JPIM) :: NFPGRID
 INTEGER(KIND=JPIM),ALLOCATABLE:: NFPNUMD_DEP(:)
 
 !     ------------------------------------------------------------------

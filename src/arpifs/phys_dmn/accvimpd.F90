@@ -248,7 +248,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "wrscmr.intfb.h"
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMPD',0,ZHOOK_HANDLE)
@@ -271,7 +271,7 @@ ZCPVMD=RCPV-RCPD
 ZCPVMW=RCPV-RCW
 ZCPVMS=RCPV-RCS
 
-zform=0.
+ZFORM(:,:)=0.
 
 ! *
 ! ------------------------------------------------------------------

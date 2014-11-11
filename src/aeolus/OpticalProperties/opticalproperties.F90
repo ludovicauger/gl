@@ -80,13 +80,23 @@ module OpticalProperties
   !                          below 10 km (hardcoded for now)
   !   20-Jul-2010 J. de Kloe pass the Min_Altitude_for_Assuming_Rho_1 value
   !                          to the SetScatRatio_to_1_if_no_Mie subroutine
+  !   21-Jul-2011 J. de Kloe move meas. loops as much as possible to the
+  !                          main program, remove warmup related code, and
+  !                          phase out verbosity module
+  !   01-Sep-2011 J. de Kloe more consistent use of N_range_gates constant
+  !   21-Sep-2011 J. de Kloe rework measurement looping in Calc_BackscatterRatio
+  !                          to match new grouping scheme
+  !   01-Dec-2011 J. de Kloe adapted to changes in the workingdata structure
+  !   08-Dec-2011 J. de Kloe phase out direct use of L1B datastructure and
+  !                          replace by using the copies in workingdata
+  !   04-Jan-2012 J. de Kloe adapted to changes in the workingdata structure
+  !   12-Jan-2012 J. de Kloe PrintClass switch is no longer optional
+  !   18-Jan-2021 J. de Kloe add _from_geoid to altitude field names
   !
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L1B_DataStructure, only: L1B_BRC_DataType
-  USE L2B_Proc_Settings, only: use_lite_test_data
   USE L2B_AuxPar_DataStructure, only: Scat_Ratio_Undefined, &
                                Scat_Ratio_from_L1B, &
                                Scat_Ratio_from_L1B_refined, &
@@ -110,8 +120,6 @@ module OpticalProperties
   USE Numerics, only: r8_, real2int, &
                       missing_int, missing_real, &
                       missing_indicator_real, missing_indicator_integer
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE ErrorHandler, only: no_error, error_programming, error_program_usage,&
                           error_reading_file
   
@@ -125,6 +133,7 @@ module OpticalProperties
   USE EE_CFI_Datatypes, only: IntAuc, IntAs, maxlen_FAdoxy_full, &
                               SetFAdoFull_or_Missing, FAdoxy
   USE rbc_datastructure, only: RBC_DataType
+  USE AeolusConstants, only: N_range_gates
 
   !  #]
   !  #[ Parameter/Variable/Type declarations
@@ -135,22 +144,16 @@ module OpticalProperties
   ! actual value is not very important
   real(r8_), parameter :: Rayleigh_signal_level_too_low = 1.0e-30_r8_
 
-  ! the default verbosity setting is Error (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
-
   !  #]
 contains
   !------------------------------------------
-  subroutine InitOpticalProperties(PartExt_Method, &
-                                   error_flag,ChoosenVerbosity,RBC)
+  subroutine InitOpticalProperties(PartExt_Method, error_flag, RBC)
     !  #[
     integer,            intent(in)  :: PartExt_Method   ! input
     integer,            intent(out) :: error_flag       ! output
-    integer,  optional, intent(in)  :: ChoosenVerbosity ! optional input
     TYPE(RBC_DataType), optional, intent(in)  :: RBC    ! optional input
 
     ! init
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
     error_flag = no_error
 
     call InitMolScatModule()
@@ -186,22 +189,20 @@ contains
 
   end subroutine CloseOpticalProperties
     !  #]
-  subroutine Match_Mie_And_Rayleigh_Bins(WorkingData, error_flag)
+  subroutine Match_Mie_And_Rayleigh_Bins(WorkingData, m, error_flag)
     !  #[
 
     TYPE(WorkingDataType), intent(inout) :: WorkingData    ! input/output
+    integer,               intent(in)    :: m              ! input
     integer,               intent(out)   :: error_flag     ! output
 
     ! local variables
-    integer(IntAs)          :: m,a_r,a_m !, N_meas
-    !integer                :: nr_of_BRCs_in_file
-    !integer                :: nr_of_measurements_in_file
-    !integer                :: nr_of_range_gates_in_file
-    !character(len=10)      :: dummyline
-    !real(r_), dimension(7) :: data
+    integer(IntAs)          :: a_r,a_m
     TYPE(WD_MieRangeGateType), pointer      :: WD_MieRangeGate
     TYPE(WD_RayleighRangeGateType), pointer :: WD_RayleighRangeGate
-    real(r8_)   :: Rayleigh_start, Rayleigh_end, Mie_start, Mie_end, eps
+    real(r8_)   :: Rayleigh_alt_bottom, Rayleigh_alt_top
+    real(r8_)   :: Mie_alt_bottom, Mie_alt_top
+    real(r8_)   :: eps
     real(r8_)   :: Rayleigh_rangegate_size, Mie_rangegate_size
     integer     :: bin1, bin2
     logical     :: both_tests_should_pass, test1_passed, test2_passed, &
@@ -214,292 +215,191 @@ contains
     error_flag = no_error
     eps = 1._r8_ ! allow for 1 [m] inaccuracy in rangebin definition
     
-    meas_loop: DO m=1,WorkingData%nr_of_measurements
+    !  #[ set the pointers from Rayleigh=>Mie range-gates
 
-       !  #[ set the pointers from Rayleigh=>Mie range-gates
-
-       ! for each Rayleigh Rangegate
-       rangegate_loop1: DO a_r=1,WorkingData%RayleighMeas(m)%nr_of_range_gates
+    ! for each Rayleigh Rangegate
+    rangegate_loop1: DO a_r=1,N_range_gates
+       
+       ! point to this RangeGate for shorter notation
+       WD_RayleighRangeGate => WorkingData%Meas_Level_Data(m)%&
+                                           RayleighMeas%RangeGate(a_r)
+       Rayleigh_alt_bottom = WD_RayleighRangeGate%alt_bottom_from_geoid
+       Rayleigh_alt_top    = WD_RayleighRangeGate%alt_top_from_geoid
+       
+       ! init to -1
+       WD_RayleighRangeGate%first_mie_rangebin = -1
+       WD_RayleighRangeGate%last_mie_rangebin  = -1
+       
+       ! loop along all Mie range gates and mark the overlapping
+       rangegate_loop2: DO a_m=1,N_range_gates
+          
+          ! if this rayleigh bin has overlap with this mie bin
           
           ! point to this RangeGate for shorter notation
-          WD_RayleighRangeGate => WorkingData%RayleighMeas(m)%RangeGate(a_r)
-          Rayleigh_start = WD_RayleighRangeGate%alt_start
-          Rayleigh_end   = WD_RayleighRangeGate%alt_end
+          WD_MieRangeGate => WorkingData%Meas_Level_Data(m)%&
+                                         MieMeas%RangeGate(a_m)
+          Mie_alt_bottom = WD_MieRangeGate%alt_bottom_from_geoid
+          Mie_alt_top    = WD_MieRangeGate%alt_top_from_geoid
           
-          ! init to -1
-          WD_RayleighRangeGate%first_mie_rangebin = -1
-          WD_RayleighRangeGate%last_mie_rangebin  = -1
-          
-          ! loop along all Mie range gates and mark the overlapping
-          rangegate_loop2: DO a_m=1,WorkingData%MieMeas(m)%nr_of_range_gates
+          ! there is overlap if:
+          ! -Rayleigh_alt_bottom =< Mie_alt_bottom AND 
+          !  Rayleigh_alt_top > Mie_alt_bottom
+          ! (i.e. Mie_alt_bottom falls inside the rayleigh bin)
+          ! or
+          ! -Rayleigh_alt_bottom < Mie_alt_top AND
+          !  Rayleigh_alt_top >= Mie_alt_top
+          ! (i.e. Mie_alt_top falls inside the rayleigh bin)
+          ! or
+          ! -Rayleigh_alt_bottom > Mie_alt_bottom AND
+          !  Rayleigh_alt_top < Mie_alt_top
+          ! (i.e. the full rayleigh bin falls inside the mie bin)
+          !
+          IF ( ( (Rayleigh_alt_bottom .le. Mie_alt_bottom) .and. &
+                 (Rayleigh_alt_top    .gt. Mie_alt_bottom)       ) .or. &
+               ( (Rayleigh_alt_bottom .lt. Mie_alt_top  ) .and. &
+                 (Rayleigh_alt_top    .ge. Mie_alt_top  )       ) .or. &
+               ( (Rayleigh_alt_bottom .gt. Mie_alt_bottom) .and. &
+                 (Rayleigh_alt_top    .lt. Mie_alt_top  )       )       ) THEN
              
-             ! if this rayleigh bin has overlap with this mie bin
+             ! set the first pointer only at the first match
+             IF (WD_RayleighRangeGate%first_mie_rangebin .eq. -1) &
+                  WD_RayleighRangeGate%first_mie_rangebin = a_m
              
-             ! point to this RangeGate for shorter notation
-             WD_MieRangeGate => WorkingData%MieMeas(m)%RangeGate(a_m)
-             Mie_start = WD_MieRangeGate%alt_start
-             Mie_end   = WD_MieRangeGate%alt_end
+             ! allways set the last pointer
+             WD_RayleighRangeGate%last_mie_rangebin = a_m
              
-             ! there is overlap if:
-             ! -Rayleigh_start =< Mie_start AND Rayleigh_end > Mie_start
-             ! (i.e. Mie_start falls inside the rayleigh bin)
-             ! or
-             ! -Rayleigh_start < Mie_end AND Rayleigh_end >= Mie_end
-             ! (i.e. Mie_end falls inside the rayleigh bin)
-             ! or
-             ! -Rayleigh_start > Mie_start AND Rayleigh_end < Mie_end
-             ! (i.e. the full rayleigh bin falls inside the mie bin)
-             !
-             IF ( ( (Rayleigh_start .le. Mie_start) .and. &
-                    (Rayleigh_end   .gt. Mie_start)       ) .or. &
-                  ( (Rayleigh_start .lt. Mie_end  ) .and. &
-                    (Rayleigh_end   .ge. Mie_end  )       ) .or. &
-                  ( (Rayleigh_start .gt. Mie_start) .and. &
-                    (Rayleigh_end   .lt. Mie_end  )       )       ) THEN
-                
-                ! set the first pointer only at the first match
-                IF (WD_RayleighRangeGate%first_mie_rangebin .eq. -1) &
-                     WD_RayleighRangeGate%first_mie_rangebin = a_m
-                
-                ! allways set the last pointer
-                WD_RayleighRangeGate%last_mie_rangebin = a_m
-                
-             END IF
-             
-          END DO rangegate_loop2
-          
-          IF (LocalVerbosity .ge. VerbosityReport) THEN
-             print *,"test: Rayleigh_start=",Rayleigh_start,&
-                  " Rayleigh_end=",Rayleigh_end
-             print *,"first_mie_rangebin = ",&
-                  WD_RayleighRangeGate%first_mie_rangebin,&
-                  " last_mie_rangebin = ",&
-                  WD_RayleighRangeGate%last_mie_rangebin
           END IF
           
-       END DO rangegate_loop1
-       !  #]
+       END DO rangegate_loop2
        
-       !  #[ set the pointers from Mie=>Rayleigh range-gates
-
-       ! for each Mie Rangegate
-       rangegate_loop3: DO a_m=1,WorkingData%MieMeas(m)%nr_of_range_gates
+       !print *,"test: Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
+       !     " Rayleigh_alt_top=",Rayleigh_alt_top
+       !print *,"first_mie_rangebin = ",&
+       !     WD_RayleighRangeGate%first_mie_rangebin,&
+       !     " last_mie_rangebin = ",&
+       !     WD_RayleighRangeGate%last_mie_rangebin
+          
+    END DO rangegate_loop1
+    !  #]
+       
+    !  #[ set the pointers from Mie=>Rayleigh range-gates
+    
+    ! for each Mie Rangegate
+    rangegate_loop3: DO a_m=1,N_range_gates
+       
+       ! point to this RangeGate for shorter notation
+       WD_MieRangeGate => WorkingData%Meas_Level_Data(m)%&
+                                      MieMeas%RangeGate(a_m)
+       Mie_alt_bottom = WD_MieRangeGate%alt_bottom_from_geoid
+       Mie_alt_top    = WD_MieRangeGate%alt_top_from_geoid
+       
+       ! init to -1
+       WD_MieRangeGate%first_rayleigh_rangebin = -1
+       WD_MieRangeGate%last_rayleigh_rangebin  = -1
+       
+       ! loop along all Rayleigh range gates and mark the overlapping
+       rangegate_loop4: DO a_r=1,N_range_gates
+          
+          ! if this mie bin has overlap with this rayleigh bin
           
           ! point to this RangeGate for shorter notation
-          WD_MieRangeGate => WorkingData%MieMeas(m)%RangeGate(a_m)
-          Mie_start = WD_MieRangeGate%alt_start
-          Mie_end   = WD_MieRangeGate%alt_end
+          WD_RayleighRangeGate => WorkingData%Meas_Level_Data(m)%&
+                                              RayleighMeas%RangeGate(a_r)
+          Rayleigh_alt_bottom = WD_RayleighRangeGate%alt_bottom_from_geoid
+          Rayleigh_alt_top    = WD_RayleighRangeGate%alt_top_from_geoid
           
-          ! init to -1
-          WD_MieRangeGate%first_rayleigh_rangebin = -1
-          WD_MieRangeGate%last_rayleigh_rangebin  = -1
-          
-          ! loop along all Rayleigh range gates and mark the overlapping
-          rangegate_loop4: DO a_r=1,WorkingData%RayleighMeas(m)%nr_of_range_gates
+          ! there is overlap if:
+          ! -Mie_alt_bottom =< Rayleigh_alt_bottom AND
+          !  Mie_alt_top > Rayleigh_alt_bottom
+          ! (i.e. Rayleigh_alt_bottom falls inside the mie bin)
+          ! or
+          ! -Mie_alt_bottom < Rayleigh_alt_top AND 
+          !  Mie_alt_top >= Rayleigh_alt_top
+          ! (i.e. Rayleigh_alt_top falls inside the mie bin)
+          ! or
+          ! -Mie_alt_bottom > Rayleigh_alt_bottom AND
+          !  Mie_alt_top < Rayleigh_alt_top
+          ! (i.e. the full mie bin falls inside the rayleigh bin)
+          !
+          IF ( ( (Mie_alt_bottom .le. Rayleigh_alt_bottom) .and. &
+                 (Mie_alt_top    .gt. Rayleigh_alt_bottom)       ) .or. &
+               ( (Mie_alt_bottom .lt. Rayleigh_alt_top   ) .and. &
+                 (Mie_alt_top    .ge. Rayleigh_alt_top   )       ) .or. &
+               ( (Mie_alt_bottom .gt. Rayleigh_alt_bottom) .and. &
+                 (Mie_alt_top    .lt. Rayleigh_alt_top   )       )      ) THEN
              
-             ! if this mie bin has overlap with this rayleigh bin
+             ! set the first pointer only at the first match
+             IF (WD_MieRangeGate%first_rayleigh_rangebin .eq. -1) &
+                  WD_MieRangeGate%first_rayleigh_rangebin = a_r
              
-             ! point to this RangeGate for shorter notation
-             WD_RayleighRangeGate => WorkingData%RayleighMeas(m)%RangeGate(a_r)
-             Rayleigh_start = WD_RayleighRangeGate%alt_start
-             Rayleigh_end   = WD_RayleighRangeGate%alt_end
+             ! allways set the last pointer
+             WD_MieRangeGate%last_rayleigh_rangebin = a_r
              
-             ! there is overlap if:
-             ! -Mie_start =< Rayleigh_start AND Mie_end > Rayleigh_start
-             ! (i.e. Rayleigh_start falls inside the mie bin)
-             ! or
-             ! -Mie_start < Rayleigh_end AND Mie_end >= Rayleigh_end
-             ! (i.e. Rayleigh_end falls inside the mie bin)
-             ! or
-             ! -Mie_start > Rayleigh_start AND Mie_end < Rayleigh_end
-             ! (i.e. the full mie bin falls inside the rayleigh bin)
-             !
-             IF ( ( (Mie_start .le. Rayleigh_start) .and. &
-                    (Mie_end   .gt. Rayleigh_start)       ) .or. &
-                  ( (Mie_start .lt. Rayleigh_end  ) .and. &
-                    (Mie_end   .ge. Rayleigh_end  )       ) .or. &
-                  ( (Mie_start .gt. Rayleigh_start) .and. &
-                    (Mie_end   .lt. Rayleigh_end  )       )      ) THEN
-                
-                ! set the first pointer only at the first match
-                IF (WD_MieRangeGate%first_rayleigh_rangebin .eq. -1) &
-                     WD_MieRangeGate%first_rayleigh_rangebin = a_r
-                
-                ! allways set the last pointer
-                WD_MieRangeGate%last_rayleigh_rangebin = a_r
-                
-             END IF
-             
-          END DO rangegate_loop4
-          
-          IF (LocalVerbosity .ge. VerbosityReport) THEN
-             print *,"test: Mie_start=",Mie_start," Mie_end=",Mie_end
-             print *,"first_rayleigh_rangebin = ",&
-                  WD_MieRangeGate%first_rayleigh_rangebin,&
-                  " last_rayleigh_rangebin = ",&
-                  WD_MieRangeGate%last_rayleigh_rangebin
           END IF
           
-       END DO rangegate_loop3
-       !  #]
+       END DO rangegate_loop4
        
-       IF (LocalVerbosity .ge. VerbosityReport) print *,"1st test"
-       !  #[ check if Rayleigh => Mie rangebins are properly aligned
+       !print *,"test: Mie_alt_bottom=",Mie_alt_bottom,&
+       !         " Mie_alt_top=",Mie_alt_top
+       !print *,"first_rayleigh_rangebin = ",&
+       !     WD_MieRangeGate%first_rayleigh_rangebin,&
+       !     " last_rayleigh_rangebin = ",&
+       !     WD_MieRangeGate%last_rayleigh_rangebin
        
-       ! in the classification algorithm we need the rangebins to
-       ! be aligned, i.e. a Mie rangebin must contain 1 or more complete
-       ! Rayleigh rangebins, or vice versa.
+    END DO rangegate_loop3
+    !  #]
        
-       ! for each Rayleigh Rangegate
-       rangegate_loop5: DO a_r=1,WorkingData%RayleighMeas(m)%nr_of_range_gates
-          
-          ! point to this RangeGate for shorter notation
-          WD_RayleighRangeGate => WorkingData%RayleighMeas(m)%RangeGate(a_r)
-          Rayleigh_start = WD_RayleighRangeGate%alt_start
-          Rayleigh_end   = WD_RayleighRangeGate%alt_end
-          
-          ! init to -1
-          bin1 = WD_RayleighRangeGate%first_mie_rangebin
-          bin2 = WD_RayleighRangeGate%last_mie_rangebin
-          
-          Mie_start = missing_indicator_real
-          Mie_end   = missing_indicator_real
-          
-          ! if the sizes differ, it is sufficient for the moment to see
-          ! if either the start or end of the rangegate is aligned.
-          ! At the moment we can have multiple Mie rangegates in one
-          ! Rayleigh rangegate, but not vice-versa, so this is automatically
-          ! taken care of if the first/last pointers are set correctly.
-          
-          ! remember the profiles are top-down !
-          IF (bin2 .gt. 0) &
-               Mie_start = WorkingData%MieMeas(m)%RangeGate(bin2)%alt_start
-          IF (bin1 .gt. 0) &
-               Mie_end   = WorkingData%MieMeas(m)%RangeGate(bin1)%alt_end
-          
-          IF (.not. missing_real(Mie_start)) THEN
-             IF ( abs(Rayleigh_start - Mie_start) .gt. eps) THEN
-                IF (Num_Printed_Errors .lt. Max_Num_Printed_Errors) THEN
-                   Num_Printed_Errors = Num_Printed_Errors+1
-                   print *,"ERROR: rangebins seem not aligned !!!"
-                   print *,"REALACC(6)"
-                   print *,"Rayleigh_start=",Rayleigh_start,&
-                        " Rayleigh_end=",Rayleigh_end
-                   print *,"first_mie_rangebin = ",&
-                        WD_RayleighRangeGate%first_mie_rangebin,&
-                        " last_mie_rangebin = ",&
-                        WD_RayleighRangeGate%last_mie_rangebin
-                   print *,"Mie_start = ",Mie_start," Mie_end = ",Mie_end
-                   print *,"ENDREALACC"
-                   
-                   ! our L1B testfile seems to fail this test, so disable it
-                   print *,"ignoring this problem for now ..."
-                   !error_flag = error_reading_file
-                   !return
-                END IF
-             END IF
-          END IF
-          
-          IF (.not. missing_real(Mie_end)) THEN
-             IF ( abs(Rayleigh_end - Mie_end) .gt. eps) THEN
-                IF (Num_Printed_Errors .lt. Max_Num_Printed_Errors) THEN
-                   Num_Printed_Errors = Num_Printed_Errors+1
-                   print *,"ERROR: rangebins seem not aligned !!!"
-                   print *,"REALACC(6)"
-                   print *,"Rayleigh_start=",Rayleigh_start,&
-                        " Rayleigh_end=",Rayleigh_end
-                   print *,"first_mie_rangebin = ",&
-                        WD_RayleighRangeGate%first_mie_rangebin,&
-                        " last_mie_rangebin = ",&
-                        WD_RayleighRangeGate%last_mie_rangebin
-                   print *,"Mie_start = ",Mie_start," Mie_end = ",Mie_end
-                   print *,"ENDREALACC"
-                   
-                   ! our L1B testfile seems to fail this test, so disable it
-                   print *,"ignoring this problem for now ..."
-                   !error_flag = error_reading_file
-                   !return
-                END IF
-             END IF
-          END IF
-          
-       end DO rangegate_loop5
-       !  #]
-          
-       IF (LocalVerbosity .ge. VerbosityReport) print *,"2nd test"
-       !  #[ check if Mie => Rayleigh rangebins are properly aligned
+    !print *,"1st test"
+    !  #[ check if Rayleigh => Mie rangebins are properly aligned
+    
+    ! in the classification algorithm we need the rangebins to
+    ! be aligned, i.e. a Mie rangebin must contain 1 or more complete
+    ! Rayleigh rangebins, or vice versa.
+    
+    ! for each Rayleigh Rangegate
+    rangegate_loop5: DO a_r=1,N_range_gates
        
-       ! we the classification algorithm we need the rangebins to
-       ! be aligned, i.e. a Mie rangebin must contain 1 or more complete
-       ! Rayleigh rangebins, or vice versa.
+       ! point to this RangeGate for shorter notation
+       WD_RayleighRangeGate => WorkingData%Meas_Level_Data(m)%&
+                                           RayleighMeas%RangeGate(a_r)
+       Rayleigh_alt_bottom = WD_RayleighRangeGate%alt_bottom_from_geoid
+       Rayleigh_alt_top    = WD_RayleighRangeGate%alt_top_from_geoid
        
-       ! for each Mie Rangegate
-       rangegate_loop6: DO a_m=1,WorkingData%MieMeas(m)%nr_of_range_gates
-          
-          ! point to this RangeGate for shorter notation
-          WD_MieRangeGate => WorkingData%MieMeas(m)%RangeGate(a_m)
-          Mie_start = WD_MieRangeGate%alt_start
-          Mie_end   = WD_MieRangeGate%alt_end
-          
-          ! 
-          bin1 = WD_MieRangeGate%first_rayleigh_rangebin
-          bin2 = WD_MieRangeGate%last_rayleigh_rangebin
-          
-          Rayleigh_start = missing_indicator_real
-          Rayleigh_end   = missing_indicator_real
-          
-          Rayleigh_rangegate_size = Rayleigh_end - Rayleigh_start
-          Mie_rangegate_size      = Mie_end      - Mie_start
-          
-          IF ( abs(Rayleigh_rangegate_size - Mie_rangegate_size) .lt. eps) THEN
-             ! if Mie_rangegate_size .eq. Rayleigh_rangegate_size
-             ! both tests below should be passed successfully, since the start
-             ! and the end of the rangegate should be aligned
-             both_tests_should_pass = .true.
-          ELSE
-             ! if the sizes differ, it is sufficient for the moment to see
-             ! if either the start or end of the rangegate is aligned, since
-             ! we never have more than 2 Mie rangegates in 1 Rayleigh rangegate
-             ! (and never multiple Rayleigh rangegates in 1 Mie rangegate)
-             both_tests_should_pass = .false.
-          END IF
-          
-          ! remember the profiles are top-down !
-          IF (bin2 .gt. 0) Rayleigh_start = &
-               WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_start
-          IF (bin1 .gt. 0) Rayleigh_end   = &
-               WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_end
-          
-          test1_passed = .true.
-          IF (.not. missing_real(Rayleigh_start)) THEN
-             IF ( abs(Rayleigh_start - Mie_start) .gt. eps) &
-                  test1_passed = .false.
-          END IF
-          
-          test2_passed = .true.
-          IF (.not. missing_real(Rayleigh_end)) THEN
-             IF ( abs(Rayleigh_end - Mie_end) .gt. eps) test2_passed = .false.
-          END IF
-          
-          tests_passed = .false.
-          IF (both_tests_should_pass) THEN
-             IF (test1_passed .and. test2_passed) tests_passed = .true.
-          ELSE
-             IF (test1_passed .or.  test2_passed) tests_passed = .true.
-          END IF
-          
-          IF (.not. tests_passed) THEN
+       ! init to -1
+       bin1 = WD_RayleighRangeGate%first_mie_rangebin
+       bin2 = WD_RayleighRangeGate%last_mie_rangebin
+       
+       Mie_alt_bottom = missing_indicator_real
+       Mie_alt_top    = missing_indicator_real
+       
+       ! if the sizes differ, it is sufficient for the moment to see
+       ! if either the bottom or top of the rangegate is aligned.
+       ! At the moment we can have multiple Mie rangegates in one
+       ! Rayleigh rangegate, but not vice-versa, so this is automatically
+       ! taken care of if the first/last pointers are set correctly.
+       
+       ! remember the profiles are top-down !
+       IF (bin2 .gt. 0) &
+            Mie_alt_bottom = WorkingData%Meas_Level_Data(m)%&
+                               MieMeas%RangeGate(bin2)%alt_bottom_from_geoid
+       IF (bin1 .gt. 0) &
+            Mie_alt_top   = WorkingData%Meas_Level_Data(m)%&
+                               MieMeas%RangeGate(bin1)%alt_top_from_geoid
+       
+       IF (.not. missing_real(Mie_alt_bottom)) THEN
+          IF ( abs(Rayleigh_alt_bottom - Mie_alt_bottom) .gt. eps) THEN
              IF (Num_Printed_Errors .lt. Max_Num_Printed_Errors) THEN
                 Num_Printed_Errors = Num_Printed_Errors+1
                 print *,"ERROR: rangebins seem not aligned !!!"
                 print *,"REALACC(6)"
-                print *,"Mie_start = ",Mie_start," Mie_end = ",Mie_end
-                print *,"first_rayleigh_rangebin = ",&
-                     WD_MieRangeGate%first_rayleigh_rangebin,&
-                     " last_rayleigh_rangebin = ",&
-                     WD_MieRangeGate%last_rayleigh_rangebin
-                print *,"Rayleigh_start=",Rayleigh_start,&
-                     " Rayleigh_end=",Rayleigh_end
+                print *,"Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
+                     " Rayleigh_alt_top=",Rayleigh_alt_top
+                print *,"first_mie_rangebin = ",&
+                     WD_RayleighRangeGate%first_mie_rangebin,&
+                     " last_mie_rangebin = ",&
+                     WD_RayleighRangeGate%last_mie_rangebin
+                print *,"Mie_alt_bottom = ",Mie_alt_bottom,&
+                        " Mie_alt_top = ",Mie_alt_top
                 print *,"ENDREALACC"
                 
                 ! our L1B testfile seems to fail this test, so disable it
@@ -508,146 +408,147 @@ contains
                 !return
              END IF
           END IF
-          
-       end DO rangegate_loop6
-       !  #]
-          
-       ! REMARK: it is not yet clear if gaps in between rangebins will
-       ! or will not occur. A single Mie rangebin above the highest
-       ! Rayleigh rangebin might still be usefull. This would mean a large
-       ! gap between rangebin 1 and 2 in the Mie channel
-       ! Therefore the next 2 tests only generate warnings.
-       ! Overlaps however should never occur, so the tests below might be
-       ! adapted in a later stage to let the processing fail when this occurs.
-! REMARK: the current L1B datastructure does not allow such flexibility
-!         in the rangebin definitions !!!!
-
-! for L1B data this will allways be the case, due to the way
-! the datastructure is defined, so this test could be removed
-! when we stop using lite test data
-       IF (LocalVerbosity .ge. VerbosityReport) print *,"3rd test"
-       !  #[ test if Mie-rangebins are following each other without gaps
-
-       rangegate_loop7: DO a_m=1,WorkingData%MieMeas(m)%nr_of_range_gates-1
-          IF ( .not. missing_real(WorkingData%MieMeas(m)%RangeGate(a_m)%alt_start) .and.&
-               .not. missing_real(WorkingData%MieMeas(m)%RangeGate(a_m+1)%alt_end) ) THEN
-             ! remember that the rangebins are top-down at the moment
-             IF (abs(WorkingData%MieMeas(m)%RangeGate(a_m)%alt_start - &
-                  WorkingData%MieMeas(m)%RangeGate(a_m+1)%alt_end   ) .gt. eps) THEN
-                print *,"WARNING: the Mie-rangebins seem to have a definition"
-                print *,"problem"
-                print *,"rangebin ",a_m," does not connect to rangebin ",a_m+1
-                print *,"they either have a gap in between, or they overlap..."
+       END IF
+       
+       IF (.not. missing_real(Mie_alt_top)) THEN
+          IF ( abs(Rayleigh_alt_top - Mie_alt_top) .gt. eps) THEN
+             IF (Num_Printed_Errors .lt. Max_Num_Printed_Errors) THEN
+                Num_Printed_Errors = Num_Printed_Errors+1
+                print *,"ERROR: rangebins seem not aligned !!!"
+                print *,"REALACC(6)"
+                print *,"Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
+                     " Rayleigh_alt_top=",Rayleigh_alt_top
+                print *,"first_mie_rangebin = ",&
+                     WD_RayleighRangeGate%first_mie_rangebin,&
+                     " last_mie_rangebin = ",&
+                     WD_RayleighRangeGate%last_mie_rangebin
+                print *,"Mie_alt_bottom = ",Mie_alt_bottom,&
+                        " Mie_alt_top = ",Mie_alt_top
+                print *,"ENDREALACC"
+                
+                ! our L1B testfile seems to fail this test, so disable it
+                print *,"ignoring this problem for now ..."
+                !error_flag = error_reading_file
+                !return
              END IF
           END IF
-       END DO rangegate_loop7
-       !  #]
-          
-! for L1B data this will allways be the case, due to the way
-! the datastructure is defined, so this test could be removed
-! when we stop using lite test data
-       IF (LocalVerbosity .ge. VerbosityReport) print *,"4th test"
-       !  #[ test if Rayleigh-rangebins are following eachother without gaps
-
-       rangegate_loop8: DO a_r=1,WorkingData%RayleighMeas(m)%nr_of_range_gates-1
-          IF ( .not. missing_real(WorkingData%RayleighMeas(m)%&
-               RangeGate(a_r)%alt_start) .and.&
-               .not. missing_real(WorkingData%RayleighMeas(m)%&
-               RangeGate(a_r+1)%alt_end) ) THEN
-             ! remember that the rangebins are top-down at the moment
-             IF (abs(WorkingData%RayleighMeas(m)%RangeGate(a_r)%alt_start - &
-                  WorkingData%RayleighMeas(m)%RangeGate(a_r+1)%alt_end   ) .gt. eps) THEN
-                print *,"WARNING: the Rayleigh-rangebins seem to have a"
-                print *,"definition problem:"
-                print *,"rangebin ",a_r," does not connect to rangebin ",a_r+1
-                print *,"they either have a gap in between, or they overlap..."
-             END IF
+       END IF
+       
+    end DO rangegate_loop5
+    !  #]
+    
+    !print *,"2nd test"
+    !  #[ check if Mie => Rayleigh rangebins are properly aligned
+    
+    ! we the classification algorithm we need the rangebins to
+    ! be aligned, i.e. a Mie rangebin must contain 1 or more complete
+    ! Rayleigh rangebins, or vice versa.
+    
+    ! for each Mie Rangegate
+    rangegate_loop6: DO a_m=1,N_range_gates
+       
+       ! point to this RangeGate for shorter notation
+       WD_MieRangeGate => WorkingData%Meas_Level_Data(m)%&
+                                      MieMeas%RangeGate(a_m)
+       Mie_alt_bottom = WD_MieRangeGate%alt_bottom_from_geoid
+       Mie_alt_top    = WD_MieRangeGate%alt_top_from_geoid
+       
+       ! 
+       bin1 = WD_MieRangeGate%first_rayleigh_rangebin
+       bin2 = WD_MieRangeGate%last_rayleigh_rangebin
+       
+       Rayleigh_alt_bottom = missing_indicator_real
+       Rayleigh_alt_top    = missing_indicator_real
+       
+       Rayleigh_rangegate_size = Rayleigh_alt_top - Rayleigh_alt_bottom
+       Mie_rangegate_size      = Mie_alt_top      - Mie_alt_bottom
+       
+       IF ( abs(Rayleigh_rangegate_size - Mie_rangegate_size) .lt. eps) THEN
+          ! if Mie_rangegate_size .eq. Rayleigh_rangegate_size
+          ! both tests below should be passed successfully, since the bottom
+          ! and the top of the rangegate should be aligned
+          both_tests_should_pass = .true.
+       ELSE
+          ! if the sizes differ, it is sufficient for the moment to see
+          ! if either the bottom or top of the rangegate is aligned, since
+          ! we never have more than 2 Mie rangegates in 1 Rayleigh rangegate
+          ! (and never multiple Rayleigh rangegates in 1 Mie rangegate)
+          both_tests_should_pass = .false.
+       END IF
+       
+       ! remember the profiles are top-down !
+       IF (bin2 .gt. 0) Rayleigh_alt_bottom = &
+            WorkingData%Meas_Level_Data(m)%&
+                        RayleighMeas%RangeGate(bin2)%alt_bottom_from_geoid
+       IF (bin1 .gt. 0) Rayleigh_alt_top   = &
+            WorkingData%Meas_Level_Data(m)%&
+                        RayleighMeas%RangeGate(bin1)%alt_top_from_geoid
+       
+       test1_passed = .true.
+       IF (.not. missing_real(Rayleigh_alt_bottom)) THEN
+          IF ( abs(Rayleigh_alt_bottom - Mie_alt_bottom) .gt. eps) &
+               test1_passed = .false.
+       END IF
+       
+       test2_passed = .true.
+       IF (.not. missing_real(Rayleigh_alt_top)) THEN
+          IF ( abs(Rayleigh_alt_top - Mie_alt_top) .gt. eps) &
+               test2_passed = .false.
+       END IF
+       
+       tests_passed = .false.
+       IF (both_tests_should_pass) THEN
+          IF (test1_passed .and. test2_passed) tests_passed = .true.
+       ELSE
+          IF (test1_passed .or.  test2_passed) tests_passed = .true.
+       END IF
+       
+       IF (.not. tests_passed) THEN
+          IF (Num_Printed_Errors .lt. Max_Num_Printed_Errors) THEN
+             Num_Printed_Errors = Num_Printed_Errors+1
+             print *,"ERROR: rangebins seem not aligned !!!"
+             print *,"REALACC(6)"
+             print *,"Mie_alt_bottom = ",Mie_alt_bottom,&
+                     " Mie_alt_top = ",Mie_alt_top
+             print *,"first_rayleigh_rangebin = ",&
+                  WD_MieRangeGate%first_rayleigh_rangebin,&
+                  " last_rayleigh_rangebin = ",&
+                  WD_MieRangeGate%last_rayleigh_rangebin
+             print *,"Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
+                  " Rayleigh_alt_top=",Rayleigh_alt_top
+             print *,"ENDREALACC"
+             
+             ! our L1B testfile seems to fail this test, so disable it
+             print *,"ignoring this problem for now ..."
+             !error_flag = error_reading_file
+             !return
           END IF
-       END DO rangegate_loop8
-       !  #]
-
-    END DO meas_loop
-
-!    ! copy rangegate pointers from meas 1 to all next measurements
-!    meas_loop: DO m=2,WorkingData%nr_of_measurements
-!       rangegate_loop9: DO a_r=1,WorkingData%RayleighMeas(m)%nr_of_range_gates
-          !  #[ check and copy Rayleigh pointers
-!          RayleighRangeGate1 => L1B%RayleighMeas(1)%RangeGate(a_r)
-!          RayleighRangeGate  => L1B%RayleighMeas(m)%RangeGate(a_r)
-!          tests_passed = .true.
-!          IF (abs(RayleighRangeGate1%alt_start - &
-!                  RayleighRangeGate%alt_start) .gt. eps) tests_passed = .false.
-!          IF (abs(RayleighRangeGate1%alt_end - &
-!                  RayleighRangeGate%alt_end) .gt. eps) tests_passed = .false.
-!          IF (.not. tests_passed) THEN
-!             print *,"ERROR: rangebin definition for different L1B"
-!             print *,"measurements within the same BRC seem different !!!"
-!             print *,"m=1, r=",a_r," Rayleigh: alt_start = ",&
-!                  RayleighRangeGate1%alt_start," alt_end = ",&
-!                  RayleighRangeGate1%alt_end
-!             print *,"m=",m,", r=",a_r," Rayleigh: alt_start = ",&
-!                  RayleighRangeGate%alt_start," alt_end = ",&
-!                  RayleighRangeGate%alt_end
-!             error_flag = error_reading_file
-!             return
-!          END IF
-!          ! all seems fine for this Rayleigh rangegate, so copy the pointers
-!          RayleighRangeGate%first_mie_rangebin = &
-!               RayleighRangeGate1%first_mie_rangebin
-!          RayleighRangeGate%last_mie_rangebin = &
-!               RayleighRangeGate1%last_mie_rangebin
-          !  #]
-!       END DO rangegate_loop9
-!       rangegate_loop10: DO a_m=1,WorkingData%RayleighMeas(m)%nr_of_range_gates
-          !  #[ check and copy Mie pointers
-!          MieRangeGate1 => WorkingData%MieMeas(1)%RangeGate(a_m)
-!          MieRangeGate  => WorkingData%MieMeas(m)%RangeGate(a_m)
-!          tests_passed = .true.
-!          IF (abs(MieRangeGate1%alt_start - &
-!                  MieRangeGate%alt_start) .gt. eps) tests_passed = .false.
-!          IF (abs(MieRangeGate1%alt_end - &
-!                  MieRangeGate%alt_end) .gt. eps) tests_passed = .false.
-!          IF (.not. tests_passed) THEN
-!             print *,"ERROR: rangebin definition for different L1B"
-!             print *,"measurements within the same BRC seem different !!!"
-!             print *,"m=1, r=",a_r," Mie: alt_start = ",&
-!                  MieRangeGate1%alt_start," alt_end = ",&
-!                  MieRangeGate1%alt_end
-!             print *,"m=",m,", r=",a_r," Mie: alt_start = ",&
-!                  MieRangeGate%alt_start," alt_end = ",&
-!                  MieRangeGate%alt_end
-!             error_flag = error_reading_file
-!             return
-!          END IF
-!          ! all seems fine for this Rayleigh rangegate, so copy the pointers
-!          MieRangeGate%first_rayleigh_rangebin = &
-!               MieRangeGate1%first_rayleigh_rangebin
-!          MieRangeGate%last_rayleigh_rangebin = &
-!               MieRangeGate1%last_rayleigh_rangebin
-          !  #]
-!       END DO rangegate_loop10
-!    END DO meas_loop
-
+       END IF
+       
+    end DO rangegate_loop6
+    !  #]
+          
   end subroutine Match_Mie_And_Rayleigh_Bins
-
   !  #]
   !------------------------------------------
   ! calculation from p,T
   !beta_m = calc_molecular_backscatter(pressure(z),temperature(z))
   ! climatological
   !beta_m = get_ref_mol_scat(wanted_z)
-  subroutine Calc_Extinction(L1B, WorkingData, &
+  subroutine Calc_Extinction(WorkingData, m, &
                              MolExt_Method, PartExt_Method, error_flag, &
-                             use_lite_test_data, calibr_on_upper_bin)
+                             calibr_on_upper_bin, &
+                             calibration_and_solid_angle)
     !  #[
-    TYPE(L1B_BRC_DataType),   intent(in):: L1B                 ! input
-    TYPE(WorkingDataType),intent(inout) :: WorkingData         ! input/output
-    integer,              intent(in)    :: MolExt_Method       ! input
-    integer,              intent(in)    :: PartExt_Method      ! input
-    integer,              intent(out)   :: error_flag          ! output
-    logical,optional,     intent(in)    :: use_lite_test_data  ! optional input
-    logical,optional,     intent(in)    :: calibr_on_upper_bin ! optional input
+    TYPE(WorkingDataType),intent(inout) :: WorkingData        ! input/output
+    integer,              intent(in)    :: m                  ! input
+    integer,              intent(in)    :: MolExt_Method      ! input
+    integer,              intent(in)    :: PartExt_Method     ! input
+    integer,              intent(out)   :: error_flag         ! output
+    logical,     intent(in)    :: calibr_on_upper_bin         ! input
+    real(r8_),   intent(in)    :: calibration_and_solid_angle ! input
 
+    ! init
     error_flag = no_error
 
     select case(PartExt_Method)
@@ -658,19 +559,22 @@ contains
        error_flag = error_programming
        return
     case(PartExt_Method_Old)
-       ! use the old algorithm (only to be used with
-       ! tests using the Lite data, not to be used when doing processing
+       ! use the old algorithm
+       ! (not yet suitable to be used when doing processing
        ! of real aeolus data)
-       call Calc_Extinction_Old(WorkingData, error_flag, &
-                                use_lite_test_data, calibr_on_upper_bin)
+       call Calc_Extinction_Old(WorkingData, m, error_flag, &
+                                calibr_on_upper_bin)
        IF (error_flag .ne. no_error) return
-       call Copy_Extinction_Rayl_to_Mie(WorkingData)
+
+       call Copy_Extinction_Rayl_to_Mie(WorkingData,m)
     case(PartExt_Method_Iterative)
        ! use Gert-Jan's new iterative algorithm
-       call Calc_Extinction_Iterative(L1B, WorkingData, error_flag, &
-                                      MolExt_Method, calibr_on_upper_bin) 
+       call Calc_Extinction_Iterative(WorkingData, m, error_flag, &
+                               MolExt_Method, calibr_on_upper_bin, &
+                               calibration_and_solid_angle) 
        IF (error_flag .ne. no_error) return
-       call Copy_Ext_From_Iterative_Method(WorkingData, error_flag)
+
+       call Copy_Ext_From_Iterative_Method(WorkingData, m, error_flag)
     case default
        print *,"WARNING: this Method for determining particle extinction"
        print *,"WARNING: is not defined !"
@@ -681,207 +585,170 @@ contains
 
   end subroutine Calc_Extinction
     !  #]
-  subroutine Calc_Extinction_Iterative(L1B, WorkingData, error_flag, &
-                                       MolExt_Method, calibr_on_upper_bin)
+  subroutine Calc_Extinction_Iterative(WorkingData, m, error_flag, &
+                                       MolExt_Method, calibr_on_upper_bin, &
+                                       calibration_and_solid_angle)
     !  #[
 
-    TYPE(L1B_BRC_DataType), intent(in):: L1B                 ! input
     TYPE(WorkingDataType), intent(inout) :: WorkingData      ! input/output
+    integer,            intent(in)    :: m                   ! input
     integer,            intent(out)   :: error_flag          ! output
     integer,            intent(in)    :: MolExt_Method       ! input
-    logical,optional,   intent(in)    :: calibr_on_upper_bin ! input
+    logical,            intent(in)    :: calibr_on_upper_bin ! input
+    real(r8_),          intent(in)    :: calibration_and_solid_angle ! input
 
     ! local variables
-    logical :: do_calibr_on_upper_bin
-    integer :: nr_of_measurements
-    integer,dimension(24) :: Xtalk_detect
+    integer,  dimension(24)   :: Xtalk_detect
     real(r8_),dimension(24)   :: tau_particle_rangegate,tau_aerosol_rangegate
     real(r8_),dimension(24)   :: FP_Molecules_Only
     real(r8_),dimension(24)   :: tau_part_total_and_Xtalk
     real(r8_),dimension(24)   :: part_extinc,part_scat,lidar_Ratio,scatratio
-    real(r8_),dimension(67)   :: warmup_fac
     real(r8_),dimension(24,2) :: Layer_loc
-    integer   :: m,r
+    integer   :: r
     integer   :: fileunit1
     real(r8_) :: rangeGateTop,rangeGateBot
     real(r8_) :: scatratio_L1B
     real(r8_) :: tau_thisbin,mol_beta
     real(r8_) :: FP_Xtalk_factor
 
-    ! this should be imported from the calibration datasets
-    ! but for now calculate it in here
-    real(r8_) :: calibration_and_solid_angle
-    
     ! ==========================================================
 
     ! ====  0.  Initialize
     
     error_flag = no_error
-    calibration_and_solid_angle = missing_indicator_real
-
-    if (use_lite_test_data) then
-       print *,"ERROR in Calc_Extinction_Iterative():"
-      print *,"This method should not be used on Lite data,"
-       print *,"only on proper L1B data!"
-       print *,"fix the rangebin size bug in the signal of the Lite data first"
-       print *,"if you really need this ..."
-       error_flag = error_program_usage
-       return
-    end if
 
     ! open ASCII file to save intermediate results
     fileunit1 = get_lun()
-    open(unit=fileunit1,file='optProp.dat')
+    open(unit=fileunit1,file='optProp.dat',status="unknown",&
+         action="write",position="append")
     !write(fileunit1,"(A88)") &
-    !     "r  bin_Top bin_Bot  tau_p   extinc_p  SR_L2B  beta_p        S     Lay_top Lay_bot SR_L1B"
+    !     "r  bin_Top bin_Bot  tau_p   extinc_p  SR_L2B  beta_p        "//&
+    !     "S     Lay_top Lay_bot SR_L1B"
 
-    ! ====  1.  FP calibration on upper bin
 
-    do_calibr_on_upper_bin = .false.
-    IF (present(calibr_on_upper_bin)) &
-         do_calibr_on_upper_bin = calibr_on_upper_bin
-         
-    IF (do_calibr_on_upper_bin) THEN
+    ! =======  2. Initiate atmosphere optical properties
     
-       call Calibration_FP_On_Upper_Bin( &
-                   WorkingData,MolExt_Method, &
-                   calibration_and_solid_angle, &
-                   warmup_fac,error_flag)
-                   
-    ELSE ! no calibration on upper bin
-       ! this should be copied from the instrument calibration
-       ! but set it to 1 for now
-       calibration_and_solid_angle = 1._r8_
-       !print *,"JK: calibration placeholder for: ",&
-       !     "calibration_and_solid_angle"
-    END IF
-
-    nr_of_measurements = WorkingData%nr_of_measurements
-    measloop: DO m=1,nr_of_measurements
+    ! init to missing, to take care of the possibility that the
+    ! Rangegateloop1 below stops halfway the profile due to missing data
+    ! particles are used for isolated particle (cloud/large aerosol) layers
+    ! Aerosol refers to background aerosol.
+    tau_particle_rangegate(:) = missing_indicator_real ! GJM TODO commentaar
+    tau_aerosol_rangegate (:) = missing_indicator_real
+    Layer_loc             (:,:) = missing_indicator_real 
+    part_extinc           (:) = missing_indicator_real
+    part_scat             (:) = missing_indicator_real
+    lidar_Ratio           (:) = missing_indicator_real
+    scatratio             (:) = missing_indicator_real
     
-       ! =======  2. Initiate atmosphere optical properties
+    ! =======  3. FP signal assuming molecules-only atmosphere
     
-       ! init to missing, to take care of the possibility that the
-       ! Rangegateloop1 below stops halfway the profile due to missing data
-       ! particles are used for isolated particle (cloud/large aerosol) layers
-       ! Aerosol refers to background aerosol.
-       tau_particle_rangegate(:) = missing_indicator_real ! GJM TODO commentaar
-       tau_aerosol_rangegate (:) = missing_indicator_real
-       Layer_loc             (:,:) = missing_indicator_real 
-       part_extinc           (:) = missing_indicator_real
-       part_scat             (:) = missing_indicator_real
-       lidar_Ratio           (:) = missing_indicator_real
-       scatratio             (:) = missing_indicator_real
-       
-       ! =======  3. FP signal assuming molecules-only atmosphere
-       
-       !print*,'m = ',m
-       !if (m.eq.8) stop
+    !print*,'m = ',m
+    !if (m.eq.8) stop
     
-       ! Calculate the expected Fabry-Perot signal for an atmosphere with 
-       ! molecules only. Resulting profile is in FP_Molecules_Only
-       call calc_FP_Molecules_Only( &
-                    WorkingData, error_flag, m, &
-                    calibration_and_solid_angle,warmup_fac,&
-                    FP_Molecules_Only,MolExt_Method)
+    ! Calculate the expected Fabry-Perot signal for an atmosphere with 
+    ! molecules only. Resulting profile is in FP_Molecules_Only
+    call calc_FP_Molecules_Only( &
+         WorkingData, error_flag, m, &
+         calibration_and_solid_angle,&
+         FP_Molecules_Only,MolExt_Method)
                     
-       IF (error_flag .ne. no_error) return
-
-       IF (calibration_and_solid_angle .le. 0._r8_) THEN
-           print *,"error in Calc_Extinction():"
-           print *,"invalid value for calibration_and_solid_angle: ",&
-                     calibration_and_solid_angle
-           error_flag = error_programming
-           return
-       END IF
-       
-       !print *,"result of calc_FP_Molecules_Only:"
-       !print *,"FP_Molecules_Only = ",FP_Molecules_Only
-       
-       ! =======  4. Detect particle layers in FP signal
-       !          and compute its transmission
-       
-       ! Detect particle (aerosol/cloud) features in FP measurement profile and
-       ! compute its transmission 
-       call Feature_Detect_FP_Only(WorkingData,FP_Molecules_Only,m, &
-!                                   calibration_and_solid_angle, &
-                                   tau_particle_rangegate, &
-                                   tau_part_total_and_Xtalk, &
-                                   Xtalk_detect,error_flag)
-
-       !print *,"detected cross-talk:"
-       !print *,"Xtalk_detect = ",Xtalk_detect
-       print *,"result of Feature_Detect_FP_Only:"
-       print *,"tau_particle_rangegate = ",tau_particle_rangegate
-       
-       ! =======  5. Compute aerosol transmission in remaining (non-feature) bins
-       
-       ! Determine aerosol (non(-detected)-features) transmission in the remaining bins 
-       ! of the FP measurement profile
-       call Trans_Aerosol_FP_Only(WorkingData,FP_Molecules_Only,m, &
-                                  tau_particle_rangegate,Xtalk_detect, &
-                                  tau_aerosol_rangegate,error_flag)
-
-       !print *,"aerosol transmission:"
-       !print *,"tau_aerosol_rangegate = ",tau_aerosol_rangegate
-              
-       ! =======  6. Determine remaining atmosphere optical properties parameters
+    IF (error_flag .ne. no_error) return
+    
+    IF (calibration_and_solid_angle .le. 0._r8_) THEN
+       print *,"error in Calc_Extinction():"
+       print *,"invalid value for calibration_and_solid_angle: ",&
+            calibration_and_solid_angle
+       error_flag = error_programming
+       return
+    END IF
+    
+    !print *,"result of calc_FP_Molecules_Only:"
+    !print *,"FP_Molecules_Only = ",FP_Molecules_Only
+    
+    ! =======  4. Detect particle layers in FP signal
+    !          and compute its transmission
+    
+    ! Detect particle (aerosol/cloud) features in FP measurement profile and
+    ! compute its transmission 
+    call Feature_Detect_FP_Only(WorkingData,FP_Molecules_Only,m, &
+!                                calibration_and_solid_angle, &
+                                tau_particle_rangegate, &
+                                tau_part_total_and_Xtalk, &
+                                Xtalk_detect,error_flag)
+    
+    !print *,"detected cross-talk:"
+    !print *,"Xtalk_detect = ",Xtalk_detect
+    print *,"result of Feature_Detect_FP_Only:"
+    print *,"tau_particle_rangegate = ",tau_particle_rangegate
+    
+    ! =======  5. Compute aerosol transmission in remaining (non-feature) bins
+    
+    ! Determine aerosol (non(-detected)-features) transmission
+    ! in the remaining bins of the FP measurement profile
+    call Trans_Aerosol_FP_Only(WorkingData,FP_Molecules_Only,m, &
+                               tau_particle_rangegate,Xtalk_detect, &
+                               tau_aerosol_rangegate,error_flag)
+    
+    !print *,"aerosol transmission:"
+    !print *,"tau_aerosol_rangegate = ",tau_aerosol_rangegate
+    
+    ! =======  6. Determine remaining atmosphere optical properties parameters
+    !
+    ! This includes
+    !  * particle/aerosol backscatter and extinction
+    !  * backscatter ratio
+    !  * lidar ratio
+    !
+    ! Currently, there are two options, a simple version assuming that the 
+    ! partcile layer is completely distributed over the range bins and an 
+    ! advanced version aiming to localize the top and bottom of the particle
+    ! layer.
+    ! Both versions need the cross-talk calibration factor as input.
+    
+    ! The cross-talk factor, is the fraction of the aerosol backscatter
+    ! in the FP signal (factor C2 in calibration document AE-TN-MFG-L2A-CAL 
+    ! version 1.0 from 27/3/2006 of Alain Dabas.
+    ! This factor is a function of Doppler shift and may be available from 
+    ! the RBC tables?
+    ! If not, then this factor can be computed from measured FP signals for 
+    ! a particle (cloud layer) in case that the backscatter ratio is known 
+    ! (overlapping Mie and Rayleigh bins) and the cloud transmission is known.
+    ! 
+    ! For now, I estimated this factor from noiseless FP data of a cloud layer.
+    FP_Xtalk_factor = 0.5487_r8_ !0.1348_r8_
+    
+    IF (FP_Xtalk_factor .lt. 0._r8_) THEN
+       ! This is physically not realistic
+       print *,"ERROR in Calc_Extinction_Iterative:"
+       print *,"Negative cross-talk calibration factor!"
+       print *,"reset this calibration value"
+       error_flag = error_programming
+    ELSE IF (FP_Xtalk_factor .eq. 0._r8_) THEN
+       ! No cross-talk: The FP signal is not contaminated with signals from
+       ! particles Particle transmission in the layer bins can be determined
+       ! directly from the lidar equation.
+       ! This situation is already covered by routine Trans_Aerosol_FP_Only()
        !
-       ! This includes
-       !  * particle/aerosol backscatter and extinction
-       !  * backscatter ratio
-       !  * lidar ratio
-       !
-       ! Currently, there are two options, a simple version assuming that the 
-       ! partcile layer is completely distributed over the range bins and an 
-       ! advanced version aiming to localize the top and bottom of the particle
-       ! layer.
-       ! Both versions need the cross-talk calibration factor as input.
+       ! NOTE: this routine has not been tested yet, since simulated E2S FP
+       !       data always contain cross-talk
        
-       ! The cross-talk factor, is the fraction of the aerosol backscatter
-       ! in the FP signal (factor C2 in calibration document AE-TN-MFG-L2A-CAL 
-       ! version 1.0 from 27/3/2006 of Alain Dabas.
-       ! This factor is a function of Doppler shift and may be available from 
-       ! the RBC tables?
-       ! If not, then this factor can be computed from measured FP signals for 
-       ! a particle (cloud layer) in case that the backscatter ratio is known 
-       ! (overlapping Mie and Rayleigh bins) and the cloud transmission is known.
-       ! 
-       ! For now, I estimated this factor from noiseless FP data of a cloud layer.
-       FP_Xtalk_factor = 0.5487_r8_ !0.1348_r8_
+       call Atmos_OptProp_FP_Only_No_Xtalk( &
+                  WorkingData,FP_Molecules_Only,m, &
+                  tau_aerosol_rangegate,part_extinc,Layer_loc,error_flag)       
+    ELSE
+       ! Simple version
+       call Atmos_OptProp_FP_Only(WorkingData,FP_Molecules_Only,m, &
+                         FP_Xtalk_factor,tau_particle_rangegate, &
+                         tau_aerosol_rangegate, &
+                         part_extinc,scatratio,part_scat,lidar_Ratio, &
+                         error_flag)   
        
-       IF (FP_Xtalk_factor .lt. 0._r8_) THEN
-          ! This is physically not realistic
-          print *,"ERROR in Calc_Extinction_Iterative:"
-          print *,"Negative cross-talk calibration factor!"
-          print *,"reset this calibration value"
-          error_flag = error_programming
-       ELSE IF (FP_Xtalk_factor .eq. 0._r8_) THEN
-          ! No cross-talk: The FP signal is not contaminated with signals from particles
-          ! Particle transmission in the layer bins can be determined directly
-          ! from the lidar equation.
-          ! This situation is already covered by routine Trans_Aerosol_FP_Only()
-          !
-          ! NOTE: this routine has not been tested yet, since simulated E2S FP
-          !       data always contain cross-talk
-  
-          call Atmos_OptProp_FP_Only_No_Xtalk( &
-                         WorkingData,FP_Molecules_Only,m, &
-                         tau_aerosol_rangegate,part_extinc,Layer_loc,error_flag)       
-       ELSE
-          ! Simple version
-          call Atmos_OptProp_FP_Only(WorkingData,FP_Molecules_Only,m, &
-                           FP_Xtalk_factor,tau_particle_rangegate, &
-                           tau_aerosol_rangegate, &
-                           part_extinc,scatratio,part_scat,lidar_Ratio, &
-                           error_flag)   
-
-          !goto 21
+       !goto 21
        
-          ! Advanced version.
-          ! More advanced computation of atmosphere optical properties within
-          ! detected particle layers
-          call Atmos_OptProp_FP_Only_Advanced(WorkingData,m, &
+       ! Advanced version.
+       ! More advanced computation of atmosphere optical properties within
+       ! detected particle layers
+       call Atmos_OptProp_FP_Only_Advanced(WorkingData,m, &
                          calibration_and_solid_angle,FP_Xtalk_factor, &
                          tau_part_total_and_Xtalk,tau_particle_rangegate, &
                          Xtalk_detect,&
@@ -891,123 +758,120 @@ contains
 
                          
 !21        continue ! not used currently
+    END IF
+    
+    ! Save particle extinction in data structure
+    ! Save scattering ratio in data structure
+    Rangegateloop1: DO r=1,N_range_gates
+       IF ( calibr_on_upper_bin .and. (r .eq. 1) ) THEN
+          ! the upper rangebin was used for calibration, 
+          ! so no usefull extinction can be derived from it
+          WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(r)%extinction_iterative = &
+               missing_indicator_real
+          WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(r)%&
+               scattering_ratio_iterative = missing_indicator_real
+          WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(r)%Xtalk_detected = .false.
+       ELSE
+          WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(r)%extinction_iterative = &
+               part_extinc(r)
+          WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(r)%&
+               scattering_ratio_iterative = scatratio(r)
+          WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(r)%Xtalk_detected = &
+               (Xtalk_detect(r) .eq. 1)
+       END IF
+    END DO Rangegateloop1
+    
+    !print*,'tau_particle_rangegate ',tau_particle_rangegate
+    !print*,'tau_aerosol_rangegate ',tau_aerosol_rangegate
+    
+    ! Write result to screen and file
+    Rangegateloop2: DO r=1,N_range_gates
+       rangeGateTop = WorkingData%Meas_Level_Data(m)%&
+                             RayleighMeas%RangeGate(r)%alt_top_from_geoid
+       rangeGateBot = WorkingData%Meas_Level_Data(m)%&
+                             RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
+       
+       tau_thisbin = missing_indicator_real
+       IF ( (.not. missing_real(tau_particle_rangegate(r))) .AND. & 
+            (.not. missing_real(tau_aerosol_rangegate(r))) ) THEN 
+          tau_thisbin = tau_particle_rangegate(r) * &
+                        tau_aerosol_rangegate(r)
+       ELSE IF ( (.not. missing_real(tau_particle_rangegate(r))) .AND. & 
+                 (      missing_real(tau_aerosol_rangegate(r))) ) THEN 
+          tau_thisbin = tau_particle_rangegate(r)
+       ELSE IF ( (      missing_real(tau_particle_rangegate(r))) .AND. & 
+                 (.not. missing_real(tau_aerosol_rangegate(r))) ) THEN 
+          tau_thisbin = tau_aerosol_rangegate(r)  
        END IF
        
-       ! Save particle extinction in data structure
-       ! Save scattering ratio in data structure
-       Rangegateloop1: DO r=1,WorkingData%RayleighMeas(m)%nr_of_range_gates
-          IF ( do_calibr_on_upper_bin .and. (r .eq. 1) ) THEN
-             ! the upper rangebin was used for calibration, 
-             ! so no usefull extinction can be derived from it
-             WorkingData%RayleighMeas(m)%RangeGate(r)%extinction_iterative = &
-                  missing_indicator_real
-             WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio_iterative = &
-                  missing_indicator_real
-             WorkingData%RayleighMeas(m)%RangeGate(r)%Xtalk_detected = &
-                  .false.
-          ELSE
-             WorkingData%RayleighMeas(m)%RangeGate(r)%extinction_iterative = &
-                  part_extinc(r)
-             WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio_iterative = &
-                  scatratio(r)
-             WorkingData%RayleighMeas(m)%RangeGate(r)%Xtalk_detected = &
-                  (Xtalk_detect(r) .eq. 1)
-          END IF
-       END DO Rangegateloop1
+       IF (r.eq.1) then
+          scatratio_L1B = missing_indicator_real
+       ELSE
+          scatratio_L1B = WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(r)%selected_scattering_ratio
+       END IF
        
-       !print*,'tau_particle_rangegate ',tau_particle_rangegate
-       !print*,'tau_aerosol_rangegate ',tau_aerosol_rangegate
-
-       ! Write result to screen and file
-       Rangegateloop2: DO r=1,WorkingData%RayleighMeas(m)%nr_of_range_gates
-         rangeGateTop = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end
-         rangeGateBot = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start
+       !Press = WorkingData%RayleighMeas(m)%RangeGate(r)%P
+       !    Temp  = WorkingData%RayleighMeas(m)%RangeGate(r)%T       
+       !    IF (.not. missing_real(Press)) THEN
+       !       ! Convert pressure from Pa -> hPa
+       !       PresshPa=Press/100._r8_
+       !    ELSE
+       !       PresshPa = missing_indicator_real
+       !    END IF
+       !    IF ( (.not. missing_real(PresshPa)) .AND. &
+       !         (.not. missing_real(Temp)) ) THEN
+       mol_beta = calc_molecular_backscatter( &
+                       WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(r)%P/100._r8_ , &
+                       WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(r)%T)
        
-         tau_thisbin = missing_indicator_real
-         IF ( (.not. missing_real(tau_particle_rangegate(r))) .AND. & 
-              (.not. missing_real(tau_aerosol_rangegate(r))) ) THEN 
-            tau_thisbin = tau_particle_rangegate(r) * &
-                          tau_aerosol_rangegate(r)
-         ELSE IF ( (.not. missing_real(tau_particle_rangegate(r))) .AND. & 
-                   (      missing_real(tau_aerosol_rangegate(r))) ) THEN 
-            tau_thisbin = tau_particle_rangegate(r)
-         ELSE IF ( (      missing_real(tau_particle_rangegate(r))) .AND. & 
-                   (.not. missing_real(tau_aerosol_rangegate(r))) ) THEN 
-            tau_thisbin = tau_aerosol_rangegate(r)  
-         END IF
-
-         ! L1B backscatter ratio
-         ! WARNING: this number is derived from the Mie signal, so if the
-         ! rangebins do not match, this number does not represent
-         ! the value in this rayleigh rangebin !!
-         ! GJM - experiments until now have 1-1 overlap (but shifted with 1 bin).
-         IF (r.eq.1) then
-            scatratio_L1B = missing_indicator_real
-         ELSE
-            ! TODO: switch to using the element from working_data
-            ! rather than directly using the L1B element here
-            scatratio_L1B = L1B%PCD_ADS%Measurement_PCD(m)%&
-                                Meas_Alt_Bin_PCD(r-1)%scattering_ratio
-         END IF
-
-         !Press = WorkingData%RayleighMeas(m)%RangeGate(r)%P
-         !    Temp  = WorkingData%RayleighMeas(m)%RangeGate(r)%T       
-         !    IF (.not. missing_real(Press)) THEN
-         !       ! Convert pressure from Pa -> hPa
-         !       PresshPa=Press/100._r8_
-         !    ELSE
-         !       PresshPa = missing_indicator_real
-         !    END IF
-         !    IF ( (.not. missing_real(PresshPa)) .AND. &
-         !         (.not. missing_real(Temp)) ) THEN
-         mol_beta = calc_molecular_backscatter( &
-                        WorkingData%RayleighMeas(m)%RangeGate(r)%P/100._r8_ , &
-                        WorkingData%RayleighMeas(m)%RangeGate(r)%T)
-      
-         write(*,"(I2,2(1X,F7.1),1X,F6.4,1X,E10.4,1X,F6.4,2(1X,E10.4),2(1X,F7.1))") &
-              r,rangeGateTop,rangeGateBot,tau_thisbin,part_extinc(r), &
-              scatratio(r),part_scat(r),lidar_Ratio(r), &
-              Layer_loc(r,1),Layer_loc(r,2)
-    
-         IF (Layer_loc(r,1) .eq. missing_indicator_real) THEN
-            Layer_loc(r,1) = -1._r8_
-         END IF
-         IF (Layer_loc(r,2) .eq. missing_indicator_real) THEN
-            Layer_loc(r,2) = -1._r8_
-         END IF
-         IF (tau_thisbin .eq. missing_indicator_real) THEN
-            tau_thisbin = -1._r8_
-         END IF
-         IF (scatratio(r) .eq. missing_indicator_real) THEN
-            scatratio(r) = -1._r8_
-         END IF
-         IF (ABS(scatratio_L1B-missing_indicator_real)/missing_indicator_real .lt. 0.001_r8_) THEN
-            scatratio_L1B = -1._r8_
-         END IF
-         write(fileunit1,"(I2,2(1X,F7.1),1X,F7.4,1X,E10.4,1X,F8.4,3(1X,E10.4),2(1X,F7.1),1X,F7.4)") &
-              r,rangeGateTop,rangeGateBot,tau_thisbin,part_extinc(r), &
-              scatratio(r),part_scat(r),mol_beta,lidar_Ratio(r), &
-              Layer_loc(r,1),Layer_loc(r,2),scatratio_L1B
-             
-       END DO Rangegateloop2
-
-    END DO measloop
+       write(*,"(I2,2(1X,F7.1),1X,F6.4,1X,E10.4,1X,"//&
+            "F6.4,2(1X,E10.4),2(1X,F7.1))") &
+            r,rangeGateTop,rangeGateBot,tau_thisbin,part_extinc(r), &
+            scatratio(r),part_scat(r),lidar_Ratio(r), &
+            Layer_loc(r,1),Layer_loc(r,2)
+       
+       IF (Layer_loc(r,1) .eq. missing_indicator_real) THEN
+          Layer_loc(r,1) = -1._r8_
+       END IF
+       IF (Layer_loc(r,2) .eq. missing_indicator_real) THEN
+          Layer_loc(r,2) = -1._r8_
+       END IF
+       IF (tau_thisbin .eq. missing_indicator_real) THEN
+          tau_thisbin = -1._r8_
+       END IF
+       IF (scatratio(r) .eq. missing_indicator_real) THEN
+          scatratio(r) = -1._r8_
+       END IF
+       IF (ABS(scatratio_L1B-missing_indicator_real)/missing_indicator_real .lt. 0.001_r8_) THEN
+          scatratio_L1B = -1._r8_
+       END IF
+       write(fileunit1,"(I2,2(1X,F7.1),1X,F7.4,1X,"//&
+            "E10.4,1X,F8.4,3(1X,E10.4),2(1X,F7.1),1X,F7.4)") &
+            r,rangeGateTop,rangeGateBot,tau_thisbin,part_extinc(r), &
+            scatratio(r),part_scat(r),mol_beta,lidar_Ratio(r), &
+            Layer_loc(r,1),Layer_loc(r,2),scatratio_L1B
+       
+    END DO Rangegateloop2
 
     close(fileunit1)
     call free_lun(fileunit1)
 
-    ! for testing only!
-    ! todo: remove this stop when code is fully implemented
-    stop 1
-    
   end subroutine Calc_Extinction_Iterative
-
     !  #]
     
   subroutine Calibration_FP_On_Upper_Bin( &
                    WorkingData,MolExt_Method, &
                    calibration_and_solid_angle, &
-                   warmup_fac,error_flag)
+                   error_flag)
     !  #[
 
     ! PURPOSE
@@ -1033,7 +897,8 @@ contains
     !
     ! MODIFICATIONS 
     ! =============
-    !   03-12-2007 G.J. Marseille, initial version
+    !   03-Dec-2007 G.J. Marseille, initial version
+    !   21-Jul-2011 J. de Kloe, remove code related to the warmup effect
     !
     ! =============================================================
 
@@ -1045,12 +910,10 @@ contains
     integer               , intent(out)   :: error_flag          ! output
     real(r8_)             , intent(out)   :: &
          calibration_and_solid_angle                             ! output
-    real(r8_),dimension(67),intent(out)   :: warmup_fac          ! output
          
     ! local variables
     integer   :: nr_of_measurements,mc,m
-    integer   :: first_measurement,nr_measurements_fullpower
-    integer   :: nr_tobe_corrected,fileunit1
+    integer   :: fileunit1
     real(r8_) :: attenuation_above
     real(r8_) :: FP_obs_signal_mean,FP_obs_signal_level
     real(r8_) :: FP_exp_signal_level
@@ -1072,79 +935,38 @@ contains
     
     error_flag = no_error
     calibration_and_solid_angle = missing_indicator_real
-    warmup_fac(:) = missing_indicator_real
     
     ! Signal attenuation from the atmosphere above the upper FP bin, 
     ! e.g. due to ozon or PSC.
     attenuation_above = 1._r8_
        
-    nr_of_measurements = WorkingData%nr_of_measurements
+    nr_of_measurements = size(WorkingData%Meas_Level_Data)
     
-    IF (nr_of_measurements .gt. 67) THEN
-       print*,'error in Calibration_FP_On_Upper_Bin()'
-       print*,'array size of warmup_fac too small'
-       stop
-    END IF   
-      
     ! ===== 2. mean of upper bin measured signals in BRC
     
     ! open ASCII file to save intermediate results
     fileunit1 = get_lun()
     open(unit=fileunit1,file='FP_useful_from_L1B.dat')
-    
-    DO mc=1,WorkingData%RayleighMeas(1)%nr_of_range_gates
+
+    !m=... ???
+    DO mc=1,N_range_gates
        write(*,"(20(F6.1,1X))") &
-       (WorkingData%RayleighMeas(m)%RangeGate(mc)%obs_signal_level,m=1,20)
+       (WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(mc)%obs_signal_level,m=1,20)
        write(fileunit1,"(20(F8.1,1X))") &
-       (WorkingData%RayleighMeas(m)%RangeGate(mc)%obs_signal_level,m=1,20)
+       (WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(mc)%obs_signal_level,m=1,20)
     END DO
     close(fileunit1)
     call free_lun(fileunit1)
     !stop
     
-    !NOTE. The first couple of measurements are done in the
-    !      warming-up phase of the laser. Only the last 14 measurements
-    !      are at full power. Only these last 14 measurements are
-    !      used for the calculation of the calibration factor.
-    !      Consequently, the measured signal will lower than the expected
-    !      signal for the first couple (6) of measurements.
-    !      The expected signal in the first couple of measurements 
-    !      needs to be corrected in the laser warming-up period. The
-    !      correction factor is put in array warmup_fac
-    !
-    !      For now the value of 14 is hard-coded.
-    !      GJM - TODO. change hard-coded value of 14.
-    
-
-! JK; NOTE: hardcoding this number of 14 is very dangerous !
-!           it may vary, if a different number of pulses P per
-!           measurement is used !
-!           The conditions are: (see L1bP_DPM, v2.5, sec.3.2.1 upto 3.2.3
-!           N = nr of Measurements
-!           P = nr of pulses per measurement
-!           N <= 67
-!           P >= 3 (for nominal use P >= 15)
-!           N*P <= 1005
-!           if N*P <= 700 then all measurements have full power
-!           So for P=50, 14 measurements have full power
-!           for P=15, 46 measurements have full power 
-
-! TODO: make this more general
-
-    nr_measurements_fullpower = 14
-    nr_tobe_corrected         = 0    ! JK: added missing initialisation !!!
-    first_measurement         = 1    ! JK: added missing initialisation !!!
-    IF (nr_of_measurements .gt. nr_measurements_fullpower) THEN
-       first_measurement = nr_of_measurements - nr_measurements_fullpower + 1
-       nr_tobe_corrected = nr_of_measurements &
-                         - nr_measurements_fullpower
-    END IF
-    
     FP_obs_signal_mean = 0._r8_
-    measloop1: DO m=first_measurement,nr_of_measurements
+    measloop1: DO m=1,nr_of_measurements
        ! Measured signal in upper bin
        FP_obs_signal_level = &
-          WorkingData%RayleighMeas(m)%RangeGate(1)%obs_signal_level
+          WorkingData%Meas_Level_Data(m)%&
+                 RayleighMeas%RangeGate(1)%obs_signal_level
           
        IF (missing_real(FP_obs_signal_level)) THEN
           print*,'Warning: Calibration_FP_On_Upper_Bin'
@@ -1153,18 +975,9 @@ contains
           GOTO 100
        END IF
        FP_obs_signal_mean = FP_obs_signal_mean + FP_obs_signal_level
-       warmup_fac(m) = 1._r8_
     END DO measloop1
-    FP_obs_signal_mean = FP_obs_signal_mean/nr_measurements_fullpower
+    FP_obs_signal_mean = FP_obs_signal_mean/nr_of_measurements
     
-    measloop2: DO m=1,nr_tobe_corrected
-       FP_obs_signal_level = &
-          WorkingData%RayleighMeas(m)%RangeGate(1)%obs_signal_level
-       warmup_fac(m) = FP_obs_signal_level/FP_obs_signal_mean
-    END DO measloop2
-    
-    print*,'warmup_fac ',warmup_fac
-       
     ! ===== 3. expected upper bin signal at the center of the BRC
     
     ! center measurement
@@ -1175,13 +988,18 @@ contains
     
     ! ===== 3.1 range gate
      
-    rangeGateTop    = WorkingData%RayleighMeas(mc)%RangeGate(1)%alt_end
-    rangeGateBot    = WorkingData%RayleighMeas(mc)%RangeGate(1)%alt_start
+    rangeGateTop    = WorkingData%Meas_Level_Data(mc)%&
+                             RayleighMeas%RangeGate(1)%alt_top_from_geoid
+    rangeGateBot    = WorkingData%Meas_Level_Data(mc)%&
+                             RayleighMeas%RangeGate(1)%alt_bottom_from_geoid
     rangeGateCenter = (rangeGateTop+rangeGateBot)/2._r8_
 
-    satRange = WorkingData%RayleighMeas(mc)%RangeGate(1)%satRange
-    incAngle = WorkingData%RayleighMeas(mc)%RangeGate(1)%IncAngle
-    aziAngle = WorkingData%RayleighMeas(mc)%RangeGate(1)%AziAngle
+    satRange = WorkingData%Meas_Level_Data(mc)%&
+                           RayleighMeas%RangeGate(1)%satRange
+    incAngle = WorkingData%Meas_Level_Data(mc)%&
+                           RayleighMeas%RangeGate(1)%IncAngle
+    aziAngle = WorkingData%Meas_Level_Data(mc)%&
+                           RayleighMeas%RangeGate(1)%AziAngle
     
     ! GJM 26/4/2006
     ! Current L1B contains zeros for incidence and azimuth angles
@@ -1209,12 +1027,12 @@ contains
     
     ! ===== 3.2 atmosphere temperature and pressure
 
-    Press = WorkingData%RayleighMeas(mc)%RangeGate(1)%P
-    Temp  = WorkingData%RayleighMeas(mc)%RangeGate(1)%T
+    Press = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(1)%P
+    Temp  = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(1)%T
     !print*,'r,Press,Temp: ',r,Press,Temp   
 
     ! remind that not all methods below depend on pressure and temperature,
-    ! so one of them being  missing is not a sufficient condition
+    ! so one of them being missing is not a sufficient condition
     ! to abort processing the rest of the rangebins. JK.
     ! Maybe we could consider automatically switching to 
     ! the MolExt_Method_Parametrised method in case the AuxMetData 
@@ -1275,11 +1093,14 @@ contains
     ! HLOS wind and Doppler shifted frequency
     ! to be calculated from NWP u,v,w windcomponents
     ! and the known measurement geometry
-    uwind=0._r8_ !WorkingData%RayleighMeas(mc)%RangeGate(1)%u  ! (m/s) zonal wind
-    vwind=0._r8_ !WorkingData%RayleighMeas(mc)%RangeGate(1)%v  ! (m/s) meridional wind
+    uwind=0._r8_
+    ! = WorkingData%RayleighMeas(mc)%RangeGate(1)%u  ! (m/s) zonal wind
+    vwind=0._r8_
+    ! = WorkingData%RayleighMeas(mc)%RangeGate(1)%v  ! (m/s) meridional wind
     ! vertical wind needs to be done
     wwind=0._r8_ !0.1_r8_     ! (m/s) vertical wind, not available in AMD
-    ! Check if vwind is set to missing in KNMI database (and subsequently AUX MET)
+    ! Check if vwind is set to missing in KNMI database
+    ! (and subsequently AUX MET)
     if ( ABS(vwind) .gt. 100._r8_) then
        hlos_wind=-uwind*sin(aziAngle)
     else   
@@ -1302,9 +1123,11 @@ contains
 
     ! ===== 3.5 generate expected signal
 
-    rangegate_size = (WorkingData%RayleighMeas(mc)%RangeGate(1)%alt_end - &
-                      WorkingData%RayleighMeas(mc)%RangeGate(1)%alt_start)/&
-                      cos_incidence_angle
+    rangegate_size = (WorkingData%Meas_Level_Data(mc)%&
+                         RayleighMeas%RangeGate(1)%alt_top_from_geoid - &
+                      WorkingData%Meas_Level_Data(mc)%&
+                         RayleighMeas%RangeGate(1)%alt_bottom_from_geoid)/&
+                         cos_incidence_angle
                       
     IF (missing_real(mol_sigma)) GOTO 100
     IF (missing_real(mol_beta))  GOTO 100
@@ -1348,15 +1171,15 @@ contains
        error_flag = error_programming
        return
     END IF
-    
+
+    ! jump point for termination of this subroutine
 100 CONTINUE
     
   end subroutine Calibration_FP_On_Upper_Bin
-
     !  #]
   subroutine calc_FP_Molecules_Only( &
                   WorkingData, error_flag, m, &
-                  calibration_and_solid_angle,warmup_fac, &
+                  calibration_and_solid_angle, &
                   FP_Molecules_Only,MolExt_Method)
     !  #[ 
 
@@ -1393,7 +1216,6 @@ contains
     real(r8_)              , intent(in)    :: &
          calibration_and_solid_angle                              ! input
     integer                , intent(in)    :: MolExt_Method       ! input
-    real(r8_),dimension(67), intent(in)    :: warmup_fac          ! input
     real(r8_),dimension(24), intent(out)   :: FP_Molecules_Only   ! output
     integer                , intent(out)   :: error_flag          ! output
 
@@ -1443,30 +1265,39 @@ contains
     !   error_flag = error_programming
     !END IF   
     
-    Rangegateloop1: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
+    Rangegateloop1: DO r=1, N_range_gates
        ! init on the rangegate level
        FP_Molecules_Only(r) = missing_indicator_real
-       WorkingData%RayleighMeas(m)%RangeGate(r)%attenuation_above    = &
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%attenuation_above    = &
             missing_indicator_real
-       WorkingData%RayleighMeas(m)%RangeGate(r)%attenuation_this_bin = &
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%attenuation_this_bin = &
             missing_indicator_real
     END DO Rangegateloop1
 
-    Rangegateloop2: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
+    Rangegateloop2: DO r=1, N_range_gates
        !  #[ calculate the extinction for the Rayleigh rangebins
 
        ! Estimate p and T from simple model given range gate center altitude
        ! Next, determine molecular backscatter and extinction
-       !          WorkingData%RayleighMeas(m)%RangeGate(r)%calc_mol_backscatter = &
-       !               WorkingData%RayleighMeas(m)%RangeGate(r)%temp_mol_backscatter
+       !          WorkingData%Meas_Level_Data(m)%&
+       !               RayleighMeas%RangeGate(r)%calc_mol_backscatter = &
+       !               WorkingData%Meas_Level_Data(m)%&
+       !               RayleighMeas%RangeGate(r)%temp_mol_backscatter
         
-       rangeGateTop    = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end
-       rangeGateBot    = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start
+       rangeGateTop    = WorkingData%Meas_Level_Data(m)%&
+                                RayleighMeas%RangeGate(r)%alt_top_from_geoid
+       rangeGateBot    = WorkingData%Meas_Level_Data(m)%&
+                                RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
        rangeGateCenter = (rangeGateTop+rangeGateBot)/2._r8_
    
-       satRange = WorkingData%RayleighMeas(m)%RangeGate(r)%satRange
-       incAngle = WorkingData%RayleighMeas(m)%RangeGate(r)%IncAngle
-       aziAngle = WorkingData%RayleighMeas(m)%RangeGate(r)%AziAngle
+       satRange = WorkingData%Meas_Level_Data(m)%&
+                         RayleighMeas%RangeGate(r)%satRange
+       incAngle = WorkingData%Meas_Level_Data(m)%&
+                         RayleighMeas%RangeGate(r)%IncAngle
+       aziAngle = WorkingData%Meas_Level_Data(m)%&
+                         RayleighMeas%RangeGate(r)%AziAngle
        
        !
        ! GJM 26/4/2006
@@ -1493,11 +1324,8 @@ contains
        ! GJM 3/10/2007. aziAngle is in degrees. Always convert to radial
        aziAngle = aziAngle*pi/180._r8_
    
-       Press = WorkingData%RayleighMeas(m)%RangeGate(r)%P
-       Temp  = WorkingData%RayleighMeas(m)%RangeGate(r)%T  
-       ! to be renamed to:
-       !     WorkingData%RayleighMeas(m)%RangeGate(r)%T
-       !     WorkingData%RayleighMeas(m)%RangeGate(r)%P   
+       Press = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%P
+       Temp  = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%T  
 
        ! remind that not all methods below depend on pressure and temperature,
        ! so one of them being  missing is not a sufficient condition
@@ -1586,8 +1414,10 @@ contains
           RayCal = missing_indicator_real
        END IF
 
-       rangegate_size = (WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end - &
-                         WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start)/&
+       rangegate_size = (WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(r)%alt_top_from_geoid - &
+                         WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(r)%alt_bottom_from_geoid)/&
                          cos_incidence_angle
 
        IF (missing_real(mol_sigma)) cycle Rangegateloop2
@@ -1620,13 +1450,15 @@ contains
        IF (r .eq. 1) THEN
           attenuation_above = attenuation_above_upper_bin
        ELSE
-          IF (missing_real(WorkingData%RayleighMeas(m)%&
+          IF (missing_real(WorkingData%Meas_Level_Data(m)%RayleighMeas%&
                RangeGate(r-1)%attenuation_above)) THEN
              cycle rangegateloop2
           ELSE
              attenuation_above = &
-                  WorkingData%RayleighMeas(m)%RangeGate(r-1)%attenuation_above*&
-                  WorkingData%RayleighMeas(m)%RangeGate(r-1)%attenuation_this_bin
+                  WorkingData%Meas_Level_Data(m)%&
+                         RayleighMeas%RangeGate(r-1)%attenuation_above*&
+                  WorkingData%Meas_Level_Data(m)%&
+                         RayleighMeas%RangeGate(r-1)%attenuation_this_bin
           END IF
        END IF
        
@@ -1654,8 +1486,7 @@ contains
             FP_exp_signal_level * calibration_and_solid_angle * &
             attenuation_above**2 * tau_this_rangegate_mol
        
-       ! Correct for laser warm-up factor and save result
-       FP_Molecules_Only(r) = warmup_fac(m) * FP_exp_signal_level
+       FP_Molecules_Only(r) = FP_exp_signal_level
               
        ! Save one-way molecular transmission
        IF (attenuation_above .gt. 0._r8_) THEN
@@ -1673,9 +1504,11 @@ contains
           IF (tau_this_rangegate .le. 0._r8_) tau_this_rangegate = 0._r8_
           
           ! store the result for later use
-          WorkingData%RayleighMeas(m)%RangeGate(r)%attenuation_above = &
+          WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(r)%attenuation_above = &
                attenuation_above
-          WorkingData%RayleighMeas(m)%RangeGate(r)%attenuation_this_bin = &
+          WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(r)%attenuation_this_bin = &
                tau_this_rangegate
           
        END IF ! missing_real(tau_this_rangegate)
@@ -1691,6 +1524,7 @@ contains
                                     tau_part_total_and_Xtalk, &
                                     Xtalk_detect,error_flag)
     !  #[
+
     ! PURPOSE
     ! =======
     !   Detect particle features (layers) from the Fabry-Perot (FP) measurement profile
@@ -1790,7 +1624,6 @@ contains
     ! local variables
     logical   :: cross_talk,cross_talk_extinction
     integer   :: r
-    integer   :: nuo_rgates
     integer   :: particle_free_bins_max
     real(r8_),dimension(24)   :: tau_part_bin_and_Xtalk
     real(r8_) :: FP_molOnly_exp_signal_level ! FP (mol-only)expected value
@@ -1804,9 +1637,6 @@ contains
     ! ========================================================= 
        
     ! ====  1. Parameter settings
-    
-    ! Number of rangegates
-    nuo_rgates = WorkingData%RayleighMeas(m)%nr_of_range_gates
     
     ! Maximum number of bins that are free of particles. For particle layer transmission
     ! calculation 
@@ -1825,7 +1655,7 @@ contains
     ! Initiate total 1-way transmission of particle above the ADM vertical sampling
     trans_part_layers_aboveADM = 1._r8_
    
-    Rangegateloop1: DO r=1,nuo_rgates
+    Rangegateloop1: DO r=1,N_range_gates
        Xtalk_detect(r) = 0    ! cross-talk binary table, initiated as no cross-talk
     END DO Rangegateloop1
     
@@ -1834,10 +1664,11 @@ contains
 
     ! ===  3.  Generate the s-profile and q-profile (see comments above)  
       
-    Rangegateloop2: DO r=1,nuo_rgates
+    Rangegateloop2: DO r=1,N_range_gates
     
        ! Incidence angle (in degrees) needed for bin size
-       incAngle = WorkingData%RayleighMeas(m)%RangeGate(r)%IncAngle
+       incAngle = WorkingData%Meas_Level_Data(m)%&
+                         RayleighMeas%RangeGate(r)%IncAngle
        if (incAngle .eq. 0._r8_) then
           !print*,'Assuming incidence angle of 37.56 degrees'
           incAngle = 37.56_r8_  
@@ -1845,13 +1676,16 @@ contains
        incAngle = incAngle*pi/180._r8_
        cos_incidence_angle = cos(incAngle)  
 
-       rangegate_size = (WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end - &
-                         WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start)/&
+       rangegate_size = (WorkingData%Meas_Level_Data(m)%&
+                            RayleighMeas%RangeGate(r)%alt_top_from_geoid - &
+                         WorkingData%Meas_Level_Data(m)%&
+                            RayleighMeas%RangeGate(r)%alt_bottom_from_geoid)/&
                          cos_incidence_angle  
    
        ! Fabry-Perot measured signal (sum of channels A and B from L1B)
        FP_obs_signal_level = &
-               WorkingData%RayleighMeas(m)%RangeGate(r)%obs_signal_level
+               WorkingData%Meas_Level_Data(m)%&
+                  RayleighMeas%RangeGate(r)%obs_signal_level
        
        IF (missing_real(FP_obs_signal_level)) THEN
           cycle Rangegateloop2
@@ -1925,7 +1759,7 @@ contains
     IF (cross_talk) THEN
        call Detect_Xtalk_IntoLayer(Xtalk_detect,error_flag &
                                   ,tau_part_bin_and_Xtalk &
-                                  ,sign_loss_margin_factor,nuo_rgates)
+                                  ,sign_loss_margin_factor)
     END IF
 
     !
@@ -1943,19 +1777,19 @@ contains
     
     cross_talk_extinction = .false.
     call Layer_Top_Detect(Xtalk_detect,cross_talk_extinction,error_flag &
-                          ,nuo_rgates,tau_part_total_and_Xtalk &
+                          ,tau_part_total_and_Xtalk &
                           ,sign_loss_margin_factor &
                           ,tau_part_bin_and_Xtalk,particle_loss_factor)
 
     IF (cross_talk_extinction) THEN
        call Detect_Xtalk_IntoLayer(Xtalk_detect,error_flag &
                                    ,tau_part_bin_and_Xtalk &
-                                   ,sign_loss_margin_factor,nuo_rgates)
+                                   ,sign_loss_margin_factor)
     END IF
     
     print*,'cross_talk '
     print*,'====  Feature detection binary table'
-    Rangegateloop3: DO r=1,nuo_rgates
+    Rangegateloop3: DO r=1,N_range_gates
        write(*,"(I4,I2,2(1X,F5.2))") r,Xtalk_detect(r), &
                                      tau_part_total_and_Xtalk(r), &
                                      tau_part_bin_and_Xtalk(r)
@@ -1967,7 +1801,7 @@ contains
     
     IF (cross_talk .or. cross_talk_extinction) THEN
        call Layer_Transmission(tau_particle_rangegate &
-                              ,Xtalk_detect,tau_part_total_and_Xtalk,nuo_rgates &
+                              ,Xtalk_detect,tau_part_total_and_Xtalk &
                               ,trans_part_layers_aboveADM,particle_free_bins_max &
                               ,error_flag)
     END IF   
@@ -1975,9 +1809,10 @@ contains
     print*,'detected X-talk ',Xtalk_detect
   
   end subroutine Feature_Detect_FP_Only
+
     !  #]
   subroutine Layer_Transmission(tau_particle &
-                               ,feature_detect,q_profile,nBins &
+                               ,feature_detect,q_profile &
                                ,trans_part_aboveADM,free_bins_max &
                                ,error_flag)
     !  #[
@@ -2002,7 +1837,6 @@ contains
     !
     ! INPUT
     ! =====
-    !   nBins           : total number of bins
     !   feature_detect  : binary array saving feature detected bins
     !   q_profile       : profile containing the quotient of the measured
     !                     and expected (molecules-only) Fabry-Perot signal
@@ -2018,7 +1852,6 @@ contains
     !
     ! ======================================================
 
-    integer                , intent(in)    :: nBins                 ! input
     integer                , intent(in)    :: free_bins_max         ! input
     real(r8_)              , intent(in)    :: trans_part_aboveADM   ! input
     integer,  dimension(24), intent(inout) :: feature_detect        ! input/output
@@ -2058,7 +1891,7 @@ contains
     layer_top_bin   = missing_indicator_integer
     layer_bot_bin   = missing_indicator_integer
     
-    IF (r .gt. nBins) THEN
+    IF (r .gt. N_range_gates) THEN
        ! All bins until the surface have been checked.
        ! No new isolated particle layer is found.
        goto 100   ! => end of particle layer transmission
@@ -2076,7 +1909,7 @@ contains
     
     r=layer_top_bin
 20  continue
-    IF (r .gt. nBins) THEN
+    IF (r .gt. N_range_gates) THEN
        ! All bins until the surface have been checked.
        ! No new isolated particle layer is found.
        goto 100   ! => end of particle layer transmission
@@ -2093,7 +1926,7 @@ contains
     
     r=free_top_bin_be
 30  continue
-    IF (r .gt. nBins) THEN
+    IF (r .gt. N_range_gates) THEN
        ! All bins until the surface have been checked.
        ! Particle-free range extends until surface.
        goto 50   ! => end of profile reached
@@ -2295,7 +2128,7 @@ contains
   end subroutine Layer_Transmission
     !  #]
   subroutine Detect_Xtalk_IntoLayer(feature_detect,error_flag &
-                                   ,q_profile,q_threshold,nBins)
+                                   ,q_profile,q_threshold)
     !  #[
     ! PURPOSE
     ! =======
@@ -2315,7 +2148,6 @@ contains
     !
     ! INPUT
     ! =====
-    !   nBins           : total number of bins
     !   feature_detect  : binary array saving feature detected bins
     !   q_profile       : profile containing quotients of the profile of 
     !                     the quotient of the measured
@@ -2328,7 +2160,6 @@ contains
     !
     ! ======================================================
 
-    integer                , intent(in)   :: nBins          ! input
     real(r8_)              , intent(in)   :: q_threshold    ! input
     real(r8_),dimension(24), intent(in)   :: q_profile      ! input
     integer,  dimension(24), intent(inout):: feature_detect ! input/output
@@ -2345,7 +2176,7 @@ contains
        
     r=1
 10  continue
-    IF (r .gt. nBins) THEN
+    IF (r .gt. N_range_gates) THEN
        ! end of profile reached
        goto 50 ! => end of cross-talk detection
     END IF
@@ -2362,7 +2193,7 @@ contains
     !  =====  2) Particle layer bottom
     
     call Layer_Bottom_Detect(layer_bot_bin &
-                            ,layer_top_bin,nBins,feature_detect &
+                            ,layer_top_bin,feature_detect &
                             ,q_profile,q_threshold &
                             ,error_flag)
     
@@ -2377,7 +2208,7 @@ contains
   end subroutine Detect_Xtalk_IntoLayer
     !  #]
   subroutine Layer_Top_Detect(feature_detect,cross_talk,error_flag &
-                             ,nBins,s_profile,s_threshold &
+                             ,s_profile,s_threshold &
                              ,q_profile,q_threshold)
     !  #[
     ! PURPOSE
@@ -2396,7 +2227,6 @@ contains
     !
     ! INPUT
     ! =====
-    !   nBins           : total number of bins
     !   feature_detect  : binary array saving feature detected bins
     !   s_profile       : profile containing the quotient of the measured
     !                     and expected (molecules-only) Fabry-Perot signal
@@ -2411,7 +2241,6 @@ contains
     !
     ! ======================================================
 
-    integer                , intent(in)   :: nBins          ! input
     real(r8_)              , intent(in)   :: q_threshold    ! input
     real(r8_)              , intent(in)   :: s_threshold    ! input
     real(r8_),dimension(24), intent(in)   :: q_profile      ! input
@@ -2432,7 +2261,7 @@ contains
     
     r=2 ! first bin is used for calibration only
 10  continue
-    IF (r .gt. nBins) THEN
+    IF (r .gt. N_range_gates) THEN
        ! end of profile reached
        goto 100 ! => end of particle detection
     END IF
@@ -2514,7 +2343,7 @@ contains
   end subroutine Layer_Top_Detect
     !  #]
   subroutine Layer_Bottom_Detect(layer_bot_bin &
-                               ,layer_top_bin,nBins,feature_detect &
+                               ,layer_top_bin,feature_detect &
                                ,q_profile,q_threshold,error_flag)
     !  #[
     ! PURPOSE
@@ -2536,7 +2365,6 @@ contains
     ! INPUT
     ! =====
     !   layer_top_bin   : bin number of layer top
-    !   nBins           : total number of bins
     !   feature_detect  : binary array saving feature detected bins
     !   q_profile       : profile containing the quotients of the quotient
     !                     of the measured and expected (molecules-only)
@@ -2551,7 +2379,6 @@ contains
     ! ======================================================
 
     integer                , intent(in)    :: layer_top_bin  ! input
-    integer                , intent(in)    :: nBins          ! input
     real(r8_)              , intent(in)    :: q_threshold    ! input
     real(r8_),dimension(24), intent(in)    :: q_profile      ! input
     integer                , intent(inout) :: layer_bot_bin  ! input/output
@@ -2586,7 +2413,7 @@ contains
     ! find layer bottom by checking detected cross-talk in feature_detect
     r = layer_top_bin+1
 10  continue
-    IF (r .gt. nBins) THEN
+    IF (r .gt. N_range_gates) THEN
        ! All bins until the surface contain particles.
        ! No bottom of the particle layer is found, so no layer transmission
        ! computation possible
@@ -2617,7 +2444,7 @@ contains
     
     r = layer_bot_bin+1       
 20  continue
-    IF (r .gt. nBins) THEN
+    IF (r .gt. N_range_gates) THEN
        ! All bins until the surface contain particles.
        ! No bottom of the particle layer is found, so no layer transmission
        ! computation possible
@@ -2653,7 +2480,7 @@ contains
     
     r = layer_bot_bin+1    
 30  continue
-    IF (r .gt. nBins) THEN
+    IF (r .gt. N_range_gates) THEN
        ! All bins until the surface contain particles.
        ! No bottom of the particle layer is found, so no layer transmission
        ! computation possible
@@ -2736,7 +2563,6 @@ contains
 
     ! local variables
     integer   :: r
-    integer   :: nuo_rgates
     real(r8_) :: FP_molOnly_exp_signal_level ! FP (mol-only)expected value
     real(r8_) :: FP_exp_signal_level ! FP expected value
     real(r8_) :: FP_obs_signal_level ! FP observed value
@@ -2748,9 +2574,6 @@ contains
     
     ! ====  1. Parameter settings
     
-    ! Number of rangegates
-    nuo_rgates = WorkingData%RayleighMeas(m)%nr_of_range_gates
-    
     ! Power used in the aerosol transmission retrieval scheme:
     ! 0 < kPow < 1
     kPow=0.5_r8_
@@ -2758,7 +2581,7 @@ contains
     ! Initiate total 1-way transmission of particle above the ADM vertical sampling
     trans_part_layers_aboveADM = 1._r8_
             
-    Rangegateloop1: DO r=1,nuo_rgates
+    Rangegateloop1: DO r=1,N_range_gates
           
        IF (r .eq. 1) THEN
           ! Initiate one-way aerosol transmission of particle (cloud) and 
@@ -2815,7 +2638,8 @@ contains
        ! ====  2.1.2 Fabry-Perot measured signal (sum of channels A and B from L1B)
        !
        FP_obs_signal_level = &
-            WorkingData%RayleighMeas(m)%RangeGate(r)%obs_signal_level
+            WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%obs_signal_level
 
        IF (missing_real(FP_obs_signal_level)) &
             goto 100 ! cycle Rangegateloop1
@@ -2959,7 +2783,7 @@ contains
     integer                , intent(out)   :: error_flag               ! output
     
     ! local variables
-    integer   :: r,nuo_rgates
+    integer   :: r
     real(r8_) :: rangeGateTop,rangeGateBot,rangegate_size
     real(r8_) :: incAngle,cos_incidence_angle
     real(r8_) :: tau_thisbin,tau_prevbin
@@ -2973,9 +2797,6 @@ contains
     ! =========================================================
     
     ! ====  1. Parameter settings
-    
-    ! Number of rangegates
-    nuo_rgates = WorkingData%RayleighMeas(m)%nr_of_range_gates
     
     ! default value for aersol lidar ratio (sr)
     lidar_ratio_default = 40._r8_
@@ -2992,15 +2813,18 @@ contains
     tau_aer_above = 0._r8_ 
 
     ! Loop over the range gates
-    Rangegateloop1: DO r=1,nuo_rgates
+    Rangegateloop1: DO r=1,N_range_gates
     
        ! ====  1. Range gate definition
     
-       rangeGateTop    = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end
-       rangeGateBot    = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start
+       rangeGateTop = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%alt_top_from_geoid
+       rangeGateBot = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
        
        ! Incidence angle (in degrees) needed for bin size
-       incAngle = WorkingData%RayleighMeas(m)%RangeGate(r)%IncAngle
+       incAngle = WorkingData%Meas_Level_Data(m)%&
+                      RayleighMeas%RangeGate(r)%IncAngle
        if (incAngle .eq. 0._r8_) then
           !print*,'Assuming incidence angle of 37.56 degrees'
           incAngle = 37.56_r8_
@@ -3067,7 +2891,8 @@ contains
           ! ====  4. Fabry-Perot measured signal (sum of channels A and B from L1B)
           !
           FP_obs_signal_level = &
-             WorkingData%RayleighMeas(m)%RangeGate(r)%obs_signal_level
+             WorkingData%Meas_Level_Data(m)%&
+                 RayleighMeas%RangeGate(r)%obs_signal_level
 
           IF (missing_real(FP_obs_signal_level)) &
               cycle Rangegateloop1
@@ -3100,8 +2925,10 @@ contains
              ! and temperature
      
              ! == 6.1 Molecular backscatter from pressure and temperature  
-             Press = WorkingData%RayleighMeas(m)%RangeGate(r)%P
-             Temp  = WorkingData%RayleighMeas(m)%RangeGate(r)%T       
+             Press = WorkingData%Meas_Level_Data(m)%&
+                            RayleighMeas%RangeGate(r)%P
+             Temp  = WorkingData%Meas_Level_Data(m)%&
+                            RayleighMeas%RangeGate(r)%T       
              IF (.not. missing_real(Press)) THEN
                 ! Convert pressure from Pa -> hPa
                 PresshPa=Press/100._r8_
@@ -3219,14 +3046,11 @@ contains
     ! local variables
     logical :: Layer_found
     integer :: r
-    integer :: nuo_rgates,bin1,bin2,nuo_bins
+    integer :: bin1,bin2,nuo_bins
 
     ! =========================================================
     
     ! ====  1. Parameter settings
-    
-    ! Number of rangegates
-    nuo_rgates = WorkingData%RayleighMeas(m)%nr_of_range_gates
     
     ! =========================================================
     
@@ -3240,7 +3064,7 @@ contains
     !       the layer transmission is known. 
        
     ! Loop over the range gates
-    Rangegateloop1: DO r=1,nuo_rgates
+    Rangegateloop1: DO r=1,N_range_gates
     
        IF ( (Xtalk_detect(r) .eq. 1) .AND. &
             (tau_particle_rangegate(r) .ne. missing_indicator_real) ) THEN
@@ -3338,7 +3162,7 @@ contains
     
     ! local variables
     logical   :: Layer_found
-    integer   :: r,nuo_rgates
+    integer   :: r
     integer   :: bin1,bin2,nuo_bins,bin1_1,bin2_1
     real(r8_),dimension(24)   :: tau_particle_rangegate
     integer,  dimension(24) :: Xtalk_detect
@@ -3359,9 +3183,6 @@ contains
     layer_top       = 0._r8_
     layer_bottom    = 0._r8_
 
-    ! Number of rangegates
-    nuo_rgates = WorkingData%RayleighMeas(m)%nr_of_range_gates
-    
     ! Particle transmission threshold
     ! Just a choice (noise dependent).
     tau_part_thresh = 0.95_r8_
@@ -3382,7 +3203,7 @@ contains
     ! Assume no earlier detected particle layers
     tau_particle_rangegate(:) = missing_indicator_real
     
-    Rangegateloop1: DO r=1,nuo_rgates
+    Rangegateloop1: DO r=1,N_range_gates
        Xtalk_detect(r) = 0
     END DO Rangegateloop1
     
@@ -3399,7 +3220,7 @@ contains
     bin2 = -1 ! JK: added missing initialisation
 
     ! Loop over the range gates
-    Rangegateloop2: DO r=1,nuo_rgates
+    Rangegateloop2: DO r=1,N_range_gates
     
        tau_thisbin = tau_aerosol_rangegate(r)
        
@@ -3413,11 +3234,14 @@ contains
     
        ! ====  5. Range gate definition
     
-       rangeGateTop = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end
-       rangeGateBot = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start
+       rangeGateTop = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%alt_top_from_geoid
+       rangeGateBot = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%alt_bottom_from_geoid
        
        ! Incidence angle (in degrees) needed for bin size
-       incAngle = WorkingData%RayleighMeas(m)%RangeGate(r)%IncAngle
+       incAngle = WorkingData%Meas_Level_Data(m)%&
+                         RayleighMeas%RangeGate(r)%IncAngle
        if (incAngle .eq. 0._r8_) then
           !print*,'Assuming incidence angle of 37.56 degrees'
           incAngle = 37.56_r8_
@@ -3459,8 +3283,10 @@ contains
                ! Assume that layer is distributed over complete bin
 
                ! ===  Layer location    
-               layer_top = WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_start
-               layer_bottom = WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_end
+               layer_top = WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid
+               layer_bottom = WorkingData%Meas_Level_Data(m)%&
+                              RayleighMeas%RangeGate(bin2)%alt_top_from_geoid
             ELSE IF (nuo_bins .eq. 2) THEN
                fraction_quotient = (log(tau_aerosol_rangegate(bin1)) &
                                  /  log(tau_aerosol_rangegate(bin2)) ) &
@@ -3475,22 +3301,31 @@ contains
                   f_bin1 = 1._r8_
                   f_bin2 = f_bin1/fraction_quotient
                END IF
-               layer_top = WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_start &
-                         + f_bin1 * (WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_end &
-                         - WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_start)
+               layer_top = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid &
+                    + f_bin1 * (WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(bin1)%alt_top_from_geoid &
+                    - WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid)
    
-               layer_bottom = WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_end &
-                            - f_bin2 * (WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_end &
-                            - WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_start)
+               layer_bottom = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin2)%alt_top_from_geoid &
+                    - f_bin2 * (WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin2)%alt_top_from_geoid &
+                    - WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin2)%alt_bottom_from_geoid)
 
             ELSE
                ! ===  Range of bin next after bin1
                bin1_1 = bin1+1
-               rangeGateTop = WorkingData%RayleighMeas(m)%RangeGate(bin1_1)%alt_end
-               rangeGateBot = WorkingData%RayleighMeas(m)%RangeGate(bin1_1)%alt_start
+               rangeGateTop = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin1_1)%alt_top_from_geoid
+               rangeGateBot = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin1_1)%alt_bottom_from_geoid
        
                ! Incidence angle (in degrees) needed for bin size
-               incAngle = WorkingData%RayleighMeas(m)%RangeGate(bin1_1)%IncAngle
+               incAngle = WorkingData%Meas_Level_Data(m)%&
+                             RayleighMeas%RangeGate(bin1_1)%IncAngle
                if (incAngle .eq. 0._r8_) then
                   !print*,'Assuming incidence angle of 37.56 degrees'
                   incAngle = 37.56_r8_
@@ -3504,18 +3339,24 @@ contains
                                   / log(tau_aerosol_rangegate(bin1_1)) ) &
                                   * (rangegate_size/rangegate_size1)
 
-               layer_top = WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_start &
-                         + fraction_quotient &
-                         * (WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_end &
-                         - WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_start)
+               layer_top = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid &
+                    + fraction_quotient &
+                    * (WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin1)%alt_top_from_geoid  &
+                    - WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid)
 
                ! ===  Range of bin before bin2
                bin2_1 = bin2-1
-               rangeGateTop = WorkingData%RayleighMeas(m)%RangeGate(bin2_1)%alt_end
-               rangeGateBot = WorkingData%RayleighMeas(m)%RangeGate(bin2_1)%alt_start
+               rangeGateTop = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin2_1)%alt_top_from_geoid 
+               rangeGateBot = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin2_1)%alt_bottom_from_geoid 
        
                ! Incidence angle (in degrees) needed for bin size
-               incAngle = WorkingData%RayleighMeas(m)%RangeGate(bin2_1)%IncAngle
+               incAngle = WorkingData%Meas_Level_Data(m)%&
+                             RayleighMeas%RangeGate(bin2_1)%IncAngle
                if (incAngle .eq. 0._r8_) then
                   !print*,'Assuming incidence angle of 37.56 degrees'
                   incAngle = 37.56_r8_
@@ -3529,10 +3370,13 @@ contains
                                   / log(tau_aerosol_rangegate(bin2_1)) ) &
                                   * (rangegate_size/rangegate_size2)
 
-               layer_bottom = WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_end &
-                            - fraction_quotient &
-                            * (WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_end &
-                            - WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_start)
+               layer_bottom = WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin2)%alt_top_from_geoid  &
+                    - fraction_quotient &
+                    * (WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin2)%alt_top_from_geoid  &
+                    - WorkingData%Meas_Level_Data(m)%&
+                    RayleighMeas%RangeGate(bin2)%alt_bottom_from_geoid )
             
             END IF ! nuo_bins
             Layer_Loc(bin1,1) = layer_top
@@ -3717,14 +3561,17 @@ contains
     
        ! ====  3.1 Length of laser beam through atmosphere
     
-       incAngle = WorkingData%RayleighMeas(m)%RangeGate(r)%IncAngle
+       incAngle = WorkingData%Meas_Level_Data(m)%&
+                      RayleighMeas%RangeGate(r)%IncAngle
        IF ( missing_real(incAngle)) goto 500
 
        incAngle = incAngle*pi/180._r8_
        cos_incidence_angle = cos(incAngle)
     
-       rangeGateTop = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end
-       rangeGateBot = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start
+       rangeGateTop = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%alt_top_from_geoid 
+       rangeGateBot = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%alt_bottom_from_geoid 
 
        IF ( (missing_real(rangeGateTop)) .OR. & 
             (missing_real(rangeGateBot)) ) goto 500
@@ -3734,8 +3581,8 @@ contains
 
        ! ====  3.2 Atmosphere pressure and temperature
        
-       Press = WorkingData%RayleighMeas(m)%RangeGate(r)%P
-       Temp  = WorkingData%RayleighMeas(m)%RangeGate(r)%T    
+       Press = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%P
+       Temp  = WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%T    
        IF (.not. missing_real(Press)) THEN
           ! Convert pressure from Pa -> hPa
           PresshPa=Press/100._r8_
@@ -3824,14 +3671,17 @@ contains
     
        ! ====  3.1 Length of laser beam through atmosphere
     
-       incAngle = WorkingData%RayleighMeas(m)%RangeGate(r)%IncAngle
+       incAngle = WorkingData%Meas_Level_Data(m)%&
+                        RayleighMeas%RangeGate(r)%IncAngle
        IF ( missing_real(incAngle)) goto 500
 
        incAngle = incAngle*pi/180._r8_
        cos_incidence_angle = cos(incAngle)
     
-       rangeGateTop = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end
-       rangeGateBot = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start
+       rangeGateTop = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%alt_top_from_geoid 
+       rangeGateBot = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%alt_bottom_from_geoid 
 
        IF ( (missing_real(rangeGateTop)) .OR. & 
             (missing_real(rangeGateBot)) ) goto 500
@@ -3841,8 +3691,10 @@ contains
 
        ! ====  3.2 Atmosphere pressure and temperature
        
-       Press = WorkingData%RayleighMeas(m)%RangeGate(r)%P
-       Temp  = WorkingData%RayleighMeas(m)%RangeGate(r)%T    
+       Press = WorkingData%Meas_Level_Data(m)%&
+                   RayleighMeas%RangeGate(r)%P
+       Temp  = WorkingData%Meas_Level_Data(m)%&
+                   RayleighMeas%RangeGate(r)%T    
        IF (.not. missing_real(Press)) THEN
           ! Convert pressure from Pa -> hPa
           PresshPa=Press/100._r8_
@@ -3872,12 +3724,14 @@ contains
        ! ====  4. Fabry-Perot measured signal (sum of channels A and B from L1B)
     
        FP_obs_signal_level = &
-             WorkingData%RayleighMeas(m)%RangeGate(r)%obs_signal_level
+             WorkingData%Meas_Level_Data(m)%&
+                 RayleighMeas%RangeGate(r)%obs_signal_level
        IF (missing_real(FP_obs_signal_level)) goto 500
 
        ! ====  5. Determine the calibration factor
        
-       satRange = WorkingData%RayleighMeas(m)%RangeGate(r)%satRange
+       satRange = WorkingData%Meas_Level_Data(m)%&
+                      RayleighMeas%RangeGate(r)%satRange
        call LUT_RBC_Intpol(Temp,PresshPa,0._r8_,RayCal,error_flag)
        calib_bin = calibration_and_solid_angle * RayCal & 
                    * rangegate_size/satRange**2
@@ -3970,8 +3824,10 @@ contains
                          / RangeSize(bin1)
     
        ! layer location
-       layer_top    = WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_end   
-       layer_bottom = WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_start
+       layer_top    = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(bin1)%alt_top_from_geoid  
+       layer_bottom = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid 
        
        Layer_Loc(bin1,1) = layer_top
        Layer_Loc(bin1,2) = layer_bottom
@@ -4315,8 +4171,10 @@ contains
                             / RangeSize(r)
 
              tau_estimate = tau_estimate * tau_particle_rangegate(r)
-             Layer_Loc(r,1) = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end
-             Layer_Loc(r,2) = WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start
+             Layer_Loc(r,1) = WorkingData%Meas_Level_Data(m)%&
+                              RayleighMeas%RangeGate(r)%alt_top_from_geoid 
+             Layer_Loc(r,2) = WorkingData%Meas_Level_Data(m)%&
+                              RayleighMeas%RangeGate(r)%alt_bottom_from_geoid 
           END DO MidLayerloop4
        END IF
        tau_estimate = tau_estimate * tau_particle_rangegate(bin1) &
@@ -4334,14 +4192,20 @@ contains
     
        ! DOES NOT WORK FOR 2 bin layer, see below
     
-       layer_top = WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_start &
-                 + f1_opt * (WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_end &
-                          -  WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_start)
+       layer_top = WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid  &
+            + f1_opt * (WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(bin1)%alt_top_from_geoid  &
+            -  WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid )
    
-       layer_bottom = WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_end &
-                    - f2_opt * (WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_end &
-                             -  WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_start)
-
+       layer_bottom = WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(bin2)%alt_top_from_geoid  &
+            - f2_opt * (WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(bin2)%alt_top_from_geoid  &
+            -  WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(bin2)%alt_bottom_from_geoid )
+       
     ! ===  2 bin layer
     
 !    f_opt -> f_hat
@@ -4362,18 +4226,20 @@ contains
 !       f_bin1 = 1._r8_
 !       f_bin2 = f_bin1/f_opt      
 !    END IF
-!    layer_top = WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_start &
-!              + f_bin1 * (WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_end &
-!                       -  WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_start)
+!    layer_top = WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_bottom_from_geoid  &
+!              + f_bin1 * (WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_top_from_geoid  &
+!                       -  WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_bottom_from_geoid )
 !   
-!    layer_bottom = WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_end &
-!                 - f_bin2 * (WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_end &
-!                          -  WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_start)    
+!    layer_bottom = WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_top_from_geoid  &
+!                 - f_bin2 * (WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_top_from_geoid  &
+!                          -  WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_bottom_from_geoid )    
     
 
        Layer_Loc(bin1,1) = layer_top
-       Layer_Loc(bin1,2) = WorkingData%RayleighMeas(m)%RangeGate(bin1)%alt_start
-       Layer_Loc(bin2,1) = WorkingData%RayleighMeas(m)%RangeGate(bin2)%alt_end
+       Layer_Loc(bin1,2) = WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(bin1)%alt_bottom_from_geoid 
+       Layer_Loc(bin2,1) = WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(bin2)%alt_top_from_geoid 
        Layer_Loc(bin2,2) = layer_bottom
        print*,'layer_top,layer_bottom ',layer_top,layer_bottom
     
@@ -4385,13 +4251,13 @@ contains
   
   end subroutine OptProp_FP_Only
     !  #]
-  subroutine Copy_Extinction_Rayl_to_Mie(WorkingData)
+  subroutine Copy_Extinction_Rayl_to_Mie(WorkingData, m)
     !  #[
-
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    integer, intent(in) :: m ! input
 
     ! local variables
-    integer     :: nr_of_measurements, m,r
+    integer     :: r
     integer     :: rrb1, rrb2
 !    real(r8_)   :: eps
     real(r8_)   :: rayleigh_part_above_mie
@@ -4420,209 +4286,183 @@ contains
     ! allow an inaccuracy in comparing the rangegate sizes of 1 m/s
 !    eps = 1._r8_
 
-    nr_of_measurements = WorkingData%nr_of_measurements
-    measloop: DO m=1, nr_of_measurements
-       Rangegateloop: DO r=1, WorkingData%MieMeas(m)%nr_of_range_gates
-          !  #[ copy the extinction from Rayleigh to Mie rangebins
+    Rangegateloop: DO r=1, N_range_gates
+       !  #[ copy the extinction from Rayleigh to Mie rangebins
+       
+       ! point to this RangeGate for shorter notation
+       WD_MieRangeGate => WorkingData%Meas_Level_Data(m)%MieMeas%RangeGate(r)
+       
+       rrb1 = WD_MieRangeGate%first_rayleigh_rangebin
+       rrb2 = WD_MieRangeGate%last_rayleigh_rangebin
+       
+       !print *,"testjos, r_mie, rrb1, rrb2 = ",r,rrb1,rrb2
+       
+       OnlyMie: IF ( (rrb1 .eq. -1) .or. (rrb2 .eq. -1) ) THEN
+          ! we don't have a Rayleigh rangebin corresponding to this 
+          ! Mie rangebin. Nothing to do, just keep the value missing
+          cycle Rangegateloop
+       ELSE
+          
+          mie_alt_top      = WorkingData%Meas_Level_Data(m)%&
+               MieMeas%RangeGate(r)%alt_top_from_geoid 
+          mie_alt_bottom   = WorkingData%Meas_Level_Data(m)%&
+               MieMeas%RangeGate(r)%alt_bottom_from_geoid 
+          
+          rayleigh_alt_top    = WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(rrb1)%alt_top_from_geoid 
+          rayleigh_alt_bottom = WorkingData%Meas_Level_Data(m)%&
+               RayleighMeas%RangeGate(rrb2)%alt_bottom_from_geoid 
 
-          ! point to this RangeGate for shorter notation
-          WD_MieRangeGate => WorkingData%MieMeas(m)%RangeGate(r)
- 
-          rrb1 = WD_MieRangeGate%first_rayleigh_rangebin
-          rrb2 = WD_MieRangeGate%last_rayleigh_rangebin
+          ! determine rayleigh part above this mie bin:
+          if (rayleigh_alt_top .gt. mie_alt_top) then
+             rayleigh_part_above_mie = rayleigh_alt_top - mie_alt_top
+          else
+             rayleigh_part_above_mie = 0._r8_
+          end if
+          
+          ! determine rayleigh part below this mie bin
+          if (rayleigh_alt_bottom .lt. mie_alt_bottom) then
+             rayleigh_part_below_mie = mie_alt_bottom - rayleigh_alt_bottom
+          else
+             rayleigh_part_below_mie = 0._r8_
+          end if
+          
+          ! determine mie part above this rayleigh bin:
+          if (mie_alt_top .gt. rayleigh_alt_top) then
+             mie_part_above_rayleigh = mie_alt_top - rayleigh_alt_top
+          else
+             mie_part_above_rayleigh = 0._r8_
+          end if
+          
+          ! determine mie part below this rayleigh bin
+          if (mie_alt_bottom .lt. rayleigh_alt_bottom) then
+             mie_part_below_rayleigh = rayleigh_alt_bottom - mie_alt_bottom
+          else
+             mie_part_below_rayleigh = 0._r8_
+          end if
 
-          !print *,"testjos, r_mie, rrb1, rrb2 = ",r,rrb1,rrb2
+          ! determine overlapping part
+          !size_rayleigh_bins = rayleigh_alt_top-rayleigh_alt_bottom
+          size_mie_bin       = mie_alt_top     -mie_alt_bottom
 
-          OnlyMie: IF ( (rrb1 .eq. -1) .or. (rrb2 .eq. -1) ) THEN
-             ! we don't have a Rayleigh rangebin corresponding to this 
-             ! Mie rangebin. Nothing to do, just keep the value missing
-             cycle Rangegateloop
-          ELSE
+          ! determine transmission to top of mie bin
+          sigma_rayl = WorkingData%Meas_Level_Data(m)%&
+                              RayleighMeas%RangeGate(rrb1)%extinction
 
-             mie_alt_top      = WorkingData%MieMeas(m)%RangeGate(r)%alt_end
-             mie_alt_bottom   = WorkingData%MieMeas(m)%RangeGate(r)%alt_start
-
-             !print *,"testjos: mie bottom, top = ",mie_alt_bottom,mie_alt_top
-
-             rayleigh_alt_top    = WorkingData%RayleighMeas(m)%RangeGate(rrb1)%alt_end
-             rayleigh_alt_bottom = WorkingData%RayleighMeas(m)%RangeGate(rrb2)%alt_start
-
-             !print *,"testjos: rayleigh bottom, top = ",&
-             !     rayleigh_alt_bottom,rayleigh_alt_top
-
-             ! determine rayleigh part above this mie bin:
-             if (rayleigh_alt_top .gt. mie_alt_top) then
-                rayleigh_part_above_mie = rayleigh_alt_top - mie_alt_top
-             else
-                rayleigh_part_above_mie = 0._r8_
-             end if
-
-             ! determine rayleigh part below this mie bin
-             if (rayleigh_alt_bottom .lt. mie_alt_bottom) then
-                rayleigh_part_below_mie = mie_alt_bottom - rayleigh_alt_bottom
-             else
-                rayleigh_part_below_mie = 0._r8_
-             end if
-
-             ! determine mie part above this rayleigh bin:
-             if (mie_alt_top .gt. rayleigh_alt_top) then
-                mie_part_above_rayleigh = mie_alt_top - rayleigh_alt_top
-             else
-                mie_part_above_rayleigh = 0._r8_
-             end if
-
-             ! determine mie part below this rayleigh bin
-             if (mie_alt_bottom .lt. rayleigh_alt_bottom) then
-                mie_part_below_rayleigh = rayleigh_alt_bottom - mie_alt_bottom
-             else
-                mie_part_below_rayleigh = 0._r8_
-             end if
-
-             ! determine overlapping part
-             !size_rayleigh_bins = rayleigh_alt_top-rayleigh_alt_bottom
-             size_mie_bin       = mie_alt_top     -mie_alt_bottom
-             !overlap = size_rayleigh_bins - rayleigh_part_above_mie - &
-             !                               rayleigh_part_below_mie
-
-             !print *,"testjos: rayleigh_part_above_mie  = ",&
-             !                  rayleigh_part_above_mie
-             !print *,"testjos: rayleigh_part_below_mie  = ",&
-             !                  rayleigh_part_below_mie
-             !print *,"testjos: mie_part_above_rayleigh  = ",&
-             !                  mie_part_above_rayleigh
-             !print *,"testjos: mie_part_below_rayleigh   = ",&
-             !                  mie_part_below_rayleigh
-
-             !print *,"testjos: overlap            = ",overlap
-             !print *,"testjos: size_rayleigh_bins = ",size_rayleigh_bins
-
-             ! determine transmission to top of mie bin
-             sigma_rayl = WorkingData%RayleighMeas(m)%RangeGate(rrb1)%extinction
-             tau_above_rayleigh = &
-                  WorkingData%RayleighMeas(m)%RangeGate(rrb1)%attenuation_above
-
-             ! remember that the upper rangebin has missing sigma
-             ! if you use this bin for calibration! so checking for
-             ! missing is always a good idea
-             IF (       .not. missing_real(sigma_rayl)        &
-                  .and. .not. missing_real(tau_above_rayleigh) ) THEN
-
-                IF (rayleigh_part_above_mie .gt. 0._r8_) THEN
-                   IF (approximated_log) THEN
-                      tau_above_mie = tau_above_rayleigh * &
-                           (1._r8_ - sigma_rayl * rayleigh_part_above_mie/&
-                               cos_incidence_angle)
-                   ELSE
-                      tau_above_mie = tau_above_rayleigh * &
-                           exp(- sigma_rayl * rayleigh_part_above_mie/&
-                               cos_incidence_angle)
-                   END IF
-                ELSE
-                   ! the mie bin extends above the highest rayleigh bin.
-                   ! In this case, just assume the extinction remains constant
-                   ! and equal to the highest value determined in the rayleigh
-                   ! channel (what else can you do?)
-                   IF (approximated_log) THEN
-                      tau_above_mie = tau_above_rayleigh / &
-                           (1._r8_ -  sigma_rayl * mie_part_above_rayleigh/&
-                               cos_incidence_angle)
-                   ELSE
-                      tau_above_mie = tau_above_rayleigh / &
-                           exp(- sigma_rayl * mie_part_above_rayleigh/&
-                               cos_incidence_angle)
-                   END IF
-                END IF
-             ELSE
-                tau_above_mie = missing_indicator_real
-             END IF
- 
-             !print *,"testjos: sigma_rayl(rrb1)         = ",sigma_rayl
-             !print *,"testjos: tau_above_rayleigh(rrb1) = ",tau_above_rayleigh
-             !print *,"testjos: tau_above_mie            = ",tau_above_mie
-
-             ! take transmission in this mie bin into account
-             sigma_rayl = WorkingData%RayleighMeas(m)%RangeGate(rrb2)%extinction
-
-             ! note that we are looking relative to the lower rayleigh
-             ! bin now (only important if the mie bin overlaps with more
-             ! than 1 rayleigh bin, which we would not expect in a
-             ! normal situation)
-             tau_above_rayleigh = &
-                  WorkingData%RayleighMeas(m)%RangeGate(rrb2)%attenuation_above
-             tau_this_rayl_bin       = &
-                  WorkingData%RayleighMeas(m)%RangeGate(rrb2)%attenuation_this_bin
-
-             !print *,"testjos: sigma_rayl(rrb2)         = ",sigma_rayl
-             !print *,"testjos: tau_above_rayleigh(rrb2) = ",tau_above_rayleigh
-             !print *,"testjos: tau_this_rayl_bin(rrb2)  = ",tau_this_rayl_bin
-
-             IF (       .not. missing_real(tau_above_rayleigh) &
-                  .and. .not. missing_real(tau_this_rayl_bin)  ) THEN
-                tau_in_and_above_rayleigh = &
-                     tau_above_rayleigh*tau_this_rayl_bin
-                ! should be identical to
-                ! WorkingData%RayleighMeas(m)%RangeGate(rrb2-1)%attenuation_above
-                ! provided that it exists, so test for this.
-             ELSE
-                tau_in_and_above_rayleigh = missing_indicator_real
-             END IF
-
-             ! correct for transmission between bottom of mie 
-             ! and bottom of rayleigh range bin
-             IF (       .not. missing_real(tau_in_and_above_rayleigh) &
-                  .and. .not. missing_real(sigma_rayl)                 ) THEN
-
-                IF (rayleigh_part_below_mie .ge. 0._r8_) THEN
-                   ! ok, rayleigh reached below the lower part of this Mie bin,
-                   ! so just remove the extinction in the part_below,
-                   ! according to the rayleigh extinction we found,
-                   ! and we are done
-                   IF (approximated_log) THEN
-                      tau_in_and_above_mie = tau_in_and_above_rayleigh/&
-                           (1._r8_ - sigma_rayl * &
-                               rayleigh_part_below_mie/cos_incidence_angle)
-                   ELSE
-                      tau_in_and_above_mie = tau_in_and_above_rayleigh/&
-                           exp(- sigma_rayl * &
-                               rayleigh_part_below_mie/cos_incidence_angle)
-                   END IF
-                ELSE
-                   ! the mie bin extends below the lowest rayleigh bin.
-                   ! In this case, just assume the extinction remains constant
-                   ! and equal to the lowest value determined in the rayleigh
-                   ! channel (what else can you do?)
-                   IF (approximated_log) THEN
-                      tau_in_and_above_mie = tau_in_and_above_rayleigh*&
-                           (1._r8_ - sigma_rayl * &
-                            mie_part_below_rayleigh/cos_incidence_angle)
-                   ELSE
-                      tau_in_and_above_mie = tau_in_and_above_rayleigh*&
-                           exp(- sigma_rayl * &
-                               mie_part_below_rayleigh/cos_incidence_angle)
-                   END IF
-                END IF
-             ELSE
-                tau_in_and_above_mie = missing_indicator_real
-             END IF
-
-             !print *,"testjos: sigma_rayl                = ",sigma_rayl
-             !print *,"testjos: tau_in_and_above_rayleigh = ",&
-             !                  tau_in_and_above_rayleigh
-             !print *,"testjos: tau_in_and_above_mie      = ",&
-             !                  tau_in_and_above_mie
-
+          tau_above_rayleigh = &
+               WorkingData%Meas_Level_Data(m)%&
+                      RayleighMeas%RangeGate(rrb1)%attenuation_above
+          
+          ! remember that the upper rangebin has missing sigma
+          ! if you use this bin for calibration! so checking for
+          ! missing is always a good idea
+          IF (       .not. missing_real(sigma_rayl)        &
+               .and. .not. missing_real(tau_above_rayleigh) ) THEN
              
-             ! store the results
-             IF (       .not. missing_real(tau_in_and_above_mie) &
-                  .and. .not. missing_real(tau_above_mie)        &
-                  .and. .not. (tau_in_and_above_mie .eq. 0._r8_) &
-                  .and. .not. (tau_above_mie        .eq. 0._r8_)  ) THEN
-                
+             IF (rayleigh_part_above_mie .gt. 0._r8_) THEN
                 IF (approximated_log) THEN
+                   tau_above_mie = tau_above_rayleigh * &
+                        (1._r8_ - sigma_rayl * rayleigh_part_above_mie/&
+                        cos_incidence_angle)
+                ELSE
+                   tau_above_mie = tau_above_rayleigh * &
+                        exp(- sigma_rayl * rayleigh_part_above_mie/&
+                            cos_incidence_angle)
+                END IF
+             ELSE
+                ! the mie bin extends above the highest rayleigh bin.
+                ! In this case, just assume the extinction remains constant
+                ! and equal to the highest value determined in the rayleigh
+                ! channel (what else can you do?)
+                IF (approximated_log) THEN
+                   tau_above_mie = tau_above_rayleigh / &
+                        (1._r8_ -  sigma_rayl * mie_part_above_rayleigh/&
+                        cos_incidence_angle)
+                ELSE
+                   tau_above_mie = tau_above_rayleigh / &
+                        exp(- sigma_rayl * mie_part_above_rayleigh/&
+                        cos_incidence_angle)
+                END IF
+             END IF
+          ELSE
+             tau_above_mie = missing_indicator_real
+          END IF
+          
+          ! take transmission in this mie bin into account
+          sigma_rayl = WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(rrb2)%extinction
+          
+          ! note that we are looking relative to the lower rayleigh
+          ! bin now (only important if the mie bin overlaps with more
+          ! than 1 rayleigh bin, which we would not expect in a
+          ! normal situation)
+          tau_above_rayleigh = &
+               WorkingData%Meas_Level_Data(m)%&
+                      RayleighMeas%RangeGate(rrb2)%attenuation_above
+          tau_this_rayl_bin       = &
+               WorkingData%Meas_Level_Data(m)%&
+                      RayleighMeas%RangeGate(rrb2)%attenuation_this_bin
+          
+          IF (       .not. missing_real(tau_above_rayleigh) &
+               .and. .not. missing_real(tau_this_rayl_bin)  ) THEN
+             tau_in_and_above_rayleigh = &
+                  tau_above_rayleigh*tau_this_rayl_bin
+             ! should be identical to
+             ! WorkingData%RayleighMeas(m)%RangeGate(rrb2-1)%attenuation_above
+             ! provided that it exists, so test for this.
+          ELSE
+             tau_in_and_above_rayleigh = missing_indicator_real
+          END IF
+          
+          ! correct for transmission between bottom of mie 
+          ! and bottom of rayleigh range bin
+          IF (       .not. missing_real(tau_in_and_above_rayleigh) &
+               .and. .not. missing_real(sigma_rayl)                 ) THEN
+             
+             IF (rayleigh_part_below_mie .ge. 0._r8_) THEN
+                ! ok, rayleigh reached below the lower part of this Mie bin,
+                ! so just remove the extinction in the part_below,
+                ! according to the rayleigh extinction we found,
+                ! and we are done
+                IF (approximated_log) THEN
+                   tau_in_and_above_mie = tau_in_and_above_rayleigh/&
+                        (1._r8_ - sigma_rayl * &
+                        rayleigh_part_below_mie/cos_incidence_angle)
+                ELSE
+                   tau_in_and_above_mie = tau_in_and_above_rayleigh/&
+                        exp(- sigma_rayl * &
+                            rayleigh_part_below_mie/cos_incidence_angle)
+                END IF
+             ELSE
+                ! the mie bin extends below the lowest rayleigh bin.
+                ! In this case, just assume the extinction remains constant
+                ! and equal to the lowest value determined in the rayleigh
+                ! channel (what else can you do?)
+                IF (approximated_log) THEN
+                   tau_in_and_above_mie = tau_in_and_above_rayleigh*&
+                        (1._r8_ - sigma_rayl * &
+                        mie_part_below_rayleigh/cos_incidence_angle)
+                ELSE
+                   tau_in_and_above_mie = tau_in_and_above_rayleigh*&
+                        exp(- sigma_rayl * &
+                            mie_part_below_rayleigh/cos_incidence_angle)
+                END IF
+             END IF
+          ELSE
+             tau_in_and_above_mie = missing_indicator_real
+          END IF
+          
+          ! store the results
+          IF (       .not. missing_real(tau_in_and_above_mie) &
+               .and. .not. missing_real(tau_above_mie)        &
+               .and. .not. (tau_in_and_above_mie .eq. 0._r8_) &
+               .and. .not. (tau_above_mie        .eq. 0._r8_)  ) THEN
+             
+             IF (approximated_log) THEN
  
 ! this would be the correct approximation but gives different
 ! results due to rounding differences, than just copying
-! sigma from rayleigh to mie, therefore it is disables for now.
+! sigma from rayleigh to mie, therefore it is disabled for now.
 !                   tau_this_mie_bin = tau_this_rayl_bin
 !                   if (rayleigh_part_above_mie .gt. 0._r8_) then
 !                      tau_this_mie_bin = tau_this_mie_bin/&
@@ -4640,52 +4480,43 @@ contains
 
 ! this gives the old results (and is wrong if the rangebin boundaries
 ! do not nicely match):
-                   sigma_mie = sigma_rayl
-                ELSE
-                   tau_this_mie_bin = tau_in_and_above_mie/tau_above_mie
-                   sigma_mie = - log(tau_this_mie_bin)/&
-                                 (size_mie_bin/cos_incidence_angle)
-                END IF
+                sigma_mie = sigma_rayl
              ELSE
-                tau_this_mie_bin = missing_indicator_real
-                sigma_mie        = missing_indicator_real
+                tau_this_mie_bin = tau_in_and_above_mie/tau_above_mie
+                sigma_mie = - log(tau_this_mie_bin)/&
+                            (size_mie_bin/cos_incidence_angle)
              END IF
-
-             WD_MieRangeGate%attenuation_above    = tau_above_mie
-             WD_MieRangeGate%attenuation_this_bin = tau_this_mie_bin
-             WD_MieRangeGate%extinction           = sigma_mie
-                  
-             !print *,"testjos: tau_above_mie    = ",tau_above_mie
-             !print *,"testjos: tau_this_mie_bin = ",tau_this_mie_bin
-             !print *,"testjos: sigma_mie        = ",sigma_mie
-
-          END IF OnlyMie
+          ELSE
+             tau_this_mie_bin = missing_indicator_real
+             sigma_mie        = missing_indicator_real
+          END IF
+          
+          WD_MieRangeGate%attenuation_above    = tau_above_mie
+          WD_MieRangeGate%attenuation_this_bin = tau_this_mie_bin
+          WD_MieRangeGate%extinction           = sigma_mie
+          
+       END IF OnlyMie
        !  #]
-       END DO Rangegateloop
-
-    END DO measloop
-
+    END DO Rangegateloop
+    
   end subroutine Copy_Extinction_Rayl_to_Mie
-
     !  #]
   !------------------------------------------
   ! this is a copy of the old extinction routine, 
   ! and is only kept here to prevent breaking tests.
   ! Once we all are happy with the above new implementation it can be deleted.
   ! (this copy was taken from version 1.8 from the KNMI cvs system)
-  subroutine Calc_Extinction_Old(WorkingData, error_flag, &
-                                 use_lite_test_data, calibr_on_upper_bin)
+  subroutine Calc_Extinction_Old(WorkingData, m, error_flag, &
+                                 calibr_on_upper_bin)
     !  #[
 
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
-    integer,               intent(out)   :: error_flag ! output
-    logical,optional,      intent(in)    :: use_lite_test_data  ! input
-    logical,optional,      intent(in)    :: calibr_on_upper_bin ! input
+    integer,               intent(in)    :: m           ! input
+    integer,               intent(out)   :: error_flag  ! output
+    logical,               intent(in)    :: calibr_on_upper_bin ! opt. input
 
     ! local variables
-    logical   :: do_use_lite_test_data
-    logical   :: do_calibr_on_upper_bin
-    integer   :: nr_of_measurements, m,r
+    integer   :: r
     real(r8_) :: Rayleigh_exp_signal_level ! expected value
     real(r8_) :: Rayleigh_obs_signal_level ! observed value
     real(r8_) :: signal_fraction ! correction for spectrometer
@@ -4706,226 +4537,204 @@ contains
 
     !print *,"testjos: starting Calc_Extinction_Old():"
 
-    do_use_lite_test_data = .false.
-    IF (present(use_lite_test_data)) &
-         do_use_lite_test_data = use_lite_test_data
-    do_calibr_on_upper_bin = .false.
-    IF (present(calibr_on_upper_bin)) &
-         do_calibr_on_upper_bin = calibr_on_upper_bin
-
-    IF (.not. do_calibr_on_upper_bin) THEN
-       ! extra check, added 20060623 JK
-       IF (.not. do_use_lite_test_data) THEN
-          print *,"ERROR: the old extinction calculation contains no calibration"
-          print *,"so should only be used on Lite test data. However, it seems you"
-          print *,"are trying to use it on proper aeolus data!!!"
-          print *,"this is probably due to a programming error in the test suite..."
-          error_flag = error_programming
-          return
-       END IF
-    END IF
-
     ! Temporary placeholder
     ! (to be copied from the L1B Geoloc_ADS)
     cos_incidence_angle = 0.819152_r8_ ! cos(35 degrees)
 
     ! for real ADM-Aeolus data only about 25% of all photons can be
     ! detected in the channels A and B (after proper calibration)
-    ! but for Lite testdata this should be 100%.
-    ! Therefore we have the following switch:
-    IF (do_use_lite_test_data) THEN
-       signal_fraction = 1.0_r8_
-    ELSE
-       signal_fraction = 0.26_r8_
-    END IF
+    signal_fraction = 0.26_r8_
           
-    nr_of_measurements = WorkingData%nr_of_measurements
-    measloop: DO m=1, nr_of_measurements
-       Rangegateloop1: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
-          ! use the parametrised mol_backscatter for now 
-          ! this is to be replaced by a call to a function that calculates 
-          ! it from the given p and T at this altitude
-
-          !  #[ calculate the extinction for the Rayleigh rangebins
-          alt_mid = &
-               (WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start + &
-                WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end   )*0.5_r8_
-
-          ! the two_digits_only workaround trick is needed to remain 
-          ! compatible with the previous code in which this number was 
-          ! read from the lite ascii datafile with a precision of just 
-          ! 2 digits after the period
+    Rangegateloop1: DO r=1, N_range_gates
+       ! use the parametrised mol_backscatter for now 
+       ! this is to be replaced by a call to a function that calculates 
+       ! it from the given p and T at this altitude
+       
+       !  #[ calculate the extinction for the Rayleigh rangebins
+       alt_mid = &
+            (WorkingData%Meas_Level_Data(m)%&
+                 RayleighMeas%RangeGate(r)%alt_bottom_from_geoid  + &
+            WorkingData%Meas_Level_Data(m)%&
+                 RayleighMeas%RangeGate(r)%alt_top_from_geoid       )*0.5_r8_
+       
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%calc_mol_backscatter = &
+            get_ref_mol_scat(alt_mid)
+       
+       ! To get the expected Rayleigh signal from the local mol_backscatter:
+       ! =>multiply with rangebinsize
+       ! correct for fraction of spectrum detected by the spectrometer:
+       ! ==>signal_fraction
+       ! =>calibrate the instrument by assuming the
+       !   observed and expected signals in the upper rangebin
+       !   shoud be identical
+       ! =>multiply with solid angle of the instrument 
+       !   (I assume this is part of the calibration constant)
+       
+       ! this happens if a rangebin contains no data
+       ! (only for the 23 layer testfile for now)
+       IF (missing_real(WorkingData%Meas_Level_Data(m)%&
+                            RayleighMeas%RangeGate(r)%alt_top_from_geoid )) &
+            cycle Rangegateloop1
+       
+       rangegate_size = &
+            (WorkingData%Meas_Level_Data(m)%&
+                RayleighMeas%RangeGate(r)%alt_top_from_geoid  - &
+            WorkingData%Meas_Level_Data(m)%&
+                RayleighMeas%RangeGate(r)%alt_bottom_from_geoid )/&
+            cos_incidence_angle
+       
+       !  calculate the expected signal level
+       Rayleigh_exp_signal_level  = &
+            rangegate_size*&
+            WorkingData%Meas_Level_Data(m)%&
+                  RayleighMeas%RangeGate(r)%calc_mol_backscatter*&
+            signal_fraction
+       
+       Rayleigh_obs_signal_level = &
+            WorkingData%Meas_Level_Data(m)%&
+                RayleighMeas%RangeGate(r)%obs_signal_level
+       
+       IF (.not. missing_real(Rayleigh_obs_signal_level)) THEN
           
-          WorkingData%RayleighMeas(m)%RangeGate(r)%calc_mol_backscatter = &
-               get_ref_mol_scat(alt_mid,two_digits_only=use_lite_test_data)
-
-          ! To get the expected Rayleigh signal from the local mol_backscatter:
-          ! =>multiply with rangebinsize
-          ! correct for fraction of spectrum detected by the spectrometer:
-          ! ==>signal_fraction
-          ! =>calibrate the instrument by assuming the
-          !   observed and expected signals in the upper rangebin
-          !   shoud be identical
-          ! =>multiply with solid angle of the instrument 
-          !   (I assume this is part of the calibration constant)
-
-          ! this happens if a rangebin contains no data
-          ! (only for the 23 layer testfile for now)
-          IF (missing_real(WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end)) &
-               cycle Rangegateloop1
-
-          rangegate_size = &
-               (WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end - &
-                WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start)/&
-                           cos_incidence_angle
-
-          !  calculate the expected signal level
-          Rayleigh_exp_signal_level  = &
-               rangegate_size*&
-               WorkingData%RayleighMeas(m)%RangeGate(r)%calc_mol_backscatter*&
-               signal_fraction
-
-          Rayleigh_obs_signal_level = &
-               WorkingData%RayleighMeas(m)%RangeGate(r)%obs_signal_level
-
-          ! for lite data apply the rangebin size (this was not yet done
-          ! in the datafile)
-          IF (do_use_lite_test_data) &
-               Rayleigh_obs_signal_level = &
-               rangegate_size*Rayleigh_obs_signal_level 
-
-          IF (.not. missing_real(Rayleigh_obs_signal_level)) THEN
-
-             ! now we have the exp_signal_level s_exp that should reach 
-             ! the instrument if there were no extinction, and we
-             ! have the measured signal level s_meas.
-             ! so using the following:
-             !   s_meas = tau_above^2 * tau_this_rangegate * s_exp
-             ! we can calculate the attenuation in this rangegate: 
-             ! tau_this_rangegate. For this we have to assume
-             ! a value for the upper rangebin. (assume no attenuation
-             ! for now above the upper rangebin. The error will be small
-             ! and constant for all rangebins).
-             ! tau_this_rangegate = (s_meas/s_exp) * (1/tau_above^2)
-             ! Then devide 1 - the found attenuation of the rangegate with
-             ! the rangebin size to get the value of the extinction in [1/m]
-             ! sigma = (1-tau)/dx
-             
-             !  #[ catch div by zero errors
-             ! probably not needed, but you never know ...
-             IF (Rayleigh_exp_signal_level .le. 0._r8_) THEN
-                print *,"error in Calc_Extinction():"
-                print *,"invalid value for Rayleigh_exp_signal_level: ",&
-                     Rayleigh_exp_signal_level
-                error_flag = error_programming
-                return
-             END IF
-             IF (rangegate_size .le. 0._r8_) THEN
-                print *,"error in Calc_Extinction():"
-                print *,"invalid value for rangegate_size: ",rangegate_size
-                error_flag = error_programming
-                return
-             END IF
-             !  #]
-
-             ! set the attenuation above this layer
-             IF (r .eq. 1) THEN
-                attenuation_above = 1.0_r8_
-                IF (do_calibr_on_upper_bin) THEN
-                   calibration_and_solid_angle = &
-                        Rayleigh_obs_signal_level/Rayleigh_exp_signal_level
-                   !print *,"Rayleigh calibration = ",&
-                   !     calibration_and_solid_angle
-                ELSE
-                   ! this should be copied from the instrument calibration
-                   ! but set it to 1 for now
-                   calibration_and_solid_angle = 1.0_r8_
-                   !print *,"JK: calibration placeholder for: ",&
-                   !     "calibration_and_solid_angle"
-                END IF
-             ELSE
-                IF (missing_real(WorkingData%RayleighMeas(m)%&
-                                 RangeGate(r-1)%attenuation_above)) THEN
-                   cycle rangegateloop1
-                ELSE
-                   attenuation_above = &
-                        WorkingData%RayleighMeas(m)%RangeGate(r-1)%attenuation_above*&
-                        WorkingData%RayleighMeas(m)%RangeGate(r-1)%attenuation_this_bin
-                END IF
-             END IF
-             
-             !  #[ catch div by zero errors
-             ! probably not needed, but you never know ...
-             IF (attenuation_above .lt. 0._r8_) THEN
-                print *,"error in Calc_Extinction():"
-                print *,"invalid value for attenuation_above: ",&
-                     attenuation_above
-                error_flag = error_programming
-                return
-             END IF
-             IF (calibration_and_solid_angle .le. 0._r8_) THEN
-                print *,"error in Calc_Extinction():"
-                print *,"invalid value for calibration_and_solid_angle: ",&
-                     calibration_and_solid_angle
-                error_flag = error_programming
-                return
-             END IF
-             !  #]
-
-             ! apply the calibration
-             Rayleigh_obs_signal_level = &
-                  Rayleigh_obs_signal_level/calibration_and_solid_angle
-
-             IF (attenuation_above .gt. 0._r8_) THEN
-                ! see eq. 4 from TN2.3 section 7.2 
-                ! tau_i=(S_obs/S_exp)*(1/tau_above**2)
-                tau_this_rangegate = &
-                     (Rayleigh_obs_signal_level/Rayleigh_exp_signal_level)/&
-                     (attenuation_above**2)
-             ELSE
-                tau_this_rangegate = missing_indicator_real
-             END IF
-
-             IF (.not. missing_real(tau_this_rangegate)) THEN
-                ! warning: tau_this_rangegate can become 0 if 
-                ! the Rayleigh_obs_signal_level=0 !!!
-                ! warning: tau_this_rangegate can become larger than 1 if 
-                ! the Rayleigh_obs_signal_level>Rayleigh_exp_signal_level
-                ! (which can happen due to noise, inaccurate p,T, etc.)
-
-                ! safety catches
-                IF (tau_this_rangegate .ge. 1._r8_) tau_this_rangegate = 1._r8_
-                IF (tau_this_rangegate .le. 0._r8_) tau_this_rangegate = 0._r8_
-
-                sigma = (1._r8_-tau_this_rangegate)/rangegate_size
-
-                ! store the result for later use
-                WorkingData%RayleighMeas(m)%RangeGate(r)%attenuation_above = &
-                     attenuation_above
-                WorkingData%RayleighMeas(m)%RangeGate(r)%attenuation_this_bin = &
-                     tau_this_rangegate
-
-                ! to be replaced by a threshold on tau_this_rangegate ?
-                IF (Rayleigh_obs_signal_level .lt. &
-                     Rayleigh_signal_level_too_low) THEN
-                   WorkingData%RayleighMeas(m)%RangeGate(r)%extinction = &
-                        missing_indicator_real
-                ELSE
-                   IF (.not.(do_calibr_on_upper_bin .and. (r .eq. 1))) THEN 
-                      WorkingData%RayleighMeas(m)%RangeGate(r)%extinction = sigma
-                   ELSE
-                      ! the upper rangebin was used for calibration, 
-                      ! so no usefull extinction can be derived from it
-                      WorkingData%RayleighMeas(m)%RangeGate(r)%extinction = &
-                           missing_indicator_real
-                   END IF
-                END IF
-
-             END IF ! missing_real(tau_this_rangegate)
+          ! now we have the exp_signal_level s_exp that should reach 
+          ! the instrument if there were no extinction, and we
+          ! have the measured signal level s_meas.
+          ! so using the following:
+          !   s_meas = tau_above^2 * tau_this_rangegate * s_exp
+          ! we can calculate the attenuation in this rangegate: 
+          ! tau_this_rangegate. For this we have to assume
+          ! a value for the upper rangebin. (assume no attenuation
+          ! for now above the upper rangebin. The error will be small
+          ! and constant for all rangebins).
+          ! tau_this_rangegate = (s_meas/s_exp) * (1/tau_above^2)
+          ! Then devide 1 - the found attenuation of the rangegate with
+          ! the rangebin size to get the value of the extinction in [1/m]
+          ! sigma = (1-tau)/dx
+          
+          !  #[ catch div by zero errors
+          ! probably not needed, but you never know ...
+          IF (Rayleigh_exp_signal_level .le. 0._r8_) THEN
+             print *,"error in Calc_Extinction():"
+             print *,"invalid value for Rayleigh_exp_signal_level: ",&
+                  Rayleigh_exp_signal_level
+             error_flag = error_programming
+             return
+          END IF
+          IF (rangegate_size .le. 0._r8_) THEN
+             print *,"error in Calc_Extinction():"
+             print *,"invalid value for rangegate_size: ",rangegate_size
+             error_flag = error_programming
+             return
           END IF
           !  #]
-       END DO Rangegateloop1
-    END DO measloop
+          
+          ! set the attenuation above this layer
+          IF (r .eq. 1) THEN
+             attenuation_above = 1.0_r8_
+             IF (calibr_on_upper_bin) THEN
+                calibration_and_solid_angle = &
+                     Rayleigh_obs_signal_level/Rayleigh_exp_signal_level
+                !print *,"Rayleigh calibration = ",&
+                !     calibration_and_solid_angle
+             ELSE
+                ! this should be copied from the instrument calibration
+                ! but set it to 1 for now
+                calibration_and_solid_angle = 1.0_r8_
+                !print *,"JK: calibration placeholder for: ",&
+                !     "calibration_and_solid_angle"
+             END IF
+          ELSE
+             IF (missing_real(WorkingData%Meas_Level_Data(m)%&
+                  RayleighMeas%RangeGate(r-1)%attenuation_above)) THEN
+                cycle rangegateloop1
+             ELSE
+                attenuation_above = &
+                     WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r-1)%&
+                     attenuation_above*&
+                     WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r-1)%&
+                     attenuation_this_bin
+             END IF
+          END IF
+          
+          !  #[ catch div by zero errors
+          ! probably not needed, but you never know ...
+          IF (attenuation_above .lt. 0._r8_) THEN
+             print *,"error in Calc_Extinction():"
+             print *,"invalid value for attenuation_above: ",&
+                  attenuation_above
+             error_flag = error_programming
+             return
+          END IF
+          IF (calibration_and_solid_angle .le. 0._r8_) THEN
+             print *,"error in Calc_Extinction():"
+             print *,"invalid value for calibration_and_solid_angle: ",&
+                  calibration_and_solid_angle
+             error_flag = error_programming
+             return
+          END IF
+          !  #]
+          
+          ! apply the calibration
+          Rayleigh_obs_signal_level = &
+               Rayleigh_obs_signal_level/calibration_and_solid_angle
+          
+          IF (attenuation_above .gt. 0._r8_) THEN
+             ! see eq. 4 from TN2.3 section 7.2 
+             ! tau_i=(S_obs/S_exp)*(1/tau_above**2)
+             tau_this_rangegate = &
+                  (Rayleigh_obs_signal_level/Rayleigh_exp_signal_level)/&
+                  (attenuation_above**2)
+          ELSE
+             tau_this_rangegate = missing_indicator_real
+          END IF
+          
+          IF (.not. missing_real(tau_this_rangegate)) THEN
+             ! warning: tau_this_rangegate can become 0 if 
+             ! the Rayleigh_obs_signal_level=0 !!!
+             ! warning: tau_this_rangegate can become larger than 1 if 
+             ! the Rayleigh_obs_signal_level>Rayleigh_exp_signal_level
+             ! (which can happen due to noise, inaccurate p,T, etc.)
+             
+             ! safety catches
+             IF (tau_this_rangegate .ge. 1._r8_) tau_this_rangegate = 1._r8_
+             IF (tau_this_rangegate .le. 0._r8_) tau_this_rangegate = 0._r8_
+             
+             sigma = (1._r8_-tau_this_rangegate)/rangegate_size
+             
+             ! store the result for later use
+             WorkingData%Meas_Level_Data(m)%&
+                  RayleighMeas%RangeGate(r)%attenuation_above = &
+                  attenuation_above
+             WorkingData%Meas_Level_Data(m)%&
+                  RayleighMeas%RangeGate(r)%attenuation_this_bin = &
+                  tau_this_rangegate
+             
+             ! to be replaced by a threshold on tau_this_rangegate ?
+             IF (Rayleigh_obs_signal_level .lt. &
+                  Rayleigh_signal_level_too_low) THEN
+                WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%extinction = &
+                     missing_indicator_real
+             ELSE
+                IF (.not.(calibr_on_upper_bin .and. (r .eq. 1))) THEN 
+                   WorkingData%Meas_Level_Data(m)%&
+                        RayleighMeas%RangeGate(r)%extinction = sigma
+                ELSE
+                   ! the upper rangebin was used for calibration, 
+                   ! so no usefull extinction can be derived from it
+                   WorkingData%Meas_Level_Data(m)%&
+                        RayleighMeas%RangeGate(r)%extinction = &
+                        missing_indicator_real
+                END IF
+             END IF
+             
+          END IF ! missing_real(tau_this_rangegate)
+       END IF
+       !  #]
+    END DO Rangegateloop1
 
   end subroutine Calc_Extinction_Old
 
@@ -4936,12 +4745,13 @@ contains
 ! a routine to determine backscatter ratio from Rayleigh only
 ! a routine to determine backscatter ratio from Mie only
 !
-  subroutine Calc_BackscatterRatio(L1B,WorkingData,error_flag,&
-                                   Method,FallbackMethod, &
+  subroutine Calc_BackscatterRatio(WorkingData, &
+                                   meas_nr, error_flag,&
+                                   Method, FallbackMethod, &
                                    Min_Altitude_for_Assuming_Rho_1)
     !  #[ generic routine to get backscatter
-    TYPE(L1B_BRC_DataType),    intent(in):: L1B            ! input
     TYPE(WorkingDataType), intent(inout) :: WorkingData    ! input/output
+    integer,               intent(in)    :: meas_nr        ! input
     integer,               intent(out)   :: error_flag     ! output
     integer(IntAuc),       intent(in)    :: Method         ! input
     integer(IntAuc),       intent(in)    :: FallbackMethod ! 
@@ -4956,17 +4766,20 @@ contains
        return
     case(Scat_Ratio_from_L1B,Scat_Ratio_from_L1B_refined)
        ! get the value from the L1B file
-       call Copy_Mie_BackscRatio_from_L1B(L1B, WorkingData, Method, error_flag)
+       call Copy_Mie_BackscRatio_from_L1B(WorkingData, &
+                     meas_nr, Method, error_flag)
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_from_MieRayl)
        ! calc. the value by comparing Mie and Rayleigh Usefull Signal
-       call Calc_BackscRatio_Comp_US(WorkingData, error_flag)
+       call Calc_BackscRatio_Comp_US(WorkingData, &
+                                     meas_nr, error_flag)
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_from_RaylOnly)
        ! calc. the value by assuming a backscatter to extinction 
        ! ratio for aerosols
        ! For isolated particle layers this assumption is not needed.
-       call Copy_BS_From_Iterative_Method(WorkingData, error_flag)
+       call Copy_BS_From_Iterative_Method(WorkingData, &
+                                          meas_nr, error_flag)
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_One_If_No_Mie)
        print *,"WARNING: this Method for determining BackscatterRatio"
@@ -5009,25 +4822,26 @@ contains
        return
     case(Scat_Ratio_from_L1B,Scat_Ratio_from_L1B_refined)
        ! get the value from the L1B file
-       call Copy_Mie_BackscRatio_from_L1B(L1B,WorkingData, FallbackMethod, &
-                                          error_flag, fallback=.true.)
+       call Copy_Mie_BackscRatio_from_L1B(WorkingData, &
+                 meas_nr, FallbackMethod, &
+                 error_flag, fallback=.true.)
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_from_MieRayl)
        ! calc. the value by comparing Mie and Rayleigh Usefull Signal
        call Calc_BackscRatio_Comp_US(WorkingData, &
-                                     error_flag, fallback=.true.)
+                 meas_nr, error_flag, fallback=.true.)
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_from_RaylOnly)
        ! calc. the value by assuming a backscatter to extinction 
        ! ratio for aerosols
        ! For isolated particle layers this assumption is not needed.
-       call Copy_BS_From_Iterative_Method(WorkingData, error_flag, &
-                                          fallback=.true.)
+       call Copy_BS_From_Iterative_Method(WorkingData, &
+                 meas_nr, error_flag, fallback=.true.)
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_One_If_No_Mie) 
        ! assume 1 if we have no Mie rangebin for this Rayleigh rangebin
        ! This one is only allowed as backup method.
-       call SetScatRatio_to_1_if_no_Mie(WorkingData, &
+       call SetScatRatio_to_1_if_no_Mie(WorkingData, meas_nr, &
                          Min_Altitude_for_Assuming_Rho_1, error_flag)
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_Dont_Use)
@@ -5042,14 +4856,15 @@ contains
 
   end subroutine Calc_BackscatterRatio
     !  #]
-  subroutine Calc_BackscRatio_Comp_US(WorkingData, error_flag, fallback)
+  subroutine Calc_BackscRatio_Comp_US(WorkingData, m, error_flag, fallback)
     !  #[ get backscatter by comparing Mie/Rayl.Usefull Signal
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    integer,               intent(in)    :: m           ! input
     integer,               intent(out)   :: error_flag  ! output
     logical, optional,     intent(in)    :: fallback    ! optional input
 
     ! local variables
-    integer   :: nr_of_measurements, m, r, r_m
+    integer   :: r, r_m
     integer   :: mrb1, mrb2
     real(r8_) :: FP_obs_signal_level
     real(r8_) :: Mie_obs_signal_level
@@ -5063,7 +4878,6 @@ contains
     END IF
 
     error_flag = no_error
-    nr_of_measurements = WorkingData%nr_of_measurements
 
     Cal_Factor_Mie      = 1._r8_
     Cal_Factor_Rayleigh = 1._r8_
@@ -5090,98 +4904,100 @@ contains
     !
     ! also this unit [AU/MHz] is not very clear to me.
 
-    measloop: DO m=1, nr_of_measurements
-       Rangegateloop: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
-          !  #[ calculate the backscatter ratio for the Rayleigh rangebins
-
-          IF (fill_missing_only) THEN
-             IF (missing_real(WorkingData%RayleighMeas(m)%RangeGate(r)%&
-                                               backscatter_ratio)) THEN
-                ! print *,"TESTJOS: fallback used for m=",m," r=",r
-             ELSE
-                cycle Rangegateloop
-             END IF
-          END IF
-
-          ! we have 2 cases here:
-          ! -we have both Mie and Rayleigh data
-          ! -we have Rayleigh but no Mie data
-
-          mrb1 = WorkingData%RayleighMeas(m)%RangeGate(r)%first_mie_rangebin
-          mrb2 = WorkingData%RayleighMeas(m)%RangeGate(r)%last_mie_rangebin
-
-          OnlyRayleigh: IF ( (mrb1 .eq. -1) .or. (mrb2 .eq. -1) ) THEN
-             ! we don't have a Mie rangebin corresponding to this Rayleigh 
-             ! rangebin. This case is not yet implemented,
-             ! (we could maybe use an assumed backscatter-to-extinction ratio?)
+    Rangegateloop: DO r=1, N_range_gates
+       !  #[ calculate the backscatter ratio for the Rayleigh rangebins
+       
+       IF (fill_missing_only) THEN
+          IF (missing_real(WorkingData%Meas_Level_Data(m)%&
+                                  RayleighMeas%RangeGate(r)%&
+                                  selected_scattering_ratio)) THEN
           ELSE
-             matching_rangebins2: IF (mrb1 .eq. mrb2) THEN 
-                ! we have identical rangegates for Mie and Rayleigh
-                Mie_obs_signal_level = &
-                     WorkingData%MieMeas(m)%RangeGate(mrb1)%obs_signal_level
-             ELSE
-                ! we have several Mie rangegates for this Rayleigh Rangegate
-                ! so just add the signals for the (usually 2) Mie rangebins
-                !  #[
-                Mie_obs_signal_level = 0._r8_
-                AddMieBins: DO r_m = mrb1,mrb2
-                   IF (.not. missing_real(WorkingData%MieMeas(m)%&
-                                       RangeGate(r_m)%obs_signal_level)) THEN
-                      Mie_obs_signal_level = Mie_obs_signal_level + &
-                           WorkingData%MieMeas(m)%RangeGate(r_m)%&
-                           obs_signal_level
-                   ELSE
-                      IF (LocalVerbosity .ge. VerbosityReport) THEN
-                         print *,"WARNING in Calc_BackscatterRatio():"
-                         print *,"signal for Mie range bin nr. ",r_m
-                         print *,"seems missing for measurement nr. ",m
-                      END IF
-                      Mie_obs_signal_level = missing_indicator_real
-                      exit AddMieBins
-                   END IF
-                END DO AddMieBins
-                !  #]
-             END IF matching_rangebins2
+             cycle Rangegateloop
+          END IF
+       END IF
 
-             FP_obs_signal_level = &
-                  WorkingData%RayleighMeas(m)%RangeGate(r)%obs_signal_level
-             IF ( .not. missing_real(Mie_obs_signal_level) .and. &
-                  .not. missing_real(FP_obs_signal_level)  ) THEN
-                IF ( FP_obs_signal_level .gt. &
-                     Rayleigh_signal_level_too_low) THEN
-                   ! see eq.10 from TN2.3 section 7.2
-                   ! rho=1+C_rayl*S_mie/(C_mie*S_rayl)
-                   WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio = &
+       ! we have 2 cases here:
+       ! -we have both Mie and Rayleigh data
+       ! -we have Rayleigh but no Mie data
+       
+       mrb1 = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%first_mie_rangebin
+       mrb2 = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%last_mie_rangebin
+       
+       OnlyRayleigh: IF ( (mrb1 .eq. -1) .or. (mrb2 .eq. -1) ) THEN
+          ! we don't have a Mie rangebin corresponding to this Rayleigh 
+          ! rangebin. This case is not yet implemented,
+          ! (we could maybe use an assumed backscatter-to-extinction ratio?)
+       ELSE
+          matching_rangebins2: IF (mrb1 .eq. mrb2) THEN 
+             ! we have identical rangegates for Mie and Rayleigh
+             Mie_obs_signal_level = &
+                  WorkingData%Meas_Level_Data(m)%&
+                              MieMeas%RangeGate(mrb1)%obs_signal_level
+          ELSE
+             ! we have several Mie rangegates for this Rayleigh Rangegate
+             ! so just add the signals for the (usually 2) Mie rangebins
+             !  #[
+             Mie_obs_signal_level = 0._r8_
+             AddMieBins: DO r_m = mrb1,mrb2
+                IF (.not. missing_real(WorkingData%Meas_Level_Data(m)%&
+                                       MieMeas%&
+                                       RangeGate(r_m)%obs_signal_level)) THEN
+                   Mie_obs_signal_level = Mie_obs_signal_level + &
+                        WorkingData%Meas_Level_Data(m)%&
+                                    MieMeas%RangeGate(r_m)%obs_signal_level
+                ELSE
+                   !print *,"WARNING in Calc_BackscatterRatio():"
+                   !print *,"signal for Mie range bin nr. ",r_m
+                   !print *,"seems missing for measurement nr. ",m
+                   Mie_obs_signal_level = missing_indicator_real
+                   exit AddMieBins
+                END IF
+             END DO AddMieBins
+             !  #]
+          END IF matching_rangebins2
+          
+          FP_obs_signal_level = &
+               WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(r)%obs_signal_level
+          IF ( .not. missing_real(Mie_obs_signal_level) .and. &
+               .not. missing_real(FP_obs_signal_level)  ) THEN
+             IF ( FP_obs_signal_level .gt. &
+                  Rayleigh_signal_level_too_low) THEN
+                ! see eq.10 from TN2.3 section 7.2
+                ! rho=1+C_rayl*S_mie/(C_mie*S_rayl)
+                WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%selected_scattering_ratio = &
                         1 + (Cal_Factor_Rayleigh*Mie_obs_signal_level     )/&
                             (Cal_Factor_Mie     *FP_obs_signal_level)
-                   WorkingData%RayleighMeas(m)%RangeGate(r)%rho_ok = .TRUE.
-                   WorkingData%RayleighMeas(m)%RangeGate(r)%&
-                        Applied_ScatRatio_Method = Scat_Ratio_from_MieRayl
-                END IF
+                WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%&
+                     Applied_ScatRatio_Method = Scat_Ratio_from_MieRayl
              END IF
-          END IF OnlyRayleigh
-          !  #]
-       END DO Rangegateloop
-    END DO measloop
+          END IF
+       END IF OnlyRayleigh
+       !  #]
+    END DO Rangegateloop
     
     ! the above method writes its results to the Rayleigh rangebins
     ! so we still need to fill the corresponding Mie rangebins
-    call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, error_flag)
+    call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, m, error_flag)
     if (error_flag .ne. no_error) return
 
   end subroutine Calc_BackscRatio_Comp_US
     !  #]
-  subroutine Copy_Mie_BackscRatio_from_L1B(L1B, WorkingData, method, &
-                                           error_flag, fallback)
+  subroutine Copy_Mie_BackscRatio_from_L1B(WorkingData, &
+                  meas_nr, method, error_flag, fallback)
     !  #[ copy the Mie backscatter from the L1B result
-    TYPE(L1B_BRC_DataType),    intent(in):: L1B         ! input
-    TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
-    integer(IntAuc),       intent(in)    :: method      ! input
-    integer,               intent(out)   :: error_flag  ! output
-    logical, optional,     intent(in)    :: fallback    ! optional input
+    TYPE(WorkingDataType), intent(inout) :: WorkingData   ! input/output
+    integer,               intent(in)    :: meas_nr       ! input
+    integer(IntAuc),       intent(in)    :: method        ! input
+    integer,               intent(out)   :: error_flag    ! output
+    logical, optional,     intent(in)    :: fallback      ! optional input
 
     ! local variables
-    integer :: nr_of_measurements, m, r
+    integer :: r
     logical :: fill_missing_only
 
     fill_missing_only = .false.
@@ -5190,180 +5006,145 @@ contains
     END IF
 
     error_flag = no_error
-    nr_of_measurements = WorkingData%nr_of_measurements
-    measloop: DO m=1, nr_of_measurements
-       Rangegateloop: DO r=1, WorkingData%MieMeas(m)%nr_of_range_gates
-          !  #[ copy backscatter ratio for the Mie rangebins
-
-          IF (fill_missing_only) THEN
-             IF (missing_real(WorkingData%MieMeas(m)%RangeGate(r)%&
-                                             backscatter_ratio)) THEN
-                ! print *,"TESTJOS: fallback used for m=",m," r=",r
-                continue
-             ELSE
-                cycle Rangegateloop
-             END IF
+    Rangegateloop: DO r=1, N_range_gates
+       !  #[ copy backscatter ratio for the Mie rangebins
+       
+       IF (fill_missing_only) THEN
+          IF (missing_real(WorkingData%Meas_Level_Data(meas_nr)%&
+                           MieMeas%RangeGate(r)%selected_scattering_ratio)) THEN
+             continue
+          ELSE
+             cycle Rangegateloop
           END IF
+       END IF
 
-          if (method .eq. Scat_Ratio_from_L1B_refined) then
-             if (.not. missing_real( L1B%PCD_ADS%Measurement_PCD(m)%&
-                       Meas_Alt_Bin_PCD(r)%refined_scattering_ratio)) then
-                WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio = &
-                     L1B%PCD_ADS%Measurement_PCD(m)%&
-                     Meas_Alt_Bin_PCD(r)%refined_scattering_ratio
-                WorkingData%MieMeas(m)%RangeGate(r)%&
-                     Applied_ScatRatio_Method = Scat_Ratio_from_L1B_refined
-                ! assume for now that this rho returned by running the MieCore
-                ! on measurement level data will be allways ok.
-                ! Maybe an inputscreening check should be implemented on this
-                ! rho as well in the screening_l1b_data.F90 file ?
-                !
-                ! Question:
-                ! Should we check L1B%PCD_ADS%Measurement_PCD(m)%&
-                ! Meas_Alt_Bin_PCD(r)%Mie%Core_Char%Error_flag as well
-                ! to see if the MieCore fit was successfull, or can we 
-                ! safely assume the refined_scattering_ratio will be set
-                ! to missing if this is the case?
-                !
-                ! Answer: no check is needed. According to the
-                ! IODD the refined_scattering_ratio field should be set to
-                ! -1 in case of Mie Core failure. This value is automatically
-                ! recognised in the reading routine Read_Meas_Alt_Bin_PCD 
-                ! in l1b_pcd_ads.F90 and converted to missing_indicator_FAdoxy
-                WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = .true.
-             else
-                WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = .false.
-             end if
+       if (method .eq. Scat_Ratio_from_L1B_refined) then
+          if (.not. missing_real(WorkingData%Meas_Level_Data(meas_nr)%&
+               MieMeas%RangeGate(r)%refined_scattering_ratio)) then
+             WorkingData%Meas_Level_Data(meas_nr)%MieMeas%&
+                  RangeGate(r)%selected_scattering_ratio = &
+                  WorkingData%Meas_Level_Data(meas_nr)%&
+                  MieMeas%RangeGate(r)%refined_scattering_ratio
+             WorkingData%Meas_Level_Data(meas_nr)%MieMeas%RangeGate(r)%&
+                  Applied_ScatRatio_Method = Scat_Ratio_from_L1B_refined
           end if
+       end if
+       
+       ! extra if-then to check whether the refined_scattering_ratio
+       ! has been filled above. If not, try to use the ordinary
+       ! scattering_ratio value in stead
+       IF (missing_real( WorkingData%Meas_Level_Data(meas_nr)%&
+                         MieMeas%RangeGate(r)%selected_scattering_ratio)) THEN
+          WorkingData%Meas_Level_Data(meas_nr)%&
+               MieMeas%RangeGate(r)%selected_scattering_ratio = &
+               WorkingData%Meas_Level_Data(meas_nr)%MieMeas%&
+               RangeGate(r)%scattering_ratio
 
-          ! extra if-then to check whether the refined_scattering_ratio
-          ! has been filled above. If not, try to use the ordinary
-          ! backscatter_ratio value in stead
-          IF (missing_real( WorkingData%MieMeas(m)%RangeGate(r)%&
-                            backscatter_ratio)) THEN
-             IF (.not. missing_real( L1B%PCD_ADS%Measurement_PCD(m)%&
-                                  Meas_Alt_Bin_PCD(r)%scattering_ratio)) THEN
-                WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio = &
-                     L1B%PCD_ADS%Measurement_PCD(m)%&
-                     Meas_Alt_Bin_PCD(r)%scattering_ratio
-                WorkingData%MieMeas(m)%RangeGate(r)%&
-                     Applied_ScatRatio_Method = Scat_Ratio_from_L1B
-                WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = &
-                     WorkingData%MieMeas(m)%RangeGate(r)%rho_L1B_Mie_ok
-             ELSE
-                WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = .false.
-             END IF
-          END IF
-          !  #]
-       END DO Rangegateloop
-    END DO measloop
+          WorkingData%Meas_Level_Data(meas_nr)%MieMeas%RangeGate(r)%&
+               Applied_ScatRatio_Method = Scat_Ratio_from_L1B
+       END IF
+       !  #]
+    END DO Rangegateloop
     
     ! the above method writes its results to the Mie rangebins
     ! so we still need to fill the corresponding Rayleigh rangebins
-    call Copy_Backsc_Ratio_Mie_to_Rayl(WorkingData, error_flag)
+    call Copy_Backsc_Ratio_Mie_to_Rayl(WorkingData, meas_nr, error_flag)
     if (error_flag .ne. no_error) return
 
   end subroutine Copy_Mie_BackscRatio_from_L1B
     !  #]
-  subroutine SetScatRatio_to_1_if_no_Mie(WorkingData, &
+  subroutine SetScatRatio_to_1_if_no_Mie(WorkingData, m, &
                          Min_Altitude_for_Assuming_Rho_1, error_flag)
     !  #[ assume 1 if we have no Mie rangebin for this Rayleigh rangebin
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    integer,               intent(in)    :: m           ! input
     integer,               intent(out)   :: error_flag  ! output
-    real(FAdoxy) :: Min_Altitude_for_Assuming_Rho_1 ! [km]
+    real(FAdoxy), intent(in) :: Min_Altitude_for_Assuming_Rho_1 ! [km]; input
 
     ! local variables
-    integer :: nr_of_measurements, m, r, mrb1, mrb2, m2
-    logical :: assume_backscatter_ratio_one, all_results_are_missing
+    integer :: r, mrb1, mrb2, m2
+    logical :: assume_scattering_ratio_one, all_results_are_missing
     real(FAdoxy) :: minimum_alt_for_assuming_rho_1 ! [m]
 
     ! copy and convert [km] to [m]
     minimum_alt_for_assuming_rho_1 = Min_Altitude_for_Assuming_Rho_1 * 1.e3
 
     error_flag = no_error
-    nr_of_measurements = WorkingData%nr_of_measurements
-    measloop: DO m=1, nr_of_measurements
-       Rangegateloop: DO r=1, WorkingData%MieMeas(m)%nr_of_range_gates
-          !  #[ 
-
-          ! assuming rho=1 only makes sense for regions in which not much
-          ! clouds and aerosols are expected, so check for that.
-          if ( WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end .lt. &
-               minimum_alt_for_assuming_rho_1) cycle Rangegateloop
-
-          ! a value is present already, so don't fill with one
-          ! to not overwrite any results if we are using a fallback method 
-          IF (.not. missing_real(WorkingData%RayleighMeas(m)%RangeGate(r)%&
-                                 backscatter_ratio)) cycle Rangegateloop
-
-          mrb1 = WorkingData%RayleighMeas(m)%RangeGate(r)%first_mie_rangebin
-          mrb2 = WorkingData%RayleighMeas(m)%RangeGate(r)%last_mie_rangebin
-
-          assume_backscatter_ratio_one = .false.
-          IF ( (mrb1 .eq. -1) .or. (mrb2 .eq. -1) ) THEN
-             ! (Usually they are both -1 at the same time.)
-             ! we don't have a Mie rangebin corresponding to this 
-             ! Rayleigh rangebin, so assume a backscatter ratio of one:
-             assume_backscatter_ratio_one = .true.
-          ELSE
-             matching_rangebins1: IF (mrb1 .eq. mrb2) THEN 
-                if (missing_real(WorkingData%MieMeas(m)%RangeGate(mrb1)%backscatter_ratio)) then
-                   ! ok, there is a Mie bin that overlaps with this Rayleigh bin,
-                   ! but the Mie bin seems to contain no scattering ratio value
-                   ! (possibly because of too low signal level)
-                   assume_backscatter_ratio_one = .true.
-                end if
-             ELSE ! matching_rangebins1
-                all_results_are_missing = .true.
-                DO m2 = mrb1,mrb2
-                   IF (.not. missing_real(WorkingData%MieMeas(m)%RangeGate(m2)%&
-                                          backscatter_ratio)) THEN
-                      all_results_are_missing = .false.
-                   END IF
-                END DO
-                IF (all_results_are_missing) THEN
-                   ! multiple Mie bins overlap with this Rayleigh bin,
-                   ! and all seem to have missing scattering ratio
-                   assume_backscatter_ratio_one = .true.
+    Rangegateloop: DO r=1, N_range_gates
+       !  #[ 
+       
+       ! assuming rho=1 only makes sense for regions in which not much
+       ! clouds and aerosols are expected, so check for that.
+       if ( WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%alt_top_from_geoid  .lt. &
+            minimum_alt_for_assuming_rho_1) cycle Rangegateloop
+       
+       ! a value is present already, so don't fill with one
+       ! to not overwrite any results if we are using a fallback method 
+       IF (.not. missing_real(WorkingData%Meas_Level_Data(m)%&
+                              RayleighMeas%RangeGate(r)%&
+                              selected_scattering_ratio)) cycle Rangegateloop
+       
+       mrb1 = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%first_mie_rangebin
+       mrb2 = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%last_mie_rangebin
+       
+       assume_scattering_ratio_one = .false.
+       IF ( (mrb1 .eq. -1) .or. (mrb2 .eq. -1) ) THEN
+          ! (Usually they are both -1 at the same time.)
+          ! we don't have a Mie rangebin corresponding to this 
+          ! Rayleigh rangebin, so assume a backscatter ratio of one:
+          assume_scattering_ratio_one = .true.
+       ELSE
+          matching_rangebins1: IF (mrb1 .eq. mrb2) THEN 
+             if (missing_real(WorkingData%Meas_Level_Data(m)%&
+                              MieMeas%RangeGate(mrb1)%&
+                              selected_scattering_ratio)) then
+                ! ok, there is a Mie bin that overlaps with this Rayleigh bin,
+                ! but the Mie bin seems to contain no scattering ratio value
+                ! (possibly because of too low signal level)
+                assume_scattering_ratio_one = .true.
+             end if
+          ELSE ! matching_rangebins1
+             all_results_are_missing = .true.
+             DO m2 = mrb1,mrb2
+                IF (.not. missing_real(WorkingData%Meas_Level_Data(m)%&
+                                       MieMeas%RangeGate(m2)%&
+                                       selected_scattering_ratio)) THEN
+                   all_results_are_missing = .false.
                 END IF
-             END IF matching_rangebins1
-          END IF
-
-          IF (assume_backscatter_ratio_one) THEN
-             WorkingData%RayleighMeas(m)%RangeGate(r)%&
-                  backscatter_ratio = 1._r8_
-             WorkingData%RayleighMeas(m)%RangeGate(r)%&
-                  Applied_ScatRatio_Method = Scat_Ratio_One_If_No_Mie
-             WorkingData%RayleighMeas(m)%RangeGate(r)%&
-                  rho_ok = .true.
-          END IF
-
-          ! print *,'TESTJOS1: m=',m,' r=',r,' mrb1=',mrb1,' mrb2=',mrb2
-          ! print *,'TESTJOS1: assume_backscatter_ratio_one=',assume_backscatter_ratio_one
-          ! print *,'TESTJOS1: WorkingData%RayleighMeas(',m,')%RangeGate(',r,')%backscatter_ratio = ',&
-          !                    WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio
-          ! print *,'TESTJOS1: WorkingData%RayleighMeas(',m,')%RangeGate(',r,')%Applied_ScatRatio_Method = ',&
-          !                    WorkingData%RayleighMeas(m)%RangeGate(r)%Applied_ScatRatio_Method
-          ! if (mrb1.ne.-1) then
-          !    DO m2 = mrb1,mrb2
-          !       print *,'TESTJOS1: WorkingData%MieMeas(',m,')%RangeGate(',m2,')%backscatter_ratio = ',&
-          !                          WorkingData%MieMeas(m)%RangeGate(m2)%backscatter_ratio
-          !    END DO
-          ! end if
-          !  #]
-       END DO Rangegateloop
-    END DO measloop
+             END DO
+             IF (all_results_are_missing) THEN
+                ! multiple Mie bins overlap with this Rayleigh bin,
+                ! and all seem to have missing scattering ratio
+                assume_scattering_ratio_one = .true.
+             END IF
+          END IF matching_rangebins1
+       END IF
+       
+       IF (assume_scattering_ratio_one) THEN
+          WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%&
+               selected_scattering_ratio = 1._r8_
+          WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%&
+               Applied_ScatRatio_Method = Scat_Ratio_One_If_No_Mie
+       END IF
+       
+       !  #]
+    END DO Rangegateloop
     
   end subroutine SetScatRatio_to_1_if_no_Mie
     !  #]
-  subroutine Copy_BS_From_Iterative_Method(WorkingData, error_flag, fallback)
+  subroutine Copy_BS_From_Iterative_Method(WorkingData, m, error_flag, &
+                                           fallback)
     !  #[ copy the Rayleigh-only backscatter ratio 
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    integer,               intent(in)    :: m           ! input
     integer,               intent(out)   :: error_flag  ! output
     logical, optional,     intent(in)    :: fallback    ! optional input
 
     ! local variables
-    integer :: nr_of_measurements, m, r
+    integer :: r
     logical :: fill_missing_only
 
     fill_missing_only = .false.
@@ -5372,46 +5153,44 @@ contains
     END IF
 
     error_flag = no_error
-    nr_of_measurements = WorkingData%nr_of_measurements
-    measloop: DO m=1, nr_of_measurements
-       Rangegateloop: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
-          !  #[ copy backscatter ratio for the Rayleigh rangebins
-
-          IF (fill_missing_only) THEN
-             IF (missing_real(WorkingData%RayleighMeas(m)%RangeGate(r)%&
-                                             backscatter_ratio)) THEN
-                !print *,"TESTJOS: fallback used for m=",m," r=",r
-             ELSE
-                cycle Rangegateloop
-             END IF
+    Rangegateloop: DO r=1, N_range_gates
+       !  #[ copy backscatter ratio for the Rayleigh rangebins
+       
+       IF (fill_missing_only) THEN
+          IF (missing_real(WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(r)%&
+                           selected_scattering_ratio)) THEN
+          ELSE
+             cycle Rangegateloop
           END IF
-
-          WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio = &
-               WorkingData%RayleighMeas(m)%&
-                          RangeGate(r)%backscatter_ratio_iterative
-          WorkingData%RayleighMeas(m)%RangeGate(r)%&
-               Applied_ScatRatio_Method = Scat_Ratio_from_RaylOnly
-              
-          WorkingData%RayleighMeas(m)%RangeGate(r)%rho_ok = .true.
-          !  #]
-       END DO Rangegateloop
-    END DO measloop
+       END IF
+       
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%selected_scattering_ratio = &
+            WorkingData%Meas_Level_Data(m)%RayleighMeas%&
+            RangeGate(r)%scattering_ratio_iterative
+       WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%&
+            Applied_ScatRatio_Method = Scat_Ratio_from_RaylOnly
+       !  #]
+    END DO Rangegateloop
     
     ! the above method writes its results to the Rayleigh rangebins
     ! so we still need to fill the corresponding Mie rangebins
-    call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, error_flag)
+    call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, m, error_flag)
     if (error_flag .ne. no_error) return
 
   end subroutine Copy_BS_From_Iterative_Method
     !  #]
-  subroutine Copy_Ext_From_Iterative_Method(WorkingData, error_flag, fallback)
+  subroutine Copy_Ext_From_Iterative_Method(WorkingData, m, error_flag, &
+                                            fallback)
     !  #[ copy the Rayleigh-only backscatter ratio 
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    integer,               intent(in)    :: m           ! input
     integer,               intent(out)   :: error_flag  ! output
     logical, optional,     intent(in)    :: fallback    ! optional input
 
     ! local variables
-    integer :: nr_of_measurements, m, r
+    integer :: r
     logical :: fill_missing_only
 
     fill_missing_only = .false.
@@ -5420,304 +5199,301 @@ contains
     END IF
 
     error_flag = no_error
-    nr_of_measurements = WorkingData%nr_of_measurements
-    measloop: DO m=1, nr_of_measurements
-       Rangegateloop: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
-          !  #[ copy extinction for the Rayleigh rangebins
-
-          IF (fill_missing_only) THEN
-             IF (missing_real(WorkingData%RayleighMeas(m)%RangeGate(r)%&
-                                             extinction)) THEN
-                ! print *,"TESTJOS: fallback used for m=",m," r=",r
-             ELSE
-                cycle Rangegateloop
-             END IF
+    Rangegateloop: DO r=1, N_range_gates
+       !  #[ copy extinction for the Rayleigh rangebins
+       
+       IF (fill_missing_only) THEN
+          IF (missing_real(WorkingData%Meas_Level_Data(m)%&
+                           RayleighMeas%RangeGate(r)%&
+                           extinction)) THEN
+          ELSE
+             cycle Rangegateloop
           END IF
-
-          WorkingData%RayleighMeas(m)%RangeGate(r)%extinction = &
-              WorkingData%RayleighMeas(m)%RangeGate(r)%extinction_iterative
-              
-          !  #]
-       END DO Rangegateloop
-    END DO measloop
+       END IF
+       
+       WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%extinction = &
+            WorkingData%Meas_Level_Data(m)%&
+            RayleighMeas%RangeGate(r)%extinction_iterative
+       
+       !  #]
+    END DO Rangegateloop
     
     ! the above method writes its results to the Rayleigh rangebins
     ! so we still need to fill the corresponding Mie rangebins
-    call Copy_Extinction_Rayl_to_Mie(WorkingData)
+    call Copy_Extinction_Rayl_to_Mie(WorkingData, m)
 
   end subroutine Copy_Ext_From_Iterative_Method
     !  #]
-  subroutine Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, error_flag)
+  subroutine Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, m, error_flag)
     !  #[
     ! copy the backscatter ratio from Rayleigh to Mie rangebins
     ! but only if missing, to not overwrite any results
     ! if we are using a fallback method
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    integer,               intent(in)    :: m           ! input
     integer,               intent(out)   :: error_flag  ! output
 
     ! local variables
-    integer   :: nr_of_measurements, m, r, r2
+    integer   :: r, r2
     integer   :: rrb1, rrb2, count
     real(r8_) :: sum
     integer(IntAuc) :: method
     character(len=256) :: method1_txt, method2_txt
 
-    nr_of_measurements = WorkingData%nr_of_measurements
-    measloop: DO m=1, nr_of_measurements
-       Rangegateloop: DO r=1, WorkingData%MieMeas(m)%nr_of_range_gates
-          !  #[
-          ! a value is present already, so don't copy
-          ! to not overwrite any results if we are using a fallback method 
-          IF (.not. missing_real(WorkingData%MieMeas(m)%RangeGate(r)%&
-                                 backscatter_ratio)) cycle Rangegateloop
-
-          ! we have 2 cases here:
-          ! -we have both Mie and Rayleigh data
-          ! -we have Mie but no Rayleigh data
-
-          rrb1 = WorkingData%MieMeas(m)%RangeGate(r)%first_rayleigh_rangebin
-          rrb2 = WorkingData%MieMeas(m)%RangeGate(r)%last_rayleigh_rangebin
-
-          OnlyMie: IF ( (rrb1 .eq. -1) .or. (rrb2 .eq. -1) ) THEN
-             ! we don't have a Rayleigh rangebin corresponding to this 
-             ! Mie rangebin. So nothing to do/copy, the Mie value will
-             ! remain missing
+    Rangegateloop: DO r=1, N_range_gates
+       !  #[
+       ! a value is present already, so don't copy
+       ! to not overwrite any results if we are using a fallback method 
+       IF (.not. missing_real(WorkingData%Meas_Level_Data(m)%&
+                              MieMeas%RangeGate(r)%&
+                              selected_scattering_ratio)) cycle Rangegateloop
+       
+       ! we have 2 cases here:
+       ! -we have both Mie and Rayleigh data
+       ! -we have Mie but no Rayleigh data
+       
+       rrb1 = WorkingData%Meas_Level_Data(m)%&
+                          MieMeas%RangeGate(r)%first_rayleigh_rangebin
+       rrb2 = WorkingData%Meas_Level_Data(m)%&
+                          MieMeas%RangeGate(r)%last_rayleigh_rangebin
+       
+       OnlyMie: IF ( (rrb1 .eq. -1) .or. (rrb2 .eq. -1) ) THEN
+          ! we don't have a Rayleigh rangebin corresponding to this 
+          ! Mie rangebin. So nothing to do/copy, the Mie value will
+          ! remain missing
+       ELSE
+          matching_rangebins1: IF (rrb1 .eq. rrb2) THEN 
+             ! This Mie range bin overlaps with just 1 Rayleigh range bin,
+             ! and might be just part of it. So just copy the 
+             ! Rayleigh value
+             
+             ! The Rayleigh range bin might be larger than the Mie range bin
+             ! or may partially overlap, although we
+             ! don't expect to use such rangebin definitions. 
+             ! However, we have done all warning/error generation already
+             ! in Match_Mie_And_Rayleigh_Bins(), so if this condition
+             ! occurs we try to process it anyway here (assuming there
+             ! is a good reason why this strange case happens).
+             
+             ! the Mie and Rayleigh rangebins match 1-to-1, so just copy
+             WorkingData%Meas_Level_Data(m)%&
+                  MieMeas%RangeGate(r)%selected_scattering_ratio = &
+                  WorkingData%Meas_Level_Data(m)%&
+                              RayleighMeas%RangeGate(rrb1)%&
+                              selected_scattering_ratio
+             WorkingData%Meas_Level_Data(m)%&
+                  MieMeas%RangeGate(r)%Applied_ScatRatio_Method = &
+                  WorkingData%Meas_Level_Data(m)%&
+                              RayleighMeas%RangeGate(rrb1)%&
+                              Applied_ScatRatio_Method
           ELSE
-             matching_rangebins1: IF (rrb1 .eq. rrb2) THEN 
-                ! This Mie range bin overlaps with just 1 Rayleigh range bin,
-                ! and might be just part of it. So just copy the 
-                ! Rayleigh value
-
-                ! The Rayleigh range bin might be larger than the Mie range bin
-                ! or may partially overlap, although we
-                ! don't expect to use such rangebin definitions. 
-                ! However, we have done all warning/error generation already
-                ! in Match_Mie_And_Rayleigh_Bins(), so if this condition
-                ! occurs we try to process it anyway here (assuming there
-                ! is a good reason why this strange case happens).
-
-                ! the Mie and Rayleigh rangebins match 1-to-1, so just copy
-                WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio = &
-                     WorkingData%RayleighMeas(m)%RangeGate(rrb1)%&
-                                 backscatter_ratio
-                WorkingData%MieMeas(m)%RangeGate(r)%Applied_ScatRatio_Method = &
-                     WorkingData%RayleighMeas(m)%RangeGate(rrb1)%&
-                                 Applied_ScatRatio_Method
-                WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = &
-                     WorkingData%RayleighMeas(m)%RangeGate(rrb1)%rho_ok
-             ELSE
-                ! we have several Rayleigh rangegates for this Mie Rangegate
-                ! this situation is not present in the rangebin definitions 
-                ! that we expect to see.
-                ! for now take the average over the available Rayleigh bins
-                ! (only makes sense for slowly varying profiles)
-                sum   = 0._r8_
-                count = 0
-                method = Scat_Ratio_Undefined
-                DO r2 = rrb1,rrb2
-                   IF (.not. missing_real(WorkingData%RayleighMeas(m)%RangeGate(r2)%&
-                                              backscatter_ratio)) THEN
-                      count = count + 1
-                      sum = sum + &
-                           WorkingData%RayleighMeas(m)%RangeGate(r2)%backscatter_ratio
-                      if (method .eq. Scat_Ratio_Undefined) then
-                         ! store the first method encountered
-                         method = WorkingData%RayleighMeas(m)%RangeGate(r2)%&
-                                              Applied_ScatRatio_Method
-                      else
-                         call Get_Scat_Ratio_Method_Text(method,method1_txt,error_flag)
-                         if (error_flag .ne. no_error) return
-                         call Get_Scat_Ratio_Method_Text(&
-                                 WorkingData%RayleighMeas(m)%RangeGate(r2)%&
-                                             Applied_ScatRatio_Method,&
-                                 method2_txt,error_flag)
-                         if (error_flag .ne. no_error) return
-
-                         call logmsg(log_warn,&
-                                     "Warning from Copy_Backsc_Ratio_Rayl_to_Mie: "//&
-                                     "it seems backscatter_ratio values determined by "//&
-                                     "different methods are being averaged here. "//&
-                                     "1st Rayl scat_ratio method in this Mie bin: ["//&
-                                     trim(method1_txt)//&
-                                     "] current Rayl scat_ratio method in this "//&
-                                     "Mie bin: ["//&
-                                     trim(method2_txt)//&
-                                     "]. Please be carefull when interpreting "//&
-                                     "the result...")
-                      end if
-                   END IF
-                END DO
-                
-                IF (count .gt. 0) THEN
-                   WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio = &
-                        sum/count
-                   WorkingData%MieMeas(m)%RangeGate(r)%rho_ok = .true.
-                   WorkingData%MieMeas(m)%RangeGate(r)%Applied_ScatRatio_Method = method
-                ELSE
-                   ! no valid results, so don't update the Mie value
-                   ! (it stays missing)
+             ! we have several Rayleigh rangegates for this Mie Rangegate
+             ! this situation is not present in the rangebin definitions 
+             ! that we expect to see.
+             ! for now take the average over the available Rayleigh bins
+             ! (only makes sense for slowly varying profiles)
+             sum   = 0._r8_
+             count = 0
+             method = Scat_Ratio_Undefined
+             DO r2 = rrb1,rrb2
+                IF (.not. missing_real(WorkingData%Meas_Level_Data(m)%&
+                                       RayleighMeas%&
+                                RangeGate(r2)%selected_scattering_ratio)) THEN
+                   count = count + 1
+                   sum = sum + &
+                        WorkingData%Meas_Level_Data(m)%&
+                                    RayleighMeas%RangeGate(r2)%&
+                                    selected_scattering_ratio
+                   if (method .eq. Scat_Ratio_Undefined) then
+                      ! store the first method encountered
+                      method = WorkingData%Meas_Level_Data(m)%&
+                                           RayleighMeas%RangeGate(r2)%&
+                                           Applied_ScatRatio_Method
+                   else
+                      call Get_Scat_Ratio_Method_Text(method,method1_txt,&
+                                                      error_flag)
+                      if (error_flag .ne. no_error) return
+                      call Get_Scat_Ratio_Method_Text(&
+                              WorkingData%Meas_Level_Data(m)%&
+                                          RayleighMeas%RangeGate(r2)%&
+                                          Applied_ScatRatio_Method,&
+                              method2_txt,error_flag)
+                      if (error_flag .ne. no_error) return
+                      
+                      call logmsg(log_warn,&
+                           "Warning from Copy_Backsc_Ratio_Rayl_to_Mie: "//&
+                           "it seems scattering_ratio values determined by "//&
+                           "different methods are being averaged here. "//&
+                           "1st Rayl scat_ratio method in this Mie bin: ["//&
+                           trim(method1_txt)//&
+                           "] current Rayl scat_ratio method in this "//&
+                           "Mie bin: ["//&
+                           trim(method2_txt)//&
+                           "]. Please be carefull when interpreting "//&
+                           "the result...")
+                   end if
                 END IF
+             END DO ! r2
+             
+             IF (count .gt. 0) THEN
+                WorkingData%Meas_Level_Data(m)%&
+                     MieMeas%RangeGate(r)%selected_scattering_ratio = &
+                     sum/count
+                WorkingData%Meas_Level_Data(m)%&
+                     MieMeas%RangeGate(r)%&
+                     Applied_ScatRatio_Method = method
+             ELSE
+                ! no valid results, so don't update the Mie value
+                ! (it stays missing)
+             END IF
                 
-                !print *,"m,r=",m,r
-                !print *,"rrb1,rrb2=",rrb1,rrb2
-                !print *,"count = ", count," sum = ",sum
-                !print *,"averaged backscatter ratios: ",&
-                !     WorkingData%RayleighMeas(m)%RangeGate(rrb1:rrb2)%backscatter_ratio
-                !print *,"from rayleigh range bins ",rrb1," upto",rrb2
-                !print *,"to mie rangebin ",r
-                !print *,"resulting value = ",sum/count
-
-             END IF matching_rangebins1
-          END IF OnlyMie
+          END IF matching_rangebins1
+       END IF OnlyMie
        !  #]
-       END DO Rangegateloop
-    END DO measloop
+    END DO Rangegateloop
 
   end subroutine Copy_Backsc_Ratio_Rayl_to_Mie
     !  #]
-  subroutine Copy_Backsc_Ratio_Mie_to_Rayl(WorkingData, error_flag)
+  subroutine Copy_Backsc_Ratio_Mie_to_Rayl(WorkingData, m, error_flag)
     !  #[
     ! copy the backscatter ratio from Mie to Rayleigh rangebins
     ! but only if missing, to not overwrite any results
     ! if we are using a fallback method
     TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
+    integer,               intent(in)    :: m           ! input
     integer,               intent(out)   :: error_flag  ! output
 
     ! local variables
-    integer   :: nr_of_measurements, m, m2, r
+    integer   :: m2, r
     integer   :: mrb1, mrb2, count
     real(r8_) :: sum
     integer(IntAuc) :: method, this_method
     character(len=256) :: method1_txt, method2_txt
 
-    nr_of_measurements = WorkingData%nr_of_measurements
-    measloop: DO m=1, nr_of_measurements
-       Rangegateloop: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
-          !  #[
-          ! a value is present already, so don't copy
-          ! to not overwrite any results if we are using a fallback method 
-          IF (.not. missing_real(WorkingData%RayleighMeas(m)%RangeGate(r)%&
-                                 backscatter_ratio)) cycle Rangegateloop
+    Rangegateloop: DO r=1, N_range_gates
+       !  #[
+       ! a value is present already, so don't copy
+       ! to not overwrite any results if we are using a fallback method 
+       IF (.not. missing_real(WorkingData%Meas_Level_Data(m)%&
+                              RayleighMeas%RangeGate(r)%&
+                              selected_scattering_ratio)) cycle Rangegateloop
+       
+       ! we have several cases here:
+       ! -Mie and Rayleigh rangebins match one to one (just copy)
+       ! -multiple Mie match to one Rayleigh rangbin (average?)
+       ! -Mie and Rayleigh are not properly aligned (average?)
+       ! -we have Mie but no Rayleigh data (nothing to copy)
+       
+       mrb1 = WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%first_mie_rangebin
+       mrb2 = WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%last_mie_rangebin
 
-          ! we have several cases here:
-          ! -Mie and Rayleigh rangebins match one to one (just copy)
-          ! -multiple Mie match to one Rayleigh rangbin (average?)
-          ! -Mie and Rayleigh are not properly aligned (average?)
-          ! -we have Mie but no Rayleigh data (nothing to copy)
-
-          mrb1 = WorkingData%RayleighMeas(m)%RangeGate(r)%first_mie_rangebin
-          mrb2 = WorkingData%RayleighMeas(m)%RangeGate(r)%last_mie_rangebin
-
-          OnlyRayleigh: IF ( (mrb1 .eq. -1) .or. (mrb2 .eq. -1) ) THEN
-             ! we don't have a Mie rangebin corresponding to this 
-             ! Rayleigh rangebin. So nothing to do/copy, the Rayleigh
-             ! value will remain missing.
+       OnlyRayleigh: IF ( (mrb1 .eq. -1) .or. (mrb2 .eq. -1) ) THEN
+          ! we don't have a Mie rangebin corresponding to this 
+          ! Rayleigh rangebin. So nothing to do/copy, the Rayleigh
+          ! value will remain missing.
+       ELSE
+          matching_rangebins1: IF (mrb1 .eq. mrb2) THEN 
+             ! This Rayleigh range bin overlaps with just 1 Mie range bin.
+             ! The Mie range bin might be just part of the Rayleigh bin,
+             ! or may be larger than the Rayleigh bin, although we
+             ! don't expect to use such rangebin definitions. 
+             ! However, we have done all warning/error generation already
+             ! in Match_Mie_And_Rayleigh_Bins(), so if this condition
+             ! occurs we try to process it anyway here (assuming there
+             ! is a good reason why this strange case happens).
+             
+             ! the Mie and Rayleigh rangebins match 1-to-1, so just copy
+             WorkingData%Meas_Level_Data(m)%&
+                  RayleighMeas%RangeGate(r)%selected_scattering_ratio = &
+                  WorkingData%Meas_Level_Data(m)%&
+                  MieMeas%RangeGate(mrb1)%selected_scattering_ratio
+             WorkingData%Meas_Level_Data(m)%&
+                  RayleighMeas%RangeGate(r)%&
+                  Applied_ScatRatio_Method = &
+                  WorkingData%Meas_Level_Data(m)%&
+                  MieMeas%RangeGate(mrb1)%&
+                  Applied_ScatRatio_Method
           ELSE
-             matching_rangebins1: IF (mrb1 .eq. mrb2) THEN 
-                ! This Rayleigh range bin overlaps with just 1 Mie range bin.
-                ! The Mie range bin might be just part of the Rayleigh bin,
-                ! or may be larger than the Rayleigh bin, although we
-                ! don't expect to use such rangebin definitions. 
-                ! However, we have done all warning/error generation already
-                ! in Match_Mie_And_Rayleigh_Bins(), so if this condition
-                ! occurs we try to process it anyway here (assuming there
-                ! is a good reason why this strange case happens).
-
-                ! the Mie and Rayleigh rangebins match 1-to-1, so just copy
-                 WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio = &
-                      WorkingData%MieMeas(m)%RangeGate(mrb1)%backscatter_ratio
-                 WorkingData%RayleighMeas(m)%RangeGate(r)%Applied_ScatRatio_Method = &
-                      WorkingData%MieMeas(m)%RangeGate(mrb1)%Applied_ScatRatio_Method
-                 WorkingData%RayleighMeas(m)%RangeGate(r)%rho_ok = &
-                      WorkingData%MieMeas(m)%RangeGate(mrb1)%rho_ok
-                 !print *,"m,r = ",m,r," mrb1,mrb2= ",mrb1,mrb2
-                 !print *,"copied backscatter ratio: ",&
-                 !     WorkingData%MieMeas(m)%RangeGate(mrb1)%backscatter_ratio
-                 !print *,"from mie range bin ",mrb1," to rayleigh rangebin ",r
-                 !print *,"and copied rho_ok flag: ",
-                 !     WorkingData%MieMeas(m)%RangeGate(r)%rho_ok
-             ELSE
-                ! several Mie rangebins are present in this rayleigh bin,
-                ! for now take the average over the available mie bins
-                ! (only makes sense for slowly varying profiles)
-                !
-                ! a more elaborate method would maybe be to take a waited
-                ! average and taking the weights proportional to the
-                ! size of the overlap between the rangebins.
-                ! 
-                ! an better option might be to just take the maximum
-                ! backscatter ratio that occurs within this rayleigh rangebin
-                ! It depends on what we will use this number for.
-                ! If we would do classification on it, the maximum would
-                ! probably be most appropriate, since that indicates
-                ! whether we have a cloud/aerosol layer or not.
-                ! After averaging this information might be lost.
-                ! When doing decontamination of the rayleigh signal we
-                ! should use each mie backscatter value combined with
-                ! the mie signal, and not use a rayleigh-bin averaged
-                ! value of the backscatter ratio.
-                sum   = 0._r8_
-                count = 0
-                method = Scat_Ratio_Undefined
-                DO m2 = mrb1,mrb2
-                   IF (.not. missing_real(WorkingData%MieMeas(m)%RangeGate(m2)%&
-                                              backscatter_ratio)) THEN
-                      this_method = WorkingData%MieMeas(m)%RangeGate(m2)%&
-                                                Applied_ScatRatio_Method
-                      count = count + 1
-                      sum = sum + &
-                           WorkingData%MieMeas(m)%RangeGate(m2)%backscatter_ratio
-                      if (method .eq. Scat_Ratio_Undefined) then
-                         ! store the first method encountered
-                         method = this_method
-                      else
-                         if (method .ne. this_method) then
-                            call Get_Scat_Ratio_Method_Text(method,method1_txt,error_flag)
-                            if (error_flag .ne. no_error) return
-                            call Get_Scat_Ratio_Method_Text(this_method,method2_txt,error_flag)
-                            if (error_flag .ne. no_error) return
-
-                            call logmsg(log_warn,&
-                                 "Warning from Copy_Backsc_Ratio_Mie_to_Rayl: "//&
-                                 "it seems backscatter_ratio values determined by "//&
-                                 "different methods are being averaged here. "//&
-                                 "1st Mie scat_ratio method in this Rayl bin: ["//&
-                                 trim(method1_txt)//&
-                                 "] current Mie scat_ratio method in this "//&
-                                 "Rayl bin: ["//&
-                                 trim(method2_txt)//&
-                                 "] Please be carefull when interpreting "//&
-                                 "the result...")
-                         end if
+             ! several Mie rangebins are present in this rayleigh bin,
+             ! for now take the average over the available mie bins
+             ! (only makes sense for slowly varying profiles)
+             !
+             ! a more elaborate method would maybe be to take a waited
+             ! average and taking the weights proportional to the
+             ! size of the overlap between the rangebins.
+             ! 
+             ! an better option might be to just take the maximum
+             ! backscatter ratio that occurs within this rayleigh rangebin
+             ! It depends on what we will use this number for.
+             ! If we would do classification on it, the maximum would
+             ! probably be most appropriate, since that indicates
+             ! whether we have a cloud/aerosol layer or not.
+             ! After averaging this information might be lost.
+             ! When doing decontamination of the rayleigh signal we
+             ! should use each mie backscatter value combined with
+             ! the mie signal, and not use a rayleigh-bin averaged
+             ! value of the backscatter ratio.
+             sum   = 0._r8_
+             count = 0
+             method = Scat_Ratio_Undefined
+             DO m2 = mrb1,mrb2
+                IF (.not. missing_real(WorkingData%Meas_Level_Data(m)%&
+                                       MieMeas%RangeGate(m2)%&
+                                       selected_scattering_ratio)) THEN
+                   this_method = WorkingData%Meas_Level_Data(m)%&
+                                             MieMeas%RangeGate(m2)%&
+                                             Applied_ScatRatio_Method
+                   count = count + 1
+                   sum = sum + &
+                        WorkingData%Meas_Level_Data(m)%&
+                             MieMeas%RangeGate(m2)%selected_scattering_ratio
+                   if (method .eq. Scat_Ratio_Undefined) then
+                      ! store the first method encountered
+                      method = this_method
+                   else
+                      if (method .ne. this_method) then
+                         call Get_Scat_Ratio_Method_Text(method,method1_txt,&
+                                                         error_flag)
+                         if (error_flag .ne. no_error) return
+                         call Get_Scat_Ratio_Method_Text(this_method,&
+                                                         method2_txt,error_flag)
+                         if (error_flag .ne. no_error) return
+                         
+                         call logmsg(log_warn,&
+                              "Warning from Copy_Backsc_Ratio_Mie_to_Rayl: "//&
+                              "it seems scattering_ratio values determined "//&
+                              "by different methods are being averaged here."//&
+                              " 1st Mie scat_ratio method in this Rayl bin: "//&
+                              "["//trim(method1_txt)//&
+                              "] current Mie scat_ratio method in this "//&
+                              "Rayl bin: ["//&
+                              trim(method2_txt)//&
+                              "] Please be carefull when interpreting "//&
+                              "the result...")
                       end if
-                   END IF
-                END DO
-                
-                IF (count .gt. 0) THEN
-                   WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio = &
-                        sum/count
-                   WorkingData%RayleighMeas(m)%RangeGate(r)%rho_ok = .true.
-                   WorkingData%RayleighMeas(m)%RangeGate(r)%&
-                               Applied_ScatRatio_Method = method
-                ELSE
-                   ! no valid results, so don't update the Rayleigh value
-                   ! (it stays missing)
+                   end if
                 END IF
+             END DO ! m2
+             
+             IF (count .gt. 0) THEN
+                WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%selected_scattering_ratio = &
+                     sum/count
+                WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%&
+                     Applied_ScatRatio_Method = method
+             ELSE
+                ! no valid results, so don't update the Rayleigh value
+                ! (it stays missing)
+             END IF
 
-                !print *,"m,r=",m,r
-                !print *,"mrb1,mrb2=",mrb1,mrb2
-                !print *,"count = ", count," sum = ",sum
-                !print *,"averaged backscatter ratios: ",&
-                !     WorkingData%MieMeas(m)%RangeGate(mrb1:mrb2)%backscatter_ratio
-                !print *,"from mie range bins ",mrb1," upto",mrb2
-                !print *,"to rayleigh rangebin ",r
-                !print *,"resulting value = ",sum/count
-
-             END IF matching_rangebins1
-          END IF OnlyRayleigh
+          END IF matching_rangebins1
+       END IF OnlyRayleigh
        !  #]
-       END DO Rangegateloop
-    END DO measloop
+    END DO Rangegateloop
 
   end subroutine Copy_Backsc_Ratio_Mie_to_Rayl
     !  #]
@@ -5731,29 +5507,30 @@ contains
     integer,               intent(in) :: r              ! input
     integer,               intent(in) :: width_real_ext ! input
     integer,               intent(in) :: width_real_bsc ! input
-    logical,  optional,    intent(in) :: PrintClass     ! optional input
+    logical,               intent(in) :: PrintClass     ! input
     character(len=100)                :: txt            ! result
  
     ! local variables
     integer   :: rayl_class
     real(r8_) :: rayl_ext, rayl_backsc
-    integer   :: rayl_alt_start, rayl_alt_end
+    integer   :: rayl_alt_bottom, rayl_alt_top
     integer   :: error_flag
-    logical   :: do_PrintClass 
     character(len=30) :: wtxt_ext, wtxt_bsc
     character(len=maxlen_FAdoxy_full) :: str_rayl_ext, str_rayl_backsc
     character(len=50) :: format1, format2
 
-    do_PrintClass = .false.
-    IF (present(PrintClass)) do_PrintClass = PrintClass
-
-    rayl_alt_start = real2int(WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start)
-    rayl_alt_end   = real2int(WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end)
-    rayl_ext       = WorkingData%RayleighMeas(m)%RangeGate(r)%extinction
-    rayl_backsc    = WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio
-    rayl_class     = WorkingData%RayleighMeas(m)%RangeGate(r)%class
+    rayl_alt_bottom = real2int(WorkingData%Meas_Level_Data(m)%&
+                               RayleighMeas%RangeGate(r)%alt_bottom_from_geoid )
+    rayl_alt_top   = real2int(WorkingData%Meas_Level_Data(m)%&
+                              RayleighMeas%RangeGate(r)%alt_top_from_geoid )
+    rayl_ext       = WorkingData%Meas_Level_Data(m)%&
+                              RayleighMeas%RangeGate(r)%extinction
+    rayl_backsc    = WorkingData%Meas_Level_Data(m)%&
+                          RayleighMeas%RangeGate(r)%selected_scattering_ratio
+    rayl_class     = WorkingData%Meas_Level_Data(m)%&
+                              RayleighMeas%RangeGate(r)%class
     
-    if (missing_int(rayl_alt_start)) then
+    if (missing_int(rayl_alt_bottom)) then
        ! this should never happen !!!
        write(txt,"(i2,1x,'missing',28x)") r
     else
@@ -5768,12 +5545,12 @@ contains
        write(format2,*) "(i2,1x,i5,'-',i5,1x,a"//trim(adjustl(wtxt_ext))//&
                         ",1x,a"//trim(adjustl(wtxt_bsc))//",2x)"
 
-       IF (do_PrintClass) THEN
-          write(txt,format1) r,rayl_alt_start,rayl_alt_end,&
+       IF (PrintClass) THEN
+          write(txt,format1) r,rayl_alt_bottom,rayl_alt_top,&
                              trim(adjustl(str_rayl_ext)),&
                              trim(adjustl(str_rayl_backsc)),rayl_class
        ELSE
-          write(txt,format2) r,rayl_alt_start,rayl_alt_end,&
+          write(txt,format2) r,rayl_alt_bottom,rayl_alt_top,&
                              trim(adjustl(str_rayl_ext)),&
                              trim(adjustl(str_rayl_backsc))
        END IF
@@ -5789,29 +5566,30 @@ contains
     integer,               intent(in) :: r              ! input
     integer,               intent(in) :: width_real_ext ! input
     integer,               intent(in) :: width_real_bsc ! input
-    logical,  optional,    intent(in) :: PrintClass     ! optional input
+    logical,               intent(in) :: PrintClass     ! input
     character(len=100)                :: txt            ! result
  
     ! local variables
     integer   :: mie_class
     real(r8_) :: mie_ext, mie_backsc
-    integer   :: mie_alt_start, mie_alt_end
+    integer   :: mie_alt_bottom, mie_alt_top
     integer   :: error_flag
-    logical   :: do_PrintClass 
     character(len=30) :: wtxt_ext, wtxt_bsc
     character(len=maxlen_FAdoxy_full) :: str_mie_ext, str_mie_backsc
     character(len=50) :: format1, format2
 
-    do_PrintClass = .false.
-    IF (present(PrintClass)) do_PrintClass = PrintClass
+    mie_alt_bottom = real2int(WorkingData%Meas_Level_Data(m)%&
+                              MieMeas%RangeGate(r)%alt_bottom_from_geoid )
+    mie_alt_top   = real2int(WorkingData%Meas_Level_Data(m)%&
+                             MieMeas%RangeGate(r)%alt_top_from_geoid )
+    mie_ext       = WorkingData%Meas_Level_Data(m)%&
+                             MieMeas%RangeGate(r)%extinction
+    mie_backsc    = WorkingData%Meas_Level_Data(m)%&
+                             MieMeas%RangeGate(r)%selected_scattering_ratio
+    mie_class     = WorkingData%Meas_Level_Data(m)%&
+                             MieMeas%RangeGate(r)%class
 
-    mie_alt_start = real2int(WorkingData%MieMeas(m)%RangeGate(r)%alt_start)
-    mie_alt_end   = real2int(WorkingData%MieMeas(m)%RangeGate(r)%alt_end)
-    mie_ext       = WorkingData%MieMeas(m)%RangeGate(r)%extinction
-    mie_backsc    = WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio
-    mie_class     = WorkingData%MieMeas(m)%RangeGate(r)%class
-
-    if (missing_int(mie_alt_start)) then
+    if (missing_int(mie_alt_bottom)) then
        ! this should never happen !!!
        write(txt,"(i2,1x,'missing',28x)") r
     else
@@ -5826,12 +5604,12 @@ contains
        write(format2,*) "(i2,1x,i5,'-',i5,1x,a"//trim(adjustl(wtxt_ext))//&
                         ",1x,a"//trim(adjustl(wtxt_bsc))//",2x)"
 
-       IF (do_PrintClass) THEN
-          write(txt,format1) r,mie_alt_start,mie_alt_end,&
+       IF (PrintClass) THEN
+          write(txt,format1) r,mie_alt_bottom,mie_alt_top,&
                              trim(adjustl(str_mie_ext)),&
                              trim(adjustl(str_mie_backsc)),mie_class
        ELSE
-          write(txt,format2) r,mie_alt_start,mie_alt_end,&
+          write(txt,format2) r,mie_alt_bottom,mie_alt_top,&
                              trim(adjustl(str_mie_ext)),&
                              trim(adjustl(str_mie_backsc))
        END IF
@@ -5851,8 +5629,10 @@ contains
     real(r8_) :: rayl_ext, mie_ext
     character(len=maxlen_FAdoxy_full) :: str_rayl_ext, str_mie_ext
 
-    rayl_ext = WorkingData%RayleighMeas(m)%RangeGate(r)%extinction
-    mie_ext  = WorkingData%MieMeas(m)%RangeGate(r)%extinction
+    rayl_ext = WorkingData%Meas_Level_Data(m)%&
+                      RayleighMeas%RangeGate(r)%extinction
+    mie_ext  = WorkingData%Meas_Level_Data(m)%&
+                      MieMeas%RangeGate(r)%extinction
 
     ! ignore the error flag in the next 2 calls (for now)
     call SetFAdoFull_or_Missing(rayl_ext,   str_rayl_ext,   error_flag)
@@ -5880,8 +5660,10 @@ contains
     real(r8_) :: rayl_backsc, mie_backsc
     character(len=maxlen_FAdoxy_full) :: str_rayl_backsc, str_mie_backsc
 
-    rayl_backsc = WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio
-    mie_backsc  = WorkingData%MieMeas(m)%RangeGate(r)%backscatter_ratio
+    rayl_backsc = WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%selected_scattering_ratio
+    mie_backsc  = WorkingData%Meas_Level_Data(m)%&
+                     MieMeas%RangeGate(r)%selected_scattering_ratio
 
     ! ignore the error flag in the next 2 calls (for now)
     call SetFAdoFull_or_Missing(rayl_backsc,str_rayl_backsc,error_flag)
@@ -5901,7 +5683,7 @@ contains
     !  #[ print extinction/backscatratio/class.result/rangebins for 1 meas
     TYPE(WorkingDataType), intent(in) :: WorkingData ! input
     integer,               intent(in) :: Meas_Nr     ! input
-    logical,  optional,    intent(in) :: PrintClass  ! optional input
+    logical,               intent(in) :: PrintClass  ! input
 
     ! local variables
     integer            :: mrb1, mrb2, r_m, r
@@ -5912,19 +5694,15 @@ contains
     character(len=100) :: txt_Mie
     character(len=30)  :: twtxt,sp_ext_txt,sp_bsc_txt
     character(len=30)  :: spaces_ray_txt,spaces_mie_txt
-    logical            :: do_PrintClass 
 
     ! remember which Mie rangebin was last printed along with a corresponding
     ! Rayleigh rangebin, in order to be able to print excess Mie rangebins
     ! below the lowest Rayleigh rangebin.
     last_mie_rangebin_printed = 0
 
-    do_PrintClass = .false.
-    IF (present(PrintClass)) do_PrintClass = PrintClass
-
     width_real_ext = -1
     width_real_bsc = -1
-    do r=1,WorkingData%RayleighMeas(Meas_Nr)%nr_of_range_gates
+    do r=1,N_range_gates
        ! get maximum width of the printed real numbers to
        ! allow a nice column formatting
        ! The GetRealStringWidthExt function inspects both the numbers for
@@ -5958,7 +5736,7 @@ contains
     write(sp_ext_txt,*) width_real_ext-len_trim("extinction")
     write(sp_bsc_txt,*) width_real_bsc-len_trim("backsc_r")
 
-    IF (do_PrintClass) THEN
+    IF (PrintClass) THEN
        write(*,"(2(a,1x,a,"//trim(adjustl(sp_ext_txt))//&
                 "x,1x,a,"//trim(adjustl(sp_bsc_txt))//"x,1x,a))") &
                 "nr alt_range  ","extinction","backsc_r","c ",&
@@ -5976,10 +5754,12 @@ contains
 
     ! loop along all Rayleigh rangebins first, since they normally
     ! starts highest up in the atmosphere
-    do r=1,WorkingData%RayleighMeas(Meas_Nr)%nr_of_range_gates
+    do r=1,N_range_gates
        ! copy some Rayleigh rangebin fields for shorter notation
-       mrb1 = WorkingData%RayleighMeas(Meas_Nr)%RangeGate(r)%first_mie_rangebin
-       mrb2 = WorkingData%RayleighMeas(Meas_Nr)%RangeGate(r)%last_mie_rangebin
+       mrb1 = WorkingData%Meas_Level_Data(Meas_Nr)%&
+                 RayleighMeas%RangeGate(r)%first_mie_rangebin
+       mrb2 = WorkingData%Meas_Level_Data(Meas_Nr)%&
+                 RayleighMeas%RangeGate(r)%last_mie_rangebin
 
        txt_Rayleigh = &
             ConstructRayleighLevelString(WorkingData,&
@@ -6006,8 +5786,7 @@ contains
        end if
     end do
 
-    do r=last_mie_rangebin_printed+1,&
-         WorkingData%MieMeas(Meas_Nr)%nr_of_range_gates
+    do r=last_mie_rangebin_printed+1,N_range_gates
        txt_Mie = ConstructMieLevelString(WorkingData,Meas_Nr,r,&
                              width_real_ext,width_real_bsc,PrintClass)
        print "("//trim(adjustl(twtxt))//"x,1x,a)",trim(txt_Mie)

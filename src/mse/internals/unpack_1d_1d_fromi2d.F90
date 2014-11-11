@@ -25,7 +25,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -60,7 +60,7 @@ IF (LHOOK) CALL DR_HOOK('UNPACK_1D_1D_FROMI2D',0,ZHOOK_HANDLE)
 K2D(:) = NUNDEF
 !
 DO JI=1,SIZE(K1D)
-  K2D(KM(JI)) = K1D(JI) 
+  K2D(KM(JI)) = K1D(JI)
 ENDDO
 !
 !-------------------------------------------------------------------------------

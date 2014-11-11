@@ -182,8 +182,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 
-#include "fcttrm.h"
-#include "fcttrmad.h"
+#include "fcttrm.func.h"
+#include "fcttrmad.func.h"
 #include "acnuages.intfb.h"
 #include "acnuagesad.intfb.h"
 

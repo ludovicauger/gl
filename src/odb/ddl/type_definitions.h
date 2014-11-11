@@ -36,11 +36,6 @@ CREATE TYPE status_t AS (
   rejected bit1,                        // REJECTED FLAG
   blacklisted bit1,                     // BLACKLISTED
   use_emiskf_only bit1,                 // to be used for emiskf only
-  // BLACKLIST FAILCODE BITS
-  monthly bit1,
-  constant bit1,
-  experimental bit1,
-  whitelist bit1,
 );
 
 CREATE TYPE datum_rdbflag_t AS (
@@ -93,22 +88,14 @@ CREATE TYPE level_t AS (
 );
 
 CREATE TYPE report_event1_t AS (
-  no_data bit1,  
-  all_rejected bit1,  
-  bad_practice bit1,  
-  rdb_rejected bit1,  
-  rdb_activated bit1,  
-  whitelist_activated bit1,  
-  horipos_outrange bit1,  
-  vertpos_outrange bit1,  
-  time_outrange bit1,  
-  redundant bit1,  
-  land bit1,  
-  sea bit1,  
-  stalt_missing bit1,  
-  modsurf_stalt_distance bit1,  
-  namelist_rejected bit1,  
-  QC_failed bit1,  
+  no_data bit1,                         // no data in the report
+  all_rejected bit1,                    // all data rejected
+  bad_practice bit1,                    // bad reporting practice
+  rdb_rejected bit1,                    // rejected due to RDB flag
+  redundant bit1,                       // redundant report
+  stalt_missing bit1,                   // missing station altitude
+  QC_failed bit1,                       // failed quality control
+  overcast_ir bit1,                     // report overcast IR
 );
 
 CREATE TYPE report_event2_t = pk1int;
@@ -149,40 +136,47 @@ CREATE TYPE report_blacklist_t AS (
 );
 
 CREATE TYPE datum_event1_t AS (
-  vertco_missing bit1,  
-  obsvalue_missing bit1,  
-  fg_missing bit1,  
-  rdb_rejected bit1,  
-  rdb_activated bit1,  
-  whitelist_activated bit1,  
-  bad_practice bit1,  
-  vertpos_outrange bit1,  
-  reflevel_outrange bit1,  
-  fg2big bit1,  
-  depar2big bit1,  
-  obs_error2big bit1,  
-  datum_redundant bit1,  
-  level_redundant bit1,  
-  land bit1,  
-  sea bit1,  
-  not_analysis_varno bit1,  
-  duplicate bit1,  
-  levels2many bit1,  
-  multilevel_check bit1,  
-  level_selection bit1,  
-  vertco_consistency bit1,  
-  vertco_type_changed bit1,  
-  namelist_rejected bit1,  
-  combined_flagging bit1,  
-  report_rejected bit1,  
-  varQC_performed bit1,
-  obserror_increased bit1,
-  contam_cld_flag bit1,
-  contam_rain_flag bit1,
-  contam_aerosol_flag bit1,
+  vertco_missing bit1,               // missing vertical coordinate
+  obsvalue_missing bit1,             // missing observed value
+  fg_missing bit1,                   // missing first guess value
+  rdb_rejected bit1,                 // rejected due ti RDB flag
+  assim_cld_flag bit1,               // assim of cloud-affected radiance
+  bad_practice bit1,                 // bad reporting practice
+  vertpos_outrange bit1,             // vertical position out of range
+  fg2big bit1,                       // too big first guess departure
+  depar2big bit1,                    // too big departure in assimilation
+  obs_error2big bit1,                // too big observation error
+  datum_redundant bit1,              // dedundant datum
+  level_redundant bit1,              // redundant level
+  not_analysis_varno bit1,           // not an analysis variable
+  duplicate bit1,                    // duplicated datum/level
+  levels2many bit1,                  // too many surface data/levels
+  level_selection bit1,              // level selection
+  vertco_consistency bit1,           // vertical consistency check
+  vertco_type_changed bit1,          // vertical coordinate changed from Z to P
+  combined_flagging bit1,            // combined flagging
+  report_rejected bit1,              // datum rejected due to rejected report
+  varQC_performed bit1,              // variational QC performed
+  obserror_increased bit1,           // obs error increased
+  contam_cld_flag bit1,              // cloud contamination
+  contam_rain_flag bit1,             // rain contamination
+  contam_aerosol_flag bit1,          // aerosol contamination
+  bad_emissivity bit1,               // missing or not sensible emissivity values
 );
 
 CREATE TYPE datum_event2_t = pk1int;
+
+CREATE TYPE datum_sfc_event_t AS (
+  statid bit1,                       // bad statid (blacklisted, etc.)
+  lsmask bit1,                       // rejection due to land-sea mask
+  stalt_missing bit1,                // missing station altitude
+  obsvalue_missing bit1,             // missing observed value
+  fg_missing bit1,                   // missing first guess value
+  fg2big bit1,                       // too big first guess departure
+  not_analysis_varno bit1,           // not an analysis variable
+  redundant bit1,                    // redundant report
+  report_rejected bit1,              // datum rejected due to rejected report
+);
 
 CREATE TYPE datum_blacklist_t AS (
   varno bit1,  

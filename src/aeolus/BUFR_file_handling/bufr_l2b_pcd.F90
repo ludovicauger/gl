@@ -14,7 +14,7 @@ module bufr_l2b_pcd
   ! 22-Mar-2010 J. de Kloe  phase out Mie/Rayleigh_Error_Quantifier
   !                         and replace them by the corresponding
   !                         PCD fields
-  !
+  ! 06-Jan-2012 J. de Kloe  adapt to renaming of l2b_pcd structure
   !  #]
   !  #[ modules used
   use bufrwrapper, only: BufrMessageType, AddBufrDescriptor, &
@@ -41,10 +41,15 @@ module bufr_l2b_pcd
        BCODE_CHANNEL_RAY, L2B_CLASS_CLEAR, L2B_CLASS_CLOUD, &
        L2B_NO_BACKGROUND, L2B_HIGH_BACKGROUND
 
-  use l2b_pcd_ads, only: L2B_PCD_ADS_type
+  !use l2b_pcd_ads, only: L2B_PCD_ADS_type
+  ! this one is now split into 3 parts (first 2 not exported to BUFR):
+  !use l2b_amd_pcd_ads, only: L2B_AMD_PCD_ADS_type
+  !use l2b_brc_pcd_ads, only: L2B_BRC_PCD_ADS_type
+  use l2b_wind_pcd_ads, only: L2B_Wind_PCD_ADS_type, &
+       Obs_Mie_QC_Type, Obs_Rayleigh_QC_Type
+
   use l2b_mie_mds, only: L2B_Mie_MDS_type, Mie_Profile_type
   use l2b_rayleigh_mds, only: L2B_Rayleigh_MDS_type, Rayleigh_Profile_type
-  use l2b_pcd_ads, only: Obs_Mie_QC_Type, Obs_Rayleigh_QC_Type
   use l2b_parameters, only: Obs_Type_clear_returns, Obs_Type_cloudy_returns
   use ee_cfi_datatypes, only: IntAus, missing_indicator_IntAus
   !  #]
@@ -769,13 +774,12 @@ contains
 
   end subroutine define_descr_list_l2b_pcd
     !  #]
-  subroutine bufr_fill_l2b_pcd(BufrMsg, L2B_PCD_ADS, &
-                               L2B_Mie_MDS,&
-                               L2B_Rayleigh_MDS,max_num_profiles,&
-                               num_rangebins,error_flag)
+  subroutine bufr_fill_l2b_pcd(BufrMsg, L2B_Wind_PCD_ADS, &
+       L2B_Mie_MDS, L2B_Rayleigh_MDS,max_num_profiles,&
+       num_rangebins,error_flag)
     !  #[
     type(BufrMessageType),       intent(inout) :: BufrMsg
-    type(L2B_PCD_ADS_type),      intent(in)    :: L2B_PCD_ADS
+    type(L2B_Wind_PCD_ADS_type), intent(in)    :: L2B_Wind_PCD_ADS
     type(L2B_Mie_MDS_type),      intent(in)    :: L2B_Mie_MDS
     type(L2B_Rayleigh_MDS_type), intent(in)    :: L2B_Rayleigh_MDS
     integer,                     intent(in)    :: max_num_profiles
@@ -811,16 +815,16 @@ contains
     if (error_flag .ne. no_error) return
 
     call bufr_fill_l2b_pcd_mie_chan_qc(BufrMsg,&
-                   L2B_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC,&
-                   num_profiles     = int(L2B_PCD_ADS%N_Obs_Mie_Actual),&
+                   L2B_Wind_PCD_ADS%Mie_Processing_QC%Obs_Mie_QC,&
+                   num_profiles     = int(L2B_Wind_PCD_ADS%N_Obs_Mie_Actual),&
                    max_num_profiles = max_num_profiles, &
                    num_rangebins    = num_rangebins, &
                    error_flag       = error_flag)
     if (error_flag .ne. no_error) return
 
     call bufr_fill_l2b_pcd_ray_chan_qc(BufrMsg,&
-               L2B_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC,&
-               num_profiles     = int(L2B_PCD_ADS%N_Obs_Rayleigh_Actual),&
+               L2B_Wind_PCD_ADS%Rayleigh_Processing_QC%Obs_Rayleigh_QC,&
+               num_profiles     = int(L2B_Wind_PCD_ADS%N_Obs_Rayleigh_Actual),&
                max_num_profiles = max_num_profiles, &
                num_rangebins    = num_rangebins, &
                error_flag       = error_flag)

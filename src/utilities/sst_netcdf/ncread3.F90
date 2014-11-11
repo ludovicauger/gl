@@ -1,5 +1,6 @@
       subroutine ncread3(ncid,vname,rvals,xlen,ylen,tlen,lverbose)
       use netcdf
+      IMPLICIT NONE
       character(len=*), INTENT(IN)        :: vname
       integer, INTENT(IN) :: ncid,xlen,ylen,tlen
       logical, INTENT(IN) :: lverbose
@@ -10,6 +11,7 @@
       real :: factor,offset
       integer :: xtypev,vid
       character(len=nf90_max_name)        :: varname
+      INTEGER :: ICODR
 !
       varname=vname(1:len_trim(vname))
       icodr=nf90_inq_varid(ncid,varname,vid)
@@ -76,4 +78,4 @@
         endif
       endif
       return
-      end
+      endsubroutine ncread3

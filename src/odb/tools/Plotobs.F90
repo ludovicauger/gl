@@ -1022,8 +1022,3 @@
 
       IF (LHOOK) CALL DR_HOOK('MAP2GRID',1,ZHOOK_HANDLE)
       end subroutine map2grid
-
-      SUBROUTINE gribex
-      WRITE(0,*)'***ERROR: DUMMY GRIBEX CALLED'
-      CALL EXIT(1)
-      END SUBROUTINE gribex

@@ -35,6 +35,7 @@
 !!      P.Marguinaud 09/2010 Broadcast small parameters
 !!      A.ALias  02/2011 Moved call to error_read
 !!      P.Marguinaud 07/2011 Use YSURFEX_CACHE_IN + cleaning
+!!      P.Marguinaud 09/2012 Fix bug
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -45,7 +46,8 @@ USE MODI_FMREAD
 USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASDEV, CFILETYPE,      &
                                & NBLOCK, SURFEX_FIELD_BUF_ADD, MYPROC,          &
                                & SURFEX_FIELD_BUF_GET, SURFEX_MPI_XCHG,         &
-                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN
+                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN,      &
+                               & LFMREAD
 
 USE MODD_FROMMPA,          ONLY : LCARTESIAN_MSE
 USE MODE_READ_SURF_FA
@@ -73,13 +75,16 @@ LOGICAL :: LLNOREAD
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('READ_SURFC0_ARO',0,ZHOOK_HANDLE)
+
+
 KRESP = 0
 
-LLNOREAD = NBLOCK > 1
+LLNOREAD = (NBLOCK > 1) .OR. (.NOT. LFMREAD)
 IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(YSURFEX_CACHE_IN,HREC)
 
 IF (LLNOREAD) THEN
   CALL SURFEX_FIELD_BUF_GET(YSURFEX_CACHE_IN,HFIELD,HREC)
+
   KRESP = 0
   IF (LHOOK) CALL DR_HOOK('READ_SURFC0_ARO',1,ZHOOK_HANDLE)
   RETURN
@@ -133,13 +138,14 @@ IF (MYPROC == 1) THEN
     CALL READ_SURF0_FA(HREC,HFIELD,KRESP,HCOMMENT)
 
   END IF
+
   CALL ERROR_READ(NLUOUT,HREC,KRESP)
+
 ENDIF
 
 CALL SURFEX_MPI_XCHG (HFIELD)
 
 CALL SURFEX_FIELD_BUF_ADD(YSURFEX_CACHE_IN,HFIELD,HREC)
-
 
 IF (LHOOK) CALL DR_HOOK('READ_SURFC0_ARO',1,ZHOOK_HANDLE)
 

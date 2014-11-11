@@ -34,12 +34,14 @@ ELSE
   SELECT CASE (TRIM(CLNAME))
     CASE ('--help','HELP')
       CALL USAGE
+    CASE ('sfxfilter','SFXFILTER')
+      CALL SFXFILTER
     CASE ('sfxfa2lfi','SFXFA2LFI')
       CALL SFXFA2LFI
     CASE ('sfxlfi2fa','SFXLFI2FA')
       CALL SFXLFI2FA
-    CASE ('sfxtest','SFXTEST')
-      CALL SFXTEST
+    CASE ('sfxconv','SFXCONV')
+      CALL SFXCONV
     CASE DEFAULT
       PRINT *, 'Unknown program '//TRIM(CLNAME)
       CALL USAGE
@@ -59,8 +61,10 @@ PRINT *, 'where <name> is the name of a tool'
 PRINT *, 'and [arg-1] [arg-1] ... [arg-N] are the arguments of <name>'
 PRINT *, ' '
 PRINT *, 'Existing programs today :'
+PRINT *, '  sfxfilter       Change the content of a SURFEX FA file'
 PRINT *, '  sfxfa2lfi       Convert a SURFEX file from FA to LFI'
 PRINT *, '  sfxlfi2fa       Convert a SURFEX file from LFI to FA'
+PRINT *, '  sfxconv         Convert a SURFEX file from LFI to FA; SURFEX reads and writes data'
 PRINT *, ' '
 PRINT *, '  --help to print this help again'
 

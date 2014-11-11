@@ -1,15 +1,16 @@
 SUBROUTINE GP_SPV( &
  ! - INPUT --------------------------------------------------------------
- & LDLADNMI,LDTL,KST,KEND,&
+ & LDTL,KST,KEND,&
  & PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M,&
  ! - OUTPUT -------------------------------------------------------------
  & PRE0,PRE0L,PRE0M,PRE9,PRE9L,PRE9M)
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL  ,LNHDYN
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LTWOTL, LPC_FULL, LNHDYN
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : NCURRENT_ITER
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMSIMPHL, ONLY : LSIMPH
 
 !     ------------------------------------------------------------------
@@ -29,7 +30,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 !        INPUT:
 !        ------
-!        LDLADNMI           : .T.: adiabatic NMI
 !        LDTL               : true if gp_spv is called from TL/AD models
 !        KST                : start of work
 !        KEND               : depth of work
@@ -67,12 +67,12 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !   09-Jun-2004 J. Masek      NH cleaning (LFULLIMP)
 !   01-Jul-2004 K. Yessad     Make clearer the tests for PC scheme.
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   K. Yessad (Nov 2012): simplify testings.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 LOGICAL           ,INTENT(IN)    :: LDTL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -99,13 +99,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GP_SPV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-IF (.NOT.((((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN).AND.LDTL).OR..NOT.LDTL)) THEN
+IF (.NOT.(((LSIMPH.OR.LNHDYN).AND.LDTL).OR..NOT.LDTL)) THEN
   LLPRE9=.FALSE.
 ELSE
   IF (LTWOTL) THEN
     LLPRE9=(NCURRENT_ITER > 0 .AND. LPC_FULL)
   ELSE
-    LLPRE9=(NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)
+    LLPRE9=.TRUE.
   ENDIF
 ENDIF
 

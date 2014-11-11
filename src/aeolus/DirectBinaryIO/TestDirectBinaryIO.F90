@@ -27,7 +27,8 @@ program TestDirectBinaryIO
   USE LunManager, only: get_lun, free_lun
   USE ErrorHandler, only: no_error, error_reading_file,&
                           error_writing_file, error_opening_file, &
-                          error_programming, error_allocate, program_abort
+                          error_programming, error_allocate
+  USE Logging, only: program_abort
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   !  #]

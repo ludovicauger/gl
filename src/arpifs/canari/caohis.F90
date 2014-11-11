@@ -31,18 +31,18 @@ SUBROUTINE CAOHIS (LDACT,KREP)
 !   R. El Khatib 30-Mar-2012 fanmsg moved to the setup
 !****--------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
-USE YEMDIM   , ONLY : NNOEXTZX ,NNOEXTZY
-USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RTIMTR
-USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM
-USE YOMGEM   , ONLY : YRVAB    ,NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
-USE YOMOP    , ONLY : CNMCA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NDGLG, NDGSAG, NDGENG, NDLON, NSMAX
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMLUN   , ONLY : NULOUT, NULASE, NULASS
+USE YOMRIP   , ONLY : NINDAT, NSSSSS, RTIMTR
+USE YOMCT0   , ONLY : CNMEXP, NQUAD, LELAM
+USE YOMVERT  , ONLY : YRVAB
+USE YOMGEM   , ONLY : NLOENG, NMENG, NSTTYP, NHTYP, RMUCEN, RLOCEN, RSTRET
+USE YOMOPH   , ONLY : CNMCA
 USE YOMCST   , ONLY : RDAY
-USE YOMMP    , ONLY : MYPROC   ,NSTRIN   ,NSTROUT
+USE YOMMP0   , ONLY : MYPROC, NSTRIN, NSTROUT
 
 !------------------------------------------------------------------------------
 
@@ -68,11 +68,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "cchien.intfb.h"
 

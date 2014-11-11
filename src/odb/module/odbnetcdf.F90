@@ -8,7 +8,7 @@ USE odb
 USE odbgetput
 USE str, only : tolower, sadjustl
 
-#define trimadjL(x) trim(sadjustl(x))
+!RJ #define trimadjL(x) trim(sadjustl(x))
 
 IMPLICIT NONE
 SAVE

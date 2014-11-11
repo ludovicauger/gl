@@ -185,6 +185,7 @@ SUBROUTINE RADPAR &
 !      G. Balsamo  20070115 Soil type
 !      G. Balsamo  20080418 Lake tile
 !      S. Boussetta/G.Balsamo   May 2009   (Add variable LAI)
+!      L. Magnusson 28-09-2010 For NEMO-LIM
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -201,13 +202,12 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
 USE YOPHNC   , ONLY : LENCLD2
 USE YOMNCL   , ONLY : LNCLIN
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI
+USE YOMMCC, ONLY : LNEMOLIMALB
 
 IMPLICIT NONE
 
-INTERFACE
 #include "surfrad.h"
 #include "surfbc.h"
-END INTERFACE
 
 #include "cldpp.intfb.h"
 #include "cloud.intfb.h"
@@ -302,6 +302,8 @@ REAL(KIND=JPRB) :: ZPA(KLON,KLEV)
 REAL(KIND=JPRB) :: ZPL(KLON,KLEV)
 REAL(KIND=JPRB) :: ZPI(KLON,KLEV)
 
+! NEMO/LIM
+REAL(KIND=JPRB) :: ZALBICE(KLON)
 ! FLAKE: Lake model (Local for PASSIVE introduction)
 REAL(KIND=JPRB) :: ZCLAKE(KLON)
 REAL(KIND=JPRB) :: ZHLICE(KLON)
@@ -318,9 +320,9 @@ LOGICAL :: LLCLDCOVER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-#include "fcttre.h"
-#include "fcttim.h"
+#include "icestatenemo.intfb.h"
+#include "fcttre.func.h"
+#include "fcttim.func.h"
 !     ------------------------------------------------------------------
 
 !*       1.1   FIRST TIME-STEP
@@ -393,17 +395,21 @@ IF (LERADS) THEN
   ID0=NDD(NINDAT)
   IDINCR=(NSSSSS+NINT(RSTATI))/NINT(RDAY)
   ISEC=MOD(NSSSSS+NINT(RSTATI),NINT(RDAY))
+  ZALBICE(KIDIA:KFDIA) = 0.0_JPRB
+  IF (LNEMOLIMALB) THEN
+     CALL ICESTATENEMO(KSTGLO,KIDIA,KFDIA,PALBICE=ZALBICE(KIDIA:KFDIA))
+  ENDIF
   CALL UPDCAL(ID0,IM0,IY0,IDINCR,IDD,IMM,IYY,ILMON,-1)
   CALL SURFRAD(KDD=IDD,KMM=IMM,KMON=ILMON,KSECO=ISEC,&
    & KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=NTILES,KSW=NSW,&
    & LDNH=LLNH,&
-   & PALBF=PALBF,PTVH=PTVH,&
+   & PALBF=PALBF,PALBICEF=ZALBICE,PTVH=PTVH,&
    & PALUVP=PALUVP,PALUVD=PALUVD,PALNIP=PALNIP,PALNID=PALNID,&
    & PASN=PASN,PMU0=PMU0M,PTS=PTL,PWND=ZWND,&
    & PWS1=PWSA(:,1),KSOTY=ISOTY,PFRTI=ZFRTI,PHLICE=ZHLICE,PTLICE=ZTLICE,&
    & PALBD=PALBD(:,1:NSW),PALBP=PALBP(:,1:NSW),PALB=ZALB,&
    & PEMIR=PEMIR,PEMIW=PEMIW,PEMIT=PEMIT,&
-   & PALBTI=ZALBTI,PCCNL=PCCNL,PCCNO=PCCNO )  
+   & PALBTI=ZALBTI,PCCNL=PCCNL,PCCNO=PCCNO,LNEMOLIMALB=LNEMOLIMALB )  
 
   DO JSW=NSW+1,NTSW
     PALBD(KIDIA:KFDIA,JSW)=PALBF(KIDIA:KFDIA)

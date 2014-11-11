@@ -122,8 +122,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fcobs.h"
-#include "stmfun_ifs.h"
+#include "fcobs.func.h"
+#include "stmfun_ifs.func.h"
 #include "openmp_obs.h"
 !*
 
@@ -227,7 +227,7 @@ ALL_DATA_LOOP: DO JALL = MLNKH2B(KPAOBP),MLNKH2B(KPAOBP+1)-1
 !*          3.2.1.4     STATUS, EVENTS, FLAGS
 
   IAUSTAT = ICHSTAT_REJECT( IAUSTAT )
-  IAUEVEN1= ICHEV1(IAUEVEN1,ND1EVENT(17))
+  IAUEVEN1= ICHEV1(IAUEVEN1,ND1EVENT%NOT_ANALYSIS_VARNO)
 
 !*          3.2.1.5     DEPARTURES
 
@@ -471,4 +471,7 @@ ENDIF
 !                       ------
 
 IF (LHOOK) CALL DR_HOOK('PAOBIN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE PAOBIN

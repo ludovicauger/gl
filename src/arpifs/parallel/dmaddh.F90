@@ -38,15 +38,14 @@ SUBROUTINE DMADDH(KMALIST)
 !      R. El Khatib 06-Jul-2009 Preserve bounds checking
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : NPROC
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+USE YOMMP0   , ONLY : NPRCIDS, MYPROC
 USE YOMTAG   , ONLY : MTAGDDH3
-USE YOMMDDH  , ONLY : NDHNOM   ,FNODDH
+USE YOMMDDH  , ONLY : NDHNOM, FNODDH
 USE YOMPADDH , ONLY : NGPUMASK
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMLUN   , ONLY : NULOUT, NULERR
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------

@@ -1,17 +1,18 @@
 SUBROUTINE GP_SPVAD( &
  ! - INPUT --------------------------------------------------------------
- & LDLADNMI,KST,KEND,&
+ & KST,KEND,&
  ! - INPUT-OUTPUT -------------------------------------------------------
  & PSPT0,PSPT0L,PSPT0M,PSPT9,&
  & PRE0,PRE0L,PRE0M,PRE9,&
  ! - INPUT-TRAJECTORY ---------------------------------------------------
  & PSPT5L,PSPT5M,PRE5,PRE95)
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL  ,LNHDYN
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LTWOTL, LPC_FULL, LNHDYN
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : NCURRENT_ITER
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMSIMPHL, ONLY : LSIMPH
 
 !------------------------------------------------------------------------------
@@ -26,7 +27,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 !   INPUT:
 !   ------
-!   LDLADNMI           : .T.: adiabatic NMI
 !   KST                : start of work
 !   KEND               : depth of work
 
@@ -63,12 +63,12 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !   09-Jun-2004 J. Masek   NH cleaning (LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   K. Yessad (Nov 2012): simplify testings.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0(NPROMA) 
@@ -94,13 +94,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GP_SPVAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-IF (.NOT.((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN)) THEN
+IF (.NOT.(LSIMPH.OR.LNHDYN)) THEN
   LLPRE9=.FALSE.
 ELSE
   IF (LTWOTL) THEN
     LLPRE9=(NCURRENT_ITER > 0 .AND. LPC_FULL)
   ELSE
-    LLPRE9=(NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)
+    LLPRE9=.TRUE.
   ENDIF
 ENDIF
 

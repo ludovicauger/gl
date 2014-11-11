@@ -1,8 +1,8 @@
-SUBROUTINE CLOUDST ( KIDIA , KFDIA , KLON   , KTDIA , KLEV   , LDSLPHY, LDRAIN1D,&
+SUBROUTINE CLOUDST ( KIDIA , KFDIA , KLON   , KTDIA , KLEV   , LDRAIN1D,&
  & PTSPHY,&
  & PAPHP1 , PAPP1 ,  PQM1  , PQS   , PTM1,&
  & PLUDE  , PLU,&
- & PTENT  , PTENQ,&
+ & PTENT  , PGTENT , PTENQ ,PGTENQ ,&
  & PCLC   , PQIWP  , PQLWP ,PFPLSL , PFPLSN,&
  & PFHPSL , PFHPSN,  PCOVPTOT )  
 
@@ -44,7 +44,9 @@ SUBROUTINE CLOUDST ( KIDIA , KFDIA , KLON   , KTDIA , KLEV   , LDSLPHY, LDRAIN1D
 
 !    UPDATED PARAMETERS (REAL):
 !    *PTENT*        TEMPERATURE TENDENCY                          K/S
+!    *PGTENT*       TEMPERATURE TENDENCY TO DEFINE UPDATED STATE  K/S
 !    *PTENQ*        MOISTURE TENDENCY                            KG/(KG S)
+!    *PGTENQ*       MOISTURE TENDENCY TO DEFINE UPDATED STATE    KG/(KG S)
 
 !    OUTPUT PARAMETERS (REAL):
 
@@ -82,6 +84,7 @@ SUBROUTINE CLOUDST ( KIDIA , KFDIA , KLON   , KTDIA , KLEV   , LDSLPHY, LDRAIN1D
 !        A. Geer       01-Oct-2008 Name change to LDRAIN1D to reflect usage
 !        A. Geer       13-Apr-2010 Output 2D precip fraction for all-sky radiances
 !        M. Janiskova  11-Mar-2011 Cleaning and simplification of AG modification
+!        F. Vana       18-May-2012 Cleaning
 
 !-----------------------------------------------------------------------
 
@@ -107,7 +110,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
 LOGICAL           ,INTENT(IN)    :: LDRAIN1D 
-LOGICAL           ,INTENT(IN)    :: LDSLPHY 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHP1(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPP1(KLON,KLEV) 
@@ -116,8 +118,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLUDE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLU(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENQ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLC(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQIWP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLWP(KLON,KLEV) 
@@ -181,7 +185,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cuadjtqs.intfb.h"
 
 !     ------------------------------------------------------------------
-#include "fcttre.h"
+#include "fcttre.func.h"
 !     ------------------------------------------------------------------
 
 !*         1.     SET-UP INPUT QUANTITIES
@@ -236,22 +240,12 @@ DO JK=1,KLEV
 ENDDO
 
 ! first guess values for T and q
-
-IF ( LDSLPHY ) THEN
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      ZTP1(JL,JK)=PTM1(JL,JK)
-      ZQP1(JL,JK)=PQM1(JL,JK)
-    ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZTP1(JL,JK)=PTM1(JL,JK) + PTSPHY*PGTENT(JL,JK)
+    ZQP1(JL,JK)=PQM1(JL,JK) + PTSPHY*PGTENQ(JL,JK)
   ENDDO
-ELSE
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      ZTP1(JL,JK)=PTM1(JL,JK) + PTSPHY*PTENT(JL,JK)
-      ZQP1(JL,JK)=PQM1(JL,JK) + PTSPHY*PTENQ(JL,JK)
-    ENDDO
-  ENDDO
-ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -555,8 +549,8 @@ DO JK=KTDIA,KLEV
      & (1.0_JPRB-ZFWAT(JL,JK))*ZLSDCP(JL,JK))& 
      & +(ZLSDCP(JL,JK)-ZLVDCP(JL,JK))*ZRFREEZE(JL,JK)*ZGDP(JL)
 
-    PTENQ(JL,JK)=PTENQ(JL,JK)+ZDQDT(JL)
-    PTENT(JL,JK)=PTENT(JL,JK)+ZDTDT(JL)
+    PTENQ(JL,JK)=ZDQDT(JL)
+    PTENT(JL,JK)=ZDTDT(JL)
 
     PFPLSL(JL,JK+1)=ZRFLN(JL)
     PFPLSN(JL,JK+1)=ZSFLN(JL)

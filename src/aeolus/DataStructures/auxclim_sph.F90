@@ -12,22 +12,24 @@ module AuxClim_SPH
   ! Written by J. de Kloe
   !
   ! History:
-  !      21-Jul-2006  J. de Kloe   Initial version
-  !      31-Jul-2006  J. de Kloe   added GetFilePointer() function
-  !      09-Mar-2007  D. Tan       Use ee_sph_name.
-  !      24-Apr-2007  J. de Kloe   phase out the SummaryVars code
-  !      07-Jun-2007  J. de Kloe   adapted to changed xml interface
-  !      16-Jan-2008  J. de Kloe   phase out integer kind i_
-  !      11-Jun-2008  J. de Kloe   changed Read_AuxClim_SPH_from_KVT
-  !                                to use the generic fileunit type
-  !      01-Oct-2008  J. de Kloe   make a number of string truncations 
-  !                                explicit to avoid warnings with gfortran
+  ! 21-Jul-2006  J. de Kloe   Initial version
+  ! 31-Jul-2006  J. de Kloe   added GetFilePointer() function
+  ! 09-Mar-2007  D. Tan       Use ee_sph_name.
+  ! 24-Apr-2007  J. de Kloe   phase out the SummaryVars code
+  ! 07-Jun-2007  J. de Kloe   adapted to changed xml interface
+  ! 16-Jan-2008  J. de Kloe   phase out integer kind i_
+  ! 11-Jun-2008  J. de Kloe   changed Read_AuxClim_SPH_from_KVT
+  !                           to use the generic fileunit type
+  ! 01-Oct-2008  J. de Kloe   make a number of string truncations 
+  !                           explicit to avoid warnings with gfortran
+  ! 24-Mar-2011  J. de Kloe   phase out use of verbosity module
+  ! 27-Nov-2012  J. de Kloe   use uppercase KVT tagnames
   !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, &
-                    max_str_len, xml_node_get_string, xml_set_fixed_header, &
+                    max_str_len, xml_node_get_string, &
                     check_length_xml_item, check_string_length, &
                     xml_tree_set_string_node_value, xml_tree_add_child, &
                     ee_vh_name, ee_sph_name, xml_add_SPH_item, &
@@ -47,8 +49,7 @@ module AuxClim_SPH
   ! support modules
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file, error_writing_file
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Numerics, only: i8_
   USE Compiler_Features, only: newline
   USE LunManager, only: fileunit_stdout
@@ -76,12 +77,6 @@ module AuxClim_SPH
   END TYPE AuxClim_SPH_type
     !  #]
 
-  ! the default verbosity setting is Err (as silent as possible)
-  ! (this switch is not yet set by an init routine, and can be set 
-  !  to VerbosityReport manually for debugging purposes)
-  integer, save :: LocalVerbosity = VerbosityError
-!  integer, save :: LocalVerbosity = VerbosityReport
-  
   !  #]
   !  #[ Module interface
   ! all is public for the moment, unless specified explicitely otherwise
@@ -352,6 +347,7 @@ contains
     integer           :: max_value_length
     integer(i8_)      :: filepos_end,filepos_start
     integer(i8_)      :: nbytes_written, nbytes_expected
+    character(len=30) :: filepos_txt
 
     !-------------------------------------
     ! Writing the AuxClim SPH KVT elements
@@ -370,11 +366,13 @@ contains
     ! so store the filepointer before we write anything
     call GetFilePointer(fileunit,filepos_start,error_flag)
     IF (error_flag .ne. no_error) goto 998
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"in Write_AuxClim_SPH_to_KVT: filepos_start = ",filepos_start
+    
+    write(filepos_txt,*,err=999) filepos_start
+    call logmsg(log_debug,"in Write_AuxClim_SPH_to_KVT: "//&
+         "filepos_start = "//trim(adjustl(filepos_txt)))
 
     ! SPH_Descriptor 
-    varname          = "Sph_Descriptor"
+    varname          = "SPH_DESCRIPTOR"
     value            = AuxClim_SPH%SPH_Descriptor
     max_value_length = maxlen_SPH_Descriptor
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
@@ -387,7 +385,7 @@ contains
     IF (error_flag .ne. no_error) return
 
     ! AuxClim_Ref_Name
-    varname          = "AuxClim_Ref_Name"
+    varname          = "AUXCLIM_REF_NAME"
     value            = AuxClim_SPH%AuxClim_Ref_Name
     max_value_length = maxlen_AuxClim_Ref_Name
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
@@ -407,8 +405,10 @@ contains
     ! to what was expected from the GetByteSize_AuxClim_SPH_KVT() function
     call GetFilePointer(fileunit,filepos_end,error_flag)
     IF (error_flag .ne. no_error) goto 998
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"in Write_AuxClim_SPH_to_KVT: filepos_end = ",filepos_end
+
+    write(filepos_txt,*,err=999) filepos_end
+    call logmsg(log_debug,"in Write_AuxClim_SPH_to_KVT: "//&
+         "filepos_end = "//trim(adjustl(filepos_txt)))
 
     nbytes_written  = filepos_end-filepos_start
     nbytes_expected = GetByteSize_AuxClim_SPH_KVT()
@@ -429,6 +429,10 @@ contains
     return
 
 998 print *,"ABORTING subroutine Write_AuxClim_SPH_to_KVT"
+    return
+
+999 print *,"could nog convert filepos_start or filepos_end to a string"
+    error_flag = error_programming
     return
 
   end subroutine Write_AuxClim_SPH_to_KVT
@@ -480,7 +484,7 @@ contains
 
     ! read the SPH_Descriptor 
     exp_val_length = len(AuxClim_SPH%SPH_Descriptor)
-    exp_name       = "Sph_Descriptor"
+    exp_name       = "SPH_DESCRIPTOR"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -500,7 +504,7 @@ contains
 
     ! read the AuxClim_Ref_Name
     exp_val_length = len(AuxClim_SPH%AuxClim_Ref_Name)
-    exp_name       = "AuxClim_Ref_Name"
+    exp_name       = "AUXCLIM_REF_NAME"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998

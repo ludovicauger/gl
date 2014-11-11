@@ -40,10 +40,10 @@ SUBROUTINE SUSPE0
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      -------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFD2D    
-USE YOMSP    , ONLY : SPA3     ,SPA2
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMF  , ONLY : NFD2D    
+USE YOMSP    , ONLY : SPA3, SPA2
 USE YOMMP    , ONLY : NPSP
 USE YOMCT0   , ONLY : LRETCFOU
 

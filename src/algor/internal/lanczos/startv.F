@@ -1,56 +1,54 @@
-      REAL FUNCTION STARTV(N,LDOBSC,J,R,WRK,NQ,EPS,MSGLVL)
+      FUNCTION STARTV(N,LDOBSC,J,R,WRK,NQ,EPS,MSGLVL)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 #ifndef SGI
 
       USE control_vectors
-C
-C     .... This routine delivers a starting vector in R and returns |R|;
-C     .... it returns ZERO if range is spanned or if no starting vector
-C     .... within range of operator can be found.
-C
-C     .... N      dimension of the eigenproblem
-C     .... LDOBSC .T. if use (OPK_OBSCOR,OPM_OBSCOR) inst. of (OPK,OPM)
-C     .... J      starting index for a Lanczos run
-C   .... R      an array containing [r(j),q(j),q(j-1),p(j),p(j-1)/Mr(j)]
-C     .... NQ(4)  location pointers for the array R
-C
-C     .... BLAS routines:    DAXPY,DDOT
-C     .... subroutines:      RANDOM
-C     .... user-supplied:    OPK,OPM,STORE
-C
-C
-C
-C     .. Parameters ..
-      INTEGER                          RETRQ
-      PARAMETER                        (RETRQ=2)
-C     .. Scalar Arguments ..
-      REAL EPS
-      REAL HARVEST
-      INTEGER                          J, MSGLVL, N
-      LOGICAL                          LDOBSC
-C     .. Array Arguments ..
-      REAL R(5*N), WRK(N)
+!
+!     .... This routine delivers a starting vector in R and returns |R|;
+!     .... it returns ZERO if range is spanned or if no starting vector
+!     .... within range of operator can be found.
+!
+!     .... N      dimension of the eigenproblem
+!     .... LDOBSC .T. if use (OPK_OBSCOR,OPM_OBSCOR) inst. of (OPK,OPM)
+!     .... J      starting index for a Lanczos run
+!   .... R      an array containing [r(j),q(j),q(j-1),p(j),p(j-1)/Mr(j)]
+!     .... NQ(4)  location pointers for the array R
+!
+!     .... BLAS routines:    DAXPY,DDOT
+!     .... user-supplied:    OPK,OPM,STORE
+!
+!
+!
+      IMPLICIT NONE
+!
+      REAL(KIND=JPRB) :: STARTV
+!     .. Parameters ..
+      INTEGER(KIND=JPIM),PARAMETER :: RETRQ=2
+!     .. Scalar Arguments ..
+      REAL(KIND=JPRB) :: EPS
+      REAL(KIND=JPRB) :: HARVEST
+      INTEGER(KIND=JPIM) :: J
+      INTEGER(KIND=JPIM) :: MSGLVL
+      INTEGER(KIND=JPIM) :: N
+      LOGICAL :: LDOBSC
+!     .. Array Arguments ..
+      REAL(KIND=JPRB) :: R(5*N)
+      REAL(KIND=JPRB) :: WRK(N)
       TYPE (control_vector) :: ZVAZY,ZVAZH
-      INTEGER                          NQ(4)
-C     .. Local Scalars ..
-      REAL ONE, RNM2, T, ZERO
-      INTEGER                          I, ID, IRAND, LOOP
-C     .. External Functions ..
-      REAL DDOT, RANDOM
-      EXTERNAL                         DDOT, RANDOM
-C     .. External Subroutines ..
-      EXTERNAL                         DAXPY, OPK, OPM, STORE
-      EXTERNAL                         OPK_OBSCOR, OPM_OBSCOR
-C     .. Intrinsic Functions ..
-      INTRINSIC                        SQRT
-C     .. Data statements ..
-      DATA                             ONE, ZERO/1.0E0, 0.0E0/
-C     .. Executable Statements ..
-C
-C     .... get initial vector, default is random
-C
+      INTEGER(KIND=JPIM) :: NQ(4)
+!     .. Local Scalars ..
+      REAL(KIND=JPRB) :: ONE, RNM2, T, ZERO
+      INTEGER(KIND=JPIM) :: I, ID, IRAND, LOOP,ISEED,NQN
+!     .. External Functions ..
+      REAL(KIND=JPRB),EXTERNAL :: DDOT
+!     .. Data statements ..
+      DATA                             ONE, ZERO/1.0_JPRB, 0.0_JPRB/
+!     .. Executable Statements ..
+!
+!     .... get initial vector, default is random
+!
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('STARTV',0,ZHOOK_HANDLE)
       RNM2 = DDOT(N,R,1,R,1)
@@ -62,7 +60,7 @@ C
                ISEED=ISEED+2
                CALL RANDOM_SEED(ISEED)
                CALL RANDOM_NUMBER(HARVEST)
-               R(I) = HARVEST - 0.5
+               R(I) = HARVEST - 0.5_JPRB
    20       CONTINUE
          END IF
          IF (.NOT.LDOBSC) THEN
@@ -71,9 +69,9 @@ C
 
            ZVAZY = R(1:N)
            CALL OPM(ZVAZY,ZVAZH)
-C
-C     ....    apply operator to put R in range (essential if M singular)
-C
+!
+!     ....    apply operator to put R in range (essential if M singular)
+!
            CALL OPK(ZVAZH,ZVAZY)
            CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZY, N, R(1:N))
 
@@ -85,13 +83,13 @@ C
            CALL DEALLOCATE_CTLVEC(ZVAZH)
          ELSE
            CALL OPM_OBSCOR(N,R,R(NQ(3)))
-C
-C     ....    apply operator to put R in range (essential if M singular)
-C
+!
+!     ....    apply operator to put R in range (essential if M singular)
+!
            CALL OPK_OBSCOR(N,R(NQ(3)),R)
            CALL OPM_OBSCOR(N,R,R(NQ(3)))
          ENDIF
-C
+!
          RNM2 = DDOT(N,R,1,R(NQ(3)),1)
          IF (RNM2.EQ.ZERO) THEN
             GO TO 100
@@ -114,15 +112,15 @@ C
                  CALL DEALLOCATE_CTLVEC(ZVAZY)
                  CALL DEALLOCATE_CTLVEC(ZVAZH)
                ELSE
-                 CALL OPM_OBSCOR(N,R,R(NQ(3))) 
+                 CALL OPM_OBSCOR(N,R,R(NQ(3)))
                ENDIF
                T = DDOT(N,R(NQ(3)),1,R,1)
-C              %bgn%
+!              %bgn%
                IF (MSGLVL.GE.1) THEN
-                  WRITE(6,99999) ID, ' J =', J, ' LOOP =', LOOP, ' T =',
-     *              T, ' RNM2 =', RNM2, ' T/RNM2 =', T/RNM2
+                  WRITE(6,99999) ID, ' J =', J, ' LOOP =', LOOP, ' T =',&
+     &              T, ' RNM2 =', RNM2, ' T/RNM2 =', T/RNM2
                END IF
-C              %end%
+!              %end%
                IF (T.LE.EPS*RNM2) THEN
                   T = ZERO
                   GO TO 80
@@ -135,7 +133,10 @@ C              %end%
   120 STARTV = SQRT(RNM2)
       IF (LHOOK) CALL DR_HOOK('STARTV',1,ZHOOK_HANDLE)
       RETURN
-C
+!
 99999 FORMAT (/1X,'STARTV[',I1,']',A4,I3,A,I2,1P,3(A,D10.2))
+#else
+      USE PARKIND1, ONLY : JPRB
+      REAL(KIND=JPRB) :: STARTV
 #endif
-      END
+      ENDFUNCTION STARTV

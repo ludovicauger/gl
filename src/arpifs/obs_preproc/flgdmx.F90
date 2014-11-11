@@ -33,14 +33,13 @@ SUBROUTINE FLGDMX(KOBS,KMXVAL,KFLAGS)
 !        F. Taillefer   Oct 2007 : possible different use of this BL flag between MF and ECMWF
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCMBDY , ONLY : NCMAFFBP ,NCMAFFOC ,NCMAGFBP ,NCMAGFOC ,&
- & NCMADFBP ,NCMADFOC ,NCMAVFBP ,NCMAVFOC ,&
- & NCMABFBP ,NCMABFOC  
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LECMWF
+USE YOMCMBDY , ONLY : NCMAFFBP, NCMAFFOC, NCMAGFBP, NCMAGFOC, &
+ & NCMADFBP, NCMADFOC, NCMAVFBP, NCMAVFOC, NCMABFBP, NCMABFOC  
 USE YOMLUN   , ONLY : NULERR
-USE YOMSCREE , ONLY : NDFLMX   ,NDFLMN
+USE YOMSCREE , ONLY : NDFLMX, NDFLMN
 USE YOMDB
 
 !     ------------------------------------------------------------------
@@ -60,7 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
@@ -123,4 +122,7 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FLGDMX',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE FLGDMX

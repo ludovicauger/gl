@@ -4,9 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb
 implicit none
-INTERFACE
 #include "abortdb.h"
-END INTERFACE
 INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: kit
 INTEGER(KIND=JPIM) :: getactivedb
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -21,4 +19,8 @@ else
   CALL abortdb('GETACTIVEDB','No active databases',NUMSIMDB)
 endif
 IF (LHOOK) CALL DR_HOOK('GETACTIVEDB',1,ZHOOK_HANDLE)
+
+#include "activedb_undef.h"
+#include "itdef_undef.h"
+
 END FUNCTION getactivedb

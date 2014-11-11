@@ -93,7 +93,7 @@ USE YOMCST   , ONLY : RG       ,RV         ,RCPV     ,&
  & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
  & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD,RDT  
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
 USE YOMSTA   , ONLY : STPRE
 
 !-----------------------------------------------------------------------
@@ -144,10 +144,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fctdoi.h"
+#include "fctdoi.func.h"
 #include "acnebsm.intfb.h"
 #include "acmicro.intfb.h" 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACLSPS',0,ZHOOK_HANDLE)

@@ -38,6 +38,7 @@ CREATE VIEW black_robhdr_7 AS
          statid,                       // r/o
          reportype,
          satellite_identifier,         // r/o
+         source,                       // r/o
   FROM   timeslot_index, index, hdr, sat, resat, modsurf
   WHERE	 (obstype = $satem)
     AND  (codetype = $resat)

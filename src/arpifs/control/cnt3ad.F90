@@ -24,7 +24,7 @@ SUBROUTINE CNT3AD
 !     Externals.
 !     ----------
 !      Called by SU3YOM, CDSTA, CNT4AD, COSJG, SPNORM, FLTRGAD,
-!                CNMIAD, FLTMODE, COSJC.
+!                COSJC.
 !      Called by TESADJ, ...
 
 !     Reference.
@@ -45,10 +45,9 @@ SUBROUTINE CNT3AD
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
-USE YOMNMIA  , ONLY : LNMIRQ   
+USE YOMCT0   , ONLY : NCONF, LSLAG, LTWOTL
 USE YOMVAR   , ONLY : LJC
-USE YOMLCZ   , ONLY : LFORCE   ,YSPFORCE
+USE YOMLCZ   , ONLY : LFORCE, YSPFORCE
 USE YOEPHY   , ONLY : LEPHYS
 USE YOEPHLI  , ONLY : LPHYLIN
 USE TESTVAR_MIX  , ONLY : LTESTADJM
@@ -63,7 +62,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cain.intfb.h"
 #include "cdsta.intfb.h"
-#include "cnmiad.intfb.h"
 #include "cnt4ad.intfb.h"
 #include "cosjc.intfb.h"
 #include "su3yom.intfb.h"
@@ -132,13 +130,6 @@ ENDIF
 !              -----------------------------
 
 !        moved up to SIM4D.
-
-!*       4.1   NORMAL MODE INITIALIZATION ADJOINT.
-!              -----------------------------------
-
-IF(LNMIRQ) THEN
-  CALL CNMIAD
-ENDIF
 
 !      -----------------------------------------------------------
 

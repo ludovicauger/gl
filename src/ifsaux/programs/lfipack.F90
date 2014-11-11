@@ -1,0 +1,3 @@
+SUBROUTINE LFIPACK
+! Obsolete; to be removed
+END SUBROUTINE

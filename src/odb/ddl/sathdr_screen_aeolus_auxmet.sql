@@ -2,7 +2,7 @@
 //-- ODB/SQL file 'sathdr_screen_aeolus_auxmet.sql'
 //
 //   Created:  2-Feb-2005
-//   Last updated: 11-Mar-2011
+//   Last updated: 12-Jun-2012
 //
 
 READONLY; // .. except where  UPDATED qualifier was found
@@ -11,8 +11,6 @@ SET $kset = 0;
 CREATE VIEW sathdr_screen_aeolus_auxmet AS
   SELECT seqno,                        // r/o; MUST BE FIRST
          retrtype,                   // r/o; MUST BE SECOND
-         lat@aeolus_auxmet UPDATED,    // possibly updated // distinct from lat@hdr
-         lon@aeolus_auxmet UPDATED, // possibly updated // distinct from lon@hdr
          lev@aeolus_auxmet UPDATED, // possibly updated // distinct from lev@hdr
          ptop              UPDATED, // possibly updated
          pnom              UPDATED, // possibly updated

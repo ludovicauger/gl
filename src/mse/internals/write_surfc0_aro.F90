@@ -32,6 +32,7 @@
 !!      original                                                     01/08/03
 !!      A.Alias  12/2008 add write FA file (ARPEGE)
 !!      P.Marguinaud 07/2011 Use YSURFEX_CACHE_OUT + cleaning
+!!      P.Marguinaud 09/2012 Fix bug + uninitialized variable
 
 !----------------------------------------------------------------------------
 !
@@ -52,7 +53,7 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),  INTENT(IN)  :: HREC     ! name of the article to be read
 CHARACTER(LEN=40),  INTENT(IN)  :: HFIELD   ! the integer to be read
 INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
@@ -68,13 +69,10 @@ CHARACTER(LEN=100) :: YCOMMENT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0_ARO',0,ZHOOK_HANDLE)
 !
-IF (MYPROC==1) THEN
 
-  IF (.NOT. LFMWRIT) THEN
-    IF (.NOT. SURFEX_FIELD_BUF_EXIST (YSURFEX_CACHE_OUT,HREC)) &
-      & CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_OUT,HFIELD,HREC)
-     GOTO 999
-  ENDIF
+KRESP = 0
+
+IF (MYPROC==1) THEN
 
   IF (.NOT. LWRITE) GOTO 999
 
@@ -88,13 +86,27 @@ IF (MYPROC==1) THEN
         GCARTESIAN = .TRUE.
       END IF
       YCOMMENT = '(-)'
-      CALL FMWRIT(COUTFILE,'CARTESIAN',COUT,ILEN,GCARTESIAN,0,LEN(YCOMMENT),YCOMMENT,KRESP)
+      
+      IF (LFMWRIT) THEN
+        CALL FMWRIT(COUTFILE,'CARTESIAN',COUT,ILEN,GCARTESIAN,0,LEN(YCOMMENT),YCOMMENT,KRESP)
+      ELSE
+        IF (.NOT. SURFEX_FIELD_BUF_EXIST (YSURFEX_CACHE_OUT,'CARTESIAN')) &
+          & CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_OUT,GCARTESIAN,'CARTESIAN')
+      ENDIF
+
     END IF
 
-    CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,HFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+    IF (LFMWRIT) THEN
+      CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,HFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+    ELSE
+      IF (.NOT. SURFEX_FIELD_BUF_EXIST (YSURFEX_CACHE_OUT,HREC)) &
+        & CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_OUT,HFIELD,HREC)
+    ENDIF
   
   ELSEIF (CFILETYPE=='FA') THEN
+
     CALL WRITE_SURF0_FA(HREC,HFIELD,KRESP,HCOMMENT)
+
   END IF
 !
   CALL ERROR_WRITE(NLUOUT,HREC,KRESP)

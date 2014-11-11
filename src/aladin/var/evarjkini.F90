@@ -33,15 +33,18 @@ SUBROUTINE EVARJKINI
 !        Original :     01-Apr-2004
 !        B. Chapnik :   15-Jun-2008 recovered from some modification of
 !                       unknown origin during cycle 30
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NSPEC2   ,NFLSUR   , NFLEVL
+USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIMV  , ONLY : NFLEVL   ,NFLSUR
 USE YOMSP    , ONLY : SPVOR,SPDIV,SPT,SPQ,SPSP
-USE YOMMP    , ONLY : MYSETB   ,NBSETSP  ,NPSP
+USE YOMMP    , ONLY : NBSETSP  ,NPSP
+USE YOMMP0   , ONLY : MYSETB
 USE YEMJK    , ONLY : SPJKINSP ,SPJKINVOR,SPJKINDIV,SPJKINT,SPJKINQ
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 

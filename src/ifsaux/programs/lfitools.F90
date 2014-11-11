@@ -20,6 +20,7 @@ PROGRAM LFITOOLS
 !  ORIGINAL : 29-Mar-2012
 
 !  MODIFICATIONS.
+!  P.Marguinaud : 11-09-2012 : More programs
 !  ------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM
@@ -42,30 +43,61 @@ IF (IARGUMENTS == 0) THEN
 ELSE
 
   CALL GETARG(1,CLNAME)
+  CALL LC (CLNAME)
 
   SELECT CASE (TRIM(CLNAME))
-    CASE ('--help','HELP')
+    CASE ('--help','help')
       CALL USAGE
-    CASE ('testfa','TESTFA')
+    CASE ('fadiff')
+      CALL FADIFF
+!   CASE ('facplspec')
+!     CALL FACPLSPEC
+!   CASE ('fahis2cpl')
+!     CALL FAHIS2CPL
+!   CASE ('faconvcpl')
+!     CALL FACONVCPL
+!   CASE ('lfistress')
+!     CALL LFISTRESS
+    CASE ('lfi_alt_copy')
+      CALL LFI_ALT_COPY
+    CASE ('lfi_alt_pack')
+      CALL LFI_ALT_PACK
+    CASE ('lfi_alt_indx')
+      CALL LFI_ALT_INDX
+!   CASE ('faidx')
+!     CALL FAIDX
+    CASE ('testfa')
       CALL TESTFA
-    CASE ('tstlfi','TSTLFI','test','TEST')
+    CASE ('tstlfi','test')
       CALL TSTLFI
-    CASE ('faempty','FAEMPTY')
+    CASE ('faempty')
       CALL FAEMPTY
-    CASE ('facat','FACAT')
+    CASE ('facat')
       CALL FACAT
-    CASE ('datefa','DATEFA')
+    CASE ('fadate')
+      CALL FADATE
+    CASE ('datefa')
       CALL DATEFA
-    CASE ('lficat','cat','LFICAT','CAT')
+    CASE ('lficat','cat')
       CALL LFICAT
-    CASE ('lfisplit','split','LFISPLIT','SPLIT')
+    CASE ('lfisplit','split')
       CALL LFISPLIT
-    CASE ('lfilist','LFILIST','list','LIST')
-      CALL LFILIST
-    CASE ('lfixxxx','LFIXXXX')
-      CALL LFIXXXX
-    CASE ('lfidiff','LFIDIFF')
+    CASE ('lfidiff','diff')
       CALL LFIDIFF
+    CASE ('lfilist','list')
+      CALL LFILIST
+!   CASE ('testfagrib')
+!     CALL TESTFAGRIB
+    CASE ('lfifactm')
+      CALL LFIFACTM
+!   CASE ('faconvgrib')
+!     CALL FACONVGRIB
+!   CASE ('lfitestread')
+!     CALL LFITESTREAD
+!   CASE ('lfitestwrite')
+!     CALL LFITESTWRITE
+    CASE ('lfixxxx')
+      CALL LFIXXXX
     CASE DEFAULT
       PRINT *, 'Unknown program '//TRIM(CLNAME)
       CALL USAGE
@@ -83,6 +115,7 @@ PRINT *, 'where <name> is the name of a tool'
 PRINT *, 'and [arg-1] [arg-1] ... [arg-N] are the arguments of <name>'
 PRINT *, ' '
 PRINT *, 'Existing programs today :'
+PRINT *, '  faidx           Create an index for FA files'
 PRINT *, '  testfa          Interactive tool to test FA software'
 PRINT *, '  tstlfi          Interactive tool to test LFI software'
 PRINT *, '  faempty         Create empty FA file'
@@ -91,10 +124,25 @@ PRINT *, '  datefa          Display the date of a FA file'
 PRINT *, '  lficat          Display the catalog of a LFI file'
 PRINT *, '  lfisplit        Split a LFI file into several ones'
 PRINT *, '  lfilist         List all fields in a LFI file'
+PRINT *, '  lfidiff         Make the difference between two LFI files'
 PRINT *, '  lfixxxx         Display the values af a record'
 PRINT *, ' '
 PRINT *, '  --help to print this help again'
 
 END SUBROUTINE USAGE
+
+SUBROUTINE LC (CLSTR)
+
+CHARACTER(*), INTENT(IN OUT) :: CLSTR
+INTEGER :: I
+
+DO I = 1, LEN(CLSTR)
+  SELECT CASE(CLSTR(I:I))
+    CASE("A":"Z")
+      CLSTR(I:I) = ACHAR(IACHAR(CLSTR(I:I))+32)
+  END SELECT
+END DO  
+
+END SUBROUTINE LC
 
 END PROGRAM LFITOOLS

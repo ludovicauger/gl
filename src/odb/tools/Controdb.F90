@@ -210,6 +210,8 @@ implicit none
  902  write(NULOUT,9002) nomfic
  903  write(NULOUT,9003) nomfic
 
+#include "openmp_obs_undef.h"
+
 END PROGRAM controdb
 
 !----------------------------------------------------------------------------

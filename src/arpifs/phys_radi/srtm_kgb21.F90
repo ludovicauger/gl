@@ -1,11 +1,3 @@
-!option! -Nv -NO
-#ifdef VPP
-!OCL SCALAR
-#endif
-#ifdef RS6K
-@PROCESS NOOPTIMIZE
-#endif 
-!pgi$r opt=0
 SUBROUTINE SRTM_KGB21
 
 !     Originally by J.Delamere, Atmospheric & Environmental Research.
@@ -17,16 +9,14 @@ SUBROUTINE SRTM_KGB21
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN    ,ONLY : NULRAD
-USE YOMCT0    ,ONLY : NPROC
-USE YOMMP     ,ONLY : MYPROC
-USE MPL_MODULE,ONLY : MPL_BROADCAST
-USE YOMTAG    ,ONLY : MTAGRAD
-
-USE YOESRTA21, ONLY : KA, KB, SELFREF, FORREF, SFLUXREF, RAYL, STRRAT &
- & , LAYREFFR  
+USE PARKIND1  , ONLY : JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMLUN    , ONLY : NULRAD
+USE YOMCT0    , ONLY : NPROC
+USE YOMMP0    , ONLY : MYPROC
+USE MPL_MODULE, ONLY : MPL_BROADCAST
+USE YOMTAG    , ONLY : MTAGRAD
+USE YOESRTA21 , ONLY : KA, KB, SELFREF, FORREF, SFLUXREF, RAYL, STRRAT, LAYREFFR  
 
 !     ------------------------------------------------------------------
 

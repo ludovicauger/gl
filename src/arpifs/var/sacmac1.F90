@@ -41,7 +41,7 @@ SUBROUTINE SACMAC1
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LOBS
+USE YOMCT0   , ONLY : LOBS, LMONITORING
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
@@ -51,6 +51,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "evcost.intfb.h"
 #include "writeoba.intfb.h"
+#include "monitoring_summary.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -58,7 +59,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !          ----------------------
 
 IF (LHOOK) CALL DR_HOOK('SACMAC1',0,ZHOOK_HANDLE)
-CALL EVCOST(ZF)
+
+! Don't evaluate cost function for SMOS (not in 4DVAR analysis)
+IF (.NOT. LMONITORING) THEN
+  CALL EVCOST(ZF)
+ELSE
+  CALL MONITORING_SUMMARY
+ENDIF 
 
 !     ------------------------------------------------------------------
 

@@ -20,12 +20,10 @@ USE FCQODB_MODULE
 USE YOMDB
 
 implicit none
-INTERFACE
 #include "opendb.h"
 #include "getatdb.h"
 #include "putatdb.h"
 #include "closedb.h"
-END INTERFACE
 
 ! definitions odb
 character(len=4) :: nombase = '    '
@@ -89,6 +87,8 @@ IF (LHOOK) CALL DR_HOOK('FCQODB',1,ZHOOK_HANDLE)
 !  - 6 -  Erreurs
 
 901  write(NULOUT,9001) ierr
+
+#include "openmp_obs_undef.h"
 
 END PROGRAM fcqodb
 

@@ -11,8 +11,10 @@ J. de Kloe         11-May-2007   copied the aux par file from Test/main: test 3
 J. de Kloe         24-Mar-2010   changed to match the new test 0103 in 
                                  Test/main, and the new fileformat
 J. de Kloe         15-Dec-2010   added unit attributes
+J. de Kloe         22-Sep-2011   added BRC_Grouping_Params
+J. de Kloe         28-Nov-2012   Increase xmlns and ref_doc to 02.00
 =========================================================================-->
-<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50">
+<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_02.00">
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0103</File_Name>
@@ -37,7 +39,7 @@ J. de Kloe         15-Dec-2010   added unit attributes
       <Main_Product_Header>
         <Product>AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0103</Product>
         <Proc_Stage>N</Proc_Stage>
-        <Ref_Doc>L2B/L2C IODD Iss. 01.50</Ref_Doc>
+        <Ref_Doc>L2B/L2C IODD Iss. 02.00</Ref_Doc>
         <Spare_1></Spare_1>
         <Acquisition_Station></Acquisition_Station>
         <Proc_Center>LOCAL</Proc_Center>
@@ -119,18 +121,26 @@ TODO: adapt my Validate.py script, to check whether the root tag contains a sche
         <Creator_Version>obsolete</Creator_Version>
       </FH_Default_Fields>
       <MPH_Default_Fields>
-        <Ref_Doc>L2B/L2C IODD Iss. 01.50</Ref_Doc>
+        <Ref_Doc>L2B/L2C IODD Iss. 02.00</Ref_Doc>
         <Software_Ver>AE_L2BP_V1.0</Software_Ver>
         <Proc_Center>obsolete</Proc_Center>
       </MPH_Default_Fields>
       <WVM_Params>
         <File_Type>ALD_U_N_2B</File_Type>
         <Sph_Descriptor>AEOLUS_WVM_SPECIFIC_HEADER</Sph_Descriptor>
-        <Warmup_Pulse_Min_Height unit="m">0.0</Warmup_Pulse_Min_Height>
         <Rangebin_Mismatch_Tolerance unit="m">1.0</Rangebin_Mismatch_Tolerance>
         <Line_of_Sight_Wind_Flag>true</Line_of_Sight_Wind_Flag>
         <N_Obs_Mie_Max>5</N_Obs_Mie_Max>
         <N_Obs_Rayleigh_Max>5</N_Obs_Rayleigh_Max>
+        <BRC_Grouping_Params>
+	  <Grouping_Method>classic</Grouping_Method>
+	  <Max_Vertical_Rangebin_Misalignment_Mie unit="m">10.0</Max_Vertical_Rangebin_Misalignment_Mie>
+	  <Max_Vertical_Rangebin_Misalignment_Rayleigh unit="m">10.0</Max_Vertical_Rangebin_Misalignment_Rayleigh>
+	  <Max_Horizontal_Accumulation_Length_Mie unit="km">221.0</Max_Horizontal_Accumulation_Length_Mie>
+	  <Max_Horizontal_Accumulation_Length_Rayleigh unit="km">450.0</Max_Horizontal_Accumulation_Length_Rayleigh>
+	  <Max_Allowed_Gap_Between_Mie_Measurements unit="km">160.0</Max_Allowed_Gap_Between_Mie_Measurements>
+	  <Max_Allowed_Gap_Between_Rayleigh_Measurements unit="km">160.0</Max_Allowed_Gap_Between_Rayleigh_Measurements>
+        </BRC_Grouping_Params>
         <Classification_Params>
           <Classification_Type_Mie>Class_Backscat_Ratio</Classification_Type_Mie>
           <Classification_Type_Rayleigh>Class_Backscat_Ratio</Classification_Type_Rayleigh>

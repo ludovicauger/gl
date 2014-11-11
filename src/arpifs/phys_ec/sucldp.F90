@@ -50,41 +50,53 @@ SUBROUTINE SUCLDP
 !        A.Tompkins/RF  Jul 2009   Many new constants for multi-phase microphysics
 !                                  Addition of namcldp namelist
 !        R.Forbes       20110301   Added ice deposition parameters
+!        R.Forbes       20111001   Decreased ice fall speed RVICE
+!        N.Semane+P.Becht 20120607 Small planet modified fall speeds for gravity
+!        N.Semane+P.Bechtold     04-10-2012 Add RCORIOI/RPLRG/RPLDARE/RHOUR/RVRFACTOR factor for small planet
+!        R.Forbes      01-Mar-2013 Included parameters for autoconv/acc/evap
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY :  JPIM     ,JPRB
-USE YOMHOOK   ,ONLY :  LHOOK,   DR_HOOK
-USE YOMCST   , ONLY :  RG       ,RTT        
-USE YOECLDP  , ONLY :  RAMID    ,RCLDIFF  ,RKCONV   ,&
- & RCLCRIT  ,RCLCRIT_SEA,  RCLCRIT_LAND ,& 
- & RPRC1    ,RPRC2    ,RCLDMAX  ,RPECONS  ,RTAUMEL  ,&
- & RAMIN    ,RLMIN    ,&
- & RKOOPTAU ,NSSOPT   ,&
- & NCLDDIAG ,LCLDBUDGET ,LCLDEXTRA,&
- & RLCRITSNOW         ,RSNOWLIN1,RSNOWLIN2,&
- & RVICE    ,RVRAIN   ,RVSNOW,&
- & RICEHI1  ,RICEHI2  ,RICEINIT, RPRECRHMAX,&
- & RBETAP1  ,NSHAPEP  ,NSHAPEQ  ,NBETA    ,RBETA    ,&
- & RTHOMO   ,RCOVPMIN, &   
- & RNICE    ,RCCN, &
- & RCLDTOPCF,RDEPLIQREFRATE, RDEPLIQREFDEPTH, &
- & NAERCLD  ,NAECLBC  ,NAECLDU  ,NAECLOM  ,NAECLSS  ,NAECLSU  ,&
+USE PARKIND1 , ONLY :  JPIM, JPRB
+USE YOMHOOK  , ONLY :  LHOOK, DR_HOOK
+USE YOMCST   , ONLY :  RG, RTT, RPI, RHOUR 
+USE YOECLDP  , ONLY :  RAMID, RCLDIFF, RKCONV, RCLCRIT, RCLCRIT_SEA, RCLCRIT_LAND ,& 
+ & RPRC1, RPRC2, RCLDMAX, RPECONS, RTAUMEL, RAMIN, RLMIN, RKOOPTAU, NSSOPT, &
+ & NCLDDIAG, LCLDBUDGET, LCLDEXTRA, RLCRITSNOW, RSNOWLIN1, RSNOWLIN2, &
+ & RVICE, RVRAIN, RVSNOW, RVRFACTOR, RICEHI1, RICEHI2, RICEINIT, RPRECRHMAX, & 
+ & RBETAP1, NSHAPEP, NSHAPEQ, NBETA, RBETA, RTHOMO, RCOVPMIN, RNICE, RCCN, &
+ & RCLDTOPCF, RDEPLIQREFRATE, RDEPLIQREFDEPTH, &
+ & NAERCLD, NAECLBC, NAECLDU, NAECLOM, NAECLSS, NAECLSU, &
  & LAERLIQAUTOLSP, LAERLIQAUTOCP, LAERLIQAUTOCPB, &
  & LAERLIQCOLL, LAERICESED, LAERICEAUTO, &
- & RCCNOM   ,RCCNSS   ,RCCNSU   ,&
+ & RCCNOM, RCCNSS, RCCNSU, &
+! Autoconversion/accretion (KK 2000)
+ & RCL_KKAac, RCL_KKBac, RCL_KKAau, RCL_KKBauq, RCL_KKBaun, &
+ & RCL_KK_cloud_num_sea, RCL_KK_cloud_num_land, &
+! Snow riming
+ & RCL_AS, RCL_BS, RCL_CS, RCL_DS, RCL_X1S, RCL_X2S, RCL_X3S, RCL_X4S, &
+ & RCL_CONST1S, RCL_CONST2S, RCL_CONST3S, &
+! Rain evaporation (AB 2013)
+ & RDENSWAT, RDENSREF, RCL_AR, RCL_BR, RCL_CR, RCL_DR, &
+ & RCL_X1R, RCL_X2R, RCL_X4R, RCL_KA273, &
+ & RCL_CDENOM1, RCL_CDENOM2, RCL_CDENOM3, RCL_SCHMIDT, RCL_DYNVISC, &
+ & RCL_CONST1R, RCL_CONST2R, RCL_CONST3R, RCL_CONST4R, RCL_FAC1, RCL_FAC2, &
+! Cloud budget
  & RCLDTOPP ,NCLDTOP
-USE YOMLUN   , ONLY : NULNAM    ,NULOUT  
-USE YOMDIM   , ONLY : NFLEVG 
+USE YOMLUN   , ONLY : NULNAM, NULOUT  
+USE YOMDIMV  , ONLY : NFLEVG 
 USE YOMSTA   , ONLY : STPRE
+USE YOMDYNCORE, ONLY : RCORIOI, RPLRG, RPLDARE
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: ZX
+REAL(KIND=JPRB) :: ZX, ZPLRG
 INTEGER(KIND=JPIM) :: IX, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZGAMMA1S,ZGAMMA2S,ZGAMMA1R
+REAL(KIND=JPRB) :: FCGENERALIZED_GAMMA
 
 #include "posnam.intfb.h"
-#include "namcldp.h"
+#include "namcldp.nam.h"
 
 !------------------------
 !*       1.    SET VALUES
@@ -111,31 +123,32 @@ RLMIN=1.E-8_JPRB
 ! Note: this is modified in cloudsc for convective points
 !---------------------------------------------------------
 !RCLDIFF=2.E-6_JPRB  !1e-6 pre 25r1 default 
-RCLDIFF=3.E-6_JPRB
+RCLDIFF=3.E-6_JPRB/RCORIOI
 
 !--------------------------------
 ! Rain auto conversion constants
 !--------------------------------
-RCLCRIT      = 4.E-4_JPRB ! critical autoconversion threshold
-RCLCRIT_SEA  = 3.E-4_JPRB ! critical autoconversion threshold over ocean
-RCLCRIT_LAND = 5.E-4_JPRB ! critical autoconversion threshold over land
-RKCONV=1._JPRB/6000._JPRB   ! 1/autoconversion time scale (s)
+RCLCRIT      = 4.0E-4_JPRB ! critical autoconversion threshold
+RCLCRIT_SEA  = 3.0E-4_JPRB ! critical autoconversion threshold over ocean
+RCLCRIT_LAND = 5.0E-4_JPRB ! critical autoconversion threshold over land
+RKCONV=1._JPRB/(6000._JPRB*RCORIOI)  ! 1/autoconversion time scale (s)
 
 !--------------------------------
 ! Snow auto conversion constants
 !--------------------------------
 ! Changing RSNOWLIN1, RSNOWLIN2 makes a bigger difference at high levels 
 ! where IWC values are low,
-RSNOWLIN1=1._JPRB/1000._JPRB ! 1000s = Lin et al. 83
+RSNOWLIN1=1._JPRB/(1000._JPRB*RCORIOI) ! 1000s = Lin et al. 83
 RSNOWLIN2=0.025_JPRB  ! 0.025 = Lin et al. 83
 RLCRITSNOW=3.0E-5_JPRB ! critical autoconversion threshold
 
 !-----------------------------------
 ! Base hydrometeor fall speeds m/s
 !-----------------------------------
-RVICE=0.15_JPRB
-RVRAIN=4.0_JPRB
-RVSNOW=1.0_JPRB
+ZPLRG=RPLDARE*SQRT(RPLRG)
+RVICE =0.13_JPRB*ZPLRG
+RVRAIN=4.0_JPRB*ZPLRG
+RVSNOW=1.0_JPRB*ZPLRG
 
 !---------------------------------------------------
 ! Used in ice fall-speed modification by air density
@@ -155,7 +168,7 @@ RCCN=125.0_JPRB
 !---------------------------------------------------
 RCLDTOPCF       = 0.01_JPRB   ! Cloud fraction threshold that defines cloud top 
 RDEPLIQREFRATE  = 0.1_JPRB    ! Fraction of deposition rate in cloud top layer
-RDEPLIQREFDEPTH = 500.0_JPRB  ! Depth of supercooled liquid water layer (m)
+RDEPLIQREFDEPTH = 500.0_JPRB/RPLRG  ! Depth of supercooled liquid water layer (m)
 
 !------------------------------
 ! initial mass of ice particle
@@ -172,25 +185,109 @@ RTHOMO=RTT-38.0_JPRB ! threshold for homogeneous freezing
 !--------------------------
 RPRECRHMAX=0.7_JPRB  ! Max threshold RH for evaporation for
                      ! a precip coverage of zero 
-                     ! RMFsens20081111  
-RPECONS=5.44E-4_JPRB/RG !evaporation rate coefficient
+RPECONS=5.44E-4_JPRB/(RG*RCORIOI) !evaporation rate coefficient
+RVRFACTOR=5.09E-3_JPRB*ZPLRG ! Kessler factor for evaporation (Kessler, 1969): Clear-sky precipitation flux (R)--> R/RVRFACTOR
 RCOVPMIN=0.1_JPRB  
 
 !----------------------
 ! timescale for melting
 !----------------------
 ! RTAUMEL=5._JPRB*3600._JPRB in CY31R1
-RTAUMEL=2.0_JPRB*3.6E3_JPRB 
+RTAUMEL=2.0_JPRB*RHOUR 
 
 !----------------------------------------------------
 ! Timescale for supersaturation to cause overcast sky
 !----------------------------------------------------
-RKOOPTAU=10800._JPRB
+RKOOPTAU=3.0_JPRB*RHOUR
 
 !--------------------------------
 ! Tompkins supersaturation scheme
 !--------------------------------
 NSSOPT=1 
+
+!------------------------------------
+! Set constants for rain evaporation
+!------------------------------------
+RDENSWAT = 1000.0_JPRB  ! kg/m3
+RDENSREF = 1.0_JPRB     ! Reference air density
+
+!---------------------------
+! Constants for rain evaporation term
+!---------------------------
+
+! Terminal fall speed
+! Volume of a sphere = 4/3 Pi r**3 = Pi/6 D**3
+! m = RDENSWAT * Pi/6 D**3
+! Particle of diameter D, fallspeed vt = c*D^d
+RCL_CR = 386.8_JPRB*ZPLRG
+RCL_DR = 0.67_JPRB
+
+! Particle of diameter D, mass m = a*D^b
+RCL_AR = RDENSWAT*RPI/6._JPRB
+RCL_BR = 3.0_JPRB
+
+! Particle size distribution
+RCL_X1R = 0.22_JPRB
+RCL_X2R = 2.20_JPRB
+RCL_X4R = 0.0_JPRB      ! = mu of gamma distribution 0=gaussian
+
+!Other constants
+RCL_FAC1 = RPI*RDENSWAT*RCL_X1R*FCGENERALIZED_GAMMA(RCL_BR+1._JPRB+RCL_X4R)
+RCL_FAC2 = 1.0_JPRB/(RCL_BR+1._JPRB+RCL_X4R-RCL_X2R)
+
+!---------------------------
+! Constants for rain evaporation term
+!---------------------------
+RCL_CDENOM1 = 5.57E11_JPRB  ! =Lv**2./(R*ka_273)
+RCL_CDENOM2 = 1.03E8_JPRB   ! =Lv/ka_273
+RCL_CDENOM3 = 2.04E2_JPRB   ! =R/(chi*100000)
+RCL_KA273   = 2.4E-2_JPRB ! coeff of conductivity at 0 degC
+RCL_SCHMIDT = 0.6_JPRB       ! Schmidt number
+RCL_DYNVISC = 1.717E-5_JPRB  ! Dynamic viscosity
+
+ZGAMMA1R = FCGENERALIZED_GAMMA((RCL_DR+5._JPRB)/2._JPRB)
+RCL_CONST1R = 2._JPRB*RPI*RCL_X1R/RCORIOI
+RCL_CONST2R = 0.31_JPRB*RCL_SCHMIDT**(0.3333_JPRB)* &
+            & ZGAMMA1R*(RCL_CR/RCL_DYNVISC)**0.5_JPRB
+RCL_CONST3R = (RCL_DR+5._JPRB)/2._JPRB - RCL_X2R
+RCL_CONST4R = 2._JPRB-RCL_X2R
+
+!---------------------------
+! Constants for riming term
+!---------------------------
+! Particle of diameter D, mass m = a*D^b
+RCL_AS = 0.069_JPRB ! kg m-2
+RCL_BS = 2.0_JPRB
+
+! Particle of diameter D, fallspeed vt = c*D^d
+RCL_CS = 25.2_JPRB*ZPLRG
+RCL_DS = 0.527_JPRB
+
+! Particle size distribution
+RCL_X1S = 2.0E6_JPRB ! m-4
+RCL_X2S = 0.0_JPRB
+RCL_X3S = 1.0_JPRB
+RCL_X4S = 0.0_JPRB
+
+! Gamma functions
+ZGAMMA1S = FCGENERALIZED_GAMMA(RCL_BS+2.0_JPRB+RCL_X4S)
+ZGAMMA2S = FCGENERALIZED_GAMMA(3.0_JPRB+RCL_X4S)
+
+!Other constants
+RCL_CONST1S = 1.0_JPRB/(RCL_AS*RCL_X1S*ZGAMMA1S)
+RCL_CONST2S = RPI*0.25_JPRB*RCL_X1S*RCL_CS*ZGAMMA2S
+RCL_CONST3S = (3.0_JPRB+RCL_DS+RCL_X4S-RCL_X2S)/(RCL_BS+1.0_JPRB+RCL_X4S-RCL_X2S)
+
+! ------------------------------
+! Constants for autoconversion/accretion (Khairoutdinov and Kogan, 2000)
+! ------------------------------
+RCL_KKAac  = 67._JPRB   ! s-1
+RCL_KKBac  = 1.15_JPRB
+RCL_KKAau  = 1350._JPRB ! s-1
+RCL_KKBauq = 2.47_JPRB
+RCL_KKBaun = -1.79_JPRB
+RCL_KK_cloud_num_sea  = 100._JPRB ! m-3
+RCL_KK_cloud_num_land = 900._JPRB ! m-3
 
 !----------------------------------------------------------
 ! Control Cloudsc diagnostics

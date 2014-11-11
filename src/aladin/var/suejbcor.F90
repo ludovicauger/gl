@@ -38,18 +38,22 @@ SUBROUTINE SUEJBCOR(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 !      A.Trojakova  22-Jun-2006 phasing CY31T1
 !      K.Yessad : Nov 2006  Check that the matrix entering EIGENMD is positive definite.
 !      T. Montmerle: May 2011      oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NDLON     ,NFLEVG   ,NSMAX    ,NMSMAX  ,NSPEC2
+USE YOMDIM   , ONLY : NDLON    ,NSMAX    ,NMSMAX  ,NSPEC2
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMJG    , ONLY : JB_STRUCT ! FGSCNM3D, FGSCNM2D, JB_STRUCT%SPJB_VARS_INFO, N_SPJB_VARS
-USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBLNSP
+USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBLNSP
 USE YEMGEO   , ONLY : EDELX
-USE YEMLAP   , ONLY : NCPLM    ,RLEPDIN  ,NPNE
-USE YOMGEM   , ONLY :    NGPTOT
+USE YOMLAP   , ONLY : YRLAP
+USE YEMLAP   , ONLY : YRLEP
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMLUN   , ONLY : NULOUT   ,RESERVE_LUN, FREE_LUN   ,NULERR
-USE YOMMP    , ONLY : MYPROC   ,MYSETW
+USE YOMMP0   , ONLY : MYPROC   ,MYSETW
 USE YEMMP    , ONLY : NUEMP    ,NEPROCN
 USE YOMCST   , ONLY : RPI 
 
@@ -103,7 +107,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
-#include "fkstar.h"
+#include "fkstar.func.h"
 #include "abor1.intfb.h"
 #include "efill_isotropic.intfb.h"
 #include "egathereigmd.intfb.h"
@@ -154,7 +158,7 @@ DO JK=0,KNUMB-1
 ENDDO
 
 DO JM=0,NMSMAX
-  DO JNN=0,NCPLM(JM)-1
+  DO JNN=0,YRLEP%NCPLM(JM)-1
     IK=FKSTAR(JNN,JM,NSMAX,NMSMAX)
     INUMKSTAR(IK)=INUMKSTAR(IK)+1
   ENDDO
@@ -332,7 +336,7 @@ WRITE(NULOUT,*) '     5 : unbalanced temperature'
 WRITE(NULOUT,*) '     6 : surface pressure '
 IVARMAX=6
 
- HORIZ_LOOP : DO JFIL=1,IVARMAX
+HORIZ_LOOP : DO JFIL=1,IVARMAX
 
 !         2.2 Prepare horizontal correlation spectra for all variables
 
@@ -391,7 +395,7 @@ IVARMAX=6
 
  
 
- LL2D=.FALSE.
+  LL2D=.FALSE.
   IPTJB=HUGE(IPTJB)
   DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
     IF (JFIL==1 .AND. JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBVO) THEN
@@ -431,7 +435,8 @@ IVARMAX=6
     ENDIF
   ENDDO
 
- ENDDO HORIZ_LOOP
+ENDDO HORIZ_LOOP
+
 !         2.3 R.I.P. Old separable horizontal correlations (ex-SUGERCO)
 
 !     Separable correls setup is commented out because it can no longer
@@ -515,7 +520,7 @@ CALL GSTATS(1929,1)
 
 WRITE(NULOUT,*) ' Diagnostics of the horizontal correlations :'
 
- VARIABLE_LOOP : DO JFIL=1,IVARMAX
+VARIABLE_LOOP : DO JFIL=1,IVARMAX
   IFLEV=NFLEVG
   IF(JFIL == 6) IFLEV=1
   LL2D=.FALSE.
@@ -553,9 +558,9 @@ WRITE(NULOUT,*) ' Diagnostics of the horizontal correlations :'
       ZSUM=0.0_JPRB
       DO JN=0,NSMAX
         IF (LL2D) THEN
-          ZSUM=ZSUM+RLEPDIN(NPNE(JN))/(JB_STRUCT%JB_DATA%FGSCNM2D(JN,IPTJB)**2)
+          ZSUM=ZSUM+YRLEP%RLEPDIN(YRLEP%NPNE(JN))/(JB_STRUCT%JB_DATA%FGSCNM2D(JN,IPTJB)**2)
         ELSE
-          ZSUM=ZSUM+RLEPDIN(NPNE(JN))/(JB_STRUCT%JB_DATA%FGSCNM3D(JLEV,JN,IPTJB)**2)
+          ZSUM=ZSUM+YRLEP%RLEPDIN(YRLEP%NPNE(JN))/(JB_STRUCT%JB_DATA%FGSCNM3D(JLEV,JN,IPTJB)**2)
         ENDIF
       ENDDO
       ZSPLSC(JLEV)=SQRT( -2.0_JPRB/ ZSUM )
@@ -608,7 +613,7 @@ WRITE(NULOUT,*) ' Diagnostics of the horizontal correlations :'
         ENDIF
       ENDDO
     ENDDO
-    CALL EFILL_ISOTROPIC(NFLEVG,0,NSMAX,NSPEC2,ZSPEC,ZSPECS,'SP')
+    CALL EFILL_ISOTROPIC(YRLAP%NVALUE,YRLEP%MVALUE,NFLEVG,0,NSMAX,NSPEC2,ZSPEC,ZSPECS,'SP')
     CALL ESPEREE(NFLEVG,IFLEV,ZSPECS,ZREEL)
     IF (MYPROC == 1)THEN
       DO JLEV=1,IFLEV
@@ -625,7 +630,7 @@ WRITE(NULOUT,*) ' Diagnostics of the horizontal correlations :'
       CALL FREE_LUN(IULTMP)
     ENDIF
   ENDIF
- ENDDO VARIABLE_LOOP
+ENDDO VARIABLE_LOOP
 !---------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEJBCOR',1,ZHOOK_HANDLE)

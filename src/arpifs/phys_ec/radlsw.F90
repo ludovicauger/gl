@@ -102,6 +102,7 @@ SUBROUTINE RADLSW &
 !      M.Janiskova : 22-Nov-2006 Modified call for LW
 !      JJMorcrette 20080424 3D input fields for CO2, CH4, N2O, CFC11, 12, 22 and CCL4 (not here)
 !        A.Voldoire  2011-02  sulfate indirect effect computation 
+!        M.Janiskova : 02-Mar-2012 Initialization of cloud LW properties for RRTM+cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -233,7 +234,7 @@ REAL(KIND=JPRB) :: ZCOND(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCO2(KLON,KLEV), ZCH4(KLON,KLEV), ZN2O(KLON,KLEV), &
  & ZNO2(KLON,KLEV), ZC11(KLON,KLEV), ZC12(KLON,KLEV), ZC22(KLON,KLEV), ZCL4(KLON,KLEV)
 
-INTEGER(KIND=JPIM) :: IKL, JK, JKL, JKLP1, JKP1, JL, JNU, JRTM, JSW, INDLAY
+INTEGER(KIND=JPIM) :: IKL, JK, JKL, JKLP1, JL, JNU, JRTM, JSW, INDLAY
 
 REAL(KIND=JPRB) :: ZASYMX, ZDIFFD, ZGI, ZGL, ZGR, ZIWGKG, ZLWGKG,&
  & ZMSAID, ZMSAIU, ZMSALD, ZMSALU, ZRSAIA, ZRSAID, ZRSAIE, ZRSAIF, ZRSAIG, ZRSALD, &
@@ -322,9 +323,7 @@ DO JL = KIDIA,KFDIA
 ENDDO
 
 DO JK = 1 , KLEV
-  JKP1 = JK + 1
   JKL = KLEV+ 1 - JK
-  JKLP1 = JKL + 1
   DO JL = KIDIA,KFDIA
     ZPMB(JL,JK+1)=PAPH(JL,JKL)/100.0_JPRB
 
@@ -340,6 +339,12 @@ DO JK = 1 , KLEV
     ZFLUX(JL,2,JK) = 0.0_JPRB
     ZFLUC(JL,1,JK) = 0.0_JPRB
     ZFLUC(JL,2,JK) = 0.0_JPRB
+  ENDDO
+ENDDO
+
+DO JK = 1 , KLEV
+  DO JL = KIDIA,KFDIA
+    ZTAUCLD(JL,JK,:) = 0.0_JPRB
   ENDDO
 ENDDO
 
@@ -577,13 +582,9 @@ DO JK = 1 , KLEV
         ZAIWC = 45.8966_JPRB * ZIWC(JL)**0.2214_JPRB
         ZBIWC = 0.7957_JPRB * ZIWC(JL)**0.2535_JPRB
         ZDESR(JL) = ZFSR * (ZAIWC + ZBIWC*ZTEMPC)
-!-new        
-	     ZDESR(JL) = MIN ( MAX( ZDESR(JL), 30.0_JPRB), 155.0_JPRB)
-!-try	     ZDESR(JL) = MIN ( MAX( ZDESR(JL), 45.0_JPRB), 170.0_JPRB)
-!-aro        ZDESR(JL) = MIN ( MAX( ZDESR(JL), 45.0_JPRB), 350.0_JPRB)
-	     ZRADIP(JL)= ZRefDe * ZDESR(JL) 
-!-hir
-	     ZRADIP(JL)= ZRADIP(JL) + 15._jprb
+        ZDESR(JL) = MIN ( MAX( ZDESR(JL), 30.0_JPRB), 155.0_JPRB) ! new
+        ! ZDESR(JL) = MIN ( MAX( ZDESR(JL), 45.0_JPRB), 350.0_JPRB) ! old
+        ZRADIP(JL)= ZRefDe * ZDESR(JL)
       ELSE
 !        ZDESR(JL) = 92.5_JPRB
         ZDESR(JL) = 80.0_JPRB

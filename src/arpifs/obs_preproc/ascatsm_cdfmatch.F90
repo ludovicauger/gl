@@ -46,8 +46,8 @@ INTEGER(KIND=JPIM)             :: JALL, II, JJ, ISM, ITSM, IND
 REAL(KIND=JPRB)                :: ZOBS_LAT, ZOBS_LON
 REAL(KIND=JPRB)                :: ZHOOK_HANDLE
 
-#include "fcobs.h"
-#include "stmfun_ifs.h"
+#include "fcobs.func.h"
+#include "stmfun_ifs.func.h"
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
@@ -133,5 +133,7 @@ ENDIF
 CALL FLUSH(NULOUT)
 
 IF (LHOOK) CALL DR_HOOK('ASCATSM_CDFMATCH',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE ASCATSM_CDFMATCH

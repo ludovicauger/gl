@@ -1,6 +1,6 @@
 SUBROUTINE ESPNHSI_GEOGW(&
  ! --- INPUT -----------------------------------------------------------------
- & KM,KMLOC,KSTA,KEND,LDONEM,&
+ & YDLAP,YDLEP,KM,KMLOC,KSTA,KEND,LDONEM,&
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG,PSPSPDG,PSPSVDG)  
 
@@ -10,8 +10,8 @@ SUBROUTINE ESPNHSI_GEOGW(&
 ! !! The structure of ESPNHSI_GEOGW must remain very close to SPNHSI_GEOGW !!
 !    The only differences between ESPNHSI_GEOGW and SPNHSI_GEOGW
 !    are the following ones:
-!    * use of RLEPDIM instead of RLAPDI.
-!    * use of RLEPINM instead of RLAPIN.
+!    * use of YDLEP%RLEPDIM instead of RLAPDI.
+!    * use of YDLEP%RLEPINM instead of RLAPIN.
 !    * for geometries with significant variations of the mapping factor M,
 !      use the ALADIN designed option LESIDG instead of LSIDG.
 !    * LIMPF currently not coded; this option has probably a sense for LAM
@@ -63,21 +63,25 @@ SUBROUTINE ESPNHSI_GEOGW(&
 !       Original: Dec 2007 
 !       I. Santos, I. Martinez: (Mar 2010). Variable map factor for RTM.
 !       K. Yessad (Feb 2012): tests on CDCONF and LL3D in the caller, simplifications.
+!       A. Bogatchev 11-04-2013 phsing cy40, coherence with modified modules
+!                               and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMMP    , ONLY : NPTRSV   ,NPTRSVF  
+USE YOMMP0   , ONLY : MYSETV
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NSMAX
 USE YEMDIM   , ONLY : NISNAX
 USE YOMCST   , ONLY : RD       ,RG       ,RCVD     ,RCPD
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
  & SIVP     ,SIHEG    ,SIHEG2   ,SITR     ,SITRA    ,&
  & TDT      ,RBTS2    ,LIMPF
 USE YEMDYN   , ONLY : LESIDG
-USE YOMLAP   , ONLY : NVALUE   ,NSE0L 
-USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM  ,NPME     ,MVALUE
+USE YOMLAP   , ONLY : TYPE_LAP 
+USE YEMLAP   , ONLY : TYPE_LEP
 USE YOMGEM   , ONLY : RSTRET
 USE YOMCVER  , ONLY : LVFE_DBCS,LVFE_DBCT,LVFE_DERIB
 USE SPGEOM_MOD, ONLY : ESCGMAP
@@ -97,6 +101,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPDG(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDG(:,:)
+TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TYPE_LEP)    ,INTENT(IN)    :: YDLEP
 
 !     ------------------------------------------------------------------
 
@@ -136,9 +142,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "mxmaop.h"
-END INTERFACE
 
 #include "mxptma.h"
 #include "mxture.h"
@@ -227,10 +231,10 @@ CALL SIVDERI(ISPCOL,0,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
 DO JLEV=1,NFLEVG
 !cdir nodep
   DO JSP=KSTA,KEND
-    IN=NVALUE(JSP+IOFF)
-    IM=MVALUE(JSP+IOFF)
-    ISP=NPME(IM)+IN
-    ZD_STST(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)-ZBDT*RLEPDIM(ISP)* &
+    IN=YDLAP%NVALUE(JSP+IOFF)
+    IM=YDLEP%MVALUE(JSP+IOFF)
+    ISP=YDLEP%NPME(IM)+IN
+    ZD_STST(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)-ZBDT*YDLEP%RLEPDIM(ISP)* &
      & (RD*SITR*ZZSPSPG(JSP)+RD*ZZSPTG(JLEV,JSP)+ZW2(JLEV,JSP))
     ZGW_STST(JLEV,JSP)=ZZSPSVDG(JLEV,JSP)+ZBDT*(RG*RG/(RD*SITRA))* &
      & (RD*ZW1(JLEV,JSP)+ZW3(JLEV,JSP))
@@ -264,21 +268,21 @@ IF (LESIDG) THEN
   IF (KM > 0) THEN
     DO JLEV=1,NFLEVG
       DO JSP=KSTA,KEND
-        IN=NVALUE(JSP+IOFF)
-        IM=MVALUE(JSP+IOFF)
-        ISP=NPME(IM)+IN
-        ZSDIV(JLEV,JSP)=RLEPINM(ISP)*ZD_STST(JLEV,JSP)&
+        IN=YDLAP%NVALUE(JSP+IOFF)
+        IM=YDLEP%MVALUE(JSP+IOFF)
+        ISP=YDLEP%NPME(IM)+IN
+        ZSDIV(JLEV,JSP)=YDLEP%RLEPINM(ISP)*ZD_STST(JLEV,JSP)&
          & -ZBDT*ZSDIV(JLEV,JSP)
       ENDDO
     ENDDO
   ELSE
     DO JLEV=1,NFLEVG
       DO JSP=KSTA,KEND
-        IN=NVALUE(JSP+IOFF)
-        IM=MVALUE(JSP+IOFF)
-        ISP=NPME(IM)+IN
+        IN=YDLAP%NVALUE(JSP+IOFF)
+        IM=YDLEP%MVALUE(JSP+IOFF)
+        ISP=YDLEP%NPME(IM)+IN
         ZSDIV(JLEV,JSP)=ZD_STST(JLEV,JSP)&
-         & -ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+         & -ZBDT*YDLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
       ENDDO
     ENDDO
   ENDIF
@@ -293,10 +297,10 @@ ELSE
   DO JLEV=1,NFLEVG
 !cdir nodep
     DO JSP=KSTA,KEND
-      IN=NVALUE(JSP+IOFF)
-      IM=MVALUE(JSP+IOFF)
-      ISP=NPME(IM)+IN
-      ZSDIV(JLEV,JSP)=ZD_STST(JLEV,JSP)-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+      IN=YDLAP%NVALUE(JSP+IOFF)
+      IM=YDLEP%MVALUE(JSP+IOFF)
+      ISP=YDLEP%NPME(IM)+IN
+      ZSDIV(JLEV,JSP)=ZD_STST(JLEV,JSP)-ZBDT*YDLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
     ENDDO
   ENDDO
 
@@ -316,7 +320,7 @@ IF (LESIDG) THEN
   ! - km such as "n always >0": call to MXTURS, result in zspdivpl
   ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
   ! - memory transfer zspdivpl -> zspdivp
-  IS0=NSE0L(KMLOC)
+  IS0=YDLAP%NSE0L(KMLOC)
   IS02=0
   IF (KM == 0) THEN
     II = 2
@@ -367,11 +371,11 @@ ELSE
     DO JLEV=1,NFLEVG
 !cdir nodep
       DO JSP=KSTA,KEND
-        IN=NVALUE(JSP+IOFF)
-        IM=MVALUE(JSP+IOFF)
-        ISP=NPME(IM)+IN
+        IN=YDLAP%NVALUE(JSP+IOFF)
+        IM=YDLEP%MVALUE(JSP+IOFF)
+        ISP=YDLEP%NPME(IM)+IN
         ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
+         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*YDLEP%RLEPDIM(ISP))
       ENDDO
     ENDDO
   ENDIF

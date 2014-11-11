@@ -1,23 +1,24 @@
 !     #########
-      SUBROUTINE ISBA(HISBA, HPHOTO, OTR_ML, HRUNOFF, HKSAT, HSOM, HRAIN, HHORT, &
+      SUBROUTINE ISBA(HISBA, HPHOTO, OTR_ML, HRUNOFF, HKSAT, HSOC, HRAIN, HHORT, &
                       HC1DRY, HSCOND, HSNOW_ISBA, HSNOWRES, HCPSURF, HSOILFRZ,   &
-                      HDIFSFCOND, TPTIME, OFLOOD, OTEMP_ARP, OGLACIER,           &
-                      PTSTEP, PCGMAX, PZREF, PUREF, PDIRCOSZW,                   &
+                      HDIFSFCOND, TPTIME, OFLOOD, OTEMP_ARP, OGLACIER, PTSTEP,   &
+                      HIMPLICIT_WIND, PCGMAX, PZREF, PUREF, PDIRCOSZW,           &
                       PTA, PQA, PEXNA, PRHOA, PPS, PEXNS, PRR, PSR, PZENITH,     &
                       PSW_RAD, PLW_RAD, PVMOD, PPEW_A_COEF, PPEW_B_COEF,         &
-                      PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,        &
-                      PRSMIN, PRGL, PGAMMA, PCV, PRUNOFFD, PSOILWGHT, KLAYER_HORT,&
+                      PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF, PRSMIN,&
+                      PRGL, PGAMMA, PCV, PRUNOFFD, PSOILWGHT, KLAYER_HORT,       &
                       KLAYER_DUN, PALBNIR_TVEG, PALBVIS_TVEG, PALBNIR_TSOIL,     &
                       PALBVIS_TSOIL, PALB, PWRMAX_CF, PVEG, PLAI, PEMIS,         &
                       PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PVEGTYPE, PZ0EFF, PRUNOFFB, &
                       PCGSAT, PC1SAT, PC2REF, PC3, PC4B, PC4REF, PACOEF, PPCOEF, &
-                      PTAUICE, PWDRAIN, PTDEEP, PGAMMAT, PPSN, PPSNG, PPSNV,     &
+                      PTAUICE, PWDRAIN, PTDEEP_A, PTDEEP_B, PGAMMAT,             &
+                      PPSN, PPSNG, PPSNV,                                        &
                       PPSNV_A, PSNOWFREE_ALB_VEG, PSNOWFREE_ALB_SOIL, PIRRIG,    &
                       PWATSUP, PTHRESHOLD, LIRRIGATE, LIRRIDAY, OSTRESSDEF, PGC, &
                       PF2I, PDMAX, PAH, PBH, PCSP, PGMES, PPOI, PFZERO, PEPSO,   &
                       PGAMM, PQDGAMM, PQDGMES, PT1GMES, PT2GMES, PAMAX, PQDAMAX, &
                       PT1AMAX, PT2AMAX, PABC, PD_G, PDZG, PDZDIF, KWG_LAYER,     &
-                      PROOTFRAC, PWFC, PW33, PWWILT, PWSAT, PBCOEF, PCONDSAT,    &
+                      PROOTFRAC, PWFC, PWWILT, PWSAT, PBCOEF, PCONDSAT,          &
                       PMPOTSAT, PHCAPSOIL, PCONDDRY, PCONDSLD, PD_ICE, PKSAT_ICE,&
                       PMUF, PFF, PFFG, PFFV, PFFG_NOSNOW, PFFV_NOSNOW, PFFROZEN, &
                       PFALB, PFEMIS, PFFLOOD, PPIFLOOD, PIFLOOD, PPFLOOD,        &
@@ -36,7 +37,8 @@
                       PUSTAR_ISBA, PLER_ISBA, PLE_ISBA, PLEI_ISBA, PGFLUX_ISBA,  &
                       PHORT, PDRIP, PRRVEG, PAC_AGG, PHU_AGG, PFAPARC, PFAPIRC,  &
                       PMUS, PLAI_EFFC, PAN, PANDAY, PRESP_BIOMASS_INST, PIACAN,  &
-                      PANF, PGPP, PFAPAR, PFAPIR, PFAPAR_BS, PFAPIR_BS           )                     
+                      PANF, PGPP, PFAPAR, PFAPIR, PFAPAR_BS, PFAPIR_BS,          &
+                      PIRRIG_FLUX, PDEEP_FLUX                                    )                     
 !     ##########################################################################
 !
 !
@@ -107,6 +109,12 @@
 !!                            to numerically correct for when they should be
 !!                            zero when hug(i) Qsat < Qa and Qsat > Qa
 !!     (A. Carrer)    04/2011 : new radiative transfert (AGS)
+!!      (B. Decharme) 09/2012 Bug : Save snow albedo values at beginning
+!!                                  of time step for total albedo calculation
+!!                            Bug : flood fraction in COTWORES
+!!                            new wind implicitation
+!!                            Irrigation rate diag
+!!      (B. Decharme) 04/2013 Bug : Wrong radiative temperature
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -135,8 +143,6 @@ USE MODI_ISBA_FLUXES
 !
 USE MODE_THERMOS
 !
-!
-!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
@@ -149,56 +155,56 @@ IMPLICIT NONE
 !* general variables
 !  -----------------
 !
-CHARACTER(LEN=*),     INTENT(IN)  :: HISBA      ! type of ISBA version:
+ CHARACTER(LEN=*),     INTENT(IN)  :: HISBA      ! type of ISBA version:
 !                                               ! '2-L' (default)
 !                                               ! '3-L'
 !                                               ! 'DIF'
-CHARACTER(LEN=*),     INTENT(IN)  :: HPHOTO     ! Kind of photosynthesis
+ CHARACTER(LEN=*),     INTENT(IN)  :: HPHOTO     ! Kind of photosynthesis
 !                                               ! 'NON'
 !                                               ! 'AGS'
 !                                               ! 'LAI'
 !                                               ! 'AST'
 !                                               ! 'LST'
 LOGICAL,              INTENT(IN)  :: OTR_ML     ! new TR
-CHARACTER(LEN=*),     INTENT(IN)  :: HRUNOFF    ! surface runoff formulation
+ CHARACTER(LEN=*),     INTENT(IN)  :: HRUNOFF    ! surface runoff formulation
 !                                               ! 'WSAT'
 !                                               ! 'DT92'
 !                                               ! 'SGH ' Topmodel
-CHARACTER(LEN=*),     INTENT(IN)  :: HKSAT      ! soil hydraulic profil option
+ CHARACTER(LEN=*),     INTENT(IN)  :: HKSAT      ! soil hydraulic profil option
 !                                               ! 'DEF'  = ISBA homogenous soil
 !                                               ! 'SGH'  = ksat exponential decay
-CHARACTER(LEN=*),     INTENT(IN)  :: HSOM       ! soil organic matter profil option
+ CHARACTER(LEN=*),     INTENT(IN)  :: HSOC       ! soil organic carbon profil option
 !                                               ! 'DEF'  = ISBA homogenous soil
-!                                               ! 'SGH'  = SOM profile
-CHARACTER(LEN=*),     INTENT(IN)  :: HRAIN      ! Rainfall spatial distribution
+!                                               ! 'SGH'  = SOC profile
+ CHARACTER(LEN=*),     INTENT(IN)  :: HRAIN      ! Rainfall spatial distribution
                                                 ! 'DEF' = No rainfall spatial distribution
                                                 ! 'SGH' = Rainfall exponential spatial distribution
-CHARACTER(LEN=*),     INTENT(IN)  :: HHORT      ! Horton runoff
+ CHARACTER(LEN=*),     INTENT(IN)  :: HHORT      ! Horton runoff
                                                 ! 'DEF' = no Horton runoff
                                                 ! 'SGH' = Horton runoff
-CHARACTER(LEN=*),     INTENT(IN)  :: HC1DRY     ! C1 for dry soil formulation
+ CHARACTER(LEN=*),     INTENT(IN)  :: HC1DRY     ! C1 for dry soil formulation
 !                                               ! 'DEF' Default: Giard and Bazile
 !                                               ! 'GB93' Giordani 1993, Braud 1993
 !                                               ! (discontinuous at WILT)
-CHARACTER(LEN=*),     INTENT(IN)  :: HSCOND     ! Thermal conductivity
+ CHARACTER(LEN=*),     INTENT(IN)  :: HSCOND     ! Thermal conductivity
 !                                               ! 'NP89' = NP89 implicit method
 !                                               ! 'PL98' = Peters-Lidard et al. 1998 used
 !                                               ! for explicit computation of CG
-CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
+ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
 !                                               !         (Douville et al. 1995)
 !                                               ! '3-L' = 3-L snow scheme (option)
 !                                               !         (Boone and Etchevers 2000)
-CHARACTER(LEN=*),     INTENT(IN)  :: HSNOWRES   ! 'DEF' = Default: Louis (ISBA)
+ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOWRES   ! 'DEF' = Default: Louis (ISBA)
 !                                               ! 'RIL' = CROCUS (Martin) method
 !                                               !  ISBA-SNOW3L turbulant exchange option
-CHARACTER(LEN=*),     INTENT(IN)  :: HCPSURF    ! Specific heat
+ CHARACTER(LEN=*),     INTENT(IN)  :: HCPSURF    ! Specific heat
 !                                               ! 'DRY' = dry Cp
 !                                               ! 'HUM' = humid Cp fct of qs
-CHARACTER(LEN=*),     INTENT(IN)  :: HSOILFRZ   ! soil freezing-physics option
+ CHARACTER(LEN=*),     INTENT(IN)  :: HSOILFRZ   ! soil freezing-physics option
 !                                               ! 'DEF'   Default (Boone et al. 2000; Giard and Bazile 2000)
 !                                               ! 'LWT'   phase changes as above, but relation between unfrozen 
 !                                                     water and temperature considered
-CHARACTER(LEN=*),     INTENT(IN)  :: HDIFSFCOND ! NOTE: Only used when HISBA = DIF
+ CHARACTER(LEN=*),     INTENT(IN)  :: HDIFSFCOND ! NOTE: Only used when HISBA = DIF
 !                                               ! MLCH' = include the insulating effect of leaf
 !                                               !         litter/mulch on the surface thermal cond.
 !                                               ! 'DEF' = no mulch effect
@@ -213,7 +219,12 @@ LOGICAL, INTENT(IN)               :: OGLACIER   ! True = Over permanent snow and
 !                                                     Hsnow>=10m and allow 0.8<SNOALB<0.85
                                                 ! False = No specific treatment
 !
+ CHARACTER(LEN=*),     INTENT(IN)  :: HIMPLICIT_WIND   ! wind implicitation option
+!                                                     ! 'OLD' = direct
+!                                                     ! 'NEW' = Taylor serie, order 1
+!
 REAL,                 INTENT(IN) :: PTSTEP      ! timestep of the integration
+!
 REAL,                 INTENT(IN) :: PCGMAX      ! maximum soil heat capacity
 !
 REAL, DIMENSION(:),   INTENT(IN) :: PZREF       ! normal distance of the first
@@ -333,10 +344,18 @@ REAL, DIMENSION(:), INTENT(IN)  :: PTAUICE    ! characteristic time scale for ph
 REAL, DIMENSION(:), INTENT(IN)  :: PWDRAIN    ! minimum Wg for drainage (m3/m3)
 !
 !
-REAL, DIMENSION(:), INTENT(IN)  :: PTDEEP     ! Deep soil temperature (prescribed)
-!                                             ! which models heating/cooling from
-!                                             ! below the diurnal wave penetration
-!                                             ! (surface temperature) depth.
+REAL, DIMENSION(:), INTENT(IN)  :: PTDEEP_A, PTDEEP_B     
+                                              ! Deep soil temperature (prescribed)
+!                                      PTDEEP_A = Deep soil temperature
+!                                                 coefficient depending on flux
+!                                      PTDEEP_B = Deep soil temperature (prescribed)
+!                                               which models heating/cooling from
+!                                               below the diurnal wave penetration
+!                                               (surface temperature) depth. If it
+!                                               is FLAGGED as undefined, then the zero
+!                                               flux lower BC is applied.
+!                                      Tdeep = PTDEEP_B + PTDEEP_A * PDEEP_FLUX
+!                                              (with PDEEP_FLUX in W/m2)
 REAL, DIMENSION(:), INTENT(IN)  :: PGAMMAT    ! Deep soil heat transfer coefficient:
 !                                             ! assuming homogeneous soil so that
 !                                             ! this can be prescribed in units of 
@@ -384,9 +403,9 @@ REAL, DIMENSION(:),    INTENT(IN) :: PFZERO     ! ideal value of F, no photo-
 REAL, DIMENSION(:),    INTENT(IN) :: PEPSO      ! maximum initial quantum use
 !                                               ! efficiency (mg J-1 PAR)
 REAL, DIMENSION(:),    INTENT(IN) :: PGAMM      ! CO2 conpensation concentration (ppmv)
-REAL, DIMENSION(:),    INTENT(IN) :: PQDGAMM    ! Q10 function for CO2 conpensation 
+REAL, DIMENSION(:),    INTENT(IN) :: PQDGAMM    ! Log of Q10 function for CO2 conpensation 
 !                                               ! concentration
-REAL, DIMENSION(:),    INTENT(IN) :: PQDGMES    ! Q10 function for mesophyll conductance 
+REAL, DIMENSION(:),    INTENT(IN) :: PQDGMES    ! Log of Q10 function for mesophyll conductance 
 REAL, DIMENSION(:),    INTENT(IN) :: PT1GMES    ! reference temperature for computing 
 !                                               ! compensation concentration function for 
 !                                               ! mesophyll conductance: minimum
@@ -396,7 +415,7 @@ REAL, DIMENSION(:),    INTENT(IN) :: PT2GMES    ! reference temperature for comp
 !                                               ! mesophyll conductance: maximum
 !                                               ! temperature
 REAL, DIMENSION(:),    INTENT(IN) :: PAMAX      ! leaf photosynthetic capacity (kgCO2 m-2 s-1)
-REAL, DIMENSION(:),    INTENT(IN) :: PQDAMAX    ! Q10 function for leaf photosynthetic capacity
+REAL, DIMENSION(:),    INTENT(IN) :: PQDAMAX    ! Log of Q10 function for leaf photosynthetic capacity
 REAL, DIMENSION(:),    INTENT(IN) :: PT1AMAX    ! reference temperature for computing 
 !                                               ! compensation concentration function for leaf 
 !                                               ! photosynthetic capacity: minimum
@@ -420,7 +439,6 @@ REAL, DIMENSION(:,:), INTENT(IN)    :: PDZDIF     ! distance between consecuativ
 INTEGER, DIMENSION(:),INTENT(IN)    :: KWG_LAYER  ! Number of soil moisture layers (DIF option)
 REAL, DIMENSION(:,:), INTENT(IN)    :: PROOTFRAC  ! root fraction                        (-)
 REAL, DIMENSION(:,:), INTENT(IN)    :: PWFC       ! field capacity profile               (m3/m3)
-REAL, DIMENSION(:,:), INTENT(IN)    :: PW33       ! vater content at -0.33 bar           (m3/m3)
 REAL, DIMENSION(:,:), INTENT(IN)    :: PWWILT     ! wilting point profile                (m3/m3)
 REAL, DIMENSION(:,:), INTENT(IN)    :: PWSAT      ! porosity profile                     (m3/m3)
 REAL, DIMENSION(:,:), INTENT(IN)    :: PBCOEF     ! soil water CH78 b-parameter          (-)
@@ -575,6 +593,7 @@ REAL, DIMENSION(:), INTENT(OUT) :: PDRAIN     ! drainage
 REAL, DIMENSION(:), INTENT(OUT) :: PRUNOFF    ! runoff
 REAL, DIMENSION(:), INTENT(OUT) :: PMELT      ! melting rate of the snow (kg/m2/s)
 REAL, DIMENSION(:), INTENT(OUT) :: PMELTADV   ! advection heat flux from snowmelt (W/m2)
+REAL ,DIMENSION(:), INTENT(OUT) :: PIRRIG_FLUX! irrigation rate (kg/m2/s)
 !
 ! The following surface fluxes are from snow-free portion of grid
 ! box when the ISBA-ES option is ON. Otherwise, they are equal
@@ -621,6 +640,9 @@ REAL, DIMENSION(:),     INTENT(OUT) :: PFAPIR    ! Fapir of vegetation
 REAL, DIMENSION(:),     INTENT(OUT) :: PFAPAR_BS ! Fapar of bare soil
 REAL, DIMENSION(:),     INTENT(OUT) :: PFAPIR_BS ! Fapir of bare soil
 !
+REAL, DIMENSION(:),     INTENT(OUT) :: PDEEP_FLUX ! Heat flux at bottom of ISBA (W/m2)
+
+!
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PWR)) :: ZCS       ! heat capacity of the snow
@@ -632,9 +654,6 @@ REAL, DIMENSION(SIZE(PWR)) :: ZQSAT     ! expression for the saturation
 !                                       ! specific humidity 
 REAL, DIMENSION(SIZE(PWR)) :: ZDQSAT    ! expression for the saturation
 !                                       ! specific humidity derivative
-REAL, DIMENSION(SIZE(PWR)) :: ZTS_RAD   ! effective radiative temperature 
-!                                         of the natural surface (K)
-!                                         (snow free part in case of 3-L snow scheme)
 !
 REAL, DIMENSION(SIZE(PWR)) :: ZWRMAX    ! maximum canopy water interception
 !
@@ -642,9 +661,6 @@ REAL, DIMENSION(SIZE(PWR)) :: ZF2       ! water stress coefficient
 !
 REAL, DIMENSION(SIZE(PWR)) :: ZF5       ! water stress coefficient (based on F2)
 !                                       ! to enforce Etv=>0 as F2=>0
-!
-REAL, DIMENSION(SIZE(PWR)) :: ZDWGI1, ZDWGI2 ! Liquid equivalent volumetric soil
-!                                              ice content time tendencies (m3/m3)
 !
 REAL, DIMENSION(SIZE(PWR)) :: ZHUGI    ! humidity over frozen bare ground
 !
@@ -654,17 +670,14 @@ REAL, DIMENSION(SIZE(PWR)) :: ZLES3L   ! sublimation from ISBA-ES(3L)
 REAL, DIMENSION(SIZE(PWR)) :: ZLEL3L   ! evaporation heat flux of water in the snow (W/m2)
 REAL, DIMENSION(SIZE(PWR)) :: ZEVAP3L  ! evaporation flux over snow from ISBA-ES (kg/m2/s)
 REAL, DIMENSION(SIZE(PWR)) :: ZSNOW_THRUFAL ! rate that liquid water leaves snow pack: 
-!                                      ! ISBA-ES [kg/(m2 s)]
+!                                           ! ISBA-ES [kg/(m2 s)]
+REAL, DIMENSION(SIZE(PWR)) :: ZALB3L   !Snow albedo at t-dt for total albedo calculation (ES/CROCUS)
+REAL, DIMENSION(SIZE(PWR)) :: ZRI3L    !Snow Ridcharson number (ES/CROCUS)
 REAL, DIMENSION(SIZE(PWR)) :: ZT2M     ! restore temperature before time integration (K)
 REAL, DIMENSION(SIZE(PWR)) :: ZTSM     ! surface temperature before time integration (K)
 !
 REAL, DIMENSION(SIZE(PWR)) :: ZLEG_DELTA  ! soil evaporation delta fn
 REAL, DIMENSION(SIZE(PWR)) :: ZLEGI_DELTA ! soil sublimation delta fn
-!
-REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZDELTAT
-!                                      ! change in temperature over the time
-!                                      ! step before adjustment owing to phase 
-!                                      ! changes (K)
 !
 REAL, DIMENSION(SIZE(PWR),SIZE(PABC)) :: ZIACAN_SHADE, ZIACAN_SUNLIT
 !                                      ! absorbed PAR of each level within the
@@ -680,13 +693,11 @@ REAL, DIMENSION(SIZE(PWG,1),SIZE(PWG,2)) :: ZSOILCONDZ ! ISBA-DF Soil conductivi
 !
 REAL, DIMENSION(SIZE(PWG,1),SIZE(PWG,2)) :: ZF2WGHT    ! water stress factor
 !
-REAL, DIMENSION(SIZE(PWG,1))             :: ZWGI_EXCESS! Soil ice excess water content
 !
 ! Other :
 !
-REAL, DIMENSION(SIZE(PWR)) :: ZTA_IC, ZQA_IC, ZVMOD_IC ! TA, QA and Wind speed updated values
+REAL, DIMENSION(SIZE(PWR)) :: ZTA_IC, ZQA_IC, ZUSTAR2_IC ! TA, QA and friction updated values
 !                                                      ! if implicit coupling with atmosphere used.
-REAL, DIMENSION(SIZE(PWR)) :: ZTDIURN ! Ice maximum penetration depth for restore (m)
 !
 ! Necessary to close the energy budget between surfex and the atmosphere:
 !
@@ -703,7 +714,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('ISBA',0,ZHOOK_HANDLE)
 !
-
 PC1(:)          = XUNDEF
 PC2(:)          = XUNDEF
 PWGEQ(:)        = XUNDEF
@@ -711,17 +721,17 @@ ZCS(:)          = XUNDEF
 !
 ZTA_IC(:)       = XUNDEF
 ZQA_IC(:)       = XUNDEF
-ZVMOD_IC(:)     = XUNDEF
-!
-ZTDIURN     (:) = 0.0
-ZWGI_EXCESS (:) = 0.0
+ZUSTAR2_IC(:)   = 0.0
 !
 ZEMIST      (:) = XUNDEF
 ZALBT       (:) = XUNDEF
+ZRI3L       (:) = XUNDEF
 !
 ZSOILHCAPZ(:,:) = XUNDEF
 ZSOILCONDZ(:,:) = XUNDEF
 ZF2WGHT   (:,:) = XUNDEF
+!
+PRS         (:)   = 0.0
 !
 ! Save surface and sub-surface temperature values at beginning of time step for 
 ! budget and flux calculations:
@@ -729,7 +739,9 @@ ZF2WGHT   (:,:) = XUNDEF
 ZTSM(:)         = PTG(:,1)
 ZT2M(:)         = PTG(:,2)
 !
-PRS         (:)   = 0.0
+! Save snow albedo values at beginning of time step for total albedo calculation
+!
+ZALB3L(:)=PSNOWALB(:)
 !
 !-------------------------------------------------------------------------------
 !
@@ -737,7 +749,7 @@ PRS         (:)   = 0.0
 !              ---------------
 !
 IF(HISBA =='2-L' .OR. HISBA == '3-L')THEN
-!
+
    CALL SOIL (HC1DRY, HSCOND, HSNOW_ISBA, PSNOWRHO(:,1), PVEG, PCGSAT, PCGMAX,  &
      PC1SAT, PC2REF, PACOEF, PPCOEF, PCV, PPSN, PPSNG, PPSNV, PFFG, PFFV, PFF,  &
      PCG, PC1, PC2, PWGEQ, PCT, ZCS, ZFROZEN1, PTG(:,1), PWG, PWGI,             &
@@ -748,16 +760,16 @@ ELSE
 !
    CALL SOILDIF (HSCOND, HDIFSFCOND, PVEG, PCV, PFFG_NOSNOW, PFFV_NOSNOW,       &
      PCG, PCGMAX, PCT, ZFROZEN1, PD_G, PTG, PWG, PWGI, KWG_LAYER, PHCAPSOIL,    &
-     PCONDDRY, PCONDSLD, PBCOEF, PWSAT, PMPOTSAT, ZSOILCONDZ, ZSOILHCAPZ        )  
+     PCONDDRY, PCONDSLD, PBCOEF, PWSAT, PMPOTSAT, ZSOILCONDZ, ZSOILHCAPZ        )
 !
 ENDIF
-!
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
 !*      3.0    Explicit snow scheme
 !              --------------------
 !
-CALL SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, OGLACIER, TPTIME, PTSTEP,         &
+ CALL SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, OGLACIER, HIMPLICIT_WIND,         &
+           TPTIME, PTSTEP,                                                      &
            PVEGTYPE, PSNOWSWE, PSNOWHEAT, PSNOWRHO, PSNOWALB,                   &
            PSNOWGRAN1, PSNOWGRAN2, PSNOWHIST,PSNOWAGE,                          &
            PTG(:,1), PCG, PCT, ZSOILCONDZ(:,1),                                 &
@@ -770,21 +782,21 @@ CALL SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, OGLACIER, TPTIME, PTSTEP,         
            PRNSNOW, PHSNOW, PGFLUXSNOW, PHPSNOW, ZLES3L, ZLEL3L, ZEVAP3L,       &
            PUSTARSNOW, PPSN, PSRSFC, PRRSFC, PSMELTFLUX,                        &
            PEMISNOW, PCDSNOW, PCHSNOW, PSNOWTEMP, PSNOWLIQ, PSNOWDZ,            &
-           PSNOWHMASS, PZENITH, PLAT, PLON                                      )  
+           PSNOWHMASS, ZRI3L, PZENITH, PLAT, PLON                               )  
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
 !*      4.0    Fraction of leaves occupied by intercepted water
 !              ------------------------------------------------
 !
-CALL WET_LEAVES_FRAC(PWR, PVEG, PWRMAX_CF, PZ0_WITH_SNOW, PLAI, ZWRMAX, ZDELTA)
+ CALL WET_LEAVES_FRAC(PWR, PVEG, PWRMAX_CF, PZ0_WITH_SNOW, PLAI, ZWRMAX, ZDELTA)
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
 !*      5.0    Plant stress due to soil water deficit
 !              --------------------------------------
 !
-CALL SOILSTRESS(HISBA, ZF2,                 &
+ CALL SOILSTRESS(HISBA, ZF2,                 &
          PROOTFRAC, PWSAT, PWFC, PWWILT,    &
          PWG, PWGI, KWG_LAYER, ZF2WGHT, ZF5 )  
 !
@@ -810,14 +822,14 @@ ENDIF
 ZQSAT=QSAT(PTG(:,1),PPS(:))
 !
 IF (HPHOTO=='NON') THEN
-   CALL VEG(PSW_RAD, PTA, PQA, PPS, PRGL, PLAI, PRSMIN, PGAMMA, ZF2, PRS)
+  CALL VEG(PSW_RAD, PTA, PQA, PPS, PRGL, PLAI, PRSMIN, PGAMMA, ZF2, PRS)
 ELSE IF (MAXVAL(PGMES).NE.XUNDEF .OR. MINVAL(PGMES).NE.XUNDEF) THEN
   CALL COTWORES(PTSTEP, HPHOTO, OTR_ML, GSHADE,                         &
             PVEGTYPE, OSTRESSDEF, PAH, PBH, PF2I, PDMAX,                &
             PPOI, PCSP, PTG(:,1), ZF2, PSW_RAD, PRESA, PQA, ZQSAT, PLE, &
             PPSNV, ZDELTA, PLAI, PRHOA, PZENITH, PFZERO, PEPSO,         &
             PGAMM, PQDGAMM, PGMES, PGC, PQDGMES, PT1GMES, PT2GMES,      &
-            PAMAX, PQDAMAX, PT1AMAX, PT2AMAX,                           &
+            PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PFFV,                     &
             ZIACAN_SUNLIT, ZIACAN_SHADE, ZFRAC_SUN, PIACAN,             &
             PABC, PAN, PANDAY, PRS, PANFM, PGPP, PANF, PRESP_BIOMASS_INST(:,1))
 ELSE
@@ -830,10 +842,10 @@ ENDIF
 !*      8.0    Aerodynamic drag and heat transfer coefficients
 !              -----------------------------------------------
 !
-CALL DRAG(HISBA, HSNOW_ISBA, HCPSURF,                                           &
+ CALL DRAG(HISBA, HSNOW_ISBA, HCPSURF,                                           &
     PTG(:,1), PWG(:,1), PWGI(:,1), PEXNS, PEXNA, PTA, PVMOD, PQA, PRR, PSR,     &
     PPS, PRS, PVEG, PZ0_WITH_SNOW, PZ0EFF, PZ0H_WITH_SNOW,                      &
-    PWFC(:,1), PW33(:,1), PWSAT(:,1), PPSNG, PPSNV, PZREF, PUREF,               &
+    PWFC(:,1), PWSAT(:,1), PPSNG, PPSNV, PZREF, PUREF,                          &
     PDIRCOSZW, ZDELTA, ZF5, PRESA,  PCH, PCD, PCDN, PRI, PHUG, ZHUGI,           &
     PHV, PHU, PCPS, PQS, PFFG, PFFV, PFF, PFFG_NOSNOW, PFFV_NOSNOW,             &
     ZLEG_DELTA, ZLEGI_DELTA                                                     )  
@@ -843,16 +855,18 @@ CALL DRAG(HISBA, HSNOW_ISBA, HCPSURF,                                           
 !*      9.0    Resolution of the surface and soil energy budget
 !              ------------------------------------------------
 !
-CALL E_BUDGET(HISBA, HSNOW_ISBA, OFLOOD, OTEMP_ARP, PSODELX, PUREF,             &
+ CALL E_BUDGET(HISBA, HSNOW_ISBA, OFLOOD, OTEMP_ARP, HIMPLICIT_WIND,             &
+        PSODELX, PUREF,                                                         &
         PPEW_A_COEF, PPEW_B_COEF, PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF,        &
         PPEQ_B_COEF, PVMOD, PCD, PTG, PTSTEP, PSNOWALB, PSW_RAD, PLW_RAD,       &
         PTA, PQA, PPS, PRHOA, PEXNS,PEXNA, PCPS, PLVTT, PLSTT,  PVEG,           &
         PHUG, ZHUGI, PHV, ZLEG_DELTA, ZLEGI_DELTA, PEMIS, PALB, PRESA,          &
         PCT, PPSN, PPSNV, PPSNG, PGRNDFLUX, PSMELTFLUX, ZSNOW_THRUFAL,          &
         PD_G, PDZG, PDZDIF, ZSOILCONDZ, ZSOILHCAPZ,  ZALBT, ZEMIST,             &
-        ZQSAT, ZDQSAT, ZFROZEN1, PTDEEP, PGAMMAT, ZTA_IC, ZQA_IC, ZVMOD_IC,     &
+        ZQSAT, ZDQSAT, ZFROZEN1, PTDEEP_A, PTDEEP_B, PGAMMAT,                   &
+        ZTA_IC, ZQA_IC, ZUSTAR2_IC,                                             &
         PSNOWFREE_ALB_VEG, PPSNV_A, PSNOWFREE_ALB_SOIL,                         &
-        PFFG, PFFV, PFF, PFFROZEN, PFALB, PFEMIS, ZDELTAT)  
+        PFFG, PFFV, PFF, PFFROZEN, PFALB, PFEMIS, PDEEP_FLUX                    )
 !
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
@@ -867,18 +881,19 @@ CALL E_BUDGET(HISBA, HSNOW_ISBA, OFLOOD, OTEMP_ARP, PSODELX, PUREF,             
 !  '3-L' : they represent                    flood + snow-flood-free  albedo and emissivity
 !*******************************************************************************
 !
-CALL ISBA_FLUXES(HISBA, HSNOW_ISBA, HSOILFRZ, OTEMP_ARP, PTSTEP, PSODELX,       &
-           PCD, PVMOD, PSW_RAD, PLW_RAD, ZTA_IC, ZQA_IC,                        &
-           ZVMOD_IC, PRHOA, PEXNS, PEXNA, PCPS, PLVTT, PLSTT,                   &
-           PLAI, PVEG, PHUG, ZHUGI, PHV, ZLEG_DELTA, ZLEGI_DELTA, ZDELTA, PRESA,&
+ CALL ISBA_FLUXES(HISBA, HSNOW_ISBA, OTEMP_ARP, PTSTEP, PSODELX,                &
+           PSW_RAD, PLW_RAD, ZTA_IC, ZQA_IC, ZUSTAR2_IC,                        &
+           PRHOA, PEXNS, PEXNA, PCPS, PLVTT, PLSTT,                             &
+           PVEG, PHUG, ZHUGI, PHV, ZLEG_DELTA, ZLEGI_DELTA, ZDELTA, PRESA,      &
            ZF5, PRS, ZCS, PCG, PCT, PSNOWSWE(:,1), ZT2M, ZTSM,                  &
-           PPSN, PPSNV, PPSNG, ZFROZEN1, PTAUICE, ZWGI_EXCESS,                  &
+           PPSN, PPSNV, PPSNG, ZFROZEN1,                                        &
            ZALBT, ZEMIST, ZQSAT, ZDQSAT, ZSNOW_THRUFAL,                         &
            PRN, PH, PLE, PLEG, PLEGI, PLEV, PLES, PLER, PLETR, PEVAP, PGFLUX,   &
-           PMELTADV, PMELT, PRESTORE, PUSTAR, ZTS_RAD, ZDWGI1, ZDWGI2, ZDELTAT, &
-           ZSOILCONDZ, ZSOILHCAPZ, PWSAT, PMPOTSAT, PBCOEF, PD_G, PDZG, PTG,    &
-           PWGI, PWG, KWG_LAYER, PSRSFC, PPSNV_A, PFFG, PFFV, PFF, PFFROZEN,    &
-           PLE_FLOOD, PLEI_FLOOD, PSNOWTEMP(:,1), ZTDIURN                       )  
+           PMELTADV, PMELT, PRESTORE, PUSTAR,                                   &
+           ZSOILCONDZ,  PD_G, PDZG, PTG,                                        &
+           PSRSFC, PPSNV_A, PFFG, PFFV, PFF, PFFROZEN,                          &
+           PLE_FLOOD, PLEI_FLOOD, PSNOWTEMP(:,1)                                ) 
+!
 !
 ! Compute aggregated coefficients for evaporation
 ! Sum(LEV+LEG+LEGI+LES) = ACagg * Lv * RHOA * (HUagg.Qsat - Qa)
@@ -893,7 +908,8 @@ PHU_AGG(:) =   1. / (PRESA(:) * PAC_AGG(:)) / XLVTT               &
      * ( XLVTT*    PVEG(:) *(1.-PPSNV(:))                 *PHV(:)   &
        + XLVTT*(1.-PVEG(:))*(1.-PPSNG(:))*(1.-ZFROZEN1(:))*PHUG(:)  &
        + XLSTT*(1.-PVEG(:))*(1.-PPSNG(:))*    ZFROZEN1(:) *ZHUGI(:) &
-       + XLSTT*                 PPSN (:)                            )  
+       + XLSTT*                 PPSN (:)                            )
+!
 !
 !*******************************************************************************
 ! WARNING: at this stage, all fluxes have two different meanings according
@@ -905,24 +921,20 @@ PHU_AGG(:) =   1. / (PRESA(:) * PAC_AGG(:)) / XLVTT               &
 !                                      PLER, PLETR, PEVAP, PUSTAR, PGFLUX
 !*******************************************************************************
 !
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
-!
 !*     11.0    Water transfers and phase change in the soil
 !              --------------------------------------------
 !
-CALL HYDRO(HISBA, HSNOW_ISBA, HRUNOFF, OGLACIER, OFLOOD, PTSTEP, PVEGTYPE,      &
-     PRRSFC, PSRSFC, PLEV, PLETR, PLEG, PLES, PRUNOFFB, PWDRAIN,                &
-     PC1, PC2, PC3, PC4B, PC4REF, PWGEQ, PCT, PVEG, ZWRMAX, PMELT,              &
-     ZDWGI1, ZDWGI2, PLEGI, PRUNOFFD, PSOILWGHT, KLAYER_HORT, KLAYER_DUN,       &     
-     PPSNV, PPSNG, ZSNOW_THRUFAL, ZEVAPCOR, PWR,                                &
+ CALL HYDRO(HISBA, HSNOW_ISBA, HRUNOFF, HSOILFRZ, OGLACIER, OFLOOD, PTSTEP,     &
+     PVEGTYPE, PRRSFC, PSRSFC, PLEV, PLETR, PLEG, PLES, PRUNOFFB, PWDRAIN,      &
+     PC1, PC2, PC3, PC4B, PC4REF, PWGEQ, PCG, PCT, PVEG, PLAI, ZWRMAX, PMELT,   &
+     PTAUICE, PLEGI, PRUNOFFD, PSOILWGHT, KLAYER_HORT, KLAYER_DUN,              &     
+     PPSNV, PPSNG, ZSNOW_THRUFAL, ZEVAPCOR, PWR, ZSOILHCAPZ,                    &
      PSNOWSWE(:,1), PSNOWALB, PSNOWRHO(:,1), PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, &
      PWFC, PWWILT, ZF2WGHT, ZF2, PD_G, PDZG, PDZDIF, PPS,                       &
      PWG, PWGI, PTG, KWG_LAYER, PDRAIN, PRUNOFF,                                &
      PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE,                          &
-     HKSAT, HSOM, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE, PD_ICE, PHORT, PDRIP,   &
-     PFFG, PFFV, PFFLOOD, PPIFLOOD, PIFLOOD, PPFLOOD, PRRVEG, ZTDIURN           )  
-!
-PDRAIN(:)=PDRAIN(:)+ZWGI_EXCESS(:)
+     HKSAT, HSOC, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE, PD_ICE, PHORT, PDRIP,   &
+     PFFG, PFFV, PFFLOOD, PPIFLOOD, PIFLOOD, PPFLOOD, PRRVEG, PIRRIG_FLUX       )
 !
 !-------------------------------------------------------------------------------
 !
@@ -932,24 +944,23 @@ PDRAIN(:)=PDRAIN(:)+ZWGI_EXCESS(:)
 !* add snow component to output radiative parameters and fluxes in case 
 !  of 3-L snow scheme
 !
-
-CALL ISBA_SNOW_AGR( HSNOW_ISBA,                                   &
+!
+ CALL ISBA_SNOW_AGR( HSNOW_ISBA,                                   &
           ZEMIST, ZALBT,                                          &
           PPSN, PPSNG, PPSNV,                                     &
           PRN, PH, PLE, PLEI, PLEG, PLEGI, PLEV, PLES, PLER,      &
           PLETR, PEVAP, PGFLUX, PLVTT, PLSTT,                     &
           PUSTAR,                                                 &
           ZLES3L, ZLEL3L, ZEVAP3L,                                &
-          PSNOWALB,                                               &
+          ZRI3L, ZALB3L,                                          &
           PRNSNOW, PHSNOW,  PHPSNOW,                              &
           PGFLUXSNOW, PUSTARSNOW,                                 &
           PGRNDFLUX, PLESL,                                       &
           PEMISNOW,                                               &
-          PSNOWTEMP, PTS_RAD, PTS, PSNOWHMASS,                    &
+          PSNOWTEMP, PTS_RAD, PTS, PRI, PSNOWHMASS,               &
           PRN_ISBA, PH_ISBA, PLEG_ISBA, PLEGI_ISBA, PLEV_ISBA,    &
           PLETR_ISBA, PUSTAR_ISBA, PLER_ISBA, PLE_ISBA,           &
-          PLEI_ISBA, PGFLUX_ISBA, PMELTADV,                       &
-          ZTS_RAD, PTG,                                           &
+          PLEI_ISBA, PGFLUX_ISBA, PMELTADV, PTG,                  &
           PEMIST, PALBT, PLE_FLOOD, PLEI_FLOOD, PFFG, PFFV, PFF   )  
 !
 !***************************************************************************

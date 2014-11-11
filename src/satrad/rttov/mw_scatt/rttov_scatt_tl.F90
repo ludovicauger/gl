@@ -15,7 +15,6 @@ Subroutine rttov_scatt_tl( &
      & emissivity_in_tl,   &! in
      & radiance,           &! inout
      & radiance_tl,        &! inout 
-     & lnewcld,            &! in, optional
      & lusercfrac)          ! in, optional
      
   ! Description:
@@ -86,33 +85,34 @@ Subroutine rttov_scatt_tl( &
   ! Declarations:
   ! Modules used:
   ! Imported Parameters:
-  
-  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
-#ifdef NECSX
-use rttov_options_default_mod
-#endif
-  
-  Use rttov_const, Only :   &
-       & errorstatus_success ,&
-       & errorstatus_fatal, &
-       & sensor_id_mw     , &
-       & ccthres          ,&  
-       & sensor_id_po
 
   Use rttov_types, Only :    &
        & rttov_coefs          ,&
        & rttov_scatt_coef     ,&
-       & geometry_Type        ,&
        & profile_Type         ,&
        & profile_cloud_Type   ,&
-       & profile_scatt_aux    ,&
-       & transmission_Type    ,&
        & radiance_Type        ,&
-       & rttov_chanprof       ,&
-       & rttov_options          
+       & rttov_chanprof
 
   Use parkind1, Only : jpim, jprb, jplm
+!INTF_OFF
+  Use rttov_types, Only :    &
+       & geometry_Type        ,&
+       & profile_scatt_aux    ,&
+       & transmission_Type    ,&
+       & rttov_options
 
+  Use rttov_const, Only :   &
+       & errorstatus_success ,&
+       & errorstatus_fatal, &
+       & ccthres          ,&
+       & sensor_id_po
+
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
+!INTF_ON
   Implicit None
 
 
@@ -135,7 +135,6 @@ use rttov_options_default_mod
   Type (radiance_Type),       Intent (inout) :: radiance                    ! Radiances
   Type (radiance_Type),       Intent (inout) :: radiance_tl          
 
-  Logical (Kind=jplm), optional, Intent(in)  :: lnewcld ! T = revised cloud/rain treatment; F = old treatment; Default T
   Logical (Kind=jplm), optional, Intent(in)  :: lusercfrac ! T = take av. cloud fraction from that supplied; Default F
 
 !INTF_END
@@ -207,9 +206,9 @@ use rttov_options_default_mod
 
 !* Local variables:
   Integer (Kind=jpim) :: nprofiles, nchannels
-  Logical (Kind=jplm) :: usenewcld, usercfrac
-  Integer (Kind=jpim) :: iprof, ichan 
-  Integer (Kind=jpim) :: pol_id, chan
+  Logical (Kind=jplm) :: usercfrac, lpolarimetric(size(chanprof))
+  Integer (Kind=jpim) :: iprof, ichan, ichan_act 
+  Integer (Kind=jpim) :: pol_id
   Real    (Kind=jprb) :: cld_bt        (size(chanprof))            
   Real    (Kind=jprb) :: cld_bt_tl     (size(chanprof))  
     
@@ -217,9 +216,9 @@ use rttov_options_default_mod
   Type (geometry_Type)     :: angles (size(profiles))
   Type (profile_scatt_aux) :: scatt_aux, scatt_aux_tl
 
-  Type(rttov_options)  :: opts
-  Real    (Kind=jprb)  :: emissivity_out (size(chanprof))
-  Real    (Kind=jprb)  :: emissivity_out_tl (size(chanprof))
+  Type(rttov_options)    :: opts
+  Real    (Kind=jprb) :: emissivity_out (size(chanprof))
+  Real    (Kind=jprb) :: emissivity_out_tl (size(chanprof))
 
   Character (len=80) :: errMessage
   Character (len=15) :: NameOfRoutine = 'rttov_scatt_tl '
@@ -238,11 +237,6 @@ use rttov_options_default_mod
   nprofiles = size(profiles)
   nchannels = size(chanprof)
   
-  usenewcld = .true.
-  if(present(lnewcld)) then
-    usenewcld = lnewcld
-  endif
-
   usercfrac      = .false.
   if(present(lusercfrac)) then
     if(lusercfrac) usercfrac = .true.
@@ -310,11 +304,18 @@ use rttov_options_default_mod
     If (  profiles(iprof) % s2m % p /= cld_profiles(iprof) % ph(nlevels+1)  ) Then
       errorstatus = errorstatus_fatal
       Write( errMessage, '( "Surface pressure and lowest half level should be identical")' )
-      Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-      IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT',1,ZHOOK_HANDLE)
+      Call rttov_errorreport (errorstatus_fatal, errMessage, NameOfRoutine)
+      IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT',1_jpim,ZHOOK_HANDLE)
       Return
     End If
   End Do
+
+  ! Identify polarimetric channels for fix to use only the clear sky part of RT calculation 
+  do ichan = 1, nchannels
+    ichan_act = chanprof(ichan)%chan
+    lpolarimetric(ichan) = ( (coef_rttov % coef % id_sensor == sensor_id_po) &
+                   & .and.   (coef_rttov % coef % fastem_polar(ichan_act) + 1_jpim >= 6_jpim) )
+  enddo
 
 !*         1.   Gas absorption
 
@@ -346,8 +347,8 @@ use rttov_options_default_mod
 
   If ( errorstatus == errorstatus_fatal ) Then
      Write( errMessage, '( "error in rttov_tl")' )
-     Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT_TL',1,ZHOOK_HANDLE)
+     Call rttov_errorreport (errorstatus_fatal, errMessage, NameOfRoutine)
+     IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT_TL',1_jpim,ZHOOK_HANDLE)
      Return
   End If
  
@@ -373,7 +374,6 @@ use rttov_options_default_mod
         & transmission,      &! in
         & transmission_tl,   &! in
         & calcemiss,         &! in
-        & usenewcld,         &! in
         & usercfrac,         &! in
         & angles,            &! out
         & scatt_aux,         &! inout
@@ -381,8 +381,8 @@ use rttov_options_default_mod
 
   If ( errorstatus == errorstatus_fatal ) Then
      Write( errMessage, '( "error in rttov_iniscatt_tl")' )
-     Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-     IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT_TL',1,ZHOOK_HANDLE)
+     Call rttov_errorreport (errorstatus_fatal, errMessage, NameOfRoutine)
+     IF (LHOOK) CALL DR_HOOK('RTTOV_SCATT_TL',1_jpim,ZHOOK_HANDLE)
      Return
   End If
 
@@ -404,7 +404,7 @@ use rttov_options_default_mod
 
   Do ichan = 1, nchannels
     iprof = chanprof (ichan) % prof
-    if (scatt_aux % cfrac (iprof) > ccthres ) then      
+    if (scatt_aux % cfrac (iprof) > ccthres .and. .not. lpolarimetric(ichan)) then      
      
       radiance_tl % bt (ichan) = &
        &   scatt_aux % cfrac (iprof)                      * cld_bt_tl (ichan)  & 
@@ -420,25 +420,6 @@ use rttov_options_default_mod
       radiance    % bt (ichan) = radiance    % bt_clear (ichan) 
 
     endif
-
-! Use only clear sky part of RT calculation for polarimetric channels
-
-    chan=chanprof(ichan) % chan
-
-    If(coef_rttov % coef % id_sensor == sensor_id_po) Then
-
-      pol_id = coef_rttov % coef % fastem_polar(chan) + 1_jpim
-
-    Else
-
-      pol_id = 0_jpim
-
-    Endif
-
-    If (pol_id >= 6_jpim ) Then
-      radiance % bt (ichan)    = radiance % bt_clear (ichan)
-      radiance_tl % bt (ichan) = radiance_tl % bt_clear (ichan)
-    End If
 
   End Do
    

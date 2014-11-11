@@ -44,6 +44,8 @@ SUBROUTINE SUGWD(KULOUT,KLEV,PVAH,PVBH)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P.Bechtold    14-Jan-2009 precompute levels for RF
 !        P.Bechtold    04-Oct-2010 simplify precomp of NGWDLIM
+!        N.Semane+P.Bechtold    04-10-2010 replace 3600s by RHOUR for small planet
+!        I. Sandu      15-03-2013  adjustment of GKWAKE parameter
 !        R. El Khatib  10-Aug-2011 More proper abort check when EC physics is
 !                                  inactive
 !     ------------------------------------------------------------------
@@ -55,10 +57,12 @@ USE YOEPHY   , ONLY : LEPHYS
 USE YOEGWD   , ONLY : NKTOPG   ,GFRCRIT  ,GRCRIT   ,&
  & GKDRAG   ,GKWAKE   ,&
  & GSSEC    ,GTSEC    ,GVSEC    ,NGWDLIM  ,GTENLIM ,&
- & NGWDTOP  ,GRFPLM
+ & NGWDTOP  ,GRFPLM   ,&
+ & LRDIFF_STRATO
 USE YOMSTA  , ONLY   : STPRE
 USE YOMDYNCORE, ONLY : LDYNCORE
 USE YOMLUN, ONLY: NULNAM
+USE YOMCST, ONLY: RHOUR
 
 IMPLICIT NONE
 
@@ -75,7 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "namgwd.h"
+#include "namgwd.nam.h"
 
 !*       1.    SET THE VALUES OF THE PARAMETERS
 !              --------------------------------
@@ -109,10 +113,13 @@ GKDRAG =0.3_JPRB
 GKWAKE =1._JPRB
 !  Revised gwd parameter values
 GKDRAG =0.15_JPRB
-GKWAKE =1.3_JPRB
+!
+GKWAKE =2._JPRB
+!38r2
+!GKWAKE =1.3_JPRB
 
 GRCRIT =0.25_JPRB
-GFRCRIT=0.5_JPRB
+GFRCRIT=0.40_JPRB
 
 !      ----------------------------------------------------------------
 
@@ -164,12 +171,15 @@ ENDIF
 
 ! WIND TENDENCIES LIMITED TO LESS OR EQUAL TO 20.m/s per hour
 !  Recommend a value of at least 80.m/s per hour
-GTENLIM=20.0_JPRB/3600.0_JPRB
+GTENLIM=20.0_JPRB/RHOUR
+
+! Reduced vertical diffusion in stratosphere
+LRDIFF_STRATO=.FALSE.
 
 CALL POSNAM(NULNAM,'NAMGWD')
 READ (NULNAM,NAMGWD)
 
-WRITE(KULOUT,*) ' SUGWD: GTENLIM=',GTENLIM
+WRITE(KULOUT,*) ' SUGWD: GTENLIM=',GTENLIM, ' SUGWD: LRDIFF_STRATO=',LRDIFF_STRATO
 
 IF (LHOOK) CALL DR_HOOK('SUGWD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGWD

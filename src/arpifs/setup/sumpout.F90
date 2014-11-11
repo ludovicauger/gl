@@ -38,11 +38,10 @@ subroutine sumpout
 !        R. El Khatib : 26-Feb-2008 Portability fix
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NOUTPUT  ,LOUTPUT
-USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,MYSETB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : NOUTPUT, LOUTPUT
+USE YOMMP0   , ONLY : MYPROC, MYSETA, MYSETB
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE

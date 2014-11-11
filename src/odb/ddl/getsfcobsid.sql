@@ -11,9 +11,9 @@ CREATE VIEW getsfcobsid AS
         statid, 
         codetype, 
         varno, 
-        int(ppcode is not NULL),
-        int(lldegrees(lat))*int(codetype in (1,3,11,14,24,110,140,256,257,258))-9999*int(codetype not in (1,3,11,14,24,110,140,256,257,258)),
-        int(lldegrees(lon))*int(codetype in (1,3,11,14,24,110,140,256,257,258))-9999*int(codetype not in (1,3,11,14,24,110,140,256,257,258))
+        int(ppcode is not NULL)*ppcode as intppcode,
+        int(degrees(lat))*int(subtype in (1,3,110,140,256,257,258))-9999*int(subtype not in (1,3,110,140,256,257,258)) as intlat,
+        int(degrees(lon))*int(subtype in (1,3,110,140,256,257,258))-9999*int(subtype not in (1,3,110,140,256,257,258)) as intlon
       FROM hdr, body, conv_body
       WHERE obstype in ($synop,$dribu,$paob) and varno in ($ps,$apdss) and obsvalue is not NULL
       ORDERBY codetype, statid

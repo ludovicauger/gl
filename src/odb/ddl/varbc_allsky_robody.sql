@@ -10,5 +10,5 @@ CREATE VIEW varbc_allsky_robody AS
          vertco_reference_1,          
          varbc_ix@body UPDATED,
   FROM   index, hdr, body
-  WHERE  codetype = $ssmi AND obstype == 7 AND varno == 119
+  WHERE  codetype = $ssmi AND obstype == $allsky AND varno == 119
 ;

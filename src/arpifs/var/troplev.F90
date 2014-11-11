@@ -1,4 +1,4 @@
-SUBROUTINE TROPLEV (KPROMA,KSTART,KPROF,KFLEV,PT,PQ,PRESF,KLTROP)
+SUBROUTINE TROPLEV (KPROMA,KSTART,KPROF,KFLEV,LDTROPHUM,PT,PQ,PRESF,KLTROP)
 
 !      TROPLEV - Calculate model level closest to the tropopause.
 !                Original code by Adrian Simmons.
@@ -10,6 +10,7 @@ SUBROUTINE TROPLEV (KPROMA,KSTART,KPROF,KFLEV,PT,PQ,PRESF,KLTROP)
 !       KSTART              - start of work
 !       KPROF               - depth of work
 !       KFLEV               - number of model levels
+!       LDTROPHUM            - if true, calculate humidity based tropopause
 !       PT(KPROMA,KFLEV)    - temperature on full model levels
 !       PQ(KPROMA,KFLEV)    - humidity on full model levels
 !       PRESF(KPROMA,KFLEV) - model full level pressures
@@ -24,13 +25,12 @@ SUBROUTINE TROPLEV (KPROMA,KSTART,KPROF,KFLEV,PT,PQ,PRESF,KLTROP)
 !     --------------
 !     E.Holm       05-10-20   Moved code here from symtransin and jgnr/i/ad.
 !     E.Holm       07-12-14   Alternative humidity tropopause definition
+!     E.Holm       12-11-01   Move logical for humidity tropopause to call
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
-USE YOMCST    ,ONLY : RD       ,RG       ,RKAPPA
-USE YOMJG    , ONLY : JB_STRUCT ! LJB_SUPSAT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RD, RG, RKAPPA
 IMPLICIT NONE
 
 
@@ -38,10 +38,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV
+LOGICAL           ,INTENT(IN)    :: LDTROPHUM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF(KPROMA,KFLEV)
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KLTROP(KPROMA)
+INTEGER(KIND=JPIM),INTENT(OUT) :: KLTROP(KPROMA)
 
 INTEGER(KIND=JPIM) :: ILEVM2, JROF, JLEV
 REAL(KIND=JPRB) :: ZSTAB
@@ -64,7 +65,7 @@ ENDDO
 DO JLEV=1,ILEVM2
   DO JROF=KSTART,KPROF
     IF (PRESF(JROF,JLEV)>=7.E3_JPRB .AND. PRESF(JROF,JLEV)<=5.E4_JPRB) THEN
-      IF (JB_STRUCT%CONFIG%LJB_SUPSAT) THEN
+      IF (LDTROPHUM) THEN
 !*         1.1 Humidity tropopause
         IF (KLTROP(JROF)==ILEVM2 .AND. PQ(JROF,JLEV)  >3.E-6_JPRB &
            &                     .AND. PQ(JROF,JLEV+2)>5.E-6_JPRB) THEN

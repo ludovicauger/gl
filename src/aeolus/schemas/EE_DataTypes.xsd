@@ -23,7 +23,9 @@
                               WithUnit types
       J. de Kloe  27-Jan-2010 added type FAdoxy_deg
       J. de Kloe  15-Dec-2010 added type IntAul_ps
-
+      J. de Kloe  25-May-2011 added IntAl_DegN, IntAl_DegE and FAdoxy_degrees
+      J. de Kloe  21-Nov-2012 adapt to changed behaviour of newer xmllint and
+                              use () to indicate pattern for an empty string
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
 	   elementFormDefault="qualified" attributeFormDefault="unqualified">
@@ -31,10 +33,10 @@
   <!--  format ‘UTC=yyyy-mm-ddThh:mm:ss.cccccc’ -->
   <xs:simpleType name="DateTime">
     <!-- allow either a valid DateTime, or an empty string -->
-    <!-- note that the single '|' at the end of the regular expression
+    <!-- note that the '|[]' at the end of the regular expression
 	 allows an empty string as well for this field -->
     <xs:restriction base="xs:string">
-      <xs:pattern value="UTC=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}.[0-9]{6}|"/>
+      <xs:pattern value="UTC=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}.[0-9]{6}|()"/>
     </xs:restriction>
   </xs:simpleType>
 
@@ -289,6 +291,36 @@
     </xs:simpleContent>
   </xs:complexType>
 
+  <!-- IntAl simple type with 10-6DegN unit attribute -->
+  <xs:complexType name="IntAl_DegN">
+    <xs:simpleContent>
+      <xs:extension base="IntAl">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="10-6DegN"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- IntAl simple type with 10-6DegE unit attribute -->
+  <xs:complexType name="IntAl_DegE">
+    <xs:simpleContent>
+      <xs:extension base="IntAl">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="10-6DegE"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
   <!-- IntAd simple type with bytes unit attribute -->
   <xs:complexType name="IntAd_bytes">
     <xs:simpleContent>
@@ -514,8 +546,31 @@
     </xs:simpleContent>
   </xs:complexType>
 
-  <!-- FAdoxy simple type with deg unit attribute -->
+  <!-- FAdoxy simple type with deg unit attribute
+  (used in the L2B_SpecificProductHeader file) -->
   <xs:complexType name="FAdoxy_deg">
+    <xs:simpleContent>
+      <xs:extension base="FAdoxy">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="deg"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- NOTE: the previous and next one are inconsistent and should
+  probably be merged sometime in the future. At the moment we just
+  copied the L1BP behaviour for the L2B_SPH, and defined degrees
+  in full for our L2B_AuxPar format since that seems to make more
+  sense to us. -->
+
+  <!-- FAdoxy simple type with degrees unit attribute 
+  (used in the L2B_AUX_PAR file) -->
+  <xs:complexType name="FAdoxy_degrees">
     <xs:simpleContent>
       <xs:extension base="FAdoxy">
         <xs:attribute name="unit" use="required">

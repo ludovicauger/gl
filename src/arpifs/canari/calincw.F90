@@ -23,17 +23,18 @@ SUBROUTINE CALINCW
 !   R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !--------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    , &
- & NFLEVG   ,NSMAX    ,NPROMA  
-USE YEMDIM   , ONLY : NNOEXTZX ,NNOEXTZY
+ & NSMAX    ,NPROMA  
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM
-USE YOMGEM   , ONLY : YRVAB    ,NLOENG   ,NMENG    ,NGPTOTG  , &
+USE YOMVERT  , ONLY : YRVAB
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NGPTOTG  , &
  & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,NGPTOT  
 USE YOMDAG   , ONLY : NDATGU   ,NRESGU
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMTAG   , ONLY : MTAGGSUM
 USE QACVEG   , ONLY : NLISSEW
 USE SURFACE_FIELDS_MIX, ONLY : SP_CI, YSP_CI, YSP_CID
@@ -61,9 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"

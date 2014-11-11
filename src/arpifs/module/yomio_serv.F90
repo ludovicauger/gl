@@ -7,28 +7,15 @@ MODULE YOMIO_SERV
 !      Philippe Marguinaud *METEO-FRANCE*
 !      Original : 01-01-2011
 
-USE PARKIND1, ONLY : JPIM, JPIA, JPRB
+!      Modifications :
+!      P.Marguinaud : 11-09-2012 : Cleaning
+!      P.Marguinaud : 10-10-2013 : Remove fifo stuff, add support for
+!                                  distribution over a fraction of the IO server
+!                                  tasks
 
+USE PARKIND1, ONLY : JPIM, JPRB, JPIB
 
-! Import and rename fifo handling functions
-
-USE YOMIO_SERV_FFIELD_FIFO, ONLY : IO_SERV_FFIELD_FIFO         => FIFO_HEAD,   &
-                                 & IO_SERV_FFIELD_FIFO_ELT     => FIFO_ELT,    &
-                                 & IO_SERV_FFIELD_FIFO_PUSH    => FIFO_PUSH,   &
-                                 & IO_SERV_FFIELD_FIFO_SHIFT   => FIFO_SHIFT,  &
-                                 & IO_SERV_FFIELD_FIFO_INIT    => FIFO_INIT,   &
-                                 & IO_SERV_FFIELD_FIFO_COUNT   => FIFO_COUNT,  &
-                                 & IO_SERV_FFIELD_FIFO_FLUSH   => FIFO_FLUSH,  &
-                                 & IO_SERV_FFIELD_FIFO_DESTROY => FIFO_DESTROY
-
-USE YOMIO_SERV_CFIELD_FIFO, ONLY : IO_SERV_CFIELD_FIFO         => FIFO_HEAD,   &
-                                 & IO_SERV_CFIELD_FIFO_ELT     => FIFO_ELT,    &
-                                 & IO_SERV_CFIELD_FIFO_PUSH    => FIFO_PUSH,   &
-                                 & IO_SERV_CFIELD_FIFO_SHIFT   => FIFO_SHIFT,  &
-                                 & IO_SERV_CFIELD_FIFO_INIT    => FIFO_INIT,   &
-                                 & IO_SERV_CFIELD_FIFO_COUNT   => FIFO_COUNT,  &
-                                 & IO_SERV_CFIELD_FIFO_FLUSH   => FIFO_FLUSH,  &
-                                 & IO_SERV_CFIELD_FIFO_DESTROY => FIFO_DESTROY
+USE YOMIO_SERV_REQ, ONLY : IO_SERV_REQ_PTR
 
 USE PARFPOS, ONLY : JPOSLEN
 
@@ -41,9 +28,7 @@ INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_SEND_BLOCKING_STD     = 1, &
 INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_PROCESS_FRST = 0, &
                                & NIO_SERV_PROCESS_NONE = 0, & ! IO server starts, but does nothing
                                & NIO_SERV_PROCESS_RECV = 1, & ! IO server receives
-                               & NIO_SERV_PROCESS_RECO = 2, & ! IO server calls compress
                                & NIO_SERV_PROCESS_COMP = 3, & ! IO server compresses data
-                               & NIO_SERV_PROCESS_COWR = 4, & ! IO server calls write
                                & NIO_SERV_PROCESS_WRIT = 5, & ! IO server writes data
                                & NIO_SERV_PROCESS_LAST = 5
 
@@ -62,26 +47,39 @@ INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_TAG_ZERO = 0_JPIM
 TYPE IO_SERV_MEM_BLOCK
   REAL(KIND=JPRB), POINTER :: R(:,:) => NULL ()
 ! MPI request id
-  INTEGER(KIND=JPIM)       :: NREQID = -1
+  INTEGER(KIND=JPIM)       :: NREQID = 0
+! MPI send initiated ?
+  LOGICAL                  :: LREQID = .FALSE.
 END TYPE
 
 ! FA defaults (see arguments of FAVORI & FAGIOT)
 TYPE IO_SERV_FAGIOT_ARGS
-  INTEGER(KIND=JPIM) :: INGRIB                      !   4
-  INTEGER(KIND=JPIM) :: INBPDG                      !   8
-  INTEGER(KIND=JPIM) :: INBCSP                      !  12
-  INTEGER(KIND=JPIM) :: ISTRON                      !  16
-  INTEGER(KIND=JPIM) :: IPUILA                      !  20
-  INTEGER(KIND=JPIM) :: IDMOPL                      !  24
+  INTEGER(KIND=JPIM) :: INGRIB = -99_JPIM             !   4
+  INTEGER(KIND=JPIM) :: INBPDG = -99_JPIM             !   8
+  INTEGER(KIND=JPIM) :: INBCSP = -99_JPIM             !  12
+  INTEGER(KIND=JPIM) :: ISTRON = -99_JPIM             !  16
+  INTEGER(KIND=JPIM) :: IPUILA = -99_JPIM             !  20
+  INTEGER(KIND=JPIM) :: IDMOPL = -99_JPIM             !  24
 END TYPE IO_SERV_FAGIOT_ARGS
 
 TYPE IO_SERV_FAFRAME
 ! All parameters necessary for defining a FA frame
-  INTEGER (KIND=JPIM) :: NTYPTR, NTRONC, NNLATI, NNXLON, NNIVER
-  INTEGER (KIND=JPIM), POINTER :: NNLOPA (:) => NULL (), NNOZPA (:) => NULL ()
-  REAL (KIND=JPRB) :: RSLAPO, RCLOPO, RSLOPO, RCODIL, RREFER
-  REAL (KIND=JPRB), POINTER :: RSINLA (:) => NULL (), RAHYBR (:) => NULL (), RBHYBR (:) => NULL ()
-  CHARACTER(LEN=32) :: CNC = ""   ! frame name
+  INTEGER (KIND=JPIM)          :: NTYPTR = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NTRONC = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NNLATI = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NNXLON = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NNIVER = -99_JPIM
+  INTEGER (KIND=JPIM), POINTER :: NNLOPA (:) => NULL ()
+  INTEGER (KIND=JPIM), POINTER :: NNOZPA (:) => NULL ()
+  REAL (KIND=JPRB)             :: RSLAPO = -99._JPRB
+  REAL (KIND=JPRB)             :: RCLOPO = -99._JPRB
+  REAL (KIND=JPRB)             :: RSLOPO = -99._JPRB
+  REAL (KIND=JPRB)             :: RCODIL = -99._JPRB
+  REAL (KIND=JPRB)             :: RREFER = -99._JPRB
+  REAL (KIND=JPRB),    POINTER :: RSINLA (:) => NULL ()
+  REAL (KIND=JPRB),    POINTER :: RAHYBR (:) => NULL ()
+  REAL (KIND=JPRB),    POINTER :: RBHYBR (:) => NULL ()
+  CHARACTER(LEN=32)            :: CNC = ""   ! frame name
 END TYPE
 
 TYPE IO_SERV_FPPARAM
@@ -92,26 +90,39 @@ END TYPE
 
 ! Model parameters passed to io_serv (FA frames + a few module variables)
 TYPE IO_SERV_MODELPAR
-  INTEGER(KIND=JPIM) :: NSMAX                          ! YOMDIM
-  INTEGER(KIND=JPIM) :: NMSMAX                         ! YOMDIM
-  INTEGER(KIND=JPIM) :: NSEFRE                         ! YOMDIM
-  INTEGER(KIND=JPIM) :: NSPEC2G                        ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NTIMEFMT              ! YOMOPH
+  INTEGER(KIND=JPIM)          :: NSMAX                 ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NMSMAX                ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NSEFRE                ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NSPEC2G               ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NSPEC2MX              ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NGPTOTG               ! YOMGEM
+  INTEGER(KIND=JPIM)          :: NGPTOTMX              ! YOMGEM
   INTEGER(KIND=JPIM), POINTER :: NISMAX (:) => NULL () ! YEMDIM
   INTEGER(KIND=JPIM), POINTER :: NCPL4M (:) => NULL () ! YEMLAP
-  LOGICAL            :: LELAM                          ! YOMCT0
-  CHARACTER(LEN=16)  :: CNMEXP                         ! YOMCT0
-  LOGICAL            :: LINC                           ! YOMOP
+  LOGICAL                     :: LELAM                 ! YOMCT0
+  CHARACTER(LEN=16)           :: CNMEXP                ! YOMCT0
+  INTEGER(KIND=JPIM)          :: NPRTRW                ! YOMCT0
+  LOGICAL                     :: LINC                  ! YOMOP
+  INTEGER(KIND=JPIM)          :: NFPDOM                ! YOMFPC
+  INTEGER(KIND=JPIM)          :: NFPRGPLX              ! YOMFPG
 ! FA compression defaults
   TYPE (IO_SERV_FAGIOT_ARGS) :: YFAGIOT_ARGS
 ! FA parameters; model
   TYPE (IO_SERV_FAFRAME) :: YFRAME
 ! FA parameters; fullpos
-  INTEGER(KIND=JPIM) :: NFPDOM
   TYPE (IO_SERV_FAFRAME), POINTER :: YFRAMEFP (:) => NULL ()
   TYPE (IO_SERV_FPPARAM), POINTER :: YPARAMFP (:) => NULL ()
+! Model distribution
+  INTEGER(KIND=JPIM), POINTER :: ISPSORTL2G (:,:) => NULL ()
+  INTEGER(KIND=JPIM), POINTER :: IGPSORTL2G (:,:) => NULL ()
+  INTEGER(KIND=JPIM), POINTER :: IFPSORTL2G (:,:) => NULL ()
 END TYPE
 
 TYPE IO_SERV
+
+! IO server has sent some data
+  LOGICAL :: LSENTFLD = .FALSE.
 
 ! common
 
@@ -133,14 +144,6 @@ TYPE IO_SERV
   INTEGER(KIND=JPIM) :: NMSG_LEVEL_CLIENT = 0
   LOGICAL            :: LMSG_FLUSH_SERVER = .TRUE.
   LOGICAL            :: LMSG_FLUSH_CLIENT = .FALSE.
-
-! FA compression
-
-  LOGICAL :: LCOMPRESS_FA = .FALSE.
-
-! Misc
-
-  LOGICAL :: LDUMPNORMS = .TRUE.
 
 ! processing level (see enumeration above NIO_SERV_PROCESS_NONE ...)
   INTEGER(KIND=JPIM) :: NPROCESS_LEVEL = 0
@@ -189,44 +192,40 @@ TYPE IO_SERV
 ! size of IO_SERV_BUF is NIO_SERV_BUF_MAXSIZE
   TYPE(IO_SERV_MEM_BLOCK), POINTER :: IO_SERV_BUF (:) => NULL ()
 
-  LOGICAL :: LUSE_OLD_MPIOH = .FALSE.
-  INTEGER(KIND=JPIM), POINTER :: NSEND_BY_PROC_WR(:) => NULL ()
-  INTEGER(KIND=JPIM) :: NPROC_IO_CURRENT = 0
+! Number of send messages
+  INTEGER(KIND=JPIM) :: ISEND = 0
+! Number of 8-byte words send
+  INTEGER(KIND=JPIB) :: ISENDSIZE = 0
 
 ! Recv specific
 
-! Compress with several threads
-  LOGICAL :: LUSE_MT_COMPRESS = .TRUE.
-! Write with several threads
-  LOGICAL :: LUSE_MT_WRITE    = .TRUE.
-! Record binary data
-  LOGICAL :: LRECORD_RECV     = .FALSE.
-
-! Field fifo
-  TYPE(IO_SERV_FFIELD_FIFO) :: IO_SERV_FFIFO 
-
-! Compress threads
-  INTEGER(KIND=JPIM) :: NTHREADS_COMPRESS = 1
-  INTEGER(KIND=JPIA), POINTER :: NCOMPRETID (:) => NULL ()
-
-! Compress field fifo
-  TYPE(IO_SERV_CFIELD_FIFO) :: IO_SERV_CFIFO 
-
-! Writer threads
-  INTEGER(KIND=JPIM) :: NTHREADS_WRITE = 1
-  INTEGER(KIND=JPIA), POINTER :: NWRITERTID (:) => NULL ()
-  INTEGER(KIND=JPIA) :: NWRITE_MUTEX = 0
-  INTEGER(KIND=JPIM) :: NOUTPUT_FMT  = 0 ! 0 = bin, 1 = fa
+! Number of received messages
+  INTEGER(KIND=JPIM) :: IRECV = 0
+! Number of 8-byte words received
+  INTEGER(KIND=JPIB) :: IRECVSIZE = 0
+! Send single field descriptors
+  LOGICAL :: LFLDDESC_UNIQ    = .TRUE.
+! Check consistency of multiple field descriptors
+  LOGICAL :: LFLDDESC_CHECK   = .TRUE.
+! Pending request list
+  TYPE (IO_SERV_REQ_PTR), POINTER :: YREQ_PTR_LIST (:) => NULL ()
 
 ! Model parameters
   TYPE (IO_SERV_MODELPAR) :: MODELPAR
+! Fraction of IO procs dedicated to model fields; the rest is for Fullpos
+  REAL (KIND=JPRB) :: PIOPROCR_MDL = -1._JPRB
+! IO ranks range dedicated to model
+  REAL (KIND=JPRB) :: PIOPROC1_MDL = -1._JPRB
+  REAL (KIND=JPRB) :: PIOPROC2_MDL = -1._JPRB
+! IO ranks range dedicated to fullpos
+  REAL (KIND=JPRB) :: PIOPROC1_FLP = -1._JPRB
+  REAL (KIND=JPRB) :: PIOPROC2_FLP = -1._JPRB
 
 ! Filename+date being processed
 
-  INTEGER(KIND=JPIM) :: IDATEF (11)
-  INTEGER(KIND=JPIM) :: ISTEP
+  INTEGER(KIND=JPIM) :: IDATEF (22)
 
-END TYPE
+END TYPE IO_SERV
 
 
 ! IO server used for forecast
@@ -235,5 +234,3 @@ TYPE(IO_SERV) :: IO_SERV_C001
 SAVE
 
 END MODULE YOMIO_SERV
-
-

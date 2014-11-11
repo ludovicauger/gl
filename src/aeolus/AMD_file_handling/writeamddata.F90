@@ -37,6 +37,10 @@ module WriteAMDdata
   !   12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
   !   23-Jul-2008 D. Tan     Write different number of DSRs to nadir/off-nadir
   !   02-Apr-2009 D. Tan     Shift Input_DSD filling to Init_L2B_AMD_SPH
+  !   28-Mar-2011 J. de Kloe adapt to changed datasetdescriptor interface
+  !   01-Mar-2012 J. de Kloe adapt to changed GetByteSize* interface
+  !   24-Jan-2012 M. Rennie  added CloseWriteAMDfileModule
+  !   27-Nov-2012 J. de Kloe remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -59,10 +63,10 @@ module WriteAMDdata
   USE AMD_Met_MDS, only: Write_AMD_Met_MDS, &
                          GetByteSize_AMD_Met_MDS
   USE DataSetDescriptor, only: Init_DSD, Fill_DSD_items, & !DSD_type, &
-                               GetByteSize_DSD_KVT
-  USE KVT_module, only: max_str_len, Init_KVT_module
+       GetByteSize_DSD_KVT, get_size_of_one_dsr, get_size_of_ds
+  USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , BigEndian, &
-                            SetFilePointer
+                            SetFilePointer, Close_DirectBinaryIO_module
   USE XML_module, only: xml_node_type, &
        Init_XML, xml_tree_print, xml_tree_write, create_xml_tree, &
        xml_tree_create_header, delete_xml_tree, ee_h_name, &
@@ -98,7 +102,7 @@ module WriteAMDdata
 
   !  #]
   !  #[ Module interface
-  public :: WriteAMDfile, InitWriteAMDfileModule !, InitWriteAMD
+  public :: WriteAMDfile, InitWriteAMDfileModule, CloseWriteAMDfileModule
   !  #]
 contains
   !---------------------------------
@@ -115,8 +119,6 @@ contains
 
     IF (LocalVerbosity .ge. VerbosityReport) &
          call print_verbosity_setting(LocalVerbosity,ModuleName="WriteAMDfile")
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&
@@ -252,7 +254,7 @@ contains
     ! remark: variables used in the inquire() call must be default integers
     ! so don't force them to be 4 or 8 bytes 
     integer            :: filepos_before, filepos_after, endpos, begpos
-    integer            :: loc_size, size_of_ds_calc!, Num_Input_DSDs ! not used
+    integer            :: loc_size, size_of_ds
     integer(IntAl)     :: Dsr_Size, Num_Dsd, Num_Attached_DS
     integer(IntAl)     :: Num_Records_in_DS1, Num_Records_in_DS2
     integer(IntAd)     :: Ds_Offset, Tot_Product_Size
@@ -285,9 +287,9 @@ contains
     call Init_DSD(AMD_Headers%SPH%GeoADS1_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    Dsr_size  = GetByteSize_AMD_Geoloc_ADS()
-    Ds_offset = GetByteSize_MPH_KVT() + &
-                GetByteSize_AMD_SPH_KVT(AMD_Headers%SPH)
+    Dsr_size  = int(GetByteSize_AMD_Geoloc_ADS(), IntAl)
+    Ds_offset = int(GetByteSize_MPH_KVT() + &
+                    GetByteSize_AMD_SPH_KVT(AMD_Headers%SPH), IntAd)
 
     ! Geoloc_ADS_off_nadir is an attached annotation dataset, 
     ! so no need to set the filename.
@@ -311,7 +313,7 @@ contains
     call Init_DSD(AMD_Headers%SPH%GeoADS2_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    Dsr_size = GetByteSize_AMD_Geoloc_ADS()
+    Dsr_size = int(GetByteSize_AMD_Geoloc_ADS(), IntAl)
     ! Ds_offset has already been set above
 
     ! Geoloc_ADS_nadir is an attached annotation dataset, 
@@ -336,7 +338,7 @@ contains
     call Init_DSD(AMD_Headers%SPH%MDS1_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    Dsr_size = GetByteSize_AMD_Met_MDS(AMD(1)%Met_MDS_off_nadir)
+    Dsr_size = int(GetByteSize_AMD_Met_MDS(AMD(1)%Met_MDS_off_nadir), IntAl)
     ! Ds_offset has already been set above
 
     ! Geoloc_ADS_nadir is an attached annotation dataset, 
@@ -361,7 +363,7 @@ contains
     call Init_DSD(AMD_Headers%SPH%MDS2_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    Dsr_size = GetByteSize_AMD_Met_MDS(AMD(1)%Met_MDS_nadir)
+    Dsr_size = int(GetByteSize_AMD_Met_MDS(AMD(1)%Met_MDS_nadir), IntAl)
     ! Ds_offset has already been set above
 
     ! Geoloc_ADS_nadir is an attached annotation dataset, 
@@ -443,7 +445,8 @@ contains
        endpos=endpos-1
        loc_size=endpos-begpos+1
        ! verify that all the DSRs have the same size
-       IF (loc_size.ne.AMD_Headers%SPH%GeoADS1_DSD%size_of_one_dsr) THEN
+       IF (loc_size .ne. &
+            get_size_of_one_dsr(AMD_Headers%SPH%GeoADS1_DSD)) THEN
           call logmsg(log_warn,'WriteAMDtoBinaryFile: WARNING: '//&
                       'Geoloc_ADS_off_nadir (GeoADS1) DSRs have '//&
                       'variable sizes')
@@ -451,17 +454,16 @@ contains
     enddo
     ! 4.4 get position and size after writing one DS
     inquire(unit=fileunit,nextrec=filepos_after)
-    size_of_ds_calc = AMD_Headers%SPH%GeoADS1_DSD%size_of_one_dsr * &
-                    & AMD_Headers%SPH%GeoADS1_DSD%nr_of_dataset_records
-    IF (size_of_ds_calc .ne. (filepos_after-filepos_before)) THEN
+    size_of_ds = get_size_of_ds(AMD_Headers%SPH%GeoADS1_DSD)
+    IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        call SetIntAd(int(filepos_after-filepos_before,IntAd),&
                      str_value_i1,error_flag)
-       call SetIntAd(int(size_of_ds_calc,IntAd),str_value_i2,error_flag)
+       call SetIntAd(int(size_of_ds,IntAd),str_value_i2,error_flag)
        call logmsg(log_warn,"WriteAMDtoBinaryFile WARNING: "//&
             "Total size of Geoloc_ADS_off_nadir (GeoADS1) "//&
             "is not consistent with DSD content !!! "//&
             "actual DS size: "//str_value_i1//&
-            "GetByteSize result in DSD: "//str_value_i2)
+            "ByteSize reported in DSD: "//str_value_i2)
     ENDIF
     !  #]
     !  #[ 5. write AMD GeoADS2
@@ -485,7 +487,8 @@ contains
        endpos   = endpos-1
        loc_size = endpos-begpos+1
        ! verify that all the DSRs have the same size
-       IF (loc_size.ne.AMD_Headers%SPH%GeoADS2_DSD%size_of_one_dsr) THEN
+       IF (loc_size .ne. &
+            get_size_of_one_dsr(AMD_Headers%SPH%GeoADS2_DSD)) THEN
           call logmsg(log_warn,'WriteAMDtoBinaryFile: WARNING: '//&
                       'Geoloc_ADS_nadir (GeoADS2) DSRs have '//&
                       'variable sizes')
@@ -493,17 +496,16 @@ contains
     enddo
     ! 5.4 get position and size after writing one DS
     inquire(unit=fileunit,nextrec=filepos_after)
-    size_of_ds_calc = AMD_Headers%SPH%GeoADS2_DSD%size_of_one_dsr * &
-                    & AMD_Headers%SPH%GeoADS2_DSD%nr_of_dataset_records
-    IF (size_of_ds_calc .ne. (filepos_after-filepos_before)) THEN
+    size_of_ds = get_size_of_ds(AMD_Headers%SPH%GeoADS2_DSD)
+    IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        call SetIntAd(int(filepos_after-filepos_before,IntAd),&
                      str_value_i1,error_flag)
-       call SetIntAd(int(size_of_ds_calc,IntAd),str_value_i2,error_flag)
+       call SetIntAd(int(size_of_ds,IntAd),str_value_i2,error_flag)
        call logmsg(log_warn,"WriteAMDtoBinaryFile WARNING: "//&
             "Total size of Geoloc_ADS_nadir (GeoADS2) "//&
             "is not consistent with DSD content !!! "//&
             "actual DS size: "//str_value_i1//&
-            "GetByteSize result in DSD: "//str_value_i2)
+            "ByteSize reported in DSD: "//str_value_i2)
     ENDIF
     !  #]
     !  #[ 6. write AMD MDS1
@@ -526,7 +528,8 @@ contains
        endpos   = endpos-1
        loc_size = endpos-begpos+1
        ! verify that all the DSRs have the same size
-       IF (loc_size.ne.AMD_Headers%SPH%MDS1_DSD%size_of_one_dsr) THEN
+       IF (loc_size .ne. &
+            get_size_of_one_dsr(AMD_Headers%SPH%MDS1_DSD)) THEN
           call logmsg(log_warn,'WriteAMDtoBinaryFile: WARNING: '//&
                       'Met_MDS_off_nadir (MDS1) DSRs have '//&
                       'variable sizes')
@@ -535,17 +538,16 @@ contains
     ! 6.4 get position and size after writing one DS
     inquire(unit=fileunit,nextrec=filepos_after)
 
-    size_of_ds_calc = AMD_Headers%SPH%MDS1_DSD%size_of_one_dsr * &
-                    & AMD_Headers%SPH%MDS1_DSD%nr_of_dataset_records
-    IF (size_of_ds_calc .ne. (filepos_after-filepos_before)) THEN
+    size_of_ds = get_size_of_ds(AMD_Headers%SPH%MDS1_DSD)
+    IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        call SetIntAd(int(filepos_after-filepos_before,IntAd),&
                      str_value_i1,error_flag)
-       call SetIntAd(int(size_of_ds_calc,IntAd),str_value_i2,error_flag)
+       call SetIntAd(int(size_of_ds,IntAd),str_value_i2,error_flag)
        call logmsg(log_warn,"WriteAMDtoBinaryFile WARNING: "//&
             "Total size of Met_MDS_off_nadir (MDS1) "//&
             "is not consistent with DSD content !!! "//&
             "actual DS size: "//str_value_i1//&
-            "GetByteSize result in DSD: "//str_value_i2)
+            "ByteSize reported in DSD: "//str_value_i2)
     ENDIF
     !  #]
     !  #[ 7. write AMD MDS2
@@ -567,7 +569,8 @@ contains
        endpos   = endpos-1
        loc_size = endpos-begpos+1
        ! verify that all the DSRs have the same size
-       IF (loc_size.ne.AMD_Headers%SPH%MDS2_DSD%size_of_one_dsr) THEN
+       IF (loc_size .ne. &
+            get_size_of_one_dsr(AMD_Headers%SPH%MDS2_DSD)) THEN
           call logmsg(log_warn,'WriteAMDtoBinaryFile: WARNING: '//&
                       'Met_MDS_nadir (MDS2) DSRs have '//&
                       'variable sizes')
@@ -576,17 +579,16 @@ contains
     ! 7.4 get position and size after writing one DS
     inquire(unit=fileunit,nextrec=filepos_after)
 
-    size_of_ds_calc = AMD_Headers%SPH%MDS2_DSD%size_of_one_dsr * &
-                    & AMD_Headers%SPH%MDS2_DSD%nr_of_dataset_records
-    IF (size_of_ds_calc .ne. (filepos_after-filepos_before)) THEN
+    size_of_ds = get_size_of_ds(AMD_Headers%SPH%MDS2_DSD)
+    IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        call SetIntAd(int(filepos_after-filepos_before,IntAd),&
                      str_value_i1,error_flag)
-       call SetIntAd(int(size_of_ds_calc,IntAd),str_value_i2,error_flag)
+       call SetIntAd(int(size_of_ds,IntAd),str_value_i2,error_flag)
        call logmsg(log_warn,"WriteAMDtoBinaryFile WARNING: "//&
             "Total size of Met_MDS_nadir (MDS2) "//&
             "is not consistent with DSD content !!! "//&
             "actual DS size: "//str_value_i1//&
-            "GetByteSize result in DSD: "//str_value_i2)
+            "ByteSize reported in DSD: "//str_value_i2)
     ENDIF
     !  #]
 
@@ -613,6 +615,19 @@ contains
 
   end subroutine WriteAMDtoBinaryFile
     !  #]  
+  subroutine CloseWriteAMDfileModule(standalone_version, error_flag)
+    !  #[
+    logical,           intent(in)  :: standalone_version
+    integer,           intent(out) :: error_flag
+
+    error_flag = no_error
+
+    call Close_DirectBinaryIO_module(standalone_version=standalone_version,&
+                                     error_flag=error_flag)
+    if (error_flag .ne. no_error) return
+
+  end subroutine CloseWriteAMDfileModule
+    !  #]
   !---------------------------------
 end module WriteAMDdata
 

@@ -9,25 +9,27 @@ cd newbranch/
 # make sure all scripts that we might need are executable
 # to check later which of these can/should be moved into the Scripts dir
 chmod u+x ./Scripts/*
-chmod u+x ./use_ee_cfi_software
-chmod u+x ./use_simple_xml
-chmod u+x ./install_binary_datapack
+chmod u+x ./Scripts/install_binary_datapack.sc
 
 ./Scripts/generate_makefiles_for_local_use
 source ./Scripts/use_g95
 or
 source ./Scripts/use_pgf90
-./use_simple_xml
+./Scripts/use_simple_xml.sc
 or
-./use_ee_cfi_software
+./Scripts/use_ee_cfi_software.sc
 
-ln -s /nobackup/users/kloedej/versiebeheer_cvs/adm/L2B_processor/ee_cfi_software .
+# KNMI
+ln -s /nobackup/users/kloedej/temp_ectrans/ee_cfi_software .
 
-ln -s ../../`cat install_binary_datapack | grep "datapackname=" | cut -d'=' -f2` .
+# HOME
+ln -s /home/jos/werk/ee_cfi_software .
 
-./Scripts/Set_Systemsettings
-./install_binary_datapack
-./Set_Makeoptions
+ln -s ../../`cat ./Scripts/install_binary_datapack.sc | grep "datapackname=" | cut -d'=' -f2` .
+
+./Scripts/Set_Systemsettings.sc
+./Scripts/install_binary_datapack.sc
+./Set_Makeoptions.sc
 make
 make test
 

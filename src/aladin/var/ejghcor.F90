@@ -1,4 +1,4 @@
-SUBROUTINE EJGHCOR(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE)
+SUBROUTINE EJGHCOR(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE,KMVALUE)
 
 !**** *EJGHCOR*    - MULTIPLICATION OF NORMALISED BACKGROUND ERRORS
 !                   IN SPECTRAL SPACE,
@@ -43,15 +43,17 @@ SUBROUTINE EJGHCOR(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      C. Fischer 01-03-16 fgscnm now a f90 structure
 !      T. Montmerle (May 2011) : oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVL   ,NSMAX   ,NMSMAX
+USE YOMDIM   , ONLY : NSMAX   ,NMSMAX
+USE YOMDIMV  , ONLY : NFLEVL
 USE YOMJG    , ONLY : JB_STRUCT  ! FGSCNM3D, FGSCNM2D, N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMMP    , ONLY : MYLEVS, NPSP
-USE YEMLAP   , ONLY : MVALUE
 
 !     ------------------------------------------------------------------
 
@@ -63,7 +65,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP2D(:,:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNVALUE(:)
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMVALUE(:)
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IKSTAR, ILV, IM, IN, JLV, JNM, JFIELD, IPTJB
@@ -71,7 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fkstar.h"
+#include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJGHCOR',0,ZHOOK_HANDLE)
@@ -83,7 +85,7 @@ IF (LHOOK) CALL DR_HOOK('EJGHCOR',0,ZHOOK_HANDLE)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JNM,IN,IM,IKSTAR,JLV,ILV)
 DO JNM=KSPSTA,KSPEND
   IN=KNVALUE(JNM)
-  IM= MVALUE(JNM)
+  IM= KMVALUE(JNM)
   IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
   DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
     IPTJB=JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB

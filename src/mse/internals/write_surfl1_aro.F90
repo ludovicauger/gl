@@ -32,6 +32,7 @@
 !!      original                                                     01/08/03
 !!      A.Alias  12/2008 add writing FA file (ARPEGE)
 !!      P.Marguinaud 07/2011 Use YSURFEX_CACHE_OUT + cleaning
+!!      P.Marguinaud 09/2012 Fix uninitialized variable
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -50,7 +51,7 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),      INTENT(IN)  :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),      INTENT(IN)  :: HREC     ! name of the article to be read
 INTEGER,                INTENT(IN)  :: KL       ! number of points
 LOGICAL, DIMENSION(KL), INTENT(IN)  :: OFIELD   ! array containing the data field
 INTEGER,                INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
@@ -71,6 +72,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFL1_ARO',0,ZHOOK_HANDLE)
+
+KRESP = 0
+
 !
 !-------------------------------------------------------------------------------
 !

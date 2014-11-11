@@ -6,12 +6,12 @@ SUBROUTINE REFLSIM_2DOP(KDLEN,KDBDY,KLEN,KHORIZ,KDCOUNT,KCOUNT,KPNLV,PTF5,PQF5,P
 ! M.Jurasek & E. Wattrelot 04/05/27
 ! needs XRHOLW, PRHODREF ?, PCIT
 
-USE PARKIND1,ONLY : JPIM,  JPRB
-USE YOMCST  ,ONLY : RPI,RA,RG,RTT
-USE YOMDIM  ,ONLY : NFLEVG
-USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
-USE YOMLUN  ,ONLY : NULOUT
-USE YOMANCS ,ONLY : RMDI, RDEGREES ! 180/PI
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RPI, RA, RG, RTT
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMLUN   , ONLY : NULOUT
+USE YOMANCS  , ONLY : RMDI, RDEGREES ! 180/PI
 USE YOMDB
 !USE YOMINTGT
 !USE YOMGAMMA,   ONLY : GAMMA
@@ -74,7 +74,7 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,KDCOUNT) :: Z_DISTANCE,Z_ELEVATION ! elevation 
 !REAL(KIND=JPRB),PARAMETER :: ELEVATION=1.2_JPRB
 !!!! FIN REMPLISSAGE DES VARIABLES (TEMPORAIRE)
 
-!#include "fcgeneralized_gamma.h"
+!#include "fcgeneralized_gamma.func.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('REFLSIM_2DOP',0,ZHOOK_HANDLE)
@@ -90,7 +90,7 @@ ZTHETA(:)=RPI/2._JPRB
 ! the following line should be removed (debug)
 !PCLWF5(:,:)=6.E-3_JPRB
 !*       0.1     CHARACTERISTICS OF THE SPECIES
-!   	        ------------------------------
+!        ------------------------------
  
 !*       0.1.1    Raindrops characteristics
  
@@ -129,7 +129,7 @@ ZTHETA(:)=RPI/2._JPRB
 ! XCXG = -1.0 ! Test of Ziegler (1988)
  
 !!*       0.2     DIMENSIONAL DISTRIBUTIONS OF THE SPECIES
-!	            ----------------------------------------
+!         ----------------------------------------
  
 !*       0.2.1    Raindrops distribution
  
@@ -534,5 +534,6 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('REFLSIM_2DOP',1,ZHOOK_HANDLE)
 
- 
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE  REFLSIM_2DOP

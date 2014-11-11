@@ -14,13 +14,15 @@ SUBROUTINE SETIMZERO(ydcv)
 !       Original  : 02-11-12
 !     C.Fischer   03-03-31 Aladin spectral treatment added.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Fisher 15-Feb-2013 JB_CONTROL_VECTORS
 ! ----------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
-USE YOMMP    , ONLY : MYSETW, NPROCM
-USE YOMLAP   , ONLY : MYMS
+USE YOMMP0   , ONLY : MYSETW
+USE YOMMP    , ONLY : NPROCM
+USE YOMLAP   , ONLY : YRLAP
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD , DEALLOCATE_SPEC, INQ_SPEC
 USE CONTROL_VECTORS
 
@@ -39,18 +41,18 @@ IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
     CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
-      DO jn=0,ylsp%NSMAX
+      DO jn=0,ylsp%nsmax
         ii=ii+2                          ! skip real part
-        ydcv%initcv(ii)=0.0_JPRB
+        ydcv%initcv%data(ii)=0.0_JPRB
       ENDDO
     ENDDO
     j3d=ylsp%ns2d*ylsp%nspec2
     DO jf=1,ylsp%ns3d
       ioff=j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
-      DO jn=0,ylsp%NSMAX
+      DO jn=0,ylsp%nsmax
         joff=ioff+(2*jn+1)*ylsp%nflevl   ! skip real part
         DO jl=1,ylsp%nflevl
-          ydcv%initcv(joff+jl)=0.0_JPRB
+          ydcv%initcv%data(joff+jl)=0.0_JPRB
         ENDDO
       ENDDO
     ENDDO
@@ -63,7 +65,7 @@ IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
     DO jcomp=1,ydcv%nmoderr
       DO jf=1,ylsp%ns2d
         ii=icomp+(jf-1)*ylsp%nspec2
-        DO jn=0,ylsp%NSMAX
+        DO jn=0,ylsp%nsmax
           ii=ii+2                        ! skip real part
           ydcv%moderr(ii)=0.0_JPRB
         ENDDO
@@ -71,7 +73,7 @@ IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
       j3d=ylsp%ns2d*ylsp%nspec2-1
       DO jf=1,ylsp%ns3d
         ioff=icomp+j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
-        DO jn=0,ylsp%NSMAX
+        DO jn=0,ylsp%nsmax
           joff=ioff+(2*jn+1)*ylsp%nflevl ! skip real part
           DO jl=1,ylsp%nflevl
             ydcv%moderr(joff+jl)=0.0_JPRB
@@ -88,21 +90,21 @@ ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
     CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
-      DO jn=0,ylsp%NSMAX
+      DO jn=0,ylsp%nsmax
         ii=ii+3  ! skip real part to coeff number 3
-        ydcv%initcv(ii)=0.0_JPRB
+        ydcv%initcv%data(ii)=0.0_JPRB
         ii=ii+1  ! skip real part to coeff number 4
-        ydcv%initcv(ii)=0.0_JPRB
+        ydcv%initcv%data(ii)=0.0_JPRB
       ENDDO
     ENDDO
     j3d=ylsp%ns2d*ylsp%nspec2
     DO jf=1,ylsp%ns3d
       ioff=j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
-      DO jn=0,ylsp%NSMAX
+      DO jn=0,ylsp%nsmax
         joff=ioff+(4*jn+2)*ylsp%nflevl  ! skip real part from coeffs 1 and 2
         DO jl=1,ylsp%nflevl
-          ydcv%initcv(joff+jl)=0.0_JPRB              ! go to imaginary part of coeff number 3
-          ydcv%initcv(joff+jl+ylsp%nflevl)=0.0_JPRB ! go to imaginary part of coeff number 4
+          ydcv%initcv%data(joff+jl)=0.0_JPRB              ! go to imaginary part of coeff number 3
+          ydcv%initcv%data(joff+jl+ylsp%nflevl)=0.0_JPRB ! go to imaginary part of coeff number 4
         ENDDO
       ENDDO
     ENDDO
@@ -113,7 +115,7 @@ ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
     CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
-      DO jn=0,ylsp%NSMAX
+      DO jn=0,ylsp%nsmax
         ii=ii+3  ! skip real part to coeff number 3
         ydcv%moderr(ii)=0.0_JPRB
         ii=ii+1  ! skip real part to coeff number 4
@@ -123,7 +125,7 @@ ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
     j3d=ylsp%ns2d*ylsp%nspec2-1
     DO jf=1,ylsp%ns3d
       ioff=j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
-      DO jn=0,ylsp%NSMAX
+      DO jn=0,ylsp%nsmax
         joff=ioff+(4*jn+2)*ylsp%nflevl  ! skip real part from coeffs 1 and 2
         DO jl=1,ylsp%nflevl
           ydcv%moderr(joff+jl)=0.0_JPRB              ! go to imaginary part of coeff number 3
@@ -140,24 +142,24 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
     CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
-      DO jm=1,ylsp%NUMP
-        im=MYMS(jm)
-        ii=ii+ylsp%NESM0(im)+1  ! go to imaginary part of coeff number 2
-        ydcv%initcv(ii)=0.0_JPRB
+      DO jm=1,ylsp%nump
+        im=yrlap%myms(jm)
+        ii=ii+ylsp%nesm0(im)+1  ! go to imaginary part of coeff number 2
+        ydcv%initcv%data(ii)=0.0_JPRB
         ii=ii+2                  ! go to imaginary part of coeff number 4
-        ydcv%initcv(ii)=0.0_JPRB
+        ydcv%initcv%data(ii)=0.0_JPRB
       ENDDO
     ENDDO
     j3d=ylsp%ns2d*ylsp%nspec2
     DO jf=1,ylsp%ns3d
       ioff=j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
       joff=ioff
-      DO jm=1,ylsp%NUMP
-        im=MYMS(jm)
-        joff=joff+(ylsp%NESM0(im)-1)*ylsp%nflevl  ! skip to next segment n=0
+      DO jm=1,ylsp%nump
+        im=yrlap%myms(jm)
+        joff=joff+(ylsp%nesm0(im)-1)*ylsp%nflevl  ! skip to next segment n=0
         DO jl=1,ylsp%nflevl
-          ydcv%initcv(joff+jl+ylsp%nflevl)=0.0_JPRB    ! go to imaginary part of coeff number 2
-          ydcv%initcv(joff+jl+3*ylsp%nflevl)=0.0_JPRB  ! go to imaginary part of coeff number 4
+          ydcv%initcv%data(joff+jl+ylsp%nflevl)=0.0_JPRB    ! go to imaginary part of coeff number 2
+          ydcv%initcv%data(joff+jl+3*ylsp%nflevl)=0.0_JPRB  ! go to imaginary part of coeff number 4
         ENDDO
       ENDDO
     ENDDO
@@ -168,9 +170,9 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
     CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d,0)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
-      DO jm=1,ylsp%NUMP
-        im=MYMS(jm)
-        ii=ii+ylsp%NESM0(im)+1  ! go to imaginary part of coeff number 2
+      DO jm=1,ylsp%nump
+        im=yrlap%myms(jm)
+        ii=ii+ylsp%nesm0(im)+1  ! go to imaginary part of coeff number 2
         ydcv%moderr(ii)=0.0_JPRB
         ii=ii+2                  ! go to imaginary part of coeff number 4
         ydcv%moderr(ii)=0.0_JPRB
@@ -180,9 +182,9 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
     DO jf=1,ylsp%ns3d
       ioff=j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
       joff=ioff
-      DO jm=1,ylsp%NUMP
-        im=MYMS(jm)
-        joff=joff+(ylsp%NESM0(im)-1)*ylsp%nflevl  ! skip to next segment n=0
+      DO jm=1,ylsp%nump
+        im=yrlap%myms(jm)
+        joff=joff+(ylsp%nesm0(im)-1)*ylsp%nflevl  ! skip to next segment n=0
         DO jl=1,ylsp%nflevl
           ydcv%moderr(joff+jl+ylsp%nflevl)=0.0_JPRB    ! go to imaginary part of coeff number 2
           ydcv%moderr(joff+jl+3*ylsp%nflevl)=0.0_JPRB  ! go to imaginary part of coeff number 4

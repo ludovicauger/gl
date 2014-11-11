@@ -42,6 +42,9 @@ USE MODD_WRITE_COVER_TEX,ONLY : NTEX
 #ifdef LFI
 USE MODI_CLOSE_WRITE_COVER_TEX_LFI
 #endif
+#ifdef MNH
+USE MODI_MNHCLOSE_WRITE_COVER_TEX
+#endif
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -51,7 +54,7 @@ IMPLICIT NONE
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
-CHARACTER(LEN=6),                INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=6),                INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*    0.2    Declaration of local variables

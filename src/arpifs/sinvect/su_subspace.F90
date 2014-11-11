@@ -44,13 +44,14 @@ SUBROUTINE SU_SUBSPACE
 !     --------------
 !        Original       : 04-05-07
 !        M.Hamrud      01-May-2006 Generalized IO scheme
+!        M.Fisher 15-Feb-2013 SCALP_STRUCT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLCZ   , ONLY : N_DIM_SUBSPACE, YV_SUBSPACE
-USE YOMCVA   , ONLY : YSCALPSQRT
+USE YOMCVA   , ONLY : SCALP_STRUCT
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
 USE CONTROL_VECTORS
 
@@ -84,7 +85,7 @@ DO J=1, N_DIM_SUBSPACE
   ! from IFS-variables to pseudo-variables 
   !   the initial time metric is the Euclidean metric.
   !   
-  YL_ZVEC%data = YL_ZVEC%data * YSCALPSQRT%data
+  YL_ZVEC%data = YL_ZVEC%data * SCALP_STRUCT%YSCALPSQRT%data
   YV_SUBSPACE(J) = YL_ZVEC
 ENDDO
 

@@ -37,14 +37,12 @@ SUBROUTINE SUIOMI(KULOUT)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY :     NCONF
-USE YOMLUN   , ONLY :    NULNAM
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMIOMI  , ONLY : CFVATRA  ,NMUPD    ,LWARM_RD ,LWARM_WR ,LREADSP
-USE YOMVAR   , ONLY : NITER    ,NINFRA   ,NUPTRA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : NCONF, LECMWF
+USE YOMLUN   , ONLY : NULNAM
+USE YOMIOMI  , ONLY : CFVATRA, NMUPD, LWARM_RD, LWARM_WR, LREADSP
+USE YOMVAR   , ONLY : NITER, NINFRA, NUPTRA
 
 IMPLICIT NONE
 
@@ -52,7 +50,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
-#include "namiomi.h"
+#include "namiomi.nam.h"
 
 !      ----------------------------------------------------------------
 

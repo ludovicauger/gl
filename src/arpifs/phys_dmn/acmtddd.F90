@@ -231,7 +231,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACMTDDD',0,ZHOOK_HANDLE)

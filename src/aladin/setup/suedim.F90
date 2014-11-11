@@ -44,6 +44,8 @@ SUBROUTINE SUEDIM(KSEFRE,KSPECG)
 !      K. Yessad (Jan 2010): remove useless variables.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      D. Degrauwe  : Feb 2012 alternative extension zone (E')
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed namekists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,7 +57,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NMSMAX   ,NSMAX
 USE YEMDIM   , ONLY : NNOEXTZX ,NNOEXTZY
 USE YOMCT0   , ONLY : LFPART2  ,LALLOPR
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-USE YOMARG   , ONLY : NULIM    ,NARGS
+USE YOMARG   , ONLY : NULIM    ,NSUPERSEDE
 
 !     ------------------------------------------------------------------
 
@@ -72,7 +74,7 @@ CHARACTER(LEN=35) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 
 #include "posnam.intfb.h"
 
-#include "nemdim.h"
+#include "nemdim.nam.h"
 
 !     ------------------------------------------------------------------
 
@@ -85,9 +87,9 @@ IF (LHOOK) CALL DR_HOOK('SUEDIM',0,ZHOOK_HANDLE)
 
 !*       1.1 SET DEFAULT VALUES.
 
-IF (NARGS /= 0.OR.LFPART2) THEN
-  NBZONX=NULIM(7)
-  NBZONY=NULIM(8)
+IF (NSUPERSEDE==1.OR.LFPART2) THEN
+  NBZONL=NULIM(7)
+  NBZONG=NULIM(8)
   NEDOM=NULIM(2) 
 ELSE
   NBZONY=8
@@ -106,20 +108,20 @@ NNOEXTZY=0
 CALL POSNAM(NULNAM,'NEMDIM')
 READ(NULNAM,NEMDIM)
 
-!*        1.3 MODIFY DEFAULT VALUES WITH COMMAND LINE
+!*        1.3 MODIFY DEFAULT VALUES WITH VALUES COMPUTED IN SUARG
 
-IF (NARGS /= 0.OR.LFPART2) THEN
-  IF (NBZONX /= NULIM(7)) THEN
-    NBZONX=NULIM(7)
-    WRITE(NULERR,*) 'NBZONX OVERWRITTEN BY COMMAND LINE'
+IF (NSUPERSEDE==1.OR.LFPART2) THEN
+  IF (NBZONL /= NULIM(7)) THEN
+    NBZONL=NULIM(7)
+    WRITE(NULERR,*) 'NBZONL OVERWRITTEN BY VALUES COMPUTED IN SUARG'
   ENDIF
-  IF (NBZONY /= NULIM(8)) THEN
-    NBZONY=NULIM(8)
-    WRITE(NULERR,*) 'NBZONY OVERWRITTEN BY COMMAND LINE'
+  IF (NBZONG /= NULIM(8)) THEN
+    NBZONG=NULIM(8)
+    WRITE(NULERR,*) 'NBZONG OVERWRITTEN BY VALUES COMPUTED IN SUARG'
   ENDIF
   IF (NEDOM /= NULIM(2)) THEN
     NEDOM=NULIM(2)
-    WRITE(NULERR,*) 'NEDOM OVERWRITTEN BY COMMAND LINE'
+    WRITE(NULERR,*) 'NEDOM OVERWRITTEN BY VALUES COMPUTED IN SUARG'
   ENDIF
 ENDIF
 
@@ -133,7 +135,7 @@ IF (LALLOPR) WRITE(NULOUT,CLFMT) 'NISMAX   ',SIZE(NISMAX ),SHAPE(NISMAX )
 ALLOCATE(NISNAX(0:NMSMAX))
 IF (LALLOPR) WRITE(NULOUT,CLFMT) 'NISNAX   ',SIZE(NISNAX ),SHAPE(NISNAX )
 
-IF (NARGS /= 0.OR.LFPART2) THEN
+IF (NSUPERSEDE==1.OR.LFPART2) THEN
 ! Let's call ellips here, but it should rather be guessed by the input file !
   CALL ELLIPS(NSMAX,NMSMAX,NISNAX,NISMAX)
 ELSE

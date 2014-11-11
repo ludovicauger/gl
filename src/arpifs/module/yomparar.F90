@@ -46,16 +46,11 @@ INTEGER(KIND=JPIM) :: MLSM        !pointer on land-sea mask
 REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE  :: XSW_BANDS  !SW spectral bands
 ! for ext. surface scheme
 LOGICAL :: LOSUBG_COND ! switch to activate subgrid condensation
-CHARACTER (LEN=4) :: CSUBG_AUCV ! type of autoconversion schme
 LOGICAL :: LOSEDIC     ! activate cloud sedimentation
 LOGICAL :: LOWARM      ! see OWARM in mesoNH
 LOGICAL :: LOSIGMAS    ! see OSIGMAS in mesoNH
 LOGICAL :: LOLSMC      ! Land/sea mask for cloud droplet number conc. 
 LOGICAL :: LOTOWNC     ! Town mask for cloud droplet number conc.
-
-LOGICAL :: LOCND2      ! Separate solid and liquid phase
-REAL(KIND=JPRB) :: RADGR,RADSN  ! Tuning of ice for radiation, TO BE REMOVED
-
 REAL(KIND=JPRB) :: VSIGQSAT ! coeff applied to qsat variance contribution
                             ! for subgrid condensation
 
@@ -65,6 +60,46 @@ CHARACTER (LEN=4)  :: CMF_UPDRAFT  ! Type of Mass Flux Scheme
 CHARACTER (LEN=4)  :: CMF_CLOUD  ! type of cloud scheme associated with MF Scheme
                                      ! 'NONE', 'DIRE' or 'STAT'
 LOGICAL            :: LMIXUV    ! True if mixing of momentum
+
+
+! Tuning variables for MF scheme 
+
+REAL(KIND=JPRB) :: XALP_PERT    ! coefficient for the perturbation of
+                                ! theta_l and r_t at the first level of 
+                                ! the updraft
+REAL(KIND=JPRB) :: XABUO        ! coefficient of the buoyancy term in the w_up equation  
+REAL(KIND=JPRB) :: XBENTR       ! coefficient of the entrainment term in the w_up equation
+REAL(KIND=JPRB) :: XBDETR       ! coefficient of the detrainment term in the w_up equation
+REAL(KIND=JPRB) :: XCMF         ! coefficient for the mass flux at the first level 
+                                ! of the updraft (closure) 
+REAL(KIND=JPRB) :: XENTR_MF     ! entrainment constant (m/Pa) = 0.2 (m)
+REAL(KIND=JPRB) :: XCRAD_MF     ! cloud radius in cloudy part
+REAL(KIND=JPRB) :: XENTR_DRY    ! coefficient for entrainment in dry part 
+REAL(KIND=JPRB) :: XDETR_DRY    ! coefficient for detrainment in dry part
+REAL(KIND=JPRB) :: XDETR_LUP    !  coefficient for detrainment in dry part
+REAL(KIND=JPRB) :: XKCF_MF      ! coefficient for cloud fraction
+REAL(KIND=JPRB) :: XKRC_MF      ! coefficient for convective rc
+REAL(KIND=JPRB) :: XTAUSIGMF  
+REAL(KIND=JPRB) :: XPRES_UV     ! coefficient for pressure term in wind mixing
+REAL(KIND=JPRB) :: XFRAC_UP_MAX ! maximum Updraft fraction
+REAL(KIND=JPRB) :: XALPHA_MF    ! coefficient for updraft fraction in STA2 cloud scheme
+REAL(KIND=JPRB) :: XSIGMA_MF    ! coefficient for sigma in STA2 cloud scheme
+
+! Tuning variables for RHCJ10 updraft :
+
+REAL(KIND=JPRB) :: XA1 
+REAL(KIND=JPRB) :: XB
+REAL(KIND=JPRB) :: XC  
+REAL(KIND=JPRB) :: XBETA1
+
+!  Tuning parameter for Hourdin et al closure
+
+REAL(KIND=JPRB) :: XR
+
+! Thermodynamic constant to compute thetas from thetal
+
+REAL(KIND=JPRB) :: XLAMBDA
+LOGICAL :: LTHETAS  ! <= TRUE to use Thetas, FALSE to use Thetal
 
 ! * for the squall line case:
 LOGICAL :: LSQUALL ! use for the squall line case
@@ -87,11 +122,15 @@ INTEGER(KIND=JPIM) :: NDIAGWMAX ! frequency of preceding prints (in time step)
 INTEGER(KIND=JPIM) :: NDTCHEM
 !* for MNH budget anlysis
 LOGICAL :: LAROBU_ENABLE
-!* for MNH Levels
-LOGICAL :: LMNHLEV  ! T (default) if arrays pass to MNH physics are in MNH side
-                    ! F if thay are in ARPEGE side (1=top)
 !* for turbulence scheme
 REAL(KIND=JPRB) :: XLINI ! minimum bl89 mixing length
-
+!* Subgrid precipitation scheme
+CHARACTER (LEN=4) :: CSUBG_AUCV_RC ! type of rc->rr autoconversion scheme
+CHARACTER(LEN=80) :: CSUBG_RC_RR_ACCR ! type of rc rc autoconversion
+CHARACTER(LEN=80) :: CSUBG_RR_EVAP ! type of evaporation scheme
+CHARACTER(LEN=80) :: CSUBG_RPR_PDF ! PDF chosen for rain production
+!* for autoconversion qi,qc
+REAL(KIND=JPRB) :: RCRIAUTI, RCRIAUTC, RT0CRIAUTI
+LOGICAL :: LCRIAUTI ! to activate use of namelists parameters
 !     ------------------------------------------------------------------
 END MODULE YOMPARAR

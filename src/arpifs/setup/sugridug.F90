@@ -50,27 +50,31 @@ SUBROUTINE SUGRIDUG(KFILE)
 !      M.Hamrud      01-Dec-2005 Generalized IO scheme
 !      E.Holm        13-Nov-2008 Add high resolution background=12, used
 !                                by rdfpinc for adding increments
+!      J. Flemming   11-Nov-2011 Call sucpicgfl to copy initial condition 
+!                                of chemistry gfl fields  
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG, NPROMA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT 
 USE YOMCT0   , ONLY : LFPART2, NINTERPINCR
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMOP    , ONLY : CFNIGG, CFNPL, CFNFGIG, CFNANIG, CFNGGG, CFNBGHRGG
+USE YOMOPH   , ONLY : CFNIGG, CFNPL, CFNFGIG, CFNANIG, CFNGGG, CFNBGHRGG
 USE YOMGFL   , ONLY : GFL
-USE YOMVFP   , ONLY : LSPINT
-USE YOM_YGFL , ONLY : YGFL,YGFLC  ! , YGRG_NL
+USE YOMVAR   , ONLY : LSPINT
+USE YOM_YGFL , ONLY : YGFL,YGFLC, NCHEM
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, CLOSE_IOREQUEST
+
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)       :: KFILE 
 
 INTEGER(KIND=JPIM) :: IGRIB3D(YGFL%NUMFLDS)
-INTEGER(KIND=JPIM) :: ICL, JGFL, ILEN, JSTGLO, ICEND, ISTC, IBL, ICL2
+INTEGER(KIND=JPIM) :: ICL, JGFL,ILEN, JSTGLO, ICEND, ISTC, IBL, ICL2
 INTEGER(KIND=JPIM) :: JLEV, J
 REAL(KIND=JPRB),ALLOCATABLE :: ZZGFL(:,:,:,:)
 
@@ -79,9 +83,17 @@ CHARACTER :: CLFN*16
 LOGICAL :: LLSPINT, LLINCR
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE 
+
+
+#include "dist_grid.h"
+#include "gath_grid.h"
+#include "gpnorm_trans.h"
+
 
 #include "gpnorm3.intfb.h"
+#include "sucpicgfl.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !*       1.    READ IN GRID-POINT FIELDS FROM GRIB DATA.
@@ -154,9 +166,9 @@ CALL GSTATS(1411,0)
 DO JSTGLO=1,NGPTOT,NPROMA
   ICEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
   ISTC  = 1
-  IBL   = (JSTGLO-1)/NPROMA+1
   ICL2  = 0
   DO JGFL=1,YGFL%NUMFLDS
+  IBL   = (JSTGLO-1)/NPROMA+1
     IF(YGFLC(JGFL)%LGP) THEN
       IF (YGFLC(JGFL)%NREQIN == 1) THEN
         IF (YGFLC(JGFL)%LGPINGP .AND. .NOT. LLSPINT) THEN
@@ -180,13 +192,8 @@ CALL GSTATS(1411,1)
 
 IF (ALLOCATED(ZZGFL)) DEALLOCATE (ZZGFL)
 
-! check for negative concentrations in grg part of gfl 
-!  DO JGFL=1,YGFL%NUMFLDS
-!   IF(ANY(YGFLC(JGFL)%IGRBCODE  ==  YGRG_NL(:)%IGRBCODE)  ) THEN 
-!      WHERE ( GFL(:,:,YGFLC(JGFL)%MP,:) < 0.0_JPRB)  GFL(:,:,YGFLC(JGFL)%MP,:) = 0.0_JPRB 
-!   ENDIF
-!  ENDDO
-
+! cp IC of chemistry GFL fields
+IF (NCHEM > 0) CALL SUCPICGFL 
 
 WRITE(NULOUT,'(A)') ' SUGRIDUG : STATISTICS FOR ALL GFL FIELDS'
 DO JGFL=1,YGFL%NUMFLDS
@@ -194,8 +201,6 @@ DO JGFL=1,YGFL%NUMFLDS
     CALL GPNORM3 (GFL,YGFL%NDIM,JGFL,YGFLC(JGFL)%CNAME)
   ENDIF
 ENDDO
-
-!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUGRIDUG',1,ZHOOK_HANDLE)
 

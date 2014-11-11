@@ -363,7 +363,6 @@ $(EXEDIR)/mrfs2disk \
 $(EXEDIR)/disk2mrfs \
 $(EXEDIR)/split_bufr_data.x \
 $(EXEDIR)/split_timeslot_bufr_data.x \
-$(EXEDIR)/fbnew2old.x \
 $(EXEDIR)/bufr2odb.x.gz \
 $(EXEDIR)/odb2bufr.x.gz \
 $(EXEDIR)/viewer.x \
@@ -1477,17 +1476,6 @@ $(EXEDIR)/split_timeslot_bufr_data.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) 
 	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
 	@\rm -f Split_timeslot_bufr_data.o
 	@$(TIMESTAMPER) "End" "split_timeslot_bufr_data.x" ""
-
-#-- Translate new FEEDBACK-BUFR format into old, MARS-compatible format
-$(EXEDIR)/fbnew2old.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY) $(LIBIFS)
-	@$(TIMESTAMPER) "Start" "fbnew2old.x" ""
-	$(AR_EXTRACT) $(LIBODBMAIN) Fbnew2old.o
-	$(LDFC) -L$(ROOTDIR) $(LDFCFLAGS) Fbnew2old.o \
-	  $(ODBPORT_LIB) $(IFS_LIB) $(ODB_LIB) \
-	  $(IFSAUX_LIB) $(LDFCLIBS) $(IFSAUX_LIB) $(MPILIB) \
-	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
-	@\rm -f Fbnew2old.o
-	@$(TIMESTAMPER) "End" "fbnew2old.x" ""
 
 #-- TXT-bufr_tables => BIN-bufr_tables conversion
 $(EXEDIR)/buta.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) $(LIBEMOS) $(LIBMPI_SERIAL) $(LIBODBDUMMY)

@@ -7,23 +7,27 @@ module WriteAuxClimData
   ! created:     26-Jul-2006 by J. de Kloe
   ! 
   ! History:
-  !   17-Nov-2006 J. de Kloe  small interface change for Fill_DSD_items
-  !   07-Jun-2007 J. de Kloe  adapted to changed xml interface
-  !   20-Jul-2007 J. de Kloe  added call to xml_tree_set_schema()
-  !   30-Jul-2007 J. de Kloe  adapt to changed interface of Fill_FH_Items
-  !   18-Oct-2007 J. de Kloe  adapt to changed interface of Fill_MPH_Items
-  !   05-Nov-2007 J. de Kloe  added setting of the xml namespace
-  !   07-Dec-2007 J. de Kloe  adapted to FH/MPH interface changes
-  !   16-Jan-2008 J. de Kloe  phase out integer kind i_
-  !   21-Jan-2008 J. de kloe  added workaround in call to GetByteSize_MPH_KVT
-  !                           to not change the fileformat for now.
-  !   21-Feb-2008 J. de Kloe  removed the workaround again, since it was
-  !                           caused by a misunderstanding on L1B side
-  !   22-Feb-2008 D. Tan      Change Ref_Doc value
-  !   25-Feb-2008 J. de Kloe  corrected filling of mph%ref_doc field
-  !   12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
-  !   11-Jun-2008 J. de Kloe  phase out verbosity module, and replace all 
-  !                           prints with calls to logmsg()
+  ! 17-Nov-2006 J. de Kloe  small interface change for Fill_DSD_items
+  ! 07-Jun-2007 J. de Kloe  adapted to changed xml interface
+  ! 20-Jul-2007 J. de Kloe  added call to xml_tree_set_schema()
+  ! 30-Jul-2007 J. de Kloe  adapt to changed interface of Fill_FH_Items
+  ! 18-Oct-2007 J. de Kloe  adapt to changed interface of Fill_MPH_Items
+  ! 05-Nov-2007 J. de Kloe  added setting of the xml namespace
+  ! 07-Dec-2007 J. de Kloe  adapted to FH/MPH interface changes
+  ! 16-Jan-2008 J. de Kloe  phase out integer kind i_
+  ! 21-Jan-2008 J. de kloe  added workaround in call to GetByteSize_MPH_KVT
+  !                         to not change the fileformat for now.
+  ! 21-Feb-2008 J. de Kloe  removed the workaround again, since it was
+  !                         caused by a misunderstanding on L1B side
+  ! 22-Feb-2008 D. Tan      Change Ref_Doc value
+  ! 25-Feb-2008 J. de Kloe  corrected filling of mph%ref_doc field
+  ! 12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  ! 11-Jun-2008 J. de Kloe  phase out verbosity module, and replace all 
+  !                         prints with calls to logmsg()
+  ! 12-Apr-2011 J. de Kloe  adapt to changed interface of Fill_FH_Items
+  ! 27-Feb-2012 J. de Kloe  remove an unused parameter
+  ! 27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
+  !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -54,7 +58,7 @@ module WriteAuxClimData
        xml_tree_create_header, delete_xml_tree, ee_h_name, &
        xml_tree_set_namespace, uri_ns_header
 
-  USE KVT_module, only: max_str_len, Init_KVT_module
+  USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             BigEndian, write_zero_bytes_bin_file, &
@@ -94,8 +98,6 @@ contains
 
     error_flag = no_error
 
-    call Init_KVT_module()
-
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&
                                     error_flag=error_flag)
@@ -121,7 +123,6 @@ contains
     character(len=256) :: xml_namespace_CLM
 
     ! general xml items
-    character(len=*), parameter :: xml_root = "Earth_Explorer_File"
     TYPE(xml_node_type), pointer :: xml_tree
 
     ! init
@@ -341,7 +342,9 @@ contains
          file_description, notes, file_class, file_type, &
          validity_start_datetime, validity_stop_datetime, &
          file_version, system, &
-         creator,creator_version,error_flag)
+         creator,creator_version,&
+         StartStopConvention=.true.,&
+         error_flag=error_flag)
     IF (error_flag .ne. no_error) return
     
     call logmsg(log_debug,'Fill_AuxClim_Headers: Filled FH')

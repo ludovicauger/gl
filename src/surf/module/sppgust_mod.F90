@@ -13,7 +13,7 @@ USE YOS_CST   , ONLY : RG       ,&
 USE YOS_EXCS  , ONLY : RCHBA    ,RCHBB    ,RCHBD    ,RCHB23A  ,&
  & RCHBBCD  ,RCHBCD   ,RCHETA   ,RCHETB   ,RCHBHDL  ,&
  & RCDHALF  ,RCDHPI2
-USE YOS_EXC   , ONLY : RKAP     ,REPDU2
+USE YOS_EXC   , ONLY : RKAP     ,REPDU2, RPARZI
 
 !     ------------------------------------------------------------------
 
@@ -29,6 +29,7 @@ USE YOS_EXC   , ONLY : RKAP     ,REPDU2
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     P. Viterbo  ECMWF  12/05/2005 Externalize SURF (based on vdfppgust)
 !     A. Beljaars ECMWF  18/02/2006 Revised gust to accomodate stochastic physics
+!     N.Semane+P.Bechtold 04-10-2012 Add RPARZI
 
 !     PURPOSE
 !     -------
@@ -135,7 +136,7 @@ ZOROC=5._JPRB
 ZUGN=7.71_JPRB
 ZCZI=0.5_JPRB/12._JPRB
 Z1D3=1._JPRB/3._JPRB
-ZIPBL=1000._JPRB
+ZIPBL=RPARZI
 
 
 !     ------------------------------------------------------------------

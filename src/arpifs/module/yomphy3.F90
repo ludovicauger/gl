@@ -82,6 +82,7 @@ SAVE
 !               : AT THE LOWER CASE OF PADE FUNCTIONS FOR GASES.
 !       VNP(5,6): AU NUMERATEUR DES FONCTIONS DE PADE POUR LES GAZ.
 !               : AT THE UPPER CASE OF PADE FUNCTIONS FOR GASES.
+!       GOLC*   : PARAMETERS FOR GASEOUS OVERLAPS (OLD ACRANEB).
 ! Parameters for cloud model:
 
 !   Notations:
@@ -117,7 +118,6 @@ SAVE
 !   FCM_Q_DL(2,1:3) : Pade coefficients in denominator for k_scat, liquid.
 !   FCM_Q_GI(2,1:3) : Pade coefficients in denominator for g, ice.
 !   FCM_Q_GL(2,1:3) : Pade coefficients in denominator for g, liquid.
-!   N_SPBAND        : Number of spectral bands.
 !   N_CLOUD_MODEL   : Version of cloud model:
 !                       0 - no dependency on iwc/lwc, mean saturation
 !                       1 - dependency on iwc/lwc, saturation based on
@@ -125,21 +125,59 @@ SAVE
 !   REXP_NEB        : Scaling exponent for cloud fraction in definition
 !                     of effective delta0.
 
-! Fitting parameters for Statistical Model (NER):
-!   FSM_CC - parameter for tuning profile ZMAN
-!   FSM_DD - parameter for tuning profile ZMAN
-!   FSM_EE - parameter for tuning profile ZMAK
-!   FSM_FF - parameter for tuning profile ZMAK
-!   FSM_GG - parameter for tuning profile ZMAK
-!   FSM_HH - parameter for tuning profile ZMAK
+! Fitting parameters for statistical model (NER):
+! 1) new (NRAY=2):
+!   FSM_AA   - coefficients for EBL_min
+!   FSM_BB   - coefficients for EBL_max
+! 2) old (NRAY=1, LNEWSTAT=.T.):
+!   FSM_CC   - parameter for tuning profile ZMAN
+!   FSM_DD   - parameter for tuning profile ZMAN
+!   FSM_EE   - parameter for tuning profile ZMAK
+!   FSM_FF   - parameter for tuning profile ZMAK
+!   FSM_GG   - parameter for tuning profile ZMAK
+!   FSM_HH   - parameter for tuning profile ZMAK
 
-INTEGER(KIND=JPIM), PARAMETER :: N_SPBAND = 2
+! Fitting parameters for gaseous transmissions (FGT):
+!   - symbol [X] denotes spectral band:
+!       S - solar
+!       C - thermal with B(T0) weights
+!       T - thermal with dB/dT(T0) weights
+!   - reference values are at T=1K and p=1Pa
 
-REAL(KIND=JPRB) :: GCA(6)
-REAL(KIND=JPRB) :: GCB(6)
-REAL(KIND=JPRB) :: GCC(6)
-REAL(KIND=JPRB) :: VDP(5,6)
-REAL(KIND=JPRB) :: VNP(5,6)
+!   FGT[X]_A0      - reference value for a (weak   line Malkmus coefficient)
+!   FGT[X]_B0      - reference value for b (strong line Malkmus coefficient)
+!   FGT[X]_C0      - reference value for c (continuum)
+!   FGT[X]_A_ALPHA - temperature exponent for a
+!   FGT[X]_B_ALPHA - temperature exponent for b
+!   FGT[X]_B_GAMMA - pressure    exponent for b
+!   FGT[X]_C_ALPHA - temperature exponent for c
+!   FGT[X]_ALPHA   - power alpha           for scaling optical depth
+!   FGT[X]_DELTA0  - critical value delta0 for scaling optical depth
+!   FGT[X]_D1      - parameter d1 for H4O2
+!   FGT[X]_D2      - parameter d2 for H4O2
+!   FGT[X]_OA      - H2O-H4O2 overlap parameter a
+!   FGT[X]_OB      - H2O-H4O2 overlap parameter b
+!   FGT[X]_ODEL    - H2O-H4O2 overlap parameter delta0
+
+! Fitting parameters for Rayleigh scattering (FRS, solar band only):
+!   FRS_K_SCAT0 - unsaturated value of scattering coefficient [1/Pa]
+!   FRS_P_CRIT  - critical pressure                           [Pa]
+!   FRS_BETA    - saturation exponent                         [1]
+
+! Albedo related parameters:
+!   RLAMB_SOLID - proportion of Lambertian scattering for solid surfaces
+!   RLAMB_WATER - proportion of Lambertian scattering for water
+
+! number of spectral bands used in cloud model
+INTEGER(KIND=JPIM), PARAMETER :: N_SPBAND=2
+
+! linearization temperature T0 used in Planck weights [K]
+REAL(KIND=JPRB),PARAMETER :: RTL=255.8_JPRB
+
+! parameters of filter for bracketing weights ZMIXP
+REAL(KIND=JPRB),PARAMETER :: RMIXP0=0.1_JPRB  ! weight when EBL_min = EBL_max
+REAL(KIND=JPRB),PARAMETER :: RDEBL0=2.0_JPRB  ! critical EBL distance [W/m^2]
+
 REAL(KIND=JPRB) :: BSFSA(6)
 REAL(KIND=JPRB) :: BSFSI
 REAL(KIND=JPRB) :: BSFSN
@@ -160,8 +198,15 @@ REAL(KIND=JPRB) :: EODTA(6)
 REAL(KIND=JPRB) :: EODTI
 REAL(KIND=JPRB) :: EODTN
 REAL(KIND=JPRB) :: EORAY
+REAL(KIND=JPRB) :: GCA(6)
+REAL(KIND=JPRB) :: GCB(6)
+REAL(KIND=JPRB) :: GCC(6)
 REAL(KIND=JPRB) :: GCD4
 REAL(KIND=JPRB) :: GCE4
+REAL(KIND=JPRB) :: GIREC1
+REAL(KIND=JPRB) :: GIREC2
+REAL(KIND=JPRB) :: GIREC3
+REAL(KIND=JPRB) :: GIREC4
 REAL(KIND=JPRB) :: QCO2
 REAL(KIND=JPRB) :: RII0
 REAL(KIND=JPRB) :: USAA(6)
@@ -170,10 +215,8 @@ REAL(KIND=JPRB) :: USAN
 REAL(KIND=JPRB) :: USBA
 REAL(KIND=JPRB) :: USBI
 REAL(KIND=JPRB) :: USBN
-REAL(KIND=JPRB) :: GIREC1
-REAL(KIND=JPRB) :: GIREC2
-REAL(KIND=JPRB) :: GIREC3
-REAL(KIND=JPRB) :: GIREC4
+REAL(KIND=JPRB) :: VDP(5,6)
+REAL(KIND=JPRB) :: VNP(5,6)
 REAL(KIND=JPRB) :: FCM_DEL_A(N_SPBAND)
 REAL(KIND=JPRB) :: FCM_DEL_D(N_SPBAND)
 REAL(KIND=JPRB) :: FCM_MU_A(N_SPBAND)
@@ -193,6 +236,8 @@ REAL(KIND=JPRB) :: FCM_Q_DL(N_SPBAND,1:3)
 REAL(KIND=JPRB) :: FCM_Q_GI(N_SPBAND,1:3)
 REAL(KIND=JPRB) :: FCM_Q_GL(N_SPBAND,1:3)
 REAL(KIND=JPRB) :: REXP_NEB
+REAL(KIND=JPRB) :: FSM_AA(0:2)
+REAL(KIND=JPRB) :: FSM_BB(0:2)
 REAL(KIND=JPRB) :: FSM_CC
 REAL(KIND=JPRB) :: FSM_DD
 REAL(KIND=JPRB) :: FSM_EE
@@ -203,5 +248,50 @@ REAL(KIND=JPRB) :: FSM_II
 REAL(KIND=JPRB) :: GOLCA(6)
 REAL(KIND=JPRB) :: GOLCB(6)
 REAL(KIND=JPRB) :: GOLCC(6)
+REAL(KIND=JPRB) :: FGTS_A     (3,0:2)
+REAL(KIND=JPRB) :: FGTS_B     (3,0:2)
+REAL(KIND=JPRB) :: FGTS_C     (5)
+REAL(KIND=JPRB) :: FGTS_ALPHA (3)
+REAL(KIND=JPRB) :: FGTS_DELTA0(3)
+REAL(KIND=JPRB) :: FGTS_D     (3)
+REAL(KIND=JPRB) :: FGTS_P00   (3,0:2)
+REAL(KIND=JPRB) :: FGTS_P     (3,0:5,0:2)
+REAL(KIND=JPRB) :: FGTS_Q     (3,0:2)
+REAL(KIND=JPRB) :: FGTS_OA    (3)
+REAL(KIND=JPRB) :: FGTS_OB    (3)
+REAL(KIND=JPRB) :: FGTS_OC    (3)
+REAL(KIND=JPRB) :: FGTS_OD    (3)
+REAL(KIND=JPRB) :: FGTC_A     (3,0:2)
+REAL(KIND=JPRB) :: FGTC_B     (3,0:2)
+REAL(KIND=JPRB) :: FGTC_C     (5)
+REAL(KIND=JPRB) :: FGTC_ALPHA (3)
+REAL(KIND=JPRB) :: FGTC_DELTA0(3)
+REAL(KIND=JPRB) :: FGTC_D     (3)
+REAL(KIND=JPRB) :: FGTC_P00   (3,0:2)
+REAL(KIND=JPRB) :: FGTC_P     (3,0:5,0:2)
+REAL(KIND=JPRB) :: FGTC_Q     (3,0:2)
+REAL(KIND=JPRB) :: FGTC_OA    (3)
+REAL(KIND=JPRB) :: FGTC_OB    (3)
+REAL(KIND=JPRB) :: FGTC_OC    (3)
+REAL(KIND=JPRB) :: FGTC_OD    (3)
+REAL(KIND=JPRB) :: FGTT_A     (3,0:2)
+REAL(KIND=JPRB) :: FGTT_B     (3,0:2)
+REAL(KIND=JPRB) :: FGTT_C     (5)
+REAL(KIND=JPRB) :: FGTT_ALPHA (3)
+REAL(KIND=JPRB) :: FGTT_DELTA0(3)
+REAL(KIND=JPRB) :: FGTT_D     (3)
+REAL(KIND=JPRB) :: FGTT_P00   (3,0:2)
+REAL(KIND=JPRB) :: FGTT_P     (3,0:5,0:2)
+REAL(KIND=JPRB) :: FGTT_Q     (3,0:2)
+REAL(KIND=JPRB) :: FGTT_OA    (3)
+REAL(KIND=JPRB) :: FGTT_OB    (3)
+REAL(KIND=JPRB) :: FGTT_OC    (3)
+REAL(KIND=JPRB) :: FGTT_OD    (3)
+REAL(KIND=JPRB) :: FRS_K_SCAT0
+REAL(KIND=JPRB) :: FRS_P_CRIT
+REAL(KIND=JPRB) :: FRS_BETA
+REAL(KIND=JPRB) :: RLAMB_SOLID
+REAL(KIND=JPRB) :: RLAMB_WATER
+
 !     ------------------------------------------------------------------
 END MODULE YOMPHY3

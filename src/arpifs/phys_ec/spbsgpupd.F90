@@ -1,4 +1,4 @@
-SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,KSTEP,PVORTGRADX,PVORTGRADY,PVORT,PTENU,PTENV, &
+SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,PVORTGRADX,PVORTGRADY,PVORT,PTENU,PTENV, &
   & PAPRSF,PT,PMFUDE_RATE,PMFU,PWMEAN,PTP,PQP,PRSF1,PSTREAM,PTEMP,PSTOPHCA,PTOTDISS,PTOTDISS_SMOOTH, &
   & PDISSGW,PEXTRA,PEXTR2,KLEVX,KFLDX,KFLDX2,PGEMU,PU,PV,PAPRS,KTYPE)
 
@@ -19,7 +19,6 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,KSTEP,PVORTGRADX,PVORTGRADY,PVORT,PTE
 !     KFDIA            : start of horizontal loop
 !     KLON             : horizontal dimension
 !     KLEV             : end of vertical loop and vertical dimension
-!     KSTEP            : CURRENT TIME STEP
 !     PVORTGRADX       : zonal vorticity gradient
 !     PVORTGRADY       : meridional vorticity gradient
 !     PVORT            : vorticity
@@ -68,6 +67,7 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,KSTEP,PVORTGRADX,PVORTGRADY,PVORT,PTE
 
 !     MODIFICATIONS.
 !     --------------
+!     13-Mar-2013 Martin Leutbecher     introduced LSPBS_DISSGW
 !-----------------------------------------------------------------------
 
 
@@ -76,13 +76,14 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,KSTEP,PVORTGRADX,PVORTGRADY,PVORT,PTE
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   USE YOMCST   , ONLY : RG, RCPD, RD, RETV, RA
   USE YOMPHY2  , ONLY : TSPHY
+  USE YOMCT3   , ONLY : NSTEP
   USE YOMDIM   , ONLY : NSMAX
   USE YOMDYN   , ONLY : NMAXLEVRF
   USE STOPH_MIX , ONLY : NSTOCHOPT, & 
    & LSTOPH_CASBS, AMAGSTOPH_CASBS, NFRSTOPH_SPBS, & 
    & LSTOPH_SPBS, LEXTRAFIELDS, ALPHA_DEEP_CONV,ALPHA_SHAL_CONV, RATIO_APE2KE, &
    & RATIO_BACKSCAT, RATIO_BACKSCAT_CON2NUM, RFLUX_DET_CLIP,  &
-   & LVORTCON, VC_CON, BIHARM, LSTOPH_SPBS_T
+   & LVORTCON, VC_CON, BIHARM, LSTOPH_SPBS_T, LSPBS_DISSGW
 
   IMPLICIT NONE
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -90,7 +91,6 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,KSTEP,PVORTGRADX,PVORTGRADY,PVORT,PTE
   INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
   INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
   INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
-  INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
   INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVX 
   INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
   INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX2
@@ -192,7 +192,7 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,KSTEP,PVORTGRADX,PVORTGRADY,PVORT,PTE
 !     -----------------------------------------------------------------
 !      DISSIPATION RATE CALCULATION
 !     -----------------------------------------------------------------
-    IF (MOD(KSTEP+1,NFRSTOPH_SPBS) == 0) THEN
+    IF (MOD(NSTEP+1,NFRSTOPH_SPBS) == 0) THEN
 !     -----------------------------------------------------------------
 !       estimate numerical dissipation rate using mod(vorticity gradient)**2
 !     -----------------------------------------------------------------
@@ -236,12 +236,23 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,KSTEP,PVORTGRADX,PVORTGRADY,PVORT,PTE
 !     -----------------------------------------------------------------
 !       compute total dissipation rate
 !     -----------------------------------------------------------------
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          PTOTDISS(JL,JK)   = ZDISSNUM(JL,JK)  + PDISSGW(JL,JK) +    &
-         &   RATIO_BACKSCAT_CON2NUM*(PGEMU(JL))**2*ZDISSCONV_DEEP(JL,JK)
+      IF (LSPBS_DISSGW) THEN
+        ! orographic gravity wave drag included
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            PTOTDISS(JL,JK)   = ZDISSNUM(JL,JK)  + PDISSGW(JL,JK) +    &
+                 &   RATIO_BACKSCAT_CON2NUM*(PGEMU(JL))**2*ZDISSCONV_DEEP(JL,JK)
+          ENDDO
         ENDDO
-      ENDDO
+      ELSE
+        ! numerical dissipation and deep convection only
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            PTOTDISS(JL,JK)   = ZDISSNUM(JL,JK)  +     &
+                 &   RATIO_BACKSCAT_CON2NUM*(PGEMU(JL))**2*ZDISSCONV_DEEP(JL,JK)
+          ENDDO
+        ENDDO
+      ENDIF
       IF (LRFRIC) PTOTDISS(KIDIA:KFDIA,1:NMAXLEVRF)=0.0_JPRB
     ENDIF
 
@@ -253,7 +264,7 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,KSTEP,PVORTGRADX,PVORTGRADY,PVORT,PTE
 !     -----------------------------------------------------------------
 !       CASBS
 !     -----------------------------------------------------------------
-    IF (LSTOPH_CASBS.AND.KSTEP >= 0) THEN
+    IF (LSTOPH_CASBS.AND.NSTEP >= 0) THEN
       ZCONS_AMP_CASBS=AMAGSTOPH_CASBS*RA/(REAL(NSMAX)*TSPHY)
       DO JK=1,KLEV
         DO JL=KIDIA,KFDIA
@@ -267,7 +278,7 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,KSTEP,PVORTGRADX,PVORTGRADY,PVORT,PTE
 !     -----------------------------------------------------------------
 !      SPBS
 !     -----------------------------------------------------------------
-    ELSEIF (LSTOPH_SPBS.AND.KSTEP >= 0.AND.(MOD(KSTEP,NFRSTOPH_SPBS) == 0)) THEN
+    ELSEIF (LSTOPH_SPBS.AND.NSTEP >= 0.AND.(MOD(NSTEP,NFRSTOPH_SPBS) == 0)) THEN
       ZCONS_AMP_SPBS=SQRT(RATIO_BACKSCAT/TSPHY) 
       DO JK=1,KLEV
         DO JL=KIDIA,KFDIA

@@ -71,20 +71,32 @@ SUBROUTINE RADLSWTL &
 
 !     AUTHORS.
 !     --------
-!      ORIGINAL       : 97-07-01
-!      J.-F. MAHFOUF          *ECMWF*
-!      adapted from J.-J. MORCRETTE        *ECMWF*
+!        J.-F. MAHFOUF          *ECMWF*
+
+!        adapted from 
+
+!        J.-J. MORCRETTE        *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-!      JJMorcrette 011029 CCNs
-!      2002-05-08 M. Janiskova - nearly completely re-written
-!                                due to all modifications of JJM      
-!                              - call for linearized LW   
-!      JJMorcrette 041202 new ice optical properties 
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      2006-02-03 M. Janiskova - call to LWTL instead of LWPTL
-!      2008-04-18 M. Janiskova - cleaning & modified computation of net fluxes
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+
+!        ORIGINAL       : 97-07-01
+!        CY18r3 version : 97-12-16         
+
+!        Modified: 2000-02-25 M.Janiskova - adoption for modifications
+!                                    for effect.radius, inhomogenity 
+!                                    factors and RRTM-140gp
+!                  JJMorcrette 011029 CCNs
+
+!                  2002-05-08 M. Janiskova - nearly completely re-written
+!                                    due to all modifications of JJM      
+!                                          - call for linearized LW   
+!                  JJMorcrette 041202 new ice optical properties 
+!                  2006-02-03 M. Janiskova - call to LWTL instead of LWPTL
+!                  2008-04-18 M. Janiskova - cleaning & modified computation
+!                                            of net fluxes
+!                  2012-03-02 M. Janiskova - cleaning
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -170,8 +182,20 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLT(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLS(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON) 
-
 !-----------------------------------------------------------------------
+
+!     -----------------------------------------------------------------
+
+!*       0.1   ARGUMENTS.
+!              ----------
+!     ==== COMPUTED IN RADLSW ===
+!     -----------------------------------------------------------------
+
+!*       0.2   LOCAL ARRAYS.
+!              -------------
+!     -----------------------------------------------------------------
+
+!-- ARRAYS FOR LOCAL VARIABLES -----------------------------------------
 
 !   1.0  Trajectory arrays 
 
@@ -235,7 +259,7 @@ REAL(KIND=JPRB) ::&
 REAL(KIND=JPRB) :: ZBICFU (KLON), ZKICFU (KLON)
 
 REAL(KIND=JPRB) :: ZCLFR(KLON,KLEV)
-INTEGER(KIND=JPIM) :: IKL, JK, JKL, JKLP1, JKP1, JL, JNU, JSW,JRTM
+INTEGER(KIND=JPIM) :: IKL, JK, JKL, JKLP1, JL, JNU, JSW,JRTM
 
 REAL(KIND=JPRB) ::  ZRII0,  &
  & ZASYMX, ZASYMX5, ZDIFFD, ZDIFFD5, ZGI, &
@@ -332,9 +356,7 @@ DO JL = KIDIA,KFDIA
 ENDDO
 
 DO JK = 1 , KLEV
-  JKP1 = JK + 1
   JKL = KLEV+ 1 - JK
-  JKLP1 = JKL + 1
   DO JL = KIDIA,KFDIA
     ZPMB (JL,JK+1)=PAPH (JL,JKL)/100.0_JPRB
     ZPMB5(JL,JK+1)=PAPH5(JL,JKL)/100.0_JPRB

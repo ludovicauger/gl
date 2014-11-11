@@ -2,7 +2,7 @@ SUBROUTINE LAND_SSMIS (PLAT,PLON,E_RET, PBATS_VEG)
  
 ! ROUTINE.
 ! --------
-!    LAND_MF_AN1
+!    LAND_SSMIS
 
 ! PURPOSE.
 ! --------
@@ -23,75 +23,57 @@ SUBROUTINE LAND_SSMIS (PLAT,PLON,E_RET, PBATS_VEG)
 
 ! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies
 ! should be modified according to the atlas file format
+! LF Meunier            07/09/12 : Optimization (using the grid index)
+! LF Meunier            29/03/13 : use of ATLAS_INTERPOLATE and new format
    
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
+!INTF_OFF
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK   
 
-USE YOMLUN2 , ONLY : NULOUT
-USE YOMEMIS , ONLY : ATLAS_SSMIS
-       
+USE YOMEMIS , ONLY  : GRID_ATLAS_SSMIS
+
+!INTF_ON
 IMPLICIT NONE
       
-REAL(KIND=JPRB), INTENT(IN)  :: PLAT
-REAL(KIND=JPRB), INTENT(IN)  :: PLON
+REAL(KIND=JPRB), INTENT(IN)   :: PLAT
+REAL(KIND=JPRB), INTENT(IN)   :: PLON
 REAL(KIND=JPRB), INTENT(OUT)  :: PBATS_VEG
-REAL(KIND=JPRB), INTENT(OUT)  ::  E_RET(8)
+REAL(KIND=JPRB), INTENT(OUT)  :: E_RET(8)
+!INTF_END
 
-INTEGER(KIND=JPIM) ID_SFC, IFREQ, ISFC
-INTEGER(KIND=JPIM) indice, jj, indicev, cc
- 
-REAL(KIND=JPRB) r19h,r19v,dx,dy,r22v,r37v,r37h,r50v,r91v,r91h
-REAL(KIND=JPRB) dv,dc
+INTEGER(KIND=JPIM)  :: indice, min_index, IPABTS_IDX
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-            
+#include "atlas_interpolate.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('LAND_SSMIS',0,ZHOOK_HANDLE)
 
-r19v = 0.0
-r19h = 0.0
-r22v = 0.0
-r37v = 0.0
-r37h = 0.0
-r50v = 0.0
-r91h = 0.0
-r91v = 0.0
-  
-indice=0
+! Various atlas file formats are supported :
+! File with 20 columns (standard deviations aren't used) :
+!   lon lat 50v 50v_stdv 22v 22v_stdv 19h 19h_stdv 19v 19v_stv 37h 37h_stdv 37v 37v_stdv 91h 91h_stdv 91v 91v_stdv PBATS1 PBATS2
+! File with 12 columns (without standard deviations) :
+!   lon lat 50v 22v 19h 19v 37h 37v 91h 91v PBATS1 PBATS2
+! File with 11 columns (without standard deviations) :
+!   lon lat 50v 22v 19h 19v 37h 37v 91h 91v PBATS1
 
-do jj = 1, SIZE(ATLAS_SSMIS(1,:))
-          
-  dx = abs(ATLAS_SSMIS(1,jj)-PLON)
-  dy = abs(ATLAS_SSMIS(2,jj)-PLAT)
-        
-  if ((dx <= 0.5).and.(dy <= 0.5)) then
-     indice = indice+1
-     PBATS_VEG=ATLAS_SSMIS(3,jj)
-              
-     r19v = r19v + ATLAS_SSMIS(4,jj)
-     r19h = r19h + ATLAS_SSMIS(6,jj)
-     r22v = r22v + ATLAS_SSMIS(8,jj)
-     r37v = r37v + ATLAS_SSMIS(10,jj)
-     r37h = r37h + ATLAS_SSMIS(12,jj)
-     r50v = r50v + ATLAS_SSMIS(14,jj)
-     r91v = r91v + ATLAS_SSMIS(16,jj)
-     r91h = r91h + ATLAS_SSMIS(18,jj) 
-                          
-   endif
-enddo
-if (indice > 0) then
-  E_RET(1)=r19v/indice
-  E_RET(2)=r19h/indice
-  E_RET(3)=r22v/indice
-  E_RET(4)=r37v/indice
-  E_RET(5)=r37h/indice
-  E_RET(6)=r50v/indice
-  E_RET(7)=r91v/indice
-  E_RET(8)=r91h/indice     
-else
+
+IF (GRID_ATLAS_SSMIS%n_cols == 20_JPIM) THEN
+  CALL ATLAS_INTERPOLATE(PLAT,PLON,0.5_JPRB,GRID_ATLAS_SSMIS,E_RET,indice, &
+                      & min_index, NCOL_OFFSET=0, NCOL_STEP=2)
+  IPABTS_IDX = 19_JPIM
+ELSE
+  CALL ATLAS_INTERPOLATE(PLAT,PLON,0.5_JPRB,GRID_ATLAS_SSMIS,E_RET,indice, &
+                      & min_index)
+  IPABTS_IDX = 11_JPIM
+ENDIF
+
+IF (indice > 0) THEN
+  PBATS_VEG=GRID_ATLAS_SSMIS%atlas(IPABTS_IDX,min_index)
+ELSE
   PBATS_VEG=-9.09
   E_RET(:)=-9.09       
-endif
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('LAND_SSMIS',1,ZHOOK_HANDLE)
 

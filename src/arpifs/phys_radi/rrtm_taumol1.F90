@@ -123,18 +123,20 @@ SUBROUTINE RRTM_TAUMOL1 (KIDIA,KFDIA,KLEV,P_TAU,&
 
 !     MODIFICATIONS.
 !     --------------
+!      D Salmond   2000-05-15 speed-up
+!      JJMorcrette 2000-05-17 speed-up
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      NEC           25-Oct-2007 Optimisations
+!      JJMorcrette 20110613 flexible number of g-points
 ! ---------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE PARRRTM  , ONLY : JPBAND ,JPGPT  ,NG1
-USE YOERRTWN , ONLY : NSPA   ,NSPB
-USE YOERRTA1 , ONLY : ABSA   ,ABSB   ,FRACREFA, FRACREFB,&
- & FORREF   ,SELFREF   
-USE YOMDIM , ONLY : NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARRRTM  , ONLY : JPBAND
+USE YOERRTM  , ONLY : JPGPT, NG1
+USE YOERRTWN , ONLY : NSPA, NSPB
+USE YOERRTA1 , ONLY : ABSA, ABSB, FRACREFA, FRACREFB, FORREF, SELFREF   
+USE YOMDIMV  , ONLY : NFLEVG
 
 IMPLICIT NONE
 

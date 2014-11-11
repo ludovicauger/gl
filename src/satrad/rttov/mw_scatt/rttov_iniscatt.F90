@@ -12,7 +12,6 @@ Subroutine rttov_iniscatt (&
       & coef_scatt,        &! in
       & transmission,      &! in
       & calcemiss,         &! in
-      & usenewcld,         &! in
       & usercfrac,         &! in
       & angles,            &! out
       & scatt_aux)          ! inout 
@@ -51,6 +50,7 @@ Subroutine rttov_iniscatt (&
   !   1.9    03/2009   Safety check on cloud fraction (A. Geer) 
   !   1.10   11/2009   User may supply the average cloud fraction (A. Geer)
   !   1.11   11/2009   RTTOV transmittances / optical depths come on levels (A Geer)
+  !   1.12   11/2012   Remove "old cloud" option; new subroutine for hydrometeors (A Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -61,7 +61,6 @@ Subroutine rttov_iniscatt (&
   ! Modules used:
   ! Imported Type Definitions:
    
-  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 #ifdef NECSX
 use rttov_options_default_mod
 #endif
@@ -70,12 +69,16 @@ use rttov_options_default_mod
        & rttov_coef          ,&
        & rttov_scatt_coef    ,&
        & transmission_type   ,&
-       & transmission_type_aux  ,&
        & geometry_Type       ,&
        & profile_scatt_aux   ,&
        & profile_Type        ,&
        & profile_cloud_Type  ,&
-       & rttov_chanprof      ,&
+       & rttov_chanprof
+
+  Use parkind1, Only : jpim, jplm
+!INTF_OFF
+  Use rttov_types, Only :     &
+       & transmission_type_aux  ,&
        & rttov_options
 
   Use rttov_const, Only:      &
@@ -89,8 +92,10 @@ use rttov_options_default_mod
        & rho_snow,            &
        & ccthres 
 
-  Use parkind1, Only : jpim, jprb, jplm
+  Use parkind1, Only : jprb
 
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+!INTF_ON
   Implicit None
   
 !* Subroutine arguments:
@@ -101,7 +106,6 @@ use rttov_options_default_mod
   Integer (Kind=jpim), Intent (in) :: frequencies (nchannels) ! Frequency indices
   Type(rttov_chanprof), Intent(in) :: chanprof    (nchannels) ! Channel and profile indices
   Logical (Kind=jplm), Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
-  Logical (Kind=jplm), Intent (in) :: usenewcld               ! New or old cloud partition
   Logical (Kind=jplm), Intent (in) :: usercfrac               ! User has supplied cloud fraction
 
   Type (profile_Type),        Intent (in)    :: profiles (nprofiles)     ! Atmospheric profiles
@@ -115,8 +119,8 @@ use rttov_options_default_mod
 !INTF_END
 
 !* Local variables
-  Integer (Kind=jpim) :: ilayer, iprof, ichan, iccmax
-  Real    (Kind=jprb) :: p1, p2, pm, dp2dz, de2mr, zccmax
+  Integer (Kind=jpim) :: ilayer, iprof, ichan
+  Real    (Kind=jprb) :: p1, p2, pm, dp2dz
 
   Real (Kind=jprb), Dimension (nprofiles,nlevels)   :: presf  ! Pressure levels [hPa]
   Real (Kind=jprb), Dimension (nprofiles,nlevels+1) :: presfh ! Half-level pressure levels [hPa]
@@ -126,8 +130,6 @@ use rttov_options_default_mod
   Real (Kind=jprb), Dimension (nchannels,nlevels)   :: od     ! Single layer optical depths on our levels
   Real (Kind=jprb), Dimension (nlevels+1)           :: od_rttov ! Single layer optical depths on RTTOV levels
   Real (Kind=jprb), Dimension (nchannels)           :: zod_up_cld   ! Optical depth from top of the atmosphere 
-
-  Real    (Kind=jprb) :: hydro_weights(nlevels), hydro_column    ! Total hydrometeor amounts [g m^-2]
 
   Type (transmission_type_aux) :: transmissioncld  ! Clear+cloud transmittances with cloud
   Type(rttov_options)  :: opts
@@ -139,13 +141,14 @@ use rttov_options_default_mod
   
 #include "rttov_mieproc.intfb.h"
 #include "rttov_iniedd.intfb.h"
+#include "rttov_hydro.intfb.h"
 #include "rttov_calcemis_mw.intfb.h"
 #include "rttov_setgeometry.intfb.h"
 #include "rttov_errorreport.intfb.h"
 
   !- End of header --------------------------------------------------------
 
-  if (lhook) call dr_hook('RTTOV_INISCATT',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INISCATT',0_jpim,zhook_handle)
 
 ! Compiler workaround. REK (11-Apr-2012)
 #ifdef NECSX
@@ -157,7 +160,6 @@ use rttov_options_default_mod
   ! NB this only truly needed if using FASTEM 3 
   allocate (transmissioncld % tau_surf (0:0,nchannels))
 
-  de2mr =  1.0E+05_JPRB * rm / rgp
   dp2dz = -1.0E-03_JPRB * rgp / gravity / rm 
 
   scatt_aux % ext (:,:) = 0.0_JPRB
@@ -208,62 +210,6 @@ use rttov_options_default_mod
      Enddo
   Enddo
 
-  !* Initialise cloud and rain properties of the cloudy/rainy column
-  scatt_aux % clw   (:,:) = 0.0_JPRB
-  scatt_aux % ciw   (:,:) = 0.0_JPRB
-  scatt_aux % totalice   (:,:) = 0.0_JPRB
-  scatt_aux % rain  (:,:) = 0.0_JPRB
-  scatt_aux % sp    (:,:) = 0.0_JPRB
-
-  if(usenewcld) then
-
-    ! Weighted average partitioning between "cloudy" and "clear" columns
-    Do ilayer=1,nlevels
-      Do iprof = 1, nprofiles  
-        scatt_aux % clw  (iprof,ilayer) = cld_profiles (iprof) % clw  (ilayer) 
-        if ( cld_profiles (iprof) % use_totalice ) then
-          scatt_aux % totalice (iprof,ilayer) = cld_profiles (iprof) % totalice (ilayer) 
-        else
-          scatt_aux % ciw  (iprof,ilayer) = cld_profiles (iprof) % ciw  (ilayer) 
-          scatt_aux % sp   (iprof,ilayer) = cld_profiles (iprof) % sp   (ilayer) 
-        endif 
-        scatt_aux % rain (iprof,ilayer) = cld_profiles (iprof) % rain (ilayer) 
-      Enddo
-    Enddo
-
-  else
-
-    ! Maximum cloud fraction partitioning between "cloudy" and "clear" columns
-    Do iprof = 1, nprofiles  
-      zccmax = 0.0_JPRB
-      iccmax = 0
-
-      Do ilayer = 1, nlevels
-        if (cld_profiles (iprof) % cc (ilayer) > zccmax) then
-          zccmax = cld_profiles (iprof) % cc (ilayer)
-          iccmax = ilayer
-        end if 
-      end do 
-      scatt_aux % cfrac (iprof) = zccmax
-    Enddo
-
-    do ilayer=1,nlevels
-      do iprof = 1, nprofiles  
-        If (scatt_aux % cfrac (iprof) > ccthres) Then
-          scatt_aux % clw  (iprof,ilayer) = cld_profiles (iprof) % clw  (ilayer) / scatt_aux % cfrac (iprof)
-          scatt_aux % rain (iprof,ilayer) = cld_profiles (iprof) % rain (ilayer) / scatt_aux % cfrac (iprof)
-          if ( cld_profiles (iprof) % use_totalice ) then
-            scatt_aux % totalice (iprof,ilayer) = cld_profiles (iprof) % totalice (ilayer) / scatt_aux % cfrac (iprof)
-          else
-            scatt_aux % ciw  (iprof,ilayer) = cld_profiles (iprof) % ciw  (ilayer) / scatt_aux % cfrac (iprof)
-            scatt_aux % sp   (iprof,ilayer) = cld_profiles (iprof) % sp   (ilayer) / scatt_aux % cfrac (iprof)
-          endif
-        Endif
-      enddo
-    enddo
-
-  endif
-
 !* Nadir heights (km)
   Do ilayer = nlevels, 1, -1
      Do iprof = 1, nprofiles
@@ -274,8 +220,8 @@ use rttov_options_default_mod
         If (p1 <= p2) then
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "iniscatt : problem with user-defined pressure layering")' )
-           Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-           if (lhook) call dr_hook('RTTOV_INISCATT',1,zhook_handle)
+           Call rttov_errorreport (errorstatus, errMessage, NameOfRoutine)
+           if (lhook) call dr_hook('RTTOV_INISCATT',1_jpim,zhook_handle)
            Return
         End If
 
@@ -330,84 +276,18 @@ use rttov_options_default_mod
 
         if (scatt_aux % ext (ichan,ilayer) < 1.0E-10_JPRB) scatt_aux % ext (ichan,ilayer) = 1.0E-10_JPRB
      Enddo
-
-!* Condensate from g/g to g/m^3
-     Do iprof = 1, nprofiles
-        scatt_aux % clw (iprof,ilayer) = scatt_aux % clw (iprof,ilayer) * presf (iprof,ilayer) &
-                                        & * de2mr / profiles (iprof) % t (ilayer) 
-        scatt_aux % ciw (iprof,ilayer) = scatt_aux % ciw (iprof,ilayer) * presf (iprof,ilayer) &
-                                        & * de2mr / profiles (iprof) % t (ilayer) 
-        scatt_aux % totalice (iprof,ilayer) = scatt_aux % totalice (iprof,ilayer) * presf (iprof,ilayer) &
-                                        & * de2mr / profiles (iprof) % t (ilayer) 
-    
-!* Rates from kg/m^2/s to g/m^3
-        scatt_aux % rain (iprof,ilayer) = scatt_aux % rain (iprof,ilayer) / rho_rain
-        scatt_aux % sp   (iprof,ilayer) = scatt_aux % sp   (iprof,ilayer) / rho_snow
-
-        scatt_aux % rain (iprof,ilayer) = scatt_aux % rain (iprof,ilayer) * 3600.0_JPRB 
-        scatt_aux % sp   (iprof,ilayer) = scatt_aux % sp   (iprof,ilayer) * 3600.0_JPRB
-
-        if (scatt_aux % rain (iprof,ilayer) > 0.0_JPRB) &
-          & scatt_aux % rain (iprof,ilayer) = (scatt_aux % rain (iprof,ilayer) * &
-          & coef_scatt % conv_rain (1))**(coef_scatt % conv_rain (2)) 
-        if (scatt_aux % sp   (iprof,ilayer) > 0.0_JPRB) &
-          & scatt_aux % sp   (iprof,ilayer) = (scatt_aux % sp   (iprof,ilayer) * &
-          & coef_scatt % conv_sp   (1))**(coef_scatt % conv_sp   (2))
-     enddo
   Enddo
 
-  if(usenewcld) then 
-
-    scatt_aux % cfrac (:)   = 0.0_JPRB
-
-    Do iprof = 1, nprofiles
-
-      if( usercfrac ) then
-
-        !* User-supplied cloud fraction
-        scatt_aux % cfrac (iprof) = cld_profiles (iprof) % cfrac
-
-      else
-
-        !* Calculate a hydrometeor-weighted average cloudy sky fraction 
-
-        !* Partial column of hydrometeors in g/m^2
-        hydro_weights(:) = &
-          & ( scatt_aux % rain (iprof,:) + scatt_aux % sp (iprof,:) &
-          &   + scatt_aux % ciw (iprof,:)  + scatt_aux % clw (iprof,:)  &
-          &   + scatt_aux % totalice (iprof,:) ) &
-          & * scatt_aux % dz (iprof,:)
-        hydro_column = sum( hydro_weights(:) )
-
-        !* Weighted mean cloud fraction
-        if (hydro_column > 1e-10_JPRB) then
-          scatt_aux % cfrac (iprof) = &
-            & sum(hydro_weights(:) * cld_profiles (iprof) % cc (:)) / hydro_column
-          if ( scatt_aux % cfrac (iprof) < 0.0_JPRB ) scatt_aux % cfrac (iprof) = 0.0_JPRB
-          if ( scatt_aux % cfrac (iprof) > 1.0_JPRB ) scatt_aux % cfrac (iprof) = 1.0_JPRB
-        else
-          scatt_aux % cfrac (iprof) = 0.0_JPRB
-        endif
-
-      endif
-
-      !* Partition all cloud and rain into the cloudy column
-      If (scatt_aux % cfrac (iprof) > ccthres) Then
-         scatt_aux % clw  (iprof,:) = scatt_aux % clw  (iprof,:) / scatt_aux % cfrac (iprof)
-         scatt_aux % ciw  (iprof,:) = scatt_aux % ciw  (iprof,:) / scatt_aux % cfrac (iprof)
-         scatt_aux % totalice  (iprof,:) = scatt_aux % totalice  (iprof,:) / scatt_aux % cfrac (iprof)
-         scatt_aux % rain (iprof,:) = scatt_aux % rain (iprof,:) / scatt_aux % cfrac (iprof)
-         scatt_aux % sp   (iprof,:) = scatt_aux % sp   (iprof,:) / scatt_aux % cfrac (iprof)
-      else
-         scatt_aux % clw  (iprof,:) = 0.0_JPRB
-         scatt_aux % ciw  (iprof,:) = 0.0_JPRB
-         scatt_aux % totalice  (iprof,:) = 0.0_JPRB
-         scatt_aux % rain (iprof,:) = 0.0_JPRB
-         scatt_aux % sp   (iprof,:) = 0.0_JPRB
-      Endif
-    Enddo
-
-  endif
+!* Creation of the hydrometeor profiles
+  Call rttov_hydro (        &
+       & nlevels,           &! in
+       & nprofiles,         &! in   
+       & usercfrac,         &! in
+       & presf,             &! in 
+       & profiles,          &! in
+       & cld_profiles,      &! in
+       & coef_scatt,        &! in
+       & scatt_aux)          ! inout 
 
 !* Cloud/rain absorption/scattering parameters
   Call rttov_mieproc (      &
@@ -461,6 +341,6 @@ use rttov_options_default_mod
 !* Deallocate
   deallocate (transmissioncld % tau_surf)
 
-  if (lhook) call dr_hook('RTTOV_INISCATT',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_INISCATT',1_jpim,zhook_handle)
 
 End Subroutine rttov_iniscatt

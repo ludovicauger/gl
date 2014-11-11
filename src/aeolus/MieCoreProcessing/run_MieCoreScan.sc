@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 set ATMDBDIR = /nobackup/users/kloedej/versiebeheer/adm/atm_database/
 set SCENE    = single_RMA_midlat_winter_and_cirrus

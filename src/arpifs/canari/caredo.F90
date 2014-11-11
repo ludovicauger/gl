@@ -39,7 +39,6 @@ SUBROUTINE CAREDO
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARDIMO  , ONLY : JPNOTP
 USE YOMOBA   , ONLY : MNBOTPG
 USE YOMCOCTP , ONLY : NDRIBU
 USE YOMDIMO  , ONLY : NOBTOTG
@@ -71,15 +70,13 @@ INTEGER(KIND=JPIM) :: I_MKEY(2)
 REAL(KIND=JPRB) :: Z_ST, Z_ST_JOBS, ZOBLAT, ZOBLON, ZRFLAT, ZRFLON, ZS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(1)
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "reftim.intfb.h"
 
-#include "qabitu.h"
+#include "qabitu.func.h"
 
 #include "openmp_obs.h"
 
@@ -330,4 +327,7 @@ CALL PUTDB('CAREDO',0,IRET,INFO,0,ZINFO,0)
 !                 ------
 
 IF (LHOOK) CALL DR_HOOK('CAREDO',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE CAREDO

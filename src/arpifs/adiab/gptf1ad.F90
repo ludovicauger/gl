@@ -55,13 +55,14 @@ SUBROUTINE GPTF1AD( &
 ! End Modifications
 !------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDIM   , ONLY : NFLEVG   ,NFTHER,   NPROMA
-USE YOMDYN   , ONLY : REPS1    ,REPS2    ,REPSM1   ,REPSM2
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NFTHER
+USE YOMDYN   , ONLY : REPS1, REPS2, REPSM1, REPSM2
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOM_YGFL , ONLY : YGFL, YGFLC
 USE YOMGMV   , ONLY : YT0, YT9, NDIMGMVS, NDIMGMV
 
 !     ------------------------------------------------------------------

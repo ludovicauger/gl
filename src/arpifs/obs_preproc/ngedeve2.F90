@@ -44,7 +44,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KLIST(JPMXDE2)
 INTEGER(KIND=JPIM) :: J, IEVE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 !*
 !     ------------------------------------------------------------------

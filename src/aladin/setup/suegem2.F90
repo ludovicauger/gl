@@ -49,6 +49,7 @@ SUBROUTINE SUEGEM2(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !       S. Martinez (Mar 2012): introduce SUEBIG modifications from Daan Degrauwe
 !                               (Boyd periodization - CY38T1)
 !       R. El Khatib 23-Mar 2012 Avoid Null pointer
+!       T. Dalkilic  28-Aug-2012 Externalization of Truncation part(SUEMAPF)
 !      ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,9 +65,8 @@ USE YOMGC    , ONLY : SLHDP    ,YRGSGEOM ,YRGSGEOM_NB
 USE YOMGEM   , ONLY : YRCSGEOM ,YRCSGEOM_NB,NLOENG   ,&
  & NGPTOT, NGPTOTG  ,RSTRET
 USE YEMGEO   , ONLY : LMAP     ,RLAT_ACAD,ELX      ,ELY
-USE YEMLAP   , ONLY : NCPL4M   ,NESM0
-USE YOMCT0   , ONLY : LRPLANE  ,NCONF    ,LSLAG    ,LOUTPUT
-USE YOMLUN   , ONLY : NULOUT  
+USE YOMCT0   , ONLY : LRPLANE  ,NCONF    ,LOUTPUT
+USE YOMLUN   , ONLY : NULOUT   
 USE YOMMP    , ONLY : MY_REGION_EW,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
 USE YEMDIM   , ONLY : LBIPINCI, NBIPINCIX, NBIPINCIY
 
@@ -131,14 +131,9 @@ REAL(KIND=JPRB) :: ZZRINDY(NGPTOT)
 REAL(KIND=JPRB) :: ZZRATATH(NGPTOT)
 REAL(KIND=JPRB) :: ZZRATATX(NGPTOT)
 
-INTEGER(KIND=JPIM) :: IKNTMP(0:NMSMAX),IKMTMP(0:NSMAX)
-
-INTEGER(KIND=JPIM) :: IENDLAT, IENDLON, IGLG, IKN, IROF, &
- & ISINF, ISTLAT, ISTLON, ITRUN, JGL, JJ, JLON, JM, JS, &
- & INSTM, INSTN, ILSUR1,  I_NTRUN  
+INTEGER(KIND=JPIM) :: IENDLAT, IENDLON, IGLG, IROF, ISTLAT, ISTLON, JGL, JLON, ILSUR1
 INTEGER(KIND=JPIM) :: JKGLO, IEND, IBL
 INTEGER(KIND=JPIM) :: ILONTOT, ILON1, IADD 
-INTEGER(KIND=JPIM) :: ITRUNADD
 
 REAL(KIND=JPRB) :: ZEPS, ZGMMAX, ZGMMIN, ZGMMOY, ZGMST, ZLAM, ZMAG, ZMAGH, &
  & ZNORM, ZNORMH, ZSINLAT, ZXGEO ,ZZZGAW
@@ -146,14 +141,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ------------------------------------------------------------------
 
-INTERFACE
 #include "etibihie.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
 #include "bipincishift.intfb.h"
+#include "suemapf.intfb.h"
 
 !      ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEGEM2',0,ZHOOK_HANDLE)
@@ -163,27 +157,6 @@ IF (LHOOK) CALL DR_HOOK('SUEGEM2',0,ZHOOK_HANDLE)
 !      ---------------------------------------------------
 
 ZEPS =1.E-10_JPRB
-
-!* JV fix for 2d model safety
-IF( NSMAX==0 )THEN
-  ISINF = NMSMAX
-ELSEIF( NMSMAX==0 )THEN
-  ISINF = NSMAX
-ELSE
-  ISINF=MIN(NSMAX,NMSMAX)
-ENDIF
-
-IF (LSLAG) THEN
-  ! case of the semi-Lagrangian advection
-  ITRUN=ISINF - 10
-ELSE
-  ! case of the Eulerian advection (higher risk of aliasing)
-  ITRUN=MAX(6,INT(ISINF/4))
-ENDIF
-
-! NTRUN default:
-
-I_NTRUN = ITRUN
 
 !     ------------------------------------------------------------------
 
@@ -405,40 +378,7 @@ ENDDO
 !         ---------------
 
 IF (NCONF /= 923) THEN
-  CALL EREESPE(1,1,ZSNM,ZREV2)
-
-  IF (NSMAX > 1) THEN
-    IF (I_NTRUN > ITRUN) THEN
-      IF (I_NTRUN >= ISINF) THEN
-        WRITE(NULOUT,*)'I_NTRUN=',I_NTRUN,' MIN(NSMAX,NMSMAX)=',ISINF
-        CALL ABOR1(' I_NTRUN GREATER THAN MIN(NSMAX,NMSMAX) !')
-      ELSE
-        WRITE(NULOUT,*)'WARNING MAP FACTOR TRUNCATION'
-        WRITE(NULOUT,*)'I_NTRUN > Ideal value, risk of aliasing!'
-        WRITE(NULOUT,*)'I_NTRUN=',I_NTRUN,' Ideal value  =',ITRUN
-      ENDIF
-    ENDIF
-
-    INSTM=INT(ZEPS+REAL(I_NTRUN,JPRB)*REAL(NMSMAX,JPRB)/REAL(ISINF,JPRB))
-    INSTN=INT(ZEPS+REAL(I_NTRUN,JPRB)*REAL(NSMAX,JPRB)/REAL(ISINF,JPRB))
-
-    CALL ELLIPS(INSTN,INSTM,IKNTMP,IKMTMP)
-    ! DM-local treatment below, dont forget!!!
-    ITRUNADD=0
-    DO JM=0,INSTM
-      IKN=4*(IKNTMP(JM)+1)
-      IF (NESM0(JM) > 0.AND.NCPL4M(JM) > 0) THEN
-        DO JJ=NESM0(JM)+IKN,NESM0(JM)+NCPL4M(JM)-1       
-          ZSNM(JJ)=0.0_JPRB
-        ENDDO
-        ITRUNADD=ITRUNADD+NCPL4M(JM)
-      ENDIF
-    ENDDO
-    DO JS = ITRUNADD+1,NSPEC2
-      ZSNM(JS)=0.0_JPRB
-    ENDDO
-  ENDIF
-  CALL ESPEREE(1,1,ZSNM,ZREV2)
+  CALL SUEMAPF(ZREV2)
 ENDIF
 
 !*     4.2 Find maximum, minimum and mean value: setting RSTRET
@@ -460,9 +400,6 @@ RSTRET = ZGMMAX
 
 !*    print values
 IF (LOUTPUT) THEN
-  WRITE (NULOUT,*) ' '
-  WRITE (NULOUT,*) ' FITTED (REDUCED TRUNCATION) MAP FACTOR '
-  WRITE (NULOUT,*) ' I_NTRUN = ',I_NTRUN
   WRITE (NULOUT,*) ' '
   WRITE (NULOUT,*) ' GM MAX = ',ZGMMAX 
   WRITE (NULOUT,*) ' GM MIN = ',ZGMMIN 

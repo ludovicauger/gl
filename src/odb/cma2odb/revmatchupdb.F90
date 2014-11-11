@@ -9,10 +9,9 @@ USE odbsort, only    : keysort
 USE odbmp, ONLY      : ODBMP_myproc, ODBMP_nproc
 USE yomvar, only     : NUPTRA
 USE OML_MOD, ONLY    : OML_MAX_THREADS, OML_MY_THREAD
-USE yomct0b   , only : LECMWF
+USE yomct0, only     : LECMWF
 
 implicit none
-INTERFACE
 #include "opendb.h"
 #include "setactivedb.h"
 #include "getdb.h"
@@ -23,7 +22,6 @@ INTERFACE
 #include "storedb.h"
 #include "addpoolsdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), external   :: isopendb
 integer(kind=jpim)             :: iopen
@@ -372,5 +370,7 @@ do jcol=1,NCOLS_ROBODY
 enddo
 IF (LHOOK) CALL DR_HOOK('REVMATCHUP_BODY',1,ZHOOK_HANDLE)
 END SUBROUTINE revmatchup_body
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE revmatchupdb

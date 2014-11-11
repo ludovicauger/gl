@@ -57,7 +57,8 @@ SAVE
 !     NRFP3S : post-processing eta levels (CONF. 927 only)
 
 !     LFPCNT : control varying output variables according to time step
-!     LTRACEFP: trace for Full-POS
+!     LTRACEFP: trace for Full-POS computations
+!     LALLOFP : trace for Full-POS allocations/deallocations
 !     NFPGRIB : level of GRIB coding in output file ARPEGE/ALADIN.
 !               0 : no packing at all
 !               1 : standart GRIB encoding
@@ -102,12 +103,17 @@ SAVE
 
 ! === SCIENTIFIC VARIABLES ===
 
-!     LFPSPEC: =.T. if pp. dyn. fields are written out as spectral coefficients
-!              =.F. if pp. dyn. fields are written out as grid point values.
-!     LFITP  : =1 if pp. fields on P levels should be fited ; =0 otherwise
-!     LFITT  : =1 if pp. fields on THETA levels should be fited ; =0 otherwise
-!     LFITV  : =1 if pp. fields on PV levels should be fited ; =0 otherwise
-!     LFITI  : =1 if pp. fields on T levels should be fited ; =0 otherwise
+!     NFIT*  : keys for spectral fit of post-processed fields
+!              =0 if no spectral fit on this post-processing surface
+!              =1 if spectral fit in the model geometry
+!              =2 if spectral fit in the target geometries
+!     NFITP  : P levels
+!     NFITT  : THETA levels
+!     NFITV  : PV levels
+!     NFITI  : T levels
+!     NFITF  : Flight levels
+!     NFITH  : height levels
+!     NFITS  : eta levels
 
 !     NFPCLI : usage level for climatology
 !              =0 no climatology
@@ -177,7 +183,33 @@ SAVE
 !
 !
 ! Options for Boyd biperiodization (daand, 02/2012)
-!     LFPBOYD    : periodization with Boyd's windowing method
+!     NFPBOYD    : periodization with Boyd's windowing method
+!                  0 = splines
+!                  -1 = old implementation of Boyd's windowing method
+!                  +1 = new implementation of Boyd's windowing method
+!
+! Options to validate the move of the biperiodicization code :
+!     LAGGED_BIPER : temporary key to decided whether the biperiodicization
+!                  should be lagged (ie performed as late as possible, which is
+!                  : after the vertical interpolations in any case) or not (ie performed 
+!                  as early as possible, which is : after the horizontal interpolations for
+!                  terrain-following coordinates,and after the vertical interpolations for the
+!                  surface-independent coordinates.
+!                  Historically, the code has been developped as if LAGGED_BIPER was
+!                  .FALSE. for nfpos=927 and .TRUE. for the other configurations (928,1,2)
+!                  But from cycle 40t1 onwards this behaviour is changed to .FALSE. for all cases.
+!                  This key is here for validation against the previous cycles for npos=1 or nfpos=2
+!                  only. nfpos=2 should be validated against nfpos=928, anyway.
+!                  This change is important for the implementation of the Boyd biperiodicization
+!                  in Fullpos-2 as well as its use with climatological datasets.
+!     LRAW_BIPER : temporary key to decided whether the biperiodicization should be applied 
+!                  on raw data or on modified data.
+!                  Historically, the code has been developped as if LRAW_BIPER was .FALSE.
+!                  But from cycle 40t1 onwards this behaviour is changed to .TRUE. for nfpos /= 927
+!                  and for nconf /= 923.
+!                  This key is here for validation against the previous cycles for npos=1, 2 and 928.
+!                  The use of this key is meaningless if LAGGED_BIPER=.TRUE.
+
 
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
@@ -267,13 +299,16 @@ REAL(KIND=JPRB) :: RFPVCAP
 REAL(KIND=JPRB) :: RENTRA
 REAL(KIND=JPRB) :: FPRHMIN
 REAL(KIND=JPRB) :: FPRHMAX
-LOGICAL :: LFITP
-LOGICAL :: LFITT
-LOGICAL :: LFITV
-LOGICAL :: LFITI
-LOGICAL :: LFITF
+INTEGER(KIND=JPIM) :: NFITP
+INTEGER(KIND=JPIM) :: NFITT
+INTEGER(KIND=JPIM) :: NFITV
+INTEGER(KIND=JPIM) :: NFITI
+INTEGER(KIND=JPIM) :: NFITF
+INTEGER(KIND=JPIM) :: NFITH
+INTEGER(KIND=JPIM) :: NFITS
 LOGICAL :: LFPQ
 LOGICAL :: LTRACEFP
+LOGICAL :: LALLOFP
 LOGICAL :: LFPCNT
 LOGICAL :: LFPNHPD
 LOGICAL :: LFPNHVD
@@ -285,12 +320,13 @@ LOGICAL :: LMOCONVAR
 LOGICAL :: LPUTZS
 LOGICAL :: LFPISOPV
 LOGICAL :: LFPCAPEX
-LOGICAL :: LFPTTOP
 LOGICAL :: LFPML_STD
 LOGICAL :: LFPML_LAN
 LOGICAL :: LFPML_SEA
 LOGICAL :: LFPCLSTOGMV
-LOGICAL :: LFPBOYD
+INTEGER(KIND=JPIM) :: NFPBOYD
+LOGICAL :: LAGGED_BIPER
+LOGICAL :: LRAW_BIPER
 LOGICAL :: LCRITSNOWTEMP
 REAL(KIND=JPRB) :: RFPCR_STD(2)
 REAL(KIND=JPRB) :: RFPCR_LAN(2)

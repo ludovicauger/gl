@@ -119,9 +119,9 @@ LOGICAL::LLISOSAT
 !---------
 
 !  FUNCTIONS
-#include "fctast.h"
-#include "fcttrm.h"
-#include "fcttim.h"
+#include "fctast.func.h"
+#include "fcttrm.func.h"
+#include "fcttim.func.h"
 
 !-------------------------------------------------
 ! INITIALIZE TO ZERO.

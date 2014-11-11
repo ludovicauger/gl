@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SURFPP( KIDIA,KFDIA,KLON,KTILES, KDHVTLS, KDHFTLS &
  & , PTSTEP &
 ! input
@@ -14,7 +15,7 @@ SUBROUTINE SURFPP( KIDIA,KFDIA,KLON,KTILES, KDHVTLS, KDHFTLS &
  & , PGUST, P10NU, P10NV, PUST &
 ! output DDH
  & , PDHTLS &
- & )
+ & , PRPLRG)
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 
@@ -22,7 +23,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
 !  PURPOSE:
 !    Routine SURFPP controls the computation of quantities at the end of
-!     vertical diffusion, includting routines to post-process weather elements
+!     vertical diffusion, including routines to post-process weather elements
 !     and gustiness.
 
 !  SURFPP is called by VDFMAIN
@@ -185,5 +186,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD2M(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGUST(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
 
 END SUBROUTINE SURFPP
+END INTERFACE

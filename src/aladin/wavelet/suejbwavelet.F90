@@ -25,6 +25,8 @@ SUBROUTINE SUEJBWAVELET
 ! --------------
 !   29-Sep-2008     Original
 !   18-May-2011     OOPS
+!   B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                            and renamed namelist
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -47,7 +49,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------
 
-#include "nemwavelet.h"
+#include "nemwavelet.nam.h"
 
 #include "posnam.intfb.h"
 #include "suejbwavalloc.intfb.h"

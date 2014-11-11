@@ -25,7 +25,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S. Malardel   *Meteo France*	
+!!      S. Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -56,7 +56,7 @@ INTEGER :: JI ! loop counter
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PACK_1D_1D_FROM3D',0,ZHOOK_HANDLE)
 DO JI=1,SIZE(P1D,1)
-  P1D(JI,:) = P2D(KM(JI),:) 
+  P1D(JI,:) = P2D(KM(JI),:)
 ENDDO
 !
 !-------------------------------------------------------------------------------

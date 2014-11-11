@@ -38,7 +38,7 @@ SUBROUTINE OI_CONTROL (      &
 !   (06/2009)  : Modifications to allow the assimilation of ASCAT superficial soil moisture
 !   (09/2010)  : More parameters to goto_surfex
 !   (03/2011)  : Initialization of ZEVAPTR (F.Bouyssel)
-!   (03/2013)  : Use 10m wind from upperair instead of from surfex (F.Taillefer)
+!   (03/2013)  : Use 10m wind from upperair instead surfex one (F.Taillefer)
 !
 ! ******************************************************************************************
 ! ------------------------------------------------------------------------------------------
@@ -48,12 +48,16 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_ASSIM
 USE MODD_OL_FILEID
 
+USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO
+USE MODD_SURFEX_OMP, ONLY : NINDX2SFX, NWORK, NWORK2, XWORK, XWORK2, XWORK3, &
+                            NWORK_FULL, NWORK2_FULL, XWORK_FULL, XWORK2_FULL
+
 USE MODN_IO_OFFLINE, ONLY : CSURF_FILETYPE
 
 USE MODD_SURF_ATM_n, ONLY : CSEA,        CWATER,      CTOWN,      CNATURE,      &
                             XSEA,        XWATER,      XTOWN,      XNATURE,      &
                             NSIZE_SEA,   NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
-                            NR_SEA,      NR_WATER,    NR_TOWN,                  &
+                            NR_SEA,      NR_WATER,    NR_TOWN,    LCOVER,       &
                             NR_NATURE,   XCOVER,      NDIM_FULL,  NSIZE_FULL,   &
                             NDIM_NATURE, NDIM_SEA,    NDIM_WATER, NDIM_TOWN 
 
@@ -72,7 +76,6 @@ USE MODD_IO_SURF_ARO,ONLY : NGPTOT, NGPTOT_CAP, NPROMA, NINDX1, NINDX2, NBLOCK, 
                             NCOUNTW, NCOUNTW_TOT 
 #endif
 
-USE MODE_POS_SURF
 USE MODI_READ_ALL_NAMELISTS
 USE MODI_GOTO_SURFEX
 USE MODI_ALLOC_SURFEX
@@ -154,6 +157,7 @@ REAL, DIMENSION (:),   ALLOCATABLE :: PSST, PSAB, PARG, PLAT, PLON, PTCLS, PHCLS
                                      & PLSM_O, PWS_O, ZWGINC, PLST, PTRD3, ZSST, ZLST, ZALT
 REAL, DIMENSION (:),   ALLOCATABLE :: ZSST1, ZLST1, PSST1, PLST1, PLAT1, PLON1, ZALT1
 
+INTEGER                            :: IVERSION, IBUGFIX
 INTEGER                            :: J,J1
 CHARACTER(LEN=10)                  :: YVAR    ! Name of the prognostic variable (in LFI file)
 CHARACTER(LEN=100)                 :: YPREFIX ! Prefix of the prognostic variable  (in LFI file)
@@ -161,6 +165,7 @@ INTEGER                            :: ILUOUT  ! ascii output unit number
 INTEGER                            :: INOBS   ! number of observations
 
 REAL                               :: PLAT0,PLON0,PRPK,PLATOR,PLONOR,DELX,DELY,PBETA,ZTHRES
+REAL(KIND=JPRB)                    :: Z1S2PI, ZPIS180
 
 LOGICAL, DIMENSION(:), ALLOCATABLE :: OINTERP_LST, OINTERP_SST
 LOGICAL, DIMENSION(:), ALLOCATABLE :: OINTERP_LST1, OINTERP_SST1
@@ -201,10 +206,13 @@ ENDIF
 ILUOUT = 111
 LLKEEPEXTZONE = .FALSE.
 
+Z1S2PI=1.0_JPRB/(2.0_JPRB*XPI)
+ZPIS180=XPI/180.0_JPRB
+
 !   Update some constants dependant from NACVEG
 
 !  scaling of soil moisture increments when assimilation window is different from 6 hours
-RSCALDW = REAL(NECHGU)/6.0
+RSCALDW = REAL(NECHGU)/6.0_JPRB
 !  half assimilation window in sec
 ITRAD   = NECHGU*1800
 
@@ -254,6 +262,24 @@ CALL READ_SURF(YPROGRAM,'DIM_NATURE',NDIM_NATURE,IRESP)
 CALL READ_SURF(YPROGRAM,'DIM_WATER ',NDIM_WATER, IRESP)
 CALL READ_SURF(YPROGRAM,'DIM_TOWN  ',NDIM_TOWN,  IRESP)
 
+NINDX2SFX = NDIM_FULL
+ALLOCATE(NWORK(NDIM_FULL))
+ALLOCATE(XWORK(NDIM_FULL))
+ALLOCATE(NWORK2(NDIM_FULL,10))
+ALLOCATE(XWORK2(NDIM_FULL,10))
+ALLOCATE(XWORK3(NDIM_FULL,10,10))
+IF (NRANK==NPIO) THEN
+  ALLOCATE(NWORK_FULL(NDIM_FULL))
+  ALLOCATE(XWORK_FULL(NDIM_FULL))
+  ALLOCATE(NWORK2_FULL(NDIM_FULL,10))
+  ALLOCATE(XWORK2_FULL(NDIM_FULL,10))
+ELSE
+  ALLOCATE(NWORK_FULL(0))
+  ALLOCATE(XWORK_FULL(0))
+  ALLOCATE(NWORK2_FULL(0,0))
+  ALLOCATE(XWORK2_FULL(0,0))
+ENDIF
+!
 !   Get total dimension of domain (excluding extension zone)
 
 CALL GET_SIZE_FULL_n(YPROGRAM,NDIM_FULL,NSIZE_FULL)
@@ -281,7 +307,7 @@ ALLOCATE(XNATURE(ISIZE))
 ALLOCATE(XWATER (ISIZE))
 ALLOCATE(XTOWN  (ISIZE))
 
-CALL CONVERT_COVER_FRAC(XCOVER,XSEA,XNATURE,XTOWN,XWATER)
+CALL CONVERT_COVER_FRAC(XCOVER,LCOVER,XSEA,XNATURE,XTOWN,XWATER)
 
 NSIZE_NATURE = COUNT(XNATURE(:) > 0.0)
 NSIZE_TOWN   = COUNT(XTOWN(:)   > 0.0)
@@ -336,7 +362,14 @@ IF (NSIZE_NATURE>0 .AND. CNATURE/='NONE') THEN
   CALL READ_SURF(YPROGRAM,'TG1',       PTS,   IRESP)
   CALL READ_SURF(YPROGRAM,'TG2',       PTP,   IRESP)
   CALL READ_SURF(YPROGRAM,'WGI2',      PTL,   IRESP)
-  CALL READ_SURF(YPROGRAM,'WSNOW_VEG1',PSNS,  IRESP)
+
+  CALL READ_SURF(YPROGRAM,'VERSION',IVERSION,IRESP)
+  CALL READ_SURF(YPROGRAM,'BUG',IBUGFIX,IRESP)
+  IF (IVERSION>7 .OR. IVERSION==7 .AND. IBUGFIX>=3) THEN
+    CALL READ_SURF(YPROGRAM,'WSN_VEG1',PSNS,  IRESP)
+  ELSE
+    CALL READ_SURF(YPROGRAM,'WSNOW_VEG1',PSNS,  IRESP)
+  ENDIF
 ENDIF
 
 IF (NSIZE_SEA>0 .AND. CSEA/='NONE') THEN
@@ -348,7 +381,13 @@ IF (NSIZE_WATER>0 .AND. CWATER/='NONE') THEN
 ENDIF
 
 IF (NSIZE_TOWN>0 .AND. CTOWN/='NONE' .AND. LAROME) THEN
-  CALL READ_SURF(YPROGRAM,'T_ROAD3',   PTRD3,  IRESP)
+  CALL READ_SURF(YPROGRAM,'VERSION',IVERSION,IRESP)
+  CALL READ_SURF(YPROGRAM,'BUG',IBUGFIX,IRESP)
+  IF (IVERSION>7 .OR. IVERSION==7 .AND. IBUGFIX>=3) THEN
+    CALL READ_SURF(YPROGRAM,'TROAD3',   PTRD3,  IRESP)
+  ELSE
+    CALL READ_SURF(YPROGRAM,'T_ROAD3',   PTRD3,  IRESP)
+  ENDIF
 ELSE
   PTRD3(:) = XUNDEF
 ENDIF
@@ -661,6 +700,7 @@ WHERE (PWS(:,1)/=XUNDEF)
   ZWP(:)      = PWP(:,1)*PD2(:,1)*XRHOLW  ! conversion of m3/m3 -> mm
   ZTL(:)      = PTL(:,1)*PD2(:,1)*XRHOLW  ! conversion of m3/m3 -> mm
 END WHERE
+
 ZTCLS(:)    = PTCLS(:)
 ZHCLS(:)    = PHCLS(:)
 ZUCLS(:)    = PUCLS(:)
@@ -681,16 +721,16 @@ PZ0H(:)     = XUNDEF
 
 ! Climatological arrays set to missing values
 
-PSNC(:)     =  PSNS(:,1) ! need to read the snow climatology 
+PSNC(:)     =  PSNS(:,1) ! need to read the snow climatology
 PWSC(:)     =  XUNDEF
 PWPC(:)     =  XUNDEF
 PTSC(:)     =  XUNDEF
 PTPC(:)     =  XUNDEF
 
 DO J = 1, ISIZE
-  PGELAT(J)   = PLAT(J) 
-  PGELAM(J)   = PLON(J) 
-  PGEMU(J)    = SIN(PLAT(J)*XPI/180.)
+  PGELAT(J)   = PLAT(J)
+  PGELAM(J)   = PLON(J)
+  PGEMU(J)    = SIN(PLAT(J)*ZPIS180)
 ENDDO
 
 ZEVAP(:)   =  (PEVAP(:)/XLVTT*XDAY)/(NECHGU*3600.) ! conversion W/m2 -> mm/day
@@ -708,9 +748,9 @@ IF (LDINLINE) THEN
 ! Avoid division by zero in next WHERE statement; 
 ! this may occur in the extension zone
   WHERE (LD_MASKEXT (1:ISIZE))
-    PD2(:,1) = 1.
-    ZT2INC(:) = 0._JPRB
-    ZH2INC(:) = 0._JPRB
+    PD2(:,1) = 1.0
+    ZT2INC(:) = 0.0_JPRB
+    ZH2INC(:) = 0.0_JPRB
   END WHERE
 ENDIF
 
@@ -721,7 +761,7 @@ PRINT *,'           '
 
 !  Soil analysis based on optimal interpolation
 
-CALL OI_CACSTS(ISIZE,ZT2INC,ZH2INC,ZWGINC,PWS_O,                       &
+ CALL OI_CACSTS(ISIZE,ZT2INC,ZH2INC,ZWGINC,PWS_O,                      &
                 IDAT,NSSSSS,                                           &
                 ZTP,ZWP,ZTL,ZSNS,ZTS,ZWS,                              &
                 ZTCLS,ZHCLS,ZUCLS,ZVCLS,PSSTC,PWPINC1,PWPINC2,PWPINC3, &
@@ -734,10 +774,10 @@ CALL OI_CACSTS(ISIZE,ZT2INC,ZH2INC,ZWGINC,PWS_O,                       &
 
 !  Store increments
 
-ZWSINC(:) = 0.0
-ZWPINC(:) = 0.0
-ZTLINC(:) = 0.0
-ZSNINC(:) = 0.0
+ZWSINC(:) = 0.0_JPRB
+ZWPINC(:) = 0.0_JPRB
+ZTLINC(:) = 0.0_JPRB
+ZSNINC(:) = 0.0_JPRB
 
 WHERE (PWS(:,1)/=XUNDEF)
   ZWSINC(:) = ZWS(:) - PWS(:,1)*(RD1*XRHOLW)    
@@ -750,7 +790,7 @@ IF (LDINLINE) THEN
 ! Avoid division by zero in next WHERE statement; 
 ! this may occur in the extension zone
   WHERE (LD_MASKEXT (1:ISIZE))
-    PD2(:,1) = 1.
+    PD2(:,1) = 1.0
   END WHERE
 ENDIF
 
@@ -768,8 +808,8 @@ END WHERE
 OINTERP_LST(:) = .FALSE.
 OINTERP_SST(:) = .FALSE.
 
-ZTSINC(:) = 0.0
-ZTPINC(:) = 0.0
+ZTSINC(:) = 0.0_JPRB
+ZTPINC(:) = 0.0_JPRB
 
 ! a) Temperature analysis of NATURE points
 
@@ -783,7 +823,7 @@ END WHERE
 ! b) Temperature analysis of SEA and LAKE points
 
 DO J = 1, ISIZE
-  IF (PITM(J) < 0.5) THEN
+  IF (PITM(J) < 0.5_JPRB) THEN
     IF (PSST(J)/=XUNDEF) THEN
       ZTSINC(J) = PTS_O(J) - PSST(J)
       PSST(J) = PTS_O(J)   ! canari
@@ -806,7 +846,7 @@ ENDDO
 ! c) Temperature analysis of TOWN points
 
 WHERE (PTRD3(:)/=XUNDEF)
-  PTRD3(:) = PTRD3(:) + ZT2INC(:)/(2.0*XPI)
+  PTRD3(:) = PTRD3(:) + ZT2INC(:)*Z1S2PI
 END WHERE
 
 ! Search for the nearest grid point values for lake and sea points
@@ -865,18 +905,7 @@ IF (LDINLINE) THEN
      
     ZSST1(:) = PSST1(:)
     CALL OI_HOR_EXTRAPOL_SURF(ISIZE1,PLAT1,PLON1,ZSST1,PLAT1,PLON1,PSST1,OINTERP_SST1,ZALT1)
-  
-    IF (NPRINTLEV > 1) THEN
-      DO J = 1, ISIZE1
-        IF (OINTERP_LST1(J)) THEN
-          PRINT *,'Lake surface temperature set to ',PLST1(J),'from nearest neighbour at J=',J
-        ENDIF
-        IF (OINTERP_SST1(J)) THEN
-          PRINT *,'Sea surface temperature set to ',PSST1(J),'from nearest neighbour at J=',J
-        ENDIF
-      ENDDO
-    ENDIF
- 
+   
     ! copy back
     J = 1
     DO J1 = 1, ISIZE
@@ -900,20 +929,20 @@ ELSE
   ZSST(:) = PSST(:)
   CALL OI_HOR_EXTRAPOL_SURF(ISIZE,PLAT,PLON,ZSST,PLAT,PLON,PSST,OINTERP_SST,ZALT)
 
-  ! PRINT values produced by OI_HO_EXTRAPOL_SURF
+ENDIF
 
-  IF (NPRINTLEV >1) THEN
-    DO J = 1, ISIZE
-      IF (OINTERP_LST(J)) THEN
-        PRINT *,'Lake surface temperature set to ',PLST(J),'from nearest neighbour at J=',J
-      ENDIF
-      IF (OINTERP_SST(J)) THEN
-        PRINT *,'Sea surface temperature set to ',PSST(J),'from nearest neighbour at J=',J
-      ENDIF
-    ENDDO
-  ENDIF
+! PRINT values produced by OI_HO_EXTRAPOL_SURF
 
-ENDIF 
+IF (NPRINTLEV>0) THEN
+  DO J = 1, ISIZE
+    IF (OINTERP_LST(J)) THEN
+      PRINT *,'Lake surface temperature set to ',PLST(J),'from nearest neighbour at J=',J
+    ENDIF
+    IF (OINTERP_SST(J)) THEN
+      PRINT *,'Sea surface temperature set to ',PSST(J),'from nearest neighbour at J=',J
+    ENDIF
+  ENDDO
+ENDIF
 
 ! PRINT statistics of the soil analysis
 
@@ -940,8 +969,8 @@ IF (.NOT. LDINLINE) THEN
 #endif
 ENDIF
 
-CALL FLAG_UPDATE(.FALSE.,.FALSE.,.TRUE.,.FALSE.)
-CALL INIT_IO_SURF_n(YPROGRAM,'FULL  ','SURF  ','WRITE')
+ CALL FLAG_UPDATE(.FALSE.,.FALSE.,.TRUE.,.FALSE.)
+ CALL INIT_IO_SURF_n(YPROGRAM,'FULL  ','SURF  ','WRITE')
 
 IF (LDINLINE) THEN
 #ifdef ARO
@@ -971,7 +1000,7 @@ IF (LDINLINE) THEN
 
 ENDIF
 
-CALL WRITE
+ CALL WRITE
 
 IF (LDINLINE) THEN
 #ifdef ARO
@@ -981,6 +1010,16 @@ ENDIF
 
 CALL END_IO_SURF_n(YPROGRAM)
 CALL IO_BUFF_CLEAN_n
+
+DEALLOCATE(NWORK)
+DEALLOCATE(XWORK)
+DEALLOCATE(NWORK2)
+DEALLOCATE(XWORK2)
+DEALLOCATE(XWORK3)
+DEALLOCATE(NWORK_FULL)
+DEALLOCATE(XWORK_FULL)
+DEALLOCATE(NWORK2_FULL)
+DEALLOCATE(XWORK2_FULL)
 
 IF (.NOT. LDINLINE) THEN
   PRINT *,'after write in PREP file'
@@ -1042,14 +1081,14 @@ CALL WRITE_SURF(YPROGRAM,YVAR,PLST,IRESP,HCOMMENT=YPREFIX)
 IF (NSIZE_TOWN > 0 .AND. LAROME) THEN
   CALL DD ('T_ROAD3', PTRD3)
 
-  YVAR='T_ROAD3'
+  YVAR='TROAD3'
   YPREFIX='X_Y_T_ROAD3 (K)                                   '
   CALL WRITE_SURF(YPROGRAM,YVAR,PTRD3,IRESP,HCOMMENT=YPREFIX)
 ENDIF
 
 CALL DD ('WSNOW_VEG1', PSNS (:,1))
 
-YVAR='WSNOW_VEG1'
+YVAR='WSN_VEG1'
 YPREFIX='X_Y_WSNOW_VEG1 (kg/m2)                            '
 CALL WRITE_SURF(YPROGRAM,YVAR,PSNS,IRESP,HCOMMENT=YPREFIX)
 

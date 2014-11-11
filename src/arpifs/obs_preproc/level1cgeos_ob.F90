@@ -35,13 +35,12 @@ SUBROUTINE LEVEL1CGEOS_OB (KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDB
-USE YOMCOCTP , ONLY :       NSATEM   ,NGTHRB   
-USE YOMTVRAD , ONLY : MSENSOR_METEOSAT   ,MSENSOR_GOESIMG, MSENSOR_MSG, &
-     &                MSENSOR_MTSATIMG, MSENSOR_VISSR
+USE YOMCOCTP , ONLY : NSATEM, NGTHRB   
+USE YOMSATS  , ONLY : MSENSOR_METEOSAT, MSENSOR_GOESIMG, MSENSOR_MSG, &
+ & MSENSOR_MTSATIMG, MSENSOR_VISSR
 USE YOMLUN   , ONLY : NULOUT   
 
 !     ------------------------------------------------------------------
@@ -63,10 +62,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cmoctmap.intfb.h"
@@ -151,4 +148,7 @@ CALL PUTDB('LEVEL1CGEOS',1,IRET,INFO,0,ZINFO,0)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LEVEL1CGEOS_OB',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE LEVEL1CGEOS_OB

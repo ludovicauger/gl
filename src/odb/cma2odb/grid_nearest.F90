@@ -33,11 +33,11 @@ SUBROUTINE GRID_NEAREST( LDtransform)
   USE PARKIND1  ,ONLY  : JPIM     ,JPRB
   USE YOMDB
   USE YOMOBS
-  USE YOMMP    , ONLY  : MYPROC, NFRSTLAT,NLSTLAT,NPTRFRSTLAT,&
-       &  NSTA,NONL,NGPSET2PE
+  USE YOMMP0   , ONLY  : MYPROC
+  USE YOMMP    , ONLY  : NFRSTLAT,NLSTLAT,NPTRFRSTLAT,&
+       & NSTA, NONL, NGPSET2PE, N_REGIONS_NS, N_REGIONS
   USE YOMGEM   , ONLY  : NLOENG, NGPTOT
-  USE YOMCT0   , ONLY  : NPROC, &
-       & N_REGIONS_NS, N_REGIONS
+  USE YOMCT0   , ONLY  : NPROC
   USE YOMLEG   , ONLY  : YRCSGLEG
   USE YOMCST   , ONLY  : RPI, RA
   USE YOMNUMC   , ONLY  : RDEGREE, RADIANS
@@ -51,10 +51,8 @@ SUBROUTINE GRID_NEAREST( LDtransform)
   
   LOGICAL,INTENT(IN)              :: LDtransform
   
-  INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-  END INTERFACE
   
   REAL(KIND=JPRB),    PARAMETER   :: ZMAX_DIST = 9999999.0_JPRB
   
@@ -83,11 +81,10 @@ SUBROUTINE GRID_NEAREST( LDtransform)
   LOGICAL                         :: LL_FOUND, LTOP, LBOT
   INTEGER(KIND=JPIM)              :: INFO(0)
   INTEGER(KIND=JPIM)              :: IRET
+  REAL(KIND=JPRB)                 :: ZARG
   
   !**   From radians to degrees & degrees to radians
   REAL(KIND=JPRB) :: RAD2DEG, DEG2RAD
-
-#include "fcobs.h"
 
   DEG2RAD(ZARG) = RADIANS * ZARG
   RAD2DEG(ZARG) = RDEGREE * ZARG
@@ -174,7 +171,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
      DO JOBS = 1,OB_COUNT(MYPROC)
         
         ! Look for the requested observations only (distribtype=1); skip otherwise
-        IF (ROBHDR(JOBS, MDB_DISTRIBTYPE_AT_HDR) /= 1 ) CYCLE
+!*AF        IF (ROBHDR(JOBS, MDB_DISTRIBTYPE_AT_HDR) /= 1 ) CYCLE
         
         !*AFwrite(0,*) ' N_REGIONS_NS',N_REGIONS_NS
         
@@ -273,5 +270,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
   !end do
   
   IF (LHOOK) CALL DR_HOOK('GRID_NEAREST',1,ZHOOK_HANDLE)
-  
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE GRID_NEAREST

@@ -67,14 +67,12 @@ REAL(KIND=JPRB) :: str_real8
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
-REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 REAL(KIND=JPRB), allocatable :: scatt(:,:)
 REAL(KIND=JPRB), allocatable :: scatt_body(:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
-INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 INTEGER(KIND=JPIM) :: nrows_scatt, ncols_scatt
 INTEGER(KIND=JPIM) :: nrows_scatt_body, ncols_scatt_body
@@ -179,7 +177,7 @@ INTEGER(KIND=JPIM), dimension( 3)                 :: B_list=(/011011,011012,0211
 
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
 
-INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length, errstat_offset
+INTEGER(KIND=JPIM)                                :: body_offset, length, errstat_offset
 INTEGER(KIND=JPIM)                                :: sat_offset, scatt_offset, scatt_body_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
@@ -201,7 +199,7 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 
 REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
 
-LOGICAL                                           :: Lwrong_report
+LOGICAL                                           :: Lwrong_report, Lunknown_reportype
 
 !--------------------------------------------------------------------------------------
 
@@ -213,6 +211,18 @@ jobs=0
 ibufr=0
 
 Lwrong_report = .false.   ! We assume all reports are correct
+Lunknown_reportype=.false.
+
+
+ibufrtype = nvind
+isubtype = nvind
+iobstype = nvind
+icodetype = nvind
+isensor = nvind
+isatinst = nvind
+isatid = nvind
+
+
 
 ierr=0
 ksec1(7)=0
@@ -395,12 +405,8 @@ rc = ODB_getsize(h, '@scatt_body', nrows_scatt_body, ncols_scatt_body,poolno=poo
 !   write(0,*) 'No. of columns in "scatt_body"-table: ',ncols_scatt_body
 !   write(0,*) 'No. of rows    in "scatt_body"-table: ',nrows_scatt_body
 
-rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
-!   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
 
 body_offset=nrows_body
-bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 sat_offset=nrows_sat
 scatt_offset=nrows_scatt
@@ -452,10 +458,6 @@ scatt=0
 nrows_scatt_body=number_of_variables*number_of_levels*number_of_subsets
 if(.not. allocated(scatt_body))  allocate(scatt_body(nrows_scatt_body, 0:ncols_scatt_body))
 scatt_body=0
-
-nrows_bufr=iword
-if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
-bufr=0
 
 !   Allocate memory for identifiers
 
@@ -608,15 +610,16 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   if(i_004001 /= 0 .and. i_004002 /= 0 .and. i_004003 /= 0) then
     idate=my_nint(vals(i_004001))*10000+my_nint(vals(i_004002))*100+my_nint(vals(i_004003))
   else
-    print*,'Date not complete.'
-    call bexit(2)
+    print*,'Date not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
   if(i_004004 /= 0 .and. i_004005 /= 0 .and. i_004006 /= 0) then
     itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
   else
-    print*,'Time not complete'
-    call bexit(2)
+    print*,'Time not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
 
@@ -627,8 +630,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   elseif(i_005002 /= 0 ) then
     br=i_005002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
   ival=0
   irval=0
@@ -643,8 +647,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   elseif(i_006002 /= 0 ) then
     br=i_006002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
   ival=0
@@ -667,8 +672,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
     hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
   else
-    print*,'Latitude/Longitude not found'
-    call bexit(2)
+    print*,'Latitude/Longitude not found subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
   hdr(iobs,i_stalt) = -nvind            ! station height
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
@@ -744,6 +749,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         body(jobs,j_obsvalue)=vals(i_011011)
 
         scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
+        scatt_body(jobs,idx_scatt_body%m_azimuth)     =-nvind
+        scatt_body(jobs,idx_scatt_body%m_incidence)   = -nvind 
 
       case( 011012 )
 
@@ -771,6 +778,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         body(jobs,j_obsvalue)=vals(i_011012)
 
         scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
+        scatt_body(jobs,idx_scatt_body%m_azimuth)     =-nvind
+        scatt_body(jobs,idx_scatt_body%m_incidence)   = -nvind 
 
 
 
@@ -802,6 +811,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         body(jobs,j_obsvalue)=-nvind
 
         scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
+        scatt_body(jobs,idx_scatt_body%m_azimuth)     =-nvind
+        scatt_body(jobs,idx_scatt_body%m_incidence)   = -nvind 
 
 !          v component
 !          ----------
@@ -827,6 +838,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         body(jobs,j_obsvalue)=-nvind
 
         scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
+        scatt_body(jobs,idx_scatt_body%m_azimuth)     =-nvind
+        scatt_body(jobs,idx_scatt_body%m_incidence)   = -nvind 
 
       case default
 
@@ -843,14 +856,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
   if(i == 1) then
     body_offset=body_offset
-    bufr_offset=bufr_offset
     sat_offset=sat_offset
     errstat_offset=errstat_offset
 
     length=number_of_variables*number_of_levels
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
@@ -870,9 +879,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
 
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
-
     hdr(iobs,i_sat  )=sat_offset
     hdr(iobs,i_sat+1)=1
 
@@ -884,6 +890,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
   sat(iobs,k_satid           ) = ibst
   sat(iobs,k_satinst         ) = isatinst
+  sat(iobs, k_zenith         ) = -nvind
+  sat(iobs, k_azimuth        ) = -nvind
+  sat(iobs, k_solar_zenith   ) = -nvind
+  sat(iobs, k_solar_azimuth  ) = -nvind
 
   if(i == 1 ) then
     scatt_offset=scatt_offset 
@@ -911,6 +921,33 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
      hdr(iobs,i_codetype) = icodetype
      hdr(iobs,i_reportype) = ireportype
      hdr(iobs,i_groupid) = igroupid
+     if (ireportype == -nvind) then
+
+     if (.not. Lunknown_reportype) then
+       open(unit=88, form='formatted', file='unknown_reportype',status='unknown', position='append')
+     endif
+     write(88,*) '***********************************************************'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         ERROR! Your reportype is unknown!               *'
+     write(88,*) '*         Bufrtype  = ', ibufrtype
+     write(88,*) '*         Subtype   = ', isubtype
+     write(88,*) '*         Obstype   = ', iobstype
+     write(88,*) '*         Codetype  = ', icodetype
+     write(88,*) '*         Sensor    = ', isensor
+     write(88,*) '*         Satellite instrument = ', isatinst
+     write(88,*) '*         Satellite identifier = ', isatid
+     write(88,*) '*         YOUR DATA CANNOT BE USED IN IFS                 *'
+     write(88,*) '*         To fix your problem:                            *'
+     write(88,*) '*          - Remove this data from your bufr file         *'
+     write(88,*) '*          - Add a new reportype in the ODB governance    *'
+     write(88,*) '*            database                                     *'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         PLEASE CONTACT THE ODB GOVERNANCE GROUP         *'
+     write(88,*) '*                                                         *'
+     write(88,*) '***********************************************************'
+     Lunknown_reportype=.TRUE.
+   endif
+
 !*AF END 
 
 !     SCATT table
@@ -942,15 +979,6 @@ ENDDO   ! 1 to number of subsets
 
 
 
-!   Fill in bufr message
-!   --------------------
-do iii=1,iword
-  ibufr=ibufr+1
-  bufr(ibufr,1)=kbuff(iii)
-ENDDO
-
-
-
 !   Write data into ODB
 !   -------------------
 
@@ -979,7 +1007,6 @@ if (Lwrong_report) then
   deallocate(sat)
   deallocate(scatt)
   deallocate(scatt_body)
-  deallocate(bufr)
 else
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
@@ -1019,13 +1046,14 @@ else
   rc = ODB_put(h, '@scatt_body', scatt_body, nrows_scatt_body, poolno=pool_number)
   deallocate(scatt_body)
 
-  rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
-  deallocate(bufr)
 
 endif
 
 if(allocated(csgn)) deallocate(csgn)
 if(allocated(values1)) deallocate(values1)
+
+
+if (Lunknown_reportype) close(88)
 
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_ISCAT',1,ZHOOK_HANDLE)

@@ -56,7 +56,8 @@ USE MODD_FLAKE_n,  ONLY : XCOVER          , TTIME         , XTSTEP        , &
                             XH_SNOW       , XH_ICE        , XH_ML         , &
                             XH_B1         , XTS           , LSEDIMENTS    , &
                             CSNOW_FLK     , CFLK_FLUX     , CFLK_ALB      , &
-                            LSBL  
+                            LSBL          , XICHCE        , LPRECIP       , &
+                            LPWEBB
 
 
 
@@ -105,19 +106,17 @@ USE MODI_ABOR1_SFX
 !
 USE MODI_GET_TYPE_DIM_n
 !
-USE MODI_WRITE_COVER_TEX_WATER
-!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=3),                 INTENT(IN)  :: HINIT     ! choice of fields to initialize
+ CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=3),                 INTENT(IN)  :: HINIT     ! choice of fields to initialize
 INTEGER,                          INTENT(IN)  :: KI        ! number of points
 INTEGER,                          INTENT(IN)  :: KSV       ! number of scalars
 INTEGER,                          INTENT(IN)  :: KSW       ! number of short-wave spectral bands
-CHARACTER(LEN=6), DIMENSION(KSV), INTENT(IN)  :: HSV       ! name of all scalar variables
+ CHARACTER(LEN=6), DIMENSION(KI), INTENT(IN)  :: HSV       ! name of all scalar variables
 REAL,             DIMENSION(KI),  INTENT(IN)  :: PCO2      ! CO2 concentration (kg/m3)
 REAL,             DIMENSION(KI),  INTENT(IN)  :: PRHOA     ! air density
 REAL,             DIMENSION(KI),  INTENT(IN)  :: PZENITH   ! solar zenithal angle
@@ -133,9 +132,9 @@ INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                           !  midnight (UTC, s)
 !
-CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
-CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
-CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
+ CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
+ CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
+ CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
 !
 !
 !
@@ -155,7 +154,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !         Initialisation for IO
 !
 IF (LHOOK) CALL DR_HOOK('INIT_FLAKE_N',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('INIT_FLAKEN: FATAL ERROR DURING ARGUMENT TRANSFER')
@@ -177,7 +176,8 @@ IF (LNAM_READ) THEN
  !
  !        0.1. Hard defaults
  !      
- CALL DEFAULT_FLAKE(XTSTEP,XOUT_TSTEP,LSEDIMENTS,CSNOW_FLK,CFLK_FLUX,CFLK_ALB)
+ CALL DEFAULT_FLAKE(XTSTEP,XOUT_TSTEP,LSEDIMENTS,CSNOW_FLK,CFLK_FLUX,CFLK_ALB,&
+                    XICHCE,LPRECIP,LPWEBB)
  CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
  CALL DEFAULT_DIAG_FLAKE(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS, &
                          LWATER_PROFILE,LSURF_BUDGETC,LRESET_BUDGETC,XDIAG_TSTEP,  &
@@ -187,13 +187,13 @@ ENDIF
 !
 !        0.2. Defaults from file header
 !    
-CALL READ_DEFAULT_FLAKE_n(HPROGRAM)
+ CALL READ_DEFAULT_FLAKE_n(HPROGRAM)
 
 !
 !*       1.1    Reading of configuration:
 !               -------------------------
 !
-CALL READ_FLAKE_CONF_n(HPROGRAM)
+ CALL READ_FLAKE_CONF_n(HPROGRAM)
 !
 IF (LWATER_PROFILE) THEN
    CALL GET_TYPE_DIM_n('WATER ',ILU)
@@ -236,17 +236,15 @@ END SELECT
 !
 !         Initialisation for IO
 !
-CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ') ! change input file name to pgd name
-CALL INIT_IO_SURF_n(HPROGRAM,'WATER ','FLAKE ','READ ')
+ CALL SET_SURFEX_FILEIN(HPROGRAM,'PGD ') ! change input file name to pgd name
+ CALL INIT_IO_SURF_n(HPROGRAM,'WATER ','FLAKE ','READ ')
 !
 !         Reading of the fields
 !
-CALL READ_PGD_FLAKE_n(HPROGRAM)
+ CALL READ_PGD_FLAKE_n(HPROGRAM)
 !
-CALL WRITE_COVER_TEX_WATER
-!
-CALL END_IO_SURF_n(HPROGRAM)
-CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
+ CALL END_IO_SURF_n(HPROGRAM)
+ CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
 !
 !-----------------------------------------------------------------------------------------------------
 ! END READ PGD FILE
@@ -264,9 +262,9 @@ END IF
 !*       2.     Prognostic and cover fields:
 !               ---------------------------
 !
-CALL INIT_IO_SURF_n(HPROGRAM,'WATER ','FLAKE ','READ ')
+ CALL INIT_IO_SURF_n(HPROGRAM,'WATER ','FLAKE ','READ ')
 !
-CALL READ_FLAKE_n(HPROGRAM)
+ CALL READ_FLAKE_n(HPROGRAM)
 !
 ILU = SIZE(XCOVER,1)
 !
@@ -299,7 +297,7 @@ XDIR_ALB = 0.0
 XSCA_ALB = 0.0
 XEMIS    = 0.0
 !
-CALL UPDATE_RAD_SEAWAT(CFLK_ALB,XTS,PZENITH,XTT,XEMIS,XDIR_ALB   ,&
+ CALL UPDATE_RAD_SEAWAT(CFLK_ALB,XTS,PZENITH,XTT,XEMIS,XDIR_ALB   ,&
                       XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD   )
 !
 !-------------------------------------------------------------------------------
@@ -307,7 +305,7 @@ CALL UPDATE_RAD_SEAWAT(CFLK_ALB,XTS,PZENITH,XTT,XEMIS,XDIR_ALB   ,&
 !*       6.     SBL air fields:
 !               --------------
 !
-CALL READ_FLAKE_SBL_n(HPROGRAM)
+ CALL READ_FLAKE_SBL_n(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
 !
@@ -315,7 +313,7 @@ CALL READ_FLAKE_SBL_n(HPROGRAM)
 !               ----------------
 !
 !
-CALL INIT_CHEMICAL_n(ILUOUT, KSV, HSV, NBEQ, CSV, NAEREQ,            &
+ CALL INIT_CHEMICAL_n(ILUOUT, KSV, HSV, NBEQ, CSV, NAEREQ,            &
                      NSV_CHSBEG, NSV_CHSEND, NSV_AERBEG, NSV_AEREND, &
                      CCH_NAMES, CAER_NAMES, NDSTEQ, NSV_DSTBEG,      &
                      NSV_DSTEND, NSLTEQ, NSV_SLTBEG, NSV_SLTEND,     &
@@ -334,14 +332,14 @@ END IF
 !*       7.     diagnostics initialization
 !               --------------------------
 !
-CALL DIAG_FLAKE_INIT_n(ILU,KSW)
+ CALL DIAG_FLAKE_INIT_n(ILU,KSW)
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
 !         End of IO
 !
-CALL END_IO_SURF_n(HPROGRAM)
+ CALL END_IO_SURF_n(HPROGRAM)
 IF (LHOOK) CALL DR_HOOK('INIT_FLAKE_N',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE INIT_FLAKE_n

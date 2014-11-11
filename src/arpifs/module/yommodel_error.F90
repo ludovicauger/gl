@@ -1,4 +1,4 @@
-MODULE YOMMODEL_ERROR
+MODULE YOMMODERR
 
 !     Purpose.
 !     --------
@@ -76,4 +76,4 @@ REAL(KIND=JPRB) :: ALPHAQ_V         ! Coef. vorticity   model error term
 REAL(KIND=JPRB) :: ALPHAQ_Q         ! Coef. humidity    model error term
 REAL(KIND=JPRB) :: ALPHAQ_O         ! Coef. ozone       model error term
 
-END MODULE YOMMODEL_ERROR
+END MODULE YOMMODERR

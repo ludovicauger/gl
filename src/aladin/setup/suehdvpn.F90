@@ -60,13 +60,16 @@ SUBROUTINE SUEHDVPN(PREXPDH,PSLEVDH1,PSLEVDH2,KNSHD,KNMSHD)
 
 !     Modifications.
 !     --------------
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modufied modules
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX
-USE YOMGEM   , ONLY : YRVAB
+USE YOMDIM   , ONLY : NSMAX    ,NMSMAX
+USE YOMDIMV  , ONLY : NFLEVG 
+USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDYN   , ONLY : NSREFDH
 USE YOMSTA   , ONLY : STPRE

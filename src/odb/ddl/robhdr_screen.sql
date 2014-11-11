@@ -14,7 +14,7 @@ CREATE VIEW robhdr_screen AS
          sat.offset,                   // r/o for Aeolus processing
          timeslot,                        // r/o for Aeolus processing
          body.len,                     // r/o
-         abnob, mapomm,                // r/o
+         abnob, mapomm, maptovscv,      // r/o
          obstype,                      // r/o
          date, time,                   // r/o
          sensor,                       // r/o
@@ -34,7 +34,7 @@ CREATE VIEW robhdr_screen AS
          albedo        UPDATED,            
          windspeed10m  UPDATED,        
          u10m          UPDATED,        
-         v10m          UPDATED,        
+         v10m          UPDATED,   
          snow_depth    UPDATED,            
   FROM   index, hdr, sat, modsurf
   WHERE	 kset = $kset

@@ -29,19 +29,18 @@ SUBROUTINE WRITEOBA
 !      D.Dent          00-09-01 : MPE to MPL conversion
 !      S. Saarinen     02/02/2001 : CCMA can now be created if LSCREEN
 !      R. El Khatib    21/01/11 : LLFULL arg to shuffle
+!      LF Meunier      14/08/12 : Change in shuffle_odb interface
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCMDDR
-USE YOMCT0   , ONLY : NPROC    ,LSCREEN
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMDB
+USE YOMCT0   , ONLY : NPROC, LSCREEN, LECMWF
 USE YOMANA   , ONLY : NANDAT, NANTIM
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMVAR   , ONLY : LMONITOR_OBSTATFC
+USE YOMVAR   , ONLY : LMONITOR_OBSTATFC, LENDA, NUPTRA, MUPTRA
+USE YOMDB
+USE YOMCMDDR
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: J
@@ -58,16 +57,15 @@ INTEGER(KIND=JPIM) :: inproca, inprocb, iWTMETHOD, inpes_ccma
 logical :: LLWTINDEP, LLWTREMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
 #include "closedb.h"
 #include "swapoutdb.h"
 #include "revmatchupdb.h"
+#include "store_enda.h"
 #include "shuffle_odb.h"
 #include "storedb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 
@@ -169,7 +167,7 @@ if (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) then
      & itslots, &
      & inproca, inprocb, &
      & iWTMETHOD, LLWTINDEP, LLWTREMAP, .TRUE., &
-     & LLFULL) !*AF last argument is true because run from IFS
+     & force_all=LLFULL) !*AF last argument is true because run from IFS
 
   endif
 elseif (LECMWF .and. CL_dbname == 'ECMA') then ! must be in the last trajectory
@@ -187,6 +185,11 @@ elseif (LECMWF .and. CL_dbname == 'ECMA') then ! must be in the last trajectory
 
 endif! if (LSCREEN) then ...
 
+IF (LENDA .AND. NUPTRA == MUPTRA) THEN
+  ! Keep all the columns we need to keep (to be archived) in every enda table
+  CALL STORE_ENDA()
+ENDIF
+
 !-- Always SAVE DB (unless database opened as READONLY ;-) by S.Saarinen 12/03/2003
 CLNAME='*'
 
@@ -199,5 +202,7 @@ CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRITEOBA',1,ZHOOK_HANDLE)
-END SUBROUTINE WRITEOBA
 
+#include "openmp_obs_undef.h"
+
+END SUBROUTINE WRITEOBA

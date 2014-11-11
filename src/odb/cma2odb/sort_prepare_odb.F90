@@ -14,7 +14,6 @@ USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_SEQNO,&
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMSTDIN , ONLY : TIME_INIT_YYYYMMDD,TIME_INIT_HHMMSS
 USE YOMWT    , ONLY : NWTMETHOD
-USE yomcoctp, only : NSATEM, NSCATT
 USE YOMNUMC, ONLY  : RDEGREE, RADIANS
 IMPLICIT NONE
 
@@ -23,9 +22,7 @@ logical,   intent(in) :: LDtransform
 
 ! === END OF INTERFACE BLOCK ===
 
-INTERFACE
 #include "ref_time.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: weight
 INTEGER(KIND=JPIM) :: j, number_of_obs, nbodies1, nbodies2
@@ -158,5 +155,7 @@ write(log_io,*)'End   SORT_PREPARE_ODB(DBG_PRINT)'
 IF (LHOOK) CALL DR_HOOK('DBG_PRINT',1,ZHOOK_HANDLE)
 end subroutine dbg_print
 #endif
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE sort_prepare_odb

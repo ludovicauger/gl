@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SUNCMAX(KNMAX,PSTRET,PSEUIL,KNCMAX)
 ! ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -10,3 +11,4 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSEUIL
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KNCMAX 
 ! ------------------------------------------------------------------
 END SUBROUTINE SUNCMAX
+END INTERFACE

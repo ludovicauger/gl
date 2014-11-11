@@ -45,6 +45,7 @@ SUBROUTINE EGATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 !                  Fisher's modified B-matrix F90 structures)
 !      C. Fischer: 07-01-24 Some further corrections for rectangular domains
 !      T. Montmerle: May 2011      oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,12 +53,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX
 USE YOMCT0   , ONLY : NPRTRW
-USE YOMMP    , ONLY : NPRCIDS  ,MYSETV  ,MYSETW
+USE YOMMP0   , ONLY : NPRCIDS  ,MYSETV  ,MYSETW
 USE YOMTAG   , ONLY : MTAGEIGMD
 USE YOMJG    , ONLY : JB_STRUCT ! VCORS, SPJB_VARS_INFO, N_SPJB_VARS
-USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
-USE YEMMP    , ONLY : NUEMP    ,MYENS    ,NUEMPP   ,NEALLNS  ,NEPTRNS
-USE MPL_MODULE  ,ONLY : MPL_RECV, MPL_SEND
+USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
+USE YEMMP    , ONLY : NUEMP    ,MYENS    ,NUEMPP   ,NEALLNS  ,NEPTRNS  
+USE MPL_MODULE
 
 !     ----------------------------------------------------------------------
 
@@ -137,7 +138,7 @@ DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
       JB_STRUCT%VCORS(JFIELD)%EVECS(:,:,IM) = PFGEDVNQ(:,:,JNLOC)
     ENDDO
   ELSEIF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE/=NGRBLNSP) THEN
-    CALl ABOR1 ('UNRECOGNIZED GRIBCODE')
+    CALL ABOR1 ('UNRECOGNIZED GRIBCODE')
   ENDIF
 ENDDO
 

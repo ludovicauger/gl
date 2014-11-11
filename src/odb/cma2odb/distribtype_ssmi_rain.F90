@@ -10,11 +10,9 @@ USE YOMDB
 use odb_module
 
 implicit none
-INTERFACE
 #include "getdb.h"
 #include "abortdb.h"
 #include "putdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: klog_io, khandle
 INTEGER(KIND=JPIM), intent(in) :: kpools, kmypools(kpools)
@@ -58,5 +56,7 @@ POOL_LOOP: do jpool=1,kpools
 enddo POOL_LOOP
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBTYPE_SSMI_RAIN',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE distribtype_ssmi_rain

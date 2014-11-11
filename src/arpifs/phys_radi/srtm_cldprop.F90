@@ -9,20 +9,20 @@ SUBROUTINE SRTM_CLDPROP &
 !  ICEFLAG=3
 !  (HU & STAMNES, Q. FU) ARE IMPLEMENTED.
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE PARSRTM ,  ONLY : JPBAND, JPB1, JPB2
-USE YOESRTOP,  ONLY : EXTLIQ1, SSALIQ1, ASYLIQ1 &
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE PARSRTM  , ONLY : JPBAND, JPB1, JPB2
+USE YOESRTOP , ONLY : EXTLIQ1, SSALIQ1, ASYLIQ1 &
  & , EXTICE3, SSAICE3, ASYICE3, FDLICE3 &
  & , FDELTA , EXTCOICE, SSACOICE, GICE, FORWICE &
  & , EXTCOLIQ, SSACOLIQ, GLIQ, FORWLIQ  
-
-!     ------------------------------------------------------------------
-
-USE YOMDIM , ONLY : NFLEVG
+USE YOMDIMV , ONLY : NFLEVG
 
 IMPLICIT NONE
+
+
+!     ------------------------------------------------------------------
 
 !-- real arguments
 
@@ -109,7 +109,7 @@ IB1     = JPB1
 IB2     = JPB2
 
 IF (I_NDBUG <= 2) THEN
-  print *,'cldprop before loop K_INFLAG, K_ICEFLAG, K_LIQFLAG:',K_INFLAG,K_ICEFLAG,K_LIQFLAG,IB1,IB2
+  WRITE (NULOUT,*) 'cldprop before loop K_INFLAG, K_ICEFLAG, K_LIQFLAG:',K_INFLAG,K_ICEFLAG,K_LIQFLAG,IB1,IB2
 ENDIF
 
 DO I_LAY = 1, I_NLAYERS
@@ -209,7 +209,7 @@ DO I_LAY = 1, I_NLAYERS
 
         ENDDO
       ENDIF
-      print *,'end of ice computations for I_LAY=',I_LAY
+      WRITE (NULOUT,*) 'end of ice computations for I_LAY=',I_LAY
                   
 !  Calculation of absorption coefficients due to water clouds.
       Z_FLIQ = 1. - Z_FICE
@@ -263,7 +263,7 @@ DO I_LAY = 1, I_NLAYERS
       ENDIF
 
       IF (I_NDBUG <= 1) THEN
-        print *,'end of liquid water computations for I_LAY=',I_LAY
+        WRITE (NULOUT,*) 'end of liquid water computations for I_LAY=',I_LAY
       ENDIF
 
 !       DO IB = 16, NCBANDS
@@ -325,7 +325,7 @@ DO I_LAY = 1, I_NLAYERS
 ENDDO
 
 IF (I_NDBUG <= 1) THEN
-  print *,'about to leave SRTM_CLDPROP'
+  WRITE (NULOUT,*) 'about to leave SRTM_CLDPROP'
 ENDIF
 
 !-----------------------------------------------------------------------

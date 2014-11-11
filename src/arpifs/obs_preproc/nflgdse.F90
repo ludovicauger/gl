@@ -57,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 
@@ -122,4 +122,7 @@ ROBODY(KBODY,MDBFLG) = ICMFLG
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('NFLGDSE',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
 END SUBROUTINE NFLGDSE

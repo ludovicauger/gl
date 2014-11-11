@@ -2,7 +2,7 @@ MODULE DOMAIN_MOD
 
 ! Version 2008.0710 by JD GRIL
 
-#include "mykind.h"
+!RJ #include "mykind.h"
 
 ! Usage : subdo [(namelist|File) [namelist]]
 

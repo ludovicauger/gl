@@ -11,7 +11,7 @@
 
 !        Explicit arguments :
 !        --------------------
-!        MSENSOR - sensor ID (as defined in ifs/module/yomtvrad.F90) (IN)
+!        MSENSOR - sensor ID (as defined in ifs/module/yomsats.F90) (IN)
 !        LON     - longitude (IN)
 !        LAT     - latitude (IN)
 !        CHAN    - channel number (IN)
@@ -48,7 +48,7 @@
 !     Modifications.
 !     --------------
 !       Original : 08-02-10
-!
+!     E. Di Tomaso  29-Nov-2011 : revised QC of atlas updating
 !     ------------------------------------------------------------------
 
 
@@ -127,7 +127,7 @@ SUBROUTINE EMISKF_UPDATE_ATLAS (MSENSOR, LON, LAT, CHAN, EMIS, FOV, BGEMIS, NEWE
 
   OB = EMIS - BGEMIS
   IF (KF%NOBS(IX,IY) > 30) THEN
-    IF (ABS(OB) > KF%R(1,1) * 3.0_JPRB) THEN
+    IF (ABS(OB) > KF%R(1,1) * 10.0_JPRB) THEN
       QC = EMISKF_QC_OUTLIER
       GOTO 9999
     ENDIF
