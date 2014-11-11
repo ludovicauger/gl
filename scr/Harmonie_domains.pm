@@ -332,6 +332,16 @@ sub Harmonie_domains{
       'LAT0'   => '45.0',
       'GSIZE'  => '11000.',
    },
+   'GLAMEPSV2'=>{
+      'TSTEP'  => '300',                               # Time step
+      'NLON'   => '864',                               # Number of points (x)
+      'NLAT'   => '720',                               # Number of points (y)
+      'LONC'   => '-3.514364',                              # Longitude of domain centre (degrees)
+      'LATC'   => '55.229520',                              # Latitude of domain center (degrees)
+      'LON0'   => '28.0',                              # Reference longitude of the projection (degrees)
+      'LAT0'   => '42.8',                              # Reference latitude of the projection (degrees)
+      'GSIZE'  => '8900.',                            # Grid size in meters (x,y)
+   },
    'NORWAY'=>{
       'TSTEP'  => '300',
       'NLON'   => '270',
