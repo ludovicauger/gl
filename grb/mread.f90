@@ -48,6 +48,7 @@ SUBROUTINE mread(nlon,nlat,inkey,fld)
    fld(:,:) = mem%fld(:,:,inkey%pos)
  ENDIF
 
+
  IF (printlev > 0 ) THEN
    txt = 'Fetch '
    IF ( inkey%name /= '#' ) txt = txt(1:6) // inkey%name // '>'

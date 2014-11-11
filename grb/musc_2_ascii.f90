@@ -43,7 +43,7 @@ SUBROUTINE musc_2_ascii(nreadkey,      &
     IF ( outgeo%nlon == 1 .AND. outgeo%nlat == 1 ) THEN
        ctmp = TRIM(outfile)
     ELSE
-       WRITE(cnum,'(I3.3)')j
+       WRITE(cnum,'(I3.3)')i
        ctmp = TRIM(outfile)//'_'//cnum
     ENDIF
 

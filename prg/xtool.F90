@@ -37,9 +37,7 @@ PROGRAM xtool
  INTEGER(KIND=jpim) ::         &
             numarg,i,j,id,     &
             nreadkey,npppkey,  &
-            iret,llinc,        &
-            sll(mid),          &
-            ell(mid),          &
+            iret,              &
             sdtg(mid),         &
             edtg(mid),         &
             cdtg(mid),         &
@@ -98,10 +96,6 @@ PROGRAM xtool
  CALL init_naminterp
 
  print_first = .TRUE.
-  ll   = 0
- sll   = -1
- ell   = -1
- llinc = 1
  sdtg  = -1 
  edtg  = -1 
  fcint = 06
@@ -168,47 +162,6 @@ PROGRAM xtool
     CASE('-h','--help','-help')
       CALL xtool_help
       STOP
-
-    CASE('-sll')
-       i = i+1
-       CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')sll(1)
-       sll(2) = sll(1)
-    CASE('-sll1')
-       i = i+1
-       CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')sll(1)
-    CASE('-sll2')
-       i = i+1
-       CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')sll(2)
-    CASE('-sll3')
-       i = i+1
-       CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')sll(3)
-
-    CASE('-ell')
-       i = i+1
-       CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')ell(1)
-       ell(2) = ell(1)
-    CASE('-ell1')
-       i = i+1
-       CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')ell(1)
-    CASE('-ell2')
-       i = i+1
-       CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')ell(2)
-    CASE('-ell3')
-       i = i+1
-       CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')ell(3)
-
-    CASE('-llinc')
-       i = i+1
-       CALL getarg(i,arg)
-       READ(arg(1:2),'(I2)')llinc
 
     CASE('-sdtg')
        i = i+1
@@ -412,7 +365,6 @@ PROGRAM xtool
 
     IF ( nid == 1) THEN
        WRITE(6,*)'Period ',sdtg(1),edtg(1),ll(1)
-       WRITE(6,*)'Forecasts ',sll(1),ell(1),llinc
        WRITE(6,*)'Forecast interval is ',fcint
        WRITE(6,'(2A)')'Path :',TRIM(path(1))
     ELSE
@@ -441,13 +393,8 @@ PROGRAM xtool
    WRITE(6,*)'!!!!!!!!!!!!!!!!!!!!!!'
  ENDIF
 
- ! Set current dtg and forecast length
+ ! Set current dtg
  cdtg = sdtg
- DO i=1,nid
-   IF ( sll(i) == -1 ) sll(i) = ll(i)
-   IF ( sll(i) >  -1 )  ll(i) = sll(i)
-   IF ( ell(i) == -1 ) ell(i) = sll(i)
- ENDDO
 
  IF ( TRIM(accu_input_file) /= '#' ) THEN
 
@@ -509,7 +456,7 @@ PROGRAM xtool
         
           accfld = nacc * accfld 
 
-       CASE('SQR','PROD','SUM','MIN','MAX')
+       CASE('SQR','PROD','SUM')
         
           accfld = accfld 
 
@@ -562,15 +509,12 @@ PROGRAM xtool
 
        DO i=1,nid
 
-         ll(i) = ll(i) + llinc
-         IF ( ll(i) > ell(i) ) THEN
-          ll(i) = sll(i)
           tdate = cdtg(i)/100
           ttime = MOD(cdtg(i),100)*10000
           CALL adddtg(tdate,ttime,3600*fcint,ndate,ntime)
           cdtg(i) = ndate*100 + ntime/10000
+   
           IF ( cdtg(i) > edtg(i) ) EXIT TIME_LOOP
-         ENDIF
 
        ENDDO
 
@@ -607,29 +551,21 @@ PROGRAM xtool
     !
     ! Store the header information
     !
-    WRITE(6,*)  fhead(id)%nkey , glist%nkey
-    IF ( fhead(id)%nkey /= glist%nkey) THEN 
-      IF (ASSOCIATED(fhead(id)%key)) DEALLOCATE(fhead(id)%key)
-      ALLOCATE(fhead(id)%key(glist%nkey))
-      fhead(id)%nkey = glist%nkey
-    ENDIF
 
+    fhead(id)%nkey = glist%nkey
+    IF (.NOT. ASSOCIATED(fhead(id)%key)) ALLOCATE(fhead(id)%key(fhead(id)%nkey))
+   
     DO j=1,glist%nkey
        fhead(id)%key(j) = glist%key(j)
     ENDDO
 
-    IF (  fhead(id)%geo%nlev /= glist%geo%nlev ) THEN
-      IF (ASSOCIATED(fhead(id)%ahalf)) &
-      DEALLOCATE(fhead(id)%ahalf,fhead(id)%bhalf)
+    fhead(id)%geo = glist%geo
 
-      ALLOCATE(fhead(id)%ahalf(glist%geo%nlev+1), &
-               fhead(id)%bhalf(glist%geo%nlev+1))
+    ALLOCATE(fhead(id)%ahalf(fhead(id)%geo%nlev+1), &
+             fhead(id)%bhalf(fhead(id)%geo%nlev+1))
 
     fhead(id)%ahalf = glist%ahalf
     fhead(id)%bhalf = glist%bhalf
-
-   ENDIF
-   fhead(id)%geo   = glist%geo
 
     IF ( print_first .AND. id == 1 .AND. lsetup_readkey ) THEN
        CALL setup_readkey(nreadkey,npppkey,ldum)
@@ -884,7 +820,7 @@ PROGRAM xtool
        ! Apply selected operation on the fields
        !
 
-       CASE('SUM','AVE','MIN','MAX')
+       CASE('SUM','AVE')
           allfld(:,:,j) = fld(:,:,1)
        CASE('SQR')
           allfld(:,:,j) = fld(:,:,1)*fld(:,:,1)
@@ -1102,19 +1038,6 @@ PROGRAM xtool
 
     SELECT CASE(TRIM(operator))
 
-    CASE('MIN')
-       IF ( nacc == 0 ) THEN
-         accfld  = allfld
-       ELSE
-         accfld  = MIN(accfld,allfld)
-       ENDIF
-    CASE('MAX')
-       IF ( nacc == 0 ) THEN
-         accfld  = allfld
-       ELSE
-         accfld  = MAX(accfld,allfld)
-       ENDIF
-
     CASE('STDV')
 
        IF (.NOT.ALLOCATED(accfld2)) THEN
@@ -1193,15 +1116,12 @@ PROGRAM xtool
 
     DO id=1,nid
 
-      ll(id) = ll(id) + llinc
-      IF ( ll(id) > ell(id) ) THEN
-       ll(id) = sll(id)
        tdate = cdtg(id)/100
        ttime = MOD(cdtg(id),100)*10000
        CALL adddtg(tdate,ttime,3600*fcint,ndate,ntime)
        cdtg(id) = ndate*100 + ntime/10000
+   
        IF ( cdtg(id) > edtg(id) ) EXIT TIME_LOOP
-      ENDIF
 
     ENDDO
     
@@ -1392,7 +1312,7 @@ PROGRAM xtool
  IF (ALLOCATED(allfld2)) DEALLOCATE(allfld2)
 
  DO id=1,nid
-    CALL clear_gribhead(fhead(id))
+    IF (ASSOCIATED(fhead(id)%key)) DEALLOCATE(fhead(id)%key)
  ENDDO
 
  CALL clear_interpol

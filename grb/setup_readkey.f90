@@ -157,13 +157,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
             CALL soft_check_key_name(key,glist%key,glist%nkey)
 
             IF (key%pos == -1 ) THEN
-              CALL soft_check_key(key,glist%key,glist%nkey)
-              IF (key%pos == -1 ) THEN
                CALL print_gribkey('Not found in file',key)
-              ENDIF
-            ENDIF
-
-            IF (key%pos /= -1 ) THEN
+            ELSE
                ctmp = 'Found name '//TRIM(key%name)
                IF (printlev > 0 ) CALL print_gribkey(ctmp,key)
                nreadkey = nreadkey + 1 

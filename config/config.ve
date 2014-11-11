@@ -1,17 +1,19 @@
-ARCH=centos6.gfortran.openmpi
+ARCH=ve
 
 
 # CPP
 MACHINECPP :=
 CPP        := /lib/cpp -E -traditional
 
+DEBUGFLAGS := -check all -O0 -ftrapuv  -align all -g
+
 # C
-CC      := gcc 
-CCFLAGS := -O3 -g  $(MACHINECPP) 
+CC      := icc
+CCFLAGS :=  -O2 -m64   -g  $(MACHINECPP) 
 
 # Fortran
-FC := gfortran
-MYFCFLAGS := -O3 -g -fbacktrace -fconvert=big-endian -DLITTLE_ENDIAN
+FC := ifort
+MYFCFLAGS := -O2 -m64 -traceback -g -i4 -r8 -DLITTLE_ENDIAN -convert big_endian
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -19,7 +21,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := -g -fbacktrace 
+LDFLAGS     := -O2 -traceback -g 
 
 # AR
 AR      := ar
@@ -38,24 +40,23 @@ ALADINFLAG := -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
+
 FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
-NETCDF ?= /usr
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 
 include $(ROOTDIR)/config/mod_inc_list
 
-FALIB   := -L$(FALIB_PATH) -lbip.local -ltal.local -ltfl.local -lxla.local -larp.local -lsurfex.local -lmse.local -lmpa.local -lxrd.local -L$(AUXLIBS) -lmpidummyR64 -L$(NETCDF)/lib -lnetcdff -lnetcdf
-
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lsurfex.local -lmse.local -lmpa.local -Xlinker -\)
 
 endif
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(NETCDF)/include -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(NETCDF_DIR)/include -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod
 CPPFLAGS := -DSFX_NETCDF $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
-EMOSLIB := -L$(AUXLIBS) -lgribexR64 -lbufrR64 -lmpidummyR64
+EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpidummy $(NETCDF_LIB)

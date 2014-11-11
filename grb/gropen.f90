@@ -82,7 +82,6 @@ SUBROUTINE gropen (lunit,gribfile)
     ! Decode sections 1 and 2
     olen = olen / jpbyte
 
-    isec1 = 0 
     isec3 = (/  0_jpim,imisval/)
     zsec3 = (/0.0_jprb,rmisval/)
 

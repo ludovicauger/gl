@@ -20,8 +20,7 @@ SUBROUTINE prectype(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
- USE griblist,         ONLY : soft_check_key,maxkey
- USE namelist_control, ONLY : rmisval
+ USE griblist,         ONLY : glist,soft_check_key,maxkey
 
  IMPLICIT NONE
 
@@ -179,7 +178,7 @@ SUBROUTINE prectype(par_ind,nreadkey,readkey,geo,allfld)
  END WHERE
 
  ! 
- ptype(:,:) = rmisval
+ ptype(:,:) = -99._jprb
 
  WHERE ( lsnow ) 
   ptype = 3._jprb

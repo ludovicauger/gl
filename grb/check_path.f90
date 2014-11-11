@@ -55,13 +55,6 @@ SUBROUTINE check_path(dtg,ll,path,fname)
    fname=fname(1:ind+2)//fname(ind+5:plen)
  ENDDO
 
- DO
-   ind = INDEX(fname,'@LLLL@')
-   IF ( ind == 0 ) EXIT
-   WRITE(fname(ind:ind+3),'(I4.4)') ll
-   fname=fname(1:ind+3)//fname(ind+6:plen)
- ENDDO
-
  RETURN
 
 END SUBROUTINE check_path

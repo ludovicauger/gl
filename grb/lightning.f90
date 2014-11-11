@@ -9,7 +9,7 @@ SUBROUTINE lightning(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
- USE griblist,         ONLY : soft_check_key,maxkey
+ USE griblist,         ONLY : glist,soft_check_key,maxkey
 
  IMPLICIT NONE
 
@@ -29,6 +29,10 @@ SUBROUTINE lightning(par_ind,nreadkey,readkey,geo,allfld)
 
  REAL(KIND=jprb) :: glim1, glim2, glim3, fact1, fact2, fact3, const1, const2, const3, &
                     pi, zrad, zarea
+
+
+ TYPE(gribkey)  :: key
+
  
  ! ---------------------------------------------------------------------------
 
