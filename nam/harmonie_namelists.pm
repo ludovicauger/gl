@@ -2424,6 +2424,10 @@
   'USURIDE' => '0.25,',
   'VZIUSTAR0' => '12.,',
  },
+ NAMVAR=>{
+  'LREADGPTRAJ' => '.TRUE.,',
+  'LTRAJGP' => '.TRUE.,',
+ },
 );
  
 
