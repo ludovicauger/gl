@@ -19,6 +19,8 @@
 #            GMKUNSX   : directory of unsatisfied external references
 #
 ########################################################################
+export LC_ALL=C
+
 $GMKROOT/aux/licensepack.sh
 if [ $? -ne 0 ] ; then
   exit 1

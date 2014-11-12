@@ -18,6 +18,8 @@
 #
 # Either use -f or have ROOTPACK exported :
 
+export LC_ALL=C
+
 ROOTPACK=${ROOTPACK:=$HOME/rootpack}
 FROM=$ROOTPACK
 errflg=0

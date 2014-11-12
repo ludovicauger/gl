@@ -28,6 +28,8 @@
 #
 ########################################################################
 
+export LC_ALL=C
+
 MyTmp=$GMKWRKDIR/icspack
 mkdir -p $MyTmp
 cd $MyTmp
@@ -296,17 +298,30 @@ fi
 echo ------ End compilation of -------------------------------------
 echo
 
-if [ $ICS_NC_SEVERITY -gt 0 ] ; then
+\rm -f recompiled_objects
+find . -name "objects.list.*" -print | xargs cat >> recompiled_objects
+
+if [ -s recompiled_objects ] && [ $ICS_NC_SEVERITY -gt 0 ] ; then
   echo ------ Norms checker report -----------------------------------
   cd $ICS_NC_DIR
   icount=0
-  for file in $(find . -type f -name "*" -print) ; do
-    if [ $(cat $file | wc -l) -gt 1 ] ; then
-      echo $file :
-      sed "1 d" $file
-      icount=$((icount+1))
-    fi
-  done
+  if [ "$GMK_NORMS_CHECKER" != "2003" ] ; then
+    echo
+    for file in $(find . -type f -name "*" -print) ; do
+      if [ $(cat $file | wc -l) -gt 1 ] ; then
+        sed "1,3 d" $file
+        icount=$((icount+1))
+      fi
+    done
+  else
+    for file in $(find . -type f -name "*" -print) ; do
+      if [ $(cat $file | wc -l) -gt 1 ] ; then
+        echo $file :
+        sed "1 d" $file
+        icount=$((icount+1))
+      fi
+    done
+  fi
   if [ $icount -eq 0 ] ; then
     echo
     echo Report empty.
@@ -314,10 +329,19 @@ if [ $ICS_NC_SEVERITY -gt 0 ] ; then
   cd $MyTmp
 fi
 
+if [ "$ICS_TIMING_REPORT" ] ; then
+  if [ -s recompiled_objects ] && [ $ICS_TIMING_REPORT -gt 0 ] ; then
+    echo
+    echo ------ Compilation timing report -----------------------------------
+    cd $TARGET_PACK
+    $GMKROOT/util/timepack -n$ICS_TIMING_REPORT
+    cd $MyTmp
+    echo --------------------------------------------------------------------
+  fi
+fi
+
 echo
 # Remove related libraries, libraries "below" and binaries using any of the removed libraries:
-\rm -f recompiled_objects
-find . -name "objects.list.*" -print | xargs cat >> recompiled_objects
 if [ -s recompiled_objects ] ; then
 # Select related projects:
   i=$ICS_START

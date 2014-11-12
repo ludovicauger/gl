@@ -1,4 +1,4 @@
-#!/usr/bin/perl  -I/home/gmap/mrpm/khatib/public/bin/gmkpack.6.5.18/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.6.0/aux
 
 use strict;
 use warnings;
@@ -35,14 +35,17 @@ sub getcalls {
   foreach my $href (@$statements) {
     if($href->{content} eq 'CALL') {
       $_=$href->{statement};
-      /^\s*CALL\s+([A-Z]\w*)/i;
+#RJ: detect "998 call logmsg("..." // &" in aeolus
+#RJ: or optionally even openmp ones "!$ call ..." in content==omp
+#RJ       /^\s*CALL\s+([A-Z]\w*)/i;
+      /^[\s\d]*+CALL\s+([A-Z]\w*)/i;
       $$calls{lc($1)}++;
     }
     elsif($href->{content} eq 'IF') {
       if($href->{content2} eq 'CALL') {
-	$_=$href->{statement};
-	/\bCALL\s+([A-Z]\w*)/i;
-	$$calls{lc($1)}++;
+      $_=$href->{statement};
+      /\bCALL\s+([A-Z]\w*)/i;
+      $$calls{lc($1)}++;
       }
     }
     elsif($href->{content} eq 'include') {
@@ -52,5 +55,4 @@ sub getcalls {
     }
   }
 }
-	
-    
+

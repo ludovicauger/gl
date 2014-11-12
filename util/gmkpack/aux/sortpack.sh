@@ -24,6 +24,8 @@
 #
 ########################################################################
 
+export LC_ALL=C
+
 MyTmp=$GMKWRKDIR/sortpack
 mkdir -p $MyTmp
 \rm -f $MyTmp/*

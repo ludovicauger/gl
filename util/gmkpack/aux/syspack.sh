@@ -26,6 +26,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 mkdir $GMKWRKDIR/syspack
 cd $GMKWRKDIR/syspack
 if [ ! "$1" ] ; then

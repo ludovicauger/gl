@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/perl  -w
 
 use strict;
 use File::Find;

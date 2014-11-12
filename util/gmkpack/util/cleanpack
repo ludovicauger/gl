@@ -16,8 +16,10 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 # Defined at installation time:
-GMK_SUPPORT=/home/gmap/mrpm/khatib/public/bin/gmkpack_support
+GMK_SUPPORT=/home/khatib/bin/gmkpack_support
 
 export GMKTMP=${GMKTMP:=/tmp}
 
@@ -143,10 +145,20 @@ if [ ! "$FLAG" ] ; then
   fi
 fi
 
-
-# Remove all kind of object files, including libraries (external softwares could have some) :
-echo "  Remove object files ..."
-find . -type f \( -name "*.o" -o -name "*.ok" -o -name "*.mod" -o -name "*.a" \) -follow -depth -print 2>/dev/null | xargs \rm -f 2>/dev/null
+if [ ! "$GMK_TIMEFILE_EXTENSION" ] ; then
+  GMK_TIMEFILE_EXTENSION="time"
+fi
+# Remove all kind of object files, including libraries (external softwares could have some), listing, timing files :
+# Remove also preprocessed files produced by NEC compiler :
+if [ "$LIST_EXTENSION" ] ; then
+  echo "  Remove object files and listings ..."
+  find . -type f \( -name "*.o" -o -name "*.ok" -o -name "*.mod" -o -name "*.a" -o -name "*\.${LIST_EXTENSION}" \
+    -o -name "*.${GMK_TIMEFILE_EXTENSION}" -o -name "i\.*.*" \) -follow -depth -print 2>/dev/null | xargs \rm -f 2>/dev/null
+else
+  echo "  Remove object files ..."
+  find . -type f \( -name "*.o" -o -name "*.ok" -o -name "*.mod" -o -name "*.a" -o -name "*.${GMK_TIMEFILE_EXTENSION}" \
+  -o -name "i\.*.*" \) -follow -depth -print 2>/dev/null | xargs \rm -f 2>/dev/null
+fi
 #
 # Remove odb-related source files :
 echo "  Remove odb intermediate headers and C files ..."
@@ -155,16 +167,6 @@ for file in $(find . -name "*.ddl" -follow -depth -print 2>/dev/null) ; do
   BASE=$(basename $file .ddl)
   \rm -f $dir/${BASE}.c $dir/${BASE}.h $dir/${BASE}.ddl_ $dir/${BASE}_*.c
 done
-# Remove preprocessed files as produced by NEC compiler :
-echo "  Remove preprocessed files ..."
-find . -type f -name "i\.*.*" | xargs \rm -f 2>/dev/null
-# Remove listings :
-if [ "$LIST_EXTENSION" ] ; then
-  echo "  Remove listings ..."
-  find . -type f -name "*\.${LIST_EXTENSION}" | xargs \rm -f 2>/dev/null
-else
-  echo "  Don't know how to remove listings ..."
-fi
 # Remove interfaces :
 echo "  Remove auto-generated interfaces ..."
 if [ -d $GMKINTFB ] ; then

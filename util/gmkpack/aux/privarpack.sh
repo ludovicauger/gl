@@ -14,6 +14,8 @@
 #
 ########################################################################
 
+export LC_ALL=C
+
 \rm -f $GMKWRKDIR/gmkpack_private_variables $GMKWRKDIR/gmkpack_all_projects 
 
 # List of projects present in this pack:

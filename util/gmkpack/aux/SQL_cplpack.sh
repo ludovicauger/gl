@@ -26,6 +26,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 cd $2
 branch=$3
 if [ "$branch" = "$GMKLOCAL" ] ; then
@@ -45,12 +47,15 @@ for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
 #  CplOpts="$FLAGS ${!OPTVOB}"
 # "${!OPTVOB}" is for bash on some advanced ksh ; typeset -n is not supported everywhere neither
   MORE_ODB_FLAGS="$(env | grep "^${OPTVOB}=" | cut -d"=" -f2-)"
+# Because I don't know really which flag may be use and which ones would never be used inside odb98,
+# and because odb98 has several options, let's select only the macros (-D or -U).
+  FILTERED_ODB_MACROS="$(echo $(echo $MACROS_CC $MORE_ODB_FLAGS | tr " " "\n" | egrep "(^-D|^-U)"))"
   if [ $ICS_ECHO -le 2 ] ; then
-    ODBCplOpts="$ODB98NAME $ODBFLAGS $MACROS_CC $MORE_ODB_FLAGS -w -l"
+    ODBCplOpts="$ODB98NAME $ODBFLAGS $FILTERED_ODB_MACROS -w -l"
   else
-    ODBCplOpts="$ODB98NAME $ODBFLAGS $MACROS_CC $MORE_ODB_FLAGS -V -w -l"
+    ODBCplOpts="$ODB98NAME $ODBFLAGS $FILTERED_ODB_MACROS -V -w -l"
   fi
-  CplOpts="$FLAGS $MORE_ODB_FLAGS"
+  CplOpts="$FLAGS $MACROS_CC $MORE_ODB_FLAGS"
   for file in $(grep "^${vob}/" $1) ; do
     base=$(basename $file)
     dir=$(dirname $file)
@@ -87,6 +92,10 @@ for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
     \rm -f *.ddl_ $base
     locbase=$(basename $obj .o).c
     if [ -f $locbase ] ; then
+      if [ $ICS_TIMING_REPORT -gt 0 ] ; then
+        TIMEFILE=$(basename $locbase .c).${GMK_TIMEFILE_EXTENSION}
+        CplOpts="/usr/bin/time -f %e:$locbase -o $TIMEFILE $CplOpts"
+      fi
 #     Compile:
       $CplOpts $ICS_INCPATH $locbase
       \rm -f $locbase

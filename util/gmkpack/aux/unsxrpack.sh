@@ -24,6 +24,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 if [ -d $MKTOP/$GMKUNSX ] ; then
   echo
   echo ------ Remake/update unsatisfied external references libraries ------

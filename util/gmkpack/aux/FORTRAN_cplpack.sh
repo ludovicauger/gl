@@ -33,6 +33,8 @@
 ########################################################################
 #
 
+export LC_ALL=C
+
 cd $2
 branch=$3
 if [ "$branch" = "$GMKLOCAL" ] ; then
@@ -112,6 +114,11 @@ for pseudo in $VOBLIST_INTFB $VOBLIST_TRUE ; do
       alias ln=x
       unalias ln
       LnCmd="ln -s"
+    fi
+
+    if [ $ICS_TIMING_REPORT -gt 0 ] ; then
+      TIMEFILE=$(basename $base .$ext).${GMK_TIMEFILE_EXTENSION}
+      CplOpts="/usr/bin/time -f %e:$file -o $TIMEFILE $CplOpts"
     fi
 
     if [ "$NormsChecker" ] || [ $Intfb -ne 0 ] ; then

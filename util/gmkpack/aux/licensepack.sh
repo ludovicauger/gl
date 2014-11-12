@@ -20,6 +20,8 @@
 #
 ########################################################################
 
+export LC_ALL=C
+
 if [ "$ENVIRONMENT" = "INTERACTIVE" ] || [ "$ENVIRONMENT" != "BATCH" ] ; then
   if [ -f $GMKROOT/licensed/$GMKFILE ] ; then
     if [ $(grep -c "^$LOGNAME$" $GMKROOT/licensed/$GMKFILE) -eq 0 ] ; then
@@ -32,7 +34,7 @@ if [ "$ENVIRONMENT" = "INTERACTIVE" ] || [ "$ENVIRONMENT" != "BATCH" ] ; then
   fi
 fi
 
-GMK_SUPPORT=/home/gmap/mrpm/khatib/public/bin/gmkpack_support
+GMK_SUPPORT=/home/khatib/bin/gmkpack_support
 
 if [ "$(\ls -1t $TARGET_PACK/.gmkfile 2>/dev/null | tail -1)" ] ; then
   GMKFILEPATH=$TARGET_PACK/.gmkfile

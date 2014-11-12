@@ -22,6 +22,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 MyTmp=$GMKWRKDIR/ggetpack
 if [ ! -d $MyTmp ] ; then
   mkdir -p $MyTmp

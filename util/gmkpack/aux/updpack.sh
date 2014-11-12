@@ -25,6 +25,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 WORKING_DIR=$6
 mkdir -p $WORKING_DIR
 cd $WORKING_DIR
@@ -184,36 +186,37 @@ if [ -s c_list ] ; then
 fi
 
 # Select C++ code :
-egrep "(\.cpp$|\.cc$)" input_list.loc > c_list
-if [ -s c_list ] ; then
-  cd $MKMAIN
-  i=-1
-  for element in $(cat $WORKING_DIR/c_list) ; do
+for ext in cpp cc ; do
+  grep "\.${ext}$" input_list.loc > c_list
+  if [ -s c_list ] ; then
+    cd $MKMAIN
+    i=-1
+    for element in $(cat $WORKING_DIR/c_list) ; do
 #   Define characteristics :
-    file=$(echo $element | cut -d"@" -f2)
-    object=$(echo $file | sed -e "s/cpp$/o/" -e "s/cc$/o/")
+      file=$(echo $element | cut -d"@" -f2)
+      object=$(echo $file | sed "s/${ext}$/o/")
 #   Remove out-of-date object file :
-    if [ -f $object ] ; then
-      find $(dirname $file) -name "$(basename $file)" -newer "$object" -exec \rm -f $object \; 2> /dev/null
-    fi
-    if [ -f $object ] ; then
-      if [ $ICS_ECHO -gt 1 ] ; then
-        echo Up to date : $file
+      if [ -f $object ] ; then
+        find $(dirname $file) -name "$(basename $file)" -newer "$object" -exec \rm -f $object \; 2> /dev/null
       fi
-    else
-#      echo $element >> $WORKING_DIR/cpp_outofdate
-      i=$((i+1))
-      cpp_array[$i]=$element
+      if [ -f $object ] ; then
+        if [ $ICS_ECHO -gt 1 ] ; then
+          echo Up to date : $file
+        fi
+      else
+        i=$((i+1))
+        cpp_array[$i]=$element
+      fi
+    done
+    cd $WORKING_DIR
+    if [ $i -ge 0 ] ; then
+      echo ${cpp_array[*]} | tr " " "\n" > cpp_outofdate
+      cat cpp_outofdate >> $4
+      cut -d "@" -f2 cpp_outofdate | sed -e "s/${ext}$/o/" >> $5
     fi
-  done
-  cd $WORKING_DIR
-  if [ $i -ge 0 ] ; then
-#  if [ -s cpp_outofdate ] ; then
-    echo ${cpp_array[*]} | tr " " "\n" > cpp_outofdate
-    cat cpp_outofdate >> $4
-    cut -d "@" -f2 cpp_outofdate | sed -e "s/cpp$/o/" >> $5
   fi
-fi
+done
+
 
 # Select Fortran code :
 egrep "(\.f$|\.F$|\.f90$|\.F90$|\.mnh$|\.MNH$)" input_list.loc > o_list

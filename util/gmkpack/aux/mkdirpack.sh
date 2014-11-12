@@ -19,6 +19,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 cd $1
 # Search in all branches but the local one, starting from the bottom one :
 for branch in $(sed '2!G;h;$!d' $GMK_VIEW) ; do

@@ -11,6 +11,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 export GMKTMP=${GMKTMP:=/tmp}
 export GMKWRKDIR=$GMKTMP/gmktmp.$$
 

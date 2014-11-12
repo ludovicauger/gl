@@ -16,6 +16,8 @@
 #
 ########################################################################
 
+export LC_ALL=C
+
 # Either use -f or have ROOTPACK exported :
 
 ROOTPACK=${ROOTPACK:=$HOME/rootpack}

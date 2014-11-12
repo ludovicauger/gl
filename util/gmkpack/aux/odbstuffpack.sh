@@ -25,6 +25,8 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 packlist=$1
 MyTmp=$GMKWRKDIR/odbstuffpack
 mkdir -p $MyTmp

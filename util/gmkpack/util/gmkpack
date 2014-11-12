@@ -35,14 +35,16 @@
 #
 ########################################################################
 #
+export LC_ALL=C
+
 #     0. Get this version of gmkpack
 #        ---------------------------
 #
 THESE_OPTIONS="$*"
-THIS_GMKPACK=/home/gmap/mrpm/khatib/public/bin/gmkpack.6.5.18/util/gmkpack
+THIS_GMKPACK=/home/khatib/bin/gmkpack.6.6.0/util/gmkpack
 THIS_COMMAND="$THIS_GMKPACK $THESE_OPTIONS"
 #
-GMK_SUPPORT=/home/gmap/mrpm/khatib/public/bin/gmkpack_support
+GMK_SUPPORT=/home/khatib/bin/gmkpack_support
 export GMK_SUPPORT
 #
 export GMKROOT=$(dirname $(dirname $THIS_GMKPACK))
@@ -1409,12 +1411,28 @@ echo "# ----------------------------------------------" | tee -a $ICS_SYS >> $IC
 ICS_LIST_DEFAULT=yes
 echo "export ICS_LIST=$ICS_LIST_DEFAULT" | tee -a $ICS_SYS >> $ICS
 echo "#" >> $ICS
-echo "# Norms checker severity :"                 >> $ICS
-echo "# ----------------------  "                 >> $ICS
-echo "# ICS_NC_SEVERITY = 0 (No report) or 1 (Severe,Warning) or 2 (+Informative)" >> $ICS
-echo "# ICS_NC_SUPPRESS = \"MESS-n:MESS-m\" : suppressed messages" >> $ICS
-echo "export ICS_NC_SEVERITY=$(cat $GMKROOT/norms/arp/severity_level)" >> $ICS
-echo "export ICS_NC_SUPPRESS=\"$(cat $GMKROOT/norms/arp/suppress_message)\"" >> $ICS
+echo "# Compilation timing report:"                 >> $ICS
+echo "# ------------------------- "                 >> $ICS
+echo "# ICS_TIMING_REPORT = 0 (No report) = N (N most time consuming files)" >> $ICS
+echo "export ICS_TIMING_REPORT=0" >> $ICS
+echo "#" >> $ICS
+if [ "$GMK_NORMS_CHECKER" != "2003" ] ; then
+  echo "# Norms checker 2011 severity :"                 >> $ICS
+  echo "# ---------------------------  "                 >> $ICS
+  echo "# ICS_NC_SEVERITY = 0 (No report) or 1 (Severe,Warning) or 2 (+Informative)" >> $ICS
+  echo "# ICS_NC_SUPPRESS = \"section.item:section.item\" : suppressed messages" >> $ICS
+  echo "export ICS_NC_SEVERITY=$(cat $GMKROOT/norms/arp/severity_level)" >> $ICS
+  echo "export ICS_NC_SUPPRESS=\"\"" >> $ICS
+  echo "export WHITELIST=$WHITELIST" >> $ICS
+  echo "export GEN_WHITELIST=0" >> $ICS
+else
+  echo "# Norms checker severity :"                 >> $ICS
+  echo "# ----------------------  "                 >> $ICS
+  echo "# ICS_NC_SEVERITY = 0 (No report) or 1 (Severe,Warning) or 2 (+Informative)" >> $ICS
+  echo "# ICS_NC_SUPPRESS = \"MESS-n:MESS-m\" : suppressed messages" >> $ICS
+  echo "export ICS_NC_SEVERITY=$(cat $GMKROOT/norms/arp/severity_level)" >> $ICS
+  echo "export ICS_NC_SUPPRESS=\"$(cat $GMKROOT/norms/arp/suppress_message)\"" >> $ICS
+fi
 echo "#" | tee -a $ICS_SYS >> $ICS
 echo "# Do you want to output the load map(s) ? (yes/no)" | tee -a $ICS_SYS >> $ICS
 echo "# -------------------------------------" | tee -a $ICS_SYS >> $ICS
