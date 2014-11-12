@@ -17,8 +17,8 @@ FCFLAGS=$(FOPT) $(DEFS)
 
 FCFREE=free-format
 FCFIXED=fixed-format
-AUTODBL=auto-double
-AUTODBLSFX=auto-double-sfx
+AUTODBL=please-define-auto-double-in-config
+AUTODBLSFX=please-define-auto-double-sfx-in-config
 
 BYTESWAPIO=
 
