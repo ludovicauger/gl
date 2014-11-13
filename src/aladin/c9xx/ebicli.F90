@@ -278,6 +278,13 @@ IF ((NDGLG > NDGUXG .OR. NDLON > NDLUXG) .AND. ANY(LDBIP)) THEN
       ALLOCATE(ZSDO(NFPRGPG))
       ALLOCATE(ZU(NFPRGPG))
       ALLOCATE(ZV(NFPRGPG))
+
+      ! Initialize work arrays to avoid 
+      ! use of uninitialized values in CVLANISO
+        ZA(:)=0._JPRB
+        ZD(:)=0._JPRB
+      ZSDO(:)=0._JPRB
+
       IOFF0=0
       IOFF =0
       DO JGL=1,NDGUXG
