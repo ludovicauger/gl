@@ -1443,6 +1443,9 @@ static void lfiopt_alts (LFIOPT_ARGS_DECL)
       goto end;
     }
 
+  memset (CDNOMF, ' ', CDNOMF_len);
+  memset (CDSTTO, ' ', CDSTTO_len);
+
   memcpy (CDNOMF, fh->cnomf, CDNOMF_len > strlen (fh->cnomf) ? strlen (fh->cnomf) : CDNOMF_len);
   memcpy (CDSTTO, fh->cstto, CDSTTO_len > strlen (fh->cstto) ? strlen (fh->cstto) : CDSTTO_len);
 

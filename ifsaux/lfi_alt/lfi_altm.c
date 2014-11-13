@@ -600,7 +600,7 @@ static void lfiouv_altm (LFIOUV_ARGS_DECL)
 {
   ALM_DECL;
   FH_DECL (0);
-  lfi_grok_t islfi = lfi_grok (CDNOMF, CDNOMF_len);
+  lfi_grok_t islfi;
   character CLNOMF[32];
 
   DRHOOK_START ("lfiouv_altm");
@@ -613,6 +613,8 @@ static void lfiouv_altm (LFIOUV_ARGS_DECL)
       CDNOMF_len = sprintf (CLNOMF, "fort.%lld", *KNUMER);
       CDNOMF = CLNOMF;
     }
+
+  islfi = lfi_grok (CDNOMF, CDNOMF_len);
 
   if (fh != NULL)
     {
@@ -1342,6 +1344,9 @@ static void lfiopt_altm (LFIOPT_ARGS_DECL)
       *KREP = -1;
       goto end; 
     }    
+
+  memset (CDNOMF, ' ', CDNOMF_len);
+  memset (CDSTTO, ' ', CDSTTO_len);
 
   memcpy (CDNOMF, fh->cnomf, CDNOMF_len > strlen (fh->cnomf) ? strlen (fh->cnomf) : CDNOMF_len);
   memcpy (CDSTTO, fh->cstto, CDSTTO_len > strlen (fh->cstto) ? strlen (fh->cstto) : CDSTTO_len);
