@@ -123,7 +123,7 @@ $(MON_EXES): $(EXE) $(ODBGLUE).o $(LIBSFULL)
 	    x=`basename $$X` ; \
 	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libutilmonitor.a $$x.o ; \
 	    $(LDSERIAL) $(LDFLAGS) $$x.o C_code.o $(ODBGLUE).o $(PRESEARCH) -lutilmonitor $(LIBS) $(POSTSEARCH) dummies.o \
-		-L$(LIBDISK) -lmpi_serial -lodbdummy $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
+		-L$(LIBDISK) -lmpi_serial -lodbdummy $(MY_SYSLIBS) $(SYSLIBS) $(HM_LIB)/util/sqlite3/flibs/libfsqlite.a $(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
 $(OU_EXES): $(EXE) $(LIBSFULL)
