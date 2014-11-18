@@ -41,7 +41,14 @@ LON=$LON0
 DLON=$GSIZE
 DLAT=$GSIZE
 
-
+case $PHYSICS in
+  "arome")
+    spectralq=0
+  ;;
+  *)
+    spectralq=1
+  ;;
+esac
 # Namelist for atmospheric file
 cat > naminterp_fa <<EOF
 &NAMINTERP
@@ -79,7 +86,7 @@ cat > naminterp_fa <<EOF
                        'hybrid','hybrid',
                        'hybrid','hybrid',
   READKEY(1:14)%nnn  =   1,  1,  1,  1,  1, 
-                         0,  1,  1,
+                         $spectralq,  1,  1,
                          0,  0,  0,
                          0,  0,  0,
   PPPKEY(1:4)%shortname  = 'ws','#','#','#',
