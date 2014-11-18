@@ -128,6 +128,7 @@ SUBROUTINE SCAN2M(CDCONF,LD_TST_GPGFL,LD_DFISTEP, &
 !   K. Yessad (Nov 2012): simplify testings.
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   F. Vana  28-Nov-2013   : Redesigned trajectory handling 
+!   R. El Khatib 02-Oct-2014 gp_model allocating large arrays on heap or stack
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -136,7 +137,7 @@ USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCT0   , ONLY : NCONF, NSTOP, LIFSMIN, LSPRT, &
- & LELAM, LIFSTRAJ, LOBSREF, LOBSC1, LOBS, NINTERPTRAJ
+ & LELAM, LIFSTRAJ, LOBSREF, LOBSC1, LOBS, NINTERPTRAJ, NOPT_MEMORY
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGEM   , ONLY : YRGEM
 USE YOMGSGEOM, ONLY : YRGSGEOM, YRGSGEOM_NB
@@ -224,7 +225,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "capotx.intfb.h"
 #include "ctvtot.intfb.h"
 #include "gpnorm_gfl.intfb.h"
-#include "gp_model.intfb.h"
+#include "gp_model_stack.intfb.h"
+#include "gp_model_heap.intfb.h"
 #include "save_test4dinc.intfb.h"
 #include "spnorm.intfb.h"
 #include "sujbvcoord.intfb.h"
@@ -526,7 +528,11 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (CDCONF(4:4) /= '0') THEN
-  CALL GP_MODEL(CDCONF,LD_DFISTEP,PTRAJEC)
+  IF (NOPT_MEMORY == 0) THEN
+    CALL GP_MODEL_HEAP(CDCONF,LD_DFISTEP,PTRAJEC)
+  ELSE
+    CALL GP_MODEL_STACK(CDCONF,LD_DFISTEP,PTRAJEC)
+  ENDIF
   LL_GP_DONE = .TRUE.
 ENDIF
 

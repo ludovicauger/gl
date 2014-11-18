@@ -72,6 +72,9 @@ SAVE
 
 ! ----- ???:
 ! NTASKS     : ??? (no comment provided, currently used in CANARI only).
+! NOPT_MEMORY : ! optional memory strategy :
+! = 0 : prefer heap (slower but less memory consuming)
+! > 0 : prefer stack (faster but more memory consuming)
 
 ! ----- variables linked with diagnostics and outputs:
 ! LALLOPR    : .T. = print information about all allocations/deallocations
@@ -331,6 +334,7 @@ LOGICAL :: LR2D
 LOGICAL :: LRSHW
 LOGICAL :: LRVEQ
 INTEGER(KIND=JPIM) :: NTASKS ! ??????
+INTEGER(KIND=JPIM) :: NOPT_MEMORY
 LOGICAL :: LALLOPR
 INTEGER(KIND=JPIM) :: NPRINTLEV
 LOGICAL :: LFDBOP

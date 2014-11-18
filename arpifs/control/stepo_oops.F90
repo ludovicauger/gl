@@ -43,6 +43,7 @@ SUBROUTINE STEPO_OOPS(CDCONF,YDSPEC)
 ! Modifications
 ! -------------
 !   J.Hague      : 08-2013  Abreiviated version of STEPO for OOPS
+!   R. El Khatib 02-Oct-2014 gp_model allocating large arrays on heap or stack
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -52,7 +53,7 @@ USE YOMDYN   , ONLY : YRDYN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
 USE YOMCT0   , ONLY : NCONF, NSTART, NSTOP, LR2D, LOPDIS, &
- & LOBS, LOBSC1, LOBSREF, LELAM
+ & LOBS, LOBSC1, LOBSREF, LELAM, NOPT_MEMORY
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLDDH  , ONLY : LHDOUFG, LHDOUFZ, LHDOUFD, LHDOUP
 USE YOMECTAB , ONLY : YECVAR
@@ -119,7 +120,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spcm.intfb.h"
 #include "spnorm.intfb.h"
 #include "ctvtot.intfb.h"
-#include "gp_model.intfb.h"
+#include "gp_model_stack.intfb.h"
+#include "gp_model_heap.intfb.h"
 #include "gpnorm_gfl.intfb.h"
 #include "transdirh.intfb.h"
 #include "transinvh.intfb.h"
@@ -249,7 +251,11 @@ IF(CDCONF(3:7) /= '00000') THEN
     CALL SPNORM(YDSPEC)
 
     CALL GSTATS(8,0)
-    CALL GP_MODEL(CDCONF,LL_DFISTEP,TRAJEC(NSTEP))
+    IF (NOPT_MEMORY == 0) THEN
+      CALL GP_MODEL_HEAP(CDCONF,LL_DFISTEP,TRAJEC(NSTEP))
+    ELSE
+      CALL GP_MODEL_STACK(CDCONF,LL_DFISTEP,TRAJEC(NSTEP))
+    ENDIF
     CALL GSTATS(8,1)
 
     CALL SPNORM(YDSPEC)
