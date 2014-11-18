@@ -55,7 +55,7 @@ SUBROUTINE PRESPFPOS(YDSPEC)
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !      R. El Khatib 16-Jul-2012 Fullpos move away from STEPO.
 !      R. El Khatib 31-Jul-2012 Split into PREDYNFPOS + PRESPFPOS
-!      R. El Khatib 03-Jun-2014 Remve gstats
+!      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,7 +65,6 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMMP0   , ONLY : MYSETV
 USE YOMMP    , ONLY : YRMP
-USE SURFACE_FIELDS_MIX  , ONLY : YRSURF
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
@@ -75,32 +74,34 @@ IMPLICIT NONE
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 
 REAL(KIND=JPRB) :: ZSPEC(YRDIM%NSPEC2,YRDIMV%NFLEVL*YRDIMF%NS3D+YRDIMF%NS2D)
+
+
 INTEGER(KIND=JPIM) :: IFLD, JF, JLEV, JS
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "pksurfa.intfb.h"
 #include "pkspeca.intfb.h"
 #include "spaconvert.intfb.h"
 
 !      -----------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('PRESPFPOS',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
  & NSPEC2=>YRDIM%NSPEC2, &
  & NS3D=>YRDIMF%NS3D, NS2D=>YRDIMF%NS2D, &
- & NBSETSP=>YRMP%NBSETSP, &
- & SP_RR=>YRSURF%SP_RR, YSP_RRD=>YRSURF%YSP_RRD)
-IF (LHOOK) CALL DR_HOOK('PRESPFPOS',0,ZHOOK_HANDLE)
+ & NBSETSP=>YRMP%NBSETSP)
 
 !      -----------------------------------------------------------
 
 !*       1.    VARIOUS INITIALIZATION
 !              ----------------------
 
-
 !   Convert spectral field before packing
-    CALL SPACONVERT(.TRUE., YDSPEC)
+    CALL SPACONVERT(.TRUE.,YDSPEC)
+
 !   Packing
     IFLD=0
     DO JF=1,NS3D
@@ -119,7 +120,9 @@ IF (LHOOK) CALL DR_HOOK('PRESPFPOS',0,ZHOOK_HANDLE)
         ENDDO
       ENDDO
     ENDIF
-      CALL PKSPECA(ZSPEC,IFLD)
+
+    CALL PKSPECA(ZSPEC,IFLD)
+
     IFLD=0
     DO JF=1,NS3D
       DO JLEV=1,NFLEVL
@@ -140,14 +143,12 @@ IF (LHOOK) CALL DR_HOOK('PRESPFPOS',0,ZHOOK_HANDLE)
         ENDDO
       ENDDO
     ENDIF
-!   Revert conversion of spectral fields
-    CALL SPACONVERT(.FALSE., YDSPEC)
-    IF (YSP_RRD%NUMFLDS > 0) THEN
-      CALL PKSURFA(KN=YSP_RRD%NUMFLDS,P2=SP_RR)
-    ENDIF
 
+!   Revert conversion of spectral fields
+    CALL SPACONVERT(.FALSE.,YDSPEC)
+
+END ASSOCIATE
 
 IF (LHOOK) CALL DR_HOOK('PRESPFPOS',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE PRESPFPOS

@@ -52,6 +52,7 @@ SUBROUTINE GRIDFPOS(LDCFU,LDXFU,LDLAG)
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +62,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTOP    ,LARPEGEF ,NPRINTLEV, &
  & LAROME, LSCREEN, NCONF      ,NFPOS
 USE YOMFPC   , ONLY : WSXI     ,WDXI     ,WSXO     ,WDXO     ,NFPDOM   , &
- & NFPSURFEX, LALLOFP, LRAW_BIPER,  NFPBOYD, LFPPACKING
+ & NFPSURFEX, LALLOFP, LRAW_BIPER,  NFPBOYD
 USE YOMPFPB  , ONLY : GFPBUF   ,GFPBUF_DEP
 USE YOMDFPB  , ONLY : HFPBUF   ,HFPBUF_DEP
 USE YOMPHY   , ONLY : LMPHYS
@@ -72,7 +73,6 @@ USE TYPE_FPRQPHYS, ONLY : ALLOCATE_FPRQPHY,INQUIRE_FPRQPHY
 USE PTRFPB2  , ONLY : NFPVT0   ,MFPVT0
 USE YOMCT3   , ONLY : NSTEP
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPBLOCS_DEP,NFPROMA_DEP
-USE TRAJECTORY_MOD, ONLY: LTRAJSAVE
 USE YOM4FPOS , ONLY : NCPHYFP  ,NAPHYFP  ,NIPHYFP  ,NFPOSPHY
 USE YOMAFN   , ONLY : GFP_PHYDS
 USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT ,NFPAUXB
@@ -98,11 +98,7 @@ INTEGER(KIND=JPIM) :: JF, JD, JU, JV, IUCOD, IVCOD
 
 LOGICAL :: LLALLOC=.TRUE.
 LOGICAL :: LLRAW, LLBOYD
-LOGICAL :: LLBEFORE              ! =.T. before in-line post-processing
-LOGICAL :: LLXFU, LLPHY          ! To save model data before post-processing
-LOGICAL :: LLTRAJSAVE
 REAL(KIND=JPRB), ALLOCATABLE :: ZFPBUF1(:,:)
-LOGICAL :: LLFPPACKING
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -113,7 +109,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fpmodcfu.intfb.h"
 #include "fpmodxfu.intfb.h"
 #include "maxgpfv.intfb.h"
-#include "pregpfpos.intfb.h"
 #include "scan2m_hpos.intfb.h"
 #include "sufpsuw.intfb.h"
 #include "wrhfp.intfb.h"
@@ -131,28 +126,11 @@ ASSOCIATE(YSP_RR=>YRSURF%YSP_RR, SP_SB=>YRSURF%SP_SB, SP_RR=>YRSURF%SP_RR, &
  & YSP_SB=>YRSURF%YSP_SB)
 IF (LHOOK) CALL DR_HOOK('GRIDFPOS',0,ZHOOK_HANDLE)
 
-LLFPPACKING = LFPPACKING .AND. NSTOP > 0
-
 !-----------------------------------------------------------------------------
 
 LLBOYD=(NFPBOYD==1)
 NFPAUXB=0
-LLTRAJSAVE=LTRAJSAVE
 IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
-
-  LLPHY=.TRUE.
-! Auxilary buffer can contain physical surface fields or instantaneous fluxes :
-  LLXFU=LDXFU.OR.(NFPVT0 > 0)
-
-!*       1. SAVE MODEL GRID-POINT DATA AND PACK CURRENT DATA
-!           ------------------------------------------------
-
-  LTRAJSAVE=.false.
-
-  IF (LLFPPACKING) THEN
-    LLBEFORE=.TRUE.
-    CALL PREGPFPOS(LLBEFORE,LLPHY,LLXFU,LDCFU)
-  ENDIF
 
 !*       2. MODIFY PRECIPITATIONS FIELDS
 !           ----------------------------
@@ -497,15 +475,6 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       NULLIFY(HFPBUF)
     ENDIF
   ENDIF
-
-!*       9. RECOVER MODEL GRID-POINT DATA
-!           -----------------------------
-
-  IF (LLFPPACKING) THEN
-    LLBEFORE=.FALSE.
-    CALL PREGPFPOS(LLBEFORE,LLPHY,LLXFU,LDCFU)
-  ENDIF
-  LTRAJSAVE=LLTRAJSAVE
 
 ENDIF
 ! ---------------------------------------------------------------------

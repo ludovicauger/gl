@@ -91,6 +91,7 @@ SUBROUTINE CNT4
 !   F. Bouttier  : 28-Nov-2013 add LGUSTBYPOS gust trigger mechanism
 !   F. Vana         5-Dec-2013 arguments update for GET_TRAJ_SPEC
 !   R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!   R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -161,6 +162,8 @@ USE ELBC0A_MOD,ONLY : NFRLSG
 USE ELBC0B_MOD,ONLY : LECOBI
 USE YOMIO_SERV,ONLY : IO_SERV_C001
 USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDR_TYPE_CLO
+USE PTRFPB2  , ONLY : NFPVT0
+USE YOMFPC   , ONLY : LFPPACKING
 
 !      ----------------------------------------------------------------
 
@@ -188,7 +191,7 @@ LOGICAL :: LLCFU, LLCOLA,&
  & LLSPNRM, LLGPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
  & LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLOBSC1, &
  & LLTLEVOL,LLASTRAJ,llevs,LLAGHIS, LLMASCOR,&
- & LLMEAN, LLXGSTTS
+ & LLMEAN, LLXGSTTS, LLBEFORE, LLFPOSPHY, LLFPOSXFU
 
 REAL(KIND=JPRB) :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
 
@@ -305,6 +308,7 @@ TYPE(spectral_field) :: YLSPEC
 #include "updnemoocean.intfb.h"
 #include "sugco0.intfb.h"
 #include "io_serv_sync.intfb.h"
+#include "pregpfpos.intfb.h"
 #include "posnam.intfb.h"
 #include "namoops.nam.h"
 
@@ -781,12 +785,6 @@ DO JSTEP=NSTAR2,ISTOP
   LLECH= MOD( NINT(JSTEP*TSTEP) , NFRQCHK )  == 0
   IF (LECHKEVO.AND.LLECH) CALL CHKEVO(JSTEP,TSTEP)
 
-  !*     3.8.5  Not-lagged Full-post-processing on physics and fluxes
-
-  IF ((NFPOS /= 0).AND.LLPLPP) THEN
-    CALL GRIDFPOS (LLRQCFU,LLRQXFU,.FALSE.)
-  ENDIF
-
   LFPOS_EC_PHYS=LLPLPP.AND.(NFPOS /= 0)
   LLCOLA=(LSDDH.OR.LWCOU)
 
@@ -863,19 +861,32 @@ DO JSTEP=NSTAR2,ISTOP
           CALL STEPO(CLCONF(1:1)//'00000000', SPA3)
         ENDIF
       ENDIF
-      ! Now FullPos-2 is coming on !!
+      ! Physical fields pre-packing
+      LLFPOSPHY=.TRUE.
+      LLFPOSXFU=LLRQXFU.OR.(NFPVT0 > 0)
+      LLBEFORE=.TRUE.
+      IF (LFPPACKING.AND.NSTOP > 0) THEN
+        CALL PREGPFPOS(LLBEFORE,LLFPOSPHY,LLFPOSXFU,LLRQCFU)
+      ENDIF
+  !   Not-lagged post-processing of physical fields
+      CALL GRIDFPOS (LLRQCFU,LLRQXFU,.FALSE.)
+
       ! Prepare input data for post-processing
       IF(L_OOPS) THEN
-        CALL PREDYNFPOS(.TRUE.,YLSPEC,.TRUE.)
+        CALL PREDYNFPOS(LLBEFORE,YLSPEC,.TRUE.)
       ELSE
-        CALL PREDYNFPOS(.TRUE.,SPA3)
+        CALL PREDYNFPOS(LLBEFORE,SPA3)
       ENDIF
       CALL DYNFPOS
       ! Recover input data after post-processing
+      LLBEFORE=.FALSE.
+      IF (LFPPACKING.AND.NSTOP > 0) THEN
+        CALL PREGPFPOS(LLBEFORE,LLFPOSPHY,LLFPOSXFU,LLRQCFU)
+      ENDIF
       IF(L_OOPS) THEN
-        CALL PREDYNFPOS(.FALSE.,YLSPEC,.true.)
+        CALL PREDYNFPOS(LLBEFORE,YLSPEC,.true.)
       ELSE
-        CALL PREDYNFPOS(.FALSE.,SPA3)
+        CALL PREDYNFPOS(LLBEFORE,SPA3)
       ENDIF
       ! Do not re-do the current model outputs
        CLCONF(1:1)= '0'

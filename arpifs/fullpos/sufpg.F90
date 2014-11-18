@@ -657,16 +657,14 @@ ELSE
 ENDIF
 
 ! Compute NFPTRANS & NFPGRID :
-IF (LLFPTRANS) THEN
+IF (LLFPTRANS .OR. CFPFMT=='GAUSS') THEN
 ! Needs to setup a spectral transform for each subdomain
+! at least to get the gaussian latitudes, linear grid and way numbers anyway
+! (output file frames need that)
   NFPTRANS=NFPDOM
   NFPGRID=0
 ELSEIF (NFPDISTRIB==2) THEN
 ! Needs to setup a gridpoint distribution for each subdomain
-  NFPTRANS=0
-  NFPGRID=NFPDOM
-ELSEIF (CFPFMT=='GAUSS' .AND. (LFPNEWGRID .OR. LFPNEWSPEC)) THEN
-! Needs to setup a gridpoint distribution to get the gaussian latitudes & linear grid anyway
   NFPTRANS=0
   NFPGRID=NFPDOM
 ELSE
