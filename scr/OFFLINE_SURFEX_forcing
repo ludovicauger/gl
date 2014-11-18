@@ -45,7 +45,7 @@ else
   $BINDIR/domain_prop_grib_api -f $CLIMDIR/m$FORCING_MM -4JB > domain.txt
   NDLON=`grep NDLON domain.txt | cut -d"=" -f2  | sed 's/ //g'`
   NDLON=$(( $NDLON - $EZONE ))
-  NDLAT=`grep NDLAT domain.txt | cut -d"=" -f2  | sed 's/ //g'`
+  NDLAT=`grep NDGL domain.txt | cut -d"=" -f2  | sed 's/ //g'`
   NDLAT=$(( $NDLAT - $EZONE ))
   PPDELTAX=`grep PPDELTAX domain.txt | cut -d"=" -f2  | sed 's/ //g'`
   PPDELTAX=$( perl -e 'printf "%d",'$PPDELTAX*1000 )
@@ -130,7 +130,8 @@ EOF
   END_FORECAST=`mandtg $FORCING_DTG + $length`
 
   # Create forcing
-  createForcingDomain.sh forcing_${FORCING_DTG}_${length} $FORCING_DTG $END_FORECAST domain_$DOMAIN.cfg -g -a -d -f grib -P $FORCING_GRIB
+  export PATH=$HM_LIB/util/forcing/bin/:$PATH
+  createForcingDomain.sh forcing_${FORCING_DTG}_${length} $FORCING_DTG $END_FORECAST domain_$DOMAIN.cfg -g -I $FCINT -a -d -f grib -P $FORCING_GRIB
 fi
 
 #-------------------------------

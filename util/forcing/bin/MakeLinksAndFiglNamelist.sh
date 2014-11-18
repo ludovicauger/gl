@@ -739,7 +739,7 @@ else
         "fa")
           [ "$default_fstep"   == "" ] && default_fstep=0
           [ "$default_lstep"   == "" ] && default_lstep=0
-          [ "$default_fcint"   == "" ] && default_fcint=6
+          [ "$default_fcint"   == "" ] && default_fcint=3
           [ "$default_stepint" == "" ] && default_stepint=1
           [ "$default_fstep0"  == "" ] && default_fstep0=0
           [ "$default_level"   == "" ] && default_level="ML65"
@@ -748,7 +748,7 @@ else
         "grib")
           [ "$default_fstep"   == "" ] && default_fstep=0
           [ "$default_lstep"   == "" ] && default_lstep=0
-          [ "$default_fcint"   == "" ] && default_fcint=6
+          [ "$default_fcint"   == "" ] && default_fcint=3
           [ "$default_stepint" == "" ] && default_stepint=1
           [ "$default_fstep0"  == "" ] && default_fstep0=0
           [ "$default_level"   == "" ] && default_level="ML65"

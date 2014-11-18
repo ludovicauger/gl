@@ -344,6 +344,7 @@ export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL FESTAT
 export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      ALARO ALARO_1D ALARO_3DVAR \
                      AROME_BD_ARO \
+                     AROME_EKF \
                      ALARO_3DVAR_OLD \
                      AROME_CLIMSIM \
                      AROME_EPS \
@@ -351,7 +352,6 @@ export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      AROME_3DVAR_FA_IO_SERVER"
 
 # Under investigation
-# AROME_EKF \
 # ALARO_MUSC \
 # AROME_BD_ALA \
 
