@@ -59,6 +59,7 @@ SUBROUTINE SUNHSI(KULOUT,LDEB)
 !   K. Yessad (Dec 2011): Use GPHPRE.
 !   M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
 !   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
+!   K. Yessad (Sept 2014): Add printing of ZCOR2.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -193,6 +194,15 @@ IF (LDEB) THEN
         DO JLON=1,NFLEVG
           WRITE(KULOUT,'(A,I3,A,I3,A,E10.4)') &
            & ' COR(',JLON,',',JLEV,') = ',ZCOR(JLON,JLEV)
+        ENDDO
+        WRITE(KULOUT,'(A)') ''
+      ENDDO
+      WRITE(KULOUT,'(A)') ''
+      WRITE(KULOUT,'(A)') ' SUNHSI: Content of COR2:'
+      DO JLEV=1,NFLEVG
+        DO JLON=1,NFLEVG
+          WRITE(KULOUT,'(A,I3,A,I3,A,E10.4)') &
+           & ' COR2(',JLON,',',JLEV,') = ',ZCOR2(JLON,JLEV)
         ENDDO
         WRITE(KULOUT,'(A)') ''
       ENDDO
