@@ -70,12 +70,16 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PRSATI ! estimated mixing ration at saturati
 !       0.2  declaration of local variables
 INTEGER                       :: II ! Loop control
 INTEGER                       :: JITER ! number of iterations
+INTEGER                       :: J
 REAL, DIMENSION(SIZE(PTHL,1))   :: ZEXN
 REAL, DIMENSION(SIZE(PTHL,1)) :: ZRVSAT,ZCPH,ZRLTEMP,ZCPH2
 REAL, DIMENSION(SIZE(PTHL,1)) :: ZT,ZLVOCPEXN,ZLSOCPEXN
 REAL, DIMENSION(SIZE(PTHL,1)) :: ZDRSATODT,ZDRSATODTW,ZDRSATODTI
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL, DIMENSION(SIZE(PTHL,1)) :: ZFOESW, ZFOESI
+REAL, DIMENSION(SIZE(PTHL,1)) :: ZLOGT, Z99PP, Z1PRT
+REAL(KIND=JPRB) :: ZVAR1, ZVAR2, ZTPOW2, ZDELT
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
 !*      1 Initialisation
@@ -95,15 +99,19 @@ IF(PRESENT(PRG)) ZCPH2(:)=ZCPH2(:) + XCI*PRG(:)
 IF(PRESENT(PRH)) ZCPH2(:)=ZCPH2(:) + XCI*PRH(:)
 !
 !Computation of an approximate state thanks to PRL and PRI guess
-ZEXN(:)=(PP(:)/XP00) ** (XRD/XCPD)
-ZT(:)=PTHL(:)*ZEXN(:)
-PRV(:)=PRT(:)-PRL(:)-PRI(:)
-ZCPH(:)=XCPD+ XCPV * PRV(:)+ XCL * PRL(:) + XCI * PRI(:) + ZCPH2(:)
-ZLVOCPEXN(:) = (XLVTT + (XCPV-XCL) * (ZT(:)-XTT)) &
-                        /(ZCPH(:)*ZEXN(:))
-ZLSOCPEXN(:) = (XLSTT + (XCPV-XCI) * (ZT(:)-XTT)) &
-                        /(ZCPH(:)*ZEXN(:))
-PTH(:)=PTHL(:)+ZLVOCPEXN(:)*PRL(:)+ZLSOCPEXN(:)*PRI(:)
+ZEXN(:)=(PP(:)/XP00) ** RDSCPD
+
+DO J=1,SIZE(PTHL,1)
+Z99PP(J)=0.99*PP(J)
+PRV(J)=PRT(J)-PRL(J)-PRI(J)
+ZCPH(J)=XCPD+ XCPV * PRV(J)+ XCL * PRL(J) + XCI * PRI(J) + ZCPH2(J)
+ZVAR2=ZCPH(J)*ZEXN(J)
+ZDELT=(PTHL(J)*ZEXN(J))-XTT
+ZLVOCPEXN(J) = (XLVTT + (XCPV-XCL) * ZDELT) /ZVAR2
+ZLSOCPEXN(J) = (XLSTT + (XCPV-XCI) * ZDELT) /ZVAR2 
+PTH(J)=PTHL(J)+ZLVOCPEXN(J)*PRL(J)+ZLSOCPEXN(J)*PRI(J)
+Z1PRT(J)=1+PRT(J)
+ENDDO
 !
 !
 !       2 Iteration
@@ -118,51 +126,60 @@ DO II=1,JITER
   !Computation of Rvsat and dRsat/dT
   !In this version QSAT, QSATI, DQSAT and DQASATI functions are not used
   !due to performance issue
-  ZFOESW(:) = MIN(EXP( XALPW - XBETAW/ZT(:) - XGAMW*LOG(ZT(:))  ), 0.99*PP(:))
-  ZFOESI(:) = MIN(EXP( XALPI - XBETAI/ZT(:) - XGAMI*LOG(ZT(:))  ), 0.99*PP(:))
-  PRSATW(:) = XRD/XRV*ZFOESW(:)/PP(:) / (1.+(XRD/XRV-1.)*ZFOESW(:)/PP(:))
-  PRSATI(:) = XRD/XRV*ZFOESI(:)/PP(:) / (1.+(XRD/XRV-1.)*ZFOESI(:)/PP(:))
-  ZDRSATODTW(:) = PRSATW(:) / (1.+(XRD/XRV-1.)*ZFOESW(:)/PP(:) ) &
-                   * (XBETAW/ZT(:)**2 - XGAMW/ZT(:))*(1+PRT(:))
-  ZDRSATODTI(:) = PRSATI(:) / (1.+(XRD/XRV-1.)*ZFOESI(:)/PP(:) ) &
-                   * (XBETAI/ZT(:)**2 - XGAMI/ZT(:))*(1+PRT(:))
-  !PRSATW(:) =  QSAT(ZT(:),PP(:)) !qsatw
-  !PRSATI(:) = QSATI(ZT(:),PP(:)) !qsati
-  !ZDRSATODTW(:) =  DQSAT(ZT(:),PP(:),PRSATW(:))*(1+PRT(:))
-  !ZDRSATODTI(:) = DQSATI(ZT(:),PP(:),PRSATI(:))*(1+PRT(:))
-  PRSATW(:) = PRSATW(:)*(1+PRT(:))
-  PRSATI(:) = PRSATI(:)*(1+PRT(:))
-  ZRVSAT(:) = PRSATW(:)*(1-PFRAC_ICE(:)) + PRSATI(:)*PFRAC_ICE(:)
-  ZDRSATODT(:) = (ZDRSATODTW(:)*(1-PFRAC_ICE(:))+ &
-            & ZDRSATODTI(:)*PFRAC_ICE(:))
+
+  ! Log does not vectorize on all compilers:
+  ZLOGT(:)=LOG(ZT(:))
+
+  DO J=1,SIZE(PTHL,1)
+
+  ZFOESW(J) = MIN(EXP( XALPW - XBETAW/ZT(J) - XGAMW*ZLOGT(J)  ), Z99PP(J))
+  ZFOESI(J) = MIN(EXP( XALPI - XBETAI/ZT(J) - XGAMI*ZLOGT(J)  ), Z99PP(J))
+  PRSATW(J) = XRD/XRV*ZFOESW(J)/PP(J) / (1.+(XRD/XRV-1.)*ZFOESW(J)/PP(J))
+  PRSATI(J) = XRD/XRV*ZFOESI(J)/PP(J) / (1.+(XRD/XRV-1.)*ZFOESI(J)/PP(J))
+  ZTPOW2=ZT(J)**2
+  ZDRSATODTW(J) = PRSATW(J) / (1.+(XRD/XRV-1.)*ZFOESW(J)/PP(J) ) &
+                   * (XBETAW/ZTPOW2 - XGAMW/ZT(J))*Z1PRT(J)
+  ZDRSATODTI(J) = PRSATI(J) / (1.+(XRD/XRV-1.)*ZFOESI(J)/PP(J) ) &
+                   * (XBETAI/ZTPOW2 - XGAMI/ZT(J))*Z1PRT(J)
+  !PRSATW(J) =  QSAT(ZT(J),PP(J)) !qsatw
+  !PRSATI(J) = QSATI(ZT(J),PP(J)) !qsati
+  !ZDRSATODTW(J) =  DQSAT(ZT(J),PP(J),PRSATW(J))*Z1PRT(J)
+  !ZDRSATODTI(J) = DQSATI(ZT(J),PP(J),PRSATI(J))*Z1PRT(J)
+  PRSATW(J) = PRSATW(J)*Z1PRT(J)
+  PRSATI(J) = PRSATI(J)*Z1PRT(J)
+  ZRVSAT(J) = PRSATW(J)*(1-PFRAC_ICE(J)) + PRSATI(J)*PFRAC_ICE(J)
+  ZDRSATODT(J) = (ZDRSATODTW(J)*(1-PFRAC_ICE(J))+ &
+            & ZDRSATODTI(J)*PFRAC_ICE(J))
 
   !Computation of new PRL, PRI and PRV
-  !Correction term applied to (PRV(:)-ZRVSAT(:)) is computed assuming that
+  !Correction term applied to (PRV(J)-ZRVSAT(J)) is computed assuming that
   !ZLVOCPEXN, ZLSOCPEXN and ZCPH don't vary to much with T. It takes into account
   !the variation (estimated linear) of Qsat with T
-  ZRLTEMP(:)=(PRV(:)-ZRVSAT(:))/ &
-                &(1 + ZDRSATODT(:)*ZEXN(:)* &
-                &     (ZLVOCPEXN(:)*(1-PFRAC_ICE(:))+ZLSOCPEXN(:)*PFRAC_ICE(:)))
-  ZRLTEMP(:)=MIN(MAX(-PRL(:)-PRI(:), ZRLTEMP(:)),PRV(:))
-  PRV(:)=PRV(:)-ZRLTEMP(:)
-  PRL(:)=PRL(:)+PRI(:)+ZRLTEMP(:)
-  PRI(:)=PFRAC_ICE(:)     * (PRL(:))
-  PRL(:)=(1-PFRAC_ICE(:)) * (PRT(:) - PRV(:))
+  ZRLTEMP(J)=(PRV(J)-ZRVSAT(J))/ &
+                &(1 + ZDRSATODT(J)*ZEXN(J)* &
+                &     (ZLVOCPEXN(J)*(1-PFRAC_ICE(J))+ZLSOCPEXN(J)*PFRAC_ICE(J)))
+  ZRLTEMP(J)=MIN(MAX(-PRL(J)-PRI(J), ZRLTEMP(J)),PRV(J))
+  PRV(J)=PRV(J)-ZRLTEMP(J)
+  PRL(J)=PRL(J)+PRI(J)+ZRLTEMP(J)
+  PRI(J)=PFRAC_ICE(J)     * (PRL(J))
+  PRL(J)=(1-PFRAC_ICE(J)) * (PRT(J) - PRV(J))
 
   !Computation of Cph (as defined in Meso-NH doc, equation 2.2, to be used with mixing ratios)
-  ZCPH(:)=XCPD+ XCPV * PRV(:)+ XCL * PRL(:) + XCI * PRI(:) + ZCPH2(:)
+  ZCPH(J)=XCPD+ XCPV * PRV(J)+ XCL * PRL(J) + XCI * PRI(J) + ZCPH2(J)
 
   !Computation of L/Cph/EXN, then new PTH
-  ZLVOCPEXN(:) = (XLVTT + (XCPV-XCL) * (ZT(:)-XTT)) &
-                    /(ZCPH(:)*ZEXN(:))
-  ZLSOCPEXN(:) = (XLSTT + (XCPV-XCI) * (ZT(:)-XTT)) &
-                    /(ZCPH(:)*ZEXN(:))
-  PTH(:)=PTHL(:)+ZLVOCPEXN(:)*PRL(:)+ZLSOCPEXN(:)*PRI(:)
+  ZVAR2=ZCPH(J)*ZEXN(J)
+  ZLVOCPEXN(J) = (XLVTT + (XCPV-XCL) * (ZT(J)-XTT)) /ZVAR2
+  ZLSOCPEXN(J) = (XLSTT + (XCPV-XCI) * (ZT(J)-XTT)) /ZVAR2
+  PTH(J)=PTHL(J)+ZLVOCPEXN(J)*PRL(J)+ZLSOCPEXN(J)*PRI(J)
 
   !Computation of estimated mixing ration at saturation
   !To compute the adjustement a first order development was used
-  PRSATW(:)=PRSATW(:) + ZDRSATODTW(:)*(PTH(:)*ZEXN(:)-ZT(:))
-  PRSATI(:)=PRSATI(:) + ZDRSATODTI(:)*(PTH(:)*ZEXN(:)-ZT(:))
+  ZVAR1=PTH(J)*ZEXN(J)-ZT(J)
+  PRSATW(J)=PRSATW(J) + ZDRSATODTW(J)*ZVAR1
+  PRSATI(J)=PRSATI(J) + ZDRSATODTI(J)*ZVAR1
+
+  ENDDO
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('TH_R_FROM_THL_RT_1D',1,ZHOOK_HANDLE)

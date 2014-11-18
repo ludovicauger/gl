@@ -51,6 +51,7 @@ SUBROUTINE SUFA
 !           and MAC scheme (coded by L. Gerard 09-Mar-2005)
 !      Y. Bouteloup  : 01-05-2009 Add Total (radiative) cloud water and ice
 !      R. El Khatib 30-Mar-2012 fanmsg
+!      R. El Khatib 07-Aug-2014 change default value of LSUPPDATE.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -236,7 +237,7 @@ ENDIF
 
 NVERBOSE=0
 
-LSUPPDATE=.TRUE.
+LSUPPDATE=.FALSE. ! And if somebody complains about that, please come to me. REK
 
 !     ------------------------------------------------------------------
 

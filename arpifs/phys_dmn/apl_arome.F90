@@ -514,8 +514,8 @@ REAL(KIND=JPRB) :: ZEMIS (KLON)
 INTEGER(KIND=JPIM) :: JLEV, JLON, JRR, JGFL
 INTEGER(KIND=JPIM) :: IJN  ! max. number of day/night slices within NRPOMA
 INTEGER(KIND=JPIM) :: IKL  !ordering of vert levels 1:MNH -1:AROME
-INTEGER (KIND=JPIM) :: IPOS,IOFF_MFSHAL, IEZDIAG_CHEM
-INTEGER (KIND=JPIM) :: IKA,IKB,IKE,IKU,IKT,IKTE,IKTB ! vertical points as in mpa
+INTEGER (KIND=JPIM) :: IOFF_MFSHAL, IEZDIAG_CHEM
+INTEGER (KIND=JPIM) :: IKA,IKB,IKU,IKT,IKTE,IKTB ! vertical points as in mpa
 INTEGER(KIND=JPIM) :: IMODE,JCHA,&
  & JSG,JL, JJ ,JK, JR
 INTEGER(KIND=JPIM) :: ILONMNH   ! useful size of klon arrays for mesonh physics
@@ -576,7 +576,7 @@ REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZTHVREFM  ! thetav de l etat
   ! (idem pour RHODREF)
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZZI_RHODREFM, ZZI_RHODJM, ZZI_RHO
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZZI_UM,ZZI_VM,ZZI_WM,&
-                & ZZI_US, ZZI_VS, ZZI_WS, ZZI_WSAVE,&
+                & ZZI_US, ZZI_VS, ZZI_WS, &
                 & ZZI_THLS, ZZI_RTS, ZZI_MFUS, ZZI_MFVS,&
                 & ZTENDU_TURB,ZTENDV_TURB,&
                 & ZTENDTHL_TURB,ZTENDRT_TURB
@@ -588,17 +588,16 @@ REAL(KIND=JPRB), DIMENSION (KLON,KLEV) :: ZZI_CVTENDT, ZZI_CVTENDRV,&
 
 REAL(KIND=JPRB), DIMENSION (KLON) :: ZCVTENDPR, ZCVTENDPRS, ZZTOP
 
-REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZEPSM ! Dissipation of TKE 
-                                                     ! (eps) at time t-dt
-REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZEPSS ! Dissipation  
-                                                     ! of TKE at time t+dt
+REAL(KIND=JPRB) :: ZEPSM(0,0,0) ! Dissipation of TKE (eps) at time t-dt
+REAL(KIND=JPRB) :: ZEPSS(0,0,0) ! Dissipation of TKE at time t+dt
 !    2D arrays
-REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZSFU  ! surface flux of x and
-REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZSFV  ! y component of wind
-REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZSFTH ! surface flux of theta
-REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZSFRV ! surface flux of vapor
-REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZSFSV ! surf. flux of scalars
-REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZSFCO2 ! surface flux of CO2
+REAL(KIND=JPRB) :: ZSFU(KLON,1)  ! surface flux of x and
+REAL(KIND=JPRB) :: ZSFV(KLON,1)  ! y component of wind
+REAL(KIND=JPRB) :: ZSFTH(KLON,1) ! surface flux of theta
+REAL(KIND=JPRB) :: ZSFRV(KLON,1) ! surface flux of vapor
+REAL(KIND=JPRB) :: ZSFSV(KLON,1,YGFL%NGFL_EXT) ! surf. flux of scalars
+REAL(KIND=JPRB) :: ZSFCO2(KLON,1) ! surface flux of CO2
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL :: LLMSE
 LOGICAL :: LLMSE_PARAM
@@ -614,9 +613,9 @@ REAL(KIND=JPRB), DIMENSION(KLON,KLEV,NSWB_MNH):: ZTAUREL_DST !tau/tau_{550}
                                              !dust (points,lev,wvl)
  ! pas de temps pour la surface externalise
 REAL(KIND=JPRB) :: ZDTMSE,ZRHGMT
-REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE :: ZCFAQ, ZCFBQ, ZCFATH
-REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE :: ZCFBTH, ZCFAU
-REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE :: ZCFBU, ZCFBV
+REAL(KIND=JPRB) :: ZCFAQ(KLON), ZCFBQ(KLON), ZCFATH(KLON)
+REAL(KIND=JPRB) :: ZCFBTH(KLON), ZCFAU(KLON)
+REAL(KIND=JPRB) :: ZCFBU(KLON), ZCFBV(KLON)
 ! Ajout pour MF scheme (Pergaud et al)
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZSIGMF, ZRC_MF, ZRI_MF, ZCF_MF, ZFLXZTHVMF
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZFLXZTHVMF_SUM
@@ -709,33 +708,7 @@ IF (LHOOK) CALL DR_HOOK('APL_AROME',0,ZHOOK_HANDLE)
 
 ZEPSNEB=1.E-12
 
-!        1.1 necessary allocations
-
-! necessary if fourth dim = 0
-
-ALLOCATE(ZCFAQ(KLON))
-ALLOCATE(ZCFBQ(KLON))
-ALLOCATE(ZCFATH(KLON))
-ALLOCATE(ZCFBTH(KLON))
-ALLOCATE(ZCFAU(KLON))
-ALLOCATE(ZCFBU(KLON))
-ALLOCATE(ZCFBV(KLON))
 NSV=0
-IPOS=1
-
-! case  CTURBLEN =/ KEPS (anyway, option KEPS does not work well in MNH)
-ALLOCATE(ZEPSM (0,0,0))
-ALLOCATE(ZEPSS (0,0,0))
-
-!        1.2 allocations of variables used in more than one parameterization
-
-ALLOCATE(ZSFU  (KLON,1))         ! surface schemes + turbulence
-ALLOCATE(ZSFV  (KLON,1))
-ALLOCATE(ZSFTH (KLON,1))
-ALLOCATE(ZSFRV (KLON,1))
-
-ALLOCATE(ZSFSV (KLON,1,NGFL_EXT))
-ALLOCATE(ZSFCO2 (KLON,1))
 
 !         1.3 time step initialisation
 !             the mesoNH physics (turb and microphysics) is written 
@@ -803,7 +776,6 @@ ILONMNH=KFDIA-KIDIA+1
 !  Vertical points
 IKA=KLEV
 IKB=KLEV
-IKE=1
 IKU=1
 IKT=KLEV
 IKTE=KLEV
@@ -2432,7 +2404,6 @@ ENDIF
 IF (LTURB) THEN
 
   ! 10.1 sauvegarde pour le calcul des tendances
-  ZZI_WSAVE=ZZI_WS
   ZZI_THSAVE=ZZI_THS
   ZZI_RSAVE=ZZI_RS
   ZZI_TKESAVE=ZZI_TKES
@@ -2931,26 +2902,6 @@ IF (LSFORCS) THEN
       ENDDO
    ENDDO
 ENDIF  
-
-! case  CTURBLEN =/ KEPS (anyway, option KEPS does not work well in MNH)
-DEALLOCATE(ZEPSM )
-DEALLOCATE(ZEPSS )
-
-!  deallocations of variables used in more than one parameterization
-DEALLOCATE(ZSFU  )         ! surface schemes + turbulence
-DEALLOCATE(ZSFV  )
-DEALLOCATE(ZSFTH )
-DEALLOCATE(ZSFRV )
-
-DEALLOCATE(ZSFSV )
-DEALLOCATE(ZSFCO2)
-DEALLOCATE(ZCFAQ)
-DEALLOCATE(ZCFBQ)
-DEALLOCATE(ZCFATH)
-DEALLOCATE(ZCFBTH)
-DEALLOCATE(ZCFAU)
-DEALLOCATE(ZCFBU)
-DEALLOCATE(ZCFBV)
 
 DO JSG  = 1, KSGST+1
   DO JLEV = 0, KLEV
