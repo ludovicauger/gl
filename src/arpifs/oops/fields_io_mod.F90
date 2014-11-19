@@ -50,6 +50,7 @@ REAL(KIND=JPRB) :: ZTMP
 #include "suinif.intfb.h"
 #include "ctvtot.intfb.h"
 #include "transinvh.intfb.h"
+#include "sualspa.intfb.h"
 #include "sualspa1.intfb.h"
 #include "dealspa.intfb.h"
 

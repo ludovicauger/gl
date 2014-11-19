@@ -201,6 +201,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suallt.intfb.h"
 #include "sualmdh.intfb.h"
 #include "sualnud.intfb.h"
+#include "sualspa.intfb.h"
 #include "sualspa1.intfb.h"
 #include "sualspajb.intfb.h"
 #include "suanebuf.intfb.h"
