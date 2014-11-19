@@ -65,7 +65,7 @@ fi
 export JBDIR=/users/library/data/harmonie_jbdata
 
 # Climate and satellite data location
-export HM_CLDATA=/users/library/data/harmonie_climate/38h1  # climate data directory
+export HM_CLDATA=/users/library/data/harmonie_climate/40h1  # climate data directory
 export HM_SAT_CONST=/users/library/data/harmonie_sat_const  # Satellite const directory
 
 # Perl and location of Perl-Tk toolkit
