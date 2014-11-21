@@ -274,17 +274,13 @@ IF ((NDGLG > NDGUXG .OR. NDLON > NDLUXG) .AND. ANY(LDBIP)) THEN
         CALL ABOR1('EBICLI : ERROR IA/ID/ISDO')
       ENDIF
       ALLOCATE(ZA(NFPRGPG))
+      ZA(:)=0._JPRB
       ALLOCATE(ZD(NFPRGPG))
+      ZD(:)=0._JPRB
       ALLOCATE(ZSDO(NFPRGPG))
+      ZSDO(:)=0._JPRB
       ALLOCATE(ZU(NFPRGPG))
       ALLOCATE(ZV(NFPRGPG))
-
-      ! Initialize work arrays to avoid 
-      ! use of uninitialized values in CVLANISO
-        ZA(:)=0._JPRB
-        ZD(:)=0._JPRB
-      ZSDO(:)=0._JPRB
-
       IOFF0=0
       IOFF =0
       DO JGL=1,NDGUXG
@@ -299,6 +295,9 @@ IF ((NDGLG > NDGUXG .OR. NDLON > NDLUXG) .AND. ANY(LDBIP)) THEN
       LLCONV=.TRUE.
       LLU=.TRUE.
       LLV=.TRUE.
+! WRITE(NULOUT,*) ' EBICLI, JF=',JF,' NFPRGPG=',NFPRGPG,' LLCONV=',LLCONV,&
+!  &' LLU=',LLU,' LLV=',LLV,' NDGUXG=',NDGUXG,' NDLUXG=',NDLUXG,' NDLON=',&
+!  &NDLON
       CALL CVLANISO(1,NFPRGPG,NFPRGPG,LLCONV,LLU,LLV,ZA,ZD,ZU,ZV,ZSDO)  
       DEALLOCATE(ZA)
       DEALLOCATE(ZD)

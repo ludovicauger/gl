@@ -89,6 +89,11 @@ SUBROUTINE ESC2R(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,KTIMLEV, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMSPBD   , ONLY : LSPBDC, SPA3CPL, SPA3BD, SPA2CPL, SPA2BD, &
+  &LPREPSPBDC, SPA1CPL, SPA1BD
+USE YOMDIM    , ONLY : NSPEC2
+USE YOMDIMV   , ONLY : NFLEVL
+
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -216,28 +221,40 @@ ELSE
 !     2.     COMPUTE LARGE SCALE DATA FOR GMV
 !            --------------------------------
 
-  IF (LLDOGMV) THEN
-    IF (LDCCPL) THEN
+  IF(LSPBDC) THEN
 !$OMP parallel
 !$OMP workshare
-      PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
-        & PEWB(KSTEP,1,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,1)+ &
-        & PEWB(KSTEP,2,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)+ &
-        & PEWB(KSTEP,3,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,3)+ &
-        & PEWB(KSTEP,4,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,4)
+    SPA3BD(1:NFLEVL,1:NSPEC2,:)=&
+     & PEWB(KSTEP,1,KTIMLEV)*SPA3CPL(1:NFLEVL,1:NSPEC2,:,1)+&
+     & PEWB(KSTEP,2,KTIMLEV)*SPA3CPL(1:NFLEVL,1:NSPEC2,:,2)
+    SPA1BD(1:NFLEVL,1:2)=&
+     & PEWB(KSTEP,1,KTIMLEV)*SPA1CPL(1:NFLEVL,1:2,1)+&
+     & PEWB(KSTEP,2,KTIMLEV)*SPA1CPL(1:NFLEVL,1:2,2)
 !$OMP end workshare nowait
 !$OMP end parallel
-    ELSEIF (LDQCPL) THEN
+  ELSE
+    IF (LLDOGMV) THEN
+      IF (LDCCPL) THEN
 !$OMP parallel
 !$OMP workshare
-      PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
-        & PEWB(KSTEP,1,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,1)+ &
-        & PEWB(KSTEP,2,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)+ &
-        & PEWB(KSTEP,3,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,3)
+        PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
+          & PEWB(KSTEP,1,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,1)+ &
+          & PEWB(KSTEP,2,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)+ &
+          & PEWB(KSTEP,3,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,3)+ &
+          & PEWB(KSTEP,4,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,4)
 !$OMP end workshare nowait
 !$OMP end parallel
-    ELSE
-      IF (LDTENC.AND.LDALLTC) THEN
+      ELSEIF (LDQCPL) THEN
+!$OMP parallel
+!$OMP workshare
+        PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
+          & PEWB(KSTEP,1,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,1)+ &
+          & PEWB(KSTEP,2,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)+ &
+          & PEWB(KSTEP,3,1)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,3)
+!$OMP end workshare nowait
+!$OMP end parallel
+      ELSE
+        IF (LDTENC.AND.LDALLTC) THEN
 !$OMP parallel
 !$OMP workshare
          PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
@@ -245,115 +262,126 @@ ELSE
            & PEWB(KSTEP,2,KTIMLEV)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)
 !$OMP end workshare nowait
 !$OMP end parallel
-      ELSE
+        ELSE
 !$OMP parallel
 !$OMP workshare
-        PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
-          & PEWB(KSTEP,1,KTIMLEV)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,1)+ &
-          & PEWB(KSTEP,2,KTIMLEV)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)
+          PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
+            & PEWB(KSTEP,1,KTIMLEV)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,1)+ &
+            & PEWB(KSTEP,2,KTIMLEV)*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)
 !$OMP end workshare nowait
 !$OMP end parallel
+        ENDIF
       ENDIF
     ENDIF
-  ENDIF
 !----------------------------------------------------------------------
 
 !     3.     COMPUTE LARGE SCALE DATA FOR GMVS
 !            ---------------------------------
 
-  IF (LLDOGMVS) THEN
-    IF (LDCCPL) THEN
+    IF(LSPBDC) THEN
 !$OMP parallel
 !$OMP workshare
-      PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
-        & PEWB(KSTEP,1,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)+ &
-        & PEWB(KSTEP,2,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,2)+ &
-        & PEWB(KSTEP,3,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,3)+ &
-        & PEWB(KSTEP,4,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,4)
-!$OMP end workshare nowait
-!$OMP end parallel
-    ELSEIF (LDQCPL) THEN
-!$OMP parallel
-!$OMP workshare
-      PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
-        & PEWB(KSTEP,1,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)+ &
-        & PEWB(KSTEP,2,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,2)+ &
-        & PEWB(KSTEP,3,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,3)
+      SPA2BD(1:NSPEC2,:)=&
+       & PEWB(KSTEP,1,KTIMLEV)*SPA2CPL(1:NSPEC2,:,1)+&
+       & PEWB(KSTEP,2,KTIMLEV)*SPA2CPL(1:NSPEC2,:,2)
 !$OMP end workshare nowait
 !$OMP end parallel
     ELSE
-      IF (LDTENC.AND.LDALLTC) THEN
-        IF ((KSTEP==KNETLS1).AND.(KTIMLEV==9)) THEN
+      IF (LLDOGMVS) THEN
+        IF (LDCCPL) THEN
 !$OMP parallel
 !$OMP workshare
           PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
-           & PEWB(KSTEP,1,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)+ &
-           & PEWB(KSTEP,2,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,3)
+            & PEWB(KSTEP,1,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)+ &
+            & PEWB(KSTEP,2,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,2)+ &
+            & PEWB(KSTEP,3,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,3)+ &
+            & PEWB(KSTEP,4,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,4)
+!$OMP end workshare nowait
+!$OMP end parallel
+        ELSEIF (LDQCPL) THEN
+!$OMP parallel
+!$OMP workshare
+          PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
+            & PEWB(KSTEP,1,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)+ &
+            & PEWB(KSTEP,2,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,2)+ &
+            & PEWB(KSTEP,3,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,3)
 !$OMP end workshare nowait
 !$OMP end parallel
         ELSE
+          IF (LDTENC.AND.LDALLTC) THEN
+            IF ((KSTEP==KNETLS1).AND.(KTIMLEV==9)) THEN
 !$OMP parallel
 !$OMP workshare
-          PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
-           & PEWB(KSTEP,1,KTIMLEV)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)+ &
-           & PEWB(KSTEP,2,KTIMLEV)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,2)
+              PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
+               & PEWB(KSTEP,1,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)+ &
+               & PEWB(KSTEP,2,1)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,3)
 !$OMP end workshare nowait
 !$OMP end parallel
+            ELSE
+!$OMP parallel
+!$OMP workshare
+              PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
+               & PEWB(KSTEP,1,KTIMLEV)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)+ &
+               & PEWB(KSTEP,2,KTIMLEV)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,2)
+!$OMP end workshare nowait
+!$OMP end parallel
+            ENDIF
+          ELSE
+!$OMP parallel
+!$OMP workshare
+            PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
+              & PEWB(KSTEP,1,KTIMLEV)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)+ &
+              & PEWB(KSTEP,2,KTIMLEV)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,2)
+!$OMP end workshare nowait
+!$OMP end parallel
+          ENDIF
         ENDIF
-      ELSE
-!$OMP parallel
-!$OMP workshare
-        PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
-          & PEWB(KSTEP,1,KTIMLEV)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)+ &
-          & PEWB(KSTEP,2,KTIMLEV)*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,2)
-!$OMP end workshare nowait
-!$OMP end parallel
       ENDIF
     ENDIF
-  ENDIF
 
 !----------------------------------------------------------------------
 
 !     4.     COMPUTE LARGE SCALE DATA FOR GFL
 !            --------------------------------
 
-  IF (LLDOGFL) THEN
-    IF (LDCCPL) THEN
-!$OMP parallel
-!$OMP workshare
-      PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)= &
-        & PEWB(KSTEP,1,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,1)+ &
-        & PEWB(KSTEP,2,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)+ &
-        & PEWB(KSTEP,3,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,3)+ &
-        & PEWB(KSTEP,4,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,4)
-!$OMP end workshare
-!$OMP end parallel
-    ELSEIF (LDQCPL) THEN
-!$OMP parallel
-!$OMP workshare
-      PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)= &
-        & PEWB(KSTEP,1,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,1)+ &
-        & PEWB(KSTEP,2,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)+ &
-        & PEWB(KSTEP,3,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,3)
-!$OMP end workshare
-!$OMP end parallel
-    ELSE
-      IF (LDTENC.AND.LDALLTC) THEN
+    IF (LLDOGFL) THEN
+      IF (LDCCPL) THEN
 !$OMP parallel
 !$OMP workshare
         PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)= &
-          & PEWB(KSTEP,1,KTIMLEV)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,1)+ &
-          & PEWB(KSTEP,2,KTIMLEV)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)
+          & PEWB(KSTEP,1,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,1)+ &
+          & PEWB(KSTEP,2,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)+ &
+          & PEWB(KSTEP,3,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,3)+ &
+          & PEWB(KSTEP,4,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,4)
+!$OMP end workshare
+!$OMP end parallel
+      ELSEIF (LDQCPL) THEN
+!$OMP parallel
+!$OMP workshare
+        PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)= &
+          & PEWB(KSTEP,1,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,1)+ &
+          & PEWB(KSTEP,2,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)+ &
+          & PEWB(KSTEP,3,1)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,3)
 !$OMP end workshare
 !$OMP end parallel
       ELSE
+        IF (LDTENC.AND.LDALLTC) THEN
 !$OMP parallel
 !$OMP workshare
-        PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)= &
-          & PEWB(KSTEP,1,KTIMLEV)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,1)+ &
-          & PEWB(KSTEP,2,KTIMLEV)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)
+          PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)= &
+            & PEWB(KSTEP,1,KTIMLEV)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,1)+ &
+            & PEWB(KSTEP,2,KTIMLEV)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)
 !$OMP end workshare
 !$OMP end parallel
+        ELSE
+!$OMP parallel
+!$OMP workshare
+          PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)= &
+            & PEWB(KSTEP,1,KTIMLEV)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,1)+ &
+            & PEWB(KSTEP,2,KTIMLEV)*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)
+!$OMP end workshare
+!$OMP end parallel
+        ENDIF
       ENDIF
     ENDIF
   ENDIF
