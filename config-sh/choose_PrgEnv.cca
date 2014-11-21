@@ -38,7 +38,8 @@ if [[ $# -eq 1 ]] ; then
             eval $($module_cmd load grib_api)
             eval $($module_cmd unload emos)
             eval $($module_cmd load emos)
-
+            eval $($module_cmd unload perl)
+            eval $($module_cmd load perl/5.18.1)
             $module_cmd -l list
             if [[ $newenv = intel ]] ; then
                 if [[ ${LD_LIBRARY_PATH:+1} ]] ; then
