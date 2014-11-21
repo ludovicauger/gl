@@ -65,7 +65,6 @@ if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
   module load python/2.7.3-02
   module load ecaccess/4.0.2
   module load mode/64
-  module load grib_api/1.11.0
   module load perl/5.16.3-01
 
   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host

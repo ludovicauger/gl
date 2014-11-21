@@ -4,7 +4,8 @@ ARCH?=cca.gnu
 F90=ftn -g -m64 -fopenmp
 CC=cc
 CPPFLAGS=-cpp -DUSE_GL
-F90FLAGS=-g -m64 -fopenmp
+F90FLAGS=-g -m64 -fopenmp -fdefault-real-8 -fopenmp
+
 
 AR=ar
 AREXTR=-x
@@ -18,8 +19,12 @@ NCLIB=-L/opt/cray/netcdf/4.3.0/GNU/48/lib/ -lnetcdf -lnetcdff
 
 # SURFEX libraries
 ifeq "$(strip $(MAKEUP))" "yes"
+  BINUTILDIR=$(HM_LIB)/util/binutils/gnu/binutils-2.23.2/bfd
+  BINUTILIB=-L$(BINUTILDIR)/bfd -lbfd -L$(BINUTILDIR)/libiberty -liberty -lz -ldl
   SFXINC=-I$(HM_LIB)/src/.modpath/
-  SFXLIBS=-L$(HM_LIB)//src/ -lutilgl -lgribex -lxrd -lsurfex -lmse -ltal -ltfl -larp -lbip -lxla
+  SFXLIBS=-L$(HM_LIB)//src/ -lutilgl -lgribex -lxrd -lsurfex -lmse -ltal -ltfl -larp -lbip -lxla $(BINUTILIB)
+
+
 else
   # GMKPACK builds GL separately
   DUSE_GL=-DUSE_GL

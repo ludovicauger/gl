@@ -208,12 +208,7 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
                        'Wrapup','SaniDisk','obsmon_sync_stat');
 
 # Bacjground jobs on cca
-@backg_cca_list= ('Wait4file','Boundary_strategy','Prepare_cycle',
-                  'Fetch_assim_data','Archive_fc','Archive_c2a','Cleancycle', 
-                  'Makeup_sync',
-                  'ExtractBDclim','Finalize_test_case_host1',
-                  'SaniDisk_host1',
-                  'Build_gmkpack');
+@backg_cca_list= ('Boundary_strategy','Prepare_cycle');
 
 # Serial batch jobs on cca
 @serial_cca_list = ('default','Soda_oi_main','Testbed_comp');
