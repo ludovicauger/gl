@@ -29,7 +29,7 @@ TARGET=$HOMEPACK/gmkpack_build/src/local
 
 cd $TARGET || exit
 
-for PROJ in $( ls -1 . | grep -v aeo ) ; do
+for PROJ in $( ls -1 . | grep -v aeolus ) ; do
   for FILE in $( find $PROJ -type f | grep -v svn | grep -v "\.o" | grep -v "\.mod" | grep -v "\.intfb" | grep -v "\.lst" ) ; do
     if [ -s $HM_LIB/src/$FILE ] ; then
        rsync -auv $HM_LIB/src/$FILE $TARGET/$FILE || exit 
@@ -43,7 +43,7 @@ done
 
 #
 # Loop over all projects, find files and compare them
-# Exclude aeo project
+# Exclude aeolus project
 #
 
 
@@ -53,7 +53,7 @@ if [ -s $HM_LIB/src ] ; then
 
    echo "Compare files under $PWD"
 
-   for PROJ in $( ls -1 . | grep -v aeo ) ; do
+   for PROJ in $( ls -1 . | grep -v aeolus ) ; do
      for FILE in $( find $PROJ -type f | grep -v svn ) ; do
 
        DO_SYNC=0

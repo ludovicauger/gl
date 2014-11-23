@@ -52,20 +52,20 @@ GRIB_API_INCLUDE ?=-I/usr/local/lib/metaps/lib/grib_api/$(GRIB_API_VERSION)/incl
 
 ifeq ($(MAKEUP),yes)
 
-FAMOD   :=                      -I$(FAINC_PATH)/tal/module \
-                                -I$(FAINC_PATH)/arp/module \
-                                -I$(FAINC_PATH)/tfl/module \
-                                -I$(FAINC_PATH)/xrd/module \
-                                -I$(FAINC_PATH)/xrd/fa 
+FAMOD   :=                      -I$(FAINC_PATH)/etrans/module \
+                                -I$(FAINC_PATH)/arpifs/module \
+                                -I$(FAINC_PATH)/trans/module \
+                                -I$(FAINC_PATH)/ifsaux/module \
+                                -I$(FAINC_PATH)/ifsaux/fa 
 
-FAINC   :=                      -I$(FAINC_PATH)/tal/interface \
-                                -I$(FAINC_PATH)/tfl/interface \
-                                -I$(FAINC_PATH)/bip/interface \
-                                -I$(FAINC_PATH)/arp/namelist \
+FAINC   :=                      -I$(FAINC_PATH)/etrans/interface \
+                                -I$(FAINC_PATH)/trans/interface \
+                                -I$(FAINC_PATH)/biper/interface \
+                                -I$(FAINC_PATH)/arpifs/namelist \
                                 -I$(FAINC_PATH)/odb/interface \
                                 -I$(FAINC_PATH)/.intfb/arp
 	
-FALIB   := -L$(FALIB_PATH) -lbip -lxrd -ltal -ltfl -lxla -larp -lmse -lmpi_serial -lgribex -lbufr -lodb
+FALIB   := -L$(FALIB_PATH) -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb
 
 else
 
@@ -74,32 +74,32 @@ FAPATH     ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 
-FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
-                                -I$(FAINC_PATH)/src/local/arp/module \
-                                -I$(FAINC_PATH)/src/local/tfl/module \
-                                -I$(FAINC_PATH)/src/local/xrd/module \
-                                -I$(FAINC_PATH)/src/local/xrd/fa \
-                                -I$(FAINC_PATH)/src/main/tal/module \
-                                -I$(FAINC_PATH)/src/main/arp/module \
-                                -I$(FAINC_PATH)/src/main/tfl/module \
-                                -I$(FAINC_PATH)/src/main/xrd/fa \
-                                -I$(FAINC_PATH)/src/main/xrd/module
+FAMOD   :=                      -I$(FAINC_PATH)/src/local/etrans/module \
+                                -I$(FAINC_PATH)/src/local/arpifs/module \
+                                -I$(FAINC_PATH)/src/local/trans/module \
+                                -I$(FAINC_PATH)/src/local/ifsaux/module \
+                                -I$(FAINC_PATH)/src/local/ifsaux/fa \
+                                -I$(FAINC_PATH)/src/main/etrans/module \
+                                -I$(FAINC_PATH)/src/main/arpifs/module \
+                                -I$(FAINC_PATH)/src/main/trans/module \
+                                -I$(FAINC_PATH)/src/main/ifsaux/fa \
+                                -I$(FAINC_PATH)/src/main/ifsaux/module
 
-FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
-                                -I$(FAINC_PATH)/src/local/tfl/interface \
-                                -I$(FAINC_PATH)/src/local/bip/interface \
-                                -I$(FAINC_PATH)/src/local/arp/namelist \
+FAINC   :=                      -I$(FAINC_PATH)/src/local/etrans/interface \
+                                -I$(FAINC_PATH)/src/local/trans/interface \
+                                -I$(FAINC_PATH)/src/local/biper/interface \
+                                -I$(FAINC_PATH)/src/local/arpifs/namelist \
                                 -I$(FAINC_PATH)/src/local/odb/interface \
-                                -I$(FAINC_PATH)/src/local/.intfb/arp \
-                                -I$(FAINC_PATH)/src/main/tal/interface \
-                                -I$(FAINC_PATH)/src/main/tfl/interface \
-                                -I$(FAINC_PATH)/src/main/bip/interface \
-                                -I$(FAINC_PATH)/src/main/arp/namelist \
+                                -I$(FAINC_PATH)/src/local/.intfb/arpifs \
+                                -I$(FAINC_PATH)/src/main/etrans/interface \
+                                -I$(FAINC_PATH)/src/main/trans/interface \
+                                -I$(FAINC_PATH)/src/main/biper/interface \
+                                -I$(FAINC_PATH)/src/main/arpifs/namelist \
                                 -I$(FAINC_PATH)/src/main/odb/interface \
                                 -I$(FAINC_PATH)/src/main/.intfb/arp
 
 
-FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -lmse.local -L/project/hirald/auxlibs/lib/ -lmpidummy
+FALIB   := -L$(FALIB_PATH) -lbiper.local -lifsaux.local -letrans.local -ltrans.local -lalgor.local -larpifs.local -lmse.local -L/project/hirald/auxlibs/lib/ -lmpidummy
 EMOSLIB := -L/usr/local/lib/metaps/lib/000381 -lemos.R64.D64.I32
 
 endif

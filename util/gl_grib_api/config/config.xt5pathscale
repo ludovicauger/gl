@@ -43,27 +43,27 @@ FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 
-FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
-                                -I$(FAINC_PATH)/src/local/arp/module \
-                                -I$(FAINC_PATH)/src/local/tfl/module \
-                                -I$(FAINC_PATH)/src/local/xrd/module \
-                                -I$(FAINC_PATH)/src/main/tal/module \
-                                -I$(FAINC_PATH)/src/main/arp/module \
-                                -I$(FAINC_PATH)/src/main/tfl/module \
-                                -I$(FAINC_PATH)/src/main/xrd/module
+FAMOD   :=                      -I$(FAINC_PATH)/src/local/etrans/module \
+                                -I$(FAINC_PATH)/src/local/arpifs/module \
+                                -I$(FAINC_PATH)/src/local/trans/module \
+                                -I$(FAINC_PATH)/src/local/ifsaux/module \
+                                -I$(FAINC_PATH)/src/main/etrans/module \
+                                -I$(FAINC_PATH)/src/main/arpifs/module \
+                                -I$(FAINC_PATH)/src/main/trans/module \
+                                -I$(FAINC_PATH)/src/main/ifsaux/module
 
-FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
-                                -I$(FAINC_PATH)/src/local/tfl/interface \
-                                -I$(FAINC_PATH)/src/local/arp/namelist \
+FAINC   :=                      -I$(FAINC_PATH)/src/local/etrans/interface \
+                                -I$(FAINC_PATH)/src/local/trans/interface \
+                                -I$(FAINC_PATH)/src/local/arpifs/namelist \
                                 -I$(FAINC_PATH)/src/local/odb/interface \
-                                -I$(FAINC_PATH)/src/local/.intfb/arp \
-                                -I$(FAINC_PATH)/src/main/tal/interface \
-                                -I$(FAINC_PATH)/src/main/tfl/interface \
-                                -I$(FAINC_PATH)/src/main/arp/namelist \
+                                -I$(FAINC_PATH)/src/local/.intfb/arpifs \
+                                -I$(FAINC_PATH)/src/main/etrans/interface \
+                                -I$(FAINC_PATH)/src/main/trans/interface \
+                                -I$(FAINC_PATH)/src/main/arpifs/namelist \
                                 -I$(FAINC_PATH)/src/main/odb/interface \
                                 -I$(FAINC_PATH)/src/main/.intfb/arp
 
-FALIB   := -L$(FALIB_PATH)  -Wl,--start-group -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -Wl,--end-group
+FALIB   := -L$(FALIB_PATH)  -Wl,--start-group -lbiper.local -larpifs.local -letrans.local -ltrans.local -lalgor.local -lifsaux.local -Wl,--end-group
 
 endif
 

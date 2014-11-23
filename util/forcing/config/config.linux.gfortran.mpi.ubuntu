@@ -32,9 +32,9 @@ HARMONIE_CONFIG ?= linux.gfortran.mpi
 GLDIR=$(HM_LIB)/$(HARMONIE_CONFIG)/src/
 GLINC=-I$(GLDIR)/.modpath/
 ifeq ($(DUSE_HM_SFX),"yes")
-  GLLIBS=-L$(GLDIR) -lutilgl -lbip -ltal -ltfl -lxla -larp -lmse -lmpa -lgribex -lbufr -lmpi_serial -lxrd -lodb -lsurfex
+  GLLIBS=-L$(GLDIR) -lutilgl -lbiper -letrans -ltrans -lalgor -larpifs -lmse -lmpa -lgribex -lbufr -lmpi_serial -lifsaux -lodb -lsurfex
 else
-  GLLIBS=-L$(GLDIR) -lutilgl -lbip -ltal -ltfl -lxla -larp -lmse -lmpa -lgribex -lbufr -lmpi_serial -lxrd -lodb
+  GLLIBS=-L$(GLDIR) -lutilgl -lbiper -letrans -ltrans -lalgor -larpifs -lmse -lmpa -lgribex -lbufr -lmpi_serial -lifsaux -lodb
 endif
 
 # Netcdf

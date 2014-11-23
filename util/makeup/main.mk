@@ -9,12 +9,12 @@ MAKE=make
 MKFILE=.Makefile
 MKFILE2=.Makefile2
 
-PROJ=xrd xla tfl tal sur arp ald bla mpa mse surfex bip sat uti aeo odb mpi_serial utilgl
+PROJ=ifsaux algor trans etrans surf arpifs aladin blacklist mpa mse surfex biper satrad utilities aeolus odb mpi_serial utilgl
 ROOT=.
 CMDROOT=.
 VPATH=
 INCL=
-LIBS=-L$(LIBDISK) -lxrd -lxla -ltfl -ltal -lsur -larp -lald -lbla -lmpa -lmse -lsurfex -lbip -lsat -luti -laeo -lodb
+LIBS=-L$(LIBDISK) -lifsaux -lalgor -ltrans -letrans -lsurf -larpifs -laladin -lblacklist -lmpa -lmse -lsurfex -lbiper -lsatrad -lutilities -laeolus -lodb
 LIBSFULL=Karl_Build
 FCLIBS=
 PRECOMPILED=.
@@ -104,7 +104,7 @@ $(ODB_C_EXES): $(EXE) $(LIBSFULL)
 	  for X in $(ODB_C_EXES) ; do \
 	    x=`basename $$X` ; \
 	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libodbmain.a $$x.o ; \
-	    $(LDCC) $(LDFLAGS) $$x.o $(PRESEARCH) -lodb -lxrd $(POSTSEARCH) dummies.o \
+	    $(LDCC) $(LDFLAGS) $$x.o $(PRESEARCH) -lodb -lifsaux $(POSTSEARCH) dummies.o \
 		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) $(FCLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
@@ -182,15 +182,15 @@ $(EXE): Build
 	$(MAKE) -f $(CMDROOT)/main.mk $(OPTS) EXE=$(EXE) $(THIS_HURTS) Link2
 
 $(BLCOMP):
-	set -e; cd $(ROOT)/bla/compiler; \
+	set -e; cd $(ROOT)/blacklist/compiler; \
 	$(LEX) lex.l ; \
 	$(YACC) yacc.y ; \
 	$(XLDCC) -DIS_MAIN_PROG -I . -I ../include *.c $(YACCLEX_LIBS) -o $@ ; \
 	/bin/rm -f y.tab.* lex.yy.c _lex.h lex.l.*
 
-C_code.o: $(BLCOMP) bla/mf_blacklist.b
+C_code.o: $(BLCOMP) blacklist/mf_blacklist.b
 	set -e; cd $(ROOT); \
-	ln -s bla/mf_blacklist.b . 2>/dev/null || : ; \
+	ln -s blacklist/mf_blacklist.b . 2>/dev/null || : ; \
 	$(CMDROOT)/blcomp -c -C "$(CC)" $(INCL) -f "$(CCFLAGS)" -x $(BLCOMP) mf_blacklist.b
 
 $(ODBSQL):
@@ -218,7 +218,7 @@ Build : C_code.o $(ODBSQL)
 	done
 
 master.F90:
-	@ln -s arp/programs/master.F90 . 2>/dev/null || :
+	@ln -s arpifs/programs/master.F90 . 2>/dev/null || :
 
 master.o: master.F90 $(LIBSFULL)
 	@echo   "$(FC) $(FCFLAGS) -c master.F90"
@@ -280,9 +280,9 @@ intfb:
 	export LOC_INTFBDIR=$(ROOT)/.intfb ; \
 	export INTFBDIR=$(ROOT)/.intfb ; \
 	cd $(ROOT) ; \
-	$(FIND) arp ald sat xrd/ddh -name '*.F90' -type f -print | $(XARGS) perl -I$(CMDROOT) $(MKINTFBL) > intfb.stderr.all 2>&1
+	$(FIND) arpifs aladin satrad ifsaux/ddh -name '*.F90' -type f -print | $(XARGS) perl -I$(CMDROOT) $(MKINTFBL) > intfb.stderr.all 2>&1
 	@cd $(ROOT) ; \
-	echo "Projects/dirs arp,ald,sat,xrd/ddh : $$(fgrep 'WRITE INTERFACE BLOCK' intfb.stderr.all | wc -l) interface block(s) (re-)generated"
+	echo "Projects/dirs arpifs,aladin,satrad,ifsaux/ddh : $$(fgrep 'WRITE INTERFACE BLOCK' intfb.stderr.all | wc -l) interface block(s) (re-)generated"
 
 modpath:
 	@echo "Linking module path contents up to date in $(MODPATH) ..."
