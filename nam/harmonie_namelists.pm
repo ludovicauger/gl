@@ -561,10 +561,10 @@
   'LOSUBG_COND' => '.TRUE.,',
   'NPRINTFR' => '10000,',
   'NPTP' => '1,',
-  'RADSN' => '0.0',
-  'RADGR' => '0.0',
+  'RADSN' => '1.0',
+  'RADGR' => '0.5',
   'VSIGQSAT' => '0.02,',
-  'LOCND2'   => '.FALSE.',
+  'LOCND2'   => '.TRUE.',
  },
  NAMPHY=>{
   'LAERODES' => '.TRUE.,',

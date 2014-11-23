@@ -120,8 +120,9 @@ LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid
 LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s: 
                                                     ! use values computed in CONDENSATION
                                                     ! or that from turbulence scheme
-LOGICAL                                 :: OCND2    ! logical switch to separate liquid 
+LOGICAL                                 :: OCND2    ! logical switch to sparate liquid 
                                                     ! and ice
+                                                    ! more rigid (DEFALT value : .FALSE.)
 REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step
                                                     ! (single if cold start)
 REAL,                     INTENT(IN)   :: PSIGQSAT  ! coeff applied to qsat variance contribution
@@ -174,7 +175,6 @@ REAL, DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3)) &
                             ZLV,  &  ! guess of the Lv at t+1
                             ZLS,  &  ! guess of the Ls at t+1
       ZW1,ZW2,ZW3,ZW4,ZW5,ZW6,ZW7,&  ! Work arrays for intermediate fields
-                            ZW8,  &  ! Work array for OCND2 ice clouds
                             ZH2O, &  ! Fraction of all types of water (kg/kg) (for OCND2)
                             ZCND     ! CND=(T-T00)/(T0-T00) cf sc doc and TAO etal (89)
 !
@@ -277,22 +277,23 @@ END IF
 !
 
   !   ZW3=water vapor    ZW1=rc (INOUT)  ZW2=ri (INOUT)   PSRC= s'rci'/Sigma_s^2
-    ZW3= PRVS*PTSTEP;     ZW1=PRCS*PTSTEP;  ZW2=PRIS*PTSTEP
+    ZW3= PRVS*PTSTEP;     ZW1=PRCS*PTSTEP;  ZW2=PRIS*PTSTEP ;ZW4=PRSS*PTSTEP ;ZW5=PRGS*PTSTEP
 
-    IF(OCND2)THEN
+!    IF(OCND2)THEN
 
-       ZW8 = ZW2 + 0.5*PRSS*PTSTEP + 0.25*PRGS*PTSTEP ! include snow and graupel to cloudcover
-       ZW8(:,:,1) =  ZW2(:,:,1)                       ! but don't do this for the lowest model
-       ZW8(:,:,2) =  ZW2(:,:,2)                       ! level (Hail not concidered yet)
+!       ZW8 = 4.*ZW2 ! + 0.5_JPRB*PRSS*PTSTEP + 0.25_JPRB*PRGS*PTSTEP ! include snow and graupel to cloudcover
+!       ZW8(:,:,1) =  ZW2(:,:,1)                       ! but don't do this for the lowest model
+!       ZW8(:,:,2) =  ZW2(:,:,2)                       ! level (Hail not concidered yet)
  
        CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL,               &
-            PPABST, PZZ, ZT, ZW3, ZW1, ZW8, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., OSIGMAS, &
-            OCND2 ,PSIGQSAT )
-    ELSE
-       CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL,               &
-            PPABST, PZZ, ZT, ZW3, ZW1, ZW2, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., OSIGMAS, &
-            OCND2 ,PSIGQSAT )
-    ENDIF
+            PPABST, PZZ, ZT, ZW3, ZW1, ZW2, ZW4, ZW5, PSIGS, PMFCONV, PCLDFR, PSRCS,      &
+            .TRUE., OSIGMAS, OCND2 ,PSIGQSAT)
+
+!    ELSE
+!       CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL,               &
+!            PPABST, PZZ, ZT, ZW3, ZW1, ZW2, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., OSIGMAS, &
+!            OCND2 ,PSIGQSAT )
+!    ENDIF
 !
 !*       3.2    compute the variation of mixing ratio
 !

@@ -3,8 +3,11 @@ SUBROUTINE ARO_ICECLD  &
      & ( PP,PZ,PDZ,PT,PR,PPBLH,PWCLD,XW2D, &
 !   Output :
      &  SIFRC,SSIO,SSIU,W2D,RSI)
+
+
   USE PARKIND1, ONLY : JPRB
   USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+  USE MODD_CST,ONLY : XCPD,XCPV,XLVTT,XLSTT,XG,XRD,XTT,XMD,XMV,XEPSILO
   IMPLICIT NONE
 !-----------------------------------------------------------------------
 !
@@ -43,6 +46,9 @@ SUBROUTINE ARO_ICECLD  &
 !                 the gridbox and parts of the gridbox 
 !     RSI       : Saturation mixing ratio over ice
 
+
+
+
 REAL,  INTENT(IN)  ::      PP
 REAL,  INTENT(IN)  ::      PZ
 REAL,  INTENT(IN)  ::      PDZ
@@ -61,29 +67,19 @@ REAL,  INTENT(OUT) ::      W2D
 REAL,  INTENT(OUT) ::      RSI
 !     Working variables:
 
- REAL  :: ZRAIR,ZEPSILO,ZSIGMAX,ZSIGMAY,ZSIGMAZ,ZFICE,ZXDIST, ZYDIST,&
+ REAL  :: ZSIGMAX,ZSIGMAY,ZSIGMAZ,ZFICE,ZXDIST, ZYDIST,&
       & ZRSW,ZRHW,ZRHIN,ZDRHDZ,ZZ,ZRHDIST ,ZRHLIM, &
       & ZRHDIF,ZWCLD ,ZI2W,ZRHLIMICE,ZRHLIMINV,ZA,ZRHI
 
-!     Working variables but should be imported constants:
-
- REAL  :: XCPD,XCPV,XLVTT,XLSTT,XG
 !     ==================================================================
 !     1. Declarations.
 !     ==================================================================
 !     1.1 MODULES USED
 !-----------------------------------------------------------------------
  REAL AROQSATMX
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_ICECLD',0,ZHOOK_HANDLE)
-
-XCPD=1004.7088578330674
-XCPV=1846.0999732335515
-XLVTT= 2500800.
-XLSTT= 2834500.
-ZRAIR=XCPD*(2./7.)
-ZEPSILO=0.62197
-XG=9.80665
 
 SIFRC = 0.
 ZFICE = 0.
@@ -92,13 +88,12 @@ ZRHW= PR/ZRSW
 ZFICE=1.
 RSI= AROQSATMX(PP,PT,ZFICE)
 ZRHI= PR/RSI
-!ZI2W =ZRHI/ZRHW
 ZI2W = ZRSW/RSI
 SSIU=ZRHI
 SSIO=SSIU
 W2D  = 1.
 
-IF(PT>273.1.OR. PR<=0.)THEN
+IF(PT>XTT.OR. PR<=0.)THEN
    SSIU=SSIU-1
    SSIO=SSIU
    IF(PWCLD>=0.)SIFRC=PWCLD
@@ -109,10 +104,11 @@ ENDIF
 ZSIGMAX=3.E-4         ! assumed rh variation in x axis direction
 ZFICE=0.                    ! fraction of ice
 ZSIGMAY=ZSIGMAX            ! assumed rh variation in y axis direction
-ZSIGMAZ=1.6E-2
+ZSIGMAZ=1.6E-2 ! t5
+
 !ZXDIST=MAX(0.10,DTHETA)*110000.
 !ZXDIST=DTHETA*110000.
-ZXDIST=0.025*110000.
+ZXDIST=2500. 
    ! gridsize in  x axis (m) Avoid too low
    ! since the model has a tendency to become
    ! drier at high horizontal resolution
@@ -124,8 +120,9 @@ ZYDIST=ZXDIST          ! gridsize in  y axis (m)
 
 ZRHIN = MAX(0.05, MIN(1.,PR/ZRSW))
 
-ZDRHDZ=ZRHIN*XG /(PT*ZRAIR)*  &
-              &     ( ZEPSILO*XLSTT/(XCPD*PT) -1.)
+ZDRHDZ=ZRHIN*XG /(PT*XRD)*  &
+              &     ( XEPSILO*XLVTT/(XCPD*PT) -1.) ! correct
+!              &     ( XEPSILO*XLSTT/(XCPD*PT) -1.)  ! incorrect but currently used
 !          more exact
 !          assumed rh variation in the z axis (rh/m) in the pbl .
 !          Also possible to just use
@@ -146,7 +143,12 @@ ENDIF
 !        Compute rh-variation is x,y,z direction as approxmately
 !        independent, exept for the z variation in the pbl, where rh is
 !        assumed to be fairly constantly increasing with height
-
+if(ZXDIST*ZSIGMAX**2 + ZYDIST*ZSIGMAY**2 +  &
+     &           (1.-ZZ)* (PDZ* ZDRHDZ)**2 + ZZ*PDZ* ZSIGMAZ**2 < 0.)then
+write(*,*)'in ARO_ICECLD: PDZ ZDRHDZ,expression=',PDZ, ZDRHDZ&
+& ,ZXDIST*ZSIGMAX**2 + ZYDIST*ZSIGMAY**2 +  &
+     &           (1.-ZZ)* (PDZ* ZDRHDZ)**2 + ZZ*PDZ* ZSIGMAZ**2 
+endif
 ZRHDIST = SQRT( ZXDIST*ZSIGMAX**2 + ZYDIST*ZSIGMAY**2 +  &
      &           (1.-ZZ)* (PDZ* ZDRHDZ)**2 + ZZ*PDZ* ZSIGMAZ**2)
 !         z-variation of rh in the pbl    z-variation of rh outside the pbl
@@ -198,6 +200,10 @@ ENDIF
 IF(SIFRC > 0.01) THEN
    SSIU = SIFRC + ZRHLIMICE*(1.-SIFRC)
    SSIO = (ZRHI - (1.- SIFRC)*SSIU)/SIFRC
+ELSE
+   SIFRC=0.! to aviod mismatch with output variables
+   ZA = MIN(0.,ZRHI-ZRHLIMICE)
+   SSIU = MAX(0.,SIFRC + ZRHLIMICE*(1.-SIFRC) + 2*ZA )
 ENDIF
 
 

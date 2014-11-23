@@ -10,7 +10,7 @@ FUNCTION ARO_TIWMX(P,T,QR,FICE,QRSN,RS,EPS)
 !     TIW(n)-TIW(n-1) at wich the iteration is interupted. (n is
 !     iteration number).Modified in July 1988 by Stefan Gollvik
 !     Convereted to new fortran standard in Dec. 2006 by Karl-Ivar Ivarsson.
-
+!     Convereted to AROME in 2014 by Karl-Ivar Ivarsson.
 !     INTERFACE  :  the function is intended to be used everywhere.
 !     INPUT  arguments  (arguments d'entree)
 !     -----------------------------------------------------
@@ -45,88 +45,71 @@ FUNCTION ARO_TIWMX(P,T,QR,FICE,QRSN,RS,EPS)
 !     1. Declarations.
 !     ==================================================================
 !     1.1 MODULES USED
-
+  USE MODD_CST,ONLY : XCPD,XCPV,XLVTT,XLSTT,XRD,XTT,XEPSILO, &
+       &    XALPW,XBETAW,XGAMW,XALPI,XBETAI,XGAMI
+  USE PARKIND1, ONLY : JPRB 
+  USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   IMPLICIT NONE
-
-  REAL :: AROQSATMX
-!     1.2 ARGUMENT DECLARATIONS
-
 
 !  Function name :
   REAL                        :: ARO_TIWMX
 
 !  Input Arguments
-
   REAL,  INTENT(IN)           ::  P,T,QR,FICE,EPS
 
 !  Output Arguments
-
   REAL,  INTENT(OUT)          :: QRSN,RS
 
 !  Work variables :
-
-  REAL :: F,DFDT,T2,DT,Q,QSN,      &
-       &     THIGH,TLOW,DQSDT,B,ZDIF,ZXTDF, XCPD,XCPV,XLVTT,&
-       &     XLSTT,ZRAIR,ZEPSILO
-
+  REAL :: F,DFDT,T2,DT,QSN,DQSDT,B
+  REAL :: ZB,ZG,ZES,ZDESDT
   INTEGER :: ITER
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('ARO_TIWMX',0,ZHOOK_HANDLE)
 
-  XCPD=1004.7088578330674
-  XCPV=1846.0999732335515
-  XLVTT= 2500800.
-  XLSTT= 2834500.
-  ZRAIR=XCPD*(2./7.)
-  ZEPSILO=0.62197
+  T2 = T
+!!  Q = QR !approximation
 
-  T2=T
-  Q=QR !approximation
+  B = ( XLVTT*(1.-FICE) + FICE*XLSTT )/XCPD
 
-  B=( XLVTT*(1.-FICE) + FICE*XLSTT)/XCPD
-
-  ZXTDF=ZRAIR/ZEPSILO/( XLVTT*(1.-FICE) + FICE*XLSTT)
-
-  ZDIF = AROQSATMX(P,T2,FICE)-Q
-
-  ARO_TIWMX=T2
-  QSN=AROQSATMX(P,T2,FICE)
-  RS = QSN
-  DO ITER=1,100
-     F=T2-T+B*(AROQSATMX(P,T2,FICE)-Q)
-     TLOW=T2-EPS
-     THIGH=T2+EPS
-     DQSDT=0.5/EPS*(AROQSATMX(P,THIGH,FICE)-AROQSATMX(P,TLOW,FICE))
+  ARO_TIWMX = T2
+  DO ITER=1,10
+     ZB = (XBETAI*FICE + XBETAW*(1.-FICE))/T2
+     ZG = XGAMI*FICE + XGAMW*(1.-FICE)
+     ZES = EXP(XALPI*FICE + XALPW*(1.-FICE) - ZB - ZG*ALOG(T2))
+     ZDESDT = ZES*(ZB - ZG)/T2
+     IF(ZES >= P)THEN
+        QSN = 1.
+        DQSDT = 0.
+     ELSE
+        QSN = XEPSILO*ZES/(P-ZES)
+        DQSDT = QSN*ZDESDT*( 1.0/ZES + 1.0/(P-ZES) )
+     ENDIF
+     IF ( ITER == 1 ) RS = QSN
+     F = T2 - T + B*(QSN - QR)
      DFDT = 1. + B*DQSDT
      DT = -F / DFDT
      T2 = T2 + DT
      IF(ABS(DT) <= EPS)THEN
-        ARO_TIWMX=T2
-        QSN=MIN(1.,AROQSATMX(P,T2,FICE))
-        QRSN=QSN ! approximation
+        ARO_TIWMX = T2
+        QSN = MIN(1.,QSN+DT*DQSDT)
+        QRSN = QSN ! approximation
+        IF (LHOOK) CALL DR_HOOK('ARO_TIWMX',1,ZHOOK_HANDLE)
         RETURN
      ENDIF
   ENDDO
-
-
-  ! if(lhook) call dr_hook('aroqsatmx',1,zhook_handle)
-
+  IF (LHOOK) CALL DR_HOOK('ARO_TIWMX',1,ZHOOK_HANDLE)
 END FUNCTION ARO_TIWMX
 !!!!!!!!!!!!
 FUNCTION AROQSATMX(P,T,FICE)
+  USE MODD_CST,ONLY : XALPW,XBETAW,XGAMW,XALPI,XBETAI,XGAMI,XTT,XEPSILO 
   IMPLICIT NONE
-  REAL XALPW,XBETAW,XGAMW,XALPI,XBETAI,XGAMI,ZESW,ZESI,ZES,ZQS,P,T,FICE,&
+  REAL ZES,ZQS,P,T,FICE,&
        &AROQSATMX
 
-  XALPW=60.222747883722590
-  XBETAW=6822.4002100956159
-  XGAMW=5.1392666944508489
-  XALPI=32.621179808194711
-  XBETAI=6295.4213389048064
-  XGAMI=0.56313315754231552
-
-  ZESW = EXP( XALPW - XBETAW/T - XGAMW*ALOG(T))
-  ZESI = ZESW 
-  IF(T < 273.15) ZESI = EXP( XALPI - XBETAI/T - XGAMI*ALOG(T))
-  ZES  = ZESI*FICE + (1-FICE)*ZESW
+  ZES = EXP(XALPI*FICE + XALPW*(1.-FICE) - &
+       & (XBETAI*FICE + XBETAW*(1.-FICE))/T -  &
+       & (XGAMI*FICE + XGAMW*(1.-FICE))*ALOG(T))
 
   IF(ZES >= P)THEN ! temp > boiling point, condensation not possible.
                    ! Then this function lacks physical meaning, 
@@ -134,8 +117,7 @@ FUNCTION AROQSATMX(P,T,FICE)
      ZQS=1.
   ELSE
 !     ZQS=0.622*ZES/(P-0.378*ZES) !q
-     ZQS=0.62197*ZES/(P-ZES) !r
+     ZQS=XEPSILO*ZES/(P-ZES) !r
   ENDIF
   AROQSATMX=ZQS
-
 END FUNCTION AROQSATMX
