@@ -8,7 +8,7 @@ use SelfLoader;
 use Data::Dumper qw(Dumper);
 use Digest::SHA  qw(sha1_base64);
 #RJ: much faster
-die "Bailout[F90_STUFF]: perl version - $] less than v5.10" unless($] > 5.010);
+die "Bailout[F90_STUFF]: perl version - $] less than v5.10" unless($] >= 5.010);
 
 $Data::Dumper::Indent = 1;
 $Data::Dumper::Sortkeys = 1;
