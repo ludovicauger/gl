@@ -148,9 +148,6 @@ ZRII0=RII0
 
 !*         1.     SECURITIES.
 !                 -----------
-DO JL=KIDIA,KFDIA
-   PFRSOD  (JL)=0.0_JPRB
-ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -240,6 +237,9 @@ DO JL=KIDIA,KFDIA
   PFRTHD(JL)=(PEMTED(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
 ENDDO
 IF(LMSE)THEN
+  DO JL=KIDIA,KFDIA
+     PFRSOD(JL)=0.0_JPRB
+  ENDDO
   DO JSW=1,NSW
     DO JL=KIDIA,KFDIA
       ! Direct net
