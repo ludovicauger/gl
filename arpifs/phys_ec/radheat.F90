@@ -71,7 +71,9 @@ SUBROUTINE RADHEAT &
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      JJMorcrette 20090408 bug-fix to solar zenith angle
 !      M. Janiskova     03-Mar-2009 Code re-arrangement for adjoint comp.
-!     A. Alias    Dec 2010 Call to RADHEAT modified to compute PSFSWDIF/PSFSWDIR outputs
+!      A. Alias    Dec 2010 Call to RADHEAT modified to compute PSFSWDIF/PSFSWDIR outputs
+!      Y. Bouteloup Nov 2014 : Correction of a bug in the computation of SW downward diagnostic
+!                              in the case LMSE=TRUE
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
