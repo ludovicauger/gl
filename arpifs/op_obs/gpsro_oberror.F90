@@ -46,7 +46,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
            
 INTEGER(KIND=JPIM) :: i,I_K                  ! loops
 REAL(KIND=JPRB) :: Z_ROC                     ! radius of curvature
-REAL(KIND=JPRB) :: Z_FRAC,Z_FRAC1,Z_FRAC2,Z_FRAC3,Z_FRAC4    ! fractional errors
+REAL(KIND=JPRB) :: Z_FRAC,Z_FRAC1,Z_FRAC2    ! fractional errors
 REAL(KIND=JPRB) :: zed                       ! impact height
 REAL(KIND=JPRB) :: Z_OBERROR                 ! ob error value
 REAL(KIND=JPRB) :: Z_ALPHA,Z_A               ! observed bending angle and impact parameter
@@ -57,21 +57,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! loop through each ob
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_OBERROR',0,ZHOOK_HANDLE)
-Z_FRAC1 = 0.2_JPRB
-Z_FRAC2 = 0.01_JPRB
 IF (.NOT.(LECMWF)) THEN
-   ! for MF:
-   ! NSR : modify sigma_o
-   ! use 4% near the surface
-   ! use 1.6% above 10km
-   ! use 2.4% above 15km
-   ! use 3% above 28 km
-   ! note that these values are then multiplied by 0.9 (Desroziers coeff)
-   Z_FRAC1 = 0.04_JPRB
-   Z_FRAC2 = 0.016_JPRB
-   Z_FRAC3 = 0.024_JPRB
-   Z_FRAC4 = 0.03_JPRB
+   Z_FRAC1 = 0.05_JPRB
+ELSE
+   Z_FRAC1 = 0.2_JPRB
 ENDIF
+Z_FRAC2 = 0.01_JPRB
 
 DO i = 1, klen
 
@@ -108,23 +99,8 @@ DO i = 1, klen
       
       IF ( zed > 1.0E4_JPRB) THEN
  
-         IF ( .NOT.(LECMWF) .AND. zed > 2.8E4_JPRB ) THEN
-
-         ! 3% error above 15 km
-            Z_FRAC = Z_FRAC4
-
-         ELSEIF ( .NOT.(LECMWF) .AND. zed > 1.5E4_JPRB ) THEN
-
-         ! 2.4% error above 15km
-            Z_FRAC = Z_FRAC3
-
-         ELSE
-      
-         ! 1.6% error above 10 km
             Z_FRAC = Z_FRAC2
 
-         ENDIF
-     
       ELSE
  
 ! fractional error falls with height between surface and 10km.      
@@ -133,7 +109,7 @@ DO i = 1, klen
       
       ENDIF
 
-! include 6 microradian ionospheric lower limit
+! include 3 microradian ionospheric lower limit
 
       Z_OBERROR = MAX(MIN(Z_FRAC*Z_ALPHA,0.01_JPRB),3.0E-6_JPRB)
 

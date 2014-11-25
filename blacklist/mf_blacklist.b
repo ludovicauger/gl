@@ -937,37 +937,13 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
    ! remove departures in excess of 10%
    if (abs(FG_DEPARTURE / OBS_VALUE * 100.) > 10.) then fail(CONSTANT); endif;
 
-   ! latitude-dependent selection
-   if (abs(LAT) > 60.) then
-       if (PRESS_RL < 1000.) then fail(CONSTANT); endif;
-   else
-      if (abs(LAT) > 45.) then
-         if (PRESS_RL < 2000.) then fail(CONSTANT); endif;
-      else
-         if (abs(LAT) > 30.) then
-            if (PRESS_RL < 4000.) then fail(CONSTANT); endif;
-         else
-            if (PRESS_RL < 6000.) then fail(CONSTANT); endif;
-         endif;
-      endif;
-   endif;
-
-   if (PRESS_RL <= 1000.) or (PRESS_RL >= 46000.) then
-       fail(CONSTANT);
-   endif;
+   ! blacklist very high measurements
+   if (PRESS_RL >= 50000.) then fail(CONSTANT); endif;
 
    ! blacklist METOP/GRAS measurements, METOP-A and METOP-B
    if STATID in ("     004","     003") then
       ! remove all data below 8 km
       if (PRESS_RL < 8000.) then fail(CONSTANT); endif;
-      ! remove biased bending angles in tropics
-      if ((abs(LAT) < 20.) and (PRESS_RL < 10000.)) then fail(CONSTANT); endif;
-   endif;
-
-   ! monitor data from new satellites
-   if STATID in ("     723") then
-                 !   GRACE-B
-       fail(EXPERIMENTAL);
    endif;
 
 endif;  ! GPSRO
