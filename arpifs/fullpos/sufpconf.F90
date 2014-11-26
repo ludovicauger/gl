@@ -46,6 +46,7 @@ SUBROUTINE SUFPCONF(KSCAN,CDVFP,CDHFP,CDLFP,CDWFP,LDHPOS)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 21-Aug 2012 LDHPOS
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,13 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPCONF',0,ZHOOK_HANDLE)
-IF     (KSCAN == 0) THEN
-!        Internal scan on model levels   :
-  CDVFP='M'
-  CDHFP='A'
-  CDLFP='0'
-  CDWFP='Z'
-ELSEIF (KSCAN == 1) THEN
+IF (KSCAN == 1) THEN
 !        Post-processing on P levels :
   CDVFP='B'
   IF (.NOT.LDHPOS) THEN

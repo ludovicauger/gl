@@ -72,6 +72,7 @@ SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib : 07-Jul-2014 remove exception on filtering U,V,Psi,Khi for PV surfaces
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El Khatib 26-Nov-2014 Bugfix for isothermic levels when Vor or Div are in the request list
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -366,10 +367,10 @@ QFPTYPE%ISKP(:)=1
 ! Vor and Div can be computed from U and V if spectral fit is active
 I=TFP_VOR%ICOD
 QFPTYPE%LL(I)=QFPTYPE%LL(I).AND. &
-            & ((IFIT == 2).OR.(CDCONF/='Z'.AND.CDCONF/='E'.AND.CDCONF/='L'))
+            & ((IFIT == 2).OR.(CDCONF/='Z'.AND.CDCONF/='E'.AND.CDCONF/='D'.AND.CDCONF/='L'))
 I=TFP_DIV%ICOD
 QFPTYPE%LL(I)=QFPTYPE%LL(I).AND. &
-            & ((IFIT == 2).OR.(CDCONF/='Z'.AND.CDCONF/='E'.AND.CDCONF/='L'))
+            & ((IFIT == 2).OR.(CDCONF/='Z'.AND.CDCONF/='E'.AND.CDCONF/='D'.AND.CDCONF/='L'))
 QFPTYPE%ISKP(TFP_ABS%ICOD)=1+MIN(QFPTYPE%ISF(TFP_ABS%ICOD),1)
 QFPTYPE%ISKP(TFP_VOR%ICOD)=1+MIN(QFPTYPE%ISF(TFP_VOR%ICOD),1)
 QFPTYPE%ISKP(TFP_DIV%ICOD)=1+MIN(QFPTYPE%ISF(TFP_DIV%ICOD),1)
