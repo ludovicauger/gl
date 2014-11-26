@@ -1,5 +1,6 @@
 ! Jan-2011 P. Marguinaud Interface to thread-safe FA
 ! R. El Khatib 30-Mar-2012 2nd argument to FANMSG + changed into S/P
+! P. Marguinaud Nov-2014  Add OP action
 SUBROUTINE TESTFA
 USE FA_MOD, ONLY : NEW_FA_DEFAULT, FA_COM_DEFAULT, FREE_FA, JPNIIL
 USE LFIMOD, ONLY : LFICOM_DEFAULT, FREE_LFI
@@ -53,7 +54,8 @@ USE LFI_PRECISION
       INTEGER ILNOMA, IDECAL, IAUXIL, IFACTM, IFACMD, IRANGC, IVAL, IOPT
 !
       INTEGER INLOPA (FA%JPXPAH), INOZPA (FA%JPXIND), IDATEF (FA%JPLDAT)
-      INTEGER ICODPA (6)
+      INTEGER ICODPA (7)
+      INTEGER IUNIT
       INTEGER (KIND=JPDBLE) IVALCO (2+JPXVAL)
 !
       REAL (KIND=JPDBLR) ZPIS2, ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL, ZPREFE
@@ -77,7 +79,9 @@ USE LFI_PRECISION
 !
       EQUIVALENCE (IVALCO,ZVALCO)
       CHARACTER(LEN=FA%JPXNOM) CLNOMA
-
+!
+      REAL (KIND=JPDBLR) ZOP1, ZOP2
+      CHARACTER (LEN=32)  CLOP1, CLOP, CLOP2
 !
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -103,6 +107,34 @@ USE LFI_PRECISION
         PRINT *,                                                         &
      &  '/// ARRET D''EXECUTION DU PROGRAMME DE TEST PAR ORDRE ''STOP'''
         GOTO 1000
+!
+      ELSEIF (CLOPER.EQ.'OP') THEN
+        READ (UNIT=INPUT,FMT=*,END=100) CLOP1, CLOP, CLOP2
+        IF (CLOP1 == 'ZTAB') THEN
+          READ (CLOP2, *) ZOP2
+          SELECT CASE (CLOP)
+            CASE ('+')
+              ZTAB = ZTAB + ZOP2
+            CASE ('-')
+              ZTAB = ZTAB - ZOP2
+            CASE ('*')
+              ZTAB = ZTAB * ZOP2
+            CASE ('/')
+              ZTAB = ZTAB / ZOP2
+          END SELECT
+        ELSEIF (CLOP2 == 'ZTAB') THEN
+          READ (CLOP1, *) ZOP1
+          SELECT CASE (CLOP)
+            CASE ('+')
+              ZTAB = ZOP1 + ZTAB
+            CASE ('-')
+              ZTAB = ZOP1 - ZTAB
+            CASE ('*')
+              ZTAB = ZOP1 * ZTAB
+            CASE ('/')
+              ZTAB = ZOP1 / ZTAB
+          END SELECT
+        ENDIF
 !
       ELSEIF (CLOPER.EQ.'CLOS') THEN
   101   PRINT *,'Numero d''unite logique ?'
