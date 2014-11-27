@@ -722,7 +722,7 @@ DO jm=1,spec%NUMP
     DO jf=1,spec%ns3d
       DO jl=1,spec%nflevl
         il=MYLEVS(jl)
-        spec%sp3d(jl,js+1:js+len,jf)=ztmp(js+1+len*(il+spec%nflevg*(jf-1)):js+len+len*(il+spec%nflevg*(jf-1)))
+        spec%sp3d(jl,js+1:js+len,jf)=ztmp(1+len*(il+spec%nflevg*(jf-1)):len+len*(il+spec%nflevg*(jf-1)))
       ENDDO
     ENDDO
   ENDIF
@@ -732,7 +732,11 @@ ENDDO
 
 DEALLOCATE(yl_random_stream)
 
-kseed=kseed+(1+spec%nsmax)
+IF (.NOT.LELAM) THEN
+   kseed=kseed+(1+spec%nsmax)
+ELSE
+   kseed=kseed+(1+spec%nmsmax)
+ENDIF
 
 IF (LELAM) THEN
 

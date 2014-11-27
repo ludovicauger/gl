@@ -49,7 +49,8 @@ USE MODD_SURF_ATM,       ONLY : LVERTSHIFT
 USE MODD_DATA_COVER_PAR, ONLY : NVT_SNOW
 !
 USE MODD_ISBA_n,      ONLY : TSNOW, XRESA, XTSRAD_NAT, XEMIS, XLAI, XVEG,  &
-                              XZ0, XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,     &
+                              XZ0, XALBNIR, XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,     &
+                              XALBVIS,XALBUV,XALBNIR_SOIL,XALBVIS_SOIL,XALBUV_SOIL,&
                               CPHOTO, CRESPSL, XAN, XANFM, XANDAY, XLE,      &
                               NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB,   &
                               XBSLAI, XBSLAI_NITRO, XBIOMASS, XRESP_BIOMASS, &
@@ -107,12 +108,6 @@ REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZDIR_ALB  ! direct alb
 REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZSCA_ALB  ! diffuse albedo for each band
 REAL,             DIMENSION(SIZE(XLAI,1))   :: ZEMIS     ! emissivity
 REAL,             DIMENSION(SIZE(XLAI,1))   :: ZZENITH   ! solar zenithal angle
-REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBNIR  ! near-infra-red albedo   (-)
-REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBVIS  ! visible albedo          (-)
-REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBUV   ! UV albedo               (-)
-REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBNIR_SOIL  ! soil near-infra-red albedo   (-)
-REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBVIS_SOIL  ! soil visible albedo          (-)
-REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBUV_SOIL   ! soil UV albedo               (-)
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL    :: SMAX
@@ -276,11 +271,20 @@ ALLOCATE(XRESA(SIZE(XLAI,1),SIZE(XLAI,2)))
 XRESA = 100.
 !
 ALLOCATE(XTSRAD_NAT(SIZE(XLAI,1)))
-ZALBNIR_SOIL(:,:)=0.
-ZALBVIS_SOIL(:,:)=0.
-ZALBUV_SOIL(:,:)=0.
 ZZENITH(:)=0.
 ZSW_BANDS(:)=0.
+ALLOCATE(XALBNIR(SIZE(XLAI,1),SIZE(XLAI,2)))
+ALLOCATE(XALBVIS(SIZE(XLAI,1),SIZE(XLAI,2)))
+ALLOCATE(XALBUV(SIZE(XLAI,1),SIZE(XLAI,2)))
+ALLOCATE(XALBNIR_SOIL(SIZE(XLAI,1),SIZE(XLAI,2)))
+ALLOCATE(XALBVIS_SOIL(SIZE(XLAI,1),SIZE(XLAI,2)))
+ALLOCATE(XALBUV_SOIL(SIZE(XLAI,1),SIZE(XLAI,2)))
+XALBNIR = 0.0
+XALBVIS = 0.0
+XALBUV = 0.0
+XALBNIR_SOIL = 0.0
+XALBVIS_SOIL = 0.0
+XALBUV_SOIL = 0.0
 ALLOCATE(XPSN   (SIZE(XLAI,1),SIZE(XLAI,2)))
 ALLOCATE(XPSNG  (SIZE(XLAI,1),SIZE(XLAI,2)))
 ALLOCATE(XPSNV  (SIZE(XLAI,1),SIZE(XLAI,2)))
@@ -297,10 +301,10 @@ XSCA_ALB_WITH_SNOW = 0.0
                                  XVEG,XZ0,XLAI,XTG(:,1,:),               &
                                  XPATCH, ZSW_BANDS,                      &
                                  XALBNIR_VEG,XALBVIS_VEG,XALBUV_VEG,     &
-                                 ZALBNIR_SOIL,ZALBVIS_SOIL,ZALBUV_SOIL,  &
+                                 XALBNIR_SOIL,XALBVIS_SOIL,XALBUV_SOIL,  &
                                  XEMIS,                                  &
                                  TSNOW,                                  &
-                                 ZALBNIR,ZALBVIS,ZALBUV,                 &
+                                 XALBNIR,XALBVIS,XALBUV,                 &
                                  ZDIR_ALB, ZSCA_ALB,                     &
                                  ZEMIS,XTSRAD_NAT                        )  
 DEALLOCATE(XPSN)
