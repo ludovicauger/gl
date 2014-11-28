@@ -21,6 +21,7 @@ SUBROUTINE DEALLOC_FLAKE_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      P. Marguinaud10/2014, Free and nullify fields
 !!------------------------------------------------------------------
 !
 
@@ -57,50 +58,53 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------------
 !
 
+#define FREE(x) IF (ASSOCIATED (x)) THEN; DEALLOCATE (x); NULLIFY (x); ENDIF; IERR
+INTEGER :: IERR
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DEALLOC_FLAKE_N',0,ZHOOK_HANDLE)
-IF (ASSOCIATED(LCOVER ))  DEALLOCATE(LCOVER )
-IF (ASSOCIATED(XCOVER ))  DEALLOCATE(XCOVER )
-IF (ASSOCIATED(XZS    ))  DEALLOCATE(XZS    )
-IF (ASSOCIATED(XEMIS         ))  DEALLOCATE(XEMIS         )
-IF (ASSOCIATED(XWATER_DEPTH  ))  DEALLOCATE(XWATER_DEPTH  )
-IF (ASSOCIATED(XWATER_FETCH  ))  DEALLOCATE(XWATER_FETCH  )
-IF (ASSOCIATED(XT_BS         ))  DEALLOCATE(XT_BS         )
-IF (ASSOCIATED(XDEPTH_BS     ))  DEALLOCATE(XDEPTH_BS     )
-IF (ASSOCIATED(XCORIO        ))  DEALLOCATE(XCORIO        )
-IF (ASSOCIATED(XDIR_ALB      ))  DEALLOCATE(XDIR_ALB      )
-IF (ASSOCIATED(XSCA_ALB      ))  DEALLOCATE(XSCA_ALB      )
-IF (ASSOCIATED(XICE_ALB      ))  DEALLOCATE(XICE_ALB      )
-IF (ASSOCIATED(XSNOW_ALB     ))  DEALLOCATE(XSNOW_ALB     )
-IF (ASSOCIATED(XEXTCOEF_WATER))  DEALLOCATE(XEXTCOEF_WATER)
-IF (ASSOCIATED(XEXTCOEF_ICE  ))  DEALLOCATE(XEXTCOEF_ICE  )
-IF (ASSOCIATED(XEXTCOEF_SNOW ))  DEALLOCATE(XEXTCOEF_SNOW )
-IF (ASSOCIATED(XT_SNOW       ))  DEALLOCATE(XT_SNOW       )
-IF (ASSOCIATED(XT_ICE        ))  DEALLOCATE(XT_ICE        )
-IF (ASSOCIATED(XT_MNW        ))  DEALLOCATE(XT_MNW        )
-IF (ASSOCIATED(XT_WML        ))  DEALLOCATE(XT_WML        )
-IF (ASSOCIATED(XT_BOT        ))  DEALLOCATE(XT_BOT        )
-IF (ASSOCIATED(XT_B1         ))  DEALLOCATE(XT_B1         )
-IF (ASSOCIATED(XCT           ))  DEALLOCATE(XCT           )
-IF (ASSOCIATED(XH_SNOW       ))  DEALLOCATE(XH_SNOW       )
-IF (ASSOCIATED(XH_ICE        ))  DEALLOCATE(XH_ICE        )
-IF (ASSOCIATED(XH_ML         ))  DEALLOCATE(XH_ML         )
-IF (ASSOCIATED(XH_B1         ))  DEALLOCATE(XH_B1         )
-IF (ASSOCIATED(XTS           ))  DEALLOCATE(XTS           )
+FREE(LCOVER ) = 0
+FREE(XCOVER ) = 0
+FREE(XZS    ) = 0
+FREE(XEMIS         ) = 0
+FREE(XWATER_DEPTH  ) = 0
+FREE(XWATER_FETCH  ) = 0
+FREE(XT_BS         ) = 0
+FREE(XDEPTH_BS     ) = 0
+FREE(XCORIO        ) = 0
+FREE(XDIR_ALB      ) = 0
+FREE(XSCA_ALB      ) = 0
+FREE(XICE_ALB      ) = 0
+FREE(XSNOW_ALB     ) = 0
+FREE(XEXTCOEF_WATER) = 0
+FREE(XEXTCOEF_ICE  ) = 0
+FREE(XEXTCOEF_SNOW ) = 0
+FREE(XT_SNOW       ) = 0
+FREE(XT_ICE        ) = 0
+FREE(XT_MNW        ) = 0
+FREE(XT_WML        ) = 0
+FREE(XT_BOT        ) = 0
+FREE(XT_B1         ) = 0
+FREE(XCT           ) = 0
+FREE(XH_SNOW       ) = 0
+FREE(XH_ICE        ) = 0
+FREE(XH_ML         ) = 0
+FREE(XH_B1         ) = 0
+FREE(XTS           ) = 0
 !
 !-------------------------------------------------------------------------------------
 !
-IF (ASSOCIATED(XGRID_PAR )) DEALLOCATE(XGRID_PAR )
-IF (ASSOCIATED(XLAT      )) DEALLOCATE(XLAT      )
-IF (ASSOCIATED(XLON      )) DEALLOCATE(XLON      )
-IF (ASSOCIATED(XMESH_SIZE)) DEALLOCATE(XMESH_SIZE)
+FREE(XGRID_PAR ) = 0
+FREE(XLAT      ) = 0
+FREE(XLON      ) = 0
+FREE(XMESH_SIZE) = 0
 !
 !-------------------------------------------------------------------------------------
 !
-IF(ASSOCIATED(XDEP))      DEALLOCATE(XDEP)
-IF(ASSOCIATED(CCH_NAMES)) DEALLOCATE(CCH_NAMES)
-IF(ASSOCIATED(CSV))       DEALLOCATE(CSV)
+FREE(XDEP) = 0
+FREE(CCH_NAMES) = 0
+FREE(CSV) = 0
 IF (LHOOK) CALL DR_HOOK('DEALLOC_FLAKE_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

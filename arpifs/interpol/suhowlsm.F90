@@ -1,6 +1,6 @@
-SUBROUTINE SUHOWLSM(KDGSA,KDGEN,KFRSTLOFF,KLEN,KAFPB,PCR,PLATIN,PRGMSD,PGMSF,PTMERGL,PTSIN,&
- & PLSMIN,PTSOUT,PLSMOUT,KLSIM,KBINL,LDML,KLA,KL0,&
- & PDLAT,PDLO,PWXX,PWXY)
+SUBROUTINE SUHOWLSM(KDGSA,KDGEN,KFRSTLOFF,KLEN,KAFPB,PCR,PLATIN,PRGMSD,PGMSF,&
+ & KLSIM,KBINL,LDML,KLA,KL0,PDLAT,PDLO,PWXX,PWXY,&
+ & PTMERGL,PTSIN,PLSMIN,PTSOUT,PLSMOUT,LDPSL)
 
 !**** *SUHOWLSM* - Compute the weights of nearest points.
 !****
@@ -60,6 +60,7 @@ SUBROUTINE SUHOWLSM(KDGSA,KDGEN,KFRSTLOFF,KLEN,KAFPB,PCR,PLATIN,PRGMSD,PGMSF,PTM
 !                  = 0 ==> no use of l/s/i mask
 !                  = 1 ==> use of l/s mask
 !                  = 2 ==> use of l/s/i mask
+!                  = 3 ==> use of general masks
 !      KBINL     : Options for choice of interpolations (DM-global):
 !                  = 12 ==> 12 points interpolation
 !                  =  4 ==> bilinear interpolation
@@ -69,6 +70,9 @@ SUBROUTINE SUHOWLSM(KDGSA,KDGEN,KFRSTLOFF,KLEN,KAFPB,PCR,PLATIN,PRGMSD,PGMSF,PTM
 !                  of the 16 points interpolation grid (DM-local).
 !      PDLAT     : Meridian linear weights (DM-local).
 !      PDLO      : Zonal linear weights.
+!      LDPSL     : For the 4-point interpolation weights calculation, which
+!      points should be taken into account : LDPSL (i) == T implies that the
+!      i-th point will be used to compute the weights
 
 !     OUTPUT:
 !      PWXX      : Weights array (DM-local).
@@ -99,6 +103,8 @@ SUBROUTINE SUHOWLSM(KDGSA,KDGEN,KFRSTLOFF,KLEN,KAFPB,PCR,PLATIN,PRGMSD,PGMSF,PTM
 !      R. El Khatib 01-06-14 LFPLAKE => NFPLAKE
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (oct 2010): multi-linear interpolations.
+!      P. Marguinaud (oct 2013): Add LDPSL, make some arguments optional,
+!      cleaning using inlined functions, KLSIM==3 for general masks
 !     ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -117,11 +123,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCR(2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATIN(KDGSA+KFRSTLOFF:KDGEN+KFRSTLOFF)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRGMSD(KLEN)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMSF(KLEN)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMERGL
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSIN(KAFPB)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSMIN(KAFPB)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSOUT(KLEN)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSMOUT(KLEN)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLSIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBINL
 LOGICAL           ,INTENT(IN)    :: LDML
@@ -130,14 +131,20 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KLEN,0:3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KLEN,4)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KLEN,0:3,4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXX(KLEN,KBINL)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWXY(KLEN,5:16)
+REAL(KIND=JPRB), OPTIONAL  ,INTENT(OUT) :: PWXY(KLEN,5:16)
+REAL(KIND=JPRB), OPTIONAL  ,INTENT(IN)  :: PTMERGL
+REAL(KIND=JPRB), OPTIONAL  ,INTENT(IN)  :: PTSIN(KAFPB)
+REAL(KIND=JPRB), OPTIONAL  ,INTENT(IN)  :: PLSMIN(KAFPB)
+REAL(KIND=JPRB), OPTIONAL  ,INTENT(IN)  :: PTSOUT(KLEN)
+REAL(KIND=JPRB), OPTIONAL  ,INTENT(IN)  :: PLSMOUT(KLEN)
+LOGICAL,         OPTIONAL  ,INTENT(IN)  :: LDPSL (4)
 
 !     ---------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ILA1G, ILA2G, ILA3G, ILAG, JLEN, JBINL
-INTEGER(KIND=JPIM) :: IMKIN1, IMKIN10,&
- & IMKIN11, IMKIN12, IMKIN2, IMKIN3, IMKIN4, &
- & IMKIN5, IMKIN6, IMKIN7, IMKIN8, IMKIN9, IMKOUT
+INTEGER(KIND=JPIM) :: IMKOUT
+INTEGER(KIND=JPIM) :: IMKIN1, IMKIN2, IMKIN3, IMKIN4, IMKIN5, IMKIN6, &
+                    & IMKIN7, IMKIN8, IMKIN9, IMKIN10, IMKIN11, IMKIN12
 INTEGER(KIND=JPIM) :: JR
 INTEGER(KIND=JPIM) :: ILOL, ILOR, ILAN, ILAS, INW, INE, ISW, ISE
 REAL(KIND=JPRB) :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLAT, &
@@ -149,6 +156,11 @@ REAL(KIND=JPRB) :: ZCXN, ZCXNN, ZCXS, ZCXSS, ZCY, ZDLAT, &
  & ZWXN3, ZWXNN, ZWXS, ZWXS0, ZWXS1, ZWXS2, &
  & ZWXS3, ZWXSS, ZWY, ZWY0, ZWY1, ZWY2, ZWY3  
 REAL(KIND=JPRB) :: ZR(KLEN), ZRW(KLEN,4)
+REAL(KIND=JPRB) :: ZSUM
+LOGICAL :: LLDI
+
+#include "suhowlsm.decl.h"
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ---------------------------------------------------------------------
@@ -195,51 +207,20 @@ IF (KBINL == 4) THEN
 
     IF ( KLSIM  /=  0 ) THEN
 
-      IMKOUT=NINT(PLSMOUT(JLEN))
-      IF(IMKOUT == 0)THEN
-        IMKOUT=1
-        IF(PTSOUT(JLEN) <= PTMERGL.AND.KLSIM == 2) IMKOUT=2
-      ELSE
-        IMKOUT=3
-      ENDIF
+      IMKOUT = JMKOUT ()
 
-      IMKIN1=NINT(PLSMIN(KL0(JLEN,1)+1))
-      IF(IMKIN1 == 0)THEN
-        IMKIN1=1
-        IF(PTSIN(KL0(JLEN,1)+1) <= PTMERGL.AND.KLSIM == 2)IMKIN1=2
-      ELSE
-        IMKIN1=3
-      ENDIF
+      IF(JMKIN (1) /= IMKOUT) ZWLSI1=0.0_JPRB
+      IF(JMKIN (2) /= IMKOUT) ZWLSI2=0.0_JPRB
+      IF(JMKIN (3) /= IMKOUT) ZWLSI3=0.0_JPRB
+      IF(JMKIN (4) /= IMKOUT) ZWLSI4=0.0_JPRB
 
-      IMKIN2=NINT(PLSMIN(KL0(JLEN,1)+2))
-      IF(IMKIN2 == 0)THEN
-        IMKIN2=1
-        IF(PTSIN(KL0(JLEN,1)+2) <= PTMERGL.AND.KLSIM == 2)IMKIN2=2
-      ELSE
-        IMKIN2=3
-      ENDIF
+    ENDIF
 
-      IMKIN3=NINT(PLSMIN(KL0(JLEN,2)+1))
-      IF(IMKIN3 == 0)THEN
-        IMKIN3=1
-        IF(PTSIN(KL0(JLEN,2)+1) <= PTMERGL.AND.KLSIM == 2)IMKIN3=2
-      ELSE
-        IMKIN3=3
-      ENDIF
-
-      IMKIN4=NINT(PLSMIN(KL0(JLEN,2)+2))
-      IF(IMKIN4 == 0)THEN
-        IMKIN4=1
-        IF(PTSIN(KL0(JLEN,2)+2) <= PTMERGL.AND.KLSIM == 2)IMKIN4=2
-      ELSE
-        IMKIN4=3
-      ENDIF
-
-      IF(IMKIN1 /= IMKOUT) ZWLSI1=0.0_JPRB
-      IF(IMKIN2 /= IMKOUT) ZWLSI2=0.0_JPRB
-      IF(IMKIN3 /= IMKOUT) ZWLSI3=0.0_JPRB
-      IF(IMKIN4 /= IMKOUT) ZWLSI4=0.0_JPRB
-
+    LLDI = (KLSIM /= 3) .OR. (ZWLSI1 + ZWLSI2 + ZWLSI3 + ZWLSI4) > 0._JPRB
+  
+    IF (.NOT. LLDI) THEN
+      PWXX (JLEN,:) = 0._JPRB
+      CYCLE
     ENDIF
 
     ZWLSI14=MIN(ZWLSI1+ZWLSI2,1.0_JPRB)
@@ -271,6 +252,20 @@ IF (KBINL == 4) THEN
     PWXX(JLEN,2)  = ZWXN*ZCY
     PWXX(JLEN,3)  = ZCXS*ZWY
     PWXX(JLEN,4)  = ZWXS*ZWY
+
+    ! Force some weights to zero; they should already be zero, but sometimes
+    ! they are 1E-16
+
+    IF (KLSIM == 3) THEN
+      IF(IMKIN1 /= IMKOUT) PWXX(JLEN,1)=0.0_JPRB
+      IF(IMKIN2 /= IMKOUT) PWXX(JLEN,2)=0.0_JPRB
+      IF(IMKIN3 /= IMKOUT) PWXX(JLEN,3)=0.0_JPRB
+      IF(IMKIN4 /= IMKOUT) PWXX(JLEN,4)=0.0_JPRB
+      ZSUM = SUM (PWXX(JLEN,1:4))
+      IF (ZSUM > 0._JPRB) THEN
+        PWXX(JLEN,1:4) = PWXX(JLEN,1:4) / ZSUM
+      ENDIF
+    ENDIF
 
   ENDDO
 
@@ -311,123 +306,29 @@ IF (KBINL == 12) THEN
 
     IF ( KLSIM  /=  0 ) THEN
 
-      IMKOUT=NINT(PLSMOUT(JLEN))
-      IF(IMKOUT == 0)THEN
-        IMKOUT=1
-        IF(PTSOUT(JLEN) <= PTMERGL.AND.KLSIM == 2) IMKOUT=2
-      ELSE
-        IMKOUT=3
-      ENDIF
+      IMKOUT = JMKOUT ()
 
-      IMKIN1=NINT(PLSMIN(KL0(JLEN,1)+1))
-      IF(IMKIN1 == 0)THEN
-        IMKIN1=1
-        IF(PTSIN(KL0(JLEN,1)+1) <= PTMERGL.AND.KLSIM == 2)IMKIN1=2
-      ELSE
-        IMKIN1=3
-      ENDIF
+      IF(JMKIN ( 1) /= IMKOUT) ZWLSI1=0.0_JPRB
+      IF(JMKIN ( 2) /= IMKOUT) ZWLSI2=0.0_JPRB
+      IF(JMKIN ( 3) /= IMKOUT) ZWLSI3=0.0_JPRB
+      IF(JMKIN ( 4) /= IMKOUT) ZWLSI4=0.0_JPRB
+      IF(JMKIN ( 5) /= IMKOUT) ZWLSI5=0.0_JPRB
+      IF(JMKIN ( 6) /= IMKOUT) ZWLSI6=0.0_JPRB
+      IF(JMKIN ( 7) /= IMKOUT) ZWLSI7=0.0_JPRB
+      IF(JMKIN ( 8) /= IMKOUT) ZWLSI8=0.0_JPRB
+      IF(JMKIN ( 9) /= IMKOUT) ZWLSI9=0.0_JPRB
+      IF(JMKIN (10) /= IMKOUT) ZWLSI10=0.0_JPRB
+      IF(JMKIN (11) /= IMKOUT) ZWLSI11=0.0_JPRB
+      IF(JMKIN (12) /= IMKOUT) ZWLSI12=0.0_JPRB
 
-      IMKIN2=NINT(PLSMIN(KL0(JLEN,1)+2))
-      IF(IMKIN2 == 0)THEN
-        IMKIN2=1
-        IF(PTSIN(KL0(JLEN,1)+2) <= PTMERGL.AND.KLSIM == 2)IMKIN2=2
-      ELSE
-        IMKIN2=3
-      ENDIF
+    ENDIF
 
-      IMKIN3=NINT(PLSMIN(KL0(JLEN,2)+1))
-      IF(IMKIN3 == 0)THEN
-        IMKIN3=1
-        IF(PTSIN(KL0(JLEN,2)+1) <= PTMERGL.AND.KLSIM == 2)IMKIN3=2
-      ELSE
-        IMKIN3=3
-      ENDIF
+    LLDI = (KLSIM /= 3) .OR.  (ZWLSI1 + ZWLSI2 + ZWLSI3 + ZWLSI4 + ZWLSI5 + ZWLSI6 &
+                           & + ZWLSI7 + ZWLSI8 + ZWLSI9 + ZWLSI10 + ZWLSI11 + ZWLSI12) > 0._JPRB
 
-      IMKIN4=NINT(PLSMIN(KL0(JLEN,2)+2))
-      IF(IMKIN4 == 0)THEN
-        IMKIN4=1
-        IF(PTSIN(KL0(JLEN,2)+2) <= PTMERGL.AND.KLSIM == 2)IMKIN4=2
-      ELSE
-        IMKIN4=3
-      ENDIF
-
-      IMKIN5=NINT(PLSMIN(KL0(JLEN,0)+1))
-      IF(IMKIN5 == 0)THEN
-        IMKIN5=1
-        IF(PTSIN(KL0(JLEN,0)+1) <= PTMERGL.AND.KLSIM == 2)IMKIN5=2
-      ELSE
-        IMKIN5=3
-      ENDIF
-
-      IMKIN6=NINT(PLSMIN(KL0(JLEN,0)+2))
-      IF(IMKIN6 == 0)THEN
-        IMKIN6=1
-        IF(PTSIN(KL0(JLEN,0)+2) <= PTMERGL.AND.KLSIM == 2)IMKIN6=2
-      ELSE
-        IMKIN6=3
-      ENDIF
-
-      IMKIN7=NINT(PLSMIN(KL0(JLEN,1)))
-      IF(IMKIN7 == 0)THEN
-        IMKIN7=1
-        IF(PTSIN(KL0(JLEN,1)) <= PTMERGL.AND.KLSIM == 2)IMKIN7=2
-      ELSE
-        IMKIN7=3
-      ENDIF
-
-      IMKIN8=NINT(PLSMIN(KL0(JLEN,1)+3))
-      IF(IMKIN8 == 0)THEN
-        IMKIN8=1
-        IF(PTSIN(KL0(JLEN,1)+3) <= PTMERGL.AND.KLSIM == 2)IMKIN8=2
-      ELSE
-        IMKIN8=3
-      ENDIF
-
-      IMKIN9=NINT(PLSMIN(KL0(JLEN,2)))
-      IF(IMKIN9 == 0)THEN
-        IMKIN9=1
-        IF(PTSIN(KL0(JLEN,2)) <= PTMERGL.AND.KLSIM == 2)IMKIN9=2
-      ELSE
-        IMKIN9=3
-      ENDIF
-
-      IMKIN10=NINT(PLSMIN(KL0(JLEN,2)+3))
-      IF(IMKIN10 == 0)THEN
-        IMKIN10=1
-        IF(PTSIN(KL0(JLEN,2)+3) <= PTMERGL.AND.KLSIM == 2)IMKIN10=2
-      ELSE
-        IMKIN10=3
-      ENDIF
-
-      IMKIN11=NINT(PLSMIN(KL0(JLEN,3)+1))
-      IF(IMKIN11 == 0)THEN
-        IMKIN11=1
-        IF(PTSIN(KL0(JLEN,3)+1) <= PTMERGL.AND.KLSIM == 2)IMKIN11=2
-      ELSE
-        IMKIN11=3
-      ENDIF
-
-      IMKIN12=NINT(PLSMIN(KL0(JLEN,3)+2))
-      IF(IMKIN12 == 0)THEN
-        IMKIN12=1
-        IF(PTSIN(KL0(JLEN,3)+2) <= PTMERGL.AND.KLSIM == 2)IMKIN12=2
-      ELSE
-        IMKIN12=3
-      ENDIF
-
-      IF(IMKIN1 /= IMKOUT) ZWLSI1=0.0_JPRB
-      IF(IMKIN2 /= IMKOUT) ZWLSI2=0.0_JPRB
-      IF(IMKIN3 /= IMKOUT) ZWLSI3=0.0_JPRB
-      IF(IMKIN4 /= IMKOUT) ZWLSI4=0.0_JPRB
-      IF(IMKIN5 /= IMKOUT) ZWLSI5=0.0_JPRB
-      IF(IMKIN6 /= IMKOUT) ZWLSI6=0.0_JPRB
-      IF(IMKIN7 /= IMKOUT) ZWLSI7=0.0_JPRB
-      IF(IMKIN8 /= IMKOUT) ZWLSI8=0.0_JPRB
-      IF(IMKIN9 /= IMKOUT) ZWLSI9=0.0_JPRB
-      IF(IMKIN10 /= IMKOUT) ZWLSI10=0.0_JPRB
-      IF(IMKIN11 /= IMKOUT) ZWLSI11=0.0_JPRB
-      IF(IMKIN12 /= IMKOUT) ZWLSI12=0.0_JPRB
-
+    IF (.NOT. LLDI) THEN
+      PWXX(JLEN,:)  = 0._JPRB
+      CYCLE
     ENDIF
 
     ZWLSI13=MIN(ZWLSI5+ZWLSI6,1.0_JPRB)
@@ -543,6 +444,29 @@ IF (KBINL == 12) THEN
     PWXX(JLEN,11) = ZCXSS*ZWY3
     PWXX(JLEN,12) = ZWXSS*ZWY3
 
+    ! Force some weights to zero; they should already be zero, but sometimes
+    ! they are 1E-16
+
+    IF (KLSIM == 3) THEN
+      IF(IMKIN1  /= IMKOUT) PWXX(JLEN,1) =0.0_JPRB
+      IF(IMKIN2  /= IMKOUT) PWXX(JLEN,2) =0.0_JPRB
+      IF(IMKIN3  /= IMKOUT) PWXX(JLEN,3) =0.0_JPRB
+      IF(IMKIN4  /= IMKOUT) PWXX(JLEN,4) =0.0_JPRB
+      IF(IMKIN5  /= IMKOUT) PWXX(JLEN,5) =0.0_JPRB
+      IF(IMKIN6  /= IMKOUT) PWXX(JLEN,6) =0.0_JPRB
+      IF(IMKIN7  /= IMKOUT) PWXX(JLEN,7) =0.0_JPRB
+      IF(IMKIN8  /= IMKOUT) PWXX(JLEN,8) =0.0_JPRB
+      IF(IMKIN9  /= IMKOUT) PWXX(JLEN,9) =0.0_JPRB
+      IF(IMKIN10 /= IMKOUT) PWXX(JLEN,10)=0.0_JPRB
+      IF(IMKIN11 /= IMKOUT) PWXX(JLEN,11)=0.0_JPRB
+      IF(IMKIN12 /= IMKOUT) PWXX(JLEN,12)=0.0_JPRB
+      ZSUM = SUM (PWXX(JLEN,1:12))
+      IF (ZSUM > 0._JPRB) THEN
+        PWXX(JLEN,1:12) = PWXX(JLEN,1:12) / ZSUM
+      ENDIF
+
+    ENDIF
+
   ENDDO
 
 ENDIF
@@ -616,50 +540,12 @@ IF (LDML) THEN
 
       IF ( KLSIM  /=  0 ) THEN
 
-        IMKOUT=NINT(PLSMOUT(JLEN))
-        IF(IMKOUT == 0)THEN
-          IMKOUT=1
-          IF(PTSOUT(JLEN) <= PTMERGL.AND.KLSIM == 2) IMKOUT=2
-        ELSE
-          IMKOUT=3
-        ENDIF
+        IMKOUT = JMKOUT ()
 
-        IMKIN1=NINT(PLSMIN(KL0(JLEN,ILAN)+ILOL))
-        IF(IMKIN1 == 0)THEN
-          IMKIN1=1
-          IF(PTSIN(KL0(JLEN,ILAN)+ILOL) <= PTMERGL.AND.KLSIM == 2)IMKIN1=2
-        ELSE
-          IMKIN1=3
-        ENDIF
-
-        IMKIN2=NINT(PLSMIN(KL0(JLEN,ILAN)+ILOR))
-        IF(IMKIN2 == 0)THEN
-          IMKIN2=1
-          IF(PTSIN(KL0(JLEN,ILAN)+ILOR) <= PTMERGL.AND.KLSIM == 2)IMKIN2=2
-        ELSE
-          IMKIN2=3
-        ENDIF
-
-        IMKIN3=NINT(PLSMIN(KL0(JLEN,ILAS)+ILOL))
-        IF(IMKIN3 == 0)THEN
-          IMKIN3=1
-          IF(PTSIN(KL0(JLEN,ILAS)+ILOL) <= PTMERGL.AND.KLSIM == 2)IMKIN3=2
-        ELSE
-          IMKIN3=3
-        ENDIF
-
-        IMKIN4=NINT(PLSMIN(KL0(JLEN,ILAS)+ILOR))
-        IF(IMKIN4 == 0)THEN
-          IMKIN4=1
-          IF(PTSIN(KL0(JLEN,ILAS)+ILOR) <= PTMERGL.AND.KLSIM == 2)IMKIN4=2
-        ELSE
-          IMKIN4=3
-        ENDIF
-
-        IF(IMKIN1 /= IMKOUT) ZWLSI1=0.0_JPRB
-        IF(IMKIN2 /= IMKOUT) ZWLSI2=0.0_JPRB
-        IF(IMKIN3 /= IMKOUT) ZWLSI3=0.0_JPRB
-        IF(IMKIN4 /= IMKOUT) ZWLSI4=0.0_JPRB
+        IF(JMKIN (KIN1=ILAN, KIN2=ILOL) /= IMKOUT) ZWLSI1=0.0_JPRB
+        IF(JMKIN (KIN1=ILAN, KIN2=ILOR) /= IMKOUT) ZWLSI2=0.0_JPRB
+        IF(JMKIN (KIN1=ILAS, KIN2=ILOL) /= IMKOUT) ZWLSI3=0.0_JPRB
+        IF(JMKIN (KIN1=ILAS, KIN2=ILOR) /= IMKOUT) ZWLSI4=0.0_JPRB
 
       ENDIF
 
@@ -695,7 +581,7 @@ IF (LDML) THEN
     ENDDO
   ENDDO
 
-ELSE
+ELSEIF (PRESENT (PWXY)) THEN
   ! PWXY is not used later and filled with zeros.
   PWXY(:,:)=0._JPRB
 ENDIF
@@ -703,4 +589,10 @@ ENDIF
 !     ---------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUHOWLSM',1,ZHOOK_HANDLE)
+
+CONTAINS
+
+#include "suhowlsm.func.h"
+
 END SUBROUTINE SUHOWLSM
+

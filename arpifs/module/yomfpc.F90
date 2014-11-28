@@ -174,9 +174,11 @@ SAVE
 !     LFPML_STD  : multi-linear interpolations if T for interpolations using weights WSTD...
 !     LFPML_LAN  : multi-linear interpolations if T for interpolations using weights WLAN...
 !     LFPML_SEA  : multi-linear interpolations if T for interpolations using weights WSEA...
+!     LFPML_SFX  : multi-linear interpolations if T for interpolations using weights for SURFEX...
 !     RFPCR_STD  : coefficients for the ratio of mesh-sizes used if LFPML_STD=T
 !     RFPCR_LAN  : coefficients for the ratio of mesh-sizes used if LFPML_LAN=T
 !     RFPCR_SEA  : coefficients for the ratio of mesh-sizes used if LFPML_SEA=T
+!     RFPCR_SFX  : coefficients for the ratio of mesh-sizes used if LFPML_SFX=T
 !     LCRITSNOWTEMP: Use a critical surface temperature (0 C) to remove existing snow in input field
 !
 !
@@ -207,6 +209,9 @@ SAVE
 !                  and for nconf /= 923.
 !                  This key is here for validation against the previous cycles for npos=1, 2 and 928.
 !                  The use of this key is meaningless if LAGGED_BIPER=.TRUE.
+!     NFPSLWIDE  : Halo width for Fullpos
+!     NFPSFXINT  : 0 = 4 point interpolation for PREP fields, 1 = boxed average
+!     NFPSFXWRT  : 0 = Write PREP fields; 1 = write interpolated fields
 !     LFPPACKING : Enable/disable packing/unpacking of model fields before doing inline post-processing
 
 
@@ -321,6 +326,7 @@ LOGICAL :: LFPCAPEX
 LOGICAL :: LFPML_STD
 LOGICAL :: LFPML_LAN
 LOGICAL :: LFPML_SEA
+LOGICAL :: LFPML_SFX
 LOGICAL :: LFPCLSTOGMV
 INTEGER(KIND=JPIM) :: NFPBOYD
 LOGICAL :: LAGGED_BIPER
@@ -329,6 +335,7 @@ LOGICAL :: LCRITSNOWTEMP
 REAL(KIND=JPRB) :: RFPCR_STD(2)
 REAL(KIND=JPRB) :: RFPCR_LAN(2)
 REAL(KIND=JPRB) :: RFPCR_SEA(2)
+REAL(KIND=JPRB) :: RFPCR_SFX(2,4)
 INTEGER(KIND=JPIM) :: NFPLAKE
 INTEGER(KIND=JPIM) :: NFPXLEV
 INTEGER(KIND=JPIM) :: NFPDPHY
@@ -336,7 +343,11 @@ INTEGER(KIND=JPIM) :: NFPSURFEX
 INTEGER(KIND=JPIM) :: NFPMASK
 INTEGER(KIND=JPIM) :: NFPCHKDAT
 INTEGER(KIND=JPIM) :: NITERPV
+INTEGER(KIND=JPIM) :: NFPSLWIDE = 3
+INTEGER(KIND=JPIM) :: NFPSFXINT = 0
+INTEGER(KIND=JPIM) :: NFPSFXWRT = 0
 LOGICAL            :: LFPPACKING
+
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

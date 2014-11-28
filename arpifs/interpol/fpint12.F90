@@ -1,5 +1,5 @@
 SUBROUTINE FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
- & KDMP,LDML,LDNRST,LDMONO,KBOX,KL0,PWXX,PWXY,LDMASK,PBUF,PROW)  
+ & KDMP,LDML,LDNRST,LDMONO,KBOX,KL0,PWXX,PWXY,LDMASK,PBUF,PROW,PUNDEF)
 
 !**** *FPINT12*  - FULL-POS horizontal interpolator.
 
@@ -46,6 +46,7 @@ SUBROUTINE FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
 !         PWXY     : additional weights array for multi-linear interpolations.
 !         LDMASK   : logical mask : .TRUE. => no computation
 !         PBUF     : buffer which contain the fields to interpolate.
+!         PUNDEF   : value for undefined points
 
 !        OUTPUT:
 !         PROW     : interpolated fields.
@@ -84,6 +85,8 @@ SUBROUTINE FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
 !      R. El Khatib  20-May-2005 YRFP%NSLWIDE moved to YOMWFPDS
 !      K. Yessad (oct 2010): multi-linear interpolations.
 !     G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!     P.Marguinaud (Oct 2014): Accept undefined values in fields to be
+!     interpolated, allow a wider halo
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -112,6 +115,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWXY(KGPEND,5:16)
 LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(YRFP%NASLB1*KFLDBUF)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS)
+REAL(KIND=JPRB)   ,INTENT(IN)  ,OPTIONAL :: PUNDEF
 
 !     -----------------------------------------------------------------------
 !     IADD : field index in input buffer.
@@ -123,6 +127,8 @@ INTEGER(KIND=JPIM) :: IADDFLD, IMAX0(KFPROMA,2)
 INTEGER(KIND=JPIM) :: JDER, JF, JI, JW, IPW, IFLDBUF
 
 REAL(KIND=JPRB) :: ZE, ZMX(KFPROMA), ZMN(KFPROMA)
+LOGICAL :: LLINTP, LLIZNA
+LOGICAL :: LLDEBUG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------------
@@ -133,10 +139,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FPINT12',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------------
 
+LLIZNA = PRESENT (PUNDEF)
+
 !*    1. CHECK DIMENSIONS
 !        ----------------
 
-IF (YRFP%NSLWIDE == 3) THEN
+IF (YRFP%NSLWIDE >= 3) THEN
   IPW=12
 ELSE
   CALL ABOR1('FPINT12 : ERROR YRFP%NSLWIDE')
@@ -223,19 +231,32 @@ DO JF = 1, KFIELDS
 
     IF (.NOT.LDNRST(JF)) THEN
       DO JI=KGPST,KGPEND
-        PROW(JI,JF)= &
-         & ( PWXX(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
-         & + PWXX(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
-         & + PWXX(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
-         & + PWXX(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2)&
-         & + PWXX(JI, 5)*PBUF(IADD(JI)+KL0(JI,1)+1)&
-         & + PWXX(JI, 6)*PBUF(IADD(JI)+KL0(JI,1)+2)&
-         & + PWXX(JI, 7)*PBUF(IADD(JI)+KL0(JI,2)  )&
-         & + PWXX(JI, 8)*PBUF(IADD(JI)+KL0(JI,2)+3)&
-         & + PWXX(JI, 9)*PBUF(IADD(JI)+KL0(JI,3)  )&
-         & + PWXX(JI,10)*PBUF(IADD(JI)+KL0(JI,3)+3)&
-         & + PWXX(JI,11)*PBUF(IADD(JI)+KL0(JI,4)+1)&
-         & + PWXX(JI,12)*PBUF(IADD(JI)+KL0(JI,4)+2) )  
+
+        IF (LLIZNA) THEN
+          LLINTP = ANY (PWXX(JI,1:12) > 0._JPRB)
+        ELSE
+          LLINTP = .TRUE.
+        ENDIF
+
+        IF (LLINTP) THEN
+          PROW(JI,JF)= &
+           & ( PWXX(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
+           & + PWXX(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
+           & + PWXX(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
+           & + PWXX(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2)&
+           & + PWXX(JI, 5)*PBUF(IADD(JI)+KL0(JI,1)+1)&
+           & + PWXX(JI, 6)*PBUF(IADD(JI)+KL0(JI,1)+2)&
+           & + PWXX(JI, 7)*PBUF(IADD(JI)+KL0(JI,2)  )&
+           & + PWXX(JI, 8)*PBUF(IADD(JI)+KL0(JI,2)+3)&
+           & + PWXX(JI, 9)*PBUF(IADD(JI)+KL0(JI,3)  )&
+           & + PWXX(JI,10)*PBUF(IADD(JI)+KL0(JI,3)+3)&
+           & + PWXX(JI,11)*PBUF(IADD(JI)+KL0(JI,4)+1)&
+           & + PWXX(JI,12)*PBUF(IADD(JI)+KL0(JI,4)+2) )  
+ 
+        ELSE
+          PROW(JI,JF)=PUNDEF
+        ENDIF
+
       ENDDO
       IF (LDML) THEN
         DO JI=KGPST,KGPEND

@@ -37,6 +37,7 @@
 !!      A.Alias  06/2010 Write a 2D field in a FA file modified for ALADIN
 !!      P.Marguinaud 07/2011 use YSURFEX_CACHE_OUT + cleaning
 !!      P.Marguinaud 09/2012 Remove unused case; assume HDIR is always 'H'
+!!      P.Marguinaud 10/2014 Store masks
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -44,7 +45,7 @@
 !
 USE MODI_FMWRIT
 !
-USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMODE,                   &
+USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMODE, CMASK,            &
                            & NGPTOTG,                                                 &
                            & NI, NJ, NEXTI, NEXTJ, NCOUNT_TAG, NGPTOT, MYPROC, NPROC, &
                            & NGPTOTLS, NGPTOTMX, NPRCIDS, NTAG, CFILETYPE,            &
@@ -105,7 +106,7 @@ YLPFIELD => NULL ()
 !
 IF (.NOT. LFMWRIT) THEN
   IF (.NOT. SURFEX_FIELD_BUF_EXIST (YSURFEX_CACHE_OUT,HREC)) THEN
-    CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_OUT,PFIELD,HREC,KD1=NGPTOT,KD2=KL2)
+    CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_OUT,PFIELD,HREC,CMASK,KD1=NGPTOT,KD2=KL2)
   ENDIF
   CALL SURFEX_FIELD_BUF_GET (YSURFEX_CACHE_OUT,YLPFIELD,HREC)
 ENDIF

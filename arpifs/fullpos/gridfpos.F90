@@ -51,6 +51,7 @@ SUBROUTINE GRIDFPOS(LDCFU,LDXFU,LDLAG)
 !      P.Marguinaud (sep 2012): disable Further post-processing after FP2SX1
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
+!      P.Marguinaud 01-Oct-2014 More parameters for PREP fields interpolations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,7 +61,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPART2  ,NSTOP    ,LARPEGEF ,NPRINTLEV, &
  & LAROME, LSCREEN, NCONF      ,NFPOS
 USE YOMFPC   , ONLY : WSXI     ,WDXI     ,WSXO     ,WDXO     ,NFPDOM   , &
- & NFPSURFEX, LALLOFP,LAGGED_BIPER       ,LRAW_BIPER,  NFPBOYD, LFPPACKING
+ & NFPSURFEX, LALLOFP,LAGGED_BIPER       ,LRAW_BIPER,  NFPBOYD, NFPSFXWRT, LFPPACKING
 USE YOMPFPB  , ONLY : GFPBUF   ,GFPBUF_DEP
 USE YOMDFPB  , ONLY : HFPBUF   ,HFPBUF_DEP
 USE YOMPHY   , ONLY : LMPHYS
@@ -75,8 +76,10 @@ USE TRAJECTORY_MOD, ONLY: LTRAJSAVE
 USE YOM4FPOS , ONLY : NCPHYFP  ,NAPHYFP  ,NIPHYFP  ,NFPOSPHY
 USE YOMAFN   , ONLY : GFP_PHYDS
 USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT ,NFPAUXB
-USE YOMWFPB  , ONLY : WLAN04   ,WLAN12   ,WLANML   ,WSEA04   ,WSEA12   ,WSEAML
-USE YOMWFPDS , ONLY : LWLAN12  ,LWLAN04  ,LWSEA12  ,LWSEA04
+USE YOMWFPB  , ONLY : WLAN04   ,WLAN12   ,WLANML   &
+                   & ,WSEA04   ,WSEA12   ,WSEAML   &
+                   & ,WSFXPS
+USE YOMWFPDS , ONLY : LWLAN12  ,LWLAN04  ,LWSEA12  ,LWSEA04  ,LWSFX04
 USE YOMFPCT0 , ONLY : NFPCT0
 USE EINT_MOD , ONLY : YRFP
 
@@ -109,6 +112,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------------
 
 #include "fp2sx1.h"
+#include "fp2sx2.h"
+#include "gridfpossfx_init.h"
 
 #include "fpmodcfu.intfb.h"
 #include "fpmodxfu.intfb.h"
@@ -139,6 +144,8 @@ LLBOYD=(NFPBOYD==1)
 NFPAUXB=0
 LLTRAJSAVE=LTRAJSAVE
 IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
+
+  CALL GRIDFPOSSFX_INIT 
 
   LLPHY=.TRUE.
 ! Auxilary buffer can contain physical surface fields or instantaneous fluxes :
@@ -184,6 +191,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
 !           ----------------------------------------------
 
   IF ((NSTOP == 0 .AND. NFPCT0 /= -1) .OR. LLALLOC) THEN
+
     IF (LWLAN12) THEN
       ALLOCATE(WLAN12(NFPRGPL_DEP,12))
       IF (LALLOFP) THEN
@@ -202,6 +210,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
         WRITE(NULOUT,9990) 'WLANML   ',SIZE(WLANML),SHAPE(WLANML)
       ENDIF
     ENDIF
+
     IF (LWSEA12) THEN
       ALLOCATE(WSEA12(NFPRGPL_DEP,12))
       IF (LALLOFP) THEN
@@ -221,8 +230,17 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       ENDIF
     ENDIF
 
+    IF (LWSFX04) THEN
+      ALLOCATE(WSFXPS(NFPRGPL_DEP,4,16))
+      IF (LALLOFP) THEN
+        WRITE(NULOUT,9990) 'WSFXPS   ',SIZE(WSFXPS),SHAPE(WSFXPS)
+      ENDIF
+    ENDIF
+
     LLALLOC=.FALSE.
-    IF (LWLAN12.OR.LWLAN04.OR.LWSEA12.OR.LWSEA04) CALL SUFPSUW
+    IF (LWLAN12.OR.LWLAN04.OR.LWSEA12.OR.LWSEA04.OR.LWSFX04) THEN
+      CALL SUFPSUW
+    ENDIF
   ENDIF
 
 !*       5. PERFORM POST-PROCESSING ON AUXILARY FIELDS
@@ -323,9 +341,9 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       CALL SUFPOROG
     ENDIF
 
-    IF (NFPSURFEX > 0) THEN
-      ! Subcontract some surface fields
-      IF (.NOT.LFPART2) THEN
+    IF (.NOT.LFPART2) THEN
+      IF (NFPSURFEX == 1) THEN
+        ! Subcontract some surface fields
         CALL FP2SX1
         NFPOSPHY = 0_JPIM
       ENDIF
@@ -469,8 +487,19 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
         WRITE(NULOUT,9991) 'WSEAML   '
       ENDIF
     ENDIF
+    IF (LWSFX04) THEN
+      DEALLOCATE(WSFXPS)
+      IF (LALLOFP) THEN
+        WRITE(NULOUT,9991) 'WSFXPS   '
+      ENDIF
+    ENDIF
   ENDIF
 
+  IF ((NFPSURFEX == 2) .AND. (NFPSFXWRT == 0)) THEN
+    CLIOCONF='I'
+    CALL FP2SX2 (CLIOCONF)
+    NFPOSPHY = 0_JPIM
+  ENDIF
 
 !*       8. OUTPUT
 !           ------

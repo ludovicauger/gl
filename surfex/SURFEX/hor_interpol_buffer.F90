@@ -21,6 +21,7 @@ SUBROUTINE HOR_INTERPOL_BUFFER(KLUOUT,PFIELDIN,PFIELDOUT)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    03/2005
+!!      P. Marguinaud10/2014, Check that required values are not UNDEFs
 !!------------------------------------------------------------------
 !
 !
@@ -29,6 +30,8 @@ USE MODD_PREP,       ONLY : CMASK
 !
 USE MODD_GRID_BUFFER,  ONLY : NNI
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_PREP, ONLY : LINTERP
+USE MODI_ABOR1_SFX
 !
 USE MODI_PACK_SAME_RANK
 !
@@ -50,6 +53,7 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PFIELDOUT ! interpolated field
 !
 INTEGER, DIMENSION(:), ALLOCATABLE :: IMASKOUT ! output mask
 INTEGER                         :: INO      ! output number of points
+INTEGER                         :: JF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
@@ -64,6 +68,18 @@ ALLOCATE(IMASKOUT(INO))
 !*      2.    Mask the input field with the output mask
 !!mask du tableau de taille FULL en fonction du type de surface
  CALL PACK_SAME_RANK(IMASKOUT,PFIELDIN,PFIELDOUT)
+
+ DO JF = 1, SIZE (PFIELDOUT, 2)
+
+   WHERE (.NOT. LINTERP) 
+     PFIELDOUT (:, JF) = XUNDEF
+   ENDWHERE
+
+   IF (ANY (LINTERP .AND. (PFIELDOUT (:, JF) == XUNDEF))) THEN
+     CALL ABOR1_SFX('HOR_INTERPOL_BUFFER: UNEXPECTED UNDEFINED VALUES')
+   ENDIF
+
+ ENDDO
 !
 !*      6.    Deallocations
 !

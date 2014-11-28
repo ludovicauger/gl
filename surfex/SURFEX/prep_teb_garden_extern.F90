@@ -83,6 +83,7 @@ LOGICAL                             :: GOLD_NAME      ! old name flag for temper
  CHARACTER(LEN=3)                    :: YPATCH    ! indentificator for TEB patch
 LOGICAL                         :: GTEB      ! flag if TEB fields are present
 LOGICAL                         :: GGARDEN   ! T if gardens are present in the file
+CHARACTER                       :: CLDIR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
@@ -95,6 +96,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  Their value must be defined as XUNDEF.
 !
 IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN_EXTERN',0,ZHOOK_HANDLE)
+
+CLDIR='A'
+IF (TRIM (HFILETYPE) == 'AROME' .AND. TRIM (HFILEPGDTYPE) == 'AROME') CLDIR='H'
+
 !
 !------------------------------------------------------------------------------
 !
@@ -135,7 +140,7 @@ SELECT CASE(HSURF)
   CASE('ZS     ')
     ALLOCATE(PFIELD(INI,1,1))
     YRECFM='ZS'
-    CALL READ_SURF(HFILEPGDTYPE,YRECFM,PFIELD(:,1,1),IRESP,HDIR='A')
+    CALL READ_SURF(HFILEPGDTYPE,YRECFM,PFIELD(:,1,1),IRESP,HDIR=CLDIR)
     CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
 !
 !--------------------------------------------------------------------------
@@ -158,7 +163,7 @@ SELECT CASE(HSURF)
     YSURF=ADJUSTL(YSURF)  
 !* reading of the profile and its depth definition
      CALL READ_EXTERN_ISBA(HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,INI,&
-                HSURF,YSURF,ZFIELD,ZD)
+                HSURF,YSURF,ZFIELD,ZD,CLDIR)
 ! 
      ALLOCATE(ZFIELD1(SIZE(ZFIELD,1),SIZE(ZFIELD,2)))
      ALLOCATE(ZD1(SIZE(ZFIELD,1),SIZE(ZFIELD,2)))
@@ -204,7 +209,7 @@ SELECT CASE(HSURF)
      YRECFM=ADJUSTL(YRECFM)
      
      ALLOCATE(ZFIELD(INI,1,IPATCH))
-     CALL READ_SURF(HFILETYPE,YRECFM,ZFIELD(:,1,:),IRESP,HDIR='A')
+     CALL READ_SURF(HFILETYPE,YRECFM,ZFIELD(:,1,:),IRESP,HDIR=CLDIR)
      CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
      CALL PUT_ON_ALL_VEGTYPES(INI,1,1,NVEGTYPE,ZFIELD,PFIELD)
      DEALLOCATE(ZFIELD)
@@ -227,3 +232,4 @@ IF (LHOOK) CALL DR_HOOK('PREP_TEB_GARDEN_EXTERN',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !---------------------------------------------------------------------------
 END SUBROUTINE PREP_TEB_GARDEN_EXTERN
+

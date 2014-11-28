@@ -42,6 +42,8 @@ ELSE
       CALL SFXLFI2FA
     CASE ('sfxconv','SFXCONV')
       CALL SFXCONV
+    CASE ('sfxlist','SFXLIST')
+      CALL SFXLIST
     CASE DEFAULT
       PRINT *, 'Unknown program '//TRIM(CLNAME)
       CALL USAGE

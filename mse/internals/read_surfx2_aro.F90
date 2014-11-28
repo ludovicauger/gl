@@ -37,6 +37,7 @@
 !!        Dec 2010  Change for ALADIN (FA file) - A.Alias
 !!        Jul 2011 Use YSURFEX_CACHE_IN + cleaning (P.Marguinaud)
 !!        Sep 2012 Remove unused case; assume HDIR is always 'H' (P.Marguinaud)
+!!        Oct 2014 Dummy cache case; P.Marguinaud
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -45,7 +46,7 @@
 USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,  &
-                           & CMODE,                         &
+                           & CMODE, CMASK,                  &
                            & NGPTOTG,                       &
                            & NI, NJ, MYPROC,                &
                            & NEXTI, NEXTJ, NGPTOT, NOFFSET, &
@@ -113,8 +114,12 @@ KRESP = 0
 PFIELD = 0.
 
 IF (NBLOCK==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('READ_SURFX2_ARO',1,ZHOOK_HANDLE)
-  RETURN
+  GOTO 999
+ENDIF
+
+IF (YSURFEX_CACHE_IN%LDUMMY) THEN
+  PFIELD = 0.
+  GOTO 999
 ENDIF
 
 ALLOCATE(ZGPTOT(NGPTOT,KL2))
@@ -126,6 +131,8 @@ IF (LLNOREAD) THEN
 !----------------------------------------------------------------------------
 !*            Recovers field from buffer
 !             --------------------------
+
+
   CALL SURFEX_FIELD_BUF_GET(YSURFEX_CACHE_IN,YLPFIELD,HREC)
  
   DO JP = 1, KL2
@@ -218,7 +225,7 @@ ELSE IF (LFMREAD) THEN ! NBLOCK == 1
 
   ENDIF
 
-  CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_IN, ZGPTOT, HREC)
+  CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_IN, ZGPTOT, HREC, CMASK)
 
 !
 !----------------------------------------------------------------------------
@@ -236,8 +243,9 @@ ENDIF
 !ZGPTOTMX est un tableau de taille NGPTOTMX qui contient la zone
 !du champ du bloc NPROMA associee au proc courant
 ALLOCATE(ZGPTOTMX(NKPROMA))
+
 DO JP=1,KL2
-  ZGPTOTMX=ZGPTOT(NINDX1:NINDX2,JP)
+  ZGPTOTMX=ZGPTOT(:,JP)
 !
 !
 !*      4.    Packing of the field in a vector for the surface
@@ -251,6 +259,9 @@ END DO
 DEALLOCATE(ZGPTOT)
 DEALLOCATE(ZGPTOTMX)
 
+999 CONTINUE
+
 IF (LHOOK) CALL DR_HOOK('READ_SURFX2_ARO',1,ZHOOK_HANDLE)
 
 END SUBROUTINE READ_SURFX2_ARO
+

@@ -112,6 +112,7 @@ SUBROUTINE SUAFN1
 !        R. El Khatib 17-Jul-2013 FABEC post-processing
 !        JJMorcrette 20130730 15-variable aerosol model + oceanic DMS
 !        Y. Bouteloup : 03-Oct-2013 Add TFP for LCONV, ICONV, RCONV and SCONV
+!        P. Marguinaud: 01-Oct-2014 Setup of PREP fields to be interpolated
 !     ------------------------------------------------------------------ 
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -204,6 +205,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------ 
 
 #include "abor1.intfb.h"
+#include "suafn1sfx.h"
 
 !     ------------------------------------------------------------------
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
@@ -1299,6 +1301,8 @@ ELSE
   GFP_DCTB =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'Duct Base Height',CL)
   GFP_TPLB =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'Trap Layer Base ',CL)
   GFP_TPLT =GFP_SU(-9999,IG,12,0,0,1,LLF,LLT,'Trap Layer Top  ',CL)
+
+  CALL SUAFN1SFX (IG, LLF, LLT, CL)
 
   DO JVAR=1,JPOSVX2
     WRITE(CLFA,'(''SURFEXTRAFIELD'',I2.2)') JVAR

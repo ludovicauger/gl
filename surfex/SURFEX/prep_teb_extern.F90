@@ -1,6 +1,10 @@
 !     #########
 SUBROUTINE PREP_TEB_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,PFIELD)
 !     #################################################################################
+
+! Modifications
+! P.Marguinaud : Set unknown fields to -XUNDEF (they should be overwritten ! later)
+
 !
 USE MODD_TYPE_DATE_SURF
 !
@@ -64,6 +68,7 @@ INTEGER                              :: IPATCH    ! number of soil temperature p
 INTEGER                              :: ITEB_PATCH! number of TEB patches in file
 INTEGER                              :: ICURRENT_PATCH! current TEB patch to be initialized
  CHARACTER(LEN=3)                     :: YPATCH    ! indentificator for TEB patch
+CHARACTER         :: CLDIR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
@@ -75,6 +80,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  Their value must be defined as XUNDEF.
 !
 IF (LHOOK) CALL DR_HOOK('PREP_TEB_EXTERN',0,ZHOOK_HANDLE)
+
+CLDIR='A'
+IF (TRIM (HFILETYPE) == 'AROME' .AND. TRIM (HFILEPGDTYPE) == 'AROME') CLDIR='H'
+
 !
  CALL OPEN_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE,'TOWN  ')
 !
@@ -113,7 +122,7 @@ IF (HSURF=='ZS     ') THEN
   !
   ALLOCATE(PFIELD(INI,1))
   YRECFM='ZS'
-  CALL READ_SURF(HFILEPGDTYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
+  CALL READ_SURF(HFILEPGDTYPE,YRECFM,PFIELD(:,1),IRESP,HDIR=CLDIR)
   CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
   !
   !---------------------------------------------------------------------------------------
@@ -202,7 +211,7 @@ ELSE
         END IF
         YRECFM=YPATCH//YRECFM
         YRECFM=ADJUSTL(YRECFM)
-        CALL READ_SURF(HFILETYPE,YRECFM,ZFIELD(:,JLAYER),IRESP,HDIR='A')
+        CALL READ_SURF(HFILETYPE,YRECFM,ZFIELD(:,JLAYER),IRESP,HDIR=CLDIR)
       END DO
       CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
       !
@@ -263,10 +272,10 @@ ELSE
         YRECFM=ADJUSTL(YRECFM)
         CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
         CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'TOWN  ')
-        CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
+        CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR=CLDIR)
         CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
       ELSE
-        PFIELD(:,1) = XUNDEF
+        PFIELD(:,1) = -XUNDEF
       ENDIF
 !
 !---------------------------------------------------------------------------------------
@@ -294,7 +303,7 @@ ELSE
       YRECFM=ADJUSTL(YRECFM)
       CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
       CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'TOWN  ')
-      CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
+      CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR=CLDIR)
       CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
 !
 !---------------------------------------------------------------------------------------
@@ -320,9 +329,9 @@ ELSE
       ALLOCATE(ZFIELD(INI,IPATCH))
       CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'NATURE')
       IF (YSURF=='T_FLOO' .OR. YSURF=='T_CAN ' .OR. YSURF=='TI_ROA') THEN
-        CALL READ_SURF(HFILETYPE,'TG2',ZFIELD(:,:),IRESP,HDIR='A')
+        CALL READ_SURF(HFILETYPE,'TG2',ZFIELD(:,:),IRESP,HDIR=CLDIR)
       ELSE
-        CALL READ_SURF(HFILETYPE,'TG1',ZFIELD(:,:),IRESP,HDIR='A')
+        CALL READ_SURF(HFILETYPE,'TG1',ZFIELD(:,:),IRESP,HDIR=CLDIR)
       ENDIF
       CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
       !* fills the whole temperature profile by this soil temperature

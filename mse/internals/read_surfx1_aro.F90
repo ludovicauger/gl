@@ -35,6 +35,7 @@
 !!        Dec 2010 Reading from a FA file for ALADIN - A.Alias
 !!        Jul 2011 Use YSURFEX_CACHE_IN + cleaning
 !!        Sep 2012 Remove unused case; assume HDIR is always 'H' - P.Marguinaud
+!!        Oct 2014 Dummy cache case; P.Marguinaud
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -43,7 +44,7 @@
 USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,            &
-                          &  CMODE,                                   &
+                          &  CMODE, CMASK,                            &
                           &  NGPTOTG,MYPROC,                          &
                           &  NI, NJ,                                  &
                           &  NEXTI, NEXTJ, NGPTOT, NOFFSET, CFILETYPE,&
@@ -100,9 +101,14 @@ IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ARO',0,ZHOOK_HANDLE)
 KRESP = 0
 !
 IF (NBLOCK==0)  THEN 
-  IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ARO',1,ZHOOK_HANDLE)
-  RETURN
+  GOTO 999
 ENDIF
+
+IF (YSURFEX_CACHE_IN%LDUMMY) THEN
+  PFIELD = 0.
+  GOTO 999
+ENDIF
+
 !
 !*      1.    Case of an horizontal field usually distributed on several proc
 !             ---------------------------------------------------------------
@@ -200,7 +206,7 @@ ELSE IF (LFMREAD) THEN ! NBLOCK == 1
 
   ENDIF
 
-  CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_IN, ZGPTOT, HREC)
+  CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_IN, ZGPTOT, HREC, CMASK)
 
 !mask du tableau de taille FULL en fonction du type de surface
   CALL PACK_1D_1D(NMASK,ZGPTOT(NINDX1:NINDX2),PFIELD)
@@ -213,6 +219,9 @@ ELSE
 
 ENDIF
 
+999 CONTINUE
+
 IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ARO',1,ZHOOK_HANDLE)
 
 END SUBROUTINE READ_SURFX1_ARO
+

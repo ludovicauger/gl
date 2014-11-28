@@ -38,7 +38,7 @@
 !
 USE MODI_END_IO_SURF_FA_n
 
-USE MODD_IO_SURF_ARO, ONLY : CACTION, CFILETYPE
+USE MODD_IO_SURF_ARO, ONLY : CACTION, CFILETYPE, NMASK
 !
 IMPLICIT NONE
 !
@@ -60,6 +60,7 @@ CACTION='     '
 IF (CFILETYPE == 'FA' ) THEN
    CALL END_IO_SURF_FA_N(HPROGRAM)
 ENDIF
+DEALLOCATE(NMASK)
 !
 !-------------------------------------------------------------------------------
 !

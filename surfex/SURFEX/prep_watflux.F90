@@ -1,5 +1,5 @@
 !     #########
-SUBROUTINE PREP_WATFLUX(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+SUBROUTINE PREP_WATFLUX(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !     #################################################################################
 !
 !!****  *PREP_WATFLUX* - prepares WATFLUX fields
@@ -22,6 +22,7 @@ SUBROUTINE PREP_WATFLUX(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !!    -------------
 !!      Original    01/2004
 !!      S. Riette   06/2009 PREP_WATFLUX_SBL has no more argument
+!!      P. Marguinaud10/2014, Support for a 2-part PREP
 !!------------------------------------------------------------------
 !
 
@@ -48,6 +49,8 @@ USE PARKIND1  ,ONLY : JPRB
 !
 USE MODI_CLEAN_PREP_OUTPUT_GRID
 !
+USE MODD_PREP_CTL, ONLY : PREP_CTL
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -57,6 +60,7 @@ IMPLICIT NONE
  CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
  CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
  CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
+ TYPE (PREP_CTL),    INTENT(INOUT) :: YDCTL
 !
 !*      0.2    declarations of local variables
 !
@@ -83,57 +87,63 @@ IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX',0,ZHOOK_HANDLE)
 !
 !*      2.0    Large scale orography
 !
- CALL PREP_HOR_WATFLUX_FIELD(HPROGRAM,'ZS     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+ CALL PREP_HOR_WATFLUX_FIELD(HPROGRAM,'ZS     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !
 !*      2.1    Temperature
 !
- CALL PREP_HOR_WATFLUX_FIELD(HPROGRAM,'TSWATER',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+ CALL PREP_HOR_WATFLUX_FIELD(HPROGRAM,'TSWATER',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
+
+ CALL CLEAN_PREP_OUTPUT_GRID
+
+IF (YDCTL%LPART6) THEN
 !
 !*      2.2    Roughness
 !
-ALLOCATE(XZ0(SIZE(XTS)))
-XZ0 = 0.001
+  ALLOCATE(XZ0(SIZE(XTS)))
+  XZ0 = 0.001
 !
 !-------------------------------------------------------------------------------------
- CALL CLEAN_PREP_OUTPUT_GRID
 !-------------------------------------------------------------------------------------
 !
 !*      3.     Vertical interpolations of all variables
 !
-IF(LVERTSHIFT)THEN
-  CALL PREP_VER_WATFLUX
-ENDIF
+  IF(LVERTSHIFT)THEN
+    CALL PREP_VER_WATFLUX
+  ENDIF
 !
-DEALLOCATE(XZS_LS)
+  DEALLOCATE(XZS_LS)
 !-------------------------------------------------------------------------------------
 !
 !*      4.     Preparation of optional interpolation of monthly ts water
 !
-LINTERPOL_TS=.FALSE.
-IF(CINTERPOL_TS/='NONE  ')THEN
-  LINTERPOL_TS=.TRUE.
-ENDIF
+  LINTERPOL_TS=.FALSE.
+  IF(CINTERPOL_TS/='NONE  ')THEN
+    LINTERPOL_TS=.TRUE.
+  ENDIF
 !
-IF(LINTERPOL_TS)THEN
+  IF(LINTERPOL_TS)THEN
 !
 ! Precedent, Current and Next Monthly TS water
-  INMTH=3
+    INMTH=3
 ! Precedent, Current and Next Annual Monthly TS water
-  IF(CINTERPOL_TS=='ANNUAL')INMTH=14
+    IF(CINTERPOL_TS=='ANNUAL')INMTH=14
 !
-  ALLOCATE(XTS_MTH(SIZE(XTS),INMTH))
-  DO JMTH=1,INMTH
-     XTS_MTH(:,JMTH)=XTS(:)
-  ENDDO
+    ALLOCATE(XTS_MTH(SIZE(XTS),INMTH))
+    DO JMTH=1,INMTH
+       XTS_MTH(:,JMTH)=XTS(:)
+    ENDDO
 !
-ENDIF
+  ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
 !*      5.     Preparation of SBL air variables
 !
-LSBL = LWAT_SBL
-IF (LSBL) CALL PREP_WATFLUX_SBL()
+  LSBL = LWAT_SBL
+  IF (LSBL) CALL PREP_WATFLUX_SBL()
+
+ENDIF
+
 IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

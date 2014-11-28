@@ -1,5 +1,5 @@
 !     #########
-SUBROUTINE PREP_ISBA(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+SUBROUTINE PREP_ISBA(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !     #################################################################################
 !
 !!****  *PREP_ISBA* - Prepares ISBA fields
@@ -35,6 +35,7 @@ SUBROUTINE PREP_ISBA(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !!      B. Decharme  (10/2012): coherence between soil temp and liquid/solid water with DIF
 !!                              bug in biomass prognostic fields calculation
 !!      B. Decharme  (06/2013): XPSNV_A for EBA snow scheme not allocated
+!!      P. Marguinaud10/2014, Support for a 2-part PREP
 !!------------------------------------------------------------------
 !
 !
@@ -85,6 +86,8 @@ USE PARKIND1  ,ONLY : JPRB
 !
 USE MODI_CLEAN_PREP_OUTPUT_GRID
 !
+USE MODD_PREP_CTL, ONLY : PREP_CTL
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -94,6 +97,7 @@ IMPLICIT NONE
  CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
  CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
  CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
+ TYPE (PREP_CTL),    INTENT(INOUT) :: YDCTL
 !
 !*      0.2    declarations of local variables
 !
@@ -136,272 +140,280 @@ IF (LHOOK) CALL DR_HOOK('PREP_ISBA',0,ZHOOK_HANDLE)
 !
 !*      2.0    Large scale orography
 !
- CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'ZS     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+ CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'ZS     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !
 !*      2.1    Soil Water reservoirs
 !
- CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'WG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+ CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'WG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !
 !*      2.2    Soil ice reservoirs
 !
- CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'WGI    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+ CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'WGI    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !
 !*      2.3    Leaves interception water reservoir
 !
- CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'WR     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+ CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'WR     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !
 !*      2.4    Temperature profile
 !
- CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'TG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+ CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'TG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !
 !*      2.5    Snow variables
 !
- CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'SN_VEG ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+ CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'SN_VEG ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !
 !*      2.6    LAI
 !
- CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'LAI    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+ CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'LAI    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
+
+ CALL CLEAN_PREP_OUTPUT_GRID
+
+IF (YDCTL%LPART6) THEN
+
 !
 !-------------------------------------------------------------------------------------
- CALL CLEAN_PREP_OUTPUT_GRID
 !-------------------------------------------------------------------------------------
 !
 !*      3.    Physical limitation: 
 !
 ! No ice for force restore third layer:
-IF (CISBA == '3-L') THEN
-   DO JP=1,NPATCH
-      WHERE(XWG(:,3,JP) /= XUNDEF)
-        XWG(:,3,JP)  = MIN(XWG(:,3,JP)+XWGI(:,3,JP),XWSAT(:,3))
-        XWGI(:,3,JP) = 0.
-      END WHERE
-   ENDDO
-ENDIF
+  IF (CISBA == '3-L') THEN
+     DO JP=1,NPATCH
+        WHERE(XWG(:,3,JP) /= XUNDEF)
+          XWG(:,3,JP)  = MIN(XWG(:,3,JP)+XWGI(:,3,JP),XWSAT(:,3))
+          XWGI(:,3,JP) = 0.
+        END WHERE
+     ENDDO
+  ENDIF
 !
 ! Total water content should not exceed saturation:
-DO JP=1,NPATCH
-   WHERE(XWG(:,:,JP) /= XUNDEF .AND. (XWG(:,:,JP) + XWGI(:,:,JP)) > XWSAT(:,:) )
-      XWGI(:,:,JP) = XWSAT(:,:) - XWG(:,:,JP)
-   END WHERE
-ENDDO
+  DO JP=1,NPATCH
+     WHERE(XWG(:,:,JP) /= XUNDEF .AND. (XWG(:,:,JP) + XWGI(:,:,JP)) > XWSAT(:,:) )
+        XWGI(:,:,JP) = XWSAT(:,:) - XWG(:,:,JP)
+     END WHERE
+  ENDDO
 !
 !-------------------------------------------------------------------------------------
 !
 !*      3.     Vertical interpolations of all variables
 !
-IF(LVERTSHIFT)THEN
-  CALL PREP_VER_ISBA
-ENDIF
+  IF(LVERTSHIFT)THEN
+    CALL PREP_VER_ISBA
+  ENDIF
 !
-DEALLOCATE(XZS_LS)
+  DEALLOCATE(XZS_LS)
 !-------------------------------------------------------------------------------------
 !
 !*      4.     Treatment of permanent snow
 !
-IF(LGLACIER)THEN
-  ALLOCATE(XICE_STO(SIZE(XLAI,1),SIZE(XLAI,2)))
-  XICE_STO(:,:) = 0.0
-ELSE
-  ALLOCATE(XICE_STO(0,0))
-ENDIF
+  IF(LGLACIER)THEN
+    ALLOCATE(XICE_STO(SIZE(XLAI,1),SIZE(XLAI,2)))
+    XICE_STO(:,:) = 0.0
+  ELSE
+    ALLOCATE(XICE_STO(0,0))
+  ENDIF
 !
-ISNOW = VEGTYPE_TO_PATCH(NVT_SNOW,NPATCH)
- CALL PREP_PERM_SNOW(TSNOW,XTG(:,:,ISNOW),XVEGTYPE_PATCH(:,:,ISNOW),ISNOW)
- CALL INIT_SNOW_LW(XEMISSN,TSNOW)
+  ISNOW = VEGTYPE_TO_PATCH(NVT_SNOW,NPATCH)
+   CALL PREP_PERM_SNOW(TSNOW,XTG(:,:,ISNOW),XVEGTYPE_PATCH(:,:,ISNOW),ISNOW)
+   CALL INIT_SNOW_LW(XEMISSN,TSNOW)
 !
-IF (LPHYSDOMC) THEN
-   TSNOW%WSNOW(:,:,:)=0.
-ENDIF 
+  IF (LPHYSDOMC) THEN
+     TSNOW%WSNOW(:,:,:)=0.
+  ENDIF 
 !------------------------------------------------------------------------------------- 
 ! 
 !*      4.b     Possibility for setting an upper limit on the initial snow water equivalent field 
-IF (LSWEMAX) THEN 
-  SMAX = MAXVAL(TSNOW%WSNOW(:,:,:)) 
-  WRITE(*,*) ' MAX(Snow content (kg/m2)): ', SMAX 
-  WRITE(*,*) ' Set MAX to', XSWEMAX, '(kg/m2)' 
-  TSNOW%WSNOW(:,:,:) = MIN(TSNOW%WSNOW(:,:,:),XSWEMAX) 
-  SMAX = MAXVAL(TSNOW%WSNOW(:,:,:)) 
-  WRITE(*,*) ' MAX(Snow content (kg/m2)): ', SMAX 
-ENDIF
+  IF (LSWEMAX) THEN 
+    SMAX = MAXVAL(TSNOW%WSNOW(:,:,:)) 
+    WRITE(*,*) ' MAX(Snow content (kg/m2)): ', SMAX 
+    WRITE(*,*) ' Set MAX to', XSWEMAX, '(kg/m2)' 
+    TSNOW%WSNOW(:,:,:) = MIN(TSNOW%WSNOW(:,:,:),XSWEMAX) 
+    SMAX = MAXVAL(TSNOW%WSNOW(:,:,:)) 
+    WRITE(*,*) ' MAX(Snow content (kg/m2)): ', SMAX 
+  ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
 !*      5.     coherence between soil temperature and liquid/solid water
 !
-IF (CISBA == 'DIF') THEN
-   INI=SIZE(XWSAT,1)
-   DO JP=1,NPATCH
-      DO JL=1,NGROUND_LAYER
-         DO JJ=1,INI
-            IF(XWG(JJ,JL,JP)/=XUNDEF)THEN
+  IF (CISBA == 'DIF') THEN
+     INI=SIZE(XWSAT,1)
+     DO JP=1,NPATCH
+        DO JL=1,NGROUND_LAYER
+           DO JJ=1,INI
+              IF(XWG(JJ,JL,JP)/=XUNDEF)THEN
 !     
 !             total soil moisture
-              ZWTOT = XWG(JJ,JL,JP)+XWGI(JJ,JL,JP)
-              ZWTOT = MIN(ZWTOT,XWSAT(JJ,JL))
+                ZWTOT = XWG(JJ,JL,JP)+XWGI(JJ,JL,JP)
+                ZWTOT = MIN(ZWTOT,XWSAT(JJ,JL))
 !              
 !             total matric potential
 !             psi=mpotsat*(w/wsat)**(-bcoef)
-              ZWORK   = ZWTOT/XWSAT(JJ,JL)
-              ZLOG    = XBCOEF(JJ,JL)*LOG(ZWORK)
-              ZMATPOT = XMPOTSAT(JJ,JL)*EXP(-ZLOG)
+                ZWORK   = ZWTOT/XWSAT(JJ,JL)
+                ZLOG    = XBCOEF(JJ,JL)*LOG(ZWORK)
+                ZMATPOT = XMPOTSAT(JJ,JL)*EXP(-ZLOG)
 !
 !             soil liquid water content computation
 !             w=wsat*(psi/mpotsat)**(-1/bcoef)
-              ZMATPOT       = ZMATPOT + XLMTT*MIN(0.0,XTG(JJ,JL,JP)-XTT)/(XG*XTG(JJ,JL,JP))        
-              ZWORK         = MAX(1.0,ZMATPOT/XMPOTSAT(JJ,JL))
-              ZLOG          = LOG(ZWORK)
-              XWG(JJ,JL,JP) = XWSAT(JJ,JL)*EXP(-ZLOG/XBCOEF(JJ,JL))
-              XWG(JJ,JL,JP) = MAX(XWGMIN,XWG(JJ,JL,JP))
+                ZMATPOT       = ZMATPOT + XLMTT*MIN(0.0,XTG(JJ,JL,JP)-XTT)/(XG*XTG(JJ,JL,JP))        
+                ZWORK         = MAX(1.0,ZMATPOT/XMPOTSAT(JJ,JL))
+                ZLOG          = LOG(ZWORK)
+                XWG(JJ,JL,JP) = XWSAT(JJ,JL)*EXP(-ZLOG/XBCOEF(JJ,JL))
+                XWG(JJ,JL,JP) = MAX(XWGMIN,XWG(JJ,JL,JP))
 !        
 !             soil ice computation    
-              XWGI(JJ,JL,JP) = MAX(0.0,ZWTOT-XWG(JJ,JL,JP))
+                XWGI(JJ,JL,JP) = MAX(0.0,ZWTOT-XWG(JJ,JL,JP))
 ! 
 !             supress numerical artefact
-              IF(XTG(JJ,JL,JP)>=XTT)THEN
-                XWG (JJ,JL,JP) = MIN(XWG(JJ,JL,JP)+XWGI(JJ,JL,JP),XWSAT(JJ,JL))
-                XWGI(JJ,JL,JP) = 0.0
-              ENDIF
+                IF(XTG(JJ,JL,JP)>=XTT)THEN
+                  XWG (JJ,JL,JP) = MIN(XWG(JJ,JL,JP)+XWGI(JJ,JL,JP),XWSAT(JJ,JL))
+                  XWGI(JJ,JL,JP) = 0.0
+                ENDIF
 !
-            ENDIF
+              ENDIF
+          ENDDO        
         ENDDO        
-      ENDDO        
-   ENDDO
-ENDIF
+     ENDDO
+  ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
 !*      6.     Half prognostic fields
 !
-ALLOCATE(XRESA(SIZE(XLAI,1),SIZE(XLAI,2)))
-XRESA = 100.
+  ALLOCATE(XRESA(SIZE(XLAI,1),SIZE(XLAI,2)))
+  XRESA = 100.
 !
-ALLOCATE(XTSRAD_NAT(SIZE(XLAI,1)))
-ZALBNIR_SOIL(:,:)=0.
-ZALBVIS_SOIL(:,:)=0.
-ZALBUV_SOIL(:,:)=0.
-ZZENITH(:)=0.
-ZSW_BANDS(:)=0.
-ALLOCATE(XPSN   (SIZE(XLAI,1),SIZE(XLAI,2)))
-ALLOCATE(XPSNG  (SIZE(XLAI,1),SIZE(XLAI,2)))
-ALLOCATE(XPSNV  (SIZE(XLAI,1),SIZE(XLAI,2)))
-ALLOCATE(XPSNV_A(SIZE(XLAI,1),SIZE(XLAI,2)))
-XPSN    = 0.0
-XPSNG   = 0.0
-XPSNV   = 0.0
-XPSNV_A = 0.0
-ALLOCATE(XDIR_ALB_WITH_SNOW(SIZE(XLAI,1),1,SIZE(XLAI,2)))
-ALLOCATE(XSCA_ALB_WITH_SNOW(SIZE(XLAI,1),1,SIZE(XLAI,2)))
-XDIR_ALB_WITH_SNOW = 0.0
-XSCA_ALB_WITH_SNOW = 0.0
- CALL AVERAGED_ALBEDO_EMIS_ISBA(.FALSE., CALBEDO, ZZENITH,                &
-                                 XVEG,XZ0,XLAI,XTG(:,1,:),               &
-                                 XPATCH, ZSW_BANDS,                      &
-                                 XALBNIR_VEG,XALBVIS_VEG,XALBUV_VEG,     &
-                                 ZALBNIR_SOIL,ZALBVIS_SOIL,ZALBUV_SOIL,  &
-                                 XEMIS,                                  &
-                                 TSNOW,                                  &
-                                 ZALBNIR,ZALBVIS,ZALBUV,                 &
-                                 ZDIR_ALB, ZSCA_ALB,                     &
-                                 ZEMIS,XTSRAD_NAT                        )  
-DEALLOCATE(XPSN)
-DEALLOCATE(XPSNG)
-DEALLOCATE(XPSNV)
-DEALLOCATE(XPSNV_A)
-DEALLOCATE(XDIR_ALB_WITH_SNOW)
-DEALLOCATE(XSCA_ALB_WITH_SNOW)
+  ALLOCATE(XTSRAD_NAT(SIZE(XLAI,1)))
+  ZALBNIR_SOIL(:,:)=0.
+  ZALBVIS_SOIL(:,:)=0.
+  ZALBUV_SOIL(:,:)=0.
+  ZZENITH(:)=0.
+  ZSW_BANDS(:)=0.
+  ALLOCATE(XPSN   (SIZE(XLAI,1),SIZE(XLAI,2)))
+  ALLOCATE(XPSNG  (SIZE(XLAI,1),SIZE(XLAI,2)))
+  ALLOCATE(XPSNV  (SIZE(XLAI,1),SIZE(XLAI,2)))
+  ALLOCATE(XPSNV_A(SIZE(XLAI,1),SIZE(XLAI,2)))
+  XPSN    = 0.0
+  XPSNG   = 0.0
+  XPSNV   = 0.0
+  XPSNV_A = 0.0
+  ALLOCATE(XDIR_ALB_WITH_SNOW(SIZE(XLAI,1),1,SIZE(XLAI,2)))
+  ALLOCATE(XSCA_ALB_WITH_SNOW(SIZE(XLAI,1),1,SIZE(XLAI,2)))
+  XDIR_ALB_WITH_SNOW = 0.0
+  XSCA_ALB_WITH_SNOW = 0.0
+   CALL AVERAGED_ALBEDO_EMIS_ISBA(.FALSE., CALBEDO, ZZENITH,                &
+                                   XVEG,XZ0,XLAI,XTG(:,1,:),               &
+                                   XPATCH, ZSW_BANDS,                      &
+                                   XALBNIR_VEG,XALBVIS_VEG,XALBUV_VEG,     &
+                                   ZALBNIR_SOIL,ZALBVIS_SOIL,ZALBUV_SOIL,  &
+                                   XEMIS,                                  &
+                                   TSNOW,                                  &
+                                   ZALBNIR,ZALBVIS,ZALBUV,                 &
+                                   ZDIR_ALB, ZSCA_ALB,                     &
+                                   ZEMIS,XTSRAD_NAT                        )  
+  DEALLOCATE(XPSN)
+  DEALLOCATE(XPSNG)
+  DEALLOCATE(XPSNV)
+  DEALLOCATE(XPSNV_A)
+  DEALLOCATE(XDIR_ALB_WITH_SNOW)
+  DEALLOCATE(XSCA_ALB_WITH_SNOW)
 !
 !-------------------------------------------------------------------------------------
 !
 !*      7.     Isba-Ags prognostic fields
 !
-IF (CPHOTO /= 'NON') THEN
+  IF (CPHOTO /= 'NON') THEN
 !
-   ALLOCATE(XAN(SIZE(XLAI,1),SIZE(XLAI,2)))
-   XAN = 0.
+     ALLOCATE(XAN(SIZE(XLAI,1),SIZE(XLAI,2)))
+     XAN = 0.
 !
-   ALLOCATE(XANDAY(SIZE(XLAI,1),SIZE(XLAI,2)))
-   XANDAY = 0.
+     ALLOCATE(XANDAY(SIZE(XLAI,1),SIZE(XLAI,2)))
+     XANDAY = 0.
 !
-   ALLOCATE(XANFM(SIZE(XLAI,1),SIZE(XLAI,2)))
-   XANFM = XANFMINIT
+     ALLOCATE(XANFM(SIZE(XLAI,1),SIZE(XLAI,2)))
+     XANFM = XANFMINIT
 !
-   ALLOCATE(XLE(SIZE(XLAI,1),SIZE(XLAI,2)))
-   XLE = 0.
+     ALLOCATE(XLE(SIZE(XLAI,1),SIZE(XLAI,2)))
+     XLE = 0.
 !
-ENDIF
+  ENDIF
 !
-IF (CPHOTO == 'AGS' .OR. CPHOTO == 'AST') THEN
+  IF (CPHOTO == 'AGS' .OR. CPHOTO == 'AST') THEN
 !
-   ALLOCATE(XBIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
-   XBIOMASS(:,1,:) = 0.
+     ALLOCATE(XBIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
+     XBIOMASS(:,1,:) = 0.
 !
-   ALLOCATE(XRESP_BIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
-   XRESP_BIOMASS(:,:,:) = 0.
+     ALLOCATE(XRESP_BIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
+     XRESP_BIOMASS(:,:,:) = 0.
 !
-ELSEIF (CPHOTO == 'LAI' .OR. CPHOTO == 'LST') THEN
+  ELSEIF (CPHOTO == 'LAI' .OR. CPHOTO == 'LST') THEN
 !
-   ALLOCATE(XBIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
-   WHERE(XLAI(:,:)/=XUNDEF)
-         XBIOMASS(:,1,:) = XLAI(:,:) * XBSLAI(:,:)
-   ELSEWHERE
-         XBIOMASS(:,1,:) = 0.0
-   ENDWHERE
+     ALLOCATE(XBIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
+     WHERE(XLAI(:,:)/=XUNDEF)
+           XBIOMASS(:,1,:) = XLAI(:,:) * XBSLAI(:,:)
+     ELSEWHERE
+           XBIOMASS(:,1,:) = 0.0
+     ENDWHERE
 !
-   ALLOCATE(XRESP_BIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
-   XRESP_BIOMASS(:,:,:) = 0.
+     ALLOCATE(XRESP_BIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
+     XRESP_BIOMASS(:,:,:) = 0.
 !
-ELSEIF (CPHOTO == 'NIT' .OR. CPHOTO == 'NCB') THEN
+  ELSEIF (CPHOTO == 'NIT' .OR. CPHOTO == 'NCB') THEN
 !
-   ALLOCATE(XBIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
-   WHERE(XLAI(:,:)/=XUNDEF)
-         XBIOMASS(:,1,:) = XLAI(:,:) * XBSLAI_NITRO(:,:)
-   ELSEWHERE
-         XBIOMASS(:,1,:) = 0.0
-   ENDWHERE
-   XBIOMASS(:,2,:) = MAX( 0., (XBIOMASS(:,1,:)/ (XCC_NIT/10.**XCA_NIT))  &
-                              **(1.0/(1.0-XCA_NIT)) - XBIOMASS(:,1,:) )  
-   XBIOMASS(:,3:NNBIOMASS,:) = 0.
+     ALLOCATE(XBIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
+     WHERE(XLAI(:,:)/=XUNDEF)
+           XBIOMASS(:,1,:) = XLAI(:,:) * XBSLAI_NITRO(:,:)
+     ELSEWHERE
+           XBIOMASS(:,1,:) = 0.0
+     ENDWHERE
+     XBIOMASS(:,2,:) = MAX( 0., (XBIOMASS(:,1,:)/ (XCC_NIT/10.**XCA_NIT))  &
+                                **(1.0/(1.0-XCA_NIT)) - XBIOMASS(:,1,:) )  
+     XBIOMASS(:,3:NNBIOMASS,:) = 0.
 !
-   ALLOCATE(XRESP_BIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
-   XRESP_BIOMASS(:,:,:) = 0.
+     ALLOCATE(XRESP_BIOMASS(SIZE(XLAI,1),NNBIOMASS,SIZE(XLAI,2)))
+     XRESP_BIOMASS(:,:,:) = 0.
 !
-ENDIF
+  ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
 !*      8.     Isba-CC prognostic fields
 !
-IF (CRESPSL == 'CNT') THEN
+  IF (CRESPSL == 'CNT') THEN
 !
-   ALLOCATE(XLITTER(SIZE(XLAI,1),NNLITTER,NNLITTLEVS,SIZE(XLAI,2)))
-   XLITTER(:,:,:,:) = 0.
+     ALLOCATE(XLITTER(SIZE(XLAI,1),NNLITTER,NNLITTLEVS,SIZE(XLAI,2)))
+     XLITTER(:,:,:,:) = 0.
 !
-   ALLOCATE(XSOILCARB(SIZE(XLAI,1),NNSOILCARB,SIZE(XLAI,2)))
-   XSOILCARB(:,:,:) = 0.
+     ALLOCATE(XSOILCARB(SIZE(XLAI,1),NNSOILCARB,SIZE(XLAI,2)))
+     XSOILCARB(:,:,:) = 0.
 !
-   ALLOCATE(XLIGNIN_STRUC(SIZE(XLAI,1),NNLITTLEVS,SIZE(XLAI,2)))
-   XLIGNIN_STRUC(:,:,:) = 0.
+     ALLOCATE(XLIGNIN_STRUC(SIZE(XLAI,1),NNLITTLEVS,SIZE(XLAI,2)))
+     XLIGNIN_STRUC(:,:,:) = 0.
 !
-ENDIF
+  ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
 !*      9.     Floodplains scheme
 !
-IF(LFLOOD)THEN
-  ALLOCATE(XZ0_FLOOD(SIZE(XLAI,1),SIZE(XLAI,2)))
-  XZ0_FLOOD(:,:) = XZ0SN
-ENDIF
+  IF(LFLOOD)THEN
+    ALLOCATE(XZ0_FLOOD(SIZE(XLAI,1),SIZE(XLAI,2)))
+    XZ0_FLOOD(:,:) = XZ0SN
+  ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
 !*      10.     Preparation of canopy air variables
 !
 !
-LCANOPY = LISBA_CANOPY
-IF (LCANOPY) CALL PREP_ISBA_CANOPY()
+  LCANOPY = LISBA_CANOPY
+  IF (LCANOPY) CALL PREP_ISBA_CANOPY()
+
+ENDIF
+
 IF (LHOOK) CALL DR_HOOK('PREP_ISBA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE PREP_ISBA
+

@@ -58,6 +58,7 @@ SUBROUTINE SUEMP
 !                              and renamed namelists and functions
 !      K. Yessad (July 2013): minor modifications in printings (printing and setup in the same routine).
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      P. Marguinaud (Oct 2014) : Initialize NPSURF to zero
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -165,9 +166,7 @@ NUMLL(IPRUSED+1:NPRTRV+1)=0
 NFLEVL=NUMLL(MYSETV)
 NFLEVLMX=NUMLL(1)
 
-DO JROCB=1,IPRUSED
-  NPSURF(JROCB)=0
-ENDDO
+NPSURF=0
 NPSURF(IPRUSED)=1
 NPSP=NPSURF(MYSETV)
 NFLSUR=NFLEVL

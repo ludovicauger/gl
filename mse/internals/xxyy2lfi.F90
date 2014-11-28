@@ -44,9 +44,10 @@ SELECT CASE (TRIM (HREC))
 
   CASE('XX')
     IF (NIB==NIE) THEN
-      ZWORK1D(1) = PFIELD(1,1) - 1.5  ! 1D case : horizontal grid mesh set equal to 1m
-      ZWORK1D(2) = PFIELD(1,1) - 0.5
-      ZWORK1D(3) = PFIELD(1,1) + 0.5
+! 1D case : 
+      ZWORK1D(1) = - 0.50 * PFIELD(1,1) 
+      ZWORK1D(2) = + 0.50 * PFIELD(1,1) 
+      ZWORK1D(3) = + 1.50 * PFIELD(1,1) 
     ELSE
       ZWORK1D(NIB+1:NIE) = 0.5 * PFIELD(1:SIZE(PFIELD,1)-1,1) + 0.5 * PFIELD(2:SIZE(PFIELD,1),1)
       ZWORK1D(NIB)       = 1.5 * PFIELD(1                 ,1) - 0.5 * PFIELD(2               ,1)
@@ -56,9 +57,10 @@ SELECT CASE (TRIM (HREC))
 
   CASE('YY')
     IF (NJB==NJE) THEN
-      ZWORK1D(1) = PFIELD(1,1) - 1.5  ! 1D case : horizontal grid mesh set equal to 1m
-      ZWORK1D(2) = PFIELD(1,1) - 0.5
-      ZWORK1D(3) = PFIELD(1,1) + 0.5
+! 1D case : 
+      ZWORK1D(1) = - 0.50 * PFIELD(1,1)
+      ZWORK1D(2) = + 0.50 * PFIELD(1,1)
+      ZWORK1D(3) = + 1.50 * PFIELD(1,1)
     ELSE
       ZWORK1D(NJB+1:NJE) = 0.5 * PFIELD(1,1:SIZE(PFIELD,2)-1) + 0.5 * PFIELD(1,2:SIZE(PFIELD,2))
       ZWORK1D(NJB)       = 1.5 * PFIELD(1,1                 ) - 0.5 * PFIELD(1,2               )

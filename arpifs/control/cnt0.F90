@@ -288,10 +288,7 @@ IF(.NOT.LMPOFF) THEN
   CALL MTRAJ_DELETE(YRMTRAJ)
   CALL FIELDS_DELETE(YRFIELDS)
   CALL GEOMETRY_DELETE(YRGEOMETRY)
-  IF (IO_SERV_C001%NPROC_IO == 0) THEN
-!   Model fields should not be deallocated before the IO server has completed its tasks. REK
-    CALL MODEL_DELETE(YRMODEL)
-  ENDIF
+  CALL MODEL_DELETE(YRMODEL)
 
 !           gather memory usage statistics
   CALL getmemstat(NULOUT, 'CNT0')

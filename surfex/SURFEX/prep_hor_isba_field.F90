@@ -1,5 +1,5 @@
 !     #########
-SUBROUTINE PREP_HOR_ISBA_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+SUBROUTINE PREP_HOR_ISBA_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !     #################################################################################
 !
 !!****  *PREP_HOR_ISBA_FIELD* - reads, interpolates and prepares an ISBA field
@@ -26,6 +26,7 @@ SUBROUTINE PREP_HOR_ISBA_FIELD(HPROGRAM,HSURF,HATMFILE,HATMFILETYPE,HPGDFILE,HPG
 !!      B. Decharme  01/2009, Optional Arpege deep soil temperature initialization
 !!      M. Lafaysse  07/2012, allow netcdf input files
 !!      B. Decharme  07/2012, Bug init uniform snow
+!!      P. Marguinaud10/2014, Support for a 2-part PREP
 !!------------------------------------------------------------------
 !
 USE MODD_PREP,     ONLY : CINGRID_TYPE, CINTERP_TYPE, XZS_LS, &
@@ -61,6 +62,7 @@ USE MODI_PREP_HOR_SNOW_FIELDS
 USE MODI_GET_LUOUT
 USE MODI_PREP_ISBA_EXTERN
 USE MODI_PREP_ISBA_NETCDF
+USE MODD_PREP_CTL, ONLY : PREP_CTL, PREP_CTL_INT_PART2, PREP_CTL_INT_PART4
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -75,6 +77,7 @@ IMPLICIT NONE
  CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
  CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
  CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
+ TYPE (PREP_CTL),    INTENT(INOUT) :: YDCTL
 !
 !*      0.2    declarations of local variables
 !
@@ -88,8 +91,8 @@ IMPLICIT NONE
  CHARACTER(LEN=28)             :: YFILEPGD     ! name of file
 REAL, POINTER, DIMENSION(:,:,:)     :: ZFIELDIN  ! field to interpolate horizontally
 REAL, POINTER, DIMENSION(:,:)       :: ZFIELD ! field to interpolate horizontally
-REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZFIELDOUTP ! field interpolated   horizontally
-REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZFIELDOUTV !
+REAL, POINTER, DIMENSION(:,:,:) :: ZFIELDOUTP ! field interpolated   horizontally
+REAL, POINTER, DIMENSION(:,:,:) :: ZFIELDOUTV !
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZW        ! work array (x, fine   soil grid, npatch)
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZF        ! work array (x, output soil grid, npatch)
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZDG       ! out T grid (x, output soil grid, npatch)
@@ -141,7 +144,7 @@ IF (HSURF=='SN_VEG ') THEN
                             INI,TSNOW, TTIME,                    &
                             XWSNOW, XRSNOW, XTSNOW, XASNOW,      &
                             LSNOW_IDEAL, XSG1SNOW,               &
-                            XSG2SNOW, XHISTSNOW, XAGESNOW,       &
+                            XSG2SNOW, XHISTSNOW, XAGESNOW, YDCTL, &
                             XVEGTYPE_PATCH, XPATCH               )
   DEALLOCATE(XWSNOW)
   DEALLOCATE(XRSNOW)
@@ -158,189 +161,217 @@ END IF
 !
 !*      3.     Reading of input  configuration (Grid and interpolation type)
 !
-IF (GUNIF) THEN
-  CALL PREP_ISBA_UNIF(ILUOUT,HSURF,ZFIELDIN)
-ELSE IF (YFILETYPE=='ASCLLV') THEN
-  CALL PREP_ISBA_ASCLLV(HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
-ELSE IF (YFILETYPE=='GRIB  ') THEN
-  CALL PREP_ISBA_GRIB(HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN)
-ELSE IF (YFILETYPE=='MESONH' .OR. YFILETYPE=='ASCII ' .OR. YFILETYPE=='LFI   ') THEN
-   CALL PREP_ISBA_EXTERN(HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,ILUOUT,ZFIELDIN)
-ELSE IF (YFILETYPE=='BUFFER') THEN
-   CALL PREP_ISBA_BUFFER(HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
-ELSE IF (YFILETYPE=='NETCDF') THEN
-   CALL PREP_ISBA_NETCDF(HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN)
-ELSE
-   CALL ABOR1_SFX('PREP_HOR_ISBA_FIELD: data file type not supported : '//YFILETYPE)
-END IF
+
+NULLIFY (ZFIELDIN, ZFIELDOUTP, ZFIELD, ZFIELDOUTV)
+
+IF (YDCTL%LPART1) THEN
+
+  IF (GUNIF) THEN
+    CALL PREP_ISBA_UNIF(ILUOUT,HSURF,ZFIELDIN)
+  ELSE IF (YFILETYPE=='ASCLLV') THEN
+    CALL PREP_ISBA_ASCLLV(HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
+  ELSE IF (YFILETYPE=='GRIB  ') THEN
+    CALL PREP_ISBA_GRIB(HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN)
+  ELSE IF (YFILETYPE=='MESONH' .OR. YFILETYPE=='ASCII ' .OR. YFILETYPE=='LFI   ' .OR. YFILETYPE=='AROME ') THEN
+     CALL PREP_ISBA_EXTERN(HPROGRAM,HSURF,YFILE,YFILETYPE,YFILEPGD,YFILEPGDTYPE,ILUOUT,ZFIELDIN)
+  ELSE IF (YFILETYPE=='BUFFER') THEN
+     CALL PREP_ISBA_BUFFER(HPROGRAM,HSURF,ILUOUT,ZFIELDIN)
+  ELSE IF (YFILETYPE=='NETCDF') THEN
+     CALL PREP_ISBA_NETCDF(HPROGRAM,HSURF,YFILE,ILUOUT,ZFIELDIN)
+  ELSE
+     CALL ABOR1_SFX('PREP_HOR_ISBA_FIELD: data file type not supported : '//YFILETYPE)
+  END IF
+
+  INL = SIZE(ZFIELDIN,2)
+  INP = SIZE(ZFIELDIN,3)
+
+ENDIF
+
 !
 !-------------------------------------------------------------------------------------
 !
 !*      5.     Horizontal interpolation
 !
-INL = SIZE(ZFIELDIN,2)
-INP = SIZE(ZFIELDIN,3)
+CALL PREP_CTL_INT_PART2 (YDCTL, HSURF, CMASK, 'NATURE', ZFIELDIN)
+
 !
-ALLOCATE(ZFIELDOUTP(INI,INL,INP))
-ALLOCATE(ZFIELD(SIZE(ZFIELDIN,1),INL))
+
+IF (YDCTL%LPART3) THEN
+
+  INL = SIZE(ZFIELDIN,2)
+  INP = SIZE(ZFIELDIN,3)
+
+  ALLOCATE(ZFIELDOUTP(INI,INL,INP))
+  ALLOCATE(ZFIELD(SIZE(ZFIELDIN,1),INL))
 !
-DO JPATCH = 1, INP
-  ZFIELD=ZFIELDIN(:,:,JPATCH)
-  IF (INP==NVEGTYPE) LINTERP = (XVEGTYPE(:,JPATCH) > 0.)
-  CALL HOR_INTERPOL(ILUOUT,ZFIELD,ZFIELDOUTP(:,:,JPATCH))
-  LINTERP = .TRUE.
-END DO
+  DO JPATCH = 1, INP
+    ZFIELD=ZFIELDIN(:,:,JPATCH)
+    IF (INP==NVEGTYPE) LINTERP = (XVEGTYPE(:,JPATCH) > 0.)
+    CALL HOR_INTERPOL(ILUOUT,ZFIELD,ZFIELDOUTP(:,:,JPATCH))
+    LINTERP = .TRUE.
+  END DO
 !
-DEALLOCATE(ZFIELD)
+  DEALLOCATE(ZFIELD)
+ENDIF
+
+
+CALL PREP_CTL_INT_PART4 (YDCTL, HSURF, 'NATURE', CMASK, ZFIELDIN, ZFIELDOUTP)
+
+IF (YDCTL%LPART5) THEN
+
+  INL = SIZE (ZFIELDOUTP,2)
+  INP = SIZE (ZFIELDOUTP,3)
+
 !
-ALLOCATE(ZFIELDOUTV(INI,INL,NVEGTYPE))
+  ALLOCATE(ZFIELDOUTV(INI,INL,NVEGTYPE))
 !
-CALL PUT_ON_ALL_VEGTYPES(INI,INL,INP,NVEGTYPE,ZFIELDOUTP,ZFIELDOUTV)
+  CALL PUT_ON_ALL_VEGTYPES(INI,INL,INP,NVEGTYPE,ZFIELDOUTP,ZFIELDOUTV)
 !
-DEALLOCATE(ZFIELDOUTP)
 !
 !-------------------------------------------------------------------------------------
 !
 !*      6.     Transformation from vegtype grid to patch grid
 !
-ALLOCATE(ZW (INI,SIZE(ZFIELDOUTV,2),NPATCH))
+  ALLOCATE(ZW (INI,SIZE(ZFIELDOUTV,2),NPATCH))
 !
-ZW = 0.
-CALL VEGTYPE_GRID_TO_PATCH_GRID(NPATCH,XVEGTYPE_PATCH,XPATCH,ZFIELDOUTV,ZW)
+  ZW = 0.
+  CALL VEGTYPE_GRID_TO_PATCH_GRID(NPATCH,XVEGTYPE_PATCH,XPATCH,ZFIELDOUTV,ZW)
 !
 !-------------------------------------------------------------------------------------
 !
 !*      7.     Return to historical variable
 !
 !
-SELECT CASE (HSURF)
-  !
-  !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  !
- CASE('ZS     ') 
-  ALLOCATE(XZS_LS(INI))
-  XZS_LS(:) = ZFIELDOUTV(:,1,1)
-  !
-  !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  !
- CASE('WG     ') 
-  ALLOCATE(ZF (INI,NGROUND_LAYER,NPATCH))
-  !
-  !* interpolates on output levels
-  CALL INIT_FROM_REF_GRID(XGRID_SOIL,ZW,XDG,ZF)
-  !
-  !* retrieves soil water content from soil relative humidity
-  ALLOCATE(XWG(INI,NGROUND_LAYER,NPATCH))
-  XWG(:,:,:)=XUNDEF
-  IF(CISBA=='DIF')THEN
-     IWORK(:,:)=NWG_LAYER(:,:)
-  ELSE
-     IWORK(:,:)=SIZE(XWG,2)
-  ENDIF
-  DO JPATCH=1,NPATCH
-    DO JJ=1,INI
-       IF(IWORK(JJ,JPATCH)==NUNDEF)CYCLE
-       INL=IWORK(JJ,JPATCH)
-       DO JL=1,INL
-          XWG(JJ,JL,JPATCH) = XWWILT(JJ,JL) + ZF(JJ,JL,JPATCH) * (XWFC(JJ,JL)-XWWILT(JJ,JL))
-          XWG(JJ,JL,JPATCH) = MAX(MIN(XWG(JJ,JL,JPATCH),XWSAT(JJ,JL)),XWGMIN)
-       ENDDO
-    ENDDO
-  ENDDO
-  !
-  WHERE(ZF(:,:,:)==XUNDEF)XWG(:,:,:)=XUNDEF
-  !
-  DEALLOCATE(ZF)
-  !
-  !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  !
- CASE('WGI    ')
-  ALLOCATE(ZF (INI,NGROUND_LAYER,NPATCH))
-  !
-  !* interpolates on output levels
-  CALL INIT_FROM_REF_GRID(XGRID_SOIL,ZW,XDG,ZF)
-  !
-  !* retrieves soil ice content from soil relative humidity
-  ALLOCATE(XWGI(INI,NGROUND_LAYER,NPATCH))
-  XWGI(:,:,:)=XUNDEF
-  IF(CISBA=='DIF')THEN
-     IWORK(:,:)=NWG_LAYER(:,:)
-  ELSE
-     IWORK(:,:)=SIZE(XWG,2)
-  ENDIF  
-  DO JPATCH=1,NPATCH
-    DO JJ=1,INI
-       IF(IWORK(JJ,JPATCH)==NUNDEF)CYCLE
-       INL=IWORK(JJ,JPATCH)
-       DO JL=1,INL
-          XWGI(JJ,JL,JPATCH) = ZF(JJ,JL,JPATCH) * XWSAT(JJ,JL)
-          XWGI(JJ,JL,JPATCH) = MAX(MIN(XWGI(JJ,JL,JPATCH),XWSAT(JJ,JL)),0.)
-       ENDDO
-    ENDDO
-  END DO
-  !
-  WHERE(ZF(:,:,:)==XUNDEF)XWGI(:,:,:)=XUNDEF
-  !
-  DEALLOCATE(ZF)
-  !
-  !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  !
- CASE('TG     ') 
-  IF(LTEMP_ARP)THEN
-    INL=NTEMPLAYER_ARP
-  ELSE
-    INL=NGROUND_LAYER
-  ENDIF
-  ALLOCATE(XTG(INI,INL,NPATCH))
-  ALLOCATE(ZDG(SIZE(XDG,1),INL,SIZE(XDG,3)))
-  IF (CISBA=='2-L'.OR.CISBA=='3-L') THEN
-     IF(LTEMP_ARP)THEN
-       DO JPATCH=1,NPATCH
-          DO JL=1,INL
-             ZDG(:,JL,JPATCH) = XSODELX(JL)-XSODELX(1)
-          ENDDO
-       ENDDO
-     ELSE
-       DO JPATCH=1,NPATCH
-          ZDG(:,1,JPATCH) = 0.
-          ZDG(:,2,JPATCH) = 0.40   ! deep temperature for force-restore taken at 20cm
-          IF(CISBA=='3-L') ZDG(:,3,JPATCH) = 5.60   ! climatological temperature, usually not used
-       ENDDO
-     ENDIF
-  ELSE
-    !* diffusion method, the soil grid is the same as for humidity
-    ZDG(:,:,:) = XDG(:,:,:)
-  END IF
-  CALL INIT_FROM_REF_GRID(XGRID_SOIL,ZW,ZDG,XTG)
-  DEALLOCATE(ZDG)
-  !
-  !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  !
- CASE('WR     ') 
-  ALLOCATE(XWR(INI,NPATCH))
-  DO JPATCH=1,NPATCH
-    XWR(:,JPATCH) = ZW(:,1,JPATCH)
-  END DO
-  !
-  !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  !
- CASE('LAI    ') 
-  !* LAI is updated only if present and pertinent (evolutive LAI) in input file
-  IF (ANY(ZW(:,:,:)/=XUNDEF)) THEN
+  SELECT CASE (HSURF)
+    !
+    !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    !
+   CASE('ZS     ') 
+    ALLOCATE(XZS_LS(INI))
+    XZS_LS(:) = ZFIELDOUTV(:,1,1)
+    !
+    !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    !
+   CASE('WG     ') 
+    ALLOCATE(ZF (INI,NGROUND_LAYER,NPATCH))
+    !
+    !* interpolates on output levels
+    CALL INIT_FROM_REF_GRID(XGRID_SOIL,ZW,XDG,ZF)
+    !
+    !* retrieves soil water content from soil relative humidity
+    ALLOCATE(XWG(INI,NGROUND_LAYER,NPATCH))
+    XWG(:,:,:)=XUNDEF
+    IF(CISBA=='DIF')THEN
+       IWORK(:,:)=NWG_LAYER(:,:)
+    ELSE
+       IWORK(:,:)=SIZE(XWG,2)
+    ENDIF
     DO JPATCH=1,NPATCH
-      XLAI(:,JPATCH) = ZW(:,1,JPATCH)
+      DO JJ=1,INI
+         IF(IWORK(JJ,JPATCH)==NUNDEF)CYCLE
+         INL=IWORK(JJ,JPATCH)
+         DO JL=1,INL
+            XWG(JJ,JL,JPATCH) = XWWILT(JJ,JL) + ZF(JJ,JL,JPATCH) * (XWFC(JJ,JL)-XWWILT(JJ,JL))
+            XWG(JJ,JL,JPATCH) = MAX(MIN(XWG(JJ,JL,JPATCH),XWSAT(JJ,JL)),XWGMIN)
+         ENDDO
+      ENDDO
+    ENDDO
+    !
+    WHERE(ZF(:,:,:)==XUNDEF)XWG(:,:,:)=XUNDEF
+    !
+    DEALLOCATE(ZF)
+    !
+    !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    !
+   CASE('WGI    ')
+    ALLOCATE(ZF (INI,NGROUND_LAYER,NPATCH))
+    !
+    !* interpolates on output levels
+    CALL INIT_FROM_REF_GRID(XGRID_SOIL,ZW,XDG,ZF)
+    !
+    !* retrieves soil ice content from soil relative humidity
+    ALLOCATE(XWGI(INI,NGROUND_LAYER,NPATCH))
+    XWGI(:,:,:)=XUNDEF
+    IF(CISBA=='DIF')THEN
+       IWORK(:,:)=NWG_LAYER(:,:)
+    ELSE
+       IWORK(:,:)=SIZE(XWG,2)
+    ENDIF  
+    DO JPATCH=1,NPATCH
+      DO JJ=1,INI
+         IF(IWORK(JJ,JPATCH)==NUNDEF)CYCLE
+         INL=IWORK(JJ,JPATCH)
+         DO JL=1,INL
+            XWGI(JJ,JL,JPATCH) = ZF(JJ,JL,JPATCH) * XWSAT(JJ,JL)
+            XWGI(JJ,JL,JPATCH) = MAX(MIN(XWGI(JJ,JL,JPATCH),XWSAT(JJ,JL)),0.)
+         ENDDO
+      ENDDO
     END DO
-  END IF
-  !
-END SELECT
+    !
+    WHERE(ZF(:,:,:)==XUNDEF)XWGI(:,:,:)=XUNDEF
+    !
+    DEALLOCATE(ZF)
+    !
+    !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    !
+   CASE('TG     ') 
+    IF(LTEMP_ARP)THEN
+      INL=NTEMPLAYER_ARP
+    ELSE
+      INL=NGROUND_LAYER
+    ENDIF
+    ALLOCATE(XTG(INI,INL,NPATCH))
+    ALLOCATE(ZDG(SIZE(XDG,1),INL,SIZE(XDG,3)))
+    IF (CISBA=='2-L'.OR.CISBA=='3-L') THEN
+       IF(LTEMP_ARP)THEN
+         DO JPATCH=1,NPATCH
+            DO JL=1,INL
+               ZDG(:,JL,JPATCH) = XSODELX(JL)-XSODELX(1)
+            ENDDO
+         ENDDO
+       ELSE
+         DO JPATCH=1,NPATCH
+            ZDG(:,1,JPATCH) = 0.
+            ZDG(:,2,JPATCH) = 0.40   ! deep temperature for force-restore taken at 20cm
+            IF(CISBA=='3-L') ZDG(:,3,JPATCH) = 5.60   ! climatological temperature, usually not used
+         ENDDO
+       ENDIF
+    ELSE
+      !* diffusion method, the soil grid is the same as for humidity
+      ZDG(:,:,:) = XDG(:,:,:)
+    END IF
+    CALL INIT_FROM_REF_GRID(XGRID_SOIL,ZW,ZDG,XTG)
+    DEALLOCATE(ZDG)
+    !
+    !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    !
+   CASE('WR     ') 
+    ALLOCATE(XWR(INI,NPATCH))
+    DO JPATCH=1,NPATCH
+      XWR(:,JPATCH) = ZW(:,1,JPATCH)
+    END DO
+    !
+    !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    !
+   CASE('LAI    ') 
+    !* LAI is updated only if present and pertinent (evolutive LAI) in input file
+    IF (ANY(ZW(:,:,:)/=XUNDEF)) THEN
+      DO JPATCH=1,NPATCH
+        XLAI(:,JPATCH) = ZW(:,1,JPATCH)
+      END DO
+    END IF
+    !
+  END SELECT
 !
-DEALLOCATE(ZW)
+  DEALLOCATE(ZW)
+ENDIF
 !-------------------------------------------------------------------------------------
 !
 !*      8.     Deallocations
 !
-DEALLOCATE(ZFIELDIN )
-DEALLOCATE(ZFIELDOUTV)
+IF (ASSOCIATED (ZFIELDIN)) DEALLOCATE(ZFIELDIN)
+IF (ASSOCIATED (ZFIELDOUTV)) DEALLOCATE(ZFIELDOUTV)
+IF (ASSOCIATED (ZFIELDOUTP)) DEALLOCATE(ZFIELDOUTP)
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
@@ -447,3 +478,4 @@ END SUBROUTINE INIT_FROM_REF_GRID
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE PREP_HOR_ISBA_FIELD
+
