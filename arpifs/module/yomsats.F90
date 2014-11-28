@@ -37,6 +37,8 @@ SAVE
 ! R Eresmaa (Feb 2013) Add AVHRR and capability to a collocated instrument
 ! S Massart (Nov 2012) Add SCIAMACHY data
 ! LF Meunier, P Chambon (Nov 2013) Add SAPHIR
+! C Payan (Sep 2014) *GEOSATN variables renamed *AMV_VC, base 40_op2.03
+!   definitions revision cleaner and more logical?
 
 !   COMMENTS:
 !   --------
@@ -97,11 +99,17 @@ INTEGER(KIND=JPIM), PARAMETER :: MMETHOD_WVMW     = 5
 CHARACTER(LEN=8), PARAMETER :: CHMETHOD(0:MXMETHOD) = &
  & (/'WVCL    ','IR      ','VIS     ','WVMIX   ','COM_CHAN','WVMW    '/)  
 
-! Define Geostationary Satellite names
-INTEGER(KIND=JPIM), PARAMETER :: MXGEOSATN         = 7
-CHARACTER(LEN=9), PARAMETER :: CHGEOSATN(0:MXGEOSATN) = &
-  & (/'METEOSAT ','GMS      ','GOES/NOAA','MSG      ','INDSAT   ','FY       ',&
-  &   'XXXXX    ','MODIS    '/)
+! Define AMV/SATOB Virtual-Constellation (:,0)=>polar (:,1)=>geo
+! Based on COMMON CODE TABLES TO BINARY AND ALPHANUMERIC CODES
+! http://www.wmo.int/pages/prog/www/WMOCodes/WMO306_vI2/LatestVERSION/WMO306_vI2_CommonTable_en.pdf
+!CP probably still not enough flexible => MXSERIES approach as for radiances?
+INTEGER(KIND=JPIM), PARAMETER :: MXAMV_VC         = 10
+CHARACTER(LEN=9), PARAMETER :: CHAMV_VC(0:MXAMV_VC,0:1) = RESHAPE(&
+  & (/'METOP    ','JAPAN-POL','NOAA     ','METEOR   ','INDIA-POL','FY-POLAR ',&
+  &   'METOP    ','MODIS    ','POL-undef','Reserved ','dual-MTOP',&
+  &   'METEOSAT ','HIMAWARI ','GOES     ','ELECTRO  ','INSAT    ','FY-GEO   ',&
+  &   'METEOSAT ','GOES     ','GEO-undef','Reserved ','Undefined'/),&
+  &   (/MXAMV_VC+1,2/))
 
 ! Diagnostic logical: T - RTSETUP has been called
 LOGICAL  :: LRTSETUP
