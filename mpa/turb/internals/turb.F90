@@ -15,7 +15,7 @@
                 PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS,        &
                 PDRUS_TURB,PDRVS_TURB,                                &
                 PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-                PFLXZTHVMF,PWTH,PWRC,PWSV                             )
+                PFLXZTHVMF,PWTH,PWRC,PWSV,PEDR                          )
 
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -351,6 +351,9 @@ REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PFLXZTHVMF
 REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWTH       ! heat flux
 REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWRC       ! cloud water flux
 REAL, DIMENSION(:,:,:,:),INTENT(OUT) :: PWSV       ! scalar flux
+
+
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) ::  PEDR       ! EDR
 !
 !
 !-------------------------------------------------------------------------------
@@ -862,7 +865,7 @@ CALL TKE_EPS_SOURCES(KKA,KKU,KKL,KMI,PTKEM,ZLM,ZLEPS,ZDP,ZTRH,       &
                      PTSTEP_MET,PIMPL,ZEXPL,                         &
                      HTURBLEN,HTURBDIM,                              &
                      HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,           &
-                     ZTP,PRTKES,PRTHLS,ZCOEF_DISS                    )
+                     ZTP,PRTKES,PRTHLS,ZCOEF_DISS,PEDR                )
 IF (LBUDGET_TH)  THEN
   IF ( KRRI >= 1 .AND. KRRL >= 1 ) THEN
     CALL BUDGET (PRTHLS+ ZLVOCPEXNM * PRRS(:,:,:,2) + ZLSOCPEXNM * PRRS(:,:,:,4),4,'DISSH_BU_RTH')

@@ -20,7 +20,7 @@ INTERFACE
                 PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS,        &
                 PDRUS_TURB,PDRVS_TURB,                                &
                 PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-                PFLXZTHVMF,PWTH,PWRC,PWSV                             )
+                PFLXZTHVMF,PWTH,PWRC,PWSV,PEDR                         )
 
 !
 INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
@@ -127,6 +127,7 @@ REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PFLXZTHVMF
 REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWTH       ! heat flux
 REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWRC       ! cloud water flux
 REAL, DIMENSION(:,:,:,:),INTENT(OUT) :: PWSV       ! scalar flux
+REAL, DIMENSION(:,:,:),INTENT(INOUT) :: PEDR       ! eddy dissipation rate
 
 !
 !-------------------------------------------------------------------------------

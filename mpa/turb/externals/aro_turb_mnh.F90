@@ -10,7 +10,7 @@
                 PSIGS,OSUBG_COND,                                     &
                 PDRUS_TURB,PDRVS_TURB,                                &
                 PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-                PFLXZTHVMF)
+                PFLXZTHVMF,PEDR)
 
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -146,6 +146,7 @@ REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRTHLS_TURB ! evolution of rhoJ*thl
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRRTS_TURB  ! evolution of rhoJ*rt  by turbulence only
 REAL, DIMENSION(:,:,:,:), INTENT(OUT)   ::  PDRSVS_TURB  ! evolution of rhoJ*Sv  by turbulence only
 REAL, DIMENSION(:,:,:), INTENT(INOUT)      ::  PFLXZTHVMF
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PEDR       ! EDR
 !
 LOGICAL , INTENT(IN)                            ::  OSUBG_COND   ! switch
 !                                                !for SUBGrid CONDensation
@@ -212,7 +213,7 @@ REAL,DIMENSION(KLON,1,KLEV+2,KSV)     :: ZWSV,ZSVM,ZRSVS,ZDRSVS_TURB       ! sca
 REAL,DIMENSION(KLON,1,KLEV+2)         :: ZZZ        ! Local value of PZZ
 REAL,DIMENSION(KLON,1,KLEV+2)         :: ZRHODJ,ZTHVREF,ZRHODREF,ZPABSM,ZUM&
   &,ZVM,ZWM,ZTKEM,ZSRCM,ZUT,ZVT,ZWT,ZTHM,ZRUS,ZRVS,ZRWS,ZRTHS,ZRTKES,ZSIGS,&
-  &ZDRUS_TURB,ZDRVS_TURB,ZDRTHLS_TURB,ZFLXZTHVMF,ZDRRTS_TURB
+  &ZDRUS_TURB,ZDRVS_TURB,ZDRTHLS_TURB,ZFLXZTHVMF,ZDRRTS_TURB,ZEDR
 REAL,DIMENSION(KLON,1,KLEV+2,KRR)     :: ZRM,ZRRS
 !
 !
@@ -424,7 +425,7 @@ CALL TURB (KLEV+2,1,KKL,IMI, KRR, KRRL, KRRI, HLBCX, HLBCY, ISPLIT,IMI, &
      ZRUS,ZRVS,ZRWS,ZRTHS,ZRRS,ZRSVS,ZRTKES,ZSIGS,         &
      ZDRUS_TURB,ZDRVS_TURB,                                &
      ZDRTHLS_TURB,ZDRRTS_TURB,ZDRSVS_TURB,                 &
-     ZFLXZTHVMF,ZWTH,ZWRC,ZWSV                             )
+     ZFLXZTHVMF,ZWTH,ZWRC,ZWSV,ZEDR                          )
 !
 !
 !------------------------------------------------------------------------------
@@ -467,6 +468,7 @@ CALL ADD_BOUNDS(1,KLON,KLEV,-1,PDRTHLS_TURB,ZDRTHLS_TURB)
 CALL ADD_BOUNDS(1,KLON,KLEV,-1,PDRRTS_TURB,ZDRRTS_TURB)
 CALL ADD_BOUNDS(1,KLON,KLEV,-1,PSIGS,ZSIGS)
 CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRTKES,ZRTKES)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PEDR,ZEDR)
 DO JRR=1,KRR
   CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRRS(:,:,:,JRR),ZRRS(:,:,:,JRR))
   CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRM(:,:,:,JRR),ZRM(:,:,:,JRR))

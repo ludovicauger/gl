@@ -487,7 +487,6 @@ LOOP_FIELDS: DO JFLD=1,KFLD
     ILEV1=0
     ILEV2=0
   ENDIF
-
   LOOP_LEVELS: DO JLEV=ILEV1,ILEV2
 
     ! determine record name
@@ -524,17 +523,21 @@ LOOP_FIELDS: DO JFLD=1,KFLD
 
     ! initialize fields to zero
     IF (LLCOSP) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
       DO J=1,ISPEC2G
         ZSPEC1(J)=0._JPRB
         ZSPEC2(J)=0._JPRB
         ZSPEC3(J)=0._JPRB
       ENDDO
+!$OMP END PARALLEL DO
     ELSE
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
       DO J=1,IGPTOTG
         ZGP1(J)=0._JPRB
         ZGP2(J)=0._JPRB
         ZGP3(J)=0._JPRB
       ENDDO
+!$OMP END PARALLEL DO
     ENDIF
 
     ! read 1st field if needed
@@ -572,13 +575,17 @@ LOOP_FIELDS: DO JFLD=1,KFLD
     ! blend or copy fields (when LLCOPY is true, 1st field is zero
     ! and Z_NSIGN is reset to one)
     IF (LLCOSP) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
       DO J=1,ISPEC2G
-        ZSPEC3(J)=ZSPEC1(J)+Z_NSIGN*ZSPEC2(J)
+        ZSPEC3(J)=ZSPEC2(J)
       ENDDO
+!$OMP END PARALLEL DO
     ELSE
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
       DO J=1,IGPTOTG
-        ZGP3(J)=ZGP1(J)+Z_NSIGN*ZGP2(J)
+        ZGP3(J)=ZGP2(J)
       ENDDO
+!$OMP END PARALLEL DO
     ENDIF
 
     ! transfer packing info

@@ -48,6 +48,7 @@ SAVE
 !     JPOSNOGW  : Maximum number of post-processable noro gwd scheme fields
 !     JPOSUVP : Maximum number of post-processable fields from UV processor
 !     JPOSAEROUT: Maximum number of post-processable output aerosol fields
+!     JPOSDI : Maximum number of 3D Phys diagnsotics for both research and OPERATIONAL purpuses
 
 INTEGER(KIND=JPIM), PARAMETER :: JPOSERA40=14
 INTEGER(KIND=JPIM), PARAMETER :: JPOSNOGW=2
@@ -81,6 +82,8 @@ INTEGER(KIND=JPIM), PARAMETER :: JPOSAOD=8
 INTEGER(KIND=JPIM), PARAMETER :: JPOSPM=3
 INTEGER(KIND=JPIM), PARAMETER :: JPOSUVP=2
 INTEGER(KIND=JPIM), PARAMETER :: JPOSVX2=70
+INTEGER(KIND=JPIM), PARAMETER :: JPOSDI=1  ! number of Phys diagnostic for research and OPERATIONAL purpuses
+INTEGER(KIND=JPIM), DIMENSION(JPOSDI),PARAMETER :: JPOSDITAB=(/124/) !grib number for Phys diagnostic for research and OPERATIONAL purpuses
 ! 15 + 1 (Soiltype) +2 (lai) +2(runoff)
 ! + 2 (Non-Hydro) + 4 (Modis-Albedo) + 3 (ocean T)
 ! 14 = 5 + 2 Anton + 5 Philippe + 2 (direct SW)
@@ -93,7 +96,7 @@ INTEGER(KIND=JPIM), PARAMETER :: &
 INTEGER(KIND=JPIM), PARAMETER :: JPOSPHY=JPOSSGP+JPOSCFU+JPOSXFU
 INTEGER(KIND=JPIM), PARAMETER :: &
  & JPOS3DF=100+JPOSSCVA+JPOSVX2+JPOSAERO+JPOSGHG+JPOSGRG+JPOSTRAC+JPOSERA40+JPOSNOGW &
- &+JPOSUVP+JPOSAEROUT
+ &+JPOSUVP+JPOSAEROUT+JPOSDI
 INTEGER(KIND=JPIM), PARAMETER :: JPOS2DF=100+JPOSFSU+JPOSAERO2
 INTEGER(KIND=JPIM), PARAMETER :: JPOSDYN=JPOS3DF+JPOS2DF
 
