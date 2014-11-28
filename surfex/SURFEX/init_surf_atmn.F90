@@ -44,6 +44,7 @@ SUBROUTINE INIT_SURF_ATM_n(HPROGRAM,HINIT, OLAND_USE,                   &
 !!     (B.Decharme)  07/2011  Read pgd+prep
 !!     (S. Queguiner)  2011   Modif chemistry (2.4)
 !!     (B. Decharme)   2013   Read grid only once in AROME case
+!!     (G. Tanguy)     2013   Add IF(ALLOCATED(NMASK_FULL))  before deallocate
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -72,7 +73,8 @@ USE MODD_SURF_ATM_n,     ONLY : CSEA,      CWATER,      CTOWN,      CNATURE,    
 USE MODD_SURF_ATM_SSO_n, ONLY : CROUGH, XAOSIP, XAOSIM, XAOSJP, XAOSJM, &
                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM,         &
                                 XZ0EFFIP, XZ0EFFIM, XZ0EFFJP, XZ0EFFJM, &
-                                XZ0REL, XZ0EFFJPDIR, XFRACZ0, XCOEFBE
+                                XZ0REL, XZ0EFFJPDIR, XFRACZ0, XCOEFBE,  &
+                                LSHAD, NFRAC_SHA, LDSV, LDSH, LDSL
 USE MODD_CH_SURF_n,      ONLY : CCH_NAMES, LCH_EMIS, LCH_SURF_EMIS, &
                                 CCHEM_SURF_FILE, CAER_NAMES, CCH_EMIS
 USE MODD_SV_n,           ONLY : NBEQ, CSV, NSV_CHSBEG, NSV_CHSEND, &
@@ -252,7 +254,7 @@ IF (LNAM_READ) THEN
  !
  !        0.1. Hard defaults
  !      
- CALL DEFAULT_SSO(CROUGH,XFRACZ0,XCOEFBE)
+ CALL DEFAULT_SSO(CROUGH,XFRACZ0,XCOEFBE,LSHAD,NFRAC_SHA,LDSV,LDSH,LDSL)
  CALL DEFAULT_CH_SURF_ATM(CCHEM_SURF_FILE,LCH_SURF_EMIS)
  CALL DEFAULT_DIAG_SURF_ATM(N2M,LT2MMW,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET, &
                             LCOEF,LSURF_VARS,LSURF_BUDGETC,          &

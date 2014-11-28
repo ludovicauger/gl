@@ -50,6 +50,7 @@ SUBROUTINE SUPARAR(KULOUT)
 !     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     2013-11, J. Masek: Correct inclusion of ACRANEB/ACRANEB2 when LMSE.
 !     Fev. 2014: Y. Seity, add xcriauti anc xcriautc setup
+!     Nov. 2014: Y. Seity, add LFPREC3D for MOCAGE
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -70,7 +71,7 @@ USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          XDETR_DRY,XDETR_LUP,XKCF_MF,XKRC_MF,XTAUSIGMF,XPRES_UV,XFRAC_UP_MAX,&
  &          XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1,LTHETAS,XR,XLAMBDA,&
  &          CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF,&
- &          RCRIAUTI,RT0CRIAUTI,RCRIAUTC,LCRIAUTI
+ &          RCRIAUTI,RT0CRIAUTI,RCRIAUTC,LCRIAUTI,LFPREC3D
 
 USE YOMPHY    ,ONLY : LRAY     ,LRAYFM   ,LRAYFM15
 USE YOMCT0    ,ONLY : NUNDEFLD
@@ -116,6 +117,7 @@ RCRIAUTI=0.2E-4
 RT0CRIAUTI=(LOG10(RCRIAUTI)+3.5)/0.06
 RCRIAUTC=0.5E-3
 LCRIAUTI=.FALSE.
+LFPREC3D=.FALSE.
 
 
 IF (YH%LACTIVE) THEN
@@ -239,7 +241,9 @@ IF ( CSUBG_RPR_PDF(1:4)/= 'SIGM' .AND. CSUBG_RPR_PDF(1:9) /= 'HLCRECTPD' .AND. &
    & .AND. CSUBG_RPR_PDF(1:12) /= 'HLCISOTRIPDF' ) THEN
     CALL ABOR1("CSUBG_RPR_PDF must be SIGM, HLCRECTPD, HLCTRIANGPDF, HLCQUADRAPDF or HLCISOTRIPDF")
 ENDIF
-
+IF (LFPREC3D.AND.YGFL%NGFL_EZDIAG < 4) THEN
+  CALL ABOR1 ("With LFPREC3D NGFL_EZDIAG should be >= 4 !")
+ENDIF
 
 !       3.Initialisation du buffer contenant les variables pseudo-historiques
 
@@ -346,8 +350,8 @@ WRITE(UNIT=KULOUT,FMT='('' NRR = '',I3, &
  & '' NRRL = '',I3,'' NRRI = '',I3)')&
  & NRR, NRRL, NRRI
 WRITE(UNIT=KULOUT,FMT='( &
- & '' CMICRO  = '',A4,'' CSEDIM = '',A4,'' LCRIAUTI = '',L5)')&
- & CMICRO,CSEDIM,LCRIAUTI
+ & '' CMICRO  = '',A4,'' CSEDIM = '',A4,'' LCRIAUTI = '',L5,'' LFPREC3D = '',L5)')&
+ & CMICRO,CSEDIM,LCRIAUTI,LFPREC3D
 WRITE(UNIT=KULOUT,FMT='( &
  & '' RCRIAUTI  = '',E13.6,'' RT0CRIAUTI  = '',E13.6,'' RCRIAUTC = '',E13.6)')&
  & RCRIAUTI,RT0CRIAUTI,RCRIAUTC

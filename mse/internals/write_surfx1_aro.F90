@@ -90,13 +90,11 @@ LOGICAL :: LLSAVE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFX1_ARO',0,ZHOOK_HANDLE)
 
 KRESP = 0
 
 YLPFIELD => NULL ()
-
 !
 !
 !*      1.    Case of an horizontal field usually distributed on several proc

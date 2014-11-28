@@ -38,6 +38,7 @@
 !!    04/2009     (B. Decharme) Special treatement for gaussian grid
 !!    06/2009     (B. Decharme)  call Topographic index statistics calculation
 !!    09/2010     (E. Kourzeneva) call reading of the lake database
+!!    09/2014     (C. Wastl) adaptations for orographic shadowing
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -72,28 +73,30 @@ IMPLICIT NONE
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
- CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
- CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
- CHARACTER(LEN=6),  INTENT(IN) :: HFILETYPE     ! Type of the data file
- CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
- CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
- CHARACTER(LEN=20), INTENT(IN) :: HFIELD        ! Name of the field.
+CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
+CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
+CHARACTER(LEN=6),  INTENT(IN) :: HFILETYPE     ! Type of the data file
+CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
+CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
+CHARACTER(LEN=20), INTENT(IN) :: HFIELD        ! Name of the field.
 REAL, DIMENSION(:), INTENT(INOUT), OPTIONAL :: PPGDARRAY ! field on MESONH grid
- CHARACTER(LEN=3),   INTENT(IN),    OPTIONAL :: HSFTYPE
+CHARACTER(LEN=3),   INTENT(IN),    OPTIONAL :: HSFTYPE
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
 INTEGER :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+LOGICAL :: LSHA                    !switch for orographic shadowing
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('TREAT_FIELD',0,ZHOOK_HANDLE)
- CALL GET_LUOUT(HPROGRAM,ILUOUT)
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.     Selection of type of reading (and point by point treatment)
 !            -----------------------------------------------------------
 !
+
 SELECT CASE (HFILETYPE)
 
    CASE ('DIRECT')
@@ -125,13 +128,15 @@ END SELECT
 !*    2.     Call to the adequate subroutine (global treatment)
 !            --------------------------------------------------
 !
+LSHA=.FALSE.
+
 SELECT CASE (HSUBROUTINE)
 
   CASE ('A_COVR')
     CALL AVERAGE2_COVER(HPROGRAM)
 
   CASE ('A_OROG')
-    CALL AVERAGE2_OROGRAPHY
+    CALL AVERAGE2_OROGRAPHY(LSHA)
 
   CASE ('A_CTI ')
     CALL AVERAGE2_CTI
@@ -150,6 +155,10 @@ SELECT CASE (HSUBROUTINE)
     END IF
     CALL AVERAGE2_MESH(PPGDARRAY)
 
+  CASE ('A_SHAD') !orographic shadowing
+    LSHA=.TRUE.
+    CALL AVERAGE2_OROGRAPHY(LSHA)
+   
 END SELECT
 !
 IF (LHOOK) CALL DR_HOOK('TREAT_FIELD',1,ZHOOK_HANDLE)

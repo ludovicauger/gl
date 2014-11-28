@@ -132,5 +132,7 @@ CHARACTER(LEN=80) :: CSUBG_RPR_PDF ! PDF chosen for rain production
 !* for autoconversion qi,qc
 REAL(KIND=JPRB) :: RCRIAUTI, RCRIAUTC, RT0CRIAUTI
 LOGICAL :: LCRIAUTI ! to activate use of namelists parameters
+!* For total cumulative 3D prec flux for MOCAGE
+LOGICAL :: LFPREC3D
 !     ------------------------------------------------------------------
 END MODULE YOMPARAR

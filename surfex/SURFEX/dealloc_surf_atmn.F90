@@ -28,14 +28,15 @@ SUBROUTINE DEALLOC_SURF_ATM_n
 USE MODD_SURF_ATM_n,          ONLY : XNATURE, XTOWN, XSEA, XWATER,                &
                                        LCOVER, XCOVER, XZS,                         &
                                        NR_NATURE, NR_SEA, NR_TOWN, NR_WATER,        &
-                                       NDIM_SEA, NDIM_WATER, NDIM_NATURE, NDIM_TOWN  
+                                       NDIM_SEA, NDIM_WATER, NDIM_NATURE, NDIM_TOWN   
 !
 USE MODD_SURF_ATM_GRID_n,     ONLY : XGRID_PAR, XLAT, XLON, XMESH_SIZE, XJPDIR
 USE MODD_SURF_ATM_SSO_n,      ONLY : XAOSIP, XAOSIM, XAOSJP, XAOSJM,      &
                                        XHO2IP, XHO2IM, XHO2JP, XHO2JM,      &
                                        XZ0REL, XSSO_SLOPE, XSSO_ANIS,       &
                                        XSSO_DIR, XSSO_STDEV,                &
-                                       XAVG_ZS, XSIL_ZS, XMAX_ZS, XMIN_ZS  
+                                       XAVG_ZS, XSIL_ZS, XMAX_ZS, XMIN_ZS, &
+                                       XAVG_SLO, RSLOPE, FRASP, XAVG_SVF, XSHA, XSHB !orographic shadowing
 USE MODD_CH_EMIS_FIELD_n,     ONLY : CEMIS_NAME, CEMIS_AREA, NEMIS_TIME, &
                                        TSEMISS, XEMIS_FIELDS, CEMIS_COMMENT  
 USE MODD_DUMMY_SURF_FIELDS_n, ONLY : XDUMMY_FIELDS
@@ -104,6 +105,12 @@ IF (ASSOCIATED(XAVG_ZS))    DEALLOCATE( XAVG_ZS)
 IF (ASSOCIATED(XSIL_ZS))    DEALLOCATE( XSIL_ZS)
 IF (ASSOCIATED(XMAX_ZS))    DEALLOCATE( XMAX_ZS)
 IF (ASSOCIATED(XMIN_ZS))    DEALLOCATE( XMIN_ZS)
+IF (ASSOCIATED(XAVG_SLO))   DEALLOCATE( XAVG_SLO)
+IF (ASSOCIATED(RSLOPE))     DEALLOCATE( RSLOPE)
+IF (ASSOCIATED(FRASP))      DEALLOCATE( FRASP)
+IF (ASSOCIATED(XAVG_SVF))   DEALLOCATE( XAVG_SVF)
+IF (ASSOCIATED(XSHA))       DEALLOCATE( XSHA)
+IF (ASSOCIATED(XSHB))       DEALLOCATE( XSHB)
 !
 !-------------------------------------------------------------------------------------
 !

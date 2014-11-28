@@ -798,6 +798,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 !     2013-11, J. Masek: Introduction of ACRANEB2 scheme, externalized
 !                        computation of direct albedo for ACRANEB/ACRANEB2.
 !                        Phasing to cy40t1.
+!     2014-09, C. Wastl: Adaptations for orographic shadowing
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -3597,7 +3598,8 @@ IF(LMPHYS) THEN
           & ZSFSV(KIDIA:KFDIA,1:NGFL_EXT),ZSFCO2(KIDIA:KFDIA), &
           & ZFMDU(KIDIA:KFDIA),ZFMDV(KIDIA:KFDIA), &
           & ZALBP(KIDIA:KFDIA,1:NSW),ZALBD(KIDIA:KFDIA,1:NSW), &
-          & PEMIS(KIDIA:KFDIA),ZTSN(KIDIA:KFDIA))
+          & PEMIS(KIDIA:KFDIA),ZTSN(KIDIA:KFDIA), &
+          & PFRTH(KIDIA:KFDIA,KLEV,1))               !orographic shadowing
 
         CALL ARO_GROUND_DIAG( KBL, KGPCOMP, &
           & KFDIA-KIDIA+1, KIDIA, KFDIA, KLEV, -1, &

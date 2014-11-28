@@ -68,14 +68,14 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
- CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
- CHARACTER(LEN=3),  INTENT(OUT) :: HSNOW    ! snow scheme
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling ISBA
+CHARACTER(LEN=3),  INTENT(OUT) :: HSNOW    ! snow scheme
 INTEGER, INTENT(OUT)           :: KSNOW_LAYER  ! number of snow layers
- CHARACTER(LEN=28), OPTIONAL, INTENT(OUT) :: HFILE        ! file name
- CHARACTER(LEN=6),  OPTIONAL, INTENT(OUT) :: HFILETYPE    ! file type
- CHARACTER(LEN=28), OPTIONAL, INTENT(OUT) :: HFILEPGD       ! file name
- CHARACTER(LEN=6),  OPTIONAL, INTENT(OUT) :: HFILEPGDTYPE    ! file type 
- LOGICAL,           OPTIONAL, INTENT(OUT) :: OUNIF  ! uniform snow
+CHARACTER(LEN=28), OPTIONAL, INTENT(OUT) :: HFILE        ! file name
+CHARACTER(LEN=6),  OPTIONAL, INTENT(OUT) :: HFILETYPE    ! file type
+ CHARACTER(LEN=28),OPTIONAL, INTENT(OUT) :: HFILEPGD     ! file name
+ CHARACTER(LEN=6), OPTIONAL, INTENT(OUT) :: HFILEPGDTYPE ! file type 
+ LOGICAL,          OPTIONAL, INTENT(OUT) :: OUNIF        ! uniform snow
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -136,6 +136,7 @@ IF (LNAM_READ) THEN
   !
   LSWEMAX=.FALSE.
   XSWEMAX=500.
+  !
   CALL GET_LUOUT(HPROGRAM,ILUOUT)
   CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
   !

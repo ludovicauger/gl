@@ -58,7 +58,6 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMODE,             
 USE MODI_UNPACK_1D_1D
 
 USE MODE_WRITE_SURF_FA
-
 !
 IMPLICIT NONE
 !
@@ -95,7 +94,6 @@ LOGICAL :: LLSAVE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFX2_ARO',0,ZHOOK_HANDLE)
 
 KRESP = 0
@@ -140,6 +138,7 @@ END DO
 !
 DEALLOCATE(ZGPTOTMX)
 !
+
 !-------------------------------------------------------------------------------
 IF ((.NOT. LWRITE) .OR. (.NOT. LFMWRIT)) GOTO 999
 !-------------------------------------------------------------------------------
@@ -155,8 +154,6 @@ IF(LGAUSS) THEN
 !     dimension du tableau 1D de la grille de GAUSS
   IGPTOT=NGPTOTG
 ELSE
-!     dimension du tableau 1D Aladin total (C+I+E)
-  IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
 ENDIF
 !   Tableau contenant tout le domaine Aladin/Arpege 
 ALLOCATE(ZGPG(IGPTOT,KL2))

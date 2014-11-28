@@ -6,7 +6,7 @@ SUBROUTINE ARO_GROUND_PARAM (KBL, KGPCOMP, KLON, KST, KEND, KSTEP, KRR, KSW, KSV
                            & PGEMU, PSW_BANDS, PINPRR, PINPRS, PINPRG, PFRTHDS, PFRSOSCDS,&
                            & PFRSODIDS, PCFAQ, PCFATH, PCFAU, PCFBQ,PCFBTH, PCFBU, PCFBV, &
                            & PSFTH, PSFRV, PSFSV, PSFCO2, PSFU, PSFV, PDIR_ALB, PSCA_ALB, &
-                           & PEMIS, PTSRAD )
+                           & PEMIS, PTSRAD, LWNETF )        !orographic shadowing
 
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -57,7 +57,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !       F. Bouyssel 05/11 Initialization of ZCFAQ
 !       A. Alias    05/11 threshold added for computation of ZQA
 !       P. Marguinaud 09/12 control threshold for orography; check SURFEX orography vs model
-
+!       C. Wastl 09/14 Adaptations for orographic shadowing
 
 !-------------------------------------------------------------------------------
 
@@ -144,9 +144,9 @@ REAL(KIND=JPRB), DIMENSION(KSW),     INTENT(IN)   :: PSW_BANDS ! solar spectral 
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT):: PINPRR    ! liquid precipitation surface flux
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT):: PINPRS    ! snow precipitation surface flux
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT):: PINPRG    ! graupel precipitation surface flux
-REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PFRTHDS   ! flux thermique descendant à la surface
-REAL(KIND=JPRB), DIMENSION(KLON,KSW),INTENT(IN)   :: PFRSOSCDS ! flux solaire diffus descendant à la surface for each spectral band
-REAL(KIND=JPRB), DIMENSION(KLON,KSW),INTENT(IN)   :: PFRSODIDS ! flux solaire direct descendant à la surface for each spectral band
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT)   :: PFRTHDS   ! flux thermique descendant à la surface
+REAL(KIND=JPRB), DIMENSION(KLON,KSW),INTENT(INOUT)   :: PFRSOSCDS ! flux solaire diffus descendant à la surface for each spectral band
+REAL(KIND=JPRB), DIMENSION(KLON,KSW),INTENT(INOUT)   :: PFRSODIDS ! flux solaire direct descendant à la surface for each spectral band
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFAQ
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFATH
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFAU
@@ -166,11 +166,12 @@ REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFCO2    ! surface flux of
 REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFU      ! surface fluxes of horizontal
 REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFV      ! momentum in x and y directions        (m2/s2)
 
-REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(OUT) :: PDIR_ALB  ! direct  albedo for each spectral band (-)
-REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each spectral band (-)
+REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(INOUT) :: PDIR_ALB  ! direct  albedo for each spectral band (-)
+REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(INOUT) :: PSCA_ALB  ! diffuse albedo for each spectral band (-)
 REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(INOUT) :: PEMIS     ! surface emissivity                    (-)
 REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(INOUT) :: PTSRAD    ! surface radiative temperature         (K)
-
+!orographic shadowing
+REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(INOUT) :: LWNETF    ! longwave net flux            (W/m2)
 !-------------------------------------------------------------------------------
 
 !*      0.2    declarations of local variables
@@ -258,28 +259,28 @@ IF (LHOOK) CALL DR_HOOK('ARO_GROUND_PARAM',0,ZHOOK_HANDLE)
 
 CALL GOTO_SURFEX(KBL,LD_SURFEX_KFROM)
 
-IF ((KSTEP == 0) .AND. (PZSEPS >= 0)) THEN
+!IF ((KSTEP == 0) .AND. (PZSEPS >= 0)) THEN
 
-  IF (ANY ((ABS (PZS (KST:KEND) - XSFXZS (KST:KEND)) > &
-         &  PZSEPS * ABS (PZS (KST:KEND)))             &
-         & .AND. (XSFXZS (KST:KEND) > 0._JPRB))) THEN
+!  IF (ANY ((ABS (PZS (KST:KEND) - XSFXZS (KST:KEND)) > &
+!         &  PZSEPS * ABS (PZS (KST:KEND)))             &
+!         & .AND. (XSFXZS (KST:KEND) > 0._JPRB))) THEN
 
-    WRITE (NLUOUT, '("ARO_GROUND_PARAM: OROGRAPHY MISMATCH")')
-    WRITE (NLUOUT, '(5X,2A12)') 'MODEL', 'SURFEX'
-    II = 0
-    DO JI = KST, KEND
-      IF ((ABS (PZS (JI) - XSFXZS (JI)) > PZSEPS * ABS (PZS (JI))) &
-        & .AND. (XSFXZS (JI) > 0._JPRB)) THEN
-        WRITE (NLUOUT, '(I4," ",2E12.5)') JI, PZS (JI), XSFXZS (JI)
-        II = II + 1
-        IF (II > 10) EXIT
-      ENDIF
-    ENDDO
-    CALL FLUSH (NLUOUT)
-    CALL ABOR1 ('ARO_GROUND_PARAM: OROGRAPHY MISMATCH')
-  ENDIF
+!    WRITE (NLUOUT, '("ARO_GROUND_PARAM: OROGRAPHY MISMATCH")')
+!    WRITE (NLUOUT, '(5X,2A12)') 'MODEL', 'SURFEX'
+!    II = 0
+!    DO JI = KST, KEND
+!      IF ((ABS (PZS (JI) - XSFXZS (JI)) > PZSEPS * ABS (PZS (JI))) &
+!        & .AND. (XSFXZS (JI) > 0._JPRB)) THEN
+!        WRITE (NLUOUT, '(I4," ",2E12.5)') JI, PZS (JI), XSFXZS (JI)
+!        II = II + 1
+!        IF (II > 10) EXIT
+!      ENDIF
+!    ENDDO
+!    CALL FLUSH (NLUOUT)
+!    CALL ABOR1 ('ARO_GROUND_PARAM: OROGRAPHY MISMATCH')
+!  ENDIF
 
-ENDIF
+!ENDIF
 
 
 PSFTH    = 0.
@@ -288,8 +289,8 @@ PSFSV    = 0.
 PSFCO2   = 0.
 PSFU     = 0.
 PSFV     = 0.
-PDIR_ALB = 0.
-PSCA_ALB = 0.
+!PDIR_ALB = 0.
+!PSCA_ALB = 0.
 PEMIS    = 0.
 PTSRAD   = 0.
 ZSVM     = 0.
@@ -515,7 +516,7 @@ ILEN=KEND-KST+1
      ZSFTS(KST:KEND,:),ZSFCO2(KST:KEND),&
      ZSFU(KST:KEND), ZSFV(KST:KEND),&
      PTSRAD(KST:KEND), PDIR_ALB(KST:KEND,:),&
-     PSCA_ALB(KST:KEND,:) , PEMIS(KST:KEND),&
+     PSCA_ALB(KST:KEND,:), LWNETF(KST:KEND), PEMIS(KST:KEND),&
      PCFAU(KST:KEND), ZCFBUV(KST:KEND),&
      PCFATH(KST:KEND), ZCFAQ(KST:KEND),&
      PCFBTH(KST:KEND), ZCFBQ(KST:KEND),&

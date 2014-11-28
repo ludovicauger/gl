@@ -301,6 +301,7 @@ SUBROUTINE CPDYDDH (&
 !   K. Yessad (Nov 2011): various modifications.
 !   M. Ahlgrimm  31-Oct-2011 add rain, snow and PEXTRA to DDH output
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   Y. Seity 25-Sep-2014 Bf if LAROME (missing fields)
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -835,7 +836,7 @@ IF ( LHDHKS ) THEN
         CALL ADD_FIELD_3D(ZTMPAF,'VOM','V','ARP',.TRUE.,.TRUE.)
         ZTMPAF(KSTART:KPROF,1:KFLEV)= &
          & ZDELPREV(KSTART:KPROF,1:KFLEV)*PGFL(KSTART:KPROF,1:KFLEV,YTKE%MP)
-        CALL ADD_FIELD_3D(ZTMPAF,'VTE','V','ARP',.TRUE.,.TRUE.)
+        CALL ADD_FIELD_3D(ZTMPAF,'VKE','V','ARP',.TRUE.,.TRUE.)
       ELSE
          DO JLEV = 1, KFLEV
           DO JROF=KSTART,KPROF
