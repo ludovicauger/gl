@@ -446,10 +446,14 @@ TYPE(FPDSPHY) :: GFP_CMCC  !Medium Cloud ;over
 TYPE(FPDSPHY) :: GFP_CLCC  !Low Cloud Cover
 TYPE(FPDSPHY) :: GFP_CUGW  !U-Gravity-Wave Stress
 TYPE(FPDSPHY) :: GFP_CVGW  !V-Gravity-Wave Stress
+TYPE(FPDSPHY) :: GFP_CUTO  !U-Total Stress = U-stress + U-Gravity-Wave Stress
+TYPE(FPDSPHY) :: GFP_CVTO  !V-Total Stress = V-stress + V-Gravity-Wave Stress
 TYPE(FPDSPHY) :: GFP_CE    !Water Evaporation
 TYPE(FPDSPHY) :: GFP_CS    !Snow Sublimation
+TYPE(FPDSPHY) :: GFP_CT    !Water & Snow Sublimation
 TYPE(FPDSPHY) :: GFP_CLHE  !Latent Heat Evaporation
 TYPE(FPDSPHY) :: GFP_CLHS  !Latent Heat Sublimation
+TYPE(FPDSPHY) :: GFP_CLHT  !Total Latent Heat 
 TYPE(FPDSPHY) :: GFP_CWS   !Soil Moisture
 TYPE(FPDSPHY) :: GFP_CSNS  !Snow mass
 TYPE(FPDSPHY) :: GFP_CQTO  !Total precipitable water

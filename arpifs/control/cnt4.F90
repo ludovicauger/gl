@@ -90,13 +90,14 @@ SUBROUTINE CNT4
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   F. Bouttier  : 28-Nov-2013 add LGUSTBYPOS gust trigger mechanism
 !   F. Vana         5-Dec-2013 arguments update for GET_TRAJ_SPEC
+!   P.Marguinaud : 10-Oct-2014 Read coupling files with the IO server
 ! End Modifications
 !      ----------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NULERR, NULNAM
-USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
+USE YOMLUN   , ONLY : NULOUT   ,NULERR, NULNAM
+USE YOMCT0   , ONLY : LNHDYN   ,LFPART2  ,NCONF    ,NSTOP    ,&
  & NFRPOS   ,NFRISP   ,NFRHIS   ,NFRSFXHIS  ,NFRGDI   ,NFRSDI   ,&
  & NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
  & NPRINTLEV,NFRMASSCON,LFDBOP   ,&
@@ -125,7 +126,6 @@ USE YOMMCC   , ONLY : LMCC03   ,LMCC04   ,LMCC05   ,NFRCPL, NOACOMM, &
   & LNEMOCOUP, LMULTIYR
 USE YOMMP0   , ONLY : MYPROC   ,NOUTTYPE ,NPROC
 USE YOMIO    , ONLY : LPPTSF
-USE YOMOPH   , ONLY : LINC
 USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
 USE STOPH_MIX, ONLY : LSTOPH   ,LSTOPH_SPBS, LSTOPH_CASBS
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
@@ -153,7 +153,7 @@ USE YOMGFL   , ONLY : YRGFL
 USE YOM_YGFL , ONLY : YGFL
 USE YOMPPC   , ONLY : LMOVPH
 USE YEMJK    , ONLY : LEJK
-USE YOMGRIB  , ONLY : NGRBQ, NGRBSP3, NGRBSP2
+USE YOMGRIB  , ONLY : NGRBQ
 USE GMV_SUBS_MOD
 USE YOMCHEM  , ONLY : YRCHEM
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_NORM, SPECTRAL_FIELD, ALLOCATE_SPEC
@@ -177,7 +177,7 @@ CHARACTER (LEN = 7) ::  CL_CPENV
 CHARACTER (LEN = 8) ::  CL_CPENV_ECF
 PARAMETER ( CL_CPENV = "SMSNAME" )
 PARAMETER ( CL_CPENV_ECF = "ECF_NAME" )
-INTEGER(KIND=JPIM) :: IACTIM, ICPLEN,ICPLEN_ECF, IHOUR, IINC, ILAG,&
+INTEGER(KIND=JPIM) :: IACTIM, ICPLEN,ICPLEN_ECF, IHOUR, ILAG,&
  & IMIN, IOUTTYPE, IPPTR, ISTEP, &
  & ISTOP, ITIME, J, JSTEP, JSITER, JJ, JGFL, idiglst, ipersub, isub
 
@@ -188,7 +188,7 @@ LOGICAL :: LLCFU, LLCOLA,&
  & LLSPNRM, LLGPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
  & LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLOBSC1, &
  & LLTLEVOL,LLASTRAJ,llevs,LLAGHIS, LLMASCOR,&
- & LLMEAN, LLXGSTTS
+ & LLMEAN, LLXGSTTS, LLIFI, LLSWAP, LLELSRW
 
 REAL(KIND=JPRB) :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
 
@@ -306,9 +306,10 @@ TYPE(spectral_field) :: YLSPEC
 #include "updnemoocean.intfb.h"
 #include "sugco0.intfb.h"
 #include "io_serv_sync.intfb.h"
+#include "erlbc_post_req.intfb.h"
+#include "fpwrncf.intfb.h"
 #include "posnam.intfb.h"
 #include "namoops.nam.h"
-
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CNT4',0,ZHOOK_HANDLE)
 
@@ -634,14 +635,14 @@ DO JSTEP=NSTAR2,ISTOP
 
   !*     3.7   Control of time events for lateral boundary fields
 
-  IF (LELAM) THEN
-    IF(LECOBI.AND.(NSTOP /= 0.OR.LDFI)) THEN
-      IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
-       & NCONF == 302.OR.NCONF == 501.OR.NCONF == 401.OR.&
-       & ((NCONF/100 == 1).AND.(NSTOP>0)).OR.NCONF == 601) THEN  
-        CALL ELSRW(.FALSE.)
-      ENDIF
-    ENDIF
+  LLELSRW = LELAM .AND. (LECOBI.AND.(NSTOP /= 0.OR.LDFI)) .AND. &
+         & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
+         & NCONF == 302.OR.NCONF == 501.OR.NCONF == 401.OR.     &
+         & ((NCONF/100 == 1).AND.(NSTOP>0)).OR.NCONF == 601) 
+
+  IF (LLELSRW) THEN
+    LLIFI = .FALSE.
+    CALL ELSRW (LLIFI, LLSWAP)
   ENDIF
 
   !*     3.8   Reset time dependent variables
@@ -1192,22 +1193,8 @@ DO JSTEP=NSTAR2,ISTOP
       ENDIF
     ENDIF
   ENDIF
-  IF ((NFPOS /= 0).AND.NFPCT0 >= 1) THEN
-    IF (LLPLPP .AND. MYPROC == 1)  THEN
-      CALL GSTATS(1941,0)
-      OPEN (UNIT=NULFPOS,FILE=CFPNCF,FORM='FORMATTED')
-      REWIND(NULFPOS)
-      ISTEP=NSTEP
-      IF (LINC) THEN
-        IINC=NINT(REAL(ISTEP,JPRB)*TSTEP/3600._JPRB)
-      ELSE
-        IINC=ISTEP
-      ENDIF
-      WRITE(NULFPOS,'(I6.6)') IINC
-      CLOSE(UNIT=NULFPOS,STATUS='KEEP')
-      CALL GSTATS(1941,1)
-    ENDIF
-  ENDIF
+
+  IF (LLPLPP) CALL FPWRNCF
 
   !*    3.16  Write accumulated fluxes for OASIS2
   !*          In the case of inline NEMO coupling skip this step.
@@ -1330,6 +1317,14 @@ DO JSTEP=NSTAR2,ISTOP
     IO_SERV_C001%LSENTFLD = .FALSE.
   ENDIF
 
+  !* 
+
+  IF (LLELSRW .AND. IO_SERV_C001%LIO_SERV_RD) THEN
+    IF (LLSWAP .OR. (NSTEP == 0)) THEN
+      CALL ERLBC_POST_REQ
+    ENDIF
+  ENDIF
+
 ENDDO        ! End of main loop over time steps (JSTEP)
 
 !      ----------------------------------------------------------------
@@ -1382,3 +1377,4 @@ IF (LMCC04.AND.LNEMOCOUP) CALL NEMOGCMCOUP_FINAL
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CNT4',1,ZHOOK_HANDLE)
 END SUBROUTINE CNT4
+

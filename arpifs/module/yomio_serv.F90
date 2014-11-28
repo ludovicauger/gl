@@ -12,6 +12,7 @@ MODULE YOMIO_SERV
 !      P.Marguinaud : 10-10-2013 : Remove fifo stuff, add support for
 !                                  distribution over a fraction of the IO server
 !                                  tasks
+!      P.Marguinaud : 10-10-2014 : Cleaning
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
 
@@ -91,21 +92,24 @@ END TYPE
 ! Model parameters passed to io_serv (FA frames + a few module variables)
 TYPE IO_SERV_MODELPAR
   INTEGER(KIND=JPIM)          :: NTIMEFMT              ! YOMOPH
-  INTEGER(KIND=JPIM)          :: NSMAX                 ! YOMDIM
-  INTEGER(KIND=JPIM)          :: NMSMAX                ! YOMDIM
-  INTEGER(KIND=JPIM)          :: NSEFRE                ! YOMDIM
   INTEGER(KIND=JPIM)          :: NSPEC2G               ! YOMDIM
   INTEGER(KIND=JPIM)          :: NSPEC2MX              ! YOMDIM
   INTEGER(KIND=JPIM)          :: NGPTOTG               ! YOMGEM
   INTEGER(KIND=JPIM)          :: NGPTOTMX              ! YOMGEM
-  INTEGER(KIND=JPIM), POINTER :: NISMAX (:) => NULL () ! YEMDIM
-  INTEGER(KIND=JPIM), POINTER :: NCPL4M (:) => NULL () ! YEMLAP
   LOGICAL                     :: LELAM                 ! YOMCT0
   CHARACTER(LEN=16)           :: CNMEXP                ! YOMCT0
   INTEGER(KIND=JPIM)          :: NPRTRW                ! YOMCT0
+  INTEGER(KIND=JPIM)          :: NPRTRV                ! YOMCT0
   LOGICAL                     :: LINC                  ! YOMOP
   INTEGER(KIND=JPIM)          :: NFPDOM                ! YOMFPC
   INTEGER(KIND=JPIM)          :: NFPRGPLX              ! YOMFPG
+  INTEGER(KIND=JPIM)          :: MBX_SIZE              ! YOMMP0
+! PROGRID parameters
+  INTEGER(KIND=JPIM) :: NUMOD  
+  INTEGER(KIND=JPIM) :: NHCTPI 
+  CHARACTER          :: COPER  
+  LOGICAL            :: LPROGRID 
+  LOGICAL            :: LEXTERN  
 ! FA compression defaults
   TYPE (IO_SERV_FAGIOT_ARGS) :: YFAGIOT_ARGS
 ! FA parameters; model
@@ -114,9 +118,20 @@ TYPE IO_SERV_MODELPAR
   TYPE (IO_SERV_FAFRAME), POINTER :: YFRAMEFP (:) => NULL ()
   TYPE (IO_SERV_FPPARAM), POINTER :: YPARAMFP (:) => NULL ()
 ! Model distribution
-  INTEGER(KIND=JPIM), POINTER :: ISPSORTL2G (:,:) => NULL ()
-  INTEGER(KIND=JPIM), POINTER :: IGPSORTL2G (:,:) => NULL ()
-  INTEGER(KIND=JPIM), POINTER :: IFPSORTL2G (:,:) => NULL ()
+  INTEGER(KIND=JPIM), POINTER :: ISPSORTL2G (:,:) => NULL () ! Spectral
+  INTEGER(KIND=JPIM), POINTER :: ISPRANKSET (:,:) => NULL () ! NPRTRW x NPRTRV -> MYPROC
+  INTEGER(KIND=JPIM), POINTER :: ISPSORTCNT (:)   => NULL () ! NPRTRW 
+  INTEGER(KIND=JPIM), POINTER :: ISPSORTOFF (:)   => NULL () ! NPRTRW 
+
+  INTEGER(KIND=JPIM), POINTER :: IGPSORTL2G (:,:) => NULL () ! Grid-point
+  INTEGER(KIND=JPIM), POINTER :: IGPRANKSET (:,:) => NULL () !  NPROC x      1 -> MYPROC
+  INTEGER(KIND=JPIM), POINTER :: IGPSORTCNT (:)   => NULL () !  NPROC
+  INTEGER(KIND=JPIM), POINTER :: IGPSORTOFF (:)   => NULL () !  NPROC
+
+  INTEGER(KIND=JPIM), POINTER :: IFPSORTL2G (:,:) => NULL () ! Fullpos
+  INTEGER(KIND=JPIM), POINTER :: IFPRANKSET (:,:) => NULL () !  NPROC x      1 -> MYPROC
+  INTEGER(KIND=JPIM), POINTER :: IFPSORTCNT (:)   => NULL () !  NPROC 
+  INTEGER(KIND=JPIM), POINTER :: IFPSORTOFF (:)   => NULL () !  NPROC 
 END TYPE
 
 TYPE IO_SERV
@@ -221,9 +236,29 @@ TYPE IO_SERV
   REAL (KIND=JPRB) :: PIOPROC1_FLP = -1._JPRB
   REAL (KIND=JPRB) :: PIOPROC2_FLP = -1._JPRB
 
-! Filename+date being processed
+! Date being processed
 
   INTEGER(KIND=JPIM) :: IDATEF (22)
+
+! Input files directory
+
+  CHARACTER (LEN=256) :: CIFDIR = ''
+
+! Output files directory
+
+  CHARACTER (LEN=256) :: COFDIR = '.'
+
+! IO server will write
+
+  LOGICAL :: LIO_SERV_WR = .FALSE.
+
+! IO server will read
+
+  LOGICAL :: LIO_SERV_RD = .FALSE.
+
+! Use V-set in output file names
+
+  LOGICAL :: LIO_SERV_UVSIF = .TRUE.
 
 END TYPE IO_SERV
 

@@ -50,25 +50,28 @@ ELSE
       CALL USAGE
     CASE ('fadiff')
       CALL FADIFF
-!   CASE ('facplspec')
+    CASE ('fainterp')
+!     CALL FAINTERP
+    CASE ('facplspec')
 !     CALL FACPLSPEC
-!   CASE ('fahis2cpl')
+    CASE ('fahis2cpl')
 !     CALL FAHIS2CPL
-!   CASE ('faconvcpl')
+    CASE ('faconvcpl')
 !     CALL FACONVCPL
-!   CASE ('lfistress')
+    CASE ('lfistress')
 !     CALL LFISTRESS
+    CASE ('lfi_alt_merge')
+      CALL LFI_ALT_MERGE
     CASE ('lfi_alt_copy')
       CALL LFI_ALT_COPY
     CASE ('lfi_alt_pack')
       CALL LFI_ALT_PACK
-    CASE ('lfi_alt_remv')
-      CALL LFI_ALT_REMV
-    CASE ('lfi_alt_indx')
-      CALL LFI_ALT_INDX
-!   CASE ('faidx')
-!     CALL FAIDX
-    CASE ('testfa')
+    CASE ('lfi_alt_remove')
+      CALL LFI_ALT_REMOVE
+    CASE ('lfi_alt_index')
+      CALL LFI_ALT_INDEX
+    CASE ('faidx')
+    CASE ('testfa','TESTFA')
       CALL TESTFA
     CASE ('tstlfi','test')
       CALL TSTLFI
@@ -92,14 +95,16 @@ ELSE
 !     CALL TESTFAGRIB
     CASE ('lfifactm')
       CALL LFIFACTM
-!   CASE ('faconvgrib')
-!     CALL FACONVGRIB
+    CASE ('faprogrid')
+      CALL FAPROGRID
+    CASE ('faconvgrib')
+      CALL FACONVGRIB
 !   CASE ('lfitestread')
 !     CALL LFITESTREAD
 !   CASE ('lfitestwrite')
 !     CALL LFITESTWRITE
-    CASE ('lfixxxx')
-      CALL LFIXXXX
+    CASE ('lfixxx')
+      CALL LFIXXX
     CASE DEFAULT
       PRINT *, 'Unknown program '//TRIM(CLNAME)
       CALL USAGE
@@ -127,7 +132,6 @@ PRINT *, '  lficat          Display the catalog of a LFI file'
 PRINT *, '  lfisplit        Split a LFI file into several ones'
 PRINT *, '  lfilist         List all fields in a LFI file'
 PRINT *, '  lfidiff         Make the difference between two LFI files'
-PRINT *, '  lfixxxx         Display the values af a record'
 PRINT *, ' '
 PRINT *, '  --help to print this help again'
 

@@ -16,20 +16,25 @@ SUBROUTINE IO_SERV_SYNC (YDIOS, KTYPE, CDNAME)
 !      Philippe Marguinaud *METEO-FRANCE*
 !      Original : 06-06-2013
 
+!     Modifications.
+!     --------------
+!      P. Marguinaud : 10-10-2014 : Do not access model structures anymore 
+!                                   (this caused the IO server to fail)
+
 USE PARKIND1,        ONLY : JPIM, JPRB
 USE YOMHOOK,         ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV,      ONLY : IO_SERV,               &
                           & NIO_SERV_PROCESS_RECV
 USE YOMIO_SERV_HDR,  ONLY : IO_SERV_HDRF,          &
                           & NIO_SERV_HDRF_SIZE,    &
-                          & IO_SERV_FREEZE_HDRF
+                          & IO_SERV_FREEZE_HDRF,   &
+                          & NIO_SERV_HDR_TYPE_STO
 USE MPL_MPIF,        ONLY : MPI_REAL8
-USE MPL_DATA_MODULE, ONLY : MPL_NUMPROC
 USE MPL_SEND_MOD,    ONLY : MPL_SEND
 
 IMPLICIT NONE
 
-TYPE(IO_SERV),       INTENT (INOUT) :: YDIOS
+TYPE (IO_SERV),      INTENT (INOUT) :: YDIOS
 INTEGER (KIND=JPIM), INTENT (IN)    :: KTYPE
 CHARACTER (LEN=*),   INTENT (IN)    :: CDNAME
 
@@ -41,6 +46,7 @@ REAL (KIND=JPRB)     :: ZM (NIO_SERV_HDRF_SIZE)
 INTEGER (KIND=JPIM)  :: IPROC
 INTEGER (KIND=JPIM)  :: ITAG
 INTEGER (KIND=JPIM)  :: IERR
+LOGICAL              :: LLSTOP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -49,9 +55,12 @@ IF (LHOOK) CALL DR_HOOK ('IO_SERV_SYNC',0,ZHOOK_HANDLE)
 YDIOS%NIO_SERV_TAG=YDIOS%NIO_SERV_TAG+1
 ITAG=YDIOS%NIO_SERV_TAG
 
-CALL IO_SERV_HDR1_INIT (YDIOS, YLHF%YH1)
+LLSTOP = KTYPE == NIO_SERV_HDR_TYPE_STO
 
-YLHF%YH1%NTYPE = KTYPE
+CALL IO_SERV_HDR1_INIT (YDIOS, YLHF%YH1, LDSDAT=.NOT. LLSTOP)
+
+YLHF%YH1%NTYPE  = KTYPE
+
 ZM = IO_SERV_FREEZE_HDRF (YLHF)
 
 YDIOS%ISEND = YDIOS%ISEND + 1
@@ -60,7 +69,7 @@ YDIOS%ISENDSIZE = YDIOS%ISENDSIZE + SIZE (ZM)
 IF (YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_RECV) THEN
 
   DO IPROC = 1, YDIOS%NPROC_IO 
-    IF (MPL_NUMPROC < 0) THEN
+    IF (LLSTOP) THEN
 ! MPL has been shutdown, hence no buffer space is available; 
 ! send in synchronous mode with direct MPI
       CALL MPI_SSEND (ZM, NIO_SERV_HDRF_SIZE, MPI_REAL8, &
@@ -83,3 +92,4 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_SYNC',1,ZHOOK_HANDLE)
 
 END SUBROUTINE IO_SERV_SYNC
+

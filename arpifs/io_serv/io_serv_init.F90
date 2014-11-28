@@ -9,6 +9,7 @@ SUBROUTINE IO_SERV_INIT (YDIOS)
 
 !      Modifications :
 !      P.Marguinaud : 11-Sep-2012 : Cleaning
+!      P.Marguinaud : 10-Oct-2014 : More namelist parameters
 
 
 USE MPL_INIT_MOD, ONLY : MPL_INIT
@@ -56,6 +57,9 @@ LOGICAL            :: LFLDDESC_UNIQ
 LOGICAL            :: LFLDDESC_CHECK
 INTEGER(KIND=JPIM) :: NPROCESS_LEVEL
 REAL(KIND=JPRB)    :: PIOPROCR_MDL
+CHARACTER(LEN=256) :: CIFDIR
+CHARACTER(LEN=256) :: COFDIR
+LOGICAL            :: LIO_SERV_UVSIF
 NAMELIST / NAMIO_SERV / NPROC_IO,             &
                       & NIO_SERV_METHOD,      &
                       & NIO_SERV_BUF_MAXSIZE, &
@@ -66,7 +70,10 @@ NAMELIST / NAMIO_SERV / NPROC_IO,             &
                       & NMSG_LEVEL_CLIENT,    &
                       & NMSG_LEVEL_SERVER,    &
                       & NPROCESS_LEVEL,       &
-                      & PIOPROCR_MDL
+                      & PIOPROCR_MDL,         &
+                      & CIFDIR,               & 
+                      & COFDIR,               &
+                      & LIO_SERV_UVSIF
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -149,6 +156,9 @@ ELSEIF (IER == 0) THEN
   LFLDDESC_CHECK       = YDIOS%LFLDDESC_CHECK
   NPROCESS_LEVEL       = YDIOS%NPROCESS_LEVEL
   PIOPROCR_MDL         = YDIOS%PIOPROCR_MDL
+  CIFDIR               = YDIOS%CIFDIR
+  COFDIR               = YDIOS%COFDIR
+  LIO_SERV_UVSIF       = YDIOS%LIO_SERV_UVSIF
 
   READ (JPNULNAM, NML = NAMIO_SERV, IOSTAT = IER)
 
@@ -178,8 +188,13 @@ ELSEIF (IER == 0) THEN
   YDIOS%LFLDDESC_CHECK       = LFLDDESC_CHECK
   YDIOS%NPROCESS_LEVEL       = NPROCESS_LEVEL
   YDIOS%PIOPROCR_MDL         = PIOPROCR_MDL
+  YDIOS%CIFDIR               = CIFDIR
+  YDIOS%COFDIR               = COFDIR
+  YDIOS%LIO_SERV_UVSIF       = LIO_SERV_UVSIF
 
   YDIOS%NIO_SERV_BUF_MAXSIZE = YDIOS%NPROC_IO * YDIOS%NIO_SERV_BUF_MAXSIZE
+  YDIOS%LIO_SERV_WR          = NPROC_IO > 0
+  YDIOS%LIO_SERV_RD          = (NPROC_IO > 0) .AND. (CIFDIR /= '')
 
 ENDIF
 
@@ -190,6 +205,7 @@ YDIOS%LIO_SERV = .FALSE.
 LLMPI = (YDIOS%NPROC_IO + YDIOS%NPROC_WR) > 0
 
 ICOMM_WORLD = MPI_COMM_WORLD
+
 
 IF (YDIOS%NPROC_IO /= 0) THEN
 

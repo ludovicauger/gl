@@ -67,7 +67,8 @@ USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAFSP5  ,YFASRC   ,YFASDSAT ,YFACVV   ,YFACVGQ  ,YFAQVA   , &
  & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &
  & YFARKTH  ,YFARKTQV ,YFARKTQC ,YFALRAD  ,YFAIRAD  ,YFATTE   , &
- & YFAMXL   ,YFASCC2  ,YFAGCCA
+ & YFAMXL   ,YFASCC2  ,YFAGCCA  ,COPER    ,NUMOD    ,LPROGRID , &
+ & LEXTERN  ,NHCTPI
 USE YOMARG   , ONLY : NSUPERSEDE
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMOPH   , ONLY : CFNPL
@@ -93,6 +94,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "namfa.nam.h"
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -247,8 +249,14 @@ CALL POSNAM(NULNAM,'NAMFA')
 READ(NULNAM,NAMFA)
 WRITE(UNIT=NULOUT,FMT='(/,'' NAMELIST NAMFA'')')
 WRITE(NULOUT,'(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3, &
- & ''   NSTRON ='',I4,''   NPULAP ='',I2, ''  NVERBOSE ='', I2,'' LSUPPDATE = '',L2)') &
- & NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, NVERBOSE, LSUPPDATE
+ & ''   NSTRON ='',I4,''   NPULAP ='',I2, ''  NVERBOSE ='', I2,'' LSUPPDATE = '',L2,&
+ & '' LPROGRID = '',L2,'' LEXTERN = '',L2,'' NUMOD = '',I4,'' COPER = '',A2)') &
+ & NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, NVERBOSE, LSUPPDATE, LPROGRID, LEXTERN, &
+ & NUMOD, COPER
+
+IF (COPER /= 'K' .AND. COPER /= 'X' .AND. COPER /= 'L') THEN
+  CALL ABOR1 ('SUFA: WRONG VALUE FOR COPER : '//COPER)
+ENDIF
 
 !     ------------------------------------------------------------------
 

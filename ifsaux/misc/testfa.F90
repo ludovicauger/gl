@@ -53,7 +53,8 @@ USE LFI_PRECISION
       INTEGER ILNOMA, IDECAL, IAUXIL, IFACTM, IFACMD, IRANGC, IVAL, IOPT
 !
       INTEGER INLOPA (FA%JPXPAH), INOZPA (FA%JPXIND), IDATEF (FA%JPLDAT)
-      INTEGER ICODPA (6)
+      INTEGER ICODPA (8)
+      INTEGER IUNIT
       INTEGER (KIND=JPDBLE) IVALCO (2+JPXVAL)
 !
       REAL (KIND=JPDBLR) ZPIS2, ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL, ZPREFE
@@ -77,6 +78,9 @@ USE LFI_PRECISION
 !
       EQUIVALENCE (IVALCO,ZVALCO)
       CHARACTER(LEN=FA%JPXNOM) CLNOMA
+!
+      REAL (KIND=JPDBLR) ZOP1, ZOP2
+      CHARACTER (LEN=32)  CLOP1, CLOP, CLOP2
 
 !
 !
@@ -104,6 +108,43 @@ USE LFI_PRECISION
      &  '/// ARRET D''EXECUTION DU PROGRAMME DE TEST PAR ORDRE ''STOP'''
         GOTO 1000
 !
+      ELSEIF (CLOPER.EQ.'GRTW') THEN
+        PRINT *,'Numero d''unite logique'
+        READ (UNIT=INPUT,FMT=*,END=100) IUNIT
+        CALL FAGRTW (IREP, IUNIT)
+        CLOSE (IUNIT)
+      ELSEIF (CLOPER.EQ.'GRTR') THEN
+        PRINT *,'Numero d''unite logique'
+        READ (UNIT=INPUT,FMT=*,END=100) IUNIT
+        CALL FAGRTR (IREP, IUNIT)
+        CLOSE (IUNIT)
+      ELSEIF (CLOPER.EQ.'OP') THEN
+        READ (UNIT=INPUT,FMT=*,END=100) CLOP1, CLOP, CLOP2
+        IF (CLOP1 == 'ZTAB') THEN
+          READ (CLOP2, *) ZOP2
+          SELECT CASE (CLOP)
+            CASE ('+')
+              ZTAB = ZTAB + ZOP2
+            CASE ('-')
+              ZTAB = ZTAB - ZOP2
+            CASE ('*')
+              ZTAB = ZTAB * ZOP2
+            CASE ('/')
+              ZTAB = ZTAB / ZOP2
+          END SELECT
+        ELSEIF (CLOP2 == 'ZTAB') THEN
+          READ (CLOP1, *) ZOP1
+          SELECT CASE (CLOP)
+            CASE ('+')
+              ZTAB = ZOP1 + ZTAB
+            CASE ('-')
+              ZTAB = ZOP1 - ZTAB
+            CASE ('*')
+              ZTAB = ZOP1 * ZTAB
+            CASE ('/')
+              ZTAB = ZOP1 / ZTAB
+          END SELECT
+        ENDIF
       ELSEIF (CLOPER.EQ.'CLOS') THEN
   101   PRINT *,'Numero d''unite logique ?'
         READ (UNIT=INPUT,FMT=*,END=100) INULOG
@@ -740,5 +781,4 @@ USE LFI_PRECISION
 END SUBROUTINE DOTESTFA
 
 END SUBROUTINE TESTFA
-
 

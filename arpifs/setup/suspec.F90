@@ -57,6 +57,7 @@ SUBROUTINE SUSPEC(YDSP,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LDSPOR)
 !      M.Hamrud      01-Dec-2005 Generalized IO scheme
 !      K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
 !      E.Holm        13-Nov-2008 (KFILE=12)
+!      P.Marguinaud  10-Oct-2014 Use SUSPECA_GP
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -89,7 +90,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "sugridspa.intfb.h"
+#include "suspeca_gp.intfb.h"
 #include "suorog.intfb.h"
 #include "suspectcfou.intfb.h"
 #include "suspeca.intfb.h"
@@ -146,14 +147,14 @@ ELSE
 
     IF(LLRDGRIDSP) THEN
       ! fields are stored in grid-point on files.
-      CALL SUGRIDSPA(LLINOR,KFILE,LLDATA,&
+      CALL SUSPECA_GP(KFILE,LLDATA,&
        & YDSP%SP3D(:,:,MSPTR_VOR),YDSP%SP3D(:,:,MSPTR_DIV),&
        & YDSP%SP3D(:,:,MSPTR_T),YDSP%SP3D(:,:,MSPTR_GFL:MSPTR_GFL+YGFL%NUMSPFLDS-1),&
        & YDSP%SP2D(:,MSPTR_SP),YDSP%SP2D(:,MSPTR_OR),&
        & YDSP%SP3D(:,:,MSPTR_SPD),YDSP%SP3D(:,:,MSPTR_SVD),&
-       & YDSP%SP1D(:,MSPTR_UB),YDSP%SP1D(:,MSPTR_VB))  
+       & YDSP%SP1D(:,MSPTR_UB),YDSP%SP1D(:,MSPTR_VB),LLINOR)  
       IF (NPRINTLEV >=2) THEN
-        WRITE(NULOUT,*) ' SUSPEC: SUGRIDSPA called '
+        WRITE(NULOUT,*) ' SUSPEC: SUSPECA_GP called '
         CALL FLUSH(NULOUT)
       ENDIF
     ELSE

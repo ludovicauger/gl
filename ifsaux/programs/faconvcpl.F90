@@ -27,8 +27,6 @@ INTEGER (KIND=JPIM) :: IDATEF (11)
 REAL (KIND=JPRB) :: ZCHAMP (5000**2)
 INTEGER (KIND=JPIM) :: INBITS, ICPLSIZE
 
-#include "spreordx.intfb.h"
-
 CALL INITOPTIONS (KOPTMIN=1)
 CALL GETOPTION ('--fa-file-1', CLF1, MND = .TRUE., USE = "FA file 1")
 CALL GETOPTION ('--fa-file-2', CLF2, MND = .TRUE., USE = "FA file 2")

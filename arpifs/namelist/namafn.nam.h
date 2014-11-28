@@ -52,6 +52,7 @@ NAMELIST/NAMAFN/ &
 & GFP_CBASE ,GFP_0DEGL ,GFP_VISIH                                  , &
 & GFP_CIN   ,GFP_KINDEX,GFP_TTINDEX                                , &
 & GFP_CO2APF,GFP_CO2FIRE,GFP_CH4AG ,GFP_CH4F,GFP_SDFOR ,GFP_SOTY   , &
+& GFP_CUTO  ,GFP_CVTO  ,GFP_CT    ,GFP_CLHT  ,                       &
 & TFP_Z     ,TFP_T     ,TFP_U     ,TFP_V     ,TFP_Q     ,TFP_HU    , &
 & TFP_VV    ,TFP_VOR   ,TFP_DIV   ,TFP_PSI   ,TFP_KHI   ,TFP_L     , &
 & TFP_I     ,TFP_SN    ,TFP_RR    ,TFP_GR    ,TFP_HL    ,TFP_TKE   , &

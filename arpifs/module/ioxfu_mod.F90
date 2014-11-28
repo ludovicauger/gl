@@ -11,7 +11,8 @@ MODULE IOXFU_MOD
 ! -------------
 !  P.Marguinaud : 11-09-2012 : Use IOFLDDESC_MOD
 !  T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-! P.Marguinaud : 10-10-2013 : Cleaning
+!  P.Marguinaud : 10-10-2013 : Cleaning
+!  P.Marguinaud : 10-10-2014 : Add read capability
 ! End Modifications
 ! ---------------------------------------------------------------------
 
@@ -56,8 +57,6 @@ INTEGER (KIND=JPIM), INTENT (INOUT) :: KFNUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('IOXFU_MOD:IOXFU_COUNT',0,ZHOOK_HANDLE)
-
-IF (KACTION /= NIOXFUACT_WRITE) CALL ABOR1 ('ONLY NIOXFUACT_WRITE IS IMPLEMENTED')
 
 KFNUM = KFNUM + NFDXFU
 
@@ -193,6 +192,7 @@ INTEGER(KIND=JPIM),  INTENT (INOUT), OPTIONAL         :: KFCUR
 LOGICAL,             INTENT (IN),    OPTIONAL         :: LDCHECKCD
 
 #include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
 #include "abor1.intfb.h"
 
 TYPE (IOFLDDESC), POINTER :: YLFLDSC (:)
@@ -225,8 +225,6 @@ LLCOPYD = PRESENT (YDFLDSC)
 
 LLCHECKCD = .FALSE.
 IF (PRESENT (LDCHECKCD)) LLCHECKCD = LDCHECKCD
-
-IF (KACTION /= NIOXFUACT_WRITE) CALL ABOR1 ('ONLY NIOXFUACT_WRITE IS IMPLEMENTED')
 
 IF (LLCOPYF) THEN
 
@@ -294,31 +292,55 @@ ENDDO
 
 IF (LLCOPYF) THEN
 
-  IST=1
-  DO JKGLO=1,NGPTOT,NPROMA
-    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    CALL SC2RDG(XFUBUF,JKGLO,IST,IEND,ZGP)
-    DO JF=1,NFDXFU
-      IGPBUFY = IGPBUFY_IDX (IFCUR+JF)
-      JGPBUFY = JGPBUFY_IDX (IFCUR+JF)
-      DO JROF=IST,IEND
-        YDGPBUF (IGPBUFY)%P (JROF+JKGLO-1,JGPBUFY)=ZGP(JROF,JF)
+  SELECT CASE (KACTION)
+    
+    CASE (NIOXFUACT_WRITE)
+
+      IST=1
+      DO JKGLO=1,NGPTOT,NPROMA
+        IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+        CALL SC2RDG(XFUBUF,JKGLO,IST,IEND,ZGP)
+        DO JF=1,NFDXFU
+          IGPBUFY = IGPBUFY_IDX (IFCUR+JF)
+          JGPBUFY = JGPBUFY_IDX (IFCUR+JF)
+          DO JROF=IST,IEND
+! De-reduce vector fields
+            IF (LRPLANE .AND. (IPAR(JF) == 1)) THEN
+              YDGPBUF (IGPBUFY)%P (JROF+JKGLO-1,JGPBUFY) = ZGP(JROF,JF) &
+                                                       & * YRGSGEOM_NB%GM(JROF+JKGLO-1)
+            ELSE
+              YDGPBUF (IGPBUFY)%P (JROF+JKGLO-1,JGPBUFY)=ZGP(JROF,JF)
+            ENDIF
+          ENDDO
+        ENDDO
       ENDDO
-    ENDDO
-  ENDDO
-  
-  !       3.  DE-REDUCE VECTOR FIELDS
-  
-  IF (LRPLANE) THEN
-    DO JF=1,NFDXFU
-      IF (IPAR(JF) == 1) THEN
-        IGPBUFY = IGPBUFY_IDX (IFCUR+JF)
-        JGPBUFY = JGPBUFY_IDX (IFCUR+JF)
-        YDGPBUF (IGPBUFY)%P (1:NGPTOT,JGPBUFY) = &
-      & YDGPBUF (IGPBUFY)%P (1:NGPTOT,JGPBUFY)*YRGSGEOM_NB%GM(1:NGPTOT)
-      ENDIF
-    ENDDO
-  ENDIF
+
+    CASE (NIOXFUACT_READ)
+
+      IST=1
+      DO JKGLO=1,NGPTOT,NPROMA
+        IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+        DO JF=1,NFDXFU
+          IGPBUFY = IGPBUFY_IDX (IFCUR+JF)
+          JGPBUFY = JGPBUFY_IDX (IFCUR+JF)
+          DO JROF=IST,IEND
+! Reduce vector fields
+            IF (LRPLANE .AND. (IPAR(JF) == 1)) THEN
+              ZGP(JROF,JF) = YDGPBUF (IGPBUFY)%P (JROF+JKGLO-1,JGPBUFY) &
+                         & / YRGSGEOM_NB%GM(JROF+JKGLO-1)
+            ELSE
+              ZGP(JROF,JF) = YDGPBUF (IGPBUFY)%P (JROF+JKGLO-1,JGPBUFY) 
+            ENDIF
+          ENDDO
+          CALL SC2WRG(XFUBUF,JKGLO,IST,IEND,ZGP)
+        ENDDO
+      ENDDO
+    
+    CASE DEFAULT
+
+      CALL ABOR1 ('IOXFU_MOD:IOXFU_SELECT_WH: UNEXPECTED KACTION')
+
+  END SELECT 
 
 ENDIF
 

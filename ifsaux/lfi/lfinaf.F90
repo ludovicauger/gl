@@ -99,7 +99,7 @@ ELSE
 ENDIF
 !
 CLNSPR='LFINAF'
-WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3,            &
+WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3,             &
 &       '', KNALDO='',I6,'', KNTROU='',I6,'', KNARES='',I6,         &
 &       '', KNAMAX='',I6)') KREP,KNUMER,KNALDO,KNTROU,KNARES,KNAMAX
 CALL LFIEMS_FORT                                 &
@@ -122,8 +122,8 @@ END SUBROUTINE
 SUBROUTINE LFINAF64                                      &
 &           (KREP, KNUMER, KNALDO, KNTROU, KNARES, KNAMAX)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
-&                   LFICOM_DEFAULT_INIT,   &
-&                   NEW_LFI_DEFAULT
+&                  LFICOM_DEFAULT_INIT,   &
+&                  NEW_LFI_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -144,8 +144,8 @@ END SUBROUTINE
 SUBROUTINE LFINAF                                        &
 &           (KREP, KNUMER, KNALDO, KNTROU, KNARES, KNAMAX)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
-&                   LFICOM_DEFAULT_INIT,   &
-&                   NEW_LFI_DEFAULT
+&                  LFICOM_DEFAULT_INIT,   &
+&                  NEW_LFI_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments

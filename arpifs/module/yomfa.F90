@@ -23,6 +23,15 @@ SAVE
 !                Puissance de Laplacien
 !     NVERBOSE:  FA software verbosiry (0,1 or 2)
 !     LSUPPDATE: Read input file date each time suppdate is called
+!     JPXTRO   : Maximum truncation
+!     JPXLAT   : Maximim number of latitudes
+!     JPXNIV   : Maximum number of levels
+!     JPNXCA   : Maximum number of "cadres"
+!     NUMOD    : Model id for PROGRID
+!     LPROGRID : Enable Progrid compression settings
+!     COPER    : Progrid compression tuning parameter (K->normal, L->agressive, X->very agressive)
+!     LEXTERN  : Write GRIB1 fields in an external file
+!     NHCTPI   : ?
 
 INTEGER(KIND=JPIM) :: NVGRIB
 INTEGER(KIND=JPIM) :: NBITPG
@@ -30,7 +39,13 @@ INTEGER(KIND=JPIM) :: NBITCS
 INTEGER(KIND=JPIM) :: NSTRON
 INTEGER(KIND=JPIM) :: NPULAP
 INTEGER(KIND=JPIM) :: NVERBOSE
+INTEGER(KIND=JPIM) :: NUMOD  = 0
+INTEGER(KIND=JPIM) :: NHCTPI = 0
+CHARACTER          :: COPER  = 'L'
 LOGICAL            :: LSUPPDATE
+LOGICAL            :: LPROGRID = .TRUE.
+LOGICAL            :: LEXTERN  = .TRUE.
+
 
 !     Fields descriptors
 
@@ -92,4 +107,7 @@ TYPE(FAD) :: YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  ,YFAFSP5
 TYPE(FAD) :: YFASRC  ! Second order flux for Arome Turb. Scheme
 TYPE(FAD) :: YFAQVA  ! Total humidity amplitude variation of Q+L+I
 !     ------------------------------------------------------------------
+
+INTEGER (KIND=JPIM) :: JPXTRO, JPXLAT, JPXNIV, JPNXFA, JPNXCA
+
 END MODULE YOMFA

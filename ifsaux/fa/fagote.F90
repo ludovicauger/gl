@@ -263,13 +263,13 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FAGOTE_MT64                                               &
 &           (FA, KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
-&           KNARG4, KNARG5)
+&            KNARG4, KNARG5)
 
 END SUBROUTINE
 
 SUBROUTINE FAGOTE                                          &
 &           (KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
-&           KNARG4, KNARG5)
+&            KNARG4, KNARG5)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                  FA_COM_DEFAULT_INIT,  &
 &                  NEW_FA_DEFAULT
@@ -289,13 +289,13 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FAGOTE_MT                                                 &
 &           (FA, KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
-&           KNARG4, KNARG5)
+&            KNARG4, KNARG5)
 
 END SUBROUTINE
 
 SUBROUTINE FAGOTE_MT                                           &
 &           (FA, KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
-&           KNARG4, KNARG5)
+&            KNARG4, KNARG5)
 USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
@@ -330,7 +330,7 @@ IDMOPL     = INT (    KNARG5, JPLIKB)
 
 CALL FAGOTE_MT64                                               &
 &           (FA, IREP, INUMER, INGRIB, INBPDG, INBCSP, ISTRON, &
-&           IPUILA, IDMOPL)
+&            IPUILA, IDMOPL)
 
 KREP       = INT (      IREP, JPLIKM)
 

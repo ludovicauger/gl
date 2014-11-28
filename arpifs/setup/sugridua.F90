@@ -26,7 +26,6 @@ SUBROUTINE SUGRIDUA(KFILE)
 !     Externals.
 !     ----------
 !        ABOR1
-!        RDPXFA 
 
 !     Reference.
 !     ----------
@@ -47,18 +46,20 @@ SUBROUTINE SUGRIDUA(KFILE)
 !      Y. Bouteloup 06-April-2006 : No read of GFL in coupling file when NCOUPLING/=1
 !      R. El Khatib 10-Aug-2011 NIOLEVG management
 !      P. Marguinaud 11-Sep-2012 Refactor using IOGRIDUA_MOD, IOFLDDESC_MOD and RDFA2GP
+!      P. Marguinaud 10-Oct-2014 Reading coupling files using the IO server
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMGEM   , ONLY : YRGEM
-USE YOM_YGFL , ONLY : YGFL
-USE YOMGFL   , ONLY : YRGFL
-USE IOGRIDUA_MOD, ONLY : IOGRIDUA_COUNT, IOGRIDUA_SELECTFD, IOGRIDUA_SELECTF, NIOGRIDUACT_READ
+USE IOGRIDUA_MOD, ONLY : IOGRIDUA_COUNT,    &
+                       & IOGRIDUA_SELECTD,  &
+                       & IOGRIDUA_SELECTF,  &
+                       & NIOGRIDUACT_READ
+
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+USE ERLBC_MOD, ONLY : YSUGACTX
 
 !------------------------------------------------------------------------------
 
@@ -68,39 +69,35 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KFILE
 
 !------------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JGFL, JLEV, JKGLO, IBL, IST, IEND, JROF
-
 TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC (:) 
 REAL (KIND=JPRB), ALLOCATABLE :: ZGPBUFL (:,:) ! data fields to be read from file
 
 INTEGER (KIND=JPIM) :: IFNUM
-LOGICAL             :: LLREAD
+INTEGER (KIND=JPIM) :: IREP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!------------------------------------------------------------------------------
-
 #include "rdfa2gp.intfb.h"
+#include "sugridua_fixup.intfb.h"
+#include "sugridua_map_part2.intfb.h"
 
-!------------------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & YCOMP=>YGFL%YCOMP, &
- & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',0,ZHOOK_HANDLE)
-!------------------------------------------------------------------------------
 
-! setup descriptors arrays
+CALL SUGRIDUA_MAP_PART2 (IREP, YSUGACTX)
+
+IF (IREP == 0) THEN
+  IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 IFNUM = 0
 CALL IOGRIDUA_COUNT (NIOGRIDUACT_READ, IFNUM, KFILE=KFILE)
 
 IF (IFNUM > 0) THEN
 
-  ALLOCATE (YLFLDSC (IFNUM), ZGPBUFL (NGPTOT, IFNUM))
+  ALLOCATE (YLFLDSC (IFNUM), ZGPBUFL (YRGEM%NGPTOT, IFNUM))
 
-  CALL IOGRIDUA_SELECTFD (NIOGRIDUACT_READ, YLFLDSC, KFILE=KFILE)
+  CALL IOGRIDUA_SELECTD (NIOGRIDUACT_READ, YLFLDSC, KFILE=KFILE)
   
   CALL RDFA2GP (IFNUM, ZGPBUFL, YLFLDSC, KFILE=KFILE)
 
@@ -110,57 +107,9 @@ IF (IFNUM > 0) THEN
 
 ENDIF
 
-! Setup of missing fields
+CALL SUGRIDUA_FIXUP (KFILE)
 
-DO JKGLO = 1, NGPTOT, NPROMA
-
-  IBL=(JKGLO-1)/NPROMA+1
-  IST=1
-  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-
-  DO JGFL=1,YGFL%NUMFLDS
-
-    LLREAD = (YCOMP(JGFL)%NREQIN==1).AND.((YCOMP(JGFL)%NCOUPLING==1).OR.(KFILE/=9))
-
-    IF (YCOMP(JGFL)%LGP) THEN
-
-      SELECT CASE (YCOMP(JGFL)%NREQIN)
-
-        CASE (1)
-
-          IF (.NOT. LLREAD) THEN
-            DO JLEV = 1, NFLEVG
-              DO JROF = IST, IEND
-                GFL(JROF,JLEV,YCOMP(JGFL)%MP,IBL)=0.0_JPRB
-              ENDDO
-            ENDDO
-          ENDIF
-
-        CASE (-1)
-
-          DO JLEV = 1, NFLEVG
-            DO JROF = IST, IEND
-              GFL(JROF,JLEV,YCOMP(JGFL)%MP,IBL) = YCOMP(JGFL)%REFVALI
-            ENDDO
-          ENDDO
-
-        CASE DEFAULT
-
-          DO JLEV = 1, NFLEVG
-            DO JROF = IST, IEND
-              GFL(JROF,JLEV,YCOMP(JGFL)%MP,IBL) = 0.0_JPRB
-            ENDDO
-          ENDDO
-
-      END SELECT
-
-    ENDIF
-
-  ENDDO
-
-ENDDO
-
-!------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
-END ASSOCIATE
+
 END SUBROUTINE SUGRIDUA
+

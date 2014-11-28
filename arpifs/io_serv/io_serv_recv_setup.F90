@@ -9,6 +9,7 @@ SUBROUTINE IO_SERV_RECV_SETUP (YDIOS)
 
 !     Modifications :
 !     P. Marguinaud : 10-10-2013 : Remove pthreads & fifo stuff
+!     P. Marguinaud : 10-10-2014 : Change to output directory
 
 
 USE PARKIND1,   ONLY : JPIM, JPRB
@@ -24,6 +25,8 @@ CHARACTER(LEN=32)   :: CLDIR
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_RECV_SETUP',0,ZHOOK_HANDLE)
+
+CALL FI_CHDIR (TRIM (YDIOS%COFDIR))
 
 ! Create a private directory and change to it
 

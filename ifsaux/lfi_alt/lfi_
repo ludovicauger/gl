@@ -9,11 +9,15 @@ use FileHandle;
 use File::Basename;
 use File::stat;
 use File::Spec;
+use File::Temp;
 use File::Copy qw ();
 use Data::Dumper;
 
 sub lfitools
 {
+  my ($class, %args) = @_;
+
+  local $ENV{DR_HOOK} = 0;
   local $ENV{DR_HOOK_NOT_MPI} = 1;
   local $ENV{DR_HOOK_SILENT} = 1;
   local $ENV{OMP_NUM_THREADS};
@@ -22,7 +26,13 @@ sub lfitools
   (my $lfitools = $ENV{LFITOOLS})
     or die ("Environment variable LFITOOLS must be set\n");
 
-  my @cmd = ($lfitools, @_);
+  my @cmd = ($lfitools, @{ $args{cmd} });
+
+
+  if ($args{verbose})
+    {
+      print STDERR "@cmd\n";
+    }
 
   if (system (@cmd))
     {
@@ -57,9 +67,13 @@ sub usage
     {
       die ("Usage: lfi_pack source\n");
     }
+  elsif ($method eq 'index')
+    {
+      die ("Usage: lfi_index [-intent=in|inout] source... dest\n");
+    }
   else
     {
-      die ("Usage: lfi_$method [-pack] [-intent=in|inout] source dest\n");
+      die ("Usage: lfi_$method [-pack] [-force] [-intent=in|inout] source... dest\n");
     }
 }
 
@@ -67,7 +81,7 @@ sub getopts
 {
   my ($class, %args) = @_;
  
-  my ($intent, $pack, $verbose) = ('in', 0);
+  my ($intent, $pack, $verbose, $relative, $force) = ('in', 0, 0, [], 0);
 
   my @args = @{ $args{args} };
 
@@ -81,21 +95,29 @@ sub getopts
         {
           $verbose = 1;
         }
+      elsif ($args[0] =~ m/^--?force$/o)
+        {
+          $force = 1;
+        }
       elsif ($args[0] =~ m/^--?intent=(in|inout)$/o)
         {
           $intent = $1;
         }
+      elsif ($args[0] =~ m/^--?relative$/o)
+        {
+          $relative = ['--relative'];
+        }
       else
         {
           warn ("Unknown option $args[0]\n");
-          &usage (%args);
+          $class->usage (method => $args{method});
         }
       shift (@args);
     }
 
   @{ $args{args} } = @args;
 
-  return (intent => $intent, pack => $pack, verbose => $verbose);
+  return (intent => $intent, pack => $pack, verbose => $verbose, relative => $relative, force => $force);
 }
 
 sub getmult
@@ -179,7 +201,7 @@ sub copy
 {
   my ($class, @args) = @_;
  
-  my %opts = $class->getopts (args => \@args);
+  my %opts = $class->getopts (method => 'copy', args => \@args);
 
   if ((scalar (@args) > 2) && (! -d $args[-1]))
     {
@@ -201,15 +223,13 @@ sub copy
          unless ($dst);
       
        my $ddev = $class->getddev ($src, $dst);
+
+       $class->remove ('--force', $dst)
+         if ($opts{force} && (-f $dst));
       
        my $method = $class->copy_method (mult => $mult, ddev => $ddev, rdwr => $opts{intent} ne 'in', pack => $opts{pack});
       
-       if ($opts{verbose})
-         {
-           print "$method $src $dst\n";
-         }
-      
-       $class->$method ($src, $dst);
+       $class->$method (%opts, src => $src, dst => $dst);
 
     }
   while (scalar (@args) > 1);
@@ -229,7 +249,7 @@ sub remove
 {
   my ($class, @args) = @_;
 
-  my %opts = $class->getopts (args => \@args);
+  my %opts = $class->getopts (method => 'remove', args => \@args);
   
   $class->usage (method => 'remove')
     unless (@args);
@@ -240,12 +260,7 @@ sub remove
 
        my $method = $class->remove_method (mult => $mult);
       
-       if ($opts{verbose})
-         {
-           print "$method $src\n";
-         }
-      
-       $class->$method ($src);
+       $class->$method (%opts, src => $src);
     }
 
 }
@@ -254,7 +269,7 @@ sub move
 {
   my ($class, @args) = @_;
 
-  my %opts = $class->getopts (args => \@args);
+  my %opts = $class->getopts (method => 'move', args => \@args);
 
   if ((scalar (@args) > 2) && (! -d $args[-1]))
     {
@@ -277,23 +292,16 @@ sub move
       
        my $ddev = $class->getddev ($src, $dst);
       
+       $class->remove ('--force', $dst)
+         if ($opts{force} && (-f $dst));
+      
        my $copy_method = $class->copy_method (mult => $mult, ddev => $ddev, rdwr => $opts{intent} ne 'in', pack => $opts{pack});
       
-       if ($opts{verbose})
-         {
-           print "$copy_method $src $dst\n";
-         }
-      
-       $class->$copy_method ($src, $dst);
+       $class->$copy_method (%opts, src => $src, dst => $dst);
 
        my $remove_method = $class->remove_method (mult => $mult);
       
-       if ($opts{verbose})
-         {
-           print "$remove_method $src\n";
-         }
-      
-       $class->$remove_method ($src);
+       $class->$remove_method (%opts, src => $src);
     }
   while (scalar (@args) > 1);
   
@@ -302,7 +310,8 @@ sub move
 
 sub file_copy_ro
 {
-  my ($class, $src, $dst) = @_;
+  my ($class, %args) = @_;
+  my ($src, $dst) = @args{qw (src dst)};
   &File::Copy::copy ($src, $dst)
     or die ("Cannot copy $src to $dst : $!\n");
   chmod (0444, $dst);
@@ -310,7 +319,8 @@ sub file_copy_ro
 
 sub file_copy_rw
 {
-  my ($class, $src, $dst) = @_;
+  my ($class, %args) = @_;
+  my ($src, $dst) = @args{qw (src dst)};
   &File::Copy::copy ($src, $dst)
     or die ("Cannot copy $src to $dst : $!\n");
   chmod (0644, $dst);
@@ -318,7 +328,8 @@ sub file_copy_rw
 
 sub file_link_ro
 {
-  my ($class, $src, $dst) = @_;
+  my ($class, %args) = @_;
+  my ($src, $dst) = @args{qw (src dst)};
   link ($src, $dst)
     or die ("Cannot link $src to $dst : $!\n");
   chmod (0444, $dst);
@@ -326,41 +337,47 @@ sub file_link_ro
 
 sub mult_link_ro
 {
-  my ($class, $src, $dst) = @_;
-  &lfitools ('lfi_alt_copy', '--lfi-file-in', $src, '--lfi-file-out', $dst);
+  my ($class, %args) = @_;
+  my ($src, $dst) = @args{qw (src dst)};
+  $class->lfitools (%args, cmd => ['lfi_alt_copy', @{ $args{relative} }, '--lfi-file-in', $src, '--lfi-file-out', $dst]);
   chmod (0444, $dst);
 }
 
 sub mult_link_rw
 {
-  my ($class, $src, $dst) = @_;
-  &lfitools ('lfi_alt_copy', '--lfi-file-in', $src, '--lfi-file-out', $dst);
+  my ($class, %args) = @_;
+  my ($src, $dst) = @args{qw (src dst)};
+  $class->lfitools (%args, cmd => ['lfi_alt_copy', @{ $args{relative} }, '--lfi-file-in', $src, '--lfi-file-out', $dst]);
   chmod (0644, $dst);
 }
 
 sub mult_pack_ro
 {
-  my ($class, $src, $dst) = @_;
-  &lfitools ('lfi_alt_pack', '--lfi-file-in', $src, '--lfi-file-out', $dst);
+  my ($class, %args) = @_;
+  my ($src, $dst) = @args{qw (src dst)};
+  $class->lfitools (%args, cmd => ['lfi_alt_pack', '--lfi-file-in', $src, '--lfi-file-out', $dst]);
   chmod (0444, $dst);
 }
 
 sub mult_pack_rw
 {
-  my ($class, $src, $dst) = @_;
-  &lfitools ('lfi_alt_pack', '--lfi-file-in', $src, '--lfi-file-out', $dst);
+  my ($class, %args) = @_;
+  my ($src, $dst) = @args{qw (src dst)};
+  $class->lfitools (%args, cmd => ['lfi_alt_pack', '--lfi-file-in', $src, '--lfi-file-out', $dst]);
   chmod (0644, $dst);
 }
 
 sub mult_delete
 {
-  my ($class, $src) = @_;
-  &lfitools ('lfi_alt_remv', '--lfi-file', $src);
+  my ($class, %args) = @_;
+  my $src = $args{src};
+  $class->lfitools (%args, cmd => ['lfi_alt_remove', ($args{force} ? ('--force') : ()), '--lfi-file', $src]);
 }
 
 sub file_delete
 {
-  my ($class, $src) = @_;
+  my ($class, %args) = @_;
+  my $src = $args{src};
   unlink ($src)
     or die ("Cannot unlink $src : $!\n");
 }
@@ -369,7 +386,7 @@ sub pack : method
 {
   my ($class, @args) = @_;
 
-  my %opts = $class->getopts (args => \@args);
+  my %opts = $class->getopts (method => 'pack', args => \@args);
   
   $class->usage (method => 'pack')
     unless (scalar (@args) == 1);
@@ -380,7 +397,7 @@ sub pack : method
      
   if ($mult)
     {
-      &lfitools ('lfi_alt_pack', '--lfi-file-in', $src, '--lfi-file-out', '-');
+      $class->lfitools (%opts, cmd => ['lfi_alt_pack', '--lfi-file-in', $src, '--lfi-file-out', '-']);
     }
   else
     {
@@ -389,16 +406,77 @@ sub pack : method
 
 }
 
+sub merge
+{
+  my ($class, @args) = @_;
+
+  my %opts = $class->getopts (method => 'merge', args => \@args);
+  
+  $class->usage (method => 'merge')
+    unless (scalar (@args) > 1);
+
+  my $dst = pop (@args);
+  my @src = @args;
+
+  ($dst, @src) = map { 'File::Spec'->rel2abs ($_) } ($dst, @src);
+
+  if ($opts{pack})
+    {
+      my $fh = 'File::Temp'->new (DIR => &dirname ($dst), TEMPLATE => &basename ($dst) . '.XXXXX', UNLINK => 1);
+      $class->lfitools (%opts, cmd => ['lfi_alt_index', @{ $opts{relative} }, '--lfi-file-in', @src, '--lfi-file-out', $fh->filename ()]);
+      $class->lfitools (%opts, cmd => ['lfi_alt_pack', '--lfi-file-in', $fh->filename (), '--lfi-file-out', $dst]);
+    }
+  else
+    {
+      $class->lfitools (%opts, cmd => ['lfi_alt_merge', @{ $opts{relative} }, '--lfi-file-in', @src, '--lfi-file-out', $dst]);
+    }
+
+  chmod (0444, $dst)
+    if ($opts{intent} eq 'in');
+}
+
+sub index : method
+{
+  my ($class, @args) = @_;
+
+  my %opts = $class->getopts (method => 'index', args => \@args);
+  
+  $class->usage (method => 'index')
+    unless (scalar (@args) > 1);
+
+  my $dst = pop (@args);
+  my @src = @args;
+
+  ($dst, @src) = map { 'File::Spec'->rel2abs ($_) } ($dst, @src);
+
+  $class->lfitools (%opts, cmd => ['lfi_alt_index', @{ $opts{relative} }, '--lfi-file-in', @src, '--lfi-file-out', $dst]);
+
+  chmod (0444, $dst)
+    if ($opts{intent} eq 'in');
+}
+
 package main;
 
 use strict;
 use File::Basename;
+use FindBin qw ($Bin);
 
 (my $method = &basename ($0)) =~ s/^lfi_//o;
 
-'lfitools'->$method (@ARGV);
+if ($method)
+  {
+    'lfitools'->$method (@ARGV);
+  }
+else
+  {
+    for my $method (qw (copy move pack remove merge index))
+      {
+        symlink ($0, "$Bin/lfi_$method");
+      }
+  }
+
 
 exit (0);
 
   
-  
+

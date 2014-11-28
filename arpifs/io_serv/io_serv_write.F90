@@ -10,6 +10,7 @@ SUBROUTINE IO_SERV_WRITE (YDIOS, YDFL, YDHG, KFLDDOM, KFLDOFF, PFLBUFR, YDCPDSC)
 !      Modifications :
 !      P.Marguinaud : 11-09-2012 : Set file indicator
 !      P.Marguinaud : 10-10-2013 : Re-write without pthreads & fifos
+!      P.Marguinaud : 10-10-2014 : Fix verbosity level
 
 
 USE PARKIND1,       ONLY : JPRB, JPIM
@@ -80,7 +81,7 @@ DO JFLD = 1, SIZE (YDCPDSC)
     IF (KFLDDOM (JFLD) == NIO_SERV_HDR_IDOM_MDL) THEN
       CLFILENAME = 'ICMSH'//TRIM(YDIOS%MODELPAR%CNMEXP)//TRIM (CLFILENAME)
     ELSE
-      CLFILENAME = 'PF' // TRIM (YDIOS%MODELPAR%CNMEXP) // &
+      CLFILENAME = 'PF' // TRIM (YDIOS%MODELPAR%CNMEXP) //               &
                  & TRIM(YDIOS%MODELPAR%YPARAMFP (KFLDDOM (JFLD))%CFPDOM) &
                  & // TRIM (CLFILENAME)
     ENDIF
@@ -88,7 +89,7 @@ DO JFLD = 1, SIZE (YDCPDSC)
 ! Open file
 
     INBARI = 0_JPIM
-    INIMES = YDIOS%NMSG_LEVEL-1
+    INIMES = MAX (YDIOS%NMSG_LEVEL-1, 0)
     CALL FAITOU_MT (YDFL%YFA, IERR, IUNIT, .TRUE., TRIM(CLFILENAME), &
                   & 'UNKNOWN', .TRUE., .FALSE., INIMES, 1_JPIM, INBARI, CLNC)
    
@@ -102,12 +103,14 @@ DO JFLD = 1, SIZE (YDCPDSC)
       ENDIF
     ELSE
       CALL FAUTIF_MT (YDFL%YFA, IERR, IUNIT, 'FULLPOS')
+      IF (YDIOS%MODELPAR%LEXTERN) &
+      & CALL FAREGU_MT (YDFL%YFA, IUNIT, 'EXTERN', 1_JPIM, 1_JPIM)
     ENDIF
 
   ENDIF
 
 ! Write compressed data
-  CALL FAISAN_MT (YDFL%YFA, IERR, IUNIT, YDCPDSC (JFLD)%CNOMA,                    &
+  CALL FAISAN_MT (YDFL%YFA, IERR, IUNIT, YDCPDSC (JFLD)%CNOMA,                     &
                 & PFLBUFR (KFLDOFF (JFLD)+1:KFLDOFF (JFLD)+YDCPDSC (JFLD)%ILONGD), &
                 & YDCPDSC (JFLD)%ILONGD)
 

@@ -16,7 +16,7 @@ LOGICAL LDCOSP
 !
 CHARACTER CDNOMA*(*)
 !
-#include "fagribexr.h"
+#include "fagribex.h"
 !
 REAL (KIND=JPDBLR), ALLOCATABLE :: ZPACK (:)
 REAL (KIND=JPDBLR) :: Z1, Z2, Z3, Z4

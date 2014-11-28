@@ -80,6 +80,7 @@ SUBROUTINE SUCT0(KULOUT)
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   K. Yessad (Oct 2013): NESCV for vertical displacement.
 !   R. El Khatib : 17-Apr-2014 Remove LFPART2
+!   R. El Khatib : 10-Oct-2014 Add LGRIB_API
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -117,7 +118,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG,&
  &                    LCALLSFX,LSFXLSM,LR3D,LR2D,LRSHW,LRVEQ,LIOLEVG,LECMWF,&
  &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV,&
- &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN,&
+ &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN, LGRIB_API,&
  &                    NUNDEFLD, LCOUPLO4, LSLPHY
 USE YOMDYN   , ONLY : YRDYN
 USE YOMIOPNH , ONLY : LTRAJNH
@@ -586,6 +587,10 @@ ELSE
 ENDIF  
 
 NFRCORM=0
+
+LGRIB_API = .NOT. LELAM
+
+LGRIB_API = LELAM
 
 ! Set default for index to be used for unused/undefined fields
 NUNDEFLD=-99999999

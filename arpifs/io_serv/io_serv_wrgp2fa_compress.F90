@@ -10,6 +10,7 @@ SUBROUTINE IO_SERV_WRGP2FA_COMPRESS (YDIOS, YDH1, YDFA, YDFLDSC, PGPG, YDCPDSC, 
 !      Modifications :
 !      P.Marguinaud : 11-09-2012 : Compute norms 
 !      P.Marguinaud : 10-10-2013 : Use field descriptors
+!      P.Marguinaud : 10-10-2014 : Fix verbosity level
 
 
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
@@ -62,14 +63,18 @@ CALL WRGP2FA_COMPRESS_MT (YDFA, IUNIT, YDFLDSC, PGPG, ZCPBUF, YDCPDSC)
 
 ! Dump norms
 
-CALL FPGPNORMX (PGPG, YDCPDSC%ZAVE, YDCPDSC%ZMIN, YDCPDSC%ZMAX)
+IF (YDIOS%LINFO) THEN
 
-WRITE (CLMESS, '("field name=""",A,""" ave=""",E21.15,&
-     & """ min=""",E21.15,""" max=""",E21.15,"""")')  &
-     & TRIM (YDCPDSC%CNOMA), YDCPDSC%ZAVE,            &
-     & YDCPDSC%ZMIN, YDCPDSC%ZMAX
+  CALL FPGPNORMX (PGPG, YDCPDSC%ZAVE, YDCPDSC%ZMIN, YDCPDSC%ZMAX)
 
-CALL IO_SERV_LOG (YDIOS, CLMESS, 3_JPIM)
+  WRITE (CLMESS, '("field name=""",A,""" ave=""",E21.15,&
+       & """ min=""",E21.15,""" max=""",E21.15,"""")')  &
+       & TRIM (YDCPDSC%CNOMA), YDCPDSC%ZAVE,            &
+       & YDCPDSC%ZMIN, YDCPDSC%ZMAX
+
+  CALL IO_SERV_LOG (YDIOS, CLMESS, 3_JPIM)
+
+ENDIF
 
 PCPT (1:YDCPDSC%ILONGD) = ZCPBUF (1:YDCPDSC%ILONGD)
 
