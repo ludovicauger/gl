@@ -84,6 +84,7 @@
 !         4/10/2010 rajout des champs mocage DYNSAL,BLACKC,PMANTH etc
 !         2/2/2011  rajout SURF DIAGHAIL diagnostic de grele
 !         21/04/2011  Rajout modele AROME Reunion  attention stress TENS.TURB ZO et ME
+!         12/09/2014  VG: Ajout des ISP geostationnaires Meteosat-7, MTSAT-2, GOES-
 !------------------------------------------------------------------------------
 !
         USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -2000,7 +2001,18 @@
           KFCC=12
           KNIV=0
 
-          IF(CDSUFF.EQ.'_METEOSAT_09') THEN
+          IF(CDSUFF.EQ.'_METEOSAT_07') THEN
+          KSEC1(6)=1
+!   on considere que c'est une temperature 
+          KSEC1(7)=100
+!     theoriquement identifiant de satellite
+!     INIVC canal du satellite 
+          SELECT CASE(INIVC)
+            CASE (1) ; KSEC1(8)=64
+            CASE (2) ; KSEC1(8)=115
+!        autre satellite possible rentree ici 
+          END SELECT
+         ELSE IF(CDSUFF.EQ.'_METEOSAT_09') THEN
           KSEC1(6)=1
 !   on considere que c'est une temperature
           KSEC1(7)=100
@@ -2016,6 +2028,43 @@
             CASE (7) ; KSEC1(8)=120
             CASE (8) ; KSEC1(8)=134
 !        autre satellite possible rentree ici
+          END SELECT
+         ELSE IF(CDSUFF.EQ.'_GOES_11_IMA') THEN
+          KSEC1(6)=1
+!   on considere que c'est une temperature 
+          KSEC1(7)=100
+!     theoriquement identifiant de satellite
+!     INIVC canal du satellite 
+          SELECT CASE(INIVC)
+            CASE (1) ; KSEC1(8)=39
+            CASE (2) ; KSEC1(8)=67
+            CASE (3) ; KSEC1(8)=107
+            CASE (4) ; KSEC1(8)=110
+          END SELECT
+         ELSE IF(CDSUFF.EQ.'_GOES_12_IMA') THEN
+          KSEC1(6)=1
+!   on considere que c'est une temperature 
+          KSEC1(7)=100
+!     theoriquement identifiant de satellite
+!     INIVC canal du satellite 
+          SELECT CASE(INIVC)
+            CASE (1) ; KSEC1(8)=39
+            CASE (2) ; KSEC1(8)=67
+            CASE (3) ; KSEC1(8)=107
+            CASE (4) ; KSEC1(8)=110
+          END SELECT
+         ELSE IF(CDSUFF.EQ.'_MTSAT_01_IM') THEN
+          KSEC1(6)=1
+!   on considere que c'est une temperature 
+          KSEC1(7)=100
+!     theoriquement identifiant de satellite
+!     INIVC canal du satellite 
+!     les canaux sont inverses sur MTSAT2
+          SELECT CASE(INIVC)
+            CASE (4) ; KSEC1(8)=39
+            CASE (3) ; KSEC1(8)=67
+            CASE (2) ; KSEC1(8)=107
+            CASE (1) ; KSEC1(8)=110
           END SELECT
          ELSE
 !        Autres champs non referencee
