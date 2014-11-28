@@ -259,28 +259,28 @@ IF (LHOOK) CALL DR_HOOK('ARO_GROUND_PARAM',0,ZHOOK_HANDLE)
 
 CALL GOTO_SURFEX(KBL,LD_SURFEX_KFROM)
 
-!IF ((KSTEP == 0) .AND. (PZSEPS >= 0)) THEN
+IF ((KSTEP == 0) .AND. (PZSEPS >= 0)) THEN
 
-!  IF (ANY ((ABS (PZS (KST:KEND) - XSFXZS (KST:KEND)) > &
-!         &  PZSEPS * ABS (PZS (KST:KEND)))             &
-!         & .AND. (XSFXZS (KST:KEND) > 0._JPRB))) THEN
+  IF (ANY ((ABS (PZS (KST:KEND) - XSFXZS (KST:KEND)) > &
+         &  PZSEPS * ABS (PZS (KST:KEND)))             &
+         & .AND. (XSFXZS (KST:KEND) > 0._JPRB))) THEN
 
-!    WRITE (NLUOUT, '("ARO_GROUND_PARAM: OROGRAPHY MISMATCH")')
-!    WRITE (NLUOUT, '(5X,2A12)') 'MODEL', 'SURFEX'
-!    II = 0
-!    DO JI = KST, KEND
-!      IF ((ABS (PZS (JI) - XSFXZS (JI)) > PZSEPS * ABS (PZS (JI))) &
-!        & .AND. (XSFXZS (JI) > 0._JPRB)) THEN
-!        WRITE (NLUOUT, '(I4," ",2E12.5)') JI, PZS (JI), XSFXZS (JI)
-!        II = II + 1
-!        IF (II > 10) EXIT
-!      ENDIF
-!    ENDDO
-!    CALL FLUSH (NLUOUT)
-!    CALL ABOR1 ('ARO_GROUND_PARAM: OROGRAPHY MISMATCH')
-!  ENDIF
+    WRITE (NLUOUT, '("ARO_GROUND_PARAM: OROGRAPHY MISMATCH")')
+    WRITE (NLUOUT, '(5X,2A12)') 'MODEL', 'SURFEX'
+    II = 0
+    DO JI = KST, KEND
+      IF ((ABS (PZS (JI) - XSFXZS (JI)) > PZSEPS * ABS (PZS (JI))) &
+        & .AND. (XSFXZS (JI) > 0._JPRB)) THEN
+        WRITE (NLUOUT, '(I4," ",2E12.5)') JI, PZS (JI), XSFXZS (JI)
+        II = II + 1
+        IF (II > 10) EXIT
+      ENDIF
+    ENDDO
+    CALL FLUSH (NLUOUT)
+    CALL ABOR1 ('ARO_GROUND_PARAM: OROGRAPHY MISMATCH')
+  ENDIF
 
-!ENDIF
+ENDIF
 
 
 PSFTH    = 0.
