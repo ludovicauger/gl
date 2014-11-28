@@ -12,6 +12,7 @@ IMPLICIT NONE
 SAVE
 
 !       H.Varella : 2010-04-20 Divergence included
+!       Y. Michel : 2014-11-18 Buffers for Local Correlation Tensor
 !     ------------------------------------------------------------------
 
 !*    Buffer for gridpoint workfile for analysis and new forecast errors
@@ -40,6 +41,12 @@ SAVE
 ! NANERADS              : number of analysis error radiances
 ! NANERADL              : list of analysis error radiances channels
 
+!*    Buffer for gridpoint workfile for Local Correlation Tensor
+
+! DERZANEBUF            : buffer
+! DERMANEBUF            : buffer
+! DERZMANEBUF           : buffer
+
 INTEGER(KIND=JPIM) :: NANEBU
 INTEGER(KIND=JPIM) :: NANEBV
 INTEGER(KIND=JPIM) :: NANEBZ
@@ -65,6 +72,7 @@ INTEGER(KIND=JPIM) :: NANEVARS
 INTEGER(KIND=JPIM) :: NANERADS
 
 TYPE(gridpoint_buffer) :: ANEBUF
+TYPE(gridpoint_buffer) :: DERZANEBUF, DERMANEBUF, DERZMANEBUF
 INTEGER(KIND=JPIM),ALLOCATABLE:: NANERADL(:)
 
 !     ------------------------------------------------------------------
