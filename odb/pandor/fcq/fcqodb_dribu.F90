@@ -2,6 +2,9 @@
 SUBROUTINE fcqodb_DRIBU(CD_NOMBASE)
 
 !==========================================================================
+! 15/09/2014 F. GUILLAUME : preparation a la cohabitation avec les donnees
+!                           BUFR. Utilisation de la colonne bufrtype :
+!                           si == rmdi tables classiques.
 !==========================================================================
 
 !  - 0 -  Declaration des variables
@@ -20,6 +23,7 @@ INTEGER(KIND=JPIM) :: icq(30), ilela(30)
 INTEGER(KIND=JPIM) :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(3), jdata
 INTEGER(KIND=JPIM) :: idatobs, iheurobs, iamend, ipass
 INTEGER(KIND=JPIM) :: ivnm, iflg, idsta, icln, icql, icu
+INTEGER(KIND=jpim) :: NbObsValid
 REAL(KIND=JPRB) :: zinfo(0), zlat, zlon
 CHARACTER(LEN=54) :: CL_CENTETE
 CHARACTER(LEN=8)  :: clindic
@@ -42,12 +46,16 @@ boucle_data : do jdata=1,3
   info(:)=0
   I_NBOBS=0
   call getdb('FCQ',0,I_NBOBS,info,0,zinfo,0,-1,-1,-1,4,ictyp(jdata),-1)   ! version 0  choix obstype, codetype
-  if(I_NBOBS == 0) goto 100
+  if(I_NBOBS == 0) GOTO 100
+  NbObsValid = count(ROBHDR(1:I_NBOBS,MDB_BUFRTYPE_AT_HDR) == rmdi)
+  if (NbObsValid == 0) GOTO 100
 
-  write (NULCQ,201) cdata(jdata),CLDATE,CLHEUR(1:6),I_NBOBS,ipass
+  write (6,201) cdata(jdata),CLDATE,CLHEUR(1:6),NbObsValid
+  write (NULCQ,201) cdata(jdata),CLDATE,CLHEUR(1:6),NbObsValid,ipass
   201 format('  ''FLAG '' ''',a20,''' ''',a8,a6,'''',i7,i4)
 
   boucle_obs : do jobs=1,I_NBOBS
+    if (ROBHDR(jobs,MDB_BUFRTYPE_AT_HDR) /= RMDI) cycle boucle_obs
     icq   = 99
     ilela = -1
     iamend = KBITLU(int(ROBHDR(jobs,MDBSTD)),1,4)

@@ -3,6 +3,9 @@ SUBROUTINE fcqodb_TEMP(CD_NOMBASE)
 !===========================================================================
 ! 30/09/2010 F. Guillaume : utilisation de la colonne press(MDBPPP) d'ODB au
 !                           au lieu de press_rl (MDBPRL)
+! 15/09/2014 F. GUILLAUME : preparation a la cohabitation avec les donnees
+!                           BUFR. Utilisation de la colonne bufrtype :
+!                           si == rmdi tables classiques.
 !===========================================================================
 
 !  - 0 -  Declaration des variables
@@ -21,6 +24,7 @@ INTEGER(KIND=JPIM) :: icq(30), ilela(30)
 INTEGER(KIND=JPIM) :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(4), jdata
 INTEGER(KIND=JPIM) :: idatobs, iheurobs, iamend, I_NBM, inivt, inbniv
 INTEGER(KIND=JPIM) :: ivnm, iflg, idsta, icln, icql, icu, ipass
+INTEGER(KIND=jpim) :: NbObsValid
 REAL(KIND=JPRB) :: zinfo(0), zlat, zlon, zprl, znivp
 CHARACTER(LEN=54) :: CL_CENTETE
 CHARACTER(LEN=8)  :: clindic
@@ -48,12 +52,15 @@ boucle_data : do jdata=1,4
   call getdb('FCQ',0,I_NBOBS,info,0,zinfo,0,-1,-1,-1,5,ictyp(jdata),-1)  ! version 0  choix obstype, codetype
   
   if (I_NBOBS == 0) goto 100
+  NbObsValid =count(ROBHDR(1:I_NBOBS,MDB_BUFRTYPE_AT_HDR) == RMDI)
+  if (NbObsValid == 0) GOTO 100
   allocate (itabniv(I_NBOBS,MLNKH2B(I_NBOBS+1),2))  ! nb et num de wagons de niv temp - Z
 
 ! preparation des informations sur les niveaux de temp
   itabniv(:,:,:) = 0
   I_NBM = 0
-  do jobs=1,I_NBOBS
+  boucle_prep : do jobs=1,I_NBOBS
+    if (ROBHDR(jobs,MDB_BUFRTYPE_AT_HDR) /= RMDI) cycle boucle_prep
     znivp = -1 ; inivt = 0 ; inbniv = 0
     do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
       zprl = ROBODY(jw,MDBPPP)
@@ -80,14 +87,16 @@ boucle_data : do jdata=1,4
         itabniv(jobs,jw-inbniv+1:jw,1) = inbniv
       endif
     enddo
-  enddo
+  enddo boucle_prep
 
+  write (6,201) cdata(jdata),CLDATE,CLHEUR(1:6),I_NBM
   write (NULCQ,201) cdata(jdata),CLDATE,CLHEUR(1:6),I_NBM,ipass
   201 format('  ''FLAG '' ''',a20,''' ''',a8,a6,'''',i7,i4)
 
   icq   = 99
   ilela = -1
   boucle_obs : do jobs=1,I_NBOBS
+    if (ROBHDR(jobs,MDB_BUFRTYPE_AT_HDR) /= RMDI) cycle boucle_obs
     iamend = KBITLU(int(ROBHDR(jobs,MDBSTD)),1,4)
     idatobs = ROBHDR(jobs,MDBDAT)
     iheurobs = ROBHDR(jobs,MDBETM)

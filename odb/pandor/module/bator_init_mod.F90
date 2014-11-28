@@ -12,7 +12,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & batnam, batout, it_date_slot, inbslot, ndate, CenterSlots, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
                        & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,LSCAT_REORDER,&
-                       & llprint, nbsaut, ectero, nfreq_sev, nlon_grib, nlat_grib, &
+                       & llprint, nbsaut, ectero, nfreq_sev, nfreqvert_tphr, nlon_grib, nlat_grib, &
                        & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, &
                        & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
                        & rdtdz, ncisid, ncilon, ncilat, ncirln, ncilbo, ncilet, nabso, rabso, &
@@ -22,8 +22,8 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, naeolus_variable, &
                        & naeolus_spectrometer, naeolus_tripod_corr, &
                        & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
-                       & NbTempMaxLevels,TempSondOrTraj, &
-                       & LPERTOBS, NMEMBER, SATMINALTI
+                       & NbTempMaxLevels,TempSondOrTraj,TempSondSplit, &
+                       & LPERTOBS, NMEMBER, SATMINALTI, PaobProdList, PaobDomain
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATT, &
                        & NSCAT3SQ, NSCAT6SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -77,6 +77,7 @@ SUBROUTINE bator_initloc
 !                              and NbMaxLevel (used to decode gpsro data)
 !  22/02/2012 : F.Guillaume  : adding NbTempMaxLevels and TempSondOrTraj
 !  07/03/2012 : C. Payan : ECTERO(NSCATT,codtyp,v:u,1) added, base 38_main
+!  03/04/2014 : F.Guillaume  : adding PaobProdList & PaobDomain
 !  07/05/2014 : C. Payan : adding Himawari-8/9 (HTG) GEOWIND + light cleaning
 !-------------------------------------------------------------
 
@@ -419,6 +420,12 @@ SUBROUTINE bator_initloc
 
   NbTempMaxLevels = 4000   ! tempomm max number of levels
   TempSondOrTraj  = .TRUE. ! true = sondage vertical, false = trajectoire
+  TempSondSplit   = .FALSE.! true = on coupe le radiosondage/timeslot, false = profil simple
+                           ! si TempSondOrTraj = false, n'a aucun effet.
+  NFREQVERT_TPHR  = 100
+
+  PaobProdList(1:10) = (/-9,-9,-9,-9,-9,-9,-9,-9,-9,-9/) ! aucun centre par defaut
+  PaobDomain(1:5)    = (/0.,0.,0.,0.,0./)                ! domaine nul par defaut
 
 ! ----->> structure initialisation for each satellite sensor
 !         default : no data will be extracted
@@ -435,7 +442,7 @@ SUBROUTINE bator_initloc
     TS_SSMI(xx)%t_satsid    = SATOBSSID(-9,.TRUE.) 
     TS_SSMI(xx)%t_surf      = SATOBSSURF(.FALSE.,.TRUE.) 
     TS_HIRS(xx)%t_select    = SATOBSSEL(1,1,-9,-9,.TRUE.,19,-9,.TRUE.) 
-    TS_IASI(xx)%t_select    = SATOBSSEL(0,0,-9,-9,.TRUE.,314,-9,.TRUE.) 
+    TS_IASI(xx)%t_select    = SATOBSSEL(0,0,-9,-9,.TRUE.,500,-9,.TRUE.) 
     TS_CRIS(xx)%t_select    = SATOBSSEL(0,0,-9,-9,.TRUE.,331,-9,.TRUE.)
     TS_AIRS(xx)%t_select    = SATOBSSEL(2,1,-9,-9,.FALSE.,324,-9,.TRUE.) 
     TS_GEOWIND(xx)%t_select = SATOBSWIND('TBD',0,.FALSE.,-9,-9,.TRUE.)
@@ -542,9 +549,11 @@ SUBROUTINE bator_initloc
   ENDDO
 
 ! ----->> actual (36t1) default values for IASI selection structure
+  TS_IASI(4)%t_select%NbChannels = 314
   TS_IASI(4)%t_select%ChannelsList(:) = -1
   TS_IASI(4)%t_select%TabFov(1:15) = (/ 1,9,17,25,33,41,49,57,65,73,81,89,97,105,113 /)
   TS_IASI(4)%t_select%TabFovInterlace(1:15) = (/ 5,13,21,29,37,45,53,61,69,77,85,93,101,109,117 /)
+  TS_IASI(3)%t_select%NbChannels = 314
   TS_IASI(3)%t_select%ChannelsList(:) = -1
 
 ! ----->> actual (38t1) default values for CRIS selection structure (ECMWF & MF)
@@ -778,6 +787,9 @@ SUBROUTINE bator_initloc
   WRITE(BATOUT,'(''ZSAMPL_RADAR = '',F14.5)') ZSAMPL_RADAR
   WRITE(BATOUT,'("NbTempMaxLevels = ", I5)') NbTempMaxLevels
   WRITE(BATOUT, '("TempSondOrTraj = ", L8)') TempSondOrTraj
+  WRITE(BATOUT, '("TempSondSplit  = ",L8)') TempSondSplit
+  WRITE(BATOUT, '("PaobDomain = ",4(F7.2,1x),F4.2)') PaobDomain
+  WRITE(BATOUT, '("PaobProdList = ",10(i3,1x))') PaobProdList
 
   IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',1,ZHOOK_HANDLE)
   RETURN
@@ -898,8 +910,9 @@ SUBROUTINE bator_initdate
 !  D. Puech   CNRM/GMAP/AAD    03/2005
 !       initialisation des dates
 !  F. Guillaume : fichier ficdate obligatoire
-!                 rajout de la diff�rence de temps du centre
-!                 du slot / d�but du slot en secondes
+!                 rajout de la difference de temps du centre
+!                 du slot / debut du slot en secondes
+!                 - tient compte des secondes 9/2014
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM) :: j, iret
@@ -930,7 +943,8 @@ SUBROUTINE bator_initdate
     FinSeconds = JumpDay + (it_date_slot(j+1,2)/10000) * 3600 + (MOD(it_date_slot(j+1,2),10000)/100) * 60
     CenterSlots(j+1,3) = MOD(DebSeconds + (FinSeconds - DebSeconds) / 2,86400)
     CenterSlots(j+1,2) = MOD((CenterSlots(j+1,3) / 3600),24) * 10000 + &
-                       & (MOD(CenterSlots(j+1,3),3600) / 60) * 100
+                       & (MOD(CenterSlots(j+1,3),3600) / 60) * 100 + &
+                       & MOD(MOD(CenterSlots(j+1,3),3600),60)
     IF (it_date_slot(j,2) > CenterSlots(j+1,2)) THEN
       CenterSlots(j+1,1) = it_date_slot(j+1,1)
     ELSE
@@ -1084,6 +1098,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         IF (TempSondOrTraj) THEN
           knbw = 6 * NbTempMaxLevels
           kilsup = 0
+          IF (TempSondSplit) kcoobs = inbslot
         ELSE
           kcoobs = NbTempMaxLevels
           knbw = 6
@@ -1115,6 +1130,10 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilsup = 0
       CASE ('metar')
         knbw = 1   ! testing mode: to be adjusted
+        kilsup = 0
+      CASE ('cyclo')
+        kcoobs = 25 ! cyclone + paobvent
+        knbw = 4
         kilsup = 0
       CASE DEFAULT
         WRITE(cl_error,'("Fichier REFDATA incorrect : type ",A16," inconnu.")') kctype
