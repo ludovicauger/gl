@@ -1,6 +1,8 @@
       SUBROUTINE EXT_TEMP_BUFR(HEIGHT_T,LAT_T,LON_T,CSTNR_T,INBNIV_T,&
                  &       IP_T,IGEO_T,ITT_T,ITD_T,&
-                 &       IDD_T,IFF_T,ISGN_T,IDATE,&
+                 &       IDD_T,IFF_T,ISGN_T,&
+                 &       ILT_T,ILN_T,&
+                 &       IDATE,LNEWWMOBUFR,&
                  &       ITYPSTA_T,ITOTNUM,IERROR,&
                  &       ZLATN,ZLATS,ZLONW,ZLONE,CLDATE,&
                  &       CBUFR)
@@ -39,7 +41,7 @@
 
 ! INPUT AND OUTPUT PARAMETERS
 
-      INTEGER, PARAMETER :: N_DIM_T=10000, N_MAX_LEVS=100
+      INTEGER, PARAMETER :: N_DIM_T=1200, N_MAX_LEVS=12000
 
       INTEGER :: IDATE(N_DIM_T,6)
 
@@ -52,7 +54,9 @@
       INTEGER :: IP_T(N_DIM_T,N_MAX_LEVS),IGEO_T(N_DIM_T,N_MAX_LEVS),&
                  & ITT_T(N_DIM_T,N_MAX_LEVS),ITD_T(N_DIM_T,N_MAX_LEVS),&
                  & IDD_T(N_DIM_T,N_MAX_LEVS),IFF_T(N_DIM_T,N_MAX_LEVS),&
-                 & ISGN_T(N_DIM_T,N_MAX_LEVS)
+                 & ISGN_T(N_DIM_T,N_MAX_LEVS),ILT_T(N_DIM_T,N_MAX_LEVS),&
+                 & ILN_T(N_DIM_T,N_MAX_LEVS)
+      LOGICAL :: LNEWWMOBUFR
 
       INTEGER :: IERROR, ITOTNUM, ILEVOK
       CHARACTER(len=*) :: CBUFR
@@ -66,7 +70,7 @@
 
       INTEGER :: YEAR,MONTH,DAY,HOUR,NNSTATID
       INTEGER :: AYEAR,AMONTH,ADAY,AHOUR,AMIN
-      INTEGER :: ISTART,N_MESS
+      INTEGER :: ISTART,ISTEP,N_MESS
 
       LOGICAL :: LDEBUG
       LOGICAL :: LTEMPL,LTEMPS,LTEMPM,LTEMPD
@@ -99,24 +103,25 @@
 #include "oulan_yombufr.h"
       INTEGER ::  KSUP(JSUP),KSEC0(JSEC0),KSEC1(JSEC1),KSEC2(JSEC2),&
       &           KSEC3(JSEC3),KSEC4(JSEC4)
-      INTEGER,PARAMETER :: KELEM=80000
+      INTEGER,PARAMETER :: KELEM=64000
       CHARACTER(len=24) :: CUNITS(KELEM)
-      INTEGER,PARAMETER :: KVALS=80000
+      INTEGER,PARAMETER :: KVALS=640000
       CHARACTER(len=80) ::  CVALS(KVALS)
 
 !--- BUFR VALUES ARE 8-BITS REAL
       REAL*8 :: VALUES(KVALS)
-      REAL*8,DIMENSION(N_MAX_LEVS):: DD,FF,TT,TD,PS,GP
+      REAL*8,DIMENSION(N_MAX_LEVS):: DD,FF,TT,TD,PS,GP,LT,LN,TM
       INTEGER,DIMENSION(N_MAX_LEVS) :: NSIGN
 !---
       CHARACTER(len=64) :: CNAMES(KELEM)
       INTEGER :: IQCFIS
-      INTEGER,PARAMETER :: JPELEM=20000
+      INTEGER,PARAMETER :: JPELEM=320000
       INTEGER :: NTDLST(JPELEM),NTDLEN,NTDEXP(JPELEM),NTDEXL
       LOGICAL :: LACTSYN,L3DVAR
       INTEGER :: I_BL,I_NR
 
-      LOGICAL :: LSFC,LSTD,LTRP,LMAW,LTEM,LWIN,LMIS
+      LOGICAL :: LSFC,LSTD,LTRP,LMAW,LTEM,LHUM,LWIN,LTOW,LNAT,LMIS
+      INTEGER :: NSFC,NSTD,NTRP,NMAW,NTEM,NHUM,NWIN,NTOW,NNAT,NMIS
 
       LOGICAL :: SKIPTHIS,LEVSURF,SKIPTHISLEV,LEVTOOH,LMAXWOVER
 
@@ -157,7 +162,7 @@
 
 ! INITIALIZE CONSTANTS
 
-     IDIMC = 8*IDIM
+      IDIMC = 8*IDIM
 
       NULOUT=6
 
@@ -337,16 +342,31 @@ END DO
             WRITE(NULOUT,*)' ERROR IN BUS012 IERR=',IERR
             SKIPTHIS = .TRUE.
             NSKIPPED(1) = NSKIPPED(1) + 1
-         ELSE IF( KSEC1(6).EQ.2 .AND. KSEC1(7).EQ.101 ) THEN
+         ELSE IF( .NOT. LNEWWMOBUFR .AND. KSEC1(6).EQ.2 .AND. KSEC1(7).EQ.101 ) THEN
             LTEMP = .TRUE.
             LTEMPL = .TRUE.
-         ELSE IF( KSEC1(6).EQ.2 .AND. KSEC1(7).EQ.102 ) THEN
+         ELSE IF( .NOT. LNEWWMOBUFR .AND. KSEC1(6).EQ.2 .AND. KSEC1(7).EQ.102 ) THEN
             LTEMP = .TRUE.
             LTEMPS = .TRUE.
-         ELSE IF( KSEC1(6).EQ.2 .AND. KSEC1(7).EQ.103 ) THEN
+         ELSE IF( .NOT. LNEWWMOBUFR .AND. KSEC1(6).EQ.2 .AND. KSEC1(7).EQ.103 ) THEN
             LTEMP = .TRUE.
             LTEMPD = .TRUE.
-         ELSE IF( KSEC1(6).EQ.2 .AND. KSEC1(7).EQ.106 ) THEN
+         ELSE IF( .NOT. LNEWWMOBUFR .AND. KSEC1(6).EQ.2 .AND. KSEC1(7).EQ.106 ) THEN
+            LTEMP = .TRUE.
+            LTEMPM = .TRUE.
+         ELSE IF( LNEWWMOBUFR .AND. KSEC1(6).EQ.2 .AND. KSEC1(7).EQ.109 ) THEN
+            LTEMP = .TRUE.
+            LTEMPL = .TRUE.
+         ELSE IF( LNEWWMOBUFR .AND. KSEC1(6).EQ.2 .AND. KSEC1(7).EQ.111 ) THEN
+            LTEMP = .TRUE.
+            LTEMPS = .TRUE.
+         ELSE IF( LNEWWMOBUFR .AND. KSEC1(6).EQ.2 .AND. KSEC1(17).EQ.4) THEN
+            LTEMP = .TRUE.
+            LTEMPL = .TRUE.
+         ELSE IF( LNEWWMOBUFR .AND. KSEC1(6).EQ.2 .AND. KSEC1(17).EQ.5) THEN
+            LTEMP = .TRUE.
+            LTEMPS = .TRUE.
+         ELSE IF( LNEWWMOBUFR .AND. KSEC1(6).EQ.2 .AND. KSEC1(17).EQ.6) THEN
             LTEMP = .TRUE.
             LTEMPM = .TRUE.
          END IF
@@ -431,7 +451,7 @@ END DO
 ! GET TIME
 
      IF (.NOT.SKIPTHIS) THEN
-         DO J=1,21
+         DO J=1,32
 
               IF( VALUES(J).LT.1.E+38 ) THEN
                           IF( NTDEXP(J).EQ.4001) AYEAR=NINT(VALUES(J))
@@ -450,8 +470,13 @@ END DO
 
      HEIGHT=ZVERR
 
-       DO IJ=1,20
-          IF (NTDEXP(IJ).EQ.7001) HEIGHT=VALUES(IJ)
+       DO IJ=1,32
+          IF(LNEWWMOBUFR) THEN
+            IF (NTDEXP(IJ).EQ.7030) HEIGHT=VALUES(IJ)
+          ELSE
+            IF (NTDEXP(IJ).EQ.7001) HEIGHT=VALUES(IJ)
+            IF (NTDEXP(IJ).EQ.7007) HEIGHT=VALUES(IJ)
+          END IF
        END DO
 
        IF ( HEIGHT .GT. ZALTLIMIT  .OR. HEIGHT.EQ.ZVERR) THEN
@@ -478,7 +503,7 @@ END DO
        ZALON=ZVERR
 !--- First, look for Coarse accuracy coordinates
 
-          DO J=1,21
+          DO J=1,32
               IF( VALUES(J).LT.1.E+38 ) THEN
                           IF( NTDEXP(J).EQ.5002) ZALAT=VALUES(J)
                           IF( NTDEXP(J).EQ.6002) ZALON=VALUES(J)
@@ -487,7 +512,7 @@ END DO
 
 !--- Then, look for High accuracy coordinates
 
-          DO J=1,21
+          DO J=1,32
               IF( VALUES(J).LT.1.E+38 ) THEN
                           IF( NTDEXP(J).EQ.5001) ZALAT=VALUES(J)
                           IF( NTDEXP(J).EQ.6001) ZALON=VALUES(J)
@@ -517,7 +542,28 @@ END DO
            LEVTOOH=.FALSE.
            LMAXWOVER=.FALSE.
 
-           DO JLEV=1,N_MAX_LEVS
+!---- GET RADIOSONDE LEVELS DATA
+           IF (LTEMPS .OR. LTEMPM .OR. LTEMPD) ISTART=22 
+           IF (LTEMPL.AND..NOT.LNEWWMOBUFR) ISTART=21 
+           IF (LTEMPL.AND.LNEWWMOBUFR) ISTART=30 
+           IF (LTEMPS.AND.LNEWWMOBUFR) ISTART=30 
+           IF (LTEMPM.AND.LNEWWMOBUFR) ISTART=30 
+           IF (LTEMPD.AND.LNEWWMOBUFR) ISTART=30 
+
+           IF (LTEMPS .OR. LTEMPM .OR. LTEMPD) ISTEP=7
+           IF (LTEMPL) ISTEP=7
+           IF (LNEWWMOBUFR) ISTEP=10
+           NSFC=0
+           NSTD=0
+           NTRP=0
+           NMAW=0
+           NTEM=0
+           NHUM=0
+           NWIN=0
+           NTOW=0
+           NNAT=0
+           NMIS=0
+           DO JLEV=1,VALUES(ISTART-1)
 
                  DD(JLEV)=ZVERR     ! WIND DIRECTION
                  FF(JLEV)=ZVERR     ! WIND SPEED
@@ -525,20 +571,45 @@ END DO
                  TD(JLEV)=ZVERR     ! DEWPOINT TEMP
                  PS(JLEV)=ZVERR     ! PRESSURE
                  GP(JLEV)=ZVERR     ! GEOPOTENTIAL
+                 LT(JLEV)=ZVERR     ! LAT INC
+                 LN(JLEV)=ZVERR     ! LON INC
+                 TM(JLEV)=ZVERR     ! TIME INC
 
                  SKIPTHISLEV=.FALSE.
 
-!---- GET RADIOSONDE LEVELS DATA
 
-                 IF (LTEMPS .OR. LTEMPM .OR. LTEMPD) ISTART=22 
-                 IF (LTEMPL) ISTART=21 
-
-
-                 DO J=ISTART+(JLEV-1)*7,ISTART+JLEV*7-1
+                 IF (LNEWWMOBUFR) THEN
+                   DO J=ISTART+(JLEV-1)*ISTEP,ISTART+JLEV*ISTEP-1
                     IF( NTDEXP(J).EQ. 7004 ) THEN
+                     IF (VALUES(J) .LT. 1.E+38 ) THEN
+                       PS(JLEV)   = VALUES(J)*0.01
+                     ELSE
+                        SKIPTHISLEV=.TRUE.
+                      ENDIF
+                    ENDIF
+                    IF( NTDEXP(J).EQ.10009 ) GP(JLEV)   = VALUES(J)*9.81
+                    IF( NTDEXP(J).EQ.12101 ) TT(JLEV)   = VALUES(J)
+                    IF( NTDEXP(J).EQ.12103 ) TD(JLEV)   = VALUES(J)
+                    IF( NTDEXP(J).EQ.11001 ) DD(JLEV)   = VALUES(J)
+                    IF( NTDEXP(J).EQ.11002 ) FF(JLEV)   = VALUES(J)
+                    IF( NTDEXP(J).EQ. 5015 ) LT(JLEV)   = VALUES(J)
+                    IF( NTDEXP(J).EQ. 6015 ) LN(JLEV)   = VALUES(J)
+                    IF( NTDEXP(J).EQ. 4086 ) TM(JLEV)   = VALUES(J)
+                    IF( NTDEXP(J).EQ. 8042 ) THEN
                       IF (VALUES(J) .LT. 1.E+38 ) THEN
-                        PS(JLEV)   = VALUES(J)*0.01
+                        NSIGN(JLEV)  = NINT(VALUES(J))
                       ELSE
+                        SKIPTHISLEV=.TRUE.
+                      ENDIF
+                    ENDIF
+
+                   END DO
+                 ELSE
+                   DO J=ISTART+(JLEV-1)*ISTEP,ISTART+JLEV*ISTEP-1
+                    IF( NTDEXP(J).EQ. 7004 ) THEN
+                     IF (VALUES(J) .LT. 1.E+38 ) THEN
+                       PS(JLEV)   = VALUES(J)*0.01
+                     ELSE
                         SKIPTHISLEV=.TRUE.
                       ENDIF
                     ENDIF
@@ -554,14 +625,23 @@ END DO
                         SKIPTHISLEV=.TRUE.
                       ENDIF
                     ENDIF
-                 END DO
+
+
+                   END DO
+                 ENDIF
 
 !                    IF(NINT(VALUES(1))*1000+NINT(VALUES(2)) .EQ. 06011) THEN
 !                      WRITE(47,*) JLEV,PS(JLEV),GP(JLEV),TT(JLEV),TD(JLEV),&
 !                                & DD(JLEV),FF(JLEV),NSIGN(JLEV)
 !                    ENDIF
-                 
-                 IF(.NOT.SKIPTHISLEV) CALL SIGN_LEVEL(NSIGN(JLEV),LSFC,LSTD,LTRP,LMAW,LTEM,LWIN,LMIS)
+
+                 IF(.NOT.SKIPTHISLEV) THEN
+                   IF(LNEWWMOBUFR)THEN
+                     CALL SIGN_LEVEL_NEW(NSIGN(JLEV),LSFC,LSTD,LTRP,LMAW,LTEM,LHUM,LWIN,LTOW,LNAT,LMIS)
+                   ELSE
+                     CALL SIGN_LEVEL(NSIGN(JLEV),LSFC,LSTD,LTRP,LMAW,LTEM,LWIN,LMIS)
+                   END IF
+                 END IF
 
                  IF(LBUFRVERBOSE) WRITE(*,*) '--------------------------'
 
@@ -614,9 +694,9 @@ END DO
 
 !---- DEBUG
                   IF (LBUFRVERBOSE) THEN
-                      WRITE(*,*) 'JLEV PRES GEOP TEMP TDEW DWIN FWIN NSIG'
+                      WRITE(*,*) 'JLEV PRES GEOP TEMP TDEW DWIN FWIN NSIG, DLT, DLN, DTM'
                       WRITE(*,*) JLEV, PS(JLEV), GP(JLEV), TT(JLEV), TD(JLEV), DD(JLEV),&
-                    & FF(JLEV), NSIGN(JLEV)
+                    & FF(JLEV), NSIGN(JLEV), LT(JLEV), LN(JLEV), TM(JLEV)
                       WRITE(*,*) 'LEVSURF',LEVSURF, 'ILEVOK', ILEVOK, &
                     & 'SKIPTHISLEV', SKIPTHISLEV,'LEVTOOH',LEVTOOH
                   END IF
@@ -673,12 +753,17 @@ END DO
                   ITD_T(J_TTN,III)=IVERR
                   IDD_T(J_TTN,III)=IVERR
                   IFF_T(J_TTN,III)=IVERR
-
+                  ILT_T(J_TTN,III)=IVERR
+                  ILN_T(J_TTN,III)=IVERR
                   NACTLEV=NLISTLEVELS(III)
 
                   IP_T(J_TTN,III)=NINT(PS(NACTLEV)*100)
 
-                  CALL SIGN_LEVEL(NSIGN(NACTLEV),LSFC,LSTD,LTRP,LMAW,LTEM,LWIN,LMIS)
+                  IF(LNEWWMOBUFR)THEN
+                    CALL SIGN_LEVEL_NEW(NSIGN(NACTLEV),LSFC,LSTD,LTRP,LMAW,LTEM,LHUM,LWIN,LTOW,LNAT,LMIS)
+                  ELSE
+                    CALL SIGN_LEVEL(NSIGN(NACTLEV),LSFC,LSTD,LTRP,LMAW,LTEM,LWIN,LMIS)
+                  END IF
                   ISGN_T(J_TTN,III)=2
 
                   LSTD_AL=.FALSE.
@@ -699,6 +784,16 @@ END DO
                      & IFF_T(J_TTN,III)=INT(FF(NACTLEV)*100)
                   IF(GP(NACTLEV).LT.1.E+38.AND.INT(GP(NACTLEV)).NE.IVERR) &
                      & IGEO_T(J_TTN,III)=INT(GP(NACTLEV)*100)
+                  IF(LNEWWMOBUFR)THEN
+                    IF(LT(NACTLEV).LT.1.E+38.AND.INT(LT(NACTLEV)).NE.IVERR) &
+                       & ILT_T(J_TTN,III)=INT(LT(NACTLEV)*100000)
+                    IF(LN(NACTLEV).LT.1.E+38.AND.INT(LN(NACTLEV)).NE.IVERR) &
+                       & ILN_T(J_TTN,III)=INT(LN(NACTLEV)*100000)
+                    IF(LT(NACTLEV).GE.1.E+38.AND.INT(LT(NACTLEV)).EQ.IVERR) &
+                       & ILT_T(J_TTN,III)=0
+                    IF(LN(NACTLEV).GE.1.E+38.AND.INT(LN(NACTLEV)).EQ.IVERR) &
+                       & ILN_T(J_TTN,III)=0
+                  ENDIF
 
                  END DO
 

@@ -13,7 +13,8 @@
 #include "oulan_yomcsts.h"
 #include "oulan_nadirs.h"
 
-      PARAMETER ( JP_NBX_PAR = 10000  )
+      PARAMETER ( JP_NBX_LEV =  12000  )
+      PARAMETER ( JP_NBX_STA =  1200 )
 
       CHARACTER  CLLAT            *  12 , CLLON                   *   12
       CHARACTER  CDTYPM           *  10
@@ -30,29 +31,29 @@
       DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 !============================================================
-         character(len=*)  input
+      character(len=*)  input
 
-         INTEGER idate(JP_NBX_PAR,6)
-!         INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
-!         REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
-         REAL       ZALTA(JP_NBX_PAR),
-     &              ZLATA(JP_NBX_PAR),
-     &              ZLONA(JP_NBX_PAR)
-	 INTEGER    INBNIVA(JP_NBX_PAR),
-     &              ITYPSTA(JP_NBX_PAR)
-         INTEGER    IPRES(JP_NBX_PAR,100),IGEO(JP_NBX_PAR,100),
-     &              ITEMP(JP_NBX_PAR,100),IDEW(JP_NBX_PAR,100),
-     &              IDIR(JP_NBX_PAR,100),IWSP(JP_NBX_PAR,100),
-     &              ISGN(JP_NBX_PAR,100)
+      INTEGER idate(JP_NBX_STA,6)
+      REAL     ZALTA(JP_NBX_STA),
+     &         ZLATA(JP_NBX_STA),
+     &         ZLONA(JP_NBX_STA)
+      INTEGER  INBNIVA(JP_NBX_STA),
+     &         ITYPSTA(JP_NBX_STA)
+      INTEGER  IPRES(JP_NBX_STA,JP_NBX_LEV),IGEO(JP_NBX_STA,JP_NBX_LEV),
+     &         ITEMP(JP_NBX_STA,JP_NBX_LEV),IDEW(JP_NBX_STA,JP_NBX_LEV),
+     &         IDIR(JP_NBX_STA,JP_NBX_LEV),IWSP(JP_NBX_STA,JP_NBX_LEV),
+     &         ILAT(JP_NBX_STA,JP_NBX_LEV),ILON(JP_NBX_STA,JP_NBX_LEV),
+     &         ISGN(JP_NBX_STA,JP_NBX_LEV)
 
-         CHARACTER*5 CINDIC(JP_NBX_PAR)
+         CHARACTER*5 CINDIC(JP_NBX_STA)
          CHARACTER*10 CLDATE
 
 !============================================================
 
       CHARACTER  CLINDIC*12
-      INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
-      REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
+      INTEGER    IVNM(JP_NBX_STA),IFLG(JP_NBX_STA),INCQ(0:3)
+      REAL       ZPOB(JP_NBX_STA),ZPRL(JP_NBX_STA),ZVAR(JP_NBX_STA)
+      REAL       ZLTI(JP_NBX_STA),ZLNI(JP_NBX_STA)
 
       REAL       ZPSTD(19)
       INTEGER    IPSTD(5)
@@ -175,7 +176,9 @@
       WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRESO
 
       CALL EXT_TEMP_BUFR(ZALTA,ZLATA,ZLONA,CINDIC,INBNIVA,
-     &           IPRES,IGEO,ITEMP,IDEW,IDIR,IWSP,ISGN,idate,
+     &           IPRES,IGEO,ITEMP,IDEW,IDIR,IWSP,ISGN,
+     &           ILAT, ILON,
+     &           IDATE,LNEWWMOBUFR,
      &           ITYPSTA,I_NB_MESS,I_CODE_RETOUR_EXT,
      &           PLATN,PLATS,PLONO,PLONE,CLDATE,input)
 !------------------------------------------------------------
@@ -197,7 +200,6 @@
       IF ( NINIT.EQ.1 ) RETURN
 
 !-----------------------------------------------------------------------
-
 !  Traitements
 !  -----------
 
@@ -222,7 +224,7 @@
         ICQETM  = 1
         ICQALT  = 1
 
-        DO JA=1,JP_NBX_PAR
+        DO JA=1,JP_NBX_STA
           IVNM(JA) = NABSO
           ZPOB(JA) = RABSO
           ZPRL(JA) = RABSO
@@ -351,6 +353,16 @@
           IF( IPRES(JO,JN).EQ.0) CYCLE PAR_BCLE
           
           ZPNIV = FLOAT(IPRES(JO,JN))    !Z_DONNEES(ID+1,JO)
+          IF(ILAT(JO,JN).GE.999999) THEN
+            ZLTIN= 0.0
+          ELSE
+            ZLTIN = FLOAT(ILAT(JO,JN))/100000.0    !Z_DONNEES(ID+1,JO)
+          ENDIF
+          IF(ILAT(JO,JN).GE.999999) THEN
+            ZLNIN= 0.0
+          ELSE
+            ZLNIN = FLOAT(ILON(JO,JN))/100000.0    !Z_DONNEES(ID+1,JO)
+          ENDIF
 !          ICQNV = INT(Z_DONNEES(ID+2,JO))/100.  ! ROGER
 !          INSTD = KBITLU(ICQNV,6,1)
 !          ISURF = KBITLU(ICQNV,7,1)
@@ -381,6 +393,8 @@
             INBP = INBP + 1
             IVNM(INBP) = NVNUMB(3)
             ZPOB(INBP) = ZPNIV
+            ZLTI(INBP) = ZLTIN
+            ZLNI(INBP) = ZLNIN
             ZPRL(INBP) = RABSO
             ZVAR(INBP) = IGEO(JO,JN)/100.     !Z_DONNEES(ID+3,JO)
             ICQPA      = 3
@@ -427,6 +441,8 @@
               ENDIF
             ENDIF
             ZPOB(INBP) = ZPNIV
+            ZLTI(INBP) = ZLTIN
+            ZLNI(INBP) = ZLNIN
             ZVAR(INBP) = ITEMP(JO,JN)/100.     !Z_DONNEES(ID+4,JO)
             ICQPA      = 3
 !            IF ( I_CQ_BDM(ID+4,JO).NE.NABSI )
@@ -475,6 +491,8 @@
               ENDIF
             ENDIF
             ZPOB(INBP) = ZPNIV
+            ZLTI(INBP) = ZLTIN
+            ZLNI(INBP) = ZLNIN
             ZVAR(INBP) = NINT( 100. * ( EW(ZTD) / EW(ZT) ) )
             ZHU        = ZVAR(INBP) / 100.
             ICQPA      = 3
@@ -501,6 +519,8 @@
               IVNM(INBP) = NVNUMB(63)
               ZPRL(INBP) = ZQEEFH
               ZPOB(INBP) = ZPNIV
+              ZLTI(INBP) = ZLTIN
+              ZLNI(INBP) = ZLNIN
               ZVAR(INBP) = ZQ
               IFLG(INBP) = IFLG(INBP-1)
             ENDIF
@@ -536,6 +556,8 @@
               ENDIF
             ENDIF
             ZPOB(INBP) = ZPNIV
+            ZLTI(INBP) = ZLTIN
+            ZLNI(INBP) = ZLNIN
             ZPRL(INBP) = IWSP(JO,JN)/100.     !Z_DONNEES(ID+7,JO)
             ZVAR(INBP) = IDIR(JO,JN)/100.     !Z_DONNEES(ID+6,JO)
             ICQPA      = 3
@@ -552,17 +574,48 @@
         ENDDO PAR_BCLE
 
         INLV = INBP
-        IRLN = NCILET + INLV*NCILBO
-
+        IF ( LNEWWMOBUFR ) THEN
+          IRLN = NCILET + NCILBO
+        ELSE
+          IRLN = NCILET + INLV*NCILBO
+        ENDIF
 !  Copie de l'observation sur le fichier d'obs.
 
         IF ( INBP.GT.0 ) THEN
-          WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC
-          WRITE (NULOBI,*) IDAT,IETM,ZALT,INLV,IRFL,ISTD
-          DO J=1,INBP
-            WRITE (NULOBI,*) IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
+! IRLN   : record length
+! IOTP   : observation type
+! IOCH   : observation sub-type
+! CLLAT  : lat
+! CLLON  : lon
+! CLINDIC: station id
+! IDAT   : date
+! IETM   : time
+! ZALT   : station height
+! INLV   : level number 
+! ISTD   : ????
+!
+! IVNM(J): variable number
+! ZPOB(J): observation pressure
+! ZPRL(J): 
+! ZVAR(J): variable value
+! IFLG(J): flag
+          IF ( LNEWWMOBUFR ) THEN
+            DO J=1,INBP
+              WRITE (CLLAT(2:11),'(F10.5)') ZLAT+ZLTI(J)
+              WRITE (CLLON(2:11),'(F10.5)') ZLON+ZLNI(J)
+              WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC
+              WRITE (NULOBI,*) IDAT,IETM,ZALT,'1',IRFL,ISTD
+              WRITE (NULOBI,*) IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
      &                     IFLG(J)
-          END DO
+            END DO
+          ELSE
+            WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC
+            WRITE (NULOBI,*) IDAT,IETM,ZALT,INLV,IRFL,ISTD
+            DO J=1,INBP
+              WRITE (NULOBI,*) IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
+     &                     IFLG(J)
+            END DO
+          ENDIF
           KNBMECR = KNBMECR + 1
           KNBWAG  = KNBWAG + 1
         ENDIF
