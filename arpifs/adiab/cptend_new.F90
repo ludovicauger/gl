@@ -187,6 +187,7 @@ SUBROUTINE CPTEND_NEW ( KPROMA, KSTART, KPROF, KFLEV,PGNORDL,PGNORDM,&
 !        2011-09-07 J.M. Piriou: PCMT convection scheme.
 !        2013-11, D. Degrauwe: Bugfix (use halflevel cp in case of NDPSFI=1).
 !        2014-02-20 J.M. Piriou: fix 2 bugs in ZFHIMCC computation.
+!        2014-04-30 J.M. Piriou: change sign in ZFHIMCC computation.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -395,7 +396,7 @@ IF(LGPCMT) THEN
   ENDDO
   DO JLEV= 1, KFLEV
     DO JROF = KSTART, KPROF
-      ZFHIMCC(JROF,JLEV)=ZFHIMCC(JROF,JLEV-1)-(PFIMCC(JROF,JLEV)-PFIMCC(JROF,JLEV-1)) &
+      ZFHIMCC(JROF,JLEV)=ZFHIMCC(JROF,JLEV-1)+(PFIMCC(JROF,JLEV)-PFIMCC(JROF,JLEV-1)) &
         & *(RLVZER-RLSZER)
     ENDDO
   ENDDO

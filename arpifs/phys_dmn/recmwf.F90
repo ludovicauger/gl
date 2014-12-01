@@ -93,6 +93,7 @@ SUBROUTINE RECMWF (KST, KEND, KPROMA , KLEV,&
 !     JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation (ECMWF)
 !     2011-02 : A. Voldoire, add PAERINDS for sulfate indirect effect computation
 !     2011-06: M. Jerczynski - some cleaning to meet norms
+!     2014-05-27: J.M. Piriou - force qv used by radiation to be larger to some factor of qsat.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -104,6 +105,7 @@ USE YOMPHY3  , ONLY : RII0
 USE YOERAD   , ONLY : NAER, NSW, RCCNLND  ,RCCNSEA  
 USE YOERDI   , ONLY : RRAE   ,REPCLC    ,REPH2O
 USE YOMARPHY , ONLY : LRDUST 
+USE YOMPARAR , ONLY : XCQVR,GQVPLIM,GQVTOP,LQVTOP
 
 !-----------------------------------------------------------------------
 
@@ -196,7 +198,7 @@ REAL(KIND=JPRB) :: ZFLSDIF
 
 INTEGER(KIND=JPIM) :: IBEG, IEND, JK, JL, JSW
 
-REAL(KIND=JPRB) :: ZCRAE, ZRII0, ZEMIW(KPROMA)
+REAL(KIND=JPRB) :: ZCRAE, ZRII0, ZEMIW(KPROMA),ZFRAC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "radlsw.intfb.h"
@@ -236,6 +238,15 @@ DO JK=1,KLEV
     ZQS (JL,JK)=MAX(2.0_JPRB*REPH2O,PQS(JL,JK))
     ZQ  (JL,JK)=MAX(REPH2O,MIN(PQ(JL,JK),ZQS(JL,JK)*(1.0_JPRB-REPH2O)))
     ZEMIW(JL)=PEMIS(JL)
+    IF(LQVTOP) THEN
+      ! qv in input to radiation is set at least to XCQVR*qsat, in order to have
+      ! greater qv between 100 and 200 hPa, and thus larger radiative heating at
+      ! those levels. At the top of atmosphere, the value GQVTOP is used.
+      ! The transition between GQVTOP and  XCQVR*qsat is done by ZFRAC,
+      ! depending on pressure.
+      ZFRAC=MIN(1._JPRB,PAPRSF(JL,JK)/GQVPLIM)
+      ZQ(JL,JK)=ZFRAC*MAX(XCQVR*PQS(JL,JK),ZQ(JL,JK))+(1._JPRB-ZFRAC)*GQVTOP
+    ENDIF
   ENDDO
 ENDDO
 

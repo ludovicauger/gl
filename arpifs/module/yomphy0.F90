@@ -780,19 +780,17 @@ LOGICAL :: LADVLIM
 !     For PCMT convection scheme:
 !     ------------------------------------------------------------------
 
-! LGMT    : ACTIVATES SEPARATE MICROPHYSICS AND TRANSPORT RESOLVED-SCALE TENDENCIES.
 ! LGDDD   : ACTIVATES DIAGNOSTIC DOWNDRAFTS.
 ! LCVNHD  : ACTIVATES NON-HYDROSTATIC DRAFTS DYNAMICS.
 ! LCVMICC : type of link between cloudiness and cloud condensates.
 ! GMUKEDD : link between kinetic energy of downdraft and alpha tendency.
-! GMUSE   : link between sensible heat and alpha tendency.
-! GMURW   : link between resolved w (vertical velocity) and alpha tendency.
-! GALSIN  : coefficient for alpha sink.
 ! GNHDTAT : control tendency magnitude: multiplicative factor (> 1.) to control this magnitude.
 ! GFRIC   : aerodynamic friction of wu and wd.
 ! GUDDD   : dd fraction is equal to ud fraction multiplied by GUDDD.
 ! GSIGA   : vertical SIGma level where 3D Alpha value is used to initialize 2D alpha.
 ! GNHDSMOW: VERTICAL SMOOTHING FACTOR FOR NHD DD DYNAMICS.
+! GSINHD  : SImple NH effect: Depth (in geopotential units) for buoyancy vertical smoothing.
+! GSINHR  : SImple NH effect: Ratio: multiplicative factor defining magnitude of this effect.
 ! GDEPTH  : minimal ud depth to get a dd.
 ! GALTAU  : inverse time response (TAU) for decaying ALpha.
 ! GKEDDRE : link between Kinetic Energy of DD and REduction of entrainment.
@@ -801,8 +799,6 @@ LOGICAL :: LADVLIM
 ! GNHDSMOS: VERTICAL SMOOTHING FACTOR FOR EVAPORATION.
 ! GNHDSMOT: TIME SMOOTHING FACTOR FOR NHD CONVECTIVE DYNAMICS.
 ! GNHDEV  : Link between precipitation evaporation and downdraft temperature.
-! LGPSMI  : ACTIVATES SMITH-TYPE CONVECTIVE PRECIPITATION.
-! LGVARDET: ACTIVATES TRANSP FLUXES INCL SPECIFIC DET T AND Q.
 ! LGVVEX  : ACTIVATES VERT VELOCITY EXCESS AT ASCENT BASE.
 ! GCVENTRN: MINIMAL VALUE OF ENTRAINMENT (CASE NCVENTR=6 ('V1') OR NCVENTR=7 ('V1DEV')).
 ! GCVENTRX: MAXIMAL VALUE OF ENTRAINMENT (CASE NCVENTR=6 ('V1') OR NCVENTR=7 ('V1DEV')).
@@ -828,34 +824,34 @@ LOGICAL :: LADVLIM
 ! GCLOEA, GCLOEB: link between cloud depth and effective transport.
 ! GFRAE: FRActional Entrainment.
 ! GCVADET: Fraction of zero buoyancy variable in the detrainmemnt.
+! GCVCINC: CIN threshold for triggering condition.
 ! LCVEOD: Activates large entrainment/detrainment rates below ou over the cloud (Entrainment Outside Draft).
 ! GSDMIN, GSDMAX: min and max values of Saturation Deficit, to compute reduction of entrainment.
 ! GALMIN,GALMAX: EXTREMAL VALUES OF THE CONVECTIVE FRACTION ALPHA.
 ! GSDAMIN,GSDAMAX: min and max values of Saturation Deficit, to compute the convective fraction alpha.
 ! GEXPKD: Exponent to compute updraft w friction from the reduction factor due to saturation deficit.
 ! GREMIN,GREMAX: MIN AND MAX VALUE OF THE "REDUCING ENTRAINMENT FACTOR".
-! GSHELL: "shell effect": fraction of microphysics (evaporation of resolved condensates) which occurs in the updraft, vs environment.
+! GSHELL: "shell effect": fraction of microphysics (evaporation of resolved condensates) 
+! which occurs in the updraft, vs environment.
 ! GCHI0: FACTOR TO BE APPLIED TO DETRAINMENT.
 ! NCVENTR : TYPE OF ENTRAINMENT.
 ! NCVCLOS: TYPE OF CONVECTIVE CLOSURE (ALPHA COMPUTATION).
 ! NCVSIG: TYPE OF SIGMA COMPUTATION (ACTIVE FRACTION = SIGMA*ALPHA).
 ! LCVUVM: ESTIMATES THE U AND V UPDRAFT VALUES AS UNIFORM, EQUAL TO THE MEAN OF PU AND PV ALONG THE CONVECTIVE LEVELS.
 ! GFSURF: Fraction of surface vs lowest model level in the computation of diagnostic updraft ascent initial state.
+! GCVFNER: Fraction of NEbulosity Reduction: 0.: no reduction, 1.: total reduction.
+! GCVFNEO: Fraction of NEbulosity: Omega threshold governing the transition from no reduction to GCVFNER reduction.
+! GCVFNEP1, GCVFNEP2: Fraction of NEbulosity: Pressure at which detrained condensates are "close" to the updraft.
+! GRBCC: Reduction of Buoyant Convective Condensation.
 
-LOGICAL :: LGMT
 LOGICAL :: LGDDD
 LOGICAL :: LCVNHD
 LOGICAL :: LCVMICC
 REAL(KIND=JPRB)   :: GMUKEDD
-REAL(KIND=JPRB)   :: GMUSE
-REAL(KIND=JPRB)   :: GMURW
-REAL(KIND=JPRB)   :: GALSIN
 REAL(KIND=JPRB)   :: GNHDTAT
 REAL(KIND=JPRB)   :: GNHDSMOS
 REAL(KIND=JPRB)   :: GNHDSMOT
 REAL(KIND=JPRB)   :: GNHDEV
-LOGICAL :: LGPSMI
-LOGICAL :: LGVARDET
 LOGICAL :: LGVVEX
 LOGICAL :: LCVUVM
 INTEGER (KIND=JPIM) :: NCVENTR
@@ -889,6 +885,7 @@ REAL(KIND=JPRB)   :: GCLOEA
 REAL(KIND=JPRB)   :: GCLOEB
 REAL(KIND=JPRB)   :: GFRAE
 REAL(KIND=JPRB)   :: GCVADET
+REAL(KIND=JPRB)   :: GCVCINC
 REAL(KIND=JPRB)   :: GSDMIN
 REAL(KIND=JPRB)   :: GSDMAX
 REAL(KIND=JPRB)   :: GALMIN
@@ -902,6 +899,23 @@ REAL(KIND=JPRB)   :: GREMIN,GREMAX,GCHI0,GFSURF
 REAL(KIND=JPRB)   :: GSHELL
 REAL(KIND=JPRB)   :: GFRIC,GUDDD,GSIGA,GNHDSMOW,GDEPTH,GALTAU,GKEDDRE,GNHACC
 REAL(KIND=JPRB)   :: GTDCL
+
+REAL(KIND=JPRB)   :: GSINHD,GSINHR
+REAL(KIND=JPRB)   :: GCVFNER,GCVFNEO,GCVFNEP1,GCVFNEP2,GRBCC
+
+! GNHDTAU: time response pour NHD effet in updraft.
+REAL(KIND=JPRB)   :: GNHDTAU
+
+! GRSO, GRTH, GRFCS: tuning factor for resp. SOlar radiation, THermal radiation, Flux de Chaleur Sensible.
+REAL(KIND=JPRB)   :: GRSO,GRTH,GRFCS
+REAL(KIND=JPRB)   :: GCVRE ! Reduce ConVective Entrainment.
+
+! LSBUO: Smooth BUOyancy.
+LOGICAL :: LSBUO
+LOGICAL :: LFLSMO ! transport FLux SMOothing.
+REAL(KIND=JPRB)   :: GREDDRS ! REDuction of Detrainment for Rain and Snow.
+LOGICAL :: LCVTADV ! ConVective Transport by double ADVection.
+
 
 !     ------------------------------------------------------------------
 

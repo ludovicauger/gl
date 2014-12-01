@@ -50,6 +50,7 @@ SUBROUTINE SUPARAR(KULOUT)
 !     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     2013-11, J. Masek: Correct inclusion of ACRANEB/ACRANEB2 when LMSE.
 !     Fev. 2014: Y. Seity, add xcriauti anc xcriautc setup
+!     2014-05-27: J.M. Piriou: default values of XCQVR and GQVPLIM.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -70,7 +71,7 @@ USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          XDETR_DRY,XDETR_LUP,XKCF_MF,XKRC_MF,XTAUSIGMF,XPRES_UV,XFRAC_UP_MAX,&
  &          XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1,LTHETAS,XR,XLAMBDA,&
  &          CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF,&
- &          RCRIAUTI,RT0CRIAUTI,RCRIAUTC,LCRIAUTI
+ &          RCRIAUTI,RT0CRIAUTI,RCRIAUTC,LCRIAUTI,XCQVR,GQVPLIM,LQVTOP,GQVTOP
 
 USE YOMPHY    ,ONLY : LRAY     ,LRAYFM   ,LRAYFM15
 USE YOMCT0    ,ONLY : NUNDEFLD
@@ -205,6 +206,10 @@ CSUBG_RPR_PDF='SIGM'
 ! for turbulence scheme
 XLINI=0._JPRB ! 0.1 in Meso-NH
 
+XCQVR = 0.0_JPRB
+GQVPLIM=10000._JPRB
+GQVTOP=3.75E-6_JPRB
+LQVTOP=.FALSE.
 !      2.read namelist for parametrisations and consistency checks
 
 CALL POSNAM(NULNAM,'NAMPARAR')
@@ -371,6 +376,7 @@ WRITE(UNIT=KULOUT,FMT='(''XA1 = '',F6.3,'' XB = '',F6.3,'' XC = '',F6.3,&
 
 
 WRITE(UNIT=KULOUT,FMT='('' XLINI = '',f6.2)') XLINI
+WRITE(UNIT=KULOUT,FMT=*) 'XCQVR=',XCQVR,' GQVPLIM=',GQVPLIM,' GQVTOP=',GQVTOP,' LQVTOP=',LQVTOP
 
 
 ! -----------------------------------------------------------------------
