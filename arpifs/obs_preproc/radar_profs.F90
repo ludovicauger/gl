@@ -22,7 +22,7 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: kobtype        ! Number of points
 INTEGER(KIND=JPIM), INTENT(IN)  :: kprof          ! Number of points                 
 REAL(KIND=JPRB),    INTENT(OUT) :: plat_2d(kprof) ! Lats of points [deg] 
 REAL(KIND=JPRB),    INTENT(OUT) :: plon_2d(kprof) ! Lons of points [deg]
-INTEGER(KIND=JPIM), INTENT(OUT) :: kerror         ! Error code
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kerror       ! Error code
 
 ! local
 

@@ -865,7 +865,7 @@ ODBsubquery(const int nargs, const double args[])
 #endif
     rc = u.res ? u.alias : 0;
     if (fp_echo) ODB_fprintf(fp_echo, 
-			     "ODBsubquery: u.res = 0x%x, u.alias = %.14g, u.i[0:1] = (%d, %d)\n",
+			     "ODBsubquery: u.res = %p, u.alias = %.14g, u.i[0:1] = (%d, %d)\n",
 			     u.res, u.alias, u.i[0], u.i[1]);
   }
   return rc;
@@ -963,7 +963,7 @@ ODBinquery(const int nargs, const double args[])
       for (j=0; j<num_expr; j++) ODB_fprintf(fp_echo,", %.14g",expr[j]);
       ODB_fprintf(fp_echo,")\n");
       ODB_fprintf(fp_echo, 
-		  "ODBinquery: u.res = 0x%x, u.alias = %.14g, u.i[0:1] = (%d, %d)\n",
+		  "ODBinquery: u.res = %p, u.alias = %.14g, u.i[0:1] = (%d, %d)\n",
 		  u.res, u.alias, u.i[0], u.i[1]);
     }
 
@@ -1028,7 +1028,7 @@ ODBinquery(const int nargs, const double args[])
 	uresult_t e;
 	e.alias = expr[0];
 	ODB_fprintf(fp_echo, 
-		    "ODBinquery: e.parse_tree = 0x%x, e.alias = %.14g, e.i[0:1] = (%d, %d)\n",
+		    "ODBinquery: e.parse_tree = %p, e.alias = %.14g, e.i[0:1] = (%d, %d)\n",
 		    e.parse_tree, e.alias, e.i[0], e.i[1]);
 	if (e.parse_tree && nrows > 0) {
 	  DEF_IT;
@@ -1063,7 +1063,7 @@ ODBinquery(const int nargs, const double args[])
 	    pst->vec = pst->stab->vec; /* alias r->d[jc] */
 	    if (fp_echo && cnt < 5) {
 	      ODB_fprintf(fp_echo,
-			  "[init: jc=%d] \t%s = %.14g (r->d[jc] = 0x%x, pst->vec = 0x%x, pst->value = 0x%x)\n", 
+			  "[init: jc=%d] \t%s = %.14g (r->d[jc] = 0x%x, pst->vec = %p, pst->value = 0x%x)\n", 
 			  jc, pst->tmp, *pst->value, r->d[jc], pst->vec, pst->value);
 	    }
 	  } /* for (jc=0; jc<ncols; jc++) */

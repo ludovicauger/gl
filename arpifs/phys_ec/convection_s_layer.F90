@@ -83,7 +83,7 @@ TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (GEMS_LOCAL_TYPE)         , INTENT(INOUT) :: GEMSL
-TYPE (STATE_TYPE)              , INTENT (OUT)  :: tendency_loc
+TYPE (STATE_TYPE)              , INTENT(INOUT) :: tendency_loc
 
 !-----------------------------------------------------------------------
 

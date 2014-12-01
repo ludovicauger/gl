@@ -58,7 +58,7 @@ INTEGER,            INTENT(IN)  :: KL1       ! number of points
 INTEGER, DIMENSION(KL1), INTENT(IN)  :: KYEAR    ! year
 INTEGER, DIMENSION(KL1), INTENT(IN)  :: KMONTH   ! month
 INTEGER, DIMENSION(KL1), INTENT(IN)  :: KDAY     ! day
-REAL,    DIMENSION(KL1), INTENT(OUT) :: PTIME    ! time
+REAL,    DIMENSION(KL1), INTENT(INOUT) :: PTIME    ! time
 INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
 

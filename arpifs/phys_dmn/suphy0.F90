@@ -97,6 +97,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        I. Bastak-Duran, F. Vana : 26-Jan-2012 Update of Toucans/pTKE setup
 !        JF. Gueremy : 2012-10 Autoconv ratio Conv/Stra, supercooled rain (RRAUTCS,RSPCRR)
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!        L. Bengtsson: 2014-08 Update to CA setup
 ! ------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -170,7 +171,8 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & GCHI0,LADVLIM,NCVCLOS,NCVSIG,LCVUVM,RRAUTCS,RSPCRR,GFSURF,GSHELL, &
  & GFRIC,GUDDD,GSIGA,GNHDSMOW,GDEPTH,GALTAU,GKEDDRE,GNHACC,GTDCL,LCVMICC, &
  & GEVAVF, GCVENTRX ,ADOE,RFRAC_ENTR_N,RFRAC_ENTR_X,THPCMT, &
- & REFLKUO  ,REFLCAPE ,REFLRHC  ,TEQK     ,TEQC     ,TEQH
+ & REFLKUO  ,REFLCAPE ,REFLRHC  ,TEQK     ,TEQC     ,TEQH, &
+ & NWEIGHT  ,NCATAU   ,NCAPEMAX ,NCVGMAX
 
 ! ------------------------------------------------------------------------
 
@@ -473,6 +475,14 @@ LCVUVM=.FALSE.
 ADOE=1.0_JPRB
 RFRAC_ENTR_N=1.E-5_JPRB
 RFRAC_ENTR_X=1.1E-3_JPRB
+
+!--------------------
+! For CA-scheme
+!--------------------
+NWEIGHT=1.0_JPRB
+NCATAU=1000._JPRB
+NCAPEMAX=0._JPRB
+NCVGMAX=1.E-6_JPRB
 
 !     - - - - - - - -
 !     For TKE scheme :

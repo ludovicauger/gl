@@ -1392,7 +1392,8 @@ SUBROUTINE set_varbcix (cdkeys, kix, kng)
 !   R. Dragani  2011/03/29  Accept variable pressure layers
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng), kng
+INTEGER(KIND=JPIM), INTENT(IN) :: kng
+INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng)
 CHARACTER(LEN=*)  , INTENT(IN) :: cdkeys(kng)
 
 INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs, jlev, jinst, iinst

@@ -42,6 +42,7 @@ SUBROUTINE CUCONVCA(KSTEP)
 !        F. Vana  Jan-2011 : optimization - reordered arrays, exchanged loops,
 !                            NPROMA slicing, more OpenMP... 
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type SL_STRUCT
+!        L. Bengtsson (Aug 2014): Spin-up correction if LCA_GLOBAL, correction if GOL=TRUE
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -188,7 +189,7 @@ ENDIF
 !     ------------------------------------------------------
 
 IF (LCA_GLOBAL) THEN
-  IF (KSTEP==1) THEN
+  IF (KSTEP==0) THEN
     ISPINUP=NSPINUP
   ELSE
     ISPINUP=1
@@ -198,9 +199,9 @@ ELSE
   IF (LCA_RANTROP .AND. KSTEP==1) ISPINUP=NSPINUP
 ENDIF
 
-DO IT=1,ISPINUP
+
   IF (LCA_GLOBAL) THEN
-    IF(MOD(KSTEP,NFRCASEED) == 0 .AND. KSTEP > 0 .OR. KSTEP == 1) THEN
+    IF((MOD(KSTEP,NFRCASEED) == 0 .AND. KSTEP > 0) .OR. KSTEP == 0) THEN
       CALL UNIFORM_DISTRIBUTION (ZRAND1DLSG,YD_RANDOM_STREAM_CA)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JK,JROF)
       DO JK=1,NGPTOT,NPROMA
@@ -260,10 +261,6 @@ DO IT=1,ISPINUP
 !*       3.1  Initialise the cellular automaton from convection
 !     ------------------------------------------------------
 
-  IF (CA_PROB=='GOL')THEN
-    NFERTCU=NCELLCU
-  ENDIF
-
   IF (LCA_GLOBAL) THEN
     IF(KSTEP==0) CALL INITIALIZE_CELLS(IINI,ILIVES,NCELLCU,NFERTCU)
   ELSE
@@ -283,6 +280,8 @@ DO IT=1,ISPINUP
 
 !*       3.2  get halo for CA
 !     ------------------------------------------------------
+
+DO IT=1,ISPINUP
 
   ZPB1=0
   ZFERT=0

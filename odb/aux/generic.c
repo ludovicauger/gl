@@ -892,7 +892,7 @@ HSL(const DB_t *ph, info_t *info, table_t *t, int poolno, Bool *immed_return, co
     default:
       fprintf(stderr,
 	      "***Error: Fatal programming error : Invalid linkcase #%d."
-	      " Must be one between 1 and %d, inclusive\n",t->linkcase,1,NLINKCASES);
+	      " Must be one between %d and %d, inclusive\n",t->linkcase,1,NLINKCASES);
       RAISE(SIGABRT);
       break;
     } /* switch (t->linkcase) */
@@ -1536,7 +1536,7 @@ ODBc_sql_exec(int handle, void *Info, int poolno, int *Begin_row, int *End_row)
 	}
 
 	ODB_fprintf(fp_echo, 
-		    "ODBc_sql_exec() : Poolno#%d : info->__maxcount__ = 0x%x, "
+		    "ODBc_sql_exec() : Poolno#%d : info->__maxcount__ = %p, "
 		    "*info->__maxcount__ = %.14g, end_row = %d, *End_row = %.14g\n",
 		    poolno, info->__maxcount__, 
 		    info->__maxcount__ ? *info->__maxcount__ : mdi,

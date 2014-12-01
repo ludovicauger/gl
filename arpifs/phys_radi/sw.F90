@@ -127,8 +127,8 @@ REAL(KIND=JPRB) :: ZAKI(KLON,2,NSW)&
  & ,  ZRMU(KLON)         , ZSEC(KLON)         &
  & ,  ZSUDU1(KLON)       , ZSUDU2(KLON)       &
  & ,  ZSUDU1T(KLON)      , ZSUDU2T(KLON)      &
- & ,  ZUD(KLON,5,KLEV+1) ,ZDIFF(KLON,KLEV)   ,ZDIRF(KLON,KLEV)    &
- & ,  ZDIFF2(KLON,KLEV)  , ZDIRF2(KLON,KLEV)
+ & ,  ZUD(KLON,5,KLEV+1) , ZDIFFS(KLON)       , ZDIRFS(KLON) &
+ & ,  ZDIFFS2(KLON)      , ZDIRFS2(KLON)
 
 INTEGER(KIND=JPIM) ::  JK, JL, JNU, INUVS, INUIR
 
@@ -181,13 +181,13 @@ DO JNU = INUVS , INUIR-1
            &( KIDIA , KFDIA, KLON , KLEV , KAER  , JNU , &
            &  PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR , &
            &  ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD , &
-           &  ZFDUVS,ZFUUVS, ZCDUVS,ZCUUVS, ZSUDU1, ZDIFF,ZDIRF , &
+           &  ZFDUVS,ZFUUVS, ZCDUVS,ZCUUVS, ZSUDU1, ZDIFFS,ZDIRFS , &
            &  LDDUST,PPIZA_DST(:,:,JNU) , &       ! SSA for this wavelength
            &  PCGA_DST(:,:,JNU) , &            ! GCA for this wavelengt
            &  PTAUREL_DST(:,:,JNU) )           ! TAUREL for this wavelength
   DO JL=KIDIA,KFDIA
-  PDIFFS(JL,JNU)=ZDIFF(JL,1)*ZFACT(JL)
-  PDIRFS(JL,JNU)=ZDIRF(JL,1)*ZFACT(JL)
+  PDIFFS(JL,JNU)=ZDIFFS(JL)*ZFACT(JL)
+  PDIRFS(JL,JNU)=ZDIRFS(JL)*ZFACT(JL)
   ENDDO
   DO JK = 1 , KLEV+1
     DO JL = KIDIA,KFDIA
@@ -234,15 +234,15 @@ DO JNU = INUIR , NSW
         &   PAER, ZAKI, PALBD, PALBP, PCG, ZCLD, ZCLEAR, &
         &   ZDSIG ,POMEGA, POZ, ZRMU, ZSEC, PTAU, ZUD, &
         &   PWV, PQS, &
-        &   ZFDNIR,ZFUNIR,ZCDNIR,ZCUNIR,ZSUDU2,ZDIFF2,ZDIRF2, &
+        &   ZFDNIR,ZFUNIR,ZCDNIR,ZCUNIR,ZSUDU2,ZDIFFS2,ZDIRFS2, &
         &   LDDUST, PPIZA_DST(:,:,JNU),  &
         &   PCGA_DST(:,:,JNU),    &
         &   PTAUREL_DST(:,:,JNU) &
         & )
 
   DO JL=KIDIA,KFDIA
-    PDIFFS(JL,JNU)=ZDIFF2(JL,1)*ZFACT(JL)
-    PDIRFS(JL,JNU)=ZDIRF2(JL,1)*ZFACT(JL)
+    PDIFFS(JL,JNU)=ZDIFFS2(JL)*ZFACT(JL)
+    PDIRFS(JL,JNU)=ZDIRFS2(JL)*ZFACT(JL)
   ENDDO
   DO JK = 1 , KLEV+1
     DO JL = KIDIA,KFDIA

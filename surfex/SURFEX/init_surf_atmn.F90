@@ -769,5 +769,3 @@ END SUBROUTINE UNPACK_SURF_INIT_ARG
 !==============================================================================
 !
 END SUBROUTINE INIT_SURF_ATM_n
-
-

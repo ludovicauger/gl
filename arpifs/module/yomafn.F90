@@ -471,6 +471,7 @@ TYPE(FPDSPHY) :: GFP_CSOP  !Surface parallel solar flux
 TYPE(FPDSPHY) :: GFP_CTOP  !Top parallel solar flux
 TYPE(FPDSPHY) :: GFP_CSOD  !Surface down solar flux
 TYPE(FPDSPHY) :: GFP_CTHD  !Surface down thermic flux
+TYPE(FPDSPHY) :: GFP_CDNI  !Surface direct normal irradiance
 TYPE(FPDSPHY) :: GFP_CFON  !Melt snow
 TYPE(FPDSPHY) :: GFP_CCHS  !Heat flux in soil
 TYPE(FPDSPHY) :: GFP_CEAS  !Water flux in soil

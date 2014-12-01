@@ -951,11 +951,11 @@ SUBROUTINE varbc_accum_stats ( pred, kix, knpred, klen, kbdlen )
 !      klen   = actual number of obs (profiles)
 !      kbdlen = max number of body entries
 
-REAL(KIND=JPRB)   ,INTENT(IN) :: pred(0:knpred,klen) 
-INTEGER(KIND=JPIM),INTENT(IN) :: kix(klen,kbdlen)
 INTEGER(KIND=JPIM),INTENT(IN) :: knpred 
 INTEGER(KIND=JPIM),INTENT(IN) :: klen 
 INTEGER(KIND=JPIM),INTENT(IN) :: kbdlen 
+REAL(KIND=JPRB)   ,INTENT(IN) :: pred(0:knpred,klen) 
+INTEGER(KIND=JPIM),INTENT(IN) :: kix(klen,kbdlen)
 
 INTEGER(KIND=JPIM) :: i, ipf, j, ix, ibd
 LOGICAL            :: LL_mask_kix(klen)

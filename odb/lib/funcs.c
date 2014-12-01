@@ -37,7 +37,7 @@ print1func(void *fp, const funcs_t *pf)
     const char *s = pf->name;
     int j, nargs = pf->numargs;
 #if 0
-    FprintF(fp,"@0x%x>> %s ; nargs=%d\n", pf, s, nargs);
+    FprintF(fp,"@%p>> %s ; nargs=%d\n", pf, s, nargs);
 #else
     len += FprintF(fp,"   %s",s);
     if (nargs > 0) {
@@ -141,7 +141,7 @@ callfunc(void *pnode, int *retcode)
     int numargs = p->numargs;
     const funcs_t *pf = p->funcptr ? p->funcptr : getfunc(s, numargs);
 #if defined(CHASE_A_BUG)
-    ODB_fprintf(fp_echo, "callfunc: '%s' %d pf=0x%x\n",s,numargs,pf);
+    ODB_fprintf(fp_echo, "callfunc: '%s' %d pf=%p\n",s,numargs,pf);
 #endif
     if (pf) {
       Bool funcresult_to_degrees = (pf->deg2rad > 0 && ((pf->deg2rad & 0x2) == 0x2)) ? true : false;

@@ -13,18 +13,16 @@ SUBROUTINE READ_OBSOUL_GPSSOL(fic_obsoul_gpssol,nmax, &
                                                     obsvalue
 
   ! local variables
-  integer(KIND=JPIM) :: iostatus,ls, &
-                        istuff3(3),n_totalrecords,dat1,tim1, &
-                        ZNCIRLN,ZNCIOTP,ZNNCIOCH,ZNCINLV,ZNCIRFL,ZNCISTD, &
-                        ZOBSTYPE
-  character(len=150) :: string150
+  integer(KIND=JPIM) :: iostatus, &
+                      & stu1,stu2,stu3,stu4,stu5,stu6,stu7,stu8,dat1,tim1
   character(len=8)   :: statid1
-  real(KIND=JPRB)    :: obserr0,lat1,lon1,alt1,dt1,obsvalue1
+  real(KIND=JPRB)    :: obserr1,lat1,lon1,alt1,dt1,obsvalue1
 
   print *,'read_obsoul_gpssol: Opening file ',trim(fic_obsoul_gpssol)
   n=0
   OPEN(unit=55,file=trim(fic_obsoul_gpssol),status='OLD',action='READ', &
        iostat=iostatus)
+
   IF (iostatus == 0) THEN
     READ(unit=55,fmt=*,iostat=iostatus) dat0,tim0
     IF (iostatus == 0) THEN
@@ -32,29 +30,20 @@ SUBROUTINE READ_OBSOUL_GPSSOL(fic_obsoul_gpssol,nmax, &
     ELSE
       GOTO 100
     ENDIF
+
     readloop: DO WHILE (iostatus == 0)
-      string150(:)=' '
-      READ(unit=55,fmt="(A150)",iostat=iostatus, ERR=905) string150
+
+      READ(unit=55,fmt=*,iostat=iostatus,ERR=905)stu1,stu2,stu3,lat1,lon1,statid1
+      print *,'read_obsoul_gpssol1:',statid1,iostatus
       IF (iostatus /= 0) EXIT
-      n_totalrecords=n_totalrecords+1
-      ls=len_trim(string150)
-      !print *,'string150 ','BEG'//string150(1:ls)//'END'
-      READ (string150,fmt=*,ERR=905) istuff3
-      IF (istuff3(1) /= 17 .or. &
-        & istuff3(2) /= 1 .or. &
-        & MOD(istuff3(3),1000000) /= 3110) cycle readloop
-      READ (string150,fmt=*,ERR=905) &
-        ZNCIRLN,ZNCIOTP,ZNNCIOCH, &
-        lat1,lon1,statid1,       &
-        dat1,tim1,alt1, &
-        ZNCINLV,ZNCIRFL,ZNCISTD, &
-        ZOBSTYPE, dt1, obserr0, obsvalue1
-      IF (ZNCINLV /= 1 .or. ZNCIRFL /= 11111 .or. &
-        & ZNCISTD /= 0 .or. ZOBSTYPE /= 128) cycle readloop
-      IF (n >= nmax) THEN
-         print *,'read_obsoul_gpssol: WARNING: nmax should be increased:',nmax
-         cycle readloop
-      ENDIF
+
+      READ(unit=55,fmt=*,iostat=iostatus,ERR=905)dat1,tim1,alt1,stu4,stu5,stu6
+      IF (iostatus /= 0) EXIT
+
+      READ(unit=55,fmt=*,iostat=iostatus,ERR=905)stu7,dt1,obserr1,obsvalue1,stu8
+      print *,'read_obsoul_gpssol2:',iostatus
+      IF (iostatus /= 0) EXIT
+
       n=n+1
       statid(n)=statid1
       lat(n)=lat1
@@ -64,8 +53,10 @@ SUBROUTINE READ_OBSOUL_GPSSOL(fic_obsoul_gpssol,nmax, &
       alt(n)=alt1
       dt(n)=dt1
       obsvalue(n)=obsvalue1
-      !print *,'statid/date/hhmmss/lat/lon/alt/dt/obsvalue'
-      !print *,statid(n),date(n),hhmmss(n),lat(n),lon(n),alt(n),dt(n),obsvalue(n)
+
+       print *,'statid/date/hhmmss/lat/lon/alt/dt/obsvalue,iostat '
+       print*,statid(n),date(n),hhmmss(n),lat(n),lon(n),alt(n),obsvalue(n),iostatus
+
  905  cycle readloop
     ENDDO readloop
 

@@ -73,7 +73,7 @@ print1sym(void *fp, const symtab_t *p, int it)
     const thsafe_parse_t *thsp = GetTHSP();
     const char *s = p->name;
     double value = p->value;
-    FprintF(fp,"(it#%d)@0x%x>> %s = %.12g (active ? %s) : left=0x%x, right=0x%x\n",
+    FprintF(fp,"(it#%d)@%p>> %s = %.12g (active ? %s) : left=%p, right=%p\n",
 	    it,p,
 	    s,value,p->active ? "yes" : "no",
 	    p->left, p->right);
