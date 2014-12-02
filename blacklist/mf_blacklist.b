@@ -31,9 +31,9 @@
 !    12/02/2013  C.Payan : Arome team requirement, arometop_thld const introduction
 !    21/11/2013  LF.Meunier, P Chambon : Add SAPHIR
 !    27/11/2013  LF.Meunier : AMSU-A/B, SSMIS and ATMS window channel check moved away
-!    07/05/204   C.Payan : Himawari-8/9 added (satob)
-!    11/09/2014  P.Chambon : enable SAPHIR assimilation
-!
+!    07/05/2014  C.Payan : Himawari-8/9 added (satob)
+!    09/09/2014  C.Payan : MET-11 (MSG4) and dual-Metop added (satob)
+!    11/09/2014  P.Chambon : enable SAPHIR assimilation!
 
 ! FAILCODE :
 const monthly = 1;
@@ -840,8 +840,9 @@ endif;
 if (OBSTYP = satob) then
     if VARIAB notin (u,v) then fail(CONSTANT); endif;
 
-!  004 - METOP 2(A), 003 - METOP 1(B)
-!  052 - MET 5,      053 - MET 6,      054 - MET 7,     055 - MET 8,    056 - MET 9,    057 - MET 10
+!  004 - METOP 2(A), 003 - METOP 1(B), 852 - dualMETOP
+!  052 - MET 5,      053 - MET 6,      054 - MET 7
+!  055 - MET 8,      056 - MET 9,      057 - MET 10,    070 - MET 11
 !  171 - MTSAT 1R    172 - MTSAT 2,    173 - Himawari 8 174 - Himawari 9
 !  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12,  257 - GOES 13
 !  258 - GOES 14,    259 - GOES 15
@@ -854,17 +855,24 @@ if (OBSTYP = satob) then
 !     RETR_TYP (comp_method@satob) are fixed by satellites in satobfreq_bynam called in bator prg
 
 !  Blacklist by satellites
-    if (STATID) notin ("     004","     003","     053","     054","     055","     056","     057","     171","     172","     173","     174","     206","     207","     208","     209","     223","     224","     255","     256","     257","     258","     259","     783","     784") then                fail(CONSTANT); 
-    endif;
+    if (STATID) notin ("     004","     003","     852"
+                      ,"     053","     054","     055","     056","     057","     070"
+                      ,"     171","     172","     173","     174"
+                      ,"     206","     207","     208","     209","     223","     224"
+                      ,"     255","     256","     257","     258","     259"
+                      ,"     783","     784")
+    then                fail(CONSTANT); endif;
 
 !  Blacklist channels by satellites
     if (STATID = "     004") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (STATID = "     003") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     852") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (STATID = "     053") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     054") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     055") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
     if (STATID = "     056") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
     if (STATID = "     057") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
+    if (STATID = "     070") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
     if (STATID = "     171") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     172") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     173") and RETR_TYP notin (wvcl1,wvcl2,wvcl3,ir1,vis1,vis3) then fail(CONSTANT); endif;
@@ -889,6 +897,7 @@ if (OBSTYP = satob) then
     if (STATID) in ("     055") and (abs(LAT)>50. or LON<-46.6 or LON>53.4) then fail(CONSTANT); endif;
     if (STATID) in ("     056") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
     if (STATID) in ("     057") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
+    if (STATID) in ("     070") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
     if (STATID) in ("     171") and (abs(LAT)>50. or (LON>-170. and LON<90.)) then fail(CONSTANT); endif;
     if (STATID) in ("     172") and (abs(LAT)>50. or (LON>-165. and LON<95.)) then fail(CONSTANT); endif;
     if (STATID) in ("     173") and (abs(LAT)>50. or (LON>-170. and LON<90.)) then fail(CONSTANT); endif;
@@ -900,14 +909,17 @@ if (OBSTYP = satob) then
     if (STATID) in ("     259") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
 
 ! Others
-    if STATID  in ("     004","     003","     206","     207","     208","     209","     223","     224","     783", "     784") then  !  polar winds
+    if STATID  in ("     004","     003"
+                  ,"     206","     207","     208","     209","     223","     224"
+                  ,"     783","     784")
+    then  !  polar winds
         if (RLSMASK > 0.1) then
             if (PRESS > 700.) then fail(CONSTANT); endif;
         else
             if (RETR_TYP = wvmw) and (PRESS > 700.) then fail(CONSTANT); endif;
             if (RETR_TYP = ir) and (PRESS > 850.) then fail(CONSTANT); endif;
         endif;
-    else                                         !  geostationnary winds
+    else  !  geostationnary winds
         if (CODTYP = 90) then                      !  winds in BUFR: QI-blacklist
             if (QI_FC<85 or QI_FC>100) then fail(MONTHLY); endif;
             if RETR_TYP IN (vis,vis1,vis2,vis3) and (PRESS <= 700.) then fail(MONTHLY); endif;

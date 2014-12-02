@@ -19,7 +19,7 @@ SUBROUTINE SUAMV
 !     METHOD
 !     ------
 !     The SATOBRGP_TABLE is set up based on an ODB request, providing
-!     sets of compuational method, type, and satellite.
+!     sets of computational method, type, and satellite.
 
 !     An AMV/SATOB info file is read (if provided) which allows
 !     the control of the AMV/SATOB height reassignment, the
@@ -73,6 +73,8 @@ SUBROUTINE SUAMV
 !        N.Bormann     1-Nov-2010  Activate slow speed check for MODIS AMVs
 !        A.Geer        29-Nov-2010 Event and status summary in JO diag table
 !        K.Salonen     1-Apr-2011 Call to amv_read_oberror
+!        C Payan         Sep 2014 *GEOSATN variables renamed *AMV_VC, base 40_op2.03
+!   definitions revision cleaner and more logical?
 !---------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -84,7 +86,7 @@ USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMANA   , ONLY : NANDAT
 USE YOMANCS  , ONLY : NMDI
 USE YOMVAR   , ONLY : LAMV_REASSIGN_PASSIVE
-USE YOMSATS  , ONLY : SATOBGRP_TABLE, NSATOBGRP, MXGEOSATN, CHGEOSATN, CHMETHOD,&
+USE YOMSATS  , ONLY : SATOBGRP_TABLE, NSATOBGRP, MXAMV_VC, CHAMV_VC, CHMETHOD,&
  & MXMETHOD  
 USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NJOTISZ, NPRTBINS
 USE YOMCOCTP , ONLY : NSATOB, CCMOOTP
@@ -109,7 +111,8 @@ LOGICAL               :: llfileok
 INTEGER(KIND=JPIM)    :: IDCHANNEL_PER_METHOD
 CHARACTER(LEN=8)      :: CLIDCHANNEL_PER_METHOD
 
-INTEGER(KIND=JPIM) :: IRET_SATOB,IMETHOD,INFO(1),ILEN,ICDTYP,ICDTYP_LAST,J,IGEOSATN
+INTEGER(KIND=JPIM) :: IRET_SATOB,IMETHOD,INFO(1),ILEN,ICDTYP,ICDTYP_LAST,J
+INTEGER(KIND=JPIM) :: IAMV_VC,ISATPOLORGEO
 REAL(KIND=JPRB)    :: ZINFO(1)
 
 ! Namelist variables
@@ -233,10 +236,23 @@ do J=1,NSATOBGRP
   WRITE(JOT(NSATOB)%jost(J)%sname(10:14),'(I5)') &
          &    SATOBGRP_TABLE(J)%bufrid
 
-  IGEOSATN=MOD(SATOBGRP_TABLE(J)%bufrid/100,10)
-  IF(IGEOSATN >=0 .AND. IGEOSATN <= MXGEOSATN) THEN
-    JOT(NSATOB)%jost(J)%sname(1:9)=CHGEOSATN(IGEOSATN)(1:9)
+! Coding hereafter is based on COMMON CODE TABLES TO BINARY AND ALPHANUMERIC CODES
+! http://www.wmo.int/pages/prog/www/WMOCodes/WMO306_vI2/LatestVERSION/WMO306_vI2_CommonTable_en.pdf
+! probably not enough flexible for identifying satellites properly, actually identification rule 
+! is based here on WMO satid allocation by countries (IAMV_VC), which is partially generic.
+  IF(MXAMV_VC>=10_jpim) THEN !10-threshold comes from case 852
+    SELECT CASE (SATOBGRP_TABLE(J)%bufrid)
+    CASE (0:849,870:998) 
+      IAMV_VC=MOD(SATOBGRP_TABLE(J)%bufrid/100,10) !hundred digits=>country (more or less)
+      ISATPOLORGEO=MOD(SATOBGRP_TABLE(J)%bufrid/10,2) !decils even/odd=>pol/geo
+      JOT(NSATOB)%jost(J)%sname(1:9)=CHAMV_VC(IAMV_VC,ISATPOLORGEO)(1:9)
+    CASE (852) !dual-MTOP
+      JOT(NSATOB)%jost(J)%sname(1:9)=CHAMV_VC(10,0)(1:9)
+    CASE DEFAULT
+      JOT(NSATOB)%jost(J)%sname(1:9)=JOT(NSATOB)%jost(J)%sname(10:14)//' TBD'
+    ENDSELECT
   ENDIF
+    
   JOT(NSATOB)%jost(J)%sname(16:22) = 'METHOD='
 
 
