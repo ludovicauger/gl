@@ -4,7 +4,7 @@
                       PTSTEP,PIMPL,PEXPL,                              &
                       HTURBLEN,HTURBDIM,                               &
                       HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,            &
-                      PTP,PRTKES,PRTHLS,PCOEF_DISS                     )
+                      PTP,PRTKES,PRTHLS,PCOEF_DISS,PTDIFF,PTDISS        )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################################################
@@ -109,6 +109,7 @@
 !!                                              change of YCOMMENT
 !!                     2012-02 Y. Seity,  add possibility to run with reversed 
 !!                                    vertical levels
+!!                     2014-11 Y. Seity,  add output terms for TKE DDHs budgets
 !! --------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -174,6 +175,8 @@ REAL, DIMENSION(:,:,:),  INTENT(INOUT)::  PRTKES       ! RHOD * Jacobian *
                                                        ! TKE at t+deltat
 REAL, DIMENSION(:,:,:),  INTENT(INOUT)::  PRTHLS       ! Source of Theta_l
 REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PCOEF_DISS   ! 1/(Cph*Exner)
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PTDIFF     ! Diffusion TKE term
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PTDISS     ! Dissipation TKE term
 !
 !
 !
@@ -282,6 +285,7 @@ IF (LDIAG_IN_RUN) THEN
 !!!!!AROME!!  CALL CLEANLIST_ll(TZFIELDDISS_ll)
 ENDIF
 !
+PTDISS(:,:,:) = - ZFLX(:,:,:)*(PEXPL*PTKEM(:,:,:) + PIMPL*ZRES(:,:,:))
 ! TKE must be greater than its minimum value
 !
 GTKENEG =  ZRES <= XTKEMIN 
@@ -304,6 +308,7 @@ IF ( LLES_CALL .OR.                         &
 ! Compute the whole turbulent TRansport of TKE:
 !
   ZTR(:,:,:)= ZTR - DZF(KKA,KKU,KKL, MZM(KKA,KKU,KKL,PRHODJ) * ZFLX / PDZZ ) /PRHODJ
+PTDIFF(:,:,:) = ZTR(:,:,:) 
 !
 ! Storage in the LES configuration
 !

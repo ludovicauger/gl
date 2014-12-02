@@ -23,6 +23,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original       01/2004
+!!      C.Wastl        09/2014
 !
 !*       0.   DECLARATIONS
 !             ------------
@@ -39,7 +40,7 @@ TYPE SURF_ATM_SSO_t
 !
 ! Type of roughness
 !
- CHARACTER(LEN=4) :: CROUGH     ! type of orographic roughness
+CHARACTER(LEN=4) :: CROUGH     ! type of orographic roughness
 !                              ! 'NONE'
                                ! 'Z01D'
                                ! 'Z04D'
@@ -77,6 +78,19 @@ TYPE SURF_ATM_SSO_t
   REAL, DIMENSION(:), POINTER   :: XSIL_ZS        ! silhouette orography                    (m)
   REAL, DIMENSION(:), POINTER   :: XMAX_ZS        ! maximum subgrid orography               (m)
   REAL, DIMENSION(:), POINTER   :: XMIN_ZS        ! minimum subgrid orography               (m)
+! orographic shadowing
+  REAL, DIMENSION(:), POINTER   :: XAVG_SLO       ! averaged slope (m)
+  REAL, DIMENSION(:,:), POINTER :: RSLOPE         ! averaged slope in each aspect section (direction) (deg)
+  REAL, DIMENSION(:,:), POINTER :: FRASP          ! number of subrid scale pixels in each aspect section
+  REAL, DIMENSION(:), POINTER   :: XAVG_SVF       ! averaged svf (%)
+  REAL, DIMENSION(:,:), POINTER :: XSHA           ! A factor for local horizont angle
+  REAL, DIMENSION(:,:), POINTER :: XSHB           ! B factor for local horizont angle
+  LOGICAL                       :: LSHAD          ! switch for orographic shadowing
+  INTEGER                       :: NFRAC_SHA      ! number of aspect sections
+  LOGICAL                       :: LDSV           ! switch for orographic shadowing, sky view factor
+  LOGICAL                       :: LDSH           ! switch for orographic shadowing, shadow factor
+  LOGICAL                       :: LDSL           ! switch for orographic shadowing, slope factor
+!
 ! Zo threshold
   REAL   :: XFRACZ0                                ! Z0=Min(Z0, Href/XFRACZ0)
   REAL   :: XCOEFBE                                ! Beljaars coefficient         
@@ -89,7 +103,7 @@ END TYPE SURF_ATM_SSO_t
 
 TYPE(SURF_ATM_SSO_t), ALLOCATABLE, TARGET, SAVE :: SURF_ATM_SSO_MODEL(:)
 
- CHARACTER(LEN=4),   POINTER :: CROUGH=>NULL()
+CHARACTER(LEN=4),   POINTER :: CROUGH=>NULL()
 !$OMP THREADPRIVATE(CROUGH)
 REAL, DIMENSION(:), POINTER :: XAOSIP=>NULL(),XAOSIM=>NULL(),XAOSJP=>NULL(),XAOSJM=>NULL()
 !$OMP THREADPRIVATE(XAOSIP,XAOSIM,XAOSJP,XAOSJM)
@@ -117,6 +131,30 @@ REAL, DIMENSION(:), POINTER   :: XMAX_ZS=>NULL()
 !$OMP THREADPRIVATE(XMAX_ZS)
 REAL, DIMENSION(:), POINTER   :: XMIN_ZS=>NULL()
 !$OMP THREADPRIVATE(XMIN_ZS)
+!!orographic shadowing
+REAL, DIMENSION(:), POINTER   :: XAVG_SLO=>NULL()
+!$OMP THREADPRIVATE(XAVG_SLO)
+REAL, DIMENSION(:,:), POINTER :: RSLOPE=>NULL()
+!$OMP THREADPRIVATE(RSLOPE)
+REAL, DIMENSION(:,:), POINTER :: FRASP=>NULL()
+!$OMP THREADPRIVATE(FRASP)
+LOGICAL,            POINTER   :: LSHAD=>NULL()
+!$OMP THREADPRIVATE(LSHAD)
+INTEGER,            POINTER   :: NFRAC_SHA=>NULL()
+!$OMP THREADPRIVATE(NFRAC_SHA)
+REAL, DIMENSION(:), POINTER   :: XAVG_SVF=>NULL()
+!$OMP THREADPRIVATE(XAVG_SVF)
+REAL, DIMENSION(:,:), POINTER :: XSHA=>NULL()
+!$OMP THREADPRIVATE(XSHA)
+REAL, DIMENSION(:,:), POINTER :: XSHB=>NULL()
+!$OMP THREADPRIVATE(XSHB)
+LOGICAL,              POINTER :: LDSV=>NULL()
+!$OMP THREADPRIVATE(LDSV)
+LOGICAL,              POINTER :: LDSH=>NULL()
+!$OMP THREADPRIVATE(LDSH)
+LOGICAL,              POINTER :: LDSL=>NULL()
+!$OMP THREADPRIVATE(LDSL)
+!!
 REAL, POINTER   :: XFRACZ0=>NULL()
 !$OMP THREADPRIVATE(XFRACZ0)
 REAL, POINTER   :: XCOEFBE=>NULL()
@@ -153,6 +191,13 @@ SURF_ATM_SSO_MODEL(KFROM)%XAVG_ZS=>XAVG_ZS
 SURF_ATM_SSO_MODEL(KFROM)%XSIL_ZS=>XSIL_ZS
 SURF_ATM_SSO_MODEL(KFROM)%XMAX_ZS=>XMAX_ZS
 SURF_ATM_SSO_MODEL(KFROM)%XMIN_ZS=>XMIN_ZS
+! orographic shadowing
+SURF_ATM_SSO_MODEL(KFROM)%XAVG_SLO=>XAVG_SLO
+SURF_ATM_SSO_MODEL(KFROM)%RSLOPE=>RSLOPE
+SURF_ATM_SSO_MODEL(KFROM)%FRASP=>FRASP
+SURF_ATM_SSO_MODEL(KFROM)%XAVG_SVF=>XAVG_SVF
+SURF_ATM_SSO_MODEL(KFROM)%XSHA=>XSHA
+SURF_ATM_SSO_MODEL(KFROM)%XSHB=>XSHB
 ENDIF
 !
 ! Current model is set to model KTO
@@ -182,6 +227,18 @@ XAVG_ZS=>SURF_ATM_SSO_MODEL(KTO)%XAVG_ZS
 XSIL_ZS=>SURF_ATM_SSO_MODEL(KTO)%XSIL_ZS
 XMAX_ZS=>SURF_ATM_SSO_MODEL(KTO)%XMAX_ZS
 XMIN_ZS=>SURF_ATM_SSO_MODEL(KTO)%XMIN_ZS
+! orographic shadowing
+XAVG_SLO=>SURF_ATM_SSO_MODEL(KTO)%XAVG_SLO
+RSLOPE=>SURF_ATM_SSO_MODEL(KTO)%RSLOPE
+FRASP=>SURF_ATM_SSO_MODEL(KTO)%FRASP
+XAVG_SVF=>SURF_ATM_SSO_MODEL(KTO)%XAVG_SVF
+LSHAD=>SURF_ATM_SSO_MODEL(KTO)%LSHAD
+NFRAC_SHA=>SURF_ATM_SSO_MODEL(KTO)%NFRAC_SHA
+XSHA=>SURF_ATM_SSO_MODEL(KTO)%XSHA
+XSHB=>SURF_ATM_SSO_MODEL(KTO)%XSHB
+LDSV=>SURF_ATM_SSO_MODEL(KTO)%LDSV
+LDSH=>SURF_ATM_SSO_MODEL(KTO)%LDSH
+LDSL=>SURF_ATM_SSO_MODEL(KTO)%LDSL
 IF (LHOOK) CALL DR_HOOK('MODD_SURF_ATM_SSO_N:SURF_ATM_SSO_GOTO_MODEL',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SURF_ATM_SSO_GOTO_MODEL
@@ -215,10 +272,23 @@ DO J=1,KMODEL
   NULLIFY(SURF_ATM_SSO_MODEL(J)%XSIL_ZS)
   NULLIFY(SURF_ATM_SSO_MODEL(J)%XMAX_ZS)
   NULLIFY(SURF_ATM_SSO_MODEL(J)%XMIN_ZS)
+! orographic shadowing
+  NULLIFY(SURF_ATM_SSO_MODEL(J)%XAVG_SLO)
+  NULLIFY(SURF_ATM_SSO_MODEL(J)%RSLOPE)
+  NULLIFY(SURF_ATM_SSO_MODEL(J)%FRASP)
+  NULLIFY(SURF_ATM_SSO_MODEL(J)%XAVG_SVF)
+  NULLIFY(SURF_ATM_SSO_MODEL(J)%XSHA)
+  NULLIFY(SURF_ATM_SSO_MODEL(J)%XSHB)
 ENDDO
 SURF_ATM_SSO_MODEL(:)%CROUGH=' '
 SURF_ATM_SSO_MODEL(:)%XFRACZ0=2.
 SURF_ATM_SSO_MODEL(:)%XCOEFBE=2.
+! orographic shadowing
+SURF_ATM_SSO_MODEL(:)%LSHAD=.FALSE.
+SURF_ATM_SSO_MODEL(:)%NFRAC_SHA=8
+SURF_ATM_SSO_MODEL(:)%LDSV=.FALSE.
+SURF_ATM_SSO_MODEL(:)%LDSH=.FALSE.
+SURF_ATM_SSO_MODEL(:)%LDSL=.FALSE.
 IF (LHOOK) CALL DR_HOOK("MODD_SURF_ATM_SSO_N:SURF_ATM_SSO_ALLOC",1,ZHOOK_HANDLE)
 END SUBROUTINE SURF_ATM_SSO_ALLOC
 

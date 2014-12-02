@@ -44,6 +44,7 @@ SUBROUTINE SUPHMPA(KULOUT)
 !        O.Riviere: 01/10/2008 removal of call to now obsolete aro_iniapft
 !        S.Riette: 24 Aug 2011 add call to AROINI_NEB
 !        Y.Seity: 9 Feb 2014 : add autoconversion setup (*CRIAUT*)
+!        Y.Seity: 12 Nov  2014 : add test on NGFL_EZDIAG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,6 +64,7 @@ USE YOMCT0 ,ONLY : LTWOTL
 USE YEMGEO, ONLY : YREGEO
 USE YOMDIM    ,ONLY : YRDIM
 USE YOMDIMV   ,ONLY : YRDIMV
+USE YOM_YGFL , ONLY : YGFL
 
 !     ------------------------------------------------------------------
 
@@ -101,15 +103,16 @@ CHARACTER (LEN=4)   :: CLSV_ADV_SCHEME  ! type of advection scheme for tracer sc
 #include "aro_subudget.h"
 #include "aroini_budget.h"
 #include "aroini_turb.h"
-!#include "aroini_mfshal.h"
+#include "abor1.intfb.h"
+#include "aroini_mfshal.h"
 
+IF (LHOOK) CALL DR_HOOK('SUPHMPA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 ASSOCIATE( &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NPROMA=>YRDIM%NPROMA, &
  & TSTEP=>YRDYN%TSTEP, LMAP=>YREGEO%LMAP)
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUPHMPA',0,ZHOOK_HANDLE)
 !       1. Initialisation of MesoNH constantes
 
 CALL AROINI_CSTMNH (KULOUT,LTWOTL,.NOT.LMAP)
@@ -182,6 +185,9 @@ IF(LMFSHAL.OR.LEDKF) CALL AROINI_MFSHAL(XALP_PERT,XABUO,XBENTR,XBDETR,XCMF,XENTR
  &          XDETR_DRY,XDETR_LUP,XKCF_MF,XKRC_MF,XTAUSIGMF,XPRES_UV,XFRAC_UP_MAX,&
  &          XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1,XR,XLAMBDA)
 
+IF (LMFSHAL.AND.YGFL%NGFL_EZDIAG < 3) THEN
+  CALL ABOR1 ("With LMFSHAL NGFL_EZDIAG should be >= 3 !")
+ENDIF
 
 !       6. Initialisation of Convection scheme
 
@@ -194,6 +200,6 @@ ENDIF
 CALL AROINI_NEB
 
 ! -----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUPHMPA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUPHMPA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHMPA

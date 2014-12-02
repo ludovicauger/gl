@@ -268,9 +268,8 @@ SELECT CASE (CFLK_FLUX)
                       ZWIND, PZREF, PUREF,                         &
                       PPS, XICHCE, LPRECIP,LPWEBB, GPWG, ZQSAT,    &
                       PSFTH, PSFTQ, ZUSTAR,                        &
-                      ZCD, ZCDN, ZCH, ZCE, ZRI, ZRESA_WATER, ZZ0H, &
+                      ZCD, ZCDN, ZCH, ZCE, ZRI, ZRESA_WATER, ZZ0H, & 
                       XPERTFLUX                                    )
-
 END SELECT
 !
 IF (CFLK_FLUX=='DEF  ' .OR. CFLK_FLUX=='ECUME') THEN

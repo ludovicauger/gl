@@ -31,6 +31,7 @@
 !!                27/03/96 (V. Masson) modify the arguments for the call of 
 !!                         interpolation subroutine
 !!                06/2009 (B. Decharme) call Topographic index statistics calculation
+!!                09/2014 (C. Wastl) modifications for orographic shadowing
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -59,6 +60,8 @@ REAL,DIMENSION(:), INTENT(IN) :: PVALUE
 INTEGER, OPTIONAL, INTENT(IN) :: KNBLINES
 REAL, OPTIONAL,    INTENT(IN) :: PNODATA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!orographic shadowing
+LOGICAL :: L_SHA
 !
 !
 !*    0.2    Declaration of local variables
@@ -67,6 +70,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER :: INBLINES
 !----------------------------------------------------------------------------
 !
+      L_SHA=.FALSE.
+
       IF (LHOOK) CALL DR_HOOK('PT_BY_PT_TREATMENT',0,ZHOOK_HANDLE)
       INBLINES = 1
       IF (PRESENT(KNBLINES)) INBLINES = KNBLINES
@@ -82,9 +87,9 @@ INTEGER :: INBLINES
 
       CASE ('A_OROG')
       IF (PRESENT(PNODATA)) THEN
-        CALL AVERAGE1_OROGRAPHY(KLUOUT,INBLINES,PLAT,PLON,PVALUE,PNODATA)
+        CALL AVERAGE1_OROGRAPHY(KLUOUT,INBLINES,PLAT,PLON,PVALUE,L_SHA,PNODATA)
       ELSE
-        CALL AVERAGE1_OROGRAPHY(KLUOUT,INBLINES,PLAT,PLON,PVALUE)
+        CALL AVERAGE1_OROGRAPHY(KLUOUT,INBLINES,PLAT,PLON,PVALUE,L_SHA)
       ENDIF
 
       CASE ('A_CTI ')
@@ -113,6 +118,14 @@ INTEGER :: INBLINES
         CALL AVERAGE1_MESH(KLUOUT,INBLINES,PLAT,PLON,PVALUE,PNODATA)
       ELSE
         CALL AVERAGE1_MESH(KLUOUT,INBLINES,PLAT,PLON,PVALUE)
+      ENDIF
+ 
+      CASE ('A_SHAD')
+      L_SHA=.TRUE.
+      IF (PRESENT(PNODATA)) THEN
+        CALL AVERAGE1_OROGRAPHY(KLUOUT,INBLINES,PLAT,PLON,PVALUE,L_SHA,PNODATA)    
+      ELSE
+        CALL AVERAGE1_OROGRAPHY(KLUOUT,INBLINES,PLAT,PLON,PVALUE,L_SHA)    
       ENDIF
               
       END SELECT

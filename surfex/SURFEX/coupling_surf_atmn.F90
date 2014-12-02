@@ -1,10 +1,9 @@
-!     #################################################################################
 SUBROUTINE COUPLING_SURF_ATM_n(HPROGRAM, HCOUPLING, PTIMEC,                                &
                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH,           &
                PZENITH2,PAZIM,PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2,       &
                HSV, PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,              &
                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+               PTRAD, PDIR_ALB, PSCA_ALB, PLWNETM, PEMIS,                                   &
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
@@ -32,6 +31,7 @@ SUBROUTINE COUPLING_SURF_ATM_n(HPROGRAM, HCOUPLING, PTIMEC,                     
 !!      Original    01/2004
 !!      Modified    09/2011 by S.Queguiner: Add total CO2 surface flux (anthropo+biogenic) as diagnostic
 !!      Modified    11/2011 by S.Queguiner: Add total Chemical surface flux (anthropo) as diagnostic
+!!      Modified    09/2014 by C.Wastl: Implementation of orographic shadowing
 !!-------------------------------------------------------------
 !
 USE MODD_SURF_CONF,      ONLY : CPROGNAME
@@ -43,7 +43,9 @@ USE MODD_SURF_ATM_n,     ONLY : NDIM_SEA, NDIM_WATER, NDIM_TOWN, NDIM_NATURE, &
                                 NR_SEA,    NR_WATER,    NR_TOWN,    NR_NATURE,    &
                                 XSEA,      XWATER,      XTOWN,      XNATURE,      &
                                 TTIME, NSIZE_FULL
-USE MODD_SURF_ATM_SSO_n, ONLY : CROUGH
+USE MODD_SURF_ATM_SSO_n, ONLY : CROUGH, &
+                                XAVG_SLO, RSLOPE, FRASP, XAVG_SVF, XSHA, & !orographic shadowing
+                                XSHB, LSHAD, NFRAC_SHA, LDSV, LDSH, LDSL 
 USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
 USE MODD_SV_n,           ONLY : NBEQ,NSV_CHSBEG,NSV_CHSEND, &
                                 NDSTEQ,NSV_DSTBEG,NSV_DSTEND,&
@@ -78,6 +80,8 @@ USE MODI_COUPLING_NATURE_n
 USE MODI_COUPLING_SEA_n
 !
 USE MODI_COUPLING_TOWN_n
+USE MODI_GET_LUOUT
+USE MODD_CSTS ,ONLY : XPI
 !
 IMPLICIT NONE
 !
@@ -113,15 +117,15 @@ REAL, DIMENSION(KI,KSV),INTENT(IN) :: PSV     ! scalar variables
  CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
 REAL, DIMENSION(KI), INTENT(IN)  :: PU        ! zonal wind                            (m/s)
 REAL, DIMENSION(KI), INTENT(IN)  :: PV        ! meridian wind                         (m/s)
-REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on horizontal surf.)
+REAL, DIMENSION(KI,KSW),INTENT(INOUT) :: PDIR_SW ! direct  solar radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
-REAL, DIMENSION(KI,KSW),INTENT(IN) :: PSCA_SW ! diffuse solar radiation (on horizontal surf.)
+REAL, DIMENSION(KI,KSW),INTENT(INOUT) :: PSCA_SW ! diffuse solar radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
 REAL, DIMENSION(KSW),INTENT(IN)  :: PSW_BANDS ! mean wavelength of each shortwave band (m)
 REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH   ! zenithal angle at t  (radian from the vertical)
 REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH2  ! zenithal angle at t+1(radian from the vertical)
-REAL, DIMENSION(KI), INTENT(IN)  :: PAZIM     ! azimuthal angle      (radian from North, clockwise)
-REAL, DIMENSION(KI), INTENT(IN)  :: PLW       ! longwave radiation (on horizontal surf.)
+REAL, DIMENSION(KI), INTENT(IN)  :: PAZIM     ! azimuthal angle      (radian from South, clockwise)
+REAL, DIMENSION(KI), INTENT(INOUT)  :: PLW       ! longwave radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
 REAL, DIMENSION(KI), INTENT(IN)  :: PPS       ! pressure at atmospheric model surface (Pa)
 REAL, DIMENSION(KI), INTENT(IN)  :: PPA       ! pressure at forcing level             (Pa)
@@ -139,8 +143,8 @@ REAL, DIMENSION(KI), INTENT(OUT) :: PSFCO2    ! flux of CO2                     
 REAL, DIMENSION(KI,KSV),INTENT(OUT):: PSFTS   ! flux of scalar var.                   (kg/m2/s)
 !
 REAL, DIMENSION(KI), INTENT(INOUT) :: PTRAD     ! radiative temperature                 (K)
-REAL, DIMENSION(KI,KSW),INTENT(OUT):: PDIR_ALB! direct albedo for each spectral band  (-)
-REAL, DIMENSION(KI,KSW),INTENT(OUT):: PSCA_ALB! diffuse albedo for each spectral band (-)
+REAL, DIMENSION(KI,KSW),INTENT(INOUT):: PDIR_ALB! direct albedo for each spectral band  (-)
+REAL, DIMENSION(KI,KSW),INTENT(INOUT):: PSCA_ALB! diffuse albedo for each spectral band (-)
 REAL, DIMENSION(KI), INTENT(INOUT) :: PEMIS     ! emissivity                            (-)
 !
 REAL, DIMENSION(KI), INTENT(IN) :: PPEW_A_COEF! implicit coefficients
@@ -150,6 +154,8 @@ REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPET_B_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_B_COEF
  CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
+!orographic shadowing
+REAL, DIMENSION(KI), INTENT(INOUT) :: PLWNETM !netto longwave radiation
 !
 !
 !*      0.2    declarations of local variables
@@ -185,14 +191,20 @@ DOUBLE PRECISION :: XTIME0
 INTEGER :: IINDEXEND
 INTEGER :: INBTS, JI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
+
+!orographic shadowing
+INTEGER :: ILUOUT    ! output listing logical unit
+INTEGER :: IKER
+!  
 !-------------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N',0,ZHOOK_HANDLE)
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
 CPROGNAME=HPROGRAM
 !
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_SURF_ATMN: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
+
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Time evolution
@@ -270,6 +282,13 @@ END IF
 XTIME0 = MPI_WTIME()
 #endif
 !
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+! Orographic shadowing 
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!
+
+IF (LSHAD) CALL HLORORAD(PDIR_SW,PSCA_SW,PLW,PLWNETM)
+
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! SEA Tile calculations:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
@@ -412,6 +431,7 @@ END DO
 !* adds friction due to subscale orography to momentum fluxes
 !  but only over continental area
 !
+
 IF (CROUGH=="Z01D" .OR. CROUGH=="Z04D") THEN
   CALL SSO_Z0_FRICTION_n(XSEA,PUREF,PRHOA,PU,PV,ZPEW_A_COEF,ZPEW_B_COEF,PSFU,PSFV)
 ELSE IF (CROUGH=="BE04") THEN
@@ -423,6 +443,7 @@ END IF
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
  CALL DIAG_INLINE_SURF_ATM_n(PUREF, PZREF, PPS, PRHOA, PTRAD, PEMIS, PSFU, PSFV, PSFCO2)
+!
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N',1,ZHOOK_HANDLE)
 !
 !=======================================================================================
@@ -639,5 +660,196 @@ ENDDO
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_n:TREAT_SURF',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE TREAT_SURF
+!
+!-----------------------------------------------------------------------------------------------
+!
+!
+SUBROUTINE HLORORAD(PDIR_SWL,PSCA_SWL,PLWL,PLWNETL)
+!
+IMPLICIT NONE
+!
+!IN - OUT VARIABLES
+REAL, DIMENSION(KI,KSW), INTENT(INOUT) :: PDIR_SWL !direct short wave radiation
+REAL, DIMENSION(KI,KSW), INTENT(INOUT) :: PSCA_SWL !diffuse short wave radiation
+REAL, DIMENSION(KI), INTENT(INOUT)     :: PLWL     !downwelling long wave radiation
+REAL, DIMENSION(KI), INTENT(INOUT)     :: PLWNETL  !net long wave radiation
+
+!FROM MAIN ROUTINE COUPL_SURF_ATMN.F90
+!REAL, DIMENSION(KI,KSW)         :: PSCA_ALB    !diffuse albedo
+!REAL, DIMENSION(KI)             :: PZENITH     !zenith angle
+!REAL, DIMENSION(KI)             :: PAZIM       !azimuth angle
+
+!NAMELIST SETTINGS
+!INTEGER                         :: TFRAC_SHA   !number of sections (e.g. 8)
+!LOGICAL                         :: ODSV, ODSH, ODSL !switch for sky view factor, shadow factor, slope factor
+
+!VARIABLES FROM PGD FILE
+!REAL, DIMENSION(KI)             :: XAVG_SLO    !average slope
+!REAL, DIMENSION(KI,TFRAC_SHA)   :: RSLOPE      !mean slope in section
+!REAL, DIMENSION(KI,TFRAC_SHA)   :: FRASP       !fraction of subgrid pixels in section
+!REAL, DIMENSION(KI)             :: XAVG_SVF    !average sky view factor
+!REAL, DIMENSION(KI,TFRAC_SHA)   :: RSHA        !factor A for shadow calculation, see paper of Senkova
+!REAL, DIMENSION(KI,TFRAC_SHA)   :: RSHB        !factor B for shadow calculation
+
+!LOCAL VARIABLES
+INTEGER                          :: SI, SK, SL             !loop variables
+INTEGER                          :: SLI, IAZI              !counter for definition of section
+INTEGER, DIMENSION(NFRAC_SHA)    :: TAB                    !center points of the sectors
+REAL                             :: PI_SEC1, PI_SEC2, RIND !for calculation of center point in each sector
+REAL                             :: SCOS, SSIN             !cos and sin of zenith angle
+REAL                             :: SSWDIR, SSWDIF         !direct and diffuse short wave radiation
+REAL                             :: DSLOPFRAC, ALFRAC      !number of sectors, sum over all secotrs
+REAL                             :: DSL1, ALB1             !slope factor in section, albedo
+REAL                             :: DSLOP                  !slope factor
+REAL                             :: DSHAD                  !shadow factor
+REAL, DIMENSION(KI,KSW)          :: DSV, DSL, DSH          !sky view, slope and shadow factor (for output)
+LOGICAL                          :: LFOUND                 !logical switch for definition of section
+REAL                             :: SLWUP                  !longwave upward radiation
+REAL                             :: SLWDN                  !longwave downward radiation
+
+
+PI_SEC1 = XPI/REAL(NFRAC_SHA)
+PI_SEC2 = PI_SEC1 * 2.    
+
+DO SK=1,NFRAC_SHA                                          !calculating the center of the sectors
+   RIND = REAL(SK - 1.)
+   TAB(SK) = NINT(1000. * (RIND * PI_SEC2 + PI_SEC1))
+END DO
+
+DO SL=1,KI                                                 !loop over grid points
+
+!only if all orographic shadowing parameters are available
+!IF((XAVG_SLO(SL)<XUNDEF).AND.(XAVG_SVF(SL)<XUNDEF).AND.(FRASP(SL,1)<XUNDEF).AND. &
+!  (RSLOPE(SL,1)<XUNDEF).AND.(XSHA(SL,1)<XUNDEF).AND.(XSHB(SL,1)<XUNDEF))THEN
+!WRITE(ILUOUT,*) "JA"
+   DO SI=1,KSW                                             !loop over spectral bands
+      DSV(SL,SI) = 1.
+      DSL(SL,SI) = 1.
+      DSH(SL,SI) = 1.
+
+      IF ((PDIR_SWL(SL,SI) >= 0.) .AND. (PSCA_SWL(SL,SI) >= 0.) .AND. &
+         (PDIR_SWL(SL,SI) < 2000.) .AND. (PSCA_SWL(SL,SI) < 2000.))THEN !only if there is radiation (no default)
+
+         SCOS = MIN(MAX(COS(PZENITH(SL)),1.E-12),1.0-1.E-12)   !cos of solar zenith angle
+         SSWDIR = PDIR_SWL(SL,SI)
+         SSWDIF = PSCA_SWL(SL,SI)
+!IF((SL<3).AND.(SI==3))THEN
+!WRITE(ILUOUT,*) "INPUT", PDIR_SWL(SL,SI), PSCA_SWL(SL,SI), PLWL(SL)
+!WRITE(ILUOUT,*) "WINKEL",PZENITH(SL),PAZIM(SL)-XPI 
+!END IF
+!
+!--------------------------------------------------------------------------
+! 1. DIFFUSE AND REFLECTED SOLAR RADIATION
+!--------------------------------------------------------------------------
+!
+         IF (LDSV )THEN
+            ALB1 = PSCA_ALB(SL,SI)
+            IF ((ALB1 >= 0.07) .AND. (ALB1 <= 1.0))THEN
+               IF (XAVG_SVF(SL) > 0.1) DSV(SL,SI) = XAVG_SVF(SL) / 100.
+               SSWDIF = DSV(SL,SI) * SSWDIF + ALB1 * (1.0 - DSV(SL,SI)) * (SSWDIR + SSWDIF)
+!IF((SL<3).AND.(SI==3))THEN
+!WRITE(ILUOUT,*) "SSWDIF", PSCA_SWL(SL,SI),SSWDIF,DSV(SL,SI),ALB1
+!WRITE(ILUOUT,*) "ALBEDO", PSCA_ALB(SL,SI),PDIR_ALB(SL,SI)
+!END IF
+            END IF
+         END IF
+!
+!--------------------------------------------------------------------------
+! 2. CORRECTION OF SOLAR DIRECT RADIATION FLUX
+!--------------------------------------------------------------------------
+!
+! SLOPE CORRECTION
+         
+         SSIN = SQRT(1.0 - SCOS * SCOS)                     !sinus of solar zenith angle
+         ALFRAC = 0.
+         DSLOPFRAC = 0.
+         
+         IF (LDSL == .TRUE.)THEN
+            DO SK=1,NFRAC_SHA                               !loop over sections
+               DSL1 = 1.0 + TAN(RSLOPE(SL,SK) * XPI / 180.) * SSIN / SCOS &
+               * COS((PAZIM(SL)-XPI) - 2.*XPI / NFRAC_SHA * REAL((SK - 1.)))
+               ALFRAC = ALFRAC + FRASP(SL,SK)
+               IF (DSL1 > 0.) DSLOPFRAC = DSLOPFRAC + DSL1 * FRASP(SL,SK)
+            END DO
+         END IF
+
+         DSL(SL,SI) = DSLOPFRAC + 1 - ALFRAC
+!IF((SL<3).AND.(SI==3))THEN
+!WRITE(ILUOUT,*) "DSL",DSL(SL,SI),DSLOPFRAC,ALFRAC
+!END IF
+
+! CAST SHADOW, DETERMINE THE VALUE OF SHADOW MASK
+         
+         DSHAD = 1.0
+
+         IF ( LDSH )THEN
+!            IF (SCOS < 0.34)THEN                               !do only if zenith angle > 70 deg
+               DSHAD = XSHA(SL,1) * SCOS + XSHB(SL,1)
+               LFOUND = .FALSE.
+               SLI = 2
+               IAZI = NINT((PAZIM(SL)-XPI) * 1000.)
+               DO WHILE(.NOT. LFOUND .AND. SLI <= NFRAC_SHA)
+                  IF ((IAZI >= TAB(SLI - 1)) .AND. (IAZI < TAB(SLI)))THEN
+                     DSHAD = XSHA(SL,SLI) * SCOS + XSHB(SL,SLI)
+                     LFOUND = .TRUE.
+                  END IF
+!IF((SL<3).AND.(SI==3))THEN
+!WRITE(ILUOUT,*) "DSH",SLI,RSHA(SL,SLI),RSHB(SL,SLI),IAZI,DSHAD
+!END IF
+                  SLI = SLI + 1
+               END DO
+              
+               IF (DSHAD > 0.001) DSH(SL,SI) = DSHAD
+               IF (DSHAD > 1.000) DSH(SL,SI) = 1.0
+               IF (DSHAD < 0.000) DSH(SL,SI) = 0.0
+!            END IF
+         END IF
+         SSWDIR = SSWDIR * DSL(SL,SI) * DSH(SL,SI)
+!IF((SL<3).AND.(SI==3))THEN
+!WRITE(ILUOUT,*) "SSWDIR", SSWDIR,DSL(SL,SI), DSH(SL,SI)
+!END IF
+!
+!--------------------------------------------------------------------------
+! 3. GLOBAL AND NET SOLAR RADIATION
+!--------------------------------------------------------------------------
+!      
+         PSCA_SWL(SL,SI) = SSWDIF
+         PDIR_SWL(SL,SI) = SSWDIR
+
+      END IF
+!
+!--------------------------------------------------------------------------
+! 4. LONGWAVE RADIATION
+!--------------------------------------------------------------------------
+!
+IF ((PLWL(SL) >= 0.) .AND. (PLWL(SL) < 2000.) .AND. &
+   (PLWNETL(SL) > -2000.) .AND. (PLWNETL(SL) < 2000.))THEN !only if there is radiation (no default)
+   IF (LDSV )THEN
+      SLWDN = PLWL(SL)
+      SLWUP = PLWL(SL)-PLWNETL(SL)
+      SLWDN = DSV(SL,SI) * SLWDN + (1.0 - DSV(SL,SI)) * SLWUP
+!IF((SL<3).AND.(SI==3))THEN
+!WRITE(ILUOUT,*) "LW",PLWL(SL),PLWNETL(SL),SLWUP,SLWDN 
+!WRITE(ILUOUT,*) "TOT",SLWDN,SLWUP,SSWDIR,SSWDIF   
+END IF
+!
+     PLWNETL(SL) = SLWDN - SLWUP
+     PLWL(SL) = SLWDN
+
+!   END IF
+END IF
+!--------------------------------------------------------------------------
+! 5. DIAGNOSTIC OUTPUT OF APPLIED FACTORS
+!--------------------------------------------------------------------------
+!
+   DSL(SL,SI) = DSL(SL,SI) * SCOS
+   IF (SCOS < 0.001) DSH(SL,SI) = 0.
+
+   END DO
+!END IF
+END DO
+
+END SUBROUTINE HLORORAD
+
 !=======================================================================================
 END SUBROUTINE COUPLING_SURF_ATM_n

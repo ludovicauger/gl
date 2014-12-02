@@ -98,6 +98,7 @@ IF (NRANK==NPIO) THEN
   !
   !*      1.    Define configuration parameters
   !
+  YSWAP='N'
   IF (HFORCING_FILETYPE == 'BINARY') READ(21,*) YSWAP
   IF (YSWAP.EQ.'Y') THEN 
     LITTLE_ENDIAN_ARCH=.NOT.LITTLE_ENDIAN_ARCH

@@ -805,16 +805,6 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-INTERFACE READ_SURFX1_OL
-SUBROUTINE READ_SURFX1_OL(HREC,PFIELD,KRESP,HCOMMENT,HDIR)
-CHARACTER(LEN=*),  INTENT(IN)  :: HREC     ! name of the article to be read
-REAL, DIMENSION(:), INTENT(OUT) :: PFIELD   ! array containing the data field
-INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
-CHARACTER(LEN=1),   INTENT(IN)  :: HDIR     ! type of field :
-END SUBROUTINE READ_SURFX1_OL
-END INTERFACE READ_SURFX1_OL
-
 !*      0.1   Declarations of arguments
 !
  CHARACTER(LEN=*),      INTENT(IN)  :: HREC     ! name of the article to be read
