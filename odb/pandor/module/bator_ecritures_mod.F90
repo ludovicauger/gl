@@ -147,6 +147,10 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
 
     ROBHDR(j,MDB_GROUPID_AT_HDR)   = igroupid
     ROBHDR(j,MDB_REPORTYPE_AT_HDR) = ireportype
+!FGFG
+    ROBHDR(j,MDB_BUFRTYPE_AT_HDR) = ZENT(jobs,NCIRLN)
+!FGFG
+    !ROBHDR(josat,MDB_SATINST_AT_SAT) = isatinst
 
 !*DP*  -> lecture dans @sat quand utilisation
 !*DP*     IF ( ANY(iotp==(/NSATOB,NSATEM,NSCATT,NRADAR/)) .OR. &
@@ -173,6 +177,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
 ! - I.2.1 - caracteristique de l'obs NCMOCH
 !.........................................................
     ROBHDR(j,MDB_CODETYPE_AT_HDR) =  ZDATALOC(jobs,2)    ! ex OBSCHAR_t:obschar@hdr
+    IF (icodmes == NPGPS) ROBHDR(j,MDB_SUBTYPE_AT_HDR) = ZDATALOC(jobs,2)
     ROBHDR(j,MDB_INSTTYPE_AT_HDR) =  ZDATALOC(jobs,3)
     ROBHDR(j,MDB_RETRTYPE_AT_HDR) =  ZDATALOC(jobs,4)
     ROBHDR(j,MDB_AREATYPE_AT_HDR) =  ZDATALOC(jobs,5)
@@ -446,7 +451,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
         ROBHDR(josat,MDB_CLDCOVER_AT_RADIANCE) = ZENTSUP(jobs,12)   ! couche nuageuse
         ROBHDR(josat,MDB_SCANPOS_AT_RADIANCE)  = ZENTSUP(jobs,11)   ! scanpos@radiance
         ROBHDR(josat,MDB_SCANLINE_AT_RADIANCE) = ZENTSUP(jobs,3)    ! scanline@radiance
-      CASE (21,22,29)  ! seviri HR and CSR
+      CASE (20,21,22,24,29)  ! seviri HR and CSR
 !        SATHDR(josat,MDBSTHA) = ZENTSUP(jobs,5)    ! ncmstha - station_height@atovs
 !        SATHDR(josat,MDBSAZA) = ZENTSUP(jobs,6)    ! ncmsaza - zenith@atovs
 !        SATHDR(josat,MDBSOZA) = ZENTSUP(jobs,9)    ! ncmsoza - solar_zenith
@@ -813,7 +818,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
           SELECT CASE (INT(ZDATALOC(jobs,8)))  ! sensor
           CASE (11)
             ROBODY(iwagon,MDBPRL) = abs( ZWAGON(iw0+jw,NCIPRL) )
-          CASE (21,22)
+          CASE (20,21,22,24)
             ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
           END SELECT
         ENDIF
@@ -1197,7 +1202,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
         boucle_wagon_conv_body : DO jw=1,inlv   ! boucle sans decompte des vents
           iwagon = iwagon + 1
           iovnm = INT(ZWAGON(iw0+jw,NCIVNM))
-          IF (iotp == NSYNOP) SATBODY(iwagon,MDB_PPCODE_AT_CONV_BODY) = RABSO  ! pk9int:ppcode@body
+          IF ( ANY(iotp == (/NSYNOP,NAIREP,NDRIBU,NPAOB/)) ) SATBODY(iwagon,MDB_PPCODE_AT_CONV_BODY) = RABSO  ! pk9int:ppcode@body
           IF ( (iotp == NTEMP).OR.(iotp == NPILOT .AND. icodmes /= NDWLPCD) ) THEN
             ibnsv = KBITLU(INT(ZWAGON(iw0+jw,NCIFLG)), 5,1) ! niveau significatif de vent
             ibnst = KBITLU(INT(ZWAGON(iw0+jw,NCIFLG)), 6,1) ! niveau significatif de temperature

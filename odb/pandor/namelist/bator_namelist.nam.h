@@ -26,9 +26,12 @@
 !   20/09/2012 : L. Berre G. Desroziers : adding LPERTOBS and NMEMBER
 !   05/02/2013 : C. Payan     : LSCAT_REORDER added
 !   27/02/2014 : C. Payan     : ECTERR_ASCAT25_UVBYCELL, ECTERR_OSCAT50_UVBYCELL added
+!   03/04/2014 : F. GUILLAUME : adding PaobProdList & PaobDomain
+!   15/08/2014 : F. Guillaume : adding TempSondSplit
+!   16/10/2014 : P. MOLL      : adding NFREQVERT_TPHR
 !-------------------------------------------------------------------
 
-   NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, &
+   NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, NFREQVERT_TPHR,&
                      & LMKCMARPL, NLON_GRIB, NLAT_GRIB, ASCAT_XYGRID,&
                      & SIGMAO_COEF, ZSAMPL_RADAR, &
                      & INbTypeObs,  INbAllowedGpssol,GpssolMethod, &
@@ -37,6 +40,6 @@
                      & TS_CRIS, LSCAT_UVBYCELL, NScaWSolMax_DcdAscat, LSCAT_REORDER, &
                      & ECTERR_ASCAT25_UVBYCELL, ECTERR_OSCAT50_UVBYCELL, &
                      & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
-                     & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj, &
-                     & LPERTOBS, NMEMBER
+                     & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj, TempSondSplit,&
+                     & LPERTOBS, NMEMBER, PaobProdList, PaobDomain
 

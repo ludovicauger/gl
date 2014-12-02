@@ -9,6 +9,7 @@ PROGRAM fcqodb
 !  Auteur : Puech D.    CNRM/GMAP/AAD
 !---------------------------------------------------------------------
 ! 16/05/2001 : V01 : re-ecriture pour odb 
+! 15/09/2014 : add solomm, tempomm, pilomm subroutines calls
 !=====================================================================
 
 !---------------------  INITIALISATIONS  -----------------------------
@@ -63,8 +64,11 @@ else
 !  - 3 -  calcul des flags
 !-----------------------------------
   call fcqodb_SYNOP(nombase)
+  call fcqodb_SOLOMM(nombase)
   call fcqodb_DRIBU(nombase)
+  call fcqodb_TEMPOMM(nombase)
   call fcqodb_TEMP(nombase)
+  call fcqodb_PILOMM(nombase)
   call fcqodb_PILOT(nombase)
 
 !  - 4 -  Fin de programme

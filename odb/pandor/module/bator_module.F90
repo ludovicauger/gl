@@ -27,6 +27,8 @@ MODULE BATOR_MODULE
 !          02/10/2012 Guidard V.   : adding TS_CRIS declaration
 !          20/09/2012 Berre L. Desroziers G. : adding LPERTOBS, NMEMBER
 !          04/09/2013 Meunier LF.  : add threshold for satellite altitude SATMINALTI
+!          03/04/2014 Guillaume F. : adding PaobProdList & PaobDomain declaration
+!          16/10/2014 Moll P.      : adding NFREQVERT_TPHR
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -95,7 +97,7 @@ REAL(KIND=JPRB)                 :: RABSI, RABSO
 
 ! namelist
 LOGICAL                                              :: LLPRINT
-INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
+INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NFREQVERT_TPHR, NBSAUT
 INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
 
 ! zsampl_radar : First arbitrary sampling of radar data (in m)
@@ -119,6 +121,7 @@ INTEGER(KIND=jpim) :: NbMaxLevels
 ! for tempomm data
 INTEGER(KIND=jpim) :: NbTempMaxLevels
 LOGICAL            :: TempSondOrTraj
+LOGICAL            :: TempSondSplit
 
 ! passif/actif
 INTEGER(KIND=JPIM),DIMENSION(JPMXVNM) :: IPACTIF, IPPASSIF
@@ -217,8 +220,12 @@ TYPE T_gpssol
   TYPE (TimeSlot),DIMENSION(:), POINTER    :: SlotList => NULL()
 END TYPE T_gpssol
 TYPE(T_Gpssol), DIMENSION(:),POINTER       :: TS_Gpssol
-INTEGER(KIND=jpim)                         :: INbAllowedGpssol ! nombre de GPSSOL autorisés dans list.gpssol
-CHARACTER(LEN=4)                           :: GpssolMethod     ! méthode de sélection des Gpssol
+INTEGER(KIND=jpim)                         :: INbAllowedGpssol ! nombre de GPSSOL autorisï¿½s dans list.gpssol
+CHARACTER(LEN=4)                           :: GpssolMethod     ! mï¿½thode de sï¿½lection des Gpssol
+
+! parametres pour paobvent
+INTEGER(KIND=jpim), DIMENSION(10)          :: PaobProdList ! liste des producteurs acceptes
+REAL(KIND=jprb),DIMENSION(5)               :: PaobDomain   ! (lat_min,lat_max,lon_min,lon_max,limit)
 
 ! definitions des parametres pour la selection des observations BUFR
 INTEGER(KIND=JPIM),PARAMETER :: NMxFov  =  1000  ! nombre maximum de Fov / scanline

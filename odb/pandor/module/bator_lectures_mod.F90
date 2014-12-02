@@ -55,6 +55,8 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
   REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
   CHARACTER(LEN=15)                 :: nomfic
   CHARACTER(LEN=256)                :: cl_error
+!FGFG
+  REAL(KIND=JPRB)                   :: rtrash
 
 ! - 1 - initialisations
 !--------------------------------------
@@ -87,7 +89,8 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
     WRITE(BATOUT,*) 'Lecture historique - sans bloc 200'
     DO jobs=1,TREF_FICOBS(kfic)%nbobs
       READ (NULOBI,*,ERR=902,END=100) &
-          & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+!         & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+          & rtrash,ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
           & ZENT(kobs+1,NCILAT),ZENT(kobs+1,NCILON),CLSID(kobs+1),       &
           & ZENT(kobs+1,NCIDAT),ZENT(kobs+1,NCIETM),ZENT(kobs+1,NCIALT), &
           & ZENT(kobs+1,NCINLV),ZENT(kobs+1,NCIRFL),ZENT(kobs+1,NCISTD), &
@@ -111,7 +114,8 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
     WRITE(BATOUT,*) 'Lecture historique - avec bloc 200 en nombre variable'
     DO jobs=1,TREF_FICOBS(kfic)%nbobs
       READ (NULOBI,*,ERR=902,END=100) &
-          & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+!         & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+          & rtrash,ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
           & ZENT(kobs+1,NCILAT),ZENT(kobs+1,NCILON),CLSID(kobs+1),       &
           & ZENT(kobs+1,NCIDAT),ZENT(kobs+1,NCIETM),ZENT(kobs+1,NCIALT), &
           & ZENT(kobs+1,NCINLV),ZENT(kobs+1,NCIRFL),ZENT(kobs+1,NCISTD), &
@@ -144,7 +148,8 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
     WRITE(BATOUT,*) 'Lecture historique - avec bloc 200 en nombre fixe'
     DO jobs=1,TREF_FICOBS(kfic)%nbobs
       READ (NULOBI,*,ERR=902,END=100) &
-          & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+!         & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+          & rtrash,ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
           & ZENT(kobs+1,NCILAT),ZENT(kobs+1,NCILON),CLSID(kobs+1),       &
           & ZENT(kobs+1,NCIDAT),ZENT(kobs+1,NCIETM),ZENT(kobs+1,NCIALT), &
           & ZENT(kobs+1,NCINLV),ZENT(kobs+1,NCIRFL),ZENT(kobs+1,NCISTD), &
@@ -175,7 +180,8 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
     WRITE(BATOUT,*) 'Lecture historique - 1 bloc 200 de taille variable'
     DO jobs=1,TREF_FICOBS(kfic)%nbobs
       READ (NULOBI,*,ERR=902,END=100) &
-          & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+!         & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+          & rtrash,ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
           & ZENT(kobs+1,NCILAT),ZENT(kobs+1,NCILON),CLSID(kobs+1),       &
           & ZENT(kobs+1,NCIDAT),ZENT(kobs+1,NCIETM),ZENT(kobs+1,NCIALT), &
           & ZENT(kobs+1,NCINLV),ZENT(kobs+1,NCIRFL),ZENT(kobs+1,NCISTD), &
