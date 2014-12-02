@@ -97,10 +97,11 @@ TYPE(FAD) :: YFAEFB2 ! Second variable for EFB turbulent paramterization
 TYPE(FAD) :: YFAEFB3 ! Third variable for EFB turbulent paramterization
 
 ! TOUCANS variables
-TYPE(FAD) :: YFATTE  ! Total turbulent energy   
-TYPE(FAD) :: YFAMXL  ! Prognostic mixing length 
-TYPE(FAD) :: YFASCC2 ! Deficit to saturation^2 in Tompkins scheme
-TYPE(FAD) :: YFAGCCA ! Skewness in Tompkins scheme
+TYPE(FAD) :: YFATTE   ! Total turbulent energy   
+TYPE(FAD) :: YFAMXL   ! Prognostic mixing length 
+TYPE(FAD) :: YFASHTUR ! Shear source term for turbulence
+TYPE(FAD) :: YFAFQTUR ! Flux form source term for turbulence -moisture
+TYPE(FAD) :: YFAFSTUR ! Flux form source term for turbulence -enthalpy
 
 ! Filtered surface ln Ps for monitoring coupling updates:
 TYPE(FAD) :: YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  ,YFAFSP5

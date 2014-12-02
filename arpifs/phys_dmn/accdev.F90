@@ -162,7 +162,7 @@ USE YOMCST   , ONLY : RG        ,RDT      ,RD       ,&
  & RALPD    ,RBETD    ,RMD      ,RMV      ,RCPD
 USE YOMPHY   , ONLY : LSTRAPRO, LNEIGE, LSMNIMBT, LSMGCDEV, LXRCDEV,&
  & LRKCDEV   , LSMITH_CDEV
-USE YOMPHY0  , ONLY : RSMDTX, RDTFAC, GCVTAUDE
+USE YOMPHY0  , ONLY : RSMDTX, RDTFAC, ADJTAU  
 USE YOMPHY2  , ONLY : TSPHY
 !-----------------------------------------------------------------------
 
@@ -276,7 +276,7 @@ ELSE
   ZNEIGE=0.0_JPRB
 ENDIF
 
-ZWEIGHT=1.0_JPRB-EXP(-TSPHY/GCVTAUDE)
+ZWEIGHT=1.0_JPRB-EXP(-TSPHY/ADJTAU)
 !*
 !     ------------------------------------------------------------------
 !     II - CALCULS PRELIMINAIRES DE L'EPAISSEUR EN PRESSION DES COUCHES

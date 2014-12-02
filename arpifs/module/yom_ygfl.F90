@@ -311,8 +311,9 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YA          => NULL() ! Cloud fraction
 TYPE(TYPE_GFL_COMP),POINTER  :: YO3         => NULL() ! Ozone
 TYPE(TYPE_GFL_COMP),POINTER  :: YSRC        => NULL() ! Second-order flux for AROME s'rc'/2Sigma_s2 multiplied by Lambda_3
 TYPE(TYPE_GFL_COMP),POINTER  :: YMXL        => NULL() ! Prognostic mixing length
-TYPE(TYPE_GFL_COMP),POINTER  :: YSCC2       => NULL() ! Saturation deficit^2 for Tompkins
-TYPE(TYPE_GFL_COMP),POINTER  :: YGCCA       => NULL() ! Skewness for Tompkins
+TYPE(TYPE_GFL_COMP),POINTER  :: YSHTUR      => NULL() ! Shear source term for turbulence.
+TYPE(TYPE_GFL_COMP),POINTER  :: YFQTUR      => NULL() ! Flux form source term for turbulence -moisture.
+TYPE(TYPE_GFL_COMP),POINTER  :: YFSTUR      => NULL() ! Flux form source term for turbulence -enthalpy.
 TYPE(TYPE_GFL_COMP),POINTER  :: YCPF        => NULL() ! Convective precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YSPF        => NULL() ! Stratiform precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YCVGQ       => NULL() ! Moisture Convergence for french physics
@@ -378,8 +379,9 @@ TYPE(TYPE_GFL_NAML)  :: YSRC_NL               ! Second-order flux for AROME
                                               ! s'rc'/2Sigma_s2
                                               ! multiplied by Lambda_3
 TYPE(TYPE_GFL_NAML)  :: YMXL_NL               ! Prognostic mixing length
-TYPE(TYPE_GFL_NAML)  :: YSCC2_NL              ! Saturation deficit^2 for Tompkins
-TYPE(TYPE_GFL_NAML)  :: YGCCA_NL              ! Skewness for Tompkins
+TYPE(TYPE_GFL_NAML)  :: YSHTUR_NL             ! Shear source term for turbulence.
+TYPE(TYPE_GFL_NAML)  :: YFQTUR_NL             ! Flux form source term for turbulence -moisture.
+TYPE(TYPE_GFL_NAML)  :: YFSTUR_NL             ! Flux form source term for turbulence -enthalpy.
 TYPE(TYPE_GFL_NAML)  :: YCPF_NL               ! Convective precipitation flux
 TYPE(TYPE_GFL_NAML)  :: YSPF_NL               ! Stratiform precipitation flux
 TYPE(TYPE_GFL_NAML)  :: YCVGQ_NL              ! Moisture Convergence for french physics

@@ -6,7 +6,7 @@ SUBROUTINE ACRANEB_TRANS(KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 ! - INPUT 1D
  & PDM0I,&
 ! - OUTPUT 2D
- & PDEOSI,PDEOTI,PDEOTI2,PUEOSI,PUEOTI,PUEOTI2,&
+ & PDEOSA,PDEOSI,PDEOTI,PDEOTI2,PUEOSI,PUEOTI,PUEOTI2,&
  & PEOLT,PEOXT,PPNER0,PPNER1,PRPROX,PRSURF)
 
 ! Purpose:
@@ -40,6 +40,7 @@ SUBROUTINE ACRANEB_TRANS(KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 !   PQO3    - specific mass of ozone with respect to dry air
 !   PDM0I   - half inverse of the modified cosine of the zenith angle
 ! OUTPUT:
+!   PDEOSA  - total gaseous optical depth       (solar descending)
 !   PDEOSI  - incremental gaseous optical depth (solar descending)
 !   PDEOTI  - incremental gaseous optical depth (thermal descending),
 !             using dB/dT(T0) based weights
@@ -80,7 +81,9 @@ SUBROUTINE ACRANEB_TRANS(KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 !   Intermittent call.
 
 !   2013-11, J. Masek
-!   New ACRANEB2 gaseous transmissions, modularization. Phasing to cy40t1.
+!   New ACRANEB2 gaseous transmissions, modularization. 
+!   2014-10, J. Masek
+!   New gas-cloud overlaps. 
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -122,6 +125,7 @@ REAL(KIND=JPRB),INTENT(IN)    :: PQ(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PQCO2(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PQO3(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PDM0I(KLON)
+REAL(KIND=JPRB),INTENT(OUT)   :: PDEOSA(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(OUT)   :: PDEOSI(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(OUT)   :: PDEOTI(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(OUT)   :: PDEOTI2(KLON,0:KLEV)
@@ -175,7 +179,6 @@ REAL(KIND=JPRB) :: ZT_UC      (KLON)
 
 REAL(KIND=JPRB) :: ZQ     (KLON,  KLEV)
 REAL(KIND=JPRB) :: ZIRHOV (KLON,0:KLEV)
-REAL(KIND=JPRB) :: ZDEOSA (KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZDEOTA0(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZDEOTA1(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZDEOTA2(KLON,0:KLEV)
@@ -391,6 +394,9 @@ IF ( KCALC > 0 ) THEN
   ENDDO
 ENDIF
 
+! initialize total gaseous optical depth (solar descending)
+PDEOSA(:,:)=0._JPRB
+
 ! -----
 ! computation of gaseous optical depths:
 ! - descending calculations are symmetrical between solar and thermal band
@@ -447,10 +453,10 @@ ENDIF
 ! (solar incremental multiplied by 2.mu0)
 CALL DELTA_S(KTDIA-1,LL_DESC,ZP,PT(1,KTDIA),ZDU,   &
  & ZS_UW,ZS_US,ZS_US_IRHOV,ZS_UC,ZS_U,ZS_PU,ZS_TU, &
- & ZDEOSA(1,KTDIA-1))
+ & PDEOSA(1,KTDIA-1))
 DO JN=1,KAUCR
   DO JLON=KIIDIA(JN),KIFDIA(JN)
-    PDEOSI(JLON,KTDIA-1)=ZDEOSA(JLON,KTDIA-1)/PDM0I(JLON)
+    PDEOSI(JLON,KTDIA-1)=PDEOSA(JLON,KTDIA-1)/PDM0I(JLON)
   ENDDO
 ENDDO
 IF ( KCALC > 0 ) THEN
@@ -477,7 +483,7 @@ DO JLEV=KTDIA,KLEV
 
   DO JN=1,KAUCR
     DO JLON=KIIDIA(JN),KIFDIA(JN)
-      ZEOSO(JLON)=ZDEOSA(JLON,JLEV-1)
+      ZEOSO(JLON)=PDEOSA(JLON,JLEV-1)
     ENDDO
   ENDDO
 
@@ -495,11 +501,11 @@ DO JLEV=KTDIA,KLEV
   ! (solar incremental multiplied by 2.mu0)
   CALL DELTA_S(JLEV,LL_DESC,PAPRSF(1,JLEV),PT(1,JLEV),ZDU, &
    & ZS_UW,ZS_US,ZS_US_IRHOV,ZS_UC,ZS_U,ZS_PU,ZS_TU,       &
-   & ZDEOSA(1,JLEV))
+   & PDEOSA(1,JLEV))
   DO JN=1,KAUCR
     DO JLON=KIIDIA(JN),KIFDIA(JN)
       PDEOSI(JLON,JLEV)= &
-       & MAX((ZDEOSA(JLON,JLEV)-ZEOSO(JLON))/PDM0I(JLON),0._JPRB)
+       & MAX((PDEOSA(JLON,JLEV)-ZEOSO(JLON))/PDM0I(JLON),0._JPRB)
     ENDDO
   ENDDO
   IF ( KCALC > 0 ) THEN
@@ -553,7 +559,7 @@ ENDIF
 ! solar depths computed from top to surface and up to given level
 DO JN=1,KAUCR
   DO JLON=KIIDIA(JN),KIFDIA(JN)
-    ZEOSO(JLON)=ZDEOSA(JLON,KLEV)
+    ZEOSO(JLON)=PDEOSA(JLON,KLEV)
   ENDDO
 ENDDO
 
