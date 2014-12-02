@@ -158,7 +158,7 @@ IF (YDCV%lam1d) THEN
       DO jl=1,NFLEVL
         il=MYLEVS(jl)
         jj=jj+1
-        ydcv%lamcv(jj)=ZTMP(il+NFLEVG*ydcv%ns1d)
+        ydcv%lamcv(jj)=ZTMP(il+NFLEVG*(jf-1))
       ENDDO
     ENDDO
     DEALLOCATE(ZTMP)

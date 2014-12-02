@@ -368,13 +368,14 @@ END SUBROUTINE
 !!
 !!      Original     01/2004
 ! TD&DD: added OpenMP directives
-
+! L. Raynaud (Nov 2014): replace hor_extrapol_surf by a cheaper version
+!
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODI_HOR_EXTRAPOL_SURF
+USE MODI_HOR_EXTRAPOL_SURF_CHEAP
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
@@ -675,15 +676,17 @@ DO JL=1,SIZE(PFIELD2,1)
                       + ZC3_X * ZFIELD_XY(JI+1,JJ  ) ) &
           + ZC2_Y * (   ZC1_X * ZFIELD_X (JI  ,JJ  )   &
                       + ZC2_X * PFIELD1  (JI  ,JJ  )   &
-                      + ZC3_X * ZFIELD_X (JI+1,JJ  ) ) &
+                     + ZC3_X * ZFIELD_X (JI+1,JJ  ) ) &
           + ZC3_Y * (   ZC1_X * ZFIELD_XY(JI  ,JJ+1)   &
                       + ZC2_X * ZFIELD_Y (JI  ,JJ+1)   &
                       + ZC3_X * ZFIELD_XY(JI+1,JJ+1) )  
 
 END DO
+
 !
 IF (LHOOK) CALL DR_HOOK('BILIN_3',1,ZHOOK_HANDLE)
 IF (LHOOK) CALL DR_HOOK('BILIN_4',0,ZHOOK_HANDLE)
+
 !
 !-------------------------------------------------------------------------------
 !
@@ -718,26 +721,8 @@ WRITE(KLUOUT,*) ' Remaining horizontal extrapolations'
 WRITE(KLUOUT,*) ' Total number of input data     : ',COUNT(PFIELD1(:,:)/=XUNDEF)
 WRITE(KLUOUT,*) ' Number of points to interpolate: ',COUNT(PFIELD2(:)==XUNDEF .AND. OINTERP(:))
 !
-!* input grid coordinates
+CALL HOR_EXTRAPOL_SURF_CHEAP(KLUOUT,'XY  ',PY1,PX1,PFIELD1,PY2,PX2,PFIELD2,OINTERP)
 !
-ALLOCATE(ZX1(IIU*IJU))
-ALLOCATE(ZY1(IIU*IJU))
-ALLOCATE(ZFIELD1(IIU*IJU))
-IIN=0
-DO JJ=1,IJU
-  DO JI=1,IIU
-    IIN = IIN +1
-    ZX1    (IIN) = PX1    (JI)
-    ZY1    (IIN) = PY1       (JJ)
-    ZFIELD1(IIN) = PFIELD1(JI,JJ)
-  END DO
-END DO
-!
-CALL HOR_EXTRAPOL_SURF(KLUOUT,'XY  ',ZY1,ZX1,ZFIELD1,PY2,PX2,PFIELD2,OINTERP)
-!
-DEALLOCATE(ZX1)
-DEALLOCATE(ZY1)
-DEALLOCATE(ZFIELD1)
 IF (LHOOK) CALL DR_HOOK('BILIN_4',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !

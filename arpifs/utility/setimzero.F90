@@ -145,19 +145,18 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
       ii=(jf-1)*ylsp%nspec2
       DO jm=1,ylsp%nump
         im=yrlap%myms(jm)
-        ii=ii+ylsp%nesm0(im)+1  ! go to imaginary part of coeff number 2
-        ydcv%initcv%data(ii)=0.0_JPRB
-        ii=ii+2                  ! go to imaginary part of coeff number 4
-        ydcv%initcv%data(ii)=0.0_JPRB
+        joff=ii+ylsp%nesm0(im)+1  ! go to imaginary part of coeff number 2
+        ydcv%initcv%data(joff)=0.0_JPRB
+        joff=joff+2                  ! go to imaginary part of coeff number 4
+        ydcv%initcv%data(joff)=0.0_JPRB
       ENDDO
     ENDDO
     j3d=ylsp%ns2d*ylsp%nspec2
     DO jf=1,ylsp%ns3d
       ioff=j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
-      joff=ioff
       DO jm=1,ylsp%nump
         im=yrlap%myms(jm)
-        joff=joff+(ylsp%nesm0(im)-1)*ylsp%nflevl  ! skip to next segment n=0
+        joff=ioff+(ylsp%nesm0(im)-1)*ylsp%nflevl  ! skip to next segment n=0
         DO jl=1,ylsp%nflevl
           ydcv%initcv%data(joff+jl+ylsp%nflevl)=0.0_JPRB    ! go to imaginary part of coeff number 2
           ydcv%initcv%data(joff+jl+3*ylsp%nflevl)=0.0_JPRB  ! go to imaginary part of coeff number 4

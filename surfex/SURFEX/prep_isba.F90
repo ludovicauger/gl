@@ -50,7 +50,8 @@ USE MODD_SURF_ATM,       ONLY : LVERTSHIFT
 USE MODD_DATA_COVER_PAR, ONLY : NVT_SNOW
 !
 USE MODD_ISBA_n,      ONLY : TSNOW, XRESA, XTSRAD_NAT, XEMIS, XLAI, XVEG,  &
-                              XZ0, XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,     &
+                              XZ0, XALBNIR, XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,     &
+                              XALBVIS,XALBUV,XALBNIR_SOIL,XALBVIS_SOIL,XALBUV_SOIL,&
                               CPHOTO, CRESPSL, XAN, XANFM, XANDAY, XLE,      &
                               NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB,   &
                               XBSLAI, XBSLAI_NITRO, XBIOMASS, XRESP_BIOMASS, &
@@ -111,12 +112,6 @@ REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZDIR_ALB  ! direct alb
 REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZSCA_ALB  ! diffuse albedo for each band
 REAL,             DIMENSION(SIZE(XLAI,1))   :: ZEMIS     ! emissivity
 REAL,             DIMENSION(SIZE(XLAI,1))   :: ZZENITH   ! solar zenithal angle
-REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBNIR  ! near-infra-red albedo   (-)
-REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBVIS  ! visible albedo          (-)
-REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBUV   ! UV albedo               (-)
-REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBNIR_SOIL  ! soil near-infra-red albedo   (-)
-REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBVIS_SOIL  ! soil visible albedo          (-)
-REAL,             DIMENSION(SIZE(XLAI,1),SIZE(XLAI,2)) :: ZALBUV_SOIL   ! soil UV albedo               (-)
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL    :: SMAX
