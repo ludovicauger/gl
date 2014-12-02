@@ -1,5 +1,6 @@
 ! Jan-2011 P. Marguinaud Interface to thread-safe FA
 ! R. El Khatib 30-Mar-2012 2nd argument to FANMSG + changed into S/P
+! P. Marguinaud Nov-2014  Add OP action
 SUBROUTINE TESTFA
 USE FA_MOD, ONLY : NEW_FA_DEFAULT, FA_COM_DEFAULT, FREE_FA, JPNIIL
 USE LFIMOD, ONLY : LFICOM_DEFAULT, FREE_LFI

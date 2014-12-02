@@ -35,7 +35,7 @@ INTEGER (KIND=JPIM), PARAMETER :: INAMEI1 =   2_JPIM, INAMEI2 =  17_JPIM, &
                                 & IMASKI1 = 106_JPIM, IMASKI2 = 113_JPIM
 
 
-CHARACTER (LEN=128) :: CDESC (550)
+CHARACTER (LEN=128) :: CDESC (551)
 INTEGER (KIND=JPIM) :: I
 
 
@@ -1128,7 +1128,8 @@ DATA (CDESC (I), I = 534, 543) / &
 
 
 ! NNNNNNNNNNNNNNNN GG  TT  CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC     MMMMMMMM
-DATA (CDESC (I), I = 544, 550) / &
+DATA (CDESC (I), I = 544, 551) / &
+".RM_PATCH..........4..X0.......................................................................................................",&
 ".TROOF4............4..X1..X_Y_TROOF4.(K).................................................................TOWN..................",&
 ".TROOF5............4..X1..X_Y_TROOF5.(K).................................................................TOWN..................",&
 ".TROAD4............4..X1..X_Y_TROAD4.(K).................................................................TOWN..................",&

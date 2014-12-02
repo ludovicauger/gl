@@ -79,6 +79,7 @@ INTEGER            :: NIMAX,NJMAX
 !
 REAL, PARAMETER    :: ZEPS = 1.E-10
 REAL               :: ZLON0, ZLAT0, ZRPK, ZDELX, ZDELY, ZDIF
+REAL               :: ZLOCEN, ZCONV
 REAL, DIMENSION(:), ALLOCATABLE :: ZX, ZY
 TYPE (SURFEX_FIELD_X), POINTER :: YLSX
 LOGICAL            :: LLCHIEN
@@ -203,8 +204,8 @@ ENDIF
 !
 IF (LFMREAD) THEN
   CALL FMREAD(CFILE,'MASDEV',COUT,ILEN,NMASDEV,IGRID,ILENCH,YCOMMENT,IRESP)
-ELSE
-  CALL SURFEX_FIELD_BUF_GET (YSCCI, NMASDEV, 'MASDEV')
+!ELSE
+!  CALL SURFEX_FIELD_BUF_GET (YSCCI, NMASDEV, 'MASDEV')
 ENDIF
 
 IF (LLCHIEN) THEN
@@ -225,15 +226,17 @@ IF (LLCHIEN) THEN
 ! Verification de la compatibilite des LATITUDES et grilles
 
   IF(LGAUSS) THEN
+    ZCONV=90.0_JPRB/ASIN(1.0_JPRB)
+    ZLOCEN=PRLOCEN*ZCONV
     WRITE (NLUOUT,*)'RLOCEN=',PRLOCEN,'ZLON0=',ZLON0
     WRITE (NLUOUT,*)'RMUCEN=',PRMUCEN,'ZLAT0=',ZLAT0
     WRITE (NLUOUT,*)'RSTRET=',PRSTRET,'CODIL=',ZRPK
-    ZDIF= ABS(PRLOCEN-ZLON0)
+    ZDIF=ABS(ZLOCEN-ZLON0)
     IF (ZDIF > ZEPS) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique LOPO are different - abort'
       CALL ABOR1(' -> Surface and atmospherique LOPO are different - abort')
     ENDIF
-    ZDIF= ABS(PRSTRET-ZRPK)
+    ZDIF=ABS(PRSTRET-ZRPK)
     IF (ZDIF > ZEPS) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique RSTRET are different - abort'
       CALL ABOR1(' -> Surface and atmospherique RSTRET are different - abort')
@@ -245,7 +248,7 @@ IF (LLCHIEN) THEN
       CALL ABOR1(' -> Surface and atmospherique LAT0 are different - abort')
     ENDIF
 
-    ZDIF= ABS(PLON0-ZLON0)
+    ZDIF=ABS(PLON0-ZLON0)
     IF (ZDIF > ZEPS) THEN
       WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique LON0 are different - abort'
       CALL ABOR1(' -> Surface and atmospherique LON0 are different - abort')

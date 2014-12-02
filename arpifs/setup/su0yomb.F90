@@ -362,8 +362,6 @@ WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
 IF(NCONF /= 901.AND.NCONF /= 923) THEN
   CALL SUALSPA1(SPA3)
   CALL SUALSPA(SPA3)
-ELSE
-  CALL SUALSPA1(SPA3)
 ENDIF
 
 !*    Allocate nudging arrays
