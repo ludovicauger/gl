@@ -2847,7 +2847,7 @@ IF(LMPHYS) THEN
     IF (KSTEP == 0) PSFLUX(:,:) = 0.0_JPRB
     CALL ARP_SHALLOW_MF( KIDIA,KFDIA,KLON,KTDIA,KLEV,ZIMPL,TSPHY,PAPHI,PAPHIF,PR,PCP, &
                       & CMF_UPDRAFT,CMF_CLOUD,LMIXUV, &
-                      & PU,PV,PT,ZQV,ZQL,ZQI,PRR,PS,PTKE,PAPRSF,PDELP,          &
+                      & PU,PV,PT,ZQV,ZQL,ZQI,ZQR,ZQS,PTKE,PAPRSF,PDELP,          &
                       & ZDIFCVPPQ,ZDIFCVPPS,ZDIFCVPPU,ZDIFCVPPV,                &
                       & PSFLUX(:,1),PSFLUX(:,2),ZPRODTH_CVPP,ZQLI_CVPP,ZNEB_CVPP,INLAB_CVPP,ZMF_UP)
 
@@ -3397,13 +3397,14 @@ IF(LMPHYS) THEN
        & ZALBD , ZALBP, PAPRS    , PAPRSF,&
        & ZCARDI, PNEB , ZQO3(1,1), ZAER,&
        & PDELP , PEMIS, PMU0M , ZQV   , PQSAT,&
-       & PQICE , PQLI , PLSM     , PT    , PTS,&
-       & PEMTD , PEMTU, PTRSO,&
+       & PQICE , PQLI , ZQS   , ZQR   , PLSM     , PT    , PTS,&
+       & PEMTD , PEMTU, PTRSO,  &
        & PFRTHC, PFRTH, PFRSOC   , PFRSO ,&
        & ZSFSWDIR     , ZSFSWDIF , ZFSDNN , ZFSDNV,&
        & ZCTRSO,ZCEMTR, ZTRSOD ,&
        & ZTRSODIR, ZTRSODIF,&
-       & ZPIZA_DST,ZCGA_DST,ZTAUREL_DST,ZAERINDS)
+       & ZPIZA_DST,ZCGA_DST,ZTAUREL_DST,ZAERINDS,&
+       & PGELAM, PGEMU)
 
       IF (LMSE) THEN
         DO JSG=1,NSW
