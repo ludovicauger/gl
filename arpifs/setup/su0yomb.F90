@@ -115,6 +115,7 @@ SUBROUTINE SU0YOMB
 !        D. Degrauwe, 2013-11 : Setup of flexible interface (INTFLEX).
 !      R. El Khatib  04-Jul-2014 call sualspa1 before sualspa to facilitate the 
 !      subsequent allocation of the spectral structure by alloc_spec
+!      P. Marguinaud 10-Oct-2014 Add LGRIB_API
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -124,7 +125,7 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LR2D ,NCONF, LBACKG, LSPBSBAL, LFPART2, LELAM,&
  & LRETCFOU, LWRTCFOU, LOBS, LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN, NFPOS, NFRCO, &
- & LECMWF
+ & LECMWF, LGRIB_API
 USE YOMGEM   , ONLY : YRGEM
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY : LMODERR , LVARBC, LJCDFI, LMONITOR_OBSTATFC
@@ -568,11 +569,11 @@ IF (NFPOS /= 0) THEN
 ENDIF
 
 !*    GRIB API
-IF (LELAM) THEN
-  WRITE(NULOUT,*) 'Call to SU_GRIB_API switched off if LELAM',CLINE
-ELSE
+IF (LGRIB_API) THEN
   WRITE(NULOUT,*) '- Set up GRIB API usage',CLINE
   CALL SU_GRIB_API
+ELSE
+  WRITE(NULOUT,*) 'Call to SU_GRIB_API switched off',CLINE
 ENDIF
 
 !*    Memory allocation for cumulated DDH arrays (horizontal domains diags)

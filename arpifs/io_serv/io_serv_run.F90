@@ -7,6 +7,10 @@ SUBROUTINE IO_SERV_RUN (YDIOS)
 !      Philippe Marguinaud *METEO-FRANCE*
 !      Original : 10-06-2013
 
+!     Modifications.
+!     --------------
+!      P. Marguinaud : 10-10-2014 : Use IO_SERV_RECV_IOS
+
 
 USE PARKIND1,       ONLY : JPIM, JPRB
 USE YOMHOOK,        ONLY : DR_HOOK, LHOOK
@@ -20,13 +24,15 @@ USE YOMIO_SERV,     ONLY : IO_SERV,               &
 USE YOMIO_SERV_FALFI,    ONLY : IO_SERV_FALFI
 USE YOMIO_SERV_HDR,      ONLY : IO_SERV_HDRG
 USE OML_MOD, ONLY : OML_NUM_THREADS, OML_MY_THREAD
+USE MPL_BUFFER_METHOD_MOD, ONLY : MPL_BUFFER_METHOD
+USE MPL_DATA_MODULE, ONLY : JP_BLOCKING_BUFFERED
 
 IMPLICIT NONE
 
 TYPE(IO_SERV), INTENT (INOUT) :: YDIOS
 
 #include "io_serv_recv_setup.intfb.h"
-#include "io_serv_recv.intfb.h"
+#include "io_serv_recv_ios.intfb.h"
 #include "io_serv_compress.intfb.h"
 #include "io_serv_write.intfb.h"
 #include "io_serv_close.intfb.h"
@@ -51,6 +57,8 @@ LOGICAL :: LLEXIT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('IO_SERV_RUN',0,ZHOOK_HANDLE)
+
+CALL MPL_BUFFER_METHOD (JP_BLOCKING_BUFFERED, KMBX_SIZE=YDIOS%MODELPAR%MBX_SIZE)
 
 ! Setup
 
@@ -78,7 +86,9 @@ IF (YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_RECV) THEN
 
   DO 
 
-    CALL IO_SERV_RECV (YDIOS, YLHG, LLEXIT, LLCLOSE, IFLDDOM, IFLDOFF, YLFLDSC, ZFLBUFR)
+    CALL IO_SERV_RECV_IOS (YDIOS, YLHG, LLEXIT, LLCLOSE,       &
+                         & IFLDDOM, IFLDOFF, YLFLDSC, ZFLBUFR, &
+                         & YLFLC)
   
     IF (ASSOCIATED (ZFLBUFR)) THEN
 
@@ -140,3 +150,4 @@ CALL IO_SERV_DESTROY_FA (YLFLW)
 IF (LHOOK) CALL DR_HOOK('IO_SERV_RUN',1,ZHOOK_HANDLE)
 
 END SUBROUTINE IO_SERV_RUN
+

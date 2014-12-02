@@ -78,6 +78,7 @@ SUBROUTINE EINCLI1
 !      S. Ivatek-Sahdan : 06-07-06 map factor for ELISLAP just for (C+I)
 !      K.Essaouini  Jan. 2010 : Add envelop if orography read from a PGD file (LIPGD)
 !      A. Bogatchev 12-04-2013 YRVAB => YOMVERT
+!      P.Marguinaud 10-10-2014 Use FAIENO
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIS
@@ -115,8 +116,6 @@ REAL(KIND=JPRB) :: ZS((YRDIM%NDGUXG-YRDIM%NDGUNG+1)*(YRDIM%NDLUXG-YRDIM%NDLUNG+1
 REAL(KIND=JPRB) :: ZGM((YRDIM%NDGUXG-YRDIM%NDGUNG+1)*(YRDIM%NDLUXG-YRDIM%NDLUNG+1))
 ! Output array (C+I+E)
 REAL(KIND=JPRB) :: ZEXT(YRDIM%NDLON*YRDIM%NDGLG,8),ZWR(YRDIM%NDLON*YRDIM%NDGLG,1),ZZWI(YRDIM%NDLON*YRDIM%NDGLG,1)
-! Spectral array
-REAL(KIND=JPRB) :: ZRNM(YRDIM%NSPEC2G)
 ! Cadre and Writing Setup
 REAL(KIND=JPRB) :: ZSINLA(YRDIM%NDGNH+1)
 INTEGER(KIND=JPIM) :: INIP(YRDIM%NDGLG+2),INOZPA(YRDIM%NDGNH+1),IDATEF(11),&
@@ -154,7 +153,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "locmaxi.intfb.h"
 #include "relnew.intfb.h"
 #include "relspe.intfb.h"
-#include "spreord.intfb.h"
+#include "faieno.h"
 
 !----------------------------------------------------------------------
 ASSOCIATE( &
@@ -202,9 +201,6 @@ DO JC=1,8
 ENDDO
 DO J=1,NDGLG*NDLON
   ZWR(J,1)= 0.0_JPRB
-ENDDO
-DO JS=1,NSPEC2G
-  ZRNM(JS)= 0.0_JPRB
 ENDDO
 
 !     Smoothing is allways done on just one CPU
@@ -905,15 +901,7 @@ LLWR(1)=.TRUE.
 CALL EBICLI(1,INIV,CLPREF(9),CLSUFF(9),INUM,ZWR,LLBI,LLWR,LLPA)
 ! Spectral orography
 LLCOSP=.TRUE.
-SELECT CASE (IGRIG)
-CASE (0)
-  CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),XRNM,LLCOSP)
-CASE (-1)
-  CALL SPREORD(1,XRNM,ZRNM,.TRUE.)
-  CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZRNM,LLCOSP)
-CASE DEFAULT
-  CALL ABOR1('EINCLI1: WRONG VALUE IGRIG')
-END SELECT
+CALL FAIENO(IREP,INUM,CLPREF(0),INIV(1),CLSUFF(0),XRNM,LLCOSP)
 ! Reset previous GRIB options
 CALL FAGOTE(IREP,INUM,IGRIB,IBPDG,IBCSP,ITRON,ILAP,IDMO)
 
@@ -941,3 +929,4 @@ CALL FAIRME(IREP,INUM,'KEEP')
 IF (LHOOK) CALL DR_HOOK('EINCLI1',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE EINCLI1
+

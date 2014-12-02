@@ -9,6 +9,8 @@ MODULE MFIOOPTS_MOD
 
 !     Modifications :
 !     P. Marguinaud : 10-10-2013 : Remove unused options
+!     P. Marguinaud : 10-10-2014 : Add LROOO (read fields in the same order as
+!                                  in the input file)
 
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -31,6 +33,7 @@ TYPE MFIOOPTS
   INTEGER (KIND=JPIM) :: NIOROOT       = 1_JPIM  ! Number of IO roots
   INTEGER (KIND=JPIM) :: NFACTM        = 0_JPIM  ! "Facteur multiplicatif"
   LOGICAL             :: LFILN         = .FALSE. ! Files are numbered by MPI rank
+  LOGICAL             :: LROOO         = .FALSE. ! Adapt to read files with fields in the wrong order
 END TYPE MFIOOPTS
 
 PRIVATE
@@ -56,7 +59,7 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK ('MFIOOPTS_MOD:MFIOOPTS_GETOPTS',0,ZHOOK_HANDLE)
 
 IF (PRESENT (YDIOS)) THEN
-  YDOPTS%LUSE_IO_SERV = YDIOS%NPROC_IO > 0
+  YDOPTS%LUSE_IO_SERV = YDIOS%LIO_SERV_WR
 ELSE
   YDOPTS%LUSE_IO_SERV = .FALSE.
 ENDIF
@@ -79,6 +82,7 @@ YDOPTS%LFACRW  = NDISTIO (9) /= 0
 YDOPTS%NFACTM  = NDISTIO (10)
 
 YDOPTS%LFILN = (YDOPTS%LDOWN .AND. .NOT. YDOPTS%LDOCW) .OR. (YDOPTS%NIOROOT > 1)
+YDOPTS%LROOO = NDISTIO (13) /= 0
 
 
 IF (LHOOK) CALL DR_HOOK ('MFIOOPTS_MOD:MFIOOPTS_GETOPTS',1,ZHOOK_HANDLE)

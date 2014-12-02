@@ -1,8 +1,8 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FACSIM_MT64                                  &
+SUBROUTINE FACSIM_MT64                                    &
 &                     (FA,  KREP, KRANG, PCHAME, PCHAMS,  &
-&                   KPULAS, KSTRON )
+&                      KPULAS, KSTRON )
 USE FA_MOD, ONLY : FA_COM, JPNIIL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK

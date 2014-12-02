@@ -82,6 +82,7 @@ FA%FICHIER(KRANG)%NSEC1(21) = 1 + (FA%FICHIER(KRANG)%MADATE(1) - 1) / 100
 DO I=1,10
   FA%FICHIER(KRANG)%NSEC1(10+I) = FA%FICHIER(KRANG)%MADATE(1+I)
 ENDDO
+
 ! FA%NSEC1(18,KRANG)=10 signifie un codage sur 2 octets de l'echeance
 ! Ce n'est pas le cas, donc on revient a 0 pour GRIBEX
 IF (FA%FICHIER(KRANG)%NSEC1(18)==10) FA%FICHIER(KRANG)%NSEC1(18)=0

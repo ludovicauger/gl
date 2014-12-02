@@ -1,4 +1,4 @@
-SUBROUTINE ELSRW(LDIFI)
+SUBROUTINE ELSRW(LDIFI, LDREADCOU)
 
 !**** *ELSRW* - Control of time events for large scale fields
 
@@ -36,6 +36,7 @@ SUBROUTINE ELSRW(LDIFI)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      B. Bochenek (Oct 2013): EWB1, EWB2 removed, LLSWAP -> LLREADCOU
+!      P.Marguinaud(Oct 2014): Read coupling files from IO server
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,6 +55,7 @@ USE ELBC3_MOD, ONLY : NETLS1   ,NETLS2
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDIFI
+LOGICAL, OPTIONAL ,INTENT(OUT)   :: LDREADCOU
 
 !----------------------------------------------------------------------
 
@@ -97,6 +99,9 @@ IF (LLREADCOU) THEN
   ENDIF
   CALL ERLBC(IFILE)
 ENDIF
+
+IF (PRESENT (LDREADCOU)) LDREADCOU = LLREADCOU
+
 !-----------------------------------------------------------------
 !*    3. Compute the weight EWB1 and EWB2
 !        --------------------------------

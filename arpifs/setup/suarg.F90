@@ -122,6 +122,7 @@ integer(kind=JPIM)    :: i,jgrib, IRET, IERR, ifile, itypeofgrid, &
 
 #include "chien.h"
 #include "echien.h"
+#include "sufainit.intfb.h"
 
 #include "abor1.intfb.h"
 #include "mod_ini.intfb.h"
@@ -234,6 +235,9 @@ IF(NSUPERSEDE==1.OR.NFPCT0==0) THEN
   ENDIF
 
   IF (LLARPEGE) THEN
+
+    CALL SUFAINIT
+
 !   Let proc #1 only to be verbose
     IF (MYPROC==1) THEN
       IVERBOSE=1

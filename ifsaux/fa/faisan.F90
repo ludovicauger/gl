@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FAISAN_MT64                                           &
-&                     (FA,  KREP, KNUMER, CDNOMA, PDONNE, KLONGD )
+&                     (FA,  KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
 USE FA_MOD, ONLY : FA_COM
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -37,6 +37,7 @@ CHARACTER(LEN=FA%JPXNOM) CLNOMA
 CHARACTER(LEN=FA%JPLMES) CLMESS 
 CHARACTER(LEN=FA%JPLSPX) CLNSPR
 LOGICAL                  LLFATA
+LOGICAL                  LLECRI
 
 !**
 !     1.  -  CONTROLES ET INITIALISATIONS.
@@ -50,6 +51,7 @@ LLRLFI=.FALSE.
 ILCDNO=INT (LEN (CDNOMA), JPLIKB)
 CALL FANUMU_MT64                 &
 &               (FA, KNUMER,IRANG)
+
 !
 IF (IRANG.EQ.0) THEN
   IREP=-51
@@ -71,10 +73,10 @@ LLVERF=FA%LFAMUL
 IF (FA%FICHIER(IRANG)%LCREAF) THEN
   IREP=-85
   GOTO 1001
-ELSEIF (CDNOMA.EQ.FA%CPCACH.OR.CDNOMA.EQ.FA%CPCADI.OR. &
-&    CDNOMA.EQ.FA%CPCAFS.OR.CDNOMA.EQ.FA%CPCARP.OR.     &
-&    CDNOMA.EQ.FA%CPDATE.OR.CDNOMA.EQ.FA%CPDATX.OR.     &
-&    CDNOMA.EQ.FA%FICHIER(IRANG)%CIDENT) THEN
+ELSEIF (CDNOMA.EQ.FA%CPCACH.OR.CDNOMA.EQ.FA%CPCADI.OR.  &
+&       CDNOMA.EQ.FA%CPCAFS.OR.CDNOMA.EQ.FA%CPCARP.OR.  &
+&       CDNOMA.EQ.FA%CPDATE.OR.CDNOMA.EQ.FA%CPDATX.OR.  &
+&       CDNOMA.EQ.FA%FICHIER(IRANG)%CIDENT) THEN
   IREP=-111
   GOTO 1001
 ENDIF
@@ -85,9 +87,16 @@ ENDIF
 ILNOMA=MIN ( FA%NCPCAD, INT (LEN (CDNOMA), JPLIKB) )
 CLNOMA(1:ILNOMA)=CDNOMA(1:ILNOMA)
 !
-CALL LFIECR_MT64                                      &
-&               (FA%LFI, IREP,KNUMER,CLNOMA(1:ILNOMA), &
-&             PDONNE,KLONGD)
+
+LLECRI = .FALSE.
+IF (FA%FICHIER(IRANG)%NCOGRIF (12) > 0) THEN
+  CALL WGRIB1 (LLECRI)
+ENDIF
+IF (.NOT. LLECRI) THEN
+  CALL LFIECR_MT64                                       &
+  &               (FA%LFI, IREP,KNUMER,CLNOMA(1:ILNOMA), &
+  &                PDONNE,KLONGD)
+ENDIF
 LLRLFI=IREP.NE.0
 !**
 !    10.  -  PHASE TERMINALE : MESSAGERIE, AVEC "ABORT" EVENTUEL,
@@ -125,9 +134,9 @@ ELSE
 ENDIF
 !
 WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3, &
-&       '', CDNOMA='''''',A,'''''', KLONGD='',I8)')      &
+&       '', CDNOMA='''''',A,'''''', KLONGD='',I8)')     &
 &   KREP,KNUMER,CLACTI(1:ILACTI),KLONGD
-CALL FAIPAR_MT64                                     &
+CALL FAIPAR_MT64                                       &
 &               (FA, KNUMER,INIMES,IREP,LLFATA,CLMESS, &
 &                CLNSPR, CLACTI(1:ILACTI),LLRLFI)
 !
@@ -137,6 +146,104 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
+
+SUBROUTINE WGRIB1 (LDECRI)
+
+LOGICAL :: LDECRI
+
+INTEGER (KIND=JPLIKB), PARAMETER :: ILONGD = 5_JPLIKB
+
+REAL (KIND=JPDBLE)     ZDONNE (ILONGD)
+CHARACTER(LEN=16)      CLGRIB, CL7777
+INTEGER (KIND=JPLIKB)  J, IL7777, INGRIB, IREP8, ILGRIBA, ILGRIBB
+LOGICAL                LLISGRIB1, LLNOMM, LLERFA, LLIMST
+CHARACTER (LEN=256)    CLNOMF
+CHARACTER (LEN=16)     CLSTTU
+INTEGER (KIND=JPLIKB)  INIMES
+INTEGER (KIND=JPLIKm)  IREP4
+
+LDECRI = .FALSE.
+
+IF (KLONGD < 10) RETURN ! Trop petit pour etre un GRIB1
+
+INGRIB = TRANSFER (PDONNE (1), INGRIB)     ! Methode de codage
+CLGRIB = TRANSFER (PDONNE (4:5), CLGRIB)   ! Debut de l'entete GRIB1
+
+LLISGRIB1 = (CLGRIB (1:4) == 'GRIB') .AND. (INGRIB == 3) &
+          & .AND. (MOD (ICHAR (CLGRIB (8:8)), 256) == 1) 
+
+IF (.NOT. LLISGRIB1) RETURN
+
+! Recuperation de la longueur du message GRIB
+
+ILGRIBA = 0
+DO J = 1, 3
+  ILGRIBA = 256 * ILGRIBA + MOD (ICHAR (CLGRIB (4+J:4+J)), 256)
+ENDDO
+
+! On cherche maintenant la fin du message GRIB1
+
+CL7777 = TRANSFER (PDONNE (KLONGD-1:KLONGD), CL7777)
+IL7777 = LEN (CL7777)
+
+DO J = 0, IL7777-4
+  IF (CL7777 (IL7777-J-3:IL7777-J) == '7777') EXIT
+ENDDO
+
+IF (J == -1) RETURN
+
+! Calcul de la longueur du message GRIB en octets
+
+ILGRIBB = (KLONGD-3)*8 - J
+
+! On verifie que les deux longueurs correspondent
+
+IF (ILGRIBA /= ILGRIBB) RETURN
+
+! Ouverture du fichier externe
+
+IF (FA%FICHIER(IRANG)%NFILEP == 0) THEN
+  CALL LFIOPT_MT64                                        &
+&                 (FA%LFI, IREP, KNUMER, LLNOMM, CLNOMF,  &
+&                  CLSTTU, LLERFA, LLIMST, INIMES)
+  IF (IREP /= 0) RETURN
+  CLNOMF = TRIM (CLNOMF)//'.grib'
+  CALL FI_FOPEN (FA%FICHIER(IRANG)%NFILEP, CLNOMF, "a")
+  IF (FA%FICHIER(IRANG)%NFILEP == 0) THEN
+    CALL FI_ERRNO (IREP4)
+    IREP = IREP4
+    RETURN
+  ENDIF
+ENDIF
+
+! Ecriture de l'article GRIB
+
+CALL FI_FWRITE (IREP8, PDONNE (4), ILGRIBA, 1_JPLIKB, &
+              & FA%FICHIER(IRANG)%NFILEP)
+IF (IREP8 /= 1) THEN
+  CALL FI_ERRNO (IREP4)
+  IREP = IREP4
+ELSE
+  IREP = 0
+ENDIF
+
+FA%FICHIER(IRANG)%NOFFST = FA%FICHIER(IRANG)%NOFFST + ILGRIBA
+
+! Ecriture d'un article referencant le champ GRIB
+
+ZDONNE (1:3) = PDONNE (1:3)
+ZDONNE (4) = TRANSFER (FA%FICHIER(IRANG)%NOFFST, ZDONNE (4))
+ZDONNE (5) = TRANSFER (ILONGD, ZDONNE (5))
+
+CALL LFIECR_MT64                                         &
+&               (FA%LFI, IREP, KNUMER, CLNOMA(1:ILNOMA), &
+&                ZDONNE, ILONGD)
+
+IF (IREP /= 0) RETURN
+
+LDECRI = .TRUE.
+
+END SUBROUTINE
 
 END SUBROUTINE
 
@@ -218,3 +325,4 @@ END SUBROUTINE
 !INTF CDNOMA        IN                                  
 !INTF PDONNE        IN    KDIMS=KLONGD                  
 !INTF KLONGD        IN                                  
+

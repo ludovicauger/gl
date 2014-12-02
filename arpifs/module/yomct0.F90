@@ -320,6 +320,8 @@ SAVE
 ! LCOUPLO4_ENV -  coupled runs, environment variable  
 !----------------------------------------------
 
+! LGRIB_API : Init (or not) GRIB_API
+
 ! * Parameters:
 INTEGER(KIND=JPIM), PARAMETER :: JPNPST=960
 
@@ -488,6 +490,8 @@ LOGICAL :: LSUSPECA_GP = .FALSE.
 LOGICAL :: LWRSPECA_GP_UV = .FALSE.
 ! Read spectral data in U/V GP representation
 LOGICAL :: LSUSPECA_GP_UV = .FALSE.
+
+LOGICAL :: LGRIB_API = .TRUE.
 
 !     ------------------------------------------------------------------
 END MODULE YOMCT0

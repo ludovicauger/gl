@@ -1,5 +1,5 @@
-      SUBROUTINE PROCOR2(CDNOMA,KDATE,CDOMT,CDPREF,CDSUFF,KNIV,         &
-     &   KSEC1,KFCC,KHCTPI)
+      SUBROUTINE PROCOR2(CDNOMA,KDATE,CDOMT,CDPREF,CDSUFF,KNIV,       
+     &   KSEC1,KFCC,KHCTPI,KTUNIT)
 !
 !    CE SOUS PROGRAMME  RENVOIE LES CODES CHAMPS GRIB CORRESPONDANT ET
 !                          LE PREFIXE ET SUFFIXE D ARPEGE
@@ -95,7 +95,8 @@
         CHARACTER(LEN=*) :: CDSUFF
         CHARACTER(LEN=*) :: CDOMT
         INTEGER(KIND=JPIM) :: KHCTPI
-        INTEGER(KIND=JPIM),DIMENSION(11)  :: KDATE
+        INTEGER(KIND=JPIM) :: KTUNIT
+        INTEGER(KIND=JPIM),DIMENSION(22)  :: KDATE
 !
         INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
@@ -141,6 +142,16 @@
         DO  ICO=1,10
         KSEC1(ICO+10)= KDATE(ICO+1)
         ENDDO
+
+        IF (KTUNIT == 1) THEN ! heures
+        ELSEIF (KTUNIT == 13) THEN ! Quart d'heure
+          KSEC1(15)=13
+          KSEC1(16)=KDATE(15)/(15 * 60)
+          KSEC1(17)=KDATE(17)/(15 * 60)
+        ELSE
+          WRITE (*, *) " KTUNIT = ", KTUNIT, " invalide "
+          STOP 1
+        ENDIF
 !
 !        pour corriger valeur interne des fichiers FA
         IF(KDATE(9).EQ.10) KSEC1(18)=0
@@ -2100,3 +2111,4 @@
         KSEC1(6)=-999
         RETURN
         ENDSUBROUTINE PROCOR2
+

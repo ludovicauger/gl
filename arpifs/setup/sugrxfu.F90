@@ -37,77 +37,60 @@ SUBROUTINE SUGRXFU(KFILE)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
-!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      T. Wilhelmsson (Sept 2014) Geometry and setup refactoring.
+!      P. Marguinaud  (Oct 2014)  Use IOXFU_MOD
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LRPLANE
 USE YOMGEM   , ONLY : YRGEM
-USE YOMGSGEOM, ONLY : YRGSGEOM_NB
-USE YOMXFU   , ONLY : NFDXFU, NTYPXFU, TYPE_XFU
-USE YOMXFUB  , ONLY : XFUBUF
+USE IOXFU_MOD, ONLY : NIOXFUACT_READ, &
+                    & IOXFU_COUNT,    &
+                    & IOXFU_SELECTD,  &
+                    & IOXFU_SELECTF
+
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
-INTEGER(KIND=JPIM) ::  IFLDPT(NFDXFU), ILEV(NFDXFU), IPAR(NFDXFU)
-REAL(KIND=JPRB) :: ZFIELD(YRGEM%NGPTOT,NFDXFU), Z1SGM(YRGEM%NGPTOT)
-CHARACTER(LEN=4) :: CLPREF(NFDXFU)
-CHARACTER(LEN=16) :: CLSUFF(NFDXFU)
 
-INTEGER(KIND=JPIM) :: IOFF, IFILE, JF, JL
+INTEGER (KIND=JPIM), INTENT (IN) :: KFILE 
+
+#include "rdfa2gp.intfb.h"
+
+TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC (:)
+REAL (KIND=JPRB), ALLOCATABLE :: ZBUFL (:,:)
+INTEGER (KIND=JPIM) :: IFILE
+INTEGER (KIND=JPIM) :: IFNUM
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "incgpf.intfb.h"
-#include "rdpxfa.intfb.h"
-
-!     ------------------------------------------------------------------
-
-!*    1.    PREPARATIONS.
-!           -------------
 
 ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('SUGRXFU',0,ZHOOK_HANDLE)
+
 IF (KFILE == 7) THEN
-  IFILE=40
+  IFILE = 40
 ELSE
-  IFILE=KFILE
-ENDIF
-IOFF=0
-DO JF=1,NTYPXFU
-  DO JL=1,TYPE_XFU(JF)%ILEV
-    CLPREF(IOFF+JL)=TYPE_XFU(JF)%CLPREF(JL)
-    ILEV(IOFF+JL)=TYPE_XFU(JF)%INUMLEV(JL)
-    CLSUFF(IOFF+JL)=TYPE_XFU(JF)%CLSUFF
-    IPAR(IOFF+JL)=TYPE_XFU(JF)%IPARITY
-    IFLDPT(IOFF+JL)=IOFF+JL
-  ENDDO
-  IOFF=IOFF+TYPE_XFU(JF)%ILEV
-ENDDO
-
-!*    2.    READ FILE AND DISTRIBUTE FIELDS
-!           -------------------------------
-
-CALL RDPXFA(ZFIELD,CLPREF,ILEV,CLSUFF,NFDXFU,IFILE)
-
-!     3.    REDUCE VECTOR FIELDS
-!           --------------------
-
-IF (LRPLANE) THEN
-  Z1SGM(1:NGPTOT)=1.0_JPRB/YRGSGEOM_NB%GM(1:NGPTOT)
-  DO JF=1,NFDXFU
-    IF (IPAR(JF) == 1) THEN
-      ZFIELD(1:NGPTOT,JF)=ZFIELD(1:NGPTOT,JF)*Z1SGM(1:NGPTOT)
-    ENDIF
-  ENDDO
+  IFILE= KFILE
 ENDIF
 
-!     4.    WRITE BUFFER/WORKFILE
-!           ---------------------
+IFNUM = 0
+CALL IOXFU_COUNT (NIOXFUACT_READ, IFNUM)
 
-CALL INCGPF(NFDXFU,XFUBUF,IFLDPT,ZFIELD)
+IF (IFNUM > 0) THEN
 
-!     ------------------------------------------------------------------
+  ALLOCATE (YLFLDSC (IFNUM), ZBUFL (NGPTOT, IFNUM))
+
+  CALL IOXFU_SELECTD (NIOXFUACT_READ, YLFLDSC)
+
+! read & distribute in local buffers
+  CALL RDFA2GP (IFNUM, ZBUFL, YLFLDSC, KFILE=IFILE)
+
+! fill model variables
+  CALL IOXFU_SELECTF (NIOXFUACT_READ, ZBUFL, YLFLDSC)
+  
+  DEALLOCATE (YLFLDSC, ZBUFL)
+
+ENDIF 
 
 IF (LHOOK) CALL DR_HOOK('SUGRXFU',1,ZHOOK_HANDLE)
 END ASSOCIATE

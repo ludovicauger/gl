@@ -108,7 +108,6 @@ USE YEMGEO   , ONLY : YREGEO
 USE YOMVAR   , ONLY : L3DFGAT
 USE ELBC0A_MOD,ONLY : LCCPL
 USE ELBC0B_MOD,ONLY : TEFRCL
-USE ELBC0A_MOD,ONLY : LCCPL
 
 !     ------------------------------------------------------------------
 
@@ -157,6 +156,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('OPENFA',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NIOLEVG=>YRDIMV%NIOLEVG, &
  & NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, &
@@ -166,7 +167,6 @@ ASSOCIATE( &
  & NHTYP=>YRGEM%NHTYP, &
  & TSTEP=>YRDYN%TSTEP, LMAP=>YREGEO%LMAP)
  
-IF (LHOOK) CALL DR_HOOK('OPENFA',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -415,8 +415,9 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('OPENFA',1,ZHOOK_HANDLE)
 END ASSOCIATE
-END SUBROUTINE OPENFA
 
+IF (LHOOK) CALL DR_HOOK('OPENFA',1,ZHOOK_HANDLE)
+
+END SUBROUTINE OPENFA
 

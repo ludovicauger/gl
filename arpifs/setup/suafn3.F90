@@ -86,6 +86,7 @@ SUBROUTINE SUAFN3
 !      JJMorcrette 20130730 15-variable aerosol model + oceanic DMS
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      Y. Bouteloup : 03-Oct-2013 Add LCONV, ICONV, RCONV and SCONV
+!      P. Marguinaud: 10-Oct-2014 More fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -665,10 +666,14 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Low Cloud Cover...................','GFP_CLCC ',GFP_CLCC )
   CALL PRINT_GFP('U-Gravity-Wave Stress.............','GFP_CUGW ',GFP_CUGW )
   CALL PRINT_GFP('V-Gravity-Wave Stress.............','GFP_CVGW ',GFP_CVGW )
+  CALL PRINT_GFP('U-Total Stress....................','GFP_CUTO ',GFP_CUTO )
+  CALL PRINT_GFP('V-Total Stress....................','GFP_CVTO ',GFP_CVTO )
   CALL PRINT_GFP('Water Evaporation.................','GFP_CE   ',GFP_CE   )
   CALL PRINT_GFP('Snow Sublimation..................','GFP_CS   ',GFP_CS   )
+  CALL PRINT_GFP('Water + Snow Evaporation..........','GFP_CT   ',GFP_CT   )
   CALL PRINT_GFP('Latent Heat Evaporation...........','GFP_CLHE ',GFP_CLHE )
   CALL PRINT_GFP('Latent Heat Sublimation...........','GFP_CLHS ',GFP_CLHS )
+  CALL PRINT_GFP('Total Latent Heat (Water + Snow)..','GFP_CLHT ',GFP_CLHT )
   CALL PRINT_GFP('Soil Moisture.....................','GFP_CWS  ',GFP_CWS  )
   CALL PRINT_GFP('Snow mass.........................','GFP_CSNS ',GFP_CSNS )
   CALL PRINT_GFP('Total precipitable water..........','GFP_CQTO ',GFP_CQTO )

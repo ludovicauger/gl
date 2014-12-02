@@ -1,6 +1,7 @@
-      SUBROUTINE PROLEC(KULA,KCHAAL,KNUL,KLON,KLAT,                     &
-     &                      KDATE,CDOMT,KCHALU,LLBAVE,                  &
-     &     KSEC1,KSEC2,KFCC,CHOPER,KHCTPI)
+	SUBROUTINE PROLEC(KULA,KCHAAL,KNUL,KLON,KLAT,
+     &                      KDATE,CDOMT,KCHALU,LLBAVE,
+     &     KSEC1,KSEC2,KFCC,CHOPER,KHCTPI,LDMASK,PMASK,KTUNIT)
+      USE PARKIND1, ONLY : JPRB, JPIM
 !
 !       BUT:
 !       -----
@@ -44,30 +45,32 @@
 !                         JMA aout 2007 augmentation taille Zchamp pour cas KNBITS=0
 !---------------------------------------------------------------------------
 !--
+	IMPLICIT NONE
 !
-        USE PARKIND1  ,ONLY : JPIM     ,JPRB
-!
-        IMPLICIT NONE
-!
-        INTEGER(KIND=JPIM) :: KULA
-        INTEGER(KIND=JPIM) :: KCHAAL
-        INTEGER(KIND=JPIM) :: KNUL
-        INTEGER(KIND=JPIM) :: KLAT
-        INTEGER(KIND=JPIM) :: KLON
-        INTEGER(KIND=JPIM) :: KHCTPI
-        INTEGER(KIND=JPIM),DIMENSION(11):: KDATE
-        CHARACTER (LEN=12) :: CDOMT
-        LOGICAL  :: LLBAVE
-        INTEGER(KIND=JPIM) :: KCHALU
-!                nombre de champs
-        INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
-!           parameter for GRIB code section 1
-        INTEGER(KIND=JPIM),DIMENSION(22) :: KSEC2
+        INTEGER :: KULA
+	INTEGER :: KCHAAL
+	INTEGER :: KNUL
+	INTEGER :: KLAT
+	INTEGER :: KLON
+        INTEGER :: KHCTPI
+	INTEGER , DIMENSION(22):: KDATE
+	CHARACTER (LEN=12) :: CDOMT
+	LOGICAL  :: LLBAVE 
+	INTEGER :: KCHALU
+!                nombre de champs	
+       INTEGER,DIMENSION(37) :: KSEC1
+!   	    parameter for GRIB code section 1
+       INTEGER,DIMENSION(22) :: KSEC2
 !      parameter for GRIB code section 2, section de description de la grille
 !               ici ce sera une lat/lon
-        INTEGER(KIND=JPIM) :: KFCC
-!               Compactage KSEC4(2) parameter for GRIB data section 4
-!
+        INTEGER ::  KFCC
+!      Masque
+        LOGICAL :: LDMASK
+        REAL (KIND=JPRB) :: PMASK (KLON*KLAT)
+!      Unite de temps
+        INTEGER :: KTUNIT
+!        	Compactage KSEC4(2) parameter for GRIB data section 4
+!	
         CHARACTER  (LEN=1) :: CHOPER
 !      compactage  C ou K
         INTEGER(KIND=JPIM) :: KULOUT =6
@@ -115,8 +118,8 @@
          CDPREF='            '
          CDSUFF='                '
 !
-          CALL PROCOR2(CDNOMA,KDATE,CDOMT,CDPREF,CDSUFF,KNIV,           &
-     &     KSEC1,KFCC,KHCTPI)
+	  CALL PROCOR2(CDNOMA,KDATE,CDOMT,CDPREF,CDSUFF,KNIV,
+     &     KSEC1,KFCC,KHCTPI,KTUNIT)
 !
           IF(LLBAVE) THEN
           WRITE(KULOUT,*) '* ',CDNOMA,' : ',                            &
@@ -125,6 +128,7 @@
 !                  Allocation taille ZCHAMP pour FACILE et LFILAS
            ILONGA=KLON*KLAT
           IF(ILONGA.LT.ILONG) ILONGA=ILONG
+            IF (ALLOCATED(ZCHAMP)) DEALLOCATE(ZCHAMP)
            ALLOCATE (ZCHAMP(ILONGA))
 !
           IF (KSEC1(6).NE.-999 ) THEN
@@ -133,7 +137,7 @@
 !
 !        2.1  lecture du codage grib fullpos!!
 !
-          CALL FANION(IREP,KULA,CDPREF,KNIV,CDSUFF,LDEXIS,              &
+          CALL FANION(IREP,KULA,CDPREF,KNIV,CDSUFF,LDEXIS,
      &                LDF,KNGRIB,KNBITS,KSTRON,KPUILA)
 !
 !         2.2 Controle niveau de codage GRIB et nombre de bits
@@ -145,7 +149,7 @@
 !
            IF (KFCC.NE.KNBITS.AND.KNBITS.NE.0)  THEN
 !--------------------- on  force a la valeur de compactage rentrante
-           IF(LLBAVE) WRITE(KULOUT,*) 'POUR ',CDNOMA,' KFCC ',          &
+           IF(LLBAVE) WRITE(KULOUT,*) 'POUR ',CDNOMA,' KFCC ',
      &                  KFCC,' et KNBITS ',KNBITS
            KFCC=KNBITS
            ENDIF
@@ -156,7 +160,7 @@
            CALL FACILE(IREP,KULA,CDPREF,KNIV,CDSUFF,ZCHAMP,LDF)
 !
           IF(IREP.NE.0.OR.LDF) THEN
-           WRITE(KULOUT,*) ' PROB FACILE ',IREP,CDPREF,' ',KNIV,' ',    &
+	   WRITE(KULOUT,*) ' PROB FACILE ',IREP,CDPREF,' ',KNIV,' ',
      &                  CDSUFF,' ',CDNOMA,' LDF Spectral ',LDF
 !          avancee d'un article pour ne pas boucler
             IF(IREP.NE.0) CALL LFILAS(IREP,KULA,CDNOMA,ZCHAMP,ILONG)
@@ -165,9 +169,9 @@
 !      3.0/ ECRITURE SEQUENTIEL
 !
             IINDIP=NINDIP
-            CALL PROECR(KNUL,ZCHAMP,ZTAMP,KLON,KLAT,                    &
-     &                   LINDIP,IINDIP,KCHALU,LLBAVE,                   &
-     &      KSEC1,KSEC2,KFCC,CHOPER)
+	    CALL PROECR(KNUL,ZCHAMP,ZTAMP,KLON,KLAT,
+     &                   LINDIP,IINDIP,KCHALU,LLBAVE,
+     &      KSEC1,KSEC2,KFCC,CHOPER,LDMASK,PMASK,CDNOMA)
 !
            ENDIF
           ELSE
@@ -190,3 +194,4 @@
         WRITE(KULOUT,*) ' PROBLEME SUR L UNITE ',KULA,' IREP' ,IREP
         STOP 888
         ENDSUBROUTINE PROLEC
+

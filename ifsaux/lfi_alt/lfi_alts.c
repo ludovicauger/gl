@@ -137,10 +137,10 @@ static void fh_open (lfi_alts_fh_t * fh, char * cnomf, char * cstto, int stream,
   *KREP = 0;
 
   if (stream)
-    {
+    {  
       if ((cnomf[0] == '-') && (cnomf[1] == '\0'))
         fp = stdout;
-      else 
+      else
         fp = fopen (cnomf, "w");
     }
   else if (strcmp (cstto, "NEW") == 0)
@@ -624,8 +624,8 @@ static void lfiouv_alts_ext (LFIOUV_ARGS_DECL, int stream)
       CDNOMF = CLNOMF;
     }
 
-  cnomf = lfi_fstrdup (CDNOMF, CDNOMF_len);
-  cstto = lfi_fstrdup (CDSTTO, CDSTTO_len);
+  cnomf = lfi_fstrdup (CDNOMF, CDNOMF_len, NULL);
+  cstto = lfi_fstrdup (CDSTTO, CDSTTO_len, NULL);
 
   fh = (lfi_alts_fh_t *)malloc (sizeof (lfi_alts_fh_t));
   memset (fh, 0, sizeof (*fh));
@@ -1769,8 +1769,7 @@ void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2,
 
   if (islfi != LFI_ALTM)
     {
-      *KREP = lfi_copy (CDNOMF1, CDNOMF2, CDNOMF1_len, CDNOMF2_len);
-      if (*KREP != 0)
+      if ((*KREP = lfi_fsmartcopy (CDNOMF1, CDNOMF2, 1, CDNOMF1_len, CDNOMF2_len)) != 0)
         goto error;
       goto end;
     }
@@ -1779,6 +1778,7 @@ void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2,
   lfm = lfi_get_altm_hndl (NULL);
   lfs = lfi_get_alts_hndl (NULL);
   
+
 
   {
     integer64 INTROU, INARES, INAMAX;
@@ -1940,7 +1940,4 @@ error:
   return;
 
 }
-
-
-
 

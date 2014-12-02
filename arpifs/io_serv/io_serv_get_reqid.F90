@@ -7,6 +7,10 @@ SUBROUTINE IO_SERV_GET_REQID (YDIOS, YDHG, KREQID, CDREQID)
 !      Philippe Marguinaud *METEO-FRANCE*
 !      Original : 10-10-2013
 
+!     Modifications.
+!     --------------
+!      P. Marguinaud : 10-Oct-2014 : Use (or not) V-set number in output file
+
 
 
 USE PARKIND1, ONLY : JPRB, JPIM
@@ -91,7 +95,7 @@ DO IID = 3, NREQIDSIZE
       WRITE (CLX, '(".",I8.8)') IREQID (IID)
     ENDIF
   ELSEIF (IID == 4) THEN
-    IF (IREQID (IID) /= 0) THEN
+    IF ((IREQID (IID) /= 0) .AND. YDIOS%LIO_SERV_UVSIF) THEN
       WRITE (CLX, '(".",I4.4)') IREQID (IID)
     ENDIF
   ELSE

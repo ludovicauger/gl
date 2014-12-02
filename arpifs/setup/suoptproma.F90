@@ -95,6 +95,8 @@ IF (LELAM) THEN
         IPLAT1=10
         IPLAT2=15
       ENDIF
+
+#ifdef NECSX
       ! vector platforms require some minimal NPROMA to effectively feed
       !  registers (for SX9 this is 1800).
       IF (.NOT. LOPT_SCALAR) THEN
@@ -105,6 +107,7 @@ IF (LELAM) THEN
           IPLAT1=MIN((NPROMA-1800)/NPROMA,IPLAT1)
         ENDIF
       ENDIF
+#endif
 
       ! now do some optimization within the given limits
       ITHRMAX=OML_MAX_THREADS()

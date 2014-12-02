@@ -51,6 +51,7 @@ SUBROUTINE GRIDFPOS(LDCFU,LDXFU,LDLAG)
 !      P.Marguinaud (sep 2012): disable Further post-processing after FP2SX1
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
+!      P.Marguinaud 10-Oct-2014 Fix bug when (LFPPACKING=F)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -124,6 +125,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fposhorlag.intfb.h"
 #include "fpezo2h.intfb.h"
 #include "sufporog.intfb.h"
+#include "gridfpos_savefu.intfb.h"
 
 !-----------------------------------------------------------------------------
 
@@ -152,6 +154,8 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
   IF (LLFPPACKING) THEN
     LLBEFORE=.TRUE.
     CALL PREGPFPOS(LLBEFORE,LLPHY,LLXFU,LDCFU)
+  ELSE
+    CALL GRIDFPOS_SAVEFU (LDCFU, LDXFU, KSAVE=1_JPIM)
   ENDIF
 
 !*       2. MODIFY PRECIPITATIONS FIELDS
@@ -506,6 +510,8 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
   IF (LLFPPACKING) THEN
     LLBEFORE=.FALSE.
     CALL PREGPFPOS(LLBEFORE,LLPHY,LLXFU,LDCFU)
+  ELSE
+    CALL GRIDFPOS_SAVEFU (LDCFU, LDXFU, KSAVE=0_JPIM)
   ENDIF
   LTRAJSAVE=LLTRAJSAVE
 
@@ -517,3 +523,4 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('GRIDFPOS',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE GRIDFPOS
+

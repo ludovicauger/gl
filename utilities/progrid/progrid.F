@@ -100,7 +100,7 @@
         REAL(KIND=JPRB),DIMENSION(18) ::  ZGEOM
         CHARACTER (LEN=16)   :: CADRE
 !
-        INTEGER(KIND=JPIM) :: KDATE(11)
+        INTEGER(KIND=JPIM) :: KDATE(22)
 !    Interface 64 bits avec l' auxilaire  :
         INTEGER(KIND=JPINTLEN) :: IDIM_64(5)
         INTEGER(KIND=JPINTLEN) :: IDATE_64(11)
@@ -118,9 +118,10 @@
         INTEGER(KIND=JPIM) :: NBDOM
         CHARACTER  (LEN=24),DIMENSION(JPMAX) :: CDNOMF
         CHARACTER  (LEN=24) :: CDNOM
-        INTEGER(KIND=JPIM) :: IULNAM=4
-      NAMELIST /NAML/INUMOD,LLBAVE,NBDOM,CDNOMF,                        &
-     & CLFSORT,CHOPER,ISCI,ISCIZ,IHCTPI
+        INTEGER(KIND=JPIM)  :: IULNAM=4
+        INTEGER(KIND=JPIM) :: ITUNIT ! Time unit : 1=hour, 13=1/4hour
+      NAMELIST /NAML/INUMOD,LLBAVE,NBDOM,CDNOMF,
+     & CLFSORT,CHOPER,ISCI,ISCIZ,IHCTPI, ITUNIT
 !      namelist sur fort.4 ou doit se trouver la liste des fichiers ..
 !
 !
@@ -136,6 +137,9 @@
 !
         INTEGER(KIND=JPIM) :: KULOUT=6
 !
+!  
+        REAL (KIND=JPRB), ALLOCATABLE :: ZMASK (:)
+        LOGICAL :: LLMASK
 
 !       0.0 INITIALISATION MODELE/GRIB et Bavard ou pas
 !
@@ -224,12 +228,14 @@
         WRITE(KULOUT,*) ' ----------------------------'
 
         OPEN(IULNAM,STATUS='UNKNOWN')
+
+        ITUNIT = 1
 !
         READ(IULNAM,NAML,END=1000)
 !
 
         WRITE(*,*) ' NB DE FICHIER A TRAITER',NBDOM
-        WRITE(*,*) ' LISTE DES FICHIERS A TRAITER ',                    &
+        WRITE(*,*) ' LISTE DES FICHIERS A TRAITER ',
      &         (CDNOMF(IN),IN=1,NBDOM)
 !
         LLNOMM=.TRUE.
@@ -248,7 +254,7 @@
          ENDIF
 !
 !    suite initialisation
-           IF(CHOPER.NE.'C'.AND.CHOPER.NE.'K'                           &
+           IF(CHOPER.NE.'C'.AND.CHOPER.NE.'K'
      &      .AND.CHOPER.NE.'X'.AND.CHOPER.NE.'L') THEN
            CHOPER='K'
            ENDIF
@@ -288,7 +294,7 @@
 !
 !       1.1/ OUVERTURE DU FICHIER ARPEGE
 !
-        CALL FAITOU(IREP,IUFD,LLNOMM,CDNOM,'UNKNOWN',LLERFA,            &
+        CALL FAITOU(IREP,IUFD,LLNOMM,CDNOM,'UNKNOWN',LLERFA,
      &            LLIMST,INIMES,IBARP,IBARI,CADRE)
 !
 !
@@ -314,7 +320,12 @@
 !
         INLATI=INT(IDIM_64(2))
         INXLON=INT(IDIM_64(3))
-        INIVER=INT(IDIM_64(4))
+	INIVER=INT(IDIM_64(4))
+!
+        IF (ALLOCATED(ZMASK)) DEALLOCATE(ZMASK)
+        ALLOCATE (ZMASK (INLATI*INXLON))
+        CALL FACILE (IREP,IUFD,'GEO',0,'MASK.FPOS',ZMASK,.FALSE.)
+        LLMASK = IREP .EQ. 0
 !
         CALL LFINFO(IREP,IUFD,'CADRE-SINLATITUD',ILGA,IPOSEX)
 !
@@ -344,15 +355,11 @@
                 GOTO 1001
         ENDIF
 !
-        CALL LFILEC(IREP,IUFD,'DATE-DES-DONNEES',IDATE_64,ILGA)
-!
-        DO JI=1,11
-        KDATE(JI)=INT(IDATE_64(JI))
-        ENDDO
+        CALL FADIEX(IREP,IUFD,KDATE)
 !
         WRITE(KULOUT,*) '---------------------------------------'
         WRITE(KULOUT,*) ' DATE LUE SUR LE FICHIER A TRAITER'
-        WRITE(KULOUT,*) (KDATE(JJ),JJ=1,11)
+        WRITE(KULOUT,*) (KDATE(JJ),JJ=1,22)
         WRITE(KULOUT,*) '---------------------------------------'
         IF(ISCI.EQ.84) THEN
         WRITE(KULOUT,*) ' '
@@ -374,11 +381,11 @@
 !
         IF(ZGEOM(1).GE.0 ) THEN
 !       ancienne geometrie
-        CALL PRODOM(INLATI,INXLON,ZGEOM(4),ZGEOM(5),ZGEOM(6),ZGEOM(7),  &
+        CALL PRODOM(INLATI,INXLON,ZGEOM(4),ZGEOM(5),ZGEOM(6),ZGEOM(7),
      &                     PLONW,PLATS,PLONE,PLATN,CDOMT,LLBAVE)
         ELSE
 !       nouvelle geometrie
-        CALL PRODOM(INLATI,INXLON,ZGEOM(13),ZGEOM(14),ZGEOM(15),        &
+        CALL PRODOM(INLATI,INXLON,ZGEOM(13),ZGEOM(14),ZGEOM(15),
      &  ZGEOM(16),PLONW,PLATS,PLONE,PLATN,CDOMT,LLBAVE)
         ENDIF
 
@@ -413,7 +420,7 @@
 !
 !       5.0/ PREFACE DU FICHIER GRIB
 !
-        CALL PROFAC(KDATE,INUMOD,ISCI,ISCIZ,PLATS,PLATN,                &
+	CALL PROFAC(KDATE,INUMOD,ISCI,ISCIZ,PLATS,PLATN,
      &      PLONW,PLONE,INXLON,INLATI,KSEC1,KSEC2,IHCTPI)
 !
 !      6.0 / TRAITEMENT DES CHAMPS
@@ -422,9 +429,9 @@
 !
         WRITE(KULOUT,*) ' NOMBRE DE CHAMPS A LIRE ',ICHAAL
 !
-        CALL PROLEC(IUFD,ICHAAL,IULSOR,INXLON,INLATI,                   &
-     &               KDATE,CDOMT,ICHALU,LLBAVE,                         &
-     &   KSEC1,KSEC2,KFCC,CHOPER,IHCTPI)
+	CALL PROLEC(IUFD,ICHAAL,IULSOR,INXLON,INLATI,
+     &               KDATE,CDOMT,ICHALU,LLBAVE,
+     &   KSEC1,KSEC2,KFCC,CHOPER,IHCTPI,LLMASK,ZMASK,ITUNIT)
 !
         WRITE(KULOUT,*) ' NOMBRE DE CHAMPS LU ET ECRITS ',ICHALU
 !
@@ -445,11 +452,17 @@
 !
         ENDDO
 !
+        IF (ALLOCATED(ZMASK)) DEALLOCATE(ZMASK)
         STOP
 1000    WRITE(KULOUT,*) 'ERREUR NAMELIST fort.4'
+        IF (ALLOCATED(ZMASK)) DEALLOCATE(ZMASK)
         STOP 10
 1001    WRITE(KULOUT,*) ' ERREUR DANS LE FICHIER LFI : ',IREP
+        IF (ALLOCATED(ZMASK)) DEALLOCATE(ZMASK)
         STOP 11
 1003    WRITE(KULOUT,*) ' PROBLEME FICHIER SORTIE ',IULSOR,IREPON
+        IF (ALLOCATED(ZMASK)) DEALLOCATE(ZMASK)
         STOP 13
-        ENDPROGRAM PROGRID
+
+        END PROGRAM PROGRID
+

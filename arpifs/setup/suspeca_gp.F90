@@ -12,6 +12,7 @@ SUBROUTINE SUSPECA_GP (KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
 !     --------------
 !      P. Marguinaud : 10-10-2013 : Cleaning
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      P. Marguinaud : 10-10-2014 : Use SUSPECA_FIXUP
 !------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPRB, JPIM
@@ -26,6 +27,7 @@ USE YOMMP,   ONLY : YRMP
 
 USE IOSPECA_MOD, ONLY : IOSPECA_COUNT,          &
                       & NSPECACT_READ_GP,       &
+                      & IOSPECA_CTX,            &
                       & IOSPECA_START,          &
                       & IOSPECA_FINISH,         &
                       & IOSPECA_SELECTD,        &
@@ -56,6 +58,10 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVB(:)
 LOGICAL           ,INTENT(IN)    :: LDINOR 
 
 !------------------------------------------------------------------------
+#include "suspeca_fixup.intfb.h"
+#include "dir_trans.h"
+#include "edir_trans_px.intfb.h"
+#include "rdfa2gp.intfb.h"
 
 TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC_SP (:), YLFLDSC_GP (:)
 REAL (KIND=JPRB), ALLOCATABLE :: ZSPBUFL (:,:) 
@@ -69,13 +75,9 @@ INTEGER (KIND=JPIM) :: IVGPOFF
 
 LOGICAL :: LLUV
 
+TYPE (IOSPECA_CTX) :: YLIOSP
+
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
-
-!------------------------------------------------------------------------
-
-#include "dir_trans.h"
-#include "edir_trans_px.intfb.h"
-#include "rdfa2gp.intfb.h"
 
 !------------------------------------------------------------------------
 ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
@@ -99,7 +101,7 @@ CALL IOSPECA_COUNT (NSPECACT_READ_GP, IFLDSPG, LDINOR=LDINOR, K3DINI=N3DINI)
 
 IF (IFLDSPG > 0) THEN
 
-  CALL IOSPECA_START (NSPECACT_READ_GP)
+  CALL IOSPECA_START (NSPECACT_READ_GP, YLIOSP)
 
   ALLOCATE (YLFLDSC_SP (IFLDSPG), YLFLDSC_GP (IFLDSPG))
 
@@ -163,23 +165,25 @@ IF (IFLDSPG > 0) THEN
   ENDIF
 
 ! Fill model variables
-  CALL IOSPECA_SELECTF (NSPECACT_READ_GP, IFLDSPL, IVSETOFF (MYSETV), &
-                      & 0_JPIM, YLFLDSC_SP, ZSPBUFL,                  &
-                      & PSPVOR=PSPVOR, PSPDIV=PSPDIV, PSPT=PSPT,      &
-                      & PSPGFL=PSPGFL, PSPSP=PSPSP, PSPOR=PSPOR,      &
+  CALL IOSPECA_SELECTF (NSPECACT_READ_GP, YLIOSP, IFLDSPL,               &
+                      & IVSETOFF (MYSETV), 0_JPIM, YLFLDSC_SP, ZSPBUFL,  &
+                      & PSPVOR=PSPVOR, PSPDIV=PSPDIV, PSPT=PSPT,         &
+                      & PSPGFL=PSPGFL, PSPSP=PSPSP, PSPOR=PSPOR,         &
                       & PSPSPD=PSPSPD, PSPSVD=PSPSVD)
 
 
   DEALLOCATE (ZGPBUFL, ZSPBUFL, YLFLDSC_SP, YLFLDSC_GP)
 
 
-  CALL IOSPECA_FINISH (NSPECACT_READ_GP,             &
+  CALL IOSPECA_FINISH (NSPECACT_READ_GP, YLIOSP,     &
                      & PSPVOR=PSPVOR, PSPDIV=PSPDIV, &
                      & PSPUB=PSPUB, PSPVB=PSPVB)
 
 ENDIF
 
-!------------------------------------------------------------------------
+CALL SUSPECA_FIXUP (KFILE, PSPGFL, PSPSP)
+
 IF (LHOOK) CALL DR_HOOK ('SUSPECA_GP',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SUSPECA_GP
+

@@ -1,36 +1,3 @@
-SUBROUTINE IO_SERV_HANDLEF (YDIOS, PBUF, KPRIOS)
-
-!**** *IO_SERV_HANDLEF*  - Pass data to the IO server (model side)
-
-!     Author. 
-!     ------- 
-!      Philippe Marguinaud *METEO FRANCE* 
-!      Original : 01-01-2011
-
-
-USE PARKIND1,     ONLY : JPIM, JPRB
-USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
-USE YOMIO_SERV,   ONLY : IO_SERV
-
-
-IMPLICIT NONE
-
-! IO server
-TYPE(IO_SERV),      INTENT (INOUT)        :: YDIOS
-! Buffer to be sent
-REAL(KIND=JPRB),    POINTER               :: PBUF(:,:)
-! IO server task rank
-INTEGER(KIND=JPIM), INTENT (IN), OPTIONAL :: KPRIOS
-
-#include "io_serv_send.intfb.h"
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-
-IF (LHOOK) CALL DR_HOOK ('IO_SERV_HANDLEF',0,ZHOOK_HANDLE)
-
-CALL IO_SERV_SEND (YDIOS, PBUF, KPRIOS)
-
-IF (LHOOK) CALL DR_HOOK ('IO_SERV_HANDLEF',1,ZHOOK_HANDLE)
-
+SUBROUTINE IO_SERV_HANDLEF 
+! Obsolete; to be removed
 END SUBROUTINE IO_SERV_HANDLEF

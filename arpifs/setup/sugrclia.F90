@@ -50,6 +50,7 @@ SUBROUTINE SUGRCLIA(LDINT,KLI)
 !        P. Marguinaud: 26-May-2010 fix bug in data distribution (NPROC==1)
 !        P. Marguinaud: 09-Sep-2012 Refactor using IOFLDDESC_MOD and IOGRCLIA_MOD
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!        P. Marguinaud: 10-Oct-2014 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -86,7 +87,6 @@ REAL(KIND=JPRB)    :: ZALFA                     ! coefficient for time interpola
 REAL (KIND=JPRB), ALLOCATABLE, TARGET :: ZGPBUFL (:,:,:)
 TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC (:) 
 REAL (KIND=JPRB), POINTER     :: ZGPBUFL12 (:,:)
-LOGICAL                       :: LLISIO
 INTEGER (KIND=JPIM)           :: IFNUM
 
 INTEGER(KIND=JPIM) :: IFILE (2)     ! Identificator of files to read
@@ -101,7 +101,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openfa.intfb.h"
 #include "sutimincli.intfb.h"
 #include "rdfa2gp.intfb.h"
-#include "sumpioh.intfb.h"
 #include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
@@ -117,24 +116,18 @@ CALL IOGRCLIA_COUNT (NIOGRCLIACT_READ, IFNUM)
 
 IF (IFNUM > 0) THEN
 
-  CALL SUMPIOH (NPROC, NSTRIN, LDISIO=LLISIO, KMYPROC=MYPROC)
-
-  IF (LLISIO .OR. (MYPROC == 1)) THEN
-
-    IF (LDINT) THEN
-      IDIM = 2
-      IFILE (1) = 17_JPIM
-      IFILE (2) = 18_JPIM
-    ELSE
-      IDIM = 1
-      IFILE = 10
-    ENDIF
-
-    DO J = 1, IDIM
-      CALL OPENFA (IFILE(J), IUNTIN(J), KDATE=IDATEF(:,J))
-    ENDDO
-
+  IF (LDINT) THEN
+    IDIM = 2
+    IFILE (1) = 17_JPIM
+    IFILE (2) = 18_JPIM
+  ELSE
+    IDIM = 1
+    IFILE = 10
   ENDIF
+
+  DO J = 1, IDIM
+    CALL OPENFA (IFILE(J), IUNTIN(J), KDATE=IDATEF(:,J))
+  ENDDO
 
   IF (MYPROC == 1) THEN
 
@@ -201,15 +194,12 @@ IF (IFNUM > 0) THEN
 
   DEALLOCATE (YLFLDSC, ZGPBUFL)
 
-  IF (LLISIO .OR. (MYPROC == 1)) THEN
-    DO J = 1, IDIM
-      CALL FAIRME (IREP, IUNTIN(J), 'UNKNOWN')
-    ENDDO
-  ENDIF
+  DO J = 1, IDIM
+    CALL FAIRME (IREP, IUNTIN(J), 'KEEP')
+  ENDDO
 
 ENDIF
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRCLIA',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE SUGRCLIA

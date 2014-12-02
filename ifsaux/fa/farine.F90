@@ -208,8 +208,9 @@ IF (FA%FARINE_LLPREA) THEN
 !
 !  3/ Creation de la correspondance "nom article FA" et
 !                                   "descripteurs GRIBEX"
-  CALL FAICOR_MT64           &
-&                 (FA)
+  IF (.NOT. ASSOCIATED (FA%YGR1TAB)) THEN
+    CALL FAICOR_MT64 (FA)
+  ENDIF
 !
 !
 !  4/ Definition du codage GRIBEX par defaut:
@@ -234,6 +235,10 @@ IF (FA%FARINE_LLPREA) THEN
 !  differentiation spatiale
   FA%NCODGRI( 9)= 0
   FA%NCODGRI(10)= -1
+! Calcul automatique du facteur d'echelle decimal (KSEC1 (23))
+  FA%NCODGRI(11)= 1
+! Ecriture des champs GRIB1 dans un fichier externe
+  FA%NCODGRI(12)= 0
 !
 !  5/ Initialisation de logiques pilotant des initialisations ulterieures
 !
