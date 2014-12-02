@@ -70,6 +70,8 @@ MODULE YOMFESTAT
 ! OUTCVU   : filename for
 
 ! NFLEV    : number of vertical levels
+! VALH     : *A* values on the half vertical levels
+! VBH      : *B* values on the half vertical levels
 ! NSMAX    : truncation (m for global, n for LAM)
 ! NMSMAX   : truncation (m for LAM)
 
@@ -189,6 +191,8 @@ REAL   (KIND=JPRB), ALLOCATABLE :: GMF(:)
 REAL   (KIND=JPRB), ALLOCATABLE :: RKSTAR(:)
 REAL   (KIND=JPRB), ALLOCATABLE :: RLBKSTAR(:)
 REAL   (KIND=JPRB), ALLOCATABLE :: RUBKSTAR(:)
+REAL   (KIND=JPRB), ALLOCATABLE :: VALH(:)
+REAL   (KIND=JPRB), ALLOCATABLE :: VBH(:)
 
 LOGICAL :: LMODDIV
 LOGICAL :: LMODDT
