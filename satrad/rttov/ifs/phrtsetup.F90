@@ -21,6 +21,7 @@ SUBROUTINE PHRTSETUP(KULOUT)
 !     N Bormann   08-Mar-2011   ntoplevels option
 !     N Bormann   20/07/2011    Update IFS/RTTOV interface 
 !     P Marguinaud10/10/2013    Fix model top
+!     V Guidard   12-Sep-2014   Modify rtid for GOES and MTSAT
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -296,7 +297,7 @@ DO ISAT=1,ISATGRP_DIM
     LLUGOES11=.FALSE.
     II=1
     SATGRP_TABLE(ISAT)%rtseries=4
-    SATGRP_TABLE(ISAT)%rtid=11
+    SATGRP_TABLE(ISAT)%rtid=15
     SATGRP_TABLE(ISAT)%sensor=22
     SATGRP_TABLE(ISAT)%rtcoef_pos=1
     DO JFLD=1,NFP2DF
@@ -329,7 +330,7 @@ DO ISAT=1,ISATGRP_DIM
     LLUGOES12=.FALSE.
     II=1
     SATGRP_TABLE(ISAT)%rtseries=4
-    SATGRP_TABLE(ISAT)%rtid=12
+    SATGRP_TABLE(ISAT)%rtid=13
     SATGRP_TABLE(ISAT)%sensor=22
     SATGRP_TABLE(ISAT)%rtcoef_pos=1
     DO JFLD=1,NFP2DF
@@ -362,7 +363,7 @@ DO ISAT=1,ISATGRP_DIM
     LLUMTSAT1=.FALSE.
     II=1
     SATGRP_TABLE(ISAT)%rtseries=15
-    SATGRP_TABLE(ISAT)%rtid=1
+    SATGRP_TABLE(ISAT)%rtid=2
     SATGRP_TABLE(ISAT)%sensor=24
     SATGRP_TABLE(ISAT)%rtcoef_pos=1
     DO JFLD=1,NFP2DF

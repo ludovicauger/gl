@@ -574,22 +574,22 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
                  END SELECT
               CASE(4)
                  SELECT CASE(SATGRP_TABLE(JSERIES)%rtid)
-                 CASE(11)
+                 CASE(11,15)
                     ZLONSAT=-135.
-                 CASE(12)
+                 CASE(12,13)
                     ZLONSAT=-75.
                  END SELECT
               CASE(15)
                  SELECT CASE(SATGRP_TABLE(JSERIES)%rtid)
-                 CASE(140)
-                    ZLONSAT=140.
+                 CASE(2,140)
+                    ZLONSAT=145.
                  END SELECT
               END SELECT
 
               ZLAT=ASIN(PGEMU(JLON+IDONE))
               ZLON=PGELAM(JLON+IDONE)
 
-              ZCOSGAMMA=COS(ZLAT)*COS(ZLON-ZLONSAT)
+              ZCOSGAMMA=COS(ZLAT)*COS(ZLON-ZLONSAT*ZDG2RAD)
               ZGAMMA=ACOS(ZCOSGAMMA)
               ZANGLRAD=ZGAMMA+ATAN(RA*SIN(ZGAMMA)/(RA+ZHSAT-RA*ZCOSGAMMA))
               ZANGL(JLON)=ZANGLRAD/ZDG2RAD
