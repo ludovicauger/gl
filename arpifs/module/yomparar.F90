@@ -134,5 +134,9 @@ REAL(KIND=JPRB) :: RCRIAUTI, RCRIAUTC, RT0CRIAUTI
 LOGICAL :: LCRIAUTI ! to activate use of namelists parameters
 !* For total cumulative 3D prec flux for MOCAGE
 LOGICAL :: LFPREC3D
+REAL(KIND=JPRB) :: XCQVR ! reduction factor of water vapour used for radiation computation.
+REAL(KIND=JPRB) :: GQVPLIM ! pressure value over which qv is damped towards 0 for radiation.
+REAL(KIND=JPRB) :: GQVTOP ! qv value at the top of the atmopshere.
+LOGICAL :: LQVTOP ! to activate modification of qv in input to radiation.
 !     ------------------------------------------------------------------
 END MODULE YOMPARAR

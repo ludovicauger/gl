@@ -846,7 +846,8 @@ USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT   ,&
  &          LCVPPKF  ,LNEBECT  ,LACDIFUS ,LFLUSO   ,&
  &          LO3FL    ,LECSHAL  ,LECDEEP  ,LCOEFKTKE,&
  &          LEDKF    ,LEDKFI   ,LCOEFK_TOMS ,LADJCLD, NCALLRAD,LNCVPGY,&
- &          LCOEFK_RIS,LCOEFK_PTTE ,LCOEFKSURF ,NRAY, NSORAYFR
+ &          LCOEFK_RIS,LCOEFK_PTTE ,LCOEFKSURF ,NRAY, NSORAYFR, &
+ &          LDAYD
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,&
  &          NOZOCL
 USE YOMRAD15 , ONLY : NAER15   ,NMODE15  ,NRADFR15 ,LRADAER15
@@ -862,7 +863,7 @@ USE YOMMCC   , ONLY : LMCC03
 USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  &           AERCS5   ,GCOMOD   ,HUCOE    ,HUTIL    ,HUTIL1  ,HUTIL2   ,&
  &           RTCAPE   ,UHDIFV   ,XMINLM   ,XMAXLM   ,XKLM, RDTFAC,GAEPS,&
- & LCVNHD,GSHELL, TEQK, TEQC
+ & LCVNHD, TEQK, TEQC, GRSO
 USE YOMPHY1  , ONLY : ALCRIN   ,EMCRIN   ,HSOL     ,HSOLIWR  ,&
  &          HSOLIT0  ,WPMX     ,WSMX    ,ALB1     ,ALB2     ,ALBMED   ,&
  &          RLAIMX   ,RLAI     ,TMERGL   ,EMMGLA   ,EMMMER  ,&
@@ -1641,6 +1642,8 @@ LOGICAL            :: LLAERO, LLAROME, LLCALLRAD
 REAL(KIND=JPRB)    :: ZAIPCMT(KLON) ! Activity Index of PCMT: 1. if PCMT is active, 0. else case.
 REAL(KIND=JPRB)    :: ZQIC(KLON,KLEV),ZQLC(KLON,KLEV),ZQRC(KLON,KLEV),ZQSC(KLON,KLEV),ZQVI
 REAL(KIND=JPRB)    :: ZQLI_CVP(KLON,KLEV)
+REAL(KIND=JPRB)    :: ZQC_DET_PCMT(KLON,KLEV)
+REAL(KIND=JPRB)    :: ZCSGC(KLON,KLEV)
 REAL(KIND=JPRB)    :: ZTZER
 CHARACTER(LEN=200) :: CLERR
 
@@ -1682,6 +1685,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acpluiz.intfb.h"
 #include "acradcoef.intfb.h"
 #include "acradin.intfb.h"
+#include "acdayd.intfb.h"
+#include "acrso.intfb.h"
 #include "acralu.intfb.h"
 #include "acraneb.intfb.h"
 #include "acraneb2.intfb.h"
@@ -2143,6 +2148,7 @@ ZQLI_CVPP(:,:) = 0.0_JPRB
 ZNEB_CVPP(:,:) = ZEPS0
 ZMF_UP  (:,: ) = 0.0_JPRB
 ZQLI_CVP(:,:) = 0.0_JPRB
+ZQC_DET_PCMT(:,:) = 0.0_JPRB
 ZTENHA(:,:)   = 0.0_JPRB
 ZTENQVA(:,:)  = 0.0_JPRB
 ZRHDFDA(:,:)  = 0.0_JPRB
@@ -2767,6 +2773,34 @@ IF(LMPHYS) THEN
       & PUGST, PVGST,ZBLH,KCLPH)
   ENDIF
 
+  !-------------------------------------------------
+  ! PCMT convection scheme.
+  !-------------------------------------------------
+
+  IF(LGPCMT) CALL ACPCMT( KIDIA,KFDIA,KLON,NTCVIM,KLEV,&
+    ! - INPUT  2D .
+    & PALPH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PLH,PR,&
+    & PDELP,PLNPR,&
+    & PQ,ZQI,ZQL,PRR,PS,ZQLIS,PQSAT,PQW,&
+    & PRDELP,PT,PTW,PU,PV,PTKE,ZTPRDY,&
+    & ZQLC, ZQIC, ZQRC, ZQSC, &
+    ! - INPUT 1D .
+    & PGM, PTS, PQS, PNEIJ, PLSM, ZVETAF, &
+    ! - OUTPUT 2D .
+    & PDIFCQ,PDIFCQL,PDIFCQI, PDIFCQLC, PDIFCQIC, PDIFCS,&
+    & PFCCQL,PFCCQN,PSTRCU,PSTRCV,&
+    & PFIMCC,PFPEVPCL,PFPEVPCN,&
+    & PFPLCL,PFPLCN,&
+    & PFPFPCL,PFPFPCN,&
+    & PFEDQLC, PFEDQIC, PFEDQRC, PFEDQSC,&
+    & PFCNEGQLC,PFCNEGQIC,PFCNEGQRC,PFCNEGQSC, &
+    & INLAB,&
+    & ZNEBC0,ZQLI_CVP,ZTU,ZQU,ZQC_DET_PCMT,ZCSGC, &
+    ! - OUTPUT 1D .
+    & INND, PCAPE,ZAIPCMT,&
+    ! - INPUT/OUTPUT 2D .
+    & PUDAL,PUDOM,PDDAL,PDDOM)
+
 
 !**
 !     ------------------------------------------------------------------
@@ -2863,33 +2897,6 @@ IF(LMPHYS) THEN
   ZCDROV_SAVE(:)=ZCDROV(:)
   ZCHROV_SAVE(:)=ZCHROV(:)
 
-  !-------------------------------------------------
-  ! PCMT convection scheme.
-  !-------------------------------------------------
-
-  IF(LGPCMT) CALL ACPCMT( KIDIA,KFDIA,KLON,NTCVIM,KLEV,&
-    ! - INPUT  2D .
-    & PALPH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PLH,PR,&
-    & PDELP,PLNPR,&
-    & PQ,ZQI,ZQL,PRR,PS,ZQLIS,PQSAT,PQW,&
-    & PRDELP,PT,PTW,PU,PV,PVERVEL,PTKE,ZTPRDY,&
-    & ZQLC, ZQIC, ZQRC, ZQSC, &
-    ! - INPUT 1D .
-    & PGM, PTS, PQS, PNEIJ, PLSM, ZVETAF, &
-    ! - OUTPUT 2D .
-    & PDIFCQ,PDIFCQL,PDIFCQI, PDIFCQLC, PDIFCQIC, PDIFCS,&
-    & PFCCQL,PFCCQN,PSTRCU,PSTRCV,&
-    & PFIMCC,PFPEVPCL,PFPEVPCN,&
-    & PFPLCL,PFPLCN,&
-    & PFPFPCL,PFPFPCN,&
-    & PFEDQLC, PFEDQIC, PFEDQRC, PFEDQSC,&
-    & PFCNEGQLC,PFCNEGQIC,PFCNEGQRC,PFCNEGQSC, &
-    & INLAB,&
-    & ZNEBC0,ZQLI_CVP,ZTU,ZQU, &
-    ! - OUTPUT 1D .
-    & INND, PCAPE,ZAIPCMT,&
-    ! - INPUT/OUTPUT 2D .
-    & PUDAL,PUDOM,PDDAL,PDDOM)
 !**
 !     ------------------------------------------------------------------
 !     7.- RAYONNEMENT
@@ -3453,6 +3460,14 @@ IF(LMPHYS) THEN
        & ZSUDU  , ZSDUR  , ZDSRP   ,&
        & ZSFSWDIR , ZSFSWDIF &
        & )
+
+      ! Take into account day duration depending on altitude.
+      IF(LDAYD) CALL ACDAYD(KIDIA,KFDIA,KLON,KLEV,KTDIA,KSGST,PGEMU &
+        & ,PMU0,PAPHIF,PDELP,PFRSO)
+
+      ! Correct solar absorption as a function of pmu0.
+      IF(GRSO /= 1._JPRB) CALL ACRSO(KIDIA,KFDIA,KLON,KLEV,KTDIA,KSGST,PGEMU &
+        & ,PMU0,PAPHIF,PDELP,PFRSO)
     ELSEIF (LRAYFM15) THEN
       CALL RADHEAT15 &
        & (  KIDIA  , KFDIA  , KLON   , KLEV  ,LLZERO,&
@@ -4379,10 +4394,17 @@ IF(LMPHYS) THEN
   IF ( LPROCLD ) THEN
     IF(LGPCMT) THEN
       ! Microphysics occurs in a shell between updraft and its resolved environment.
-      ZTMIC(KIDIA:KFDIA,KTDIA:KLEV)=GSHELL*ZTU(KIDIA:KFDIA,KTDIA:KLEV) &
-        & +(1._JPRB-GSHELL)*PT(KIDIA:KFDIA,KTDIA:KLEV)
-      ZQMIC(KIDIA:KFDIA,KTDIA:KLEV)=GSHELL*ZQU(KIDIA:KFDIA,KTDIA:KLEV) &
-        & +(1._JPRB-GSHELL)*ZQV(KIDIA:KFDIA,KTDIA:KLEV)
+      ZNEBS(KIDIA:KFDIA,KTDIA:KLEV)=1._JPRB-(1._JPRB-ZNEBS(KIDIA:KFDIA,KTDIA:KLEV)) &
+        & *(1._JPRB-ZCSGC(KIDIA:KFDIA,KTDIA:KLEV))
+      ZTMIC(KIDIA:KFDIA,KTDIA:KLEV)=PT(KIDIA:KFDIA,KTDIA:KLEV)
+      ZQMIC(KIDIA:KFDIA,KTDIA:KLEV)=ZCSGC(KIDIA:KFDIA,KTDIA:KLEV) &
+        & *PQSAT(KIDIA:KFDIA,KTDIA:KLEV) &
+        & +(1._JPRB-ZCSGC(KIDIA:KFDIA,KTDIA:KLEV))*ZQV(KIDIA:KFDIA,KTDIA:KLEV)
+      ZQLIS(KIDIA:KFDIA,KTDIA:KLEV)=MAX(ZQLIS(KIDIA:KFDIA,KTDIA:KLEV), &
+        & ZCSGC(KIDIA:KFDIA,KTDIA:KLEV) &
+        & *(ZQL(KIDIA:KFDIA,KTDIA:KLEV)+ZQI(KIDIA:KFDIA,KTDIA:KLEV)) &
+        & +(1._JPRB-ZCSGC(KIDIA:KFDIA,KTDIA:KLEV))*ZQLIS(KIDIA:KFDIA,KTDIA:KLEV))
+      ZQC_DET_PCMT(:,:)=0._JPRB
     ELSE
       ! Microphysics occurs in the resolved state.
       ZTMIC(KIDIA:KFDIA,KTDIA:KLEV)=PT(KIDIA:KFDIA,KTDIA:KLEV)
@@ -4392,7 +4414,7 @@ IF(LMPHYS) THEN
     CALL ACPLUIZ ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,&
      &ZTMIC, ZQMIC, ZQL, ZQI, ZQR, ZQS,&
      & PDELP, PAPRSF, PCP, PR,&
-     & ZNEBS, ZQLIS, ZNEB_CVPP, ZQLI_CVPP,&
+     & ZNEBS, ZQLIS, ZNEB_CVPP, ZQLI_CVPP,ZQC_DET_PCMT,&
      & ZTENHA, ZTENQVA, PAPHI,&
      & PTS, PNEIJ, PLSM, PGM, ZVETAF,&
      & PFCSQL, PFCSQN, PFPLSL, PFPLSN,&

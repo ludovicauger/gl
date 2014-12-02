@@ -3,7 +3,7 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT -
  & PT, PQ, PQL, PQI, PQR, PQS,&
- & PDELP, PAPRSF, PCP, PR, PNEBS, PQCS, PNEB_CVPP, PQLI_CVPP,&
+ & PDELP, PAPRSF, PCP, PR, PNEBS, PQCS, PNEB_CVPP, PQLI_CVPP,PQC_DET_PCMT,&
  & PTENDH, PTENDQ, PAPHI,&
  & PTS, PNEIJ, PLSM, PGM, PVETAF,&
  ! - OUTPUT -
@@ -64,6 +64,8 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !            : SHALLOW CONVECTION FRACTIONAL CLOUDINESS.
 ! PQLI_CVPP  : CONTENU "CVPP" EN CONDENSAT NUAGEUX (LIQ. + SOL.).
 !            : SHALLOW CONVECTION CLOUD WATER (LIQUID + SOLID).
+! PQC_DET_PCMT: CONTENU EN CONDENSAT NUAGEUX DETRAINE PAR PCMT (LIQ. + SOL.).
+!            : DEEP CONVECTION DETRAINED CLOUD WATER (LIQUID + SOLID).
 ! PTENDH     : TENDANCE D'ENTHALPIE.
 !            : ENTHALPY TENDENCY.
 ! PTENDQ     : TENDANCE D'HUMIDITE SPECIFIQUE.
@@ -136,7 +138,8 @@ SUBROUTINE ACPLUIZ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !         10-07, F.Bouyssel : Bug correction related with ZDPSGDT
 !         10-12, F.Bouyssel : Introduction of LADJCLD
 !         11-01, F.Bouyssel : Bug correction in case of negative temperature
-!         2011-06: M. Jerczynski - some cleaning to meet norms
+!       2011-06, M. Jerczynski : some cleaning to meet norms
+!       2014-04, JM Piriou : add detrained condensate from PCMT convection
 
 !-----------------------------------------------------------------------
 
@@ -147,6 +150,7 @@ USE YOMPHY    , ONLY : LADJCLD
 USE YOMPHY0   , ONLY : RDTFAC
 USE YOMPHY2   , ONLY : TSPHY
 USE YOMCST    , ONLY : RG   , RTT  , RDT
+USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
 
 IMPLICIT NONE
 
@@ -169,6 +173,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNEBS  (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQCS   (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEB_CVPP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLI_CVPP(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQC_DET_PCMT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDH (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDQ (KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI  (KLON,0:KLEV) 
@@ -208,6 +213,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acmicro.intfb.h"
 #include "acnebsm.intfb.h"
 #include "advprcs.intfb.h"
+#include "wrscmr.intfb.h"
 
 #include "fctdoi.func.h"
 
@@ -253,16 +259,19 @@ ENDIF
 ! CLOUD OVERLAP FOR STRATIFORM AND SHALLOW CLOUDS
 ! -----------------------------------------------
                                                                                 
+IF(LMUSCLFA) CALL WRSCMR(IMUSCLFA,'PQCS_INPUT',PQCS,KLON,KLEV)
 DO JLEV = KTDIA, KLEV
   DO JLON = KIDIA, KFDIA
     ZICE = FONICE(ZT(JLON,JLEV))
-    PQCS (JLON,JLEV) = PQCS(JLON,JLEV) + PQLI_CVPP(JLON,JLEV)
+    PQCS (JLON,JLEV) = PQCS(JLON,JLEV) + PQLI_CVPP(JLON,JLEV) + PQC_DET_PCMT(JLON,JLEV)
     PNEBS(JLON,JLEV) = MIN(1.0_JPRB-ZEPS1,MAX(PNEBS(JLON,JLEV),ZEPS1))
     PNEBS(JLON,JLEV) = MAX( PNEBS(JLON,JLEV) , PNEB_CVPP(JLON,JLEV) )
     ZQL  (JLON,JLEV) = PQCS(JLON,JLEV)*(1.0_JPRB-ZICE)
     ZQI  (JLON,JLEV) = PQCS(JLON,JLEV)*ZICE
   ENDDO
 ENDDO
+IF(LMUSCLFA) CALL WRSCMR(IMUSCLFA,'PQCS',PQCS,KLON,KLEV)
+IF(LMUSCLFA) CALL WRSCMR(IMUSCLFA,'PQLI_CVPP',PQLI_CVPP,KLON,KLEV)
 
 ! - - - - - - - -
 ! AUTOCONVERSION
