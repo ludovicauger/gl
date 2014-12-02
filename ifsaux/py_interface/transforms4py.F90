@@ -1,0 +1,744 @@
+SUBROUTINE W_SPEC_SETUP(KSIZEI, KSIZEJ, KPHYSICALSIZEI, KPHYSICALSIZEJ, &
+                       &KTRUNCX, KTRUNCY, KNUMMAXRESOL, KLOEN, LDLAM, &
+                       &KSIZEKLOEN, &
+                       &KIDENTRESOL, LDSTOP)
+! ** PURPOSE
+!    Setup spectral transform for LAM and global
+!
+! ** DUMMY ARGUMENTS
+!    KSIZEI, KSIZEJ: size of grid-point field (with extension zone for LAM), put max size for KSIZEI in global
+!    KPHYSICALSIZEI, KPHYSICALSIZEJ: size of physical part of grid-point field for LAM (put 0 for global)
+!    KTRUNCX, KTRUNCY: troncatures for LAM (only KTRUNCX is used for global, put 0 for KTRUNCY)
+!    KNUMMAXRESOL: maximum number of troncatures handled
+!    KLOEN: number of points on each latitude row
+!    KSIZEKLOEN: size of KLOEN array
+!    LDLAM: LAM (.TRUE.) or global (.FALSE.)
+!    KIDENTRESOL: identification of resolution
+!    LDSTOP: exception raised?
+!
+! ** AUTHOR
+!    9 April 2014, S. Riette
+!
+! ** MODIFICATIONS
+!
+! I. Dummy arguments declaration
+IMPLICIT NONE
+INTEGER, INTENT(IN) :: KSIZEI, KSIZEJ
+INTEGER, INTENT(IN) :: KPHYSICALSIZEI, KPHYSICALSIZEJ
+INTEGER, INTENT(IN) :: KTRUNCX, KTRUNCY
+INTEGER, INTENT(IN) :: KNUMMAXRESOL
+INTEGER, DIMENSION(KSIZEKLOEN), INTENT(IN) :: KLOEN
+LOGICAL, INTENT(IN) :: LDLAM
+INTEGER, INTENT(IN) :: KSIZEKLOEN
+INTEGER, INTENT(OUT) :: KIDENTRESOL
+LOGICAL, INTENT(OUT) :: LDSTOP
+!
+! II. Local variables declaration
+INTEGER, DIMENSION(2*KSIZEJ) :: ILOEN
+INTEGER :: JI
+LOGICAL, SAVE :: LLFIRSTCALL=.TRUE.
+LOGICAL :: LLNEWRESOL
+INTEGER, SAVE :: INBRESOL=0
+INTEGER(KIND=8) :: ICODEILOEN
+INTEGER, SAVE :: INUMMAXRESOLSAVE=-1
+INTEGER, DIMENSION(:), ALLOCATABLE, SAVE :: ITRUNCXSAVE, ITRUNCYSAVE, &
+                                            IPHYSICALSIZEISAVE, &
+                                            IPHYSICALSIZEJSAVE, &
+                                            ISIZEISAVE, ISIZEJSAVE, &
+                                            IIDENTRESOLSAVE
+INTEGER(KIND=8), DIMENSION(:), ALLOCATABLE, SAVE :: ILOENSAVE
+
+#include "setup_trans0.h"
+#include "esetup_trans.h"
+#include "setup_trans.h"
+
+LDSTOP=.FALSE.
+! III. Setup
+
+! III.a Setup LAM and global spectral transform - all resolutions
+! Maximum number of resolution is set now and cannot be change anymore
+IF (LLFIRSTCALL) THEN
+  !This code is called only once, whatever is the number of resolutions
+  CALL SETUP_TRANS0(KPRINTLEV=0, LDMPOFF=.TRUE., KMAX_RESOL=KNUMMAXRESOL)
+  ALLOCATE(ITRUNCXSAVE(KNUMMAXRESOL))
+  ALLOCATE(ITRUNCYSAVE(KNUMMAXRESOL))
+  ALLOCATE(IPHYSICALSIZEISAVE(KNUMMAXRESOL))
+  ALLOCATE(IPHYSICALSIZEJSAVE(KNUMMAXRESOL))
+  ALLOCATE(ISIZEJSAVE(KNUMMAXRESOL))
+  ALLOCATE(ISIZEISAVE(KNUMMAXRESOL))
+  ALLOCATE(ILOENSAVE(KNUMMAXRESOL))
+  ALLOCATE(IIDENTRESOLSAVE(KNUMMAXRESOL))
+  ITRUNCXSAVE=-1
+  ITRUNCYSAVE=-1
+  IPHYSICALSIZEISAVE=-1
+  IPHYSICALSIZEJSAVE=-1
+  ISIZEJSAVE=-1
+  ISIZEISAVE=-1
+  ILOENSAVE=-1
+  IIDENTRESOLSAVE=-1
+  LLFIRSTCALL=.FALSE.
+  INUMMAXRESOLSAVE=KNUMMAXRESOL
+ELSEIF (KNUMMAXRESOL/=INUMMAXRESOLSAVE) THEN
+  CALL RAISEWARNING("Maximum number of resolution already set. It cannot be changed.")
+ENDIF
+!
+! III.b Is-it a new resolution?
+LLNEWRESOL=.TRUE.
+IF(LDLAM) THEN
+  ILOEN(:)=KSIZEI
+ELSE
+  ILOEN(:)=0
+  ILOEN(1:MIN(SIZE(ILOEN),SIZE(KLOEN)))=KLOEN(1:MIN(SIZE(ILOEN),SIZE(KLOEN)))
+ENDIF
+ICODEILOEN=0
+DO JI=1, SIZE(ILOEN)
+  ICODEILOEN=ICODEILOEN+ILOEN(JI)*JI**4
+ENDDO
+DO JI=1, INBRESOL
+  IF (KTRUNCX==ITRUNCXSAVE(JI) .AND. KTRUNCY==ITRUNCYSAVE(JI) .AND. &
+   &KPHYSICALSIZEI==IPHYSICALSIZEISAVE(JI) .AND. &
+   &KPHYSICALSIZEJ==IPHYSICALSIZEJSAVE(JI) .AND. &
+   &KSIZEJ==ISIZEJSAVE(JI) .AND. KSIZEI==ISIZEISAVE(JI) .AND. &
+   &ICODEILOEN==ILOENSAVE(JI)) THEN
+    KIDENTRESOL=IIDENTRESOLSAVE(JI)
+    LLNEWRESOL=.FALSE.
+  ENDIF
+ENDDO
+IF(LLNEWRESOL) THEN
+  INBRESOL=INBRESOL+1
+  IF(INBRESOL>INUMMAXRESOLSAVE) THEN
+    CALL RAISEEXCEPTION("Maximum number of resolution is exceeded.")
+    LDSTOP=.TRUE.
+  ENDIF
+ENDIF
+!
+! III.c Setup LAM or global spectral transform - once by resolution
+IF(LLNEWRESOL .AND. .NOT. LDSTOP) THEN
+  ! The following code is exectuded once for each resolution
+  ITRUNCXSAVE(INBRESOL)=KTRUNCX
+  ITRUNCYSAVE(INBRESOL)=KTRUNCY
+  IPHYSICALSIZEISAVE(INBRESOL)=KPHYSICALSIZEI
+  IPHYSICALSIZEJSAVE(INBRESOL)=KPHYSICALSIZEJ
+  ISIZEISAVE(INBRESOL)=KSIZEI
+  ISIZEJSAVE(INBRESOL)=KSIZEJ
+  ILOENSAVE(INBRESOL)=ICODEILOEN
+  IF(LDLAM) THEN
+    CALL ESETUP_TRANS(KMSMAX=ITRUNCXSAVE(INBRESOL), KSMAX=ITRUNCYSAVE(INBRESOL), &
+                     &KDGUX=IPHYSICALSIZEJSAVE(INBRESOL), &
+                     &KDGL=ISIZEJSAVE(INBRESOL), KLOEN=ILOEN(:), KRESOL=IIDENTRESOLSAVE(INBRESOL))
+  ELSE
+    PRINT*, "Setup spectral transform"
+    CALL SETUP_TRANS(KSMAX=ITRUNCXSAVE(INBRESOL), KDGL=ISIZEJSAVE(INBRESOL), &
+                    &KLOEN=ILOEN(1:ISIZEJSAVE(INBRESOL)), KRESOL=IIDENTRESOLSAVE(INBRESOL))
+  ENDIF
+  KIDENTRESOL=IIDENTRESOLSAVE(INBRESOL)
+ENDIF
+END SUBROUTINE W_SPEC_SETUP
+
+!__________________________________________________________________________
+
+SUBROUTINE W_TRANS_INQ(KSIZEJ, KTRUNC, KSLOEN, KLOEN, KNUMMAXRESOL, &
+                      &KGPTOT, KSPEC, KNMENG)
+! ** PURPOSE
+!    Simplified wrapper to TRANS_INQ
+!
+! ** DUMMY ARGUMENTS
+!    KSIZEJ: number of latitudes in grid-point space
+!    KTRUNC: troncature
+!    KSLOEN: Size of KLOEN
+!    KLOEN: number of points on each latitude row
+!    KNUMMAXRESOL: maximum number of troncatures handled
+!    KGPTOT: number of gridpoints
+!    KSPEC: number of spectral coefficients
+!    KNMENG: cut-off zonal wavenumber
+!
+! ** AUTHOR
+!    9 April 2014, S. Riette
+!
+! ** MODIFICATIONS
+!
+! I. Dummy arguments declaration
+IMPLICIT NONE
+INTEGER(KIND=8), INTENT(IN) :: KSIZEJ
+INTEGER(KIND=8), INTENT(IN) :: KTRUNC
+INTEGER(KIND=8), INTENT(IN) :: KSLOEN
+INTEGER(KIND=8), DIMENSION(KSLOEN), INTENT(IN) :: KLOEN
+INTEGER(KIND=8), INTENT(IN) :: KNUMMAXRESOL
+INTEGER(KIND=8), INTENT(OUT) :: KGPTOT
+INTEGER(KIND=8), INTENT(OUT) :: KSPEC
+INTEGER(KIND=8), DIMENSION(KSLOEN), INTENT(OUT) :: KNMENG
+!
+! II. Local variables declaration
+INTEGER, DIMENSION(SIZE(KLOEN)) :: ILOEN
+INTEGER :: ISIZEI, ISIZEJ, &
+         & IPHYSICALSIZEI, IPHYSICALSIZEJ, &
+         & ITRUNCX, ITRUNCY, &
+         & INUMMAXRESOL
+LOGICAL :: LLSTOP
+INTEGER :: IIDENTRESOL
+INTEGER :: IGPTOT, ISPEC
+INTEGER, DIMENSION(SIZE(KLOEN)) :: INMENG
+#include "trans_inq.h"
+
+ILOEN(:)=KLOEN(:)
+ISIZEI=0
+ISIZEJ=KSIZEJ
+IPHYSICALSIZEI=0
+IPHYSICALSIZEJ=0
+ITRUNCX=KTRUNC
+ITRUNCY=0
+INUMMAXRESOL=KNUMMAXRESOL
+INMENG(:)=KNMENG(:)
+!
+! III. Setup
+CALL W_SPEC_SETUP(ISIZEI, ISIZEJ, IPHYSICALSIZEI, IPHYSICALSIZEJ, &
+                  &ITRUNCX, ITRUNCY, INUMMAXRESOL, ILOEN, .FALSE., SIZE(ILOEN), IIDENTRESOL, LLSTOP)
+IF (.NOT. LLSTOP) THEN
+  CALL TRANS_INQ(KRESOL=IIDENTRESOL, KGPTOT=IGPTOT, KSPEC=ISPEC, KNMENG=INMENG)
+  KGPTOT=IGPTOT
+  KSPEC=ISPEC
+  KNMENG=INMENG
+ENDIF
+!
+END SUBROUTINE W_TRANS_INQ
+
+!___________________________________________________________________________________________
+
+SUBROUTINE W_ETRANS_INQ(KSIZEI, KSIZEJ, KPHYSICALSIZEI, KPHYSICALSIZEJ, &
+                       &KTRUNCX, KTRUNCY, KNUMMAXRESOL, &
+                       &KGPTOT, KSPEC)
+! ** PURPOSE
+!    Simplified wrapper to ETRANS_INQ
+!
+! ** DUMMY ARGUMENTS
+!    KSIZEI, KSIZEJ: size of grid-point field (with extension zone)
+!    KPHYSICALSIZEI, KPHYSICALSIZEJ: size of physical part of grid-point field
+!    KTRUNCX, KTRUNCY: troncatures
+!    KNUMMAXRESOL: maximum number of troncatures handled
+!    KGPTOT: number of gridpoints
+!    KSPEC: number of spectral coefficients
+!
+! ** AUTHOR
+!    9 April 2014, S. Riette
+!
+! ** MODIFICATIONS
+!
+! I. Dummy arguments declaration
+IMPLICIT NONE
+INTEGER(KIND=8), INTENT(IN) :: KSIZEI, KSIZEJ
+INTEGER(KIND=8), INTENT(IN) :: KPHYSICALSIZEI, KPHYSICALSIZEJ
+INTEGER(KIND=8), INTENT(IN) :: KTRUNCX, KTRUNCY
+INTEGER(KIND=8), INTENT(IN) :: KNUMMAXRESOL
+INTEGER(KIND=8), INTENT(OUT) :: KGPTOT
+INTEGER(KIND=8), INTENT(OUT) :: KSPEC
+!
+! II. Local variables declaration
+INTEGER, DIMENSION(0:KTRUNCX) :: IESM0
+INTEGER :: ISIZEI, ISIZEJ, &
+         & IPHYSICALSIZEI, IPHYSICALSIZEJ, &
+         & ITRUNCX, ITRUNCY, &
+         & INUMMAXRESOL
+LOGICAL :: LLSTOP
+INTEGER :: IIDENTRESOL
+INTEGER, DIMENSION(1) :: ILOEN
+INTEGER :: IGPTOT, ISPEC
+
+#include "etrans_inq.h"
+
+ISIZEI=KSIZEI
+ISIZEJ=KSIZEJ
+IPHYSICALSIZEI=KPHYSICALSIZEI
+IPHYSICALSIZEJ=KPHYSICALSIZEJ
+ITRUNCX=KTRUNCX
+ITRUNCY=KTRUNCY
+INUMMAXRESOL=KNUMMAXRESOL
+
+! III. Setup
+CALL W_SPEC_SETUP(ISIZEI, ISIZEJ, IPHYSICALSIZEI, IPHYSICALSIZEJ, &
+                  &ITRUNCX, ITRUNCY, INUMMAXRESOL, ILOEN, .TRUE., 1, IIDENTRESOL, LLSTOP)
+IF (.NOT. LLSTOP) THEN
+  CALL ETRANS_INQ(KRESOL=IIDENTRESOL, KGPTOT=IGPTOT, KSPEC=ISPEC, KESM0=IESM0)
+  KGPTOT=IGPTOT
+  KSPEC=ISPEC
+ENDIF
+!
+END SUBROUTINE W_ETRANS_INQ
+
+!______________________________________________________________________
+
+SUBROUTINE W_SPEC2GPT_LAM(KSIZEI, KSIZEJ, KPHYSICALSIZEI, KPHYSICALSIZEJ, &
+                         &KTRUNCX, KTRUNCY, KNUMMAXRESOL, KSIZE, PSPEC, PGPT)
+! ** PURPOSE
+!    Transform spectral coefficients into grid-point values
+!
+! ** DUMMY ARGUMENTS
+!    KSIZEI, KSIZEJ: size of grid-point field (with extension zone)
+!    KPHYSICALSIZEI, KPHYSICALSIZEJ: size of physical part of grid-point field
+!    KTRUNCX, KTRUNCY: troncatures
+!    KNUMMAXRESOL: maximum number of troncatures handled
+!    KSIZE: size of PSPEC
+!    PSPEC: spectral coefficient array
+!    PGPT: grid-point field
+!
+! ** AUTHOR
+!    9 April 2014, S. Riette
+!
+! ** MODIFICATIONS
+!
+! I. Dummy arguments declaration
+IMPLICIT NONE
+INTEGER(KIND=8), INTENT(IN) :: KSIZEI, KSIZEJ
+INTEGER(KIND=8), INTENT(IN) :: KPHYSICALSIZEI, KPHYSICALSIZEJ
+INTEGER(KIND=8), INTENT(IN) :: KTRUNCX, KTRUNCY
+INTEGER(KIND=8), INTENT(IN) :: KNUMMAXRESOL
+INTEGER(KIND=8), INTENT(IN) :: KSIZE
+REAL(KIND=8), DIMENSION(KSIZE), INTENT(IN) :: PSPEC
+REAL(KIND=8), DIMENSION(KSIZEI*KSIZEJ), INTENT(OUT) :: PGPT
+!
+! II. Local variables declaration
+INTEGER, DIMENSION(0:KTRUNCX) :: IESM0
+INTEGER :: IGPTOT, ISPEC
+INTEGER, DIMENSION(0:KTRUNCY) :: ISPECINI, ISPECEND
+REAL(KIND=8), DIMENSION(1, KSIZEI*KSIZEJ) :: ZSPBUF !size over-evaluated
+REAL(KIND=8), DIMENSION(KSIZEI*KSIZEJ, 1, 1) :: ZGPBUF
+INTEGER :: JI, JM, JN, IINDEX, IIDENTRESOL
+LOGICAL :: LLSTOP
+INTEGER :: ISIZEI, ISIZEJ, &
+         & IPHYSICALSIZEI, IPHYSICALSIZEJ, &
+         & ITRUNCX, ITRUNCY, &
+         & INUMMAXRESOL
+INTEGER, DIMENSION(1) :: ILOEN
+
+#include "einv_trans.h"
+#include "etrans_inq.h"
+
+LLSTOP=.FALSE.
+ISIZEI=KSIZEI
+ISIZEJ=KSIZEJ
+IPHYSICALSIZEI=KPHYSICALSIZEI
+IPHYSICALSIZEJ=KPHYSICALSIZEJ
+ITRUNCX=KTRUNCX
+ITRUNCY=KTRUNCY
+INUMMAXRESOL=KNUMMAXRESOL
+ILOEN(:)=0
+
+! III. Setup
+CALL W_SPEC_SETUP(ISIZEI, ISIZEJ, IPHYSICALSIZEI, IPHYSICALSIZEJ, &
+                  &ITRUNCX, ITRUNCY, INUMMAXRESOL, ILOEN, .TRUE., 1, IIDENTRESOL, LLSTOP)
+
+! IV. Transformation
+
+! IV.a Shape of coefficient array
+!IGPTOT is the total number of points in grid-point space
+!ISPEC is the number of spectral coefficients
+!IESM0(m) is the index of spectral coefficient (m,0) in model
+!ISPECINI(n) is the index of the first of the 4 spectral coefficient (0,n) in FA file
+!ISPECEND(n) is the index of the last of the last 4 spectral coefficients (:,n) in FA file
+IF (.NOT. LLSTOP) THEN
+  CALL ETRANS_INQ(KRESOL=IIDENTRESOL, KGPTOT=IGPTOT, KSPEC=ISPEC, KESM0=IESM0)
+  JI=1
+  DO JN=0, ITRUNCY
+    ISPECINI(JN)=(JI-1)*4+1
+    JI=JI+COUNT(IESM0(1:ITRUNCX)-IESM0(0:ITRUNCX-1)>JN*4)
+    IF (ISPEC-IESM0(ITRUNCX)>JN*4) JI=JI+1
+    ISPECEND(JN)=(JI-1)*4
+  ENDDO
+ENDIF
+
+! III.b Reordering
+! reorder Aladin :  file ordering = coeffs per blocks of m, 4 reals per coeff
+!           Aladin array ordering = coeffs per blocks of n, 4 reals per coeff
+IF (.NOT. LLSTOP) THEN
+  ZSPBUF(:,:)=0.
+  JI=1
+  DO JM=0,ITRUNCX+1
+    DO JN=0,ITRUNCY
+      IF (ISPECINI(JN)+JM*4+3<=ISPECEND(JN)) THEN
+        DO IINDEX=ISPECINI(JN)+JM*4, ISPECINI(JN)+JM*4+3
+          ZSPBUF(1,JI)=PSPEC(IINDEX)
+          JI=JI+1
+        ENDDO
+      ENDIF
+    ENDDO
+  ENDDO
+  IF (JI/=ISPEC+1) THEN
+    CALL RAISEEXCEPTION("Internal error in W_SPEC2GPT_LAM (spectral reordering)")
+    LLSTOP=.TRUE.
+  ENDIF
+ENDIF
+
+! III.c Inverse transform
+IF (.NOT. LLSTOP) THEN
+  CALL EINV_TRANS(PSPSCALAR=ZSPBUF(:,:), PGP=ZGPBUF(:,:,:), KRESOL=IIDENTRESOL)
+  PGPT(:)=ZGPBUF(:,1,1)
+ENDIF
+
+END SUBROUTINE W_SPEC2GPT_LAM
+
+!____________________________________________________________________________
+
+SUBROUTINE W_SPEC2GPT_GAUSS(KSIZEJ, KTRUNC, KNUMMAXRESOL, KGPTOT, KSLOEN, KLOEN, KSIZE, PSPEC, PGPT)
+! ** PURPOSE
+!    Transform spectral coefficients into grid-point values
+!
+! ** DUMMY ARGUMENTS
+!    KSIZEJ: Number of latitudes
+!    KTRUNC: troncature
+!    KNUMMAXRESOL: maximum number of troncatures handled
+!    KGPTOT: number of grid-points
+!    KSLOEN: Size of KLOEN
+!    KLOEN:
+!    KSIZE: Size of PSPEC
+!    PSPEC: spectral coefficient array
+!    PGPT: grid-point field
+!
+! ** AUTHOR
+!    9 April 2014, S. Riette
+!
+! ** MODIFICATIONS
+!
+! I. Dummy arguments declaration
+IMPLICIT NONE
+INTEGER(KIND=8), INTENT(IN) :: KSIZEJ
+INTEGER(KIND=8), INTENT(IN) :: KTRUNC
+INTEGER(KIND=8), INTENT(IN) :: KNUMMAXRESOL
+INTEGER(KIND=8), INTENT(IN) :: KGPTOT
+INTEGER(KIND=8), INTENT(IN) :: KSLOEN
+INTEGER(KIND=8), DIMENSION(KSLOEN), INTENT(IN) :: KLOEN
+INTEGER(KIND=8), INTENT(IN) :: KSIZE
+REAL(KIND=8), DIMENSION(KSIZE), INTENT(IN) :: PSPEC
+REAL(KIND=8), DIMENSION(KGPTOT), INTENT(OUT) :: PGPT
+!
+! II. Local variables declaration
+INTEGER, DIMENSION(SIZE(KLOEN)) :: ILOEN
+INTEGER :: ISIZEI, ISIZEJ, &
+         & IPHYSICALSIZEI, IPHYSICALSIZEJ, &
+         & ITRUNCX, ITRUNCY, &
+         & INUMMAXRESOL
+LOGICAL :: LLSTOP
+INTEGER :: IIDENTRESOL
+INTEGER :: JI, JM, JN
+INTEGER, DIMENSION(0:KTRUNC) :: NASM0
+REAL(KIND=8), DIMENSION(1, KGPTOT) :: ZSPBUF !size over-evaluated
+REAL(KIND=8), DIMENSION(KGPTOT, 1, 1) :: ZGPBUF
+#include "trans_inq.h"
+#include "inv_trans.h"
+
+ILOEN(:)=KLOEN(:)
+ISIZEI=0
+ISIZEJ=KSIZEJ
+IPHYSICALSIZEI=0
+IPHYSICALSIZEJ=0
+ITRUNCX=KTRUNC
+ITRUNCY=0
+INUMMAXRESOL=KNUMMAXRESOL
+!
+! III. Setup
+CALL W_SPEC_SETUP(ISIZEI, ISIZEJ, IPHYSICALSIZEI, IPHYSICALSIZEJ, &
+                  &ITRUNCX, ITRUNCY, INUMMAXRESOL, ILOEN, .FALSE., SIZE(ILOEN), IIDENTRESOL, LLSTOP)
+!
+! IV. Transformation
+! IV.a Shape of coefficient array
+IF (.NOT. LLSTOP) THEN
+  JI=1
+  DO JN=0, KTRUNC
+    NASM0(JN)=JI
+    JI=JI+1+JN+(JN+1)
+  ENDDO
+ENDIF
+
+! IV.b Reordering
+IF(.NOT. LLSTOP) THEN
+  ZSPBUF(1,:)=0.
+  JI=1
+  DO JM=0, KTRUNC
+    DO JN=JM, KTRUNC
+      ZSPBUF(1,JI)=PSPEC(NASM0(JN)+JM)
+      JI=JI+1
+      IF(JM==0) THEN
+        ZSPBUF(1,JI)=0
+      ELSE
+        ZSPBUF(1,JI)=PSPEC(NASM0(JN)-JM)
+      ENDIF
+      JI=JI+1
+    ENDDO
+  ENDDO
+ENDIF
+
+! IV.c Inverse transform
+IF (.NOT. LLSTOP) THEN
+  CALL INV_TRANS(PSPSCALAR=ZSPBUF(:,:), PGP=ZGPBUF(:,:,:), KRESOL=IIDENTRESOL)
+  PGPT(:)=ZGPBUF(:,1,1)
+ENDIF
+END SUBROUTINE W_SPEC2GPT_GAUSS
+
+!______________________________________________________________________
+
+SUBROUTINE W_GPT2SPEC_LAM(KSIZE, KSIZEI, KSIZEJ, KPHYSICALSIZEI, KPHYSICALSIZEJ, &
+                         &KTRUNCX, KTRUNCY, KNUMMAXRESOL, PGPT, PSPEC)
+! ** PURPOSE
+!    Transform grid point values into spectral coefficients
+!
+! ** DUMMY ARGUMENTS
+!    KSIZE: size of spectral field
+!    KSIZEI, KSIZEJ: size of grid-point field (with extension zone)
+!    KPHYSICALSIZEI, KPHYSICALSIZEJ: size of physical part of grid-point field
+!    KTRUNCX, KTRUNCY: troncatures
+!    KNUMMAXRESOL: maximum number of troncatures handled
+!    PGPT: grid-point field
+!    PSPEC: spectral coefficient array
+!
+! ** AUTHOR
+!    9 April 2014, S. Riette
+!
+! ** MODIFICATIONS
+!
+! I. Dummy arguments declaration
+IMPLICIT NONE
+INTEGER(KIND=8), INTENT(IN) :: KSIZE, KSIZEI, KSIZEJ
+INTEGER(KIND=8), INTENT(IN) :: KPHYSICALSIZEI, KPHYSICALSIZEJ
+INTEGER(KIND=8), INTENT(IN) :: KTRUNCX, KTRUNCY
+INTEGER(KIND=8), INTENT(IN) :: KNUMMAXRESOL
+REAL(KIND=8), DIMENSION(KSIZEI*KSIZEJ), INTENT(IN) :: PGPT
+REAL(KIND=8), DIMENSION(KSIZE), INTENT(OUT) :: PSPEC
+!
+! II. Local variables declaration
+INTEGER, DIMENSION(0:KTRUNCX) :: IESM0
+INTEGER :: IGPTOT, ISPEC
+INTEGER, DIMENSION(0:KTRUNCY) :: ISPECINI, ISPECEND
+REAL(KIND=8), DIMENSION(1, KSIZEI*KSIZEJ) :: ZSPBUF !size over-evaluated
+REAL(KIND=8), DIMENSION(KSIZEI*KSIZEJ, 1, 1) :: ZGPBUF
+INTEGER :: JI, JM, JN, IIDENTRESOL
+LOGICAL :: LLSTOP
+INTEGER :: ISIZEI, ISIZEJ, &
+         & IPHYSICALSIZEI, IPHYSICALSIZEJ, &
+         & ITRUNCX, ITRUNCY, &
+         & INUMMAXRESOL
+INTEGER, DIMENSION(1) :: ILOEN
+
+#include "edir_trans.h"
+#include "etrans_inq.h"
+
+LLSTOP=.FALSE.
+ISIZEI=KSIZEI
+ISIZEJ=KSIZEJ
+IPHYSICALSIZEI=KPHYSICALSIZEI
+IPHYSICALSIZEJ=KPHYSICALSIZEJ
+ITRUNCX=KTRUNCX
+ITRUNCY=KTRUNCY
+INUMMAXRESOL=KNUMMAXRESOL
+
+! III. Setup
+CALL W_SPEC_SETUP(ISIZEI, ISIZEJ, IPHYSICALSIZEI, IPHYSICALSIZEJ, &
+                  &ITRUNCX, ITRUNCY, INUMMAXRESOL, ILOEN, .TRUE., 1, IIDENTRESOL, LLSTOP)
+
+! IV. Transformation
+
+! IV.a Shape of coefficient array
+!IGPTOT is the total number of points in grid-point space
+!ISPEC is the number of spectral coefficients
+!IESM0(m) is the index of spectral coefficient (m,0) in model
+!ISPECINI(n) is the index of the first of the 4 spectral coefficient (0,n) in FA file
+!ISPECEND(n) is the index of the last of the last 4 spectral coefficients (:,n) in FA file
+IF (.NOT. LLSTOP) THEN
+  CALL ETRANS_INQ(KRESOL=IIDENTRESOL, KGPTOT=IGPTOT, KSPEC=ISPEC, KESM0=IESM0)
+  JI=1
+  DO JN=0, ITRUNCY
+    ISPECINI(JN)=(JI-1)*4+1
+    JI=JI+COUNT(IESM0(1:ITRUNCX)-IESM0(0:ITRUNCX-1)>JN*4)
+    IF (ISPEC-IESM0(ITRUNCX)>JN*4) JI=JI+1
+    ISPECEND(JN)=(JI-1)*4
+  ENDDO
+ENDIF
+
+! III.b transform
+IF (.NOT. LLSTOP) THEN
+  ZGPBUF(:,1,1)=PGPT(:)
+  CALL EDIR_TRANS(PSPSCALAR=ZSPBUF(:,:), PGP=ZGPBUF(:,:,:), KRESOL=IIDENTRESOL)
+ENDIF
+
+! III.c Reordering
+! reorder Aladin :  file ordering = coeffs per blocks of m, 4 reals per coeff
+!           Aladin array ordering = coeffs per blocks of n, 4 reals per coeff
+IF (.NOT. LLSTOP) THEN
+  JI=1
+  PSPEC(:)=0.
+  DO JM=0,ITRUNCX*4+4,4
+    DO JN=0,ITRUNCY
+      IF (ISPECINI(JN)+JM+3<=ISPECEND(JN)) THEN
+        PSPEC(ISPECINI(JN)+JM:ISPECINI(JN)+JM+3) = ZSPBUF(1,JI:JI+3)
+        JI=JI+4
+      ENDIF
+    ENDDO
+  ENDDO
+  IF(JI/=ISPEC+1) THEN
+    CALL RAISEEXCEPTION("Internal error in W_GPT2SPEC_LAM (spectral reordering)")
+  ENDIF
+ENDIF
+
+END SUBROUTINE W_GPT2SPEC_LAM
+
+!____________________________________________________________________________
+
+SUBROUTINE W_GPT2SPEC_GAUSS(KSPEC, KSIZEJ, KTRUNC, KNUMMAXRESOL, KSLOEN, KLOEN, KSIZE, PGPT, PSPEC)
+! ** PURPOSE
+!    Transform spectral coefficients into grid-point values
+!
+! ** DUMMY ARGUMENTS
+!    KSPEC: size of spectral coefficients array
+!    KSIZEJ: Number of latitudes
+!    KTRUNC: troncature
+!    KNUMMAXRESOL: maximum number of troncatures handled
+!    KSLOEN: Size ok KLOEN
+!    KLOEN
+!    KSIZE: Size of PGPT
+!    PGPT: grid-point field
+!    PSPEC: spectral coefficient array
+!
+! ** AUTHOR
+!    9 April 2014, S. Riette
+!
+! ** MODIFICATIONS
+!
+! I. Dummy arguments declaration
+IMPLICIT NONE
+INTEGER(KIND=8), INTENT(IN) :: KSPEC
+INTEGER(KIND=8), INTENT(IN) :: KSIZEJ
+INTEGER(KIND=8), INTENT(IN) :: KTRUNC
+INTEGER(KIND=8), INTENT(IN) :: KNUMMAXRESOL
+INTEGER(KIND=8), INTENT(IN) :: KSLOEN
+INTEGER(KIND=8), DIMENSION(KSLOEN), INTENT(IN) :: KLOEN
+INTEGER(KIND=8), INTENT(IN) :: KSIZE
+REAL(KIND=8), DIMENSION(KSIZE), INTENT(IN) :: PGPT
+REAL(KIND=8), DIMENSION(KSPEC), INTENT(OUT) :: PSPEC
+!
+! II. Local variables declaration
+INTEGER, DIMENSION(SIZE(KLOEN)) :: ILOEN
+INTEGER :: ISIZEI, ISIZEJ, &
+         & IPHYSICALSIZEI, IPHYSICALSIZEJ, &
+         & ITRUNCX, ITRUNCY, &
+         & INUMMAXRESOL
+LOGICAL :: LLSTOP
+INTEGER :: IIDENTRESOL
+INTEGER :: JI, JM, JN
+INTEGER, DIMENSION(0:KTRUNC) :: NASM0
+REAL(KIND=8), DIMENSION(1, SIZE(PGPT)) :: ZSPBUF !size over-evaluated
+REAL(KIND=8), DIMENSION(SIZE(PGPT), 1, 1) :: ZGPBUF
+
+#include "trans_inq.h"
+#include "dir_trans.h"
+
+ILOEN(:)=KLOEN(:)
+ISIZEI=0
+ISIZEJ=KSIZEJ
+IPHYSICALSIZEI=0
+IPHYSICALSIZEJ=0
+ITRUNCX=KTRUNC
+ITRUNCY=0
+INUMMAXRESOL=KNUMMAXRESOL
+!
+! III. Setup
+CALL W_SPEC_SETUP(ISIZEI, ISIZEJ, IPHYSICALSIZEI, IPHYSICALSIZEJ, &
+                  &ITRUNCX, ITRUNCY, INUMMAXRESOL, ILOEN, .FALSE., SIZE(ILOEN), IIDENTRESOL, LLSTOP)
+!
+! IV. Transformation
+! IV.a Shape of coefficient array
+IF (.NOT. LLSTOP) THEN
+  JI=1
+  DO JN=0, KTRUNC
+    NASM0(JN)=JI
+    JI=JI+1+JN+(JN+1)
+  ENDDO
+ENDIF
+
+! IV.b Direct transform
+IF (.NOT. LLSTOP) THEN
+  ZGPBUF(:,1,1)=PGPT(:)
+  CALL DIR_TRANS(PSPSCALAR=ZSPBUF(:,:), PGP=ZGPBUF(:,:,:), KRESOL=IIDENTRESOL)
+ENDIF
+
+! IV.c Reordering
+IF(.NOT. LLSTOP) THEN
+  PSPEC(:)=0.
+  JI=1
+  DO JM=0, KTRUNC
+    DO JN=JM, KTRUNC
+      PSPEC(NASM0(JN)+JM)=ZSPBUF(1,JI)
+      JI=JI+1
+      IF(JM/=0) THEN
+        PSPEC(NASM0(JN)-JM)=ZSPBUF(1,JI)
+      ENDIF
+      JI=JI+1
+    ENDDO
+  ENDDO
+  IF(JI-1/=KSPEC) THEN
+    CALL RAISEEXCEPTION("Internal error in W_GPT2SPEC_GAUSS (spectral reordering)")
+  ENDIF
+ENDIF
+
+END SUBROUTINE W_GPT2SPEC_GAUSS
+
+!________________________________________________________________________
+
+
+SUBROUTINE WTRACARE(KLEN,PSLAC,PSLOC,PCLOC,&
+                  & PSLAR,PSLOR,PCLOR,&
+                  & PSLAP,PCLAP,PSLOP,PCLOP,&
+                  & PFACDI,KTYP)
+   
+! ** PURPOSE
+!    Wrapper to TRACARE
+!
+! ** DUMMY ARGUMENTS
+
+!     INPUT VARIABLES
+!     ----- ---------
+
+!  PSLAC = SIN(PSEUDO-LATITUDE ON COMPUTATIONAL SPHERE)
+!  PSLOC = SIN(PSEUDO-LONGITUDE ON COMPUTATIONAL SPHERE)
+!  PCLOC = COS(PSEUDO-LONGITUDE ON COMPUTATIONAL SPHERE)
+
+!     CONTROL VARIABLES
+!     ------- ---------
+
+!  KLEN = LENGTH OF INPUT VECTORS
+
+!     OUTPUT VARIABLES
+!     ------ ---------
+
+!  PSLAR = SIN(REAL LATITUDE)
+!  PSLOR = SIN(REAL LONGITUDE)
+!  PCLOR = COS(REAL LONGITUDE)
+ 
+!     PARAMETERS
+!     ----------
+
+!  PSLAP  = SIN(REAL LATITUDE OF DILATATION POLE)
+!  PCLAP  = COS(REAL LATITUDE OF DILATATION POLE)
+!  PSLOP  = SIN(REAL LONGITUDE OF DILATATION POLE)
+!  PCLOP  = COS(REAL LONGITUDE OF DILATATION POLE)
+!  PFACDI = DILATATION FACTOR
+!  KTYP   = TRANSFORMATION TYPE   KTYP=1 -->  SCHMIDT
+!                                 KTYP=2 -->  ARPEGE COMPLETE
+
+IMPLICIT NONE
+INTEGER(KIND=8),INTENT(IN)    :: KLEN 
+REAL(KIND=8)   ,INTENT(IN)    :: PSLAC(KLEN) 
+REAL(KIND=8)   ,INTENT(IN)    :: PSLOC(KLEN) 
+REAL(KIND=8)   ,INTENT(IN)    :: PCLOC(KLEN) 
+REAL(KIND=8)   ,INTENT(OUT)   :: PSLAR(KLEN) 
+REAL(KIND=8)   ,INTENT(OUT)   :: PSLOR(KLEN) 
+REAL(KIND=8)   ,INTENT(OUT)   :: PCLOR(KLEN) 
+REAL(KIND=8)   ,INTENT(IN)    :: PSLAP 
+REAL(KIND=8)   ,INTENT(IN)    :: PCLAP 
+REAL(KIND=8)   ,INTENT(IN)    :: PSLOP 
+REAL(KIND=8)   ,INTENT(IN)    :: PCLOP 
+REAL(KIND=8)   ,INTENT(IN)    :: PFACDI 
+INTEGER(KIND=8),INTENT(IN)    :: KTYP 
+
+CALL TRACARE(PSLAC,PSLOC,PCLOC,PSLAR,PSLOR,PCLOR,KLEN,&
+             & PSLAP,PCLAP,PSLOP,PCLOP,PFACDI,KTYP)
+
+!
+END SUBROUTINE WTRACARE
+
