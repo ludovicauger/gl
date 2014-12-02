@@ -149,6 +149,9 @@ PUBLIC :: TYPE_JB_STRUCT, TYPE_JB_CONFIG, TYPE_JB_CONFIG2, &
 !-------------- Ensemble bg statistics calculation ----------------
 
 !     LFLTBGVARENS  .T. Filter the ensemble variances
+!     LFLTBGVARENS_STORE  .T. Store members or calculate variances on the fly
+!     LFLTBGCALC_CRT      .T. Filter the variances on the fly with criterion
+!     LFLTBGCALC_GAUSS    .T. Use Gaussian version of the criterion (general otherwise)
 !     LFLTBGCALC    .T. Calculate objectives filters for ens variances
 !     LOBJTRUNC     .T. Calculate objective truncation of the filter
 !     NSMAXT        Calculations are performed on a grid NSMAX, while
@@ -198,7 +201,10 @@ TYPE TYPE_JB_CONFIG   ! Namelist variables
   LOGICAL :: LJB_SUPSAT
   LOGICAL :: LJBBALBETA
   LOGICAL :: LFLTBGVARENS
+  LOGICAL :: LFLTBGVARENS_STORE
   LOGICAL :: LFLTBGCALC
+  LOGICAL :: LFLTBGCALC_CRT
+  LOGICAL :: LFLTBGCALC_GAUSS
   LOGICAL :: LOBJTRUNC
   LOGICAL :: LJB_TLBALSTAT
   LOGICAL :: LBALSTRATO

@@ -59,6 +59,8 @@ SUBROUTINE SUJB (YDJBS, YDCVA_DATA)
 !       M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED + norm compliance
 !       M.Fisher 15-Feb-2013 Structures
 !       T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!       25-Fev-2014  Y. Michel     : Options for filtering of variances with criterion
+!                                    and on the fly computations
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -110,6 +112,8 @@ IF (LHOOK) CALL DR_HOOK('SUJB',0,ZHOOK_HANDLE)
 
 YDJBS%CONFIG%LFLTBGVARENS = .TRUE.
 YDJBS%CONFIG%LFLTBGCALC   = .FALSE.
+YDJBS%CONFIG%LFLTBGCALC_CRT = .FALSE.
+YDJBS%CONFIG%LFLTBGCALC_GAUSS = .TRUE.
 YDJBS%CONFIG%LOBJTRUNC    = .TRUE.
 YDJBS%CONFIG%NSMAXT       = 107
 YDJBS%CONFIG%NFLEVTR      = 60
