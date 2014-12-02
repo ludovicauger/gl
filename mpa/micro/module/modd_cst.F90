@@ -31,6 +31,7 @@
 !!      V. Masson   05/10/98  add XRHOLI
 !!      C. Mari     31/10/00  add NDAYSEC
 !!      V. Masson   01/03/03  add conductivity of ice
+!!      R. El Khatib 04/08/14 add pre-computed quantities
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -77,4 +78,8 @@ REAL,SAVE :: XRHOLI             ! Volumic mass of liquid water
 !
 INTEGER, SAVE :: NDAYSEC        ! Number of seconds in a day
 !
+REAL,SAVE :: RDSRV              !  XRD/XRV
+REAL,SAVE :: RDSCPD             !  XRD/XCPD
+REAL,SAVE :: RINVXP00           !  1./XP00
+
 END MODULE MODD_CST

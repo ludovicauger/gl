@@ -15,6 +15,7 @@ SUBROUTINE VDFHGHTN (KIDIA   , KFDIA   , KLON    , KLEV   , KHPBL    , PTMST,&
 !     P. Lopez         02/06/2005 Removed useless option LPHYLIN
 !     N.Semane+P.Becht 08/06/2012 Scaling for small planet
 !     N. Semane+P.Bechtold     04-10-2012 Add RPLRG/RPLDARE factors for small planet
+!     R. El Khatib 06-Oct-2014 R. El Khatib disable a potentially risky vectorization with Intel 
 
 !     PURPOSE
 !     -------
@@ -342,6 +343,9 @@ ENDDO
 
   DO JK=KLEV-2,1,-1
     IS=0
+! Disable vectorization with Intel compiler as it may conflict with fp speculation,
+! leading to non-reproducible results.
+!DEC$ NOVECTOR
     DO JL=KIDIA,KFDIA
       IF (.NOT. LLDONE(JL)) THEN
         IS            = IS+1

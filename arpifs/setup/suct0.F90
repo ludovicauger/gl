@@ -80,6 +80,7 @@ SUBROUTINE SUCT0(KULOUT)
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   K. Yessad (Oct 2013): NESCV for vertical displacement.
 !   R. El Khatib : 17-Apr-2014 Remove LFPART2
+!   R. El Khatib 02-Oct-2014 NOPT_MEMORY
 !   R. El Khatib : 10-Oct-2014 Add LGRIB_API
 ! End Modifications
 !      ----------------------------------------------------------------
@@ -93,7 +94,7 @@ USE YOMARG   , ONLY : NUCONF=>NCONF      ,NUSTOP=>NSTOP      ,NUECMWF=>NECMWF, &
 USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   , &
  &                    NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,CTYPE    , &
- &                    CNPPATH  ,CFDIRLST ,CNDISPP  ,NCONF    ,NTASKS   , &
+ &                    CNPPATH  ,CFDIRLST ,CNDISPP  ,NCONF    ,NTASKS   , NOPT_MEMORY, &
  &                    NCYCLE   ,NSTART   ,NSTOP    ,NQUAD    ,N2DINI   , &
  &                    NSPPR    ,NFRPOS   ,NFRISP   ,NFRHIS   ,N3DINI   , &
  &                    NFRGDI   ,NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  , &
@@ -257,6 +258,11 @@ LSPBSBAL=.FALSE.
 LOLDPP  =.FALSE.
 LOPDIS=.TRUE.
 NTASKS = 1
+#ifdef __INTEL_COMPILER
+NOPT_MEMORY=1
+#else
+NOPT_MEMORY=0
+#endif
 LINFLAT=.FALSE.
 LINFLP9=.FALSE.
 LINFLF1=.FALSE.
@@ -812,8 +818,8 @@ WRITE(UNIT=KULOUT,FMT='('' COMMON YOMCT0 '')')
 WRITE(UNIT=KULOUT,FMT='('' LECMWF = '',L2,'' LSCMEC = '',L2)') LECMWF,LSCMEC
 WRITE(UNIT=KULOUT,FMT='('' LNF    = '',L2,'' LFDBOP = '',L2,'' LGRBOP = '',L2 &
  & ,'' LFBDAP = '',L2)') LNF,LFDBOP,LGRBOP,LFBDAP  
-WRITE(UNIT=KULOUT,FMT='('' NCONF  = '',I6,'' NTASKS = '',I6,'' NCYCLE = '',I6 )')&
- & NCONF ,NTASKS,NCYCLE  
+WRITE(UNIT=KULOUT,FMT='('' NCONF  = '',I6,'' NTASKS = '',I6,'' NCYCLE = '',I6,'' NOPT_MEMORY = '',I2 )')&
+ & NCONF ,NTASKS,NCYCLE ,NOPT_MEMORY
 WRITE(UNIT=KULOUT,FMT='('' CNMEXP = '',A16)')CNMEXP
 WRITE(UNIT=KULOUT,FMT='('' CFPATH  = '',A200)') CFPATH
 WRITE(UNIT=KULOUT,FMT='('' LSLAG = '',L2,'' LSLPHY = '',L2)')LSLAG,LSLPHY

@@ -73,7 +73,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,NMASSCONS, &
- &                    CFCLASS  ,CTYPE    ,CNPPATH  ,CFDIRLST , &
+ &                    CFCLASS  ,CTYPE    ,CNPPATH  ,CFDIRLST ,NOPT_MEMORY, &
  &                    N2DINI   ,NSPPR    ,NFRPOS   , &
  &                    NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,NFRSDI   , &
  &                    NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   , &

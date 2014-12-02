@@ -23,7 +23,7 @@ SUBROUTINE SUJFH
 
 ! Modifications :
 ! -------------
-
+!   R. El Khatib 02-Sep-2014 N_VMASS=-1 : attempt to isolate non-vectorizing function
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -52,7 +52,11 @@ IF (LOPT_RS6K.AND.(.NOT.LELAM)) THEN
   CALL POSNAM(NULNAM,'NAMJFH')
   READ(NULNAM,NAMJFH)
 ELSE
+#ifdef NECSX
   N_VMASS=0
+#else
+  N_VMASS=-1
+#endif
 ENDIF
 
 WRITE(UNIT=NULOUT,FMT='('' MODULE YOMJFH'')')

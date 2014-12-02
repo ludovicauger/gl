@@ -1,0 +1,94 @@
+SUBROUTINE CALL_SL_STACK( &
+ & PGFL,&
+ & YDSL,KVSEPC,KVSEPL,PB1,PB2,PGMVT1,PGMVT1S,PGFLT1,PGFLPC,&
+ & KL0,PLSCAW,PUP9,PVP9,PTP9,PGFLP9)
+
+!****-------------------------------------------------------------------
+!**** *CALL_SL_STACK* - Semi-lagrangian driver preferring memory on stack
+!****-------------------------------------------------------------------
+!     Purpose.   call_sl driver using memory on stack for large arrays
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *CALL_SL_STACK (..)
+
+!        Explicit arguments :  CDCONF - configuration of work (see doc.)
+!        --------------------
+
+!        Implicit arguments :  None.
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals.   See includes below.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        R. El Khatib *Meteo-France* 02-Oct-2014
+
+! Modifications
+! -------------
+! End Modifications
+!-------------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOM_YGFL , ONLY : YGFL
+USE YOMGMV   , ONLY : YRGMV
+USE YOMSC2   , ONLY : NFLDSLB1, NFLDSLB2
+USE EINT_MOD , ONLY : SL_STRUCT
+USE INTDYNSL_MOD,ONLY : YYTLSCAW, YYTRSCAW, YYTSCO 
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(YRDIM%NPROMA,YRDIMV%NFLEVG,YGFL%NDIM,YRDIM%NGPBLKS) 
+TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC(YRDIM%NGPBLKS) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL(YRDIM%NGPBLKS) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(YRDIM%NPROMA,YRDIMV%NFLEVG,0:3,YRDIM%NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(YDSL%NASLB1,NFLDSLB1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(YRDIM%NPROMA,NFLDSLB2,YRDIM%NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(YRDIM%NPROMA,YRDIMV%NFLEVG,YRGMV%YT1%NDIM,YRDIM%NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(YRDIM%NPROMA,YRGMV%YT1%NDIMS,YRDIM%NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(YRDIM%NPROMA,YRDIMV%NFLEVG,YGFL%NDIM1,YRDIM%NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLPC(YRDIM%NPROMA,YRDIMV%NFLEVG,YGFL%NDIMPC,YRDIM%NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUP9(YRDIM%NPROMA,YRDIMV%NFLEVG,YRDIM%NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVP9(YRDIM%NPROMA,YRDIMV%NFLEVG,YRDIM%NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTP9(YRDIM%NPROMA,YRDIMV%NFLEVG,YRDIM%NGPBLKS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLP9(YRDIM%NPROMA,YRDIMV%NFLEVG,YGFL%NUMFLDS,YRDIM%NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLSCAW(YRDIM%NPROMA,YRDIMV%NFLEVG,YYTLSCAW%NDIM,YRDIM%NGPBLKS)
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: ILH0 (YRDIM%NPROMA,YRDIMV%NFLEVG,0:3,YRDIM%NGPBLKS)
+REAL(KIND=JPRB) :: ZRSCAW(YRDIM%NPROMA,YRDIMV%NFLEVG,YYTRSCAW%NDIM,YRDIM%NGPBLKS)
+REAL(KIND=JPRB) :: ZSCO(YRDIM%NPROMA,YRDIMV%NFLEVG,YYTSCO%NDIM,YRDIM%NGPBLKS)
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "call_sl.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('CALL_SL_STACK',0,ZHOOK_HANDLE)
+
+CALL CALL_SL( &
+ & PGFL,&
+ & YDSL,KVSEPC,KVSEPL,PB1,PB2,PGMVT1,PGMVT1S,PGFLT1,PGFLPC,&
+ & KL0,PLSCAW,PUP9,PVP9,PTP9,PGFLP9,ILH0,ZRSCAW,ZSCO)
+
+IF (LHOOK) CALL DR_HOOK('CALL_SL_STACK',1,ZHOOK_HANDLE)
+
+END SUBROUTINE CALL_SL_STACK

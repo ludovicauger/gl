@@ -26,7 +26,7 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LRPLANE,LALLOPR &
               &,LREGETA,LVFE_REGETA &
               &,LREFOUT &
-              &,LOLDPP ,LOPT_SCALAR,LOPT_RS6K &
+              &,LOLDPP ,LOPT_SCALAR,LOPT_RS6K, NOPT_MEMORY &
               &,LREFGEN,LSLPHY &
               &,LVERCOR &
               &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM &
