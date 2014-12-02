@@ -119,7 +119,7 @@ USE YOM_YGFL , ONLY : YGFL
 USE YOEAERSRC, ONLY : RCODECA, RSIDECA, RCOVSRA, RSIVSRA
 USE YOEAERVOL, ONLY : NVOLERUP
 USE YOMARPHY , ONLY : LMSE, LMPA
-USE ELBC0B_MOD,ONLY : TEFRCL
+USE ELBC0B_MOD,ONLY : YRELBC0B
 
 !     ------------------------------------------------------------------
 
@@ -755,7 +755,7 @@ ENDIF
 
 ! Update every time new LBC exits and from start
 IF (LMCC01_MSE) THEN
-  IF( MOD( RSTATI-ITIME/2,TEFRCL) == 0 )THEN
+  IF( MOD( RSTATI-ITIME/2,YRELBC0B%TEFRCL) == 0 )THEN
 !     only SST for the moment
       IGP_MSE=1
       CALL UPDCLI_MSE(IGP_MSE)

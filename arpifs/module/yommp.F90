@@ -109,6 +109,7 @@ TYPE :: TMP
 !  nlocalindex  : global data structure containing local index
 !                 an ngptotg array that maps the local index into a
 !                 ngptot array for the owning proc
+!  nlatgpp,nlongpp: global lat,lon indx of a jproma,jgpblks point in gp-space
 ! ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: NUMPP(:)
@@ -136,6 +137,8 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: NGLOBALINDEX(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NGLOBALAT(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NGLOBALPROC(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NLOCALINDEX(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NLATGPP(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NLONGPP(:,:)
 
 LOGICAL, ALLOCATABLE :: LSPLITLAT(:)
 

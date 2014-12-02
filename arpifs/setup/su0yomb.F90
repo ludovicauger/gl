@@ -151,6 +151,7 @@ USE YOE_CUCONVCA, ONLY : INI_CUCONVCA
 USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,SUPTRTC
 USE YOMRCOEF , ONLY : LRCOEF
 USE ELBC0B_MOD,ONLY : SUELBC0B
+USE ELBC0C_MOD,ONLY : SUELBC0C
 USE YOMIO_SERV,ONLY : IO_SERV_C001
 USE YOM_GRIB_CODES, ONLY : NGRBNOXLOG
 USE SPNG_MOD  ,ONLY : SUSPNG
@@ -529,6 +530,12 @@ ENDIF
 IF (NCONF /= 901) THEN
   WRITE(NULOUT,*) '---- Set up gridpoint scanning, part C ----',CLINE
   CALL SUSC2C
+ENDIF
+
+!*    Initialize forcing by coarser model: part C
+IF (LELAM) THEN
+  WRITE(NULOUT,*) '--- Set up forcing by coarser model part C ---------',CLINE
+  CALL SUELBC0C
 ENDIF
 
 !*    Initialize forcing by coarser model: part B

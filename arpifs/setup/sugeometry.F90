@@ -71,6 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suegem1a.intfb.h"
 #include "suegem1b.intfb.h"
 #include "suegem2.intfb.h"
+#include "suegeolbc.intfb.h"
 #include "suelap.intfb.h"
 #include "sugem_naml.intfb.h"
 #include "sugem1a.intfb.h"
@@ -142,12 +143,18 @@ ELSE
   CALL SUGEM1A
 ENDIF
 
-!     Initialize distributed memory partitioning parameters
+!*    Initialize distributed memory partitioning parameters
 WRITE(NULOUT,*) '-- Set up distributed mem partition -',CLINE
 IF (LELAM) THEN
   CALL SUEMP
 ELSE
   CALL SUMP
+ENDIF
+
+!*    Initialize geometry variables used for LBC
+IF (LELAM) THEN
+  WRITE(NULOUT,*) '-- Set up geometry variables used for LBC -',CLINE
+  CALL SUEGEOLBC
 ENDIF
 
 IF (LELAM) THEN
@@ -160,7 +167,7 @@ ELSE
   CALL SULEGA
 ENDIF
 
-!     Initialize Laplace space constants commons
+!*    Initialize Laplace space constants commons
 WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
 CALL SULAP
 IF (LELAM) CALL SUELAP
