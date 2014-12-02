@@ -65,15 +65,15 @@ SUBROUTINE WRMLFP(CDCONF)
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      JJMorcrette   20130730 15-variable aerosol model + oceanic DMS
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : LSPLITOUT, MYPROC, MYSETV, NPROC
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,LFDBOP  ,LOBSC1 ,NFPOS   ,LFPART2
+USE YOMCT0   , ONLY : NCONF    ,LFDBOP  ,LOBSC1 ,NFPOS
 USE YOMCT3   , ONLY : NSTEP
-USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMDIM   , ONLY : YRDIM
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
@@ -186,8 +186,6 @@ ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
  & YSP_OMD=>YRSURF%YSP_OMD, SD_V3=>YRSURF%SD_V3, SD_V2=>YRSURF%SD_V2)
 IF (LHOOK) CALL DR_HOOK('WRMLFP',0,ZHOOK_HANDLE)
 
-IF( NFPCT0 <= 0 ) LSPLITOUT=.FALSE.
-
 IF (CDCONF == 'U') THEN
   CLP='H'
 ELSEIF (CDCONF == 'Z') THEN
@@ -233,7 +231,7 @@ ENDIF
 !*       2.1   EXTRACT AND COPY SPECTRAL FIELDS
 !              --------------------------------
 
-IF (NFPSPBG > 0.AND.(NFPOS==2 .OR. LFPART2).AND.LLDYN) THEN
+IF (NFPSPBG > 0.AND.(NFPOS==2).AND.LLDYN) THEN
 
 ! Initialise igribiosh data structure
 !   1 - grib code
@@ -296,43 +294,6 @@ IF (NFPSPBG > 0.AND.(NFPOS==2 .OR. LFPART2).AND.LLDYN) THEN
 ENDIF
 
 !      -----------------------------------------------------------
-!*           write spectral gribheader in output-resolution 
-!            in preparation of NFPCT0.EQ.0
-
-IF( NFPCT0 < 0 ) THEN
-  ILEN=INDEX(CFNPL,' ')-1
-  CLFPFN2='SH'//CFNPL(3:ILEN)
-  ZSPFLD(:,:) = 0.0_JPRB
-  CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFPFN2),CDMODE='w',KIOMASTER=1)
-  CALL SETUP_IOREQUEST(YL_IOREQUEST,'SPECTRAL_FIELDS',LDGRIB=.TRUE.,&
-   & KGRIB2D=(/NGRBT/),KLEVS2D=(/1/),CDLEVTYPE='ML',LDISTRIBUTE=.FALSE.,&
-   & LDFPDIST=.TRUE.)
-  CALL IO_PUT(YL_IOSTREAM,YL_IOREQUEST,PR2=ZSPFLD)
-  CALL CLOSE_IOREQUEST(YL_IOREQUEST)
-  CALL CLOSE_IOSTREAM(YL_IOSTREAM)
-  WRITE(NULOUT,*) ' SH GRIBHEADER WRITTEN '
-ENDIF
-
-!      -----------------------------------------------------------
-!*           write gridpoint gribheader in output-resolution 
-!            in preparation of NFPCT0.EQ.0
-
-IF( NFPCT0 < 0 ) THEN
-  ILEN=INDEX(CFNPL,' ')-1
-  CLFPFN2='GG'//CFNPL(3:ILEN)
-  ZGPFLD(:,:,:) = 0.0_JPRB
-  CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFPFN2),CDMODE='w',KIOMASTER=1)
-  CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
-   & KGRIB2D=(/NGRBT/),KLEVS2D=(/1/),CDLEVTYPE='ML',LDISTRIBUTE=.FALSE.,&
-   & LDFPDIST=.TRUE.,KPROMA=NFPRGPG)
-  CALL IO_PUT(YL_IOSTREAM,YL_IOREQUEST,PR3=ZGPFLD)
-  CALL CLOSE_IOREQUEST(YL_IOREQUEST)
-  CALL CLOSE_IOSTREAM(YL_IOSTREAM)
-  WRITE(NULOUT,*) ' GG GRIBHEADER WRITTEN '
-ENDIF
-
-
-!      -----------------------------------------------------------
 
 !*       4.0   WRITE OUT SURFACE GRID POINT FIELDS
 !              -----------------------------------
@@ -383,30 +344,6 @@ IF ( LLPHY.AND.(.NOT.(LTWBGV.OR.LTWCGL).AND.&
         CYCLE
       ENDIF
 
-      IF( NFPCT0 < 0 ) THEN
-! skip writing out of climate fields
-        IF ( (IGRIBCD == NGRBSDOR).OR.(IGRIBCD == NGRBISOR).OR.&
-           & (IGRIBCD == NGRBSLT).OR.&
-           & (IGRIBCD == NGRBANOR).OR.(IGRIBCD == NGRBSLOR).OR.&
-           & (IGRIBCD == NGRBLSM).OR.(IGRIBCD == NGRBSR).OR.&
-           & (IGRIBCD == NGRBCVL).OR.(IGRIBCD == NGRBCVH).OR.&
-           & (IGRIBCD == NGRBTVL).OR.(IGRIBCD == NGRBTVH).OR.&
-           & (IGRIBCD == NGRBAL).OR.(IGRIBCD == NGRBLSRH).OR.&
-           & (IGRIBCD == NGRBSDFOR).OR.&
-           & (IGRIBCD == NGRBALUVP).OR.(IGRIBCD == NGRBALUVD).OR.&
-           & (IGRIBCD == NGRBALNIP).OR.(IGRIBCD == NGRBALNID).OR.&
-           & (IGRIBCD == NGRBAERDEP).OR.(IGRIBCD == NGRBAERLTS).OR.&
-           & (IGRIBCD == NGRBAERSCC).OR.(IGRIBCD == NGRBAERLS09).OR.&
-           & (IGRIBCD == NGRBAERLS01).OR.(IGRIBCD == NGRBAERLS02).OR.&
-           & (IGRIBCD == NGRBAERLS03).OR.(IGRIBCD == NGRBAERLS04).OR.&
-           & (IGRIBCD == NGRBAERLS05).OR.(IGRIBCD == NGRBAERLS06).OR.&
-           & (IGRIBCD == NGRBAERLS07).OR.(IGRIBCD == NGRBAERLS08).OR.&
-           & (IGRIBCD == NGRBAERLS10).OR.(IGRIBCD == NGRBAERLS11).OR.&
-           & (IGRIBCD == NGRBAERLS12).OR.(IGRIBCD == NGRBAERLS13) &
-           & ) THEN
-          CYCLE
-        ENDIF
-      ENDIF
       IGGMAX = IGGMAX+1
       IGRIBIOGG(1,IGGMAX) = IGRIBCD
       IGRIBIOGG(2,IGGMAX) = 0
@@ -491,7 +428,7 @@ ENDIF
 
 !*       5.0   WRITE OUT UPPER AIR GRID POINT FIELDS
 !              --------------------------------------
-IF( LSPLITOUT.OR.NFPCT0 == 0 )THEN
+IF( LSPLITOUT )THEN
   CLMODE = 'w'
 ELSE
   CLMODE = 'a'
@@ -513,8 +450,7 @@ IF (LLDYN.AND.(NFP3DFS+NFP2DF) > 0) THEN
 
     IGRIBCD=IGRIBU(JFLD)
     IF( LLUPPER ) THEN
-      IF((NFP3DFS /= 0 .AND. ISRCHEQ(NFP3DFS,MFP3DFS,1,IGRIBCD) > NFP3DFS)&
-         & .AND..NOT.( NFPCT0 < 0 )) THEN  
+      IF((NFP3DFS /= 0 .AND. ISRCHEQ(NFP3DFS,MFP3DFS,1,IGRIBCD) > NFP3DFS)) THEN  
         WRITE(NULOUT,'(A,I3.3)')&
          & ' FIELD IN BUFFER BUT PP NOT REQUESTED ...',IGRIBCD  
         ISKIPU(JFLD) = 1
@@ -523,7 +459,7 @@ IF (LLDYN.AND.(NFP3DFS+NFP2DF) > 0) THEN
         ISKIPU (JFLD) = 0
       ENDIF
     ELSE
-      IF(QFPTYPE%ISF(IFLD)>=1.AND.NFPCT0 >= 0) THEN
+      IF(QFPTYPE%ISF(IFLD)>=1) THEN
         WRITE(NULOUT,'(A,I3.3)')&
          & ' FIELD CONSIDERED SPECTRAL ONLY ... SKIPPED PAR=',IGRIBCD  
         ISKIPU(JFLD) = 1

@@ -59,6 +59,7 @@ SUBROUTINE SUFPEZO(KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PLON0,PLAT0,PDELX,PDELY,PGELA
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed namelists and functions
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -155,30 +156,7 @@ IF (IGP /= SIZE(PGNORY,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGNORY)
 IF (IGP /= SIZE(PGELAM,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGELAM)')
 IF (IGP /= SIZE(PGELAT,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGELAT)')
 
-IF (NFPBOYD == -1) THEN
-! Recall eggx to compute geometry over the whole domain of computation
-  ZPIS180= RPI/180._JPRB
-  ZLONR=0._JPRB
-  ZLATR=0._JPRB
-  ZLATS=0._JPRB
-  ZLATN=0._JPRB
-  ZLONW=0._JPRB
-  ZLONE=0._JPRB
-  ZBETA=0._JPRB
-  IGIVO=0
-  ISOTRP=0
-  IST1=1
-  ZRPK=FPRPK
-  ZLONC = PLONC
-  ZLATC = PLATC
-  ZDELX = PDELX
-  ZDELY = PDELY
-  IMRT=-1
-  IF (LFPMRT) IMRT=IMRT-1
-  CALL EGGX_N(RPI,RA,IMRT,ZLONR,ZLATR,ZBETA,ZLONW,ZLATS,ZLONE,ZLATN,PLON0, &
-   & PLAT0,FPRPK,NULOUT,ISOTRP,IGIVO,PGELAM,PGELAT,PGM,PGNORX,PGNORY, &
-   & IST1,KLUX,IST1,KGUX,IST1,KLUX,IST1,KGUX,ZDELX,ZDELY,ZLONC,ZLATC)
-ELSEIF (NFPBOYD /= 1) THEN
+IF (NFPBOYD /= 1) THEN
 ! Fill the extension zone with appropriate values
 ! if the "Boyd window" is empty (<= ifp == nfprgpg)
 ! Set the coordinates to be as far as possible from the target C+I domain

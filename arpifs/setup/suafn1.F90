@@ -112,6 +112,7 @@ SUBROUTINE SUAFN1
 !        R. El Khatib 17-Jul-2013 FABEC post-processing
 !        JJMorcrette 20130730 15-variable aerosol model + oceanic DMS
 !        Y. Bouteloup : 03-Oct-2013 Add TFP for LCONV, ICONV, RCONV and SCONV
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !        P. Marguinaud: 01-Oct-2014 Setup of PREP fields to be interpolated
 !        P. Marguinaud: 10-Oct-2014 More fields
 !     ------------------------------------------------------------------ 
@@ -120,7 +121,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARFPOS  , ONLY : JPOSSCVA, JPOSVX2, JPOSFSU, JPOSAERO, JPOSGHG, JPOSGRG, &
  & JPOSTRAC, JPOSERA40, JPOSNOGW, JPOSAEROUT, JPOSUVP
-USE YOMCT0   , ONLY : LECMWF, LELAM, LFPART2, LARPEGEF, LNHDYN, NFPOS
+USE YOMCT0   , ONLY : LECMWF, LELAM, LARPEGEF, LNHDYN, NFPOS
 USE YOMMSC   , ONLY : NREALEN
 USE YOMFA    , ONLY : NBITPG   ,YFAQ     ,YFAL     ,YFAI     , &
  & YFALRAD  ,YFAIRAD  , &
@@ -235,7 +236,7 @@ IG=NBITPG
 I0=0
 I1=1
 Z0=0._JPRB
-IF (NFPOS==2 .OR. LFPART2) THEN
+IF (NFPOS==2) THEN
   I2=0
   I3=0
   IS=NBITCS

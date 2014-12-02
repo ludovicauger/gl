@@ -41,17 +41,17 @@ SUBROUTINE PREDYNFPOS(LDBEFORE, YDSP, LDOOPS)
 !     --------------
 !        Original : 31-Jul-2012 from PRESPFPOS
 !        J Hague  : Sep-2013  optional YDSP added
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NSTOP, NFPOS, LFPART2, LALLOPR
+USE YOMCT0   , ONLY : NSTOP, LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMINI   , ONLY : LDFI
 USE YOMDIMF  , ONLY : YRDIMF
-USE YOMMP0   , ONLY : MYPROC
 USE YOMFPC   , ONLY : LFPPACKING
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF, SURF_STORE, SURF_RESTORE
 USE SPECTRAL_FIELDS_MOD , ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), DEALLOCATE_SPEC
 
 !     ------------------------------------------------------------------
@@ -96,10 +96,6 @@ IF (LDBEFORE .AND. LLPACKING_ACTIVE) THEN
 
 ! Save model spectral arrays
   CALL WRSPEC(YDSP)
-! And surface temperature
-  IF (YRSURF%YSP_RRD%NUMFLDS > 0) THEN
-    CALL SURF_STORE(YRSURF)
-  ENDIF
 
 !        2.2 Pack input I/O data
 
@@ -123,23 +119,19 @@ IF (LDBEFORE) THEN
 ! and that way we convert TV into T if (lsprt) in scan2m.
 ! After all, it is meaningfull not to separate these two operations since RT
 ! applies for spectral variables.
-! Furthermore this trick works also for nfpos=928 since we can't call sprt(0) 
-! in specfita if nfpos=928.
 ! How clever, isn't it ? And how dangerous, too, to enter scan2m with "zero"
 ! gridpoint action ... REK.
-  IF (.NOT.(NFPOS == 928 .AND. LFPART2)) THEN
 ! Get Vorticity for FULLPOS
-    LLVOR_SAVE=YRDIMF%LVOR
-    YRDIMF%LVOR=.TRUE.
-    LLOOPS=.false.
-    IF (PRESENT(LDOOPS)) LLOOPS=LDOOPS
-    IF (LLOOPS) THEN
-      CALL STEPO_OOPS('0AA000000',YDSP)
-    ELSE
-      CALL STEPO('0AA000000',YDSP)
-    ENDIF
-    YRDIMF%LVOR=LLVOR_SAVE 
+  LLVOR_SAVE=YRDIMF%LVOR
+  YRDIMF%LVOR=.TRUE.
+  LLOOPS=.false.
+  IF (PRESENT(LDOOPS)) LLOOPS=LDOOPS
+  IF (LLOOPS) THEN
+    CALL STEPO_OOPS('0AA000000',YDSP)
+  ELSE
+    CALL STEPO('0AA000000',YDSP)
   ENDIF
+  YRDIMF%LVOR=LLVOR_SAVE 
 
   IF (.NOT.(NSTOP > 0 .OR. LDFI)) THEN
     CALL DEALLOCATE_SPEC(YDSP)
@@ -154,10 +146,6 @@ IF (LLAFTER .AND. LLPACKING_ACTIVE) THEN
 
 ! Read back model spectral arrays
   CALL RDSPEC(LLKEEP, YDSP)
-! And surface temperature
-  IF (YRSURF%YSP_RRD%NUMFLDS > 0) THEN
-    CALL SURF_RESTORE(YRSURF)
-  ENDIF
 
 ENDIF
 

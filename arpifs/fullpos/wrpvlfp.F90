@@ -47,6 +47,7 @@ SUBROUTINE WRPVLFP
 !      R. El Khatib: 10-Aug-2012 prepare for Fullpos-2
 !      R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,7 +55,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP0   , ONLY : LSPLITOUT,MYPROC   ,MYSETV   
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFDBOP    ,NFPOS   ,LFPART2 
+USE YOMCT0   , ONLY : LFDBOP    ,NFPOS
 USE YOM_GRIB_CODES , ONLY : NGRBZ    ,NGRBSP   ,NGRBMSL  ,NGRBLNSP   
 USE YOMAFN   , ONLY : TFP_DYNDS
 USE YOMFPC   , ONLY : MFP3DFV  ,NFP3DFV  ,NFP2DF   ,NFITV  
@@ -141,7 +142,7 @@ ENDIF
 !*       2.1   EXTRACT AND COPY SPECTRAL FIELDS
 !              --------------------------------
 
-IF (NFPSPBG > 0.AND.(NFITV>0).AND.(NFPOS==2 .OR. LFPART2)) THEN
+IF (NFPSPBG > 0.AND.(NFITV>0).AND.(NFPOS==2)) THEN
 
 ! Initialise igribiosh data structure
 !   1 - grib code

@@ -62,18 +62,18 @@ SUBROUTINE SU0YOMA
 !      K. Yessad (Nov 2011): call to SUSAVTEND moved from SUDYN to SU0YOMA.
 !      B. Bochenek (Apr 2012): call to SUNDDH moved to SU0YOMB
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMRIP   , ONLY : NINDAT, NSSSSS
-USE YOMCT0   , ONLY : LFPART2, NPRINTLEV, LMINIM, LELAM, LOBS, LR2D
+USE YOMCT0   , ONLY : NPRINTLEV, LMINIM, LELAM, LOBS, LR2D
 USE YOMMP0   , ONLY : NPROC
 USE ENKF_MIX , ONLY : SETUP_ENKF
 USE SATS_MIX , ONLY : SUSATS
 USE YOMCLMICST,ONLY : SETUP_CLMICST
-USE MPL_MODULE,ONLY : MPL_BARRIER
 USE ELBC0A_MOD,ONLY : SUELBC0A
 USE INTDYN_MOD,ONLY : SUINTDYN
 
@@ -139,13 +139,7 @@ CLINE='----------------------------------'
 !           ------------------------------
 
 !*    Determine if message passing or shared memory version is used
-IF( .NOT.LFPART2 ) THEN
-  CALL SUMPINI
-ELSE
-  IF( NPROC > 1 )THEN
-    CALL MPL_BARRIER(CDSTRING='SU0YOMA:')
-  ENDIF
-ENDIF
+CALL SUMPINI
 
 !*    Initialize YOMLUN
 CALL SULUN

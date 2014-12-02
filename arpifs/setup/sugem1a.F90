@@ -44,13 +44,14 @@ SUBROUTINE SUGEM1A
 !      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !      K. Yessad (May 2012): simplifications; namelist variables in SUGEM_NAML.
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMARG   , ONLY : NUMEN, NSUPERSEDE
 USE YOMDIM   , ONLY : YRDIM
-USE YOMCT0   , ONLY : LFPART2, NPRINTLEV, LALLOPR, LECMWF, LRETCFOU, LWRTCFOU
+USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, LECMWF, LRETCFOU, LWRTCFOU
 USE YOMMP0   , ONLY : LOUTPUT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : YRGEM
@@ -115,7 +116,7 @@ ENDIF
 !*       2.    Correct NMENG and NDGLU from file frame if required.
 !              ------------------------------------------------------
 
-LL_FROM_CL=(.NOT.LECMWF .AND. (NSUPERSEDE == 1) .AND. .NOT.LFPART2)
+LL_FROM_CL=(.NOT.LECMWF .AND. (NSUPERSEDE == 1))
 
 IF (LL_FROM_CL) THEN
 

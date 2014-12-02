@@ -12,7 +12,6 @@ USE YOMRIP   , ONLY : NINDAT    ,NSSSSS   ,NSTADD   ,NSTASS   ,&
  & RDTSA2   ,RDTS62   ,RDTS22   ,RTDT     ,&
  & RDECLU   ,RTMOLT   ,RIP0LU   ,RCODECLU ,RSIDECLU,RCOVSRLU,RSIVSRLU  
 USE YOMCST   , ONLY : RDAY
-USE YOMCT0   , ONLY : LFPART2
 USE YOMCT0B  , ONLY : LECMWF
 
 #ifdef DOC
@@ -57,7 +56,6 @@ USE YOMCT0B  , ONLY : LECMWF
 !        Modified DEC 1992 by K. YESSAD: changing RDTFLS2 into RTDT (=PTDT).
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        Modified by R. El Khatib  :93-05-06 Set-up through command line
-!        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 without arguments)
 !        Modified : 99-04-19 J.M. Piriou (Moon radiation).
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
@@ -90,7 +88,7 @@ ELSE
 ENDIF
 
 !*       1.3   READ NAMELIST.
-IF (NARGS == 0.AND..NOT.LFPART2) THEN
+IF (NARGS == 0) THEN
   CALL POSNAM(NULNAM,'NAMRIP')
   READ(NULNAM,NAMRIP)
 

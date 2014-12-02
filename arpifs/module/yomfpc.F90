@@ -85,8 +85,6 @@ SAVE
 !     NFP3S  : useful dimension of NRFP3S
 !     NFP3I  : useful dimension of NRFP3I
 !     NFPXLEV: max. number of pp. levels
-!     MFP3DYN : max. number of 3D-dynamic fields neeeded for LFPART2
-!     MFP2DYN : max. number of 2D-dynamic fields neeeded for LFPART2
 !     NFPDPHY : maximum number of physical fields
 !     NFPCHKDAT: date control of an existing post-precessing file
 !                =0 no abort if date differs
@@ -185,30 +183,15 @@ SAVE
 ! Options for Boyd biperiodization (daand, 02/2012)
 !     NFPBOYD    : periodization with Boyd's windowing method
 !                  0 = splines
-!                  -1 = old implementation of Boyd's windowing method
-!                  +1 = new implementation of Boyd's windowing method
+!                  1 = Boyd's windowing method
 !
 ! Options to validate the move of the biperiodicization code :
-!     LAGGED_BIPER : temporary key to decided whether the biperiodicization
-!                  should be lagged (ie performed as late as possible, which is
-!                  : after the vertical interpolations in any case) or not (ie performed 
-!                  as early as possible, which is : after the horizontal interpolations for
-!                  terrain-following coordinates,and after the vertical interpolations for the
-!                  surface-independent coordinates.
-!                  Historically, the code has been developped as if LAGGED_BIPER was
-!                  .FALSE. for nfpos=927 and .TRUE. for the other configurations (928,1,2)
-!                  But from cycle 40t1 onwards this behaviour is changed to .FALSE. for all cases.
-!                  This key is here for validation against the previous cycles for npos=1 or nfpos=2
-!                  only. nfpos=2 should be validated against nfpos=928, anyway.
-!                  This change is important for the implementation of the Boyd biperiodicization
-!                  in Fullpos-2 as well as its use with climatological datasets.
 !     LRAW_BIPER : temporary key to decided whether the biperiodicization should be applied 
 !                  on raw data or on modified data.
 !                  Historically, the code has been developped as if LRAW_BIPER was .FALSE.
 !                  But from cycle 40t1 onwards this behaviour is changed to .TRUE. for nfpos /= 927
 !                  and for nconf /= 923.
 !                  This key is here for validation against the previous cycles for npos=1, 2 and 928.
-!                  The use of this key is meaningless if LAGGED_BIPER=.TRUE.
 !     NFPSLWIDE  : Halo width for Fullpos
 !     NFPSFXINT  : 0 = 4 point interpolation for PREP fields, 1 = boxed average
 !     NFPSFXWRT  : 0 = Write PREP fields; 1 = write interpolated fields
@@ -285,8 +268,6 @@ INTEGER(KIND=JPIM) :: NFP3S
 INTEGER(KIND=JPIM) :: NFP3F
 INTEGER(KIND=JPIM) :: NFPGRIB
 INTEGER(KIND=JPIM) :: NFPCLI
-INTEGER(KIND=JPIM) :: MFP3DYN
-INTEGER(KIND=JPIM) :: MFP2DYN
 INTEGER(KIND=JPIM) :: NFPINDYN
 INTEGER(KIND=JPIM) :: NFPINPHY
 INTEGER(KIND=JPIM) :: NFPCAPE
@@ -329,7 +310,6 @@ LOGICAL :: LFPML_SEA
 LOGICAL :: LFPML_SFX
 LOGICAL :: LFPCLSTOGMV
 INTEGER(KIND=JPIM) :: NFPBOYD
-LOGICAL :: LAGGED_BIPER
 LOGICAL :: LRAW_BIPER
 LOGICAL :: LCRITSNOWTEMP
 REAL(KIND=JPRB) :: RFPCR_STD(2)

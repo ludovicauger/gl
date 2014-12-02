@@ -103,15 +103,16 @@ SUBROUTINE UPDVPOS(CDCONF,&
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      R. El Khatib 22-Aug-2012 cfpfmt=model replaced by nfpos/lfpart2
+!      R. El Khatib 22-Aug-2012 cfpfmt=model replaced by nfpos
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 09-Aug-2013 Bugfix
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMCT0   , ONLY : LECMWF   ,LFPART2   ,NFPOS
+USE YOMCT0   , ONLY : LECMWF   ,NFPOS
 USE YOMFPC   , ONLY : NFPXLEV  ,RFP3P    ,RFP3H    ,RFP3TH   ,&
  & RFP3PV   ,NRFP3S   ,NFPDOM   ,NFP2DF   ,RFP3F   ,&
  & NFP3DFS  ,NFP3DFP  ,NFP3DFT  ,NFP3DFH  ,NFP3DFV  ,NFP3DFF ,&
@@ -198,7 +199,7 @@ IF (LHOOK) CALL DR_HOOK('UPDVPOS',0,ZHOOK_HANDLE)
 ! The trick (yes it is tricky) is to "guess" if the pp request is for a change
 ! of geometry (then we prefer the pp on eta levels) or for backend
 ! post-processing (then we prefer the pp on pressure levels).
-IF (NFPOS==2 .OR. LFPART2) THEN
+IF (NFPOS==2) THEN
   IF (NFP3S > 0) THEN
     IF (LHPOS) THEN
       CL2VH='E'
@@ -302,9 +303,7 @@ LLSURF = (CDCONF == CL2VH .OR. CDCONF == CL2CP)
 ! spectral fields (151 and 152) are arbitrarely stored at pressure level 1000mb
 
 IF(LECMWF) THEN
-  IF(.NOT. LFPART2) THEN
-    IF(CFPFMT == 'MODEL' .AND. CDCONF == 'B') LLSURF=.TRUE.
-  ENDIF
+  IF (CFPFMT == 'MODEL' .AND. CDCONF == 'B') LLSURF=.TRUE.
 ENDIF
 
 !*       2.    INITIALIZE REQUEST FOR A GIVEN LEVEL TYPE

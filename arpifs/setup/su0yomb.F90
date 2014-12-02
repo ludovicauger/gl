@@ -115,6 +115,7 @@ SUBROUTINE SU0YOMB
 !        D. Degrauwe, 2013-11 : Setup of flexible interface (INTFLEX).
 !      R. El Khatib  04-Jul-2014 call sualspa1 before sualspa to facilitate the 
 !      subsequent allocation of the spectral structure by alloc_spec
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      P. Marguinaud 10-Oct-2014 Add LGRIB_API
 !     ------------------------------------------------------------------
 
@@ -123,7 +124,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LR2D ,NCONF, LBACKG, LSPBSBAL, LFPART2, LELAM,&
+USE YOMCT0   , ONLY : LR2D ,NCONF, LBACKG, LSPBSBAL, LELAM,&
  & LRETCFOU, LWRTCFOU, LOBS, LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN, NFPOS, NFRCO, &
  & LECMWF, LGRIB_API
 USE YOMGEM   , ONLY : YRGEM
@@ -777,17 +778,13 @@ IF (.NOT. LTRAJALLOC .AND. ((NCONF /= 401).AND.(NCONF /= 501).AND. &
 ENDIF
 
 !     Set up Stochastic Physics
-IF (.NOT.LFPART2) THEN
-  WRITE(NULOUT,'(A72)') '--- Set up stochastic physics, SPBS, CABS '//CLINE
-  CALL INI_CUCONVCA
-  CALL SURAND1
-ENDIF
+WRITE(NULOUT,'(A72)') '--- Set up stochastic physics, SPBS, CABS '//CLINE
+CALL INI_CUCONVCA
+CALL SURAND1
 !     Set up spectral stochastic diabatic tendencies
-IF (.NOT.LFPART2) THEN
-  WRITE(NULOUT,'(A72)') '--- Set up stochastically perturbed parametrization tendencies '//CLINE
-  WRITE(NULOUT,*)       '      SPPT a.k.a. stochastic physics with spectral pattern'
-  CALL SUSPSDT
-ENDIF
+WRITE(NULOUT,'(A72)') '--- Set up stochastically perturbed parametrization tendencies '//CLINE
+WRITE(NULOUT,*)       '      SPPT a.k.a. stochastic physics with spectral pattern'
+CALL SUSPSDT
 IF (LSPSDT.AND.LSTOPH) THEN
   CALL ABOR1('LSPSDT.AND.LSTOPH==T is not allowed!')
 ENDIF

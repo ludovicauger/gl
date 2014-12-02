@@ -48,12 +48,12 @@ SUBROUTINE WROUTGPGB(PGGFLD,KGPTOT,KGGMAX,KGRIBIO,&
 !       M.Hamrud      01-Dec-2005 Generalized IO scheme
 !       R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !       T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LECFPOS
-USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGRIB  , ONLY : NSTEPLPP  
@@ -142,47 +142,25 @@ IF(NOUTTYPE /= 2) THEN  ! Not writing to FDB
 
   IF (NSTEP < 0) THEN
     IF (LECFPOS) THEN
-      IF( NFPCT0 < 0 ) THEN
-        WRITE(CLFNGG,'(A5,A4,I5.4)') CLR3,CLR2,NSTEP
-      ELSE
-        WRITE(CLFNGG,'(A5,A4,I5.4)') CLR1,CLR2,NSTEP
-        WRITE(CLFNUA,'(A5,A4,I5.4)') CLR4,CLR2,NSTEP
-      ENDIF
+      WRITE(CLFNGG,'(A5,A4,I5.4)') CLR1,CLR2,NSTEP
+      WRITE(CLFNUA,'(A5,A4,I5.4)') CLR4,CLR2,NSTEP
     ELSE
       WRITE(CLFNGG,'(A5,A4,I5.4)') CLR1,CLR2,NSTEP
     ENDIF
     WRITE(CLFNOC,'(A5,A4,I5.4)') CLR5,CLR2,NSTEP      !KPP  
   ELSE
-    IF (LECFPOS .AND. NFPCT0 < 0) THEN
-        WRITE(CLFNGG,'(A5,A4,''+'',I6.6)') CLR3,CLR2,IINC
+    IF(LTWINC) THEN
+      IMTS = NINT(REAL(NSTEP,JPRB)*TSTEP/60._JPRB)
+      IINC = (IMTS/60)*100+MOD(IMTS,60)
+      WRITE(CLFNGG,'(A4,A4,I3.3,''+'',I6.6)') CLR1INC,CLR2,NSIM4D,IINC
     ELSE
-      IF(LTWINC) THEN
-        IMTS = NINT(REAL(NSTEP,JPRB)*TSTEP/60._JPRB)
-        IINC = (IMTS/60)*100+MOD(IMTS,60)
-        WRITE(CLFNGG,'(A4,A4,I3.3,''+'',I6.6)') CLR1INC,CLR2,NSIM4D,IINC
-      ELSE
-        WRITE(CLFNGG,'(A5,A4,''+'',I6.6)') CLR1,CLR2,IINC
-      ENDIF
-      WRITE(CLFNUA,'(A5,A4,''+'',I6.6)') CLR4,CLR2,IINC
+      WRITE(CLFNGG,'(A5,A4,''+'',I6.6)') CLR1,CLR2,IINC
     ENDIF
+    WRITE(CLFNUA,'(A5,A4,''+'',I6.6)') CLR4,CLR2,IINC
     WRITE(CLFNOC,'(A5,A4,''+'',I6.6)') CLR5,CLR2,IINC      !KPP  
   ENDIF
 
-  IF (LECFPOS.AND.NFPCT0 < 0) THEN
-    CLFN = CLFNGG
-  ELSEIF(LECFPOS) THEN
-    IF( NFPCT0 /= 0 ) THEN
-      CLFN = CLFNGG
-    ELSE
-      IF(CLEVT == 'SFC') THEN
-        CLFN = CLFNGG
-      ELSE
-        CLFN = CLFNUA
-      ENDIF
-    ENDIF
-  ELSE
-    CLFN = CLFNGG
-  ENDIF
+  CLFN = CLFNGG
 
   IF(CLEVT == 'OML') THEN    !KPP
     CLFN = CLFNOC            !KPP

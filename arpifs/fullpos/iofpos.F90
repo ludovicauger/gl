@@ -43,6 +43,7 @@ SUBROUTINE IOFPOS(CDW)
 !      when the horizontal interpolations subroutines are not called, and not in
 !      the very specific case of the conf. 928 where a wind fields reduction is
 !      bypassed in the spectral transforms (second part).
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -50,7 +51,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP0   , ONLY : NOUTTYPE
-USE YOMCT0   , ONLY : LFDBOP   ,LARPEGEF ,NCONF, NFPOS, LFPART2
+USE YOMCT0   , ONLY : LFDBOP   ,LARPEGEF ,NCONF, NFPOS
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMFPG   , ONLY : FPRPK
 USE MPL_MODULE, ONLY: MPL_BARRIER
@@ -87,8 +88,8 @@ IF (LHOOK) CALL DR_HOOK('IOFPOS',0,ZHOOK_HANDLE)
 !              --
 
 IF (LARPEGEF) THEN
-  IF (NFPOS==2.OR.LFPART2) THEN
-    IF (CFPFMT == 'MODEL' .AND. NFPOS /= 928 .AND. SIGN(1._JPRB,FPRPK) > 0._JPRB) THEN
+  IF (NFPOS==2) THEN
+    IF (CFPFMT == 'MODEL' .AND. SIGN(1._JPRB,FPRPK) > 0._JPRB) THEN
       CALL ESPFP
     ENDIF
     CALL WRSFP(CDW)

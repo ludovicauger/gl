@@ -46,6 +46,7 @@ SUBROUTINE SUEDIM(KSEFRE,KSPECG)
 !      D. Degrauwe  : Feb 2012 alternative extension zone (E')
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed namekists and functions
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,7 +54,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMDIM   , ONLY : YREDIM
 USE YOMDIM   , ONLY : YRDIM
-USE YOMCT0   , ONLY : LFPART2  ,LALLOPR
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMARG   , ONLY : NULIM    ,NSUPERSEDE
 
@@ -100,7 +101,7 @@ IF (LHOOK) CALL DR_HOOK('SUEDIM',0,ZHOOK_HANDLE)
 !           -----------------------------------
 
 !*       1.1 SET DEFAULT VALUES.
-IF (NSUPERSEDE==1.OR.LFPART2) THEN
+IF (NSUPERSEDE==1) THEN
   NBZONL=NULIM(7)
   NBZONG=NULIM(8)
   NEDOM=NULIM(2) 
@@ -123,7 +124,7 @@ READ(NULNAM,NEMDIM)
 
 !*        1.3 MODIFY DEFAULT VALUES WITH VALUES COMPUTED IN SUARG
 
-IF (NSUPERSEDE==1.OR.LFPART2) THEN
+IF (NSUPERSEDE==1) THEN
   IF (NBZONL /= NULIM(7)) THEN
     NBZONL=NULIM(7)
     WRITE(NULERR,*) 'NBZONL OVERWRITTEN BY VALUES COMPUTED IN SUARG'
@@ -148,7 +149,7 @@ IF (LALLOPR) WRITE(NULOUT,CLFMT) 'NISMAX   ',SIZE(YREDIM%NISMAX ),SHAPE(YREDIM%N
 ALLOCATE(YREDIM%NISNAX(0:NMSMAX))
 IF (LALLOPR) WRITE(NULOUT,CLFMT) 'NISNAX   ',SIZE(YREDIM%NISNAX ),SHAPE(YREDIM%NISNAX )
 
-IF (NSUPERSEDE==1.OR.LFPART2) THEN
+IF (NSUPERSEDE==1) THEN
 ! Let's call ellips here, but it should rather be guessed by the input file !
   CALL ELLIPS(NSMAX,NMSMAX,YREDIM%NISNAX,YREDIM%NISMAX)
 ELSE

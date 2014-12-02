@@ -49,7 +49,6 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
 !        Modified DEC 1992 by K. YESSAD: changing RDTFLS2 into RTDT (=PTDT).
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        Modified by R. El Khatib  :93-05-06 Set-up through command line
-!        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 without arguments)
 !     ------------------------------------------------------------------
 #endif
 

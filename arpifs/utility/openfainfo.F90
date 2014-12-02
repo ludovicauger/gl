@@ -19,7 +19,6 @@ SUBROUTINE OPENFAINFO (KFILE, KUNTIN, CDFILE, CDLEC, KTEST, CDMESS, LDERR)
 !                 2 = reference file
 !                 3 = bias file for incremental DFI
 !                 4 = reference file for blending
-!                 5 = preprocessing file
 !                 6 = background low resolution file
 !                 7 = analysis low resolution
 !                 8 = Surface analysis
@@ -52,7 +51,7 @@ SUBROUTINE OPENFAINFO (KFILE, KUNTIN, CDFILE, CDLEC, KTEST, CDMESS, LDERR)
 !     -------
 !      P.Marguinaud from openfa.F90
 !      ORIGINAL : 31-05-2012
-
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,9 +59,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : CNMEXP 
 USE YOMLUN   , ONLY : NULCL1   ,NULCL2   ,NULUSR1  ,&
- & NPPPSH   ,NULUSR2  ,NINISH   ,NINMSH   ,NFGISH   ,&
+ & NULUSR2  ,NINISH   ,NINMSH   ,NFGISH   ,&
  & NBIAS    ,NULASE   ,NULASS   ,NTIDE    ,NEGASH   ,NULTRAJHR,NULTRAJBG
-USE YOMOPH   , ONLY : CFNPL    ,CFNISH   ,CFNGSH    ,CFNRF    ,CEFNLSH  ,&
+USE YOMOPH   , ONLY : CFNISH   ,CFNGSH    ,CFNRF    ,CEFNLSH  ,&
  & CFNBS   ,CFNFGI   ,CFNANI   ,CFANS    ,CFNTRAJHR ,CFNTRAJBG,CETSTAMP 
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : YRDYN
@@ -135,13 +134,6 @@ ELSEIF(KFILE == 4) THEN
   IUNTIN=NFGISH
   IF (LLMESS) WRITE(UNIT=CDMESS,FMT='(A)')&
    &  'SPECTRAL GUESS DATA FOR BLENDING TO BE READ FROM FILE'
-ELSEIF(KFILE == 5) THEN
-  CLFILE=CFNPL
-  CLLEC='CADRE LECTURE   '
-  ITEST=0
-  IUNTIN=NPPPSH
-  IF (LLMESS) WRITE(UNIT=CDMESS,FMT='(A)')&
-   &  'GRIDPOINT PRE-PROCESSED INPUT DATA TO BE READ FROM FILE'
 ELSEIF(KFILE == 6) THEN
   CLFILE=CFNFGI
   CLLEC='CADRE LECTURE   '

@@ -18,7 +18,6 @@ SUBROUTINE SUINIF(KFILE, YDSP, LDRDGRIDSP)
 !               KFILE = 2 the CFNRF  file is read
 !               KFILE = 3 the CFNBS file is read (bias, for recursive dfi)
 !               KFILE = 4 the CFNGG  file is read
-!               KFILE = 5 the CFNPL  file is read
 !               KFILE = 6 the CFNFGI file is read
 !               KFILE = 7 the CFNANI file is read
 !               KFILE =12 the CFNBGHRSH/GG file is read
@@ -65,11 +64,12 @@ SUBROUTINE SUINIF(KFILE, YDSP, LDRDGRIDSP)
 !        R. El Khatib : 09-99-2008 : fix use of LNHDYN+LSPRT
 !        R. El Khatib  26-Nov-2008  Cleaning
 !        Y.Takaya      29-Jan-2009 Ocean mixed layer fields
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     -----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LFPART2, NCONF, LARPEGEF, LSPRT, LFBDAP, &
+USE YOMCT0   , ONLY : NCONF, LSPRT, LFBDAP, &
  & LELAM, LNHDYN, NPRINTLEV, LIFSMIN, LECMWF
 USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMPHY   , ONLY : LREASUR  
@@ -101,8 +101,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "especrt.intfb.h"
-#include "specfita.intfb.h"
-#include "specfitg.intfb.h"
 #include "specrt.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
 #include "spnh_conv_prhs.intfb.h"
@@ -131,20 +129,10 @@ ELSE
   LLRDGRIDSP=.FALSE.
 ENDIF
 
-IF (LFPART2) THEN
-  IF(LARPEGEF) THEN
-    CALL SPECFITA(YDSP)
-    IF (LHOOK) CALL DR_HOOK('SUINIF',1,ZHOOK_HANDLE)
-    RETURN
-  ELSE
-    CALL SPECFITG
-  ENDIF
-ENDIF
-
 !*       1.    INITIALIZE SPECTRAL FIELDS
 !              ---------------------------
 
-LLINOR=(NCONF /= 131.OR. LFPART2 .OR. .NOT.LECMWF).AND.(KFILE /= 6.AND. KFILE /= 7)
+LLINOR=(NCONF /= 131. .OR. .NOT.LECMWF).AND.(KFILE /= 6.AND. KFILE /= 7)
 
 CALL SUSPEC(YDSP,KFILE=KFILE,LDRDGRIDSP=LLRDGRIDSP,LDINOR=LLINOR,LDSPOR=LLSPOR)  
 IF (NPRINTLEV >=2) THEN
@@ -175,12 +163,8 @@ ENDIF
 !*       2.4   COMPUTE RT FROM T AND Q
 !*       2.5   COMPUTE PD VD for NH case
 IF (LNHDYN) THEN
-  IF (.NOT.LFPART2) THEN
-    ! Inside the post-processing the variables are not scaled
-    ! in order to remain independent from the model SI scheme.
-    IF (LRWSDLR) CALL SPNH_CONV_PRHS(.FALSE.)
-    CALL SPNH_CONV_NHVAR(.FALSE.)
-  ENDIF
+  IF (LRWSDLR) CALL SPNH_CONV_PRHS(.FALSE.)
+  CALL SPNH_CONV_NHVAR(.FALSE.)
 ENDIF
 
 !*       2.6   COMPUTE RT FROM T AND Q

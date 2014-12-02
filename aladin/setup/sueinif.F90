@@ -47,6 +47,7 @@ SUBROUTINE SUEINIF(KFIC,LDFIRST,YDSP)
 !    K. Yessad (Nov 2012): new name SUEINIF.
 !    R. El Khatib   21-Aug-2013 file inquiry by only 1 mpi task
 !    B. Bochenek    04-Apr-2014 Phasing to CY40R2, Add optional YDSP
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,7 +55,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOPH   , ONLY : CETSTAMP, LBCINC
 USE YOMPHY   , ONLY : LREASUR
-USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP,&
+USE YOMCT0   , ONLY : NCONF    ,LSPRT    ,LFBDAP,&
  & LNHDYN   ,NFRCORM   ,LARPEGEF_RDGP_INIT  
 USE YOMDYNA  , ONLY : LRWSDLR 
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
@@ -87,7 +88,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cormass3a.intfb.h"
 #include "especrt.intfb.h"
-#include "specfita.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
 #include "spnh_conv_prhs.intfb.h"
 #include "sugrcfu.intfb.h"
@@ -134,11 +134,6 @@ ELSE
 ENDIF
 
 IF (KFIC /= 8.OR.NCONF /= 701) THEN
-  IF (LFPART2) THEN
-    CALL SPECFITA(YDSP)
-    IF (LHOOK) CALL DR_HOOK('SUEINIF',1,ZHOOK_HANDLE)
-    RETURN
-  ENDIF
   LLINOR=.TRUE.
   CALL SUSPEC(YDSP,KFILE=IFILE,LDINOR=LLINOR,LDSPOR=LLSPOR,LDRDGRIDSP=LARPEGEF_RDGP_INIT)
   IF(NFRCORM /= 0) THEN
@@ -173,15 +168,12 @@ ENDIF
 IF ( YGFL%NUMGPFLDS>0 ) THEN
   CALL SUGRIDU(IFILE)
 ENDIF
+
 !*    4. Convert PD,VD for NH runs
 !        -------------------------
 IF (LNHDYN) THEN
-  IF (.NOT.LFPART2) THEN
-    ! Inside the post-processing the variables are not scaled
-    ! in order to remain independent from the model SI scheme.
-    IF (LRWSDLR) CALL SPNH_CONV_PRHS(.FALSE.)
-    CALL SPNH_CONV_NHVAR(.FALSE.)
-  ENDIF
+  IF (LRWSDLR) CALL SPNH_CONV_PRHS(.FALSE.)
+  CALL SPNH_CONV_NHVAR(.FALSE.)
 ENDIF
 !*    5. Compute spectral coefficients of 'TV'
 !        -------------------------------------

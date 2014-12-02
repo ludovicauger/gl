@@ -42,10 +42,6 @@ SAVE
 !                  then V-sets communicate to each other
 ! NFPGLFI  : granularity factor for LFI filtering matrixes
 ! NFPCMAX  : maximum truncation of the stretched model (> NSMAX*RSTRET)
-! LNEWFPUF : activates new filtering designed for stretched global geometry,
-!            which do not use external matrices.
-! NEXPMFPSF: exponent to use for mapping factor if LNEWFPUF=T
-
 ! NSPFIL*  : kind of generic spectral filter on post-processing levels
 !          =1 : no filter
 !          =2 : classic (gaussian filter)
@@ -63,7 +59,6 @@ LOGICAL :: LFPMAT
 LOGICAL :: LFPWRFIL
 LOGICAL :: LFPRDFIL
 LOGICAL, ALLOCATABLE :: LFPFIL(:)
-LOGICAL :: LNEWFPUF
 
 INTEGER(KIND=JPIM) :: NFPREADALL
 
@@ -79,7 +74,6 @@ INTEGER(KIND=JPIM) :: NSPFILF
 INTEGER(KIND=JPIM) :: NSPFILH
 INTEGER(KIND=JPIM) :: NSPFILS
 
-INTEGER(KIND=JPIM) :: NEXPMFPSF(JPOSDOM)
 REAL(KIND=JPRB) :: RFPMAXDEV
 REAL(KIND=JPRB) :: RFPLTF
 REAL(KIND=JPRB) :: RFPBED

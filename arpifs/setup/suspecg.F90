@@ -16,7 +16,6 @@ SUBROUTINE SUSPECG(PSPA3,PSPA2,CDPATH,KFILE,LDINOR,LDSPOR)
 !               KFILE = 0 the CFNISH file is read
 !               KFILE = 1 the CFNGSH file is read
 !               KFILE = 2 the CFNRF file is read
-!               KFILE = 5 the CFNPL file is read
 !               KFILE = 6 the CFNFGI file is read
 !               KFILE = 7 the CFNANI file is read
 !               KFILE =12 the CFNBGHRSH file is read
@@ -53,6 +52,7 @@ SUBROUTINE SUSPECG(PSPA3,PSPA2,CDPATH,KFILE,LDINOR,LDSPOR)
 !      J.Haseler     27-Feb-2007 LTRAJIO controls writes to trajectory
 !      E.Holm        13-Nov-2008 Add high resolution background=12, used
 !                                by rdfpinc for adding increments
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -61,7 +61,7 @@ USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
-USE YOMOPH   , ONLY : CFNISH, CFNPL, CFNRF,CFNGSH, CFNFGI, CFNANI, CFNBGHRSH
+USE YOMOPH   , ONLY : CFNISH, CFNRF,CFNGSH, CFNFGI, CFNANI, CFNBGHRSH
 USE YOMGRIB  , ONLY : NGRBZ, NGRBLNSP, NGRBSP3  
 USE YOMVAR   , ONLY : LSPINT
 USE YOM_YGFL , ONLY : YGFL
@@ -145,10 +145,6 @@ IF(IFILE /= 1 .OR. (IFILE == 1 .AND. .NOT.LTRAJHR)) THEN
   ELSEIF (IFILE == 2) THEN
     CLFN=CFNRF
     WRITE(UNIT=NULOUT,FMT='(A,A)')' REFERENCE DATA TO BE READ FROM FILE ',CLFN
-  ELSEIF (IFILE == 5) THEN
-    CLFN=CFNPL
-    WRITE(UNIT=NULOUT,FMT='(A,A)')&
-     & ' PRE-PROCESSED SPECTRAL DATA TO BE READ FROM FILE ',CLFN  
   ELSEIF (IFILE == 6) THEN
     CLFN=CFNFGI
     WRITE(UNIT=NULOUT,FMT='(A,A)')&

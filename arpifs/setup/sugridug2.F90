@@ -35,6 +35,7 @@ SUBROUTINE SUGRIDUG2(K3DINI,KFILE)
 !     Modifications.
 !     --------------
 !              adapted from sugridug.F90
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -42,7 +43,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT, NULERR 
-USE YOMCT0   , ONLY : LFPART2, N3DINI
+USE YOMCT0   , ONLY : N3DINI
 USE YOMGEM   , ONLY : YRGEM
 USE YOMOPH   , ONLY : CFNIGG, CFNPL, CFNGGG
 USE YOMGFL   , ONLY : YRGFL
@@ -116,17 +117,9 @@ ELSE
       WRITE(UNIT=NULOUT,FMT='(A,A)')&
        & ' LOW RES GP UA TO BE READ FROM FILE ',CLFN  
     ELSE
-      IF(.NOT.LFPART2) THEN
-        CLFN=CFNIGG(1:12)//'UA'
-        WRITE(UNIT=NULOUT,FMT='(A,A)')&
-         & ' READ UPPER AIR GRIDPOINT FIELDS FROM GRIB ',CLFN  
-      ELSE
-        ILEN=INDEX(CFNPL,' ')-1
-        CLFN='UA'//CFNPL(3:ILEN)
-        WRITE(UNIT=NULOUT,FMT='(A,A)')&
-         & ' PRE-PROCESSED UA GRIDPOINT DATA TO BE READ FROM FILE '&
-         & ,CLFN  
-      ENDIF
+      CLFN=CFNIGG(1:12)//'UA'
+      WRITE(UNIT=NULOUT,FMT='(A,A)')&
+       & ' READ UPPER AIR GRIDPOINT FIELDS FROM GRIB ',CLFN  
     ENDIF
   
     CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFN),CDMODE='r',KIOMASTER=1)

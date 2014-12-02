@@ -90,6 +90,8 @@ SUBROUTINE CNT4
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   F. Bouttier  : 28-Nov-2013 add LGUSTBYPOS gust trigger mechanism
 !   F. Vana         5-Dec-2013 arguments update for GET_TRAJ_SPEC
+!   R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!   R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
 !   P.Marguinaud : 10-Oct-2014 Read coupling files with the IO server
 ! End Modifications
 !      ----------------------------------------------------------------
@@ -98,6 +100,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR, NULNAM
 USE YOMCT0   , ONLY : LNHDYN   ,LFPART2  ,NCONF    ,NSTOP    ,&
+ & CFPNCF   ,&
  & NFRPOS   ,NFRISP   ,NFRHIS   ,NFRSFXHIS  ,NFRGDI   ,NFRSDI   ,&
  & NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
  & NPRINTLEV,NFRMASSCON,LFDBOP   ,&
@@ -121,7 +124,6 @@ USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   ,LFPOS_EC_PHYS
 USE YOMCHK   , ONLY : LECHKEVO ,NFRQCHK
 USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
 USE YOMINI   , ONLY : LDFI     ,LSCRINI
-USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMMCC   , ONLY : LMCC03   ,LMCC04   ,LMCC05   ,NFRCPL, NOACOMM, &
   & LNEMOCOUP, LMULTIYR
 USE YOMMP0   , ONLY : MYPROC   ,NOUTTYPE ,NPROC
@@ -161,6 +163,8 @@ USE ELBC0A_MOD,ONLY : NFRLSG
 USE ELBC0B_MOD,ONLY : LECOBI
 USE YOMIO_SERV,ONLY : IO_SERV_C001
 USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDR_TYPE_CLO
+USE PTRFPB2  , ONLY : NFPVT0
+USE YOMFPC   , ONLY : LFPPACKING
 
 !      ----------------------------------------------------------------
 
@@ -183,12 +187,13 @@ INTEGER(KIND=JPIM) :: IACTIM, ICPLEN,ICPLEN_ECF, IHOUR, ILAG,&
 
 LOGICAL :: LLCFU, LLCOLA,&
  & LLECH, LLECRAD, LLFDBOP, &
- & LLMLPP, LLSMLPP, LLOVER, LLPISP, &
+ & LLMLPP, LLSMLPP, LLPISP, &
  & LLPLPP, LLRQCFU, LLRQXFU, LLSLOT, &
  & LLSPNRM, LLGPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
  & LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLOBSC1, &
  & LLTLEVOL,LLASTRAJ,llevs,LLAGHIS, LLMASCOR,&
- & LLMEAN, LLXGSTTS, LLIFI, LLSWAP, LLELSRW
+ & LLMEAN, LLXGSTTS, LLIFI, LLSWAP, LLELSRW, &
+ & LLBEFORE, LLFPOSPHY, LLFPOSXFU
 
 REAL(KIND=JPRB) :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
 
@@ -254,7 +259,6 @@ TYPE(spectral_field) :: YLSPEC
 #include "abor1.intfb.h"
 #include "save_merr_tend.intfb.h"
 #include "chkobtim.intfb.h"
-#include "cprep4.intfb.h"
 #include "cormass2.intfb.h"
 #include "cormass3b.intfb.h"
 #include "cormassdry.intfb.h"
@@ -308,8 +312,10 @@ TYPE(spectral_field) :: YLSPEC
 #include "io_serv_sync.intfb.h"
 #include "erlbc_post_req.intfb.h"
 #include "fpwrncf.intfb.h"
+#include "pregpfpos.intfb.h"
 #include "posnam.intfb.h"
 #include "namoops.nam.h"
+
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CNT4',0,ZHOOK_HANDLE)
 
@@ -592,7 +598,7 @@ DO JSTEP=NSTAR2,ISTOP
     ELSE
 
       ! * SI scheme:
-      IF (NSTOP > 0 .AND. .NOT.LFPART2) THEN
+      IF (NSTOP > 0) THEN
         IF (LNHDYN) THEN
           CALL SUNHSI(NULOUT,.FALSE.)
         ELSE
@@ -613,9 +619,7 @@ DO JSTEP=NSTAR2,ISTOP
 
   !*     3.6   Reset YOMCT3
 
-  IF (.NOT.LFPART2) THEN
-    NSTEP=JSTEP
-  ENDIF
+  NSTEP=JSTEP
 
   ! Forcing spectral fields with interpolated trajectory
   IF (LIFSMIN.AND.LTRAJHR.AND.LTRAJSAVE) THEN
@@ -867,30 +871,35 @@ DO JSTEP=NSTAR2,ISTOP
           CALL STEPO(CLCONF(1:1)//'00000000', SPA3)
         ENDIF
       ENDIF
-      IF (NFPCT0 >= 1) THEN
-      ! Now FullPos-2 is coming on !!
-      ! Prepare input data for post-processing
-        IF(L_OOPS) THEN
-          CALL PREDYNFPOS(.TRUE.,YLSPEC,.true.)
-        ELSE
-          CALL PREDYNFPOS(.TRUE.,SPA3)
-        ENDIF
-        CALL DYNFPOS
-      ! Recover input data after post-processing
-        IF(L_OOPS) THEN
-          CALL PREDYNFPOS(.FALSE.,YLSPEC,.true.)
-        ELSE
-          CALL PREDYNFPOS(.FALSE.,SPA3)
-        ENDIF
-      ! Do not re-do the current model outputs
-        CLCONF(1:1)= '0'
-      ELSE
-        CALL CPREP4(LLOVER)
-        IF (.NOT.LLOVER) THEN
-          IF (LHOOK) CALL DR_HOOK('CNT4',1,ZHOOK_HANDLE)
-          RETURN
-        ENDIF
+      ! Physical fields pre-packing
+      LLFPOSPHY=.TRUE.
+      LLFPOSXFU=LLRQXFU.OR.(NFPVT0 > 0)
+      LLBEFORE=.TRUE.
+      IF (LFPPACKING.AND.NSTOP > 0) THEN
+        CALL PREGPFPOS(LLBEFORE,LLFPOSPHY,LLFPOSXFU,LLRQCFU)
       ENDIF
+  !   Not-lagged post-processing of physical fields
+      CALL GRIDFPOS (LLRQCFU,LLRQXFU,.FALSE.)
+
+      ! Prepare input data for post-processing
+      IF(L_OOPS) THEN
+        CALL PREDYNFPOS(LLBEFORE,YLSPEC,.TRUE.)
+      ELSE
+        CALL PREDYNFPOS(LLBEFORE,SPA3)
+      ENDIF
+      CALL DYNFPOS
+      ! Recover input data after post-processing
+      LLBEFORE=.FALSE.
+      IF (LFPPACKING.AND.NSTOP > 0) THEN
+        CALL PREGPFPOS(LLBEFORE,LLFPOSPHY,LLFPOSXFU,LLRQCFU)
+      ENDIF
+      IF(L_OOPS) THEN
+        CALL PREDYNFPOS(LLBEFORE,YLSPEC,.true.)
+      ELSE
+        CALL PREDYNFPOS(LLBEFORE,SPA3)
+      ENDIF
+      ! Do not re-do the current model outputs
+       CLCONF(1:1)= '0'
     ENDIF ! NFPOS
 
     IF(LVAREPS) THEN
@@ -1133,7 +1142,7 @@ DO JSTEP=NSTAR2,ISTOP
   IF (LMODERR.AND.NTYPE_MODERR==2) CALL ADD_MODERR_TL(SPMODERR,GPMODERR,NSTEP)
   !*     3.14   Lagged Full-post-processing on physics and fluxes
 
-  IF ((NFPOS /= 0).AND.NFPCT0 >= 1.AND.LLPLPP) THEN
+  IF ((NFPOS /= 0).AND.LLPLPP) THEN
     IF (LAGPHY .AND. (NSTOP > 0) .AND. LEPHYS) THEN
       CALL GSTATS(17,0)
       CALL GRIDFPOS(LLRQCFU,LLRQXFU,.TRUE.)

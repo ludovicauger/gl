@@ -175,6 +175,13 @@ TYPE(FULLPOS_TYPE) :: TFP_ERA40(JPOSERA40)
 
 !  All fields for physics :
 
+INTEGER(KIND=JPIM) :: MSTARTGFP_PHY! Start index for physical fields in GFP_PHYDS
+INTEGER(KIND=JPIM) :: MSTARTGFP_CFU! Start index for cumulated fluxes in GFP_PHYDS
+INTEGER(KIND=JPIM) :: MSTARTGFP_XFU! Start index for instantaneous fluxes in GFP_PHYDS
+INTEGER(KIND=JPIM) :: MENDGFP_PHY! End index for physical fields in GFP_PHYDS
+INTEGER(KIND=JPIM) :: MENDGFP_CFU! End index for cumulated fluxes in GFP_PHYDS
+INTEGER(KIND=JPIM) :: MENDGFP_XFU! End index for instantaneous fluxes in GFP_PHYDS
+
 TYPE(FPDSPHY) :: GFP_PHYDS(JPOSPHY)
 
 ! Individual surface physical fields :

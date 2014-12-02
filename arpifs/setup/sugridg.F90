@@ -16,7 +16,6 @@ SUBROUTINE SUGRIDG(KFILE,LDSPOR,PBLH,PFIELD)
 !                         KFILE = 0 the CFNIGG file is read
 !                         KFILE = 1 the CFNGGG file is read
 !                         KFILE = 2 the CFNRF  file is read
-!                         KFILE = 5 the CFNPL file is read
 !                         KFILE = 9 the CFNVAREPS file is read (for VAREPS)
 !               LDSPOR  - switch indicating whether spectral orography
 !                         field has been read
@@ -52,16 +51,17 @@ SUBROUTINE SUGRIDG(KFILE,LDSPOR,PBLH,PFIELD)
 !      M.Hamrud      01-Jul-2006 Revised surface fields
 !      H.Hersbach    04-Dec-2009 Read VDIAG in trajectory
 !      M.Leutbecher  21-Mar-2011 Conserving interpolation of VAREPS acc. fields
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LFPART2, LIFSTRAJ
+USE YOMCT0   , ONLY : LIFSTRAJ
 USE YOMDIM   , ONLY : YRDIM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : YRGEM
 USE YOMGRIB  , ONLY : NGRBBLH, NGRBGRGSFC, JPGRG
-USE YOMOPH   , ONLY : CFNIGG, CFNPL, CFNGGG, CFNVAREPS
+USE YOMOPH   , ONLY : CFNIGG, CFNGGG, CFNVAREPS
 USE YOMVAREPS, ONLY : LVAREPS, NAFVAREPS, NAFVAREPSGC
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM, TYPE_IOREQUEST, CLOSE_IOREQUEST, &
@@ -135,11 +135,7 @@ ELSE
   CALL GPOPER('GRIBIN',YRSURF,KBL=1,YDCOM=YLCOM)
   I = YLCOM%ICOUNT
   IGRIB2D(1:I) =YLCOM%ICODES(1:I) 
-  IF( LFPART2 ) THEN
-    LDSPOR=.TRUE.
-    I=I+1
-    IGRIB2D(I)=129
-  ENDIF
+  LDSPOR=.FALSE.
   IF (PRESENT(PBLH)) THEN
     I=I+1
     IGRIB2D(I)=NGRBBLH
@@ -159,10 +155,6 @@ ELSEIF (KFILE == 1) THEN
   CLFN=CFNGGG
   WRITE(UNIT=NULOUT,FMT='(A,A)')&
    & ' STARTING POINT FOR MINIMIZATION TO BE READ FROM FILE ',CLFN  
-ELSEIF (KFILE == 5) THEN
-  ILEN=INDEX(CFNPL,' ')-1
-  CFNIGG='PH'//CFNPL(3:ILEN)
-  CLFN=CFNIGG
   WRITE(UNIT=NULOUT,FMT='(A,A)')&
    & ' PRE-PROCESSED GRIDPOINT DATA TO BE READ FROM FILE ',CLFN  
 ELSEIF (KFILE == 9) THEN
@@ -314,7 +306,6 @@ ELSE
     IFIELD=IFIELD+1
     IF(YSP_RR%YRR(JV)%IGRBCODE /= -999) THEN
 ! get the interpolated surface temperature for Full_pos vertical int.
-!      IF ( LFPART2.AND.(YSP_RR%YRR(JV)%IGRBCODE == NGRBSTL1).AND.(JV == NVRS) ) THEN
       IFLDP=ISRCHEQ(IFIELDS,IGRIB2D,1,YSP_RR%YRR(JV)%IGRBCODE)
       IF(IFLDP <= IFIELDS) THEN
         CALL GSTATS(1409,0)

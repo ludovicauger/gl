@@ -38,11 +38,12 @@ SUBROUTINE CSTA
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad  : June 2006   Possibility to read purely gp ARPEGE files
 !      M.Drusch      17-Jan-2007 introduce nconf 302
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : LFPART2, NCONF   ,NPRINTLEV,LARPEGEF_RDGP_INIT
+USE YOMCT0   , ONLY : NCONF   ,NPRINTLEV,LARPEGEF_RDGP_INIT
 USE YOMSP    , ONLY : SPA3
 USE YOMLUN   , ONLY : NULOUT
 
@@ -61,18 +62,10 @@ IF (LHOOK) CALL DR_HOOK('CSTA',0,ZHOOK_HANDLE)
 
 !      -----------------------------------------------------------
 
-IF (.NOT.LFPART2) THEN
-  IF (NCONF/100==0.OR.NCONF/100==2.OR.NCONF==302) THEN
-    CALL SUINIF(0,SPA3,LDRDGRIDSP=LARPEGEF_RDGP_INIT)
-    IF (NPRINTLEV >=2) THEN
-      WRITE(NULOUT,*) ' CSTA: SUINIF(0) called '
-      CALL FLUSH(NULOUT)
-    ENDIF
-  ENDIF
-ELSE
-  CALL SUINIF(5,SPA3)
+IF (NCONF/100==0.OR.NCONF/100==2.OR.NCONF==302) THEN
+  CALL SUINIF(0,SPA3,LDRDGRIDSP=LARPEGEF_RDGP_INIT)
   IF (NPRINTLEV >=2) THEN
-    WRITE(NULOUT,*) ' CSTA: SUINIF(5) called '
+    WRITE(NULOUT,*) ' CSTA: SUINIF(0) called '
     CALL FLUSH(NULOUT)
   ENDIF
 ENDIF

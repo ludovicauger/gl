@@ -63,6 +63,7 @@ SUBROUTINE CNT4AD
 !   A. Geer       28-May-2012 Removed need to acess GOMs here.
 !   K. Yessad (Feb 2012): various contributions.
 !   F. Vana    5-Dec-2013 arguments update for GET_TRAJ_SPEC
+!   R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -70,7 +71,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMECTAB , ONLY : YECVAR, NTSLVSTST
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2, LNHDYN, NCONF, NSTOP, NFRPOS, NFRISP, &
+USE YOMCT0   , ONLY : LNHDYN, NCONF, NSTOP, NFRPOS, NFRISP, &
  & NFRHIS, NFRSFXHIS, NFRGDI, NFRSDI, NFRDHFG, NFRDHFZ, NFRDHFD, NFRDHP, &
  & NFRMASSCON, LTWOTL, LOBS, LSIMOB, NPRINTLEV, NSTART, LELAM
 USE YOMCT2   , ONLY : NSTAR2, NSTOP2
@@ -540,7 +541,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
   ELSE
 
     ! * SI scheme:
-    IF (NSTOP > 0 .AND. .NOT.LFPART2) THEN
+    IF (NSTOP > 0) THEN
       IF (LNHDYN) THEN
         CALL SUNHSI(NULOUT,.FALSE.)
       ELSE
