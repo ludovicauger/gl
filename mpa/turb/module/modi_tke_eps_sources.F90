@@ -4,11 +4,12 @@
 INTERFACE
 !
       SUBROUTINE TKE_EPS_SOURCES(KKA,KKU,KKL,KMI,PTKEM,PLM,PLEPS,PDP,PTRH,  &
-                      PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,             &
-                      PTSTEP,PIMPL,PEXPL,                              &
-                      HTURBLEN,HTURBDIM,                               &
-                      HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,            &
-                      PTP,PRTKES,PRTHLS,PCOEF_DISS,PTDIFF,PTDISS       )
+                     & PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,             &
+                     & PTSTEP,PIMPL,PEXPL,                              &
+                     & HTURBLEN,HTURBDIM,                               &
+                     & HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,            &
+                  & PTP,PRTKES,PRTHLS,PCOEF_DISS,PTDIFF,      &
+                  & PTDISS,PEDR)
 !
 INTEGER,                 INTENT(IN)   :: KKA      !near ground array index  
 INTEGER,                 INTENT(IN)   :: KKU      !uppest atmosphere array index
@@ -44,6 +45,7 @@ REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PCOEF_DISS   ! 1/(Cph*Exner)
 REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PTDIFF     ! Diffusion TKE term
 REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PTDISS     ! Dissipation TKE term
 
+REAL, DIMENSION(:,:,:),  INTENT(INOUT)   ::  PEDR      ! eddy dissipation rate
 !
 !
 !

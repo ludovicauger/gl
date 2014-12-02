@@ -5,7 +5,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
             & PQICE, PQLI, PECT, PPRODTH, PNLAB, PNLABCVP ,&
             & PKTROV, PKUROV, PXTROV, PXUROV, PNBVNO,&
             & PNEBS, PQCS, PNEBS0, PQCS0, PCOEFN , &
-            & PFECT , PECT1 , PTPRDY)
+            & PFECT , PECT1 , PTPRDY, PEDR)
 
 !**** *ACTKE * - SCHEMA DE TURBULENCE TKE
 
@@ -34,6 +34,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 !      2009-11-10 E. Bazile : Input of PDELP for ACEVOLET.
 !      2010-12-01 E. Bazile : Output for AROCLDIA of TKE(t+dt)
 !      2011-10-01 E. Bazile : TKE fluxes for DDH and use of HL2FL and FL2HL
+!      2014-10-14 E. Bazile : EDR : Output similar to TKE dissipation (>0)
 !-----------------------------------------------------------------------
 
 
@@ -118,6 +119,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 ! PNEBS0     : NEBULOSITE PARTIELLE STRATIFORME POUR RAYT.
 ! PCOEFN     : COEFFICIENT STATISTIQUE POUR LES FLUX D'EAUX CONDENSEES.
 ! PTPRDY     : tendance de TKE due a la production dynamique.
+! PEDR       : EDR tendance de TKE due a la dissipation (calcul specifique)
 
 !-----------------------------------------------------------------------
 
@@ -177,6 +179,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOEFN(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PECT1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFECT(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTPRDY(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEDR(KLON,KLEV) 
 
 
 !-----------------------------------------------------------------------
@@ -197,7 +200,7 @@ REAL(KIND=JPRB) :: ZTABHL(KLON,0:KLEV),ZTABFL(KLON,KLEV),ZDIFFAR(KLON,KLEV)
 REAL(KIND=JPRB) :: ZFPRTH(KLON,0:KLEV),ZFPRDY(KLON,0:KLEV),&
     & ZFDISS(KLON,0:KLEV),ZFDIFF(KLON,0:KLEV),ZFCORTKE(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZTPRTH(KLON,KLEV),&
-    & ZTDISS(KLON,KLEV),ZTDIFF(KLON,KLEV),ZTCORTKE(KLON,KLEV)
+    & ZTDISS(KLON,KLEV),ZTDIFF(KLON,KLEV),ZTCORTKE(KLON,KLEV),ZEDR(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -214,6 +217,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ACTKE',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 ZTDIFF(:,:)  =0.0_JPRB
+PEDR(:,:)    =0.0_JPRB
 ZTDISS(:,:)  =0.0_JPRB
 ZTPRTH(:,:)  =0.0_JPRB
 PTPRDY(:,:)  =0.0_JPRB
@@ -328,6 +332,13 @@ CALL ACEVOLET ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV, &
 ! 2.   Passage eventuel sur les niveaux pleins dans le cas ou LECTFL=.TRUE.
 !      pour l'advecter.
 PECT1(:,:)=ECTMIN
+! Calcul de l'EDR avec protection de la valeur min de L a 0.01
+DO JLEV = KTDIAT, KLEV
+   DO JLON = KIDIA,KFDIA
+      ZEDR(JLON,JLEV)= MIN(100._JPRB,ZUSLE(JLON,JLEV)*RG)* &
+           & (0.5_JPRB*(ZECT1(JLON,JLEV)+PECT(JLON,JLEV)))**1.5
+   ENDDO
+ENDDO
 IF (LECTFL) THEN
 ! Passage de ZECT1 sur les niveaux pleins pour calculer la tendance sur les FL
 ! puis le flux  
@@ -338,7 +349,16 @@ IF (LECTFL) THEN
          ZDET(JLON,JLEV)=(PECT1(JLON,JLEV)-PECT(JLON,JLEV))/TSPHY
       ENDDO
    ENDDO
+   ! Production dynamique
+   CALL HL2FL ( KIDIA, KFDIA, KLON, 1, KLEV,&
+      & PAPRS, PAPRSF, ZPRDY, 1, PTPRDY, 'HL2FL  ') 
+   ! EDR
+   CALL HL2FL ( KIDIA, KFDIA, KLON, 1, KLEV,&
+      & PAPRS, PAPRSF, ZEDR, 1, PEDR, 'HL2FL  ') 
    IF (LMUSCLFA.OR.LFLEXDIA) THEN 
+      ! Dissipation
+      CALL HL2FL ( KIDIA, KFDIA, KLON, 1, KLEV,&
+          & PAPRS, PAPRSF, ZDISS, 1, ZTDISS, 'HL2FL  ') 
       ! Terme de diffusion
       CALL HL2FL ( KIDIA, KFDIA, KLON, 1, KLEV,&
           & PAPRS, PAPRSF, ZDIFF, 1, ZTDIFF, 'HL2FL  ') 
@@ -387,6 +407,8 @@ ELSE
       DO JLON = KIDIA,KFDIA
          ZDET(JLON,JLEV) =(ZECT1(JLON,JLEV)-PECT(JLON,JLEV))/TSPHY
          PECT1(JLON,JLEV)=ZECT1(JLON,JLEV)
+         PTPRDY(JLON,JLEV)=ZPRDY(JLON,JLEV)
+         PEDR(JLON,JLEV)=ZEDR(JLON,JLEV)
       ENDDO
    ENDDO 
    IF (LMUSCLFA) THEN

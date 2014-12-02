@@ -1,21 +1,22 @@
 !     ######spl
       SUBROUTINE TURB(KKA,KKU,KKL,KMI,KRR,KRRL,KRRI,HLBCX,HLBCY,      &
-                KSPLIT,KMODEL_CL,                                     &
-                OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
-                HTURBDIM,HTURBLEN,HTOM,HTURBLEN_CL,HINST_SFU,PIMPL,   &
-                PTSTEP_UVW, PTSTEP_MET,PTSTEP_SV,                     &
-                HFMFILE,HLUOUT,PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,          &
-                PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,PCOSSLOPE,PSINSLOPE,    &
-                PRHODJ,PTHVREF,PRHODREF,                              &
-                PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
-                PPABSM,PUM,PVM,PWM,PTKEM,PSVM,PSRCM,                  &
-                PBL_DEPTH,PSBL_DEPTH,                                 &
-                PUT,PVT,PWT,PCEI,PCEI_MIN,PCEI_MAX,PCOEF_AMPL_SAT,    &
-                PTHLM,PRM,                                            &
-                PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS,        &
-                PDRUS_TURB,PDRVS_TURB,                                &
-                PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-                PFLXZTHVMF,PWTH,PWRC,PWSV,PDP,PTP,PTDIFF,PTDISS            )
+              & KSPLIT,KMODEL_CL,                                     &
+              & OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
+              & HTURBDIM,HTURBLEN,HTOM,HTURBLEN_CL,HINST_SFU,PIMPL,   &
+              & PTSTEP_UVW, PTSTEP_MET,PTSTEP_SV,                     &
+              & HFMFILE,HLUOUT,PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,          &
+              & PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,PCOSSLOPE,PSINSLOPE,    &
+              & PRHODJ,PTHVREF,PRHODREF,                              &
+              & PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
+              & PPABSM,PUM,PVM,PWM,PTKEM,PSVM,PSRCM,                  &
+              & PBL_DEPTH,PSBL_DEPTH,                                 &
+              & PUT,PVT,PWT,PCEI,PCEI_MIN,PCEI_MAX,PCOEF_AMPL_SAT,    &
+              & PTHLM,PRM,                                            &
+              & PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS,        &
+              & PDRUS_TURB,PDRVS_TURB,                                &
+              & PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
+            & PFLXZTHVMF,PWTH,PWRC,PWSV,PDP,PTP,PTDIFF,     &
+            & PTDISS,PEDR)
 
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -356,6 +357,9 @@ REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PTP        ! Thermal TKE production
 REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PDP        ! Dynamic TKE production
 REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PTDIFF     ! Diffusion TKE term
 REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PTDISS     ! Dissipation TKE term
+
+
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) ::  PEDR       ! EDR
 !
 !
 !-------------------------------------------------------------------------------
@@ -863,11 +867,12 @@ IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'HTURB_BU_RRI')
 !  6.2 TKE evolution equation
 
 CALL TKE_EPS_SOURCES(KKA,KKU,KKL,KMI,PTKEM,ZLM,ZLEPS,PDP,ZTRH,       &
-                     PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,            &
-                     PTSTEP_MET,PIMPL,ZEXPL,                         &
-                     HTURBLEN,HTURBDIM,                              &
-                     HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,           &
-                     PTP,PRTKES,PRTHLS,ZCOEF_DISS,PTDIFF,PTDISS       )
+                   & PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,            &
+                   & PTSTEP_MET,PIMPL,ZEXPL,                         &
+                   & HTURBLEN,HTURBDIM,                              &
+                   & HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,           &
+                & PTP,PRTKES,PRTHLS,ZCOEF_DISS,PTDIFF,     &
+                & PTDISS,PEDR)
 IF (LBUDGET_TH)  THEN
   IF ( KRRI >= 1 .AND. KRRL >= 1 ) THEN
     CALL BUDGET (PRTHLS+ ZLVOCPEXNM * PRRS(:,:,:,2) + ZLSOCPEXNM * PRRS(:,:,:,4),4,'DISSH_BU_RTH')
