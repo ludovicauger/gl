@@ -21,6 +21,7 @@ SUBROUTINE PREP_ISBA_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      P. Marguinaud10/2014, Set unknown fields to -XUNDEF (they should be overwritten later)
 !!------------------------------------------------------------------
 !
 
@@ -69,6 +70,7 @@ REAL, DIMENSION(:,:,:), POINTER     :: ZD             ! depth of field in the so
 REAL, DIMENSION(:,:), POINTER     :: ZD1            ! depth of field in the soil, one patch
 REAL, DIMENSION(:,:), ALLOCATABLE   :: ZOUT         !
 INTEGER                             :: JPATCH       ! loop counter for patch
+CHARACTER :: CLDIR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !------------------------------------------------------------------------------
@@ -81,6 +83,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  Their value must be defined as XUNDEF.
 !
 IF (LHOOK) CALL DR_HOOK('PREP_ISBA_EXTERN',0,ZHOOK_HANDLE)
+
+CLDIR='A'
+IF (TRIM (HFILETYPE) == 'AROME' .AND. TRIM (HFILEPGDTYPE) == 'AROME') CLDIR='H'
+
 !
 !------------------------------------------------------------------------------
 !
@@ -104,7 +110,7 @@ SELECT CASE(HSURF)
   CASE('ZS     ')
     ALLOCATE(PFIELD(INI,1,1))
     YRECFM='ZS'
-    CALL READ_SURF(HFILEPGDTYPE,YRECFM,PFIELD(:,1,1),IRESP,HDIR='A')
+    CALL READ_SURF(HFILEPGDTYPE,YRECFM,PFIELD(:,1,1),IRESP,HDIR=CLDIR)
     CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
 !
 !--------------------------------------------------------------------------
@@ -116,7 +122,7 @@ SELECT CASE(HSURF)
      CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
 !* reading of the profile and its depth definition
      CALL READ_EXTERN_ISBA(HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,&
-                           KLUOUT,INI,HSURF,HSURF,ZFIELD,ZD)
+                           KLUOUT,INI,HSURF,HSURF,ZFIELD,ZD,CLDIR)
 ! 
      ALLOCATE(ZFIELD1(SIZE(ZFIELD,1),SIZE(ZFIELD,2)))
      ALLOCATE(ZD1(SIZE(ZFIELD,1),SIZE(ZFIELD,2)))
@@ -148,13 +154,13 @@ SELECT CASE(HSURF)
      ALLOCATE(PFIELD(INI,1,IPATCH))
      YRECFM = 'WR'
      CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'NATURE')
-     CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1,:),IRESP,HDIR='A')
+     CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1,:),IRESP,HDIR=CLDIR)
      CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
 !
   CASE('LAI    ')
      CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
      ALLOCATE(PFIELD(INI,1,1))
-     PFIELD(:,:,:) = XUNDEF
+     PFIELD(:,:,:) = -XUNDEF
 !
 END SELECT
 !
@@ -169,3 +175,4 @@ IF (LHOOK) CALL DR_HOOK('PREP_ISBA_EXTERN',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !---------------------------------------------------------------------------
 END SUBROUTINE PREP_ISBA_EXTERN
+

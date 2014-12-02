@@ -32,6 +32,7 @@ PROGRAM PREP
 !!    Original     22/04/04
 !!    B. Decharme      2008 : FA type and TRIP prep coupling
 !!    F. Taillefer  12/2013 : enable selection of output fields to write
+!!    P. Marguinaud 10/2014 : support for a 2-part PREP
 !!
 !----------------------------------------------------------------------------
 !
@@ -74,6 +75,7 @@ USE MODI_GET_LONLAT_n
 USE MODI_FLAG_UPDATE
 !
 USE MODN_IO_OFFLINE
+USE MODD_PREP_CTL, ONLY : PREP_CTL
 !------------------------------------------------------------------------------
 !
 #if defined (AIX64)
@@ -106,6 +108,7 @@ REAL, DIMENSION(0) :: ZZS
  CHARACTER(LEN=28)  :: YLUOUT    ='LISTING_PREP                '  ! name of listing
 !
 INTEGER, DIMENSION(11)  :: IDATEF
+TYPE (PREP_CTL) :: YLCTL
 !
 INTEGER :: IRET, INB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -183,7 +186,7 @@ CFILEOUT_NC = ADJUSTL(ADJUSTR(CPREPFILE)//'.nc')
                          IYEAR, IMONTH, IDAY, ZTIME            ) 
 !
  CALL IO_BUFF_CLEAN_n
- CALL PREP_SURF_ATM(CSURF_FILETYPE,YATMFILE,YATMFILETYPE,YPGDFILE,YPGDFILETYPE)
+ CALL PREP_SURF_ATM(CSURF_FILETYPE,YATMFILE,YATMFILETYPE,YPGDFILE,YPGDFILETYPE,YLCTL)
 !
  CALL PREP_SURF_TRIP(CSURF_FILETYPE)
 !
@@ -251,3 +254,4 @@ IF (LHOOK) CALL DR_HOOK('PREP',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END PROGRAM PREP
+

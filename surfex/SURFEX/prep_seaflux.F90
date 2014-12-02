@@ -1,5 +1,5 @@
 !     #########
-SUBROUTINE PREP_SEAFLUX(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+SUBROUTINE PREP_SEAFLUX(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !     #################################################################################
 !
 !!****  *PREP_SEAFLUX* - prepares variables for SEAFLUX scheme
@@ -23,6 +23,7 @@ SUBROUTINE PREP_SEAFLUX(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !!      Original    01/2004
 !!      S. Riette   06/2009 PREP_SEAFLUX_SBL has no more argument
 !!      Modified    07/2012, P. Le Moigne : CMO1D phasing
+!!      P. Marguinaud10/2014, Support for a 2-part PREP
 !!------------------------------------------------------------------
 !
 !
@@ -50,6 +51,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 USE MODI_CLEAN_PREP_OUTPUT_GRID
+USE MODD_PREP_CTL, ONLY : PREP_CTL
 !
 IMPLICIT NONE
 !
@@ -60,6 +62,7 @@ IMPLICIT NONE
  CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
  CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
  CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
+ TYPE (PREP_CTL),    INTENT(INOUT) :: YDCTL
 !
 !*      0.2    declarations of local variables
 !
@@ -103,62 +106,68 @@ LDIAPYCNAL = LDIAPYC
 !
 !*      2.0    Large scale orography
 !
- CALL PREP_HOR_SEAFLUX_FIELD(HPROGRAM,'ZS     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+ CALL PREP_HOR_SEAFLUX_FIELD(HPROGRAM,'ZS     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !
 !*      2.1    Temperature
 !
- CALL PREP_HOR_SEAFLUX_FIELD(HPROGRAM,'SST    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+ CALL PREP_HOR_SEAFLUX_FIELD(HPROGRAM,'SST    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
+
+ CALL CLEAN_PREP_OUTPUT_GRID
+
+IF (YDCTL%LPART6) THEN
 !
 !
 !*      2.2    Roughness
 !
-ALLOCATE(XZ0(SIZE(XSST)))
-XZ0 = 0.001
+  ALLOCATE(XZ0(SIZE(XSST)))
+  XZ0 = 0.001
 !
-ALLOCATE(XZ0H(SIZE(XSST)))
-XZ0H = XZ0
+  ALLOCATE(XZ0H(SIZE(XSST)))
+  XZ0H = XZ0
 !
 !
 !-------------------------------------------------------------------------------------
- CALL CLEAN_PREP_OUTPUT_GRID
 !-------------------------------------------------------------------------------------
 !
 !*      3.     Vertical interpolations of all variables
 !
-IF(LVERTSHIFT)THEN
-  CALL PREP_VER_SEAFLUX
-ENDIF
+  IF(LVERTSHIFT)THEN
+    CALL PREP_VER_SEAFLUX
+  ENDIF
 !
-DEALLOCATE(XZS_LS)
+  DEALLOCATE(XZS_LS)
 !-------------------------------------------------------------------------------------
 !
 !*      4.     Preparation of optional interpolation of monthly sst
 !
-LINTERPOL_SST=.FALSE.
-IF(CINTERPOL_SST/='NONE  ')THEN
-  LINTERPOL_SST=.TRUE.
-ENDIF
+  LINTERPOL_SST=.FALSE.
+  IF(CINTERPOL_SST/='NONE  ')THEN
+    LINTERPOL_SST=.TRUE.
+  ENDIF
 !
-IF(LINTERPOL_SST)THEN
+  IF(LINTERPOL_SST)THEN
 !
 ! Precedent, Current and Next Monthly SST
-  INMTH=3
+    INMTH=3
 ! Precedent, Current and Next Annual Monthly SST
-  IF(CINTERPOL_SST=='ANNUAL')INMTH=14
+    IF(CINTERPOL_SST=='ANNUAL')INMTH=14
 !
-  ALLOCATE(XSST_MTH(SIZE(XSST),INMTH))
-  DO JMTH=1,INMTH
-     XSST_MTH(:,JMTH)=XSST(:)
-  ENDDO
+    ALLOCATE(XSST_MTH(SIZE(XSST),INMTH))
+    DO JMTH=1,INMTH
+       XSST_MTH(:,JMTH)=XSST(:)
+    ENDDO
 !
-ENDIF
+  ENDIF
 !
 !-------------------------------------------------------------------------------------
 !
 !*      5.     Preparation of SBL air variables
 !
 !
-IF (LSBL) CALL PREP_SEAFLUX_SBL()
+  IF (LSBL) CALL PREP_SEAFLUX_SBL()
+
+ENDIF
+
 IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

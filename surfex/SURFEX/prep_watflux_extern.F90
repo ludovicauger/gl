@@ -38,6 +38,7 @@ INTEGER           :: ILUOUT
 INTEGER           :: IDIM_WATER
 !
 INTEGER           :: INI            ! total 1D dimension
+CHARACTER         :: CLDIR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
@@ -50,6 +51,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  Their value must be defined as XUNDEF.
 !
 IF (LHOOK) CALL DR_HOOK('PREP_WATFLUX_EXTERN',0,ZHOOK_HANDLE)
+
+CLDIR='A'
+IF (TRIM (HFILETYPE) == 'AROME' .AND. TRIM (HFILEPGDTYPE) == 'AROME') CLDIR='H'
+
 !
 !-------------------------------------------------------------------------------------
 !
@@ -80,7 +85,7 @@ SELECT CASE(HSURF)
   CASE('ZS     ')
     ALLOCATE(PFIELD(INI,1))
     YRECFM='ZS'
-    CALL READ_SURF(HFILEPGDTYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
+    CALL READ_SURF(HFILEPGDTYPE,YRECFM,PFIELD(:,1),IRESP,HDIR=CLDIR)
     CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
 !
 !*      4.  Sea surface temperature
@@ -91,7 +96,7 @@ SELECT CASE(HSURF)
     YRECFM='TS_WATER'
     CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
     CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'WATER ')
-    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
+    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR=CLDIR)
     CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
 !
 !---------------------------------------------------------------------------------------

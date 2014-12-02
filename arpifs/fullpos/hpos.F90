@@ -115,7 +115,8 @@ SUBROUTINE HPOS(CDCONF,KNUMB,KSTGLO,YDGSGEOM,YDOROG,LDCHECK_CLIM,&
 !    JJMorcrette 20130213 PP optical depths GEMS/MACC aerosols
 !    T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !    JJMorcrette 20130730 15-aerosol variable model + oceanic DMS
-!    P.Marguinaud20141010 More fields
+!    P.Marguinaud 20141001 Call HPOSSFX for PREP fields
+!    P.Marguinaud 20141010 More fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -256,7 +257,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VA(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VC(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_X2(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAUX(YRDIM%NPROMA,NFPAUXB)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PARFP1(NFPBFIN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PARFP1(NFPBFIN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPBUF1(YRDIM%NPROMA,NFPBFIN) 
 
 !     ------------------------------------------------------------------
@@ -286,6 +287,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acsolw.intfb.h"
 #include "cvlaniso.intfb.h"
 #include "sc2rdg.intfb.h"
+#include "hpossfx.h"
 
 !     ------------------------------------------------------------------
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
@@ -514,6 +516,8 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
         IEXTR2=IEXTR2+1
       ENDIF
     ENDDO 
+
+    PFPBUF1(IST:IEND,IFLD)=0.0_JPRB
 
     IF     (IC == GFP_LSM%ICOD .OR. &
      &     (IC == GFP_LAN%ICOD .AND. NFPCLI == 0)) THEN
@@ -1746,7 +1750,7 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
       PFPBUF1(IST:IEND,IFLD)=PSD_VF(IST:IEND,YSD_VF%YVCUR%MP)
 
     ELSE
-      PFPBUF1(IST:IEND,IFLD)=0.0_JPRB
+      CALL HPOSSFX (CDCONF, KNUMB, KSTGLO, IC, PARFP1 (IFLD), PFPBUF1 (:,IFLD))
     ENDIF
 
 !   Tensors aspects :

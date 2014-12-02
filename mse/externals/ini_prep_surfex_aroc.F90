@@ -1,5 +1,5 @@
 !     #######################################################
-      SUBROUTINE INI_PREP_SURFEX_AROC (CDHOST)
+      SUBROUTINE INI_PREP_SURFEX_AROC (CDHOST, CDFILETYPE)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -55,6 +55,7 @@ USE MODI_GOTO_SURFEX
 IMPLICIT NONE
 
 CHARACTER (LEN=*), INTENT (IN), OPTIONAL :: CDHOST
+CHARACTER (LEN=*), INTENT (IN), OPTIONAL :: CDFILETYPE
 
 !
 !*       0.1   Declarations of arguments
@@ -103,7 +104,7 @@ IDAY   = NUNDEF
 ZTIME  = XUNDEF
 !
 YATMFILE='                            '
-YATMFILETYPE='BUFFER'
+YATMFILETYPE=CDFILETYPE
 !
 LREAD=.TRUE.
 !

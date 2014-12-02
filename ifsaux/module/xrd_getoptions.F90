@@ -363,7 +363,7 @@ SUBROUTINE CHECKOPTIONS()
    DEALLOCATE( CHECK_ARGS )
  ELSE IF( LSHELL ) THEN
    OPEN( 77, FILE = TRIM(PROG)//'.sh', FORM = 'FORMATTED' )
-   WRITE( 77, '("#!/BIN/SH")' )
+   WRITE( 77, '("#!/bin/sh")' )
    WRITE( 77, * )
    WRITE( 77, '(A)', ADVANCE = 'NO' ) TRIM(PROG)
    N = UBOUND( MYARGS, 1 )

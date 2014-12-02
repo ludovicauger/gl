@@ -8,7 +8,7 @@ SUBROUTINE PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,              &
                                 PUNIF_TSNOW, PUNIF_ASNOW,    &
                                 OSNOW_IDEAL,                 &
                                 PUNIF_SG1SNOW, PUNIF_SG2SNOW,&
-                                PUNIF_HISTSNOW,PUNIF_AGESNOW,&
+                                PUNIF_HISTSNOW,PUNIF_AGESNOW, YDCTL, &
                                 PVEGTYPE_PATCH, PPATCH       )  
 !     #######################################################
 !
@@ -32,6 +32,7 @@ SUBROUTINE PREP_HOR_SNOW_FIELDS(HPROGRAM,HSURF,              &
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      P. Marguinaud10/2014, Support for a 2-part PREP
 !!------------------------------------------------------------------
 !
 USE MODD_TYPE_SNOW
@@ -45,6 +46,8 @@ USE MODE_SNOW3L
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODD_PREP_CTL, ONLY : PREP_CTL, PREP_CTL_INT_PART2, PREP_CTL_INT_PART4
 !
 IMPLICIT NONE
 !
@@ -71,6 +74,7 @@ REAL, DIMENSION(:), INTENT(IN)  :: PUNIF_SG1SNOW !
 REAL, DIMENSION(:), INTENT(IN)  :: PUNIF_SG2SNOW ! 
 REAL, DIMENSION(:), INTENT(IN)  :: PUNIF_HISTSNOW ! 
 REAL, DIMENSION(:), INTENT(IN)  :: PUNIF_AGESNOW ! 
+TYPE (PREP_CTL),    INTENT (INOUT) :: YDCTL
 
 REAL,DIMENSION(:,:,:),  INTENT(IN), OPTIONAL :: PVEGTYPE_PATCH ! fraction of each patch
 REAL,DIMENSION(:,:),INTENT(IN), OPTIONAL  :: PPATCH ! fraction of each patch
@@ -120,7 +124,7 @@ YSNSURF='WWW'//HSURF
                          KLUOUT, OUNIF, YSNSURF, KPATCH, KL, TPSNOW, TPTIME, &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &                      
+                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,YDCTL,  &                      
                          PF=ZW,PVEGTYPE_PATCH=ZVEGTYPE_PATCH,PPATCH=ZPATCH   )  
 !
 !----------------------------------------------------------------------------
@@ -134,7 +138,7 @@ YSNSURF='DEP'//HSURF
                          KLUOUT, OUNIF, YSNSURF, KPATCH, KL, TPSNOW, TPTIME, &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
+                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,YDCTL,  &
                          PF=ZD,PVEGTYPE_PATCH=ZVEGTYPE_PATCH,PPATCH=ZPATCH   )
 !
 !* snow layer thickness definition
@@ -166,7 +170,7 @@ YSNSURF='RHO'//HSURF
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
+                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,YDCTL,  &
                          PDEPTH=ZDEPTH,PVEGTYPE_PATCH=ZVEGTYPE_PATCH,PPATCH=ZPATCH )  
 !
 !----------------------------------------------------------------------------
@@ -231,7 +235,7 @@ YSNSURF='ALB'//HSURF
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
+                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,YDCTL,  &
                          PDEPTH=ZDEPTH,PVEGTYPE_PATCH=ZVEGTYPE_PATCH,PPATCH=ZPATCH) 
 !
 !* heat in snowpack profile
@@ -240,7 +244,7 @@ YSNSURF='HEA'//HSURF
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
+                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,YDCTL,  &
                          PDEPTH=ZDEPTH,PVEGTYPE_PATCH=ZVEGTYPE_PATCH,PPATCH=ZPATCH)  
 !
 !----------------------------------------------------------------------------
@@ -255,7 +259,7 @@ IF (TPSNOW%SCHEME=='CRO') THEN
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
+                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,YDCTL,  &
                          PDEPTH=ZDEPTH,PVEGTYPE_PATCH=ZVEGTYPE_PATCH,PPATCH=ZPATCH)   
   !
   YSNSURF='SG2'//HSURF
@@ -263,7 +267,7 @@ IF (TPSNOW%SCHEME=='CRO') THEN
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
+                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,YDCTL,  &
                          PDEPTH=ZDEPTH,PVEGTYPE_PATCH=ZVEGTYPE_PATCH,PPATCH=ZPATCH)   
   !
   YSNSURF='HIS'//HSURF
@@ -271,7 +275,7 @@ IF (TPSNOW%SCHEME=='CRO') THEN
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
+                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,YDCTL,  &
                          PDEPTH=ZDEPTH,PVEGTYPE_PATCH=ZVEGTYPE_PATCH,PPATCH=ZPATCH)   
   !
   YSNSURF='AGE'//HSURF
@@ -279,7 +283,7 @@ IF (TPSNOW%SCHEME=='CRO') THEN
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KL, TPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_ASNOW, &
                          OSNOW_IDEAL, PUNIF_SG1SNOW,                         &
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,        &
+                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,YDCTL,  &
                          PDEPTH=ZDEPTH,PVEGTYPE_PATCH=ZVEGTYPE_PATCH,PPATCH=ZPATCH)   
   !  
 ENDIF

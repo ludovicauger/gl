@@ -105,6 +105,7 @@ INTEGER                           :: ITEB_PATCH     ! number of input patch for 
 INTEGER                           :: ICURRENT_TEB_PATCH ! current patch for TEB
 INTEGER                           :: JPATCH         ! loop on patch
  CHARACTER(LEN=6)                  :: YMASK          ! type of tile mask
+CHARACTER                         :: CLDIR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
@@ -113,6 +114,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ------------------
 !
 IF (LHOOK) CALL DR_HOOK('PREP_SNOW_EXTERN',0,ZHOOK_HANDLE)
+
+CLDIR='A'
+IF (TRIM (HFILETYPE) == 'AROME' .AND. TRIM (HFILEPGDTYPE) == 'AROME') CLDIR='H'
+
 !
 !-------------------------------------------------------------------------------------
 !
@@ -180,13 +185,13 @@ IF (YAREA(1:2)=='RO' .OR. YAREA(1:2)=='GA' .OR. YAREA(1:2)=='RF' .OR. YAREA(1:2)
     CALL ALLOCATE_GR_SNOW(TZSNOW,INI,IPATCH)
   ELSE
     CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,YMASK)
-    CALL READ_GR_SNOW(HFILETYPE,TRIM(YAREA),YPREFIX,INI,IPATCH,TZSNOW,HDIR='A')
+    CALL READ_GR_SNOW(HFILETYPE,TRIM(YAREA),YPREFIX,INI,IPATCH,TZSNOW,HDIR=CLDIR)
     CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
   ENDIF
 ELSE
   CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
   CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,YMASK)
-  CALL READ_GR_SNOW(HFILETYPE,TRIM(YAREA),YPREFIX,INI,IPATCH,TZSNOW,HDIR='A')
+  CALL READ_GR_SNOW(HFILETYPE,TRIM(YAREA),YPREFIX,INI,IPATCH,TZSNOW,HDIR=CLDIR)
   CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
 ENDIF
 !

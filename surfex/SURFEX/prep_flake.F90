@@ -1,5 +1,5 @@
 !     #########
-SUBROUTINE PREP_FLAKE(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+SUBROUTINE PREP_FLAKE(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL)
 !     #################################################################################
 !
 !!****  *PREP_FLAKE* - prepares FLAKE fields
@@ -25,6 +25,7 @@ SUBROUTINE PREP_FLAKE(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !!      E. Kourzeneva 09/2010 (i)  Change the default initialisation,
 !!                            (ii) Include the possibility to use 
 !!                                 lake climate data
+!!      P. Marguinaud10/2014, Support for a 2-part PREP
 !!------------------------------------------------------------------
 !
 !
@@ -49,6 +50,7 @@ USE MODD_FLAKE_n,      ONLY : XTS, XT_SNOW, XT_ICE, XT_MNW, XT_WML, XT_BOT, XT_B
 !
 USE MODD_FLAKE_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
 USE MODD_CSTS,       ONLY : XTT
+USE MODD_PREP_CTL, ONLY : PREP_CTL, PREP_CTL_CAN
 
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -66,6 +68,7 @@ IMPLICIT NONE
  CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
  CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
  CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
+ TYPE (PREP_CTL),    INTENT(INOUT) :: YDCTL
 !
 !*      0.2    declarations of local variables
 !
@@ -78,6 +81,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
 IF (LHOOK) CALL DR_HOOK('PREP_FLAKE',0,ZHOOK_HANDLE)
+
+ IF (.NOT. PREP_CTL_CAN (YDCTL)) THEN
+   CALL ABOR1_SFX('PREP_FLAKE: TWO STEP PREP NOT IMPLEMENTED')
+ ENDIF
+
  CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
  CALL PREP_OUTPUT_GRID(ILUOUT,CGRID,XGRID_PAR,XLAT,XLON)

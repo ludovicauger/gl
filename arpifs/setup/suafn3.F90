@@ -86,6 +86,8 @@ SUBROUTINE SUAFN3
 !      JJMorcrette 20130730 15-variable aerosol model + oceanic DMS
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      Y. Bouteloup : 03-Oct-2013 Add LCONV, ICONV, RCONV and SCONV
+!      P. Marguinaud: 01-Oct-2014 Setup of PREP fields to be interpolated, move
+!      PRINT_GFP in a separate routine of re-use
 !      P. Marguinaud: 10-Oct-2014 More fields
 !     ------------------------------------------------------------------
 
@@ -115,12 +117,13 @@ LOGICAL :: LL_LRCH4, LL_CH4S
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
+#include "print_gfp.intfb.h"
+#include "suafn3sfx.h"
 
 !     ------------------------------------------------------------------
 ASSOCIATE(YCH4S=>YGFL%YCH4S, YLRCH4=>YGFL%YLRCH4)
 IF (LHOOK) CALL DR_HOOK('SUAFN3',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
 !*       1. Print out descriptors
 !           ---------------------
 
@@ -768,6 +771,9 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Duct Base Height..................','GFP_DCTB ',GFP_DCTB )
   CALL PRINT_GFP('Trapping Layer Base Height........','GFP_TPLB ',GFP_TPLB )
   CALL PRINT_GFP('Trapping Layer Top Height.........','GFP_TPLT ',GFP_TPLT )
+
+  CALL SUAFN3SFX
+
 ENDIF
 
 !*       2. Control duplicated names/gribcodes
@@ -789,6 +795,7 @@ IF (LARPEGEF) THEN
     ENDDO
   ENDDO
   ISIZE=SIZE(GFP_PHYDS)
+
   DO J=1,ISIZE
     DO JVAR=J+1,ISIZE
       IF (GFP_PHYDS(J)%CLNAME /= ' ') THEN
@@ -903,46 +910,5 @@ IF (LHOOK) CALL DR_HOOK('SUAFN3:PRINT_TFP',1,ZHOOK_HANDLE)
 END ASSOCIATE
 END SUBROUTINE PRINT_TFP
 
-SUBROUTINE PRINT_GFP(CDTEXT,CDNAME,YD)
-
-! This tiny subroutine enables any sequence of the type.
-
-CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDTEXT
-CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDNAME
-TYPE(FPDSPHY),    OPTIONAL, INTENT(IN) :: YD
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-ASSOCIATE(YCH4S=>YGFL%YCH4S, YLRCH4=>YGFL%YLRCH4)
-IF (LHOOK) CALL DR_HOOK('SUAFN3:PRINT_GFP',0,ZHOOK_HANDLE)
-IF (LARPEGEF) THEN
-  IF (PRESENT(CDTEXT).AND.PRESENT(CDNAME).AND.PRESENT(YD)) THEN
-    WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,1X,A16,3X,I2,5X,I2,3X,I4,5X,A8,  &
-     & 1X,I1,4X,I2,6X,L1,6X,L1)')                                          &
-     & CDTEXT,CDNAME, YD%CLNAME, YD%IBITS, YD%INTER, YD%IORDR,             &
-     & YD%CLPAIR, YD%IMASK, YD%IANO, YD%LLMON, YD%LLSRF  
-  ELSE
-    WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
-     & 1X,''    %CLNAME     '',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X, &
-     & ''%CLPAIR'',1X,''%IMASK'',1X,''%IANO'',1X,''%LLMON'',1X,''%LLSRF'')')  
-  ENDIF
-ELSE
-  IF (PRESENT(CDTEXT).AND.PRESENT(CDNAME).AND.PRESENT(YD)) THEN
-    IF (YD%IGRIB > 0) THEN
-      WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,I6,4X,I2,5X,I2,3X,I4,5X,A8, &
-       & 1X,I1,4X,I2,6X,L1,6X,L1)')                                     &
-       & CDTEXT,CDNAME, YD%IGRIB, YD%IBITS, YD%INTER, YD%IORDR,         &
-       & YD%CLPAIR, YD%IMASK, YD%IANO, YD%LLMON, YD%LLSRF  
-    ENDIF
-  ELSE
-    WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
-     & 1X,''%IGRIB'',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X,           &
-     & ''%CLPAIR'',1X,''%IMASK'',1X,''%IANO'',1X,''%LLMON'',1X,''%LLSRF'')')  
-  ENDIF
-ENDIF
-
-IF (LHOOK) CALL DR_HOOK('SUAFN3:PRINT_GFP',1,ZHOOK_HANDLE)
-
-END ASSOCIATE
-END SUBROUTINE PRINT_GFP
-
 END SUBROUTINE SUAFN3
+

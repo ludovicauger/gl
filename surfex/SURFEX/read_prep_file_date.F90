@@ -22,6 +22,7 @@ SUBROUTINE READ_PREP_FILE_DATE(HPROGRAM,HFILE,HFILETYPE,TPTIME,KLUOUT)
 !!    -------------
 !!      Original    01/2004
 !!      P. Le Moigne 10/2005, Phasage Arome
+!!      P. Marguinaud10/2014, Support for a 2-part PREP (add a call to PREP_EXTERN for AROME)
 !!------------------------------------------------------------------
 !
 !
@@ -68,7 +69,7 @@ IF(HFILETYPE=='GRIB  ') THEN
 !
   CALL PREP_GRIB_GRID(HFILE,KLUOUT,YINMODEL,YGRIDTYPE,TPTIME)
 !
-ELSE IF(HFILETYPE=='MESONH' .OR. HFILETYPE=='LFI   ' .OR. HFILETYPE=='ASCII ') THEN
+ELSE IF(HFILETYPE=='MESONH' .OR. HFILETYPE=='LFI   ' .OR. HFILETYPE=='ASCII ' .OR. HFILETYPE=='AROME ') THEN
 !
   HREC = CREC
   IREC = NREC

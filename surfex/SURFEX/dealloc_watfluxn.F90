@@ -21,6 +21,7 @@ SUBROUTINE DEALLOC_WATFLUX_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      P. Marguinaud10/2014, Free and nullify fields
 !!------------------------------------------------------------------
 !
 
@@ -53,42 +54,44 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------------
 !
 
+#define FREE(x) IF (ASSOCIATED (x)) THEN; DEALLOCATE (x); NULLIFY (x); ENDIF; IERR
+INTEGER :: IERR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DEALLOC_WATFLUX_N',0,ZHOOK_HANDLE)
-IF (ASSOCIATED(LCOVER ))  DEALLOCATE(LCOVER )
-IF (ASSOCIATED(XCOVER ))  DEALLOCATE(XCOVER )
-IF (ASSOCIATED(XZS    ))  DEALLOCATE(XZS    )
-IF (ASSOCIATED(XTS    ))  DEALLOCATE(XTS    )
-IF (ASSOCIATED(XZ0    ))  DEALLOCATE(XZ0    )
-IF (ASSOCIATED(XEMIS  ))  DEALLOCATE(XEMIS  )
+FREE(LCOVER ) = 0
+FREE(XCOVER ) = 0
+FREE(XZS    ) = 0
+FREE(XTS    ) = 0
+FREE(XZ0    ) = 0
+FREE(XEMIS  ) = 0
 !
-IF (ASSOCIATED(XDIR_ALB))  DEALLOCATE(XDIR_ALB)
-IF (ASSOCIATED(XSCA_ALB))  DEALLOCATE(XSCA_ALB)
-!
-!-------------------------------------------------------------------------------------
-!
-IF (ASSOCIATED(XGRID_PAR )) DEALLOCATE(XGRID_PAR )
-IF (ASSOCIATED(XLAT      )) DEALLOCATE(XLAT      )
-IF (ASSOCIATED(XLON      )) DEALLOCATE(XLON      )
-IF (ASSOCIATED(XMESH_SIZE)) DEALLOCATE(XMESH_SIZE)
+FREE(XDIR_ALB) = 0
+FREE(XSCA_ALB) = 0
 !
 !-------------------------------------------------------------------------------------
 !
-IF(ASSOCIATED(XDEP))      DEALLOCATE(XDEP)
-IF(ASSOCIATED(CCH_NAMES)) DEALLOCATE(CCH_NAMES)
-IF(ASSOCIATED(CSV))       DEALLOCATE(CSV)
+FREE(XGRID_PAR ) = 0
+FREE(XLAT      ) = 0
+FREE(XLON      ) = 0
+FREE(XMESH_SIZE) = 0
 !
 !-------------------------------------------------------------------------------------
 !
-IF(ASSOCIATED(XCPL_WATER_WIND))      DEALLOCATE(XCPL_WATER_WIND)
-IF(ASSOCIATED(XCPL_WATER_FWSU))      DEALLOCATE(XCPL_WATER_FWSU)
-IF(ASSOCIATED(XCPL_WATER_FWSV))      DEALLOCATE(XCPL_WATER_FWSV)
-IF(ASSOCIATED(XCPL_WATER_SNET))      DEALLOCATE(XCPL_WATER_SNET)
-IF(ASSOCIATED(XCPL_WATER_HEAT))      DEALLOCATE(XCPL_WATER_HEAT)
-IF(ASSOCIATED(XCPL_WATER_EVAP))      DEALLOCATE(XCPL_WATER_EVAP)
-IF(ASSOCIATED(XCPL_WATER_RAIN))      DEALLOCATE(XCPL_WATER_RAIN)
-IF(ASSOCIATED(XCPL_WATER_SNOW))      DEALLOCATE(XCPL_WATER_SNOW)
+FREE(XDEP) = 0
+FREE(CCH_NAMES) = 0
+FREE(CSV) = 0
+!
+!-------------------------------------------------------------------------------------
+!
+FREE(XCPL_WATER_WIND) = 0
+FREE(XCPL_WATER_FWSU) = 0
+FREE(XCPL_WATER_FWSV) = 0
+FREE(XCPL_WATER_SNET) = 0
+FREE(XCPL_WATER_HEAT) = 0
+FREE(XCPL_WATER_EVAP) = 0
+FREE(XCPL_WATER_RAIN) = 0
+FREE(XCPL_WATER_SNOW) = 0
 IF (LHOOK) CALL DR_HOOK('DEALLOC_WATFLUX_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

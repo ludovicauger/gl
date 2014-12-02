@@ -54,6 +54,7 @@
 !!                                ################################
 !!    MODIFICATION 20/05/07       make it work for Arome I/O (S. Malardel)
 !!                                ################################
+!!    MODIFICATION 01/10/14       Support for a 2-part PREP (P.Marguinaud)
 !!
 !----------------------------------------------------------------------------
 !
@@ -79,6 +80,7 @@ USE MODD_SURF_PAR, ONLY : NUNDEF, XUNDEF
 
 USE MODI_FMREAD
 USE MODI_FMWRIT
+USE MODD_PREP_CTL, ONLY : PREP_CTL
 
 !
 IMPLICIT NONE
@@ -97,6 +99,7 @@ CHARACTER(LEN=6)   :: YATMFILETYPE    ! type of the Atmospheric file
 !
 INTEGER            :: IYEAR, IMONTH, IDAY
 REAL(KIND=JPRB)    :: ZTIME
+TYPE (PREP_CTL)    :: YLCTL
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
 ! 
@@ -240,7 +243,7 @@ CALL INIT_PGD_SURF_ATM('AROME ','PRE',YATMFILE,YATMFILETYPE, &
                        IDAY, ZTIME          )
 print*,'apres PGD'
 
-CALL PREP_SURF_ATM('AROME ',YATMFILE,YATMFILETYPE)
+CALL PREP_SURF_ATM('AROME ',YATMFILE,YATMFILETYPE,YLCTL)
 print*,YATMFILE,YATMFILETYPE, IYEAR, IMONTH, IDAY, ZTIME
 
 print*,'apres PREPSURF'

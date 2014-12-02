@@ -95,7 +95,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !#include "aroini_frommpa.h"
 #include "aroini_mnhc.h"
 #include "aroini_nsv.h"
-#include "aroini_surf.h"
 !#include "aroini_wet_dep.h"
 #include "suphmse_surface.h"
 

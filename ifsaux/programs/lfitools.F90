@@ -48,6 +48,8 @@ ELSE
   SELECT CASE (TRIM(CLNAME))
     CASE ('--help','help')
       CALL USAGE
+    CASE ('lficfm')
+      CALL LFICFM
     CASE ('fadiff')
       CALL FADIFF
     CASE ('fainterp')

@@ -21,6 +21,7 @@ SUBROUTINE DEALLOC_SEAFLUX_n
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      P. Marguinaud10/2014, Free and nullify fields
 !!------------------------------------------------------------------
 !
 
@@ -44,33 +45,36 @@ IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------------
 !
+#define FREE(x) IF (ASSOCIATED (x)) THEN; DEALLOCATE (x); NULLIFY (x); ENDIF; IERR
+
+INTEGER :: IERR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DEALLOC_SEAFLUX_N',0,ZHOOK_HANDLE)
-IF (ASSOCIATED(LCOVER ))   DEALLOCATE(LCOVER )
-IF (ASSOCIATED(XCOVER ))   DEALLOCATE(XCOVER )
-IF (ASSOCIATED(XZS    ))   DEALLOCATE(XZS    )
-IF (ASSOCIATED(XSST   ))   DEALLOCATE(XSST   )
-IF (ASSOCIATED(XZ0    ))   DEALLOCATE(XZ0    )
-IF (ASSOCIATED(XZ0H   ))   DEALLOCATE(XZ0H   )
-IF (ASSOCIATED(XSEABATHY)) DEALLOCATE(XSEABATHY)
-IF (ASSOCIATED(XEMIS  ))   DEALLOCATE(XEMIS  )
-IF (ASSOCIATED(XDIR_ALB))  DEALLOCATE(XDIR_ALB)
-IF (ASSOCIATED(XSCA_ALB))  DEALLOCATE(XSCA_ALB)
+FREE(LCOVER ) = 0
+FREE(XCOVER ) = 0
+FREE(XZS    ) = 0
+FREE(XSST   ) = 0
+FREE(XZ0    ) = 0
+FREE(XZ0H   ) = 0
+FREE(XSEABATHY) = 0
+FREE(XEMIS  ) = 0
+FREE(XDIR_ALB) = 0
+FREE(XSCA_ALB) = 0
 !
 !-------------------------------------------------------------------------------------
 !
-IF (ASSOCIATED(XGRID_PAR )) DEALLOCATE(XGRID_PAR )
-IF (ASSOCIATED(XLAT      )) DEALLOCATE(XLAT      )
-IF (ASSOCIATED(XLON      )) DEALLOCATE(XLON      )
-IF (ASSOCIATED(XMESH_SIZE)) DEALLOCATE(XMESH_SIZE)
+FREE(XGRID_PAR ) = 0
+FREE(XLAT      ) = 0
+FREE(XLON      ) = 0
+FREE(XMESH_SIZE) = 0
 !
 !-------------------------------------------------------------------------------------
 !
-IF(ASSOCIATED(XDEP))      DEALLOCATE(XDEP)
-IF(ASSOCIATED(CCH_NAMES)) DEALLOCATE(CCH_NAMES)
-IF(ASSOCIATED(CSV))       DEALLOCATE(CSV)
+FREE(XDEP) = 0
+FREE(CCH_NAMES) = 0
+FREE(CSV) = 0
 IF (LHOOK) CALL DR_HOOK('DEALLOC_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

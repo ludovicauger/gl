@@ -92,6 +92,7 @@ SUBROUTINE SUAFN2
 !        JJMorcrette 20130730 15-variable aerosol model + oceanic DMS
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 09-Aug-2013 Bugfix
+!      P.Marguinaud 01-Oct-2014 Setup of PREP fields to be interpolated
 !      P.Marguinaud 10-Oct-2014 More fields
 !     ------------------------------------------------------------------
 
@@ -121,6 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
+#include "suafn2sfx.h"
 
 !     ------------------------------------------------------------------
 ASSOCIATE(YCH4S=>YGFL%YCH4S, YLRCH4=>YGFL%YLRCH4, NGHG=>YGFL%NGHG)
@@ -638,6 +640,8 @@ CALL CTRL_GFP(I,IMAX,GFP_DNDZA,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_DCTB ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_TPLB ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_TPLT ,GFP_PHYDS)
+
+CALL SUAFN2SFX (I, IMAX, GFP_PHYDS)
 
 DO JJ=1,JPOSVX2
   CALL CTRL_GFP(I,IMAX,GFP_VX2(JJ),GFP_PHYDS)

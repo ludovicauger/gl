@@ -43,7 +43,8 @@ USE MODI_GET_TYPE_DIM_n
 USE MODI_INIT_IO_SURF_FA_n
 !
 USE MODD_IO_SURF_ARO, ONLY : NLUOUT, NMASK, CMASK, CSTORAGE_TYPE, &
-                           & CACTION, CFILETYPE, NKPROMA
+                           & CACTION, CFILETYPE, NKPROMA, YSURFEX_CACHE_IN, &
+                           & YSURFEX_CACHE_IN_IO_SURF
 !
 !
 !
@@ -67,6 +68,9 @@ INTEGER           :: ILM            ! 1D physical dimension of any surface type
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AROINIT_IO_SURF_N',0,ZHOOK_HANDLE)
 CACTION = HACTION
+
+YSURFEX_CACHE_IN => YSURFEX_CACHE_IN_IO_SURF
+
 !
 !
 !*           initialisation of array dimensions

@@ -63,6 +63,10 @@ CALL FACIES (CLNOMC, ITYPTR, ZSLAPO, ZCLOPO, ZSLOPO, &
 
 LELAM = ITYPTR < 0
 
+! Small files for MUSC 
+
+LELAM = LELAM .OR. (INLATI == 1) .OR. (INXLON == 1)
+
 ! From facadi
 
 IF (LELAM) THEN
