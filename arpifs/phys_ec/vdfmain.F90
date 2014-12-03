@@ -922,8 +922,8 @@ CALL VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , ZTMST  , PZ0M   , &
 !          Selective mflux=0 for single mflux layers
 DO JD=1,IDRAFT
   DO JL=KIDIA,KFDIA
-    IF ( ZMFLX(JL,KLEV-2,JD) < 1.E-40 ) THEN
-      ZMFLX(JL,KLEV-1,JD) = 0.0
+    IF ( ZMFLX(JL,KLEV-2,JD) < 1.E-40_JPRB ) THEN
+      ZMFLX(JL,KLEV-1,JD) = 0.0_JPRB
     ENDIF
   ENDDO
 ENDDO

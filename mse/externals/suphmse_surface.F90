@@ -417,6 +417,11 @@ INTEGER(KIND=JPIM),   INTENT(IN)                  :: KGPGLO    ! DIM of array ex
 REAL(KIND=JPRB),      INTENT(IN)                  :: PLOCEN    ! Longitude of the pole of stretching
 REAL(KIND=JPRB),      INTENT(IN)                  :: PSTRET    ! Stretching factor
 LOGICAL,              INTENT(IN)                  :: LDOUT
+INTEGER(KIND=JPIM)                                :: IVAR,ZNVAR
+INTEGER(KIND=JPIM)                                :: KFILE
+CHARACTER                                         :: CVAR
+CHARACTER(LEN=28)                                 :: CDSURFEX_FNAME_SAVE
+CHARACTER(LEN=28)                                 :: CDSURFEX_FNAME2
 
 #include "aroini_surfa.h"
 #include "sugridsfx.h"
@@ -430,34 +435,69 @@ IF (LHOOK) CALL DR_HOOK('SUPHMSE_SURFACE:AROINI_SURF',0,ZHOOK_HANDLE)
 
 YSURFEX_CACHE_IN => YSURFEX_CACHE_IN_IO_SURF
 
-IF (CDCONFSFX >= 'A') THEN
-  CALL AROINI_SURFA (CDSURFEX_FNAME, CDPGD_FNAME,LDELAM, KULOUT, KPRINTLEV,&
-                   & KDIM, KGPTOT_CAP, KPROMA,                             &
-                   & K_REGIONS_NS, K_REGIONS_EW, KDIMREGIONS,              &
-                   & K_REGIONS, KDGSAG, KDGENG, KPROC,                     &
-                   & K_BARRINC_DIWRGRID, KTAGDISTGP,                       &
-                   & KSTA, KONL, KPTRFRSTLAT, KFRSTLAT, KLSTLAT,           &
-                   & KPRCIDS, KGPSET2PE, KLOENG, KGPTOTL,                  &
-                   & KDGLG, KDGUXG, KDLON, PDISTR_E, LD_GATHERV_WRGP,      &
-                   & LDFMWRIT, LDFMREAD,                                   &
-                   & KEXTI, KEXTJ, KYPROC, KGPGLO)
-ENDIF
+! Initialization of how many times we should do initialization
+CDSURFEX_FNAME_SAVE=CDSURFEX_FNAME
+IVAR=1
+INIT: DO
 
-IF (CDCONFSFX >= 'B') THEN
-  IF (.NOT. LFMREAD) THEN
-    CALL SUGRIDSFX (YSURFEX_CACHE_IN)
+  ! If we have more than one initialization to do
+  ! Surfex initialization is kept in mse routines
+  IF ( IVAR > 1 ) THEN
+    ! For last initialization, we must re-do the first.
+    ! Could be avoided by introducing knowlegde of LASSIM on this level
+    IF ( IVAR /= ZNVAR ) THEN
+      WRITE(CVAR,'(I1.1)') IVAR-2
+      CDSURFEX_FNAME2="PREP_EKF_PERT"//CVAR
+    ELSE
+      CDSURFEX_FNAME2=CDSURFEX_FNAME_SAVE
+    ENDIF
+  ELSE
+    CDSURFEX_FNAME2=CDSURFEX_FNAME_SAVE
   ENDIF
-  CALL AROINI_SURFB (KYEAR, KMONTH, KDAY, KSSSSS, PLOCEN, PSTRET)
-ENDIF
+  IF (CDCONFSFX >= 'A') THEN
+    CALL AROINI_SURFA (CDSURFEX_FNAME2, CDPGD_FNAME,LDELAM, KULOUT, KPRINTLEV,&
+                     & KDIM, KGPTOT_CAP, KPROMA,                             &
+                     & K_REGIONS_NS, K_REGIONS_EW, KDIMREGIONS,              &
+                     & K_REGIONS, KDGSAG, KDGENG, KPROC,                     &
+                     & K_BARRINC_DIWRGRID, KTAGDISTGP,                       &
+                     & KSTA, KONL, KPTRFRSTLAT, KFRSTLAT, KLSTLAT,           &
+                     & KPRCIDS, KGPSET2PE, KLOENG, KGPTOTL,                  &
+                     & KDGLG, KDGUXG, KDLON, PDISTR_E, LD_GATHERV_WRGP,      &
+                     & LDFMWRIT, LDFMREAD,                                   &
+                     & KEXTI, KEXTJ, KYPROC, KGPGLO, KNVAR=ZNVAR)
+  ENDIF
+
+  IF (CDCONFSFX >= 'B') THEN
+    
+    IF (( IVAR > 1 ) .AND. ( IVAR < ZNVAR )) THEN
+      KFILE=90+IVAR-2
+      IF (.NOT. LFMREAD) CALL SUGRIDSFX(KFILE)
+    ELSE
+      IF (.NOT. LFMREAD) CALL SUGRIDSFX
+    ENDIF
+    CALL AROINI_SURFB (KYEAR, KMONTH, KDAY, KSSSSS, PLOCEN, PSTRET)
+  ENDIF
 
 
-IF (CDCONFSFX >= 'C') THEN
-  CALL AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB,           &
+  IF (CDCONFSFX >= 'C') THEN
+    CALL AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB,           &
                    & PEMIS, PTSRAD, PSW_BANDS, LDOMCC03, PITM, LDOUT)
-  IF (.NOT. LFMREAD) THEN
-    CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_IN_IO_SURF)
+    IF (.NOT. LFMREAD) THEN
+      CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_IN_IO_SURF)
+    ENDIF
+
   ENDIF
-ENDIF
+
+  ! Check if we need more initalizations
+  IF ( IVAR == ZNVAR ) THEN
+    EXIT INIT
+  ELSE
+    ! It this is not the last time we do initialization, release surfex memory
+    ! so we can start a new initialization for a new file
+    CALL DEALLMSE
+    IVAR=IVAR+1
+  ENDIF
+ENDDO INIT
 
 IF (LHOOK) CALL DR_HOOK('SUPHMSE_SURFACE:AROINI_SURF',1,ZHOOK_HANDLE)
 

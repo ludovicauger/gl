@@ -76,7 +76,7 @@ TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_cml
 TYPE (MODEL_STATE_TYPE)        , INTENT (IN)   :: PSLPHY9
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PSAVTEND(KDIM%KLON,KDIM%KLEV,YRSLPHY%NVTEND) 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PGFLSLP(KDIM%KLON,KDIM%KLEV,YGFL%NDIMSLP)
-TYPE (STATE_TYPE)              , INTENT (OUT)  :: tendency_loc
+TYPE (STATE_TYPE)              , INTENT (INOUT) :: tendency_loc
 
 !-----------------------------------------------------------------------
 

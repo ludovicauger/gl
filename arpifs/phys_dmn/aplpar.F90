@@ -3461,8 +3461,7 @@ IF(LMPHYS) THEN
        & PFRSO  , PFRTH  , PFRSODS , PFRTHDS,&
        & ZCEMTR , ZCTRSO , PFRSOC  , PFRTHC,&
        & ZSUDU  , ZSDUR  , ZDSRP   ,&
-       & ZSFSWDIR , ZSFSWDIF &
-       & )
+       & ZSFSWDIR , ZSFSWDIF, PFRSOPS, ZFRSODS, PFRSOPT )
 
       ! Take into account day duration depending on altitude.
       IF(LDAYD) CALL ACDAYD(KIDIA,KFDIA,KLON,KLEV,KTDIA,KSGST,PGEMU &
@@ -3644,8 +3643,8 @@ IF(LMPHYS) THEN
           & PFEVL(KIDIA:KFDIA,1), PFEVN(KIDIA:KFDIA,1),&
           & ZSSO_STDEV(KIDIA:KFDIA), ZTWSNOW(KIDIA:KFDIA),&
           & ZBUDTH(KIDIA:KFDIA), ZBUDSO(KIDIA:KFDIA),  &
-          & ZFCLL(KIDIA:KFDIA),ZTOWNS(KIDIA:KFDIA))
-
+          & ZFCLL(KIDIA:KFDIA),ZTOWNS(KIDIA:KFDIA), &
+          & PCD(KIDIA:KFDIA)                        )
 
         DO JLON=KIDIA,KFDIA
           PGPAR(JLON,MGZ0)   = PGZ0 (JLON)

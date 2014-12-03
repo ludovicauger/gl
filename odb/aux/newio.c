@@ -73,7 +73,7 @@ PRIVATE const int badnum = 2147483647;
 { if (ptbl) { \
     Free_INCORE(ptbl, 0); \
     ptbl->n_incore = nbytes; \
-    ptbl->n_alloc  = DIMLEN + RNDUP(ptbl->n_incore, roundup); \
+    ptbl->n_alloc = RNDUP(DIMLEN + ptbl->n_incore, roundup); \
     ALLOC(ptbl->incore, ptbl->n_alloc); \
     ptbl->incore_ptr = DIMLEN; \
     ptbl->in_use = 1; \

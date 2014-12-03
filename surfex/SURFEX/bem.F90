@@ -263,7 +263,7 @@ REAL, DIMENSION(:),   INTENT(OUT)  :: PCOP          ! COP of the cooling system
 REAL, DIMENSION(:),   INTENT(OUT)  :: PCAP_SYS      ! Actual capacity of the cooling system
                                                     ! [W m-2(bld)] 
 !
-REAL, DIMENSION(:),   INTENT(OUT)  :: PHU_BLD       ! Indoor relative humidity 0 < (-) < 1
+REAL, DIMENSION(:),   INTENT(IN)   :: PHU_BLD       ! Indoor relative humidity 0 < (-) < 1
 REAL, DIMENSION(:),   INTENT(IN)   :: PTR_SW_WIN    ! Solar radiation transmitted throught
                                                     ! windows [W m-2(bld)]
 REAL, DIMENSION(:),   INTENT(IN)  :: PT_RAD_IND    ! Indoor mean radiant temperature [K]

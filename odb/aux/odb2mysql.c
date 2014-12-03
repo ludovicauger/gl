@@ -21,7 +21,7 @@ void codb2mysql_do_(unsigned long long int *connid,
   MYSQL *conn = (MYSQL *)(*connid);
   static int first_time = 1;
   if (first_time) {
-    fprintf(stderr,"do(): connection id=%llu 0x%x\n",*connid,conn);
+    fprintf(stderr,"do(): connection id=%llu %p\n",*connid,conn);
     first_time = 0;
   }
 
@@ -43,7 +43,7 @@ void codb2mysql_close_(unsigned long long int *connid,
 		       int *retcode)
 {
   MYSQL *conn = (MYSQL *)(*connid);
-  fprintf(stderr,"close(): connection id=%llu 0x%x\n",*connid,conn);
+  fprintf(stderr,"close(): connection id=%llu %p\n",*connid,conn);
   *retcode = 0;
   mysql_close(conn);
 }
@@ -113,7 +113,7 @@ void codb2mysql_open_(const char *dbname,
     }
     
     *connid = (unsigned long long int) conn;
-    fprintf(stderr,"open(): connection id=%llu 0x%x\n",*connid,conn);
+    fprintf(stderr,"open(): connection id=%llu %p\n",*connid,conn);
    }
 
  finish:

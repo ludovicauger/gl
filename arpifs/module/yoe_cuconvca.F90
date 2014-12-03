@@ -2,6 +2,7 @@ MODULE YOE_CUCONVCA
 
 ! Modified : 
 !    R. El Khatib 09-Mar-2012 Allocate RCUCONVCA/RNLCONVCA for safe bound checkings later
+!    L. Bengtsson 05-Aug-2014 Correction if using with GOL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE RANDOM_NUMBERS_MIX, ONLY: randomNumberStream
 
@@ -63,40 +64,40 @@ SAVE
 !      SLDDLAT(YRSL%NASLB1)      : Array containing the difference of the gridbox's northern boundary latitude 
 !                             and the latitude of the gp (necessary because latitudes are not uniformly distributed)
 
-TYPE (randomNumberStream)     :: yd_random_stream_CA
-INTEGER(KIND=JPIM), PARAMETER :: NIJH=4
-INTEGER(KIND=JPIM), PARAMETER :: NBmax=8
-INTEGER(KIND=JPIM)            :: NLIVES
-INTEGER(KIND=JPIM)            :: NFERTYRS
-INTEGER(KIND=JPIM)            :: NSPINUP
+  TYPE (randomNumberStream)     :: yd_random_stream_CA
+  INTEGER(KIND=JPIM)            :: NIJH
+  INTEGER(KIND=JPIM), PARAMETER :: NBmax=8
+  INTEGER(KIND=JPIM)            :: NLIVES
+  INTEGER(KIND=JPIM)            :: NFERTYRS
+  INTEGER(KIND=JPIM)            :: NSPINUP
 
-INTEGER(KIND=JPIM),ALLOCATABLE:: NCELLCU(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NFERTCU(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NBLS(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NBSS(:,:,:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NRNBLS(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NRNBSS(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NBEW(:,:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NBNS(:,:,:)
-REAL(KIND=JPRB)   ,POINTER    :: RCUCONVCA(:)
-REAL(KIND=JPRB)   ,POINTER    :: RNLCONVCA(:)
-REAL(KIND=JPRB)   ,POINTER    :: RCAPECONVCA(:)
-REAL(KIND=JPRB)   ,ALLOCATABLE:: RWASALIVE(:)
-REAL(KIND=JPRB)   ,ALLOCATABLE:: RWGHTCU(:)
-REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATLONNBLS(:,:,:)
-REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATLONNBSS(:,:,:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NCELLCU(:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NFERTCU(:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NBLS(:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NBSS(:,:,:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NRNBLS(:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NRNBSS(:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NBEW(:,:,:)
+  INTEGER(KIND=JPIM),ALLOCATABLE:: NBNS(:,:,:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE, TARGET :: RCUCONVCA(:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE, TARGET :: RNLCONVCA(:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE, TARGET :: RCAPECONVCA(:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE:: RWASALIVE(:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE:: RWGHTCU(:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATLONNBLS(:,:,:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATLONNBSS(:,:,:,:)
 
-REAL(KIND=JPRB)               :: RPROB_SURVIVE(0:8,0:8)
-REAL(KIND=JPRB)               :: RPROB_BIRTH(0:8,0:8)
-REAL(KIND=JPRB)               :: RPROB_FUN_FERT_S(0:16)
-REAL(KIND=JPRB)               :: RPROB_FUN_UW_DW_S(0:16)
-REAL(KIND=JPRB)               :: RPROB_FUN_FERT_B(0:16)
-REAL(KIND=JPRB)               :: RPROB_FUN_UW_DW_B(0:16)
+  REAL(KIND=JPRB)               :: RPROB_SURVIVE(0:8,0:8)
+  REAL(KIND=JPRB)               :: RPROB_BIRTH(0:8,0:8)
+  REAL(KIND=JPRB)               :: RPROB_FUN_FERT_S(0:16)
+  REAL(KIND=JPRB)               :: RPROB_FUN_UW_DW_S(0:16)
+  REAL(KIND=JPRB)               :: RPROB_FUN_FERT_B(0:16)
+  REAL(KIND=JPRB)               :: RPROB_FUN_UW_DW_B(0:16)
 
-REAL(KIND=JPRB)   ,ALLOCATABLE:: RLONDEP(:,:,:)
-REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATDEP(:,:,:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE:: RLONDEP(:,:,:)
+  REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATDEP(:,:,:)
 
-REAL(KIND=JPRB)               :: RCA_SEEDPROB
+  REAL(KIND=JPRB)               :: RCA_SEEDPROB
   
 LOGICAL                       :: LCUCONV_CA
 LOGICAL                       :: LCA_ADVECT
@@ -160,6 +161,11 @@ IF(LECMWF)THEN
 ELSE
   LCA_ADVECT=.false. ! use pseudo semi-lag advection of CA
 ENDIF
+IF(LECMWF)THEN
+  NIJH=4
+ELSE
+  NIJH=2
+ENDIF
 LCA_GLOBAL=.false.
 LCA_SMOOTH=.true.
 LCA_RANTROP=.false.
@@ -208,6 +214,7 @@ ELSE
   WRITE(NULOUT,*) 'Wind used: ', CA_WIND
   WRITE(NULOUT,*) 'Forcing applied to convection: ', CA_FORC
   WRITE(NULOUT,*) 'Probabilities used: ', CA_PROB
+  WRITE(NULOUT,*) 'Ensemble member number: ', NENSFNB
 
   !   ----------------
   !   Setup CA grid and allocate arrays
@@ -914,7 +921,7 @@ DO JK= 1,NGPTOT,NPROMA
           KFERT(JLS,JSS)= MAX(KFERT(JLS,JSS)-IDET,0)
         ELSE  !  cells failing the survival test -> lose a life
           KCELL(JLS,JSS)=  KCELL(JLS,JSS) - 1
-          KFERT(JLS,JSS)=  0
+          KFERT(JLS,JSS)=  (1-IDET)*(KFERT(JLS,JSS)-1)
         ENDIF
       ELSE        ! dead cell
         IF (PRAND1D((JLS-1)*INIJH2+JSS)<=RPROB_BIRTH(IFERT_DW(JIND),IFERT_UW(JIND))) THEN  ! check for birth condition

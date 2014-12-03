@@ -54,7 +54,7 @@ upcma_hdr(FILE *fp_in, int *swp,
 
 #ifdef DEBUG
   fprintf(stderr,
-	  "upcma_hdr(fp_in=0x%x, read_hdr=%d) : HDRLEN=%d\n",
+	  "upcma_hdr(fp_in=%p, read_hdr=%d) : HDRLEN=%d\n",
 	  fp_in, read_hdr, HDRLEN);
 #endif
 

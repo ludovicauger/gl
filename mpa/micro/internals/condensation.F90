@@ -1,7 +1,7 @@
 !     ######spl
     SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE, KKL,     &
-       PPABS, PZZ, PT, PRV, PRC, PRI, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI,      &
-       OSIGMAS, PSIGQSAT )
+       PPABS, PZZ, PT, PRV, PRC, PRI, PRS, PRG, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI,&
+       OSIGMAS, OCND2 ,PSIGQSAT )
     USE PARKIND1, ONLY : JPRB
     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################################################################
@@ -11,8 +11,8 @@
 !!    -------
 !!**  Routine to diagnose cloud fraction, liquid and ice condensate mixing ratios
 !!    and s'rl'/sigs^2
-!!
-!!
+!!     
+!!    
 !!**  METHOD
 !!    ------
 !!    Based on the large-scale fields of temperature, water vapor, and possibly
@@ -22,12 +22,12 @@
 !!    The total variance is parameterized as the sum of  stratiform/turbulent variance
 !!    and a convective variance.
 !!    The turbulent variance is parameterized as a function of first-order moments, and
-!!    the convective variance is modelled as a function of the convective mass flux
+!!    the convective variance is modelled as a function of the convective mass flux 
 !!    (units kg/s m^2) as provided by the  mass flux convection scheme.
 !!
 !!    Nota: if the host model does not use prognostic values for liquid and solid condensate
 !!    or does not provide a convective mass flux, put all these values to zero.
-!!
+!!      
 !!
 !!    EXTERNAL
 !!    --------
@@ -63,6 +63,7 @@
 !!                              Set ZCOND to zero if PCLDFR==0
 !!                              Safety limitation to .99*Pressure for saturation vapour pressure
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
+!!      2014-11 K.I Ivarsson add possibility to run with OCND2 option
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -91,14 +92,18 @@ REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PZZ    ! height of model levels (
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PT     ! grid scale T  (K)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PRV    ! grid scale water vapor mixing ratio (kg/kg)
 LOGICAL, INTENT(IN)                         :: OUSERI ! logical switch to compute both
-                                                      ! liquid and solid condensate (OUSERI=.TRUE.)
+						      ! liquid and solid condensate (OUSERI=.TRUE.)
                                                       ! or only solid condensate (OUSERI=.FALSE.)
+LOGICAL, INTENT(IN)                         :: OCND2  ! logical switch to sparate liquid and ice
+                                                      ! more rigid (DEFALT value : .FALSE.)
 LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma_s values
                                                       ! or that from turbulence scheme
 REAL, INTENT(IN)                            :: PSIGQSAT ! use an extra "qsat" variance contribution (OSIGMAS case)
                                                         ! multiplied by PSIGQSAT
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRC    ! grid scale r_c mixing ratio (kg/kg)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRI    ! grid scale r_i (kg/kg)
+REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PRS    ! grid scale mixing ration of snow (kg/kg)
+REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PRG    ! grid scale mixing ration of graupel (kg/kg)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PSIGS  ! Sigma_s from turbulence scheme
 REAL, DIMENSION(:,:,:),       INTENT(IN)    :: PMFCONV! convective mass flux (kg /s m^2)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(OUT)   :: PCLDFR ! cloud fraction
@@ -110,12 +115,20 @@ REAL, DIMENSION(KIU,KJU,KKU), INTENT(OUT)   :: PSIGRC ! s r_c / sig_s^2
 INTEGER  :: JI, JJ, JK, JKP, JKM, IKTB, IKTE    ! loop index
 REAL, DIMENSION(KIU,KJU,KKU) :: ZTLK, ZRT       ! work arrays for T_l and total water mixing ratio
 REAL, DIMENSION(KIU,KJU,KKU) :: ZL              ! length scale
-INTEGER, DIMENSION(KIU,KJU)  :: ITPL            ! top levels of troposphere
+INTEGER, DIMENSION(KIU,KJU)  :: ITPL            ! top levels of troposphere 
 REAL,    DIMENSION(KIU,KJU)  :: ZTMIN           ! minimum Temp. related to ITPL
 !
 REAL :: ZTEMP, ZLV, ZLS, ZPV, ZQSL, ZPIV, ZQSI, ZFRAC, ZCOND, ZCPD ! thermodynamics
-REAL :: ZLL, DZZ, ZZZ                           ! used for length scales
+REAL :: ZLL, DZZ, ZZZ                           ! used for length scales 
 REAL :: ZAH, ZA, ZB, ZSBAR, ZQ1, ZSIGMA, ZDRW, ZDTL, ZSIG_CONV ! related to computation of Sig_s
+
+! related to OCND2 noise check :
+REAL :: ZRCOLD,ARO_TIWMX,ZTSP,ZRSP,  ZRSW, ZRFRAC,ZRSDIF ,ZRSB
+! related to OCND2  ice cloud calulation :
+REAL :: ZDUM1,ZDUM2,ZDUM3,ZDUM4,ZDUM5,ZPRIFACT
+REAL, DIMENSION(KIU,KJU,KKU) :: TCLD
+! end OCND2
+
 !
 !*       0.3  Definition of constants :
 !
@@ -146,11 +159,13 @@ REAL :: ZINC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONDENSATION',0,ZHOOK_HANDLE)
 
-IKTB=1+JPVEXT
+IKTB=1+JPVEXT              
 IKTE=KKU-JPVEXT
 
 PCLDFR(:,:,:) = 0. ! Initialize values
 PSIGRC(:,:,:) = 0. ! Initialize values
+ZPRIFACT = 1.      ! Initialize value
+IF(OCND2) ZPRIFACT = 0.
 !
 !
 !-------------------------------------------------------------------------------
@@ -158,7 +173,7 @@ PSIGRC(:,:,:) = 0. ! Initialize values
 DO JK=IKTB,IKTE
   DO JJ=KJB,KJE
     DO JI=KIB,KIE
-      ZRT(JI,JJ,JK)  = PRV(JI,JJ,JK) + PRC(JI,JJ,JK) + PRI(JI,JJ,JK)
+      ZRT(JI,JJ,JK)  = PRV(JI,JJ,JK) + PRC(JI,JJ,JK) + PRI(JI,JJ,JK)*ZPRIFACT
     END DO
   END DO
 END DO
@@ -174,7 +189,7 @@ IF ( .NOT. OSIGMAS ) THEN
         ZLS    = XLSTT + ( XCPV - XCI ) * ( ZTEMP - XTT )
         ! store temperature at saturation
         ZCPD           = XCPD + XCPV*PRV(JI,JJ,JK) + XCL*PRC(JI,JJ,JK) + XCI*PRI(JI,JJ,JK)
-        ZTLK(JI,JJ,JK) = ZTEMP - ZLV*PRC(JI,JJ,JK)/ZCPD - ZLS*PRI(JI,JJ,JK)/ZCPD
+        ZTLK(JI,JJ,JK) = ZTEMP - ZLV*PRC(JI,JJ,JK)/ZCPD - ZPRIFACT*ZLS*PRI(JI,JJ,JK)/ZCPD
       END DO
     END DO
   END DO
@@ -214,7 +229,7 @@ END IF
 !
 DO JK=IKTB,IKTE
   JKP=MAX(MIN(JK+KKL,IKTE),IKTB)
-  JKM=MAX(MIN(JK-KKL,IKTE),IKTB)
+  JKM=MAX(MIN(JK-KKL,IKTE),IKTB) 
   DO JJ=KJB,KJE
     DO JI=KIB,KIE
       ! latent heats
@@ -223,7 +238,9 @@ DO JK=IKTB,IKTE
       ZLV    = XLVTT + ( XCPV - XCL ) * ( ZTEMP - XTT )
       ZLS    = XLSTT + ( XCPV - XCI ) * ( ZTEMP - XTT )
 
-      ZCPD   = XCPD + XCPV*PRV(JI,JJ,JK) + XCL*PRC(JI,JJ,JK) + XCI*PRI(JI,JJ,JK)
+      ZCPD   = XCPD + XCPV*PRV(JI,JJ,JK) + XCL*PRC(JI,JJ,JK) + XCI*PRI(JI,JJ,JK) &
+           &  + XCI*(1.-ZPRIFACT)*(PRS(JI,JJ,JK) + PRG(JI,JJ,JK) )
+
 ! saturated water vapor mixing ratio over liquid water
       ZPV    = MIN(EXP( XALPW - XBETAW / ZTEMP - XGAMW * LOG( ZTEMP ) ), .99*PPABS(JI,JJ,JK))
       ZQSL   = XRD / XRV * ZPV / ( PPABS(JI,JJ,JK) - ZPV )
@@ -233,9 +250,10 @@ DO JK=IKTB,IKTE
       ZQSI   = XRD / XRV * ZPIV / ( PPABS(JI,JJ,JK) - ZPIV )
 
 ! interpolate between liquid and solid as function of temperature
-      ZFRAC = ( 273.16 - ZTEMP ) / 20.  ! liquid/solid fraction
+      ZFRAC = ( XTT - ZTEMP ) / 20.  ! liquid/solid fraction
       ZFRAC = MAX( 0., MIN(1., ZFRAC ) )
       IF(.NOT. OUSERI) ZFRAC=0.
+      IF(OCND2) ZFRAC=0.
       ZQSL = ( 1. - ZFRAC ) * ZQSL + ZFRAC * ZQSI
       ZLV  = ( 1. - ZFRAC ) * ZLV  + ZFRAC * ZLS
 
@@ -245,7 +263,7 @@ DO JK=IKTB,IKTE
       ZB   = ZAH * ZA
 
       ZSBAR = ZA * ( ZRT(JI,JJ,JK) - ZQSL + &
-                   & ZAH * ZLV * (PRC(JI,JJ,JK)+PRI(JI,JJ,JK)) / ZCPD)
+                   & ZAH * ZLV * (PRC(JI,JJ,JK)+ PRI(JI,JJ,JK)*ZPRIFACT) / ZCPD)
 
 ! switch to take either present computed value of SIGMAS
 ! or that of Meso-NH turbulence scheme
@@ -261,16 +279,16 @@ DO JK=IKTB,IKTE
         ZDRW   =  ZRT(JI,JJ,JKP) - ZRT(JI,JJ,JKM)
         ZDTL   =  ZTLK(JI,JJ,JKP) - ZTLK(JI,JJ,JKM) + XG/ZCPD * DZZ
         ZLL = ZL(JI,JJ,JK)
-! standard deviation due to convection
+! standard deviation due to convection   
         ZSIG_CONV =0.
         IF( SIZE(PMFCONV) /= 0) &
-             ZSIG_CONV = ZCSIG_CONV * PMFCONV(JI,JJ,JK) / ZA
+             ZSIG_CONV = ZCSIG_CONV * PMFCONV(JI,JJ,JK) / ZA 
 ! zsigma should be of order 4.e-4 in lowest 5 km of atmosphere
         ZSIGMA =  SQRT( MAX( 1.E-25, ZCSIGMA * ZCSIGMA * ZLL*ZLL/(DZZ*DZZ)*(&
              ZA*ZA*ZDRW*ZDRW - 2.*ZA*ZB*ZDRW*ZDTL + ZB*ZB*ZDTL*ZDTL) + &
              ZSIG_CONV * ZSIG_CONV ) )
       END IF
-      ZSIGMA= MAX( 1.E-12, ZSIGMA )
+      ZSIGMA= MAX( 1.E-10, ZSIGMA )
 
 ! normalized saturation deficit
       ZQ1   = ZSBAR/ZSIGMA
@@ -296,23 +314,74 @@ DO JK=IKTB,IKTE
         ZCOND=0.
       ENDIF
 
-      PRC(JI,JJ,JK) = (1.-ZFRAC) * ZCOND ! liquid condensate
-      PRI(JI,JJ,JK) = ZFRAC * ZCOND   ! solid condensate
+      ZRCOLD=PRC(JI,JJ,JK)
 
+      PRC(JI,JJ,JK) = (1.-ZFRAC) * ZCOND ! liquid condensate
+      IF(.NOT.OCND2) PRI(JI,JJ,JK) = ZFRAC * ZCOND   ! solid condensate
+
+      IF(OCND2)THEN
+   
+!        This check is mainly for noise reduction :
+!        -------------------------
+         IF(ABS(ZRCOLD-PRC(JI,JJ,JK))>1.0E-15)THEN
+
+            ZTSP= ARO_TIWMX(PPABS(JI,JJ,JK),PT(JI,JJ,JK),PRV(JI,JJ,JK),&
+                 & 0.,ZRSP,ZRSW,0.1)
+            ZRFRAC =    PRV(JI,JJ,JK) - ZCOND + ZRCOLD
+            IF( PRV(JI,JJ,JK) < ZRSW )THEN ! sub - saturation over water:
+               ! Avoid drying of cloudwater leading to supersaturation with
+               ! respect to water
+! 
+               ZRSDIF= MIN(0.,ZRSP-ZRFRAC)
+            ELSE  ! super - saturation over water:
+               ! Avoid depostition of water leading to sub-saturation with
+               ! respect to water
+               !            ZRSDIF= MAX(0.,ZRSP-ZRFRAC)
+               ZRSDIF= MAX(0.,ZRSP*PCLDFR(JI,JJ,JK) - ZRFRAC) 
+            ENDIF
+            ZRSB= ZCOND  - ZRSDIF
+
+            PRC(JI,JJ,JK) =  ZRSB
+         ENDIF
+ !       end check 
+
+ !       compute separate ice cloud:
+
+         ZZZ    =  PZZ(JI,JJ,JKP) - PZZ(JI,JJ,JKP+1)
+         CALL ARO_ICECLD( PPABS(JI,JJ,JK),PZZ(JI,JJ,JK),ZZZ,PT(JI,JJ,JK),PRV(JI,JJ,JK),-1., &
+              & PCLDFR(JI,JJ,JK),1.,TCLD(JI,JJ,JK),ZDUM1,ZDUM2,ZDUM3,ZDUM4)
+
+         ZDUM1 = MIN(1.0,20.* PRC(JI,JJ,JK)*SQRT(ZZZ)/ZQSL) ! clould liquid water 
+                                                        ! factor 
+         ZDUM2 = (0.8*PCLDFR(JI,JJ,JK)+0.2)*ZDUM1 ! water cloud, use 'statistical' cloud, 
+                                                  ! but reduce it in case of low liquid content
+
+         ZDUM3 = MAX(0.,TCLD(JI,JJ,JK)-PCLDFR(JI,JJ,JK)) ! pure ice cloud part
+
+         ZDUM4 = PRI(JI,JJ,JK) + PRS(JI,JJ,JK)*0.5 + PRG(JI,JJ,JK)*0.25 
+         IF (JK==IKTB) ZDUM4 = PRI(JI,JJ,JK)
+
+         ZDUM4 = MAX(0.,MIN(1.,1.5*ZDUM4*SQRT(ZZZ)/ZQSI)) ! clould ice+solid 
+                                                            ! precip. water factor 
+         ZDUM5 = MIN(1., ZDUM2 + (0.9*ZDUM3+0.1)*ZDUM4) ! Rad cloud
+              ! Reduce ice cloud part in case of low ice water content
+         PCLDFR(JI,JJ,JK) = ZDUM5
+      ENDIF ! End OCND2 
+      
 ! s r_c/ sig_s^2
 !    PSIGRC(JI,JJ,JK) = PCLDFR(JI,JJ,JK)  ! use simple Gaussian relation
 !
 !    multiply PSRCS by the lambda3 coefficient
-!
+! 
 !      PSIGRC(JI,JJ,JK) = 2.*PCLDFR(JI,JJ,JK) * MIN( 3. , MAX(1.,1.-ZQ1) )
 ! in the 3D case lambda_3 = 1.
       INQ1 = MIN( MAX(-22,FLOOR(2*ZQ1) ), 10)
       ZINC = 2.*ZQ1 - INQ1
-
+      
       PSIGRC(JI,JJ,JK) =  MIN(1.,(1.-ZINC)*ZSRC_1D(INQ1)+ZINC*ZSRC_1D(INQ1+1))
 
       PSIGRC(JI,JJ,JK) = PSIGRC(JI,JJ,JK)* MIN( 3. , MAX(1.,1.-ZQ1) )
-
+      
     END DO
   END DO
 END DO

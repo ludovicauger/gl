@@ -1,4 +1,4 @@
-! Library:phys $Id: suhlrad.F90 5513 2007-11-08 13:48:59Z xiaohua $
+! Library:phys $Id: suhlrad.F90 9332 2011-05-04 09:32:14Z toon $
 
 !options xopt(noeval)
 subroutine suhlrad

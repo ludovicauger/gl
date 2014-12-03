@@ -62,9 +62,9 @@ IMPLICIT NONE
  CHARACTER(LEN=3),  INTENT(OUT) :: HRAIN      ! Rainfall spatial distribution ('DEF','SGH')
  CHARACTER(LEN=3),  INTENT(OUT) :: HHORT      ! Horton runoff ('DEF','SGH')
 
-LOGICAL, INTENT(OUT)           :: OTRIP      ! T= ISBA-TRIP coupling, F= No ISBA-TRIP coupling
-LOGICAL, INTENT(OUT)           :: OFLOOD     ! T= Flooding scheme, F= No flooding scheme
-LOGICAL, INTENT(OUT)           :: OGLACIER   ! T= Over permanent snow and ice, initialise WGI=WSAT, 
+LOGICAL, INTENT(IN)            :: OTRIP      ! T= ISBA-TRIP coupling, F= No ISBA-TRIP coupling
+LOGICAL, INTENT(IN)            :: OFLOOD     ! T= Flooding scheme, F= No flooding scheme
+LOGICAL, INTENT(IN)            :: OGLACIER   ! T= Over permanent snow and ice, initialise WGI=WSAT, 
 !                                                 Hsnow>=3.3m and allow 0.8<SNOALB<0.85
 !                                            ! F= No specific treatment
 LOGICAL, INTENT(OUT)           :: OCANOPY_DRAG ! T: drag activated in SBL scheme within the canopy

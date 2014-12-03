@@ -394,7 +394,7 @@ main(int argc, char *argv[])
   }
 
   if (direct) {
-    /* fprintf(stderr,"odbi_direct_main: fp=0x%x, fileno=%d\n",fp,fileno(fp)); */
+    /* fprintf(stderr,"odbi_direct_main: fp=%p, fileno=%d\n",fp,fileno(fp)); */
     db = ODBI_connect(dbname,"fp=%F",fp);
   }
   else {

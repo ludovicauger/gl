@@ -624,7 +624,7 @@ CreateRPN(cmd_list_t *cmdlist)
     CALLOC(cl->rpn, rpnlen);
     initOpStack();
 #if 0
-    FprintF(StderR,"CreateRPN: Going to ParseInput(s=%s, rpn=0x%x, rpnlen=%d);\n",
+    FprintF(StderR,"CreateRPN: Going to ParseInput(s=%s, rpn=%p, rpnlen=%d);\n",
 	    cl->cmd, cl->rpn, rpnlen);
 #endif
     RecursioN = 0; /* Must reset or otherwise doesn't recover from previous errors properly */
@@ -807,7 +807,7 @@ PrintNode(void *fp, void *pnode)
     if (p) {
       DEF_IT;
       for (j=0; j<ntabs; j++) FprintF(fp," ");
-      FprintF(fp,"PrintNode : 0x%x, kind=%s, name=%s, value=%.14g, numargs=%d\n",
+      FprintF(fp,"PrintNode : %p, kind=%s, name=%s, value=%.14g, numargs=%d\n",
 	      p, KindStr(p->kind), 
 	      p->name ? p->name : "<undef>",
 	      p->value, p->numargs);

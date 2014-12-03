@@ -93,7 +93,7 @@ TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
 TYPE (PERTURB_LOCAL_TYPE)      , INTENT(INOUT) :: PERTL
 TYPE (KEYS_LOCAL_TYPE)         , INTENT(INOUT) :: LLKEYS
 TYPE (DDH_SURF_TYPE)           , INTENT(INOUT) :: PDDHS
-TYPE (STATE_TYPE)              , INTENT (OUT)  :: tendency_loc
+TYPE (STATE_TYPE)              , INTENT(INOUT) :: tendency_loc
 
 !-----------------------------------------------------------------------
 

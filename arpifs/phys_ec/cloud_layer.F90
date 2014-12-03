@@ -93,7 +93,7 @@ TYPE (KEYS_LOCAL_TYPE)         , INTENT (IN)   :: LLKEYS
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
 TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
-TYPE (STATE_TYPE)              , INTENT (OUT)  :: tendency_loc
+TYPE (STATE_TYPE)              , INTENT(INOUT) :: tendency_loc
 
 !-----------------------------------------------------------------------
 

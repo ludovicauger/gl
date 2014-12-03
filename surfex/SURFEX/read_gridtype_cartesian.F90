@@ -56,7 +56,7 @@ LOGICAL,                INTENT(IN)    :: OREAD      ! flag to read the grid
 INTEGER,                INTENT(IN)    :: KSIZE      ! estimated size of PGRID_PAR
 REAL, DIMENSION(KSIZE), INTENT(OUT)   :: PGRID_PAR  ! parameters defining this grid
 INTEGER,                INTENT(OUT)   :: KRESP      ! error return code
- CHARACTER(LEN=1),       INTENT(OUT)   :: HDIR       ! reading directive ('A','H')
+ CHARACTER(LEN=1),      INTENT(IN)    :: HDIR       ! reading directive ('A','H')
 !
 !
 !*       0.2   Declarations of local variables

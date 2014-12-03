@@ -52,7 +52,7 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),      INTENT(IN) :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),       INTENT(IN) :: HREC     ! name of the article to be read
 INTEGER,                INTENT(IN) :: KI       !  number of points
 INTEGER,                INTENT(IN) :: KJ       !  number of points
 REAL, DIMENSION(KI,KJ), INTENT(OUT):: PFIELD   ! array containing the data field
@@ -160,7 +160,7 @@ SUBROUTINE READ_IN_LFI_XYCOOR
 !----------------------------------------------------------------------------
 !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWORK1D! 1D work array read in the file
-CHARACTER(LEN=16)   :: YREC1D
+CHARACTER(LEN=12)   :: YREC1D
 !
 !----------------------------------------------------------------------------
 !

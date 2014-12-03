@@ -104,7 +104,8 @@ INTEGER(KIND=JPIM), parameter :: def_lda_method = 0 ! i.e. ld = n + mod(n+1,2)
 !-- Scalar machines (most/all of them aren't keen to have power-of-two leading dimension)
 INTEGER(KIND=JPIM), parameter :: def_lda_method = 2 ! i.e. ld = n, but not power of 2 (which case n+1)
 #endif
-INTEGER(KIND=JPIM)            :: lda_method = def_lda_method 
+!INTEGER(KIND=JPIM)            :: lda_method = def_lda_method 
+INTEGER(KIND=JPIM)            :: lda_method = 1 ! By default do *not* add +1 (SS/26-Feb-2014)
 
 !-- Used in odb_*array_dump()-routines
 INTEGER(KIND=JPIM)            :: max_dump_count = 100 ! Redefine via env. ODB_ARRAY_MAX_DUMP_COUNT

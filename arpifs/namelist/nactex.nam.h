@@ -17,7 +17,8 @@
 !  LAESST  : .T. analyse de la temperature de surface de la mer (SST)
 !  LECSST  : .T. use ECMWF SST
 !  LAEICS  : .T. initialisation des champs de surface
-!  LAEICS_SX : .T. initialisation des champs de surface par SURFEX (OI_main)
+!  LAEICS_SX : .T. run inline surface assimilation inline
+!  LL_SODA : .T. Use SODA interface for surface assimilation
 !  LAECDS  : .T. calcul des champs diagnostics de surface
 !  LAESTU  : .T. utilisation de statistiques assimilees
 !  LAESTA  : .T. assimilation des statistiques
@@ -39,7 +40,7 @@ NAMELIST / NACTEX / LAEINC  , LAEOMF  , &
                   & LAEHUM  , LAET2M  , LAEH2M  , LAEV1M  , &
                   & LAESNM  , LAESST  , LECSST  , LAEICS  , LAECDS  , &
                   & LAESTU  , LAESTA  , LAEWIO  , LAERFO  , &
-                  & LAEUPFLG, LVERAL  , LAEICS_SX , NAEINC  , &
+                  & LAEUPFLG, LVERAL  , LL_SODA , LAEICS_SX , NAEINC  , &
                   & RCLIMCA , RCLISST , NSSTLIS , NSEAICE , &
                   & RSNSA   , RSNSB   , RWPIA   , RWPIB
 !----------------------------------------------------------------------

@@ -997,7 +997,7 @@ curse_this(const char *progname,
 	 If preferred mode was Unix-command mode, then this switch whould have no effect */
       {
 	WINDOW *w = infowin;
-	mvwprintw(w, 0, 0, "> unix_cmds = %d : ExecCmds = 0x%x", (int)unix_cmds, ExecCmds);
+	mvwprintw(w, 0, 0, "> unix_cmds = %d : ExecCmds = %p", (int)unix_cmds, ExecCmds);
 	wclrtoeol(w);
 	if (unix_cmds) {
 	  ExecCmds = preferred_mode;
@@ -1006,7 +1006,7 @@ curse_this(const char *progname,
 	  ExecCmds = RunShell;
 	}
 	unix_cmds = (ExecCmds == RunShell) ? true : false;
-	mvwprintw(w, 1, 0, "< unix_cmds = %d : ExecCmds = 0x%x", (int)unix_cmds, ExecCmds);
+	mvwprintw(w, 1, 0, "< unix_cmds = %d : ExecCmds = %p", (int)unix_cmds, ExecCmds);
 	wclrtoeol(w);
       }
       UNIX_MODE(win);
