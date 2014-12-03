@@ -1836,8 +1836,8 @@ IF (ANY(LL_FUA)) THEN
 
 ENDIF
 IF (ANY(LL_FDI)) THEN
-  IF ( CDCONF /= 'M' .AND.&
-     & ((CDCONF /= 'H'.AND.CDCONF /= 'S'.AND.CDCONF /= 'F').OR..NOT.LFPART2) ) THEN  
+  IF ( CDCONF /= 'M'.AND.CDCONF /= 'H'.AND.CDCONF /= 'S' &
+     & .AND.CDCONF /= 'F' ) THEN
   ! provide vertical post-processing here in pressure with result ZPPFUA
   ! in general PPQ is used for interpolation in the vertical in pressure
     IF (YSD_DID%NUMFLDS > 0) THEN

@@ -205,7 +205,7 @@ XHO2JP    (:) = XUNDEF
 XHO2JM    (:) = XUNDEF
 
 ! orographic shadowing
-IF (LSHAD == .TRUE.) THEN
+IF (LSHAD) THEN
   ALLOCATE(XAVG_SLO   (NL          ))
   ALLOCATE(RSLOPE     (NL,NFRAC_SHA))
   ALLOCATE(FRASP      (NL,NFRAC_SHA))
@@ -301,7 +301,7 @@ IF (OZS) THEN
   DEALLOCATE(XSUMVAL2 )
 
 ! orographic shadowing
-  IF (LSHAD == .TRUE.) THEN
+  IF (LSHAD) THEN
     XAVG_SLO(:)   = 0.
     RSLOPE(:,:)   = 0.
     FRASP(:,:)    = 0.
@@ -348,7 +348,7 @@ ELSE IF (XUNIF_ZS/=XUNDEF) THEN
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
 ! orographic shadowing
-  IF (LSHAD == .TRUE.) THEN
+  IF (LSHAD) THEN
     XAVG_SLO(:)   = 0.
     RSLOPE(:,:)   = 0.
     FRASP(:,:)    = 0.
@@ -406,7 +406,7 @@ ELSEIF(LIMP_ZS)THEN !LIMP_ZS (impose topo from input file at the same resolution
   DEALLOCATE(XSUMVAL2 )
 
 ! orographic shadowing
-  IF (LSHAD == .TRUE.) THEN
+  IF (LSHAD) THEN
     DEALLOCATE(NSIZE2   )
     DEALLOCATE(NSIZE3   )
     DEALLOCATE(NSIZE4   )
@@ -430,7 +430,7 @@ END IF
 CALL TREAT_FIELD(HPROGRAM,'SURF  ',YFILETYPE,'A_OROG',YZS,  &
                    'ZS                  '                     )  
 ! Orographic shadowing
-IF (LSHAD == .TRUE.)THEN
+IF (LSHAD)THEN
 
   FILEN_SHA="YSLO"
     CALL TREAT_FIELD(HPROGRAM,'SURF  ',YFILETYPE_SHA,'A_SHAD',YSLO,  &
@@ -525,7 +525,7 @@ XAVG_ZS   (:) = XAVG_ZS   (:) * (1. - PSEA(:))
 XSIL_ZS   (:) = XSIL_ZS   (:) * (1. - PSEA(:))
 
 ! orographic shadowing
-IF (LSHAD == .TRUE.) THEN
+IF (LSHAD) THEN
 !XAVG_SLO  (:) = XAVG_SLO  (:) * (1. - PSEA(:))
 !XAVG_SVF  (:) = XAVG_SVF  (:) * (1. - PSEA(:))
 !DO isha = 1,NFRAC_SHA
@@ -561,7 +561,7 @@ WHERE (XMIN_ZS==XUNDEF) XMIN_ZS = XMIN_ZS + ZEPS
 WHERE (XMAX_ZS==XUNDEF) XMAX_ZS = XMAX_ZS + ZEPS
 
 ! orographic shadowing
-IF (LSHAD == .TRUE.) THEN
+IF (LSHAD) THEN
 WHERE (XAVG_SLO==XUNDEF) XAVG_SLO = XAVG_SLO + ZEPS
 WHERE (RSLOPE==XUNDEF) RSLOPE = RSLOPE + ZEPS
 WHERE (FRASP==XUNDEF) FRASP = FRASP + ZEPS

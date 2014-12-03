@@ -109,7 +109,7 @@ DO JLOOP = 1 , SIZE(PLAT)
 !            -----------------
 !     
     IF (IINDEX(JOVER,JLOOP)==0) CYCLE bloop
-    IF (OSHAD==.FALSE.)THEN
+    IF (.NOT.OSHAD)THEN
 !
 !*    4.     Summation
 !            ---------
@@ -152,7 +152,7 @@ DO JLOOP = 1 , SIZE(PLAT)
 !            -----------------------------
 !
 
-    ELSE IF (OSHAD==.TRUE.)THEN
+    ELSE IF (OSHAD)THEN
 
       IF (FILEN_SHA=='YSLO')THEN
         NSIZE2(IINDEX(JOVER,JLOOP))=NSIZE2(IINDEX(JOVER,JLOOP)) + 1

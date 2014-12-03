@@ -99,7 +99,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "suppdate.intfb.h"
 #include "get_clinc.intfb.h"
-#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 

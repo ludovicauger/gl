@@ -99,7 +99,7 @@ SUBROUTINE CNT4
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR, NULNAM
-USE YOMCT0   , ONLY : LNHDYN   ,LFPART2  ,NCONF    ,NSTOP    ,&
+USE YOMCT0   , ONLY : LNHDYN   ,NCONF    ,NSTOP    ,&
  & CFPNCF   ,&
  & NFRPOS   ,NFRISP   ,NFRHIS   ,NFRSFXHIS  ,NFRGDI   ,NFRSDI   ,&
  & NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
@@ -639,7 +639,7 @@ DO JSTEP=NSTAR2,ISTOP
 
   !*     3.7   Control of time events for lateral boundary fields
 
-  LLELSRW = LELAM .AND. (LECOBI.AND.(NSTOP /= 0.OR.LDFI)) .AND. &
+  LLELSRW = LELAM .AND. (YRELBC0B%LECOBI.AND.(NSTOP /= 0.OR.LDFI)) .AND. &
          & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
          & NCONF == 302.OR.NCONF == 501.OR.NCONF == 401.OR.     &
          & ((NCONF/100 == 1).AND.(NSTOP>0)).OR.NCONF == 601) 
@@ -791,7 +791,7 @@ DO JSTEP=NSTAR2,ISTOP
 
   !*     3.8.5  Not-lagged Full-post-processing on physics and fluxes
 
-  IF ((NFPOS /= 0).AND.NFPCT0 >= 1.AND.LLPLPP) THEN
+  IF ((NFPOS /= 0).AND.LLPLPP) THEN
     CALL GRIDFPOS (LLRQCFU,LLRQXFU,.FALSE.)
   ENDIF
 

@@ -68,7 +68,7 @@ INTEGER                  :: ILUOUT
 IF (LHOOK) CALL DR_HOOK('AVERAGE2_OROGRAPHY',0,ZHOOK_HANDLE)
 
 CALL GET_LUOUT('LFI   ',ILUOUT)
-IF(L_SHAD==.FALSE.)THEN
+IF(.NOT.L_SHAD)THEN
 !
 !----------------------------------------------------------------------------
 !
@@ -105,7 +105,7 @@ DO JL=1,SIZE(XSIL_ZS)
   
 END DO
 
-ELSE IF(L_SHAD==.TRUE.)THEN
+ELSE IF(L_SHAD)THEN
 !
 !----------------------------------------------------------------------------
 !

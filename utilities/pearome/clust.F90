@@ -57,6 +57,7 @@ program clust
   integer		:: loopclustmin,loopclust      ! loop for steps of the clustering
 
 
+  NAMELIST/NAMCLUST/NBRLEVEL,NBRPARA,NBRTIME,NBRMB,NBRCLUST
 
 interface
   real function mean(field1din,npts)
@@ -95,14 +96,12 @@ interface
 
 end interface
 
-
   WRITE(NULOUT,*) 'WELCOME to hclust fortran program -----'
 
   ! ---- setup for clustering ----
 
   !-------------- Read namelists ---------------------------------
 
-  NAMELIST/NAMCLUST/NBRLEVEL,NBRPARA,NBRTIME,NBRMB,NBRCLUST
 
   OPEN(4,FILE='nampert')
   REWIND(4)

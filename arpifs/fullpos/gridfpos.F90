@@ -64,7 +64,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTOP    ,LARPEGEF ,NPRINTLEV, &
  & LAROME, LSCREEN, NCONF      ,NFPOS
 USE YOMFPC   , ONLY : WSXI     ,WDXI     ,WSXO     ,WDXO     ,NFPDOM   , &
- & NFPSURFEX, LALLOFP, ,LRAW_BIPER,  NFPBOYD, NFPSFXWRT, LFPPACKING
+ & NFPSURFEX, LALLOFP,LRAW_BIPER,  NFPBOYD, NFPSFXWRT, LFPPACKING
 USE YOMPFPB  , ONLY : GFPBUF   ,GFPBUF_DEP
 USE YOMDFPB  , ONLY : HFPBUF   ,HFPBUF_DEP
 USE YOMPHY   , ONLY : LMPHYS
@@ -101,7 +101,7 @@ CHARACTER (LEN = 1) ::  CLIOCONF
 INTEGER(KIND=JPIM) :: JF, JD, JU, JV, IUCOD, IVCOD
 
 LOGICAL :: LLALLOC=.TRUE.
-LOGICAL :: LLRAW, LLBOYD
+LOGICAL :: LLRAW, LLBOYD, LLFPPACKING
 REAL(KIND=JPRB), ALLOCATABLE :: ZFPBUF1(:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -125,7 +125,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fposhorlag.intfb.h"
 #include "fpezo2h.intfb.h"
 #include "sufporog.intfb.h"
-#include "gridfpos_savefu.intfb.h"
 
 !-----------------------------------------------------------------------------
 
@@ -133,7 +132,7 @@ ASSOCIATE(YSP_RR=>YRSURF%YSP_RR, SP_SB=>YRSURF%SP_SB, SP_RR=>YRSURF%SP_RR, &
  & YSP_SB=>YRSURF%YSP_SB)
 IF (LHOOK) CALL DR_HOOK('GRIDFPOS',0,ZHOOK_HANDLE)
 
-LLFPPACKING = LFPPACKING .AND. NSTOP > 0.AND. .NOT. LFPART2
+LLFPPACKING = LFPPACKING .AND. NSTOP > 0
 
 !-----------------------------------------------------------------------------
 
@@ -323,12 +322,10 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       CALL SUFPOROG
     ENDIF
 
-    IF (.NOT.LFPART2) THEN
-      IF (NFPSURFEX == 1) THEN
-        ! Subcontract some surface fields
-        CALL FP2SX1
-        NFPOSPHY = 0_JPIM
-      ENDIF
+    IF (NFPSURFEX == 1) THEN
+      ! Subcontract some surface fields
+      CALL FP2SX1
+      NFPOSPHY = 0_JPIM
     ENDIF
 
   ELSE

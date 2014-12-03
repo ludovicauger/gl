@@ -156,7 +156,7 @@ ENDIF
 
 ! These calculations must be done on the departure geometry DM-environment.
 
-IS1 = -99999999999
+IS1 = -999999999
 
 !$OMP PARALLEL PRIVATE(JBLOC,IST,IEND,IL1,IS1,LLINT,JFLD)
 !$OMP DO SCHEDULE(DYNAMIC,1)

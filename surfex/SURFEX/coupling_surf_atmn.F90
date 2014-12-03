@@ -764,7 +764,7 @@ DO SL=1,KI                                                 !loop over grid point
          ALFRAC = 0.
          DSLOPFRAC = 0.
          
-         IF (LDSL == .TRUE.)THEN
+         IF (LDSL)THEN
             DO SK=1,NFRAC_SHA                               !loop over sections
                DSL1 = 1.0 + TAN(RSLOPE(SL,SK) * XPI / 180.) * SSIN / SCOS &
                * COS((PAZIM(SL)-XPI) - 2.*XPI / NFRAC_SHA * REAL((SK - 1.)))
