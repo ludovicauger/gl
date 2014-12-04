@@ -71,8 +71,6 @@ REAL, DIMENSION(KI),  INTENT(OUT)    :: PSURFLWNET   ! LW net at the surface
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PSURFSWNET   ! SW net at the surface
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PCD
 !
-REAL, DIMENSION(KI),  INTENT(OUT)    :: PCD       ! exchange coeficient at the surface
-!
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
