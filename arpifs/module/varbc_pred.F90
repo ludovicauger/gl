@@ -159,8 +159,8 @@ IF(LECMWF)THEN
                                &    'descent rate  (hPa/s)', &
                                &    'land mask times winds', &
                                &    'day night            ', &
-                               &    'thermal contrast     ' &
-                               &    'cos solar zen (full) '/
+                               &    'thermal contrast     ', &
+                               &    'cos solar zen (full) '/)
   pprednorm(1:2,0:jpmxnpred) = &
                                & RESHAPE(                           &
                                & (/     1.0_JPRB,       0.0_JPRB,   &

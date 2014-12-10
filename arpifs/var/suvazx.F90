@@ -70,6 +70,7 @@ IMPLICIT NONE
 TYPE(CVA_STRUCT_TYPE), POINTER, INTENT(INOUT) :: struct
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: JG, JP, INP, JPARAM(NOBGROUP)
 
 #include "abor1.intfb.h"
 #include "chavar.intfb.h"

@@ -598,7 +598,7 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
       END SELECT
 
       ! Number of levels to add above the model top
-      IF (LL_LINTERP) THEN
+      IF (EC_OPTS%LINTERP) THEN
         JTOPLEVELS = SATGRP_TABLE(JSERIES)%ntoplevels
       ELSE
         ! (because it was already dealt with before)
@@ -638,8 +638,6 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
         ENDDO
 
         IMXCHPF=ICHANMAX(JSERIES)*ILONLOC
-        LLCLOUD=.TRUE.
-        !! IF (KFDIA < KLON) LLCLOUD=.FALSE.
         CALL RTTOV_EC_ALLOC(IFAIL, JSERIES, IMXCHPF, ILONLOC, IRT_LEVELS + JTOPLEVELS, &
          &    EC_OPTS, 1_JPIM)
         IF (IFAIL /= 0) CALL ABOR1('MTS_PHYS: PROBLEM IN RTTOV_EC_ALLOC 1')
@@ -763,7 +761,7 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
         ENDIF
 
         CALL RTTOV_EC(IFAIL, JSERIES, IMXCHPF, ILONLOC, IRT_LEVELS, JTOPLEVELS, &
-             &    ICHID(1:IMXCHPF), IPFID(1:IMXCHPF),                           &
+             &    INAV+2, ICHID(1:IMXCHPF), IPFID(1:IMXCHPF),                   &
              &    ZPPRES(1:IRT_LEVELS,1:ILONLOC),                               &
              &    ZAV(1:IRT_LEVELS,1:INAV+2,1:ILONLOC),                         &
              &    ZTCLS(1:ILONLOC),ZQCLS(1:ILONLOC),ZAPRS(1:ILONLOC),           &

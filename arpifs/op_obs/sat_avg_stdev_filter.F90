@@ -33,7 +33,7 @@ SUBROUTINE SAT_AVG_STDEV_FILTER(KLEN,KSENSOR)
 
 ! Modifications :
 ! -------------
-    09-Dec-2014 LF Meunier  - Restrict the check to a few surface sensitive channels
+!   09-Dec-2014 LF Meunier  - Restrict the check to a few surface sensitive channels
 
 ! End Modifications
 ! ----------------------------------------------------------------------------
