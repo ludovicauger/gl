@@ -21,7 +21,9 @@ MODULE varbc_rad
 !   01/10/2012   LF Meunier  New predictors for ATMS and SSMIS window channels
 !   21/11/2013   LF Meunier P Chambon: Add SAPHIR
 !   24/02/2014   V Guidard   New predictors for all sensors for low model top
+!   06/03/2014   LF Meunier  Add the cos(solar zenith angle) predictor for SSMI/S
 !   25/04/2014   LF Meunier  New predictors for all sensors for low model top (bugfix)
+!   01/09/2014   LF Meunier  Add llincr (incremental solution for VarBC params)
 !------------------------------------------------------------------------
 USE parkind1, ONLY : JPIM, JPRB
 USE parcma  , ONLY : JPMXTOCH 
@@ -114,6 +116,7 @@ TYPE :: type_config
   INTEGER(KIND=JPIM) :: nbgstdv           ! eqv #obs for background constraint
   LOGICAL            :: lreset            ! flag to reset parameters
   LOGICAL            :: llmode            ! flag for mode correction
+  LOGICAL            :: llincr            ! flag for incremental solution
   LOGICAL            :: llmaskrs          ! flag for radiosonde masking
   LOGICAL            :: llmaskcld         ! flag for AIRS VISNIR cloud-cover masking
 END TYPE type_config
@@ -137,6 +140,11 @@ INTEGER(KIND=JPIM) :: nbg_HIRS,  nbg_MSU,      nbg_SSU,   nbg_AMSUA, nbg_AMSUB, 
                     & nbg_SAPHIR,nbg_AMSR2
 LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
 LOGICAL            :: lmode              ! Correct pdf mode rather than mean
+LOGICAL            :: lincr              ! Incremental solution for VarBC parameters
+                                         ! (i.e in 2nd and later minimisation we start
+                                         ! from the latest estimates of the bias
+                                         ! parameters). If false, we start from the
+                                         ! background bias parameters.
 LOGICAL            :: lmaskrs            ! Radiosonde vicinity masking
 LOGICAL            :: lcld_AIRS          ! AIRS VISNIR cloud cover masking
 INTEGER(KIND=JPIM) :: ncld_AIRS          ! AIRS VISNIR cloud cover percentage
@@ -157,7 +165,7 @@ NAMELIST /NAMVARBC_RAD/ yconfig, &
                 & nbg_MSG,   nbg_MTSATIMG, nbg_VISSR, nbg_MHS,   nbg_SSMIS, &
                 & nbg_AMSRE, nbg_TMI,      nbg_MSG_HR, nbg_WINDSAT, nbg_ATMS,&
                 & nbg_SAPHIR, nbg_AMSR2, &
-                & lconst, lmode, lmaskrs, lcld_AIRS, ncld_AIRS, ncstart_rad
+                & lconst, lmode, lincr, lmaskrs, lcld_AIRS, ncld_AIRS, ncstart_rad
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -214,6 +222,7 @@ DO is = 0, MXSENSOR
     yconfig(is,ic)%nbgstdv    = 0
     yconfig(is,ic)%lreset     = .false.
     yconfig(is,ic)%llmode     = .false. 
+    yconfig(is,ic)%llincr     = .false. 
     yconfig(is,ic)%llmaskrs   = .false. 
     yconfig(is,ic)%llmaskcld  = .false.
   ENDDO
@@ -313,8 +322,8 @@ IF (LECMWF) THEN
       yconfig(msensor_AMSUA, ic)%nparam = 8
       yconfig(msensor_AMSUA, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
     case (5)
-      yconfig(msensor_AMSUA, ic)%nparam = 12
-      yconfig(msensor_AMSUA, ic)%npredcs(1:12) = (/0,1,2,5,6,8,9,10,15,16,17,18/)
+      yconfig(msensor_AMSUA, ic)%nparam = 10
+      yconfig(msensor_AMSUA, ic)%npredcs(1:10) = (/0,1,2,8,9,10,15,16,17,18/)
     case (6:14)
       yconfig(msensor_AMSUA, ic)%nparam = 8
       yconfig(msensor_AMSUA, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
@@ -535,7 +544,6 @@ IF (M__NumCRISCHANs > 0) THEN
   ENDIF
 ENDIF
 
-
 IF (LECMWF) THEN
   DO ic = 1, 24
     SELECT case (ic)
@@ -554,17 +562,17 @@ ELSE
   DO ic = 1, 24
     SELECT case (ic)
     case (1,4,9:11)
-      yconfig(msensor_SSMIS, ic)%nparam = 7
-      yconfig(msensor_SSMIS, ic)%npredcs(1:7) = (/0,1,2,8,9,10,11/)
+      yconfig(msensor_SSMIS, ic)%nparam = 8
+      yconfig(msensor_SSMIS, ic)%npredcs(1:8) = (/0,1,2,8,9,10,11,30/)
     case (3,5:7,19:24)
-      yconfig(msensor_SSMIS, ic)%nparam = 9
-      yconfig(msensor_SSMIS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,11/)
+      yconfig(msensor_SSMIS, ic)%nparam = 10
+      yconfig(msensor_SSMIS, ic)%npredcs(1:10) = (/0,1,2,5,6,8,9,10,11,30/)
     case (2,8)
       yconfig(msensor_SSMIS, ic)%nparam = 2
       yconfig(msensor_SSMIS, ic)%npredcs(1:2) = (/0,15/)
     case (12:18)
-      yconfig(msensor_SSMIS, ic)%nparam = 8
-      yconfig(msensor_SSMIS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
+      yconfig(msensor_SSMIS, ic)%nparam = 9
+      yconfig(msensor_SSMIS, ic)%npredcs(1:9) = (/0,3,4,7,8,9,10,11,30/)
     END SELECT
   ENDDO
 ENDIF
@@ -613,8 +621,8 @@ ELSE
       yconfig(msensor_ATMS, ic)%nparam = 4
       yconfig(msensor_ATMS, ic)%npredcs(1:4) = (/0,8,9,10/)
     case (5,17)
-      yconfig(msensor_ATMS, ic)%nparam = 8
-      yconfig(msensor_ATMS, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
+      yconfig(msensor_ATMS, ic)%nparam = 2
+      yconfig(msensor_ATMS, ic)%npredcs(1:2) = (/0,15/)
     case (6)
       yconfig(msensor_ATMS, ic)%nparam = 10
       yconfig(msensor_ATMS, ic)%npredcs(1:10) = (/0,1,2,8,9,10,15,16,17,18/)
@@ -706,6 +714,10 @@ lconst = .false.
 ! -----------------------------
 lmode = .false.
 
+! Incremental solution for VarBC parameters:
+! -----------------------------------------
+lincr = .false.
+
 ! Radiosonde vicinity masking:
 ! ---------------------------
 lmaskrs = .false.
@@ -787,6 +799,7 @@ DO is = 0, MXSENSOR
   DO ic = 1, JPMXTOCH
     yconfig(is,ic)%llconst(:) = lconst
     yconfig(is,ic)%llmode     = lmode     
+    yconfig(is,ic)%llincr     = lincr
     yconfig(is,ic)%llmaskrs   = lmaskrs   
     yconfig(is,ic)%llmaskcld  = lcld_AIRS
     yconfig(is,ic)%ncstart    = ncstart_rad
@@ -971,7 +984,8 @@ END SUBROUTINE find_groups
 !-----------------------------------------------------------------------------
 
 SUBROUTINE get_min ( cdkey, knparam, &
-                   & ldconst, kbgstdv, ldmaskrs, ldmode, pdfgdep, ldmaskld )
+                   & ldconst, kbgstdv, ldmaskrs, ldmode, ldincr, &
+                   & pdfgdep, ldmaskld )
 
 !-----------------------------------------------------------------------
 !   get_min - Return parameters used in the minimisation for a particular 
@@ -989,7 +1003,8 @@ SUBROUTINE get_min ( cdkey, knparam, &
 CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
 INTEGER(KIND=JPIM), INTENT(IN)  :: knparam
 INTEGER(KIND=JPIM), INTENT(OUT) :: kbgstdv
-LOGICAL           , INTENT(OUT) :: ldconst(knparam), ldmaskrs, ldmode, ldmaskld
+LOGICAL           , INTENT(OUT) :: ldconst(knparam), ldmaskrs, ldmode, ldincr, &
+                                 & ldmaskld
 REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
 
 INTEGER(KIND=JPIM) :: ibufrid, isensor, ichannl
@@ -1012,6 +1027,7 @@ ENDIF
 ldconst(:) = yconfig(isensor,ichannl)%llconst(1:knparam)
 kbgstdv    = yconfig(isensor,ichannl)%nbgstdv
 ldmode     = yconfig(isensor,ichannl)%llmode
+ldincr     = yconfig(isensor,ichannl)%llincr
 pdfgdep    = yconfig(isensor,ichannl)%dfgdep
 ldmaskrs   = yconfig(isensor,ichannl)%llmaskrs
 ldmaskld   = yconfig(isensor,ichannl)%llmaskcld

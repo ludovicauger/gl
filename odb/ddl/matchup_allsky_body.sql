@@ -24,6 +24,6 @@ CREATE VIEW matchup_allsky_body AS
      AND obstype = $allsky
      AND codetype = $ssmi
      AND (($sensor == -1) OR (sensor == $sensor))
-     AND paral($pe, target - $hdr_min + 1)
+     AND paral($pe, procid - $hdr_min + 1)
 ;
 

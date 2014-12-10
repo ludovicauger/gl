@@ -48,6 +48,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
 !  1.6       09/02/2007  Removed polarisation (R Saunders)
 !  1.7       14/03/2007  Added abs to windratio (R Saunders)
 !  1.8       08/10/2008  Fixed adjoint/k bug for v < 0.0001; tidied (A Geer)
+!  1.9       08/09/2014  Fix Fastem-3 adjoint for zenith angles > 60 (LF Meunier)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -367,7 +368,11 @@ SUBROUTINE rttov_calcemis_mw_ad( &
         large_rough_cor(4) = 0.0_JPRB
 ! Introduce emiss_v_save and emiss_h_save arrays to be able
 ! to simplify further AD code
-        emiss_save(:)      = 1.0 - fresnel(:) * small_rough_cor + large_rough_cor(:)
+        IF (wanted_fastem_ver <= 2.0_JPRB .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) THEN
+          emiss_save(:)      = 1.0 - fresnel(:) * small_rough_cor + large_rough_cor(:)
+        ELSE
+          emiss_save(:)      = 1.0 - fresnel(:)
+        ENDIF
 !Apply foam correction
         foam_cor(1)        = c(22) * (wind10 ** c(23))
         foam_cor(2)        = c(22) * (wind10 ** c(23))
@@ -619,12 +624,20 @@ SUBROUTINE rttov_calcemis_mw_ad( &
         wind10_ad             = wind10_ad + foam_cor_ad * c(22) * c(23) * (wind10 ** (c(23) - 1.0_JPRB))
 !1.3.3) Large scale geometric correction
 !------
-        fresnel_v_ad          =  - emissstokes_ad(i, 1) * small_rough_cor
-        small_rough_cor_ad    =  - emissstokes_ad(i, 1) * fresnel(1)
-        large_rough_cor_ad(1) = emissstokes_ad(i, 1)
-        fresnel_h_ad          =  - emissstokes_ad(i, 2) * small_rough_cor
-        small_rough_cor_ad    = small_rough_cor_ad - emissstokes_ad(i, 2) * fresnel(2)
-        large_rough_cor_ad(2) = emissstokes_ad(i, 2)
+        IF (wanted_fastem_ver <= 2.0_JPRB .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) THEN
+          fresnel_v_ad          =  - emissstokes_ad(i, 1) * small_rough_cor
+          small_rough_cor_ad    =  - emissstokes_ad(i, 1) * fresnel(1)
+          large_rough_cor_ad(1) = emissstokes_ad(i, 1)
+          fresnel_h_ad          =  - emissstokes_ad(i, 2) * small_rough_cor
+          small_rough_cor_ad    = small_rough_cor_ad - emissstokes_ad(i, 2) * fresnel(2)
+          large_rough_cor_ad(2) = emissstokes_ad(i, 2)
+        ELSE
+          fresnel_v_ad          =  - emissstokes_ad(i, 1)
+          small_rough_cor_ad    = 0._JPRB
+          large_rough_cor_ad(1) = 0._JPRB
+          fresnel_h_ad          =  - emissstokes_ad(i, 2)
+          large_rough_cor_ad(2) = 0._JPRB
+        ENDIF
         windsec_ad            = large_rough_cor_ad(2) * zc(12) / 100._JPRB
         wind10_sq_ad          = large_rough_cor_ad(2) * zc(11) / 100._JPRB
         wind10_ad             = wind10_ad + large_rough_cor_ad(2) * zc(10) / 100._JPRB

@@ -43,6 +43,7 @@ SUBROUTINE HRADP_ML_AD(KDLEN,KLEN,KSET,&
 !     V. Guidard  20110824 : Enable AD without model O3 for MF
 !     A. Geer     28-May-2012 : GOM rewrite
 !     Antje Inness   Jan 2013 : Introduce option to use MACC ozone in RTTOV
+!     LF Meunier  28-Avr-2014 : Remove GOTO
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -131,34 +132,31 @@ IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE).AND.(IND_GO3==-1)) THEN
   ENDIF
 ENDIF
 
-IF(KSET < 0) GOTO 4
+IF(KSET >= 0) THEN
 
 !*          1.2   Fill the TOVSCVX array with the grad with respect to Ts
 
-IF(LTOVSCV .AND. LLRAD1C) THEN
-  DO JOBS =1,KLEN
-    ITOV  = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
-    TOVSCVX(ITOV,1)=PTS(JOBS)
-    PTS(JOBS)=0.0_JPRB
-  ENDDO
-ENDIF
+  IF(LTOVSCV .AND. LLRAD1C) THEN
+    DO JOBS =1,KLEN
+      ITOV  = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
+      TOVSCVX(ITOV,1)=PTS(JOBS)
+      PTS(JOBS)=0.0_JPRB
+    ENDDO
+  ENDIF
 
 !*          1.2a   Fill the TOVSCVX array with the grad with respect to cloud sink
 
-IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
+  IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
+    DO JOBS =1,KLEN
+      ITOV  = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
+        TOVSCVX(ITOV,2)=PCTOP(JOBS)
+        TOVSCVX(ITOV,3)=PCAMT(JOBS)
+        PCTOP(JOBS)=0.0_JPRB
+        PCAMT(JOBS)=0.0_JPRB
+    ENDDO
+  ENDIF
 
-  DO JOBS =1,KLEN
-    ITOV  = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
-      TOVSCVX(ITOV,2)=PCTOP(JOBS)
-      TOVSCVX(ITOV,3)=PCAMT(JOBS)
-      PCTOP(JOBS)=0.0_JPRB
-      PCAMT(JOBS)=0.0_JPRB
-  ENDDO
 ENDIF
-
-
-4 CONTINUE
-
 
 IF (LHOOK) CALL DR_HOOK('HRADP_ML_AD',1,ZHOOK_HANDLE)
 END ASSOCIATE

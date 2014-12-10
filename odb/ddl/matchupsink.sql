@@ -22,5 +22,5 @@ CREATE VIEW matchupsink AS
      AND obstype = $satem
      AND codetype = $atovs
      AND (($sensor == -1) OR (sensor == $sensor))
-     AND paral($pe, target - $hdr_min + 1)
+     AND paral($pe, procid - $hdr_min + 1)
 ;

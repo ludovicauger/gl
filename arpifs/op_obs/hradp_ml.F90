@@ -1,6 +1,6 @@
 SUBROUTINE HRADP_ML(KMODE,KDLEN,KLEN,KSET,&
  & PNVANG,PZEANG,KCOEF,&
- & PPRESH5,PTF5,PQF5,&
+ & PPRESF5,PPRESH5,PTF5,PQF5,&
  & PLS5,PCI5,PPS5,PTS5,PT2M5,PQ2M5,PCTOP5,PCAMT5,PO3F5,YDGOM)  
 
 !****  HRADP_ML  - PREPARATION FOR THE RADIANCE INTERPOLATION
@@ -25,6 +25,7 @@ SUBROUTINE HRADP_ML(KMODE,KDLEN,KLEN,KSET,&
 !              PNVANG  = Nadir viewing angle
 !              PZEANG  = Zenith angle
 !              KCOEF   = Location of rttov transmittance coeffs, for this sat
+!              PPRESF5 = Full-level pressures
 !              PPRESH5 = Half-level pressures
 !              PTF5    = Model level temperature
 !              PQF5    = Model level humidity
@@ -61,6 +62,7 @@ SUBROUTINE HRADP_ML(KMODE,KDLEN,KLEN,KSET,&
 !     Antje Inness   Jan 2013 : Introduce option to use MACC ozone in RTTOV
 !     LF Meunier  14-Nov-2013: Ts control variable bg error becomes sensor specific
 !     H.Lawrence  12-Feb-2014  Bugfix for skintemperature sink variable
+!     LF Meunier  9-May-2014: Add Full-level pressure and move away O3 interp.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -69,12 +71,10 @@ USE YOMCT0   , ONLY : LECMWF, LOBSC1
 USE YOMCMA   , ONLY : NRESUPD
 USE GOM_MOD  , ONLY : TYPE_GOM, GOM_IS_INTERPOLATED, GID
 USE YOMDIMV  , ONLY : YRDIMV
-USE SATS_MIX , ONLY : NLSAT
 USE YOMSATS  , ONLY : SATGRP_TABLE, TOVSCVX5 ,TVTSBGE_LAND, &
- & TVTSBGE_SEA, TVTSBGE_ICE, SATOBGRP_TABLE, MSENSOR_MSG, O3CLRT, RADPRE
+ & TVTSBGE_SEA, TVTSBGE_ICE, SATOBGRP_TABLE, MSENSOR_MSG, O3CLRT
 USE YOMVAR   , ONLY : LTOVSCV, NUPTRA, LCLDSINK, CTOPBGE, CAMTBGE
 USE YOMCOCTP , ONLY : NGTHRB, NSATOB
-USE YOMANCS  , ONLY : RMDI
 USE YOMOBSET , ONLY : MTYPOB
 USE YOM_YGFL , ONLY : YGFL
 USE YOMDB
@@ -87,7 +87,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNVANG(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZEANG(KDLEN) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCOEF 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KCOEF
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESF5(KDLEN,YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESH5(KDLEN,0:YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQF5(KDLEN,0:YRDIMV%NFLEVG) 
@@ -102,7 +103,7 @@ TYPE(TYPE_GOM) ,INTENT(IN) :: YDGOM
 
 INTEGER(KIND=JPIM) :: IOBSTYPE,ICDTYP_TOVS,IGRP,ISERIES
 INTEGER(KIND=JPIM) :: ISENSOR, ICOUNT, IRSTA(4), ITOV
-INTEGER(KIND=JPIM) :: JOBS, JLEV, JLEV2, JLEVTOP,JGRG,IND_GO3, JCHEM
+INTEGER(KIND=JPIM) :: JOBS,JGRG,IND_GO3,JCHEM
 REAL(KIND=JPRB) :: ZTSER,ZRCIMIN
 LOGICAL :: LLRAD1C,LLSATOB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -112,6 +113,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "hsatang.intfb.h"
 #include "ngersta.intfb.h"
+#include "hradp_ml_o3clrt.intfb.h"
 
 #include "fcobs.func.h"
 
@@ -256,31 +258,15 @@ ENDIF
 
 
 !*          1.3   Replace ozone with climate, if not avalable as model field.
-DO JOBS = 1,KLEN
-  IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE).AND.(IND_GO3==-1)) THEN
-    IF (LECMWF) THEN
-      CALL ABOR1('HRADP_ML: No ozone and internal RTTOV interpolation not implemented')
-    ELSE
-      PO3F5(JOBS,0) = O3CLRT(1)
-      DO JLEV = 1, NFLEVG
-        IF (PPRESH5(JOBS,JLEV) <= RADPRE(1)) THEN
-          PO3F5(JOBS,JLEV) = O3CLRT(1)
-        ELSEIF (PPRESH5(JOBS,JLEV) > RADPRE(NLSAT)) THEN
-          PO3F5(JOBS,JLEV) = O3CLRT(NLSAT)
-        ELSE
-          JLEVTOP=1
-          DO JLEV2=NLSAT,2,-1
-            IF (PPRESH5(JOBS,JLEV) > RADPRE(JLEV2)) THEN
-              JLEVTOP=JLEV2
-              EXIT
-            ENDIF
-          ENDDO
-          PO3F5(JOBS,JLEV) = 0.5*(O3CLRT(JLEVTOP) + O3CLRT(JLEVTOP+1))
-        ENDIF
-      ENDDO
-    ENDIF
+IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE).AND.(IND_GO3==-1)) THEN
+  IF (LECMWF) THEN
+    CALL ABOR1('HRADP_ML: No ozone and internal RTTOV interpolation not implemented')
+  ELSE
+    CALL HRADP_ML_O3CLRT(KLEN, NFLEVG, PPRESF5(1:KLEN,1:NFLEVG), &
+                       & PO3F5(1:KLEN,1:NFLEVG))
+    PO3F5(:,0) = O3CLRT(1)
   ENDIF
-ENDDO
+ENDIF
 
 
 !*          1.6   Perform the post-processing of 2M temperature and humidity

@@ -29,10 +29,11 @@ SUBROUTINE SAT_AVG_STDEV_FILTER(KLEN,KSENSOR)
 
 ! Author :
 ! ------
-!   05-Sep-2002 Meunier Louis-Francois  *METEO-FRANCE*
+!   05-Sep-2012 Meunier Louis-Francois  *METEO-FRANCE*
 
 ! Modifications :
 ! -------------
+    09-Dec-2014 LF Meunier  - Restrict the check to a few surface sensitive channels
 
 ! End Modifications
 ! ----------------------------------------------------------------------------
@@ -54,8 +55,13 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KLEN
 INTEGER(KIND=JPIM), INTENT(IN)  :: KSENSOR  ! Sensor ID
 
 ! Local variables
-INTEGER(KIND=JPIM)  :: JBODY
-REAL(KIND=JPRB)     :: ZSTDEV_THRESHOLD(MSENSOR_CHANCOUNT(KSENSOR))
+INTEGER(KIND=JPIM)    :: JHDR, JBODY, JBODY2
+INTEGER(KIND=JPIM)    :: IMIN_BODY, IMAX_BODY, ICH_QC
+REAL(KIND=JPRB)       :: ZSTDEV_THRESHOLD(MSENSOR_CHANCOUNT(KSENSOR))
+LOGICAL               :: LLAPPLY_THRESHOLD(MSENSOR_CHANCOUNT(KSENSOR), &
+                                         & MSENSOR_CHANCOUNT(KSENSOR))
+REAL(KIND=JPRB)       :: ZHUGE_THRES
+LOGICAL, ALLOCATABLE  :: LL_AVG_RAD(:)
 
 ! ----------------------------------------------------------------------------
 
@@ -63,6 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 
+#include "abor1.intfb.h"
 #include "fcobs.func.h"
 #include "openmp_obs.h"
 
@@ -72,6 +79,8 @@ IF (LHOOK) CALL DR_HOOK('SAT_AVG_STDEV_FILTER',0,ZHOOK_HANDLE)
 
 ! ----------------------------------------------------------------------------
 
+ZHUGE_THRES = HUGE(ZHUGE_THRES)
+
 SELECT CASE (KSENSOR)
 
 ! ----------------------------------------------------------------------------
@@ -80,19 +89,17 @@ SELECT CASE (KSENSOR)
 
   CASE (MSENSOR_ATMS)
 
-    ZSTDEV_THRESHOLD(1:3)   = 3.0_JPRB
-    ZSTDEV_THRESHOLD(4)     = 2.0_JPRB
-    ZSTDEV_THRESHOLD(5)     = 1.0_JPRB
-    ZSTDEV_THRESHOLD(6)     = 0.9_JPRB
-    ZSTDEV_THRESHOLD(7:11)  = 0.7_JPRB
-    ZSTDEV_THRESHOLD(12)    = 0.8_JPRB
-    ZSTDEV_THRESHOLD(13)    = 1.5_JPRB
-    ZSTDEV_THRESHOLD(14)    = 2.0_JPRB
-    ZSTDEV_THRESHOLD(15)    = 3.0_JPRB
-    ZSTDEV_THRESHOLD(16)    = 4.5_JPRB
-    ZSTDEV_THRESHOLD(17)    = 3.5_JPRB
-    ZSTDEV_THRESHOLD(18)    = 2.5_JPRB
-    ZSTDEV_THRESHOLD(19:22) = 2.0_JPRB
+    ZSTDEV_THRESHOLD(:)     = ZHUGE_THRES
+    ZSTDEV_THRESHOLD(1)     = 3.5_JPRB
+    ZSTDEV_THRESHOLD(16)    = 4.0_JPRB
+
+    LLAPPLY_THRESHOLD(:,:) = .FALSE.
+    ! Channel 1 threshold applied to channel 1-8 and 16-22
+    LLAPPLY_THRESHOLD(1:8, 1) = .TRUE.
+    LLAPPLY_THRESHOLD(16:22, 1) = .TRUE.
+    ! Channel 16 threshold applied to channel 1-8 and 16-22
+    LLAPPLY_THRESHOLD(1:8, 16) = .TRUE.
+    LLAPPLY_THRESHOLD(16:22, 16) = .TRUE.
 
 ! ----------------------------------------------------------------------------
 
@@ -100,7 +107,7 @@ SELECT CASE (KSENSOR)
 
   CASE DEFAULT
 
-    ZSTDEV_THRESHOLD(:) = 1._JPRB
+    CALL ABOR1("Unknown sensor. Please modify SAT_AVG_STDEV_FILTER !")
 
 END SELECT
 
@@ -108,21 +115,36 @@ END SELECT
 
 !* Final step. Reject the data if needed.
 
-!CDIR NODEP
+! Work only on averaged radiances
+ALLOCATE(LL_AVG_RAD(MLNKH2B(KLEN+1) - 1))
 DO JBODY = 1, MLNKH2B(KLEN+1) - 1
-  IF (ROBODY(JBODY,MDBVNM) == NVNUMB(50) .AND. &
-    & SATBODY(JBODY,MDB_NOBS_AVERAGED) > 0) THEN
-    ! N.B NINT(ROBODY(JBODY,MDBPPP)) is the channel number
-    IF (SATBODY(JBODY,MDB_STDEV_AVERAGED) > &
-      & ZSTDEV_THRESHOLD(NINT(ROBODY(JBODY,MDBPPP))) ) THEN
-      ROBODY(JBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(JBODY,MDBDSTA))
-      ROBODY(JBODY,MDBDEV1) = ZCHEV1( ROBODY(JBODY,MDBDEV1),ND1EVENT%OBS_ERROR2BIG)
-    ENDIF
-  ! ELSE
-    ! PRINT *,'JBODY=',JBODY,'NOBS_AVERAGED=',SATBODY(JBODY,MDB_NOBS_AVERAGED),&
-      ! &'STDEV_AVERAGED=',SATBODY(JBODY,MDB_STDEV_AVERAGED)
-  ENDIF
+  LL_AVG_RAD(JBODY) = (ROBODY(JBODY,MDBVNM) == NVNUMB(50)) .AND. &
+                    & (SATBODY(JBODY,MDB_NOBS_AVERAGED) > 0)
 ENDDO
+
+DO JHDR = 1, KLEN
+  IMIN_BODY = MLNKH2B(JHDR)
+  IMAX_BODY = MLNKH2B(JHDR+1) - 1
+  DO JBODY = IMIN_BODY, IMAX_BODY
+    IF (LL_AVG_RAD(JBODY)) THEN
+      ICH_QC = NINT(ROBODY(JBODY,MDBPPP))
+      IF (SATBODY(JBODY,MDB_STDEV_AVERAGED) > &
+        & ZSTDEV_THRESHOLD(ICH_QC)) THEN
+        DO JBODY2 = IMIN_BODY, IMAX_BODY
+          IF (LL_AVG_RAD(JBODY2)) THEN
+            IF (LLAPPLY_THRESHOLD(NINT(ROBODY(JBODY2,MDBPPP)), ICH_QC)) THEN
+              ROBODY(JBODY2,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(JBODY2,MDBDSTA))
+              ROBODY(JBODY2,MDBDEV1) = ZCHEV1(ROBODY(JBODY2,MDBDEV1), &
+                                            & ND1EVENT%OBS_ERROR2BIG)
+            ENDIF
+          ENDIF
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+
+DEALLOCATE(LL_AVG_RAD)
 
 ! ----------------------------------------------------------------------------
 

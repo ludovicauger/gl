@@ -13,7 +13,7 @@ SAVE
 ! LISP_HYBRID : MSG simulated data in 'real' conditions over the MSG domain, 
 !               ubiquitaire computation elsewhere
 
-INTEGER(KIND=JPIM) :: NSAT,NTYPE,NHLIM
+INTEGER(KIND=JPIM) :: NTYPE
 
 LOGICAL :: LMTS,LMTSCL,LUBIQUITAIRE,LISP_HYBRID
 

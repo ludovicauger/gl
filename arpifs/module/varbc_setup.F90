@@ -25,6 +25,7 @@ MODULE VARBC_setup
 !                           option to coldstart and specification of QC parameters
 !   R. El Khatib 08-Mar-2012 Memory savings (avoid static arrays, please)
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!   LF Meunier  2014/09/01  Add llincr (incremental solution for VarBC params)
 !--------------------------------------------------------------------------------------
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : LHOOK, DR_HOOK
@@ -139,6 +140,7 @@ TYPE type_varbc
   LOGICAL                     :: llmaskrs     ! flag for radiosonde masking
   LOGICAL                     :: llmaskcld    ! flag for cloud-cover masking
   LOGICAL                     :: llmode       ! flag for mode correction
+  LOGICAL                     :: llincr       ! flag for incremental solution
   LOGICAL, POINTER            :: llconst(:)   ! flag for constant parameters
   REAL(KIND=JPRB)             :: obserr       ! rms obs error
   REAL(KIND=JPRB), POINTER    :: bkgerr(:)    ! background error std dev
@@ -180,12 +182,18 @@ INTEGER(KIND=JPIM) :: nbgstdv      ! Bkg error std dev in terms of eqv no of obs
 LOGICAL            :: lconstant    ! Constant VarBC switch 
 LOGICAL            :: lmaskrs      ! Radio-sonde mask switch
 LOGICAL            :: lmode        ! Mode (not mean) correction switch
+LOGICAL            :: lincr        ! Incremental solution for VarBC parameters
+                                   ! (i.e in 2nd and later minimisation we start
+                                   ! from the latest estimates of the bias
+                                   ! parameters). If false, we start from the
+                                   ! background bias parameters.
 LOGICAL            :: lcleantable  ! Remove groups during screening if zero data 
 LOGICAL            :: L_NOCYCLINGRUN ! .T. rejects data instead of monitoring them
 
 NAMELIST /NAMVARBC/ lcoldstart, &
                   & lbgconstr, nbgstdv, &
-                  & lconstant, lmaskrs, lmode, lcleantable, L_NOCYCLINGRUN
+                  & lconstant, lmaskrs, lmode, lincr, &
+                  & lcleantable, L_NOCYCLINGRUN
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -916,6 +924,7 @@ nbgstdv    =  10000  ! Equivalent obs count for bkg constraint
 lconstant  = .false. ! Do not keep varbc parameters constant
 lmaskrs    = .false. ! Do not use radiosonde mask
 lmode      = .false. ! Do not correct the mode
+lincr      = .false. ! Do not use the latest parameters estimate
 
 ! Read namelist parameters for default settings:
 ! ---------------------------------------------
@@ -954,6 +963,7 @@ DO ix = 1, nobgroup
   yvarbc(ix)%llmaskrs  = lmaskrs
   yvarbc(ix)%llmaskcld = .false.
   yvarbc(ix)%llmode    = lmode
+  yvarbc(ix)%llincr    = lincr
   ALLOCATE(yvarbc(ix)%llconst(1:yvarbc(ix)%nparam))
   ALLOCATE(yvarbc(ix)%aparam5(1:yvarbc(ix)%nparam))
   yvarbc(ix)%llconst(:) = lconstant
@@ -965,7 +975,7 @@ DO ix = 1, nobgroup
         
     CALL varbc_rad_min (yvarbc(ix)%groupkey, yvarbc(ix)%nparam, &
                       & yvarbc(ix)%llconst, inbkg(ix), yvarbc(ix)%llmaskrs, &
-                      & yvarbc(ix)%llmode, yvarbc(ix)%dfgdep, &
+                      & yvarbc(ix)%llmode, yvarbc(ix)%llincr, yvarbc(ix)%dfgdep, &
                       & yvarbc(ix)%llmaskcld )
 
   ELSEIF (yvarbc(ix)%obsclass=='allsky') THEN
@@ -1956,13 +1966,14 @@ CASE (6) ! configuration options (min)
   WRITE(nulout,'(/,a)') 'Bias group options (min):'  
   DO jg = 1, nobgroup
     IF (yvarbc(jg)%obsclass/='airep' .or. llverbose) &
-     & WRITE(nulout,'(2(a,i0),a,es6.1e1,a,i0,4(a,l1),a,99(l1,x))') &
+     & WRITE(nulout,'(2(a,i0),a,es6.1e1,a,i0,5(a,l1),a,99(l1,x))') &
                  & 'varbcix=', jg, &
                  & ' ndata=', yvarbc(jg)%ncount, &
                  & ' obserr=', yvarbc(jg)%obserr, &
                  & ' nparam=', yvarbc(jg)%nparam, &
                  & ' lbkgcon=', yvarbc(jg)%llbkgcon, &
                  & ' lmode=',   yvarbc(jg)%llmode, &
+                 & ' lincr=',   yvarbc(jg)%llincr, &
                  & ' lmaskrs=', yvarbc(jg)%llmaskrs, &
                  & ' lmaskcld=', yvarbc(jg)%llmaskcld, &
                  & ' lconst=', yvarbc(jg)%llconst(:)

@@ -92,6 +92,7 @@ const atms = 19;
 const saphir = 34;
 const meteosat = 20;
 const goesimg  = 22;
+const mtsatimg = 24;
 const cris = 27;
 const envisat  = 60;
 const msg = 21;
@@ -550,30 +551,42 @@ if (OBSTYP = satem) then
         if (PRESS in (9,10)) and (MODORO > 1000) then fail(CONSTANT); endif;
         if (PRESS in (11))   and (MODORO > 1500) then fail(CONSTANT); endif;
 
-        ! Avoid snow covered lands for near surface sounding channels
-        if ((abs(LAT) > 55. or MODTS < 278.)) and (PRESS in (3,4,9))
+        ! Avoid snow covered lands for near surface H2O sounding channels
+        if ((abs(LAT) > 55. or MODTS < 278.)) and (PRESS in (9))
            then fail(CONSTANT); endif;
 
-      else ! Sea
+        ! Remove coasts
+        if (PRESS in (3,4,9)) and (RLSMASK < 0.5) then fail(CONSTANT); endif;
 
-        ! Avoid sea-ice for SSMI like surface channels
+        ! On F-18, Ch8 is broken so we don't have a proper QC for humidity channels
+        if (STATID = "     286") and (PRESS in (9,10,11))
+            then fail(CONSTANT); endif;
+
+      else ! Sea and Sea Ice
+
+        ! Avoid sea-ice and very cold sea for SSMI like surface channels
         if (MODTS < 278.) and (PRESS in (12,13,14,15,16,17,18))
            then fail(CONSTANT); endif;
 
-        ! Avoid sea-ice for near surface sounding channels
-        ! if (MODTS < 278.) and (PRESS in (3,4,9))
-           ! then fail(CONSTANT); endif;
+        ! Avoid cold seas for near surface H2O sounding channels
+        if (MODTS > 271.45 and MODTS < 278.) and (PRESS in (9))
+           then fail(CONSTANT); endif;
+
+        ! On F-18, Ch8 is broken so we can't retrieve emissivity over sea-ice
+        if (MODTS < 271.45) and (STATID = "     286") and (PRESS in (9,10,11))
+            then fail(CONSTANT); endif;
 
       endif;
 
       ! Channel 6 & 7 only monitored
       if (PRESS in (6,7)) then fail(EXPERIMENTAL); endif;
 
-      ! cautious: because of the trick on the window channel
-      if ((STATID = "     286") and (PRESS in (9,10,11))) then fail(EXPERIMENTAL); endif;
+      ! We are not very confident in F-16 sounding channels
+      if ((STATID = "     249") and (PRESS in (3,4,5,6,7,9,10,11)))
+          then fail(EXPERIMENTAL); endif;
        
       ! For now, just monitor SSMIS...
-      if PRESS in (1,2,3,4,5,6,7,8,9,10,11) then fail(EXPERIMENTAL); endif;
+      ! if PRESS in (1,2,3,4,5,6,7,8,9,10,11) then fail(EXPERIMENTAL); endif;
 
     endif;   ! sensor = SSMIS
 
@@ -731,9 +744,6 @@ if (OBSTYP = satem) then
  
     if (SENSOR = atms) then
 
-        ! Remove the FOVs located near the edge of the swath
-        IF (FOV <= 8) or (FOV >=89) then fail(CONSTANT); endif;
-
         ! Remove unused window channels
         if PRESS in (1,2,3,4,16) then fail(CONSTANT); endif;
 
@@ -748,6 +758,16 @@ if (OBSTYP = satem) then
           if (PRESS in (10,11,12,13,14,15)) then fail(CONSTANT); endif;
         endif;
 
+        ! For given channels, remove some data near the edges of the swath
+        ! Remove 1 on the right side
+        if (PRESS in (8)) and (FOV >= 93) then fail(CONSTANT); endif;
+        ! Remove 1 on each side
+        if (PRESS in (9,14,15)) and ((FOV <= 4) or (FOV >= 93)) then fail(CONSTANT); endif;
+        ! Remove 2 on the right side, 1 on the left side
+        if (PRESS in (10)) and ((FOV <= 4) or (FOV >= 89)) then fail(CONSTANT); endif;
+        ! Remove 2 on each side
+        if (PRESS in (5,11,12,13,17)) and ((FOV <= 8) or (FOV >= 89)) then fail(CONSTANT); endif;
+
         ! Blacklisting over lands
         if (RLSMASK >= 0.1) then
             ! Elevation check
@@ -758,9 +778,13 @@ if (OBSTYP = satem) then
             if (abs(LAT) > 55.) and (PRESS in (18)) then fail(CONSTANT); endif;
 
         ! Blacklisting over sea
-        ! else
-            ! Reject H2O channels over sea-ice
-            ! if (PRESS >= 18) and (MODTS < 271.45) then fail(CONSTANT); endif;
+        else
+
+            ! Over sea-ice, for low-peaking channels, remove the FOVs located 
+            ! near the edge of the swath (problem with the surface assumtion ?)
+            if (MODTS < 271.45) and (PRESS in (6,7,18,19,20)) and ((FOV <= 8) or (FOV >=89)) then
+                fail(CONSTANT);
+            endif;
         
         endif;
      
@@ -782,12 +806,22 @@ if (OBSTYP = satem) then
 
     endif;     ! SENSOR saphir
 
+!      MTSAT selection -------------------------------------------------------
+
+    if (SENSOR = mtsatimg) then
+
+       if (PRESS in (1,2,4)) then fail(CONSTANT); endif;
+
+    endif;   ! SENSOR = METEOSAT
+
 !      METEOSAT selection -------------------------------------------------------
 
     if (SENSOR = meteosat) then
+      if (STATID) notin ("     054") then
 
        if (abs(WINCHAN_DEP) > 2.5) then fail(CONSTANT); endif;
 
+      endif;
     endif;   ! SENSOR = METEOSAT
 
 !      SEVIRI selection -------------------------------------------------------
@@ -975,7 +1009,7 @@ endif;  ! GPSRO
                 if (MODTS < 271.45) then ! seaice
                    fail(CONSTANT);
                 else ! open sea
-                   if PRESS notin (327,345,350,356,375,398,401,404,407,410,428,434,439,445,457,515,1191,1194,1271,2951,2958,3049,3058,3105,5368,5383,5397,5401,5403,5405,5483) then ! not assimilated
+                   if PRESS notin (327,345,350,356,375,383,386,398,401,404,407,410,414,426,428,432,434,439,445,457,515,1191,1194,1271,2951,2958,3049,3058,3105,5368,5383,5397,5401,5403,5405,5483) then ! not assimilated
                     fail(CONSTANT);
                    endif;
                 endif;

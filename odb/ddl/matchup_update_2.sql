@@ -19,5 +19,5 @@ CREATE VIEW matchup_update_2 AS
      AND (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
      AND report_status.active@hdr
      AND datum_status.active@body
-     AND paral($pe, target - $hdr_min + 1)
+     AND paral($pe, procid - $hdr_min + 1)
 ;

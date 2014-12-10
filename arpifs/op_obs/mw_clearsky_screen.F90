@@ -25,6 +25,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN(KOBS,KSENSOR,PZENANG,PLAT,PLS5,PCI5,PTS5)
 !     LF. Meunier    5-Sep-2012 Change in ATMS thresholds
 !     LF. Meunier   26-Aug-2013 QC decisions moved to other routines
 !     LF. Meunier   21-Nov-2013 Use of mwave_lwp & new scattering module
+!     LF. Meunier   23-Jul-2014 Allow to flag data without rejecting it
 !
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -183,9 +184,17 @@ ENDIF
 DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1
   IF(ROBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
   ICHAN=NINT(ROBODY(JBODY,MDBPPP))
-  IF(JREJECT(ICHAN) > 0)THEN
-    ROBODY(JBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(JBODY,MDBDSTA))
-    ROBODY(JBODY,MDBDEV1) = ZCHEV1( ROBODY(JBODY,MDBDEV1),JREJECT(ICHAN))
+  IF(JREJECT(ICHAN) /= 0)THEN
+    ! If JREJECT < 0, flag the data but do not reject it.
+    IF (JREJECT(ICHAN) > 0) THEN 
+      ROBODY(JBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(JBODY,MDBDSTA))
+    ENDIF
+    ROBODY(JBODY,MDBDEV1) = ZCHEV1(ROBODY(JBODY,MDBDEV1), ABS(JREJECT(ICHAN)))
+    ! At MF, we want rain => cloud
+    IF ((.NOT. LECMWF) .AND. ABS(JREJECT(ICHAN)) == ND1EVENT%CONTAM_RAIN_FLAG) THEN
+      ROBODY(JBODY,MDBDEV1) = ZCHEV1(ROBODY(JBODY,MDBDEV1), &
+                                   & ND1EVENT%CONTAM_CLD_FLAG)
+    ENDIF
   ENDIF
 ENDDO
 

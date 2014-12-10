@@ -69,6 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cnt2.intfb.h"
 #include "dealxmo.intfb.h"
+#include "atlas_deallo.intfb.h"
 #include "pertobs.intfb.h"
 #include "sacmac1.intfb.h"
 #include "screen.intfb.h"
@@ -112,6 +113,10 @@ ENDIF
 CALL CNT2
 CALL DEALXMO()
 
+! Free as much memory as possible
+IF (LSCREEN) THEN
+  CALL ATLAS_DEALLO()
+ENDIF
 
 !      -----------------------------------------------------------------
 !*       3.5   perturb observations (LOBSC1)
