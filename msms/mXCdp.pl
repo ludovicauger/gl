@@ -619,6 +619,14 @@ sub WrecoverData {
    }
 }
 
+sub WshFlags {
+# tell server about script tracing selection
+   my $flags = $_[0];
+   $ENV{SH_FLAGS} = $flags;   #not used by mXCdp, but ...
+   my $content = "\$ENV{'SH_FLAGS'}='$flags'";
+   &WsendRequest('_ctrl/eval',\&WevalPL,$content);
+}
+
 sub alert {
 # pop up a message window (as in JavaScript)
    my $text = $_[0];
@@ -658,7 +666,7 @@ sub AllSameStatus {
 # check whether all children of a node have the same status, recursively
    my($path,$nstat) = @_;
    if ($VAR_V{$path} != $nstat) {
-      return 0;
+       return 0;
    } elsif (exists $Manually_submitted{$path}) {
       return 0;
    } elsif ($VAR_state{$path} == 1) {
@@ -1081,6 +1089,18 @@ sub Xinit {
    $xmctrlSD =
    $xmctrl->command(-label=>'Shut down',
                     -command=>[ \&XStC, "/", "shutdown" ], -underline=>5);
+
+   $xmctrlTR = $xmctrl->Menu(-title => "Script tracing");
+   $xmctrlTR -> add('command',-label => "none (off)",
+		    -command => [ \&WshFlags, '' ], -underline => 0 );
+   $xmctrlTR -> add('command',-label => "executed lines (set -x)",
+		    -command => [ \&WshFlags, 'x' ], -underline => 0 );
+   $xmctrlTR -> add('command',-label => "verbose (set -vx)",
+		    -command => [ \&WshFlags, 'vx' ], -underline => 0 );
+   $xmctrlTR -> add('command',-label => "verbose + dump environment (set -vx; env)",
+		    -command => [ \&WshFlags, 'vx;env' ], -underline => 0 );
+   $xmctrl -> cascade(-label=>"Script tracing", -menu => $xmctrlTR, -underline => 0);
+
    $xmctrlLC =
    $xmctrl->command( -label => 'Set update frequency',
 		     -command=> [ \&XEntry, "an integer >= $minSleep", \$main::Sleep,
@@ -1941,11 +1961,17 @@ sub XEnv {
 # if called with a valid name, request the value for that environment variable
 # else, request the name and call again, but now with a name
   my $name = shift;
+  my $value;
   if ( defined ($name) && $name =~ /^[a-z_A-Z]+\w*$/ ) {
-      $ENV{$name} = $ENV{$name} || "";
-      XEntry('text', \$ENV{$name},
+      $value = $ENV{$name} || "";
+      XEntry('text', \$value,
              "value of environment variable $name\n",
-             "modify \$$name"
+             "modify \$$name",
+	     [ sub { my $ref = \$value;
+		     $ENV{$name} = $$ref;
+		     my $content = "\$ENV{'$name'}='$ENV{$name}'";
+		     &WsendRequest('_ctrl/eval',\&WevalPL,$content);
+	       } ]
             );
    } else {
       XEntry('an identifier',
@@ -2022,7 +2048,10 @@ sub XVar {
   if ( defined ($name) && $name =~ /^[a-z_A-Z]+\w*$/ ) {
       XEntry('text', \$$name,
              "value of variable $name\n",
-             "modify \$$name"
+             "modify \$$name",
+	     [ sub { my $content = "\$$name='$$name'";
+		     &WsendRequest('_ctrl/eval',\&WevalPL,$content);
+	       } ]
             );
    } else {
       XEntry('an identifier',
