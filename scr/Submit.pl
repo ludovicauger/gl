@@ -31,14 +31,25 @@ $SIG{__DIE__} = sub {
 # analyse the arguments
 $usage="usage: $0 -o outputfile jobfile\n";
 while ( $#ARGV >=0 )  {
-   $_ = $ARGV[0];
-   if ( s/^-// ) {
-      if    ( /^o/	) { ( $jobout = $ARGV[1], shift ) if defined $ARGV[1] }
-   } else {
-      die $usage if $jobfile;
-      $jobfile = $_;
-   }
-   shift;
+  $_ = shift;
+  if ( /^-o/ ) {
+    $jobout = shift;
+    die "$0: Bad jobout file: '$jobout'\n" unless ($jobout);
+    my($pre,$tryno) = ($jobout =~ /^(.+)\.(\d+)$/);
+    if ($tryno) {
+      for $oldout (<$pre.*>) {
+	my($n) = ($oldout =~ /\.(\d+)$/);
+	# Try numbers greater or equal this one must be old, remove those log files
+	if ($n >= $tryno) {
+	  print "Removing old output file '$oldout'\n";
+	  unlink $oldout;
+	}
+      }
+    }
+  } else {
+    die $usage if $jobfile;
+    $jobfile = $_;
+  }
 }
 die $usage unless ( $jobfile && -s $jobfile );
 
