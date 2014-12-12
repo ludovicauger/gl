@@ -43,7 +43,6 @@ SUBROUTINE STEPO_FPOS(CDV,CDH,CDL,CDW)
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !      R. El Khatib & D. Salmond 03-Jun-2014 Fix deallocate issues
-!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 ! End Modifications
 !------------------------------------------------------------------------------
 

@@ -31,6 +31,7 @@ INTEGER(KIND=JPIM) :: NRFPOS
 INTEGER(KIND=JPIM) :: MFPGMO
 INTEGER(KIND=JPIM) :: MFPGNXO
 INTEGER(KIND=JPIM) :: MFPGNYO
+INTEGER(KIND=JPIM) :: MFPMASK
 
 !     ------------------------------------------------------------------
 END MODULE YOMRFPDS

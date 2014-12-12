@@ -196,7 +196,9 @@ SAVE
 !     NFPSFXINT  : 0 = 4 point interpolation for PREP fields, 1 = boxed average
 !     NFPSFXWRT  : 0 = Write PREP fields; 1 = write interpolated fields
 !     LFPPACKING : Enable/disable packing/unpacking of model fields before doing inline post-processing
-
+!     LWIDER_DOM : key in order to allow post-processing over wider arrival domains
+!                  than the departure domain. 
+!     RWIDOM
 
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
@@ -312,6 +314,8 @@ LOGICAL :: LFPCLSTOGMV
 INTEGER(KIND=JPIM) :: NFPBOYD
 LOGICAL :: LRAW_BIPER
 LOGICAL :: LCRITSNOWTEMP
+LOGICAL            :: LWIDER_DOM
+REAL(KIND=JPRB)    :: RWIDOM
 REAL(KIND=JPRB) :: RFPCR_STD(2)
 REAL(KIND=JPRB) :: RFPCR_LAN(2)
 REAL(KIND=JPRB) :: RFPCR_SEA(2)

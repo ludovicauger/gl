@@ -82,6 +82,8 @@ TYPE(FULLPOS_TYPE) :: TFP_SHTUR ! Shear source term for turbulence
 TYPE(FULLPOS_TYPE) :: TFP_FQTUR ! Flux form source term for turbulence -moisture 
 TYPE(FULLPOS_TYPE) :: TFP_FSTUR ! Flux form source term for turbulence -enthalpy 
 TYPE(FULLPOS_TYPE) :: TFP_FDI(JPOSDI)  ! 3D Phys diagnostics (for both research and OPERATIONAL purpuses)
+TYPE(FULLPOS_TYPE) :: TFP_SCC2  ! Deficit to saturation^2 for Tompkins scheme
+TYPE(FULLPOS_TYPE) :: TFP_GCCA  ! Skewness for Tompkins scheme
 !----------------------
 
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields
@@ -139,8 +141,10 @@ TYPE(FULLPOS_TYPE) :: TFP_PJET  ! ICAO jet pressure
 TYPE(FULLPOS_TYPE) :: TFP_TCAO  ! ICAO tropopause temperature
 TYPE(FULLPOS_TYPE) :: TFP_PCAO  ! ICAO tropopause pressure
 TYPE(FULLPOS_TYPE) :: TFP_HTPW  ! altitude of iso-T'w=0 Kelvin, from bottom
+TYPE(FULLPOS_TYPE) :: TFP_HTPW1 ! altitude of iso-T'w=1 Celsius
 TYPE(FULLPOS_TYPE) :: TFP_HUX   ! Recomputed maximum relative moisture at 2 meters
 TYPE(FULLPOS_TYPE) :: TFP_HUN   ! Recomputed minimum relative moisture at 2 meters
+TYPE(FULLPOS_TYPE) :: TFP_SREX   ! Recomputed maximum simulated reflectivities
 TYPE(FULLPOS_TYPE) :: TFP_IET   ! Isobaric equivalent temperature (for ALARO)
 TYPE(FULLPOS_TYPE) :: TFP_SMC   ! Surface moisture convergence
 TYPE(FULLPOS_TYPE) :: TFP_ASMC  ! Analysed surface moisture convergence
@@ -170,6 +174,8 @@ TYPE(FULLPOS_TYPE) :: TFP_EL   ! Equilibrium level
 TYPE(FULLPOS_TYPE) :: TFP_NOGW(JPOSNOGW) ! noro gwd scheme fields
 TYPE(FULLPOS_TYPE) :: TFP_AEROUT(JPOSAEROUT)! aerosol output fields
 TYPE(FULLPOS_TYPE) :: TFP_UVP(JPOSUVP)   ! UV-processor output fields
+
+TYPE(FULLPOS_TYPE) :: TFP_MSK
 
 ! ERA40 diagnostic fields
 
