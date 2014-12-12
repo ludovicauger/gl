@@ -879,7 +879,7 @@ IF(LBIASCV)   THEN
         IF(ZBIASCTB(JBODR) /= RMDI)     THEN
           ROBODY(IBODP,MDBVAR) = ZBIASCTB(JBODR)
           IF(LSTOBIAS) THEN
-            IF(CLera40 == 'UNDEF') call getenv('OBPATH',CLera40)
+            IF(CLera40 == 'UNDEF') call get_environment_variable('OBPATH',CLera40)
             if (CLera40 == 'era40') then
               ROBODY(IBODP,MDBRER ) = ZBIASCTB(JBODR) - ZBIASCTO(JBODR)
             ENDIF

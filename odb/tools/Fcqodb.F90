@@ -39,7 +39,7 @@ character(len=8) :: nomexp
 IF (LHOOK) CALL DR_HOOK('FCQODB',0,ZHOOK_HANDLE)
 call fcqodb_init_0
 call fcqodb_init_1
-call getenv('ODB_CMA',nombase)
+call get_environment_variable('ODB_CMA',nombase)
 
 if (nombase == '    ') then
   call MAN_FCQ_BDM_FUS

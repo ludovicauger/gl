@@ -91,24 +91,24 @@ CALL Bator_Initloc
 
 ! 02 parametres d'execution
 !--------------------------
-CALL getenv('ODB_CMA',cl_env)
+CALL get_environment_variable('ODB_CMA',cl_env)
 IF (cl_env /= ' ') dbname = TRIM(cl_env)
-CALL getenv('TO_ODB_DEBUG',cl_env)
+CALL get_environment_variable('TO_ODB_DEBUG',cl_env)
 L_debug = (TRIM(cl_env) == '1')
-CALL getenv('BATOR_NBSLOT',cl_env)
+CALL get_environment_variable('BATOR_NBSLOT',cl_env)
 INBSLOT = 0
 IF (cl_env /= ' ') READ(cl_env,*) INBSLOT
-CALL getenv('BATOR_NBPOOL',cl_env)
+CALL get_environment_variable('BATOR_NBPOOL',cl_env)
 nbpooltot = 1
 IF (cl_env /= ' ') READ(cl_env(1:4),'(i4)') nbpooltot
-call getenv('BATOR_BASE',cl_env)
+call get_environment_variable('BATOR_BASE',cl_env)
 ipool0 = 0
 type_open = 'NEW'
 IF (cl_env /= ' ' .AND. (TRIM(cl_env) == 'OLD')) THEN
   ipool0 = -1 
   type_open = 'OLD'
 ENDIF  
-CALL getenv('BATOR_LAMFLAG',cl_env)
+CALL get_environment_variable('BATOR_LAMFLAG',cl_env)
 LAMFLAG = (TRIM(cl_env) == '1')
 
 ! 03 lecture du contenu de refdata, controles de coherences et init complementaires

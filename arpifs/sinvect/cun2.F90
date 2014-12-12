@@ -57,6 +57,7 @@ SUBROUTINE CUN2
 !      M. Janiskova  01-Jan-2006 Set cloud related perturbations to zero
 !      M.Hamrud      01-May-2006 Generalized IO scheme
 !      M. Leutbecher 01-Nov-2007 SMS or ECFLOW event i when initial SVs available
+!   R. El Khatib 12-Dec-2014 replace odb routine util_cgetenv by f2003 intrinsic get_environment_variable
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -107,7 +108,7 @@ CHARACTER (LEN = 7) ::  CL_CPENV
 CHARACTER (LEN = 8) ::  CL_CPENV_ECF
 PARAMETER ( CL_CPENV = "SMSNAME" )
 PARAMETER ( CL_CPENV_ECF = "ECF_NAME" )
-INTEGER(KIND=JPIM) :: ICPLEN, ICPLEN_ECF
+INTEGER(KIND=JPIM) :: ICPLEN, ICPLEN_ECF, ISTAT
 
 #include "cain.intfb.h"
 #include "cainad.intfb.h"
@@ -301,8 +302,16 @@ IF(LANCZOS) THEN
     CLSETEV=TRIM(CEVENT)//' i'
     CLSMSNAME="                                             "
     CLECFNAME="                                             "
-    CALL UTIL_CGETENV(CL_CPENV, 'NOSMS', CLSMSNAME, ICPLEN)
-    CALL UTIL_CGETENV(CL_CPENV_ECF, 'NOECF', CLECFNAME, ICPLEN_ECF)
+    CALL GET_ENVIRONMENT_VARIABLE(NAME=CL_CPENV, VALUE=CLSMSNAME, LENGTH=ICPLEN, STATUS=ISTAT)
+    IF (ISTAT /= 0) THEN
+      CLSMSNAME='NOSMS'
+      ICPLEN=5
+    ENDIF
+    CALL GET_ENVIRONMENT_VARIABLE(NAME=CL_CPENV_ECF, VALUE=CLECFNAME, LENGTH=ICPLEN_ECF, STATUS=ISTAT)
+    IF (ISTAT /= 0) THEN
+      CLECFNAME='NOECF'
+      ICPLEN=5
+    ENDIF
     IF ((ICPLEN > 0.AND.CLSMSNAME(1:5) /= 'NOSMS') .OR.  &
        &(ICPLEN_ECF > 0.AND.CLECFNAME(1:5) /= 'NOECF')    ) THEN
       CALL SYSTEM(CLSETEV)

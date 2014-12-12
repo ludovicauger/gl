@@ -80,7 +80,7 @@
    CALL MPI_COMM_RANK(MPI_COMM_WORLD,ip,ier)
  ELSE
 #ifdef RS6K
-  CALL GETENV("MP_CHILD",VALUE=C)
+  CALL GET_ENVIRONMENT_VARIABLE("MP_CHILD",VALUE=C)
 #endif
   READ(C,*) ip
  ENDIF
@@ -97,7 +97,7 @@
  nt=omp_get_max_threads()
  allocate(ita(nt))
 
- CALL GETENV("JFH_BIND",CB)
+ CALL GET_ENVIRONMENT_VARIABLE("JFH_BIND",CB)
  IF(IFIRST.EQ.0) THEN
    IFIRST=1
    IF(CB.EQ."yes".OR.CB.EQ."YES".OR.CB.EQ."map".OR.CB.EQ."MAP") THEN
@@ -121,17 +121,17 @@
      map(1)=-1
      NMAP=mp
      IF(CB.EQ."map".OR.CB.EQ."MAP") THEN
-        CALL GETENV("JFH_BMAP",CBM)
+        CALL GET_ENVIRONMENT_VARIABLE("JFH_BMAP",CBM)
       READ(CBM,*) NMAP,(MAP(I),I=1,MIN(mp,NMAP))
 !       write(6,*) "NMAP,Map=",NMAP,(MAP(I),I=1,NMAP)
      ENDIF
 
      ira=0
-     CALL GETENV("JFH_RA_DET",CC)
+     CALL GET_ENVIRONMENT_VARIABLE("JFH_RA_DET",CC)
      IF(CC.EQ."yes".OR.CC.EQ."YES") ira=1
 !    write(0,*) "CC,ira=",CC,ira
      iprt=0
-     CALL GETENV("JFH_RA_PRT",CC)
+     CALL GET_ENVIRONMENT_VARIABLE("JFH_RA_PRT",CC)
      IF(CC.EQ."yes".OR.CC.EQ."YES") iprt=1
 
 !$OMP PARALLEL 

@@ -4,13 +4,20 @@
  *    ------- 
  *     Philippe Marguinaud *METEO-FRANCE*
  *     Original : 12-08-2013
+ *     Modified : 08-12-2014 Portability on Mac OSX
  *
  */
 #include <stdio.h>
 #include <ctype.h>
 #include <string.h>
 #include <stdlib.h>
+#if defined(DARWIN)
+#include <limits.h>
+#define MAXINT INT_MAX
+#define MAXLONG LONG_MAX
+#else
 #include <values.h>
+#endif
 #include <errno.h>
 
 #include "lfi_grok.h"

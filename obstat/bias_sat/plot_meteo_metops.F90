@@ -83,7 +83,7 @@
 !------------------------------------------------------------------------------
 ! read history file
 !------------------------------------------------------------------------------
-  call getenv ('EXPVER',yid)
+  call get_environment_variable ('EXPVER',yid)
 
   DO i=1, max_data
     indx(i) = i

@@ -28,7 +28,7 @@ PROGRAM create_enkf
   mdi = abs(ODB_getval(h, '$mdi'))
   nmxenkf = ODB_getval(h, '$nmxenkf')
 
-  CALL getenv('ENKFNENS', clenv)
+  CALL get_environment_variable('ENKFNENS', clenv)
   if (clenv /= ' ') then
      read(clenv,*) ienkfnens
   end if

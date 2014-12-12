@@ -93,6 +93,7 @@ SUBROUTINE CNT4
 !   R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !   R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
 !   P.Marguinaud : 10-Oct-2014 Read coupling files with the IO server
+!   R. El Khatib 12-Dec-2014 replace odb routine util_cgetenv by f2003 intrinsic get_environment_variable
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -182,7 +183,7 @@ CHARACTER (LEN = 8) ::  CL_CPENV_ECF
 PARAMETER ( CL_CPENV = "SMSNAME" )
 PARAMETER ( CL_CPENV_ECF = "ECF_NAME" )
 INTEGER(KIND=JPIM) :: IACTIM, ICPLEN,ICPLEN_ECF, IHOUR, ILAG,&
- & IMIN, IOUTTYPE, IPPTR, ISTEP, &
+ & IMIN, IOUTTYPE, IPPTR, ISTEP, ISTAT, &
  & ISTOP, ITIME, J, JSTEP, JSITER, JJ, JGFL, idiglst, ipersub, isub
 
 LOGICAL :: LLCFU, LLCOLA,&
@@ -1177,8 +1178,16 @@ DO JSTEP=NSTAR2,ISTOP
 
         CLSMSNAME="                                             "
         CLECFNAME="                                             "
-        CALL UTIL_CGETENV(CL_CPENV, 'NOSMS', CLSMSNAME, ICPLEN)
-        CALL UTIL_CGETENV(CL_CPENV_ECF, 'NOECF', CLECFNAME, ICPLEN_ECF)
+        CALL GET_ENVIRONMENT_VARIABLE(NAME=CL_CPENV, VALUE=CLSMSNAME, LENGTH=ICPLEN, STATUS=ISTAT)
+        IF (ISTAT /= 0) THEN
+          CLSMSNAME='NOSMS'
+          ICPLEN=5
+        ENDIF
+        CALL GET_ENVIRONMENT_VARIABLE(NAME=CL_CPENV_ECF, VALUE=CLECFNAME, LENGTH=ICPLEN_ECF, STATUS=ISTAT)
+        IF (ISTAT /= 0) THEN
+          CLECFNAME='NOECF'
+          ICPLEN=5
+        ENDIF
         IF ((ICPLEN > 0.AND.CLSMSNAME(1:5) /= 'NOSMS') .OR.  &
            &(ICPLEN_ECF > 0.AND.CLECFNAME(1:5) /= 'NOECF')    ) THEN
           CALL SYSTEM(CLSETEV)

@@ -280,7 +280,9 @@ ENDIF
 
 WRITE(*,*) "INITIALIZING SURFEX..."
 
+#ifdef LFI
 CDSURFEX_FNAME_SAVE=CFILEIN_LFI
+#endif
 DO IVAR_COUNT=1,NTIMES
 
   ! If we have more than one initialization to do
