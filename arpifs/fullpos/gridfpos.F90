@@ -54,7 +54,6 @@ SUBROUTINE GRIDFPOS(LDCFU,LDXFU,LDLAG)
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
 !      P.Marguinaud 01-Oct-2014 More parameters for PREP fields interpolations
-!      P.Marguinaud 10-Oct-2014 Fix bug when (LFPPACKING=F)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,7 +63,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTOP    ,LARPEGEF ,NPRINTLEV, &
  & LAROME, LSCREEN, NCONF      ,NFPOS
 USE YOMFPC   , ONLY : WSXI     ,WDXI     ,WSXO     ,WDXO     ,NFPDOM   , &
- & NFPSURFEX, LALLOFP,LRAW_BIPER,  NFPBOYD, NFPSFXWRT, LFPPACKING
+ & NFPSURFEX, LALLOFP,LRAW_BIPER,  NFPBOYD, NFPSFXWRT
 USE YOMPFPB  , ONLY : GFPBUF   ,GFPBUF_DEP
 USE YOMDFPB  , ONLY : HFPBUF   ,HFPBUF_DEP
 USE YOMPHY   , ONLY : LMPHYS
@@ -101,7 +100,7 @@ CHARACTER (LEN = 1) ::  CLIOCONF
 INTEGER(KIND=JPIM) :: JF, JD, JU, JV, IUCOD, IVCOD
 
 LOGICAL :: LLALLOC=.TRUE.
-LOGICAL :: LLRAW, LLBOYD, LLFPPACKING
+LOGICAL :: LLRAW, LLBOYD
 REAL(KIND=JPRB), ALLOCATABLE :: ZFPBUF1(:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -131,8 +130,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ASSOCIATE(YSP_RR=>YRSURF%YSP_RR, SP_SB=>YRSURF%SP_SB, SP_RR=>YRSURF%SP_RR, &
  & YSP_SB=>YRSURF%YSP_SB)
 IF (LHOOK) CALL DR_HOOK('GRIDFPOS',0,ZHOOK_HANDLE)
-
-LLFPPACKING = LFPPACKING .AND. NSTOP > 0
 
 !-----------------------------------------------------------------------------
 

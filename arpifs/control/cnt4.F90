@@ -93,6 +93,7 @@ SUBROUTINE CNT4
 !   R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !   R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
 !   P.Marguinaud : 10-Oct-2014 Read coupling files with the IO server
+!   P.Marguinaud 10-Oct-2014 Fix bug when (LFPPACKING=F)
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -313,6 +314,7 @@ TYPE(spectral_field) :: YLSPEC
 #include "erlbc_post_req.intfb.h"
 #include "fpwrncf.intfb.h"
 #include "pregpfpos.intfb.h"
+#include "gridfpos_savefu.intfb.h"
 #include "posnam.intfb.h"
 #include "namoops.nam.h"
 
@@ -638,11 +640,14 @@ DO JSTEP=NSTAR2,ISTOP
   ENDIF
 
   !*     3.7   Control of time events for lateral boundary fields
-
-  LLELSRW = LELAM .AND. (YRELBC0B%LECOBI.AND.(NSTOP /= 0.OR.LDFI)) .AND. &
-         & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
+  IF (LELAM) THEN
+   LLELSRW = (YRELBC0B%LECOBI.AND.(NSTOP /= 0.OR.LDFI)) .AND. &
+          & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
          & NCONF == 302.OR.NCONF == 501.OR.NCONF == 401.OR.     &
-         & ((NCONF/100 == 1).AND.(NSTOP>0)).OR.NCONF == 601) 
+         & ((NCONF/100 == 1).AND.(NSTOP>0)).OR.NCONF == 601)
+  ELSE
+   LLELSRW = .FALSE.
+  ENDIF
 
   IF (LLELSRW) THEN
     LLIFI = .FALSE.
@@ -789,12 +794,6 @@ DO JSTEP=NSTAR2,ISTOP
   LLECH= MOD( NINT(JSTEP*TSTEP) , NFRQCHK )  == 0
   IF (LECHKEVO.AND.LLECH) CALL CHKEVO(JSTEP,TSTEP)
 
-  !*     3.8.5  Not-lagged Full-post-processing on physics and fluxes
-
-  IF ((NFPOS /= 0).AND.LLPLPP) THEN
-    CALL GRIDFPOS (LLRQCFU,LLRQXFU,.FALSE.)
-  ENDIF
-
   LFPOS_EC_PHYS=LLPLPP.AND.(NFPOS /= 0)
   LLCOLA=(LSDDH.OR.LWCOU)
 
@@ -877,6 +876,8 @@ DO JSTEP=NSTAR2,ISTOP
       LLBEFORE=.TRUE.
       IF (LFPPACKING.AND.NSTOP > 0) THEN
         CALL PREGPFPOS(LLBEFORE,LLFPOSPHY,LLFPOSXFU,LLRQCFU)
+      ELSE
+        CALL GRIDFPOS_SAVEFU(LLRQCFU,LLRQXFU,KSAVE=1_JPIM)
       ENDIF
   !   Not-lagged post-processing of physical fields
       CALL GRIDFPOS (LLRQCFU,LLRQXFU,.FALSE.)
@@ -892,6 +893,8 @@ DO JSTEP=NSTAR2,ISTOP
       LLBEFORE=.FALSE.
       IF (LFPPACKING.AND.NSTOP > 0) THEN
         CALL PREGPFPOS(LLBEFORE,LLFPOSPHY,LLFPOSXFU,LLRQCFU)
+      ELSE
+        CALL GRIDFPOS_SAVEFU(LLRQCFU,LLRQXFU,KSAVE=0_JPIM)
       ENDIF
       IF(L_OOPS) THEN
         CALL PREDYNFPOS(LLBEFORE,YLSPEC,.true.)
