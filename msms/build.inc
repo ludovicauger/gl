@@ -12,7 +12,7 @@ if ( $ENV{MAKEUP} eq 'yes' )
          trigger ( Makeup_configure == complete and Utilities/Make_sqlite3 == complete )
       family Utilities
          task Make_sqlite3
-           complete [ $ENV{OBSMONITOR} eq 'no' ]
+           complete [ $ENV{OBSMONITOR} !~ /obstat/ ]
   if ( $ENV{HOST1} )
          task Make_monitor_no_obsmon
          task Make_gl_grib_api_simple
@@ -51,7 +51,7 @@ else
          task Make_conrad
            complete ( ( $ENV{RADAR_OBS} eq '0' ) )
          task Make_sqlite3
-           complete [ $ENV{OBSMONITOR} eq 'no' ]
+           complete [ $ENV{OBSMONITOR} !~ /obstat/ ]
          task Make_monitor
            trigger ( ../Build_master == complete and Make_sqlite3 == complete )
          task Make_oulan

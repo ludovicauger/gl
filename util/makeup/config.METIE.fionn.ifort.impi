@@ -45,13 +45,18 @@ NETCDF_LIB=-L/ichec/home/users/ewhelan/metapp/netcdf/4.1.3/intel-2013-sp1/lib/ -
 HDFINCLUDES := -I/ichec/home/users/ewhelan/metapp/hdf5/1.8.9/intel-2013-sp1/include
 HDFLIBS     := -L/ichec/home/users/ewhelan/metapp/hdf5/1.8.9/intel-2013-sp1/lib -lhdf5_fortran -lhdf5 -lz
 
+# SQLITE3
+SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
+SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
+
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_LANG03) $(LD_LANG04) $(LD_MPI01) \
          $(GRIB_API_LIB) \
          $(NETCDF_LIB) \
-         $(HDFLIBS)
+         $(HDFLIBS) \
+         $(SQLITE_LIB)
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC) $(HDFINCLUDES) -I$(HM_LIB)/util/sqlite3/flibs/
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC) $(HDFINCLUDES) $(SQLITE_INC)
 
 RANLIB=ls -l
 

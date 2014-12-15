@@ -30,6 +30,10 @@ LDFLAGS=-Wl,-M -v -fp-stack-check
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 AUXSOURCES=sources.linux
 
+# SQLITE3
+SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
+SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
+
 # comma-separated list of external module references 
 EXTMODS=grib_api,netcdf,hdf5,sqlite
 
@@ -42,9 +46,9 @@ LD_LANG02 = -L/opt/intel/Compiler/11.1/072/mkl/lib/em64t -lmkl_intel_lp64 -lmkl_
 # MPI:
 LD_MPI01 =
 
-SYSLIBS=$(GRIB_API_LIB) -L/users/library/metlib/netcdf/4.0.1/intel/lib -lnetcdf -L/users/library/metlib/hdf5/1.8.9/intel/lib -lhdf5_fortran -L/users/library/metlib/hdf5/1.8.9/intel/lib -lhdf5 $(LD_SYS01) $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
+SYSLIBS=$(GRIB_API_LIB) -L/users/library/metlib/netcdf/4.0.1/intel/lib -lnetcdf -L/users/library/metlib/hdf5/1.8.9/intel/lib -lhdf5_fortran -L/users/library/metlib/hdf5/1.8.9/intel/lib -lhdf5 $(LD_SYS01) $(LD_LANG01) $(LD_LANG02) $(LD_MPI01) $(SQLITE_LIB)
 
-INCLDIRS=$(GRIB_API_INCLUDE) -I/users/library/metlib/netcdf/4.0.1/intel/include -I/users/library/metlib/hdf5/1.8.9/intel/include -I$(HM_LIB)/util/sqlite3/flibs/
+INCLDIRS=$(GRIB_API_INCLUDE) -I/users/library/metlib/netcdf/4.0.1/intel/include -I/users/library/metlib/hdf5/1.8.9/intel/include $(SQLITE_INC)
 
 RANLIB=ls -l
 

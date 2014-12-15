@@ -29,6 +29,10 @@ AUTODBLSFX=$(AUTODBL)
 LD=ifort -g -traceback -fp-model strict -fpe0 -ftz -openmp -openmp-threadprivate compat
 LDFLAGS=-pc 64 -fp-stack-check -openmp-lib compat
 
+# SQLITE3
+SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
+SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
+
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 LD_SYS01 = -lpthread
 
@@ -43,9 +47,10 @@ LD_MPI01 =  -lmpi
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_LANG03) $(LD_LANG04) $(LD_MPI01) \
          $(GRIB_API_LIB) \
-         $(NETCDF_LIB)
+         $(NETCDF_LIB) \
+         $(SQLITE_LIB)
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC) -I$(HM_LIB)/util/sqlite3/flibs/
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC) $(SQLITE_INC)
 
 RANLIB=ls -l
 

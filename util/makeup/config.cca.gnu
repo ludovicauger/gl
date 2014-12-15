@@ -56,12 +56,16 @@ SYSLIBS += -L$(BINUTILS_ROOT)/bfd -lbfd
 SYSLIBS += -L$(BINUTILS_ROOT)/libiberty -liberty
 SYSLIBS += -lz
 
+#sqlite3
+SYSLIBS+= -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
+SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
+
 RANLIB=ls -l
 
 PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
-INCLDIRS=$(GRIB_API_INCLUDE) -I$(HM_LIB)/util/sqlite3/flibs/
+INCLDIRS=$(GRIB_API_INCLUDE) $(SQLITE_INC)
 
 MPIDIR=$(MPICH_DIR)
 

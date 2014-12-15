@@ -39,12 +39,16 @@ MPIDIR=/usr/lib64/openmpi
 NETCDFINC=/usr/include
 NETCDFLIB=-L/usr/lib64 -lnetcdf 
 
-INCLDIRS=-I/usr/lib64/gfortran/modules/ -I$(HM_LIB)/util/sqlite3/flibs/
+# SQLITE3
+SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
+SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
+
+INCLDIRS=-I/usr/lib64/gfortran/modules/ $(SQLITE_INC)
 
 # External modules ( grib_api,netcdf), here we use the internal grib_api
 EXTMODS=netcdf,hdf5,sqlite
 
-SYSLIBS=-llapack -lblas -lnetcdf -lnetcdff -lhdf5_fortran -lhdf5
+SYSLIBS=-llapack -lblas -lnetcdf -lnetcdff -lhdf5_fortran -lhdf5 $(SQLITE_LIB)
 
 RANLIB=ranlib
 

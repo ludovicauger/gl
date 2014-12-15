@@ -36,13 +36,17 @@ AUTODBLSFX=$(AUTODBL)
 LD=$(FC)
 LDFLAGS=$(FCFLAGS)
 
+# SQLITE3
+SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
+SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
+
 # Assumes OpenMPI
 
 MPIDIR=/usr/lib/openmpi
 
-SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lmpi_f90 -lmpi_f77 -lmpi -lpthread -ldl
+SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lmpi_f90 -lmpi_f77 -lmpi -lpthread -ldl $(SQLITE_LIB)
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE) -I$(HM_LIB)/util/sqlite3/flibs/ 
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC)
 
 RANLIB=ranlib
 
