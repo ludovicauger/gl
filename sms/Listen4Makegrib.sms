@@ -2,11 +2,11 @@
 %include <hosts.h>
 
 %manual
-Listen2file
+Listen4Makegrib
 %end
 
 
-%ENVT% Listen2file Makegrib %ARGS%
+%ENVT% perl -S Listen2file.pl Makegrib %ARGS%
 
 %include <end.h>
 

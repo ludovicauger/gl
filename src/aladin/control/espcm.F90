@@ -146,7 +146,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "espcpl.h"
 #include "espsc2r.h"
-
 #include "abor1.intfb.h"
 #include "espchor.intfb.h"
 #include "espcsi.intfb.h"
@@ -365,7 +364,7 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
         IF (ISPEC > 0) THEN
           IF( LGRADSP ) THEN
             CALL ESPFILT(YDLAP,YDLEP,ISTA,IEND,IOFF,&
-              &ZSPVORG_FLT,ZSPDIVG_FLT,ZSPSPDG,ZSPTG)
+              &ZSPVORG_FLT,ZSPSPDG)
           ENDIF
           CALL ESPCHOR(YDLAP,YDLEP,ISTA,IEND,IOFF,&
            & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPDG,ZSPSVDG,ZSPNHXG,ZSPGFLG,ZSPSPG,&
@@ -388,7 +387,7 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
           IF (ISPEC > 0) THEN
             IF( LGRADSP ) THEN
               CALL ESPFILT(YDLAP,YDLEP,JSTA,IEND,IOFF,&
-                &ZSPVORG_FLT,ZSPDIVG_FLT,ZSPSPDG,ZSPTG)
+                &ZSPVORG_FLT,ZSPSPDG)
             ENDIF
             CALL ESPCHOR(YDLAP,YDLEP,JSTA,IEND,IOFF,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPDG,ZSPSVDG,ZSPNHXG,ZSPGFLG,ZSPSPG,&

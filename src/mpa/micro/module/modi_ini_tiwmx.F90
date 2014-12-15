@@ -1,0 +1,12 @@
+!     ######spl
+        MODULE MODI_INI_TIWMX
+!       #####################
+!
+INTERFACE
+!
+SUBROUTINE INI_TIWMX
+END SUBROUTINE INI_TIWMX
+!
+END INTERFACE
+!
+END MODULE MODI_INI_TIWMX

@@ -127,7 +127,7 @@ Cat_logs OPTIONS.nam
 #
 
 echo 'SURFEX run with perturbation' $EKF_PERT
-$BINDIR/SURFEX || exit
+$MPPEXEC $BINDIR/SURFEX || exit
 CDATE=$(mandtg -date $DTG )
 CHOUR=$(mandtg -hour $DTG )
 cp SURFOUT.${CDATE}_${CHOUR}h00.lfi PREP.lfi

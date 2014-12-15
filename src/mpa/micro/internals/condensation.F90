@@ -71,6 +71,9 @@
 !
 USE MODD_CST
 USE MODD_PARAMETERS
+USE MODD_TIWMX
+USE MODI_ICECLOUD
+USE MODI_TIWMX
 !
 IMPLICIT NONE
 !
@@ -123,10 +126,11 @@ REAL :: ZLL, DZZ, ZZZ                           ! used for length scales
 REAL :: ZAH, ZA, ZB, ZSBAR, ZQ1, ZSIGMA, ZDRW, ZDTL, ZSIG_CONV ! related to computation of Sig_s
 
 ! related to OCND2 noise check :
-REAL :: ZRCOLD,ARO_TIWMX,ZTSP,ZRSP,  ZRSW, ZRFRAC,ZRSDIF ,ZRSB
+REAL :: ZRCOLD,ZTSP,ZRSP,  ZRSW, ZRFRAC,ZRSDIF ,ZRSB
 ! related to OCND2  ice cloud calulation :
-REAL :: ZDUM1,ZDUM2,ZDUM3,ZDUM4,ZDUM5,ZPRIFACT
+REAL :: ZDUM1,ZDUM2,ZDUM3,ZDUM4,ZPRIFACT
 REAL, DIMENSION(KIU,KJU,KKU) :: TCLD
+REAL :: ZDZ(KIB:KIE), ZARDUM(KIE-KIB+1)
 ! end OCND2
 
 !
@@ -231,6 +235,13 @@ DO JK=IKTB,IKTE
   JKP=MAX(MIN(JK+KKL,IKTE),IKTB)
   JKM=MAX(MIN(JK-KKL,IKTE),IKTB) 
   DO JJ=KJB,KJE
+    IF (OCND2) THEN
+       ZDZ(KIB:KIE) = PZZ(KIB:KIE,JJ,JKP) - PZZ(KIB:KIE,JJ,JKP+1)
+       CALL ICECLOUD(KIE-KIB+1,PPABS(KIB,JJ,JK),PZZ(KIB,JJ,JK),ZDZ(KIB), &
+            & PT(KIB,JJ,JK),PRV(KIB,JJ,JK),1.,-1., &
+            & PCLDFR(KIB,JJ,JK),1.,TCLD(KIB,JJ,JK), &
+            & ZARDUM,ZARDUM,ZARDUM,ZARDUM)
+    ENDIF
     DO JI=KIB,KIE
       ! latent heats
       ZTEMP  = PT(JI,JJ,JK)
@@ -242,11 +253,19 @@ DO JK=IKTB,IKTE
            &  + XCI*(1.-ZPRIFACT)*(PRS(JI,JJ,JK) + PRG(JI,JJ,JK) )
 
 ! saturated water vapor mixing ratio over liquid water
-      ZPV    = MIN(EXP( XALPW - XBETAW / ZTEMP - XGAMW * LOG( ZTEMP ) ), .99*PPABS(JI,JJ,JK))
+      IF (OCND2) THEN
+         ZPV    = MIN(ESATW(ZTEMP), .99*PPABS(JI,JJ,JK))
+      ELSE
+         ZPV    = MIN(EXP( XALPW - XBETAW / ZTEMP - XGAMW * LOG( ZTEMP ) ), .99*PPABS(JI,JJ,JK))
+      ENDIF
       ZQSL   = XRD / XRV * ZPV / ( PPABS(JI,JJ,JK) - ZPV )
 
 ! saturated water vapor mixing ratio over ice
-      ZPIV   = MIN(EXP( XALPI - XBETAI / ZTEMP - XGAMI * LOG( ZTEMP ) ), .99*PPABS(JI,JJ,JK))
+      IF (OCND2) THEN
+         ZPIV   = MIN(ESATI(ZTEMP), .99*PPABS(JI,JJ,JK))
+      ELSE
+         ZPIV   = MIN(EXP( XALPI - XBETAI / ZTEMP - XGAMI * LOG( ZTEMP ) ), .99*PPABS(JI,JJ,JK))
+      ENDIF
       ZQSI   = XRD / XRV * ZPIV / ( PPABS(JI,JJ,JK) - ZPIV )
 
 ! interpolate between liquid and solid as function of temperature
@@ -323,10 +342,10 @@ DO JK=IKTB,IKTE
    
 !        This check is mainly for noise reduction :
 !        -------------------------
-         IF(ABS(ZRCOLD-PRC(JI,JJ,JK))>1.0E-15)THEN
+         IF(ABS(ZRCOLD-PRC(JI,JJ,JK))>1.0E-12)THEN
+            ZRCOLD=PRC(JI,JJ,JK)
+            ZTSP= TIWMX_TAB(PPABS(JI,JJ,JK),PT(JI,JJ,JK),PRV(JI,JJ,JK),0.,ZRSP,ZRSW,0.1)
 
-            ZTSP= ARO_TIWMX(PPABS(JI,JJ,JK),PT(JI,JJ,JK),PRV(JI,JJ,JK),&
-                 & 0.,ZRSP,ZRSW,0.1)
             ZRFRAC =    PRV(JI,JJ,JK) - ZCOND + ZRCOLD
             IF( PRV(JI,JJ,JK) < ZRSW )THEN ! sub - saturation over water:
                ! Avoid drying of cloudwater leading to supersaturation with
@@ -346,10 +365,7 @@ DO JK=IKTB,IKTE
  !       end check 
 
  !       compute separate ice cloud:
-
-         ZZZ    =  PZZ(JI,JJ,JKP) - PZZ(JI,JJ,JKP+1)
-         CALL ARO_ICECLD( PPABS(JI,JJ,JK),PZZ(JI,JJ,JK),ZZZ,PT(JI,JJ,JK),PRV(JI,JJ,JK),-1., &
-              & PCLDFR(JI,JJ,JK),1.,TCLD(JI,JJ,JK),ZDUM1,ZDUM2,ZDUM3,ZDUM4)
+         ZZZ = ZDZ(JI)
 
          ZDUM1 = MIN(1.0,20.* PRC(JI,JJ,JK)*SQRT(ZZZ)/ZQSL) ! clould liquid water 
                                                         ! factor 
@@ -363,9 +379,8 @@ DO JK=IKTB,IKTE
 
          ZDUM4 = MAX(0.,MIN(1.,1.5*ZDUM4*SQRT(ZZZ)/ZQSI)) ! clould ice+solid 
                                                             ! precip. water factor 
-         ZDUM5 = MIN(1., ZDUM2 + (0.9*ZDUM3+0.1)*ZDUM4) ! Rad cloud
+         PCLDFR(JI,JJ,JK) = MIN(1., ZDUM2 + (0.9*ZDUM3+0.1)*ZDUM4) ! Rad cloud
               ! Reduce ice cloud part in case of low ice water content
-         PCLDFR(JI,JJ,JK) = ZDUM5
       ENDIF ! End OCND2 
       
 ! s r_c/ sig_s^2

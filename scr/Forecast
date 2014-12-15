@@ -166,6 +166,18 @@ else
   lspbdc=.FALSE.
 fi
 
+# Input data for MSG cloud initialization
+export LMSGINIT=.FALSE.
+if [ "$USE_MSG" = yes ] ; then
+  MSGFILE=$MSG_PATH/MSGcloud$DTG
+  if [ -e $MSGFILE ] ; then
+   LMSGINIT=.TRUE.
+   ln -sf $MSGFILE ICMSHHARMANIN
+  else
+   LMSGINIT=.FALSE.
+  fi
+fi
+
 #  Get namelist name
 NAMELIST=$WRK/$WDIR/namelist_forecast
 Get_namelist forecast "$NAMELIST"

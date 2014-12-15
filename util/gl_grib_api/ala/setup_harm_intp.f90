@@ -503,11 +503,19 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  IF ( luse_any_sfc_time ) THEN
     !
     ! Copy the time stamp for all surface fields
-    ! from the input file 
+    ! from the input file. The indicatorOfUnitOfTimeRange may differ 
+    ! depending on if you start from an anlysis or forecast, thus we need to 
+    ! check this here
     !
-    DO i=1,ii_ps-1
-       CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey)
-       CALL print_grib_api_key('Copy timestap for:',readkey(j))
+    DO i=npar_surf_clim+1,ii_ps-1
+      IF ( readkey(i)%shortname /= '#' ) THEN
+       CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey,.FALSE.)
+       IF ( readkey(i)%pos == -1 ) THEN
+         readkey(i)%tri = 0
+         CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey,.TRUE.)
+       ENDIF
+       CALL print_grib_api_key('Copy timestap for:',readkey(i))
+      ENDIF
     ENDDO
  ENDIF
 

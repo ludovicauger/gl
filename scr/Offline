@@ -38,7 +38,7 @@ ln -sf $CLIMDIR/PGD.lfi .
 # Turn off MPI initialization in Dr.Hook
 export DR_HOOK_NOT_MPI=1
 
-$BINDIR/SURFEX || exit
+$MPPEXEC $BINDIR/SURFEX || exit
 
 Cat_logs LISTING_OUTPUT
 
