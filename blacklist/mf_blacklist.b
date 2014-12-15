@@ -92,6 +92,7 @@ const atms = 19;
 const saphir = 34;
 const meteosat = 20;
 const goesimg  = 22;
+const mtsatimg = 24;
 const cris = 27;
 const envisat  = 60;
 const msg = 21;
@@ -782,12 +783,20 @@ if (OBSTYP = satem) then
 
     endif;     ! SENSOR saphir
 
+!      MTSAT selection -------------------------------------------------------
+
+    if (SENSOR = mtsatimg) then
+
+       if (PRESS in (1,2,4)) then fail(CONSTANT); endif;
+
+    endif;   ! SENSOR = MTSAT
+
 !      METEOSAT selection -------------------------------------------------------
 
     if (SENSOR = meteosat) then
-
-       if (abs(WINCHAN_DEP) > 2.5) then fail(CONSTANT); endif;
-
+      if (STATID) notin ("     054") then
+        if (abs(WINCHAN_DEP) > 2.5) then fail(CONSTANT); endif;
+      endif;
     endif;   ! SENSOR = METEOSAT
 
 !      SEVIRI selection -------------------------------------------------------
