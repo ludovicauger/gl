@@ -1001,7 +1001,7 @@ IF(LL_RAD_OP) THEN
   ALLOCATE(ZPS5(KDLEN))
   IF( LRTTOV_INTERPOL )THEN
     CALL HRADP_ML(1,KDLEN,ILEN,KSET,ZNVANG,ZZEANG,ICOEF,&
-     & ZPRESH5,ZTF5,ZQF5,&
+     & ZPRESF5,ZPRESH5,ZTF5,ZQF5,&
      & ZLS5,ZCI5,ZPS5,ZTS5,ZT2M_TOVS5,ZQ2M_TOVS5,ZCTOP_TOVS5,ZCAMT_TOVS5,ZO3F5,YDGOM)
     ALLOCATE(ZTAU(KDLEN,IMXBDY,YRDIMV%NFLEVG+1))
     ALLOCATE(ZRADCLDLEV(KDLEN,IMXBDY,YRDIMV%NFLEVG+1))
@@ -1573,7 +1573,11 @@ IF(LLRAD1C) THEN
                     ELSEIF (IEMIS_CHAN == 16)THEN          
                       ! correction for ch17-22, if correction is sensible
                       IF(ICHAN>16) THEN
-                        ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.01_JPRB
+                        IF (ZDIFF_AMB > 0) THEN
+                          ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.01_JPRB
+                        ELSE
+                          ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.02_JPRB
+                        ENDIF
                         IF (ZEMIS_NEW2 > 0.01_JPRB .AND. ZEMIS_NEW2 <= 1.0_JPRB) THEN
                           SATBODY(IBODY,MDB_EMIS_RTIN) = ZEMIS_NEW2
                         ENDIF
@@ -1587,7 +1591,11 @@ IF(LLRAD1C) THEN
                   IF (IC2I(JOBS,8) >= 1 .AND. IC2I(JOBS,18) >= 1) THEN
                     ZDIFF_AMB = (ZOBS(JOBS,IC2I(JOBS,8))-ZOBS(JOBS,IC2I(JOBS,18))) &
                     &           / ZTS5(JOBS)
-                    ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.01_JPRB
+                    IF (ZDIFF_AMB > 0) THEN
+                      ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.02_JPRB
+                    ELSE
+                      ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.04_JPRB
+                    ENDIF
                     IF (ZEMIS_NEW2 > 0.01_JPRB .AND. ZEMIS_NEW2 <= 1.0_JPRB) THEN
                       ! take dynamic emissivities 
                       SATBODY(IBODY,MDB_EMIS_RTIN) = ZEMIS_NEW2

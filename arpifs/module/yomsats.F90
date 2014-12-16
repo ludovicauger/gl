@@ -37,6 +37,7 @@ SAVE
 ! R Eresmaa (Feb 2013) Add AVHRR and capability to a collocated instrument
 ! S Massart (Nov 2012) Add SCIAMACHY data
 ! LF Meunier, P Chambon (Nov 2013) Add SAPHIR
+! LF Meunier (May 2014) O3 climatological profil defined as a parameter
 ! C Payan (Sep 2014) *GEOSATN variables renamed *AMV_VC, base 40_op2.03
 !   definitions revision cleaner and more logical?
 
@@ -49,7 +50,9 @@ SAVE
 !     OERRPWCREL: SATEM PWC OBSERVATION ERROR, relative to SPWC
 !     ORERPWC : SATEM PWC ROUND-OFF OBSERVATION ERROR
 !     NJPPF   : Number of profiles that RTTOV is processing in one go
-!     O3CLRT  : OZONE climatology.
+!     O3CLRT_N: OZONE climatology profile (numer of levels).
+!     O3CLRT_P: OZONE climatology profile (pressure).
+!     O3CLRT  : OZONE climatology profile.
 !     TOVSCVBG: TOVS control variable, background
 !     TOVSCVER: TOVS control variable, standard deviation of error in bg
 !     TOVSCVX : TOVS control variable, value
@@ -73,7 +76,6 @@ SAVE
 !  RESPECTIVELY DEFINED IN COMDECKS "YOMDIMO" AND "PARDIMO".
 
 REAL(KIND=JPRB),ALLOCATABLE:: RADPRE(:)
-REAL(KIND=JPRB),ALLOCATABLE:: O3CLRT(:)
 
 REAL(KIND=JPRB),ALLOCATABLE:: TOVSCVBG(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: TOVSCVER(:,:)
@@ -310,6 +312,42 @@ INTEGER(KIND=JPIM) :: NSATREO3GRP                          ! Size of SATREO3GRP_
 REAL(KIND=JPRB), DIMENSION(12) :: ZFTOP_SCI_SRON, ZFBOT_SCI_SRON
 DATA ZFTOP_SCI_SRON /0.0,0.02,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.98/
 DATA ZFBOT_SCI_SRON /0.02,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.98,1.0/
+
+! Define a O3 climatological profil that will be used if no Ozone field is
+! availlable (MF only)
+
+INTEGER(KIND=JPIM), PARAMETER:: O3CLRT_N = 44
+
+! Note: Well below the ground level, a fake pressure level is added in 
+!       order simplify the interpolation algo.
+REAL(KIND=JPRB), PARAMETER:: O3CLRT_P(1:O3CLRT_N+1)=(/&
+ & 0.0050_JPRB  , &
+ & 0.1000_JPRB   ,0.2900_JPRB   ,0.6900_JPRB   ,1.4200_JPRB, &
+ & 2.6110_JPRB   ,4.4070_JPRB   ,6.9500_JPRB   ,10.3700_JPRB, &
+ & 14.8100_JPRB  ,20.4000_JPRB  ,27.2600_JPRB  ,35.5100_JPRB, &
+ & 45.2900_JPRB  ,56.7300_JPRB  ,69.9700_JPRB  ,85.1800_JPRB, &
+ & 102.0500_JPRB ,122.0400_JPRB ,143.8400_JPRB ,167.9500_JPRB, &
+ & 194.3600_JPRB ,222.9400_JPRB ,253.7100_JPRB ,286.6000_JPRB, &
+ & 321.5000_JPRB ,358.2800_JPRB ,396.8100_JPRB ,436.9500_JPRB, &
+ & 478.5400_JPRB ,521.4600_JPRB ,565.5400_JPRB ,610.6000_JPRB, &
+ & 656.4300_JPRB ,702.7300_JPRB ,749.1200_JPRB ,795.0900_JPRB, &
+ & 839.9500_JPRB ,882.8000_JPRB ,922.4600_JPRB ,957.4400_JPRB, &
+ & 985.8800_JPRB ,1005.4300_JPRB,1013.2500_JPRB, &
+ & 99999.0000_JPRB /) * 100._JPRB ! (Pa)
+
+REAL(KIND=JPRB), PARAMETER:: O3CLRT(1:O3CLRT_N)=(/&
+ & 0.969339E-05_JPRB,                                                         &
+ & 0.969339E-05_JPRB, 0.100043E-04_JPRB, 0.101194E-04_JPRB, 0.101751E-04_JPRB,&
+ & 0.102181E-04_JPRB, 0.102463E-04_JPRB, 0.102127E-04_JPRB, 0.102454E-04_JPRB,&
+ & 0.101497E-04_JPRB, 0.935746E-05_JPRB, 0.809846E-05_JPRB, 0.672055E-05_JPRB,&
+ & 0.519183E-05_JPRB, 0.372400E-05_JPRB, 0.258175E-05_JPRB, 0.172204E-05_JPRB,&
+ & 0.119041E-05_JPRB, 0.845131E-06_JPRB, 0.649756E-06_JPRB, 0.526723E-06_JPRB,&
+ & 0.412770E-06_JPRB, 0.303262E-06_JPRB, 0.210869E-06_JPRB, 0.156281E-06_JPRB,&
+ & 0.123483E-06_JPRB, 0.107569E-06_JPRB, 0.100696E-06_JPRB, 0.959905E-07_JPRB,&
+ & 0.916880E-07_JPRB, 0.891324E-07_JPRB, 0.846609E-07_JPRB, 0.811542E-07_JPRB,&
+ & 0.778113E-07_JPRB, 0.757306E-07_JPRB, 0.711752E-07_JPRB, 0.663465E-07_JPRB,&
+ & 0.616040E-07_JPRB, 0.567638E-07_JPRB, 0.521222E-07_JPRB, 0.479273E-07_JPRB,&
+ & 0.443969E-07_JPRB, 0.419678E-07_JPRB, 0.409984E-07_JPRB /)  
 
 !     ------------------------------------------------------------------
 

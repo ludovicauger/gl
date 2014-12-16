@@ -44,21 +44,24 @@ SUBROUTINE SUVAZX (struct)
 !      Y.Tremolet    18-Mar-2004 Model error
 !      G. Radnoti    08-Dec-2006 Model error, 4d-state-vector==> struct%YVAZX%MODERR=0
 !      M. Fisher     15-Feb-2-013 put global arrays in a structure
+!      LF. Meunier   01-Sep-2014 Switch for an incremental VarBC solution (lincr)
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMF  , ONLY : YRDIMF
-USE YOMSP    , ONLY : SPA3
-USE YOMCT0   , ONLY : NCONF, LSIMOB, LELAM, LECMWF
-USE YOMVAR   , ONLY : NUPTRA, LTOVSCV, LMODERR, LTSCV
-USE YOMCVA   , ONLY : CVA_DATA, CVA_STRUCT_TYPE
-USE YOMJG    , ONLY : JB_STRUCT
-USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : YRMP
-USE YOMIOMI  , ONLY : LREADSP
-USE YOMSATS  , ONLY : TOVSCVX
-USE YOMTS    , ONLY : TSCVX
+USE PARKIND1    , ONLY : JPIM, JPRB
+USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
+USE YOMDIMF     , ONLY : YRDIMF
+USE YOMSP       , ONLY : SPA3
+USE YOMCT0      , ONLY : NCONF, LSIMOB, LELAM, LECMWF
+USE YOMVAR      , ONLY : NUPTRA, LTOVSCV, LMODERR, LTSCV
+USE YOMCVA      , ONLY : CVA_DATA, CVA_STRUCT_TYPE
+USE YOMJG       , ONLY : JB_STRUCT
+USE YOMLUN      , ONLY : NULOUT
+USE YOMMP       , ONLY : YRMP
+USE YOMIOMI     , ONLY : LREADSP
+USE YOMSATS     , ONLY : TOVSCVX
+USE YOMTS       , ONLY : TSCVX
+USE VARBC_SETUP , ONLY : YVARBC, NOBGROUP
+
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
@@ -67,6 +70,7 @@ IMPLICIT NONE
 TYPE(CVA_STRUCT_TYPE), POINTER, INTENT(INOUT) :: struct
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: JG, JP, INP, JPARAM(NOBGROUP)
 
 #include "abor1.intfb.h"
 #include "chavar.intfb.h"
@@ -140,12 +144,32 @@ ELSE
     ENDIF
   ENDIF
 
-! Parameter increments initially set to zero unless constant VARBC is used
-
   IF (CVA_DATA%NVAPARAM>0) THEN
     CALL GSTATS(1936,0)
     struct%YVAZX%PARAMS(:) = 0.0_JPRB
-    WRITE(NULOUT,*) 'SUVAZX: Parameter section of cv set to zero'
+    ! If lincr=.T., parameter increments are initialized using the output of the 
+    ! previous trajectory:
+    ! (In theory, it should be enough to use the value provided by getmini but
+    !  there are differences compared to (aparam5 - aparam0) because
+    !  parameters in the VarBC file are stored with 4 sig. digits)
+    IF (NUPTRA>0) THEN
+      JPARAM(1) = 0
+      ! Mapping between control vector and VarBC structures
+      DO JG = 1, NOBGROUP - 1
+        JPARAM(JG+1) = JPARAM(JG) + YVARBC(JG)%NPARAM
+      ENDDO
+      ! Initialisation (and change of variables for the parameters)
+      !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JG,INP,JP)
+      DO JG = 1, NOBGROUP
+        IF (YVARBC(JG)%LLINCR) THEN
+          INP = YVARBC(JG)%NPARAM
+          DO JP = 1, INP
+            struct%YVAZX%PARAMS(JPARAM(JG)+JP) = SUM(YVARBC(JG)%ACHGVAR(JP,1:INP) * &
+              & (YVARBC(JG)%APARAM5(1:INP) - YVARBC(JG)%APARAM0(1:INP)))
+          ENDDO
+        ENDIF
+      ENDDO
+    ENDIF
     CALL GSTATS(1936,1)
   ENDIF
 

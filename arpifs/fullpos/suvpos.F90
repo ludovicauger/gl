@@ -69,6 +69,7 @@ SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
 !      R. El Khatib: 19-Jul-2012 LFIT* => NFIT* + NFITS, NFITH, NSPFIL*
 !      R. El Khatib: 22-Aug-2012 Replace tests on cfpfmt
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      P. Marquet   23-May-2014 Allow filtering of (u,v) on PV level
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib : 07-Jul-2014 remove exception on filtering U,V,Psi,Khi for PV surfaces
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928

@@ -72,8 +72,8 @@ USE YOMCMA   , ONLY : NRESUPD
 USE GOM_MOD  , ONLY : TYPE_GOM, GOM_IS_INTERPOLATED, GID
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
-USE YOMSATS  , ONLY : O3CLRT, RADPRE, SATGRP_TABLE, TOVSCVX5, &
- & TVTSBGE_LAND, TVTSBGE_SEA, TVTSBGE_ICE, SATOBGRP_TABLE
+USE YOMSATS  , ONLY : O3CLRT, O3CLRT_N, RADPRE, SATGRP_TABLE, &
+ & TOVSCVX5, TVTSBGE_LAND, TVTSBGE_SEA, TVTSBGE_ICE, SATOBGRP_TABLE
 USE SATS_MIX , ONLY : NLSAT
 USE YOMCST   , ONLY : RPI
 USE YOMANCS  , ONLY : RMDI
@@ -128,6 +128,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "surf_inq.h"
 
+#include "abor1.intfb.h"
 #include "extrap.intfb.h"
 #include "hsatang.intfb.h"
 #include "ngersta.intfb.h"
@@ -261,13 +262,16 @@ ENDIF
 
 
 !*          1.3   Replace ozone with climate, if not avalable as model field.
-DO JOBS = 1,KLEN
-  IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE)) THEN
+IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE)) THEN
+  IF (O3CLRT_N /= NLSAT) THEN
+    CALL ABOR1('HRADP: O3CLRT_N /= NLSAT something is wrong')
+  ENDIF
+  DO JOBS = 1,KLEN
     DO JLEV = 1,NLSAT
       PTQOPP5(1:KLEN,JLEV,JP_O3)=O3CLRT(JLEV)
     ENDDO
-  ENDIF
-ENDDO
+  ENDDO
+ENDIF
 
 !*          1.4   Find fix pressure level corresponding to model's top
 !                 (Assumes top model level is a pressure surface)

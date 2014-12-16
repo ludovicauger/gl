@@ -18,6 +18,7 @@ MODULE varbc_pred
 !   26-Feb-2010  T. Wilhelmsson  More VarBC reproducibility rework
 !   P. Poli     2011/03/03   Surface observation predictors
 !   R. El Khatib 08-Mar-2012 Memory savings (avoid static arrays, please)
+!   LF. Meunier  09-Jan-2014 Add predictor's #30 (for SSMIS sounding channels)
 !------------------------------------------------------------------------
 
 USE parkind1  , ONLY : JPIM, JPRB
@@ -86,18 +87,18 @@ INTEGER(KIND=JPIM), PARAMETER :: NQCPARMS = JPMXNQCPARMS
 !   cpreddesc     predictor descriptions (for printing)
 !   pprednorm     predictor normalization: global mean, stdv
 
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnpred = 29
+INTEGER(KIND=JPIM), PARAMETER :: jpmxnpred = 30
 CHARACTER(LEN=21) :: cpreddesc(0:jpmxnpred)
 REAL(KIND=JPRB) :: pprednorm(2,0:jpmxnpred)
 
 ! Lists of available predictors by data type
 ! ------------------------------------------
-INTEGER(KIND=JPIM), PARAMETER :: npredcs_rad  (18) = (/0,1,2,3,4,5,6,7,8,9,10,11,12,   14,15,16,17,18         /)
-INTEGER(KIND=JPIM), PARAMETER :: npredcs_to3  ( 7) = (/0,1,                         13,   15,         27,28,29/)
-INTEGER(KIND=JPIM), PARAMETER :: npredcs_airep( 3) = (/0,25,26                                                /)
-INTEGER(KIND=JPIM), PARAMETER :: npredcs_gbrad( 6) = (/19,20,21,22,23,24                                      /)
+INTEGER(KIND=JPIM), PARAMETER :: npredcs_rad  (19) = (/0,1,2,3,4,5,6,7,8,9,10,11,12,   14,15,16,17,18         ,30/)
+INTEGER(KIND=JPIM), PARAMETER :: npredcs_to3  ( 7) = (/0,1,                         13,   15,         27,28,29   /)
+INTEGER(KIND=JPIM), PARAMETER :: npredcs_airep( 3) = (/0,25,26                                                   /)
+INTEGER(KIND=JPIM), PARAMETER :: npredcs_gbrad( 6) = (/19,20,21,22,23,24                                         /)
 
-INTEGER(KIND=JPIM), PARAMETER :: npredcs_sfcobs( 1)= (/0                                                      /)
+INTEGER(KIND=JPIM), PARAMETER :: npredcs_sfcobs( 1)= (/0                                                         /)
 
 ! Arrays for computing predictor statistics
 ! -----------------------------------------
@@ -158,7 +159,8 @@ IF(LECMWF)THEN
                                &    'descent rate  (hPa/s)', &
                                &    'land mask times winds', &
                                &    'day night            ', &
-                               &    'thermal contrast     ' /)
+                               &    'thermal contrast     ', &
+                               &    'cos solar zen (full) '/)
   pprednorm(1:2,0:jpmxnpred) = &
                                & RESHAPE(                           &
                                & (/     1.0_JPRB,       0.0_JPRB,   &
@@ -190,7 +192,8 @@ IF(LECMWF)THEN
                                &        0.0_JPRB,   100.000_JPRB,   &
                                &        6.0_JPRB,       3.6_JPRB,   &
                                &        0.0_JPRB,       1.0_JPRB,   &
-                               &        3.0_JPRB,       6.0_JPRB /),&
+                               &        3.0_JPRB,       6.0_JPRB,   &
+                               &        0.0_JPRB,       0.5_JPRB/), &
                                & (/ 2, jpmxnpred+1 /) )
 ELSE ! METEO-FRANCE
 
@@ -224,7 +227,8 @@ ELSE ! METEO-FRANCE
                                &    'descent rate (hPa/s) ', &
                                &    'land mask times winds', &
                                &    'day/night            ', &
-                               &    'thermal contrast     ' /)
+                               &    'thermal contrast     ', &
+                               &    'cos solar zen (full) '/)
   pprednorm(1:2,0:jpmxnpred) = &
                                & RESHAPE(                           &
                                & (/     1.0_JPRB,       0.0_JPRB,   &
@@ -256,7 +260,8 @@ ELSE ! METEO-FRANCE
                                &        0.0_JPRB,   100.000_JPRB,   &
                                &        6.0_JPRB,       3.6_JPRB,   &
                                &        0.0_JPRB,       1.0_JPRB,   &
-                               &        3.0_JPRB,       6.0_JPRB /),&
+                               &        3.0_JPRB,       6.0_JPRB,   &
+                               &        0.0_JPRB,       0.5_JPRB/), &
                                & (/ 2, jpmxnpred+1 /) )
 ENDIF
 
@@ -382,6 +387,7 @@ IF (knpred>jpmxnpred) CALL ABOR1(myname//': Requesting unsupported predictors')
 ! predictor(22,:) - ln(rain rate+1)    (2)
 ! predictor(23,:) - ln(rain rate+1)**2 (2)
 ! predictor(24,:) - ln(rain rate+1)**3 (2)
+! predictor(30,:) - cosine solar zenith angle (between 1 and -1)
 
 ALLOCATE (zq(klev), zp(klev), zlp(klev), zdp(klev-1))
 
@@ -469,6 +475,7 @@ DO ipf = 1, klen
     ELSE
       pred(12,ipf) = 0.0_JPRB
     ENDIF
+    pred(30,ipf) = COS(psolzeang(ipf) / RDEGREES)
   ENDIF
 
   ! Approximate functional form of the TMI bias dependence on solar hour
