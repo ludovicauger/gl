@@ -50,6 +50,7 @@ SAVE
 !             : = 2 : advanced transposition for compatibility with spectral transforms
 ! NFPTRANS    : Number of spectral transforms in output resolutions
 ! NFPGRID     : Number of grids without spectral transforms in output resolutions
+! RFPMASK     : Mask for output domain (DM-ARR)
 ! NUMPROCFP    : gives process which is responsible for horizontal interpolation point. (DM-ARR).
 ! NUMPROCFP_DEP: gives process which is responsible for horizontal interpolation point. (DM-DEP)
 
@@ -92,6 +93,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: RFPGMS_DEP(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPGM(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPNORX(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPNORY(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RFPMASK(:)
 INTEGER(KIND=JPIM) :: NFPLEV
 INTEGER(KIND=JPIM), TARGET :: NFPRGPG
 INTEGER(KIND=JPIM), TARGET :: NFPRGPG_DEP

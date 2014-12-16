@@ -314,6 +314,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('ICAO Tropopause pressure.','TFP_PCAO',TFP_PCAO)
   CALL PRINT_TFP('ICAO Tropo. temperature..','TFP_TCAO',TFP_TCAO)
   CALL PRINT_TFP('altitude of iso-tprimw=0 ','TFP_HTPW',TFP_HTPW)
+  CALL PRINT_TFP('altitude of iso-tprimw=1 ','TFP_HTPW1',TFP_HTPW1)
   CALL PRINT_TFP('Surface Vertical Velocity','TFP_WWS ',TFP_WWS )
   CALL PRINT_TFP('Log. of Surface pressure.','TFP_LNSP',TFP_LNSP)
   CALL PRINT_TFP('U cls....................','TFP_UCLS',TFP_UCLS)
@@ -326,6 +327,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Mini. temperature in cls.','TFP_TN  ',TFP_TN  )
   CALL PRINT_TFP('Maxi. rel. moist. in cls.','TFP_HUX ',TFP_HUX )
   CALL PRINT_TFP('Mini. rel. moist. in cls.','TFP_HUN ',TFP_HUN )
+  CALL PRINT_TFP('Maxi. simu. reflectivity.','TFP_SREX',TFP_SREX)
   CALL PRINT_TFP('CAPE.....................','TFP_CAPE',TFP_CAPE)
   CALL PRINT_TFP('CIEN.....................','TFP_CIEN',TFP_CIEN)
   CALL PRINT_TFP('MOCON....................','TFP_MOCO',TFP_MOCO)
@@ -367,6 +369,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('MTSAT 1 IMAGER CH 2......','TFP_MTSAT1C2',TFP_MTSAT1C2)
   CALL PRINT_TFP('MTSAT 1 IMAGER CH 3......','TFP_MTSAT1C3',TFP_MTSAT1C3)
   CALL PRINT_TFP('MTSAT 1 IMAGER CH 4......','TFP_MTSAT1C4',TFP_MTSAT1C4)
+  CALL PRINT_TFP('Mask extra domain........','TFP_MSK' ,TFP_MSK ) 
   DO JVAR=1,JPOSFSU
     WRITE(CLTEXT,FMT='(A22,I2.2,A1)') 'Free surface field nr ',JVAR,'.'
     WRITE(CLVARN,FMT='(A9,I2.2,A1)') ' TFP_FSU(',JVAR,')'
@@ -924,4 +927,3 @@ END ASSOCIATE
 END SUBROUTINE PRINT_TFP
 
 END SUBROUTINE SUAFN3
-

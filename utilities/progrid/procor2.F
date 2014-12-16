@@ -291,10 +291,28 @@
                 KSEC1(7)=20
                 KSEC1(8)=27315
                 KFCC=16
+          ELSEIF(CDSUFF.EQ.'ISOTPW1.MALT') THEN
+!                   Altitude en m T'W a one celcius
+                KSEC1(1)=128
+                KSEC1(6)=8
+                KSEC1(7)=20
+                KSEC1(8)=27315
+                KFCC=16
           ELSEIF(CDSUFF.EQ.'TOT.WAT.VAPO') THEN
 !    contenu integre en vapeur d'eau  instantane  kg/m**2 Vapeur
               KSEC1(6)=167
               KFCC=12
+          ELSEIF(CDSUFF.EQ.'TOT.WAT.PREC') THEN
+!             contenu integre en eau precipitable instantane  kg/m**2
+!             Vapeur  
+              KSEC1(6)=136
+              KSEC1(1)=128
+              KFCC=12
+          ELSEIF(CDSUFF.EQ.'REFLECT.MAX') THEN
+!              bBz reflectivite max 
+               KSEC1(6)=217
+               KSEC1(1)=159
+               KFCC=16
           ELSEIF(CDSUFF.EQ.'PREC.EAU.CON')THEN
 !                               Precipitation eau convective
                KSEC1(6)=63
@@ -396,6 +414,15 @@
           ELSEIF(CDSUFF.EQ.'RAYT THER CL') THEN
 !                         Rayonnement thermique net au sol ciel clair
                  KSEC1(6)=169
+                 KSEC1(1)=128
+                 KFCC=16
+!              champs cumule depuis le depart ....
+                 KSEC1(18)=4
+                 KSEC1(17)=KSEC1(16)
+                 KSEC1(16)=KHCTPI
+          ELSEIF(CDSUFF.EQ.'RAYT DIR SUR') THEN
+!                         Rayonnement solaire direct descendant
+                 KSEC1(6)=137
                  KSEC1(1)=128
                  KFCC=16
 !              champs cumule depuis le depart ....
@@ -1200,9 +1227,9 @@
 !           Vitesse verticale en m s-1
                KSEC1(6)=40
                KFCC=16
-          ELSEIF(CDSUFF.EQ.'SIM_REFLEC')THEN
+          ELSEIF(CDSUFF.EQ.'SIM_REFLEC.MAX')THEN
 !           bBz reflectivite
-               KSEC1(6)=31
+               KSEC1(6)=217
                KSEC1(1)=159
                KFCC=16
           ELSEIF(CDSUFF.EQ.'CLOUD_WATE'.OR.CDSUFF.EQ.'RAD_LIQUID')THEN
@@ -1279,6 +1306,11 @@
 !      concentration massique de PM10 . unite : 10-6 kg.m-3
           KSEC1(1)=159
           KSEC1(6)= 209
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'EDR') THEN
+!      Eddy Dissipation Rate . unite : m^2.s-3  
+          KSEC1(1)=128
+          KSEC1(6)= 135
           KFCC=12
           ELSE
 !                       Autres

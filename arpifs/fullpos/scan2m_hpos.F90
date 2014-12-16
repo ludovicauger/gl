@@ -79,6 +79,7 @@ LOGICAL :: LLCHECK_CLIM
 #include "hpos.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
+#include "eslextpol.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -162,7 +163,11 @@ IF (YRFP%NSLWIDE > 0) THEN
       CALL SLCOMM(YRFP,IDUMARR,NFPBFIN,LLINC,0,PFPBUF1)  
     ENDIF
 
-    CALL SLEXTPOL(YRFP,NFPBFIN,IDUMARR,1,ZPARFP1,PFPBUF1)
+    IF (LELAM) THEN
+      CALL ESLEXTPOL(YRFP,NFPBFIN,IDUMARR,1,PFPBUF1)
+    ELSE
+      CALL SLEXTPOL(YRFP,NFPBFIN,IDUMARR,1,ZPARFP1,PFPBUF1)
+    ENDIF        
   ENDIF
 
 ENDIF
