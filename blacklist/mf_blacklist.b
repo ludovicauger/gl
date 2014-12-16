@@ -744,6 +744,9 @@ if (OBSTYP = satem) then
  
     if (SENSOR = atms) then
 
+        ! Remove the FOVs located near the edge of the swath
+        IF (FOV <= 8) or (FOV >=89) then fail(CONSTANT); endif;
+
         ! Remove unused window channels
         if PRESS in (1,2,3,4,16) then fail(CONSTANT); endif;
 
