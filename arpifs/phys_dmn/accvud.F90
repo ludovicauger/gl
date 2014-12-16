@@ -169,6 +169,7 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !       R. Brozkova (Jan 2013): correction of activity and bouyancy indices.
 !       R. Brozkova (Nov 2013): closure modulation dependency on resolution.
 !                               detrainment computation correction.
+!       L. Bengtsson (Aug 2014): Updates to CA scheme
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -186,7 +187,7 @@ USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX    ,&
             &GCVALFA  ,GCVNU    ,RCIN    ,ETACUT   ,RDTFAC    ,&
             &TUDBU    ,TUDFR    ,GCVACHI ,GCVALMX  ,RMULACVG  ,&
             &GCVBEE   ,GCVTAUDE ,GENVSRH ,ECMNPI   ,TEQH      ,&
-            &REFLRHC
+            &REFLRHC  , NWEIGHT ,NCATAU   ,NCAPEMAX ,NCVGMAX
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMCT3   , ONLY : NSTEP
 USE YOE_CUCONVCA, ONLY : LCUCONV_CA, NLIVES
@@ -354,10 +355,10 @@ ELSE
   ENDDO
 ENDIF
 !**CA scheme parameters:
-ZWEIGHT=1_JPRB
-ZCATAU=1000._JPRB
-ZCAPEMAX=400._JPRB
-ZCVGMAX=1.E-6_JPRB
+ZWEIGHT=NWEIGHT 
+ZCATAU=NCATAU
+ZCAPEMAX=NCAPEMAX
+ZCVGMAX=NCVGMAX
 ZLIVES=REAL(NLIVES,JPRB)
 
 !--------------------------------------------------
@@ -1255,9 +1256,9 @@ IF (ITOP < KLEV+1) THEN
         ZCAPECONV(JLON)=(ZWEIGHT *ZNORMCAPE(JLON) &
           &           +(1.0_JPRB-ZWEIGHT)*ZNORMCONV(JLON))
 
-        IF(ZCAPECONV(JLON)>0)ZCAPECONV(JLON)=ZLIVES
+	IF(ZCAPECONV(JLON)>0)ZCAPECONV(JLON)=MIN((PCAPE(JLON)/10.),ZLIVES)
 
-      ENDDO
+      ENDDO 
 
       PNLCONVCA(KIDIA:KFDIA)=ZCAPECONV(KIDIA:KFDIA)
       WHERE (PNLCONVCA(KIDIA:KFDIA) > 1._JPRB)

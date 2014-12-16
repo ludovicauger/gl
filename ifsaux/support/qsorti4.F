@@ -4,8 +4,8 @@
 !      IMPLICIT INTEGER (A-Z)
       IMPLICIT NONE
 
-      INTEGER(KIND=4) :: A(N)
       INTEGER(KIND=4) :: N
+      INTEGER(KIND=4) :: A(N)
       INTEGER(KIND=4) :: ORD(N)
       INTEGER(KIND=4) :: X,XX,Z,ZZ,Y
 

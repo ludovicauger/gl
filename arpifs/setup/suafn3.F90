@@ -704,6 +704,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Contrib. of Turbulence to Cp.T....','GFP_CTUS ',GFP_CTUS )
   CALL PRINT_GFP('Clear sky shortwave radiation.....','GFP_CSOC ',GFP_CSOC )
   CALL PRINT_GFP('Clear sky longwave radiation......','GFP_CTHC ',GFP_CTHC )
+  CALL PRINT_GFP('Surface direct normal iradiance...','GFP_CDNI ',GFP_CDNI )
   CALL PRINT_GFP('Surface parallel solar flux.......','GFP_CSOP ',GFP_CSOP )
   CALL PRINT_GFP('Top parallel solar flux...........','GFP_CTOP ',GFP_CTOP )
   CALL PRINT_GFP('Surface down solar flux...........','GFP_CSOD ',GFP_CSOD )

@@ -117,8 +117,8 @@ IF (IRESP.NE.0) THEN
        EXIT
     ENDIF
   ENDDO
-  WRITE (ILUPRI,*) ' exit from FMLOOK with IRESP:',IRESP
-  WRITE (ILUPRI,*) '   | HFILEM = ',HFILEM
+  !WRITE (ILUPRI,*) ' exit from FMLOOK with IRESP:',IRESP
+  !WRITE (ILUPRI,*) '   | HFILEM = ',HFILEM
 ENDIF
 KRESP=IRESP
 

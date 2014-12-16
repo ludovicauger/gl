@@ -36,7 +36,7 @@ USE MODD_PREP_ISBA,  ONLY : CFILE_ISBA, CTYPE, CFILEPGD_ISBA, CTYPEPGD,       &
                               CFILE_TG, CTYPE_TG,                             &
                               CFILE_TG_SURF, CFILE_TG_ROOT, CFILE_TG_DEEP,    &
                               XTG_SURF, XTG_ROOT, XTG_DEEP,LEXTRAP_TG,LEXTRAP_WG,&
-                              LEXTRAP_WGI,LEXTRAP_SN 
+                              LEXTRAP_WGI,LEXTRAP_SN,NDIM_EXTRAP
 
 !
 IMPLICIT NONE
@@ -55,6 +55,6 @@ NAMELIST/NAM_PREP_ISBA/CFILE_ISBA, CTYPE, CFILEPGD_ISBA, CTYPEPGD,       &
                          CFILE_TG_SURF, CFILE_TG_ROOT, CFILE_TG_DEEP,    &
                          XTG_SURF, XTG_ROOT, XTG_DEEP,                   &
                          NYEAR, NMONTH, NDAY, XTIME, LISBA_CANOPY,LEXTRAP_TG,&
-                         LEXTRAP_WG,LEXTRAP_WGI,LEXTRAP_SN  
+                         LEXTRAP_WG,LEXTRAP_WGI,LEXTRAP_SN,NDIM_EXTRAP  
 !
 END MODULE MODN_PREP_ISBA

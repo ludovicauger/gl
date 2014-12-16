@@ -114,11 +114,11 @@ PRIVATE int ngaps = 0; /* Future extension to handle gaps i.e. fragmentation in 
 
 #define READ_MACRO(n, fd, c, len)  \
   { n = read(fd, c, len); \
-    if (n<0) myexit(1,"qtar[%s]: n=%lld=read(fd=%d,c=0x%x,len=%lld)",option,n,fd,c,len); }
+    if (n<0) myexit(1,"qtar[%s]: n=%lld=read(fd=%d,c=%p,len=%lld)",option,n,fd,c,len); }
 
 #define WRITE_MACRO(n, fd, c, len)  \
   { n = write(fd, c, len); \
-    if (n<0) myexit(1,"qtar[%s]: n=%lld=write(fd=%d,c=0x%x,len=%lld)",option,n,fd,c,len); }
+    if (n<0) myexit(1,"qtar[%s]: n=%lld=write(fd=%d,c=%p,len=%lld)",option,n,fd,c,len); }
 
 #define CLOSE_MACRO(fd) \
   { int n = close(fd); \

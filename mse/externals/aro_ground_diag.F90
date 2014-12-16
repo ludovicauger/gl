@@ -2,7 +2,8 @@
            & KLEV, KORDER, KDGUNG, KDGUXG,KDLUNG, KDLUXG,OSURFEX_KFROM,&
            & PZS, PFEV, PUN, PVN, PHEIGHT, PLWNET, PSWNET,PINDX, PINDY, &
            & PQS, PGZ0, PGZ0H, PT2M, PQ2M, PRH2M, PU10M, PV10M, PFCLL, PFCLN, &
-           & PFEVL, PFEVN, PSSO_STDEV, PTWSNOW , PBUDLW, PBUDSW, PLE, PTOWN)
+           & PFEVL, PFEVN, PSSO_STDEV, PTWSNOW , PBUDLW, PBUDSW, PLE, PTOWN, &
+           & PCD                                                             )
 
       USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -102,6 +103,7 @@ REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PBUDLW    ! Longwave budget b
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PBUDSW    ! Shortwave budget betwwen ARP and SURFEX
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PLE       ! Surface latent heat flux
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PTOWN     ! Fraction that is town
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PCD       ! exchange coeficient at the surface
 
 !-------------------------------------------------------------------------------
 
@@ -143,7 +145,6 @@ REAL, DIMENSION(KLON)    :: ZVMODN
 REAL, DIMENSION(KLON)    :: ZVMOD10
 REAL, DIMENSION(KLON)    :: ZSURFLWNET
 REAL, DIMENSION(KLON)    :: ZSURFSWNET
-REAL, DIMENSION(KLON)    :: ZCD
 
 
 !* Other real variables
@@ -183,7 +184,7 @@ CALL GET_SURF_VAR_n(CPROGRAM_MSE,KLON,1, PZS=ZZS,   &
 
 CALL GET_FLUX_n(CPROGRAM_MSE, KLON, ZRN, ZH,   &
    ZLE, ZLEI, ZGFLUX, PT2M, PQ2M, PRH2M, ZU10M,  &
-   ZV10M,ZSURFLWNET,ZSURFSWNET,ZCD)
+   ZV10M,PSURFLWNET=ZSURFLWNET,PSURFSWNET=ZSURFSWNET,PCD=PCD)
 
 PLE= -1.0 * ZLE
 
@@ -315,6 +316,7 @@ IF (.NOT. LGAUSS) THEN
     PBUDLW(:) = 0.0
     PBUDSW(:) = 0.0
     PLE(:) = 0.0
+    PCD(:) = 0.0
   END WHERE
   WHERE (PTWSNOW(:) == XUNDEF)
     PTWSNOW(:) = 0.0

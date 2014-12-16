@@ -823,7 +823,7 @@ INTEGER, DIMENSION(KL1,KL2), INTENT(IN)  :: KYEAR    ! year
 INTEGER, DIMENSION(KL1,KL2), INTENT(IN)  :: KMONTH   ! month
 INTEGER, DIMENSION(KL1,KL2), INTENT(IN)  :: KDAY     ! day
 REAL,    DIMENSION(KL1,KL2), INTENT(IN)  :: PTIME    ! time
-INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+INTEGER,            INTENT(INOUT) :: KRESP    ! KRESP  : return-code if a problem appears
  CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! comment string
 
 !*      0.2   Declarations of local variables

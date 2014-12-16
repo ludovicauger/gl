@@ -1,4 +1,4 @@
-! Library:phys $Id: suhlconst.F90 10314 2012-02-16 12:45:57Z uandrae $
+! Library:phys $Id: suhlconst.F90 10309 2012-02-16 09:41:18Z uandrae $
 
 !options xopt(noeval)
 subroutine suhlconst(kulout,kmype)

@@ -143,9 +143,9 @@ IF (.NOT.LPHYLIN) THEN
 
   IF (KCALL == 1 ) THEN
 
+    JJJ=0
 !DIR$    IVDEP
 !OCL NOVREC
-    JJJ=0
     DO JL=KIDIA,KFDIA
       IF(LDFLAG(JL)) THEN
         JJJ = JJJ + 1
@@ -348,9 +348,9 @@ IF (.NOT.LPHYLIN) THEN
 
   IF(KCALL == 5) THEN  ! Same as 4 but with LDFLAG all true
 
+    IF(N_VMASS <= 0)  THEN ! Not using Vector MASS
 !DIR$    IVDEP
 !OCL NOVREC
-    IF(N_VMASS <= 0)  THEN ! Not using Vector MASS
       DO JL=KIDIA,KFDIA
         ZQP    =1.0_JPRB/PSP(JL)
         ZQSAT=FOEEWM(PT(JL,KK))*ZQP    
@@ -448,8 +448,8 @@ IF (.NOT.LPHYLIN) THEN
   ENDIF 
 
   IF(KCALL == 3) THEN 
-!DIR$    IVDEP !OCL NOVREC 
     IF(N_VMASS <=  0)  THEN ! Not using Vector MASS
+!DIR$    IVDEP !OCL NOVREC 
       DO JL=KIDIA,KFDIA
         ZQP    =1.0_JPRB/PSP(JL)
         ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP

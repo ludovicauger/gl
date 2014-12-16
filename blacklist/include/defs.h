@@ -25,7 +25,7 @@
 #endif
 
 #ifndef MAXLINE
-#define MAXLINE    4096
+#define MAXLINE    8192
 #endif
 
 #define BL_SCALE 10000

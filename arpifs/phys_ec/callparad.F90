@@ -714,6 +714,10 @@ REAL(KIND=JPRB) :: ZHLICE5(KLON)
 REAL(KIND=JPRB) :: ZTLICE5 (KLON)
 REAL(KIND=JPRB) :: ZTLWML5 (KLON)
 
+! Dummies for radiation output
+REAL(KIND=JPRB) :: ZSWTOA(KLON)
+REAL(KIND=JPRB) :: ZFRSOPS(KLON)
+REAL(KIND=JPRB) :: ZFRSOFS(KLON)
 !----------------------------------------------------------------------------
 ! For convective/diffusive tracer Transport:
 
@@ -1217,8 +1221,8 @@ IF ( LERADI2 ) THEN
    & Z_PFRSO5 , Z_PFRTH5 , Z_PFRSOD5, Z_PFRTHD5,&
    & ZCEMTR5, ZCTRSO5, Z_PFRSOC5, Z_PFRTHC5,&
    & ZSUDU5 , ZISUND5, ZDSRP5,&
-   & Z_SFSWDIR5,Z_SFSWDIF5    &
-   & )  
+   & Z_SFSWDIR5,Z_SFSWDIF5,    &
+   & ZFRSOPS, ZFRSOFS, ZSWTOA )  
    
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA

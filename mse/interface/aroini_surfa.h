@@ -8,7 +8,7 @@ SUBROUTINE AROINI_SURFA (CDSURFEX_FNAME, CDPGD_FNAME, LDELAM, KULOUT,       &
                        & KPRCIDS , KGPSET2PE, KLOENG, KGPTOTL,              &
                        & KDGLG, KDGUXG, KDLON, PDISTR_E, LD_GATHERV_WRGP,   &
                        & LDFMWRIT, LDFMREAD, KEXTI, KEXTJ, KYPROC, KGPTOTG, &
-                       & CDINIT)
+                       & CDINIT, KNVAR)
 USE PARKIND1, ONLY : JPRB, JPIM
 IMPLICIT NONE
 CHARACTER(LEN=*),    INTENT(IN), OPTIONAL :: CDSURFEX_FNAME                                               ! Surfex file name (radical)
@@ -49,5 +49,6 @@ LOGICAL,             INTENT(IN), OPTIONAL :: LDFMWRIT
 LOGICAL,             INTENT(IN), OPTIONAL :: LDFMREAD
 INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KGPTOTG                                                     ! DIM of array excepted for Gaussian grid
 CHARACTER(LEN=*),    INTENT(IN), OPTIONAL :: CDINIT
+INTEGER(KIND=JPIM),  INTENT(OUT),OPTIONAL :: KNVAR
 END SUBROUTINE AROINI_SURFA
 END INTERFACE

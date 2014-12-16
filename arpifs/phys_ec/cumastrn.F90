@@ -395,12 +395,12 @@ ENDDO
 !*                 FOR NON-ENTRAINING PLUME, FOLLOWING A.-S.,1974)
 !                  -------------------------------------------------
 
-!DIR$ IVDEP
-!OCL NOVREC      
 
 !*                 SPECIFY INITIAL CLOUD TYPE
 !*
 
+!DIR$ IVDEP
+!OCL NOVREC      
 DO JL=KIDIA,KFDIA
   IF (LDCUM(JL)) THEN
     IKB=KCBOT(JL)
@@ -428,9 +428,9 @@ ENDDO
 !*                 sub-cloud layer (ignores present of downdraughts)
 !                  ------------------------------------------
 
+IF (LMFWSTAR) THEN
 !DIR$ IVDEP
 !OCL NOVREC
-IF (LMFWSTAR) THEN
   DO JL=KIDIA,KFDIA
     IF (LDCUM(JL)) THEN
       IKB=KCBOT(JL)

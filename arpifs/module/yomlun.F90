@@ -17,6 +17,7 @@ PUBLIC :: NULERR, NULSTAT, NULNAM, NSCRTCH, NULFP10, NULCL1, NULFP11, &
         & NEFLSS, NULFPOS, NEFLS, NINMSH, NINISH, &
         & NINIGG, NFGISH, NULTRAJBG, NBIAS, NPPPSH, NPDIRL, NULHWF, &
         & NULRCF, NULUSR1, NULUSR2, NULUSR3, NULUSR4, NULUSR5, &
+        & NPRT0,  NPRT1,  NPRT2,  NPRT3,  NPRT4,&
         & NUIO_SERV_LOG, RESERVE_LUN, FREE_LUN, FOPEN
 
 !     ------------------------------------------------------------------
@@ -169,12 +170,11 @@ INTEGER(KIND=JPIM), PARAMETER :: NINISH  = 81
 INTEGER(KIND=JPIM), PARAMETER :: NINIGG  = 82
 INTEGER(KIND=JPIM), PARAMETER :: NFGISH  = 83
 INTEGER(KIND=JPIM), PARAMETER :: NULTRAJBG = NFGISH ! -- Dangerous!!
-!                                          84
-!                                          85
-!                                          86
-!                                          87
-!                                          88
-!                                          89
+INTEGER(KIND=JPIM), PARAMETER :: NPRT0   = 85
+INTEGER(KIND=JPIM), PARAMETER :: NPRT1   = 86
+INTEGER(KIND=JPIM), PARAMETER :: NPRT2   = 87
+INTEGER(KIND=JPIM), PARAMETER :: NPRT3   = 88
+INTEGER(KIND=JPIM), PARAMETER :: NPRT4   = 89
 INTEGER(KIND=JPIM), PARAMETER :: NBIAS   = 90
 INTEGER(KIND=JPIM), PARAMETER :: NPPPSH  = 91
 INTEGER(KIND=JPIM), PARAMETER :: NPDIRL  = 92

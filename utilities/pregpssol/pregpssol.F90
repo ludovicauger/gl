@@ -46,7 +46,7 @@ PROGRAM PREGPSSOL
 !                            observation closest to central time
 !     P.Poli      03052007 : Increased nmaxs and nmax
 !     P.Poli      07112007 : Update for AROME
- 
+!     J.Sanchez   11122013 : Update for Harmonie
 !     ------------------------------------------------------------------
 
   USE PARKIND1, ONLY:JPRB,JPIM
@@ -55,7 +55,8 @@ PROGRAM PREGPSSOL
 
   ! variables
 
-  logical, parameter :: ll_blacklist=.TRUE., ll_writerefdata=.TRUE.
+  integer, parameter :: lunnam=4 ! Unit for namelist
+  logical, parameter :: ll_blacklist=.FALSE., ll_writerefdata=.FALSE.
   logical :: ll_timediff
 
   ! in the list of pre-selected stations
@@ -78,15 +79,24 @@ PROGRAM PREGPSSOL
 
   ! filenames
   character(len=100) :: fic_list_gpssol='list_gpssol', &
-                        fic_obsoul_gpssol='OBSOUL.conv', &
+                        fic_obsoul_gpssol='OBSOUL.gnss', &
                         fic_obsoul_gpssol_out='OBSOUL.gpssol'
 
-  ! external function
-  integer(KIND=JPIM) :: GET_MODEL_GPSSOL
-  integer(KIND=JPIM) :: IMODEL
+  ! Namelsit variables
+  integer(KIND=JPIM) :: IMODEL   ! Model, 2=AROME
+  logical :: lstatic_bias        ! Switch for static bais correction
 
-  ! get model
-  IMODEL=GET_MODEL_GPSSOL()
+
+  ! namelist
+  namelist/namgpssol/imodel,lstatic_bias
+
+  imodel = 2
+  lstatic_bias  = .TRUE.
+
+  open(lunnam,STATUS='OLD')
+  read(lunnam,namgpssol)
+  close(lunnam)
+  
 
   ! for AROME and ALADIN, retain only obs closest to central time
   IF (IMODEL == 1 .or. IMODEL == 2) THEN
@@ -115,7 +125,7 @@ PROGRAM PREGPSSOL
           call WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
             IMODEL,nmax,nmaxs,ns,dat0,tim0,statids,date,tslot_cent, &
             lats,lons,alts,dts,obsvalue,bias,obserrs,nobs,mask, &
-            ll_blacklist,ll_writerefdata)
+            ll_blacklist,ll_writerefdata,lstatic_bias)
         ELSE
           print *,'No ',trim(fic_obsoul_gpssol_out),' file written.'
         ENDIF

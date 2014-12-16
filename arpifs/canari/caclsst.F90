@@ -419,11 +419,11 @@ IF (INECSST == 1) THEN
   ENDIF
 
 !** Replace climatological SST with ECMWF SST,
-!** where this field NOT is missing (= -999.0)
+!** where this field NOT is missing (= -9999.0)
 !** 
   IF (LECSST) THEN     
     DO JL = 1,NGPTOT
-      IF (ZSST(JL) > 270.0_JPRB) ZFIELD(JL)=ZSST(JL)
+      IF (ZSST(JL) > 0.0_JPRB) ZFIELD(JL)=ZSST(JL)
     ENDDO
   ENDIF
 

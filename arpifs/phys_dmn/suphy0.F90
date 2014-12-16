@@ -98,6 +98,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        JF. Gueremy : 2012-10 Autoconv ratio Conv/Stra, supercooled rain (RRAUTCS,RSPCRR)
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !        JF. Gueremy : 2014-05 GCVCINC CIN threshold for triggering condition
+!        L. Bengtsson: 2014-08 Update to CA setup
 ! ------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -175,7 +176,8 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & GEVAVF,GNHDTAU,GSINHD,GSINHR,GCVFNER,GCVFNEO,GCVFNEP1,GCVFNEP2,GRBCC,GRSO,GRTH,GRFCS, &
  & LSBUO,GCVRE,GREDDRS,LCVTADV,GCVCINC, &
  & REFLKUO  ,REFLCAPE ,REFLRHC  ,TEQK     ,TEQC     ,TEQH ,&
- & EFB_AZ0, EFB_UR, REFB_1, REFB_2, REFB_3
+ & EFB_AZ0, EFB_UR, REFB_1, REFB_2, REFB_3, &
+ & NWEIGHT  ,NCATAU   ,NCAPEMAX ,NCVGMAX
 USE YOMQNSE  , ONLY : RQNSE_S0
 USE YOMLOUIS , ONLY : RLOUIS_S0
 
@@ -503,6 +505,14 @@ LCVUVM=.FALSE.
 ADOE=1.0_JPRB
 RFRAC_ENTR_N=1.E-5_JPRB
 RFRAC_ENTR_X=1.1E-3_JPRB
+
+!--------------------
+! For CA-scheme
+!--------------------
+NWEIGHT=1.0_JPRB
+NCATAU=1000._JPRB
+NCAPEMAX=0._JPRB
+NCVGMAX=1.E-6_JPRB
 
 !     - - - - - - - -
 !     For TKE scheme :

@@ -49,7 +49,7 @@ IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
 !
-CHARACTER(LEN=16),         INTENT(IN) :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),          INTENT(IN) :: HREC     ! name of the article to be read
 INTEGER,                   INTENT(IN) :: KI       !  number of points
 INTEGER,                   INTENT(IN) :: KJ       !  number of points
 INTEGER,                   INTENT(IN) :: KK       !  number of points

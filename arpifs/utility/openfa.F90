@@ -41,6 +41,8 @@ SUBROUTINE OPENFA (KFILE, KUNTIN, KDEB2, KFIN, KINDEX, &
 !                15 = analysis for IAU
 !                16 = background for IAU 
 
+!           90+pert = Surfex historical data for EKF pertubations
+
 !        OUTPUT:
 !         KUNTIN  - file unit number
 !         KDEB2   - first latitude to be read from file

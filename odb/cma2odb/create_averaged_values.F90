@@ -371,9 +371,9 @@ Real(kind=jprb), intent(out)              :: avlat,avlon    ! Average latitude/l
 Real(kind=jprb)                           :: zpi
 Real(kind=jprb)                           :: zdeg2rad
 
+Integer(kind=jpim), intent(in)            :: ntotal_size 
 real(kind=jprb), dimension(ntotal_size)   :: radlats          ! Input latitudes (radians)
 real(kind=jprb), dimension(ntotal_size)   :: radlons          ! Input longitude (radians)
-Integer(kind=jpim), intent(in)            :: ntotal_size 
 
 Real(kind=jprb)                           :: xs(ntotal_size)     ! Cartesian coordinates of lat/lon
 Real(kind=jprb)                           :: ys(ntotal_size)

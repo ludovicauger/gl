@@ -29,6 +29,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      P. Samuelsson 09/2013: Added PCD as output for use in ALARO ACPTKE
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -41,7 +42,8 @@ USE MODD_DIAG_SURF_ATM_n, ONLY   : XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX, &
                                    XAVG_T2M, XAVG_Q2M, XAVG_HU2M,        &
                                    XAVG_ZON10M, XAVG_MER10M, XAVG_CD,    &
                                    LSURF_BUDGET, N2M, XAVG_LEI, LCOEF,   &
-                                   XAVG_LWD, XAVG_LWU, XAVG_SWD, XAVG_SWU  
+                                   XAVG_LWD, XAVG_LWU, XAVG_SWD, XAVG_SWU, &
+                                   XAVG_CD  
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -53,7 +55,7 @@ IMPLICIT NONE
 !              -------------------------
 !
  CHARACTER(LEN=6),    INTENT(IN)     :: HPROGRAM
-INTEGER,             INTENT(IN)     :: KI        ! Number of points
+INTEGER,              INTENT(IN)     :: KI        ! Number of points
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PRN       ! Net radiation at surface    (W/m2)
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PH        ! Sensible heat flux          (W/m2)
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PLE       ! Total Latent heat flux      (W/m2)
@@ -65,10 +67,9 @@ REAL, DIMENSION(KI),  INTENT(OUT)    :: PHU2M     ! Air relative humidity at 2 m
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PZON10M   ! zonal Wind at 10 meters     (m/s)
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PMER10M   ! meridian Wind at 10 meters  (m/s)
 !
-REAL, DIMENSION(KI),  INTENT(OUT) :: PSURFLWNET   ! LW net at the surface
-REAL, DIMENSION(KI),  INTENT(OUT) :: PSURFSWNET   ! SW net at the surface
-!
-REAL, DIMENSION(KI),  INTENT(OUT)    :: PCD       ! exchange coeficient at the surface
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PSURFLWNET   ! LW net at the surface
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PSURFSWNET   ! SW net at the surface
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PCD
 !
 !
 !*       0.2   Declarations of local variables

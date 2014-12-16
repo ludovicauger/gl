@@ -66,7 +66,7 @@ INTEGER,                   INTENT(OUT)::KRESP  ! return-code if problems araised
 !
 !*      0.2   Declarations of local variables
 !
-CHARACTER(LEN=16)              :: YRECFM    ! Name of the article to be read
+CHARACTER(LEN=12)              :: YRECFM    ! Name of the article to be read
 CHARACTER(LEN=JPXKRK)          :: YCOMMENT 
 INTEGER(KIND=8), DIMENSION(3)  :: ITDATE
 REAL(KIND=8)                   :: ZFIELD

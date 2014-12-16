@@ -1,4 +1,4 @@
-! Library:phys $Id: yhlrad.F90 4917 2007-02-07 13:05:42Z towil $
+! Library:phys $Id: yhlrad.F90 6365 2008-11-10 15:30:00Z towil $
 
 MODULE YHLRAD
 

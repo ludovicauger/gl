@@ -84,9 +84,9 @@
 
   subroutine interpol(xint,plat,plon,kpar)
 
+    integer,intent( in) :: kpar
     real   ,intent(out) :: xint(kpar)
     real   ,intent( in) :: plat,plon ! degrees
-    integer,intent( in) :: kpar
 
     integer :: i
 
