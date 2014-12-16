@@ -81,7 +81,7 @@ SUBROUTINE SUCT0(KULOUT)
 !   K. Yessad (Oct 2013): NESCV for vertical displacement.
 !   R. El Khatib : 17-Apr-2014 Remove LFPART2
 !   R. El Khatib 02-Oct-2014 NOPT_MEMORY
-!   R. El Khatib : 10-Oct-2014 Add LGRIB_API
+!   P. Marguinaud : 10-Oct-2014 Add LGRIB_API
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -596,8 +596,6 @@ NFRCORM=0
 
 LGRIB_API = .NOT. LELAM
 
-LGRIB_API = LELAM
-
 ! Set default for index to be used for unused/undefined fields
 NUNDEFLD=-99999999
 
@@ -817,7 +815,7 @@ LECFPOS=LECMWF.AND.(NFPOS /= 0)
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMCT0 '')')
 WRITE(UNIT=KULOUT,FMT='('' LECMWF = '',L2,'' LSCMEC = '',L2)') LECMWF,LSCMEC
 WRITE(UNIT=KULOUT,FMT='('' LNF    = '',L2,'' LFDBOP = '',L2,'' LGRBOP = '',L2 &
- & ,'' LFBDAP = '',L2)') LNF,LFDBOP,LGRBOP,LFBDAP  
+ & ,'' LFBDAP = '',L2,'' LGRIB_API = '',L2)') LNF,LFDBOP,LGRBOP,LFBDAP,LGRIB_API
 WRITE(UNIT=KULOUT,FMT='('' NCONF  = '',I6,'' NTASKS = '',I6,'' NCYCLE = '',I6,'' NOPT_MEMORY = '',I2 )')&
  & NCONF ,NTASKS,NCYCLE ,NOPT_MEMORY
 WRITE(UNIT=KULOUT,FMT='('' CNMEXP = '',A16)')CNMEXP
