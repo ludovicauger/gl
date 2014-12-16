@@ -829,9 +829,9 @@ SUBROUTINE bator_lecrefdata(knbfic)
   ENDIF
   IF (iret /= 0) THEN   ! seul cas possible = obsoul -> init implicite
     TREF_FICOBS(j)%format = 'OBSOUL' 
-    CALL getenv('ODB_ANALYSIS_DATE', cl_env)
+    CALL get_environment_variable('ODB_ANALYSIS_DATE', cl_env)
     READ(cl_env(1:8),'(i8)') NDATE
-    CALL getenv('ODB_ANALYSIS_TIME', cl_env)
+    CALL get_environment_variable('ODB_ANALYSIS_TIME', cl_env)
     READ(cl_env(1:8),'(i8)') NRESO
     NRESO = NRESO/10000
     knbfic = 1

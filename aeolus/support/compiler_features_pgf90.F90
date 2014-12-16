@@ -112,7 +112,7 @@ CONTAINS
     end interface
     !  #]
 
-    call getenv(name,value)
+    call get_environment_variable(name,value)
 
   end subroutine getenv_aeolus
     !  #]

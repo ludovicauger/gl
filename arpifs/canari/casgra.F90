@@ -87,7 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CASGRA',0,ZHOOK_HANDLE)
 
 ! test type base
-CALL ec_getenv('ODB_CMA', CL_dbname)
+CALL get_environment_variable('ODB_CMA', CL_dbname)
 
 IF (CL_dbname == 'CCMA') THEN
   ZLNR=-1._JPRB

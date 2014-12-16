@@ -77,7 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('WRITEOBA',0,ZHOOK_HANDLE)
 
-CALL ec_getenv('ODB_CMA', CL_dbname)
+CALL get_environment_variable('ODB_CMA', CL_dbname)
 if (CL_dbname == ' ') then
   CALL ABOR1('WRITEOBA: Undefined ODB_CMA')
 endif
@@ -97,41 +97,41 @@ if (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) then
 !-- Create CCMA directly while in Screening & ECMA is still 
 !   (partially perhaps) in memory
 
-  CALL ec_getenv('ODB_CCMA_CREATE_DIRECT', clenv)
+  CALL get_environment_variable('ODB_CCMA_CREATE_DIRECT', clenv)
   ienv = 0
   if (clenv /= ' ') read(clenv,1000) ienv
 
   if (ienv == 1) then
 !--   Do create CCMA
 
-    CALL ec_getenv('ODB_CCMA_TSLOTS', clenv)
+    CALL get_environment_variable('ODB_CCMA_TSLOTS', clenv)
     itslots = 1
     if (clenv /= ' ') read(clenv,1000) itslots
     
-    CALL ec_getenv('ODB_CCMA_IGNORE_TSLOTS', clenv)
+    CALL get_environment_variable('ODB_CCMA_IGNORE_TSLOTS', clenv)
     ignore_tsl = 0
     if (clenv /= ' ') read(clenv,1000) ignore_tsl
     if (ignore_tsl /= 0) itslots = -abs(itslots)
     
-    CALL ec_getenv('ODB_CCMA_LEFT_MARGIN', clenv)
+    CALL get_environment_variable('ODB_CCMA_LEFT_MARGIN', clenv)
     ileft_margin = 0
     if (clenv /= ' ') read(clenv,1000) ileft_margin
     
-    CALL ec_getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
+    CALL get_environment_variable('ODB_CCMA_RIGHT_MARGIN', clenv)
     iright_margin = 0
     if (clenv /= ' ') read(clenv,1000) iright_margin
 
-    CALL ec_getenv('ODB_CCMA_WTMETHOD', clenv)
+    CALL get_environment_variable('ODB_CCMA_WTMETHOD', clenv)
     iwtmethod = 407 ! Changed from 107 for CY33R1/CY32R4 on 7/11/2007 by SS 
     if (clenv /= ' ') read(clenv,1000) iwtmethod
     
-    CALL ec_getenv('ODB_CCMA_OBS_RANDOMIZE', clenv)
+    CALL get_environment_variable('ODB_CCMA_OBS_RANDOMIZE', clenv)
     LLWTREMAP = (clenv == '1')
 
-    CALL ec_getenv('TO_ODB_FULL', clenv)
+    CALL get_environment_variable('TO_ODB_FULL', clenv)
     LLFULL = (clenv == '1') ! Expected to be currently .FALSE.
 
-    CALL ec_getenv('NPES_CCMA', clenv)
+    CALL get_environment_variable('NPES_CCMA', clenv)
     inpes_ccma = 0
     if (clenv /= ' ') read(clenv,1000) inpes_ccma
 
@@ -144,11 +144,11 @@ if (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) then
       inproca = inpes_ccma
       inprocb = 1
     else
-      CALL ec_getenv('NPROCA', clenv)
+      CALL get_environment_variable('NPROCA', clenv)
       inproca = NPROC
       if (clenv /= ' ') read(clenv,1000) inproca
       
-      CALL ec_getenv('NPROCB', clenv)
+      CALL get_environment_variable('NPROCB', clenv)
       inprocb = 1
       if (clenv /= ' ') read(clenv,1000) inprocb
     endif
@@ -174,7 +174,7 @@ if (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) then
   endif
 elseif (LECMWF .and. CL_dbname == 'ECMA') then ! must be in the last trajectory
 !*AF Add revmatchup in the last trajectory if ECMWF...
-   CALL ec_getenv('ODB_REVMATCHUP_DIRECT', clenv)
+   CALL get_environment_variable('ODB_REVMATCHUP_DIRECT', clenv)
    ienv = 0
    if (clenv /= ' ') read(clenv,*) ienv
 

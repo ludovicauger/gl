@@ -100,7 +100,7 @@ C
 C
 C       See if the environment variable has an override value
 C
-        CALL GETENV( 'EMOS_CYCLE', YNUMBER)
+        CALL GET_ENVIRONMENT_VARIABLE( 'EMOS_CYCLE', YNUMBER)
         IOFFSET = INDEX( YNUMBER, ' ')
         IF( IOFFSET.EQ.7 ) THEN
           READ(YNUMBER,'(I6.6)') INUMBER

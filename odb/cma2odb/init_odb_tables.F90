@@ -416,7 +416,7 @@ do jpool=1,nmypools  ! each MPI processor owns several pools in the merged ECMA 
 ! Create fcdiagnostic and fcdiagnostic_body tables.
 ! It is possible here because we have created desc tables when creating input databases
     nmxfcdiag = ODB_getval(ihandle, '$nmxfcdiag')
-    CALL getenv('NFCDIAG', clenv)
+    CALL get_environment_variable('NFCDIAG', clenv)
     if (clenv /= ' ') then
       read(clenv,*) ifcdiag
     else

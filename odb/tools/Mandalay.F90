@@ -38,9 +38,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! lecture des informations exterieures 
 !-----------------------------------------
 IF (LHOOK) CALL DR_HOOK('MANDALAY',0,ZHOOK_HANDLE)
-call getenv('VERSION',l_version)  ! numero version contexte mandalay
-call getenv('DEGRE',l_degre)  ! conversion des lat/lon si 1
-call getenv('ODB_CMA',dbname)  
+call get_environment_variable('VERSION',l_version)  ! numero version contexte mandalay
+call get_environment_variable('DEGRE',l_degre)  ! conversion des lat/lon si 1
+call get_environment_variable('ODB_CMA',dbname)  
 
 read(l_version,'(i1)') iversion
 read(l_degre,'(i1)') idegre
@@ -96,7 +96,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MANDALAY_LECTURE',0,ZHOOK_HANDLE)
 raddeg = 180./(2.*asin(1.))
-call getenv('DIRECT',l_direct)  ! ecriture directe 
+call get_environment_variable('DIRECT',l_direct)  ! ecriture directe 
 read(l_direct,'(i1)') idirect
 
 irc=ODB_init(myproc=imyproc,nproc=inproc)
@@ -177,7 +177,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MANDALAY_BIGLECT',0,ZHOOK_HANDLE)
 raddeg = 180./(2.*asin(1.))
-call getenv('DIRECT',l_direct)  ! ecriture directe
+call get_environment_variable('DIRECT',l_direct)  ! ecriture directe
 read(l_direct,'(i1)') idirect
 
 

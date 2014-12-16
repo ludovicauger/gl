@@ -161,7 +161,7 @@ ELSE
   READ(NULNAM,NAMDIMO)
 !-- Override from export NMXLEN=<value>
   imxlen=0
-  call ec_getenv('NMXLEN',CL_ENV)
+  call get_environment_variable('NMXLEN',CL_ENV)
   if (CL_ENV /= ' ') then
     read(CL_ENV,*,err=9999) imxlen
     if (imxlen > 0) NMXLEN = imxlen

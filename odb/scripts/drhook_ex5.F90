@@ -19,7 +19,7 @@ do jpe=1,npes
          call mpl_getarg(j,arg)
          write(0,1001) mype, ': arg#', j, ' "'//trim(arg)//'"'
       enddo
-      call ec_getenv('MPICH_ROOT',env)
+      call get_environment_variable('MPICH_ROOT',env)
       write(0,1002) mype, ': env MPICH_ROOT="'//trim(env)//'"'
       call flush(0)
    endif

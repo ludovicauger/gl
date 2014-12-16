@@ -47,12 +47,12 @@ Subroutine rttov_getenv( key, val )
 #else
   Integer(error_kind) :: errno
 #endif
-  Call getenv( key, val, errno = errno )
+  Call get_environment_variable( key, val, errno = errno )
   If (errno .ne. 0) Then
     val = ""
   EndIf
 #else
-  Call getenv( key, val )
+  Call get_environment_variable( key, val )
 #endif
 End Subroutine
 
