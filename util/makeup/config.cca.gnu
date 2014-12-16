@@ -57,7 +57,10 @@ SYSLIBS += -L$(BINUTILS_ROOT)/libiberty -liberty
 SYSLIBS += -lz
 
 #sqlite3
-SYSLIBS+= -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
+SYSLIBS+= -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
+          -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3 \
+          -Wl,-rpath=$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib
+
 SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
 
 RANLIB=ls -l
