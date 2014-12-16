@@ -117,13 +117,14 @@ $MPPEXEC $BINDIR/SURFEX || exit
 CDATE=$(mandtg -date $DTG )
 CHOUR=$(mandtg -hour $DTG )
 cp SURFOUT.${CDATE}_${CHOUR}h00.lfi PREP.lfi
-cp PREP.lfi $ARCHIVE/PREP_EKF_PERT0.lfi
 
 # Convert to FA if needed
 if [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then
   MM_MAIN=`mandtg -month $DTG`
-  conv sfxlfi2fa $ARCHIVE/PREP_EKF_PERT0.fa $ARCHIVE/PREP_EKF_PERT0.lfi $CLIMDIR/m$MM_MAIN
+  conv sfxlfi2fa PREP.fa PREP.lfi $CLIMDIR/m$MM_MAIN
+  mv PREP.fa $ARCHIVE/PREP_EKF_PERT0.fa
 fi
+mv PREP.lfi $ARCHIVE/PREP_EKF_PERT0.lfi
 
 Cat_logs LISTING_OUTPUT
 
