@@ -133,6 +133,7 @@ if ( $nfailed ) {
    print DOC "</UL>\n";
 } else {
   print DOC "\nFamily $from was complete!\n";
+  unlink @sorted; # remove all files
 }
 print DOC &html_tail;
 close(DOC);
