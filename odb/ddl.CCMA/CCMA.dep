@@ -97,6 +97,7 @@ VIEWS=\
 	obsort_hdr2radar_body \
 	obstat_radrefl \
 	obstat_radhure \
+	pertcma \
 	sat_radar \
 	time_numtsl \
 	setup_tovscv \
