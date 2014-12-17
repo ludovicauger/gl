@@ -73,16 +73,9 @@ USE YOMCST   , ONLY: RG
 
 USE YOMHOOK  , ONLY: LHOOK    ,DR_HOOK
 
-USE YOMPHY   , ONLY: LRNUMX   ,LCLSATUR
+USE YOMPHY   , ONLY: YRPHY
 
-USE YOMPHY3  , ONLY: BSFSI    ,BSFSN    ,BSFTI    ,BSFTN    ,EOASI    , &
- &                   EOASN    ,EOATI    ,EOATN    ,EODSI    ,EODSN    , &
- &                   EODTI    ,EODTN    ,FCM_DEL_A,FCM_DEL_D,FCM_MU_A , &
- &                   FCM_MU_D ,FCM_N_I  ,FCM_N_L  ,FCM_P_AI ,FCM_P_AL , &
- &                   FCM_P_DI ,FCM_P_DL ,FCM_P_GI ,FCM_P_GL ,FCM_Q_AI , &
- &                   FCM_Q_AL ,FCM_Q_DI ,FCM_Q_DL ,FCM_Q_GI ,FCM_Q_GL , &
- &                   N_SPBAND ,REXP_NEB ,USAI     ,USAN     ,USBI     , &
- &                   USBN
+USE YOMPHY3  , ONLY: YRPHY3
 
 !-------------------------------------------------------------------------------
                    
@@ -154,6 +147,21 @@ LOGICAL :: LLQI(KLON, KLEV), LLQL(KLON, KLEV)
 
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AC_CLOUD_MODEL',0,ZHOOK_HANDLE)
+ASSOCIATE(FCM_Q_DI=>YRPHY3%FCM_Q_DI, USAI=>YRPHY3%USAI, &
+ & FCM_Q_AL=>YRPHY3%FCM_Q_AL, FCM_Q_DL=>YRPHY3%FCM_Q_DL, EODSI=>YRPHY3%EODSI, &
+ & EODSN=>YRPHY3%EODSN, USAN=>YRPHY3%USAN, FCM_P_DL=>YRPHY3%FCM_P_DL, &
+ & FCM_P_DI=>YRPHY3%FCM_P_DI, BSFTI=>YRPHY3%BSFTI, BSFTN=>YRPHY3%BSFTN, &
+ & FCM_Q_GI=>YRPHY3%FCM_Q_GI, FCM_N_I=>YRPHY3%FCM_N_I, &
+ & FCM_Q_GL=>YRPHY3%FCM_Q_GL, FCM_N_L=>YRPHY3%FCM_N_L, EODTN=>YRPHY3%EODTN, &
+ & EODTI=>YRPHY3%EODTI, EOATI=>YRPHY3%EOATI, FCM_Q_AI=>YRPHY3%FCM_Q_AI, &
+ & EOATN=>YRPHY3%EOATN, FCM_DEL_D=>YRPHY3%FCM_DEL_D, &
+ & FCM_DEL_A=>YRPHY3%FCM_DEL_A, USBN=>YRPHY3%USBN, REXP_NEB=>YRPHY3%REXP_NEB, &
+ & FCM_MU_A=>YRPHY3%FCM_MU_A, FCM_MU_D=>YRPHY3%FCM_MU_D, USBI=>YRPHY3%USBI, &
+ & FCM_P_GI=>YRPHY3%FCM_P_GI, BSFSN=>YRPHY3%BSFSN, BSFSI=>YRPHY3%BSFSI, &
+ & FCM_P_GL=>YRPHY3%FCM_P_GL, FCM_P_AL=>YRPHY3%FCM_P_AL, &
+ & N_SPBAND=>YRPHY3%N_SPBAND,&
+ & FCM_P_AI=>YRPHY3%FCM_P_AI, EOASN=>YRPHY3%EOASN, EOASI=>YRPHY3%EOASI, &
+ & LCLSATUR=>YRPHY%LCLSATUR, LRNUMX=>YRPHY%LRNUMX)
 !-------------------------------------------------------------------------------
 
 ! 1. Preliminary calculations
@@ -470,6 +478,7 @@ ELSE
 
 ENDIF
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AC_CLOUD_MODEL',1,ZHOOK_HANDLE)
 
 ! ------------------------------------------------------------------------------

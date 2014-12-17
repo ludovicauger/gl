@@ -90,21 +90,9 @@ USE YOMCST   ,ONLY: RG
 
 USE YOMHOOK  ,ONLY: LHOOK    ,DR_HOOK
 
-USE YOMPHY   ,ONLY: LCLSATUR
+USE YOMPHY   ,ONLY: YRPHY
 
-USE YOMPHY3  ,ONLY: BSFSI    ,BSFSN    ,BSFTI    ,BSFTN    ,EOASI    ,&
- &                  EOASN    ,EOATI    ,EOATN    ,EODSI    ,EODSN    ,&
- &                  EODTI    ,EODTN    ,N_SPBAND                     ,&
- &                  FCM_IWC2DE         ,FCM_LWC2RE                   ,&
- &                  FCM_A    ,FCM_B_AI ,FCM_B_AL ,FCM_B_BI ,FCM_B_BL ,&
- &                  FCM_DEL_AI         ,FCM_DEL_AL                   ,&
- &                  FCM_DEL_DI         ,FCM_DEL_DL                   ,&
- &                  FCM_MU_AI,FCM_MU_AL,FCM_MU_DI,FCM_MU_DL          ,&
- &                  FCM_NU_AI,FCM_NU_AL,FCM_NU_DI,FCM_NU_DL          ,&
- &                  FCM_P_AI ,FCM_P_AL ,FCM_P_DI ,FCM_P_DL           ,&
- &                  FCM_P_GI ,FCM_P_GL ,FCM_Q_AI ,FCM_Q_AL           ,&
- &                  FCM_Q_DI ,FCM_Q_DL ,FCM_Q_GI ,FCM_Q_GL           ,&
- &                  USAI     ,USAN     ,USBI     ,USBN
+USE YOMPHY3  ,ONLY: YRPHY3
 
 !-------------------------------------------------------------------------------
                    
@@ -174,6 +162,18 @@ LOGICAL :: LLQI(KLON,KLEV),LLQL(KLON,KLEV)
 
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AC_CLOUD_MODEL2',0,ZHOOK_HANDLE)
+ASSOCIATE(FCM_Q_DI=>YRPHY3%FCM_Q_DI, USAI=>YRPHY3%USAI, &
+ & FCM_Q_DL=>YRPHY3%FCM_Q_DL, EODSI=>YRPHY3%EODSI, EODSN=>YRPHY3%EODSN, &
+ & USAN=>YRPHY3%USAN, FCM_P_DL=>YRPHY3%FCM_P_DL, FCM_P_DI=>YRPHY3%FCM_P_DI, &
+ & BSFTI=>YRPHY3%BSFTI, BSFTN=>YRPHY3%BSFTN, FCM_Q_GI=>YRPHY3%FCM_Q_GI, &
+ & FCM_Q_GL=>YRPHY3%FCM_Q_GL, EODTN=>YRPHY3%EODTN, EODTI=>YRPHY3%EODTI, &
+ & EOATI=>YRPHY3%EOATI, FCM_Q_AI=>YRPHY3%FCM_Q_AI, EOATN=>YRPHY3%EOATN, &
+ & FCM_Q_AL=>YRPHY3%FCM_Q_AL, USBN=>YRPHY3%USBN, REXP_NEB=>YRPHY3%REXP_NEB, &
+ & USBI=>YRPHY3%USBI, FCM_P_GI=>YRPHY3%FCM_P_GI, BSFSN=>YRPHY3%BSFSN, &
+ & BSFSI=>YRPHY3%BSFSI, FCM_P_GL=>YRPHY3%FCM_P_GL, FCM_P_AL=>YRPHY3%FCM_P_AL, &
+ & FCM_P_AI=>YRPHY3%FCM_P_AI, EOASN=>YRPHY3%EOASN, EOASI=>YRPHY3%EOASI, &
+ & FCM_DEL_A=>YRPHY3%FCM_DEL_A, N_SPBAND=>YRPHY3%N_SPBAND, &
+ & LCLSATUR=>YRPHY%LCLSATUR)
 !-------------------------------------------------------------------------------
 
 ! 1. Computation of cloud optical properties
@@ -469,6 +469,7 @@ ELSE
 
 ENDIF
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AC_CLOUD_MODEL2',1,ZHOOK_HANDLE)
 
 ! ------------------------------------------------------------------------------
