@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE TPHY
 !*
 !     ------------------------------------------------------------------
 
@@ -539,10 +540,10 @@ INTEGER (KIND=JPIM) :: NPRAC, NPRRI
 INTEGER (KIND=JPIM) :: NPHY
 INTEGER (KIND=JPIM) :: NCALLRAD
 ! Values that NPHY can obtain:
-INTEGER(KIND=JPIM), PARAMETER  ::    JPHYEC =   1  ! for ECMWF physics
-INTEGER(KIND=JPIM), PARAMETER  ::    JPHYMF =   2  ! for MF physics
-INTEGER(KIND=JPIM), PARAMETER  ::   JPHYARO =   3  ! budget package initially introduced for AROME physics
-INTEGER(KIND=JPIM), PARAMETER  ::   JPBP002 =   4  ! budget package initially introduced for ALARO physics
+INTEGER(KIND=JPIM)  ::    JPHYEC =   1  ! for ECMWF physics
+INTEGER(KIND=JPIM)  ::    JPHYMF =   2  ! for MF physics
+INTEGER(KIND=JPIM)  ::   JPHYARO =   3  ! budget package initially introduced for AROME physics
+INTEGER(KIND=JPIM)  ::   JPBP002 =   4  ! budget package initially introduced for ALARO physics
 LOGICAL :: LNEBECT
 LOGICAL :: LCVGQKF
 LOGICAL :: LACDIFUS
@@ -553,6 +554,11 @@ LOGICAL :: L2MICRO
 LOGICAL :: LAJUCV
 
 LOGICAL :: LSMOOTHMELT
+
+END TYPE TPHY
+
+TYPE(TPHY), POINTER :: YRPHY => NULL()
+
 
 !     ------------------------------------------------------------------
 END MODULE YOMPHY

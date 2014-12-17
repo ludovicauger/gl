@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE :: TARPHY
 !*
 !    -----------------------------------------------------------------
 
@@ -65,6 +66,11 @@ LOGICAL :: LMDUST
 LOGICAL :: LSURFEX_CRITICAL
 LOGICAL :: LSURFEX_KFROM
 INTEGER(KIND=JPIM) :: NSURFEX_ITER
+
+END TYPE TARPHY
+
+TYPE(TARPHY), POINTER :: YRARPHY => NULL()
+
 !    -------------------------------------------------------------------
 END MODULE YOMARPHY
 

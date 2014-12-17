@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE TPARAR
 !*
 !     ------------------------------------------------------------------
 
@@ -142,5 +143,11 @@ REAL(KIND=JPRB) :: XCQVR ! reduction factor of water vapour used for radiation c
 REAL(KIND=JPRB) :: GQVPLIM ! pressure value over which qv is damped towards 0 for radiation.
 REAL(KIND=JPRB) :: GQVTOP ! qv value at the top of the atmopshere.
 LOGICAL :: LQVTOP ! to activate modification of qv in input to radiation.
+
+END TYPE TPARAR
+
+TYPE(TPARAR), POINTER :: YRPARAR => NULL()
+
+
 !     ------------------------------------------------------------------
 END MODULE YOMPARAR

@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE TPHY3
 !*
 !     ------------------------------------------------------------------
 !     CONSTANTES PHYSIQUES REGLABLES UTILISEES POUR LES CALCULS
@@ -330,6 +331,10 @@ REAL(KIND=JPRB) :: FRS_P_CRIT
 REAL(KIND=JPRB) :: FRS_BETA
 REAL(KIND=JPRB) :: RLAMB_SOLID
 REAL(KIND=JPRB) :: RLAMB_WATER
+
+END TYPE TPHY3
+
+TYPE(TPHY3), POINTER :: YRPHY3 => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMPHY3
