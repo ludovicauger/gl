@@ -1,6 +1,6 @@
 #!/usr/bin/perl 
 
-require($ENV{HM_LIB}.'/scr/bd_settings.pm');
+require($ENV{HM_LIB}.'/scr/utils.pm');
 require($ENV{HM_LIB}.'/msms/harmonie.pm');
 
 # Find best fitted boundaries in BDPATH

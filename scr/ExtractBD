@@ -25,8 +25,9 @@ MODE=$3
 #
 
 INT_BDFILE=$( grep "${LLL}|" $BDSFILE | awk '{print substr($2,1)}' )
-      FILE=$( grep "${LLL}|" $BDSFILE | awk '{print substr($3,1)}' )
-   FILEDIR=$( dirname $FILE ) 
+  FULLFILE=$( grep "${LLL}|" $BDSFILE | awk '{print substr($3,1)}' )
+   FILEDIR=$( dirname  $FULLFILE ) 
+      FILE=$( basename $FULLFILE ) 
 
 if [ -s $INT_BDFILE -a "$MODE" != "slaf" ] ; then
 
@@ -34,30 +35,31 @@ if [ -s $INT_BDFILE -a "$MODE" != "slaf" ] ; then
 
 else
 
-   # Create boundary dir if it doesn't exist
+   # Create boundary dir for interpolated file if it doesn't exist
    INT_BDDIR=$( dirname $INT_BDFILE )
    [[ -s $INT_BDDIR ]] || mkdir -p $INT_BDDIR
 
-   if [ ! -s $FILE ] ; then
+   if [ ! -s $FULLFILE ] ; then
 
-      echo "Could not find $FILE"
+      echo "Could not find $FULLFILE"
 
       # Extract boundary file with the method given in boundary strategy
 
       EXT_ACCESS=$( grep "${LLL}|" $BDSFILE )
       EXT_ACCESS=`perl -e '$_ ="'"$EXT_ACCESS"'"; @_=split(/ /); shift @_ ; shift @_ ;shift @_ ; print "@_"'`
-      [[ -s $FILEDIR ]] || mkdir -p $FILEDIR
       $EXT_ACCESS $FILE || { echo "Could not fullfil $EXT_ACCESS $FILE" ; exit 1 ; }
+      [[ -s $FILEDIR ]] || mkdir -p $FILEDIR
+      mv $FILE $FULLFILE
 
    fi
 
-   echo "Extracted $FILE"
+   echo "Extracted $FULLFILE"
 
 fi
 
 if [ "$MODE" != "slaf" ] ; then
  # Create a symbolic link to the bdinput files
- ln -sf $FILE $WRK/bdinput_$1
+ ln -sf $FULLFILE $WRK/bdinput_$1
 fi
 
 trap - 0 

@@ -43,7 +43,6 @@ else
     echo "No entries for output hour $N are found in \$VERITIMES."
     echo "    \$VERITIMES: $VERITIMES"
     echo "        \$TFLAG: $TFLAG"
-    echo "       \$OUTINT: $OUTINT"
     echo "        \$TSTEP: $TSTEP"
   SHOULD_DO=0
   fi

@@ -83,7 +83,7 @@ else
 /
 EOF
   else
-    # Intervall for EKF at the moment hard-coded to be 1, assuming that WRITUPTIMES 
+    # Intervall for EKF at the moment hard-coded to be 1, assuming that HWRITUPTIMES 
     # write out every hour the first 6 hours
     interv=1
     cat > namelist << EOF

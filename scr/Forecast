@@ -25,13 +25,6 @@ if [ "$IO_SERVER" = yes -a "$NPROC_IO" -eq 0 ] ; then
  exit 1
 fi
 
-# Print out some warning messages
-if [ "$OUTINT" -gt 0 ] ; then
-  echo "WARNING: OUTINT > 0! Regular interval requested"
-  echo "         WRITELISTS will NOT be used!"
-fi
-
-
 ########################
 CFNHWF="hiwif"
 CFPATH="ICMSH"
@@ -70,8 +63,8 @@ fi
 # in namelists
 
 NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
-WRITELIST=$( perl -S Output_freq.pl NHISTS )
-WRITESLIST=$( perl -S Output_freq.pl NSHISTS )
+HWRITELIST=$( perl -S Output_freq.pl NHISTS )
+SWRITELIST=$( perl -S Output_freq.pl NSHISTS )
 
 if [ "$IO_SERVER" == no ]; then
   # Create links for output files
@@ -184,9 +177,9 @@ Get_namelist forecast "$NAMELIST"
 
 sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/$LLINC/" \
-    -e "s/WRITESLIST/$WRITESLIST/" \
+    -e "s/WRITESLIST/$SWRITELIST/" \
     -e "s/N1SFXHIS=N1SFXHIS/N1SFXHIS=$N1SFXHIS/" \
-    -e "s/WRITELIST/$WRITELIST/" \
+    -e "s/WRITELIST/$HWRITELIST/" \
     -e "s/NRAZTSLIST/$NRAZTSLIST/" \
     -e "s/ZNEN1/$ZNEN1/g" \
     -e "s/ZNEN2/$ZNEN2/g" \

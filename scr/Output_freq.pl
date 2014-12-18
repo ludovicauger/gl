@@ -1,16 +1,18 @@
 #!/usr/bin/perl -w
 
+require($ENV{HM_LIB}.'/scr/utils.pm');
+
+
 # Return list of valid output time steps according to
 # the following HARMONIE environment variables.
 #
 # TSTEP        = time step [s]
 # LL           = forecast length [h]
 # TFLAG        = output time described based on hours or minutes
-# WRITUPTIMES  = output for history files
+# HWRITUPTIMES = output for history files
 # SWRITUPTIMES = output for surfex files
 # PWRITUPTIMES = output for postprocessed files
 # VERITIMES    = output for verification
-# OUTINT       = regular output interval (overrides WRITUPTIMES lists)
 #
 # Usage:
 #
@@ -77,10 +79,9 @@ if ( ($type eq "TDF_OUTLIST" ) || ($type eq "TDF_POSTLIST" ) || ($type eq "TDF_V
 
 # Check that necessary variables exist in environment
 die("\n") unless ( $ENV{TFLAG} );
-die("\n") unless ( $ENV{OUTINT} );
 die("\n") unless ( $ENV{TSTEP});
 die("\n") unless ( $ENV{SIMULATION_TYPE});
-die("\n") unless ( $ENV{WRITUPTIMES});
+die("\n") unless ( $ENV{HWRITUPTIMES});
 die("\n") unless ( $ENV{SWRITUPTIMES});
 die("\n") unless ( $ENV{PWRITUPTIMES});
 die("\n") unless ( $ENV{VERITIMES});
@@ -103,7 +104,7 @@ $fcll += 0;
 $fcll2 += 0;
 
 #
-# CREATE LISTS BASED INDIVIDUALLY FROM WRITUPTIMES, SWRITUPTIMES, PWRITUPTIMES and VERITIMES
+# CREATE LISTS BASED INDIVIDUALLY FROM HWRITUPTIMES, SWRITUPTIMES, PWRITUPTIMES and VERITIMES
 # OR FROM REGULAR OUTPUT INTERVAL
 #
 
@@ -114,7 +115,6 @@ if ( $type eq "NRAZTS" ) {
   # Build NRAZTS based on the reset frequency
   $nrazts=$ENV{FREQ_RESET} or $nrazts=6;
   if ( $ENV{TFLAG} eq "min" ) {
-    # TSTEP should be a factor of OUTINT*60 
     $nrazts=$ENV{FREQ_RESET}*60 or $nrazts=360;
     $nrazts=($nrazts*60)/$ENV{TSTEP};
   } 
@@ -143,32 +143,11 @@ if ( $type eq "NRAZTS" ) {
 
 # Historic files
 $histlist="";
-if ( $ENV{OUTINT} > 0 ) {
-  # Build HISTLIST based on the regular output given by OUTINT.
-  $step=$ENV{OUTINT};
-  if ( $ENV{TFLAG} eq "min" ) {
-    # TSTEP should be a factor of OUTINT*60 
-    die("\n") if (( $ENV{OUTINT} * 60 ) % $ENV{TSTEP} != 0 );
-    $step=($ENV{OUTINT}*60)/$ENV{TSTEP};
-  } 
-  $histlist="";
-  for ( $ii=0; $ii<=$fcll; $ii=$ii+$step ) {
-    # If TFLAG=min can only write full minutes 
-    if ( $ENV{TFLAG} eq "min" ) {
-      if ( ($ii * 60 ) % 60 == 0 ) {
-        # remove leading zeros
-        $ii += 0;
-        $histlist="$histlist $ii";
-      }
-    } else {
-      $histlist="$histlist $ii";
-    }
-  }
-} else {
+
   # Create an uniqe list of times inside the forecast scope for historic files
-  # histlist is based on WRITUPTIMES 
+  # histlist is based on HWRITUPTIMES 
   $last_written=-99;
-  @hhlist = split(' ',$ENV{WRITUPTIMES});
+  @hhlist = split(':',&gen_list($ENV{HWRITUPTIMES}));
   $histlist="";
   for ( $ii=0; $ii<@hhlist; $ii++ ) {
     $hh=$hhlist[$ii];
@@ -198,39 +177,13 @@ if ( $ENV{OUTINT} > 0 ) {
       }
     }
   }
-}
 
 # Surfex files
 $sfxlist="";
-if ( $ENV{SFXOUTINT} > 0 ) {
-  # Build SFXLIST based on the regular output given by SFXOUTINT.
-  $sfxlist="";
-  $step=$ENV{SFXOUTINT};
-  if ( $ENV{TFLAG} eq "min" ) {
-    # TSTEP should be a factor of SFXOUTINT*60 
-    die("\n") if (( $ENV{SFXOUTINT} * 60 ) % $ENV{TSTEP} != 0 );
-    $step=($ENV{SFXOUTINT}*60)/$ENV{TSTEP};
-  } 
-  $sfxlist="";
-  for ( $ii=0; $ii<=$fcll; $ii=$ii+$step ) {
-    # If TFLAG=min can only write full minutes 
-    if ( $ENV{TFLAG} eq "min" ) {
-      if ( ($ii * 60 ) % 60 == 0 ) {
-        # remove leading zeros
-        $ii += 0;
-        $sfxlist="$sfxlist $ii";
-      }
-    } else {
-      $sfxlist="$sfxlist $ii";
-    }
-  }
-  # Make sure we write the last surfex file
-  if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
-} else {
   # Create an uniqe list of surfex output times inside the forecast scope
   # SURFEX output list based on SWRITUPTIMES 
   $last_written=-99;
-  @sslist = split(' ',$ENV{SWRITUPTIMES});
+  @sslist = split(':',&gen_list($ENV{SWRITUPTIMES}));
   $sfxlist="";
 
   for ( $ii=0; $ii<@sslist; $ii++ ) {
@@ -263,36 +216,13 @@ if ( $ENV{SFXOUTINT} > 0 ) {
    }  
    # Make sure we write the last surfex file
    if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
-}
 
 # Post-processed files
 $postlist="";
-if ( $ENV{FPOUTINT} > 0 ) {
-  # Build POSTLIST based on the regular output given by FPOUTINT.
-  $step=$ENV{FPOUTINT};
-  if ( $ENV{TFLAG} eq "min" ) {
-    # TSTEP should be a factor of FPOUTINT*60 
-    die("\n") if (( $ENV{FPOUTINT} * 60 ) % $ENV{TSTEP} != 0 );
-    $step=($ENV{FPOUTINT}*60)/$ENV{TSTEP};
-  } 
-  $postlist="";
-  for ( $ii=0; $ii<=$fcll; $ii=$ii+$step ) {
-    # If TFLAG=min can only write full minutes 
-    if ( $ENV{TFLAG} eq "min" ) {
-      if ( ($ii * 60 ) % 60 == 0 ) {
-        # remove leading zeros
-        $ii += 0;
-        $postlist="$postlist $ii";
-      }
-    } else {
-      $postlist="$postlist $ii";
-    }
-  }
-} else {
   # Create an uniqe list of post-processing times inside the forecast scope
   # postlist is based on PWRITUPTIMES 
   $last_written=-99;
-  @pplist = split(' ',$ENV{PWRITUPTIMES});
+  @pplist = split(':',&gen_list($ENV{PWRITUPTIMES}));
   $postlist="";
   for ( $ii=0; $ii<@pplist; $ii++ ) {
     $pp=$pplist[$ii];
@@ -322,36 +252,13 @@ if ( $ENV{FPOUTINT} > 0 ) {
       }
     }
   }
-}
 
 $verilist="";
 # Verification files
-if ( $ENV{VVOUTINT} > 0 ) {
-  # Build VERILIST based on the regular output given by VVOUTINT.
-  $step=$ENV{VVOUTINT};
-  if ( $ENV{TFLAG} eq "min" ) {
-    # TSTEP should be a factor of VVOUTINT*60 
-    die("\n") if (( $ENV{VVOUTINT} * 60 ) % $ENV{TSTEP} != 0 );
-    $step=($ENV{VVOUTINT}*60)/$ENV{TSTEP};
-  } 
-  $verilist="";
-  for ( $ii=0; $ii<=$fcll; $ii=$ii+$step ) {
-    # If TFLAG=min can only write full minutes 
-    if ( $ENV{TFLAG} eq "min" ) {
-      if ( ($ii * 60 ) % 60 == 0 ) {
-        # remove leading zeros
-        $ii += 0;
-        $verilist="$verilist $ii";
-      }
-    } else {
-      $verilist="$verilist $ii";
-    }
-  }
-} else {
   # Create an uniqe list of verification times inside the forecast scope
   # verilist is based on VERITIMES 
   $last_written=-99;
-  @vvlist = split(' ',$ENV{VERITIMES});
+  @vvlist = split(':',&gen_list($ENV{VERITIMES}));
   $verilist="";
   for ( $ii=0; $ii<@vvlist; $ii++ ) {
     $vv=$vvlist[$ii];
@@ -381,15 +288,11 @@ if ( $ENV{VVOUTINT} > 0 ) {
       }
     }
   }
-}
 
-# Merging WRITUPTIMES, PWRITUPTIMES & VERITIMES to $outlist
+# Merging HWRITUPTIMES, PWRITUPTIMES & VERITIMES to $outlist
 # $fcll is always included because the listener listens to when history files are written.
 # PWRITUPTIMES is only added if offline fullpos is used
-$WRITUPTIMES="";
-$PWRITUPTIMES="";
-$VERITIMES="";
-$WRITUPTIMES=$histlist;
+$HWRITUPTIMES=$histlist;
 $PWRITUPTIMES=$postlist;
 $VERITIMES=$verilist;
 
@@ -402,7 +305,7 @@ if ( $ENV{TFLAG} eq "min" ) {
 }
 while ( $highest != -1 ) {
   $tmp_highest=-1;
-  @fflist = split(' ',$WRITUPTIMES);
+  @fflist = split(' ',$HWRITUPTIMES);
   for ( $ii=0; $ii<@fflist; $ii++ ) {
     $ff=$fflist[$ii];
     if ( $ff > $tmp_highest && $ff < $highest && $ff >= 0 ) {
@@ -419,14 +322,12 @@ while ( $highest != -1 ) {
       }
     }
   }
-  # Only if we want to verify
-  if ( $ENV{'VERIFY'} eq "yes" ) {
-    @vvlist = split(' ',$VERITIMES);
-    for ( $ii=0; $ii<@vvlist; $ii++ ) {
-      $vv=$vvlist[$ii];
-      if ( $vv > $tmp_highest && $vv < $highest && $vv >= 0 ) {
-        $tmp_highest=$vv;
-      }
+  # Verification output
+  @vvlist = split(' ',$VERITIMES);
+  for ( $ii=0; $ii<@vvlist; $ii++ ) {
+    $vv=$vvlist[$ii];
+    if ( $vv > $tmp_highest && $vv < $highest && $vv >= 0 ) {
+      $tmp_highest=$vv;
     }
   }
   if ( $tmp_highest == -1 ) {
@@ -780,3 +681,4 @@ if (( $type eq "VL" ) || ( $type eq "VL_TS" )) {
   }
 }
 
+1;

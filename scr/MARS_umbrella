@@ -45,7 +45,7 @@ if [ $TARGET == UNDEFINED -o $DATE == UNDEFINED -o $HH == UNDEFINED -o $LL == UN
   echo "possibility but the arguments are not set properly. "
   echo
   echo "Make sure you have your boundaries in the right place!"
-  exit
+  exit 1
 fi
 HH=`perl -e "printf('%2.2i', '$HH')"`
 H4=${HH}00
@@ -59,4 +59,4 @@ else
   FILE_PREFETCH=$WRK/mars_prefetch_${DATE}_${H4}+$LL
 fi
 
-MARS_get_bd -k $KK -d $DATE -h $HH -l $LL -t $TARGET -i $FILE_PREFETCH || exit
+MARS_get_bd -k $KK -d $DATE -h $HH -l $LL -t $TARGET -i $FILE_PREFETCH || exit 1

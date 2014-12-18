@@ -1,6 +1,6 @@
 use POSIX ;
 require($ENV{'HM_LIB'}."/scr/Harmonie_domains.pm");
-require($ENV{'HM_LIB'}."/scr/bd_settings.pm");
+require($ENV{'HM_LIB'}."/scr/utils.pm");
 
 #
 # Check consistency of choices in config_exp.h
@@ -26,13 +26,13 @@ foreach $var ( qw/ HM_LIB
                    FCINT BDINT 
                    HOST_MODEL HOST_SURFEX
                    NOUTERLOOP ILRES DOMAIN
-                   TFLAG OUTINT
+                   TFLAG 
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
                    COMPCENTRE VLEV LSMIXBC
                    ENSMSEL ENSINIPERT
                    TESTBED_LIST
-                   WRITUPTIMES SWRITUPTIMES
+                   HWRITUPTIMES SWRITUPTIMES
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -171,10 +171,6 @@ if ( 3600 % $TSTEP != 0 ) {
   $error .= " The time step TSTEP should be a factor of one hour (3600 seconds) \n";
 };
 
-if (( $TFLAG eq "min" ) && ( $OUTINT > 0 ) && ( ( $OUTINT * 60 ) % $TSTEP  != 0 )) {
-   $error .= " If minutly output with regular intervall is activated the time step TSTEP should be a factor of OUTINT * 60\n";
-} 
-
 #
 # Check upper air assimilation options
 #
@@ -250,18 +246,18 @@ my $dtgbeg = $ENV{DTGBEG} || $ENV{DTG};
 my $dtgend = $ENV{DTGEND} || $ENV{DTG};
 chomp(my $dtgcont = qx(mandtg $dtgbeg + $FCINT));
 if ( ($ANAATMO =~ /^[34]DVAR$/ or $ANASURF ne 'none') and ($dtgend >= $dtgcont) ) {
-  # Check WRITUPTIMES
+  # Check HWRITUPTIMES
   my $found = 0;
-  for my $ll ( split(' ',$WRITUPTIMES) ) {
+  for my $ll ( split(':',&gen_list($HWRITUPTIMES)) ) {
     if ( $ll == $FCINT ) { $found = 1; last; }
   }
   if ( not $found ) {
-    $error .= " FCINT=$FCINT not found in WRITUPTIMES, first guess will be missing at $dtgcont !\n";
+    $error .= " FCINT=$FCINT not found in HWRITUPTIMES, first guess will be missing at $dtgcont !\n";
   }
   # Check SWRITUPTIMES if necessary
   if ( $SURFACE eq 'surfex' ) {
     my $found = 0;
-    for my $ll ( split(' ',$SWRITUPTIMES) ) {
+    for my $ll ( split(':',&gen_list($SWRITUPTIMES)) ) {
       if ( $ll == $FCINT ) { $found = 1; last; }
     }
     if ( not $found ) {

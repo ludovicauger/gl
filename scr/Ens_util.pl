@@ -1,5 +1,7 @@
 #!/usr/bin/perl
 
+require($ENV{HM_LIB}.'/scr/utils.pm');
+
 # A simple utility script to handle the ENSemble related environment
 # variables in Harmonie
 # Ole Vignes, met.no, June 2011
@@ -11,33 +13,14 @@ my $value = shift;   #empty allowed
 
 if ($var eq 'ENSMSEL') {
 
-   # sort, remove duplicates, and convert to 3-digit colon separated list 
-   my %Mbrs = ();
-   for my $item ( split(',',$value) ) {
-      if ( $item =~ /^(\d+)\-(\d+)$/ ) {
-	 for my $mbr ( $1 .. $2 ) {
-	    $Mbrs{$mbr} = 1;
-	 }
-      } elsif ( $item =~ /^(\d+)\-(\d+)\:(\d+)$/ ) {
-	 for (my $mbr=$1; $mbr<=$2; $mbr+=$3) {
-	    $Mbrs{$mbr} = 1;
-	 }
-      } elsif ( $item =~ /^(\d+)$/ ) {
-	 $Mbrs{$1} = 1;
-      } else {
-	 die "$0: '$var' is in error: bad syntax: '$item'\n";
-      }
-   }
-   my @list = ();
-   for my $item ( sort { $a <=> $b } keys %Mbrs ) {
-      push @list, sprintf("%03d",$item);
-   }
-   if ( @list ) {
-      print join(':',@list);
-   } else {
-      print '-1';
-   }
-   exit 0;
+  my $tmp = &gen_list($ENV{ENSMSEL});
+
+  if ( length $tmp > 0 ) {
+    print "$tmp";
+  } else {
+    print "-1";
+  }
+  exit 0;
 }
 
 my $ENSMSEL = $value || $ENV{ENSMSELX} || '-1';
