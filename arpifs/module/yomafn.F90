@@ -3,7 +3,7 @@ MODULE YOMAFN
 USE PARKIND1, ONLY : JPIM, JPRB
 USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU, &
  & JPOSAERO, JPOSGHG, JPOSGRG ,JPOSCHEM, JPOSTRAC, JPOSERA40, JPOSNOGW, &
- & JPOSAEROUT, JPOSUVP, JPOSSFX, JPOSDI
+ & JPOSAEROUT, JPOSUVP, JPOSSFX
 USE FULLPOS_MIX, ONLY : FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 
@@ -81,7 +81,7 @@ TYPE(FULLPOS_TYPE) :: TFP_MXL   ! Prognostic mixing length
 TYPE(FULLPOS_TYPE) :: TFP_SHTUR ! Shear source term for turbulence           
 TYPE(FULLPOS_TYPE) :: TFP_FQTUR ! Flux form source term for turbulence -moisture 
 TYPE(FULLPOS_TYPE) :: TFP_FSTUR ! Flux form source term for turbulence -enthalpy 
-TYPE(FULLPOS_TYPE) :: TFP_FDI(JPOSDI)  ! 3D Phys diagnostics (for both research and OPERATIONAL purpuses)
+TYPE(FULLPOS_TYPE) :: TFP_EDR   ! 3D Phys diagnostic of EDR
 TYPE(FULLPOS_TYPE) :: TFP_SCC2  ! Deficit to saturation^2 for Tompkins scheme
 TYPE(FULLPOS_TYPE) :: TFP_GCCA  ! Skewness for Tompkins scheme
 !----------------------
