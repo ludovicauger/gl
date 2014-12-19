@@ -120,8 +120,7 @@ USE YOMCST   , ONLY : RG       ,RV       ,&
  & RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  & RGAMD    ,RATM     ,RKAPPA  
-USE YOMPHY0  , ONLY : VKARMN &
- & ,       XBLM , XMAXLM, RICRLM,XWSALM,XWSBLM  
+USE YOMPHY0  , ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
@@ -179,6 +178,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPBLHTM',0,ZHOOK_HANDLE)
+ASSOCIATE(VKARMN=>YRPHY0%VKARMN, XMAXLM=>YRPHY0%XMAXLM, XWSBLM=>YRPHY0%XWSBLM, &
+ & XWSALM=>YRPHY0%XWSALM, RICRLM=>YRPHY0%RICRLM, XBLM=>YRPHY0%XBLM)
 !-----------------------------------------------------------------------
 
 !*
@@ -310,5 +311,6 @@ DO JLEV=KLEV,KTDIA,-1
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACPBLHTM',1,ZHOOK_HANDLE)
 END SUBROUTINE ACPBLHTM

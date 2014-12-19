@@ -41,7 +41,7 @@ SUBROUTINE UPDATE_FIELDS (KONFIG, KIDIA, KFDIA, KLON, KLEV, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY2  , ONLY : YRPHY2
 
 ! ---------------------------------------------------------------------------------
 
@@ -158,6 +158,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ---------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('UPDATE_FIELDS',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 
@@ -392,5 +393,6 @@ IF (PRESENT(PS12).AND.LLTRG12) PO12(KIDIA:KFDIA,1:KLEV)=PO12(KIDIA:KFDIA,1:KLEV)
 IF (PRESENT(PS13).AND.LLTRG13) PO13(KIDIA:KFDIA,1:KLEV)=PO13(KIDIA:KFDIA,1:KLEV)-PS13(KIDIA:KFDIA,1:KLEV)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPDATE_FIELDS',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDATE_FIELDS

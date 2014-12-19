@@ -157,7 +157,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG, RCPD
-USE YOMPHY   , ONLY : LCONDWT  ,LPROCLD, LECT
+USE YOMPHY   , ONLY : YRPHY
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -233,6 +233,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !   -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPTEND',0,ZHOOK_HANDLE)
+ASSOCIATE(LECT=>YRPHY%LECT, LCONDWT=>YRPHY%LCONDWT, LPROCLD=>YRPHY%LPROCLD)
 
 !    ----------------------------------------------------------
 
@@ -414,5 +415,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CPTEND',1,ZHOOK_HANDLE)
 END SUBROUTINE CPTEND

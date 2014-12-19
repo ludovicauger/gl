@@ -72,7 +72,7 @@ SUBROUTINE RADHEAT15 &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY3  , ONLY : RII0
+USE YOMPHY3  , ONLY : YRPHY3
 USE YOMCST   , ONLY : RG       ,RSIGMA   ,RCPD     ,RCPV
 USE YOMRDI15 , ONLY : RRAE15
 
@@ -112,6 +112,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RADHEAT15',0,ZHOOK_HANDLE)
+ASSOCIATE(RII0=>YRPHY3%RII0)
 !-----------------------------------------------------------------------
 
 !*    COMPUTATIONAL CONSTANTS.
@@ -191,5 +192,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('RADHEAT15',1,ZHOOK_HANDLE)
 END SUBROUTINE RADHEAT15

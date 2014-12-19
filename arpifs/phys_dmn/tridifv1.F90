@@ -71,7 +71,7 @@ SUBROUTINE TRIDIFV1 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMPHY   , ONLY : LEDKFI
+USE YOMPHY   , ONLY : YRPHY
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
@@ -106,6 +106,7 @@ INTEGER(KIND=JPIM) :: JLEV, JLON
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRIDIFV1',0,ZHOOK_HANDLE)
+ASSOCIATE(LEDKFI=>YRPHY%LEDKFI)
 !-----------------------------------------------------------------------
 
 ! Construction of the right member of the linear system
@@ -178,5 +179,6 @@ ENDDO
 
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TRIDIFV1',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIDIFV1

@@ -11,7 +11,7 @@ USE YOMCT0   , ONLY : LTWOTL, LPC_FULL, LNHDYN
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : YRDYN
-USE YOMSIMPHL, ONLY : LSIMPH
+USE YOMSIMPHL, ONLY : YRSIMPHL
 
 !     ------------------------------------------------------------------
 !**** *GP_SPV* - 
@@ -96,10 +96,11 @@ LOGICAL :: LLPRE9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GP_SPV',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NPROMA=>YRDIM%NPROMA, &
+ & LSIMPH=>YRSIMPHL%LSIMPH, &
  & NCURRENT_ITER=>YRDYN%NCURRENT_ITER)
-IF (LHOOK) CALL DR_HOOK('GP_SPV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 IF (.NOT.(((LSIMPH.OR.LNHDYN).AND.LDTL).OR..NOT.LDTL)) THEN
@@ -127,6 +128,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GP_SPV',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GP_SPV',1,ZHOOK_HANDLE)
 END SUBROUTINE GP_SPV

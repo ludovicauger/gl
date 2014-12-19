@@ -92,13 +92,13 @@ SUBROUTINE ACDNSHF(KIDIA, KFDIA, KLON, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY :  LNEIGE
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY :  RSIGMA   ,RCPD     ,RV       ,&
  & RCPV     ,RCW      ,RCS      ,&
  & RBETW    ,RGAMW    ,&
  & RBETD    ,RGAMD    ,&
  & RTT , RLVTT, RLSTT, RALPW, RGAMS, RBETS, RALPS, RALPD, RETV  
-USE YOMPHY1  , ONLY : TMERGL
+USE YOMPHY1  , ONLY : YRPHY1
 
 !     ------------------------------------------------------------------
 
@@ -134,6 +134,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDNSHF',0,ZHOOK_HANDLE)
+ASSOCIATE(TMERGL=>YRPHY1%TMERGL, &
+ & LNEIGE=>YRPHY%LNEIGE)
 !     ------------------------------------------------------------------
 
 !* ca2 PB 22/11/96 Calcul de dQ/dT
@@ -191,5 +193,6 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACDNSHF',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDNSHF

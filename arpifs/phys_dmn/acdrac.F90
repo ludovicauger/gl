@@ -99,8 +99,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOMPHY0  , ONLY : GWDCCO
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -139,6 +139,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRAC',0,ZHOOK_HANDLE)
+ASSOCIATE(GWDCCO=>YRPHY0%GWDCCO, &
+ & TSPHY=>YRPHY2%TSPHY)
 !-----------------------------------------------------------------------
 
 !*
@@ -354,6 +356,7 @@ IF(INDCO /= 0) THEN
 
 ENDIF  
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACDRAC',1,ZHOOK_HANDLE)
 
 END SUBROUTINE ACDRAC

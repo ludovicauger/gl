@@ -108,14 +108,7 @@ SUBROUTINE ACRALU ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
- & VNP      ,BSFSA    ,BSFSI    ,BSFSN   ,&
- & EARRT    ,EOASA    ,EOASI    ,&
- & EOASN    ,EODSA    ,&
- & EODSI    ,EODSN    ,&
- & EORAY    ,GCD4     ,GCE4     ,&
- & GIREC1   ,GIREC2   ,GIREC3   ,GIREC4,USAA     ,&
- & USAI     ,USAN     ,USBA     ,USBI     ,USBN  
+USE YOMPHY3  , ONLY : YRPHY3
 USE YOMRIP   , ONLY :  RIP0LU
 
 !-----------------------------------------------------------------------
@@ -181,6 +174,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACRALU',0,ZHOOK_HANDLE)
+ASSOCIATE(VDP=>YRPHY3%VDP, USAI=>YRPHY3%USAI, USAN=>YRPHY3%USAN, &
+ & USAA=>YRPHY3%USAA, EODSI=>YRPHY3%EODSI, EODSN=>YRPHY3%EODSN, &
+ & EODSA=>YRPHY3%EODSA, GCE4=>YRPHY3%GCE4, VNP=>YRPHY3%VNP, EARRT=>YRPHY3%EARRT, &
+ & GCA=>YRPHY3%GCA, GCC=>YRPHY3%GCC, GCB=>YRPHY3%GCB, USBA=>YRPHY3%USBA, &
+ & USBN=>YRPHY3%USBN, USBI=>YRPHY3%USBI, GIREC4=>YRPHY3%GIREC4, &
+ & GCD4=>YRPHY3%GCD4, BSFSN=>YRPHY3%BSFSN, BSFSI=>YRPHY3%BSFSI, &
+ & GIREC1=>YRPHY3%GIREC1, GIREC2=>YRPHY3%GIREC2, GIREC3=>YRPHY3%GIREC3, &
+ & BSFSA=>YRPHY3%BSFSA, EOASA=>YRPHY3%EOASA, EORAY=>YRPHY3%EORAY, &
+ & EOASN=>YRPHY3%EOASN, EOASI=>YRPHY3%EOASI)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -1013,6 +1015,7 @@ DO JLON=KIDIA,KFDIA
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACRALU',1,ZHOOK_HANDLE)
 END SUBROUTINE ACRALU
 

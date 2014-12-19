@@ -78,7 +78,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RCPD     ,RCW      ,RCS      ,RLVZER   ,RLSZER    
-USE YOMPHY   , ONLY : LPHSPSH
+USE YOMPHY   , ONLY : YRPHY
 
 !-----------------------------------------------------------------------
 
@@ -124,6 +124,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPFHPFS',0,ZHOOK_HANDLE)
+ASSOCIATE(LPHSPSH=>YRPHY%LPHSPSH)
 
 !-----------------------------------------------------------------------
 
@@ -226,5 +227,6 @@ DO JLON=KSTART,KPROF
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CPFHPFS',1,ZHOOK_HANDLE)
 END SUBROUTINE CPFHPFS

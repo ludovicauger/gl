@@ -101,8 +101,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST    ,ONLY : RTT
 
-USE YOMPHY    ,ONLY : LAB12 
-USE YOMPHY0   ,ONLY : REVAPN, RDECRD
+USE YOMPHY    ,ONLY : YRPHY
+USE YOMPHY0   ,ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
@@ -164,6 +164,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APLMINI',0,ZHOOK_HANDLE)
+ASSOCIATE(REVAPN=>YRPHY0%REVAPN, RDECRD=>YRPHY0%RDECRD, &
+ & LAB12=>YRPHY%LAB12)
 !-----------------------------------------------------------------------
 
 !*
@@ -480,6 +482,7 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('APLMINI',1,ZHOOK_HANDLE)
 END SUBROUTINE APLMINI 
 

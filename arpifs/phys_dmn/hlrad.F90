@@ -119,9 +119,9 @@ SUBROUTINE HLRAD(                                                      &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY    ,ONLY : LCONDWT
+USE YOMPHY    ,ONLY : YRPHY
 ! Solar radiative flux on top of the atmosphere
-USE YOMPHY3   ,ONLY : RII0
+USE YOMPHY3   ,ONLY : YRPHY3
 
 USE YHLRAD    ,ONLY : COSMIN
 
@@ -192,6 +192,8 @@ INTEGER(KIND=JPIM) :: jl,jk
 #include "hlradia.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('HLRAD',0,ZHOOK_HANDLE)
+ASSOCIATE(RII0=>YRPHY3%RII0, &
+ & LCONDWT=>YRPHY%LCONDWT)
 
 ! Prepare cloud liquid, cloud ice and total cloud
 ! cover information for the radiation scheme.
@@ -268,5 +270,6 @@ CALL HLRADIA(  KLON    , KLEV    , KIDIA   , KFDIA  , PVETAF  ,  &
      &         PFRSODS , zslwnet , zsswnet , ztswdn , ztlwnet ,  &
      &         ztswnet , PFRTH   , PFRSO   , zdtdt )
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('HLRAD',1,ZHOOK_HANDLE)
 END SUBROUTINE HLRAD

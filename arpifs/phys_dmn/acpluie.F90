@@ -108,10 +108,10 @@ SUBROUTINE ACPLUIE ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LNEIGE, NPHYREP
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RG       ,RTT      ,RDT
-USE YOMPHY0  , ONLY : EVAP     ,FONT     ,REVGSL   ,RDTFAC
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -153,6 +153,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPLUIE',0,ZHOOK_HANDLE)
+ASSOCIATE(RDTFAC=>YRPHY0%RDTFAC, EVAP=>YRPHY0%EVAP, REVGSL=>YRPHY0%REVGSL, &
+ & FONT=>YRPHY0%FONT, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & NPHYREP=>YRPHY%NPHYREP, LNEIGE=>YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !*
@@ -352,5 +356,6 @@ PFESL(:,:)=0._JPRB
 PFESN(:,:)=0._JPRB
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACPLUIE',1,ZHOOK_HANDLE)
 END SUBROUTINE ACPLUIE

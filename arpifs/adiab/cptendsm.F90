@@ -124,7 +124,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV     ,RCW      ,&
  & RCS      ,RLVZER   ,RLSZER  
-USE YOMPHY   , ONLY : NDPSFI
+USE YOMPHY   , ONLY : YRPHY
 
 !------------------------------------------------------------------------
 
@@ -195,6 +195,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPTENDSM',0,ZHOOK_HANDLE)
+ASSOCIATE(NDPSFI=>YRPHY%NDPSFI)
 !------------------------------------------------------------------------
 
 !*
@@ -409,5 +410,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CPTENDSM',1,ZHOOK_HANDLE)
 END SUBROUTINE CPTENDSM

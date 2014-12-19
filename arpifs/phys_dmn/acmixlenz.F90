@@ -85,10 +85,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       
-USE YOMPHY   , ONLY : LPRGML 
-USE YOMPHY0  , ONLY : ALMAV    ,BEDIFV   ,&
- & EDD      ,VKARMN  ,USURID   , &
- & A0ML_AU  ,A0ML_AT ,A0ML_BU  ,A0ML_BT, C3TKEFREE
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
@@ -120,6 +118,11 @@ REAL(KIND=JPRB) :: ZEXPU,ZEXPT
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACMIXLENZ',0,ZHOOK_HANDLE)
+ASSOCIATE(VKARMN=>YRPHY0%VKARMN, EDD=>YRPHY0%EDD, C3TKEFREE=>YRPHY0%C3TKEFREE, &
+ & ALMAV=>YRPHY0%ALMAV, BEDIFV=>YRPHY0%BEDIFV, A0ML_AU=>YRPHY0%A0ML_AU, &
+ & A0ML_AT=>YRPHY0%A0ML_AT, USURID=>YRPHY0%USURID, A0ML_BT=>YRPHY0%A0ML_BT, &
+ & A0ML_BU=>YRPHY0%A0ML_BU, &
+ & LPRGML=>YRPHY%LPRGML)
 !-----------------------------------------------------------------------
 
 ! *
@@ -212,5 +215,6 @@ DO JLEV=KTDIA,KLEV-1
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACMIXLENZ',1,ZHOOK_HANDLE)
 END SUBROUTINE ACMIXLENZ

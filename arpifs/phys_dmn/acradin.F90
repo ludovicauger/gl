@@ -75,7 +75,7 @@ SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LRAYFM   ,LRAYFM15
+USE YOMPHY   , ONLY : YRPHY
 USE YOERAD   , ONLY : NSW
 
 !-----------------------------------------------------------------------
@@ -172,6 +172,7 @@ REAL(KIND=JPRB) :: ZCEMTR(KLON,2)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACRADIN',0,ZHOOK_HANDLE)
+ASSOCIATE(LRAYFM=>YRPHY%LRAYFM, LRAYFM15=>YRPHY%LRAYFM15)
 !-----------------------------------------------------------------------
 
 !  AEROSOLS FOR LRAYFM15
@@ -220,5 +221,6 @@ ELSEIF (LRAYFM15) THEN
 ENDIF
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACRADIN',1,ZHOOK_HANDLE)
 END SUBROUTINE ACRADIN

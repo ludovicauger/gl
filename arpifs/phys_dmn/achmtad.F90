@@ -198,16 +198,14 @@ SUBROUTINE ACHMTAD ( KIDIA,KFDIA,KLON,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RV       ,&
  & RCPD     ,RCPV     ,RKAPPA   ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD  
-USE YOMPHY0  , ONLY : EDB      ,EDC      ,EDD      ,USURIC   ,VKARMN,&
- & USURICL  , USURID  ,EDK, VZIUSTAR0
-USE YOMPHY1  , ONLY : GCZ0H    ,ALRCN1   ,ALRCN2   ,GCONV    ,&
- & RD1      ,WCRIN    ,WSMX     ,RZHZ0M  
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY1  , ONLY : YRPHY1
 
 !-----------------------------------------------------------------------
 
@@ -336,6 +334,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACHMTAD',0,ZHOOK_HANDLE)
+ASSOCIATE(EDB=>YRPHY0%EDB, EDC=>YRPHY0%EDC, VKARMN=>YRPHY0%VKARMN, &
+ & EDD=>YRPHY0%EDD, USURID=>YRPHY0%USURID, VZIUSTAR0=>YRPHY0%VZIUSTAR0, &
+ & EDK=>YRPHY0%EDK, USURIC=>YRPHY0%USURIC, USURICL=>YRPHY0%USURICL, &
+ & RD1=>YRPHY1%RD1, GCZ0H=>YRPHY1%GCZ0H, WSMX=>YRPHY1%WSMX, &
+ & ALRCN2=>YRPHY1%ALRCN2, ALRCN1=>YRPHY1%ALRCN1, WCRIN=>YRPHY1%WCRIN, &
+ & GCONV=>YRPHY1%GCONV, RZHZ0M=>YRPHY1%RZHZ0M, &
+ & LSOLV=>YRPHY%LSOLV, LNEIGE=>YRPHY%LNEIGE, LSNV=>YRPHY%LSNV, &
+ & LFGEL=>YRPHY%LFGEL)
 !-----------------------------------------------------------------------
 
 !*
@@ -1347,5 +1353,6 @@ DO JLON=KIDIA,KFDIA
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACHMTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ACHMTAD

@@ -66,7 +66,7 @@ USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,LAVOAN   ,&
 USE QALBAR   , ONLY : LRESCPL  ,NRESECR
 USE QACVEG   , ONLY : LISSEW   ,L_SM_WP
 USE QACTAN   , ONLY : LANMASK  ,ALATNB   ,ALATSB   ,ALONWB   ,ALONEB
-USE YOMPHY   , ONLY : LSOLV
+USE YOMPHY   , ONLY : YRPHY
 USE GOM_MOD , ONLY : GOM, GOM_DESTROY
 USE QALORI   , ONLY : LMESCAN
 USE YOMSP    , ONLY : SPA3
@@ -120,11 +120,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
+ASSOCIATE(SP_CI=>YRSURF%SP_CI, YSP_CI=>YRSURF%YSP_CI, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
  & NPROMA=>YRDIM%NPROMA, &
  & NGPTOT=>YRGEM%NGPTOT, &
- & SP_CI=>YRSURF%SP_CI, YSP_CI=>YRSURF%YSP_CI)
-IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
+ & LSOLV=>YRPHY%LSOLV)
 !---------------------------------------------------------------------------
 !  - 1 -  Mise a jour de l'ebauche si mode incremental
 !         --------------------------------------------
@@ -497,8 +498,8 @@ IF (LAEICS_SX) CALL CANARI_SX_ICS
 !---------------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-IF (LHOOK) CALL DR_HOOK('CANARI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CANARI',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 

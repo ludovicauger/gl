@@ -78,7 +78,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -121,6 +121,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPTKES',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 !     ------------------------------------------------------------------
 
 ! * Initialization of constants
@@ -231,5 +232,6 @@ ENDDO
 PVAR1(KIDIA:KFDIA,KTDIA:KLEV)=MAX(PVAR1(KIDIA:KFDIA,KTDIA:KLEV),&
  & ZEPS)
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACPTKES',1,ZHOOK_HANDLE)
 END SUBROUTINE ACPTKES

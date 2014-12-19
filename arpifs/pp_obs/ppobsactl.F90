@@ -67,9 +67,9 @@ USE YOMDB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RG
 USE YOMOBS   , ONLY : LSCATT_NEUTRAL
-USE YOMPHY1  , ONLY : EWFC     ,GWFC
-USE YOMPHY2  , ONLY : HTCLS    ,HVCLS
-USE YOMPHY   , ONLY : LSOLV    ,LFGEL
+USE YOMPHY1  , ONLY : YRPHY1
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOMPHY   , ONLY : YRPHY
 USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE YOMCOCTP , ONLY : NSYNOP   ,NSCATT
 USE GOM_MOD  , ONLY : TYPE_GOM, GOM_GET, GID
@@ -175,8 +175,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(YSD_VVD=>YRSURF%YSD_VVD)
 IF (LHOOK) CALL DR_HOOK('PPOBSACTL',0,ZHOOK_HANDLE)
+ASSOCIATE(EWFC=>YRPHY1%EWFC, GWFC=>YRPHY1%GWFC, &
+ & HVCLS=>YRPHY2%HVCLS, HTCLS=>YRPHY2%HTCLS, &
+ & YSD_VVD=>YRSURF%YSD_VVD, &
+ & LFGEL=>YRPHY%LFGEL, LSOLV=>YRPHY%LSOLV)
 !-----------------------------------------------------------------------
 
 !**---------------------------------------------------------------------
@@ -284,8 +287,8 @@ DO JROF = 1 , ILEN
 ENDDO
 
 !**---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PPOBSACTL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('PPOBSACTL',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 

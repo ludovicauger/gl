@@ -66,7 +66,7 @@ SUBROUTINE ACMTUDEUL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY2  , ONLY : YRPHY2
 USE YOMCST   , ONLY : RD,RV,RG
 USE YOMLUN   , ONLY : NULOUT
 
@@ -158,6 +158,7 @@ REAL(KIND=JPRB), ALLOCATABLE, DIMENSION (:,:) :: ZRCU,ZRCW,ZRCRHOP,ZRCMF
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACMTUDEUL',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 !-----------------------------------------------------------------------
 
 !-------------------------------------------------
@@ -627,5 +628,6 @@ ENDDO
 !CALL ECR2DV (NULOUT,'ZRCRHOP_POST_STORE',ZRCRHOP,1,KLON,KLEV)
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACMTUDEUL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACMTUDEUL

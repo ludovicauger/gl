@@ -58,8 +58,8 @@ USE YOMFPC   , ONLY : WSXI     ,WDXI     ,NFPCLI   ,LFPLOSP
 USE PTRFPB2  , ONLY : NFPVT0   ,MAFPTR
 USE YOMRFPDS , ONLY : NRFPOS   ,MOFPTR
 USE YOMFPSC2 , ONLY : NFPROMA
-USE YOMPHY   , ONLY : LSOLV
-USE YOMARPHY , ONLY : LMSE
+USE YOMPHY   , ONLY : YRPHY
+USE YOMARPHY , ONLY : YRARPHY
 USE YOMFPG   , ONLY : LFPOSHOR
 
 !     ------------------------------------------------------------------
@@ -101,6 +101,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPFILLB',0,ZHOOK_HANDLE)
+ASSOCIATE(LMSE=>YRARPHY%LMSE, &
+ & LSOLV=>YRPHY%LSOLV)
 !     ------------------------------------------------------------------
 
 SELECT CASE (CDCONF)
@@ -503,5 +505,6 @@ CASE DEFAULT
 END SELECT
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('FPFILLB',1,ZHOOK_HANDLE)
 END SUBROUTINE FPFILLB

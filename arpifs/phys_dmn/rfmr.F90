@@ -85,7 +85,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMAERD15, ONLY : RCAEROS15
 USE YOMCST   , ONLY : RMD      ,RMO3
-USE YOMPHY3  , ONLY : RII0
+USE YOMPHY3  , ONLY : YRPHY3
 USE YOMRAD15 , ONLY : NAER15 
 USE YOMRDU15 , ONLY : REPSCQ15
 USE YOMRDI15 , ONLY : RRAE15   ,REPCLC15 
@@ -177,6 +177,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RFMR',0,ZHOOK_HANDLE)
+ASSOCIATE(RII0=>YRPHY3%RII0)
 !     ------------------------------------------------------------------
 
 IBEG=KST
@@ -365,5 +366,6 @@ DO JK=1,2
 ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('RFMR',1,ZHOOK_HANDLE)
 END SUBROUTINE RFMR

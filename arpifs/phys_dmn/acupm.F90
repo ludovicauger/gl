@@ -97,9 +97,9 @@ SUBROUTINE ACUPM( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 USE PARKIND1 , ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMPHY   , ONLY : LCDDEVPRO
-USE YOMPHY0  , ONLY : GDDEVF, GCVALMX
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 ! ----------------------------------------------------------------------
 
@@ -153,6 +153,9 @@ REAL(KIND=JPRB)  :: ZFCQRNG(KLON,0:KLEV),ZFCQSNG(KLON,0:KLEV),&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACUPM',0,ZHOOK_HANDLE)
+ASSOCIATE(GDDEVF=>YRPHY0%GDDEVF, GCVALMX=>YRPHY0%GCVALMX, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LCDDEVPRO=>YRPHY%LCDDEVPRO)
 ! ----------------------------------------------------------------------
 
 ! *
@@ -268,5 +271,6 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 
 ! ----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACUPM',1,ZHOOK_HANDLE)
 END SUBROUTINE ACUPM

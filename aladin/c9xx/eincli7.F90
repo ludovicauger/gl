@@ -86,7 +86,7 @@ USE YOMCST   , ONLY : RPI      ,RG
 USE YOMDIM   , ONLY : YRDIM
 USE YOMGSGEOM    , ONLY : YRGSGEOM_NB
 USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY1  , ONLY : TMERGL
+USE YOMPHY1  , ONLY : YRPHY1
 USE YOMSTA   , ONLY : YRSTA
 
 !     ------------------------------------------------------------------
@@ -144,9 +144,11 @@ LOGICAL :: LLCOSP, LLDPS, LLIMST, LLITP, LLMSK, LLOPEN,&
 #include "eleci.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
-        & NDLUXG=>YRDIM%NDLUXG, NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NTSTAGP=>YRGEM%NTSTAGP)
 IF (LHOOK) CALL DR_HOOK('EINCLI7',0,ZHOOK_HANDLE)
+ASSOCIATE(TMERGL=>YRPHY1%TMERGL, &
+ & NTSTAGP=>YRGEM%NTSTAGP, &
+ & NDGLG=>YRDIM%NDGLG, NDLUXG=>YRDIM%NDLUXG, NDGUNG=>YRDIM%NDGUNG, &
+ & NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, NDLON=>YRDIM%NDLON)
 !     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
@@ -665,6 +667,6 @@ CALL FAIRME(IREP,INUM,'KEEP')
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EINCLI7',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EINCLI7',1,ZHOOK_HANDLE)
 END SUBROUTINE EINCLI7

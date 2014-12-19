@@ -96,7 +96,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG,RPI
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY2  , ONLY : YRPHY2
 USE YOMRIP   , ONLY : RDECLI
 USE YOMOZO   , ONLY : YROZO
 USE YOEPHY   , ONLY : LO3CH_OLDVER
@@ -132,8 +132,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(TEECL2=>YROZO%TEECL2)
 IF (LHOOK) CALL DR_HOOK('O3CHEM',0,ZHOOK_HANDLE)
+ASSOCIATE(TEECL2=>YROZO%TEECL2, &
+ & TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 
@@ -229,6 +230,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('O3CHEM',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('O3CHEM',1,ZHOOK_HANDLE)
 END SUBROUTINE O3CHEM

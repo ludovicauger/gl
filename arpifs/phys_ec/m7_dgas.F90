@@ -49,7 +49,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 !USE mo_time_control,  ONLY: time_step_len, delta_time
-USE YOMPHY2   ,ONLY : TSPHY
+USE YOMPHY2   ,ONLY : YRPHY2
 !USE YO_AERO_M7,ONLY : wh2so4,  rerg,    avo,                     &
 USE YO_AERO_M7,ONLY : wh2so4,  rerg,                     &
   &                   fmax,    caccso4,                  &
@@ -121,6 +121,7 @@ REAL(KIND=JPRB) :: zc2(klon ,klev,nmod)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_DGAS',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
 
   !--- 0) Initialisations: -------------------------------------------------
@@ -250,5 +251,6 @@ ztsphy=TSPHY
   ENDDO
 
 !--------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('M7_DGAS',1,ZHOOK_HANDLE)
 END SUBROUTINE m7_dgas

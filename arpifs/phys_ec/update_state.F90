@@ -31,7 +31,7 @@ SUBROUTINE UPDATE_STATE (KONFIG, KIDIA, KFDIA, KLON, KLEV, LDMASK, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY2  , ONLY : YRPHY2
 USE YOMPHYDER, ONLY : STATE_TYPE, MASK_GFL_TYPE
 USE YOECLDP  , ONLY : NCLDQL, NCLDQR, NCLDQI, NCLDQS
 
@@ -70,6 +70,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ---------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('UPDATE_STATE',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
 ! ---------------------------------------------------------------------------------
 
@@ -164,5 +165,6 @@ CASE DEFAULT
 END SELECT
 
 ! -----------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPDATE_STATE',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDATE_STATE

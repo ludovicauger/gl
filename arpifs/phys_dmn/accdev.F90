@@ -160,10 +160,9 @@ USE YOMCST   , ONLY : RG        ,RDT      ,RD       ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RMD      ,RMV      ,RCPD
-USE YOMPHY   , ONLY : LSTRAPRO, LNEIGE, LSMNIMBT, LSMGCDEV, LXRCDEV,&
- & LRKCDEV   , LSMITH_CDEV
-USE YOMPHY0  , ONLY : RSMDTX, RDTFAC, ADJTAU  
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -255,6 +254,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCDEV',0,ZHOOK_HANDLE)
+ASSOCIATE(RDTFAC=>YRPHY0%RDTFAC, RSMDTX=>YRPHY0%RSMDTX, ADJTAU=>YRPHY0%ADJTAU, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LSMGCDEV=>YRPHY%LSMGCDEV, LSMNIMBT=>YRPHY%LSMNIMBT, LXRCDEV=>YRPHY%LXRCDEV, &
+ & LRKCDEV=>YRPHY%LRKCDEV, LSMITH_CDEV=>YRPHY%LSMITH_CDEV, LNEIGE=>YRPHY%LNEIGE, &
+ & LSTRAPRO=>YRPHY%LSTRAPRO)
 !-----------------------------------------------------------------------
 
 !*
@@ -819,5 +823,6 @@ DO JLEV=KTDIA-1,KLEV
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACCDEV',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCDEV

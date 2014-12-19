@@ -106,10 +106,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RG
-USE YOMPHY   , ONLY : NPHYREP  ,LGLT     ,LNEWD
-USE YOMPHY0  , ONLY : GWDAMP   ,GWDBC    ,GWDCD    ,GWDLT   ,&
- & GWDSE    ,GWDPROF  ,GWDVALI  ,HOBST  
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -162,6 +161,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRAG',0,ZHOOK_HANDLE)
+ASSOCIATE(HOBST=>YRPHY0%HOBST, GWDBC=>YRPHY0%GWDBC, GWDCD=>YRPHY0%GWDCD, &
+ & GWDLT=>YRPHY0%GWDLT, GWDVALI=>YRPHY0%GWDVALI, GWDPROF=>YRPHY0%GWDPROF, &
+ & GWDAMP=>YRPHY0%GWDAMP, GWDSE=>YRPHY0%GWDSE, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & NPHYREP=>YRPHY%NPHYREP, LNEWD=>YRPHY%LNEWD, LGLT=>YRPHY%LGLT)
 !-----------------------------------------------------------------------
 
 
@@ -725,5 +729,6 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACDRAG',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDRAG

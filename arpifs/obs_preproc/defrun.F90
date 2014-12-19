@@ -177,7 +177,7 @@ USE MPL_MODULE
 USE YOMTS    , ONLY : TSCVER
 USE ENKF_MIX , ONLY : LENKF,NOFFSET_OBS
 USE PARERSCA , ONLY : JPQCELL,JPICELL
-USE YOMPHY   , ONLY : LBLVAR
+USE YOMPHY   , ONLY : YRPHY
 USE YOMEMIS  , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, MEMIS_CHAN
 USE SATS_MIX , ONLY : LCLD_RTCALC_ASSIM, SUSATS
 !     ------------------------------------------------------------------
@@ -248,8 +248,9 @@ ROE_HUBER(ZHUBERLEFT,ZHUBERRIGHT)=min(1.0_JPRB,0.5_JPRB+ &
 #include "cmoctmap.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('DEFRUN',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRDYN%TSTEP, &
+ & LBLVAR=>YRPHY%LBLVAR)
 !     ------------------------------------------------------------------
 !*       1.       DEFINE DEFAULT VALUES
 !                 ---------------------
@@ -2933,6 +2934,6 @@ WRITE(NULOUT,FMT=CLFMT)NSATAM_CHOSENQIBYPROD
 
 WRITE(NULOUT,'('' BC_QCSAPHIR     ='',F10.3)')BC_QCSAPHIR
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('DEFRUN',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('DEFRUN',1,ZHOOK_HANDLE)
 END SUBROUTINE DEFRUN

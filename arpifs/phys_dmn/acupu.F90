@@ -86,8 +86,8 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 USE PARKIND1 , ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMPHY   , ONLY : LNEBINS
-USE YOMPHY0  , ONLY : GRRMINA
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
 
 ! ----------------------------------------------------------------------
 
@@ -139,6 +139,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACUPU',0,ZHOOK_HANDLE)
+ASSOCIATE(GRRMINA=>YRPHY0%GRRMINA, &
+ & LNEBINS=>YRPHY%LNEBINS)
 ! ----------------------------------------------------------------------
 
 ! *
@@ -283,5 +285,6 @@ DO JLON=KIDIA, KFDIA
 ENDDO
 
 ! ----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACUPU',1,ZHOOK_HANDLE)
 END SUBROUTINE ACUPU

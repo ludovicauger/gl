@@ -144,15 +144,15 @@ SUBROUTINE ACDIFV1 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY :     LDIFCONS, LEDKFI
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY :  RATM     ,RG       ,RKAPPA   ,&
  & RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD 
    
-USE YOMPHY2  , ONLY :  TSPHY    ,LMULAF
-USE YOMARPHY , ONLY :  LMDUST
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOMARPHY , ONLY : YRARPHY
 USE YOM_YGFL , ONLY : YGFL
 
 !-----------------------------------------------------------------------
@@ -234,8 +234,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttrm.func.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(NGFL_EXT=>YGFL%NGFL_EXT)
 IF (LHOOK) CALL DR_HOOK('ACDIFV1',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY, LMULAF=>YRPHY2%LMULAF, &
+ & LMDUST=>YRARPHY%LMDUST, &
+ & NGFL_EXT=>YGFL%NGFL_EXT, &
+ & LEDKFI=>YRPHY%LEDKFI, LDIFCONS=>YRPHY%LDIFCONS)
 !-----------------------------------------------------------------------
 
 !  Some initialisation
@@ -454,6 +457,6 @@ CALL TRIDIFV1(KIDIA,KFDIA,KLON,KTDIA,KLEV,ZAU,ZBU,ZCU,PFU_UP ,PMF_UP,ZIPOI,PU   
 CALL TRIDIFV1(KIDIA,KFDIA,KLON,KTDIA,KLEV,ZAU,ZBU,ZCU,PFV_UP ,PMF_UP,ZIPOI,PV    ,PCFAU ,PCFBV)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ACDIFV1',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ACDIFV1',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDIFV1

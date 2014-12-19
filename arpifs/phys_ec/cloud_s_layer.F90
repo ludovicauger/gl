@@ -60,7 +60,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  FLUX_TYPE, MASK_GFL_TYPE, AUX_DIAG_LOCAL_TYPE, AUX_DIAG_TYPE
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY2  , ONLY : YRPHY2
 USE YOECLDP  , ONLY : NCLDQL, NCLDQR, NCLDQI, NCLDQS
 
 !-----------------------------------------------------------------------
@@ -89,6 +89,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CLOUD_S_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 
@@ -113,5 +114,6 @@ IF (KEYMASK%qr) tendency_loc%cld(:,:,NCLDQR)=0.0_JPRB
 IF (KEYMASK%qs) tendency_loc%cld(:,:,NCLDQS)=0.0_JPRB
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CLOUD_S_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOUD_S_LAYER

@@ -72,7 +72,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : NCONF, LSPRT, LFBDAP, &
  & LELAM, LNHDYN, NPRINTLEV, LIFSMIN, LECMWF
 USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMPHY   , ONLY : LREASUR  
+USE YOMPHY   , ONLY : YRPHY
 USE YOEPHY   , ONLY : LEOCML
 USE YOMCFU   , ONLY : LCUMFU, LREACFU
 USE YOMXFU   , ONLY : LXFU, LREAXFU
@@ -115,6 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUINIF',0,ZHOOK_HANDLE)
+ASSOCIATE(LREASUR=>YRPHY%LREASUR)
 
 !     ------------------------------------------------------------------
 
@@ -214,6 +215,7 @@ ENDIF
 CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUINIF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUINIF
 

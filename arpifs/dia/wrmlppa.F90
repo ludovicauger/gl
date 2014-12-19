@@ -80,7 +80,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULHWF, NULOUT
 USE YOMMP0   , ONLY : MYPROC, LUSEWRGRIDALL, LOUTPUT
 USE YOMOPH   , ONLY : CFNHWF
-USE YOMPHY   , ONLY : LMPHYS
+USE YOMPHY   , ONLY : YRPHY
 USE YOMPPC   , ONLY : LRSUP
 USE YOMXFU   , ONLY : LXFU
 USE YOM_YGFL , ONLY : YGFL
@@ -130,6 +130,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRMLPPA',0,ZHOOK_HANDLE)
+ASSOCIATE(LMPHYS=>YRPHY%LMPHYS)
 
 !     ------------------------------------------------------------------
 
@@ -224,6 +225,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('WRMLPPA',1,ZHOOK_HANDLE)
 
 END SUBROUTINE WRMLPPA
