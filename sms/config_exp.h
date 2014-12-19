@@ -226,23 +226,18 @@ TFLAG="h"                               # Time flag for model output. (h|min)
                                            # GRIB_TIME_UNIT=14 30 min time unit
                                            # see scr/Makegrib
 
-# Writeup times of model output (space separated list).
-# The content of WRITUPTIMES, SWRITUPTIMES, PWRITUPTIMES 
-# and OUTINT should be: 
+# The content of HWRITUPTIMES, VERITIMES, SWRITUPTIMES, PWRITUPTIMES should be: 
 #   - hours   if TFLAG="h"
 #   - minutes if TFLAG="min"
-# Regular output interval can be switched on by setting OUTINT>0.
-# Consequently, OUTINT will override the WRITUPTIMES lists!
  
-# history files (space separated list)
-WRITUPTIMES="00 03 06 09 12 15 18 21 24 30 36 42 48 54 60"
-OUTINT="-1"                             # Regular output interval if > 0. Not used if <= 0.
+# Writeup times of # history,surfex and fullpos files 
+# Comma separated list, and/or range(s):
+# t1,t2,t3-t4,t5-t6:step    tb-te == tb-te:1 == tb,tb+1,tb+2,...,te
 
-# surface fields (space separated list)
-SWRITUPTIMES="00 03 06"
-SFXOUTINT="-1"                          # Regular output interval if > 0. Not used if <= 0.
+HWRITUPTIMES="00-21:3,24-60:6"          # History file output times
+VERITIMES="00-12:1,$HWRITUPTIMES"       # Verification output times, may change HWRITUPTIMES
+SWRITUPTIMES="00-06:3"                  # Surfex ouput times
 
-[ "$ANAATMO" = 4DVAR ] && OUTINT="3"
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
 INT_SINI_FILE=$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT       # Surfex initial file name and location
@@ -255,9 +250,8 @@ POSTP="inline"                          # Postprocessing by Fullpos (inline|offl
                                         # See Setup_postp.pl for selection of fields.
                                         # inline: this is run inside of the forecast
                                         # offline: this is run in parallel to the forecast in a separate task
-# Postprocessing times (space separated list)
-PWRITUPTIMES="03 06 09 12 15 18 21 24 30 36 42 48 54 60"
-FPOUTINT="-1"                           # Regular  interval if > 0. Not used if <= 0.
+# Postprocessing times 
+PWRITUPTIMES="00-21:3,24-60:6"
 
 FREQ_RESET=3                            # Reset frequency of max/min values in hours, controls NRAZTS
 
@@ -277,9 +271,8 @@ VOBSDIR=$EXTRARCH                       # Local directory of pre-extracted vobs 
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
 FLDEXTR_TASKS=1                         # Number of parallel tasks for field extraction
 VFLDEXP=$EXP
-VERITIMES=$WRITUPTIMES                  # Verification times
-VVOUTINT="-1"                           # Regular output interval for verification if > 0. Not used if <= 0.
-VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
+VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)  
+                                        # applicable if VERIFY=yes
                                         # applicable if VERIFY=yes
 
 
@@ -313,11 +306,11 @@ MAIL_ON_ABORT=                          # you@work,you@home
 # Exporting variables for the system
 export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
-export TFLAG OUTINT POSTP RCR_POSTP MAKEGRIB MAKEGRIB_LISTENERS SFXOUTINT FPOUTINT VVOUTINT GRIB_TIME_UNIT
+export TFLAG POSTP RCR_POSTP MAKEGRIB MAKEGRIB_LISTENERS GRIB_TIME_UNIT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
-export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
+export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS
 export FIELDMONITOR MAPBIN
 
