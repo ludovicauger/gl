@@ -336,7 +336,7 @@ export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL FESTAT
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
 export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      ALARO ALARO_1D ALARO_3DVAR \
-                     AROME_BD_ARO \
+                     AROME_BD_ARO AROME_BD_ALA \
                      AROME_EKF \
                      ALARO_3DVAR_OLD \
                      AROME_CLIMSIM \
@@ -346,7 +346,6 @@ export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
 
 # Under investigation
 # ALARO_MUSC \
-# AROME_BD_ALA \
 
 # Let the testbed continue when a child fails
 export CONT_ON_FAILURE=0
