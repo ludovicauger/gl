@@ -131,7 +131,7 @@ trap "echo ABORTED >> $WRK/listener.txt ; Trapbody $WDIR ; exit 1" 0
 # SETTINGS: #
 #############
 # Minimum file age before FAcat (for IO-server files)
-AGELIMIT=60
+AGELIMIT=30
 # Patience in seconds
 patience=16200
 # Patience for a file that is supposed to exist
@@ -146,8 +146,8 @@ if [ "$IO_SERVER" = yes ] ; then
  IO_PROC=1
  while [ "$IO_PROC" -le "$NPROC_IO" ]; do
    NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
-   signalfiles_hi="$signalfiles_hi $WRK/forecast/io_serv.${NIO_PROC}.d/hiwif"
-   signalfiles_fp="$signalfiles_fp $WRK/forecast/io_serv.${NIO_PROC}.d/$DOMAIN"
+   signalfiles_hi="$signalfiles_hi $WRK/forecast/io_serv.${NIO_PROC}.d/ECHIS"
+   signalfiles_fp="$signalfiles_fp $WRK/forecast/io_serv.${NIO_PROC}.d/ECHFP"
    IO_PROC=$(( IO_PROC + 1 ))
  done
 else
@@ -261,16 +261,18 @@ while [ $listenhour -gt 0 ] ; do
         case $TYPE in
           "his")
             if [ "$IO_SERVER" = yes ] ; then
-              FILEINS="$WRK/forecast/ICMSH${CNMEXP}+$FC_STEP4.sfx"
-              [[ -s $FILEINS ]] || FILEINS=""
+              FILEINS=""
               IO_PROC=1
               while [ "$IO_PROC" -le "$NPROC_IO" ]; do
                 NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
 		iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4"
-		waitfor $iosfile
-                FILEINS="$FILEINS $iosfile"
+                FILESPEC=$( ls -1 $iosfile.speca.* 2>/dev/null ) || FILESPEC=""
+                FILEINS="$FILEINS $iosfile.gridall $FILESPEC"
                 IO_PROC=$(( IO_PROC + 1 ))
               done
+              for FILE in $FILEINS ; do
+                waitfor $FILE
+              done 
               FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
             else
               FILEINS=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
@@ -287,7 +289,7 @@ while [ $listenhour -gt 0 ] ; do
                 IO_PROC=1
                 while [ "$IO_PROC" -le "$NPROC_IO" ]; do
                   NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
-		  iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4"
+		  iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4.sfx"
 		  waitfor $iosfile
                   FILEINS="$FILEINS $iosfile"
                   IO_PROC=$(( IO_PROC + 1 ))
@@ -305,7 +307,7 @@ while [ $listenhour -gt 0 ] ; do
               IO_PROC=1
               while [ "$IO_PROC" -le "$NPROC_IO" ]; do
                 NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
-		iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/PF${CNMEXP}${DOMAIN}+${FC_STEP4}"
+		iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/PF${CNMEXP}${DOMAIN}+${FC_STEP4}.hfp"
 		waitfor $iosfile
                 FILEINS="$FILEINS $iosfile"
                 IO_PROC=$(( IO_PROC + 1 ))
