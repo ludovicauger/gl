@@ -294,24 +294,27 @@ EOH
    return $lines;
 }
 # ------------------------------------------------------------------------------
-sub return_job
-{
-    my $tmp ;
+sub return_job {
+  my $family = shift;
+  my $kill   = '';
+  my $client = '';
 
-    $family = shift ;
-    $kill   = '' ;
+  if ( exists( $job_list{$family}{'KILL'} ) ) {
+    $kill = $job_list{$family}{'KILL'};
+    delete($job_list{$family}{'KILL'});
+  }
+  if ( exists( $job_list{$family}{'CLIENT'} ) ) {
+    $client = $job_list{$family}{'CLIENT'};
+    delete($job_list{$family}{'CLIENT'});
+  }
 
-    if ( exists( $job_list{$family}{'KILL'} ) ){
-      $kill = $job_list{$family}{'KILL'} ;
-      delete($job_list{$family}{'KILL'});
-    };
+  my $tmp = '';
+  for $role ( sort keys %{ $job_list{$family} } ) {
+    $tmp.= "$job_list{$family}{$role} \n";
+  }
 
-    for $role ( sort keys %{ $job_list{$family} } ) {
-         $tmp.= "$job_list{$family}{$role} \n";
-    };
-
-    if ( $tmp ) { return ($tmp,$submit,0,$SMSHOST,$kill) ; }
-           else { return ("","$jobfile-q > $jobout 2>&1 &",0,$SMSHOST,'KillPid $$') ; }
+  if ( $tmp ) { return ($tmp,$submit,0,$SMSHOST,$kill,$client); }
+  else { return ("","$jobfile-q > $jobout 2>&1 &",0,$SMSHOST,'KillPid $$',$client); }
 
 }
 # ------------------------------------------------------------------------------
