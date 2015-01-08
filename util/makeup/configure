@@ -628,7 +628,7 @@ if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
           export LOC_INTFBDIR=$ROOT/.intfb
           export INTFBDIR=$ROOT/.intfb        
         fi
-        for f in $($FIND $ROOT/$d -name '*.F90' -type f -print | fgrep -v .svn)
+        for f in $($FIND $ROOT/$d -name '*.F90' -type f -print | fgrep -v .svn | fgrep -v modi_ )
         do
                                  perl -I$CMDROOT $mkintfbl $f >> $outfile 2>&1 || :
           #env VPATH="$envVPATH" perl -I$CMDROOT $mkintfbl $f >> $outfile 2>&1 || :
