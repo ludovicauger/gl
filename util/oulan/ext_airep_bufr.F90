@@ -52,6 +52,7 @@
       INTEGER :: IERROR, ITOTNUM
       CHARACTER(len=*) :: CBUFR
 
+      LOGICAL VALID_CSTNR
 
 !-----------------------------------------------------------------------
 
@@ -491,6 +492,8 @@ END IF
 
 		END DO
 
+            FOUND_ANY = ( FOUND_ANY .AND. VALID_CSTNR(TRIM(CVALS(1))) )
+
             IF ( FOUND_ANY ) THEN
                 
                 J_STN=J_STN+1
@@ -660,3 +663,40 @@ END IF
 
 
 !-------------------------------------------------------------------------
+LOGICAL FUNCTION VALID_CSTNR(CVAL)
+ 
+ !
+ ! Returns a false value if a station ID (cval)
+ ! contains a non alpha-numeric character
+ !
+
+ IMPLICIT NONE
+
+ ! INPUT
+ CHARACTER(LEN=*) :: CVAL
+
+ ! LOCAL
+ CHARACTER(LEN=26) :: UC
+ CHARACTER(LEN=10) :: NC
+
+ INTEGER :: I,J,N,M
+
+ !--------------------------------------------------------------------
+
+ UC='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+ NC='0123456789'
+
+ N = LEN(TRIM(cval))
+ M = 0
+ DO I=1,N
+  DO J=1,26
+   IF ( UC(J:J) == CVAL(I:I) ) M = M + 1
+  ENDDO
+  DO J=1,10
+   IF ( NC(J:J) == CVAL(I:I) ) M = M + 1
+  ENDDO
+ ENDDO
+
+ VALID_CSTNR = ( N == M ) 
+
+END FUNCTION VALID_CSTNR
