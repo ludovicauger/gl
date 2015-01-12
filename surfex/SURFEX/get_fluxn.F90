@@ -121,6 +121,9 @@ ELSE
   PCD      = XUNDEF
 ENDIF
 !
+!
+PCD      = XAVG_CD
+!
 IF (LHOOK) CALL DR_HOOK('GET_FLUX_N',1,ZHOOK_HANDLE)
 !==============================================================================
 !

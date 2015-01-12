@@ -1,4 +1,4 @@
-PROGRAM STAT
+PROGRAM FESTAT
 
 !       Modifications :
 !       ---------------
@@ -46,4 +46,4 @@ CALL MPL_END()
 
 IF (LHOOK) CALL DR_HOOK('STAT',1,ZHOOK_HANDLE)
 
-END PROGRAM STAT
+END PROGRAM FESTAT
