@@ -52,7 +52,7 @@ MODULE griblist
     IF (g%allocated) CALL abort
     ALLOCATE(g%key(nkey))
 
-    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,-1,-1, &
+    g%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,-1,-1, &
          0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
 
     g%nkey       = 0
@@ -927,8 +927,8 @@ MODULE griblist
     CHARACTER(LEN=19) :: par,dtg
     CHARACTER(LEN=35) :: txt = ''
     CHARACTER(LEN=56) :: mmm = ''
-    CHARACTER(LEN=4) :: nnn,f0
-    CHARACTER(LEN=8) :: tri,ll
+    CHARACTER(LEN=4) :: nnn
+    CHARACTER(LEN=8) :: tri,ll,f0
 
     TYPE(gribkey) :: key
 
@@ -977,7 +977,16 @@ MODULE griblist
     IF ( key%ggg > 0 ) THEN
       ! Add forecast start interval
       IF ( key%f0 /= 0 ) THEN
-         WRITE(f0,'(I3.3,A1)')key%f0,'-'
+        SELECT CASE(time_unit) 
+         CASE(0,1,13,14)
+          ff = key%f0*unit_of_time(time_unit)
+          fh = ff/60
+          WRITE(f0,'(I3.3,A1)')fh,'-'
+         CASE(254)
+          WRITE(f0,'(I6.6,A1)')key%f0,'-'
+         CASE DEFAULT
+          WRITE(f0,'(I4.4,A1)')key%f0,'-'
+        END SELECT
       ELSE
          WRITE(f0,'(3X)')
       ENDIF

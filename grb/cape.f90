@@ -1,4 +1,4 @@
-SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
+SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,af,bf,allfld)
 
  ! 
  ! Calculate CAPE
@@ -17,8 +17,6 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
  INTEGER(KIND=JPIM),                                          INTENT(IN   ) :: nreadkey
  TYPE(gribkey),                                               INTENT(IN   ) :: readkey(nreadkey)
  TYPE(geometry),                                              INTENT(IN   ) :: geo
- REAL(KIND=JPRB),DIMENSION(geo%nlev+1),                       INTENT(IN   ) :: ah
- REAL(KIND=JPRB),DIMENSION(geo%nlev+1),                       INTENT(IN   ) :: bh
  REAL(KIND=JPRB),DIMENSION(geo%nlev),                         INTENT(IN   ) :: af
  REAL(KIND=JPRB),DIMENSION(geo%nlev),                         INTENT(IN   ) :: bf
  REAL(KIND=JPRB),TARGET,DIMENSION(geo%nlon,geo%nlat,nreadkey),INTENT(INOUT) :: allfld
@@ -184,7 +182,7 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
              ! Diagnostics for air parcel calculations
              IF (( ii == 1 ) .AND. (jj == 1 )) THEN
                WRITE(*,*) ii,jj,tp,qp,qsat(tp,p1),p1,p2,deltap,lsat(ii,jj)
-               WRITE(*,'(A,F6.1,A,F6.1,A,F6.2,A,F6.2,A,L)') &
+               WRITE(*,'(A,F6.1,A,F6.1,A,F6.2,A,F6.2,A,L1)') &
                     'Air parcel: ',tp-273.16,' ',p1/100.,' ',qp*1000.,' ',qsat(tp,p1)*1000.,' ',lsat(ii,jj)
              ENDIF
            ENDIF
@@ -216,20 +214,20 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
  RETURN
  END SUBROUTINE cape
 
- REAL FUNCTION qsat(temp,press)
+ FUNCTION qsat(temp,press)
    USE glkind,    ONLY : jprb
    USE konstants, ONLY : epsilo
    IMPLICIT NONE
    REAL(KIND=JPRB), INTENT(IN) :: temp  ! K
    REAL(KIND=JPRB), INTENT(IN) :: press ! Pa
    REAL(KIND=JPRB)             :: esatRY
-   !REAL(KIND=JPRB)             :: esat
+   REAL(KIND=JPRB)             :: qsat
 
    qsat=epsilo*(esatRY(temp))/(press-esatRY(temp))
    !qsat=epsilo*(esat(temp))/(press-esat(temp))
  END FUNCTION qsat
 
- REAL FUNCTION esat(temp)
+ FUNCTION esat(temp)
    USE glkind,    ONLY : jprb
    IMPLICIT NONE
    REAL(KIND=JPRB), INTENT(IN) :: temp  ! K
@@ -237,16 +235,18 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
    INTEGER,PARAMETER           :: nstart=1316
    INTEGER,PARAMETER           :: nstop=37316
    REAL(KIND=JPRB)             :: estab_water
+   REAL(KIND=JPRB)             :: esat
    COMMON/comtab/estab_water(nstart:nstop)
 
    esat=estab_water(nint(xndegr*temp))
  END FUNCTION esat
 
- REAL FUNCTION esatRY(temp)
+ FUNCTION esatRY(temp)
    USE glkind,    ONLY : jprb
    IMPLICIT NONE
    REAL(KIND=JPRB), INTENT(IN) :: temp ! K
    REAL(KIND=JPRB)             :: tloc
+   REAL(KIND=JPRB)             :: esatRY
 
    tloc=temp-273.16_JPRB
    ! Rogers & Yau 1989
@@ -258,7 +258,7 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
  END FUNCTION esatRY
 
  ! Calculates the moist adiabat according to Elliassen in pressure coordinates
- REAL FUNCTION moist_adiabat_temp(deltap,p,t)
+ FUNCTION moist_adiabat_temp(deltap,p,t)
    USE glkind,    ONLY : jprb
    USE konstants, ONLY : rair,cp,levap,epsilo
    IMPLICIT NONE
@@ -267,6 +267,7 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
    REAL(KIND=JPRB), INTENT(IN)  :: t       ! K
    REAL(KIND=JPRB)              :: psi,psi1,psi2,LvrRT,eLvrCpaT,qsat
    REAL(KIND=JPRB)              :: dry_adiabat_p
+   REAL(KIND=JPRB)              :: moist_adiabat_temp 
 
    ! Set terms
    LvrRT=levap/(rair*t)
@@ -281,13 +282,14 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
  END FUNCTION moist_adiabat_temp
 
  ! Calculates the (delta T/delta p) of the dry adiabat according to Elliassen in pressure coordinates
- REAL FUNCTION dry_adiabat_p(p,t)
+ FUNCTION dry_adiabat_p(p,t)
    USE glkind,    ONLY : jprb
    USE konstants, ONLY : rair,cp
    IMPLICIT NONE
    REAL(KIND=JPRB), INTENT(IN)  :: p  ! Pa
    REAL(KIND=JPRB), INTENT(IN)  :: t  ! K
    REAL(KIND=JPRB)              :: RaT,pCpa
+   REAL(KIND=JPRB)              :: dry_adiabat_p
 
    RaT=Rair*t
    pCpa=p*Cp
@@ -295,19 +297,20 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
  END FUNCTION dry_adiabat_p
 
  ! Calculates the dry adiabat according to Elliassen in pressure coordinates
- REAL FUNCTION dry_adiabat_temp(deltap,p,t)
+ FUNCTION dry_adiabat_temp(deltap,p,t)
    USE glkind, ONLY : jprb
    IMPLICIT NONE
    REAL(KIND=JPRB), INTENT(IN)  :: deltap ! Pa
    REAL(KIND=JPRB), INTENT(IN)  :: p      ! Pa
    REAL(KIND=JPRB), INTENT(IN)  :: t      ! K
    REAL(KIND=JPRB)              :: dry_adiabat_p
+   REAL(KIND=JPRB)              :: dry_adiabat_temp
 
    ! Dry adiabat new temperature
    dry_adiabat_temp=t+(dry_adiabat_p(p,t)*(-deltap))
  END FUNCTION dry_adiabat_temp
 
- REAL FUNCTION tparcel(tpold,q,p,deltap,lcl)
+ FUNCTION tparcel(tpold,q,p,deltap,lcl)
    USE glkind, ONLY : jprb
    IMPLICIT NONE
    REAL(KIND=JPRB), INTENT(IN)      :: tpold  ! K
@@ -316,7 +319,8 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
    REAL(KIND=JPRB), INTENT(IN)      :: deltap ! Pa
    LOGICAL,INTENT(INOUT)            :: lcl
    REAL(KIND=JPRB)                  :: qs,qsat,dry_adiabat_temp,moist_adiabat_temp
-
+   REAL(KIND=JPRB)                   :: tparcel
+ 
    ! Saturation water content for parcel temperature at this pressure
    qs=qsat(tpold,p)
 
@@ -333,11 +337,12 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
    ENDIF
  END FUNCTION tparcel
 
- REAL FUNCTION tv(t,q)
+ FUNCTION tv(t,q)
    USE glkind, ONLY : jprb
    IMPLICIT NONE
    REAL(KIND=JPRB), INTENT(IN)      :: t
    REAL(KIND=JPRB), INTENT(IN)      :: q
+   REAL(KIND=JPRB)                  :: tv
 
    tv=t*(1.0_JPRB+(0.61_JPRB*q))
  END FUNCTION tv

@@ -7,7 +7,7 @@ MODULE namelist_control
 
  SAVE
 
- INTEGER(KIND=jpim), PARAMETER :: maxkey     = 2000   ! Maximum number of fields in readkey
+ INTEGER(KIND=jpim), PARAMETER :: maxkey     = 10000  ! Maximum number of fields in readkey
  INTEGER(KIND=jpim), PARAMETER :: maxekey    = 100    ! Maximum number of fields in exclkey
  INTEGER(KIND=jpim), PARAMETER :: maxxkey    = 10     ! Maximum number extra fields in xtool
  INTEGER(KIND=jpim), PARAMETER :: maxl       = 200    ! Maximum number of levels to be read from namelist
@@ -83,6 +83,7 @@ MODULE namelist_control
  LOGICAL :: ldemand_inside= .TRUE.         ! Demand that all points in the output domain
                                            ! should fit inside the input domain on 
                                            ! interpolation
+ LOGICAL :: lcheck_misval = .FALSE.        ! Check input data for missing values
  LOGICAL :: lresample          = .FALSE.   ! Resample to output grid
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
  LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
@@ -105,7 +106,7 @@ MODULE namelist_control
                                            ! fields in a combined FA file
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
- CHARACTER(LEN=10) :: input_format  = 'GRIB'              ! Format of input file
+ CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
  CHARACTER(LEN=20) :: output_type = 'NEW'                 ! Type of output, NEW or APPEND
  CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
@@ -136,6 +137,7 @@ MODULE namelist_control
            lwrite_pponly,                          &
            lphys_area,                             &
            ldemand_inside,                         &
+           lcheck_misval,                          &
            lignore_duplicates,                     &
            lswiconv,                               &
            luse_any_sfc_time,                      &
@@ -222,6 +224,7 @@ MODULE namelist_control
   lwrite_pponly  = .FALSE.
   write_gmt      = .FALSE.
   ldemand_inside = .TRUE.
+  lcheck_misval  = .FALSE.
   lresample      = .FALSE.
   qgropen        = .FALSE.
 

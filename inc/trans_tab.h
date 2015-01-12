@@ -308,6 +308,8 @@ i = i + 1
 trans_tab( i ) = trans('KT273ISOT_ALTIT','KT273','ISOT_ALTIT',1,253,8,27315,020,0,'Altitude of 0-degree isotherm',hgt)
 i = i + 1
 trans_tab( i ) = trans('KT263ISOT_ALTIT','KT263','ISOT_ALTIT',1,253,8,26315,020,0,'Altitude of -10-degree isotherm',hgt)
+i = i + 1
+trans_tab( i ) = trans('KT253ISOT_ALTIT','KT253','ISOT_ALTIT',1,253,8,25315,020,0,'Altitude of -20-degree isotherm',hgt)
 
 !
 ! Top Of Atmosphere
@@ -600,13 +602,13 @@ trans_tab( i ) = trans('PNNNNNTHETA_PRIM','P','THETA_PRIM',1,253, 14,1,100,0,'Eq
 i = i + 1
 trans_tab( i ) = trans('PNNNNNWIND_VELOC','P','WIND_VELOC',1,253, 32,1,100,0,'WinSpeed',m_s) 
 i = i + 1
-trans_tab( i ) = trans('PNNNNNVENT_ZONAL','P','VENT_ZONAL',1,253, 33,1,100,0,'U-component ',m_s) 
-i = i + 1
 trans_tab( i ) = trans('PNNNNNWIND.U.PHY','P','WIND.U.PHY',1,253, 33,1,100,0,'U-component ',m_s) 
 i = i + 1
-trans_tab( i ) = trans('PNNNNNVENT_MERID','P','VENT_MERID',1,253, 34,1,100,0,'V-component ',m_s) 
+trans_tab( i ) = trans('PNNNNNVENT_ZONAL','P','VENT_ZONAL',1,253, 33,1,100,0,'U-component ',m_s) 
 i = i + 1
 trans_tab( i ) = trans('PNNNNNWIND.V.PHY','P','WIND.V.PHY',1,253, 34,1,100,0,'V-component ',m_s) 
+i = i + 1
+trans_tab( i ) = trans('PNNNNNVENT_MERID','P','VENT_MERID',1,253, 34,1,100,0,'V-component ',m_s) 
 i = i + 1
 trans_tab( i ) = trans('PNNNNNFONC.COURA','P','FONC.COURA',1,253, 35,1,100,0,'Stream function',pers) 
 i = i + 1
