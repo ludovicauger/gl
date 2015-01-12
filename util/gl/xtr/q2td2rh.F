@@ -73,12 +73,11 @@ c
 
 C convert pressure level rh to q 
       IF ( found_any_plev ) THEN
-         write(6,*) 'derive Q from RH'
-         DO i=1,nlon*nlat
-         DO j=1,nlev
+         do j=1,nlev
+          do i=1,nlon*nlat
             q(i,j) = 0.622_jprb*rh(i,j)*esat(t(i,j))/
      $           (press(j)*100._jprb - 0.378_jprb*rh(i,j)*esat(t(i,j)))
-         end do
+          end do
          end do
          DO i=1,nlon*nlat
             q2m(i) = 0.622_jprb*rh2m(i)*esat(t2m(i))/
@@ -88,7 +87,7 @@ C convert pressure level rh to q
          if ( q2m(1)<  0._jprb .and.
      $        t2m(1)>  0._jprb .and.
      $       rh2m(1)> -1._jprb ) then
-            DO i=1,nlon*nlat
+            do i=1,nlon*nlat
                q2m(i) = 0.622_jprb*rh2m(i)*esat(t2m(i))/  
      $              (ps(i) -  0.378_jprb*rh2m(i)*esat(t2m(i)))
             enddo
@@ -99,8 +98,8 @@ C  COMPUTATION OF DEW POINT TEMPERATURE with reference HIRLAM scheme
 C
 C  DEFAULT VALUE T - 100
 C
-      DO i=1,nlon*nlat
       DO j=1,nlev
+       DO i=1,nlon*nlat
          IF ( found_any_plev ) THEN
             TDPRE=press(j)*100._jprb
          else
@@ -114,12 +113,12 @@ C
          ELSE
            td(i,j)=max(-99._jprb,t(i,j)-100._jprb)
          ENDIF
-      ENDDO
+       ENDDO
       ENDDO
 
       DO i=1,nlon*nlat
-      IF(td2m(i) .lt. 0._jprb)then
-         if(q2m(i) .GT. 0._jprb) THEN
+       IF(td2m(i) .LT. 0._jprb)then
+         IF(q2m(i) .GT. 0._jprb) THEN
             TD2m(i)=ES2T(Q2E(ps(i),q2m(i)))
             IF(td2m(i) .LT. 0._jprb) THEN
                td2m(i)=max(-99._jprb,t2m(i)-100._jprb)
@@ -127,15 +126,15 @@ C
          ELSE
             td2m(i)=max(-99._jprb,t2m(i)-100._jprb)
          ENDIF
-      endif
+       ENDIF
       ENDDO
 c
 c Calculate relative and specific humidities using water-only 
 c    saturation table
 c
-      DO i=1,nlon*nlat
-      DO j=1,nlev
-         IF ( found_any_plev ) THEN
+      do j=1,nlev
+       do i=1,nlon*nlat
+         if ( found_any_plev ) then
             TDPRE=press(j)*100._jprb
          else
             TDPRE=afull(j)+bfull(j)*ps(i)
@@ -149,7 +148,7 @@ ccc            q(i,j) = 0.622 * esat_water(td(i,j))/TDPRE
 
 
          end if
-      end do
+       end do
       end do
 
       DO i=1,nlon*nlat

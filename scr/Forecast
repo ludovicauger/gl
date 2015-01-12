@@ -14,6 +14,8 @@ WDIR=forecast
 Workdir $WDIR
 
 FC_SIGNALS=$WRK/fc_signals
+FP_SIGNALS=$WRK/fp_signals
+rm -f $WRK/fc_complete
 
 trap "Cat_logs NODE.* OUTPUT_LISTING; echo aborted > $WRK/fc_aborted ; Trapbody $WDIR ; exit 1" 0
 
@@ -31,14 +33,16 @@ CFPATH="ICMSH"
 #######################
 
 # Clean cycle directory for old forecast files and listener file
-rm -f "$WRK"/fc_aborted
-rm -f "$ARCHIVE"/"${CFPATH}${CNMEXP}"+*
-rm -f "$ARCHIVE"/PF"${CNMEXP}${DOMAIN}"+*
-rm -f "$ARCHIVE"/AROMOUT_.*.lfi
-rm -f "$FC_SIGNALS"
-ln -sf "$FC_SIGNALS" "$CFNHWF"
-[ -f "$WRK"/listener.txt ] && rm "$WRK"/listener.txt
-[ -f "$WRK"/listener_pp.txt ] && rm "$WRK"/listener_pp.txt
+
+rm -f $WRK/fc_aborted
+rm -f $ARCHIVE/${CFPATH}${CNMEXP}+*
+rm -f $ARCHIVE/PF${CNMEXP}${DOMAIN}+*
+rm -f $ARCHIVE/AROMOUT_.*.lfi
+rm -f $FC_SIGNALS
+ln -sf $FC_SIGNALS $CFNHWF
+ln -sf "$FP_SIGNALS" "fpwif"
+[ -f $WRK/listener.txt ] && rm $WRK/listener.txt
+[ -f $WRK/listener_pp.txt ] && rm $WRK/listener_pp.txt
 #
 #
 
@@ -284,6 +288,9 @@ Cat_logs NODE.* OUTPUT_LISTING
 for F in $( ls -1 DHFDL"${CNMEXP}"+* ) ; do
   mv "$F" "$ARCHIVE"/.
 done
+
+# Create a signal file for Listen
+echo COMPLETE > $WRK/fc_complete
 
 # Normal exit, but keep the directory so that 
 # the listener can finish

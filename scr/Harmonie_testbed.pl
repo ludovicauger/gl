@@ -395,27 +395,27 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EKF'}{'config'}                                = 'AROME' ;
  $test_defs{'AROME_EKF'}{'ANAATMO'}                               = 'blending' ;
  $test_defs{'AROME_EKF'}{'ANASURF'}                               = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF'}{'HWRITUPTIMES'}                             = '1-12:1' ;
+ $test_defs{'AROME_EKF'}{'HWRITUPTIMES'}                             = '0-12:1' ;
 
  # AROME_EKF_FA_INLINE
  $test_defs{'AROME_EKF_FA_INLINE'}{'config'}                      = 'AROME' ;
  $test_defs{'AROME_EKF_FA_INLINE'}{'ANAATMO'}                     = 'blending' ;
  $test_defs{'AROME_EKF_FA_INLINE'}{'ANASURF'}                     = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF_FA_INLINE'}{'OUTINT'}                      = '1' ;
+ $test_defs{'AROME_EKF_FA_INLINE'}{'HWRITUPTIMES'}                = '0-12:1' ;
  $test_defs{'AROME_EKF_FA_INLINE'}{'ANASURF_INLINE'}              = 'yes' ;
 
  # AROME_EKF_LFI_OFFLINE
  $test_defs{'AROME_EKF_LFI_OFFLINE'}{'config'}                    = 'AROME' ;
  $test_defs{'AROME_EKF_LFI_OFFLINE'}{'ANAATMO'}                   = 'blending' ;
  $test_defs{'AROME_EKF_LFI_OFFLINE'}{'ANASURF'}                   = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF_LFI_OFFLINE'}{'OUTINT'}                    = '1' ;
+ $test_defs{'AROME_EKF_LFI_OFFLINE'}{'HWRITUPTIMES'}              = '0-12:1' ;
  $test_defs{'AROME_EKF_LFI_OFFLINE'}{'SURFEX_OUTPUT_FORMAT'}      = 'lfi' ;
 
  # AROME_EKF_LFI_INLINE
  $test_defs{'AROME_EKF_LFI_INLINE'}{'config'}                     = 'AROME' ;
  $test_defs{'AROME_EKF_LFI_INLINE'}{'ANAATMO'}                    = 'blending' ;
  $test_defs{'AROME_EKF_LFI_INLINE'}{'ANASURF'}                    = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF_LFI_INLINE'}{'OUTINT'}                     = '1' ;
+ $test_defs{'AROME_EKF_LFI_INLINE'}{'HWRITUPTIMES'}               = '0-12:1' ;
  $test_defs{'AROME_EKF_LFI_INLINE'}{'SURFEX_OUTPUT_FORMAT'}       = 'lfi' ;
  $test_defs{'AROME_EKF_LFI_INLINE'}{'ANASURF_INLINE'}             = 'yes' ;
 
@@ -466,6 +466,21 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_3DVAR_OLD'}{'SURFACE'} = 'old_surface';
  $test_defs{'ALARO_3DVAR_OLD'}{'ANASURF'} = 'CANARI';
  $test_defs{'ALARO_3DVAR_OLD'}{'ANASURF_INLINE'} = 'no';
+
+ $test_defs{'ALARO_OLD_MUSC'}{'config'}     = 'ALARO_3DVAR' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'SURFACE'}    = 'old_surface';
+ $test_defs{'ALARO_OLD_MUSC'}{'ANAATMO'}    = 'none' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'ANASURF'}    = 'none' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'PLAYFILE'}   = 'musc' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'HOST_MODEL'} = 'ala' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'HOST_SURFEX'}= 'yes' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'DOMAIN'}     = 'MUSC' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'BDSTRATEGY'} = 'available' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALARO_3DVAR_OLD/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'ALARO_OLD_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
+ $test_defs{'ALARO_OLD_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
+ $test_defs{'ALARO_OLD_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
+ $test_defs{'ALARO_OLD_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
 
  # ALARO_EKF
  $test_defs{'ALARO_EKF'}{'config'}        = 'ALARO' ;

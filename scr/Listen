@@ -152,7 +152,7 @@ if [ "$IO_SERVER" = yes ] ; then
  done
 else
  signalfiles_hi=$WRK/fc_signals
- signalfiles_fp=$signalfiles_hi
+ signalfiles_fp=$WRK/fp_signals
 fi
 abortfile=$WRK/fc_aborted
 
@@ -160,15 +160,18 @@ abortfile=$WRK/fc_aborted
 export TYPE=""
 FILETYPES="his"
 LIST_HI=$(perl -S Output_freq.pl OUTLIST)
+echo "HISTORY FILES expected:$LIST_HI"
 LIST_SFX=""
 if [ "$SURFACE" == surfex ] ; then
  FILETYPES="$FILETYPES sfx"
  LIST_SFX=$(perl -S Output_freq.pl SFXLIST)
+ echo "SURFEX FILES expected:$LIST_SFX"
 fi
 LIST_FP=""
 if [ "$POSTP" == inline -o "$POSTP" == offline ] ; then
  FILETYPES="$FILETYPES fp"
  LIST_FP=$(perl -S Output_freq.pl POSTLIST)
+ echo "FULLPOS FILES expected:$LIST_FP"
 fi
 
 #########################################################
@@ -205,11 +208,20 @@ hourfound_fp=-1
 hourfound_sfx=-1
 hourfound_hi=-1
 
+FC_STEP_HI=$LL
+FC_STEP_SFX=$LL
+FC_STEP_FP=$LL
+
+FOUND_HI=1
+FOUND_FP=1
+
 while [ $listenhour -gt 0 ] ; do
 
   # Check the signal files
-  check_sig_file HI "$signalfiles_hi" 
-  check_sig_file FP "$signalfiles_fp"
+  if [ ! -s $WRK/fc_complete ] ; then
+    check_sig_file HI "$signalfiles_hi" 
+    check_sig_file FP "$signalfiles_fp"
+  fi
 
   done_anything=0
 
@@ -475,12 +487,20 @@ while [ $listenhour -gt 0 ] ; do
 
   done
 
-  if [[ ! "$LIST_HI $LIST_FP $LIST_SFX" =~ [0-9]{1,} ]]; then
+  if [[ ! "$LIST_HI $LIST_FP $LIST_SFX" =~ [0-9]{1,} ]] && [ -s $WRK/fc_complete ] ; then
+    $SMSMETER progress $LL
     echo "COMPLETE" >> "$WRK"/listener.txt   
     echo "Last forecast $hourtext $listenhour found at $(date). Listener ends..."
     cat "$WRK"/listener.txt
     listenhour=-1
     break
+  elif [ -s $WRK/fc_complete ] ; then
+    # Forecast has ended, make a last search for files
+    FC_STEP_HI=$LL
+    FC_STEP_SFX=$LL
+    FC_STEP_FP=$LL
+    FOUND_HI=1
+    FOUND_FP=1
   fi
 
   # If nothing is done sleep a bit and then test for patience

@@ -62,6 +62,7 @@
  CFP2DF => ['SURFPRESSION','MSLPRESSURE','SURFTOT.WAT.VAPO','SURFISOTPW0.MALT','SURFCAPE.POS.F00'],
 
  CFP3DF => ['GEOPOTENTIEL','TEMPERATURE','WIND.U.PHYS','WIND.V.PHYS','HUMI_RELATIVE',
+            'HUMI.SPECIFI',
             'THETA_PRIM_W','PRESSURE','ABS_VORTICITY','VITESSE_VERTICALE','TEMPE_POTENT',
             'POT_VORTICIT','SIM_REFLECTI','RAIN','SNOW','GRAUPEL',
             'SOLID_WATER' ,'LIQUID_WATER','VERT.VELOCIT','DIVERGENCE',
@@ -69,7 +70,7 @@
 
  CFPPHY => ['SURFTEMPERATURE','INTSURFGEOPOTENT','SURFRESERV.NEIGE'],
 
- CFPXFU => ['CLSTEMPERATURE','CLSHUMI.RELATIVE','CLSVENT.ZONAL','CLSVENT.MERIDIEN','SURFNEBUL.TOTALE',
+ CFPXFU => ['CLSTEMPERATURE','CLSHUMI.RELATIVE','CLSHUMI.SPECIFIQ','CLSVENT.ZONAL','CLSVENT.MERIDIEN','SURFNEBUL.TOTALE',
             'SURFNEBUL.CONVEC','SURFNEBUL.HAUTE','SURFNEBUL.MOYENN','SURFNEBUL.BASSE','CLSU.RAF.MOD.XFU',
             'CLSV.RAF.MOD.XFU','CLSMAXI.TEMPERAT','CLSMINI.TEMPERAT','CLPMHAUT.MOD.XFU'],
 
@@ -98,9 +99,9 @@
 
  %namfpphy = (
 
-   CLPHY =>['SURFTEMPERATURE','SURFRESERV.NEIGE'],
+   CLPHY => ['SURFTEMPERATURE','INTSURFGEOPOTENT','SURFRESERV.NEIGE'],
 
-   CLXFU =>['CLSTEMPERATURE', 'CLSHUMI.RELATIVE', 'CLSVENT.ZONAL', 'CLSVENT.MERIDIEN', 'SURFNEBUL.TOTALE',
+   CLXFU =>['CLSTEMPERATURE', 'CLSHUMI.RELATIVE', 'CLSHUMI.SPECIFIQ', 'CLSVENT.ZONAL', 'CLSVENT.MERIDIEN', 'SURFNEBUL.TOTALE',
             'SURFNEBUL.CONVEC', 'SURFNEBUL.HAUTE', 'SURFNEBUL.MOYENN', 'SURFNEBUL.BASSE', 'CLSU.RAF.MOD.XFU',
             'CLSV.RAF.MOD.XFU', 'CLSMAXI.TEMPERAT', 'CLSMINI.TEMPERAT', 'CLPMHAUT.MOD.XFU'],
 
@@ -122,9 +123,17 @@
  %namfpdys = (
    
     'VERT.VELOCIT'   => [@nrfp3s],
+    'RAIN'           => [$nrfp3s[-1]],
+    'SNOW',          => [$nrfp3s[-1]],
+    'LIQUID_WATER'   => [$nrfp3s[-1]],
+    'SOLID_WATER'    => [$nrfp3s[-1]],
+    'TEMPERATURE'    => [$nrfp3s[-1]],
 
- ) ;
+ );
 
+ if  ( $ENV{PHYSICS} eq 'arome' ) {
+  $namfpdys{'GRAUPEL'} = [$nrfp3s[-1]]; 
+ };
 
  # Height level fields
  # The numbers corresponds to the ones in RFP3H
@@ -152,12 +161,15 @@
 
  @namfpdyp_lev = (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15) ;
  %namfpdyp = (
-   
-    GEOPOTENTIEL   => [@namfpdyp_lev],
-    TEMPERATURE    => [@namfpdyp_lev],
-    'WIND.U.PHYS'  => [@namfpdyp_lev],
-    'WIND.V.PHYS'  => [@namfpdyp_lev],
-    HUMI_RELATIVE  => [@namfpdyp_lev],
+
+     # Minimum for verification    
+     GEOPOTENTIEL   => [@namfpdyp_lev],
+     TEMPERATURE    => [@namfpdyp_lev],
+     'WIND.U.PHYS'  => [@namfpdyp_lev],
+     'WIND.V.PHYS'  => [@namfpdyp_lev],
+     HUMI_RELATIVE  => [@namfpdyp_lev],
+     'HUMI.SPECIFI' => [@namfpdyp_lev],
+
     THETA_PRIM_W   => [3,4,5,6,7,8,9,10,11,12,13,14,15],
     ABS_VORTICITY  => [5,7,8,9,11],
     POT_VORTICITY  => [@namfpdyp_lev],
@@ -179,12 +191,14 @@
 
  @namfpdyv_lev = (1,2);
  %namfpdyv = (
+
     GEOPOTENTIEL  => [@namfpdyv_lev],
     'WIND.U.PHYS' => [@namfpdyv_lev],
     'WIND.V.PHYS' => [@namfpdyv_lev],
     TEMPE_POTENT  => [@namfpdyv_lev],
     ABS_VORTICITY => [@namfpdyv_lev],
     POT_VORTICITY => [@namfpdyv_lev],
+
  );
 
 
@@ -203,6 +217,8 @@
 if ( $ENV{PHYSICS} eq 'alaro' ) {
 
  # Add alaro specific variables
+ $namfpc{CFPCFU}  = [@{ $namfpc{CFPCFU} },'SURFPREC.EAU.CON','SURFPREC.NEI.CON','SURFPREC.NEI.GEC','SURFPREC.EAU.GEC'];
+ $namfpphy{CLCFU} = [@{ $namfpphy{CLCFU} },'SURFPREC.EAU.CON','SURFPREC.NEI.CON','SURFPREC.NEI.GEC','SURFPREC.EAU.GEC'];
 
 } elsif  ( $ENV{PHYSICS} eq 'arome' ) {
 

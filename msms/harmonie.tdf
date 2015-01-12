@@ -673,14 +673,14 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                task AccuFldver
                   trigger ( Fldver == complete )
             endfamily # Fldver_family
-            task Archive_c2a
+            task Archive_host1
                trigger (    Extract4ver == complete and \
                           Fldver_family == complete and \
                              Obsmonitor == complete )
                complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
                edit SMSTRIES 2
             family Field_monitor
-               trigger ( Archive_c2a == complete )
+               trigger ( Archive_host1 == complete )
                complete [ $ENV{FIELDMONITOR} eq 'no' ]
                task Field_monitor
             endfamily # Field_monitor

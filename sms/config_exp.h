@@ -235,7 +235,7 @@ TFLAG="h"                               # Time flag for model output. (h|min)
 # t1,t2,t3-t4,t5-t6:step    tb-te == tb-te:1 == tb,tb+1,tb+2,...,te
 
 HWRITUPTIMES="00-21:3,24-60:6"          # History file output times
-VERITIMES="00-12:1,$HWRITUPTIMES"       # Verification output times, may change HWRITUPTIMES
+VERITIMES="00-60:1"                     # Verification output times, may change PWRITUPTIMES
 SWRITUPTIMES="00-06:3"                  # Surfex ouput times
 
 

@@ -70,7 +70,6 @@ c
      $     gust(:,:),
      $     gus6(:,:),
      $     wmax(:,:),
-     $   frland(:,:),
 
      x        t(:,:,:),
      x       td(:,:,:),
@@ -165,7 +164,7 @@ c
      x     t2m_up_min(n_dim_s)
 c
 
-      integer(kind=jpim) j,jlev,k,kk
+      integer(kind=jpim) j,jlev,k,kk,nlev_first,nfile
 c
       character*100 filnam
       character*7 filex
@@ -306,9 +305,11 @@ c     Open allocate and read model state file
 c     One or more
 c
 
+      nfile = 0
       FILE_LOOP : DO 
       gid = -1 
 
+      nfile = nfile + 1
       lunin = lunin + 1
       lunarc = lunin
       write(filex,'(a5,i2.2)')'fort.',lunarc
@@ -348,7 +349,11 @@ c
          lgribprint = .FALSE.
          CALL aopen(gid,cunit)
          modgeo = glist(gid)%geo
-         key    = glist(gid)%key(1)
+
+         IF ( first_file ) THEN
+           key = glist(gid)%key(1)
+           nlev_first = modgeo%nlev
+         ENDIF
 
          IF (TRIM(input_format) =='FA') THEN
             !
@@ -358,6 +363,7 @@ c
             modgeo%nlon = modgeo%nlon - modgeo%nlon_e 
             modgeo%nlat = modgeo%nlat - modgeo%nlat_e 
          ENDIF
+         modgeo%nlev = nlev_first
 
 #endif
 
@@ -449,8 +455,7 @@ c
      $     tmax(modgeo%nlon,modgeo%nlat),
      $     gust(modgeo%nlon,modgeo%nlat),
      $     gus6(modgeo%nlon,modgeo%nlat),
-     $     wmax(modgeo%nlon,modgeo%nlat),
-     $   frland(modgeo%nlon,modgeo%nlat))
+     $     wmax(modgeo%nlon,modgeo%nlat))
 
 
       !
@@ -481,7 +486,6 @@ c
       gust = err_ind
       gus6 = err_ind
       wmax = err_ind
-      frland = err_ind
 
       mask = .TRUE.
 
@@ -498,12 +502,15 @@ c
          call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,rh2m,u10m,v10m,gus6,accprt,
-     x            vis,tmin,tmax,
-     x            ntotal,frland,mask,land_limit,
+     x            vis,tmin,tmax,pmsl,
+     x            ntotal,mask,land_limit,
+     x            fip,ttp,qqp,rhp,uup,vvp,
+     x            pres_t(1:nlev_t),nlev_t,
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            err_ind,found_lsm,
-     x            gid,(model==3))
+     x            gid,(model==3),
+     x            found_any_plev,found_any_mlev,nfile)
 
          ts_t = ts
          first_file=.FALSE.
@@ -622,12 +629,18 @@ c
       SELECT CASE(model)
 c Recalculate q-related variables for HARMONIE
       CASE(1,3)
-         call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,
+       IF ( found_any_plev ) THEN
+          call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,
+     x      afull,bfull,
+     x      modgeo%nlon,modgeo%nlat,nlev_t,toplev,found_any_plev)
+       ELSE
+          call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,
      x      afull,bfull,
      x      modgeo%nlon,modgeo%nlat,modgeo%nlev,toplev,found_any_plev)
+       ENDIF
 
-         lhave_rh=.true.
-       
+       lhave_rh=.true.
+
       CASE(5)
 c Special ECMWF treatment
 

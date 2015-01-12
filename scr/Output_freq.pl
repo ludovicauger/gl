@@ -142,208 +142,59 @@ if ( $type eq "NRAZTS" ) {
 }
 
 # Historic files
-$histlist="";
-
   # Create an uniqe list of times inside the forecast scope for historic files
   # histlist is based on HWRITUPTIMES 
-  $last_written=-99;
-  @hhlist = split(':',&gen_list($ENV{HWRITUPTIMES}));
-  $histlist="";
-  for ( $ii=0; $ii<@hhlist; $ii++ ) {
-    $hh=$hhlist[$ii];
-    if ( $hh <= $fcll2 ) {
-      # remove leading zeros
-      $hh += 0;
-      # Can only write output for integers of time steps for minutely output. 
-      if ( $ENV{TFLAG} eq "min" ) {
-        # Only write output for whole minutes
-        if ( ($hh*60) % $ENV{TSTEP} == 0 ) {
-          $hh=$hh*60/$ENV{TSTEP};
-          # remove leading zeros
-          $hh += 0;
-        } else {
-          # Setting tmp_highest to last_value means it will not be written
-          $hh=$last_written;
-        }
-      }
-      # Only write steps that are not written to outlist previously. Can happen with TFLAG=min if poor user input
-      if ( $hh != $last_written ) {
-        if ( $last_written == -99 ) {
-          $histlist="$hh";
-        } else {
-          $histlist=$histlist." ".$hh;
-        }
-        $last_written=$hh;
-      }
-    }
-  }
+  @histlist=split(':',&gen_list($ENV{HWRITUPTIMES}));
+  $histlist=&arrange_list(@histlist) ;
 
 # Surfex files
-$sfxlist="";
   # Create an uniqe list of surfex output times inside the forecast scope
   # SURFEX output list based on SWRITUPTIMES 
-  $last_written=-99;
-  @sslist = split(':',&gen_list($ENV{SWRITUPTIMES}));
-  $sfxlist="";
 
-  for ( $ii=0; $ii<@sslist; $ii++ ) {
-     $ss=$sslist[$ii];
-     # remove leading zeros
-     $ss += 0;
-     if ( $ss >= 0 && $ss <= $fcll2 ) {
-       # Can only write output for integers of time steps for minutely output. 
-       if ( $ENV{TFLAG} eq "min" ) {
-         # Only write output for whole minutes
-         if ( ($ss*60) % $ENV{TSTEP} == 0 ) {
-           $ss=$ss*60/$ENV{TSTEP};
-           # remove leading zeros
-           $ss += 0;
-         } else {
-           # Setting tmp_highest to last_value means it will not be written
-           $ss=$last_written;
-         }
-       }
-       # Only write steps that are not written to outlist previously. Can happen with TFLAG=min if poor user input
-       if ( $ss != $last_written ) {
-         if ( $last_written == -99 ) {
-           $sfxlist="$ss";
-         } else {
-           $sfxlist=$sfxlist." ".$ss;
-         }
-         $last_written=$ss;
-       }
-     }
-   }  
-   # Make sure we write the last surfex file
-   if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
+  @sfxlist=split(':',&gen_list($ENV{SWRITUPTIMES}));
+  $sfxlist=&arrange_list(@sfxlist) ;
 
-# Post-processed files
-$postlist="";
-  # Create an uniqe list of post-processing times inside the forecast scope
-  # postlist is based on PWRITUPTIMES 
-  $last_written=-99;
-  @pplist = split(':',&gen_list($ENV{PWRITUPTIMES}));
-  $postlist="";
-  for ( $ii=0; $ii<@pplist; $ii++ ) {
-    $pp=$pplist[$ii];
-    # remove leading zeros
-    $pp += 0;
-    if ( $pp >= 0 && $pp <= $fcll2 ) {
-      # Can only write output for integers of time steps for minutely output.
-      if ( $ENV{TFLAG} eq "min" ) {
-        # Only write output for whole minutes
-        if ( ($pp*60) % $ENV{TSTEP} == 0 ) {
-          $pp=$pp*60/$ENV{TSTEP};
-          # remove leading zeros
-          $pp += 0;
-        } else {
-          # Setting tmp_highest to last_value means it will not be written
-          $pp=$last_written;
-        }
-      }
-      # Only write steps that are not written to outlist previously. Can happen with TFLAG=min if poor user input
-      if ( $pp != $last_written ) {
-        if ( $last_written == -99 ) {
-          $postlist="$pp";
-        } else {
-          $postlist=$postlist." ".$pp;
-        }
-        $last_written=$pp;
-      }
-    }
-  }
+  # Make sure we write the last surfex file
+  if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
 
-$verilist="";
 # Verification files
   # Create an uniqe list of verification times inside the forecast scope
   # verilist is based on VERITIMES 
-  $last_written=-99;
-  @vvlist = split(':',&gen_list($ENV{VERITIMES}));
-  $verilist="";
-  for ( $ii=0; $ii<@vvlist; $ii++ ) {
-    $vv=$vvlist[$ii];
-    # remove leading zeros
-    $vv += 0;
-    if ( $vv <= $fcll2 ) {
-      # Can only write output for integers of time steps for minutely output. 
-      if ( $ENV{TFLAG} eq "min" ) {
-        # Only write output for whole minutes
-        if ( ($vv*60) % $ENV{TSTEP} == 0 ) {
-          $vv=$vv*60/$ENV{TSTEP};
-          # remove leading zeros
-          $vv += 0;
-        } else {
-          # Setting tmp_highest to last_value means it will not be written
-          $vv=$last_written;
-        }
-      }
-      # Only write steps that are not written to outlist previously. Can happen with TFLAG=min if poor user input
-      if ( $vv != $last_written ) {
-        if ( $last_written == -99 ) {
-          $verilist="$vv";
-        } else {
-          $verilist=$verilist." ".$vv;
-        }
-        $last_written=$vv;
-      }
-    }
-  }
 
-# Merging HWRITUPTIMES, PWRITUPTIMES & VERITIMES to $outlist
-# $fcll is always included because the listener listens to when history files are written.
+  @verilist=split(':',&gen_list($ENV{VERITIMES}));
+  $verilist=&arrange_list(@verilist) ;
+
+# Post-processed files
+  # Create an uniqe list of post-processing times inside the forecast scope
+  # postlist is based on PWRITUPTIMES 
+
+  @postlist=split(':',&gen_list($ENV{PWRITUPTIMES}));
+  $postlist=&arrange_list((@verilist,@postlist)) ;
+
+# Merging HWRITUPTIMES, PWRITUPTIMES to $outlist
 # PWRITUPTIMES is only added if offline fullpos is used
-$HWRITUPTIMES=$histlist;
-$PWRITUPTIMES=$postlist;
-$VERITIMES=$verilist;
 
-$outlist=$fcll;
-$last_written=$outlist;
 if ( $ENV{TFLAG} eq "min" ) {
  $highest=$fcll2*60/$ENV{TSTEP};
 } else {
  $highest=$fcll2;
 }
-while ( $highest != -1 ) {
-  $tmp_highest=-1;
-  @fflist = split(' ',$HWRITUPTIMES);
-  for ( $ii=0; $ii<@fflist; $ii++ ) {
-    $ff=$fflist[$ii];
-    if ( $ff > $tmp_highest && $ff < $highest && $ff >= 0 ) {
-      $tmp_highest=$ff;
-    }
-  }
-  # Don't need this file in $outlist if it written inline
-  if ( $ENV{'POSTP'} eq "offline" ){
-    @pplist = split(' ',$PWRITUPTIMES);
-    for ( $ii=0; $ii<@pplist; $ii++ ) {
-      $pp=$pplist[$ii];
-      if ( $pp > $tmp_highest && $pp < $highest && $pp >= 0 ) {
-        $tmp_highest=$pp;
-      }
-    }
-  }
-  # Verification output
-  @vvlist = split(' ',$VERITIMES);
-  for ( $ii=0; $ii<@vvlist; $ii++ ) {
-    $vv=$vvlist[$ii];
-    if ( $vv > $tmp_highest && $vv < $highest && $vv >= 0 ) {
-      $tmp_highest=$vv;
-    }
-  }
-  if ( $tmp_highest == -1 ) {
-    $highest=-1;
-  } else {
-    # remove leading zeros.
-    $tmp_highest += 0;
-    $highest=$tmp_highest;
 
-    # Only write steps that are not written to outlist previously. 
-    if ( $tmp_highest != $last_written ) {
-      $outlist="$tmp_highest $outlist";
-      $last_written=$tmp_highest;
-    }
-  }
-}
+@outlist=('histlist') ;
+push(@outlist,'postlist') if ( $ENV{'POSTP'} eq "offline" ) ;
+
+%fflist = () ;
+for $list (@outlist) {
+ foreach (split(' ',${$list})) {
+  $fflist{$_} = 1 if ( $_ <= $highest ) ;
+ } 
+};
+
+@outlist=();
+for $key (  sort { $a <=> $b } keys %fflist ) {
+ push(@outlist,$key) ;
+} ;
+$outlist=join(' ',@outlist);
 
 ###########################################################################################
 ###########################################################################################
@@ -679,6 +530,32 @@ if (( $type eq "VL" ) || ( $type eq "VL_TS" )) {
   } else {
     print "\n";
   }
+}
+
+sub arrange_list(){
+
+ my @list = @_ ;
+ my %fflist = () ;
+ my $vv ;	
+
+  foreach $vv (@list) {
+   if ( $ENV{TFLAG} eq "min" ) {
+    # Only write output for whole minutes
+    if ( ($vv*60) % $ENV{TSTEP} == 0 ) {
+      $vv=$vv*60/$ENV{TSTEP};
+    }
+   }
+   $vv+=0;
+   $fflist{$vv} = 1 if ( $vv <= $fcll2 ) ;
+  };
+
+  @list=();
+  for my $key ( sort { $a <=> $b } keys %fflist ) {
+   push(@list,$key) ;
+  } ;
+
+  return join(' ',@list);
+
 }
 
 1;

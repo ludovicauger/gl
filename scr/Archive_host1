@@ -100,7 +100,7 @@ fi
 if [ "${ARSTRATEGY-medium}" != minimum ]; then
  
    FCFILES=`ls ICMSH${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 ICMSH${CNMEXP}*+*`
-   PFFILES=`ls PF${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 PF${CNMEXP}*+*`
+   PFFILES=`ls PF${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 PF${CNMEXP}*+*` || true
    SFXFILES=`ls AROMOUT_.* 1>/dev/null 2>/dev/null && ls -1 AROMOUT_.*` || true
    FCFILES="$FCFILES $PFFILES $SFXFILES"
 

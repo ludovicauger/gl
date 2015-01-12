@@ -20,7 +20,7 @@ if [ -f $HM_DATA/.makeup_changes -o -f .makeup_not_complete -o "$MAKE_OWN_PRECOM
   # Run only if we have local changes or if previous makeup was unsuccessful
   if [ -f $HM_DATA/.makeup_changes -o -f .makeup_not_complete ]; then
     touch .makeup_not_complete
-    $MAKE CMDROOT=$MAKEUP_BUILD_DIR/util/makeup ROOT=`pwd` LIBDISK=`pwd` NPES=${NPROC-2}
+    $MAKE CMDROOT=$MAKEUP_BUILD_DIR/util/makeup ROOT=`pwd` LIBDISK=`pwd` NPES=${NPROC-2} || exit
   fi
 
   #

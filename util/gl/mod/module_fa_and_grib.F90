@@ -332,7 +332,21 @@ MODULE fa_and_grib
             t = trans_tab(i)
             t%flev = k%lll
             t%lev  = k%lll
-            WRITE(t%full_name(2:4),'(I3.3)')t%lev
+            SELECT CASE(k%ttt) 
+             CASE(109)
+              WRITE(t%full_name(2:4),'(I3.3)')t%lev
+             CASE(100)
+              SELECT CASE(t%lev) 
+               CASE(:999)
+                 WRITE(t%full_name(2:6),'(I3.3,I2.2)')t%lev,0
+               CASE(1000:)
+                 WRITE(t%full_name(2:6),'(I3.3,I2.2)')t%lev-1000,0
+               CASE DEFAULT
+                CALL ABORT
+              END SELECT
+             CASE DEFAULT
+              CALL ABORT
+            END SELECT
             RETURN
         ENDIF
      ENDDO

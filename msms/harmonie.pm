@@ -20,6 +20,7 @@
 
 %env = (
    'ANAATMO'  => { 0 => '3DVAR', 1 => '3DVAR' },
+   'HWRITUPTIMES' => { 0 => '00-21:3,24-60:6', 1 => '00-21:3,24-60:6' },
    'LSMIXBC'  => { 0 => 'yes', 1 => 'yes' },
    'ANASURF'  => { 0 => 'CANARI_OI_MAIN', 1 => 'CANARI_OI_MAIN' },
    'FCINT'    => { 0 => 6,       1 => 6 },

@@ -157,8 +157,13 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
             CALL soft_check_key_name(key,glist%key,glist%nkey)
 
             IF (key%pos == -1 ) THEN
+              CALL soft_check_key(key,glist%key,glist%nkey)
+              IF (key%pos == -1 ) THEN
                CALL print_gribkey('Not found in file',key)
-            ELSE
+              ENDIF
+            ENDIF
+
+            IF (key%pos /= -1 ) THEN
                ctmp = 'Found name '//TRIM(key%name)
                IF (printlev > 0 ) CALL print_gribkey(ctmp,key)
                nreadkey = nreadkey + 1 
@@ -333,7 +338,14 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
     if ((TRIM(input_format) == 'LFI') .or. (TRIM(input_format) == 'lfi')) EXIT
     k=j+nreadkey
 
-    do_plev = ( readkey(k)%ttt == 125 .OR.      &
+    ! Check if the requested parameter is in the file
+    ! Only suggest to do_plev if it is not
+    CALL soft_check_key(readkey(k),glist%key,glist%nkey)
+
+    IF ( readkey(k)%pos == -1 ) THEN
+
+      do_plev = &
+              ( readkey(k)%ttt == 125 .OR.      &
                 readkey(k)%ppp == 006 .OR.      &
                 readkey(k)%ppp == 017 .OR.      &
                 readkey(k)%ppp == 040 .OR.      &
@@ -347,7 +359,12 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
                 .NOT. (readkey(k)%ppp == 32  .OR.  &
                        readkey(k)%ppp == 31))
 
-    IF ( do_plev ) EXIT
+      IF ( do_plev ) EXIT
+
+    ELSE
+      ! Reset pointer to force checking
+      readkey(k)%pos = -1 
+    ENDIF
 
    ENDDO
 

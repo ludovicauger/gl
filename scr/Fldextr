@@ -129,7 +129,16 @@ EOF
      fi
   else
      # Forecast step > 0
+     if [ -s $ARCHIVE/ICMSH${CNMEXP}+$II ] ; then
      ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
+     elif [ -s $ARCHIVE/PF${CNMEXP}${DOMAIN}+$II ] ; then
+       ln -sf $ARCHIVE/PF${CNMEXP}${DOMAIN}+$II fort.10
+       MM=$( mandtg -month $DTG )
+       ln -sf $CLIMDIR/m$MM fort.11
+     else
+       echo "Could not find any verification file for this forecast length: $II"
+       exit 1
+     fi
   fi
 
   $MPPGL $BINDIR/fldextr_grib_api || exit

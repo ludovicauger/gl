@@ -144,7 +144,7 @@ cat >> namelist_rcr << EOF
 /
 EOF
 
-  $MPPGL $BINDIR/gl -p $1 -n namelist_rcr || exit
+$MPPGL $BINDIR/gl -p $1 -n namelist_rcr || exit
 
 else
 
@@ -181,6 +181,26 @@ cat > namelist_makegrib${MG}_pf << EOF
 /
 EOF
 
+# Namelist for EPS post-processed files
+cat > namelist_makegrib${MG}_eps << EOF
+&naminterp
+ outkey%yy=$YY,
+ outkey%mm=$MM,
+ outkey%dd=$DD,
+ outkey%hh=$HH,
+ outkey%mn=00,
+ outkey%ff=$FF,
+ time_unit=$time_unit
+ pppkey(1:5)%ppp = 31, 32, 61, 184, 185,  
+ pppkey(1:5)%ttt = 105, 105, 105, 105, 105,
+ pppkey(1:5)%lll = 10, 10, 0, 0, 0, 
+ pppkey(1:5)%tri = 0, 0, 4, 4, 4,
+ fstart(15) = $fstart,
+ fstart(16) = $fstart,
+ fstart(162) = $fstart,
+ fstart(163) = $fstart,
+/
+EOF
 
 #
 # Start file conversion
@@ -250,10 +270,17 @@ elif [ $GTYPE = "his" ] ; then
   rcr_gl $ARCHIVE/$A $ARCHIVE/${G} || exit 
 
 # Inline-fullpos file
+#elif [ $GTYPE = "fp" ] ; then
+#  A=PF${CNMEXP}${DOMAIN}+$FFFF     # Atmospheric file
+#  G=fc${DTG}+${FG}grib_fp          # Atmospheric GRIB file
+#  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
+
+# Inline EPS-fullpos file
 elif [ $GTYPE = "fp" ] ; then
   A=PF${CNMEXP}${DOMAIN}+$FFFF     # Atmospheric file
-  G=fc${DTG}+${FG}grib_fp          # Atmospheric GRIB file
-  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
+  G=fc${DTG}+${FG}grib_eps          # Atmospheric GRIB file
+  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_eps || exit
+
 
 # Historic SURFEX files
 elif [ $GTYPE = "sfx" ] ; then

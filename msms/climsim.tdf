@@ -155,12 +155,12 @@ endif
 
      family PPtasks
 
-       task Archive_c2a
+       task Archive_host1
           complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
           edit SMSTRIES 2
 
        family Disk_cleaning
-         trigger ( Archive_c2a == complete )
+         trigger ( Archive_host1 == complete )
          task SaniDisk
         if( $ENV{HOST1} )
          task SaniDisk_host1

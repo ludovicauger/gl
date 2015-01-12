@@ -29,7 +29,7 @@ SUBROUTINE prep_visibility(gid,par_ind,nreadkey,readkey,geo,allfld)
    graup(geo%nlon,geo%nlat), &
        t(geo%nlon,geo%nlat), &
      t2m(geo%nlon,geo%nlat), &
-     rh2m(geo%nlon,geo%nlat), &
+     rh2m(geo%nlon,geo%nlat),&
   frland(geo%nlon,geo%nlat), &
       pf(geo%nlon,geo%nlat), &
      vis(geo%nlon,geo%nlat)
@@ -71,10 +71,8 @@ SUBROUTINE prep_visibility(gid,par_ind,nreadkey,readkey,geo,allfld)
  t(:,:) = allfld(:,:,key%pos)
 
  key%levtype = 'heightAboveGround'
-
  key%shortname = 't'
  key%level = 2
-
  CALL soft_check_key(key,readkey,nreadkey)
  t2m(:,:) = allfld(:,:,key%pos)
 
@@ -85,7 +83,6 @@ SUBROUTINE prep_visibility(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  key%shortname = 'lsm'
  key%level = 0
-
  CALL soft_check_key(key,readkey,nreadkey)
  frland(:,:) = allfld(:,:,key%pos)
 
@@ -185,6 +182,7 @@ SUBROUTINE visibility(gridtype,nlon,nlat,west,south,projlon,projlat,projlat2,pol
                         ron(nlon,nlat),                 &
                         rat(nlon,nlat),                 &
                         zccn(nlon,nlat),                &
+                        rh2ml(nlon,nlat),               &
                         cwm(nlon,nlat)
 
 
@@ -332,12 +330,12 @@ SUBROUTINE visibility(gridtype,nlon,nlat,west,south,projlon,projlat,projlat2,pol
 
  vis(:,:) = -1000._jprb*log(0.02_jprb)/(ec(:,:)+ei(:,:)+er(:,:)+es(:,:)+eg(:,:)+0.013_jprb)
 
- rh2m(:,:) = MIN(1._jprb,rh2m(:,:))
- rh2m(:,:) = MAX(0.001_jprb,rh2m(:,:))
+ rh2ml(:,:) = MIN(1._jprb,rh2m(:,:))
+ rh2ml(:,:) = MAX(0.001_jprb,rh2ml(:,:))
 
  WHERE(ec < eps .AND. ei < eps .AND. er < eps .AND. es < eps .AND. eg < eps)
     zccn = zccn*0.2_jprb
-    cwm = -0.2618e-9_jprb*zccn/(DLOG(rh2m)-0.00001_jprb)
+    cwm = -0.2618e-9_jprb*zccn/(DLOG(rh2ml)-0.00001_jprb)
     vis = 0.000978_jprb/((LOG(zccn)+0.25_jprb)*cwm**0.6666667_jprb)
     vis = vis*1000._jprb
  END WHERE
