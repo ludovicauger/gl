@@ -782,15 +782,11 @@ static lfi_altm_fh_t * lfiouv_mixed_lfi (void * LFI, integer64 * KREP, integer64
 
   /* Open all sub-files */
 
-  /* disable omp for Cray compiler to avoid internal compiler failure - REK 17-Dec-2015 */
-#if !defined(_CRAYC)
+ /* omp pragmas may crash the Cray compiler ; use O0 in that case. REK 13-Jan-2015 */
 #pragma omp parallel if (fast)
-#endif
   {
     int ifi, err = 0;
-#if !defined(_CRAYC)
 #pragma omp for schedule (dynamic)
-#endif
     for (ifi = 0; ifi < *KNNOMF; ifi++)
       {
         lfi_grok_t grok;
