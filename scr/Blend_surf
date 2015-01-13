@@ -28,29 +28,6 @@ if [ "$SURFACE" == "old_surface" ] && [ "$ANAATMO" == "blending" ]; then
     cp "$FC_START" FILE3
   fi 
 
-  if [ "$PHYSICS" == alaro ]; then
-    # Fields to blend for alaro physics
-    cl_cvarb[1]='PROFTEMPERATURE '
-    cl_cvarb[2]='PROFRESERV.EAU  '
-    cl_cvarb[3]='SURFTEMPERATURE '
-    cl_cvarb[4]='SURFRESERV.EAU  '
-    cl_cvarb[5]='SURFRESERV.INTER'
-    cl_cvarb[6]='SURFRESERV.NEIGE'
-    cl_cvarb[7]='SURFRESERV.GLACE'
-    cl_cvarb[8]='PROFRESERV.GLACE'
-    cl_cvarb[9]='SURFDENSIT.NEIGE'
-    cl_cvarb[10]='SURFRES.EVAPOTRA'
-    cl_cvarb[11]='SURFALBEDO NEIGE'
-    cl_cvarb[12]='SURFALBEDO.SOLNU'
-    cl_cvarb[13]='SURFALBEDO.VEG'
-    if [ "$ANASURF" != "none" ]; then
-      cl_cvarb[14]='SURFALBEDO HISTO'
-      cl_cvarb[15]='CLSTEMPERATURE'
-      cl_cvarb[16]='CLSHUMI.RELATIVE'
-      cl_cvarb[17]='CLSVENT.ZONAL'
-      cl_cvarb[18]='CLSVENT.MERIDIEN'
-    fi 
-  elif [ "$PHYSICS" == aladin ]; then
     # Fields to blend for aladin physics
     cl_cvarb[1]='PROFTEMPERATURE '
     cl_cvarb[2]='PROFRESERV.EAU  '
@@ -76,14 +53,9 @@ if [ "$SURFACE" == "old_surface" ] && [ "$ANAATMO" == "blending" ]; then
       cl_cvarb[21]='CLSVENT.ZONAL'
       cl_cvarb[22]='CLSVENT.MERIDIEN'
     fi
-  else
-    echo "Physics $PHYSICS not implemented"
-    exit 1
-  fi
-
 
   # Create namelist
-  i_nvarb=${#cl_varb[@]}
+  i_nvarb=${#cl_cvarb[@]}
   cat > fort.4 <<EOF
   &NAMSCEN
   /
@@ -101,7 +73,7 @@ EOF
   # Add namelist fields to blend
   var=1
   while [ "$var" -le "$i_nvarb" ]; do
-    echo "   CL_CVARB=${string[$var]}," >> fort.4
+    echo "   CL_CVARB($var)='${cl_cvarb[$var]}'," >> fort.4
     var=$(( var + 1 ))
   done
 

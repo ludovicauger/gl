@@ -83,27 +83,27 @@ rm -f $WRK/bdstrat_$MODE $WRK/mars_${MODE}*
 LOOP=0
 while [ $LOOP -eq 0 ] ; do
 
-  if [ "$ENSMSEL" == "" ] ; then
-    Boundary_strategy.pl >> $WRK/bdstrat_$MODE
-  else
-    for ENSMBR in $( echo $ENSMSELX | sed 's/:/ /g' ) ; do
+ if [ "$ENSMSEL" == "" ] ; then
+   Boundary_strategy.pl >> $WRK/bdstrat_$MODE
+ else
+   for ENSMBR in $( echo $ENSMSELX | sed 's/:/ /g' ) ; do
 
-      BDDIR=${LBDDIR}
-      source $HM_LIB/sms/config_mbr$ENSMBR.h
+     BDDIR=${LBDDIR}
+     source $HM_LIB/sms/config_mbr$ENSMBR.h
 
-      WRK=$LWRK/mbr$ENSMBR
-      INT_BDFILE=${LINT_BDFILE}mbr$ENSMBR
-      INT_SINI_FILE=${LINT_SINI_FILE}mbr$ENSMBR
+     WRK=$LWRK/mbr$ENSMBR
+     INT_BDFILE=${LINT_BDFILE}mbr$ENSMBR
+     INT_SINI_FILE=${LINT_SINI_FILE}mbr$ENSMBR
 
-      Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+     Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
 
-      # Generate the SLAF strategy if requested
-      [[ $SLAFLAG -gt 0 ]] && slaf_strat
+     # Generate the SLAF strategy if requested
+     [[ $SLAFLAG -gt 0 ]] && slaf_strat
 
-    done
-  fi
+   done
+ fi
 
- if [ MODE == "STAGE" ] ; then
+ if [ $MODE == "STAGE" ] ; then
     DTG=$( mandtg $DTG + $FCINT ) 
    DIFF=$( mandtg $DTG - $SDTG  )
    [ $DTG -le $DTGEND -a $DIFF -lt $MAXDIFF ] || LOOP=1

@@ -320,8 +320,6 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
          ELSE
              accprt = err_ind
          ENDIF
-      ELSE
-         accprt = err_ind
       ENDIF
 
     ENDIF

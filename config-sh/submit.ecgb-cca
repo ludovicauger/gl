@@ -200,7 +200,6 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
                 'CollectLogs','Finalize_test_case',
                 'obs_usage_timeseries','sabimon',
                 'Verify_harmonie','Field_monitor',
-                'MARS_stage_obs','MARS_stage_bd',
                 'Plotlog','plotstat','Follow_exp');
 
 # Background jobs on ecgate
@@ -226,6 +225,7 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
                           'Pertobs_ecma','Pertobs_ccma',
                           'EKF_SURFEX_ref','EKF_SURFEX_perturbed',
                           'Build_rootpack','Makeup','Femars',
+                          'Blend_surf',
                           'Harm2musc','Forecast_musc') ;
 
 # Parallel batch jobs on cca

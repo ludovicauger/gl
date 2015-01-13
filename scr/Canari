@@ -199,7 +199,7 @@ lsmixbc=.FALSE.
 [ "$LSMIXBC" = yes ] && lsmixbc=.TRUE.
 
 # Activate call to SODA from CANARI
-if [ "$ANASURF_INLINE" == "yes" ]; then
+if [ "$ANASURF_INLINE" == "yes" -a "$ANASURF" != "CANARI" ]; then
   LAEICS_SX=.TRUE.
 else
   LAEICS_SX=.FALSE.
@@ -376,7 +376,7 @@ else
   ls -l $WRK/first_guess
 fi
 
-if [ "$ANASURF_INLINE" == yes ]; then
+if [ "$ANASURF_INLINE" == "yes" -a "$ANASURF" != "CANARI" ]; then
   if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
     # Store data in $WRK directory 
     mv ANAL_INCR*  $WRK/.
