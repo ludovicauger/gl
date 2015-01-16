@@ -19,6 +19,7 @@ SUBROUTINE print_grib_api_key(prefix,key)
  ! Local
  CHARACTER(LEN=100) :: tmp = ' '
  CHARACTER(LEN=200) :: wrk = ' '
+ INTEGER :: gv
 
  !----------------------------------------------------
 
@@ -34,8 +35,10 @@ SUBROUTINE print_grib_api_key(prefix,key)
     key%date,      '@',  &
     key%time
  ELSE
+    gv = key%gv 
+    IF (gv < 0 ) gv = 0
     WRITE(wrk,'(I1,5X,A10,A1,4X,I5.5,1X,A20,I8,A1,I4.4)') &
-    key%gv,              &
+    gv,                  &
     key%shortname,  ':', &
     key%level,           &
     key%levtype,         &

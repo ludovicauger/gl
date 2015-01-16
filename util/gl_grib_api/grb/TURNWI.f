@@ -11,6 +11,7 @@ C<A NAME="header">
      +                  PXCEN,PYCEN,KCALL)
 C
       USE glkind, ONLY: jpim,jprb
+      USE konstants, ONLY : pi, zrad => radi
       IMPLICIT NONE
 C
 C-----------------------------------------------------------------------
@@ -64,7 +65,7 @@ C
 C-----------------------------------------------------------------------
 C
       INTEGER(KIND=jpim) JY,JX
-      REAL(KIND=jprb) PI,ZRAD,ZSYC,ZCYC,ZSXREG,ZCXREG,ZSYREG,ZCYREG,
+      REAL(KIND=jprb) ZSYC,ZCYC,ZSXREG,ZCXREG,ZSYREG,ZCYREG,
      X     ZXMXC,ZSXMXC,ZCXMXC,ZSXROT,ZCXROT,ZSYROT,ZCYROT
 C
 C-----------------------------------------------------------------------
@@ -86,8 +87,6 @@ C
 C<A NAME="n10">
 C*    PRECALCULATE MATRIXES FROM REGULAR TO ROTATED GRID
 C
-      PI = 4._jprb*ATAN(1._jprb)
-      ZRAD = PI/180._jprb
       ZSYC = SIN(ZRAD*(PYCEN+90._jprb))
       ZCYC = COS(ZRAD*(PYCEN+90._jprb))
 C
@@ -121,8 +120,6 @@ C
 C<A NAME="n20">
 C*    PRECALCULATE MATRIXES FROM ROTATED TO REGULAR GRID
 C
-      PI = 4._jprb*ATAN(1._jprb)
-      ZRAD = PI/180._jprb
       ZSYC = SIN(ZRAD*(PYCEN+90._jprb))
       ZCYC = COS(ZRAD*(PYCEN+90._jprb))
 C

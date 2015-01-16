@@ -578,13 +578,16 @@ MODULE rotations
  ! Local
 
  REAL(KIND=jprb), ALLOCATABLE :: &
-   rat(:,:),ron(:,:),uwrk(:,:),vwrk(:,:)
+   rat(:,:),ron(:,:),uwrk(:,:),vwrk(:,:), &
+   lat(:,:),lon(:,:)
  ! ------------------------------------------------------
 
  IF (do_prepare_rotation) CALL prepare_rotation(ingeo,outgeo)
 
  ALLOCATE(rat(outgeo%nlon,outgeo%nlat),     &
           ron(outgeo%nlon,outgeo%nlat),     &
+          lat(outgeo%nlon,outgeo%nlat),     &
+          lon(outgeo%nlon,outgeo%nlat),     &
          uwrk(outgeo%nlon,outgeo%nlat),     &
          vwrk(outgeo%nlon,outgeo%nlat))
  !
@@ -692,7 +695,7 @@ MODULE rotations
  WHERE(ABS(uin-rmisval)<1.e-4_jprb) uout = rmisval
  WHERE(ABS(vin-rmisval)<1.e-4_jprb) vout = rmisval
 
- DEALLOCATE(rat,ron,uwrk,vwrk)
+ DEALLOCATE(lat,lon,rat,ron,uwrk,vwrk)
 
  RETURN
 
