@@ -575,7 +575,7 @@ ELSE
 ENDIF
 
 PALB    (:) = 0.0_JPRB
-PCD     (:) = 0.0_JPRB
+PCD     (:) = 0.001_JPRB
 PCDN    (:) = 0.0_JPRB
 PCH     (:) = 0.0_JPRB
 PEMIS   (:) = 0.0_JPRB

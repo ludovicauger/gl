@@ -154,6 +154,11 @@ ZRII0=RII0
 
 !*         1.     SECURITIES.
 !                 -----------
+DO JL=KIDIA,KFDIA
+   PFRSODS  (JL)=0.0_JPRB
+   PFRSOFS  (JL)=0.0_JPRB
+   PFRSOPS  (JL)=0.0_JPRB
+ENDDO
 
 !     ------------------------------------------------------------------
 
