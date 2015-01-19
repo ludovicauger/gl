@@ -308,7 +308,7 @@
               KSEC1(6)=136
               KSEC1(1)=128
               KFCC=12
-          ELSEIF(CDSUFF.EQ.'REFLECT.MAX') THEN
+          ELSEIF(CDSUFF.EQ.'REFLECT.MAX ') THEN
 !              bBz reflectivite max 
                KSEC1(6)=217
                KSEC1(1)=159
