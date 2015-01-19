@@ -12,8 +12,6 @@ INTEGER(KIND=JPIM), PARAMETER  ::    JPHYMF =   2  ! for MF physics
 INTEGER(KIND=JPIM), PARAMETER  ::   JPHYARO =   3  ! budget package initially introduced for AROME physics
 INTEGER(KIND=JPIM), PARAMETER  ::   JPBP002 =   4  ! budget package initially introduced for ALARO physics
 
-LOGICAL :: LEDR ! key to activate EDR (3D) diagnostic
-
 TYPE TPHY
 !*
 !     ------------------------------------------------------------------
@@ -557,6 +555,7 @@ LOGICAL :: L2MICRO
 LOGICAL :: LAJUCV
 
 LOGICAL :: LSMOOTHMELT
+LOGICAL :: LEDR ! key to activate EDR (3D) diagnostic
 
 END TYPE TPHY
 
