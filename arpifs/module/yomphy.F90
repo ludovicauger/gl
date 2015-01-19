@@ -554,5 +554,6 @@ LOGICAL :: LAJUCV
 
 LOGICAL :: LSMOOTHMELT
 
+LOGICAL :: LEDR ! key to activate EDR (3D) diagnostic
 !     ------------------------------------------------------------------
 END MODULE YOMPHY

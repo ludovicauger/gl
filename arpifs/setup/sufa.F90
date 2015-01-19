@@ -287,7 +287,7 @@ IF (LARPEGEF) THEN
 ! Try to find out which values are used  : to achieve this : one should 
 ! create a new file environement
   IF (NCONF /= 901 .AND. NSUPERSEDE==1) THEN
-    CLFNISH='ICMSH'//CNMEXP//'INIT'
+    CLFNISH='ICMSH'//TRIM(CNMEXP)//'INIT'
     IUNTIN=NINISH
     INQUIRE(FILE=CLFNISH,EXIST=LLEXIST)
     IF (LLEXIST) THEN
