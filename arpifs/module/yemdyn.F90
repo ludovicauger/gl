@@ -67,11 +67,6 @@ REAL(KIND=JPRB) :: XMALD
 
 REAL(KIND=JPRB) :: TCDIS
 
-!===========   LGRADSP  =======================================================
-
-REAL(KIND=JPRB),ALLOCATABLE :: REFILV(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: REFILD(:,:)
-
 END TYPE TEDYN
 
 TYPE(TEDYN), POINTER :: YREDYN =>NULL()
