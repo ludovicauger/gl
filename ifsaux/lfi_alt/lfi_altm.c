@@ -782,6 +782,7 @@ static lfi_altm_fh_t * lfiouv_mixed_lfi (void * LFI, integer64 * KREP, integer64
 
   /* Open all sub-files */
 
+ /* omp pragmas may crash the Cray compiler ; use O0 in that case. REK 13-Jan-2015 */
 #pragma omp parallel if (fast)
   {
     int ifi, err = 0;
