@@ -136,17 +136,11 @@ SUBROUTINE ACRANEB ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LRNUMX   ,LRAYLU   ,LRAYPL   ,NPHYREP  ,NRAUTOEV , &
- &                    NOIR     ,LREWS    ,LRPROX   ,LRMIX    ,LRSTAB   , &
- &                    LRTPP    ,LRTDL    ,LVOIGT   ,LVFULL
+USE YOMPHY   , ONLY : YRPHY
 USE YOMRIP   , ONLY : RTIMTR   ,RDECLU   ,RTMOLT   ,RIP0LU
 USE YOMCST   , ONLY : RSIGMA   ,RPI      ,RG       ,RKAPPA
-USE YOMPHY2  , ONLY : TSPHY
-USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,VNP      , &
- &                    BSFSA    ,BSFTA    ,EARRT    ,EOASA    ,EOATA    , &
- &                    EODSA    ,EODTA    ,EORAY    ,GCD4     ,GCE4     , &
- &                    RII0     ,USAA     ,USBA     ,GOLCA    ,GOLCB    , &
- &                    GOLCC    ,RMIXP0   ,RDEBL0
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOMPHY3  , ONLY : YRPHY3
 
 !-----------------------------------------------------------------------
 
@@ -294,6 +288,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACRANEB',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
+ & VDP=>YRPHY3%VDP, GOLCB=>YRPHY3%GOLCB, GOLCC=>YRPHY3%GOLCC, USAA=>YRPHY3%USAA, &
+ & GOLCA=>YRPHY3%GOLCA, EODSA=>YRPHY3%EODSA, GCE4=>YRPHY3%GCE4, &
+ & RII0=>YRPHY3%RII0, VNP=>YRPHY3%VNP, BSFTA=>YRPHY3%BSFTA, EARRT=>YRPHY3%EARRT, &
+ & GCA=>YRPHY3%GCA, EOATA=>YRPHY3%EOATA, GCC=>YRPHY3%GCC, GCB=>YRPHY3%GCB, &
+ & EODTA=>YRPHY3%EODTA, USBA=>YRPHY3%USBA, GCD4=>YRPHY3%GCD4, &
+ & BSFSA=>YRPHY3%BSFSA, EOASA=>YRPHY3%EOASA, EORAY=>YRPHY3%EORAY, &
+ & RDEBL0=>YRPHY3%RDEBL0, RMIXP0=>YRPHY3%RMIXP0,&
+ & LRTPP=>YRPHY%LRTPP, LRAYLU=>YRPHY%LRAYLU, LRAYPL=>YRPHY%LRAYPL, &
+ & LRMIX=>YRPHY%LRMIX, LVFULL=>YRPHY%LVFULL, LRPROX=>YRPHY%LRPROX, &
+ & LRNUMX=>YRPHY%LRNUMX, NRAUTOEV=>YRPHY%NRAUTOEV, NPHYREP=>YRPHY%NPHYREP, &
+ & NOIR=>YRPHY%NOIR, LVOIGT=>YRPHY%LVOIGT, LREWS=>YRPHY%LREWS, &
+ & LRSTAB=>YRPHY%LRSTAB, LRTDL=>YRPHY%LRTDL)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -342,7 +349,7 @@ IF(NOIR == -999 .OR. (NOIR ==1 .AND. (RTIMTR > ZT_DEB .AND. RTIMTR < ZT_FIN))) T
 ! On applique une eclipse de Soleil dont la trajectoire
 ! du centre de totalite (CT dans la suite) est 
 ! celle fournie par le Bureau des Longitudes,
-! et avec un coefficient d'éclipse partielle
+! et avec un coefficient d'ï¿½clipse partielle
 ! lie a l'angle au centre de la Lune entre CT et le point courant.
 !-------------------------------------------------
 
@@ -4818,5 +4825,6 @@ ELSE
 ENDIF
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACRANEB',1,ZHOOK_HANDLE)
 END SUBROUTINE ACRANEB

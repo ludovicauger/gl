@@ -143,16 +143,14 @@ SUBROUTINE ACTSECTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LCVPP    ,LNEIGE
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
  & RCPV     ,RKAPPA   ,RETV     ,RCW      ,RCS      ,&
  & RLVTT    ,RLSTT    ,RTT      ,RALPW    ,RBETW    ,&
  & RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,RALPD    ,&
  & RBETD    ,RGAMD  
-USE YOMPHY0  , ONLY : ALMAV    ,BEDIFV   ,EDB      ,EDC      ,&
- & EDD      ,UHDIFV   ,USURIC   ,VKARMN   ,GRCVPP   ,&
- & USURICL  ,USURICE  ,USURIDE  ,USURID   ,EDK
-USE YOMSIMPHL, ONLY : LSMOOTHA
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMSIMPHL, ONLY : YRSIMPHL
 
 !-----------------------------------------------------------------------
 
@@ -234,6 +232,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTSECTL',0,ZHOOK_HANDLE)
+ASSOCIATE(VKARMN=>YRPHY0%VKARMN, GRCVPP=>YRPHY0%GRCVPP, USURICL=>YRPHY0%USURICL, &
+ & EDB=>YRPHY0%EDB, EDC=>YRPHY0%EDC, EDD=>YRPHY0%EDD, EDK=>YRPHY0%EDK, &
+ & USURIDE=>YRPHY0%USURIDE, ALMAV=>YRPHY0%ALMAV, BEDIFV=>YRPHY0%BEDIFV, &
+ & USURICE=>YRPHY0%USURICE, UHDIFV=>YRPHY0%UHDIFV, USURIC=>YRPHY0%USURIC, &
+ & USURID=>YRPHY0%USURID, &
+ & LSMOOTHA=>YRSIMPHL%LSMOOTHA, &
+ & LNEIGE=>YRPHY%LNEIGE, LCVPP=>YRPHY%LCVPP)
 !-----------------------------------------------------------------------
 
 !     ----------------------------------------------------------------
@@ -1231,5 +1236,6 @@ ENDDO
 ENDIF
 !     ----------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACTSECTL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTSECTL

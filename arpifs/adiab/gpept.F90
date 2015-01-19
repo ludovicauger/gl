@@ -7,7 +7,7 @@ USE YOMCST   , ONLY : RV       ,RCPD     ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMPHY   , ONLY : LNEIGE
+USE YOMPHY   , ONLY : YRPHY
 
 !**** *GPEPT*    Compute the equivalent potential temperature on model levels
 
@@ -69,6 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPEPT',0,ZHOOK_HANDLE)
+ASSOCIATE(LNEIGE=>YRPHY%LNEIGE)
 
 !     ------------------------------------------------------------------
 
@@ -96,5 +97,6 @@ ENDDO
 
 !     -----------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPEPT',1,ZHOOK_HANDLE)
 END SUBROUTINE GPEPT

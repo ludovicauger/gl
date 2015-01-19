@@ -138,9 +138,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY :  RG       ,RETV     ,RKAPPA   ,RATM  
-USE YOMPHY   , ONLY :  LECSHAL  ,LECDEEP
-USE YOMPHY0  , ONLY :  VKARMN   ,ALD      ,ECTMIN   ,ALMAVE   ,ALMAVX  ,&
- & ARSC1    ,ACBRPHIM  
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
@@ -195,6 +194,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACBL89',0,ZHOOK_HANDLE)
+ASSOCIATE(ALMAVX=>YRPHY0%ALMAVX, ACBRPHIM=>YRPHY0%ACBRPHIM, &
+ & VKARMN=>YRPHY0%VKARMN, ALD=>YRPHY0%ALD, ECTMIN=>YRPHY0%ECTMIN, &
+ & ALMAVE=>YRPHY0%ALMAVE, ARSC1=>YRPHY0%ARSC1, &
+ & LECSHAL=>YRPHY%LECSHAL, LECDEEP=>YRPHY%LECDEEP)
 !-----------------------------------------------------------------------
 
 !*
@@ -604,5 +607,6 @@ ENDDO ! JLON
 !*
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACBL89',1,ZHOOK_HANDLE)
 END SUBROUTINE ACBL89

@@ -71,7 +71,7 @@ USE YOMTRAJ  , ONLY : TRAJEC
 USE YOEPHY   , ONLY : NPRACCL, LEGBRAD
 USE YOMDIM   , ONLY : YRDIM
 USE YOMGEM   , ONLY : YRGEM
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY2  , ONLY : YRPHY2
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
@@ -114,7 +114,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('STEPOAD',0,ZHOOK_HANDLE)
-ASSOCIATE(TDT=>YRDYN%TDT)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
+ & TDT=>YRDYN%TDT)
 
 !     ------------------------------------------------------------------
 

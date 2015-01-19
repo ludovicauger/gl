@@ -61,7 +61,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : LSPLITOUT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LFDBOP   ,LOBSC1  
-USE YOMPHY   , ONLY : LMPHYS
+USE YOMPHY   , ONLY : YRPHY
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMVAR   , ONLY : LTWBGV   ,LTWCGL
 USE YOMGRIB  , ONLY : & 
@@ -125,8 +125,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('WRMLFPL',0,ZHOOK_HANDLE)
+ASSOCIATE(YCHEM=>YGFL%YCHEM, &
+ & LMPHYS=>YRPHY%LMPHYS)
 !     ------------------------------------------------------------------
 
 !*       1.    PREPARATIONS.
@@ -289,7 +290,7 @@ IF (LLPHY.AND.(NFPPHY) > 0) THEN
 ENDIF
 
 !     ---------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WRMLFPL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WRMLFPL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRMLFPL
 

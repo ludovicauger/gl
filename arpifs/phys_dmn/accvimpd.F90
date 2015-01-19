@@ -153,15 +153,14 @@ SUBROUTINE ACCVIMPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : NBITER   ,NPHYREP, LNEIGE, LCVCAS
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
  & RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
  & RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  & RGAMD  
-USE YOMPHY0  , ONLY :     GCVADS   ,GDDEVA   ,GDDSDE   ,&
- & RCIN     ,TDDGP  
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
 
 ! -----------------------------------------------------------------------
@@ -252,6 +251,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMPD',0,ZHOOK_HANDLE)
+ASSOCIATE(GDDEVA=>YRPHY0%GDDEVA, RCIN=>YRPHY0%RCIN, GCVADS=>YRPHY0%GCVADS, &
+ & GDDSDE=>YRPHY0%GDDSDE, TDDGP=>YRPHY0%TDDGP, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & NPHYREP=>YRPHY%NPHYREP, NBITER=>YRPHY%NBITER, LCVCAS=>YRPHY%LCVCAS, &
+ & LNEIGE=>YRPHY%LNEIGE)
 ! -----------------------------------------------------------------------
 
 ! *
@@ -1264,5 +1268,6 @@ IF(LMUSCLFA) THEN
 ENDIF
 
 ! -----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACCVIMPD',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCVIMPD

@@ -77,7 +77,7 @@ USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE PTRGPPC  , ONLY : NFGPPC
 USE YOMDYN   , ONLY : YRDYN
-USE YOMSIMPHL, ONLY : LSIMPH
+USE YOMSIMPHL, ONLY : YRSIMPHL
 USE INTDYN_MOD,ONLY : YYTTND, YYTHW0, YYTCTY0, YYTRCP0, YYTRCP9, YYTXYB0, YYTXYB9
 
 !     ------------------------------------------------------------------
@@ -114,10 +114,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CPG_ZERO_AD',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NPROMNH=>YRDIM%NPROMNH, NPROMA=>YRDIM%NPROMA, &
+ & LSIMPH=>YRSIMPHL%LSIMPH, &
  & NCURRENT_ITER=>YRDYN%NCURRENT_ITER)
-IF (LHOOK) CALL DR_HOOK('CPG_ZERO_AD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -167,6 +168,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPG_ZERO_AD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPG_ZERO_AD',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG_ZERO_AD

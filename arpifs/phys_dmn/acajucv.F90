@@ -110,7 +110,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RD       ,RCPD
 USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY0  , ONLY : AJ1PEPS  ,AJ1MEPS, NAJITER
+USE YOMPHY0  , ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
@@ -141,6 +141,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACAJUCV',0,ZHOOK_HANDLE)
+ASSOCIATE(AJ1PEPS=>YRPHY0%AJ1PEPS, NAJITER=>YRPHY0%NAJITER, &
+ & AJ1MEPS=>YRPHY0%AJ1MEPS)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -269,5 +271,6 @@ DO JLON=KIDIA,KFDIA
 ENDDO ! JLON
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACAJUCV',1,ZHOOK_HANDLE)
 END SUBROUTINE ACAJUCV

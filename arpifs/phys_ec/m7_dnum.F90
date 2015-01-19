@@ -52,7 +52,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YO_AERO_M7,ONLY : naermod, nmod,  lsnucl, lscoag
-USE YOMPHY2   ,ONLY : TSPHY
+USE YOMPHY2   ,ONLY : YRPHY2
 
   IMPLICIT NONE
 
@@ -135,6 +135,7 @@ REAL(KIND=JPRB) :: zcom(klon ,klev,nmod,nmod)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_DNUM',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
   !--- 0) Initialisations: ----------------------------------------------
 
@@ -355,5 +356,6 @@ IF (LHOOK) CALL DR_HOOK('M7_DNUM',0,ZHOOK_HANDLE)
     &            zbfract5, pso4_5, pso4_6  , pso4_7    )
 
 !--------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('M7_DNUM',1,ZHOOK_HANDLE)
 END SUBROUTINE m7_dnum

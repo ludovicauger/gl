@@ -128,8 +128,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOMPHY2  , ONLY : TSPHY
-USE YOMTOPH  , ONLY : RFMESOQ
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOMTOPH  , ONLY : YRTOPH
 
 !-----------------------------------------------------------------------
 
@@ -167,6 +167,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRME',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
+ & RFMESOQ=>YRTOPH%RFMESOQ)
 !-----------------------------------------------------------------------
 
 !*
@@ -274,5 +276,6 @@ DO JLEV=KLEV,KTDIA,-1
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACDRME',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDRME

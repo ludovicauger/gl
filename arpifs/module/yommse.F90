@@ -15,6 +15,8 @@ USE PARKIND1, ONLY : JPIM, JPRB
 
 IMPLICIT NONE
 
+TYPE TMSE
+
 LOGICAL :: LFMREAD   = .TRUE.        ! Default is read from LFI
 LOGICAL :: LFMWRIT   = .TRUE.        ! Default is write to LFI
 LOGICAL :: LFAPGD    = .FALSE.       ! Default is read PGD from LFI
@@ -25,10 +27,10 @@ LOGICAL :: LFTZERO   = .TRUE.        ! Force SURFEX fields to 0 in extension zon
 LOGICAL :: LCHKCFA   = .TRUE.
 LOGICAL :: LFP2SX1FA = .FALSE.
 
-INTEGER(KIND=JPIM), PARAMETER :: NSURFEXCTLMAX = 3_JPIM
-INTEGER(KIND=JPIM) :: NSURFEXCTL = NSURFEXCTLMAX
+INTEGER(KIND=JPIM) :: NSURFEXCTLMAX = 3_JPIM
+INTEGER(KIND=JPIM) :: NSURFEXCTL = 3_JPIM
 
-CHARACTER(LEN=4), PARAMETER :: CPREFIX_SFX1 = 'SFX.', &
+CHARACTER(LEN=4) :: CPREFIX_SFX1 = 'SFX.', &
                              & CPREFIX_SFX2 = 'X'
 
 REAL (KIND=JPRB) :: XZSEPS = 1.E-2_JPRB ! Admitted relative difference between model and SURFEX orography
@@ -36,6 +38,9 @@ REAL (KIND=JPRB) :: XZSEPS = 1.E-2_JPRB ! Admitted relative difference between m
 CHARACTER(LEN=128) :: CLSURFEX_FNAME
 CHARACTER(LEN=128) :: CLPGD_FNAME
 
+END TYPE TMSE
+
+TYPE(TMSE), POINTER :: YRMSE => NULL()
 
 SAVE
 

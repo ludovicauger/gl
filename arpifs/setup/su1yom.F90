@@ -56,7 +56,7 @@ SUBROUTINE SU1YOM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOMARPHY , ONLY : LMSE
+USE YOMARPHY , ONLY : YRARPHY
 USE YOMCT0   , ONLY : LECMWF, NCONF, LSIMOB, NPRINTLEV, LARPEGEF_RDGP_INIT, &
  & NFRSFXHIS
 USE YOMCT1   , ONLY : N1POS, N1HIS, N1GDI, N1SDI, N1DHP, N1ISP, N1RES, N1XFU, &
@@ -93,6 +93,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU1YOM',0,ZHOOK_HANDLE)
+ASSOCIATE(LMSE=>YRARPHY%LMSE)
 
 !     ------------------------------------------------------------------
 
@@ -235,5 +236,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SU1YOM',1,ZHOOK_HANDLE)
 END SUBROUTINE SU1YOM

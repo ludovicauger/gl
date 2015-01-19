@@ -80,7 +80,7 @@ USE YOMCPL   , ONLY : FCSTSU   ,FCSTSV    ,FCCHAS    ,&
  & FCRSOS   ,FCHUMS   ,FCRUIS    ,FCCHSS    ,&
  & FCHUML   ,FCHUMN   ,FCTSUR2   ,FCTSTS    ,FCTSFL  ,& 
  & FCWIMO   ,FCSUBL
-USE YOMPHY   , ONLY : LSOLV
+USE YOMPHY   , ONLY : YRPHY
 
 !     ------------------------------------------------------------------
 
@@ -120,9 +120,10 @@ LOGICAL :: LL_LMCCIC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NPROMM=>YRDIM%NPROMM, &
- & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('CUMCPL',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRDYN%TSTEP, &
+ & NPROMM=>YRDIM%NPROMM, &
+ & LSOLV=>YRPHY%LSOLV)
 !     ------------------------------------------------------------------
 
 LL_LMCCIC=.TRUE.
@@ -181,6 +182,6 @@ DO JTS=1,KTS+1
 ENDDO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CUMCPL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CUMCPL',1,ZHOOK_HANDLE)
 END SUBROUTINE CUMCPL

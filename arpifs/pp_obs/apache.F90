@@ -114,7 +114,7 @@ USE YOMSTA   , ONLY : YRSTA
 USE YOMDYNA  , ONLY : LRWSDLR    
 USE YOMDYNCORE,ONLY : LDYNCORE
 USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY   , ONLY : LNEIGE
+USE YOMPHY   , ONLY : YRPHY
 USE YOMVERT  , ONLY : YRVAB
 USE YOMPPVI  , ONLY : LESCALE  ,LESCALE_T, LESCALE_Q, LESCALE_U, &
  & LESCALE_PD, LESCALE_GFL, LPPVIVX  ,RPPVIVX  ,RPPVIVP 
@@ -246,6 +246,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APACHE',0,ZHOOK_HANDLE)
+ASSOCIATE(LNEIGE=>YRPHY%LNEIGE)
 !     -----------------------------------------------------------------
 
 !*       1.    PRELIMINARY CALCULATIONS.
@@ -795,5 +796,6 @@ IF(LESCALE) THEN
 ENDIF
 
 !     -----------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('APACHE',1,ZHOOK_HANDLE)
 END SUBROUTINE APACHE

@@ -160,15 +160,14 @@ SUBROUTINE ACCVIMP_V3 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : NBITER   ,LNEIGE
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
  & RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
  & RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  & RGAMD  
-USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX   ,&
- & USDMLT   ,TENTRVL  , TRENTRV
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -257,6 +256,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMP_V3',0,ZHOOK_HANDLE)
+ASSOCIATE(SCO=>YRPHY0%SCO, TENTR=>YRPHY0%TENTR, ECMNP=>YRPHY0%ECMNP, &
+ & USDMLT=>YRPHY0%USDMLT, TENTRVL=>YRPHY0%TENTRVL, TENTRX=>YRPHY0%TENTRX, &
+ & TRENTRV=>YRPHY0%TRENTRV, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & NBITER=>YRPHY%NBITER, LNEIGE=>YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !*
@@ -1338,5 +1342,6 @@ PFPEVPCL(:,:)=0._JPRB
 PFPEVPCN(:,:)=0._JPRB
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACCVIMP_V3',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCVIMP_V3

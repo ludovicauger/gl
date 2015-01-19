@@ -91,8 +91,8 @@ SUBROUTINE ACLSPS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMPHY0  , ONLY : RDTFAC
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 USE YOMCST   , ONLY : RG       ,RV         ,RCPV     ,&
  & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
  & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
@@ -155,6 +155,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACLSPS',0,ZHOOK_HANDLE)
+ASSOCIATE(RDTFAC=>YRPHY0%RDTFAC, &
+ & TSPHY=>YRPHY2%TSPHY)
 !-----------------------------------------------------------------------
 
 !0/ computation of ZVETAF
@@ -245,5 +247,6 @@ DO JLEV = KTDIA, KLEV
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACLSPS',1,ZHOOK_HANDLE)
 END SUBROUTINE ACLSPS

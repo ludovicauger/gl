@@ -46,7 +46,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMSIMPHL, ONLY : LPROCLDTL
+USE YOMSIMPHL, ONLY : YRSIMPHL
 USE YOMTRAJ  , ONLY : TRAJ_PHYS_TYPE
 !     ------------------------------------------------------------------
 
@@ -68,9 +68,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP95(YRDIM%NPROMA)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('WRPHTRAJM',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & LPROCLDTL=>YRSIMPHL%LPROCLDTL)
 !     ------------------------------------------------------------------
 
 !*       1.    WRITE OUT GRIDPOINT ARRAY.
@@ -90,7 +91,7 @@ ENDIF
 PTRAJ_PHYS%PSP9MF5(KSTA:KEND) = PSP95(KSTA:KEND)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WRPHTRAJM',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WRPHTRAJM',1,ZHOOK_HANDLE)
 END SUBROUTINE WRPHTRAJM
 

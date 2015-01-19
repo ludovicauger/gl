@@ -54,7 +54,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOPH   , ONLY : CETSTAMP, LBCINC
-USE YOMPHY   , ONLY : LREASUR
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCT0   , ONLY : NCONF    ,LSPRT    ,LFBDAP,&
  & LNHDYN   ,NFRCORM   ,LARPEGEF_RDGP_INIT  
 USE YOMDYNA  , ONLY : LRWSDLR 
@@ -99,6 +99,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEINIF',0,ZHOOK_HANDLE)
+ASSOCIATE(LREASUR=>YRPHY%LREASUR)
 
 !----------------------------------------------------------------------
 
@@ -182,5 +183,6 @@ ENDIF
 
 !----------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUEINIF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEINIF

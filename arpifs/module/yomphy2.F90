@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE TPHY2
 !*
 !     ------------------------------------------------------------------
 !     CONSTANTES DEFINISSANT LE CONTEXTE DE L'EXPERIENCE POUR LA
@@ -75,5 +76,10 @@ LOGICAL :: LRAFTUR
 LOGICAL :: LMULAF
 LOGICAL :: LWMOCLOUD
 LOGICAL :: LRAFTKE
+
+END TYPE TPHY2
+
+TYPE(TPHY2), POINTER :: YRPHY2 => NULL()
+
 !     ------------------------------------------------------------------
 END MODULE YOMPHY2

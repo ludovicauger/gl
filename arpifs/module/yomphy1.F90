@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE TPHY1
 !*
 !     ------------------------------------------------------------------
 !     CONSTANTES PHYSIQUES REGLABLES INTERVENANT DANS LA DEFINITION DU
@@ -303,5 +304,10 @@ REAL(KIND=JPRB) :: ALB2
 REAL(KIND=JPRB) :: RLAIMX
 REAL(KIND=JPRB) :: RLAI
 INTEGER(KIND=JPIM) :: NCHSP
+
+END TYPE TPHY1
+
+TYPE(TPHY1), POINTER :: YRPHY1 => NULL()
+
 !     ------------------------------------------------------------------
 END MODULE YOMPHY1

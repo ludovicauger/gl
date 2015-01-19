@@ -101,7 +101,7 @@ USE YOMCST   , ONLY : RG
 USE YOMDIM   , ONLY : YRDIM
 USE YEMGEO   , ONLY : YREGEO
 USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY   , ONLY : LSOLV
+USE YOMPHY   , ONLY : YRPHY
 
 !     ------------------------------------------------------------------
 
@@ -157,13 +157,13 @@ LOGICAL :: LLCOSP, LLIMST
 #include "eleci.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( &
- & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NDGUNG=>YRDIM%NDGUNG, &
- & NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, NDLUXG=>YRDIM%NDLUXG, &
- & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EINCLI2',0,ZHOOK_HANDLE)
+ASSOCIATE(EDELY=>YREGEO%EDELY, EDELX=>YREGEO%EDELX, &
+ & NDGLG=>YRDIM%NDGLG, NDLUXG=>YRDIM%NDLUXG, NDGUNG=>YRDIM%NDGUNG, &
+ & NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, NDLON=>YRDIM%NDLON, &
+ & LSOLV=>YRPHY%LSOLV)
 !     1. SET INITIAL VALUES.
 !        -------------------
 
@@ -1004,7 +1004,7 @@ CALL FAIRME(IREP,INUM,'KEEP')
 !     ------------------------------------------------------------------
 
 
-IF (LHOOK) CALL DR_HOOK('EINCLI2',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EINCLI2',1,ZHOOK_HANDLE)
 
 END SUBROUTINE EINCLI2

@@ -17,7 +17,7 @@ use parkind1, only : jprb
 !* others
 use yomhook , only : lhook,   dr_hook
 use yomgbrad, only : rlimit_sd, rr_min, repslog
-use yomphy2 , only : tsphy
+use yomphy2 , only : YRPHY2
 use yoephy  , only : npraccl
 use yomlun  , only : nulout
 
@@ -28,6 +28,7 @@ real (kind=jprb) :: zhook_handle
 #include "abor1.intfb.h"
 
 if (lhook) call dr_hook ('GBRAD_SETUP',0,zhook_handle)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
 !* Set default constants
 rlimit_sd = 10000.0_JPRB  !  Grid point to obs maximum distance
@@ -44,6 +45,7 @@ write (nulout,*) ' Grid point-Obs. max. dist. [m]     :  ', rlimit_sd
 write (nulout,*) ' Precipitation Threshold [mm/h]     :  ', rr_min                     
 write (nulout,*) ' Offset in RR log transform         :  ', repslog                   
   
+END ASSOCIATE
 if (lhook) call dr_hook ('GBRAD_SETUP',1,zhook_handle)
 
 end subroutine gbrad_setup

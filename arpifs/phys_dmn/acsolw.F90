@@ -104,8 +104,7 @@ SUBROUTINE ACSOLW ( KIDIA,KFDIA,KLON,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY1  , ONLY : EWFC     ,EWWILT   ,GCONV    ,GWFC     ,&
- & GWWILT   ,G1WSAT   ,G2WSAT   ,RD1      ,NTVGLA  
+USE YOMPHY1  , ONLY : YRPHY1
 
 !-----------------------------------------------------------------------
 
@@ -135,6 +134,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACSOLW',0,ZHOOK_HANDLE)
+ASSOCIATE(NTVGLA=>YRPHY1%NTVGLA, EWWILT=>YRPHY1%EWWILT, RD1=>YRPHY1%RD1, &
+ & G1WSAT=>YRPHY1%G1WSAT, GCONV=>YRPHY1%GCONV, GWFC=>YRPHY1%GWFC, &
+ & EWFC=>YRPHY1%EWFC, G2WSAT=>YRPHY1%G2WSAT, GWWILT=>YRPHY1%GWWILT)
 !-----------------------------------------------------------------------
 
 ZEPS=1.E-1_JPRB
@@ -193,6 +195,7 @@ IF ( .NOT. LDHMT ) THEN
 
 ENDIF
   
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACSOLW',1,ZHOOK_HANDLE)
 
 END SUBROUTINE ACSOLW

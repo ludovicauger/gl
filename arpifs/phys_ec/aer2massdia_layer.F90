@@ -50,7 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, AUX_TYPE, SURF_AND_MORE_TYPE ,&
   &   GEMS_LOCAL_TYPE
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -72,6 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('AER2MASSDIA_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 
@@ -81,5 +82,6 @@ CALL AER2MASSDIA  &
   &  PSURF%PSD_XA ,PAUX%PAPRS, GEMSL%ZAERDDP, GEMSL%ZAERSDM, GEMSL%ZAERSRC)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER2MASSDIA_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE AER2MASSDIA_LAYER

@@ -108,10 +108,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RTT      ,RDT
-USE YOMPHY   , ONLY : LNEIGE   ,LCONDWT  ,LNEBGY
-USE YOMPHY0  , ONLY : EVAP     ,FONT     ,QSMIN    ,REVGSL   ,&
- & TCA      ,TCT     ,TCW      ,TVF      ,RDTFAC
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -160,6 +159,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPLUIS',0,ZHOOK_HANDLE)
+ASSOCIATE(QSMIN=>YRPHY0%QSMIN, TVF=>YRPHY0%TVF, RDTFAC=>YRPHY0%RDTFAC, &
+ & TCW=>YRPHY0%TCW, EVAP=>YRPHY0%EVAP, REVGSL=>YRPHY0%REVGSL, FONT=>YRPHY0%FONT, &
+ & TCT=>YRPHY0%TCT, TCA=>YRPHY0%TCA, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LCONDWT=>YRPHY%LCONDWT, LNEBGY=>YRPHY%LNEBGY, LNEIGE=>YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !*
@@ -384,5 +388,6 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACPLUIS',1,ZHOOK_HANDLE)
 END SUBROUTINE ACPLUIS

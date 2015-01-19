@@ -123,10 +123,10 @@ SUBROUTINE ACTKEHMTLS ( KIDIA,KFDIA,KLON,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LRRGUST 
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RG 
-USE YOMPHY0  , ONLY : GCISMIN
-USE YOMPHY2  , ONLY : TSPHY    , XMULAF
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -179,6 +179,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKEHMTLS',0,ZHOOK_HANDLE)
+ASSOCIATE(GCISMIN=>YRPHY0%GCISMIN, &
+ & TSPHY=>YRPHY2%TSPHY, XMULAF=>YRPHY2%XMULAF, &
+ & LRRGUST=>YRPHY%LRRGUST)
 !-----------------------------------------------------------------------
 
 !*
@@ -340,5 +343,6 @@ IF (LDCLS) THEN
 ENDIF
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACTKEHMTLS',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTKEHMTLS

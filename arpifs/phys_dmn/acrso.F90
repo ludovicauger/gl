@@ -69,7 +69,7 @@ SUBROUTINE ACRSO( KIDIA , KFDIA, KLON  , KLEV,KTDIA,KSGST,PGEMU,PMU0,PAPHIF,PDEL
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMPHY0   , ONLY : GRSO
+USE YOMPHY0   , ONLY : YRPHY0
 
 !     ------------------------------------------------------------------
 
@@ -95,6 +95,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: JLON,JLEV
 
 IF (LHOOK) CALL DR_HOOK('ACRSO',0,ZHOOK_HANDLE)
+ASSOCIATE(GRSO=>YRPHY0%GRSO)
 
 !-------------------------------------------------
 ! Reducing factor for net solar radiation.
@@ -124,5 +125,6 @@ DO JLEV=KLEV,KTDIA,-1
   ENDDO
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACRSO',1,ZHOOK_HANDLE)
 END SUBROUTINE ACRSO

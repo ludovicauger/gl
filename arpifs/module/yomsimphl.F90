@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE TSIMPHL
 !   -----------------------------------------------------------------
 
 !*    with logical switches for simplified physical 
@@ -78,5 +79,10 @@ LOGICAL :: LIGELREPRO
 LOGICAL :: LCVRASBM,LCONSENTH,LAPPROXCONV
 REAL(KIND=JPRB):: RHCRIT1S,RHCRIT2S,TADJ,RMINEVP,DELTAH
 REAL(KIND=JPRB):: RMODULQCPROG
+
+END TYPE TSIMPHL
+
+TYPE(TSIMPHL), POINTER :: YRSIMPHL => NULL()
+
 !   ----------------------------------------------------------------
 END MODULE YOMSIMPHL

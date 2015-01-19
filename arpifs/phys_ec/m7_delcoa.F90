@@ -49,7 +49,7 @@ SUBROUTINE m7_delcoa &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMPHY2   ,ONLY : TSPHY
+USE YOMPHY2   ,ONLY : YRPHY2
 USE YO_AERO_M7 ,ONLY : nmod,    nsol,    naermod,             & 
   &                    iaiti,   ibcki,   iocki,   ibcks,      & 
   &                    iocks,   ibcas,   iocas,   ibccs,      &
@@ -156,6 +156,7 @@ REAL(KIND=JPRB) :: zepsnum
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_DELCOA',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
   !--- 0) Initialisations: ------------------------------------------------ 
  
@@ -691,5 +692,6 @@ IF (LHOOK) CALL DR_HOOK('M7_DELCOA',0,ZHOOK_HANDLE)
   ENDDO 
    
 !----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('M7_DELCOA',1,ZHOOK_HANDLE)
 END SUBROUTINE m7_delcoa
