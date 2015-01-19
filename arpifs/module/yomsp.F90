@@ -28,4 +28,6 @@ TYPE(SPECTRAL_FIELD) :: SPAINI
 
 REAL(KIND=JPRB), POINTER :: SPVOR_FLT(:,:) => NULL()! Vorticity (rot)  related filtered.
 REAL(KIND=JPRB), POINTER :: SPDIV_FLT(:,:) => NULL()! Divergence (div) related filtered.
+REAL(KIND=JPRB), POINTER :: SPUB_FLT(:)    => NULL()! mean value of gradpsl
+REAL(KIND=JPRB), POINTER :: SPVB_FLT(:)    => NULL()! mean value of gradpsm
 END MODULE YOMSP
