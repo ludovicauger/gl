@@ -117,7 +117,16 @@ if ( $ENV{ DEBUG } > 8 ) {
    print "submit is $submit\n";
    die "job not submitted because DEBUG exceeds 8\n";
 } else {
-   print "To submit: $submit\n";
+
+   local ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = gmtime();
+   ( $year += 1900 ) if ( $year < 1900 );
+   $mon ++;
+   foreach ($hour,$min,$sec,$mday,$mon ){
+      $_=sprintf "%2.2d",$_;
+   }
+   $curlog   = "[$hour:$min:$sec $mday.$mon.$year]";
+
+   print "$curlog To submit: $submit\n";
    system( $submit ) && die "system( $submit ) failed: $?\n";
 }
 
