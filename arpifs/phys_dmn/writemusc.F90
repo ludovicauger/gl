@@ -176,7 +176,6 @@ REAL(KIND=JPRB) :: zthetal_LES(klon,klev+1)
 REAL(KIND=JPRB) :: zthetav(klon,klev+1)
 REAL(KIND=JPRB) :: zthetavl(klon,klev+1)
 REAL(KIND=JPRB) :: zqc(klon,klev),zh(KLON,KLEV)
-REAL(KIND=JPRB) :: theta,thetal_ke,thetav,THETAVL,hcla
 REAL(KIND=JPRB) :: zlwp(KLON),zect_int(klon)
 REAL(KIND=JPRB) :: ziwp(KLON)
 REAL(KIND=JPRB) :: zcwp(KLON)
@@ -193,10 +192,13 @@ REAL(KIND=JPRB) :: ZRI(KLON,0:KLEV),ZDTRAD(KLON,KLEV)
 REAL(KIND=JPRB) :: zzuv,zzuvb,zalpha,zbeta,zz,ZDPHI,ZZRTI,ZCIS,ZDTETA,ZSTA
 REAL(KIND=JPRB) :: zmean_sat_def(KLON),ztop(klon),zbase(klon),zhcla
 REAL(KIND=JPRB) :: znebmax(klon),zmaxfrac(klon)
-REAL(KIND=JPRB) :: zdeltapsg,thetae_bolton,thetaes_bolton,zval,zdelta,zt
+REAL(KIND=JPRB) :: zdeltapsg,zval,zdelta,zt
 
 INTEGER(KIND=JPIM) :: JLEV,JLON,ILEV, IUSCM
 REAL(KIND=JPRB) :: ZThetabot(klon),ZRbot(klon),ZLCL(klon)
+
+REAL(KIND=JPRB), external :: theta,thetal_ke,thetav,THETAVL,hcla
+REAL(KIND=JPRB), external :: thetae_bolton,thetaes_bolton
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ecr1d.intfb.h"
