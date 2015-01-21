@@ -771,7 +771,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Increment to mini rel. moisture...','GFP_INCHN',GFP_INCHN)
   CALL PRINT_GFP('Increment to maxi rel. moisture...','GFP_INCHX',GFP_INCHX)
   CALL PRINT_GFP('Thetaprimwprim surface flux.......','GFP_XTHW',GFP_XTHW)
-  CALL PRINT_GFP('Hail Diagnostic (AROME)...........','GFP_XXDIAGH',GFP_XTHW)
+  CALL PRINT_GFP('Hail Diagnostic (AROME)...........','GFP_XXDIAGH',GFP_XXDIAGH)
   CALL PRINT_GFP('Min. Refractivity Gradient in TPL.','GFP_DNDZN',GFP_DNDZN)
   CALL PRINT_GFP('Mean Refractivity Gradient in TPL.','GFP_DNDZA',GFP_DNDZA)
   CALL PRINT_GFP('Duct Base Height..................','GFP_DCTB ',GFP_DCTB )
