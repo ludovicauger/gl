@@ -61,12 +61,12 @@ IPXLAT = YDMODELPAR%YFRAME%NNLATI
 IPXNIV = YDMODELPAR%YFRAME%NNIVER
 
 ! Create FA
-CALL NEW_FA (YDFL%YFA, KERR,                  &
-!          & KPXTRO=IPXTRO,                   &
-!          & KPXLAT=IPXLAT,                   &
-!          & KPXNIV=IPXNIV,                   &
-           & KPNXFA=IPNXFA,                   &
-           & KPNXCA=IPNXCA)
+CALL NEW_FA (YDFL%YFA, KERR,              &
+           & KPXTRO=YDMODELPAR%JPXTRO,    &
+           & KPXLAT=YDMODELPAR%JPXLAT,    &
+           & KPXNIV=YDMODELPAR%JPXNIV,    &
+           & KPNXFA=YDMODELPAR%JPNXFA,    &
+           & KPNXCA=YDMODELPAR%JPNXCA)
 
 ! Disable OpenMP in FA
 YDFL%YFA%LOPENMP = .FALSE.
