@@ -1556,7 +1556,7 @@
  },
  NACTEX=>{
 'LAECDS' => '.FALSE.,',
-'LAECHK' => '.TRUE.,',
+'LAECHK' => '.FALSE.,',
 'LAEH2M' => '.TRUE.,',
 'LAEHUM' => '.FALSE.,',
 'LAEICS' => 'LAEICS,',
