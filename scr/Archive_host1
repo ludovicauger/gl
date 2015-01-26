@@ -125,9 +125,9 @@ if [ "${ARSTRATEGY-medium}" = maximum ]; then
 fi
 
 # Archive field verification files
-tar cvf fldver.tar acc_* fld_* && {
+tar cvf fldver.tar acc_* fld_* 2> /dev/null && {
   Access_lpfs -to fldver.tar $EARK/fldver.tar
-}
+} || echo "No field verification files to archive"
 
 
 # Add bdstrategy
@@ -181,6 +181,7 @@ if [ $NM -ne $MM -o $DTG -eq $DTGEND ] ; then
      Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vfld
      Access_lpfs -to $PARCH/$FILE.tar ${ECFSLOC}:${HM_EXP}/vfld/$FILE.tar
      rm -f $FILE.tar
+     [[ $NM -ne $MM ]] && rm -f ${FILE}*
    fi
 
    if [ $OBSEXTR = bufr ] ; then
@@ -189,6 +190,7 @@ if [ $NM -ne $MM -o $DTG -eq $DTGEND ] ; then
      Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vobs
      Access_lpfs -to $PARCH/$FILE.tar ${ECFSLOC}:${HM_EXP}/vobs/$FILE.tar
      rm -f $FILE.tar
+     [[ $NM -ne $MM ]] && rm -f ${FILE}*
    fi
 
 fi
