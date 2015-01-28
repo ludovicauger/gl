@@ -713,7 +713,7 @@
   'LSTRD' => '.TRUE.,',
   'LSTRT' => '.TRUE.,',
   'LRAYD' => '.TRUE.,',
-  'LRAYS' => '.TRUE.,',
+  'LRAYS' => '.FALSE.,',
  },
  NAMCT0=>{
   'LOPT_SCALAR' => '.TRUE.,',
