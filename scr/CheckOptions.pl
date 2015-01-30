@@ -248,20 +248,22 @@ chomp(my $dtgcont = qx(mandtg $dtgbeg + $FCINT));
 if ( ($ANAATMO =~ /^[34]DVAR$/ or $ANASURF ne 'none') and ($dtgend >= $dtgcont) ) {
   # Check HWRITUPTIMES
   my $found = 0;
+  my $fac = $FCINT ;
+  if ( $TFLAG eq "min" ) { $fac = $FCINT * 3600 / $TSTEP ; }
   for my $ll ( split(':',&gen_list($HWRITUPTIMES)) ) {
-    if ( $ll == $FCINT ) { $found = 1; last; }
+    if ( $ll == $fac ) { $found = 1; last; }
   }
   if ( not $found ) {
-    $error .= " FCINT=$FCINT not found in HWRITUPTIMES, first guess will be missing at $dtgcont !\n";
+    $error .= " FCINT=$fac not found in HWRITUPTIMES, first guess will be missing at $dtgcont !\n";
   }
   # Check SWRITUPTIMES if necessary
   if ( $SURFACE eq 'surfex' ) {
     my $found = 0;
     for my $ll ( split(':',&gen_list($SWRITUPTIMES)) ) {
-      if ( $ll == $FCINT ) { $found = 1; last; }
+      if ( $ll == $fac ) { $found = 1; last; }
     }
     if ( not $found ) {
-      $error .= " FCINT=$FCINT not found in SWRITUPTIMES, surfex first guess will be missing at $dtgcont !\n";
+      $error .= " FCINT=$fac not found in SWRITUPTIMES, surfex first guess will be missing at $dtgcont !\n";
     }
   }
 }

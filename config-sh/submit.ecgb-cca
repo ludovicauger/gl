@@ -338,11 +338,11 @@ $job_list{'Soda_oi_main'}{'ENV'}           = $submit_type."environment    = OMP_
 $job_list{'Soda_oi_main'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_oim;
 
 # Build_rootpack
-$job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=16' ;
-$job_list{'Build_rootpack'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=16' ;
-$job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=1000MB' ;
-$job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=16' ;
-$job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=16' ;
+$job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=8' ;
+$job_list{'Build_rootpack'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=8' ;
+$job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=8000MB' ;
+$job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=8' ;
+$job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=8' ;
 
 # Makeup_configure
 $job_list{'Makeup_configure'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=32' ;

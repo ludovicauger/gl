@@ -63,11 +63,12 @@ FAINC   :=                      -I$(FAINC_PATH)/etrans/interface \
 
 FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
 
+BINUTILDIR=$(HM_LIB)/util/binutils/gnu/binutils-2.23.2/bfd
 else
 
 # EMOSLIB
 AUXLIBS ?=
-EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpidummy $(NETCDF_LIB)
+EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpi_serial $(NETCDF_LIB)
 
 
 FAPATH     ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
@@ -103,9 +104,10 @@ FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper.local -larpifs.local -letrans.lo
 
 endif
 
+BINUTILDIR=$(AUXLIBS)
+
 endif
 
-BINUTILDIR=$(HM_LIB)/util/binutils/gnu/binutils-2.23.2/bfd
 
 # GRIBLIB
 GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB) -L$(BINUTILDIR)/bfd -lbfd -L$(BINUTILDIR)/libiberty -liberty -lz -ldl

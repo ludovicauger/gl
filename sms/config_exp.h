@@ -11,7 +11,7 @@ BUILD=${BUILD-yes}                     # Turn on or off the compilation and bina
 case $MAKEUP in
    no)
                                               # Definitions about gmkpack, should fit with hm_rev
-      BUILD_ROOTPACK=${BUILD_ROOTPACK-yes}    # Build your own ROOTPACK if it doesn't exists (yes|no)
+      BUILD_ROOTPACK=${BUILD_ROOTPACK-no}     # Build your own ROOTPACK if it doesn't exists (yes|no)
                                               # This may take several hours!
                                               # Make sure you have write permissions in ROOTPACK directory defined in Env_system
       REVISION=40h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
@@ -20,7 +20,7 @@ case $MAKEUP in
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
 
       # Other things to compile with gmkpack
-      OTHER_PROGRAMS="pertcma mten convert_ecoclimap soda pgd blend \
+      OTHER_PROGRAMS="pertcma convert_ecoclimap soda pgd blend \
                       odbtools bator ioassign odbsql \
                       blendsur addsurf surfex mandalay \
                       prep lfitools sfxtools pregpssol" 
@@ -33,7 +33,7 @@ case $MAKEUP in
    ;;
 esac
 
-BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
+BINDIR=${BINDIR-$HM_LIB/bin}                 # Binary directory
 
 # **** Misc, defined first because it's used later ****
 

@@ -49,7 +49,7 @@ export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
-export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
+export MAKEUP=${MAKEUP-no}                    # Use makeup build?
 if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
 
   # Load appropriate modules for ecgb
@@ -68,16 +68,17 @@ if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
   module load perl/5.16.3-01
 
   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
-  HM_LIB=$HM_DATA/lib		        # Directory for scripts, compiled objects, executables
+  HM_LIB=$HM_DATA/lib
+  #HM_LIB=/hpc$PERM/build_harmonie/$EXP/lib		        # Directory for scripts, compiled objects, executables
   HARMONIE_CONFIG=ecgb			    # GNU-make (FFLAGS, etc)
 
 else
 
   HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
-  HM_LIB=$HM_DATA/lib		        # Directory for scripts, compiled objects, executables
+  HM_LIB=$HM_DATA/lib
   #HM_LIB=$PERM/build_harmonie/$EXP/lib
   HARMONIE_CONFIG=cca
-  HM_CS=${HM_CS-gnu}				# compiling system
+  export HM_CS=${HM_CS-gnu}				# compiling system
   HARMONIE_CONFIG=${HARMONIE_CONFIG}.${HM_CS}
 
   # Load appropriate modules for cca 
@@ -186,11 +187,12 @@ export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API_DIR/s
 
 export GMKROOT=$HM_LIB/util/gmkpack
 export ROOTPACK=/scratch/ms/spsehlam/hlam/common_rootpack
-export GMKFILE=XC30.$HM_CS.$HARMONIE_CONFIG
+export GMKFILE=XC30.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$GMKROOT/util:$PATH
-export GMK_ALT_PERL=/usr/local/apps/perl/5.14.2_64m/bin/perl
-
+export HOMEPACK=$HM_LIB
+export HOMEBIN=$HM_LIB
+export AUXLIBS=/project/hirlam/harmonie/auxlibs/gnu/40h1
 
 # 6.9 GRIBEX
 

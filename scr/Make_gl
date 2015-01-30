@@ -23,12 +23,12 @@ FAPATH=$HM_LIB/util/$MYTASK/$HARMONIE_CONFIG/falib
 cd $FAPATH || exit
 
 FAPROJ=""
-for F in bip arp tal tfl xla xrd surfex mse mpa; do
-  cp $HM_DATA/gmkpack_build/lib/lib${F}.main.a lib${F}.local.a
-  if [ -s $HM_DATA/gmkpack_build/lib/lib${F}.local.a ] ; then
+for F in biper arpifs etrans trans algor ifsaux surfex mse mpa odb; do
+  cp $HOMEPACK/gmkpack_build/lib/lib${F}.main.a lib${F}.local.a
+  if [ -s $HOMEPACK/gmkpack_build/lib/lib${F}.local.a ] ; then
 
-   for O in $( ar -t $HM_DATA/gmkpack_build/lib/lib${F}.local.a ) ; do 
-     ar -x $HM_DATA/gmkpack_build/lib/lib${F}.local.a $O
+   for O in $( ar -t $HOMEPACK/gmkpack_build/lib/lib${F}.local.a ) ; do 
+     ar -x $HOMEPACK/gmkpack_build/lib/lib${F}.local.a $O
      ar -rv ./lib${F}.local.a $O
      rm -f $O
    done
@@ -41,7 +41,7 @@ done
 
 cd $HM_LIB/util/$MYTASK/ || exit
 
-$MAKE ARCH=$HARMONIE_CONFIG FAINC_PATH=$HM_DATA/gmkpack_build/ FALIB_PATH=$FAPATH || exit 1
+$MAKE ARCH=$HARMONIE_CONFIG FAINC_PATH=$HOMEPACK/gmkpack_build/ FALIB_PATH=$FAPATH || exit 1
 
 # Copy binaries to main bin directory
 [[ -s $BINDIR ]] || mkdir -p $BINDIR
