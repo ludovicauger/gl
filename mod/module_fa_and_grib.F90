@@ -18,7 +18,7 @@ MODULE fa_and_grib
                        s_m     = '(s m-1)', &
                        temp    = '(K)'  , &
                        geop    = '(m2 s-2)', &
-                       frac    = '(%)', &
+                       frac    = '(0-1)', &
                        water   = '(kg m-2)', &
                        pvu     = '(K m2 kg-1 s-1)', &
                        kg_kg_s_1 = '(kg kg-1 s-1)', &
