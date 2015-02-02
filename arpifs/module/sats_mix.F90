@@ -141,6 +141,10 @@ REAL(KIND=JPRB) :: CTOP_SFC_OFFSET = 20.0_JPRB
 
 LOGICAL :: LCLDSTR_SIMPLE = .TRUE. ! Cloud streams method for complex cloudy IR
 
+! Switch wether to read all the coefficient file or just a subset of channels
+! from a file thtat contains all the channels (hyperspectral sounders only)
+LOGICAL :: LPARTIAL_COEF_FILES = .FALSE.
+
 !-----------------------------------------------------------------------------
 
 CONTAINS
@@ -201,6 +205,7 @@ IF (NPRINTLEV > 1) THEN
 ENDIF
 WRITE(NULOUT, '('' CTOP_SFC_OFFSET [hPa] = '',F7.2)') CTOP_SFC_OFFSET
 WRITE(NULOUT, '('' LCLDSTR_SIMPLE = '',L2)') LCLDSTR_SIMPLE
+WRITE(NULOUT, '('' LPARTIAL_COEF_FILES = '',L2)') LPARTIAL_COEF_FILES
 
 IF (LHOOK) CALL DR_HOOK('SATS_MIX:SUSATS',1,ZHOOK_HANDLE)
 

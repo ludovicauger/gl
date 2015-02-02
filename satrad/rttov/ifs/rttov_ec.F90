@@ -447,16 +447,9 @@ use rttov_options_default_mod
      ! Other gases
 
      If( opts % rt_ir % co2_data) Then
-       If (ec_opts%ltracer(1)) Then
-         profiles(j) % co2 (ilev_top:ilev_bot) = pav(:,ipav%co2,j) * co2_mixratio_to_ppmv
-         Where( profiles(j) % co2 (ilev_top:ilev_bot) < 2._JPRB*co2min) &
-          &     profiles(j) % co2(ilev_top:ilev_bot) = 2._JPRB*co2min
-       ElseIf( coef_pt % coef % nco2 > 0) Then
-         If(.not.ec_opts%linterp) Then
-           n = coef_pt % coef % fmv_gas_pos(gas_id_co2)
-           profiles(j) % co2  (:) = coef_pt % coef % ref_prfl_mr(:,n)
-         Endif
-       Endif
+       profiles(j) % co2 (ilev_top:ilev_bot) = pav(:,ipav%co2,j) * co2_mixratio_to_ppmv
+       Where( profiles(j) % co2 (ilev_top:ilev_bot) < 2._JPRB*co2min) &
+        &     profiles(j) % co2(ilev_top:ilev_bot) = 2._JPRB*co2min
      Endif
 
      If( opts % rt_ir % n2o_data) Then
@@ -623,6 +616,11 @@ use rttov_options_default_mod
   Do ilev = 2, nlevels
     pradcldlev(ilev,:) = radiancedata % overcast (ntoplevels+ilev-1,:)
   End Do
+
+  ! Return the emissivity that was actually used
+  Do j = 1,nchannels
+    emissivity_in(j) = emissivity(j)%emis_out
+  EndDo
 
   ! Emissivity / skin temperature retrievals
   ! (done in rttov_ec only)

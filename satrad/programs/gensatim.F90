@@ -195,6 +195,7 @@ LOGICAL :: LRetr_emis_tskin = .FALSE.   ! vertical interpolation in RTTOV
 LOGICAL, DIMENSION(4) :: LTracer        !needed for calling rttov_ec only
 LOGICAL, DIMENSION(1) :: laerosol
 LOGICAL, DIMENSION(1) :: lcloud 
+LOGICAL :: ltelsem
 CHARACTER(LEN=5) :: Image_Type='cloud'
 CHARACTER(LEN=132) :: Channel_File
 
@@ -541,11 +542,12 @@ inproc=1
 imyproc=1
 pifs_top = 0.5*(aam(1)+aam(2))
 laerosol = .false.
+ltelsem = .false.
 CALL rttvi(inproc,imyproc,ierr,                         &
   nrttovid,linterp,nlev,SimChan,                        &
   satcoef,platform,satellite,instrument,numchans,       &
   ivch, pifs_top,jtoplevels,                             &
-  zxpres, laerosol, lcloud)
+  zxpres, laerosol, lcloud, ltelsem)
 
 
 IF (ierr(1) /= 0 ) THEN

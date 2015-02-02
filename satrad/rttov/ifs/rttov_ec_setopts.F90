@@ -48,7 +48,7 @@ Implicit None
     opts % rt_ir % cldstr_simple = ec_opts%lcldstr_simple
   EndIf
   opts % rt_ir % ozone_data = .true.
-  If((coef % coef % nco2 > 0).and. (.not.ec_opts%linterp)) Then
+  If((coef % coef % nco2 > 0).and. ec_opts%ltracer(1)) Then
     opts % rt_ir % co2_data = .true. 
   Endif
   If(coef % coef % nn2o > 0 .and. ec_opts%ltracer(2)) Then
