@@ -2527,6 +2527,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
       DEALLOCATE(ZXPPB, ZXPRED, IXVARBC)
 
+      ENDIF  ! VarBC for GPS APD/ZTD
+
       ! Do not compute TL/AD of the radiative transfer for passive data
       ICOUNTA(:)=0
       DO JNLV=1,IMXCOUNT
@@ -2546,8 +2548,6 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       ENDDO
 
 
-
-    ENDIF  ! VarBC for GPS APD/ZTD
 
     ZVPOBS5(:,:)=0.0_JPRB
     CALL GPSZEN_DELAYAD(KDLEN,ILEN,IMXCOUNT,ICOUNTA,&

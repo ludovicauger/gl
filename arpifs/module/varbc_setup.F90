@@ -1505,7 +1505,7 @@ INTEGER(KIND=JPIM) :: iultmp
 CHARACTER(LEN=4)    :: clexpid
 CHARACTER(LEN=80)   :: clheader
 CHARACTER(LEN=80)   :: clfname
-CHARACTER(LEN=10000):: cline
+CHARACTER(LEN=20000):: cline
 LOGICAL             :: llexist
 REAL(KIND=JPRB)     :: zhook_handle
 
