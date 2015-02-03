@@ -89,7 +89,6 @@ if [ "$MAKEUP" = "yes" ]; then
   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
   export HDF_LIB="libhdf.a"                                                            # HDF library
-  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
 else
   export AUXLIBS=$HM_LIB/util/auxlibs/                                                 # Pre-installed auxlibs
   export GRIB_API=$HOME/metapp/grib_api/1.10.4/intel-2013-sp1/                         # directory for grib_api libraries
@@ -98,7 +97,6 @@ else
   export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                            # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                                   # Grib definitions
   export HDF_LIB="libhdf.a"                                                            # HDF library
-  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
 fi
 
 # NETCDF
@@ -114,7 +112,7 @@ export PATH
 
 # add HARMONIE to the path
 
-PATH=$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$ODB_SCRPATH:$PATH
+PATH=$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
 
 # 4. Utilities
 

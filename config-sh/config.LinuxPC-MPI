@@ -41,12 +41,6 @@ export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                  
 export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
 export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
 
-# ODB scripts
-if [ "$MAKEUP" == "yes" ] ; then
-  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
-else
-  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
-fi
 
 # GMKPACK, normally only the location of the ROOTPACK should be changed
 export ROOTPACK=$HM_DATA/../rootpack
@@ -81,7 +75,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$ODB_SCRPATH:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
 
 # Utilities
 

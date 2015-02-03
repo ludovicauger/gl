@@ -461,3 +461,6 @@ export DEBUGMESS=36
 # Make sure ODB always gets valid time information
 # This is used in case a pool as no observations
 export BASETIME=$DTG
+
+# Set path to create_ioassign
+export PATH=$HM_LIB/src/odb/scripts:$ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local/odb/scripts:$PATH

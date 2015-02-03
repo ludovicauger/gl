@@ -20,7 +20,7 @@ case $MAKEUP in
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
 
       # Other things to compile with gmkpack
-      OTHER_PROGRAMS="pertcma convert_ecoclimap soda pgd blend \
+      OTHER_PROGRAMS="pertcma mten convert_ecoclimap soda pgd blend \
                       odbtools bator ioassign odbsql \
                       blendsur addsurf surfex mandalay \
                       prep lfitools sfxtools pregpssol" 
@@ -33,7 +33,7 @@ case $MAKEUP in
    ;;
 esac
 
-BINDIR=${BINDIR-$HM_LIB/bin}                 # Binary directory
+BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
 # **** Misc, defined first because it's used later ****
 

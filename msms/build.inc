@@ -57,7 +57,7 @@ else
          task Make_oulan
          task Make_forcing
            complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' and $ENV{PLAYFILE} ne 'testbed' ]
-           trigger ( ../Build_master == complete )
+           trigger ( ../Build_master == complete and Make_gl == complete )
   if( $ENV{HOST1} )
          task Make_monitor_no_obsmon
          task Make_gl_grib_api_simple

@@ -34,13 +34,6 @@ export GRIB_SAMPLES_PATH=$HM_LIB/util/grib_api/samples
 export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HM_LIB}/util/grib_api/fortran/.libs:${HM_LIB}/util/grib_api/src/.libs
 
-# ODB scripts
-if [ "$MAKEUP" == "yes" ] ; then
-  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
-else
-  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
-fi
-
 # No mpi => L_GATHERV_WRGP=F
 export LMPOFF=.TRUE.
 export L_GATHERV_WRGP=.FALSE.
@@ -83,7 +76,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$ODB_SCRPATH:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
 
 # Utilities
 

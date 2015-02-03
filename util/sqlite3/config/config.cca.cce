@@ -1,4 +1,4 @@
-ARCH=linuxgfortran
+ARCH=cca.cce
 
 
 # CPP

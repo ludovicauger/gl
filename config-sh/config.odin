@@ -73,19 +73,9 @@ export MAKEUP=no
 # built on top of PRECOMPILED's compiled binaries.
 export MAKE_OWN_PRECOMPILED=no
 
-# 3.  Path
-# ODB scripts
-if [ "$MAKEUP" == "yes" ] ; then
-  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
-else
-  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
-fi
-
+# Add HARMONIE to the path
 export PATH
-
-# add HARMONIE to the path
-
-PATH=:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$ODB_SCRPATH:$PATH
+PATH=:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 
 # 4. Utilities
 

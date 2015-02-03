@@ -70,19 +70,9 @@ export MAKEUP=no
 export MAKE_OWN_PRECOMPILED=no
 
 
-# 3.  Path
-# ODB scripts
-if [ "$MAKEUP" == "yes" ] ; then
-  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
-else
-  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
-fi
-
+# Add HIRLAM to the path
 export PATH
-
-# add HIRLAM to the path
-
-PATH=$HM_LIB/$HIRLAM_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$ODB_SCRPATH:$PATH
+PATH=$HM_LIB/$HIRLAM_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
 
 # 4. Utilities
 
