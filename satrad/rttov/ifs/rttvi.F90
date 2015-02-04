@@ -6,7 +6,7 @@ Subroutine RTTVI(                                                             &
      & satcoef, platform, satellite, instrument,                              &
      & numchans, ivch,                                                        &
      & pifs_top, ntoplevels,                                                  &
-     & preslev, laerosol,lcloud) 
+     & preslev, laerosol, lcloud, ltelsem) 
   !
   !    This software was developed within the context of 
   !    the EUMETSAT Satellite Application Facility on 
@@ -72,6 +72,8 @@ Subroutine RTTVI(                                                             &
   !        20/07/2011  Update IFS/RTTOV interface (N. Bormann)
   !        21/08/2013  F. Baordo    - Add TELSEM emissivity atlas
   !        14/03/2014  A. Geer      - RTTOV-11 dangling pointers break rttov_distribute*
+  !        26/01/2015  LF. Meunier  - Conditional switch for TELSEM emissivity atlas
+  !        26/01/2015  LF. Meunier  - Break the loop on instruments in order to read coef files in parallel
   !
   ! Code Description:
   !   Language:          Fortran 90.
@@ -160,6 +162,7 @@ use rttov_options_default_mod
   Integer(Kind=jpim), Intent(in) :: instrument(nrttovid)   ! number of instrument. id's
   Logical, Intent(in) :: laerosol(nrttovid)  ! Switch for aerosol 
   Logical, Intent(in) :: lcloud(nrttovid)    ! Switch for cloud
+  Logical, Intent(in) :: ltelsem             ! Switch for TELSEM emissivity atlas
   Real(Kind=jprb), Intent(in)    :: pifs_top ! Top pressure of IFS [Pa]
 
   ! Array  arguments with intent(inout):
@@ -189,7 +192,7 @@ use rttov_options_default_mod
   Integer(Kind=jpim) :: in_inst(3)              ! instrument rttov id
   Integer(Kind=jpim) :: ich
   Integer(Kind=jpim) :: iofld               ! counter on reading files
-  Integer(Kind=jpim) :: ioproc              ! io proc dedicated to the reading
+  Integer(Kind=jpim) :: ioproc(nrttovid)    ! io proc dedicated to the reading
   Integer(Kind=jpim) :: imonth, iyear      ! month to get emis atlas values
   Logical            :: lmwatlas_initialised ! Because the atlas doesn't like being initialised more than once
   Integer(Kind=jpim) :: ithrmax
@@ -214,8 +217,8 @@ use rttov_options_default_mod
   call rttov_options_default(opts)
 #endif
 
-  iofld=0
-  kerr   = 0
+  iofld=1
+  kerr=0
 
   ! Error Handling setup routine
   call rttov_errorhandling(NULERR)
@@ -244,100 +247,111 @@ use rttov_options_default_mod
   !
   Do msat = 1, nrttovid
    if (satcoef(msat) .ne. -9 )then
-     in_inst(1)  = platform(msat)
-     in_inst(2)  = satellite(msat)
-     in_inst(3)  = instrument(msat)
+     
+     ioproc(msat)=mod(iofld-1,knproc)+1
 
-! amsua aqua
-     if(instrument(msat) == 3 .and. satellite(msat) == 9) then
-        in_inst(2)  = 2
-     endif
+     If(kmyproc == ioproc(msat)) Then
 
-! Seviri/MSG at High Resolution over Western Europe (for ALADIN's 3DVar)
-     if(instrument(msat) == 29 .and. platform(msat) == 3) then
-        in_inst(3)  = 21    ! same coefs as Seviri/MSG CSR Low res
-     endif
+        in_inst(1)  = platform(msat)
+        in_inst(2)  = satellite(msat)
+        in_inst(3)  = instrument(msat)
 
-     opts % rt_ir % addaerosl = laerosol(msat)
-     opts % rt_ir % addclouds = lcloud(msat)
+        ! amsua aqua
+        if(instrument(msat) == 3 .and. satellite(msat) == 9) then
+           in_inst(2)  = 2
+        endif
 
-     If(numchans(msat) > 0) Then
-        iofld=iofld+1
-        ioproc=mod(iofld-1,knproc)+1
+        ! Seviri/MSG at High Resolution over Western Europe (for ALADIN's 3DVar)
+        if(instrument(msat) == 29 .and. platform(msat) == 3) then
+           in_inst(3)  = 21    ! same coefs as Seviri/MSG CSR Low res
+        endif
 
-        If(kmyproc == ioproc) Then
-          Call rttov_read_coefs  (  &
+        opts % rt_ir % addaerosl = laerosol(msat)
+        opts % rt_ir % addclouds = lcloud(msat)
+
+        If(numchans(msat) > 0) Then
+
+           Call rttov_read_coefs  (  &
               & kerr(msat),               &! out
               & coef(msat),               &! inout
               & opts,                     &! in
               & instrument = in_inst,     &! in
               & channels = ivch(1:numchans(msat),msat)) ! in 
-        else    
-          call rttov_nullify_coef(coef(msat)%coef)
-          call rttov_nullify_coef_pccomp(coef(msat)%coef_pccomp)
-          call rttov_nullify_coef_scatt_ir(coef(msat)%coef_scatt_ir)
-          call rttov_nullify_optpar_ir(coef(msat)%optp)  
-        Endif
 
-        If(knproc > 1) Call rttov_distribute(ioproc, kerr(msat))
+        Else
 
-        THROW(kerr(msat) /= 0)
-
-        If(knproc > 1) Call rttov_distribute_coefs(ioproc,coef(msat))
-        
-        If(kmyproc /= ioproc) Then
-        Call rttov_init_coefs  (        &
-                 & kerr(msat),          &
-                 & opts,                &
-                 & coef(msat))
-        Endif
-
-          THROW(kerr(msat) /= 0)
-
-     Else
-        iofld=iofld+1
-        ioproc=mod(iofld-1,knproc)+1
-
-        If(kmyproc == ioproc) Then
           Call rttov_read_coefs  (  &
               & kerr(msat),               &! out
               & coef(msat),               &! inout
               & opts,                     &! in
               & instrument = in_inst)      ! in
-        else    
-          call rttov_nullify_coef(coef(msat)%coef)
-          call rttov_nullify_coef_pccomp(coef(msat)%coef_pccomp)
-          call rttov_nullify_coef_scatt_ir(coef(msat)%coef_scatt_ir)
-          call rttov_nullify_optpar_ir(coef(msat)%optp)  
+
         Endif
 
-        If(knproc > 1) Call rttov_distribute(ioproc, kerr(msat))
+     Else    
 
-        THROW(kerr(msat) /= 0)
+        call rttov_nullify_coef(coef(msat)%coef)
+        call rttov_nullify_coef_pccomp(coef(msat)%coef_pccomp)
+        call rttov_nullify_coef_scatt_ir(coef(msat)%coef_scatt_ir)
+        call rttov_nullify_optpar_ir(coef(msat)%optp)  
 
-        If(knproc > 1) Call rttov_distribute_coefs(ioproc, coef(msat))
+     Endif
 
-        If(kmyproc /= ioproc) Then
+     ! Scatter the reading tasks as much as possible, in order to use 
+     ! as much different compute nodes as possible
+     iofld=iofld+max(1, knproc / nrttovid)
+
+   Endif
+  EndDo
+
+  !
+  !      Distribute coefficient to all PEs
+  !
+  If (knproc > 1) Then
+     Do msat = 1, nrttovid
+        if (satcoef(msat) .ne. -9 )then
+           Call rttov_distribute(ioproc(msat), kerr(msat))
+           THROW(kerr(msat) /= 0)
+           Call rttov_distribute_coefs(ioproc(msat), coef(msat))
+        Endif
+     EndDo
+  Else
+     THROW(kerr(msat) /= 0)
+  EndIf
+
+  !
+  !      Finalize the coefficients setup
+  !
+  Do msat = 1, nrttovid
+   if (satcoef(msat) .ne. -9 )then
+
+     If(kmyproc /= ioproc(msat))Then
+
+        opts % rt_ir % addaerosl = laerosol(msat)
+        opts % rt_ir % addclouds = lcloud(msat)
+
         Call rttov_init_coefs  (        &
                  & kerr(msat),          &
                  & opts,                &
                  & coef(msat))
-        Endif
+        THROW(kerr(msat) /= 0)
 
-            THROW(kerr(msat) /= 0)
+     EndIf
+
+     If(numchans(msat) ==0) Then
 
         numchans(msat) =  coef(msat) % coef % fmv_chn
 
         Do ich = 1, numchans(msat)
            If(coef(msat) % coef % ff_val_chn(ich) /= 0) Then
-              ivch(ich,msat) =  ich
+              ! LFM: Use the original channel number (instead of ich)
+              ivch(ich,msat) =  coef(msat) % coef % ff_ori_chn(ich)
            Else
               ivch(ich,msat) =  0
            Endif
         Enddo
-     Endif
 
-     THROW(kerr(msat) /= 0)
+     Endif
 
      If( .Not. linterp .And. nlev /= coef(msat) % coef % nlevels ) Then
         WRITE(NULERR, *) 'ERROR in RTTVI: Cannot handle RTTOV-coefficients'
@@ -351,7 +365,7 @@ use rttov_options_default_mod
         THROW(.true.)
      Endif
 
-     If( kmyproc == ioproc)Then
+     If( kmyproc == ioproc(msat))Then
        Write( errMessage, '( "Number of RTTOV levels: ",I3 )' )&
               & coef(msat) % coef % nlevels
        if (kerr(msat) /= 0) then
@@ -375,28 +389,27 @@ use rttov_options_default_mod
 !     End If
 
 
-    ! Emissivity Atlas Init from TELSEM for any microwave sensor
-    If ( coef(msat) % coef % id_sensor == sensor_id_mw .and. .not. lmwatlas_initialised) then
+     ! Emissivity Atlas Init from TELSEM for any microwave sensor
+     If ( ltelsem .and. coef(msat) % coef % id_sensor == sensor_id_mw &
+        & .and. .not. lmwatlas_initialised) then
 
-      ! NANDAT: ANALYSIS DATE, IN FORM YYMMDD
-      iyear  = NANDAT/10000
-      imonth = NANDAT/100 - iyear*100
+        ! NANDAT: ANALYSIS DATE, IN FORM YYMMDD
+        iyear  = NANDAT/10000
+        imonth = NANDAT/100 - iyear*100
 
-      call rttov_atlas_setup(kerr(msat),               &! out
-                          &  imonth,                   &! in
-                          &  coef(msat) % coef,        &! in
-                          &  mw_atlas_ver=telsem_mw_atlas_version)   ! in, optional
+        call rttov_atlas_setup(kerr(msat),               &! out
+                            &  imonth,                   &! in
+                            &  coef(msat) % coef,        &! in
+                            &  mw_atlas_ver=telsem_mw_atlas_version)   ! in, optional
 
-      THROWM(kerr(msat) /= 0, "Cannot setup TELSEM ATLAS file")
+        THROWM(kerr(msat) /= 0, "Cannot setup TELSEM ATLAS file")
 
-      lmwatlas_initialised = .true.
+        lmwatlas_initialised = .true.
 
-    Endif
+     Endif
 
    Endif
   End Do
-
-  iofld=0
 
   preslev = RMDI
 

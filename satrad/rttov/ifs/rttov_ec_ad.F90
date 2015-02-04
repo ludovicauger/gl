@@ -501,16 +501,9 @@ use rttov_options_default_mod
      ! Other gases
 
      If(  opts % rt_ir % co2_data) Then
-       If(ec_opts%ltracer(1)) Then
-         profiles(j) % co2(ilev_top:ilev_bot) = pav(:,ipav%co2,j) * co2_mixratio_to_ppmv
-         Where( profiles(j) % co2(ilev_top:ilev_bot) < 2._JPRB*co2min) &
-          &     profiles(j) % co2(ilev_top:ilev_bot) = 2._JPRB*co2min
-       ElseIf( coef_pt % coef % nco2 > 0) Then
-         If(.not.ec_opts%linterp) Then
-           n = coef_pt % coef % fmv_gas_pos(gas_id_co2)
-           profiles(j) % co2  (:) = coef_pt % coef % ref_prfl_mr(:,n)
-         Endif
-       Endif
+       profiles(j) % co2(ilev_top:ilev_bot) = pav(:,ipav%co2,j) * co2_mixratio_to_ppmv
+       Where( profiles(j) % co2(ilev_top:ilev_bot) < 2._JPRB*co2min) &
+        &     profiles(j) % co2(ilev_top:ilev_bot) = 2._JPRB*co2min
      Endif
 
      If( opts % rt_ir % n2o_data) Then
@@ -833,14 +826,10 @@ use rttov_options_default_mod
      ! Other gases
 
      If( opts % rt_ir % co2_data) Then
-       If(ec_opts%ltracer(1)) Then
        Where( pav(:,ipav%co2,j) * co2_mixratio_to_ppmv > 2._JPRB*co2min )
          pav_ad(:,ipav%co2,j) = pav_ad(:,ipav%co2,j) &
           &  + profiles_ad(j) % co2(ilev_top:ilev_bot) * co2_mixratio_to_ppmv
-         End Where
-       Else
-         ! do nothing
-       Endif
+       End Where
      Endif
 
      If( opts % rt_ir % n2o_data) Then
