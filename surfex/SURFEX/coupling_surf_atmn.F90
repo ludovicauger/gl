@@ -698,6 +698,7 @@ INTEGER, DIMENSION(NFRAC_SHA)    :: TAB                    !center points of the
 REAL                             :: PI_SEC1, PI_SEC2, RIND !for calculation of center point in each sector
 REAL                             :: SCOS, SSIN             !cos and sin of zenith angle
 REAL                             :: SSWDIR, SSWDIF         !direct and diffuse short wave radiation
+REAL                             :: SAZIM                  !Solar azimuth
 REAL                             :: DSLOPFRAC, ALFRAC      !number of sectors, sum over all secotrs
 REAL                             :: DSL1, ALB1             !slope factor in section, albedo
 REAL                             :: DSLOP                  !slope factor
@@ -707,147 +708,126 @@ LOGICAL                          :: LFOUND                 !logical switch for d
 REAL                             :: SLWUP                  !longwave upward radiation
 REAL                             :: SLWDN                  !longwave downward radiation
 
-
 PI_SEC1 = XPI/REAL(NFRAC_SHA)
-PI_SEC2 = PI_SEC1 * 2.    
+PI_SEC2 = PI_SEC1 * 2.
 
-DO SK=1,NFRAC_SHA                                          !calculating the center of the sectors
-   RIND = REAL(SK - 1.)
-   TAB(SK) = NINT(1000. * (RIND * PI_SEC2 + PI_SEC1))
-END DO
+DO SK=1,NFRAC_SHA          !calculating the center of the sectors
+  RIND = REAL(SK - 1.)
+  TAB(SK) = NINT(1000. * (RIND * PI_SEC2 + PI_SEC1))
+ENDDO
 
-DO SL=1,KI                                                 !loop over grid points
-
-!only if all orographic shadowing parameters are available
-!IF((XAVG_SLO(SL)<XUNDEF).AND.(XAVG_SVF(SL)<XUNDEF).AND.(FRASP(SL,1)<XUNDEF).AND. &
-!  (RSLOPE(SL,1)<XUNDEF).AND.(XSHA(SL,1)<XUNDEF).AND.(XSHB(SL,1)<XUNDEF))THEN
-!WRITE(ILUOUT,*) "JA"
-   DO SI=1,KSW                                             !loop over spectral bands
-      DSV(SL,SI) = 1.
-      DSL(SL,SI) = 1.
-      DSH(SL,SI) = 1.
+DO SL=1,KI                  !loop over grid points
+  DSV(SL,:) = 1.
+  DSL(SL,:) = 1.
+  DSH(SL,:) = 1.
+  !only if all orographic shadowing parameters are available
+  IF((XAVG_SLO(SL)<1000.).AND.(XAVG_SVF(SL)<1000.).AND.(FRASP(SL,1)<1000.).AND. &
+    (RSLOPE(SL,1)<1000.).AND.(XSHA(SL,1)<1000.).AND.(XSHB(SL,1)<1000.))THEN
+    DO SI=1,KSW                !loop over spectral bands
 
       IF ((PDIR_SWL(SL,SI) >= 0.) .AND. (PSCA_SWL(SL,SI) >= 0.) .AND. &
-         (PDIR_SWL(SL,SI) < 2000.) .AND. (PSCA_SWL(SL,SI) < 2000.))THEN !only if there is radiation (no default)
+        (PDIR_SWL(SL,SI) < 2000.) .AND. (PSCA_SWL(SL,SI) < 2000.))THEN
+ !only if there is radiation (no default)
 
-         SCOS = MIN(MAX(COS(PZENITH(SL)),1.E-12),1.0-1.E-12)   !cos of solar zenith angle
-         SSWDIR = PDIR_SWL(SL,SI)
-         SSWDIF = PSCA_SWL(SL,SI)
-!IF((SL<3).AND.(SI==3))THEN
-!WRITE(ILUOUT,*) "INPUT", PDIR_SWL(SL,SI), PSCA_SWL(SL,SI), PLWL(SL)
-!WRITE(ILUOUT,*) "WINKEL",PZENITH(SL),PAZIM(SL)-XPI 
-!END IF
-!
+        SCOS = MIN(MAX(COS(PZENITH(SL)),1.E-12),1.0-1.E-12)  
+ !cos of solar zenith angle
+        SAZIM = XPI-PAZIM(SL)
+        IF(SAZIM < 0.)SAZIM=SAZIM+2*XPI
+        SSWDIR = PDIR_SWL(SL,SI)
+        SSWDIF = PSCA_SWL(SL,SI)
 !--------------------------------------------------------------------------
 ! 1. DIFFUSE AND REFLECTED SOLAR RADIATION
 !--------------------------------------------------------------------------
 !
-         IF (LDSV )THEN
-            ALB1 = PSCA_ALB(SL,SI)
-            IF ((ALB1 >= 0.07) .AND. (ALB1 <= 1.0))THEN
-               IF (XAVG_SVF(SL) > 0.1) DSV(SL,SI) = XAVG_SVF(SL) / 100.
-               SSWDIF = DSV(SL,SI) * SSWDIF + ALB1 * (1.0 - DSV(SL,SI)) * (SSWDIR + SSWDIF)
-!IF((SL<3).AND.(SI==3))THEN
-!WRITE(ILUOUT,*) "SSWDIF", PSCA_SWL(SL,SI),SSWDIF,DSV(SL,SI),ALB1
-!WRITE(ILUOUT,*) "ALBEDO", PSCA_ALB(SL,SI),PDIR_ALB(SL,SI)
-!END IF
-            END IF
-         END IF
+        IF (LDSV )THEN
+          ALB1 = PSCA_ALB(SL,SI)
+
+          IF ((ALB1 >= 0.07) .AND. (ALB1 <= 1.0))THEN
+            IF (XAVG_SVF(SL) > 0.1 .AND. XAVG_SVF(SL) <= 100.) DSV(SL,SI) &
+                             &=XAVG_SVF(SL) / 100.
+            SSWDIF = DSV(SL,SI) * SSWDIF + ALB1 * (1.0 - DSV(SL,SI)) *&
+                      &(SSWDIR + SSWDIF)
+          ENDIF
+        ENDIF
 !
 !--------------------------------------------------------------------------
 ! 2. CORRECTION OF SOLAR DIRECT RADIATION FLUX
 !--------------------------------------------------------------------------
 !
 ! SLOPE CORRECTION
-         
-         SSIN = SQRT(1.0 - SCOS * SCOS)                     !sinus of solar zenith angle
-         ALFRAC = 0.
-         DSLOPFRAC = 0.
-         
-         IF (LDSL)THEN
-            DO SK=1,NFRAC_SHA                               !loop over sections
-               DSL1 = 1.0 + TAN(RSLOPE(SL,SK) * XPI / 180.) * SSIN / SCOS &
-               * COS((PAZIM(SL)-XPI) - 2.*XPI / NFRAC_SHA * REAL((SK - 1.)))
-               ALFRAC = ALFRAC + FRASP(SL,SK)
-               IF (DSL1 > 0.) DSLOPFRAC = DSLOPFRAC + DSL1 * FRASP(SL,SK)
-            END DO
-         END IF
 
-         DSL(SL,SI) = DSLOPFRAC + 1 - ALFRAC
-!IF((SL<3).AND.(SI==3))THEN
-!WRITE(ILUOUT,*) "DSL",DSL(SL,SI),DSLOPFRAC,ALFRAC
-!END IF
+        SSIN = SQRT(1.0 - SCOS * SCOS)                     !sinus of solar
+                                                          !zenith angle
+        ALFRAC = 0.
+        DSLOPFRAC = 0.
+
+        IF (LDSL == .TRUE.)THEN
+          DO SK=1,NFRAC_SHA                               !loop over sections
+            DSL1 = 1.0 + TAN(RSLOPE(SL,SK) * XPI / 180.) * SSIN / SCOS &
+            * COS(SAZIM - 2.*XPI / NFRAC_SHA * REAL(SK - 1.))
+            ALFRAC = ALFRAC + FRASP(SL,SK)
+            IF (DSL1 > 0.) DSLOPFRAC = DSLOPFRAC + DSL1 * FRASP(SL,SK)
+          ENDDO
+        ENDIF
+
+        DSL(SL,SI) = DSLOPFRAC + 1 - ALFRAC
 
 ! CAST SHADOW, DETERMINE THE VALUE OF SHADOW MASK
-         
-         DSHAD = 1.0
 
-         IF ( LDSH )THEN
-!            IF (SCOS < 0.34)THEN                               !do only if zenith angle > 70 deg
-               DSHAD = XSHA(SL,1) * SCOS + XSHB(SL,1)
-               LFOUND = .FALSE.
-               SLI = 2
-               IAZI = NINT((PAZIM(SL)-XPI) * 1000.)
-               DO WHILE(.NOT. LFOUND .AND. SLI <= NFRAC_SHA)
-                  IF ((IAZI >= TAB(SLI - 1)) .AND. (IAZI < TAB(SLI)))THEN
-                     DSHAD = XSHA(SL,SLI) * SCOS + XSHB(SL,SLI)
-                     LFOUND = .TRUE.
-                  END IF
-!IF((SL<3).AND.(SI==3))THEN
-!WRITE(ILUOUT,*) "DSH",SLI,RSHA(SL,SLI),RSHB(SL,SLI),IAZI,DSHAD
-!END IF
-                  SLI = SLI + 1
-               END DO
-              
-               IF (DSHAD > 0.001) DSH(SL,SI) = DSHAD
-               IF (DSHAD > 1.000) DSH(SL,SI) = 1.0
-               IF (DSHAD < 0.000) DSH(SL,SI) = 0.0
-!            END IF
-         END IF
-         SSWDIR = SSWDIR * DSL(SL,SI) * DSH(SL,SI)
-!IF((SL<3).AND.(SI==3))THEN
-!WRITE(ILUOUT,*) "SSWDIR", SSWDIR,DSL(SL,SI), DSH(SL,SI)
-!END IF
-!
+        DSHAD = 1.0
+
+        IF ( LDSH )THEN
+          DSHAD = XSHA(SL,1) * SCOS + XSHB(SL,1)
+          LFOUND = .FALSE.
+          SLI = 2
+          IAZI = NINT(SAZIM * 1000.)
+          DO WHILE(.NOT. LFOUND .AND. SLI <= NFRAC_SHA)
+            IF ((IAZI >= TAB(SLI - 1)) .AND. (IAZI < TAB(SLI)))THEN
+               DSHAD = XSHA(SL,SLI) * SCOS + XSHB(SL,SLI)
+               LFOUND = .TRUE.
+            ENDIF
+            SLI = SLI + 1
+          ENDDO
+
+          IF (DSHAD > 0.001) DSH(SL,SI) = DSHAD
+          IF (DSHAD > 1.000) DSH(SL,SI) = 1.0
+          IF (DSHAD < 0.000) DSH(SL,SI) = 0.0
+        ENDIF
+        SSWDIR = SSWDIR * DSL(SL,SI) * DSH(SL,SI)
+
 !--------------------------------------------------------------------------
 ! 3. GLOBAL AND NET SOLAR RADIATION
 !--------------------------------------------------------------------------
 !      
-         PSCA_SWL(SL,SI) = SSWDIF
-         PDIR_SWL(SL,SI) = SSWDIR
-
-      END IF
+        PSCA_SWL(SL,SI) = SSWDIF
+        PDIR_SWL(SL,SI) = SSWDIR
+      ENDIF
 !
 !--------------------------------------------------------------------------
 ! 4. LONGWAVE RADIATION
 !--------------------------------------------------------------------------
 !
-IF ((PLWL(SL) >= 0.) .AND. (PLWL(SL) < 2000.) .AND. &
-   (PLWNETL(SL) > -2000.) .AND. (PLWNETL(SL) < 2000.))THEN !only if there is radiation (no default)
-   IF (LDSV )THEN
-      SLWDN = PLWL(SL)
-      SLWUP = PLWL(SL)-PLWNETL(SL)
-      SLWDN = DSV(SL,SI) * SLWDN + (1.0 - DSV(SL,SI)) * SLWUP
-!IF((SL<3).AND.(SI==3))THEN
-!WRITE(ILUOUT,*) "LW",PLWL(SL),PLWNETL(SL),SLWUP,SLWDN 
-!WRITE(ILUOUT,*) "TOT",SLWDN,SLWUP,SSWDIR,SSWDIF   
-END IF
-!
-     PLWNETL(SL) = SLWDN - SLWUP
-     PLWL(SL) = SLWDN
-
-!   END IF
-END IF
+      IF ((PLWL(SL) >= 0.) .AND. (PLWL(SL) < 2000.) .AND. &
+        (PLWNETL(SL) > -2000.) .AND. (PLWNETL(SL) < 2000.))THEN 
+        !only if there is radiation (no default)
+        IF (LDSV )THEN
+          IF (XAVG_SVF(SL) > 0.1 .AND. XAVG_SVF(SL) <= 100.) DSV(SL,SI) =&
+                                                   &XAVG_SVF(SL) / 100.
+          SLWDN = PLWL(SL)
+          SLWUP = PLWL(SL)-PLWNETL(SL)
+          SLWDN = DSV(SL,SI) * SLWDN + (1.0 - DSV(SL,SI)) * SLWUP
+          PLWNETL(SL) = SLWDN - SLWUP
+          PLWL(SL) = SLWDN
+        ENDIF
+      ENDIF
 !--------------------------------------------------------------------------
 ! 5. DIAGNOSTIC OUTPUT OF APPLIED FACTORS
 !--------------------------------------------------------------------------
 !
-   DSL(SL,SI) = DSL(SL,SI) * SCOS
-   IF (SCOS < 0.001) DSH(SL,SI) = 0.
+    ENDDO
+  ENDIF
+ENDDO
 
-   END DO
-!END IF
-END DO
 
 END SUBROUTINE HLORORAD
 

@@ -287,13 +287,14 @@ IF (LDIAG_IN_RUN) THEN
 !!!!!AROME!!  CALL CLEANLIST_ll(TZFIELDDISS_ll)
 ENDIF
 !
-PTDISS(:,:,:) = - ZFLX(:,:,:)*(PEXPL*PTKEM(:,:,:) + PIMPL*ZRES(:,:,:))
 ! TKE must be greater than its minimum value
 !
 GTKENEG =  ZRES <= XTKEMIN 
 WHERE ( GTKENEG ) 
   ZRES = XTKEMIN
 END WHERE
+
+PTDISS(:,:,:) = - ZFLX(:,:,:)*(PEXPL*PTKEM(:,:,:) + PIMPL*ZRES(:,:,:))
 !
 IF ( LLES_CALL .OR.                         &
      (OTURB_DIAG .AND. OCLOSE_OUT)  ) THEN
@@ -310,7 +311,6 @@ IF ( LLES_CALL .OR.                         &
 ! Compute the whole turbulent TRansport of TKE:
 !
   ZTR(:,:,:)= ZTR - DZF(KKA,KKU,KKL, MZM(KKA,KKU,KKL,PRHODJ) * ZFLX / PDZZ ) /PRHODJ
-PTDIFF(:,:,:) = ZTR(:,:,:) 
 !
 ! Storage in the LES configuration
 !
@@ -344,7 +344,11 @@ END IF
 !
 !*       2.5  computes the final RTKE and stores the whole turbulent transport
 !
+PTDIFF(:,:,:) =  ZRES(:,:,:) / PTSTEP - PRTKES(:,:,:)/PRHODJ(:,:,:) &
+ & - PDP(:,:,:)- PTP(:,:,:) - PTDISS(:,:,:)
+
 PRTKES(:,:,:) = ZRES(:,:,:) * PRHODJ(:,:,:) / PTSTEP
+
 !
 ! stores the whole turbulent transport
 !
