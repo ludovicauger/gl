@@ -11,7 +11,7 @@ export COMPCENTRE=LOCAL
 # Experiment identifier and directories
 # EXP is defined when an experiment is started by "Harmonie start ..."
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
-export HM_DATA=$HOME/scratch/hm_home/$EXP  # HM_DATA on main HIRLAM host
+export HM_DATA=/data/$USER/hm_home/$EXP    # HM_DATA on main HIRLAM host
 export HM_LIB=$HM_DATA/lib		   # directory for scripts, compiled objects, executables
 
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
