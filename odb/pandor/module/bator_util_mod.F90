@@ -21,17 +21,18 @@ MODULE BATOR_UTIL_MOD
 ! History :
 !           08/07/2009 F. Guillaume : ajout de : print_satsel, print_satsid, print_satsens,
 !                                     print_satsurf, SelSclAndFov et SelChannels.
-!           16/09/2009 F. Guillaume : déplacement des routines precedentes dans bator_decodbufr_mod
+!           16/09/2009 F. Guillaume : dï¿½placement des routines precedentes dans bator_decodbufr_mod
 !           07/10/2009 F. Guillaume : supression de la routine bator_ctrltab
 !           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
 !           26/09/2012 C. Payan     : map_mfids added (mf map_reportype obverse)
 !**************************************************************************************************
 
-USE PARKIND1, ONLY     : JPIM, JPRB, JPIB
-USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
-USE BATOR_MODULE, ONLY :  &
-                       & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
-                       & ncilat, ncilon, ncilet, nabso, rabso, ncinlv, ncitla, ncitlo, abor1
+USE PARKIND1, ONLY           : JPIM, JPRB, JPIB
+USE YOMHOOK, ONLY            : LHOOK, DR_HOOK
+USE BATOR_MODULE, ONLY       :  &
+                             & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
+                             & ncilat, ncilon, ncilet, nabso, rabso, ncinlv, ncitla, ncitlo, abor1
+USE BATOR_DATETIME_MOD, ONLY : New_DateFromArray,Return_DateArray,TDate
 USE YOMDB
 USE EGGANGLES, ONLY    : ANGLE_DOMAIN
 USE EGGPACK, ONLY      : LOLA, PARAM_PROJ, XY, LATLON_TO_XY, REF_DATAS, &
@@ -96,19 +97,31 @@ FUNCTION VerifDate(kdate)
 
   LOGICAL                        :: VerifDate
   INTEGER(KIND=JPIM), INTENT(IN) :: kdate(6)
+  INTEGER(KIND=JPIM)             :: JulianDate(6)
   INTEGER(KIND=JPIM) :: idate
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('VERIFDATE',0,ZHOOK_HANDLE)
 
   VerifDate = .TRUE.
 
-! tests validite
-  IF ((kdate(2) > 12).OR.(kdate(3) > 31).OR. (kdate(4) > 23).OR.(kdate(5) > 59).OR.(kdate(6) > 59)) THEN
+!FGFG
+  JulianDate(:) = Return_DateArray(New_DateFromArray(kdate(:)))
+  IF (JulianDate(1) == 9999) THEN
     VerifDate = .FALSE.
   ELSE
     idate = (kdate(1)-2000)*100000000+kdate(2)*1000000+kdate(3)*10000+kdate(4)*100 + kdate(5)
     IF ((idate < IDATDEB).OR.(idate > IDATFIN) .OR. ((idate == IDATFIN).AND.(kdate(6) > 0))) VerifDate = .FALSE. 
   ENDIF
+
+!FGFG
+
+! tests validite
+!  IF ((kdate(2) > 12).OR.(kdate(3) > 31).OR. (kdate(4) > 23).OR.(kdate(5) > 59).OR.(kdate(6) > 59)) THEN
+!    VerifDate = .FALSE.
+!  ELSE
+!    idate = (kdate(1)-2000)*100000000+kdate(2)*1000000+kdate(3)*10000+kdate(4)*100 + kdate(5)
+!    IF ((idate < IDATDEB).OR.(idate > IDATFIN) .OR. ((idate == IDATFIN).AND.(kdate(6) > 0))) VerifDate = .FALSE. 
+!  ENDIF
 
   IF (LHOOK) CALL DR_HOOK('VERIFDATE',1,ZHOOK_HANDLE)
 END FUNCTION VerifDate

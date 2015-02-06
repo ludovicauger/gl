@@ -13,7 +13,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
                        & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,LSCAT_REORDER,&
                        & llprint, nbsaut, ectero, nfreq_sev, nfreqvert_tphr, nlon_grib, nlat_grib, &
-                       & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, &
+                       & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, & 
                        & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
                        & rdtdz, ncisid, ncilon, ncilat, ncirln, ncilbo, ncilet, nabso, rabso, &
                        & radians, rcoef, ratmst, ratmsp, prpaob, ncialt, ncirfl, ncistd, &
@@ -22,7 +22,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, naeolus_variable, &
                        & naeolus_spectrometer, naeolus_tripod_corr, &
                        & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
-                       & NbTempMaxLevels,TempSondOrTraj,TempSondSplit, &
+                       & NbTempMaxLevels,TempSondOrTraj,TempSondSplit, NbMinLevelHr, &
                        & LPERTOBS, NMEMBER, SATMINALTI, PaobProdList, PaobDomain
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATT, &
@@ -418,11 +418,12 @@ SUBROUTINE bator_initloc
   ll_applyqc3  = .TRUE.    ! see SUBROUTINE Gpsro in bator_decodbufr_mod.F90
   NbMaxLevels  = 300       ! (gpsro max number of levels)
 
-  NbTempMaxLevels = 4000   ! tempomm max number of levels
+  NbTempMaxLevels = 5000   ! tempomm max number of levels
   TempSondOrTraj  = .TRUE. ! true = sondage vertical, false = trajectoire
   TempSondSplit   = .FALSE.! true = on coupe le radiosondage/timeslot, false = profil simple
                            ! si TempSondOrTraj = false, n'a aucun effet.
   NFREQVERT_TPHR  = 100
+  NbMinLevelHr    = 200    ! nombre minimum de niveaux pour un temp HR 
 
   PaobProdList(1:10) = (/-9,-9,-9,-9,-9,-9,-9,-9,-9,-9/) ! aucun centre par defaut
   PaobDomain(1:5)    = (/0.,0.,0.,0.,0./)                ! domaine nul par defaut
