@@ -8,12 +8,13 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
  ! Ulf Andrae, SMHI, Jan 2012
  !
 
- USE typez,            ONLY: grib_api_key
+ USE typez,            ONLY: grib_api_key,geometry
  USE konstants,        ONLY: radi,gconv,rd1
  USE glkind,           ONLY: jpim,jprb
  USE grib_api_list,    ONLY: glist,soft_check_key
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
                              printlev,iforce
+ USE rotations
 
  IMPLICIT NONE
 
@@ -25,11 +26,12 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
  ! Local variable
 
- INTEGER(KIND=jpim) :: i,j,u_ind,v_ind,nreadkey_orig,ikey
-
+ INTEGER(KIND=jpim) :: ikey,i,j,u_ind,v_ind,nreadkey_orig
+ REAL(KIND=jprb), ALLOCATABLE :: ugeo(:,:),vgeo(:,:)
  LOGICAL            :: just_copy
 
  TYPE(grib_api_key) :: inkey,climkey
+ TYPE(geometry) :: rotgeo
 
  !------------------------------------------------------------------------------
  
@@ -96,11 +98,30 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         v_ind=inkey%pos
 
         IF ( u_ind /= -1 .AND. v_ind /= -1 ) THEN
-          IF ( readkey(j)%shortname == 'wdir' ) THEN
-            allfld(:,:,j) = ATAN2(allfld(:,:,u_ind),allfld(:,:,v_ind))/radi + 180._jprb
-          ELSE
-            allfld(:,:,j) = SQRT(allfld(:,:,u_ind)**2 + allfld(:,:,v_ind)**2)
-          END IF
+           IF ( readkey(j)%shortname == 'wdir' ) THEN
+
+             ! First rotate winds to geographical components
+             ! The is done by the -gridtype setting
+
+             do_prepare_rotation = .TRUE.
+             rotate_a_field      = .TRUE.
+             rotgeo = outgeo
+             rotgeo%gridtype = '-'//TRIM(rotgeo%gridtype)
+
+             ALLOCATE(ugeo(outgeo%nlon,outgeo%nlat), &
+                      vgeo(outgeo%nlon,outgeo%nlat))
+  
+             CALL rotate_winds(outgeo,rotgeo,        &
+                allfld(:,:,u_ind),allfld(:,:,v_ind), &
+                ugeo,vgeo)
+
+             allfld(:,:,j) = ATAN2(ugeo,vgeo)/radi + 180._jprb
+
+             CALL clear_rotation
+             DEALLOCATE(ugeo,vgeo)
+           ELSE
+              allfld(:,:,j) = SQRT(allfld(:,:,u_ind)**2 + allfld(:,:,v_ind)**2)
+           END IF
         ELSE
           allfld(:,:,j) = rmisval
           WRITE(6,*)'Missing U or V for wind speed',u_ind,v_ind

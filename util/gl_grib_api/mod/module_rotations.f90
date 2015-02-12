@@ -25,7 +25,9 @@ MODULE rotations
 
  REAL(KIND=jprb), ALLOCATABLE ::                   & 
 
-    lat(:,:),lon(:,:),                  & ! Position for output grid
+    lat(:,:),lon(:,:),                  & ! Geographical position for output grid
+    irat(:,:),iron(:,:),                & ! Projection position for input grid
+    orat(:,:),oron(:,:),                & ! Projection position for output grid
 
     in_pa_s(:,:),in_pb_s(:,:),          & ! Coefficients for 
     in_pc_s(:,:),in_pd_s(:,:),          & ! input rotated lat/lon
@@ -42,6 +44,9 @@ MODULE rotations
    LOGICAL :: do_prepare_rotation = .TRUE.,     &
               rotate_a_field      = .TRUE.
 
+   ! Mercator
+   REAL(KIND=jprb) :: wx,wy,latc,projlon
+
  ! ------------------------------------------------------
  ! ------------------------------------------------------
  ! ------------------------------------------------------
@@ -52,6 +57,10 @@ MODULE rotations
 
  IF( ALLOCATED(lat)) DEALLOCATE(lat)
  IF( ALLOCATED(lon)) DEALLOCATE(lon)
+ IF( ALLOCATED(orat)) DEALLOCATE(orat)
+ IF( ALLOCATED(oron)) DEALLOCATE(oron)
+ IF( ALLOCATED(irat)) DEALLOCATE(irat)
+ IF( ALLOCATED(iron)) DEALLOCATE(iron)
 
  IF( ALLOCATED(in_pa_s)) DEALLOCATE(in_pa_s)
  IF( ALLOCATED(in_pb_s)) DEALLOCATE(in_pb_s)
@@ -96,7 +105,6 @@ MODULE rotations
                        rtmlat,rtmlon
 
  REAL(KIND=jprb), ALLOCATABLE ::    &
-            ron(:,:),rat(:,:),      &
            diff(:,:),wrk(:,:)
 
  ! for rtmercator
@@ -120,8 +128,10 @@ MODULE rotations
 
  ALLOCATE(lat(outgeo%nlon,outgeo%nlat), &
           lon(outgeo%nlon,outgeo%nlat), &
-          ron(outgeo%nlon,outgeo%nlat), &
-          rat(outgeo%nlon,outgeo%nlat), &
+         oron(outgeo%nlon,outgeo%nlat), &
+         orat(outgeo%nlon,outgeo%nlat), &
+         iron(outgeo%nlon,outgeo%nlat), &
+         irat(outgeo%nlon,outgeo%nlat), &
          diff(outgeo%nlon,outgeo%nlat), &
           wrk(outgeo%nlon,outgeo%nlat))
 
@@ -147,7 +157,7 @@ MODULE rotations
        ENDDO
     ENDDO
 
- CASE('lambert')
+ CASE('-lambert','lambert')
 
     !
     ! Lambert projection
@@ -161,17 +171,17 @@ MODULE rotations
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
-          ron(i,j) = x0 + (i-1)*outgeo%dlon
-          rat(i,j) = y0 + (j-1)*outgeo%dlat
+          oron(i,j) = x0 + (i-1)*outgeo%dlon
+          orat(i,j) = y0 + (j-1)*outgeo%dlat
        ENDDO
     ENDDO
     
-    CALL reglambert2(lon,lat,ron,rat,        &
+    CALL reglambert2(lon,lat,oron,orat,      &
          outgeo%nlon,outgeo%nlat,            &
          outgeo%projlon,outgeo%projlat,      &
          outgeo%projlat2,-1)
 
- CASE('polar_stereographic')
+ CASE('-polar_stereographic','polar_stereographic')
 
     !
     ! Polar stereographic
@@ -179,17 +189,17 @@ MODULE rotations
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
-          rat(i,j) = j
-          ron(i,j) = i
+          orat(i,j) = j
+          oron(i,j) = i
        ENDDO
     ENDDO
 
-    CALL regpol(.TRUE.,lon,lat,ron,rat,                  &
+    CALL regpol(.TRUE.,lon,lat,oron,orat,                &
                outgeo%nlon,outgeo%nlat,                  &
                outgeo%dlon,outgeo%south,outgeo%west,     &
                outgeo%projlat,outgeo%projlon)
 
- CASE('rotated_ll')
+ CASE('-rotated_ll','rotated_ll')
 
     !      
     ! Rotated Lat lon
@@ -197,25 +207,26 @@ MODULE rotations
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
-          ron(i,j) = outgeo%west  + (i-1)*outgeo%dlon
-          rat(i,j) = outgeo%south + (j-1)*outgeo%dlat
+          oron(i,j) = outgeo%west  + (i-1)*outgeo%dlon
+          orat(i,j) = outgeo%south + (j-1)*outgeo%dlat
        ENDDO
     ENDDO
 
-    CALL regrot(lon,lat,ron,rat,          &
+    CALL regrot(lon,lat,oron,orat,        &
                 outgeo%nlon,outgeo%nlat,  &
                 outgeo%nlon,outgeo%nlat,  &
                 outgeo%polon,outgeo%polat,-1)
 
- CASE('rotated_mercator','mercator')
+ CASE('-rotated_mercator','-mercator','rotated_mercator','mercator')
 
     !
     ! (Rotated Tilted) Mercator
     !
 
-    IF ( outgeo%gridtype == 'rotated_mercator' ) THEN
-       rtmlat = outgeo%latc
-       rtmlon = outgeo%projlon
+    IF ( outgeo%gridtype == 'rotated_mercator' .OR. &
+         outgeo%gridtype == '-rotated_mercator' ) THEN
+      rtmlat = outgeo%latc
+      rtmlon = outgeo%projlon
     ELSE
       rtmlat = 0.0_jprb
       rtmlon = 0.0_jprb
@@ -229,12 +240,12 @@ MODULE rotations
 
     DO j = 1, outgeo%nlat
        DO i = 1, outgeo%nlon
-          ron(i,j) = x0 + (i-1)*outgeo%dlon
-          rat(i,j) = y0 + (j-1)*outgeo%dlat
+          oron(i,j) = x0 + (i-1)*outgeo%dlon
+          orat(i,j) = y0 + (j-1)*outgeo%dlat
        ENDDO
     ENDDO
 
-    CALL rtmercator(lon,lat,ron,rat,             &
+    CALL rtmercator(lon,lat,oron,orat,           &
                     outgeo%nlon,outgeo%nlat,     &
                     outgeo%lonc,                 &
                     rtmlat,rtmlon,               &
@@ -326,7 +337,7 @@ MODULE rotations
     ALLOCATE(in_pd_s(outgeo%nlon,outgeo%nlat))
 
     ! Find rotated lat/lon
-    CALL regrot(lon,lat,ron,rat,          &
+    CALL regrot(lon,lat,iron,irat,        &
                 outgeo%nlon,outgeo%nlat,  &
                 outgeo%nlon,outgeo%nlat,  &
                 ingeo%polon,ingeo%polat,1)
@@ -335,7 +346,7 @@ MODULE rotations
     CALL turnwi(wrk,wrk,wrk,wrk,                &
                 in_pa_s,in_pb_s,                &
                 in_pc_s,in_pd_s,                &
-                lon,lat,ron,rat,                &
+                lon,lat,iron,irat,              &
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%nlon,outgeo%nlat,        &
                 ingeo%polon,ingeo%polat,-2)
@@ -372,7 +383,7 @@ MODULE rotations
     WHERE ( diff > 180._jprb  ) diff = diff - 360._jprb
     WHERE ( diff < -180._jprb ) diff = diff + 360._jprb
 
-    ! we need theta" in each point to obtain alpha
+    ! We need theta" in each point to obtain alpha
 
     CALL rtmercator(lon,lat,lon2,lat2,             &
                     outgeo%nlon,outgeo%nlat,       &
@@ -407,7 +418,10 @@ MODULE rotations
  
  SELECT CASE (outgeo%gridtype)
 
- CASE('regular_ll')
+ CASE('-lambert','-rotated_ll', &
+      '-rotated_mercator','-mercator', &
+      '-polar_stereographic', &
+      'regular_ll')
 
  CASE('lambert')
 
@@ -465,17 +479,18 @@ MODULE rotations
     ALLOCATE(out_pc_s(outgeo%nlon,outgeo%nlat))
     ALLOCATE(out_pd_s(outgeo%nlon,outgeo%nlat))
 
+    !
+    ! Find output rotated coordinates
+    !
 
-    CALL regrot(lon,lat,ron,rat,          &
-                outgeo%nlon,outgeo%nlat,  &
-                outgeo%nlon,outgeo%nlat,  &
-                outgeo%polon,outgeo%polat,-1)
-    
+    !
+    ! Prepare output rotated coef.
+    !
     
     CALL turnwi(wrk,wrk,wrk,wrk,                &
                 out_pa_s,out_pb_s,              &
                 out_pc_s,out_pd_s,              &
-                lon,lat,ron,rat,                &
+                lon,lat,oron,orat,              &
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%polon,outgeo%polat,2)
@@ -493,9 +508,7 @@ MODULE rotations
     ALLOCATE(out_alpha(outgeo%nlon,outgeo%nlat))
     IF ( .NOT. ALLOCATED(lon2) )                 &
     ALLOCATE(lon2(outgeo%nlon,outgeo%nlat),      &
-             lat2(outgeo%nlon,outgeo%nlat),      &
-             lamb(outgeo%nlon,outgeo%nlat),      &
-             thet(outgeo%nlon,outgeo%nlat))
+             lat2(outgeo%nlon,outgeo%nlat))
 
     c_lat0 = cosd(rtmlat)
     s_lat0 = sind(rtmlat)
@@ -504,18 +517,18 @@ MODULE rotations
 
     diff = ( lon - outgeo%lonc )
 
-    WHERE ( diff > 180._jprb  ) diff = diff - 360._jprb
+    WHERE ( diff >  180._jprb ) diff = diff - 360._jprb
     WHERE ( diff < -180._jprb ) diff = diff + 360._jprb
 
-    ! we need the theta" in each point with respect to outgeo
+    ! We need the theta" in each point with respect to outgeo
 
-    CALL rtmercator(lon,lat,ron,rat,          &
+    CALL rtmercator(lon,lat,oron,orat,        &
                     outgeo%nlon,outgeo%nlat,  &
                     outgeo%lonc,              &
                     rtmlat,rtmlon,            &
                     1)
  
-    CALL rtmercator(lon2,lat2,ron,rat,        &
+    CALL rtmercator(lon2,lat2,oron,orat,      &
                     outgeo%nlon,outgeo%nlat,  &
                     0.0_jprb,                 &
                     0.0_jprb,0.0_jprb,        &
@@ -547,7 +560,7 @@ MODULE rotations
  !
 
  IF ( ALLOCATED(lon2) ) DEALLOCATE(lon2,lat2,lamb,thet)
- DEALLOCATE(lat,lon,ron,rat,diff,wrk)
+ DEALLOCATE(lat,lon,diff,wrk)
 
  WRITE(6,*)'Rotation prepared from ', ingeo%gridtype,  &
                               ' to ',outgeo%gridtype
@@ -577,16 +590,13 @@ MODULE rotations
 
  ! Local
 
- REAL(KIND=jprb), ALLOCATABLE :: &
-   rat(:,:),ron(:,:),uwrk(:,:),vwrk(:,:), &
-   lat(:,:),lon(:,:)
+ REAL(KIND=jprb), ALLOCATABLE :: uwrk(:,:),vwrk(:,:), &
+                                  lat(:,:), lon(:,:)
  ! ------------------------------------------------------
 
  IF (do_prepare_rotation) CALL prepare_rotation(ingeo,outgeo)
 
- ALLOCATE(rat(outgeo%nlon,outgeo%nlat),     &
-          ron(outgeo%nlon,outgeo%nlat),     &
-          lat(outgeo%nlon,outgeo%nlat),     &
+ ALLOCATE(lat(outgeo%nlon,outgeo%nlat),     &
           lon(outgeo%nlon,outgeo%nlat),     &
          uwrk(outgeo%nlon,outgeo%nlat),     &
          vwrk(outgeo%nlon,outgeo%nlat))
@@ -623,7 +633,7 @@ MODULE rotations
     CALL turnwi(uin,vin,uwrk,vwrk,              &
                 in_pa_s,in_pb_s,                &
                 in_pc_s,in_pd_s,                &
-                lon,lat,ron,rat,                &
+                lon,lat,iron,irat,              &
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%nlon,outgeo%nlat,        &
                 ingeo%polon,ingeo%polat,-1)
@@ -645,7 +655,10 @@ MODULE rotations
  
  SELECT CASE (outgeo%gridtype)
 
- CASE('regular_ll')
+ CASE('-lambert','-rotated_ll', &
+      '-rotated_mercator','-mercator', &
+      '-polar_stereographic', &
+      'regular_ll')
     !
     ! Lat lon projection
     ! Do nothing
@@ -672,7 +685,7 @@ MODULE rotations
     CALL turnwi(uwrk,vwrk,uout,vout,            &
                 out_pa_s,out_pb_s,              &
                 out_pc_s,out_pd_s,              &
-                lon,lat,ron,rat,                &
+                lon,lat,oron,orat,              &
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%polon,outgeo%polat,1)
@@ -695,7 +708,7 @@ MODULE rotations
  WHERE(ABS(uin-rmisval)<1.e-4_jprb) uout = rmisval
  WHERE(ABS(vin-rmisval)<1.e-4_jprb) vout = rmisval
 
- DEALLOCATE(lat,lon,rat,ron,uwrk,vwrk)
+ DEALLOCATE(lat,lon,uwrk,vwrk)
 
  RETURN
 
@@ -706,4 +719,3 @@ END SUBROUTINE rotate_winds
  ! ------------------------------------------------------
 
 END MODULE rotations
-

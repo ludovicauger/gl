@@ -14,6 +14,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
  USE griblist,         ONLY: glist,soft_check_key,print_gribkey
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
                              printlev,iforce
+ USE rotations
 
  IMPLICIT NONE
 
@@ -26,8 +27,10 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
  ! Local variable
 
  INTEGER(KIND=jpim) :: ikey,i,j,u_ind,v_ind,nreadkey_orig
+ REAL(KIND=jprb), ALLOCATABLE :: ugeo(:,:),vgeo(:,:)
 
  TYPE(gribkey) :: inkey
+ TYPE(geometry) :: rotgeo
 
  !------------------------------------------------------------------------------
  !        
@@ -464,9 +467,28 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
         IF ( u_ind /= -1 .AND. v_ind /= -1 ) THEN
            IF ( readkey(j)%ppp == 31 ) THEN
-              allfld(:,:,j) = ATAN2(allfld(:,:,u_ind),allfld(:,:,v_ind))/radi + 180._jprb
+
+             ! First rotate winds to geographical components
+             ! This is done by the -projection setting
+
+             do_prepare_rotation = .TRUE.
+             rotate_a_field      = .TRUE.
+             rotgeo = outgeo
+             rotgeo%projection = - rotgeo%projection
+
+             ALLOCATE(ugeo(outgeo%nlon,outgeo%nlat), &
+                      vgeo(outgeo%nlon,outgeo%nlat))
+  
+             CALL rotate_winds(outgeo,rotgeo,        &
+                allfld(:,:,u_ind),allfld(:,:,v_ind), &
+                ugeo,vgeo)
+
+             CALL clear_rotation
+             allfld(:,:,j) = ATAN2(ugeo,vgeo)/radi + 180._jprb
+
+             DEALLOCATE(ugeo,vgeo)
            ELSE
-              allfld(:,:,j) = SQRT(allfld(:,:,u_ind)**2 + allfld(:,:,v_ind)**2)
+             allfld(:,:,j) = SQRT(allfld(:,:,u_ind)**2 + allfld(:,:,v_ind)**2)
            END IF
         ELSE
            allfld(:,:,j) = rmisval
