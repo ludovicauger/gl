@@ -72,7 +72,7 @@ for SYNC_DIR in $HM_LIB/rep_src $HM_LIB ; do
   if [[ -s $SYNC_DIR/src ]] ; then
    for PROJ in $( ls $SYNC_DIR/src ) ; do
        if [ ! $PROJ == "aeolus" ] ; then
-          rsync -au $RSYNC_EXCLUDE $SYNC_DIR/src/$PROJ/ $PROJ || exit
+          ${RSYNC-rsync} -au $RSYNC_EXCLUDE $SYNC_DIR/src/$PROJ/ $PROJ || exit
        fi
    done
   fi

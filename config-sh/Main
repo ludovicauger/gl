@@ -154,11 +154,11 @@ export HM_REV
   if [ ! -s $HM_WD/experiment_is_locked ] ; then
   # HM_REV
   $MKDIR scr
-  rsync -au $RSYNC_EXCLUDE $HM_REV/scr/ scr || exit 1
+  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/scr/ scr || exit 1
   $MKDIR sms
-  rsync -au $RSYNC_EXCLUDE $HM_REV/sms/ sms || exit 1
+  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/sms/ sms || exit 1
   $MKDIR msms
-  rsync -au $RSYNC_EXCLUDE $HM_REV/msms/ msms || exit 1
+  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/msms/ msms || exit 1
 
   fi
 
@@ -172,33 +172,34 @@ export HM_REV
     exit 1
   fi
   # HM_CMODS
-  chmod u+w scr/*
+##slow  chmod u+w scr/*
+  find scr -type f ! -perm -u+w -exec chmod u+w {} \;
   if [ -d "$hm_CMODS/scr" ]; then
-     rsync -au $RSYNC_EXCLUDE $hm_CMODS/scr/ scr || exit 1
+     ${RSYNC-rsync} -au $RSYNC_EXCLUDE $hm_CMODS/scr/ scr || exit 1
   fi
   if [ -d "$hm_CMODS/config-sh" ]; then
-     rsync -au $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh || exit 1
+     ${RSYNC-rsync} -au $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh || exit 1
   fi
   if [ -d "$hm_CMODS/sms" ]; then
-     rsync -a $RSYNC_EXCLUDE $hm_CMODS/sms/ sms || exit
+     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/sms/ sms || exit
   fi
   if [ -d "$hm_CMODS/msms" ]; then
-     rsync -a $RSYNC_EXCLUDE $hm_CMODS/msms/ msms || exit
+     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/msms/ msms || exit
   fi
 
 
   # HM_WD
   if [ -d "$HM_WD/scr" ]; then
-     rsync -a $RSYNC_EXCLUDE $HM_WD/scr/ scr || exit
+     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/scr/ scr || exit
   fi
   if [ -d "$HM_WD/sms" ]; then
-     rsync -a $RSYNC_EXCLUDE $HM_WD/sms/ sms || exit
+     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/sms/ sms || exit
   fi
   if [ -d "$HM_WD/msms" ]; then
-     rsync -a $RSYNC_EXCLUDE $HM_WD/msms/ msms || exit
+     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/msms/ msms || exit
   fi
-  rsync -a $RSYNC_EXCLUDE $HM_WD/config-sh/ config-sh || exit
-  rsync -a                $HM_WD/Env_submit Env_submit || exit
+  ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/config-sh/ config-sh || exit
+  ${RSYNC-rsync} -a                $HM_WD/Env_submit Env_submit || exit
 
 ) || { timestamp failed; exit 1; }
 export HM_CLA

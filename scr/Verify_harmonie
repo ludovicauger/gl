@@ -18,7 +18,7 @@ DATADIR=$EXTRARCH
 
 if [ $COMPCENTRE = ECMWF ] ; then
    # Copy data from $PERM to to HOST0
-   rsync -vaux /hpc/$PERM/HARMONIE/archive/$EXP/archive/extract $HM_DATA/archive
+   ${RSYNC-rsync} -vaux /hpc/$PERM/HARMONIE/archive/$EXP/archive/extract $HM_DATA/archive
 else
   # Copy data from EXTRARCH to WRK area
   for F in $( ls -1 $EXTRARCH/*.tar.gz ) ; do

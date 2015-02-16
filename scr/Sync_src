@@ -32,7 +32,7 @@ cd $TARGET || exit
 for PROJ in $( ls -1 . | grep -v aeolus ) ; do
   for FILE in $( find $PROJ -type f | grep -v svn | grep -v "\.o" | grep -v "\.mod" | grep -v "\.intfb" | grep -v "\.lst" ) ; do
     if [ -s $HM_LIB/src/$FILE ] ; then
-       rsync -auv $HM_LIB/src/$FILE $TARGET/$FILE || exit 
+       ${RSYNC-rsync} -auv $HM_LIB/src/$FILE $TARGET/$FILE || exit 
     else
        F=`perl -e '$_ ="'"$FILE"'"; @_=split(/\./); pop(@_) ; $_=join(".",@_);print "$_";'`
        rm -f $TARGET/${F}.*
@@ -65,7 +65,7 @@ if [ -s $HM_LIB/src ] ; then
        fi
    
        if [ $DO_SYNC -eq 1 ] ; then
-          rsync -auvR $FILE $TARGET/ || exit 
+          ${RSYNC-rsync} -auvR $FILE $TARGET/ || exit 
        fi
    
      done
