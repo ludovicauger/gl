@@ -37,7 +37,7 @@ REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('FCQODB_SOLVERIF',0,ZHOOK_HANDLE)
 
-ipass    = 6
+ipass    = 7
 cdata(1) = 'SOLVERIF            ' ; ictyp(1) = 11
 cdata(2) = 'SOLVERIF            ' ; ictyp(2) = 14
 cdata(3) = 'SOLVERIF            ' ; ictyp(3) = 15
@@ -139,13 +139,13 @@ boucle_data : do jdata=1,6
       if (ivnm == 1 .and. SiteDep == 0) Press = NINT(ROBODY(jw,MDBPPP))
 
 ! varno=88 - ip=11   ip /= 20  -> ilela(12) ==0 dans tous les cas
-      if ((ivnm == NVNUMB(34)).and.(ilela(12) == 0)) then  ! if (ivnm == NVNUMB(34)) 
-        icq(11)   = nint(ROBODY(jw,MDBPRL)) / 3600
-        ilela(11) = 0
+      if ((ivnm == NVNUMB(34)).and.(ilela(14) == 0)) then  ! if (ivnm == NVNUMB(34)) 
+        icq(13)   = nint(ROBODY(jw,MDBPRL)) / 3600
+        ilela(13) = 0
 ! duree de pluie supéreure à 24 rejetee
-        if (icq(11) > 99) then
-          icq(11)   = 99
-          ilela(11) =-1
+        if (icq(13) > 99) then
+          icq(13)   = 99
+          ilela(13) =-1
         endif
       endif
     enddo boucle_wagon
@@ -160,13 +160,12 @@ boucle_data : do jdata=1,6
       icq(1:4)   = 99
       ilela(1:4) = -1
     endif
-  
     write(CL_CENTETE,301) zlat, zlon, idatobs, iheurobs, clindic, ictyp(jdata), Alti, Press
     301 format(2(f11.5,1x),1x,'''',i8.8,i6.6,''' ''',a8,'  '' ',I3.3,1x,f7.1,1x,I6.6,1x)
     write (NULCQ,FMT='(a74)',ADVANCE='NO') CL_CENTETE
         DO i=1,ipass
           SELECT CASE (i)
-          CASE (6)
+          CASE (7)
             WRITE(NULCQ,FMT='(1x,i3,1x,ES17.10,2(1x,i2))',ADVANCE='NO') i_varno(i*2), r_obsvalue(i*2), icq(i*2-1:i*2)
           CASE DEFAULT
             WRITE(NULCQ,FMT='(1x,i3,1x,ES17.10,2(1x,i2))',ADVANCE='NO') i_varno((i-1)*2+1), r_obsvalue((i-1)*2+1), icq((i-1)*2+1:(i-1)*2+2)

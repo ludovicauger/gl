@@ -70,6 +70,7 @@ LBiasCorr   = .TRUE.     ! avec correction de biais si = .TRUE.
   call suvnmb(NULOUT)
 
   IF (LHOOK) CALL DR_HOOK('FCQODB_INIT_0',1,ZHOOK_HANDLE)
+
 END SUBROUTINE fcqodb_init_0
 
 !#####################################################################
@@ -92,10 +93,11 @@ IF (LHOOK) CALL DR_HOOK('FCQODB_INIT_1',0,ZHOOK_HANDLE)
 IPOS(:,:) = 20
 
 IF (LSolVerif) THEN
+  IPOS(1, 1) =  11 
   IPOS(1,39) =  5 
   IPOS(1,41:42) = (/ 1, 3/) 
   IPOS(1,58) =  7 
-  IPOS(1,80) = 12 
+  IPOS(1,80) = 14
   IPOS(1,91) = 9 
 ELSE
   IPOS(1, 1: 4) = (/ 9, 5, 1, 3/) 
