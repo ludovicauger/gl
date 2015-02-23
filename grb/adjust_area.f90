@@ -131,7 +131,15 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
 
     CASE(0)
 
-    ! No check performed for regulat lat lon projection
+      ! Adjust lower left corner
+      IF ( istart > 1 .OR. jstart > 1 ) THEN
+          newgeo%west  = newgeo%west  + newgeo%dlon * (istart - 1)
+          newgeo%south = newgeo%south + newgeo%dlat * (jstart - 1)
+       ENDIF
+
+       ! Adjust upper right corner
+       newgeo%east  = newgeo%west  + newgeo%dlon * (newgeo%nlon - 1)
+       newgeo%north = newgeo%south + newgeo%dlat * (newgeo%nlat - 1)
 
     CASE(3)
 
