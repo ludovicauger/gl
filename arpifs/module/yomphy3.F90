@@ -115,9 +115,12 @@ TYPE TPHY3
 !   FCM_N_L           : Scaling exponent for lwc.
 
 ! exclusively ACRANEB2 (NRAY=2):
-!   FCM_A             : Tuning parameter for gas-cloud spectral overlap.
-!   FCM_BI            : Tuning parameter for saturation of ice clouds.
-!   FCM_BL            : Tuning parameter for saturation of liquid clouds.
+!   FCM_AI            : Tuning parameter for gas-ice cloud spectral overlap.
+!   FCM_AL            : Tuning parameter for gas-liquid cloud spectral overlap.
+!   FCM_B_AI          : Tuning parameter for saturation of ice clouds.
+!   FCM_B_AL          : Tuning parameter for saturation of liquid clouds.
+!   FCM_B_BI          : Tuning parameter for saturation of ice clouds.
+!   FCM_B_BL          : Tuning parameter for saturation of liquid clouds.
 !   FCM_DEL_AI        : Critical value of delta0 for computation of c_abs_i.
 !   FCM_DEL_AL        : Critical value of delta0 for computation of c_abs_l.
 !   FCM_DEL_DI        : Critical value of delta0 for computation of c_scat_i.
@@ -247,7 +250,8 @@ REAL(KIND=JPRB) :: FCM_MU_A(N_SPBANDL)
 REAL(KIND=JPRB) :: FCM_MU_D(N_SPBANDL)
 REAL(KIND=JPRB) :: FCM_N_I
 REAL(KIND=JPRB) :: FCM_N_L
-REAL(KIND=JPRB) :: FCM_A
+REAL(KIND=JPRB) :: FCM_AI
+REAL(KIND=JPRB) :: FCM_AL
 REAL(KIND=JPRB) :: FCM_B_AI
 REAL(KIND=JPRB) :: FCM_B_AL
 REAL(KIND=JPRB) :: FCM_B_BI
