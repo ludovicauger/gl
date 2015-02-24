@@ -107,6 +107,7 @@ CALL SITNU(ILEV,ILON,PDH,PRNH,PSP,INLON)
 !              -------------------------------
 
 DO JLEV = 1, NFLEVG
+!DEC$ IVDEP
   DO JAD=1+(JLEV-1)*ILEV,1+(JLEV-1)*ILEV+(INLON-1)*ILON,ILON
     Z3DIVC = (PDH(JAD) + PDV(JAD))/RCVD
     PT(JAD) = RD*SITR*Z3DIVC
