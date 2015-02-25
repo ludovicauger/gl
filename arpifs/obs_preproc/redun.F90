@@ -156,6 +156,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "redrp_no_sq.intfb.h"
 #include "redsm.intfb.h"
 #include "redsm_no_sq.intfb.h"
+#include "redtp.intfb.h"
 #include "redgps.intfb.h"
 #include "openmp_obs.h"
 
@@ -303,6 +304,7 @@ IF(IRET /= 0) THEN
   ELSE
     CALL REDML      (ILEN)
   ENDIF
+  IF (.NOT.LECMWF) CALL REDTP(ILEN)
 !$ CALL OML_UNSET_LOCK()
 
   CALL PUTDB('REDUN',6,IRET,INFO,0,ZINFO,0)

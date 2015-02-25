@@ -113,6 +113,7 @@ USE YOMOBS   , ONLY : NOBSHOR  ,LCAPACH  ,LCACHMT ,LMFSCRE  ,LSLREJ   ,&
  & LRSTBIAS_ODB,L_OBS_ERR_INCREASE_HRETR,LMKCMARPL_OPENMP,LAMSUB_FULL,LSOE, &
  & LMFSCREEN, LVDFTRAJ, LVDFMIN, LZ0FC, LRLOI, LGPSRO_NEW_THIN, L_AOD_DUALCV_OP, LCORGRADT, &
  & LAIREP_DpDt, L_SMOOTH_DpDt, No_Passes, Land_Take_off_time_limit, LSAATOPZTD, &
+ & LBUFRTPHR, LBUFRTPLR, &
  & Cruse1_level_code, Cruse2_level_code, Ascending_code, Descending_code
 USE YOMCOSJO , ONLY : NOTVAR, NITERQC, NGCVVAR, RBGQC_RAD1C, RAQC_RAD1C, RLQC_RAD1C, &
  & ROERR_RAD1C, ROERR_QSCAT, ROERR_OSCAT, RAQC, RLQC, &
@@ -2258,6 +2259,11 @@ ENDIF
 !*          1.17   RS T BIAS CORRECTION USING ODB
 
 LRSTBIAS_ODB = .TRUE.
+
+!*          1.18  Define the use of the BUFR TEMP
+
+LBUFRTPHR = .TRUE.
+LBUFRTPLR = .TRUE.
 
 !     ------------------------------------------------------------------
 !*       2.       OVERRIDE DEFAULT VALUES
