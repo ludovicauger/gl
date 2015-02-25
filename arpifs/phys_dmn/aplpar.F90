@@ -3687,11 +3687,9 @@ IF(LMPHYS) THEN
           PGPAR(JLON,MVQS)   = PQS  (JLON)
         ENDDO
 
-        DO JLON=KIDIA,KFDIA
-          DO JSG=1,NSW
-            PGPAR(JLON,MALBSCA-1+JSG) = ZALBD(JLON,JSG)
-            PGPAR(JLON,MALBDIR-1+JSG) = ZALBP(JLON,JSG)
-          ENDDO
+        DO JSG=1,NSW
+          PGPAR(:,MALBSCA-1+JSG) = ZALBD(:,JSG)
+          PGPAR(:,MALBDIR-1+JSG) = ZALBP(:,JSG)
         ENDDO
 
         DO JSG  = 1, KSGST+1

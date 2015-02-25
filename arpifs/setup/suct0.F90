@@ -260,6 +260,8 @@ LOPDIS=.TRUE.
 NTASKS = 1
 #ifdef __INTEL_COMPILER
 NOPT_MEMORY=1
+#elif defined(__GFORTRAN__)
+NOPT_MEMORY=1
 #else
 NOPT_MEMORY=0
 #endif
