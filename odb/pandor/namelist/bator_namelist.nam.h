@@ -29,6 +29,7 @@
 !   03/04/2014 : F. GUILLAUME : adding PaobProdList & PaobDomain
 !   15/08/2014 : F. Guillaume : adding TempSondSplit
 !   16/10/2014 : P. MOLL      : adding NFREQVERT_TPHR
+!   15/01/2015 : F. Guillaume : adding NbMinLevelHr
 !-------------------------------------------------------------------
 
    NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, NFREQVERT_TPHR,&
@@ -41,5 +42,5 @@
                      & ECTERR_ASCAT25_UVBYCELL, ECTERR_OSCAT50_UVBYCELL, &
                      & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
                      & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj, TempSondSplit,&
-                     & LPERTOBS, NMEMBER, PaobProdList, PaobDomain
+                     & LPERTOBS, NMEMBER, PaobProdList, PaobDomain, NbMinLevelHr
 

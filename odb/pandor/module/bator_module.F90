@@ -29,6 +29,8 @@ MODULE BATOR_MODULE
 !          04/09/2013 Meunier LF.  : add threshold for satellite altitude SATMINALTI
 !          03/04/2014 Guillaume F. : adding PaobProdList & PaobDomain declaration
 !          16/10/2014 Moll P.      : adding NFREQVERT_TPHR
+!          18/12/2014 Guillaume F. : adding ifmt_mes in TAB_LN type
+!          15/01/2015 Guillaume F. : adding NbMinLevelHr
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -47,6 +49,7 @@ TYPE TAB_LN
   INTEGER(KIND=JPIM)            :: iprod
   INTEGER(KIND=JPIM)            :: iprod_sec
   INTEGER(KIND=JPIM)            :: ivarno
+  INTEGER(KIND=JPIM)            :: ifmt_mes
   CHARACTER(LEN=8)              :: cident
   CHARACTER(LEN=4)              :: code
   REAL(KIND=JPRB),DIMENSION(20) :: vref
@@ -98,7 +101,7 @@ REAL(KIND=JPRB)                 :: RABSI, RABSO
 ! namelist
 LOGICAL                                              :: LLPRINT
 INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NFREQVERT_TPHR, NBSAUT
-INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
+INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB, NbMinLevelHr
 
 ! zsampl_radar : First arbitrary sampling of radar data (in m)
 REAL(KIND=JPRB)    :: zsampl_radar

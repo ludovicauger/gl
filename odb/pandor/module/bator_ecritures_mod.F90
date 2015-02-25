@@ -703,6 +703,8 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 !    kw0 = numero du 1er wagon correspondant au pool
 !  F. Guillaume 06/12/2010 : appel de bator_saisielnloc avec
 !                            sous-centre producteur
+!  F. Guillaume 18/12/2014 : appel de bator_saisielndiap avec
+!                            format du message
 !-------------------------------------------------------------
 
 #include "bator_fonction.func.h"
@@ -711,7 +713,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
   INTEGER(KIND=JPIM), intent(INOUT)      :: kw0
   INTEGER(KIND=JPIM)                     :: jobs, iwagon, jw, iw0, iobs0, icodmes, irdfl, ivcv, ivpa, ivref
   INTEGER(KIND=JPIM)                     :: ibnsv, ibnst, ibnvx, ibtro, ibsur, ibpar, iidnv
-  INTEGER(KIND=JPIM)                     :: idsta, iotp, iprod, iprodsec, inlv, iflgz, iflg
+  INTEGER(KIND=JPIM)                     :: idsta, iotp, iprod, iprodsec, inlv, iflgz, iflg, iformat
   INTEGER(KIND=JPIM)                     :: iflgp, iniv, iovnm, j, jj, jw0
   INTEGER(KIND=JPIM)                     :: iovnm2,iwagon2,jw2, iw00 !*DP*
   INTEGER(KIND=JPIM),DIMENSION(JPMXVNM)  :: ilndiap
@@ -768,8 +770,13 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
     iprod    = INT(ZDATALOC(jobs,3))
     iprodsec = INT(ZDATALOC(jobs,9))
     inlv     = INT(ZENT(jobs,NCINLV))
+    iformat  = -1
+    IF (ZENT(jobs,NCIRLN) /= RABSO .AND. iotp == NTEMP) THEN
+      iformat = MOD(NINT(ZENT(jobs,NCIRLN)),1000)/100
+    ENDIF
 
-    CALL bator_saisielndiap(jobs,iotp,icodmes,ilndiap)
+
+    CALL bator_saisielndiap(jobs,iotp,icodmes,iformat,ilndiap)
     CALL bator_saisielnloc(0,iotp,icodmes,CLSID(jobs),iprod,iprodsec,itlnloc)
 
 !  - I.1 -  Saisie des parametres "simples" des wagons et

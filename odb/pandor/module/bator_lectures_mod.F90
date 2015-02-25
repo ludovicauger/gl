@@ -550,11 +550,12 @@ SUBROUTINE bator_leclndiap
 !   champ 1 : type d'observation                   : LN_DIAP(x)%iotp
 !   champ 2 : code message format lettre simplifie : pas lu
 !   champ 3 : code message                         : LN_DIAP(x)%icodmes
-!   champ 4 : numero de variable "NVNUMB"          : LN_DIAP(x)%ivarno
-!   champ 5 : indicatif                            : LN_DIAP(x)%cident
-!   champ 6 : date - non utilise                   : pas lu
+!   chanp 4  :format du message                    : LN_DIAP(x)%ifmt_mes
+!   champ 5 : numero de variable "NVNUMB"          : LN_DIAP(x)%ivarno
+!   champ 6 : indicatif                            : LN_DIAP(x)%cident
+!   champ 7 : date - non utilise                   : pas lu
 ! facultatif
-!   champ 7 : code indicatif de ce qui suit
+!   champ 8 : code indicatif de ce qui suit
 !     PROF2 definition de 3 couches avec 2 niveaux de pression
 !   suite des infos
 !     PROF2 -> xxxx xxxx x x x xxxx=pression x=1 (action) Hxx
@@ -563,55 +564,78 @@ SUBROUTINE bator_leclndiap
 ! Modifications 
 !    09/02/2000 : D. Puech : changement liste noire 
 !        ajout de la valeur du code message dans LISTE_NOIRE_DIAP
+!    18/12/2014 : F. Guillaume : ajout du format de message
+!        dans LISTE_NOIRE_DIAP
 !-------------------------------------------------------------
 
-  INTEGER(KIND=JPIM) :: ivg, j, il
+  INTEGER(KIND=JPIM) :: ivg, j, il, iversion
   CHARACTER(LEN=180) :: chaine
+  CHARACTER(LEN=250) :: chain0
   REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECLNDIAP',0,ZHOOK_HANDLE)
   NBLNDIAP(:)        = 0
-  LN_DIAP(:)%iaction = 0 ! blacklistage
+  LN_DIAP(:)%iaction  = 0 ! blacklistage
+  LN_DIAP(:)%ifmt_mes = -1
   LN_DIAP(:)%code    = ''
   LN_DIAP(:)%cident  = ''
   DO j=1,20
     LN_DIAP(:)%vref(j) = -1
   ENDDO
   il = 0
+  iversion = 0
 
 ! - 1 - ouverture/lecture du fichier LISTE_NOIRE_DIAP
 !-------------------------------------------------------------
   OPEN (NULFLN,FILE='LISTE_NOIRE_DIAP',FORM='FORMATTED',STATUS='OLD',IOSTAT=ivg)
  
   IF (ivg /= 0) THEN
-    WRITE (BATOUT,801) ivg
+    WRITE (BATOUT,*) ' Warning : Ouverture LISTE_NOIRE_DIAP impossible.'
   ELSE
-    DO
+!FGFG
+    DO WHILE (ivg == 0) ! lecture du fichier
+      READ (NULFLN,'(250a)',IOSTAT=ivg) chain0
+      IF ( ivg /= 0 ) CYCLE
+      IF (il == 0 .AND. iversion == 0) THEN
+        IF (chain0(1:8) == 'LNDIAP V') THEN
+          WRITE(BATOUT,*) 'Lecture LISTE_NOIRE_DIAP version >40_op2.'
+          READ(chain0(9:11),'(I3)') iversion
+          CYCLE
+        ELSE
+          REWIND(NULFLN)
+        ENDIF
+      ENDIF
       il=il+1
-    2     continue
-      READ (NULFLN,FMT=100,ERR=2,END=1)    &
-          & LN_DIAP(il)%iotp,                 &! type d'observation (NCMOTP)
-          & LN_DIAP(il)%icodmes,              &! code message (NCMOCH)
-          & LN_DIAP(il)%ivarno,               &! numero de variable (NCMVNM)
-          & LN_DIAP(il)%cident,               &! indicatif 
-          & chaine  
+      SELECT CASE (iversion)
+      CASE (0)  ! ancienne version
+        READ (chain0,'(i2,1x,10x,1x,i3,1x,i3,1x,a8,1x,8x,1x,180a)',IOSTAT=ivg) &
+            & LN_DIAP(il)%iotp,                 &! type d'observation (NCMOTP)
+            & LN_DIAP(il)%icodmes,              &! code message (NCMOCH)
+            & LN_DIAP(il)%ivarno,               &! numero de variable (NCMVNM)
+            & LN_DIAP(il)%cident,               &! indicatif 
+            & chaine  
+      CASE(1)   ! nouvelle version (40_op2)
+        READ (chain0,'(i2,1x,10x,1x,i3,1x,i2,1x,i3,1x,a8,1x,8x,1x,180a)',IOSTAT=ivg) &
+            & LN_DIAP(il)%iotp,                 &! type d'observation (NCMOTP)
+            & LN_DIAP(il)%icodmes,              &! code message (NCMOCH)
+            & LN_DIAP(il)%ifmt_mes,             &! format de message
+            & LN_DIAP(il)%ivarno,               &! numero de variable (NCMVNM)
+            & LN_DIAP(il)%cident,               &! indicatif 
+            & chaine
+      CASE DEFAULT
+        CALL Abor1(' ERR : Unknown version for LISTE_NOIRE_DIAP.')
+      END SELECT
+      IF (ivg /= 0) CYCLE
       NBLNDIAP(LN_DIAP(il)%iotp) = NBLNDIAP(LN_DIAP(il)%iotp) + 1
-      IF ((chaine(1:1) /= '').AND.(chaine(1:1) /= '!')) &
-         & CALL bator_leclnchaine(chaine,il,0)  
+      IF ((chaine(1:1) /= '').AND.(chaine(1:1) /= '!')) CALL bator_leclnchaine(chaine,il,0)  
     ENDDO
+    IF ( ivg > 0 ) CALL Abor1(' ERR : pb de format sur LISTE_NOIRE_DIAP.')
   ENDIF
-1 continue
   CLOSE (NULFLN)
+!FGFG
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECLNDIAP',1,ZHOOK_HANDLE)
   RETURN
-
-!---------- Formats -------------------------------------------
-100 format(i2,1x,10x,1x,i3,1x,i3,1x,a8,1x,8x,1x,180a)
-801 format(/,' Warning : Ouverture LISTE_NOIRE_DIAP impossible :  ' &
- & 'Code : ',I13,/)  
-
-!---------- Gestion des erreurs -------------------------------
 
 END SUBROUTINE bator_leclndiap
 

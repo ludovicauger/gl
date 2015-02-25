@@ -332,7 +332,7 @@ END SUBROUTINE bator_saisieddr
 
 !=============================================================
 
-SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
+SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,kformat,klndiap)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
@@ -343,9 +343,10 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
 !
 !   30/03/2010 F. GUILLAUME : rajout de la variable obs_ident
 !                             pour optimisation.
+!   18/12/2014 F. GUILLAUME : rajout de l'argument kformat
 !-------------------------------------------------------------
 
-  INTEGER(KIND=JPIM), INTENT(IN)                     :: kobs, kotp, kcodmes
+  INTEGER(KIND=JPIM), INTENT(IN)                     :: kobs, kotp, kcodmes, kformat
   INTEGER(KIND=JPIM),DIMENSION(JPMXVNM), INTENT(OUT) :: klndiap
   INTEGER(KIND=JPIM)                                 :: icmd, jst, ival
   CHARACTER(LEN=8)                                   :: obs_ident
@@ -380,6 +381,7 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
       ival = -1
       IF (LN_DIAP(jst)%code == 'PROF') ival = jst
       IF ((obs_ident == LN_DIAP(jst)%cident).AND. &
+        & (kformat == LN_DIAP(jst)%ifmt_mes).AND.&
         & ((kcodmes == LN_DIAP(jst)%icodmes).OR.(icmd == LN_DIAP(jst)%icodmes))) THEN  
         klndiap( LN_DIAP(jst)%ivarno ) = ival
         IF (kotp == NSYNOP) THEN     !------- SYNOP -------------

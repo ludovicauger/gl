@@ -96,7 +96,7 @@ USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssm
                          & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, &
                          & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
                          & NbTempMaxLevels, TempSondOrTraj, TempSondSplit, PaobProdList, PaobDomain, &
-                         & SATMINALTI,NFREQVERT_TPHR
+                         & SATMINALTI,NFREQVERT_TPHR, NbMinLevelHr
 
 USE BATOR_UTIL_MOD, ONLY : BATOR_FILTER_RADAR, BATOR_RADAR_WIND_CLEANER, &
                          & VerifDate, UVCOM, bator_formdate
@@ -131,6 +131,7 @@ TYPE Header
   REAL(KIND=jprb)    :: latitude
   REAL(KIND=jprb)    :: longitude
   REAL(KIND=jprb)    :: Tmer
+  INTEGER(KIND=jpim) :: FcqInfo    ! pour fcqodb
 END TYPE Header
 
 TYPE Body
@@ -8294,7 +8295,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                               :: iobs0,j,i,iretalloc,i1,i2
   INTEGER(KIND=jpib)                               :: iw0
-  INTEGER(KIND=jpim)                               :: inddate, iflag_omm, iflag_odb, NbValidLevel
+  INTEGER(KIND=jpim)                               :: inddate, iflag_omm, iflag_odb, NbValidLevel,FcqInfo
   REAL(KIND=jprb),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: Pos_null
   REAL(KIND=jprb)                                  :: zhook_handle,zlnp1,zlnp2,zdeltalogp1,zdeltalogp2
@@ -8393,6 +8394,21 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
         print *, "*** force au sous-type :",SousTypeMessage(1)
       END SELECT
     ENDIF
+
+! --- informations necessaires pour fcqodb.F90
+    FcqInfo = Message%Head%TypeMessage * 100000 + &
+            & Message%Head%STypeMessage * 100 + &
+            & Vertical_Unit_Flag
+    SELECT CASE (FcqInfo)                        ! on ne doit pas rencontrer d'autres cas
+    CASE (503511,503611,503711)
+      Message%Head%FcqInfo = 52
+    CASE (513511)
+      Message%Head%FcqInfo = 53
+    CASE (603211,603311,613211)
+      Message%Head%FcqInfo = 50
+    CASE (603212,603312,613212)
+      Message%Head%FcqInfo = 51
+    END SELECT
 
 ! --- recuperation WMO number ou de l'identifiant
     Message%Head%identifiant = ""
@@ -8520,10 +8536,21 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
       ENDIF
     ENDDO
     Message%Head%NbLevels = NbValidLevel
+!FGFG type de temp 0=TAC, 1=std, 2=HR
+    IF (Message%Head%ammendement < 50 .AND. Message%Head%NbLevels > 200) Message%Head%FcqInfo  = Message%Head%FcqInfo + 200
+    IF (Message%Head%ammendement < 50 .AND. Message%Head%NbLevels <= 200) Message%Head%FcqInfo = Message%Head%FcqInfo + 100
+!FGFG on supprime tout ce qui n'est pas avec delta lat/lon/time
+    IF (force_profil == 0) THEN
+      DEALLOCATE(Message%Bodies,STAT=iretalloc)
+      IF (iretalloc /=0) CALL Abor1("** ERROR : Temp() cannot deallocate Message%Bodies(:)")
+      CYCLE
+    ENDIF
+
+!FGFG
 
     select case (Message%Head%TypeMessage)
     case (5)
-    if (NbValidLevel > 200) then
+    if (NbValidLevel > NbMinLevelHr) then
       allocate(ielimine(Message%Head%NbLevels),stat=iretalloc)
       ielimine(:)=0
       zdeltalogp2=log(100._jprb)/real(NFREQVERT_TPHR)
@@ -8645,7 +8672,7 @@ SUBROUTINE Post_Radiosondage1(kobs,kw,Message,t_date,iterr)
     zent(kobs,NCILAT) = Message%Head%latitude
     zent(kobs,NCILON) = Message%Head%longitude
     zent(kobs,NCIALT) = Message%Head%altitude
-    zent(kobs,NCIRLN) = 5
+    zent(kobs,NCIRLN) = Message%Head%FcqInfo
     zent(kobs,NCISTD) = Message%Head%ammendement
     clsid(kobs)       = Message%Head%identifiant
 
@@ -8813,10 +8840,10 @@ SUBROUTINE Post_Radiosondage2(kobs,kw,Message,t_date,iterr)
       zent(kobs,NCIOCH) = 1000 * Message%Head%Radiosonde + Message%Head%STypemessage
       zent(kobs,NCIDAT) = CenterSlots(i_slot + 1,1)
       zent(kobs,NCIETM) = CenterSlots(i_slot + 1,2)
-      zent(kobs,NCILAT) = Message%Head%latitude
-      zent(kobs,NCILON) = Message%Head%longitude
+      zent(kobs,NCILAT) = Message%Head%latitude  + Message%Bodies(PreviousLevel)%DeltaLat
+      zent(kobs,NCILON) = Message%Head%longitude + Message%Bodies(PreviousLevel)%DeltaLon
       zent(kobs,NCIALT) = Message%Head%altitude
-      zent(kobs,NCIRLN) = SIGN(6,Timeoffset)  + TimeOffset * 100
+      zent(kobs,NCIRLN) = SIGN(Message%Head%FcqInfo,Timeoffset)  + TimeOffset * 1000
       zent(kobs,NCISTD) = Message%Head%ammendement       
       clsid(kobs)       = Message%Head%identifiant
 

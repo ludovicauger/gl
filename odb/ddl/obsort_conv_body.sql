@@ -16,6 +16,6 @@ CREATE VIEW obsort_conv_body AS
      AND conv_body.len == body.len
      AND (   ($all = 1)
 	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1) )
-     AND ( groupid = 17 OR obstype IN ($synop,$airep,$dribu,$temp,$pilot) ) //IFS OR AAA-H
+     AND ( groupid = 17 OR obstype IN ($synop,$airep,$dribu,$temp,$pilot,$paob) ) //IFS OR AAA-H
      AND  paral($pe, target)
 ;
