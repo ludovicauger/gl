@@ -114,11 +114,14 @@ LOGICAL,PARAMETER                               :: LSPEC=.TRUE. ! TRUE, spectral
 LOGICAL,PARAMETER                               :: LFATAL=.TRUE. ! TRUE any error aborts the programme (FAITOU)
 LOGICAL,PARAMETER                               :: LDNOMM=.TRUE. !TRUE, association des unite logiques a des noms de fichier(FAITOU)
 LOGICAL                                         :: LDIMST=.FALSE. ! TRUE, impression de Statistiques de fichiers
+LOGICAL                                         :: LINFLTOT=.FALSE.
+LOGICAL			                              	    :: LMIRROR=.TRUE. ! false: simplex perturbations
 INTEGER(KIND=JPIM)                              :: NBLEV(NBVAR)    ! Array containing (for each param) the bottom level
 INTEGER(KIND=JPIM)                              :: NBLEVL(NBVAR)   ! Array containing (for each param) the bottom level - not used
 INTEGER(KIND=JPIM)                              :: NLEVMAX(NBVAR)  ! Array containing (for each param) the top level 
 !INTEGER(KIND=JPIM)                              :: NVARU ! number of variables without surfpressure
-INTEGER(KIND=JPIM)                              :: NVAR,NBVECT,NBPERT,NECH,NBZONE ! from namelists
+INTEGER(KIND=JPIM),PARAMETER                    :: NVAR=5_JPIM ! number of variables
+INTEGER(KIND=JPIM)                              :: NBVECT,NBPERT,NECH,NBZONE ! from namelists
 INTEGER(KIND=JPIM)                              :: IDATEF(11_JPIM) ! date of files
 INTEGER(KIND=JPIM)                              :: JPER,JLEV,JVAR,JVEC,JZON ! loops
 INTEGER(KIND=JPIM)                              :: IREP ! Return code for LFI routines
@@ -131,7 +134,7 @@ INTEGER(KIND=JPIM)                              :: ISEFRE ! number of spectral c
 INTEGER(KIND=JPIM)                              :: GRAINE ! gaussian sampling
 INTEGER(KIND=JPIM)                              :: NVSZONE(JPNZON),KZONSTART(JPNZON),KZONEND(JPNZON) ! zones
 INTEGER(KIND=JPIM)                              :: NULNAM,NULBAS,NUMFIC ! file numbers
-INTEGER(KIND=JPIM)                              :: NSIZEPACK=1_JPIM ! number of level packets and size of one for OpenMP
+INTEGER(KIND=JPIM)                              :: NSIZEPACK ! number of level packets and size of one for OpenMP
 ! ----------------------------
 REAL(KIND=JPRB)                                 :: RCOEFVS,RCOEFTMP
 REAL(KIND=JPRB)                                 :: RMULF(JPVECT,JPPERT)
@@ -139,6 +142,7 @@ REAL(KIND=JPRB)                                 :: RC(JPNZON),RL(JPNZON)
 REAL(KIND=JPRB),ALLOCATABLE                     :: ZMUL(:,:),RCO(:),RMULT(:),HAZ(:),ZOUT(:,:,:,:),POUT(:,:)
 REAL(KIND=JPRB),ALLOCATABLE                     :: ZPER(:,:,:,:),PPER(:,:)
 REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE ! doctor Hook
+REAL(KIND=JPRB)                                 :: RGRADINFL=0._JPRB
 ! ----------------------------
 CHARACTER (LEN=12_JPIM)                         :: CNOMZONE(JPNZON)
 CHARACTER (LEN=*),DIMENSION(NBVAR),PARAMETER    :: CVAR=(/'PRESSION    '&
@@ -168,7 +172,7 @@ LOGICAL                                         :: LLLGARD,LDFICP
 #include "setran.intfb.h"
 ! ----------------------------
 NAMELIST/NAMDIM/KSMAX,LSETDIM
-NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NVAR,NLEVMAX,NBVECT,LVERB,NSIZEPACK
+NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NLEVMAX,NBVECT,LVERB,NSIZEPACK,LMIRROR,RGRADINFL,LINFLTOT
 NAMELIST/NAMOPTI/NECH,NBZONE,CNOMZONE,NVSZONE,RC,RL,LGSPERT,RMULF
 NAMELIST/NAMCOEFVS/RCOEFVS
 !
@@ -182,7 +186,6 @@ NVSZONE(:)=0_JPIM
 NULBAS = 11_JPIM
 NULNAM = 4_JPIM
 LGSPERT = .TRUE.
-NVAR = 5_JPIM
 !
 ! ---------------------------- Read namelists (depending on the conf number)
 WRITE(NULOUT,'('' [COMBI_OPTI] NCOF  = '',I3)') NCOF
