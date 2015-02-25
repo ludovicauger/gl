@@ -467,7 +467,7 @@ ENDIF
     !
     CALL MOD1D_n(HPROGRAM,PTIME,ZEMIS(:),ZDIR_ALB(:,1:KSW),ZSCA_ALB(:,1:KSW),&
                  PLW(:),PSCA_SW(:,1:KSW),PDIR_SW(:,1:KSW),PSFTH(:),          &
-                 PSFTQ(:),PSFU(:),PSFV(:),PRAIN(:),XSST(:))
+                 PSFTQ(:),-1*PSFU(:),-1*PSFV(:),PRAIN(:),XSST(:))
    
   ENDIF
 !
