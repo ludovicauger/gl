@@ -14,6 +14,7 @@ die "Usage: ./gen_table.pl harmonie_grib1_2_grib2 [ hirlam_grib_2_grib2 other_tr
 
 for $conf (@ARGV) {
 
+ %grib1_table = () ;
  print "$conf \n";
  eval("use $conf" );
 
@@ -162,13 +163,16 @@ sub write_table() {
 
  open FILE, ">>$file" or die "could not open $file \n";
 
+ $done_print = 0;
  for my $key ( sort { $a <=> $b } keys %grib1_table ) {
 
      if ( $grib1_table{$key}{table2Version} == 253 ) {
        $ucsn = uc $grib1_table{$key}{shortName} ;
+       print FILE "$key $grib1_table{$key}{shortName} $ucsn $grib1_table{$key}{name} $grib1_table{$key}{units}\n";
+       $done_print = 1 ;
      };
-     print FILE "$key $grib1_table{$key}{shortName} $ucsn $grib1_table{$key}{name} $grib1_table{$key}{units}\n";
  } ;
+ print FILE "255 - - Missing\n" if ( $done_print ) ;
 
  close FILE ;
 
