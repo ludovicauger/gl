@@ -210,7 +210,6 @@ SUBROUTINE APLPARSTL ( KIDIA , KFDIA , KSTGLO , KLON , KTDIA , KLEV ,&
 
 !-----------------------------------------------------------------------
 
-! -   IMPLICIT ARGUMENTS.
 !     ---------------------
 
 !-----------------------------------------------------------------------
@@ -242,11 +241,12 @@ SUBROUTINE APLPARSTL ( KIDIA , KFDIA , KSTGLO , KLON , KTDIA , KLEV ,&
 !      F. Kocaman 2011-10-04 : CY38 cleaning
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      F. Vana  28-Nov-2013 : Redesigned trajectory handling.
+!      C. Loo 25-Feb-2015 : call to rdphtrajtm_nl if LGWDSPNL to recover
+!      PTRAJGWD5 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMPHY0  , ONLY : YRPHY0
 USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RG       ,RD       ,RV
@@ -478,7 +478,7 @@ ASSOCIATE(TEQK=>YRPHY0%TEQK, &
  & LCVRASP=>YRSIMPHL%LCVRASP, LRAYSP=>YRSIMPHL%LRAYSP, &
  & LCVRASBM=>YRSIMPHL%LCVRASBM, LSTRASP=>YRSIMPHL%LSTRASP, &
  & LRRMESSP=>YRSIMPHL%LRRMESSP, LGWDSP=>YRSIMPHL%LGWDSP, &
- & LVDIFSP=>YRSIMPHL%LVDIFSP, &
+ & LGWDSPNL=>YRSIMPHL%LGWDSPNL,LVDIFSP=>YRSIMPHL%LVDIFSP, &
  & LNEIGE=>YRPHY%LNEIGE)
 !     ------------------------------------------------------------------
 
@@ -644,6 +644,24 @@ ENDIF
 !     IV - COMPUTATION OF OROGRAPHIC GRAVITY WAVE DRAG
 !     ------------------------------------------------------------------
 IF ( LGWDSP ) THEN
+
+  IF (LTRAJPST .AND. LGWDSPNL) THEN
+
+     !------------------------------------------------------
+     ! Read in coefficients PTRAJGWD5 from non linear model.
+     !------------------------------------------------------
+
+
+     IFIELDS=NG3DT95*KLEV+NG3PR95*(KLEV+1)+NG2DSF5
+     IPCT = 0_JPIM ! <== IPCT is not used in RDPHTRAJTM
+
+     CALL RDPHTRAJTM_NL (KIDIA,KFDIA,PTRAJ_PHYS,&
+            & PKTROV5,PKUROV5,&
+            & PCDROV5,PCHROV5,PTRAJGWD5,&
+            & PZQL5,PZQI5,PZQR5,PZQS5,PZLIQCVPPKF,PZNEBSCVPPKF)
+     
+  ENDIF
+
   CALL ACDRAGLTL (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
    & PAPHI5,PAPHIF5,PAPRS5,PAPRSF5,PDELP5,PRDELP5,&
    & PU5,PV5,PT5,PQ5,&
@@ -701,7 +719,6 @@ IF (LCVRASBM)  THEN
    & PDIFCQ5,PDIFCS5,PFPLCL5,PFPLCN5,PSTRCU5,PSTRCV5,&
    & PDIFCQ,PDIFCS,PFPLCL,PFPLCN,PSTRCU,PSTRCV,PTRIGCONV5)
 ENDIF
-!*
 !     ------------------------------------------------------------------
 !     VI - COMPUTATION OF WET-BULB CHARACTERISTICS AND STRATIFORM
 !          PRECIPITATION FLUXES
