@@ -16,6 +16,7 @@ CREATE VIEW redun_robhdr_6 AS
          time,                         // r/o
          obstype,                      // r/o
          codetype,                     // r/o
+         bufrtype@hdr,                 // r/o
          instrument_type,                     // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
