@@ -77,8 +77,9 @@ TYPE(FULLPOS_TYPE) :: TFP_SCONV ! Convective snow
 !----------------------
 TYPE(FULLPOS_TYPE) :: TFP_TTE   ! Total turbulent energy
 TYPE(FULLPOS_TYPE) :: TFP_MXL   ! Prognostic mixing length
-TYPE(FULLPOS_TYPE) :: TFP_SCC2  ! Deficit to saturation^2 for Tompkins scheme
-TYPE(FULLPOS_TYPE) :: TFP_GCCA  ! Skewness for Tompkins scheme
+TYPE(FULLPOS_TYPE) :: TFP_SHTUR ! Shear source term for turbulence           
+TYPE(FULLPOS_TYPE) :: TFP_FQTUR ! Flux form source term for turbulence -moisture 
+TYPE(FULLPOS_TYPE) :: TFP_FSTUR ! Flux form source term for turbulence -enthalpy 
 !----------------------
 
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields

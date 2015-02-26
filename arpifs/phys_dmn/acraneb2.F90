@@ -5,8 +5,9 @@ SUBROUTINE ACRANEB2( &
 ! - INPUT 2D
  & PAPRS,PAPRSF,PCP,PR,PDELP,PNEB,PQ,PQCO2,PQICE,PQLI,PQO3,PT, &
 ! - INPUT 1D
- & PALB,PALBDIR,PEMIS,PMU0,PMU0LU,PTS, &
+ & PALB,PALBDIR,PEMIS,PGELAM,PGEMU,PMU0,PMU0LU,PTS, &
 ! - INPUT/OUTPUT
+ & PGDEOSI,PGUEOSI,PGMU0,PGMU0_MIN,PGMU0_MAX, &
  & PGDEOTI,PGDEOTI2,PGUEOTI,PGUEOTI2,PGEOLT,PGEOXT, &
  & PGRPROX,PGMIXP,PGFLUXC,PGRSURF, &
 ! - OUTPUT 2D
@@ -24,55 +25,62 @@ SUBROUTINE ACRANEB2( &
 ! Interface:
 ! ----------
 ! INPUT:
-!   KIDIA    - initial index for horizontal loops
-!   KFDIA    - final index for horizontal loops
-!   KLON     - horizontal dimension of arrays
-!   KTDIA    - initial index for vertical loops (usually 1)
-!   KLEV     - vertical dimension of full level arrays
-!   KJN      - maximum number of day/night intervals within NPROMA slice
-!   KSTEP    - current timestep
-!   PAPRS    - half level pressure
-!   PAPRSF   - full level pressure
-!   PCP      - specific heat of moist air at constant pressure
-!   PR       - gas constant of moist air
-!   PDELP    - pressure thickness of the layer
-!   PNEB     - cloud fraction
-!   PQ       - specific humidity
-!   PQCO2    - specific mass of CO2 with respect to dry air
-!   PQICE    - specific mass of cloud ice
-!   PQLI     - specific mass of cloud water
-!   PQO3     - specific mass of ozone with respect to dry air
-!              (element 0 contains ozone column above model top)
-!   PT       - temperature
-!   PALB     - diffuse surface albedo
-!   PALBDIR  - direct (parallel) surface albedo
-!   PEMIS    - surface emissivity
-!   PMU0     - cosine of solar zenithal angle (instantaneous value)
-!   PMU0LU   - cosine of lunar zenithal angle (instantaneous value)
-!   PTS      - surface temperature
-! INPUT/OUTPUT (for thermal intermittency):
-!   PGDEOTI  - descending incremental optical depths, dB/dT(T0) weights
-!   PGDEOTI2 - descending incremental optical depths, B weights with
-!              linear T_e correction
-!   PGUEOTI  - ascending incremental optical depths, dB/dT(T0) weights
-!   PGUEOTI2 - ascending incremental optical depths, B weights with
-!              linear T_e correction
-!   PGEOLT   - local optical depths, dB/dT(T0) weights
-!   PGEOXT   - maximum optical depths for EBL-EAL, dB/dT(T0) weights
-!   PGRPROX  - correction term for adjacent exchanges
-!   PGMIXP   - non-statistical weights for bracketing
-!   PGFLUXC  - out of bracket part of EBL, RESP. EBL-EAL flux
-!   PGRSURF  - corrective ratio for surface CTS contribution
+!   KIDIA     - initial index for horizontal loops
+!   KFDIA     - final index for horizontal loops
+!   KLON      - horizontal dimension of arrays
+!   KTDIA     - initial index for vertical loops (usually 1)
+!   KLEV      - vertical dimension of full level arrays
+!   KJN       - maximum number of day/night intervals within NPROMA slice
+!   KSTEP     - current timestep
+!   PAPRS     - half level pressure
+!   PAPRSF    - full level pressure
+!   PCP       - specific heat of moist air at constant pressure
+!   PR        - gas constant of moist air
+!   PDELP     - pressure thickness of the layer
+!   PNEB      - cloud fraction
+!   PQ        - specific humidity
+!   PQCO2     - specific mass of CO2 with respect to dry air
+!   PQICE     - specific mass of cloud ice
+!   PQLI      - specific mass of cloud water
+!   PQO3      - specific mass of ozone with respect to dry air
+!               (element 0 contains ozone column above model top)
+!   PT        - temperature
+!   PALB      - diffuse surface albedo
+!   PALBDIR   - direct (parallel) surface albedo
+!   PEMIS     - surface emissivity
+!   PGELAM    - longitude
+!   PGEMU     - sine of latitude
+!   PMU0      - cosine of solar zenithal angle (instantaneous value)
+!   PMU0LU    - cosine of lunar zenithal angle (instantaneous value)
+!   PTS       - surface temperature
+! INPUT/OUTPUT (for solar/thermal intermittency):
+!   PGDEOSI   - min/max descending incremental optical depths, solar
+!   PGUEOSI   - min/max ascending incremental optical depths, solar
+!   PGMU0     - cosine of solar zenith angle, approximate actual value
+!   PGMU0_MIN - cosine of solar zenith angle, min value
+!   PGMU0_MAX - cosine of solar zenith angle, max value
+!   PGDEOTI   - descending incremental optical depths, dB/dT(T0) weights
+!   PGDEOTI2  - descending incremental optical depths, B weights with
+!               linear T_e correction
+!   PGUEOTI   - ascending incremental optical depths, dB/dT(T0) weights
+!   PGUEOTI2  - ascending incremental optical depths, B weights with
+!               linear T_e correction
+!   PGEOLT    - local optical depths, dB/dT(T0) weights
+!   PGEOXT    - maximum optical depths for EBL-EAL, dB/dT(T0) weights
+!   PGRPROX   - correction term for adjacent exchanges
+!   PGMIXP    - non-statistical weights for bracketing
+!   PGFLUXC   - out of bracket part of EBL, RESP. EBL-EAL flux
+!   PGRSURF   - corrective ratio for surface CTS contribution
 ! OUTPUT:
-!   PFRSO    - net solar   flux (positive downwards)
-!   PFRTH    - net thermal flux (positive downwards)
-!   PFRSODS  - downward diffuse           solar flux at surface
-!   PFRSOPS  - downward direct (parallel) solar flux at surface
-!   PFRSOLU  - downward direct + diffuse  lunar flux at surface
-!   PFRTHDS  - downward diffuse         thermal flux at surface
+!   PFRSO     - net solar   flux (positive downwards)
+!   PFRTH     - net thermal flux (positive downwards)
+!   PFRSODS   - downward diffuse           solar flux at surface
+!   PFRSOPS   - downward direct (parallel) solar flux at surface
+!   PFRSOLU   - downward direct + diffuse  lunar flux at surface
+!   PFRTHDS   - downward diffuse         thermal flux at surface
 ! INPUT again:
-!   PDAER    - layer optical depths of 6 aerosol types
-
+!   PDAER     - layer optical depths of 6 aerosol types
+ 
 ! Externals:
 ! ----------
 !   AC_CLOUD_MODEL2
@@ -81,7 +89,8 @@ SUBROUTINE ACRANEB2( &
 !   ACRANEB_SOLVS
 !   ACRANEB_SOLVT
 !   ACRANEB_SOLVT3
-!   ACRANEB_TRANS
+!   ACRANEB_TRANSS
+!   ACRANEB_TRANST
 
 ! Method:
 ! -------
@@ -103,20 +112,23 @@ SUBROUTINE ACRANEB2( &
 !   2011-06, R. Brozkova  Intermittency for thermal gaseous transmissions.
 !   2013-11, J. Masek     New gaseous transmissions and statistical model,
 !                         intermittency for bracketing weights, cleaning.
-!                         Upgraded to ACRANEB2, phasing to cy40t1.
+!   2014-11, J. Masek     Solar band computation intermittency.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
 USE PARKIND1 ,ONLY : JPIM     ,JPRB
 USE YOMHOOK  ,ONLY : LHOOK    ,DR_HOOK
 USE YOMPHY   ,ONLY : LRNUMX   ,LRAYLU   ,LRAYPL   ,NPHYREP  ,LRPROX   ,&
-                   & LRTPP    ,NTHRAYFR ,NRAUTOEV
-USE YOMRIP   ,ONLY : RIP0LU
+                   & LRTPP    ,NSORAYFR ,NTHRAYFR ,NRAUTOEV
+USE YOMRIP   ,ONLY : RIP0LU   ,RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR
 USE YOMCST   ,ONLY : RSIGMA   ,RG
 USE YOMPHY2  ,ONLY : TSPHY
 USE YOMPHY3  ,ONLY : BSFSA    ,BSFTA    ,EARRT    ,EOASA    ,EOATA    ,&
                    & EODSA    ,EODTA    ,RII0     ,USAA     ,USBA     ,&
                    & FSM_AA   ,FSM_BB   ,RMIXP0   ,RDEBL0   ,RTL
+USE YOMCST   ,ONLY : RPI      ,RDAY
+USE YOMDYN   ,ONLY : TSTEP
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA 
@@ -142,9 +154,16 @@ REAL(KIND=JPRB),INTENT(IN)    :: PT(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PALB(KLON) 
 REAL(KIND=JPRB),INTENT(IN)    :: PALBDIR(KLON) 
 REAL(KIND=JPRB),INTENT(IN)    :: PEMIS(KLON) 
+REAL(KIND=JPRB),INTENT(IN)    :: PGELAM(KLON) 
+REAL(KIND=JPRB),INTENT(IN)    :: PGEMU(KLON) 
 REAL(KIND=JPRB),INTENT(IN)    :: PMU0(KLON) 
 REAL(KIND=JPRB),INTENT(IN)    :: PMU0LU(KLON) 
 REAL(KIND=JPRB),INTENT(IN)    :: PTS(KLON) 
+REAL(KIND=JPRB),INTENT(INOUT) :: PGDEOSI(KLON,0:KLEV,2)
+REAL(KIND=JPRB),INTENT(INOUT) :: PGUEOSI(KLON,0:KLEV,2)
+REAL(KIND=JPRB),INTENT(INOUT) :: PGMU0(KLON,NSORAYFR)
+REAL(KIND=JPRB),INTENT(INOUT) :: PGMU0_MIN(KLON)
+REAL(KIND=JPRB),INTENT(INOUT) :: PGMU0_MAX(KLON)
 REAL(KIND=JPRB),INTENT(INOUT) :: PGDEOTI(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(INOUT) :: PGDEOTI2(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(INOUT) :: PGUEOTI(KLON,0:KLEV)
@@ -192,9 +211,12 @@ REAL(KIND=JPRB) :: ZFRTH(KLON,0:KLEV),ZZFRTH(KLON,0:KLEV)&
 
 REAL(KIND=JPRB) :: ZDRB(KLON),ZDRS(KLON),ZFLUXE(KLON)&
   &,ZNMNB(KLON),ZNMNH(KLON),ZNMXB(KLON),ZNMXH(KLON)&
-  &,ZII0(KLON),ZMU0(KLON),ZMU0I(KLON),ZDM0I(KLON),ZRSURF(KLON)&
+  &,ZII0(KLON),ZMU0(KLON),ZMU00(KLON),ZMU0I(KLON),ZDM0I(KLON)&
+  &,ZDM0I_MIN(KLON),ZDM0I_MAX(KLON),ZWEIGHT(KLON),ZRSURF(KLON)&
   &,ZTRB(KLON),ZTRS(KLON),ZZTRB(KLON),ZZTRS(KLON)&
   &,ZFRB(KLON),ZFRS(KLON),ZZFRB(KLON),ZZFRS(KLON)
+
+REAL(KIND=JPRB) :: ZCOLAT(KLON),ZCOLON(KLON),ZSILON(KLON)
 
 REAL(KIND=JPRB) :: ZPNER0(KLON,KLEV,KLEV),ZPNER1(KLON,KLEV,KLEV)&
   &,ZFLUXD(KLON,0:KLEV),ZFLUXL(KLON,0:KLEV)&
@@ -213,7 +235,8 @@ REAL(KIND=JPRB) :: ZBSFSI(KLON,KLEV),ZBSFSN(KLON,KLEV),ZBSFTI(KLON,KLEV),&
   & ZUSI(KLON,KLEV)
 
 ! GASEOUS OPTICAL DEPTHS
-REAL(KIND=JPRB) :: ZDEOSI(KLON,0:KLEV),ZUEOSI(KLON,0:KLEV),&
+REAL(KIND=JPRB) :: ZDEOSA(KLON,0:KLEV),&
+  & ZDEOSI(KLON,0:KLEV),ZUEOSI(KLON,0:KLEV),&
   & ZDEOTI(KLON,0:KLEV),ZDEOTI2(KLON,0:KLEV),&
   & ZUEOTI(KLON,0:KLEV),ZUEOTI2(KLON,0:KLEV),&
   & ZEOLT(KLON,KLEV),ZEOXT(KLON,KLEV),&
@@ -224,24 +247,26 @@ REAL(KIND=JPRB) :: ZDEOSI(KLON,0:KLEV),ZUEOSI(KLON,0:KLEV),&
 INTEGER(KIND=JPIM) :: IFDIA(KJN),IIDIA(KJN)
 
 ! LOCAL INTEGER SCALARS
-INTEGER(KIND=JPIM) :: IAUCR,ILEV,ICALC
-INTEGER(KIND=JPIM) :: JAE,JLEV,JLEV1,JLEV2,JLON,JN
+INTEGER(KIND=JPIM) :: IAUCR,ILEV,ICALS,ICALT,ISTEP
+INTEGER(KIND=JPIM) :: JAE,JLEV,JLEV1,JLEV2,JLON,JN,JSTEP
 
 ! LOCAL LOGICAL SCALARS
-LOGICAL :: LLFDIA,LLIDIA,LLREWS
+LOGICAL :: LLAUTO,LLFDIA,LLIDIA,LLREWS
 
 ! LOCAL REAL SCALARS
 REAL(KIND=JPRB) :: ZARGLI,ZTRLI,ZEARRT,ZDEBL,ZW,&
+  & ZCOVSR,ZCOVSR_NEW,ZSIVSR,ZCODT,ZSIDT,&
   & ZEPS1,ZEPSAL,ZIEART,ZSOLLEV,ZEPSNEB,ZSECUR,ZSIGMA,&
   & ZEFFE2,ZTARE2,ZDEL1,ZDEL2,ZFTPP,ZTARSP,ZUSA,ZZEO2TA,ZZEO2SA,ZHOOK_HANDLE
 
 #include "ac_cloud_model2.intfb.h"
-#include "acraneb_trans.intfb.h"
-#include "acraneb_coeft.intfb.h"
+#include "acraneb_transs.intfb.h"
+#include "acraneb_transt.intfb.h"
 #include "acraneb_coefs.intfb.h"
+#include "acraneb_coeft.intfb.h"
+#include "acraneb_solvs.intfb.h"
 #include "acraneb_solvt.intfb.h"
 #include "acraneb_solvt3.intfb.h"
-#include "acraneb_solvs.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('ACRANEB2',0,ZHOOK_HANDLE)
 
@@ -271,8 +296,36 @@ ZTRLI=EXP(ZARGLI)
 !     II - PRELIMINARY CALCULATIONS.
 !-------------------------------------------------------------------------------
 
+! What to compute for gases in solar band:
+!   ICALS = 0 => transmissions for current sun elevation
+!   ICALS = 1 => transmissions for min/max sun elevation
+!   ICALS = 2 => interpolated transmissions between min/max values
+ICALS=0
+IF (NSORAYFR > 1) THEN
+  IF (MOD(KSTEP,NSORAYFR) == 0) THEN
+    ICALS=1
+  ELSE
+    ICALS=2
+  ENDIF
+ENDIF
+
+! What to update for gases in thermal band:
+!   ICALT = 0 => nothing
+!   ICALT = 1 => transmissions
+!   ICALT = 2 => transmissions and non-statistical weights for bracketing
+ICALT=0
+IF (MOD(KSTEP,NTHRAYFR) == 0) THEN
+  ICALT=1
+  LLAUTO=.FALSE.
+ENDIF
+IF (NRAUTOEV > 0) THEN
+  IF (MOD(KSTEP,NTHRAYFR*NRAUTOEV) == 0) THEN
+    ICALT=2
+    LLAUTO=.TRUE.
+  ENDIF
+ENDIF
+
 !     II.1 - SET QL AND QI DEFINITIONS TO THEIR VALUE INSIDE THE CLOUD.
-!     CALL CLOUD MODEL TO COMPUTE SATURATED CLOUD OPTICAL PROPERTIES.
 !     COMPUTE AEROSOL OPTICAL PROPERTIES.
 !-------------------------------------------------------------------------------
 
@@ -280,25 +333,6 @@ DO JLEV=KTDIA,KLEV
   DO JLON=KIDIA,KFDIA
     ZQICE(JLON,JLEV)=PQICE(JLON,JLEV)/MAX(ZEPSNEB,PNEB(JLON,JLEV))
     ZQLI (JLON,JLEV)=PQLI (JLON,JLEV)/MAX(ZEPSNEB,PNEB(JLON,JLEV))
-  ENDDO
-ENDDO
-
-CALL AC_CLOUD_MODEL2(                                &
- & KIDIA    ,KFDIA    ,KLON     ,KTDIA    ,KLEV     ,&
- & ZEPSNEB  ,PDELP    ,PNEB     ,ZQICE    ,ZQLI     ,&
- & PR       ,PAPRSF   ,PT       ,ZBSFSI   ,ZBSFSN   ,&
- & ZBSFTI   ,ZBSFTN   ,ZEOASI   ,ZEOASN   ,ZEOATI   ,&
- & ZEOATN   ,ZEODSI   ,ZEODSN   ,ZEODTI   ,ZEODTN   ,&
- & ZUSAI    ,ZUSAN    ,ZUSBI    ,ZUSBN               &
- & )
-
-! ALPHA1, ALPHA2 FOR ICE/LIQUID (THERMAL BAND).
-DO JLEV=KTDIA,KLEV
-  DO JLON=KIDIA,KFDIA
-    ZEO2TI(JLON,JLEV)=2._JPRB*ZBSFTI(JLON,JLEV)*ZEODTI(JLON,JLEV)
-    ZEO2TN(JLON,JLEV)=2._JPRB*ZBSFTN(JLON,JLEV)*ZEODTN(JLON,JLEV)
-    ZEO1TI(JLON,JLEV)=ZEO2TI(JLON,JLEV)+2._JPRB*ZEOATI(JLON,JLEV)
-    ZEO1TN(JLON,JLEV)=ZEO2TN(JLON,JLEV)+2._JPRB*ZEOATN(JLON,JLEV)
   ENDDO
 ENDDO
 
@@ -326,7 +360,7 @@ DO JAE=1,6
 ENDDO
 
 !     II.2 - CALCULS SOLAIRES ET LUNAIRES.
-!     LORSQUE LE SOLEIL EST LEVE, ZMU0 ET ZII0 SONT CEUX DU SOLEIL. 
+!     LORSQUE LE SOLEIL EST LEVE, ZMU0 ET ZII0 SONT CEUX DU SOLEIL.
 !     SI SEULE LA LUNE EST LEVEE, ILS RECOIVENT CEUX DE LA LUNE.
 
 !     II.2 - SOLAR AND LUNAR COMPUTATIONS.
@@ -336,35 +370,84 @@ ENDDO
 
 IF (LRAYLU) THEN
 
+  ! get current solar/lunar mu0 and intensity (lunar when sun is down)
   DO JLON=KIDIA,KFDIA
     ZSOLLEV=0.5_JPRB*(1._JPRB-SIGN(1._JPRB,0._JPRB-PMU0(JLON)))
     ZMU0(JLON)=ZSOLLEV*PMU0(JLON)+(1._JPRB-ZSOLLEV)*PMU0LU(JLON)
     ZII0(JLON)=ZSOLLEV*RII0+(1._JPRB-ZSOLLEV)*RIP0LU
   ENDDO
 
-ELSE
+ELSEIF ( ICALS < 2 ) THEN
 
-  ! CALCULS SOLAIRES SEULS.
-  ! SOLAR COMPUTATIONS ONLY.
+  ! get current solar mu0 and intensity
   DO JLON=KIDIA,KFDIA
     ZMU0(JLON)=PMU0(JLON)
     ZII0(JLON)=RII0
   ENDDO
 
+ELSEIF ( ICALS == 2 ) THEN
+
+  ! get precalculated mu0 from global storage and current intensity
+  ISTEP=MOD(KSTEP,NSORAYFR)
+  DO JLON=KIDIA,KFDIA
+    ZMU0(JLON)=PGMU0(JLON,ISTEP)
+    ZII0(JLON)=RII0
+  ENDDO
+
 ENDIF
 
-!     II.3 - CALCUL DES LIMITES JOUR/NUIT.
-
-!     II.3 - COMPUTATION OF DAY/NIGHT LIMITS.
+!     II.3 - CORRECTION TO ROTUNDITY OF EARTH
 !-------------------------------------------------------------------------------
 
 ! - TEMPORAIRE(S) 1D
 
-! IIDIA     : TABLEAU DES INDICES DE DEBUTS DE "PLAGES" SOLAIRES.
-!           : ARRAY OF INDICES OF BEGINNING OF "DAYLIGHT" INTERVALS.
-! IFDIA     : TABLEAU DES INDICES DE FINS DE "PLAGES" SOLAIRES.
-!           : ARRAY OF INDICES OF END OF "DAYLIGHT" INTERVALS.
+! ZDM0I     : DEMI DE L'INVERSE DU COSINUS MODIFIE DE L'ANGLE ZENITHAL.
+!           : HALF INVERSE OF THE MODIFIED COSINE OF THE ZENITH ANGLE.
 
+! compute 1/(2.mu_0')
+ZEARRT=EARRT*(EARRT+2._JPRB)
+ZIEART=1._JPRB/EARRT
+DO JLON=KIDIA,KFDIA
+  ZDM0I(JLON)=0.5_JPRB*(SQRT(ZMU0(JLON)*ZMU0(JLON)+ &
+   & ZEARRT)-ZMU0(JLON))*ZIEART
+ENDDO
+
+!     II.4 - CALCUL DES LIMITES JOUR/NUIT.
+
+!     II.4 - COMPUTATION OF DAY/NIGHT LIMITS.
+!-------------------------------------------------------------------------------
+
+! detemine mu_0 and its min/max values within intermittency window
+IF ( ICALS == 1 ) THEN
+  DO JLON=KIDIA,KFDIA
+    PGMU0_MIN(JLON)=1._JPRB
+    PGMU0_MAX(JLON)=0._JPRB
+    ZCOLON(JLON)=COS(PGELAM(JLON))
+    ZSILON(JLON)=SIN(PGELAM(JLON))
+    ZCOLAT(JLON)=SQRT(1.0_JPRB-PGEMU(JLON)**2)
+  ENDDO
+  ZCOVSR=RCOVSR
+  ZSIVSR=RSIVSR
+  ZCODT =COS(2._JPRB*RPI*TSTEP/RDAY)
+  ZSIDT =SIN(2._JPRB*RPI*TSTEP/RDAY)
+  DO JSTEP=1,NSORAYFR
+    ZCOVSR_NEW=ZCOVSR*ZCODT-ZSIVSR*ZSIDT
+    ZSIVSR    =ZSIVSR*ZCODT+ZCOVSR*ZSIDT
+    ZCOVSR    =ZCOVSR_NEW
+    DO JLON=KIDIA,KFDIA
+      ! store mu0 in global storage, so that it is not affected by change
+      ! in solar declination in the following model steps
+      PGMU0(JLON,JSTEP)=MAX( RSIDEC*PGEMU(JLON)&
+       & -RCODEC*ZCOVSR*ZCOLAT(JLON)*ZCOLON(JLON)&
+       & +RCODEC*ZSIVSR*ZCOLAT(JLON)*ZSILON(JLON)&
+       & ,0.0_JPRB)
+      PGMU0_MIN(JLON)=MIN(PGMU0_MIN(JLON),PGMU0(JLON,JSTEP))
+      PGMU0_MAX(JLON)=MAX(PGMU0_MAX(JLON),PGMU0(JLON,JSTEP))
+    ENDDO
+  ENDDO
+ENDIF
+
+! compute day/night limits
 IF (.NOT.LRAYPL.OR.(NPHYREP /= 0 .AND. NPHYREP /= -4)) THEN
 
   ! PAS DE CALCUL DE "PLAGES" SOLAIRES.
@@ -375,10 +458,20 @@ IF (.NOT.LRAYPL.OR.(NPHYREP /= 0 .AND. NPHYREP /= -4)) THEN
 
 ELSE
 
+  IF ( ICALS == 0 ) THEN
+    DO JLON=KIDIA,KFDIA
+      ZMU00(JLON)=ZMU0(JLON)
+    ENDDO
+  ELSE
+    DO JLON=KIDIA,KFDIA
+      ZMU00(JLON)=PGMU0_MAX(JLON)
+    ENDDO
+  ENDIF
+
   ! CALCUL DE "PLAGES" SOLAIRES.
   ! "DAYLIGHT" INTERVALS COMPUTATION.
   IAUCR=0
-  LLIDIA=ZMU0(KIDIA) > 0._JPRB
+  LLIDIA=ZMU00(KIDIA) > 0._JPRB
   LLFDIA=.FALSE.
 
   IF (LLIDIA) THEN
@@ -389,7 +482,7 @@ ELSE
   ! BOUCLE NON VECTORISEE.
   ! NON VECTORIZED LOOP.
   DO JLON=KIDIA,KFDIA
-    LLFDIA=ZMU0(JLON) > 0._JPRB
+    LLFDIA=ZMU00(JLON) > 0._JPRB
   
     IF (LLFDIA.NEQV.LLIDIA) THEN
   
@@ -411,22 +504,6 @@ ELSE
 
 ENDIF
 
-!     II.4 - CORRECTION TO ROTUNDITY OF EARTH
-!-------------------------------------------------------------------------------
-
-! - TEMPORAIRE(S) 1D
-
-! ZDM0I     : DEMI DE L'INVERSE DU COSINUS MODIFIE DE L'ANGLE ZENITHAL.
-!           : HALF INVERSE OF THE MODIFIED COSINE OF THE ZENITH ANGLE.
-
-! GEOMETRIE DU RAYONNEMENT.
-! RADIATIVE GEOMETRY.
-ZEARRT=EARRT*(EARRT+2._JPRB)
-ZIEART=1._JPRB/EARRT
-DO JLON=KIDIA,KFDIA
-  ZDM0I(JLON)=0.5_JPRB*(SQRT(ZMU0(JLON)*ZMU0(JLON)+ZEARRT)-ZMU0(JLON))*ZIEART
-ENDDO
-
 !     III - CALCUL DES EPAISSEURS OPTIQUES GASEUSES. LES CALCULS
 !     DESCENDANTS SONT SYMETRIQUES ENTRE SOLAIRE ET THERMIQUE (AU TERME
 !     D'ALLONGEMENT PRES) MAIS LES CALCULS MONTANTS (DIFFUS TOUS LES
@@ -440,20 +517,6 @@ ENDDO
 !     CORRESPONDING TO THE EXCHANGE WITH THE SURFACE.
 !-------------------------------------------------------------------------------
 
-! What to update for gases in thermal band:
-!   ICALC = 0 => nothing
-!   ICALC = 1 => transmissions
-!   ICALC = 2 => transmissions and non-statistical weights for bracketing
-ICALC=0
-IF (MOD(KSTEP,NTHRAYFR) == 0) THEN
-  ICALC=1
-ENDIF
-IF (NRAUTOEV > 0) THEN
-  IF (MOD(KSTEP,NTHRAYFR*NRAUTOEV) == 0) THEN
-    ICALC=2
-  ENDIF
-ENDIF
-
 ! - TEMPORAIRE(S) 2D (1:KLEV)
 
 ! ZDEOSI    : EPAISSEUR OPTIQUE "GAZ" DESCENDANTE SOLAIRE.
@@ -461,12 +524,100 @@ ENDIF
 ! ZUEOSI    : EPAISSEUR OPTIQUE "GAZ" MONTANTE SOLAIRE.
 !           : GASEOUS OPTICAL DEPTH SOLAR ASCENDING.
 
-CALL ACRANEB_TRANS(KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,IIDIA,IFDIA,IAUCR,&
- & ICALC,PAPRS,PAPRSF,PDELP,PR,PT,PTS,PQ,PQCO2,PQO3,ZDM0I,&
- & ZDEOSI,ZDEOTI,ZDEOTI2,ZUEOSI,ZUEOTI,ZUEOTI2,&
- & ZEOLT,ZEOXT,ZPNER0,ZPNER1,ZRPROX,ZRSURF)
+!     III.1 - SOLAR GASEOUS OPTICAL DEPTHS
+!-------------------------------------------------------------------------------
 
-IF ( ICALC > 0 ) THEN
+! - TEMPORAIRE(S) 1D
+
+! IIDIA     : TABLEAU DES INDICES DE DEBUTS DE "PLAGES" SOLAIRES.
+!           : ARRAY OF INDICES OF BEGINNING OF "DAYLIGHT" INTERVALS.
+! IFDIA     : TABLEAU DES INDICES DE FINS DE "PLAGES" SOLAIRES.
+!           : ARRAY OF INDICES OF END OF "DAYLIGHT" INTERVALS.
+
+! determine min/max 1/(2.mu_0')
+IF ( ICALS > 0 ) THEN
+  DO JN=1,IAUCR
+    DO JLON=IIDIA(JN),IFDIA(JN)
+      ZDM0I_MIN(JLON)=0.5_JPRB*(SQRT(PGMU0_MAX(JLON)*PGMU0_MAX(JLON)+ &
+       & ZEARRT)-PGMU0_MAX(JLON))*ZIEART-ZEPS1
+      ZDM0I_MAX(JLON)=0.5_JPRB*(SQRT(PGMU0_MIN(JLON)*PGMU0_MIN(JLON)+ &
+       & ZEARRT)-PGMU0_MIN(JLON))*ZIEART+ZEPS1
+    ENDDO
+  ENDDO
+ENDIF
+
+! compute optical depths
+IF (ICALS == 0) THEN
+
+  ! compute current optical depths
+  CALL ACRANEB_TRANSS(KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,IIDIA,IFDIA,IAUCR,&
+   & PAPRS,PAPRSF,PDELP,PR,PT,PQ,PQCO2,PQO3,ZDM0I,&
+   & ZDEOSI,ZUEOSI)
+
+ELSEIF ( ICALS == 1 ) THEN
+
+  ! compute log of optical depths for min 1/(2.mu_0') alias max sun elevation
+  CALL ACRANEB_TRANSS(KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,IIDIA,IFDIA,IAUCR,&
+   & PAPRS,PAPRSF,PDELP,PR,PT,PQ,PQCO2,PQO3,ZDM0I_MIN,&
+   & ZDEOSI,ZUEOSI)
+  DO JLEV=KTDIA-1,KLEV
+    DO JN=1,IAUCR
+      DO JLON=IIDIA(JN),IFDIA(JN)
+        PGDEOSI(JLON,JLEV,1)=LOG(MAX(ZDEOSI(JLON,JLEV),ZTRLI))
+        PGUEOSI(JLON,JLEV,1)=LOG(MAX(ZUEOSI(JLON,JLEV),ZTRLI))
+      ENDDO
+    ENDDO
+  ENDDO
+
+  ! compute log of optical depths for max 1/(2.mu_0') alias min sun elevation
+  CALL ACRANEB_TRANSS(KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,IIDIA,IFDIA,IAUCR,&
+   & PAPRS,PAPRSF,PDELP,PR,PT,PQ,PQCO2,PQO3,ZDM0I_MAX,&
+   & ZDEOSI,ZUEOSI)
+  DO JLEV=KTDIA-1,KLEV
+    DO JN=1,IAUCR
+      DO JLON=IIDIA(JN),IFDIA(JN)
+        PGDEOSI(JLON,JLEV,2)=LOG(MAX(ZDEOSI(JLON,JLEV),ZTRLI))
+        PGUEOSI(JLON,JLEV,2)=LOG(MAX(ZUEOSI(JLON,JLEV),ZTRLI))
+      ENDDO
+    ENDDO
+  ENDDO
+
+ENDIF
+
+! interpolate between min/max optical depths
+IF ( ICALS > 0 ) THEN
+
+  ! precompute interpolation weights
+  DO JN=1,IAUCR
+    DO JLON=IIDIA(JN),IFDIA(JN)
+      ZWEIGHT(JLON)=LOG(ZDM0I    (JLON)/ZDM0I_MIN(JLON))/ &
+       &            LOG(ZDM0I_MAX(JLON)/ZDM0I_MIN(JLON))
+    ENDDO
+  ENDDO
+
+  ! interpolation with respect to 1/(2.mu_0') in log-log scale
+  DO JLEV=KTDIA-1,KLEV
+    DO JN=1,IAUCR
+      DO JLON=IIDIA(JN),IFDIA(JN)
+        ZDEOSI(JLON,JLEV)=EXP(PGDEOSI(JLON,JLEV,1)+ZWEIGHT(JLON)* &
+         & (PGDEOSI(JLON,JLEV,2)-PGDEOSI(JLON,JLEV,1)))
+        ZUEOSI(JLON,JLEV)=EXP(PGUEOSI(JLON,JLEV,1)+ZWEIGHT(JLON)* &
+         & (PGUEOSI(JLON,JLEV,2)-PGUEOSI(JLON,JLEV,1)))
+      ENDDO
+    ENDDO
+  ENDDO
+
+ENDIF
+
+!     III.1 - THERMAL GASEOUS OPTICAL DEPTHS
+!-------------------------------------------------------------------------------
+
+IF ( ICALT > 0 ) THEN
+
+  CALL ACRANEB_TRANST(KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+   & LLAUTO,PAPRS,PAPRSF,PDELP,PR,PT,PTS,PQ,PQCO2,PQO3,&
+   & ZDEOTI,ZDEOTI2,ZUEOTI,ZUEOTI2,&
+   & ZEOLT,ZEOXT,ZPNER0,ZPNER1,ZRPROX,ZRSURF)
 
   IF ( NTHRAYFR /= 1 ) THEN
 
@@ -536,6 +687,42 @@ ENDIF
 DO JLEV=KTDIA-1,KLEV
   DO JLON=KIDIA,KFDIA
     ZEOTI(JLON,JLEV)=MIN(ZUEOTI(JLON,JLEV),ZDEOTI(JLON,JLEV))
+  ENDDO
+ENDDO
+
+! compute total solar descending optical depths
+DO JN=1,IAUCR
+  DO JLON=IIDIA(JN),IFDIA(JN)
+    ZDEOSA(JLON,KTDIA-1)=ZDM0I(JLON)*ZDEOSI(JLON,KTDIA-1)
+  ENDDO
+ENDDO
+DO JLEV=KTDIA,KLEV
+  DO JN=1,IAUCR
+    DO JLON=IIDIA(JN),IFDIA(JN)
+      ZDEOSA(JLON,JLEV)=ZDEOSA(JLON,JLEV-1)+ZDM0I(JLON)*ZDEOSI(JLON,JLEV)
+    ENDDO
+  ENDDO
+ENDDO
+
+! call cloud model to compute saturated cloud optical properties
+CALL AC_CLOUD_MODEL2(                                &
+ & KIDIA    ,KFDIA    ,KLON     ,KTDIA    ,KLEV     ,&
+ & KJN      ,IIDIA    ,IFDIA    ,IAUCR    ,PDELP    ,&
+ & PNEB     ,ZQICE    ,ZQLI     ,PR       ,PAPRSF   ,&
+ & PT       ,ZDEOSA   ,ZBSFSI   ,ZBSFSN   ,ZBSFTI   ,&
+ & ZBSFTN   ,ZEOASI   ,ZEOASN   ,ZEOATI   ,ZEOATN   ,&
+ & ZEODSI   ,ZEODSN   ,ZEODTI   ,ZEODTN   ,ZUSAI    ,&
+ & ZUSAN    ,ZUSBI    ,ZUSBN                         &
+ & )
+
+
+! ALPHA1, ALPHA2 FOR ICE/LIQUID (THERMAL BAND).
+DO JLEV=KTDIA,KLEV
+  DO JLON=KIDIA,KFDIA
+    ZEO2TI(JLON,JLEV)=2._JPRB*ZBSFTI(JLON,JLEV)*ZEODTI(JLON,JLEV)
+    ZEO2TN(JLON,JLEV)=2._JPRB*ZBSFTN(JLON,JLEV)*ZEODTN(JLON,JLEV)
+    ZEO1TI(JLON,JLEV)=ZEO2TI(JLON,JLEV)+2._JPRB*ZEOATI(JLON,JLEV)
+    ZEO1TN(JLON,JLEV)=ZEO2TN(JLON,JLEV)+2._JPRB*ZEOATN(JLON,JLEV)
   ENDDO
 ENDDO
 
@@ -679,7 +866,7 @@ ENDDO
 !-------------------------------------------------------------------------------
 
 ! computation of clearsky EBL_min/max fluxes for bracketing
-IF ( (NRAUTOEV == 0.AND.ICALC == 1).OR.ICALC == 2 ) THEN
+IF ( (NRAUTOEV == 0.AND.ICALT == 1).OR.ICALT == 2 ) THEN
 
   ! distant and local layer transmissions
   DO JLEV=KTDIA,KLEV
@@ -762,7 +949,7 @@ IF ( (NRAUTOEV == 0.AND.ICALC == 1).OR.ICALC == 2 ) THEN
 ENDIF
 
 ! computation of statistically fitted / true clearsky EBL flux
-IF ( NRAUTOEV == 0.AND.ICALC == 1 ) THEN
+IF ( NRAUTOEV == 0.AND.ICALT == 1 ) THEN
 
   ! statistically fitted EBL flux
   DO JLON=KIDIA,KFDIA
@@ -778,7 +965,7 @@ IF ( NRAUTOEV == 0.AND.ICALC == 1 ) THEN
     ENDDO
   ENDDO
 
-ELSEIF ( ICALC == 2 ) THEN
+ELSEIF ( ICALT == 2 ) THEN
 
   ! true EBL flux
   ! (ZFLUXR positive downwards, R - real)
@@ -809,7 +996,7 @@ ELSEIF ( ICALC == 2 ) THEN
 ENDIF
 
 ! computation of bracketing weights (with smoothing) and offset
-IF ( (NRAUTOEV == 0.AND.ICALC == 1).OR.ICALC == 2 ) THEN
+IF ( (NRAUTOEV == 0.AND.ICALT == 1).OR.ICALT == 2 ) THEN
 
   DO JLEV=KTDIA-1,KLEV
     DO JLON=KIDIA,KFDIA
@@ -832,7 +1019,7 @@ ENDIF
 IF (NTHRAYFR /= 1.OR.NRAUTOEV > 1) THEN
 
   ! store/read bracketing weights
-  IF ( (NRAUTOEV == 0.AND.ICALC == 1).OR.ICALC == 2 ) THEN
+  IF ( (NRAUTOEV == 0.AND.ICALT == 1).OR.ICALT == 2 ) THEN
 
     ! timestep with update of bracketing weights => store PGMIXP, PGFLUXC
     DO JLEV=KTDIA-1,KLEV

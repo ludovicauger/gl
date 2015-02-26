@@ -121,6 +121,7 @@ SUBROUTINE ACNEBCOND ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        K-I Ivarsson 2011-05: Some modifications to RK-scheme
 !        2012-02: R. Brozkova: Smith scheme and output for radiation.
 !        2012-06: R. Brozkova: XR scheme - better RHcrit dependency on dx.
+!        R. Brozkova (Oct 2014) parameters QXRAL_ADJ and ADJTAU for XR option.
 !-------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -136,7 +137,7 @@ USE YOMCST   , ONLY : RALPD    ,RDT       ,RGAMD    ,&
  & RG       ,RMV      ,RMD     ,RD        ,RCPD
 USE YOMPHY0  , ONLY : RDTFAC   ,QXRAL     ,SCLESPR  ,SCLESPS ,GRHCMOD,&
  & RHCRIT1  ,RHCRIT2  ,RETAMIN ,RDPHIC    ,NSMTPA   ,NSMTPB  ,RSMDNEBX,&
- & HUCRED   ,GCVTAUDE ,RHCEXPDX
+ & HUCRED   ,ADJTAU   ,RHCEXPDX,QXRAL_ADJ
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMRIP   , ONLY : RSTATI
 !-----------------------------------------------------------------------
@@ -224,9 +225,9 @@ ZEPS4=1.E-10_JPRB
 ZEPS5=1.E-12_JPRB
 ZSQRT6 = SQRT(6._JPRB)
 ZRDSRV = RD/RV
-ZWEIGHT=1.0_JPRB-EXP(-TSPHY/GCVTAUDE)
+ZWEIGHT=1.0_JPRB-EXP(-TSPHY/ADJTAU)
 
-ZQXRAL=QXRAL
+ZQXRAL=QXRAL_ADJ
 ZLESEFR=1._JPRB/SCLESPR**RHCEXPDX
 ZLESEFS=1._JPRB/SCLESPS**RHCEXPDX
 IITER=3

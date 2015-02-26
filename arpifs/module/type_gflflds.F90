@@ -48,8 +48,9 @@ INTEGER(KIND=JPIM) :: IUEN      ! pseudo-historic entrainment (for ALARO physics
 INTEGER(KIND=JPIM) :: IUNEBH    ! pseudo-historic convective cloudiness (for ALARO physics)
 INTEGER(KIND=JPIM) :: ITTE      ! total turbulent energy
 INTEGER(KIND=JPIM) :: IMXL      ! prognostic mixing lentgh
-INTEGER(KIND=JPIM) :: ISCC2     ! deficit to saturation^2 for Tompkins scheme
-INTEGER(KIND=JPIM) :: IGCCA     ! skewness for Tompkins scheme
+INTEGER(KIND=JPIM) :: ISHTUR    ! shear source term for turbulence            
+INTEGER(KIND=JPIM) :: IFQTUR    ! flux form source term for turbulence -moisture
+INTEGER(KIND=JPIM) :: IFSTUR    ! flux form source term for turbulence -enthalpy
 INTEGER(KIND=JPIM) :: IRKTH     ! Rasch-Kristjansson enthalpy tendency.
 INTEGER(KIND=JPIM) :: IRKTQV    ! Rasch-Kristjansson water vapour tendency.
 INTEGER(KIND=JPIM) :: IRKTQC    ! Rasch-Kristjansson condensates tendency.
@@ -142,8 +143,9 @@ INTEGER(KIND=JPIM) :: IUEN      ! pseudo-historic entrainment (for ALARO physics
 INTEGER(KIND=JPIM) :: IUNEBH    ! pseudo-historic convective cloudiness (for ALARO physics)
 INTEGER(KIND=JPIM) :: ITTE      ! total turbulent energy
 INTEGER(KIND=JPIM) :: IMXL      ! prognostic mixing lentgh
-INTEGER(KIND=JPIM) :: ISCC2     ! deficit to saturation^2 for Tompkins scheme
-INTEGER(KIND=JPIM) :: IGCCA     ! skewness for Tompkins scheme
+INTEGER(KIND=JPIM) :: ISHTUR    ! shear source term for turbulence           
+INTEGER(KIND=JPIM) :: IFQTUR    ! flux form source term for turbulence -moisture
+INTEGER(KIND=JPIM) :: IFSTUR    ! flux form source term for turbulence -enthalpy
 INTEGER(KIND=JPIM) :: IRKTH     ! Rasch-Kristjansson enthalpy tendency.
 INTEGER(KIND=JPIM) :: IRKTQV    ! Rasch-Kristjansson water vapour tendency.
 INTEGER(KIND=JPIM) :: IRKTQC    ! Rasch-Kristjansson condensates tendency.
@@ -236,8 +238,9 @@ LOGICAL :: LLUEN      ! pseudo-historic entrainment (for ALARO physics)
 LOGICAL :: LLUNEBH    ! pseudo-historic convective cloudiness (for ALARO physics)
 LOGICAL :: LLTTE      ! total turbulent energy
 LOGICAL :: LLMXL      ! prognostic mixing length
-LOGICAL :: LLSCC2     ! deficit to saturation^2 for Tompkins scheme
-LOGICAL :: LLGCCA     ! skewness for Tompkins scheme
+LOGICAL :: LLSHTUR    ! shear source term for turbulence           
+LOGICAL :: LLFQTUR    ! flux form source term for turbulence -moisture
+LOGICAL :: LLFSTUR    ! flux form source term for turbulence -enthalpy
 LOGICAL :: LLRKTH     ! Rasch-Kristjansson enthalpy tendency.
 LOGICAL :: LLRKTQV    ! Rasch-Kristjansson water vapour tendency.
 LOGICAL :: LLRKTQC    ! Rasch-Kristjansson condensates tendency.
