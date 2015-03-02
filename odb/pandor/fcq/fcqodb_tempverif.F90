@@ -86,8 +86,10 @@ boucle_data : do jdata=1,4
   201 format('  ''FLAG '' ''',a20,''' ''',a8,a6,'''',i7,1x,i2)
   202 format('  ''FLAG '' ''',a20,''' ',i7,1x,i2)
 
-  icq      = 99
-  ilela    = -1
+  icq(:)      = 99
+  ilela(:)    = -1
+  i_varno(:) = 0
+  r_obsvalue(:) = rmdi
 
   boucle_obs : do jobs=1,I_NBOBS
     idatobs    = ROBHDR(jobs,MDBDAT)
@@ -95,8 +97,6 @@ boucle_data : do jdata=1,4
     clindic    = ADJUSTL(transfer(ROBHDR(jobs,MDBSID),clindic))
     zlat       = ROBHDR(jobs,MDBLAT) * RADDEG
     zlon       = ROBHDR(jobs,MDBLON) * RADDEG
-    i_varno    = 0
-    r_obsvalue = rmdi
     boucle_wagon : do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
       ivnm     = ROBODY(jw,MDBVNM)
       if (itabniv(jobs,jw,1) == 0) cycle boucle_wagon
@@ -155,6 +155,13 @@ boucle_data : do jdata=1,4
           r_obsvalue(ip) = ROBODY(jw,MDBVAR) + ROBODY(jw,MDBTORB)
         ENDIF
         i_varno(ip)      = ivnm
+! cas de l'humidite specifique reecrite dans l'analyse
+        if (i_varno(ip) == 7 .and. r_obsvalue(ip) == rmdi) THEN
+          i_varno(ip) = 0
+          icq(12)     = 99
+          icq(13)     = 99
+        endif
+
       endif
         
       if (itabniv(jobs,jw,1) == itabniv(jobs,jw,2)) then  ! niveau d'ecriture
@@ -179,8 +186,10 @@ boucle_data : do jdata=1,4
           WRITE(NULCQ,FMT='(1x,i3,1x,ES17.10,2(1x,i2))',ADVANCE='NO') i_varno(2*i), r_obsvalue(2*i), icq(2*i:2*i+1)
         ENDDO
         WRITE(NULCQ,FMT='(1x,i3,1x,ES17.10,2(1x,i2))') i_varno(2*i), r_obsvalue(2*i), icq(2*i:2*i+1)
-        icq   = 99
-        ilela = -1
+        icq(:)   = 99
+        ilela(:) = -1
+        i_varno(:) = 0
+        r_obsvalue(:) = rmdi
       endif
     
     enddo boucle_wagon
