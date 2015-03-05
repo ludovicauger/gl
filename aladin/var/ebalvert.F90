@@ -49,6 +49,7 @@ SUBROUTINE EBALVERT(YDLAP,YDLEP,PSPZZP,YDSPEC,LDJBBAL,PSPDIV,PSPT,PSPSP)
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
 !      T. Moene (January 2014) : corrected 2nd dimension of ZGFL from NSPEC2V to NSPEC2
+!      LF. Meunier 05-03-2015 OpenMP bugfix
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -140,7 +141,8 @@ ENDIF
 !  2.    Convert from P and unbalanced fields to full fields
 !        ---------------------------------------------------
 CALL GSTATS(1090,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSP,IN,IM,IKSTAR,ZIH,ZHUM,ZIN,ZTPS,ZDIV)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSP,IN,IM,IKSTAR,I,J,ZIH,ZHUM, &
+!$OMP&                                     ZIN,ZTPS,ZDIV,ZHUMMAT,ZTPSMAT,ZDIVMAT)
 DO JSP=1,NSPEC2V
   IN=YDLAP%NVALUE(JSP+NPTRSV(MYSETN)-1)
   IM=YDLEP%MVALUE(JSP+NPTRSV(MYSETN)-1)

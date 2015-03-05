@@ -52,6 +52,7 @@ SUBROUTINE EJGHCORI(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE,KMVALUE)
 !      T. Montmerle (May 2011) : oopsimization
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
+!      LF. Meunier 05-03-2015 OpenMP bugfix
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -95,7 +96,7 @@ IF (LHOOK) CALL DR_HOOK('EJGHCORI',0,ZHOOK_HANDLE)
 !           ---------------------------------------------------
 
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1096,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JNM,IN,IKSTAR,JLV)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JNM,IN,IKSTAR,JLV,IPTJB,JFIELD)
 DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
   IPTJB=JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
 
