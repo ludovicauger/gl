@@ -64,7 +64,7 @@ for (my $ntry=0; $ntry<$maxtry; $ntry++) {
 	 chomp($webhome = <PID>);  # third line is URL of server
 	 close(PID);
       }
-###      last if (-s $wsfile);     # wait also for http server to start
+      last;
    }
    last if $ppid;       # started with "Harmonie mon"
    sleep 1;
@@ -532,14 +532,14 @@ sub WgetState {
 # update status for suite/family/task
 	 my($num,$nvarv,$nstat) = split(',',$1);
 	 my $path = $VarNumber[$num];
-##	 my $ovarv = $VAR_V{$path};
-##	 my $ostat = $VAR_state{$path};
-##	 if ( $nvarv != $ovarv or $nstat != $ostat ) {
-	 $VAR_V{$path} = $nvarv;
-	 $VAR_state{$path} = $nstat;
-	 XshowEmoticon($path,$nvarv);
-	 XnodeStC($path,$STSGNF[$nvarv]);
-##       }
+	 my $ovarv = $VAR_V{$path};
+	 my $ostat = $VAR_state{$path};
+	 if ( $nvarv != $ovarv or $nstat != $ostat ) {
+	    $VAR_V{$path} = $nvarv;
+	    $VAR_state{$path} = $nstat;
+	    XshowEmoticon($path,$nvarv);
+	    XnodeStC($path,$STSGNF[$nvarv]);
+	 }
       } elsif ($line =~ /^R:(.+)$/) {
 # update repeat counter
 	 my($num,$rvar,$key,$state) = split(',',$1);
@@ -2147,7 +2147,6 @@ sub XnodeStC {
       $_ = $path;
       my $depth = s(/)()g;
       if ( $xAutoCloseDepth[$depth] || $xAutoCloseDepth[0] > 0 ) {
-###         if ( $status eq 'complete' or $status eq 'queued' ) {
          if ( &AllSameStatus($path,$STSGNF{'complete'}) or
 	      &AllSameStatus($path,$STSGNF{'queued'}) ) {
 	    $xtree->setmode($path,'close');
