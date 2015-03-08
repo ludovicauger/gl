@@ -70,6 +70,7 @@ C
 C*     3.0 LOOP OVER ALL HORIZONTAL GRIDPOINTS AND DO, IF NEEDED,
 C*         EXTRAPOLATION ABOVE THE HIGHEST MODEL HALF LEVEL
 C
+!$OMP PARALLEL DO PRIVATE(JHOR,zph1,zph2,ALETA)
       DO JHOR=1,nlon*nlat
 C
          zph1 = ah(toplev) + bh(toplev)*ps(jhor)
@@ -89,6 +90,7 @@ C
          ENDIF
 C
       end do
+!$OMP END PARALLEL DO
 C
 C-----------------------------------------------------------------------
 C
@@ -97,6 +99,7 @@ C*         INTERPOLATION BETWEEN TWO MODEL HALF LEVELS
 C
       DO JLEV=TOPLEV+1,NLEV+1
 C
+!$OMP PARALLEL DO PRIVATE(JHOR,ALETA,zphm,zph0)
           DO JHOR=1,nlon*nlat
 C
              zphm = ah(jlev-1) + bh(jlev-1)*ps(jhor)
@@ -119,6 +122,7 @@ C
             ENDIF
 C
          end do
+!$OMP END PARALLEL DO
 c
       end do
 C
@@ -127,6 +131,7 @@ C
 C*     5.0 LOOP OVER ALL HORIZONTAL GRIDPOINTS AND DO, IF NEEDED,
 C*         EXTRAPOLATION BELOW THE GROUND
 C
+!$OMP PARALLEL DO PRIVATE(JHOR,TSTAR,ALFA,ALSINT)
       DO JHOR=1,nlon*nlat
 C
          IF( PRES .GT. ps(jhor) ) THEN
@@ -184,6 +189,7 @@ C
          ENDIF
 C
       end do
+!$OMP END PARALLEL DO
 C
 C-----------------------------------------------------------------
 C

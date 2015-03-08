@@ -60,25 +60,35 @@ C
 C
 C----------------------------------------------------------------------
 C
-C*    3.  EXTRAPOLATION ABOVE THE HIGHEST ETA LEVEL
 C
+!$OMP PARALLEL DO PRIVATE(JHOR,zpf1,zpfn)
       DO JHOR=1,nlon*nlat
 c
          zpf1 = af(TOPLEV) + bf(TOPLEV)*ps(jhor)
+         zpfn = af(nlev  ) + bf(nlev  )*ps(jhor)
 
+C*       EXTRAPOLATION ABOVE THE HIGHEST ETA LEVEL
          IF( PRES.LE.zpf1 ) THEN
              XPRES(JHOR) = X(JHOR,TOPLEV)
          ENDIF
-c
+
+C*       EXTRAPOLATION BELOW THE LOWEST MODEL LEVEL
+         IF( PRES.GE.zpfn ) THEN
+            XPRES(JHOR)=X(JHOR,NLEV)
+         ENDIF
+C
       end do
+!$OMP END PARALLEL DO
 C
 C----------------------------------------------------------------------
 C
 C     4. INTERPOLATION BETWEEN TWO ETA LEVELS
 C
+C
       DO KLEV=TOPLEV+1,NLEV
 C
-         DO JHOR=1,nlon*nlat
+!$OMP PARALLEL DO PRIVATE(JHOR,ZPFM,ZPF0,ZALETA)
+        DO JHOR=1,nlon*nlat
 C
             zpfm = af(klev-1) + bf(klev-1)*ps(jhor)
             zpf0 = af(klev  ) + bf(klev  )*ps(jhor)
@@ -100,30 +110,18 @@ C
                ENDIF
 c
             end do
-c
+!$OMP END PARALLEL DO
          end do
-C
-C--------------------------------------------------------------------
-C
-C*    5.0  EXTRAPOLATION BELOW THE LOWEST MODEL LEVEL
-C
-      DO JHOR=1,nlon*nlat
-C
-         zpfn = af(nlev) + bf(nlev)*ps(jhor)
-c
-         IF( PRES.GE.zpfn ) THEN
-            XPRES(JHOR)=X(JHOR,NLEV)
-         ENDIF
-C
-      end do
 C
 C--------------------------------------------------------------------
 C
 C     6.0  CARRY OUT REQUIRED RE-SCALING OF OUTPUT
 C
+!$OMP PARALLEL DO PRIVATE(JHOR)
       DO JHOR=1,nlon*nlat
          XPRES(JHOR) = XPRES(JHOR)*SCALE
       end do
+!$OMP END PARALLEL DO
 C
 C---------------------------------------------------------------------
 C

@@ -74,24 +74,31 @@ c
 C convert pressure level rh to q 
       IF ( found_any_plev ) THEN
          write(6,*) 'derive Q from RH'
-         DO i=1,nlon*nlat
+!$OMP PARALLEL DO PRIVATE(i,j)
          DO j=toplev,nlev
+           DO i=1,nlon*nlat
             q(i,j) = 0.622_jprb*rh(i,j)*esat(t(i,j))/
      $           (press(j)*100._jprb - 0.378_jprb*rh(i,j)*esat(t(i,j)))
+           end do
          end do
-         end do
+!$OMP END PARALLEL DO
+
+!$OMP PARALLEL DO PRIVATE(i)
          DO i=1,nlon*nlat
             q2m(i) = 0.622_jprb*rh2m(i)*esat(t2m(i))/
      $           (ps(i) -0.378_jprb*rh2m(i)*esat(t2m(i)))
          enddo
+!$OMP END PARALLEL DO
       else
          if ( q2m(1)<  0._jprb .and.
      $        t2m(1)>  0._jprb .and.
      $       rh2m(1)> -1._jprb ) then
+!$OMP PARALLEL DO PRIVATE(i)
             DO i=1,nlon*nlat
                q2m(i) = 0.622_jprb*rh2m(i)*esat(t2m(i))/  
      $              (ps(i) -  0.378_jprb*rh2m(i)*esat(t2m(i)))
             enddo
+!$OMP END PARALLEL DO
          end if
       endif
 c
@@ -99,8 +106,10 @@ C  COMPUTATION OF DEW POINT TEMPERATURE with reference HIRLAM scheme
 C
 C  DEFAULT VALUE T - 100
 C
-      DO i=1,nlon*nlat
+!$OMP PARALLEL DO PRIVATE(i,j,tdpre)
       DO j=toplev,nlev
+      DO i=1,nlon*nlat
+
          IF ( found_any_plev ) THEN
             TDPRE=press(j)*100._jprb
          else
@@ -116,7 +125,10 @@ C
          ENDIF
       ENDDO
       ENDDO
+!$OMP END PARALLEL DO
 
+
+!$OMP PARALLEL DO PRIVATE(i)
       DO i=1,nlon*nlat
       IF(td2m(i) .lt. 0._jprb)then
          if(q2m(i) .GT. 0._jprb) THEN
@@ -129,12 +141,15 @@ C
          ENDIF
       endif
       ENDDO
+!$OMP END PARALLEL DO
+
 c
 c Calculate relative and specific humidities using water-only 
 c    saturation table
 c
-      DO i=1,nlon*nlat
+!$OMP PARALLEL DO PRIVATE(i,j,tdpre)
       DO j=toplev,nlev
+       DO i=1,nlon*nlat
          IF ( found_any_plev ) THEN
             TDPRE=press(j)*100._jprb
          else
@@ -143,20 +158,18 @@ c
          if( t(i,j) .gt. 0._jprb.and.td(i,j) .gt. 0._jprb) then
             rh(i,j) = esat_water(td(i,j))/
      x                        esat_water(t(i,j))
-ccc            q(i,j) = 0.622 * esat_water(td(i,j))/TDPRE
             q(i,j) = 0.622_jprb * esat_water(td(i,j))/
      $           (TDPRE - 0.378_jprb*esat_water(td(i,j)))
-
-
          end if
+       end do
       end do
-      end do
+!$OMP END PARALLEL DO
 
+!$OMP PARALLEL DO PRIVATE(i)
       DO i=1,nlon*nlat
          if(t2m(i) .gt. 0._jprb.and.td2m(i) .gt. 0._jprb) then
             rh2m(i) = esat_water(td2m(i))/
      x                      esat_water(t2m(i))
-cccc            q2m(i) = 0.622 * esat_water(td2m(i))/ps(i)
             q2m(i) = 0.622_jprb * esat_water(td2m(i))/
      $           (ps(i) - 0.378_jprb*esat_water(td2m(i)))
 
@@ -165,5 +178,6 @@ cccc            q2m(i) = 0.622 * esat_water(td2m(i))/ps(i)
             write(6,*)'q2m(i)=',q2m(i),' rh2m(i)=',rh2m(i)
          end if
       end do
+!$OMP END PARALLEL DO
 
       end
