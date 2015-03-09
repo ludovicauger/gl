@@ -106,6 +106,7 @@ SUBROUTINE UPDVPOS(CDCONF,&
 !      R. El Khatib 22-Aug-2012 cfpfmt=model replaced by nfpos/lfpart2
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 09-Aug-2013 Bugfix
+!      R. El Khatib 03-Mar-2015 Bugfix for the cases when only 2D fields are requested
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -191,7 +192,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('UPDVPOS',0,ZHOOK_HANDLE)
 
-! This purpose of this piece of code is to attribute the 2D fields to a 3D pp step in
+! The purpose of this piece of code is to attribute the 2D fields to a 3D pp step in
 ! order to save computational time ; otherwise we would need 2 supplementary pp
 ! steps : one for 2D surface-independent fields (like msl pressure) and one for the 2D
 ! surface-dependent fields (like surface pressure).
@@ -229,8 +230,12 @@ IF (NFPOS==2 .OR. LFPART2) THEN
     ELSE
       CL2VH='K'
     ENDIF
-  ELSE
-    CL2VH=' '
+  ELSE ! no upper air pp => arbitrary scan type
+    IF (LHPOS) THEN
+      CL2VH='E'
+    ELSE
+      CL2VH='S'
+    ENDIF
   ENDIF
   CL2CP=CL2VH
 ELSE
@@ -264,8 +269,8 @@ ELSE
     ELSE
       CL2VH='F'
     ENDIF
-  ELSE
-    CL2VH=' '
+  ELSE ! no upper air pp => arbitrary scan type
+    CL2VH='B'
   ENDIF
   IF(NFP3H > 0) THEN
     IF (LHPOS) THEN
@@ -291,8 +296,12 @@ ELSE
     ELSE
       CL2CP='K'
     ENDIF
-  ELSE
-    CL2CP=' '
+  ELSE ! no upper air pp => arbitrary scan type
+    IF (LHPOS) THEN
+      CL2CP='Z'
+    ELSE
+      CL2CP='H'
+    ENDIF
   ENDIF
 ENDIF
 
