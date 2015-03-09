@@ -182,7 +182,7 @@ DO IREC = 1, INALDO
 
 ENDDO
 
-IF (INOTFOUND > 0) STOP
+IF (INOTFOUND > 0) STOP 1
 
 ! Iterate over fields
 
