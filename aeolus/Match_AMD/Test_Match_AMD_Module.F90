@@ -34,6 +34,7 @@ program Test_Match_AMD
   !  12-Jan-2012 J. de Kloe  adapted to workingdata changes
   !  26-Jan-2012 J. de Kloe  adapted to workingdata changes
   !  14-Nov-2012 J. de Kloe  remove unused use imports
+  !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ modules used
@@ -192,15 +193,13 @@ program Test_Match_AMD
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_Logging")
 
-  call InitReadAMDfileModule(standalone_version=.true.,&
-                             error_flag=error_flag,&
+  call InitReadAMDfileModule(error_flag=error_flag,&
                              ChoosenVerbosity=VerbosityError)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadAMDfileModule")
 
   ! Initialize reading of L1B file (EE-format)
-  call InitReadL1BfileModule(standalone_version=.true.,&
-                             error_flag=error_flag)
+  call InitReadL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 

@@ -63,7 +63,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOMCT0   , ONLY : LECMWF
-USE YOMDYNCORE,ONLY : LDYNCORE, LAQUA
+USE YOMDYNCORE,ONLY : LAQUA, LDYNCORE
+
 
 !     ------------------------------------------------------------------
 

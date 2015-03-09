@@ -67,10 +67,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP95(YRDIM%NPROMA)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('WRPHTRAJM',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 !*       1.    WRITE OUT GRIDPOINT ARRAY.
@@ -90,7 +89,7 @@ ENDIF
 PTRAJ_PHYS%PSP9MF5(KSTA:KEND) = PSP95(KSTA:KEND)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WRPHTRAJM',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WRPHTRAJM',1,ZHOOK_HANDLE)
 END SUBROUTINE WRPHTRAJM
 

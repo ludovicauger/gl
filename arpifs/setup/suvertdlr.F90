@@ -60,8 +60,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suvert.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVERTDLR',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 !*         1. RECOMPUTE VAH, VALH, VBH
@@ -85,6 +85,6 @@ CALL SUVERT
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUVERTDLR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUVERTDLR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVERTDLR

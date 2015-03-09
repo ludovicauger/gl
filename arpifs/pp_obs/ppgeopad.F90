@@ -168,6 +168,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPGEOPAD',0,ZHOOK_HANDLE)
+ASSOCIATE(RDTDZ1=>YRSTA%RDTDZ1)
 !     ------------------------------------------------------------------
 
 !*       0.    COMPUTE GENERALIZED TRAJECTOTY.
@@ -222,7 +223,7 @@ ENDDO
 IF(LDEXTR) THEN
   ZTX=290.5_JPRB
   ZTY=255.0_JPRB
-  ZDTDZSG=-YRSTA%RDTDZ1/RG
+  ZDTDZSG=-RDTDZ1/RG
   DO JL=KSTART,KPROF
     IF(PTSTAR5(JL) < ZTY) THEN
       ZTSTAR5(JL)=0.5_JPRB*(ZTY+PTSTAR5(JL))
@@ -521,6 +522,7 @@ CALL PPSTAAD('PPREF',KPROMA,KSTART,KPROF,KFLEV+1,1,&
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PPGEOPAD',1,ZHOOK_HANDLE)
 END SUBROUTINE PPGEOPAD
 

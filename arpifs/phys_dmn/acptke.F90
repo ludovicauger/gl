@@ -174,8 +174,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !     ------------------------------------------------------------------
-ASSOCIATE(YTKE_NL=>YGFL%YTKE_NL)
 IF (LHOOK) CALL DR_HOOK('ACPTKE',0,ZHOOK_HANDLE)
+ASSOCIATE(YTKE_NL=>YGFL%YTKE_NL)
 !     ------------------------------------------------------------------
 
 ! * Initialization of constants
@@ -351,6 +351,6 @@ ENDDO
 
 !     -----------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ACPTKE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ACPTKE',1,ZHOOK_HANDLE)
 END SUBROUTINE ACPTKE

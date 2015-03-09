@@ -35,13 +35,14 @@ SUBROUTINE UPDICETEMP
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : YRGEM
+USE YOEPHY   , ONLY : YREPHY
 USE YOMDIM   , ONLY : YRDIM
 USE SURFACE_FIELDS_MIX, ONLY : YRSURF
-USE YOMMCC   , ONLY : TEMPICE
+USE YOMMCC   , ONLY : YRMCC
 
 !     ------------------------------------------------------------------
 
@@ -61,18 +62,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA, &
+IF (LHOOK) CALL DR_HOOK('UPDICETEMP',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & YSURF=>YREPHY%YSURF, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & TEMPICE=>YRMCC%TEMPICE, &
  & SD_VF=>YRSURF%SD_VF, SP_SB=>YRSURF%SP_SB, YSD_VF=>YRSURF%YSD_VF, &
  & YSP_SB=>YRSURF%YSP_SB)
-IF (LHOOK) CALL DR_HOOK('UPDICETEMP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*
 !     1. SETTING CONSTANT VALUES.
 !     ---------------------------
 
-CALL SURF_INQ(PRCIMIN=ZRCIMIN)  
+CALL SURF_INQ(YSURF,PRCIMIN=ZRCIMIN)  
 
 !*
 !     1. SETTING CONSTANT VALUES.
@@ -95,7 +98,7 @@ WRITE(NULOUT,*) 'UPDICETEMP finished'
 CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('UPDICETEMP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('UPDICETEMP',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDICETEMP
 

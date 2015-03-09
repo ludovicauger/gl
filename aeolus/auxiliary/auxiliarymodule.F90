@@ -139,6 +139,8 @@ module AuxiliaryModule
   !                          who want to do it in the L2BP itself.  
   !  27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   !  19-Dec-2012 J. de Kloe  bugfix in geopotential height conversion code
+  !  25-Feb-2014 J. de Kloe  remove unused variable
+  !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used:
@@ -211,6 +213,7 @@ module AuxiliaryModule
                       WD_RayleighRangeGateType => RayleighRangeGateType
   ! WorkingDataType
   USE AeolusConstants, only: N_range_gates
+  USE Logging, only: logmsg, log_warn, log_error, log_info, log_debug
   !  #]
   !  #[ Parameter/Variable/Type declarations
 
@@ -293,10 +296,8 @@ module AuxiliaryModule
   !  #]
 contains
   !------------------------------------------
-  subroutine InitAuxiliaryModule(standalone_version,error_flag,&
-                                 ChoosenVerbosity)
+  subroutine InitAuxiliaryModule(ChoosenVerbosity, error_flag)
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
@@ -312,7 +313,6 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -1775,7 +1775,7 @@ contains
     TYPE(AMD_Geoloc_ADS_type), pointer :: AMD_Geoloc_ADS_Selected
     TYPE(AMD_Met_MDS_type),    pointer :: AMD_Met_MDS_Selected
     integer :: i_layer, n_model_layers
-    integer :: n_raw_profiles ! only needed for testoutput preservation
+    !integer :: n_raw_profiles ! only needed for testoutput preservation
     real(r8_) :: tmp_z
     logical :: convert_Z_to_z  ! Set to .TRUE. if want to convert from
                                ! geopotenital height to geometric height
@@ -1847,9 +1847,9 @@ contains
        ! TODO: Decide whether to remove the following 
        !       prints, resulting in testoutput changes
        !
-       print *, 'Conversion from AMD_DataStructure to RawProfile ...'
-       n_raw_profiles = 1
-       print *,"n_raw_profiles = ",n_raw_profiles
+       call logmsg(log_info, 'Conversion from AMD_DataStructure to RawProfile ...')
+       !n_raw_profiles = 1 ! no longer used
+       !print *,"n_raw_profiles = ",n_raw_profiles
        !call TestPrintAuxiliaryData(RawProfile)
 
   end subroutine Copy_AMD_to_RawProfile

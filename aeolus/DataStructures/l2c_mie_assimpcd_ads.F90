@@ -36,11 +36,13 @@ module L2C_Mie_AssimPCD_ADS
   !  15-Feb-2012 J. de Kloe  adapt to changes in l2bc_datastructure
   !  16-Feb-2012 J. de kloe  simplify Get_ByteSize* functions
   !  20-Feb-2012 J. de Kloe  split from l2c_assimpcd_ads.F90
+  !  03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_parameters, only: Obs_Type_undefined, GetObsTypeText
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: IntAc, &
        IntAl, IntAul, c_bytelen_IntAul, maxlen_IntAul, &
        SetIntAul_or_Missing, &
@@ -253,7 +255,8 @@ contains
     !  #[
 !    !  Writes the L2B_Input_Screening in binary format
 !    
-!    integer,                        intent(in)  :: fileunit      ! input
+!!    integer,                        intent(in)  :: fileunit      ! input
+!    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
 !    TYPE(L2B_Input_Screening_Type), intent(in)  :: L2B_Input_Scr ! input
 !    integer,                        intent(out) :: error_flag    ! output
 !
@@ -319,7 +322,8 @@ contains
 !  subroutine Read_L2B_Inp_Screening(fileunit, &
 !             L2B_Input_Scr, error_flag)
     !  #[
-!    integer,                        intent(in)  :: fileunit
+!!    integer,                        intent(in)  :: fileunit
+!    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
 !    TYPE(L2B_Input_Screening_Type), intent(inout):: L2B_Input_Scr
 !    integer,                        intent(out) :: error_flag
 !
@@ -450,7 +454,8 @@ contains
   subroutine Write_L2B_Mie_Obs_Screening(fileunit, &
              L2B_Mie_Obs_Screening, error_flag)
     !  #[
-    integer,     intent(in)  :: fileunit              ! input
+    !integer,     intent(in)  :: fileunit              ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Mie_Obs_Screening_Type), &
                  intent(in)  :: L2B_Mie_Obs_Screening ! input
     integer,     intent(out) :: error_flag            ! output
@@ -483,7 +488,8 @@ contains
   subroutine Read_L2B_Mie_Obs_Screening(fileunit, &
              L2B_Mie_Obs_Screening, error_flag)
     !  #[
-    integer,     intent(in)   :: fileunit
+    !integer,     intent(in)   :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Mie_Obs_Screening_Type), &
                  intent(inout):: L2B_Mie_Obs_Screening
     integer,     intent(out)  :: error_flag
@@ -569,7 +575,8 @@ contains
   subroutine Write_L2C_Mie_Bin_QC(fileunit, &
              L2C_Mie_Bin_QC, error_flag)
     !  #[
-    integer,                   intent(in)  :: fileunit       ! input
+    !integer,                   intent(in)  :: fileunit       ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2C_Mie_Bin_QC_Type), intent(in)  :: L2C_Mie_Bin_QC ! input
     integer,                   intent(out) :: error_flag     ! output
 
@@ -601,7 +608,8 @@ contains
   subroutine Read_L2C_Mie_Bin_QC(fileunit, &
              L2C_Mie_Bin_QC, error_flag)
     !  #[
-    integer,                      intent(in)  :: fileunit
+    !integer,                      intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2C_Mie_Bin_QC_Type), intent(inout):: L2C_Mie_Bin_QC
     integer,                      intent(out) :: error_flag
 
@@ -692,7 +700,8 @@ contains
   subroutine Write_L2C_Mie_Quality_Params(fileunit, &
              L2C_Mie_Quality_Params,error_flag)
     !  #[
-    integer,     intent(in)  :: fileunit               ! input
+    !integer,     intent(in)  :: fileunit               ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2C_Mie_Quality_Params_Type), &
                  intent(in)  :: L2C_Mie_Quality_Params ! input
     integer,     intent(out) :: error_flag             ! output
@@ -726,7 +735,8 @@ contains
   subroutine Read_L2C_Mie_Quality_Params(fileunit, &
              L2C_Mie_Quality_Params, error_flag)
     !  #[
-    integer, intent(in)  :: fileunit               ! input
+    !integer, intent(in)  :: fileunit               ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2C_Mie_Quality_Params_Type), &
              intent(out) :: L2C_Mie_Quality_Params ! output
     integer, intent(out) :: error_flag             ! output
@@ -847,7 +857,8 @@ contains
   subroutine Write_L2C_Mie_AssimPCD_ADS(fileunit,L2C_Mie_AssimPCD_ADS,&
                                         error_flag)
     !  #[
-    integer, intent(in)  :: fileunit             ! input
+    !integer, intent(in)  :: fileunit             ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2C_Mie_AssimPCD_ADS_type), &
              intent(in)  :: L2C_Mie_AssimPCD_ADS ! input
     integer, intent(out) :: error_flag           ! output
@@ -884,7 +895,8 @@ contains
   subroutine Read_L2C_Mie_AssimPCD_ADS(fileunit,L2C_Mie_AssimPCD_ADS,&
                                        error_flag)
     !  #[
-    integer, intent(in)  :: fileunit             ! input
+    !integer, intent(in)  :: fileunit             ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2C_Mie_AssimPCD_ADS_type), &
              intent(out) :: L2C_Mie_AssimPCD_ADS ! output
     integer, intent(out) :: error_flag           ! output

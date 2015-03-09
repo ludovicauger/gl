@@ -60,7 +60,7 @@ real (kind=jprb),    intent(  out) :: ext_tab(n_lwc), ssa_tab(n_lwc), asm_tab(n_
 !INTF_END
 
 logical :: ll_liu_dda, ll_variable_d
-integer (kind=jpim) :: i_lwc, i_habit
+integer (kind=jpim) :: i_lwc!, i_habit
 real (kind=jprb), dimension (n_dia) :: q_ext, q_sct, q_asm, q_bsct, nd, dia_froz
 real (kind=jprb)                    :: ext, sct, asm, bsct, lwc
 

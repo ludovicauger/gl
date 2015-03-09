@@ -6,8 +6,11 @@ IMPLICIT NONE
 
 SAVE
 
-! ----------------------------------------------------------------------
-!*    not geometry-dependent variables describing distributed memory parallelization
+! ------------------------------------------------------------------------------------
+!*    Not geometry-dependent variables describing distributed memory parallelization,
+!     and some additional variables required in NAMPAR0/SUMPINI.
+!     Values are identical for all models run under the OOPS layer.
+! ------------------------------------------------------------------------------------
 
 ! ---------------------------------------
 
@@ -40,8 +43,6 @@ SAVE
 !              :  4=shared blocking collective MPI-I/O
 !              :  5=shared non-blocking MPI_I/O
 !              :  6=shared non-blocking collective MPI_I/O
-!  nstrin      :  number of processors required to perform input processing
-!  nstrout     :  number of processors required to perform output processing
 !  nwrtout     :  to be described
 !  nfldin      :  number of input  fields to be buffered during distribution
 !  nprcids(nproc) : array containing the process ids. It is the mapping
@@ -71,10 +72,23 @@ SAVE
 !              processor buffer space (in words) that the IFS should use
 !              for one or more sends before receives are issued from
 !              destination processors.
-
 !  LMPOFF  : .T. = switch off the message passing library initialisation
-!                  requested for special cases LMESSP=.T. and NPROC=1
+!                  requested for special cases using NPROC=1
 !          : .F. = (default) full message passing features
+!  NSPECRESMIN : Minimum spectral resolution used for controlling NPRTRW
+!                NPRTRW will not be allowed to be greater than NSPECRESMIN
+!  LOUTPUT : .T. = diagnostic output requested on this PE
+!  NOUTPUT : 0 = No diagnostic output
+!            1 = Only diagnostic output from PE1 ( default )
+!            2 = Diagnostic output from all PEs into separate files
+!  LMPDIAG : .T. = extensive message passing diagnostic output requested
+!  NPRINTLEV   : 0 = "basic prints'; 1 = "more prints"; 2 = "debug prints"
+!  LOPT_SCALAR : .T. = to run code optimised for scalar machines.
+!  LOPT_RS6K   : .T. = to run code optimised on IBM RS6000 architecture.
+!  LSCMEC      : .T. = ECMWF Single Column Model
+!                This variable is in YOMMP0 because required in NAMPAR0+SUMPINI
+
+!  * --- Number of processors:
 !  NPROC   : Total number of processors requested for this run
 !  NPRGPNS : Number of processors used during grid-point phase in North-South
 !            direction (previously known as NPROCA)
@@ -90,13 +104,8 @@ SAVE
 !            (previously the same as NPROCA)
 !  NPRTRV  : Number of processors used during transform phase in vertical
 !            direction (previously known as NPROCB)
-!  NSPECRESMIN : Minimum spectral resolution used for controlling NPRTRW
-!                NPRTRW will not be allowed to be greater than NSPECRESMIN
-!  LOUTPUT : .T. = diagnostic output requested on this PE
-!  NOUTPUT : 0 = No diagnostic output
-!            1 = Only diagnostic output from PE1 ( default )
-!            2 = Diagnostic output from all PEs into separate files
-!  LMPDIAG : .T. = extensive message passing diagnostic output requested
+!  NSTRIN  : Number of processors required to perform input processing
+!  NSTROUT : Number of processors required to perform output processing
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: NPRCIDS(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NGPSET2PE(:,:)
@@ -121,8 +130,6 @@ INTEGER(KIND=JPIM) :: MYSETM
 INTEGER(KIND=JPIM) :: MYSETN
 INTEGER(KIND=JPIM) :: MY_REGION_NS
 INTEGER(KIND=JPIM) :: MY_REGION_EW
-INTEGER(KIND=JPIM) :: NSTRIN
-INTEGER(KIND=JPIM) :: NSTROUT
 INTEGER(KIND=JPIM) :: NFLDIN
 INTEGER(KIND=JPIM) :: NSLPAD
 INTEGER(KIND=JPIM) :: NOUTTYPE
@@ -130,8 +137,16 @@ INTEGER(KIND=JPIM) :: NWRTOUT
 INTEGER(KIND=JPIM) :: NDISTIO(50)
 LOGICAL            :: LUSEWRGRIDALL
 INTEGER(KIND=JPIM) :: NCOMBFLEN
-
 LOGICAL :: LMPOFF
+INTEGER(KIND=JPIM) :: NSPECRESMIN
+LOGICAL :: LOUTPUT
+INTEGER(KIND=JPIM) :: NOUTPUT
+INTEGER(KIND=JPIM) :: NPRINTLEV
+LOGICAL :: LMPDIAG
+LOGICAL :: LOPT_SCALAR
+LOGICAL :: LOPT_RS6K
+LOGICAL :: LSCMEC
+
 INTEGER(KIND=JPIM) :: NPROC
 INTEGER(KIND=JPIM) :: NPRGPNS
 INTEGER(KIND=JPIM) :: NPRGPEW
@@ -139,10 +154,8 @@ INTEGER(KIND=JPIM) :: NPRTRNS
 INTEGER(KIND=JPIM) :: NPRTRN
 INTEGER(KIND=JPIM) :: NPRTRW
 INTEGER(KIND=JPIM) :: NPRTRV
-INTEGER(KIND=JPIM) :: NSPECRESMIN
-LOGICAL :: LOUTPUT
-INTEGER(KIND=JPIM) :: NOUTPUT
-LOGICAL :: LMPDIAG
+INTEGER(KIND=JPIM) :: NSTRIN
+INTEGER(KIND=JPIM) :: NSTROUT
 
 ! ----------------------------------------------------------------------
 

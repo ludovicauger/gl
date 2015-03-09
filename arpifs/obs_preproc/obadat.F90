@@ -35,12 +35,13 @@ SUBROUTINE OBADAT
 !      C. Payan      13/04/07 : LMKCMARPL 2D array
 !      K. Yessad (Jan 2010): remove useless variables.
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NOBTOT, NOBSLN, NACTIM
-USE YOMCT0   , ONLY : LECMWF, NCONF, NSTOP, LCANARI, LOBSC1, LNOBGON, LSCREEN
+USE YOMCT0   , ONLY : LECMWF, NCONF, LCANARI, LOBSC1, LNOBGON, LSCREEN
 USE YOMECTAB , ONLY : NTSLPT, NTSLTOB, NTSLTOBOFF, NTSLTOV, &
  & NTSLTOVOFF, NTSLNTV, NTSLNTVOFF, NTSLSCA, NTSLSCAOFF  
 USE YOMCMDDR , ONLY : NLEND1I, NCD1OT, NCD1OD, NCD1NPU, &
@@ -53,7 +54,8 @@ USE YOMMKODB
 USE YOMVAR   , ONLY : NUPTRA, LMONITOR_OBSTATFC
 USE YOMLUN   , ONLY : NULOUT, NULERR, NULNAM
 USE YOMCMA
-USE YOMRIP   , ONLY : NINDAT, NSSSSS
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
+USE YOMRIP   , ONLY : YRRIP
 USE YOMSCC   , ONLY : LSRERUN
 USE YOMOBA   , ONLY : MOBDD1, MOBDD2
 USE YOMCMDDR
@@ -76,8 +78,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "nammkodb.nam.h"
 
 !     ------------------------------------------------------------------
-!*       1.       INITIAL DEFINITIONS
-!                 -------------------
 
 #include "abor1.intfb.h"
 #include "ifsodbddr1f.intfb.h"
@@ -92,7 +92,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBADAT',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
+
+!*       0.       INITIAL DEFINITIONS
+!                 -------------------
 
 LECFIO = .TRUE.
 
@@ -431,11 +435,11 @@ WRITE(NULOUT,'('' LINCREM= '',L5,&
 !*AF 14/04/2010  & '' NOMODUV= '',I4)')&
 !*AF 14/04/2010  & NOMODSV,NOMODLV,NOMODUV  
 
-!     ------------------------------------------------------------------
-
 IF (LSCREEN .AND. .NOT. LMONITOR_OBSTATFC) THEN
   CALL INIT_ODB_TABLES  ! will create some empty tables if needed (depends on what is read in the namelists)
 ENDIF
 
+!     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('OBADAT',1,ZHOOK_HANDLE)
 END SUBROUTINE OBADAT

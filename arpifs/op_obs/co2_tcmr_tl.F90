@@ -175,9 +175,9 @@ DATA ZDUM / &
  &  1.422, 1.425, 1.430, 1.433, 1.424, 1.404, 1.361, 1.262, 1.050, 0.597 /
  
 !-----------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NGHG=>YGFL%NGHG, NGEMS=>YGFL%NGEMS)
 IF (LHOOK) CALL DR_HOOK('CO2_TCMR_TL',0,ZHOOK_HANDLE)
+ASSOCIATE(NGEMS=>YGFL%NGEMS, NGHG=>YGFL%NGHG, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 ZAK=reshape(ZDUM,(/10,60/))
 
@@ -242,6 +242,6 @@ DO JJ=1,KDCOUNT
 ENDDO ! loop over channels
 
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CO2_TCMR_TL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CO2_TCMR_TL',1,ZHOOK_HANDLE)
 END SUBROUTINE CO2_TCMR_TL

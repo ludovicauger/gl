@@ -62,10 +62,10 @@ INTEGER(KIND=JPIM)  ::  IZSIGN
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA, &
- & SP_SB=>YRSURF%SP_SB, YSP_SB=>YRSURF%YSP_SB)
 IF (LHOOK) CALL DR_HOOK('PERTSEKF_V2',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & SP_SB=>YRSURF%SP_SB, YSP_SB=>YRSURF%YSP_SB)
 
 IF (N_SEKF_PT==0) THEN
   WRITE(NULOUT,*) 'No perturbations, reference run.'
@@ -104,6 +104,10 @@ IF (I_FLD_SM > 0_JPIM) THEN
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
     DO JROF = IST, IEND
+! Joaquin --> Use this condition to put sm to zero if it is found negative
+!             In this case, the condition in next line have to be changed to >=
+!      IF (SP_SB(JROF,I_FLD_SM,YSP_SB%YQ%MP0,IBL)<0.0) &
+!            & SP_SB(JROF,I_FLD_SM,YSP_SB%YQ%MP0,IBL)=0.0
       IF (SP_SB(JROF,I_FLD_SM,YSP_SB%YQ%MP0,IBL)>0.0) THEN
          IZSIGN=1.0_JPRB
          IF (PERT_CHESS) THEN
@@ -117,6 +121,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('PERTSEKF_V2',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('PERTSEKF_V2',1,ZHOOK_HANDLE)
 END SUBROUTINE PERTSEKF_V2

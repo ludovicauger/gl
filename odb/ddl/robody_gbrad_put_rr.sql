@@ -18,6 +18,8 @@ CREATE VIEW robody_gbrad_put_rr AS
          biascorr,               //     MDBTORB        body
          obs_error,              //     MDBOER         errstat
          final_obs_error,        //     MDBFOE         errstat
+         retrtype@hdr,           //     MDB_RETRTYPE_AT_HDR
+         source@hdr,             //     MDB_SOURCE_AT_HDR
 
   FROM   timeslot_index, index, hdr, body, errstat, gbrad_body
 

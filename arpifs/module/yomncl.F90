@@ -12,8 +12,12 @@ SAVE
 !            on input for new cloud scheme of the linearized model
 ! LREGCL   : .TRUE. if the regularization in the cloud scheme is used
 
+TYPE :: TNCL
 LOGICAL :: LNCLIN
 LOGICAL :: LREGCL
+END TYPE TNCL
+
+TYPE(TNCL), POINTER :: YRNCL => NULL()
 
 !     ------------------------------------------------------------------
 

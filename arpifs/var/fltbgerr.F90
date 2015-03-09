@@ -76,11 +76,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--- copy analysis errors into zreel
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
- & NUMP=>YRDIM%NUMP, &
- & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('FLTBGERR',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2, &
+ & NUMP=>YRDIM%NUMP, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & MYMS=>YRLAP%MYMS, NASM0=>YRLAP%NASM0)
 MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -161,9 +162,9 @@ IF (LWRISB_VPROF) THEN
 
   OPEN(UNIT=60,FILE=TRIM(clfile),FORM='FORMATTED')
   DO jmloc=1,NUMP
-    im=YRLAP%MYMS(jmloc)
+    im=MYMS(jmloc)
     IF (im==0) THEN
-      inm=YRLAP%NASM0(im)
+      inm=NASM0(im)
       WRITE(60,*) "Vor std deviations : globe, noet, trop, soet"
       DO j=1,NFLEVG
         WRITE(60,clfmt) SQRT(  zspec(NANEBVO+j,inm)), &
@@ -213,12 +214,12 @@ ENDIF
 !--- filter
 
 DO jmloc=1,NUMP
-  im=YRLAP%MYMS(jmloc)
+  im=MYMS(jmloc)
   do jir=0,MIN(1,im)
     do jn=im,NSMAX
       zfilt = cos(0.5_JPRB*RPI*REAL(MIN(jn,NBGTRUNC),JPRB)/ &
        &                       REAL(NBGTRUNC,JPRB))**2
-      inm  = YRLAP%NASM0(im)+(jn-im)*2+jir
+      inm  = NASM0(im)+(jn-im)*2+jir
       zspec(:,inm) = zspec(:,inm) * zfilt
     enddo
   enddo
@@ -244,6 +245,6 @@ MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
   call SC2WRG (ANEBUF,jkglo,istc,iendc,zane)
 enddo MESSP_LOOP_2
 
-IF (LHOOK) CALL DR_HOOK('FLTBGERR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('FLTBGERR',1,ZHOOK_HANDLE)
 END SUBROUTINE FLTBGERR

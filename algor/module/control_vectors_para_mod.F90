@@ -255,6 +255,8 @@ CALL GSTATS(256,1)
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_PARA_MOD:SUM_CV',1,ZHOOK_HANDLE)
 END FUNCTION sum_cv
 
+! ------------------------------------------------------------------
+
 SUBROUTINE dplens(ydcv,klen,kleng)
 
 ! Adjusts length of control variable used in dot-product to avoid 
@@ -263,18 +265,18 @@ SUBROUTINE dplens(ydcv,klen,kleng)
 ! the mean winds for Aladin)
 
 TYPE (control_vector), INTENT(IN) :: ydcv ! Control variable
-INTEGER(KIND=JPIM),INTENT(OUT) :: klen    ! Adjusted local lenght of ctv
-INTEGER(KIND=JPIM),INTENT(OUT) :: kleng   ! Adjusted global lenght of ctv
+INTEGER(KIND=JPIM), INTENT(OUT)   :: klen   ! Adjusted local lenght of ctv
+INTEGER(KIND=JPIM), INTENT(OUT)   :: kleng  ! Adjusted global lenght of ctv
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_PARA_MOD:DPLENS',0,ZHOOK_HANDLE)
 
+klen=ydcv%nsizel
+kleng=ydcv%nsizeg
+
 ! Avoid counting VarBC ctl var more than once
-if(ydcv%struct%myproc == 1) then
-  klen=ydcv%nsizel
-else
-  klen=ydcv%nsizel-ydcv%npara
-endif
+if (ydcv%struct%myproc /= 1) klen=klen-ydcv%npara
+
 IF (ydcv%lam1d) THEN
   !CALL MPL_ABORT('NEEDS ALADIN CHECKING /MH')
   !Avoid counting mean winds more than once (not tested)
@@ -282,13 +284,16 @@ IF (ydcv%lam1d) THEN
     klen=klen-ydcv%struct%nflevl*ydcv%ns1d
   endif
 ENDIF
-IF(ydcv%struct%lrepro) THEN
+
+IF (ydcv%struct%lrepro) THEN
 !Adjustments to global length should reflect those above for local lenghts
-  kleng=ydcv%nsizeg-(ydcv%struct%nproc-1)*ydcv%npara  
+  kleng=kleng-(ydcv%struct%nproc-1)*ydcv%npara  
   IF (ydcv%lam1d)  kleng=kleng-(ydcv%struct%nprtrw-1)*ydcv%struct%nflevg*ydcv%ns1d
 ENDIF
+
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_PARA_MOD:DPLENS',1,ZHOOK_HANDLE)
 END SUBROUTINE dplens
+
 ! ------------------------------------------------------------------
 
 END MODULE CONTROL_VECTORS_PARA_MOD

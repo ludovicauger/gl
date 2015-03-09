@@ -24,18 +24,23 @@ SUBROUTINE OBSV(CDOBJOB)
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Kathib  :  28-Aug-2009 Optimization.
+!      K. Yessad (July 2014): Move some variables.
 !----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NACTIM, NOBTOT
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : LECMWF, NCONF, LCANARI, LSCREEN, LOBSC1, LOBSREF, NPRINTLEV 
+USE YOMMP0   , ONLY : NPRINTLEV 
+USE YOMCT0   , ONLY : LECMWF, NCONF, LCANARI, LSCREEN, LOBSC1, LOBSREF
 USE YOMCOSJO , ONLY : LTC
 USE YOMECTAB , ONLY : YECVAR, NTSLTOB, NTSLTOBOFF
 USE YOMOBSET , ONLY : NSETOT
 USE YOMVAR   , ONLY : NSIM4D, NDIAG, NSIM4DL
 USE GOM_MOD  , ONLY : GOM, GOM_PRINT_RMS
+
+!----------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 #include "user_clock.h"
@@ -49,12 +54,10 @@ CHARACTER(LEN=2)  ,INTENT(IN)    :: CDOBJOB
 INTEGER(KIND=JPIM) :: IOBTOT,IOFFTOT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!*    ------------------------------------------------------------------
-!*    0. SET UP TO 0. THE LOCAL ARRAY CONTAINING THE COST FUNCTION
-!*       FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
-!        ---------------------------------------------------------
-
+!----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBSV',0,ZHOOK_HANDLE)
+!----------------------------------------------------------------------------
+
 WRITE(NULOUT,*) ' START JO COMPUTATIONS   config=',CDOBJOB
 
 CALL GSTATS(40,0)

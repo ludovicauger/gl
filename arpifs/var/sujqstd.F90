@@ -9,11 +9,12 @@ SUBROUTINE SUJQSTD(PCOVT,PCOVV,PCOVD,k3d,PCOV3,YDERRMN)
 !     Author.
 !     -------
 !       Yannick Tremolet
+!       Original  : 12-May-2004
 
 !     Modifications.
 !     --------------
-!       Original  : 12-May-2004
 !        Y.Tremolet    21-Jul-2004 Use NSERR
+!        K. Yessad (July 2014): Move some variables.
 ! ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -21,11 +22,13 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMMP    , ONLY : YRMP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVERT  , ONLY : YRVAB
 USE YOMJQ    , ONLY : ERRMODMN_STRUCT, NLEVERR1, NLEVERR0
 USE YOMMODERR, ONLY : ALPHAQ, NVE3D, NSERR, TSTEP_ERR, LSCALERR, &
  & ALPHAQ_T,ALPHAQ_D,ALPHAQ_V,ALPHAQ_Q,ALPHAQ_O 
+
+! ------------------------------------------------------------------
 
 IMPLICIT NONE
 REAL(KIND=JPRB), INTENT(IN) :: PCOVT(YRDIMV%NFLEVG+1,YRDIMV%NFLEVG+1,0:NSERR)
@@ -35,17 +38,19 @@ INTEGER(KIND=JPIM), INTENT(IN) :: k3d
 REAL(KIND=JPRB), INTENT(IN) :: PCOV3(YRDIMV%NFLEVG,YRDIMV%NFLEVG,0:NSERR,k3d)
 TYPE(ERRMODMN_STRUCT), INTENT(INOUT) :: YDERRMN
 
+! ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZVAR(YRDIMV%NFLEVG,3+k3d),ZSTD(YRDIMV%NFLEVG,3+k3d),ZLEV(YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZVARSP,ZSTDSP,za
 INTEGER(KIND=JPIM) :: jl,jf,il,j3d
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     -----------------------------------------------------------------
-
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
- & MYLEVS=>YRMP%MYLEVS, &
- & TSTEP=>YRDYN%TSTEP)
+! ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUJQSTD',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, &
+ & MYLEVS=>YRMP%MYLEVS, &
+ & TSTEP=>YRRIP%TSTEP)
+! ------------------------------------------------------------------
 
 ! Total standard deviations
 DO jl=1,NFLEVG
@@ -125,6 +130,7 @@ DO jl=1,NFLEVG
   WRITE(NULOUT,'(I3,6(1X,G11.4))')jl,(ZSTD(jl,jf),jf=1,NVE3D),ZLEV(jl)
 ENDDO
 
-IF (LHOOK) CALL DR_HOOK('SUJQSTD',1,ZHOOK_HANDLE)
+! ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUJQSTD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJQSTD

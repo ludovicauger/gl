@@ -15,6 +15,7 @@ MODULE YOMTRAJ
 !        Y.Tremolet    18-Mar-2004 Add lprttraj option for diagnostics
 !        K.Yessad  : 27-Jun-2007 Add missing comments
 !        F. Vana  28-Nov-2013 : Redesigned trajectory handling
+!        M. Janiskova  03-May-2012: fields for surface scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
@@ -74,11 +75,6 @@ INTEGER(KIND=JPIM), PARAMETER :: MKINDTRAJ = JPRM
 ! For packing, replace previous line by
 ! INTEGER, PARAMETER :: MKINDTRAJ = JPRM
 
-! * TRAJ_BUF : intermediate trajectory buffer (because GRIBEX cannot handle
-!   more than one type of REAL and thus cannot accept MKINDTRAJ arrays).
-REAL(KIND=JPRB), ALLOCATABLE :: TRAJ_BUF(:,:,:)
-
-
 ! Trajectory types
 
 ! Trajectory used in physics from NL to TL/AD models
@@ -88,8 +84,8 @@ TYPE TRAJ_PHYS_TYPE
   REAL(KIND=MKINDTRAJ), dimension(:,:), pointer :: PTT95, PQT95, PUT95, PVT95, PTET5, PTEQ5, PTEU5, PTEV5, &
                       & PVVEL5, PGFLT9_LRCH45   ! NFLEV
   REAL(KIND=MKINDTRAJ), dimension(:,:), pointer :: PEMTED5, PTRSOL5  ! NFLEV+1
-  REAL(KIND=MKINDTRAJ), dimension(:,:,:), pointer :: PGFLT9_GHG5, PTEGFL_GHG5, PGFLT9_GRG5, &
-                      & PTEGFL_GRG5, PGFLT9_AERO5, PTEGFL_AERO5, PGFLT9_CHEM5, PTEGFL_CHEM5
+  REAL(KIND=MKINDTRAJ), dimension(:,:,:), pointer :: PGFLT9_GHG5, PTEGFL_GHG5, &
+                      & PGFLT9_AERO5, PTEGFL_AERO5, PGFLT9_CHEM5, PTEGFL_CHEM5
   REAL(KIND=MKINDTRAJ), dimension(:,:), pointer :: PTSA95, PWSA95, PTIA95
   REAL(KIND=MKINDTRAJ), dimension(:), pointer   :: PSPT95, PSPT15, PSNS95, PWL95, PTL95, PNTOP5, &
                       & PNBAS5, PACPR5, PACCPR5, PGZ0M5, PLZ0H5
@@ -131,6 +127,9 @@ TYPE TRAJ_PHYS_TLAD_TYPE
   REAL (KIND=JPRB), dimension (:,:), pointer :: PTENTCL5
   REAL (KIND=JPRB), dimension (:,:), pointer :: PFPLCL5, PFPLCN5   ! NFLEVG+1
   REAL (KIND=JPRB), dimension (:), pointer :: PUCFL5,PVCFL5,PTCFL5,PQCFL5
+  !  surface scheme
+  REAL (KIND=JPRB), dimension (:,:), pointer :: PFRSOTI5,PAHFSTI5,PEVAPTI5
+  REAL (KIND=JPRB), dimension (:), pointer :: PEVAPSNW5,PFPLSL5,PFPLSN5,PFRTH5
   !   accumulated precipitation for radar precipitation assimilation
   REAL (KIND=JPRB), dimension (:), pointer :: GBRAD_RR
   ! MF fields
@@ -159,9 +158,9 @@ TYPE TRAJ_SLAG_TYPE
   LOGICAL :: LASTCHUNK
   REAL(KIND=MKINDTRAJ), dimension(:,:), pointer :: PUL95, PVL95, PTL95, &
    &  PCL95, PUL05, PVL05, PTL05, PUT15, PVT15, PURL05, PVRL05, PWRL05, &
-   &  PURL5, PVRL5, PWRL5, PKAPPA5, PTT15, PQT15
+   &  PURL5, PVRL5, PWRL5, PKAPPA5, PKAPPAT5, PTT15, PQT15, PWRL95
   REAL(KIND=MKINDTRAJ), dimension(:,:,:), pointer :: PGFLL95
-  REAL(KIND=JPIM), dimension(:), pointer :: IGFLL95 ! flag storing position of traj.
+  REAL(KIND=JPIM), dimension(:), pointer :: IGFLL95 ! flag identifying trajectory content
   REAL(KIND=MKINDTRAJ), dimension(:), pointer :: PX95
   ! quantities required by 2D model only
   REAL(KIND=MKINDTRAJ), dimension(:), pointer :: PUT95, PVT95, PSPNLT95       ! NTRSLTYPE=1

@@ -7,6 +7,8 @@
 #                                                        #
 # Modifications:                                         #
 # J. de Kloe  01-Jun-2011 update clean target            #
+# J. de Kloe  23-Jun-2014 update to changed cmdline args #
+#                         and add new test inputfile     #
 #                                                        #
 #--------------------------------------------------------#
 
@@ -26,9 +28,9 @@ CONVTOOLDIR = ../../L2BC_file_handling/
 EXECUTABLE1_COMMON          = L2C_Processor
 EXECUTABLE1                 = L2C_Processor
 EXECUTABLE2                 = Write_L2BC_Text_Product
-INPUTFILE_L2B               = AE_TEST_ALD_U_N_2B_20160307T061458_20160307T074732_0001
-INPUTFILE_ODB               = odbcontents.txt
-TESTOUTPUT_L2BC             = AE_TEST_ALD_U_N_2C_20160307T061458_20160307T074732_0001
+INPUTFILE_L2B               = AE_TEST_ALD_U_N_2B_20101002T000000_20101002T000048_0001
+INPUTFILENUMBER             = 1
+TESTOUTPUT_L2BC             = AE_TEST_ALD_U_N_2C_20101002T000000_20101002T000048_0001
 TESTOUTPUT_L2BC_HDR         = $(TESTOUTPUT_L2BC).HDR
 TESTOUTPUT_L2BC_DBL         = $(TESTOUTPUT_L2BC).DBL
 
@@ -39,7 +41,7 @@ EXPECTEDTESTOUTPUT1         = $(TESTOUTPUT1).expected
 EXPECTEDTESTOUTPUT2A        = $(TESTOUTPUT2A).expected
 EXPECTEDTESTOUTPUT2B        = $(TESTOUTPUT2B).expected
 
-EXECUTABLE1_ARGS            = $(INPUTFILE_L2B) $(INPUTFILE_ODB)
+EXECUTABLE1_ARGS            = $(INPUTFILE_L2B) $(INPUTFILENUMBER)
 
 # tests for  L2C_processor
 TEST1  = test1.done
@@ -108,7 +110,7 @@ clean:
 	@$(RM) $(RMFLAGS) $(TEST1) $(TEST2a) $(TEST2b)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2A) $(TESTOUTPUT2B)
-	@$(RM) $(RMFLAGS) $(OUTPUTFILE_L2BC_HDR) $(OUTPUTFILE_L2BC_DBL)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT_L2BC_HDR) $(TESTOUTPUT_L2BC_DBL)
 	@$(RM) $(RMFLAGS) *.tmp
 
 # Note that all executables in this directory are symlinks

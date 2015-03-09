@@ -9,10 +9,11 @@ CREATE VIEW varbc_sfcobs_robody AS
   SELECT seqno,
          entryno,
          varno,
-         int(ppcode is not NULL)*ppcode as intppcode,
+         ppcode@conv_body,
+         obsvalue,
          varbc_ix@body UPDATED,
-  FROM   index, hdr, body, conv_body
-  WHERE  obstype in ($synop,$dribu,$paob) AND varno in ($ps,$apdss) and obsvalue is not NULL
+  FROM   timeslot_index, index, hdr, body, errstat, conv, conv_body
+  WHERE  obstype in ($synop,$dribu,$paob) AND varno in ($ps,$apdss)
 ;
 
 // Notes:

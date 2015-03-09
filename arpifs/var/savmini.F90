@@ -44,11 +44,13 @@ SUBROUTINE SAVMINI(YDVAZX,CDFILE)
 !      D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !      T.Wilhelmsson 26-Aug-2009 Move multiprocessor I/O to SAVMINI2
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NCONF, NSTART
+USE YOMCT0   , ONLY : NCONF
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVAR   , ONLY : NUPTRA, LTRREF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPROC, MYPROC
@@ -57,10 +59,14 @@ USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, &
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE CONTROL_VECTORS_COMM_MOD, ONLY : GATHER_CTLVEC
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(IN)      :: YDVAZX 
 CHARACTER(LEN=*),INTENT(IN),OPTIONAL :: CDFILE 
+
+!     ------------------------------------------------------------------
 
 CHARACTER :: CLTIME*8
 CHARACTER :: CLUPTRA*2
@@ -73,11 +79,13 @@ TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SAVMINI',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART)
+!     ------------------------------------------------------------------
 
 !*       1.   DEFINE LENGTH OF BUFFER AND FILE NAME
 !        ------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SAVMINI',0,ZHOOK_HANDLE)
 IF (PRESENT(CDFILE)) THEN
   CLFN=CDFILE
 ELSE
@@ -130,5 +138,6 @@ DEALLOCATE(ZBUF)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SAVMINI',1,ZHOOK_HANDLE)
 END SUBROUTINE SAVMINI

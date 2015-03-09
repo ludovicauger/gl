@@ -34,26 +34,29 @@ SUBROUTINE SUSPSDT
 !     Author.
 !     -------
 !        M. Leutbecher,  ECMWF
+!        2009-01-02   *Original*
 
 !     Modifications.
 !     --------------
-!        2009-01-02   *Original*
 !        2009-01-03   M Leutbecher:     Refinements
 !        2009-11-05   M Leutbecher:     Supersaturation treatment and multi-scale version
 !        2012-07-31   F Bouttier:       Support for LAM geometry
+!        K. Yessad (July 2014): Move some variables.
+!        2014-03-05   M Leutbecher:     Changed defaults
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
-USE YOMDYN   , ONLY : YRDYN
 USE YOMGRIB  , ONLY : NENSFNB 
 USE YOMCST   , ONLY : RA
 USE YOMLUN   , ONLY : NULOUT, NULNAM
+USE YOMRIP   , ONLY : YRRIP
 USE YOMSPSDT , ONLY : LSPSDT, LCLIP_SPEC_SDT, LCLIP_GRID_SDT, &
                     & NSCALES_SDT, NMAXSCALES_SDT, SDEVTOT_SDT, &
                     & LRDPATINIT_SDT, LWRPATTRUN_SDT, CIPATINIT_SDT, COPATTRUN_SDT, &
                     & NHOUR_PATTRUN, NSTEP_PATTRUN, &
+                    & NCLIP_KIND_SDT, XCLIPM_SDT, &
                     & SDEV_SDT, TAU_SDT, XCLIP_RATIO_SDT, CSPEC_SHAPE_SDT, &
                     & NWAV_TESTSPEC_SDT, NWN_TESTSPEC_SDT, XLCOR_SDT, &
                     & XWC_KAPPA_T, YSPSDT_AR1, YGPSDT, LWRITE_ARP, &
@@ -68,8 +71,9 @@ USE SPECTRAL_ARP_MOD,     ONLY : ALLOCATE_ARP, SET_ARP2D, EVOLVE_ARP, SUM_ARPS
 USE SPECTRAL_FIELDS_MOD,  ONLY : SPECTRAL_NORM
 USE GRIDPOINT_FIELDS_MIX, ONLY : ALLOCATE_GRID
 
-IMPLICIT NONE
 !     ------------------------------------------------------------------
+
+IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM), DIMENSION(:),  allocatable:: IGRIB
@@ -80,6 +84,8 @@ INTEGER(KIND=JPIM) :: iseed
 REAL(KIND=JPRB)    :: ZGAMMAN, ZPHI,  ZCONSTF0
 REAL(KIND=JPRB)    :: ZDSIGMA_M3, ZDPRESS_M3
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "fcttim.func.h"
 #include "namspsdt.nam.h"
@@ -88,10 +94,14 @@ REAL(KIND=JPRB)    :: ZDSIGMA_M3, ZDPRESS_M3
 #include "read_spec_grib.intfb.h"
 #include "write_spec_grib.intfb.h"
 
+!     ------------------------------------------------------------------
 
-ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
- & TDT=>YRDYN%TDT)
 IF (LHOOK) CALL DR_HOOK('SUSPSDT',0,ZHOOK_HANDLE)
+ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
+ & TDT=>YRRIP%TDT)
+
+!     ------------------------------------------------------------------
+
 !     -----------------------------------------------------------------
 !*    1. Set default values for spectral stochastic diabatic tendencies
 !     -----------------------------------------------------------------
@@ -106,8 +116,8 @@ COPATGP_SDT   ='sppt_pat_gp'
 LQPERTLIMIT2   =.TRUE.
 LUSESETRAN_SDT =.TRUE.
 NSEED_SDT= NENSFNB+1000
-XMEANRED_THICKNESS_SDT=50.E2_JPRB
-NQSAT_SDT = 0
+XMEANRED_THICKNESS_SDT=200.E2_JPRB
+NQSAT_SDT = 3
 !
 !   default setting for pattern
 !
@@ -116,13 +126,14 @@ LRESETSEED_SDT =.FALSE.
 NSEED_SDT= NENSFNB+1000
 NSCALES_SDT   = 1
 CSPEC_SHAPE_SDT='WeaverCourtier'
-SDEV_SDT( 1:5)= (/ 0.50_JPRB, 0.25_JPRB, 0.125_JPRB, 0.05_JPRB, 0.025_JPRB /)
+SDEV_SDT( 1:5)= (/ 0.52_JPRB, 0.18_JPRB, 0.060_JPRB, 0.05_JPRB, 0.025_JPRB /)
 !                  6 h,       3d,            30d,           90d,         365d 
 TAU_SDT(  1:5)= (/ 2.16E4_JPRB, 2.592E5_JPRB, 2.592E6_JPRB, 7.776E6_JPRB, 3.1536E7_JPRB /)
 XLCOR_SDT(1:5)=(/ 500.E3_JPRB, 1000.E3_JPRB, 2000.E3_JPRB, 2000.E3_JPRB, 2000.E3_JPRB /)
 
-
-XCLIP_RATIO_SDT=2.0_JPRB 
+NCLIP_KIND_SDT = 1
+XCLIP_RATIO_SDT=1.8_JPRB ! used if NCLIP_KIND_SDT=0
+XCLIPM_SDT=1.0_JPRB      ! used if NCLIP_KIND_SDT=1
 
 NWAV_TESTSPEC_SDT=1
 !ALLOCATE(NWN_TESTSPEC_SDT(NSMAX+1))
@@ -159,6 +170,9 @@ IF (LSPSDT) THEN
     SDEVTOT_SDT=SDEVTOT_SDT+ SDEV_SDT(JSCALE)**2
   ENDDO
   SDEVTOT_SDT=SQRT(SDEVTOT_SDT)
+  IF (NCLIP_KIND_SDT==1) THEN
+    XCLIP_RATIO_SDT=XCLIPM_SDT/SDEVTOT_SDT
+  ENDIF
   
   IF (LWRPATTRUN_SDT) THEN
     NSTEP_PATTRUN = NINT( NHOUR_PATTRUN*3600/ TDT )
@@ -342,6 +356,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUSPSDT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUSPSDT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPSDT

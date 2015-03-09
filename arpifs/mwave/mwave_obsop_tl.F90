@@ -373,6 +373,7 @@ if (ldmwave_test .and. inrt > 0) then
   call mwave_obsop_rttov_adtest (klev, inrt, &
     &  inchan                           , &  ! in: channels, max. channels
     &  lluse_channel  (1:inrt,1:inchan), & ! in: which channels to do computations for
+    &  ldrevised_azimuth              , &  ! in: new RWD ocean emis scheme
     &  jsat                             , &  ! in: satellite/sensor index
     &  zphys_p_fw    (1:inrt,:)       , &  ! in: pressure
     &  zphys_ph_fw   (1:inrt,:)       , &  ! in: pressure half levels

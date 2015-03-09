@@ -10,6 +10,7 @@ SAVE
 !*    ** *YOERAD* - CONTROL OPTIONS FOR RADIATION CONFIGURATION
 !     ------------------------------------------------------------------
 
+TYPE :: TERAD
 INTEGER(KIND=JPIM) :: NAER
 INTEGER(KIND=JPIM) :: NMODE
 INTEGER(KIND=JPIM) :: NOZOCL
@@ -48,7 +49,9 @@ INTEGER(KIND=JPIM) :: NMINICE
 INTEGER(KIND=JPIM) :: NVOLCVERT
 INTEGER(KIND=JPIM) :: NREDGLW
 INTEGER(KIND=JPIM) :: NREDGSW
+INTEGER(KIND=JPIM) :: NAERMACC, NMCLAT, NMCLON, NMCLEV, NMCVAR
 INTEGER(KIND=JPIM) :: NSPMAPL(16), NSPMAPS(14)
+INTEGER(KIND=JPIM) :: KMODTS
 
 LOGICAL :: LERAD1H
 LOGICAL :: LEPO3RA
@@ -71,9 +74,13 @@ LOGICAL :: LAERCLIM, LAERVISI
 LOGICAL :: LVOLCSPEC
 LOGICAL :: LVOLCDAMP
 LOGICAL :: LDIAGFORCING
+LOGICAL :: LAERADCLI
+LOGICAL :: LAERADJDU
+LOGICAL :: LApproxLwUpdate
+LOGICAL :: LApproxSwUpdate
+LOGICAL :: LCentredTimeSZA
+LOGICAL :: LECOMPGRID
 
-CHARACTER (LEN = 256) ::  CRTABLEDIR
-CHARACTER (LEN = 32) ::   CRTABLEFIL
 LOGICAL :: LCCNL
 LOGICAL :: LCCNO
 LOGICAL :: LPERPET
@@ -87,9 +94,26 @@ REAL(KIND=JPRB) :: RMINICE
 REAL(KIND=JPRB) :: RVOLCSPEC(3)
 REAL(KIND=JPRB) :: RNs, RSIGAIR
 
+REAL(KIND=JPRB) :: RAESHSS, RAESHDU, RAESHOM, RAESHBC, RAESHSU
+
+REAL(KIND=JPRB),ALLOCATABLE:: CVDAESS(:)
+REAL(KIND=JPRB),ALLOCATABLE:: CVDAEDU(:)
+REAL(KIND=JPRB),ALLOCATABLE:: CVDAEOM(:)
+REAL(KIND=JPRB),ALLOCATABLE:: CVDAEBC(:)
+REAL(KIND=JPRB),ALLOCATABLE:: CVDAESU(:)
+
+END TYPE TERAD
+
+TYPE(TERAD), POINTER :: YRERAD => NULL()
+
+
 !        * E.C.M.W.F. PHYSICS PACKAGE *
 
 !     J.-J. MORCRETTE       E.C.M.W.F.      89/07/14
+! Modifications
+!    R J Hogan 20 May  2014: Added LApproxLwUpdate
+!    R J Hogan 19 June 2014: Added LApproxSwUpdate
+!    R J Hogan 19 Nov  2014: Added LCentredTimeSZA
 
 !  NAME     TYPE     PURPOSE
 !  ----  :  ----   : ---------------------------------------------------
@@ -212,5 +236,30 @@ REAL(KIND=JPRB) :: RNs, RSIGAIR
 !                      2 ECMWF EPS configuration (_LW: 70)
 ! LDIAGFORCING : LOGICAL : T Write input ozone, ghg and aerosol forcing to 3D fields 
 !                            To be used for diagnostics only; do not use in production runs
+! NAERMACC : INTEGER : MACC-derived aerosol climatology on a NMCLAT x NMCLON grid
+! RAESHxx  : REAL    : parameters related to scale height of MACC-derived aerosol climatology
+! CVDAExx  : REAL    : scale heights of MACC-derived aerosol climatology
+! LAERADJDU: LOGICAL : T adjust MACC-derived DU climatology
+! LAERADCLI: LOGICAL : T if radiation uses the MACC-derived aerosol climatology
+! LApproxLwUpdate : LOGICAL : Update the longwave upwelling flux every
+!                             timestep/gridpoint using the stored rate
+!                             of change of the fluxes with respect to
+!                             the surface upwelling longwave flux
+! LApproxSwUpdate : LOGICAL : Update the shortwave upwelling flux
+!                             every gridpoint to account for the local
+!                             value of surface albedo, and every
+!                             timestep using Manners et al. (2009)
+!                             correction for solar zenith angle change
+! LCentredTimeSZA : LOGICAL : Compute solar zenith angle in radiation
+!                             scheme half way between calls to
+!                             radiation scheme (rather than previous
+!                             behaviour, which is half way between
+!                             calls plus half a model timestep)
+! ------------------------------------------------------------------
+! KMODTS : INTEGER   : switch for different radiative transfer schemes for UV 
+!                       = 0 Fouquart&Bonnel adapted by Morcrette and Arola
+!                       = 1 eddington (joseph et al., 1976)
+!                       = 2 pifm (zdunkowski et al., 1980)
+!                       = 3 discrete ordinates (liou, 1973)
 !     ------------------------------------------------------------------
 END MODULE YOERAD

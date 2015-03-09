@@ -61,8 +61,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NUMP=>YRDIM%NUMP)
 IF (LHOOK) CALL DR_HOOK('SPC2MAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NUMP=>YRDIM%NUMP)
 
 !     ------------------------------------------------------------------
 
@@ -76,6 +76,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPC2MAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPC2MAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPC2MAD

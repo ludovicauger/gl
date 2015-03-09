@@ -31,12 +31,13 @@ SUBROUTINE SUFORCE
 !     Authors.
 !     -------
 !        Jan Barkmeijer  *ECMWF*
+!        Original : 2000.10.01
 
 !     Modifications.
 !     --------------
-!        Original : 2000.10.01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        K. Yessad (July 2014): Move some variables.
 !     -----------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
@@ -44,27 +45,35 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : NSTART
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLCZ   , ONLY : GPFORCEU, GPFORCEV, GPFORCET, GPFORCEQ, GPFORCESP, &
  & YSPFORCE, LFORCEWR  
-USE STOPH_MIX, ONLY : LFORCENL 
+USE STOPH_MIX, ONLY : YRSTOPH
 USE CONTROL_VECTORS
 USE YOMSP,     ONLY : SPA3
+
+!     -----------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER (LEN = 16) ::  CLFILE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     -----------------------------------------------------------------
+
 #include "readvec.intfb.h"
 #include "stepo.intfb.h"
-#include "sualspa.intfb.h"
+
+!     -----------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUFORCE',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NSTART=>YRRIP%NSTART, &
+ & LFORCENL=>YRSTOPH%LFORCENL)
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS)
-IF (LHOOK) CALL DR_HOOK('SUFORCE',0,ZHOOK_HANDLE)
 ALLOCATE(GPFORCEU(NPROMA,NFLEVG,NGPBLKS,NSTART:1))
 ALLOCATE(GPFORCEV(NPROMA,NFLEVG,NGPBLKS,NSTART:1))
 ALLOCATE(GPFORCET(NPROMA,NFLEVG,NGPBLKS,NSTART:1))
@@ -98,10 +107,11 @@ IF (LFORCENL) THEN
   LFORCEWR=.TRUE.
   CALL STEPO('0AA000000', SPA3)
   LFORCEWR=.FALSE.
-  CALL SUALSPA(SPA3)
 ENDIF
-IF (LHOOK) CALL DR_HOOK('SUFORCE',1,ZHOOK_HANDLE)
-  
+
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+!     ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUFORCE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFORCE

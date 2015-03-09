@@ -124,9 +124,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !====================================================
 
+IF (LHOOK) CALL DR_HOOK('AMV_OBERR',0,ZHOOK_HANDLE)
 ASSOCIATE(NPPM=>YRDIMF%NPPM, &
  & NFLEVG=>YRDIMV%NFLEVG)
-IF (LHOOK) CALL DR_HOOK('AMV_OBERR',0,ZHOOK_HANDLE)
 
 !*   1   Interpolate FG wind profile to AMV pressure
 
@@ -273,9 +273,9 @@ DO JOBS = 1,KLEN
 
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AMV_OBERR',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE AMV_OBERR

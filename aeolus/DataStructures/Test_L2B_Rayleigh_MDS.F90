@@ -13,6 +13,8 @@ program TestL2B_Rayleigh_MDS
   !  16-Feb-2012 J. de kloe  simplify Get_ByteSize* functions
   !  21-Feb-2012 J. de Kloe  adapt to rewrite of l2b_rayleigh_mds
   !  02-Nov-2012 J. de Kloe  remove unused use imports
+  !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  !  03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ modules used
@@ -26,8 +28,8 @@ program TestL2B_Rayleigh_MDS
        Read_L2B_RayleighWindResult
   USE L2B_parameters, only: Obs_Type_clear_returns !,Obs_Type_cloudy_returns
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
-       Close_DirectBinaryIO_module, &
-       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
+       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian, &
+       DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: IntAuc, IntAs, IntAul
   USE Logging, only: catch_error, Init_Logging
   USE ErrorHandler, only: no_error !, error_deleting_file
@@ -38,7 +40,8 @@ program TestL2B_Rayleigh_MDS
   implicit none
   TYPE(L2B_Rayleigh_MDS_type) :: test_L2B_Rayleigh_MDS
   TYPE(L2B_RayleighWindResult_type) :: test_L2B_RayleighWindResult
-  integer :: fileunit, s_actual, s, error_flag
+  integer :: s_actual, s, error_flag
+  TYPE(DirectBinaryIO_fileunit_type) :: fileunit
   character(len=*), parameter :: filename_test="testfile_L2B_Rayleigh_MDS.bin"
   !  #]
   print *,"Testing L2B_Rayleigh_MDS module"
@@ -47,8 +50,7 @@ program TestL2B_Rayleigh_MDS
   error_flag = no_error
 
   ! this automatically selects the proper byteswapping to be used if needed
-  call Init_DirectBinaryIO_module(standalone_version=.true.,&
-                                  FileByteOrder=BigEndian,&
+  call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                   error_flag=error_flag)
   call catch_error(error_flag,"Init_DirectBinaryIO_module")
 
@@ -74,7 +76,8 @@ program TestL2B_Rayleigh_MDS
                                     test_L2B_RayleighWindResult,error_flag)
   call catch_error(error_flag, "Write_L2B_RayleighWindResult")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init again"
@@ -89,7 +92,8 @@ program TestL2B_Rayleigh_MDS
                                    test_L2B_RayleighWindResult,error_flag)
   call catch_error(error_flag, "Read_L2B_RayleighWindResult")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test print:"
@@ -142,7 +146,8 @@ program TestL2B_Rayleigh_MDS
   call Write_L2B_Rayleigh_MDS(fileunit,test_L2B_Rayleigh_MDS,error_flag)
   call catch_error(error_flag, "Write_L2B_Rayleigh_MDS")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init again"
@@ -157,7 +162,8 @@ program TestL2B_Rayleigh_MDS
   call Read_L2B_Rayleigh_MDS(fileunit,test_L2B_Rayleigh_MDS,error_flag)
   call catch_error(error_flag, "Read_L2B_Rayleigh_MDS")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test print:"
@@ -190,11 +196,6 @@ program TestL2B_Rayleigh_MDS
 
   print *,"Done testing type: L2B_Rayleigh_MDS_type"
   print *,"==="
-  !  #]
-  !  #[ close down
-  call Close_DirectBinaryIO_module(standalone_version=.true.,&
-                                   error_flag=error_flag)
-  call catch_error(error_flag,"Close_DirectBinaryIO_module")
   !  #]
   print *,"test ended succesfull"
 end program TestL2B_Rayleigh_MDS

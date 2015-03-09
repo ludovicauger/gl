@@ -30,7 +30,7 @@ USE PARKIND1 , ONLY : JPIM , JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 USE YOMCST   , ONLY : RD  , RG
-USE YOERAD   , ONLY : RNS , RSIGAIR
+USE YOERAD   , ONLY : YRERAD
 USE YOESRTCOP, ONLY : RSASWA, RSASWB, RSFUA0, RSFUA1
 
 IMPLICIT NONE
@@ -60,6 +60,7 @@ REAL(KIND=JPRB)    :: ZCONDEN(KLON), ZRAYL(KLON), ZRHO(KLON)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RADVIS',0,ZHOOK_HANDLE)
+ASSOCIATE(RNS=>YRERAD%RNS, RSIGAIR=>YRERAD%RSIGAIR)
 
 !-- if prognostic aerosols, take the scattering cross-section from AER_BDGTMSS
 !-- if not, take the scattering cross-section from RADACA (climatological aerosols)
@@ -116,5 +117,6 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('RADVIS',1,ZHOOK_HANDLE)
 END SUBROUTINE RADVIS

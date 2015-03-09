@@ -45,6 +45,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPTRLCZ',0,ZHOOK_HANDLE)
+ASSOCIATE(MYMS=>YRLAP%MYMS)
 !     ------------------------------------------------------------------
 
 CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,CVA_DATA%NGRBVAR)
@@ -58,7 +59,7 @@ YL_ZSPEC=YD_PVIN%initcv%data(:)
 
 DO jf=1,YL_ZSPEC%ns3d
   DO jm=1,YL_ZSPEC%nump
-    im=YRLAP%MYMS(jm)
+    im=MYMS(jm)
     DO jn=im,YL_ZSPEC%nsmax
       IF (jn<KWTRMIN .OR. jn>KWTRMAX) THEN
         js0=YL_ZSPEC%nasm0(im) + 2*(jn-im)
@@ -71,7 +72,7 @@ ENDDO
 
 DO jf=1,YL_ZSPEC%ns2d
   DO jm=1,YL_ZSPEC%nump
-    im=YRLAP%MYMS(jm)
+    im=MYMS(jm)
     DO jn=im,YL_ZSPEC%nsmax
       IF (jn<KWTRMIN .OR. jn>KWTRMAX) THEN
         js0=YL_ZSPEC%nasm0(im) + 2*(jn-im)
@@ -87,5 +88,6 @@ YD_PVIN%initcv%data(:)=YL_ZSPEC
 CALL DEALLOCATE_SPEC(YL_ZSPEC)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPTRLCZ',1,ZHOOK_HANDLE)
 END SUBROUTINE SPTRLCZ

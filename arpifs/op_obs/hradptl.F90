@@ -136,8 +136,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ---------------------------------------------------------------------
 !*          1.0   Initiate, set switches
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('HRADPTL',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IOBSTYPE = NSATEM ! Used when called from BGOBS
 IF(KSET < 0) GOTO 4 ! Call from BGOBS
 
@@ -340,8 +340,8 @@ DO JLEV = 1,NLSAT
   ENDDO
 ENDDO
 
-IF (LHOOK) CALL DR_HOOK('HRADPTL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('HRADPTL',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 

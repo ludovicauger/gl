@@ -103,6 +103,10 @@ module Classification
   !   02-Dec-2011 J. de Kloe adapted to changed workingdata struct
   !   12-Dec-2011 J. de Kloe adapted to changed workingdata struct
   !   04-Jan-2012 J. de Kloe adapted to changed workingdata struct
+  !   11-Feb-2014 M. Rennie  Speed up Classify_*_Meas_Backsc_Ratio
+  !                          by removing pointer
+  !   14-Feb-2014 J. de Kloe replace .ge. by .gt. to go back to the 
+  !                          previous situation
   !
   !  #]
   !  #[ Modules used:
@@ -315,53 +319,65 @@ contains
 
     ! local variables
     real(r8_) :: selected_scattering_ratio, Threshold_BackscatterRatio
-    real(r8_) :: altitude
+    real(r8_) :: altitude, alt_bottom, alt_top
     integer   :: r
-    TYPE(WD_MieRangeGateType), pointer  :: WD_MieRangeGate 
 
     ! init
     error_flag = no_error
 
-    IF (LocalVerbosity >= VerbosityReport) THEN
-       print *,"starting classification of Mie measurements using"
-       print *,"a threshold on the backscatter ratio"
-       call print_profile(BackscRatio_Thresh_Profile)
-       print "(a8,1x,a25,1x,a)","altitude","selected_scattering_ratio","Class"
-    END IF
+    !IF (LocalVerbosity >= VerbosityReport) THEN
+    !   print *,"starting classification of Mie measurements using"
+    !   print *,"a threshold on the backscatter ratio"
+    !   call print_profile(BackscRatio_Thresh_Profile)
+    !   print "(a8,1x,a25,1x,a)","altitude","selected_scattering_ratio","Class"
+    !END IF
 
-    Rangegateloop: DO r=1, N_range_gates
-       !  #[ Classify the Mie data using BackscatterRatio
+     Rangegateloop: DO r=1, N_range_gates
+       !  #[ Classify the Mie data using selected_scattering_ratio
        
-       ! point to this RangeGate for shorter notation
-       WD_MieRangeGate => WorkingData%Meas_Level_Data(m)%MieMeas%RangeGate(r)
-       selected_scattering_ratio = WD_MieRangeGate%selected_scattering_ratio
+       selected_scattering_ratio = &
+       WorkingData%Meas_Level_Data(m)%MieMeas%RangeGate(r)% &
+       selected_scattering_ratio
+
+       alt_bottom= &
+       WorkingData%Meas_Level_Data(m)%MieMeas%RangeGate(r)% &
+       alt_bottom_from_geoid
+
+       alt_top= &
+       WorkingData%Meas_Level_Data(m)%MieMeas%RangeGate(r)% &
+       alt_top_from_geoid
+ 
        IF ( missing_real(selected_scattering_ratio) ) THEN
-          WD_MieRangeGate%class = no_classification_possible
+          WorkingData%Meas_Level_Data(m)% &
+          MieMeas%RangeGate(r)%class = no_classification_possible
        ELSE
-          IF ( missing_real(WD_MieRangeGate%alt_bottom_from_geoid) .or. &
-               missing_real(WD_MieRangeGate%alt_top_from_geoid   )       ) THEN
-             WD_MieRangeGate%class = no_classification_possible
+          IF ( missing_real(alt_bottom) .or. &
+               missing_real(alt_top   )  ) THEN
+            WorkingData%Meas_Level_Data(m)% &
+            MieMeas%RangeGate(r)%class = no_classification_possible
+
           ELSE
-             altitude = 0.5*(WD_MieRangeGate%alt_bottom_from_geoid + &
-                             WD_MieRangeGate%alt_top_from_geoid      )
+             altitude = 0.5_r8_*(alt_bottom + &
+                                 alt_top      )
              Threshold_BackscatterRatio = &
                   PrInterpolate(BackscRatio_Thresh_Profile,altitude)
              ! then if the backscatter_ratio is above the threshold
              ! mark this rangebin as cloud
              IF (selected_scattering_ratio .gt. Threshold_BackscatterRatio) THEN
-                WD_MieRangeGate%class = classified_as_cloud
+               WorkingData%Meas_Level_Data(m)% &
+               MieMeas%RangeGate(r)%class = classified_as_cloud
              ELSE
-                WD_MieRangeGate%class = classified_as_no_cloud
+               WorkingData%Meas_Level_Data(m)% &
+               MieMeas%RangeGate(r)%class = classified_as_no_cloud
              END IF
           END IF
-          
-          IF (LocalVerbosity >= VerbosityReport) THEN
-             print "(i5,3x,f7.3,9x,a)",&
-                  nint(altitude),selected_scattering_ratio,&
-                  trim(GetClassTypeText(WD_MieRangeGate%class))
-          END IF
-          
-       END IF ! Bin_QC and missing check
+       END IF 
+       !IF (LocalVerbosity >= VerbosityReport) THEN
+       !   print "(i5,3x,f7.3,9x,a)",&
+       !       nint(altitude),selected_scattering_ratio,&
+       !       trim(GetClassTypeText(WorkingData%Meas_Level_Data(m)% &
+       !        MieMeas%RangeGate(r)%class))
+       !END IF       
        
        !  #]
     END DO Rangegateloop
@@ -384,45 +400,55 @@ contains
 
     ! local variables
     real(r8_) :: selected_scattering_ratio, Threshold_BackscatterRatio
-    real(r8_) :: altitude
+    real(r8_) :: altitude, alt_bottom, alt_top
     integer   :: r
-    TYPE(WD_RayleighRangeGateType),  pointer :: WD_RayleighRangeGate 
 
     ! init
     error_flag = no_error
 
-    IF (LocalVerbosity >= VerbosityReport) THEN
-       print *,"starting classification of Rayleigh measurements using"
-       print *,"printing BackscRatio_Thresh_Profile:"
-       call print_profile(BackscRatio_Thresh_Profile)
-    END IF
+    !IF (LocalVerbosity >= VerbosityReport) THEN
+    !   print *,"starting classification of Rayleigh measurements using"
+    !   print *,"printing BackscRatio_Thresh_Profile:"
+    !   call print_profile(BackscRatio_Thresh_Profile)
+    !END IF
 
     Rangegateloop: DO r=1, N_range_gates
        !  #[ Classify the Rayleigh data using selected_scattering_ratio
        
-       ! point to this RangeGate for shorter notation
-       WD_RayleighRangeGate => &
-            WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)
        selected_scattering_ratio = &
-            WD_RayleighRangeGate%selected_scattering_ratio
-       
+       WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)% &
+       selected_scattering_ratio
+
+       alt_bottom= &
+       WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)% &
+       alt_bottom_from_geoid
+
+       alt_top= &
+       WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)% &
+       alt_top_from_geoid
+ 
        IF ( missing_real(selected_scattering_ratio) ) THEN
-          WD_RayleighRangeGate%class = no_classification_possible
+          WorkingData%Meas_Level_Data(m)% &
+          RayleighMeas%RangeGate(r)%class = no_classification_possible
        ELSE
-          IF ( missing_real(WD_RayleighRangeGate%alt_bottom_from_geoid) .or. &
-               missing_real(WD_RayleighRangeGate%alt_top_from_geoid   )  ) THEN
-             WD_RayleighRangeGate%class = no_classification_possible
+          IF ( missing_real(alt_bottom) .or. &
+               missing_real(alt_top   )  ) THEN
+            WorkingData%Meas_Level_Data(m)% &
+            RayleighMeas%RangeGate(r)%class = no_classification_possible
+
           ELSE
-             altitude = 0.5*(WD_RayleighRangeGate%alt_bottom_from_geoid + &
-                             WD_RayleighRangeGate%alt_top_from_geoid      )
+             altitude = 0.5_r8_*(alt_bottom + &
+                                 alt_top      )
              Threshold_BackscatterRatio = &
                   PrInterpolate(BackscRatio_Thresh_Profile,altitude)
              ! then if the backscatter_ratio is above the threshold
              ! mark this rangebin as cloud
              IF (selected_scattering_ratio .ge. Threshold_BackscatterRatio) THEN
-                WD_RayleighRangeGate%class = classified_as_cloud
+               WorkingData%Meas_Level_Data(m)% &
+               RayleighMeas%RangeGate(r)%class = classified_as_cloud
              ELSE
-                WD_RayleighRangeGate%class = classified_as_no_cloud
+               WorkingData%Meas_Level_Data(m)% &
+               RayleighMeas%RangeGate(r)%class = classified_as_no_cloud
              END IF
           END IF
        END IF
@@ -476,8 +502,8 @@ contains
                missing_real(WD_MieRangeGate%alt_top_from_geoid   )       ) THEN
              WD_MieRangeGate%class = no_classification_possible
           ELSE
-             altitude = 0.5*(WD_MieRangeGate%alt_bottom_from_geoid + &
-                             WD_MieRangeGate%alt_top_from_geoid      )
+             altitude = 0.5_r8_*(WD_MieRangeGate%alt_bottom_from_geoid + &
+                                 WD_MieRangeGate%alt_top_from_geoid      )
              Threshold_Extinction = &
                   PrInterpolate(Extinction_Thresh_Profile,altitude)
              ! then if the extinction is above the threshold
@@ -545,8 +571,8 @@ contains
                missing_real(WD_RayleighRangeGate%alt_top_from_geoid   )   ) THEN
              WD_RayleighRangeGate%class = no_classification_possible
           ELSE
-             altitude = 0.5*(WD_RayleighRangeGate%alt_bottom_from_geoid + &
-                             WD_RayleighRangeGate%alt_top_from_geoid      )
+             altitude = 0.5_r8_*(WD_RayleighRangeGate%alt_bottom_from_geoid + &
+                                 WD_RayleighRangeGate%alt_top_from_geoid      )
              Threshold_Extinction = &
                   PrInterpolate(Extinction_Thresh_Profile,altitude)
              ! then if the extinction is above the threshold

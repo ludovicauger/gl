@@ -1,6 +1,7 @@
 MODULE YOMSATS
 
 USE PARKIND1, ONLY : JPIM, JPRB
+USE RTTOV_CONST, ONLY: NINST
 
 IMPLICIT NONE
 
@@ -37,6 +38,10 @@ SAVE
 ! R Eresmaa (Feb 2013) Add AVHRR and capability to a collocated instrument
 ! S Massart (Nov 2012) Add SCIAMACHY data
 ! LF Meunier, P Chambon (Nov 2013) Add SAPHIR
+! P Lean    (Apr 2014) Add GPM/GMI
+! H Lawrence (Feb 2015) Add index for AMSU-A instruments to SATGRP_TABLE, 
+!                       for clearsky observation error definition
+! S Migliorini (Nov 2013) Add logical mask for IASI all-sky channels
 
 !   COMMENTS:
 !   --------
@@ -64,6 +69,8 @@ SAVE
 !     IASICHAN: used IASI channels
 !     IASICHAN_BACK: IASI channels
 !     IASICHAN: IASI channels
+!     LIASICHAN: IASI channels all-sky mask
+!     LALLSKY_IASI_BACK: IASI channels all-sky mask
 !     CRISCHAN: CRIS channels
 !     CRISCHAN_BACK: CRIS channels index
 
@@ -106,92 +113,20 @@ CHARACTER(LEN=9), PARAMETER :: CHGEOSATN(0:MXGEOSATN) = &
 ! Diagnostic logical: T - RTSETUP has been called
 LOGICAL  :: LRTSETUP
 
-! Define series numbering.
-INTEGER(KIND=JPIM), PARAMETER :: MXSERIES         =29
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_NOAA     =1
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_DMSP     =2
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_METEOSAT =3
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_GOES     =4
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_GMS      =5
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_FY2      =6
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_TRMM     =7
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_EOS      =9
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_METOP    =10
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_MTSAT    =15
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_CORIOLIS =16
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_JPSS     =17
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_MT       =20
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_FY3      =23
-INTEGER(KIND=JPIM), PARAMETER :: MSERIES_GCOM_W   =29
-! MSERIES_NASA has been changed to allow for FY-2. Value chosen is 
-! beyond series range of RTTOV at present.
-CHARACTER(LEN=8), PARAMETER :: CHSERIES(1:MXSERIES) = &
- & (/'NOAA    ','DMSP    ','METEOSAT','GOES    ','GMS     ','FY-2    ',&
- &   'TRMM    ','ERS     ','EOS     ','METOP   ','ENVISAT ','MSG     ',&
- &   'FY-1    ','ADEOS   ','MTSAT   ','CORIOLIS','JPSS    ','GIFTS   ',&
- &   'AURA    ','MEGHA-T ','        ','        ','FY-3    ','        ',&
- &   '        ','        ','        ','        ','GCOM-W  '/)
-! Many of the series in string CHSERIES are not implemented; the values
-! are set as a reminder that RTTOV uses these series numbers. 
 
-! Define sensor numbering.
-INTEGER(KIND=JPIM), PARAMETER :: MXSENSOR         =63
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_HIRS     = 0
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSU      = 1
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SSU      = 2
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AMSUA    = 3
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AMSUB    = 4
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AVHRR    = 5
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SSMI     = 6
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_VTPR1    = 7
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_VTPR2    = 8
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_TMI      = 9
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SSMIS    =10
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AIRS     =11
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MODIS    =13
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MHS      =15
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_IASI     =16
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CRIS     =27
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AMSRE    =17
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SMOS     =18
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_ATMS     =19
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_METEOSAT =20
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSG      =21
+! Define sensor numbering for instruments that are not in the RTTOV framework
+! MSG_HR is using inst_id=29, attributed in rttov_const to viirs
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSG_HR   =29
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_GOESIMG  =22
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MTSATIMG =24
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_VISSR    =25
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_WINDSAT  =30
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SAPHIR   =34
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MWTS     =40
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MWHS     =41
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_IRAS     =42
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MWRI     =43
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AMSR2    =63
 INTEGER(KIND=JPIM), PARAMETER :: NSENSOR_MERIS    =174
 INTEGER(KIND=JPIM), PARAMETER :: NSENSOR_MOPITT   =090
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SCIAMACHY=175
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_GOSAT    =516
 
-CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
- & (/'HIRS    ','MSU     ','SSU     ','AMSUA   ','AMSUB   ','AVHRR   '&
- & ,'SSMI    ','VTPR1   ','VTPR2   ','TMI     ','SSMIS   '&
- & ,'AIRS    ','        ','MODIS   ','        ','MHS     '&
- & ,'IASI    ','AMSR-E  ','SMOS    ','ATMS    ','METEOSAT'&
- & ,'MSG     ','GOESIMG ','        ','MTSATIMG','VISSR   '&
- & ,'        ','CRIS    ','        ','MSG HR  ','WINDSAT '&
- & ,'        ','        ','        ','SAPHIR  ','        '&
- & ,'        ','        ','        ','        ','MWTS    '&
- & ,'MWHS    ','IRAS    ','MWRI    ','        ','        '&  
- & ,'        ','        ','        ','        ','        '&
- & ,'        ','        ','        ','        ','        '&
- & ,'        ','        ','        ','        ','        '&
- & ,'        ','        ','AMSR2   '/)  
-
 ! Define channel numbering offsets, by sensor.
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANOFFL(0:MXSENSOR)= &
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANOFFL(0:NINST-1)= &
  & (/0,20,24,27,42,0,0,0,8,0,0,0,0,0,0,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, &
- &   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0/)  
+ &   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, &
+ &   0,0,0,0,0,0,0,0,0,0,0,0/)  
 
 ! Define channel counts by sensor (AIRS and IASI are channel subsets): 
 INTEGER(KIND=JPIM), PARAMETER :: M__NumAIRSChans = 324
@@ -200,10 +135,11 @@ INTEGER(KIND=JPIM)  :: M__NumIASIChans = -999
 INTEGER(KIND=JPIM)  :: M__NumCRISChans = -999
 INTEGER(KIND=JPIM), PARAMETER :: M__MaxIASIChans = 8461
 INTEGER(KIND=JPIM), PARAMETER :: M__MaxCRISChans = 1305
-INTEGER(KIND=JPIM)  :: MSENSOR_CHANCOUNT(0:MXSENSOR)= &
+INTEGER(KIND=JPIM)  :: MSENSOR_CHANCOUNT(0:NINST-1)= &
  & (/20,4,3,15,5,3,7,8,8,9,24,M__NumAIRSChans,0,0,0,5,-999, &
  &   12,18,22,2,8,4,0,4,4,0,-999,0,8,16, &
- &   0,0,0,6,0,0,0,0,0,4,5,20,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,14/)  
+ &   0,0,0,6,0,0,0,0,0,4,5,20,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,14, &
+ &   0,0,0,0,0,0,0,13,13,15,0,0/)
 
 ! Define usable AIRS channels
 INTEGER(KIND=JPIM), PARAMETER :: AIRSCHAN(1:M__NumAIRSChans) = &
@@ -233,16 +169,20 @@ INTEGER(KIND=JPIM) :: AIRSCHAN_BACK(M__MaxAIRSChans)
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: IASICHAN(:)
 
+LOGICAL, ALLOCATABLE :: LIASICHAN(:)
+
 INTEGER(KIND=JPIM) :: IASICHAN_BACK(M__MaxIASIChans)
+
+LOGICAL            :: LALLSKY_IASI_BACK(M__MaxIASIChans)
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: CRISCHAN(:)
 
 INTEGER(KIND=JPIM) :: CRISCHAN_BACK(M__MaxCRISChans)
 
 ! Background error for TOVS Ts sink control variable
-REAL(KIND=JPRB) :: TVTSBGE_LAND(0:MXSENSOR)
-REAL(KIND=JPRB) :: TVTSBGE_SEA(0:MXSENSOR)
-REAL(KIND=JPRB) :: TVTSBGE_ICE(0:MXSENSOR)
+REAL(KIND=JPRB) :: TVTSBGE_LAND(0:NINST-1)
+REAL(KIND=JPRB) :: TVTSBGE_SEA(0:NINST-1)
+REAL(KIND=JPRB) :: TVTSBGE_ICE(0:NINST-1)
 
 ! Define table for administration of sat-ID, sensor and codetype...
 TYPE satgrp_t
@@ -261,6 +201,7 @@ INTEGER(KIND=JPIM),POINTER :: rtchan_list(:)           ! Chans that RTTOV can co
 INTEGER(KIND=JPIM),POINTER :: varbc_ix(:)              ! Bias parameter table index
 INTEGER(KIND=JPIM)         :: ntoplevels               ! Number of RTTOV levels above IFS model top
 INTEGER(KIND=JPIM)         :: rtcoef_pos_colloc        ! RT coefficient index of a collocated sensor
+INTEGER(KIND=JPIM)         :: iobserr_ix               ! index for observation error definition 
 END TYPE satgrp_t
 TYPE(satgrp_t), ALLOCATABLE :: SATGRP_TABLE(:)         ! Sat data group admin table
 INTEGER(KIND=JPIM) :: NSATGRP                          ! Size of SATGRP_TABLE
@@ -297,11 +238,6 @@ INTEGER(KIND=JPIM)         :: prodtype                 ! Product type
 END TYPE satreo3grp_t
 TYPE(satreo3grp_t), ALLOCATABLE :: SATREO3GRP_TABLE(:)         ! Sat data group admin table
 INTEGER(KIND=JPIM) :: NSATREO3GRP                          ! Size of SATREO3GRP_TABLE
-
-! Define SCIAMACHY layers for its averaging kernels
-REAL(KIND=JPRB), DIMENSION(12) :: ZFTOP_SCI_SRON, ZFBOT_SCI_SRON
-DATA ZFTOP_SCI_SRON /0.0,0.02,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.98/
-DATA ZFBOT_SCI_SRON /0.02,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.98,1.0/
 
 !     ------------------------------------------------------------------
 

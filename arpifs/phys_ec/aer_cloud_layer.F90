@@ -53,7 +53,7 @@ USE YOMPHYDER, ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  AUX_DIAG_TYPE, AUX_DIAG_LOCAL_TYPE, GEMS_LOCAL_TYPE
 USE YOMPHY2  , ONLY : TSPHY
 USE YOM_YGFL , ONLY : YGFL
-USE YOECLDP  , ONLY : NCLDQL, NCLDQI
+USE YOECLDP  , ONLY : YRECLDP, NCLDQI, NCLDQL
 
 !-----------------------------------------------------------------------
 
@@ -77,8 +77,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 IF (LHOOK) CALL DR_HOOK('AER_CLOUD_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 
 !     ------------------------------------------------------------------
 
@@ -119,6 +119,6 @@ ELSE  ! NACTAERO /= 0
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('AER_CLOUD_LAYER',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('AER_CLOUD_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_CLOUD_LAYER

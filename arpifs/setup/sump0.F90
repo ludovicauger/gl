@@ -50,15 +50,16 @@ SUBROUTINE SUMP0(KULOUT,KULNAM)
 !      P. Marguinaud 10-Oct-2013 Remove various IO options
 !      K. Yessad (July 2013): minor modifications in printings (printing and setup in the same routine).
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM , JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NCONF, NPRINTLEV, LFDBOP, LALLOPR, LWRTCFOU, LECMWF
+USE YOMCT0   , ONLY : NCONF, LFDBOP, LALLOPR, LWRTCFOU, LECMWF
 USE YOMMP0   , ONLY : NPROC, LSPLIT, LSPLITOUT, NWRTOUT, NSTRIN, NSTROUT, &
  & NFLDIN, NSLPAD, NOUTTYPE, LEQ_REGIONS, NCOMBFLEN, &
  & LSYNC_SLCOM, LSYNC_TRANS, M_BARRINC_DIWRGRID, L_GATHERV_WRGP, LSLDEBUG, &
- & NDISTIO, LUSEWRGRIDALL
+ & NDISTIO, LUSEWRGRIDALL, NPRINTLEV
 USE YOMIO    , ONLY : NPPBUFLEN, NPPFILES, LPPTSF
 USE YOMLUN   , ONLY : NULERR
 USE EINT_MOD , ONLY : YRSL, YRAD

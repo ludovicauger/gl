@@ -48,13 +48,13 @@ SUBROUTINE WRITEPHYSIO &
 !   2007-05, F. Bouyssel : add PFCLL, PFCLN
 !   2011-08, E. Bazile : add fields for WRITEMUSC (old recopie).
 !   2013-11, Y. Bouteloup : EFB fields
+!   K. Yessad (July 2014): Move some variables.
 ! --------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
-USE YOMRIP    ,ONLY : RSTATI
-USE YOMDYN    ,ONLY : YRDYN
+USE YOMRIP    ,ONLY : YRRIP
 USE YOMSCM    ,ONLY : NFRSCM, NSCMTS, NSCM_SPACE_S, GSCM_LON1, GSCM_LON2 &
  & , GSCM_LAT1, GSCM_LAT2, GSCM_RADIUS, NSCM_ADD_SAMPL , LGSCM 
 USE YOMDPHY   ,ONLY : YRDPHY
@@ -63,6 +63,8 @@ USE YOMDIMV   ,ONLY : YRDIMV
 USE YOMCST    ,ONLY : RA  
 USE YOMCT3    ,ONLY : NSTEP
 USE YOMLSFORC, ONLY : LMUSCLFA
+
+! --------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -257,22 +259,26 @@ REAL(KIND=JPRB),INTENT(IN)    :: PSCCH(YRDIM%NPROMA)
 REAL(KIND=JPRB),INTENT(IN)    :: PBCCH(YRDIM%NPROMA)
 REAL(KIND=JPRB),INTENT(IN)    :: PBLH(YRDIM%NPROMA)
 
+! --------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JSTEP,JLON
 LOGICAL :: LLOK, LLTIME_OK
 REAL(KIND=JPRB) :: ZLAT_MODELE,ZLON_MODELE,ZD,ZHOUR,ZRR,ZPI,ZREQUIRED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! --------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "writeprofile.intfb.h"
 #include "writemusc.intfb.h"
 
-!-------------------------------------------------
-
-ASSOCIATE(NTSSG=>YRDPHY%NTSSG, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, NPROMM=>YRDIM%NPROMM, &
- & TSTEP=>YRDYN%TSTEP)
+! --------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRITEPHYSIO',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, NPROMM=>YRDIM%NPROMM, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NTSSG=>YRDPHY%NTSSG, &
+ & RSTATI=>YRRIP%RSTATI, TSTEP=>YRRIP%TSTEP)
+! --------------------------------------------------------------
 
 IF (LGSCM) THEN
 ! -------------------------------------------------
@@ -455,7 +461,8 @@ IF (LMUSCLFA) THEN
  & 'WRITEMUSC' ) 
 
 ENDIF
-IF (LHOOK) CALL DR_HOOK('WRITEPHYSIO',1,ZHOOK_HANDLE)
 
+! --------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WRITEPHYSIO',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITEPHYSIO

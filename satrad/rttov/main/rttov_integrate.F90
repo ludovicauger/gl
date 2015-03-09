@@ -85,6 +85,8 @@ subroutine rttov_integrate(addcosmic, opts, maxnstreams, chanprof, &! in
 !  2.0     14/12/2011   Re-written (D Rundle)
 !  2.01       03/2012   Code cleaning Pascal Brunel, Philippe Marguinaud
 !  2.02    08/11/2012   Added option of MW lambertian approximation (R Saunders)
+!          11/08/2014   All radiance outputs now calculated for all-sky simulations, 
+!                       needed for cloud detection used to increase obs error (S. Migliorini)
 !!
 !
 ! Code Description:
@@ -194,7 +196,8 @@ call init_rttov_integrate_mod_vars(chanprof, profiles, ircld, aux_prof, coef, ra
 
 totnstreams = maxnstreams
 
-keyradonly = opts%rt_ir%addclouds .or. opts%rt_ir%addaerosl .or. opts%rt_ir%pc%addpc
+!keyradonly = opts%rt_ir%addclouds .or. opts%rt_ir%addaerosl .or. opts%rt_ir%pc%addpc
+keyradonly = opts%rt_ir%addaerosl .or. opts%rt_ir%pc%addpc ! all radiance outputs (particularly overcast radiance) are still needed for all-sky simulations
 
 if (present(rad2)) then
   rad2%down = 0.0_jprb

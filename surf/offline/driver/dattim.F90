@@ -52,6 +52,7 @@ USE YOMRIP   , ONLY : RTIMST   ,NINDAT   ,NSSSSS
 IMPLICIT NONE
 
 #include "fcttim.h"
+#include "incdat.intfb.h"
 
 !* arguments
 !

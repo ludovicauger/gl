@@ -25,6 +25,7 @@ IMPLICIT NONE
 PRIVATE
 PUBLIC ASSIGNMENT(=), OPERATOR(.EQV.), OPERATOR(.NEQV.), &
      & SELF_ADD, SELF_SUB, SELF_MUL
+PRIVATE INDXFIND
 
 ! ------------------------------------------------------------------
 
@@ -74,102 +75,147 @@ END SUBROUTINE assign_scalar_sp
 SUBROUTINE assign_sp_sp(ydsp1,ydsp2)
 TYPE (SPECTRAL_FIELD), INTENT(INOUT) :: ydsp1
 TYPE (SPECTRAL_FIELD), INTENT(IN)    :: ydsp2
-INTEGER(KIND=JPIM) :: jf,jm,im,ilen,js1,js2
+INTEGER(KIND=JPIM) :: jf,jm,im,ilen,js1,js2,jf2
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_SP_SP',0,ZHOOK_HANDLE)
-IF (ydsp1.NEQV.ydsp2) CALL ABOR1('Incompatible spectral fields')
 
 IF ((ydsp1%nsmax<ydsp2%nsmax).AND.(.NOT.LELAM)) THEN      ! Truncate in IFS
   DO jf=1,ydsp1%ns2d
-    DO jm=1,ydsp1%NUMP
-      im=MYMS(jm)   
-      ilen=2*(ydsp1%NSMAX-im+1)-1
-      js1=ydsp1%NASM0(im)
-      js2=ydsp2%NASM0(im)
-      ydsp1%sp2d(js1:js1+ilen,jf) = ydsp2%sp2d(js2:js2+ilen,jf)
-    ENDDO
+    jf2=indxfind(ydsp2%ngrib2,ydsp1%ngrib2(jf))
+    if (jf2>0) then
+      DO jm=1,ydsp1%NUMP
+        im=MYMS(jm)   
+        ilen=2*(ydsp1%NSMAX-im+1)-1
+        js1=ydsp1%NASM0(im)
+        js2=ydsp2%NASM0(im)
+          ydsp1%sp2d(js1:js1+ilen,jf) = ydsp2%sp2d(js2:js2+ilen,jf2)
+      ENDDO
+    else
+      ydsp1%sp2d(:,jf) = 0.0_JPRB
+    endif
   ENDDO
   DO jf=1,ydsp1%ns3d
-    DO jm=1,ydsp1%NUMP
-      im=MYMS(jm)   
-      ilen=2*(ydsp1%NSMAX-im+1)-1
-      js1=ydsp1%NASM0(im)
-      js2=ydsp2%NASM0(im)
-      ydsp1%sp3d(:,js1:js1+ilen,jf) = ydsp2%sp3d(:,js2:js2+ilen,jf)
-    ENDDO
+    jf2=indxfind(ydsp2%ngrib3,ydsp1%ngrib3(jf))
+    if (jf2>0) then
+      DO jm=1,ydsp1%NUMP
+        im=MYMS(jm)   
+        ilen=2*(ydsp1%NSMAX-im+1)-1
+        js1=ydsp1%NASM0(im)
+        js2=ydsp2%NASM0(im)
+          ydsp1%sp3d(:,js1:js1+ilen,jf) = ydsp2%sp3d(:,js2:js2+ilen,jf2)
+      ENDDO
+    else
+      ydsp1%sp3d(:,:,jf) = 0.0_JPRB
+    endif
   ENDDO 
 ELSEIF ((ydsp1%nsmax>ydsp2%nsmax).AND.(.NOT.LELAM)) THEN  ! Pad with zeros in IFS
   ydsp1%sp2d(:,:) = 0.0_JPRB
   DO jf=1,ydsp2%ns2d
-    DO jm=1,ydsp2%NUMP
-      im=MYMS(jm)   
-      ilen=2*(ydsp2%NSMAX-im+1)-1
-      js1=ydsp1%NASM0(im)
-      js2=ydsp2%NASM0(im)
-      ydsp1%sp2d(js1:js1+ilen,jf) = ydsp2%sp2d(js2:js2+ilen,jf)
-    ENDDO
+    jf2=indxfind(ydsp2%ngrib2,ydsp1%ngrib2(jf))
+    if (jf2>0) then
+      DO jm=1,ydsp2%NUMP
+        im=MYMS(jm)   
+        ilen=2*(ydsp2%NSMAX-im+1)-1
+        js1=ydsp1%NASM0(im)
+        js2=ydsp2%NASM0(im)
+          ydsp1%sp2d(js1:js1+ilen,jf) = ydsp2%sp2d(js2:js2+ilen,jf2)
+      ENDDO
+    endif
   ENDDO
   ydsp1%sp3d(:,:,:) = 0.0_JPRB
   DO jf=1,ydsp2%ns3d
-    DO jm=1,ydsp2%NUMP
-      im=MYMS(jm)   
-      ilen=2*(ydsp2%NSMAX-im+1)-1
-      js1=ydsp1%NASM0(im)
-      js2=ydsp2%NASM0(im)
-      ydsp1%sp3d(:,js1:js1+ilen,jf) = ydsp2%sp3d(:,js2:js2+ilen,jf)
-    ENDDO
+    jf2=indxfind(ydsp2%ngrib3,ydsp1%ngrib3(jf))
+    if (jf2>0) then
+      DO jm=1,ydsp2%NUMP
+        im=MYMS(jm)   
+        ilen=2*(ydsp2%NSMAX-im+1)-1
+        js1=ydsp1%NASM0(im)
+        js2=ydsp2%NASM0(im)
+          ydsp1%sp3d(:,js1:js1+ilen,jf) = ydsp2%sp3d(:,js2:js2+ilen,jf2)
+      ENDDO
+    endif
   ENDDO 
 ELSEIF ((((ydsp1%nsmax<ydsp2%nsmax).AND.(ydsp1%nmsmax<=ydsp2%nmsmax)).OR. &
  &((ydsp1%nsmax<=ydsp2%nsmax).AND.(ydsp1%nmsmax<ydsp2%nmsmax))) &
  &.AND.(LELAM)) THEN      ! Truncate in Aladin
   DO jf=1,ydsp1%ns2d
-    DO jm=1,ydsp1%NUMP
-      im=MYMS(jm)   
-      ilen=ydsp1%ncpl4m(im)-1
-      js1=ydsp1%NESM0(im)
-      js2=ydsp2%NESM0(im)
-      ydsp1%sp2d(js1:js1+ilen,jf) = ydsp2%sp2d(js2:js2+ilen,jf)
-    ENDDO
+    jf2=indxfind(ydsp2%ngrib2,ydsp1%ngrib2(jf))
+    if (jf2>0) then
+      DO jm=1,ydsp1%NUMP
+        im=MYMS(jm)   
+        ilen=ydsp1%ncpl4m(im)-1
+        js1=ydsp1%NESM0(im)
+        js2=ydsp2%NESM0(im)
+          ydsp1%sp2d(js1:js1+ilen,jf) = ydsp2%sp2d(js2:js2+ilen,jf2)
+      ENDDO
+    else
+      ydsp1%sp2d(:,jf) = 0.0_JPRB
+    endif
   ENDDO
   DO jf=1,ydsp1%ns3d
-    DO jm=1,ydsp1%NUMP
-      im=MYMS(jm)   
-      ilen=ydsp1%ncpl4m(im)-1
-      js1=ydsp1%NESM0(im)
-      js2=ydsp2%NESM0(im)
-      ydsp1%sp3d(:,js1:js1+ilen,jf) = ydsp2%sp3d(:,js2:js2+ilen,jf)
-    ENDDO
+    jf2=indxfind(ydsp2%ngrib3,ydsp1%ngrib3(jf))
+    if (jf2>0) then
+      DO jm=1,ydsp1%NUMP
+        im=MYMS(jm)   
+        ilen=ydsp1%ncpl4m(im)-1
+        js1=ydsp1%NESM0(im)
+        js2=ydsp2%NESM0(im)
+          ydsp1%sp3d(:,js1:js1+ilen,jf) = ydsp2%sp3d(:,js2:js2+ilen,jf2)
+      ENDDO
+    else
+      ydsp1%sp3d(:,:,jf) = 0.0_JPRB
+    endif
   ENDDO 
 ELSEIF ((((ydsp1%nsmax>ydsp2%nsmax).AND.(ydsp1%nmsmax>=ydsp2%nmsmax)).OR. &
  &((ydsp1%nsmax>=ydsp2%nsmax).AND.(ydsp1%nmsmax>ydsp2%nmsmax))) &
  &.AND.(LELAM)) THEN  ! Pad with zeros in Aladin
   ydsp1%sp2d(:,:) = 0.0_JPRB
   DO jf=1,ydsp2%ns2d
-    DO jm=1,ydsp2%NUMP
-      im=MYMS(jm)   
-      ilen=ydsp2%ncpl4m(im)-1
-      js1=ydsp1%NESM0(im)
-      js2=ydsp2%NESM0(im)
-      ydsp1%sp2d(js1:js1+ilen,jf) = ydsp2%sp2d(js2:js2+ilen,jf)
-    ENDDO
+    jf2=indxfind(ydsp2%ngrib2,ydsp1%ngrib2(jf))
+    if (jf2>0) then
+      DO jm=1,ydsp2%NUMP
+        im=MYMS(jm)   
+        ilen=ydsp2%ncpl4m(im)-1
+        js1=ydsp1%NESM0(im)
+        js2=ydsp2%NESM0(im)
+          ydsp1%sp2d(js1:js1+ilen,jf) = ydsp2%sp2d(js2:js2+ilen,jf2)
+      ENDDO
+    endif
   ENDDO
   ydsp1%sp3d(:,:,:) = 0.0_JPRB
   DO jf=1,ydsp2%ns3d
-    DO jm=1,ydsp2%NUMP
-      im=MYMS(jm)   
-      ilen=ydsp2%ncpl4m(im)-1
-      js1=ydsp1%NESM0(im)
-      js2=ydsp2%NESM0(im)
-      ydsp1%sp3d(:,js1:js1+ilen,jf) = ydsp2%sp3d(:,js2:js2+ilen,jf)
-    ENDDO
+    jf2=indxfind(ydsp2%ngrib3,ydsp1%ngrib3(jf))
+    if (jf2>0) then
+      DO jm=1,ydsp2%NUMP
+        im=MYMS(jm)   
+        ilen=ydsp2%ncpl4m(im)-1
+        js1=ydsp1%NESM0(im)
+        js2=ydsp2%NESM0(im)
+          ydsp1%sp3d(:,js1:js1+ilen,jf) = ydsp2%sp3d(:,js2:js2+ilen,jf2)
+      ENDDO
+    endif
   ENDDO 
 ELSEIF (((ydsp1%nsmax/=ydsp2%nsmax).OR.(ydsp1%nmsmax/=ydsp2%nmsmax)).AND. &
  & (LELAM)) THEN  ! Unfeasible cases left in Aladin
   CALL ABOR1('ASSIGN_SP_SP error: mismatch in Aladin spectral truncations')
 ELSE                                   ! Copy
-  ydsp1%sp2d(:,:)  =ydsp2%sp2d(:,:)
-  ydsp1%sp3d(:,:,:)=ydsp2%sp3d(:,:,:)
+  do jf=1,ydsp2%ns2d
+    jf2=indxfind(ydsp2%ngrib2,ydsp1%ngrib2(jf))
+    if (jf2>0) then
+      ydsp1%sp2d(:,jf) = ydsp2%sp2d(:,jf2)
+    else
+      ydsp1%sp2d(:,jf) = 0.0_JPRB
+    endif
+  enddo
+  do jf=1,ydsp2%ns3d
+    jf2=indxfind(ydsp2%ngrib3,ydsp1%ngrib3(jf))
+    if (jf2>0) then
+      ydsp1%sp3d(:,:,jf) = ydsp2%sp3d(:,:,jf2)
+    else
+      ydsp1%sp3d(:,:,jf) = 0.0_JPRB
+    endif
+  enddo
 ENDIF
 
 ! mean wind always copied if present in input
@@ -504,6 +550,27 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:SELF_MUL_SCAL',1,ZHOOK_HANDLE)
 END SUBROUTINE SELF_MUL_SCAL
+
+! ------------------------------------------------------------------
+
+FUNCTION INDXFIND(karray,kval)
+
+INTEGER(KIND=JPIM) :: INDXFIND
+INTEGER(KIND=JPIM), INTENT(IN) :: karray(:), kval
+INTEGER(KIND=JPIM) :: ii, jj
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:INDXFIND',0,ZHOOK_HANDLE)
+jj=0
+ii=1
+DO WHILE (ii<=SIZE(karray) .AND. jj==0)
+  IF (karray(ii)==kval) jj=ii
+  ii=ii+1
+ENDDO
+INDXFIND=jj
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:INDXFIND',1,ZHOOK_HANDLE)
+END FUNCTION INDXFIND
+
 ! ------------------------------------------------------------------
 
 END MODULE SPECTRAL_FIELDS_OPER_MOD

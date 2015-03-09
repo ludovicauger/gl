@@ -6,10 +6,13 @@ SUBROUTINE WILHEIT (cmem_var)
 ! Reference:
 !  T.T. Wilheit, 1978: Radiative transfer in a plane stratified dielectric,
 !    IEEE Transactions Geoscience Electronics, Vol. GE-16, No. 2, 138-143.
+!
+!  Sept 2012 --> added interface for CMEM online + bug correction incidence angle
+!  ATTENTION: Wilheit has not been checked for use in IFS. If so, check results first!!!!!
 !---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM,JPRB
-USE YOMCMEMPAR, ONLY : theta , nlay_soil, lamcm, c, pi, LGPRINT
+USE YOMCMEMPAR, ONLY : nlay_soil, lamcm, c, pi, LGPRINT
 USE YOMCMEMTYPES
 !USE YOMCMEMSOIL, ONLY : eps_soil , r_s , tsoil , zsoil , t_eff , tsd
 
@@ -32,6 +35,7 @@ REAL(KIND = JPRB):: sumtfa, sumfa, sumdz, sumzfa
   REAL(KIND = JPRB), POINTER :: zsoil (:)
   REAL(KIND = JPRB) :: t_eff(2)
   REAL(KIND = JPRB) :: tsd (2)
+  REAL(KIND = JPRB), POINTER :: ftheta
 
 ! 0.0 Define local variables:
 !----------------------------
@@ -41,10 +45,11 @@ REAL(KIND = JPRB):: sumtfa, sumfa, sumdz, sumzfa
        zsoil => cmem_var % soils % zsoil
     t_eff (:) = cmem_var % soils % t_eff (:)
       tsd (:) = cmem_var % soils % tsd (:)
+      ftheta => cmem_var % ftheta (cmem_var % JJ)
 
 ! Conversions
 
-thrad = theta * pi / 180.   ! incidence angle (degrees to radians)
+thrad = ftheta * pi / 180.   ! incidence angle (degrees to radians)
 
 ! Wilheit-model works with atmosphere as an additional layer.
 ! That means that the first soil layer is layer 2 in the model, ...
@@ -84,7 +89,7 @@ tsd(1) = sumzfa / sumfa
 
 ! Calculate reflection and emission for vertical polarization
 
-if (theta /= 0.0) then
+if (ftheta /= 0.0) then
 
   call vpld (thrad, nlay_soil+1, nref, zsoil_wil, cp)
 
@@ -164,6 +169,7 @@ REAL(KIND = JPRB) :: R, S, ARG, E2, DP, X
 COMPLEX(KIND = JPRB) :: CS, CC, CARG
 COMPLEX(KIND = JPRB) :: CSJ, CCJ, CSJP1, CCJP1, CA, CB, CX, CXP
 COMPLEX(KIND = JPRB) :: CN(N), CP(N), CEP(N), CEM(N)
+
 !---------------------------------------------------------------------------
 
 ! Calculate squares of interface propagators.
@@ -175,7 +181,7 @@ NL = N - 1
 DO I = 2, NL
   NMAX = I + 1   ! paper says NMAX=I, but this seems to be wrong
   CS = CN(1) * S / CN(I)
-  CC = CSQRT( (1.,0.) - CMPLX(CS)*CMPLX(CS) )  ! in paper CC is cos(theta)(j)
+  CC = CSQRT( (1.,0.) - CMPLX(CS)*CMPLX(CS) )  ! in paper CC is cos(ftheta)(j)
   ARG = DEL(I) * 2. * pi / lamcm
   CARG = 2. * ARG * CN(I) * CC * (0.,1.)
   CP(I) = CEXP(CMPLX(CARG)) * CP(I-1)
@@ -283,7 +289,7 @@ NL = N - 1
 DO I = 2, NL
   NMAX = I + 1   ! paper says NMAX=I, but this seems to be wrong
   CS = CN(1) * S / CN(I)
-  CC = CSQRT( (1.,0.) - CMPLX(CS)*CMPLX(CS) )  ! in paper CC is cos(theta)(j)
+  CC = CSQRT( (1.,0.) - CMPLX(CS)*CMPLX(CS) )  ! in paper CC is cos(ftheta)(j)
   ARG = DEL(I) * 2. * pi / lamcm
   CARG = 2. * ARG * CN(I) * CC * (0.,1.)
   CP(I) = CEXP(CMPLX(CARG)) * CP(I-1)

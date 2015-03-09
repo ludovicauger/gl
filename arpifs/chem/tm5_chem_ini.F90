@@ -42,7 +42,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT 
-USE TM5_CHEM_MODULE, ONLY: xmn2o5,xmnh3
 
 
 
@@ -57,7 +56,6 @@ IMPLICIT NONE
 
 ! * LOCAL 
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
-REAL(KIND=JPRB),PARAMETER       :: gam_n2o5=0.04,gam_nh3=0.1   !heterogeneous removal rates 
 
 
 !-----------------------------------------------------------------------
@@ -80,9 +78,6 @@ IF (LHOOK) CALL DR_HOOK('TM5_CHEM_INI',0,ZHOOK_HANDLE )
 
  ! Calculate look up tables rate constants/henry coefficients:
  CALL RATES
-
- CALL CALCHETNEW1(gam_n2o5,xmn2o5,1_JPIM)
- CALL CALCHETNEW1(gam_nh3 ,xmnh3 ,2_JPIM)
 
  ! climatological stratospheric boundary conditions for HNO3 and CH4
  CALL BOUNDARY_HNO3
@@ -121,8 +116,8 @@ INTEGER(KIND=JPIM) :: JL
 LOGICAL            :: LLFOUND
 REAL(KIND=JPRB)                :: ZHOOK_HANDLE
 
-ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('TRACER_IDX_CHECK',0,ZHOOK_HANDLE )
+ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM)
    DO JL = 1,NCHEM  
       LLFOUND = .FALSE.
      SELECT CASE ( TRIM( YCHEM(JL)%CNAME ) ) 
@@ -197,9 +192,9 @@ IF (LHOOK) CALL DR_HOOK('TRACER_IDX_CHECK',0,ZHOOK_HANDLE )
      ENDIF   
   ENDDO
 
-IF (LHOOK) CALL DR_HOOK('TRACER_IDX_CHECK',1,ZHOOK_HANDLE )
 END ASSOCIATE
- END SUBROUTINE TRACER_IDX_CHECK
+IF (LHOOK) CALL DR_HOOK('TRACER_IDX_CHECK',1,ZHOOK_HANDLE )
+END SUBROUTINE TRACER_IDX_CHECK
 
 
 !       Initialize new photolysis routine
@@ -238,26 +233,26 @@ CHARACTER(LEN=18) :: tm5_aerosol='aerosol_reduce.dat'
 IF (LHOOK) CALL DR_HOOK('PHOTOLYSIS_INI',0,ZHOOK_HANDLE )
 
 DO IK=1,13 
-  WAVE_FULL(IK)=1./(56250.-500.*IK) 
+  WAVE_FULL(IK)=1._JPRB/(56250._JPRB-500._JPRB*IK) 
 ENDDO 
           
 DO IK=14,45 
- WAVE_FULL(IK)=1./(49750.-(IK-13)*500.) 
+ WAVE_FULL(IK)=1._JPRB/(49750._JPRB-(IK-13)*500._JPRB) 
 ENDDO 
 
 DO IK=46,68 
-  WAVE_FULL(IK)=(266.+(IK-13))*1.e-7 
+  WAVE_FULL(IK)=(266._JPRB+(IK-13))*1.e-7_JPRB
 ENDDO 
 
 DO IK=69,71 
-  WAVE_FULL(IK)=(320.5+2.*(IK-68))*1.e-7 
+  WAVE_FULL(IK)=(320.5_JPRB+2.*(IK-68))*1.e-7_JPRB 
 ENDDO 
 DO IK=72,176 
-  WAVE_FULL(IK)=(325.+5.*(IK-71))*1.e-7 
+  WAVE_FULL(IK)=(325._JPRB+5._JPRB*(IK-71))*1.e-7_JPRB 
 ENDDO 
    
 DO IK=2,MAXWAV-1 
-   DWAVE_FULL(IK)=0.5*(WAVE_FULL(IK+1)-WAVE_FULL(IK-1))
+   DWAVE_FULL(IK)=0.5_JPRB*(WAVE_FULL(IK+1)-WAVE_FULL(IK-1))
 ENDDO                 
 DWAVE_FULL(1)    = DWAVE_FULL(2) 
 DWAVE_FULL(MAXWAV) = DWAVE_FULL(MAXWAV-1) 
@@ -272,9 +267,9 @@ DWAVE=DWAVE_FULL(14:135)
 !---------------------------------------------------------------------  
                                                                         
 do  IK=1,MAXWAV           
-  ZWL=wave(IK)*1.e4      
-  ZX=0.389*ZWL+0.09426/ZWL-0.3228      
-  CS_RAY(IK)=4.02e-28/ZWL**(4.+ZX)     
+  ZWL=wave(IK)*1.e4_JPRB      
+  ZX=0.389*ZWL+0.09426_JPRB/ZWL-0.3228_JPRB      
+  CS_RAY(IK)=4.02e-28_JPRB/ZWL**(4._JPRB+ZX)     
 ENDDO
 
 !---------------------------------------------------------------------
@@ -385,9 +380,9 @@ ENDIF
       
 ! put constants in correct units
 
-a1_acet=a1_acet*1e-18
-a2_acet=a2_acet*1e-17
-a4_acet=a4_acet*1e-15      
+a1_acet=a1_acet*1e-18_JPRB
+a2_acet=a2_acet*1e-17_JPRB
+a4_acet=a4_acet*1e-15_JPRB      
       
 
 !--------------------------------------------------------------         
@@ -492,8 +487,8 @@ REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-ASSOCIATE(NCHEM=>YGFL%NCHEM)
 IF (LHOOK) CALL DR_HOOK('IFS_INI_BUDGET',0,ZHOOK_HANDLE )
+ASSOCIATE(NCHEM=>YGFL%NCHEM)
 
 IACID = NCHEM+1_JPIM
 IAIR  = NCHEM+2_JPIM
@@ -528,8 +523,8 @@ NRR = RESHAPE((/ &
 &         ino,    iho2/),(/NREAC,2/))
 
 
-IF (LHOOK) CALL DR_HOOK('IFS_INI_BUDGET',1,ZHOOK_HANDLE )
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('IFS_INI_BUDGET',1,ZHOOK_HANDLE )
 END SUBROUTINE IFS_INI_BUDGET
 
 
@@ -716,7 +711,7 @@ USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 IMPLICIT NONE
 
 ! local
-INTEGER(KIND=JPIM) ::  itemp,IK,i
+INTEGER(KIND=JPIM) ::  itemp,IK
 REAL(KIND=JPRB)    ::  ztrec,zt3rec,ztemp,ZKH1,ZKH2
 REAL(KIND=JPRB)    ::  ZHOOK_HANDLE
 
@@ -730,222 +725,222 @@ DO IK=1,ntemp
    ztrec=1./float(itemp)
    zt3rec=300./float(itemp)
    !JEW: changed to JPL2006 
-   rates_lut(knoo3,IK)=zfarr(3.e-12,-1500.,ztrec)
+   rates_lut(knoo3,IK)=zfarr(3.e-12_JPRB,-1500._JPRB,ztrec)
    !JEW: changed to JPL2006   
-   rates_lut(kho2no,IK)=zfarr(3.5e-12,250.,ztrec)
+   rates_lut(kho2no,IK)=zfarr(3.5e-12_JPRB,250._JPRB,ztrec)
    !JEW: changed to JPL2006  
-   rates_lut(kno2oha,IK)=1.8e-30*zt3rec**3.0
-   rates_lut(kno2ohb,IK)=2.8e-11
-   rates_lut(kohhno3a,IK)=zfarr(2.41e-14,460.,ztrec)    !!!wp!!! new ravi
-   rates_lut(kohhno3b,IK)=zfarr(6.51e-34,1335.,ztrec)   !!!wp!!! new ravi
-   rates_lut(kohhno3c,IK)=zfarr(2.69e-17,2199.,ztrec)   !!!wp!!! new ravi
-   rates_lut(kno2o3,IK)=zfarr(1.2e-13,-2450.,ztrec)
-   rates_lut(knono3,IK)=zfarr(1.5e-11,170.,ztrec)
+   rates_lut(kno2oha,IK)=1.8e-30_JPRB*zt3rec**3.0_JPRB
+   rates_lut(kno2ohb,IK)=2.8e-11_JPRB
+   rates_lut(kohhno3a,IK)=zfarr(2.41e-14_JPRB,460._JPRB,ztrec)    !!!wp!!! new ravi
+   rates_lut(kohhno3b,IK)=zfarr(6.51e-34_JPRB,1335._JPRB,ztrec)   !!!wp!!! new ravi
+   rates_lut(kohhno3c,IK)=zfarr(2.69e-17_JPRB,2199._JPRB,ztrec)   !!!wp!!! new ravi
+   rates_lut(kno2o3,IK)=zfarr(1.2e-13_JPRB,-2450._JPRB,ztrec)
+   rates_lut(knono3,IK)=zfarr(1.5e-11_JPRB,170._JPRB,ztrec)
    !JEW: changed to JPL2006  
-   rates_lut(kno2no3a,IK)=2.0e-30*zt3rec**4.4
-   rates_lut(kno2no3b,IK)=1.4e-12*zt3rec**0.7
+   rates_lut(kno2no3a,IK)=2.0e-30_JPRB*zt3rec**4.4_JPRB
+   rates_lut(kno2no3b,IK)=1.4e-12_JPRB*zt3rec**0.7_JPRB
    !JEW: changed to JPL2006 
-   rates_lut(kn2o5,IK)=zfarr(2.7e-27,11000.,ztrec)
-   rates_lut(khno4oh,IK)=zfarr(1.3e-12,380.,ztrec)
+   rates_lut(kn2o5,IK)=zfarr(2.7e-27_JPRB,11000._JPRB,ztrec)
+   rates_lut(khno4oh,IK)=zfarr(1.3e-12_JPRB,380._JPRB,ztrec)
    !JEW: changed to JPL2006  
-   rates_lut(kno2ho2a,IK)=2.0e-31*zt3rec**3.4
-   rates_lut(kno2ho2b,IK)=2.9e-12*zt3rec**1.1
-   rates_lut(khno4m,IK)=zfarr(2.1e-27,10900.,ztrec)
+   rates_lut(kno2ho2a,IK)=2.0e-31_JPRB*zt3rec**3.4_JPRB
+   rates_lut(kno2ho2b,IK)=2.9e-12_JPRB*zt3rec**1.1_JPRB
+   rates_lut(khno4m,IK)=zfarr(2.1e-27_JPRB,10900._JPRB,ztrec)
    !JEW: changed to JPL2006  
-   rates_lut(kodm,IK)=.2095*zfarr(3.3e-11,55.,ztrec)+ &
-    &  .7808*zfarr(2.15e-11,110.,ztrec)
+   rates_lut(kodm,IK)=.2095_JPRB*zfarr(3.3e-11_JPRB,55._JPRB,ztrec)+ &
+    &  .7808*zfarr(2.15e-11_JPRB,110._JPRB,ztrec)
    !JEW: changed to JPL2006
-   rates_lut(kh2ood,IK)=zfarr(1.63e-10,60.,ztrec)
-   rates_lut(ko3ho2,IK)=zfarr(1.0e-14,-490.,ztrec)
-   rates_lut(ko3oh,IK)=zfarr(1.7e-12,-940.,ztrec)
+   rates_lut(kh2ood,IK)=zfarr(1.63e-10_JPRB,60._JPRB,ztrec)
+   rates_lut(ko3ho2,IK)=zfarr(1.0e-14_JPRB,-490._JPRB,ztrec)
+   rates_lut(ko3oh,IK)=zfarr(1.7e-12_JPRB,-940._JPRB,ztrec)
    !JEW: changed to JPL2006  
-   rates_lut(khpoh,IK)=1.8e-12
+   rates_lut(khpoh,IK)=1.8e-12_JPRB
    !JEW: changed to JPL2006  
-   rates_lut(kfrmoh,IK)=zfarr(5.5e-12,125.,ztrec)
+   rates_lut(kfrmoh,IK)=zfarr(5.5e-12_JPRB,125._JPRB,ztrec)
    !JEW: changed to JPL2006  
-   rates_lut(kch4oh,IK)=zfarr(2.45e-12,-1775.,ztrec)
-   rates_lut(kcooha,IK)=5.9e-33*zt3rec**1.4
-   rates_lut(kcoohb,IK)=1.1e-12*zt3rec**(-1.3)
-   rates_lut(kcoohc,IK)=1.5e-13*zt3rec**(-0.6)
-   rates_lut(kcoohd,IK)=2.1e9*zt3rec**(-6.1)
+   rates_lut(kch4oh,IK)=zfarr(2.45e-12_JPRB,-1775._JPRB,ztrec)
+   rates_lut(kcooha,IK)=5.9e-33_JPRB*zt3rec**1.4_JPRB
+   rates_lut(kcoohb,IK)=1.1e-12_JPRB*zt3rec**(-1.3_JPRB)
+   rates_lut(kcoohc,IK)=1.5e-13_JPRB*zt3rec**(-0.6_JPRB)
+   rates_lut(kcoohd,IK)=2.1e9_JPRB*zt3rec**(-6.1_JPRB)
    !JEW: changed to JPL2006  
-   rates_lut(kohmper,IK)=zfarr(3.8e-12,200.,ztrec)
+   rates_lut(kohmper,IK)=zfarr(3.8e-12_JPRB,200._JPRB,ztrec)
 !   rates_lut(kohrooh,IK)=zfarr(3.01e-12,190.,ztrec) ! CB05
 !
 ! modified according to the findings of Archibald et al., AE, 2011.
 ! the lifetime of ROOH is too long in CB05 compared to other mechanisms
 ! therefore reduce
 !      
-   rates_lut(kohrooh,IK)=2.0e-11
-   rates_lut(kho2oh,IK)=zfarr(4.8e-11,250.,ztrec)
-   rates_lut(kh2oh,IK)=zfarr(2.8e-12,-1800.,ztrec)
+   rates_lut(kohrooh,IK)=2.0e-11_JPRB
+   rates_lut(kho2oh,IK)=zfarr(4.8e-11_JPRB,250._JPRB,ztrec)
+   rates_lut(kh2oh,IK)=zfarr(2.8e-12_JPRB,-1800._JPRB,ztrec)
    !JEW: changed to JPL2006  
-   rates_lut(kmo2ho2,IK)=zfarr(4.1e-13,750.,ztrec)
-   rates_lut(kmo2no,IK)=zfarr(2.8e-12,300.,ztrec)      
-   rates_lut(kmo2mo2,IK)=zfarr(9.5e-14,390.,ztrec)     
+   rates_lut(kmo2ho2,IK)=zfarr(4.1e-13_JPRB,750._JPRB,ztrec)
+   rates_lut(kmo2no,IK)=zfarr(2.8e-12_JPRB,300._JPRB,ztrec)      
+   rates_lut(kmo2mo2,IK)=zfarr(9.5e-14_JPRB,390._JPRB,ztrec)     
    !JEW: changed to JPL2006  
-   rates_lut(kho2ho2a,IK)=zfarr(3.5e-13,430.,ztrec)
-   rates_lut(kho2ho2b,IK)=zfarr(1.7e-33,1000.,ztrec)
-   rates_lut(kho2ho2c,IK)=zfarr(1.4e-21,2200.,ztrec)
-   rates_lut(kc41,IK)=5.8e-16
-   rates_lut(kc46,IK)=zfarr(8.1e-12,270.,ztrec)
+   rates_lut(kho2ho2a,IK)=zfarr(3.5e-13_JPRB,430._JPRB,ztrec)
+   rates_lut(kho2ho2b,IK)=zfarr(1.7e-33_JPRB,1000._JPRB,ztrec)
+   rates_lut(kho2ho2c,IK)=zfarr(1.4e-21_JPRB,2200._JPRB,ztrec)
+   rates_lut(kc41,IK)=5.8e-16_JPRB
+   rates_lut(kc46,IK)=zfarr(8.1e-12_JPRB,270._JPRB,ztrec)
    ! from IUPAC (Atkinson et al, 2006)       
-   rates_lut(kc47a,IK)=2.7e-28*zt3rec**7.1
-   rates_lut(kc47b,IK)=1.2e-11*zt3rec**0.9
-   rates_lut(kc48a,IK)=zfarr(4.9e-3,-12100.,ztrec)
-   rates_lut(kc48b,IK)=zfarr(5.4e16,-13830.,ztrec)
+   rates_lut(kc47a,IK)=2.7e-28_JPRB*zt3rec**7.1_JPRB
+   rates_lut(kc47b,IK)=1.2e-11_JPRB*zt3rec**0.9_JPRB
+   rates_lut(kc48a,IK)=zfarr(4.9e-3_JPRB,-12100._JPRB,ztrec)
+   rates_lut(kc48b,IK)=zfarr(5.4e16_JPRB,-13830._JPRB,ztrec)
    !JEW: changed to JPL2006 
-   rates_lut(kc49,IK)=zfarr(2.9e-12,500.,ztrec)
-   rates_lut(kc50,IK)=zfarr(4.3e-13,1040.,ztrec)
+   rates_lut(kc49,IK)=zfarr(2.9e-12_JPRB,500._JPRB,ztrec)
+   rates_lut(kc50,IK)=zfarr(4.3e-13_JPRB,1040._JPRB,ztrec)
    !------------------------------------------------------  
-   rates_lut(kc52,IK)=8.1e-13
-   rates_lut(kc53,IK)=zfarr(1.e15,-8000.,ztrec)
-   rates_lut(kc54,IK)=1.6e3
+   rates_lut(kc52,IK)=8.1e-13_JPRB
+   rates_lut(kc53,IK)=zfarr(1.e15_JPRB,-8000._JPRB,ztrec)
+   rates_lut(kc54,IK)=1.6e3_JPRB
    !JEW: changed to JPL2006
-   rates_lut(kc57,IK)=zfarr(5.4e-12,-610.,ztrec)
+   rates_lut(kc57,IK)=zfarr(5.4e-12_JPRB,-610._JPRB,ztrec)
    !JEW: changed to JPL2006  
-   rates_lut(kc58,IK)=zfarr(8.5e-16,1520.,ztrec)
-   rates_lut(kc59,IK)=zfarr(4.6e-14,400.,ztrec)
+   rates_lut(kc58,IK)=zfarr(8.5e-16_JPRB,1520._JPRB,ztrec)
+   rates_lut(kc59,IK)=zfarr(4.6e-14_JPRB,400._JPRB,ztrec)
    !JEW: changed to JPL2006  
-   rates_lut(kc61a,IK)=1.e-28*zt3rec**4.5
-   rates_lut(kc61b,IK)=8.8e-12*zt3rec**0.85
+   rates_lut(kc61a,IK)=1.e-28_JPRB*zt3rec**4.5_JPRB
+   rates_lut(kc61b,IK)=8.8e-12_JPRB*zt3rec**0.85_JPRB
    !JEW: changed to JPL2006  
-   rates_lut(kc62,IK)=zfarr(1.2e-14,-2630.,ztrec)
+   rates_lut(kc62,IK)=zfarr(1.2e-14_JPRB,-2630._JPRB,ztrec)
    !JEW: changed to IUPAC2004    
-   rates_lut(kc73,IK)=1.5e-11 ! IUPAC
-   rates_lut(kc76,IK)=zfarr(2.7e-11,390.,ztrec) ! IUPAC 2009
-   rates_lut(kc77,IK)=zfarr(1.04e-14,-1995.,ztrec) ! IUPAC
-   rates_lut(kc78,IK)=zfarr(3.15e-12,-450.,ztrec) ! IUPAC
+   rates_lut(kc73,IK)=1.5e-11_JPRB ! IUPAC
+   rates_lut(kc76,IK)=zfarr(2.7e-11_JPRB,390._JPRB,ztrec) ! IUPAC 2009
+   rates_lut(kc77,IK)=zfarr(1.04e-14_JPRB,-1995._JPRB,ztrec) ! IUPAC
+   rates_lut(kc78,IK)=zfarr(3.15e-12_JPRB,-450._JPRB,ztrec) ! IUPAC
    !JEW: changed to JPL2006  
-   rates_lut(kc79,IK)=zfarr(2.6e-12,365.,ztrec)
-   rates_lut(kc80,IK)=zfarr(1.6e-12,-2200.,ztrec)
-   rates_lut(kc81,IK)=zfarr(2.6e-12,365.,ztrec) !CB05   
-   rates_lut(kc82,IK)=zfarr(7.5e-13,700.,ztrec) ! CB05
-   rates_lut(kc83,IK)=8.e-11
-   rates_lut(kc84,IK)=zfarr(5.9e-13,-360.,ztrec) ! CB05 temp dep
-   rates_lut(kc85,IK)=zfarr(8.0e-12,-2060.,ztrec) ! CB05
-   rates_lut(KO3PO2,IK)=6.0e-34*zt3rec**2.4
-   rates_lut(KO3PO3,IK)=zfarr(8.0e-12,-2060.,ztrec)       
+   rates_lut(kc79,IK)=zfarr(2.6e-12_JPRB,365._JPRB,ztrec)
+   rates_lut(kc80,IK)=zfarr(1.6e-12_JPRB,-2200._JPRB,ztrec)
+   rates_lut(kc81,IK)=zfarr(2.6e-12_JPRB,365._JPRB,ztrec) !CB05   
+   rates_lut(kc82,IK)=zfarr(7.5e-13_JPRB,700._JPRB,ztrec) ! CB05
+   rates_lut(kc83,IK)=8.e-11_JPRB
+   rates_lut(kc84,IK)=zfarr(5.9e-13_JPRB,-360._JPRB,ztrec) ! CB05 temp dep
+   rates_lut(kc85,IK)=zfarr(8.0e-12_JPRB,-2060._JPRB,ztrec) ! CB05
+   rates_lut(KO3PO2,IK)=6.0e-34_JPRB*zt3rec**2.4_JPRB
+   rates_lut(KO3PO3,IK)=zfarr(8.0e-12_JPRB,-2060._JPRB,ztrec)       
 
    ! sulfur and ammonia gas phase reactions
    ! the hynes et al. parameterisation is replaced by chin et al. 1996
 
    !JEW: changed to JPL2006
-   rates_lut(kdmsoha,IK)= 1.11e-11*exp(-253./ztemp)
-   rates_lut(kdmsohb,IK)=1.0e-39_jprb*exp(5820./ztemp)
-   rates_lut(kdmsohc,IK)=5.0e-30*exp(6280./ztemp)
-   rates_lut(kdmsno3,IK)=zfarr(1.9e-13,500.,ztrec)!at 298 1.01e-12
+   rates_lut(kdmsoha,IK)= 1.11e-11_JPRB*exp(-240._JPRB/ztemp)
+   rates_lut(kdmsohb,IK)=1.0e-39_JPRB*exp(5820._JPRB/ztemp)
+   rates_lut(kdmsohc,IK)=5.0e-30_JPRB*exp(6280._JPRB/ztemp)
+   rates_lut(kdmsno3,IK)=zfarr(1.9e-13_JPRB,520._JPRB,ztrec)!at 298 1.01e-12
    !JEW: changed to JPL2006  
-   rates_lut(kso2oha,IK)=3.3e-31*zt3rec**4.3
-   rates_lut(kso2ohb,IK)= 1.6e-12
+   rates_lut(kso2oha,IK)=3.3e-31_JPRB*(ZTEMP/300._JPRB)**(-4.3_JPRB)
+   rates_lut(kso2ohb,IK)= 1.6e-12_JPRB*(ztemp/300._JPRB)
    !
    ! fate of ammonia
    !
-   rates_lut(knh3oh,IK)=  zfarr(1.7e-12,-710.,ztrec)!1.56e-13 at 298k
-   rates_lut(knh2no,IK)=  zfarr(4.0e-12,+450.,ztrec)!1.72e-11
-   rates_lut(knh2no2,IK)= zfarr(2.1e-12,650.,ztrec)!1.86e-11
-   rates_lut(knh2ho2,IK)= 3.4e-11
-   rates_lut(knh2o2,IK)= 6.0e-21
-   rates_lut(knh2o3,IK)= zfarr(4.3e-12,-930.,ztrec)!1.89e-13 at 298k
+   rates_lut(knh3oh,IK)=  zfarr(1.7e-12_JPRB,-710._JPRB,ztrec)!1.56e-13 at 298k
+   rates_lut(knh2no,IK)=  zfarr(4.0e-12_JPRB,+450._JPRB,ztrec)!1.72e-11
+   rates_lut(knh2no2,IK)= zfarr(2.1e-12_JPRB,650._JPRB,ztrec)!1.86e-11
+   rates_lut(knh2ho2,IK)= 3.4e-11_JPRB
+   rates_lut(knh2o2,IK)= 6.0e-21_JPRB
+   rates_lut(knh2o3,IK)= zfarr(4.3e-12_JPRB,-930._JPRB,ztrec)!1.89e-13 at 298k
    !
    ! for higher organics
-   rates_lut(kohmcho,IK) = zfarr(4.4e-12,365.,ztrec) ! IUPAC
-   rates_lut(kohmch2cho,IK) = zfarr(4.9e-12,405.,ztrec)
+   rates_lut(kohmcho,IK) = zfarr(4.4e-12_JPRB,365._JPRB,ztrec) ! IUPAC
+   rates_lut(kohmch2cho,IK) = zfarr(4.9e-12_JPRB,405._JPRB,ztrec)
    
-   rates_lut(kno3mcho,IK) = zfarr(1.4e-12,-1860.,ztrec) 
-   rates_lut(kno3mch2cho,IK) = 6.5e-15
+   rates_lut(kno3mcho,IK) = zfarr(1.4e-12_JPRB,-1860._JPRB,ztrec) 
+   rates_lut(kno3mch2cho,IK) = 6.4e-15_JPRB
    
-   rates_lut(kohole,IK) = zfarr(8.2e-12,610.,ztrec)   ! IUPAC
+   rates_lut(kohole,IK) = zfarr(8.2e-12_JPRB,610._JPRB,ztrec)   ! IUPAC
    
-   rates_lut(ko3ole,IK) = 1.0e-17
+   rates_lut(ko3ole,IK) = 1.0e-17_JPRB
    
-   rates_lut(kno3ole,IK) = zfarr(4.0e-14,-400.,ztrec)
+   rates_lut(kno3ole,IK) = zfarr(4.0e-14_JPRB,-400._JPRB,ztrec)
    !
    ! the rates for additional BVOC's 
    !
-   rates_lut(kohch3oh,IK) = zfarr(2.85e-12,-345.,ztrec)
-   rates_lut(kohhcooh,IK) = 4.0e-13
-   rates_lut(kohmcooh,IK) = zfarr(4.2e-14,-855.,ztrec)
-   rates_lut(kohc2h6,IK) = zfarr(6.9e-12,-1000.,ztrec)
-   rates_lut(kohethoh,IK) = zfarr(3.0e-12,20.,ztrec)
-   rates_lut(kohc3h8,IK) = zfarr(7.6e-12,-585.,ztrec)
-   rates_lut(kohc3h6a,IK) = 8.0e-27*zt3rec**3.5
-   rates_lut(kohc3h6b,IK) = 3.0e-11
-   rates_lut(ko3c3h6,IK) = zfarr(5.5e-15,-1880.,ztrec) ! IUPAC
-   rates_lut(kno3c3h6,IK) = zfarr(4.6e-13,-1155.,ztrec) ! IUPAC 
+   rates_lut(kohch3oh,IK) = zfarr(2.85e-12_JPRB,-345._JPRB,ztrec)
+   rates_lut(kohhcooh,IK) = 4.0e-13_JPRB
+   rates_lut(kohmcooh,IK) = zfarr(4.2e-14_JPRB,-855._JPRB,ztrec)
+   rates_lut(kohc2h6,IK) = zfarr(6.9e-12_JPRB,-1000._JPRB,ztrec)
+   rates_lut(kohethoh,IK) = zfarr(3.0e-12_JPRB,20._JPRB,ztrec)
+   rates_lut(kohc3h8,IK) = zfarr(7.6e-12_JPRB,-585._JPRB,ztrec)
+   rates_lut(kohc3h6a,IK) = 8.0e-27_JPRB*zt3rec**3.5_JPRB
+   rates_lut(kohc3h6b,IK) = 3.0e-11_JPRB
+   rates_lut(ko3c3h6,IK) = zfarr(5.5e-15_JPRB,-1880._JPRB,ztrec) ! IUPAC
+   rates_lut(kno3c3h6,IK) = zfarr(4.6e-13_JPRB,-1155._JPRB,ztrec) ! IUPAC 
    !
    ! Oxidation products from C3H6 and C3H8
    !
    ! Following MOZART (Emmons et al., GMD 2010)
    !
-   rates_lut(knohypropo2,IK)=4.2E-12*exp(180._JPRB/ztemp)
-   rates_lut(kho2hypropo2,IK)= 7.5E-13*exp(700._JPRB/ztemp)
+   rates_lut(knohypropo2,IK)=4.2E-12_JPRB*exp(180._JPRB/ztemp)
+   rates_lut(kho2hypropo2,IK)= 7.5E-13_JPRB*exp(700._JPRB/ztemp)
 
-   rates_lut(knoIC3H7O2,IK)=4.2E-12*exp(180._JPRB/ztemp)
-   rates_lut(kho2IC3H7O2,IK)= 7.5E-13*exp(700._JPRB/ztemp)
+   rates_lut(knoIC3H7O2,IK)=4.2E-12_JPRB*exp(180._JPRB/ztemp)
+   rates_lut(kho2IC3H7O2,IK)= 7.5E-13_JPRB*exp(700._JPRB/ztemp)
 
    !
    ! Terpenes
    ! 
-   rates_lut(kohterp,IK) =  zfarr(1.2e-11,440.,ztrec) ! IUPAC
-   rates_lut(ko3terp,IK) =  zfarr(6.3e-16,-580.,ztrec) ! IUPAC
-   rates_lut(kno3terp,IK) = zfarr(1.2e-12,490.,ztrec) ! IUPAC      
+   rates_lut(kohterp,IK) =  zfarr(1.2e-11_JPRB,440._JPRB,ztrec) ! IUPAC
+   rates_lut(ko3terp,IK) =  zfarr(6.3e-16_JPRB,-580._JPRB,ztrec) ! IUPAC
+   rates_lut(kno3terp,IK) = zfarr(1.2e-12_JPRB,490._JPRB,ztrec) ! IUPAC      
    !
    ! Acetone
    ! 
-   rates_lut(kohaceta,IK) = zfarr(8.8e-12,-1320.,ztrec) ! IUPAC
-   rates_lut(kohacetb,IK) = zfarr(1.7e-14,423.,ztrec) ! IUPAC
+   rates_lut(kohaceta,IK) = zfarr(8.8e-12_JPRB,-1320._JPRB,ztrec) ! IUPAC
+   rates_lut(kohacetb,IK) = zfarr(1.7e-14_JPRB,423._JPRB,ztrec) ! IUPAC
    
-   rates_lut(kaco2ho2,IK) = 1.0e-11
-   rates_lut(kaco2mo2,IK) = 3.8e-12 ! IUPAC
-   rates_lut(kaco2no,IK) =  8.0e-12
+   rates_lut(kaco2ho2,IK) = 1.0e-11_JPRB
+   rates_lut(kaco2mo2,IK) = 3.8e-12_JPRB ! IUPAC
+   rates_lut(kaco2no,IK) =  8.0e-12_JPRB
    
-   rates_lut(kaco2xo2,IK) = 6.8e-14
-   rates_lut(kxo2xo2n,IK) = 6.8e-14
-   rates_lut(kxo2n,IK) = 6.8e-14    
+   rates_lut(kaco2xo2,IK) = 6.8e-14_JPRB
+   rates_lut(kxo2xo2n,IK) = 6.8e-14_JPRB
+   rates_lut(kxo2n,IK) = 6.8e-14_JPRB    
    !
    !  MACR, MVK
    !                     
-   rates_lut(kohmvk,IK)=zfarr(2.6e-12,610.,ztrec)
-   rates_lut(kohmacr,IK)=zfarr(8.0e-12,380.,ztrec)     
-   rates_lut(ko3mvk,IK)=zfarr(8.5e-16,-1520.,ztrec)
-   rates_lut(ko3macr,IK)=zfarr(1.4e-15,-2100.,ztrec)
+   rates_lut(kohmvk,IK)=zfarr(2.6e-12_JPRB,610._JPRB,ztrec)
+   rates_lut(kohmacr,IK)=zfarr(8.0e-12_JPRB,380._JPRB,ztrec)     
+   rates_lut(ko3mvk,IK)=zfarr(8.5e-16_JPRB,-1520._JPRB,ztrec)
+   rates_lut(ko3macr,IK)=zfarr(1.4e-15_JPRB,-2100._JPRB,ztrec)
    !
    ! **** solubility Henry equilibrium
    !      HNO3/so4/nh4 just a very high number to take H and 
    !      dissociation into account
    !
 
-   HENRY(:,IK)=0.
-   HENRY(ih2o2,IK)=1.0e5*exp(6300*ztrec)*6.656e-10
-   HENRY(ihno3,IK)=1e7 
-   HENRY(ich3o2h,IK)=310.*exp(5200*ztrec)*2.664e-8
+   HENRY(:,IK)=0._JPRB
+   HENRY(ih2o2,IK)=1.0e5_JPRB*exp(6300_JPRB*ztrec)*6.656e-10_JPRB
+   HENRY(ihno3,IK)=1e7_JPRB 
+   HENRY(ich3o2h,IK)=310._JPRB*exp(5200_JPRB*ztrec)*2.664e-8_JPRB
    ! HENRY(ich2o,IK)=3000.*exp(7200*ztrec)*exp(-7200.*(1./298.15))
-   HENRY(ich2o,IK)=3000.*exp(7200*ztrec)*3.253e-11
+   HENRY(ich2o,IK)=3000._JPRB*exp(7200_JPRB*ztrec)*3.253e-11_JPRB
    ! account for enhanced solubility (i.e. KHeff)
-   HENRY(ich2o,IK)=HENRY(ich2o,IK)*37
-   HENRY(irooh,IK)=340.*exp(6000.*ztrec)*1.821e-9
-   HENRY(iorgntr,IK)=zfarr(1.8e-6,6000.,ztrec) 
-   HENRY(iso4,IK)=1.e7
-   HENRY(inh4,IK)=1.e7
-   HENRY(imsa,IK)=1.e7 
+   HENRY(ich2o,IK)=HENRY(ich2o,IK)*37_JPRB
+   HENRY(irooh,IK)=340._JPRB*exp(6000._JPRB*ztrec)*1.821e-9_JPRB
+   HENRY(iorgntr,IK)=zfarr(1.8e-6_JPRB,6000._JPRB,ztrec) 
+   HENRY(iso4,IK)=1.e7_JPRB
+   HENRY(inh4,IK)=1.e7_JPRB
+   HENRY(imsa,IK)=1.e7_JPRB
    !!JW/VH       HENRY(iso2,IK) =1.2*exp(3120.*ZTREC)*3.41e-5 !correction for the 1/298. part
    !!JW : " The second term (exp (-3120* (1/298.15)) should equal 2.85e-5 "
-   HENRY(iso2,IK) =1.2*exp(3120.*ztrec)*2.85e-5 
-   HENRY(inh3,IK) =75.0*exp(3400.*ztrec)*1.10e-5
-   HENRY(io3,IK)=1.1e-2*exp(2300.*ztrec)*4.45e-4
+   HENRY(iso2,IK) =1.2_JPRB*exp(3120._JPRB*ztrec)*2.85e-5_JPRB 
+   HENRY(inh3,IK) =75.0_JPRB*exp(3400._JPRB*ztrec)*1.10e-5_JPRB
+   HENRY(io3,IK)=1.1e-2_JPRB*exp(2300._JPRB*ztrec)*4.45e-4_JPRB
 
   ! JEW add two new scavenging rates for CH3COCHO and ALD2
   ! need KH(eff) due to hydration steps for both species
-  HENRY(imgly,IK) = 3.2e4*48.6
-  ZKH1=17.*exp(5000.*ztrec)*exp(-5000.*(1./298.15))
-  ZKH2=13.*exp(5700.*ztrec)*exp(-5700.*(1./298.15))
-  HENRY(iald2,IK)  = ((ZKH1+ZKH2)/2.)*1.0246
-  HENRY(ihcooh,IK) = 8900.*exp(6100.*ztrec)*exp(-6100.*(1./298.15))
-  HENRY(ich3oh,IK) = 220.0*exp(5200.*ztrec)*2.66e-8
-  HENRY(imcooh,IK) = 4.1e3*exp(6300.*ztrec)*exp(-6300.*(1./298.15))
-  HENRY(iethoh,IK) = 190.0*exp(6600.*ztrec)*exp(-6600.*(1./298.15))
-  HENRY(iacet,Ik)  = 35.*exp(3800.*ztrec)*exp(-3800.*(1/298.15))
+  HENRY(imgly,IK) = 3.2e4_JPRB*48.6_JPRB
+  ZKH1=17._JPRB*exp(5000._JPRB*ztrec)*exp(-5000._JPRB*(1._JPRB/298.15_JPRB))
+  ZKH2=13._JPRB*exp(5700._JPRB*ztrec)*exp(-5700._JPRB*(1._JPRB/298.15_JPRB))
+  HENRY(iald2,IK)  = ((ZKH1+ZKH2)/2._JPRB)*1.0246_JPRB
+  HENRY(ihcooh,IK) = 8900._JPRB*exp(6100._JPRB*ztrec)*exp(-6100._JPRB*(1._JPRB/298.15_JPRB))
+  HENRY(ich3oh,IK) = 220.0_JPRB*exp(5200._JPRB*ztrec)*2.66e-8_JPRB
+  HENRY(imcooh,IK) = 4.1e3_JPRB*exp(6300._JPRB*ztrec)*exp(-6300._JPRB*(1._JPRB/298.15_JPRB))
+  HENRY(iethoh,IK) = 190.0_JPRB*exp(6600._JPRB*ztrec)*exp(-6600._JPRB*(1._JPRB/298.15_JPRB))
+  HENRY(iacet,Ik)  = 35._JPRB*exp(3800._JPRB*ztrec)*exp(-3800._JPRB*(1._JPRB/298.15_JPRB))
 
 ENDDO !IK temperature loop
 !
@@ -966,187 +961,12 @@ CONTAINS
     !
     IMPLICIT NONE
     REAL(KIND=JPRB)            :: ZFARR
-    ! Note: these don't have KIND=JPRB as I give numbers directly in 'real'... to be adapted?! 
-    REAL(KIND=JPRM),INTENT(IN)            :: PRX1,PER            
+    ! Note: these don't have KIND=JPRB
+    REAL(KIND=JPRB),INTENT(IN) :: PRX1,PER            
     REAL(KIND=JPRB),INTENT(IN) :: PTREC            
     !
     ZFARR=PRX1*exp(PER*PTREC)
     !
   END FUNCTION ZFARR
 
-
-
 END SUBROUTINE RATES
-
-
-SUBROUTINE CALCHETNEW1(PGAMMA,PXMW,KCOMP)
-
-!**   DESCRIPTION 
-!     ----------
-!
-!
-!     pre- calculate heterogeneous removal rates 
-!     on sulfate aerosol
-!
-!      method
-!      ------
-!      use Whitby sulfate distribution, and Fuchs' rate expression
-!      to integrate rate coefficient on aerosol distribution
-!
-!     1 particle (unity)/cm3, radius and log(sigma) measurements from Whitby
-!     the radius is assumed to be 'dry radius
-!     We take aerosol size from Whitby accumulation mode (1978)
-!     Number mean radius: 0.034um, sigma=2, 1 (unity) particles cm-3
-!     Molecular weight NH4HSO4 115 g/mol
-!     aerosol density of dry NH4HSO4 1.8 E3 kg/m3= 1.8 gcm-3
-!     temperature is not a determining factor is implicitly accounted for
-!     as a function of pressure.
-!     temperature is assumed to follow an adiabatic lapse rate:
-!    (T2/T1)=(P2/P1)^{(g-1)/g} function of pressure with g=Cp/Cv=ca. 1.40
-!
-!
-!**    INTERFACE
-!      ---------
-!      CALCHETNEW1 IS CALLED FROM TM5_CHEM_INI
-!
-!**   INPUTS
-!     ------
-!     PGAMMA dimensionless accomodation coefficient
-!     PXMW molar weight [g/mol]
-!     KCOMP component number: 1: n2o5 2:nh3
-!
-!      reference
-!      ---------
-!      Dentener (1993) Ph.D. thesis
-!
-!     AUTHOR.
-!     -------
-!     Frank Dentener  1996-04-01
-!
-!     MODIFICATIONS
-!     -------------
-!     ORIGINAL      2009-09-01
-!     Code Cleaning 2011-10-25
-!     VH - Routine is outdated, and should be phased out.
-!
-!------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMLUN    ,ONLY : NULOUT 
-USE TM5_CHEM_MODULE, ONLY : NCOMPONENT, HETREM, AERDENS, RRA, NR_INTERVAL, NP_INTERVAL
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-IMPLICIT NONE
-
-!-----------------------------------------------------------------------
-!*       0.1  ARGUMENTS
-!             ---------
-
-REAL(KIND=JPRB), INTENT(IN)    :: PGAMMA
-REAL(KIND=JPRB), INTENT(IN)    :: PXMW
-INTEGER(KIND=JPIM), INTENT(IN) :: KCOMP
-
-!
-!*       0.5   LOCAL VARIABLES
-!              ---------------
-
-INTEGER(KIND=JPIM)                     :: ip,i,iaero
-!* quantities of integration e.g. number surface, volume and rate coefficient
-INTEGER(KIND=JPIM),PARAMETER           :: INT=4
-INTEGER(KIND=JPIM),PARAMETER           :: IINT1=2000   !number of integration intervals
-REAL(KIND=JPRB) :: ZRX1,ZRX2,ZFN1,ZFN2,ZFR1,ZFR2,ZFA1,ZFA2,ZFV1,ZFV2
-REAL(KIND=JPRB) :: zlogs,ZRMEAN,ZQI(INT),ZQI30
-REAL(KIND=JPRB),DIMENSION(IINT1) ::  ZRINT = &
-  &   (/ (.001E-6, i=1,1000), (0.1E-6, i=1,1000) /)
-!
-!* needed for calculation of reaction constants
-REAL(KIND=JPRB),PARAMETER :: xmn2o5 = 108.
-REAL(KIND=JPRB),PARAMETER :: rg     = 8.314e3
-REAL(KIND=JPRB),PARAMETER :: vent   = 1.0
-REAL(KIND=JPRB),PARAMETER :: pi     = 3.14159
-REAL(KIND=JPRB),PARAMETER :: fln10  = 2.302585
-REAL(KIND=JPRB),PARAMETER :: w2pi   = 2.506638
-REAL(KIND=JPRB),PARAMETER :: avo    = 6.0e23
-REAL(KIND=JPRB),PARAMETER :: xmnso4 = 111.
-REAL(KIND=JPRB),PARAMETER :: p1     = 1.
-REAL(KIND=JPRB),PARAMETER :: t1     = 288.
-REAL(KIND=JPRB),PARAMETER :: g      = 1.40
-REAL(KIND=JPRB),PARAMETER :: conc   = 1e-9
-!*
-REAL(KIND=JPRB) :: ZTEMP, ZPRESS, ZDN2O5, ZVSP, ZXL, ZXFAC, ZXKN, ZXLAB, ZDXM
-REAL(KIND=JPRB) :: ZAERVOL,ZAIRD
-REAL(KIND=JPRB),DIMENSION(3)    :: ZAPAR=(/1.,3.4e-8,0.301/)
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
-!-----------------------------------------------------------------------
-!-----------------------------------------------------------------------
-!-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CALCHETNEW1',0,ZHOOK_HANDLE )
-
-IF ( KCOMP > ncomponent ) THEN
-   CALL ABOR1('TM5_CHEM_INI/calchetnew1: Check component in calchetnew1' )
-ENDIF
-
-!*    1.0 Loop over pressure from 1000 to 0 mbar
-DO IP=1,np_interval 
-
-   ZPRESS=max(0.001_JPRB,1.1_JPRB-IP*0.1_JPRB)    !atmosphere (minimum is 1 hPa)
-   ZTEMP=max(210._JPRB,t1*(ZPRESS/p1)**((g-1._JPRB)/g))
-   !this estimate of temp is not very accurate
-   ZDN2O5=4.6e-6_JPRB*ZTEMP**1.75/ZPRESS*1E-4_JPRB  ! diffusion coefficient for n2o5 [m2/s]
-   ZDXM=ZDN2O5*PXMW/xmn2o5                          ! diffusion coefficient for other component
-   ZVSP=SQRT(8._JPRB*RG*ZTEMP/PI/PXMW)              ! Molecular speed [m/s]
-   ZXL=3._JPRB*ZDXM/ZVSP                            ! free molecular path length [m]
-
-   ZAIRD=ZPRESS/(rg*ZTEMP)*1e2_JPRB                 ! (mole/cm3)
-   ZAERVOL=conc*zaird*xmnso4/aerdens                ! (mole/cm3) * (g/mole)/(g/cm3)=>[cm3/cm3]
-   
-   ! Zaervol is the volume of 1 pbbv dry nh4hso4 at temp and press
-   ! aerosol increased radius loop
-   DO IAERO=1,nr_interval 
-
-      ! RRA: growth of aerosol radius due to deliquescence for NH4HSO4
-      ! actual integration
-      ZRX1=0.0_JPRB
-      ZQI(:)=0.0_JPRB
-      ZLOGS=ZAPAR(3)
-      ZRMEAN=ZAPAR(2)*RRA(IAERO)
-
-      DO I=1,IINT1-1_JPIM
-
-         ZRX1=ZRX1+ZRINT(I)
-         ZRX2=ZRX1+ZRINT(I+1_JPIM)            !RX2-RX1 is integration size interval
-         ZXKN= 3._JPRB*ZDXM/ZRX1/ZVSP         !Knudsen number
-         ZXLAB=(ZXKN*4._JPRB/3._JPRB+0.71_JPRB)/(ZXKN+1._JPRB)
-         ZFN1=(LOG10(ZRX1/ZRMEAN))**2_JPIM
-         ZFN2=(LOG10(ZRX2/ZRMEAN))**2_JPIM
-         ZFN1= EXP(-ZFN1/2._JPRB/ZLOGS/ZLOGS)/ZRX1 !number integration
-         ZFN2= EXP(-ZFN2/2._JPRB/ZLOGS/ZLOGS)/ZRX2 !number integration
-         ZFR1=1._JPRB/(1._JPRB+ZXKN*(ZXLAB+(4._JPRB*(1.-PGAMMA)/3._JPRB/PGAMMA)))*ZRX1*ZFN1
-         !reactivity integration
-         ZFR2=1._JPRB/(1._JPRB+ZXKN*(ZXLAB+(4._JPRB*(1.-PGAMMA)/3._JPRB/PGAMMA)))*ZRX2*ZFN2
-         ZFA1= ZRX1*ZRX1*ZFN1                   !surface integration
-         ZFA2= ZRX2*ZRX2*ZFN2                   !surface integration
-         ZFV1= ZRX1*ZRX1*ZRX1*ZFN1              !volume integration
-         ZFV2= ZRX2*ZRX2*ZRX2*ZFN2              !volume integration
-         ZQI(1)=ZQI(1)+ZRINT(I)/2._JPRB*(ZFN1+ZFN2)  !EULER INTEGRATION
-         ZQI(2)=ZQI(2)+ZRINT(I)/2._JPRB*(ZFA1+ZFA2)
-         ZQI(3)=ZQI(3)+ZRINT(I)/2._JPRB*(ZFV1+ZFV2)
-         ZQI(4)=ZQI(4)+ZRINT(I)/2._JPRB*(ZFR1+ZFR2)
-
-      ENDDO  !I=1,IINT1-1
-
-      Zxfac=ZAPAR(1)*1.e6_JPRB/FLN10/W2PI/zlogs    ! constant integration factor
-      ZQI(1)=ZQI(1)*Zxfac*1.E-6_JPRB               ! conversion cm3=>m3 number
-      ZQI(2)=ZQI(2)*4._JPRB*PI*Zxfac*1.e-2_JPRB    ! m=>cm surface
-      ZQI(3)=ZQI(3)*4._JPRB/3._JPRB*PI*Zxfac       ! volume
-      ZQI(4)=ZQI(4)*4._JPRB*PI*ZDXM*Zxfac*vent     ! reactivity
-      if (IAERO == 1_JPIM) Zqi30=Zqi(3)            ! dry volume
-      HETREM(IAERO,IP,KCOMP)=Zaervol/Zqi30*Zqi(4)  ! removal coefficient
-
-   ENDDO !iaero
-   !VH WRITE (NULOUT,'(a,i3,19(1x,1pe9.1))') ' calchetnew1: ',ip,hetrem(:,ip,KCOMP)
-
-ENDDO !ip
-
-IF (LHOOK) CALL DR_HOOK('CALCHETNEW1',1,ZHOOK_HANDLE )
-END SUBROUTINE CALCHETNEW1

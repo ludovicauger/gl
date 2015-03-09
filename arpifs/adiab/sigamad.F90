@@ -83,8 +83,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(SIALPH=>YRDYN%SIALPH, SILNPR=>YRDYN%SILNPR, SIRPRG=>YRDYN%SIRPRG)
 IF (LHOOK) CALL DR_HOOK('SIGAMAD',0,ZHOOK_HANDLE)
+ASSOCIATE(SIALPH=>YRDYN%SIALPH, SILNPR=>YRDYN%SILNPR, SIRPRG=>YRDYN%SIRPRG)
 
 !     ------------------------------------------------------------------
 
@@ -146,6 +146,6 @@ ENDIF
 
 !      -----------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SIGAMAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SIGAMAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SIGAMAD

@@ -184,7 +184,7 @@ IF (IMAXC > 0) THEN
       IF (JK  >  JKCP1) THEN
         DO JKJ=JKCP1,JKM1
           DO JL = KIDIA,KFDIA
-            ZFU(JL) = ZFU(JL) + PCNTRB(JL,JK,JKJ)
+            ZFU(JL) = ZFU(JL) + PCNTRB(JL,JKJ,JK)
           ENDDO
         ENDDO
       ENDIF
@@ -206,7 +206,7 @@ IF (IMAXC > 0) THEN
       IF (JK  <  JCLOUD) THEN
         DO JKJ=JKP1,JCLOUD
           DO JL = KIDIA,KFDIA
-            ZFD(JL) = ZFD(JL) + PCNTRB(JL,JK,JKJ)
+            ZFD(JL) = ZFD(JL) + PCNTRB(JL,JKJ,JK)
           ENDDO
         ENDDO
       ENDIF

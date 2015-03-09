@@ -51,7 +51,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, AUX_DIAG_LOCAL_TYPE, &
   &  SURF_AND_MORE_TYPE, AUX_DIAG_TYPE, STATE_TYPE, AUX_TYPE, GEMS_LOCAL_TYPE
 USE SURFACE_FIELDS_MIX , ONLY : YRSURF
-USE YOECLDP  , ONLY : NCLDQL, NCLDQI
+USE YOECLDP  , ONLY : YRECLDP, NCLDQI, NCLDQL
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -61,7 +61,7 @@ TYPE (GEMS_LOCAL_TYPE)         , INTENT (IN)   :: GEMSL
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (STATE_TYPE)              , INTENT (IN)   :: state
 TYPE (AUX_DIAG_TYPE)           , INTENT (IN)   :: PDIAG
-TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT (IN)   :: AUXL
+TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 
 !-----------------------------------------------------------------------
@@ -74,10 +74,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YSD_VF=>YRSURF%YSD_VF)
 IF (LHOOK) CALL DR_HOOK('AERDIAG_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VF=>YRSURF%YSD_VF)
 
 !     ------------------------------------------------------------------
+
+! Extra diag removed from callpar
+AUXL%IEXT3D = 0
 
 !*         1.     Unroll derived structures and call aer_diag1
 
@@ -101,6 +104,6 @@ ELSEWHERE
 ENDWHERE
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('AERDIAG_LAYER',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('AERDIAG_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE AERDIAG_LAYER

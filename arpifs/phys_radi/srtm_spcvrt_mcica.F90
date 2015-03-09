@@ -12,7 +12,7 @@ SUBROUTINE SRTM_SPCVRT_MCICA &
  &   KJP     , KJT      , KJT1 ,&
  !-- output arrays 
  &   PBBFD   , PBBFU    , PBBCD, PBBCU, PFUVF, PFUVC, PPARF, PPARCF, PSUDU, &
- &   PBBFDIR , PBBCDIR  )
+ &   PBBFDIR , PBBCDIR  , PSwDiffuseBand     , PSwDirectBand )
 
 
 !**** *SRTM_SPCVRT* - SPECTRAL LOOP TO COMPUTE THE SHORTWAVE RADIATION FLUXES.
@@ -61,16 +61,21 @@ SUBROUTINE SRTM_SPCVRT_MCICA &
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !        JJMorcrette/MJIacono 20080724 Look-up table replacing exponential
 !        JJMorcrette   20091201 Total and clear-sky downward direct flux
+!        ABozzo        201406 Fix in the computation of the direct beam
+!                             solar flux. This impacts the computation
+!                             of sunshine hours (in radheatn)
+!        RJHogan       20140627 Store downwelling surface fluxes in each band
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARSRTM  , ONLY : JPB1, JPB2
 USE YOESRTM  , ONLY : JPGPT
-USE YOESRTWN , ONLY : NGC
-USE YOERDI   , ONLY : REPCLC
+USE YOESRTWN , ONLY : NGC, NMPSRTM
+USE YOERDI   , ONLY : YRERDI
 USE YOESRTAB , ONLY : BPADE, TRANS, RODLOW, RTBLINT
 USE YOMDIMV  , ONLY : YRDIMV
+USE YOERAD   , ONLY : YRERAD
 
 IMPLICIT NONE
 
@@ -102,7 +107,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLMOL(KIDIA:KFDIA,YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLO2(KIDIA:KFDIA,YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLO3(KIDIA:KFDIA,YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORFAC(KIDIA:KFDIA,YRDIMV%NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)   :: PFORFRAC(KIDIA:KFDIA,YRDIMV%NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORFRAC(KIDIA:KFDIA,YRDIMV%NFLEVG)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KINDFOR(KIDIA:KFDIA,YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSELFFAC(KIDIA:KFDIA,YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSELFFRAC(KIDIA:KFDIA,YRDIMV%NFLEVG)
@@ -123,6 +128,12 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KIDIA:KFDIA), PPARCF(KIDIA:KFDIA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU(KIDIA:KFDIA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBBFDIR(KIDIA:KFDIA,YRDIMV%NFLEVG+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBBCDIR(KIDIA:KFDIA,YRDIMV%NFLEVG+1)
+
+! Surface diffuse and direct downwelling shortwave flux in each
+! shortwave albedo band, used in RADINTG to update the surface fluxes
+! accounting for high-resolution albedo information
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSwDiffuseBand(KIDIA:KFDIA,YRERAD%NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSwDirectBand(KIDIA:KFDIA,YRERAD%NSW)
 
 !     ------------------------------------------------------------------
 
@@ -146,9 +157,14 @@ REAL(KIND=JPRB) :: &
  & , ZTRAD(KIDIA:KFDIA,YRDIMV%NFLEVG+1), ZTRADC(KIDIA:KFDIA,YRDIMV%NFLEVG+1), ZTRADO(KIDIA:KFDIA,YRDIMV%NFLEVG+1)   
 REAL(KIND=JPRB) :: &
  & ZDBTC(KIDIA:KFDIA,YRDIMV%NFLEVG+1), ZTDBTC(KIDIA:KFDIA,YRDIMV%NFLEVG+1), ZINCFLX(KIDIA:KFDIA,JPGPT)  &
- & ,  ZINCF14(KIDIA:KFDIA,14)   , ZINCTOT(KIDIA:KFDIA)   
+ & ,  ZINCF14(KIDIA:KFDIA,14)   , ZINCTOT(KIDIA:KFDIA,JPGPT)   
 
 INTEGER(KIND=JPIM) :: IB1, IB2, IBM, IGT, IKL, IW(KIDIA:KFDIA), JB, JG, JK, I_KMODTS, JL, IC, ICOUNT
+
+! An index for the 6 bands used in the original albedo data rather
+! than the 14 RRTM bands
+INTEGER(KIND=JPIM) :: JB_ALBEDO
+
 INTEGER(KIND=JPIM) :: INDEX(KIDIA:KFDIA)
 
 REAL(KIND=JPRB) :: ZDBTMC(KIDIA:KFDIA), ZDBTMO(KIDIA:KFDIA), ZF(KIDIA:KFDIA)
@@ -194,8 +210,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "srtm_reftra.intfb.h"
 #include "srtm_vrtqdr.intfb.h"
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT_MCICA',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & LAPPROXSWUPDATE=>YRERAD%LAPPROXSWUPDATE, NSW=>YRERAD%NSW, &
+ & REPCLC=>YRERDI%REPCLC)
 
 !-- Two-stream model 1: Eddington, 2: PIFM, Zdunkowski et al., 3: discrete ordinates
 
@@ -209,11 +227,12 @@ DO JL = KIDIA, KFDIA
     INDEX(IC)=JL
     IW(JL)=0
     ZINCFLUX(JL)=0.0_JPRB
-    ZINCTOT(JL)=0.0_JPRB
+    ZINCTOT(JL,:)=0.0_JPRB
     PFUVF(JL) = 0.0_JPRB
     PFUVC(JL) = 0.0_JPRB
     PPARF(JL) = 0.0_JPRB
     PPARCF(JL)= 0.0_JPRB
+    PSUDU(JL) = 0.0_JPRB
   ENDIF
 ENDDO
 ICOUNT=IC
@@ -221,6 +240,19 @@ IF(ICOUNT==0)THEN
   IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT_MCICA',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
+
+! Since the stored shortwave downwelling fluxes in bands are
+! accumulated over the g-points within that band, they need to be
+! initialized here
+IF (LAPPROXSWUPDATE) THEN
+  DO JB_ALBEDO = 1,NSW
+    DO JL = KIDIA, KFDIA
+      PSwDiffuseBand(JL,JB_ALBEDO) = 0.0_JPRB
+      PSwDirectBand (JL,JB_ALBEDO) = 0.0_JPRB
+    ENDDO
+  ENDDO
+ENDIF
+
 
 !-- fraction of visible (to 0.69 um) in interval 0.6250-0.7782 um
 ZCOEFVS = 0.42425_JPRB
@@ -398,7 +430,7 @@ DO JB = IB1, IB2
 
       ZINCFLX(JL,IW(JL)) =ZSFLXZEN(JL,JG)*PRMU0(JL)
       ZINCFLUX(JL)    =ZINCFLUX(JL)+ZSFLXZEN(JL,JG)*PRMU0(JL)           
-      ZINCTOT(JL)     =ZINCTOT(JL)+ZSFLXZEN(JL,JG)
+      ZINCTOT(JL,IW(JL))  =  ZSFLXZEN(JL,JG)
       ZINCF14(JL,IBM)=ZINCF14(JL,IBM)+ZSFLXZEN(JL,JG)
 
       !-- CALL to compute layer reflectances and transmittances for direct 
@@ -454,13 +486,6 @@ DO JB = IB1, IB2
     !-- NB: a two-stream calculations from top to bottom, but RRTM_SW quantities 
     !       are given bottom to top (argh!)
     !       Inputs for clouds and aerosols are bottom to top as inputs
-
-!    DO JK=1,KLEV
-!      IKL=KLEV+1-JK
-!      WRITE(NULOUT,8001) IBM,JG,IKL,(PTAUA(INDEX(IC),IKL,IBM),IC=1,ICOUNT)
-8001  format(1X,'McICA_SW',3I5,30E12.5)
-!    ENDDO
-
 
 
     DO JK=1,KLEV
@@ -647,8 +672,24 @@ DO JB = IB1, IB2
         PPARF(JL) = PPARF(JL)+ ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL))
         PPARCF(JL)=PPARCF(JL)+ ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL))
       ENDIF
-      PSUDU(JL) = PSUDU(JL)  + ZINCFLX(JL,IW(JL))*ZTDBT(JL,KLEV+1)
+!-- like the following it'd be the same as PBBCDIR(JL,JKLEV+1)
+!-- because ZINCFLX(JL,IW(JL))=ZSFLXZEN*COS(SZA)
+!      PSUDU(JL) = PSUDU(JL)  + ZINCFLX(JL,IW(JL))*ZTDBT(JL,KLEV+1)
+!fixed the previous line using ZSFLXZEN instead of ZSFLXZEN*COS(SZA)
+      PSUDU(JL) = PSUDU(JL)  + ZINCTOT(JL,IW(JL))*ZTDBT(JL,KLEV+1) 
     ENDDO
+
+    ! Store the shortwave downwelling fluxes in each band
+    IF (LAPPROXSWUPDATE) THEN
+      JB_ALBEDO = NMPSRTM(JB-IB1+1)
+      DO IC = 1,ICOUNT
+        JL = INDEX(IC)
+        PSwDiffuseBand(JL,JB_ALBEDO)= PSwDiffuseBand(JL,JB_ALBEDO) &
+             & + ZINCFLX(JL,IW(JL)) * (ZFD(JL, KLEV+1, IW(JL))-ZTDBT(JL,KLEV+1))
+        PSwDirectBand(JL,JB_ALBEDO) = PSwDirectBand(JL,JB_ALBEDO) &
+             & + ZINCFLX(JL,IW(JL)) * ZTDBT(JL,KLEV+1)
+      ENDDO
+    ENDIF
 
   ENDDO
   !-- end loop on JG
@@ -657,6 +698,6 @@ ENDDO
 !-- end loop on JB
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT_MCICA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT_MCICA',1,ZHOOK_HANDLE)
 END SUBROUTINE SRTM_SPCVRT_MCICA

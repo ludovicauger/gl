@@ -17,7 +17,7 @@ integer, intent(in) :: jd, IGsensor, isonde_type
 character(LEN=10), intent(in) :: chst
 logical :: lactive,lpassive,lrejected,lbklisted,lundef
 
-integer :: IGsat, iobstype
+integer :: IGsat, iobstype, isubtype, icodetype
 integer :: iunit_coverage=680, iunit_coverage_used=681, coverage_obstype,coverage_obstype_subtype,comp_method
 integer :: iactive,ipassive,irejected,ibklisted,istatus
 real    :: qc_pge
@@ -63,107 +63,134 @@ else
 endif
 
 
+Iobstype=-1
+If (iobtyp/=nindef) Iobstype=mfbk(jd,iobtyp)
+
+isubtype=-1
+If (iobsubtyp/=nindef) isubtype=mfbk(jd,iobsubtyp)
+
+icodetype=-1
+If (irtyp/=nindef) icodetype=mfbk(jd,irtyp)
+
+
+
 IGsat=-1
 if (ireporttype/=nindef) then
  IGsat=mfbk(jd,ireporttype)
- if (istid/=rindef) IGsat=mfbk(jd,istid)
+ if (istid/=nindef) IGsat=mfbk(jd,istid)
 else
  read(chst,fmt='(i8)',err=995) IGsat
 endif
 995 continue
 
-  if ( mfbk(jd,irins) == 78411 ) then
-         coverage_type="AIRS"
-         lcoverage_used=.true.
-         coverage_obstype=7
-  elseif ( mfbk(jd,irins) == 416 .or. mfbk(jd,irins) == 316 ) then
-         coverage_type="IASI"
-         lcoverage_used=.true.
-         coverage_obstype=7
-  elseif ( mfbk(jd,irins) == 22427 ) then
-         coverage_type="CrIS"
-         lcoverage_used=.true.
-         coverage_obstype=7
-  elseif ( mfbk(jd,irins) == 22419 ) then
-         coverage_type="ATMS"
-         lcoverage_used=.true.
-         coverage_obstype=7
-  elseif ( mfbk(jd,irins) == 282009 ) then
-         coverage_type="TMI"
-         coverage_obstype=7
-  elseif ( mfbk(jd,irins) == 246006 .or. mfbk(jd,irins) == 247006 .or. mfbk(jd,irins) == 248006 ) then
-         coverage_type="SSMI"
-         lcoverage_used=.true.
-         coverage_obstype=7
-  elseif ( mfbk(jd,irins) == 249010 .or. mfbk(jd,irins) == 285010 .or. mfbk(jd,irins) == 286010  ) then
-         coverage_type="SSMIS"
-         coverage_obstype=7
-  elseif ( mfbk(jd,irins) == 283030 ) then
-         coverage_type="WINDSAT"
-         coverage_obstype=7
-  elseif ( mfbk(jd,irins) == 784017 ) then
-         coverage_type="AMSRE"
-         lcoverage_used=.true.
-         coverage_obstype=7
-  elseif ( mfbk(jd,irins) == 122063 ) then
-         coverage_type="AMSR2"
-         lcoverage_used=.true.
-         coverage_obstype=7
-  elseif ( mfbk(jd,irins) == 440034 ) then
-         coverage_type="SAPHIR"
-         lcoverage_used=.true.
-         coverage_obstype=7
-  elseif ( (mfbk(jd,irtyp) == 88 .or. mfbk(jd,irtyp) == 89 .or. mfbk(jd,irtyp) == 90) &
-              .and. mfbk(jd,irins) /= 99999 ) then
-         coverage_type="AMV"
-         lcoverage_used=.true.
-         coverage_obstype=3
-  elseif ( any(mfbk(jd,iobtyp) == (/1,2,4,5,6/) )) then
-         coverage_type="CONV"
-         lcoverage_used=.true.
-         coverage_obstype=mfbk(jd,iobtyp)
-  elseif ( mfbk(jd,irtyp) == 122 .or. mfbk(jd,irtyp) == 139 .or. mfbk(jd,irtyp) == 301 &
-         .or. mfbk(jd,irtyp) == 302  ) then
-         coverage_type="SCATT"
-         lcoverage_used=.true.
-         coverage_obstype=9
-  elseif ( mfbk(jd,irtyp) == 250 ) then
-         coverage_type="GPSRO"
-         lcoverage_used=.true.
-         coverage_obstype=10
-  elseif ( mfbk(jd,irtyp) == 206 ) then
+  if ( isubtype == 206 ) then
          coverage_type="RESAT"
          lcoverage_used=.true.
          coverage_obstype=206
-  elseif ( mfbk(jd,irtyp) == 210 .and. IGsensor == 0 ) then
+         icodetype=206
+  elseif ( any(icodetype == (/88,89,90/)) .and. mfbk(jd,irins) /= 99999 ) then
+         coverage_type="AMV"
+         lcoverage_used=.true.
+         coverage_obstype=3
+  elseif ( any(icodetype == (/122,139,301,302/)) ) then
+         coverage_type="SCATT"
+         lcoverage_used=.true.
+         coverage_obstype=9
+         if (IGsat==9005) IGsat=4
+         if (IGsat==9007) IGsat=3
+  elseif ( icodetype == 250 ) then
+         coverage_type="GPSRO"
+         lcoverage_used=.true.
+         coverage_obstype=10
+  elseif ( icodetype == 210 .and. IGsensor == 0 ) then
          coverage_type="HIRS"
          lcoverage_used=.true.
          coverage_obstype=7
-  elseif ( mfbk(jd,irtyp) == 210 .and. IGsensor == 3 ) then
+  elseif ( icodetype == 210 .and. IGsensor == 11 ) then
+         coverage_type="AIRS"
+         lcoverage_used=.true.
+         coverage_obstype=7
+  elseif ( icodetype == 210 .and. IGsensor == 16 ) then
+         coverage_type="IASI"
+         lcoverage_used=.true.
+         coverage_obstype=7
+  elseif ( icodetype == 210 .and. IGsensor == 27 ) then
+         coverage_type="CRIS"
+         lcoverage_used=.true.
+         coverage_obstype=7
+  elseif ( icodetype == 210 .and. IGsensor == 3 ) then
          coverage_type="AMSUA"
          lcoverage_used=.true.
          coverage_obstype=7
-  elseif ( mfbk(jd,irtyp) == 210 .and. IGsensor == 4 ) then
+  elseif ( icodetype == 210 .and. IGsensor == 19 ) then
+         coverage_type="ATMS"
+         lcoverage_used=.true.
+         coverage_obstype=7
+  elseif ( icodetype == 210 .and. IGsensor == 4 ) then
          coverage_type="AMSUB"
          lcoverage_used=.true.
          coverage_obstype=7
-  elseif ( mfbk(jd,irtyp) == 210 .and. IGsensor == 15 ) then
+  elseif ( icodetype == 210 .and. IGsensor == 15 ) then
          coverage_type="MHS"
          lcoverage_used=.true.
          coverage_obstype=7
-  elseif ( mfbk(jd,irtyp) == 210 .and. IGsensor == 40 ) then
+  elseif ( icodetype == 210 .and. IGsensor == 40 ) then
          coverage_type="MWTS"
          lcoverage_used=.true.
          coverage_obstype=7
-  elseif ( mfbk(jd,irtyp) == 210 .and. IGsensor == 41 ) then
+  elseif ( icodetype == 210 .and. IGsensor == 72 ) then
+         coverage_type="MWTS2"
+         lcoverage_used=.true.
+         coverage_obstype=7
+  elseif ( icodetype == 215 .and. IGsensor == 41 ) then
          coverage_type="MWHS"
          lcoverage_used=.true.
          coverage_obstype=7
-  elseif ( mfbk(jd,irtyp) == 210 .and. (IGsensor == 20 .or. IGsensor == 21 .or. IGsensor == 22 &
+ elseif ( icodetype == 215 .and. IGsensor == 73 ) then
+         coverage_type="MWHS2"
+         lcoverage_used=.true.
+         coverage_obstype=7
+ elseif ( icodetype == 215 .and. IGsensor == 17 ) then
+         coverage_type="AMSRE"
+         lcoverage_used=.true.
+         coverage_obstype=7
+ elseif ( icodetype == 215 .and. IGsensor == 71 ) then
+         coverage_type="GMI"
+         lcoverage_used=.true.
+         coverage_obstype=7
+ elseif ( icodetype == 215 .and. IGsensor == 9 ) then
+         coverage_type="TMI"
+         lcoverage_used=.true.
+         coverage_obstype=7
+ elseif ( icodetype == 215 .and. IGsensor == 34 ) then
+         coverage_type="SAPHIR"
+         lcoverage_used=.true.
+         coverage_obstype=7
+ elseif ( icodetype == 215 .and. IGsensor == 63 ) then
+         coverage_type="AMSR2"
+         lcoverage_used=.true.
+         coverage_obstype=7
+ elseif ( icodetype == 215 .and. IGsensor == 30 ) then
+         coverage_type="WINDSAT"
+         lcoverage_used=.true.
+         coverage_obstype=7
+ elseif ( icodetype == 215 .and. IGsensor == 10 ) then
+         coverage_type="SSMIS"
+         lcoverage_used=.true.
+         coverage_obstype=7
+ elseif ( icodetype == 215 .and. IGsensor == 6 ) then
+         coverage_type="SSMI"
+         lcoverage_used=.true.
+         coverage_obstype=7
+  elseif ( icodetype == 210 .and. (IGsensor == 20 .or. IGsensor == 21 .or. IGsensor == 22 &
           .or. IGsensor == 24) ) then
          coverage_type="GRAD"
          lcoverage_used=.true.
          coverage_obstype=7
+  elseif ( any(Iobstype == (/1,2,4,5,6/) )) then
+         coverage_type="CONV"
+         lcoverage_used=.true.
+         coverage_obstype=Iobstype
   endif
   if ( coverage_type == "AMV" ) then
     if ((int(rfbk(jd,idtyp)) == 3 .or. int(rfbk(jd,idtyp)) == 4) .and. rfbk(jd,ifgdp) /= rindef) then
@@ -188,40 +215,40 @@ endif
               rfbk(jd,ifgdp),rfbk(jd,iandp),rfbk(jd,iqi1),rfbk(jd,iqi3)
           endif
      endif
-  elseif (any(mfbk(jd,iobtyp) == (/1,2,4,5,6/))) then
+  elseif (any(Iobstype == (/1,2,4,5,6/))) then
         WRITE(iunit_coverage, '(I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1)') &
-          mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),mfbk(jd,iobsubtyp),rfbk(jd,irlat),rfbk(jd,irlon),&
+          mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,icodetype,mfbk(jd,iobsubtyp),rfbk(jd,irlat),rfbk(jd,irlon),&
           "'",TRIM(chst),"'"
         qc_pge=rfbk(jd,ipbgr)
         if (qc_pge == rindef) qc_pge=9 !NULL is replace by 9 as was requested by Antonio
         if ( rfbk(jd,idval) /= rindef .and. rfbk(jd,ifgdp)/=rindef .and. rfbk(jd,iandp)/=rindef) then
           if (lcoverage_used) then
-           if ( mfbk(jd,iobtyp) == 1 .and. mfbk(jd,irtyp) == 140 ) then
+           if ( mfbk(jd,iobtyp) == 1 .and. icodetype == 140 ) then
              coverage_type="METAR"
              WRITE(iunit_coverage_used, '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,5(X,F14.2),4(X,I1),X,F9.2,X,F5.3)') &
-             coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
+             coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,icodetype,mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
              rfbk(jd,irlon),"'",TRIM(chst),"'",rfbk(jd,idtyp),&
              rfbk(jd,idval),rfbk(jd,ibcor),rfbk(jd,iandp),rfbk(jd,ifgdp),iactive,ipassive,irejected,ibklisted,rfbk(jd,idpre),&
              qc_pge
-           elseif (mfbk(jd,iobtyp) == 1 ) then
+           elseif (mfbk(jd,iobtyp) == 1 .and. rfbk(jd,idpre) /= rindef ) then
              coverage_type="SYNOP"
              WRITE(iunit_coverage_used, &
                & '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,5(X,F14.2),4(X,I1),X,F9.2,X,F9.2,X,F5.3)') &
-             coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
+             coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,icodetype,mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
              rfbk(jd,irlon),"'",TRIM(chst),"'",rfbk(jd,idtyp),&
              rfbk(jd,idval),rfbk(jd,ibcor),rfbk(jd,iandp),rfbk(jd,ifgdp),iactive,ipassive,irejected,ibklisted,rfbk(jd,idpre),&
              qc_pge
            elseif (mfbk(jd,iobtyp) == 2 ) then
              coverage_type="AIRCRAFT"
              WRITE(iunit_coverage_used, '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,5(X,F14.2),4(X,I1),X,F9.2,X,F5.3)') &
-             coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
+             coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,icodetype,mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
              rfbk(jd,irlon),"'",TRIM(chst),"'",rfbk(jd,idtyp),&
              rfbk(jd,idval),rfbk(jd,ibcor),rfbk(jd,iandp),rfbk(jd,ifgdp),iactive,ipassive,irejected,ibklisted,rfbk(jd,idpre),&
              qc_pge
            elseif (mfbk(jd,iobtyp) == 4 ) then
              coverage_type="DRIBU"
              WRITE(iunit_coverage_used, '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,5(X,F14.2),4(X,I1),X,F9.2,X,F5.3)') &
-             coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
+             coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,icodetype,mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
              rfbk(jd,irlon),"'",TRIM(chst),"'",rfbk(jd,idtyp),&
              rfbk(jd,idval),rfbk(jd,ibcor),rfbk(jd,iandp),rfbk(jd,ifgdp),iactive,ipassive,irejected,ibklisted,rfbk(jd,idpre),&
              qc_pge
@@ -229,7 +256,7 @@ endif
              coverage_type="RS"
              WRITE(iunit_coverage_used, &
                & '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,F9.2,X,5(X,F14.2),4(X,I1),X,I3.3,X,F5.3)') &
-             coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
+             coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,icodetype,mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
              rfbk(jd,irlon),"'",TRIM(chst),"'",rfbk(jd,idpre),rfbk(jd,idtyp),&
              rfbk(jd,idval),rfbk(jd,ibcor),rfbk(jd,iandp),rfbk(jd,ifgdp),iactive,ipassive,irejected,ibklisted, isonde_type,&
              qc_pge
@@ -237,7 +264,7 @@ endif
              coverage_type="PILOT"
              WRITE(iunit_coverage_used, &
                & '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,F9.2,X,5(X,F14.2),4(X,I1),X,I3.3,X,F5.3)') &
-             coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
+             coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,icodetype,mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
              rfbk(jd,irlon),"'",TRIM(chst),"'",rfbk(jd,idpre),rfbk(jd,idtyp),&
              rfbk(jd,idval),rfbk(jd,ibcor),rfbk(jd,iandp),rfbk(jd,ifgdp),iactive,ipassive,irejected,ibklisted, isonde_type,&
              qc_pge
@@ -245,9 +272,8 @@ endif
           endif
         endif
   elseif ( coverage_type == "SCATT" ) then
-                                                 
         WRITE(iunit_coverage, '(I8.8,X,I6.6,2(X,I3.3),X,2(X,F7.2),X,I3)') &
-          mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),rfbk(jd,irlat),rfbk(jd,irlon),IGsat
+          mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,icodetype,rfbk(jd,irlat),rfbk(jd,irlon),IGsat
         if (.not.(.not.lundef .and. .not.lpassive .and. (lactive.and..not.lrejected))) lcoverage_used=.false.
         if (lcoverage_used) then
             WRITE(iunit_coverage_used, '(I8.8,X,I6.6,2(X,F7.2),X,I3,X,I3.3,3(X,F8.2))') &
@@ -258,7 +284,7 @@ endif
   elseif ( coverage_type == "AIRS" .or. coverage_type == "IASI" .or. coverage_type == "CrIS" ) then
         if ( int(rfbk(jd,idpre)) == 1 .or. int(rfbk(jd,idpre)) == 16 ) then  ! print results only for one channel
          WRITE(iunit_coverage, '(I8.8,X,I6.6,2(X,I3.3),X,2(X,F7.2),X,I3)') &
-          mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),rfbk(jd,irlat),rfbk(jd,irlon),IGsat
+          mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,icodetype,rfbk(jd,irlat),rfbk(jd,irlon),IGsat
         endif
         if (.not.(.not.lundef .and. .not.lpassive .and. (lactive.and..not.lrejected))) lcoverage_used=.false.
         if (lcoverage_used) then
@@ -268,7 +294,7 @@ endif
         endif
   else
         WRITE(iunit_coverage, '(I8.8,X,I6.6,2(X,I3.3),X,2(X,F7.2),X,I3)') &
-          mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),rfbk(jd,irlat),rfbk(jd,irlon),IGsat
+          mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,icodetype,rfbk(jd,irlat),rfbk(jd,irlon),IGsat
         if (.not.(.not.lundef .and. .not.lpassive .and. (lactive.and..not.lrejected))) lcoverage_used=.false.
         if (lcoverage_used) then
           WRITE(iunit_coverage_used, '(I8.8,X,I6.6,2(X,F7.2),X,I3,X,I4,3(X,F10.2))') &

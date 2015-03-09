@@ -1,5 +1,5 @@
 !OPTIONS NODEBUG
-SUBROUTINE INTERCHAN_OBSERR_COR(KOBS,KSENSOR,KLEN,KCHANS,PDEPAR)
+SUBROUTINE INTERCHAN_OBSERR_COR(KOBS,KSENSOR,KLEN,KCHANS,KDSTATS,PDEPAR)
 
 !**** *INTERCHAN_OBSERR_COR* - 
 
@@ -19,6 +19,8 @@ SUBROUTINE INTERCHAN_OBSERR_COR(KOBS,KSENSOR,KLEN,KCHANS,PDEPAR)
 !     WHERE KOBS     = Variable Index (for LIC_OBSERR_COR)
 !           KSENSOR  = Sensor Index (for LIC_OBSERR_COR_RAD1C)
 !           KLEN     = Number of data in report
+!           KCHANS   = Channel numbers
+!           KDSTATS  = Datum status
 !           PDEPAR   = On input, departures normalised by std. dev. of 
 !                      obs error.  On output this is pre-multiplied by
 !                      the inverse of the observation error correlation matrix.
@@ -31,6 +33,7 @@ SUBROUTINE INTERCHAN_OBSERR_COR(KOBS,KSENSOR,KLEN,KCHANS,PDEPAR)
 !**   MODIFICATIONS
 !     -------------
 !     A. Collard      13/04/05 : Original version
+!     C. Lupu         19/11/14 : Updates to sensors and platform lists from rttov_consts
 !  -----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -39,7 +42,7 @@ USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULERR
 USE YOMCOCTP , ONLY : NSATEM 
 USE YOMCOSJO , ONLY : NVAR_RAD, RIC_OERRCOR_RAD1C, NIC_OERRCOR_CHANS
-USE YOMSATS  , ONLY : MSENSOR_AIRS
+USE RTTOV_CONST, ONLY : INST_ID_AIRS
 
 IMPLICIT NONE
 
@@ -47,11 +50,13 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSENSOR
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCHANS(KLEN)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDSTATS(KLEN)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDEPAR(KLEN)
 
 INTEGER(KIND=JPIM), PARAMETER:: IMXNUMCHANS = 200
 
 INTEGER(KIND=JPIM)           :: I, J
+INTEGER(KIND=JPIM)           :: INSTA, IDSTA(4)
 INTEGER(KIND=JPIM)           :: INUMCHANUSED
 INTEGER(KIND=JPIM)           :: ICHANS(IMXNUMCHANS)
 REAL(KIND=JPRB)              :: ZHOOK_HANDLE
@@ -62,6 +67,7 @@ LOGICAL                      :: LLINMASK(KLEN)
 
 #include "abor1.intfb.h"
 #include "cholesky.intfb.h"
+#include "ngedsta.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -69,12 +75,15 @@ LOGICAL                      :: LLINMASK(KLEN)
 !           1.0.1 Preset
 IF (LHOOK) CALL DR_HOOK('INTERCHAN_OBSERR_COR',0,ZHOOK_HANDLE)
 
-! Determine number of non-missing departures with obs error correlations
+! Determine number of non-missing active and not-passive departures 
+! with obs error correlations
 
 INUMCHANUSED = 0
 LLINMASK = .FALSE.
 DO I = 1, KLEN
-  IF( PDEPAR(I) /= RMDI .AND. NIC_OERRCOR_CHANS(KSENSOR,KCHANS(I)) > 0 )THEN
+  CALL NGEDSTA(KDSTATS(I),INSTA,IDSTA)         
+  IF( PDEPAR(I) /= RMDI .AND. NIC_OERRCOR_CHANS(KSENSOR,KCHANS(I)) > 0 &
+   & .AND. IDSTA(1) == 1 .AND. IDSTA(2) == 0 )THEN
     IF( INUMCHANUSED < IMXNUMCHANS ) THEN
       INUMCHANUSED = INUMCHANUSED + 1
       ICHANS(INUMCHANUSED) = KCHANS(I)

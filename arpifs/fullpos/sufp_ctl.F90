@@ -92,7 +92,7 @@ USE YOMAFN   , ONLY : GFP_PHYDS ,GFP_GFIS ,GFP_ST   ,&
  & GFP_XLSG   ,GFP_XCSG  ,GFP_XLSH ,GFP_XCSH ,TFP_WWS  ,&
  & GFP_XX2HU  ,GFP_XN2HU ,TFP_PD   ,TFP_VD   ,TFP_VW   ,TFP_DYNDS
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,LSOLV
-USE YOEPHY   , ONLY : LEPHYS
+USE YOEPHY   , ONLY : YREPHY
 USE YOMARPHY , ONLY : LMSE
 USE YOMCT0   , ONLY : LECMWF
 USE YOMDIMV  , ONLY : YRDIMV
@@ -114,8 +114,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUFP_CTL',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & LEPHYS=>YREPHY%LEPHYS)
 !     ------------------------------------------------------------------
 
 !*       3. COMPUTE INTERNAL VARIABLES
@@ -525,6 +526,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFP_CTL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUFP_CTL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFP_CTL

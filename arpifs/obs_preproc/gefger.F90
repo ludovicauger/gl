@@ -56,7 +56,6 @@ SUBROUTINE GEFGER(KTSLOT)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     M Szyndel        23-Mar-2004 Add MTSAT and FY-2
 !     P Poli           28-Aug-2006 Set GPSRO f.g. error for MF
-!     Antje Dethof     12-May-2005 Introduce GRG fields
 !     David Tan        02-Mar-2006 Introduce Aeolus HLoS (Doppler wind lidar)
 !     Alan Geer        10-Jun-2009 FG error estimates for all-sky sensors
 !     Anne Fouilloux   31-Mar-2010 Use new codetype for meris
@@ -69,6 +68,8 @@ SUBROUTINE GEFGER(KTSLOT)
 !     Elias Holm       13-Mar-2013 Multiply by REDNMC for consistency with B
 !     Niels Bormann    15-Feb-2013 Allow different resolution for ES and EF/SES fields
 !     P. Chambon, LF Meunier  21-Nov-2013 Add SAPHIR
+!     C. Lupu          19-Nov-2014 Updates to sensors and platform lists from rttov_consts
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -81,26 +82,25 @@ USE YOMCST   , ONLY : RG, RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, &
  & RALPW, RBETW, RGAMW, RALPS,RBETS, RGAMS, RALPD, RBETD, RGAMD  
 USE YOMOBSET_THSAFE
 USE YOMOBSET , ONLY : MTYPOB
-USE YOMSATS  , ONLY : MSENSOR_METEOSAT, MSENSOR_CHANOFFL, &
- & MSENSOR_VTPR1,MSENSOR_VTPR2,MSENSOR_HIRS,MSENSOR_MSU   , &
- & MSENSOR_SSU  ,MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_GOESIMG, &
- & MSENSOR_SSMI, MSENSOR_MSG, MSENSOR_MTSATIMG, MSENSOR_VISSR, &
- & MSENSOR_SSMIS, MSENSOR_TMI, MSENSOR_AMSRE, MSENSOR_MHS, &
- & MSENSOR_ATMS, MSENSOR_SAPHIR, SATGRP_TABLE, SATOBGRP_TABLE
+USE YOMSATS  , ONLY : MSENSOR_CHANOFFL, SATGRP_TABLE, SATOBGRP_TABLE
+USE RTTOV_CONST, ONLY : INST_ID_MVIRI,INST_ID_VTPR1,INST_ID_VTPR2,INST_ID_HIRS,INST_ID_MSU, &
+ & INST_ID_SSU  ,INST_ID_AMSUA,INST_ID_AMSUB,INST_ID_GOESIM, &
+ & INST_ID_SSMI, INST_ID_SEVIRI, INST_ID_MTSATIM, INST_ID_VISSR, &
+ & INST_ID_SSMIS, INST_ID_TMI, INST_ID_AMSRE, INST_ID_MHS, &
+ & INST_ID_ATMS, INST_ID_MWTS2, INST_ID_SAPHIR
 USE YOMCOCTP , ONLY : NSATEM ,NSSMI  ,NGTHRB ,NTCWC ,NSATOB ,NLIMB, NALLSKY
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMVERT  , ONLY : YRVAB
 USE YOMGRIB  , ONLY : NGRBT, NGRBU, NGRBV, NGRBQ, NGRBLNSP, NGRBGH, &
- & NGRBBTMP, NGRBTCWV, NGRBO3, NGRBTCO3, NGRBR, NGRBGRG                                
+ & NGRBBTMP, NGRBTCWV, NGRBO3, NGRBTCO3, NGRBR                                
 USE YOMDB
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMFGER  , ONLY : JPMAXVAR, MNROWS, MNVARS, MNFLDS, MNPTE, MNLEVMX, &
  & MLONE, MFIELDS, MNLEVS, RZLATE, RZLON0E, RZDLONE, RZA, RZB, RZEGRID, &
  & MNROWS_ES,MNPTE_ES,MLONE_ES,RZLATE_ES,RZLON0E_ES,RZDLONE_ES,RZESGRID
 USE GOM_MOD  , ONLY : GOM, GOM_GET, GID
-USE YOM_YGFL , ONLY : JPGRG
 USE YOMMWAVE, ONLY : MWAVE_ID, MWAVE_ERROR_MODEL, MWAVE_GETSAT, MWAVE_LAND 
 USE MPL_MODULE
 USE OML_MOD  , ONLY : OML_MY_THREAD
@@ -119,15 +119,11 @@ INTEGER(KIND=JPIM) :: ICDTYPE, ICH, ICMCH, ICMVCO,&
  & IVLNSP, IVO3, IVQ, IVR, IVT, IVTBT, IVTCO3, IVTCWV, &
  & IVU, IVV, JLEV, JNLV, JOBS, JSET, JVAR, &
  & IDEVN1, IDEV13, IDSTAT, IDREJ, INSTA, IDSTA(4), &
- & IMAPOMM, ITID, JGRG, JSAT, ISATID
-
-INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: IVGRG
+ & IMAPOMM, ITID, JSAT, ISATID
 
 LOGICAL :: LLGH, LLLNSP, LLO3, LLQ, LLRAD1C, LLMWAVE, LLT, LLTBT,&
  & LLTCO3, LLTCWV, LLU, LLV, LLVINT, LLR, &
  & LLAERSM, LLAERLG, LL_ES_INFO, LLGOT
-
-LOGICAL, DIMENSION(JPGRG) :: LLGRG
 
 REAL(KIND=JPRB) :: Z, ZCMPPP(1,1), ZCMPRL, ZESOP, ZEXP, ZFGEMIN,&
  & ZFGER, ZMODPS, ZOBLAT(1), ZOBLON(1), ZQS, ZTTT(1,1), &
@@ -166,8 +162,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GEFGER',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !-----------------------------------------------------------------------
 
 !        0.    INITIALIZE
@@ -201,9 +197,6 @@ LLTCWV  = .FALSE.
 LLTCO3  = .FALSE.
 LLAERSM = .FALSE.
 LLAERLG = .FALSE.
-DO JGRG=1,JPGRG
-  LLGRG(JGRG) = .FALSE.
-ENDDO
 LL_ES_INFO = ALLOCATED(RZESGRID)
 
 
@@ -267,31 +260,6 @@ DO JVAR = 1, MNVARS
     IVTCO3  = JVAR
     WRITE(NULOUT,'(1X,I4,'' T.C. OZONE AT '',I3,'' LEVELS '')')&
      & MFIELDS(JVAR),MNLEVS(JVAR)  
-  ELSEIF(MFIELDS(JVAR) == NGRBGRG(1) ) THEN
-    LLGRG(1)  = .TRUE.
-    IVGRG(1)  = JVAR
-    WRITE(NULOUT,'(1X,I4,'' GRG1   AT '',I3,'' LEVELS '')')&
-     & MFIELDS(JVAR),MNLEVS(JVAR)
-  ELSEIF(MFIELDS(JVAR) == NGRBGRG(2) ) THEN
-    LLGRG(2)  = .TRUE.
-    IVGRG(2)  = JVAR
-    WRITE(NULOUT,'(1X,I4,'' GRG2   AT '',I3,'' LEVELS '')')&
-     & MFIELDS(JVAR),MNLEVS(JVAR)
-  ELSEIF(MFIELDS(JVAR) == NGRBGRG(3) ) THEN
-    LLGRG(3)  = .TRUE.
-    IVGRG(3)  = JVAR
-    WRITE(NULOUT,'(1X,I4,'' GRG3   AT '',I3,'' LEVELS '')')&
-     & MFIELDS(JVAR),MNLEVS(JVAR)
-  ELSEIF(MFIELDS(JVAR) == NGRBGRG(4) ) THEN
-    LLGRG(4)  = .TRUE.
-    IVGRG(4)  = JVAR
-    WRITE(NULOUT,'(1X,I4,'' GRG4   AT '',I3,'' LEVELS '')')&
-     & MFIELDS(JVAR),MNLEVS(JVAR)
-  ELSEIF(MFIELDS(JVAR) == NGRBGRG(5) ) THEN
-    LLGRG(5)  = .TRUE.
-    IVGRG(5)  = JVAR
-    WRITE(NULOUT,'(1X,I4,'' GRG5   AT '',I3,'' LEVELS '')')&
-     & MFIELDS(JVAR),MNLEVS(JVAR)
   ENDIF
 ENDDO
 
@@ -451,10 +419,10 @@ ENDIF
         IF(ICMVNM == NVNUMB(50)) THEN
           ICMCH  = NINT(ZCMPPP(1,1))
           IF(LLRAD1C) THEN
-            IF(ISENSOR == MSENSOR_METEOSAT) THEN
+            IF(ISENSOR == INST_ID_MVIRI) THEN
               IF(ICMCH == 1) ICMCH=12                ! Meteosat WV like HIRS-12
               IF(ICMCH == 2) ICMCH=8                 ! Meteosat IR like HIRS-8
-            ELSEIF(ISENSOR == MSENSOR_MSG) THEN
+            ELSEIF(ISENSOR == INST_ID_SEVIRI) THEN
               SELECT CASE (ICMCH)
               CASE(1)
                 ICMCH=19                             ! MSG 3.7 like HIRS 19
@@ -467,7 +435,7 @@ ENDIF
               CASE(8)                                ! MSG 13.4 channel
                 ICMCH=7                              ! like HIRS 7
               END SELECT
-            ELSEIF(ISENSOR == MSENSOR_MTSATIMG) THEN
+            ELSEIF(ISENSOR == INST_ID_MTSATIM) THEN
               SELECT CASE (ICMCH)
               CASE(1,2)                              ! MTSAT split window
                 ICMCH=8                              ! like HIRS 8
@@ -476,25 +444,25 @@ ENDIF
               CASE(4)
                 ICMCH=19                             ! MTSAT 3.9 like HIRS 19
               END SELECT
-            ELSEIF(ISENSOR == MSENSOR_VISSR) THEN
+            ELSEIF(ISENSOR == INST_ID_VISSR) THEN
               SELECT CASE (ICMCH)
               CASE(1,2)                              ! VISSR split window
                 ICMCH=8                              ! like HIRS 8
               CASE(3)                                ! VISSR WV channel
                 ICMCH=12                             ! HIRS 12
               END SELECT
-            ElSEIF(ISENSOR == MSENSOR_GOESIMG) THEN
+            ElSEIF(ISENSOR == INST_ID_GOESIM) THEN
               IF(ICMCH == 1) ICMCH=19                ! Goes 3.9 like HIRS-19
               IF(ICMCH == 2) ICMCH=12                ! Goes WV like HIRS-12
               IF(ICMCH == 3) ICMCH=8                 ! Goes 10.7 like HIRS-8
               IF(ICMCH == 4) ICMCH=8                 ! Goes 12.0 like HIRS-8
-            ELSEIF(ISENSOR == MSENSOR_VTPR1 .OR. ISENSOR == MSENSOR_VTPR2) THEN
+            ELSEIF(ISENSOR == INST_ID_VTPR1 .OR. ISENSOR == INST_ID_VTPR2) THEN
               IF(ICMCH == 7) ICMCH=12                ! VTPR WV like HIRS-12
-            ELSEIF(ISENSOR == MSENSOR_HIRS .OR. ISENSOR == MSENSOR_MSU &
-               & .OR.  ISENSOR == MSENSOR_SSU   .OR. ISENSOR == MSENSOR_AMSUA &
-               & .OR.  ISENSOR == MSENSOR_AMSUB .OR. ISENSOR == MSENSOR_MHS) THEN  
+            ELSEIF(ISENSOR == INST_ID_HIRS .OR. ISENSOR == INST_ID_MSU &
+               & .OR.  ISENSOR == INST_ID_SSU   .OR. ISENSOR == INST_ID_AMSUA &
+               & .OR.  ISENSOR == INST_ID_AMSUB .OR. ISENSOR == INST_ID_MHS) THEN  
               ICMCH=ICMCH+MSENSOR_CHANOFFL(ISENSOR)  ! Add channel offset
-            ELSEIF(ISENSOR == MSENSOR_ATMS)THEN
+            ELSEIF(ISENSOR == INST_ID_ATMS)THEN
               SELECT CASE (ICMCH)
                CASE(1,2,3)
                  ICMCH=27+ICMCH                      ! AMSU-A 1-3
@@ -511,7 +479,16 @@ ENDIF
                CASE(22)
                  ICMCH=45                            ! MHS 3 
               END SELECT
-            ELSEIF(ISENSOR == MSENSOR_SAPHIR)THEN
+            ELSEIF(ISENSOR == INST_ID_MWTS2)THEN
+              SELECT CASE (ICMCH)
+               CASE(1)
+                 ICMCH=27+ICMCH                      ! AMSU-A 3
+               CASE(2)
+                 ICMCH=30                            ! New channel - take AMSU-A 3
+               CASE(3,4,5,6,7,8,9,10,11,12,13)
+                 ICMCH=26+ICMCH                      ! AMSU-A 4-15
+              END SELECT
+            ELSEIF(ISENSOR == INST_ID_SAPHIR)THEN
               SELECT CASE (ICMCH)
                CASE(6,5)
                  ICMCH=47                            ! MHS 5
@@ -520,9 +497,9 @@ ENDIF
                CASE(2,1)
                  ICMCH=45                            ! MHS 3 
               END SELECT
-            ELSEIF(ISENSOR == MSENSOR_SSMI) THEN
+            ELSEIF(ISENSOR == INST_ID_SSMI) THEN
               ICMCH=ICMCH+47                         ! Appended after AMSUB/MHS
-            ELSEIF(ISENSOR == MSENSOR_SSMIS) THEN
+            ELSEIF(ISENSOR == INST_ID_SSMIS) THEN
               SELECT CASE (ICMCH)
                CASE(1,2,3,4)
                  ICMCH=29+ICMCH                      ! AMSU-A 3-6
@@ -559,7 +536,7 @@ ENDIF
                CASE(24)
                  ICMCH=39                            ! AMSU-A 12
               END SELECT
-            ELSEIF(ISENSOR == MSENSOR_AMSRE) THEN
+            ELSEIF(ISENSOR == INST_ID_AMSRE) THEN
               SELECT CASE (ICMCH)
                CASE(1,2,3,4)
                  ICMCH=0                             ! WIll default to 3.0 K
@@ -570,7 +547,7 @@ ENDIF
                CASE(9,10,11,12)
                  ICMCH=42+ICMCH                      ! SSMI 4-7
               END SELECT
-            ELSEIF(ISENSOR == MSENSOR_TMI) THEN
+            ELSEIF(ISENSOR == INST_ID_TMI) THEN
               SELECT CASE (ICMCH)
                CASE(1,2)
                  ICMCH=0                             ! WIll default to 3.0 K
@@ -844,6 +821,16 @@ ENDIF
 !                     CHECK THAT THE CHANNEL NUMBER IS THERE
 
         ELSEIF(ICMVNM == NVNUMB(50)) THEN
+
+          ! Map into the set of channels for which an HBHT estimate is generated
+          ITLEV=0
+          IF(LLTBT) THEN
+            DO JLEV=1,MNLEVS(IVAR)
+              ICH=NINT(RZA(JLEV,IVAR))
+              IF(ICH == ICMCH) ITLEV=JLEV
+            ENDDO
+          ENDIF
+
           IF(ICDTYPE == NSSMI) THEN
 
             ! All-sky radiances - mean of cloud proxy variable
@@ -875,18 +862,17 @@ ENDIF
           ELSE
 
             ! Normal satellite radiances
+            IF (ITLEV /= 0) THEN
+              ZVALM(1)=ZIGRID(1,ITLEV+IFLDOFF(IVAR))
+            ELSE
           ZVALM(1) = 3._JPRB        ! Default value
-          IF(LLTBT) THEN
-            ITLEV=0
-            DO JLEV=1,MNLEVS(IVAR)
-              ICH=NINT(RZA(JLEV,IVAR))
-              IF(ICH == ICMCH) ITLEV=JLEV
-            ENDDO
-            IF(ITLEV /= 0) ZVALM(1)=ZIGRID(1,ITLEV+IFLDOFF(IVAR))
-            IF(ITLEV /= 0 .AND. LL_ES_INFO) ZVALM_ES(1)=ZIGRID_ES(1,ITLEV+IFLDOFF(IVAR))
           ENDIF
 
           ENDIF
+
+          ! ES (ensemble spread) fields are useful diagnostic for all-sky and clear-sky radiances
+          IF(ITLEV /= 0 .AND. LL_ES_INFO) ZVALM_ES(1)=ZIGRID_ES(1,ITLEV+IFLDOFF(IVAR))
+
 !              2.18.4 SSMI TCWV. There IS now FGE for total PWC.
         ELSEIF(ICMVNM == NVNUMB(6) .AND. LLTCWV) THEN
           IF(ICDTYPE == NTCWC) THEN
@@ -1004,8 +990,8 @@ ENDIF
 
 !-----------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GEFGER',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GEFGER',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 

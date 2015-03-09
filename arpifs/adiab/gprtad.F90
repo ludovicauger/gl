@@ -86,8 +86,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------
 
-ASSOCIATE(LDRY_ECMWF=>YRDYN%LDRY_ECMWF)
 IF (LHOOK) CALL DR_HOOK('GPRTAD',0,ZHOOK_HANDLE)
+ASSOCIATE(LDRY_ECMWF=>YRDYN%LDRY_ECMWF)
 
 !----------------------------------------------------------
 !---------------------------------------------------------------
@@ -131,7 +131,7 @@ DO JLEV=1,KLEV
 ENDDO
 
 !----------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('GPRTAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPRTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE GPRTAD
 

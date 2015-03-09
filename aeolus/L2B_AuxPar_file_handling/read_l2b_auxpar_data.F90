@@ -186,7 +186,7 @@ contains
     !------------------------------
     ! copying the FH XML elements
     !------------------------------
-    print *,"copying items to the FH datastructure"
+    call logmsg(log_info,"copying items to the FH datastructure")
     path = "/"//ee_root_name//"/"//ee_h_name
     call Get_FH_from_xml_tree(xml_tree, path, L2B_AuxPar%FH, error_flag)
     IF (error_flag .ne. no_error) return
@@ -206,7 +206,7 @@ contains
     !------------------------------
     ! copying the MPH XML elements
     !------------------------------
-    print *,"copying items to the MPH datastructure"
+    call logmsg(log_info,"copying items to the MPH datastructure")
     path = "/"//ee_root_name//"/"//ee_h_name
     call Get_MPH_from_xml_tree(xml_tree, path, L2B_AuxPar%MPH, error_flag)
     IF (error_flag .ne. no_error) return
@@ -214,14 +214,14 @@ contains
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
-    print *,"copying items to the SPH datastructure"
+    call logmsg(log_info,"copying items to the SPH datastructure")
     call Get_L2B_AuxPar_SPH_from_xmltree(xml_tree, path, L2B_AuxPar%SPH, error_flag)
     IF (error_flag .ne. no_error) return
 
     !------------------------------
     ! copying the L2B_AuxPar_Data XML elements
     !------------------------------
-    print *,"copying items to the Data datastructure"
+    call logmsg(log_info,"copying items to the Data datastructure")
     call Get_L2BAuxParData_from_xml_tree(xml_tree,&
          "/Earth_Explorer_File/Data_Block/Level_2B_Proc_Params",&
          L2B_AuxPar%Data,error_flag)

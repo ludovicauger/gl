@@ -48,6 +48,7 @@ SUBROUTINE CNT0
 !      K. Yessad    : 27-Apr-10 prune conf 903 and 940.
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib : 08-Jul-2014 Model fields should not be deallocated before the IO server has completed its tasks.
+!      K. Yessad (July 2014) Encapsulate YOMRIP.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPIB
@@ -65,7 +66,7 @@ USE EINT_MOD , ONLY : UNUSED_HALO_STATS
 USE MODEL_MOD, ONLY : MODEL, MODEL_SET, MODEL_DELETE
 USE FIELDS_MOD,ONLY : FIELDS, FIELDS_SET, FIELDS_DELETE
 USE MTRAJ_MOD, ONLY : MTRAJ, MTRAJ_SET, MTRAJ_DELETE
-USE GEOMETRY_MOD , ONLY : GEOMETRY, GEOMETRY_SET, GEOMETRY_DELETE
+USE GEOMETRY_MOD , ONLY : GEOMETRY, GEOMETRY_SET, GEOMETRY_UNSET, GEOMETRY_DELETE
 USE IOSTREAM_MIX , ONLY : CLOSE_IOSTREAM, Y_IOSTREAM_FDB, IOSTREAM_STATS
 USE YOMIO_SERV ,ONLY : IO_SERV_C001
 ! ALADIN modules and structures 
@@ -74,6 +75,8 @@ USE YEMDYN   , ONLY : YREDYN
 USE YEMGEO   , ONLY : YREGEO
 USE YEMGSL   , ONLY : YREGSL
 USE YEMMP    , ONLY : YREMP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -132,6 +135,7 @@ CALL GEOMETRY_SET(YRGEOMETRY)
 CALL MODEL_SET(YRMODEL)
 CALL FIELDS_SET(YRFIELDS)
 CALL MTRAJ_SET(YRMTRAJ)
+
 ALLOCATE(YREDIM)
 ALLOCATE(YREDYN)
 ALLOCATE(YREGEO)
@@ -287,11 +291,12 @@ IF(.NOT.LMPOFF) THEN
 
   CALL MTRAJ_DELETE(YRMTRAJ)
   CALL FIELDS_DELETE(YRFIELDS)
-  CALL GEOMETRY_DELETE(YRGEOMETRY)
-  IF (IO_SERV_C001%NPROC_IO == 0) THEN
+  IF (LECMWF .OR. IO_SERV_C001%NPROC_IO == 0) THEN
 !   Model fields should not be deallocated before the IO server has completed its tasks. REK
     CALL MODEL_DELETE(YRMODEL)
   ENDIF
+  CALL GEOMETRY_UNSET(YRGEOMETRY)
+  CALL GEOMETRY_DELETE(YRGEOMETRY)
 
 !           gather memory usage statistics
   CALL getmemstat(NULOUT, 'CNT0')

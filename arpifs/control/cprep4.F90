@@ -1,4 +1,5 @@
 SUBROUTINE CPREP4(LDOVER)
+! ----- routine used only in dead FULLPOS-927-928, will be deleted in cy42 -----
 
 !**** *CPREP4*  - TRANSFORMATION FILE ARPEGE TO FILE ARPEGE
 
@@ -43,6 +44,7 @@ SUBROUTINE CPREP4(LDOVER)
 !      R. El Khatib : 16-Jul-2012 Move away from STEPO
 !      R. El Khatib : 01-Aug-2012 Remove argument to DYNFPOS
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,13 +53,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NPPPSH
 USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,LFDBOP   ,LARPEGEF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMOPH   , ONLY : LINC     ,NFDBREF  ,CFNPL
-USE YOMDYN   , ONLY : YRDYN
+USE YOMOPH   , ONLY : YROPH
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMMP0   , ONLY : MYPROC   ,NPROC
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 USE FDBSUBS_MOD, ONLY : ICLOSEFDBSUBS
 USE YOMSP    , ONLY : SPA3
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -84,8 +86,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gridfpos.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('CPREP4',0,ZHOOK_HANDLE)
+ASSOCIATE(CFNPL=>YROPH%CFNPL, LINC=>YROPH%LINC, NFDBREF=>YROPH%NFDBREF, &
+ & TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 !*       1.    HORIZONTAL INTERPOLATIONS
@@ -195,6 +198,6 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CPREP4',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPREP4',1,ZHOOK_HANDLE)
 END SUBROUTINE CPREP4

@@ -35,10 +35,10 @@ SUBROUTINE SUPHMSE(KULOUT)
 !     Author.
 !     -------
 !        R. Zaaboul
+!        Original : 28-Feb-2006
 
 !     Modifications.
 !     --------------
-!        Original : 28-Feb-2006
 !        Y. Seity : 28-March-2007 Move chemistry setup from suphmpa
 !        A. Alias : 13-June-2007 Set IIEXT and IJEXT for LELAM=.F. and 
 !                                new call to aroini_surf when ARPEGE
@@ -54,8 +54,8 @@ SUBROUTINE SUPHMSE(KULOUT)
 !        K. Yessad: Sep 2010 : organigramme simplification
 !        A. Alias : Mar-2011 LASTRF to prevent any drift in insolation (A.Voldoire)
 !        M. Jerczynski : Jun 2011 some cleaning to meet norms
-!        P. Marguinaud : Jul-2011 Fix KSURFEXCTL option and add more parameters
-!                                 to NAMPHMSE
+!        P. Marguinaud : Jul-2011 Fix KSURFEXCTL option and add more parameters to NAMPHMSE
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,7 +64,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST    ,ONLY : RDAY,REA,REPSM
 USE YOMARPHY  ,ONLY : LMPA,LUSECHEM, LRDUST, LORILAM, LRDEPOS,&
                     &  LINITCHEM, LINITDUST, LINITORILAM, LMDUST
-USE YOMRIP    ,ONLY : NINDAT
+USE YOMRIP0   ,ONLY : NINDAT
 USE YOMCT0    ,ONLY : LTWOTL
 USE YOM_YGFL  ,ONLY : YGFL
 USE YEMGEO    ,ONLY : YREGEO
@@ -100,12 +100,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suphmse_surface.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( &
- & NPROMA=>YRDIM%NPROMA, &
- & LMAP=>YREGEO%LMAP, &
- & NGFL_EXT=>YGFL%NGFL_EXT)
- 
 IF (LHOOK) CALL DR_HOOK('SUPHMSE',0,ZHOOK_HANDLE)
+ASSOCIATE(NGFL_EXT=>YGFL%NGFL_EXT, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & LMAP=>YREGEO%LMAP)
 !     ------------------------------------------------------------------
 
 IF (LRAYFM15) CALL ABOR1('SUPHMSE: FM15 NOT SUPPORTED WITH SURFEX!')
@@ -158,6 +156,6 @@ CALL AROINI_FROMMPA
 CALL SUPHMSE_SURFACE (KULOUT, 'C', NPROMA)
 
 ! -----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUPHMSE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUPHMSE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHMSE

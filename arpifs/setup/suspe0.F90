@@ -58,9 +58,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    Initialize spectral fields
 !              ---------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUSPE0',0,ZHOOK_HANDLE)
 ASSOCIATE(NFD2D=>YRDIMF%NFD2D, &
  & NPSP=>YRMP%NPSP)
-IF (LHOOK) CALL DR_HOOK('SUSPE0',0,ZHOOK_HANDLE)
 SPA3%SP3D(:,:,:)=0.0_JPRB
 
 IF(NPSP == 1)THEN
@@ -77,6 +77,6 @@ ENDIF
 
 !      -----------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUSPE0',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUSPE0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPE0

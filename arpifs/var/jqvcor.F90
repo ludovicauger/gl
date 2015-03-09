@@ -39,8 +39,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('JQVCOR',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 CALL ALLOCATE_SPCOLS(YLSPCOLS,YDSPEC%nspec2, &
                    & YDSPEC%ns3d,YDSPEC%ns2g,YDSPEC%ngrib)
@@ -77,9 +77,9 @@ CALL TRSTOM_SPEC(YLSPCOLS, YDSPEC)
 
 CALL DEALLOCATE_SPCOLS(YLSPCOLS)
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('JQVCOR',1,ZHOOK_HANDLE)
 ! ------------------------------------------------------------------
-END ASSOCIATE
 CONTAINS
 ! ------------------------------------------------------------------
 SUBROUTINE MATVEC(PM,PX)
@@ -91,8 +91,8 @@ INTEGER(KIND=JPIM) :: ji,jj,ilen
 REAL(KIND=JPRB), ALLOCATABLE :: ZZ(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('JQVCOR:MATVEC',0,ZHOOK_HANDLE)
+
 ilen=SIZE(PX)
 IF (SIZE(PM,1)/=ilen) THEN
   WRITE(NULERR,*) 'MATVEC SIZE(PM,1)/=ilen ',SIZE(PM,1),ilen
@@ -113,7 +113,6 @@ ENDDO
 DEALLOCATE(ZZ)
 
 IF (LHOOK) CALL DR_HOOK('JQVCOR:MATVEC',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE MATVEC
 ! ------------------------------------------------------------------
 END SUBROUTINE JQVCOR

@@ -42,8 +42,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !-------------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GPSZEN_DELAYAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 ! 1. initialise the variables :
 ! ratio of water-vapour mass/dry-air mass
@@ -148,8 +148,8 @@ DO JDATA = 1,KDCOUNT
 ENDDO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('GPSZEN_DELAYAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPSZEN_DELAYAD',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 

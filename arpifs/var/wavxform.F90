@@ -45,6 +45,7 @@ SUBROUTINE WAVXFORM (KSCALE,PSPA3,PSPA2)
 !        Modified : 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher 15-Feb-2013 CVA_DATA
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -55,24 +56,33 @@ USE YOMCVA   , ONLY : CVA_DATA
 USE YOMMP    , ONLY : YRMP
 USE YOMLAP   , ONLY : YRLAP
 USE YOMJG    , ONLY : JB_STRUCT
-USE YOMPLDSW , ONLY : LOPT_SCALAR
+USE YOMMP0   , ONLY : LOPT_SCALAR
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(YRDIMV%NFLSUR,YRDIM%NSPEC2,CVA_DATA%NVA3D) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2(YRDIM%NSPEC2,CVA_DATA%NVA2D) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JN,JFIE,JLEV,JMLOC,JIR,IM,ISP
 REAL(KIND=JPRB) :: ZFILT(0:YRDIM%NSMAX)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WAVXFORM',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
+ & MYMS=>YRLAP%MYMS, NASM0=>YRLAP%NASM0, &
+ & NPSP=>YRMP%NPSP)
+!     ------------------------------------------------------------------
+
 !     1.    Calculate the filter coefficients
 !           ---------------------------------
 
-ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVL=>YRDIMV%NFLEVL, &
- & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
- & NPSP=>YRMP%NPSP)
-IF (LHOOK) CALL DR_HOOK('WAVXFORM',0,ZHOOK_HANDLE)
 CALL GSTATS(2000,0)
 IF (KSCALE > JB_STRUCT%WJBCONF%N_WAVELET_SCALES) THEN
   DO JN=0,NSMAX
@@ -98,10 +108,10 @@ IF( LOPT_SCALAR )THEN
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFIE,JMLOC,IM,JIR,JN,ISP,JLEV)
   DO JFIE=1,CVA_DATA%NVA3D
     DO JMLOC=1,NUMP
-      IM=YRLAP%MYMS(JMLOC)
+      IM=MYMS(JMLOC)
       DO JIR=0,1
         DO JN=IM,NSMAX
-          ISP =YRLAP%NASM0 (IM)+(JN-IM)*2+JIR
+          ISP =NASM0 (IM)+(JN-IM)*2+JIR
           DO JLEV=1,NFLEVL
             PSPA3(JLEV,ISP,JFIE) = PSPA3(JLEV,ISP,JFIE)*ZFILT(JN)
           ENDDO
@@ -114,10 +124,10 @@ IF( LOPT_SCALAR )THEN
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JMLOC,JFIE,IM,JIR,JN,ISP)
     DO JMLOC=1,NUMP
       DO JFIE=1,CVA_DATA%NVA2D
-        IM=YRLAP%MYMS(JMLOC)
+        IM=MYMS(JMLOC)
         DO JIR=0,1
           DO JN=IM,NSMAX
-            ISP =YRLAP%NASM0 (IM)+(JN-IM)*2+JIR
+            ISP =NASM0 (IM)+(JN-IM)*2+JIR
             PSPA2(ISP,JFIE) = PSPA2(ISP,JFIE)*ZFILT(JN)
           ENDDO
         ENDDO
@@ -131,10 +141,10 @@ ELSE
   DO JFIE=1,CVA_DATA%NVA3D
     DO JLEV=1,NFLEVL
       DO JMLOC=1,NUMP
-        IM=YRLAP%MYMS(JMLOC)
+        IM=MYMS(JMLOC)
         DO JIR=0,1
           DO JN=IM,NSMAX
-            ISP =YRLAP%NASM0 (IM)+(JN-IM)*2+JIR
+            ISP =NASM0 (IM)+(JN-IM)*2+JIR
             PSPA3(JLEV,ISP,JFIE) = PSPA3(JLEV,ISP,JFIE)*ZFILT(JN)
           ENDDO
         ENDDO
@@ -144,10 +154,10 @@ ELSE
   IF (NPSP == 1) THEN
     DO JFIE=1,CVA_DATA%NVA2D
       DO JMLOC=1,NUMP
-        IM=YRLAP%MYMS(JMLOC)
+        IM=MYMS(JMLOC)
         DO JIR=0,1
           DO JN=IM,NSMAX
-            ISP =YRLAP%NASM0 (IM)+(JN-IM)*2+JIR
+            ISP =NASM0 (IM)+(JN-IM)*2+JIR
             PSPA2(ISP,JFIE) = PSPA2(ISP,JFIE)*ZFILT(JN)
           ENDDO
         ENDDO
@@ -157,6 +167,7 @@ ELSE
   CALL GSTATS(2006,1)
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('WAVXFORM',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WAVXFORM',1,ZHOOK_HANDLE)
 END SUBROUTINE WAVXFORM

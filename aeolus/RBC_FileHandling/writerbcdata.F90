@@ -35,6 +35,8 @@ module WriteRBCdata
   !   06-Jul-2011 J. de Kloe  phase out verbosity module 
   !   31-Oct-2012 J. de Kloe  adapted to RBC file format v.2.0
   !   27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
+  !   27-Feb-2014 J. de Kloe  adapt to changes in buffering module
+  !   04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used:
@@ -72,9 +74,11 @@ module WriteRBCdata
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
-                            BigEndian, write_zero_bytes_bin_file
+                            DirectBinaryIO_fileunit_type, BigEndian, &
+                            GetFilePointer
+                            !, write_zero_bytes_to_bin_file
 
-  USE Numerics, only: r8_
+  USE Numerics, only: r8_, i8_
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, & ! error_reading_file,&
                           error_writing_file, error_allocate
@@ -109,15 +113,13 @@ module WriteRBCdata
   !  #]
 contains
   !---------------------------------
-  subroutine InitWriteRBCfileModule(standalone_version, error_flag)
+  subroutine InitWriteRBCfileModule(error_flag)
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
@@ -254,9 +256,10 @@ contains
     character(len=256), intent(in)    :: filename_dbl
 
     ! local variables
-    integer           :: fileunit!, AllocStatus
+    !integer           :: fileunit!, AllocStatus
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit
     !integer           :: nr_of_zero_bytes
-    integer           :: pos_start, pos_end
+    integer(i8_)      :: pos_start, pos_end
     integer           :: nbytes_written, nbytes_expected
     
     error_flag = no_error
@@ -279,17 +282,23 @@ contains
 
     ! 4. write RBC DS
     IF (associated(RBC%RBC_DS)) THEN
-       inquire(unit=fileunit,nextrec=pos_start)
+       !inquire(unit=fileunit,nextrec=pos_start)
+       call GetFilePointer(fileunit, pos_start, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        print *,'WriteRBCtoBinaryFile: writing RBC_DS'
 
        !nr_of_zero_bytes = 100 ! GetByteSize_RBC_DS(RBC%RBC_DS)
-       !call write_zero_bytes_bin_file(fileunit,nr_of_zero_bytes,error_flag)
+       !call write_zero_bytes_to_bin_file(fileunit,nr_of_zero_bytes,error_flag)
 
        call Write_RBC_DS(fileunit,RBC%RBC_DS,error_flag)
        IF (error_flag .ne. no_error) goto 999
 
-       inquire(unit=fileunit,nextrec=pos_end)
-       nbytes_written  = pos_end-pos_start
+       !inquire(unit=fileunit,nextrec=pos_end)
+       call GetFilePointer(fileunit, pos_end, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+       
+       nbytes_written  = int(pos_end-pos_start)
        nbytes_expected = GetByteSize_RBC_DS(RBC%RBC_DS)
 
        IF (nbytes_written .ne. nbytes_expected) THEN
@@ -314,11 +323,11 @@ contains
     !------------------------------
     ! done
     !------------------------------
-    call CloseDirectBinaryFile(fileunit)
+    call CloseDirectBinaryFile(fileunit, error_flag)
     return
 
 999 print *,"ABORTING subroutine WriteRBCtoBinaryFile"
-    call CloseDirectBinaryFile(fileunit)
+    call CloseDirectBinaryFile(fileunit, error_flag)
     return
 
   end subroutine WriteRBCtoBinaryFile

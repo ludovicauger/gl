@@ -42,7 +42,7 @@ SUBROUTINE READ_CMIP5GHG (PHVAR,PFVAR)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOECMIP5 , ONLY : GHGDATADIR
+USE YOECMIP5 , ONLY : YRECMIP5
 USE YOMLUN   , ONLY : FOPEN
 
 IMPLICIT NONE
@@ -69,6 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('READ_CMIP5GHG',0,ZHOOK_HANDLE)
+ASSOCIATE(GHGDATADIR=>YRECMIP5%GHGDATADIR)
 
 !     ------------------------------------------------------------------
 
@@ -104,6 +105,7 @@ IF (LHOOK) CALL DR_HOOK('READ_CMIP5GHG',0,ZHOOK_HANDLE)
    CLOSE(UNIT=IUNIT)
   ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('READ_CMIP5GHG',1,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------------

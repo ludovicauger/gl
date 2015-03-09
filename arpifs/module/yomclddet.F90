@@ -1,7 +1,7 @@
 MODULE YOMCLDDET
 
 USE PARKIND1, ONLY  : JPIM, JPRB
-USE YOMSATS , ONLY  : MSENSOR_AIRS, MSENSOR_CRIS 
+USE RTTOV_CONST , ONLY  : INST_ID_AIRS, INST_ID_CRIS 
 
 IMPLICIT NONE
 
@@ -10,11 +10,12 @@ SAVE
 ! Sets up structures to be used in processing of AIRS and IASI.
 
 ! 1st Feb 2006   Original Version    A. Collard.
+! 19-Nov-2014    C. Lupu   Updates to sensors and platform lists from rttov_consts
 
 INTEGER(KIND=JPIM), Parameter :: JP__Digital_Filter = 1
 
-INTEGER(KIND=JPIM), Parameter :: JP__Min_Sensor_Index = MSENSOR_AIRS
-INTEGER(KIND=JPIM), Parameter :: JP__Max_Sensor_Index = MSENSOR_CRIS
+INTEGER(KIND=JPIM), Parameter :: JP__Min_Sensor_Index = INST_ID_AIRS
+INTEGER(KIND=JPIM), Parameter :: JP__Max_Sensor_Index = INST_ID_CRIS
 
 TYPE Cloud_Detect_Type
    INTEGER(KIND=JPIM)          :: M__Sensor        ! Unique ID for sensor

@@ -25,16 +25,19 @@ SUBROUTINE CO2SLICING(KSENSOR,KEND,PPRES,PANGL,PANGLA,&
 !       R. El Khatib 27-Jul-2009 Interface to rttov_ec
 !       N. Bormann   08-Mar-2011 RTTOV-10
 !       V.Guidard    Summer-2012 Merge co2cldairs and co2cldiasi into a generic routine
+!       C. Lupu      19-Nov-2014  Updates to sensors and platform lists from rttov_consts
+!       C. Lupu      20-Nov-2014  Update RTTOV error checking
 !----------------------------------------------------------------------------------------
 USE YOMLUN    , ONLY : NULERR
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMDIMO   , ONLY : NMXTCHU, NPTNAV
-USE YOMSATS   , ONLY : NJPPF,&
- & AIRSCHAN, M__NumAIRSChans, MSENSOR_AIRS,&
- & IASICHAN, M__NumIASIChans, MSENSOR_IASI
+USE YOMSATS   , ONLY : NJPPF, AIRSCHAN, M__NumAIRSChans,&
+ & IASICHAN, M__NumIASIChans 
+USE RTTOV_CONST, ONLY : inst_id_airs, inst_id_iasi
 USE SATS_MIX  , ONLY : NLSAT
 USE RTTOV_EC_MOD, ONLY : RTTOV_EC_OPTS, IPAV
+USE RTTOV_CONST, ONLY : ERRORSTATUS_FATAL
 
 IMPLICIT NONE
 
@@ -144,7 +147,7 @@ REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
   ! ---------------
 
   SELECT CASE (KSENSOR)
-     CASE(MSENSOR_AIRS)
+     CASE(inst_id_airs)
         INBCAN=120
         ALLOCATE(ISETCAN(INBCAN))
         ISETCAN = (/   &
@@ -159,7 +162,7 @@ REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
              & 321,333,338,355,362,375,475,484,497,528,787/)         ! chan 110 -> 120
         ZNMSEUIL=0.3
         ZSEUILDIFFRAD=0.
-     CASE(MSENSOR_IASI)
+     CASE(inst_id_iasi)
         INBCAN=36
         ALLOCATE(ISETCAN(INBCAN))
         ISETCAN = (/   &
@@ -218,14 +221,14 @@ PACKET_LOOP0: DO I=1,KEND
   INCH(I)=INBCAN
   DO J=1,INBCAN
     SELECT CASE (KSENSOR)
-    CASE(MSENSOR_AIRS)
+    CASE(inst_id_airs)
       DO IC=1, M__NumAIRSChans
         IF (AIRSCHAN(IC) == ISETCAN(J)) THEN
           ICHAN=IC
           EXIT
         ENDIF
      ENDDO
-    CASE(MSENSOR_IASI)
+    CASE(inst_id_iasi)
       DO IC=1, M__NumIASIChans
         IF (IASICHAN(IC) == ISETCAN(J)) THEN
           ICHAN=IC
@@ -317,9 +320,9 @@ PACKET_LOOP1: DO I=1,KEND
      IF ( ZALT(J) > -9000. ) THEN
         ! Les deux lignes suivantes seulement pour IASI, pourquoi ?
         SELECT CASE (KSENSOR)
-        CASE(MSENSOR_AIRS)
+        CASE(inst_id_airs)
           ZCLDEMS = 1.0
-        CASE(MSENSOR_IASI)
+        CASE(inst_id_iasi)
           ZCLDEMS=(ZPRADCLR(J+(I-1)*INBCAN)-ZRADOBS(J+(I-1)*INBCAN))/(ZFC(J+(I-1)*INBCAN,JL_PN(J)))
         END SELECT
         IF ((ZCLDEMS>-0.1).AND.(ZCLDEMS<1.1)) THEN
@@ -399,7 +402,7 @@ CALL RTTOV_EC(IFAIL, KSAT, INCHPF, KEND, NLSAT, JTOPLEVELS, NPTNAV,  &
    &    ZTBCLR, ZRADCLR, ZTBTOT, ZRADTOT, ZRADCLD, ZRADCLDLEV,&
    &    ZTAU, ZTAUSFC, .FALSE., ZTBOBS, ZVAROUT) 
 
-      IF ( IFAIL >= 20 ) THEN
+      IF ( IFAIL >= ERRORSTATUS_FATAL) THEN
          WRITE(*,*) 'ERREUR DANS RTTOV ', IFAIL
          CALL EXIT(1)
       ENDIF

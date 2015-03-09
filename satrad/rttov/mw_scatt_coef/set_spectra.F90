@@ -52,10 +52,12 @@ subroutine set_spectra (i_type, lwc, temp, f_ghz, dia_froz, nd, psd, ll_dsd, den
 use parkind1, only: jprb, jpim, jplm
 use mod_mie,  only: n_dia
 !INTF_OFF
-use mod_mie,  only: mue, density_liq, n0_fac, &
-               & onethird, gm32gcm3, pi, i_rain, i_snow, i_graupel, &
-               & i_aggregate, i_clw, i_ciw, i_totalice, get_d_dia, &
-               & psd_modified_gamma, psd_marshall_palmer, psd_field_2005, psd_field_2007 
+! use mod_mie,  only: mue, density_liq, n0_fac, &
+!                & onethird, gm32gcm3, pi, i_rain, i_snow, i_graupel, &
+!                & i_aggregate, i_clw, i_ciw, i_totalice, get_d_dia, &
+!                & psd_modified_gamma, psd_marshall_palmer, psd_field_2005, psd_field_2007 
+use mod_mie,  only: mue, n0_fac, onethird, gm32gcm3, pi, i_totalice, get_d_dia, &
+               & psd_modified_gamma, psd_marshall_palmer, psd_field_2005, psd_field_2007
 !INTF_ON
 
 implicit none

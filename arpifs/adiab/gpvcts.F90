@@ -115,8 +115,8 @@ REAL(KIND=JPRB) :: ZVCPOW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(VCAK=>YRDYN%VCAK, VCTR=>YRDYN%VCTR, VCPR=>YRDYN%VCPR)
 IF (LHOOK) CALL DR_HOOK('GPVCTS',0,ZHOOK_HANDLE)
+ASSOCIATE(VCAK=>YRDYN%VCAK, VCPR=>YRDYN%VCPR, VCTR=>YRDYN%VCTR)
 !     ------------------------------------------------------------------
 
 ! * Preliminary initialisations:
@@ -141,6 +141,6 @@ ENDDO
 
 ! ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPVCTS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPVCTS',1,ZHOOK_HANDLE)
 END SUBROUTINE GPVCTS

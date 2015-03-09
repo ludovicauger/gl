@@ -73,7 +73,7 @@ module rttov_types
   use rttov_const, only: &
         & fastem_sp,     &
         & ncldtyp,       &
-        & interp_rochon
+        & interp_rochon_loglinear_wfn
   Use parkind1, Only : jpim, jprb, jplm
   Implicit None
 
@@ -1043,7 +1043,7 @@ module rttov_types
   ! Options for internal vertical interpolation and vertical grid setup
   Type rttov_opts_interp
     Logical(Kind=jplm) :: addinterp        = .false.
-    Integer(Kind=jpim) :: interp_mode      = interp_rochon
+    Integer(Kind=jpim) :: interp_mode      = interp_rochon_loglinear_wfn
     Logical(Kind=jplm) :: lgradp           = .true.
     Logical(Kind=jplm) :: spacetop         = .true.
     Logical(Kind=jplm) :: reg_limit_extrap = .false.
@@ -1065,6 +1065,8 @@ module rttov_types
     Logical(Kind=jplm)      :: lusercfrac = .false.
     Logical(Kind=jplm)      :: use_q2m    = .false.
     Integer(Kind=jpim)      :: fastem_version = 5_jpim
+    Integer(Kind=jpim)      :: interp_mode      = interp_rochon_loglinear_wfn
+    Logical(Kind=jplm)      :: reg_limit_extrap = .false.
     Logical(Kind=jplm)      :: revised_azimuth = .false.
   End Type
 

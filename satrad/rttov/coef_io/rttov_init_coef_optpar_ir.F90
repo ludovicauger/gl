@@ -23,6 +23,7 @@ SUBROUTINE rttov_init_coef_optpar_ir(  ERR, coef, optp )
 ! Version   Date     Comment
 ! -------   ----     -------
 !  1.0       Oct 2012    Original (P. Brunel J. Vidot
+!  1.1       Apr 2014    Add improved baran scheme (J. Vidot)
 !
 ! Code Description:
 !   Language:           Fortran 90.

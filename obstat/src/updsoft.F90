@@ -51,7 +51,8 @@ integer imon1,imon2,iyear1,iyear2,imindiff,idatumevent
 integer ii,ij,jq,jt,jf,iairschan,iairsarraysize,imethod,iactive,ifgrej,ivarqcrej,iblacklist,iused,ivarqclev,ilayer
 integer iiasichan, iiasiarraysize
 integer icrischan, icrisarraysize
-integer iqclevel,iqcstatus,iinstr,iret,ibufrtyp,itypwrite,ibufrpar,iodspre,iflagsel_local,iodspres
+integer iqclevel,iqcstatus,iret,ibufrtyp,itypwrite,ibufrpar,iodspre,iflagsel_local,iodspres
+integer iinstr, iinstr2, iinstr3
 integer ilat, ilon, jlat, jlon, nparams, ixflag, if, ndgl, nbgrlat, nbgrlon, nbhrlat, nbhrlon
 integer nblocrlat,nblocrlon, klat, klon
 integer nlevs,nlevs_p,nbsurfs
@@ -222,11 +223,12 @@ loopdata : do jd=1,nbdata
       lrejected=lrejected.or..not.lbestwind
     elseif (mfbk(jd,idevt)/=nindef) then
       idatumevent=mfbk(jd,idevt)
-      lbestwind=.not.btest(idatumevent,31-22)
+      lbestwind=.not.btest(idatumevent,31-23)
 
       lactive=lactive.and.lbestwind
       lrejected=lrejected.or..not.lbestwind
    endif
+   if (.not.lbestwind) cycle loopdata
   endif
 
   zrhum(:)=rindef
@@ -251,16 +253,20 @@ loopdata : do jd=1,nbdata
        ! All AMVs available 
        linstok=.true.
      else
-       if (any(ityp==(/88,89,90/)) .and. sta(js)%sensor==999 .and. irins_item/=nindef) then
+       if (any(sta(js)%reportype==iins)) then
+        linstok=.true.      !! for cases where particular sensors are requested
+       elseif (any(ityp==(/88,89,90/)) .and. sta(js)%sensor==999 .and. irins_item/=nindef) then
          ! All AMVs from a particular satellite (all computation methods combined)
          instr_loop1:do jj=1,sta(js)%nbins
            if (int(iins/10000)==int(sta(js)%reportype(jj)/10000)) linstok=.true.
          enddo instr_loop1
-       else
-         ! AMVs for a selected computation method
-         instr_loop2:do jj=1,sta(js)%nbins
-           if (iins==sta(js)%reportype(jj)) linstok=.true.
-         enddo instr_loop2
+       elseif (any(ityp==(/187/)) .or. int(sta(js)%reportype(1)/10000)==25001) then  !ADM Aeolus && Ground Based Radar rain data
+         iinstr=int(iins/10000)
+         do jj=1, sta(js)%nbins
+           iinstr2=int(sta(js)%reportype(jj)/10000)
+           iinstr3=sta(js)%reportype(jj)-10000*iinstr2
+           if (iinstr3 == 0 .and. iinstr==iinstr2) linstok=.true.
+         enddo
        endif
        if (.not.linstok) cycle loopstat
      endif
@@ -2441,10 +2447,10 @@ loopdata : do jd=1,nbdata
             endif
             if (ifcsens_item==iitm .and. (zitem==0. .or. rfbk(jd,iandp)==rindef .or. lpassive)) cycle loopitem8 
 
-            if (ifar==iitm .and.  rfbk(jd,idval) .gt. 0.) cycle loopitem8   !filter out events
-            if (icorn==iitm .and. rfbk(jd,idval).gt.0.) cycle loopitem8   !filter out events
-            if (ihits==iitm .and. rfbk(jd,idval)==0.) cycle loopitem8   !filter out events
-            if (imiss==iitm .and. rfbk(jd,idval)==0.) cycle loopitem8    !filter out non events 
+            if (ifar_item==iitm .and.  rfbk(jd,idval) .gt. 0.) cycle loopitem8   !filter out events
+            if (icorn_item==iitm .and. rfbk(jd,idval).gt.0.) cycle loopitem8   !filter out events
+            if (ihits_item==iitm .and. rfbk(jd,idval)==0.) cycle loopitem8   !filter out events
+            if (imiss_item==iitm .and. rfbk(jd,idval)==0.) cycle loopitem8    !filter out non events 
 
             ldu=(ldu .and. (iitm==idval_item .or. iitm==ifgdp_item &     ! the multiplication by the obs weight is to be applied
                      .or. iitm==iandp_item .or. iitm==ibcor_item))       ! only for obs, departures and bcor

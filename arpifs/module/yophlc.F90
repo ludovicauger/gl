@@ -12,6 +12,7 @@ SAVE
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
 
+TYPE :: TPHLC
 REAL(KIND=JPRB) :: ALPHA
 REAL(KIND=JPRB) :: AH0
 REAL(KIND=JPRB) :: USTARL
@@ -25,6 +26,10 @@ LOGICAL :: LZMCON
 LOGICAL :: LKEXP
 LOGICAL :: LVDFDS
 LOGICAL :: LSDRDS
+END TYPE TPHLC
+
+TYPE(TPHLC), POINTER :: YRPHLC => NULL()
+
 !     ------------------------------------------------------------------
 !  NAME     TYPE     PURPOSE
 !  ----  :  ----   : ---------------------------------------------------

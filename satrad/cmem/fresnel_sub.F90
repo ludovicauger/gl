@@ -13,7 +13,7 @@ SUBROUTINE FRESNEL (cmem_var,eps_surf)
 !  Feb. 2010 : Joaquin Munoz Sabater --> Adapted to be used in IFS
 !---------------------------------------------------------------------------
 
-USE YOMCMEMPAR ,ONLY : sintheta, costheta, LGPRINT
+USE YOMCMEMPAR ,ONLY : LGPRINT
 USE YOMCMEMTYPES
 !USE YOMCMEMSOIL, ONLY : r_s
 
@@ -22,18 +22,22 @@ IMPLICIT NONE
 TYPE(CMEM_FIELDS) , INTENT(INOUT)  :: cmem_var
 
 REAL(KIND = JPRB) :: r_s (2)
+REAL(KIND = JPRB), POINTER :: fcostheta  
+REAL(KIND = JPRB), POINTER :: fsintheta
 COMPLEX(KIND = JPRB) :: g
 COMPLEX(KIND = JPRB) :: eps_surf
 !---------------------------------------------------------------------------
 
 ! Define local variables:
 !----------------------------
-r_s (:) = cmem_var % soils % r_s (:)
+  r_s (:) =  cmem_var % soils % r_s (:)
+fcostheta => cmem_var % fcostheta (cmem_var % JJ)
+fsintheta => cmem_var % fsintheta (cmem_var % JJ)
 
-g = sqrt( eps_surf - sintheta*sintheta )
+g = sqrt( eps_surf - fsintheta*fsintheta )
 
-r_s(1) = abs((costheta-g)/(costheta+g)) ** 2.
-r_s(2) = abs((costheta*eps_surf-g)/(costheta*eps_surf+g)) ** 2.
+r_s(1) = abs((fcostheta-g)/(fcostheta+g)) ** 2.
+r_s(2) = abs((fcostheta*eps_surf-g)/(fcostheta*eps_surf+g)) ** 2.
 
 ! Return local value to structure-type:
 !----------------------------

@@ -124,8 +124,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "rt6s_gems_tl.intfb.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('AER_REFL_TL',0,ZHOOK_HANDLE)
+ASSOCIATE(NGEMS=>YGFL%NGEMS, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 
 ! Call tangent linear of aerosol optical depth routine
@@ -227,6 +228,6 @@ ZWL5(1)=ZWAVL(JJ) ! Select JJ=2 for 550 nm
  ENDDO ! LOOP ON HORIZONTAL POINTS (JLEN) 
 ENDDO ! LOOP ON CHANNELS  (JJ)
 
-IF (LHOOK) CALL DR_HOOK('AER_REFL_TL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('AER_REFL_TL',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_REFL_TL

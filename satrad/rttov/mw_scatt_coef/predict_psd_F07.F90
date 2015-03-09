@@ -73,7 +73,7 @@ real (kind=jprb),  intent(out)   :: mass(n_dia) ! Mass distribution
 real     (kind=jprb) :: dN_dD (n_dia)
 real     (kind=jprb) :: xx (n_dia)
 real     (kind=jprb) :: phi (n_dia)
-real     (kind=jprb) :: tc, x, y, gamma, iwcsi, m3
+real     (kind=jprb) :: tc, x, y, iwcsi, m3!, gamma
 real     (kind=jprb) :: My, M2, n
 integer  (kind=jpim) :: i
 

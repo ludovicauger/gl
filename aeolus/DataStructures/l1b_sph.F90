@@ -56,6 +56,8 @@ module L1B_SPH
   ! 03-Nov-2011  J. de Kloe   remove workarounds
   ! 16-Feb-2012  J. de kloe   simplify Get_ByteSize* functions
   ! 27-Nov-2012  J. de Kloe   remove no longer needed init_KVT_module routine
+  ! 06-Mar-2014  J. de Kloe   move to buffering file IO for binary files
+  ! 08-Apr-2014  J. de Kloe   adapt to L1B v6.03 file format
   !
   !  #] 
   !  #[ Modules used
@@ -83,9 +85,11 @@ module L1B_SPH
                         read_kvt_string, read_spare_kvt_string, &
                         Compare_XML_to_KVT_item_Repl, write_kvt_string, &
                         write_spare_kvt_string
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
+                            GetFilePointer
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file, error_writing_file
-  USE Numerics, only: i8_, i4_
+  USE Numerics, only: i8_
   USE Compiler_Features, only: newline
   !  #]
   !  #[ Type definitions and parameters
@@ -188,11 +192,11 @@ module L1B_SPH
      ! this one was renamed in v5.02. Old name: Num_of_Rayleigh_Grnd_Echo_Bins
      character(len=maxlen_IntAl)          :: Num_Rayl_Meas_Ground_Echo_Det
      ! Spare 4 (KVT length 100)
-     character(len=maxlen_IntAl)          :: Tnum_of_Meas_Laser_Fr_Unlocked
-     character(len=maxlen_IntAl)          :: Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
+     character(len=maxlen_IntAl)          :: Tnum_of_Meas_Invalid
+     character(len=maxlen_IntAl)          :: Tnum_of_Pls_valid_st_flag_false
      character(len=maxlen_IntAl)          :: Tnum_of_Sat_Not_on_Target_Meas
-     character(len=maxlen_IntAl)          :: Tnum_of_Corrupt_Mie_Meas
-     character(len=maxlen_IntAl)          :: Tnum_of_Corrupt_Rayleigh_Meas
+     character(len=maxlen_IntAl)          :: Tnum_of_Corrupt_Mie_Meas_Bins
+     character(len=maxlen_IntAl)          :: Tnum_of_Corrupt_Rayl_Meas_Bins
      character(len=maxlen_IntAl)          :: Tnum_of_Corrupt_Mie_Ref_Pulses
      character(len=maxlen_IntAl)          :: Tnum_of_Corr_Rayleigh_Ref_Pulss
      ! added in L1B v1.04:
@@ -339,11 +343,11 @@ contains
     ! Spare 4
 
     call SetIntAl(missing_indicator_IntAl,&
-                  L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked,error_flag)
+                  L1B_SPH%Tnum_of_Meas_Invalid,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call SetIntAl(missing_indicator_IntAl,&
-                  L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked,error_flag)
+                  L1B_SPH%Tnum_of_Pls_valid_st_flag_false,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call SetIntAl(missing_indicator_IntAl,&
@@ -351,11 +355,11 @@ contains
     IF (error_flag .ne. no_error) goto 999
 
     call SetIntAl(missing_indicator_IntAl,&
-                  L1B_SPH%Tnum_of_Corrupt_Mie_Meas,error_flag)
+                  L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call SetIntAl(missing_indicator_IntAl,&
-                  L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas,error_flag)
+                  L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call SetIntAl(missing_indicator_IntAl,&
@@ -551,30 +555,30 @@ contains
 
     ! Spare 4
 
-    txt = L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked
+    txt = L1B_SPH%Tnum_of_Meas_Invalid
     IF (len_trim(txt).eq.0) txt = "[empty]"
      write(fileunit,"(a)",err=999) &
-          trim(prefix)//"%Tnum_of_Meas_Laser_Fr_Unlocked  = "//trim(txt)
+          trim(prefix)//"%Tnum_of_Meas_Invalid            = "//trim(txt)
 
-    txt = L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
+    txt = L1B_SPH%Tnum_of_Pls_valid_st_flag_false
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked  = "//trim(txt)
+         trim(prefix)//"%Tnum_of_Pls_valid_st_flag_false  = "//trim(txt)
 
     txt = L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Tnum_of_Sat_Not_on_Target_Meas   = "//trim(txt)
 
-    txt = L1B_SPH%Tnum_of_Corrupt_Mie_Meas
+    txt = L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Tnum_of_Corrupt_Mie_Meas         = "//trim(txt)
+         trim(prefix)//"%Tnum_of_Corrupt_Mie_Meas_Bins    = "//trim(txt)
 
-    txt = L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas
+    txt = L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Tnum_of_Corrupt_Rayleigh_Meas    = "//trim(txt)
+         trim(prefix)//"%Tnum_of_Corrupt_Rayl_Meas_Bins   = "//trim(txt)
 
     txt = L1B_SPH%Tnum_of_Corrupt_Mie_Ref_Pulses
     IF (len_trim(txt).eq.0) txt = "[empty]"
@@ -775,9 +779,9 @@ contains
        Num_of_Rayleigh_Meas_Used, Num_of_Mie_Ref_Pulses_Used,&
        Num_of_Rayleigh_Ref_Pulses_Used, Num_of_Mie_Zero_Wind_Detected,&
        Num_of_Rayleigh_Zero_Wind_Det, Num_Mie_Meas_Ground_Echo_Det,&
-       Num_Rayl_Meas_Ground_Echo_Det, Tnum_of_Meas_Laser_Fr_Unlocked,&
-       Tnum_of_Ref_Pls_Lsr_Fr_Unlocked, Tnum_of_Sat_Not_on_Target_Meas,&
-       Tnum_of_Corrupt_Mie_Meas, Tnum_of_Corrupt_Rayleigh_Meas,&
+       Num_Rayl_Meas_Ground_Echo_Det, Tnum_of_Meas_Invalid,&
+       Tnum_of_Pls_valid_st_flag_false, Tnum_of_Sat_Not_on_Target_Meas,&
+       Tnum_of_Corrupt_Mie_Meas_Bins, Tnum_of_Corrupt_Rayl_Meas_Bins,&
        Tnum_of_Corrupt_Mie_Ref_Pulses, Tnum_of_Corr_Rayleigh_Ref_Pulss,&
        NF_Order, error_flag)
     !  #[
@@ -805,11 +809,11 @@ contains
     integer(IntAl),  intent(in)          :: Num_of_Rayleigh_Zero_Wind_Det
     integer(IntAl),  intent(in)          :: Num_Mie_Meas_Ground_Echo_Det
     integer(IntAl),  intent(in)          :: Num_Rayl_Meas_Ground_Echo_Det
-    integer(IntAl),  intent(in)          :: Tnum_of_Meas_Laser_Fr_Unlocked
-    integer(IntAl),  intent(in)          :: Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
+    integer(IntAl),  intent(in)          :: Tnum_of_Meas_Invalid
+    integer(IntAl),  intent(in)          :: Tnum_of_Pls_valid_st_flag_false
     integer(IntAl),  intent(in)          :: Tnum_of_Sat_Not_on_Target_Meas
-    integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Mie_Meas
-    integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Rayleigh_Meas
+    integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Mie_Meas_Bins
+    integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Rayl_Meas_Bins
     integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Mie_Ref_Pulses
     integer(IntAl),  intent(in)          :: Tnum_of_Corr_Rayleigh_Ref_Pulss
     integer(IntAl),  intent(in)          :: NF_Order
@@ -925,24 +929,24 @@ contains
          L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAl(Tnum_of_Meas_Laser_Fr_Unlocked,&
-         L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked,error_flag)
+    call SetIntAl(Tnum_of_Meas_Invalid,&
+         L1B_SPH%Tnum_of_Meas_Invalid,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAl(Tnum_of_Ref_Pls_Lsr_Fr_Unlocked,&
-         L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked,error_flag)
+    call SetIntAl(Tnum_of_Pls_valid_st_flag_false,&
+         L1B_SPH%Tnum_of_Pls_valid_st_flag_false,error_flag)
     IF (error_flag .ne. no_error) return
 
     call SetIntAl(Tnum_of_Sat_Not_on_Target_Meas,&
          L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAl(Tnum_of_Corrupt_Mie_Meas,&
-         L1B_SPH%Tnum_of_Corrupt_Mie_Meas,error_flag)
+    call SetIntAl(Tnum_of_Corrupt_Mie_Meas_Bins,&
+         L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAl(Tnum_of_Corrupt_Rayleigh_Meas,&
-         L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas,error_flag)
+    call SetIntAl(Tnum_of_Corrupt_Rayl_Meas_Bins,&
+         L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins,error_flag)
     IF (error_flag .ne. no_error) return
 
     call SetIntAl(Tnum_of_Corrupt_Mie_Ref_Pulses,&
@@ -1110,14 +1114,14 @@ contains
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, &
-                          "Total_Num_of_Measurement_Laser_Freq_Unlocked",&
-                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked),&
+                          "Total_Num_of_Measurement_Invalid",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Meas_Invalid),&
                           error_flag )
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, &
-                          "Total_Num_of_Reference_Pulse_Laser_Freq_Unlocked",&
-                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked),&
+                          "Total_Num_of_Pulse_Validity_Status_Flag_False",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Pls_valid_st_flag_false),&
                           error_flag )
     IF (error_flag .ne. no_error) return
 
@@ -1129,14 +1133,14 @@ contains
 
 
     call xml_add_SPH_item(xml_tree, path_in, &
-                          "Total_Num_of_Corrupt_Mie_Measurements",&
-                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Corrupt_Mie_Meas),&
+                          "Total_Num_of_Corrupt_Mie_Measurement_Bins",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins),&
                           error_flag )
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, &
-                          "Total_Num_of_Corrupt_Rayleigh_Measurements",&
-                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas),&
+                          "Total_Num_of_Corrupt_Rayleigh_Measurement_Bins",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins),&
                           error_flag )
     IF (error_flag .ne. no_error) return
 
@@ -1510,18 +1514,18 @@ contains
     ! Spare_4: no need to read this one
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Measurement_Laser_Freq_Unlocked"
+         "/Total_Num_of_Measurement_Invalid"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked = &
+    L1B_SPH%Tnum_of_Meas_Invalid = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Reference_Pulse_Laser_Freq_Unlocked"
+         "/Total_Num_of_Pulse_Validity_Status_Flag_False"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked = &
+    L1B_SPH%Tnum_of_Pls_valid_st_flag_false = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
@@ -1534,18 +1538,18 @@ contains
                                "Get_L1B_SPH_from_xml_tree")
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Corrupt_Mie_Measurements"
+         "/Total_Num_of_Corrupt_Mie_Measurement_Bins"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Corrupt_Mie_Meas = &
+    L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Corrupt_Rayleigh_Measurements"
+         "/Total_Num_of_Corrupt_Rayleigh_Measurement_Bins"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas = &
+    L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
@@ -1958,14 +1962,16 @@ contains
   subroutine Write_L1B_SPH_to_KVT(L1B_SPH, fileunit, error_flag)
     !  #[ write the specific product header (KVT values)
     TYPE(L1B_SPH_type), pointer     :: L1B_SPH      ! input
-    integer,            intent(in)  :: fileunit     ! input
+    !integer,            intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,            intent(out) :: error_flag   ! output
 
     ! local variables
     character(len=64) :: var_name
     character(len=64) :: var_value
     character(len=64) :: phys_unit
-    integer           :: max_value_length,begpos,endpos
+    integer           :: max_value_length
+    integer(i8_)      :: begpos,endpos
     integer(IntAl)    :: size_SPH_calc
     !integer(IntAl)    :: num_value_IntAl
     !real(FAdoxy)      :: num_value_FAdoxy
@@ -1990,7 +1996,9 @@ contains
     END IF
 
     ! save start position
-    inquire(unit=fileunit,nextrec=begpos)
+    !inquire(unit=fileunit,nextrec=begpos)
+    call GetFilePointer(fileunit,begpos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     !  #[ SPH_Descriptor 
     var_name="SPH_DESCRIPTOR"
@@ -2264,22 +2272,22 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
 
-    !  #[ Tnum_of_Meas_Laser_Fr_Unlocked
-    var_name="TOTAL_NUM_OF_MEASUREMENT_LASER_FREQ_UNLOCKED"
+    !  #[ Tnum_of_Meas_Invalid
+    var_name="TOTAL_NUM_OF_MEASUREMENT_INVALID"
     max_value_length=maxlen_IntAl  ! =11
-    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked,&
-         'IntAl','L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked',&
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Meas_Invalid,&
+         'IntAl','L1B_SPH%Tnum_of_Meas_Invalid',&
          verified_str_value_IntAl,error_flag)
     IF (error_flag .ne. no_error) goto 998
     call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
                           max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     !  #]
-    !  #[ Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
-    var_name="TOTAL_NUM_OF_REFERENCE_PULSE_LASER_FREQ_UNLOCKED"
+    !  #[ Tnum_of_Pls_valid_st_flag_false
+    var_name="TOTAL_NUM_OF_PULSE_VALIDITY_STATUS_FLAG_FALSE"
     max_value_length=maxlen_IntAl  ! =11
-    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked,&
-         'IntAl','L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked',&
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Pls_valid_st_flag_false,&
+         'IntAl','L1B_SPH%Tnum_of_Pls_valid_st_flag_false',&
          verified_str_value_IntAl,error_flag)
     IF (error_flag .ne. no_error) goto 998
     call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
@@ -2297,22 +2305,22 @@ contains
                           max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     !  #]
-    !  #[ Tnum_of_Corrupt_Mie_Meas
-    var_name="TOTAL_NUM_OF_CORRUPT_MIE_MEASUREMENTS"
+    !  #[ Tnum_of_Corrupt_Mie_Meas_Bins
+    var_name="TOTAL_NUM_OF_CORRUPT_MIE_MEASUREMENT_BINS"
     max_value_length=maxlen_IntAl  ! =11
-    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Corrupt_Mie_Meas,&
-         'IntAl','L1B_SPH%Tnum_of_Corrupt_Mie_Meas',&
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins,&
+         'IntAl','L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins',&
          verified_str_value_IntAl,error_flag)
     IF (error_flag .ne. no_error) goto 998
     call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
                           max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     !  #]
-    !  #[ Tnum_of_Corrupt_Rayleigh_Meas
-    var_name="TOTAL_NUM_OF_CORRUPT_RAYLEIGH_MEASUREMENTS"
+    !  #[ Tnum_of_Corrupt_Rayl_Meas_Bins
+    var_name="TOTAL_NUM_OF_CORRUPT_RAYLEIGH_MEASUREMENT_BINS"
     max_value_length=maxlen_IntAl  ! =11
-    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas,&
-         'IntAl','L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas',&
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins,&
+         'IntAl','L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins',&
          verified_str_value_IntAl,error_flag)
     IF (error_flag .ne. no_error) goto 998
     call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
@@ -2428,7 +2436,9 @@ contains
     IF (error_flag .ne. no_error) goto 998
     
     ! save end position
-    inquire(unit=fileunit,nextrec=endpos)
+    !inquire(unit=fileunit,nextrec=endpos)
+    call GetFilePointer(fileunit,endpos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     ! calculate L1B SPH Size
     size_SPH_calc = int(endpos-begpos,IntAl)
@@ -2475,7 +2485,8 @@ contains
     ! lines 340-620    
 
     TYPE(L1B_SPH_type), pointer     :: SPH
-    integer,            intent(in)  :: fileunit
+    !integer,            intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,            intent(out) :: error_flag
     logical, optional,  intent(in)  :: Compare
 
@@ -2486,7 +2497,7 @@ contains
     logical                    :: order_as_expected
     logical                    :: distance_check_ok
     integer(i8_)               :: DS_distance
-    integer                    :: filepos
+    integer(i8_)               :: filepos
     character(len=max_str_len) :: value
     integer                    :: exp_val_length
     integer                    :: which_DSD, AllocStatus
@@ -2905,37 +2916,37 @@ contains
     !  #]
 
     !  #[ read the total nr of meas. with laser transm. freq. unlocked
-    exp_val_length = len(SPH%Tnum_of_Meas_Laser_Fr_Unlocked)
-    exp_name       = "TOTAL_NUM_OF_MEASUREMENT_LASER_FREQ_UNLOCKED"
+    exp_val_length = len(SPH%Tnum_of_Meas_Invalid)
+    exp_name       = "TOTAL_NUM_OF_MEASUREMENT_INVALID"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Meas_Laser_Fr_Unlocked, value, &
-            "L1B%SPH%Tnum_of_Meas_Laser_Fr_Unlocked",error_flag,&
+       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Meas_Invalid, value, &
+            "L1B%SPH%Tnum_of_Meas_Invalid",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Meas_Laser_Fr_Unlocked = value(1:maxlen_IntAl)
+       SPH%Tnum_of_Meas_Invalid = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of ref. pulses with laser transm. freq. unlocked
-    exp_val_length = len(SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked)
-    exp_name       = "TOTAL_NUM_OF_REFERENCE_PULSE_LASER_FREQ_UNLOCKED"
+    exp_val_length = len(SPH%Tnum_of_Pls_valid_st_flag_false)
+    exp_name       = "TOTAL_NUM_OF_PULSE_VALIDITY_STATUS_FLAG_FALSE"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked, value, &
-            "L1B%SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked",error_flag,&
+       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Pls_valid_st_flag_false, value, &
+            "L1B%SPH%Tnum_of_Pls_valid_st_flag_false",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked = value(1:maxlen_IntAl)
+       SPH%Tnum_of_Pls_valid_st_flag_false = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of meas.with sat. not on target status
@@ -2956,37 +2967,37 @@ contains
     END IF
     !  #]
     !  #[ read the total nr of corrupt Mie measurements
-    exp_val_length = len(SPH%Tnum_of_Corrupt_Mie_Meas)
-    exp_name       = "TOTAL_NUM_OF_CORRUPT_MIE_MEASUREMENTS"
+    exp_val_length = len(SPH%Tnum_of_Corrupt_Mie_Meas_Bins)
+    exp_name       = "TOTAL_NUM_OF_CORRUPT_MIE_MEASUREMENT_BINS"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Corrupt_Mie_Meas, value, &
-            "L1B%SPH%Tnum_of_Corrupt_Mie_Meas",error_flag,&
+       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Corrupt_Mie_Meas_Bins, value, &
+            "L1B%SPH%Tnum_of_Corrupt_Mie_Meas_Bins",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Corrupt_Mie_Meas = value(1:maxlen_IntAl)
+       SPH%Tnum_of_Corrupt_Mie_Meas_Bins = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of corrupt Rayleigh measurements
-    exp_val_length = len(SPH%Tnum_of_Corrupt_Rayleigh_Meas)
-    exp_name       = "TOTAL_NUM_OF_CORRUPT_RAYLEIGH_MEASUREMENTS"
+    exp_val_length = len(SPH%Tnum_of_Corrupt_Rayl_Meas_Bins)
+    exp_name       = "TOTAL_NUM_OF_CORRUPT_RAYLEIGH_MEASUREMENT_BINS"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Corrupt_Rayleigh_Meas, value, &
-            "L1B%SPH%Tnum_of_Corrupt_Rayleigh_Meas",error_flag,&
+       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Corrupt_Rayl_Meas_Bins, value, &
+            "L1B%SPH%Tnum_of_Corrupt_Rayl_Meas_Bins",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Corrupt_Rayleigh_Meas = value(1:maxlen_IntAl)
+       SPH%Tnum_of_Corrupt_Rayl_Meas_Bins = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of corrupt Mie reference pulses
@@ -3558,7 +3569,10 @@ contains
        
     ! request a filepointer pointing to the first byte AFTER
     ! the last byte of the KVT header
-    inquire(unit=fileunit,nextrec=filepos)
+    !inquire(unit=fileunit,nextrec=filepos)
+    call GetFilePointer(fileunit,filepos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
     DS_distance = filepos - get_start_of_ds(SPH%Geolocation_DSD)
     IF ( DS_distance .ne. 0) THEN
        write(txt1,*,err=990) DS_distance
@@ -3674,7 +3688,10 @@ contains
        call logmsg(log_error,"--------------------------------------------")
        
        ! retrieve filepos
-       inquire(unit=fileunit,nextrec=filepos)
+       !inquire(unit=fileunit,nextrec=filepos)
+    call GetFilePointer(fileunit,filepos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
        write(txt1,*,err=991) filepos
        call logmsg(log_error,"filepos = "//trim(adjustl(txt1)))
        
@@ -3811,14 +3828,14 @@ contains
 
     KVT_bytesize = KVT_bytesize + &
          100+1+& ! spare_4
-         len("Total_num_of_Measurement_Laser_Freq_Unlocked")     + 1 + maxlen_IntAl             + 1 + &
-         len("Total_num_of_Reference_Pulse_Laser_Freq_Unlocked") + 1 + maxlen_IntAl             + 1 + &
-         len("Total_num_of_Sat_Not_on_Target_Measurements")      + 1 + maxlen_IntAl             + 1 + &
-         len("Total_num_of_Corrupt_Mie_Measurements")            + 1 + maxlen_IntAl             + 1 + &
-         len("Total_num_of_Corrupt_Rayleigh_Measurements")       + 1 + maxlen_IntAl             + 1 + &
-         len("Total_num_of_Corrupt_Mie_Reference_Pulses")        + 1 + maxlen_IntAl             + 1 + &
-         len("Total_num_of_Corrupt_Rayleigh_Reference_Pulses")   + 1 + maxlen_IntAl             + 1 + &
-         len("NF_Order")                                         + 1 + maxlen_IntAl             + 1
+         len("Total_num_of_Measurement_Invalid")               + 1 + maxlen_IntAl             + 1 + &
+         len("Total_Num_of_Pulse_Validity_Status_Flag_False")  + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Sat_Not_on_Target_Measurements")    + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Corrupt_Mie_Measurement_Bins")      + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Corrupt_Rayleigh_Measurement_Bins") + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Corrupt_Mie_Reference_Pulses")      + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Corrupt_Rayleigh_Reference_Pulses") + 1 + maxlen_IntAl             + 1 + &
+         len("NF_Order")                                       + 1 + maxlen_IntAl             + 1
 
     KVT_bytesize = KVT_bytesize + &
          100+1+& ! spare_5

@@ -42,7 +42,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCST   , ONLY : RDAY
-USE YOEPHY   , ONLY : LE4ALB
+USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
 
@@ -90,6 +90,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALB2SI',0,ZHOOK_HANDLE)
+ASSOCIATE(LE4ALB=>YREPHY%LE4ALB)
 
 !*  Sea ice surf. albedo for 0.25-0.69 micron (snow covered; Ebert and Curry, 1993)
 ZALBICE2(1:12,1) = (/0.975_JPRB,0.975_JPRB,0.975_JPRB,0.975_JPRB,&
@@ -241,5 +242,6 @@ DO JSW=1,KSW
 ENDDO       
     
 !     ----------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUALB2SI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALB2SI

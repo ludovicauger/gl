@@ -16,7 +16,9 @@
 #                        compiler_features module                          #
 # 24-May-2011 J. de Kloe add TestBufferedLogging                           #
 # 20-Jul-2011 J. de Kloe allow use of latlon_handling_eecfi.F90            #
-# 05-Dec-2011 M P Rennie Compile height conversion routines
+# 05-Dec-2011 M P Rennie Compile height conversion routines                #
+# 25-Feb-2014 J. de Kloe Disable some no longer used modules               #
+# 10-Apr-2014 J. de Kloe added test_f90_c_support.c                        #
 #                                                                          #
 #--------------------------------------------------------------------------#
 
@@ -59,7 +61,8 @@ EXECUTABLE2 = TestDateTimeMod
 EXECUTABLE3 = TestLunManager
 EXECUTABLE4 = TestVerbosityControl
 EXECUTABLE5 = TestErrorHandler
-EXECUTABLE6 = test_c_support
+EXECUTABLE6A = test_c_support
+EXECUTABLE6B = test_f90_c_support
 EXECUTABLE7 = TestArraytools
 EXECUTABLE8 = TestInterp1
 EXECUTABLE9 = TestAeolusConstants
@@ -89,11 +92,15 @@ OBJECTS3    = $(OBJECTS_COMMON) lunmanager.o stringtools.o \
 OBJECTS4    = $(OBJECTS_COMMON) verbositycontrol.o
 OBJECTS5    = $(OBJECTS_COMMON) errorhandler.o numerics.o \
                                 compiler_features.o
-OBJECTS6    = $(OBJECTS_COMMON) c_support.o f90_c_support.o \
+OBJECTS6A   = $(OBJECTS_COMMON) c_support.o f90_c_support.o \
                                 errorhandler.o numerics.o lunmanager.o \
                                 stringtools.o compiler_features.o
+OBJECTS6B   = f90_c_support.o
 OBJECTS7    = $(OBJECTS_COMMON) arraytools.o numerics.o stringtools.o \
-                                compiler_features.o
+                                compiler_features.o logging.o \
+                                datetimemod.o aeolusconstants.o \
+                                c_support.o f90_c_support.o lunmanager.o \
+                                errorhandler.o
 OBJECTS8    = $(OBJECTS_COMMON) interp1.o numerics.o errorhandler.o \
                                 compiler_features.o
 OBJECTS9    = $(OBJECTS_COMMON) aeolusconstants.o numerics.o
@@ -131,13 +138,17 @@ OBJECTS23   = $(OBJECTS_COMMON) height_conv.o numerics.o aeolusconstants.o
 
 # make all test programs when make is used without options
 all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  \
-     $(EXECUTABLE4)  $(EXECUTABLE5)  $(EXECUTABLE6)  \
+     $(EXECUTABLE4)  $(EXECUTABLE5)  $(EXECUTABLE6A) $(EXECUTABLE6B)  \
      $(EXECUTABLE7)  $(EXECUTABLE8)  $(EXECUTABLE9)  \
      $(EXECUTABLE10) $(EXECUTABLE11) $(EXECUTABLE12A) $(EXECUTABLE12B)\
      $(EXECUTABLE13) $(EXECUTABLE14) $(EXECUTABLE15) \
-     $(EXECUTABLE16) $(EXECUTABLE17) $(EXECUTABLE18) \
      $(EXECUTABLE19) $(EXECUTABLE20) $(EXECUTABLE21) \
-     $(EXECUTABLE22) $(EXECUTABLE23)
+     $(EXECUTABLE23)
+#     $(EXECUTABLE22) 
+# phase out the binning module
+#     $(EXECUTABLE18)
+# phase out gnuplot module
+#     $(EXECUTABLE16) $(EXECUTABLE17) 
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -169,11 +180,17 @@ $(EXECUTABLE5): $(EXECUTABLE5).o $(OBJECTS5)
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE5) \
                 $(EXECUTABLE5).o $(OBJECTS5)
 
-# link the sixth executable
-$(EXECUTABLE6): $(EXECUTABLE6).o $(OBJECTS6)
+# link the sixth executable (A)
+$(EXECUTABLE6A): $(EXECUTABLE6A).o $(OBJECTS6A)
 	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE6) \
-                $(EXECUTABLE6).o $(OBJECTS6)
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE6A) \
+                $(EXECUTABLE6A).o $(OBJECTS6A)
+
+# link the sixth executable (B)
+$(EXECUTABLE6B): $(EXECUTABLE6B).o $(OBJECTS6B)
+	@echo linking the program
+	$(CLINK) $(CLINKFLAGS) -o $(EXECUTABLE6B) \
+                $(EXECUTABLE6B).o $(OBJECTS6B)
 
 # link the seventh executable
 $(EXECUTABLE7): $(EXECUTABLE7).o $(OBJECTS7)
@@ -286,7 +303,9 @@ $(EXECUTABLE4).o: $(EXECUTABLE4).F90 $(OBJECTS4)
 
 $(EXECUTABLE5).o: $(EXECUTABLE5).F90 $(OBJECTS5)
 
-$(EXECUTABLE6).o: $(EXECUTABLE6).F90 $(OBJECTS6)
+$(EXECUTABLE6A).o: $(EXECUTABLE6A).F90 $(OBJECTS6A)
+
+$(EXECUTABLE6B).o: $(EXECUTABLE6B).c $(OBJECTS6B)
 
 $(EXECUTABLE7).o: $(EXECUTABLE7).F90 $(OBJECTS7)
 
@@ -337,11 +356,13 @@ errorhandler.o: $(OBJECTS_COMMON) errorhandler.F90 compiler_features.o
 
 c_support.o: $(OBJECTS_COMMON) c_support.F90 errorhandler.o numerics.o
 
-f90_c_support.o: f90_c_support.c
+f90_c_support.o: f90_c_support.c f90_c_support.h
 
 interp1.o: $(OBJECTS_COMMON) interp1.F90 numerics.o errorhandler.o
 
-arraytools.o: $(OBJECTS_COMMON) arraytools.F90 numerics.o
+arraytools.o: $(OBJECTS_COMMON) arraytools.F90 numerics.o logging.o \
+              datetimemod.o aeolusconstants.o \
+              c_support.o f90_c_support.o
 
 compiler_features.o: $(OBJECTS_COMMON) compiler_features.F90 numerics.o
 
@@ -432,14 +453,15 @@ clean:
 	$(RM) $(RMFLAGS) commands.txt contour_commands.txt
 	$(RM) $(RMFLAGS) testprofile*.dat
 	$(RM) $(RMFLAGS) $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)
-	$(RM) $(RMFLAGS) $(EXECUTABLE4)  $(EXECUTABLE5)  $(EXECUTABLE6)
+	$(RM) $(RMFLAGS) $(EXECUTABLE4)  $(EXECUTABLE5)
+	$(RM) $(RMFLAGS) $(EXECUTABLE6A) $(EXECUTABLE6B)
 	$(RM) $(RMFLAGS) $(EXECUTABLE7)  $(EXECUTABLE8)  $(EXECUTABLE9)
 	$(RM) $(RMFLAGS) $(EXECUTABLE10) $(EXECUTABLE11) 
 	$(RM) $(RMFLAGS) $(EXECUTABLE12A) $(EXECUTABLE12B)
 	$(RM) $(RMFLAGS) $(EXECUTABLE13) $(EXECUTABLE14) $(EXECUTABLE15)
 	$(RM) $(RMFLAGS) $(EXECUTABLE16) $(EXECUTABLE17) $(EXECUTABLE18)
 	$(RM) $(RMFLAGS) $(EXECUTABLE19) $(EXECUTABLE20) $(EXECUTABLE21)
-	$(RM) $(RMFLAGS) $(EXECUTABLE22)
+#	$(RM) $(RMFLAGS) $(EXECUTABLE22)
 
 # remove the symlinks only !
 # but don't remove the eecfi related symlink, since that one is 

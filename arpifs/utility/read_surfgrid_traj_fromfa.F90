@@ -24,16 +24,18 @@ SUBROUTINE READ_SURFGRID_TRAJ_FROMFA(KSTEP,PTRAJ_SRFC)
 !       Original  : August 2006
 !       K. Yessad (04-Apr-2007): adapt to new data flux.
 !       R. El Khatib  26-Nov-2008  Cleaning
+!       K. Yessad (July 2014): Move some variables.
 !     ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : CNMEXP, NPRINTLEV
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : CNMEXP
 USE YOMLUN   , ONLY : NINMSH, NULTRAJHR, NULOUT
 USE YOMDIM   , ONLY : YRDIM
 USE YOMTRAJ  , ONLY : NGP5
 USE YOMGEM   , ONLY : YRGEM
-USE YOMOPH   , ONLY : CFNTRAJHR, CFNGSH
+USE YOMOPH   , ONLY : YROPH
 USE SURFACE_FIELDS_MIX, ONLY : YRSURF, GPOPER
 
 !     ----------------------------------------------------------------------
@@ -63,9 +65,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ----------------------------------------------------------------------
 
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS)
 IF (LHOOK) CALL DR_HOOK('READ_SURFGRID_TRAJ_FROMFA',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & CFNGSH=>YROPH%CFNGSH, CFNTRAJHR=>YROPH%CFNTRAJHR)
 
 !     ------------------------------------------------------------------
 
@@ -138,6 +141,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('READ_SURFGRID_TRAJ_FROMFA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('READ_SURFGRID_TRAJ_FROMFA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SURFGRID_TRAJ_FROMFA

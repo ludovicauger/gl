@@ -38,7 +38,7 @@ IOassign_lookup(const char *s, Ioassign *pstart)
   while (p) {
     if (p->hash == hash) {
       char *env = IOresolve_env(p->filename);
-      found = IOstrequ(env,p->maxproc,s,NULL);
+      found = IOstrequ(env,s,NULL,NULL,p->fromproc, p->toproc);
       FREE(env);
       if (found) break; /* A match found */
     }

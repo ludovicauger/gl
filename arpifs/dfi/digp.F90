@@ -66,12 +66,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !------------------------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
+IF (LHOOK) CALL DR_HOOK('DIGP',0,ZHOOK_HANDLE)
+ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, YQ=>YGFL%YQ, &
  & NPROMA=>YRDIM%NPROMA, &
  & NFLEVG=>YRDIMV%NFLEVG, &
- & YQ=>YGFL%YQ, YCOMP=>YGFL%YCOMP, &
+ & NGPTOT=>YRGEM%NGPTOT, &
  & GFL=>YRGFL%GFL)
-IF (LHOOK) CALL DR_HOOK('DIGP',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------------------
 
 !        1.    Save GFL to buffer
@@ -83,7 +83,7 @@ IF (KDIR == 1) THEN
      IST=1
      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
      IGFL=0
-     DO JGFL=1,YGFL%NUMFLDS
+     DO JGFL=1,NUMFLDS
        SELECT CASE (YCOMP(JGFL)%LGP)
        CASE(.TRUE.)
          IF (YCOMP(JGFL)%MP /= YQ%MP) THEN
@@ -104,7 +104,7 @@ ELSEIF (KDIR == -1) THEN
      IST=1
      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
      IGFL=0
-     DO JGFL=1,YGFL%NUMFLDS
+     DO JGFL=1,NUMFLDS
        SELECT CASE (YCOMP(JGFL)%LGP)
        CASE(.TRUE.)
         IF (YCOMP(JGFL)%MP /= YQ%MP) THEN
@@ -125,6 +125,6 @@ ENDIF
 
 !------------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('DIGP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('DIGP',1,ZHOOK_HANDLE)
 END SUBROUTINE DIGP

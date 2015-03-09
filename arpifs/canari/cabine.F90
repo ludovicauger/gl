@@ -59,8 +59,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !**   1.    Interpolation verticale des ecart-types de PHI et HU.
 !**         ----------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('CABINE',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 ILEV=JPNVS
 DO JN = NFLEVG , 1 , -1
   ILEVHU=NFLEVG+JN
@@ -97,6 +97,6 @@ ESIG(2*NFLEVG+4,KPOS)=REF_S_H2 * QCAGUE(1,KPOS)
 ESIG(2*NFLEVG+5,KPOS)=REF_S_V1 * QCAGUE(1,KPOS) / QCAGUE(2,KPOS)
 
 !**------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CABINE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CABINE',1,ZHOOK_HANDLE)
 END SUBROUTINE CABINE

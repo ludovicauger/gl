@@ -4,6 +4,7 @@ SUBROUTINE CMEM_MAIN (klevs, kproma  ,& ! in: soil levels, profiles
             & phys_st_fw             ,& ! in: soil temperature
             & phys_skt_fw            ,& ! in: skin temperature
             & phys_t2m_fw            ,& ! in: 2m temperature
+            & phys_tlk_fw            ,& ! in: mixed-layer lake temperature
             & phys_sndt_fw           ,& ! in: snow density
             & phys_sndp_fw           ,& ! in: snow depth
             & phys_laih_fw           ,& ! in: LAI high vegetation
@@ -80,7 +81,7 @@ IMPLICIT NONE
 !
  INTEGER(KIND=JPIM), INTENT(IN)  :: klevs, kproma
  REAL   (KIND=JPRB), INTENT(IN), DIMENSION (kproma,klevs) ::   phys_sm_fw, phys_st_fw
- REAL   (KIND=JPRB), INTENT(IN), DIMENSION (kproma)       ::   phys_skt_fw, phys_t2m_fw, &
+ REAL   (KIND=JPRB), INTENT(IN), DIMENSION (kproma)       ::   phys_skt_fw, phys_t2m_fw, phys_tlk_fw,&
         & phys_sndt_fw, phys_sndp_fw, phys_laih_fw, phys_lail_fw, phys_fch_fw, phys_fcl_fw, &
         & phys_or_fw, phys_lsm_fw, phys_ang_fw
  INTEGER(KIND=JPIM), INTENT(IN), DIMENSION (kproma)     :: phys_vegth_fw, phys_vegtl_fw, phys_stp_fw
@@ -152,6 +153,8 @@ IMPLICIT NONE
   REAL(KIND = JPRB),POINTER :: fwc_veg(:,:) 
   REAL(KIND = JPRB),POINTER :: fb(:,:) 
   REAL(KIND = JPRB),POINTER :: ftauN(:,:) 
+  REAL(KIND = JPRB),POINTER :: ftheta(:) 
+  REAL(KIND = JPRB),POINTER :: fcostheta(:)
   INTEGER(KIND = JPIM)      :: JJ
   INTEGER(KIND = JPIM)      :: JCMEMTILE
 
@@ -198,6 +201,8 @@ CALL cmem_alloc_types (N, cmem_var)
       fwc_veg => cmem_var % fwc_veg 
            fb => cmem_var % fb 
         ftauN => cmem_var % ftauN 
+       ftheta => cmem_var % ftheta 
+    fcostheta => cmem_var % fcostheta
 
 !
 ! 0.1 Model SETUP
@@ -278,6 +283,7 @@ SELECT CASE (CFINOUT)
             & phys_st_fw             ,& ! in: soil temperature
             & phys_skt_fw            ,& ! in: skin temperature
             & phys_t2m_fw            ,& ! in: 2m temperature
+            & phys_tlk_fw            ,& ! in: mixed-layer lake temperature
             & phys_sndt_fw           ,& ! in: snow density
             & phys_sndp_fw           ,& ! in: snow depth
             & phys_laih_fw           ,& ! in: LAI high vegetation
@@ -326,7 +332,7 @@ SELECT CASE (MASK(JJ))
 !
 ! Cell values
   tfrac(:) = (ftfrac(JJ,:))
-  tau_atm = ftau_atm(JJ) / costheta
+  tau_atm = ftau_atm(JJ) / fcostheta(JJ)
   tb_au = ftb_au(JJ)
   tb_ad = ftb_ad(JJ)
 !  IF (LGPRINT)  WRITE(NULOUT,*) '--- TBSKY up:' ,tb_au

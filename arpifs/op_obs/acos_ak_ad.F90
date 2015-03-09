@@ -32,7 +32,7 @@ SUBROUTINE ACOS_AK_AD(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,&
 !           PXPD    : ..................                        (INOUT)
 !           YDGEMSPROF: GRADIENT WITH RESPECT TO YDGEMSPROF5      (INOUT)
 !           KDPP    : Number of fields, dimension of PXPP
-!           PXGEMS   : GRG layer value                           (INOUT)
+!           PXGEMS  : GHG layer value                           (INOUT)
 !           PRESH5  : HALF LEVEL PRESSURES                      (INPUT)
 !           PRESF5  : FULL LEVEL PRESSURES                      (INPUT)
 !           PXP5    : INTERMEDIATE ARRAY                        (INPUT)
@@ -121,10 +121,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.  PREPARATION
 !*    1.1 MAX. NO. OF LEVELS/obs
 
-ASSOCIATE(NPPM=>YRDIMF%NPPM, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NGHG=>YGFL%NGHG, YGHG_NL=>YGFL%YGHG_NL, NGEMS=>YGFL%NGEMS)
 IF (LHOOK) CALL DR_HOOK('ACOS_AK_AD',0,ZHOOK_HANDLE)
+ASSOCIATE(NGEMS=>YGFL%NGEMS, NGHG=>YGFL%NGHG, YGHG_NL=>YGFL%YGHG_NL, &
+ & NPPM=>YRDIMF%NPPM, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 ZMMR2VMRCO2=RMD/RMCO2
 
@@ -161,7 +161,7 @@ CALL PPFLEV(KDLEN,1,ILEN,NFLEVG,IMXKAK,NPPM,&
 
 !*    2. GHG variables:
 !        Interpolate model values to averaging kernel  pressures 
-!        and calculate model equivalent of obs as SUM(pgrg*wak)
+!        and calculate model equivalent of obs as SUM(pghg*wak)
 
 JGHG=0
 DO JGEMS=1,NGEMS
@@ -212,6 +212,6 @@ ENDDO
 
 DEALLOCATE(ILEVB,LLBELO,LLBELS,LLBLOW,LLBLES)
 
-IF (LHOOK) CALL DR_HOOK('ACOS_AK_AD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ACOS_AK_AD',1,ZHOOK_HANDLE)
 END SUBROUTINE ACOS_AK_AD

@@ -92,6 +92,9 @@ module EE_CFI_Datatypes
   !  16-Feb-2012 J. de Kloe change c_bytelen_* parameters to default integer
   !  14-Mar-2012 J. de Kloe add an extra safety check on missing dates
   !                         in Get_Date_from_DateTime
+  !  10-Feb-2012 J. de Kloe adapt interface statements to F90 standard
+  !  28-Feb-2014 J. de Kloe adapt to rename in directbinaryio
+  !  08-Apr-2014 J. de Kloe adapt to rename in directbinaryio
   !
   !  #]
   !  #[ Modules used
@@ -103,8 +106,8 @@ module EE_CFI_Datatypes
   ! calls to c/c++ routines.
   USE DirectBinaryIO, only: &
        DirectBinaryIO_fileunit_type, &
-       write_SpareBytes_to_bin_file  => write_zero_bytes_bin_file, &
-       read_SpareBytes_from_bin_file => read_zero_bytes_bin_file,  &
+       write_SpareBytes_to_bin_file  => write_spare_bytes_to_bin_file, &
+       read_SpareBytes_from_bin_file => read_spare_bytes_from_bin_file,  &
        write_Boolean_to_bin_file     => write_logical1_to_bin_file, &
        read_Boolean_from_bin_file    => read_logical1_from_bin_file, &
        write_IntAc_to_bin_file   => write_int1_to_bin_file,      &
@@ -449,15 +452,15 @@ module EE_CFI_Datatypes
   INTERFACE ee_bit_set
      module procedure ee_bit_set_IntAuc, & !  8-bit version
                       ee_bit_set_IntAus    ! 16-bit version
-  END INTERFACE ee_bit_set
+  END INTERFACE
   INTERFACE ee_bit_clear
      module procedure ee_bit_clear_IntAuc, & !  8-bit version
                       ee_bit_clear_IntAus    ! 16-bit version
-  END INTERFACE ee_bit_clear
+  END INTERFACE
   INTERFACE ee_bit_test
      module procedure ee_bit_test_IntAuc, & !  8-bit version
                       ee_bit_test_IntAus    ! 16-bit version
-  END INTERFACE ee_bit_test
+  END INTERFACE
   !  #]
   !  #[ Module interface
   ! all is public for the moment

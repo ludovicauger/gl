@@ -180,7 +180,7 @@ USE YOMPHY1  , ONLY : ALCRIN   ,ALRCN1   ,ALRCN2   ,WCRIN
 USE YOMTOPH  , ONLY : RMESOU   ,RMESOT   ,RMESOQ
 USE YOMSTA   , ONLY : YRSTA
 USE YOMSIMPHL, ONLY : LCVRASP  ,LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP, LRRMESSP
-USE YOMRCOEF , ONLY : LTLADDIA
+USE YOMRCOEF , ONLY : YRRCOEF
 
 !     ------------------------------------------------------------------
 
@@ -327,6 +327,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APLPARS',0,ZHOOK_HANDLE)
+ASSOCIATE(LTLADDIA=>YRRCOEF%LTLADDIA, &
+ & STTEM=>YRSTA%STTEM)
 !     ------------------------------------------------------------------
 
 !*
@@ -553,7 +555,7 @@ IF ( LRRMESSP ) THEN
   CALL ACDRME ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
    & PCP,PDELP,PT,PQ,PU,PV,&
    & PFRMH,ZFRMQ,PSTRMU,PSTRMV,&
-   & RMESOT,RMESOQ,RMESOU,YRSTA%STTEM)  
+   & RMESOT,RMESOQ,RMESOU,STTEM)  
 ENDIF
 
 !*
@@ -578,5 +580,6 @@ IF (.NOT.LCONDWT) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('APLPARS',1,ZHOOK_HANDLE)
 END SUBROUTINE APLPARS

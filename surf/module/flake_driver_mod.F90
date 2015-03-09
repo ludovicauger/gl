@@ -6,8 +6,9 @@ CONTAINS
 SUBROUTINE FLAKE_DRIVER( KIDIA, KFDIA, KLON,         &
                   & LDLAKEPOINT,                     &
                   & PSSRFLTI,PSLRFL,PAHFSTI,PEVAPTI, &
-                  & PUSTRTI,PVSTRTI,PFRTI,      &
-                  & PLDEPT,PGEMU,PTSTP,              & 
+                  & PUSTRTI,PVSTRTI,PFRTI,           &
+                  & PLDEPT,PGEMU,PTSTP,              &
+                  & YDCST,YDFLAKE,                   & 
 
                   & PTLICEM1M,PTLMNWM1M,PTLWMLM1M,PTLBOTM1M,PTLSFM1M, & 
                   & PHLICEM1M,PHLMLM1M,                               &
@@ -54,26 +55,10 @@ SUBROUTINE FLAKE_DRIVER( KIDIA, KFDIA, KLON,         &
 !
 ! Modules used:
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-
-USE YOS_FLAKE , ONLY :           &
- & RTPL_T_F                     , & ! Fresh water freezing point [K]
- & RTPL_L_F                     , & ! Latent heat of fusion [J kg^{-1}]
- & RTPL_RHO_W_R                 , & ! Maximum density of fresh water [kg m^{-3}]
- & RH_ICE_MIN_FLK               , & ! Minimum ice thickness [m]
- & RTPSF_L_EVAP                 , & ! Latent heat of evaporation [J kg^{-1}]
- & ROPTICPAR_MEDIUM             , & ! The derived type for optical characteristics
- & ROPTICPAR_WATER_REF          , & ! Water optical characteristics (reference)
- & ROPTICPAR_ICE_OPAQUE         , & ! Opaque ice optical characteristics
- & LEFLAKE                         ! The switch for Flake: if LEFLAKE =.TRUE., Flake model is applied
-                                   ! to all the points, for which LDLAKEPOINT(JL) = .TRUE.
-                                   ! Otherwise in all these points prognostic variables at the next
-                                   ! time step are set equal to the previous time step
-
-
-USE YOS_CST         , ONLY:      &
-  & RPI                        , & ! PI constant
-  & RDAY                           ! The number of seconds in a day
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOS_CST  , ONLY : TCST
+USE YOS_FLAKE, ONLY : TFLAKE, ROPTICPAR_MEDIUM
 
 USE FLAKERAD_MOD
 USE FLAKEENE_MOD
@@ -104,8 +89,9 @@ REAL (KIND = JPRB), INTENT(IN) :: PVSTRTI  (:) ! Y-component of momentum flux [N
 REAL (KIND = JPRB), INTENT(IN) :: PLDEPT   (:) ! The lake depth [m]
 REAL (KIND = JPRB), INTENT(IN) :: PGEMU    (:) ! The SIN of latitude
 REAL (KIND = JPRB), INTENT(IN) :: PFRTI    (:,:)  ! TILE FRACTIONS 
-
 REAL (KIND = JPRB), INTENT(IN) :: PTSTP        ! The model time step [s]
+TYPE(TCST),         INTENT(IN) :: YDCST
+TYPE(TFLAKE),       INTENT(IN) :: YDFLAKE
 
 ! The prognostic variables at previous time step  
 
@@ -129,8 +115,8 @@ REAL (KIND = JPRB), INTENT(OUT) :: PHLML    (:) ! Thickness of the mixed-layer [
 
 ! Local variables 
 
-TYPE (ROPTICPAR_MEDIUM):: ZOPTICPAR_WATER ! Optical characteristics of water
-TYPE (ROPTICPAR_MEDIUM):: ZOPTICPAR_ICE   ! Optical characteristics of ice
+TYPE (ROPTICPAR_MEDIUM) :: ZOPTICPAR_WATER ! Optical characteristics of water
+TYPE (ROPTICPAR_MEDIUM) :: ZOPTICPAR_ICE   ! Optical characteristics of ice
 
 REAL (KIND = JPRB) :: ZQ_MOMENTUM   (KLON) ! Momentum flux downwards [N m^{-2}]
 REAL (KIND = JPRB) :: ZPAR_CORIOLIS (KLON) ! Coriolis parameter [s^{-1}]
@@ -171,6 +157,15 @@ REAL (KIND = JPRB) :: ZW_STAR_SFC_FLK (KLON) ! Convective velocity scale, using 
 
 INTEGER (KIND = JPIM) :: JL                  ! Loop index 
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('FLAKE_DRIVER_MOD:FLAKE_DRIVER',0,ZHOOK_HANDLE)
+ASSOCIATE(RDAY=>YDCST%RDAY, RPI=>YDCST%RPI, &
+ & LEFLAKE=>YDFLAKE%LEFLAKE, RH_ICE_MIN_FLK=>YDFLAKE%RH_ICE_MIN_FLK, &
+ & ROPTICPAR_ICE_OPAQUE=>YDFLAKE%ROPTICPAR_ICE_OPAQUE, &
+ & ROPTICPAR_WATER_REF=>YDFLAKE%ROPTICPAR_WATER_REF, RTPL_L_F=>YDFLAKE%RTPL_L_F, &
+ & RTPL_RHO_W_R=>YDFLAKE%RTPL_RHO_W_R, RTPL_T_F=>YDFLAKE%RTPL_T_F, &
+ & RTPSF_L_EVAP=>YDFLAKE%RTPSF_L_EVAP)
 
 !==============================================================================
 !  Start calculations
@@ -239,6 +234,7 @@ INTEGER (KIND = JPIM) :: JL                  ! Loop index
   CALL FLAKERAD                                            &
     & (KIDIA        , KFDIA           , LDLAKEPOINT     ,  &
     &  PLDEPT       , ZOPTICPAR_WATER , ZOPTICPAR_ICE   ,  &
+    &  YDFLAKE      , &
     &  ZI_ATM_FLK   , ZH_ICE_P_FLK    , ZH_ML_P_FLK     ,  &
 
     &  ZI_ICE_FLK   , ZI_BOT_FLK      , ZI_W_FLK        ,  &
@@ -252,8 +248,8 @@ INTEGER (KIND = JPIM) :: JL                  ! Loop index
   CALL FLAKEENE                                                                      &
     &  (KIDIA              , KFDIA                  , KLON                    ,      &
     &   PLDEPT             , ZPAR_CORIOLIS          , LDLAKEPOINT             ,      &
-    &   ZOPTICPAR_WATER%REXTINCOEF_OPTIC(1)         , PTSTP                   ,      &
-	&   ZT_SFC_P           , ZT_ICE_P_FLK           ,                                &
+    &   ZOPTICPAR_WATER%REXTINCOEF_OPTIC(1)         , YDFLAKE                 ,      &
+    &   PTSTP              , ZT_SFC_P               , ZT_ICE_P_FLK            ,      &
     &   ZT_WML_P_FLK       , ZT_MNW_P_FLK           , ZT_BOT_P_FLK            ,      &
     &   ZH_ICE_P_FLK       , ZH_ML_P_FLK            , ZC_T_P_FLK              ,      &
     &   ZQ_W_FLK           , ZQ_ICE_FLK             , ZU_STAR_W_FLK           ,      &
@@ -280,6 +276,8 @@ INTEGER (KIND = JPIM) :: JL                  ! Loop index
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('FLAKE_DRIVER_MOD:FLAKE_DRIVER',1,ZHOOK_HANDLE)
 
 END SUBROUTINE FLAKE_DRIVER
 END MODULE FLAKE_DRIVER_MOD

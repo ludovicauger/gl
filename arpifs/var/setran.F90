@@ -45,13 +45,16 @@ subroutine setran (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
 !    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !    M.Fisher      2004-05-06 - Added argument yd_random_stream
 !    P.Bechtold    14/05/2012 replace 86400 by RDAY
+!    K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMRIP0  , ONLY : NINDAT   ,NSSSSS
 USE YOMCST    ,ONLY : RDAY
 USE RANDOM_NUMBERS_MIX
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -59,10 +62,14 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KCONSEED
 TYPE(randomNumberStream), INTENT(INOUT), OPTIONAL :: YD_RANDOM_STREAM
 INTEGER(KIND=JPIM),INTENT(OUT), OPTIONAL :: KOUTSEED
 
+!-----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: idigits, iradix, is, jdigit, iscale, iseed
 
 REAL(KIND=JPRB) :: zirr1, zs, zt, ztim
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-----------------------------------------------------------------------
 
 #include "fcttim.func.h"
 
@@ -113,5 +120,6 @@ IF (PRESENT(yd_random_stream)) THEN
   call initialize_random_numbers (iseed,yd_random_stream)
 ENDIF
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SETRAN',1,ZHOOK_HANDLE)
 end subroutine setran

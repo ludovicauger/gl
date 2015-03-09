@@ -38,16 +38,17 @@ SUBROUTINE SEKF_PREP_ASCAT
 !     2008-08-03 - K.Scipal - new sql query
 !     G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM and TCSGLEG
 !     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!     K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
-USE YOMCT0   , ONLY : LSCREEN, NSTART, NSTOP
+USE YOMCT0   , ONLY : LSCREEN
 USE YOMGEM   , ONLY : YRGEM
 USE YOMGSGEOM, ONLY : YRGSGEOM_NB
-USE YOMRIP   , ONLY : NSSSSS, NINDAT
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP0  , ONLY : NSSSSS, NINDAT
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDB
 USE YOMANCS  , ONLY : RMDI, NMDI, RADIANS, RDEGREES
@@ -57,6 +58,8 @@ USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMSEKF  , ONLY : TYPE_ASCAT_OBS, YLASCATOBS, VOL_SM_FG, NOBS_ASCAT, NOBS_ASCAT_TOT
 USE ECSORT_MIX,ONLY : KEYSORT
 USE YOMMP0   , ONLY : MYPROC
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -80,18 +83,19 @@ REAL(KIND=JPRB)                 :: ZFGDEP
 
 TYPE(TYPE_ASCAT_OBS), ALLOCATABLE :: YLASCATOBSTMP(:), YLASCATOBSTMP2(:)
 
+!     ------------------------------------------------------------------
+
 #include "getdb.h"
 #include "putdb.h"
 
 #include "openmp_obs.h"
 
-
 !     ------------------------------------------------------------------
-
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
- & NDGLG=>YRDIM%NDGLG, NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, &
- & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SEKF_PREP_ASCAT',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, &
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) 'START SEKF_PREP_ASCAT'
 
@@ -144,9 +148,6 @@ DO JKGLO=1,NGPTOT,NPROMA
 ENDDO
 
 
-
-
-
 !*     2.0 Read ASCAT soil moisture observations from ODB
 !*
 
@@ -161,7 +162,6 @@ LSCREEN=.true.
 ILEN = 0
 IKINFOLEN=2
 ALLOCATE(IKINFO(IKINFOLEN))
-
 
 
 CALL GETDB('ASCATSM',1,ILEN,INFO,0,ZINFO,0, -1, -1, -1, -1, NSCAT3, -1)
@@ -295,8 +295,6 @@ IF (IASCAT>0) THEN
 ENDIF
 
 
-
-
 !*     4.  Average, if more than one obs per grid box and timestep is found
 
 NOBS_ASCAT_TOT = 0
@@ -315,7 +313,6 @@ IF (IASCAT>1) THEN
    ENDDO
 
    CALL KEYSORT(IRET,IKEY,IASCAT,KEY=2,TRANSPOSED=.FALSE.)
-
 
 
    !* 4.2  Find multiple observations
@@ -410,7 +407,6 @@ ENDIF
 WRITE(NULOUT,*) 'ASCAT OBS PROCESSED (PROC/TOTOBS/VALID/TOTOBS after GPAVG): ', MYPROC, ILEN, IASCAT, NOBS_ASCAT_TOT
 
 
-
 !*     5.0  Clean up
 
 
@@ -421,13 +417,13 @@ CALL PUTDB('ASCATSM',1,IRET,INFO,0,ZINFO,0)
 LSCREEN=.false.
 
 
-
 !*    5.2 Deallocate arrays
 
 IF (ALLOCATED(YLASCATOBSTMP)) DEALLOCATE(YLASCATOBSTMP)
 IF (ALLOCATED(YLASCATOBSTMP2)) DEALLOCATE(YLASCATOBSTMP2)
 IF (ALLOCATED(IKEY)) DEALLOCATE(IKEY)
 IF (ALLOCATED(INDGP)) DEALLOCATE(INDGP)
+IF (ALLOCATED(IKINFO)) DEALLOCATE(IKINFO)
 
 
 !*   5.3 Flush output
@@ -435,10 +431,10 @@ IF (ALLOCATED(INDGP)) DEALLOCATE(INDGP)
 CALL FLUSH(NULOUT)
 
 
-
+!     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SEKF_PREP_ASCAT',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END ASSOCIATE
 END SUBROUTINE SEKF_PREP_ASCAT

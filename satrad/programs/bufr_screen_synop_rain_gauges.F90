@@ -713,7 +713,7 @@
         DO WHILE (IRET /= GRIB_END_OF_FILE)
           JCOUNT=JCOUNT+1
           PRINT*, "===== Message #",JCOUNT
-          CALL GRIB_GET(IGRIB,'indicatorOfParameter',IGRBCODE)
+          CALL GRIB_GET(IGRIB,'paramId',IGRBCODE)
 
           IF (IGRBCODE == 172) THEN
             ! Model land/sea mask

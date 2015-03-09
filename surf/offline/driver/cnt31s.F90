@@ -47,6 +47,10 @@ IMPLICIT NONE
 !        Original : 95-06-16
 !     ------------------------------------------------------------
 #endif
+
+#include "suinif1s.intfb.h"
+#include "cnt41s.intfb.h"
+
 LOGICAL LOPLEFT		! More gridpoints to do?
 
 LOPLEFT=.TRUE.

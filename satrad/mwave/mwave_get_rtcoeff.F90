@@ -1,5 +1,6 @@
 subroutine mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
- & knsat, kmaxchan, sat_series, sat_id, sat_sensor, i19v, i19h, i22v, i37v, i37h, i50h, i91v, i91h, i150h, ff_cwn)      
+ & knsat, kmaxchan, sat_series, sat_id, sat_sensor, i19v, i19h, i22v, i37v, &
+ & i37h, i50v, i50h, i91v, i91h, i150h, ff_cwn)      
       
 !**** Read scattering coefficients required for RTTOVSCATT
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -21,6 +22,8 @@ subroutine mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
 !     Niels Bormann  08-Mar-2011    RTTOV-10
 !     Cristina Lupu  01/02/2013     RTTOV-11
 !     Alan Geer      09-Aug-2013    More channels located and passed back
+!     Alan Geer      02-May-2014    Issues with MHS (RTTOV mixes it up with an AMSU-B)
+!     Alan Geer      15-Jan-2015    Dealing with SSMIS F-16 50v / F-17-on 50h channel.
 !
 #include "throw.h"
 !* MODULES
@@ -57,7 +60,8 @@ integer (kind=jpim), intent (out), dimension (knsat) :: i19h
 integer (kind=jpim), intent (out), dimension (knsat) :: i22v  
 integer (kind=jpim), intent (out), dimension (knsat) :: i37v  ! 37v channel index
 integer (kind=jpim), intent (out), dimension (knsat) :: i37h  ! 37h channel index
-integer (kind=jpim), intent (out), dimension (knsat) :: i50h  ! 37h channel index
+integer (kind=jpim), intent (out), dimension (knsat) :: i50v  
+integer (kind=jpim), intent (out), dimension (knsat) :: i50h  
 integer (kind=jpim), intent (out), dimension (knsat) :: i91v
 integer (kind=jpim), intent (out), dimension (knsat) :: i91h
 integer (kind=jpim), intent (out), dimension (knsat) :: i150h
@@ -101,6 +105,8 @@ i19h(:) = -1
 i22v(:) = -1
 i37v(:) = -1
 i37h(:) = -1
+i50v(:) = -1
+i50h(:) = -1
 i91v(:) = -1
 i91h(:) = -1
 i150h(:) = -1
@@ -170,12 +176,13 @@ do isat = 1,knsat
     if ( abs(zcwn - cwn_37) < cwn_range .and. ipol == 3 ) i37v(isat) = i_chan 
     if ( abs(zcwn - cwn_37) < cwn_range .and. ipol == 4 ) i37h(isat) = i_chan 
 
+    if ( abs(zcwn - cwn_50) < cwn_range .and. (ipol == 3 .or. lpol) ) i50v(isat) = i_chan !50v unique to SSMIS F-16
     if ( abs(zcwn - cwn_50) < cwn_range .and. (ipol == 4 .or. lpol) ) i50h(isat) = i_chan 
 
     if ( abs(zcwn - cwn_91) < cwn_range_very_relaxed .and. ipol == 3 ) i91v(isat) = i_chan 
     if ( abs(zcwn - cwn_91) < cwn_range_very_relaxed .and. (ipol == 4 .or. lpol)) i91h(isat) = i_chan ! 85.5 or 91 ok here
 
-    if ( abs(zcwn - cwn_150) < cwn_range_relaxed .and. (ipol == 4 .or. lpol)) i150h(isat) = i_chan 
+    if ( abs(zcwn - cwn_150) < cwn_range_very_relaxed .and. (ipol == 4 .or. lpol)) i150h(isat) = i_chan ! Aim to hit 150 to 165.5
      
     !* Store channel wavenumber for use in IFS  
     if (i_chan <= kmaxchan) ff_cwn(isat,i_chan) = coef_rttov(isat) % coef % ff_cwn(i_chan)

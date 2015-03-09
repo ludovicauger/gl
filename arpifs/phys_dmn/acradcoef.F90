@@ -137,7 +137,7 @@ USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
  & EODSI    ,EODSN    ,EODTA    ,EODTI    ,EODTN    ,&
  & EORAY    ,GCD4     ,GCE4     ,USAA     ,USAI     ,&
  & USAN     ,USBA     ,USBI     ,USBN  
-USE YOMRCOEF , ONLY : LGLOBRAD ,TRWEIGHT ,TRMATSUM
+USE YOMRCOEF , ONLY : YRRCOEF
 USE YOMMP0   , ONLY : NPROC
 USE MPL_MODULE,ONLY : MPL_ALLREDUCE
 
@@ -237,6 +237,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACRADCOEF',0,ZHOOK_HANDLE)
+ASSOCIATE(LGLOBRAD=>YRRCOEF%LGLOBRAD, TRMATSUM=>YRRCOEF%TRMATSUM, &
+ & TRWEIGHT=>YRRCOEF%TRWEIGHT)
 !-----------------------------------------------------------------------
 
 !*
@@ -1982,5 +1984,6 @@ DO JLEV=KTDIA,KTDIA+1
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACRADCOEF',1,ZHOOK_HANDLE)
 END SUBROUTINE ACRADCOEF

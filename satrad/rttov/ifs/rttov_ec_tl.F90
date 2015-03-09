@@ -63,6 +63,7 @@ SUBROUTINE RTTOV_EC_TL( &
 !        07/11/2012  Nullify profiles (P.Marguinaud)
 !        29/01/2013  Update RTTOV-11 interface (c. Lupu)
 !        27/06/2013  Interface improvements: options and PAV array (A. Geer)
+!        17/06/2014  Added check on minimum cloud fraction (S. Migliorini)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -126,7 +127,7 @@ use rttov_options_default_mod
 
   use rttov_ec_settings, only: &
     & ice_diameter_scheme, ice_optical_properties_scheme, &
-    & min_liquid_cloud, min_ice_cloud, min_cape_convection
+    & min_liquid_cloud, min_ice_cloud, min_cape_convection, min_cfrac
 
   use rttov_ec_mod, only: rttov_ec_opts, ipav
 
@@ -478,7 +479,7 @@ use rttov_options_default_mod
        where(pclfraca(:,j) > 1.0_JPRB) pclfrac2(:,j) = 1.0_JPRB
        where(pclfraca(:,j) < 0.0_JPRB) pclfrac2(:,j) = 0.0_JPRB
 
-       Where(pcldl2(:,j) > min_liquid_cloud .or. pcldi2(:,j) > min_ice_cloud)
+       Where((pcldl2(:,j) > min_liquid_cloud .or. pcldi2(:,j) > min_ice_cloud) .and. pclfrac2(:,j) > min_cfrac) ! SM
          profiles(j) % cfrac(ilay_top:ilay_bot) = pclfrac2(:,j)
        End Where
 
@@ -487,17 +488,10 @@ use rttov_options_default_mod
      ! Other gases
 
      If( opts % rt_ir % co2_data) Then
-       If (ec_opts%ltracer(1)) Then
          profiles(j) % co2(ilev_top:ilev_bot) = pav(:,ipav%co2,j) * co2_mixratio_to_ppmv
          Where( profiles(j) % co2(ilev_top:ilev_bot) < 2._JPRB*co2min) &
           &     profiles(j) % co2(ilev_top:ilev_bot) = 2._JPRB*co2min
-       ElseIf( coef_pt % coef % nco2 > 0) Then
-         If(.not.ec_opts%linterp) Then
-           n = coef_pt % coef % fmv_gas_pos(gas_id_co2)
-           profiles(j) % co2  (:) = coef_pt % coef % ref_prfl_mr(:,n)
-     Endif
        Endif
-     Endif
 
      If( opts % rt_ir % n2o_data) Then
        profiles(j) % n2o(ilev_top:ilev_bot) = pav(:,ipav%n2o,j) * n2o_mixratio_to_ppmv
@@ -655,7 +649,7 @@ use rttov_options_default_mod
        where(pclfraca(:,j) > 1.0_JPRB) pclfrac2_tl(:,j) = 0.0_JPRB
        where(pclfraca(:,j) < 0.0_JPRB) pclfrac2_tl(:,j) = 0.0_JPRB
 
-       Where(pcldl2(:,j) > min_liquid_cloud .or. pcldi2(:,j) > min_ice_cloud)
+       Where((pcldl2(:,j) > min_liquid_cloud .or. pcldi2(:,j) > min_ice_cloud) .and. pclfrac2(:,j) > min_cfrac) ! SM
          profiles_tl(j) % cfrac(ilay_top:ilay_bot) = pclfrac2_tl(:,j)
        End Where
 
@@ -664,13 +658,9 @@ use rttov_options_default_mod
      ! Other gases
 
      If( opts % rt_ir % co2_data) Then
-       If (ec_opts%ltracer(1)) Then
          profiles_tl(j) % co2(ilev_top:ilev_bot) = pav_tl(:,ipav%co2,j) * co2_mixratio_to_ppmv
          Where( pav(:,ipav%co2,j) * co2_mixratio_to_ppmv < 2._JPRB*co2min) &
           &     profiles_tl(j) % co2(ilev_top:ilev_bot) = 0.0_JPRB
-       Else
-         If(.not.ec_opts%linterp) profiles_tl(j) % co2(:) = 0.0_JPRB
-       Endif
      Endif
 
      If( opts % rt_ir % n2o_data) Then

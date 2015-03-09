@@ -64,7 +64,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARSRTM  , ONLY : JPB1, JPB2
 USE YOESRTM  , ONLY : JPGPT
 USE YOESRTWN , ONLY : NGC
-USE YOERDI   , ONLY : REPCLC
+USE YOERDI   , ONLY : YRERDI
 USE YOESRTAB , ONLY : BPADE, TRANS, RODLOW, RTBLINT
 USE YOMDIMV  , ONLY : YRDIMV
 
@@ -175,8 +175,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "srtm_reftra.intfb.h"
 #include "srtm_vrtqdr.intfb.h"
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & REPCLC=>YRERDI%REPCLC)
 
 !-- Two-stream model 1: Eddington, 2: PIFM, Zdunkowski et al., 3: discret ordinates
 ! KMODTS is set in SWREFTRA
@@ -569,6 +570,6 @@ ENDDO
 !-- end loop on JB
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT',1,ZHOOK_HANDLE)
 END SUBROUTINE SRTM_SPCVRT

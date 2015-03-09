@@ -40,8 +40,8 @@ SUBROUTINE UPDTIER15(KSTEP,KRADFR,PTSTEP)
 
 !     Modifications.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,18 +49,24 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMRIP15 , ONLY : RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
-USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RTIMTR
+USE YOMRIP0  , ONLY : NSSSSS   ,RTIMST
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM    ,&
  & RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD  
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRADFR 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IHGMT, ISTADD, ISTASS, ITIME, IZT
 
 REAL(KIND=JPRB) :: ZANGOZC, ZCOTHOZ, ZDEASOM, ZDECLIM, ZEQTIMM,&
@@ -68,17 +74,22 @@ REAL(KIND=JPRB) :: ZANGOZC, ZCOTHOZ, ZDEASOM, ZDECLIM, ZEQTIMM,&
  & ZTIMTR, ZWSOVRM  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "suecozo.intfb.h"
 
 #include "fctast.func.h"
 #include "fcttim.func.h"
 #include "fcttrm.func.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('UPDTIER15',0,ZHOOK_HANDLE)
+ASSOCIATE(RTIMTR=>YRRIP%RTIMTR)
 !     ------------------------------------------------------------------
 
 !          1.  TIME EQUATION
 !              -------------
 
-IF (LHOOK) CALL DR_HOOK('UPDTIER15',0,ZHOOK_HANDLE)
 ITIME=NINT(PTSTEP)
 IF (LTWOTL) THEN
   IZT=NINT(PTSTEP*(REAL(KSTEP,JPRB)+0.5_JPRB))
@@ -119,5 +130,6 @@ ZSITHOZ=SIN(ZANGOZC)
 CALL SUECOZO (ZANGOZC)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPDTIER15',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDTIER15

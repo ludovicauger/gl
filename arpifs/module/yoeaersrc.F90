@@ -9,6 +9,8 @@ SAVE
 !     ------------------------------------------------------------------
 !*    ** *YOEAERSRC* - CONTROL OPTIONS FOR AEROSOLS' SOURCE
 !     ------------------------------------------------------------------
+
+TYPE :: TEAERSRC
 INTEGER(KIND=JPIM) :: NMAXTAER
 INTEGER(KIND=JPIM) :: NTAER
 INTEGER(KIND=JPIM) :: NINDAER(15), NTYP(15), NBIN(15)
@@ -27,6 +29,9 @@ REAL(KIND=JPRB) :: RCODECA, RSIDECA, RCOVSRA, RSIVSRA
 
 REAL(KIND=JPRB) :: RSSFLX(9)
 REAL(KIND=JPRB) :: RDDUSRC(0:50,9)
+END TYPE TEAERSRC
+
+TYPE(TEAERSRC), POINTER :: YREAERSRC => NULL()
 
 !     ------------------------------------------------------------------
 ! MMAXTAER   : MAXIMUM TOTAL NUMBER OF AEROSOLS

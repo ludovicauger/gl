@@ -67,10 +67,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "swap53.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NS3D=>YRDIMF%NS3D, NS2D=>YRDIMF%NS2D, &
- & NSPEC2=>YRDIM%NSPEC2, &
- & NFLSUR=>YRDIMV%NFLSUR, NFLEVL=>YRDIMV%NFLEVL)
 IF (LHOOK) CALL DR_HOOK('COSJC',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ & NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR)
 !     ------------------------------------------------------------------
 
 !*    1.    PRINT.
@@ -130,7 +130,7 @@ WRITE(UNIT=NULOUT,FMT='('' END JC COMPUTATIONS '')')
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('COSJC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('COSJC',1,ZHOOK_HANDLE)
 END SUBROUTINE COSJC
 

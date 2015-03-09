@@ -43,7 +43,7 @@ INTEGER(KIND=JPIM), parameter :: JP_TSTAMP_GET     = 3
 INTEGER(KIND=JPIM), parameter :: JP_TSTAMP_PUT     = 4
 INTEGER(KIND=JPIM), parameter :: JPMAX_TSTAMP = 4
 
-INTEGER(KIND=JPIM), parameter :: JPMAX_IN_VECTOR = 5
+INTEGER(KIND=JPIM), parameter :: JPMAX_IN_VECTOR = 7
 
 
 TYPE context_t

@@ -7,8 +7,14 @@ IMPLICIT NONE
 SAVE
 !------------------------------------------------------------------------------
 
+TYPE :: TEMCICA
+
 REAL(KIND=JPRB) :: XCW(1000,140)
 INTEGER(KIND=JPIM) :: NMcI1, NMcI2
+
+END TYPE TEMCICA
+
+TYPE(TEMCICA), POINTER :: YREMCICA => NULL()
 
 !------------------------------------------------------------------------------
 ! Array (with associated dimension)s used in the Raisanen et al. (2004) cloud generator

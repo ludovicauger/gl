@@ -246,6 +246,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APACHE',0,ZHOOK_HANDLE)
+ASSOCIATE(RDTDZ1=>YRSTA%RDTDZ1)
 !     -----------------------------------------------------------------
 
 !*       1.    PRELIMINARY CALCULATIONS.
@@ -287,7 +288,7 @@ ENDIF
 
 IST = KSTART
 IPROF = KPROF
-ZDTDZSG=-YRSTA%RDTDZ1/RG
+ZDTDZSG=-RDTDZ1/RG
 ZEPS1(IST:IPROF)=PRES1H(IST:IPROF,KLEV)
 
 ! compute (pre1/prehyd1)*PR1 for input to PPGEOP.
@@ -795,5 +796,6 @@ IF(LESCALE) THEN
 ENDIF
 
 !     -----------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('APACHE',1,ZHOOK_HANDLE)
 END SUBROUTINE APACHE

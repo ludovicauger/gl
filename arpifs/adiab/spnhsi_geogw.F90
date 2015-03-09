@@ -44,13 +44,14 @@ SUBROUTINE SPNHSI_GEOGW(&
 !     Author.
 !     -------
 !        K. YESSAD (CNRM/GMAP)
+!        Original : Dec 2007
 
 !     Modifications.
 !     --------------
-!   Original : Dec 2007
 !   K. Yessad (Aug 2009): remove LSITRIC option
 !   K. Yessad (Feb 2012): tests on LL3D, LLDOSI in the caller, simplifications.
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -64,7 +65,8 @@ USE YOMDYN   , ONLY : YRDYN
 USE YOMLAP   , ONLY : TLAP
 USE YOMGEM   , ONLY : YRGEM
 USE YOMCVER  , ONLY : LVFE_DBCS, LVFE_DBCT, LVFE_DERIB
-USE SPGEOM_MOD,ONLY : SCGMAP
+USE SPGEOM_MOD,ONLY : YSPGEOM
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -136,15 +138,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NSMAX=>YRDIM%NSMAX, &
- & NPTRSVF=>YRMP%NPTRSVF, NPTRSV=>YRMP%NPTRSV, &
- & RSTRET=>YRGEM%RSTRET, &
- & LSIDG=>YRDYN%LSIDG, SIHEG=>YRDYN%SIHEG, SIVP=>YRDYN%SIVP, LIMPF=>YRDYN%LIMPF, &
- & SIFACI=>YRDYN%SIFACI, SIHEG2=>YRDYN%SIHEG2, RBTS2=>YRDYN%RBTS2, &
- & SIMI=>YRDYN%SIMI, SIMO=>YRDYN%SIMO, SITR=>YRDYN%SITR, SITRA=>YRDYN%SITRA, &
- & TDT=>YRDYN%TDT)
 IF (LHOOK) CALL DR_HOOK('SPNHSI_GEOGW',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LIMPF=>YRDYN%LIMPF, LSIDG=>YRDYN%LSIDG, RBTS2=>YRDYN%RBTS2, &
+ & SIFACI=>YRDYN%SIFACI, SIHEG=>YRDYN%SIHEG, SIHEG2=>YRDYN%SIHEG2, &
+ & SIMI=>YRDYN%SIMI, SIMO=>YRDYN%SIMO, SITR=>YRDYN%SITR, SITRA=>YRDYN%SITRA, &
+ & SIVP=>YRDYN%SIVP, &
+ & RSTRET=>YRGEM%RSTRET, &
+ & NPTRSV=>YRMP%NPTRSV, NPTRSVF=>YRMP%NPTRSVF, &
+ & TDT=>YRRIP%TDT, &
+ & SCGMAP=>YSPGEOM%SCGMAP)
+
 
 !     ------------------------------------------------------------------
 
@@ -588,6 +593,6 @@ PSPSVDG(1:NFLEVG,KSTA:KEND)=ZZSPSVDG(1:NFLEVG,KSTA:KEND)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPNHSI_GEOGW',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPNHSI_GEOGW',1,ZHOOK_HANDLE)
 END SUBROUTINE SPNHSI_GEOGW

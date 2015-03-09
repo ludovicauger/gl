@@ -1,7 +1,7 @@
 SUBROUTINE GEMS_INIT( KIDIA, KFDIA, KLEV, KLON, KTRAC, &
-   &  PSD_VF, KGRG, KTRACER, KAERO, KCHEM, PLRCH4, &
+   &  PSD_VF, KTRACER, KAERO, KCHEM, PLRCH4, &
    &  PGFL, PTENGFL, PCEN, PTENC, PTENC_SKF, PCFLX, PSCAV, &
-   &  PGRGTEND, PCHEMDV,  KFLDX , KLEVX, PGELAM, PEXTRA)
+   &  PCHEMDV)
 
 !**   INTERFACE.
 !     ----------
@@ -29,22 +29,21 @@ SUBROUTINE GEMS_INIT( KIDIA, KFDIA, KLEV, KLON, KTRAC, &
 !                                   for wash out/ wet deposition    
 !         2011-10-26, L. Jones: Fluxes no longer passed in individually
 !         2011-11-11  J. Flemming, chemistry fluxes and dry deposition and diagnostics added
+!         K. Yessad (July 2014): Move some variables.
+!         2014-04-01  J. Flemming, setting values of chemistry fluxes moved to chem_initflux.F90
 !
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCHEM  , ONLY : YRCHEM
 USE YOM_YGFL , ONLY : YGFL
-USE YOEAERSNK, ONLY : RFRDD, RFRSS, RFROM, RFRBC, RFRSO4, RFRIF
-USE YOEAERSRC, ONLY : NINDAER
 USE YOMGRIB  , ONLY : NGRBGHG
 USE YOMPHY2  , ONLY : TSPHY
-USE YOEPHY   , ONLY : LNEEONLINE
+USE YOEPHY   , ONLY : YREPHY
 USE SURFACE_FIELDS_MIX  , ONLY : YRSURF
-USE YOMCHEM  , ONLY : YRCHEM, IEXTR_DD, IEXTR_EM
-USE YOMCST   , ONLY : RPI, RDAY
-USE YOMRIP   , ONLY : NSSSSS, RSTATI, RWSOVR
 
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -52,61 +51,50 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVX
- 
 
 ! General array of 2D flux fields
 REAL(KIND=JPRB)   ,INTENT(IN), TARGET :: PSD_VF(KLON,YRSURF%YSD_VFD%NDIM)
 REAL(KIND=JPRB), INTENT(IN)      :: PGFL(KLON,KLEV,YGFL%NDIM), PTENGFL(KLON,KLEV,YGFL%NDIM1)
 REAL(KIND=JPRB), INTENT(INOUT)      :: PLRCH4(KLON,KLEV)
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLON)
 
 ! In the declaration below the INTENT attribute has been removed to comply 
 ! strict f95 standards. The attribute INTENT(INOUT) should be put back after all 
 ! compiler (especially NEC) support this extension. - R. El Khatib 04-Jun-2009
 REAL(KIND=JPRB), POINTER, INTENT(INOUT) :: PCEN(:,:,:),PTENC(:,:,:),PCFLX(:,:) & 
-        &, PGRGTEND(:,:,:), PSCAV(:), PTENC_SKF(:,:,:), PCHEMDV(:,:)
-REAL(KIND=JPRB),INTENT(INOUT), OPTIONAL :: PEXTRA(KLON,KLEVX,KFLDX)
+        &, PSCAV(:), PTENC_SKF(:,:,:), PCHEMDV(:,:)
 INTEGER(KIND=JPIM), INTENT(INOUT) :: KTRAC
+INTEGER(KIND=JPIM), INTENT(OUT) :: KAERO(YGFL%NAERO), KTRACER(YGFL%NTRAC), KCHEM(YGFL%NCHEM)
+
+!-----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ITRC, ICO2, ICH4
-INTEGER(KIND=JPIM), INTENT(OUT) :: KGRG(YGFL%NGRG), KAERO(YGFL%NAERO), KTRACER(YGFL%NTRAC), KCHEM(YGFL%NCHEM)
-INTEGER(KIND=JPIM) :: JL,JK, JEXT, ITRAC, JN, ITYP, IBIN, ICHEMDV, ICHEMFLX, IHO
+INTEGER(KIND=JPIM) :: JL, JEXT
 
-REAL(KIND=JPRB) :: ZHOURLT,ZSCALE
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZRHO, ZDVMAX
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! Pointers to various sections of PSD_VF
 REAL(KIND=JPRB), POINTER :: ZCO2O(:),ZCO2B(:),ZCO2A(:),ZCO2F(:),ZCH4(:),ZCH4F(:),&
-   &  ZCHEMDV(:),ZGFLFLX(:)
-!
-! diurnal emission factors NO
-REAL(KIND=JPRB) , DIMENSION(24), PARAMETER :: ZNOEP = (/ &
-                                                         & 0.5,0.5,0.5,0.5,0.5,0.5, &
-                                                         & 2. ,2. ,1. ,1. ,1. ,1. , &
-                                                         & 1. ,1. ,1. ,1. ,2. ,2. , &
-                                                         & 2. ,1. ,0.5,0.5,0.5,0.5  &
-                                                      & /)
+   &  ZGFLFLX(:)
 
 
 !-----------------------------------------------------------------------
-ASSOCIATE(LCHEM_DIA=>YRCHEM%LCHEM_DIA, LCHEM_DDFLX=>YRCHEM%LCHEM_DDFLX, &
- & LCHEM_CONVSCAV=>YRCHEM%LCHEM_CONVSCAV, &
- & YGRG=>YGFL%YGRG, YTRAC=>YGFL%YTRAC, YAERO=>YGFL%YAERO, YGHG=>YGFL%YGHG, &
- & NGRG=>YGFL%NGRG, YLRCH4=>YGFL%YLRCH4, NGRG_CPLO4=>YGFL%NGRG_CPLO4, &
- & NGHG=>YGFL%NGHG, NTRAC=>YGFL%NTRAC, NAERO=>YGFL%NAERO, &
- & NACTAERO=>YGFL%NACTAERO, NCHEM_DV=>YGFL%NCHEM_DV, YCHEM=>YGFL%YCHEM, &
- & YGRGTEND=>YGFL%YGRGTEND, NCHEM=>YGFL%NCHEM, &
- & YSD_VFD=>YRSURF%YSD_VFD, YSD_VF=>YRSURF%YSD_VF)
 IF (LHOOK) CALL DR_HOOK('GEMS_INIT',0,ZHOOK_HANDLE)
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, &
+ & NCHEM_DV=>YGFL%NCHEM_DV, NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NGHG=>YGFL%NGHG, &
+ & NTRAC=>YGFL%NTRAC, YAERO=>YGFL%YAERO, YCHEM=>YGFL%YCHEM, YGHG=>YGFL%YGHG, &
+ & YLRCH4=>YGFL%YLRCH4, YTRAC=>YGFL%YTRAC, &
+ & LCHEM_CONVSCAV=>YRCHEM%LCHEM_CONVSCAV, LCHEM_DDFLX=>YRCHEM%LCHEM_DDFLX, &
+ & LCHEM_DIA=>YRCHEM%LCHEM_DIA, &
+ & LNEEONLINE=>YREPHY%LNEEONLINE, &
+ & YSD_VF=>YRSURF%YSD_VF, YSD_VFD=>YRSURF%YSD_VFD)
+!-----------------------------------------------------------------------
 
 KTRAC=0
 ICO2=0
 ICH4=0
 KAERO(:)=0
-KGRG(:)=0
 KCHEM(:)=0
 KTRACER(:)=0
 
@@ -121,10 +109,6 @@ ENDDO
 DO JEXT=1,NTRAC
  KTRAC=KTRAC+1
  KTRACER(JEXT)=KTRAC
-ENDDO
-DO JEXT=1,NGRG
- KTRAC=KTRAC+1
- KGRG(JEXT)=KTRAC
 ENDDO
 DO JEXT=1,NAERO
  KTRAC=KTRAC+1
@@ -143,12 +127,8 @@ ALLOCATE( PSCAV(KTRAC) )
 PCFLX(KIDIA:KFDIA,1:KTRAC)=0.0_JPRB
 PCEN (KIDIA:KFDIA,1:KLEV,1:KTRAC)=0.0_JPRB
 PTENC(KIDIA:KFDIA,1:KLEV,1:KTRAC)=0.0_JPRB
+PSCAV(1:KTRAC)=0.0_JPRB
 
-! allocate GRG tendencies in coupled mode
-IF (NGRG_CPLO4 > 0 ) THEN
- ALLOCATE( PGRGTEND(KLON,KLEV,NGRG_CPLO4) )
- PGRGTEND(KIDIA:KFDIA,1:KLEV,1:NGRG_CPLO4)=0.0_JPRB
-ENDIF
 ! allocate dry deposition field 
 IF (NCHEM_DV > 0 ) THEN
  ALLOCATE( PCHEMDV(KLON,NCHEM_DV) )
@@ -205,17 +185,6 @@ IF(NGHG > 0 .AND. YLRCH4%LGP) THEN
   PLRCH4(KIDIA:KFDIA,1:KLEV) = PGFL(KIDIA:KFDIA,1:KLEV,YLRCH4%MP9_PH)
 ENDIF
 
-! GRG Surface Fluxes
-DO JEXT=1,NGRG
-  IF (YSD_VF%YGRGFLX(JEXT)%LSET) THEN
-    ZGFLFLX => PSD_VF(1:KLON,YSD_VF%YGRGFLX(JEXT)%MP)
-    DO JL=KIDIA,KFDIA  
-      IF(ABS(ZGFLFLX(JL)) <  9000._JPRB)  PCFLX(JL,KGRG(JEXT)) =  &
-        &  -1.0_JPRB * ZGFLFLX(JL)  
-    ENDDO
-  ENDIF
-ENDDO
-
 ! flexible tracers 
 DO JEXT=1,NTRAC
   IF (YSD_VF%YTRACFLX(JEXT)%LSET) THEN
@@ -224,50 +193,6 @@ DO JEXT=1,NTRAC
       IF(ABS(ZGFLFLX(JL)) <  9000._JPRB)  PCFLX(JL,KTRACER(JEXT)) =  &
         &  -1.0_JPRB * ZGFLFLX(JL)
     ENDDO
-  ENDIF
-ENDDO
-
-! chemistry emissions 
-ICHEMFLX=0
-
-! hour gmt 
-IHO=INT(MOD(NSSSSS+NINT(RSTATI),NINT(RDAY))/3600_JPRB)
-
-
-DO JEXT=1,NCHEM
-  IF (YCHEM(JEXT)%IGRIBSFC > 0 ) THEN
-    ICHEMFLX=ICHEMFLX+1
-    IF (.NOT. YSD_VF%YCHEMFLX(ICHEMFLX)%LSET) THEN
-      CALL ABOR1('NOT ALL CHEM FLUXES SET UP')
-    ENDIF
-    ZGFLFLX => PSD_VF(1:KLON,YSD_VF%YCHEMFLX(ICHEMFLX)%MP)
-    ! Special treatment for isoprene emissionss - diurnal cycle 
-    IF ((TRIM(YCHEM(JEXT)%CNAME) == 'ISOP' ) .OR. &
-    &   (TRIM(YCHEM(JEXT)%CNAME) == 'C5H8' )) THEN
-      DO JL=KIDIA,KFDIA
-        ! Difference w.r.t to longitude of sza max
-        ZHOURLT  =  (RPI - RWSOVR) - PGELAM(JL) 
-        ZSCALE = 1.0 + COS(ZHOURLT) * 0.9_JPRB 
-        !ZSCALE = MAX( COS(ZHOURLT), 0.0_JPRB) * RPI 
-        PCFLX(JL,KCHEM(JEXT)) =  -1.0_JPRB * MAX(0.0_JPRB, ZGFLFLX(JL)*ZSCALE)  
-      ENDDO
-!    ELSEIF (TRIM(YCHEM(JEXT)%CNAME) == 'NO' .AND. ABS( ZGFLFLX(JL) ) > 2.0e-11 )  THEN
-!      DO JL=KIDIA,KFDIA
-!!      ! aprox local hour 
-!        ILHO=MIN(23, MAX(0, MOD ( IHO + INT (24.0_JPRB * PGELAM(JL)/RPI) , 24_JPIM )))
-!        PCFLX(JL,KCHEM(JEXT)) =  -1.0_JPRB * MAX(0.0_JPRB, ZGFLFLX(JL)*ZNOEP(ILHO+1))
-!      ENDDO
-    ELSE
-      DO JL=KIDIA,KFDIA  
-        PCFLX(JL,KCHEM(JEXT)) =  -1.0_JPRB * MAX(0.0_JPRB, ZGFLFLX(JL))  
-      ENDDO
-    ENDIF
-
-    IF (LCHEM_DIA) THEN 
-      DO JL=KIDIA,KFDIA  
-        PEXTRA(JL,JEXT,IEXTR_EM)= PEXTRA(JL,JEXT,IEXTR_EM) - PCFLX(JL,KCHEM(JEXT)) * TSPHY
-      ENDDO  
-    ENDIF
   ENDIF
 ENDDO
 
@@ -290,11 +215,6 @@ DO JEXT=1,NTRAC
   PCEN(KIDIA:KFDIA,1:KLEV,ITRC)=PGFL(KIDIA:KFDIA,1:KLEV,YTRAC(JEXT)%MP9_PH)
   PTENC(KIDIA:KFDIA,1:KLEV,ITRC)=PTENGFL(KIDIA:KFDIA,1:KLEV,YTRAC(JEXT)%MP1)
 ENDDO
-DO JEXT=1,NGRG
-  ITRC=KGRG(JEXT)
-  PCEN(KIDIA:KFDIA,1:KLEV,ITRC) =PGFL(KIDIA:KFDIA,1:KLEV,YGRG(JEXT)%MP9_PH)
-  PTENC(KIDIA:KFDIA,1:KLEV,ITRC)=PTENGFL(KIDIA:KFDIA,1:KLEV,YGRG(JEXT)%MP1)
-ENDDO
 DO JEXT=1,NACTAERO
   ITRC=ITRC+1
   PCEN(KIDIA:KFDIA,1:KLEV,ITRC) =PGFL(KIDIA:KFDIA,1:KLEV,YAERO(JEXT)%MP9_PH)
@@ -315,92 +235,8 @@ DO JEXT=1,NCHEM
     PTENC(KIDIA:KFDIA,1:KLEV,ITRC)=0.0_JPRB
   ENDIF
 ENDDO
-! LOAD PGRGTEND
-DO JEXT=1,NGRG_CPLO4
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      PGRGTEND(JL,JK,JEXT)=PGFL(JL,JK,YGRGTEND(JEXT)%MP)
-    ENDDO
-  ENDDO
-ENDDO
 
-! add deposition fluxes (flux = dv * conc(lowest level)*density)
-ICHEMDV=0
-! very simple approximation for density
-ZRHO=1.0_JPRB
-! limit max der dep velocity based on box height
-ZDVMAX=30.0_JPRB/TSPHY
-DO JEXT=1,NCHEM
-! negative flux is from surface to atmopshere 
-  IF (YCHEM(JEXT)%IGRIBDV > 0 ) THEN
-    ICHEMDV=ICHEMDV+1
-    ZCHEMDV => PSD_VF(1:KLON,YSD_VF%YCHEMDV(ICHEMDV)%MP)
-    DO JL=KIDIA,KFDIA
-      PCHEMDV(JL,ICHEMDV) = ZCHEMDV(JL)
-    ENDDO
-    ZSCALE=1.0_JPRB
-    IF (LCHEM_DDFLX) THEN 
-      DO JL=KIDIA,KFDIA
-         ZHOURLT  =  (RPI - RWSOVR) - PGELAM(JL) 
-            ! Difference w.r.t to longitude of sza max
-         ZSCALE = 1.0 + COS(ZHOURLT) * 0.7_JPRB 
-         PCFLX(JL,KCHEM(JEXT)) =  PCFLX(JL,KCHEM(JEXT)) + &
-         &  ( MIN(ZDVMAX,ZSCALE*ZCHEMDV(JL)) * PCEN(JL,KLEV,KCHEM(JEXT)) * ZRHO )  
-      ENDDO
-      IF (LCHEM_DIA) THEN 
-        DO JL=KIDIA,KFDIA  
-           ZHOURLT  =  (RPI - RWSOVR) - PGELAM(JL) 
-            ! Difference w.r.t to longitude of sza max
-          ZSCALE = 1.0 + COS(ZHOURLT) * 0.7_JPRB 
-          IF (TRIM(YCHEM(JEXT)%CNAME) == 'O3' ) ZSCALE = 1.5_JPRB* ZSCALE 
-          PEXTRA(JL,JEXT,IEXTR_DD) = PEXTRA(JL,JEXT,IEXTR_DD) - &
-         &  ( MIN(ZDVMAX,ZSCALE*ZCHEMDV(JL)) * PCEN(JL,KLEV,KCHEM(JEXT)) * ZRHO ) * TSPHY  
-       ENDDO  
-      ENDIF
-    ENDIF
-  ENDIF
-ENDDO
-
-! Initialise scavenging coefficients
-IF (KTRAC>0) THEN
-
-  PSCAV(:)=0.0_JPRB
-
- ! Initialize here for other soluble tracers
-
-  ITRAC=NGHG+NTRAC+NGRG
- ! Aerosol part
-  DO JN=1,NAERO
-    ITYP=NINDAER(JN)/10
-    IBIN=NINDAER(JN)-ITYP*10
-    JEXT=ITRAC+JN
-    IF(ITYP==1) THEN
-      PSCAV(JEXT)=RFRSS(IBIN)
-    ELSEIF (ITYP==2) THEN
-      PSCAV(JEXT)=RFRDD(IBIN)
-    ELSEIF (ITYP==3) THEN
-      PSCAV(JEXT)=RFROM(IBIN)
-    ELSEIF (ITYP==4) THEN
-      PSCAV(JEXT)=RFRBC(IBIN)
-    ELSEIF (ITYP==5) THEN
-      PSCAV(JEXT)=RFRSO4(IBIN)
-    ELSEIF (ITYP==6) THEN
-      PSCAV(JEXT)=RFRIF
-    ENDIF
-  ENDDO
-
-! test set scavenging (no removal) for convective scheme 
-  IF (LCHEM_CONVSCAV) THEN
-    DO JEXT=1,NCHEM
-      IF ((TRIM(YCHEM(JEXT)%CNAME) == 'HNO3' ) .OR. &
-      &   (TRIM(YCHEM(JEXT)%CNAME) == 'H2O2' ) .OR. &
-      &   (TRIM(YCHEM(JEXT)%CNAME) == 'SO4' ) .OR. &
-      &   (TRIM(YCHEM(JEXT)%CNAME) == 'NO3_A' ) .OR. & 
-      &   (TRIM(YCHEM(JEXT)%CNAME) == 'NH3' )) PSCAV(KCHEM(JEXT)) =  0.5_JPRB 
-    ENDDO
-  ENDIF
-ENDIF
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('GEMS_INIT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GEMS_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE GEMS_INIT

@@ -117,6 +117,11 @@ program L2B_processor
   ! 20-Mar-2012  J. de Kloe added filling of the group id fields
   ! 22-Mar-2012  J. de Kloe remove some obsolete variables
   ! 14-Nov-2012  J. de Kloe remove unused use imports
+  ! 06-Feb-2014  M. Rennie  Put meas map prints inside scientific_debug
+  ! 11-Feb-2014  J. de Kloe make method types consistent
+  ! 14-Feb-2014  M. Rennie  Call Classify,Select_And_Weigh_*_Meas once
+  ! 14-Apr-2014  J. de Kloe phase out standalone_version variable
+  ! 13-Nov-2014  M. Rennie  put in proper AMD screening
   !
   !  #]
   !  #[ modules used
@@ -141,7 +146,7 @@ program L2B_processor
                          Copy_L1B_fields_to_WorkingData, &
                          Copy_L1B_Calib_to_WorkingData
   USE L2B_Proc_Settings, only: L2BP_Settings_type, &
-                               Extinction_Needed
+                               Extinction_Needed, scientific_debug
                                !BackscatterRatio_Needed
   USE ReadAMDdata, only: Load_All_AMD_Profiles
   USE JobOrder_DataStructure, only: JobOrderData_type
@@ -166,7 +171,11 @@ program L2B_processor
   USE L2B_Meas_Map_ADS, only: AsciiWrite_2D_Meas_Map
 
   USE DataSetDescriptor, only: get_nr_of_dataset_records
-  USE Classification, only: CloseClassification
+  USE Classification, only: CloseClassification, Classify
+  USE Select_And_Weigh_Measurements, only: Select_And_Weigh_Rayleigh_Meas,&
+                                           Select_And_Weigh_Mie_Meas,&
+                                           LogWrite_RayleighSelectionMap,&
+                                           LogWrite_MieSelectionMap
   USE Construct_Obs, only: Print_Constr_Obs_Mie, Print_Constr_Obs_Rayleigh
   USE EE_CFI_DataTypes, only:  FAdoxy, & ! IntAuc, IntAus, IntAl,
        GetIntAus, GetIntAuc, CheckWithinTimeRange, DateTimeType, &
@@ -277,6 +286,7 @@ program L2B_processor
   integer :: first_meas, last_meas
 
   integer :: WD_fileunit
+  integer :: DSR_info(3)
   character(len=256) :: WorkingData_dumpfile
   logical :: WD_dump
   !  #]
@@ -346,7 +356,7 @@ program L2B_processor
      ! import AMD header information
      call aeolus_l2bp_import_AMD_Headers (AMD_Headers, &
           nr_of_AMD_profiles, error_flag, &
-          AMD_filename=L2BP_Settings%NWPfile(AMD_file)%name)
+          AMD_filename=L2BP_Settings%NWPfile(AMD_file)%name,DSR_info=DSR_info)
      IF (error_flag .ne. no_error) THEN
         call logmsg(log_error,"aborted aeolus_l2bp_import_AMD_Headers")
         call program_abort(error_flag,"aeolus_l2bp_import_AMD_Headers")
@@ -379,8 +389,11 @@ program L2B_processor
         END IF
 
         ! screen the AMD input information
-        call Screen_AMD_Data(AMD(AMD_profile_nr), &
-             WorkingData%AMD_InputScreening(AMD_profile_nr), error_flag)
+        call Screen_AMD_Data(AMD(AMD_profile_nr),AMD_Headers, &
+             L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params, &
+             WorkingData%AMD_InputScreening(AMD_profile_nr), &
+             DSR_info,error_flag)
+
         IF (error_flag .ne. no_error) THEN
            call logmsg(log_error,"aborted Screen_AMD_Data")
            call program_abort(error_flag,"Screen_AMD_Data")
@@ -726,8 +739,8 @@ program L2B_processor
 ! (at the moment it uses all measurements available, so the full L1B file)
               call Calibration_FP_On_Upper_Bin( &
                    WorkingData, &
-                   int(L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                   Optical_Properties_Params%MolExt_Method),&
+                   L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+                       Optical_Properties_Params%MolExt_Method,&
                    calibration_and_solid_angle, &
                    error_flag)
               call catch_error(error_flag,"Calibration_FP_On_Upper_Bin")
@@ -742,10 +755,10 @@ program L2B_processor
         
         meas_loop2: DO m=1,size(WorkingData%Meas_Level_Data)
            call Calc_Extinction(WorkingData, m, &
-                int(L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                        Optical_Properties_Params%MolExt_Method),&
-                int(L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                        Optical_Properties_Params%PartExt_Method),&
+                L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+                        Optical_Properties_Params%MolExt_Method,&
+                L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+                        Optical_Properties_Params%PartExt_Method,&
                 error_flag, &
                 calibr_on_upper_bin, calibration_and_solid_angle)
            call catch_error(error_flag,"Calc_Extinction")
@@ -796,6 +809,37 @@ program L2B_processor
                     Optical_Properties_Params%Min_Altitude_for_Assuming_Rho_1)
         call catch_error(error_flag,"Calc_BackscatterRatio")
     end do meas_loop3
+
+    !Moved from L2BP_primary to here, only needs to run once
+    call logmsg(log_debug,"calling: Classify")
+    meas_loop4: DO m=1,size(WorkingData%Meas_Level_Data)
+       call Classify(WorkingData, m, &
+                     L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params, &
+                     error_flag)
+       call catch_error(error_flag,"Classify")
+    END DO meas_loop4
+
+    call logmsg(log_debug,"calling: Select_And_Weigh_Rayleigh_Meas")
+    meas_loop5: DO m=1,size(WorkingData%Meas_Level_Data)
+       call Select_And_Weigh_Rayleigh_Meas(WorkingData, m, error_flag)
+       call catch_error(error_flag,"Select_And_Weigh_Rayleigh_Meas")
+    END DO meas_loop5
+
+    call LogWrite_RayleighSelectionMap(WorkingData, L2BP_Settings%L2B_AuxPar, &
+                                       "Rayleigh selection result",error_flag)
+    call catch_error(error_flag,"LogWrite_RayleighSelectionMap")
+
+
+    call logmsg(log_debug,"calling: Select_And_Weigh_Mie_Meas")
+    meas_loop6: DO m=1,size(WorkingData%Meas_Level_Data)
+       call Select_And_Weigh_Mie_Meas(WorkingData, m, error_flag)
+       call catch_error(error_flag,"Select_And_Weigh_Mie_Meas")
+    END DO meas_loop6
+
+    call LogWrite_MieSelectionMap(WorkingData, L2BP_Settings%L2B_AuxPar, &
+                                  "Mie selection result",error_flag)
+    call catch_error(error_flag,"LogWrite_MieSelectionMap")
+
     !END IF
     !  #]
 
@@ -907,7 +951,6 @@ program L2B_processor
                           L2BP_Settings%L2B_Auxpar,&
                           channel=Mie_channel,&
                           group_nr=mie_group_count,&
-                          standalone_version=.true.,&
                           error_flag=error_flag)
         call catch_error(error_flag,"L2BP_primary")
         
@@ -937,7 +980,6 @@ program L2B_processor
                           L2BP_Settings%L2B_Auxpar,&
                           channel=Rayleigh_channel,&
                           group_nr=rayleigh_group_count,&
-                          standalone_version=.true.,&
                           error_flag=error_flag)
         call catch_error(error_flag,"L2BP_primary")
         
@@ -1038,13 +1080,16 @@ program L2B_processor
 
         ! print the Map describing which measurement contributed
         ! to which observation for the Mie channel
-        print *,"Map of Mie winds:"
-        call AsciiWrite_2D_Meas_Map(&
-             L2B%Meas_Map_ADS(first_meas:last_meas)%&
-                 Mie_Map_of_L1B_Meas_Used,&
-             fileunit_stdout, prefix="MieMap",&
-             error_flag=error_flag)
-        call catch_error(error_flag,"AsciiWrite_2D_Meas_Map")
+        IF (scientific_debug) THEN
+          print *,"Map of Mie winds:"
+          call AsciiWrite_2D_Meas_Map(&
+               L2B%Meas_Map_ADS(first_meas:last_meas)%&
+                   Mie_Map_of_L1B_Meas_Used,&
+               fileunit_stdout, prefix="MieMap",&
+               error_flag=error_flag)
+          call catch_error(error_flag,"AsciiWrite_2D_Meas_Map")
+        END IF
+
 
         !print *,"=========== printing Mie hlos_profiles: =============="
         !do o=1,L2B(igroup)%Mie_MDS%N_Obs_Mie_Actual
@@ -1065,13 +1110,16 @@ program L2B_processor
 
         ! print the Map describing which measurement contributed
         ! to which observation for the Rayleigh channel
-        print *,"Map of Rayleigh winds:"
-        call AsciiWrite_2D_Meas_Map(&
-             L2B%Meas_Map_ADS(first_meas:last_meas)%&
-                 Rayleigh_Map_of_L1B_Meas_Used,&
-             fileunit_stdout, prefix="RayleighMap",&
-             error_flag=error_flag)
-        call catch_error(error_flag,"AsciiWrite_2D_Meas_Map")
+        
+        IF (scientific_debug) THEN
+          print *,"Map of Rayleigh winds:"
+          call AsciiWrite_2D_Meas_Map(&
+               L2B%Meas_Map_ADS(first_meas:last_meas)%&
+                   Rayleigh_Map_of_L1B_Meas_Used,&
+               fileunit_stdout, prefix="RayleighMap",&
+               error_flag=error_flag)
+          call catch_error(error_flag,"AsciiWrite_2D_Meas_Map")
+        END IF
 
         !print *,"=========== printing Rayleigh hlos_profiles: =============="
         !do o=1,L2B(igroup)%Rayleigh_MDS%N_Obs_Rayleigh_Actual

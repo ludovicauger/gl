@@ -80,8 +80,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttrm.func.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('CPQSOL',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 DO JROF=KSTART,KPROF
@@ -103,6 +103,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPQSOL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPQSOL',1,ZHOOK_HANDLE)
 END SUBROUTINE CPQSOL

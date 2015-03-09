@@ -18,7 +18,8 @@
 !     MODIFICATIONS.
 !     --------------
 !     2012-12-01   M. Diamantakis  Move LTRCMFIX_PS to YOM_YGFL to allow use by other GFL fields 
-
+!     2014-12-01   M. Diamantakis  Move all mass fixers to YOM_YGFL to allow use by other 
+!                                  GFL fields
 MODULE YOMCHEM
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -30,6 +31,7 @@ SAVE
      REAL(KIND=JPRB), PARAMETER :: REPSCHEM = 1.0e-25_JPRB 
 
 !   pointer to mass budget fields in extra array 
+
     INTEGER(KIND=JPIM),PARAMETER:: IEXTR_EM=1, IEXTR_DD=2, IEXTR_WD=3, IEXTR_CH=4, IEXTR_NG=5, IEXTR_FE=6
     INTEGER(KIND=JPIM),PARAMETER:: IEXTR_ROH=7,IEXTR_PH=8, IEXTR_ROH_TROP=9, IEXTR_CHEMX=10
 
@@ -51,30 +53,30 @@ TYPE :: TCHEM
      LOGICAL    :: LCHEM_NOXADV
 !    apply both O3 CBM4 and Cariolle in Stratopshere
      LOGICAL    :: LCHEM_STMA
-!    proportional mass fixer  
-     LOGICAL    :: LTRCMFP
-!    additive mass fixer based on t - t+1 diff 
-     LOGICAL    :: LTRCMFA_DIF
-!    additive mass fixer based on horizontal laplace 
-     LOGICAL    :: LTRCMFA_LAP
-!    additive mass fixer based on vertical laplace
-     LOGICAL    :: LTRCMFA_VER
 !    use analysed ozone of ic in startosphere 
      LOGICAL    :: LCHEM_ANAO3
 !   mass change in SL pressure fixer       
-    REAL(KIND=JPRB)        :: SMASSCOR (200)  
+    REAL(KIND=JPRB)        :: SMASSCOR (300)  
 !  surpress NOx in Stratopshere by setting it to zero  
     LOGICAL     :: LCHEM_0NOX
 !  use CH4 analysis as IC for methane   
     LOGICAL     :: LCHEM_ANACH4
 !  apply scvangening in convection, but not removal   
     LOGICAL     :: LCHEM_CONVSCAV
+!  apply C-SHAPE NOx LI profile   
+    LOGICAL     :: LCHEM_CSHAPE 
+!  apply grid scaling in wet deposition   
+    LOGICAL     :: LCHEM_WDFR 
 !  apply htap setting   
     LOGICAL     :: LCHEM_HTAP 
 ! fixed CH4 value 
     REAL(KIND=JPRB) :: RCH4CONST  
+! variable tropopause (humidity)
+    LOGICAL :: LCHEM_TROPO
 !   arrays with of unused fields in extra arrays for IEXTR_EM, IEXTR_DD and IEXTR_WD 
     INTEGER(KIND=JPIM) :: IEXTR_FREE(3,160) 
+
+
 END TYPE TCHEM
 
 TYPE(TCHEM), POINTER :: YRCHEM => NULL()

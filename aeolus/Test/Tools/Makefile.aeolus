@@ -13,6 +13,8 @@
 #                         Test/Tools directory                    #
 # 02-May-2011 J. de Kloe  added new test nr 14                    #
 # 22-Dec-2011 J. de Kloe  added 2 calls to simplify_logging_lines #
+# 19-Feb-2014 J. de Kloe  take out OS dependent expected output   #
+#                         for test #0                             #
 #                                                                 #
 #-----------------------------------------------------------------#
 
@@ -22,8 +24,8 @@
 # General settings and compiler options
 include  ../../Makeoptions
 
-# defines the OSNAME variable
-include  ../../Systemsettings
+## defines the OSNAME variable
+#include  ../../Systemsettings
 
 # directory in which the program to be tested can be found
 TESTINGDIR  = ../../Tools/
@@ -128,8 +130,7 @@ all: $(TEST0) $(TEST1) $(TEST2) $(TEST3) $(TEST4) \
 # that might otherwise confuse the difftool.
 
 $(TEST0): $(TESTOUTPUT0)
-	@-../compare_result_reals $(TESTOUTPUT0) \
-                          $(EXPECTEDTESTOUTPUT0).$(OSNAME)_$(F90) 0; \
+	@-../compare_result_reals $(TESTOUTPUT0) $(EXPECTEDTESTOUTPUT0) 0; \
         touch $(TEST0)
 $(TEST1): $(TESTOUTPUT1) $(TEST0)
 	@-../compare_result_reals $(TESTOUTPUT1) $(EXPECTEDTESTOUTPUT1) 1; \

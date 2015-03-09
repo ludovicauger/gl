@@ -1,7 +1,8 @@
 INTERFACE
-SUBROUTINE SURFEXCDRIVERS    ( &
+SUBROUTINE SURFEXCDRIVERS    ( YDSURF, &
  &   KIDIA, KFDIA, KLON, KLEVS, KTILES, KSTEP &
  & , PTSTEP, PRVDIFTS &
+ & , LDSURF2 &
 ! input data, non-tiled
  & , KTVL, KTVH, PCVL, PCVH &
  & , PLAIL, PLAIH &
@@ -23,8 +24,8 @@ SUBROUTINE SURFEXCDRIVERS    ( &
  & , PZ0MW, PZ0HW, PZ0QW, PCPTSPP, PQSAPP, PBUOMPP &
  & )
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-
+USE PARKIND1, ONLY : JPIM, JPRB
+USE, INTRINSIC :: ISO_C_BINDING
 
 !------------------------------------------------------------------------
 
@@ -67,6 +68,9 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      PCVH     :    High vegetation fraction
 !      PLAIL    :    Low vegetation LAI
 !      PLAIH    :    High vegetation LAI
+
+!  Logical:
+!      LDSURF2  :    TRUE when simplified surface scheme called
 
 !    Reals with tile index (In): 
 !      PFRTI    :    TILE FRACTIONS                                   (0-1)
@@ -151,6 +155,7 @@ IMPLICIT NONE
 
 ! Declaration of arguments
 
+TYPE(C_PTR)       ,INTENT(IN)    :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
@@ -159,6 +164,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
+LOGICAL           ,INTENT(IN)    :: LDSURF2
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 

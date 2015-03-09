@@ -12,6 +12,8 @@ module odb2_module
   !   25 May 2012  M. Rennie   Initial version
   !   28-Nov-2012  J. de Kloe  add aliasses for kind definitons
   !                            and fix folding marks
+  !   04-Feb-2013  M. Rennie   Add option to write ODB_STRING
+  !   12-Feb-2014  J. de Kloe  remove invalid ncolumns initialisation
   !
   !  #]
   !  #[ modules used
@@ -48,8 +50,9 @@ module odb2_module
     integer :: nreal        !no. of real columns 
     integer :: ninteger     !no. of integer columns
     integer :: nbitfield    !no. of bitfield columns
+    integer :: nstring      !no. of string columns
     integer(kind=4) :: ncolumns   ! total no. of odb columns to write
-    integer(kind=C_INT)     :: c_ncolumns=2
+    integer(kind=C_INT)     :: c_ncolumns ! =2 init here is not allowed in F90
     character(len=128), dimension(50) :: column_names
     character(len=128), dimension(50) :: bitfield_names
     character(len=128), dimension(50) :: bitfield_vals
@@ -124,7 +127,17 @@ contains
       col_count=col_count+1
     end do
 
-    !Third loop over number of bitfield columns to set up the column names
+    !Third loop over number of string columns to set up the column names
+    do i=1,ODB_settings%nstring
+
+      cerr = odb_write_set_column(ODB_settings%odb_it, col_count,  ODB_STRING, &
+                                  trim(ODB_settings%column_names(col_count+1))//achar(0))
+
+      if (cerr /=0) print *, 'Error in odb_write_set_column for strings'
+      col_count=col_count+1
+    end do
+
+    !Fourth loop over number of bitfield columns to set up the column names
     do i=1,ODB_settings%nbitfield
 
       cerr = odb_write_set_bitfield(ODB_settings%odb_it, col_count,  ODB_BITFIELD, &
@@ -204,6 +217,7 @@ contains
     if (cerr /=0) print *, 'Error in odb_read_iterator_new'
 
     !no. of columns in the odb
+    ODB_settings%c_ncolumns = 2 ! init
     cerr = odb_read_get_no_of_columns(ODB_settings%odb_it, ODB_settings%c_ncolumns)
     if (cerr /=0) print *, 'Error in odb_read_get_no_of_columns'
 

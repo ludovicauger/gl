@@ -46,6 +46,8 @@ SAVE
 !
 !-----------------------------------------------------------------------
 !
+
+TYPE :: TMLM
 LOGICAL LOCMLTKE      
 LOGICAL LLINLOG      
 REAL(KIND=JPRB) G
@@ -70,6 +72,7 @@ REAL (KIND = JPRB), ALLOCATABLE :: R(:)
 REAL (KIND = JPRB), ALLOCATABLE :: F(:)
 REAL (KIND = JPRB), ALLOCATABLE :: Z(:)
 REAL (KIND = JPRB), ALLOCATABLE :: DELZ(:)
+END TYPE TMLM
 
 !     ------------------------------------------------------------------
 END MODULE YOS_MLM

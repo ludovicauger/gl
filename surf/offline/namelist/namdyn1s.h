@@ -1,3 +1,3 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMDYN1S/TSTEP ,TDT, NACCTYPE
+NAMELIST/NAMDYN1S/TSTEP ,TDT, NACCTYPE,LPREINT,LSWINT,LFLXINT
 !     ------------------------------------------------------------------

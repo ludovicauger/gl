@@ -15,6 +15,7 @@ module WindResultExtraction
   ! 15-Dec-2011 J. de Kloe    adapted to removal of N_BRC_in_group
   ! 15-Dec-2011 J. de Kloe    correct a few typos
   ! 01-Mar-2012 J. de Kloe    adapt to changes in l2bc_datastructure
+  ! 17-Feb-2014 M. Rennie     Remove print
   !
   !  #]
   !  #[ modules used
@@ -220,7 +221,7 @@ contains
        return
     end if
 
-    print *,"Using wind_id: = ",wind_id
+    !print *,"Using wind_id: = ",wind_id
 
     ! store for use during next call
     WindResultIterator%last_reported_wind_id = wind_id

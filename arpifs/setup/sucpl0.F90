@@ -30,10 +30,14 @@ SUBROUTINE SUCPL0
 !     AUTHOR.
 !     -------
 !        /CNRM/GMGEC/EAC/JPh Piedelievre 2000-11-30
+
+!     Modifications:
+!     --------------
 !        Modified : 01-12-07 P. Marquet - Modifications for Climat-V4
 !        Modified : 05-10-07 A. Alias   - ajout de FCCHLL/FCCHLN/FCEVAP
 !        Modified : 14-10-09 A. Alias   - FCWIMO/FCSUBL added
 !        K. Yessad (Jan 2010): remove useless variables.
+!        K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,7 +47,8 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : YRGEM
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDPHY  , ONLY : YRDPHY
-USE YOMCT0   , ONLY : NPRINTLEV    ,LALLOPR
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMCPL   , ONLY : FCSTSU       ,FCSTSV    ,FCCHAS    ,&
  & FCRSOS   ,FCHUMS       ,FCRUIS    ,FCCHSS    ,&
  & FCHUML   ,FCHUMN       ,FCTSUR2   ,FCTSTS    ,&
@@ -59,10 +64,10 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
-ASSOCIATE(NTSSG=>YRDPHY%NTSSG, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON)
 IF (LHOOK) CALL DR_HOOK('SUCPL0',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, &
+ & NTSSG=>YRDPHY%NTSSG, &
+ & NGPTOT=>YRGEM%NGPTOT)
 !      ----------------------------------------------------------------
 
 LLP=NPRINTLEV >= 1.OR. LALLOPR
@@ -155,6 +160,6 @@ FCWIMO =0.0_JPRB
 FCSUBL =0.0_JPRB
 
 !      ----------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUCPL0',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUCPL0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCPL0

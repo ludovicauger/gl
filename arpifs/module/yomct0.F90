@@ -6,18 +6,10 @@ IMPLICIT NONE
 
 SAVE
 
-!!! Remark: some of "dynamics" variables currently in YOMCT0 must later go in YOMDYNA.
-
-!!! The following variables are good candidates to be moved in YOMDYNA:
-!!! LRUBC (goes with NRUBC)
-!!! LPC_FULL,LPC_CHEAP (go with NSITER)
-!!! LPC_NESC,LPC_NESCT,LPC_NESCV (go with LSETTLS..)
-!!! LRFRIC (goes with LRFRICISOTR)
-!!! LVERCOR (goes with LRWSDL.. keys)
-
 !     ------------------------------------------------------------------
 
 !*    Control variables for the job - constant within job
+!     Values are identical for all models run under the OOPS layer.
 
 !========== TECHNICAL SWITCHES ================================================
 
@@ -70,12 +62,8 @@ SAVE
 ! LRSHW      : 2D shallow water model
 ! LRVEQ      : 2D vorticity model
 
-! ----- ???:
-! NTASKS     : ??? (no comment provided, currently used in CANARI only).
-
 ! ----- variables linked with diagnostics and outputs:
 ! LALLOPR    : .T. = print information about all allocations/deallocations
-! NPRINTLEV  : 0 = "basic prints'; 1 = "more prints"; 2 = "debug prints"
 
 ! ----- type of file used:
 ! LFDBOP     : .T. = fields data base utilized
@@ -146,18 +134,11 @@ SAVE
 ! ----- advection scheme, semi-Lagrangian scheme:
 ! LSLAG     : .TRUE. = semi-lagrangian on
 ! LTWOTL    : .TRUE. if two-time-level semi-Lagrangian scheme will be used
-! LRFRIC    : .TRUE. = Rayleigh friction in zonal wind (for p < 9.9hPa)
-! LVERCOR   : .T./.F.: thin layer hypothesis relaxed/applied.
 
 ! ----- vertical discretisation, vertical boundaries:
 ! LREGETA   : .T.: for the interlayer L, ETA(L)=L/NFLEVG
 !             .F.: for the interlayer L, ETA(L)=A(L)/P0+B(L)
 ! LVFE_REGETA: cf. LREGETA for "eta" used in VFE operators.
-! LRUBC     : .T.: if radiational upper boundary condition
-
-! ----- numbering of timesteps:
-! NSTART    : first timestep of model
-! NSTOP     : last timestep of model
 
 ! ----- quadrature:
 ! NQUAD     : 1 ====> GAUSS
@@ -225,8 +206,10 @@ SAVE
 
 !========== ASSIMILATION SWITCHES =============================================
 
+! L4DVAR  : .T. => 4DVAR (occurs only if NSTOP>1 and NCONF=131)
 ! LNOBGON : .F. if eq. .T. no stop if unsuccessful reading of CMA files
 ! LCANARI : .T. = term to control French OI
+! NTASKS_CANARI : Number of tasks for CANARI.
 ! LCASIG  : .T. = interpolation of the model errors (French OI)
 ! LGUESS  : .T. = term of first guess included
 ! LOBS    : .T. = term of observations included
@@ -286,29 +269,12 @@ SAVE
 ! LSFXLSM  : .F. = To prevent to use the LandSea mask from SURFEX      
 
 !========== ECMWF Single Column Model =========================================
-! LSCMEC  : .T. = ECMWF Single Column Model
 ! LSFCFLX : .T. = forcing with surface fluxes (latent and sensible).
 ! REXTSHF : externally supplied sensible heat flux [W/m^2]
 ! REXTLHF : externally supplied latent   heat flux [W/m^2]
 ! LROUGH  : .T. = surface roughness length is externally specified 
 ! REXTZ0M : externally supplied roughness length for momentum [m]
 ! REXTZ0H : externally supplied roughness length for heat [m]
-
-!========== PC SCHEMES ========================================================
-!----------------------------------------------
-! PC SCHEMES QUANTITIES CONSTANT DURING INTEGRATION
-!----------------------------------------------
-
-! LPC_FULL - full PC scheme switch (with reiterations of trajectories)
-
-! LPC_CHEAP - 'cheap PC scheme': when LPC_FULL=T and semi-Lagrangian advection,
-!             the PC update is not done on the calculation of the SL trajectory.
-
-! LPC_NESCT - non-extrapolating two-time level SL SI scheme for SL horizontal trajectory
-!           - X(t+dt/2) = X(t) during predictor
-! LPC_NESCV - non-extrapolating two-time level SL SI scheme for SL vertical trajectory
-!           - X(t+dt/2) = X(t) during predictor
-! LPC_NESC  - cf. LPC_NESCT but for the equations RHS.
 
 !========== FORCING SWITCH ====================================================
 ! LSFORC - switch to activate the large scale forcings in setup and cpg
@@ -330,9 +296,7 @@ LOGICAL :: LR3D
 LOGICAL :: LR2D
 LOGICAL :: LRSHW
 LOGICAL :: LRVEQ
-INTEGER(KIND=JPIM) :: NTASKS ! ??????
 LOGICAL :: LALLOPR
-INTEGER(KIND=JPIM) :: NPRINTLEV
 LOGICAL :: LFDBOP
 LOGICAL :: LECFPOS
 LOGICAL :: LGRBOP
@@ -357,7 +321,7 @@ LOGICAL :: LSMSSIG
 CHARACTER (LEN = 25) :: CEVENT
 CHARACTER (LEN = 25) :: CMETER
 LOGICAL :: LOPDIS
-INTEGER(KIND=JPIM) :: NCYCLE=144
+INTEGER(KIND=JPIM) :: NCYCLE=145
 CHARACTER (LEN = 16) ::  CNMEXP
 CHARACTER (LEN = 2) ::  CFCLASS
 CHARACTER (LEN = 2) ::  CTYPE
@@ -372,13 +336,8 @@ LOGICAL :: LREFGEN
 ! * Model switches:
 LOGICAL :: LSLAG
 LOGICAL :: LTWOTL
-LOGICAL :: LRFRIC
-LOGICAL :: LVERCOR
 LOGICAL :: LREGETA
 LOGICAL :: LVFE_REGETA
-LOGICAL :: LRUBC
-INTEGER(KIND=JPIM) :: NSTART
-INTEGER(KIND=JPIM) :: NSTOP
 INTEGER(KIND=JPIM) :: NQUAD
 LOGICAL :: LNHDYN
 LOGICAL :: LSLPHY
@@ -416,8 +375,10 @@ INTEGER(KIND=JPIM) :: NDHFDTS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NDHPTS(0:JPNPST)
 
 ! * Assimilation:
+LOGICAL :: L4DVAR=.FALSE.
 LOGICAL :: LNOBGON
 LOGICAL :: LCANARI
+INTEGER(KIND=JPIM) :: NTASKS_CANARI
 LOGICAL :: LCASIG
 LOGICAL :: LGUESS
 LOGICAL :: LOBS
@@ -455,20 +416,12 @@ LOGICAL :: LCALLSFX
 LOGICAL :: LSFXLSM  
 
 ! * ECMWF Single Column Model:
-LOGICAL :: LSCMEC
 LOGICAL :: LSFCFLX
 REAL(KIND=JPRB) :: REXTSHF
 REAL(KIND=JPRB) :: REXTLHF
 LOGICAL :: LROUGH
 REAL(KIND=JPRB) :: REXTZ0M
 REAL(KIND=JPRB) :: REXTZ0H
-
-! * PC schemes.
-LOGICAL ::  LPC_FULL
-LOGICAL ::  LPC_CHEAP
-LOGICAL ::  LPC_NESCT
-LOGICAL ::  LPC_NESCV
-LOGICAL ::  LPC_NESC
 
 ! * coupled runs OASIS4
 LOGICAL :: LCOUPLO4

@@ -1,6 +1,6 @@
 SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,PVORTGRADX,PVORTGRADY,PVORT,PTENU,PTENV, &
   & PAPRSF,PT,PMFUDE_RATE,PMFU,PWMEAN,PTP,PQP,PRSF1,PSTREAM,PTEMP,PSTOPHCA,PTOTDISS,PTOTDISS_SMOOTH, &
-  & PDISSGW,PEXTRA,PEXTR2,KLEVX,KFLDX,KFLDX2,PGEMU,PU,PV,PAPRS,KTYPE)
+  & PDISSGW,PDISSCU,PEXTRA,PEXTR2,KLEVX,KFLDX,KFLDX2,PGEMU,PU,PV,PAPRS,KTYPE)
 
 !**** *SPBSGPUPD * - Update SPBS related grid point fields (dissipation, streamfunction forcing, ...)
 
@@ -33,6 +33,7 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,PVORTGRADX,PVORTGRADY,PVORT,PTENU,PTE
 !     PSTOPHCA         : CA pattern
 !     PTOTDISS_SMOOTH  : smoothed total dissipation rate
 !     PDISSGW          : gravity wave dissipation rate
+!     PDISSCU          : cumulus convection dissipation rate diagnosed from convection scheme
 !     PGEMU            : SINE OF LATITUDE
 !     PU               : X-COMPONENT OF WIND.
 !     PV               : Y-COMPONENT OF WIND.
@@ -68,25 +69,24 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,PVORTGRADX,PVORTGRADY,PVORT,PTENU,PTE
 !     MODIFICATIONS.
 !     --------------
 !     13-Mar-2013 Martin Leutbecher     introduced LSPBS_DISSGW
+!     K. Yessad (July 2014): Move some variables.
+!     17-Oct-2014 M. Leutbecher: NSTOCHOPT=3, LSPBS_DISSCU, LSPBS_DISSNUM
 !-----------------------------------------------------------------------
 
-
   USE PARKIND1  ,ONLY : JPIM     ,JPRB
-  USE YOMCT0   , ONLY : LRFRIC
+  USE YOMDYNA  , ONLY : LRFRIC
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   USE YOMCST   , ONLY : RG, RCPD, RD, RETV, RA
   USE YOMPHY2  , ONLY : TSPHY
   USE YOMCT3   , ONLY : NSTEP
   USE YOMDIM   , ONLY : YRDIM
   USE YOMDYN   , ONLY : YRDYN
-  USE STOPH_MIX , ONLY : NSTOCHOPT, & 
-   & LSTOPH_CASBS, AMAGSTOPH_CASBS, NFRSTOPH_SPBS, & 
-   & LSTOPH_SPBS, LEXTRAFIELDS, ALPHA_DEEP_CONV,ALPHA_SHAL_CONV, RATIO_APE2KE, &
-   & RATIO_BACKSCAT, RATIO_BACKSCAT_CON2NUM, RFLUX_DET_CLIP,  &
-   & LVORTCON, VC_CON, BIHARM, LSTOPH_SPBS_T, LSPBS_DISSGW
+  USE STOPH_MIX , ONLY : YRSTOPH
+
+!-----------------------------------------------------------------------
 
   IMPLICIT NONE
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
   INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
   INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
   INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
@@ -110,6 +110,7 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,PVORTGRADX,PVORTGRADY,PVORT,PTENU,PTE
   REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTOTDISS(KLON,KLEV)
   REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOTDISS_SMOOTH(KLON,KLEV)
   REAL(KIND=JPRB)   ,INTENT(IN)    :: PDISSGW(KLON,KLEV)
+  REAL(KIND=JPRB)   ,INTENT(IN)    :: PDISSCU(KLON,KLEV)
   REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTREAM(KLON,KLEV)
   REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTEMP(KLON,KLEV)
   REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTOPHCA(KLON)
@@ -121,6 +122,9 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,PVORTGRADX,PVORTGRADY,PVORT,PTENU,PTE
   REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,0:KLEV)
   INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE(KLON)
 
+!-----------------------------------------------------------------------
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM) :: JK, JL
 
   REAL(KIND=JPRB) :: ZEGENVC(KLON,KLEV)         ! energy input rate due to vorticity confinement
@@ -139,9 +143,26 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,PVORTGRADX,PVORTGRADY,PVORT,PTENU,PTE
 
   REAL(KIND=JPRB) :: ZRG, ZRCPD
 
+!-------------------------------------------------------------
+
+#include "abor1.intfb.h"
+
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SPBSGPUPD',0,ZHOOK_HANDLE)
 ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
- & NMAXLEVRF=>YRDYN%NMAXLEVRF)
-  IF (LHOOK) CALL DR_HOOK('SPBSGPUPD',0,ZHOOK_HANDLE)
+ & NMAXLEVRF=>YRDYN%NMAXLEVRF, &
+ & ALPHA_DEEP_CONV=>YRSTOPH%ALPHA_DEEP_CONV, &
+ & ALPHA_SHAL_CONV=>YRSTOPH%ALPHA_SHAL_CONV, &
+ & AMAGSTOPH_CASBS=>YRSTOPH%AMAGSTOPH_CASBS, BIHARM=>YRSTOPH%BIHARM, &
+ & LEXTRAFIELDS=>YRSTOPH%LEXTRAFIELDS, LSPBS_DISSCU=>YRSTOPH%LSPBS_DISSCU, &
+ & LSPBS_DISSGW=>YRSTOPH%LSPBS_DISSGW, LSPBS_DISSNUM=>YRSTOPH%LSPBS_DISSNUM, &
+ & LSTOPH_CASBS=>YRSTOPH%LSTOPH_CASBS, LSTOPH_SPBS=>YRSTOPH%LSTOPH_SPBS, &
+ & LSTOPH_SPBS_T=>YRSTOPH%LSTOPH_SPBS_T, LVORTCON=>YRSTOPH%LVORTCON, &
+ & NFRSTOPH_SPBS=>YRSTOPH%NFRSTOPH_SPBS, NSTOCHOPT=>YRSTOPH%NSTOCHOPT, &
+ & RATIO_APE2KE=>YRSTOPH%RATIO_APE2KE, RATIO_BACKSCAT=>YRSTOPH%RATIO_BACKSCAT, &
+ & RATIO_BACKSCAT_CON2NUM=>YRSTOPH%RATIO_BACKSCAT_CON2NUM, &
+ & RFLUX_DET_CLIP=>YRSTOPH%RFLUX_DET_CLIP, VC_CON=>YRSTOPH%VC_CON)
+!-----------------------------------------------------------------------
 
   ZRG=1.0_JPRB/RG
   ZRCPD=1.0_JPRB/RCPD
@@ -198,11 +219,13 @@ ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
 !     -----------------------------------------------------------------
 !       estimate numerical dissipation rate using mod(vorticity gradient)**2
 !     -----------------------------------------------------------------
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          ZDISSNUM(JL,JK)=  BIHARM*(PVORTGRADX(JL,JK)**2 + PVORTGRADY(JL,JK)**2)  
+      IF (LSPBS_DISSNUM) THEN
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            ZDISSNUM(JL,JK)=  BIHARM*(PVORTGRADX(JL,JK)**2 + PVORTGRADY(JL,JK)**2)  
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF
 
 !     -----------------------------------------------------------------
 !       estimate convective dissipation rate
@@ -233,31 +256,50 @@ ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
             ENDIF
           ENDDO
         ENDDO
+      ELSEIF (NSTOCHOPT==3) THEN
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            IF (KTYPE(JL)==1) THEN
+               ZDISSCONV_DEEP(JL,JK)=PDISSCU(JL,JK)
+            ENDIF
+          ENDDO
+        ENDDO
+      ELSE
+        CALL ABOR1('SPBSGPUPD: NSTOCHOPT not in {1,2,3}.')
       ENDIF
 
 !     -----------------------------------------------------------------
 !       compute total dissipation rate
 !     -----------------------------------------------------------------
+      IF (LSPBS_DISSNUM) THEN
+        ! contribution from horizontal diffusion/numerics included
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            PTOTDISS(JL,JK)   = ZDISSNUM(JL,JK)  
+          ENDDO
+        ENDDO
+      ELSE
+        PTOTDISS(:,:)=0._JPRB
+      ENDIF
       IF (LSPBS_DISSGW) THEN
         ! orographic gravity wave drag included
         DO JK=1,KLEV
           DO JL=KIDIA,KFDIA
-            PTOTDISS(JL,JK)   = ZDISSNUM(JL,JK)  + PDISSGW(JL,JK) +    &
-                 &   RATIO_BACKSCAT_CON2NUM*(PGEMU(JL))**2*ZDISSCONV_DEEP(JL,JK)
+            PTOTDISS(JL,JK)   = PTOTDISS(JL,JK) + PDISSGW(JL,JK)
           ENDDO
         ENDDO
-      ELSE
-        ! numerical dissipation and deep convection only
+      ENDIF
+      IF (LSPBS_DISSCU) THEN
+        ! deep convection included
         DO JK=1,KLEV
           DO JL=KIDIA,KFDIA
-            PTOTDISS(JL,JK)   = ZDISSNUM(JL,JK)  +     &
+            PTOTDISS(JL,JK)   = PTOTDISS(JL,JK) +    &
                  &   RATIO_BACKSCAT_CON2NUM*(PGEMU(JL))**2*ZDISSCONV_DEEP(JL,JK)
           ENDDO
         ENDDO
       ENDIF
       IF (LRFRIC) PTOTDISS(KIDIA:KFDIA,1:NMAXLEVRF)=0.0_JPRB
     ENDIF
-
 
 !     ------------------------------------------------------------------
 !      UPDATE STREAMFUNCTION (and TEMPERATURE) FORCING
@@ -399,6 +441,7 @@ ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
   ENDIF   !  test on LVORTCON and LEXTRAFIELDS
 
 
-  IF (LHOOK) CALL DR_HOOK('SPBSGPUPD',1,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPBSGPUPD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPBSGPUPD

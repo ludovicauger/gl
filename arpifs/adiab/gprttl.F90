@@ -85,8 +85,8 @@ INTEGER(KIND=JPIM) :: JLEV, JLH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------
-ASSOCIATE(LDRY_ECMWF=>YRDYN%LDRY_ECMWF)
 IF (LHOOK) CALL DR_HOOK('GPRTTL',0,ZHOOK_HANDLE)
+ASSOCIATE(LDRY_ECMWF=>YRDYN%LDRY_ECMWF)
 !----------------------------------------------------------
 !---------------------------------------------------------------
 !*       1. Compute RT and its derivatives
@@ -112,6 +112,6 @@ DO JLEV=1,KLEV
 ENDDO
 
 !----------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('GPRTTL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPRTTL',1,ZHOOK_HANDLE)
 END SUBROUTINE GPRTTL

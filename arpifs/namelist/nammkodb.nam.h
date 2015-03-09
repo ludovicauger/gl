@@ -153,7 +153,7 @@
 !     LCD300                            L       SCATT. (CODE 300 - NSCAT)
 !     LCD301                            L       SCATT. (CODE 301 - QSCAT)
 !     LCD139                            L       SCATT. (CODE 139 - ASCAT)
-!     LCD302                            L       SCATT. (CODE 302 - OCEANSAT-2)
+!     LCD302                            L       SCATT. (CODE 302 - Kband SCATT: OSCAT/HSCAT/RSCAT)
 !     LALIMB                            L       LIMB OBS
 !     LCD250                            L       RADIO OCCULTATION (CODE 250)
 !     LCD250                            L       LIMB RADIANCES (CODE 251)

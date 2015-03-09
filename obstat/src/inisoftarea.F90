@@ -145,6 +145,7 @@ enddo loopstat4
 ! Release space allocated for stax
 loopstat5:do js=1,insdef
   if (sta(js)%kind==7) cycle loopstat5
+   sta(js)%satellite=sta(js)%instrum(1)
   deallocate(stax(js)%typ,stax(js)%par,stax(js)%itm,stax(js)%stat,stax(js)%pop)
 enddo loopstat5
 deallocate(stax)

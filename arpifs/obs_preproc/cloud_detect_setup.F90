@@ -26,6 +26,8 @@ SUBROUTINE Cloud_Detect_Setup
 !     10/10/11  Added CRIS TonyMC                  
 !     12/02/13  Added setup for imager-assisted cloud detection.  R.Eresmaa
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!     19/11/14  C. Lupu  Updates to sensors and platform lists from rttov_consts
+!     21/01/15  J. Letertre-Danczak change IASI aerosol setup
 !------------------------------------------------------------------------------
 
 USE PARKIND1,  ONLY : JPIM, JPRB
@@ -38,9 +40,9 @@ USE YOMCLDDET, ONLY : S__Cloud_Detect_Setup, &
 &                     JP__Min_Sensor_Index,  &
 &                     JP__Max_Sensor_Index,  &
 &                     JP__Digital_Filter
-USE YOMSATS , ONLY  : MSENSOR_AIRS,          &
-&                     MSENSOR_IASI,          &
-&                     MSENSOR_CRIS
+USE RTTOV_CONST, ONLY: INST_ID_AIRS,          &
+&                      INST_ID_IASI,          &
+&                      INST_ID_CRIS
 
 
 IMPLICIT NONE
@@ -102,6 +104,7 @@ REAL(KIND=JPRB)    :: R__AerosolMinNorm(JP__Max_Bands)
 ! Buffers used in broadcasting between processing elements.
 INTEGER(KIND=JPIM) :: IBUF(10,JP__Max_Bands)
 REAL(KIND=JPRB)    :: ZBUF(7,JP__Max_Bands)
+INTEGER(KIND=JPIM) :: III
 
 
 #include "abor1.intfb.h"
@@ -122,7 +125,7 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
    
    SELECT CASE (J__Sensor)
       
-   CASE(MSENSOR_AIRS)
+   CASE(INST_ID_AIRS)
       !====================
       ! Set up AIRS
       !====================
@@ -302,7 +305,7 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       R__AerosolMinNorm(:) = 0.0
       R__AerosolMinNorm(1:N__Num_Aerosol_Tests) = (/ 2.0 /)
 
-   CASE(MSENSOR_IASI)
+   CASE(INST_ID_IASI)
       !====================
       ! Set up IASI
       !====================
@@ -454,10 +457,10 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
 
       N__Num_Aerosol_Tests = 1
       N__Num_Aerosol_Chans(:) = 0
-      N__Num_Aerosol_Chans(1:N__Num_Aerosol_Tests) = (/ 8 /)
+      N__Num_Aerosol_Chans(1:N__Num_Aerosol_Tests) = (/ 5 /)
       N__Aerosol_Chans(:,:) = 0
       N__Aerosol_Chans(1:N__Num_Aerosol_Chans(1),1) = &
-&           (/ 1791, 1834, 1880, 1914, 1946, 2289, 2334, 2344 /)
+&           (/ 1340, 1782, 2348, 2356, 7425 /)
       R__Aerosol_Abscissae(:,:) = 0.0
       R__Aerosol_Abscissae(1:N__Num_Aerosol_Chans(1),1) = &
 &           (/ 1.70747, 1.58687, 1.47237, 1.34777, 1.23624, 0.518735, &
@@ -467,7 +470,7 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       R__AerosolMinNorm(:) = 0.0
       R__AerosolMinNorm(1:N__Num_Aerosol_Tests) = (/ 2.0 /)
 
-   CASE(MSENSOR_CRIS)
+   CASE(INST_ID_CRIS)
       !====================
       ! Set up CRIS
       !====================
@@ -568,7 +571,7 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
 
       N__Window_Bounds(:,:) = 0
       N__Window_Bounds(1,1) = 229
-      N__Window_Bounds(1,2) = 537
+      N__Window_Bounds(1,2) = 549
 
       R__BT_Threshold(:) = 0.
       R__BT_Threshold(1:N__Num_Bands) = (/ 0.5, 0.5, 0.5, 0.5/)
@@ -766,29 +769,35 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       R__FG_Departure_Threshold = ZBUF(7,2)
 
       ITAG=5557
+      DO III=1,N__Num_Bands
       CALL MPL_BROADCAST(  &
-&          N__Bands(1:MAXVAL(N__Band_Size(:)),1:N__Num_Bands), &
+&          N__Bands(1:MAXVAL(N__Band_Size(:)),III), &
 &          KROOT=IOMASTER, &
 &          KTAG=ITAG,      &
 &          CDSTRING='CLOUD_DETECT_SETUP:')
+      ENDDO
 
 
       IF (L__Do_AerosolDetection) THEN
          I__MaxAeroChans = MAXVAL(N__Num_Aerosol_Chans(:))
 
          ITAG=5558
+         DO III=1,N__Num_Aerosol_Tests
          CALL MPL_BROADCAST(                                             &
-&            N__Aerosol_Chans(1:I__MaxAeroChans,1:N__Num_Aerosol_Tests), &
+&            N__Aerosol_Chans(1:I__MaxAeroChans,III), &
 &            KROOT=IOMASTER,                                             &
 &            KTAG=ITAG,                                                  &
 &            CDSTRING='CLOUD_DETECT_SETUP:')
+         ENDDO
 
          ITAG=5559
+         DO III=1,N__Num_Aerosol_Tests
          CALL MPL_BROADCAST(                                                 &
-&            R__Aerosol_Abscissae(1:I__MaxAeroChans,1:N__Num_Aerosol_Tests), &
+&            R__Aerosol_Abscissae(1:I__MaxAeroChans,III), &
 &            KROOT=IOMASTER,                                                 &
 &            KTAG=ITAG,                                                      &
 &            CDSTRING='CLOUD_DETECT_SETUP:')
+         ENDDO
       ENDIF
 
 

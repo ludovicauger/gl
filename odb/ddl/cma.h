@@ -67,11 +67,6 @@ SET  $NUMTHBOX = 3; // No. of thinning boxes (see also ifs/module/yomdb.F90)
 SET  $NUMEV = 1;  // Maximum number of retained eigenvectors of obs. err. corr. matrix
 SET  $NUMDIAG = 1;  // Maximum number of retained diagnostics of obs. err. corr. matrix (must be the same as JP_NUMDIAG in yomdb.h)
 
-SET  $NUMRAINTBDIAG = 16; // No. of diagnostic output variables for cloud/rain assimilation, 
-                          // see JP_NMWAVE_DIAG in IFS/MODULE/YOMDB.F90
-SET  $NUMRAINTBP    = 3;  // No of cloud.rain assimilation output variables for polarisation difference
-                          // see JP_NMWAVE_P    in IFS/MODULE/YOMDB.F90
-
 // Aligned tables (contain the same no. of rows when requested over the @LINK)
 RESET ALIGN;
 ALIGN(body,surfbody_feedback);

@@ -133,7 +133,7 @@ DO j = 1,KHORIZ
          IF (ZG(i-1) == RMDI) THEN 
        
             ZG(i) = PZ_COMP(i,j)*P_ZG(i,j)
-	   
+   
          ELSE   
     
             ZG(i) = ZG(i-1) + PZ_COMP(i,j)*(P_ZG(i,j)-P_ZG(i-1,j))   
@@ -187,10 +187,10 @@ DO j = 1,KHORIZ  ! order of loops shouldn't matter here.
 
      IF (Z_RAD(i,IKCEN) > Z_RAD_BOT) THEN  ! it has to be above the surface
           
-	
+
         P_RAD_HAT(i,j) = P_RAD_HAT(i,j) + &
        &(1.0_JPRB+1.0E-6_JPRB*P_REFRAC_INT(i,j))*P_NR_HAT(i,j) 
-	
+
         P_REFRAC_INT_HAT(i,j) = P_REFRAC_INT_HAT(i,j) + &
        &1.0E-6_JPRB*Z_RAD(i,IKCEN)*P_NR_HAT(i,j)                 ! note the use of Z_RAD(i,IKCEN)
        
@@ -198,7 +198,7 @@ DO j = 1,KHORIZ  ! order of loops shouldn't matter here.
        
         P_RAD_HAT(i,IKCEN) = P_RAD_HAT(i,IKCEN) + P_RAD_HAT(i,j)
         P_RAD_HAT(i,j) = 0.0_JPRB
-	 
+ 
 ! interpolated refractivity value
 
         P_REFRAC_HAT(jj,j) = P_REFRAC_HAT(jj,j) + P_REFRAC_INT(i,j)* &
@@ -225,8 +225,8 @@ DO j = 1,KHORIZ  ! order of loops shouldn't matter here.
         P_RAD_HAT(i,j) = 0.0_JPRB
 
         P_NR_HAT(i,j) = 0.0_JPRB
-	 
-	 
+ 
+ 
      ENDIF
 
      
@@ -235,13 +235,13 @@ DO j = 1,KHORIZ  ! order of loops shouldn't matter here.
 
          Z_RAD_HAT(jj,j) = Z_RAD_HAT(jj,j) + Z_KVAL/MAX(1.0_JPRB,(Z_RAD(jj+1,j)-Z_RAD(jj,j)))* &
         &Z_KVAL_HAT
-	 
+ 
          Z_RAD_HAT(jj+1,j) = Z_RAD_HAT(jj+1,j) - Z_KVAL/MAX(1.0_JPRB,(Z_RAD(jj+1,j)-Z_RAD(jj,j)))* &
         &Z_KVAL_HAT
 
          P_REFRAC_HAT(jj,j) = P_REFRAC_HAT(jj,j) + Z_KVAL_HAT / &
         &(P_REFRAC(jj,j)*MAX(1.0_JPRB,(Z_RAD(jj+1,j)-Z_RAD(jj,j))))
-         	
+         
         P_REFRAC_HAT(jj+1,j) = P_REFRAC_HAT(jj+1,j) - Z_KVAL_HAT / &
        &(P_REFRAC(jj+1,j)*MAX(1.0_JPRB,(Z_RAD(jj+1,j)-Z_RAD(jj,j))))
 
@@ -255,7 +255,7 @@ DO j = 1,KHORIZ  ! order of loops shouldn't matter here.
         P_REFRAC_HAT(jj,j) = P_REFRAC_HAT(jj,j) + Z_KVAL_HAT/P_REFRAC(jj,j)
         P_REFRAC_HAT(jj+1,j) = P_REFRAC_HAT(jj+1,j) - Z_KVAL_HAT/P_REFRAC(jj+1,j)
         Z_KVAL_HAT = 0.0_JPRB
-			
+
      
      ENDIF 
 
@@ -286,7 +286,7 @@ DO j = 1,KHORIZ
          IF (ZG(i-1) == RMDI) THEN 
        
             ZG(i) = PZ_COMP(i,j)*P_ZG(i,j)
-	   
+   
          ELSE   
     
             ZG(i) = ZG(i-1) + PZ_COMP(i,j)*(P_ZG(i,j)-P_ZG(i-1,j))   

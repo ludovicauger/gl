@@ -59,6 +59,7 @@ SUBROUTINE SPCSI(&
 !      P. Marguinaud (Nov 2012): Fix unallocated array arguments
 !      P. Marguinaud (Sep 2012) : Make PSPAUXG optional
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -70,8 +71,9 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : YRDYN
 USE YOMLAP   , ONLY : TLAP
 USE YOMGEM   , ONLY : YRGEM
-USE YOMLDDH  , ONLY : LRSIDDH
-USE SPGEOM_MOD, ONLY : SCGMAP
+USE YOMLDDH  , ONLY : YRLDDH
+USE SPGEOM_MOD,ONLY : YSPGEOM
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -123,15 +125,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sitnu.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NSMAX=>YRDIM%NSMAX, &
- & NPTRSVF=>YRMP%NPTRSVF, NSPEC2V=>YRMP%NSPEC2V, NPTRSV=>YRMP%NPTRSV, &
- & NSPEC2VF=>YRMP%NSPEC2VF, &
- & RSTRET=>YRGEM%RSTRET, &
- & LSIDG=>YRDYN%LSIDG, SIHEG=>YRDYN%SIHEG, SIVP=>YRDYN%SIVP, LIMPF=>YRDYN%LIMPF, &
- & SIHEG2=>YRDYN%SIHEG2, RBTS2=>YRDYN%RBTS2, SIMI=>YRDYN%SIMI, SIMO=>YRDYN%SIMO, &
- & TDT=>YRDYN%TDT)
 IF (LHOOK) CALL DR_HOOK('SPCSI',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LIMPF=>YRDYN%LIMPF, LSIDG=>YRDYN%LSIDG, RBTS2=>YRDYN%RBTS2, &
+ & SIHEG=>YRDYN%SIHEG, SIHEG2=>YRDYN%SIHEG2, SIMI=>YRDYN%SIMI, SIMO=>YRDYN%SIMO, &
+ & SIVP=>YRDYN%SIVP, &
+ & RSTRET=>YRGEM%RSTRET, &
+ & LRSIDDH=>YRLDDH%LRSIDDH, &
+ & NPTRSV=>YRMP%NPTRSV, NPTRSVF=>YRMP%NPTRSVF, NSPEC2V=>YRMP%NSPEC2V, &
+ & NSPEC2VF=>YRMP%NSPEC2VF, &
+ & TDT=>YRRIP%TDT, &
+ & SCGMAP=>YSPGEOM%SCGMAP)
+
 !     ------------------------------------------------------------------
 
 !*       0.    TESTINGS.
@@ -395,6 +401,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPCSI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPCSI',1,ZHOOK_HANDLE)
 END SUBROUTINE SPCSI

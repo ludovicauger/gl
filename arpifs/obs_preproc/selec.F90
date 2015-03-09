@@ -254,11 +254,12 @@ LEVEL_LOOP: DO JLEV = 1, NSTDPL
            & IBPART1 /= IBPART2.OR. IDPART1 /= IDPART2)) THEN  
           WRITE(NULOUT,'('' IN LEVEL SELECTION: '')')
           WRITE(NULOUT,'('' A/C/B/D PARTS FOR 1 '',I1,''/'',&
-           & I1,''/'',&
-           & I1,''/'',I1,''/'')') IAPART1,ICPART1,IBPART1,IDPART1  
+           & I1,''/'',I1,''/'',I1,''/'',F9.1,5I6)') &
+           & IAPART1,ICPART1,IBPART1,IDPART1,ZPP1, &
+           & JLEV,JVAR,J1,J2,NVCOUN(JLEV,JVAR) 
           WRITE(NULOUT,'('' A/C/B/D PARTS FOR 2 '',I1,''/'',&
-           & I1,''/'',&
-           & I1,''/'',I1,''/'')') IAPART2,ICPART2,IBPART2,IDPART2  
+           & I1,''/'',I1,''/'',I1,''/'',F9.1)') &
+           & IAPART2,ICPART2,IBPART2,IDPART2,ZPP2 
           WRITE(NULOUT,'('' '')')
         ENDIF
 !*

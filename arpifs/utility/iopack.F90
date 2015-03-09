@@ -46,20 +46,22 @@ SUBROUTINE IOPACK(CDCONF, YDSPEC, PTRAJEC)
 !      K. Yessad: Sep 2010 : simplify organigramme.
 !      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !      R. El Khatib 17-Jul-2012 Fullpos move away
-!      K. Yessad: Feb 2013 : remove obsolete case LLV.
 !      P.Marguinaud Oct 2013 Move SURFEX IO after model IO
 !      F. Vana  28-Nov-2013 : Redesigned trajectory handling
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LARPEGEF, NCONF, NSTOP, LFDBOP, LELAM, LWRTCFOU, &
- & LGRBOP, LECFPOS
+USE YOMCT0   , ONLY : LARPEGEF, NCONF, LFDBOP, LELAM, LWRTCFOU, LGRBOP, LECFPOS
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVRTL  , ONLY : LTLINT
 USE YOMMP0   , ONLY : NOUTTYPE
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVAR   , ONLY : LTRREF
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMSP    , ONLY : SPA3
 USE YOMTRAJ  , ONLY : TRAJ_TYPE
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
@@ -75,7 +77,8 @@ TYPE(TRAJ_TYPE),OPTIONAL,INTENT(IN) :: PTRAJEC
 
 INTEGER(KIND=JPIM) :: IOUTTYPE
 
-LOGICAL :: LL801, LLA, LLB, LLFDBOP, LLI, LLJ, LLL, LLR, LLS, LLT, LLW 
+LOGICAL :: LL801, LLA, LLB, LLFDBOP, &
+ & LLI, LLJ, LLL, LLR, LLS, LLT, LLV, LLW 
 CHARACTER(LEN=9) :: CLIOPACK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -84,10 +87,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "aro_surf_diagh.h"
 
 #include "abor1.intfb.h"
+#include "add3to5.intfb.h"
 #include "coptra.intfb.h"
 #include "ecoptra.intfb.h"
 #include "rd801.intfb.h"
-#include "wrmlfpl.intfb.h"
+#include "suspe0.intfb.h"
+!#include "wrmlfpl.intfb.h"
 #include "wrmlpp.intfb.h"
 #include "wrmlppa.intfb.h"
 #include "wrmlpplg.intfb.h"
@@ -97,6 +102,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 CLIOPACK='IOPACK<'//CDCONF//'>'
 IF (LHOOK) CALL DR_HOOK(CLIOPACK,0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
+ & NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 !*       1.    WRITE TRAJECTORY.
@@ -104,9 +111,12 @@ IF (LHOOK) CALL DR_HOOK(CLIOPACK,0,ZHOOK_HANDLE)
 
 CALL GSTATS(11,0)
 
-! currently unused letters: C,E,G,H,K,M,N,O,P,U,V,X,Y,Z
-IF (.NOT. ANY(SPREAD(CDCONF,1,12)==(/'A','B','D','F','I','J','L','Q','R','S','T','W'/))) &
- & CALL ABOR1(' IOPACK: wrong value for CDCONF ')
+! 39r1 still unused letters: C,G,H,N,O,P,X
+! 40r1 currently unused letters: C,E,G,H,K,M,N,O,P,U,X,Y,Z
+IF (.NOT. ANY(SPREAD(CDCONF,1,13)==(/'A','B','D','F','I','J','L','Q','R','S','T','V','W'/))) THEN
+  write(0,*) "IOPACK: CDCONF=",CDCONF
+  CALL ABOR1(' IOPACK: wrong value for CDCONF ')
+ENDIF
 
 LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'.OR.CDCONF == 'Q'
 LLB  = CDCONF == 'B'
@@ -116,6 +126,7 @@ LLR  = CDCONF == 'F'.OR.CDCONF == 'R'.OR.CDCONF == 'L'
 LLS  = CDCONF == 'S'.OR.CDCONF == 'Q'.OR.CDCONF == 'L'
 LLT  = CDCONF == 'T'
 LLL  = CDCONF == 'L'
+LLV  = CDCONF == 'V'
 LLW  = CDCONF == 'W'
 LL801=NSTEP == NSTOP.AND.NCONF == 801.AND..NOT.LTLINT
 
@@ -124,6 +135,11 @@ IF(NCONF/100 == 1) THEN
   LFDBOP=.FALSE.
   IOUTTYPE=NOUTTYPE
   NOUTTYPE=1
+ENDIF
+
+IF (LLT) THEN
+  CALL COPTRA(CDCONF)
+  IF (LELAM) CALL ECOPTRA(CDCONF)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -150,6 +166,21 @@ IF(LLB) THEN
 !   COPTRA doing nothing
     CALL COPTRA(CDCONF)
     IF (LELAM) CALL ECOPTRA(CDCONF)
+  ENDIF
+ENDIF
+IF(LLV) THEN
+  IF((NCONF == 801).AND.(NJROPT == 1))THEN
+    IF(.NOT. LTRREF) THEN
+      CALL COPTRA(CDCONF)
+      IF (LELAM) THEN
+        CALL ECOPTRA(CDCONF)
+        CALL ADD3TO5
+        CALL SUSPE0
+        SPA3%SP2D(1:NFLEVL,1:2)=0.0_JPRB
+      ENDIF
+    ELSE
+      CALL RD801
+    ENDIF
   ENDIF
 ENDIF
 
@@ -187,7 +218,8 @@ ENDIF
 IF (LLL) THEN
   IF (.NOT.LARPEGEF .AND. LGRBOP) THEN
     IF (LECFPOS) THEN
-      CALL WRMLFPL(CDCONF)
+!     CALL WRMLFPL(CDCONF)
+      CALL ABOR1('IOPACK : WRMLFPL NO LONGER SUPPORTED')
     ELSE
       CALL WRMLPPLG
     ENDIF
@@ -235,5 +267,6 @@ CALL GSTATS(11,1)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK(CLIOPACK,1,ZHOOK_HANDLE)
 END SUBROUTINE IOPACK

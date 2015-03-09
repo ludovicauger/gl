@@ -15,7 +15,6 @@ CREATE VIEW ssa_robhdr_2m AS // SSA-analysis (2m analyses); ROBHDR-part
          codetype,          // r/o
          lat, lon, statid, stalt  // r/o
     FROM hdr
-   WHERE ( (reportype >= 16001 AND reportype <= 16009 ) OR reportype == 16019 
-            OR reportype == 16020 OR reportype == 16022 OR reportype == 16023 
-            OR reportype == 16024 )
+   WHERE ( (reportype >= 16001 AND reportype <= 16004 ) 
+            OR reportype == 16022  OR reportype == 16076 )
 ;

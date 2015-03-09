@@ -24,15 +24,17 @@ SUBROUTINE OBATABS(KTSLOTNO,&
 !        C. Fischer 04-10-07 : print warning if obs outside LAM domain
 !                              with a 'grepgeom' tag for listing check
 !        JD. Gril 23-Nov-2004 : Modifs for Mercator Rotated Tilted
-!      R. Randriamampianina 28-May-2009 : Skip first area check of obs, if LRPLANE
+!        R. Randriamampianina 28-May-2009 : Skip first area check of obs, if LRPLANE
 !        K. Yessad (Jan 2010): remove useless variables.
 !        A. Geer   (Jan 2012): new obstype for all-sky
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LELAM    ,LRPLANE  ,NPRINTLEV
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LELAM    ,LRPLANE
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMCMA   , ONLY : NMXOTP
@@ -94,18 +96,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------------
-ASSOCIATE( &
- & NSTTYP=>YRGEM%NSTTYP, RMUCEN=>YRGEM%RMUCEN, RSTRET=>YRGEM%RSTRET, &
- & RLOCEN=>YRGEM%RLOCEN, &
- & NDLUNG=>YRDIM%NDLUNG, NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, &
+IF (LHOOK) CALL DR_HOOK('OBATABS',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
  & NDLUXG=>YRDIM%NDLUXG, &
- & ELON1=>YREGEO%ELON1, ELAT1=>YREGEO%ELAT1, ELON2=>YREGEO%ELON2, &
- & ELAT2=>YREGEO%ELAT2, EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY, &
- & ELON0=>YREGEO%ELON0, ELAT0=>YREGEO%ELAT0, ELONC=>YREGEO%ELONC, &
- & ELATC=>YREGEO%ELATC, LMRT=>YREGEO%LMRT)
+ & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY, ELAT0=>YREGEO%ELAT0, &
+ & ELAT1=>YREGEO%ELAT1, ELAT2=>YREGEO%ELAT2, ELATC=>YREGEO%ELATC, &
+ & ELON0=>YREGEO%ELON0, ELON1=>YREGEO%ELON1, ELON2=>YREGEO%ELON2, &
+ & ELONC=>YREGEO%ELONC, LMRT=>YREGEO%LMRT, &
+ & NSTTYP=>YRGEM%NSTTYP, RLOCEN=>YRGEM%RLOCEN, RMUCEN=>YRGEM%RMUCEN, &
+ & RSTRET=>YRGEM%RSTRET)
 !     ------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('OBATABS',0,ZHOOK_HANDLE)
 !*       1.       CREATE REQUIRED TABLES
 !                 ----------------------
 
@@ -365,8 +366,8 @@ IF (KTSLOTNO == -1) LLCALLED(1:NACTIM) = .TRUE.
 
 !     ------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('OBATABS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('OBATABS',1,ZHOOK_HANDLE)
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE OBATABS

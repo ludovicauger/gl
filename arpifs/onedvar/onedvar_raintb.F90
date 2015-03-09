@@ -115,8 +115,8 @@ use parkind1     , only: jpim, jprb
 use yomhook      , only: lhook,   dr_hook
 
 !* IFS
-use yomdim       , only: YRDIM
-use yomdimv      , only: YRDIMV
+use yomdim       , only: yrdim
+use yomdimv      , only: yrdimv
 use yomcst       , only: rg, rpi
 
 !* 1D-VAR
@@ -140,20 +140,20 @@ implicit none
 integer (kind=jpim), intent (in) :: kstart, kend
 integer (kind=jpim), intent (in) :: kassim_mode
 
-real (kind=jprb), intent (in), dimension (YRDIM%nproma,YRDIMV%nflevg) :: &
+real (kind=jprb), intent (in), dimension (yrdim%nproma,yrdimv%nflevg) :: &
  & pt, pq, pten_t, pten_q, prain, psnow, pclfr,  pcllw,  pcliw   
                                                                       
-real (kind=jprb), intent (in), dimension (YRDIM%nproma) :: &
+real (kind=jprb), intent (in), dimension (yrdim%nproma) :: &
  & pt_2m, pq_2m, ptd_2m, pu_star, pv_star, pu_10m_fg, pv_10m_fg, &
  & psh_sfc, plh_sfc, psea_ice, pland_sea, p_sfc, pt_sfc
   
-real (kind=jprb), intent (in), dimension (YRDIM%nproma,nmax_channels) :: &
+real (kind=jprb), intent (in), dimension (yrdim%nproma,nmax_channels) :: &
  & ptb_obs
  
-real (kind=jprb), intent (in), dimension (YRDIM%nproma) :: &
+real (kind=jprb), intent (in), dimension (yrdim%nproma) :: &
  & pslat_obs, pslon_obs, pclon_obs, pzen_obs 
    
-real (kind=jprb), intent (out), dimension (YRDIM%nproma,YRDIMV%nflevg) ::  &  
+real (kind=jprb), intent (out), dimension (yrdim%nproma,yrdimv%nflevg) ::  &  
   & pt_an    , &   
   & pq_an    , &
   & p_fg     , &
@@ -168,7 +168,7 @@ real (kind=jprb), intent (out), dimension (YRDIM%nproma,YRDIMV%nflevg) ::  &
   & pri_an   , &   ! out: 3-d cloud ice, AN
   & prc_an         ! out: 3-d cloud cover, AN
 
-real (kind=jprb), intent (out), dimension (YRDIM%nproma) ::  &
+real (kind=jprb), intent (out), dimension (yrdim%nproma) ::  &
   & pu_10m_an  , &    ! out: 2-d 10m wind u, AN
   & pv_10m_an  , &    ! out: 2-d 10m wind v, AN
   & ptcwv_fg   , &    ! out: 2-d TCWV, FG
@@ -181,24 +181,24 @@ real (kind=jprb), intent (out), dimension (YRDIM%nproma) ::  &
   & prco_an    , &    ! out: 2-d conv.  precip. @ sfc, AN
   & pco               ! out: 2-d cost function ratio, Jo_1/Jo_n 
   
-real (kind=jprb), intent (out), dimension (YRDIM%nproma,nmax_channels) :: &
+real (kind=jprb), intent (out), dimension (yrdim%nproma,nmax_channels) :: &
   & ptb_fg     , &    ! out: 3-d TB, FG
   & ptb_an     , &    ! out: 3-d TB, AN
   & ptb_er     , &    ! out: 3-d TB, Error
   & ptb_bi     , &    ! out: 3-d TB, Bias
   & ptb_fg_3d         ! out: 3-d TB, Cost
 
-real (kind=jprb), intent (out), dimension (YRDIM%nproma, mflds_1ddiag) :: p1ddiag
+real (kind=jprb), intent (out), dimension (yrdim%nproma, mflds_1ddiag) :: p1ddiag
 
-integer (kind=jpim), intent (out), dimension (YRDIM%nproma)      :: kid_dv
-integer (kind=jpim), intent (out), dimension (YRDIM%nproma)      :: kit_dv, kim_dv, kis_dv
-real (kind=jprb), intent (out), dimension (YRDIM%nproma)         :: pepsg
-integer (kind=jpim), intent ( in), dimension (YRDIM%nproma)      :: ksat_obs  ,  kfov_obs 
+integer (kind=jpim), intent (out), dimension (yrdim%nproma)      :: kid_dv
+integer (kind=jpim), intent (out), dimension (yrdim%nproma)      :: kit_dv, kim_dv, kis_dv
+real (kind=jprb), intent (out), dimension (yrdim%nproma)         :: pepsg
+integer (kind=jpim), intent ( in), dimension (yrdim%nproma)      :: ksat_obs  ,  kfov_obs 
                    
-!* OTHER
-real (kind=jprb), dimension (YRDIMV%nflevg)    :: zsig_t, zsig_q, zdp
-real (kind=jprb), dimension (YRDIM%nproma,YRDIMV%nflevg+1)  :: zph_fg
-real (kind=jprb), dimension (YRDIM%nproma,YRDIMV%nflevg)    :: zt, zq
+!* other
+real (kind=jprb), dimension (yrdimv%nflevg)    :: zsig_t, zsig_q, zdp
+real (kind=jprb), dimension (yrdim%nproma,yrdimv%nflevg+1)  :: zph_fg
+real (kind=jprb), dimension (yrdim%nproma,yrdimv%nflevg)    :: zt, zq
 
 real (kind=jprb) :: zlat_obs_rad, zlon_obs_rad, zeps, zan_dep_growth
 real (kind=jprb) :: zxj_s, zxj_e, zdxn_min, zeps_g, zdj_1, zdtb_norm, z1d_tcwv_a, z1d_tcwv_b
@@ -214,7 +214,7 @@ integer (kind=jpim) :: isat
 logical :: ll_essl, ll_depar, llxz_allocated, lly_allocated, llxy_allocated
 logical :: llcontinue_clearsky
 integer (kind=jpim) :: iminim_mode  
-real (kind=jprb), dimension (YRDIM%nproma,nmax_channels) :: ztb_fg_3d_clear
+real (kind=jprb), dimension (yrdim%nproma,nmax_channels) :: ztb_fg_3d_clear
  
 !* 1D-VAR   
 real (kind=jprb), allocatable, dimension (:)   :: zwork                                     ! for Lapack subroutine
@@ -261,9 +261,9 @@ logical, external :: onedvar_passive_ok
 #include "matrixin.intfb.h"
 #include "onedvar_diagnostics.intfb.h"
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA)
 if (lhook) call dr_hook ('ONEDVAR_RAINTB',0,zhook_handle)
+associate(nflevg=>yrdimv%nflevg, &
+ & nproma=>yrdim%nproma)
 
 !* START 
 ll_essl    = .true.
@@ -970,7 +970,7 @@ if (llxy_allocated) then
   deallocate(z1d_ht)
   llxy_allocated = .FALSE.       
 endif
-  
+
+end associate  
 if (lhook) call dr_hook('ONEDVAR_RAINTB',1,zhook_handle)
-END ASSOCIATE
 end subroutine onedvar_raintb

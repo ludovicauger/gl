@@ -44,13 +44,10 @@ SUBROUTINE SUPHY(KULOUT)
 !      B.Sass        01-June-2006 (call setup for HIRLAM physics)
 !     ------------------------------------------------------------------
 
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LR2D
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDYNCORE, ONLY: LAQUA, LDYNCORE
-
-!     ------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMDYNCORE,ONLY : LAQUA, LDYNCORE
 
 IMPLICIT NONE
 

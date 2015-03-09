@@ -56,7 +56,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  PERTURB_IN_TYPE
 USE YOMPHY2  , ONLY : TSPHY
-USE STOPH_MIX , ONLY : LSTOPH
+USE STOPH_MIX , ONLY : YRSTOPH
 USE YOMSPSDT ,  ONLY : LSPSDT
 
 !-----------------------------------------------------------------------
@@ -86,6 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('STOCHPERT_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(LSTOPH=>YRSTOPH%LSTOPH)
 
 !     ------------------------------------------------------------------
 
@@ -113,5 +114,6 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('STOCHPERT_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE STOCHPERT_LAYER

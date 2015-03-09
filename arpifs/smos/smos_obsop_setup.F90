@@ -8,6 +8,7 @@ subroutine smos_obsop_setup
 
 !     SMOS_OBSOP_SETUP is called from SUVAR or CSEKF2
 
+!     Modifications:  Nov-2012 --> Introduced namelist to read configuration of observations used for monitoring/assimilation
 
 !**** Modules
 use yomlun  , only: nulout,  nulnam
@@ -15,13 +16,25 @@ use yomlun  , only: nulout,  nulnam
 !* kind     
 use parkind1, only: jpim, jprb
 use yomhook , only: lhook,   dr_hook
-
-use yomsmos , only: yd_smos_cmem
+use YOMCT0   ,only: lscreen
+use yomsmos , only: yd_smos_cmem, NANG_MAX, NSMOS_MAX, DELTA_ANG, NPOL_MAX, NSMOS_ANG
 use yomcmempar
 
 implicit none      
 
 real (kind=jprb)    :: zhook_handle
+CHARACTER*100                      :: CRQFILE='request_smos'
+REAL   (KIND=JPRB), DIMENSION(160) :: INCIDENCE_ANGLE
+INTEGER(KIND=JPIM)                 :: NO_ANGLES
+INTEGER(KIND=JPIM)                 :: WATER_FRACTION
+INTEGER(KIND=JPIM)                 :: SMOS_IF         ! smos info flag 025174 flag table entry
+INTEGER(KIND=JPIM), DIMENSION(  4) :: POLARISATION
+INTEGER(KIND=JPIM)                 :: IO_STATUS
+REAL   (KIND=JPRB)                 :: DELTA
+LOGICAL                            :: LSMOSIDS
+
+
+NAMELIST/CONFIG_OBS_SMOS/ NO_ANGLES,DELTA,POLARISATION,INCIDENCE_ANGLE,WATER_FRACTION,SMOS_IF,LSMOSIDS
 
 #include "posnam.intfb.h"  
 #include "namoptcmem.nam.h"
@@ -84,6 +97,45 @@ CALL POSNAM(NULNAM,'NAMRADCMEM')
 READ (NULNAM,NAMRADCMEM)
 
 WRITE(NULOUT,*) 'Frequency of work for CMEM:',fghz
+
+! ---------------------------------------------------------------
+! 5.0 read namelist observations for SMOS in the first trajectory
+! ---------------------------------------------------------------
+
+IF(LSCREEN) THEN
+
+  !Initialize variables
+  POLARISATION(:)=-999
+  INCIDENCE_ANGLE(:)=-999.
+
+  OPEN(40,FILE=trim(CRQFILE),IOSTAT=IO_STATUS,STATUS='OLD')
+  IF(IO_STATUS /= 0) THEN
+    WRITE(NULOUT,*) 'OPEN ERROR ',IO_STATUS,' ON FILE ',CRQFILE
+    CALL EXIT(2)
+  ENDIF
+  READ (40,NML=CONFIG_OBS_SMOS)
+
+  ! Definition of global variables
+  NPOL_MAX=COUNT(POLARISATION>=0)
+  NANG_MAX=NO_ANGLES
+  NSMOS_MAX=NANG_MAX*NPOL_MAX
+  ALLOCATE(NSMOS_ANG(COUNT(INCIDENCE_ANGLE>=0)))
+  NSMOS_ANG=INCIDENCE_ANGLE(1:size(NSMOS_ANG))
+  DELTA_ANG=DELTA
+
+  WRITE(NULOUT,*) 'Configuration of the SMOS obs in the IFS:' 
+  WRITE(NULOUT,*) '*****************************************'
+  WRITE(NULOUT,*) 'Number of angles:',NO_ANGLES,NANG_MAX
+  WRITE(NULOUT,*) 'Offset:',DELTA,DELTA_ANG
+  WRITE(NULOUT,*) 'Polarisations:',POLARISATION,NPOL_MAX
+  WRITE(NULOUT,*) 'Incidence angles:',INCIDENCE_ANGLE,NSMOS_ANG
+  WRITE(NULOUT,*) 'Water fraction allowed',WATER_FRACTION
+  WRITE(NULOUT,*) 'Field of view:',SMOS_IF
+  WRITE(NULOUT,*) 'filtered light NRT:',LSMOSIDS
+
+  CLOSE(40)
+
+ENDIF
 
 if (lhook) call dr_hook ('SMOS_OBSOP_SETUP',1,zhook_handle)
 

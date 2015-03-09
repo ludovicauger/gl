@@ -141,8 +141,8 @@ REAL(KIND=JPRB) :: ZPHIF(KPROMA,YRDIMV%NFLEVG),ZPHIH(KPROMA,0:YRDIMV%NFLEVG)
 
 ! -----------------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GNHDLRA',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 ! -----------------------------------------------------------------------------
 
@@ -222,6 +222,6 @@ ENDIF
 
 ! -----------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GNHDLRA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GNHDLRA',1,ZHOOK_HANDLE)
 END SUBROUTINE GNHDLRA

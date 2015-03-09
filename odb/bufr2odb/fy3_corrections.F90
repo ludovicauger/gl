@@ -57,7 +57,6 @@ Subroutine FY3_Corrections(       &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMANCS   ,ONLY : RMDI 
 
 ! === End USE statements ====
 
@@ -80,6 +79,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   ::  ZDelta_TB
 
 ! local variables
 
+INTEGER(KIND=JPIM),parameter     :: NVIND = 2147483647
 INTEGER(KIND=JPIM),parameter     :: num_fy3s=2
 INTEGER(KIND=JPIM),parameter     :: num_fy3_channels=4
 INTEGER(KIND=JPIM),parameter     :: num_versions=1
@@ -167,7 +167,7 @@ non_lin_coeffs(2,1,1:3,1:4) =        &
 If (        (Instr_Number .gt. 0)         .AND.   (Instr_Number .lt. 3)     .AND.     &
       &     (IChannel_Number .gt. 0)      .AND.   (IChannel_Number .lt. 5)  .AND.  &
       &     (ICorrection_Version .gt. -1) .AND.   (ICorrection_Version .lt. 2) .AND. &
-      &     ZTB /= RMDI ) Then
+      &     ZTB /= -NVIND ) Then
 
 
       ZDelta_TB =     &

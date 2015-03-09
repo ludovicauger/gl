@@ -211,8 +211,8 @@ BLACK(ZMXL1, ZMXL2, ZQEXP)=ZMXL2 &
 
 !---------------------------------------------------------------------
 
-ASSOCIATE(YTKE_NL=>YGFL%YTKE_NL)
 IF (LHOOK) CALL DR_HOOK('ACMIXELEN',0,ZHOOK_HANDLE)
+ASSOCIATE(YTKE_NL=>YGFL%YTKE_NL)
 
 !---------------------------------------------------------------------
 
@@ -599,7 +599,7 @@ ELSE
 ENDIF
 
 ! ----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACMIXELEN',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE ACMIXELEN

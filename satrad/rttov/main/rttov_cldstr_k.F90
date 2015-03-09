@@ -57,6 +57,7 @@ SUBROUTINE rttov_cldstr_k( &
 !     5           15/09/2009   User defined ToA. Layers distinct from levels (P.Rayer)
 !     6           02/12/2009   All variables stored as layer arrays (Marco Matricardi)
 !     7           03/12/2009   Fixed bug (Marco Matricardi)
+!     8           23/06/2014   ircld_k%XSTR initialized to zero to avoid being undefined in clear sky (S. Migliorini)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -116,6 +117,7 @@ SUBROUTINE rttov_cldstr_k( &
     ircld_k%CLDCFR(:, J)  = 0._jprb
     ircld_k%XSTRMIN(:, J) = 0._jprb
     ircld_k%XSTRMAX(:, J) = 0._jprb
+    ircld_k%XSTR(:, J)    = 0._jprb ! SM - important when there is no cloud, as it would be undefined otherwise
     NTOT(:)               = 0._jprb
 !---------Consider only the streams whose weight is greater than cldstr_threshold-------
     IF (ircld%nstreamref(Jpk) /= 0_jpim) THEN

@@ -13,11 +13,13 @@ module L2B_AMD_PCD_ADS
   !  28-Feb-2012 J. de Kloe  phase out usage of Nmeas
   !  07-Mar-2012 J. de Kloe  clean-up, move collocations part to brc_pcd
   !  22-Mar-2012 J. de Kloe  remove some obsolete code
+  !  03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
   USE l2b_auxpar_datastructure, only: get_scat_ratio_method_text, &
                                       Scat_Ratio_Undefined
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        FAdoxy, c_bytelen_FAdoxy,   SetFAdoFull_or_Missing, &
        missing_indicator_FAdoxy, &
@@ -136,7 +138,8 @@ contains
     !  #]
   subroutine Write_L2B_AMD_Screening(fileunit, L2B_AMD_Screening, error_flag)
     !  #[
-    integer,                      intent(in)  :: fileunit          ! input
+    !integer,                      intent(in)  :: fileunit          ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_AMD_Screening_Type), intent(in)  :: L2B_AMD_Screening ! input
     integer,                      intent(out) :: error_flag        ! output
 
@@ -168,7 +171,8 @@ contains
   subroutine Read_L2B_AMD_Screening(fileunit, L2B_AMD_Screening, error_flag)
     !  #[
     !  P. Poli     10-01-2006 Original code
-    integer,                      intent(in)    :: fileunit
+    !integer,                      intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_AMD_Screening_Type), intent(inout) :: L2B_AMD_Screening
     integer,                      intent(out)   :: error_flag
 
@@ -269,7 +273,8 @@ contains
   subroutine Write_L2B_AMD_PCD_ADS(fileunit,L2B_AMD_PCD_ADS,&
                                    error_flag)
     !  #[
-    integer,                    intent(in)  :: fileunit        ! input
+    !integer,                    intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_AMD_PCD_ADS_type), intent(in)  :: L2B_AMD_PCD_ADS ! input
     integer,                    intent(out) :: error_flag      ! output
 
@@ -302,7 +307,8 @@ contains
     !  #]
   subroutine Read_L2B_AMD_PCD_ADS(fileunit,L2B_AMD_PCD_ADS,error_flag)
     !  #[
-    integer,                    intent(in)    :: fileunit
+    !integer,                    intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_AMD_PCD_ADS_type), intent(inout) :: L2B_AMD_PCD_ADS
     integer,                    intent(out)   :: error_flag
 

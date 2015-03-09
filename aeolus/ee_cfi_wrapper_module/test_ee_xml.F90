@@ -52,7 +52,7 @@ program test_ee_xml
   character(len=max_str_len) :: creation_date    = "creation_date_value"
   !  #]
   !  #[ Initialisation
-  call Init_XML(error_flag) ! (ChoosenVerbosity=VerbosityWarn)
+  call Init_XML(error_flag) ! (debugoutput=.true.)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_XML")
   !  #]

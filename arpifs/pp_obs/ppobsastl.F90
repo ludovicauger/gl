@@ -137,6 +137,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPOBSASTL',0,ZHOOK_HANDLE)
+ASSOCIATE(STZ=>YRSTA%STZ)
 !     ------------------------------------------------------------------
 
 !*    1.  PREPARATION
@@ -214,7 +215,7 @@ IF(LLAUV) THEN
   INPP=INPP+2
 
   Z10=10._JPRB
-  ZLLH=REAL(INT(YRSTA%STZ(KFLEVG)),JPRB)
+  ZLLH=REAL(INT(STZ(KFLEVG)),JPRB)
   DO J=1,ILEN
     ZLOGC=LOG(Z10/PZ0SC(J)) / LOG(ZLLH/PZ0SC(J))
     PXPP(J,1,INPP-1)=ZLOGC*PUF(J,KFLEVG)
@@ -227,5 +228,6 @@ ENDIF
 9 CONTINUE
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PPOBSASTL',1,ZHOOK_HANDLE)
 END SUBROUTINE PPOBSASTL

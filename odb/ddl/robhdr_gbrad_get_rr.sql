@@ -11,6 +11,8 @@ CREATE VIEW robhdr_gbrad_get_rr AS
   SELECT seqno,                         // MDBONM (must be the first index; used to build MLNKH2B)
          gp_number,                     // MDB_GP_NUMBER hdr
          report_rrflag@gbrad,           // MDB_REPORT_RRFLAG gbrad
+         retrtype@hdr,                  // MDB_RETRTYPE_AT_HDR
+         source@hdr,                    // MDB_SOURCE_AT_HDR
 
   FROM   timeslot_index, index, hdr, gbrad
 

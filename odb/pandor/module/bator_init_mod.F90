@@ -35,7 +35,6 @@ USE YOMOBS, ONLY       : LMKCMARPL
 USE YOMVNMB, ONLY      : NVNUMB
 USE YOMCST, ONLY       : RPI, RD, RG
 USE YOMLUN, ONLY       : NULNAM, NULOUT
-USE YOMDYNCORE, ONLY   : RCORIOI
                          
 IMPLICIT NONE
 !------------------------------------------------------------

@@ -7,9 +7,12 @@ SUBROUTINE IO_SERV_MAP_SEND_PART1 (YDIOS, YDFLDSC, KTAG, YDIOSMPP, KDOM_TYPE, PI
 !      Philippe Marguinaud *METEO-FRANCE*
 !      Original : 10-10-2013
 
-!      Modifications :
+!     Modifications :
+!     ---------------
 !      P. Marguinaud : 10-10-2013 : Distribute on a fraction of IO tasks using
 !                                   PIOPROC1 and PIOPROC2
+!      K. Yessad (July 2014): Move some variables.
+! -------------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -30,9 +33,8 @@ USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDRG_SIZE,    &
                          & IO_SERV_FREEZE_HDRG,   &
                          & IO_SERV_HDRG
 
-USE YOMMP0, ONLY : MYPROC
+USE YOMMP0, ONLY : NPRINTLEV, MYPROC
 USE YOMLUN, ONLY : NULOUT
-USE YOMCT0, ONLY : NPRINTLEV
 
 IMPLICIT NONE
 
@@ -48,6 +50,7 @@ REAL (KIND=JPRB),        INTENT (IN),    OPTIONAL :: PIOPROC2
 #include "io_serv_make_chunks.intfb.h"
 #include "io_serv_hdr1_init.intfb.h"
 #include "io_serv_hdr2_init.intfb.h"
+#include "io_serv_log.intfb.h"
 #include "abor1.intfb.h"
 
 INTEGER (KIND=JPIM)              :: IJIO           ! IO server rank index
@@ -75,6 +78,7 @@ INTEGER (KIND=JPIM)              :: IIO_FLDSC_MIN  ! Min IO rank to send field d
 INTEGER (KIND=JPIM)              :: IIO_FLDSC_MAX  ! Max IO rank to send field descriptors
 INTEGER (KIND=JPIM)              :: IIPE        
 INTEGER (KIND=JPIM)              :: JS
+CHARACTER(LEN=128)               :: CLMESS
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -108,7 +112,8 @@ CALL IO_SERV_HDR2_INIT (YDIOS, YDFLDSC(1)%LSPEC, &
 
 YLHDR%YH2%IHASFLDSC = 1
 YLHDR%YH2%ITAG      = KTAG
-
+YLHDR%YH2%ISPARE    = IFNUM
+  
 ! Plan distribution of fields on IO procs
 
 CALL IO_SERV_MAKE_CHUNKS (KNVG_B=YDIOS%NPROC_IO, KNVG_A=IFNUM, &
@@ -122,6 +127,14 @@ IF (NPRINTLEV > 0) THEN
     WRITE (NULOUT, '("IO_SERV_MAP_SEND_PART1: MODEL TASK ",I6,   &
    &" WILL SEND ",I6," FIELDS TO IO TASK ",I6," WITH TAG ",&
    &I6)') MYPROC, IFLDN (IJIO), YDIOSMPP%IPRIO (IJIO), KTAG
+  ENDDO
+ENDIF
+IF (YDIOS%LDBUG) THEN
+  DO IJIO = 1, INIO
+    WRITE (CLMESS, '(" MODEL TASK ",I6,   &
+   &" WILL SEND ",I6," FIELDS TO IO TASK ",I6," WITH TAG ",&
+   &I6)') MYPROC, IFLDN (IJIO), YDIOSMPP%IPRIO (IJIO), KTAG
+    CALL IO_SERV_LOG (YDIOS, CLMESS)
   ENDDO
 ENDIF
 
@@ -258,7 +271,9 @@ ENDDO
 ! Save data in plan object; re-used by IO_SERV_MAP_SEND_PART2
 
 YDIOSMPP%INIO  = INIO    
-
+IF(MYPROC == 1) THEN
+  write(0,*) 'IO_SERV_MAP_SEND_PART1 ',YLHDR%YH2%ISPARE,YLHDR%YH2%ITAG,YLHDR%YH1%ISTEP,INIO,IFLDN(1)
+ENDIF
 DEALLOCATE (YLBUFF, YLBUFH)
 
 DEALLOCATE (IFLDN)

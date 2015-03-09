@@ -139,7 +139,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHY   , ONLY : LRNUMX   ,LRAYLU   ,LRAYPL   ,NPHYREP  ,NRAUTOEV , &
  &                    NOIR     ,LREWS    ,LRPROX   ,LRMIX    ,LRSTAB   , &
  &                    LRTPP    ,LRTDL    ,LVOIGT   ,LVFULL
-USE YOMRIP   , ONLY : RTIMTR   ,RDECLU   ,RTMOLT   ,RIP0LU
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCST   , ONLY : RSIGMA   ,RPI      ,RG       ,RKAPPA
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,VNP      , &
@@ -294,6 +294,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACRANEB',0,ZHOOK_HANDLE)
+ASSOCIATE(RDECLU=>YRRIP%RDECLU, RIP0LU=>YRRIP%RIP0LU, RTIMTR=>YRRIP%RTIMTR, &
+ & RTMOLT=>YRRIP%RTMOLT)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -4818,5 +4820,6 @@ ELSE
 ENDIF
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACRANEB',1,ZHOOK_HANDLE)
 END SUBROUTINE ACRANEB

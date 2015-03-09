@@ -177,14 +177,15 @@ FOSN(PXARG,PYARG)=MAX(0.0_JPRB,(ZNEI2*PXARG)/(ZNEI3-PXARG)&
 #include "inter8.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, &
- & NDGSAG=>YRDIM%NDGSAG, NSMAX=>YRDIM%NSMAX, &
- & NSTTYP=>YRGEM%NSTTYP, RLOCEN=>YRGEM%RLOCEN, NLOENG=>YRGEM%NLOENG, &
- & RMUCEN=>YRGEM%RMUCEN, NMENG=>YRGEM%NMENG, RSTRET=>YRGEM%RSTRET, &
- & NHTYP=>YRGEM%NHTYP, &
- & YSP_SBD=>YRSURF%YSP_SBD)
 IF (LHOOK) CALL DR_HOOK('INCLI3',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG, &
+ & NDLON=>YRDIM%NDLON, NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NHTYP=>YRGEM%NHTYP, NLOENG=>YRGEM%NLOENG, NMENG=>YRGEM%NMENG, &
+ & NSTTYP=>YRGEM%NSTTYP, RLOCEN=>YRGEM%RLOCEN, RMUCEN=>YRGEM%RMUCEN, &
+ & RSTRET=>YRGEM%RSTRET, &
+ & RDTDZ1=>YRSTA%RDTDZ1, &
+ & YSP_SBD=>YRSURF%YSP_SBD)
 !     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
@@ -228,7 +229,7 @@ ENDIF
 !     1.2 Miscellaneous
 
 !  Standard vertical gradient of temperature.
-ZGST=YRSTA%RDTDZ1/RG
+ZGST=RDTDZ1/RG
 !  1./ZNEI1 indicates the temperature deficit time soil relative wetness
 !  to saturate the quantity of non-permanent snow.
 ZNEI1=0.04_JPRB
@@ -638,6 +639,6 @@ DEALLOCATE ( ZRES )
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('INCLI3',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('INCLI3',1,ZHOOK_HANDLE)
 END SUBROUTINE INCLI3

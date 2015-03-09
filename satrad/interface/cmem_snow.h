@@ -1,7 +1,7 @@
 INTERFACE
 SUBROUTINE CMEM_SNOW(cmem_var,rsn,PDSW,DLUMI,esn)
 USE PARKIND1, ONLY : JPIM, JPRB
-USE YOMCMEMPAR, ONLY : fghz, omega, k, sintheta, costheta, tfreeze, rhowat, pi, LGPRINT
+USE YOMCMEMPAR, ONLY : fghz, omega, k, tfreeze, rhowat, pi, LGPRINT
 USE YOMCMEMTYPES
 TYPE(CMEM_FIELDS) , INTENT(INOUT) :: cmem_var
 REAL(KIND=JPRB) :: rsn(2)

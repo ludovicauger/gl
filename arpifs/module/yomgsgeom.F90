@@ -60,12 +60,6 @@ END TYPE TGSGEOM
 TYPE(TGSGEOM), POINTER :: YRGSGEOM(:)  => NULL()
 TYPE(TGSGEOM), POINTER :: YRGSGEOM_NB  => NULL()
 
-! YRGSGEOMAD and YRGSGEOMAD_NB are required for LSLADREP=T adjoint
-! note that the blocked structure YRGSGEOMAD will be initialised to point into 
-! the non-blocked structure YRGSGEOMAD_NB
-TYPE(TGSGEOM), POINTER :: YRGSGEOMAD(:) => NULL()
-TYPE(TGSGEOM), POINTER :: YRGSGEOMAD_NB => NULL()
-
 ! ------------------------------------------------------------------
 CONTAINS
 ! ------------------------------------------------------------------

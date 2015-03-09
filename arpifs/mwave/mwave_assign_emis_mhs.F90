@@ -1,4 +1,4 @@
-subroutine mwave_assign_emis_mhs ( ksat, kchan, ldseaice, pemis_min, pdemis, kmap)
+subroutine mwave_assign_emis_mhs ( ksat, kchan, ldsnowice, pemis_min, pdemis, kmap)
 
 !**** Emissivity assignments for MHS over land and sea-ice 
 
@@ -7,6 +7,7 @@ subroutine mwave_assign_emis_mhs ( ksat, kchan, ldseaice, pemis_min, pdemis, kma
 !     A. Geer   ECMWF    Jan 2014
 
 !     Modifications:
+!     06-Oct-2014    Alan Geer    Extend to possible snow situations
 
 !**** MODULES      
 
@@ -19,7 +20,7 @@ use yommwave, only: mwave_id
 implicit none
 
 integer (kind=jpim),    intent (in)    :: ksat, kchan ! Satellite number in mwave_id; number of channels
-logical,                intent (in)    :: ldseaice    ! Sea ice (true) or land (false)
+logical,                intent (in)    :: ldsnowice    ! Possible snow or sea ice (true) or land (false)
 real (kind=jprb),       intent (out)   :: pemis_min(kchan) ! Minimum acceptable emissivity retrieval   
 real (kind=jprb),       intent (out)   :: pdemis(kchan) ! Maximum acceptable emissivity difference in atlas/retrieval mode
 integer(kind=jpim),     intent (out)   :: kmap(kchan) ! Channel to supply emissivity retrieval 
@@ -36,7 +37,7 @@ kmap(:)    = -1
 pdemis(:) = 0.07_JPRB
 pemis_min(:) = 0.55_JPRB
 
-if (.not. ldseaice) then
+if (.not. ldsnowice) then
 
   ! Land surfaces
   kmap(mwave_id(ksat)%i150h)   = i91h
@@ -46,7 +47,7 @@ if (.not. ldseaice) then
 
 else
 
-  ! Sea-ice
+  ! Possible snow or sea-ice
   pemis_min(i150h) = 0.65_JPRB
   kmap(mwave_id(ksat)%i150h)   = i91h
   kmap(mwave_id(ksat)%i183pm7) = i150h

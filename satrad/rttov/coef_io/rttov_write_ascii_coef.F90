@@ -108,7 +108,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
   THROW(err.ne.0)
  
-  WRITE (file_id, '(a)', iostat=err)' ! automatic creation by subroutine rttov_writecoef'
+  WRITE (file_id, '(a)', iostat=err)' ! Automatic creation by subroutine rttov_writecoef'
   
   THROW(err.ne.0)
   
@@ -150,7 +150,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(3i3,T20,a)', iostat=err)coef%id_platform, coef%id_sat, coef%id_inst, '! platform sat_id instrument'
+  WRITE (file_id, '(3i3,T20,a)', iostat=err)coef%id_platform, coef%id_sat, coef%id_inst, '! Platform  sat_id  instrument'
 
   THROW(err.ne.0)
 
@@ -158,7 +158,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(1x,a,T20,a)', iostat=err)sensor, '! sensor type [ir,mw,hi,po]'
+  WRITE (file_id, '(1x,a,T20,a)', iostat=err)sensor, '! Sensor type [ir,mw,hi,po]'
 
   THROW(err.ne.0)
 
@@ -170,7 +170,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(1x,i4,1x,i2.2,1x,i2.2,t20,a)', iostat=err)coef%id_creation_date, '! creation date'
+  WRITE (file_id, '(1x,i4,1x,i2.2,1x,i2.2,t20,a)', iostat=err)coef%id_creation_date, '! Creation date'
 
   THROW(err.ne.0)
 
@@ -186,7 +186,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! line-by-line section and some more information'
+    WRITE (file_id, '(a)', iostat=err)' ! Line-by-line and other information'
 
     THROW(err.ne.0)
 
@@ -222,11 +222,11 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(1x,a,t20,a)', iostat=err)coef%fmv_model_def, '! fast model name'
+  WRITE (file_id, '(1x,a,t20,a)', iostat=err)coef%fmv_model_def, '! Fast model name'
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(1x,i4,t20,a)', iostat=err)coef%fmv_model_ver, '! fast model version compatibility level'
+  WRITE (file_id, '(1x,i4,t20,a)', iostat=err)coef%fmv_model_ver, '! Fast model version compatibility level'
 
   THROW(err.ne.0)
 
@@ -250,12 +250,12 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
 
   DO i = 1, coef%fmv_gas
-    WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(coef%fmv_gas_id(i))), '! gas identification'
+    WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(coef%fmv_gas_id(i))), '! Gas identification'
 
     THROW(err.ne.0)
 
     WRITE (file_id, '(1x,3i4,t20,a)', iostat=err)coef%fmv_var(i), coef%fmv_coe(i), coef%fmv_lvl(i),&
-            & '! variables/predictors  levels (pressure/absorber)'
+            & '! Variables/predictors  levels (pressure/absorber)'
 
     THROW(err.ne.0)
 
@@ -300,19 +300,19 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! Channel Number (from instrument original description)'
+  WRITE (file_id, '(a)', iostat=err)' ! Channel number (from instrument original description)'
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! Channel status '
+  WRITE (file_id, '(a)', iostat=err)' ! Channel status'
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! Central Wavenumber'
+  WRITE (file_id, '(a)', iostat=err)' ! Central wavenumber'
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! Band Correction coefficients(Offset,Slope)'
+  WRITE (file_id, '(a)', iostat=err)' ! Band correction coefficients (offset, slope)'
 
   THROW(err.ne.0)
 
@@ -342,19 +342,19 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! units of constants for spectral radiance'
+  WRITE (file_id, '(a)', iostat=err)' ! Units of constants for spectral radiance'
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! first radiation constant(mW/(m2.sr.cm-4))'
+  WRITE (file_id, '(a)', iostat=err)' ! First radiation constant (mW/(m2.sr.cm-4))'
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! second radiation constant (cm.K)'
+  WRITE (file_id, '(a)', iostat=err)' ! Second radiation constant (cm.K)'
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(1x,f14.1,t30,a)', iostat=err)coef%fc_speedl, '! speed of light (cm/s)'
+  WRITE (file_id, '(1x,f14.1,t30,a)', iostat=err)coef%fc_speedl, '! Speed of light (cm/s)'
 
   THROW(err.ne.0)
 
@@ -362,49 +362,50 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(1x,f8.1,t30,a)', iostat=err)coef%fc_sat_height, '! nominal satellite height (km)'
+  WRITE (file_id, '(1x,f8.1,t30,a)', iostat=err)coef%fc_sat_height, '! Nominal satellite height (km)'
 
   THROW(err.ne.0)
 
   IF (Associated(coef%ss_chn)) THEN!pb
-    section = 'SOLAR_SPECTRUM'
-    WRITE (file_id, '(a)', iostat=err)' ! ------------------------------------------------------'
-
-    THROW(err.ne.0)
-
-    WRITE (file_id, '(a)', iostat=err)Trim(section)
-
-    THROW(err.ne.0)
-
-    WRITE (file_id, '(a)', iostat=err)' ! '
-
-    THROW(err.ne.0)
-
-    WRITE (file_id, '(a)', iostat=err)' ! chan number'
-
-    THROW(err.ne.0)
-
-    WRITE (file_id, '(a)', iostat=err)' ! validity of channel'
-
-    THROW(err.ne.0)
-
-    WRITE (file_id, '(a)', iostat=err)' ! central wave number'
-
-    THROW(err.ne.0)
-
-    WRITE (file_id, '(a)', iostat=err)' ! solar spectrum'
-
-    THROW(err.ne.0)
-
-
-    DO i = 1, coef%fmv_chn
-      WRITE (file_id, '(2i5,2e19.10)', iostat=err)     &
-        & coef%ss_chn(i), coef%ss_val_chn(i), coef%ss_cwn(i), coef%ss_solar_spectrum(i)
+    IF (ANY(coef%ss_val_chn > 0)) THEN
+      section = 'SOLAR_SPECTRUM'
+      WRITE (file_id, '(a)', iostat=err)' ! ------------------------------------------------------'
 
       THROW(err.ne.0)
 
-    ENDDO
+      WRITE (file_id, '(a)', iostat=err)Trim(section)
 
+      THROW(err.ne.0)
+
+      WRITE (file_id, '(a)', iostat=err)' ! '
+
+      THROW(err.ne.0)
+
+      WRITE (file_id, '(a)', iostat=err)' ! Channel number'
+
+      THROW(err.ne.0)
+
+      WRITE (file_id, '(a)', iostat=err)' ! Type of channel (0 => thermal; 1 => thermal+solar; 2 => solar)'
+
+      THROW(err.ne.0)
+
+      WRITE (file_id, '(a)', iostat=err)' ! Channel central wavenumber'
+
+      THROW(err.ne.0)
+
+      WRITE (file_id, '(a)', iostat=err)' ! Solar spectrum'
+
+      THROW(err.ne.0)
+
+
+      DO i = 1, coef%fmv_chn
+        WRITE (file_id, '(2i5,2e19.10)', iostat=err)     &
+          & coef%ss_chn(i), coef%ss_val_chn(i), coef%ss_cwn(i), coef%ss_solar_spectrum(i)
+
+        THROW(err.ne.0)
+
+      ENDDO
+    ENDIF
   ENDIF
 !pb
 
@@ -422,11 +423,11 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! chan number'
+    WRITE (file_id, '(a)', iostat=err)' ! Channel number'
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! is channel Planck-weighted'
+    WRITE (file_id, '(a)', iostat=err)' ! Planck-weighted flag (1 => yes; 0 => no)'
 
     THROW(err.ne.0)
 
@@ -451,7 +452,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! Gaz concentrations can be expressed in '
+  WRITE (file_id, '(a)', iostat=err)' ! Gas concentrations can be expressed in '
 
   THROW(err.ne.0)
 
@@ -498,7 +499,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! Polarisation of each channel', &             
+    WRITE (file_id, '(a)', iostat=err)' ! Polarisation of each channel', &
               & ' !       MPOL=0: Average of vertical and horizontal polarisation ie 0.5(H+V)', &
               & ' !       MPOL=1: Nominal vertical at nadir rotating with view angle QV', &
               & ' !       MPOL=2: Nominal horizontal at nadir rotating with view angle QH', &
@@ -509,7 +510,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(1x,i2,a)', iostat=err)coef%fastem_ver, '   ! version number'
+    WRITE (file_id, '(1x,i2,a)', iostat=err)coef%fastem_ver, '   ! Version number'
 
     THROW(err.ne.0)
 
@@ -534,15 +535,15 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! Channel ID'
+    WRITE (file_id, '(a)', iostat=err)' ! Channel number'
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! 5 coefficients for emissivity model ssirem'
+    WRITE (file_id, '(a)', iostat=err)' ! 5 coefficients for emissivity model SSIREM'
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(1x,i2,a)', iostat=err)coef%ssirem_ver, '   ! version number'
+    WRITE (file_id, '(1x,i2,a)', iostat=err)coef%ssirem_ver, '   ! Version number'
 
     THROW(err.ne.0)
 
@@ -574,7 +575,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
 
     IF (coef%nintmixed > 0) THEN
-      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_mixed)), '! gas identification'
+      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_mixed)), '! Gas identification'
 
       THROW(err.ne.0)
 
@@ -594,7 +595,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
 
     IF (coef%nintwater > 0) THEN
-      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_watervapour)), '! gas identification'
+      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_watervapour)), '! Gas identification'
 
       THROW(err.ne.0)
 
@@ -614,7 +615,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
 
     IF (coef%nintozone > 0) THEN
-      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_ozone)), '! gas identification'
+      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_ozone)), '! Gas identification'
 
       THROW(err.ne.0)
 
@@ -634,7 +635,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
 
     IF (coef%nintwvcont > 0) THEN
-      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_wvcont)), '! gas identification'
+      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_wvcont)), '! Gas identification'
 
       THROW(err.ne.0)
 
@@ -654,7 +655,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
 
     IF (coef%nintco2 > 0) THEN
-      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_co2)), '! gas identification'
+      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_co2)), '! Gas identification'
 
       THROW(err.ne.0)
 
@@ -674,7 +675,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
 
     IF (coef%nintn2o > 0) THEN
-      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_n2o)), '! gas identification'
+      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_n2o)), '! Gas identification'
 
       THROW(err.ne.0)
 
@@ -694,7 +695,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
 
     IF (coef%nintco > 0) THEN
-      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_co)), '! gas identification'
+      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_co)), '! Gas identification'
 
       THROW(err.ne.0)
 
@@ -714,7 +715,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
 
     IF (coef%nintch4 > 0) THEN
-      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_ch4)), '! gas identification'
+      WRITE (file_id, '(1x,a,t20,a)', iostat=err)Trim(gas_name(gas_id_ch4)), '! Gas identification'
 
       THROW(err.ne.0)
 
@@ -749,23 +750,23 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! chan number'
+    WRITE (file_id, '(a)', iostat=err)' ! Channel number'
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! validity of channel '
+    WRITE (file_id, '(a)', iostat=err)' ! Apply transmittance threshold (1 => yes; 0 => no)'
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! central wave number'
+    WRITE (file_id, '(a)', iostat=err)' ! Channel central wavenumber'
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! transmittance treshold'
+    WRITE (file_id, '(a)', iostat=err)' ! Transmittance threshold'
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! transmittance value   '
+    WRITE (file_id, '(a)', iostat=err)' ! Transmittance value'
 
     THROW(err.ne.0)
 
@@ -798,19 +799,19 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! chan number'
+    WRITE (file_id, '(a)', iostat=err)' ! Channel number'
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! central wave number'
+    WRITE (file_id, '(a)', iostat=err)' ! Channel central wavenumber'
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! ocean water optical constants(real and imaginary part)'
+    WRITE (file_id, '(a)', iostat=err)' ! Ocean water (real and imaginary part)'
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! fresh water optical constants(real and imaginary part)'
+    WRITE (file_id, '(a)', iostat=err)' ! Fresh water (real and imaginary part)'
 
     THROW(err.ne.0)
 
@@ -840,15 +841,15 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! Ref.pressure (hPa)'
+  WRITE (file_id, '(a)', iostat=err)' ! Reference pressure (hPa), reference temperature (K) and'
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! Ref.Temp (K) Ref.Volume Mixing Ratio [ppmv] for each gas'
+  WRITE (file_id, '(a)', iostat=err)' ! reference volume mixing ratio (ppmv) for each gas'
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! Note for MxG that mixing ratio is "missing"'
+  WRITE (file_id, '(a)', iostat=err)' ! Note that mixing ratio is "missing" for mixed gases'
 
   THROW(err.ne.0)
 
@@ -882,15 +883,11 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! Ref.pressure (hPa)'
+  WRITE (file_id, '(a)', iostat=err)' ! Reference pressure (hPa), temperature max and min (K) and'
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! Temp Max (K) Temp Min (K)'
-
-  THROW(err.ne.0)
-
-  WRITE (file_id, '(a)', iostat=err)' ! Volume Mixing Ratio for  Max and Min [ppmv] for each gas'
+  WRITE (file_id, '(a)', iostat=err)' ! volume mixing ratio max and min (ppmv) for each gas'
 
   THROW(err.ne.0)
 
@@ -936,7 +933,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
   THROW(err.ne.0)
 
-  WRITE (file_id, '(a)', iostat=err)' ! transmission coefficients'
+  WRITE (file_id, '(a)', iostat=err)' ! Transmission coefficients'
 
   THROW(err.ne.0)
 
@@ -1026,7 +1023,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
   
     THROW(err.ne.0)
   
-    WRITE (file_id, '(a)', iostat=err)' ! transmission coefficients'
+    WRITE (file_id, '(a)', iostat=err)' ! Transmission coefficients'
   
     THROW(err.ne.0)
   
@@ -1125,7 +1122,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
 
     THROW(err.ne.0)
 
-    WRITE (file_id, '(a)', iostat=err)' ! WAve spectrum'
+    WRITE (file_id, '(a)', iostat=err)' ! Wave spectrum'
 
     THROW(err.ne.0)
 
@@ -1148,7 +1145,7 @@ SUBROUTINE rttov_write_ascii_coef(err, coef, file_id, verbose)
     WRITE (file_id, '(a)', iostat=err) ' ! ------------------------------------------------------'  
     WRITE (file_id, '(a)', iostat=err) TRIM(section)  
     WRITE (file_id, '(a)', iostat=err) ' ! '
-    WRITE (file_id, '(a)', iostat=err) ' ! radiance coefficients'
+    WRITE (file_id, '(a)', iostat=err) ' ! Radiance coefficients'
     WRITE (file_id, '(a)', iostat=err) ' ! ncoef nsol nsat nchan start_chan'
     WRITE (file_id, '(a)', iostat=err) ' ! sol_zen_angle'
     WRITE (file_id, '(a)', iostat=err) ' ! sat_zen_angle'

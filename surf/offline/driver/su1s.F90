@@ -9,7 +9,7 @@ USE YOMLOG1S , ONLY : LDBGS1   ,LACCUMW , LSEMISS , CFFORC &
 		     &,LWRLKE   ,LWROCP  , LWROCD  , LWROCR &
                      &,LOFFL    ,CFOUT    ,CFSURF  , CFINIT &
                      &,LWRCO2,LWRVEG,LWRFRA,LWRFOR,LWRBIO,LWRTIL,LWRVTY,CSITE &
-                     &,LWREXT
+                     &,LWREXT,LWRD2M,LWRGGD,NDLEVEL,IDBGS1,NCDFTYPE,LNCSNC
 
 USE YOMLUN1S , ONLY : NULNAM   ,NULOUT
 
@@ -67,7 +67,7 @@ IMPLICIT NONE
 !              ------------------------------------------------------------
 
 LHOOK=.FALSE.
-
+IDBGS1=0
 LDBGS1=.FALSE.
 LACCUMW=.TRUE.
 LRESET=.TRUE.
@@ -79,17 +79,20 @@ CFINIT='netcdf'
 CMODID='tessel'
 CVERID='1.1'
 NACCUR=1
+NDLEVEL=0
 NDIMCDF=2
+NCDFTYPE=4
+LNCSNC=.FALSE.
 LWREFL=.TRUE.
 LWRWAT=.TRUE.
 LWRSUS=.TRUE.
-LWRSUB=.TRUE.
+LWRSUB=.FALSE. !.TRUE.
 LWREVA=.TRUE.
 LWRCLD=.TRUE.
 LWRGG=.TRUE.
 LWRCLM=.TRUE.
 LOFFL=.TRUE.
-LWRLKE=.TRUE.
+LWRLKE=.FALSE.
 LWROCP=.FALSE.   !KPP
 LWROCD=.FALSE.   !KPP
 LWROCR=.FALSE.   !KPP
@@ -103,6 +106,8 @@ LWRVTY=.FALSE.
 LWRFRA=.FALSE.
 LWRFOR=.FALSE.
 CSITE='exp?'
+LWRD2M=.TRUE.
+LWRGGD=.TRUE.
 
 !     ------------------------------------------------------------------
 
@@ -127,6 +132,10 @@ IF(NACCUR /= 1.AND. NACCUR /= 2)THEN
   WRITE(NULOUT,*)'NACCUR SET TO ',NACCUR
 ENDIF
 
+IF ( NCDFTYPE /= 3 .AND. NCDFTYPE /= 4 .AND. NCDFTYPE /= 33 .AND. NCDFTYPE /= 44  ) THEN
+  WRITE(*,*) ' NCDFTYPE must be 3,33 or 4 :',NCDFTYPE
+  CALL ABORT()
+ENDIF
 !     ------------------------------------------------------------------
 
 RETURN

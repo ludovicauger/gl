@@ -36,11 +36,6 @@ SUBROUTINE SUMPINI
 
 ! Modifications
 ! -------------
-!   Modified 03-01-23 by R. El Khatib : Fix for LMPOFF
-!   Modified 03-01-03 by J.Hague: Added MASS VF Option (N_VMASS)
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!   Dec-2003 K. Yessad  remove NOPGMR
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
 !   15-Mar-2005 R. El Khatib setup N_VMASS moved to SUJFH
 !   Modified 04-11-25 by Y. Seity Add LAROME
@@ -66,46 +61,19 @@ SUBROUTINE SUMPINI
 !   K. Yessad (July 2013): minor modifications in printings (printing and setup in the same routine).
 !   K. Yessad (Oct 2013): cleanings; LOUTPUT set-up there.
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!   K. Yessad (July 2014): module+setup refactoring, in order to remove reading NAMCT0 in SUMPINI.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMLUN   , ONLY : NULNAM
-USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
- &                    NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,NMASSCONS, &
- &                    CFCLASS  ,CTYPE    ,CNPPATH  ,CFDIRLST , &
- &                    N2DINI   ,NSPPR    ,NFRPOS   , &
- &                    NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,NFRSDI   , &
- &                    NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   , &
- &                    NFRCO    ,NPRINTLEV,NFRMASSCON         ,LGRBOP   , &
- &                    LARPEGEF ,LSMSSIG  ,LTWOTL   , &
- &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
- &                    LFDBOP   ,NFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   , &
- &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
- &                    LRPLANE  ,LFBDAP   ,LBACKG   , &
- &                    LSCREEN  ,LREFOUT  ,LRUBC    ,LRFRIC   , &
- &                    L_SCREEN_CALL, L_SPLIT_SCREEN,LINFLAT  ,LINFLP9  , &
- &                    LINFLF1  ,LALLOPR  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
- &                    LWRTCFOU ,LRFOUTCNORM        ,LRGPTCNORM         , &
- &                    LVERCOR  ,LPC_NESC ,LPC_FULL ,LPC_CHEAP, &
- &                    LPC_NESCT,LPC_NESCV,NINTERPTRAJ,NINTERPINCR, LSCREEN_OPENMP, &
- &                    LAROME   ,NFRCORM, LSFORC, LSFORCS, LSCMEC, LCOUPLO4, LSPBSBAL, &
- &                    NSFXHISTS,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR, &
- &                    LARPEGEF_RDGP_TRAJBG,LCALLSFX,LSFXLSM  ,LECMWF, CMETER, CEVENT, &
- &                    LIOLEVG  ,LSLPHY   , &
- &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV, &
- &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN, &
- &                    CFPNCF   ,NUNDEFLD ,NFRSFXHIS,LMONITORING
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMMP0   , ONLY : NPROC, NPRGPNS, NPRGPEW, LMPOFF, NSPECRESMIN, NPRTRW, &
  & NPRTRNS, NPRTRV, NPRTRN, NOUTPUT, LOUTPUT, LMPDIAG, &
  & MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE , &
- & MYSETA   ,MYSETB   ,MYSETV   ,MYSETW   ,MYSETM   ,MYSETN
+ & MYSETA   ,MYSETB   ,MYSETV   ,MYSETW   ,MYSETM   ,MYSETN, &
+ & LSCMEC, NPRINTLEV, LOPT_SCALAR, LOPT_RS6K
 USE YOMMPI   , ONLY : MINTET   ,MREALT
-USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
-USE YOMOPH   , ONLY : CFPATH
-USE YOMPLDSW , ONLY : LOPT_SCALAR  ,LOPT_RS6K
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
 USE MPL_MODULE, ONLY : MPL_BUFFER_METHOD ,MPL_INIT ,MPL_MYRANK ,&
  &  MPL_GROUPS_CREATE ,JP_BLOCKING_STANDARD, MPL_CART_COORDS
@@ -139,7 +107,6 @@ LOGICAL :: LLINFO
 #include "gstats_label_ifs.intfb.h"
 #include "posnam.intfb.h"
 
-#include "namct0.nam.h"
 #include "nampar0.nam.h"
 #include "nam_distributed_vectors.nam.h"
 
@@ -157,8 +124,7 @@ OPEN(NULNAM,ACTION="READ")
 !     1. Default values.
 !     ------------------
 
-!     1.1: YOMCT0 and YOMPLDSW variables required in SUMPINI
-!          or in some other routines called before SUCT0:
+!     1.1: YOMMP0 variables:
 
 #ifdef RS6K
 LOPT_SCALAR=.TRUE.
@@ -177,6 +143,19 @@ LOPT_RS6K=.FALSE.
 LSCMEC=.FALSE.
 NPRINTLEV=0
 
+NPROC=0
+NPRGPNS=0
+NPRGPEW=0
+NPRTRW=0
+NPRTRV=0
+NSPECRESMIN=0
+NOUTPUT=1
+LMPOFF=.FALSE.
+LMPDIAG=.FALSE.
+MP_TYPE=JP_BLOCKING_STANDARD
+MBX_SIZE=0
+IDV_CHUNK_SIZE=1023
+
 !     1.2: "STATS" variables:
 
 LSTATS=.FALSE.
@@ -192,28 +171,11 @@ LSTATS_ALLOC=.FALSE.
 NTRACE_STATS=0
 NPRNT_STATS=2
 
-!     1.3: YOMMP0 variables (some of them are currently still in YOMCT0; they must be moved in YOMMP0):
-
-NPROC=0
-NPRGPNS=0
-NPRGPEW=0
-NPRTRW=0
-NPRTRV=0
-NSPECRESMIN=0
-NOUTPUT=1
-LMPOFF=.FALSE.
-LMPDIAG=.FALSE.
-MP_TYPE=JP_BLOCKING_STANDARD
-MBX_SIZE=0
-IDV_CHUNK_SIZE=1023
-
 !     ------------------------------------------------------------------
 
 !     2. Read namelists.
 !     ------------------
 
-CALL POSNAM(NULNAM,'NAMCT0')
-READ(NULNAM,NAMCT0)
 CALL POSNAM(NULNAM,'NAM_DISTRIBUTED_VECTORS')
 READ(NULNAM,NAM_DISTRIBUTED_VECTORS)
 CALL POSNAM(NULNAM,'NAMPAR0')
@@ -277,12 +239,12 @@ IF ( NPROC > 1 ) LMPOFF=.FALSE.
 !     4.3: close and reopen NULNAM (is it still required?).
 
 ! I don't know why we have to close and re-open NULNAM but it fails otherwise on the vpp5000 /MH
-CLOSE(NULNAM)
+!CLOSE(NULNAM)          
 IF (.NOT.LMPOFF) THEN
   CALL MPL_INIT(KOUTPUT=NPRINTLEV)
 ENDIF
 CALL C_DRHOOK_INIT_SIGNALS(1) ! Get Dr.Hooks signals in case DR_HOOK was OFF
-OPEN(NULNAM,ACTION="READ")
+!OPEN(NULNAM,ACTION="READ")
 
 !     4.4: finalise NSPECRESMIN, NPRTRW, NPRTRV, NPRTRNS, NPRTRN.
 

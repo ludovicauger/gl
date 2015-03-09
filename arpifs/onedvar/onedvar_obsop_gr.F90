@@ -25,7 +25,7 @@ use parkind1, only: jpim, jprb
 use yomhook , only: lhook,   dr_hook
 
 !* IFS
-use yomdimv , only: YRDIMV
+use yomdimv , only: yrdimv
 use yomvert , only: yrvab
 
 implicit none
@@ -47,12 +47,12 @@ integer (kind=jpim) :: ichannels
 real    (kind=jprb), dimension (kproma,k1d_x) :: z1d_x
 real    (kind=jprb), dimension (kproma,k1d_z) :: z1d_x_xt
     
-real    (kind=jprb), dimension (kproma,YRDIMV%nflevg+1) :: zphys_ph5, zphys_ph
+real    (kind=jprb), dimension (kproma,yrdimv%nflevg+1) :: zphys_ph5, zphys_ph
     
-real    (kind=jprb), dimension (kproma,YRDIMV%nflevg) :: zphys_rfl5, zphys_sfl5, zphys_tet5, zphys_teq5  
-real    (kind=jprb), dimension (kproma,YRDIMV%nflevg) :: zphys_rfl , zphys_sfl , zphys_tet , zphys_teq  
-real    (kind=jprb), dimension (kproma,YRDIMV%nflevg) :: zphys_cwc5, zphys_cic5, zphys_cc5, zphys_t5, zphys_q5, zphys_p5  
-real    (kind=jprb), dimension (kproma,YRDIMV%nflevg) :: zphys_cwc , zphys_cic , zphys_cc , zphys_t , zphys_q , zphys_p
+real    (kind=jprb), dimension (kproma,yrdimv%nflevg) :: zphys_rfl5, zphys_sfl5, zphys_tet5, zphys_teq5  
+real    (kind=jprb), dimension (kproma,yrdimv%nflevg) :: zphys_rfl , zphys_sfl , zphys_tet , zphys_teq  
+real    (kind=jprb), dimension (kproma,yrdimv%nflevg) :: zphys_cwc5, zphys_cic5, zphys_cc5, zphys_t5, zphys_q5, zphys_p5  
+real    (kind=jprb), dimension (kproma,yrdimv%nflevg) :: zphys_cwc , zphys_cic , zphys_cc , zphys_t , zphys_q , zphys_p
 real    (kind=jprb), dimension (kproma)        :: zphys_ps5 , zphys_sh5 , zphys_lh5, zphys_us5, zphys_vs5   
 real    (kind=jprb), dimension (kproma)        :: zphys_ps  , zphys_sh  , zphys_lh , zphys_us , zphys_vs
 real    (kind=jprb), dimension (kproma)        :: zphys_srf5, zphys_crf5,  z_sfc
@@ -66,8 +66,8 @@ real (kind=jprb) :: zhook_handle
 !#include "onedvar_obsop_rttov.intfb.h"
 !#include "onedvar_obsop_grad_rttov.intfb.h"
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 if (lhook) call dr_hook ('ONEDVAR_OBSOP_GR',0,zhook_handle)
+associate(nflevg=>yrdimv%nflevg)
 
 !* START 
 
@@ -244,6 +244,6 @@ pdj_ox (1:kproma,nflevg+1:2*nflevg) = zphys_q (1:kproma,1:nflevg)
 pdj_ox (1:kproma,       2*nflevg+1) = z1d_x   (1:kproma,2*nflevg+1) ! u10
 pdj_ox (1:kproma,       2*nflevg+2) = z1d_x   (1:kproma,2*nflevg+2) ! v10
               
+end associate
 if (lhook) call dr_hook ('ONEDVAR_OBSOP_GR',1,zhook_handle)
-END ASSOCIATE
 end subroutine onedvar_obsop_gr

@@ -47,7 +47,7 @@ USE BUFR_MODULE, ONLY: RVIND, BUFR_VALID_DATA, BUFR_MISSING_DATA, BUFR_ROUND
                             JSEC4=     2, &
 			    JSUBS=   400, &
 			    JCVAL=   150, &
-			    JBUFL=  8192, &
+			    JBUFL= 50000, &
                             JBPW =    32, &
 			    JTAB =  1000, &
 			    JCTAB=   120, &
@@ -277,35 +277,68 @@ USE BUFR_MODULE, ONLY: RVIND, BUFR_VALID_DATA, BUFR_MISSING_DATA, BUFR_ROUND
       LINE=999
       ENDIF
      !ELSE IF(VALUES((IK-1)*KEL+1).EQ.38 .and. VALUES((IK-1)*KEL+3).eq.520) THEN ! FY3A DATA
-     ELSE IF(VALUES((IK-1)*KEL+1).EQ.38 .and. (VALUES((IK-1)*KEL+3).eq.520 &
-             .or. VALUES((IK-1)*KEL+3).eq.521)) THEN ! FY3A DATA
+!     ELSE IF(VALUES((IK-1)*KEL+1).EQ.38 .and. (VALUES((IK-1)*KEL+3).eq.520 &
+     ELSE IF((VALUES((IK-1)*KEL+3).eq.520 .or. VALUES((IK-1)*KEL+3).eq.521 &
+             .or. VALUES((IK-1)*KEL+3).eq.522)) THEN ! FY3A DATA
 
-      ISAT=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+3)) )
-      ISAT=NINT( max(   0._JPRB,VALUES((IK-1)*KEL+3)) )
-      ISSI=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+4)) )
-      ISSI=NINT( max(-1.0_JPRB ,VALUES((IK-1)*KEL+4)) )
-      IGENC=NINT( VALUES((IK-1)*KEL+1))
-
-      IHOUR=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+11)) )
-      IHOUR=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+11)) )
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+3)))THEN
+        ISAT=NINT(max(0._JPRB,min(1000._JPRB,VALUES((IK-1)*KEL+3)) ))
+      ELSE
+        ISAT=999
+      ENDIF
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+4)))THEN
+        ISSI=NINT(max(-1._JPRB,min(1000._JPRB,VALUES((IK-1)*KEL+4)) ))
+      ELSE
+        ISSI=999
+      ENDIF
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+1)))THEN
+        IGENC=NINT( VALUES((IK-1)*KEL+1))
+      ELSE
+        IGENC=999
+      ENDIF
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+11)))THEN
+        IHOUR=NINT(max(-1._JPRB,min(24._JPRB,VALUES((IK-1)*KEL+11)) ))
+      ELSE
+        IHOUR=999
+      ENDIF
       XLAT=BUFR_ROUND(VALUES((IK-1)*KEL+14))
       XLON=BUFR_ROUND(VALUES((IK-1)*KEL+15))
-      IFOV=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+7)) )
-      IFOV=NINT( max(  -1._JPRB,VALUES((IK-1)*KEL+7)) )
-      XZEN= min(1000._JPRB,VALUES((IK-1)*KEL+18))
-      XZEN= max(  -1._JPRB,VALUES((IK-1)*KEL+18))
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+7)))THEN
+        IFOV=NINT(max(-1._JPRB,min(1000._JPRB,VALUES((IK-1)*KEL+7)) ))
+      ELSE
+        IFOV=999
+      ENDIF
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+18)))THEN
+        XZEN=max(-1._JPRB,min(1000._JPRB,VALUES((IK-1)*KEL+18)) )
+      ELSE
+        XZEN=999._JPRB
+      ENDIF
       XALT= VALUES((IK-1)*KEL+16)
-      LINE=NINT( min(100001._JPRB,VALUES((IK-1)*KEL+6)) )
-      LINE=NINT( max(    -1._JPRB,VALUES((IK-1)*KEL+6)) )
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+6)))THEN
+        LINE=NINT(max(-1._JPRB,min(1000001._JPRB,VALUES((IK-1)*KEL+6)) ))
+      ELSE
+        LINE=-1
+      ENDIF
 
      ELSE  !Atovs
 
 !     print*,'** IN ATOV LOOP **'
-      ISAT=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+7)) )
-      ISAT=NINT( max(   0._JPRB,VALUES((IK-1)*KEL+7)) )
-      ISSI=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+8)) )
-      ISSI=NINT( max(-1.0_JPRB ,VALUES((IK-1)*KEL+8)) )
-      IGENC=NINT( VALUES((IK-1)*KEL+2))
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+7)))THEN
+        ISAT=NINT(max(0._JPRB,min(1000._JPRB,VALUES((IK-1)*KEL+7)) ))
+      ELSE
+        ISAT=999
+      ENDIF
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+8)))THEN
+        ISSI=NINT(max(-1._JPRB,min(1000._JPRB,VALUES((IK-1)*KEL+8)) ))
+      ELSE
+        ISSI=999
+      ENDIF
+! Fix for too large values of VALUES
+      IF(VALUES((IK-1)*KEL+2) > 1.0E9_JPRB) THEN
+        IGENC=255
+      ELSE
+        IGENC=NINT( VALUES((IK-1)*KEL+2))
+      ENDIF
 
       ! Make sure NOAA-18 MHS is coded as MHS not AMSU-B
       IF(ISSI == 4 .AND. ISAT == 209)THEN    
@@ -319,20 +352,30 @@ USE BUFR_MODULE, ONLY: RVIND, BUFR_VALID_DATA, BUFR_MISSING_DATA, BUFR_ROUND
         ISSI = 11
       ENDIF
 
-      IHOUR=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+19)) )
-      IHOUR=NINT( max(-1.0_JPRB,VALUES((IK-1)*KEL+19)) )
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+19)))THEN
+        IHOUR=NINT(max(-1._JPRB,min(24._JPRB,VALUES((IK-1)*KEL+19)) ))
+      ELSE
+        IHOUR=999
+      ENDIF
       XLAT=BUFR_ROUND(VALUES((IK-1)*KEL+22))
       XLON=BUFR_ROUND(VALUES((IK-1)*KEL+23))
-      IFOV=NINT( min(1000._JPRB,VALUES((IK-1)*KEL+12)) )
-      IFOV=NINT( max(  -1._JPRB,VALUES((IK-1)*KEL+12)) )
-      XZEN= VALUES((IK-1)*KEL+25)
-      XZEN= min(1000._JPRB,XZEN) 
-      XZEN= max(-1000._JPRB,XZEN) 
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+12)))THEN
+        IFOV=NINT(max(-1._JPRB,min(1000._JPRB,VALUES((IK-1)*KEL+12)) ))
+      ELSE
+        IFOV=999
+      ENDIF
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+25)))THEN
+        XZEN=max(-1000._JPRB,min(1000._JPRB,VALUES((IK-1)*KEL+25)) )
+      ELSE
+        XZEN=999._JPRB
+      ENDIF
       XALT= VALUES((IK-1)*KEL+24)
-      LINE=NINT( min(100001._JPRB,VALUES((IK-1)*KEL+11)) )
-      LINE=NINT( max(    -1._JPRB,VALUES((IK-1)*KEL+11)) )
-
-     ENDIF
+      IF(BUFR_VALID_DATA(VALUES((IK-1)*KEL+11)))THEN
+        LINE=NINT(max(-1._JPRB,min(1000001._JPRB,VALUES((IK-1)*KEL+11)) ))
+      ELSE
+        LINE=-1._JPRB
+      ENDIF
+    ENDIF
       
       IF(XLAT.GT. 90. .OR. XLAT.LT. -90. .OR.&
          XLON.GT.180. .OR. XLON.LT.-180. .OR.&

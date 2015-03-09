@@ -121,8 +121,9 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
                     & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,&
                     & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
                     & RTICECU  ,RTWAT_RTICE_R      ,RTWAT_RTICECU_R
-USE YOEVDF   , ONLY : RKAP    
-USE YOECUMF  , ONLY : RTAUMEL
+USE YOEVDF   , ONLY : RKAP
+USE YOECUMF  , ONLY : YRECUMF
+USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
 
@@ -259,6 +260,8 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 !                 --------------
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTNHL',0,ZHOOK_HANDLE)
+ASSOCIATE(RTAUMEL=>YRECUMF%RTAUMEL, &
+ & YSURF=>YREPHY%YSURF)
 
 
 ZPRES_0 = 100000._JPRB     ! standard pressure consistent with vdfexcu
@@ -287,7 +290,7 @@ ZCLDDEPTHDP = 4000._JPRB ! threshold cloud thickness used in shallow/deep decisi
 ZSTABTHRESH = 20._JPRB     ! threshold stability (Klein & Hartmann criteria) [K]
 ZBIRTHRESH  = 0.1_JPRB     ! threshold BIR (TKE decoupling criteria) [1]
 
-CALL SURF_INQ(PREPUST=ZREPUST)
+CALL SURF_INQ(YSURF,PREPUST=ZREPUST)
                  
 ! optimization
 ZRG         = 1.0_JPRB/RG
@@ -1147,6 +1150,7 @@ ENDIF
 
   !---------------- some output ------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('VDFHGHTNHL',1,ZHOOK_HANDLE)
 
 END SUBROUTINE VDFHGHTNHL

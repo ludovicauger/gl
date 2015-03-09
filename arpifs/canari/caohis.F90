@@ -29,6 +29,7 @@ SUBROUTINE CAOHIS (LDACT,KREP)
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !   R. El Khatib 30-Mar-2012 fanmsg moved to the setup
+!   K. Yessad (July 2014): Move some variables.
 !****--------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -36,11 +37,12 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT, NULASE, NULASS
-USE YOMRIP   , ONLY : NINDAT, NSSSSS, RTIMTR
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT0   , ONLY : CNMEXP, NQUAD, LELAM
 USE YOMVERT  , ONLY : YRVAB
 USE YOMGEM   , ONLY : YRGEM
-USE YOMOPH   , ONLY : CNMCA
+USE YOMOPH   , ONLY : YROPH
 USE YOMCST   , ONLY : RDAY
 USE YOMMP0   , ONLY : MYPROC, NSTRIN, NSTROUT
 
@@ -75,13 +77,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cchien.intfb.h"
 
 !------------------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NDGENG=>YRDIM%NDGENG, NSMAX=>YRDIM%NSMAX, NDGLG=>YRDIM%NDGLG, &
- & NDLON=>YRDIM%NDLON, NDGSAG=>YRDIM%NDGSAG, &
- & RMUCEN=>YRGEM%RMUCEN, RLOCEN=>YRGEM%RLOCEN, NLOENG=>YRGEM%NLOENG, &
- & NSTTYP=>YRGEM%NSTTYP, NHTYP=>YRGEM%NHTYP, RSTRET=>YRGEM%RSTRET, &
- & NMENG=>YRGEM%NMENG)
 IF (LHOOK) CALL DR_HOOK('CAOHIS',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG, &
+ & NDLON=>YRDIM%NDLON, NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NHTYP=>YRGEM%NHTYP, NLOENG=>YRGEM%NLOENG, NMENG=>YRGEM%NMENG, &
+ & NSTTYP=>YRGEM%NSTTYP, RLOCEN=>YRGEM%RLOCEN, RMUCEN=>YRGEM%RMUCEN, &
+ & RSTRET=>YRGEM%RSTRET, &
+ & CNMCA=>YROPH%CNMCA, &
+ & RTIMTR=>YRRIP%RTIMTR)
 !------------------------------------------------------------------------------
 
 !**----------------------------------------------------------------------------
@@ -184,6 +188,6 @@ ELSE
 ENDIF
 
 !**----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CAOHIS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CAOHIS',1,ZHOOK_HANDLE)
 END SUBROUTINE CAOHIS

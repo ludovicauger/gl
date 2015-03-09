@@ -65,8 +65,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spareord.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NSEFRE=>YRDIM%NSEFRE, NSPEC2G=>YRDIM%NSPEC2G)
 IF (LHOOK) CALL DR_HOOK('SPREORD',0,ZHOOK_HANDLE)
+ASSOCIATE(NSEFRE=>YRDIM%NSEFRE, NSPEC2G=>YRDIM%NSPEC2G)
 !     ------------------------------------------------------------------
 
 IF (LELAM) THEN
@@ -77,6 +77,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPREORD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPREORD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPREORD

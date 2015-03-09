@@ -24,6 +24,8 @@ SUBROUTINE SUOBSCOR
 !     Modifications.
 !     --------------
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
+!      C. Lupu (Nov 2014) Updates to sensors and platform lists from rttov_consts
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -39,17 +41,19 @@ USE YOMCOSJO , ONLY : NBCORBLK , OBSCOR_EIGVAL,  OBSCOR_TRUN, OBSCOR_SCALPR, &
  & LUV_OBSCOR, L3D_OBSCOR, OBSCOR_GRID_DEF, OBS_ARR_GL2, NMASK, OBSHSCALE, &
  & NACTIM_START, NACTIM_END, OBSARRTYPE
 USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
-USE YOMDYN   , ONLY : YRDYN
-USE YOMCT0   , ONLY : NSTART, NSTOP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMDIMO  , ONLY : NOBTOT, NACTIM
 USE YOMCST   , ONLY : RPI
 USE YOMCOCTP , ONLY : NSATOB, NSATEM, NGTHRB
 USE YOMANCS  , ONLY : NMDI, RMDI
-USE YOMSATS  , ONLY : NSATOBGRP, MSENSOR_AMSUA, NSATGRP, SATGRP_TABLE
+USE YOMSATS  , ONLY : NSATOBGRP, NSATGRP, SATGRP_TABLE
+USE RTTOV_CONST  , ONLY : INST_ID_AMSUA
 USE MPL_MODULE,ONLY : MPL_ALLREDUCE, MPL_ALLGATHERV, MPL_BROADCAST
 USE YOMDB
 USE ECSORT_MIX,ONLY : KEYSORT
 USE RANDOM_NUMBERS_MIX, ONLY : GAUSSIAN_DISTRIBUTION, randomNumberStream 
+
+!-----------------------------------------------------------------------------
 
 IMPLICIT NONE
 TYPE(randomNumberStream), ALLOCATABLE :: YL_RanNumStream(:)
@@ -77,6 +81,9 @@ LOGICAL :: LLSKIP_SATOB,LLSKIP_AMSUA,  LL_TESTADJ_INTERP_OBS,LLFIRST, LL_THIS_SP
 CHARACTER(LEN=6) :: CLTYPE
 INTEGER(KIND=JPIM) :: IULTMP
 INTRINSIC COUNT
+
+!-----------------------------------------------------------------------------
+
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
@@ -92,8 +99,11 @@ INTRINSIC COUNT
 #include "sutrans0.intfb.h"
 #include "openmp_obs.h"
 
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUOBSCOR',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+!-----------------------------------------------------------------------------
+
 ! 1. Get observations from odb
 !    -------------------------
 IF (NUPTRA == 0) THEN 
@@ -143,13 +153,13 @@ IF (NUPTRA == 0) THEN
   OBSCOR_P_LOWER(:)=70000.
   ICHAN_AMSUA_LOW=5
   ICHAN_AMSUA_HIGH=14
-  IAMSUA=COUNT(SATGRP_TABLE(1:NSATGRP)%sensor == MSENSOR_AMSUA)
+  IAMSUA=COUNT(SATGRP_TABLE(1:NSATGRP)%sensor == INST_ID_AMSUA)
   WRITE(NULOUT,*) 'NUMBER OF SATIDs WITH AMSUA:',IAMSUA 
   ALLOCATE(ISATIDLIST_AMSUA(IAMSUA))
   ISATIDLIST_AMSUA(:)=-999
   ICOUNT=0
   DO JGRP=1,NSATGRP
-   IF (SATGRP_TABLE(JGRP)%sensor == MSENSOR_AMSUA) THEN   
+   IF (SATGRP_TABLE(JGRP)%sensor == INST_ID_AMSUA) THEN   
      ICOUNT=ICOUNT+1
      ISATIDLIST_AMSUA(ICOUNT)=SATGRP_TABLE(JGRP)%bufrid
    ENDIF
@@ -238,7 +248,7 @@ IF (NUPTRA == 0) THEN
           &  ROBHDR(JOBS,MDB_TIMESLOT_AT_TIMESLOT_INDEX) <= NACTIM_END(NBCORBLK)
         IF (ROBHDR(JOBS,MDBOTP) == NSATEM) THEN
           IF (ROBHDR(JOBS,MDB_CODETYPE_AT_HDR) == NGTHRB) THEN
-            IF (ROBHDR(JOBS,MDBSSIA) == MSENSOR_AMSUA) THEN 
+            IF (ROBHDR(JOBS,MDBSSIA) == INST_ID_AMSUA) THEN 
               ISATID=ROBHDR(JOBS,MDB_SATID_AT_SAT)
               IF (ISATID == ISATIDLIST_AMSUA(JSATID) .AND. &
                 &  NINT(ROBODY(IBODY,MDBPPP)) == JCH .AND. &
@@ -841,9 +851,11 @@ ELSE      ! NUPTRA>0: eigen-vectors in ccma, the rest from obscor.aux.dat
   CLOSE(IULTMP)
   CALL FREE_LUN(IULTMP)
 ENDIF
+
+!-----------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUOBSCOR',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END ASSOCIATE
 END SUBROUTINE SUOBSCOR

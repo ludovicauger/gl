@@ -98,7 +98,7 @@ SUBROUTINE ACDIFOZ ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      2011-06: M. Jerczynski - some cleaning to meet norms
-
+!      K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,7 +106,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RDAY     ,RG       ,RD
 USE YOMPHY2  , ONLY : TSPHY
-USE YOMRIP   , ONLY : NINDAT   ,RTIMTR
+USE YOMRIP0  , ONLY : NINDAT
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVDOZ  , ONLY : VDHJS    ,VDHJH    ,VDHNS    ,VDHNH    ,&
  & VDPJS    ,VDPJH    ,VDPNS    ,VDPNH    ,VDEJS    ,&
  & VDEJH    ,VDENS    ,VDENH    ,VDAJS    ,VDAJH    ,&
@@ -159,6 +160,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDIFOZ',0,ZHOOK_HANDLE)
+ASSOCIATE(RTIMTR=>YRRIP%RTIMTR)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -408,6 +410,7 @@ IF( LRDIFOZ ) THEN
   
 ENDIF
   
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACDIFOZ',1,ZHOOK_HANDLE)
   
 END SUBROUTINE ACDIFOZ

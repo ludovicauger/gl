@@ -25,6 +25,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN(KOBS,KSENSOR,PZENANG,PLAT,PLS5,PCI5,PTS5)
 !     LF. Meunier    5-Sep-2012 Change in ATMS thresholds
 !     LF. Meunier   26-Aug-2013 QC decisions moved to other routines
 !     LF. Meunier   21-Nov-2013 Use of mwave_lwp & new scattering module
+!     C. Lupu       19-Nov-2014 Updates to sensors and platform lists from rttov_consts
 !
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -32,12 +33,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 
 USE YOMANCS  , ONLY : RMDI, RADIANS
+USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMCT0   , ONLY : LECMWF
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : ND1EVENT
-USE YOMSATS  , ONLY : MSENSOR_AMSUA, MSENSOR_ATMS, MSENSOR_AMSUB, MSENSOR_MHS,&
- &                    MSENSOR_MWHS, MSENSOR_MWTS, MSENSOR_SSMIS, &
- &                    MSENSOR_CHANCOUNT
+USE YOMSATS  , ONLY : MSENSOR_CHANCOUNT
+USE RTTOV_CONST, ONLY : INST_ID_AMSUA, INST_ID_ATMS, INST_ID_AMSUB, INST_ID_MHS,&
+ &                    INST_ID_MWHS, INST_ID_MWTS,  INST_ID_MWTS2, INST_ID_SSMIS
 USE GET_SCATTIDXCOEFF_MIX, ONLY : YSCATTCOEFF, GET_SCATTIDXCOEFF
 
 !----------------------------------------------------------------------
@@ -109,10 +111,18 @@ SELECT CASE (KSENSOR)
   ! AMSUA
   !================================================
 
-  CASE (MSENSOR_AMSUA)
+  CASE (INST_ID_AMSUA)
 
     ! Calculate scatter index
-    CALL CALC_SCATTINDEXES(KSENSOR, KOBS, PLS5, PCI5, ZOBS, PZENANG)
+    IF(ZOBS(1) /= RMDI .AND. ZOBS(15) /= RMDI)THEN
+      IF(PLS5 >= RLSTH_EMIS .OR. PCI5 >= RISTH &
+       & .OR. (PLS5 < RLSTH_EMIS .AND. PTS5 < RTSTH_ICE))THEN
+        !   Over land/seaice
+        SATHDR(KOBS,MDB_SCATTERINDEX_23_89) = ZOBS(1)-ZOBS(15)
+      ELSE
+        SATHDR(KOBS,MDB_SCATTERINDEX_23_89) = ZFGDEP(1)-ZFGDEP(15)
+      ENDIF  
+    ENDIF
 
     ! Calculate liquid water path over open sea
     CALL CALC_LWP(KSENSOR, KOBS, PLS5, PCI5, ZOBS, PZENANG)
@@ -120,7 +130,7 @@ SELECT CASE (KSENSOR)
   ! MHS/AMSUB
   !================================================
 
-  CASE (MSENSOR_MHS, MSENSOR_AMSUB)
+  CASE (INST_ID_MHS, INST_ID_AMSUB)
 
     ! Calculate scatter index (not currently used for QC)
     CALL CALC_SCATTINDEXES(KSENSOR, KOBS, PLS5, PCI5, ZOBS, PZENANG)
@@ -129,7 +139,7 @@ SELECT CASE (KSENSOR)
   ! ATMS--------------------------------------
   !================================================
 
-  CASE (MSENSOR_ATMS)
+  CASE (INST_ID_ATMS)
 
     ! Deal with lunar intrusions
 
@@ -158,7 +168,7 @@ SELECT CASE (KSENSOR)
   ! SSMIS
   !================================================
 
-  CASE (MSENSOR_SSMIS)
+  CASE (INST_ID_SSMIS)
 
     ! Calculate liquid water path over open sea
     CALL CALC_LWP(KSENSOR, KOBS, PLS5, PCI5, ZOBS, PZENANG)

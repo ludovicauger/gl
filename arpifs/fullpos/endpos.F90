@@ -96,7 +96,6 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,KOPLEV,CDCONF,PXLEV,YDIN_GFL,&
 !      M.Hamrud : 01-Oct-2003 CY28 Cleaning
 !      R. Engelen : 15-Mar-2005 Greenhouse gases
 !      A. Untch : 15-Mar-2005 Aerosols
-!      J. Flemming: 11-Apr-2005 Aerosol replaced with GEMS GRG 
 !      Y. Bouteloup : 05-01-28 Introduction of precipitation (rain)
 !      G. Hello     : 05-01-28 snow, graupel and tke (and rain too !)
 !      G. Hello     : 06-08-31 simulated reflectivities
@@ -371,11 +370,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppwetpoint.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NPPM=>YRDIMF%NPPM, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, NGRG=>YGFL%NGRG, NGHG=>YGFL%NGHG, &
- & NGFL_EXT=>YGFL%NGFL_EXT)
 IF (LHOOK) CALL DR_HOOK('ENDPOS',0,ZHOOK_HANDLE)
+ASSOCIATE(NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, NGFL_EXT=>YGFL%NGFL_EXT, &
+ & NGHG=>YGFL%NGHG, &
+ & NPPM=>YRDIMF%NPPM, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NLEXTRAP=>YRSTA%NLEXTRAP, RDTDZ1=>YRSTA%RDTDZ1, STPRE=>YRSTA%STPRE)
 !     ------------------------------------------------------------------
 
 !*       0.    PRELIMINARY TESTS
@@ -446,7 +446,6 @@ CALL SUPTRPPGFL_ENDPOS(1,IPPGFL,YLPPIC%IH)
 CALL SUPTRPPGFL_ENDPOS(1,IPPGFL,YLPPIC%ITKE)
 CALL SUPTRPPGFL_ENDPOS(NGHG,IPPGFL,YLPPIC%IGHG)
 CALL SUPTRPPGFL_ENDPOS(NAERO,IPPGFL,YLPPIC%IAERO)
-CALL SUPTRPPGFL_ENDPOS(NGRG,IPPGFL,YLPPIC%IGRG)
 CALL SUPTRPPGFL_ENDPOS(NCHEM,IPPGFL,YLPPIC%ICHEM)
 CALL SUPTRPPGFL_ENDPOS(NGFL_EXT,IPPGFL,YLPPIC%IEXT)
 
@@ -516,7 +515,7 @@ LLAERO = LL_UJET .OR. LL_VJET .OR. LL_PJET .OR. LL_PCAO .OR. LL_TCAO
 !     1.1.5  Other variables.
 
 Z1SG=1.0_JPRB/RG
-ZDTDPHI=YRSTA%RDTDZ1/RG
+ZDTDPHI=RDTDZ1/RG
 
 IMAXLEV=MAX(NFLEVG,KOPLEV)
 
@@ -623,8 +622,8 @@ CASE (.TRUE.)
   ENDDO
 CASE DEFAULT
   ! Compute T* :
-  CALL CTSTAR(KPROMA,KST,KND,ZTT0(1,YRSTA%NLEXTRAP),ZI_PRESH(1,NFLEVG), &
-   & ZI_PRESF(1,YRSTA%NLEXTRAP),ZOROG,ZTSI,ZTSEA)  
+  CALL CTSTAR(KPROMA,KST,KND,ZTT0(1,NLEXTRAP),ZI_PRESH(1,NFLEVG), &
+   & ZI_PRESF(1,NLEXTRAP),ZOROG,ZTSI,ZTSEA)  
   DO JI=KST, KND
     ZTSO(JI)=ZTSI(JI)+ZDTDPHI*(PCFIS(JI)-ZOROG(JI))
   ENDDO
@@ -826,7 +825,7 @@ IF (LLAPA(2)) THEN
   IF (LL_HTPW) THEN
     ITOP=1
     DO JL=1,NFLEVG
-      IF (YRSTA%STPRE(JL) >= PPROOF) THEN
+      IF (STPRE(JL) >= PPROOF) THEN
         ITOP=JL
         EXIT
       ENDIF
@@ -952,12 +951,12 @@ IF (KOPLEV > 0) THEN
     ZGRHLPP(KST:KND,1:KOPLEV)=&
      & ZGRHLPP(KST:KND,1:KOPLEV)+ZGFLPP(KST:KND,1:KOPLEV,YLPPIC%IH)
   ENDIF
-
-  DO JL=1,KOPLEV
-    DO JI=KST,KND
-      ZHUPP(JI,JL)=MAX(0.0_JPRB,MIN(1.0_JPRB,ZHUPP(JI,JL)))
-    ENDDO
-  ENDDO
+  
+  ZGFLPP(KST:KND,1:KOPLEV,YLPPIC%IQ)= &
+    & MAX(0.0_JPRB,ZGFLPP(KST:KND,1:KOPLEV,YLPPIC%IQ))
+  
+  ZHUPP(KST:KND,1:KOPLEV)= &
+    & MAX(0.0_JPRB,MIN(1.0_JPRB,ZHUPP(KST:KND,1:KOPLEV)))
 
   !      2.2.3   Computation of elaborated fields from basic ones
   !              ------------------------------------------------
@@ -1216,9 +1215,9 @@ IF (ALLOCATED(LLIN_GFL)) DEALLOCATE(LLIN_GFL)
 IF (ALLOCATED(ZGFLT0)) DEALLOCATE(ZGFLT0)
 
 !------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ENDPOS',1,ZHOOK_HANDLE)
 !------------------------------------------------------------------
-END ASSOCIATE
 CONTAINS
 
 SUBROUTINE STORE_DATA(K,PDATA1,PDATA2)
@@ -1230,10 +1229,6 @@ REAL(KIND=JPRB)   , INTENT(IN), OPTIONAL :: PDATA2(:,:)
 !------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------
-ASSOCIATE(NPPM=>YRDIMF%NPPM, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, NGRG=>YGFL%NGRG, NGHG=>YGFL%NGHG, &
- & NGFL_EXT=>YGFL%NGFL_EXT)
 IF (LHOOK) CALL DR_HOOK('ENDPOS:STORE_DATA',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------
 
@@ -1302,7 +1297,6 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ENDPOS:STORE_DATA',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE STORE_DATA
 
 !     ------------------------------------------------------------------
@@ -1316,10 +1310,6 @@ INTEGER(KIND=JPIM), INTENT(OUT)    :: KMPP ! pointer
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-ASSOCIATE(NPPM=>YRDIMF%NPPM, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, NGRG=>YGFL%NGRG, NGHG=>YGFL%NGHG, &
- & NGFL_EXT=>YGFL%NGFL_EXT)
 IF (LHOOK) CALL DR_HOOK('ENDPOS:SUPTRPPGFL_ENDPOS',0,ZHOOK_HANDLE)
 
 KMPP=KPPGFL+1
@@ -1327,7 +1317,6 @@ KPPGFL=KPPGFL+KFL
 
 IF (LHOOK) CALL DR_HOOK('ENDPOS:SUPTRPPGFL_ENDPOS',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE SUPTRPPGFL_ENDPOS
 
 !     ------------------------------------------------------------------

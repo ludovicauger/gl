@@ -51,24 +51,26 @@ SUBROUTINE SUARG
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !      R. El Khatib 30-Mar-2012 fanmsg to re-direct FA software verbosity towards nulout
 !      R. El Khatib 13-Aug-2013 NUCMAX=NSMAX
+!      T. Wilhelmsson 1-July-2013 Use GRIB_API_INTERFACE
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Various setup and module refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXLE    ,JPMXGL
-USE YOMARG   , ONLY :  NULOEN   ,NUMEN    ,NULIM    ,NCONF    ,NSTOP    ,&
+USE YOMARG   , ONLY :  NULOEN   ,NUMEN    ,NULIM    ,NCONF    ,&
  & NECMWF   ,NSLAG    ,CNMEXP   ,LELAM    ,UVALH    ,UVBH     ,&
- & UGEMU    ,TSTEP    ,NUCMAX   ,NUDGL    ,NUDLON   ,NUFLEV   ,&
+ & UGEMU    ,NUCMAX   ,NUDGL    ,NUDLON   ,NUFLEV   ,&
  & NUSMAX   ,NUHTYP   ,NUSTTYP  ,NUDATE   ,NUSSSS   ,USTRET   ,UMUCEN   ,&
- & ULOCEN   ,NSUPERSEDE,LECMWF  ,LSLAG, CUSTOP, &
- & NUCONF=>NCONF   ,NUSTOP=>NSTOP    ,LUECMWF=>LECMWF ,&
+ & ULOCEN   ,NSUPERSEDE,LECMWF  ,LSLAG, CUSTOP, UTSTEP, &
+ & NUCONF=>NCONF   ,NUSTOP ,LUECMWF=>LECMWF ,&
  & NUECMWF=>NECMWF  ,LUSLAG=>LSLAG   ,NUSLAG=>NSLAG    ,CUNMEXP=>CNMEXP ,&
- & LUELAM=>LELAM    ,UTSTEP=>TSTEP
+ & LUELAM=>LELAM
 USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NPPPSH   ,NULNAM
 USE YOMCT0   , ONLY : LARPEGEF ,NSTEPINI ,LFPART2
-USE YOMOPH   , ONLY : CFNPL
+USE YOMOPH   , ONLY : YROPH
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMMP0   , ONLY : NPROC, MYPROC
 USE YOMFPCT0 , ONLY : NFPCT0
@@ -76,9 +78,9 @@ USE IOSTREAM_MIX , ONLY : INI_IOSTREAM, SETUP_IOSTREAM, SETUP_IOREQUEST,  &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, IO_INQUIRE, &
  & CLOSE_IOREQUEST
 USE MPL_MODULE, ONLY : MPL_ALLGATHERV
-USE grib_api, ONLY : grib_open_file, grib_new_from_file, grib_get ,&
- &  grib_close_file
 USE FA_MOD   , ONLY : JD_YEA, JD_MON, JD_DAY, JD_SEM, JD_SET
+USE GRIB_API_INTERFACE, ONLY : IGRIB_OPEN_FILE, IGRIB_NEW_FROM_FILE, &
+ & IGRIB_GET_VALUE, IGRIB_RELEASE, IGRIB_CLOSE_FILE
 
 !     ------------------------------------------------------------------
 
@@ -92,8 +94,8 @@ INTEGER(KIND=JPIM) :: IULIM(JPMXGL/2), IULOEN(JPMXGL),IUMEN(JPMXGL)
 CHARACTER (LEN = 50) :: CLFNISH
 CHARACTER (LEN = 16) :: CLLEC
 CHARACTER (LEN = 14) :: CLFNIGG
-CHARACTER (LEN =4 ), PARAMETER :: CDPREF='SURF'
-CHARACTER (LEN =16), PARAMETER :: CDSUFF='PRESSION        '
+!!not used!!  CHARACTER (LEN =4 ), PARAMETER :: CDPREF='SURF'
+!!not used!!  CHARACTER (LEN =16), PARAMETER :: CDSUFF='PRESSION        '
 
 REAL(KIND=JPRB) :: ZGEMU(JPMXGL), ZVALH(0:JPMXLE), ZVBH (0:JPMXLE)
 REAL(KIND=JPRB) :: ZPV(0:JPMXLE*2+1)
@@ -115,8 +117,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 
-integer(kind=JPIM)    :: i,jgrib, IRET, IERR, ifile, itypeofgrid, &
-                        & iPLPresent, IDZONL, ISTROE
+INTEGER(KIND=JPIM) :: I, JGRIB, IFILE, ITYPEOFGRID, IPLPRESENT, IDZONL, ISTROE
 
 !     ------------------------------------------------------------------
 
@@ -131,6 +132,7 @@ integer(kind=JPIM)    :: i,jgrib, IRET, IERR, ifile, itypeofgrid, &
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUARG',0,ZHOOK_HANDLE)
+ASSOCIATE(CFNPL=>YROPH%CFNPL)
 !     ------------------------------------------------------------------
 
 !   c: configuration (default=1)
@@ -220,10 +222,10 @@ IF(NUSTOP < 0) THEN
 ENDIF
 
 !        2.2   Information from initial conditions file
-IF (NUCONF /= 901 ) THEN
-  CALL INI_IOSTREAM(KULOUT=NULOUT,LDIFS_INTERNAL=.TRUE.)
-ENDIF
 IF(NSUPERSEDE==1.OR.NFPCT0==0) THEN
+  IF (NUCONF /= 901 ) THEN
+    CALL INI_IOSTREAM(KULOUT=NULOUT,LDIFS_INTERNAL=.TRUE.)
+  ENDIF
   IF (NFPCT0==0) THEN
     LUELAM=CFPFMT /= 'GAUSS'
   ENDIF
@@ -360,30 +362,22 @@ IF(NSUPERSEDE==1.OR.NFPCT0==0) THEN
     ENDIF
     IF (LLSPEXIST) THEN
       IF (NUCONF == 901 ) THEN
-         CALL grib_open_file(ifile, CLFNISH,'r',IRET)
-         IF(IRET /= 0) THEN
-        WRITE(NULOUT,'(A,I2)')'SUARG: PROBLEM IN grib_open_file, IRET=',IRET
-        CALL ABOR1('SUARG: PROBLEM IN grib_open_file')
-         ENDIF
-
-        CALL grib_new_from_file(ifile,jgrib,IRET)
-        CALL grib_get(jgrib,'gridDefinitionTemplateNumber',itypeofgrid,IERR)
-        WRITE(NULOUT,*) 'typeofgrid=',itypeofgrid
-        CALL grib_get(jgrib,'dataDate',IUDATE,IERR)
-        CALL grib_get(jgrib,'dataTime',IUSSSS,IERR)
-        CALL grib_get(jgrib,'step',ISTEP,IERR)
-        CALL grib_get(jgrib,'pentagonalResolutionParameterJ',NUSMAX,IERR)
-        CALL grib_get(jgrib,'numberOfVerticalCoordinateValues',IUFLEV,IERR)
+        CALL IGRIB_OPEN_FILE(IFILE, CLFNISH,'R')
+        CALL IGRIB_NEW_FROM_FILE(IFILE,JGRIB)
+        CALL IGRIB_GET_VALUE(JGRIB,'gridDefinitionTemplateNumber',ITYPEOFGRID)
+        WRITE(NULOUT,*) 'typeofgrid=',ITYPEOFGRID
+        CALL IGRIB_GET_VALUE(JGRIB,'dataDate',IUDATE)
+        CALL IGRIB_GET_VALUE(JGRIB,'dataTime',IUSSSS)
+        CALL IGRIB_GET_VALUE(JGRIB,'step',ISTEP)
+        CALL IGRIB_GET_VALUE(JGRIB,'pentagonalResolutionParameterJ',NUSMAX)
+        CALL IGRIB_GET_VALUE(JGRIB,'numberOfVerticalCoordinateValues',IUFLEV)
         IUFLEV=(IUFLEV/2)-1
-        CALL grib_get(jgrib,'pv' ,ZPV,IERR)
+        CALL IGRIB_GET_VALUE(JGRIB,'pv' ,ZPV)
         ZVALH(0:IUFLEV)=ZPV(0:IUFLEV)
         ZVBH(0:IUFLEV)=ZPV(IUFLEV+1:IUFLEV*2+2)
-        CALL grib_close_file(ifile, IRET)
-        IF(IRET /= 0) THEN
-        WRITE(NULOUT,'(A,I2)')'SUARG: PROBLEM IN grib_close_file, IRET=',IRET
-        CALL ABOR1('SUARG: PROBLEM IN grib_close_file')
-        ENDIF
-       ELSE
+        CALL IGRIB_RELEASE(JGRIB)
+        CALL IGRIB_CLOSE_FILE(IFILE)
+      ELSE
         CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFNISH),CDMODE='r',KIOMASTER=1)
         CALL SETUP_IOREQUEST(YL_IOREQUEST,'SPECTRAL_FIELDS',LDGRIB=.TRUE.,&
          & LDINTONLY=.TRUE.,KCHUNKSIZE=1)
@@ -399,8 +393,6 @@ IF(NSUPERSEDE==1.OR.NFPCT0==0) THEN
       ULOCEN=0.0_JPRB
       CALL MOD_INI(IUDATE,IUSSSS,ISTEP,NUCONF,NUSTOP,&
        & NSTEPINI,UTSTEP,NULOUT)
-! obsolete, Nils ?!
-!      CALL SUCST(NULOUT,IUDATE,IUSSSS,0)
       IF (LUELAM) THEN
         ! Needs remake to new LAM domain definition parameters
         CALL ABOR1('SUARG: REMAKE ETGBSEC2')
@@ -456,71 +448,56 @@ IF(NSUPERSEDE==1.OR.NFPCT0==0) THEN
       LLGGEXIST = .TRUE.
     ENDIF
     IF (LLGGEXIST) THEN
-       IF (NUCONF == 901 ) THEN
-         CALL grib_open_file(ifile, CLFNIGG,'r',IRET)
-          IF(IRET /= 0) THEN
-          WRITE(NULOUT,'(A,I2)')'SUARG: PROBLEM IN grib_open_file, IRET=',IRET
-          CALL ABOR1('SUARG: PROBLEM IN grib_open_file')
-          ENDIF
-         CALL grib_new_from_file(ifile,jgrib,IRET)
-         CALL grib_get(jgrib,'gridDefinitionTemplateNumber',itypeofgrid,IERR)
-         WRITE(NULOUT,*) 'typeofgrid=',itypeofgrid
-         CALL grib_get(jgrib,'dataDate',IUDATE,IERR)
-         CALL grib_get(jgrib,'dataTime',IUSSSS,IERR)
-         CALL grib_get(jgrib,'step',ISTEP,IERR)
-         CALL grib_get(jgrib,'NV',IUFLEV,IERR)
-         CALL grib_get(jgrib,'Nj' ,IUDGL,IERR)
-         WRITE(NULOUT,*) "Nj =",IUDGL
+      IF (NUCONF == 901 ) THEN
+        CALL IGRIB_OPEN_FILE(IFILE, CLFNIGG,'r')
+        CALL IGRIB_NEW_FROM_FILE(IFILE,JGRIB)
+        CALL IGRIB_GET_VALUE(JGRIB,'gridDefinitionTemplateNumber',ITYPEOFGRID)
+        WRITE(NULOUT,*) 'typeofgrid=',ITYPEOFGRID
+        CALL IGRIB_GET_VALUE(JGRIB,'dataDate',IUDATE)
+        CALL IGRIB_GET_VALUE(JGRIB,'dataTime',IUSSSS)
+        CALL IGRIB_GET_VALUE(JGRIB,'step',ISTEP)
+        CALL IGRIB_GET_VALUE(JGRIB,'NV',IUFLEV)
+        CALL IGRIB_GET_VALUE(JGRIB,'Nj' ,IUDGL)
+        WRITE(NULOUT,*) "Nj =",IUDGL
       
-      USTRET=1._JPRB
-      UMUCEN=1._JPRB
-      ULOCEN=0._JPRB
+        USTRET=1._JPRB
+        UMUCEN=1._JPRB
+        ULOCEN=0._JPRB
 
-      IUSTTYP=1
-      NUSTTYP=IUSTTYP
+        IUSTTYP=1
+        NUSTTYP=IUSTTYP
 
-      CALL grib_get(jgrib,'PLPresent' ,iPLPresent,IERR)
-      WRITE(NULOUT,*) ' PLPresent=' ,iPLPresent
-      IF (iPLPresent/=0) THEN
-          CALL grib_get(jgrib,'pl' ,IULOEN,IERR)
-      ELSE
-        DO i=1,IUDGL
-          IULOEN(i)=IUDGL*2
-        ENDDO
-      ENDIF
-      CALL grib_close_file(ifile, IRET)
-      IF(IRET /= 0) THEN
-        WRITE(NULOUT,'(A,I2)')'SUARG: PROBLEM IN grib_close_file, IRET=',IRET
-        CALL ABOR1('SUARG: PROBLEM IN grib_close_file')
-      ENDIF
-      !                Date
-     !                 NUDATE=IUDATE
-     !                 NUSSSS=IUSSSS
+        CALL IGRIB_GET_VALUE(JGRIB,' PLPresent' ,IPLPRESENT)
+        WRITE(NULOUT,*) ' PLPresent=',IPLPRESENT
+        IF (IPLPRESENT/=0) THEN
+          CALL IGRIB_GET_VALUE(JGRIB,'pl',IULOEN)
         ELSE
+          DO i=1,IUDGL
+            IULOEN(i)=IUDGL*2
+          ENDDO
+        ENDIF
+        CALL IGRIB_CLOSE_FILE(IFILE)
+      ELSE
         CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFNIGG),CDMODE='r',KIOMASTER=1)
         CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
-        & LDINTONLY=.TRUE.,KCHUNKSIZE=1)
+          & LDINTONLY=.TRUE.,KCHUNKSIZE=1)
         CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,&
-        & KDATE=IUDATE,KTIME=IUSSSS,KSTEP=ISTEP,&
-!       & KFLEV=IUFLEV,PVALH=ZVALH,PVBH=ZVBH,&
-        & KLATS=IUDGL,KLONS=IULOEN)
+          & KDATE=IUDATE,KTIME=IUSSSS,KSTEP=ISTEP,&
+  !       & KFLEV=IUFLEV,PVALH=ZVALH,PVBH=ZVBH,&
+          & KLATS=IUDGL,KLONS=IULOEN)
         CALL CLOSE_IOREQUEST(YL_IOREQUEST)
         CALL CLOSE_IOSTREAM(YL_IOSTREAM)
-        ENDIF
-
+       ENDIF
 
       CALL MOD_INI(IUDATE,IUSSSS,ISTEP,NUCONF,NUSTOP,&
        & NSTEPINI,UTSTEP,NULOUT)
-! obsolete, Nils ?!
-!      IF (.NOT.LLSPEXIST) THEN
-!        CALL SUCST(NULOUT,IUDATE,IUSSSS,0)
-!      ENDIF
       IF (.NOT.LUELAM) THEN
 
 !                 Grid definition
         NUHTYP=0
         NUDGL =IUDGL
-        NUDLON=IUDGL*2
+!        NUDLON=IUDGL*2
+        NUDLON=MAXVAL(IULOEN(1:(NUDGL+1)/2))
         DO JGL=1,(NUDGL+1)/2
           NULOEN(JGL)=IULOEN(JGL)
           IF(NULOEN(JGL) /= NULOEN(1)) NUHTYP=2
@@ -668,5 +645,6 @@ IF(NSUPERSEDE==1 .OR. NFPCT0==0) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUARG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUARG

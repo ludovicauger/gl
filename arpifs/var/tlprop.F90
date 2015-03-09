@@ -9,15 +9,17 @@ SUBROUTINE TLPROP(YDINCR)
 !       analysis increment back to beginning of
 !       analysis window. The aim is to enable outer looping
 !       just like in real 4D-Var. 
+
 !     Author.
 !     -------
 !       G. Radnoti,  on the analogy of TLTEST
+!       Original 31-Oct-2003
 
 !     Modifications.
 !     --------------
-!       Original 31-Oct-2003
 !        G. Radnoti : 20-July-2004 adaptation of TLTEST to TLPROP
 !        M. Fisher    15-Feb-2013 CVA_DATA
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -25,19 +27,19 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : YRDIM
 USE YOMCVA   , ONLY : CVA_DATA
-USE YOMCT0   , ONLY : NCONF, NSTART, NSTOP, LOBS
+USE YOMCT0   , ONLY : NCONF, LOBS
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMVRTL  , ONLY : LTLINT, LIDMODEL
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMVAR   , ONLY : NSIM4D, NSIM4DL, NITER4D, LJCDFI, L3DFGAT
-USE YOEPHY   , ONLY : LEPHYS
-USE YOPHNC   , ONLY : LETRAJP
-USE YOEPHLI  , ONLY : LPHYLIN
-USE YOPHLC   , ONLY : LSPHLC
+USE YOEPHY   , ONLY : YREPHY
+USE YOPHNC   , ONLY : YRPHNC
+USE YOEPHLI  , ONLY : YREPHLI
+USE YOPHLC   , ONLY : YRPHLC
 USE YOMTRAJ  , ONLY : MSTEPTRAJW,MSTEPTRAJR,TSTEP_TRAJ
-USE YOMDYN   , ONLY : YRDYN
 USE YOMPPC   , ONLY : LRSUP
-USE YOMOPH   , ONLY : CFNINSH
+USE YOMOPH   , ONLY : YROPH
 USE TRAJECTORY_MOD, ONLY: LTRAJHR, LTRAJSAVE, LPRTTRAJ, LTRAJRESET
 USE SPECTRAL_FIELDS_MOD, ONLY: ASSIGNMENT(=), SPECTRAL_FIELD, &
  & DEALLOCATE_SPEC, ALLOCATE_SPEC, SPECTRAL_NORM_LEVS
@@ -49,6 +51,8 @@ IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR), INTENT(IN) :: YDINCR
 
+! ----------------------------------------------------------------------
+
 TYPE(control_vector) :: YLX
 TYPE(spectral_field) :: ylspincrini,ylspincrfin,ylspincrini1,ylspincrdif,ylspincrevol
 LOGICAL :: llsub, lldfi, lltra, llphy, llpli, lltrap, llidmodel
@@ -59,17 +63,29 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE,ztstep
 character :: clfinc*16
 INTEGER(KIND=JPIM), ALLOCATABLE :: isteptrajw(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: isteptrajr(:)
+
+! ----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "chavarin.intfb.h"
 #include "cnt3tl.intfb.h"
 #include "state2spec.intfb.h"
 #include "restart_cnt3.intfb.h"
 #include "sbsfgs.intfb.h"
+
 ! ------------------------------------------------------------------
 
-ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
- & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('TLPROP',0,ZHOOK_HANDLE)
+ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
+ & LPHYLIN=>YREPHLI%LPHYLIN, &
+ & LEPHYS=>YREPHY%LEPHYS, &
+ & CFNINSH=>YROPH%CFNINSH, &
+ & LSPHLC=>YRPHLC%LSPHLC, &
+ & LETRAJP=>YRPHNC%LETRAJP, &
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+
+! ------------------------------------------------------------------
+
 IF (NCONF/=131)  CALL ABOR1('TLPROP not tested with NCONF/=131')
 ! Initialize
 ! ----------
@@ -90,8 +106,8 @@ llobs=LOBS
 NITER4D=1
 ztstep=TSTEP
 istop=NSTOP
-ALLOCATE(isteptrajr(nstart:istop))
-ALLOCATE(isteptrajw(nstart:istop))
+ALLOCATE(isteptrajr(NSTART:istop))
+ALLOCATE(isteptrajw(NSTART:istop))
 isteptrajr(:)=MSTEPTRAJR(:)
 isteptrajw(:)=MSTEPTRAJW(:)
 IF (lldiag) THEN
@@ -147,28 +163,28 @@ do jiter=1,itermax
   itstephr=nint(ztstep)
   itsteplr=nint(tstep_traj)
   isteptraj=0
-  DO i=nstart,nstart-1
+  DO i=NSTART,NSTART-1
     isteptraj=isteptraj+1
     MSTEPTRAJR(i)=isteptraj
   ENDDO
   IF (jiter == 1) THEN
-    DO i=istop/2,nstart,-1
-      itime=(i-nstart)*itstephr
+    DO i=istop/2,NSTART,-1
+      itime=(i-NSTART)*itstephr
       IF (mod(itime,MAX(itsteplr,1))==0) THEN
           isteptraj=isteptraj+1
       ENDIF
       MSTEPTRAJR(i)=isteptraj
     ENDDO
   ELSE
-    DO i=nstart,istop/2
-      itime=(i-nstart)*itstephr
+    DO i=NSTART,istop/2
+      itime=(i-NSTART)*itstephr
       IF (mod(itime,MAX(itsteplr,1))==0) THEN
           isteptraj=isteptraj+1
       ENDIF
       MSTEPTRAJR(i)=isteptraj
     ENDDO
   ENDIF
-  DO i=nstart,istop
+  DO i=NSTART,istop
     write(NULOUT,*)'GREPTRAJ: MSTEPTRAJ(',i,')=',MSTEPTRAJW(i),MSTEPTRAJR(i)
   ENDDO
 ! 3DFGAT increment is valid at T/2, we have to propagate back to time 0
@@ -246,6 +262,8 @@ IF (lldiag) THEN
   CALL DEALLOCATE_SPEC(ylspincrdif)
   CALL DEALLOCATE_SPEC(ylspincrevol)
 ENDIF
-IF (LHOOK) CALL DR_HOOK('TLPROP',1,ZHOOK_HANDLE)
+
+! ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('TLPROP',1,ZHOOK_HANDLE)
 END SUBROUTINE TLPROP

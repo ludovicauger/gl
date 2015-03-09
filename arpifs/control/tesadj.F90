@@ -52,12 +52,14 @@ SUBROUTINE TESADJ
 !      M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
 !      M.Janiskova:  12-Mar-2009 Initialize switch for grid-point cloud diag.
 !      M.Fisher      15-Feb-013 Introduce CVA_STRUCT
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NSTOP, LECMWF
+USE YOMCT0   , ONLY : LECMWF
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT1   , ONLY : N1HIS, N1GDI
 USE YOMCVA   , ONLY : CVA_STRUCT
 USE YOMLCZ   , ONLY : LOCNORM
@@ -65,11 +67,11 @@ USE YOMSIMPHL, ONLY : LSIMPH, LRAYSP, LTRAJPS
 USE YOMPHY   , ONLY : LMPHYS, LCVPP
 USE YOMPHY0  , ONLY : ECMNP
 USE YOMPHY2  , ONLY : XMULAF
-USE YOMRCOEF , ONLY : LRCOEF, LTLADDIA
-USE YOERAD   , ONLY : NTSW, NSW
-USE YOPHNC   , ONLY : LERADSW2, LENCLD2
+USE YOMRCOEF , ONLY : YRRCOEF
+USE YOERAD   , ONLY : YRERAD
+USE YOPHNC   , ONLY : YRPHNC
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOEPHY   , ONLY : LEPCLD
+USE YOEPHY   , ONLY : YREPHY
 USE CONTROL_VECTORS
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
 USE YOMGFL   , ONLY : YRGFL
@@ -93,6 +95,8 @@ LOGICAL :: LLSIMPH
 LOGICAL :: LLTRAJPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "cain.intfb.h"
 #include "cainad.intfb.h"
 #include "cainin.intfb.h"
@@ -112,13 +116,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('TESADJ',0,ZHOOK_HANDLE)
+ASSOCIATE(YA=>YGFL%YA, YI=>YGFL%YI, YL=>YGFL%YL, YR=>YGFL%YR, YS=>YGFL%YS, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LEPCLD=>YREPHY%LEPCLD, &
+ & NSW=>YRERAD%NSW, NTSW=>YRERAD%NTSW, &
+ & GFL=>YRGFL%GFL, &
+ & LENCLD2=>YRPHNC%LENCLD2, LERADSW2=>YRPHNC%LERADSW2, &
+ & LRCOEF=>YRRCOEF%LRCOEF, LTLADDIA=>YRRCOEF%LTLADDIA, &
+ & NSTOP=>YRRIP%NSTOP)
+
+!     ------------------------------------------------------------------
+
 !*       1.    Initializations.
 !              ----------------
-
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & YA=>YGFL%YA, YI=>YGFL%YI, YS=>YGFL%YS, YR=>YGFL%YR, YL=>YGFL%YL, &
- & GFL=>YRGFL%GFL)
-IF (LHOOK) CALL DR_HOOK('TESADJ',0,ZHOOK_HANDLE)
 
 LLSWR2=.FALSE.
 LLDIAG=.FALSE.
@@ -297,6 +308,6 @@ WRITE(UNIT=NULOUT,FMT='('' THE DIFFERENCE IS '',F9.3,&
 CALL DEALLOCATE_CTLVEC(YL_ZVATRA)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('TESADJ',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('TESADJ',1,ZHOOK_HANDLE)
 END SUBROUTINE TESADJ

@@ -9,33 +9,39 @@ SUBROUTINE CA0DGU
 !  ---   DU CHAMP DEMANDE.
 
 ! R. El Khatib 09-Aug-2011 Prevent from unitialized variables in RPLACE
+! K. Yessad (July 2014): Rename some variables.
 !****------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMCT0   , ONLY : NTASKS
+USE YOMCT0   , ONLY : NTASKS_CANARI
 USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
  & RMIN     ,RMAX     ,RPLACE   ,NBNIV  
+
+!----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JIP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CA0DGU',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+!----------------------------------------------------------------------------
+
 !**--------------------------------------------------------------------------
 !**  1.  Allocation et initialisations diverses.
 !**      --------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
-IF (LHOOK) CALL DR_HOOK('CA0DGU',0,ZHOOK_HANDLE)
-ALLOCATE(NBPOINT(JPNUMAX,NTASKS))
-ALLOCATE(RMOY1  (NFLEVG,JPNUMAX,NTASKS))
-ALLOCATE(RMOY2  (NFLEVG,JPNUMAX,NTASKS))
-ALLOCATE(RMIN   (NFLEVG,JPNUMAX,NTASKS))
-ALLOCATE(RMAX   (NFLEVG,JPNUMAX,NTASKS))
-ALLOCATE(RPLACE (NFLEVG,4,JPNUMAX,NTASKS))
+ALLOCATE(NBPOINT(JPNUMAX,NTASKS_CANARI))
+ALLOCATE(RMOY1  (NFLEVG,JPNUMAX,NTASKS_CANARI))
+ALLOCATE(RMOY2  (NFLEVG,JPNUMAX,NTASKS_CANARI))
+ALLOCATE(RMIN   (NFLEVG,JPNUMAX,NTASKS_CANARI))
+ALLOCATE(RMAX   (NFLEVG,JPNUMAX,NTASKS_CANARI))
+ALLOCATE(RPLACE (NFLEVG,4,JPNUMAX,NTASKS_CANARI))
 
 NBPOINT = 0
 RMOY1   = 0.0_JPRB
@@ -53,6 +59,6 @@ DO JIP = 6 , 19
 ENDDO
 
 !**---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CA0DGU',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CA0DGU',1,ZHOOK_HANDLE)
 END SUBROUTINE CA0DGU

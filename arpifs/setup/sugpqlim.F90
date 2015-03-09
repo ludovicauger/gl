@@ -82,12 +82,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttre.func.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & YQ=>YGFL%YQ, &
- & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('SUGPQLIM',0,ZHOOK_HANDLE)
+ASSOCIATE(YQ=>YGFL%YQ, &
+ & NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, NFLSUR=>YRDIMV%NFLSUR, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & GFL=>YRGFL%GFL)
 !     ------------------------------------------------------------------
 
 !*       1.  CONVERT TO GRIDPOINT SPACE.
@@ -169,6 +169,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUGPQLIM',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUGPQLIM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGPQLIM

@@ -16,6 +16,7 @@ implicit none
 logical lneedxpand  ! true if sta needs expansion
 logical lfound      ! true if area name found
 integer js,ix,ix1,ix2,jx
+integer iins, jk
 
 integer,allocatable :: iinstr(:)   ! if >0, tells the index of expanded instr
 integer,allocatable :: ireports(:) ! if >0, tells the index of expanded instr
@@ -232,6 +233,15 @@ loopstat4:do js=1,insdef
    sta(js)%satellite=sta(js)%instrum(1)
    sta(js)%sensor=sta(js)%instrum(1)
    call defsensor(js,sta(js)%satellite,sta(js)%sensor,sta(js)%typ(1))
+  elseif ( sta(js)%reportype(1) /= -1) then
+   loopreport:do jk=1, size(iireporttype)
+    iins=int(sta(js)%reportype(1)/10000)
+    if (iins == iireporttype(jk) ) then
+      sta(js)%satellite=reporttype_satid(jk)
+      sta(js)%sensor=reporttype_sensor(jk)
+      exit loopreport
+    endif
+   enddo loopreport
   endif
   sta(js)%iswild=.false.
   if (sta(js)%nbins .gt. 1) sta(js)%iswild=.true.

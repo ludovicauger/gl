@@ -34,20 +34,21 @@ SUBROUTINE SUDFI
 !     P. Termonia  " 15 Dec 2008 modifs for SSDFI
 !     K. Yessad (Aug 2009): remove filters other than DOLFIL
 !     K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!     K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOMCT0   , ONLY : NSTOP, NCONF, LELAM, LECMWF
+USE YOMCT0   , ONLY : NCONF, LELAM, LECMWF
+USE YOMRIP   , ONLY : YRRIP
 USE YOMINI   , ONLY : LDFI, LBIAS, LINCR
 USE YOMDFI   , ONLY : NTPDFI, NEDFI, NSTDFI, NSTDFIA, TAUS, TAUC, &
  & RTDFI, RTDFIA, LADIFH, NOFFSETDFI, RDFIS
 USE YOMJCDFI , ONLY : NSUBDFI, QNORM_ADJUST_VOR, QNORM_ADJUST_DIV, &
                     & QNORM_ADJUST_T, QNORM_ADJUST_Q, QNORM_ADJUST_LNSP
-USE YOMDYN   , ONLY : YRDYN
 USE YOMPHY   , ONLY : LMPHYS 
-USE YOEPHY   , ONLY : LEPHYS
+USE YOEPHY   , ONLY : YREPHY
 USE YOMVAR   , ONLY : LJCDFI
 USE YOMMODERR, ONLY : N_COUPLED_WINDOWS
 USE ELBC0A_MOD,ONLY : LTENC
@@ -73,8 +74,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUDFI',0,ZHOOK_HANDLE)
+ASSOCIATE(LEPHYS=>YREPHY%LEPHYS, &
+ & NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
 
 !     ------------------------------------------------------------------
 !       1. SET UP DEFAULT VALUES FOR NAMDFI
@@ -318,6 +320,6 @@ WRITE(NULOUT,'(''QNORM_ADJUST_Q   ='',E14.6)') QNORM_ADJUST_Q
 WRITE(NULOUT,'(''QNORM_ADJUST_LNSP='',E14.6)') QNORM_ADJUST_LNSP
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUDFI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUDFI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUDFI

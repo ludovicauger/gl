@@ -10,6 +10,9 @@ program TestDirectBinaryIO
   !                              added standalone_version switch in
   !                              Init_DirectBinaryIO_module
   !     17-Mar-2009  J. de Kloe  added some missing checks on the error_flag
+  !     27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
+  !     08-Apr-2014  J. de Kloe  adapt to change in directbinaryio.F90
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -64,7 +67,6 @@ program TestDirectBinaryIO
   !  #[ the program code
   ! this automatically selects the proper byteswapping to be used if needed
   call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                  standalone_version=.true.,&
                                   error_flag=error_flag)
                               !,ChoosenVerbosity=VerbosityReport)
   if (error_flag .ne. no_error) &
@@ -124,9 +126,9 @@ program TestDirectBinaryIO
   IF (error_flag .ne. no_error) &
        call program_abort(error_writing_file,"write_real8array_to_bin_file")
 
-  call write_zero_bytes_bin_file(fileunit,100,error_flag)
+  call write_spare_bytes_to_bin_file(fileunit,100,error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_writing_file,"write_zero_bytes_bin_file")
+       call program_abort(error_writing_file,"write_spare_bytes_to_bin_file")
   
   call CloseDirectBinaryFile(fileunit)
   print *,"done with writing test"  
@@ -207,7 +209,6 @@ program TestDirectBinaryIO
 
   ! this disables any byteswapping that might have been active
   call Init_DirectBinaryIO_module(FileByteOrder=DefaultByteOrder,&
-                                  standalone_version=.true.,&
                                   error_flag=error_flag)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_DirectBinaryIO_module")
@@ -278,9 +279,5 @@ program TestDirectBinaryIO
   print *,"done with reading test"  
   !  #]
 
-  call Close_DirectBinaryIO_module(standalone_version=.true.,&
-                                   error_flag=error_flag)
-  if (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Close_DirectBinaryIO_module")
   !  #]
 end program TestDirectBinaryIO

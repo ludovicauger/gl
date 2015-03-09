@@ -23,6 +23,11 @@ subroutine mwave_setup (knproc, kmyproc, kerror, kfile_id, ksatgrp_dim, knrtchan
 !     F. Baordo     01-Feb-2013   SSMIS F17 obs over land introduced
 !     A. Geer       04-Oct-2013   MHS; obs over sea-ice
 !     A. Geer       10-Feb-2014   Optional M. Kazumori azimuth scheme
+!     C. Lupu       19-Nov-2014   Updates to sensors and platform lists from rttov_consts
+!     N. Bormann    03-Jun-2014   ATMS all-sky
+!     H. Lawrence   20-Jun-2014   Add MWHS2 (allsky)
+!     A. Geer       06-Oct-2014   Land/sea-ice for all SSMIS (activate F18)
+!     A. Geer       16-Dec-2014   More generic treatment of cloud-proxy computation
 
 !**** Modules
 use yomlun,   only: nulout, nulnam
@@ -32,12 +37,15 @@ use parkind1, only: jpim, jprb
 use yomhook,  only: lhook, dr_hook
 
 use yommwave, only: rlimit_sd, rlimit_lat, ldmwave_test, &
-  & ldmwave_sens, n_satsens, mwave_id, rlimit_obs_err, &
+  & n_satsens, mwave_id, rlimit_obs_err, &
   & rsplit_obs_err, ldmwave_land, nica_number, emis_from_retrieval_and_atlas, &
-  & idemis_assign, rlimit_si, luse_tau_screening, ldmwave_seaice, ldrevised_azimuth 
+  & idemis_assign, rlimit_si, luse_tau_screening, ldmwave_seaice, ldrevised_azimuth, &
+  & cprox_type_p37, cprox_type_lwp, cprox_type_si 
 use parmwave, only: nmax_chan
-use yomsats,  only: satgrp_table, msensor_amsre, msensor_amsr2, &
-  & msensor_amsua, msensor_amsub, msensor_mhs, mseries_eos
+use yomsats,  only: satgrp_table
+use rttov_const,  only: inst_id_amsre, inst_id_amsr2, &
+  & inst_id_amsua, inst_id_amsub, inst_id_mhs, inst_id_atms, &
+  & inst_id_gmi, inst_id_ssmis, inst_id_mwhs2, platform_id_eos
 use yomcoctp, only: nssmi
 
 implicit none      
@@ -71,7 +79,6 @@ rsplit_obs_err   = 1.0_JPRB
 nica_number      = 1
 
 ldmwave_test     = .false.
-ldmwave_sens     = .false.
 ldmwave_land     = .false.
 ldmwave_seaice   = .false.
 ldrevised_azimuth = .false.
@@ -90,16 +97,15 @@ write (nulout,*) ' Obs error computation limit:  ', rlimit_obs_err
 write (nulout,*) ' Error fraction given to obs:  ', rsplit_obs_err                           
 write (nulout,*) ' Number of columns in ICA (traj only): ', nica_number                                                   
 write (nulout,*) ' Linearity/adjoint test:       ', ldmwave_test
-write (nulout,*) ' Sensitivity test:             ', ldmwave_sens
 write (nulout,*) ' Assimilation over land surface', ldmwave_land
 write (nulout,*) ' Assimilation over sea-ice     ', ldmwave_seaice
-write (nulout,*) ' SSMIS emissivity over land assignment type (0=Ret 1=Atlas 2=Ret&Atlas else=Const): ', idemis_assign
-write (nulout,*) ' SSMIS scattering index limit over land (screen out obs if greater than): ', rlimit_si
+write (nulout,*) ' Emissivity over land assignment type (0=Ret 1=Atlas 2=Ret&Atlas else=Const): ', idemis_assign
+write (nulout,*) ' Scattering index limit over land (screen out obs if greater than): ', rlimit_si
 isurface_screening = 0
 if (luse_tau_screening) then
   isurface_screening = 1
 endif
-write (nulout,*) ' SSMIS surface screening over land (0=mhslike 1=tau): ', isurface_screening
+write (nulout,*) ' Surface screening over land (0=orography 1=tau): ', isurface_screening
 write (nulout,*) ' M. Kazumori revised ocean emis vs. azimuth', ldrevised_azimuth
  
 !* Look for satellites requiring all-sky radiance processing
@@ -132,7 +138,7 @@ do isat=1,n_satsens
   mwave_id(isat) % obs_over_land  = .false.                             ! obs over land available for a sensor
   mwave_id(isat) % obs_over_seaice= .false.                             ! obs over sea-ice available for a sensor
    
-  if (mwave_id(isat) % sensid == msensor_amsre) then
+  if (mwave_id(isat) % sensid == inst_id_amsre) then
 
     ! A fix to set number of channels to 12 (was 14)
     ! Channels 11 and 12 are missing due to a bug (ask Niels Borman)
@@ -142,25 +148,31 @@ do isat=1,n_satsens
 
   endif
 
-  if (mwave_id(isat) % sensid == msensor_amsr2) then
-    mwave_id (isat) % nchannels = 14
-  endif
-
-  if (mwave_id(isat) % satseries == mseries_eos) then
+  if (mwave_id(isat) % satseries == platform_id_eos) then
   
     ! Fix for EOS-AQUA (AMSU-A and AMSR-E) to get correct platform number.
     mwave_id (isat) % satid = 2  
   
   endif
 
-  if ( mwave_id(isat) % sensid == msensor_amsua .or. &
-    &  mwave_id(isat) % sensid == msensor_amsub .or. &
-    &  mwave_id(isat) % sensid == msensor_mhs ) then
+  if ( mwave_id(isat) % sensid == inst_id_amsua .or. &
+    &  mwave_id(isat) % sensid == inst_id_amsub .or. &
+    &  mwave_id(isat) % sensid == inst_id_atms  .or. &
+    &  mwave_id(isat) % sensid == inst_id_mhs   .or. &
+    &  mwave_id(isat) % sensid == inst_id_mwhs2 ) then
 
     ! With variable zenith angles and strong sensitivity to temperature
     ! interpolation, sounders must be treated in observation space
     ! (i.e. one R/T sim per observation)
     mwave_id (isat) % lgridpoint = .false. 
+
+    if ( mwave_id(isat) % sensid == inst_id_amsua ) then
+      mwave_id (isat) % cprox_type_ocean = cprox_type_lwp
+      mwave_id (isat) % cprox_type_land  = -1
+    else
+      mwave_id (isat) % cprox_type_ocean = cprox_type_si
+      mwave_id (isat) % cprox_type_land  = cprox_type_si
+    endif
 
   else
 
@@ -168,12 +180,16 @@ do isat=1,n_satsens
     ! treated in grid-point space (i.e. one R/T sim per grid point, 
     ! which is much faster in the lower resolution minimisations)
     mwave_id (isat) % lgridpoint = .true.  
-  
+
+    ! All imagers (so far) have v/h 37 GHz channels for identifying cloud over ocean
+    mwave_id (isat) % cprox_type_ocean = cprox_type_p37
+    mwave_id (isat) % cprox_type_land  = cprox_type_si
+
   endif
 
-  ! ALLOW OBS OVER LAND: SSMIS F17 or MHS
-  ! ALLOW OBS OVER SEA ICE: SSMIS F17 or MHS
-  if( (mwave_id(isat) % bufr_id == 285) .or. (mwave_id(isat) % sensid == msensor_mhs) ) then 
+  ! Allow observations over land and sea-ice
+  if( (mwave_id(isat) % sensid == inst_id_ssmis) .or. (mwave_id(isat) % sensid == inst_id_mhs) &
+    & .or. (mwave_id(isat) % sensid == inst_id_mwhs2) .or. (mwave_id(isat) % sensid == inst_id_atms)) then 
     if ( ldmwave_land )   mwave_id(isat) % obs_over_land   = .true.  
     if ( ldmwave_seaice ) mwave_id(isat) % obs_over_seaice = .true.  
   endif
@@ -191,29 +207,49 @@ allocate(zsats_ch_cwn(n_satsens,nmax_chan))
 call mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
   & n_satsens, nmax_chan, mwave_id(:) % satseries, mwave_id(:) % satid, mwave_id(:) % sensid, &
   & mwave_id(:) % i19v, mwave_id(:) % i19h, mwave_id(:) % i22v, mwave_id(:) % i37v, mwave_id(:) % i37h, &
-  & mwave_id(:) % i50h, mwave_id(:) % i91v, mwave_id(:) % i91h, mwave_id(:) % i150h, &
+  & mwave_id(:) % i50v, mwave_id(:) % i50h, mwave_id(:) % i91v, mwave_id(:) % i91h, mwave_id(:) % i150h, &
   & zsats_ch_cwn)
 
 ! Channel numbers for 183 GHz channels, where it's not easy to determine the +/- frequency from the rtcoef files.
 do isat=1,n_satsens
 
-  if (mwave_id(isat) % bufr_id == 285) then
+  mwave_id(isat) % i183pm7    = -1  
+  mwave_id(isat) % i183pm4_5  = -1
+  mwave_id(isat) % i183pm3    = -1
+  mwave_id(isat) % i183pm1_8  = -1 
+  mwave_id(isat) % i183pm1    = -1 
+
+  if (mwave_id(isat) % sensid == inst_id_ssmis) then
 
     mwave_id(isat) % i183pm7  = 9  
+    mwave_id(isat) % i183pm4_5 = -1
     mwave_id(isat) % i183pm3  = 10
+    mwave_id(isat) % i183pm1_8 = -1
     mwave_id(isat) % i183pm1  = 11 
 
-  elseif (mwave_id(isat) % sensid == msensor_mhs) then
+  elseif (mwave_id(isat) % sensid == inst_id_mhs) then
 
     mwave_id(isat) % i183pm7  = 5 
+    mwave_id(isat) % i183pm4_5 = -1
     mwave_id(isat) % i183pm3  = 4
+    mwave_id(isat) % i183pm1_8 = -1
     mwave_id(isat) % i183pm1  = 3 
 
-  else
+  elseif (mwave_id(isat) % sensid == inst_id_atms) then
 
-    mwave_id(isat) % i183pm7  = -1  
-    mwave_id(isat) % i183pm3  = -1
-    mwave_id(isat) % i183pm1  = -1 
+    mwave_id(isat) % i183pm7   = 18
+    mwave_id(isat) % i183pm4_5 = 19
+    mwave_id(isat) % i183pm3   = 20
+    mwave_id(isat) % i183pm1_8 = 21
+    mwave_id(isat) % i183pm1   = 22
+
+  elseif (mwave_id(isat) % sensid == inst_id_mwhs2) then
+
+    mwave_id(isat) % i183pm7    = 15
+    mwave_id(isat) % i183pm4_5  = 14
+    mwave_id(isat) % i183pm3    = 13
+    mwave_id(isat) % i183pm1_8  = 12 
+    mwave_id(isat) % i183pm1    = 11 
 
   endif
 

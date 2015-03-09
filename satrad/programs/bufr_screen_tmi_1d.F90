@@ -34,6 +34,7 @@
 !     03-Aug-2007   Alan Geer     Increase speed 8x  
 !     17-Apr-2010  R. El Khatib   dynamic allocation for bufr arrays
 !     19-Sep-2012  Alan Geer      Change land threshold to avoid deep convection appearing as land 
+!     21-Oct-2014  Alan Geer      Make azimuth angle calculation more robust
 
       REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       
@@ -41,7 +42,7 @@
       INTEGER (KIND=JPIM) :: I_LINE_THIN, I_FOV_THIN
       INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, J_SUBSET, IEL, IK, IC
       INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ
-      INTEGER (KIND=JPIM) :: ISENS, IOFF, IHOUR, IORB
+      INTEGER (KIND=JPIM) :: ISENS, IOFF
       LOGICAL             :: LREJECT    
       INTEGER (KIND=JPIM) :: I_IN, I_OUT
 
@@ -50,7 +51,9 @@
       REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LAT_SCAN(SCANNUM)
       REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LON_SCAN(SCANNUM)
       REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: AZM_SCAN(SCANNUM)
-      INTEGER (KIND=JPIM) :: ICOUNT
+      INTEGER (KIND=JPIM) :: ICOUNT, JRET
+
+#include "obs_az_ang_cal_conic.h"
 
 !*   Allocate Bufr arrays
       CALL BUFR_ALLOC
@@ -128,71 +131,74 @@
                      IF(LON_SCAN(ICOUNT)<0.d0) LON_SCAN(ICOUNT)=LON_SCAN(ICOUNT)+360.d0
                    ENDIF
                  END DO
-                 CALL obs_az_ang_cal_conic(LAT_SCAN,LON_SCAN,AZM_SCAN,SCANNUM)
-                 ICOUNT = 0
- 
-                 DO IK = 1, KSUP (6)
-                    IOFF = (IK-1)*IEL
+                 CALL obs_az_ang_cal_conic(LAT_SCAN,LON_SCAN,AZM_SCAN,SCANNUM,JRET)
+                 IF (JRET == 0) THEN
 
-                    ISAT  = VALUES (IOFF+ 1)
-                    IORB  = VALUES (IOFF+ 2)
-                    IHOUR = VALUES (IOFF+ 8)
-                    IFOV  = VALUES (IOFF+ 4)
-                    ISCAN = VALUES (IOFF+ 3)
-      
-                    ZLAT  = BUFR_ROUND(VALUES (IOFF+11))
-                    ZLON  = BUFR_ROUND(VALUES (IOFF+12))
-                    ZT10H = VALUES (IOFF+24)
-                    ZANG  = VALUES (IOFF+14) ! sat zenith angle in degrees
-      
-                    IF( MOD (IFOV ,2 ) == 1 ) THEN
-                      ICOUNT=ICOUNT + 1
-                      VALUES (IOFF+2) = AZM_SCAN(ICOUNT)*100.d0 ! use orbit number for azimuth angle storage
-                    END IF
+                   ICOUNT = 0
+  
+                   DO IK = 1, KSUP (6)
+                      IOFF = (IK-1)*IEL
 
-!* Map rogue satellite ID to WMO standard
-                    IF( ISAT == 1022 ) VALUES (IOFF+ 1) = 282
-!* Check for sensible brightness temperatures
-                    IF( ANY( VALUES(IOFF+20:IOFF+52:4) > 350. .OR.  &
-                    &        VALUES(IOFF+20:IOFF+52:4) <  50. )  .AND. &
-                    &   MOD (IFOV ,2 )          == 1 ) THEN
-                      LREJECT=.TRUE.
-                      PRINT*, 'Bad TMI radiance(s):',VALUES(IOFF+20:IOFF+52:4)
-                    ELSE
-                      LREJECT=.FALSE.
-                    END IF     
-!* Check for sensible lat/lon, thinning, and reject data          
-! Even TMI FOVs contain missing data in all but channels 8 & 9,
-! so thinning is done on odd FOVs only.
-                    IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
-                    &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &
-                    &   MOD (ISCAN,I_LINE_THIN) == 0          .AND. &
-                    &   MOD (IFOV+1, I_FOV_THIN ) == 0        .AND. &
-                    &   MOD (IFOV ,2 )          == 1          .AND. &
-                    &   ZT10H < 240.0                         .AND. & ! Simple Ocean Check
-                    &   .NOT. LREJECT  ) THEN   
-          
-                        ! Copy this observation into the output message. Testing showed 
-                        ! that the copying of the mostly empty and very large VALUES 
-                        ! array was by far the slowest part of this code. For speed we 
-                        ! copy only the part actually containing data elements. 
-                        I_IN      = (IK-1)*IEL + 1
-                        I_OUT     = I_SUBSET*KTDEXL + 1  
-                        ZVALUES (I_OUT : I_OUT+KTDEXL-1) = VALUES (I_IN : I_IN+KTDEXL-1)                
+                      ISAT  = VALUES (IOFF+ 1)
+                      IFOV  = VALUES (IOFF+ 4)
+                      ISCAN = VALUES (IOFF+ 3)
+        
+                      ZLAT  = BUFR_ROUND(VALUES (IOFF+11))
+                      ZLON  = BUFR_ROUND(VALUES (IOFF+12))
+                      ZT10H = VALUES (IOFF+24)
+                      ZANG  = VALUES (IOFF+14) ! sat zenith angle in degrees
+        
+                      IF( MOD (IFOV ,2 ) == 1 ) THEN
+                        ICOUNT=ICOUNT + 1
+                        VALUES (IOFF+2) = AZM_SCAN(ICOUNT)*100.d0 ! use orbit number for azimuth angle storage
+                      END IF
 
-                        I_SUBSET = I_SUBSET + 1                    
-                    ENDIF
-                ENDDO   ! DO IK = 1, KSUP (6)  One scan!
+  !* Map rogue satellite ID to WMO standard
+                      IF( ISAT == 1022 ) VALUES (IOFF+ 1) = 282
+  !* Check for sensible brightness temperatures
+                      IF( ANY( VALUES(IOFF+20:IOFF+52:4) > 350. .OR.  &
+                      &        VALUES(IOFF+20:IOFF+52:4) <  50. )  .AND. &
+                      &   MOD (IFOV ,2 )          == 1 ) THEN
+                        LREJECT=.TRUE.
+                        PRINT*, 'Bad TMI radiance(s):',VALUES(IOFF+20:IOFF+52:4)
+                      ELSE
+                        LREJECT=.FALSE.
+                      END IF     
+  !* Check for sensible lat/lon, thinning, and reject data          
+  ! Even TMI FOVs contain missing data in all but channels 8 & 9,
+  ! so thinning is done on odd FOVs only.
+                      IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
+                      &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &
+                      &   MOD (ISCAN,I_LINE_THIN) == 0          .AND. &
+                      &   MOD (IFOV+1, I_FOV_THIN ) == 0        .AND. &
+                      &   MOD (IFOV ,2 )          == 1          .AND. &
+                      &   ZT10H < 240.0                         .AND. & ! Simple Ocean Check
+                      &   .NOT. LREJECT  ) THEN   
+            
+                          ! Copy this observation into the output message. Testing showed 
+                          ! that the copying of the mostly empty and very large VALUES 
+                          ! array was by far the slowest part of this code. For speed we 
+                          ! copy only the part actually containing data elements. 
+                          I_IN      = (IK-1)*IEL + 1
+                          I_OUT     = I_SUBSET*KTDEXL + 1  
+                          ZVALUES (I_OUT : I_OUT+KTDEXL-1) = VALUES (I_IN : I_IN+KTDEXL-1)                
 
-                IF (I_SUBSET > 0) THEN
-                   KSEC3 (3) = I_SUBSET
-                   CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
-                              &  KTDLEN, KTDLST, KDLEN, KDATA, KTDEXL,&
-                              &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
-                   IF(JERR.GT.0) CALL EXIT(2)
-                   CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
+                          I_SUBSET = I_SUBSET + 1                    
+                      ENDIF
+                  ENDDO   ! DO IK = 1, KSUP (6)  One scan!
+
+                  IF (I_SUBSET > 0) THEN
+                    KSEC3 (3) = I_SUBSET
+                    CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
+                                &  KTDLEN, KTDLST, KDLEN, KDATA, KTDEXL,&
+                                &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
+                    IF(JERR.GT.0) CALL EXIT(2)
+                    CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
+                  ELSE
+                    J_SUBSET = J_SUBSET + 1
+                  ENDIF
                 ELSE
-                   J_SUBSET = J_SUBSET + 1
+                  WRITE(*,*) 'AZIMUTH ANGLE CALCULATION FAILED (MESSAGE, ERROR):', I_MESSAGE, JRET
                 ENDIF
              ELSE
                 WRITE (*,*) 'Error in BUS012: ', JERR

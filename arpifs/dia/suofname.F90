@@ -21,24 +21,26 @@ SUBROUTINE SUOFNAME(KSTEP,KDIGITS,CDLABEL,CDOFNAME,CDINC)
 !     Author.
 !     -------
 !        Ryad EL KHATIB *METEO-FRANCE*
+!        Original : 23-Oct-2008 from inifaout and others
 
 !     Modifications.
 !     --------------
-!        Original : 23-Oct-2008 from inifaout and others
 !        P.Marguinaud: 26-Apr-2012 : Add minutes in filename
 !        H.Varella   : 25-July-2012: Introduction of the LWRIBVEC_FULL key
 !        P.Marguinaud: 10-Oct-2013 : More minutes in filename
-
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMOPH   , ONLY : CFPATH, LINC, NLPATH, NTIMEFMT
+USE YOMOPH   , ONLY : YROPH
 USE YOMCT0   , ONLY : CNMEXP, LINFLAT
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVAR   , ONLY : MBGVEC, LWRIBVEC_FULL
 USE YOMLUN   , ONLY : NULOUT
 USE QACTEX   , ONLY : LAEINC
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -47,6 +49,8 @@ INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL  :: KDIGITS
 CHARACTER(LEN=*)  ,INTENT(IN)            :: CDLABEL
 CHARACTER(LEN=*)  ,INTENT(OUT)           :: CDOFNAME
 CHARACTER(LEN=*)  ,INTENT(OUT), OPTIONAL :: CDINC
+
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IINC_HH, IINC_MM, IINC_SS, ILENINC, ILENOFNAME, IDIGITS, IST
 CHARACTER(LEN=5)   :: CLSTEP
@@ -57,15 +61,19 @@ CHARACTER(LEN=5)   :: CLMEMBER
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUOFNAME',0,ZHOOK_HANDLE)
+ASSOCIATE(CFPATH=>YROPH%CFPATH, LINC=>YROPH%LINC, NLPATH=>YROPH%NLPATH, &
+ & NTIMEFMT=>YROPH%NTIMEFMT, &
+ & TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 !*           COMPUTE TIME STAMP & OUTPUT FILE NAME
 !            -------------------------------------
-
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
-IF (LHOOK) CALL DR_HOOK('SUOFNAME',0,ZHOOK_HANDLE)
 
 IDIGITS=4
 IF (PRESENT(KDIGITS)) THEN
@@ -187,7 +195,7 @@ ELSE
 
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('SUOFNAME',1,ZHOOK_HANDLE)
-
+!     ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUOFNAME',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOFNAME

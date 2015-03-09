@@ -78,7 +78,7 @@ USE SURFACE_FIELDS_MIX  , ONLY : YRSURF
 USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,LVGSN   
 USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,OMTPRO   ,OMWPRO   ,&
  & RHOMAX   ,RHOMIN   ,NTVGLA  
-USE YOMMCC   , ONLY : LMCC02
+USE YOMMCC   , ONLY : YRMCC
 
 !     ------------------------------------------------------------------
 
@@ -123,8 +123,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YSD_VP=>YRSURF%YSD_VP)
 IF (LHOOK) CALL DR_HOOK('CPWTS',0,ZHOOK_HANDLE)
+ASSOCIATE(LMCC02=>YRMCC%LMCC02, &
+ & YSD_VP=>YRSURF%YSD_VP)
 
 !*    ------------------------------------------------------------------
 
@@ -251,6 +252,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPWTS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPWTS',1,ZHOOK_HANDLE)
 END SUBROUTINE CPWTS

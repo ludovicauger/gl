@@ -70,8 +70,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('CALVER',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !-----------------------------------------------------------------------
 
 IGPTSK = 1
@@ -223,8 +223,8 @@ DO JOBS = 1 , MLNSET(KSET)
 ENDDO
 
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 

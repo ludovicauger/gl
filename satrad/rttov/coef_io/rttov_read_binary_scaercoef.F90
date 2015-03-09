@@ -187,6 +187,7 @@ SUBROUTINE rttov_read_binary_scaercoef( &
         ! This maintains backward compatibility
         phase_channels(:) = (/ (i, i = coef_scatt_ir%fmv_aer_pha_ioff, &
                                        coef_scatt_ir%fmv_aer_pha_ioff + n_phase_channels - 1) /)
+        coef_scatt_ir%fmv_aer_pha_ioff = 0   ! Don't use this any more
       ELSE
         ! The solar channel indexes are written in the file
         READ (file_lu, iostat=ERR)phase_channels(:)
@@ -194,8 +195,8 @@ SUBROUTINE rttov_read_binary_scaercoef( &
       ENDIF
 
       ! Determine solar channels/phase functions to be extracted
-      ALLOCATE (phase_channels_ext(n_phase_channels))
-      ALLOCATE (phase_ext_index(n_phase_channels))
+      ALLOCATE(phase_channels_ext(n_phase_channels))
+      ALLOCATE(phase_ext_index(n_phase_channels))
       coef_scatt_ir%fmv_aer_pha_chn = 0 ! count up number of solar chans to extract as we go
       DO i = 1, SIZE(list_of_channels)
         j = 1  ! here j is the index into the phase_channels array (list of solar channels in file)
@@ -212,19 +213,14 @@ SUBROUTINE rttov_read_binary_scaercoef( &
 
       IF (coef_scatt_ir%fmv_aer_pha_chn > 0) THEN
         ! Copy solar channels to extract into correctly-sized array
-        ALLOCATE (coef_scatt_ir%aer_pha_chanlist(coef_scatt_ir%fmv_aer_pha_chn))
+        ALLOCATE(coef_scatt_ir%aer_pha_chanlist(coef_scatt_ir%fmv_aer_pha_chn))
         coef_scatt_ir%aer_pha_chanlist(:) = phase_channels_ext(1:coef_scatt_ir%fmv_aer_pha_chn)
 
         ! Create map from extracted channel list into pha array
-        ALLOCATE (coef_scatt_ir%aer_pha_index(SIZE(list_of_channels)))
+        ALLOCATE(coef_scatt_ir%aer_pha_index(SIZE(list_of_channels)))
         coef_scatt_ir%aer_pha_index(:) = 0
         coef_scatt_ir%aer_pha_index(coef_scatt_ir%aer_pha_chanlist(1:coef_scatt_ir%fmv_aer_pha_chn)) = &
               (/ (i, i = 1, coef_scatt_ir%fmv_aer_pha_chn) /)
-
-        ! Reset the solar channel offset if necessary
-        IF (coef_scatt_ir%fmv_aer_pha_ioff > 0) THEN
-          coef_scatt_ir%fmv_aer_pha_ioff = coef_scatt_ir%aer_pha_chanlist(1)
-        ENDIF
       ENDIF
       DEALLOCATE(phase_channels_ext)
 

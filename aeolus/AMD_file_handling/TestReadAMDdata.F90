@@ -22,6 +22,7 @@ program TestReadAMDdata
   !                            only off-nadir or only nadir is present
   !     06-Oct-2011 J. de Kloe small fix needed for 64-bit compilation
   !     02-Nov-2012 J. de Kloe remove unused use imports
+  !     27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -70,14 +71,12 @@ program TestReadAMDdata
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_AMD_HDR_DataStructure")  
 
-  call InitReadAMDfileModule(standalone_version=.true.,&
-                             error_flag=error_flag,&
+  call InitReadAMDfileModule(error_flag=error_flag,&
                              ChoosenVerbosity=VerbosityReport)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadAMDfileModule")
 
-  call InitAuxiliaryModule(standalone_version=.true.,&
-                           error_flag=error_flag)
+  call InitAuxiliaryModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitAuxiliaryModule")
 

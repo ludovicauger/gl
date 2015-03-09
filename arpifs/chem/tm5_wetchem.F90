@@ -34,7 +34,6 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RNAVO,RMD
 USE YOM_YGFL , ONLY : YGFL
-USE YOMLUN   , ONLY : NULOUT, NULERR 
 USE TM5_CHEM_MODULE,only: nreacw,ntlow,ntemp,kso2hp,kso2o3, &
  &  henry,imsa,iso4,ihno3,inh4,ih2o2,io3,iso2,inh3,ino3_a
 
@@ -94,7 +93,7 @@ DO JL=KIDIA,KFDIA
 
    ZTEMP=PTEMP(JL)
    ZAIRD = 7.24291e16_JPRB*PRS(JL)/ZTEMP
-   ! zx1: kg water to m3 water	(m3 water/ kg air)
+   ! zx1: kg water to m3 water  (m3 water/ kg air)
    ZX1=PLP(JL)*1.e-3_JPRB 
    ZX2=RMD*1.e3_JPRB*ZAIRD/RNAVO    ! kg/m3 (air)
    ZXLIQ(JL) = ZX1/ZX2                            ! dimensionless number (m^3/m^3)

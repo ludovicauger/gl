@@ -7,15 +7,16 @@ SUBROUTINE SAVMODERR
 !   Author.
 !   -------
 !     Y. Tremolet
+!     Original   22-Aug-2005
 
 !   Modifications.
 !   --------------
-!     Original   22-Aug-2005
+!      K. Yessad (July 2014): Move some variables.
 ! ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NSTART, NSTOP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NUPTRA
@@ -27,6 +28,8 @@ USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=), GRIDPOINT_FIELD, &
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, &
  & SELF_ADD, DEALLOCATE_SPEC, ALLOCATE_SPEC
 
+! ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 CHARACTER(LEN=14) :: clfile
@@ -35,12 +38,15 @@ TYPE(spectral_field)  :: YLSPEC
 INTEGER(KIND=JPIM) :: jj, js, isave, istperr, icomp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ------------------------------------------------------------------
+
 #include "wrmoderr.intfb.h"
 #include "abor1.intfb.h"
 
 ! ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SAVMODERR',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
+! ------------------------------------------------------------------
 
 ! Need correct NSTEP for GRIB header
 isave=NSTEP
@@ -82,5 +88,7 @@ CALL DEALLOCATE_SPEC(YLSPEC)
 
 NSTEP=isave
 
+! ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SAVMODERR',1,ZHOOK_HANDLE)
 END SUBROUTINE SAVMODERR

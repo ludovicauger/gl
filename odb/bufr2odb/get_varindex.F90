@@ -1,4 +1,4 @@
-subroutine get_varindex(h)
+subroutine get_varindex(handle, h)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -53,12 +53,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     2012-04-13  M. Rennie     Remove Aeolus
 !---------------------------------------------------------------------------
 
-USE odb_module
-USE init_module
+use b2o_internal
 USE varindex_module
 
 implicit none
 
+type(b2o_handle_t), intent(inout) :: handle
 INTEGER(KIND=JPIM), intent(in)  :: h
 
 INTEGER(KIND=JPIM)              :: i
@@ -95,8 +95,10 @@ hdrname(21)='obstype'
 hdrname(22)='codetype'
 hdrname(23)='sensor'
 hdrname(24)='stalt'
+hdrname(25)='instrument_type'
+hdrname(26)='report_event1'
 
-rc = ODB_varindex(h, '@hdr',hdrname(1:hdrlen), hdridx(1:hdrlen))
+call b2o_varindex(handle, h, '@hdr',hdrname(1:hdrlen), hdridx(1:hdrlen))
 
 i_subtype       = hdridx(1)
 i_bufrtype      = hdridx(2)
@@ -122,6 +124,8 @@ i_obstype       = hdridx(21)
 i_codetype      = hdridx(22)
 i_sensor        = hdridx(23)
 i_stalt         = hdridx(24)
+i_instrument_type = hdridx(25)
+i_report_event1 = hdridx(26)
 
 !-- Get ODBtable components indices for body
 
@@ -137,8 +141,10 @@ bodyname( 8)='nlayer'
 bodyname( 9)='biascorr'
 bodyname(10)='tbcorr'
 bodyname(11)='wdeff_bcorr'
+bodyname(12)='an_depar'
+bodyname(13)='fg_depar'
 
-rc = ODB_varindex(h, '@body', bodyname(1:bodylen), bodyidx(1:bodylen))
+call b2o_varindex(handle, h, '@body', bodyname(1:bodylen), bodyidx(1:bodylen))
 
 j_varno           =bodyidx( 1)
 j_vertco_type     =bodyidx( 2)
@@ -151,6 +157,8 @@ j_nlayer          =bodyidx( 8)
 j_biascorr        =bodyidx( 9)
 j_tbcorr          =bodyidx(10)
 j_wdeff_bcorr     =bodyidx(11)
+j_an_depar        =bodyidx(12)
+j_fg_depar        =bodyidx(13)
 
 !-- Get ODBtable components for errstat
 
@@ -162,7 +170,7 @@ errstatname( 4)='pers_error'
 errstatname( 5)='fg_error'
 errstatname( 6)='obs_ak_error'
 
-rc = ODB_varindex(h, '@errstat', errstatname(1:errstatlen), errstatidx(1:errstatlen))
+call b2o_varindex(handle, h, '@errstat', errstatname(1:errstatlen), errstatidx(1:errstatlen))
 
 m_final_obs_error = errstatidx( 1)
 m_obs_error       = errstatidx( 2)
@@ -193,7 +201,7 @@ satname(15)='azimuth'
 satname(16)='satellite_instrument'
 
 
-rc = ODB_varindex(h, '@sat', satname(1:satlen), satidx(1:satlen))
+call b2o_varindex(handle, h, '@sat', satname(1:satlen), satidx(1:satlen))
 
 k_satid         = satidx(1)
 k_resat          = satidx(2)
@@ -224,7 +232,7 @@ convname( 5)='baroht'
 convname( 6)='flight_dp_o_dt'
 convname( 7)='linkoffset(conv_body)'
 
-rc = ODB_varindex(h, '@conv', convname(1:convlen), convidx(1:convlen))
+call b2o_varindex(handle, h, '@conv', convname(1:convlen), convidx(1:convlen))
 
 idx_conv%n_flight_phase           = convidx( 1)
 idx_conv%n_anemoht                = convidx( 2)
@@ -241,7 +249,7 @@ conv_bodyname( 1)='ppcode'
 conv_bodyname( 2)='level'
 conv_bodyname( 3)='datum_qcflag'
 
-rc = ODB_varindex(h, '@conv_body', conv_bodyname(1:conv_bodylen), conv_bodyidx(1:conv_bodylen))
+call b2o_varindex(handle, h, '@conv_body', conv_bodyname(1:conv_bodylen), conv_bodyidx(1:conv_bodylen))
 
 idx_conv_body%n_ppcode                  = conv_bodyidx( 1)
 idx_conv_body%n_level                   = conv_bodyidx( 2)
@@ -264,7 +272,7 @@ radname(11)='asr_pcloudy_low'
 radname(12)='asr_pcloudy_middle'
 radname(13)='asr_pcloudy_high'
 
-rc = ODB_varindex(h, '@radiance', radname(1:radlen), radidx(1:radlen))
+call b2o_varindex(handle, h, '@radiance', radname(1:radlen), radidx(1:radlen))
 
 idx_rad%r_orbit                        = radidx( 1)
 idx_rad%r_scanline                     = radidx( 2)
@@ -286,7 +294,7 @@ radbodyname(1)='csr_pclear'
 radbodyname(2)='cold_nedt'
 radbodyname(3)='warm_nedt'
 radbodyname(4)='channel_qc'
-rc = ODB_varindex(h, '@radiance_body', radbodyname(1:radbodylen), radbodyidx(1:radbodylen))
+call b2o_varindex(handle, h, '@radiance_body', radbodyname(1:radbodylen), radbodyidx(1:radbodylen))
 
 idx_radbody%r_csr_pclear =radbodyidx(1)
 idx_radbody%r_cold_nedt  =radbodyidx(2)
@@ -332,7 +340,7 @@ collocated_imager_infoname(33)='avhrr_fg_ir1'
 collocated_imager_infoname(34)='avhrr_fg_ir2'
 collocated_imager_infoname(35)='avhrr_cloud_flag'
 
-rc = ODB_varindex(h, '@collocated_imager_information', collocated_imager_infoname(1:collocated_imager_info_len), &
+call b2o_varindex(handle, h, '@collocated_imager_information', collocated_imager_infoname(1:collocated_imager_info_len), &
                       collocated_imager_infoidx(1:collocated_imager_info_len))
 
 idx_collocated_imager_info%l_provider_qc               = collocated_imager_infoidx( 1)
@@ -377,9 +385,9 @@ satobname=' '
 satobname(1)='comp_method'
 satobname(2)='instdata'
 satobname(3)='dataproc'
-satobname(4)='QI_fc'
+satobname(4)='qi_fc'
 satobname(5)='rff'
-satobname(6)='QI_nofc'
+satobname(6)='qi_nofc'
 satobname(7)='segment_size_x'
 satobname(8)='segment_size_y'
 satobname(9)='tb'
@@ -389,14 +397,14 @@ satobname(12)='tracer_correlation_method'
 satobname(13)='land_sea'
 satobname(14)='ee'
 
-rc = ODB_varindex(h, '@satob', satobname(1:satoblen), satobidx(1:satoblen))
+call b2o_varindex(handle, h, '@satob', satobname(1:satoblen), satobidx(1:satoblen))
 
 idx_satob%l_comp_method   = satobidx(1)
 idx_satob%l_instdata      = satobidx(2)
 idx_satob%l_dataproc      = satobidx(3)
-idx_satob%l_QI_fc         = satobidx(4)
+idx_satob%l_qi_fc         = satobidx(4)
 idx_satob%l_rff           = satobidx(5)
-idx_satob%l_QI_nofc       = satobidx(6)
+idx_satob%l_qi_nofc       = satobidx(6)
 idx_satob%l_segment_size_x = satobidx(7)
 idx_satob%l_segment_size_y = satobidx(8)
 idx_satob%l_tb            = satobidx(9)
@@ -415,7 +423,7 @@ scattname( 3)='prodflag'
 scattname( 4)='linkoffset(scatt_body)'
 scattname( 5)='wvc_qf'
 
-rc = ODB_varindex(h, '@scatt', scattname(1:scattlen), scattidx(1:scattlen))
+call b2o_varindex(handle, h, '@scatt', scattname(1:scattlen), scattidx(1:scattlen))
 
 idx_scatt%l_cellno     = scattidx( 1)
 idx_scatt%l_nretr_amb  = scattidx( 2)
@@ -441,7 +449,7 @@ scatt_bodyname(12)='land_fraction'
 scatt_bodyname(13)='wetland_fraction'
 scatt_bodyname(14)='topo_complex'
 
-rc = ODB_varindex(h, '@scatt_body', scatt_bodyname(1:scatt_bodylen), scatt_bodyidx(1:scatt_bodylen))
+call b2o_varindex(handle, h, '@scatt_body', scatt_bodyname(1:scatt_bodylen), scatt_bodyidx(1:scatt_bodylen))
 
 idx_scatt_body%m_azimuth    = scatt_bodyidx( 1)
 idx_scatt_body%m_incidence  = scatt_bodyidx( 2)
@@ -484,7 +492,7 @@ resatname(20)='methane_correction'
 resatname(21)='surface_height'
 resatname(22)='retrsource'
 
-rc = ODB_varindex(h, '@resat', resatname(1:resatlen), resatidx(1:resatlen))
+call b2o_varindex(handle, h, '@resat', resatname(1:resatlen), resatidx(1:resatlen))
 
 idx_resat%l_instrument_type        = resatidx( 1)
 idx_resat%l_product_type           = resatidx( 2)
@@ -520,7 +528,7 @@ do i = 1, resat_max_nak
    resat_akname(i+1+resat_max_nak)='pak_'//trim(adjustl(c_up_no))
    resat_akname(i+1+2*resat_max_nak)='apak_'//trim(adjustl(c_up_no))
 end do
-rc = ODB_varindex(h, '@resat_averaging_kernel', resat_akname(1:resat_aklen), resat_akidx(1:resat_aklen))
+call b2o_varindex(handle, h, '@resat_averaging_kernel', resat_akname(1:resat_aklen), resat_akidx(1:resat_aklen))
 idx_resat_ak%m_nak    = resat_akidx( 1)
 do i = 1, resat_max_nak
    idx_resat_ak%m_wak(i) = resat_akidx(i+1)
@@ -535,7 +543,7 @@ gnssro_name=' '
 gnssro_name(1)='radcurv'
 gnssro_name(2)='undulation'
 
-rc = ODB_varindex(h, '@gnssro' , gnssro_name(1:gnssro_len), gnssro_idx(1:gnssro_len))
+call b2o_varindex(handle, h, '@gnssro' , gnssro_name(1:gnssro_len), gnssro_idx(1:gnssro_len))
 
 idx_gnssro%g_radcurv = gnssro_idx( 1)
 idx_gnssro%g_undulation=gnssro_idx( 2)
@@ -560,7 +568,7 @@ smosname(14)='pixel_rot_angle'
 smosname(15)='info'
 smosname(16)='snapshot_quality'
 
-rc = ODB_varindex(h, '@smos' , smosname(1:smoslen), smosidx(1:smoslen))
+call b2o_varindex(handle, h, '@smos' , smosname(1:smoslen), smosidx(1:smoslen))
 
 idx_smos%l_snapshot_id = smosidx( 1)
 idx_smos%l_grid_point_id=smosidx( 2)

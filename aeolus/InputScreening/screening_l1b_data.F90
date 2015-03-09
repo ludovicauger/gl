@@ -75,6 +75,9 @@ module screening_l1b_data
   ! 12-Dec-2011 J. de Kloe      adapted to workingdata changes
   ! 26-Jan-2012 J. de Kloe      adapted to workingdata changes
   ! 08-Mar-2012 J. de Kloe      adapted to l2b_pcd changes
+  ! 11-Jun-2013 M. Rennie       fix: ensure Rayleigh GWD QC is called
+  ! 06-Dec-2013 M. Rennie       fix: L1B_US_MDS_{Mie,Rayl}Meas_Screening
+  !                             the flag US_invalid was incorrectly set
   !
   !  #]
   !  #[ Modules used:
@@ -367,7 +370,7 @@ contains
                trim(meas_string)//","//trim(bin_string)//")"
           if ( L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%&
                Ignore_Mie_Meas_Invalid_Switch) then
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+             call logmsg(log_info,"Information from "//trim(screening_type)//": "//&
                   "ignoring raised L1B flag: "//trim(string_param)//&
                   "; val= invalid or missing")
           else
@@ -665,7 +668,7 @@ contains
           
           if ( L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%&
                Ignore_Rayl_Meas_Invalid_Switch) then
-             call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+             call logmsg(log_info,"Information from "//trim(screening_type)//": "//&
                   "ignoring raised L1B flag: "//trim(string_param)//&
                   "; val= invalid or missing")
           else
@@ -1436,13 +1439,13 @@ contains
                print *,"bit 7 set: Laser frequency not locked"
           IF (ee_bit_test(flags,8)) &
                print *,"bit 8 set: Spacecraft attitude not on target"
-       END IF
 
-       ! store the result
-       if (L1B_Screening%Mie_Meas%Bin_Screening(r)%Bin_QC .ne. &
-            L1B_Mie_Bin_OK) &
-            L1B_Screening%Mie_Meas%Bin_Screening(r)%Bin_QC = &
-            L1B_Mie_Bin_US_Invalid
+          ! store the result
+          if (L1B_Screening%Mie_Meas%Bin_Screening(r)%Bin_QC .eq. &
+              L1B_Mie_Bin_OK) &
+              L1B_Screening%Mie_Meas%Bin_Screening(r)%Bin_QC = &
+              L1B_Mie_Bin_US_Invalid
+       END IF
 
     END DO rangegate_loop
     
@@ -1528,13 +1531,13 @@ contains
                print *,"bit 7 set: Laser frequency not locked"
           IF (ee_bit_test(flags,8)) &
                print *,"bit 8 set: Spacecraft attitude not on target"
+       
+          ! store the result
+          if (L1B_Screening%Rayl_Meas%Bin_Screening(r)%Bin_QC .eq. &
+              L1B_Rayl_Bin_OK) &
+              L1B_Screening%Rayl_Meas%Bin_Screening(r)%Bin_QC = &
+              L1B_Rayl_Bin_US_Invalid
        END IF
-
-       ! store the result
-       if (L1B_Screening%Rayl_Meas%Bin_Screening(r)%Bin_QC .ne. &
-            L1B_Rayl_Bin_OK) &
-            L1B_Screening%Rayl_Meas%Bin_Screening(r)%Bin_QC = &
-            L1B_Rayl_Bin_US_Invalid
 
     END DO rangegate_loop
     
@@ -1612,7 +1615,7 @@ contains
     !  #]
     !  #[ screen L1B GWD ADS Rayleigh-measurement data
     screening_type = "L1B_GWD_ADS_RaylMeas_Screening"
-    call L1B_GWD_ADS_MieMeas_Screening(&
+    call L1B_GWD_ADS_RaylMeas_Screening(&
          L1B(L1B_brc)%GWD_ADS%Meas_GWD(L1B_meas), &
          m, &
          WorkingData%Meas_Level_Data(m)%L1B_Input_Screening,&

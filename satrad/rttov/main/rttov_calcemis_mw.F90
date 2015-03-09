@@ -77,7 +77,8 @@ SUBROUTINE rttov_calcemis_mw( &
        & surftype_sea,    &
        & pol_v,           &
        & pol_h,           &
-       & pol_s3
+       & pol_s3,          &
+       & max_fastem_version
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE YOMANCS, ONLY : RMDI
   USE mod_rttov_fastem3_coef, ONLY : fastem3_coef
@@ -179,7 +180,7 @@ SUBROUTINE rttov_calcemis_mw( &
 ! the version choosen is given by coef % fastem_ver value
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW', 0_jpim, ZHOOK_HANDLE)
   nchannels         = size(chanprof)
-  IF (opts%rt_mw%fastem_version >= 1 .AND. opts%rt_mw%fastem_version <= 5) THEN
+  IF (opts%rt_mw%fastem_version >= 1 .AND. opts%rt_mw%fastem_version <= max_fastem_version) THEN
     wanted_fastem_ver = opts%rt_mw%fastem_version
   ELSE
     wanted_fastem_ver = coef%fastem_ver
@@ -414,7 +415,7 @@ SUBROUTINE rttov_calcemis_mw( &
           reflectstokes(i, 3) = 0.0_JPRB
           reflectstokes(i, 4) = 0.0_JPRB
         ENDIF
-      CASE (4:5)
+      CASE (4:max_fastem_version)
         Zenith_Angle  = 1.d0 / geom%seczen
         Zenith_Angle  = acos(Zenith_Angle) * 180.0_JPRB / pi
         Salinity      = prof%skin%salinity

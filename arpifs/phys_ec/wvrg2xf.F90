@@ -65,8 +65,8 @@ INTEGER(KIND=JPIM) :: IEND, IBL, IST, JROF, JSTGLO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(SD_WS=>YRSURF%SD_WS, YSD_WS=>YRSURF%YSD_WS)
 IF (LHOOK) CALL DR_HOOK('WVRG2XF',0,ZHOOK_HANDLE)
+ASSOCIATE(SD_WS=>YRSURF%SD_WS, YSD_WS=>YRSURF%YSD_WS)
 !     ------------------------------------------------------------------
 
 CALL GSTATS(1426,0)
@@ -87,6 +87,6 @@ ENDDO
 CALL GSTATS(1426,1)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('WVRG2XF',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WVRG2XF',1,ZHOOK_HANDLE)
 END SUBROUTINE WVRG2XF

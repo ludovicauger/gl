@@ -21,19 +21,20 @@ SUBROUTINE READ_SPEC_FROMFA(KSTEP,YD_SPEC,LDBACKGR)
 !     Author.
 !     -------
 !       K. Yessad, after routine READ_SPEC_FROMFA of Yannick Tremolet *ECMWF*
+!       Original  : April 2005
 
 !     Modifications.
 !     --------------
-!       Original  : April 2005
 !       K.Yessad  : June 2006   Possibility to read purely gp ARPEGE files
+!       K. Yessad (July 2014): Move some variables.
 ! ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LELAM, CNMEXP, NPRINTLEV, &
- & LARPEGEF_RDGP_TRAJHR, LARPEGEF_RDGP_TRAJBG
-USE YOMOPH   , ONLY : CFNTRAJHR, CFNTRAJBG
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LELAM, CNMEXP, LARPEGEF_RDGP_TRAJHR, LARPEGEF_RDGP_TRAJBG
+USE YOMOPH   , ONLY : YROPH
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMSP    , ONLY : SPA3
 !USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
@@ -64,8 +65,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
 
-ASSOCIATE(NS3D=>YRDIMF%NS3D, NS1D=>YRDIMF%NS1D)
 IF (LHOOK) CALL DR_HOOK('READ_SPEC_FROMFA',0,ZHOOK_HANDLE)
+ASSOCIATE(NS1D=>YRDIMF%NS1D, NS3D=>YRDIMF%NS3D, &
+ & CFNTRAJBG=>YROPH%CFNTRAJBG, CFNTRAJHR=>YROPH%CFNTRAJHR)
 
 ! ------------------------------------------------------------------
 
@@ -143,6 +145,6 @@ YD_SPEC = SPA3
 
 ! ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('READ_SPEC_FROMFA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('READ_SPEC_FROMFA',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_SPEC_FROMFA

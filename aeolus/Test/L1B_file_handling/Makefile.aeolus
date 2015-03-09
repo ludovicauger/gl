@@ -12,6 +12,7 @@
 #    13-Apr-2011 J. de Kloe  added test for TestReadAndWriteL1Bdata   #
 #    10-Nov-2011 J. de Kloe  adapted to new L1B filenames             #
 #    24-Aug-2012 J. de Kloe  adapted to new L1B filename for test C   #
+#    15-Jan-2014 J. de Kloe  adapted to new L1B filenames             #
 #                                                                     #
 #---------------------------------------------------------------------#
 
@@ -72,7 +73,7 @@ DATAFILE_C_HDR = $(DATAFILE_C).HDR
 
 # N=30, NumBrc=4, taken from TN3_1_0027
 DATADIR_D  = ../../input_data/l1b_current_version/Test_TN3_1_0027_Pauls_4BRC_case/
-DATAFILE_D = AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0001
+DATAFILE_D = AE_TEST_ALD_U_N_1B_20101002T000000059_000131999_017071_0001
 DATAFILE_D_DBL = $(DATAFILE_D).DBL
 DATAFILE_D_HDR = $(DATAFILE_D).HDR
 DATAFILE_D_TXT = $(DATAFILE_D).TXT
@@ -82,14 +83,14 @@ DATAFILE_WR_DBL = $(DATAFILE_WR).DBL
 DATAFILE_WR_HDR = $(DATAFILE_WR).HDR
 DATAFILE_WR_TXT = $(DATAFILE_WR).TXT
 
-DATAFILE_RW = AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0002
+DATAFILE_RW = AE_TEST_ALD_U_N_1B_20101002T000000059_000131999_017071_0002
 DATAFILE_RW_HDR = $(DATAFILE_RW).HDR
 DATAFILE_RW_DBL = $(DATAFILE_RW).DBL
 DATAFILE_RW_TXT = $(DATAFILE_RW).TXT
 
 TESTOPTIONS_D = -dsr_start 1 -dsr_stop 4 -printall true
 #TESTOPTIONS_D = -dsr_start 1 -dsr_stop 4 -printall true -ds pcd -ds geoloc
-TESTOPTIONS_RW = -printall true
+TESTOPTIONS_RW = -dsr_start 1 -dsr_stop 4 -printall true
 
 TESTOUTPUT_NF       = testoutput_nf.$(EXECUTABLE1)
 TESTOUTPUT_A        = testoutput_A.$(EXECUTABLE1)

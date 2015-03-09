@@ -20,7 +20,9 @@ CREATE VIEW satbody_allsky AS
        tausfc,
        tbclear,               //  clear sky TB
        obs_error,             //     Only needed to pass an out-of-date qc check
-    FROM timeslot_index, index, hdr, allsky, allsky_body, errstat, radiance_body
+       jacobian_peak,         // For Mats ENKF
+       jacobian_hpeak,        // For Mats ENKF
+    FROM timeslot_index, index, hdr, allsky, body, allsky_body, errstat, radiance_body
    WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
      AND kset = $kset
      AND obstype = $allsky AND codetype = $ssmi

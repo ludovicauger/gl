@@ -52,22 +52,23 @@ SUBROUTINE GPTF2PC(&
 !     Author.
 !     -------
 !        Jozef Vivoda (based on GPTF1)  *ECMWF*
+!        Original : 21-Feb-2005
 
 ! Modifications
 ! -------------
-!   Original : 21-Feb-2005
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LTWOTL, LNHDYN, LPC_FULL
+USE YOMCT0   , ONLY : LTWOTL, LNHDYN
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : YRDYN
-USE YOMDYNA  , ONLY : NVDVAR  
+USE YOMDYNA  , ONLY : NVDVAR, LPC_FULL
 
 !     ------------------------------------------------------------------
 
@@ -104,10 +105,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & NCURRENT_ITER=>YRDYN%NCURRENT_ITER, REPS2=>YRDYN%REPS2)
 IF (LHOOK) CALL DR_HOOK('GPTF2PC',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NCURRENT_ITER=>YRDYN%NCURRENT_ITER, REPS2=>YRDYN%REPS2)
 
 !     ------------------------------------------------------------------
 
@@ -184,6 +185,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPTF2PC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPTF2PC',1,ZHOOK_HANDLE)
 END SUBROUTINE GPTF2PC

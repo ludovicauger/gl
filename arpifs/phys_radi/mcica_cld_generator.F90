@@ -13,20 +13,30 @@ SUBROUTINE MCICA_CLD_GENERATOR &
 ! columns for large-scale models,
 ! Quart. J. Roy. Meteorol. Soc., 2004 , 130 , 2047-2068
 ! Input profiles must be from top of the model to the bottom as is the output.
+
+!  Original:
+!  ---------
+!   ???
+
+!  Modifications:
+!  --------------
+!      K. Yessad (July 2014): Move some variables.
 ! --------------------------------------------------------------------   
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-USE YOE_McICA,ONLY : NMcI1, NMcI2, XCW
+USE YOE_McICA,ONLY : YREMCICA
 
 !-- Mike's random number generator
 USE YOMCT3  , ONLY : NSTEP
-USE YOMDYN  , ONLY : YRDYN
-USE YOMRIP  , ONLY : NINDAT
+USE YOMRIP0 , ONLY : NINDAT
+USE YOMRIP  , ONLY : YRRIP
 
 USE RANDOM_NUMBERS_MIX  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
 !TYPE(randomNumberStream) :: YL_RANDOM_STREAM
+
+! --------------------------------------------------------------------   
 
 IMPLICIT NONE
 
@@ -67,7 +77,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: & ! Counters and array sizes
   & KLEV                   ! Number of layers
 
 REAL(KIND=JPRB), INTENT(IN) :: &
-  & PZF(KLON,KLEV),        & ! Full-level (layer midpoint) altitude  (km)
+  & PZF(KLON,KLEV),        & ! Layer depth                           (km)
   & PAVG_CF(KLON,KLEV),    & ! Cloud fraction for each layer         (unitless)
   & PAVG_QLW(KLON,KLEV),   & ! Cloud mean liquid water mixing ratio  (g/m^3)
   & PAVG_QIW(KLON,KLEV),   & ! Cloud mean ice mixing ratio           (g/m^3)
@@ -136,11 +146,16 @@ INTEGER(KIND=JPIM) :: ISTOP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! --------------------------------------------------------------------   
+
 #include "fcttim.func.h"
 #include "setran.intfb.h"
-!---------------------------------------------------------
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
+
+! --------------------------------------------------------------------   
 IF (LHOOK) CALL DR_HOOK('MCICA_CLD_GENERATOR',0,ZHOOK_HANDLE)
+ASSOCIATE(NMCI1=>YREMCICA%NMCI1, NMCI2=>YREMCICA%NMCI2, XCW=>YREMCICA%XCW, &
+ & TSTEP=>YRRIP%TSTEP)
+! --------------------------------------------------------------------   
 
 ! Create the relevant seed from date and time
 ! get the starting day and number of minutes since start
@@ -187,21 +202,13 @@ ZRCORR=0.0_JPRB
 DO IL = KIDIA, KFDIA
   DO JK=I_TOP(IL),I_BASE(IL)-1
     IF (PRLC_CF(IL,JK) > 0.0) THEN
-      ZTMP1 = (PZF(IL,JK) - PZF(IL,JK+1)) / PRLC_CF(IL,JK)
-!      IF (ZTMP1 < 0._JPRB .OR. ZTMP1 > 200._JPRB) THEN
-!        ISTOP=ISTOP+1
-!      ENDIF
-!      ZALPHA(IL,JK) = EXP(-(PZF(IL,JK) - PZF(IL,JK+1)) / PRLC_CF(IL,JK))
+      ZTMP1 = PZF(IL,JK) / PRLC_CF(IL,JK)
       ZALPHA(IL,JK) = EXP(-ZTMP1)
     ELSE
       ZALPHA(IL,JK) = 0.0
     ENDIF
     IF (PRLC_CW(IL,JK) > 0.0) THEN
-      ZTMP2 = (PZF(IL,JK) - PZF(IL,JK+1)) / PRLC_CW(IL,JK)
-!      IF (ZTMP2 < 0._JPRB .OR. ZTMP2 > 200._JPRB) THEN
-!        ISTOP=ISTOP+1
-!      ENDIF
-!      ZRCORR(IL,JK) = EXP(-(PZF(IL,JK) - PZF(IL,JK+1)) / PRLC_CW(IL,JK))
+      ZTMP2 = PZF(IL,JK) / PRLC_CW(IL,JK)
       ZRCORR(IL,JK) = EXP(-ZTMP2)
     ELSE
       ZRCORR(IL,JK) = 0.0
@@ -355,6 +362,6 @@ ENDDO ! IL
 
 
 !---------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('MCICA_CLD_GENERATOR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('MCICA_CLD_GENERATOR',1,ZHOOK_HANDLE)
 END SUBROUTINE MCICA_CLD_GENERATOR

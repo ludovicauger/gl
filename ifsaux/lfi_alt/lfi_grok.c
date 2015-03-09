@@ -10,7 +10,12 @@
 #include <ctype.h>
 #include <string.h>
 #include <stdlib.h>
+#ifdef MACOSX
+#include <limits.h>
+#define MAXINT INT_MAX
+#else
 #include <values.h>
+#endif
 #include <errno.h>
 
 #include "lfi_grok.h"

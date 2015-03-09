@@ -1,7 +1,7 @@
 !OPTIONS XOPT(HSFUN)
 SUBROUTINE VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KTILES,&
  & KTRAC,PTSPHY,KTVL,KTVH,PCVL,PCVH, &
- & PLAIL, PLAIH,PSIGFLT, &
+ & PLAIL, PLAIH, PSNS  ,PRSN  ,PSIGFLT, &
  & PUM1  ,PVM1  ,PTM1  ,PQM1  ,PCM1  ,PAPHM1  ,PGEOM1, PGEOH , &
  & PTSKM1M,PTSAM1M,PWSAM1M, &
  & PSSRFL,PSLRFL ,PEMIS ,&
@@ -14,6 +14,7 @@ SUBROUTINE VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KTILES,&
  & PZ0M   ,PZ0H , &
  & PU10M  , PV10M  , PT2M   , PD2M   , PQ2M ,&
  & P10NU  , P10NV  ,&
+ & PSSRFLTI, PEVAPSNW,&
  ! INPUT TENDENCIES (TRAJECTORY)           
  & PTE0  ,PQE0  ,PVOM0 ,PVOL0,&
  ! OUTPUT TENDENCIES (TRAJECTORY)           
@@ -85,55 +86,53 @@ SUBROUTINE VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KTILES,&
 !    *PCVH*        HIGH VEGETATION COVER                         -  
 !    *PLAIL*        LOW VEGETATION LAI                           m2/m2
 !    *PLAIH*        HIGH VEGETATION LAI                          m2/m2
+!    *PSNS*         SNOW MASS                                    kg/m2
+!    *PRSN*         SNOW DENSITY                                 kg/m3
 !    *PSIGFLT*     STANDARD DEVIATION OF FILTERED OROGRAPHY      M
-!    *PUM1*        X-VELOCITY COMPONENT                       (Trajectory)
-!    *PVM1*        Y-VELOCITY COMPONENT                       (Trajectory)
-!    *PTM1*        TEMPERATURE                                (Trajectory) 
-!    *PQM1*        SPECIFIC HUMIDITY                          (Trajectory)
-!    *PCM1*        TRACER CONCENTRATION                         (KG/KG)
-!    *PAPHM1*      PRESSURE                                   (Trajectory)
-!    *PGEOM1*      GEOPOTENTIAL                               (Trajectory)
-!    *PGEOH*        GEOPOTENTIAL AT HALF LEVELS                   M2/S2
-!    *PTSKM1M*     SKIN TEMPERATURE                           (Trajectory)
+!    *PUM1*        X-VELOCITY COMPONENT                          M/S
+!    *PVM1*        Y-VELOCITY COMPONENT                          M/S
+!    *PTM1*        TEMPERATURE                                   K
+!    *PQM1*        SPECIFIC HUMIDITY                             KG/KG
+!    *PCM1*        TRACER CONCENTRATION                          KG/KG
+!    *PAPHM1*      PRESSURE                                      PA
+!    *PGEOM1*      GEOPOTENTIAL                                  M2/S2
+!    *PGEOH*       GEOPOTENTIAL AT HALF LEVELS                   M2/S2
+!    *PTSKM1M*     SKIN TEMPERATURE                              K
 !    *PTSKRAD*     SKIN TEMPERATURE at last full radiation
-!                    time step                                 (Trajectory)
-!    *PTSAM1M*      SURFACE TEMPERATURE                        (Trajectory)
-!    *PWSAM1M*     SOIL MOISTURE ALL LAYERS                   (Trajectory)
-!    *PSSRFL*      NET SHORTWAVE RADIATION FLUX AT SURFACE    (Trajectory)
-!    *PSLRFL*      NET LONGWAVE RADIATION FLUX AT SURFACE     (Trajectory)
-!    *PEMIS*       MODEL SURFACE LONGWAVE EMISSIVITY          (Trajectory)
-!    *PTHKICE*     Sea ice thickness                           m
-!    *PSNTICE*     Thickness of snow layer on sea ice          m
-!    *PTSNOW*      SNOW TEMPERATURE                           (Trajectory) 
-!    *PTICE*       ICE TEMPERATURE (TOP SLAB)                 (Trajectory) 
-!    *PHLICE*      LAKE ICE THICKNESS                         (Trajectory) 
-!    *PTLICE*      LAKE ICE TEMPERATURE                       (Trajectory)
-!    *PTLWML*      LAKE MIXED LAYER TEMPERATURE               (Trajectory)
-!    *PSST*         (OPEN) SEA SURFACE TEMPERATURE             (Trajectory) 
+!                    time step                                   K
+!    *PTSAM1M*     SURFACE TEMPERATURE                           K
+!    *PWSAM1M*     SOIL MOISTURE ALL LAYERS                      M**3/M**3
+!    *PSSRFL*      NET SHORTWAVE RADIATION FLUX AT SURFACE       W/M2
+!    *PSLRFL*      NET LONGWAVE RADIATION FLUX AT SURFACE        W/M2
+!    *PEMIS*       MODEL SURFACE LONGWAVE EMISSIVITY            
+!    *PTSNOW*      SNOW TEMPERATURE                              K
+!    *PTICE*       ICE TEMPERATURE (TOP SLAB)                    K
+!    *PHLICE*      LAKE ICE THICKNESS                            M 
+!    *PTLICE*      LAKE ICE TEMPERATURE                          K
+!    *PTLWML*      LAKE MIXED LAYER TEMPERATURE                  K
+!    *PSST*         (OPEN) SEA SURFACE TEMPERATURE               K 
+
 !    *PFRTI*        TILE FRACTIONS                              (0-1)
 !            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
 !            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
 !            3 : WET SKIN               7 : SNOW UNDER HIGH-VEG
 !            4 : DRY SNOW-FREE LOW-VEG  8 : BARE SOIL
-!    *PALBTI*      BROADBAND ALBEDO FOR TILE FRACTIONS        (Trajectory)
-!    *PWLMX*       MAXIMUM SKIN RESERVOIR CAPACITY            (Trajectory)
-!    *PCHAR*        "EQUIVALENT" CHARNOCK PARAMETER            (Trajectory)
-!    *PCFLX*       TRACER SURFACE FLUX                         (KG/(M2 S))
+!    *PALBTI*      BROADBAND ALBEDO FOR TILE FRACTIONS        
+!    *PWLMX*       MAXIMUM SKIN RESERVOIR CAPACITY                KG/M**2
+!    *PCHAR*        "EQUIVALENT" CHARNOCK PARAMETER            
+!    *PCFLX*       TRACER SURFACE FLUX                          KG/(M2 S)
 
 !    UPDATED PARAMETERS (REAL):
 
-!    *PTE0*        TEMPERATURE TENDENCY (guess)             (Trajectory)
-!    *PQE0*        MOISTURE TENDENCY    (guess)             (Trajectory)
-!    *PVOM0*       MERIODINAL VELOCITY TENDENCY (DU/DT) (g.)(Trajectory)
-!    *PVOL0*       LATITUDE TENDENCY            (DV/DT) (g.)(Trajectory)
-!    *PTE*         TEMPERATURE TENDENCY                     (Trajectory)
-!    *PQE*         MOISTURE TENDENCY                        (Trajectory)
-!    *PVOM*        MERIODINAL VELOCITY TENDENCY (DU/DT)     (Trajectory)
-!    *PVOL*        LATITUDE TENDENCY            (DV/DT)     (Trajectory)
-!    *PTENC*       TRACER TENDENCY                           (KG/(KG S))
-!    *PTSKE1*      SKIN TEMPERATURE TENDENCY                (Trajectory)
-!    *PZ0M*        AERODYNAMIC ROUGHNESS LENGTH             (Trajectory)
-!    *PZ0H*        ROUGHNESS LENGTH FOR HEAT                (Trajectory)
+!    *PTE*         TEMPERATURE TENDENCY                           K/S
+!    *PQE*         MOISTURE TENDENCY                              KG/(KG S)
+!    *PVOM*        MERIODINAL VELOCITY TENDENCY (DU/DT)           M/S2
+!    *PVOL*        LATITUDE TENDENCY            (DV/DT)           M/S2
+!    *PTENC*       TRACER TENDENCY                                KG/(KG S)
+!    *PTSKE1*      SKIN TEMPERATURE TENDENCY                      K/S
+!    *PZ0M*        AERODYNAMIC ROUGHNESS LENGTH                   M
+!    *PZ0H*        ROUGHNESS LENGTH FOR HEAT                      M
+
 
 !    UDATED PARAMETERS FOR TILES (REAL):
 
@@ -144,18 +143,21 @@ SUBROUTINE VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KTILES,&
 !    *PT2M*         TEMPERATURE AT 2M                             K
 !    *PD2M*         DEW POINT TEMPERATURE AT 2M                   K
 !    *PQ2M*         SPECIFIC HUMIDITY AT 2M                       KG/KG
-!    *PUSTRTI*      SURFACE U-STRESS                        (Trajectory)    
-!    *PVSTRTI*      SURFACE V-STRESS                        (Trajectory)    
-!    *PAHFSTI*      SURFACE SENSIBLE HEAT FLUX              (Trajectory)   
-!    *PEVAPTI*      SURFACE MOISTURE FLUX                   (Trajectory) 
-!    *PTSKTI*       SKIN TEMPERATURE                        (Trajectory)       
+!    *PUSTRTI*      SURFACE U-STRESS                              N/M2    
+!    *PVSTRTI*      SURFACE V-STRESS                              N/M2   
+!    *PAHFSTI*      SURFACE SENSIBLE HEAT FLUX                    W/M2 
+!    *PEVAPTI*      SURFACE MOISTURE FLUX                         KG/M2/S
+!    *PTSKTI*       SKIN TEMPERATURE                              K      
 
 !    OUTPUT PARAMETERS (REAL):
 
-!    *PSTRTU*       TURBULENT FLUX OF U-MOMEMTUM            (Trajectory)        
-!    *PSTRTV*       TURBULENT FLUX OF V-MOMEMTUM            (Trajectory)       
-!    *PDIFTS*       TURBULENT FLUX OF HEAT                  (Trajectory)        
-!    *PDIFTQ*       TRUBULENT FLUX OF SPECIFIC HUMIDITY     (Trajectory)       
+!    *PSSRFLTI*     NET SHORTWAVE RADIATION FLUX AT SURFACE, FOR
+!                      EACH TILE                                  W/M2
+!    *PEVAPSNW*     EVAPORATION FROM SNOW UNDER FOREST            KG/(M2*S)
+!    *PSTRTU*       TURBULENT FLUX OF U-MOMEMTUM                 KG*(M/S)/(M2*S)
+!    *PSTRTV*       TURBULENT FLUX OF V-MOMEMTUM                 KG*(M/S)/(M2*S)
+!    *PDIFTS*       TURBULENT FLUX OF HEAT                        J/(M2*S)
+!    *PDIFTQ*       TRUBULENT FLUX OF SPECIFIC HUMIDITY           KG/(M2*S)
 
 !     METHOD.
 !     -------
@@ -191,6 +193,7 @@ SUBROUTINE VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KTILES,&
 
 !     MODIFICATIONS.
 !     --------------
+!      M. Janiskova              11/06/N9 (TL for surface tile)
 !      M. Janiskova              03/09/03 (TL of new tile coupling)
 !      P. Viterbo                24/05/2004 (Change surface units)
 !      P. Lopez                  24/02/2005 (nonlinear version for trajectory in adjoint)
@@ -204,21 +207,20 @@ SUBROUTINE VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KTILES,&
 !      H. Hersbach               04/12/2009 (10-m neutral wind)
 !      S. Boussetta/G.Balsamo      May 2009 (Add variable LAI)
 !      L. Magnusson              28-09-2010 For NEMO-LIM
+!      M. Janiskova               Sept 2011 (PSSRFLTI,PEVAPSNW as outputs)
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOEVDF   , ONLY : RVDIFTS
-USE YOMCST   , ONLY : RG       ,RCPD     ,RETV     ,RLVTT    ,&
- & RLSTT    ,RTT  
-USE YOETHF   , ONLY : RVTMP2   ,R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,&
- & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
-USE YOEPHLI   , ONLY : LEPPCFLS
-USE YOEPHY    , ONLY : LVDFTRAC
+USE YOMCST   , ONLY : RG, RCPD, RETV, RLVTT, RLSTT, RTT  
+USE YOETHF   , ONLY : RVTMP2, R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, &
+ & R5ALVCP, R5ALSCP, RALVDCP, RALSDCP, RTWAT, RTICE, RTICECU, &
+ & RTWAT_RTICE_R, RTWAT_RTICECU_R  
+USE YOEPHLI  , ONLY : YREPHLI
+USE YOEPHY   , ONLY : YREPHY
 USE YOMCT3   , ONLY : NSTEP
+USE YOPHNC   , ONLY : YRPHNC
 
 IMPLICIT NONE
 
@@ -237,6 +239,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSN(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIGFLT(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV) 
@@ -275,6 +279,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P10NV(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2M(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD2M(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ2M(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSRFLTI(KLON,KTILES)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PTE0(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PQE0(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PVOM0(KLON,KLEV) 
@@ -312,9 +318,8 @@ REAL(KIND=JPRB) ::    ZCPTSTI(KLON,KTILES),&
                     & ZCFHTI(KLON,KTILES) , ZCFQTI(KLON,KTILES),&
                     & ZAHFLTI(KLON,KTILES),&
                     & ZTSKTIP1(KLON,KTILES),ZQSTIP1(KLON,KTILES),&
-                    & ZCPTSTIP1(KLON,KTILES),ZSSRFLTI(KLON,KTILES)  
+                    & ZCPTSTIP1(KLON,KTILES)  
 REAL(KIND=JPRB) ::    ZSTR(KLON,KTILES),ZG0(KLON,KTILES)
-REAL(KIND=JPRB) ::    ZPEVAPSNW(KLON)
 REAL(KIND=JPRB) ::    ZPBLH(KLON), ZZINV(KLON), ZKHVFL(KLON)
 
 INTEGER(KIND=JPIM) :: ITOP, JK, JL
@@ -345,6 +350,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                 ---------- ---------
 
 IF (LHOOK) CALL DR_HOOK('VDFMAINS',0,ZHOOK_HANDLE)
+ASSOCIATE(LEPPCFLS=>YREPHLI%LEPPCFLS, &
+ & LVDFTRAC=>YREPHY%LVDFTRAC, YSURF=>YREPHY%YSURF, &
+ & LESURF2=>YRPHNC%LESURF2)
 ZTMST=PTSPHY
 ZRG=-1.0_JPRB/RG
 
@@ -381,10 +389,11 @@ ENDDO
 !*         2.  Compute all surface related quantities
 !          ------------------------------------------
 
-CALL SURFEXCDRIVERS( &
+CALL SURFEXCDRIVERS( YDSURF=YSURF, &
  & KIDIA=KIDIA, KFDIA=KFDIA, KLON=KLON, KLEVS=KLEVS, KTILES=KTILES, &
  & KSTEP=NSTEP, &
  & PTSTEP=PTSPHY, PRVDIFTS=RVDIFTS, &
+ & LDSURF2=LESURF2, &
 ! input data, non-tiled
  & KTVL=KTVL, KTVH=KTVH, PCVL=PCVL, PCVH=PCVH, &
  & PLAIL=PLAIL, PLAIH=PLAIH, &
@@ -402,11 +411,11 @@ CALL SURFEXCDRIVERS( &
 ! updated data, non-tiled
  & PZ0M=PZ0M, PZ0H=PZ0H, &
 ! output data, tiled
- & PSSRFLTI=ZSSRFLTI, PQSTI=ZQSTI, PDQSTI=ZDQSTI, PCPTSTI=ZCPTSTI, &
+ & PSSRFLTI=PSSRFLTI, PQSTI=ZQSTI, PDQSTI=ZDQSTI, PCPTSTI=ZCPTSTI, &
  & PCFHTI=ZCFHTI, PCFQTI=ZCFQTI, PCSATTI=ZCSATTI, PCAIRTI=ZCAIRTI, &
 ! output data, non-tiled
  & PCFMLEV=ZCFM(:,KLEV), PKMFL=ZKMFL, PKHFL=ZKHFL, PKQFL=ZKQFL, &
- & PEVAPSNW=ZPEVAPSNW, &
+ & PEVAPSNW=PEVAPSNW, &
  & PZ0MW=ZZ0MW, PZ0HW=ZZ0HW, PZ0QW=ZZ0QW, PCPTSPP=ZZCPTS, PQSAPP=ZZQSA, &
  & PBUOMPP=ZZBUOM &
  & )
@@ -418,7 +427,7 @@ CALL SURFEXCDRIVERS( &
 ! & ZKMFL,ZKHFL,ZKQFL,ZPBLH)
 
 CALL VDFDPBLS(KIDIA,KFDIA,KLON,KLEV,&
- & PTM1,PQM1,PGEOM1,ZKMFL,ZKHFL,ZKQFL,ZPBLH)
+ & PUM1,PVM1,PTM1,PQM1,PGEOM1,ZKHFL,ZKQFL,ZPBLH)
 
 DO JL=KIDIA,KFDIA
   ZKHVFL(JL)  = ZKHFL(JL) + RETV * PTM1(JL,KLEV) * ZKQFL(JL) !w'theta,v'
@@ -460,14 +469,14 @@ CALL VDFDIFMS (KIDIA, KFDIA, KLON, KLEV, ITOP,&
 !          4.2    DRY STATIC ENERGY AND MOISTURE
 
 CALL VDFDIFHS (KIDIA ,KFDIA   ,KLON     ,KLEV  ,ITOP  ,KTILES,&
- & ZTMST    ,PFRTI   ,ZSSRFLTI,PSLRFL ,PEMIS  ,ZPEVAPSNW,&
+ & KTVL,KTVH,ZTMST    ,PFRTI   ,PSSRFLTI,PSLRFL ,PEMIS  ,PEVAPSNW,&
 ! & PHLICE , PTLICE , PTLWML , & !Lake passive
  & ZCPTGZ  ,PTM1     ,PQM1     ,PAPHM1 ,&
  & ZCFH    ,ZCFHTI   ,ZCFQTI   ,&
  & PTHKICE, PSNTICE, &
  & ZTDIF   ,ZQDIF    ,ZCPTSTI  ,ZQSTI  ,ZCAIRTI  ,ZCSATTI,&
  & ZDQSTI  ,PTSKTI   ,PTSKRAD  ,&
- & PTSAM1M(1,1),PTSNOW,PTICE, PSST,&
+ & PTSAM1M(1,1),PTSNOW,PSNS    ,PRSN   ,PTICE    ,PSST,&
  & ZTSKTIP1,ZQSTIP1  ,ZCPTSTIP1,PTE ,PQE  ,&
  & PEVAPTI ,PAHFSTI  ,ZAHFLTI  ,ZSTR ,ZG0)
 
@@ -493,7 +502,7 @@ ENDIF
 !*       5.    Wrap-up computations for the surface,
 !               compute weather parameters, and skin T tendency
 
-CALL SURFPPS( KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=KTILES, &
+CALL SURFPPS( YSURF,KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=KTILES, &
  & LDPPCFLS=LEPPCFLS,PTSTEP=PTSPHY, &
 ! input
  & PFRTI=PFRTI, PTSKTIP1=ZTSKTIP1, PAHFLTI=ZAHFLTI, PG0TI=ZG0, &
@@ -547,5 +556,6 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('VDFMAINS',1,ZHOOK_HANDLE)
 END SUBROUTINE VDFMAINS

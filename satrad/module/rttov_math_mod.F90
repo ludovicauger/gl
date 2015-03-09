@@ -62,12 +62,15 @@ MODULE rttov_math_mod
 
   INTERFACE PLANCK
      MODULE PROCEDURE PLANCK_1D
+     MODULE PROCEDURE PLANCK_1D_NU
      MODULE PROCEDURE PLANCK_SCALAR
+     MODULE PROCEDURE PLANCK_SCALAR_NU
    END INTERFACE
 
    INTERFACE PLANCK_TL
      MODULE PROCEDURE PLANCK_1D_TL
      MODULE PROCEDURE PLANCK_SCALAR_TL
+     MODULE PROCEDURE PLANCK_SCALAR_NU_TL
    END INTERFACE
 
    INTERFACE PLANCK_AD
@@ -75,11 +78,24 @@ MODULE rttov_math_mod
      MODULE PROCEDURE PLANCK_SCALAR_AD
    END INTERFACE
 
-  INTERFACE SINTOSEC
+   INTERFACE INV_PLANCK
+     MODULE PROCEDURE INV_PLANCK_SCALAR
+     MODULE PROCEDURE INV_PLANCK_SCALAR_NU
+   END INTERFACE
+
+   INTERFACE INV_PLANCK_TL
+     MODULE PROCEDURE INV_PLANCK_SCALAR_TL
+   END INTERFACE
+
+   INTERFACE INV_PLANCK_AD
+     MODULE PROCEDURE INV_PLANCK_SCALAR_AD
+   END INTERFACE
+
+   INTERFACE SINTOSEC
      MODULE PROCEDURE SINTOSEC_2D
    END INTERFACE
 
-  INTERFACE SINTOSEC_TL
+   INTERFACE SINTOSEC_TL
      MODULE PROCEDURE SINTOSEC_2D_TL
    END INTERFACE
 
@@ -630,7 +646,7 @@ CONTAINS
   END SUBROUTINE Sintosec_2D_k
 
   SUBROUTINE PLANCK_SCALAR(c1, c2, t, out)
-    
+
     REAL(jprb), INTENT(in) :: c1, c2
     REAL(jprb), INTENT(in) :: t
     REAL(jprb), INTENT(out) :: out
@@ -638,6 +654,17 @@ CONTAINS
     out = c1 / (EXP(c2 / t) - 1._jprb)
 
   END SUBROUTINE PLANCK_SCALAR
+
+  SUBROUTINE PLANCK_SCALAR_NU(nu, c1, c2, t, out)
+
+    REAL(jprb), INTENT(in) :: nu
+    REAL(jprb), INTENT(in) :: c1, c2
+    REAL(jprb), INTENT(in) :: t
+    REAL(jprb), INTENT(out) :: out
+
+    CALL PLANCK_SCALAR(c1 * nu**3, c2 * nu, t, out)
+
+  END SUBROUTINE PLANCK_SCALAR_NU
 
   SUBROUTINE PLANCK_1D(c1, c2, t, out)
 
@@ -665,6 +692,17 @@ CONTAINS
 
   END SUBROUTINE PLANCK_1D
 
+  SUBROUTINE PLANCK_1D_NU(nu, c1, c2, t, out)
+
+    REAL(jprb), INTENT(in) :: nu
+    REAL(jprb), INTENT(in) :: c1, c2
+    REAL(jprb), INTENT(in) :: t(:)
+    REAL(jprb), INTENT(out) :: out(:)
+
+    CALL PLANCK_1D(c1 * nu**3, c2 * nu, t, out)
+
+  END SUBROUTINE PLANCK_1D_NU
+
   SUBROUTINE PLANCK_SCALAR_TL(c1, c2, t, t_tl, B, B_tl)
     
     REAL(jprb), INTENT(in) :: c1, c2
@@ -676,7 +714,19 @@ CONTAINS
 
   END SUBROUTINE PLANCK_SCALAR_TL
 
- SUBROUTINE PLANCK_1D_TL(c1, c2, t, t_tl, B, B_tl)
+  SUBROUTINE PLANCK_SCALAR_NU_TL(nu, c1, c2, t, t_tl, B, B_tl)
+
+    REAL(jprb), INTENT(in) :: nu
+    REAL(jprb), INTENT(in) :: c1, c2
+    REAL(jprb), INTENT(in) :: B
+    REAL(jprb), INTENT(in) :: t, t_tl
+    REAL(jprb), INTENT(out) :: B_tl
+
+    CALL PLANCK_SCALAR_TL(c1 * nu**3, c2 * nu, t, t_tl, B, B_tl)
+
+  END SUBROUTINE PLANCK_SCALAR_NU_TL
+
+  SUBROUTINE PLANCK_1D_TL(c1, c2, t, t_tl, B, B_tl)
     REAL(jprb), INTENT(in) :: c1, c2
     REAL(jprb), INTENT(in) :: t(:), t_tl(:)
     REAL(jprb), INTENT(in) :: B(:)
@@ -753,5 +803,53 @@ CONTAINS
     ENDIF
 #endif
   END SUBROUTINE PLANCK_1D_AD
-  
+
+  SUBROUTINE INV_PLANCK_SCALAR_NU(nu, c1, c2, r, out)
+
+    REAL(jprb), INTENT(in) :: nu
+    REAL(jprb), INTENT(in) :: c1, c2
+    REAL(jprb), INTENT(in) :: r
+    REAL(jprb), INTENT(out) :: out
+
+    CALL INV_PLANCK_SCALAR(c1 * nu**3, c2 * nu, r, out)
+
+  END SUBROUTINE INV_PLANCK_SCALAR_NU
+
+  SUBROUTINE INV_PLANCK_SCALAR(c1, c2, r, out)
+
+    REAL(jprb), INTENT(in) :: c1, c2
+    REAL(jprb), INTENT(in) :: r
+    REAL(jprb), INTENT(out) :: out
+
+    out = c2 / LOG(c1 / r + 1._jprb)
+
+  END SUBROUTINE INV_PLANCK_SCALAR
+
+  SUBROUTINE INV_PLANCK_SCALAR_TL(c1, c2, r, r_tl, t, t_tl)
+
+    REAL(jprb), INTENT(in) :: c1, c2
+    REAL(jprb), INTENT(in) :: r, r_tl
+    REAL(jprb), INTENT(in) :: t
+    REAL(jprb), INTENT(out) :: t_tl
+
+    t_tl = c1 * t**2 / (c2 * r * (r + c1)) * r_tl
+
+  END SUBROUTINE INV_PLANCK_SCALAR_TL
+
+  SUBROUTINE INV_PLANCK_SCALAR_AD(c1, c2, r, r_ad, t, t_ad, acc)
+
+    REAL(jprb), INTENT(in) :: c1, c2
+    REAL(jprb), INTENT(in) :: r
+    REAL(jprb), INTENT(inout) :: r_ad
+    REAL(jprb), INTENT(in) :: t
+    REAL(jprb), INTENT(in) :: t_ad
+    LOGICAL(jplm), INTENT(in) :: acc
+
+    IF (acc) THEN
+      r_ad = r_ad + c1 * t**2 / (c2 * r * (r + c1)) * t_ad
+    ELSE
+      r_ad = c1 * t**2 / (c2 * r * (r + c1)) * t_ad
+    ENDIF
+  END SUBROUTINE INV_PLANCK_SCALAR_AD
+
 END MODULE rttov_math_mod

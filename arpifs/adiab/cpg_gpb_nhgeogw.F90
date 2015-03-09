@@ -106,10 +106,10 @@ SUBROUTINE CPG_GPB_NHGEOGW( &
 !     Author.
 !     -------
 !        K. YESSAD, after part 3 of CPG_GP. 
+!        Original : April 2008
 
 ! Modifications
 ! -------------
-! Original : April 2008
 ! K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 ! K. Yessad (Dec 2008): remove useless dummy arguments.
 ! K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
@@ -117,6 +117,7 @@ SUBROUTINE CPG_GPB_NHGEOGW( &
 ! K. Yessad (Nov 2012): simplify testings.
 ! T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 ! P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
+! K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -124,10 +125,10 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMCT0   , ONLY : LTWOTL, LSPRT, LRUBC, LRPLANE
+USE YOMCT0   , ONLY : LTWOTL, LSPRT, LRPLANE
 USE YOMCST   , ONLY : RD, RV
 USE YOMDYN   , ONLY : YRDYN
-USE YOMDYNA  , ONLY : NPDVAR, NVDVAR, LGWOPT1, LGRADSP
+USE YOMDYNA  , ONLY : NPDVAR, NVDVAR, LGWOPT1, LGRADSP, LRUBC
 USE YOMVERT  , ONLY : YRVAB, YRVETA
 USE YOMCSGEOM, ONLY : TCSGEOM
 USE YOMGSGEOM, ONLY : TGSGEOM
@@ -276,12 +277,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YT0=>YRGMV%YT0, YT9=>YRGMV%YT9, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMNH=>YRDIM%NPROMNH, NPROMVC=>YRDIM%NPROMVC, NPROMA=>YRDIM%NPROMA, &
- & YQ=>YGFL%YQ, &
- & NCURRENT_ITER=>YRDYN%NCURRENT_ITER)
 IF (LHOOK) CALL DR_HOOK('CPG_GPB_NHGEOGW',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, YQ=>YGFL%YQ, &
+ & NPROMA=>YRDIM%NPROMA, NPROMNH=>YRDIM%NPROMNH, NPROMVC=>YRDIM%NPROMVC, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NCURRENT_ITER=>YRDYN%NCURRENT_ITER, &
+ & NDIMGMV=>YRGMV%NDIMGMV, YT0=>YRGMV%YT0, YT9=>YRGMV%YT9)
 
 !     ------------------------------------------------------------------
 
@@ -757,6 +758,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPG_GPB_NHGEOGW',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPG_GPB_NHGEOGW',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG_GPB_NHGEOGW

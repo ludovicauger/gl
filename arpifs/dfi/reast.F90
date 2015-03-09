@@ -4,7 +4,7 @@ SUBROUTINE REAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
 
 !     Purpose.
 !     --------
-!           Reinitialize date and time of YOMRIP.
+!           Reinitialize date and time of YOMRIP0+YOMRIP.
 
 !**   Interface.
 !     ----------
@@ -20,7 +20,6 @@ SUBROUTINE REAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
 
 !        Implicit arguments :
 !        --------------------
-!        COMMON YOMRIP , YEMDFI
 
 !     Method.
 !     -------
@@ -42,14 +41,17 @@ SUBROUTINE REAST(KDFI,KDIGLST,KDAT,KSSS,KDEC)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Aug 2009): remove filters other than DOLFIL
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RDAY
-USE YOMDYN   , ONLY : YRDYN
-USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RTIMTR
+USE YOMRIP0  , ONLY : NSSSSS   ,RTIMST
+USE YOMRIP   , ONLY : YRRIP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -71,8 +73,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 #include "fcttim.func.h"
 !     ------------------------------------------------------------------
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('REAST',0,ZHOOK_HANDLE)
+ASSOCIATE(RTIMTR=>YRRIP%RTIMTR, TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 LLCHANGE=.FALSE.
@@ -130,6 +132,6 @@ RTIMST=ZTI
 RTIMTR=ZTI
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('REAST',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('REAST',1,ZHOOK_HANDLE)
 END SUBROUTINE REAST

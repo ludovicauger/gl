@@ -1,17 +1,11 @@
 SUBROUTINE SUALDYN
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : NPRINTLEV,LRFRIC   ,LALLOPR  ,LNHDYN
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYN   , ONLY : YRDYN
-
 !**** *SUALDYN * - Routine to allocate space for dynamics
 
 !     Purpose.
 !     --------
 !           Allocate space for the dynamics calc.
+!           Not LELAM-dependent arrays.
 
 !**   Interface.
 !     ----------
@@ -19,14 +13,13 @@ USE YOMDYN   , ONLY : YRDYN
 
 !     Explicit arguments :  None
 !     --------------------
-!        Called by SUALLO
 
 !     Implicit arguments :
 !     --------------------
-!        Pointers of comdecks
 
 !     Method.
 !     -------
+
 !     Externals.
 !     ----------
 
@@ -41,15 +34,25 @@ USE YOMDYN   , ONLY : YRDYN
 
 !     Modifications.
 !     --------------
-!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!      M. TOLSTYKH (Feb 2002): Some optimization for Fourier diffusion
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      K. YESSAD (Dec 2003): clean horizontal diffusion scheme.
 !      K. YESSAD (Feb 2005): NH in ARPEGE
 !      K. Yessad (Aug 2009): remove LSITRIC option
 !      K. Yessad (Jan 2010): remove useless variables.
 !      M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
+!      K. Yessad (July 2014): some reorganisation in the set-up.
 !     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR  ,LNHDYN
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMDYNA  , ONLY : LRFRIC
+USE YOMDYN   , ONLY : YRDYN
+USE YOMARG   , ONLY : UTSTEP
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IU
@@ -57,9 +60,9 @@ INTEGER(KIND=JPIM) :: IU
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALDYN',0,ZHOOK_HANDLE)
-
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
@@ -68,7 +71,7 @@ IF (LHOOK) CALL DR_HOOK('SUALDYN',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 
-! * Semi-implicit scheme and normal mode initialisation.
+! * Semi-implicit scheme.
 ALLOCATE(YRDYN%SIALPH(NFLEVG))
 IF(LLP)WRITE(IU,9) 'SIALPH   ',SIZE(YRDYN%SIALPH),SHAPE(YRDYN%SIALPH)
 ALLOCATE(YRDYN%SILNPR(NFLEVG))
@@ -91,6 +94,8 @@ ALLOCATE(YRDYN%SIMI(NFLEVG,NFLEVG))
 IF(LLP)WRITE(IU,9) 'SIMI     ',SIZE(YRDYN%SIMI),SHAPE(YRDYN%SIMI)
 ALLOCATE(YRDYN%SIVP(NFLEVG))
 IF(LLP)WRITE(IU,9) 'SIVP     ',SIZE(YRDYN%SIVP),SHAPE(YRDYN%SIVP)
+ALLOCATE(YRDYN%SIBI(NFLEVG,NFLEVG))
+IF(LLP)WRITE(IU,9) 'SIBI     ',SIZE(YRDYN%SIBI),SHAPE(YRDYN%SIBI)
 
 IF (LNHDYN) THEN
   ALLOCATE(YRDYN%SIFAC(NFLEVG,NFLEVG))
@@ -116,6 +121,6 @@ ENDIF
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-IF (LHOOK) CALL DR_HOOK('SUALDYN',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUALDYN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALDYN

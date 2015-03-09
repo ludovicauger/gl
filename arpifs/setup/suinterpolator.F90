@@ -35,14 +35,15 @@ SUBROUTINE SUINTERPOLATOR
 !     Modifications.
 !     --------------
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !-------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMCT0   , ONLY : NPRINTLEV, LRPLANE
-USE YOMMP0   , ONLY : LOUTPUT
+USE YOMCT0   , ONLY : LRPLANE
+USE YOMMP0   , ONLY : NPRINTLEV, LOUTPUT
 
 !-------------------------------------------------------------------------------
 
@@ -59,9 +60,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUINTERPOLATOR',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGENH=>YRDIM%NDGENH, NDGSAH=>YRDIM%NDGSAH, NDGSUR=>YRDIM%NDGSUR, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NDGSAH=>YRDIM%NDGSAH, NDGENH=>YRDIM%NDGENH, NDGSUR=>YRDIM%NDGSUR)
 !     ------------------------------------------------------------------
 
 !*            1. SET UP VERTICAL INTERPOLATOR.
@@ -82,8 +83,8 @@ IF (LRPLANE .OR. (NDGSUR>=2 .AND. .NOT.LRPLANE)) THEN
   CALL SUHSLMER(NDGSAH,NDGENH,LLEQMER)
 ENDIF
 
-END ASSOCIATE
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUINTERPOLATOR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUINTERPOLATOR

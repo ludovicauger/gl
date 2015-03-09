@@ -83,12 +83,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "rdfa2gp.intfb.h"
 
 !------------------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & YCOMP=>YGFL%YCOMP, &
- & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',0,ZHOOK_HANDLE)
+ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & GFL=>YRGFL%GFL)
 !------------------------------------------------------------------------------
 
 ! setup descriptors arrays
@@ -118,7 +118,7 @@ DO JKGLO = 1, NGPTOT, NPROMA
   IST=1
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
 
-  DO JGFL=1,YGFL%NUMFLDS
+  DO JGFL=1,NUMFLDS
 
     LLREAD = (YCOMP(JGFL)%NREQIN==1).AND.((YCOMP(JGFL)%NCOUPLING==1).OR.(KFILE/=9))
 
@@ -161,6 +161,6 @@ DO JKGLO = 1, NGPTOT, NPROMA
 ENDDO
 
 !------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRIDUA

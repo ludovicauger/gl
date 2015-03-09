@@ -53,14 +53,15 @@ SUBROUTINE DISSPEC0(KIOPROC,KSETV,KCH,KIND,KSPEC2,KFIELDS,KPOSSP,KPRTRW, &
 !                 spectral data among PEs 
 !      Modified : 08-Nov-07 by K. Yessad: merged version of DISSPEC+DISSPEC0
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC, MYSETV, NPROC
+USE YOMMP0   , ONLY : NPRINTLEV, NPRCIDS, MYPROC, MYSETV, NPROC
 USE YOMMP    , ONLY : YRMP
-USE YOMCT0   , ONLY : NPRINTLEV, LELAM
+USE YOMCT0   , ONLY : LELAM
 USE YOMTAG   , ONLY : MTAGDISTSP
 USE YOMDIM   , ONLY : YRDIM
 USE YEMDIM   , ONLY : YREDIM
@@ -108,12 +109,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE( &
+IF (LHOOK) CALL DR_HOOK('DISSPEC0',0,ZHOOK_HANDLE)
+ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
  & NISNAX=>YREDIM%NISNAX, &
- & NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
  & NDIM0G=>YRMP%NDIM0G)
 
-IF (LHOOK) CALL DR_HOOK('DISSPEC0',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 LLC=.FALSE.
@@ -240,7 +240,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('DISSPEC0',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('DISSPEC0',1,ZHOOK_HANDLE)
 END SUBROUTINE DISSPEC0

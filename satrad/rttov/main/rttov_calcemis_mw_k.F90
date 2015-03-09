@@ -78,7 +78,8 @@ SUBROUTINE rttov_calcemis_mw_k( &
        & surftype_sea,    &
        & pol_v,           &
        & pol_h,           &
-       & pol_s3
+       & pol_s3,          &
+       & max_fastem_version
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim
   USE mod_rttov_fastem3_coef, ONLY : fastem3_coef
@@ -222,7 +223,7 @@ SUBROUTINE rttov_calcemis_mw_k( &
 ! the version choosen is given by coef % fastem_ver value
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_K', 0_jpim, ZHOOK_HANDLE)
   nchannels          = size(chanprof)
-  IF (opts%rt_mw%fastem_version >= 1 .AND. opts%rt_mw%fastem_version <= 5) THEN
+  IF (opts%rt_mw%fastem_version >= 1 .AND. opts%rt_mw%fastem_version <= max_fastem_version) THEN
     wanted_fastem_ver = opts%rt_mw%fastem_version
   ELSE
     wanted_fastem_ver = coef%fastem_ver
@@ -696,7 +697,7 @@ SUBROUTINE rttov_calcemis_mw_k( &
 !Set values for temperature polynomials (convert from kelvin to celsius)
         tcelsius_k       = tcelsius_k + tcelsius_cu_k * 3 * tcelsius_sq
         tcelsius_k       = tcelsius_k + tcelsius_sq_k * 2 * tcelsius
-      CASE (4:5)
+      CASE (4:max_fastem_version)
         jreflectivity_k(:)  = reflectstokes_k(i, :)
         jemissivity_k(:)    = emissstokes_k(i, :)
         Zenith_Angle        = 1.0_JPRB / geom%seczen

@@ -470,6 +470,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APLPARSTL',0,ZHOOK_HANDLE)
+ASSOCIATE(STTEM=>YRSTA%STTEM)
 !     ------------------------------------------------------------------
 
 !*
@@ -769,7 +770,7 @@ IF ( LRRMESSP ) THEN
    & PCP,PDELP,PT,PU,PV,&
    & PFRMH5,PSTRMU5,PSTRMV5,&
    & PFRMH,PSTRMU,PSTRMV,&
-   & RMESOT,RMESOU,YRSTA%STTEM)  
+   & RMESOT,RMESOU,STTEM)  
 ENDIF
 
 !*
@@ -801,5 +802,6 @@ IF (.NOT.LSTRASPN) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('APLPARSTL',1,ZHOOK_HANDLE)
 END SUBROUTINE APLPARSTL

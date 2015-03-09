@@ -83,8 +83,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namphy2.nam.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUPHY2',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 !*       1.    Set default values.
@@ -173,6 +173,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUPHY2',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUPHY2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHY2

@@ -7,7 +7,10 @@ subroutine raingg_setup
 !     RAINGG_SETUP is called from SUOBS
 
 !     Modifications:
+!     --------------
 !     F. Vana  28-Nov-2013 : Redesigned trajectory handling
+!     K. Yessad (July 2014): Move some variables.
+! -------------------------------------------------------------------------
 
 !**** Modules
 
@@ -19,10 +22,11 @@ use yomhook , only : lhook,   dr_hook
 use yomraingg, only : rlimit_sd, rr_min, repslog, &
                    & nacclx, kaccl, kacclt, naccp, naccst, naccend, nacctot, &
                    & kreptyp, raccpr3
-use yomdyn  , only : yrdyn
+use yomrip  , only : yrrip
 use yomlun  , only : nulout
 use yomdim  , only : yrdim
-use yomct0  , only : nstop
+
+! -------------------------------------------------------------------------
 
 implicit none      
 
@@ -30,11 +34,10 @@ integer (kind=jpim) :: iacc, iaccl, iaccp, itconv, iwindow_4d
 
 real (kind=jprb) :: zhook_handle
 
-!===============================================================================
-
-associate(nproma=>yrdim%nproma, ngpblks=>yrdim%ngpblks, &
-& tstep=>yrdyn%tstep)
+! -------------------------------------------------------------------------
 if (lhook) call dr_hook ('RAINGG_SETUP',0,zhook_handle)
+associate(nproma=>yrdim%nproma, ngpblks=>yrdim%ngpblks)
+! -------------------------------------------------------------------------
 
 !* Set default constants
 rlimit_sd = 10000.0_JPRB  !  Grid point to obs maximum distance
@@ -55,7 +58,7 @@ kreptyp = (/39003, 39004, 39005/)
 nacctot=0
 naccp(:)=0
 ! Length of 4D-Var window (in hours)
-iwindow_4d = nstop * int(tstep) / 3600
+iwindow_4d = yrrip%nstop * int(yrrip%tstep) / 3600
 do iaccl=1,nacclx
   if (kaccl(iaccl) <= iwindow_4d) then
     naccp(iaccl) = kaccl(iaccl) * (iwindow_4d / kaccl(iaccl) - 1) + 1
@@ -70,7 +73,7 @@ enddo
 
 ! Determine first and last model time steps and length (in hours) 
 ! of each rain accumulation period.
-itconv=int(3600._JPRB/tstep)
+itconv=int(3600._jprb/yrrip%tstep)
 iacc=0
 write (nulout,*) '      iacc    naccst   naccend    kacclt'
 if (nacctot > 0) then
@@ -96,6 +99,7 @@ if (.not.allocated(raccpr3)) then
   raccpr3 (:,:,:) = 0.0_JPRB
 endif
 
-if (lhook) call dr_hook ('RAINGG_SETUP',1,zhook_handle)
+! -------------------------------------------------------------------------
 end associate
+if (lhook) call dr_hook ('RAINGG_SETUP',1,zhook_handle)
 end subroutine raingg_setup

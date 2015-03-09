@@ -1,6 +1,6 @@
 SUBROUTINE AER_PHY3_LAYER( &
  ! Input quantities
- &  KDIM, PAUX, state, SURFL, AUXL, &
+ &  KDIM, PAUX, state, SURFL, AUXL, PDIAG, &
  ! Input/Output quantities
  &  PGFL, PSURF, FLUX, GEMSL, PRAD)
 
@@ -19,7 +19,8 @@ SUBROUTINE AER_PHY3_LAYER( &
 ! PAUX     : Derived variables for general auxiliary quantities
 ! state    : Derived variable for model state
 ! SURFL    : Derived variable for local surface quantities.
-! AUXL         : Derived variables for local auxiliary quantities
+! AUXL     : Derived variables for local auxiliary quantities
+! PDIAG    : Derived variables for diagnostics quantities
 
 !     ==== Input/output ====
 ! PGFL     : GFL arrays
@@ -56,11 +57,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, FLUX_TYPE,  &
-  &  GEMS_LOCAL_TYPE, SURF_AND_MORE_LOCAL_TYPE, AUX_RAD_TYPE
+  &  GEMS_LOCAL_TYPE, SURF_AND_MORE_LOCAL_TYPE, AUX_RAD_TYPE, AUX_DIAG_TYPE
 USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 USE YOMPHY2   ,ONLY : TSPHY
 USE YOM_YGFL  ,ONLY : YGFL
-USE YOECLDP  , ONLY : NCLDQL,  NCLDQI
+USE YOECLDP  , ONLY : YRECLDP, NCLDQL,  NCLDQI,  NCLDQR, NCLDQS   
 
 !-----------------------------------------------------------------------
 
@@ -71,6 +72,7 @@ TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (STATE_TYPE)              , INTENT (IN)   :: state
 TYPE (SURF_AND_MORE_LOCAL_TYPE), INTENT (IN)   :: SURFL
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT (IN)   :: AUXL
+TYPE (AUX_DIAG_TYPE)           , INTENT (IN)   :: PDIAG
 REAL(KIND=JPRB)                , INTENT(INOUT) :: PGFL(KDIM%KLON,KDIM%KLEV,YGFL%NDIM)
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
@@ -90,9 +92,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YSP_RR=>YRSURF%YSP_RR, YSP_SG=>YRSURF%YSP_SG, YSD_VF=>YRSURF%YSD_VF, &
- & YSP_SB=>YRSURF%YSP_SB, YSD_VD=>YRSURF%YSD_VD)
 IF (LHOOK) CALL DR_HOOK('AER_PHY3_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, &
+ & YSD_VD=>YRSURF%YSD_VD, YSD_VF=>YRSURF%YSD_VF, YSP_RR=>YRSURF%YSP_RR, &
+ & YSP_SB=>YRSURF%YSP_SB, YSP_SG=>YRSURF%YSP_SG)
 
 !     ------------------------------------------------------------------
 
@@ -116,10 +119,11 @@ ENDDO
 
 CALL AER_PHY3 &
    &( KDIM%KIDIA  , KDIM%KFDIA  , KDIM%KLON   , KDIM%KTDIA  , KDIM%KLEV , KDIM%KTILES , &
+   &  KDIM%KFLDX  , KDIM%KLEVX, &
    &  GEMSL%ITRAC , GEMSL%IAERO , &
    &  PAUX%PRS1   , PAUX%PRSF1  , GEMSL%ZAEROP, GEMSL%ZCAERO, GEMSL%ZCEN , PAUX%PAPHIF, &
    &  FLUX%PFPLCL , FLUX%PFPLCN , FLUX%PFPLSL , FLUX%PFPLSN , PAUX%PGELAT, PAUX%PGELAM, &
-   &  state%a , state%cld(:,:,NCLDQI), state%cld(:,:,NCLDQL), AUXL%ZLU  , &
+   &  state%a , state%cld(:,:,NCLDQI), state%cld(:,:,NCLDQL), state%cld(:,:,NCLDQR), state%cld(:,:,NCLDQS), PDIAG%PCOVPTOT, PDIAG%ZLU  , &
    &  state%o3     , state%q      , state%T      , ZTH          , GEMSL%ZTENC     , GEMSL%ZCFLX  , &
    &  GEMSL%ZAERDDP, GEMSL%ZAERSDM, GEMSL%ZAERSRC, GEMSL%ZAERWS , GEMSL%ZAERGUST  , GEMSL%ZAERUST, GEMSL%ZAERMAP, & 
    &  GEMSL%ZCLAERS, GEMSL%ZPRAERS, & 
@@ -131,7 +135,7 @@ CALL AER_PHY3 &
    &  PSURF%PSD_VD(:,YSD_VD%YODOM%MP), PSURF%PSD_VD(:,YSD_VD%YODBC%MP), PSURF%PSD_VD(:,YSD_VD%YODSU%MP),&
    &  PSURF%PSD_VD(:,YSD_VD%YODVFA%MP),PSURF%PSD_VD(:,YSD_VD%YODVSU%MP),&
    &  PSURF%PSD_VD(:,YSD_VD%YAEPM1%MP),PSURF%PSD_VD(:,YSD_VD%YAEPM25%MP),PSURF%PSD_VD(:,YSD_VD%YAEPM10%MP),&
-   &  GEMSL%ZAERLISI &
+   &  GEMSL%ZAERLISI, GEMSL%ZAERTAULT , GEMSL%ZAERTAULB, GEMSL%ZAERASYL, PSURF%PSD_XA & 
    &)
 
 DO JAER=1,6
@@ -143,6 +147,6 @@ DO JAER=1,6
 ENDDO 
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('AER_PHY3_LAYER',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('AER_PHY3_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_PHY3_LAYER

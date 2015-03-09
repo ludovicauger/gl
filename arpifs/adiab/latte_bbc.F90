@@ -79,21 +79,21 @@ SUBROUTINE LATTE_BBC( &
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   K. Yessad (Dec 2009): LRWSDLR=T in NH model for LGWADV=F.
 !   K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
+!   K. Yessad (July 2014): Move some variables, rename some variables.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LTWOTL, LPC_FULL, LPC_NESC, LPC_CHEAP
+USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : YRDYN
-USE YOMDYNA  , ONLY : LRWSDLR, LRWSDLR2
-USE YOMSC2   , ONLY : NFLDSLB1, NFLDSLB2
+USE YOMDYNA  , ONLY : LRWSDLR, LRWSDLR2, LPC_FULL, LPC_CHEAP, LNESC, LSETTLS
 USE YOMGMV   , ONLY : YRGMV
-USE PTRSLB1  , ONLY : MSLB1DBBC9, MSLB1DPHI9, MSLB1GWS9
-USE PTRSLB2  , ONLY : MSLB2DBBC1, MSLB2DPHI1
+USE PTRSLB1  , ONLY : YRPTRSLB1
+USE PTRSLB2  , ONLY : YRPTRSLB2
 USE PAR_RDLR , ONLY : JP_RSAF, JP_DIMR
 
 !     ------------------------------------------------------------------
@@ -111,8 +111,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR(YRDIM%NPROMDLR,0:YRDIMV%NFLEVG,JP_DIMR
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWS(YRDIM%NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YRDIM%NPROMA,YRGMV%NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YRDIM%NPROMA,YRDIMV%NFLEVG,YRGMV%NDIMGMV)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(YRDIM%NPROMA,NFLDSLB1)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(YRDIM%NPROMA,NFLDSLB2)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(YRDIM%NPROMA,YRPTRSLB1%NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(YRDIM%NPROMA,YRPTRSLB2%NFLDSLB2)
 
 !     -------------------------------------------------------
 
@@ -129,11 +129,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YT9=>YRGMV%YT9, &
- & NFLEVG=>YRDIMV%NFLEVG, NFLSA=>YRDIMV%NFLSA, &
- & NPROMNH=>YRDIM%NPROMNH, NPROMA=>YRDIM%NPROMA, NPROMDLR=>YRDIM%NPROMDLR, &
- & LSETTLS=>YRDYN%LSETTLS, NCURRENT_ITER=>YRDYN%NCURRENT_ITER)
 IF (LHOOK) CALL DR_HOOK('LATTE_BBC',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, NPROMDLR=>YRDIM%NPROMDLR, &
+ & NPROMNH=>YRDIM%NPROMNH, &
+ & NFLEVG=>YRDIMV%NFLEVG, NFLSA=>YRDIMV%NFLSA, &
+ & NCURRENT_ITER=>YRDYN%NCURRENT_ITER, &
+ & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT9=>YRGMV%YT9, &
+ & MSLB1DBBC9=>YRPTRSLB1%MSLB1DBBC9, MSLB1DPHI9=>YRPTRSLB1%MSLB1DPHI9, &
+ & MSLB1GWS9=>YRPTRSLB1%MSLB1GWS9, NFLDSLB1=>YRPTRSLB1%NFLDSLB1, &
+ & MSLB2DBBC1=>YRPTRSLB2%MSLB2DBBC1, MSLB2DPHI1=>YRPTRSLB2%MSLB2DPHI1, &
+ & NFLDSLB2=>YRPTRSLB2%NFLDSLB2)
 
 !     ------------------------------------------------------------------
 
@@ -167,29 +172,28 @@ IF (LTWOTL) THEN
 
     !############################################
     ! 2.1 Predictor for LPC_FULL,
-    !     or predictor for LPC_OLD,
     !     or case NSITER=0.
     !############################################
 
-    IF (LPC_CHEAP.AND.(.NOT.LPC_NESC)) THEN
-      ! LPC_CHEAP=T is currently coded for LPC_NESC only
-      !  (for LPC_NESC=F interpolated quantities are not the same ones
+    IF (LPC_CHEAP.AND.(.NOT.LNESC)) THEN
+      ! LPC_CHEAP=T is currently coded for LNESC only
+      !  (for LNESC=F interpolated quantities are not the same ones
       !  at the predictor and corrector steps, and the LPC_CHEAP code
       !  currently assumes that they are identical).
-      CALL ABOR1('LATTE_BBC: If LPC_CHEAP=T, LPC_NESC should be T')
+      CALL ABOR1('LATTE_BBC: If LPC_CHEAP=T, LNESC should be T')
     ENDIF
 
     ! * Save PGWS in PGMVS(.,YT9%MGWS):
     IF (LPC_FULL) PGMVS(KST:KPROF,YT9%MGWS)=PGWS(KST:KPROF)
 
     ! * Calculation of "DPHIT1" and "DBBCT1":
-    IF ((NSTEP <= 0).OR.LPC_NESC.OR.LSETTLS) THEN
+    IF ((NSTEP <= 0).OR.LNESC.OR.LSETTLS) THEN
       DO JROF=KST,KPROF
         PB2(JROF,MSLB2DPHI1)=PESGP*ZRDPHI(JROF,NFLEVG)
         PB2(JROF,MSLB2DBBC1)=PESGP*(PDTS2*PDBBC(JROF)*ZRDPHI(JROF,NFLEVG))
       ENDDO
     ELSE
-      ! * remaining case: lsettls=false, lpc_nesc=false.
+      ! * remaining case: lsettls=false, lnesc=false.
       DO JROF=KST,KPROF
         PB2(JROF,MSLB2DPHI1)=PESGP* &
          & (1.5_JPRB*ZRDPHI(JROF,NFLEVG)-0.5_JPRB*PGMV(JROF,NFLEVG,YT9%MDPHI))
@@ -200,7 +204,7 @@ IF (LTWOTL) THEN
     ENDIF
 
     ! * Calculation of PB1(.,MSLB1DPHI9) and PB1(.,MSLB1DBBC9):
-    IF ((NSTEP <= 0).OR.LPC_NESC) THEN
+    IF ((NSTEP <= 0).OR.LNESC) THEN
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
           PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM*ZRDPHI(JROF,JLEV)
@@ -219,7 +223,7 @@ IF (LTWOTL) THEN
         ENDDO
       ENDDO
     ELSE
-      ! * remaining case: lsettls=false, lpc_nesc=false.
+      ! * remaining case: lsettls=false, lnesc=false.
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
           PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM* &
@@ -319,7 +323,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LATTE_BBC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('LATTE_BBC',1,ZHOOK_HANDLE)
 END SUBROUTINE LATTE_BBC
 

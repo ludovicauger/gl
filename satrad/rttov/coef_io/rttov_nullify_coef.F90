@@ -46,6 +46,8 @@ SUBROUTINE rttov_nullify_coef(coef)
   coef%id_Common_name   = 'xxxx'
   coef%fmv_model_def    = 'xxxx'
   coef%fmv_model_ver    = 0_JPIM
+  coef%id_comp_pc       = 0_JPIM
+  coef%inczeeman        = .FALSE.
   coef%fmv_ori_nchn     = 0_JPIM
   coef%fmv_chn          = 0_JPIM
   coef%fmv_gas          = 0_JPIM
@@ -162,5 +164,6 @@ SUBROUTINE rttov_nullify_coef(coef)
   NULLIFY (coef%ch4star)
   NULLIFY (coef%nlte_coef)
   NULLIFY (coef%pmc_coef)
+  NULLIFY (coef%pmc_pnominal)
   NULLIFY (coef%pmc_ppmc)
 END SUBROUTINE 

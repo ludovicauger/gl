@@ -194,8 +194,8 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZRDLR(:,:,:)
 
 ! -----------------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GNHX',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 ! -----------------------------------------------------------------------------
 
@@ -296,8 +296,8 @@ IF(ALLOCATED(ZRDLR)) DEALLOCATE(ZRDLR)
 
 ! -----------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GNHX',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE GNHX
 

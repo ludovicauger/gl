@@ -7,37 +7,44 @@ SUBROUTINE RDMODERR(CDFILE,YDSPERR,YDGPERR)
 !   Author.
 !   -------
 !     Y. Tremolet
+!     Original   03-01-16
 
 !   Modifications.
 !   --------------
-!     Original   03-01-16
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    18-Mar-2004 Re-write
 !        G. Radnoti    22-Nov-2006 Make YDGPERR optional 
+!        K. Yessad (July 2014): Move some variables.
 ! ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMMODERR, ONLY : TSTEP_ERR, LSCALERR, SPCTLMODERR, SPGPMODERR
 USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=), GRIDPOINT_FIELD
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, SELF_MUL, SPECTRAL_NORM_LEVS
+
+! ------------------------------------------------------------------
 
 IMPLICIT NONE
 CHARACTER(LEN=*), INTENT(IN) :: CDFILE
 TYPE(spectral_field) , INTENT(INOUT) :: YDSPERR
 TYPE(gridpoint_field), OPTIONAL,  INTENT(INOUT) :: YDGPERR
 
+! ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: zh, ZHOOK_HANDLE
+
+! ------------------------------------------------------------------
 
 #include "read_spec_grib.intfb.h"
 #include "spec_split.intfb.h"
 #include "spec2grid.intfb.h"
 
 ! ------------------------------------------------------------------
-
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('RDMODERR',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+! ------------------------------------------------------------------
 
 ! Read file
 CALL READ_SPEC_GRIB(CDFILE,SPCTLMODERR)
@@ -63,6 +70,8 @@ IF (PRESENT(YDGPERR)) THEN
 ELSE
   YDSPERR=SPCTLMODERR
 ENDIF
-IF (LHOOK) CALL DR_HOOK('RDMODERR',1,ZHOOK_HANDLE)
+
+! ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('RDMODERR',1,ZHOOK_HANDLE)
 END SUBROUTINE RDMODERR

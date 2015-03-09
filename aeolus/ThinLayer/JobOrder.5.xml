@@ -1,7 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--=========================================================================
+Filename      : JobOrder.5.xml
+Project       : ADM-Aeolus
+Document Type : XML
+Purpose       : ADM-Aeolus L2bP-ThinLayer example Job Order File
+
+Author             Date          Changes
+*****************  ************  ******************************************
+...                ...           previous changes not noted
+J. de Kloe         16-Apr-2014   Software_version 02.10
+
+==========================================================================-->
 <Ipf_Job_Order xmlns:a="http://www.acsys.it/schemas/IPF" xmlns:xsi="http://www.w3.org/2000/10/XMLSchema-instance" xsi:schemaLocation="http://www.acsys.it/schemas/IPF JobOrder.xsd">
 <Ipf_Conf>
 	<Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
-	<Version>02.00</Version>
+	<Version>02.10</Version>
 	<Order_Type>RPRO</Order_Type>
 	<Stdout_Log_Level>INFO</Stdout_Log_Level>
 	<Stderr_Log_Level>WARNING</Stderr_Log_Level>
@@ -19,7 +32,7 @@
 <List_of_Ipf_Procs  count="2">
 	<Ipf_Proc>
 		<Task_Name>IPF2B_L1B_L2B</Task_Name>
-		<Task_Version>02.00</Task_Version>
+		<Task_Version>02.10</Task_Version>
 		<Breakpoint>
 			<List_of_Brk_Files  count="0">
 			</List_of_Brk_Files>
@@ -29,13 +42,13 @@
 				<File_Type>ALD_U_N_1B</File_Type>
 				<File_Name_Type>Stem</File_Name_Type>
 				<List_of_File_Names  count="1">
-					<File_Name>/TlStandAloneWorkArea/workingdirs/5/AE_TEST_ALD_U_N_1B_20071002T000003036_000000000_000004_0001.DBL</File_Name>
+					<File_Name>/TlStandAloneWorkArea/workingdirs/5/AE_TEST_ALD_U_N_1B_20101002T000000059_000084000_017071_0001.DBL</File_Name>
 				</List_of_File_Names>
 				<List_of_Time_Intervals  count="1">
 					<Time_Interval>
-						<Start>20060907_221155059000</Start>
-						<Stop>20060907_221155059000</Stop>
-						<File_Name>/TlStandAloneWorkArea/workingdirs/5/AE_TEST_ALD_U_N_1B_20071002T000003036_000000000_000004_0001.DBL</File_Name>
+						<Start>20101001_000000000000</Start>
+						<Stop>20171001_000000000000</Stop>
+						<File_Name>/TlStandAloneWorkArea/workingdirs/5/AE_TEST_ALD_U_N_1B_20101002T000000059_000084000_017071_0001.DBL</File_Name>
 					</Time_Interval>
 				</List_of_Time_Intervals>
 			</Input>
@@ -47,8 +60,8 @@
 				</List_of_File_Names>
 				<List_of_Time_Intervals  count="1">
 					<Time_Interval>
-						<Start>20050331_000000000000</Start>
-						<Stop>20111231_000000000000</Stop>
+						<Start>20010331_000000000000</Start>
+						<Stop>20170101_000000000000</Stop>
 						<File_Name>/TlStandAloneWorkArea/workingdirs/5/AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000.EEF</File_Name>
 					</Time_Interval>
 				</List_of_Time_Intervals>
@@ -57,13 +70,13 @@
 				<File_Type>AUX_MET_12</File_Type>
 				<File_Name_Type>Stem</File_Name_Type>
 				<List_of_File_Names  count="1">
-					<File_Name>/TlStandAloneWorkArea/workingdirs/5/AE_TEST_AUX_MET_12_20071002T000000_20071002T003000_0001.DBL</File_Name>
+					<File_Name>/TlStandAloneWorkArea/workingdirs/5/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL</File_Name>
 				</List_of_File_Names>
 				<List_of_Time_Intervals  count="1">
 					<Time_Interval>
 						<Start>20071002_000000000000</Start>
 						<Stop>20071002_003000000000</Stop>
-						<File_Name>/TlStandAloneWorkArea/workingdirs/5/AE_TEST_AUX_MET_12_20071002T000000_20071002T003000_0001.DBL</File_Name>
+						<File_Name>/TlStandAloneWorkArea/workingdirs/5/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL</File_Name>
 					</Time_Interval>
 				</List_of_Time_Intervals>
 			</Input>
@@ -76,7 +89,7 @@
 				<List_of_Time_Intervals  count="1">
 					<Time_Interval>
 						<Start>20071003_123456000000</Start>
-						<Stop>20081002_123456000000</Stop>
+						<Stop>20171002_123456000000</Stop>
 						<File_Name>/TlStandAloneWorkArea/workingdirs/5/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL</File_Name>
 					</Time_Interval>
 				</List_of_Time_Intervals>
@@ -89,8 +102,8 @@
 				</List_of_File_Names>
 				<List_of_Time_Intervals  count="1">
 					<Time_Interval>
-						<Start>20010312_123456000000</Start>
-						<Stop>20110312_123456000000</Stop>
+						<Start>20010301_123456000000</Start>
+						<Stop>20170312_123456000000</Stop>
 						<File_Name>/TlStandAloneWorkArea/workingdirs/5/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.DBL</File_Name>
 					</Time_Interval>
 				</List_of_Time_Intervals>
@@ -103,7 +116,7 @@
 				</List_of_File_Names>
 				<List_of_Time_Intervals  count="1">
 					<Time_Interval>
-						<Start>20071002_000000000000</Start>
+						<Start>20071001_000000000000</Start>
 						<Stop>20171002_000000000000</Stop>
 						<File_Name>/TlStandAloneWorkArea/workingdirs/5/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.DBL</File_Name>
 					</Time_Interval>

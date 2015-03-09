@@ -57,16 +57,18 @@ SUBROUTINE DIWRFOU(KNMAX,KDGLL,KDGLG,KDGLMX,KNUMF,KIND,&
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPRINTLEV
-USE YOMMP0   , ONLY : MYPROC, NPRCIDS, NGPSET2PE, N_REGIONS, N_REGIONS_NS
+USE YOMMP0   , ONLY : NPRINTLEV, MYPROC, NPRCIDS, NGPSET2PE, N_REGIONS, N_REGIONS_NS
 USE YOMMP    , ONLY : YRMP
 USE YOMDIM   , ONLY : YRDIM
 USE MPL_MODULE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -81,6 +83,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KMTAGDISTFO
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIOPROC 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFO(KDIM) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IFOTOT
 INTEGER(KIND=JPIM) :: IFOTOTG
 INTEGER(KIND=JPIM) :: IFOTOTMX
@@ -99,15 +104,17 @@ REAL(KIND=JPRB) :: ZFLD(KDGLMX*(2*KNMAX+1)*KNUMF)
 REAL(KIND=JPRB) :: ZFOTOT(KDGLG*(2*KNMAX+1)*KNUMF)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DIWRFOU',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, &
+ & NFRSTLAT=>YRMP%NFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
+!     ------------------------------------------------------------------
 
 ! ------------------------------------------------------------------
 
 !*  0. PRELIMINARY INITIALISATIONS.
 !   -------------------------------
 
-ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, &
- & NFRSTLAT=>YRMP%NFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
-IF (LHOOK) CALL DR_HOOK('DIWRFOU',0,ZHOOK_HANDLE)
 IFOTOT=KDGLL*(2*KNMAX+1)
 IFOTOTG=KDGLG*(2*KNMAX+1)
 IFOTOTMX=KDGLMX*(2*KNMAX+1)
@@ -179,6 +186,6 @@ ENDIF
 
 ! ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('DIWRFOU',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('DIWRFOU',1,ZHOOK_HANDLE)
 END SUBROUTINE DIWRFOU

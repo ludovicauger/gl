@@ -54,18 +54,18 @@ SUBROUTINE SUFPSC2_DEP
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2 (differentiation
 !      of interpolation grid and output grid)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NPRINTLEV
 USE YOMDIM   , ONLY : YRDIM
 USE YOMFPG   , ONLY : NFPRGPL_DEP,NFPRGPG_DEP  ,LFPOSBUF
 USE YOMFPSC2 , ONLY : NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP, &
  & NFPSORT_DEP,NFPBLOFF_DEP
-USE YOMMP0   , ONLY : MYPROC   ,NPROC
+USE YOMMP0   , ONLY : NPRINTLEV, MYPROC   ,NPROC
 USE YOMTAG   , ONLY : MTAGPART
 USE YOMFPC   , ONLY : LTRACEFP
 USE MPL_MODULE, ONLY : MPL_BROADCAST
@@ -109,8 +109,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('SUFPSC2_DEP',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 
 !     ------------------------------------------------------------------
 
@@ -286,6 +286,6 @@ ENDIF
 
 ! -------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFPSC2_DEP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUFPSC2_DEP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPSC2_DEP

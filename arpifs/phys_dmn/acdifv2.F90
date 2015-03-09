@@ -211,8 +211,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fctdoi.func.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(NGFL_EXT=>YGFL%NGFL_EXT)
 IF (LHOOK) CALL DR_HOOK('ACDIFV2',0,ZHOOK_HANDLE)
+ASSOCIATE(NGFL_EXT=>YGFL%NGFL_EXT)
 !-----------------------------------------------------------------------
 
 !*
@@ -495,6 +495,6 @@ ELSE
 ENDIF
 
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ACDIFV2',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ACDIFV2',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDIFV2

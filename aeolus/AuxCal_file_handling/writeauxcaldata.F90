@@ -10,6 +10,8 @@ module WriteAuxCaldata
   !   07-Jul-2011 J. de Kloe  Initial version
   !   01-Mar-2012 J. de Kloe  adapt to changed GetByteSize* interface
   !   27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
+  !   27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  !   04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used:
@@ -47,9 +49,11 @@ module WriteAuxCaldata
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
-                            BigEndian, write_zero_bytes_bin_file
+                            BigEndian, DirectBinaryIO_fileunit_type, &
+                            GetFilePointer
+                            ! , write_zero_bytes_to_bin_file
 
-  USE Numerics, only: r8_
+  USE Numerics, only: r8_, i8_
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, & ! error_reading_file,&
                           error_writing_file, error_allocate
@@ -84,15 +88,13 @@ module WriteAuxCaldata
   !  #]
 contains
   !---------------------------------
-  subroutine InitWriteAuxCalfileModule(standalone_version, error_flag)
+  subroutine InitWriteAuxCalfileModule(error_flag)
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
@@ -229,9 +231,11 @@ contains
     character(len=256), intent(in)    :: filename_dbl
 
     ! local variables
-    integer           :: fileunit!, AllocStatus
+    !integer           :: AllocStatus
+    !integer           :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit
     !integer           :: nr_of_zero_bytes
-    integer           :: pos_start, pos_end
+    integer(i8_)      :: pos_start, pos_end
     integer           :: nbytes_written, nbytes_expected
     
     error_flag = no_error
@@ -254,17 +258,23 @@ contains
 
     ! 4. write AuxCal DS
     IF (associated(AuxCal%Cal_DS)) THEN
-       inquire(unit=fileunit,nextrec=pos_start)
+       !inquire(unit=fileunit,nextrec=pos_start)
+       call GetFilePointer(fileunit, pos_start, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+       
        print *,'WriteAuxCaltoBinaryFile: writing CAL_DS'
 
        !nr_of_zero_bytes = 100 ! GetByteSize_CAL_DS(AuxCal%CAL_DS)
-       !call write_zero_bytes_bin_file(fileunit,nr_of_zero_bytes,error_flag)
+       !call write_zero_bytes_to_bin_file(fileunit,nr_of_zero_bytes,error_flag)
 
        call Write_CAL_DS(fileunit,AuxCal%CAL_DS,error_flag)
        IF (error_flag .ne. no_error) goto 999
 
-       inquire(unit=fileunit,nextrec=pos_end)
-       nbytes_written  = pos_end-pos_start
+       !inquire(unit=fileunit,nextrec=pos_end)
+       call GetFilePointer(fileunit, pos_end, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
+       nbytes_written  = int(pos_end-pos_start)
        nbytes_expected = GetByteSize_CAL_DS(AuxCal%CAL_DS)
 
        IF (nbytes_written .ne. nbytes_expected) THEN
@@ -289,11 +299,11 @@ contains
     !------------------------------
     ! done
     !------------------------------
-    call CloseDirectBinaryFile(fileunit)
+    call CloseDirectBinaryFile(fileunit, error_flag)
     return
 
-999 print *,"ABORTING subroutine WriteAuxCaltoBinaryFile"
-    call CloseDirectBinaryFile(fileunit)
+999 call logmsg(log_error,"ABORTING subroutine WriteAuxCaltoBinaryFile")
+    call CloseDirectBinaryFile(fileunit, error_flag)
     return
 
   end subroutine WriteAuxCaltoBinaryFile

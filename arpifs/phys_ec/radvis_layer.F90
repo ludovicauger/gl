@@ -48,7 +48,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMPHYDER, ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  GEMS_LOCAL_TYPE, AUX_DIAG_TYPE
 USE YOMPHY2  , ONLY : TSPHY
-USE YOECLDP  , ONLY : NCLDQL, NCLDQR, NCLDQI, NCLDQS
+USE YOECLDP  , ONLY : YRECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
 USE YOM_YGFL , ONLY : YGFL
 
 !-----------------------------------------------------------------------
@@ -75,8 +75,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 IF (LHOOK) CALL DR_HOOK('RADVIS_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 
 !     ------------------------------------------------------------------
 
@@ -105,6 +105,6 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('RADVIS_LAYER',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('RADVIS_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE RADVIS_LAYER

@@ -48,9 +48,8 @@ SUBROUTINE TM5_DO_EBI(KIDIA, KFDIA, KLON, KMAXIT, PDT, PRR, PRJ, PY0, PY, PVD,PR
 
 
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY : NULOUT, NULERR 
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOM_YGFL , ONLY : YGFL
 USE TM5_CHEM_MODULE, ONLY :  io3 , ih2o2, ich4, ico, &
    &   ihno3,  ich3o2h,  ich2o,  ipar, ieth,  iole,  iald2  , ipan, &
@@ -62,7 +61,7 @@ USE TM5_CHEM_MODULE, ONLY :  io3 , ih2o2, ich4, ico, &
    &  iic3h7o2,ihypropo2, &
 !* reaction rates
   & KNOO3,  KHO2NO,  KMO2NO,  KNO2OH, &
-  &  KOHHNO3,  KNO2O3,  KNONO3 ,  KNO2NO3 ,  KN2O5, KN2O5AQ,  KHNO4OH ,  KNO2HO2,  KHNO4M  , &
+  &  KOHHNO3,  KNO2O3,  KNONO3 ,  KNO2NO3 ,  KN2O5,  KHNO4OH ,  KNO2HO2,  KHNO4M  , &
   &  KO3HO2,  KCOOH,  KO3OH,  KHPOH,  KFRMOH,  KCH4OH  ,&
   &  KOHMPER,  KOHROOH,  KMO2HO2 ,  KMO2MO2 ,  KHO2OH  ,  KHO2HO2,  KN2O5L,  &
   &  KN2O5_AER,KHO2_AER,KNO3_AER, KHO2L, &
@@ -347,7 +346,6 @@ ZDT2=PDT*PDT
             ! VH: TM5- precalculate as first order N2O5 loss, this is now done directly in the ebi-solver
             ! PRR(i,j,kn2o5aq) = PRR(i,j,kn2o5aq)*(PY0(JL,iso4) + PY0(JL,imsa)  + PY0(JL,INO3_A) )   
             ZXL9=PRJ(JL,jn2o5)+PRR(JL,kn2o5) &
-              &   +PRR(JL,kn2o5aq)*(PY0(JL,iso4) + PY0(JL,imsa) + PY0(JL,INO3_A)) &
               &   +PRR(JL,kn2o5l) &  !cmk rates now idependent from y
               &   +PRR(JL,kn2o5_aer) !VH - inclusion of heterogeneous reaction on aerosol
             ZXL9 = ZXL9 + PVD(JL,in2o5)
@@ -508,7 +506,6 @@ ZDT2=PDT*PDT
                ! PRR(i,j,kn2o5aq) = PRR(i,j,kn2o5aq)*(PY0(JL,iso4) + PY0(JL,imsa)  )   
                ZPHNO3=PRR(JL,kno2oh)*PY(JL,ino2)*PY(JL,ioh)&
                 &    +2._JPRB*( &
-                &     PRR(JL,kn2o5aq)*(PY0(JL,iso4) + PY0(JL,imsa) + PY0(JL,ino3_a)) &
                 &    +PRR(JL,kn2o5l) &
                 &    +PRR(JL,kn2o5_aer)&
                 &     )*PY(JL,in2o5) &
@@ -521,10 +518,12 @@ ZDT2=PDT*PDT
                ZXLHNO3=PRJ(JL,jhno3)+PRR(JL,kohhno3)*PY(JL,ioh)
                ZXLHNO3=ZXLHNO3 + PVD(JL,ihno3) 
                PY(JL,ihno3)=(PY0(JL,ihno3)+ZPHNO3*PDT)/(1._JPRB+ZXLHNO3*PDT)
-               ZPH2O2=PRR(JL,kho2ho2)*PY(JL,iho2)*PY(JL,iho2) 
+               ZPH2O2=PRR(JL,kho2ho2)*PY(JL,iho2)*PY(JL,iho2) &
                ! VH - accoring to Emmons et al., GMD 2011, include H2O2, but
                ! VH - according to Mao et al, ACP 2013 don't include H2O2 formation
                ! VH &     +0.5_JPRB*PRR(JL,kho2_aer)*PY(JL,iho2)
+               !VH but do include contribution from cloud
+                   &  +0.5_JPRB*PRR(JL,kho2l)*PY(JL,iho2)
                ZXLH2O2=PRJ(JL,jh2o2)+PRR(JL,khpoh)*PY(JL,ioh)
                ZXLH2O2=ZXLH2O2 + PVD(JL,ih2o2)
                PY(JL,ih2o2)=(PY0(JL,ih2o2)+ZPH2O2*PDT)/(1._JPRB+ZXLH2O2*PDT)

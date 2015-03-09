@@ -28,17 +28,20 @@ SUBROUTINE SUALCLIA
 !      Modified : 01-03-08 S. Alexandru  Add XEXT for the extension zone
 !      Modified : 03-01-13 D. Giard      Add XPDL for spectral smoothing
 !      Modified : 05-04-04 D. Giard      Remove semi-envelope
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : YRDIM
 USE YOMGEM   , ONLY : YRGEM
-USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV     ,XPDS     ,&
- & XEXT     ,XPDL       
+USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV     ,XPDS     ,XEXT     ,XPDL       
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -46,13 +49,14 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUALCLIA',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NSEFRE=>YRDIM%NSEFRE, &
+ & NGPTOT=>YRGEM%NGPTOT)
+!     ------------------------------------------------------------------
 !*
 !     1. PROCESSING.
 !        -----------
 
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NSEFRE=>YRDIM%NSEFRE, NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON)
-IF (LHOOK) CALL DR_HOOK('SUALCLIA',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1 .OR. LALLOPR
 
 ALLOCATE ( XRNM(NSEFRE) )
@@ -73,6 +77,7 @@ ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-IF (LHOOK) CALL DR_HOOK('SUALCLIA',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUALCLIA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALCLIA

@@ -56,9 +56,10 @@ INTEGER(KIND=JPIM) :: jn, im
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------------
-ASSOCIATE(NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, &
- & NPSP=>YRMP%NPSP, NPROCM=>YRMP%NPROCM)
 IF (LHOOK) CALL DR_HOOK('SPECIMZERO',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
+ & MYMS=>YRLAP%MYMS, NSPZERO=>YRLAP%NSPZERO, &
+ & NPROCM=>YRMP%NPROCM, NPSP=>YRMP%NPSP)
 !-----------------------------------------------------------------------------
 
 IF (MYSETW == NPROCM(0)) THEN
@@ -74,11 +75,11 @@ IF (MYSETW == NPROCM(0)) THEN
   ELSE
     IF (NPSP==1) THEN
       DO jn=0,NSMAX
-        SPA3%SP2D(YRLAP%NSPZERO(jn),:)=0.0_JPRB
+        SPA3%SP2D(NSPZERO(jn),:)=0.0_JPRB
       ENDDO
     ENDIF
     DO jn=0,NSMAX
-      SPA3%SP3D(:,YRLAP%NSPZERO(jn),:)=0.0_JPRB
+      SPA3%SP3D(:,NSPZERO(jn),:)=0.0_JPRB
     ENDDO
   ENDIF
 ENDIF
@@ -87,19 +88,19 @@ ENDIF
 IF (LELAM) THEN
   IF (NPSP==1) THEN
     DO jn=1,NUMP
-      im=YRLAP%MYMS(jn)
+      im=MYMS(jn)
       SPA3%SP2D(YRLEP%NESM0(im)+1,:)=0.0_JPRB
       SPA3%SP2D(YRLEP%NESM0(im)+3,:)=0.0_JPRB
     ENDDO
   ENDIF
   DO jn=1,NUMP
-    im=YRLAP%MYMS(jn)
+    im=MYMS(jn)
     SPA3%SP3D(:,YRLEP%NESM0(im)+1,:)=0.0_JPRB
     SPA3%SP3D(:,YRLEP%NESM0(im)+3,:)=0.0_JPRB
   ENDDO
 ENDIF
 
 !-----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SPECIMZERO',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPECIMZERO',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECIMZERO

@@ -11,7 +11,10 @@
 # Modifications:
 # J. de Kloe   11-Apr-2012 split from build_L2BP.sc
 # J. de Kloe   31-Oct-2012 adapt to changed location of AuxClim files
-# 
+# J. de Kloe   02-Apr-2014 add L2B_ee2bufr converter and new BUFR tables
+#                          and update RBC file handling
+# J. de Kloe   15-Apr-2014 added Scripts/run_L2B_ee2bufr.sc
+#
 ##############################################################################
 
 echo "==============================="
@@ -134,6 +137,7 @@ endif
 foreach PATH_AND_EXECUTABLE ( \
   Scripts/L2B_ReportGenerator.py      \
   Scripts/run_L2BP.sc                 \
+  Scripts/run_L2B_ee2bufr.sc          \
   Test/compare_result                 \
   Test/compare_result_hexdump         \
   Test/compare_result_reals           \
@@ -141,6 +145,7 @@ foreach PATH_AND_EXECUTABLE ( \
   AMD_file_handling/TestReadAMDdata   \
   AMD_file_handling/ConvertKnmiAscToAMD  \
   BUFR_file_handling/L1B_ee2bufr         \
+  BUFR_file_handling/L2B_ee2bufr         \
   BUFR_file_handling/TestL1B_ee2bufr     \
   L1B_file_handling/TestReadL1Bdata      \
   L1B_geolocation_extraction/Extract_Geolocation     \
@@ -204,6 +209,8 @@ cd ${CURRENT_DIR}
 foreach TEST_FILE ( \
   BUFR_tables/B0000000000098015001.TXT \
   BUFR_tables/D0000000000098015001.TXT \
+  BUFR_tables/B0000000000098015002.TXT \
+  BUFR_tables/D0000000000098015002.TXT \
  ) \
 
   if (!(-e "${TEST_FILE}")) then
@@ -295,11 +302,11 @@ end
 #  ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.HDR
 #  ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL
 
-# make a symbolic link to the AUX_MET files, to allow the TLE to use them
+# copy the AUX_MET files to a differen name, to allow the TLE to use them
 # since with the original date-time stamps they don't match with the date-time
-# stamps of the provided L1B files, and empty L2B files will be generated.
+# stamps of the provided L1B files, and no L2B files will be generated.
 set AUX_MET_BASE1  = AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
-set AUX_MET_BASE2  = AE_TEST_AUX_MET_12_20041201T000000_20101231T003000_0001
+set AUX_MET_BASE2  = AE_TEST_AUX_MET_12_20041201T000000_20171231T003000_0001
 
 cp -f ${TLE_TEST_DIR}/${AUX_MET_BASE1}.DBL ${TLE_TEST_DIR}/${AUX_MET_BASE2}.DBL
 #cp -f ${TLE_TEST_DIR}/${AUX_MET_BASE1}.HDR ${TLE_TEST_DIR}/${AUX_MET_BASE2}.HDR
@@ -309,9 +316,27 @@ cp -f ${TLE_TEST_DIR}/${AUX_MET_BASE1}.DBL ${TLE_TEST_DIR}/${AUX_MET_BASE2}.DBL
 # this file in the JobOrder file it generates. The DBL file has no FH part
 # so does not need to be adapted.
 set PATTERN = "<Validity_Stop>UTC=2004-12-01T00:30:00<\/Validity_Stop>"
-set REPLACE = "<Validity_Stop>UTC=2010-12-31T00:30:00<\/Validity_Stop>"
+set REPLACE = "<Validity_Stop>UTC=2017-12-31T00:30:00<\/Validity_Stop>"
 cat ${TLE_TEST_DIR}/${AUX_MET_BASE1}.HDR | \
    sed -e "s/${PATTERN}/${REPLACE}/g" > ${TLE_TEST_DIR}/${AUX_MET_BASE2}.HDR
+
+# ditto for the RBC files
+# ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.HDR
+# ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL
+set AUX_RBC_BASE1  = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
+set AUX_RBC_BASE2  = AE_TEST_AUX_RBC_L2_20071003T123456_20171002T123456_0001
+
+cp -f ${TLE_TEST_DIR}/${AUX_RBC_BASE1}.DBL ${TLE_TEST_DIR}/${AUX_RBC_BASE2}.DBL
+#cp -f ${TLE_TEST_DIR}/${AUX_RBC_BASE1}.HDR ${TLE_TEST_DIR}/${AUX_RBC_BASE2}.HDR
+
+# adapt the Validity_Stop value of the AUX_MET HDR file
+# this is the value used by the TLE to determine the start/stop times for
+# this file in the JobOrder file it generates. The DBL file has no FH part
+# so does not need to be adapted.
+set PATTERN = "<Validity_Stop>UTC=2008-10-02T12:34:56<\/Validity_Stop>"
+set REPLACE = "<Validity_Stop>UTC=2017-10-02T12:34:56<\/Validity_Stop>"
+cat ${TLE_TEST_DIR}/${AUX_RBC_BASE1}.HDR | \
+   sed -e "s/${PATTERN}/${REPLACE}/g" > ${TLE_TEST_DIR}/${AUX_RBC_BASE2}.HDR
 
 # make these test datafiles readable for all users on the system
 chmod a+r ${TLE_TEST_DIR}/*

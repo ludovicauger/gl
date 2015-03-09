@@ -14,6 +14,7 @@ MODULE varbc_airep
 !   --------------
 !   Original    2008/10/01
 !   Paul Poli   2011/03/03  Specify quality control parameters, airep-only coldstart
+!   B Ingleby   2014/08/26  Add ACARSmr and TAMDAR
 !------------------------------------------------------------------------
 
 USE parkind1  , ONLY : JPIM, JPRB
@@ -78,7 +79,7 @@ INTEGER(KIND=JPIM), PARAMETER :: jpmxnqc = NQCPARMS ! max number of quality cont
 ! --------------------------------
 TYPE type_config
   CHARACTER(LEN=20)  :: name              ! instrument name
-  INTEGER(KIND=JPIM) :: nsensor           ! sensor id
+  INTEGER(KIND=JPIM) :: nsensor           ! sensor id (=codetype)
   INTEGER(KIND=JPIM) :: nparam            ! number of parameters
   INTEGER(KIND=JPIM) :: npredcs(jpmxnp)   ! list of predictors
   LOGICAL            :: llconst(jpmxnp)   ! flags for constant parameters
@@ -94,10 +95,12 @@ END TYPE type_config
 !-----------------------------------------------------------------------
 ! Namelist parameters
 !-----------------------------------------------------------------------
-TYPE(type_config)  :: yconfig(1:5)
+TYPE(type_config)  :: yconfig(1:6)
 LOGICAL            :: lbc_airep, lcoldstart_airep
-LOGICAL            :: lbc_airct, lbc_codar, lbc_colba, lbc_amdar, lbc_acars
-INTEGER(KIND=JPIM) :: nbg_airct, nbg_codar, nbg_colba, nbg_amdar, nbg_acars
+LOGICAL            :: lbc_airct, lbc_codar, lbc_colba, lbc_amdar, lbc_acars, &
+                    & lbc_tamdr
+INTEGER(KIND=JPIM) :: nbg_airct, nbg_codar, nbg_colba, nbg_amdar, nbg_acars, &
+                    & nbg_tamdr
 LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
 LOGICAL            :: lmode              ! Correct pdf mode rather than mean
 INTEGER(KIND=JPIM) :: ncstart_airep      ! Global cold start configuration
@@ -107,6 +110,7 @@ NAMELIST /NAMVARBC_AIREP/ yconfig, &
                       & lcoldstart_airep, &
                       & lbc_airct, lbc_codar, lbc_colba, lbc_amdar, lbc_acars, &
                       & nbg_airct, nbg_codar, nbg_colba, nbg_amdar, nbg_acars, &
+                      & lbc_tamdr, nbg_tamdr, &
                       & lconst, lmode, ncstart_airep
 !-----------------------------------------------------------------------
 
@@ -170,12 +174,16 @@ yconfig(3)%nsensor = 241
 yconfig(3)%dfgdep  = 20.0_JPRB
 
 yconfig(4)%name    = 'AMDAR'
-yconfig(4)%nsensor = 144
+yconfig(4)%nsensor = 144           ! Also 146 (WIGOS-AMDAR) hardwired below
 yconfig(4)%dfgdep  = 20.0_JPRB
 
 yconfig(5)%name    = 'ACARS'
-yconfig(5)%nsensor = 145
+yconfig(5)%nsensor = 145           ! Also 149 (ACARSmr) hardwired below
 yconfig(5)%dfgdep  = 20.0_JPRB
+
+yconfig(6)%name    = 'TAMDR'
+yconfig(6)%nsensor = 148
+yconfig(6)%dfgdep  = 20.0_JPRB
 
 
 ! Switches by sensor:
@@ -185,6 +193,7 @@ lbc_codar = .true.
 lbc_colba = .true. 
 lbc_amdar = .true. 
 lbc_acars = .true. 
+lbc_tamdr = .true. 
 
 ! Background error parameters by sensor:
 ! -------------------------------------
@@ -193,6 +202,7 @@ nbg_codar = 100
 nbg_colba = 100
 nbg_amdar = 100
 nbg_acars = 100
+nbg_tamdr = 100
 
 ! Panic button:
 ! ------------
@@ -223,12 +233,14 @@ IF (.NOT. (lbc_airep .AND. lbc_codar)) yconfig( 2)%nparam = 0
 IF (.NOT. (lbc_airep .AND. lbc_colba)) yconfig( 3)%nparam = 0    
 IF (.NOT. (lbc_airep .AND. lbc_amdar)) yconfig( 4)%nparam = 0    
 IF (.NOT. (lbc_airep .AND. lbc_acars)) yconfig( 5)%nparam = 0    
+IF (.NOT. (lbc_airep .AND. lbc_tamdr)) yconfig( 6)%nparam = 0    
 
 yconfig(1)%nbgstdv = nbg_airct    
 yconfig(2)%nbgstdv = nbg_codar    
 yconfig(3)%nbgstdv = nbg_colba    
 yconfig(4)%nbgstdv = nbg_amdar    
 yconfig(5)%nbgstdv = nbg_acars    
+yconfig(6)%nbgstdv = nbg_tamdr    
 
 DO is = 1, SIZE(yconfig,1)
   yconfig(is)%llconst(:) = lconst
@@ -405,7 +417,7 @@ SUBROUTINE find_sensors (kns)
 
 INTEGER(KIND=JPIM), INTENT(OUT) :: kns
 
-INTEGER(KIND=JPIM)  :: is, isensor
+INTEGER(KIND=JPIM)  :: is, isensor, icodetype
 INTEGER(KIND=JPIM)  :: iret, info(1), ic, j
 REAL(KIND=JPRB)     :: zinfo(0)
 REAL(KIND=JPRB)     :: zhook_handle
@@ -429,7 +441,11 @@ DO is = 1, size(yconfig) ! For each sensor, ..
   isensor  = yconfig(is)%nsensor
   clstatid = '        '
   DO j = 1, NROWS_ROBSU ! .. find all distinct statid's
-    IF (ROBSU(j,MDB_CODETYPE_AT_HDR)/=isensor) CYCLE
+    icodetype = ROBSU(j,MDB_CODETYPE_AT_HDR)
+    IF (icodetype == 146) icodetype = 144  ! treat WIGOS-AMDAR as AMDAR
+    IF (icodetype == 149) icodetype = 145  ! treat ACARSmr as ACARS
+
+    IF (icodetype /= isensor) CYCLE
     ic = ic + 1
     clstatid  = TRANSFER(ROBSU(j,MDBSID), clstatid)
     IF (ic>jpmxns) THEN
@@ -564,7 +580,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng), kng
 CHARACTER(LEN=*)  , INTENT(IN) :: cdkeys(kng)
 
 INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs, ibody
-INTEGER(KIND=JPIM) :: isensor
+INTEGER(KIND=JPIM) :: icodetype, isensor
 REAL(KIND=JPRB)    :: zinfo(0), zhook_handle
 CHARACTER (LEN=len_statid) :: clstatid, clstid
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (set_varbcix)'
@@ -586,8 +602,11 @@ DO jg = 1, kng
   DO jobs = 1, ilen
 
     clstid    = TRANSFER(ROBHDR(jobs,MDBSID), clstid)
-    IF (clstid                           == clstatid .AND. &
-      & ROBHDR(jobs,MDB_CODETYPE_AT_HDR) == isensor        ) THEN 
+    icodetype = ROBHDR(jobs,MDB_CODETYPE_AT_HDR)
+    IF (icodetype == 146) icodetype = 144  ! treat WIGOS-AMDAR as AMDAR
+    IF (icodetype == 149) icodetype = 145  ! treat ACARSmr as ACARS
+
+    IF (clstid == clstatid .AND. icodetype == isensor) THEN 
 
       ROBHDR(jobs,MDB_VARBC_IX_AT_BODY) = kix(jg)
 

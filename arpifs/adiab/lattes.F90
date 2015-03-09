@@ -108,13 +108,14 @@ SUBROUTINE LATTES(KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
+!   K. Yessad (July 2014): Move some variables, rename some variables.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RD
-USE YOMCT0   , ONLY : LVERCOR, LTWOTL, LPC_NESC, LPC_FULL, LPC_CHEAP
+USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE, LVFE_INTB
 USE YOMDIM   , ONLY : YRDIM
@@ -122,12 +123,11 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB, YRVETA, YRVFE
 USE YOMOROG  , ONLY : TOROG
 USE YOMGMV   , ONLY : YRGMV
-USE YOMDYNA  , ONLY : LRWSDLR
+USE YOMDYNA  , ONLY : LVERCOR, LRWSDLR, LPC_FULL, LPC_CHEAP, LNESC, LSETTLS, LSLINLC1
 USE YOMDYN   , ONLY : YRDYN
-USE YOMSC2   , ONLY : NFLDSLB1, NFLDSLB2
 USE YOMSTA   , ONLY : YRSTA
-USE PTRSLB1  , ONLY : MSLB1SP9, MSLB1C9, MSLB1C9_SI
-USE PTRSLB2  , ONLY : MSLB2SPSI, MSLB2VCVWEI
+USE PTRSLB1  , ONLY : YRPTRSLB1
+USE PTRSLB2  , ONLY : YRPTRSLB2
 USE PAR_RDLR , ONLY : JP_ASRF, JP_DIMR0
 USE INTDYN_MOD,ONLY : YYTVC0
 
@@ -153,8 +153,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(YRDIM%NPROMA,0:YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(YRDIM%NPROMA,YRGMV%NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YRDIM%NPROMA,YRDIMV%NFLEVG,YRGMV%NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(YRDIM%NPROMA,YRGMV%YT1%NDIMS)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(YRDIM%NPROMA,NFLDSLB1)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(YRDIM%NPROMA,NFLDSLB2)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(YRDIM%NPROMA,YRPTRSLB1%NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(YRDIM%NPROMA,YRPTRSLB2%NFLDSLB2)
 
 !------------------------------------------------------------------------------
 
@@ -185,12 +185,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-ASSOCIATE(YT1=>YRGMV%YT1, YT0=>YRGMV%YT0, YT9=>YRGMV%YT9, &
- & NFLEVG=>YRDIMV%NFLEVG, NFLSA=>YRDIMV%NFLSA, &
- & NPROMVC=>YRDIM%NPROMVC, NPROMA=>YRDIM%NPROMA, NPROMDLR=>YRDIM%NPROMDLR, &
- & XIDT=>YRDYN%XIDT, LSETTLS=>YRDYN%LSETTLS, NCURRENT_ITER=>YRDYN%NCURRENT_ITER, &
- & LSLINLC1=>YRDYN%LSLINLC1, NVLAG=>YRDYN%NVLAG, RCMSLP0=>YRDYN%RCMSLP0)
 IF (LHOOK) CALL DR_HOOK('LATTES',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, NPROMDLR=>YRDIM%NPROMDLR, &
+ & NPROMVC=>YRDIM%NPROMVC, &
+ & NFLEVG=>YRDIMV%NFLEVG, NFLSA=>YRDIMV%NFLSA, &
+ & NCURRENT_ITER=>YRDYN%NCURRENT_ITER, NVLAG=>YRDYN%NVLAG, &
+ & RCMSLP0=>YRDYN%RCMSLP0, XIDT=>YRDYN%XIDT, &
+ & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT0=>YRGMV%YT0, &
+ & YT1=>YRGMV%YT1, YT9=>YRGMV%YT9, &
+ & MSLB1C9=>YRPTRSLB1%MSLB1C9, MSLB1C9_SI=>YRPTRSLB1%MSLB1C9_SI, &
+ & MSLB1SP9=>YRPTRSLB1%MSLB1SP9, NFLDSLB1=>YRPTRSLB1%NFLDSLB1, &
+ & MSLB2SPSI=>YRPTRSLB2%MSLB2SPSI, MSLB2VCVWEI=>YRPTRSLB2%MSLB2VCVWEI, &
+ & NFLDSLB2=>YRPTRSLB2%NFLDSLB2, &
+ & RTSUR=>YRSTA%RTSUR)
 
 !------------------------------------------------------------------------------
 
@@ -211,7 +218,7 @@ ZXIGP=1.0_JPRB+XIDT
 ! 2. NONLINEAR MODEL
 !############################################
 
-ZCMSLP=RCMSLP0/(RD*YRSTA%RTSUR)
+ZCMSLP=RCMSLP0/(RD*RTSUR)
 DO JROF=KST,KPROF
   ZSPTB(JROF)=PSDVBC(JROF,NFLEVG)/PRES0(JROF,NFLEVG)
 ENDDO
@@ -314,16 +321,15 @@ IF (LTWOTL) THEN
 
     !############################################
     ! Predictor for LPC_FULL
-    ! or predictor for LPC_OLD
     ! or case nsiter=0.
     !############################################
 
-    IF (LPC_CHEAP.AND.(.NOT.LPC_NESC)) THEN
-      ! LPC_CHEAP=T is currently coded for LPC_NESC only
-      !  (for LPC_NESC=F interpolated quantities are not the same ones
+    IF (LPC_CHEAP.AND.(.NOT.LNESC)) THEN
+      ! LPC_CHEAP=T is currently coded for LNESC only
+      !  (for LNESC=F interpolated quantities are not the same ones
       !  at the predictor and corrector steps, and the LPC_CHEAP code
       !  currently assumes that they are identical).
-      CALL ABOR1('LATTES: If LPC_CHEAP=T, LPC_NESC should be T')
+      CALL ABOR1('LATTES: If LPC_CHEAP=T, LNESC should be T')
     ENDIF
 
     !---------------------------------------------------------------
@@ -346,7 +352,7 @@ IF (LTWOTL) THEN
       ! Fill PB1(.,MSLB1C9),PGMVT1S(.,YT1%MSP),ZSPNLT_FE:
       IF (NVLAG == 2 .OR. NVLAG == 3) THEN
 
-        IF ( NSTEP <= 0 .OR. LPC_NESC ) THEN
+        IF ( NSTEP <= 0 .OR. LNESC ) THEN
 
           DO JROF=KST,KPROF
             PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
@@ -407,7 +413,7 @@ IF (LTWOTL) THEN
 
         ELSE
 
-          ! remaining case: ldsettls=false, lpc_nesc=false.
+          ! remaining case: ldsettls=false, lnesc=false.
           IF (LSLINLC1) THEN
             DO JROF=KST,KPROF
               PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA) &
@@ -454,7 +460,7 @@ IF (LTWOTL) THEN
         PGMV(KST:KPROF,JLEV,YT9%MCSPNL)=ZMOY1SP(KST:KPROF,JLEV)
       ENDIF
 
-      IF( .NOT.LPC_NESC )THEN
+      IF( .NOT.LNESC )THEN
         ! save of nonlinear residual at time t
         ! to be used as nonlinear residual at time t-dt next time step
         IF (LSLINLC1) THEN
@@ -663,8 +669,7 @@ ENDIF
 
 !------------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LATTES',1,ZHOOK_HANDLE)
-
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('LATTES',1,ZHOOK_HANDLE)
 END SUBROUTINE LATTES
 

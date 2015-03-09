@@ -59,14 +59,14 @@
       REAL(KIND=JPRB) :: V(NDIM)
       REAL(KIND=JPRB) :: DEPS
       REAL(KIND=JPRB) :: EPS,S,X,ZMX
-      INTEGER(KIND=JPIM),EXTERNAL :: ISAMAX
+      INTEGER(KIND=JPIM),EXTERNAL :: IDAMAX
 !
 !     ------------------------------------------------------------------
 !
       IF(N.LT.1)RETURN
         EPS=0.0_JPRB
       NDIA=NDIM+1
-      IMX=ISAMAX(N,A(1,1),NDIA)
+      IMX=IDAMAX(N,A(1,1),NDIA)
       ZMX=A(IMX,IMX)*REAL(N*N,KIND=JPRB)
 !     SECTION 1 & 2 COMBINED IN THIS VERSION
 !**** 1. ROOT FREE CHOLESKY DECOMPOSITION  A =L D L(TRANSPOSE)
@@ -132,7 +132,7 @@
  43   CONTINUE
  44   CONTINUE
 !
- 50   IMX=ISAMAX(N,A(1,1),NDIA)
+ 50   IMX=IDAMAX(N,A(1,1),NDIA)
       COND=1.0_JPRB/ABS(A(IMX,IMX)*ZMX)
       RETURN
 !

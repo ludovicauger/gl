@@ -9,6 +9,7 @@ SAVE
 !     -----------------------------------------------------------------
 !*    ** *YOERRTA5* - RRTM COEFFICIENTS FOR INTERVAL 5
 !     BAND 5:  700-820 cm-1 (low - H2O,CO2; high - O3,CO2)
+!     ABozzo 201306 updated to rrtmg v4.85
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: NG5  = 16
@@ -19,9 +20,9 @@ REAL(KIND=JPRB) , DIMENSION(NG5) :: CCL4
 
 REAL(KIND=JPRB) :: KA(9,5,13,NG5)   ,ABSA(585,NG5)
 REAL(KIND=JPRB) :: KB(5,5,13:59,NG5),ABSB(1175,NG5)
+REAL(KIND=JPRB) :: KA_MO3(9,19,NG5)
 REAL(KIND=JPRB) :: SELFREF(10,NG5)
-REAL(KIND=JPRB) :: STRRAT1
-REAL(KIND=JPRB) :: STRRAT2
+REAL(KIND=JPRB) :: FORREF(4,NG5)
 
 EQUIVALENCE (KA(1,1,1,1),ABSA(1,1)),(KB(1,1,13,1),ABSB(1,1))
 

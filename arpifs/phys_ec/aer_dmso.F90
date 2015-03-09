@@ -14,7 +14,7 @@ SUBROUTINE AER_DMSO &
 !  -------
 ! PCI    (KON)  : fraction sea-ice                    [0-1]  
 ! PDMSI  (KLON) : DMS concentration                   (nmol l-1)
-! PLDAY  (KLON) : "length of the day" 		      [0-1]
+! PLDAY  (KLON) : "length of the day"                 [0-1]
 ! PLSM   (KLON) : land-sea mask                       [0-1]
 ! PSKT   (KLON) : ocean skin temperature              (K)
 ! PWND   (KLON) : wind strength at 10 m               (m s-1)
@@ -35,25 +35,21 @@ SUBROUTINE AER_DMSO &
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 2004-05-12
-
+!      K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST    ,ONLY : RTT  , RNAVO
-USE YOMCT0    ,ONLY : NSTART
+USE YOMRIP    ,ONLY : YRRIP
 USE YOMCT3    ,ONLY : NSTEP
 USE YOMLUN    ,ONLY : NULOUT
-USE YOEAERSRC ,ONLY : NPIST, RDMSMIN
-
-IMPLICIT NONE
+USE YOEAERSRC ,ONLY : YREAERSRC
 
 !-----------------------------------------------------------------------
 
-!*       0.1   ARGUMENTS
-!              ---------
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)  :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)  :: KIDIA 
@@ -71,9 +67,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PLISS(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PTDMS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PODMS(KLON)
 
-
-!*       0.5   LOCAL VARIABLES
-!              ---------------
+!-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JL
 REAL(KIND=JPRB) :: ZDMSSRC(KLON)
@@ -81,8 +75,11 @@ REAL(KIND=JPRB) :: ZFCI, ZLISS, ZSCHMIDT, ZSCHMIDT2, ZSO2MSS, Z_S_SO2
 REAL(KIND=JPRB) :: ZTSCHM, Z1SCHMDT, Z1SCHMD2, ZDMSI, ZUNIT
   
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_DMSO',0,ZHOOK_HANDLE)
+ASSOCIATE(NPIST=>YREAERSRC%NPIST, RDMSMIN=>YREAERSRC%RDMSMIN)
+!-----------------------------------------------------------------------
 
 ZSO2MSS = 64.058E-03_JPRB
 Z_S_SO2 = 0.5_JPRB
@@ -135,7 +132,7 @@ DO JL=KIDIA,KFDIA
     ENDIF
     ZLISS = ZLISS*ZFCI
     PLISS(JL)=ZLISS
-	 
+
 !-- the source (in principle related to chlorophyll content) is 
 !   simply linked to surface temperature, and the flux emitted is 
 !   linked to the transfer speed
@@ -150,10 +147,10 @@ DO JL=KIDIA,KFDIA
     PODMS(JL) = ZLISS *ZDMSI *ZSO2MSS *Z_S_SO2 *ZUNIT
   ENDIF
 ENDDO
-IF (NSTEP == NSTART) THEN
-  WRITE(NULOUT,FMT='("dms-related DMS ",I4,F8.3,9E12.5)') KIDIA,PLSM(KIDIA),PDMSO(KIDIA),ZDMSSRC(KIDIA),&
-      & PSKT(KIDIA),PCI(KIDIA),PTDMS(KIDIA),PWND(KIDIA),PLISS(KIDIA),PLDAY(KIDIA),PODMS(KIDIA)
-ENDIF
+!IF (NSTEP == YRRIP%NSTART) THEN
+!  WRITE(NULOUT,FMT='("dms-related DMS ",I4,F8.3,9E12.5)') KIDIA,PLSM(KIDIA),PDMSO(KIDIA),ZDMSSRC(KIDIA),&
+!      & PSKT(KIDIA),PCI(KIDIA),PTDMS(KIDIA),PWND(KIDIA),PLISS(KIDIA),PLDAY(KIDIA),PODMS(KIDIA)
+!ENDIF
 
 
 
@@ -169,5 +166,6 @@ ENDIF
 !ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_DMSO',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_DMSO

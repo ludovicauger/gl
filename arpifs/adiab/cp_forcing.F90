@@ -96,13 +96,13 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOM_YGFL , ONLY : YGFL
-USE YOMRIP   , ONLY : RSTATI
+USE YOMRIP   , ONLY : YRRIP
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMTOPH  , ONLY : NTRELAXT, NTRELAXQ, NTRELAXU
 USE INTDYN_MOD,ONLY : YYTTND
 USE YOMLSFORC
 USE DDH_MIX   , ONLY : ADD_FIELD_3D
-USE YOMLDDH   , ONLY : LFLEXDIA
+USE YOMLDDH   , ONLY : YRLDDH
 USE YOMCST    , ONLY : RG
 
 !     ------------------------------------------------------------------
@@ -138,10 +138,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrscmr.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & NGFL_FORC=>YGFL%NGFL_FORC)
 IF (LHOOK) CALL DR_HOOK('CP_FORCING',0,ZHOOK_HANDLE)
+ASSOCIATE(NGFL_FORC=>YGFL%NGFL_FORC, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LFLEXDIA=>YRLDDH%LFLEXDIA, &
+ & RSTATI=>YRRIP%RSTATI)
 !     ------------------------------------------------------------------
 
 !          0.   PRELIMINARY INITIALISATIONS
@@ -665,6 +667,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CP_FORCING',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CP_FORCING',1,ZHOOK_HANDLE)
 END SUBROUTINE CP_FORCING

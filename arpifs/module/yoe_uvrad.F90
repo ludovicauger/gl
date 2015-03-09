@@ -9,6 +9,8 @@ SAVE
 !     ------------------------------------------------------------------
 !*    ** *YOE_UVRAD* - COEFFICIENTS FOR ULTRAVIOLET RADIATION PROCESSOR
 !     ------------------------------------------------------------------
+
+TYPE :: TEUVRAD
 INTEGER(KIND=JPIM) :: NRADUV, NUVTIM
 INTEGER(KIND=JPIM) :: IPUV(3000), JCOP(3000), JUVLAM(3000)
 LOGICAL :: LUVPROC, LUVTDEP, LUVDBG, LUVAERP
@@ -20,6 +22,10 @@ REAL(KIND=JPRB) :: RFA0(4), RFA1(4), RFB0(4), RFB1(4), RFB2(4), RFB3(4), &
 REAL(KIND=JPRB) :: RTAUVA(4,6), RPIUVA(4,6), RCGUVA(4,6)
 REAL(KIND=JPRB) :: RXPO(3), RXPL(3), RCIEAS(3000), RSUVB(3000), RUVLAM(3000)
 REAL(KIND=JPRB) :: RFCAER, RMUZUV
+END TYPE TEUVRAD
+
+TYPE(TEUVRAD), POINTER :: YREUVRAD => NULL()
+
 !     -----------------------------------------------------------------
 ! NRADUV : INTEGER : number of UV intervals describing the 280-400 nm part of 
 !                    the spectrum (depends on spectral resolution)

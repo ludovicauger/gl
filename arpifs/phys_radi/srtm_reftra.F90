@@ -62,6 +62,7 @@ SUBROUTINE SRTM_REFTRA &
 !        Mike Iacono, AER, Mar 2004: bug fix 
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !        JJMorcrette/MJIacono 20080724 Look-up table replacing exponential
+!        ABozzo 19Mar2014 fixed bug in the comptutation of ZDEND (removed the ZBETA variable)
 
 !     ------------------------------------------------------------------
 
@@ -93,19 +94,20 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTRAD(KIDIA:KFDIA,YRDIMV%NFLEVG)
 INTEGER(KIND=JPIM) :: JK, JL, IC, INDEX(KIDIA:KFDIA), ICOUNT, ITIND
 
 REAL(KIND=JPRB) :: ZA, ZA1, ZA2
-REAL(KIND=JPRB) :: ZBETA, ZDEND, ZDENR, ZDENT
+REAL(KIND=JPRB) :: ZDEND, ZDENR, ZDENT
 REAL(KIND=JPRB) :: ZE1, ZE2, ZEM1, ZEM2, ZEMM, ZEP1, ZEP2
 REAL(KIND=JPRB) :: ZG, ZG3, ZGAMMA1, ZGAMMA2, ZGAMMA3, ZGAMMA4, ZGT
 REAL(KIND=JPRB) :: ZR1, ZR2, ZR3, ZR4, ZR5, ZRK, ZRK2, ZRKG, ZRM1, ZRP, ZRP1, ZRPP
 REAL(KIND=JPRB) :: ZSR3, ZT1, ZT2, ZT3, ZT4, ZT5, ZTO1, ZTBLIND
 REAL(KIND=JPRB) :: ZW, ZWCRIT,ZTEMP,ZSQRT_REPLOG,ZZZ
 !!!REAL(KIND=JPRB) :: ZWO, ZEXP500,ZEXPM500,ZEXP500R
+REAL(KIND=JPRB), PARAMETER :: EPS = 1.e-08_JPRB
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SRTM_REFTRA',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 !!!ZEXP500=EXP(500.0_JPRB)
 !!!ZEXP500R=1.0_JPRB/ZEXP500
@@ -241,7 +243,7 @@ DO JK=1,KLEV
         ZT3  = ZRK2 * (ZGAMMA4 + ZA1 * PRMUZ(JL) )
         ZT4  = ZR4
         ZT5  = ZR5
-        ZBETA = - ZR5 / ZR4
+        
 
         !-- Homogeneous reflectance and transmittance
 
@@ -299,19 +301,27 @@ DO JK=1,KLEV
         ! collimated beam
 
         ZDENR = ZR4*ZEP1 + ZR5*ZEM1
-        !- bug noticed by Mike Iacono
-        !      PREF(JK) = ZWO * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
-        PREF(JL,JK) = ZW  * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
-
         ZDENT = ZT4*ZEP1 + ZT5*ZEM1
         !- bug noticed by Mike Iacono
+        !      PREF(JK) = ZWO * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
+        !      PREF(JL,JK) = ZW  * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
         !      PTRA(JK) = ZEM2 * (1._JPRB - ZWO * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / ZDENT)
-        PTRA(JL,JK) = ZEM2 * (1._JPRB - ZW  * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / ZDENT)
+        !      PTRA(JL,JK) = ZEM2 * (1._JPRB - ZW  * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / ZDENT)
+        IF ((ZDENR > -EPS .AND. ZDENR < EPS)) THEN 
+            PREF(JL,JK) = EPS
+            PTRA(JL,JK) = ZEM2
+        ELSE
+            PREF(JL,JK) = ZW  * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
+            PTRA(JL,JK) = ZEM2 * (1._JPRB - ZW  * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / ZDENT)
+        END IF
+
+
 
         ! diffuse beam
 
         ZEMM = ZEM1*ZEM1
-        ZDEND = 1._JPRB / ( (1._JPRB - ZBETA*ZEMM ) * ZRKG)
+        ZDEND =  1._JPRB / (ZRKG + (ZRK - ZGAMMA1)*ZEMM)
+        !ZDEND = 1._JPRB / ( (1._JPRB - ZBETA*ZEMM ) * ZRKG) !ZBETA was -ZR5/ZR4. Potentially caused 0/0
         PREFD(JL,JK) =  ZGAMMA2 * (1._JPRB - ZEMM) * ZDEND
         PTRAD(JL,JK) =  ZRK2*ZEM1*ZDEND
 
@@ -323,6 +333,6 @@ DO JK=1,KLEV
 ENDDO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SRTM_REFTRA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SRTM_REFTRA',1,ZHOOK_HANDLE)
 END SUBROUTINE SRTM_REFTRA

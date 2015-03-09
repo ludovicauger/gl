@@ -354,6 +354,8 @@ use rttov_options_default_mod
   opts%rt_mw%revised_azimuth    = opts_scatt%revised_azimuth
   opts%rt_all%use_q2m           = opts_scatt%use_q2m
   opts%config                   = opts_scatt%config
+  opts%interpolation%interp_mode      = opts_scatt%interp_mode
+  opts%interpolation%reg_limit_extrap = opts_scatt%reg_limit_extrap
 
   Call rttov_direct(               &!
         & errorstatus,        &! out

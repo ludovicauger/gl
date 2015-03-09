@@ -204,7 +204,7 @@ IF (LLshettle_and_fenn) THEN
         
           IF (JN==1) JWAV=lmid(JB)
           IF (JN==2) JWAV=lmid_gridA(JB) 
-	  
+ 
           i_ref2=MIN(i_ref+1,8_JPIM)
   
           Za_sc = (sca(JWAV,i_ref,i_type)-sca(JWAV,i_ref2,i_type))/(ZRH_REF(i_ref)-ZRH_REF(i_ref2)+0.001)

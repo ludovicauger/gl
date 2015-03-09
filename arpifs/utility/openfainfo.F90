@@ -53,6 +53,9 @@ SUBROUTINE OPENFAINFO (KFILE, KUNTIN, CDFILE, CDLEC, KTEST, CDMESS, LDERR)
 !      P.Marguinaud from openfa.F90
 !      ORIGINAL : 31-05-2012
 
+!     Modifications:
+!     --------------
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,10 +65,9 @@ USE YOMCT0   , ONLY : CNMEXP
 USE YOMLUN   , ONLY : NULCL1   ,NULCL2   ,NULUSR1  ,&
  & NPPPSH   ,NULUSR2  ,NINISH   ,NINMSH   ,NFGISH   ,&
  & NBIAS    ,NULASE   ,NULASS   ,NTIDE    ,NEGASH   ,NULTRAJHR,NULTRAJBG
-USE YOMOPH   , ONLY : CFNPL    ,CFNISH   ,CFNGSH    ,CFNRF    ,CEFNLSH  ,&
- & CFNBS   ,CFNFGI   ,CFNANI   ,CFANS    ,CFNTRAJHR ,CFNTRAJBG,CETSTAMP 
+USE YOMOPH   , ONLY : YROPH
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -91,14 +93,16 @@ CHARACTER(LEN=4)   :: CLINC
 LOGICAL :: LLMESS
 LOGICAL :: LLERR
 
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('OPENFAINFO',0,ZHOOK_HANDLE)
+ASSOCIATE(CEFNLSH=>YROPH%CEFNLSH, CETSTAMP=>YROPH%CETSTAMP, CFANS=>YROPH%CFANS, &
+ & CFNANI=>YROPH%CFNANI, CFNBS=>YROPH%CFNBS, CFNFGI=>YROPH%CFNFGI, &
+ & CFNGSH=>YROPH%CFNGSH, CFNISH=>YROPH%CFNISH, CFNPL=>YROPH%CFNPL, &
+ & CFNRF=>YROPH%CFNRF, CFNTRAJBG=>YROPH%CFNTRAJBG, CFNTRAJHR=>YROPH%CFNTRAJHR, &
+ & TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
 
 LLMESS = PRESENT (CDMESS)
 LLERR = .FALSE.
@@ -288,7 +292,7 @@ IF (PRESENT (CDLEC )) CDLEC  = CLLEC
 IF (PRESENT (KTEST )) KTEST  = ITEST
 IF (PRESENT (LDERR )) LDERR  = LLERR
 
-IF (LHOOK) CALL DR_HOOK('OPENFAINFO',1,ZHOOK_HANDLE)
-
+!     ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('OPENFAINFO',1,ZHOOK_HANDLE)
 END SUBROUTINE OPENFAINFO

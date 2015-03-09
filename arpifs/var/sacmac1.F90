@@ -36,6 +36,7 @@ SUBROUTINE SACMAC1
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M. Rennie     11-Feb-2014 EVCOST not called when LAEOLUSAMD true      
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,6 +44,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LOBS, LMONITORING
 USE YOMLUN   , ONLY : NULOUT
+USE YOMVAR   , ONLY : LAEOLUSAMD
 
 IMPLICIT NONE
 
@@ -60,12 +62,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SACMAC1',0,ZHOOK_HANDLE)
 
-! Don't evaluate cost function for SMOS (not in 4DVAR analysis)
-IF (.NOT. LMONITORING) THEN
-  CALL EVCOST(ZF)
+IF (LAEOLUSAMD) THEN
+  ! Don't evaluate cost function
 ELSE
-  CALL MONITORING_SUMMARY
-ENDIF 
+  ! Don't evaluate cost function for SMOS (not in 4DVAR analysis)
+  IF (.NOT. LMONITORING) THEN
+    CALL EVCOST(ZF)
+  ELSE
+    CALL MONITORING_SUMMARY
+  ENDIF 
+ENDIF
 
 !     ------------------------------------------------------------------
 

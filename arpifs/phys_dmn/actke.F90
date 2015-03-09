@@ -129,7 +129,7 @@ USE YOMPHY   , ONLY : LECTFL
 USE YOMPHY0  , ONLY : ECTMIN, RPRTH
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
-USE YOMLDDH  , ONLY : LFLEXDIA
+USE YOMLDDH  , ONLY : YRLDDH
 USE DDH_MIX  , ONLY : ADD_FIELD_3D 
 
 !-----------------------------------------------------------------------
@@ -212,6 +212,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKE',0,ZHOOK_HANDLE)
+ASSOCIATE(LFLEXDIA=>YRLDDH%LFLEXDIA)
 !-----------------------------------------------------------------------
 ZTDIFF(:,:)  =0.0_JPRB
 ZTDISS(:,:)  =0.0_JPRB
@@ -428,5 +429,6 @@ DO JLEV = KTDIAT, KLEV
    ENDDO
 ENDDO
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACTKE',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTKE

@@ -38,15 +38,18 @@ SUBROUTINE GSTATS_OUTPUT_IFS
 !      M.Drusch      18-Jan-2007 introduce nconf 302
 !      R. El Khatib  26-Feb-2008 Bugfix
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPROC
-USE YOMCT0   , ONLY : NCONF   ,NSTOP
-USE YOMDYN   , ONLY : YRDYN
+USE YOMCT0   , ONLY : NCONF
+USE YOMRIP   , ONLY : YRRIP
 USE YOMGSTATS, ONLY : LSTATS
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -54,8 +57,8 @@ REAL(KIND=JPRB) :: ZAVEAVE(0:100),ZMEAN,ZFDPD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('GSTATS_OUTPUT_IFS',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 IF (LSTATS) THEN
@@ -67,9 +70,8 @@ IF (LSTATS) THEN
   ENDIF
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('GSTATS_OUTPUT_IFS',1,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GSTATS_OUTPUT_IFS',1,ZHOOK_HANDLE)
 END SUBROUTINE GSTATS_OUTPUT_IFS

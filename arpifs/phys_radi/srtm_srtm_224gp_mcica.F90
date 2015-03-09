@@ -5,7 +5,9 @@ SUBROUTINE SRTM_SRTM_224GP_MCICA &
  &   PQ   , PCO2 , PCH4 , PN2O , PNO2 , POZN  , PRMU0 ,&
  &   PFRCL, PTAUC, PASYC, POMGC,&
  &   PFSUX, PFSUC, PFUVF, PFUVC, PPARF, PPARCF, PSUDU ,&
- &   PFDIR, PCDIR, PFDIF, PCDIF )  
+ &   PFDIR, PCDIR, PFDIF, PCDIF, PSwDiffuseBand, PSwDirectBand)  
+
+!----compiled for Cray with -h nopaattern----
 
 !-- interface to RRTM_SW
 !     JJMorcrette 030225
@@ -15,13 +17,15 @@ SUBROUTINE SRTM_SRTM_224GP_MCICA &
 !     D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !     JJMorcrette 20091201  Total and clear-sky downward direct flux
 !     PBechtold+NSemane  09-Jul-2012 Gravity
+!     JJMorcrette 20130805 clim.strat.aeros. with MACC-derived aeros.climatol.
+!     R J Hogan   20140627  Passing through PSwDn*SurfBand
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RI0
-USE YOERAD   , ONLY : NAER
+USE YOERAD   , ONLY : YRERAD
 USE YOESRTAER, ONLY : RSRTAUA, RSRPIZA, RSRASYA
-USE YOEAERATM, ONLY : LAERRRTM, LAERCSTR, LAERVOL
+USE YOEAERATM, ONLY : YREAERATM
 USE YOMPHY3  , ONLY : RII0
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYNCORE,ONLY : RPLRG
@@ -59,6 +63,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUC(KLON,KCOLS,KLEV) ! bottom to top
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PASYC(KLON,KCOLS,KLEV) ! bottom to top
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POMGC(KLON,KCOLS,KLEV) ! bottom to top
 
+!-- Output arguments
+
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFSUX(KLON,2,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFSUC(KLON,2,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUVF(KLON), PFUVC(KLON), PPARF(KLON), PPARCF(KLON)
@@ -66,7 +72,12 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIF(KLON,KLEV+1), PCDIF(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR(KLON,KLEV+1), PCDIR(KLON,KLEV+1)
 
-!-- Output arguments
+! Surface diffuse and direct downwelling shortwave flux in each
+! shortwave albedo band, used in RADINTG to update the surface fluxes
+! accounting for high-resolution albedo information
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSwDiffuseBand(KLON,YRERAD%NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSwDirectBand (KLON,YRERAD%NSW)
+
 
 !-----------------------------------------------------------------------
 
@@ -74,7 +85,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR(KLON,KLEV+1), PCDIR(KLON,KLEV+1)
 
 INTEGER(KIND=JPIM) :: ICLDATM, INFLAG, ICEFLAG, I_LIQFLAG, ITMOL, I_NSTR
 
-INTEGER(KIND=JPIM) :: IK, IMOL, J1, J2, JAE, JL, JK, JSW
+INTEGER(KIND=JPIM) :: IK, IMOL, J1, J2, JAE, JL, JK, JSW, JB
 
 !-- dummy reals
 
@@ -100,6 +111,10 @@ REAL(KIND=JPRB) :: ZFUVF(KIDIA:KFDIA), ZFUVC(KIDIA:KFDIA), ZPARF(KIDIA:KFDIA), Z
 REAL(KIND=JPRB) :: ZBBCD(KIDIA:KFDIA,YRDIMV%NFLEVG+1), ZBBCU(KIDIA:KFDIA,YRDIMV%NFLEVG+1), ZBBFD(KIDIA:KFDIA,YRDIMV%NFLEVG+1), &
                  & ZBBFU(KIDIA:KFDIA,YRDIMV%NFLEVG+1)
 REAL(KIND=JPRB) :: ZBBFDIR(KIDIA:KFDIA,YRDIMV%NFLEVG+1),ZBBCDIR(KIDIA:KFDIA,YRDIMV%NFLEVG+1)
+
+! As PSw*Band but dimensioned KIDIA:KFDIA
+REAL(KIND=JPRB) :: ZSwDiffuseBand(KIDIA:KFDIA,YRERAD%NSW)
+REAL(KIND=JPRB) :: ZSwDirectBand (KIDIA:KFDIA,YRERAD%NSW)
 
 INTEGER(KIND=JPIM) :: ILAYTROP(KIDIA:KFDIA)
 INTEGER(KIND=JPIM) :: INDFOR(KIDIA:KFDIA,YRDIMV%NFLEVG), INDSELF(KIDIA:KFDIA,YRDIMV%NFLEVG)
@@ -155,9 +170,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 !-- calculate information needed ny the radiative transfer routine 
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NACTAERO=>YGFL%NACTAERO)
 IF (LHOOK) CALL DR_HOOK('SRTM_SRTM_224GP_MCICA',0,ZHOOK_HANDLE)
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LAERCSTR=>YREAERATM%LAERCSTR, LAERRRTM=>YREAERATM%LAERRRTM, &
+ & LAERADCLI=>YRERAD%LAERADCLI, LAPPROXSWUPDATE=>YRERAD%LAPPROXSWUPDATE, &
+ & NAER=>YRERAD%NAER, NAERMACC=>YRERAD%NAERMACC, NSW=>YRERAD%NSW)
 ZGRAVIT =(RG/RPLRG)*1.E2_JPRB
 ZEPSEC  = 1.E-06_JPRB
 ZONEMINUS=1.0_JPRB -  ZEPSEC
@@ -284,10 +302,13 @@ IF (NAER == 0) THEN
   ENDDO
 ELSE
 
-!- If prognostic aerosols with proper RRTM optical properties, fill the RRTM aerosol arrays
+!- If prognostic aerosols with proper RRTM optical properties, 
+!  or alternatively if MACC-aerosol climatology is to be used, 
+!  fill the RRTM aerosol arrays without or with stratospheric 
+!  aerosol contributions.
 
-  IF (LAERRRTM) THEN
-    IF (LAERCSTR .OR. (LAERVOL .AND. NACTAERO == 15)) THEN
+  IF (LAERRRTM .OR. LAERADCLI) THEN
+    IF (LAERCSTR) THEN
       DO JSW=1,KSW
         DO JK=1,KLEV
           IK=KLEV-JK+1
@@ -300,15 +321,17 @@ ELSE
         ENDDO
       ENDDO
 
-    ELSEIF (.NOT.LAERCSTR) THEN
+    ELSEIF (.NOT.LAERCSTR .OR. NAERMACC == 1) THEN
       DO JSW=1,KSW
         DO JK=1,KLEV
           IK=KLEV-JK+1
           DO IC=1,ICOUNT
             JL=INDEX(IC)
             ZTAUA(JL,JK,JSW)=PAERTAUS(JL,IK,JSW)+RSRTAUA(JSW,6)*PAER(JL,6,IK)
-            ZASYA(JL,JK,JSW)=PAERASYS(JL,IK,JSW)+RSRTAUA(JSW,6)*PAER(JL,6,IK)*RSRPIZA(JSW,6)
-            ZOMGA(JL,JK,JSW)=PAEROMGS(JL,IK,JSW)+RSRTAUA(JSW,6)*PAER(JL,6,IK)*RSRPIZA(JSW,6)*RSRASYA(JSW,6)
+            ZASYA(JL,JK,JSW)=PAERTAUS(JL,IK,JSW)*PAEROMGS(JL,IK,JSW)*PAERASYS(JL,IK,JSW)+ &
+          & RSRTAUA(JSW,6)*PAER(JL,6,IK)*RSRPIZA(JSW,6)*RSRASYA(JSW,6)
+            ZOMGA(JL,JK,JSW)=PAERTAUS(JL,IK,JSW)*PAEROMGS(JL,IK,JSW)+ &
+          & RSRTAUA(JSW,6)*PAER(JL,6,IK)*RSRPIZA(JSW,6)
             IF (ZOMGA(JL,JK,JSW) /= 0.0_JPRB) THEN
               ZASYA(JL,JK,JSW)=ZASYA(JL,JK,JSW)/ZOMGA(JL,JK,JSW)
             ENDIF
@@ -320,7 +343,7 @@ ELSE
       ENDDO
     ENDIF 
 
-  ELSE
+  ELSEIF (.NOT.LAERRRTM .AND. .NOT.LAERADCLI) THEN
 
 !- Otherwise, fill RRTM aerosol arrays with operational ECMWF aerosols,
 !  do the mixing and distribute over the 14 spectral intervals
@@ -385,7 +408,7 @@ CALL SRTM_SPCVRT_MCICA &
  & ZFAC00  , ZFAC01   , ZFAC10 , ZFAC11  ,&
  & JP      , JT       , JT1    ,&
  & ZBBFD   , ZBBFU    , ZBBCD  , ZBBCU , ZFUVF , ZFUVC, ZPARF, ZPARCF, ZSUDU,& 
- & ZBBFDIR , ZBBCDIR  )
+ & ZBBFDIR , ZBBCDIR  , ZSwDiffuseBand, ZSwDirectBand)
 
 DO JK=1,KLEV+1
   DO IC=1,ICOUNT
@@ -400,6 +423,17 @@ DO JK=1,KLEV+1
     PCDIF(JL,JK)  =PFSUC(JL,2,JK)-PCDIR(JL,JK)
   ENDDO
 ENDDO
+
+IF (LApproxSwUpdate) THEN
+  DO JB=1,NSW
+    DO IC=1,ICOUNT
+      JL=INDEX(IC)
+      PSwDiffuseBand(JL,JB) = ZADJI0 * ZSwDiffuseBand(JL,JB)
+      PSwDirectBand (JL,JB) = ZADJI0 * ZSwDirectBand (JL,JB)
+    ENDDO
+  ENDDO
+ENDIF
+
 DO IC=1,ICOUNT
   JL=INDEX(IC)
   PFUVF(JL) =ZADJI0 * ZFUVF(JL)
@@ -434,6 +468,6 @@ DO IC=1,ICOUNT
 ENDDO
 
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SRTM_SRTM_224GP_MCICA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SRTM_SRTM_224GP_MCICA',1,ZHOOK_HANDLE)
 END SUBROUTINE SRTM_SRTM_224GP_MCICA

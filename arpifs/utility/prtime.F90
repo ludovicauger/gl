@@ -7,32 +7,41 @@ SUBROUTINE PRTIME(CDGREP)
 !     Author.
 !     -------
 !       Y. Tremolet
+!       Original : 22-Feb-2005
 
 !     Modifications.
 !     --------------
-!       Original : 22-Feb-2005
+!      K. Yessad (July 2014): Move some variables.
 ! ----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMRIP  , ONLY: NINDAT, NSSSSS, RSTATI
+USE YOMRIP0 , ONLY: NINDAT, NSSSSS
+USE YOMRIP  , ONLY: YRRIP
 USE YOMCST  , ONLY: RDAY
 USE YOMLUN  , ONLY: NULOUT
+
+! ----------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=*), INTENT(IN) :: CDGREP
 
+! ----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: iyy,imm,idd,is,im,ih
 INTEGER(KIND=JPIM) :: iy0,im0,id0,inc,imon(12)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! ----------------------------------------------------------------------
 
 #include "updcal.intfb.h"
 #include "fcttim.func.h"
 
 ! ----------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('PRTIME',0,ZHOOK_HANDLE)
+ASSOCIATE(RSTATI=>YRRIP%RSTATI)
+! ----------------------------------------------------------------------
 
 iy0=NCCAA(NINDAT)
 im0=NMM(NINDAT)
@@ -51,5 +60,7 @@ is=is-60*im
 write(NULOUT,'(A,A,3(I2.2,A))')CDGREP,' Current time is: ', &
                              & ih,'h',im,':',is,' GMT'
 
+! ----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PRTIME',1,ZHOOK_HANDLE)
 END SUBROUTINE PRTIME

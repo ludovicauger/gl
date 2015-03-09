@@ -1,8 +1,8 @@
 SUBROUTINE DIAG_CLOUDS&
- & ( KIDIA,  KFDIA,  KLON,   KLEV,  &
+ & ( KIDIA,  KFDIA,  KLON,   KLEV,&
  &   LDCUM,  KCBOT,  PAP,    PGEO,   PGEOH,&   
  &   PT,     PQ,     PL,     PI,     PA,&
- &   PCBASE, P0DEGL, PCONVIND )
+ &   PCBASE, P0DEGL, PCONVIND)
 
 !    P.BECHTOLD     E.C.M.W.F.     02/2010
 
@@ -10,7 +10,7 @@ SUBROUTINE DIAG_CLOUDS&
 !    -------
 
 !    TO PROVIDE DIAGNOSTICS FOR CLOUD BASE
-!    AND ZERO DEGREE LEVEL
+!    AND ZERO DEGREE LEVEL AND PRECIPITATION TYPE
 
 !    INTERFACE
 !    ---------
@@ -33,7 +33,7 @@ SUBROUTINE DIAG_CLOUDS&
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
 !    *KLEV*         NUMBER OF LEVELS
-
+ 
 !     INPUT PARAMETERS (REAL)
 
 !    *PAP*          PRESSURE                                       PA
@@ -43,7 +43,7 @@ SUBROUTINE DIAG_CLOUDS&
 !    *PQ*           SPECIFIC HUMIDITY                             KG/KG
 !    *PL*           LIQUID WATER CONTENT                          KG/KG
 !    *PI*           ICE WATER CONTENT                             KG/KG
-!    *PA*           CLOUD FRACTION
+!    *PA*           CLOUD FRACTION                                (0-1)
 
 !    OUTPUT PARAMETERS (REAL) 
 
@@ -54,15 +54,16 @@ SUBROUTINE DIAG_CLOUDS&
 !          MODIFICATIONS
 !          -------------
 !    06/2011: Add convective Indices (Total Totals, K-Index) P.BECHTOLD
+!    R.Forbes 01-Mar-2014 Added precipitation type
+!    R.Forbes 10-Jan-2015 Added freezing rain FZRA
 
 !----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RG, RTT  
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RTT
 USE YOETHF   , ONLY : R2ES,  R3LES, R4LES
-USE YOECUMF  , ONLY : NJKT2, NJKT4, NJKT5, NJKT6
+USE YOECUMF  , ONLY : YRECUMF
 
 IMPLICIT NONE
 
@@ -89,21 +90,22 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCONVIND(KLON,2)
 
 LOGICAL :: LLSTB(KLON)
 INTEGER(KIND=JPIM) :: JL, JK, IC0L(KLON)
-REAL(KIND=JPRB) ::     ZRG, ZBASE0, ZBASEC(KLON), ZBASES(KLON),&
+REAL(KIND=JPRB) ::     ZRG, ZBASEC(KLON), ZBASES(KLON),&
                      & ZA, ZTD8, ZTD7, ZP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIAG_CLOUDS',0,ZHOOK_HANDLE)
+ASSOCIATE(NJKT2=>YRECUMF%NJKT2, NJKT4=>YRECUMF%NJKT4, NJKT5=>YRECUMF%NJKT5, &
+ & NJKT6=>YRECUMF%NJKT6, RBASE0=>YRECUMF%RBASE0)
 
 ZRG=1.0_JPRB/RG
-ZBASE0=20.E3_JPRB
 
 ! Initialisations
 DO JL=KIDIA,KFDIA
-  PCBASE(JL)=ZBASE0
-  ZBASEC(JL)=ZBASE0 ! convective cloud base
-  ZBASES(JL)=ZBASE0 ! "stratiform" or cloud scheme based cloud base
+  PCBASE(JL)=RBASE0
+  ZBASEC(JL)=RBASE0 ! convective cloud base
+  ZBASES(JL)=RBASE0 ! "stratiform" or cloud scheme based cloud base
   P0DEGL(JL)=0.0_JPRB
   PCONVIND(JL,:)=0.0_JPRB
 
@@ -143,7 +145,7 @@ ENDDO
 
 DO JL=KIDIA,KFDIA
   PCBASE(JL)=ZBASES(JL)
-  IF(ZBASEC(JL)<ZBASE0.AND.ZBASES(JL)<ZBASE0) PCBASE(JL)=MIN(ZBASEC(JL),ZBASES(JL))
+  IF(ZBASEC(JL)<RBASE0.AND.ZBASES(JL)<RBASE0) PCBASE(JL)=MIN(ZBASEC(JL),ZBASES(JL))
 ENDDO
 
 ! Convective Indices
@@ -161,5 +163,6 @@ ENDDO
 
 !-----------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DIAG_CLOUDS',1,ZHOOK_HANDLE)
 END SUBROUTINE DIAG_CLOUDS

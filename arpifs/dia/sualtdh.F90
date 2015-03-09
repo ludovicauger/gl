@@ -42,37 +42,50 @@ SUBROUTINE SUALTDH
 !     --------- ALAIN JOLY
 
 !     25/1/91
+
+!     Modifications:
+!     --------------
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud     : 20-Apr-2004 OpenMP improvements of DDH
 !        T.Kovacic    : 16-Mar-2007 Allocation of APFT  
 !        T.Kovacic    : 01-May-2007 INIAPFT_BP002
 !        O.Riviere: 01-oct-2008 removal of iniapft_bp002
 !        R.Brozkova   : 19-May-2011 temporary fix of ddh for ALARO
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMLDDH  , ONLY : LSDDH
-USE YOMMDDH  , ONLY : NDHIDH, NDHCS, NDHCV
+USE YOMLDDH  , ONLY : YRLDDH
+USE YOMMDDH  , ONLY : YRMDDH
 USE YOMTDDH  , ONLY : HDCVB0, HDCVB1, HDCS0, HDCS1
 USE OML_MOD  , ONLY : OML_MAX_THREADS
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMPHY   , ONLY : L3MT, LSTRAPRO
 USE YOMARPHY , ONLY : LMPA
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IU,ITHRMAX
-
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "iniapft_bp002.intfb.h"
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALTDH',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & LSDDH=>YRLDDH%LSDDH, &
+ & NDHCS=>YRMDDH%NDHCS, NDHCV=>YRMDDH%NDHCV, NDHIDH=>YRMDDH%NDHIDH)
+!     ------------------------------------------------------------------
+
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 ITHRMAX=OML_MAX_THREADS()
@@ -116,6 +129,7 @@ ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-IF (LHOOK) CALL DR_HOOK('SUALTDH',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUALTDH',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALTDH

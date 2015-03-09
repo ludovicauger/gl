@@ -226,7 +226,7 @@ USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RSIGMA   ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD    ,RDT
-USE YOMMCC   , ONLY : LMCC02
+USE YOMMCC   , ONLY : YRMCC
 USE YOMPHY0  , ONLY : VCHRNK   ,VZ0CM     ,NUPTKE   ,&
  & VKARMN,VZIUSTAR0  ,RDTFAC
 USE YOMPHY1  , ONLY : SODELX   ,TMERGL   ,NTVGLA   ,NCHSP  
@@ -359,8 +359,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fctdoi.func.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(YTKE=>YGFL%YTKE)
 IF (LHOOK) CALL DR_HOOK('ACDIFUS',0,ZHOOK_HANDLE)
+ASSOCIATE(YTKE=>YGFL%YTKE, &
+ & LMCC02=>YRMCC%LMCC02)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -1311,6 +1312,6 @@ IF (LPTKE) THEN
 ENDIF
 
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ACDIFUS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ACDIFUS',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDIFUS

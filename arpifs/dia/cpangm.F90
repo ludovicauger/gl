@@ -100,8 +100,8 @@ REAL(KIND=JPRB) :: ZX1APNH, ZX1APSH, ZX1BPNH, ZX1BPSH, ZX2APNH,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('CPANGM',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 !     ------------------------------------------------------------------
 
 !*      1.  COMPUTES ANGULAR MOMENTUMS.
@@ -203,6 +203,6 @@ X3BPSH = X3BPSH+ZX3BPSH
 !$OMP END CRITICAL
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPANGM',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPANGM',1,ZHOOK_HANDLE)
 END SUBROUTINE CPANGM

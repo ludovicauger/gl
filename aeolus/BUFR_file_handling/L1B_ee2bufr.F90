@@ -42,6 +42,8 @@ program L1B_ee2bufr
   !   22-Mar-2011 J. de Kloe import get_N_Meas_Max from L1B_SPH
   !   24-Mar-2011 J. de Kloe added a sanity check on nmeasurement_max
   !   02-Nov-2012 J. de Kloe remove unused use imports
+  !   27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !   31-Mar-2014 J. de Kloe add error check
   !
   !  #]
   !  #[ Modules used
@@ -134,8 +136,7 @@ program L1B_ee2bufr
   Allow_Old_L1B_FileFormats = .false.
 
   ! 1.1 L1B read access
-  call InitReadL1BfileModule(standalone_version=.true.,&
-                             error_flag=error_flag)
+  call InitReadL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
   !  #]
@@ -287,14 +288,16 @@ program L1B_ee2bufr
      nsubset = 0
 
      ! allocate the needed memory to store the encoded BUFR message
-     call InitBufrMsg(BufrMsg,error_flag)
+     call InitBufrMsg(BufrMsg,error_flag,AllocateArrays=.true.)
      if (error_flag .ne. no_error) call program_abort(error_flag,"InitBufrMsg")
      ! optional input: MaxBufrMsgSizeWords=25000 ! words
      ! default for this setting is: 1600000 words
      
      ! initialise the next BUFR msg
-     call L1B_bufr_encode_init( nmeasurement_max, BufrMsg )
-
+     call L1B_bufr_encode_init( nmeasurement_max, BufrMsg, error_flag)
+     if (error_flag .ne. no_error) &
+          call program_abort(error_flag,"L1B_bufr_encode_init")
+   
      nsubset = NMAX_OBS_SUBSET
      if ((ibufrmsg-1)*NMAX_OBS_SUBSET+nsubset .ge. nobservation) &
           nsubset = nobservation - (ibufrmsg-1)*NMAX_OBS_SUBSET

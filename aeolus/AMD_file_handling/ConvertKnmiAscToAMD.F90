@@ -18,6 +18,7 @@ program ConvertKnmiAscToAMD
   !                           the T-profile to a given value
   !  03-Aug-2009  J. de Kloe  implemented profilelist/pl option
   !  23-Feb-2012  J. de Kloe  adapt to interface changes
+  !  27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -89,13 +90,11 @@ program ConvertKnmiAscToAMD
   Temperature      = 0._FAdoxy ! [K]
   UseProfileList   = .false.
 
-  call InitWriteAMDfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  call InitWriteAMDfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteAMDfileModule()")
 
-  call InitAuxiliaryModule(standalone_version=.true.,&
-                           error_flag=error_flag)
+  call InitAuxiliaryModule(error_flag=error_flag)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitAuxiliaryModule")
 

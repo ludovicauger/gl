@@ -90,8 +90,8 @@ FDD(XX,XA,XB,XC,XD,YA,YB,YC,YD)=                  &
  & + XX*( (3._JPRB*XD*YD               )/6._JPRB))))))
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVERTFE3D',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 IDIM=NFLEVG+4
@@ -387,6 +387,6 @@ DO JR=1,NFLEVG
 ENDDO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUVERTFE3D',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUVERTFE3D',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVERTFE3D

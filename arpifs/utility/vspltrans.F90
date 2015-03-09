@@ -82,8 +82,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "tridia.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(RVSPTRI=>YRVSPLIP%RVSPTRI, RVSPC=>YRVSPLIP%RVSPC)
 IF (LHOOK) CALL DR_HOOK('VSPLTRANS',0,ZHOOK_HANDLE)
+ASSOCIATE(RVSPTRI=>YRVSPLIP%RVSPTRI, RVSPC=>YRVSPLIP%RVSPC)
 !     ------------------------------------------------------------------
 
 IDIM=KPROF-KST+1
@@ -112,6 +112,6 @@ PX(KST:KPROF,KFLEV+1)=RVSPC(5)*ZDERI_B(KST:KPROF)&
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('VSPLTRANS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('VSPLTRANS',1,ZHOOK_HANDLE)
 END SUBROUTINE VSPLTRANS

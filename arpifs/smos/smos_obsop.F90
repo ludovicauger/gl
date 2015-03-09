@@ -3,11 +3,12 @@ SUBROUTINE smos_obsop (kstart,kend,kproma,klevs,kpol,kang,&  ! in    : dimension
 !**** Observation operator (land emission model) for passive microwave TB modelling 
 !     low-frequencies (<20 GHz)
 !     J. Munoz Sabater   ECMWF    Oct 2009
-!     SMOS_OBSOP is called from CALLPAR (ifs/phys_ec/)
+!     SMOS_OBSOP is called from EC_PHYS (ifs/phys_ec/) through smos_screen
 !     Modifications:
 !         June-2010 -- J. Munoz Sabater --- Correct TB from Faraday effect
 !         Oct -2010 -- J. Munoz Sabater --- Add loop over incidence angle, thus
 !                                           an obs is monitored per angular bin and grid point
+!         Nov -2014 -- J. Munoz Sabater --- Mixed-layer surface temperature introduced in the forward operator
 !**** MODULES
 !* KIND     
  use parkind1, only: jpim, jprb
@@ -26,7 +27,7 @@ SUBROUTINE smos_obsop (kstart,kend,kproma,klevs,kpol,kang,&  ! in    : dimension
  integer (kind=jpim), dimension (kproma) :: jprof
 
  real (kind=jprb), dimension (kproma,klevs) :: zphys_sm_fw, zphys_st_fw
- real (kind=jprb), dimension (kproma)   :: zphys_skt_fw, zphys_t2m_fw,&
+ real (kind=jprb), dimension (kproma)   :: zphys_skt_fw, zphys_t2m_fw, zphys_tlk_fw,&
         & zphys_sndt_fw, zphys_sndp_fw, zphys_laih_fw,&
         & zphys_lail_fw, zphys_fch_fw,  zphys_fcl_fw, &
         & zphys_ang_fw, zphys_or_fw,  zphys_lsm_fw,   &
@@ -61,6 +62,7 @@ SUBROUTINE smos_obsop (kstart,kend,kproma,klevs,kpol,kang,&  ! in    : dimension
      zphys_st_fw    (inprof,1:klevs) = yd_smos_phys_fw (i) % st (1:klevs)
      zphys_skt_fw   (inprof) = yd_smos_phys_fw (i) % skt
      zphys_t2m_fw   (inprof) = yd_smos_phys_fw (i) % t2m
+     zphys_tlk_fw   (inprof) = yd_smos_phys_fw (i) % tlk
      zphys_sndt_fw  (inprof) = yd_smos_phys_fw (i) % sndt
      zphys_sndp_fw  (inprof) = yd_smos_phys_fw (i) % sndp
      zphys_laih_fw  (inprof) = yd_smos_phys_fw (i) % laih
@@ -92,6 +94,7 @@ SUBROUTINE smos_obsop (kstart,kend,kproma,klevs,kpol,kang,&  ! in    : dimension
             & zphys_st_fw    (i,:) ,& ! in: soil temperature
             & zphys_skt_fw   (i)   ,& ! in: skin temperature
             & zphys_t2m_fw   (i)   ,& ! in: 2m temperature
+            & zphys_tlk_fw   (i)   ,& ! in: mixed-layer lake temperature
             & zphys_sndt_fw  (i)   ,& ! in: snow density
             & zphys_sndp_fw  (i)   ,& ! in: snow depth
             & zphys_laih_fw  (i)   ,& ! in: LAI high vegetation

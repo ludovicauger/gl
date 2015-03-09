@@ -22,6 +22,7 @@ SUBROUTINE VDFEXCUS (KIDIA , KFDIA, KLON, KLEV, PTMST,&
 !     M. Janiskova    19/12/07     modified wind shear for Ri computation
 !     M. Janiskova    14/01/11     new transition from LTG to MO in stable
 !                                  BL close to surface (as in vdfexcu)
+!     P. Lopez        31/07/13     Revision to match full non-linear version changes
 
 !     PURPOSE
 !     -------
@@ -77,16 +78,13 @@ SUBROUTINE VDFEXCUS (KIDIA , KFDIA, KLON, KLEV, PTMST,&
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
-USE YOEVDF   , ONLY : RLAM     ,RKAP     ,RVDIFTS  ,REPDU2
-USE YOEVDFS  , ONLY : JPRITBL  ,RITBL    ,ARITBL   ,RCHBA    ,&
-                    & RCHBB    ,RCHBD    ,RCHB23A  ,RCHBBCD  ,RCHBCD   ,&
-                    & RCHETA   ,RCHETB   ,RCDHALF  ,RCDHPI2  ,RIMAX    ,&
-                    & DRITBL   ,DRI26  
-USE YOEPHLI  , ONLY : RLPCC    ,RLPMIXL  ,RLPBETA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RD, RCPD, RETV
+USE YOEVDF   , ONLY : RKAP, RVDIFTS, REPDU2
+USE YOEVDFS  , ONLY : RCDHALF
+USE YOEPHLI  , ONLY : YREPHLI
+USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
 
@@ -116,38 +114,31 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFH(KLON,KLEV)
 
 !*         0.2    LOCAL VARIABLES
 
-INTEGER(KIND=JPIM) :: JK, JL, IRIB
+INTEGER(KIND=JPIM) :: JK, JL
 
 REAL(KIND=JPRB) :: ZRI(KLON),ZDU1(KLON),ZDU2(KLON),ZMGEOM(KLON),ZUST(KLON), &
-                    & ZDTV(KLON),ZKHVFL(KLON),ZL(KLON), ZLI(KLON),&
-                    & ZPHIM(KLON), ZPHIH(KLON)
+                 & ZDTV(KLON),ZKHVFL(KLON),ZL(KLON), ZLI(KLON)
 REAL(KIND=JPRB) :: ZDTVR(KLON)
 
-REAL(KIND=JPRB) ::    ZENTRSFC, ZWTVENTR, ZCFHNEW, Z2GEOMF,&
-                    & ZA, ZB, ZCB, ZCD, &
-                    & ZCFNC1, ZDRORO, ZSCF, ZEPS, &
-                    & ZZ, ZDH, ZDL, ZETA, ZPHIKH, ZPHIKM, ZPHIKHI, ZPHIKMI,&
-                    & ZDHZZ, ZKH, ZREPUST, ZCONS13, ZRG, &
-                    & ZX2, ZIFMOM, ZIFMOH, &
-                    & ZDUDZ, ZDUDZ1, ZDUDZ2, &
-                    & ZZH, ZIFLTGM, ZIFLTGH, ZKLENMO
+REAL(KIND=JPRB) :: ZENTRSFC, ZWTVENTR, ZCFHNEW, &
+                 & ZCB, ZCD, ZCFNC1, ZDRORO, ZSCF, ZEPS, &
+                 & ZZ, ZDH, ZDL, ZETA, ZPHIKH, ZPHIKM, ZPHIKHI, ZPHIKMI,&
+                 & ZDHZZ, ZKH, ZREPUST, ZCONS13, ZRG, &
+                 & ZIFMOM, ZIFMOH, ZDUDZ, ZDUDZ1, &
+                 & ZZH, ZIFLTGM, ZIFLTGH
 
-REAL(KIND=JPRB) ::    Z1S, Z2S, Z3S, Z4S, Z5S, Z6S, ZZI, ZZI2, ZCC, &
-                    & ZCONS2, ZCONS3, ZCONS8, ZCONS9, ZCONS10, ZCONS11, &
-                    & ZCONS23, ZALH2, ZALM2, ZHLM, ZHLM2, ZLIM, ZLIM2, &
-                    & ZUMBETA, ZCFNC, ZCONSHG
-REAL(KIND=JPRB) :: ZKLEN, ZKLEN2, ZALFA, ZIFM, ZIFH
-REAL(KIND=JPRB) :: ZKLENT, ZKLENT2, ZKLENMOT, ZALFAT
+REAL(KIND=JPRB) :: Z1S, ZCC, ZCONS10
+REAL(KIND=JPRB) :: ZKLEN, ZKLEN2
+REAL(KIND=JPRB) :: ZKLENT, ZKLENT2
 REAL(KIND=JPRB) :: ZSQRT1, ZSQRT2
 
-LOGICAL :: LLMONOB
+REAL(KIND=JPRB) :: ZPBLHEIGHT(KLON),ZRIB(KLON),ZSVBOT(KLON),ZRILEV,&
+                 & ZRICRI,ZSV
+LOGICAL :: LLDONE(KLON)
 
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 #include "surf_inq.h"
-
-#include "fcvdfs.func.h"
-
 
 !     ------------------------------------------------------------------
 
@@ -155,12 +146,8 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 !                 --------------------
 
 IF (LHOOK) CALL DR_HOOK('VDFEXCUS',0,ZHOOK_HANDLE)
-
-! logical switch for using either Monin-Obuchov (true) or Louis (false)
-! for stable conditions
-
-LLMONOB = .TRUE.
-!LLMONOB = .FALSE.
+ASSOCIATE(RLPCC=>YREPHLI%RLPCC, &
+ & YSURF=>YREPHY%YSURF)
 
 ! different constants
 
@@ -168,30 +155,11 @@ ZENTRSFC  = 0.2_JPRB       ! factor for surface based top entrainment
 ZCD       = 1.0_JPRB
 ZCB       = 5.0_JPRB
 ZEPS      = 1.E-10_JPRB
-!or ZKLENMO    = 150.0_JPRB
-ZKLENMO   = 300.0_JPRB    ! transition length scale LTG to MO
-ZKLENMOT  = 150.0_JPRB    ! transition length scale LTG to MO for heat 
-                          ! below 1500m
-!or ZKLEN     = 150.0_JPRB     ! ??? to be checked
-ZKLEN     = 300.0_JPRB    ! asymptotic K length scale troposphere
-ZKLENT    = 150.0_JPRB    ! asymptotic K length scale troposphere for heat
-                          ! below 1500m
-
-ZCONS2    = (0.5_JPRB*RKAP)/RG
-ZCONS3    = 1.0_JPRB/RLAM
-ZCONS23   = ZCONS2*ZCONS3
-
+ZRICRI    = 0.25_JPRB
 ZCC       = RLPCC
-ZCONS8    = 2.0_JPRB*ZCB
-ZCONS9    = 3._JPRB*ZCB
 ZCONS10   = (RVDIFTS*PTMST*RG**2)/(0.5_JPRB*RD)
-ZCONS11   = (3._JPRB*ZCB*ZCC)/SQRT(27._JPRB)
-ZUMBETA   = 1.0_JPRB - RLPBETA
-ZCONSHG   = 2.0_JPRB*RG
-ZHLM      = ZCONSHG*RLPMIXL
-ZHLM2     = ZHLM*ZHLM
 
-CALL SURF_INQ(PREPUST=ZREPUST)
+CALL SURF_INQ(YSURF,PREPUST=ZREPUST)
 
 ! optimization
 ZRG       = 1.0_JPRB/RG
@@ -218,6 +186,36 @@ ENDDO
 !*         3.     VERTICAL LOOP
 !                 -------------
 
+!   compute pbl height in stable boundary layers
+DO JL=KIDIA,KFDIA
+  LLDONE(JL)=.FALSE.
+  ZPBLHEIGHT(JL)=0.0_JPRB
+  ZRIB(JL)=0.0_JPRB
+  ZSVBOT(JL)=RCPD*PTM1(JL,KLEV)*(1.0_JPRB+RETV*PQM1(JL,KLEV))+PGEOM1(JL,KLEV)+ZEPS
+ENDDO
+DO JK = KLEV-1, 1, -1
+  DO JL=KIDIA,KFDIA
+    IF (.NOT. LLDONE(JL) .AND. ZKHVFL(JL)  >  0.0_JPRB) THEN
+      ZSV=RCPD*PTM1(JL,JK)*(1.0_JPRB+RETV*PQM1(JL,JK))+PGEOM1(JL,JK)
+!   pbl height diag, which considers the winds close to the surf eq to 0
+      ZDU2(JL)=MAX(REPDU2, PUM1(JL,JK)**2+PVM1(JL,JK)**2)  
+      ZDRORO=(ZSV-ZSVBOT(JL))&
+       & /(ZSV-PGEOM1(JL,JK))  
+      ZRILEV=(PGEOM1(JL,JK)-PGEOM1(JL,KLEV))*ZDRORO/ZDU2(JL)
+
+      IF (ZRILEV  >  ZRICRI) THEN
+       ZPBLHEIGHT(JL)=( (ZRILEV-ZRICRI)*PGEOM1(JL,JK+1)&
+       & +(ZRICRI-ZRIB(JL))*PGEOM1(JL,JK) )/&
+       & ((ZRILEV-ZRIB(JL))*RG)  
+       ZRIB(JL)=ZRILEV
+       LLDONE(JL)=.TRUE.
+      ELSE
+       ZRIB(JL)=ZRILEV
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+
 !***
 DO JK = KLEV-1, 1, -1
 !***
@@ -235,15 +233,7 @@ DO JK = KLEV-1, 1, -1
     ZDU1(JL) = MAX(REPDU2,Z1S)
     ZSQRT1 = SQRT(ZDU1(JL))
     ZDUDZ1 = ZSQRT1/ZMGEOM(JL)*RG              !shear
-
-!     shear factor: f=27.2 * (1-p/ps) * exp(-10*(1-p/ps))
-!                   f=0 at p/ps=0 and 1
-!                   max(f)=1.0 at p/ps=0.9
-
-    ZDUDZ2 = ZDUDZ1 + 0.005_JPRB  &
-     & * 27.2_JPRB*(1.0_JPRB - PAPHM1(JL,JK)/PAPHM1(JL,KLEV)) &
-     & * EXP(-10.0_JPRB*(1.0_JPRB - PAPHM1(JL,JK)/PAPHM1(JL,KLEV)))
-    ZDU2(JL) = (ZDUDZ2*ZMGEOM(JL)*ZRG) **2
+    ZDU2(JL) = (ZDUDZ1*ZMGEOM(JL)*ZRG) **2
 
     ZDRORO = 2.0_JPRB*(PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))/&
      & (PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)-PGEOM1(JL,JK)-&
@@ -256,121 +246,48 @@ DO JK = KLEV-1, 1, -1
     ZRI(JL) = ZMGEOM(JL)*ZDRORO/ZDU2(JL)
   ENDDO
 
-  DO JL=KIDIA,KFDIA
-
-!           COMPUTE STABILITY FUNCTIONS
-
-    IF (ZRI(JL) > 0.0_JPRB .AND. LLMONOB) THEN
-
-!           INTERPLOLATE ETA WITH SPLINES FOR POSITIVE RICHARDSON
-!           NUMBERS
-
-      IRIB=INT(ZRI(JL)*(1.0_JPRB/DRITBL))+1
-      IF (IRIB  >=  JPRITBL) THEN
-!           LINEAR EXTENSION OF LOOK-UP TABLE
-        ZETA = RITBL(JPRITBL)*(ZRI(JL)*(1.0_JPRB/RIMAX))
-      ELSE
-        ZX2  = IRIB*DRITBL
-        ZA   = (ZX2-ZRI(JL))*(1.0_JPRB/DRITBL)
-        ZB   = 1.0_JPRB-ZA
-        ZETA = ZA*RITBL(IRIB) + ZB*RITBL(IRIB+1)&
-         & +( (ZA**3-ZA)*ARITBL(IRIB)&
-         & +(  ZB**3-ZB)*ARITBL(IRIB+1) )*DRI26  
-      ENDIF
-
-!           STABLE PHI-FUNCTIONS
-
-!      ZPHIM(JL) = PHIMS(ZETA)
-!      ZPHIH(JL) = PHIHS(ZETA)
-      ZPHIM(JL) = 1.0_JPRB+RCHETA*ZETA
-      ZPHIH(JL) = (1.0_JPRB+RCHETB*ZETA)**2
- 
-    ENDIF
-
-  ENDDO
-
   DO JL = KIDIA, KFDIA
+
+    ZSQRT2 = SQRT(ZDU2(JL))
+    ZDUDZ = ZSQRT2/ZMGEOM(JL)*RG    !shear
+    ZZH = 0.5_JPRB * ZRG * (PGEOM1(JL,JK)+PGEOM1(JL,JK+1)) + PZ0MM(JL)
+
+!          COMPUTE EXCHANGE COEFFICIENTS FOR MOMENTUM AND HEAT EXCHANGE 
+!          IN STABLE OR UNSTABLE REGIME (BASED ON SIGN OF RICHARDSON NUMBER).
 
     IF (ZRI(JL) > 0.0_JPRB) THEN  ! statically stable
 
-      IF (LLMONOB) THEN  ! Monin-Obuchov 
-
-!           COMMON FACTORS FOR STABLE AND UNSTABLE
-!           new K: K,LTG scales with l=kappa*z 
-!                  K,MO  scales with l=150m above surface layer
-
-        ZIFMOM  = 1.0_JPRB / (ZPHIM(JL)**2)              !F(MO),M
-        ZIFMOH  = 1.0_JPRB / (ZPHIM(JL)*ZPHIH(JL))       !F(MO),H
-        ZSQRT2 = SQRT(ZDU2(JL))
-        ZDUDZ = ZSQRT2/ZMGEOM(JL)*RG                     !shear
-
-!           DIMENSIONLESS COEFFICIENTS MULTIPLIED BY PRESSURE
-!           THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
-
-        ZZH     = 0.5_JPRB * ZRG * (PGEOM1(JL,JK)+PGEOM1(JL,JK+1)) + PZ0MM(JL)
-        ZKLEN2  = RKAP * ZZH * ZKLEN / ( RKAP * ZZH + ZKLEN )
-        ZALFA   = EXP(-ZZH/ZKLENMO)
-
-        IF (PGEOM1(JL,JK)*ZRG < 1500.0_JPRB) THEN
-          ZKLENT2 = RKAP * ZZH * ZKLENT / ( RKAP * ZZH + ZKLENT )
-          ZALFAT  = EXP(-ZZH/ZKLENMOT)
-        ELSE
-          ZKLENT2 = ZKLEN2
-          ZALFAT  = ZALFA
-        ENDIF
-
-        ZSCF    = SQRT(1.0_JPRB+ZCD*ZRI(JL))
-!NL       ZIFLTGM = 1.0_JPRB/(1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)/ZSCF) !F(LTG),M
-        ZIFLTGM = ZSCF/(ZSCF+2.0_JPRB*ZCB*ZRI(JL))                   !F(LTG),M
-        ZIFLTGH = 1.0_JPRB/(1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)*ZSCF) !F(LTG),H
-
-!linear interpolation MO and LTG
-        ZIFM    = ZALFA * ZIFLTGM  + (1.0_JPRB-ZALFA) *  ZIFMOM 
-        ZIFH    = ZALFAT * ZIFLTGH + (1.0_JPRB-ZALFAT) * ZIFMOH
-
-        PCFM(JL,JK) = ZDUDZ * ZKLEN2**2  * ZIFM
-        PCFH(JL,JK) = ZDUDZ * ZKLENT2**2 * ZIFH
-      ELSE  ! Louis
-        Z2GEOMF =PGEOM1(JL,JK)+PGEOM1(JL,JK+1)+ZCONSHG*PZ0MM(JL)
-        ZLIM = RLPBETA+ZUMBETA/(1.0_JPRB+(Z2GEOMF*Z2GEOMF)/ZHLM2)
-        ZLIM2 = ZLIM*ZLIM
-        ZALM2 = ZLIM2*((ZCONS2*Z2GEOMF)/(1.0_JPRB+ZCONS23*Z2GEOMF))**2
-        ZALH2 = ZALM2
-        ZSQRT2 = SQRT(ZDU2(JL))
-        ZCFNC = RG*ZSQRT2/ZMGEOM(JL)
-
-!           DIMENSIONLESS COEFFICIENTS MULTIPLIED BY PRESSURE
-!           THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
-
-        ZSCF = SQRT(1.0_JPRB+ZCD*ZRI(JL))
-        PCFM(JL,JK) = (ZCFNC*ZALM2)/(1.0_JPRB+ZCONS8*ZRI(JL)/ZSCF)
-        PCFH(JL,JK) = (ZCFNC*ZALH2)/(1.0_JPRB+ZCONS9*ZRI(JL)*ZSCF)
+!     ASYMPTOTIC MIXING LENGTH FOR STABLE SITUATIONS
+      IF (PGEOM1(JL,JK)*ZRG <= ZPBLHEIGHT(JL)) THEN
+        ZKLEN=120.0_JPRB
+        ZKLENT=60.0_JPRB
+      ELSE
+        ZKLEN =60.0_JPRB
+        ZKLENT=60.0_JPRB
       ENDIF
+      ZKLEN2  = RKAP * ZZH * ZKLEN  / ( RKAP * ZZH + ZKLEN )
+      ZKLENT2 = RKAP * ZZH * ZKLENT / ( RKAP * ZZH + ZKLENT )
+
+!          COMPUTE STABILITY FUNCTIONS
+      ZSCF    = SQRT(1.0_JPRB+ZCD*ZRI(JL))
+!NL      ZIFLTGM = 1.0_JPRB / (1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)/ZSCF) !F(LTG),M
+      ZIFLTGM = ZSCF/(ZSCF+2.0_JPRB*ZCB*ZRI(JL))                     !F(LTG),M
+      ZIFLTGH = 1.0_JPRB / (1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)*ZSCF) !F(LTG),H
+
+      PCFM(JL,JK) = ZDUDZ * ZKLEN2**2  * ZIFLTGM
+      PCFH(JL,JK) = ZDUDZ * ZKLENT2**2 * ZIFLTGH
 
     ELSE  ! statically unstable
 
-!           COMMON FACTORS FOR STABLE AND UNSTABLE
+      ZKLENT=150.0_JPRB
+      ZKLEN2 = RKAP * ZZH * ZKLENT / ( RKAP * ZZH + ZKLENT )
 
-      Z2GEOMF =PGEOM1(JL,JK)+PGEOM1(JL,JK+1)+ZCONSHG*PZ0MM(JL)
-      ZLIM = RLPBETA+ZUMBETA/(1.0_JPRB+(Z2GEOMF*Z2GEOMF)/ZHLM2)
-      ZLIM2 = ZLIM*ZLIM
-      ZALM2 = ZLIM2*((ZCONS2*Z2GEOMF)/(1.0_JPRB+ZCONS23*Z2GEOMF))**2
-      ZALH2 = ZALM2
-      ZSQRT2 = SQRT(ZDU2(JL))
-      ZCFNC = RG*ZSQRT2/ZMGEOM(JL)
-       
-!           DIMENSIONLESS COEFFICIENTS MULTIPLIED BY PRESSURE
-!           THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
-
-      ZZI =  ZCONSHG/Z2GEOMF
-      ZZI2 =    ZZI*ZZI
-      Z2S = SQRT(-ZRI(JL))
-      Z3S = ZCONS11*ZALM2*ZZI2
-      Z4S = ZCONS11*ZALH2*ZZI2
-      Z5S = ZCFNC*ZALM2
-      PCFM(JL,JK) = Z5S*(1.0_JPRB-(ZCONS8*ZRI(JL))/(1.0_JPRB+Z3S*Z2S))
-      Z6S = ZCFNC*ZALH2
-      PCFH(JL,JK) = Z6S*(1.0_JPRB-(ZCONS9*ZRI(JL))/(1.0_JPRB+Z4S*Z2S))
+!          COMPUTE STABILITY FUNCTIONS
+      ZETA = ZRI(JL)
+      ZIFMOM = SQRT(1.0_JPRB-RCDHALF*ZETA)              !F(MO),M
+      ZIFMOH = (1.0_JPRB-RCDHALF*ZETA)**0.75_JPRB       !F(MO),H
+      PCFM(JL,JK) = ZDUDZ * ZKLEN2**2 * ZIFMOM
+      PCFH(JL,JK) = ZDUDZ * ZKLEN2**2 * ZIFMOH
 
     ENDIF
 
@@ -431,5 +348,6 @@ DO JK = KLEV-1, 1, -1
 ENDDO
 !***
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('VDFEXCUS',1,ZHOOK_HANDLE)
 END SUBROUTINE VDFEXCUS

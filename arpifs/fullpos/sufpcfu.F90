@@ -41,13 +41,14 @@ SUBROUTINE SUFPCFU
 !      R. El Khatib : 01-08-07 pruning options
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULERR
-USE YOMCT0   , ONLY : NSTOP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMAFN   , ONLY : GFP_CLSP  ,GFP_CCP  ,GFP_CLSG , GFP_CCSG  ,&
  & GFP_CLSH ,GFP_CCSH ,GFP_CLSS ,GFP_CCSF ,GFP_CUSS , &
  & GFP_CVSS ,GFP_CSSH ,GFP_CSLH ,GFP_CTSP ,GFP_CSMR ,GFP_CTP  , &
@@ -60,11 +61,10 @@ USE YOMAFN   , ONLY : GFP_CLSP  ,GFP_CCP  ,GFP_CLSG , GFP_CCSG  ,&
  & GFP_CSOC ,GFP_CTHC ,GFP_CSOP ,GFP_CTOP ,GFP_CSOD ,GFP_CEAS , &
  & GFP_CTHD ,GFP_CFON ,GFP_CCHS  
 USE YOMFPC   , ONLY : CFPCFU   ,NFPCFU
-USE YOMCFU   , ONLY : LFRRC    ,LCUMFU   ,LREACFU  ,LSTRD    ,LSTRC  ,&
- & LSTRT    ,LFPLC    ,LFPLCG  ,LFPLCH   ,LFPLS    ,LFPLSG   ,LFPLSH  ,&
- & LFR      ,LAMIP    ,LRAYS   ,LNEBTT   ,LFSF     ,LMOON    ,LFSOIL   ,&
- & LNEBPAR  ,LFDUTP   ,LRAYD
+USE YOMCFU   , ONLY : YRCFU
 USE YOMGPSK  , ONLY : GPSCFBUF
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -73,14 +73,25 @@ CHARACTER :: CLMARK*39
 INTEGER(KIND=JPIM) :: IUCV, IUGW, IUSS, IVCV, IVGW, IVSS, JFLD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUFPCFU',0,ZHOOK_HANDLE)
+ASSOCIATE(LAMIP=>YRCFU%LAMIP, LCUMFU=>YRCFU%LCUMFU, LFDUTP=>YRCFU%LFDUTP, &
+ & LFPLC=>YRCFU%LFPLC, LFPLCG=>YRCFU%LFPLCG, LFPLCH=>YRCFU%LFPLCH, &
+ & LFPLS=>YRCFU%LFPLS, LFPLSG=>YRCFU%LFPLSG, LFPLSH=>YRCFU%LFPLSH, &
+ & LFR=>YRCFU%LFR, LFRRC=>YRCFU%LFRRC, LFSF=>YRCFU%LFSF, LFSOIL=>YRCFU%LFSOIL, &
+ & LMOON=>YRCFU%LMOON, LNEBPAR=>YRCFU%LNEBPAR, LNEBTT=>YRCFU%LNEBTT, &
+ & LRAYD=>YRCFU%LRAYD, LRAYS=>YRCFU%LRAYS, LREACFU=>YRCFU%LREACFU, &
+ & LSTRC=>YRCFU%LSTRC, LSTRD=>YRCFU%LSTRD, LSTRT=>YRCFU%LSTRT, &
+ & NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 !*       1. MODIFY DEFAULT VALUES
 !           ---------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFPCFU',0,ZHOOK_HANDLE)
 IF (NFPCFU > 0) THEN
 
   LCUMFU=.TRUE.
@@ -234,5 +245,7 @@ ENDIF
 
 NULLIFY(GPSCFBUF%GPBUF)
 
+!     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUFPCFU',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPCFU

@@ -12,6 +12,8 @@ program TestL2C_Rayleigh_AssimPCD_ADS
   !    13-Sep-2011 J. de Kloe  change counters for meas. and obs. to IntAus
   !    23-Feb-2012 J. de Kloe  split from Test_L2C_AssimPCD_ADS.F90
   !    02-Nov-2012 J. de Kloe  remove unused use imports
+  !    27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  !    03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ modules used
@@ -30,10 +32,10 @@ program TestL2C_Rayleigh_AssimPCD_ADS
        L2C_Rayleigh_AssimPCD_ADS_type, Init_L2C_Rayleigh_AssimPCD_ADS, &
        Print_L2C_Rayleigh_AssimPCD_ADS, GetByteSize_L2C_RaylAssPCD_ADS, &
        Write_L2C_Rayleigh_AssimPCD_ADS, Read_L2C_Rayleigh_AssimPCD_ADS
-  USE EE_CFI_Datatypes, only: IntAl, IntAuc, IntAs, IntAul ! IntAus, 
+  USE EE_CFI_Datatypes, only: IntAuc, IntAs, IntAul
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
-       Close_DirectBinaryIO_module, &
-       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
+       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian, &
+       DirectBinaryIO_fileunit_type
   ! support modules
   USE ErrorHandler, only: no_error !, error_opening_file, error_deleting_file
   USE Logging, only: catch_error
@@ -47,7 +49,8 @@ program TestL2C_Rayleigh_AssimPCD_ADS
   TYPE(L2C_Rayleigh_Bin_QC_Type)        :: test_L2C_Rayleigh_Bin_QC
   TYPE(L2C_Rayl_Quality_Params_Type)    :: test_L2C_Rayl_Quality_Params
   TYPE(L2C_Rayleigh_AssimPCD_ADS_type)  :: test_L2C_Rayleigh_AssimPCD_ADS
-  integer :: error_flag, fileunit, s_actual, s
+  integer :: error_flag, s_actual, s
+  TYPE(DirectBinaryIO_fileunit_type) :: fileunit
   character(len=*), parameter :: &
        filename_test = "testfile_L2C_Rayleigh_AssimPCD_ADS"
   !  #]
@@ -57,8 +60,7 @@ program TestL2C_Rayleigh_AssimPCD_ADS
   error_flag = no_error
 
   ! this automatically selects the proper byteswapping to be used if needed
-  call Init_DirectBinaryIO_module(standalone_version=.true.,&
-                                  FileByteOrder=BigEndian,&
+  call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                   error_flag=error_flag)
   call catch_error(error_flag, "Init_DirectBinaryIO_module")
   !  #]
@@ -82,7 +84,8 @@ program TestL2C_Rayleigh_AssimPCD_ADS
        test_L2B_Rayl_Obs_Screening, error_flag)
   call catch_error(error_flag,"Write_L2B_Rayl_Obs_Screening")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init"
@@ -97,7 +100,8 @@ program TestL2C_Rayleigh_AssimPCD_ADS
        test_L2B_Rayl_Obs_Screening, error_flag)
   call catch_error(error_flag,"Read_L2B_Rayleigh_Obs_Screening")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test print"
@@ -136,7 +140,8 @@ program TestL2C_Rayleigh_AssimPCD_ADS
   call Write_L2C_Rayleigh_Bin_QC(fileunit, test_L2C_Rayleigh_Bin_QC, error_flag)
   call catch_error(error_flag,"Write_L2C_Rayleigh_Bin_QC")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init"
@@ -150,7 +155,8 @@ program TestL2C_Rayleigh_AssimPCD_ADS
   call Read_L2C_Rayleigh_Bin_QC(fileunit, test_L2C_Rayleigh_Bin_QC, error_flag)
   call catch_error(error_flag,"Read_L2C_Rayleigh_Bin_QC")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test print"
@@ -192,7 +198,8 @@ program TestL2C_Rayleigh_AssimPCD_ADS
        test_L2C_Rayl_Quality_Params, error_flag)
   call catch_error(error_flag,"Write_L2C_Rayl_Quality_Params")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init"
@@ -207,7 +214,8 @@ program TestL2C_Rayleigh_AssimPCD_ADS
        test_L2C_Rayl_Quality_Params, error_flag)
   call catch_error(error_flag,"Read_L2C_Rayl_Quality_Params")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test print"
@@ -255,7 +263,8 @@ program TestL2C_Rayleigh_AssimPCD_ADS
        test_L2C_Rayleigh_AssimPCD_ADS, error_flag)
   call catch_error(error_flag,"Write_L2C_Rayleigh_AssimPCD_ADS")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init"
@@ -270,7 +279,8 @@ program TestL2C_Rayleigh_AssimPCD_ADS
        test_L2C_Rayleigh_AssimPCD_ADS, error_flag)
   call catch_error(error_flag,"Read_L2C_Rayleigh_AssimPCD_ADS")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test 
   print *,"=== test print"

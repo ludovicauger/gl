@@ -1,10 +1,4 @@
 
-add_custom_command(
-    OUTPUT _odb_glue.c
-    COMMAND  /usr/local/apps/odb/CY40R1.001/CRAY/82/bin/create_odbglue CCMA ECMA
-    COMMENT "Generating odb glue..."
-)
-
 list( APPEND ifs_model_files
     AllObs.cc
     AllObs.h
@@ -61,16 +55,11 @@ list( APPEND ifs_model_files
     VariablesIFS.interface.F90
     ifs_init_wrapper.F90
     mpi_wrapper.F90
-    odb_wrapper.F90
-
-    ${CMAKE_CURRENT_BINARY_DIR}/_odb_glue.c
 )
-
-#link_libraries( mass massvp6 essl )
 
 ecbuild_add_library( TARGET   oopsifs
                      SOURCES  ${ifs_model_files} 
                      LIBS     ${OOPS_LIBRARIES} ${IFS_LIBRARIES}
                      INCLUDES ${OOPS_INCLUDE_DIRS} ${IFS_INCLUDE_DIRS}
-                     DEPENDS  odb_glue
                     )
+

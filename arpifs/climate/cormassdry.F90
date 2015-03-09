@@ -1,4 +1,4 @@
-SUBROUTINE CORMASSDRY(YDSPEC,PGP,KDIM3,KRET,KSTEP,LDGRID)
+SUBROUTINE CORMASSDRY(YDSPEC,PGP,KDIM3,KRET,KSTEP,LDGPMASCOR)
 
 !**** *CORMASSDRY*  Cheap mass corrector 'MASCOR'.
 !                   - ROUTINE FOR CALCULATING GLOBAL MASS
@@ -38,6 +38,7 @@ SUBROUTINE CORMASSDRY(YDSPEC,PGP,KDIM3,KRET,KSTEP,LDGRID)
 !       Original : 08-02-2008
 !       K. Yessad (Sep 2008): use array VFE_RDETAH.
 !       G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!       M.Diamantakis(Feb 2014): Fix gridpoint version of mass fixer
 !       T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     -----------------------------------------------------------------
 
@@ -62,7 +63,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM3
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP(:,:,:,:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRET 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
-LOGICAL, OPTIONAL, INTENT(IN)    :: LDGRID
+LOGICAL, INTENT(IN)              :: LDGPMASCOR
 
 !     -----------------------------------------------------------------
 
@@ -76,8 +77,7 @@ REAL(KIND=JPRB) :: ZXYB(YRDIM%NPROMA,YRDIMV%NFLEVG,YYTXYB%NDIM)
 
 REAL(KIND=JPRB) ::    ZPRESH(YRDIM%NPROMA,0:YRDIMV%NFLEVG)
 
-INTEGER(KIND=JPIM) :: IST, IEND, JF, JROF, JKGLO, IBL, ISTGLO, ITYPE
-LOGICAL :: LLADJUST
+INTEGER(KIND=JPIM) :: IST, IEND, JF, JROF, JKGLO, IBL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
@@ -85,18 +85,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "gpnorm1.intfb.h"
 #include "speree.intfb.h"
-#include "reespe.intfb.h"
 #include "gphpre.intfb.h"
 #include "verint.intfb.h"
+#include "gpmasscor.intfb.h"
 
 !     -----------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & LMASDRY=>YRDYN%LMASDRY, GMASSI=>YRDYN%GMASSI, GMASS0=>YRDYN%GMASS0, &
- & GMASSINC=>YRDYN%GMASSINC)
 IF (LHOOK) CALL DR_HOOK('CORMASSDRY',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & GMASS0=>YRDYN%GMASS0, GMASSI=>YRDYN%GMASSI, GMASSINC=>YRDYN%GMASSINC, &
+ & LMASDRY=>YRDYN%LMASDRY, NGPMASCOR=>YRDYN%NGPMASCOR, &
+ & NGPTOT=>YRGEM%NGPTOT)
 
 !     -----------------------------------------------------------------
 
@@ -106,11 +106,6 @@ IF(KRET > KDIM3) THEN
   CALL ABOR1(' KRET > KDIM3 in CORMASSDRY')
 ENDIF
 
-LLADJUST=.FALSE.
-IF( PRESENT(LDGRID) ) THEN
-  LLADJUST = LDGRID
-ENDIF
-
 ! convert surface pressure to gridpoint, store in zwork
 CALL SPEREE(1,1,YDSPEC%SP,ZWORK)
 
@@ -118,7 +113,7 @@ CALL GSTATS(1223,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) &
 !$OMP& PRIVATE(JKGLO,IST,IEND,JF,JROF,IBL) &
 !$OMP& PRIVATE(ZPRESH) &
-!$OMP& PRIVATE(ZIN,ZOUT)
+!$OMP& PRIVATE(ZIN,ZOUT,ZXYB)
 DO JKGLO=1,NGPTOT,NPROMA
   IST=1
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -183,8 +178,6 @@ CALL GSTATS(1223,1)
 !--- Now we have all the points in an NGPTOT data structure form
 !    and we can calculate grid point norms
 
-ISTGLO=1
-ITYPE=1
 CALL GPNORM1(ZWORK1,1,.FALSE.,PNORMS=ZNORMS)
 GMASS0=ZNORMS(1,1)
 IF( KSTEP == 0 .AND. GMASSI == 0.0_JPRB ) THEN
@@ -192,19 +185,15 @@ IF( KSTEP == 0 .AND. GMASSI == 0.0_JPRB ) THEN
 ENDIF
 GMASSINC=LOG(GMASS0/GMASSI)  
 
-! (instead of cormass2, need to disable spcmascor correction)
-! This is not used with LECMWF=.T.
-! but possibly spmascor correction is also correct for stretched grid
-! so this option is not necessary at all, Nils
-IF( LMASDRY.AND.LLADJUST ) THEN
-  DO JROF=1,NGPTOT
-    ZWORK(JROF)=LOG(EXP(ZWORK(JROF))-(GMASS0-GMASSI))
-  ENDDO
-  CALL REESPE(1,1,YDSPEC%SP,ZWORK)
-ENDIF
+! possibly spmascor correction is also correct for stretched grid, Nils
+!-----------------------------------------------------------------------
+! md: apply massfixer in grid-point space instead of spectral
+! it costs more but is more accurate (eliminates completely mass error)  
+!-----------------------------------------------------------------------
+IF (LDGPMASCOR) CALL GPMASSCOR(NGPMASCOR,ZWORK,YDSPEC,GMASS0,GMASSI,GMASSINC)
 
 !     -----------------------------------------------------------------
   
-IF (LHOOK) CALL DR_HOOK('CORMASSDRY',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CORMASSDRY',1,ZHOOK_HANDLE)
 END SUBROUTINE CORMASSDRY

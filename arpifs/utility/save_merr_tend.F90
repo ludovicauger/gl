@@ -7,24 +7,29 @@ SUBROUTINE SAVE_MERR_TEND(kstep)
 !     Author.
 !     -------
 !       Y.Tremolet
+!       Original : 01-Apr-2004
 
 !     Modifications.
 !     --------------
-!        Original : 01-Apr-2004
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMDIM   , ONLY : YRDIM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMODERR, ONLY : NVE3D, NVE2D, NGRBMERRCTL, TSTEP_ERR, LSCALERR
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, &
  & DEALLOCATE_SPEC, ALLOCATE_SPEC, SPECTRAL_NORM_LEVS, SELF_MUL
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: kstep
+
+!     ------------------------------------------------------------------
 
 TYPE(SPECTRAL_FIELD) , SAVE :: YLSP0
 TYPE(SPECTRAL_FIELD) :: YLSP1
@@ -33,15 +38,17 @@ CHARACTER(LEN=12) :: clfile
 REAL(KIND=JPRB) :: zz,zt
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "state2spec.intfb.h"
 #include "write_spec_grib.intfb.h"
 
 !     ------------------------------------------------------------------
-
-ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
- & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SAVE_MERR_TEND',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
+ & TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
 
 ! Output every 6 hours
 zt=6.0_JPRB*3600.0_JPRB/TSTEP   ! number of steps in 6 hours
@@ -105,6 +112,7 @@ ELSEIF (istep==idelta) THEN
   CALL DEALLOCATE_SPEC(YLSP1)
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('SAVE_MERR_TEND',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SAVE_MERR_TEND',1,ZHOOK_HANDLE)
 END SUBROUTINE SAVE_MERR_TEND

@@ -53,6 +53,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJQCOR',0,ZHOOK_HANDLE)
+ASSOCIATE(RLAPDI=>YRLAP%RLAPDI)
 
 ! ------------------------------------------------------------------
 
@@ -166,7 +167,7 @@ IF (PRESENT(cdvar)) THEN
   WRITE(NULOUT,*)' Diagnostics of the horizontal correlations :'
   ZSPLSC(:)=0.0
   DO jn=0,ksmax
-    zz=YRLAP%RLAPDI(jn)*REAL(2*jn+1,JPRB)
+    zz=RLAPDI(jn)*REAL(2*jn+1,JPRB)
     DO jl=1,klev
       ZSPLSC(jl)=ZSPLSC(jl)+zz/(PHCOR(jl,jn)**2)  
     ENDDO
@@ -179,5 +180,6 @@ CALL GSTATS(1456,1)
 
 ! ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUJQCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJQCOR

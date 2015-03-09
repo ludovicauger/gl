@@ -204,17 +204,20 @@ IOassign_read(const char  *IOASSIGN,
       ioassign->blocksize = 0;
       ioassign->concat    = 0;
       ioassign->maxproc   = 0;
+      ioassign->fromproc   = 0;
+      ioassign->toproc   = 0;
       ioassign->pipecmd   = NULL;
       
-      nitems = sscanf(oneline,"%s %s %d %d %d %d %d %d %d %d %d",
+      nitems = sscanf(oneline,"%s %s %d %d %d %d %d %d %d %d %d %d %d",
 		      file, alias,
 		      &ioassign->numbins,
 		      &ioassign->readbufsize, &ioassign->writebufsize,
 		      &ioassign->prealloc, &ioassign->extent,
 		      &ioassign->compression, &ioassign->blocksize,
-		      &ioassign->concat, &ioassign->maxproc);
+		      &ioassign->concat, &ioassign->maxproc,
+            &ioassign->fromproc, &ioassign->toproc);
       
-      if (nitems != 11) {
+      if ((nitems != 11)&&(nitems != 13)) {
 	/* Error : Possibly an invalid IOASSIGN-file format encountered */
 	pbcount = -abs(pbcount);
 	fprintf(stderr,"*** Warning: Invalid IOASSIGN-record encountered; Check format!\n");
@@ -360,17 +363,20 @@ IOassign_read_incore(const char  *IOASSIGN,
       ioassign->blocksize = 0;
       ioassign->concat    = 0;
       ioassign->maxproc   = 0;
+      ioassign->fromproc   = 0;
+      ioassign->toproc   = 0;
       ioassign->pipecmd   = NULL;
       
-      nitems = sscanf(oneline,"%s %s %d %d %d %d %d %d %d %d %d",
+      nitems = sscanf(oneline,"%s %s %d %d %d %d %d %d %d %d %d %d %d",
 		      file, alias,
 		      &ioassign->numbins,
 		      &ioassign->readbufsize, &ioassign->writebufsize,
 		      &ioassign->prealloc, &ioassign->extent,
 		      &ioassign->compression, &ioassign->blocksize,
-		      &ioassign->concat, &ioassign->maxproc);
+		      &ioassign->concat, &ioassign->maxproc,
+            &ioassign->fromproc, &ioassign->toproc);
       
-      if (nitems != 11) {
+      if ((nitems != 11)&&(nitems != 13)) {
 	/* Error : Possibly an invalid IOASSIGN-file format encountered */
 	pbcount = -abs(pbcount);
 	fprintf(stderr,"*** Warning: Invalid IOASSIGN-record encountered; Check format!\n");

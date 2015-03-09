@@ -36,14 +36,16 @@ SUBROUTINE SUTRANS()
 !        R. El Khatib  02-Mar-2012 Support for mixed multi-resolutions
 !        R. El Khatib  24-Jul-2012 Improved support for mixed multi-resolution
 !        T.Wilhelmsson 16-Aug-2013 Move resolution independent setup to SUTRANS0
+!        G.Mozdzynski  3-Feb-2015  Move setup of FLT from SUTRANS0
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMDIM   , ONLY : YRDIM
 USE YOMGEM   , ONLY : YRGEM
 USE YOMMP0   , ONLY : LSPLIT
-USE YOMTRANS , ONLY : LUSEFLT, LUSERPNM, LKEEPRPNM
+USE YOMTRANS , ONLY : LUSEFLT, LUSERPNM, LKEEPRPNM, LFFT992, LFFTW
 
 !      -----------------------------------------------------------------
 
@@ -55,29 +57,41 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 
+#include "namtrans.nam.h"
+
 #include "setup_trans.h"
 
+#include "posnam.intfb.h"
 #include "abor1.intfb.h"
 
 !      -----------------------------------------------------------------
-ASSOCIATE(NLOENG=>YRGEM%NLOENG, &
- & NRESOL=>YRDIM%NRESOL, NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SUTRANS',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NRESOL=>YRDIM%NRESOL, NSMAX=>YRDIM%NSMAX, &
+ & NLOENG=>YRGEM%NLOENG)
+
+LUSEFLT = NSMAX > 1280
+LUSERPNM = .NOT.LUSEFLT
+LKEEPRPNM = .NOT.LUSEFLT
+
+LFFT992 = .TRUE.
+LFFTW = .FALSE.
+
+CALL POSNAM(NULNAM,'NAMTRANS')
+READ(NULNAM,NAMTRANS)
+
+WRITE(NULOUT,*) ' LUSEFLT=',LUSEFLT
+WRITE(NULOUT,*) ' LUSERPNM=',LUSERPNM,' LKEEPRPNM=',LKEEPRPNM
+WRITE(NULOUT,*) ' LFFT992=',LFFT992,' LFFTW=',LFFTW
 
 !*     1.  Setup
 
 CALL SETUP_TRANS(KSMAX=NSMAX,KDGL=NDGLG,KLOEN=NLOENG(1:NDGLG),&
  & LDSPLIT=LSPLIT,&
  & KRESOL=NRESOL,LDUSEFLT=LUSEFLT,LDUSERPNM=LUSERPNM,&
- & LDKEEPRPNM=LKEEPRPNM)
-
-! The main transforms do not specify KRESOL. I.e. they default to KRESOL=1.
-IF (NRESOL/=1) THEN
-  CALL ABOR1 ('SUTRANS: MODEL RESOLUTION MUST HAVE KRESOL==1')
-ENDIF
+ & LDKEEPRPNM=LKEEPRPNM,LDUSEFFT992=LFFT992,LDUSEFFTW=LFFTW)
 
 !      -----------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUTRANS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUTRANS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUTRANS

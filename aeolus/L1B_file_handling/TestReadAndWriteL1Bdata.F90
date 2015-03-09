@@ -13,6 +13,7 @@ program TestReadAndWriteL1Bdata
   !  13-Apr-2011 J. de Kloe  initial version (based on TestReadL1Bdata.F90)
   !  03-Nov-2011 J. de Kloe  remove workarounds
   !  02-Nov-2012 J. de Kloe  remove unused use imports
+  !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -77,13 +78,11 @@ program TestReadAndWriteL1Bdata
        call program_abort(error_flag,"Init_Logging")  
 
   ! initialise the module 
-  call InitReadL1BfileModule(standalone_version=.true.,&
-                             error_flag=error_flag)
+  call InitReadL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 
-  call InitWriteL1BfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  call InitWriteL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteL1BfileModule")
 

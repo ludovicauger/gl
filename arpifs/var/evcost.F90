@@ -41,6 +41,7 @@ SUBROUTINE EVCOST(PZF)
 !      V. Guidard    01-Apr-2004 bugfix on FUVB + Add jk event
 !      B. Chapnik    22-sep-2008 ad 1D contribution to Jc (lelam case)
 !      M. Fisher     15-Feb-2013 CVA_DATA
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -50,13 +51,13 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMCMA   , ONLY : NMXOTP
-USE YOMCT0   , ONLY : LGUESS, LOBS, LOBSC1, LSIMOB, NPRINTLEV, LELAM  
+USE YOMCT0   , ONLY : LGUESS, LOBS, LOBSC1, LSIMOB, LELAM  
 USE YOMCOSJC , ONLY : FJCCOST, RINCLJC
 USE YOMCOSJB , ONLY : FJBCOST
 USE YOMCOSJO , ONLY : JOT, FJOS
 USE YOMCOSJR , ONLY : FALTSEL, FSURSEL, FSPALT, FSPSUR
 USE YEMCOSJR , ONLY : FUVB, FUVBSEL
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC, NPRINTLEV
 USE YOMDIAGVAR,ONLY : DIAG_4DVAR
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMVAR   , ONLY : NSIM4D, NDIAG, NSIM4DL, NITER4D, LJC, GCVJO, &
@@ -68,9 +69,15 @@ USE YOMJQ    , ONLY : FJQCOST
 USE VARBC_SETUP, ONLY : AFJPCOST
 USE ORDER_INDEPENDENT_SUMMATION_MOD , ONLY : ORDER_INDEP_GLOBAL_SUM
 USE MPL_MODULE, ONLY : MPL_ALLREDUCE
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZF 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPALTG(YRDIMV%NFLEVG,YRDIMF%NF3D,0:YRDIM%NVARMAX)
 REAL(KIND=JPRB) :: ZSPSURG(YRDIMF%NFD2D,0:YRDIM%NVARMAX)
 REAL(KIND=JPRB),ALLOCATABLE :: ZFCCOSTG(:,:)
@@ -84,21 +91,24 @@ REAL(KIND=JPRB) :: Z, ZDIF, ZFCC, ZJCDFI, ZZCOST, ZZF,&
  & ZZFJCA, ZZFJCS, ZZFJCT, ZZFJGT, ZSUMFJOS, ZSUMJOT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "gathercost1.intfb.h"
 #include "gathercost2.intfb.h"
 #include "gathercosto.intfb.h"
 #include "prtjo.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EVCOST',0,ZHOOK_HANDLE)
+ASSOCIATE(NVARMAX=>YRDIM%NVARMAX, &
+ & NF3D=>YRDIMF%NF3D, NFD2D=>YRDIMF%NFD2D, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 !*       1.       SYNTHESIS
 !                 ---------
 
-ASSOCIATE(NF3D=>YRDIMF%NF3D, NFD2D=>YRDIMF%NFD2D, &
- & NVARMAX=>YRDIM%NVARMAX, &
- & NFLEVG=>YRDIMV%NFLEVG)
-IF (LHOOK) CALL DR_HOOK('EVCOST',0,ZHOOK_HANDLE)
 IF( ALLOCATED(FJCCOST) )THEN
   ALLOCATE (ZFCCOSTG(SIZE(FJCCOST,1),0:NVARMAX))
 ELSE
@@ -339,6 +349,6 @@ IF (ALLOCATED(ZFCCOSTG)) DEALLOCATE(ZFCCOSTG)
 
 !     ---------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EVCOST',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EVCOST',1,ZHOOK_HANDLE)
 END SUBROUTINE EVCOST

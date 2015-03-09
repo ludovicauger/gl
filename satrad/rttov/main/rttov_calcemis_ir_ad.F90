@@ -132,19 +132,13 @@ SUBROUTINE rttov_calcemis_ir_ad( &
                                   2._jprb * coef_pccomp%emiss_c6(chan) * windsp) * Bems_ad(j)
         windsp_ad  = windsp_ad + (coef_pccomp%emiss_c2(chan) + &
                                   2._jprb * coef_pccomp%emiss_c3(chan) * windsp) * aems_ad(j)
-        IF (profiles(iprof)%s2m%u /= 0._jprb .AND. profiles(iprof)%s2m%v /= 0._jprb) THEN
+        IF (profiles(iprof)%s2m%u /= 0._jprb .OR. profiles(iprof)%s2m%v /= 0._jprb) THEN
           profiles_ad(iprof)%s2m%u = profiles_ad(iprof)%s2m%u + profiles(iprof)%s2m%u * windsp_AD / windsp
           profiles_ad(iprof)%s2m%v = profiles_ad(iprof)%s2m%v + profiles(iprof)%s2m%v * windsp_AD / windsp
           windsp_ad                = 0._jprb
-        ELSE IF (profiles(iprof)%s2m%u == 0._jprb .AND. profiles(iprof)%s2m%v == 0._jprb) THEN
+        ELSE
           profiles_ad(iprof)%s2m%u = profiles_ad(iprof)%s2m%u + windsp_ad / sqrt(2._jprb)
           profiles_ad(iprof)%s2m%v = profiles_ad(iprof)%s2m%v + windsp_AD / sqrt(2._jprb)
-          windsp_ad                = 0._jprb
-        ELSE IF (profiles(iprof)%s2m%u == 0._jprb .AND. profiles(iprof)%s2m%v /= 0._jprb) THEN
-          profiles_ad(iprof)%s2m%v = profiles_ad(iprof)%s2m%v + WINDSP_ad
-          windsp_ad                = 0._jprb
-        ELSE IF (profiles(iprof)%s2m%u /= 0._jprb .AND. profiles(iprof)%s2m%v == 0._jprb) THEN
-          profiles_ad(iprof)%s2m%u = profiles_ad(iprof)%s2m%u + windsp_ad
           windsp_ad                = 0._jprb
         ENDIF
       ENDIF

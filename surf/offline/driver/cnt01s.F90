@@ -44,6 +44,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !        Bart vd Hurk (KNMI): Writing of restart file
 !     ------------------------------------------------------------------
 #endif
+
+#include "su0yom1s.intfb.h"
+#include "cnt21s.intfb.h"
+#include "cntend.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize commons.

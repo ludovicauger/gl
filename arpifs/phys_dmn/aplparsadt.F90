@@ -340,6 +340,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APLPARSADT',0,ZHOOK_HANDLE)
+ASSOCIATE(STTEM=>YRSTA%STTEM)
 !     ------------------------------------------------------------------
 
 !*
@@ -530,7 +531,7 @@ IF ( LRRMESSP ) THEN
   CALL ACDRME ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
    & PCP5,PDELP5,PT5,PQ5,PU5,PV5,&
    & PFRMH5,ZFRMQ5,PSTRMU5,PSTRMV5,&
-   & RMESOT,RMESOQ,RMESOU,YRSTA%STTEM)  
+   & RMESOT,RMESOQ,RMESOU,STTEM)  
 ENDIF
 
 !*
@@ -561,5 +562,6 @@ IF (LLSMO) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('APLPARSADT',1,ZHOOK_HANDLE)
 END SUBROUTINE APLPARSADT

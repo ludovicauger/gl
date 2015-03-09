@@ -33,11 +33,15 @@ SUBROUTINE DEALLDFI(KULOUT)
 !        Original : 98-10-21
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMJCDFI  , ONLY: RACCSPA3, RACCSPA2, RACCSPA1
-USE YOMCT0  , ONLY: NPRINTLEV
+USE YOMMP0  , ONLY: NPRINTLEV
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -46,8 +50,9 @@ LOGICAL :: LLALLOC,LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('DEALLDFI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLP = NPRINTLEV >= 1
 
 LLALLOC = ALLOCATED(RACCSPA3 )
@@ -68,5 +73,6 @@ IF(LLALLOC) THEN
   DEALLOCATE(RACCSPA1)
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DEALLDFI',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLDFI

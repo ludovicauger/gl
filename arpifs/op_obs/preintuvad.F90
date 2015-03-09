@@ -60,8 +60,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('PREINTUVAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 ZEPS=1.E-8_JPRB
@@ -119,8 +119,8 @@ DO JOBS = 1 , KLEN
 ENDDO
     
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PREINTUVAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('PREINTUVAD',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 

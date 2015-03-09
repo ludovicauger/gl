@@ -38,6 +38,8 @@
 #   23-Mar-2012 J. de Kloe  adapt to underscore in version in datapackname
 #   02-Nov-2012 J. de Kloe  add check on new install_installtest.sc script
 #   28-Nov-2012 J. de Kloe  add special rules for AuxMet/AuxClim IODD versions
+#   02-Apr-2014 J. de Kloe  add checks for L2B_EE2BUFR converter tool
+#   14-May-2014 J. de Kloe  add checks for Software_Ver in the AuxPar files
 #
 #  #]
 #  #[ imported modules
@@ -106,6 +108,19 @@ def Retrieve_Ref_Doc(XmlText):
             # to break before reaching that line
             break
     return Ref_Doc
+    #  #]
+def Retrieve_Software_Ver(XmlText):
+    #  #[
+    Software_Ver = None
+    lines = XmlText.split('\n')
+    for line in lines:
+        if (line.find('<Software_Ver>') > -1):
+            Software_Ver = line.split('>')[1].split('<')[0]
+            # the first occurrence is the one we need (part of the MPH)
+            # the next occurrence is in MPH_Default_Fields, so we have
+            # to break before reaching that line
+            break
+    return Software_Ver
     #  #]
 def SplitXpath(Xpath):
     #  #[
@@ -235,16 +250,31 @@ dirname = pathname.split('/')[4]
 # yields Test_L2BP_V1.50
 Version_Task_IPF2B_L1B_L2B_TTF = dirname.split('V')[1]
 
+# this is the version of the L2B_EE2BUFR converter tool
+# it should match the one mentioned inside the fortran code
+Xpath = "/Task_Table/List_of_Pools/Pool[2]/List_of_Tasks/Task/Version"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Version_Task_IPF2B_L2B2BUFR_TT = nodes[0].firstChild.nodeValue
+
+# this is the path to the L2B_EE2BUFR converter tool
+Xpath = "/Task_Table/List_of_Pools/Pool[2]/List_of_Tasks/Task/File_Name"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+pathname = nodes[0].firstChild.nodeValue
+dirname = pathname.split('/')[4]
+Version_Task_IPF2B_L2B2BUFR_TTF = dirname.split('V')[1]
+
 # this is the version of the L2B_ReportGenerator
 # it should match the one mentioned inside this generator
-Xpath = "/Task_Table/List_of_Pools/Pool[2]/List_of_Tasks/Task/Version"
+Xpath = "/Task_Table/List_of_Pools/Pool[3]/List_of_Tasks/Task/Version"
 #nodes = xpath.Evaluate(Xpath,ParsedFile)
 nodes = MyXpathEvaluate(Xpath,ParsedFile)
 Version_Task_IPF2_REP_GEN_TT = nodes[0].firstChild.nodeValue
 
 # this is the version of the L2B_ReportGenerator
 # it should match the one mentioned inside this generator
-Xpath = "/Task_Table/List_of_Pools/Pool[2]/List_of_Tasks/Task/File_Name"
+Xpath = "/Task_Table/List_of_Pools/Pool[3]/List_of_Tasks/Task/File_Name"
 #nodes = xpath.Evaluate(Xpath,ParsedFile)
 nodes = MyXpathEvaluate(Xpath,ParsedFile)
 pathname = nodes[0].firstChild.nodeValue
@@ -266,6 +296,12 @@ print "Version_Task_IPF2_REP_GEN_TT         = ["+\
       Version_Task_IPF2_REP_GEN_TT+"]"
 print "Version_Task_IPF2_REP_GEN_TTF        = ["+\
       Version_Task_IPF2_REP_GEN_TTF+"]"
+
+print "Version_Task_IPF2B_L2B2BUFR_TT       = ["+\
+      Version_Task_IPF2B_L2B2BUFR_TT+"]"
+print "Version_Task_IPF2B_L2B2BUFR_TTF      = ["+\
+      Version_Task_IPF2B_L2B2BUFR_TTF+"]"
+
 #  #]
 #  #[ check version numbers in file 2 (WSconfig)
 File = os.path.join(RootDir,TestFile2)
@@ -384,6 +420,9 @@ Version_IODD_AuxClim = get_F90_IODD_value(File,"iodd_version_AuxClim")
 # retrieve the RBC IODD version number
 Version_IODD_RBC = get_F90_IODD_value(File,"iodd_version_AuxRBC")
 
+# retrieve the L2B AuxPar IODD version number
+Version_IODD_AuxPar = get_F90_IODD_value(File,"iodd_version_AuxPar")
+
 print "Fortran90 results:"
 print "Version_Task_IPF2B_L1B_L2B_F90        = ["+\
       Version_Task_IPF2B_L1B_L2B_F90+"]"
@@ -395,6 +434,8 @@ print "iodd_version_AuxClim                  = ["+\
       Version_IODD_AuxClim+"]"
 print "iodd_version_AuxRBC                   = ["+\
       Version_IODD_RBC+"]"
+print "iodd_version_AuxPar                   = ["+\
+      Version_IODD_AuxPar+"]"
 
 #  #]
 #  #[ check version numbers in file 5 (L2B_ReportGenerator)
@@ -609,6 +650,13 @@ for File in FileList:
             # pass: these are L1B and L2A software version numbers, so
             #       checking their consistency is not our job
             pass
+        elif (Task_Name == "IPF2B_L2B2BUFR"):
+            if (Task_Version != Version_Task_IPF2B_L2B2BUFR_TT):
+                print "Error in file: "+FileName
+                print "Version of Task_Name: "+Task_Name
+                print "should be:       "+Version_Task_IPF2B_L2B2BUFR_TT
+                print "but seems to be: "+Task_Version
+                ProblemsFound = True
         else:
             print "testing file: "+FileName
             print "Task_Name = "+Task_Name
@@ -643,15 +691,26 @@ for File in FileList:
         if (debug): print "debug: extracting Ref_Doc element"
         Ref_Doc = Retrieve_Ref_Doc(XmlText)
         if (debug): print "Ref_Doc contained: ",Ref_Doc
-                
+        Software_Ver = Retrieve_Software_Ver(XmlText)
+        if (debug): print "Software_Ver contained: ",Software_Ver
+        
         AuxPar_IODD_Version = Ref_Doc[-5:]
-        if (AuxPar_IODD_Version != Version_IODD_L2BC):
+        if (AuxPar_IODD_Version != Version_IODD_AuxPar):
             print "Error in file: "+File
             print "Ref_Doc in this AuxPar file should refer to the current IODD"
             print "version used by the Processor:"
-            print "it should be:    "+Version_IODD_L2BC
+            print "it should be:    "+Version_IODD_AuxPar
             print "but seems to be: "+AuxPar_IODD_Version
             print "Ref_Doc = "+Ref_Doc
+            ProblemsFound = True
+
+        AuxPar_Software_ver = Software_Ver[-5:]
+        if (AuxPar_Software_ver != Version_Task_IPF2B_L1B_L2B_F90):
+            print "Error in file: "+File
+            print 'Software versions should be consistent!'
+            print 'AuxPar_Software_ver = ', AuxPar_Software_ver
+            print 'Version_Task_IPF2B_L1B_L2B_F90 = ',\
+                  Version_Task_IPF2B_L1B_L2B_F90
             ProblemsFound = True
 
 if (debug): print "removing temp file list_of_AuxParFiles.txt"
@@ -709,7 +768,7 @@ if (NS != Expected_NS):
 print "Checking: "+L2BAuxPar_SchemaFile
 NS = ExtractNameSpace(os.path.join(RootDir,
                                    os.path.join("schemas",L2BAuxPar_SchemaFile)))
-Expected_NS = "http://www.esa.int/schemas/ae/AUX_PAR_2B_"+Version_IODD_L2BC
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_PAR_2B_"+Version_IODD_AuxPar
 if (NS != Expected_NS):
     print "ERROR: schema file: "+L2BAuxPar_SchemaFile
     print "has namespace: "+NS

@@ -50,7 +50,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RCS
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
+!YT USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 USE YOMCT0   , ONLY : LECMWF
 USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RCTVEG   ,&
  & RGL      ,SODELX   ,GCZ0H    ,ALBGLA   ,ALBMAX   ,&
@@ -100,7 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namvdoz.nam.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(YSD_VVD=>YRSURF%YSD_VVD, YSP_SBD=>YRSURF%YSP_SBD)
+!YT ASSOCIATE(YSD_VVD=>YRSURF%YSD_VVD, YSP_SBD=>YRSURF%YSP_SBD)
 IF (LHOOK) CALL DR_HOOK('SUPHY1',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -300,9 +300,11 @@ IF (GC1Y1 > 60._JPRB) THEN
   CALL ABOR1 ('GC1Y1 FOR C1-VAPOUR PHASE IS BIGGER THAN 60.')
 ENDIF
 
-IF ((YSD_VVD%NUMFLDS < 8).AND.(RZHZ0M /= 1.0_JPRB)) THEN
-  CALL ABOR1('YSD_VVD%NUMFLDS<8 IMPLIES RZHZ0M=1.0_JPRB !...')
-ENDIF
+!YT Dependency on surface fields should go somewhere else!
+!YT
+!YT IF ((YSD_VVD%NUMFLDS < 8).AND.(RZHZ0M /= 1.0_JPRB)) THEN
+!YT   CALL ABOR1('YSD_VVD%NUMFLDS<8 IMPLIES RZHZ0M=1.0_JPRB !...')
+!YT ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -393,7 +395,9 @@ WRITE(UNIT=KULOUT,FMT='(&
  & XCRINR,XCRINV  
 
 WRITE(UNIT=KULOUT,FMT='('' SODELX = ''/5E11.4/5E11.4)') SODELX
-IF(YSP_SBD%NLEVS > 9)  CALL ABOR1(' TOO MANY SOIL LAYERS !')
+!YT Dependency on surface fields should go somewhere else!
+!YT
+!YT IF(YSP_SBD%NLEVS > 9)  CALL ABOR1(' TOO MANY SOIL LAYERS !')
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMVDOZ '')')
 
@@ -439,5 +443,5 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUPHY1',1,ZHOOK_HANDLE)
-END ASSOCIATE
+!YT END ASSOCIATE
 END SUBROUTINE SUPHY1

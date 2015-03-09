@@ -71,11 +71,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "foutcnorm.intfb.h"
 
 ! ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NDGUNG=>YRDIM%NDGUNG, NDGLG=>YRDIM%NDGLG, NDGUXG=>YRDIM%NDGUXG, &
- & NTCMAX=>YRDIM%NTCMAX, &
- & NFRSTLAT=>YRMP%NFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('WRTCFOU',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, &
+ & NTCMAX=>YRDIM%NTCMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NFRSTLAT=>YRMP%NFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 ! ------------------------------------------------------------------
 
 ! 1/ Preliminary initialisations:
@@ -239,6 +239,6 @@ ENDIF
 
 ! ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('WRTCFOU',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WRTCFOU',1,ZHOOK_HANDLE)
 END SUBROUTINE WRTCFOU

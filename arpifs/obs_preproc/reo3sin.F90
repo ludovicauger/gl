@@ -3,7 +3,7 @@ SUBROUTINE REO3SIN(KTSP ,&
  & LDMESAGE,LDTAKEN)  
 
 !**** SUBROUTINE REO3SIN - PROCESS INPUT RETRIEVED AtMOSPERIC PARAMETERS:
-!**** OZONE LAYERS, TEMPERATURE, WATER VAPOUR LAYERS, GRG variables, GHG variables
+!**** OZONE LAYERS, TEMPERATURE, WATER VAPOUR LAYERS, CHEM variables, GHG variables
 !                        - AND AEROSOL OPTICAL DEPTH
 
 !        E. HOLM/D. VASILJEVIC     ECMWF     2000-01-11
@@ -51,7 +51,7 @@ SUBROUTINE REO3SIN(KTSP ,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 !        A.Benedetti   18-Mar-2005 Included aerosol optical depth 
-!        A.Dethof      09-May-2005 Include GRG variables
+!        A.Dethof      09-May-2005 Include CHEM variables
 !        R.Engelen     20-Jun-2006 Include GHG variables
 
 !-----------------------------------------------------------------------
@@ -66,8 +66,10 @@ USE YOMNMCOD , ONLY : NPRESVC
 USE YOMMKODB , ONLY :  NMKCMVSE ,LTOTREM
 USE YOETHF   , ONLY : RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
  & R3LES    ,R4IES    ,R4LES  
-USE YOM_YGFL , ONLY : JPGHG, JPGRG
+USE YOM_YGFL , ONLY : JPGHG, JPCHEM_ASSIM
 USE YOMLUN   , ONLY : NULOUT
+USE YOMOBS   , ONLY : RCOEFIASICO2, RCOEFSCIACO2, RCOEFTANSOCO2 &
+ &, RCOEFIASICH4, RCOEFSCIACH4, RCOEFTANSOCH4
 
 !-----------------------------------------------------------------------
 
@@ -117,9 +119,9 @@ INTEGER(KIND=JPIM) :: IODA, JODA, &
 INTEGER(KIND=JPIM) :: ILBS, JLBS, &
  & ILBSSTAT, ILBSEVEN1, ILBSEVEN2, ILBSRDBFL, ILBSANFLG, &
  & ILBSPFLG, ILBSFLG
-INTEGER(KIND=JPIM) :: IGRG, JGRG, JGRGVAR, &
- & IGRGSTAT, IGRGEVEN1, IGRGEVEN2, IGRGRDBFL, IGRGANFLG, &
- & IGRGPFLG, IGRGFLG
+INTEGER(KIND=JPIM) :: ICHEM, JCHEM, JCHEMVAR, &
+ & ICHEMSTAT, ICHEMEVEN1, ICHEMEVEN2, ICHEMRDBFL, ICHEMANFLG, &
+ & ICHEMPFLG, ICHEMFLG
 INTEGER(KIND=JPIM) :: IAUX, JALL, &
  & IAUSTAT, IAUEVEN1, IAUEVEN2, IAURDBFL, IAUANFLG, &
  & IAUPFLG, IAUFLG  , IAUVERCO  
@@ -178,11 +180,12 @@ REAL(KIND=JPRB) :: ZODAPRES, ZODAPRL, ZODA, &
 REAL(KIND=JPRB) :: ZLBSPRES, ZLBSPRL, ZLBS, &
  & ZLBSOERR, ZLBSPERR, ZLBSFERR, ZLBSRERR, &
  & ZLBSFGER, ZLBSFGCC1, ZLBSFGCC2, &
- & ZLBSFGDEP, ZLBSANDEP
-REAL(KIND=JPRB) :: ZGRGPRES, ZGRGPRL, ZGRG, &
- & ZGRGOERR, ZGRGPERR, ZGRGFERR, ZGRGRERR, &
- & ZGRGFGER, ZGRGFGCC1, ZGRGFGCC2, &
- & ZGRGFGDEP, ZGRGANDEP
+ & ZLBSFGDEP, ZLBSANDEP, & 
+ & ZLIDTOP, ZLIDBOT
+REAL(KIND=JPRB) :: ZCHEMPRES, ZCHEMPRL, ZCHEM, &
+ & ZCHEMOERR, ZCHEMPERR, ZCHEMFERR, ZCHEMRERR, &
+ & ZCHEMFGER, ZCHEMFGCC1, ZCHEMFGCC2, &
+ & ZCHEMFGDEP, ZCHEMANDEP
 REAL(KIND=JPRB) :: ZAU, ZAUPRES, ZAUPRL, &
  & ZAUPERR, ZAUOERR, ZAUFERR, ZAURERR, &
  & ZAUFGER, ZAUFGCC1, ZAUFGCC2, &
@@ -360,7 +363,7 @@ ISFIND=    SATHDR(KTSP,MDBAERSTF)
 !                                  2. T
 !                                  3. PWC
 !                                  4. AEROSOL OPTICAL DEPTH AT 0.55 MICRONS (AOD)
-!                                  5. GRG(JPGRG)
+!                                  5. CHEM(JPCHEM_ASSIM)
 !                                  6. CLOUD OPTICAL DEPTH (COD) 
 !                                  7. RATIO OF FINE MODE TO TOTAL AEROSOL OPTICAL DEPTH AT 0.55 MICRONS (RAO)
 !                                  8. AEROSOL REFLECTANCE (RFA)
@@ -721,15 +724,29 @@ GHG_LOOP: DO JGHG=1,JPGHG
       ENDIF
 
       IF(ZGHG /= RMDI) THEN
-        ! SCIAMACHY data correction
-        IF ((INSTYP == 175) .AND. (IOBYEAR == 2010)) THEN
-          ZGHG = ZGHG * (1.004)**3
-        ELSEIF ((INSTYP == 175) .AND. (IOBYEAR == 2011)) THEN
-          ZGHG = ZGHG * 1.004 
+        ! IASI CO2
+        IF ((INSTYP == 221)  .AND. (IVNM == 186)) THEN 
+          ZGHGOERR = ZGHGOERR * RCOEFIASICO2
         ENDIF
-        ! SCIAMACHY
-        IF (INSTYP == 175) THEN 
-          ZGHGOERR = SQRT(ZGHGOERR**2+(0.01*ZGHG)**2)    ! observation error + 1% obsvalue
+        ! IASI CH4
+        IF ((INSTYP == 221)  .AND. (IVNM == 188)) THEN 
+          ZGHGOERR = ZGHGOERR * RCOEFIASICH4
+        ENDIF
+        ! SCIAMACHY CO2
+        IF ((INSTYP == 175)  .AND. (IVNM == 186)) THEN 
+          ZGHGOERR = ZGHGOERR * RCOEFSCIACO2
+        ENDIF
+        ! SCIAMACHY CH4
+        IF ((INSTYP == 175)  .AND. (IVNM == 188)) THEN 
+          ZGHGOERR = ZGHGOERR * RCOEFSCIACH4
+        ENDIF
+        ! TANSO CO2
+        IF ((INSTYP == 516)  .AND. (IVNM == 186)) THEN 
+          ZGHGOERR = ZGHGOERR * RCOEFTANSOCO2
+        ENDIF
+        ! TANSO CH4
+        IF ((INSTYP == 516)  .AND. (IVNM == 188)) THEN 
+          ZGHGOERR = ZGHGOERR * RCOEFTANSOCH4
         ENDIF
       ELSE
         ZGHGOERR = RMDI
@@ -761,90 +778,90 @@ ENDDO GHG_LOOP
 !-----------------------------------------------------------------------
 
 !-----------------------------------------------------------------------
-!*          4.5         GRG
+!*          4.5         CHEM
 
-GRG_LOOP: DO JGRG=1,JPGRG
-  GRG_VAR_LOOP: DO JGRGVAR   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
-    IF(ROBODY(JGRGVAR  ,MDBVNM) == NVNUMB( 79+JGRG)) THEN
-      IGRG  = JGRGVAR
-      IVNM  = NVNUMB( 79+JGRG)
+CHEM_LOOP: DO JCHEM=1,JPCHEM_ASSIM
+  CHEM_VAR_LOOP: DO JCHEMVAR   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
+    IF(ROBODY(JCHEMVAR  ,MDBVNM) == NVNUMB( 79+JCHEM)) THEN
+      ICHEM  = JCHEMVAR
+      IVNM  = NVNUMB( 79+JCHEM)
 
 !*          4.5.1       SET/GET
 
-      CALL GETSETE(IGRG,&
-       & ZGRGPRES,ZGRGPRL,ZGRG ,&
-       & ZGRGFGER,ZGRGFGCC1,ZGRGFGCC2,&
-       & ZGRGPERR,ZGRGOERR,ZGRGFERR,ZGRGRERR,&
-       & ZGRGFGDEP,ZGRGANDEP,&
-       & IGRGSTAT,IGRGEVEN1,IGRGEVEN2,IGRGRDBFL,IGRGANFLG,&
-       & IGRGFLG,IGRGPFLG)
+      CALL GETSETE(ICHEM,&
+       & ZCHEMPRES,ZCHEMPRL,ZCHEM ,&
+       & ZCHEMFGER,ZCHEMFGCC1,ZCHEMFGCC2,&
+       & ZCHEMPERR,ZCHEMOERR,ZCHEMFERR,ZCHEMRERR,&
+       & ZCHEMFGDEP,ZCHEMANDEP,&
+       & ICHEMSTAT,ICHEMEVEN1,ICHEMEVEN2,ICHEMRDBFL,ICHEMANFLG,&
+       & ICHEMFLG,ICHEMPFLG)
 
-      ZGRGPRES= ROBODY(IGRG,MDBPPP)
-      ZGRGPRL = ROBODY(IGRG,MDBPRL)
+      ZCHEMPRES= ROBODY(ICHEM,MDBPPP)
+      ZCHEMPRL = ROBODY(ICHEM,MDBPRL)
 
 !*          4.5.2       VARIABLE
 
-      IF(ROBODY(IGRG  ,MDBVAR) /= RMDI .AND. ROBODY(IGRG  ,MDBVAR) /= 0._JPRB ) THEN
-        ZGRG  = ROBODY(IGRG  ,MDBVAR  )
+      IF(ROBODY(ICHEM  ,MDBVAR) /= RMDI .AND. ROBODY(ICHEM  ,MDBVAR) /= 0._JPRB ) THEN
+        ZCHEM  = ROBODY(ICHEM  ,MDBVAR  )
       ELSE
-        IGRGSTAT = ICHSTAT_REJECT( IGRGSTAT )
+        ICHEMSTAT = ICHSTAT_REJECT( ICHEMSTAT )
       ENDIF
 
 !*          4.5.3       ERROR STATISTICS
 !                       Different observation errors for observations
 !                       with and without averaging kernels
 
-      ZGRGPERR = RMDI
+      ZCHEMPERR = RMDI
     
       IF(ROBHDR(KTSP ,MDB_RETRTYPE_AT_HDR) == 1 ) THEN
-!        ZGRGOERR = ROBODY(IGRG,MDB_OBS_AK_ERROR_AT_ERRSTAT)       ! with averaging kernels
-        ZGRGOERR = ROBODY(IGRG,MDBOER)          ! without averaging kernels
-        IF(ZGRGOERR == RMDI) ZGRGOERR = 0.10*ZGRG ! missing obs errors set to 10% of obs value
+!        ZCHEMOERR = ROBODY(ICHEM,MDB_OBS_AK_ERROR_AT_ERRSTAT)       ! with averaging kernels
+        ZCHEMOERR = ROBODY(ICHEM,MDBOER)          ! without averaging kernels
+        IF(ZCHEMOERR == RMDI) ZCHEMOERR = 0.10*ZCHEM ! missing obs errors set to 10% of obs value
       ELSE
-        ZGRGOERR = ROBODY(IGRG,MDBOER)            ! without averaging kernels
-        IF(ZGRGOERR == RMDI) ZGRGOERR = 0.10*ZGRG ! missing obs errors set to 10% of obs value
+        ZCHEMOERR = ROBODY(ICHEM,MDBOER)            ! without averaging kernels
+        IF(ZCHEMOERR == RMDI) ZCHEMOERR = 0.10*ZCHEM ! missing obs errors set to 10% of obs value
       ENDIF
 
       IF(IVNM == 181) THEN            !NO2 data: set obserr to 20% of 1.6e-6 for values >1.6e-6
-        IF(ZGRG /= RMDI) THEN
-          IF(ZGRG > 1.6e-6) THEN
-            ZGRGOERR = 0.2*ZGRG
+        IF(ZCHEM /= RMDI) THEN
+          IF(ZCHEM > 1.6e-6) THEN
+            ZCHEMOERR = 0.2*ZCHEM
           ELSE
-            ZGRGOERR = MAX(ZGRGOERR,3.2e-7_JPRB) !set obserr to MAX(obserr, 0.02*1.6e-6)
+            ZCHEMOERR = MAX(ZCHEMOERR,3.2e-7_JPRB) !set obserr to MAX(obserr, 0.02*1.6e-6)
           ENDIF
         ENDIF
       ENDIF
 
-      IF(ZGRG /= RMDI) THEN
-        ZGRGOERR = MAX(ZGRGOERR,0.05*ZGRG)        ! minimun value of 5% obsvalue
+      IF(ZCHEM /= RMDI) THEN
+        ZCHEMOERR = MAX(ZCHEMOERR,0.05*ZCHEM)        ! minimun value of 5% obsvalue
       ELSE
-        ZGRGOERR = RMDI
+        ZCHEMOERR = RMDI
       ENDIF
 
       
-      CALL FINOEREV(ZGRGPERR,ZGRGOERR,RMDI,ZGRGFERR)
+      CALL FINOEREV(ZCHEMPERR,ZCHEMOERR,RMDI,ZCHEMFERR)
 
 !*          4.5.4       STATUS, EVENTS, FLAGS
 
-      IF(NMKCMVSE( 79+JGRG,KCDSQNO,KOBSQNO) == 0)  THEN
-        IGRGSTAT = ICHSTAT_REJECT( IGRGSTAT )
+      IF(NMKCMVSE( 79+JCHEM,KCDSQNO,KOBSQNO) == 0)  THEN
+        ICHEMSTAT = ICHSTAT_REJECT( ICHEMSTAT )
       ENDIF
-      CALL PPVAFL(IGRGPFLG,IGRGFLG,IGRGRDBFL)
+      CALL PPVAFL(ICHEMPFLG,ICHEMFLG,ICHEMRDBFL)
 
 !*          4.5.5       DEPARTURES
 
 !*          4.5.6       UPDATE BODY ENTRY
 
-      CALL REO3BE (IGRG     ,&
-       & IVNM    ,NPRESVC ,ZGRGPRES ,ZGRGPRL  ,ZGRG     ,&
-       & ZGRGOERR ,ZGRGPERR ,ZGRGFERR ,ZGRGRERR ,&
-       & ZGRGFGER ,ZGRGFGCC1,ZGRGFGCC2,&
-       & ZGRGFGDEP,ZGRGANDEP,&
-       & IGRGSTAT ,IGRGEVEN1,IGRGEVEN2,&
-       & IGRGRDBFL,IGRGANFLG  )
+      CALL REO3BE (ICHEM     ,&
+       & IVNM    ,NPRESVC ,ZCHEMPRES ,ZCHEMPRL  ,ZCHEM     ,&
+       & ZCHEMOERR ,ZCHEMPERR ,ZCHEMFERR ,ZCHEMRERR ,&
+       & ZCHEMFGER ,ZCHEMFGCC1,ZCHEMFGCC2,&
+       & ZCHEMFGDEP,ZCHEMANDEP,&
+       & ICHEMSTAT ,ICHEMEVEN1,ICHEMEVEN2,&
+       & ICHEMRDBFL,ICHEMANFLG  )
     ENDIF
-  ENDDO GRG_VAR_LOOP
-ENDDO GRG_LOOP
+  ENDDO CHEM_VAR_LOOP
+ENDDO CHEM_LOOP
 !-----------------------------------------------------------------------
 !*          4.6         RETRIEVED AEROSOL OPTICAL DEPTH AT 0.55 MICRONS (AOD) 
 
@@ -888,6 +905,11 @@ AOD_LOOP: DO JAOD   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
 
     IF(ISFIND == 5) THEN   ! check surface flag indicator to select AOD over ocean only 
       ZAODOERR  = 0.05_JPRB 
+    ENDIF
+
+! BEN - for now this should work, but needs to introduce check on instrument
+    IF(ROBODY(IAOD,MDBOER) /= RMDI) THEN
+        ZAODOERR = ROBODY(IAOD,MDBOER)          !take AOD errors from errstat for AATSR and PMAP (if not missing value)
     ENDIF
 
     CALL FINOEREV(ZAODPERR,ZAODOERR,RMDI,ZAODFERR)
@@ -1175,6 +1197,22 @@ LBS_LOOP: DO JLBS   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
       ILBSSTAT = ICHSTAT_REJECT( ILBSSTAT )
     ENDIF
 
+!!BEN - reject data that are above 12km and 1km 
+    ZLIDTOP=12000._JPRB
+    ZLIDBOT=1000._JPRB
+    IF(ROBODY(ILBS  ,MDBVAR) /= RMDI .AND. ROBODY(ILBS  ,MDBVAR) > 0.0_JPRB .AND. &
+     &                       ZLBSPRES < ZLIDTOP .AND. ZLBSPRES > ZLIDBOT) THEN
+      ZLBS     = ROBODY(ILBS  ,MDBVAR  )
+    ELSE
+      ILBSSTAT = ICHSTAT_REJECT( ILBSSTAT )
+    ENDIF
+
+    IF(ROBODY(ILBS  ,MDBVAR) /= RMDI .AND. ROBODY(ILBS  ,MDBVAR) > 0.0_JPRB) THEN
+      ZLBS     = ROBODY(ILBS  ,MDBVAR  )
+    ELSE
+      ILBSSTAT = ICHSTAT_REJECT( ILBSSTAT )
+    ENDIF
+
 !*          4.11.3       ERROR STATISTICS
 
     ZLBSPERR = RMDI
@@ -1185,10 +1223,21 @@ LBS_LOOP: DO JLBS   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
 !BEN GET LIDAR ERROR FROM BODY
     ZLBSOERR = ROBODY(ILBS,MDBOER)
 
-!    IF(ZLBS < 0.0_JPRB) THEN
-!      ZLBS = RMDI
-!      ZLBSOERR = RMDI
-!    ENDIF
+! Reduce error by 10.
+!    ZLBSOERR = ROBODY(ILBS,MDBOER)/10.0_JPRB
+
+    IF(ZLBS < 0.0_JPRB) THEN
+      ZLBS = RMDI
+      ZLBSOERR = RMDI
+    ENDIF
+
+! BEN 
+
+!! BEN INCREASE ERROR TO EXPRESS REPRESENTATIVENESS ERROR AS A FUNCTION OF HEIGHT
+    IF(ZLBSOERR /= RMDI .AND. ZLBSPRES < ZLIDTOP .AND. ZLBSPRES > ZLIDBOT) THEN
+      ZLBSOERR = ZLBSOERR + 0.5_JPRB * ZLBSOERR * (ZLIDTOP-ZLBSPRES)/(ZLIDTOP-ZLIDBOT)
+    ENDIF
+
     CALL FINOEREV(ZLBSPERR,ZLBSOERR,RMDI,ZLBSFERR)
 
 !*          4.11.4       STATUS, EVENTS, FLAGS

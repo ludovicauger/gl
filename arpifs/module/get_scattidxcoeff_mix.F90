@@ -9,6 +9,7 @@ MODULE GET_SCATTIDXCOEFF_MIX
 ! -------
 
 ! 21-Nove-2013  LF Meunier     Initial version (based on get_lwpcoeff_mix)
+! 19-Nove-2014  C. Lupu        Updates to sensors and platform lists from rttov_consts
 
 USE PARKIND1, ONLY: JPIM, JPRB
 
@@ -52,7 +53,7 @@ CONTAINS
 FUNCTION GET_SCATTIDXCOEFF( KSENS_ID, YDCOEFF)
 
   USE YOMHOOK, ONLY : LHOOK, DR_HOOK 
-  USE YOMSATS, ONLY : MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_MHS, MSENSOR_ATMS
+  USE RTTOV_CONST, ONLY : inst_id_amsua, inst_id_amsub, inst_id_mhs, inst_id_atms
 
   INTEGER(KIND=JPIM), INTENT(IN) :: KSENS_ID          ! I: Sensor ID
   TYPE(YSCATTCOEFF), INTENT(OUT) :: YDCOEFF           ! O: Coefficients
@@ -67,13 +68,13 @@ FUNCTION GET_SCATTIDXCOEFF( KSENS_ID, YDCOEFF)
 
   SELECT CASE(KSENS_ID)
 
-    CASE(MSENSOR_AMSUA)
+    CASE(inst_id_amsua)
       I=1
-    CASE(MSENSOR_AMSUB) 
+    CASE(inst_id_amsub) 
       I=2
-    CASE(MSENSOR_MHS)
+    CASE(inst_id_mhs)
       I=2
-    CASE(MSENSOR_ATMS)
+    CASE(inst_id_atms)
       I=3
     CASE DEFAULT
       GET_SCATTIDXCOEFF = .FALSE.

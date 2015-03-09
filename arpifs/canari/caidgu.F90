@@ -29,19 +29,22 @@ SUBROUTINE CAIDGU
 !    R. El Khatib 08-Aug-20011 : management of relative extrema : we select the
 !                 smallest pair (lat,lon) in order to ensure bit-reproductibility
 !    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!    K. Yessad (July 2014): Rename some variables.
 !****-------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NTASKS
+USE YOMCT0   , ONLY : NTASKS_CANARI
 USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMTAG   , ONLY : MTAGGSUM
 USE YOMANCS  , ONLY : RDEGREES
 USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
  & RMIN     ,RMAX     ,RPLACE   ,NBNIV    ,CNAME  
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: IPOIN(JPNUMAX), IZPOIN(JPNUMAX)
@@ -55,14 +58,18 @@ INTEGER(KIND=JPIM) :: IERR, ITAG1,ITAG2, ITAG3, ITAG4, ITAG5, ITAG6, IROC
 INTEGER(KIND=JPIM) :: JROC, JTASK, JZ, JNUM, ITAG7, ITAG8, ITAG9 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAIDGU',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+!-----------------------------------------------------------------------
 
 !**---------------------------------------------------------------------
 !**  - 1 - Globalisation des resultats si memoire non distribuee.
 !**        -----------------------------------------------------
-
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
-IF (LHOOK) CALL DR_HOOK('CAIDGU',0,ZHOOK_HANDLE)
 
 !*     2.1   initialisations
 
@@ -75,7 +82,7 @@ IF (LHOOK) CALL DR_HOOK('CAIDGU',0,ZHOOK_HANDLE)
 
 !*     2.2   nombre de donnees
 
-  DO JTASK = 1 , NTASKS
+  DO JTASK = 1 , NTASKS_CANARI
     DO JNUM = 1 , JPNUMAX
       IPOIN(JNUM) = IPOIN(JNUM) + NBPOINT(JNUM,JTASK)
     ENDDO
@@ -83,7 +90,7 @@ IF (LHOOK) CALL DR_HOOK('CAIDGU',0,ZHOOK_HANDLE)
 
 !*     2.3   moments du premier et second ordre + extrema et localisation en radians
 
-  DO JTASK = 1 , NTASKS
+  DO JTASK = 1 , NTASKS_CANARI
     DO JNUM = 1 , JPNUMAX
 !DIR$ SHORTLOOP
       DO JZ = 1 , NBNIV(JNUM)
@@ -275,6 +282,6 @@ ENDIF
  & '------------------------------------------------')  
 
 !**---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CAIDGU',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CAIDGU',1,ZHOOK_HANDLE)
 END SUBROUTINE CAIDGU

@@ -59,8 +59,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    RESET REFERENCE COST FUNCTION TO 0.
 !              -----------------------------------
 
-ASSOCIATE(NPSP=>YRMP%NPSP)
 IF (LHOOK) CALL DR_HOOK('SUJR',0,ZHOOK_HANDLE)
+ASSOCIATE(NPSP=>YRMP%NPSP)
 FSPALT(:,:,:)=0.0_JPRB
 IF (NPSP == 1) FSPSUR(:,:)=0.0_JPRB
 
@@ -97,7 +97,7 @@ FSURSEL(:)=1.0_JPRB
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUJR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUJR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJR
 

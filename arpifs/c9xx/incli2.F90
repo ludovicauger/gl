@@ -81,13 +81,15 @@ SUBROUTINE INCLI2
 !      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMCT0   , ONLY : NPRINTLEV,NQUAD
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : NQUAD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LSOLV
 USE YOMCST   , ONLY : RG
@@ -97,6 +99,8 @@ USE YOMGEM   , ONLY : YRGEM
 USE YOMCLI   , ONLY : LIEEE, NPINT, NDATX, NDATY, NTPMER, NTPGLA, NTPLAC, SMASK, &
  & SMANQ, SVEG, SFCZ0, SALBN, SALBX, SALBM, SALBG, SALBB, SEMIN, SEMIX, SEMIM, &
  & SEMIG, SEMIB, SDEPN, SDEPX, SARGN, SARGX, SSABN, SSABX, SZZ0M, SZZ0B, SZZ0U  
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -146,13 +150,13 @@ LOGICAL :: LLCOSP, LLIMST, LLPOLE
 #include "inter8.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NDGENG=>YRDIM%NDGENG, NSMAX=>YRDIM%NSMAX, NDGLG=>YRDIM%NDGLG, &
- & NDLON=>YRDIM%NDLON, NDGSAG=>YRDIM%NDGSAG, &
- & RMUCEN=>YRGEM%RMUCEN, RLOCEN=>YRGEM%RLOCEN, NLOENG=>YRGEM%NLOENG, &
- & NSTTYP=>YRGEM%NSTTYP, NHTYP=>YRGEM%NHTYP, RSTRET=>YRGEM%RSTRET, &
- & NMENG=>YRGEM%NMENG)
 IF (LHOOK) CALL DR_HOOK('INCLI2',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG, &
+ & NDLON=>YRDIM%NDLON, NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NHTYP=>YRGEM%NHTYP, NLOENG=>YRGEM%NLOENG, NMENG=>YRGEM%NMENG, &
+ & NSTTYP=>YRGEM%NSTTYP, RLOCEN=>YRGEM%RLOCEN, RMUCEN=>YRGEM%RMUCEN, &
+ & RSTRET=>YRGEM%RSTRET)
 !     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
@@ -784,7 +788,6 @@ CALL LFILAF(IREP,INUM,.TRUE.)
 CALL FAIRME(IREP,INUM,'KEEP')
 
 !     ------------------------------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('INCLI2',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('INCLI2',1,ZHOOK_HANDLE)
 END SUBROUTINE INCLI2

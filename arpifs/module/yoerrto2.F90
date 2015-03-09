@@ -9,16 +9,20 @@ SAVE
 !     -----------------------------------------------------------------
 !*    ** *YOERRTO2* - RRTM ORIGINAL COEFFICIENTS FOR INTERVAL 2
 !     BAND 2:  250-500 cm-1 (low - H2O; high - H2O)
+! ABozzo May 2013 updated to rrtmg v4.85
+!     band 2:  350-500 cm-1 (low key - h2o; high key - h2o)
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: NO2  = 16
 
 !     The ith set of reference fractions are from the ith reference
 !     pressure level.
-REAL(KIND=JPRB) :: FRACREFAO(NO2,13), FRACREFBO(NO2)
+REAL(KIND=JPRB) :: FRACREFAO(NO2), FRACREFBO(NO2)
 REAL(KIND=JPRB) :: KAO(5,13,NO2)
 REAL(KIND=JPRB) :: KBO(5,13:59,NO2)
-REAL(KIND=JPRB) :: SELFREFO(10,NO2) , FORREFO(NO2)
+REAL(KIND=JPRB) :: SELFREFO(10,NO2) , FORREFO(4,NO2)
+
+
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM LW RADIATION **

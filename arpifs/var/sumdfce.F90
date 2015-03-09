@@ -74,10 +74,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    0.2   Vertically integrate height or vorticity, and normalize it.
 !           -----------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('SUMDFCE',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG)
 
 NULLIFY(ZFCEVO)
 
@@ -171,6 +171,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUMDFCE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUMDFCE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUMDFCE

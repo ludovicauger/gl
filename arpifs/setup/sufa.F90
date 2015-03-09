@@ -70,7 +70,7 @@ USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAMXL   ,YFASCC2  ,YFAGCCA
 USE YOMARG   , ONLY : NSUPERSEDE
 USE YOMFPCT0 , ONLY : NFPCT0
-USE YOMOPH   , ONLY : CFNPL
+USE YOMOPH   , ONLY : YROPH
 USE TYPE_FADS, ONLY : YSUFAD
 
 !     ------------------------------------------------------------------
@@ -97,6 +97,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFA',0,ZHOOK_HANDLE)
+ASSOCIATE(CFNPL=>YROPH%CFNPL)
 
 !     ------------------------------------------------------------------
 
@@ -326,5 +327,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUFA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFA

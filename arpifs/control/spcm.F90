@@ -46,6 +46,7 @@ SUBROUTINE SPCM(CDCONF,YDLAP,YDSP)
 !   R. El Khatib 18-Jul-2012 Fullpos move away
 !   P. Marguinaud (Sep 2012): make ZSPAUXG argument of SPCSI optional 
 !                             to avoid passing a NULL pointer
+!   18-Oct-2012 G. Mozdzynski : improve NH performance at scale
 !   J. Hague      (Aug 2013): add YDSL for OOPS
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !------------------------------------------------------------------------------
@@ -62,7 +63,7 @@ USE YOMLAP   , ONLY : TLAP
 USE YOMMP0   , ONLY : MYSETN, MYSETW
 USE YOMMP    , ONLY : YRMP
 USE YOMSP    , ONLY : SPVOR_FLT, SPDIV_FLT
-USE YOMLDDH  , ONLY : LRSIDDH
+USE YOMLDDH  , ONLY : YRLDDH
 USE YOMSPDDH , ONLY : SPTNDHD_VOR      ,SPTNDHD_DIV      ,SPTNDHD_T    , &
  &                    SPTNDHD_GFL      ,SPTNDSI_VOR      ,SPTNDSI_DIV  , &
  &                    SPTNDSI_T        ,SPTNDHD_SPD      ,SPTNDHD_SVD  , &
@@ -115,13 +116,14 @@ REAL(KIND=JPRB) ::  Z, ZHOOK_HANDLE
 #include "spfilt.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
- & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
- & NPSP=>YRMP%NPSP, NSPSTAF=>YRMP%NSPSTAF, NPTRMF=>YRMP%NPTRMF, &
- & NSPEC2V=>YRMP%NSPEC2V, NPROCM=>YRMP%NPROCM, NSPEC2VF=>YRMP%NSPEC2VF, &
- & LIMPF=>YRDYN%LIMPF, LSIDG=>YRDYN%LSIDG, NCURRENT_ITER=>YRDYN%NCURRENT_ITER, &
- & NSITER=>YRDYN%NSITER, LMASCOR=>YRDYN%LMASCOR)
 IF (LHOOK) CALL DR_HOOK('SPCM',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
+ & NFLEVG=>YRDIMV%NFLEVG, NFLSUR=>YRDIMV%NFLSUR, &
+ & LGPMASCOR=>YRDYN%LGPMASCOR, LIMPF=>YRDYN%LIMPF, LMASCOR=>YRDYN%LMASCOR, &
+ & LSIDG=>YRDYN%LSIDG, NCURRENT_ITER=>YRDYN%NCURRENT_ITER, NSITER=>YRDYN%NSITER, &
+ & LRSIDDH=>YRLDDH%LRSIDDH, &
+ & NPROCM=>YRMP%NPROCM, NPSP=>YRMP%NPSP, NPTRMF=>YRMP%NPTRMF, &
+ & NSPEC2V=>YRMP%NSPEC2V, NSPEC2VF=>YRMP%NSPEC2VF, NSPSTAF=>YRMP%NSPSTAF)
 !     ------------------------------------------------------------------
 
 IF (LSIDG.OR.(LNHDYN.AND.LIMPF)) THEN
@@ -141,7 +143,8 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
   !   ncurrent_iter<nsiter: never done.
 
   LLDO=(MYSETW == NPROCM(0).AND.(NPSP==1))
-  LLMASCOR=LMASCOR.AND.(CDCONF == 'A'.OR.CDCONF == 'I').AND.LLDO.AND.(NCURRENT_ITER==NSITER)
+  LLMASCOR=LMASCOR.AND.(.NOT.LGPMASCOR).AND.(CDCONF == 'A'.OR.CDCONF == 'I') & 
+  &               .AND.LLDO.AND.(NCURRENT_ITER==NSITER)
   IF( LLMASCOR ) CALL SPCMASCOR(YDLAP, YDSP)
 
   ! * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.
@@ -215,7 +218,6 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
       !     - Each zonal wave number has to be treated separately
 
       CALL GSTATS(1023,0)
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JMLOC,IM,ISTA,IEND)
       DO JMLOC=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
         IM=YDLAP%MYMS(JMLOC)
         ISTA=NSPSTAF(IM)
@@ -241,7 +243,6 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
           ENDIF
         ENDIF
       ENDDO
-!$OMP END PARALLEL DO
       CALL GSTATS(1023,1)
 
     ELSE
@@ -373,6 +374,6 @@ ENDIF ! CDCONF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPCM',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPCM',1,ZHOOK_HANDLE)
 END SUBROUTINE SPCM

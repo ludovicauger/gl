@@ -31,6 +31,7 @@ SUBROUTINE SPCIMPFSOLVEAD(LDONEM,YDLAP,PSPDIVP,PSDIVP)
 !     Modifications.
 !     --------------
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -42,6 +43,7 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : ROMEGA
 USE YOMDYN   , ONLY : YRDYN
 USE YOMGEM   , ONLY : YRGEM
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -77,12 +79,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVL=>YRDIMV%NFLEVL, &
- & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
- & MYLEVS=>YRMP%MYLEVS, &
- & RSTRET=>YRGEM%RSTRET, &
- & RBT=>YRDYN%RBT, SIVP=>YRDYN%SIVP, TDT=>YRDYN%TDT)
 IF (LHOOK) CALL DR_HOOK('SPCIMPFSOLVEAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
+ & RBT=>YRDYN%RBT, SIVP=>YRDYN%SIVP, &
+ & RSTRET=>YRGEM%RSTRET, &
+ & MYLEVS=>YRMP%MYLEVS, &
+ & TDT=>YRRIP%TDT)
 
 !     ------------------------------------------------------------------
 
@@ -182,6 +185,6 @@ DEALLOCATE(ZSPDIVP)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPCIMPFSOLVEAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPCIMPFSOLVEAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPCIMPFSOLVEAD

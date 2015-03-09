@@ -79,6 +79,8 @@ USE varbc_table, ONLY : NOBGROUP, JPMXNGROUP, JPMXNQCPARMS, &
 USE mpl_module, ONLY : MPL_ALLREDUCE, MPL_BARRIER
 USE ORDER_INDEPENDENT_SUMMATION_MOD , ONLY : ORDER_INDEP_GLOBAL_SUM2
 
+USE MPL_BROADCAST_MOD, ONLY : MPL_BROADCAST
+
 !------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -1486,16 +1488,21 @@ SUBROUTINE load_table (cdfilename)
 !   --------------
 !   Original    2008/03/01
 !   Guidard     2010/02/03  - Add optional intent
+!   Hague       2014/11/26  - Only read VARBC.cycle file with task 1 - and broadcast 
 !-----------------------------------------------------------------------
+
+integer ier
 
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: cdfilename
 INTEGER(KIND=JPIM)  :: ios, ig, jg, inparam, idate, itime, iversion
 INTEGER(KIND=JPIM) :: ipred, incheck, icdtype
 INTEGER(KIND=JPIM) :: iultmp
+INTEGER(KIND=JPIM) :: is1, is2, is3
+INTEGER(KIND=JPIM) :: mytag
 CHARACTER(LEN=4)    :: clexpid
 CHARACTER(LEN=80)   :: clheader
 CHARACTER(LEN=80)   :: clfname
-CHARACTER(LEN=10000):: cline
+CHARACTER(LEN=12000):: cline
 LOGICAL             :: llexist
 REAL(KIND=JPRB)     :: zhook_handle
 
@@ -1511,7 +1518,12 @@ ENDIF
 
 WRITE(nulout,'(/,a)') myname//': Reading bias information from file '//trim(clfname)  
 
-INQUIRE(file=trim(clfname),exist=llexist)
+if(myproc.eq.1) then
+  INQUIRE(file=trim(clfname),exist=llexist)
+endif
+
+mytag=34500
+call mpl_broadcast(llexist,ktag=mytag,cdstring="VarBCsetup:load_table")
 
 IF (.NOT. llexist) THEN
 
@@ -1519,82 +1531,155 @@ IF (.NOT. llexist) THEN
   nobgroup = 0
   nobparam = 0
 
-ELSE ! Read on all processors
+ELSE !  
 
   iultmp = reserve_lun()
-  OPEN(iultmp,file=trim(clfname),form='formatted',status='old',iostat=ios)
-  IF (ios/=0) CALL ABOR1(myname//': Cannot open file '//trim(clfname))
+
+  if(myproc.eq.1) then 
+    OPEN(iultmp,file=trim(clfname),form='formatted',status='old',iostat=ios)
+
+    IF (ios/=0) CALL ABOR1(myname//': Cannot open file '//trim(clfname))
 
 ! Read header information
 ! -----------------------
-  READ(iultmp,'(a)') clheader
-  IF(clheader(1:11) == 'VARBC_cycle') THEN
-    READ(clheader,'(19x,i3)') iversion
-    READ(iultmp,*) clexpid, idate, itime
-  ELSE
-    iversion = 0
-    READ(clheader,*) clexpid, idate, itime
-  ENDIF
-  WRITE(nulout,'(a,a4,a,i8,a,i6,a,i3)') & 
- & myname//': expid = ', clexpid(1:4), &
- &          ' date = ', idate, &
- &          ' time = ', itime,&
- &          ' file version ',iversion
-  IF (iversion /= jpversion) &
- &  WRITE(nulout,'(a,i3)') myname//': Current VarBC version is ', jpversion 
+    READ(iultmp,'(a)') clheader
+    IF(clheader(1:11) == 'VARBC_cycle') THEN
+      READ(clheader,'(19x,i3)') iversion
+      READ(iultmp,*) clexpid, idate, itime
+    ELSE
+      iversion = 0
+      READ(clheader,*) clexpid, idate, itime
+    ENDIF
+    WRITE(nulout,'(a,a4,a,i8,a,i6,a,i3)') & 
+   & myname//': expid = ', clexpid(1:4), &
+   &          ' date = ', idate, &
+   &          ' time = ', itime,&
+   &          ' file version ',iversion
+    IF (iversion /= jpversion) &
+   &  WRITE(nulout,'(a,i3)') myname//': Current VarBC version is ', jpversion 
  
-  READ(iultmp,*) nobgroup, nobparam
-  IF (nobgroup>jpmxngroup) CALL ABOR1(myname//': Increase jpmxngroup')
+    READ(iultmp,*) nobgroup, nobparam
+    IF (nobgroup>jpmxngroup) CALL ABOR1(myname//': Increase jpmxngroup')
+  endif 
+  mytag=mytag+1
+  call mpl_broadcast(iversion,ktag=mytag,cdstring="VarBCsetup:load_table")
+  mytag=mytag+1
+  call mpl_broadcast(nobgroup,ktag=mytag,cdstring="VarBCsetup:load_table")
+  mytag=mytag+1
+  call mpl_broadcast(nobparam,ktag=mytag,cdstring="VarBCsetup:load_table")
 
 ! Read parameter information for each data group
 ! ----------------------------------------------
   incheck = 0
   DO jg = 1, nobgroup
     IF (iversion == jpversion .OR. iversion >= 4) THEN
+  
+      if(myproc.eq.1) then
+        READ(iultmp,'(a)') cline
+        READ(cline(4:),*) ig
+  
+        IF (jg /= ig) CALL ABOR1(myname//': Inconsistent group index.')
 
-      READ(iultmp,'(a)') cline
-      READ(cline(4:),*) ig
+        READ(iultmp,'(a)') cline
+        yvarbc(jg)%obsclass = cline(7:)
 
-      IF (jg /= ig) CALL ABOR1(myname//': Inconsistent group index.')
+        READ(iultmp,'(a)') cline
+        yvarbc(jg)%groupkey = cline(5:)
 
-      READ(iultmp,'(a)') cline
-      yvarbc(jg)%obsclass = cline(7:)
+!LLL Extend group key for old format NEXRAD observations (ground-based radar composites),
+        if (yvarbc(jg)%groupkey == '       125') then
+         yvarbc(jg)%groupkey = '       125 STAGE IV'
+          write(nulout,'(2a)') 'NEXRAD group key extended to ',yvarbc(jg)%groupkey
+        endif
+!LLL
 
-      READ(iultmp,'(a)') cline
-      yvarbc(jg)%groupkey = cline(5:)
+        READ(iultmp,'(a)') cline               ! skip label
 
-      READ(iultmp,'(a)') cline               ! skip label
+        READ(iultmp,'(a)') cline
+        READ(cline(7:),*) yvarbc(jg)%ncount
 
-      READ(iultmp,'(a)') cline
-      READ(cline(7:),*) yvarbc(jg)%ncount
+        READ(iultmp,'(a)') cline
+        READ(cline(7:),*) yvarbc(jg)%nparam
 
-      READ(iultmp,'(a)') cline
-      READ(cline(7:),*) yvarbc(jg)%nparam
+        inparam = yvarbc(jg)%nparam
+        ALLOCATE(yvarbc(jg)%npredcs(inparam), yvarbc(jg)%aparam0(inparam), &
+               & yvarbc(jg)%aparams(inparam), yvarbc(jg)%nhstfgdep(nhstbins))
 
-      inparam = yvarbc(jg)%nparam
-      ALLOCATE(yvarbc(jg)%npredcs(inparam), yvarbc(jg)%aparam0(inparam), &
-             & yvarbc(jg)%aparams(inparam), yvarbc(jg)%nhstfgdep(nhstbins))
+        READ(iultmp,'(a)') cline
+        READ(cline(8:),*) yvarbc(jg)%npredcs
 
-      READ(iultmp,'(a)') cline
-      READ(cline(8:),*) yvarbc(jg)%npredcs
-
-      READ(iultmp,'(a)') cline
-      READ(cline(8:),*) yvarbc(jg)%aparam0
-      WHERE (ABS(yvarbc(jg)%aparam0/RMDI - 1.0)<0.01) yvarbc(jg)%aparam0 = RMDI
+        READ(iultmp,'(a)') cline
+        READ(cline(8:),*) yvarbc(jg)%aparam0
+        WHERE (ABS(yvarbc(jg)%aparam0/RMDI - 1.0)<0.01) yvarbc(jg)%aparam0 = RMDI
       
-      READ(iultmp,'(a)') cline
-      READ(cline(8:),*) yvarbc(jg)%aparams
-      WHERE (ABS(yvarbc(jg)%aparams/RMDI - 1.0)<0.01) yvarbc(jg)%aparams = RMDI
+        READ(iultmp,'(a)') cline
+        READ(cline(8:),*) yvarbc(jg)%aparams
+        WHERE (ABS(yvarbc(jg)%aparams/RMDI - 1.0)<0.01) yvarbc(jg)%aparams = RMDI
       
-      READ(iultmp,'(a)') cline
-      READ(cline(8:),*) yvarbc(jg)%nhstfgdep
+        READ(iultmp,'(a)') cline
+        READ(cline(8:),*) yvarbc(jg)%nhstfgdep
+      endif
       
     ELSE ! older versions
+      OPEN(iultmp,file=trim(clfname),form='formatted',status='old',iostat=ios)
+
+      IF (ios/=0) CALL ABOR1(myname//': Cannot open file '//trim(clfname))
+
+! Read header information
+! -----------------------
+      READ(iultmp,'(a)') clheader
+      IF(clheader(1:11) == 'VARBC_cycle') THEN
+        READ(clheader,'(19x,i3)') iversion
+        READ(iultmp,*) clexpid, idate, itime
+      ELSE
+        iversion = 0
+        READ(clheader,*) clexpid, idate, itime
+      ENDIF
+      WRITE(nulout,'(a,a4,a,i8,a,i6,a,i3)') & 
+     & myname//': expid = ', clexpid(1:4), &
+     &          ' date = ', idate, &
+     &          ' time = ', itime,&
+     &          ' file version ',iversion
+      IF (iversion /= jpversion) &
+     &  WRITE(nulout,'(a,i3)') myname//': Current VarBC version is ', jpversion 
+ 
+      READ(iultmp,*) nobgroup, nobparam
+      IF (nobgroup>jpmxngroup) CALL ABOR1(myname//': Increase jpmxngroup')
+
       CALL read_oldtables (iultmp, iversion, jg, inparam)
     ENDIF
     incheck = incheck + inparam
   ENDDO
 
+  IF (iversion == jpversion .OR. iversion >= 4) THEN
+
+    mytag=mytag+1
+    call mpl_broadcast(yvarbc(1:nobgroup)%obsclass,ktag=mytag,cdstring="VarBCsetup:load_table")
+    mytag=mytag+1
+    call mpl_broadcast(yvarbc(1:nobgroup)%groupkey,ktag=mytag,cdstring="VarBCsetup:load_table")
+    mytag=mytag+1
+    call mpl_broadcast(yvarbc(1:nobgroup)%ncount,ktag=mytag,cdstring="VarBCsetup:load_table")
+    mytag=mytag+1
+    call mpl_broadcast(yvarbc(1:nobgroup)%nparam,ktag=mytag,cdstring="VarBCsetup:load_table")
+    do jg=1,nobgroup
+      inparam = yvarbc(jg)%nparam
+      if(myproc.ne.1) then
+        incheck=incheck+inparam
+        ALLOCATE(yvarbc(jg)%npredcs(inparam), yvarbc(jg)%aparam0(inparam), &
+               & yvarbc(jg)%aparams(inparam), yvarbc(jg)%nhstfgdep(nhstbins))
+      endif
+      mytag=mytag+1
+      call mpl_broadcast(yvarbc(jg)%npredcs,ktag=mytag,cdstring="VARBC_SETUP:LOAD_TABLE")
+      mytag=mytag+1
+      call mpl_broadcast(yvarbc(jg)%aparam0,ktag=mytag,cdstring="VARBC_SETUP:LOAD_TABLE")
+      mytag=mytag+1
+      call mpl_broadcast(yvarbc(jg)%aparams,ktag=mytag,cdstring="VARBC_SETUP:LOAD_TABLE")
+      mytag=mytag+1
+      call mpl_broadcast(yvarbc(jg)%nhstfgdep,ktag=mytag,cdstring="VARBC_SETUP:LOAD_TABLE")
+   enddo
+    
+
+  ENDIF
   WRITE(nulout,'(a,i6,a,i6,a)') &
      & myname//': Read ', nobgroup, ' groups with ', nobparam, ' parameters'  
 
@@ -1602,55 +1687,81 @@ ELSE ! Read on all processors
 
 ! Read predictor statistics
 ! -------------------------
-  IF (iversion==jpversion .or. iversion>=4) THEN
 
-    READ(iultmp,FMT='(a)') cline
-    READ(cline(10:),*) ipred
-    IF (ipred-1>JPMXNPRED) CALL ABOR1(myname//': Increase JPMXNPRED.') 
+  IF (iversion==jpversion .or. iversion>=4) THEN
+    if(myproc.eq.1) then
+      READ(iultmp,FMT='(a)') cline
+      READ(cline(10:),*) ipred
+      IF (ipred-1>JPMXNPRED) CALL ABOR1(myname//': Increase JPMXNPRED.') 
+    endif
+
+    mytag=mytag+1
+    call MPL_BROADCAST(ipred,ktag=mytag,cdstring="VarBCsetup:load_table")
 
     IF (iversion==4) THEN
-      
-      READ(iultmp,'(a)') cline
-      READ(cline(10:),*) mpredxcnt(0:ipred-1,0:ipred-1,1)
-      
-      READ(iultmp,'(a)') cline
-      READ(cline(10:),*) apredmean(0:ipred-1,1)
-      
-      READ(iultmp,'(a)') cline
-      READ(cline(10:),*) apredxcov(0:ipred-1,0:ipred-1,1)
+      if(myproc.eq.1) then      
 
-      ! In old versions, predictor stats are global. As first approximation, copy this to all groups
-      DO jg = 2, nobgroup
-        mpredxcnt(0:ipred-1,0:ipred-1,jg) = mpredxcnt(0:ipred-1,0:ipred-1,1)
-        apredmean(0:ipred-1,jg)           = apredmean(0:ipred-1,1)
-        apredxcov(0:ipred-1,0:ipred-1,jg) = apredxcov(0:ipred-1,0:ipred-1,1)
-      ENDDO
+        READ(iultmp,'(a)') cline
+        READ(cline(10:),*) mpredxcnt(0:ipred-1,0:ipred-1,1)
+      
+        READ(iultmp,'(a)') cline
+        READ(cline(10:),*) apredmean(0:ipred-1,1)
+      
+        READ(iultmp,'(a)') cline
+        READ(cline(10:),*) apredxcov(0:ipred-1,0:ipred-1,1)
+
+        ! In old versions, predictor stats are global. As first approximation, copy this to all groups
+        DO jg = 2, nobgroup
+          mpredxcnt(0:ipred-1,0:ipred-1,jg) = mpredxcnt(0:ipred-1,0:ipred-1,1)
+          apredmean(0:ipred-1,jg)           = apredmean(0:ipred-1,1)
+          apredxcov(0:ipred-1,0:ipred-1,jg) = apredxcov(0:ipred-1,0:ipred-1,1)
+        ENDDO
+      endif
 
     ELSE
+ 
       IF (.NOT.PRESENT(cdfilename)) THEN
         IF (.NOT.ALLOCATED(mpredxcnt)) ALLOCATE(mpredxcnt(0:jpmxnpred,0:jpmxnpred,1:jpmxngroup))
         IF (.NOT.ALLOCATED(apredmean)) ALLOCATE(apredmean(0:jpmxnpred,1:jpmxngroup))
         IF (.NOT.ALLOCATED(apredxcov)) ALLOCATE(apredxcov(0:jpmxnpred,0:jpmxnpred,1:jpmxngroup))
       ENDIF
- 
-      DO jg = 1, nobgroup
-      
-        READ(iultmp,'(a)') cline
-        READ(cline(4:),*) ig
 
-        IF (jg /= ig) CALL ABOR1(myname//': Inconsistent group index in predictor stats')
+      is1=size(mpredxcnt,DIM=1)
+      is2=size(mpredxcnt,DIM=2)
+      is3=size(mpredxcnt,DIM=3)
 
-        READ(iultmp,'(a)') cline
-        READ(cline(10:),*) mpredxcnt(0:ipred-1,0:ipred-1,jg)
+      if(MYPROC.eq.1) then
+        DO jg = 1, nobgroup
       
-        READ(iultmp,'(a)') cline
-        READ(cline(10:),*) apredmean(0:ipred-1,jg)
+          READ(iultmp,'(a)') cline
+          READ(cline(4:),*) ig
+  
+          IF (jg /= ig) CALL ABOR1(myname//': Inconsistent group index in predictor stats')
+  
+          READ(iultmp,'(a)') cline
+          READ(cline(10:),*) mpredxcnt(0:ipred-1,0:ipred-1,jg)
       
-        READ(iultmp,'(a)') cline
-        READ(cline(10:),*) apredxcov(0:ipred-1,0:ipred-1,jg)
+          READ(iultmp,'(a)') cline
+          READ(cline(10:),*) apredmean(0:ipred-1,jg)
+        
+          READ(iultmp,'(a)') cline
+          READ(cline(10:),*) apredxcov(0:ipred-1,0:ipred-1,jg)
 
-      ENDDO
+        ENDDO
+      ENDIF
+
+      CLOSE(iultmp)
+
+      call free_lun(iultmp)
+
     ENDIF
+
+    mytag=mytag+1
+    call MPL_BROADCAST(mpredxcnt(0:is1-1,0:is2-1,1:is3),KTAG=mytag,CDSTRING='VARBC_SETUP:LOAD_TABLE')
+    mytag=mytag+1
+    call MPL_BROADCAST(apredmean(0:is1-1,1:is3),        KTAG=mytag,CDSTRING='VARBC_SETUP:LOAD_TABLE')
+    mytag=mytag+1
+    call MPL_BROADCAST(apredxcov(0:is1-1,0:is2-1,1:is3),KTAG=mytag,CDSTRING='VARBC_SETUP:LOAD_TABLE')
 
   ELSE ! older versions
     IF (iversion==0) THEN
@@ -1668,15 +1779,16 @@ ELSE ! Read on all processors
       apredmean(0:ipred-1,jg)           = apredmean(0:ipred-1,1)
       apredxcov(0:ipred-1,0:ipred-1,jg) = apredxcov(0:ipred-1,0:ipred-1,1)
     ENDDO
+
+    CLOSE(iultmp)
+
+    call free_lun(iultmp)
+
   ENDIF
 
   WRITE(nulout,'(a)') &
      & myname//': Read predictor statistics'  
 
-  CLOSE(iultmp)
-  call free_lun(iultmp)
-
-  IF (nproc>1) CALL MPL_BARRIER(CDSTRING=myname)
 
 ENDIF
 

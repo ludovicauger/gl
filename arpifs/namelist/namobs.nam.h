@@ -70,6 +70,15 @@
 !     Cruse_dpdt              R Assumed DpDt for crusing
 !     Ascend_dpdt             R Assumed DpDt for ascending
 !     Dscend_dpdt             R Assumed DpDt for descending
+!*
+!     L_ACOS_CO2              If true uses ACOS observation operator for CO2 data
+!     LGHGDRYPSH              If true corrects the GHG observation operator use dry surface pressure
+!     RCOEFIASICO2            Coefficient to apply to IASI CO2 observation errors
+!     RCOEFSCIACO2            Coefficient to apply to SCIAMACHY CO2 observation errors
+!     RCOEFTANSOCO2           Coefficient to apply to TANSO CO2 observation errors
+!     RCOEFIASICH4            Coefficient to apply to IASI CH4 observation errors
+!     RCOEFSCIACH4            Coefficient to apply to SCIAMACHY CH4 observation errors
+!     RCOEFTANSOCH4           Coefficient to apply to TANSO CH4 observation errors
 
 
 
@@ -88,7 +97,9 @@ NAMELIST/NAMOBS/&
 &,LVDFTRAJ,LVDFMIN,LZ0FC, LRLOI,  LGPSRO_NEW_THIN &
 &,LAIREP_DpDt, L_SMOOTH_DpDt, L_AOD_DUALCV_OP, LSAATOPZTD &
 &,No_Passes, Land_Take_off_time_limit, Cruse_dpdt, Ascend_dpdt, Descend_dpdt &
-&,Cruse1_level_code, Cruse2_level_code, Ascending_code, Descending_code
+&,Cruse1_level_code, Cruse2_level_code, Ascending_code, Descending_code &
+&, L_ACOS_CO2, LGHGDRYPSH, RCOEFIASICO2, RCOEFSCIACO2, RCOEFTANSOCO2 &
+&, RCOEFIASICH4, RCOEFSCIACH4, RCOEFTANSOCH4
 
 !     ------------------------------------------------------------------
 

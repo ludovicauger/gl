@@ -206,6 +206,8 @@ subroutine get_odb_flags(ctype,bdef,bits)
      &// "contam_cld_flag    :1;" &       ! // cloud contamination
      &// "contam_rain_flag   :1;" &       ! // rain contamination
      &// "contam_aerosol_flag:1;" &       ! // aerosol contamination
+     &// "bad_emissivity     :1;" &       ! // missing or not sensible emissivity values
+     &// "model_cld_flag     :1;" &       ! // model cloud
      &// ""
   endif
 

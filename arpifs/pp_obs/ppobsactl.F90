@@ -175,8 +175,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(YSD_VVD=>YRSURF%YSD_VVD)
 IF (LHOOK) CALL DR_HOOK('PPOBSACTL',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VVD=>YRSURF%YSD_VVD)
 !-----------------------------------------------------------------------
 
 !**---------------------------------------------------------------------
@@ -284,8 +284,8 @@ DO JROF = 1 , ILEN
 ENDDO
 
 !**---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PPOBSACTL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('PPOBSACTL',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 

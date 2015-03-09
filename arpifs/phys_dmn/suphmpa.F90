@@ -35,21 +35,22 @@ SUBROUTINE SUPHMPA(KULOUT)
 !     Author.
 !     -------
 !       R. Zaaboul
+!        Original : 28-Feb-2006
 
 !     Modifications.
 !     --------------
-!        Original : 28-Feb-2006
 !           E. BAZILE : 01-09-2006 : Modified for LCVPPKF.
 !        Y. Seity : 28-March-2007 Move chemistry setup under suphmse       
 !        O.Riviere: 01/10/2008 removal of call to now obsolete aro_iniapft
 !        S.Riette: 24 Aug 2011 add call to AROINI_NEB
 !        Y.Seity: 9 Feb 2014 : add autoconversion setup (*CRIAUT*)
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDYN, ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMPARAR, ONLY : NSPLITR,NSV,LOWARM,LAROBU_ENABLE,NRR,CMICRO,CSEDIM,&
  &    CMF_UPDRAFT,XLINI,XALP_PERT,XABUO,XBENTR,XBDETR,XCMF,XENTR_MF, &
  &    XCRAD_MF,XENTR_DRY,XDETR_DRY,XDETR_LUP,XKCF_MF,XKRC_MF,&
@@ -58,7 +59,7 @@ USE YOMPARAR, ONLY : NSPLITR,NSV,LOWARM,LAROBU_ENABLE,NRR,CMICRO,CSEDIM,&
 
 USE YOMARPHY, ONLY : LMICRO,LTURB,LKFBCONV,LMFSHAL,LMPA
 USE YOMPHY, ONLY : LCVPPKF,LEDKF
-USE YOMLDDH   , ONLY : LSDDH
+USE YOMLDDH   , ONLY : YRLDDH
 USE YOMCT0 ,ONLY : LTWOTL
 USE YEMGEO, ONLY : YREGEO
 USE YOMDIM    ,ONLY : YRDIM
@@ -104,12 +105,14 @@ CHARACTER (LEN=4)   :: CLSV_ADV_SCHEME  ! type of advection scheme for tracer sc
 !#include "aroini_mfshal.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & TSTEP=>YRDYN%TSTEP, LMAP=>YREGEO%LMAP)
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMPA',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LMAP=>YREGEO%LMAP, &
+ & LSDDH=>YRLDDH%LSDDH, &
+ & TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
+
 !       1. Initialisation of MesoNH constantes
 
 CALL AROINI_CSTMNH (KULOUT,LTWOTL,.NOT.LMAP)
@@ -118,7 +121,7 @@ CALL AROINI_CSTMNH (KULOUT,LTWOTL,.NOT.LMAP)
 
 ZTSTEP=TSTEP
 CALL AROINI_MICRO (KULOUT,ZTSTEP,LOWARM,CMICRO,NSPLITR,CSEDIM,LCRIAUTI,&
-                   RCRIAUTI,RT0CRIAUTI,RCRIAUTC)
+ &                 RCRIAUTI,RT0CRIAUTI,RCRIAUTC)
 
 !       3. Initialisation of Budget
 
@@ -194,6 +197,6 @@ ENDIF
 CALL AROINI_NEB
 
 ! -----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUPHMPA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUPHMPA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHMPA

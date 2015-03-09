@@ -63,6 +63,11 @@ SUBROUTINE SM_EKF_MAIN(KL,KBLOCK,KSEKFCV,KSTART,KSTOP,&
 !       2009-02-10 - P. de Rosnay - Code cleaned and coding standard SEKF controle loop (remove GOTO) 
 !       2009-12-15 - P. de Rosnay - Exit LoopSEKF 
 !       2011-08-01 - J. Munoz Sabater - Introduced SMOS data for the SM analysis
+!       2013-02-15 - J. Munoz Sabater - Optimized for smos namelist
+!       2014-04-09 - P. de Rosnay - use pertubed state at KSTART in Jacobian computation
+!       2014-04-28 - J. Munoz Sabater - Retrieval of soil type for soil properties retrieval
+!       2014-06-18 - P. de Rosnay - ASCAT Soil moisture Data Assimilation in operation for IFS 40R3
+!       2014-07-02 - D. Salmond & P de Rosnay introduce NOBS_ASCAT_MAX
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -73,12 +78,15 @@ USE YOMSEKF   ,ONLY : NOBS_SCREEN, NANAL, NANATIME, &
  & T2M_FG, TD2M_FG, &
  & LUSE_T2M, LUSE_RH2M, LUSE_ASCAT, LUSE_SMOS,&
  & NREF_BLOCK, NREF_GP, &
- & YLASCATOBS, NOBS_ASCAT, NOBS_ASCAT_TOT,& 
+ & YLASCATOBS, NOBS_ASCAT, NOBS_ASCAT_MAX,NOBS_ASCAT_TOT,& 
  & YLSMOSOBS,  NOBS_SMOS,  & 
  & NOBS_TSTEP, NANA_TSTEP, &
- & MOD_ERR,BACK_ERR,ANA_ERR,T2M_ERR,RH2M_ERR,ASCAT_ERR,SMOS_ERR
-USE YOMSMOS   ,ONLY : NANG_MAX
-USE PARSMOS   ,ONLY : NSMOS_ANG, DELTA_ANG
+ & MOD_ERR,BACK_ERR, BACK_ERR_L1, BACK_ERR_L2, BACK_ERR_L3,& 
+ & ANA_ERR,T2M_ERR,RH2M_ERR,ASCAT_ERR,SMOS_ERR, &
+ & STYPE
+USE YOEPHY   , ONLY : YREPHY
+USE YOMSMOS   ,ONLY : NANG_MAX, NSMOS_ANG, DELTA_ANG
+!USE PARSMOS   ,ONLY : NSMOS_ANG, DELTA_ANG
 
 IMPLICIT NONE
 
@@ -99,6 +107,13 @@ INTEGER(KIND=JPIM)  ::  IOBSH     ! Number of 2m relative humidity obs.
 INTEGER(KIND=JPIM)  ::  IOBSA     ! Number of ASCAT observations
 INTEGER(KIND=JPIM)  ::  IOBSS     ! Number of SMOS observations
 
+INTEGER(KIND=JPIM),ALLOCATABLE  ::  ISTYPE(:)    ! Soil type
+! WP_SAT (saturation point), WP_WILT (wilting point) and  WP_CAP (field capacity) 
+REAL(KIND=JPRB), DIMENSION(0:7) :: ZWP_SAT
+REAL(KIND=JPRB), DIMENSION(0:7) :: ZWP_WILT
+REAL(KIND=JPRB), DIMENSION(0:7) :: ZWP_CAP
+REAL(KIND=JPRB), ALLOCATABLE :: ZSAT(:), ZCAP(:), ZWIL(:)
+
 INTEGER(KIND=JPIM), ALLOCATABLE  ::  IFLAG(:)   ! flagging for H operator calculation
 
 REAL(KIND=JPRB), ALLOCATABLE  ::  ZKGAIN_I(:,:)
@@ -108,21 +123,26 @@ INTEGER(KIND=JPIM), ALLOCATABLE  ::  IOBSA_TSTEP(:)! ASCAT observation times
 INTEGER(KIND=JPIM), ALLOCATABLE  ::  IOBSS_TSTEP(:)! SMOS observation times
 INTEGER(KIND=JPIM), ALLOCATABLE  ::  ISMOS_POL(:)  ! SMOS observation pol
 INTEGER(KIND=JPIM), ALLOCATABLE  ::  IANG_BIN(:)   ! local variable to keep index of the angular bin
+INTEGER(KIND=JPIM), ALLOCATABLE  ::  IZPOL(:)       ! polarisation of the SMOS observation
+INTEGER(KIND=JPIM), ALLOCATABLE  ::  IANGULO(:)    ! angle of the SMOS observation
 REAL(KIND=JPRB), ALLOCATABLE  ::  ZSMOS_ANG(:)     ! SMOS observation angle
 REAL(KIND=JPRB), ALLOCATABLE  ::  ZOBS(:)       ! observation vector
 REAL(KIND=JPRB), ALLOCATABLE  ::  ZMOD(:)       ! model first guess vector
-REAL(KIND=JPRB), ALLOCATABLE  ::  ZPARBCVN(:,:) ! soil moisture first guess at obs. time
+REAL(KIND=JPRB), ALLOCATABLE  ::  ZSMOS_RAD_ACC(:)    ! SMOS observation radiometric accuracy (obs error)
+REAL(KIND=JPRB), ALLOCATABLE  ::  ZPARBCVN(:,:) ! soil moisture first guess at obs time
 REAL(KIND=JPRB), ALLOCATABLE  ::  ZMOD_G(:,:)   ! screen level param. from perturbed runs at obs. time
 REAL(KIND=JPRB), ALLOCATABLE  ::  ZVARB(:)      ! soil moisture at the first time step
 REAL(KIND=JPRB), ALLOCATABLE  ::  ZVARB_END(:)  ! soil moisture at the last time step
 REAL(KIND=JPRB), ALLOCATABLE  ::  ZVARG(:)      ! perturbed soil moisture at the first time step
 REAL(KIND=JPRB), ALLOCATABLE  ::  ZVARG_END(:,:)! perturbed soil moisture at the last time step
-REAL(KIND=JPRB), ALLOCATABLE  ::  ZPARGCVN(:,:) ! perturbed soil moisture at obs. time
+REAL(KIND=JPRB), ALLOCATABLE  ::  ZPARGCVN(:,:) ! perturbed soil moisture at obs time
 REAL(KIND=JPRB), ALLOCATABLE  ::  ZBERR(:)      ! soil moisture model error Q
 REAL(KIND=JPRB), ALLOCATABLE  ::  ZOERR(:)      ! observation error
 
 INTEGER(KIND=JPIM) ::  IK, J1, J2, INFO, ICHECK_J, ICHECK_FG, JCOUNT
 INTEGER(KIND=JPIM) ::  IPOL, IANG
+INTEGER(KIND=JPIM) ::  IFIXERR
+REAL(KIND=JPRB)    ::  ZBACKERR3D_L1, ZBACKERR3D_L2, ZBACKERR3D_L3
 REAL(KIND=JPRB)    ::  ZGRAD, ZCHECK_J, ZEPS, ZRH
 REAL(KIND=JPRB)    ::  ZHOOK_HANDLE
 LOGICAL            ::  LLDEBUGPRINT             ! Logical switch of debuging environment
@@ -131,6 +151,7 @@ LOGICAL            ::  LLDEBUGPRINT             ! Logical switch of debuging env
 !#include "sekf_backgerr.intfb.h"
 #include "sekf_gain.intfb.h"
 #include "sekf_costf.intfb.h"
+#include "surf_inq.h"
 
 !*     ------------------------------------------------------------------
 
@@ -175,7 +196,7 @@ LoopSEKF: DO
     IOBS=IOBS+IOBSH
   ENDIF
   IF (LUSE_ASCAT) THEN
-    IOBSA = NOBS_ASCAT(KL,KBLOCK)
+    IOBSA = MIN(NOBS_ASCAT_MAX,NOBS_ASCAT(KL,KBLOCK))
     IOBS=IOBS+IOBSA
   ENDIF
   IF (LUSE_SMOS) THEN
@@ -230,19 +251,20 @@ LoopSEKF: DO
   IF (LUSE_ASCAT .AND. IOBSA>0) THEN
     JCOUNT = 0
     ALLOCATE(IOBSA_TSTEP(IOBSA))
-    DO J1 = 1, NOBS_ASCAT_TOT
+loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
       IF ((YLASCATOBS(J1)%IPROMA==KL) .AND. (YLASCATOBS(J1)%IGPBLCK==KBLOCK)) THEN
         IK = IK + 1
         JCOUNT=JCOUNT+1
         ZOBS(IK) = YLASCATOBS(J1)%ZOBS
         IOBSA_TSTEP(JCOUNT) = YLASCATOBS(J1)%ISTEP
         IFLAG(IK) = 3
+        IF (JCOUNT >= NOBS_ASCAT_MAX ) exit loopnobsascat
       ENDIF
-    ENDDO
+    ENDDO loopnobsascat
     IF (IOBSA/=JCOUNT) THEN
-       WRITE(NULOUT,*) 'ERROR: JCOUNT not equal IOBSA ',IOBSA, JCOUNT
+       WRITE(NULOUT,*) 'Warning: JCOUNT not equal IOBSA ',IOBSA, JCOUNT
     ENDIF
-  ENDIF
+  ENDIF 
 
 !*    1.4 SMOS SM observations
 
@@ -252,24 +274,31 @@ LoopSEKF: DO
     ALLOCATE(ISMOS_POL(IOBSS))
     ALLOCATE(ZSMOS_ANG(IOBSS))
     ALLOCATE(IANG_BIN(IOBSS))
+    ALLOCATE(ZSMOS_RAD_ACC(IOBSS))
+      IOBSS_TSTEP(:)=0_JPIM
+      ISMOS_POL(:)=0_JPIM
+      ZSMOS_ANG(:)=0._JPRB
+      IANG_BIN(:)=0_JPIM
+      ZSMOS_RAD_ACC(:)=0._JPRB
 
     DO J1 = 1, NOBS_SMOS(KL,KBLOCK)
       !IF ((YLSMOSOBS(J1)%IPROMA==KL) .AND. (YLSMOSOBS(J1)%IGPBLCK==KBLOCK)) THEN
         IK = IK + 1
         JCOUNT=JCOUNT+1
-        ZOBS(IK) = YLSMOSOBS(KL,KBLOCK,J1)%ZOBS
+        ZOBS(IK) = YLSMOSOBS(KL,KBLOCK,J1)%ZOBSBC   ! Obs bias corrected
         ISMOS_POL(JCOUNT) = YLSMOSOBS(KL,KBLOCK,J1)%IPOL
         ZSMOS_ANG(JCOUNT) = YLSMOSOBS(KL,KBLOCK,J1)%ZANG
         IOBSS_TSTEP(JCOUNT) = YLSMOSOBS(KL,KBLOCK,J1)%ISTEP
-        ! Find out at which angular bin this obs belong
-        DO IANG=1, NANG_MAX
+        ZSMOS_RAD_ACC(JCOUNT) = YLSMOSOBS(KL,KBLOCK,J1)%ZOERR
+        ! Find out at which angular bin this obs belongs
+        loopangbin: DO IANG=1, NANG_MAX
           IF (ZSMOS_ANG(JCOUNT) >= (NSMOS_ANG (IANG) - DELTA_ANG) .AND. &
-            & ZSMOS_ANG(JCOUNT) <= (NSMOS_ANG (IANG) + DELTA_ANG)) THEN
-            EXIT
-          ENDIF
-        ENDDO
+            & ZSMOS_ANG(JCOUNT) <= (NSMOS_ANG (IANG) + DELTA_ANG)) EXIT loopangbin
+        ENDDO loopangbin 
         IANG_BIN(JCOUNT) = IANG
-
+        IF (IANG_BIN(JCOUNT)>NANG_MAX) WRITE(0,*) "**** Warning SEKF, too large angle for assimilation= ", & 
+           & JCOUNT, IANG_BIN(JCOUNT), ZSMOS_ANG(JCOUNT)
+        
         IFLAG(IK) = 4_JPIM 
        ! WRITE(NULERR,*) 'SMOS_OBS: KL,KBLOCK,NOBS_SMOS,POL,ANG,STEP,ZOBS=',KL,KBLOCK,&
        !  & NOBS_SMOS(KL,KBLOCK),ISMOS_POL(J1),ZSMOS_ANG(J1),IOBSS_TSTEP(J1),ZOBS(IK), IANG_BIN(J1) 
@@ -280,7 +309,43 @@ LoopSEKF: DO
     ENDIF
   ENDIF
 
-!*    1.5 Write debug information to log file
+!*    1.5 Soil type "observations"
+
+  IF (LUSE_SMOS .AND. IOBSS>0) THEN
+   
+   ! Call to surface parameters
+   CALL SURF_INQ(YREPHY%YSURF,PRWSATM=ZWP_SAT, PRWCAPM=ZWP_CAP, PRWPWPM=ZWP_WILT)
+   !WRITE(0,*) "ZWP_SAT=",ZWP_SAT(:)   
+
+   ALLOCATE(ISTYPE(IOBSS))
+   ALLOCATE(ZSAT(IOBSS))
+   ALLOCATE(ZCAP(IOBSS))
+   ALLOCATE(ZWIL(IOBSS))
+   ISTYPE(:)=0_JPIM
+   ZSAT(:)=0._JPRB
+   ZCAP(:)=0._JPRB
+   ZWIL(:)=0._JPRB
+   ZBACKERR3D_L1 =0._JPRB
+   ZBACKERR3D_L2 =0._JPRB
+   ZBACKERR3D_L3 =0._JPRB
+
+   DO J1 = 1, IOBSS
+      ISTYPE(J1) =STYPE(KL,KBLOCK)
+        ZSAT(J1) =ZWP_SAT(ISTYPE(J1))
+        ZCAP(J1) =ZWP_CAP(ISTYPE(J1))
+        ZWIL(J1) =ZWP_WILT(ISTYPE(J1))
+        ZBACKERR3D_L1 = BACK_ERR_L1*(ZCAP(J1)-ZWIL(J1))
+        ZBACKERR3D_L2 = BACK_ERR_L2*(ZCAP(J1)-ZWIL(J1))
+        ZBACKERR3D_L3 = BACK_ERR_L3*(ZCAP(J1)-ZWIL(J1))
+        !p_ZDEBUG(9) =ZSAT(J1)
+        !p_ZDEBUG(10)=ZCAP(J1)
+        !p_ZDEBUG(11)=ZWIL(J1)
+        !WRITE(0,*) "J1,ISTYPE(J1),ZWIL(J1),ZCAP(J1),ZSAT(J1)=",J1,ISTYPE(J1),ZWIL(J1),ZCAP(J1),ZSAT(J1)
+   ENDDO
+   
+  ENDIF
+
+!*    1.6 Write debug information to log file
   IF (LLDEBUGPRINT) THEN
     IF (KL==NREF_GP .AND. KBLOCK==NREF_BLOCK) THEN
       WRITE(NULOUT,*) 'SM_EKF_MAIN:'
@@ -291,7 +356,7 @@ LoopSEKF: DO
     ENDIF
   ENDIF
   
-! we have either 2 (12h analysis cycles) or 1 (6h analysis cuycles) T2M and RH2M observation
+! we have either 2 (12h analysis cycles) or 1 (6h analysis cycles) T2M and RH2M observation
 ! for ASCAT we can have >2 observation depending on latitude and analysis cycle length
 !   impracticable to save so for debuging only save one but also store the number
 ! for SMOS we can have at least one observation per angular bin and polarisation, then
@@ -302,7 +367,7 @@ LoopSEKF: DO
   IF (LUSE_RH2M .AND. IOBSH>0 .AND. IOBSH<=2) p_ZDEBUG(3:3+IOBSH-1) = ZOBS(1+IOBST:IOBST+IOBSH)
   IF (LUSE_ASCAT .AND. IOBSA>0) THEN
     p_ZDEBUG(19) = ZOBS(IOBST+IOBSH+1)
-    p_ZDEBUG(20) = IOBSA_TSTEP(1)
+    p_ZDEBUG(20) = IOBSA
   ENDIF
   IF (LUSE_SMOS .AND. IOBSS>0) THEN
     p_ZDEBUG(21) = ZOBS(IOBS)
@@ -316,7 +381,11 @@ LoopSEKF: DO
 !*    -----------------------------------------------------------------------------------
 
   ALLOCATE(ZMOD(IOBS))
+  ALLOCATE(IZPOL(IOBS))
+  ALLOCATE(IANGULO(IOBS))
   ZMOD(:) = 0._JPRB
+  IZPOL(:) = 0_JPIM
+  IANGULO(:) = 0_JPIM
   IK = 0
   ICHECK_FG = 0_JPIM
 
@@ -373,7 +442,7 @@ LoopSEKF: DO
        !        & KL,KBLOCK,IOBSS,ISMOS_POL(J1),IANG_BIN(J1),IOBSS_TSTEP(J1),ZMOD(IK)
         p_ZDEBUG(23) = ABS(ZMOD(IK) - ZOBS(IK))  ! only store last obs of last pol
        ! Quality control based on SMOS fg-departures
-        IF (ABS(ZMOD(IK) - ZOBS(IK)) > 30 ) THEN
+        IF (ABS(ZMOD(IK) - ZOBS(IK)) > 20 ) THEN
           ICHECK_FG = 1_JPIM
           KSEKFQ = 5_JPIM
         ENDIF
@@ -416,7 +485,7 @@ LoopSEKF: DO
     DO J1 = 1, IOBST
       IK = IK + 1
       DO J2 = 1, KSEKFCV
-        ZPARBCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,1,1)
+        ZPARBCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,KSTART,1)
       ENDDO
     ENDDO
   ENDIF
@@ -427,7 +496,7 @@ LoopSEKF: DO
     DO J1 = 1, IOBSH
       IK = IK + 1
       DO J2 = 1, KSEKFCV
-         ZPARBCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,1,1)
+         ZPARBCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,KSTART,1)
       ENDDO
     ENDDO
   ENDIF
@@ -438,7 +507,7 @@ LoopSEKF: DO
     DO J1 = 1, IOBSA
       IK = IK + 1
       DO J2 = 1, KSEKFCV
-        ZPARBCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,1,1)
+        ZPARBCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,KSTART,1)
       ENDDO
     ENDDO
   ENDIF
@@ -450,7 +519,7 @@ LoopSEKF: DO
     DO J1 = 1, IOBSS
       IK = IK + 1
       DO J2 = 1, KSEKFCV
-        ZPARBCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,1,1)
+        ZPARBCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,KSTART,1)
       ENDDO
     ENDDO
   ENDIF
@@ -628,7 +697,7 @@ LoopSEKF: DO
     DO J1 = 1, IOBST
      IK = IK + 1
      DO J2 = 1, KSEKFCV
-       ZPARGCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,1,J2+1)
+       ZPARGCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,KSTART,J2+1)
      ENDDO
     ENDDO
   ENDIF
@@ -637,7 +706,7 @@ LoopSEKF: DO
     DO J1 = 1, IOBSH
       IK = IK + 1
       DO J2 = 1, KSEKFCV
-        ZPARGCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,1,J2+1)
+        ZPARGCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,KSTART,J2+1)
       ENDDO
     ENDDO
   ENDIF
@@ -646,7 +715,7 @@ LoopSEKF: DO
     DO J1 = 1, IOBSA
       IK = IK + 1
       DO J2 = 1, KSEKFCV
-        ZPARGCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,1,J2+1)
+        ZPARGCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,KSTART,J2+1)
       ENDDO
     ENDDO
   ENDIF
@@ -655,7 +724,7 @@ LoopSEKF: DO
     DO J1 = 1, IOBSS
       IK = IK + 1
       DO J2 = 1, KSEKFCV
-        ZPARGCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,1,J2+1)
+        ZPARGCVN(IK,J2) = VOL_SM_FG(KL,J2,KBLOCK,KSTART,J2+1)
       ENDDO
     ENDDO
   ENDIF
@@ -708,7 +777,7 @@ LoopSEKF: DO
         IF (IFLAG(J1)==1) ZCHECK_J = 50._JPRB  ! Temperature
         IF (IFLAG(J1)==2) ZCHECK_J = 500._JPRB ! Relative Humidity
         IF (IFLAG(J1)==3) ZCHECK_J = 2._JPRB   ! soil moisture
-        IF (IFLAG(J1)==4) ZCHECK_J = 100._JPRB ! L-band brightness temperatures
+        IF (IFLAG(J1)==4) ZCHECK_J = 250._JPRB ! L-band brightness temperatures
         IF (ABS(ZOCGR_I(J1,J2)) > ZCHECK_J) THEN
           ZOCGR_I(J1,J2) = SIGN(1000._JPRB, ZOCGR_I(J1,J2)) ! set p_ZOCGR to either 1000 or -1000
           ICHECK_J = 1_JPIM
@@ -769,6 +838,9 @@ LoopSEKF: DO
   DO J1 = 1, KSEKFCV
     DO J2 = 1, KSEKFCV
       IF (J1 == J2) p_ZBACK(J1,J2) = BACK_ERR
+      !IF (J1 == 1 .AND. J2 == 1) p_ZBACK(J1,J2) = ZBACKERR3D_L1*ZBACKERR3D_L1
+      !IF (J1 == 2 .AND. J2 == 2) p_ZBACK(J1,J2) = ZBACKERR3D_L2*ZBACKERR3D_L2
+      !IF (J1 == 3 .AND. J2 == 3) p_ZBACK(J1,J2) = ZBACKERR3D_L3*ZBACKERR3D_L3
       IF (J1 /= J2) p_ZBACK(J1,J2) = 0.
     ENDDO
   ENDDO
@@ -814,13 +886,14 @@ LoopSEKF: DO
   IF (LUSE_T2M) ZOERR(1:IOBST) = T2M_ERR
   IF (LUSE_RH2M) ZOERR(1+IOBST:IOBST+IOBSH) = RH2M_ERR
   IF (LUSE_ASCAT) ZOERR(1+IOBST+IOBSH:IOBST+IOBSH+IOBSA) = ASCAT_ERR
-  IF (LUSE_SMOS) ZOERR(1+IOBST+IOBSH+IOBSA:IOBS) = SMOS_ERR
+  !IF (LUSE_SMOS) ZOERR(1+IOBST+IOBSH+IOBSA:IOBS) = SMOS_ERR
+  IF (LUSE_SMOS) THEN
+     IFIXERR=IOBST+IOBSH+IOBSA !WRITE(0,*) 'IFIXERR=',IFIXERR
+     DO J1 = 1, IOBSS
+        ZOERR(IFIXERR+J1)=(6._JPRB+(SMOS_ERR*ZSMOS_RAD_ACC(J1)))*(6._JPRB+(SMOS_ERR*ZSMOS_RAD_ACC(J1))) 
+     ENDDO      
+  ENDIF
   
-  !IF (IOBSS>0) THEN
-  ! WRITE(NULERR,*) 'SEKF_SMOS: Observation errors, KL, KBLOCK:',KL, KBLOCK
-  ! WRITE(NULERR,'(6(1x,f12.7))') (ZOERR(J1),J1=1,IOBS)
-  !ENDIF
-
   IF (LLDEBUGPRINT) THEN
     IF (KL==NREF_GP .AND. KBLOCK==NREF_BLOCK) THEN   ! write to log file
       WRITE(NULOUT,*) 'Observation errors:'
@@ -914,6 +987,8 @@ ENDIF
 
 IF(ALLOCATED(ZOBS)) DEALLOCATE(ZOBS)
 IF(ALLOCATED(ZMOD)) DEALLOCATE(ZMOD)
+IF(ALLOCATED(IZPOL)) DEALLOCATE(IZPOL)
+IF(ALLOCATED(IANGULO)) DEALLOCATE(IANGULO)
 IF(ALLOCATED(ZPARBCVN)) DEALLOCATE(ZPARBCVN)
 IF(ALLOCATED(ZMOD_G)) DEALLOCATE(ZMOD_G)
 IF(ALLOCATED(ZVARB)) DEALLOCATE(ZVARB)
@@ -924,13 +999,18 @@ IF(ALLOCATED(ZPARGCVN)) DEALLOCATE(ZPARGCVN)
 IF(ALLOCATED(IFLAG)) DEALLOCATE(IFLAG)
 IF(ALLOCATED(ZBERR)) DEALLOCATE(ZBERR)
 IF(ALLOCATED(ZOERR)) DEALLOCATE(ZOERR)
-IF(ALLOCATED(ZOERR)) DEALLOCATE(ZOCGR_I)
-IF(ALLOCATED(ZOERR)) DEALLOCATE(ZKGAIN_I)
+IF(ALLOCATED(ZOCGR_I)) DEALLOCATE(ZOCGR_I)
+IF(ALLOCATED(ZKGAIN_I)) DEALLOCATE(ZKGAIN_I)
 IF(ALLOCATED(IOBSA_TSTEP)) DEALLOCATE(IOBSA_TSTEP)
 IF(ALLOCATED(IOBSS_TSTEP)) DEALLOCATE(IOBSS_TSTEP)
 IF(ALLOCATED(ISMOS_POL)) DEALLOCATE(ISMOS_POL)
 IF(ALLOCATED(IANG_BIN))  DEALLOCATE(IANG_BIN)
 IF(ALLOCATED(ZSMOS_ANG)) DEALLOCATE(ZSMOS_ANG)
+IF(ALLOCATED(ZSMOS_RAD_ACC)) DEALLOCATE(ZSMOS_RAD_ACC)
+IF(ALLOCATED(ZSAT)) DEALLOCATE(ZSAT)
+IF(ALLOCATED(ZCAP)) DEALLOCATE(ZCAP)
+IF(ALLOCATED(ZWIL)) DEALLOCATE(ZWIL)
+IF(ALLOCATED(ISTYPE)) DEALLOCATE(ISTYPE)
 
 IF (LHOOK) CALL DR_HOOK('SM_EKF_MAIN',1,ZHOOK_HANDLE)
 

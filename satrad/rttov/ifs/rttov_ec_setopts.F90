@@ -9,6 +9,7 @@ SUBROUTINE RTTOV_EC_SETOPTS( &
 ! Niels Bormann, March 2011
 ! 01/02/2013 RTTOV-11 Update options structure 
 ! 27/06/2013 Cloudy IR: new options (A. Geer)
+! 05/06/2914 Cloudy IR: added cldstr_threshold value (S. Migliorini)
 !------------------------------------------------------
 
 !INTF_OFF
@@ -46,9 +47,10 @@ Implicit None
   Else
     opts % rt_ir % addclouds = ec_opts%lcloud
     opts % rt_ir % cldstr_simple = ec_opts%lcldstr_simple
+    opts % rt_ir % cldstr_threshold = ec_opts%cldstr_threshold
   EndIf
   opts % rt_ir % ozone_data = .true.
-  If((coef % coef % nco2 > 0).and. (.not.ec_opts%linterp)) Then
+  If((coef % coef % nco2 > 0).and. ec_opts%ltracer(1)) Then
     opts % rt_ir % co2_data = .true. 
   Endif
   If(coef % coef % nn2o > 0 .and. ec_opts%ltracer(2)) Then

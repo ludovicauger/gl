@@ -46,7 +46,8 @@ SUBROUTINE RADFLUX_LAYER( &
 
 !     MODIFICATIONS.
 !     --------------
-
+!      R J Hogan  May-Oct 2014: Pass through surface dn LW, partial derivative,
+!                 albedo and PMU0M (cosine of sun angle at last radiation call)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
@@ -67,13 +68,13 @@ TYPE (SURF_AND_MORE_TYPE)      , INTENT (IN)   :: PSURF
 TYPE (AUX_RAD_TYPE)            , INTENT(INOUT) :: PRAD
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
-TYPE (STATE_TYPE)              , INTENT (OUT)  :: tendency_loc
+TYPE (STATE_TYPE)              , INTENT(OUT)   :: tendency_loc
 
 !-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JL
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
@@ -81,28 +82,49 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YSP_RR=>YRSURF%YSP_RR)
 IF (LHOOK) CALL DR_HOOK('RADFLUX_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(YSP_RR=>YRSURF%YSP_RR)
+
 
 !     ------------------------------------------------------------------
 
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL RADIATION
+
+! NOTE: LW emissivity PSURF%PEMIS is passed to RADHEATN, and if
+! LApproxLwUpdate=TRUE this is then used to update the LW fluxes
+! according to the local skin temperature.  However, this was not the
+! longwave emissivity actually used by the radiation scheme, which
+! constructs emissivity from the contributions from the surface tiles
+! and includes separate window and non-window values.  It would be
+! desirable to use an emissivity that returns the same upwelling flux
+! as the radiation scheme when provided the same skin temperature. To
+! attempt this, one could compute this emissivity as a function of the
+! surface net longwave (PEMTD), the downwelling longwave (PSRLWD) and
+! the skin temperature (PEDRO) at the last call to the radiation
+! scheme with:
+!    black_body_lw_net = PRAD%PSRLWD(JL) - RSIGMA*PRAD%PEDRO(JL)**4
+!    emissivity(JL)    = PRAD%PEMTD(JL,KDIM%KLEV+1)/black_body_lw_net
+! However, when this is tried, due to the fact that some of these
+! fields have been interpolated back from the radiation grid, the
+! resulting emissivity can be a bit noisy (including being outside the
+! range 0-1), which is why this is not done at present.
 
 tendency_loc%T(:,:) = 0._JPRB
 
 CALL RADHEATN &
  & (  KDIM%KIDIA  , KDIM%KFDIA  , KDIM%KLON   , KDIM%KLEV,&
  & PAUX%PAPRS  ,&
- & PSURF%PEMIS  , PRAD%PEMTD  , PAUX%PMU0,&
+ & PSURF%PEMIS  , PRAD%PEMTD, PAUX%PMU0, PAUX%PMU0M,&
  & state%q,&
- & tendency_loc%T , PRAD%PTRSW  , AUXL%ZTRSOD , PRAD%PSRSWDC, PRAD%PSRLWDC, PSURF%PSP_RR(:,YSP_RR%YT%MP9), &
+ & tendency_loc%T , PRAD%PTRSW  , AUXL%ZTRSOD , PRAD%PSRLWD, PRAD%PSRSWDC, PRAD%PSRLWDC, &
+ & PSURF%PSP_RR(:,YSP_RR%YT%MP9), &
  & PRAD%PHRSW  , PRAD%PHRLW  , PRAD%PHRSC  , PRAD%PHRLC  ,&
  & FLUX%PFRSO  , FLUX%PFRTH  , FLUX%PFRSOD , FLUX%PFRSODC, FLUX%PFRTHD, FLUX%PFRTHDC,&
  & PRAD%PEMTC  , PRAD%PTRSC  , FLUX%PFRSOC , FLUX%PFRTHC , PRAD%PINCSR,&
  & AUXL%ZSUDU  , PRAD%PISUND , AUXL%ZDSRP,&
  & PRAD%PSRSWUVB  , PRAD%PSRSWPAR  , PRAD%PSRSWPARC , PRAD%PSRSWTINC , PRAD%PSRFDIR , PRAD%PSRCDIR, &
- & FLUX%PUVDF  , FLUX%PPARF  , FLUX%PPARCF , PRAD%PTINCF , PRAD%PFDIR  , PRAD%PCDIR  &
- & )  
+ & FLUX%PUVDF  , FLUX%PPARF  , FLUX%PPARCF , PRAD%PTINCF , PRAD%PFDIR  , PRAD%PCDIR,  &
+ & PRAD%DerivativeLw)  
 
 !       Clear sky fluxes at top and surface
 DO JL=KDIM%KIDIA,KDIM%KFDIA
@@ -115,6 +137,7 @@ ENDDO
 
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('RADFLUX_LAYER',1,ZHOOK_HANDLE)
+
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('RADFLUX_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE RADFLUX_LAYER

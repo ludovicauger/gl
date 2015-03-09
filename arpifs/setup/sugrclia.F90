@@ -50,6 +50,7 @@ SUBROUTINE SUGRCLIA(LDINT,KLI)
 !        P. Marguinaud: 26-May-2010 fix bug in data distribution (NPROC==1)
 !        P. Marguinaud: 09-Sep-2012 Refactor using IOFLDDESC_MOD and IOGRCLIA_MOD
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -57,7 +58,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : YRGEM
 USE YOMMP0   , ONLY : NPROC, MYPROC, NSTRIN
-USE YOMRIP   , ONLY : NINDAT
+USE YOMRIP0  , ONLY : NINDAT
 USE QACLIM   , ONLY : LCLIM
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 
@@ -105,8 +106,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('SUGRCLIA',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 !     ------------------------------------------------------------------
 
 KLI = 0
@@ -210,6 +211,6 @@ IF (IFNUM > 0) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUGRCLIA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUGRCLIA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRCLIA

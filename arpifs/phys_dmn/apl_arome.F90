@@ -288,7 +288,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !                          Ice in EDKF
 !     Y. Seity : 2012-03 : add LMNHLEV option to revert/or not arrays for MesoNH parameterisations
 !     F. Bouttier: 2012-07 add SPPT stochastic physics
-!
+!     JJMorcrette, ECMWF, 20120815 additional dummy due to changes in RADACT
 !     P. Marguinaud : 2012-09 : Add control threshold for orography
 !     Y. Seity : 2013-01 Cleaning LMNHLEV and remove JPVEXT points
 !     Y. Seity : 2013-02 Cleaning (add compute_neb)
@@ -298,6 +298,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !                           upper-air precipitation fluxes PFPR.
 !     2013-11, J. Masek: Inclusion of ACRANEB2 radiation scheme.
 !     S. Riette: 2013-11: subgrid precipitation
+!     K. Yessad (July 2014): Move some variables.
 ! End modifications
 !-------------------------------------------------------------------------------
 
@@ -326,13 +327,13 @@ USE YOMCST   , ONLY : RG       ,RCPD     ,RD       ,RATM     ,RTT      , &
    &        RCW      ,RCPV     ,RLVTT    ,RCS      ,RLSTT    ,RGAMW    , &
    &        RBETW    ,RALPW    ,RGAMS    ,RBETS    ,RALPS    ,RGAMD    , &
    &        RBETD    ,RALPD    ,RETV     ,RV       ,RKAPPA
-USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NSW      ,NOZOCL
-USE YOERDI   , ONLY : RCARDI
+USE YOERAD   , ONLY : YRERAD
+USE YOERDI   , ONLY : YRERDI
 USE YOMPHY   , ONLY : LRAYFM   ,LO3ABC   ,LAEROSUL, LAEROVOL ,LRSTAER  , &
    &        LRAY     ,NRAY
 USE YOMPHY0  , ONLY : XMINLM   ,XMAXLM   ,AERCS1   ,AERCS3   ,AERCS5
 USE YOMPHY3  , ONLY : QCO2
-USE YOMLDDH  , ONLY : LFLEXDIA
+USE YOMLDDH  , ONLY : YRLDDH
 USE SURFACE_FIELDS_MIX     , ONLY : YRSURF
 USE YOMTOPH  , ONLY : NTQSAT   ,NTRADI
 USE YOMLUN   , ONLY : NULOUT
@@ -340,11 +341,12 @@ USE YOMCT0   , ONLY : LTWOTL, LSFORCS
 USE YOMGEM   , ONLY : YRGEM
 USE YOMSTA   , ONLY : YRSTA
 USE YOMVERT  , ONLY : YRVAB
-USE YOMRIP   , ONLY : NINDAT   ,RHGMT   ,RSOVR    ,RCODEC   ,RSIDEC, RSTATI
+USE YOMRIP0  , ONLY : NINDAT
+USE YOMRIP   , ONLY : YRRIP
 USE YOM_YGFL , ONLY : YGFL
 USE YOMNSV   , ONLY : NSV_CO2
 USE YOMDIM   , ONLY : YRDIM
-USE YOMXFU   , ONLY : LXXDIAGH
+USE YOMXFU   , ONLY : YRXFU
 USE DDH_MIX, ONLY: ADD_FIELD_3D ! for new diag data flow
 USE YOMPHYDS , ONLY : NSFORC
 USE YOMSPSDT , ONLY : LSPSDT,YGPSDT
@@ -522,7 +524,7 @@ INTEGER(KIND=JPIM) :: ILONMNH   ! useful size of klon arrays for mesonh physics
 !       Real
 REAL(KIND=JPRB) :: ZAEO, ZAEN
 REAL(KIND=JPRB) :: ZDT, ZDT2, ZINVDT, ZINVG, ZRSCP, ZINVATM, Z_WMAX, Z_WMIN
-REAL(KIND=JPRB) :: ZALBD(KLON,NSW), ZALBP(KLON,NSW), ZALB(KLON)
+REAL(KIND=JPRB) :: ZALBD(KLON,YRERAD%NSW), ZALBP(KLON,YRERAD%NSW), ZALB(KLON)
 REAL(KIND=JPRB) :: ZTSURF(KLON), ZTN(KLON), ZQS(KLON), ZGZ0(KLON), ZGZ0H(KLON), ZTOWNS(KLON) 
 REAL(KIND=JPRB) :: ZQSAT(KLON,KLEV)
 REAL(KIND=JPRB) :: ZVETAH(0:KLEV)
@@ -554,8 +556,8 @@ REAL(KIND=JPRB) :: ZZI_APHIM(KLON,0:KLEV), ZZI_APHIFM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZMULNOISE(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDUMMY(KLON,KLEV)
 ! POUR GROUND 
-REAL(KIND=JPRB) :: ZZSFSWDIR(KLON,NSW), ZZSFSWDIF(KLON,NSW)
-REAL(KIND=JPRB) :: ZTRSODIR (KLON,NSW), ZTRSODIF (KLON,NSW)
+REAL(KIND=JPRB) :: ZZSFSWDIR(KLON,YRERAD%NSW), ZZSFSWDIF(KLON,YRERAD%NSW)
+REAL(KIND=JPRB) :: ZTRSODIR (KLON,YRERAD%NSW), ZTRSODIF (KLON,YRERAD%NSW)
 REAL(KIND=JPRB) :: ZDEPTH_HEIGHT(KLON,KLEV)
 ! Variables concerning updraft rain/snow for EDMF
 REAL(KIND=JPRB) :: ZTENDTUP(KLON,KLEV)
@@ -639,6 +641,7 @@ CHARACTER(LEN=2),DIMENSION(7):: CLVARNAME=&
 &(/"QV","QL","QR","QI","QS","QG","QH"/)
 INTEGER(KIND=JPIM) :: ISURFEX
 
+REAL(KIND=JPRB) :: ZDUMAER(KLON,KLEV,12)
 ! Surface forcing arrays for MUSC
 
 REAL(KIND=JPRB) :: ZRHODREFM(KLON), ZTHETAS(KLON)
@@ -692,13 +695,21 @@ TYPE(TYPE_INTPROC), POINTER :: YLRADPROC
 #include "ecr1d.intfb.h"
 #include "fcttrm.func.h"
 !     --------------------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NDLUNG=>YRDIM%NDLUNG, NDGUNG=>YRDIM%NDGUNG, NPROMA=>YRDIM%NPROMA, &
- & NDLUXG=>YRDIM%NDLUXG, NDGUXG=>YRDIM%NDGUXG, &
- & YLRAD=>YGFL%YLRAD, NGFL_EZDIAG=>YGFL%NGFL_EZDIAG, YIRAD=>YGFL%YIRAD, &
- & NGFL_EXT=>YGFL%NGFL_EXT, &
- & YSD_VAD=>YRSURF%YSD_VAD)
 IF (LHOOK) CALL DR_HOOK('APL_AROME',0,ZHOOK_HANDLE)
+ASSOCIATE(NGFL_EXT=>YGFL%NGFL_EXT, NGFL_EZDIAG=>YGFL%NGFL_EZDIAG, &
+ & YIRAD=>YGFL%YIRAD, YLRAD=>YGFL%YLRAD, &
+ & NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
+ & NDLUXG=>YRDIM%NDLUXG, NPROMA=>YRDIM%NPROMA, &
+ & NAER=>YRERAD%NAER, NMODE=>YRERAD%NMODE, NOZOCL=>YRERAD%NOZOCL, &
+ & NRADFR=>YRERAD%NRADFR, NSW=>YRERAD%NSW, &
+ & RCARDI=>YRERDI%RCARDI, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & LFLEXDIA=>YRLDDH%LFLEXDIA, &
+ & RCODEC=>YRRIP%RCODEC, RHGMT=>YRRIP%RHGMT, RSIDEC=>YRRIP%RSIDEC, &
+ & RSOVR=>YRRIP%RSOVR, RSTATI=>YRRIP%RSTATI, &
+ & STPREH=>YRSTA%STPREH, &
+ & YSD_VAD=>YRSURF%YSD_VAD, &
+ & LXXDIAGH=>YRXFU%LXXDIAGH)
 !     --------------------------------------------------------------------------
 
 !    ------------------------------------------------------------------
@@ -1614,7 +1625,7 @@ IF (LRAYFM) THEN
          & 1 , NGPTOT , NGPTOT+2  ,0 , 1,&
          & PAPRSM , PGELAM, PGEMU , PCLON , PSLON, ZCHTIX,&
          & ZDUM   , ZDUM  , ZDUM  ,&
-         & ZRAER , ZROZ  )
+         & ZRAER  , ZDUMAER,ZROZ  )
         DO JJ=1,6
           DO JK=1,KLEV
             DO JL=KIDIA,KFDIA
@@ -1858,7 +1869,7 @@ IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
 
     ! old ("standard") aerosols
     DO JLEV=KTDIA-1,KLEV
-      ZVETAH(JLEV)=YRSTA%STPREH(JLEV)/YRVAB%VP00
+      ZVETAH(JLEV)=STPREH(JLEV)/YRVAB%VP00
     ENDDO
     ZAEO=AERCS1*ZVETAH(KTDIA-1)+AERCS3*ZVETAH(KTDIA-1)**3+ &
      &   AERCS5*ZVETAH(KTDIA-1)**5
@@ -1899,7 +1910,7 @@ IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
          & 1 , NGPTOT , NGPTOT+2  ,0 , 1,&
          & PAPRSM , PGELAM, PGEMU , PCLON , PSLON, ZCHTIX,&
          & ZDUM   , ZDUM  , ZDUM  ,&
-         & ZRAER , ZROZ  )
+         & ZRAER  , ZDUMAER, ZROZ  )
         DO JJ=1,6
           DO JK=1,KLEV
             DO JL=KIDIA,KFDIA
@@ -2977,6 +2988,6 @@ IF (LINTFLEX) THEN
 ENDIF
 
 !     --------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('APL_AROME',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('APL_AROME',1,ZHOOK_HANDLE)
 END SUBROUTINE APL_AROME

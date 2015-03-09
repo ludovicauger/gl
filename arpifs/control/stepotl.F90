@@ -52,11 +52,14 @@ SUBROUTINE STEPOTL(CDCONF, YDSPEC)
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   K. Yessad (Dec 2011): various contributions.
 !   F. Vana  28-Nov-2013: Redesigned trajectory handling
+!   K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMCT0   , ONLY : LR2D, NCONF, NSTART, NSTOP, LOPDIS, LELAM, LRUBC
+USE YOMCT0   , ONLY : LR2D, NCONF, LOPDIS, LELAM
+USE YOMRIP   , ONLY : YRRIP
+USE YOMDYNA  , ONLY : LRUBC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
@@ -110,6 +113,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('STEPOTL',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
 
 !     ------------------------------------------------------------------
 
@@ -241,6 +245,7 @@ IF(CDCONF(9:9) /= '0')THEN
 ENDIF
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('STEPOTL',1,ZHOOK_HANDLE)
 END SUBROUTINE STEPOTL
 

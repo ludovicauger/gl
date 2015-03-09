@@ -34,6 +34,7 @@ SUBROUTINE COUPLNEMO(KSTEP)
 !     --------------
 !       S. Keeley + K. Mogensen Januar 2012 update to support LIM2.
 !       T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!       K. Yessad (July 2014): Move some variables.
 !     -----------------------------------------------------------
    
 USE PARKIND1 , ONLY : JPRB, JPIM
@@ -42,20 +43,20 @@ USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE, ONLY : MPL_COMM
 USE YOMCT0   , ONLY : NFRCO
 USE YOMMP0   , ONLY : MYPROC, NPROC
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMGEM   , ONLY : YRGEM
 USE YOMGCO   , ONLY : STRSU, STRSV, FCHAS, FRSOS, FHUMS
-USE YOMMCC   , ONLY : LNEMOFLUXNC, LMCCDYNSEAICE, &
-  & TAUX_OCE, TAUY_OCE, TAUX_ICE, TAUY_ICE, &
-  & QS___OCE, QS___ICE, QNS__OCE, QNS__ICE, DQDT_ICE, &
-  & EVAP_TOT, EVAP_ICE, PRCP_LIQ, PRCP_SOL, &
-  & RUNOFF, OCERUNOFF
+USE YOMMCC   , ONLY : YRMCC
 ! NEMO time step control
 USE YOMNEMO  , ONLY : NEMOCSTEP, NEMONSTEP
+
+!     -----------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KSTEP 
+
+!     -----------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZFCHAS(YRGEM%NGPTOT)
@@ -72,10 +73,17 @@ INTEGER(KIND=JPIM) :: IDATE, ITIME
 #include "sugco0.intfb.h"
 
 !     -----------------------------------------------------------
-
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('COUPLNEMO',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
+ & DQDT_ICE=>YRMCC%DQDT_ICE, EVAP_ICE=>YRMCC%EVAP_ICE, EVAP_TOT=>YRMCC%EVAP_TOT, &
+ & LCC_OCE=>YRMCC%LCC_OCE, LMCCDYNSEAICE=>YRMCC%LMCCDYNSEAICE, &
+ & LNEMOFLUXNC=>YRMCC%LNEMOFLUXNC, OCERUNOFF=>YRMCC%OCERUNOFF, &
+ & PRCP_LIQ=>YRMCC%PRCP_LIQ, PRCP_SOL=>YRMCC%PRCP_SOL, QNS__ICE=>YRMCC%QNS__ICE, &
+ & QNS__OCE=>YRMCC%QNS__OCE, QS___ICE=>YRMCC%QS___ICE, QS___OCE=>YRMCC%QS___OCE, &
+ & RUNOFF=>YRMCC%RUNOFF, TAUX_ICE=>YRMCC%TAUX_ICE, TAUX_OCE=>YRMCC%TAUX_OCE, &
+ & TAUY_ICE=>YRMCC%TAUY_ICE, TAUY_OCE=>YRMCC%TAUY_OCE, TCC_OCE=>YRMCC%TCC_OCE, &
+ & TSTEP=>YRRIP%TSTEP)
+!     -----------------------------------------------------------
 
 ! Normalize the data
 
@@ -114,6 +122,9 @@ IF (LMCCDYNSEAICE) THEN
    ! OCERUNOFF(:)=OCERUNOFF(:)*ZFACT
    RUNOFF(:)=0.0_JPRB
    OCERUNOFF(:)=0.0_JPRB
+   ! Total and low cloud cover
+   TCC_OCE(:)=TCC_OCE(:)*ZFACT
+   LCC_OCE(:)=LCC_OCE(:)*ZFACT
 
    ! Update fluxes in the NEMO interface
 
@@ -123,7 +134,7 @@ IF (LMCCDYNSEAICE) THEN
       &                          QS___OCE, QS___ICE, QNS__OCE, &
       &                          QNS__ICE, DQDT_ICE, & 
       &                          EVAP_TOT, EVAP_ICE, PRCP_LIQ, PRCP_SOL, &
-      &                          RUNOFF, OCERUNOFF, &
+      &                          RUNOFF, OCERUNOFF, TCC_OCE, LCC_OCE, &
       &                          KSTEP, LNEMOFLUXNC )
 #else
    CALL ABOR1('COUPLNEMO: COMPILED WITHOUT WITH_NEMO')
@@ -172,9 +183,8 @@ NEMOCSTEP=NEMOCSTEP+NEMONSTEP
 ! Reset to zero
 CALL SUGCO0
 
-IF (LHOOK) CALL DR_HOOK('COUPLNEMO',1,ZHOOK_HANDLE)
-
 !     -----------------------------------------------------------
 
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('COUPLNEMO',1,ZHOOK_HANDLE)
 END SUBROUTINE COUPLNEMO

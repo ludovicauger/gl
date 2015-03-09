@@ -126,8 +126,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !****-------------------------------------------------------------------
-ASSOCIATE(YI=>YGFL%YI, YL=>YGFL%YL)
 IF (LHOOK) CALL DR_HOOK('PPOBSAP',0,ZHOOK_HANDLE)
+ASSOCIATE(YI=>YGFL%YI, YL=>YGFL%YL, &
+ & RDTDZ1=>YRSTA%RDTDZ1)
 !****-------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -197,7 +198,7 @@ DO JOBS=1,KLEN
     ZTS2(JOBS)=PTS5(JOBS)
     PALTI(JOBS)=POROG(JOBS)
   ELSE
-    ZTS2(JOBS)=PTS5(JOBS)+YRSTA%RDTDZ1*(PALTI(JOBS)-POROG(JOBS))/RG
+    ZTS2(JOBS)=PTS5(JOBS)+RDTDZ1*(PALTI(JOBS)-POROG(JOBS))/RG
   ENDIF
 ENDDO
 
@@ -317,8 +318,8 @@ IF (ALLOCATED(ZGFLF5)) DEALLOCATE(ZGFLF5)
 IF (ALLOCATED(ZPPGFL)) DEALLOCATE(ZPPGFL)
 
 !**---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PPOBSAP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('PPOBSAP',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 

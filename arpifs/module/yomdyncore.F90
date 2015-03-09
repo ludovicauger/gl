@@ -23,11 +23,11 @@ LOGICAL         :: LVERTINI
 LOGICAL         :: LPPSTEPS
 
 ! small planet earth radius factor
-REAL(KIND=JPRB)     :: RPLRADI
+REAL(KIND=JPRB)     :: RPLRADI, RUSPLRADI
 ! Coriolis acceleration factor
-REAL(KIND=JPRB)     :: RCORIOI
+REAL(KIND=JPRB)     :: RCORIOI, RUSCORIOI
 ! small planet gravity factor
-REAL(KIND=JPRB)     :: RPLRG
+REAL(KIND=JPRB)     :: RPLRG, RUSPLRG
 ! small planet DARE factor
 REAL(KIND=JPRB)     :: RPLDARE
 

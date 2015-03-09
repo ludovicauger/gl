@@ -27,7 +27,7 @@ SUBROUTINE SC2WRG(YD_PGPBUF,KJUMP,KSTA,KEND,PGP,KFSTA,KFEND,KPROMA)
 !     -------
 
 !     Externals. 
-!     ---------- FILLB    - interface to packing routines
+!     ----------
 
 !     Reference.
 !     ----------
@@ -67,11 +67,10 @@ INTEGER(KIND=JPIM) :: IPROMA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "fillb.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('SC2WRG',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 !     ------------------------------------------------------------------
 
 !*       1.    WRITE OUT GRIDPOINT ARRAY.
@@ -96,44 +95,24 @@ IWORDS  = KEND-KSTA+1
 !*       1.3       COPY TO GRIDPOINT BUFFER
 
 IJUMP = KJUMP-1
-IF (YD_PGPBUF%IPACK == 1) THEN
-  ISTA = ISTAGPB+1+IJUMP*YD_PGPBUF%IFIELDS
+ISTA = ISTAGPB+1+IJUMP*YD_PGPBUF%IFIELDS
+
+IF( PRESENT(KFSTA).AND.PRESENT(KFEND) )THEN
+  I1=KFSTA
+  I2=KFEND
 ELSE
-
-!  It is assumed that GT9BUF data always is read/written in
-!  NPROMA chunks (except for the last potentially smaller chunk).
-!  Restrictions are necessary because reading/writing of packed
-!  data has to start on a word boundary.
-
-  IBLOCKS = IJUMP/IPROMA
-  IF (IBLOCKS*IPROMA /= IJUMP)&
-   & CALL ABOR1('SC2WRG: INCONSISTENT WRITING OF PACKED DATA')  
-  IPCKUNIT = (IPROMA+YD_PGPBUF%IPACK-1)/YD_PGPBUF%IPACK
-  ISTA = ISTAGPB+1+IPCKUNIT*IBLOCKS*YD_PGPBUF%IFIELDS
+  I1=1
+  I2=YD_PGPBUF%IFIELDS
 ENDIF
-
-IF(YD_PGPBUF%IPACK == 1) THEN
-  IF( PRESENT(KFSTA).AND.PRESENT(KFEND) )THEN
-    I1=KFSTA
-    I2=KFEND
-  ELSE
-    I1=1
-    I2=YD_PGPBUF%IFIELDS
-  ENDIF
-  II = ISTA
-  DO JF=I1,I2
-    II=ISTAGPB+1+IJUMP*YD_PGPBUF%IFIELDS+(JF-1)*IWORDS
-    DO J=1,IWORDS
-      YD_PGPBUF%GPBUF(II) = PGP(KSTA+J-1,JF)
-      II = II+1
-    ENDDO
+II = ISTA
+DO JF=I1,I2
+  II=ISTAGPB+1+IJUMP*YD_PGPBUF%IFIELDS+(JF-1)*IWORDS
+  DO J=1,IWORDS
+    YD_PGPBUF%GPBUF(II) = PGP(KSTA+J-1,JF)
+    II = II+1
   ENDDO
-  ISTA = II
-ELSE
-  DO JF=1,YD_PGPBUF%IFIELDS
-    CALL FILLB(IWORDS,PGP(KSTA,JF),YD_PGPBUF%GPBUF,ISTA,YD_PGPBUF%IPACK,6)  
-  ENDDO
-ENDIF
+ENDDO
+ISTA = II
 
 IF(ISTA > YD_PGPBUF%IBLEN+1) then
   WRITE(NULERR,*)YD_PGPBUF%CLNAME, ISTA,YD_PGPBUF%IBLEN
@@ -144,6 +123,6 @@ YD_PGPBUF%LFILLED = .TRUE.
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SC2WRG',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SC2WRG',1,ZHOOK_HANDLE)
 END SUBROUTINE SC2WRG

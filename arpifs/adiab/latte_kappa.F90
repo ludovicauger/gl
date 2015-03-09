@@ -67,6 +67,7 @@ SUBROUTINE LATTE_KAPPA(KST,KPROF,PDTS2,PSLHDA,PSLHDD0,PGMV,PGMVS, &
 !        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !         + put calculation of Kappa in GP_KAPPA.
 !        K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!        F. Vana  13-feb-2014  kappaT for heat variables, special treatment above tropopause
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -74,9 +75,10 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMGMV   , ONLY : YRGMV
-USE YOMSC2   , ONLY : NFLDSLB2
-USE PTRSLB2  , ONLY : MSLB2KAPPA
+USE PTRSLB2  , ONLY : YRPTRSLB2
 USE INTDYN_MOD,ONLY : YYTHW0
+USE YOMDYNA  , ONLY : SLHDKMIN
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
@@ -92,44 +94,80 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(YRDIM%NPROMA,YRGMV%NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUVH0(YRDIM%NPROMA,0:YRDIMV%NFLEVG,YYTHW0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(YRDIM%NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(YRDIM%NPROMA,YRDIMV%NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(YRDIM%NPROMA,NFLDSLB2)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(YRDIM%NPROMA,YRPTRSLB2%NFLDSLB2)
 
 !     -------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JLEV
+INTEGER(KIND=JPIM) :: JLEV, JROF
+INTEGER(KIND=JPIM) :: ITROP(YRDIM%NPROMA)
 REAL(KIND=JPRB) :: ZKAPPA(YRDIM%NPROMA,YRDIMV%NFLEVG) 
+REAL(KIND=JPRB) :: ZKAPPAT(YRDIM%NPROMA,YRDIMV%NFLEVG) 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------
 
+#include "tropo_tep.intfb.h"
 #include "gp_kappa.intfb.h"
+#include "gp_kappat.intfb.h"
 
 !     -------------------------------------------------------
 
-ASSOCIATE(YT0=>YRGMV%YT0, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('LATTE_KAPPA',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LSLHDHEAT=>YRDYN%LSLHDHEAT, SLHDKREF=>YRDYN%SLHDKREF, &
+ & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT0=>YRGMV%YT0, &
+ & MSLB2KAPPA=>YRPTRSLB2%MSLB2KAPPA, MSLB2KAPPAT=>YRPTRSLB2%MSLB2KAPPAT, &
+ & NFLDSLB2=>YRPTRSLB2%NFLDSLB2)
 
 !    --------------------------------------------------------
 
-!*       1.   Kappa function computation
 
+!*       1.   Kappa functions computation
+
+! Momentum
 CALL GP_KAPPA(NPROMA,KST,KPROF,NFLEVG,PDTS2,&
  & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
  & PUVH0(1,0,YYTHW0%M_UH),PUVH0(1,0,YYTHW0%M_VH),PRES0,PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
  & PRDELP,PSLHDA,PSLHDD0,ZKAPPA)
 
+! Heat
+IF (LSLHDHEAT) THEN
+  CALL GP_KAPPAT(NPROMA,KST,KPROF,NFLEVG,PDTS2,&
+   & PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
+   & PGMVS(1,YT0%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
+   & PSLHDA,PSLHDD0,ZKAPPAT)
+ELSE
+ ZKAPPAT(KST:KPROF,1:NFLEVG)=ZKAPPA(KST:KPROF,1:NFLEVG)
+ENDIF
+
+! Specific treatment above tropopause
+IF (SLHDKMIN /= SLHDKREF) THEN
+
+  !  Detection of tropopause level
+  CALL TROPO_TEP(NPROMA,KST,KPROF,NFLEVG, &
+   & PGMVS(1,YT0%MSP),PGMV(1,1,YT0%MT),ITROP)
+
+  !  Tag areas above troposphere
+  DO JROF=KST,KPROF
+    DO JLEV=1,ITROP(JROF)
+      ZKAPPA(JROF,JLEV)=-ZKAPPA(JROF,JLEV)
+      ZKAPPAT(JROF,JLEV)=-ZKAPPAT(JROF,JLEV)
+    ENDDO
+  ENDDO
+
+ENDIF
+
 !*       2.   Fill PB2 with Kappa
 
 DO JLEV=1,NFLEVG
   PB2(KST:KPROF,MSLB2KAPPA+JLEV-1)=ZKAPPA(KST:KPROF,JLEV)
+  PB2(KST:KPROF,MSLB2KAPPAT+JLEV-1)=ZKAPPAT(KST:KPROF,JLEV)
 ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LATTE_KAPPA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('LATTE_KAPPA',1,ZHOOK_HANDLE)
 END SUBROUTINE LATTE_KAPPA
-

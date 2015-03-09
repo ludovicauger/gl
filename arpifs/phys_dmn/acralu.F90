@@ -116,7 +116,7 @@ USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
  & EORAY    ,GCD4     ,GCE4     ,&
  & GIREC1   ,GIREC2   ,GIREC3   ,GIREC4,USAA     ,&
  & USAI     ,USAN     ,USBA     ,USBI     ,USBN  
-USE YOMRIP   , ONLY :  RIP0LU
+USE YOMRIP   , ONLY : YRRIP
 
 !-----------------------------------------------------------------------
 
@@ -181,6 +181,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACRALU',0,ZHOOK_HANDLE)
+ASSOCIATE(RIP0LU=>YRRIP%RIP0LU)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -1013,6 +1014,7 @@ DO JLON=KIDIA,KFDIA
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACRALU',1,ZHOOK_HANDLE)
 END SUBROUTINE ACRALU
 

@@ -43,12 +43,12 @@ SUBROUTINE SUNH_VERTFE1DD
 !        Original : 2006-06
 !        K. Yessad (Sep 2008): use VFE_ETAH and VFE_ETAF.
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPRINTLEV
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPRINTLEV, MYPROC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVETA, YRVFE
@@ -95,8 +95,8 @@ FPOLY(XX,XA,XB)=XA+XX*XB
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUNH_VERTFE1DD',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -335,6 +335,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUNH_VERTFE1DD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUNH_VERTFE1DD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUNH_VERTFE1DD

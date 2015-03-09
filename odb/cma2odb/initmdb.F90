@@ -179,6 +179,7 @@ do it = 1, inumt
   CALL cmdb_REG('biascorr@body', 'MDBSSRB', MDBSSRB, it, rc)
   CALL cmdb_REG('biascorr@body', 'MDBTORB', MDBTORB, it, rc)
   CALL cmdb_REG('biascorr@body', 'MDBTORBA', MDBTORBA, it, rc)
+  CALL cmdb_REG('bias_volatility@body','MDB_biasvolatility',MDB_BIASVOLATILITY, it, rc)
   CALL cmdb_REG('varbc_ix@body', 'MDB_varbc_ix_AT_body', MDB_VARBC_IX_AT_BODY, it, rc)
   CALL cmdb_REG('biascorr_fg@body', 'MDB_biascorr_fg_AT_body', MDB_BIASCORR_FG_AT_BODY, it, rc)
   CALL cmdb_REG('corr_version@radiance', 'MDB_CORR_VERSION_AT_RADIANCE', MDB_CORR_VERSION_AT_RADIANCE, it, rc)
@@ -200,6 +201,7 @@ do it = 1, inumt
   CALL cmdb_REG('checksum@hdr', 'MDB_checksum_AT_hdr', MDB_CHECKSUM_AT_HDR, it, rc)
   CALL cmdb_REG('collection_identifier@conv', 'MDB_cid_AT_conv', MDB_CID_AT_CONV, it, rc)
   CALL cmdb_REG('cld_fg_depar@radiance_body', 'MDB_cld_fg_depar', MDB_CLD_FG_DEPAR, it, rc)
+  CALL cmdb_REG('tbclear@radiance_body', 'MDB_tbclear', MDB_TBCLEAR, it, rc)
   CALL cmdb_REG('cldcover@radiance', 'MDB_cldcover_AT_radiance', MDB_CLDCOVER_AT_RADIANCE, it, rc)
   CALL cmdb_REG('cldne_1@radiance', 'MDB_cldne1_AT_radiance', MDB_CLDNE1_AT_RADIANCE, it, rc)
   CALL cmdb_REG('cldne_2@radiance', 'MDB_cldne2_AT_radiance', MDB_CLDNE2_AT_RADIANCE, it, rc)
@@ -271,6 +273,9 @@ do it = 1, inumt
   CALL cmdb_REG('fg_rwp@allsky', 'MDB_fg_rwp', MDB_FG_RWP, it, rc)
   CALL cmdb_REG('fg_swp@allsky', 'MDB_fg_swp', MDB_FG_SWP, it, rc)
   CALL cmdb_REG('fg_rttov_cld_fraction@allsky', 'MDB_fg_rttov_cld_frac', MDB_FG_RTTOV_CLD_FRAC, it, rc)
+  CALL cmdb_REG('fg_theta700@allsky', 'MDB_fg_theta700', MDB_FG_THETA700, it, rc)
+  CALL cmdb_REG('fg_thetasfc@allsky', 'MDB_fg_thetasfc', MDB_FG_THETASFC, it, rc)
+  CALL cmdb_REG('fg_uth@allsky', 'MDB_fg_uth', MDB_FG_UTH, it, rc)
 
 ! ALLSKY entries
   CALL cmdb_REG('an_rain_rate@allsky', 'MDB_an_rain_rate', MDB_AN_RAIN_RATE, it, rc)
@@ -281,6 +286,9 @@ do it = 1, inumt
   CALL cmdb_REG('an_rwp@allsky', 'MDB_an_rwp', MDB_AN_RWP, it, rc)
   CALL cmdb_REG('an_swp@allsky', 'MDB_an_swp', MDB_AN_SWP, it, rc)
   CALL cmdb_REG('an_rttov_cld_fraction@allsky', 'MDB_an_rttov_cld_frac', MDB_AN_RTTOV_CLD_FRAC, it, rc)
+  CALL cmdb_REG('an_theta700@allsky', 'MDB_an_theta700', MDB_AN_THETA700, it, rc)
+  CALL cmdb_REG('an_thetasfc@allsky', 'MDB_an_thetasfc', MDB_AN_THETASFC, it, rc)
+  CALL cmdb_REG('an_uth@allsky', 'MDB_an_uth', MDB_AN_UTH, it, rc)
 
   CALL cmdb_REG('final_obs_error@errstat', 'MDBFOE', MDBFOE, it, rc)
   CALL cmdb_REG('flgdyn@radar_body', 'MDB_flgdyn_AT_radar_body', MDB_FLGDYN_AT_RADAR_BODY, it, rc)
@@ -376,6 +384,7 @@ do it = 1, inumt
   CALL cmdb_REG('mpc@scatt_body', 'MDB_mpc_AT_scatt_body', MDB_MPC_AT_SCATT_BODY, it, rc)
 
   CALL cmdb_REG('emis_atlas@radiance_body','MDB_emis_atlas',MDB_EMIS_ATLAS,it,rc)
+  CALL cmdb_REG('emis_atlas_error@radiance_body','MDB_emis_atlas_error',MDB_EMIS_ATLAS_ERROR,it,rc)
   CALL cmdb_REG('emis_retr@radiance_body','MDB_emis_retr',MDB_EMIS_RETR,it,rc)
   CALL cmdb_REG('emis_fg@radiance_body','MDB_emis_fg',MDB_EMIS_FG,it,rc)
   CALL cmdb_REG('emis_rtin@radiance_body','MDB_emis_rtin',MDB_EMIS_RTIN,it,rc)
@@ -393,6 +402,8 @@ do it = 1, inumt
   CALL cmdb_REG('number_layers@resat', 'MDBRESATNL', MDBRESATNL, it, rc)
   CALL cmdb_REG('nobs_averaged@radiance_body', 'MDB_nobs_averaged', MDB_NOBS_AVERAGED, it, rc)
   CALL cmdb_REG('stdev_averaged@radiance_body', 'MDB_stdev_averaged', MDB_STDEV_AVERAGED, it, rc)
+  CALL cmdb_REG('nobs_averaged@smos', 'MDB_nobs_averaged', MDB_NOBS_AVERAGED, it, rc)
+  CALL cmdb_REG('stdev_averaged@smos', 'MDB_stdev_averaged', MDB_STDEV_AVERAGED, it, rc)
   CALL cmdb_REG('numlev@hdr', 'MDB_numlev_AT_hdr', MDB_NUMLEV_AT_HDR, it, rc)
   CALL cmdb_REG('numactiveb@hdr', 'MDB_numactiveb_AT_hdr', MDB_NUMACTIVEB_AT_HDR, it, rc)
   CALL cmdb_REG('obs_ak_error@errstat', 'MDB_OBS_AK_ERROR_AT_ERRSTAT', MDB_OBS_AK_ERROR_AT_ERRSTAT, it, rc)
@@ -421,7 +432,6 @@ do it = 1, inumt
   CALL cmdb_REG('tbvaluetl@allsky_body', 'MDB_tbvaluetl', MDB_TBVALUETL, it, rc)
   CALL cmdb_REG('tbvaluead@allsky_body', 'MDB_tbvaluead', MDB_TBVALUEAD, it, rc)
   CALL cmdb_REG('datum_tbflag@allsky_body', 'MDB_DATUM_TBFLAG', MDB_DATUM_TBFLAG, it, rc)
-  CALL cmdb_REG('tbclear@allsky_body', 'MDB_tbclear', MDB_TBCLEAR, it, rc)
   CALL cmdb_REG('orbit@radiance', 'MDB_ORBIT_AT_RADIANCE', MDB_ORBIT_AT_RADIANCE, it, rc)
   CALL cmdb_REG('pers_error@errstat', 'MDBPER', MDBPER, it, rc)
   CALL cmdb_REG('pixel_rot_angle@smos','MDB_TB_GEO_SMOS',MDB_TB_GEO_SMOS,it,rc)
@@ -581,10 +591,12 @@ do it = 1, inumt
   CALL cmdb_REG('timeslot@poolmask', 'MDB_tslot_AT_poolmask', MDB_TSLOT_AT_POOLMASK, it, rc)
   CALL cmdb_REG('thinningtimekey@hdr', 'MDB_thinningtimekey_AT_hdr', MDB_THINNINGTIMEKEY_AT_HDR, it, rc)
   CALL cmdb_REG('timeslot@timeslot_index', 'MDB_timeslot_AT_timeslot_index', MDB_TIMESLOT_AT_TIMESLOT_INDEX, it, rc)
+  CALL cmdb_REG('timeseries_index@conv', 'MDB_tsix_AT_conv', MDB_TSIX_AT_CONV, it, rc)
   CALL cmdb_REG('tracking_error_u@satob','MDB_TRACKING_ERROR_U_AT_SATOB',MDB_TRACKING_ERROR_U_AT_SATOB,it,rc)
   CALL cmdb_REG('tracking_error_v@satob','MDB_TRACKING_ERROR_V_AT_SATOB',MDB_TRACKING_ERROR_V_AT_SATOB,it,rc)
   CALL cmdb_REG('type@radar_station', 'MDB_type_AT_radar_station', MDB_TYPE_AT_RADAR_STATION, it, rc)
   CALL cmdb_REG('typesurf@radiance', 'MDB_TYPESURF_AT_RADIANCE', MDB_TYPESURF_AT_RADIANCE, it, rc)
+  CALL cmdb_REG('unique_identifier@conv', 'MDB_uid_AT_conv', MDB_UID_AT_CONV, it, rc)
   CALL cmdb_REG('undulation@gnssro', 'MDB_UNDULATION', MDB_UNDULATION, it, rc)
   CALL cmdb_REG('varno@body', 'MDBVNM', MDBVNM, it, rc)
   CALL cmdb_REG('warm_nedt@radiance_body', 'MDB_warm_nedt_AT_radiance_body',MDB_WARM_NEDT_AT_RADIANCE_BODY, it, rc)
@@ -715,7 +727,7 @@ do it = 1, inumt
     clinfo2 = trim(CLmdbname)//')'
     CALL cmdb_REG(CLvarname, clinfo2, MDBIFC2(jup), it, rc)
 
-    do jiter=1,2 ! Yannick - Note: hardcoded #2 ;-(
+    do jiter=1,3 ! Yannick - Note: hardcoded #3 ;-(
 !     By definition: Assuming jiter & jup are integers and
 !     jiter >= 0 & jup >= 0
 !     obs_diags[jiter]@update[jup] :== obs_diags_jiter@update_jup

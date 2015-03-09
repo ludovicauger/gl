@@ -16,9 +16,10 @@ SUBROUTINE DJBDY(kiter,kmaxit,YDCGLWK,pwork,YDVAZX,YDVAZ0)
 ! ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMANCS  , ONLY : RMDI
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMVAR   , ONLY : NUPTRA, LJCDFI
-USE YOMCOSJO , ONLY : FJOADJ, LADJOBS, MOBSENS
+USE YOMVAR   , ONLY : NUPTRA, LJCDFI, LMODERR
+USE YOMCOSJO , ONLY : FJOADJ, TIMEADJ, LADJOBS, MOBSENS
 USE YOMCVA   , ONLY : SCALP_STRUCT, CVA_DATA
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
@@ -26,6 +27,7 @@ USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMCT0   , ONLY : LGUESS
+USE YOMMKODB , ONLY : NTBMAR, NTFMAR
 USE YOMMODERR, ONLY : NDIM_MODERR
 USE MPL_MODULE,ONLY : MPL_ALLREDUCE
 USE CONTROL_VECTORS
@@ -41,10 +43,11 @@ TYPE(CONTROL_VECTOR),INTENT(IN) :: YDVAZX
 TYPE(CONTROL_VECTOR),INTENT(IN) :: YDVAZ0
 
 TYPE(control_vector) :: YLVAZX, YLWORK
-INTEGER(KIND=JPIM) :: jj,idum,isim4d,igrad,jgrad,jerr,ii,il
+INTEGER(KIND=JPIM) :: jj,idum,isim4d,igrad,jgrad,ihour,ihours,jobs
 LOGICAL :: LLA,LLB,LLC
 CHARACTER(LEN=4) :: clj
-REAL(KIND=JPRB) :: zx,zy,zz,zf,zp,zb
+REAL(KIND=JPRB), ALLOCATABLE :: ZJHOURS(:)
+REAL(KIND=JPRB) :: zx,zy,zz,zf,zp,zb,zlen
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sim4d.intfb.h"
@@ -52,13 +55,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
- & NSPEC2=>YRDIM%NSPEC2)
 IF (LHOOK) CALL DR_HOOK('DJBDY',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ & NFLEVL=>YRDIMV%NFLEVL)
 
 CALL allocate_ctlvec(YLVAZX)
 CALL allocate_ctlvec(YLWORK)
 ALLOCATE(FJOADJ(NOBTOT))
+ALLOCATE(TIMEADJ(NOBTOT))
 
 LLA=JB_STRUCT%JB_DATA%LSUBBG; JB_STRUCT%JB_DATA%LSUBBG=.false.
 LLB=LGUESS; LGUESS=.false.
@@ -68,22 +72,21 @@ LLC=LJCDFI; LJCDFI=.false.
 !   Observation impact computation
 ! ------------------------------------------------------------------
 
-igrad=1
-!YT IF (LINITCV) igrad=igrad+1
-!YT IF (LMODERR) igrad=igrad+NDIM_MODERR
-jerr=0
+igrad=2
+IF (LMODERR) igrad=3
 write(nulout,*)'djbdy: igrad=',igrad
 
 ! ------------------------------------------------------------------
 
 DO jgrad=1,igrad
-  MOBSENS=MOBSENS+1
-  IF (MOBSENS>2) CALL ABOR1('DJBDY: MOBSENS max hardcoded in ODB')
+  MOBSENS=jgrad
+  IF (MOBSENS>3) CALL ABOR1('DJBDY: MOBSENS max hardcoded in ODB')
+! To find places where 3 is harcoded: 'grep -r hardcoded * | grep Yannick'
 
 ! Set input sensitivity
 ! ---------------------
   YLVAZX=0.0_JPRB
-  SELECT CASE (jgrad)
+  SELECT CASE (MOBSENS)
   CASE(1)       ! Jb+Jq+Jp: full impact
     IF (JB_STRUCT%CONFIG%LCTLFG) THEN
       YLVAZX=YDVAZX
@@ -98,21 +101,15 @@ DO jgrad=1,igrad
       YLVAZX%initcv%data(:)=YDVAZX%initcv%data(:)-YDVAZ0%initcv%data(:)
     ENDIF
     clj='Jb  '
-  CASE DEFAULT  ! Jq
-    il=(NFLEVL*CVA_DATA%NVA3D+CVA_DATA%NVA2D)*NSPEC2
-    ii=jerr*il
-    write(nulout,*)'djbdy: il,ii,nerr=',il,ii,SIZE(YLVAZX%moderr(:))
-    DO jj=1,il
-      IF (JB_STRUCT%CONFIG%LCTLFG) THEN
-        YLVAZX%moderr(ii+jj)=YDVAZX%moderr(ii+jj)
-      ELSE
-        YLVAZX%moderr(ii+jj)=YDVAZX%moderr(ii+jj)-YDVAZ0%moderr(ii+jj)
-      ENDIF
-    ENDDO
-    jerr=jerr+1
-    IF (jerr>NDIM_MODERR) CALL ABOR1('DJBDY: Error MODERR')
+  CASE(3)       ! Jq
+    IF (JB_STRUCT%CONFIG%LCTLFG) THEN
+      YLVAZX%moderr(:)=YDVAZX%moderr(:)
+    ELSE
+      YLVAZX%moderr(:)=YDVAZX%moderr(:)-YDVAZ0%moderr(:)
+    ENDIF
     clj='Jq  '
-    write(clj(3:4),'(I2)')jerr
+  CASE DEFAULT  ! Error
+    CALL ABOR1('DJBDY: MOBSENS unknown')
   END SELECT
   write(nulout,*)'djbdy: jgrad,clj,mobsens,lctlfg=',jgrad,clj,mobsens, &
                                                   & JB_STRUCT%CONFIG%lctlfg
@@ -137,6 +134,7 @@ DO jgrad=1,igrad
   zf=0.0_JPRB
   LADJOBS=.TRUE.
   FJOADJ(:)=0.0_JPRB
+  TIMEADJ(:)=RMDI
 
   write(nulout,*)'djbdy: calling sim4d'
   CALL SIM4D(idum,idum,YLVAZX,zf,YLWORK,isim4d)
@@ -153,10 +151,10 @@ DO jgrad=1,igrad
 ! Print diagnostics
 ! -----------------
   write(NULOUT,'(A,X,A)')clj,'impact of obs.      1.234567890123456789'
-  write(NULOUT,'(A,X,A,ES25.18)')clj,'impact: <dF/dy,d>= ',zy
   write(NULOUT,'(A,X,A,ES25.18)')clj,'impact: <dx,b>   = ',zb
   write(NULOUT,'(A,X,A,ES25.18)')clj,'impact: <dx,dx>  = ',zx
   write(NULOUT,'(A,X,A,ES25.18)')clj,'impact: <dx,dx+b>= ',zx+zb
+  write(NULOUT,'(A,X,A,ES25.18)')clj,'impact: <dF/dy,d>= ',zy
   IF ( abs(zx)>sqrt(tiny(zx)) ) THEN
     zz=abs((zy-zb-zx)/zx)
     write(NULOUT,'(A,X,A,ES25.18)')clj,'impact rel. error= ',zz
@@ -167,15 +165,37 @@ DO jgrad=1,igrad
   zp=zz/epsilon(zz)
   WRITE(NULOUT,'(A,X,A,F8.1,A)')clj,'impact: the difference is ', &
    & zp,' times machine precision.'
+
+! Diagnostics in hourly bins
+! --------------------------
+  zlen = (NTFMAR-NTBMAR)/60.0_JPRB
+  ihours = NINT(zlen)
+  ALLOCATE(ZJHOURS(0:ihours))
+  ZJHOURS(:)=0.0_JPRB
+  DO jobs=1,NOBTOT
+    IF (TIMEADJ(jobs)/=RMDI) THEN
+      ihour = NINT(TIMEADJ(jobs))
+      IF (ihour<0 .OR. ihour>ihours) CALL ABOR1('DJBDY: Error ihour')
+      ZJHOURS(ihour) = ZJHOURS(ihour) + FJOADJ(jobs)
+    ENDIF
+  ENDDO
+  CALL MPL_ALLREDUCE(ZJHOURS(:),'SUM',LDREPROD=.TRUE.,CDSTRING='DJBDY:')
+  zy=0.5_JPRB*SUM(ZJHOURS)
+  write(NULOUT,'(A,X,A,ES25.18)')clj,'sum hourly impacts = ',zy
+  DO jobs=0,ihours
+    write(NULOUT,'(A,X,A,I3,A,ES12.5)')clj,'impact (',jobs,') = ',0.5_JPRB*ZJHOURS(jobs)
+  ENDDO
+  DEALLOCATE(ZJHOURS)
 ENDDO
 
 ! ------------------------------------------------------------------
 
 JB_STRUCT%JB_DATA%LSUBBG=LLA; LGUESS=LLB; LJCDFI=LLC
 DEALLOCATE(FJOADJ)
+DEALLOCATE(TIMEADJ)
 CALL deallocate_ctlvec(YLVAZX)
 CALL deallocate_ctlvec(YLWORK)
 
-IF (LHOOK) CALL DR_HOOK('DJBDY',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('DJBDY',1,ZHOOK_HANDLE)
 END SUBROUTINE DJBDY

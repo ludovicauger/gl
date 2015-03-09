@@ -195,7 +195,7 @@ USE YOMCST   , ONLY : RG, RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, RALPW, &
  & RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD,  RGAMD, RCPD, RLVZER, RLSZER
 USE YOMPHY   , ONLY : NDPSFI, LCONDWT, LPHSPSH, LECT, LEFB, LGPCMT
 USE DDH_MIX  , ONLY : ADD_FIELD_3D
-USE YOMLDDH  , ONLY : LFLEXDIA
+USE YOMLDDH  , ONLY : YRLDDH
 USE YOMARPHY , ONLY : LMDUST
 USE YOM_YGFL , ONLY : YGFL
 USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
@@ -363,8 +363,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttrm.func.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(NGFL_EXT=>YGFL%NGFL_EXT)
 IF (LHOOK) CALL DR_HOOK('CPTEND_NEW',0,ZHOOK_HANDLE)
+ASSOCIATE(NGFL_EXT=>YGFL%NGFL_EXT, &
+ & LFLEXDIA=>YRLDDH%LFLEXDIA)
 !-----------------------------------------------------------------------
 
 ! ------------------------------------------------------------------
@@ -1248,6 +1249,6 @@ IF(LMUSCLFA) THEN
 ENDIF
 
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CPTEND_NEW',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPTEND_NEW',1,ZHOOK_HANDLE)
 END SUBROUTINE CPTEND_NEW

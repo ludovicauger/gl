@@ -74,11 +74,10 @@ Subroutine rttov_iniscatt (&
        & rttov_options
 
   Use parkind1, Only : jpim, jplm
-
 !INTF_OFF
-  Use rttov_types, Only :     &
+  Use rttov_types, Only :       &
        & transmission_type_aux
-
+      
   Use rttov_const, Only:      &
        & errorstatus_success, &
        & errorstatus_fatal,   &
@@ -87,7 +86,7 @@ Subroutine rttov_iniscatt (&
        & rgp,                 &
        & rm
 
-  Use parkind1, Only : jprb
+  Use parkind1, Only : jprb, jplm
 
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 !INTF_ON
@@ -98,7 +97,7 @@ Subroutine rttov_iniscatt (&
   Integer (Kind=jpim), Intent (in) :: nprofiles ! Number of profiles
   Integer (Kind=jpim), Intent (in) :: nchannels ! Number of channels*profiles=radiances
   Integer (Kind=jpim), Intent(out) :: errorstatus             ! Error return code
-  type(rttov_options ), intent(in) :: opts
+  Type(rttov_options), Intent(in)  ::  opts 
   Integer (Kind=jpim), Intent (in) :: frequencies (nchannels) ! Frequency indices
   Type(rttov_chanprof), Intent(in) :: chanprof    (nchannels) ! Channel and profile indices
   Logical (Kind=jplm), Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
@@ -324,7 +323,7 @@ Subroutine rttov_iniscatt (&
        & calcemiss,            &! in
        & scatt_aux % ems_cld,  &! inout
        & scatt_aux % ref_cld,  &! out
-       & errorstatus)
+       & errorstatus          ) ! inout
   
 !* Hemispheric emissivity (= Fastem's effective emissivity)
   scatt_aux % ems_bnd (:) = scatt_aux % ems_cld (:)

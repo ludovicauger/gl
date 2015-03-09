@@ -36,15 +36,19 @@ SUBROUTINE DEALTC
 !        Original : FEB 1999
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad (Feb 2010): use array RFORADTC
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
 USE MODULE_RADTC_MIX, ONLY : RFORADTC ,RFOAC
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -53,12 +57,13 @@ INTEGER(KIND=JPIM) :: IU
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! ------------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DEALTC',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*  1. DEALLOCATIONS.
 !   -----------------
 
-IF (LHOOK) CALL DR_HOOK('DEALTC',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1 .OR. LALLOPR
 IU = NULOUT
 

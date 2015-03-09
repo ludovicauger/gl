@@ -44,7 +44,7 @@ CONTAINS
 !==========================================================
 SUBROUTINE read_data_frame(filename, dat)
 
-CHARACTER(LEN=256), INTENT(IN)  :: filename
+CHARACTER(LEN=*), INTENT(IN)  :: filename
 TYPE(data_frame), INTENT(INOUT) :: dat
 
 ! Local variables

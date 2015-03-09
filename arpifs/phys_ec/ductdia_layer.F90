@@ -73,8 +73,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YSD_VD=>YRSURF%YSD_VD)
 IF (LHOOK) CALL DR_HOOK('DUCTDIA_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VD=>YRSURF%YSD_VD)
 
 !     ------------------------------------------------------------------
 
@@ -87,6 +87,6 @@ CALL DUCTDIA &
  &  PSURF%PSD_VD(:,YSD_VD%YTPLB%MP), PSURF%PSD_VD(:,YSD_VD%YTPLT%MP))
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('DUCTDIA_LAYER',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('DUCTDIA_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE DUCTDIA_LAYER

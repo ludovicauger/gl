@@ -141,6 +141,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPOBSASAD',0,ZHOOK_HANDLE)
+ASSOCIATE(STZ=>YRSTA%STZ)
 !     ------------------------------------------------------------------
 !*    1.  PREPARATION
 !*    1.1 MAX. NO. OF DATA
@@ -216,7 +217,7 @@ IF(LLAUV) THEN
   INPP=INPP+2
 
   Z10=10._JPRB
-  ZLLH=REAL(INT(YRSTA%STZ(KFLEVG)),JPRB)
+  ZLLH=REAL(INT(STZ(KFLEVG)),JPRB)
   DO J=1,ILEN
     ZLOGC=LOG(Z10/PZ0SC(J)) / LOG(ZLLH/PZ0SC(J))
     PUF(J,KFLEVG)=PUF(J,KFLEVG)+ZLOGC*PXPP(J,1,INPP-1)
@@ -229,5 +230,6 @@ ENDIF
 9 CONTINUE
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PPOBSASAD',1,ZHOOK_HANDLE)
 END SUBROUTINE PPOBSASAD

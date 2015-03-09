@@ -71,6 +71,12 @@ pbbufr_()
 
 /* Some dirty hacks to get the F90-level working */
 
+void
+linux_bind_()
+{
+  fprintf(stderr,"pbwrite_()@%s: Call\n",__FILE__);
+}
+
 void 
 codb_getenv_(const char *s, 
 	     char *value,

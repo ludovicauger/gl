@@ -8,6 +8,7 @@ SAVE
 !*    ** *AGS* - 
 !     -----------------------------------------------------------------
 
+TYPE :: TAGS
 REAL(KIND=JPRB) :: RCO2 
 REAL(KIND=JPRB) :: RMAIR
 REAL(KIND=JPRB) :: RMCO2
@@ -84,7 +85,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: RVR0VT(:) !Reference respiration tabulated by veg
 
 !calculated:
 REAL(KIND=JPRB),ALLOCATABLE :: RVANMAX(:)      
-
+END TYPE TAGS
 
 ! NAME               TYPE     DESCRIPTION
 ! ----               ----     -----------

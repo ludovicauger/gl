@@ -1,7 +1,7 @@
 MODULE TYPE_GFLFLDS
 
 USE PARKIND1  ,ONLY : JPIM
-USE YOM_YGFL  ,ONLY : JPGRG,JPAERO,JPGHG,JPCHEM,JPNOGW,JPUVP,JPAEROUT,JPERA40, &
+USE YOM_YGFL  ,ONLY : JPAERO,JPGHG,JPCHEM,JPNOGW,JPUVP,JPAEROUT,JPERA40, &
  & JPGFL,JPNAMED_GFL,JPFORC,JPEZDIAG,JPTRAC,JPSLDIA,JPCH4S
 
 IMPLICIT NONE
@@ -15,7 +15,7 @@ SAVE
 ! Modifications:
 
 ! ky: to be moved later in YOM_YGFL
-INTEGER(KIND=JPIM),PARAMETER :: JPEXT=JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPCHEM-JPFORC- &
+INTEGER(KIND=JPIM),PARAMETER :: JPEXT=JPGFL-JPNAMED_GFL-JPGHG-JPCHEM-JPFORC- &
  & JPEZDIAG-JPAERO-JPTRAC-JPERA40-JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP
 
 TYPE TYPE_IGFLFLD
@@ -61,14 +61,11 @@ INTEGER(KIND=JPIM) :: ISDSAT    ! Standard deviation of the saturation depressio
 INTEGER(KIND=JPIM) :: ICVV      ! Convective vertical velocity
 INTEGER(KIND=JPIM) :: IQVA      ! Total humidity variation (for HIRLAM physics)
 INTEGER(KIND=JPIM) :: ILRCH4    ! CH4 (methane) loss rate
-INTEGER(KIND=JPIM) :: ICH4S     ! CH4 atmospheric sink 
 INTEGER(KIND=JPIM) :: IFORC     ! Forcings (1D model)
 INTEGER(KIND=JPIM) :: IEZDIAG   ! Easy diagnostics (for AROME physics)
 INTEGER(KIND=JPIM) :: IGHG      ! Greenhouse gases (ECMWF)
 INTEGER(KIND=JPIM) :: ITRAC     ! Tracers (ECMWF)
-INTEGER(KIND=JPIM) :: IGRG      ! Reactive gases (ECMWF)
 INTEGER(KIND=JPIM) :: ICHEM     ! Chemical species (ECMWF)
-INTEGER(KIND=JPIM) :: IGRGTEND  ! Tendencies for reactive gases (ECMWF)
 INTEGER(KIND=JPIM) :: IERA40    ! ERA40 reanalysis fields
 INTEGER(KIND=JPIM) :: INOGW     ! Diagnostic fields for NORO GWD scheme (ECMWF)
 INTEGER(KIND=JPIM) :: IAEROUT   ! Output aerosols for diagnostics
@@ -155,14 +152,11 @@ INTEGER(KIND=JPIM) :: ISDSAT    ! Standard deviation of the saturation depressio
 INTEGER(KIND=JPIM) :: ICVV      ! Convective vertical velocity
 INTEGER(KIND=JPIM) :: IQVA      ! Total humidity variation (for HIRLAM physics)
 INTEGER(KIND=JPIM) :: ILRCH4    ! CH4 (methane) loss rate
-INTEGER(KIND=JPIM) :: ICH4S     ! CH4 atmospheric sink 
 INTEGER(KIND=JPIM) :: IFORC     ! Forcings (1D model)
 INTEGER(KIND=JPIM) :: IEZDIAG   ! Easy diagnostics (for AROME physics)
 INTEGER(KIND=JPIM) :: IGHG      ! Greenhouse gases (ECMWF)
 INTEGER(KIND=JPIM) :: ITRAC     ! Tracers (ECMWF)
-INTEGER(KIND=JPIM) :: IGRG      ! Reactive gases (ECMWF)
 INTEGER(KIND=JPIM) :: ICHEM     ! Chemistry fields (ECMWF)
-INTEGER(KIND=JPIM) :: IGRGTEND  ! Tendencies for reactive gases (ECMWF)
 INTEGER(KIND=JPIM) :: IERA40    ! ERA40 reanalysis fields
 INTEGER(KIND=JPIM) :: INOGW     ! Diagnostic fields for NORO GWD scheme (ECMWF)
 INTEGER(KIND=JPIM) :: IAEROUT   ! Output aerosols for diagnostics
@@ -249,14 +243,11 @@ LOGICAL :: LLSDSAT    ! Standard deviation of the saturation depression
 LOGICAL :: LLCVV      ! Convective vertical velocity
 LOGICAL :: LLQVA      ! Total humidity variation (for HIRLAM physics)
 LOGICAL :: LLLRCH4    ! CH4 (methane) loss rate
-LOGICAL :: LLCH4S     ! CH4 atmospheric sink 
 LOGICAL :: LLFORC(JPFORC)     ! Forcings (1D model)
 LOGICAL :: LLEZDIAG(JPEZDIAG) ! Easy diagnostics (for AROME physics)
 LOGICAL :: LLGHG(JPGHG)       ! Greenhouse gases (ECMWF)
 LOGICAL :: LLTRAC(JPTRAC)     ! Tracers (ECMWF)
-LOGICAL :: LLGRG(JPGRG)       ! Reactive gases (ECMWF)
 LOGICAL :: LLCHEM(JPCHEM)     ! Chemistry fields (ECMWF) 
-LOGICAL :: LLGRGTEND(JPGRG)   ! Tendencies for reactive gases (ECMWF)
 LOGICAL :: LLERA40(JPERA40)   ! ERA40 reanalysis fields
 LOGICAL :: LLNOGW(JPNOGW)     ! Diagnostic fields for NORO GWD scheme (ECMWF)
 LOGICAL :: LLAEROUT(JPAEROUT) ! Output aerosols for diagnostics

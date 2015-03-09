@@ -36,20 +36,21 @@ SUBROUTINE PREDYNFPOS(LDBEFORE, YDSP, LDOOPS)
 !     Author.
 !     -------
 !        R. El Khatib  *METEO-FRANCE*
+!        Original : 31-Jul-2012 from PRESPFPOS
 
 !     Modifications.
 !     --------------
-!        Original : 31-Jul-2012 from PRESPFPOS
 !        J Hague  : Sep-2013  optional YDSP added
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NSTOP, NFPOS, LFPART2, LALLOPR
+USE YOMCT0   , ONLY : NFPOS, LFPART2, LALLOPR
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMINI   , ONLY : LDFI
 USE YOMDIMF  , ONLY : YRDIMF
-USE YOMMP0   , ONLY : MYPROC
 USE YOMFPC   , ONLY : LFPPACKING
 USE SURFACE_FIELDS_MIX, ONLY : YRSURF, SURF_STORE, SURF_RESTORE
 USE SPECTRAL_FIELDS_MOD , ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), DEALLOCATE_SPEC
@@ -76,6 +77,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREDYNFPOS',0,ZHOOK_HANDLE)
+ASSOCIATE(LVOR=>YRDIMF%LVOR, &
+ & NSTOP=>YRRIP%NSTOP, &
+ & YSP_RRD=>YRSURF%YSP_RRD)
 !      -----------------------------------------------------------
 
 !*       1.    VARIOUS INITIALIZATION
@@ -97,7 +101,7 @@ IF (LDBEFORE .AND. LLPACKING_ACTIVE) THEN
 ! Save model spectral arrays
   CALL WRSPEC(YDSP)
 ! And surface temperature
-  IF (YRSURF%YSP_RRD%NUMFLDS > 0) THEN
+  IF (YSP_RRD%NUMFLDS > 0) THEN
     CALL SURF_STORE(YRSURF)
   ENDIF
 
@@ -129,8 +133,8 @@ IF (LDBEFORE) THEN
 ! gridpoint action ... REK.
   IF (.NOT.(NFPOS == 928 .AND. LFPART2)) THEN
 ! Get Vorticity for FULLPOS
-    LLVOR_SAVE=YRDIMF%LVOR
-    YRDIMF%LVOR=.TRUE.
+    LLVOR_SAVE=LVOR
+    LVOR=.TRUE.
     LLOOPS=.false.
     IF (PRESENT(LDOOPS)) LLOOPS=LDOOPS
     IF (LLOOPS) THEN
@@ -138,7 +142,7 @@ IF (LDBEFORE) THEN
     ELSE
       CALL STEPO('0AA000000',YDSP)
     ENDIF
-    YRDIMF%LVOR=LLVOR_SAVE 
+    LVOR=LLVOR_SAVE 
   ENDIF
 
   IF (.NOT.(NSTOP > 0 .OR. LDFI)) THEN
@@ -155,7 +159,7 @@ IF (LLAFTER .AND. LLPACKING_ACTIVE) THEN
 ! Read back model spectral arrays
   CALL RDSPEC(LLKEEP, YDSP)
 ! And surface temperature
-  IF (YRSURF%YSP_RRD%NUMFLDS > 0) THEN
+  IF (YSP_RRD%NUMFLDS > 0) THEN
     CALL SURF_RESTORE(YRSURF)
   ENDIF
 
@@ -164,5 +168,6 @@ ENDIF
 CALL GSTATS(1776,1)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PREDYNFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE PREDYNFPOS

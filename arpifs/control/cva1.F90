@@ -38,20 +38,22 @@ SUBROUTINE CVA1
 !      F. Bouyssel : 30-10-06 - changed set-up of MF simplified physics for GWD
 !      Y.Tremolet  : 17-Feb-2009 - Call SUVAZX inside SU1YOM
 !      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
-!        O.Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
+!      O.Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVAR   , ONLY : LAVCGL, L3DFGAT, LFCOBS
-USE YOMCT0   , ONLY : NCONF, NSTOP, LOBS, LOBSREF, LECMWF
+USE YOMCT0   , ONLY : NCONF, LOBS, LOBSREF, LECMWF
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMECTAB , ONLY : YECVAR
-USE YOEPHY   , ONLY : LEPHYS, LAGPHY
-USE YOPHLC   , ONLY : LSPHLC, LVDFLC, LSDRLC, LZMCON, LKEXP
-USE YOPHNC   , ONLY : LETRAJP, LERADSW2, LENCLD2
+USE YOEPHY   , ONLY : YREPHY
+USE YOPHLC   , ONLY : YRPHLC
+USE YOPHNC   , ONLY : YRPHNC
 USE YOMVRTL  , ONLY : L131TL, LDRYTL
 USE YOMPHY   , ONLY : LMPHYS, LNEIGE, LCVRA, LGWD, LHMTO, LNEBCO, LRAY, LSFHYD, &
  & LSTRA, LTHERMO, LVDIF, LNEBN, LCVPP, LCONDWT
@@ -59,11 +61,13 @@ USE YOMPHY0  , ONLY : ECMNP, GWDCD, GWDSE, RHCRIT1, RHCRIT2
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH, LTRAJPS, LSTRASP, LSTRASPN, RHCRIT1S, RHCRIT2S
 USE YOMCST   , ONLY : RV, RD
-USE YOERAD   , ONLY : NTSW, NSW
+USE YOERAD   , ONLY : YRERAD
 USE YOMGFL   , ONLY : YRGFL
 USE YOM_YGFL , ONLY : YGFL
 USE TRAJECTORY_MOD,ONLY : LTRAJSAVE, LPRTTRAJ
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -79,14 +83,21 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suclopn.intfb.h"
 #include "sucos.intfb.h"
 #include "suobs.intfb.h"
+#include "suobsb.intfb.h"
 #include "suswn.intfb.h"
 #include "cfcsens2obs.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & YA=>YGFL%YA, YI=>YGFL%YI, YS=>YGFL%YS, YR=>YGFL%YR, YL=>YGFL%YL, &
- & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
+ASSOCIATE(YA=>YGFL%YA, YI=>YGFL%YI, YL=>YGFL%YL, YR=>YGFL%YR, YS=>YGFL%YS, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LAGPHY=>YREPHY%LAGPHY, LEPHYS=>YREPHY%LEPHYS, &
+ & NSW=>YRERAD%NSW, NTSW=>YRERAD%NTSW, &
+ & GFL=>YRGFL%GFL, &
+ & LKEXP=>YRPHLC%LKEXP, LSDRLC=>YRPHLC%LSDRLC, LSPHLC=>YRPHLC%LSPHLC, &
+ & LVDFLC=>YRPHLC%LVDFLC, LZMCON=>YRPHLC%LZMCON, &
+ & LENCLD2=>YRPHNC%LENCLD2, LERADSW2=>YRPHNC%LERADSW2, LETRAJP=>YRPHNC%LETRAJP, &
+ & NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 !     Note : the call to bgvecs has been moved to su0yomb
@@ -110,7 +121,10 @@ IF((NCONF == 131.AND.NSTOP == 0))    THEN
   YECVAR%NTSLOTNO=1
 ENDIF
 !        Initialise observation processing for Jo cost-function
-IF (LOBS) CALL SUOBS
+IF (LOBS) THEN
+  CALL SUOBS
+  CALL SUOBSB
+ENDIF
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) '--- Variational job : setup initial fields ',&
@@ -251,6 +265,6 @@ WRITE(NULOUT,*) '--- End of variational job.-------------------'
 CALL GSTATS(20,1)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CVA1',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CVA1',1,ZHOOK_HANDLE)
 END SUBROUTINE CVA1

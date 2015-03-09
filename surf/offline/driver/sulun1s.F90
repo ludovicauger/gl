@@ -1,19 +1,22 @@
 SUBROUTINE SULUN1S
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMLUN1S , ONLY : NULOUT   ,NULNAM   ,NULFOR   ,NPOSGG   ,&
+USE YOMLUN1S , ONLY : NULOUT   ,NULNAM   ,NULFOR   ,NPOSGG,NPOSRES,NPOSCLM ,&
             &NPOSDFO  ,NPOSDBD  ,NPOSDTI1 ,NPOSDTI2 ,NPOSDTI3 ,&
             &NPOSDTI4 ,NPOSDTI5 ,NPOSDTI6 ,NPOSDTI7 ,NPOSDTI8 ,&
             &NPOSDST  ,NPOSDT0  ,NPOSDT1  ,&
             &NPOSDT2  ,NPOSDT3  ,NPOSDT4  ,NPOSDSW  ,NPOSDW0  ,&
             &NPOSDW1  ,NPOSDW2  ,NPOSDW3  ,NPOSDW4  ,NULGP0   ,&
-            &NULGPD0  ,NPOSDMO  ,RMISS    ,NPOSRC,&
-            &NPOSGGL  ,NPOSDTI9 ,& ! ENDUTRA 
+            &NULGPD0  ,NPOSDMO  ,NPOSRC,&
+            &NPOSGGL  ,NPOSDTI9 ,& 
             &NPOSOCP  ,NPOSOCD  ,&
-            &NPOSCO2  ,NPOSVEG  ! CTESSEL
-USE YOMLOG1S , ONLY : LACCUMW  , CFOUT
+            &NPOSCO2  ,NPOSVEG, &
+            &RMISS, ZMISS, IMISS, CTUNITS,NCTYPE
+USE YOMLOG1S , ONLY : LACCUMW  , CFOUT,NCDFTYPE
 USE YOEPHY   , ONLY : LEOCML
-
+USE YOMCST   , ONLY : RDAY
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE NETCDF
 #ifdef DOC
 
 !**** *SULUN1S * - Routine to initialize the common YOMLUN1S
@@ -49,33 +52,46 @@ USE YOEPHY   , ONLY : LEOCML
 !        J.F. Mahfouf : 95-03-14 (Logical unit of forcing data)
 !        BART vd HURK (KNMI): preparation of NetCDF output (jul 2000)
 !        Y. Takaya (ECMWF) : add ocean mixed layer model part
+!        E Dutra : June 2014: update netcdf4 interface 
 #endif
 IMPLICIT NONE
+#include "fcttim.h"
+#include "sucdfres.intfb.h"
+#include "supcdf.intfb.h"
+#include "sudcdf.intfb.h"
+
 CHARACTER*2 CLI
 
 !        1.    Initialize YOMLUN1S.
 !              --------------------
 
 NULOUT     =  6
-
 NULFOR     =  7
 WRITE(NULOUT,*) CFOUT
 IF (CFOUT == 'netcdf')THEN
 !*     open NetCDF files
 
   RMISS = 1.E20
+  ZMISS = 1.E20
+  IMISS = 2147483647  ! maximum allowed integer4
+  IF ( NCDFTYPE == 4 ) THEN
+    NCTYPE = NF90_NETCDF4
+  ELSEIF ( NCDFTYPE == 44 ) THEN
+    NCTYPE = NF90_CLASSIC_MODEL + NF90_NETCDF4
+  ELSEIF (NCDFTYPE == 3 ) THEN
+    NCTYPE = NF90_64BIT_OFFSET  
+  ELSEIF (NCDFTYPE == 33 ) THEN
+    NCTYPE = NF90_CLOBBER
+  ENDIF
+  write(CTUNITS,'(''seconds since '',i4,''-'',i2.2,''-'',i2.2,'' '',i2.2,'':'',i2.2,'':'',i2.2)') &
+      NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT),MOD(NSSSSS,86400)/3600,MOD(NSSSSS,3600)/60,MOD(NSSSSS,60)/60
+
+  NPOSGG=-1
+  NPOSRES=-1
+  NPOSCLM=-1
   CALL SUCDFRES
-  IF(LEOCML) CALL SUCDFRES_OCEAN_ML
   CALL SUPCDF
   CALL SUDCDF
-
-ELSEIF (CFOUT == 'grib')THEN
-!*     open GRIB files
-
-  RMISS = 1.E20
-!  CALL SUGRBRES
-!  CALL SUPGRB
-!  CALL SUDGRB
 
 ELSE
 

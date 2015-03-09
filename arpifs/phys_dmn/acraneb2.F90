@@ -111,12 +111,15 @@ USE PARKIND1 ,ONLY : JPIM     ,JPRB
 USE YOMHOOK  ,ONLY : LHOOK    ,DR_HOOK
 USE YOMPHY   ,ONLY : LRNUMX   ,LRAYLU   ,LRAYPL   ,NPHYREP  ,LRPROX   ,&
                    & LRTPP    ,NTHRAYFR ,NRAUTOEV
-USE YOMRIP   ,ONLY : RIP0LU
+USE YOMRIP   ,ONLY : YRRIP
 USE YOMCST   ,ONLY : RSIGMA   ,RG
 USE YOMPHY2  ,ONLY : TSPHY
 USE YOMPHY3  ,ONLY : BSFSA    ,BSFTA    ,EARRT    ,EOASA    ,EOATA    ,&
                    & EODSA    ,EODTA    ,RII0     ,USAA     ,USBA     ,&
                    & FSM_AA   ,FSM_BB   ,RMIXP0   ,RDEBL0   ,RTL
+
+!-------------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA 
@@ -162,6 +165,8 @@ REAL(KIND=JPRB),INTENT(OUT)   :: PFRSOPS(KLON)
 REAL(KIND=JPRB),INTENT(OUT)   :: PFRSOLU(KLON) 
 REAL(KIND=JPRB),INTENT(OUT)   :: PFRTHDS(KLON) 
 REAL(KIND=JPRB),INTENT(IN)    :: PDAER(KLON,KLEV,6) 
+
+!-------------------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZBB(KLON,0:KLEV)&
   &,ZFDC(KLON,0:KLEV),ZFDN(KLON,0:KLEV)&
@@ -235,6 +240,8 @@ REAL(KIND=JPRB) :: ZARGLI,ZTRLI,ZEARRT,ZDEBL,ZW,&
   & ZEPS1,ZEPSAL,ZIEART,ZSOLLEV,ZEPSNEB,ZSECUR,ZSIGMA,&
   & ZEFFE2,ZTARE2,ZDEL1,ZDEL2,ZFTPP,ZTARSP,ZUSA,ZZEO2TA,ZZEO2SA,ZHOOK_HANDLE
 
+!-------------------------------------------------------------------------------
+
 #include "ac_cloud_model2.intfb.h"
 #include "acraneb_trans.intfb.h"
 #include "acraneb_coeft.intfb.h"
@@ -243,7 +250,10 @@ REAL(KIND=JPRB) :: ZARGLI,ZTRLI,ZEARRT,ZDEBL,ZW,&
 #include "acraneb_solvt3.intfb.h"
 #include "acraneb_solvs.intfb.h"
 
+!-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACRANEB2',0,ZHOOK_HANDLE)
+ASSOCIATE(RIP0LU=>YRRIP%RIP0LU)
+!-------------------------------------------------------------------------------
 
 !     I - CALCUL DES PARAMETRES DERIVES, CONSTANTES DE SECURITE (POUR
 !     L'EPAISSEUR EN PRESSION DE LA COUCHE "AU DESSUS DU SOMMET DU
@@ -1910,5 +1920,7 @@ ELSE
 
 ENDIF
 
+!-------------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACRANEB2',1,ZHOOK_HANDLE)
 END SUBROUTINE ACRANEB2

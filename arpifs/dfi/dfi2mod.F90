@@ -1,20 +1,5 @@
 SUBROUTINE DFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : YRDIMF
-USE YOMCT0   , ONLY : NSTOP
-USE YOMCT2   , ONLY : NSTAR2, NSTOP2
-USE YOMDYN   , ONLY : YRDYN
-USE YOMRIP   , ONLY : NINDAT, NSSSSS
-USE YOMSP    , ONLY : SPA3
-USE YOMPHY   , ONLY : LMPHYS, LREASUR
-USE YOEPHY   , ONLY : LEPHYS
-USE YOM_YGFL , ONLY : YGFL
-USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
-
 !**** *DFI2MOD*  - Controls integration for digital filter initialization
 
 !     Purpose.
@@ -64,6 +49,23 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      R. El Khatib  26-Nov-2008  Cleaning
+!      K. Yessad (July 2014): Move some variables.
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMDIMF  , ONLY : YRDIMF
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
+USE YOMRIP   , ONLY : YRRIP
+USE YOMCT2   , ONLY : NSTAR2, NSTOP2
+USE YOMSP    , ONLY : SPA3
+USE YOMPHY   , ONLY : LMPHYS, LREASUR
+USE YOEPHY   , ONLY : YREPHY
+USE YOM_YGFL , ONLY : YGFL
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -73,6 +75,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTDFIA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEPA
 LOGICAL           ,INTENT(IN)    :: LDIFH
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IDEC, IDFI, ININDAT, INSSSSS, ISTAR2, ISTOP, ISTOP2, IFILE
 
 LOGICAL :: LLDIAB, LLEPHYS, LLMPHYS, LLSPOR
@@ -100,14 +105,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sugridf.intfb.h" 
 #include "abor1.intfb.h"
 
-
 !     ------------------------------------------------------------------
-ASSOCIATE(NS3D=>YRDIMF%NS3D, NFD2D=>YRDIMF%NFD2D, &
- & NSPEC2=>YRDIM%NSPEC2, &
- & NFLSUR=>YRDIMV%NFLSUR, NFLEVL=>YRDIMV%NFLEVL, &
- & YQ=>YGFL%YQ, &
- & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('DFI2MOD',0,ZHOOK_HANDLE)
+ASSOCIATE(YQ=>YGFL%YQ, &
+ & NSPEC2=>YRDIM%NSPEC2, &
+ & NFD2D=>YRDIMF%NFD2D, NS3D=>YRDIMF%NS3D, &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
+ & LEPHYS=>YREPHY%LEPHYS, &
+ & NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 IF (YQ%LGP) THEN
@@ -233,6 +238,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('DFI2MOD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('DFI2MOD',1,ZHOOK_HANDLE)
 END SUBROUTINE DFI2MOD

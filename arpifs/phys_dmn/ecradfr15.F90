@@ -40,7 +40,7 @@ SUBROUTINE ECRADFR15
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,18 +49,24 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMCT3   , ONLY : NSTEP
 USE YOMRAD15 , ONLY : NRADFR15 ,NRADNFR15,NRADSFR15,LERAD6H15
-USE YOMDYN   , ONLY : YRDYN
-
-IMPLICIT NONE
+USE YOMRIP   , ONLY : YRRIP
 
 !      ----------------------------------------------------------------
 
+IMPLICIT NONE
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!      ----------------------------------------------------------------
+
 #include "updtier15.intfb.h"
-ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
- & TSTEP=>YRDYN%TSTEP)
+
+!      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECRADFR15',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
+ & TSTEP=>YRRIP%TSTEP)
+!      ----------------------------------------------------------------
+
 IF (NSMAX >= 63.AND. LERAD6H15) THEN
   IF (NSTEP*TSTEP < 6._JPRB*3600._JPRB) THEN
     NRADFR15=NRADSFR15
@@ -72,7 +78,6 @@ ENDIF
 CALL UPDTIER15 ( NSTEP,NRADFR15,TSTEP )
 
 !     ------------------------------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('ECRADFR15',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ECRADFR15',1,ZHOOK_HANDLE)
 END SUBROUTINE ECRADFR15

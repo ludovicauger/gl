@@ -177,8 +177,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-ASSOCIATE(YSD_VVD=>YRSURF%YSD_VVD)
 IF (LHOOK) CALL DR_HOOK('FPACHMT',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VVD=>YRSURF%YSD_VVD)
 
 !-----------------------------------------------------------------------
 
@@ -228,6 +228,6 @@ PRHCLS(KSTART:KPROF)=MAX(0.0_JPRB,MIN(1.0_JPRB,PRHCLS(KSTART:KPROF)))
 PFGST(KSTART:KPROF)=SQRT((PUGST(KSTART:KPROF)**2)+(PVGST(KSTART:KPROF)**2))
 
 !-------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('FPACHMT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('FPACHMT',1,ZHOOK_HANDLE)
 END SUBROUTINE FPACHMT

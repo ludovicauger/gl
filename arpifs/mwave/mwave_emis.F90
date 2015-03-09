@@ -27,6 +27,10 @@ subroutine mwave_emis (kobs, klev, kmaxchannels, &     ! in    : dimensions
 !     09-Aug-2013    Alan Geer MHS; sea-ice
 !     10-Feb-2014    Alan Geer  Optional M. Kazumori azimuth scheme
 !     18-Feb-2014    Alan Geer  Cleaner more maintainable emissivity assignments
+!     19-Nove-2014   C. Lupu    Updates to sensors and platform lists from rttov_consts
+!     03-Jun-2014    Niels Bormann  ATMS all-sky
+!     21-Nov-2014    H. Lawrence Add MWHS-2
+!     06-Oct-2014    Alan Geer  Extend to possible snow situations
 
 !**** MODULES      
 
@@ -38,10 +42,10 @@ use yomhook ,   only: lhook, dr_hook
 use yommwave,   only: mwave_phys_type, mwave_rad_type, mwave_id, &
                     & mwave_land, mwave_serious, idemis_assign, mwave_em_ret_failure, &
                     & emis_from_atlas, emis_from_retrieval_and_atlas,  &
-                    & mwave_sea_ice_assim, ldrevised_azimuth
+                    & mwave_sea_ice_assim, mwave_snow_assim, ldrevised_azimuth, mwave_tau
 use parmwave,   only: rmissing_angle, imwave_cfrac, rmwave_no_emis 
 use yomcst  ,   only: rg
-use yomsats,    only: msensor_ssmis, msensor_mhs
+use rttov_const,    only: inst_id_ssmis, inst_id_mhs, inst_id_mwhs2, inst_id_atms
 use yomancs,    only: rmdi
 use varbc_eval, only: varbc_bias
 use varbc_pred, only: jpmxnpred, varbc_pred_rad
@@ -85,7 +89,7 @@ real    (kind=jprb), dimension (0:jpmxnpred,kobs)  :: zxpred
 integer (kind=jpim)                                :: iscanpos(1)
 real    (kind=jprb)                                :: zzeang(1), znvang(1)
 
-logical :: llprocess, llatlas(kmaxchannels), llretok(kmaxchannels), llseaice
+logical :: llprocess, llatlas(kmaxchannels), llretok(kmaxchannels), llsnow_or_ice
 logical            , dimension (kobs,kmaxchannels) :: llret_em
 
 real    (kind=jprb), dimension (kmaxchannels)      :: zemis_min, zdemis
@@ -100,6 +104,8 @@ real (kind=jprb) :: zhook_handle
 #include "mwave_cpfrac.intfb.h"
 #include "hsatang.intfb.h"
 #include "mwave_assign_emis_mhs.intfb.h"
+#include "mwave_assign_emis_atms.intfb.h"
+#include "mwave_assign_emis_mwhs2.intfb.h"
 #include "mwave_assign_emis_ssmis.intfb.h"
 
 if (lhook) call dr_hook ('MWAVE_EMIS',0,zhook_handle)
@@ -377,14 +383,24 @@ if (inrt > 0) then
 
     enddo ! CHANNELS
 
-    llseaice = btest(yd_mwave_rad (i) % screen(mwave_id(jsat)%i183pm1), mwave_sea_ice_assim)
+    llsnow_or_ice = btest(yd_mwave_rad (i) % screen(mwave_id(jsat)%i183pm1), mwave_sea_ice_assim) &
+      &        .or. btest(yd_mwave_rad (i) % screen(mwave_id(jsat)%i183pm1), mwave_snow_assim) 
 
-    if ( mwave_id(jsat) % sensid == msensor_ssmis) then 
-      call mwave_assign_emis_ssmis (jsat, inchan, llseaice, zemis_min(1:inchan), zdemis(1:inchan), imap(1:inchan))
-    elseif ( mwave_id(jsat) % sensid == msensor_mhs) then 
-      call mwave_assign_emis_mhs (jsat, inchan, llseaice, zemis_min(1:inchan), zdemis(1:inchan), imap(1:inchan))
+    if ( mwave_id(jsat) % sensid == inst_id_ssmis) then 
+      call mwave_assign_emis_ssmis (jsat, inchan, llsnow_or_ice, zemis_min(1:inchan), zdemis(1:inchan), imap(1:inchan))
+    elseif ( mwave_id(jsat) % sensid == inst_id_mhs) then 
+      call mwave_assign_emis_mhs (jsat, inchan, llsnow_or_ice, zemis_min(1:inchan), zdemis(1:inchan), imap(1:inchan))
+    elseif ( mwave_id(jsat) % sensid == inst_id_mwhs2) then 
+      call mwave_assign_emis_mwhs2 (jsat, inchan, llsnow_or_ice, zemis_min(1:inchan), zdemis(1:inchan), imap(1:inchan))
+    elseif ( mwave_id(jsat) % sensid == inst_id_atms) then
+      call mwave_assign_emis_atms (jsat, inchan, llsnow_or_ice, zemis_min(1:inchan), zdemis(1:inchan), imap(1:inchan))
     else
       call abor1('All-sky microwave emissivity retrieval: Unknown instrument')
+    endif
+
+    ! Relax minimum emissivity over possible land-snow
+    if(btest(yd_mwave_rad (i) % screen(mwave_id(jsat)%i183pm1), mwave_snow_assim)) then
+      zemis_min( mwave_id(jsat)%i150h) = 0.5_JPRB
     endif
 
     ! Emissivity checking, mapping and final assignments
@@ -395,7 +411,7 @@ if (inrt > 0) then
     do ich = 1, inchan
       if( imap(ich) >= 1 .and. imap(ich) <= inchan ) then
 
-        if( yd_mwave_rad(i) % emis_atlas(imap(ich)) /= rmdi .and. (.not. llseaice) .and. &
+        if( yd_mwave_rad(i) % emis_atlas(imap(ich)) /= rmdi .and. (.not. llsnow_or_ice) .and. &
          &  yd_mwave_rad(i) % emis_rtret(imap(ich)) /= rmdi ) then
 
           ! Valid retrieval and atlas, over land: check retrieval against atlas
@@ -404,7 +420,7 @@ if (inrt > 0) then
 
         elseif (yd_mwave_rad(i) % emis_rtret(imap(ich)) /= rmdi) then
 
-          ! Valid retrieval but no atlas or over sea-ice: check retrieval against thresholds
+          ! Valid retrieval but no atlas or over ice/snow: check retrieval against thresholds
           llretok(ich) = yd_mwave_rad(i) % emis_rtret (imap(ich)) < 1.0_JPRB .and. &
                       & yd_mwave_rad(i) % emis_rtret (imap(ich)) > zemis_min(imap(ich))
 
@@ -415,7 +431,7 @@ if (inrt > 0) then
   
     ! Decide if we want to use atlas in any channels
     llatlas(:) = .false.
-    if( .not. llseaice) then
+    if( .not. llsnow_or_ice) then
       if( idemis_assign == emis_from_retrieval_and_atlas) then
         llatlas(:) = .not. llretok(:) ! Use atlas over land where retrieval is no good
       elseif( idemis_assign == emis_from_atlas ) then 
@@ -425,6 +441,7 @@ if (inrt > 0) then
 
     ! Final emissivity assignments
     do ich = 1, inchan
+
       if( imap(ich) >= 1 .and. imap(ich) <= inchan ) then
 
         if( llatlas(ich) ) then
@@ -445,6 +462,12 @@ if (inrt > 0) then
           ! Use retrieved emissivity
           yd_mwave_rad(i)  % emis_rtin (ich) = yd_mwave_rad(i) % emis_rtret (imap(ich))
 
+          ! AJGDB a future enhancement?
+          ! Additional protection - the retrieval channel needs some surface visibility
+          !if (yd_mwave_rad(i) % tausfc_clr (imap(ich)) < 0.3) then 
+          !  yd_mwave_rad (i) % screen(ich) = ibset (yd_mwave_rad (i) % screen(ich), mwave_tau)
+          !endif
+
         else
 
           ! No decent retrieval available.
@@ -455,7 +478,7 @@ if (inrt > 0) then
       else
 
         ! No channel mapping has been set (typical of some emissivity retrieval channels)
-        if( yd_mwave_rad(i) % emis_atlas(ich) /= rmdi .and. .not. llseaice) then
+        if( yd_mwave_rad(i) % emis_atlas(ich) /= rmdi .and. .not. llsnow_or_ice) then
           yd_mwave_rad(i)  % emis_rtin (ich) = yd_mwave_rad(i) % emis_atlas (ich)
         else
           yd_mwave_rad (i) % emis_rtin (ich) = rmwave_no_emis
@@ -463,6 +486,7 @@ if (inrt > 0) then
         endif
 
       endif
+
     enddo
 
   enddo  ! iprof

@@ -212,7 +212,7 @@ USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RSIGMA   ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD    ,RDT  
-USE YOMMCC   , ONLY : LMCC02
+USE YOMMCC   , ONLY : YRMCC
 USE YOMPHY0  , ONLY : VCHRNK   ,VZ0CM     ,VZIUSTAR0,RDTFAC
 USE YOMPHY1  , ONLY : SODELX   ,TMERGL   ,NTVGLA   ,NCHSP  
 USE YOMPHY2  , ONLY : TSPHY    
@@ -341,6 +341,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ARP_GROUND_PARAM',0,ZHOOK_HANDLE)
+ASSOCIATE(LMCC02=>YRMCC%LMCC02)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -873,5 +874,6 @@ IF(LCOEFKTKE) THEN
 ENDIF
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ARP_GROUND_PARAM',1,ZHOOK_HANDLE)
 END SUBROUTINE ARP_GROUND_PARAM

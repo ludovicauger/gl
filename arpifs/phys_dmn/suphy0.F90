@@ -188,8 +188,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namphy0.nam.h"
 
 ! ------------------------------------------------------------------------
-ASSOCIATE(RDELXN=>YRGEM%RDELXN)
 IF (LHOOK) CALL DR_HOOK('SUPHY0',0,ZHOOK_HANDLE)
+ASSOCIATE(RDELXN=>YRGEM%RDELXN)
 ! ------------------------------------------------------------------------
 
 !*       1.    Set default values.
@@ -952,6 +952,6 @@ IF ((LMPHYS.OR.LSIMPH).AND.(LSMOOTHD.OR.LSMOOTHA)) THEN
 ENDIF
 
 ! ------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUPHY0',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUPHY0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHY0

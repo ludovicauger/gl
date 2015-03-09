@@ -16,7 +16,7 @@ SUBROUTINE CHEM_SCAV &
 ! KCHEM :  Number of chemistry tracers with wet depostion
 
 
-! PTSPHY:  Time step lengthin seconds
+! PTSPHY:  Time step length in seconds
 ! PDP(KLON,KLEV)              :  PRESSURE DELTA in PRESSURE UNITES      (Pa)
 ! PRSF1(KLON,KLEV)            :  Mid-level pressure           (Pa)
 ! PTP(KLON,KLEV)              :  Temperature in            (T)
@@ -58,16 +58,15 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RD, RLVTT ,RLSTT ,RTT 
 USE YOMLUN   , ONLY : NULOUT
-USE YOEDBUG  , ONLY : KSTPDBG, NSTPDBG
+USE YOEDBUG  , ONLY : YREDBUG
 USE YOM_YGFL , ONLY : YGFL
-USE YOECLDP  , ONLY : RCOVPMIN 
+USE YOECLDP  , ONLY : YRECLDP
 USE YOETHF   , ONLY :  R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
- & RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,&
  & RTICE    ,RTICECU  ,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
- & RKOOP1   ,RKOOP2
-
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R
+USE YOMCHEM  , ONLY : YRCHEM
 IMPLICIT NONE
 
 !-----------------------------------------------------------------------
@@ -97,8 +96,8 @@ REAL(KIND=JPRB) :: ZBETA,  ZBETAR
 REAL(KIND=JPRB) :: ZDP, ZDX, ZDZ, ZFRAC, ZFUNC, ZRHO
 REAL(KIND=JPRB) :: ZEPSQLIQ, ZEPSFLX
 REAL(KIND=JPRB) :: ZRD, ZLMMR2VMR, ZH2R, ZRET, ZHNRYEFT, ZHNRYEF    
-REAL(KIND=JPRB) :: ZLIQ2TOT, ZICE2TOT, ZLIQ2GAS, ZICE2GAS, ZRAINW, ZFALLSP, ZVPICE
-REAL(KIND=JPRB) :: ZPRCOV, ZCLCOV, ZFLXR, ZFLXS,ZFLXRB, ZFLXSB,  ZCLWAT, ZCLICE,ZCLTOT, ZMINCLCOV, ZMINPRCOV , ZTEST, ZTEST2
+REAL(KIND=JPRB) :: ZLIQ2TOT, ZICE2TOT, ZLIQ2GAS, ZICE2GAS, ZRAINW, ZFALLSP
+REAL(KIND=JPRB) :: ZPRCOV, ZCLCOV, ZFLXR, ZFLXS,ZFLXRB, ZFLXSB,  ZCLWAT, ZCLICE,ZCLTOT, ZMINCLCOV, ZMINPRCOV 
  ! Interstitial Fraction: 30% of aerosol remains in atmosphere
 REAL(KIND=JPRB)  ::  ZINTERST_FR  
 REAL(KIND=JPRB),PARAMETER  :: ZDGHNO3 = 0.136      ! viscosity of HNO3 in [cm2/s] 
@@ -121,11 +120,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !#include "fccld.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('CHEM_SCAV',0,ZHOOK_HANDLE)
+ASSOCIATE(YCHEM=>YGFL%YCHEM, &
+ & LCHEM_WDFR=>YRCHEM%LCHEM_WDFR, &
+ & RCOVPMIN=>YRECLDP%RCOVPMIN, &
+ & KSTPDBG=>YREDBUG%KSTPDBG, NSTPDBG=>YREDBUG%NSTPDBG)
 
 LLPRINT=.FALSE.
-LLCHEM_WDFR=.true.
+LLCHEM_WDFR=LCHEM_WDFR
 LLCONV=.FALSE.
 
 ZINTERST_FR = 0.3_JPRB
@@ -190,7 +192,7 @@ DO JK=1,KLEV
     IF (  ZBETA ==  0.0_JPRB .AND. ZFLXR < ZEPSFLX  )  CYCLE 
     IF ( LLCHEM_WDFR ) THEN 
 !* use effective flux and cloud cover for liquid water content
-      IF (PRESENT(PPRCOV) ) THEN
+      IF (.NOT. LLCONV ) THEN
         ZPRCOV = MIN(MAX(RCOVPMIN,PPRCOV(JL,JK)),1.0_JPRB)  ! grid scale precip
       ELSE
         ZPRCOV = 0.05    ! convective precip  
@@ -233,7 +235,9 @@ DO JK=1,KLEV
 ! identify aerosols
         LLWDAER = (TRIM(YCHEM(JT)%CNAME) == "SO4" &
          & .OR. TRIM(YCHEM(JT)%CNAME) == "NH4" &
-         & .OR. TRIM(YCHEM(JT)%CNAME) == "NO3_A") 
+         & .OR. TRIM(YCHEM(JT)%CNAME) == "NO3_A" & 
+         & .OR. TRIM(YCHEM(JT)%CNAME) == "PM10" & 
+         & .OR. TRIM(YCHEM(JT)%CNAME) == "PM25") 
 
        IWETDEP=IWETDEP+1
        ZHNRYEF=YCHEM(JT)%HENRYA
@@ -281,10 +285,10 @@ DO JK=1,KLEV
         ENDIF
 !* ice phase to gas phase fraction set to zero appart from HNO3 and H2O2
         ZICE2GAS=0.0_JPRB 
-        IF (TRIM(YCHEM(JT)%CNAME) == "HNO3" .AND. ZCLICE .GT. 0.0_JPRB ) THEN
+        IF (TRIM(YCHEM(JT)%CNAME) == "HNO3" .AND. ZCLICE > 0.0_JPRB ) THEN
           ZICE2GAS=ZHNRYEFT*ZCLICE*ZRD*PTP(JL,JK)*ZLMMR2VMR
         ENDIF
-        IF (TRIM(YCHEM(JT)%CNAME) == "H2O2" .AND. ZCLICE .GT. 0.0_JPRB   )THEN
+        IF (TRIM(YCHEM(JT)%CNAME) == "H2O2" .AND. ZCLICE > 0.0_JPRB   )THEN
 ! calculate following Mari et al. 2000 as decribed in Jacob, eq 9 
 !         ZVPICE=FOEEICE(PTP(JL,JK)) ! water vapour saturated over ice in Pa  
 !         ZICE2GAS  = ((ZCLICE*ZLMMR2VMR)/(ZVPICE/PRSF1(JL,JK))) *0.82_JPRB ! this seems far to low ????
@@ -434,6 +438,6 @@ ENDDO
 !! debug undo anything  
 ! PTENC1(KIDIA:KFDIA,1:KLEV,1:KCHEM) =PTENC0(KIDIA:KFDIA,1:KLEV,1:KCHEM)
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CHEM_SCAV',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CHEM_SCAV',1,ZHOOK_HANDLE)
 END SUBROUTINE CHEM_SCAV 

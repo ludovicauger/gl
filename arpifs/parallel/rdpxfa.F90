@@ -100,8 +100,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openfa.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('RDPXFA',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG)
 !     ------------------------------------------------------------------
 
 !*    1.    OPEN AND CHECK FILE.
@@ -192,6 +192,6 @@ ENDIF
 ENDIF ! KFIELDS > 0
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('RDPXFA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('RDPXFA',1,ZHOOK_HANDLE)
 END SUBROUTINE RDPXFA

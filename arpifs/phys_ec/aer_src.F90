@@ -5,8 +5,8 @@ SUBROUTINE AER_SRC &
  &  PAERDEP, PAERLTS, PAERSCC, PAERGUST, PALTH ,&
  &  PBCBF, PBCFF, PBCGF, POMBF, POMFF, POMGF, &
  &  PSO2L, PSO2H, PSOGF, PSOA , PVOLC, PVOLE, PDMS, &
- &  PAPH , PAP  , PCI  , PGELAM, PGELAT, PGEMU , PFRTI , PHSDFOR, &
- &  PLSM , PQ   , PRHO , PSNS  , PT    , PTS   , PTSPHY, &
+ &  PAPH , PAP  , PCI  , PINJF, PBLH, PDELP, PGELAM, PGELAT, PGEMU , PFRTI , PHSDFOR, &
+ &  PLSM , PQ   , PRHO , PSNS  , PT    , PTS   , PTSPHY, PZ0M, &
  &  PWIND, PWS1 , &
  &  PDMSO, PLDAY, PLISS, PSO2  , PTDMS, PAERFLX, PAERLIF, PAERMAP , PCFLX , PCEN  , PTENC, &
  &  PODMS)
@@ -20,36 +20,38 @@ SUBROUTINE AER_SRC &
 !     AUTHOR.
 !     -------
 !        JEAN-JACQUES MORCRETTE  *ECMWF*
+!        ORIGINAL : 2004-04-27
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 2004-04-27
 !        JJMorcrette 20110707  Revision for handling volcanic aerosol emission
 !        JJMorcrette 20111222  Revision of dust emission formulation
 !        JJMorcrette 20130619  oceanic DMS
-
+!        K. Yessad (July 2014): Move some variables.
+!        S.Rémy      20150126  Biomass burning emissions injection heights
+!        S.Rémy      20150126  MACCity SO2 emissions : no need to renormalize with mass
+!        S.Rémy      20150130  Add P.Nabat's scheme for dust emissions
+!                              (Marticorena et al., 1995, Kok et al., 2011)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT, NULERR
 USE YOM_YGFL  ,ONLY : YGFL
-USE YOMCST    ,ONLY : RA, RPI, RDAY, RG, RTT
+USE YOMCST    ,ONLY : RA, RPI, RDAY, RG
 USE YOMCT3    ,ONLY : NSTEP
 USE YOMDIM    ,ONLY : YRDIM
 USE YOMGEM    ,ONLY : YRGEM
 USE YOMLEG    ,ONLY : YRCSGLEG
 USE YOMMP     ,ONLY : YRMP
-USE YOMRIP    ,ONLY : NINDAT, NSSSSS, NSTASS, RHGMT, RSTATI, &
- & RCODEC, RSIDEC, RCOVSR, RSIVSR
-USE YOEPHY    ,ONLY : LVDFTRAC, LE4ALB
-USE YOEAERATM ,ONLY : LAERCLIST, LAERELVS, LAERVOL
-USE YOEAERMAP ,ONLY : RDDUAER, NDUSRCP, RDUSRCP
-USE YOEAERSRC ,ONLY : NTYPAER ,NAERWND, NDDUST, NSSALT, NDMSO, NPIST, &
- & LOCNDMS, &
- & RBCPHIL, RBCPHOB, ROMPHIL, ROMPHOB, RFCTSS, RAERDUB, RDDUSRC, &
- & RDMSMIN, RCODECA, RSIDECA, RCOVSRA, RSIVSRA
-USE YOEAERVOL ,ONLY : NAERVOLC, RAERVOLC, NAERVOLE, RAERVOLE, NVOLDATS, NVOLERUP
+USE YOMRIP0   ,ONLY : NINDAT, NSSSSS
+USE YOMRIP    ,ONLY : YRRIP
+USE YOEPHY    ,ONLY : YREPHY
+USE YOEAERATM ,ONLY : YREAERATM
+USE YOEAERMAP ,ONLY : YREAERMAP
+USE YOEAERSRC ,ONLY : YREAERSRC
+USE YOEAERVOL ,ONLY : YREAERVOL
+USE YOEAERSNK, ONLY : YREAERSNK
 
 IMPLICIT NONE
 
@@ -78,12 +80,16 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV), PAPH(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLON), PGELAT(KLON), PGEMU(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCI(KLON), PLSM(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINJF(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBLH(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV), PRHO(KLON,KLEV), PSNS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWIND(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWS1(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ0M(KLON)
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAERMAP(KLON,5), PAERFLX(KLON,12,9), PAERLIF(KLON,9)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCFLX(KLON,KTRAC)
@@ -97,11 +103,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PODMS(KLON)
 !*       0.5   LOCAL VARIABLES
 !              ---------------
 
-INTEGER(KIND=JPIM) :: JAER, JK, JL, JSS 
+INTEGER(KIND=JPIM) :: JAER, JK, JL, JSS , JN, JNT, JNM
 INTEGER(KIND=JPIM) :: IFLAG, INBAER, IHTST, ITEST, IWAVL
-!INTEGER(KIND=JPIM) :: JS
+INTEGER(KIND=JPIM) :: JS
 
-LOGICAL ::  LLDUST(KLON,12), LLPRINT, LLPDUSTS(KLON), LLTDMS(KLON)
+LOGICAL ::  LLDUST(KLON,12), LLPRINT, LLPDUSTS(KLON)
 !LOGICAL :: LLDVOL(KLON)
 
 REAL(KIND=JPRB) :: ZFAERO(KLON,YGFL%NACTAERO)     , ZAEROCLIS(KLON,KLEV,2) 
@@ -121,7 +127,7 @@ REAL(KIND=JPRB) :: ZSO2L(KLON) , ZSO2H(KLON) , ZSO2HD(KLON)
 REAL(KIND=JPRB) :: ZWNDDU(KLON), ZWNDSS(KLON), ZWND3(KLON) 
 REAL(KIND=JPRB) :: ZDUEMPOT(KLON,KBINDD)
 REAL(KIND=JPRB) :: ZBCSOURC, ZOMSOURC, ZSO2SOURC
-REAL(KIND=JPRB) :: ZDEGRAD , ZFSWET , ZSWETN
+REAL(KIND=JPRB) :: ZDEGRAD , ZFSWET , ZSWETN, ZSWETN2
 REAL(KIND=JPRB) :: ZRWPWP , ZRWSAT , ZSO2MSS
 REAL(KIND=JPRB) :: ZEPSISS, ZEPSIDD, ZEPSIRA, ZEPSSNO, ZEPSARE
 !REAL(KIND=JPRB) :: ZHVO
@@ -129,7 +135,7 @@ REAL(KIND=JPRB) :: ZEPSISS, ZEPSIDD, ZEPSIRA, ZEPSSNO, ZEPSARE
 !-- volcano-related variables
 INTEGER(KIND=JPIM) :: INDLAT(KLON)
 INTEGER(KIND=JPIM) :: IBASPL, ITOPPL, IGLGLO, IGVOLC, IGVOLE
-INTEGER(KIND=JPIM) :: JVOLC, JVOLE, JN
+INTEGER(KIND=JPIM) :: JVOLC, JVOLE
 INTEGER(KIND=JPIM) :: IVDATES, IVDAY, IVSECND
 INTEGER(KIND=JPIM) :: IYY, IMM, IDD, IMDATE 
 INTEGER(KIND=JPIM) :: IY0, IM0, ID0, INC, IMON(12)
@@ -150,14 +156,51 @@ REAL(KIND=JPRB)    :: ZREFRAD, ZREFSPD, ZRADREF
 
 !-- QnD oceanic DMS
 REAL(KIND=JPRB)    :: ZCOS0, ZSIN0, ZRAD2DEG, Z_S_SO2, ZDMS2SO2
-REAL(KIND=JPRB)    :: ZDMSMIN, ZFCI, ZLISS, ZSCHMIDT, Z1SCHMDT, ZSCHMIDT2, Z1SCHMD2
-REAL(KIND=JPRB)    :: ZTSCHM, ZTDMS, ZWDMS
-REAL(KIND=JPRB)    :: ZDMSO(KLON), ZDMSSRC(KLON), ZGEMU(KLON), ZLATK(KLON)
+REAL(KIND=JPRB)    :: ZDMSMIN
+REAL(KIND=JPRB)    :: ZDMSO(KLON), ZGEMU(KLON), ZLATK(KLON)
+
+!-------------------------  Dust constants--------------
+INTEGER(KIND=JPIM), PARAMETER :: ISIZE = 12
+INTEGER(KIND=JPIM), PARAMETER :: INATS = 12
+INTEGER(KIND=JPIM) , PARAMETER :: INSOIL = 152
+INTEGER(KIND=JPIM) , PARAMETER :: INSOILMODE = 3
+INTEGER(KIND=JPIM) , PARAMETER :: INBIN = 3
+REAL(KIND=JPRB),PARAMETER :: ZZ0S=3.E-05_JPRB   ! en m
+REAL(KIND=JPRB), PARAMETER :: ZCSTD = 3.4
+REAL(KIND=JPRB), PARAMETER :: ZRVONKAR = 0.4
+REAL(KIND=JPRB), PARAMETER :: ZSIGMAS = 3.0
+!     Normalization constant
+REAL(KIND=JPRB), PARAMETER :: ZRCV=12.62
+REAL(KIND=JPRB), PARAMETER :: ZLAMBDA=12.0
+REAL(KIND=JPRB) , DIMENSION(INBIN,2) :: ZTRSIZE
+REAL(KIND=JPRB) , DIMENSION(3,12) :: ZMMD , ZPCENT , ZSIGMA
+REAL(KIND=JPRB), DIMENSION(2,ISIZE)  ::  ZAEROSIZE
+!----------------  Other dust variables
+REAL(KIND=JPRB) :: ZSTOTAL , ZXK , ZXL , ZXM , ZXN, ZRWI, ZTOTV, ZRC, ZUTMIN
+REAL(KIND=JPRB) :: ZCOEF
+REAL(KIND=JPRB) :: ZRE, ZKK, ZDELDP, ZUTH, ZFDP1, ZFDP2, ZREPS
+REAL(KIND=JPRB), DIMENSION(KLON,INSOIL,INATS) :: ZSREL
+REAL(KIND=JPRB), DIMENSION(INSOIL) :: ZSS, ZDP_ARRAY
+REAL(KIND=JPRB), DIMENSION(KLON) :: ZCLAY,ZSAND,ZRHO,ZFW,ZFEFF,ZUSTAR
+REAL(KIND=JPRB), DIMENSION(KLON,ISIZE,INATS) :: ZRSFROWSUB
+REAL(KIND=JPRB), DIMENSION(KLON,KBINDD,INATS) :: ZRSFROWT
+REAL(KIND=JPRB), DIMENSION(KLON,INSOIL) :: ZUSTARTS, ZUSTART
+REAL(KIND=JPRB), DIMENSION(ISIZE) :: ZFRAC
+REAL(KIND=JPRB), DIMENSION(KLON,INATS) :: ZALPHAPROP, ZFSOIL, ZFTEX
+
+!-- Injection height for biomass burning emissions
+INTEGER(KIND=JPIM) :: ILINJ1, ILINJ2, IX(1)
+REAL(KIND=JPRB)    :: ZDELP
+REAL(KIND=JPRB)    :: ERF
+
+!! REAL(KIND=JPRB)    :: ZDMSSRC(KLON)
+
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+
+!-----------------------------------------------------------------------
 
 #include "updcal.intfb.h"
 #include "fcttim.func.h"
-
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 #include "surf_inq.h"
 
@@ -168,13 +211,64 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 #include "satur.intfb.h"
 #include "aer_volce.intfb.h"
 #include "aer_stratcl.intfb.h"
+
 !-----------------------------------------------------------------------
-ASSOCIATE(NLOENG=>YRGEM%NLOENG, &
- & NDGLG=>YRDIM%NDGLG, &
- & NGLOBALAT=>YRMP%NGLOBALAT, &
- & NAERO=>YGFL%NAERO, NACTAERO=>YGFL%NACTAERO, LFIRE=>YGFL%LFIRE, &
- & LAERODIU=>YGFL%LAERODIU)
 IF (LHOOK) CALL DR_HOOK('AER_SRC',0,ZHOOK_HANDLE)
+ASSOCIATE(LAERODIU=>YGFL%LAERODIU, LFIRE=>YGFL%LFIRE, LINJ=>YGFL%LINJ, &
+ & NACTAERO=>YGFL%NACTAERO, NAERO=>YGFL%NAERO, &
+ & NDGLG=>YRDIM%NDGLG, &
+ & LAERCLIST=>YREAERATM%LAERCLIST, LAERELVS=>YREAERATM%LAERELVS, &
+ & LAERVOL=>YREAERATM%LAERVOL, &
+ & NDUSRCP=>YREAERMAP%NDUSRCP, RDDUAER=>YREAERMAP%RDDUAER, &
+ & RDUSRCP=>YREAERMAP%RDUSRCP, &
+ & RRHO_DD=>YREAERSNK%RRHO_DD, &
+ & LOCNDMS=>YREAERSRC%LOCNDMS, NAERWND=>YREAERSRC%NAERWND, &
+ & NDDUST=>YREAERSRC%NDDUST, NDMSO=>YREAERSRC%NDMSO, NSSALT=>YREAERSRC%NSSALT, &
+ & NTYPAER=>YREAERSRC%NTYPAER, RAERDUB=>YREAERSRC%RAERDUB, &
+ & RBCPHIL=>YREAERSRC%RBCPHIL, RBCPHOB=>YREAERSRC%RBCPHOB, &
+ & RCODECA=>YREAERSRC%RCODECA, RCOVSRA=>YREAERSRC%RCOVSRA, &
+ & RDDUSRC=>YREAERSRC%RDDUSRC, RDMSMIN=>YREAERSRC%RDMSMIN, &
+ & RFCTSS=>YREAERSRC%RFCTSS, ROMPHIL=>YREAERSRC%ROMPHIL, &
+ & ROMPHOB=>YREAERSRC%ROMPHOB, RSIDECA=>YREAERSRC%RSIDECA, &
+ & RSIVSRA=>YREAERSRC%RSIVSRA, &
+ & NAERVOLC=>YREAERVOL%NAERVOLC, NAERVOLE=>YREAERVOL%NAERVOLE, &
+ & NVOLDATS=>YREAERVOL%NVOLDATS, NVOLERUP=>YREAERVOL%NVOLERUP, &
+ & RAERVOLC=>YREAERVOL%RAERVOLC, RAERVOLE=>YREAERVOL%RAERVOLE, &
+ & LE4ALB=>YREPHY%LE4ALB, LVDFTRAC=>YREPHY%LVDFTRAC, YSURF=>YREPHY%YSURF, &
+ & NLOENG=>YRGEM%NLOENG, &
+ & NGLOBALAT=>YRMP%NGLOBALAT, &
+ & NSTASS=>YRRIP%NSTASS, RHGMT=>YRRIP%RHGMT, RSTATI=>YRRIP%RSTATI)
+
+!-----------------------------------------------------------------------
+!  Constants for PNabat's scheme
+
+data  ZTRSIZE/0.01 , 1.0 , 2.5 , 1.0 , 2.5 , 20.0 /
+
+data  ZAEROSIZE/1.0E-08 , 2.0E-08 , 2.0E-08 , 4.0E-08 , 4.0E-08 ,   &
+         & 8.0E-08 , 8.0E-08 , 1.6E-07 , 1.6E-07 , 3.2E-07 , 3.2E-07 ,  &
+         & 6.4E-07 , 6.4E-07 , 1.28E-06 , 1.28E-06 , 2.56E-06 ,         &
+         & 2.56E-06 , 5.12E-06 , 5.12E-06 , 10.24E-06 , 10.24E-06 ,      &
+         & 20.48E-06 , 20.48E-06 , 40.96E-06/
+
+ data ZREPS/1.0E-7/
+!
+data ZMMD/690.0 , 210.0 , 10.0 , 690.0 , 210.0 , 0.0 , 690.0 ,     &
+         & 210.0 , 0.0 , 520.0 , 100.0 , 5.0 , 520.0 , 75.0 , 2.5 ,     &
+         & 520.0 , 75.0 , 2.5 , 210.0 , 75.0 , 2.5 , 210.0 , 50.0 ,     &
+         & 2.5 , 125.0 , 50.0 , 1.0 , 100.0 , 10.0 , 1.0 , 100.0 ,      &
+         & 10.0 , 0.5 , 100.0 , 10.0 , 0.5/
+!
+data ZSIGMA/1.6 , 1.8 , 1.8 , 1.6 , 1.8 , 1.8 , 1.6 , 1.8 , 1.8 ,  &
+         & 1.6 , 1.7 , 1.8 , 1.6 , 1.7 , 1.8 , 1.6 , 1.7 , 1.8 , 1.7 ,  &
+         & 1.7 , 1.8 , 1.7 , 1.7 , 1.8 , 1.7 , 1.7 , 1.8 , 1.8 , 1.8 ,  &
+         & 1.8 , 1.8 , 1.8 , 1.8 , 1.8 , 1.8 , 1.8/
+!
+data ZPCENT/1.0 , 0.00 , 0.00 , 0.90 , 0.10 , 0.00 , 0.80 , 0.20 ,&
+         & 0.00 , 0.50 , 0.35 , 0.15 , 0.45 , 0.40 , 0.15 , 0.35 ,      &
+         & 0.50 , 0.15 , 0.30 , 0.50 , 0.20 , 0.30 , 0.50 , 0.20 ,      &
+         & 0.20 , 0.50 , 0.30 , 0.65 , 0.00 , 0.35 , 0.60 , 0.00 ,      &
+         & 0.40 , 0.50 , 0.00 , 0.50/
+
 
 ! N.B.: In ECMWF model conventions, flux going upward from the surface 
 ! are negative
@@ -239,10 +333,10 @@ DO JL=KIDIA,KFDIA
   PSO2(JL) =0._JPRB
   PTDMS(JL)=0._JPRB         
   PODMS(JL)=0._JPRB
-  IF (NSTEP < 1 .AND. (JL == KIDIA .OR. JL == KFDIA)) THEN
-    WRITE(NULOUT,9005) NSTEP,ZLAT,RSIDECA,RCODECA,RCOVSRA,RSIVSRA,ZGEMU(KIDIA),ZGEMU(KFDIA),PLDAY(KIDIA),PLDAY(KFDIA)
-9005 format(1x,'param.declination: ',I3,F8.3,4E13.6,' ZGEMU= ',2E13.5,1X,2E13.5)
-  ENDIF
+!  IF (NSTEP < 1 .AND. (JL == KIDIA .OR. JL == KFDIA)) THEN
+!    WRITE(NULOUT,9005) NSTEP,ZLAT,RSIDECA,RCODECA,RCOVSRA,RSIVSRA,ZGEMU(KIDIA),ZGEMU(KFDIA),PLDAY(KIDIA),PLDAY(KFDIA)
+!9005 format(1x,'param.declination: ',I3,F8.3,4E13.6,' ZGEMU= ',2E13.5,1X,2E13.5)
+!  ENDIF
 ENDDO
 
 !-----------------------------------------------------------------------
@@ -250,8 +344,8 @@ ENDDO
 !*       0.5   CONSTANTS AND ACCESS TO DATA
 !              ----------------------------
 
-CALL SURF_INQ(PRWPWP=ZRWPWP)
-CALL SURF_INQ(PRWSAT=ZRWSAT)
+CALL SURF_INQ(YSURF,PRWPWP=ZRWPWP)
+CALL SURF_INQ(YSURF,PRWSAT=ZRWSAT)
 
 IHTST=20
 
@@ -746,19 +840,181 @@ PAERFLX(KIDIA:KFDIA,1:12,1:9)=0._JPRB
 ZFLX_SDUST(KIDIA:KFDIA,1:9,1:12)=0._JPRB
 
 IF (NTYPAER(2) /= 0) THEN
+ !-----------------------------------------------
 
-!- ECMWF dust emission fluxes come in either 3- or 10-size bins
-! 0.03 - 0.55 - 0.9 - 20.
-! 0.03 - 0.06 - 0.12 - 0.24 - 0.48 - 0.96 - 1.92 - 3.84 - 7.68 - 15.36 - 30.72
+ IF (NDDUST == 2 ) THEN ! case P. Nabat formulation
 
-!!-- for potential dust sources, select land points, snow-free, and zero ice, no wet skin cover
-!!   with fraction of bare soil > 10%, no high vegetation, possible low vegetation < 50% but 
-!!   with soil moisture below moisture corresponding to twice the wilting point (0.171), and 
-!!   a flatish surface (st.dev.orog < 50) with total albedo < 50%
+  ! Calculation of ZDP_ARRAY
+  ZDP_ARRAY(1)=0.0001_JPRB  !cm
+  DO JS=2,INSOIL
+   ZDP_ARRAY(JS) = ZDP_ARRAY(JS-1)*EXP(0.0460517018598807_JPRB)
+  ENDDO
 
-!-- for potential dust sources, select land points, snow-free, and zero ice, 
-!   no wet skin cover, with some fraction of bare soil, with test on soil 
-!   moisture, and a flatish surface (st.dev.orog < 50) with total albedo < 52%
+
+ ! Emission distribution (Kok, 2011)
+        ZTOTV = 0.0_JPRB
+        DO JN=1,ISIZE
+          ZRWI = (ZAEROSIZE(1,JN)+ZAEROSIZE(2,JN))/2.0_JPRB*1.E6_JPRB
+          ZFRAC(JN) = ZRWI/ZRCV*(1+ERF(log(ZRWI/ZCSTD)/sqrt(2.0_JPRB)/log(ZSIGMAS)))*exp(-(ZRWI/ZLAMBDA)**3.0_JPRB)
+  !see Kok (2011)
+          ZTOTV = ZTOTV + ZFRAC(JN)
+        ENDDO
+        DO JN=1,ISIZE
+          ZFRAC(JN) = ZFRAC(JN)/ZTOTV
+          IF ( ZFRAC(JN) < 1.E-9_JPRB ) ZFRAC(JN) = 0.0_JPRB
+        ENDDO
+
+  !-- surface source of dust is assumed if fraction of bare soil is > 0.1 and/or UVis albedo > 0.11
+  !    10m wind > threshold = f(soil wetness, particle radius)
+  !    no snow, and below the wilting point (0.171)
+    DO JL=KIDIA,KFDIA
+      LLDUST(JL,:)=.TRUE.
+      ZFLX_SDUST(JL,1:JAER,1:12)=0._JPRB
+
+      ZSAND(JL)=PAERDEP(JL)
+      ZCLAY(JL)=PAERSCC(JL)
+      ZRHO(JL)    = PRHO(JL,KLEV)   
+
+     !-------------------------------------------------------------------
+     ! ---  MB95 - Modifications by P.Nabat (10/2013)
+
+    IF (PLSM(JL) >= 0.99_JPRB .AND. PSNS(JL) == 0.0_JPRB .AND. PFRTI(JL,8) >= 0.70_JPRB &
+                & .AND. PWS1(JL) <= 2._JPRB * ZRWPWP ) THEN
+
+      ! ZFEFF = correction factor for the effect of surface roughness
+      ZFEFF(JL)=1-(LOG(MIN(0.5E-4_JPRB,PZ0M(JL))/ZZ0S)/LOG(0.35_JPRB*(0.1_JPRB/ZZ0S)**0.8_JPRB))
+    
+      ! ZFW = factor for the effect of soil moisture
+      ZSWETN = MIN(1._JPRB, MAX(0.001_JPRB, (PWS1(JL)-ZRWPWP)/(ZRWSAT-ZRWPWP) ))
+      ZSWETN2 = 0.0015_JPRB*ZCLAY(JL)**2.0_JPRB+0.17_JPRB*ZCLAY(JL)
+      IF (ZSWETN <= ZSWETN2) THEN
+         ZFW(JL)=1
+      ELSE
+         ZFW(JL)=(1.0_JPRB+1.21_JPRB*(ZSWETN-ZSWETN2)**0.68_JPRB)**0.5_JPRB   ! Fecan et al., 1999
+      ENDIF
+
+      ! ZUSTARTS = ideal minimum threshold friction velocity
+      DO JS = 1,INSOIL
+         ZRE = 1331.647_JPRB*ZDP_ARRAY(JS)**1.561228_JPRB+0.38194_JPRB
+         ZKK = SQRT(2.0_JPRB*RG*RRHO_DD(1)*100.0_JPRB*ZDP_ARRAY(JS)/ZRHO(JL)*(1.0_JPRB+0.006_JPRB/(RRHO_DD(1)* &
+         & RG*(2.0_JPRB*100.0_JPRB*ZDP_ARRAY(JS))**2.5_JPRB)))
+         IF (ZRE > 10.0_JPRB) THEN
+             ZUSTARTS(JL,JS)=0.129_JPRB*ZKK*(1-0.0858_JPRB*exp(-0.0617_JPRB*(ZRE-10.0_JPRB)))
+         ELSE
+             ZUSTARTS(JL,JS)=0.129_JPRB*ZKK/(1.928_JPRB*(ZRE**0.092_JPRB)-1.0_JPRB)**0.5_JPRB
+         ENDIF
+         ZUSTART(JL,JS) = ZUSTARTS(JL,JS)/ZFEFF(JL)*ZFW(JL)
+      ENDDO
+
+      ! Determination of zsrel
+      ZSREL(:,:,:) = 0.
+        DO JNT = 1 , INATS
+            ZSS(:) =0.0_JPRB
+            ZSTOTAL = 0.0_JPRB
+            IF ( ZSAND(JL) > 0.0_JPRB )  THEN
+              DO JS = 1 , INSOIL          !soil size segregatoin no
+                DO JNM = 1 , INSOILMODE       !soil mode = 3
+                  IF ((ZPCENT(JNM,JNT) > ZREPS) .AND. (ZSIGMA(JNM,JNT)/=0.0_JPRB)) THEN
+                  ZXK = ZPCENT(JNM,JNT)/(sqrt(2.0_JPRB*RPI)*LOG(ZSIGMA(JNM,JNT)))
+                    ZXL = ((LOG(ZDP_ARRAY(JS))-LOG(ZMMD(JNM,JNT)*1.E-4_JPRB))**2.0_JPRB)/ &
+                    & (2.0_JPRB*(LOG(ZSIGMA(JNM,JNT)))**2.0_JPRB)
+                    ZXM = ZXK*EXP(-ZXL)
+                  ELSE
+                    ZXM = 0.0_JPRB
+                  ENDIF
+                  ZXN = RRHO_DD(1)*(2.0_JPRB/3.0_JPRB)*(ZDP_ARRAY(JS)/2.0_JPRB)
+                  ZDELDP = 0.0460517018598807_JPRB        !zdp_array(2)-zdp_array(1) zss(nsoil)
+                  ZSS(JS) = ZSS(JS) + (ZXM*ZDELDP/ZXN)
+                ENDDO
+                ZSTOTAL = ZSTOTAL + ZSS(JS)
+              ENDDO
+              DO JS = 1 , INSOIL
+                 IF (ZSTOTAL > 0.0_JPRB) THEN
+                    ZSREL(JL,JS,JNT) = ZSS(JS)/ZSTOTAL
+                 ENDIF
+              ENDDO
+          ENDIF
+        ENDDO                    ! soil types
+    
+
+        ! Saltation flux (Marticorena and Bergametti, 1995)
+        ZFSOIL(JL,:) = 0.0_JPRB
+        ZCOEF = 0.50_JPRB
+        DO JNT=1,INATS
+          IF (ZCLAY(JL) <= 20.0_JPRB) THEN
+                 ZALPHAPROP(JL,JNT) = ZCOEF*1.0E-6_JPRB*10.0_JPRB**(0.134_JPRB*ZCLAY(JL)-6.0_JPRB)
+              ELSE
+                 ZALPHAPROP(JL,JNT) = ZCOEF*1.0E-6_JPRB*10.0_JPRB**(-0.1_JPRB*ZCLAY(JL)-1.2_JPRB)
+          ENDIF
+          DO JS=1,INSOIL
+              ZUTMIN = (15.0_JPRB/(100.0_JPRB*ZRVONKAR*ZFEFF(JL)))*LOG(1000.0_JPRB/PZ0M(JL))
+              IF ( ZWNDDU(JL) >= ZUTMIN )  THEN
+                    ZUSTAR(JL) = 100.0_JPRB*ZWNDDU(JL) + 0.3_JPRB*(ZWNDDU(JL)-ZUTMIN)**2.0_JPRB
+        ELSE
+                    ZUSTAR(JL) = 100.0_JPRB*ZWNDDU(JL)
+              ENDIF
+              ZUTH = ZUSTART(JL,JS)/ZUSTAR(JL)
+              ZFDP1 = ZUSTAR(JL)**3.0_JPRB * MAX(0.0_JPRB,(1.0_JPRB-ZUTH**2.0_JPRB))
+              ZFDP2 = (1+ZUTH)*(1.0E-5_JPRB)*ZRHO(JL)/RG
+              ZFSOIL(JL,JNT) = ZFSOIL(JL,JNT) + ZALPHAPROP(JL,JNT)*ZSREL(JL,JS,JNT)*ZFDP1*ZFDP2
+
+              !WRITE(*,'(A10,E9.3)') "ZUSTAR=   ",ZUSTAR(JL)
+              !WRITE(*,'(A10,E9.3)') "ZUSTART=  ",ZUSTART(JL,JS)
+              !WRITE(*,'(A10,E9.3)') "ZFDP1=    ",ZFDP1
+              !WRITE(*,'(A10,E9.3)') "ZFDP2=    ",ZFDP2
+              !WRITE(*,'(A10,E9.3)') "ZUTH=     ",ZUTH
+              !WRITE(*,'(A10,E9.3)') "ZRC=      ",ZRC
+              !WRITE(*,'(A10,E9.3)') "ZALPHAP=  ",ZALPHAPROP(JL,JNT)        
+              !WRITE(*,'(A10,E9.3)') "ZFSOIL=    ",ZFSOIL(JL,JNT)
+
+           ENDDO
+        ENDDO
+
+         ! Calculate vertical fluxes
+        ZRSFROWT(JL,:,:) = 0.0_JPRB
+       DO JAER=1,KBINDD
+         DO JNT=1,INATS
+           DO JN=1,ISIZE
+              ZRSFROWSUB(JL,JN,JNT) = ZFSOIL(JL,JNT)*ZFRAC(JN)
+              !WRITE(*,'(A10,E9.3)') "ZFSOIL=   ",ZFSOIL(JL,JNT)
+              !WRITE(*,'(A10,E9.3)') "ZFRAC=    ",ZFRAC(JN)
+              !WRITE(*,'(A12,E9.3)') "ZRSFROWSUB= ",ZRSFROWSUB(JL,JN,JNT)
+              ZRWI = (ZAEROSIZE(1,JN)+ZAEROSIZE(2,JN))/2.0_JPRB*1.E6_JPRB
+              IF (ZRWI >= ZTRSIZE(JAER,1) .AND. ZRWI < ZTRSIZE(JAER,2)) THEN
+                ZRSFROWT(JL,JAER,JNT) = ZRSFROWT(JL,JAER,JNT) + ZRSFROWSUB(JL,JN,JNT)
+              ENDIF
+            ENDDO
+          ENDDO
+
+    
+          DO JNT=1,INATS
+            ZFLX_SDUST(JL,JAER,2) = ZFLX_SDUST(JL,JAER,2) + ZRSFROWT(JL,JAER,JNT)*ZFTEX(JL,JNT)*PFRTI(JL,8)*(1-PSNS(JL))*PLSM(JL)
+          ENDDO
+
+
+        PAERFLX(JL,2,JAER)=ZFLX_SDUST(JL,JAER,2)
+
+      ENDDO ! enddo KBINDD
+    ENDIF ! endtest PFRTI
+
+  ENDDO  ! enddo KIDIA
+
+ENDIF ! case NDDUST == 2
+
+IF (NDDUST == 3 ) THEN ! case ECMWF formulation
+
+ !- ECMWF dust emission fluxes come in either 3- or 10-size bins
+ ! 0.03 - 0.55 - 0.9 - 20.
+ ! 0.03 - 0.06 - 0.12 - 0.24 - 0.48 - 0.96 - 1.92 - 3.84 - 7.68 - 15.36 - 30.72
+
+ !!-- for potential dust sources, select land points, snow-free, and zero ice, no wet skin cover
+ !!   with fraction of bare soil > 10%, no high vegetation, possible low vegetation < 50% but 
+ !!   with soil moisture below moisture corresponding to twice the wilting point (0.171), and 
+ !!   a flatish surface (st.dev.orog < 50) with total albedo < 50%
+
+ !-- for potential dust sources, select land points, snow-free, and zero ice, 
+ !   no wet skin cover, with some fraction of bare soil, with test on soil 
+ !   moisture, and a flatish surface (st.dev.orog < 50) with total albedo < 52%
 
   DO JL=KIDIA,KFDIA    
 !-- default values for non-land points
@@ -844,6 +1100,7 @@ IF (NTYPAER(2) /= 0) THEN
       ENDIF
     ENDDO
   ENDDO
+ENDIF  ! case NDDUST == 3
 
 !-- PCFLX in kg m-2 s-1
 
@@ -886,7 +1143,38 @@ IF (NTYPAER(3) /= 0) THEN
       ELSE
         ZOMGF(JL) = POMGF(JL)
       ENDIF
+      ! Height of injection for biomass burning emissions : update tendency
+      IF (LINJ) THEN
+        IF (PINJF(JL) > 200._JPRB .AND. PBLH(JL) > 500._JPRB) THEN
+          IX=MINLOC( ABS( (PAPHI(JL,1:KLEV)-PAPHI(JL,KLEV))/RG - PINJF(JL)))
+          ILINJ1=IX(1)
+          ILINJ2=ILINJ1
+          ! calculate total deltap over injected levels
+          ZDELP=0.0_JPRB
+          DO JK = ILINJ1, ILINJ2
+             ZDELP = ZDELP + PDELP(JL,JK)
+          ENDDO
+          DO JK = ILINJ1, ILINJ2
+            PTENC(JL,JK,KAERO(INBAER+1)) = PTENC(JL,JK,KAERO(INBAER+1)) + &
+            &  ZOMGF(JL) * RG * ROMPHIL *ZDIURN(JL) / ZDELP
+            PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) + &
+            &  ZOMGF(JL) * RG * ROMPHOB *ZDIURN(JL) / ZDELP
+          ENDDO
+        ELSE
+          ZDELP=0.0_JPRB
+          DO JK = KLEV-3, KLEV-2
+               ZDELP = ZDELP + PDELP(JL,JK)
+          ENDDO
+          DO JK = KLEV-3, KLEV-2
+            PTENC(JL,JK,KAERO(INBAER+1)) = PTENC(JL,JK,KAERO(INBAER+1)) + &
+              &  ZOMGF(JL) * RG * ROMPHIL *ZDIURN(JL) / ZDELP
+            PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) + &
+            &  ZOMGF(JL) * RG * ROMPHOB *ZDIURN(JL) / ZDELP
+          ENDDO
+      ENDIF
+    ELSE 
       ZOMSOURC=ZOMSOURC+ZOMGF(JL)
+    ENDIF
     ENDIF
     PCFLX(JL,KAERO(INBAER+1))= -ZOMSOURC * ROMPHIL
     PCFLX(JL,KAERO(INBAER+2))= -ZOMSOURC * ROMPHOB 
@@ -909,7 +1197,38 @@ IF (NTYPAER(4) /= 0) THEN
       ELSE
         ZBCGF(JL) = PBCGF(JL)
       ENDIF 
+      ! Height of injection for biomass burning emissions : update tendency
+      IF (LINJ) THEN
+        IF (PINJF(JL) > 200._JPRB .AND. PBLH(JL) > 500._JPRB) THEN
+          IX=MINLOC( ABS( (PAPHI(JL,1:KLEV)-PAPHI(JL,KLEV))/RG - PINJF(JL)))
+          ILINJ1=IX(1)
+          ILINJ2=ILINJ1
+          ! calculate total deltap over injected levels
+          ZDELP=0.0_JPRB
+          DO JK = ILINJ1, ILINJ2
+             ZDELP = ZDELP + PDELP(JL,JK)
+          ENDDO
+          DO JK = ILINJ1, ILINJ2
+            PTENC(JL,JK,KAERO(INBAER+1)) = PTENC(JL,JK,KAERO(INBAER+1)) + &
+            &  ZBCGF(JL) * RG * RBCPHIL *ZDIURN(JL) / ZDELP
+            PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) + &
+            &  ZBCGF(JL) * RG * RBCPHOB *ZDIURN(JL) / ZDELP
+          ENDDO
+        ELSE
+          ZDELP=0.0_JPRB
+          DO JK = KLEV-3, KLEV-2
+               ZDELP = ZDELP + PDELP(JL,JK)
+          ENDDO
+          DO JK = KLEV-3, KLEV-2
+            PTENC(JL,JK,KAERO(INBAER+1)) = PTENC(JL,JK,KAERO(INBAER+1)) + &
+              &  ZBCGF(JL) * RG * RBCPHIL *ZDIURN(JL) / ZDELP
+            PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) + &
+            &  ZBCGF(JL) * RG * RBCPHOB *ZDIURN(JL) / ZDELP
+          ENDDO
+      ENDIF
+    ELSE 
       ZBCSOURC=ZBCSOURC+ZBCGF(JL)
+    ENDIF
     ENDIF
     PCFLX(JL,KAERO(INBAER+1))= -ZBCSOURC * RBCPHIL
     PCFLX(JL,KAERO(INBAER+2))= -ZBCSOURC * RBCPHOB 
@@ -963,9 +1282,9 @@ IF (NTYPAER(5) /= 0) THEN
 
   IF(.NOT.LAERELVS) THEN
     DO JL=KIDIA,KFDIA    
-! renormalise by the mass of SO2
-      ZSO2L(JL)=PSO2L(JL)*ZSO2MSS
-      ZSO2H(JL)=PSO2H(JL)*ZSO2MSS    
+! renormalise by the mass of SO2 : no need with MACCity!
+      ZSO2L(JL)=PSO2L(JL)
+      ZSO2H(JL)=PSO2H(JL)  
       ZSO2SOURC=(ZSO2L(JL)*ZDIURN(JL)+ZSO2H(JL)) + PDMSO(JL)
       PSO2(JL)=(ZSO2L(JL)*ZDIURN(JL)+ZSO2H(JL))
       IF (LFIRE) THEN
@@ -975,17 +1294,45 @@ IF (NTYPAER(5) /= 0) THEN
           ZSOGF(JL) = PSOGF(JL)
         ENDIF
         ZSOGF(JL)=ZSOGF(JL)*ZSO2MSS
+        ! Height of injection for biomass burning emissions : update tendancy
+        IF (LINJ) THEN
+          IF (PINJF(JL) > 200._JPRB .AND. PBLH(JL) > 500._JPRB) THEN
+            IX=MINLOC( ABS( (PAPHI(JL,1:KLEV)-PAPHI(JL,KLEV))/RG - PINJF(JL)))
+            ILINJ1=IX(1)
+            ILINJ2=ILINJ1
+            ! calculate total detltap over injected levels
+            ZDELP=0.0_JPRB
+            DO JK = ILINJ1, ILINJ2
+              ZDELP = ZDELP + PDELP(JL,JK)
+            ENDDO
+            DO JK = ILINJ1, ILINJ2
+              PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) + &
+              &  ZSOGF(JL) * RG *ZDIURN(JL) / ZDELP
+            ENDDO
+          ELSE
+            ZDELP=0.0_JPRB
+            DO JK = KLEV-3, KLEV-2
+               ZDELP = ZDELP + PDELP(JL,JK)
+            ENDDO
+            DO JK = KLEV-3, KLEV-2
+              PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) + &
+             &  ZSOGF(JL) * RG *ZDIURN(JL) / ZDELP
+           ENDDO
+         ENDIF
+     ELSE 
         ZSO2SOURC=ZSO2SOURC+ZSOGF(JL)
-      ENDIF
+     ENDIF
+     ENDIF
       PCFLX(JL,KAERO(INBAER+2))= -ZSO2SOURC
       PCFLX(JL,KAERO(INBAER+1))= 0._JPRB
     ENDDO
   ELSE
     DO JL=KIDIA,KFDIA    
-! renormalise by the mass of SO2
-      ZSO2L(JL)=PSO2L(JL)*ZSO2MSS
-      ZSO2H(JL)=PSO2H(JL)*ZSO2MSS    
+! renormalise by the mass of SO2 : no need with MACCity!
+      ZSO2L(JL)=PSO2L(JL)
+      ZSO2H(JL)=PSO2H(JL)   
       ZSO2SOURC=ZSO2L(JL)*ZDIURN(JL) + PDMSO(JL)
+      PSO2(JL)=(ZSO2L(JL)*ZDIURN(JL)+ZSO2H(JL))
       IF (LFIRE) THEN
         IF (PSOGF(JL) < 0._JPRB) THEN
           ZSOGF(JL) = -PSOGF(JL)
@@ -993,8 +1340,34 @@ IF (NTYPAER(5) /= 0) THEN
           ZSOGF(JL) = PSOGF(JL)
         ENDIF
         ZSOGF(JL)=ZSOGF(JL)*ZSO2MSS
+        IF (LINJ) THEN
+          IF (PINJF(JL) > 200._JPRB .AND. PBLH(JL) > 500._JPRB) THEN
+            IX=MINLOC( ABS( (PAPHI(JL,1:KLEV)-PAPHI(JL,KLEV))/RG - PINJF(JL)))
+            ILINJ1=IX(1)
+            ILINJ2=ILINJ1
+            ! calculate total detltap over injected levels
+            ZDELP=0.0_JPRB
+            DO JK = ILINJ1, ILINJ2
+              ZDELP = ZDELP + PDELP(JL,JK)
+            ENDDO
+            DO JK = ILINJ1, ILINJ2
+              PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) + &
+              &  ZSOGF(JL) * RG *ZDIURN(JL) / ZDELP
+            ENDDO
+          ELSE
+            ZDELP=0.0_JPRB
+            DO JK = KLEV-3, KLEV-2
+               ZDELP = ZDELP + PDELP(JL,JK)
+            ENDDO
+            DO JK = KLEV-3, KLEV-2
+              PTENC(JL,JK,KAERO(INBAER+2)) = PTENC(JL,JK,KAERO(INBAER+2)) + &
+             &  ZSOGF(JL) * RG *ZDIURN(JL) / ZDELP
+           ENDDO
+         ENDIF
+     ELSE 
         ZSO2SOURC=ZSO2SOURC+ZSOGF(JL)
-      ENDIF
+     ENDIF
+     ENDIF
       PCFLX(JL,KAERO(INBAER+2))= -ZSO2SOURC
       PCFLX(JL,KAERO(INBAER+1))= 0._JPRB
     ENDDO
@@ -1325,7 +1698,7 @@ ENDIF
 IF (LLPRINT) WRITE(NULOUT,9002)
 9002 format(1x,'just about to come out of AER_SRC')
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('AER_SRC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('AER_SRC',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_SRC
 

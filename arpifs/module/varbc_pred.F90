@@ -256,7 +256,7 @@ ELSE ! METEO-FRANCE
                                &        0.0_JPRB,   100.000_JPRB,   &
                                &        6.0_JPRB,       3.6_JPRB,   &
                                &        0.0_JPRB,       1.0_JPRB,   &
-                               &        3.0_JPRB,       6.0_JPRB /),&
+                               &        3.0_JPRB,       6.0_JPRB /),& 
                                & (/ 2, jpmxnpred+1 /) )
 ENDIF
 
@@ -482,6 +482,7 @@ DEALLOCATE(zq, zp, zlp, zdp)
 
 ! Normalize the predictors
 ! ------------------------
+!DIR$ NOINTERCHANGE
 DO i = 1, jpmxnpred
   DO ipf = 1, klen
     IF (pred(i,ipf)/=RMDI) THEN 
@@ -506,7 +507,7 @@ END SUBROUTINE predictors_rad
 !-----------------------------------------------------------------------
 
 SUBROUTINE predictors_to3 (kdlen,klen, ppres, pzpp5, pts5,ptair5, psolar, &
- & pus5, pvs5, pls5, pci5, klev, knpred, pred, ldstats)
+ & pus5, pvs5, pls5, pci5, ptcc5, klev, knpred, pred, ldstats)
 !----------------------------------------------------------------------
 !   PREDICTORS_TO3 - Ozone bias predictors
 
@@ -529,6 +530,7 @@ SUBROUTINE predictors_to3 (kdlen,klen, ppres, pzpp5, pts5,ptair5, psolar, &
 !      pvs5   = model surface v-wind
 !      pls5 = land 
 !      pci5 = sea ice
+!      ptcc5 = total cloud cover
 !      klev   = number of pressure levels
 !      knpred = number of predictors required
 !      ldstats = accumulate predictor statistics
@@ -555,6 +557,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)  :: pus5(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pvs5(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pls5(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pci5(kdlen)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: ptcc5(kdlen)
 INTEGER(KIND=JPIM),INTENT(IN)  :: klev
 INTEGER(KIND=JPIM),INTENT(IN)  :: knpred 
 LOGICAL           ,INTENT(IN)  :: ldstats
@@ -590,13 +593,14 @@ IF (knpred>jpmxnpred) CALL ABOR1(myname//': Requesting unsupported predictors')
 ! pred(27,:) -  surface wind speed multiplied by land/sea mask 
 ! pred(28,:)-  1 for day, 0 for night
 ! pred(29,:)-  thermal contrast: pts5-ptair5 (only over land)
+! pred(30,:)-  total cloud cover 
 ! ------------------------------------------------------
 
 ALLOCATE (zp(klev), zlp(klev), zdp(klev-1))
 
 pred( 0,:) = 1.0_JPRB
 pred(13,:) = psolar(:)
-
+!pred(30,:) = ptcc5(:)
 
 !Thickness predictor
 !------------------------
@@ -744,7 +748,7 @@ pred(26,:) =  0.0_JPRB
 do jrate = 1 , klen
   if(pdpdt(jrate) < 0.0_JPRB) then
     pred(25,jrate) = -1.0_JPRB*pdpdt(jrate)
-  else if(pdpdt(jrate) > 0.0_JPRB) then
+  elseif(pdpdt(jrate) > 0.0_JPRB) then
     pred(26,jrate) =  1.0_JPRB*pdpdt(jrate)
   endif
 enddo

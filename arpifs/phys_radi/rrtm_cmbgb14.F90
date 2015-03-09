@@ -3,15 +3,16 @@ SUBROUTINE RRTM_CMBGB14
 !***************************************************************************
 
 !     BAND 14:  2250-2380 cm-1 (low - CO2; high - CO2)
+!     ABozzo 201306 updated to rrtmg v4.85
 !***************************************************************************
 
 ! Parameters
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOERRTO14, ONLY : KAO     ,KBO     ,SELFREFO   ,FRACREFAO  ,FRACREFBO
-USE YOERRTA14, ONLY : KA      ,KB      ,SELFREF    ,FRACREFA   ,FRACREFB
-USE YOERRTRWT, ONLY : FREFA    ,FREFB    ,RWGT
+USE YOERRTO14, ONLY : KAO     ,KBO     ,SELFREFO, FORREFO   ,FRACREFAO  ,FRACREFBO
+USE YOERRTA14, ONLY : KA      ,KB      ,SELFREF,  FORREF    ,FRACREFA   ,FRACREFB
+USE YOERRTRWT, ONLY : RWGT 
 USE YOERRTFTR, ONLY : NGC      ,NGS      ,NGN      
 
 IMPLICIT NONE
@@ -68,6 +69,18 @@ DO JT = 1,10
   ENDDO
 ENDDO
 
+DO JT = 1,4
+   IPRSM = 0
+   DO IGC = 1,NGC(14)
+      Z_SUMK = 0.0_JPRB
+      DO IPR = 1, NGN(NGS(13)+IGC)
+         IPRSM = IPRSM + 1
+         Z_SUMK = Z_SUMK + FORREFO(JT,IPRSM)*RWGT(IPRSM+208)
+      ENDDO
+      FORREF(JT,IGC) = Z_SUMK
+   ENDDO
+ENDDO
+
 IPRSM = 0
 DO IGC = 1,NGC(14)
   Z_SUMF1= 0.0_JPRB
@@ -83,11 +96,6 @@ DO IGC = 1,NGC(14)
   FRACREFB(IGC) = Z_SUMF2
 ENDDO
 
-DO IGC = 1,NGC(14)
-
-  FREFA(NGS(13)+IGC,1) = FRACREFA(IGC)
-  FREFB(NGS(13)+IGC,1) = FRACREFB(IGC)
-ENDDO
 
 IF (LHOOK) CALL DR_HOOK('RRTM_CMBGB14',1,ZHOOK_HANDLE)
 END SUBROUTINE RRTM_CMBGB14

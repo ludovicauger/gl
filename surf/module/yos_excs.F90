@@ -11,6 +11,7 @@ SAVE
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: JPRITBL=101
+
 REAL(KIND=JPRB) :: RITBL(JPRITBL) ! Tabulated eta-values (z/l) as a function of
                                   ! Richardson number for stable cases.
 REAL(KIND=JPRB) :: DRITBL   ! Increment of the Richardson number

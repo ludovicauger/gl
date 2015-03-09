@@ -54,6 +54,7 @@ SUBROUTINE rttov_cldstr_tl( &
 !                              with a very small weight.
 !     3           15/07/2009   User defined ToA. Layers distinct from levels (P.Rayer)
 !     4           02/12/2009   All variables stored as layer arrays (Marco Matricardi)
+!     5           23/06/2014   ircld_tl%XSTR initialized to zero to avoid being undefined in clear sky (S. Migliorini)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -133,6 +134,7 @@ SUBROUTINE rttov_cldstr_tl( &
       ircld_tl%CLDCFR(:, j)  = 0._jprb
       ircld_tl%XSTRMIN(:, j) = 0._jprb
       ircld_tl%XSTRMAX(:, j) = 0._jprb
+      ircld_tl%XSTR(:, j) = 0._jprb ! SM - important when there is no cloud, as it would be undefined otherwise
       ntot = 0._jprb
       DO ilay = 1, profiles(1)%nlayers
         IF (profiles(j)%cfrac(ilay) > 0.) THEN

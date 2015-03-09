@@ -189,7 +189,7 @@ USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX    ,&
             &REFLRHC
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMCT3   , ONLY : NSTEP
-USE YOE_CUCONVCA, ONLY : LCUCONV_CA, NLIVES
+USE YOE_CUCONVCA, ONLY : YRECUCONVCA
 
 !-----------------------------------------------------------------------
 
@@ -330,6 +330,7 @@ LOGICAL :: LLLCL, LLDIVENT, LLDEQC
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVUD',0,ZHOOK_HANDLE)
+ASSOCIATE(LCUCONV_CA=>YRECUCONVCA%LCUCONV_CA, NLIVES=>YRECUCONVCA%NLIVES)
 !-----------------------------------------------------------------------
 
 !*
@@ -1760,6 +1761,7 @@ ELSE
 
 ENDIF ! ITOP < KLEV+1
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACCVUD',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCVUD
 

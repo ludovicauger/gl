@@ -3,15 +3,16 @@ SUBROUTINE RRTM_CMBGB12
 !***************************************************************************
 
 !     BAND 12:  1800-2080 cm-1 (low - H2O,CO2; high - nothing)
+!     ABozzo updated to rrtmg v4.85
 !***************************************************************************
 
 ! Parameters
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOERRTO12, ONLY : KAO     ,SELFREFO   ,FRACREFAO
-USE YOERRTA12, ONLY : KA      ,SELFREF    ,FRACREFA
-USE YOERRTRWT, ONLY : FREFA    ,FREFADF  ,RWGT
+USE YOERRTO12, ONLY : KAO     ,SELFREFO, FORREFO   ,FRACREFAO
+USE YOERRTA12, ONLY : KA      ,SELFREF, FORREF    ,FRACREFA
+USE YOERRTRWT, ONLY : RWGT
 USE YOERRTFTR, ONLY : NGC      ,NGS      ,NGN      
 
 IMPLICIT NONE
@@ -54,6 +55,19 @@ DO JT = 1,10
   ENDDO
 ENDDO
 
+DO JT = 1,4
+    IPRSM = 0
+    DO IGC = 1,NGC(12)
+       Z_SUMK = 0.0_JPRB
+       DO IPR = 1, NGN(NGS(11)+IGC)
+          IPRSM = IPRSM + 1
+          Z_SUMK = Z_SUMK + FORREFO(JT,IPRSM)*RWGT(IPRSM+176)
+       ENDDO
+       FORREF(JT,IGC) = Z_SUMK
+    ENDDO
+ENDDO
+
+
 DO JP = 1,9
   IPRSM = 0
   DO IGC = 1,NGC(12)
@@ -65,19 +79,6 @@ DO JP = 1,9
     ENDDO
 
     FRACREFA(IGC,JP) = Z_SUMF
-  ENDDO
-ENDDO
-
-DO JP = 1,9
-  DO IGC = 1,NGC(12)
-
-    FREFA(NGS(11)+IGC,JP) = FRACREFA(IGC,JP)
-  ENDDO
-ENDDO
-DO JP = 1,8
-  DO IGC = 1,NGC(12)
-
-    FREFADF(NGS(11)+IGC,JP) = FRACREFA(IGC,JP+1) -FRACREFA(IGC,JP)
   ENDDO
 ENDDO
 

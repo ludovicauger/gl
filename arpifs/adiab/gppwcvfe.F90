@@ -77,8 +77,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NPPM=>YRDIMF%NPPM)
 IF (LHOOK) CALL DR_HOOK('GPPWCVFE',0,ZHOOK_HANDLE)
+ASSOCIATE(NPPM=>YRDIMF%NPPM)
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF LEVEL PWC
@@ -117,6 +117,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPPWCVFE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPPWCVFE',1,ZHOOK_HANDLE)
 END SUBROUTINE GPPWCVFE

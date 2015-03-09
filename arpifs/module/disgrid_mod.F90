@@ -7,22 +7,22 @@ MODULE DISGRID_MOD
 !     Author.
 !     -------
 !        R. El Khatib *METEO-FRANCE*
+!        Original : 31-Mar-2010 from DISGRID
 
 !     Modifications.
 !     --------------
-!        Original : 31-Mar-2010 from DISGRID
 !        17/10/2011 : P.Marguinaud : Fix DISGRID_RECV intent
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
-USE YOMMP0   , ONLY : MYPROC, NPRCIDS, NGPSET2PE, N_REGIONS, N_REGIONS_NS
+USE YOMMP0   , ONLY : NPRINTLEV, MYPROC, NPRCIDS, NGPSET2PE, N_REGIONS, N_REGIONS_NS
 USE YOMMP    , ONLY : YRMP
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMGEM   , ONLY : YRGEM
-USE YOMCT0   , ONLY : NPRINTLEV
 USE MPL_MODULE, ONLY: MPL_SEND, MPL_RECV
 
 PRIVATE
@@ -60,10 +60,10 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZFLD(:,:) ! communication buffer
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
- & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
- & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_SEND',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
+ & NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
+ & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 !     ------------------------------------------------------------------
 
 DO JA=1,N_REGIONS_NS
@@ -109,11 +109,11 @@ DO JA=1,N_REGIONS_NS
 ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_SEND',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-END ASSOCIATE
 END SUBROUTINE DISGRID_SEND
+
 !=============================================================
 SUBROUTINE DISGRID_RECV(KIOPROC,KNUM,PREAL,KCH)
 
@@ -142,10 +142,8 @@ INTEGER(KIND=JPIM) :: ILEN, ITAG, ISENDER, ITAGR, ILENB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
- & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
- & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_RECV',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 !     ------------------------------------------------------------------
 
 !     send fields to output node  :  KIOPROC
@@ -169,11 +167,11 @@ IF (ILEN > 0 .AND. KIOPROC /= MYPROC) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_RECV',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-END ASSOCIATE
 END SUBROUTINE DISGRID_RECV
+
 !=============================================================
 SUBROUTINE DISGRID_SETTLE(KGLOFF,KGL1,KGL2,KB,KOFF,KNUM,KGPTOT,PREALG,PREAL)
 
@@ -200,10 +198,10 @@ INTEGER(KIND=JPIM) ::  JFLD, JGL, JLON, II, ILOFF
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
- & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
- & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_SETTLE',0,ZHOOK_HANDLE)
+ASSOCIATE(NLOENG=>YRGEM%NLOENG, &
+ NONL=>YRMP%NONL, NSTA=>YRMP%NSTA)
+
 !     ------------------------------------------------------------------
 
 DO JFLD=1,KNUM
@@ -219,10 +217,10 @@ DO JFLD=1,KNUM
 ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_SETTLE',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-END ASSOCIATE
 END SUBROUTINE DISGRID_SETTLE
+
 !=============================================================
 END MODULE DISGRID_MOD

@@ -21,8 +21,8 @@ SUBROUTINE SUSCAT
 !     ----------
 !  
 !     Modifications
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
-
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARDIMO  , ONLY : JPXVAR
@@ -31,10 +31,13 @@ USE YOMLUN   , ONLY : NULOUT
 
 USE YOMERSCA , ONLY : NSCATSNS
 USE YOMCOCTP , ONLY : NSCATT, CCMOOTP
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NJOTISZ, NPRTBINS
 USE YOMNMEV  , ONLY : NODEV1
 USE YOMDB
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -44,18 +47,19 @@ INTEGER(KIND=JPIM) :: IU
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!===============================================================
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSCAT',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLP = NPRINTLEV >= 1 .OR. LALLOPR
 IU = NULOUT
 
 !     ------------------------------------------------------------------
 
-!*       1. SET UP LOGISTIC PARAMETERS FOR LIMB COMPUTATIONS
+!*       1. SET UP LOGISTIC PARAMETERS FOR SCAT COMPUTATIONS
 !           ------------------------------------------------
 
-NSCATSNS=  7
+NSCATSNS=  9
 ! Fill JO-Table structure JOT
 JOT(NSCATT)%size = NSCATSNS
 JOT(NSCATT)%name = CCMOOTP(NSCATT)
@@ -181,8 +185,43 @@ JOT(NSCATT)%jost( 7 )%count(:,:)    = 0
 JOT(NSCATT)%jost( 7 )%countall(:,:) = 0
 JOT(NSCATT)%jost( 7 )%status(:,:)   = 0
 JOT(NSCATT)%jost( 7 )%event1(:,:)   = 0
-JOT(NSCATT)%jost( 7 )%sname(1:32) = "METOP-B ASCAT "
+JOT(NSCATT)%jost( 7 )%sname(1:32) = " METOP-B ASCAT "
 
+ALLOCATE(JOT(NSCATT)%jost( 8 )%cost (JPXVAR,NPRTBINS))
+ALLOCATE(JOT(NSCATT)%jost( 8 )%count(JPXVAR,NPRTBINS))
+ALLOCATE(JOT(NSCATT)%jost( 8 )%countall(JPXVAR,NPRTBINS))
+ALLOCATE(JOT(NSCATT)%jost( 8 )%event1(JPXVAR,NODEV1))
+ALLOCATE(JOT(NSCATT)%jost( 8 )%obimpact(JPXVAR,NPRTBINS))
+
+JOT(NSCATT)%jost( 8 )%codetype    =  302
+JOT(NSCATT)%jost( 8 )%cost(:,:)   = 0.0_JPRB
+JOT(NSCATT)%jost( 8 )%obserr(:)   = 0.0_JPRB
+JOT(NSCATT)%jost( 8 )%bgerr(:)    = 0.0_JPRB
+JOT(NSCATT)%jost( 8 )%obimpact(:,:) = 0.0_JPRB
+JOT(NSCATT)%jost( 8 )%count(:,:)    = 0
+JOT(NSCATT)%jost( 8 )%countall(:,:) = 0
+JOT(NSCATT)%jost( 8 )%status(:,:)   = 0
+JOT(NSCATT)%jost( 8 )%event1(:,:)   = 0
+JOT(NSCATT)%jost( 8 )%sname(1:32) = " ISS RapidSCAT "
+
+ALLOCATE(JOT(NSCATT)%jost( 9 )%cost (JPXVAR,NPRTBINS))
+ALLOCATE(JOT(NSCATT)%jost( 9 )%count(JPXVAR,NPRTBINS))
+ALLOCATE(JOT(NSCATT)%jost( 9 )%countall(JPXVAR,NPRTBINS))
+ALLOCATE(JOT(NSCATT)%jost( 9 )%event1(JPXVAR,NODEV1))
+ALLOCATE(JOT(NSCATT)%jost( 9 )%obimpact(JPXVAR,NPRTBINS))
+
+JOT(NSCATT)%jost( 9 )%codetype    =  302
+JOT(NSCATT)%jost( 9 )%cost(:,:)   = 0.0_JPRB
+JOT(NSCATT)%jost( 9 )%obserr(:)   = 0.0_JPRB
+JOT(NSCATT)%jost( 9 )%bgerr(:)    = 0.0_JPRB
+JOT(NSCATT)%jost( 9 )%obimpact(:,:) = 0.0_JPRB
+JOT(NSCATT)%jost( 9 )%count(:,:)    = 0
+JOT(NSCATT)%jost( 9 )%countall(:,:) = 0
+JOT(NSCATT)%jost( 9 )%status(:,:)   = 0
+JOT(NSCATT)%jost( 9 )%event1(:,:)   = 0
+JOT(NSCATT)%jost( 9 )%sname(1:32) = " HY-2A Scatterometer "
+
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSCAT',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUSCAT

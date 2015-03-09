@@ -13,6 +13,8 @@ SAVE
 
 INTEGER(KIND=JPIM), PARAMETER :: JPFUST=40    ! maximum number of timesteps where CFU can be activated
 INTEGER(KIND=JPIM), PARAMETER :: JPMXCFU=99   ! maximum number of CFU fields
+
+TYPE :: TCFU
 INTEGER(KIND=JPIM) :: NCFUTS(0:JPFUST)        ! array containing flux accumulation write-up steps
 INTEGER(KIND=JPIM) :: NFRRC                   ! frequency for clear sky radiation calculation
 INTEGER(KIND=JPIM) :: NFRCFU                  ! frequency of write up of flux diagnostics
@@ -50,6 +52,9 @@ LOGICAL :: LTNEB                              ! activates cloudiness CFU at all 
 LOGICAL :: LFDUTP                             ! activates filtered duration of total precipitations CFU if .T.
 LOGICAL :: LMOON                              ! activates moon radiation CFU if .T.
 LOGICAL :: LFRRC                              ! activates clear sky radiation calculation if .T.
+END TYPE TCFU
+
+TYPE(TCFU), POINTER :: YRCFU => NULL()
 
 !     ------------------------------------------------------------
 END MODULE YOMCFU

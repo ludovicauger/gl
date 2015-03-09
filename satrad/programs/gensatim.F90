@@ -32,6 +32,7 @@ PROGRAM gensatim
 !                         while CAPE is used for cumulus vs. stratus discrimination.
 ! N. Bormann   20/07/2011  Update IFS/RTTOV interface 
 ! A. Geer      27/06/2013  Update IFS/RTTOV interface 
+! C. Lupu      20/11/2014  Updates to RTTOV error checking 
 
 USE grib_api
 
@@ -43,6 +44,7 @@ USE MOD_CPARAM , ONLY : &
   ! imported parameters:
   jpnsat      ! total max sats to be used
 USE YOMHOOK , ONLY : LHOOK
+USE RTTOV_CONST, ONLY : ERRORSTATUS_FATAL, ERRORSTATUS_SUCCESS 
 
 IMPLICIT NONE
 
@@ -195,6 +197,7 @@ LOGICAL :: LRetr_emis_tskin = .FALSE.   ! vertical interpolation in RTTOV
 LOGICAL, DIMENSION(4) :: LTracer        !needed for calling rttov_ec only
 LOGICAL, DIMENSION(1) :: laerosol
 LOGICAL, DIMENSION(1) :: lcloud 
+LOGICAL :: ltelsem
 CHARACTER(LEN=5) :: Image_Type='cloud'
 CHARACTER(LEN=132) :: Channel_File
 
@@ -541,11 +544,12 @@ inproc=1
 imyproc=1
 pifs_top = 0.5*(aam(1)+aam(2))
 laerosol = .false.
+ltelsem = .false.
 CALL rttvi(inproc,imyproc,ierr,                         &
   nrttovid,linterp,nlev,SimChan,                        &
   satcoef,platform,satellite,instrument,numchans,       &
   ivch, pifs_top,jtoplevels,                             &
-  zxpres, laerosol, lcloud)
+  zxpres, laerosol, lcloud, ltelsem)
 
 
 IF (ierr(1) /= 0 ) THEN
@@ -749,7 +753,7 @@ IF (status == 0) THEN
          zradcld_zcvm,zradcldlev,ztau,ztausfc,LRetr_emis_tskin,       &
          zobs,zvarout,pcape=zcape)
 
-      IF (ifail == 2) THEN
+      IF (ifail == ERRORSTATUS_FATAL) THEN
         num_fail = num_fail+1
         IF (num_fail > 100) STOP 'more than 100 fatal errors in rttov_ec CALL'  
       ENDIF

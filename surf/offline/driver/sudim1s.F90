@@ -7,12 +7,12 @@ USE YOMDPHY  , ONLY : NCSS, NGPP     ,NVPD     ,NGCC     ,NVSO     ,&
             &NGPA     ,NSLAB    ,NCOOR    ,NTRAC,  NLEV,& 
             &NVLA     ,&! ENDTURA
             &NCOM     ,NVELO    ,NSCLRO,&   !KPP 
-            &NVEG     ,NVHILO
+            &NVEG     ,NVHILO, NCLIMDAT
 USE YOMDIM1S , ONLY : NPROMA
 USE YOMLUN1S , ONLY : NULOUT   ,NULNAM
 USE YOMLOG1S , ONLY : CFOUT    ,NDIMCDF
 USE YOMFORC1S, ONLY : JPSTPFC
-USE YOEPHY   , ONLY : LEOCML   ,LEFLAKE  ,LECTESSEL
+USE YOEPHY   , ONLY : LEOCML   ,LEFLAKE  ,LECTESSEL, LECLIM10D
 
 #ifdef DOC
 
@@ -80,6 +80,11 @@ NVLA=7          ! lake prognostic variable ! ENDUTRA
 NVEG=3          ! lai, Biomstr, Biomstr2
 
 
+IF (LECLIM10D) THEN !number of seasonally varying data in a year
+  NCLIMDAT=38
+ELSE
+  NCLIMDAT=12
+ENDIF
 
 IF (LEFLAKE) THEN
   NTILES=9        ! ENDUTRA - ADDED LAKE TILE 
@@ -141,7 +146,7 @@ NCOOR=0		! selected grid point
 !*       4.  OpenMP
 !            ------
 
-NPROMA=500
+NPROMA=40
 
 IF ((CFOUT == 'netcdf').OR.(CFOUT == 'grib')) THEN
   REWIND(NULNAM)

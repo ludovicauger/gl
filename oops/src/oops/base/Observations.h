@@ -169,7 +169,7 @@ Observations<MODEL> & Observations<MODEL>::operator+=(const Departures_ & dy) {
 template <typename MODEL>
 typename MODEL::ModelAtLocations * Observations<MODEL>::newGOM(
           const util::DateTime & t1, const util::DateTime & t2) const {
-  return oper_->newGOM(t1, t2);
+  return oper_->newGOM(t1, t2, false);
 }
 // -----------------------------------------------------------------------------
 template <typename MODEL>

@@ -13,7 +13,9 @@ SUBROUTINE gpscalc_alphaRKm2(kobs,    & ! no.of observations
                            & proc,    &
                            & pz_2d,   &
                            & pa_path, &
-                           & palpha)    ! partial path length along rays
+                           & palpha,  &
+                           & K_LEVM,  &
+                           & P_PWT)   
 
 
 !**** *gpscalc_alpharkm2* - part of the GPSRO observation operator.
@@ -88,7 +90,9 @@ REAL(KIND=JPRB),    INTENT(IN)  :: proc                 ! radius of curvature
 REAL(KIND=JPRB),    INTENT(IN)  :: pz_2d
 REAL(KIND=JPRB),    INTENT(OUT) :: pa_path(kobs,2)        
 REAL(KIND=JPRB),    INTENT(OUT) :: palpha(kobs)         ! path length
-                       
+
+INTEGER(KIND=JPIM), INTENT(OUT) :: K_LEVM(kobs) ! for the EnKF                   
+REAL(KIND=JPRB)   , INTENT(OUT) :: P_PWT(kobs)  ! for the EnKF
 
 ! local variables
 
@@ -126,14 +130,19 @@ ztheta_max =  ztheta_tan
 
 ! set the kvals used in the 1d calculation
 
+zkval(:,:) = 1.5E-4_JPRB ! climatological value 
 
 DO i = 1,klev-1
 
    DO j = 1, khoriz
    
-      zkval(i,j) = LOG(prefrac(i,j)/prefrac(i+1,j))/MAX((pnr(i+1,j) - pnr(i,j)),1.0_JPRB)
-      zkval(i,j) = MAX(1.0E-6_JPRB,zkval(i,j))
-      zkval(i,j) = MIN(zkval(i,j),(DN_DX_MAX/prefrac(i,j)))
+      IF (prefrac(i,j) > 0.0_JPRB .AND. prefrac(i+1,j) > 0.0_JPRB) THEN
+   
+       zkval(i,j) = LOG(prefrac(i,j)/prefrac(i+1,j))/MAX((pnr(i+1,j) - pnr(i,j)),1.0_JPRB)
+       zkval(i,j) = MAX(1.0E-6_JPRB,zkval(i,j))
+       zkval(i,j) = MIN(zkval(i,j),(DN_DX_MAX/prefrac(i,j)))
+      
+      ENDIF        
            
    ENDDO
    
@@ -178,10 +187,9 @@ jbot = MAX(jbot,ikbot)
 
 ! set the outputs to missing
 
-
 palpha(:)=RMDI
 pa_path(:,:)= RMDI
-
+P_PWT(:)   = RMDI   !
 
 zRoot_halfPI = SQRT(0.5_JPRB*rpi)
 
@@ -198,7 +206,6 @@ OBLOOP: DO in=1,kobs
       ibot=ibot+1
 
    ENDDO
-
 
 ! calculate the radius at tangent point   
 
@@ -226,6 +233,17 @@ OBLOOP: DO in=1,kobs
        zrtan = pradius(ibot,ikcen)
        
    ENDIF     
+
+! save the tangent level number for the EnKF
+ 
+   K_LEVM(in) = ibot
+   
+! for computing the pressure at the tangent point   
+   
+   P_PWT(in) = (pradius(ibot+1,ikcen)-zrtan)/ &
+&  MAX(1.0_JPRB,(pradius(ibot+1,ikcen)-pradius(ibot,ikcen)))
+
+   P_PWT(in) = MIN(MAX(P_PWT(in),0.0_JPRB),1.0_JPRB)
 
 ! don't calculate BA's that may hit orography 
         
@@ -272,7 +290,7 @@ OBLOOP: DO in=1,kobs
             isplit = ksplit
 
 ! smaller steps near tangent point.
-	
+
             IF (i - ibot < 2) isplit = 2*ksplit
 
 
@@ -288,21 +306,21 @@ OBLOOP: DO in=1,kobs
  
                ik = INT((zy(2) + ztheta_tan)/pdsep)+1
                ik = MIN(MAX(1,ik),khoriz)
-	       
+      
                IF ((prefrac(i,ik) < 0.0_JPRB)   .OR.&
                &prefrac(i,ik) == RMDI) THEN 
-	       
+      
                   ll_intercept = .TRUE.
-	       
+      
                ELSE
-	       
+      
                zdr_max = (pradius(i+1,ik)- pradius(i,ik))/REAL(isplit)               
                zh_up = SQRT(2.0_JPRB*pradius(i,ik)*zdr_max)                                        
                zh = zdr_max/MAX(COS(zy(3)),1.0E-10_JPRB)        
                zh = MIN(zh_up,zh) 
         
             ENDIF 
-	
+
             ENDIF
 
             IF (ll_intercept) EXIT 
@@ -325,13 +343,13 @@ OBLOOP: DO in=1,kobs
             DO  j = 1,isplit 
                  
                 DO jj = 1, 2 
-		                            
+                            
                    zyt(:) = zy(:)  
             
                    IF (jj == 2) zyt(:) = zyt(:) + zdydh(:)*zh2   ! use gradients from jj=1 loop
 
-! where are we in the plane	    
-	    	               
+! where are we in the plane    
+                 
                    ik = INT((zyt(2) + ztheta_tan)/pdsep)+1
                    ik = MIN(MAX(1,ik),khoriz-1)
                    ikp1 = ik+1
@@ -370,7 +388,7 @@ OBLOOP: DO in=1,kobs
                        zhwt2 = 1.0_JPRB
                
                    ENDIF
-!		   
+!   
 ! calculate the gradients at that point
 !
 
@@ -381,43 +399,43 @@ OBLOOP: DO in=1,kobs
 !
 ! interpolate refractivity and radius to point in plane.
 !
-		 	    
+    
                    zref_up  = zhwt1*prefrac(i+1,ik)+zhwt2*prefrac(i+1,ikp1)
                    zref_low = zhwt1*prefrac(i,ik) + zhwt2*prefrac(i,ikp1)
 
                    zrad_up = zhwt1*pradius(i+1,ik)+zhwt2*pradius(i+1,ikp1)
                    zrad_low = zhwt1*pradius(i,ik) + zhwt2*pradius(i,ikp1)
-	    
+   
 ! estimate radial gradient
-	    
+   
                    IF ((zref_up - zref_low) > -1.0E-10_JPRB) THEN
-		   		   
+      
                       zdndr2 = 1.0E-6_JPRB*(zref_up-zref_low)/(zrad_up-zrad_low)  ! +ve refrac gradient
-	    
+   
                    ELSE
-	    
+   
                       zkval_theta = LOG(zref_low/zref_up)/(zrad_up-zrad_low)
 
                       zed = MAX(0.0_JPRB,(zyt(1)+zrtan-zrad_low))
-	          
+         
                       zdndr = - 1.0E-6_JPRB*zkval_theta*zref_low*EXP(-zkval_theta*zed)
 
                       zdndr2 = MAX(-0.75E-7_JPRB,zdndr)
-		  
+  
                    ENDIF  
-		  
+  
                    zdydh(3) = -SIN(zyt(3))*(1.0_JPRB/(zyt(1)+zrtan) + zdndr2)
 
                    zdydh(4) = - SIN(zyt(3))*zdndr2
-		  
+  
                ENDDO  ! jj
 
 ! ray has intercepted the model surface
 
                IF (ll_intercept) EXIT 
-	         
+        
 ! update with latest estimate of gradient            
-	    
+   
                zyt(:) = zy(:) + zdydh(:)*zh
             
 ! check the radius - have we exited the level
@@ -425,9 +443,9 @@ OBLOOP: DO in=1,kobs
                ik = INT((zyt(2) + ztheta_tan)/pdsep)+1
                ik = MIN(MAX(1,ik),khoriz-1)
                ikp1 = ik+1
-	       	       
+            
 ! next step
-	       
+      
                IF ((prefrac(i,ik) < 0.0_JPRB)   .OR.&
                &   (prefrac(i,ikp1) < 0.0_JPRB) .OR. &
                &    prefrac(i,ik) == RMDI       .OR. &
@@ -435,9 +453,9 @@ OBLOOP: DO in=1,kobs
 
 
 ! will next step hit orography
-	       
+      
                IF (ll_intercept) EXIT 
-	       	                
+                     
 ! horizontal weighting factor               
             
                IF ( zyt(2) < ztheta_max .AND. zyt(2) > ztheta_min) THEN
@@ -461,7 +479,7 @@ OBLOOP: DO in=1,kobs
 ! radius of pressure level             
 
                zrad = zhwt1*pradius(i+1,ik)+zhwt2*pradius(i+1,ikp1)   
-	       
+      
             
 ! if gone over the boundary scale h
             
@@ -483,12 +501,12 @@ OBLOOP: DO in=1,kobs
                   zhuse = zh  
                            
                ENDIF 
-         	 
-		                        
+         
+                        
 ! update the position vector
 
                zy(:) = zy(:) + zdydh(:)*zhuse
-	                    
+                   
                IF (LLEAVING) EXIT  
 
 ! try to maintain roughly the same radial increment by adjusting h
@@ -520,15 +538,15 @@ OBLOOP: DO in=1,kobs
             pa_path(in,iside) = &
            &(1.0_JPRB+1.0E-6_JPRB*prefrac(i,ik))*((zy(1)+zrtan)*SIN(zy(3)))
             zaval = pa_path(in,iside)
-	    
+   
 ! testing.
-	    
+   
             zaval = pa(in)
-	    
-	    
+   
+ 
             zalpha_half(iside) = zy(4)
-	    
-	    
+   
+   
             llfirst_1d = .FALSE.
             
           ENDIF     
@@ -568,9 +586,9 @@ OBLOOP: DO in=1,kobs
              ZTLOW = 0.0_JPRB
        
              IF (i > ibot)  ZTLOW = SQRT( PNR(i,ik)-PA(IN))
-      	      
+           
              ZDALPHA  = - 1.0E-6_JPRB*SQRT(2.0_JPRB*PA(IN))* ZDN_DX*(ZTUP-ZTLOW)
-		      
+      
          ELSE
 
 

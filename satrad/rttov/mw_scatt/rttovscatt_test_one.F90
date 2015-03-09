@@ -502,7 +502,7 @@ do i_lambda = 10, 1, -1
   do i_chan = 1, nchannels
     ratio(1) = (radiance_d2 % bt(i_chan) - radiance_d1 % bt(i_chan)) / (lambda * radiance_tl % bt(i_chan))
     ratio(2) = (radiance_d2 % bt_clear(i_chan) - radiance_d1 % bt_clear(i_chan)) / (lambda * radiance_tl % bt_clear(i_chan))
-    write (ioout,'(i4,3x,1e8.2,2f25.16)') i_chan,  lambda, ratio(1), ratio(2)    
+    write (ioout,'(i4,3x,1e9.2,2f25.16)') i_chan,  lambda, ratio(1), ratio(2)    
   enddo
 enddo
   

@@ -43,7 +43,7 @@ program L1B_bufr2ee
   !                        error_opening_file, error_writing_file
   USE logging, only: program_abort
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE Numerics, only: r8_
+!  USE Numerics, only: r8_
   !  #]
   !  #[ variables
   implicit none

@@ -20,9 +20,6 @@ INTEGER(KIND=JPIM), PARAMETER :: JP_MAXDUPL = 16
 INTEGER(KIND=JPIM), PARAMETER :: JP_NUMAUX   = 9 ! Must be the same as $NUMAUX in odb/ddl/cma.h
 INTEGER(KIND=JPIM), PARAMETER :: JP_NUMDIAG  = 1 ! Must be the same as $NUMDIAG in odb/ddl/cma.h
 INTEGER(KIND=JPIM), PARAMETER :: JP_NUMTHBOX = 3 ! Must be the same as $NUMTHBOX in odb/ddl/cma.h
-INTEGER(KIND=JPIM), PARAMETER :: JP_NMWAVE_DIAG = 16 ! Must be the same as $NUMRAINTBDIAG in odb/ddl/cma.h 
-                                                     ! and 2 * NMWAVE_DIAG in ifs/module/parmwave.F90
-INTEGER(KIND=JPIM), PARAMETER :: JP_NMWAVE_P     = 3 ! Must be the same as $NUMRAINTBP in odb/ddl/cma.h 
 
 !*** Disable UNMAPDB-function
 LOGICAL :: LUNMAPDB_DO = .TRUE.

@@ -33,6 +33,8 @@ SUBROUTINE GETNEMO(KSTEP)
 !     Modifications.
 !     --------------
 !       S. Keeley + K. Mogensen Januar 2012 update to support LIM2.
+!       K. Mogensen March 2014. Apply a maximum seaice of 1.0 to
+!                               avoid problems in surf.
 !       T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     -----------------------------------------------------------
    
@@ -42,9 +44,8 @@ USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE, ONLY : MPL_COMM
 USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMGEM   , ONLY : YRGEM
-USE YOMMCC   , ONLY : NP2, CLIMR, NCLIMR, LMCCDYNSEAICE, &
-  & TEMPSEA, TEMPICE, ALBICE, FRACICE, THKICE, SNTICE
-USE YOEPHY   , ONLY : LECURR
+USE YOMMCC   , ONLY : YRMCC
+USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
 
@@ -58,8 +59,13 @@ INTEGER(KIND=JPIM) :: JL
 
 !     -----------------------------------------------------------
 
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('GETNEMO',0,ZHOOK_HANDLE)
+ASSOCIATE(LECURR=>YREPHY%LECURR, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & ALBICE=>YRMCC%ALBICE, CLIMR=>YRMCC%CLIMR, FRACICE=>YRMCC%FRACICE, &
+ & LMCCDYNSEAICE=>YRMCC%LMCCDYNSEAICE, NCLIMR=>YRMCC%NCLIMR, NP2=>YRMCC%NP2, &
+ & SNTICE=>YRMCC%SNTICE, TEMPICE=>YRMCC%TEMPICE, TEMPSEA=>YRMCC%TEMPSEA, &
+ & THKICE=>YRMCC%THKICE)
 
 ! Regrid the NEMO SST, ice and surface currents.
 
@@ -85,7 +91,7 @@ IF (LMCCDYNSEAICE) THEN
       &                       FRACICE, THKICE, SNTICE, ZGUCUR, ZGVCUR )
    DO JL=1,NGPTOT
       CLIMR(JL,NP2,NCLIMR+1)=TEMPSEA(JL)
-      CLIMR(JL,NP2,NCLIMR+2)=FRACICE(JL)
+      CLIMR(JL,NP2,NCLIMR+2)=MIN(FRACICE(JL),1.0_JPRB)
    ENDDO
    
 ELSE
@@ -95,7 +101,7 @@ ELSE
    
    DO JL=1,NGPTOT
       CLIMR(JL,NP2,NCLIMR+1)=ZGSST(JL)
-      CLIMR(JL,NP2,NCLIMR+2)=ZGICE(JL)
+      CLIMR(JL,NP2,NCLIMR+2)=MIN(ZGICE(JL),1.0_JPRB)
    ENDDO
    
 ENDIF
@@ -110,10 +116,10 @@ IF (LECURR) THEN
    ENDDO
 ENDIF
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GETNEMO',1,ZHOOK_HANDLE)
 
 !     -----------------------------------------------------------
 
-END ASSOCIATE
 END SUBROUTINE GETNEMO
 

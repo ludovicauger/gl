@@ -33,6 +33,7 @@ SUBROUTINE ININEMO
 !     --------------
 !       S. Keeley + K. Mogensen Januar 2012 update to support LIM2.
 !       T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!       K. Yessad (July 2014): Move some variables.
 !     -----------------------------------------------------------
    
 ! Kinds, Dr Hook + Output unit.
@@ -49,14 +50,15 @@ USE YOMGEM   , ONLY : YRGEM
 USE YOMDIM   , ONLY : YRDIM
 ! Grid point fields
 USE SURFACE_FIELDS_MIX , ONLY : YRSURF
-! Time steps of the atmosphere
-USE YOMDYN   , ONLY : YRDYN
 ! Initial time of the atmosphere
-USE YOMRIP   , ONLY : NINDAT, NSSSSS
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
 ! Time steps of the atmosphere
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT2   , ONLY : NSTAR2, NSTOP2
 ! NEMO time step control
 USE YOMNEMO  , ONLY : NEMOCSTEP, NEMONSTEP
+
+!     -----------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -68,22 +70,25 @@ INTEGER(KIND=JPIM) :: IDATE, ITIME, ITINI, ITEND
 REAL(KIND=JPRB) :: ZTSTEP
 INTEGER(KIND=JPIM) :: I, ISTA, IEND, IBLK, IGL
 INTEGER(KIND=JPIM) :: JGL, JKL
-#include "abor1.intfb.h"
 
 !     -----------------------------------------------------------
 
-ASSOCIATE(NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
- & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NPROMA=>YRDIM%NPROMA, &
- & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
- & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT, &
- & SD_VF=>YRSURF%SD_VF, YSD_VF=>YRSURF%YSD_VF, &
- & TSTEP=>YRDYN%TSTEP)
+#include "abor1.intfb.h"
+
+!     -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ININEMO',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT, NLOENG=>YRGEM%NLOENG, &
+ & NFRSTLAT=>YRMP%NFRSTLAT, NLSTLAT=>YRMP%NLSTLAT, NONL=>YRMP%NONL, &
+ & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NSTA=>YRMP%NSTA, &
+ & TSTEP=>YRRIP%TSTEP, &
+ & SD_VF=>YRSURF%SD_VF, YSD_VF=>YRSURF%YSD_VF)
+!     -----------------------------------------------------------
 
 ! Initialize NEMO
 
 #ifdef WITH_NEMO
-CALL NEMOGCMCOUP_INIT( MPL_COMM, IDATE, ITIME, ITINI, ITEND, ZTSTEP )
+CALL NEMOGCMCOUP_INIT( MPL_COMM, IDATE, ITIME, ITINI, ITEND, ZTSTEP, .FALSE. )
 #else
 CALL ABOR1('ININEMO: COMPILED WITHOUT WITH_NEMO')
 #endif
@@ -186,7 +191,7 @@ CALL NEMOGCMCOUP_COUPINIT( MYPROC-1, NPROC, MPL_COMM, NGPTOT, &
 CALL ABOR1('ININEMO: COMPILED WITHOUT WITH_NEMO')
 #endif
 
-IF (LHOOK) CALL DR_HOOK('ININEMO',1,ZHOOK_HANDLE)
-
+!     -----------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ININEMO',1,ZHOOK_HANDLE)
 END SUBROUTINE ININEMO

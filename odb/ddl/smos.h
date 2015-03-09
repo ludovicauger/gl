@@ -16,5 +16,7 @@ CREATE TABLE smos AS (
   snapshot_quality  pk1int,          // snapshot owerall quality
   report_tbflag     pk1int,          // observation flag in grid point
   tbvalue           pk9real,         // modelled brightness temperature
+  nobs_averaged     pk1int,          // number of obs. used for averaging obsvalues (mask can be 2x2, 3x3, etc.)
+  stdev_averaged    pk9real,         // Standard deviation of averaged values
 );
 

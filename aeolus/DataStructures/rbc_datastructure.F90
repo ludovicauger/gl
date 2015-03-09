@@ -30,10 +30,13 @@ module RBC_DataStructure
   !     05-Jul-2011 J. de Kloe  phase out use of verbosity module
   !                             and implement AsciiWrite subroutines
   !     18-Jul-2011 J. de Kloe  make str_cntr string variable a bit larger
+  !     04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !     14-Mar-2014 J. de Kloe  convert some reals explicitely using nint()
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE FixedHeader, only: FH_type, Init_FH, AsciiWrite_FH, Fill_FH_items
   USE MainProductHeader, only: MPH_type, Init_MPH, AsciiWrite_MPH, &
                                Fill_MPH_items, GetByteSize_MPH_KVT
@@ -267,7 +270,8 @@ contains
     !  #]
   subroutine write_Spec_Grid_TF_to_bin_file(fileunit,Spec_Grid_TF,error_flag)
     !  #[
-    integer,                 intent(in)  :: fileunit
+    !integer,                 intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Spec_Grid_TF_type), intent(in)  :: Spec_Grid_TF
     integer,                 intent(out) :: error_flag
 
@@ -288,7 +292,8 @@ contains
     !  #]
   subroutine read_Spec_Grid_TF_from_bin_file(fileunit,Spec_Grid_TF,error_flag)
     !  #[
-    integer,                 intent(in)    :: fileunit
+    !integer,                 intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Spec_Grid_TF_type), intent(inout) :: Spec_Grid_TF
     integer,                 intent(out)   :: error_flag
 
@@ -459,7 +464,8 @@ contains
     !  #]
   subroutine write_Spec_Grid_PTF_to_bin_file(fileunit,Spec_Grid_PTF,error_flag)
     !  #[
-    integer,                  intent(in)  :: fileunit
+    !integer,                  intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Spec_Grid_PTF_type), intent(in)  :: Spec_Grid_PTF
     integer,                  intent(out) :: error_flag
 
@@ -480,7 +486,8 @@ contains
     !  #]
   subroutine read_SpecGridPTF_from_bin_file(fileunit,Spec_Grid_PTF,error_flag)
     !  #[
-    integer,                  intent(in)    :: fileunit
+    !integer,                  intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Spec_Grid_PTF_type), intent(inout) :: Spec_Grid_PTF
     integer,                  intent(out)   :: error_flag
 
@@ -676,7 +683,8 @@ contains
     !  #]
   subroutine write_Nab_TFd_to_bin_file(fileunit,Nab_TFd,error_flag)
     !  #[
-    integer,                 intent(in)  :: fileunit
+    !integer,                 intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Nab_TFd_type), intent(in)  :: Nab_TFd
     integer,                 intent(out) :: error_flag
 
@@ -703,7 +711,8 @@ contains
     !  #]
   subroutine read_Nab_TFd_from_bin_file(fileunit,Nab_TFd,error_flag)
     !  #[
-    integer,                 intent(in)    :: fileunit
+    !integer,                 intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Nab_TFd_type), intent(inout) :: Nab_TFd
     integer,                 intent(out)   :: error_flag
 
@@ -887,7 +896,8 @@ contains
     !  #]
   subroutine write_Nab_PTFd_to_bin_file(fileunit,Nab_PTFd,error_flag)
     !  #[
-    integer,                  intent(in)  :: fileunit
+    !integer,                  intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Nab_PTFd_type), intent(in)  :: Nab_PTFd
     integer,                  intent(out) :: error_flag
 
@@ -908,7 +918,8 @@ contains
     !  #]
   subroutine read_NabPTFd_from_bin_file(fileunit,Nab_PTFd,error_flag)
     !  #[
-    integer,                  intent(in)    :: fileunit
+    !integer,                  intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Nab_PTFd_type), intent(inout) :: Nab_PTFd
     integer,                  intent(out)   :: error_flag
 
@@ -1112,7 +1123,8 @@ contains
     !  #]
   subroutine write_Fcalib_TR_to_bin_file(fileunit,Fcalib_TR,error_flag)
     !  #[
-    integer,              intent(in)  :: fileunit
+    !integer,              intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Fcalib_TR_type), intent(in)  :: Fcalib_TR
     integer,              intent(out) :: error_flag
 
@@ -1141,7 +1153,8 @@ contains
     !  #]
   subroutine read_Fcalib_TR_from_bin_file(fileunit,Fcalib_TR,error_flag)
     !  #[
-    integer,              intent(in)    :: fileunit
+    !integer,              intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Fcalib_TR_type), intent(inout) :: Fcalib_TR
     integer,              intent(out)   :: error_flag
 
@@ -1325,7 +1338,8 @@ contains
     !  #]
   subroutine write_Fcalib_PTR_to_bin_file(fileunit,Fcalib_PTR,error_flag)
     !  #[
-    integer,               intent(in)  :: fileunit
+    !integer,               intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Fcalib_PTR_type), intent(in)  :: Fcalib_PTR
     integer,               intent(out) :: error_flag
 
@@ -1346,7 +1360,8 @@ contains
     !  #]
   subroutine read_Fcalib_PTR_from_bin_file(fileunit,Fcalib_PTR,error_flag)
     !  #[
-    integer,               intent(in)    :: fileunit
+    !integer,               intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Fcalib_PTR_type), intent(inout) :: Fcalib_PTR
     integer,               intent(out)   :: error_flag
 
@@ -2026,7 +2041,8 @@ contains
     !  #]
   subroutine Write_RBC_DS(fileunit,RBC_DS,error_flag)
     !  #[
-    integer,           intent(in)  :: fileunit
+    !integer,           intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(RBC_DS_type), intent(in)  :: RBC_DS
     integer,           intent(out) :: error_flag
 
@@ -2126,7 +2142,8 @@ contains
     !  #]
   subroutine Read_RBC_DS(fileunit,RBC_DS,error_flag)
     !  #[
-    integer,           intent(in)    :: fileunit
+    !integer,           intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(RBC_DS_type), intent(inout) :: RBC_DS
     integer,           intent(out)   :: error_flag
 
@@ -2584,11 +2601,11 @@ contains
     END DO
     si = size(RBC_DS%TA_FP)
     DO i=1,si
-       IF (RBC_DS%TA_FP(i) .ne. i) error_flag = error_programming
+       IF (nint(RBC_DS%TA_FP(i)) .ne. i) error_flag = error_programming
     END DO
     si = size(RBC_DS%TB_FP)
     DO i=1,si
-       IF (RBC_DS%TB_FP(i) .ne. i) error_flag = error_programming
+       IF (nint(RBC_DS%TB_FP(i)) .ne. i) error_flag = error_programming
     END DO
     si = size(RBC_DS%fd)
     DO i=1,si
@@ -2596,7 +2613,7 @@ contains
     END DO
     si = size(RBC_DS%RR)
     DO i=1,si
-       IF (RBC_DS%RR(i) .ne. i) error_flag = error_programming
+       IF (nint(RBC_DS%RR(i)) .ne. i) error_flag = error_programming
     END DO
     si = size(RBC_DS%Fcalib_PTR)
     c=0

@@ -11,10 +11,12 @@ module AuxCal_DataStructure
   !  04-Jul-2011 J. de Kloe  Initial version
   !  18-Jul-2011 J. de Kloe  make str_cntr string variable a bit larger
   !  23-Feb-2012 J. de Kloe  adapt to small interface adjustment
-  !     
+  !  04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE FixedHeader, only: FH_type, Init_FH, AsciiWrite_FH, Fill_FH_items
   USE MainProductHeader, only: MPH_type, Init_MPH, AsciiWrite_MPH, &
                                Fill_MPH_items, GetByteSize_MPH_KVT
@@ -263,7 +265,8 @@ contains
   subroutine write_Cal_Coeff_Mie_to_bin_file(fileunit,Cal_Coeff_Mie,&
                                              error_flag)
     !  #[
-    integer,                  intent(in)  :: fileunit
+    !integer,                  intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Cal_Coeff_Mie_type), intent(in)  :: Cal_Coeff_Mie
     integer,                  intent(out) :: error_flag
 
@@ -292,7 +295,8 @@ contains
   subroutine read_CalCoeff_Mie_from_bin_file(fileunit,Cal_Coeff_Mie,&
                                              error_flag)
     !  #[
-    integer,                  intent(in)    :: fileunit
+    !integer,                  intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Cal_Coeff_Mie_type), intent(inout) :: Cal_Coeff_Mie
     integer,                  intent(out)   :: error_flag
 
@@ -485,7 +489,8 @@ contains
   subroutine write_CalCoeffRay_PT_to_binfile(fileunit,Cal_Coeff_Ray_PT,&
                                               error_flag)
     !  #[
-    integer,                     intent(in)  :: fileunit
+    !integer,                     intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Cal_Coeff_Ray_PT_type), intent(in)  :: Cal_Coeff_Ray_PT
     integer,                     intent(out) :: error_flag
 
@@ -511,7 +516,8 @@ contains
   subroutine read_CalCoeff_Ray_PT_fr_binfile(fileunit,Cal_Coeff_Ray_PT,&
                                              error_flag)
     !  #[
-    integer,                     intent(in)    :: fileunit
+    !integer,                     intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Cal_Coeff_Ray_PT_type), intent(inout) :: Cal_Coeff_Ray_PT
     integer,                     intent(out)   :: error_flag
 
@@ -697,7 +703,8 @@ contains
   subroutine write_CalCoeffRay_P_to_bin_file(fileunit,Cal_Coeff_Ray_P,&
                                                error_flag)
     !  #[
-    integer,                    intent(in)  :: fileunit
+    !integer,                    intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Cal_Coeff_Ray_P_type), intent(in)  :: Cal_Coeff_Ray_P
     integer,                    intent(out) :: error_flag
 
@@ -719,7 +726,8 @@ contains
   subroutine read_CalCoeff_Ray_P_fr_bin_file(fileunit,Cal_Coeff_Ray_P,&
                                              error_flag)
     !  #[
-    integer,                    intent(in)    :: fileunit
+    !integer,                    intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Cal_Coeff_Ray_P_type), intent(inout) :: Cal_Coeff_Ray_P
     integer,                    intent(out)   :: error_flag
 
@@ -897,7 +905,8 @@ contains
     !  #]
   subroutine write_Cal_Coeff_Ray_to_bin_file(fileunit,Cal_Coeff_Ray,error_flag)
     !  #[
-    integer,                  intent(in)  :: fileunit
+    !integer,                  intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Cal_Coeff_Ray_type), intent(in)  :: Cal_Coeff_Ray
     integer,                  intent(out) :: error_flag
 
@@ -921,7 +930,8 @@ contains
     !  #]
   subroutine read_CalCoeff_Ray_from_bin_file(fileunit,Cal_Coeff_Ray,error_flag)
     !  #[
-    integer,                  intent(in)    :: fileunit
+    !integer,                  intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Cal_Coeff_Ray_type), intent(inout) :: Cal_Coeff_Ray
     integer,                  intent(out)   :: error_flag
 
@@ -1375,7 +1385,8 @@ contains
     !  #]
   subroutine Write_CAL_DS(fileunit,CAL_DS,error_flag)
     !  #[
-    integer,           intent(in)  :: fileunit
+    !integer,           intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(CAL_DS_type), intent(in)  :: CAL_DS
     integer,           intent(out) :: error_flag
 
@@ -1447,7 +1458,8 @@ contains
     !  #]
   subroutine Read_CAL_DS(fileunit,CAL_DS,error_flag)
     !  #[
-    integer,           intent(in)    :: fileunit
+    !integer,           intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(CAL_DS_type), intent(inout) :: CAL_DS
     integer,           intent(out)   :: error_flag
 

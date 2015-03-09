@@ -47,11 +47,13 @@ SUBROUTINE GETMINI (YDVAZX, CDFILE)
 !      D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !      T.Wilhelmsson 28-Aug-2009 Move multiprocessor I/O to GETMINI2
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NCONF, NSTART
+USE YOMCT0   , ONLY : NCONF
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVAR   , ONLY : NUPTRA, LTRREF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPROC, MYPROC
@@ -64,10 +66,14 @@ USE MPL_MODULE, ONLY : MPL_BROADCAST
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST,CLOSE_IOREQUEST
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
 CHARACTER(LEN=*)  ,OPTIONAL,INTENT(IN)    :: CDFILE 
+
+!     ------------------------------------------------------------------
 
 TYPE(control_vector) :: YL_ZVAZXD
 
@@ -82,13 +88,14 @@ TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GETMINI',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART)
 !     ------------------------------------------------------------------
 
 !*       1   DEFINE FILE NAME.
 !           --------------------
 
-IF (LHOOK) CALL DR_HOOK('GETMINI',0,ZHOOK_HANDLE)
 IF (PRESENT(CDFILE)) THEN
   CLFN=CDFILE
 ELSE
@@ -164,5 +171,6 @@ DEALLOCATE(ZVAZX)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GETMINI',1,ZHOOK_HANDLE)
 END SUBROUTINE GETMINI

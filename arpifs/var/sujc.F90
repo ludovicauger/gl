@@ -51,8 +51,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    RESET COST FUNCTION to 0.
 !              -------------------------
 
-ASSOCIATE(NF3D=>YRDIMF%NF3D)
 IF (LHOOK) CALL DR_HOOK('SUJC',0,ZHOOK_HANDLE)
+ASSOCIATE(NF3D=>YRDIMF%NF3D)
 FJCCOST(:,:)=0.0_JPRB
 
 !      -----------------------------------------------------------
@@ -85,6 +85,6 @@ RINCLJC(NF3D+1)=1.0_JPRB
 
 !      -----------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUJC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUJC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJC

@@ -21,16 +21,15 @@ SUBROUTINE M7_EMI_DU &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YO_AERO_M7  ,ONLY : nm7aer, rfcon_ai, rfcon_ci, rmmr_ai, rmmr_ci
-USE YO_AERO_TRAC,ONLY : idt_mduai, idt_mduci, idt_nai, idt_nci
-
-USE YOEPHY    ,ONLY : LE4ALB
-USE YOS_SOIL  ,ONLY : RWSAT, RWPWP
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YO_AERO_M7, ONLY : nm7aer, rfcon_ai, rfcon_ci, rmmr_ai, rmmr_ci
+USE YO_AERO_TRAC,ONLY: idt_mduai, idt_mduci, idt_nai, idt_nci
+USE YOEPHY    , ONLY : YREPHY
 
 IMPLICIT NONE
+
+#include "surf_inq.h"
 
 !-----------------------------------------------------------------------
 
@@ -64,9 +63,10 @@ REAL(KIND=JPRB) :: ZRWPWP, ZRWSAT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EMI_DU',0,ZHOOK_HANDLE)
+ASSOCIATE(LE4ALB=>YREPHY%LE4ALB, YSURF=>YREPHY%YSURF)
 
-ZRWPWP=RWPWP
-ZRWSAT=RWSAT
+CALL SURF_INQ(YSURF,PRWPWP=ZRWPWP,PRWSAT=ZRWSAT)
+
 ZMMR_AI = rmmr_ai*1.E+06_JPRB
 ZMMR_CI = rmmr_ci*1.E+06_JPRB
 
@@ -124,5 +124,6 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('M7_EMI_DU',1,ZHOOK_HANDLE)
 END SUBROUTINE M7_EMI_DU

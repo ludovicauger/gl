@@ -62,14 +62,15 @@ SUBROUTINE GPMPFC(KPROMA,KFLEV,KST,KEN,KFLAG,PGM,PGMV,PGMVS,PGFL)
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (Jun 2011): new dataflow, GMVS too.
 !   K. Yessad (Nov 2012): simplify testings.
+!   K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LTWOTL, LNHDYN, LPC_FULL
+USE YOMCT0   , ONLY : LTWOTL, LNHDYN
 USE YOMDIMF  , ONLY : YRDIMF
-USE YOMDYNA  , ONLY : LNHXDER
+USE YOMDYNA  , ONLY : LNHXDER, LPC_FULL
 USE YOMDYN   , ONLY : YRDYN
 USE YOMGMV   , ONLY : YRGMV
 USE YOM_YGFL , ONLY : YGFL
@@ -100,11 +101,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(YT0=>YRGMV%YT0, YT9=>YRGMV%YT9, &
- & LUVDER=>YRDIMF%LUVDER, LVOR=>YRDIMF%LVOR, &
- & YCOMP=>YGFL%YCOMP, &
- & NCURRENT_ITER=>YRDYN%NCURRENT_ITER)
 IF (LHOOK) CALL DR_HOOK('GPMPFC',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
+ & LUVDER=>YRDIMF%LUVDER, LVOR=>YRDIMF%LVOR, &
+ & NCURRENT_ITER=>YRDYN%NCURRENT_ITER, &
+ & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT0=>YRGMV%YT0, &
+ & YT9=>YRGMV%YT9)
 !     ------------------------------------------------------------------
 
 !*       1. APPLY MAP FACTOR.
@@ -197,7 +199,7 @@ ENDIF
 
 ! * GFL:
 
-DO JGFL=1,YGFL%NUMFLDS
+DO JGFL=1,NUMFLDS
   IF(YCOMP(JGFL)%LCDERS) THEN
     DO JLEV=1,KFLEV
       DO JROF=KST,KEN
@@ -210,6 +212,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPMPFC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPMPFC',1,ZHOOK_HANDLE)
 END SUBROUTINE GPMPFC

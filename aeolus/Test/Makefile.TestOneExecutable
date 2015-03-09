@@ -20,6 +20,9 @@
 #                            there is some output to stderr           #
 #    J. de Kloe, 23-May-2011 add call to the new script               #
 #                            check_for_internal_compiler_error.sc     #
+#    J. de Kloe, 24-Jun-2014 force the DIFFTOOLIGNORE tag to be       #
+#                            printed allways, otherwise it does not   #
+#                            work properly.                           #
 #                                                                     #
 #---------------------------------------------------------------------#
 
@@ -92,19 +95,17 @@ $(TESTOUTPUT): $(EXECUTABLE)
 	@-echo "---------------------" >> $(TESTOUTPUT)
 	@-cat  $(TESTOUTPUT_STDOUT)    >> $(TESTOUTPUT) 
 	@-echo "---------------------" >> $(TESTOUTPUT)
+	@-echo "DIFFTOOLIGNORE"        >> $(TESTOUTPUT)
+	@-echo "---------------------" >> $(TESTOUTPUT)
 	@-if [ `wc -l < $(TESTOUTPUT_STDERR)` != "0" ] ; then \
-            echo "DIFFTOOLIGNORE"        >> $(TESTOUTPUT) ;\
-            echo "---------------------" >> $(TESTOUTPUT) ;\
             echo "Output to stderr was:" >> $(TESTOUTPUT) ;\
             echo "---------------------" >> $(TESTOUTPUT) ;\
             cat  $(TESTOUTPUT_STDERR)    >> $(TESTOUTPUT) ;\
-            echo "---------------------" >> $(TESTOUTPUT) ;\
-            echo "DIFFTOOLENDIGNORE"     >> $(TESTOUTPUT) ;\
           else \
-            echo "Output to stderr was:" >> $(TESTOUTPUT) ;\
-            echo "---------------------" >> $(TESTOUTPUT) ;\
-            cat  $(TESTOUTPUT_STDERR)    >> $(TESTOUTPUT) ;\
+            echo "There was no output to stderr." >> $(TESTOUTPUT) ;\
           fi;
+	@-echo "---------------------" >> $(TESTOUTPUT)
+	@-echo "DIFFTOOLENDIGNORE"     >> $(TESTOUTPUT)
 	@-echo "---------------------" >> $(TESTOUTPUT)
 	@-cat  $(TESTOUTPUT_EXITSTATUS)>> $(TESTOUTPUT)
 	@-echo "---------------------" >> $(TESTOUTPUT)

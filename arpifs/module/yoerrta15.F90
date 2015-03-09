@@ -9,6 +9,9 @@ SAVE
 !     -----------------------------------------------------------------
 !*    ** *YOERRTA15* - RRTM COEFFICIENTS FOR INTERVAL 15
 !     BAND 15:  2380-2600 cm-1 (low - N2O,CO2; high - nothing)
+!     ABozzo 2001306 updated to rrtmg v4.85
+!     band 15:  2380-2600 cm-1 (low - n2o,co2; low minor - n2)
+!                              (high - nothing)
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: NG15 = 2
@@ -16,8 +19,11 @@ INTEGER(KIND=JPIM), PARAMETER :: NG15 = 2
 REAL(KIND=JPRB) :: FRACREFA(NG15,9)
 
 REAL(KIND=JPRB) :: KA(9,5,13,NG15) ,ABSA(585,NG15)
+REAL(KIND=JPRB) :: KA_MN2(9,19,NG15)
 REAL(KIND=JPRB) :: SELFREF(10,NG15)
-REAL(KIND=JPRB) :: STRRAT
+REAL(KIND=JPRB) :: FORREF(4,NG15)
+
+
 
 EQUIVALENCE (KA(1,1,1,1),ABSA(1,1))
 

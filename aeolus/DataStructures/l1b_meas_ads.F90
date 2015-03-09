@@ -38,6 +38,9 @@ module L1B_Meas_ADS
   !  13-May-2011 J. de Kloe add a forgotten REALACC command
   !  23-May-2011 J. de Kloe remove an unused PrintAll switch
   !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
+  !  15-Jan-2014 J. de Kloe adapted to L1B v6.02
+  !  06-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !  08-Apr-2014 J. de Kloe remove workaround_allow_nonzerocontent
   !
   !  #]
   !  #[ Modules used
@@ -64,7 +67,7 @@ module L1B_Meas_ADS
        c_bytelen_Bool, c_bytelen_IntAul, c_bytelen_DateTime
   
   USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer, &
-       read_logical1_from_bin_file
+       DirectBinaryIO_fileunit_type
   USE LunManager, only: fileunit_stdout
   USE Logging, only: Init_Logging, logmsg, &
                      log_debug,log_info,log_progress,log_warn,log_error
@@ -75,31 +78,29 @@ module L1B_Meas_ADS
 
   implicit none
 
-  ! see sec. 6.3.4, table 6-151, of L1B IODD v.3-11
+  ! see sec. 6.3.4, table 6-17+6-24, of L1B IODD v.4.02
   TYPE Mie_spectrometer_count_type
-     ! in L1BP v1.04, the following array increased in size from 18 to 20 
-     ! elements: and MDA confirmed that the type is IntAus, not IntAs
      integer(IntAus), dimension(20) :: spectrometer_count
   END TYPE Mie_spectrometer_count_type
 
-  ! see sec. 6.3.4, table 6-139, of L1B IODD v.3-11
+  ! see sec. 6.3.4, table 6-18, of L1B IODD v.4.02
   TYPE Rayl_spectrometer_count_type
      real(FAdoxy) :: spectrometer_count
   END TYPE Rayl_spectrometer_count_type
 
-  ! see sec. 6.3.4, table 6-141, of L1B IODD v.3-11
+  ! see sec. 6.3.4, table 6-19, of L1B IODD v.4.02
   TYPE mie_measurement_spectrum_type
      type(Mie_spectrometer_count_type), &
           dimension(:), pointer :: Mie_spectra_alt_bin
   END TYPE mie_measurement_spectrum_type
 
-  ! see sec. 6.3.4, tables 6-143+6-145+6-147, of L1B IODD v.3-11
+  ! see sec. 6.3.4, tables 6-20+6-21+6-22, of L1B IODD v.4.02
   TYPE time_delay_type
      integer(IntAl), dimension(:), pointer :: bin_layer_integration_time  ![TMC]
      integer(IntAl)                        :: background_integration_time ![TMC]
   END TYPE time_delay_type
 
-  ! see sec. 6.3.4, table 6-149, of L1B IODD v.3-11
+  ! see sec. 6.3.4, table 6-23, of L1B IODD v.4.02
   TYPE validity_indicator_type
      logical :: measurement_data_present
      logical :: Mie_measurement_sp_valid
@@ -108,7 +109,7 @@ module L1B_Meas_ADS
      logical :: spacecraft_attitude_on_target
   END TYPE validity_indicator_type
 
-  ! see sec. 6.3.4, table 6-135, of L1B IODD v.3-11
+  ! see sec. 6.3.4, table 6-16, of L1B IODD v.4.02
   TYPE L1B_Meas_ADS_type
      type(DateTimeType)  :: start_of_obs_datetime    ! UTC
      integer(IntAul)     :: Num_of_Reference_Pulses
@@ -218,7 +219,8 @@ contains
                                             alt_bin_Mie_spectrometer_counts,&
                                             error_flag)
     !  #[
-    integer, intent(in)  :: fileunit                        ! input
+    !integer, intent(in)  :: fileunit                        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Mie_spectrometer_count_type), &
              intent(in)  :: alt_bin_Mie_spectrometer_counts ! input
     integer, intent(out) :: error_flag                      ! result    
@@ -240,7 +242,8 @@ contains
                                            alt_bin_Mie_spectrometer_counts,&
                                            error_flag)
     !  #[
-    integer, intent(in)  :: fileunit                        ! input
+    !integer, intent(in)  :: fileunit                        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Mie_spectrometer_count_type), &
              intent(out) :: alt_bin_Mie_spectrometer_counts ! output
     integer, intent(out) :: error_flag                      ! result    
@@ -328,7 +331,8 @@ contains
                                              altbin_Rayl_spectrometer_counts,&
                                              error_flag)
     !  #[
-    integer, intent(in)  :: fileunit                        ! input
+    !integer, intent(in)  :: fileunit                        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Rayl_spectrometer_count_type), &
              intent(in)  :: altbin_Rayl_spectrometer_counts ! input
     integer, intent(out) :: error_flag                      ! result    
@@ -343,7 +347,8 @@ contains
                                           altbin_Rayl_spectrometer_counts,&
                                           error_flag)
     !  #[
-    integer, intent(in)  :: fileunit                        ! input
+    !integer, intent(in)  :: fileunit                        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Rayl_spectrometer_count_type), &
              intent(out) :: altbin_Rayl_spectrometer_counts ! output
     integer, intent(out) :: error_flag                      ! result    
@@ -479,7 +484,8 @@ contains
   subroutine Write_Mie_measurement_data(fileunit,Mie_meas_spec_data,&
                                         error_flag)
     !  #[
-    integer, intent(in)    :: fileunit           ! input
+    !integer, intent(in)    :: fileunit           ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(mie_measurement_spectrum_type), &
              intent(inout) :: Mie_meas_spec_data ! input
     integer, intent(out)   :: error_flag         ! result    
@@ -510,7 +516,8 @@ contains
   subroutine Read_Mie_measurement_data(fileunit,Mie_meas_spec_data,&
                                        N_range_gates, error_flag)
     !  #[
-    integer, intent(in)    :: fileunit           ! input
+    !integer, intent(in)    :: fileunit           ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(mie_measurement_spectrum_type), &
              intent(inout) :: Mie_meas_spec_data ! input/output
     integer, intent(in)    :: N_range_gates      ! input
@@ -700,7 +707,8 @@ contains
     !  #]
   subroutine Write_measurement_time_delay(fileunit, time_delays, error_flag)
     !  #[
-    integer,               intent(in)  :: fileunit      ! input
+    !integer,               intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(time_delay_type), intent(in)  :: time_delays   ! input
     integer,               intent(out) :: error_flag    ! output
 
@@ -733,7 +741,8 @@ contains
   subroutine Read_measurement_time_delay(fileunit, time_delays, &
                                          N_range_gates, error_flag)
     !  #[
-    integer,  intent(in)   :: fileunit      ! input
+    !integer,  intent(in)   :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(time_delay_type), &
              intent(inout) :: time_delays   ! output
     integer, intent(in)    :: N_range_gates ! input
@@ -896,7 +905,8 @@ contains
   subroutine Write_validity_indicators(fileunit,validity_indicators,&
                                        error_flag)
     !  #[
-    integer, intent(in)  :: fileunit            ! input
+    !integer, intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(validity_indicator_type), &
              intent(in)  :: validity_indicators ! input
     integer, intent(out) :: error_flag          ! result
@@ -926,7 +936,8 @@ contains
   subroutine Read_validity_indicators(fileunit,validity_indicators,&
                                       error_flag)
     !  #[
-    integer, intent(in)  :: fileunit            ! input
+    !integer, intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(validity_indicator_type), &
              intent(out) :: validity_indicators ! output
     integer, intent(out) :: error_flag          ! result
@@ -1275,25 +1286,25 @@ contains
         
     if (associated(Meas_ADS%Mie_reference_pulses)) then
        c_bytesize = c_bytesize + &
-            size(Meas_ADS%Mie_reference_pulses) * & ! 67
+            size(Meas_ADS%Mie_reference_pulses) * & ! 30
             GetByteSize_alt_bin_Mie_spectr() ! 40 (80)
     end if
 
     if (associated(Meas_ADS%Rayleigh_reference_pulses_A)) then
        c_bytesize = c_bytesize + &
-            int(size(Meas_ADS%Rayleigh_reference_pulses_A),IntAl) * & ! 67
+            int(size(Meas_ADS%Rayleigh_reference_pulses_A),IntAl) * & ! 30
             GetByteSize_alt_bin_Rayl_spectr() ! 8 (8)
     end if
 
     if (associated(Meas_ADS%Rayleigh_reference_pulses_B)) then
        c_bytesize = c_bytesize + &
-            int(size(Meas_ADS%Rayleigh_reference_pulses_B),IntAl) * & ! 67
+            int(size(Meas_ADS%Rayleigh_reference_pulses_B),IntAl) * & ! 30
             GetByteSize_alt_bin_Rayl_spectr() ! 8 (8)
     end if
 
     if (associated(Meas_ADS%Mie_measurement_data)) then
        c_bytesize = c_bytesize + &
-            int(size(Meas_ADS%Mie_measurement_data),IntAl) * & ! 67
+            int(size(Meas_ADS%Mie_measurement_data),IntAl) * & ! 30
             GetByteSize_Mie_Meas_data(Meas_ADS%Mie_measurement_data(1))
                                                     ! 1000 (2000)
     end if
@@ -1306,19 +1317,20 @@ contains
 
     if (associated(Meas_ADS%validity_indicators)) then
        c_bytesize = c_bytesize + &
-            int(size(Meas_ADS%validity_indicators),IntAl) * & ! 67
+            int(size(Meas_ADS%validity_indicators),IntAl) * & ! 30
             GetByteSize_Val_Indicators() ! 5 (40)
     end if
 
     ! typical sizes
-    ! memory size = 20+8+0+67*(80+8+8+2000)+100+100+67*40 = 143340 bytes
-    ! file   size = 12+4+4+67*(40+8+8+1000)+100+100+67* 5 =  71307 bytes
+    ! memory size = 20+8+0+30*(80+8+8+2000)+100+100+30*40 = 64308 bytes
+    ! file   size = 12+4+4+30*(40+8+8+1000)+100+100+30* 5 = 32050 bytes
 
   end function GetByteSize_L1B_Meas_ADS
     !  #]
   subroutine Write_L1B_Meas_ADS(fileunit, Meas_ADS,error_flag)
     !  #[
-    integer,                intent(in)  :: fileunit     ! input
+    !integer,                intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(L1B_Meas_ADS_type),pointer     :: Meas_ADS     ! result
     integer,                intent(out) :: error_flag   ! result    
 
@@ -1444,7 +1456,8 @@ contains
   subroutine Read_L1B_Meas_ADS(fileunit, N_Meas_Max, N_range_gates, &
                                Meas_ADS, error_flag)
     !  #[
-    integer,                intent(in)  :: fileunit     ! input
+    !integer,                intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                intent(in)  :: N_Meas_Max   ! input 
     !                       (used for checking validity of the dataset !)
     integer,                intent(in)  :: N_range_gates ! input

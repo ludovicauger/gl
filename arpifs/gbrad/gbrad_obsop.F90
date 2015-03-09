@@ -23,7 +23,7 @@ use yomgbrad, only: gbrad_phys_type, gbrad_rr_type, &
                   & repslog, rr_min 
 use yomvar  , only: nsim4d
 use yomct0  , only: nconf, lifstraj, lscreen
-use yoephy  , only: npraccl
+use yoephy  , only: yrephy
 
 implicit none
           
@@ -45,7 +45,7 @@ real (kind=jprb) :: zhook_handle
 if (lhook) call dr_hook ('GBRAD_OBSOP',0,zhook_handle)
   
 ! Conversion factor from mm over accumulation period to mm/h
-zconv=3600._jprb/float(npraccl)
+zconv=3600._jprb/float(yrephy%npraccl)
 ! Equivalent of rr_min in log-space
 zlogrr_min=log(rr_min + repslog)
 

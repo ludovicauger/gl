@@ -38,7 +38,6 @@ SUBROUTINE SURAD
 !     Dick Dee       : 03-10-22 Support variational bias correction
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     P.Burton       : 29-09-04 LVARBC cleanup
-!     Antje Dethof   : 05-May-09 Introduce GRG
 !     A. Benedetti   : 2005-Mar-22 Add MODIS sensors for aerosol optical depth 
 !     V. C. Bechtold : 30-09-05 Add NOAA-18 and ozone seviri sensor from METEOSAT-8 (msg)
 !     Antje Dethof   : 20-02_2006 For reo3 data: use satid, codetype, sensor
@@ -63,6 +62,9 @@ SUBROUTINE SURAD
 !     A. Geer        : 03-Jan-2012  New obstype for all-sky satellite radiances
 !     R Eresmaa      : 11-02-13 Add IASI-collocated AVHRR
 !     H. Lawrence    : 12-Feb-2014 Adjust skin temperature error over seaice following bugfix
+!     C. Lupu        : 19-Nov-2014 Updates to sensors and platform lists from rttov_consts    
+!     H. Lawrence    : 11-Feb-2015 Added a section to read clearsky amsua observation errors from files 
+!     S Migliorini   : 04-11-13 Add IASI all-sky channel mask
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,19 +73,19 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMDIMO  , ONLY : NMXTCH   ,NMXTCHU
 USE YOMCT0   , ONLY : LSCREEN, LECMWF
 USE YOMVAR   , ONLY : LBGOBS
-USE YOMSATS  , ONLY : NVALCHAN, CHSENSOR, LRTSETUP, SATGRP_TABLE, NSATGRP,&
- & TVTSBGE_LAND, TVTSBGE_SEA, TVTSBGE_ICE, CHSERIES, MSENSOR_CHANCOUNT, MXSENSOR, &
- & MSENSOR_HIRS, MSENSOR_MSU, MSENSOR_SSU, MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_SSMI, &
- & MSENSOR_AIRS, MSENSOR_IASI, MSENSOR_CRIS, &
+USE YOMSATS  , ONLY : NVALCHAN, LRTSETUP, SATGRP_TABLE, NSATGRP,&
+ & TVTSBGE_LAND, TVTSBGE_SEA, TVTSBGE_ICE, MSENSOR_CHANCOUNT, &
  & M__NumAIRSChans, M__NumIASIChans, M__NumCRISChans, &
- & AIRSCHAN, IASICHAN, CRISCHAN, AIRSCHAN_BACK, IASICHAN_BACK, CRISCHAN_BACK, &
- & MSENSOR_AVHRR
+ & AIRSCHAN, IASICHAN, CRISCHAN, AIRSCHAN_BACK, IASICHAN_BACK, LALLSKY_IASI_BACK, LIASICHAN, CRISCHAN_BACK
+USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_MSU, INST_ID_SSU, INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_SSMI, &
+ & INST_ID_AIRS, INST_ID_IASI, INST_ID_CRIS, INST_ID_AVHRR, NINST, INST_NAME, PLATFORM_NAME
 USE YOMDB
-USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, NPRTBINS
+USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ
 USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB   ,NSTRESAT   ,NSSMI   , NTCWC, NALLSKY
 USE YOMANCS, ONLY  : NMDI
-USE YOEPHY   , ONLY : LESMOS
+USE YOEPHY   , ONLY : YREPHY
 USE SATS_MIX , ONLY : LRTCALC_HRETR,LCLD_RTCALC_ASSIM,LCLD_RTCALC_SCREEN
+USE MW_CLEARSKY_OBERROR_MOD,ONLY: MW_CLEARSKY_OBERROR_INIT
 
 IMPLICIT NONE
 
@@ -102,6 +104,11 @@ INTEGER(KIND=JPIM) :: ISATWMO(JPNWMO,2)
 INTEGER(KIND=JPIM), PARAMETER :: JPNBGE_GRPS=6
 INTEGER(KIND=JPIM), PARAMETER :: JPBGISATID(JPNBGE_GRPS)=(/ 206,206,206,209,209,246/)
 INTEGER(KIND=JPIM) :: JPBGSENSOR(JPNBGE_GRPS)
+
+! variables for amsu-a observation error initialisation
+INTEGER(KIND=JPIM) :: JAMSUA, IN_AMSUA
+INTEGER(KIND=JPIM), ALLOCATABLE :: ISERIES_AMSUA(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IRTID_AMSUA(:)
 
 ! For Collocated Sensors
 INTEGER(KIND=JPIM), PARAMETER :: JPNCOL=2
@@ -123,12 +130,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('SURAD',0,ZHOOK_HANDLE)
+ASSOCIATE(LESMOS=>YREPHY%LESMOS)
 
 IU = NULOUT
 
 ISATWMO(:,1)=(/702,703,704,705,708,706,707,200,201,202,203,204,205,206,207,208,209,223/)
 ISATWMO(:,2)=(/  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 14, 15, 16, 17,18,19/)
-JPBGSENSOR(:)=(/ MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI/)
+JPBGSENSOR(:)=(/ INST_ID_HIRS,INST_ID_MSU,INST_ID_SSU,INST_ID_AMSUA,INST_ID_AMSUB,INST_ID_SSMI/)
 
 !     ------------------------------------------------------------------
 
@@ -191,7 +199,7 @@ DO J=2,IRET
       ROBSU(ILEN,MDB_CODETYPE_AT_HDR)    =ROBSU(J,MDB_CODETYPE_AT_HDR)
       ROBSU(ILEN,MDBSSIA)         =ROBSU(J,MDBSSIA)
       ICDTYP_LAST                 =ROBSU(ilen,MDB_CODETYPE_AT_HDR)
-      IF (ROBSU(ILEN,MDBSSIA)==MSENSOR_IASI .AND. LECMWF) LLCOLLOCATED_INFO = .TRUE.
+      IF (ROBSU(ILEN,MDBSSIA)==INST_ID_IASI .AND. LECMWF) LLCOLLOCATED_INFO = .TRUE.
     ENDIF
   ENDIF
 ENDDO
@@ -234,7 +242,7 @@ do j=1,ISATGRP_DIM
     ELSEIF (j > NSATGRP) THEN
       ISATID=JPCOLSATID(j-NSATGRP)
       ICDTYP=210
-      ISENSOR=MSENSOR_AVHRR
+      ISENSOR=INST_ID_AVHRR
     ELSE
      ISATID=ROBSU(j,MDB_SATID_AT_SAT)
      ICDTYP=ROBSU(j,MDB_CODETYPE_AT_HDR)
@@ -274,6 +282,7 @@ do j=1,ISATGRP_DIM
   SATGRP_TABLE(J)%rtseries     = -9
   SATGRP_TABLE(J)%nrtchannels  = -9
   SATGRP_TABLE(J)%ntoplevels   = 0
+  SATGRP_TABLE(J)%iobserr_ix   = -9
 
   IF(ICDTYP /= NGTHRB .AND. ICDTYP /= NSSMI .AND. ICDTYP /= NTCWC) THEN
     SATGRP_TABLE(J)%rtcoef_pos = -9                 ! No RT required
@@ -285,7 +294,7 @@ do j=1,ISATGRP_DIM
     SATGRP_TABLE(J)%cld_rtcalc_assim=.FALSE.
   ELSE
     SATGRP_TABLE(J)%rtcoef_pos=j
-    IF (ISENSOR < 0 .OR. ISENSOR > MXSENSOR) THEN
+    IF (ISENSOR < 0 .OR. ISENSOR > NINST-1) THEN
       WRITE(IU,*)'***ERROR IN SURAD: ISENSOR=',ISENSOR,&
        & ' OUT OF RANGE IN SATGRP_TABLE(J): J,bufrid,codetype=',&
        & J,ISATID,ICDTYP
@@ -297,9 +306,9 @@ do j=1,ISATGRP_DIM
     SATGRP_TABLE(J)%cld_rtcalc_assim=LCLD_RTCALC_ASSIM(ISENSOR)
   ENDIF
 
-  IF (ISATID==JPCOLSATID(1) .AND. ISENSOR==MSENSOR_IASI) THEN
+  IF (ISATID==JPCOLSATID(1) .AND. ISENSOR==INST_ID_IASI) THEN
     SATGRP_TABLE(J)%rtcoef_pos_colloc=INDEX_COLLOCATED(1)
-  ELSEIF (ISATID==JPCOLSATID(2) .AND. ISENSOR==MSENSOR_IASI) THEN
+  ELSEIF (ISATID==JPCOLSATID(2) .AND. ISENSOR==INST_ID_IASI) THEN
     SATGRP_TABLE(J)%rtcoef_pos_colloc=INDEX_COLLOCATED(2)
   ELSE
     SATGRP_TABLE(J)%rtcoef_pos_colloc=-9
@@ -321,7 +330,7 @@ do J=1,NSATGRP
 ! Ozone layer data
   IF(ICDTYP == NSTRESAT) THEN
     IF(SATGRP_TABLE(J)%retrtype == 1) THEN
-      JOT(NSATEM)%jost(J)%sname(1:8)='GRG AK  '
+      JOT(NSATEM)%jost(J)%sname(1:8)='CHEM AK '
     ELSE
       JOT(NSATEM)%jost(J)%sname(1:8)='O3/MACC '
     ENDIF
@@ -401,11 +410,11 @@ CALL GETSATID(ILEN,ISATIDLIST,ISERIESIDS,ISATNOS)
             ISENSOR=SATGRP_TABLE(J)%sensor
 
             ! Construct Jo-table names for standard radiances
-            JOT(NSATEM)%jost(J)%sname(1:8)=CHSERIES(ISERIES)(1:8)
+            JOT(NSATEM)%jost(J)%sname(1:8)=PLATFORM_NAME(ISERIES)(1:8)
             WRITE(JOT(NSATEM)%jost(J)%sname(9:10),'(I2)') &
              & SATGRP_TABLE(J)%rtid  
             JOT(NSATEM)%jost(J)%sname(18:24) = 'SENSOR='
-            JOT(NSATEM)%jost(J)%sname(25:32) = CHSENSOR(ISENSOR)
+            JOT(NSATEM)%jost(J)%sname(25:32) = INST_NAME(ISENSOR)
 
             ! Jo-table name for all-sky is just a copy
             JOT(NALLSKY)%jost(J)%sname = JOT(NSATEM)%jost(J)%sname
@@ -422,27 +431,36 @@ NVALCHAN(:,:) = 0
 
 DO J=1,ISATGRP_DIM
   ISENSOR=SATGRP_TABLE(J)%sensor
-  IF(ISENSOR > MXSENSOR) CYCLE
+  IF(ISENSOR > NINST-1) CYCLE
 
   ICH_COUNT=MSENSOR_CHANCOUNT(ISENSOR)
   SATGRP_TABLE(J)%nrtchannels  = ICH_COUNT
   ALLOCATE(SATGRP_TABLE(J)%rtchan_list(ICH_COUNT))
   SELECT CASE (ISENSOR)
-  CASE (MSENSOR_AIRS)
+  CASE (INST_ID_AIRS)
       NVALCHAN(1:M__NumAIRSChans,J) = AIRSCHAN
       SATGRP_TABLE(J)%rtchan_list(:)= AIRSCHAN
       AIRSCHAN_BACK(:) = -NMDI
       DO ICH = 1, M__NumAIRSChans
          AIRSCHAN_BACK(AIRSCHAN(ICH)) = ICH
       ENDDO
-  CASE (MSENSOR_IASI)
+  CASE (INST_ID_IASI)
       NVALCHAN(1:M__NumIASIChans,J) = IASICHAN
       SATGRP_TABLE(J)%rtchan_list(:)= IASICHAN
       IASICHAN_BACK(:) = -NMDI
       DO ICH = 1, M__NumIASIChans
          IASICHAN_BACK(IASICHAN(ICH)) = ICH
       ENDDO
-  CASE (MSENSOR_CRIS)
+      ! all-sky channel mask
+      IF (SATGRP_TABLE(J)%cld_rtcalc_assim) THEN
+         LALLSKY_IASI_BACK(:) = .True. ! set the all-sky channel mask to true for all channels in case no mask is provided
+         DO ICH = 1, M__NumIASIChans
+           LALLSKY_IASI_BACK(IASICHAN(ICH)) = LIASICHAN(ICH)
+         ENDDO
+      ELSE
+         LALLSKY_IASI_BACK(:) = .False.
+      ENDIF
+  CASE (INST_ID_CRIS)
       NVALCHAN(1:M__NumCRISChans,J) = CRISCHAN
       SATGRP_TABLE(J)%rtchan_list(:)= CRISCHAN
       CRISCHAN_BACK(:) = -NMDI
@@ -456,6 +474,50 @@ DO J=1,ISATGRP_DIM
      ENDDO
   END SELECT
 ENDDO
+
+! Identify and read AMSU-A clear-sky observation error files for channels 5 - 13.
+! Values vary for different satellites and channels, using defrun values as 
+! default if file not found
+
+
+IF (LECMWF) THEN
+
+  ! count the number of clear-sky AMSU-A instruments
+
+  IN_AMSUA = 0
+  DO J=1,ISATGRP_DIM
+    IF (SATGRP_TABLE(J)%sensor == INST_ID_AMSUA .AND. SATGRP_TABLE(J)%codetype  == NGTHRB) THEN
+      IN_AMSUA = IN_AMSUA + 1
+    ENDIF
+  ENDDO
+
+  ! 1. assign an index to each AMSU-A instrument and save to SATGRP_TABLE
+  ! 2. create arrays of series and sat ids for the amsua instruments
+
+  JAMSUA=0 ! index of each AMSU-A instrument
+  ALLOCATE(ISERIES_AMSUA(IN_AMSUA))
+  ALLOCATE(IRTID_AMSUA(IN_AMSUA))
+
+  DO J=1,ISATGRP_DIM  
+
+    IF (SATGRP_TABLE(J)%sensor==INST_ID_AMSUA .AND. SATGRP_TABLE(J)%codetype == NGTHRB) THEN
+      JAMSUA = JAMSUA + 1
+      ! add amsu-a index to be used for referencing observation error structure
+      SATGRP_TABLE(J)%iobserr_ix = JAMSUA
+      ! create arrays of series and sat ids for the amsua instruments only
+      ISERIES_AMSUA(JAMSUA) = SATGRP_TABLE(J)%rtseries
+      IRTID_AMSUA(JAMSUA) = SATGRP_TABLE(J)%rtid
+    ENDIF
+
+  ENDDO
+  
+  ! identify and read observation error files for all AMSU-A instruments
+  ! by calling MW_CLEARSKY_OBERROR_INIT with the series and satid arrays
+  CALL MW_CLEARSKY_OBERROR_INIT(ISERIES_AMSUA,IRTID_AMSUA)
+  DEALLOCATE(ISERIES_AMSUA,IRTID_AMSUA)
+
+ENDIF
+
 
 IF(LRTSETUP)THEN
  CALL GSTATS(1766,0)
@@ -488,7 +550,7 @@ CALL GSTATS(1784,1)
 
 
 do j=1,NSATGRP
-  WRITE(IU,'(1x,2A,8(/A,I7),2(/A,L1))')&
+  WRITE(IU,'(1x,2A,9(/A,I7),2(/A,L1))')&
    & ' JOT-sname: ',JOT(NSATEM)%jost(min(j,NSATGRP))%sname,&
    & ' SATGRP_TABLE%satgroup: ',  SATGRP_TABLE(J)%satgroup,&
    & '             %codetype: ',  SATGRP_TABLE(J)%codetype,&
@@ -497,6 +559,7 @@ do j=1,NSATGRP
    & '             %rtseries: ',  SATGRP_TABLE(J)%rtseries,&
    & '             %rtid: ',      SATGRP_TABLE(J)%rtid,&
    & '             %rtcoef_pos: ',SATGRP_TABLE(J)%rtcoef_pos,&
+   & '             %iobserr_ix: ',SATGRP_TABLE(J)%iobserr_ix,&
    & '             %ntoplevels: ',SATGRP_TABLE(J)%ntoplevels,&
    & '             %cld_rtcalc_screen:',SATGRP_TABLE(J)%cld_rtcalc_screen,&
    & '             %cld_rtcalc_assim:',SATGRP_TABLE(J)%cld_rtcalc_assim
@@ -522,6 +585,7 @@ enddo
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SURAD',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

@@ -234,8 +234,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttrm.func.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(NGFL_EXT=>YGFL%NGFL_EXT)
 IF (LHOOK) CALL DR_HOOK('ACDIFV1',0,ZHOOK_HANDLE)
+ASSOCIATE(NGFL_EXT=>YGFL%NGFL_EXT)
 !-----------------------------------------------------------------------
 
 !  Some initialisation
@@ -454,6 +454,6 @@ CALL TRIDIFV1(KIDIA,KFDIA,KLON,KTDIA,KLEV,ZAU,ZBU,ZCU,PFU_UP ,PMF_UP,ZIPOI,PU   
 CALL TRIDIFV1(KIDIA,KFDIA,KLON,KTDIA,KLEV,ZAU,ZBU,ZCU,PFV_UP ,PMF_UP,ZIPOI,PV    ,PCFAU ,PCFBV)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ACDIFV1',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ACDIFV1',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDIFV1

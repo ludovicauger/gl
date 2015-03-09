@@ -410,6 +410,10 @@ loop_pool: do while (.not.lend)
         iinst=ioccult
       elseif (iobscodetype==206) then
         iinst=iprod_type
+      elseif ( any(iobscodetype==(/187/) .and. llretrtype) ) then  !To distinguish the different types of
+        iinst=int(odbdata(jj,iretrtypesql)/1000000)                !Aeolus wind
+      elseif (int(odbdata(jj,ireporttype)) == 25001) then   !Ground Based Radar rain
+        iinst=int(odbdata(jj,iretrtypesql))
       endif
       if ( int(odbdata(jj,ireporttype)) == -1*nindef ) then
          ! there are occasions when a data doesn't contain a valid reportype
@@ -418,6 +422,12 @@ loop_pool: do while (.not.lend)
          iinst=-1
       else
          iinst=odbdata(jj,ireporttype)*10000+iinst
+      endif
+     if (irins==nbfbk_real+nbfbk_int+2) then
+        iinst_tempo(jj)=99999
+      else
+        iinst_tempo(jj)=int(odbdata(jj,irins))
+        if (abs(iinst_tempo(jj)) == nindef) iinst_tempo(jj)=99999
       endif
     else
     !generate the composite intrument code (if report type not defined)
@@ -528,7 +538,7 @@ loop_pool: do while (.not.lend)
     ! To avoid problems with station ids that does not fit in 32 bit words
     ! Obstat only uses station ids in odbread and for print out diagnostics
 
-    if (istid /= nindef) then
+    if (istid /= nindef .and. istid .le. nbfbk_real) then
       odbdata(jj,istid)=0.
       if (odbdata(jj,istid).gt.huge(rfbk(1,1))) then
         odbdata(jj,istid)=rindef
@@ -562,6 +572,10 @@ loop_pool: do while (.not.lend)
 
   if ( lcoverage ) then
     do jj=1, indata
+      isonde_type=0
+      if (isqltype==0 .and. llsonde_type) then
+        if (nint(odbdata(jj,isondesql)) /= nindef) isonde_type=nint(odbdata(jj,isondesql))
+      endif
       call outcoverage(jj,iinst_tempo(jj),chstid(jj),isonde_type)
     enddo
   endif

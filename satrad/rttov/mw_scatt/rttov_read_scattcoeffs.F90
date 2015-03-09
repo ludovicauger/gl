@@ -136,7 +136,7 @@ Subroutine rttov_read_scattcoeffs  (&
       Call rttov_opencoeff (err, coeffname, file_lu)
     Endif
 
-    THROWM(err /= errorstatus_success, 'RTTOV_READ_SCATTCOEFFS: Error Opening File '//coeffname)
+    THROWM(err /= errorstatus_success, 'RTTOV_READ_SCATTCOEFFS: Error Opening File '//Trim(coeffname))
   Endif
 
   ! Find out if the file is ascii or binary

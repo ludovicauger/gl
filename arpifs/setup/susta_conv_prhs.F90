@@ -102,8 +102,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUSTA_CONV_PRHS',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & STTEM=>YRSTA%STTEM)
 
 !------------------------------------------------------------------------------
 
@@ -126,7 +127,7 @@ DO JITER=0,0
 
   ! 1.2.A: Compute "r(i=0)/a"
   CALL GNHDLRA(1,1,1,1,0,.TRUE.,.TRUE., &
-   & ZOROG,PSP(1),YRSTA%STTEM(:),PSPD(1,:),ZRDLR(1,:,:), &
+   & ZOROG,PSP(1),STTEM(:),PSPD(1,:),ZRDLR(1,:,:), &
    & PIF=ZPREHYDF(1,:),PIH=ZPREHYDH(1,:))
 
   ! 1.2.B: Compute presim(i=0).
@@ -164,7 +165,7 @@ DO JITER=1,NITPRHS
   ! 1.3.A: Compute "r(i=jiter)/a" and "presim(i=jiter)".
   ZRSA_OLD(1,1:NFLEVG)=ZRDLR(1,1:NFLEVG,JP_RSAF)
   CALL GNHDLRA(1,1,1,1,0,.TRUE.,.FALSE., &
-   & ZOROG,PSP(1),YRSTA%STTEM(:),PSPD(1,:),ZRDLR(1,:,:), &
+   & ZOROG,PSP(1),STTEM(:),PSPD(1,:),ZRDLR(1,:,:), &
    & PIIF=ZPREF_OLD(1,:), &
    & PIF=ZPREF(1,:),PIH=ZPREH(1,:))
   ZRSA_NEW(1,1:NFLEVG)=ZRDLR(1,1:NFLEVG,JP_RSAF)
@@ -224,8 +225,8 @@ PSIMH(1,0:NFLEVG)=ZPREH(1,0:NFLEVG)
 
 !------------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUSTA_CONV_PRHS',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE SUSTA_CONV_PRHS
 

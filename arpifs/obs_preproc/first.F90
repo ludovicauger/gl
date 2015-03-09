@@ -35,7 +35,6 @@ SUBROUTINE FIRST(KSET)
 !     -------------
 !     Sean Healy     041027: BgQC for GPSRO  
 !     Niels Bormann  041223: BgQC for limb radiances  
-!     Antje Dethof   05-May-05: BgQC for GRG variables
 !     Richard Engelen 20-Jun-06: BgQC for GHG variables
 !     Sean Healy     23-Aug-06: Reintroduced FGCHECK for GPSRO (NVNUMB(76))
 !     David Tan      070302: BgQC for Aeolus HLoS (Doppler wind lidar)
@@ -121,7 +120,7 @@ OBS_LOOP: DO JOBS = 1,OBSET(ITID)%MLNSET(KSET)
       CONTINUE
 !*
 !           3.2   FIRST GUESS CHECK FOR Z/PS/DZ/T/T2M/Q/RH/RH2M/RAD/
-!                                       GPSRO/LRA/GRG(JPGRG)/GHG/APD/RFL
+!                                       GPSRO/LRA/GHG/APD/RFL
 !                                       /APD/HLoS/RAO/RFA/ODA/DOW/LBS
 
     ELSEIF(ANY(ICMVNM ==&

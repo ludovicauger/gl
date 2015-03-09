@@ -21,7 +21,5 @@ OBJECTS_SUPPORT = \
    $(DEP_SUPPORT)profileinterpolate.o \
    $(DEP_SUPPORT)latlon_handling.o \
    $(DEP_SUPPORT)tempfile_handling.o \
-   $(DEP_SUPPORT)gnuplot_module.o \
-   $(DEP_SUPPORT)binning.o \
    $(DEP_SUPPORT)height_conv.o \
    $(EELIBWRAPPERWITHPATH)

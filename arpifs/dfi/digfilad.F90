@@ -73,11 +73,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NS3D=>YRDIMF%NS3D, NFD2D=>YRDIMF%NFD2D, &
- & NSPEC2=>YRDIM%NSPEC2, &
- & NFLSUR=>YRDIMV%NFLSUR, NFLEVL=>YRDIMV%NFLEVL, &
- & NBSETSP=>YRMP%NBSETSP)
 IF (LHOOK) CALL DR_HOOK('DIGFILAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ & NFD2D=>YRDIMF%NFD2D, NS3D=>YRDIMF%NS3D, &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
+ & NBSETSP=>YRMP%NBSETSP)
 !     ------------------------------------------------------------------
 
 CALL GSTATS(1898,0)
@@ -132,6 +132,6 @@ ENDDO
 CALL GSTATS(1898,1)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('DIGFILAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('DIGFILAD',1,ZHOOK_HANDLE)
 END SUBROUTINE DIGFILAD

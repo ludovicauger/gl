@@ -18,7 +18,8 @@ USE YOMGPD1S , ONLY : VFALBF   ,&
      &                VFLAIL,VFLAIH ,VFTVL,VFTVH
 
 USE YOMDPHY  , ONLY : NPOI
-USE YOEPHY, ONLY: LECTESSEL
+USE YOEPHY, ONLY: LECTESSEL, LECLIM10D
+USE YOMCT01S , ONLY : NSTART
 
 #ifdef DOC
 
@@ -77,7 +78,7 @@ REAL(KIND=JPRB) :: PTDT,PTSTEP
 
 !* Local variables
 INTEGER(KIND=JPIM) :: ITIME,IZT,IPR,NRADFR,ISTADD,ISTASS,IYMD,IHM,IDD,&
-     &      IMM,IYYYY,IHH,ISS,IMT1,IMT2,IYT1,IYT2,JL
+     &      IMM,IYYYY,IHH,ISS,IMT1,IMT2,IYT1,IYT2,JL,IMT11,IMT12,IDD1,IDD2
 REAL(KIND=JPRB) :: ZTETA,ZSTATI,ZHGMT,ZDEASOM,ZDECLIM,ZEQTIMM,ZSOVRM,&
      &      ZWSOVRM,ZJUL,ZTIMTR,ZT1,ZT2,ZT,ZWEI1,ZWEI2
 !          ,ZRVCOV(0:20) !original CTESSEL (0:7)
@@ -148,45 +149,119 @@ RSIVSRM=SIN(ZWSOVRM)
 !               --------------------------------
 
 call dattim(zjul,iymd,ihm)
-if (nstep == 0 .OR. ihm == 0000) then
+if (nstep == 0 .OR. ihm == 0000 .or. nstep==nstart) then
 !  Update albedo at 00 GMT, or define it for the first time step
   idd=ndd(iymd)
   imm=nmm(iymd)
   iyyyy=nccaa(iymd)
   ihh=ihm/100
   iss=60*ihh+60*mod(ihm,100)
-  if (idd >= 15) then
-    imt1=imm
-    imt2=1+mod(imm,12)
-    iyt1=iyyyy
-    if(imt2 == 1) then
-    iyt2=iyt1+1
-  else
-    iyt2=iyt1
+
+
+IF (LECLIM10D) THEN !LECLIM10D TRUE
+  if (idd >= 5 .and. idd < 15) then
+      idd1=5
+      idd2=15
+      imt1=imm
+      imt2=imm
+      iyt1=iyyyy
+      iyt2=iyyyy
+      zt1=RTIME(iyt1,imt1,5,0)
+      zt2=RTIME(iyt2,imt2,15,0)
+      imt11=(imm-1)*3+2
+      imt12=(imm-1)*3+3
+
+  else if (idd >= 15 .and. idd < 25) then
+      idd1=15
+      idd2=25
+      imt1=imm
+      imt2=imm
+      iyt1=iyyyy
+      iyt2=iyyyy
+      zt1=RTIME(iyt1,imt1,15,0)
+      zt2=RTIME(iyt2,imt2,25,0)
+      imt11=(imm-1)*3+3
+      imt12=(imm-1)*3+4
+
+  else if (idd < 5 ) then
+      idd1=25
+      idd2=5
+      imt1=1+mod(imm+10,12)
+      imt2=imm
+      if(imt1 == 12) then
+	iyt1=iyyyy-1
+      else
+	iyt1=iyyyy
+      endif 
+      iyt2=iyyyy
+
+      zt1=RTIME(iyt1,imt1,25,0)
+      zt2=RTIME(iyt2,imt2,5,0)
+
+      imt11=(imm-1)*3+1
+      imt12=(imm-1)*3+2
+
+  else if (idd >= 25 ) then
+      idd1=25
+      idd2=5
+      imt1=imm
+      imt2=1+mod(imm,12)
+      iyt1=iyyyy
+      if(imt2 == 1) then
+	iyt2=iyt1+1
+      else
+      iyt2=iyt1
+      endif
+      zt1=RTIME(iyt1,imt1,25,0)
+      zt2=RTIME(iyt2,imt2,5,0)
+
+      imt11=(imm-1)*3+4
+      imt12=(imm-1)*3+5
+
+
   endif
-else
-  imt1=1+mod(imm+10,12)
-  imt2=imm
-  if(imt1 == 12) then
-    iyt1=iyyyy-1
+ELSE ! LECLIM10D FALSE
+
+   if (idd >= 15) then
+      imt1=imm
+      imt2=1+mod(imm,12)
+      iyt1=iyyyy
+     if(imt2 == 1) then
+      iyt2=iyt1+1
+     else
+      iyt2=iyt1
+     endif
   else
-    iyt1=iyyyy
+    imt1=1+mod(imm+10,12)
+    imt2=imm
+    if(imt1 == 12) then
+      iyt1=iyyyy-1
+    else
+      iyt1=iyyyy
+    endif
+    iyt2=iyyyy
   endif
-  iyt2=iyyyy
-endif
-zt1=RTIME(iyt1,imt1,15,0)
-zt2=RTIME(iyt2,imt2,15,0)
-zt=RTIME(iyyyy,imm,idd,iss)
+  zt1=RTIME(iyt1,imt1,15,0)
+  zt2=RTIME(iyt2,imt2,15,0)
+
+  imt11=imt1
+  imt12=imt2
+ENDIF  ! LECLIM10D
+
+
+! zt=RTIME(iyyyy,imm,idd,iss)
+zt=RTIME(iyyyy,imm,idd,0)  !updated assuming we're at 00UTC 
 zwei1=(zt2-zt)/(zt2-zt1)
 zwei2=1.-zwei1
 
-vfalbf(:)=zwei1*vcalb(:,imt1)+zwei2*vcalb(:,imt2)
-VFALUVP(:)=zwei1*vcalb(:,imt1)+zwei2*vcalb(:,imt2)
-VFALUVD(:)=zwei1*vcalb(:,imt1)+zwei2*vcalb(:,imt2)
-VFALNIP(:)=zwei1*vcalb(:,imt1)+zwei2*vcalb(:,imt2)
-VFALNID(:)=zwei1*vcalb(:,imt1)+zwei2*vcalb(:,imt2)
-VFLAIL(:)=zwei1*VCLAIL(:,imt1)+zwei2*VCLAIL(:,imt2)
-VFLAIH(:)=zwei1*VCLAIH(:,imt1)+zwei2*VCLAIH(:,imt2)
+
+vfalbf(:)=zwei1*vcalb(:,imt11)+zwei2*vcalb(:,imt12)
+VFALUVP(:)=zwei1*vcalb(:,imt11)+zwei2*vcalb(:,imt12)
+VFALUVD(:)=zwei1*vcalb(:,imt11)+zwei2*vcalb(:,imt12)
+VFALNIP(:)=zwei1*vcalb(:,imt11)+zwei2*vcalb(:,imt12)
+VFALNID(:)=zwei1*vcalb(:,imt11)+zwei2*vcalb(:,imt12)
+VFLAIL(:)=zwei1*VCLAIL(:,imt11)+zwei2*VCLAIL(:,imt12)
+VFLAIH(:)=zwei1*VCLAIH(:,imt11)+zwei2*VCLAIH(:,imt12)
 
 !IF (LECTESSEL) THEN
 ! update LAIL LAIH BCL BCH 

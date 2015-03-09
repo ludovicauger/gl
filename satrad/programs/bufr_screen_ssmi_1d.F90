@@ -35,6 +35,7 @@
 !     03-Aug-2007   Alan Geer     Increase speed 8x  
 !     17-Apr-2010  R. El Khatib   dynamic allocation for bufr arrays
 !     11-Feb-2014   Alan Geer     Azimuth angle computation
+!     21-Oct-2014   Alan Geer     Azimuth angle more robust to data quality issues
 
       REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       REAL    (KIND=JPRB), DIMENSION (7)      :: ZTB
@@ -51,7 +52,9 @@
       REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LAT_SCAN(SCANNUM)
       REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LON_SCAN(SCANNUM)
       REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: AZM_SCAN(SCANNUM)
-      INTEGER (KIND=JPIM) :: IAZ, IOFF
+      INTEGER (KIND=JPIM) :: IAZ, IOFF, JRET
+
+#include "obs_az_ang_cal_conic.h"
 
 !*   Allocate Bufr arrays
       CALL BUFR_ALLOC
@@ -124,65 +127,69 @@
                    LON_SCAN(IK)  = VALUES (IOFF+12)
                    IF(LON_SCAN(IK)<0.d0) LON_SCAN(IK)=LON_SCAN(IK)+360.d0
                  END DO
-                 CALL obs_az_ang_cal_conic(LAT_SCAN,LON_SCAN,AZM_SCAN,SCANNUM)
+                 CALL obs_az_ang_cal_conic(LAT_SCAN,LON_SCAN,AZM_SCAN,SCANNUM,JRET)
+                 IF (JRET == 0) THEN 
 
-                 DO IK = 1, KSUP (6)
-                    IOFF = (IK-1)*IEL
-                    ZLAT  = BUFR_ROUND(VALUES (IOFF+11))
-                    ZLON  = BUFR_ROUND(VALUES (IOFF+12))
-                    IFOV  = VALUES (IOFF+ 4)
-                    ISCAN = VALUES (IOFF+ 3)
-                    ISAT  = VALUES (IOFF+ 1)
-                    ISFC  = VALUES (IOFF+24)
-                    
-                    DO IC = 1, 7  
-                       ZTB (IC) = VALUES (IOFF+15+(IC-1))
-                       VALUES (IOFF+15+(IC-1)) = ZTB (IC) - ZSCANBIAS (ISAT,IC,IFOV)
-                    ENDDO
+                   DO IK = 1, KSUP (6)
+                      IOFF = (IK-1)*IEL
+                      ZLAT  = BUFR_ROUND(VALUES (IOFF+11))
+                      ZLON  = BUFR_ROUND(VALUES (IOFF+12))
+                      IFOV  = VALUES (IOFF+ 4)
+                      ISCAN = VALUES (IOFF+ 3)
+                      ISAT  = VALUES (IOFF+ 1)
+                      ISFC  = VALUES (IOFF+24)
+                      
+                      DO IC = 1, 7  
+                        ZTB (IC) = VALUES (IOFF+15+(IC-1))
+                        VALUES (IOFF+15+(IC-1)) = ZTB (IC) - ZSCANBIAS (ISAT,IC,IFOV)
+                      ENDDO
 
-                    ! Store the computed zenith angle in first instance of useless "vertical significance" field 
-                    VALUES (IOFF+14) = AZM_SCAN(IK)
+                      ! Store the computed zenith angle in first instance of useless "vertical significance" field 
+                      VALUES (IOFF+14) = AZM_SCAN(IK)
  
- 		   ! Surface Flag Codes (013040)
-		   ! 0 : Land
-		   ! 1 : Reserved
-		   ! 2 : Near Coast
-		   ! 3 : Ice
-		   ! 4 : Possible Ice
-		   ! 5 : Ocean
-		   ! 6 : Coast
-		   ! 7-14 : Reserved
-		   ! 7 : Missing Value 
-                    
-                    IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
-                    &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &
-                    &   IFOV  <= 128    .AND. IFOV  >=      1 .AND. &
-                    &   ISCAN <= 100000 .AND. ISCAN >=      1 .AND. &
-                    &   ALL (ZTB (:) >= 50.0) .AND. ALL (ZTB (:) <= 350.0) .AND. &
-                    &   (ISFC == 5)                           .AND. &   ! Ocean obs only
-                    &   MOD (ISCAN,ISSMI_LINE_THIN) == 0      .AND. &
-                    &   MOD (IFOV ,ISSMI_FOV_THIN ) == 0) THEN         
+! Surface Flag Codes (013040)
+! 0 : Land
+! 1 : Reserved
+! 2 : Near Coast
+! 3 : Ice
+! 4 : Possible Ice
+! 5 : Ocean
+! 6 : Coast
+! 7-14 : Reserved
+! 7 : Missing Value 
+                      
+                      IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
+                      &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &
+                      &   IFOV  <= 128    .AND. IFOV  >=      1 .AND. &
+                      &   ISCAN <= 100000 .AND. ISCAN >=      1 .AND. &
+                      &   ALL (ZTB (:) >= 50.0) .AND. ALL (ZTB (:) <= 350.0) .AND. &
+                      &   (ISFC == 5)                           .AND. &   ! Ocean obs only
+                      &   MOD (ISCAN,ISSMI_LINE_THIN) == 0      .AND. &
+                      &   MOD (IFOV ,ISSMI_FOV_THIN ) == 0) THEN         
 
-                      ! Copy this observation into the output message. Testing showed 
-                      ! that the copying of the mostly empty and very large VALUES 
-                      ! array was by far the slowest part of this code. For speed we 
-                      ! copy only the part actually containing data elements. 
-                      I_IN      = (IK-1)*IEL + 1
-                      I_OUT     = I_SUBSET*KTDEXL + 1  
-                      ZVALUES (I_OUT : I_OUT+KTDEXL-1) = VALUES (I_IN : I_IN+KTDEXL-1)                
+                        ! Copy this observation into the output message. Testing showed 
+                        ! that the copying of the mostly empty and very large VALUES 
+                        ! array was by far the slowest part of this code. For speed we 
+                        ! copy only the part actually containing data elements. 
+                        I_IN      = (IK-1)*IEL + 1
+                        I_OUT     = I_SUBSET*KTDEXL + 1  
+                        ZVALUES (I_OUT : I_OUT+KTDEXL-1) = VALUES (I_IN : I_IN+KTDEXL-1)                
 
-                      I_SUBSET = I_SUBSET + 1    
-                
-                   ENDIF
-                ENDDO   
+                        I_SUBSET = I_SUBSET + 1    
+                  
+                    ENDIF
+                  ENDDO   
 
-                IF (I_SUBSET > 0) THEN
-                   KSEC3 (3) = I_SUBSET
-                   CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
-                              &  KTDLEN, KTDLST, KDLEN, KDATA, KTDEXL,&
-                              &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
-                   IF(JERR.GT.0) CALL EXIT(2)
-                   CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
+                  IF (I_SUBSET > 0) THEN
+                    KSEC3 (3) = I_SUBSET
+                    CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
+                                &  KTDLEN, KTDLST, KDLEN, KDATA, KTDEXL,&
+                                &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
+                    IF(JERR.GT.0) CALL EXIT(2)
+                    CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
+                  ENDIF
+                ELSE
+                  WRITE (*,*) 'Azimuth computation impossible (message, error)', I_MESSAGE, JRET
                 ENDIF
              ELSE
                 WRITE (*,*) 'Error in BUS012: ', JERR

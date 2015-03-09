@@ -64,8 +64,8 @@ DATA ZCOEFF / -0.5867_JPRB, 1.5208_JPRB, -0.5977_JPRB, &  ! RR6h
 
 !====================================================================================
 
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('RAINGG_PUT',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 
 ! Determine obs time slot for current time step
 ITS=-1
@@ -149,9 +149,9 @@ ELSE
   IF (NSIM4D == 0) WRITE(NULOUT,*) 'RAINGG_PUT: NO MATCHING TIME SLOT FOUND FOR TIME STEP ',NSTEP
 ENDIF
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('RAINGG_PUT',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE RAINGG_PUT

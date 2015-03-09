@@ -4,6 +4,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
+SAVE
+
   INTEGER(KIND=JPIM), PARAMETER  :: ntrace = 53  ! All tracers for chemistry
 
   !
@@ -437,22 +439,6 @@ IMPLICIT NONE
 
   ! rates_lut : for reaction rate look up table 
   REAL(KIND=JPRB),dimension(nrat,ntemp) :: rates_lut
-
-
-  ! for N2O5 removal on aerosol parametrisation:
-  ! nr_interval : number of interval for intergration over aerosol size 
-  INTEGER(KIND=JPIM),PARAMETER          :: nr_interval=13
-  ! np_interval : number of interval for integration over pressure 
-  INTEGER(KIND=JPIM),PARAMETER          :: np_interval=11
-  INTEGER(KIND=JPIM),PARAMETER          :: ncomponent=2
-  ! aerdens : density of aerosols(g/cm3) (water 1.0 )
-  REAL(KIND=JPRB),PARAMETER             :: aerdens=1.8
-  ! rra     : lookup table radius..
-  REAL(KIND=JPRB),dimension(nr_interval):: rra = &
-    &   (/1.0,1.25,1.5,1.75,2.0,2.25,2.5,2.75,3.,4.,5.,10.,15./)
-  ! hetrem  : heterogeneous removal coefficient [s-1]
-  !           for 1 ppbv NH4HSO4 at given aerosol radius and pressure
-  REAL(KIND=JPRB),dimension(nr_interval,np_interval,ncomponent) :: hetrem
 
   ! nrj and nrr used for reaction budget calculations
   INTEGER(KIND=JPIM),DIMENSION(20),PARAMETER    ::  NRJ=(/ &

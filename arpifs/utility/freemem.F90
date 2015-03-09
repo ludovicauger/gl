@@ -51,7 +51,6 @@ USE YOMCT0    ,ONLY : LELAM, NCONF
 USE YOMARPHY  ,ONLY : LMSE
 USE YOMJG     ,ONLY : JB_STRUCT, DEALLOCATE_JB_STRUCT
 USE SPNG_MOD  ,ONLY : DEALLO_SPNG
-USE SPGEOM_MOD,ONLY : DEALLO_SPGEOM
 
 !     ------------------------------------------------------------------
 
@@ -185,12 +184,7 @@ DEALLOCATE(LLETRANS)
 
 IF (LMSE) CALL DEALLMSE
 
-!*       17.    RELEASE SPACE ALLOCATED FOR SPECTRAL GEOMETRY
-!               ---------------------------------------------
-
-CALL DEALLO_SPGEOM
-
-!*       18.    RELEASE SPACE ALLOCATED FOR LARGE SCALE FORCING
+!*       17.    RELEASE SPACE ALLOCATED FOR LARGE SCALE FORCING
 !               ---------------------------------------------
 
 CALL DEALSFORC

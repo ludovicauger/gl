@@ -59,7 +59,7 @@ SUBROUTINE UVFLXA &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOE_UVRAD, ONLY : RK250
+USE YOE_UVRAD, ONLY : YREUVRAD
 USE YOERDU   , ONLY : REPLOG 
 
 IMPLICIT NONE
@@ -133,6 +133,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UVFLXA',0,ZHOOK_HANDLE)
+ASSOCIATE(RK250=>YREUVRAD%RK250)
 
 !*         1.     VALID FOR SPECTRAL INTERVAL WITHIN 280-400 NM
 !                 ---------------------------------------------
@@ -409,6 +410,7 @@ ENDDO
 9011 format(1x,'UVFLXA',I5,F10.7,3E12.5)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UVFLXA',1,ZHOOK_HANDLE)
 END SUBROUTINE UVFLXA
 

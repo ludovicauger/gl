@@ -3,7 +3,7 @@ CONTAINS
 SUBROUTINE FLAKEENE                                                      &
   &  (KIDIA           , KFDIA             , KLON                  ,      &
   &   PDEPTH_W        , PAR_CORIOLIS      , LDLAKEPOINT           ,      &
-  &   PEXTINCOEF_WATER_TYP                ,                              &
+  &   PEXTINCOEF_WATER_TYP                , YDFLAKE               ,     &
   &   PDEL_TIME       , PT_SFC_P          , PT_ICE_P_FLK          ,      &
   &   PT_WML_P_FLK    , PT_MNW_P_FLK      , PT_BOT_P_FLK          ,      &
   &   PH_ICE_P_FLK    , PH_ML_P_FLK       , PC_T_P_FLK            ,      &
@@ -56,46 +56,9 @@ SUBROUTINE FLAKEENE                                                      &
 !
 ! Modules used:
 
-USE PARKIND1  ,ONLY: JPIM, JPRB
-
-USE YOS_FLAKE, ONLY: & ! Thermodynamic parameters and dimensionless constants of FLake
- & RH_ICE_MIN_FLK,    &
- & RH_ML_MIN_FLK,     &
- & RTPL_KAPPA_W,      &
- & RPHI_T_PR0_1,      &
- & RPHI_T_PR0_2,      &
- & RTPL_T_F,          &
- & RC_SMALL_FLK,      &
- & RTPL_RHO_I,        &
- & RTPL_L_F,          &
- & RTPL_KAPPA_I,      &
- & RPHI_I_PR0_LIN,    &
- & RPHI_I_PR1_LIN,    &
- & RPHI_I_AST_MR,     &
- & RH_ICE_MAX,        &
- & RC_I_LIN,          &
- & RC_I_MR,           &
- & RTPL_C_I,          &
- & RTPL_RHO_W_R,      &
- & RTPL_C_W,          &
- & RC_T_MIN,          &
- & RC_T_MAX,          &
- & RU_STAR_MIN_FLK,   &
- & RC_RELAX_C,        &
- & RC_TT_1,           &
- & RC_TT_2,           &
- & RC_CBL_1,          &
- & RC_CBL_2,          &
- & RC_SBL_ZM_N,       &
- & RC_SBL_ZM_I,       &
- & RC_SBL_ZM_S,       &
- & RH_ML_MAX_FLK,     &
- & RC_RELAX_H,        &
- & RTPL_GRAV,         &
- & RTPL_A_T,          &
- & RTPL_T_R
-   
-             
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOS_FLAKE, ONLY : TFLAKE
 
 !==============================================================================
 
@@ -120,6 +83,8 @@ REAL (KIND = JPRB), INTENT(IN):: PT_SFC_P             (:) ! Surface temperature 
 
 REAL (KIND = JPRB), INTENT(IN):: PEXTINCOEF_WATER_TYP     ! "Typical" extinction coeff.of the lake water [m^{-1}]
                                                           ! used to compute the equilibrium CBL depth
+TYPE(TFLAKE),       INTENT(IN):: YDFLAKE
+
 REAL (KIND = JPRB), INTENT(IN):: PDEL_TIME                ! The model time step [s]
 
 
@@ -211,8 +176,30 @@ REAL (KIND = JPRB):: ZDEPTH_W_MIN    ! Minimum lake depth allowed
 REAL (KIND = JPRB):: ZC_T_CON        ! Mean lake shape factor
 REAL (KIND = JPRB):: ZD_C_T_DT_MAX   ! Maximum abs lake shape factor tendency
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 ! Declaration of FLAKE_BOUYPAR function (calculates bouyancy parameter)
-ZFLAKE_BUOYPAR(ZT_WATER) = RTPL_GRAV*RTPL_A_T*(ZT_WATER-RTPL_T_R)
+ZFLAKE_BUOYPAR(ZT_WATER) = YDFLAKE%RTPL_GRAV*YDFLAKE%RTPL_A_T*(ZT_WATER-YDFLAKE%RTPL_T_R)
+
+IF (LHOOK) CALL DR_HOOK('FLAKEENE_MOD:FLAKEENE',0,ZHOOK_HANDLE)
+ASSOCIATE(RC_CBL_1=>YDFLAKE%RC_CBL_1, RC_CBL_2=>YDFLAKE%RC_CBL_2, &
+ & RC_I_LIN=>YDFLAKE%RC_I_LIN, RC_I_MR=>YDFLAKE%RC_I_MR, &
+ & RC_RELAX_C=>YDFLAKE%RC_RELAX_C, RC_RELAX_H=>YDFLAKE%RC_RELAX_H, &
+ & RC_SBL_ZM_I=>YDFLAKE%RC_SBL_ZM_I, RC_SBL_ZM_N=>YDFLAKE%RC_SBL_ZM_N, &
+ & RC_SBL_ZM_S=>YDFLAKE%RC_SBL_ZM_S, RC_SMALL_FLK=>YDFLAKE%RC_SMALL_FLK, &
+ & RC_TT_1=>YDFLAKE%RC_TT_1, RC_TT_2=>YDFLAKE%RC_TT_2, &
+ & RC_T_MAX=>YDFLAKE%RC_T_MAX, RC_T_MIN=>YDFLAKE%RC_T_MIN, &
+ & RH_ICE_MAX=>YDFLAKE%RH_ICE_MAX, RH_ICE_MIN_FLK=>YDFLAKE%RH_ICE_MIN_FLK, &
+ & RH_ML_MAX_FLK=>YDFLAKE%RH_ML_MAX_FLK, RH_ML_MIN_FLK=>YDFLAKE%RH_ML_MIN_FLK, &
+ & RPHI_I_AST_MR=>YDFLAKE%RPHI_I_AST_MR, RPHI_I_PR0_LIN=>YDFLAKE%RPHI_I_PR0_LIN, &
+ & RPHI_I_PR1_LIN=>YDFLAKE%RPHI_I_PR1_LIN, RPHI_T_PR0_1=>YDFLAKE%RPHI_T_PR0_1, &
+ & RPHI_T_PR0_2=>YDFLAKE%RPHI_T_PR0_2, RTPL_A_T=>YDFLAKE%RTPL_A_T, &
+ & RTPL_C_I=>YDFLAKE%RTPL_C_I, RTPL_C_W=>YDFLAKE%RTPL_C_W, &
+ & RTPL_GRAV=>YDFLAKE%RTPL_GRAV, RTPL_KAPPA_I=>YDFLAKE%RTPL_KAPPA_I, &
+ & RTPL_KAPPA_W=>YDFLAKE%RTPL_KAPPA_W, RTPL_L_F=>YDFLAKE%RTPL_L_F, &
+ & RTPL_RHO_I=>YDFLAKE%RTPL_RHO_I, RTPL_RHO_W_R=>YDFLAKE%RTPL_RHO_W_R, &
+ & RTPL_T_F=>YDFLAKE%RTPL_T_F, RTPL_T_R=>YDFLAKE%RTPL_T_R, &
+ & RU_STAR_MIN_FLK=>YDFLAKE%RU_STAR_MIN_FLK)
 
 !==============================================================================
 !  Start calculations
@@ -351,7 +338,7 @@ ELSE ICE_EXIST                                     ! Ice exists
    & RTPL_L_F)
     ZH_ICE_THRESHOLD = ZPHI_I_PR0_FLK/ZC_I_FLK*RTPL_KAPPA_I/RTPL_RHO_I/RTPL_C_I* &
    & ZH_ICE_THRESHOLD
-    ZH_ICE_THRESHOLD = SQRT(ZH_ICE_THRESHOLD*PDEL_TIME)                   ! Threshold value of h_ice
+    ZH_ICE_THRESHOLD = SQRT(MAX(0.0_JPRB,ZH_ICE_THRESHOLD*PDEL_TIME))     ! Threshold value of h_ice
     ZH_ICE_THRESHOLD = MIN(0.9_JPRB*RH_ICE_MAX, MAX(ZH_ICE_THRESHOLD, RH_ICE_MIN_FLK))
                                                                           ! h_ice(threshold) < 0.9*RH_Ice_max
 
@@ -436,22 +423,26 @@ HTC_WATER: IF(PH_ICE_N_FLK(JL).GE.RH_ICE_MIN_FLK) THEN    ! Ice exists
   IF(LL_ICE_CREATE) THEN                       ! Ice has just been created 
     IF(PH_ML_P_FLK(JL).GE.ZDEPTH_W(JL)-RH_ML_MIN_FLK) THEN    ! h_ML=D when ice is created 
       PH_ML_N_FLK(JL) = 0._JPRB                ! Set h_ML to zero 
-      PC_T_N_FLK(JL)  = RC_T_MIN               ! Set C_T to its minimum value 
+      PC_T_N_FLK(JL)  = ZC_T_CON               ! Set C_T to constant value
     ELSE                                       ! h_ML<D when ice is created 
       PH_ML_N_FLK(JL) = PH_ML_P_FLK(JL)        ! h_ML remains unchanged 
       PC_T_N_FLK(JL)  = PC_T_P_FLK(JL)         ! C_T (thermocline) remains unchanged 
     END IF 
-    PT_BOT_N_FLK(JL) = PT_WML_N_FLK(JL) - &
+    IF(PH_ML_N_FLK(JL) .NE. ZDEPTH_W(JL)) THEN !avoid 1 singularity
+
+      PT_BOT_N_FLK(JL) = PT_WML_N_FLK(JL) - &
    & (PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/PC_T_N_FLK(JL)/ &
    & (1._JPRB-PH_ML_N_FLK(JL)/ZDEPTH_W(JL))    ! Update the bottom temperature 
-
+    ENDIF
   ELSE IF(PT_BOT_P_FLK(JL).LT.RTPL_T_R) THEN   ! Ice exists and T_bot < T_r, molecular heat transfer 
     PH_ML_N_FLK(JL) = PH_ML_P_FLK(JL)          ! h_ML remains unchanged 
     PC_T_N_FLK(JL) = PC_T_P_FLK(JL)            ! C_T (thermocline) remains unchanged 
-    PT_BOT_N_FLK(JL) = PT_WML_N_FLK(JL) - &
+    IF(PH_ML_N_FLK(JL) .NE. ZDEPTH_W(JL)) THEN !avoid 1 singularity
+
+      PT_BOT_N_FLK(JL) = PT_WML_N_FLK(JL) - &
    & (PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/PC_T_N_FLK(JL)/ &
    & (1._JPRB-PH_ML_N_FLK(JL)/ZDEPTH_W(JL))    ! Update the bottom temperature 
-
+    ENDIF
   ELSE                                         ! Ice exists and T_bot = T_r, convection due to bottom heating 
     PT_BOT_N_FLK(JL) = RTPL_T_R                ! T_bot is equal to the temperature of maximum density 
     IF(PH_ML_P_FLK(JL).GE.RC_SMALL_FLK) THEN   ! h_ML > 0 
@@ -478,7 +469,8 @@ ELSE HTC_WATER                                      ! Open water
 
 ! Generalised buoyancy flux scale and convective velocity scale
   ZFLK_STR_1 = ZFLAKE_BUOYPAR(PT_WML_P_FLK(JL))*ZQ_STAR_FLK/RTPL_RHO_W_R/RTPL_C_W
-  IF(ZFLK_STR_1.LT.0._JPRB) THEN       
+! Fix for PH_ML_P_FLK(JL) negative
+  IF(ZFLK_STR_1.LT.0._JPRB .AND. PH_ML_P_FLK(JL)>0._JPRB) THEN       
     ZW_STAR_SFC_FLK = (-ZFLK_STR_1*PH_ML_P_FLK(JL))**(1._JPRB/3._JPRB)  ! Convection     
   ELSE 
     ZW_STAR_SFC_FLK = 0._JPRB                                           ! Neutral or stable stratification
@@ -699,6 +691,9 @@ ENDDO MAIN_LOOP
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
+
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('FLAKEENE_MOD:FLAKEENE',1,ZHOOK_HANDLE)
 
 END SUBROUTINE FLAKEENE
 END MODULE FLAKEENE_MOD

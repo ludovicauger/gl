@@ -10,6 +10,7 @@ SAVE
 !*    ** *YOEAERATM* - CONTROL PARAMETERS FOR AEROSOLS IN THE ATMOSPHERE
 !     ------------------------------------------------------------------
 
+TYPE :: TEAERATM
 INTEGER(KIND=JPIM) :: NAERCONF
 INTEGER(KIND=JPIM) :: NINIDAY   
 INTEGER(KIND=JPIM) :: NXT3DAER
@@ -32,6 +33,10 @@ LOGICAL :: LAERNGAT , LAERSCAV , LAERSEDIM, LAERSURF , LAERELVS , LAER6SDIA
 LOGICAL :: LAERGTOP , LAERRAD  , LAERCCN  , LAEROPT(8),LAERINIT , LAERVOL
 LOGICAL :: LAERCSTR , LAERDIAG1, LAERDIAG2, LAERRRTM , LAERUVP  , LUVINDX   
 LOGICAL :: LAEREXTR , LAERGBUD , LAERPRNT , LAERCALIP
+LOGICAL :: LAERSCAV_CHEM 
+END TYPE TEAERATM
+
+TYPE(TEAERATM), POINTER :: YREAERATM => NULL()
 
 !     ------------------------------------------------------------------
 ! NDD1       : location of first bin for desert dust
@@ -86,6 +91,7 @@ LOGICAL :: LAEREXTR , LAERGBUD , LAERPRNT , LAERCALIP
 ! NTSCAV     : total number of aerosol species to be in- and below-cloud scavenged
 ! NINDSCAV   : actual set of aerosol indices to be scavenged
 ! LAERCALIP  : .T. works with LAERLISI=t, store only the CALIOP-type profile at 532 nm
+! LAERSCAV_CHEM: use wet deposition from chemistry aerscavc
 !     ------------------------------------------------------------------
 END MODULE YOEAERATM
 

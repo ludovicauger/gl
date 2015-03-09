@@ -18,6 +18,9 @@ MODULE varbc_allsky
 !   23-Oct-2009    WB/AJG      Add TMI (& thickness) predictor to SSMIS chs
 !   03-Mar-2011    Paul Poli   Specify quality control parameters, allsky-only coldstart
 !   03-Jan-2012    Alan Geer   New all-sky obstype
+!   19-Nove-2014   C. Lupu     Updates to sensors and platform lists from rttov_consts
+!   03-Jun-2014    Niels Bormann  ATMS all-sky
+!   21-Nov-2014  H. Lawrence  Add MWHS-2
 !-------------------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
@@ -26,12 +29,13 @@ USE yomlun  , ONLY : NULOUT, NULNAM
 USE yomancs , ONLY : RMDI 
 USE yomcosjo, ONLY : JOT
 USE yomcoctp, ONLY : NALLSKY, NSSMI
-USE yomsats,  ONLY : SATGRP_TABLE, NSATGRP, MXSENSOR, &
-                   & msensor_MSU, msensor_AMSUA, msensor_AMSUB, msensor_SSMI, &
-                   & msensor_MHS, msensor_SSMIS, msensor_AMSRE, msensor_TMI, &
-                   & msensor_MWTS,msensor_MWHS,  msensor_MWRI, &
-                   & msensor_WINDSAT, msensor_AMSR2, &
-                   & MSENSOR_CHANCOUNT
+USE yomsats,  ONLY : SATGRP_TABLE, NSATGRP, MSENSOR_CHANCOUNT
+USE RTTOV_CONST, ONLY : INST_ID_MSU, INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_SSMI, &
+                   & INST_ID_MHS, INST_ID_SSMIS, INST_ID_AMSRE, INST_ID_TMI, &
+                   & INST_ID_MWTS, INST_ID_MWHS, INST_ID_MWHS2, INST_ID_MWRI, &
+                   & INST_ID_ATMS, &
+                   & INST_ID_WINDSAT, INST_ID_AMSR2, INST_ID_GMI, NINST
+                  
 
 USE varbc_table, ONLY: CSTART_MODE
 USE varbc_pred, ONLY: NPREDCS_RAD, NQCPARMS
@@ -48,7 +52,7 @@ PUBLIC varbc_allsky_config, varbc_allsky_groups
 PUBLIC varbc_allsky_varbcix, varbc_allsky_pred
 PUBLIC varbc_allsky_min, varbc_allsky_groupdescr
 PUBLIC lbc_amsua, lbc_amsub, lbc_mhs, lbc_ssmi 
-PUBLIC lbc_mwts,  lbc_mwhs,  lbc_mwri
+PUBLIC lbc_mwts,  lbc_mwhs,  lbc_mwhs2, lbc_mwri, lbc_atms
 
 INTERFACE varbc_allsky_config
   MODULE PROCEDURE config
@@ -110,16 +114,16 @@ END TYPE type_config
 !-----------------------------------------------------------------------
 ! Namelist parameters
 !-----------------------------------------------------------------------
-TYPE(type_config)  :: yconfig(0:MXSENSOR,1:jpmxch_varbc_allsky)
+TYPE(type_config)  :: yconfig(0:NINST-1,1:jpmxch_varbc_allsky)
 LOGICAL            :: lbc_allsky, lcoldstart_allsky
 LOGICAL            :: lbc_MSU,  lbc_AMSUA, lbc_AMSUB, lbc_SSMI,  &
-                    & lbc_MWTS, lbc_MWHS,  lbc_MWRI, &
+                    & lbc_MWTS, lbc_MWHS,  lbc_MWHS2, lbc_MWRI, lbc_ATMS, &
                     & lbc_MHS,  lbc_SSMIS, lbc_AMSRE, lbc_TMI,   &
-                    & lbc_WINDSAT, lbc_AMSR2
+                    & lbc_WINDSAT, lbc_AMSR2, lbc_GMI
 INTEGER(KIND=JPIM) :: nbg_MSU,  nbg_AMSUA, nbg_AMSUB, nbg_SSMI,  & 
-                    & nbg_MWTS, nbg_MWHS,  nbg_MWRI, &
+                    & nbg_MWTS, nbg_MWHS,  nbg_MWHS2, nbg_MWRI, nbg_ATMS, &
                     & nbg_MHS,  nbg_SSMIS, nbg_AMSRE, nbg_TMI,   &
-                    & nbg_WINDSAT, nbg_AMSR2
+                    & nbg_WINDSAT, nbg_AMSR2, nbg_GMI
 LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
 LOGICAL            :: lmode              ! Correct pdf mode rather than mean
 LOGICAL            :: lmaskrs            ! Radiosonde vicinity masking
@@ -129,12 +133,13 @@ NAMELIST /NAMVARBC_ALLSKY/ yconfig, &
                       & lbc_allsky, &
                       & lcoldstart_allsky, &
                       & lbc_MSU,  lbc_AMSUA, lbc_AMSUB, lbc_SSMI,  &
-                      & lbc_MWTS, lbc_MWHS,  lbc_MWRI, &
+                      & lbc_MWTS, lbc_MWHS,  lbc_MWHS2, lbc_MWRI, lbc_ATMS, &
                       & lbc_MHS,  lbc_SSMIS, lbc_AMSRE, lbc_TMI,   & 
-                      & lbc_WINDSAT, lbc_AMSR2,                    &
+                      & lbc_WINDSAT, lbc_AMSR2, lbc_GMI,           &
                       & nbg_MSU,  nbg_AMSUA, nbg_AMSUB, nbg_SSMI,  & 
                       & nbg_MHS,  nbg_SSMIS, nbg_AMSRE, nbg_TMI,   & 
-                      & nbg_WINDSAT, nbg_AMSR2, lconst, lmode, lmaskrs, ncstart_allsky 
+                      & nbg_WINDSAT, nbg_AMSR2, nbg_MWHS2, nbg_ATMS, & 
+                      & nbg_GMI, lconst, lmode, lmaskrs, ncstart_allsky 
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -174,12 +179,12 @@ IF (lhook) CALL dr_hook('VarBC_allsky:config',0,zhook_handle)
 
 WRITE(nulout,'(/,a)') myname//': Configuring allsky radiance VarBC'
 
-IF(jpmxch_varbc_allsky < MSENSOR_CHANCOUNT(MSENSOR_SSMIS)) &
- &  CALL ABOR1(myname//': Increase jpmxch_varbc_allsky to MSENSOR_CHANCOUNT(MSENSOR_SSMIS)')
+IF(jpmxch_varbc_allsky < MSENSOR_CHANCOUNT(INST_ID_SSMIS)) &
+ &  CALL ABOR1(myname//': Increase jpmxch_varbc_allsky to MSENSOR_CHANCOUNT(INST_ID_SSMIS)')
 
 ! default settings:
 ! ----------------
-DO is = 0, MXSENSOR
+DO is = 0, NINST-1
   DO ic = 1, jpmxch_varbc_allsky
     yconfig(is,ic)%nparam     = 0  
     yconfig(is,ic)%npredcs(:) = 0
@@ -194,109 +199,168 @@ DO is = 0, MXSENSOR
 ENDDO
 
 DO ic = 1, 4
-  yconfig(msensor_MSU, ic)%nparam = 8
-  yconfig(msensor_MSU, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+  yconfig(INST_ID_MSU, ic)%nparam = 8
+  yconfig(INST_ID_MSU, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
 ENDDO
 
 DO ic = 1, 15
   SELECT case (ic)
   case (1:4)
-    yconfig(msensor_AMSUA, ic)%nparam = 7
-    yconfig(msensor_AMSUA, ic)%npredcs(1:7) = (/0,3,4,7,8,9,10/)
+    yconfig(INST_ID_AMSUA, ic)%nparam = 7
+    yconfig(INST_ID_AMSUA, ic)%npredcs(1:7) = (/0,3,4,7,8,9,10/)
   case (5:14)
-    yconfig(msensor_AMSUA, ic)%nparam = 8
-    yconfig(msensor_AMSUA, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+    yconfig(INST_ID_AMSUA, ic)%nparam = 8
+    yconfig(INST_ID_AMSUA, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
   case (15)
-    yconfig(msensor_AMSUA, ic)%nparam = 7
-    yconfig(msensor_AMSUA, ic)%npredcs(1:7) = (/0,3,4,7,8,9,10/)
+    yconfig(INST_ID_AMSUA, ic)%nparam = 7
+    yconfig(INST_ID_AMSUA, ic)%npredcs(1:7) = (/0,3,4,7,8,9,10/)
+  END SELECT 
+ENDDO
+
+DO ic = 1, 22
+  SELECT case (ic)
+  case (1:4,16)
+    yconfig(INST_ID_ATMS, ic)%nparam = 4
+    yconfig(INST_ID_ATMS, ic)%npredcs(1:4) = (/0,8,9,10/)
+  case (5,17)
+    yconfig(INST_ID_ATMS, ic)%nparam = 8
+    yconfig(INST_ID_ATMS, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
+  case (6)
+    yconfig(INST_ID_ATMS, ic)%nparam = 12
+    yconfig(INST_ID_ATMS, ic)%npredcs(1:12) = (/0,1,2,5,6,8,9,10,15,16,17,18/)
+  case (7:15,18:22)
+    yconfig(INST_ID_ATMS, ic)%nparam = 8
+    yconfig(INST_ID_ATMS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
   END SELECT 
 ENDDO
 
 DO ic = 1, 5
   SELECT case (ic)
   case (1:2)
-    yconfig(msensor_AMSUB, ic)%nparam = 8
-    yconfig(msensor_AMSUB, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
+    yconfig(INST_ID_AMSUB, ic)%nparam = 8
+    yconfig(INST_ID_AMSUB, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
   case (3:5)
-    yconfig(msensor_AMSUB, ic)%nparam = 8
-    yconfig(msensor_AMSUB, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+    yconfig(INST_ID_AMSUB, ic)%nparam = 8
+    yconfig(INST_ID_AMSUB, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
   END SELECT 
 ENDDO
 
 DO ic = 1, 5
   SELECT case (ic)
   case (1:2)
-    yconfig(msensor_MHS, ic)%nparam = 8
-    yconfig(msensor_MHS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
+    yconfig(INST_ID_MHS, ic)%nparam = 8
+    yconfig(INST_ID_MHS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
   case (3:5)
-    yconfig(msensor_MHS, ic)%nparam = 8
-    yconfig(msensor_MHS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+    yconfig(INST_ID_MHS, ic)%nparam = 8
+    yconfig(INST_ID_MHS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+  END SELECT 
+ENDDO
+
+DO ic = 1, 15
+  SELECT case (ic)
+  
+  ! window channels like mhs
+  case (1, 10)
+    yconfig(INST_ID_MWHS2, ic)%nparam = 8
+    yconfig(INST_ID_MWHS2, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
+!  ! if window channels like ATMS
+!  case (1)
+!    yconfig(INST_ID_MWHS2, ic)%nparam = 4
+!    yconfig(INST_ID_MWHS2, ic)%npredcs(1:4) = (/0,8,9,10/)
+
+!  case (10)
+!    yconfig(INST_ID_MWHS2, ic)%nparam = 8
+!    yconfig(INST_ID_MWHS2, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
+  case (2:7)
+    ! new 118 GHz channels like AMSU-A 5 - 14 and mhs 3 - 5
+    yconfig(INST_ID_MWHS2, ic)%nparam = 8
+    yconfig(INST_ID_MWHS2, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/) 
+  case (8:9)
+    ! new 118 GHz channels like AMSU-A 5 - 14 and mhs 3 - 5
+    yconfig(INST_ID_MWHS2, ic)%nparam = 9
+    yconfig(INST_ID_MWHS2, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,11/) 
+  case (11:15)
+    ! 183 GHz varbc predictors same as mhs 3 - 5 and atms 18 - 22
+    yconfig(INST_ID_MWHS2, ic)%nparam = 8
+    yconfig(INST_ID_MWHS2, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
   END SELECT 
 ENDDO
 
 DO ic = 1, 7
-  yconfig(msensor_SSMI, ic)%nparam = 7
-  yconfig(msensor_SSMI, ic)%npredcs(1:7) = (/0,3,4,7,8,9,10/)
+  yconfig(INST_ID_SSMI, ic)%nparam = 7
+  yconfig(INST_ID_SSMI, ic)%npredcs(1:7) = (/0,3,4,7,8,9,10/)
 ENDDO
 
 DO ic = 1, 24
   SELECT case (ic)
   case (1,3:11,19:24)
-    yconfig(msensor_SSMIS, ic)%nparam = 10
-    yconfig(msensor_SSMIS, ic)%npredcs(1:10) = (/0,1,2,5,6,8,9,10,11,14/)
+    yconfig(INST_ID_SSMIS, ic)%nparam = 10
+    yconfig(INST_ID_SSMIS, ic)%npredcs(1:10) = (/0,1,2,5,6,8,9,10,11,14/)
   case (2)
-    yconfig(msensor_SSMIS, ic)%nparam = 6
-    yconfig(msensor_SSMIS, ic)%npredcs(1:6) = (/0,1,8,9,10,14/)
+    yconfig(INST_ID_SSMIS, ic)%nparam = 6
+    yconfig(INST_ID_SSMIS, ic)%npredcs(1:6) = (/0,1,8,9,10,14/)
   case (12:18)
-    yconfig(msensor_SSMIS, ic)%nparam = 8
-    yconfig(msensor_SSMIS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
+    yconfig(INST_ID_SSMIS, ic)%nparam = 8
+    yconfig(INST_ID_SSMIS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
   END SELECT 
 ENDDO
 
 DO ic = 1, 12
-  yconfig(msensor_AMSRE, ic)%nparam = 8
-  yconfig(msensor_AMSRE, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
+  yconfig(INST_ID_AMSRE, ic)%nparam = 8
+  yconfig(INST_ID_AMSRE, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
 ENDDO
 
 DO ic = 1, 14
-  yconfig(msensor_AMSR2, ic)%nparam = 8
-  yconfig(msensor_AMSR2, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
+  yconfig(INST_ID_AMSR2, ic)%nparam = 8
+  yconfig(INST_ID_AMSR2, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
 ENDDO
 
 DO ic = 1, 9
-  yconfig(msensor_TMI, ic)%nparam = 9
-  yconfig(msensor_TMI, ic)%npredcs(1:9) = (/0,3,4,7,8,9,10,11,14/) 
+  yconfig(INST_ID_TMI, ic)%nparam = 9
+  yconfig(INST_ID_TMI, ic)%npredcs(1:9) = (/0,3,4,7,8,9,10,11,14/) 
 ENDDO
 
+DO ic = 1, 13
+  SELECT case (ic)
+  case (1:9)
+    yconfig(INST_ID_GMI, ic)%nparam = 8
+    yconfig(INST_ID_GMI, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
+  case (10:13)
+    yconfig(INST_ID_GMI, ic)%nparam = 9
+    yconfig(INST_ID_GMI, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,11/)
+  END SELECT 
+ENDDO
+
+
 DO ic = 1, 4
-  yconfig(msensor_MWTS, ic)%nparam = 9
-  yconfig(msensor_MWTS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,12/)
+  yconfig(INST_ID_MWTS, ic)%nparam = 9
+  yconfig(INST_ID_MWTS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,12/)
 ENDDO
 
 DO ic = 1, 5
   SELECT case (ic)
   case (1:2)
-    yconfig(msensor_MWHS, ic)%nparam = 5
-    yconfig(msensor_MWHS, ic)%npredcs(1:5) = (/0,8,9,10,12/)
+    yconfig(INST_ID_MWHS, ic)%nparam = 5
+    yconfig(INST_ID_MWHS, ic)%npredcs(1:5) = (/0,8,9,10,12/)
   case (3:5)
-    yconfig(msensor_MWHS, ic)%nparam = 9
-    yconfig(msensor_MWHS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,12/)
+    yconfig(INST_ID_MWHS, ic)%nparam = 9
+    yconfig(INST_ID_MWHS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,12/)
   END SELECT
 ENDDO
 
 DO ic = 1, 10
-  yconfig(msensor_MWRI, ic)%nparam = 8
-  yconfig(msensor_MWRI, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
+  yconfig(INST_ID_MWRI, ic)%nparam = 8
+  yconfig(INST_ID_MWRI, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
 ENDDO
 
 DO ic = 1, 16
   SELECT case (ic)
   case (5,6,9,10,15,16)
-    yconfig(msensor_WINDSAT, ic)%nparam = 1
-    yconfig(msensor_WINDSAT, ic)%npredcs(1) = 0
+    yconfig(INST_ID_WINDSAT, ic)%nparam = 1
+    yconfig(INST_ID_WINDSAT, ic)%npredcs(1) = 0
   case (1:4,7,8,11:14)
-    yconfig(msensor_WINDSAT, ic)%nparam = 8
-    yconfig(msensor_WINDSAT, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
+    yconfig(INST_ID_WINDSAT, ic)%nparam = 8
+    yconfig(INST_ID_WINDSAT, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
   END SELECT 
 ENDDO
 
@@ -304,6 +368,7 @@ ENDDO
 ! ------------------
 lbc_MSU      = .true.
 lbc_AMSUA    = .true.
+lbc_ATMS     = .true.
 lbc_AMSUB    = .true.
 lbc_MHS      = .true.
 lbc_SSMI     = .true.
@@ -311,8 +376,10 @@ lbc_SSMIS    = .true.
 lbc_AMSRE    = .true.
 lbc_AMSR2    = .true.
 lbc_TMI      = .true.
+lbc_GMI      = .true.
 lbc_MWTS     = .true.
 lbc_MWHS     = .true.
+lbc_MWHS2    = .true.
 lbc_MWRI     = .true.
 lbc_WINDSAT  = .true.
 
@@ -320,16 +387,19 @@ lbc_WINDSAT  = .true.
 ! -------------------------------------
 nbg_MSU      = 5000
 nbg_AMSUA    = 5000
+nbg_ATMS     = 5000
 nbg_AMSUB    = 5000
 nbg_MHS      = 5000
 nbg_MWTS     = 2000
 nbg_MWHS     = 2000
+nbg_MWHS2    = 2000
 nbg_MWRI     = 2000
 nbg_SSMI     = 2000 
 nbg_SSMIS    = 2000 
 nbg_AMSRE    = 2000 
 nbg_AMSR2    = 2000 
 nbg_TMI      = 2000 
+nbg_GMI      = 2000
 nbg_WINDSAT  = 2000
 
 ! Panic button:
@@ -360,35 +430,41 @@ WRITE(nulout,'(a)') myname//': Reading namelist NAMVARBC_ALLSKY, first iteration
 CALL posnam(nulnam,'NAMVARBC_ALLSKY')
 READ(nulnam,NAMVARBC_ALLSKY)
 
-IF (.NOT. (lbc_allsky .AND. lbc_MSU  )) yconfig(msensor_MSU  ,:)%nparam = 0       
-IF (.NOT. (lbc_allsky .AND. lbc_AMSUA)) yconfig(msensor_AMSUA,:)%nparam = 0  
-IF (.NOT. (lbc_allsky .AND. lbc_AMSUB)) yconfig(msensor_AMSUB,:)%nparam = 0  
-IF (.NOT. (lbc_allsky .AND. lbc_MHS  )) yconfig(msensor_MHS  ,:)%nparam = 0  
-IF (.NOT. (lbc_allsky .AND. lbc_SSMI )) yconfig(msensor_SSMI ,:)%nparam = 0 
-IF (.NOT. (lbc_allsky .AND. lbc_SSMIS)) yconfig(msensor_SSMIS,:)%nparam = 0 
-IF (.NOT. (lbc_allsky .AND. lbc_AMSRE)) yconfig(msensor_AMSRE,:)%nparam = 0 
-IF (.NOT. (lbc_allsky .AND. lbc_AMSR2)) yconfig(msensor_AMSR2,:)%nparam = 0 
-IF (.NOT. (lbc_allsky .AND. lbc_TMI  )) yconfig(msensor_TMI  ,:)%nparam = 0
-IF (.NOT. (lbc_allsky .AND. lbc_MWTS )) yconfig(msensor_MWTS ,:)%nparam = 0
-IF (.NOT. (lbc_allsky .AND. lbc_MWHS )) yconfig(msensor_MWHS ,:)%nparam = 0
-IF (.NOT. (lbc_allsky .AND. lbc_MWRI )) yconfig(msensor_MWRI ,:)%nparam = 0
-IF (.NOT. (lbc_allsky .AND. lbc_WINDSAT  )) yconfig(msensor_WINDSAT  ,:)%nparam = 0
+IF (.NOT. (lbc_allsky .AND. lbc_MSU  )) yconfig(INST_ID_MSU  ,:)%nparam = 0       
+IF (.NOT. (lbc_allsky .AND. lbc_AMSUA)) yconfig(INST_ID_AMSUA,:)%nparam = 0  
+IF (.NOT. (lbc_allsky .AND. lbc_ATMS))  yconfig(INST_ID_ATMS,:)%nparam = 0  
+IF (.NOT. (lbc_allsky .AND. lbc_AMSUB)) yconfig(INST_ID_AMSUB,:)%nparam = 0  
+IF (.NOT. (lbc_allsky .AND. lbc_MHS  )) yconfig(INST_ID_MHS  ,:)%nparam = 0  
+IF (.NOT. (lbc_allsky .AND. lbc_SSMI )) yconfig(INST_ID_SSMI ,:)%nparam = 0 
+IF (.NOT. (lbc_allsky .AND. lbc_SSMIS)) yconfig(INST_ID_SSMIS,:)%nparam = 0 
+IF (.NOT. (lbc_allsky .AND. lbc_AMSRE)) yconfig(INST_ID_AMSRE,:)%nparam = 0 
+IF (.NOT. (lbc_allsky .AND. lbc_AMSR2)) yconfig(INST_ID_AMSR2,:)%nparam = 0 
+IF (.NOT. (lbc_allsky .AND. lbc_TMI  )) yconfig(INST_ID_TMI  ,:)%nparam = 0
+IF (.NOT. (lbc_allsky .AND. lbc_GMI  )) yconfig(INST_ID_GMI  ,:)%nparam = 0
+IF (.NOT. (lbc_allsky .AND. lbc_MWTS )) yconfig(INST_ID_MWTS ,:)%nparam = 0
+IF (.NOT. (lbc_allsky .AND. lbc_MWHS )) yconfig(INST_ID_MWHS ,:)%nparam = 0
+IF (.NOT. (lbc_allsky .AND. lbc_MWHS2)) yconfig(INST_ID_MWHS2,:)%nparam = 0
+IF (.NOT. (lbc_allsky .AND. lbc_MWRI )) yconfig(INST_ID_MWRI ,:)%nparam = 0
+IF (.NOT. (lbc_allsky .AND. lbc_WINDSAT  )) yconfig(INST_ID_WINDSAT  ,:)%nparam = 0
 
-yconfig(msensor_MSU  ,:)%nbgstdv = nbg_MSU     
-yconfig(msensor_AMSUA,:)%nbgstdv = nbg_AMSUA   
-yconfig(msensor_AMSUB,:)%nbgstdv = nbg_AMSUB   
-yconfig(msensor_MHS  ,:)%nbgstdv = nbg_MHS     
-yconfig(msensor_SSMI ,:)%nbgstdv = nbg_SSMI    
-yconfig(msensor_SSMIS,:)%nbgstdv = nbg_SSMIS   
-yconfig(msensor_AMSRE,:)%nbgstdv = nbg_AMSRE   
-yconfig(msensor_AMSR2,:)%nbgstdv = nbg_AMSR2   
-yconfig(msensor_TMI  ,:)%nbgstdv = nbg_TMI     
-yconfig(msensor_MWTS ,:)%nbgstdv = nbg_MWTS
-yconfig(msensor_MWHS ,:)%nbgstdv = nbg_MWHS
-yconfig(msensor_MWRI ,:)%nbgstdv = nbg_MWRI
-yconfig(msensor_WINDSAT  ,:)%nbgstdv = nbg_WINDSAT  
+yconfig(INST_ID_MSU  ,:)%nbgstdv = nbg_MSU     
+yconfig(INST_ID_AMSUA,:)%nbgstdv = nbg_AMSUA   
+yconfig(INST_ID_ATMS ,:)%nbgstdv = nbg_ATMS   
+yconfig(INST_ID_AMSUB,:)%nbgstdv = nbg_AMSUB   
+yconfig(INST_ID_MHS  ,:)%nbgstdv = nbg_MHS     
+yconfig(INST_ID_SSMI ,:)%nbgstdv = nbg_SSMI    
+yconfig(INST_ID_SSMIS,:)%nbgstdv = nbg_SSMIS   
+yconfig(INST_ID_AMSRE,:)%nbgstdv = nbg_AMSRE   
+yconfig(INST_ID_AMSR2,:)%nbgstdv = nbg_AMSR2   
+yconfig(INST_ID_TMI  ,:)%nbgstdv = nbg_TMI 
+yconfig(INST_ID_GMI  ,:)%nbgstdv = nbg_GMI     
+yconfig(INST_ID_MWTS ,:)%nbgstdv = nbg_MWTS
+yconfig(INST_ID_MWHS ,:)%nbgstdv = nbg_MWHS
+yconfig(INST_ID_MWHS2,:)%nbgstdv = nbg_MWHS2
+yconfig(INST_ID_MWRI ,:)%nbgstdv = nbg_MWRI
+yconfig(INST_ID_WINDSAT  ,:)%nbgstdv = nbg_WINDSAT  
 
-DO is = 0, MXSENSOR
+DO is = 0, NINST-1
   DO ic = 1, jpmxch_varbc_allsky
     yconfig(is,ic)%llconst(:) = lconst
     yconfig(is,ic)%llmode     = lmode     
@@ -658,7 +734,7 @@ CALL getdb('GETSATID', 0, iret, info, 0, zinfo, 0, &
 ! ROBSU(:,MDB_CODETYPE_AT_HDR) contains codetype
 
 ic = 0
-DO isensor = 0, MXSENSOR ! For each sensor, ..
+DO isensor = 0, NINST-1 ! For each sensor, ..
   ibufrid = -1
   DO j = 1, NROWS_ROBSU ! .. find all distinct bufrid's
     IF (ROBSU(j,MDBSSIA            )/=isensor) CYCLE
@@ -706,7 +782,7 @@ IF (lhook) CALL dr_hook('VarBC_allsky:get_predictors',0,zhook_handle)
 
 CALL decode_groupkey (cdkey, ibufrid, isensor, ichannl)
 
-IF ( (isensor>=0 .AND. isensor<=MXSENSOR) .AND. &
+IF ( (isensor>=0 .AND. isensor<=NINST-1) .AND. &
    & (ichannl>=1 .AND. ichannl<=jpmxch_varbc_allsky) ) THEN
 
   knparam = yconfig(isensor,ichannl)%nparam

@@ -80,10 +80,10 @@ REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE :: ZSPG, ZSPG2, ZSPG3
  
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
- & NPTRSV=>YRMP%NPTRSV)
 IF (LHOOK) CALL DR_HOOK('JGVCOR',0,ZHOOK_HANDLE)
+ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NPTRSV=>YRMP%NPTRSV)
 
 ! Allocate local arrays. In order to avoid memory conflict on the
 ! NEC, first dimension of arrays has to be odd.
@@ -306,6 +306,6 @@ CALL GSTATS(1097,1)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('JGVCOR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('JGVCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE JGVCOR

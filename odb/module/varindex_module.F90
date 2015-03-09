@@ -1,12 +1,11 @@
 MODULE varindex_module
 USE PARKIND1  ,ONLY : JPIM
-USE init_module
 
   implicit none
 
 !   hdr table
 !   ---------
-    INTEGER(KIND=JPIM), parameter :: hdrlen=24
+    INTEGER(KIND=JPIM), parameter :: hdrlen=26
 
     character(len=64) , dimension(hdrlen)  :: hdrname
     INTEGER(KIND=JPIM)           , dimension(hdrlen)      :: hdridx
@@ -19,11 +18,13 @@ USE init_module
     INTEGER(KIND=JPIM)                                    :: i_distribtype
     INTEGER(KIND=JPIM)                                    :: i_groupid, i_reportype, i_obstype, i_codetype, i_sensor
     INTEGER(KIND=JPIM)                                    :: i_stalt
+    INTEGER(KIND=JPIM)                                    :: i_instrument_type
+    INTEGER(KIND=JPIM)                                    :: i_report_event1
 
 !   body table
 !   ----------
 
-    INTEGER(KIND=JPIM), parameter :: bodylen=11
+    INTEGER(KIND=JPIM), parameter :: bodylen=13
 
     character(len=64) , dimension(bodylen) :: bodyname
     INTEGER(KIND=JPIM)           , dimension(bodylen) :: bodyidx
@@ -32,6 +33,7 @@ USE init_module
     INTEGER(KIND=JPIM)                                :: j_press,j_press_rl, j_obsvalue
     INTEGER(KIND=JPIM)                                :: j_nlayer, j_biascorr, j_tbcorr
     INTEGER(KIND=JPIM)                                :: j_wdeff_bcorr
+    INTEGER(KIND=JPIM)                                :: j_an_depar, j_fg_depar
 
 !   errstat table
 !   -------------

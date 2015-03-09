@@ -43,6 +43,8 @@ module L2B_AuxPar_DataStructure
   ! 22-Sep-2011 J. de Kloe added BRC_Grouping_Params
   ! 22-Sep-2011 J. de Kloe remove warmup_pulse_min_height switch
   ! 05-Jan-2012 J. de Kloe small reorder of constant parameters
+  ! 15-Aug-2013 M. Rennie  Add new option for Mie error quantifier
+  ! 10-Feb-2014 J. de Kloe adapt case statements to F90 standard
   !
   !  #]
   !  #[ modules used
@@ -211,15 +213,15 @@ module L2B_AuxPar_DataStructure
   integer(IntAuc), parameter :: Scat_Ratio_Dont_Use         = 99
   
   ! posible sources for extinction by particles
-  integer, parameter :: PartExt_Method_Undefined   = 0
-  integer, parameter :: PartExt_Method_Old         = 1
-  integer, parameter :: PartExt_Method_Iterative   = 2
+  integer(IntAuc), parameter :: PartExt_Method_Undefined   = 0
+  integer(IntAuc), parameter :: PartExt_Method_Old         = 1
+  integer(IntAuc), parameter :: PartExt_Method_Iterative   = 2
 
   ! posible sources for extinction by molecules (and also backscatter
   ! which only has the added factor 8*pi/3)
-  integer, parameter :: MolExt_Method_Undefined    = 0
-  integer, parameter :: MolExt_Method_Parametrised = 1
-  integer, parameter :: MolExt_Method_Proper       = 2
+  integer(IntAuc), parameter :: MolExt_Method_Undefined    = 0
+  integer(IntAuc), parameter :: MolExt_Method_Parametrised = 1
+  integer(IntAuc), parameter :: MolExt_Method_Proper       = 2
 
   TYPE Error_Quantifier_Params_type
      integer(IntAuc) :: ErrorQuantMethod_Mie
@@ -233,6 +235,7 @@ module L2B_AuxPar_DataStructure
   integer(IntAuc), parameter :: ErrorQuantMethod_Mie_undefined  = 0
   integer(IntAuc), parameter :: ErrorQuantMethod_Mie_1Bweighted = 1
   integer(IntAuc), parameter :: ErrorQuantMethod_Mie_core_sens  = 2
+  integer(IntAuc), parameter :: ErrorQuantMethod_Mie_core_sens2 = 3
   !                             1234567890123456789012345678901
 
   ! allowed enum values for ErrorQuantMethod_Rayleigh
@@ -1931,6 +1934,8 @@ contains
        ErrorQuantMethod_Mie_Text = "ErrorQuantMethod_Mie_1Bweighted"
     case(ErrorQuantMethod_Mie_core_sens)
        ErrorQuantMethod_Mie_Text = "ErrorQuantMethod_Mie_core_sens"
+    case(ErrorQuantMethod_Mie_core_sens2)
+       ErrorQuantMethod_Mie_Text = "ErrorQuantMethod_Mie_core_sens2"
     case default
        call logmsg(log_error,"ERROR in Get_ErrorQuantMethod_Mie_Text "//&
                    "unknown enum value for ErrorQuantMethod_Mie")
@@ -1992,6 +1997,8 @@ contains
        ErrorQuantMethod_Mie = ErrorQuantMethod_Mie_1Bweighted
     case("ErrorQuantMethod_Mie_core_sens")
        ErrorQuantMethod_Mie = ErrorQuantMethod_Mie_core_sens
+    case("ErrorQuantMethod_Mie_core_sens2")
+       ErrorQuantMethod_Mie = ErrorQuantMethod_Mie_core_sens2
     case default
        call logmsg(log_error,"ERROR in Get_ErrorQuantMethodMie_Code: "//&
             "invalid setting for ErrorQuantMethod_Mie: ["//&

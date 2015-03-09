@@ -16,7 +16,8 @@ SUBROUTINE GBRAD_GET_AD(PGBRAD_OBS_BUF,PGBRAD_RR_BUF_AD,KGBRAD_BUF)
 
 
 !     Modifications :
-
+!     ---------------
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -26,18 +27,22 @@ USE YOMGEM    ,ONLY : YRGEM
 USE YOMECTAB  ,ONLY : NTSLVSTST
 USE YOMANCS  , ONLY : RMDI
 USE YOMCOCTP , ONLY : NGBRAD, NRADRR
-USE YOEPHY   , ONLY : NPRACCL
+USE YOEPHY   , ONLY : YREPHY
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMGBRAD , ONLY : GBRAD_NO_OBS, GBRAD_CONTAMINATED, GBRAD_OK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)    ,INTENT(INOUT) :: PGBRAD_OBS_BUF(YRGEM%NGPTOT)
 REAL(KIND=JPRB)    ,INTENT(INOUT) :: PGBRAD_RR_BUF_AD(YRGEM%NGPTOT)
 INTEGER(KIND=JPIM) ,INTENT(INOUT) :: KGBRAD_BUF(YRGEM%NGPTOT)
+
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IGBRAD_CNT (YRGEM%NGPTOT)
 REAL   (KIND=JPRB), ALLOCATABLE :: ZGBRAD_OBS(:,:), ZGBRAD_RR_AD(:,:)
@@ -49,14 +54,19 @@ INTEGER(KIND=JPIM) :: JBODY, INFO(2), IRET, IBODY
 INTEGER(KIND=JPIM) :: ICMBDY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(0)
 
+!     ------------------------------------------------------------------
+
 #include "getdb.h"
 #include "putdb.h"
 
 #include "openmp_obs.h"
 
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & TSTEP=>YRDYN%TSTEP)
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GBRAD_GET_AD',0,ZHOOK_HANDLE)
+ASSOCIATE(NPRACCL=>YREPHY%NPRACCL, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
 
 PGBRAD_OBS_BUF(:)=0.0_JPRB
 PGBRAD_RR_BUF_AD(:)=0.0_JPRB
@@ -167,9 +177,9 @@ ELSE
   WRITE(NULOUT,*) 'GBRAD_GET_AD: NO MATCHING TIME SLOT FOUND FOR TIME STEP ',NSTEP
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('GBRAD_GET_AD',1,ZHOOK_HANDLE)
-
+!     ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GBRAD_GET_AD',1,ZHOOK_HANDLE)
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE GBRAD_GET_AD

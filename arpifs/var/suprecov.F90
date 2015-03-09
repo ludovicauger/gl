@@ -86,9 +86,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sigam.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUPRECOV',0,ZHOOK_HANDLE)
 ASSOCIATE(NPPM=>YRDIMF%NPPM, &
  & NFLEVG=>YRDIMV%NFLEVG)
-IF (LHOOK) CALL DR_HOOK('SUPRECOV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !              1. Prepare the matrix of operator SIGAM
@@ -170,6 +170,6 @@ DO JLEV=1,NFLEVG
 ENDDO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUPRECOV',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUPRECOV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPRECOV

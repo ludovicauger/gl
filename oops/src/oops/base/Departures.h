@@ -146,7 +146,7 @@ Departures<MODEL>::~Departures() {
 template <typename MODEL>
 typename MODEL::ModelAtLocations * Departures<MODEL>::newGOM(
         const util::DateTime & t1, const util::DateTime & t2) const {
-  return oper_->newGOM(t1, t2);
+  return oper_->newGOM(t1, t2, true);
 }
 // -----------------------------------------------------------------------------
 template <typename MODEL>

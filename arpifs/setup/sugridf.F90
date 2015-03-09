@@ -64,6 +64,7 @@ USE YOMDYNCORE, ONLY: LAQUA
 !      M.Hamrud      01-Jul-2006 Revised surface fields
 !      R. El Khatib  26-Nov-2008  Cleaning
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!      G.Balsamo     13-Jun-2013 Add lake model fields
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ----------------------------------------------------------------------
 
@@ -94,16 +95,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gp_sstaqua.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NGPBLKS=>YRDIM%NGPBLKS, &
- & YSD_WSD=>YRSURF%YSD_WSD, YSD_VCD=>YRSURF%YSD_VCD, YSP_SBD=>YRSURF%YSP_SBD, &
- & YSD_VXD=>YRSURF%YSD_VXD, YSP_RRD=>YRSURF%YSP_RRD, YSP_SGD=>YRSURF%YSP_SGD, &
- & YSD_VVD=>YRSURF%YSD_VVD, YSD_WWD=>YRSURF%YSD_WWD, SP_RR=>YRSURF%SP_RR, &
- & YSD_VAD=>YRSURF%YSD_VAD, SP_SG=>YRSURF%SP_SG, SD_VC=>YRSURF%SD_VC, &
- & SD_VA=>YRSURF%SD_VA, SD_VF=>YRSURF%SD_VF, SD_VV=>YRSURF%SD_VV, &
- & SP_SB=>YRSURF%SP_SB, SD_WS=>YRSURF%SD_WS, YSD_VFD=>YRSURF%YSD_VFD, &
- & SD_WW=>YRSURF%SD_WW)
 IF (LHOOK) CALL DR_HOOK('SUGRIDF',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & SD_VA=>YRSURF%SD_VA, SD_VC=>YRSURF%SD_VC, SD_VF=>YRSURF%SD_VF, &
+ & SD_VV=>YRSURF%SD_VV, SD_WS=>YRSURF%SD_WS, SD_WW=>YRSURF%SD_WW, &
+ & SP_RR=>YRSURF%SP_RR, SP_SB=>YRSURF%SP_SB, SP_SG=>YRSURF%SP_SG, &
+ & SP_SL=>YRSURF%SP_SL, YSD_VAD=>YRSURF%YSD_VAD, YSD_VCD=>YRSURF%YSD_VCD, &
+ & YSD_VFD=>YRSURF%YSD_VFD, YSD_VVD=>YRSURF%YSD_VVD, YSD_VXD=>YRSURF%YSD_VXD, &
+ & YSD_WSD=>YRSURF%YSD_WSD, YSD_WWD=>YRSURF%YSD_WWD, YSP_RRD=>YRSURF%YSP_RRD, &
+ & YSP_SBD=>YRSURF%YSP_SBD, YSP_SGD=>YRSURF%YSP_SGD, YSP_SLD=>YRSURF%YSP_SLD)
 !     ------------------------------------------------------------------
 !*       1.    SET DEFAULT VALUES FOR FIELDS.
 !              ------------------------------
@@ -164,6 +165,10 @@ IF (YSP_SGD%NUMFLDS>0) THEN
   WRITE(NULOUT,'(A)') ' SNOWG '
   CALL GPNORM2(YSP_SGD%NUMFLDS,1,SP_SG)
 ENDIF
+IF (YSP_SLD%NUMFLDS>0) THEN
+  WRITE(NULOUT,'(A)') ' LAKEB '
+  CALL GPNORM2(YSP_SLD%NUMFLDS,1,SP_SL)
+ENDIF
 IF (YSP_RRD%NUMFLDS>0) THEN
   WRITE(NULOUT,'(A)') ' RESVR '
   CALL GPNORM2(YSP_RRD%NUMFLDS,1,SP_RR)
@@ -198,6 +203,6 @@ ENDIF
 CALL GSTATS(26,1)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUGRIDF',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUGRIDF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRIDF

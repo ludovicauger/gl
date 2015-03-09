@@ -13,6 +13,7 @@ SAVE
 INTEGER(KIND=JPIM),PARAMETER :: NSCLRO = 2 ! Number of scalars, 2 for T & S 
 INTEGER(KIND=JPIM),PARAMETER :: NVELO = 2  ! Number of velocity, 2 for U & V
 
+TYPE :: TOCEAN_ML
 INTEGER(KIND=JPIM) :: NDIFFO
 INTEGER(KIND=JPIM) :: NZTBLO          ! Dimension of M-O table
 INTEGER(KIND=JPIM) :: NUTBLO          ! ...
@@ -110,6 +111,7 @@ REAL(KIND=JPRB) :: RCS_KPP  ! constants for vertical turbulent shear
 ! semi-implicit time integration
 REAL(KIND=JPRB) :: RLAMBDA_KPP
 REAL(KIND=JPRB) :: RTOLFAC_KPP
+END TYPE TOCEAN_ML
 
 !---------------------------------------------------------------------
 

@@ -22,33 +22,31 @@ MODULE MOD_EMISKF
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE MOD_KFGRID
-USE YOMSATS, ONLY : MXSENSOR
+USE RTTOV_CONST, ONLY : NINST
 
 IMPLICIT NONE
 
 SAVE
 
-TYPE EMISKF_SENSOR_TYPE
-  INTEGER (KIND=JPIM) :: MSENSOR          !sensor id
+TYPE EMISKF_TYPE
   INTEGER (KIND=JPIM) :: NKF              !number of Kalman Filters
+  REAL (KIND=JPRB), POINTER    :: FREQUENCY(:) ! frequencies
   TYPE (KFGRID_TYPE),  POINTER :: KF(:)   !array of Kalman Filters
-  INTEGER (KIND=JPIM), POINTER :: C2I(:)  !links channel number to the KF(:) array index
-  INTEGER (KIND=JPIM), POINTER :: I2C(:)  !links KF(:) array index to the channel number
+  INTEGER (KIND=JPIM), POINTER :: C2I(:,:)  !links channel number to the KF(:) array index (sensor,channel)
+  CHARACTER(LEN=2), POINTER    :: C2Pol(:,:) ! links channel number to the polarisation used (sensor,channel)
   INTEGER (KIND=JPIM) :: MAXCHAN          !highest channel number used
 END TYPE
 
-
-TYPE EMISKF_SENSOR_PTR_TYPE
-  TYPE (EMISKF_SENSOR_TYPE), POINTER :: P
-END TYPE
-
+TYPE EMISKF_LUT_KNOWN_EMISCHANS
+  INTEGER (KIND=JPIM) :: SENSOR
+  INTEGER (KIND=JPIM) :: EMISCHAN
+  REAL (KIND=JPRB)    :: FREQUENCY
+  CHARACTER(LEN=2)    :: POLARISATION
+END TYPE EMISKF_LUT_KNOWN_EMISCHANS
 
 ! ==========
 ! parameters
 ! ==========
-
-INTEGER (KIND=JPIM), PARAMETER :: EMISKF_CFG_MAX_M = 1   !max dimension of obs space
-INTEGER (KIND=JPIM), PARAMETER :: EMISKF_CFG_MAX_N = 3   !max dimension of model space
 
 ! QC flags
 
@@ -63,17 +61,22 @@ INTEGER (KIND=JPIM), PARAMETER :: EMISKF_QC_INVALID_INPUT = 2
 
 ! configuration for atlases, set in EMISKF_INIT() routine
 
-INTEGER (KIND=JPIM) :: EMISKF_CFG_N    (0:MXSENSOR)      !model dimensions for each sensor
-INTEGER (KIND=JPIM) :: EMISKF_CFG_M    (0:MXSENSOR)      !obs.space dimension
-INTEGER (KIND=JPIM) :: EMISKF_CFG_NLON (0:MXSENSOR)      !longitude resolution
-INTEGER (KIND=JPIM) :: EMISKF_CFG_NLAT (0:MXSENSOR)      !latitude resolution
-REAL    (KIND=JPRB) :: EMISKF_CFG_Q    (0:MXSENSOR,EMISKF_CFG_MAX_N,EMISKF_CFG_MAX_N)  !system noise
-REAL    (KIND=JPRB) :: EMISKF_CFG_Q0   (0:MXSENSOR,EMISKF_CFG_MAX_N,EMISKF_CFG_MAX_N)  !system noise for coldstart
-REAL    (KIND=JPRB) :: EMISKF_CFG_R    (0:MXSENSOR,EMISKF_CFG_MAX_M,EMISKF_CFG_MAX_M)  !obs.error covariance
+INTEGER (KIND=JPIM), PARAMETER :: EMISKF_CFG_N = 5   !model dimensions for each sensor
+INTEGER (KIND=JPIM), PARAMETER :: EMISKF_CFG_M = 1  !obs.space dimension
+INTEGER (KIND=JPIM) :: EMISKF_CFG_NLON       !longitude resolution
+INTEGER (KIND=JPIM) :: EMISKF_CFG_NLAT       !latitude resolution
+INTEGER (KIND=JPIM) :: EMISKF_CFG_NOBSR      !number of relaxation observation for situation-dependent R
+INTEGER (KIND=JPIM) :: EMISKF_CFG_NQSIT      !approximate number of cycles to relax qsit for
+REAL    (KIND=JPRB) :: EMISKF_CFG_Q    (EMISKF_CFG_N,EMISKF_CFG_N)  !system noise
+REAL    (KIND=JPRB) :: EMISKF_CFG_Q0   (EMISKF_CFG_N,EMISKF_CFG_N)  !system noise for coldstart
+REAL    (KIND=JPRB) :: EMISKF_CFG_R    (EMISKF_CFG_M,EMISKF_CFG_M)  !obs.error covariance
+REAL    (KIND=JPRB) :: EMISKF_CFG_DEFAULT_EMIS ! default climatological emissivity
 
+! Look-up table of known emissivity channels
+TYPE (EMISKF_LUT_KNOWN_EMISCHANS), ALLOCATABLE :: LUT_EMISCHAN(:)
 
 !array of sensor objects
-TYPE (EMISKF_SENSOR_PTR_TYPE) :: EMISKF(0:MXSENSOR)
+TYPE (EMISKF_TYPE) :: EMISKF
 
 !unit number for diagnostic messages
 INTEGER (KIND=JPIM) :: EMISKF_PRINT_UNIT = -1
@@ -85,6 +88,15 @@ INTEGER (KIND=JPIM) :: EMISKF_MYPROC = 1
 REAL (KIND=8), ALLOCATABLE :: EMISKF_OBS(:,:)
 INTEGER (KIND=JPIM) ::        EMISKF_OBS_NROWS
 INTEGER (KIND=JPIM) ::        EMISKF_OBS_NCOLS
+INTEGER (KIND=JPIM), PARAMETER :: IOBS_SATID = 1
+INTEGER (KIND=JPIM), PARAMETER :: IOBS_CHAN  = 2
+INTEGER (KIND=JPIM), PARAMETER :: IOBS_LON   = 5
+INTEGER (KIND=JPIM), PARAMETER :: IOBS_LAT   = 6
+INTEGER (KIND=JPIM), PARAMETER :: IOBS_FOV   = 7
+INTEGER (KIND=JPIM), PARAMETER :: IOBS_EMIS  = 8
+INTEGER (KIND=JPIM), PARAMETER :: IOBS_ZENITH = 9
+INTEGER (KIND=JPIM), PARAMETER :: IOBS_SENSOR = 11
+
 
 
 END MODULE

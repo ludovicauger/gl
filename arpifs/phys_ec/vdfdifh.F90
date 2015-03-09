@@ -1,25 +1,50 @@
 SUBROUTINE VDFDIFH(&
  & KIDIA  , KFDIA  , KLON   , KLEV   , KDRAFT , KTOP   , KTILES, &
- & PTMST  , PFSH1D , PFLH1D , LDFLUX1D, &
+ & KTVL,KTVH,PTMST  , PFSH1D , PFLH1D , LDFLUX1D, &
  & PFRTI  , PSSRFLTI,PSLRFL , PEMIS  , PEVAPSNW, &
  & PHLICE , PTLICE , PTLWML , &
- & PSLM1  , PTM1   , PQM1   , PQTM1  , PAPHM1 , &
+ & PSLM1  , PQTM1  , PAPHM1 , &
  & PCFH   , PCFHTI , PCFQTI , PMFLX  , PSLUH  , PQTUH  , &
  & PTDIF  , PQDIF  , PCPTSTI, PQSTI  , PCAIRTI, PCSATTI, &
- & PDQSTI , PTSKTI , PTSKRAD, PTSM1M , PTSNOW , PTICE  , PSST, &
+ & PCPTSTIU,PCAIRTIU,PCSATTIU, &
+ & PDQSTI , PTSKTI , PTSKRAD, PTSM1M , &
+ & PTSNOW , PSNS   , PRSN   , PTICE  , PSST, &
  & PTHKICE, PSNTICE, &
- & PTSKTIP1,PSLGE  , PTE    , PQTE, &
- & PJQ    , PSSH   , PSLH   , PSTR   , PG0)  
+ & PTSKTIH ,PSLGE  , PQTE   , PSLGEVDF, PQTEVDF, PTSKTITE,&
+ & PJQ    , PSSH   , PSLH   , PSTR   , PG0, PJQU)  
 !     ------------------------------------------------------------------
 
 !**   *VDFDIFH* - DOES THE IMPLICIT CALCULATION FOR DIFFUSION OF S. L.
+
+!     DERIVED FROM VDIFF (CY34) BY
+!     A.C.M. BELJAARS       E.C.M.W.F.    10-11-89
+
+!     OBUKHOV-L UPDATE      ACMB          26/03/90.
+!     SKIN T CLEANING       P. VITERBO    15-11-96.
+!     TILE BOUNDARY COND.   ACMB          20-11-98.
+!     Surface DDH for TILES P. Viterbo    17-05-2000.
+!     New tile coupling, 
+!     DDH moved to VDFMAIN  A. Beljaars   2-05-2003.
+!     Mass flux terms,
+!     Flux b.c. for SCM,
+!     Moist generalization  A. Beljaars/M. Ko"hler 3-12-2004.    
+!     Multiple mass fluxes  M. Ko"hler               05-2005.
+!     Removed option for linearized    P. Lopez   02/06/2005
+!     physics (now called separately)   
+!     Add lake tile                    G. Balsamo 18/04/2008
+!     Offline Jacobians EKF P.de Rosnay/G.Balsamo 07/03/2009
 
 !     PURPOSE
 !     -------
 
 !     SOLVE TRIDIAGONAL MATRICES FOR DIFFUSION OF DRY STATIC ENERGY
 !     AND MOISTURE; IN SO DOING, IT ALSO SOLVES THE SKIN TEMPERATURE
-!     EQUATION.
+!     EQUATION AND THE SURFACE ENERGY BALANCE. 
+!     The time step can contain the over implicit factor for 
+!     extrapolation in time, or the factor for the predictor corrector 
+!     method. The output is the transformed variable (e.g. the extrapolated 
+!     in time or the hat parameters in the documentation). Output also includes 
+!     tendencies and fluxes.    
 
 !     INTERFACE
 !     ---------
@@ -37,18 +62,16 @@ SUBROUTINE VDFDIFH(&
 
 !     INPUT PARAMETERS (REAL):
 
-!     *PTMST*        DOUBLE TIME STEP (SINGLE AT 1TH STEP)
+!     *PTMST*        TIME STEP including possible extrapolation in time
 !     *PFRTI*        FRACTION OF SURFACE AREA COVERED BY TILES
 !     *PSLM1*        GENERALIZED LIQUID WATER STATIC ENERGY    AT T-1
 !                    (NOTE: In lin/adj physics = Dry static energy)
-!     *PTM1*         TEMPERATURE AT T-1
-!     *PQM1*         SPECIFIC HUMIDITY      AT T-1
 !     *PQTM1*        SPECIFIC TOTAL WATER   AT T-1
 !     *PAPHM1*       PRESSURE AT T-1
-!     *PCFH*         PROP. TO EXCH. COEFF. FOR HEAT (C,K-STAR IN DOC.)
+!     *PCFH*         Rho*K/dz (C,K-STAR IN DOC.)
 !     *PCFHTI*       IDEM FOR HEAT (SURFACE LAYER ONLY)
 !     *PCFQTI*       IDEM FOR MOISTURE (SURFACE LAYER ONLY)
-!     *PMFLX*        MASSFLUX
+!     *PMFLX*        MASSFLUX (kgm-2s-1)
 !     *PSLUH*        UPDRAFT GENERALIZED LIQUID WATER STATIC ENERGY AT HALF LEVEL
 !     *PQTUH*        UPDRAFT SPECIFIC TOTAL WATER AT HALF LEVEL
 !     *PCPTSTI*      DRY STATIC ENRGY AT SURFACE
@@ -57,6 +80,9 @@ SUBROUTINE VDFDIFH(&
 !                    FOR SURFACE FLUX COMPUTATION
 !     *PCSATTI*      MULTIPLICATION FACTOR FOR QS AT SURFACE
 !                    FOR SURFACE FLUX COMPUTATION
+!     *PCPTSTIU*     AS PCPTSTI FOR UNSTRESSED EVAPORARTION FROM LOW VEGET.
+!     *PCAIRTIU*     AS PCAIRTI FOR UNSTRESSED EVAPORARTION FROM LOW VEGET.
+!     *PCSATTIU*     AS PCSATTI FOR UNSTRESSED EVAPORARTION FROM LOW VEGET.
 !     *PDQSTI*       D/DT (PQS)
 !     *PSSRFLTI*     NET SOLAR RADIATION AT THE SURFACE, FOR EACH TILE
 !     *PSLRFL*       NET THERMAL RADIATION AT THE SURFACE
@@ -69,6 +95,8 @@ SUBROUTINE VDFDIFH(&
 !     *PTSKRAD*      SKIN TEMPERATURE OF LATEST FULL RADIATION TIMESTEP
 !     *PTSM1M*       TOP SOIL LAYER TEMPERATURE
 !     *PTSNOW*       SNOW TEMPERATURE 
+!     *PSNS*         SNOW MASS                                     
+!     *PRSN*         SNOW DENSITY
 !     *PTICE*        ICE TEMPERATURE (TOP SLAB)
 !     *PSST*         (OPEN) SEA SURFACE TEMPERATURE
 !     *PTHKICE*      SEA-ICE THICKNESS
@@ -80,15 +108,19 @@ SUBROUTINE VDFDIFH(&
 
 !     OUTPUT PARAMETERS (REAL):
 
-!     *PTDIF*        SLG-DOUBLE-TILDE DEVIDED BY ALFA
-!     *PQDIF*        QT-DOUBLE-TILDE DEVIDED BY ALFA
-!     *PTSKTIP1*     SKIN TEMPERATURE AT T+1
+!     *PTDIF*        SLG-hat (SLG at new time level)
+!     *PQDIF*        QT-hat  (SLG at new time level)
+!     *PTSKTIH*      Tsk-hat (Tsk at new time level)
+!     *PSLGEVDF*     Generalized dry static energy tendency from VDF
+!     *PQTEVDF*      Total water tendency from VDF
+!      PTSKTITE      Skin temperature tendency
 !     *PJQ*          Surface moisture flux                      (kg/m2s)
 !     *PSSH*         Surface sensible heat flux                 (W/m2)
 !     *PSLH*         Surface latent heat flux                   (W/m2)
 !     *PSTR*         Surface net thermal radiation              (W/m2)
 !     *PG0*          Surface ground heat flux (solar radiation  (W/m2)
 !                    leakage is not included in this term)
+!     *PJQU*         Surface moisture flux unstressed low veg   (kg/m2s)
 
 !     Additional parameters for flux boundary condtion (in 1D model):
 
@@ -110,31 +142,36 @@ SUBROUTINE VDFDIFH(&
 
 !     AUTHOR.
 !     -------
-!      DERIVED FROM VDIFF (CY34) BY A.C.M. BELJAARS       E.C.M.W.F.    10-11-89
+!      A. BELJAARS           10-11-1989  DERIVED FROM VDIFF (CY34)
 
 !     MODIFICATIONS.
 !     --------------
-!      DDH moved to VDFMAIN  A. Beljaars   2-05-2003.
-!      Mass flux terms,
-!      Flux b.c. for SCM,
-!      Moist generalization  A. Beljaars/M. Ko"hler 3-12-2004.    
-!      Multiple mass fluxes  M. Ko"hler               05-2005.
-!      Removed option for linearized physics (now called separately)  P. Lopez   02/06/2005
-!      Add lake tile                    G. Balsamo 18/04/2008
-!      Offline Jacobians EKF P.de Rosnay/G.Balsamo 07/03/2009
-!      Offline Jacobians EKF commented P.de Rosnay/G.Balsamo October 2009
-!      N. Semane+P.Bechtold     04-10-2012 Add RPLDARE factor for small planet
+!      A. Beljaars            2-05-2003  DDH moved to VDFMAIN
+!      M. Ko"hler                        Mass flux terms,
+!      M. Ko"hler                        Flux b.c. for SCM,
+!      A. Beljaars/M. Ko"hler 3-12-2004  Moist generalization    
+!      M. Ko"hler              May-2005  Multiple mass fluxes  M. Ko"hler
+!      P. Lopez              02/06/2005  Removed option for linearized physics
+!                                        (now called separately)
+!      G. Balsamo            18/04/2008  Add lake tile
+!      P.de Rosnay/G.Balsamo 07/03/2009  Offline Jacobians EKF
+!      P.de Rosnay/G.Balsamo   Oct-2009  Offline Jacobians EKF commented
+!      N. Semane/P.Bechtold  04-10-2012  Add RPLDARE factor for small planet
+!      Snow scheme stability fix  08-08-2013 G. Balsamo/A. Beljaars 
+!      I. Sandu    24-02-2014  Lambda skin values by vegetation type instead of tile
+!      A. Beljaars             Jan 2014  Clean-up for flexible numerics
+!      Compute unstressed evaporation  A. Beljaars 26/02/2010
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOEVDF   , ONLY : RVDIFTS
-USE YOMCST   , ONLY : RCPD     ,RG     ,RLSTT  ,RLVTT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RCPD, RG, RLSTT, RLVTT
 USE YOETHF   , ONLY : RVTMP2
-USE YOEPHY   , ONLY : LEOCWA   ,LEOCCO ,LEFLAKE
-!USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF,LUSE_JATM
-USE YOMDYNCORE  , ONLY : RPLDARE 
-USE YOMMCC   , ONLY : LNEMOLIMTHK
+USE YOMDYNCORE,ONLY : RPLDARE
+USE YOEPHY   , ONLY : YREPHY
+USE YOMMCC   , ONLY : YRMCC
+USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 
 IMPLICIT NONE
 
@@ -144,6 +181,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDRAFT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(KLON)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(KLON)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTOP 
@@ -160,8 +199,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLM1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQTM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCFH(KLON,KLEV) 
@@ -176,24 +213,32 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPTSTI(KLON,KTILES)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCAIRTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCSATTI(KLON,KTILES) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPTSTIU(KLON,KTILES) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCAIRTIU(KLON,KTILES) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCSATTIU(KLON,KTILES)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDQSTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKRAD(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSN(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTICE(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(KLON)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSKTIP1(KLON,KTILES)  
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSKTIH(KLON,KTILES)  
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLGE(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQTE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLGEVDF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQTEVDF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSKTITE(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJQ(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSH(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLH(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTR(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PG0(KLON,KTILES) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJQU(KLON,KTILES)
 
 
 REAL(KIND=JPRB) ::    ZMFLX(KLON,0:KLEV), ZMSL(KLON,0:KLEV), ZMQT(KLON,0:KLEV)
@@ -203,26 +248,26 @@ REAL(KIND=JPRB) ::    ZAA(KLON,KLEV) ,ZBB(KLON,KLEV) ,ZCC(KLON,KLEV) ,&
 REAL(KIND=JPRB) ::    Z1BET(KLON)    ,&
                     & ZAQL(KLON)     ,ZBQL(KLON)     ,ZASL(KLON)     ,&
                     & ZBSL(KLON)     ,ZSL(KLON)      ,ZQL(KLON)
-REAL(KIND=JPRB) ::    ZTSRF(KLON,KTILES)  ,ZRHOCHU(KLON,KTILES)  ,& 
-                    & ZRHOCQU(KLON,KTILES),ZJS(KLON,KTILES)      ,&
-                    & ZSSK(KLON,KTILES)   ,ZTSK(KLON,KTILES)  
+REAL(KIND=JPRB) ::    ZTSRF(KLON,KTILES)  ,& 
+                    & ZJS(KLON,KTILES)      ,&
+                    & ZSSK(KLON,KTILES)  
 
 INTEGER(KIND=JPIM) :: JK, JL, JT, JD
 
-REAL(KIND=JPRB) ::    ZQDP, ZQSP1, ZTPFAC2, ZTPFAC3,&
-                    & ZCSNQ, ZCSNS, ZCOEF1,ZCOEF2
+REAL(KIND=JPRB) ::    ZQDP, ZCSNQ, ZCSNS, ZCONS1
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('VDFDIFH',0,ZHOOK_HANDLE)
+ASSOCIATE(LEFLAKE=>YREPHY%LEFLAKE, LEOCCO=>YREPHY%LEOCCO, LEOCWA=>YREPHY%LEOCWA, &
+ & YSURF=>YREPHY%YSURF, &
+ & LNEMOLIMTHK=>YRMCC%LNEMOLIMTHK, &
+ & TSTEP=>YRRIP%TSTEP)
 
-ZTPFAC2=1.0_JPRB/RVDIFTS
-ZTPFAC3=1-ZTPFAC2
+ZCONS1=RG*PTMST
 
-!IF(.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
-! Coupled surface 
 !     ------------------------------------------------------------------
 
 !*         1.     FULL MODEL PHYSICS WITH MOIST MASS FLUX PBL
@@ -255,7 +300,7 @@ ENDDO
 
 DO JK=KTOP+1,KLEV-1
   DO JL=KIDIA,KFDIA
-    Z1DP(JL,JK)=1.0_JPRB/(PAPHM1(JL,JK)-PAPHM1(JL,JK-1))
+    Z1DP(JL,JK)=ZCONS1/(PAPHM1(JL,JK)-PAPHM1(JL,JK-1))
     ZAA(JL,JK) =(-PCFH(JL,JK-1)-ZMFLX(JL,JK-1))*Z1DP(JL,JK)
     ZCC(JL,JK) =(-PCFH(JL,JK)                 )*Z1DP(JL,JK)
     ZBB(JL,JK) =1.0_JPRB+(PCFH(JL,JK-1)+PCFH(JL,JK)&
@@ -266,7 +311,7 @@ ENDDO
 !          1.1a   THE SURFACE BOUNDARY CONDITION
 
 DO JL=KIDIA,KFDIA
-  Z1DP(JL,KLEV)=1.0_JPRB/(PAPHM1(JL,KLEV)-PAPHM1(JL,KLEV-1))
+  Z1DP(JL,KLEV)=ZCONS1/(PAPHM1(JL,KLEV)-PAPHM1(JL,KLEV-1))
   ZCC(JL,KLEV) =0.0_JPRB
   ZAA(JL,KLEV) =        (-PCFH(JL,KLEV-1)-ZMFLX(JL,KLEV-1))*Z1DP(JL,KLEV)
   ZBB(JL,KLEV) =1.0_JPRB+(PCFH(JL,KLEV-1)                 )*Z1DP(JL,KLEV)  
@@ -275,7 +320,7 @@ ENDDO
 !          1.1b   THE TOP BOUNDARY CONDITION    
 
 DO JL=KIDIA,KFDIA
-  Z1DP(JL,KTOP)=1.0_JPRB/(PAPHM1(JL,KTOP)-PAPHM1(JL,KTOP-1))
+  Z1DP(JL,KTOP)=ZCONS1/(PAPHM1(JL,KTOP)-PAPHM1(JL,KTOP-1))
   ZAA(JL,KTOP) =0.0_JPRB
   ZCC(JL,KTOP) =         (-PCFH(JL,KTOP))*Z1DP(JL,KTOP)
   ZBB(JL,KTOP) =1.0_JPRB+( PCFH(JL,KTOP)+ZMFLX(JL,KTOP))*Z1DP(JL,KTOP)
@@ -285,12 +330,12 @@ ENDDO
 
 DO JK=KTOP+1,KLEV-1
   DO JL=KIDIA,KFDIA
-    ZTYY(JL,JK) = ZTPFAC2 * PSLM1(JL,JK) &
+    ZTYY(JL,JK) = PSLM1(JL,JK) &
      & + PTMST * PSLGE(JL,JK) &
-     & + ZTPFAC2 * (ZMSL(JL,JK)-ZMSL(JL,JK-1)) * Z1DP(JL,JK)
-    ZQYY(JL,JK) = ZTPFAC2 * PQTM1(JL,JK) &
+     & + (ZMSL(JL,JK)-ZMSL(JL,JK-1)) * Z1DP(JL,JK)
+    ZQYY(JL,JK) = PQTM1(JL,JK) &
      & + PTMST * PQTE(JL,JK) &
-     & + ZTPFAC2 * (ZMQT(JL,JK)-ZMQT(JL,JK-1)) * Z1DP(JL,JK)
+     & + (ZMQT(JL,JK)-ZMQT(JL,JK-1)) * Z1DP(JL,JK)
   ENDDO
 ENDDO
 
@@ -298,31 +343,31 @@ ENDDO
 
 JK=KLEV
 DO JL=KIDIA,KFDIA
-  ZTYY(JL,JK) = ZTPFAC2 * PSLM1(JL,JK) &
+  ZTYY(JL,JK) = PSLM1(JL,JK) &
    & + PTMST * PSLGE(JL,JK) &
-   & - ZTPFAC2 * ZMSL(JL,JK-1) * Z1DP(JL,JK)
-  ZQYY(JL,JK) = ZTPFAC2 * PQTM1(JL,JK) &
+   & - ZMSL(JL,JK-1) * Z1DP(JL,JK)
+  ZQYY(JL,JK) = PQTM1(JL,JK) &
    & + PTMST * PQTE(JL,JK) &
-   & - ZTPFAC2 * ZMQT(JL,JK-1) * Z1DP(JL,JK)
+   & - ZMQT(JL,JK-1) * Z1DP(JL,JK)
 ENDDO
 
 !          1.2b   TOP
 
 JK=KTOP
 DO JL=KIDIA,KFDIA
-  ZTYY(JL,JK) = ZTPFAC2 * PSLM1(JL,JK) &
+  ZTYY(JL,JK) = PSLM1(JL,JK) &
    & + PTMST * PSLGE(JL,JK) &
-   & + ZTPFAC2 *ZMSL(JL,JK) *Z1DP(JL,JK)
-  ZQYY(JL,JK) = ZTPFAC2 * PQTM1(JL,JK) &
+   & + ZMSL(JL,JK) * Z1DP(JL,JK)
+  ZQYY(JL,JK) = PQTM1(JL,JK) &
    & + PTMST * PQTE(JL,JK) &
-   & + ZTPFAC2 *ZMQT(JL,JK) *Z1DP(JL,JK)
+   & + ZMQT(JL,JK) * Z1DP(JL,JK)
 ENDDO
 
 !*         1.3    ADD MOISTURE FLUX FROM SNOW FROM TILE 7 AS EXPLICIT TERM
 
 JK=KLEV
 DO JL=KIDIA,KFDIA
-  ZCSNQ=RG*PTMST*PFRTI(JL,7)*PEVAPSNW(JL)*Z1DP(JL,JK)
+  ZCSNQ=PFRTI(JL,7)*PEVAPSNW(JL)*Z1DP(JL,JK)
   ZCSNS=RCPD*RVTMP2*PTSKTI(JL,7)*ZCSNQ
   ZTYY(JL,JK)=ZTYY(JL,JK)-ZCSNS
   ZQYY(JL,JK)=ZQYY(JL,JK)-ZCSNQ
@@ -353,23 +398,12 @@ ENDDO
 DO JL=KIDIA,KFDIA
   ZGAM(JL,KLEV)=ZCC(JL,KLEV-1)*Z1BET(JL)
   Z1BET(JL)=1.0_JPRB/(ZBB(JL,KLEV)-ZAA(JL,KLEV)*ZGAM(JL,KLEV))
-  ZBSL(JL)=(ZTYY(JL,KLEV)-ZAA(JL,KLEV)*PTDIF(JL,KLEV-1))*RVDIFTS*Z1BET(JL)
-  ZBQL(JL)=(ZQYY(JL,KLEV)-ZAA(JL,KLEV)*PQDIF(JL,KLEV-1))*RVDIFTS*Z1BET(JL)
+  ZBSL(JL)=(ZTYY(JL,KLEV)-ZAA(JL,KLEV)*PTDIF(JL,KLEV-1))*Z1BET(JL)
+  ZBQL(JL)=(ZQYY(JL,KLEV)-ZAA(JL,KLEV)*PQDIF(JL,KLEV-1))*Z1BET(JL)
   ZQDP=1.0_JPRB/(PAPHM1(JL,KLEV)-PAPHM1(JL,KLEV-1))
-  ZASL(JL)=-RG*RPLDARE*PTMST*ZQDP*RVDIFTS*Z1BET(JL)
+  ZASL(JL)=-RG*RPLDARE*PTMST*ZQDP*Z1BET(JL)
   ZAQL(JL)=ZASL(JL)
 ENDDO
-
-!ELSE
-!! Offline Jacobian setup
-!JK=KLEV
-!DO JL=KIDIA,KFDIA
-!  ZBSL(JL)=PSLM1(JL,JK) + PTMST*PSLGE(JL,JK)
-!  ZBQL(JL)=PQTM1(JL,JK) + PTMST* PQTE(JL,JK)
-!  ZASL(JL)=0.0_JPRB
-!  ZAQL(JL)=0.0_JPRB
-!ENDDO
-!ENDIF
 
 !*         1.7    PREPARE ARRAY'S FOR CALL TO SURFACE ENERGY
 !                 BALANCE ROUTINE
@@ -377,7 +411,7 @@ ENDDO
 IF (LEOCWA .OR. LEOCCO) THEN
   ZTSRF(KIDIA:KFDIA,1)=PTSKTI(KIDIA:KFDIA,1)
 ELSE
-ZTSRF(KIDIA:KFDIA,1)=PSST(KIDIA:KFDIA)
+  ZTSRF(KIDIA:KFDIA,1)=PSST(KIDIA:KFDIA)
 ENDIF
 ZTSRF(KIDIA:KFDIA,2)=PTICE(KIDIA:KFDIA)
 ZTSRF(KIDIA:KFDIA,3)=PTSM1M(KIDIA:KFDIA)
@@ -396,28 +430,36 @@ IF (LEFLAKE) THEN
   ENDDO
 ENDIF
 
-ZCOEF1=1.0_JPRB/(RG*RPLDARE*RVDIFTS*PTMST)
-DO JT=1,KTILES
-  DO JL=KIDIA,KFDIA
-    ZRHOCHU(JL,JT)=PCFHTI(JL,JT)*ZCOEF1
-    ZRHOCQU(JL,JT)=PCFQTI(JL,JT)*ZCOEF1
-  ENDDO
-ENDDO
-
 !*         1.8    CALL TO SURFACE ENERGY BALANCE ROUTINE
 !                 REMEMBER: OUTPUT IS EXTRAPOLATED IN TIME
 
-CALL SURFSEB   (KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=KTILES,&
- & PSSKM1M=PCPTSTI,PTSKM1M=PTSKTI,PQSKM1M=PQSTI,&
- & PDQSDT=PDQSTI,PRHOCHU=ZRHOCHU,PRHOCQU=ZRHOCQU,&
+CALL SURFSEB(YDSURF=YSURF,KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,&
+ & KTILES=KTILES,KTVL=KTVL,KTVH=KTVH,&
+ & PTMST=TSTEP,PSSKM1M=PCPTSTIU,PTSKM1M=PTSKTI,PQSKM1M=PQSTI,&
+ & PDQSDT=PDQSTI,PRHOCHU=PCFHTI,PRHOCQU=PCFQTI,&
+ & PALPHAL=PCAIRTIU,PALPHAS=PCSATTIU,&
+ & PSSRFL=PSSRFLTI,PFRTI=PFRTI,PTSRF=ZTSRF,&
+ & PSNS=PSNS,PRSN=PRSN,PHLICE=PHLICE,&
+ & PSLRFL=PSLRFL,PTSKRAD=PTSKRAD,PEMIS=PEMIS,&
+ & PASL=ZASL,PBSL=ZBSL,PAQL=ZAQL,PBQL=ZBQL,&
+ & PTHKICE=PTHKICE,PSNTICE=PSNTICE,&
+!out
+ & PJS=ZJS,PJQ=PJQU,PSSK=ZSSK,PTSK=PTSKTIH,&
+ & PSSH=PSSH,PSLH=PSLH,PSTR=PSTR,PG0=PG0,&
+ & PSL=ZSL,PQL=ZQL,LNEMOLIMTHK=LNEMOLIMTHK) 
+
+CALL SURFSEB(YDSURF=YSURF,KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,&
+ & KTILES=KTILES,PTMST=TSTEP,&
+ & KTVL=KTVL,KTVH=KTVH,PSSKM1M=PCPTSTI,PTSKM1M=PTSKTI,PQSKM1M=PQSTI,&
+ & PDQSDT=PDQSTI,PRHOCHU=PCFHTI,PRHOCQU=PCFQTI,&
  & PALPHAL=PCAIRTI,PALPHAS=PCSATTI,&
  & PSSRFL=PSSRFLTI,PFRTI=PFRTI,PTSRF=ZTSRF,&
- & PHLICE=PHLICE,&
+ & PSNS=PSNS,PRSN=PRSN,PHLICE=PHLICE,&
  & PSLRFL=PSLRFL,PTSKRAD=PTSKRAD,PEMIS=PEMIS,&
  & PASL=ZASL,PBSL=ZBSL,PAQL=ZAQL,PBQL=ZBQL,&
  & PTHKICE=PTHKICE,PSNTICE=PSNTICE,&
  !out
- & PJS=ZJS,PJQ=PJQ,PSSK=ZSSK,PTSK=ZTSK,&
+ & PJS=ZJS,PJQ=PJQ,PSSK=ZSSK,PTSK=PTSKTIH,&
  & PSSH=PSSH,PSLH=PSLH,PSTR=PSTR,PG0=PG0,&
  & PSL=ZSL,PQL=ZQL,LNEMOLIMTHK=LNEMOLIMTHK)  
 
@@ -435,8 +477,8 @@ IF (LDFLUX1D) THEN
       ZJS(JL,JT)=PFSH1D(JL)+RCPD*PTSKTI(JL,JT)*RVTMP2*PFLH1D(JL)/RLVTT
       PJQ(JL,JT)=PFLH1D(JL)/RLVTT
 
-      ZSSK(JL,JT)=ZBSL(JL)-ZJS(JL,JT)*(ZASL(JL)-1.0_JPRB/ZRHOCHU(JL,JT)) 
-      ZTSK(JL,JT)=ZSSK(JL,JT)/(RCPD*(1.+RVTMP2*PQSTI(JL,JT)))
+      ZSSK(JL,JT)=ZBSL(JL)-ZJS(JL,JT)*(ZASL(JL)-1.0_JPRB/PCFHTI(JL,JT)) 
+      PTSKTIH(JL,JT)=ZSSK(JL,JT)/(RCPD*(1.+RVTMP2*PQSTI(JL,JT)))
       PSSH(JL,JT)=PFSH1D(JL)
       PSLH(JL,JT)=PFLH1D(JL)
       PSTR(JL,JT)=PSLRFL(JL)
@@ -451,19 +493,11 @@ ENDIF
 
 !*         1.11   COMPUTE PARAMETERS AT NEW TIME LEVEL 
 
-DO JT=1,KTILES
-  DO JL=KIDIA,KFDIA
-    PTSKTIP1(JL,JT)=ZTPFAC2*ZTSK(JL,JT)+ZTPFAC3*PTSKTI(JL,JT)
-    ZQSP1=PQSTI(JL,JT)+PDQSTI(JL,JT)*(ZTSK(JL,JT)-PTSKTI(JL,JT))
-  ENDDO
-ENDDO
-
 !*         1.12   COPY LOWEST MODEL SOLUTION FROM SURFSEB
 
-ZCOEF2=1.0_JPRB/RVDIFTS
 DO JL=KIDIA,KFDIA
-  PTDIF(JL,KLEV)=ZSL(JL)*ZCOEF2
-  PQDIF(JL,KLEV)=ZQL(JL)*ZCOEF2
+  PTDIF(JL,KLEV)=ZSL(JL)
+  PQDIF(JL,KLEV)=ZQL(JL)
 ENDDO
 
 !*         1.13   BACK-SUBSTITUTION.
@@ -474,6 +508,37 @@ DO JK=KLEV-1,KTOP,-1
     PQDIF(JL,JK)=PQDIF(JL,JK)-ZGAM(JL,JK+1)*PQDIF(JL,JK+1)
   ENDDO
 ENDDO
+
+!*         1.6     COMPUTATION OF TENDENCIES.
+
+!-----------------------------------------------------------------------------
+! Input: PSLM1    liq. static energy at the start of the time step
+!        PSLGE    liq. static energy tendency dynamics
+!        PQTM1    total water at the start of the time step
+!        PQTE     total water tendency dynamics
+!
+!Output: PTDIF    liq. static energy at the end the time step including dynamics
+!        PQDIF    total water at the end the time step including dynamics
+!        PSLGEVDF liq. static energy tendency from diffusion only
+!        PQTEVDF  total water tendency from diffusion only
+!-----------------------------------------------------------------------------
+
+PSLGEVDF(KIDIA:KFDIA,1:KTOP-1)=0.0_JPRB
+PQTEVDF(KIDIA:KFDIA,1:KTOP-1)=0.0_JPRB
+
+DO JK=KTOP,KLEV
+  DO JL=KIDIA,KFDIA
+    PSLGEVDF(JL,JK)=(PTDIF(JL,JK)-PSLM1(JL,JK))/PTMST - PSLGE(JL,JK)
+    PQTEVDF(JL,JK) =(PQDIF(JL,JK)-PQTM1(JL,JK))/PTMST - PQTE(JL,JK)
+  ENDDO
+ENDDO
+
+DO JT=1,KTILES
+  DO JL=KIDIA,KFDIA
+    PTSKTITE(JL,JT)=(PTSKTIH(JL,JT)-PTSKTI(JL,JT))/PTMST 
+  ENDDO
+ENDDO
   
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('VDFDIFH',1,ZHOOK_HANDLE)
 END SUBROUTINE VDFDIFH

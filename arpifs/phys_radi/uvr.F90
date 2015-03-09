@@ -52,9 +52,9 @@ SUBROUTINE UVR &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOERAD   , ONLY : NOVLP
-USE YOECLD   , ONLY : REPSEC
-USE YOEOVLP  , ONLY : RA1OVLP
+USE YOERAD   , ONLY : YRERAD
+USE YOECLD   , ONLY : YRECLD
+USE YOEOVLP  , ONLY : YREOVLP
 
 IMPLICIT NONE
 
@@ -113,6 +113,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "uvde.intfb.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UVR',0,ZHOOK_HANDLE)
+ASSOCIATE(REPSEC=>YRECLD%REPSEC, &
+ & RA1OVLP=>YREOVLP%RA1OVLP, &
+ & NOVLP=>YRERAD%NOVLP)
 
 
 !*         1.    INITIALIZATION
@@ -326,6 +329,7 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UVR',1,ZHOOK_HANDLE)
 END SUBROUTINE UVR
 

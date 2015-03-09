@@ -96,6 +96,28 @@ IF (LHOOK) CALL DR_HOOK('SATOBFREQ',0,ZHOOK_HANDLE)
 !               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
             endif
          endif
+
+         if (SATID == 471) then ! INSAT-3D AMVs
+            if(FREQ .gt. 0.4357D14-epsilon .and. FREQ .lt. 0.4357D14+epsilon ) then
+               ID_FREQ=1        ! WV mixed
+            elseif(FREQ .gt. 0.78299D14-epsilon .and. FREQ .lt. 0.78299D14+epsilon ) then
+               ID_FREQ=2        ! IR2
+            elseif(FREQ .gt. 0.277D14-epsilon .and. FREQ .lt.  0.277D14+epsilon ) then
+               ID_FREQ=1        ! IR1
+            elseif(FREQ .gt. 0.4600D15-epsilon .and. FREQ .lt.  0.4600D15+epsilon ) then
+               ID_FREQ=1        ! VIS
+            else 
+               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
+            endif
+         endif
+
+         if (SATID == 810) then  ! COMS AMVs
+            ID_FREQ=1
+            if(FREQ .gt. 0.8D14-epsilon .and. FREQ .lt. 0.8D14+epsilon ) then
+               ID_FREQ=2        ! IR2 (3.75um)
+            endif
+         endif
+
 IF (LHOOK) CALL DR_HOOK('SATOBFREQ',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SATOBFREQ

@@ -41,7 +41,7 @@ if (LL_first .AND. kfblk > db(khandle)%nfileblocks) then
   db(khandle)%ciomap(kfblk) = cdfile
   db(khandle)%grpsize(kfblk) = kgrpsize
   db(khandle)%nfileblocks = max(db(khandle)%nfileblocks, kfblk)
-  if (kfblk == 1) then ! Enforce db(khandle)%ctables(1:ntables) into the cache
+  if (.not.associated(db(khandle)%ctables)) then ! Enforce db(khandle)%ctables(1:ntables) into the cache
 !    write(0,*) 'create_iomap.F90: before ODB_getnames(... "table")'
     ntables = ODB_getnames(khandle, '*', 'table')
 !    write(0,*) 'create_iomap.F90: ntables[1]=',ntables

@@ -56,6 +56,16 @@ USE YOMGF1S  , ONLY : UNLEV0   ,VNLEV0   ,TNLEV0   ,QNLEV0   ,CNLEV0 ,&
 
 IMPLICIT NONE
 
+#include "sudyn1s.intfb.h"
+#include "suct01s.intfb.h"
+#include "rdres.intfb.h"
+#include "sugc1s.intfb.h"
+#include "sugpd1s.intfb.h"
+#include "sugp1s.intfb.h"
+#include "sufcdf.intfb.h"
+#include "sugdi1s.intfb.h"
+#include "sucdh1s.intfb.h"
+
 INTEGER :: NCID,IERR		! for netcdf interface
 
 INTEGER(KIND=JPIM) :: MUFI,MVFI,MTFI,MQFI,MPSFI,MSRFFI,MTRFFI,MR30FI,MS30FI, &
@@ -154,60 +164,14 @@ R30FI => GFOR(:,:,MR30FI)
 S30FI => GFOR(:,:,MS30FI)
 R30FI_C => GFOR(:,:,MR30CFI)
 S30FI_C => GFOR(:,:,MS30CFI)
-print *, 'Entring station forcing call'
+
 IF (CFFORC == 'netcdf')THEN
   CALL SUFCDF
-ELSEIF (CFFORC == 'grib')THEN
-  CALL SUFGRB
-ELSEIF (CFFORC=='cabauw87') THEN
-  CALL SUFCABAUW87R23
-ELSEIF (CFFORC=='cabauw95') THEN
-  CALL SUFCABAUW9596
-ELSEIF (CFFORC=='smosrex') THEN
-  CALL SUFSMOSREX03
-ELSEIF (CFFORC=='boreas'.or.CFFORC(1:5)=='berms') THEN     !  work for SSA, NSA sites
-  CALL SUFBOREAS
-ELSEIF (CFFORC=='arme') THEN
-  CALL SUFARME
-ELSEIF (CFFORC=='fife') THEN
-  CALL SUFFIFE
-ELSEIF (CFFORC=='mobilhy') THEN
-  CALL SUFMOBI
-ELSEIF (CFFORC=='sebex') THEN
-  CALL SUFSEBE
-ELSEIF (CFFORC=='garderen') THEN
-  CALL SUFSPEULD
-ELSEIF (CFFORC=='alterra') THEN
-  CALL SUFLOOBOS
-ELSEIF (CFFORC=='litf') THEN
-  CALL SUFLITF
-ELSEIF (CFFORC=='sahel') THEN
-  CALL SUFSAHEL
-ELSEIF (CFFORC=='avign') THEN
-  CALL SUFAVIGN
-ELSEIF (CFFORC=='murex') THEN
-  CALL SUFMUREX
-ELSEIF (CFFORC(1:3)=='ddh') THEN     !  work for ddh ascii
-  CALL SUDDH
-ELSEIF (CFFORC(1:7)=='fluxnet') THEN !  work for fluxnet ascii
-  CALL SUFLAKE
-ELSEIF (CFFORC(1:4)=='lake') THEN    !  work for lakes ascii
-  CALL SUFLAKE
-ELSEIF (CFFORC(1:3) =='Alp' .OR.  &
-       CFFORC(1:3) =='Brm' .OR.  &
-       CFFORC(1:3) =='Hit' .OR.  &
-       CFFORC(1:3) =='Frs' .OR.  &
-       CFFORC(1:3) =='Hyy'        ) THEN
-  CALL SUFSNOWMIP2
-ELSEIF (CFFORC(1:3) =='CDP' ) THEN
-  CALL SUFCOLDEPORTE
-ELSEIF (CFFORC /= 'islscp') THEN
+ELSE
   WRITE (NULOUT,"(' Forcing data set ',a,' not known ')")&
    &CFFORC(1:len_trim(CFFORC))
   CALL ABORT
 ENDIF
-print *, 'Station forcing call inished'
-!*       ALLOCATES FORCING VARIABLES
 
 IF(ISLAB > 1)THEN
   DEALLOCATE (UNLEV0)
@@ -246,6 +210,8 @@ ALLOCATE (FCRF(NPOI))
 ALLOCATE (FLSSF(NPOI))
 ALLOCATE (FCSF(NPOI))
 
+CNLEV0(:,:) = 0._JPRB
+CNLEV1(:,:) = 0._JPRB 
 !*       ALLOCATES THE DIAGNOSTIC VARIABLES.
 
 CALL SUGDI1S

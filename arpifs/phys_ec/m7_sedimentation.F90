@@ -113,8 +113,8 @@ REAL(KIND=JPRB) :: zxtp1(klon ,klev,ntrac)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------
-ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',0,ZHOOK_HANDLE)
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 
   !--- 0) Initialisations:
 
@@ -283,6 +283,6 @@ IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',0,ZHOOK_HANDLE)
   ENDDO !jt=1, ntrac
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',1,ZHOOK_HANDLE)
 END SUBROUTINE m7_sedimentation

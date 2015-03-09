@@ -58,9 +58,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trans_inq.h"  
 
 !     ------------------------------------------------------------------ 
-ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG, &
- & NDGSUR=>YRDIM%NDGSUR)
 IF (LHOOK) CALL DR_HOOK('SULEGA',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG, &
+ & NDGSUR=>YRDIM%NDGSUR, NRESOL=>YRDIM%NRESOL)
 !     ------------------------------------------------------------------ 
 
 !*       1.    Allocate space (moved from SUALLO)
@@ -69,7 +69,7 @@ IF (LHOOK) CALL DR_HOOK('SULEGA',0,ZHOOK_HANDLE)
 ! ky: allocated if LELAM=T too to avoid problems but they should not be used under LELAM=T.
 !     RMU and RSQM2 appear in SLCSET dummy arg interface, but are used under SLCSET for LELAM=F only.
 !     RLATIG is used in SUGRIB for LELAM=T too.
-ALLOCATE(YRCSGLEG)
+
 ALLOCATE(YRCSGLEG%RW    (NDGLG))
 ALLOCATE(YRCSGLEG%RMU   (NDGSAG:NDGENG))
 ALLOCATE(YRCSGLEG%R1MU2 (NDGSAG:NDGENG))
@@ -83,7 +83,7 @@ ALLOCATE(YRCSGLEG%RLATIG(NDGSAG:NDGENG))
 !*       2.    Gaussian latitudes and weights 
 !              ------------------------------ 
 
-CALL TRANS_INQ(PMU=YRCSGLEG%RMU(1:),PGW=YRCSGLEG%RW)
+CALL TRANS_INQ(KRESOL=NRESOL,PMU=YRCSGLEG%RMU(1:),PGW=YRCSGLEG%RW)
 
 !*       3.    Computes related arrays
 !              -----------------------
@@ -133,6 +133,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SULEGA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SULEGA',1,ZHOOK_HANDLE)
 END SUBROUTINE SULEGA

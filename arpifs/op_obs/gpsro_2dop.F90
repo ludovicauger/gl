@@ -74,7 +74,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZXPP(KDLEN,K_IMXCOUNT)      ! bending angl
 ! local variables           
 
 
-INTEGER(KIND=JPIM) :: i,j,I_K,I_L,isplit 
+INTEGER(KIND=JPIM) :: i,j,I_K,I_L,isplit,ICEN 
+INTEGER(KIND=JPIM) :: I_LEVM(K_IMXCOUNT) ! model level number
 REAL(KIND=JPRB) :: Z_LAT                     ! latitude 
 REAL(KIND=JPRB) :: Z_ROC                     ! radius of curvature
 REAL(KIND=JPRB) :: Z_PRES(YRDIMV%nflevg,KHORIZ)     ! pressure values
@@ -97,6 +98,11 @@ REAL(KIND=JPRB) :: ZCOMP_DRY_INV(YRDIMV%nflevg,KHORIZ)        ! inverse of comp.
 REAL(KIND=JPRB) :: ZCOMP_WET_INV(YRDIMV%nflevg,KHORIZ)        ! inverse of comp. of water vap.
 REAL(KIND=JPRB) :: zdtheta_use
 
+! for EnKF
+
+REAL(KIND=JPRB) :: Z_PWT(K_IMXCOUNT)  ! For estimating the pressure at the ob.
+REAL(KIND=JPRB) :: Z_PRES_AT_OB
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gpscalc_compress2d.intfb.h"
@@ -107,8 +113,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DOP',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 ! initialise zxpp
 
@@ -119,6 +125,9 @@ P_ZXPP(:,:) = RMDI
 isplit = isplit_traj
 Z_2D = zed_2d_traj
 
+! central profile
+
+ICEN = KHORIZ/2 +1
 
 ! fudge - nasty
 
@@ -233,18 +242,58 @@ DO i = 1, klen
    & Z_ROC,        &
    & Z_2D,         &
    & Z_APATH,      &
-   & Z_ALPHA)  
+   & Z_ALPHA,      &
+   & I_LEVM,       &  ! for EnKF
+   & Z_PWT)           ! for EnKF
    
 
 ! Now store the bending angles
 
-  P_ZXPP(i,1:K_IMXCOUNT) = Z_ALPHA(1:K_IMXCOUNT)           
+  P_ZXPP(i,1:K_IMXCOUNT) = Z_ALPHA(1:K_IMXCOUNT)
+
+!
+! Approximate pressure at tangent point for EnKF
+!
+
+  j=1
+  I_L=1
+       
+  DO I_K = MLNKH2B(i),MLNKH2B(i+1) - 1
+     
+    IF (K_IVNMRQ(i,I_L) == nvnumb(76)) THEN
+
+       IF (Z_ALPHA(j) == RMDI .OR. Z_PWT(j) == RMDI) THEN
+       
+           ROBODY(I_K,MDB_JACOBIAN_PEAK) = RMDI
+       ELSE   
+
+! interpolate pressure between model levels to ob.
+           Z_PRES_AT_OB = & 
+          &Z_PWT(j)*LOG(Z_PRES(I_LEVM(j),ICEN)) + (1.0_JPRB- Z_PWT(j))*LOG(Z_PRES(I_LEVM(j)+1,ICEN))    
+
+           Z_PRES_AT_OB = EXP(Z_PRES_AT_OB)
+! store value in body
+           ROBODY(I_K,MDB_JACOBIAN_PEAK) = Z_PRES_AT_OB
+
+       ENDIF  
+
+      j=j+1
+
+    ENDIF 
+      
+    I_L = I_L + 1
+      
+    IF (j > K_IMXCOUNT) EXIT
+            
+  ENDDO
+
+
    
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DOP',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE gpsro_2dop

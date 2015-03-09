@@ -141,8 +141,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trans_inq.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NMENG=>YRGEM%NMENG)
 IF (LHOOK) CALL DR_HOOK('OPENFPFA',0,ZHOOK_HANDLE)
+ASSOCIATE(NMENG=>YRGEM%NMENG)
 !     ------------------------------------------------------------------
 
 LLCREATED = .FALSE.
@@ -392,6 +392,6 @@ DEALLOCATE(INOZPA)
 DEALLOCATE(INLOPA)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('OPENFPFA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('OPENFPFA',1,ZHOOK_HANDLE)
 END SUBROUTINE OPENFPFA

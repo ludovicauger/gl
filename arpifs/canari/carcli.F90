@@ -14,7 +14,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : CNMEXP
-USE YOMRIP   , ONLY : NINDAT
+USE YOMRIP0  , ONLY : NINDAT
+
+!-------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -23,13 +25,15 @@ LOGICAL :: LLEX
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-------------------------------------------------------------------
+
 #include "fcttim.func.h"
 
 #include "sugridva.intfb.h"
 
 !-------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('CARCLI',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------
 
 ! Condition 1 : premier jour et premier reseau du mois courant
 
@@ -58,6 +62,6 @@ IF (NDD(NINDAT) <= 1) THEN
   ENDIF
 ENDIF
 
+!-------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CARCLI',1,ZHOOK_HANDLE)
-
 END SUBROUTINE CARCLI

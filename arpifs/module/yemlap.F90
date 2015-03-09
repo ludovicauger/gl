@@ -56,7 +56,7 @@ TYPE :: TLEP
   INTEGER(KIND=JPIM),ALLOCATABLE:: MVALUE(:)
 END TYPE TLEP
 
-TYPE(TLEP),POINTER :: YRLEP
+TYPE(TLEP),POINTER :: YRLEP => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YEMLAP

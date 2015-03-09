@@ -106,7 +106,8 @@ READ (JPNULNAM, '(A)') CLSTR
 
 DO
   READ (JPNULNAM, '(A)') CLSTRT
-  IF (INDEX(CLSTRT,'=') == 0) EXIT
+  CLSTRT = ADJUSTL(CLSTRT)
+  IF (CLSTRT(1:1) == '/') EXIT
 
 ! strip spaces from CLSTR before = sign
   I = 1

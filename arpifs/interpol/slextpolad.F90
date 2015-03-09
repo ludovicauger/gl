@@ -84,8 +84,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "check_sl_struct.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NSTENCILWIDE=>YRDIM%NSTENCILWIDE)
 IF (LHOOK) CALL DR_HOOK('SLEXTPOLAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTENCILWIDE=>YRDIM%NSTENCILWIDE)
 !     ------------------------------------------------------------------
 
 LLMASK1=.FALSE.
@@ -241,6 +241,6 @@ IF (LSLDEBUG) CALL CHECK_SL_STRUCT(YDSL,'SLEXTPOLAD')
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SLEXTPOLAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SLEXTPOLAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SLEXTPOLAD

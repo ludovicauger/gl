@@ -125,8 +125,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "rt6s_gems_ad.intfb.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('AER_REFL_AD',0,ZHOOK_HANDLE)
+ASSOCIATE(NGEMS=>YGFL%NGEMS, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 !********************************************************************************************************
 ! TRAJECTORY CALCULATIONS
@@ -289,6 +290,6 @@ ENDDO ! LOOP ON CHANNELS  (JJ)
      ZAERASY(:,:,:) = 0.0_JPRB 
      ZAEREXT(:,:,:) = 0.0_JPRB
 
-IF (LHOOK) CALL DR_HOOK('AER_REFL_AD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('AER_REFL_AD',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_REFL_AD

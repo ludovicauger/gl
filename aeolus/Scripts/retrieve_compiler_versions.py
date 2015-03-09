@@ -141,6 +141,8 @@ def RetrieveCompilerVersions(TmpfileDir):
         version_command = "pgf90 -V"
     elif (F90_COMPILER == "sxf90"):
         version_command = "sxf90 -V"
+    elif (F90_COMPILER == "ftn"):
+        version_command = "ftn -V"
     else:
         # try to guess a sensible setting, based on OSNAME
         if   (OSNAME == "LINUX"):
@@ -198,6 +200,8 @@ def RetrieveCompilerVersions(TmpfileDir):
         version_command = "icc --version"
     elif (C_COMPILER == "sxc++"):
         version_command = "sxc++ -V"
+    elif (C_COMPILER == "cc"):
+        version_command = "cc -V"
     else:
         # try to guess a sensible setting, based on OSNAME
         if   (OSNAME == "LINUX"):

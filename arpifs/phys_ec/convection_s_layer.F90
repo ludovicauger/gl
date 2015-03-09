@@ -1,6 +1,6 @@
 SUBROUTINE CONVECTION_S_LAYER( &
  ! Input quantities
- &  KDIM, LDSLPHY, LDRAIN1D, state, tendency, PAUX, &
+ &  KDIM, LDSLPHY, LDRAIN1D, state, tendency_cml, tendency_tmp, PAUX, &
  ! Input/Output quantities
  &  LLKEYS, PDIAG, AUXL, FLUX, PSURF, GEMSL, & 
  ! Output tendencies
@@ -20,8 +20,9 @@ SUBROUTINE CONVECTION_S_LAYER( &
 ! KDIM     : Derived variable for dimensions
 ! LDSLPHY  : Key for SL phys
 ! LDRAIN1D : Key for 1D rain assim
-! state    : Derived variable for model state
-! tendency : D. V. for model tendencies (entering convection) from processes before 
+! state    : Derived variable for  model state
+! tendency_cml : D. V. for model resulting tendencies
+! tendency_tmp : D. V. for model tendencies entering convection
 ! PAUX     : Derived variables for general auxiliary quantities
 
 !     ==== Input/output ====
@@ -55,6 +56,7 @@ SUBROUTINE CONVECTION_S_LAYER( &
 
 !     MODIFICATIONS.
 !     --------------
+!     F. Vana  Oct-2013  Bugfix
 
 !-----------------------------------------------------------------------
 
@@ -75,7 +77,8 @@ TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 LOGICAL                        , INTENT (IN)   :: LDSLPHY
 LOGICAL                        , INTENT (IN)   :: LDRAIN1D
 TYPE (STATE_TYPE)              , INTENT (IN)   :: state
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency
+TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_cml
+TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_tmp
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (KEYS_LOCAL_TYPE)         , INTENT(INOUT) :: LLKEYS
 TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
@@ -95,8 +98,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YSD_VN=>YRSURF%YSD_VN)
 IF (LHOOK) CALL DR_HOOK('CONVECTION_S_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VN=>YRSURF%YSD_VN)
 
 !     ------------------------------------------------------------------
 
@@ -108,12 +111,15 @@ CALL CUCALLN2 &
   & TSPHY,&
   & state%T     , state%q  , state%u    , state%v,&
   & PAUX%PVERVEL, FLUX%PDIFTQ, FLUX%PDIFTS, PAUX%PAPRS,&
-  & PAUX%PRSF1  , PAUX%PRS1  , PAUX%PGEOM1, PAUX%PGEOMH,&
-  & tendency_loc%T  , tendency%T, tendency_loc%q, tendency%q, tendency_loc%u , tendency%u, tendency_loc%v ,tendency%v ,&
+  & PAUX%PRSF1  , PAUX%PRS1  , PAUX%PGEOM1, PAUX%PGEOMH, PAUX%PGAW,&
+  & tendency_loc%T, tendency_cml%T, tendency_tmp%T,&
+  & tendency_loc%q, tendency_cml%q, tendency_tmp%q,&
+  & tendency_loc%u, tendency_cml%u, tendency_tmp%u,&
+  & tendency_loc%v ,tendency_cml%v, tendency_tmp%v,&
   & PSURF%PSD_VN(:,YSD_VN%YACPR%MP),&
-  & AUXL%ITOPC  , AUXL%IBASC , AUXL%ITYPE,&
-  & AUXL%ICBOT  , AUXL%ICTOP , AUXL%IBOTSC, LLKEYS%LLCUM , LLKEYS%LLSC,&
-  & AUXL%ZLU    , AUXL%ZLUDE , PDIAG%PMFU , PDIAG%PMFD,&
+  & AUXL%ITOPC  , AUXL%IBASC , PDIAG%ITYPE,&
+  & PDIAG%ICBOT , PDIAG%ICTOP, AUXL%IBOTSC, LLKEYS%LLCUM , LLKEYS%LLSC,&
+  & PDIAG%ZLU   , PDIAG%ZLUDE, PDIAG%PMFU , PDIAG%PMFD,&
   & FLUX%PDIFCQ , FLUX%PDIFCS, FLUX%PFHPCL, FLUX%PFHPCN,&
   & FLUX%PFPLCL , FLUX%PFPLCN, FLUX%PSTRCU, FLUX%PSTRCV, FLUX%PFCCQL, FLUX%PFCCQN,&
   & PDIAG%Pmfude_rate ,    PDIAG%Pmfdde_rate ,   PDIAG%pcape,&
@@ -121,6 +127,6 @@ CALL CUCALLN2 &
 
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CONVECTION_S_LAYER',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CONVECTION_S_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE CONVECTION_S_LAYER

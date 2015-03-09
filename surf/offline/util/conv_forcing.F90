@@ -223,7 +223,7 @@ DO WHILE (ERR /= GRIB_END_OF_FILE .AND. TSTEP < NTSTEPS )
   CALL GRIB_GET(IGRIB,'values',VALUES)
 
   SELECT CASE (TRIM(VAR_NAME))
-    CASE ('SWdown','LWdown','Snowf','Rainf','Tair','Qair','Wind_E','Wind_N')
+    CASE ('SWdown','LWdown','Snowf','Rainf','Tair','Qair','Wind_E','Wind_N','Wind')
       TSTEP=TSTEP+1
     CASE ('PSurf')
       TSTEP=TSTEP+1

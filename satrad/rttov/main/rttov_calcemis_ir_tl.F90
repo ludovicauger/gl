@@ -109,15 +109,11 @@ SUBROUTINE rttov_calcemis_ir_tl( &
         !1. Over sea, emissivity is computed using RTIASI model
         !------------------------------------------------------------------
         windsp = sqrt(profiles(iprof)%s2m%u ** 2_jpim + profiles(iprof)%s2m%v ** 2_jpim)
-        IF (profiles(iprof)%s2m%u /= 0._jprb .AND. profiles(iprof)%s2m%v /= 0._jprb) THEN
+        IF (profiles(iprof)%s2m%u /= 0._jprb .OR. profiles(iprof)%s2m%v /= 0._jprb) THEN
           windsp_tl = (profiles_tl(iprof)%s2m%u * profiles(iprof)%s2m%u + &
                        profiles_tl(iprof)%s2m%v * profiles(iprof)%s2m%v) / windsp
-        ELSE IF (profiles(iprof)%s2m%u == 0._jprb .AND. profiles(iprof)%s2m%v == 0._jprb) THEN
+        ELSE
           windsp_tl = (profiles_tl(iprof)%s2m%u + profiles_tl(iprof)%s2m%v) / sqrt(2._jprb)
-        ELSE IF (profiles(iprof)%s2m%u == 0._jprb .AND. profiles(iprof)%s2m%v /= 0._jprb) THEN
-          windsp_tl = profiles_tl(iprof)%s2m%v
-        ELSE IF (profiles(iprof)%s2m%u /= 0._jprb .AND. profiles(iprof)%s2m%v == 0._jprb) THEN
-          windsp_tl = profiles_tl(iprof)%s2m%u
         ENDIF
         aems(j)    = coef_pccomp%emiss_c1(chan) + coef_pccomp%emiss_c2(chan) * windsp + &
                      coef_pccomp%emiss_c3(chan) * windsp ** 2_jpim

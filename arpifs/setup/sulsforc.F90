@@ -31,20 +31,20 @@ SUBROUTINE SULSFORC(KULOUT)
 !     Author.
 !     -------
 !        S. Malardel
+!        Original : 06-01-04
 
 !     Modifications.
 !     --------------
-!        Original : 06-01-04
 !        E. Bazile and I. Beau : 2011-01-18 Nudging options.
-
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOM_YGFL , ONLY : YGFL
-USE YOMCT0   , ONLY : NSTOP, LSFORC
-USE YOMDYN   , ONLY : YRDYN
+USE YOMCT0   , ONLY : LSFORC
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLSFORC
 
 !     ------------------------------------------------------------------
@@ -68,9 +68,9 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NGFL_FORC=>YGFL%NGFL_FORC, &
- & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SULSFORC',0,ZHOOK_HANDLE)
+ASSOCIATE(NGFL_FORC=>YGFL%NGFL_FORC, &
+ & NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
 
 !     ------------------------------------------------------------------
 
@@ -351,6 +351,6 @@ WRITE(UNIT=KULOUT,FMT='(''  RZ0_FORC  '', E14.7, &
 
 ! -----------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SULSFORC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SULSFORC',1,ZHOOK_HANDLE)
 END SUBROUTINE SULSFORC

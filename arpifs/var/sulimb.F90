@@ -28,6 +28,8 @@ SUBROUTINE SULIMB
 !     -------------
 !        Y.Tremolet    29-May-2008 Print Jo table by bins
 !        A.Geer        29-Nov-2010 Event and status summary in JO diag table
+!        K. Yessad (July 2014): Move some variables.
+!        C. Lupu (Nov 2014) Updates to sensors and platform lists from rttov_consts
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -41,10 +43,13 @@ USE YOMLIMB  , ONLY : Y_LIMBGRP_TABLE, NLIMBGRP,  &
   &  MTANDEMX,MPAZ,MOCEANSAT_2,MCNOFS,MCOMS_1,MCOMS_2,MSACC
 USE YOMANCS  , ONLY : NMDI
 USE YOMCOCTP , ONLY : NLIMB, CCMOOTP, NGPSRO, NLRAD
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NJOTISZ, NPRTBINS
 USE YOMNMEV  , ONLY : NODEV1
 USE YOMDB
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -60,6 +65,8 @@ INTEGER(KIND=JPIM) :: JISERIES, JISATID
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
@@ -68,9 +75,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
-!===============================================================
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SULIMB',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLP = NPRINTLEV >= 1 .OR. LALLOPR
 IU = NULOUT
 
@@ -144,7 +152,6 @@ DO J=1,NLIMBGRP
   ELSE
     Y_LIMBGRP_TABLE(J)%rtcoef_pos = J
 
-!    IF (ISENSOR < 0 .OR. ISENSOR > MXSENSOR) THEN
     IF ( ISENSOR /= MSENSOR_MIPAS ) THEN
       WRITE(IU,*)'***ERROR IN SULIMB: ISENSOR=',ISENSOR,&
        & ' OUT OF RANGE IN Y_LIMBGRP_TABLE(J): J,bufrsatid,codetype=',&
@@ -343,8 +350,7 @@ ENDDO
 
 !     1.7 If bias correction needs to be specified, include it here
 
-
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SULIMB',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

@@ -7,6 +7,7 @@ program TestWriteAuxCaldata
   !     Modifications:
   !     06-Jul-2011  J. de Kloe  Initial version
   !     02-Nov-2012  J. de Kloe  remove unused use imports
+  !     27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -69,9 +70,7 @@ program TestWriteAuxCaldata
   !*** initialisations ***
   error_flag = no_error
 
-!  call InitWriteAuxCalfileModule(error_flag)
-  call InitWriteAuxCalfileModule(standalone_version=.true.,&
-                                 error_flag=error_flag)
+  call InitWriteAuxCalfileModule(error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteAuxCalfileModule()")
 

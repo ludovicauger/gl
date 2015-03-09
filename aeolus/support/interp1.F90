@@ -15,6 +15,8 @@ MODULE INTERP1
   ! 15-Apr-2009 J. de Kloe   added some safety catches to be sure no
   !                          divisions by zero can occur
   ! 28-Apr-2009 D. Tan       Real exponent a**2._r8_ -> a*a
+  ! 28-Apr-2014 J. de Kloe   implement Hunt_JdK to replace the old HUNT_NR
+  !                          which is copyright numerical recipes
   !
   !  #]
   !  #[ Modules used
@@ -22,11 +24,15 @@ MODULE INTERP1
   USE Numerics, only: r8_,missing_indicator_real_r8
   USE ErrorHandler, only: no_error,error_programming
   IMPLICIT NONE
+
+  ! used for zero/equality checking of reals
+  real(r8_), parameter :: eps = 1.e-30
+
   !  #]
 CONTAINS
   !------------------------
-  SUBROUTINE HUNT(n,xx,x,jlo)
-    !  #[
+  SUBROUTINE HUNT_NR(n,xx,x,jlo) ! no longer used; [to be deleted]
+    !  #[ original numerical recipes version
     integer,   intent(in)    :: n
     integer,   intent(inout) :: jlo
     real(r8_), intent(in)    :: x,xx(1:n)
@@ -38,7 +44,8 @@ CONTAINS
     ! that x is out of range.jlo on input is taken as the initial guess 
     ! for jlo on output. 
     !
-    ! See numerical recipes
+    ! See numerical recipes, page 112, on:
+    ! http://apps.nrbook.com/fortran/index.html
     !
     ! 2003 Paul Poli   First F90 version
     ! 
@@ -68,7 +75,7 @@ CONTAINS
        else if (x.ge.xx(jhi).eqv.ascnd) then
           ! not done hunting
           jlo=jhi
-          inc=inc+inc
+          inc=inc+inc ! double step size
           goto 1
        endif
     else
@@ -80,13 +87,18 @@ CONTAINS
        else if (x.lt.xx(jlo).eqv.ascnd) then
           ! not done hunting
           jhi=jlo
-          inc=inc+inc
+          inc=inc+inc ! double step size
           goto 2
        endif
     endif
 3   if (jhi-jlo .eq. 1) then
-       if (x.eq.xx(n)) jlo=n-1
-       if (x.eq.xx(1)) jlo=1
+       if (ascnd) then
+          if (x.ge.xx(n)) jlo=n-1
+          if (x.le.xx(1)) jlo=1
+       else
+          if (x.le.xx(n)) jlo=n-1
+          if (x.ge.xx(1)) jlo=1
+       end if
        return
     endif
     jm=(jhi+jlo)/2
@@ -97,10 +109,122 @@ CONTAINS
     endif
     goto 3
     
-  END SUBROUTINE HUNT
+  END SUBROUTINE HUNT_NR
     !  #]
-  SUBROUTINE Spline_Calc (n, x, y, b, c, d, m, x0, y0, error_flag, flag_extrapolate)
+  SUBROUTINE HUNT_JdK(n,xx,x,jlo)
+    !  #[ rewritten to prevent copyright trouble with numercial recipes
+    integer,   intent(in)    :: n
+    integer,   intent(inout) :: jlo
+    real(r8_), intent(in)    :: xx(1:n)
+    real(r8_), intent(in)    :: x
+    
+    !
+    ! Given an array xx(1:n) and given a value x returns a value jlo
+    ! such that x is between xx(jlo) and xx(jlo+1). xx(1:n) must be monotonic,
+    ! either increasing or decreasing. 
+    ! reported jlo values are between 1 and n-1.
+    ! jlo=0 or jlo=n is returned to indicate that x is out of range.
+    ! the input jlo is kept to keep identical interface to the 
+    ! numerical recipes version of the routine but is not used.
+    !
+    ! Method, devide the array in 2 halves and check in which part the
+    ! the requested point occurs. Then repeat this untill the exact location
+    ! is found.
+    !
+    ! 28-Apr-2014 initial version by J. de Kloe, KNMI
+    ! 
+    
+    integer   :: i_left, i_right, i_mid
+    real(r8_) :: x_left, x_right, x_mid
+    logical   :: ascending
+    
+    ascending = .true.
+    if (xx(n).lt.xx(1)) ascending = .false.
+    
+    !print *,'Looking for x=',x
+    !print *,'n=',n,'xx(1) = ',xx(1),'xx(n) = ',xx(n)
+
+    i_left  = 1
+    i_right = n
+    x_left  = xx(i_left)
+    x_right = xx(i_right)
+
+    if (ascending) then
+       if (x .lt. x_left) then
+          jlo = 0
+          return
+       end if
+       if (x .gt. x_right) then
+          jlo=n
+          return
+       end if
+    else ! descending
+       if (x .gt. x_left) then
+          jlo = 0
+          return
+       end if
+       if (x .lt. x_right) then
+          jlo=n
+          return
+       end if
+    end if
+
+    searchloop: do
+       i_mid = (i_left+i_right)/2
+       x_mid = xx(i_mid)
+       !print *,'old: i left,mid,right = ',i_left,i_mid,i_right
+       !print *,'old: x left,mid,right = ',x_left,x_mid,x_right
+       if ((i_mid .eq. i_left) .or. (i_mid .eq. i_right)) exit searchloop
+
+       if (ascending) then
+          if ((x .ge. x_left) .and. (x .le. x_mid)) then
+             ! continue search in left halve of current area
+             !i_left = i_left
+             !x_left = x_left
+             i_right = i_mid
+             x_right = x_mid
+          else
+             ! continue search in right halve of current area
+             i_left = i_mid
+             x_left = x_mid
+             !i_right = i_right
+             !x_right = x_right   
+          end if
+       else ! descending
+          if ((x .le. x_left) .and. (x .ge. x_mid)) then
+             ! continue search in left halve of current area
+             !i_left = i_left
+             !x_left = x_left
+             i_right = i_mid
+             x_right = x_mid
+          else
+             ! continue search in right halve of current area
+             i_left = i_mid
+             x_left = x_mid
+             !i_right = i_right
+             !x_right = x_right   
+          end if
+       end if
+       !print *,'new: i left,mid,right = ',i_left,i_mid,i_right
+       !print *,'new: x left,mid,right = ',x_left,x_mid,x_right
+    end do searchloop
+
+    if (x .le. x_mid) then
+       ! solution found in left halve of current area
+       jlo = i_left
+    else
+       ! solution found in right halve of current area
+       jlo = i_mid
+    end if
+    
+    if (jlo.eq.n) jlo=n-1
+
+  END SUBROUTINE HUNT_JDK
+    !  #]
+  SUBROUTINE Spline_Calc (n, x, y, b, c, d, m, x0, y0, &
+                          error_flag, flag_extrapolate)
     !  #[
+
     ! This routine calculates, given inputs x(1:n),y(1:n)
     ! and arrays b,c,d, (1:n) calculated by Spline_Init
     ! the cubic-spline interpolated values y0(1:m) at positions
@@ -129,7 +253,7 @@ CONTAINS
 
     klo=1
     do i=1,m
-       call hunt(n,x,x0(i),klo)
+       call hunt_JdK(n,x,x0(i),klo)
        if (klo.lt.n.and.klo.ge.1) then
           !khi=klo+1 ! not used !
           dx=x0(i)-x(klo)
@@ -221,7 +345,7 @@ CONTAINS
  15 DO i = 2, n
        ! for this b(i-1) I am not absolutely sure that it will never 
        ! be zero, so apply a test for it before deviding
-       if (b(i-1).eq.0._r8_) then
+       if (abs(b(i-1)) .lt. eps) then
           print *,"Spline_Init: ERROR division by zero intercepted:"
           print *,"offending value: b(i-1) = ",b(i-1)
           error_flag = error_programming
@@ -234,7 +358,7 @@ CONTAINS
 
     ! for this b(n) I am not absolutely sure that it will never 
     ! be zero, so apply a test for it before deviding
-    if (b(n).eq.0._r8_) then
+    if (abs(b(n)) .lt. eps) then
        print *,"Spline_Init: ERROR division by zero intercepted:"
        print *,"offending value: b(n) = ",b(n)
        error_flag = error_programming
@@ -248,7 +372,7 @@ CONTAINS
 
        ! for this b(i) I am not absolutely sure that it will never 
        ! be zero, so apply a test for it before deviding
-       if (b(i).eq.0._r8_) then
+       if (abs(b(i)) .lt. eps) then
           print *,"Spline_Init: ERROR division by zero intercepted:"
           print *,"offending value: b(i) = ",b(i)
           error_flag = error_programming
@@ -361,8 +485,8 @@ CONTAINS
        jlo=0
        jhi=n+1
        do while (j.ne.n+1)
-          if (xx(j).eq.x) j0=j
-          if (xx(j).lt.x) jlo=maxval((/jlo,j/))
+          !if (xx(j).eq.x) j0=j
+          if (xx(j).le.x) jlo=maxval((/jlo,j/))
           if (xx(j).gt.x) jhi=minval((/jhi,j/))
           j=j+inc
        enddo
@@ -374,8 +498,8 @@ CONTAINS
        jlo=n+1
        jhi=0
        do while (j.ne.0)
-          if (xx(j).eq.x) j0=j
-          if (xx(j).lt.x) jlo=minval((/jlo,j/))
+          !if (xx(j).eq.x) j0=j
+          if (xx(j).le.x) jlo=minval((/jlo,j/))
           if (xx(j).gt.x) jhi=maxval((/jhi,j/))
           j=j+inc
        enddo

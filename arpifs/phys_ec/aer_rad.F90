@@ -30,8 +30,8 @@ USE YOMCST   , ONLY : RG
 USE YOEAEROP , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC &
                   & , ASY_SU, ASY_OM, ASY_DD, ASY_SS, ASY_BC &
                   & , OMG_SU, OMG_OM, OMG_DD, OMG_SS, OMG_BC
-USE YOEAERSNK, ONLY : RRHTAB
-USE YOEAERSRC, ONLY : NMAXTAER, NTYPAER 
+USE YOEAERSNK, ONLY : YREAERSNK
+USE YOEAERSRC, ONLY : YREAERSRC
 USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
@@ -75,8 +75,10 @@ REAL(KIND=JPRB) :: ZEPSTAU
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
-ASSOCIATE(NAERO=>YGFL%NAERO)
 IF (LHOOK) CALL DR_HOOK('AER_RAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NAERO=>YGFL%NAERO, &
+ & RRHTAB=>YREAERSNK%RRHTAB, &
+ & NMAXTAER=>YREAERSRC%NMAXTAER, NTYPAER=>YREAERSRC%NTYPAER)
 
 ZEPSTAU=1.E-20_JPRB
 
@@ -161,11 +163,11 @@ ENDDO
           ZALF(JAER)=ALF_OM(IRH(JL,JK),IWAVL)
           ZOMG(JAER)=OMG_OM(IRH(JL,JK),IWAVL)
           ZASY(JAER)=ASY_OM(IRH(JL,JK),IWAVL)
-        ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN	           ! tropospheric BC 4 or volcanic-related ash 6
+        ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN   ! tropospheric BC 4 or volcanic-related ash 6
           ZALF(JAER)=ALF_BC(IWAVL)
           ZOMG(JAER)=OMG_BC(IWAVL)
           ZASY(JAER)=ASY_BC(IWAVL)
-        ELSEIF (ITYP == 5 .OR. ITYP == 7) THEN	           ! tropospheric 5 or volcanic-related 7 SO4
+        ELSEIF (ITYP == 5 .OR. ITYP == 7) THEN   ! tropospheric 5 or volcanic-related 7 SO4
           IF (ITYP == 5 .AND. IBIN ==2) THEN
             ZALF(JAER)=0._JPRB
             ZOMG(JAER)=0._JPRB
@@ -230,6 +232,6 @@ ENDDO
 
 9002 format(1x,'just about to come out of AER_RAD')
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('AER_RAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('AER_RAD',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_RAD

@@ -16,7 +16,12 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <errno.h>
+#ifdef MACOSX
+#include <limits.h>
+#define MAXLONG LONG_MAX
+#else
 #include <values.h>
+#endif
 
 #include "lfi_type.h"
 #include "lfi_alts.h"

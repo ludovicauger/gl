@@ -1,7 +1,8 @@
 SUBROUTINE STORE_SEKF_CV(KIDIA,KFDIA,KLON,&
  & KSTGLO, KSTEP,&
  & PVSM_ML, PT2M_TEMP, PTD2M_TEMP,&
- & PTB_CMEM)
+ & PTB_CMEM,&
+ & KSTYPE)
 
 !**** *STORE_SEKF_CV*  - store soil moisture and 2 m temperature fields from 
 !                        the fg and perturbed SEKF model runs
@@ -18,6 +19,7 @@ SUBROUTINE STORE_SEKF_CV(KIDIA,KFDIA,KLON,&
 !     PT2M_TEMP  :  Temperature at 2 m at time t
 !     PTD2M_TEMP :  Dew point temperature at 2 m at time t
 !     PTB_CMEM   :  Microwave radiances computed with CMEM at time t
+!     KSTYPE     :  Soil type to be used in SEKF for error matrices structures
 
 !     Purpose.
 !     --------
@@ -59,7 +61,7 @@ USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMANCS  , ONLY : RMDI
 USE YOMGEM   , ONLY : YRGEM
-USE YOMSEKF  , ONLY : T2M_FG, TD2M_FG, VOL_SM_FG, TTB_FG, NSLAY, N_SEKF_PT
+USE YOMSEKF  , ONLY : T2M_FG, TD2M_FG, VOL_SM_FG, TTB_FG, NSLAY, N_SEKF_PT, STYPE
 USE YOMSMOS  , ONLY : NPOL_MAX, NANG_MAX
 
 IMPLICIT NONE
@@ -68,6 +70,7 @@ REAL(KIND=JPRB)     ::  ZHOOK_HANDLE
 REAL(KIND=JPRB), INTENT(IN)     ::  PVSM_ML(YRDIM%NPROMA,NSLAY)
 REAL(KIND=JPRB), INTENT(IN)     ::  PT2M_TEMP(YRDIM%NPROMA), PTD2M_TEMP(YRDIM%NPROMA)
 REAL(KIND=JPRB), INTENT(IN)     ::  PTB_CMEM(YRGEM%NGPTOT,0:NPOL_MAX-1,NANG_MAX)
+INTEGER(KIND=JPIM), INTENT(IN)  ::  KSTYPE(YRDIM%NPROMA)
 INTEGER(KIND=JPIM), INTENT(IN)  ::  KLON, KIDIA, KFDIA, KSTEP
 INTEGER(KIND=JPIM), INTENT(IN)  ::  KSTGLO
 INTEGER(KIND=JPIM)              ::  IBLK, JL, JK
@@ -75,9 +78,9 @@ INTEGER(KIND=JPIM)              ::  IPOL, IANG, IROF
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('STORE_SEKF_CV',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT)
 
 ! store volumetric soil moisture
 IBLK=(KSTGLO-1)/KLON + 1
@@ -93,6 +96,7 @@ TTB_FG(:,IBLK,:,:,KSTEP,N_SEKF_PT+1) = RMDI
 DO JL=KIDIA,KFDIA
   T2M_FG(JL,IBLK,KSTEP,N_SEKF_PT+1) = PT2M_TEMP(JL)
   TD2M_FG(JL,IBLK,KSTEP,N_SEKF_PT+1) = PTD2M_TEMP(JL)
+  STYPE(JL,IBLK) = KSTYPE(JL)
 
   IROF = JL+(IBLK-1)*KLON
    DO IPOL = 0, NPOL_MAX-1
@@ -104,6 +108,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('STORE_SEKF_CV',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('STORE_SEKF_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE STORE_SEKF_CV

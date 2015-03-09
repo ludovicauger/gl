@@ -28,6 +28,7 @@ module L2C_RayleighVec_MDS
   ! 16-Feb-2012 J. de kloe  simplify Get_ByteSize* functions
   ! 01-Mar-2012 J. de Kloe  adapt to changes in l2bc_datastructure
   ! 10-May-2012 J. de Kloe  adapt to CM
+  ! 03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
@@ -43,6 +44,7 @@ module L2C_RayleighVec_MDS
                               Read_L2C_Height_Bin_VecWind, &
                               Get_ByteSize_L2C_Height_Bin_VW, &
                               AsciiWrite_L2C_HghtBin_VecWind
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        IntAc,  IntAuc, IntAl, &
        IntAus,  maxlen_IntAus,  SetIntAus,  &
@@ -157,7 +159,8 @@ contains
     !  #]
   subroutine Write_L2C_RayleighVec_MDS(fileunit,RayleighVec_MDS,error_flag)
     !  #[
-    integer,         intent(in)  :: fileunit                ! input
+    !integer,         intent(in)  :: fileunit                ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2C_RayleighVec_MDS_type), &
                      intent(in)  :: RayleighVec_MDS         ! input
     integer,         intent(out) :: error_flag              ! output
@@ -185,7 +188,8 @@ contains
     !  #]
   subroutine Read_L2C_RayleighVec_MDS(fileunit,RayleighVec_MDS,error_flag)
     !  #[
-    integer,                        intent(in)  :: fileunit
+    !integer,                        intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2C_RayleighVec_MDS_type), intent(inout) :: RayleighVec_MDS
     integer,                        intent(out) :: error_flag
 

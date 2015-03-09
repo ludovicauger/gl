@@ -13,6 +13,7 @@ module AuxCal_SPH
   ! History:
   ! 04-Jul-2011  J. de Kloe   Initial version
   ! 07-Jul-2011  J. de Kloe   Correct case for a few field name definitions
+  ! 04-Mar-2014  J. de Kloe   move to buffering file IO for binary files
   !
   !  #] 
   !  #[ Modules used
@@ -655,7 +656,8 @@ contains
     ! Writes the AuxCal Specific Product Header (KVT values).
 
     TYPE(AuxCal_SPH_type), pointer     :: AuxCal_SPH
-    integer,               intent(in)  :: fileunit
+    !integer,               intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,               intent(out) :: error_flag
 
     ! local variables
@@ -663,7 +665,7 @@ contains
     character(len=64) :: kvt_value
     character(len=64) :: phys_unit
     integer           :: max_value_length
-    integer           :: filepos_end,filepos_start
+    integer(i8_)      :: filepos_end,filepos_start
     integer           :: nbytes_written, nbytes_expected
     character(len=30) :: filepos_txt
 
@@ -682,7 +684,9 @@ contains
     ! as double check, compare the number of bytes written
     ! to what was expected from the GetByteSize_AuxCal_SPH_KVT() function
     ! so store the filepointer before we write anything
-    inquire(unit=fileunit,nextrec=filepos_start)
+    !inquire(unit=fileunit,nextrec=filepos_start)
+    call GetFilePointer(fileunit,filepos_start,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     write(filepos_txt,*,err=999) filepos_start
     call logmsg(log_debug,"in Write_AuxCal_SPH_to_KVT: "//&
@@ -814,13 +818,15 @@ contains
 
     ! as double check, compare the number of bytes written
     ! to what was expected from the GetByteSize_AuxCal_SPH_KVT() function
-    inquire(unit=fileunit,nextrec=filepos_end)
+    !inquire(unit=fileunit,nextrec=filepos_end)
+    call GetFilePointer(fileunit,filepos_end,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     write(filepos_txt,*,err=999) filepos_end
     call logmsg(log_debug,"in Write_AuxCal_SPH_to_KVT: "//&
          "filepos_end = "//trim(adjustl(filepos_txt)))
 
-    nbytes_written  = filepos_end-filepos_start
+    nbytes_written  = int(filepos_end-filepos_start)
     nbytes_expected = GetByteSize_AuxCal_SPH_KVT()
 
     IF (nbytes_written .ne. nbytes_expected) THEN
@@ -859,7 +865,8 @@ contains
     ! convention of choice.
 
     TYPE(AuxCal_SPH_type), pointer     :: AuxCal_SPH
-    integer,               intent(in)  :: fileunit
+    !integer,               intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,               intent(out) :: error_flag
     ! optional input
     logical, optional,     intent(in)  :: Compare

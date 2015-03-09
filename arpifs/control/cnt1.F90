@@ -75,6 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "screen.intfb.h"
 #include "su1yom.intfb.h"
 #include "suobs.intfb.h"
+#include "suobsb.intfb.h"
 #include "sualldfi.intfb.h"
 #include "suprepjcdfi.intfb.h"
 #include "evjcdfi.intfb.h"
@@ -90,7 +91,10 @@ CALL SU1YOM
 !*       2.    set up observations (LOBSC1)
 !              ----------------------------
 
-IF (LOBSC1 .AND. LOBS) CALL SUOBS
+IF (LOBSC1 .AND. LOBS) THEN
+  CALL SUOBS
+  CALL SUOBSB
+ENDIF
 
 IF (LJCDFI) THEN
   CALL SUPREPJCDFI(NULOUT)

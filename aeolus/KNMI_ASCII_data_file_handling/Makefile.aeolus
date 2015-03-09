@@ -1,0 +1,83 @@
+#-------------------------------------------------------------#
+#    makefile for the KNMI_ASCII_data_file_handling directory #
+#    for the ADM L2B processor                                #
+#                                                             #
+#    Written by:  J. de Kloe, KNMI                            #
+#    created:     10-Oct-2013                                 #
+#    last change: 21-Jan-2014                                 #
+#-------------------------------------------------------------#
+
+# General settings and compiler options
+include  ../Makeoptions
+
+# include a little file defining which support objects to use
+include ../support/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../Systemsettings
+include ../library_definition
+
+# include the dependency to the support modules in the compiler options
+MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT)
+MYLINKFLAGS = $(MYF90FLAGS)
+
+# executables to be made by this script
+EXECUTABLE1 = test_adm_write_ascii_data
+EXECUTABLE2 = test_write_knmi_ascii_data
+
+# objects needed by the executables
+DEP_OBJECTS = $(OBJECTS_SUPPORT)
+OBJECTS1    = adm_write_ascii_data.o $(DEP_OBJECTS)
+OBJECTS2    = write_knmi_ascii_data.o adm_write_ascii_data.o $(DEP_OBJECTS)
+
+# make all test programs when make is used without options
+all: $(EXECUTABLE1) $(EXECUTABLE2)
+
+# link the first executable
+$(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
+                $(EXECUTABLE1).o $(OBJECTS1) \
+                $(LIBS_DIR) $(LIBS)
+
+# make all needed object files
+$(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
+
+# link the second executable
+$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
+                $(EXECUTABLE2).o $(OBJECTS2) \
+                  $(LIBS_DIR) $(LIBS)
+
+
+# make all needed object files
+$(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
+
+$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
+
+adm_write_ascii_data.o: adm_write_ascii_data.F90 $(DEP_OBJECTS)
+
+write_knmi_ascii_data.o: write_knmi_ascii_data.F90 \
+               adm_write_ascii_data.o $(DEP_OBJECTS)
+
+# make the support modules. if needed
+$(OBJECTS_SUPPORT):
+	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up and build again
+#--------------------------------------------------------------------
+.PHONY : again
+again:
+	$(MAKE) -f Makefile.aeolus clean; $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	$(RM) $(RMFLAGS) *.mod *.o *~
+	$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
+#--------------------------------------------------------------------

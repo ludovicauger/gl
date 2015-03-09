@@ -40,15 +40,14 @@ SUBROUTINE SUFPUF
 !     --------------
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMFPC   , ONLY : NFPDOM
-USE YOMFPF   , ONLY : RFPMAT   ,RFPFIL   ,NEXPMFPSF
+USE YOMFPF   , ONLY : RFPMAT, RFPFIL, NEXPMFPSF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLAP   , ONLY : YRLAP
-USE SPGEOM_MOD, ONLY : GMR
+USE SPGEOM_MOD,ONLY : YSPGEOM
 
 !      ----------------------------------------------------------------
 
@@ -73,8 +72,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "mxtrma.h"
 
 !      ----------------------------------------------------------------
-ASSOCIATE(NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SUFPUF',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
+ & MYMS=>YRLAP%MYMS, NSE0L=>YRLAP%NSE0L, &
+ & GMR=>YSPGEOM%GMR)
+
 !      ----------------------------------------------------------------
   
 !*       1.    PRELIMINARY ACTIONS.
@@ -86,7 +88,7 @@ call flush(nulout)
 ! indices for array RFPMAT.
 IOFF(1)=0
 DO JMLOC=1,NUMP
-  IM=YRLAP%MYMS(JMLOC)
+  IM=MYMS(JMLOC)
   IOFF(JMLOC+1)=IOFF(JMLOC)+(NSMAX+1-IM)**2
 ENDDO
 
@@ -108,8 +110,8 @@ DO J=1,NFPDOM
     ! -- The mapping factor is ignored and RFPMAT is taken equal to "f"
 
     DO JMLOC=1,NUMP
-      IM=YRLAP%MYMS(JMLOC)
-      IS0=YRLAP%NSE0L(JMLOC)
+      IM=MYMS(JMLOC)
+      IS0=NSE0L(JMLOC)
 
       ZOU(IM:NSMAX,IM:NSMAX)=0.0_JPRB
       DO JN=IM,NSMAX
@@ -136,8 +138,8 @@ DO J=1,NFPDOM
     ENDDO
 
     DO JMLOC=1,NUMP
-      IM=YRLAP%MYMS(JMLOC)
-      IS0=YRLAP%NSE0L(JMLOC)
+      IM=MYMS(JMLOC)
+      IS0=NSE0L(JMLOC)
 
       ! * computes M (1-g)/g
       ZIN(IM:NSMAX,IM:NSMAX)=0.0_JPRB
@@ -207,6 +209,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFPUF',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUFPUF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPUF

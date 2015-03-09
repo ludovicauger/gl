@@ -113,12 +113,10 @@ USE PARKIND1  ,ONLY : JPIB
 implicit none
 INTEGER(KIND=JPIB),INTENT(IN)    :: KA 
 INTEGER(KIND=JPIB)  :: I_mask1,I_mask2,I_mask3,I_mask4
-#ifdef RS6K
-data I_mask1/z7FF8000000000000/
-data I_mask2/z7FFFFFFFFFFFFFFF/
-data I_mask3/zFFF8000000000000/
-data I_mask4/zFFFFFFFFFFFFFFFF/
-#endif
+data I_mask1/z"7FF8000000000000"/
+data I_mask2/z"7FFFFFFFFFFFFFFF"/
+data I_mask3/z"FFF8000000000000"/
+data I_mask4/z"FFFFFFFFFFFFFFFF"/
   lnanq=((KA >= I_mask1.and.KA <= I_mask2) .or. (KA >= I_mask3.and.KA <= I_mask4))
 end function lnanq
 
@@ -127,11 +125,9 @@ USE PARKIND1  ,ONLY : JPIB
 implicit none
 INTEGER(KIND=JPIB),INTENT(IN)    :: KA
 INTEGER(KIND=JPIB)  :: I_mask1,I_mask2,I_mask3,I_mask4
-#ifdef RS6K
-data I_mask1/z7FF0000000000000/
-data I_mask2/z7FF7FFFFFFFFFFFF/
-data I_mask3/zFFF0000000000000/
-data I_mask4/zFFF7FFFFFFFFFFFF/
-#endif
+data I_mask1/z"7FF0000000000000"/
+data I_mask2/z"7FF7FFFFFFFFFFFF"/
+data I_mask3/z"FFF0000000000000"/
+data I_mask4/z"FFF7FFFFFFFFFFFF"/
   lnans=((KA >= I_mask1.and.KA <= I_mask2) .or. (KA >= I_mask3.and.KA <= I_mask4))
 end function lnans

@@ -149,7 +149,7 @@ USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,&
  & RTT      ,RDT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  & RGAMD    ,RKAPPA  
-USE YOERAD   , ONLY : NOVLP
+USE YOERAD   , ONLY : YRERAD
 USE YOMRAD15 , ONLY : NOVLP15
 
 !-----------------------------------------------------------------------
@@ -269,6 +269,7 @@ FOSM(PRF)=MAX(FOSM0(PRF),ZSMCRIT)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBR',0,ZHOOK_HANDLE)
+ASSOCIATE(NOVLP=>YRERAD%NOVLP)
 !-----------------------------------------------------------------------
 
 !*
@@ -980,5 +981,6 @@ DO JLON=KIDIA,KFDIA
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACNEBR',1,ZHOOK_HANDLE)
 END SUBROUTINE ACNEBR

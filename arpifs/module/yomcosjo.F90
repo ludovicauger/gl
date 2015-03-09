@@ -4,9 +4,9 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARDIMO  , ONLY : JPXVAR, JPNOTP, JPHUBLEV
 USE PARERR   , ONLY : JPMXESLV
 USE PARCMA   , ONLY : JPMXTOCH, JPMXOCT, JP_NUMEV 
-USE YOMSATS  , ONLY : MXSENSOR
-USE YOM_YGFL , ONLY : JPGHG, JPGRG,JPCHEM_ASSIM
-USE PARERSCA , ONLY : JPQCELL,JPICELL
+USE RTTOV_CONST  , ONLY : NINST
+USE YOM_YGFL , ONLY : JPGHG, JPCHEM_ASSIM
+USE PARERSCA , ONLY : JPQCELL,JPICELL,JPHCELL,JPRCELL
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
@@ -27,6 +27,7 @@ SAVE
 !        P. Lopez      07-Oct-2010 Added ln(rain+1) variable
 !        A. Geer       22-Nov-2010 Event summary table 
 !        C.Payan       06-Mar-2012 37t1_bf.04/38_main LSCATT_UPWDFLAG added
+!        C. Lupu       19-Nov-2014  Updates to sensors and platform lists from rttov_consts
 
 !*
 
@@ -79,9 +80,6 @@ INTEGER(KIND=JPIM), PARAMETER :: NVAR_SFR=47 !L-band brightness temperature
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_LRR=48 !log transform of precipitation
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_LBS=49 !aerosol lidar backscatter
 
-INTEGER(KIND=JPIM), PARAMETER    :: &
- & NVAR_GRG(JPGRG)=(/50,51,52,53,54/)
-
 INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  &  NVAR_U  ,NVAR_U10,NVAR_DD ,NVAR_FF ,NVAR_H  &
  & ,NVAR_H2 ,NVAR_T  ,NVAR_Z  ,NVAR_DZ ,NVAR_LH &
@@ -92,10 +90,7 @@ INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  & ,NVAR_LRA,NVAR_CHEM,NVAR_GHG,NVAR_COD&
  & ,NVAR_RAO,NVAR_RFA,NVAR_ODA&
  & ,NVAR_DOW&
- & ,NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR, NVAR_LBS,NVAR_GRG /)
-
-CHARACTER(len=10), PARAMETER  :: &
- & CVAR_GRG(JPGRG)=(/'NOX       ',    'SO2       ',    'CO        ',    'For       ',    'GO3       '  /)
+ & ,NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR, NVAR_LBS /)
 
 CHARACTER(len=10), PARAMETER  :: &
  & CVAR_CHEM(JPCHEM_ASSIM)=(/'NO2       ',    'SO2       ',    'CO        ',    'CH2O      ',    'O3        '  /)
@@ -112,7 +107,7 @@ CHARACTER(len=10), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
  & ,    'RFL       ',    'APD       ',    'RO        ',    'HLS       ',    'AOD       '&
  & ,    'LRA       ',CVAR_CHEM       ,CVAR_GHG        ,    'COD       ',    'RAO       '&
  & ,    'RFA       ',    'ODA       ',    'DOW       ',    'SM        ',    'SMN       '&
- & ,    'SFR       ',    'LRR       ',    'LBS       ',CVAR_GRG /)
+ & ,    'SFR       ',    'LRR       ',    'LBS       ' /)
 
 INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR
 
@@ -126,8 +121,9 @@ INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR
 !                        default value .F. in defrun
 !     WSCAT5_FAC  R    reduction factor for NSCAT5 (Qscat data),used in hjo 
 !                      default (historical) value WSCAT5_FAC=0.25_jprb in defrun
-!     WSCAT6_FAC  R    reduction factor for NSCAT6 (Qscat data),used in hjo 
+!     WSCAT6_FAC  R    reduction factor for NSCAT6 (Oscat/Hscat/Rscat data),used in hjo 
 !                      default (historical) value WSCAT6_FAC=0.25_jprb in defrun
+
 LOGICAL :: LQSCATT ,LSCATT_UPWDFLAG
 REAL(KIND=JPRB) :: WSCAT5_FAC,WSCAT6_FAC
 
@@ -144,6 +140,8 @@ INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP) :: NGCVVAR
 !     ROERR_RAD1C R    OBSERVATION ERRORS FOR 1C RADIANCES
 !     ROERR_QSCAT R    OBSERVATION ERRORS FOR QUIKSCAT WINDS
 !     ROERR_OSCAT R    OBSERVATION ERRORS FOR OCEANSAT-2 WINDS
+!     ROERR_HSCAT R    OBSERVATION ERRORS FOR HSCAT (HY-2A) WINDS
+!     ROERR_RSCAT R    OBSERVATION ERRORS FOR RapidSCAT WINDS
 !     LVARQCG     L    SWITCH VARIATIONAL QC ON/OFF GLOBALLY
 !     LQVARQC     L    SWITCH QUADRATIC VARIATIONAL QC ON/OFF
 !     LVARQC      L    SWITCH VARIATIONAL QC ON/OFF BY VAR. AND OBS-TYPE
@@ -153,16 +151,18 @@ INTEGER(KIND=JPIM) :: NITERQC
 REAL(KIND=JPRB) :: RAQC(JPXVAR,JPNOTP)
 REAL(KIND=JPRB) :: RLQC(JPXVAR,JPNOTP)
 REAL(KIND=JPRB) :: RBGQC(JPXVAR,JPNOTP,3)
-REAL(KIND=JPRB) :: ROERR_RAD1C(0:MXSENSOR,JPMXTOCH)
-REAL(KIND=JPRB) :: RAQC_RAD1C(0:MXSENSOR,JPMXTOCH)
-REAL(KIND=JPRB) :: RLQC_RAD1C(0:MXSENSOR,JPMXTOCH)
-REAL(KIND=JPRB) :: RBGQC_RAD1C(0:MXSENSOR,JPMXTOCH,3)
+REAL(KIND=JPRB) :: ROERR_RAD1C(0:NINST-1,JPMXTOCH)
+REAL(KIND=JPRB) :: RAQC_RAD1C(0:NINST-1,JPMXTOCH)
+REAL(KIND=JPRB) :: RLQC_RAD1C(0:NINST-1,JPMXTOCH)
+REAL(KIND=JPRB) :: RBGQC_RAD1C(0:NINST-1,JPMXTOCH,3)
 REAL(KIND=JPRB) :: ROERR_QSCAT(JPQCELL)
 REAL(KIND=JPRB) :: ROERR_OSCAT(JPICELL)
+REAL(KIND=JPRB) :: ROERR_HSCAT(JPHCELL)
+REAL(KIND=JPRB) :: ROERR_RSCAT(JPRCELL)
 LOGICAL :: LVARQCG
 LOGICAL :: LQVARQC
 LOGICAL :: LVARQC(JPXVAR,JPNOTP)
-LOGICAL :: LVARQC_RAD1C(0:MXSENSOR)
+LOGICAL :: LVARQC_RAD1C(0:NINST-1)
 
 !* Variational Quality Control with Huber
 !     RHUBERLEFT            R    LEFT HUBER CUTOFF VALUES 
@@ -196,6 +196,8 @@ INTEGER(KIND=JPIM) :: NTROPOP
 
 INTEGER(KIND=JPIM) :: NHLSFGOPT
 REAL(KIND=JPRB) :: ZHLSFGOPT 
+
+REAL(KIND=JPRB) :: FGERRGROWTH
 
 !* Modification of sigmaos by a global factor
 REAL(KIND=JPRB)            :: SIGMAO_COEF(JPNOTP)    ! normalization coefficient of sigmaos
@@ -278,8 +280,8 @@ REAL(KIND=JPRB)    :: OBSHSCALE
 !                            ON/OFF FOR 1C RADIANCES
 !  NIC_OERRCOR_CHANS  Look-up table for channel numbers for error correlations
 !  RIC_OERRCOR_RAD1C R CORRELATION MATRIX 
-LOGICAL :: LIC_OBSERR_COR_RAD1C(0:MXSENSOR)
-INTEGER(KIND=JPIM) :: NIC_OERRCOR_CHANS(0:MXSENSOR,JPMXTOCH)
+LOGICAL :: LIC_OBSERR_COR_RAD1C(0:NINST-1)
+INTEGER(KIND=JPIM) :: NIC_OERRCOR_CHANS(0:NINST-1,JPMXTOCH)
 REAL(KIND=JPRB),ALLOCATABLE :: RIC_OERRCOR_RAD1C(:,:,:)
 
 REAL(KIND=JPRB)    :: REDSIGO_HEIGHT
@@ -331,7 +333,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: RTCLQC(:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: FJOS(:)
 REAL(KIND=JPRB), ALLOCATABLE :: FJOADJ(:)
-REAL(KIND=JPRB), ALLOCATABLE :: FJOADJB(:)
+REAL(KIND=JPRB), ALLOCATABLE :: TIMEADJ(:)
 
 LOGICAL :: LADJOBS = .false.                    ! Save obs dep for adjoint test
 INTEGER(KIND=JPIM) :: MOBSENS=0
@@ -362,7 +364,7 @@ TYPE(jot_t) :: jot(JPNOTP)                      ! Jo-table
 
 INTEGER(KIND=JPIM) :: NJOTTSZ                   ! Total size of cost and count
 INTEGER(KIND=JPIM) :: NJOTISZ                   ! Size of table per item
-INTEGER(KIND=JPIM) :: NPRTBINS=1                ! Number of bins for Jo prints
+INTEGER(KIND=JPIM) :: NPRTBINS                  ! Number of bins for Jo prints
 
 !     ------------------------------------------------------------------
 PUBLIC ALLOCATE_OBSCOR_AUX, DEALLOCATE_OBSCOR_AUX

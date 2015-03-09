@@ -41,6 +41,7 @@ SUBROUTINE SPC2AD(CDCONF,KM,KMLOC,YDLAP,YDSPEC)
 !      K.Yessad (Dec 2003): cleaning in horizontal diffusion
 !      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -48,10 +49,11 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : LR2D, LRSHW, LRVEQ
 USE YOMCST   , ONLY : ROMEGA
+USE YOMRIP   , ONLY : YRRIP
 USE YOMDYN   , ONLY : YRDYN
 USE YOMLAP   , ONLY : TLAP
 USE YOMGEM   , ONLY : YRGEM
-USE SPGEOM_MOD,ONLY : SCGMAP
+USE SPGEOM_MOD,ONLY : YSPGEOM
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
@@ -101,13 +103,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
- & NSMAX=>YRDIM%NSMAX, &
- & LSIDG=>YRDYN%LSIDG, LSTRHD=>YRDYN%LSTRHD, SIHEG=>YRDYN%SIHEG, &
- & SIVP=>YRDYN%SIVP, LIMPF=>YRDYN%LIMPF, SIHEG2=>YRDYN%SIHEG2, &
- & RDIDIV=>YRDYN%RDIDIV, RDHI=>YRDYN%RDHI, RBTS2=>YRDYN%RBTS2, TDT=>YRDYN%TDT, &
- & RDIVOR=>YRDYN%RDIVOR, RDISP=>YRDYN%RDISP)
 IF (LHOOK) CALL DR_HOOK('SPC2AD',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
+ & LIMPF=>YRDYN%LIMPF, LSIDG=>YRDYN%LSIDG, LSTRHD=>YRDYN%LSTRHD, &
+ & RBTS2=>YRDYN%RBTS2, RDHI=>YRDYN%RDHI, RDIDIV=>YRDYN%RDIDIV, &
+ & RDISP=>YRDYN%RDISP, RDIVOR=>YRDYN%RDIVOR, SIHEG=>YRDYN%SIHEG, &
+ & SIHEG2=>YRDYN%SIHEG2, SIVP=>YRDYN%SIVP, &
+ & RSTRET=>YRGEM%RSTRET, &
+ & TDT=>YRRIP%TDT, &
+ & SCGMAP=>YSPGEOM%SCGMAP)
+
 
 !     ------------------------------------------------------------------
 
@@ -443,6 +448,6 @@ IF (LR2D) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SPC2AD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPC2AD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPC2AD

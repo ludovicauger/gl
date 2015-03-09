@@ -27,6 +27,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN_ECDECIS(KOBS,KSENSOR,PLAT,PLS5,PCI5,PTS5, &
 !     LF. Meunier    5-Sep-2012 Change in ATMS thresholds
 !     LF. Meunier   26-Aug-2013 Derived from MW_CLEARSKY_SCREEN
 !     H. Lawrence   12-Feb-2014 ATMS over land
+!     C. Lupu      19-Nov-2011 Updates to sensors and platform lists from rttov_consts
 !
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -36,8 +37,8 @@ USE YOMDB
 USE YOMANCS  , ONLY : RMDI
 USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMNMEV  , ONLY : ND1EVENT
-USE YOMSATS  , ONLY : MSENSOR_AMSUA, MSENSOR_ATMS, MSENSOR_AMSUB, MSENSOR_MHS,&
- &                    MSENSOR_MWHS, MSENSOR_MWTS
+USE RTTOV_CONST  , ONLY : INST_ID_AMSUA, INST_ID_ATMS, INST_ID_AMSUB, INST_ID_MHS,&
+ &                    INST_ID_MWHS, INST_ID_MWTS, INST_ID_MWTS2
 
 !----------------------------------------------------------------------
 
@@ -73,7 +74,8 @@ SELECT CASE (KSENSOR)
   ! AMSUA
   !================================================
 
-  CASE (MSENSOR_AMSUA)
+  CASE (INST_ID_AMSUA)
+
 
     ! Quality control: cloud/rain
 
@@ -96,19 +98,44 @@ SELECT CASE (KSENSOR)
       ENDIF
     ELSE
       ! Over sea/water
+
+      ! channels 1 - 5, 15
+      IF(ABS(PFGDEP(3)) > 3.0_JPRB)THEN
+          KREJECT(1:5) = ND1EVENT%CONTAM_CLD_FLAG
+          KREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
+      ENDIF
+
+      ! channels 6 -8
+      IF(SATHDR(KOBS,MDB_SCATTERINDEX_23_89) /= RMDI .AND. SATHDR(KOBS,MDB_LWP_OBS) /= RMDI)THEN      
+    
+        ! use scatterindex combined with lwp filter if available
+        IF(ABS(PLAT) > 30.0_JPRB)THEN
+          IF(SATHDR(KOBS,MDB_SCATTERINDEX_23_89) > 5_JPRB)THEN
+            KREJECT(6:7) = ND1EVENT%CONTAM_CLD_FLAG
+          ENDIF
+        ELSE
+          IF(SATHDR(KOBS,MDB_SCATTERINDEX_23_89) > 5_JPRB)THEN
+            KREJECT(6:8) = ND1EVENT%CONTAM_CLD_FLAG
+          ENDIF
+        ENDIF
+
+      ELSE 
+       ! use old fg dep screening if no scatterindex or lwp
       IF(ABS(PLAT) > 30.0_JPRB)THEN
         IF(ABS(PFGDEP(3)) > 3.0_JPRB)THEN
-          KREJECT(1:7) = ND1EVENT%CONTAM_CLD_FLAG
-          KREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
+            KREJECT(6:7) = ND1EVENT%CONTAM_CLD_FLAG
         ENDIF
       ELSE
         IF(ABS(PFGDEP(3)) > 3.0_JPRB)THEN
-          KREJECT(1:8) = ND1EVENT%CONTAM_CLD_FLAG
-          KREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
+            KREJECT(6:8) = ND1EVENT%CONTAM_CLD_FLAG
         ENDIF
       ENDIF
+
     ENDIF
 
+
+       
+    ENDIF
     ! Reject if LWP is too large (over open sea)
 
     IF(SATHDR(KOBS,MDB_LWP_OBS) /= RMDI)THEN
@@ -137,7 +164,7 @@ SELECT CASE (KSENSOR)
   ! MHS/AMSUB
   !================================================
 
-  CASE (MSENSOR_MHS, MSENSOR_AMSUB)
+  CASE (INST_ID_MHS, INST_ID_AMSUB)
 
     ! Quality control: cloud/rain
 
@@ -159,7 +186,7 @@ SELECT CASE (KSENSOR)
   ! ATMS--------------------------------------
   !================================================
 
-  CASE (MSENSOR_ATMS)
+  CASE (INST_ID_ATMS)
 
     ! Quality control: cloud/rain
 
@@ -265,27 +292,67 @@ SELECT CASE (KSENSOR)
   ! MWTS
   !================================================
 
-  CASE (MSENSOR_MWTS)
+  CASE (INST_ID_MWTS)
 
     ! Quality control: cloud/rain
 
     ! Rejections if FG departure in window channel is too large
 
+    IF(PFGDEP(1) /= RMDI)THEN
     IF(ABS(PFGDEP(1)) > 2.2_JPRB)THEN
       KREJECT(1:3) = ND1EVENT%CONTAM_CLD_FLAG
+    ENDIF
+    ELSE
+      KREJECT(1:3)   = ND1EVENT%BAD_PRACTICE
     ENDIF
 
   ! MWHS
   !================================================
 
-  CASE (MSENSOR_MWHS)
+  CASE (INST_ID_MWHS)
 
     ! Quality control: cloud/rain
 
     ! Rejections if FG departure in window channel is too large
 
+    IF(PFGDEP(1) /= RMDI)THEN
     IF(ABS(PFGDEP(1)) > 5.0_JPRB)THEN
       KREJECT(1:5) = ND1EVENT%CONTAM_CLD_FLAG
+    ENDIF
+    ELSE
+      KREJECT(1:5)   = ND1EVENT%BAD_PRACTICE
+    ENDIF
+
+  ! MWTS2
+  !================================================
+
+  CASE (INST_ID_MWTS2)
+
+    ! Quality control: cloud/rain
+
+    ! Rejections if FG departure in window channel is too large
+    ! Not much choice for doing anything else for now...
+
+    IF(      PLS5 >= RLSTH_EMIS .OR. PCI5 >= RISTH &
+     & .OR. (PLS5 < RLSTH_EMIS .AND. PTS5 < RTSTH_ICE))THEN
+      ! Over land or seaice
+      ! Temperature-sounding channels
+      IF(PFGDEP(3) /= RMDI)THEN
+        IF(ABS(PFGDEP(3)) > 0.7_JPRB)THEN
+          KREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
+        ENDIF
+      ELSE
+        KREJECT(1:6)   = ND1EVENT%BAD_PRACTICE
+      ENDIF
+    ELSE
+      ! Over sea
+      IF(PFGDEP(1) /= RMDI)THEN
+        IF(ABS(PFGDEP(1)) > 3.0_JPRB)THEN
+          KREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
+        ENDIF
+      ELSE
+        KREJECT(1:6)   = ND1EVENT%BAD_PRACTICE
+      ENDIF
     ENDIF
 
 END SELECT

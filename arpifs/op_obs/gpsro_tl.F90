@@ -118,8 +118,8 @@ REAL(KIND=JPRB) :: ZCOMP_WET_INV_PRIME(YRDIMV%nflevg)        ! inverse of comp. 
 
 ! loop through each ob
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GPSRO_TL',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 P_ZXPP_PRIME(:,:) = RMDI ! used to be set to 0.0
 
@@ -251,9 +251,9 @@ DO i = 1, klen
    
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPSRO_TL',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE gpsro_TL

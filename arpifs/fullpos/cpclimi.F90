@@ -62,13 +62,14 @@ SUBROUTINE CPCLIMI(KFLD,KOD,PSD_VF,PGPIN,PFPOUT)
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2 (differentiation
 !      between interpolation grid and output grid)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LALLOPR, NPRINTLEV, LELAM
-USE YOMMP0   , ONLY : NPROC
+USE YOMCT0   , ONLY : LALLOPR, LELAM
+USE YOMMP0   , ONLY : NPRINTLEV, NPROC
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPG   , ONLY : LFPOSBUF ,NFPRGPL_DEP  ,NFPDISTRIB, NFPRGPL
 USE PTRFP4   , ONLY : YRQGFP
@@ -122,9 +123,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------------
 
-ASSOCIATE(NGPTOT_CAP=>YRGEM%NGPTOT_CAP, NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('CPCLIMI',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT, NGPTOT_CAP=>YRGEM%NGPTOT_CAP)
 
 !-----------------------------------------------------------------------------
 
@@ -173,7 +174,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
   ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
   IBL=(JKGLO-1)/NPROMA+1
   CALL HPOS(CLCONF(5:5),ICEND,JKGLO,YRGSGEOM(IBL),YROROG(IBL),LLCHECK_CLIM,&
-   & ZDUM3D,ZDUM2D,ZDUM2D,ZDUM2D,ZDUM2D,ZDUM2D,ZDUM2D,PSD_VF(:,:,IBL),ZDUM2D,&
+   & ZDUM3D,ZDUM2D,ZDUM2D,ZDUM2D,ZDUM2D,ZDUM2D,ZDUM2D,ZDUM2D,PSD_VF(:,:,IBL),ZDUM2D,&
    & ZDUM2D,ZDUM2D,ZDUM2D,ZDUM2D,ZPARFP1,ZFPBUF1AUX,ZAUX)
   IF (YRFP%NSLWIDE > 0) THEN
     DO JF=1,NFPBFIN
@@ -252,7 +253,7 @@ ELSE
 ENDIF
 
 ! ---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CPCLIMI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPCLIMI',1,ZHOOK_HANDLE)
 END SUBROUTINE CPCLIMI
 

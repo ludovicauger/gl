@@ -51,6 +51,7 @@ SUBROUTINE AMV_GET_PREDS(kdlen,klen,kobstype, porog, &
 !     -------------
 !     14/10/2009     N. Bormann             Modified best-fit pressure calculations
 !     26-Mar-2012    A. Geer                GOM modernisation
+!     23-Feb-2015    N. Bormann             Avoid crash when AMV pressure is missing
 
 !----------------------------------------------------------------------
 
@@ -99,6 +100,7 @@ REAL(KIND=JPRB), PARAMETER                     :: zdeltap = 5000._JPRB  ! [Pa]
 
 !REAL(KIND=JPRB), DIMENSION(kdlen)              :: za, zb    ! Used for zenith angle 
 REAL(KIND=JPRB), DIMENSION(kdlen)              :: zff, zdd  ! Speed/direction of AMV
+REAL(KIND=JPRB), DIMENSION(KDLEN)              :: zp        ! Pressure [Pa] of AMV
 REAL(KIND=JPRB), DIMENSION(kdlen,yrdimv%nflevg)       :: zvdf5     ! Vector difference (AMV-FG)
 REAL(KIND=JPRB), DIMENSION(kdlen,0:yrdimv%nflevg)     :: zfff5,zddf5 ! FG speed /dir
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:)   :: zpres
@@ -113,6 +115,7 @@ INTEGER(KIND=JPIM)                             :: imxcount
 INTEGER(KIND=JPIM)                             :: jobs
 
 LOGICAL, DIMENSION(yrdimv%nflevg-2)          :: llmin_mask
+LOGICAL, DIMENSION(KDLEN)                    :: llpmissing
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
@@ -172,6 +175,16 @@ IF(ANY(pdp(1:klen) < 10000._JPRB .OR. pdp(1:klen) > 110000._JPRB))THEN
   WRITE(nulerr,*) 'WARNING amv_get_preds: some pdp unreasonable.'
 ENDIF
 
+! 1.3 Avoid missing pressure levels
+llpmissing = .FALSE.
+WHERE(pdp(1:klen) == RMDI) 
+  llpmissing(1:klen) = .TRUE.
+ENDWHERE
+zp(1:klen) = pdp(1:klen)
+WHERE(llpmissing(1:klen)) 
+  zp(1:klen) = 50000.0_JPRB
+ENDWHERE
+
 !*  2   Calculate predictors
 !       --------------------
 
@@ -179,13 +192,16 @@ ENDIF
 imxcount = 1
 icount = 1
 ALLOCATE(zpres(kdlen,imxcount))
-zpres(1:klen,1) = pdp(1:klen)
+zpres(1:klen,1) = zp(1:klen)
 ALLOCATE(zresult(kdlen,1,1))
 CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm,zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
  & 1,zresult)  
 SATHDR(1:klen,MDB_T_AT_SATOB) = zresult(1:klen,1,1)
+WHERE(llpmissing(1:klen)) 
+  SATHDR(1:klen,MDB_T_AT_SATOB) = RMDI
+ENDWHERE
 
 IF(ANY(SATHDR(1:klen,MDB_T_AT_SATOB) >  1000._JPRB &
    & .OR. SATHDR(1:klen,MDB_T_AT_SATOB) < -1000._JPRB))THEN  
@@ -200,6 +216,9 @@ CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
  & 1,zresult)  
 SATHDR(1:klen,MDB_T200_AT_SATOB) = zresult(1:klen,1,1)
+WHERE(llpmissing(1:klen)) 
+  SATHDR(1:klen,MDB_T200_AT_SATOB) = RMDI
+ENDWHERE
 
 !   2.3 Temperature at 500 hPa [K]                          
 zpres(1:klen,1) = 50000._JPRB
@@ -209,9 +228,12 @@ CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
  & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
  & 1,zresult)  
 SATHDR(1:klen,MDB_T500_AT_SATOB) = zresult(1:klen,1,1) 
+WHERE(llpmissing(1:klen)) 
+  SATHDR(1:klen,MDB_T500_AT_SATOB) = RMDI
+ENDWHERE
 
 !   2.4 Integrated water vapour above p (currently not SI units)   
-zpres(1:klen,1) = pdp(1:klen)
+zpres(1:klen,1) = zp(1:klen)
 CALL ppobsa(kdlen,klen,imxcount,'Q',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
  & zpres,porog,&
  & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
@@ -219,14 +241,14 @@ CALL ppobsa(kdlen,klen,imxcount,'Q',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
  & 1,zresult)  
 DO jobs = 1, klen
   iabove(jobs:jobs) = MAXLOC(presf5(jobs,1:yrdimv%nflevg-1),    &
-   & MASK = presf5(jobs,1:yrdimv%nflevg-1) <= pdp(jobs)         &
+   & MASK = presf5(jobs,1:yrdimv%nflevg-1) <= zp(jobs)         &
    & .AND. presf5(jobs,1:yrdimv%nflevg-1) >= presf5(jobs,2))  
   IF(iabove(jobs) >= 2)THEN
     SATHDR(jobs,MDB_TOP_WV_AT_SATOB) = SUM(      &
      & (presf5(jobs,2:iabove(jobs)) - presf5(jobs,1:iabove(jobs)-1))&
      & * (pqf5(jobs,2:iabove(jobs)) + pqf5(  jobs,1:iabove(jobs)-1)) )&
      & / (0.2_JPRB * rg)                               &
-     & + (pdp(jobs) - presf5(jobs,iabove(jobs)))       &
+     & + (zp(jobs) - presf5(jobs,iabove(jobs)))       &
      & * ( zresult(jobs,1,1) + pqf5(  jobs,iabove(jobs))) &
      & / (0.2_JPRB * rg)                                
   ELSE
@@ -234,12 +256,15 @@ DO jobs = 1, klen
   ENDIF 
 ENDDO
 DEALLOCATE(zpres,zresult)
+WHERE(llpmissing(1:klen))
+   SATHDR(1:klen,MDB_TOP_WV_AT_SATOB) = RMDI
+ENDWHERE
 
 !   2.5 Mean T [K] between 80 hPa and p    
 imxcount = 2
 icount = 2
 ALLOCATE(zpres(kdlen,imxcount))
-zpres(1:klen,1) = pdp(1:klen) 
+zpres(1:klen,1) = zp(1:klen) 
 zpres(1:klen,2) = 8000._JPRB
 ALLOCATE(zresult(kdlen,imxcount,1))
 CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
@@ -258,19 +283,22 @@ DO jobs = 1, klen
      & +     ptf5(  jobs,i80(jobs)  :iabove(jobs)-1)  ) / 2. )&
      & +   (  LOG(presf5(jobs,i80(jobs))) - LOG(8000._JPRB))       &
      & * (      ptf5(  jobs,i80(jobs))  + zresult(jobs,2,1)) / 2.&
-     & +   (  LOG(pdp(jobs)) - LOG(presf5(jobs,iabove(jobs))) )    &
+     & +   (  LOG(zp(jobs)) - LOG(presf5(jobs,iabove(jobs))) )    &
      & * (  zresult(jobs,1,1) + ptf5(jobs,iabove(jobs)) ) / 2.  )&
-     & / (  LOG(pdp(jobs)) - LOG(8000._JPRB) )  
+     & / (  LOG(zp(jobs)) - LOG(8000._JPRB) )  
   ELSE
     SATHDR(jobs,MDB_TOP_MEAN_T_AT_SATOB) = zresult(jobs,2,1)
   ENDIF
 ENDDO
+WHERE(llpmissing(1:klen)) 
+  SATHDR(1:klen,MDB_TOP_MEAN_T_AT_SATOB) = RMDI
+ENDWHERE
 
 !   2.6 Temperature difference "-zdeltap Pa"-"+zdeltap Pa" [K / (2*zdeltap)] 
 imxcount = 2
 icount = 2
-zpres(1:klen,1) = pdp(1:klen) + zdeltap
-zpres(1:klen,2) = pdp(1:klen) - zdeltap
+zpres(1:klen,1) = zp(1:klen) + zdeltap
+zpres(1:klen,2) = zp(1:klen) - zdeltap
 WHERE ( zpres(1:klen,1) > presf5(1:klen,yrdimv%nflevg) ) 
   zpres(1:klen,1) = presf5(1:klen,yrdimv%nflevg)
 ENDWHERE
@@ -283,6 +311,9 @@ CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
 SATHDR(1:klen,MDB_DT_BY_DP_AT_SATOB) =     &
  & zresult(1:klen,2,1) - zresult(1:klen,1,1)  
 DEALLOCATE(zresult)
+WHERE(llpmissing(1:klen)) 
+  SATHDR(1:klen,MDB_DT_BY_DP_AT_SATOB) = RMDI
+ENDWHERE
 
 !   2.7 Speed difference "-zdeltap Pa"-"+zdeltap Pa" [m/s / (2*zdeltap)] 
 imxcount = 2
@@ -299,7 +330,9 @@ SATHDR(1:klen,MDB_SHEAR_AT_SATOB) =     &
  & - SQRT(zresult(1:klen,1,1)*zresult(1:klen,1,1)   &
  & + zresult(1:klen,1,2)*zresult(1:klen,1,2))  
 DEALLOCATE(zpres,zresult)
-
+WHERE(llpmissing(1:klen))
+  SATHDR(1:klen,MDB_SHEAR_AT_SATOB) = RMDI
+ENDWHERE
 
 
 !   2.9 Best fit pressure [Pa]
@@ -324,7 +357,7 @@ DO jobs = 1, klen
 
   IF(ANY(llmin_mask)) THEN
     DO
-      ibest(jobs:jobs) = MINLOC(ABS(presf5(jobs,2:yrdimv%nflevg-1) - pdp(jobs)),   &
+      ibest(jobs:jobs) = MINLOC(ABS(presf5(jobs,2:yrdimv%nflevg-1) - zp(jobs)),   &
         & MASK = llmin_mask) + 1            ! "+1" because of "2:yrdimv%nflevg-1"  
 
       IF(MINVAL(zvdf5(jobs,:), DIM = 1, MASK = ABS(presf5(jobs,:)&
@@ -374,6 +407,9 @@ DO jobs = 1, klen
     SATHDR(jobs,MDB_P_BEST_AT_SATOB) = -1.0_JPRB
   ENDIF
 ENDDO
+WHERE(llpmissing(1:klen)) 
+  SATHDR(1:klen,MDB_P_BEST_AT_SATOB) = RMDI
+ENDWHERE
 
 !   2.10 Best fit u & v [m/s]
 imxcount = 1
@@ -398,10 +434,14 @@ ELSEWHERE
   SATHDR(1:klen,MDB_U_BEST_AT_SATOB) = zresult(1:klen,1,1)
   SATHDR(1:klen,MDB_V_BEST_AT_SATOB) = zresult(1:klen,1,2)
 ENDWHERE
+WHERE(llpmissing(1:klen)) 
+  SATHDR(1:klen,MDB_U_BEST_AT_SATOB) = RMDI
+  SATHDR(1:klen,MDB_V_BEST_AT_SATOB) = RMDI
+ENDWHERE
 
 !   2.11 Store old values before reassignment
-!SATHDR(1:klen,MDB_P_OLD_AT_SATOB) = pdp(1:klen)
-!zpres(1:klen,1) = pdp(1:klen)
+!SATHDR(1:klen,MDB_P_OLD_AT_SATOB) = zp(1:klen)
+!zpres(1:klen,1) = zp(1:klen)
 !CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
 ! & zpres,porog,&
 ! & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&

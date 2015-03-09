@@ -1,0 +1,209 @@
+SUBROUTINE GPMASSCOR(KGPMASCOR,PGPF,YDSP,PGMASS0,PGMASSI,PGMASSINC)
+!
+!     Purpose.   Correct pressure field to satisfy global mass conservation. 
+!
+!     --------   
+!
+!*   Interface.
+!     ----------
+!
+!        *CALL* *GPMASSCOR(NGPMASCOR,PGPF,PSPF,PGMASS0,PGMASSI,PGMASSINC)
+!
+!
+!!     INPUT:
+!     -------------
+!        NGPMASCOR  : mass fixer algorithm: 0 -> simple proportional
+!                                           1 -> weighted correction
+!        PGMASS0    : initial time total model mass (or dry air mass)
+!        PGMASSI    : current time total model mass (or dry air mass)
+!
+!      INPUT/OUTPUT:
+!     ---------------
+!        PGPF       : surface grid-point pressure field at current time t
+!        PSPF       : surface spectral pressure field at current time t
+!        PGMASSINC  : LOG(PGMASS0/PGMASSI)
+!
+!        Implicit arguments :  None.
+!        --------------------
+!
+!     Method.
+!     -------
+!     - NGPMASCOR: 0 -> proportional mass fixer 
+!     - NGPMASCOR: 1 -> Zerroukat mass fixer algorithm variant (weight proportional to Laplacian)
+!
+!     Externals.   See includes below.
+!     ----------
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!     Michail Diamantakis   *ECMWF*
+
+!
+! End Modifications
+!------------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM , JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOM_YGFL , ONLY : YGFL
+USE YOMGEM   , ONLY : YRGEM
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDYN   , ONLY : YRDYN
+USE YOMLAP   , ONLY : YRLAP
+USE YOMCST   , ONLY : RD
+USE YOMMP0   , ONLY : NPROC
+USE YOMSTA   , ONLY : YRSTA
+USE MPL_MODULE,ONLY : MPL_ALLREDUCE
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
+
+!------------------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM), INTENT(IN)  :: KGPMASCOR
+REAL(KIND=JPRB) ,INTENT(IN)     :: PGMASS0
+REAL(KIND=JPRB) ,INTENT(IN)     :: PGMASSI
+REAL(KIND=JPRB) ,INTENT(INOUT)  :: PGMASSINC
+REAL(KIND=JPRB) ,INTENT(INOUT)  :: PGPF(YRGEM%NGPTOT)
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
+!------------------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: IST,  IEND, IBL, JSP, JKGLO, JROF
+REAL(KIND=JPRB) :: ZWORK(YRDIM%NPROMA,YRDIM%NGPBLKS)
+REAL(KIND=JPRB) :: ZDM, ZMAXD, ZRMSDIF, ZRMSFLD, ZDIFF, ZDMRatio, ZMAXDIF
+REAL(KIND=JPRB) :: ZGLBNRM(3,1), ZLAMBDA, ZPS0, ZPS1
+REAL(KIND=JPRB) :: ZSP(YRDIM%NSPEC2)
+REAL(KIND=JPRB) :: ZGP(YRGEM%NGPTOT)
+REAL(KIND=JPRB) :: ZCMSLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "dist_grid.h"
+#include "gath_grid.h"
+#include "gpnorm1.intfb.h"
+#include "speree.intfb.h"
+#include "reespe.intfb.h"
+
+!------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPMASSCOR',0,ZHOOK_HANDLE)
+ASSOCIATE(NMFDIAGLEV=>YGFL%NMFDIAGLEV, &
+ & NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, NSPEC2=>YRDIM%NSPEC2, &
+ & RCMSLP0=>YRDYN%RCMSLP0, &
+ & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG, &
+ & NVALUE=>YRLAP%NVALUE, RLAPDI=>YRLAP%RLAPDI, &
+ & RTSUR=>YRSTA%RTSUR)
+!------------------------------------------------------------------------------
+
+IST=1
+
+IF (KGPMASCOR>0) THEN
+  ZCMSLP=RCMSLP0/(RD*RTSUR)
+!--------------------------------------------------------------
+! Compute Laplacian of smoothened (orography extracted) ln(Ps)
+!--------------------------------------------------------------
+  DO JSP=1,NSPEC2
+    ZSP(JSP)=RLAPDI(NVALUE(JSP))*(ZCMSLP*YDSP%OROG(JSP)+YDSP%SP(JSP))
+  ENDDO
+  CALL SPEREE(1,1,ZSP,ZGP) ! to gp space
+!----------------------------------------------------------------------------
+! calculate weight 
+!----------------------------------------------------------------------------
+!$OMP PARALLEL DO SCHEDULE(STATIC) &
+!$OMP& PRIVATE(JKGLO,IEND,IBL,JROF) 
+  DO JKGLO=1,NGPTOT,NPROMA
+    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    IBL=(JKGLO-1)/NPROMA+1
+    DO JROF=IST,IEND
+      ZWORK(JROF,IBL) = SQRT(ABS(ZGP(JROF+JKGLO-1)))
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+  CALL GPNORM1(ZWORK,1,.FALSE.,PNORMS=ZGLBNRM)
+!----------------------------------------------------------------------------
+! Correct ln(surface pressure)
+!----------------------------------------------------------------------------
+  ZDM=PGMASS0-PGMASSI
+  ZLAMBDA=ZDM/ZGLBNRM(1,1)
+!$OMP PARALLEL DO SCHEDULE(STATIC) &
+!$OMP& PRIVATE(JKGLO,IEND,IBL,JROF)
+  DO JKGLO=1,NGPTOT,NPROMA
+    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    IBL=(JKGLO-1)/NPROMA+1
+    DO JROF=IST,IEND
+      ZPS0=EXP(PGPF(JROF+JKGLO-1))
+      PGPF(JROF+JKGLO-1)=LOG(ZPS0-ZLAMBDA*ZWORK(JROF,IBL))
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+ELSE
+! apply simple proportional mass fixer
+  DO JKGLO=1,NGPTOT
+    PGPF(JKGLO)=PGPF(JKGLO)-PGMASSINC
+  ENDDO
+ENDIF
+
+! back to spectral space
+CALL REESPE(1,1,YDSP%SP,PGPF)
+! Reset log(incr) to 0 to prevent modifying again in spcmascor()
+PGMASSINC=0.0_JPRB
+
+!----------------------------------------------------------------------------
+! Compute surface grid-point pressure increment diagnostics
+!----------------------------------------------------------------------------
+IF (NMFDIAGLEV>0) THEN
+  ZMAXD=0.0_JPRB
+  ZRMSDIF=0.0_JPRB
+  ZRMSFLD=0.0_JPRB
+  IF (KGPMASCOR>0) THEN
+    DO JKGLO=1,NGPTOT,NPROMA
+      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      DO JROF=IST,IEND
+        ZDIFF=-ZLAMBDA*ZWORK(JROF,IBL)
+        ZRMSDIF=ZRMSDIF+ZDIFF*ZDIFF
+        ZPS0=EXP(PGPF(JROF+JKGLO-1))-ZDIFF
+        ZRMSFLD=ZRMSFLD+ZPS0*ZPS0
+        ZMAXD=MAX(ABS(ZDIFF),ZMAXD)
+      ENDDO
+    ENDDO
+  ELSE
+    DO JKGLO=1,NGPTOT,NPROMA
+      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      DO JROF=IST,IEND
+        ZPS1=EXP(PGPF(JROF+JKGLO-1))
+        ZPS0=ZPS1*(PGMASS0/PGMASSI)
+        ZDIFF=ZPS1-ZPS0
+        ZRMSDIF=ZRMSDIF+ZDIFF*ZDIFF
+        ZRMSFLD=ZRMSFLD+ZPS0*ZPS0
+        ZMAXD=MAX(ABS(ZDIFF),ZMAXD)
+      ENDDO
+    ENDDO
+  ENDIF
+  IF (NPROC>1) THEN
+    CALL MPL_ALLREDUCE(ZRMSDIF,'SUM',ldreprod=.FALSE.,CDSTRING='GPMASSCOR:')
+    CALL MPL_ALLREDUCE(ZRMSFLD,'SUM',ldreprod=.FALSE.,CDSTRING='GPMASSCOR:')
+    CALL MPL_ALLREDUCE(ZMAXD,'MAX',ldreprod=.FALSE.,CDSTRING='GPMASSCOR:')
+  ENDIF
+  ZRMSDIF=SQRT(ZRMSDIF/NGPTOTG)
+  ZRMSFLD=SQRT(ZRMSFLD/NGPTOTG)
+! write header for fixer output: mass imbalance, imbalance ratio to total mass x 100, max fixer correction
+! over RMS norm of corrected field x 100, ratio of rms norm of correction field to norm of field x 100
+  WRITE(NULOUT,*) '----------------------------------------------------------------------------'
+  WRITE(NULOUT,*) '             GPMASSCOR PRESSURE FIXER GLOBAL DIAGNOSTICS                    '
+  WRITE(NULOUT,*) '    FIELD         DM       DM/Mtot %    max(dij)/|field| %   |dij|/|field| %'
+  WRITE(NULOUT,*) '----------------------------------------------------------------------------'
+  ZDM=PGMASS0-PGMASSI
+  ZDMRatio=100.0_JPRB*ZDM/PGMASSI
+  ZMAXDIF=100.0_JPRB*ZMAXD/ZRMSFLD
+  ZRMSDIF=100.0_JPRB*ZRMSDIF/ZRMSFLD
+  WRITE(NULOUT,'(A13,2X,E10.4,1X,E9.2,6X,E10.2,11X,E9.2)') 'SURF PRESS',&
+        &           ZDM,ZDMRatio,ZMAXDIF,ZRMSDIF
+ENDIF
+
+!------------------------------------------------------------------------------
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPMASSCOR',1,ZHOOK_HANDLE)
+END SUBROUTINE GPMASSCOR

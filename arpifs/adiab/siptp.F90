@@ -86,9 +86,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SIPTP',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & SITR=>YRDYN%SITR)
-IF (LHOOK) CALL DR_HOOK('SIPTP',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -106,6 +106,7 @@ CALL SITNU(ILEV,ILON,PDH,PRNH,PSP,INLON)
 !*       2.    FINISH PT AND PRNH CALCULATION.
 !              -------------------------------
 
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JLEV,JAD,Z3DIVC)
 DO JLEV = 1, NFLEVG
   DO JAD=1+(JLEV-1)*ILEV,1+(JLEV-1)*ILEV+(INLON-1)*ILON,ILON
     Z3DIVC = (PDH(JAD) + PDV(JAD))/RCVD
@@ -113,8 +114,9 @@ DO JLEV = 1, NFLEVG
     PRNH(JAD) = RCPD*Z3DIVC - RCPD*PRNH(JAD)/(RD*SITR)
   ENDDO
 ENDDO
+!$OMP END PARALLEL DO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SIPTP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SIPTP',1,ZHOOK_HANDLE)
 END SUBROUTINE SIPTP

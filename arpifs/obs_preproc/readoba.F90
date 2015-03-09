@@ -27,22 +27,26 @@ SUBROUTINE READOBA
 !        V Guidard     12/06/11 : Properly initialize new variable LL_ecmwf
 !        P.Marguinaud  07/11/12 : Fix uninitialized variable
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMCOCTP
-USE YOMCT0   , ONLY : LECMWF, NPRINTLEV, LALLOPR, LSCREEN, LCANARI
+USE YOMCT0   , ONLY : LECMWF, LALLOPR, LSCREEN, LCANARI
 USE YOMOBA   , ONLY : ROBDD1, ROBDD2, MOBDD1, MOBDD2, COBDD1, COBDD2  
 USE YOMCMDDR
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMDB
 USE YOMCMA   , ONLY : LECFIO, NRESUPD
 USE MPL_MODULE
-USE YOMMP0   , ONLY : MYPROC, NPROC
+USE YOMMP0   , ONLY : NPRINTLEV, MYPROC, NPROC
 USE YOMOBS   , ONLY : LMKCMARPL, LRPLSWAPOUT
 USE YOMVAR   , ONLY : LMONITOR_OBSTATFC
 USE YOMGRIB  , ONLY : NENSFNB
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZDDRS (NLENCD1+NLENCD2)
@@ -67,6 +71,8 @@ logical :: LL_ecmwf
 logical :: LLfintraj_ECMA, LLsink
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
@@ -82,11 +88,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "convddr.intfb.h"
 
 #include "openmp_obs.h"
+
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1.       INITIAL DEFINITIONS
 !                 -------------------
 
-IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
 LL_ecmwf = LECMWF
 LLSCREEN= LSCREEN .AND. .NOT.LMONITOR_OBSTATFC
 !--ODB

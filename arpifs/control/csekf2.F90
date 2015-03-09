@@ -32,39 +32,38 @@ SUBROUTINE CSEKF2
 !     Author.
 !     -------
 !        M. Drusch and M. Hamrud *ECMWF*
+!        Original : 17-01-07
 
 !     Modifications.
 !     --------------
-!        Original : 17-01-07
 !         2007-11-28 - K. Scipal - Added call to SEKF_PREP_ASCAT
 !         2009-02-13 - P. de Rosnay - Offline Jacobians - preliminary dvpt
 !         2009-12-15 - P. de Rosnay - Offline Jacobians completed
 !         2011-01    - J. Munoz Sabater - Manage SMOS data
+!         2012-12    - J. Munoz Sabater - Initialization reordered to allow one namelist for SMOS obs config
+!         2013-01    - J. Munoz Sabater - Just one database for all satellite data in SEKF
 !      R. El Khatib 31-Aug-2012 new E-zone management
+!      K. Yessad (July 2014): Move some variables.
+!         2014-04    - P. de Rosnay - bug fix and clode cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB, JPIM
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-USE YOMCT0    ,ONLY : NSTART, NSTOP
+USE YOMRIP    ,ONLY : YRRIP
 USE YOMSEKF   ,ONLY : N_SEKF_CV, N_SEKF_PT, NSEKFQ, VSM_ANAL_INC,&
  & SEKF_INC, SEKF_Q, VSM_INC_L1, VSM_INC_L2, NANAL, &
  & VSM_INC_L3, SEKF_DEBUG, SEKF_DEBUG_3D, NREF_BLOCK, NREF_GP,&
  & NOBS_SEKF_MAX, SEKF_G, SEKF_J, SEKF_B, SEKF_A, SEKF_F,&
- & LUSEKF_REF, LUSE_ASCAT, LUSE_T2M, LUSE_RH2M, LUSE_SMOS, LUSE_JATM, &
- & NOBS_SMOS
-
-
+ & LUSEKF_REF, LUSE_ASCAT, LUSE_T2M, LUSE_RH2M, LUSE_SMOS, &
+ & NOBS_SMOS,VOL_SM_FG,NANA_TSTEP,YLASCATOBS,NOBS_ASCAT
 USE YOMLUN    ,ONLY : NULOUT
-
 USE YOMFPG    ,ONLY : RFPGM, RFPNORX, RFPNORY, RFPLA, RFPLO
-
-USE YOEWCOU   ,ONLY : LWFRSTIME, NADV_WAVE
-
+USE YOEWCOU   ,ONLY : YREWCOU
 USE SURFACE_FIELDS_MIX, ONLY : YRSURF
-
-! Debug
 USE YOMDIM    ,ONLY : YRDIM
 USE YOMGEM    ,ONLY : YRGEM
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -81,6 +80,8 @@ INTEGER(KIND=JPIM) :: J1, J2, J3
 INTEGER(KIND=JPIM) :: IKINFO(2)
 CHARACTER (LEN=5) :: CLWR
 
+!     ------------------------------------------------------------------
+
 #include "cnt3.intfb.h"
 #include "dealsekf.intfb.h"
 #include "su2yom.intfb.h"
@@ -91,10 +92,18 @@ CHARACTER (LEN=5) :: CLWR
 #include "sekf_prep_ascat.intfb.h"
 #include "sekf_prep_smos.intfb.h"
 #include "smos_obsop_setup.intfb.h"
-!#include "smostb_cdfpar.intfb.h"
+#include "smostb_cdfpar.intfb.h"
 
 #include "opendb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CSEKF2',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & LWFRSTIME=>YREWCOU%LWFRSTIME, NADV_WAVE=>YREWCOU%NADV_WAVE, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, &
+ & SD_VF=>YRSURF%SD_VF, SP_SB=>YRSURF%SP_SB, YSD_VF=>YRSURF%YSD_VF, &
+ & YSP_SB=>YRSURF%YSP_SB)
 !     ------------------------------------------------------------------
 
 !*       1.    Initialization.
@@ -102,10 +111,6 @@ CHARACTER (LEN=5) :: CLWR
 
 !*       1.1   Initialize YOMCT2.
 
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA, &
- & SP_SB=>YRSURF%SP_SB, YSP_SB=>YRSURF%YSP_SB)
-IF (LHOOK) CALL DR_HOOK('CSEKF2',0,ZHOOK_HANDLE)
 CALL SU2YOM
 
 !*       1.2   Initialize YOMSEKF
@@ -114,7 +119,14 @@ WRITE(NULOUT,*) ' CSEKF2: Initialize surface analysis and EKF'
 
 CALL SUSEKF
 
-!        1.3.  Initialize output fields
+!        1.3.  Initialize radiative transfer in L-band & SMOS obs config
+
+ IF (LUSE_SMOS) THEN
+    CALL SMOS_OBSOP_SETUP
+    WRITE(NULOUT,*) 'CSEKF2: CMEM rad transfer set up'
+ ENDIF
+
+!      1.4.  Initialize  output fields
 
 IF (LUSEKF_REF) THEN
   SEKF_INC(:,:,:) = 0._JPRB
@@ -125,13 +137,6 @@ IF (LUSEKF_REF) THEN
   SEKF_B(:,:,:) = 0._JPRB
   SEKF_A(:,:,:) = 0._JPRB
   SEKF_F(:,:,:) = 0._JPRB
-
-!      1.4.  Initialize radiative transfer in L-band
-
- IF (LUSE_SMOS) THEN
-    CALL SMOS_OBSOP_SETUP
-    WRITE(NULOUT,*) 'CSEKF2: CMEM rad transfer set up'
- ENDIF
 
 !      1.5.  Open ODB-database to retrieve satellite data
 !            For SMOS it needs to be opened at this level
@@ -153,7 +158,6 @@ IF (LUSEKF_REF) THEN
 
   WRITE(NULOUT,*) ' CSEKF2: Perform fg and perturbation runs'
 
- IF(LUSE_JATM) Then
 
     DO J1 = 1,N_SEKF_CV + 1
       N_SEKF_PT = J1-1
@@ -163,17 +167,6 @@ IF (LUSEKF_REF) THEN
       CALL CNT3
       CALL DEALSEKF
     ENDDO
-
- ELSE ! Offline Jacobians
-    J1 = 1             ! no pert in pertsekf_v2.F90
-     N_SEKF_PT = J1-1
-     LWFRSTIME=.TRUE.
-     NADV_WAVE=0_JPIM
-     WRITE(NULOUT,*) 'Off line Jacobians',N_SEKF_PT,LWFRSTIME,NADV_WAVE
-     CALL CNT3
-     CALL DEALSEKF
-
- ENDIF
 
 
   IF (ALLOCATED(RFPGM)) DEALLOCATE(RFPGM)
@@ -205,13 +198,13 @@ IF (LUSEKF_REF) THEN
 
 ! Prepare SMOS observed radiances 
   IF (LUSE_SMOS) THEN 
-     !CALL SMOSTB_CDFPAR # don't activate cdf matching yet
+     CALL SMOSTB_CDFPAR 
      CALL SEKF_PREP_SMOS
      WRITE(NULOUT,*) ' CSEKF2: SMOS observations processed'
   ENDIF
 
 ! Close database for satellite data
-  IF (LUSE_ASCAT.OR.LUSE_SMOS) CALL CLOSEDB(.FALSE.)
+  IF (LUSE_ASCAT.OR.LUSE_SMOS) CALL CLOSEDB(.TRUE.)
 
 !     ------------------------------------------------------------------
 
@@ -237,11 +230,10 @@ IF (LUSEKF_REF) THEN
     JLENG=MIN(NPROMA,NGPTOT-JKGLO+1)
     DO JL=1,JLENG
 
-      IF ((JL == NREF_GP) .AND. (JBLOCK == NREF_BLOCK)) WRITE(NULOUT,*) SP_SB(JL,1,YSP_SB%YQ%MP0,JBLOCK)
 
-!  change to land sea mask ... (M. Drusch --> done, Joaquín)
-      IF (SP_SB(JL,1,YSP_SB%YQ%MP0,JBLOCK)>0.01) THEN
-!      IF (SD_VF(JL,YSD_VF%YLSM%MP,JBLOCK) > 0.5) THEN
+! Analyse soil moisture over land and non completely dry points 
+       IF (SD_VF(JL,YSD_VF%YLSM%MP,JBLOCK) > 0.5) THEN
+!      IF (SD_VF(JL,YSD_VF%YLSM%MP,JBLOCK) > 0.5 .and. SP_SB(JL,1,YSP_SB%YQ%MP0,JBLOCK)>0.01) THEN 
 
         ZGAIN_O(:,:) = 0._JPRB
         ZOCGR_O(:,:) = 0._JPRB
@@ -313,6 +305,16 @@ IF (LUSEKF_REF) THEN
           ENDDO
         ENDDO
 
+      ELSE 
+      ! If not analysed, soil moisture remains equal to background
+      ! whatever the if condition above is.
+        DO J1 = 1, NANAL
+          DO J2 = 1, N_SEKF_CV
+            J3 = N_SEKF_CV * (J1-1) + J2
+            SEKF_F(JKGLO+JL-1,J3,1) = VOL_SM_FG(JL,J2,JBLOCK,NANA_TSTEP(J1),1)
+          ENDDO
+        ENDDO
+
       ENDIF
     ENDDO
   ENDDO
@@ -327,7 +329,8 @@ IF (LUSEKF_REF) THEN
   DEALLOCATE(ZGAIN_O)
   DEALLOCATE(ZOCGR_O)
   DEALLOCATE(ZANA_O)
-
+  IF(ALLOCATED(NOBS_ASCAT)) DEALLOCATE(NOBS_ASCAT)
+  IF(ALLOCATED(YLASCATOBS)) DEALLOCATE(YLASCATOBS)
 
 
 !     ------------------------------------------------------------------
@@ -358,11 +361,9 @@ IF (LUSEKF_REF) THEN
 
   CALL SEKF_WRITE(TRIM(CLWR))
 
-
-!     ------------------------------------------------------------------
-
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('CSEKF2',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CSEKF2',1,ZHOOK_HANDLE)
 END SUBROUTINE CSEKF2

@@ -9,6 +9,8 @@ SAVE
 !     ------------------------------------------------------------------
 !*    ** *YOEAERSNK* - CONTROL OPTIONS FOR AEROSOLS' SINKS
 !     ------------------------------------------------------------------
+
+TYPE :: TEAERSNK
 REAL(KIND=JPRB) :: R_R, R_S
 REAL(KIND=JPRB) :: RAERTS(15)
 REAL(KIND=JPRB) :: RALPHAR(15), RALPHAS(15)
@@ -21,6 +23,7 @@ REAL(KIND=JPRB) :: RFRAER
 
 REAL(KIND=JPRB) :: RRHTAB(12)
 REAL(KIND=JPRB) :: RMMD_DD(9)
+REAL(KIND=JPRB) :: RRHO_DD(9)
 REAL(KIND=JPRB) :: RHO_WAT, RHO_ICE
 
 REAL(KIND=JPRB) :: RVDPOCE(15), RVDPSIC(15), RVDPLND(15), RVDPLIC(15)
@@ -29,6 +32,10 @@ REAL(KIND=JPRB) :: RVSEDSS(3), RVSEDDU(3), RVSEDOM(2), RVSEDBC(2), RVSEDSU(2)
 REAL(KIND=JPRB) :: RVDEPSS(3), RVDEPDU(3), RVDEPOM(2), RVDEPBC(2), RVDEPSU(2)
 REAL(KIND=JPRB) :: RWDEPSS(3), RWDEPDU(3), RWDEPOM(2), RWDEPBC(2), RWDEPSU(2)
 REAL(KIND=JPRB) :: RSO2CV1, RSO2CV2, RSUCV1 , RSUCV2 , RVSO2CV1, RVSO2CV2
+END TYPE TEAERSNK
+
+TYPE(TEAERSNK), POINTER :: YREAERSNK => NULL()
+
 !     ------------------------------------------------------------------
 ! R_R        : mean radius for rain drops (m)
 ! R_S        : mean radius for snow crystals (m)

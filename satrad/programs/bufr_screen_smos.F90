@@ -139,7 +139,7 @@
       LOGICAL                 :: lsmosids
       LOGICAL                 :: found
 
-      NAMELIST/INC/ NO_ANGLES,DELTA,POLARISATION,INCIDENCE_ANGLE,WATER_FRACTION,SMOS_IF,LSMOSIDS
+      NAMELIST/CONFIG_OBS_SMOS/ NO_ANGLES,DELTA,POLARISATION,INCIDENCE_ANGLE,WATER_FRACTION,SMOS_IF,LSMOSIDS
 !
 !     EXTERNAL GETARG
 !                                                                       
@@ -224,8 +224,8 @@
 !
 !               Incidence angles in namelist
 !
-      READ (47,NML=INC)
-      WRITE(*,NML=INC)
+      READ (47,NML=CONFIG_OBS_SMOS)
+      WRITE(*,NML=CONFIG_OBS_SMOS)
 
 !
 !*          1.2b READ SELECTED GRID POINTS FOR THIS RESOLUTION
@@ -536,8 +536,9 @@
          IF (found) THEN
           DO J=1,NO_ANGLES
            IF(valw >= 0 .and. valw <= WATER_FRACTION ) THEN 
+             IF(ibits(valf,0,1) .eq. 0) THEN ! Only if no RFI according to SMOS INFO flag
 !            IF(iand(valf,1024) .eq. SMOS_IF ) THEN  !Milan code not correct in this line
-!            IF(ibits(valf,4,1) .eq. SMOS_IF ) THEN  !correct code to get AF-FOV       
+              IF(ibits(valf,4,1) .eq. SMOS_IF ) THEN  !correct code to get AF-FOV       
                IF(VAL > DFLOAT(INCIDENCE_ANGLE(J))-delta .AND. &   
                  & VAL < DFLOAT(INCIDENCE_ANGLE(J))+delta ) THEN
                 DO iw=1,4
@@ -552,7 +553,8 @@
                  END IF
                 END DO  ! iw
                END IF   ! val
-!             END IF    ! valf
+              END IF    ! valf
+             END IF     ! valf
             END IF      ! valw
            END DO       ! J
           END IF        ! found

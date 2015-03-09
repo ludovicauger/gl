@@ -243,7 +243,7 @@ DO i = KLEV, 1, -1
 
 !!   zcomp1_prime(i) = -(zterm1 + zx*(zterm2 + zx*zterm3))*zpot_prime  &
 !!                &   -zpot*(zterm1_prime + (zterm2 + 2.0_JPRB*zx*zterm3)*zx_prime  &
-!!                &   +zx*(zterm2_prime + zx*zterm3_prime))		   
+!!                &   +zx*(zterm2_prime + zx*zterm3_prime))  
    
 
    zpot_hat = zpot_hat - (zterm1(i) + zx*(zterm2(i) + zx*zterm3(i)))*zcomp1_hat(i)

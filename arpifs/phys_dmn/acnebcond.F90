@@ -138,7 +138,7 @@ USE YOMPHY0  , ONLY : RDTFAC   ,QXRAL     ,SCLESPR  ,SCLESPS ,GRHCMOD,&
  & RHCRIT1  ,RHCRIT2  ,RETAMIN ,RDPHIC    ,NSMTPA   ,NSMTPB  ,RSMDNEBX,&
  & HUCRED   ,GCVTAUDE ,RHCEXPDX,TEQH      ,REFLRHC
 USE YOMPHY2  , ONLY : TSPHY
-USE YOMRIP   , ONLY : RSTATI
+USE YOMRIP   , ONLY : YRRIP
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -209,6 +209,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBCOND',0,ZHOOK_HANDLE)
+ASSOCIATE(RSTATI=>YRRIP%RSTATI)
 !-----------------------------------------------------------------------
 
 !*
@@ -850,5 +851,6 @@ IF(LSMITH_CDEV) THEN
  
 ENDIF ! LSMITH_CDEV
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACNEBCOND',1,ZHOOK_HANDLE)
 END SUBROUTINE ACNEBCOND

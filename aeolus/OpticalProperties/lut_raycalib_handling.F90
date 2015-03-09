@@ -10,6 +10,7 @@ MODULE LUT_RayCalib_handling
   !                                custom binary RayCalib file
   !   05-Oct-2007  J. de Kloe      added some missing intents
   !   16-Jan-2008  J. de Kloe      phase out integer kind i_
+  !   28-Apr-2014  J. de Kloe      switch to different hunt subroutine
   !
   !  #]
   !  #[ Modules used:
@@ -18,7 +19,7 @@ MODULE LUT_RayCalib_handling
   USE LunManager  , only: get_lun, free_lun
   USE ErrorHandler, only: no_error,error_opening_file,error_allocate, &
                           error_programming
-  USE interp1     , only: HUNT
+  USE interp1     , only: HUNT_JdK
   USE rbc_datastructure, only: RBC_DataType
   USE EE_CFI_Datatypes, only: GetIntAs, maxlen_IntAs, IntAs
   !  #]
@@ -564,9 +565,12 @@ contains
     if (n .gt. 1) then
        res=abs(xx(n)-xx(1))/(n-1)
     endif
-    if (res .eq. 0._r8_ ) res=1._r8_
+    
+    ! safety catch. This should never happen!
+    if (res .le. 0._r8_ ) res=1._r8_
+
     iLoc=INT(x/res)                  ! initial estimate
-    call hunt(n,xx,x,iLoc)
+    call hunt_JdK(n,xx,x,iLoc)
     if (iLoc .eq. 0) then
        write(*,*) 'INTERP_3D: WARNING. value out of table range '
        iLoc=1

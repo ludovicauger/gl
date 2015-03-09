@@ -1,24 +1,45 @@
 SUBROUTINE ALLOCATE_EMPTY_TRAJECTORY
 
+!    Purpose:
+!    --------
+!     ??????
+
+!    Author:
+!    -------
+!     ??????
+
+!    Modifications:
+!    --------------
+!      K. Yessad (July 2014): Move some variables.
+! ----------------------------------------------------------------------------
+
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
-USE YOMCT0,   ONLY : NSTART, NSTOP
+USE YOMRIP,   ONLY : YRRIP
 USE YOMTRAJ,  ONLY : TRAJEC, MSTEPTRAJW, MSTEPTRAJR
 USE YOMDIM,   ONLY : YRDIM
+
+! ----------------------------------------------------------------------------
+
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ALLOCATE_EMPTY_TRAJECTORY',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, &
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
+! ----------------------------------------------------------------------------
 
 ! Allocate trajectory timers and initialize them
 IF (.NOT. ALLOCATED(MSTEPTRAJW)) THEN
-  ALLOCATE(MSTEPTRAJW(nstart:nstop))
+  ALLOCATE(MSTEPTRAJW(NSTART:NSTOP))
   MSTEPTRAJW(:)=-99
 ENDIF
 IF (.NOT. ALLOCATED(MSTEPTRAJR)) THEN
-  ALLOCATE(MSTEPTRAJR(nstart:nstop))
+  ALLOCATE(MSTEPTRAJR(NSTART:NSTOP))
   MSTEPTRAJR(:)=-99
 ENDIF
 
@@ -27,9 +48,9 @@ ENDIF
   ALLOCATE (TRAJEC(0:NSTOP))
 
   ! Allocation only done for zero time-step
-  ALLOCATE(TRAJEC(0)%CST(YRDIM%NGPBLKS))
-  ALLOCATE(TRAJEC(0)%SLAG(YRDIM%NGPBLKS))
-  ALLOCATE(TRAJEC(0)%PHYS(YRDIM%NGPBLKS))
+  ALLOCATE(TRAJEC(0)%CST(NGPBLKS))
+  ALLOCATE(TRAJEC(0)%SLAG(NGPBLKS))
+  ALLOCATE(TRAJEC(0)%PHYS(NGPBLKS))
 
   ! Now make the other time levels pointing to the 0 one.
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JT)
@@ -40,5 +61,7 @@ ENDIF
   ENDDO
 !$OMP END PARALLEL DO
 
+! ----------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ALLOCATE_EMPTY_TRAJECTORY',1,ZHOOK_HANDLE)
 END SUBROUTINE ALLOCATE_EMPTY_TRAJECTORY

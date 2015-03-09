@@ -31,17 +31,15 @@ namespace ifs {
 // -----------------------------------------------------------------------------
 
 AllObs::AllObs(): name_("AllObs") {
-  odb_setup_f90();
-  obs_setup_f90(&f90obs_);
+  allobs_setup_f90(&f90obs_);
   LOG(Trace) << "AllObs constructed";
 }
 
 // -----------------------------------------------------------------------------
 
 AllObs::~AllObs() {
-  obs_delete_f90(&f90obs_);
+  allobs_delete_f90(&f90obs_);
   LOG(Trace) << "AllObs destructed";
-  odb_delete_f90();
 }
 
 // -----------------------------------------------------------------------------
@@ -49,7 +47,7 @@ AllObs::~AllObs() {
 void AllObs::obsEquiv(const GomsIFS & gom, ObsVector & ovec,
                       const ObsBias & octl) const {
   ASSERT(f90obs_ != 0);
-  obs_equiv_f90(&f90obs_, gom.toFortran(), ovec.toFortran());
+  allobs_equiv_f90(&f90obs_, gom.toFortran(), ovec.toFortran());
 }
 
 // -----------------------------------------------------------------------------
@@ -57,7 +55,7 @@ void AllObs::obsEquiv(const GomsIFS & gom, ObsVector & ovec,
 void AllObs::obsEquiv(const GomsIFS & gom, ObsVector & ovec,
                       const ObsBias & octl, AllObsTraj & traj) const {
   ASSERT(f90obs_ != 0);
-  obs_equivtra_f90(&f90obs_, gom.toFortran(), ovec.toFortran(), traj.toFortran());
+  allobs_equivtra_f90(&f90obs_, gom.toFortran(), ovec.toFortran(), traj.toFortran());
 }
 
 // -----------------------------------------------------------------------------
@@ -65,7 +63,7 @@ void AllObs::obsEquiv(const GomsIFS & gom, ObsVector & ovec,
 void AllObs::obsEquivTL(const GomsIFS & gom, ObsVector & ovec,
                         const ObsBiasIncrement & octl, const AllObsTraj & traj) const {
   ASSERT(f90obs_ != 0);
-  obs_equiv_tl_f90(&f90obs_, gom.toFortran(), ovec.toFortran(), traj.toFortran());
+  allobs_equiv_tl_f90(&f90obs_, gom.toFortran(), ovec.toFortran(), traj.toFortran());
 }
 
 // -----------------------------------------------------------------------------
@@ -73,7 +71,7 @@ void AllObs::obsEquivTL(const GomsIFS & gom, ObsVector & ovec,
 void AllObs::obsEquivAD(GomsIFS & gom, const ObsVector & ovec,
                         ObsBiasIncrement & octl, const AllObsTraj & traj) const {
   ASSERT(f90obs_ != 0);
-  obs_equiv_ad_f90(&f90obs_, gom.toFortran(), ovec.toFortran(), traj.toFortran());
+  allobs_equiv_ad_f90(&f90obs_, gom.toFortran(), ovec.toFortran(), traj.toFortran());
 }
 
 // -----------------------------------------------------------------------------
@@ -83,7 +81,7 @@ LocationsIFS * AllObs::locations(const util::DateTime & t1,
   const util::DateTime * p1 = &t1;
   const util::DateTime * p2 = &t2;
   F90locs * floc;
-  obs_locations_f90(&f90obs_, &p1, &p2, &floc);
+  allobs_locations_f90(&f90obs_, &p1, &p2, &floc);
   LocationsIFS * ploc = new LocationsIFS(floc);
   return ploc;
 }
@@ -91,8 +89,9 @@ LocationsIFS * AllObs::locations(const util::DateTime & t1,
 // -----------------------------------------------------------------------------
 
 GomsIFS * AllObs::newGOM(const util::DateTime & t1,
-                         const util::DateTime & t2) const {
-  GomsIFS * pgom = new GomsIFS();
+                         const util::DateTime & t2,
+                         const bool linear) const {
+  GomsIFS * pgom = new GomsIFS(linear);
   return pgom;
 }
 
@@ -113,7 +112,7 @@ ObsVector * AllObs::distribute(const util::Config & config,
   const util::DateTime * p1 = &t1;
   const util::DateTime * p2 = &t2;
   ObsVector * pvec = new ObsVector();
-  obs_generate_f90(&f90obs_, &configc, &p1, &p2, pvec->toFortran());
+  allobs_generate_f90(&f90obs_, &configc, &p1, &p2, pvec->toFortran());
   return pvec;
 }
 

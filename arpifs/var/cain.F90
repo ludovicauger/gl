@@ -25,7 +25,6 @@ SUBROUTINE CAIN(YDVAZX)
 !        C.Soci        07-Oct-2004 set Im coef for n=0 to 0 moved in SPECIMZERO 
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        L.Isaksen     05-Sep-2005 Adapt for grid point q
-!        A.Dethof      23-Jan-2007 Add GEMS GRG fields    
 !        M.Fisher      15-Feb-2013 SCALP_STRUCT and CVA_DATA
 !     ------------------------------------------------------------------
 
@@ -58,7 +57,7 @@ TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend, il, jj, jghg, jgrg
+INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend, il, jj, jghg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 
@@ -72,9 +71,14 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 #include "spec_split.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(YGRG=>YGFL%YGRG, YGHG=>YGFL%YGHG, YO3=>YGFL%YO3, NGHG=>YGFL%NGHG, &
- & YQ=>YGFL%YQ, NGRG=>YGFL%NGRG)
 IF (LHOOK) CALL DR_HOOK('CAIN',0,ZHOOK_HANDLE)
+ASSOCIATE(NGHG=>YGFL%NGHG, YGHG=>YGFL%YGHG, YO3=>YGFL%YO3, YQ=>YGFL%YQ, &
+ & NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, NSMAX=>YRDIM%NSMAX, &
+ & NSPEC2=>YRDIM%NSPEC2, &
+ & NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
+ & NFLEVL=>YRDIMV%NFLEVL, &
+ & GFL=>YRGFL%GFL, &
+ & NBSETLEV=>YRMP%NBSETLEV, NPROCM=>YRMP%NPROCM, NPSP=>YRMP%NPSP)
 !     ------------------------------------------------------------------
 
 CALL GSTATS(1838,0)
@@ -91,70 +95,58 @@ ENDIF
 ! -----------------
 IF (YDVAZX%linitcv) THEN
   ii=0
-  IF (YRMP%NPSP==1) THEN
+  IF (NPSP==1) THEN
     DO jf=1,CVA_DATA%NVA2D
-      DO js=1,YRDIM%NSPEC2
+      DO js=1,NSPEC2
         ii=ii+1
         SPA3%SP2D(js,jf)=YDVAZX%initcv%data(ii)
       ENDDO
     ENDDO
   ENDIF
-  IF (YRDIMF%NS3D > CVA_DATA%NVA3D) THEN
+  IF (NS3D > CVA_DATA%NVA3D) THEN
     CALL ABOR1('CAIN: UNEXPECTED INCONSITENCY NS3D > CVA_DATA%NVA3D ')
   ENDIF
-  DO jf=1,YRDIMF%NS3D
-    DO js=1,YRDIM%NSPEC2
-      DO jl=1,YRDIMV%NFLEVL
+  DO jf=1,NS3D
+    DO js=1,NSPEC2
+      DO jl=1,NFLEVL
         ii=ii+1
         SPA3%SP3D(jl,js,jf)=YDVAZX%initcv%data(ii)
       ENDDO
     ENDDO
   ENDDO
 ! Transform spectral control vector fields to grid point model state fields where required
-  IF (YRDIMF%NS3D < CVA_DATA%NVA3D) THEN
-    ALLOCATE(ZSP(YRDIMV%NFLEVL,YRDIM%NSPEC2))
+  IF (NS3D < CVA_DATA%NVA3D) THEN
+    ALLOCATE(ZSP(NFLEVL,NSPEC2))
     IF (YQ%LGP) THEN
-      DO js=1,YRDIM%NSPEC2
-        DO jl=1,YRDIMV%NFLEVL
+      DO js=1,NSPEC2
+        DO jl=1,NFLEVL
           ii=ii+1
           ZSP(jl,js)=YDVAZX%initcv%data(ii)
         ENDDO
       ENDDO
-      CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=YRMP%NBSETLEV,KPROMA=YRDIM%NPROMA,&
-       & PGP=YRGFL%GFL(:,:,YQ%MP,:))
+      CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YQ%MP,:))
     ENDIF
     IF (YO3%LGP) THEN
-      DO js=1,YRDIM%NSPEC2
-        DO jl=1,YRDIMV%NFLEVL
+      DO js=1,NSPEC2
+        DO jl=1,NFLEVL
           ii=ii+1
           ZSP(jl,js)=YDVAZX%initcv%data(ii)
         ENDDO
       ENDDO
-      CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=YRMP%NBSETLEV,KPROMA=YRDIM%NPROMA,&
-       & PGP=YRGFL%GFL(:,:,YO3%MP,:))
+      CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YO3%MP,:))
     ENDIF
     DO JGHG=1,NGHG
       IF (YGHG(JGHG)%LGP) THEN
-        DO js=1,YRDIM%NSPEC2
-          DO jl=1,YRDIMV%NFLEVL
+        DO js=1,NSPEC2
+          DO jl=1,NFLEVL
             ii=ii+1
             ZSP(jl,js)=YDVAZX%initcv%data(ii)
           ENDDO
         ENDDO
-        CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=YRMP%NBSETLEV,KPROMA=YRDIM%NPROMA,&
-         & PGP=YRGFL%GFL(:,:,YGHG(JGHG)%MP,:))
-      ENDIF
-    ENDDO
-    DO JGRG=1,NGRG
-      IF (YGRG(JGRG)%LGP) THEN
-        DO js=1,YRDIM%NSPEC2
-          DO jl=1,YRDIMV%NFLEVL
-            ii=ii+1
-            ZSP(jl,js)=YDVAZX%initcv%data(ii)
-          ENDDO
-        ENDDO
-        CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=YRMP%NBSETLEV,KPROMA=YRDIM%NPROMA,&
-         & PGP=YRGFL%GFL(:,:,YGRG(JGRG)%MP,:))
+        CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
+         & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
       ENDIF
     ENDDO
     DEALLOCATE(ZSP)
@@ -211,7 +203,7 @@ ENDIF
 IF (YDVAZX%lam1d) THEN
   ii=0
   DO jf=1,CVA_DATA%NVA1D
-    DO jl=1,YRDIMV%NFLEVL
+    DO jl=1,NFLEVL
       ii=ii+1
       SPA3%SP1D(jl,jf)=YDVAZX%lamcv(ii)
     ENDDO
@@ -239,12 +231,12 @@ CALL SPECIMZERO
 !     2.2   PARTICULAR CASE FOR 2D MODELS
 !           -----------------------------
 IF (LR2D) THEN
-  IF (YRMP%NPSP==1) THEN
-    DO jf=CVA_DATA%NVA2D+1,YRDIMF%NS2D
+  IF (NPSP==1) THEN
+    DO jf=CVA_DATA%NVA2D+1,NS2D
       SPA3%SP2D(:,jf)=0.0_JPRB
     ENDDO
   ENDIF
-  DO jf=CVA_DATA%NVA3D+1,YRDIMF%NS3D
+  DO jf=CVA_DATA%NVA3D+1,NS3D
     SPA3%SP3D(:,:,jf)=0.0_JPRB
   ENDDO
   IF (LELAM) THEN
@@ -255,6 +247,6 @@ ENDIF
 CALL GSTATS(1838,1)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CAIN',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CAIN',1,ZHOOK_HANDLE)
 END SUBROUTINE CAIN

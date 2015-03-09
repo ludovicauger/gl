@@ -11,6 +11,7 @@ program TestWindResultExtraction
   ! 01-Mar-2012 J. de Kloe  adapt to changes in l2bc_datastructure
   ! 12-Mar-2012 J. de Kloe  adapt to changes in ReadL2BCfile()
   ! 14-Nov-2012 J. de Kloe  remove unused use imports
+  ! 27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -63,8 +64,7 @@ program TestWindResultExtraction
        call program_abort(error_flag,"Init_Logging")  
 
   ! initialise the read module 
-  call InitReadL2BCfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  call InitReadL2BCfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL2BCfileModule")
 

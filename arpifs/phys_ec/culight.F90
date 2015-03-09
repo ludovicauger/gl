@@ -103,6 +103,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
           & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
           & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOMDYNCORE, ONLY : RPLRG
+USE YOMCHEM   , ONLY : YRCHEM 
+
 
 IMPLICIT NONE
 
@@ -177,8 +179,11 @@ REAL(KIND=JPRB),DIMENSION(4,17) , PARAMETER :: ZNOPROF=RESHAPE( &
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CULIGHT',0,ZHOOK_HANDLE)
+ASSOCIATE(LCHEM_CSHAPE=>YRCHEM%LCHEM_CSHAPE)
+
 LLTEST=.FALSE.
-LLCSHAPE=.FALSE.
+LLCSHAPE=LCHEM_CSHAPE
+!LLCSHAPE=.TRUE.
 
 ! scaling factor for reducing NOx lightning. ZLI_SCAL=1.0 seems to lead to too high 
 ! NOx emissions (~8.5 Tg N). Scaling by factor 0.6 to optimize to 5. Tg N/yr   
@@ -448,6 +453,6 @@ DO JL=KIDIA,KFDIA
     ENDIF
   ENDIF
 ENDDO
-
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CULIGHT',1,ZHOOK_HANDLE)
 END SUBROUTINE CULIGHT

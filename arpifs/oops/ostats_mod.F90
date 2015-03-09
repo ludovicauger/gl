@@ -1,6 +1,6 @@
 module ostats_mod
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB  
+USE PARKIND1  ,ONLY : JPIM,JPRB,JPIB
 USE MPL_MODULE, ONLY : MPL_allreduce, MPL_myrank, mpl_nproc, mpl_barrier
 ! USE MPL_allreduce_mod
 ! USE MPL_myrank_mod
@@ -23,11 +23,11 @@ contains
 
 subroutine ostats(M,N,CC)
 implicit none
-integer M,N
+INTEGER(KIND=JPIM) :: M,N
 character(*),optional :: CC
-integer ii,me,np
-real*8 global_timef
-integer*8  elapsed, jio_time
+INTEGER(KIND=JPIM) ::  ii,me,np
+REAL(KIND=JPRB) :: global_timef
+INTEGER(KIND=JPIB) ::   elapsed, jio_time
 if(present(CC).and.C(M).eq." ") C(M)=CC
 if(N==0) then
   elapsed=jio_time()

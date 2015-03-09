@@ -104,7 +104,6 @@ SUBROUTINE rttov_read_binary_pccoef( &
   LOGICAL(KIND=jplm) :: all_channels
   LOGICAL(KIND=jplm) :: all_channels_rec
   INTEGER(KIND=jpim) :: i, j, m, n
-  INTEGER(KIND=jpim) :: ipcreg, ipcbnd
 ! pointers for generic inputs
   REAL   (KIND=jprb), POINTER     :: values0         (:)
   REAL   (KIND=jprb), POINTER     :: values1         (:)
@@ -685,36 +684,6 @@ SUBROUTINE rttov_read_binary_pccoef( &
 ! Here add reading of new sections for binary format in order to keep compatibility with
 ! previous versions
 !
-  IF (.not. all_channels) THEN
-    ! Check the input channel list against all predictor sets for every band to find a match
-    ! Also check this against the predictor set selected in opts if this has been set
-    ipcbnd = 0_jpim
-    ERR = 1_jpim
-    DO m = 1, coef_pccomp%fmv_pc_bands
-      ipcbnd = ipcbnd + 1
-      ipcreg = 0_jpim
-      DO n = 1, coef_pccomp%fmv_pc_sets(m)
-        ipcreg = ipcreg + 1
-        IF(SIZE(channels) == coef_pccomp%pcreg(m,n)%fmv_pc_npred) THEN
-          IF (ALL((coef%ff_ori_chn(:) - coef_pccomp%pcreg(m,n)%predictindex(:)) == 0_jpim)) THEN
-            ERR = 0_jpim
-            EXIT
-          ENDIF
-        ENDIF
-      ENDDO
-      IF (ERR == 0) EXIT
-    ENDDO
-    THROWM( ERR .NE. 0, "invalid regression channel set")
-
-    IF (opts%rt_ir%pc%ipcreg > 0 .AND. opts%rt_ir%pc%ipcreg /= ipcreg) THEN
-      ERR = 1_jpim
-      THROWM( ERR .NE. 0, "mismatch with regression channel set selected in opts%rt_ir%pc%ipcreg")
-    ENDIF
-    IF (opts%rt_ir%pc%ipcbnd > 0 .AND. opts%rt_ir%pc%ipcbnd /= ipcbnd) THEN
-      ERR = 1_jpim
-      THROWM( ERR .NE. 0, "mismatch with spectral band selected in opts%rt_ir%pc%ipcbnd")
-    ENDIF
-  ENDIF
 
   CATCH
 END SUBROUTINE rttov_read_binary_pccoef

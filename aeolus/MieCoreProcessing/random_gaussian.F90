@@ -6,9 +6,10 @@ module random_gaussian
   !    Written by:  Jos de Kloe.
   !    created:     25-Aug-2008 (copy from functions already defined
   !                              in GenerateTestAccdCounts.F90)
-  !                 11-Sep-2008 removed Gaussian to its own module
   !    Modifications
   !    -------------
+  !    11-Sep-2008 J. de Kloe  removed Gaussian to its own module
+  !    19-Feb-2014 J. de kloe  fix a real .eq. comparison
   !
   !---------------------------------------------------
   !  #]
@@ -70,7 +71,7 @@ contains
        v1  = u1*2 - 1.0_r8_
        v2  = u2*2 - 1.0_r8_
        rsq = v1*v1 + v2*v2
-       if ((rsq .ge. 1.0_r8_) .or. (rsq .eq. 0.0_r8_) ) goto 1
+       if ((rsq .ge. 1.0_r8_) .or. (abs(rsq) .lt. 1.e-20_r8_) ) goto 1
        fac  = sqrt(-2.0_r8_*log(rsq)/rsq)
        gset = v1*fac
        r    = v2*fac

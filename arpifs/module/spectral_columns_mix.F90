@@ -63,8 +63,6 @@ INTEGER(KIND=JPIM),  INTENT(IN)  :: kspec2, ks3d, ks2d, kgrib(ks3d+ks2d)
 INTEGER(KIND=JPIM) :: indd, indv, indt, indq, indo, inds, ii, ir, jb
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
- & NUMLL=>YRMP%NUMLL)
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_COLUMNS_MIX:ALLOCATE_SPCOLS',0,ZHOOK_HANDLE)
 
 ALLOCATE(ydcols%numll(NPRTRV+1))
@@ -75,9 +73,9 @@ ALLOCATE(ydcols%ngrib(ks3d+ks2d))
 ydcols%ns2d=ks2d
 ydcols%ns3d=ks3d
 
-ydcols%nflevl=nflevl
-ydcols%nflevg=nflevg
-ydcols%numll(:)=NUMLL(:)
+ydcols%nflevl=yrdimv%nflevl
+ydcols%nflevg=yrdimv%nflevg
+ydcols%numll(:)=yrmp%NUMLL(:)
 ydcols%NPTRLL(1)=1
 DO jb=1,NPRTRV
   ydcols%NPTRLL(jb+1)=ydcols%NPTRLL(jb)+ydcols%NUMLL(jb)
@@ -124,7 +122,6 @@ inds=INDXFIND(ydcols%ngrib2,NGRBLNSP)
 IF (inds>0) ydcols%SP => ydcols%sp2v(:,inds)
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_COLUMNS_MIX:ALLOCATE_SPCOLS',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE allocate_spcols
 
 ! ------------------------------------------------------------------
@@ -135,8 +132,6 @@ USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
 TYPE(SPECTRAL_COLS), INTENT(INOUT) :: ydcols
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
- & NUMLL=>YRMP%NUMLL)
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_COLUMNS_MIX:DEALLOCATE_SPCOLS',0,ZHOOK_HANDLE)
 NULLIFY(ydcols%DIV)
 NULLIFY(ydcols%VOR)
@@ -155,7 +150,6 @@ CALL DEALLOCATE_IF_ASSOCIATED(ydcols%ngrib )
 CALL DEALLOCATE_IF_ASSOCIATED(ydcols%nptrsv)
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_COLUMNS_MIX:DEALLOCATE_SPCOLS',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE deallocate_spcols
 
 ! ------------------------------------------------------------------

@@ -30,6 +30,7 @@ MODULE INTDYN_MOD
 ! Modifications :
 ! -------------
 !  K. YESSAD (Feb 2014): some structures have been moved in INTDYNSL_MOD.
+!  F. Vana 13-Feb-2014  SLHD weights for heat variables
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

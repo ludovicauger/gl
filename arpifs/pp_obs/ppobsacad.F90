@@ -170,8 +170,8 @@ REAL(KIND=JPRB) :: ZHUGE
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(YSD_VVD=>YRSURF%YSD_VVD)
 IF (LHOOK) CALL DR_HOOK('PPOBSACAD',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VVD=>YRSURF%YSD_VVD)
 !-----------------------------------------------------------------------
 
 !**---------------------------------------------------------------------
@@ -308,8 +308,8 @@ CALL ACHMTAD(1,ILEN,KDLEN,KFLEVG,&
 !**        ----------------------------------------------
 
 !**---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('PPOBSACAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('PPOBSACAD',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 

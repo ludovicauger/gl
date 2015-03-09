@@ -108,8 +108,8 @@ FGG(XX,XA,XB,XC,XD,YA,YB,YC,YD)= &
  & + XD*YD/4._JPRB/8._JPRB*XX))))) )  
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVERTFE3',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 LLPRINT=.FALSE.
@@ -794,6 +794,6 @@ IF(MYPROC == 1.AND.LLPRINT) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUVERTFE3',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUVERTFE3',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVERTFE3

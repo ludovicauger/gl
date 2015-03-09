@@ -14,6 +14,8 @@ module screening_rbc_data
   ! 29-Apr-2009 D. Tan      fix some other typos in logmsgs
   ! 31-Jan-2013 M. Rennie   Modify screening based on Alain Dabas'
   !                         new AUX_RBC file
+  ! 10-Feb-2014 J. de Kloe  adapt floor/ceiling statements to F90 standard
+  ! 30-Apr-2014 J. de Kloe  prevent comparing 2 reals
   !
   !  #]
   !  #[ Modules used:
@@ -42,8 +44,8 @@ module screening_rbc_data
 
   ! activate this switch for now, if you wish to use 
   ! the RBC files cerated by the ACMF for the GSOV testing work
-  !logical, parameter :: gsov_workaround = .true.
-  logical, parameter :: gsov_workaround = .false.
+  logical, parameter :: gsov_workaround = .true.
+  !logical, parameter :: gsov_workaround = .false.
 
   !  #]
   !  #[ Module interface
@@ -311,8 +313,15 @@ contains
 
     ! min/max value for F_grid are not stored in the RBC file
     ! but are derived from FSR and USR stored in rbc_table_dimensions.F90
-    value_F_min = floor(  -1._r8_ * FSR - 0.5_r8_*USR - 0.5_r8_*df,IntAd)
-    value_F_max = ceiling(          FSR + 0.5_r8_*USR + 0.5_r8_*df,IntAd)
+    ! Note:
+    ! The multiplications by 1e-4 are needed to prevent integer overflow
+    ! in the floor/ceiling operations
+    value_F_min = int(floor(  -1.0_r8_ * FSR*1.e-4_r8_ - &
+                               0.5_r8_ * USR*1.e-4_r8_ - &
+                               0.5_r8_ * df *1.e-4_r8_   ),IntAd)*10000_IntAd
+    value_F_max = int(ceiling(           FSR*1.e-4_r8_ + &
+                               0.5_r8_ * USR*1.e-4_r8_ + &
+                               0.5_r8_ * df *1.e-4_r8_    ),IntAd)*10000_IntAd
 
     ! integrety check of the datastructure itself
     if (size(F_Grid) .ne. value_Num_F) then
@@ -557,8 +566,13 @@ contains
 
     ! min/max value for F_FP are not stored in the RBC file
     ! but are derived from FSR stored in rbc_table_dimensions.F90
-    value_F_FP_min = floor(  -1._r8_*FSR - df,IntAd)
-    value_F_FP_max = ceiling(        FSR + df,IntAd)
+    ! Note:
+    ! The multiplications by 1e-4 are needed to prevent integer overflow
+    ! in the floor/ceiling operations
+    value_F_FP_min = int(floor(  -1._r8_*FSR*1.e-4_r8_ - &
+                                         df *1.e-4_r8_    ),IntAd)*10000_IntAd
+    value_F_FP_max = int(ceiling(        FSR*1.e-4_r8_ + &
+                                         df *1.e-4_r8_    ),IntAd)*10000_IntAd
 
     ! integrety check of the datastructure itself
     if (size(F_FP) .ne. value_Num_FP) then
@@ -856,8 +870,8 @@ contains
 
     ! min/max value for Fd are not stored in the RBC file
     ! but are derived from USR stored in rbc_table_dimensions.F90
-    value_Fd_min = floor(  -0.5_r8_*USR-0.5_r8_*df,IntAd)
-    value_Fd_max = ceiling( 0.5_r8_*USR+0.5_r8_*df,IntAd)
+    value_Fd_min = int(floor(  -0.5_r8_*USR-0.5_r8_*df),IntAd)
+    value_Fd_max = int(ceiling( 0.5_r8_*USR+0.5_r8_*df),IntAd)
 
     ! integrety check of the datastructure itself
     if (size(Fd) .ne. value_Num_Fd) then
@@ -974,7 +988,8 @@ contains
 
     real(r8_), parameter :: expected_RR_min = -0.6_r8_
     real(r8_), parameter :: expected_RR_max =  0.6_r8_
-    real(r8_), parameter :: eps    = 1.e-6_r8_
+    real(r8_), parameter :: eps             = 1.e-6_r8_
+    real(r8_), parameter :: eps_zero_check  = 1.e-30_r8_
 
     ! init
     error_flag = no_error
@@ -1063,7 +1078,7 @@ contains
     prev_step = missing_indicator_IntAus
     do i=1,value_Num_RR-1
        step = RR(i+1)-RR(i)
-       if (step .eq. 0) then
+       if (abs(step) .lt. eps_zero_check) then
           error_found = .true.
        end if
        if (step .lt. 0) then

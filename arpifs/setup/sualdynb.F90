@@ -1,23 +1,11 @@
 SUBROUTINE SUALDYNB
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPRINTLEV, LNHDYN, LALLOPR
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : YRDIMF
-USE YOMDYNA  , ONLY : LSLHD_STATIC, LSLHD_W, LSLHD_SVD, LNHX, LNH_PDVD
-USE YOMDYN   , ONLY : YRDYN
-USE YOM_YGFL , ONLY : YGFL
-USE YOMGEM   , ONLY : YRGEM
-
-!**** *SUALDYNB* - Routine to allocate space for dynamics:
-!                  part called under SUDYN.
+!**** *SUALDYNB* - Routine to allocate space for dynamics.
 
 !     Purpose.
 !     --------
 !           Allocate space for the dynamics calc.
+!           Arrays which need a separate allocation in LAM model.
 
 !**   Interface.
 !     ----------
@@ -25,7 +13,6 @@ USE YOMGEM   , ONLY : YRGEM
 
 !     Explicit arguments :  None
 !     --------------------
-!        Called by SUDYN
 
 !     Implicit arguments :
 !     --------------------
@@ -42,10 +29,10 @@ USE YOMGEM   , ONLY : YRGEM
 !     Author.
 !     -------
 !        Karim YESSAD
+!        Original : 95-11-20  From SUALDYN
 
 !     Modifications.
 !     --------------
-!   Original : 95-11-20  From SUALDYN
 !   F. Vana and K. Yessad: modify diffusion when LSLHD=T.
 !   F. Vana 15-Feb-2005: Split of the global LSLHD key.
 !   K. Yessad (Dec 2005): Horizontal diffusion for stretched NH model.
@@ -53,6 +40,22 @@ USE YOMGEM   , ONLY : YRGEM
 !   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   F. Vana 13-Jan-2009 : Recognized special case LSLHD_STATIC
+!   K. Yessad (July 2014): Move some variables.
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LNHDYN, LALLOPR
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMDIMF  , ONLY : YRDIMF
+USE YOMDYNA  , ONLY : LSLHD_STATIC, LSLHD_W, LSLHD_SVD, LNHX, LNH_PDVD
+USE YOMDYN   , ONLY : YRDYN
+USE YOM_YGFL , ONLY : YGFL
+USE YOMGEM   , ONLY : YRGEM
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -64,12 +67,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUALDYNB',0,ZHOOK_HANDLE)
 ASSOCIATE(NF3D=>YRDIMF%NF3D, &
  & NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX, &
  & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
  & NGPTOT=>YRGEM%NGPTOT, &
  & LSIDG=>YRDYN%LSIDG, LSTRHD=>YRDYN%LSTRHD)
-IF (LHOOK) CALL DR_HOOK('SUALDYNB',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -145,10 +148,12 @@ ENDIF
 ALLOCATE(YRDYN%SLHDA(NGPTOT))
 ALLOCATE(YRDYN%SLHDD0(NGPTOT))
 
+IF (YRDYN%LSETTLSVF) ALLOCATE(YRDYN%RSETTLF(NFLEVG))
+
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUALDYNB',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUALDYNB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALDYNB

@@ -50,6 +50,7 @@ SUBROUTINE SUNHSI_TESTCONV
 
 !     Modifications.
 !     --------------
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,6 +60,7 @@ USE YOMCT0   , ONLY : LELAM    ,LTWOTL
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
@@ -68,8 +70,6 @@ USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-
-!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZID  (YRDIMV%NFLEVG,YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZCOR (YRDIMV%NFLEVG,YRDIMV%NFLEVG)
@@ -117,13 +117,14 @@ INTEGER(KIND=JPIM) :: IM, IN, JN, JL1, JL2, JMLOC
 #include "si_cccor.intfb.h"
 
 !      ----------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
- & RSTRET=>YRGEM%RSTRET, &
- & SIVP=>YRDYN%SIVP, SIFACI=>YRDYN%SIFACI, RBTS2=>YRDYN%RBTS2, SITR=>YRDYN%SITR, &
- & SIMO=>YRDYN%SIMO, SIMI=>YRDYN%SIMI, SITRA=>YRDYN%SITRA, TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUNHSI_TESTCONV',0,ZHOOK_HANDLE)
-
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & RBTS2=>YRDYN%RBTS2, SIFACI=>YRDYN%SIFACI, SIMI=>YRDYN%SIMI, SIMO=>YRDYN%SIMO, &
+ & SITR=>YRDYN%SITR, SITRA=>YRDYN%SITRA, SIVP=>YRDYN%SIVP, &
+ & RSTRET=>YRGEM%RSTRET, &
+ & MYMS=>YRLAP%MYMS, RLAPDI=>YRLAP%RLAPDI, &
+ & TSTEP=>YRRIP%TSTEP)
 !      ----------------------------------------------------------------
 
 !*     1.    PRELIMINARY CALCULATIONS.
@@ -180,7 +181,7 @@ ZMAXFN=0.0_JPRB
 IF (LELAM) THEN
 
   DO JMLOC=1,NUMP
-    IM=YRLAP%MYMS(JMLOC)
+    IM=MYMS(JMLOC)
     DO JN=0,YRLEP%NCPLM(IM)-1
       IN=YRLEP%NPME(IM)+JN
 
@@ -239,11 +240,11 @@ IF (LELAM) THEN
 ELSE
 
   DO JMLOC=1,NUMP
-    IM=YRLAP%MYMS(JMLOC)
+    IM=MYMS(JMLOC)
     DO JN=IM,NSMAX
       IN=JN
 
-      ZAUX=ZBT2*YRLAP%RLAPDI(IN)
+      ZAUX=ZBT2*RLAPDI(IN)
 
       DO JL1=1,NFLEVG
         DO JL2=1,NFLEVG
@@ -302,6 +303,6 @@ WRITE(NULERR,*) 'SUNHSI_TESTCONV: Highest eigenvalue of MCONV for current proces
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUNHSI_TESTCONV',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUNHSI_TESTCONV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUNHSI_TESTCONV

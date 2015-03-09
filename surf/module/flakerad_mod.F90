@@ -3,6 +3,7 @@ CONTAINS
 SUBROUTINE FLAKERAD&
   & (KIDIA        , KFDIA           , LDLAKEPOINT     ,  &
   &  PDEPTH_W     , POPTICPAR_WATER , POPTICPAR_ICE   ,  &
+  &  YDFLAKE      , &
   &  PI_ATM_FLK   , PH_ICE_P_FLK    , PH_ML_P_FLK     ,  &
 
   &  PI_ICE_FLK   , PI_BOT_FLK      , PI_W_FLK        ,  &
@@ -45,12 +46,9 @@ SUBROUTINE FLAKERAD&
 !
 ! Modules used:
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-
-USE YOS_FLAKE ,        ONLY :  & 
- & RH_ICE_MIN_FLK             , & ! Minimum ice thickness [m]
- & RH_ML_MIN_FLK              , & ! Minimum mixed-layer depth [m]
- & ROPTICPAR_MEDIUM               ! The derived type
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOS_FLAKE, ONLY : TFLAKE, ROPTICPAR_MEDIUM
 
 !==============================================================================
 
@@ -76,6 +74,8 @@ REAL (KIND = JPRB), INTENT(IN) :: PH_ML_P_FLK  (:)
 TYPE (ROPTICPAR_MEDIUM), INTENT(IN) :: POPTICPAR_WATER ! Optical characteristics of water
 TYPE (ROPTICPAR_MEDIUM), INTENT(IN) :: POPTICPAR_ICE   ! Optical characteristics of ice
 
+TYPE(TFLAKE), INTENT(IN) :: YDFLAKE
+
 REAL (KIND = JPRB), INTENT(OUT) :: PI_ICE_FLK      (:)
 REAL (KIND = JPRB), INTENT(OUT) :: PI_BOT_FLK      (:)
 REAL (KIND = JPRB), INTENT(OUT) :: PI_W_FLK        (:)
@@ -90,6 +90,12 @@ REAL (KIND = JPRB):: ZDEPTH_W
 !  Local variables of type INTEGER
 INTEGER (KIND = JPIM) :: & ! Help variable(s)
   J,JPOINT                 ! DO loop index
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('FLAKERAD_MOD:FLAKERAD',0,ZHOOK_HANDLE)
+ASSOCIATE(RH_ICE_MIN_FLK=>YDFLAKE%RH_ICE_MIN_FLK, &
+ & RH_ML_MIN_FLK=>YDFLAKE%RH_ML_MIN_FLK)
 
 !==============================================================================
 !  Start calculations
@@ -167,6 +173,9 @@ ENDDO
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================
+
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('FLAKERAD_MOD:FLAKERAD',1,ZHOOK_HANDLE)
 
 END SUBROUTINE FLAKERAD
 END MODULE FLAKERAD_MOD

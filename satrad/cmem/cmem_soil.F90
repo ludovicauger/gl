@@ -90,6 +90,7 @@ COMPLEX(KIND=JPRB) :: ew, j
   INTEGER(KIND=JPIM) :: JLAYER
 ! General fields
   REAL(KIND = JPRB),POINTER :: ftskin (:)
+  REAL(KIND = JPRB),POINTER :: ftlake (:)
   REAL(KIND = JPRB),POINTER :: ftsurf (:)
   REAL(KIND = JPRB),POINTER :: ftl2 (:)
   REAL(KIND = JPRB),POINTER :: ftdeep (:) 
@@ -151,6 +152,7 @@ surf_emis (:) = cmem_var % soils % surf_emis (:)
        JLAYER = cmem_var % soils % JLAYER
 ! General fields
        ftskin => cmem_var % ftskin
+       ftlake => cmem_var % ftlake
        ftsurf => cmem_var % ftsurf
          ftl2 => cmem_var % ftl2 
        ftdeep => cmem_var % ftdeep 
@@ -232,8 +234,8 @@ TILE: SELECT CASE (JCMEMTILE)
     fh(JJ) = 0.
     
     ! 2A.1 Effective temperature : tsea = tsoil1 (sea+ice)  
-    !t_eff(:) = (/tsoil(1),tsoil(1)/)
-    t_eff(:) = (/ftskin(JJ),ftskin(JJ)/)
+    !t_eff(:) = (/ftskin(JJ),ftskin(JJ)/)
+    t_eff(:) = (/ftlake(JJ),ftlake(JJ)/)
     
     ! 2A.2 Compute Dielectric Constant of surface medium
     SELECT CASE ( ((t_eff(1)-tfreeze) < -0.5) )
@@ -382,6 +384,7 @@ TILE: SELECT CASE (JCMEMTILE)
     CASE ( 'Wilheit' ) 
       cmem_var % soils % t_eff (:) = t_eff (:)
       cmem_var % soils % tsd (:)   = tsd (:)
+      cmem_var % soils % r_s (:)   = r_s (:)
       CALL WILHEIT (cmem_var)
        r_s (:) = cmem_var % soils % r_s (:)
      t_eff (:) = cmem_var % soils % t_eff (:)

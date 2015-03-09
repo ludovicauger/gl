@@ -9,7 +9,12 @@
 #                         an updated L2B BUFR template                       #
 # 23-Mar-2012 J. de Kloe  move compilation of verify_bufr_interface.c into a #
 #                         subdirectory called verify, to solve some config   #
-#                         file include trouble at ecgate.                     #
+#                         file include trouble at ecgate.                    #
+# 05-Feb-2014 J. de Kloe  rename bufr_ to bufrdc_                            #
+# 25-Feb-2014 J. de Kloe  add some flags to suppress warnings                #
+# 20-Mar-2014 J. de Kloe  add thinlayer dependency and rename                #
+#                         L2BC_bufr2ee to L2B_bufr2ee                        #
+# 31-Mar-2014 J. de Kloe  remove obsolete files                              #
 #                                                                            #
 #----------------------------------------------------------------------------#
 
@@ -50,6 +55,9 @@ include ../DirectBinaryIO/Objects.txt
 # Definition of the objects for KVT_module
 include ../KVT_module/Objects.txt
 
+# Definition of the objects for ThinLayer module
+include ../ThinLayer/Objects.txt
+
 # include the dependency to the support and other modules 
 # in the compiler options
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
@@ -59,16 +67,20 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
+              $(MODINCFLAG)$(DEP_THINLAYER) \
               ${CPPDEF}$(XMLSETTING)
 
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
+# todo: renumber them
+EXECUTABLE4 = TestBufrWrapper
 EXECUTABLE1 = L1B_ee2bufr
+# todo: merge these next 2
 EXECUTABLE2 = TestL1B_ee2bufr
 EXECUTABLE3 = L1B_bufr2ee
-EXECUTABLE4 = TestBufrWrapper
-EXECUTABLE5 = L2BC_ee2bufr
+EXECUTABLE5 = L2B_ee2bufr
+#todo: EXECUTABLE6 = L2B_bufr2ee
 
 # objects needed by the executables
 DEP_OBJECTS = $(OBJECTS_SUPPORT) \
@@ -93,17 +105,14 @@ OBJECTS5    = bufrwrapper.o \
               adm_bufr_descr_codes.o \
               verify_bufr_interface.o \
               bufr_ee_code_tables.o \
-              bufr_ee_hdr.o \
-              bufr_l2b_geoloc.o \
-              bufr_l2b_pcd.o \
-              bufr_l2b_wind.o \
-              bufr_l2b_mie_mds.o \
-              bufr_l2b_rayleigh_mds.o \
+              $(OBJECTS_THINLAYER) \
               $(DEP_OBJECTS)
+#              bufr_ee_hdr.o
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(EXECUTABLE4)
-#     $(EXECUTABLE5)
+all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(EXECUTABLE4) \
+     $(EXECUTABLE5)
+#     $(EXECUTABLE6)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1) $(BUFR_LIB)
@@ -157,27 +166,6 @@ L1B_BufrUtil.o: L1B_BufrUtil.F90 adm_bufr_descr_codes.o \
 bufr_ee_hdr.o: bufr_ee_hdr.F90 bufrwrapper.o adm_bufr_descr_codes.o \
                bufr_ee_code_tables.o $(DEP_OBJECTS)
 
-bufr_l2b_geoloc.o: bufr_l2b_geoloc.F90 bufrwrapper.o \
-                   adm_bufr_descr_codes.o bufr_ee_code_tables.o \
-                   $(DEP_OBJECTS)
-
-bufr_l2b_pcd.o: bufr_l2b_pcd.F90 bufrwrapper.o \
-                adm_bufr_descr_codes.o bufr_ee_code_tables.o \
-                $(DEP_OBJECTS)
-
-bufr_l2b_wind.o: bufr_l2b_wind.F90 bufrwrapper.o \
-                 adm_bufr_descr_codes.o bufr_ee_code_tables.o \
-                 bufr_l2b_mie_mds.o bufr_l2b_rayleigh_mds.o \
-                 $(DEP_OBJECTS)
-
-bufr_l2b_mie_mds.o: bufr_l2b_mie_mds.F90 bufrwrapper.o \
-                    adm_bufr_descr_codes.o bufr_ee_code_tables.o \
-                    $(DEP_OBJECTS)
-
-bufr_l2b_rayleigh_mds.o: bufr_l2b_rayleigh_mds.F90 bufrwrapper.o \
-                         adm_bufr_descr_codes.o bufr_ee_code_tables.o \
-                         $(DEP_OBJECTS)
-
 bufr_ee_code_tables.o: bufr_ee_code_tables.F90
 
 bufrwrapper.o: bufrwrapper.F90 $(DEP_OBJECTS) verify_bufr_interface.o
@@ -198,13 +186,13 @@ adm_bufr_descr_codes.o: adm_bufr_descr_codes.F90 $(OBJECTS_SUPPORT)
 # idea at all ...)
 #
 verify_bufr_interface.o: verify_bufr_interface.c $(BUFR_LIB)
-	@-mkdir verify
-	@-ln -s ${BUFR_INSTALL_DIR}/bufr_${BUFR_VERSION}/config
-	@-ln -s ${BUFR_INSTALL_DIR}/bufr_${BUFR_VERSION}/options
-	@-cd verify; ln -s ../verify_bufr_interface.c
-	@-cd verify; ln -s ../Makefile.verify_bufr_interface
+	@-mkdir -p verify
+	@-ln -fs ${BUFR_INSTALL_DIR}/bufrdc_${BUFR_VERSION}/config
+	@-ln -fs ${BUFR_INSTALL_DIR}/bufrdc_${BUFR_VERSION}/options
+	@-cd verify; ln -fs ../verify_bufr_interface.c
+	@-cd verify; ln -fs ../Makefile.verify_bufr_interface
 	@-cd verify; $(MAKE) -f Makefile.verify_bufr_interface
-	@-ln -s verify/verify_bufr_interface.o verify_bufr_interface.o
+	@-ln -fs verify/verify_bufr_interface.o verify_bufr_interface.o
 
 # make the modules holding the data structures, if needed
 $(OBJECTS_DATASTRUCTURES):
@@ -228,6 +216,9 @@ $(OBJECTS_KVT_MODULE):
 
 $(OBJECTS_DIRECTBINARYIO):
 	cd $(DEP_DIRECTBINARYIO); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_THINLAYER):
+	cd $(DEP_THINLAYER); $(MAKE) -f Makefile.aeolus
 
 # make the BUFR library. if needed
 $(BUFR_LIB):
@@ -253,6 +244,7 @@ clean:
 	@rmdir verify
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE4) $(EXECUTABLE5)
+# $(EXECUTABLE6)
 #	cd $(BUFR_INSTALL_DIR); $(MAKE) -f Makefile.aeolus clean
 
 #--------------------------------------------------------------------

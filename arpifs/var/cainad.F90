@@ -24,7 +24,6 @@ SUBROUTINE CAINAD(YDVAZG)
 !        Y.Tremolet    27-Jul-2004 Improve model error
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        L.Isaksen     05-Sep-2005 Adapt for grid point q
-!        A.Dethof      23-Jan-2007 Add GEMS GRG fields
 !        M.Fisher   15-Feb-2013 CVA_DATA and SCALP_STRUCT
 !     ------------------------------------------------------------------
 
@@ -55,7 +54,7 @@ IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
 INTEGER(KIND=JPIM) :: jl, jf, js, ii, jg, ibeg, iend, il, jj, jn
-INTEGER(KIND=JPIM) :: jghg, jgrg
+INTEGER(KIND=JPIM) :: jghg
 REAL(KIND=JPRB) :: zmulm(YRDIM%NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZTMP(:), ZSP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -66,14 +65,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spec2gridad.intfb.h"
 #include "spec_concat.intfb.h"
 !     ------------------------------------------------------------------
-ASSOCIATE(NS3D=>YRDIMF%NS3D, &
- & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
- & NPSP=>YRMP%NPSP, NBSETLEV=>YRMP%NBSETLEV, NPROCM=>YRMP%NPROCM, &
- & YGRG=>YGFL%YGRG, YGHG=>YGFL%YGHG, YO3=>YGFL%YO3, NGHG=>YGFL%NGHG, &
- & YQ=>YGFL%YQ, NGRG=>YGFL%NGRG, &
- & GFL=>YRGFL%GFL, &
- & NFLEVL=>YRDIMV%NFLEVL)
 IF (LHOOK) CALL DR_HOOK('CAINAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NGHG=>YGFL%NGHG, YGHG=>YGFL%YGHG, YO3=>YGFL%YO3, YQ=>YGFL%YQ, &
+ & NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, NSMAX=>YRDIM%NSMAX, &
+ & NSPEC2=>YRDIM%NSPEC2, &
+ & NS3D=>YRDIMF%NS3D, &
+ & NFLEVL=>YRDIMV%NFLEVL, &
+ & GFL=>YRGFL%GFL, &
+ & NASM0=>YRLAP%NASM0, &
+ & NBSETLEV=>YRMP%NBSETLEV, NPROCM=>YRMP%NPROCM, NPSP=>YRMP%NPSP)
 IF (JB_STRUCT%WJBCONF%LJBWAVELET) CALL ABOR1 ('CAINAD CANNOT BE USED WITH WAVELET JB')
 IF (LELAM) THEN
 ! LAM case - no filtering of coefficients
@@ -82,8 +82,8 @@ ELSE
   zmulm(:) = 2.0_JPRB
   IF (MYSETW == NPROCM(0)) THEN
     DO jn=0,NSMAX
-      zmulm(YRLAP%NASM0(0)+2*jn  ) = 1.0_JPRB  ! Real part
-      zmulm(YRLAP%NASM0(0)+2*jn+1) = 0.0_JPRB  ! Imaginary part
+      zmulm(NASM0(0)+2*jn  ) = 1.0_JPRB  ! Real part
+      zmulm(NASM0(0)+2*jn+1) = 0.0_JPRB  ! Imaginary part
     ENDDO
   ENDIF
 ENDIF
@@ -118,7 +118,7 @@ IF (YDVAZG%linitcv) THEN
     ALLOCATE(ZSP(NFLEVL,NSPEC2))
     ZSP(:,:)=0.0_JPRB
     IF (YQ%LGP) THEN
-      CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+      CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YQ%MP,:))
       DO js=1,NSPEC2
         DO jl=1,NFLEVL
@@ -130,7 +130,7 @@ IF (YDVAZG%linitcv) THEN
     ENDIF
     IF (YO3%LGP) THEN
       ZSP(:,:)=0.0_JPRB
-      CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+      CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YO3%MP,:))
       DO js=1,NSPEC2
         DO jl=1,NFLEVL
@@ -142,21 +142,8 @@ IF (YDVAZG%linitcv) THEN
     ENDIF
     DO JGHG=1,NGHG
       IF (YGHG(JGHG)%LGP) THEN
-        CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+        CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
          & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
-        DO js=1,NSPEC2
-          DO jl=1,NFLEVL
-            ii=ii+1
-            YDVAZG%initcv%data(ii) = YDVAZG%initcv%data(ii) &
-             & + ZSP(jl,js) * zmulm(js) * SCALP_STRUCT%YRSCALP%initcv%data(ii)
-          ENDDO
-        ENDDO
-      ENDIF
-    ENDDO
-    DO JGRG=1,NGRG
-      IF (YGRG(JGRG)%LGP) THEN
-        CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
-         & PGP=GFL(:,:,YGRG(JGRG)%MP,:))
         DO js=1,NSPEC2
           DO jl=1,NFLEVL
             ii=ii+1
@@ -243,6 +230,6 @@ IF (LVARBC) THEN
 ENDIF
 
 
-IF (LHOOK) CALL DR_HOOK('CAINAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CAINAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CAINAD

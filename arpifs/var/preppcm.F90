@@ -36,13 +36,14 @@ subroutine preppcm
 !    T.Wilhelmsson 28-Aug-2009 Move multiprocessor I/O to GETMINI2
 !    M.Fisher      15-Feb-2013 SCALP_STRUCT
 !    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!    K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMSP    , ONLY : SPA3
-USE YOMMP0   , ONLY : NPROC
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR
+USE YOMMP0   , ONLY : NPROC, NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : CFNPCV, NPCVECS, LMPCGL, LEVECCNTL, LEVECGRIB, R_MAX_CNUM_PC  
@@ -55,6 +56,8 @@ USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, 
 USE CONTROL_VECTORS_COMM_MOD, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
 USE YOMGETMINI, ONLY : MIOPROC, RZVAZX, NUM_IO_PROCS, NUM_PROCS_PER_IO_PROC
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -73,6 +76,8 @@ LOGICAL ::  llp
 REAL(KIND=JPRB) :: za, zps
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
@@ -81,10 +86,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "getmini2.intfb.h"
 #include "readvec.intfb.h"
 
-!        ------------------------------------------------------------------
-
-ASSOCIATE(NFD2D=>YRDIMF%NFD2D)
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREPPCM',0,ZHOOK_HANDLE)
+ASSOCIATE(NFD2D=>YRDIMF%NFD2D)
+!-----------------------------------------------------------------------
+
 llp = NPRINTLEV >= 1.OR. LALLOPR
 
 !--- assign work file
@@ -349,6 +355,7 @@ NPCVECS = inpcv
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-IF (LHOOK) CALL DR_HOOK('PREPPCM',1,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('PREPPCM',1,ZHOOK_HANDLE)
 end subroutine preppcm

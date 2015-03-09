@@ -8,9 +8,8 @@ save
 
 integer (kind=jpim), parameter :: nmax_chan = 24  ! max number of channels allowed
 
-! Number of diagnostics variables: must be the 0.5 * JP_NMWAVE_DIAG in
-! ifs/module/yomdb.F90 and 0.5 * $NUMRAINTBDIAG in odb/ddl/cma.h 
-integer (kind=jpim), parameter :: nmwave_diag = 8 
+! Number of diagnostics variables: 
+integer (kind=jpim), parameter :: nmwave_diag = 11 
 
 ! Number of variables contributing to gradient norm
 integer (kind=jpim), parameter :: nmwave_gnrm = 10 
@@ -24,6 +23,9 @@ integer (kind=jpim), parameter :: imwave_tciw     = 5
 integer (kind=jpim), parameter :: imwave_rwp      = 6 
 integer (kind=jpim), parameter :: imwave_swp      = 7 
 integer (kind=jpim), parameter :: imwave_cfrac    = 8 
+integer (kind=jpim), parameter :: imwave_theta700 = 9 
+integer (kind=jpim), parameter :: imwave_thetasfc = 10
+integer (kind=jpim), parameter :: imwave_uth      = 11 
 
 ! Normalised polarisation difference arrays - internal storage
 integer (kind=jpim), parameter :: nmwave_p = 2 ! Observed ; simulated 

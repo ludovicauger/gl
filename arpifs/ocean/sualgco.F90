@@ -38,13 +38,15 @@ SUBROUTINE SUALGCO
 !     --------------
 !      K. Yessad (June 2013): move code in SUALGCO
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMGEM   , ONLY : YRGEM
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
  & FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,&
@@ -63,9 +65,9 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUALGCO',0,ZHOOK_HANDLE)
 ASSOCIATE(NTSSG=>YRDPHY%NTSSG, &
  & NGPTOT=>YRGEM%NGPTOT)
-IF (LHOOK) CALL DR_HOOK('SUALGCO',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE ARRAYS FOR COUPLED FIELDS DIAGNOSTICS
@@ -148,6 +150,6 @@ IF(LLP)WRITE(IU,9) 'FCRFSO   ',SIZE(FCRFSO),SHAPE(FCRFSO)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUALGCO',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUALGCO',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALGCO

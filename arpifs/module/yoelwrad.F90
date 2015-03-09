@@ -19,6 +19,7 @@ SAVE
 !                      defined using NLEVLWC and the current cloud top height 
 !            .false. if computed for all levels          
 
+TYPE :: TELWRAD
 INTEGER(KIND=JPIM) :: NLEVLWC
 INTEGER(KIND=JPIM) :: NLWFR
 INTEGER(KIND=JPIM) :: NLOOPLW
@@ -28,6 +29,9 @@ INTEGER(KIND=JPIM) :: NLASTLW
  
 LOGICAL :: LOPTLWPR
 LOGICAL :: LWLCLHR
+END TYPE TELWRAD
+
+TYPE(TELWRAD), POINTER :: YRELWRAD => NULL()
 
 !     --------------------------------------------------------------------
 

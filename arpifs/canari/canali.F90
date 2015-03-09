@@ -74,13 +74,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "nacobs.nam.h"
 #include "nactan.nam.h"
 
-ASSOCIATE( &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & YSP_CID=>YRSURF%YSP_CID, &
- & ELON1=>YREGEO%ELON1, ELON2=>YREGEO%ELON2, ELAT1=>YREGEO%ELAT1, &
- & ELAT2=>YREGEO%ELAT2)
  
 IF (LHOOK) CALL DR_HOOK('CANALI',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & ELAT1=>YREGEO%ELAT1, ELAT2=>YREGEO%ELAT2, ELON1=>YREGEO%ELON1, &
+ & ELON2=>YREGEO%ELON2, &
+ & YSP_CID=>YRSURF%YSP_CID)
 WRITE (NULOUT,801)
 
 !--------------------------------------------------------------------
@@ -657,6 +656,6 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
  & ' QDELPI:',/,'   ',10F7.0,//)  
 
 !--------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CANALI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CANALI',1,ZHOOK_HANDLE)
 END SUBROUTINE CANALI

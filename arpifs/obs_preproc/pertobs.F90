@@ -32,6 +32,7 @@ SUBROUTINE PERTOBS
 !       Mar 2011 - L. Berre : add LELAM case (only white perturbations for the moment)
 !       Jan 2012 - L. Berre : replace test on LELAM by test on LPERT_SATOB_CORR
 !       Feb 2014 - N. Bormann : option for inter-channel error correlations
+!       K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -43,8 +44,7 @@ USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMO  , ONLY : NACTIM, NOBTOT
 USE YOMCOCTP , ONLY : NSATOB, NSATEM, NGTHRB
 USE YOMCOSJO , ONLY : LIC_OBSERR_COR_RAD1C
-USE YOMCT0   , ONLY : NSTART, NSTOP
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMGEM   , ONLY : YRGEM
 USE YOMSCC   , ONLY : NAENSEMBLE, NAEMEMBER, LSCRE4D, LPERT_SATOB_CORR
 USE YOMANCS  , ONLY : RMDI
@@ -53,6 +53,8 @@ USE YOMCST   , ONLY : RPI
 USE YOMECTAB , ONLY : NTSLTOB, NTSLTOBOFF
 USE YOMDB
 USE RANDOM_NUMBERS_MIX
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -71,6 +73,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(1), ZALPHA, Z_AUTO_CORR, Z_LENGTH_SCALE, 
 REAL(KIND=JPRB) :: ZLON0E(YRDIM%NDGLG), ZDLONE(YRDIM%NDGLG), ZLATE(YRDIM%NDGLG), ZOBLON(1), ZOBLAT(1)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGRIDG(:,:,:,:), ZGRIDL(:,:,:), ZIGRID(:,:)
 
+!     ------------------------------------------------------------------
+
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
@@ -87,10 +91,13 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGRIDG(:,:,:,:), ZGRIDL(:,:,:), ZIGRID(:,:)
 
 #include "openmp_obs.h"
 
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
- & NDGLG=>YRDIM%NDGLG, &
- & TSTEP=>YRDYN%TSTEP)
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PERTOBS',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, &
+ & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, &
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
+
 WRITE(NULOUT,'('' *** START PERTURBING  OBSERVATIONS '')')
 
 !    Uncorrelated observations
@@ -115,7 +122,7 @@ TIMESLOT_LOOP: DO JSLOT = 1, IACTIM
     ITSLOT=1
   ENDIF
 
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JSET,ILEN,IDLEN,IMXBDY)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JSET,ILEN,IDLEN,IMXBDY,IOBSTYPE,LLINTERCHAN_OBSERR_CORR,IGRP,ISENSOR,ICDTYP_TOVS)
   DO JSET=NSETOT,1,-1
     ILEN   = MLNSET(JSET)
     IF(MOD(ILEN,2) == 0) THEN
@@ -284,9 +291,11 @@ DEALLOCATE(ZIGRID)
 ENDIF  ! LPERT_SATOB_CORR
 
 WRITE(NULOUT,'('' ***  END  PERTURBING  OBSERVATIONS '')')
+
+!     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PERTOBS',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END ASSOCIATE
 END SUBROUTINE PERTOBS

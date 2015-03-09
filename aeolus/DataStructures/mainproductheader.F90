@@ -98,6 +98,7 @@ module MainProductHeader
   !    01-Jun-2011 J. de Kloe rename 'value' variable to kvt_value or mph_value
   !    03-Nov-2011 J. de Kloe remove remaining workaround related code
   !    27-Nov-2012 J. de Kloe remove no longer needed init_KVT_module routine
+  !    14-Mar-2014 J. de Kloe use eps to compare 2 reals
   !
   !  #] 
   !  #[ Modules used
@@ -3077,6 +3078,8 @@ contains
     real(FAdoxy)   :: Temp_KVT_FAdoxy ! temporary real*8
     real(FAdoxy)   :: Temp_MPH_FAdoxy ! temporary real*8
 
+    real(FAdoxy), parameter :: eps = 1.e-12_FAdoxy
+
     ! initialise, to prevent the from being uninitialised
     ! when a read statement fails without reporting an error.
     ! (seems to happen with g95)
@@ -3118,10 +3121,10 @@ contains
           read(MPH_value,*,iostat=ios) Temp_MPH_FAdoxy
           IF (ios .ne. 0) goto 993
 
-          IF (Temp_KVT_FAdoxy .ne. Temp_MPH_FAdoxy) THEN
+          IF (abs(Temp_KVT_FAdoxy-Temp_MPH_FAdoxy) .lt. eps) THEN
              ! this is an exception at the moment that occurs when
              ! an attempt is made to read a value from an empty MPH item
-             IF (Temp_MPH_FAdoxy .ne. 0.) ValuesDiffer = .true.
+             IF (abs(Temp_MPH_FAdoxy) .lt. eps) ValuesDiffer = .true.
           END IF
        ELSE IF (do_CompareAsDate) THEN
           ! real KVT dates have the precision for seconds upto the microsecond

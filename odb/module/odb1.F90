@@ -40,8 +40,8 @@ contains
 subroutine odb1_delete_odb1(db1)
   implicit none
 
-  type (todb1)              :: db1
-  integer                    :: i   
+  type (todb1) :: db1
+  integer      :: i   
 
   do i=1,db1%ntable
      call odb1_delete_table(db1%tbl(i))
@@ -156,12 +156,13 @@ subroutine odb1_header(db1)
      tbl => db1%tbl(i)
      do j=1,tbl%ncol
         crange=""
-        if (trim(tbl%ctype(j))=='string') then
-           write(crange,'(", First Value=<",A,">")')transfer(tbl%data(1,j),cdum)
-!          write(crange,'(", First Value=<",A,">")')"Under construction"
-        else
-           write(crange,'(", Range=<",E15.8,",",E15.8,">")')&
-           minval(tbl%data(:,j)),maxval(tbl%data(:,j))
+        if (associated(tbl%data)) then
+           if (trim(tbl%ctype(j))=='string') then
+              write(crange,'(", First Value=<",A,">")')transfer(tbl%data(1,j),cdum)
+           else
+              write(crange,'(", Range=<",E15.8,",",E15.8,">")')&
+              minval(tbl%data(:,j)),maxval(tbl%data(:,j))
+           endif
         endif
         write(*,'(2I4,I8,2X,A,":",2A)') &
         & i,j,tbl%nrow,trim(tbl%ctype(j)),trim(tbl%cname(j)),trim(crange)
@@ -188,7 +189,7 @@ function odb1_find_index(db1,table)
      if (trim(tbl%tname)==trim(table)) exit
   enddo
   odb1_find_index=i
-! In case not found return ntable+1
+! In case not found it returns ntable+1
 
 
 end function odb1_find_index

@@ -56,6 +56,8 @@ SUBROUTINE CLOUD_DETECT( &
 !                                  the highest cloud-contaminated one.
 !        R.Eresmaa     12-Feb-2013 Add input cloud flag based on collocated
 !                                  imager data
+!        C. Lupu       19-Nov-2014 Updates to sensors and platform lists from rttov_consts
+!        J. Letertre-Danczak 21-Jan-2015 change aerosol condition for IASI
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -63,7 +65,7 @@ USE YOMLUN    ,ONLY : NULOUT
 USE ECSORT_MIX,ONLY : KEYSORT
 USE YOMCLDDET ,ONLY : S__Cloud_Detect_Setup, &
 &                     JP__Digital_Filter
-USE YOMSATS   ,ONLY : MSENSOR_IASI
+USE RTTOV_CONST,ONLY : INST_ID_IASI
 IMPLICIT NONE
 
 !* 0.1 Global arrays
@@ -258,7 +260,7 @@ BAND_LOOP: DO JBAND = 1, I__Num_Bands         ! Loop over bands
     ! (whether assigned a band or not) if JBand == 1.  This can be
     ! over-ridden for the other bands.
 
-    IF (K__SENSOR == MSENSOR_IASI .AND. JBand == 1) &
+    IF (K__SENSOR == INST_ID_IASI .AND. JBand == 1) &
 &        WHERE(P__Chan_Level(:) < Z__Cloud_Level) K__CLOUD_FLAG(:) = 0
 
     CrossBand : IF (LL__Do_CrossBand) THEN   
@@ -294,6 +296,7 @@ IF (S__Cloud_Detect_Setup(K__SENSOR) % L__Do_AerosolDetection) THEN
 &         LL__AerosolPresent)
 
    IF (LL__AerosolPresent) K__CLOUD_FLAG(:) = -K__CLOUD_FLAG(:)
+   IF (LL__AerosolPresent .AND. K__SENSOR==INST_ID_IASI) K__CLOUD_FLAG(:) = -2
 ENDIF
 
 ! Nullify pointers

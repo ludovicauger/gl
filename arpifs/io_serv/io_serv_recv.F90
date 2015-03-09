@@ -41,6 +41,7 @@ REAL (KIND=JPRB),   POINTER                    :: PFLBUFR (:)
 
 #include "io_serv_recv_sort.intfb.h"
 #include "abor1.intfb.h"
+#include "io_serv_log.intfb.h"
 
 INTEGER(KIND=JPIM) :: IDRHLAB
 ! Message size
@@ -54,6 +55,7 @@ CHARACTER (LEN=19), PARAMETER :: CLDRHLAB_PROBE (2) = (/'IO_SERV_RECV:PROBE1', '
 REAL(KIND=JPRB), ALLOCATABLE :: ZBUF (:)
 ! Header of the message being processed
 TYPE(IO_SERV_HDR1) :: YLH1
+CHARACTER(LEN=128) :: CLMESS
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE_PROBE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE_RECV
@@ -90,6 +92,10 @@ YDIOS%IRECVSIZE = YDIOS%IRECVSIZE + ICOUNT
 
 ! Decode header
 YLH1 = IO_SERV_THAW_HDR1 (ZBUF (1:NIO_SERV_HDR1_SIZE))
+IF (YDIOS%LDBUG) THEN
+  WRITE (CLMESS, '(A," step=""",I6.6,""" source=""",I6.6,"""",""" tag=""",I6.6,"""")')  'RECV', YLH1%ISTEP, ISOURCE,ITAG
+  CALL IO_SERV_LOG (YDIOS, CLMESS)
+ENDIF
 
 IF (YLH1%CMAGIC /= CIO_SERV_HDR_MAGIC) &
   & CALL ABOR1 ('IO_SERV_RECV: DETECTED CORRUPTED MESSAGE')

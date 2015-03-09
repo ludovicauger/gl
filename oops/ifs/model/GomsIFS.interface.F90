@@ -12,20 +12,25 @@
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE ifs_gom_create_c(C_SELF) BIND(C,NAME='ifs_gom_create_f90')
-USE ISO_C_BINDING
-use fields_interp_mod
-use GOM_MOD
+SUBROUTINE ifs_gom_create_c(c_self, c_linear) BIND(C,NAME='ifs_gom_create_f90')
+USE iso_c_binding
+use gom_mod
+use config_mod
 use ostats_mod, only : ostats
 
-IMPLICIT NONE
-TYPE(C_PTR), INTENT(INOUT) :: C_SELF
-TYPE(TYPE_GOM), POINTER :: SELF
+implicit none
+type(c_ptr), intent(inout) :: c_self
+integer(c_int), intent(in) :: c_linear
+
+type(type_gom), pointer :: self
+logical :: lltl
+
+lltl = (c_linear == 1)
 
 call ostats(51,0,CC='ifs_gom_create_c')
-ALLOCATE(SELF)
-CALL GOM_SETUP(SELF)
-C_SELF=C_LOC(SELF)
+allocate(self)
+CALL SUGOMS(SELF, lltl)
+c_self=c_loc(self)
 call ostats(51,1)
 
 END SUBROUTINE ifs_gom_create_c
@@ -44,7 +49,6 @@ TYPE(TYPE_GOM), POINTER :: SELF
 call ostats(52,0,CC='ifs_gom_delete_c')
 CALL C_F_POINTER(C_SELF,SELF)
 write(0,*)'CALLING GOM_DESTROY'
-!CALL DEALLGOMS(SELF)
 CALL GOM_DESTROY(SELF)
 write(0,*) 'WARNING - COMMENTED-OUT DEALLOCATE IN ifs_gom_interface.F90'
 !DEALLOCATE(SELF)

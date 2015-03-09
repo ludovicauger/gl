@@ -83,9 +83,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gptf1ad.intfb.h"
 
 !------------------------------------------------------------------
-ASSOCIATE(YT9=>YRGMV%YT9, YT0=>YRGMV%YT0, &
- & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT0=>YRGMV%YT0, &
+ & YT9=>YRGMV%YT9)
 !------------------------------------------------------------------
 
 !*       1.    PRELIMINARY COMPUTATIONS.
@@ -126,7 +127,7 @@ ELSE
 ENDIF
 
 !------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG2LAGAD
 

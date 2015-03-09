@@ -78,11 +78,11 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 #include "rdfa2gp.intfb.h"
 
 !------------------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NSPEC2=>YRDIM%NSPEC2, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NBSETLEV=>YRMP%NBSETLEV)
 IF (LHOOK) CALL DR_HOOK ('SUSPECA_GP',0,ZHOOK_HANDLE)
+ASSOCIATE(NRESOL=>YRDIM%NRESOL, NSPEC2=>YRDIM%NSPEC2, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & NBSETLEV=>YRMP%NBSETLEV)
 !------------------------------------------------------------------------
 
 LDATA = .TRUE.
@@ -147,18 +147,18 @@ IF (IFLDSPG > 0) THEN
 
     CALL EDIR_TRANS_PX (PSPSCALAR=ZSPBUFL,             &
                       & KVSETSC=YLFLDSC_SP%IVSET,      &
-                      & KPROMA=NGPTOT, PGP=ZGPBUFL)
+                      & KRESOL=NRESOL, KPROMA=NGPTOT, PGP=ZGPBUFL)
 
   ELSEIF (LLUV) THEN
 
     CALL DIR_TRANS (PSPVOR=PSPVOR, PSPDIV=PSPDIV, KVSETUV=NBSETLEV, &
                   & PSPSCALAR=ZSPBUFL, KVSETSC=YLFLDSC_SP%IVSET,    &
-                  & KPROMA=NGPTOT, PGP=ZGPBUFL)
+                  & KRESOL=NRESOL, KPROMA=NGPTOT, PGP=ZGPBUFL)
 
   ELSE
 
     CALL DIR_TRANS (PSPSCALAR=ZSPBUFL, KVSETSC=YLFLDSC_SP%IVSET,  &
-                  & KPROMA=NGPTOT, PGP=ZGPBUFL)
+                  & KRESOL=NRESOL, KPROMA=NGPTOT, PGP=ZGPBUFL)
 
   ENDIF
 
@@ -180,6 +180,6 @@ IF (IFLDSPG > 0) THEN
 ENDIF
 
 !------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK ('SUSPECA_GP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK ('SUSPECA_GP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPECA_GP

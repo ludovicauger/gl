@@ -48,9 +48,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sujqstd.intfb.h"
 ! -----------------------------------------------------------------
 
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
- & MYLEVS=>YRMP%MYLEVS)
 IF (LHOOK) CALL DR_HOOK('SUJQ',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, &
+ & MYMS=>YRLAP%MYMS, &
+ & MYLEVS=>YRMP%MYLEVS)
 
 WRITE(NULOUT,*)'SUJQ: Setting up model error covariances'
 
@@ -137,7 +138,7 @@ IF (LJQVCOR) THEN
   ALLOCATE(NVALERR(SPCTLMODERR%nspec2))
   ii=0
   DO jm=1,SPCTLMODERR%NUMP
-    im=YRLAP%MYMS(jm)
+    im=MYMS(jm)
     DO jn=im,NSERR
       NVALERR(ii+1)=jn
       NVALERR(ii+2)=jn
@@ -178,6 +179,6 @@ WRITE(NULOUT,*)'SUJQ: Model error covariances have been set up'
 
 DEALLOCATE(ZCOV3,ZHCOR3)
 
-IF (LHOOK) CALL DR_HOOK('SUJQ',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUJQ',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJQ

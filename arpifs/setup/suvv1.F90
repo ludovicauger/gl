@@ -73,8 +73,8 @@ NAMELIST /NAMVV0/ LLFORCE_READ
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NIOLEVG=>YRDIMV%NIOLEVG, NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVV1',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NIOLEVG=>YRDIMV%NIOLEVG)
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
@@ -82,9 +82,9 @@ IF (LHOOK) CALL DR_HOOK('SUVV1',0,ZHOOK_HANDLE)
 
 !*       1.2   YOMVERT.
 
-ALLOCATE(YRVAB)
-ALLOCATE(YRVETA)
-ALLOCATE(YRVFE)
+!YT ALLOCATE(YRVAB)
+!YT ALLOCATE(YRVETA)
+!YT ALLOCATE(YRVFE)
 
 ALLOCATE(YRVAB%VALH (0:NFLEVG))
 ALLOCATE(YRVAB%VAH  (0:NFLEVG))
@@ -218,6 +218,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUVV1',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUVV1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVV1

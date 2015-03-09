@@ -41,16 +41,17 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KSERIESID,KSATNO)
 ! Niels Bormann  (Mar 2011) Add ATMS
 ! Niels Bormann  (Jul 2011) Simplify: Remove RT-subtype and implicit output
 ! LF Meunier, P Chambon  (Nov 2013)  Add SAPHIR
+! C. Lupu       (Nov 2014) Updates to sensors and platform lists from rttov_consts
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMANCS  , ONLY : NMDI
 USE YOMLUN   , ONLY : NULOUT
-USE YOMSATS  , ONLY : MSERIES_NOAA, MSERIES_DMSP, MSERIES_EOS, MSERIES_METOP,  &
- & MSERIES_METEOSAT, MSERIES_MTSAT, MSERIES_FY2, MSERIES_TRMM, MSERIES_GOES,  &
- & MSERIES_GMS, MSERIES_FY3, MSERIES_CORIOLIS, MSERIES_JPSS, MSERIES_GCOM_W, &
- & MSERIES_MT, MXSERIES, CHSERIES
+USE RTTOV_CONST, ONLY : PLATFORM_ID_NOAA, PLATFORM_ID_DMSP, PLATFORM_ID_EOS, PLATFORM_ID_METOP,  &
+ & PLATFORM_ID_METEOSAT, PLATFORM_ID_MTSAT, PLATFORM_ID_FY2, PLATFORM_ID_TRMM, PLATFORM_ID_GOES,  &
+ & PLATFORM_ID_GMS, PLATFORM_ID_FY3, PLATFORM_ID_CORIOLIS, PLATFORM_ID_JPSS, PLATFORM_ID_GCOMW, &
+ & PLATFORM_ID_MEGHATR, PLATFORM_ID_GPM, NPLATFORMS, PLATFORM_NAME
 USE SATS_MIX , ONLY : JPMXSATIDS, YLSATID_TABLE, SUSATS
 
 ! ----------------------------------------------------------------------
@@ -115,12 +116,12 @@ ENDIF
 !        series/platform & satellite equivalent
 !-----------------------------------------------------------------------
 
-DO JS = 1, MXSERIES
+DO JS = 1, NPLATFORMS
 
   ISATIDS = NMDI
 
-  SELECT CASE (CHSERIES(JS))
-    CASE ('NOAA')
+  SELECT CASE (PLATFORM_NAME(JS))
+    CASE ('noaa')
        ISATIDS( 1,1:2) = (/ 901, 5 /)
        ISATIDS( 2,1:2) = (/ 902, 6 /)
        ISATIDS( 3,1:2) = (/ 903, 7 /)
@@ -141,9 +142,9 @@ DO JS = 1, MXSERIES
        ISATIDS(18,1:2) = (/ 209,18 /)
        ISATIDS(19,1:2) = (/ 223,19 /)
       
-       ISERIES = MSERIES_NOAA
+       ISERIES = PLATFORM_ID_NOAA
 
-    CASE ('DMSP')
+    CASE ('dmsp')
        ISATIDS( 1,1:2) = (/ 240,   7 /)
        ISATIDS( 2,1:2) = (/ 241,   8 /)
        ISATIDS( 3,1:2) = (/ 242,   9 /)
@@ -157,9 +158,9 @@ DO JS = 1, MXSERIES
        ISATIDS(11,1:2) = (/ 285,  17 /)   
        ISATIDS(12,1:2) = (/ 286,  18 /)  
 
-       ISERIES = MSERIES_DMSP
+       ISERIES = PLATFORM_ID_DMSP
 
-    CASE ('METEOSAT')
+    CASE ('meteosat')
        ISATIDS( 1,1:2) = (/ 59, 2 /)   ! METEOSAT-2 ... METEOSAT-7
        ISATIDS( 2,1:2) = (/ 50, 3 /)
        ISATIDS( 3,1:2) = (/ 51, 4 /)
@@ -173,9 +174,9 @@ DO JS = 1, MXSERIES
        ISATIDS(11,1:2) = (/ 73, 10 /)   ! MSG-3 (pre operational status)
        ISATIDS(12,1:2) = (/ 57, 10 /)   ! MSG-3 (operational status)
 
-       ISERIES = MSERIES_METEOSAT
+       ISERIES = PLATFORM_ID_METEOSAT
 
-    CASE ('GOES')
+    CASE ('goes')
        ISATIDS( 1,1:2) = (/ 252, 8 /)
        ISATIDS( 2,1:2) = (/ 253, 9 /)
        ISATIDS( 3,1:2) = (/ 254,10 /)
@@ -185,79 +186,86 @@ DO JS = 1, MXSERIES
        ISATIDS( 7,1:2) = (/ 258,14 /)
        ISATIDS( 8,1:2) = (/ 259,15 /)
 
-       ISERIES = MSERIES_GOES
+       ISERIES = PLATFORM_ID_GOES
 
-    CASE ('GMS')
+    CASE ('gms')
        ISATIDS( 1,1:2) = (/ 105, 1 /)
        ISATIDS( 2,1:2) = (/ 106, 2 /)
 
-       ISERIES = MSERIES_GMS
+       ISERIES = PLATFORM_ID_GMS
 
-    CASE ('FY-2')
+    CASE ('fy2')
        ISATIDS( 1,1:2) = (/ 513, 3 /) 
 
-       ISERIES = MSERIES_FY2
+       ISERIES = PLATFORM_ID_FY2
 
-    CASE ('FY-3')
+    CASE ('fy3')
        ISATIDS( 1,1:2) = (/ 520, 1 /)
        ISATIDS( 2,1:2) = (/ 521, 2 /)
+       ISATIDS( 3,1:2) = (/ 522, 3 /)
 
-       ISERIES = MSERIES_FY3
+       ISERIES = PLATFORM_ID_FY3
 
-    CASE ('TRMM')
+    CASE ('trmm')
        ISATIDS( 1,1:2) = (/ 282, 1 /) 
 
-       ISERIES = MSERIES_TRMM
+       ISERIES = PLATFORM_ID_TRMM
        
-    CASE ('ERS')
-    CASE ('EOS')
+    CASE ('ers')
+    CASE ('eos')
        ISATIDS( 1,1:2) = (/783, 1 /)   ! Terra
        ISATIDS( 1,1:2) = (/784, 2 /)   ! Aqua
        ISATIDS( 2,1:2) = (/222, 2 /)
 
-       ISERIES = MSERIES_EOS
+       ISERIES = PLATFORM_ID_EOS
 
-    CASE ('METOP')
+    CASE ('metop')
        ISATIDS( 1,1:2) = (/  3, 1 /)  !!  METOP-B  
        ISATIDS( 2,1:2) = (/  4, 2 /)  !!  METOP-A (thanks to EUMETSAT's wisdom)
        ISATIDS( 3,1:2) = (/  5, 3 /)  !!  METOP-C
 
-       ISERIES = MSERIES_METOP
+       ISERIES = PLATFORM_ID_METOP
   
-    CASE ('ENVISAT')
+    CASE ('envisat')
        
-    CASE ('FY-1')
-    CASE ('ADEOS')
-    CASE ('MTSAT')
+    CASE ('fy1')
+    CASE ('adeos')
+    CASE ('mtsat')
        ISATIDS( 1,1:2) = (/ 171, 1 /)
        ISATIDS( 2,1:2) = (/ 172, 2 /)
 
-       ISERIES = MSERIES_MTSAT
+       ISERIES = PLATFORM_ID_MTSAT
 
-    CASE ('CORIOLIS')
+    CASE ('coriolis')
     
        ISATIDS( 1,1:2) = (/ 283,   1 /)
               
-       ISERIES = MSERIES_CORIOLIS
+       ISERIES = PLATFORM_ID_CORIOLIS
     
-    CASE ('JPSS    ')
+    CASE ('jpss')
 
        ISATIDS( 1,1:2) = (/ 224, 0 /)  !! NPP  
 
-       ISERIES = MSERIES_JPSS
+       ISERIES = PLATFORM_ID_JPSS
 
-    CASE ('MEGHA-T ')
+    CASE ('meghatr')
 
        ISATIDS( 1,1:2) = (/ 440, 1 /)
 
-       ISERIES = MSERIES_MT
+       ISERIES = PLATFORM_ID_MEGHATR
 
 
-    CASE ('GCOM-W  ')
+    CASE ('gcom-w')
 
        ISATIDS( 1,1:2) = (/ 122, 1 /)  !! GCOM-W1
 
-       ISERIES = MSERIES_GCOM_W
+       ISERIES = PLATFORM_ID_GCOMW
+
+    CASE ('gpm')
+
+       ISATIDS( 1,1:2) = (/ 288, 1 /)  !! GPM Core
+
+       ISERIES = PLATFORM_ID_GPM
 
   END SELECT
 
@@ -280,7 +288,7 @@ WRITE(NULOUT,'(A)') 'GETSATID: Known satellites with RT:'
 WRITE(NULOUT,'(A)') 'BUFR-satid RTTOV-series Name    RTTOV-satid'
 DO JS = 1, INSAT
   WRITE(NULOUT,'(7x,I3,11x,I2,1x,A,9x,I2)') YLSATID_TABLE(JS)%ibufrid,    &
-   &      YLSATID_TABLE(JS)%irtseries, CHSERIES(YLSATID_TABLE(JS)%irtseries), &
+   &      YLSATID_TABLE(JS)%irtseries, PLATFORM_NAME(YLSATID_TABLE(JS)%irtseries), &
    &      YLSATID_TABLE(JS)%irtid 
 ENDDO
 

@@ -2,16 +2,16 @@
 SUBROUTINE RADHEATN &
  & (  KIDIA  , KFDIA  , KLON   , KLEV,&
  & PAPHM1 ,&
- & PEMIS  , PEMTED , PMU0,&
+ & PEMIS  , PEMTD, PMU0, PMU0M, &
  & PQM1,&
- & PTE    , PTRSOL , PTRSOD , PTRSODC, PTRTHDC,PTSM1M ,& 
+ & PTE    , PTRSOL , PTRSOD , PTRTHD, PTRSODC, PTRTHDC,PTSM1M ,& 
  & PHRSW  , PHRLW  , PHRSC  , PHRLC,&
  & PFRSO  , PFRTH  , PFRSOD , PFRSODC, PFRTHD, PFRTHDC,& 
  & PEMTEC , PTRSOC , PFRSOC , PFRTHC , PINCSR,&
  & PSUDU  , PSDUR  , PDSRP,&
  & PUVDFI , PPARFI , PPARCFI, PTINCFI, PFDIRI, PCDIRI,& 
- & PUVDF  , PPARF  , PPARCF , PTINCF , PFDIR , PCDIR  &
- & )  
+ & PUVDF  , PPARF  , PPARCF , PTINCF , PFDIR , PCDIR,  &
+ & PLwDerivative)  
 
 !**** *RADHEATN* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
 
@@ -25,14 +25,16 @@ SUBROUTINE RADHEATN &
 !     BEEN STORED AT THE LAST FULL RADIATION TIME STEP. THE SURFACE
 !     SOLAR FLUX LATER TO BE USED IN THE SOIL PROCESS CALCULATIONS IS
 !     ALSO STORED.
+!     Correction June 2014: longwave fluxes rather than emissivities
+!     are used
 
 !**   INTERFACE.
 !     ----------
 
-!          *RADHEAT* IS CALLED FROM *CALLPAR*.
+!          *RADHEATN* IS CALLED FROM *CALLPAR* via *RADFLUX_LAYER*.
 !          THE ROUTINE TAKES ITS INPUT FROM THE LONG-TERM STORAGE: TS,
 !     T AND Q AT T-1 AND P ON LEVEL BOUNDARIES AND IN THE MIDDLE OF THE
-!     LAYERS AT THE SAME TIME. ALSO USED ARE THE FOUR PARAMERTERS
+!     LAYERS AT THE SAME TIME. ALSO USED ARE THE FOUR PARAMETERS
 !     DESCRIBING THE SUN'S POSITION. THE ROUTINE RETURNS ITS OUTPUT TO
 !     THE LONG TERM STORAGE: TENDENCIES OF T AND SURFACE SOLAR FLUX.
 
@@ -48,6 +50,10 @@ SUBROUTINE RADHEATN &
 !     (AT THE BOTTOM ONE TAKES THE SURFACE TEMPERATURE) AND A PRODUCT BY
 !     EMISSIVITIES OF SIGMA*T**4 GIVES THERMAL FLUXES. THE TWO FLUXES
 !     ARE ADDED AND DIVERGENCES COMPUTED TO GIVE HEATING RATES.
+!     Correction June 2014: No temperature interpolation is carried
+!     out; the fluxes from the LW radiation scheme are taken.  These
+!     are updated based on the surface temperature using the stored
+!     partial derivatives.
 
 !     EXTERNALS.
 !     ----------
@@ -71,17 +77,19 @@ SUBROUTINE RADHEATN &
 !      JJMorcrette      20091201   Total and clear-sky direct SW radiation flux at surface 
 !      M Ahlgrimm       31 Oct 2011 Surface downward clear-sky LW and SW fluxes 
 !      N.Semane+P.Bechtold     04-10-2012 Add RPLDARE factor for small planet
+!      R J Hogan        May/June 2014  Approximate update to LW net fluxes; added comments
+!      R J Hogan        24 Oct 2014 Correction for solar zenith angle using Manners et al. (2009)
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMPHY3  , ONLY : RII0
-USE YOMCST   , ONLY : RG       ,RSIGMA   ,RCPD
+USE YOMCST   , ONLY : RG, RSIGMA, RCPD
 USE YOETHF   , ONLY : RVTMP2
-USE YOERDI   , ONLY : RRAE     ,RSUNDUR
-USE YOMDYNCORE, ONLY  : LAQUA  ,RPLDARE
+USE YOERDI   , ONLY : YRERDI
+USE YOMDYNCORE,ONLY : LAQUA, RPLDARE
+USE YOERAD   , ONLY : YRERAD
 
 IMPLICIT NONE
 
@@ -89,32 +97,41 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMTED(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTE(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOL(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOD(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSODC(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRTHDC(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHRSW(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHRLW(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHRSC(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHRLC(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSO(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTH(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSODC(KLON)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHD(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHDC(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMTEC(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOC(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOC(KLON,2) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHC(KLON,2) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PINCSR(KLON) 
+
+! Inputs based on current conditions
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,KLEV+1) ! Half-level pressure (Pa)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV)     ! Specific humidity (kg kg-1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M(KLON)        ! Skin temperature (K)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON)          ! Instantaneous cosine of solar zenith angle
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0M(KLON)         ! Cosine of solar angle used by radiation scheme
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON)         ! Surface longwave emissivity
+
+! Inputs from previous call of the radiation scheme
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMTD(KLON,KLEV+1)  ! Net longwave flux (W m-2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOL(KLON,KLEV+1) ! Net shortwave transmissivity
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMTEC(KLON,KLEV+1) ! Clear-sky net LW flux (W m-2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOC(KLON,KLEV+1) ! Clear-sky net SW transmissivity
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSOD(KLON)  ! Surface downwelling shortwave
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRTHD(KLON)  ! Surface downwelling longwave (W m-2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRSODC(KLON) ! Surface downwelling clear-sky shortwave
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRTHDC(KLON) ! Surface downwelling clear-sky longwave (W m-2)
+
+! Outputs, some updated based on current conditions
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTE(KLON,KLEV)   ! Temperature tendency
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHRSW(KLON,KLEV) ! Shortwave heating rate
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHRLW(KLON,KLEV) ! Longwave heating rate
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHRSC(KLON,KLEV) ! Shortwave clear-sky heating rate
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHRLC(KLON,KLEV) ! Longwave clear-sky heating rate
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSO(KLON,KLEV+1) ! Net SW accounting for sun angle
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTH(KLON,KLEV+1) ! Net LW updated for surf temperature
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON)   ! Surface shortwave downwelling flux
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSODC(KLON)  ! Clear-sky surface SW downwelling
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHD(KLON)   ! Surface longwave downwelling flux
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHDC(KLON)  ! Clear-sky surface LW downwelling
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOC(KLON,2) ! Clear-sky net SW flux 1=TOA 2=surf
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHC(KLON,2) ! Clear-sky net LW flux 1=TOA 2=surf
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PINCSR(KLON)   ! SW TOA flux accounting for zenith angle
+
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSUDU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDUR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDSRP(KLON) 
@@ -124,21 +141,69 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PPARCFI(KLON), PTINCFI(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARCF(KLON), PTINCF(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFDIRI(KLON), PCDIRI(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR (KLON), PCDIR (KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFDIRI(KLON), PCDIRI(KLON) ! Input surface direct shortwave transmissivity (total-/clear-sky)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR (KLON), PCDIR (KLON) ! Output surface direct shortwave flux (total-/clear-sky)
 
+! Partial derivatives of upwelling longwave to the surface value; note
+! that original dimensioning was (KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLwDerivative(KLON,KLEV+1)
 !-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) ::&
- & ZDTDT(KLON)&
- & ,  ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)&
+ &    ZFLB(KLON) , ZFLT(KLON) , ZFSO(KLON) , ZFTE(KLON)&
  & ,  ZFSWT(KLON), ZFSWB(KLON), ZFLWT(KLON), ZFLWB(KLON)&
  & ,  ZFSWTC(KLON),ZFSWBC(KLON),ZFLWTC(KLON),ZFLWBC(KLON)&
- & ,  ZI0(KLON)  , ZTH4(KLON)  
+ & ,  ZI0(KLON)
 
 INTEGER(KIND=JPIM) :: ILONS, JK, JL
 
 REAL(KIND=JPRB) :: ZBUD, ZCONS1, ZCONS3, ZRII0, ZTMST
+
+! Factor to convert from the flux difference across a layer to the
+! rate of change of temperature
+REAL(KIND=JPRB) :: ZFluxToHeatingRate
+
+! Difference in surface upwelling and downwelling longwave fluxes
+! between the current timestep/gridpoint and the one from the most
+! recent call to the radiation scheme; these can be used to update the
+! longwave net flux profile
+REAL(KIND=JPRB) :: ZLwUpSurfDiff(KLON)
+REAL(KIND=JPRB) :: ZLwDnSurfDiff(KLON)
+
+! We assume that due to the coupling of the near-surface air
+! temperature to the surface on a rapid timescale, and the opaqueness
+! of the lower atmosphere, that in addition to updating the upwelling
+! longwave flux according to skin temperature, we need to change the
+! downwelling flux in proportion but by a smaller amount: this
+! constant is the proportion.
+REAL(KIND=JPRB), PARAMETER :: ZLwDnDiffRatio = 0.2
+
+! The above implies that there will be a dependence of the change in
+! downwelling flux at each height on the change in the surface
+! downwelling flux
+REAL(KIND=JPRB) :: ZLwDnDerivative
+
+! Cosine of solar zenith angles accounting for earth curvature
+REAL(KIND=JPRB) :: ZMU0curv, ZMU0Mcurv
+! Ratio of the old cosine of the solar zenith angle to the new one
+REAL(KIND=JPRB) :: ZMU0ratio
+! New downwelling direct shortwave transmissivity at the surface,
+! accounting for the correction for path length associated with
+! changed solar zenith angle
+REAL(KIND=JPRB) :: ZSwDirectTrans
+
+! Change to net shortwave flux (W m-2) at all model levels due to
+! correction for path length associated with changed solar zenith
+! angle
+REAL(KIND=JPRB) :: ZSwNetDiff(KLON)
+! Scaling to be applied to surface total (net or downward) and direct
+! downwelling fluxes associated with correcting the path length due to
+! the changed solar zenith angle
+REAL(KIND=JPRB) :: ZSwSurfScaling(KLON), ZSwDirectScaling(KLON)
+
+! Factor associated with Earth curvature correction
+REAL(KIND=JPRB) :: ZCRAE
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -147,6 +212,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------- ----------
 
 IF (LHOOK) CALL DR_HOOK('RADHEATN',0,ZHOOK_HANDLE)
+ASSOCIATE(LAPPROXLWUPDATE=>YRERAD%LAPPROXLWUPDATE, &
+ & LAPPROXSWUPDATE=>YRERAD%LAPPROXSWUPDATE, &
+ & RRAE=>YRERDI%RRAE, RSUNDUR=>YRERDI%RSUNDUR)
+
 ZTMST=TSPHY
 ZCONS1=RRAE*(RRAE+2.0_JPRB)
 ZCONS3=(RG*RPLDARE)/RCPD
@@ -164,6 +233,10 @@ ZRII0=RII0
 !*         2.     INCIDENT SOLAR RADIATION
 !                 ------------------------
 
+! To convert shortwave transmissivities to fluxes we multiply them by
+! ZI0, which contains the total solar irradiance (accounting for
+! sun-earth distance) multiplied by the cosine of the solar zenith
+! angle.  Here ZI0 is calculated.
 DO JL=KIDIA,KFDIA
   IF (PMU0(JL) >= 1.E-10_JPRB) THEN
     IF( LAQUA ) THEN
@@ -180,7 +253,7 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-!*         3.     TEMPERATURES AT LAYERS' BOUNDARIES.
+!*         3.     TEMPERATURES AT LAYER BOUNDARIES.
 !                 -----------------------------------
 
 !     ------------------------------------------------------------------
@@ -188,22 +261,161 @@ ENDDO
 !*         4.     FLUXES AND THEIR DIVERGENCES.
 !                 ------ --- ----- ------------
 
+!*         4.0.1     OPTIONAL UPDATE TO LONGWAVE NET FLUXES
+
+! Longwave net flux PEMTD entering this subroutine is directly from
+! the last call of the radiation scheme. Longwave net flux PFRTH
+! exiting this subroutine is used by the surface scheme, and in this
+! subroutine to compute heating rate profiles.  We may either copy
+! PEMTD to PFRTH, or make an approximate update to the longwave net
+! flux that accounts for the different surface temperature compared to
+! that seen by the radiation scheme, but does not account for the
+! different atmospheric temperature.
+IF (LAPPROXLWUPDATE) THEN
+  DO JL=KIDIA,KFDIA
+    ! We want the change to the upwelling longwave flux, defined as
+    ! LwUpSurfDiff = LwUp_now - LwUp_rad (where "rad" denotes last
+    !                                     call to radiation scheme)
+    ! LwUp_now = emissivity*sigma*T^4 + (1-emissivity)*LwDn_rad
+    ! LwUp_rad = - LwNet_rad + LwDn_rad
+    ! Substituting in we get the following:
+    ZLwUpSurfDiff(JL) = PEMTD(JL,KLEV+1) &
+         & + PEMIS(JL)*(RSIGMA*PTSM1M(JL)**4 - PTRTHD(JL))
+
+    ! Assume longwave downwelling responds in a fixed ratio to the
+    ! change in longwave upwelling
+    ZLwDnSurfDiff(JL) = ZLwDnDiffRatio * ZLwUpSurfDiff(JL)
+  ENDDO
+
+  ! Update net longwave flux at every half-level
+  DO JK=1,KLEV+1
+    DO JL=KIDIA,KFDIA
+       ! The partial derivative of the change in downwelling longwave
+       ! at half-level JL with respect to the change in surface
+       ! downwelling longwave has the same shape as the equivalent
+       ! upwelling partial derivative, but must go to zero at the top
+       ! of atmosphere.
+       ZLwDnDerivative = (PLwDerivative(JL,JK) - PLwDerivative(JL,1)) &
+            &          / (1.0 - PLwDerivative(JL,1))
+       ! Update net flux
+       PFRTH(JL,JK) = PEMTD(JL,JK) &
+            & + ZLwDnSurfDiff(JL) * ZLwDnDerivative &
+            & - ZLwUpSurfDiff(JL) * PLwDerivative(JL,JK)
+
+       ! Alternatively we could assume net flux change is constant
+       ! with height, so longwave atmospheric heating rate is
+       ! unchanged, but this has been found to lead to a worse surface
+       ! temperature forecast.  It would be done with:
+       ! PFRTH(JL,JK) = PEMTD(JL,JK) + LwDnSurfDiff(JL) - LwUpSurfDiff(JL) 
+    ENDDO
+  ENDDO
+  ! Update surface longwave downwelling flux
+  DO JL=KIDIA,KFDIA
+     PFRTHD(JL) = PTRTHD(JL) + ZLwDnSurfDiff(JL)
+  ENDDO
+ELSE
+   ! No approximate longwave update: use array-wise assignment to copy
+   ! input to output for both net and downwelling
+   PFRTH = PEMTD
+   PFRTHD = PTRTHD
+ENDIF
+
+!*         4.0.2     OPTIONAL UPDATE TO SHORTWAVE FLUXES
+
+! Updating shortwave fluxes to account for local surface albedo has
+! already been done in RADINTG.  The first-order treatment of varying
+! solar zenith angle is accounted for by carrying shortwave
+! "transmissivities" through to this subroutine and then multiplying
+! them by the incoming TOA flux to get shortwave fluxes.  However,
+! this does not take into account the change in path-length for the
+! direct incoming radiation.  Following Manners et al. (2009, QJRMS
+! 135, 457-468), we compute the change to direct-beam solar radiation
+! and assume that any excess is scattered half to the surface and half
+! to space.
+IF (LAPPROXSWUPDATE) THEN
+  ! Factor to use in accounting for Earth curvature
+  ZCRAE=RRAE*(RRAE+2.0_JPRB)
+
+  DO JL=KIDIA,KFDIA
+    ! Account for Earth curvature in same way as in RADINTG
+    IF (PMU0(JL) >= 1.E-10_JPRB) THEN
+      ZMU0curv = RRAE / (SQRT(PMU0(JL)**2 + ZCRAE) - PMU0(JL))
+    ELSE
+      ZMU0curv = RRAE / SQRT(ZCRAE)
+    ENDIF
+    IF (PMU0M(JL) >= 1.E-10_JPRB) THEN
+      ZMU0Mcurv = RRAE / (SQRT(PMU0M(JL)**2 + ZCRAE) - PMU0M(JL))
+    ELSE
+      ZMU0Mcurv = RRAE / SQRT(ZCRAE)
+    ENDIF
+    ! MU0 is never zero so we don't need to test for this
+    ZMU0ratio = ZMU0Mcurv / ZMU0curv
+
+    ! PFDIRI is the input direct-beam transmissivity,
+    ! i.e. exp(-opt_depth/MU0).
+    IF (PMU0(JL) >= 1.E-10_JPRB .AND. PFDIRI(JL) >= 1.E-10_JPRB &
+         & .AND. PTRSOD(JL) >= 1.0E-10_JPRB) THEN
+      ZSwDirectTrans = PFDIRI(JL)**ZMU0ratio
+
+      ! The first line provides the change to downwelling flux, while
+      ! the second line then scales this with the ratio of net to
+      ! downwelling (equal to 1 - albedo) to get the change to net
+      ! flux
+      ZSwNetDiff(JL) = 0.5_JPRB * ZI0(JL) * (ZSwDirectTrans - PFDIRI(JL)) &
+           & * PTRSOL(JL,KLEV+1) / PTRSOD(JL)
+      ZSwDirectScaling(JL) = ZSwDirectTrans / PFDIRI(JL)
+      ZSwSurfScaling(JL) = 1.0_JPRB &
+           & + 0.5_JPRB*(ZSwDirectTrans - PFDIRI(JL)) / PTRSOD(JL)
+    ELSE
+      ZSwNetDiff(JL)        = 0.0_JPRB
+      ZSwDirectScaling(JL) = 1.0_JPRB
+      ZSwSurfScaling(JL)    = 1.0_JPRB
+    ENDIF
+  ENDDO
+ELSE
+  ! No correction for solar zenith angle is requested
+  ZSwNetDiff        = 0.0_JPRB
+  ZSwSurfScaling    = 1.0_JPRB
+  ZSwDirectScaling = 1.0_JPRB
+ENDIF
+
+
+!*         SCALE SHORTWAVE TRANSMISSIVITIES TO GET NET FLUXES
+
+! Copy inputs to outputs but multiplying by TOA incoming flux
+DO JK=1,KLEV+1
+  DO JL=KIDIA,KFDIA
+    PFRSO(JL,JK) = ZI0(JL)*PTRSOL(JL,JK) + ZSwNetDiff(JL) ! Net flux at all levels
+  ENDDO
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  PFRSOD(JL)   = ZI0(JL)*PTRSOD(JL)*ZSwSurfScaling(JL) ! Surface downwelling
+ENDDO
+
+
+! Set surface solar flux to minimum value for stability in vertical
+! diffusion
+DO JL=KIDIA,KFDIA
+  IF (PFRSO(JL,KLEV+1) < 1.E-15_JPRB) THEN
+    PFRSO(JL,KLEV+1)   = 1.E-15_JPRB
+  ENDIF
+ENDDO
+
 !*         4.1     TOP FLUX.
 
 DO JL=KIDIA,KFDIA
-  ZFSO(JL)=ZI0(JL)*PTRSOL(JL,1)
-  ZFTE(JL)=PEMTED(JL,1)
-  ZFSWT(JL)=ZFSO(JL)
-  ZFLWT(JL)=ZFTE(JL)
-  ZFLT(JL)=ZFSO(JL)+ZFTE(JL)
-  PFRTH(JL,1)=ZFTE(JL)
-  PFRSO(JL,1)=ZFSO(JL)
+  ZFSO(JL)  = PFRSO(JL,1)        ! The updated net shortwave flux
+  ZFTE(JL)  = PFRTH(JL,1)        ! The updated net longwave flux
+  ZFSWT(JL) = ZFSO(JL)           ! Net shortwave at top of layer
+  ZFLWT(JL) = ZFTE(JL)           ! Net longwave at top of layer
+  ZFLT(JL)  = ZFSO(JL)+ZFTE(JL)  ! Net radiation (SW+LW) at top of layer
 
 !-- clear-sky quantities           
-  ZFSWTC(JL)=ZI0(JL)*PTRSOC(JL,1)
-  ZFLWTC(JL)=PEMTEC(JL,1)
-  PFRSOC(JL,1)=ZI0(JL)*PTRSOC(JL,1)
-  PFRTHC(JL,1)=PEMTEC(JL,1)
+  ZFSWTC(JL)   = ZI0(JL)*PTRSOC(JL,1)
+  ZFLWTC(JL)   = PEMTEC(JL,1)
+  PFRSOC(JL,1) = ZI0(JL)*PTRSOC(JL,1)
+  PFRTHC(JL,1) = PEMTEC(JL,1)
 ENDDO
 
 !*         4.2     VERTICAL LOOP, BOTTOM FLUX AND HEATING RATE.
@@ -212,43 +424,35 @@ ENDDO
 DO JK=1,KLEV
 !***
   DO JL=KIDIA,KFDIA
-    ZFSO(JL)=ZI0(JL)*PTRSOL(JL,JK+1)
-! Set surface solar flux to minimum value for stability in vertical diffusion
-    IF (JK == KLEV .AND. ZFSO(JL) < 1.E-15_JPRB) THEN
-      ZFSO(JL)=1.E-15_JPRB
-    ENDIF
-    ZFTE(JL)=PEMTED(JL,JK+1)
-    ZFSWB(JL)=ZFSO(JL)
-    ZFLWB(JL)=ZFTE(JL)
-    ZFLB(JL)=ZFSO(JL)+ZFTE(JL)
-    ZDTDT(JL)=-ZCONS3*(ZFLB(JL)-ZFLT(JL))/((PAPHM1(JL,JK+1)&
-     & -PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))  
-    PTE(JL,JK)=PTE(JL,JK)+ZDTDT(JL)
-    PHRSW(JL,JK)=-ZCONS3*(ZFSWB(JL)-ZFSWT(JL))/((PAPHM1(JL,JK+1)&
-     & -PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))  
-    PHRLW(JL,JK)=-ZCONS3*(ZFLWB(JL)-ZFLWT(JL))/((PAPHM1(JL,JK+1)&
-     & -PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))  
+    ZFSO(JL)  = PFRSO(JL,JK+1)   ! Updated net shortwave flux
+    ZFTE(JL)  = PFRTH(JL,JK+1)   ! Updated net longwave flux
+    ZFSWB(JL) = ZFSO(JL)         ! Net shortwave flux at base of layer
+    ZFLWB(JL) = ZFTE(JL)         ! Net longwave flux at base of layer
+    ZFLB(JL)  = ZFSO(JL)+ZFTE(JL)! Net radiation (SW+LW) at base of layer
+    ZFluxToHeatingRate = -ZCONS3/((PAPHM1(JL,JK+1)&
+         & -PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))
+    ! Increment temperature tendency:
+    PTE(JL,JK)   = PTE(JL,JK) + ZFluxToHeatingRate*(ZFLB(JL)-ZFLT(JL))
+    PHRSW(JL,JK) = ZFluxToHeatingRate*(ZFSWB(JL)-ZFSWT(JL)) ! SW heating rate
+    PHRLW(JL,JK) = ZFluxToHeatingRate*(ZFLWB(JL)-ZFLWT(JL)) ! LW heating rate
 
 !-- clear-sky quantities           
-    ZFSWBC(JL)=ZI0(JL)*PTRSOC(JL,JK+1)
-    ZFLWBC(JL)=PEMTEC(JL,JK+1)
-    PHRSC(JL,JK)=-ZCONS3*(ZFSWBC(JL)-ZFSWTC(JL))&
-     & /((PAPHM1(JL,JK+1)-PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))  
-    PHRLC(JL,JK)=-ZCONS3*(ZFLWBC(JL)-ZFLWTC(JL))&
-     & /((PAPHM1(JL,JK+1)-PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))  
+    ZFSWBC(JL)   = ZI0(JL) * PTRSOC(JL,JK+1)
+    ZFLWBC(JL)   = PEMTEC(JL,JK+1)
+    PHRSC(JL,JK) = ZFluxToHeatingRate * (ZFSWBC(JL)-ZFSWTC(JL))
+    PHRLC(JL,JK) = ZFluxToHeatingRate * (ZFLWBC(JL)-ZFLWTC(JL)) 
+
   ENDDO
 
 !*         4.4     FLUX SWAP, END OF THE LOOP AND SURFACE SOLAR FLUX.
 
   DO JL=KIDIA,KFDIA
-    ZFLT(JL)=ZFLB(JL)
-    ZFSWT(JL)=ZFSWB(JL)
-    ZFLWT(JL)=ZFLWB(JL)
-    PFRTH(JL,JK+1)=ZFTE(JL)
-    PFRSO(JL,JK+1)=ZFSO(JL)
+    ZFLT(JL)   = ZFLB(JL)
+    ZFSWT(JL)  = ZFSWB(JL)
+    ZFLWT(JL)  = ZFLWB(JL)
 !-- clear-sky quantities           
-    ZFSWTC(JL)=ZFSWBC(JL)
-    ZFLWTC(JL)=ZFLWBC(JL)
+    ZFSWTC(JL) = ZFSWBC(JL)
+    ZFLWTC(JL) = ZFLWBC(JL)
   ENDDO
 !***
 ENDDO
@@ -262,14 +466,13 @@ ENDDO
 !*         4.5     SOLAR AND TERRESTRIAL DOWNWARD FLUXES AT SURFACE
 
 DO JL=KIDIA,KFDIA
-  PFRSOD(JL)=ZI0(JL)*PTRSOD(JL)
   PFRSODC(JL)=ZI0(JL)*PTRSODC(JL)
   PFRTHDC(JL)=PTRTHDC(JL)        
-  PUVDF (JL)=ZI0(JL)*PUVDFI(JL)
-  PPARF (JL)=ZI0(JL)*PPARFI(JL)
+  PUVDF (JL)=ZI0(JL)*PUVDFI(JL)*ZSwSurfScaling(JL)
+  PPARF (JL)=ZI0(JL)*PPARFI(JL)*ZSwSurfScaling(JL)
   PPARCF(JL)=ZI0(JL)*PPARCFI(JL)
   PTINCF(JL)=ZI0(JL)*PTINCFI(JL)
-  PFDIR (JL)=ZI0(JL)*PFDIRI(JL)
+  PFDIR (JL)=ZI0(JL)*PFDIRI(JL)*ZSwDirectScaling(JL)
   PCDIR (JL)=ZI0(JL)*PCDIRI(JL)
 
   PDSRP(JL)=ZI0(JL)*PSUDU(JL)
@@ -279,11 +482,22 @@ DO JL=KIDIA,KFDIA
     PSDUR(JL)=0.0_JPRB
   ENDIF
 
-  ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
-  PFRTHD(JL)=(PEMTED(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
+! In previous versions of the code, surface downwelling longwave
+! PFRTHD was estimated as a diagnostic here, via 
+!   ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
+!   PFRTHD(JL)=(PEMTD(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
+! However, the result was unsatisfactory because surface temperature
+! PTSM1M changed between radiation calls but PEMTD did not.  In the
+! current version of the code, PFRTHD is assigned earlier in this
+! subroutine using the value actually calculated in the radiation
+! scheme.  This is done even if LApproxLwUpdate=FALSE, but since
+! PFRTHD is only a diagnostic, it does not affect the evolution of the
+! model.
+
 ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('RADHEATN',1,ZHOOK_HANDLE)
 END SUBROUTINE RADHEATN
