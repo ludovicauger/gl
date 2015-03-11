@@ -75,7 +75,6 @@ IF(.NOT.L_SHAD)THEN
 !*    1.     Mean orography
 !            --------------
 !
-IF (LHOOK) CALL DR_HOOK('AVERAGE2_OROGRAPHY',0,ZHOOK_HANDLE)
 WHERE (NSIZE(:)/=0)
   XAVG_ZS(:)=XSUMVAL(:)/NSIZE(:)
 END WHERE

@@ -67,6 +67,7 @@ INTEGER :: INLATI2 ! number of half pseudo-latitudes
 REAL    :: ZLAPO   ! latitude of the rotated pole  (deg)
 REAL    :: ZLOPO   ! longitude of the rotated pole (deg)
 REAL    :: ZCODIL  ! stretching factor (must be greater than or equal to 1)
+REAL    :: ZN
 INTEGER, DIMENSION(:), ALLOCATABLE :: INLOPA ! number of pseudo-longitudes on each
                                              ! pseudo-latitude circle
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -109,17 +110,25 @@ KNI = SUM(INLOPA)
 !
 INLATI2=NINT(REAL(INLATI)/2.0_JPRB)
 NINLA = INLATI
-NINLO = INLOPA
 NILEN = KNI
-LROTPOLE = .TRUE.
 XLOP = ZLOPO
 XLAP = ZLAPO
 XCOEF=ZCODIL
 !
-XILA1=90.0*(1.0-0.5/REAL(INLATI,JPRB))
-XILO1=0.0
-XILA2=-90.0*(1.0-0.5/REAL(INLATI,JPRB))
-XILO2=360.0*(REAL(INLOPA(INLATI2),JPRB)-1.0)/REAL(INLOPA(INLATI2),JPRB)
+NINLO(:) = INLOPA(:)
+!
+IF (ZLAPO>89.99 .AND. ABS(ZLOPO)<0.00001) THEN
+  LROTPOLE = .FALSE.
+ELSE
+  LROTPOLE = .TRUE.
+ENDIF
+!
+ZN=0.5_JPRB/REAL(INLATI,JPRB)
+!
+XILA1=90.0_JPRB*(1.0_JPRB-ZN)
+XILO1=0.0_JPRB
+XILA2=-90.0_JPRB*(1.0_JPRB-ZN)
+XILO2=360.0_JPRB*(REAL(INLOPA(INLATI2),JPRB)-1.0_JPRB)/REAL(INLOPA(INLATI2),JPRB)
 !
 HINTERP_TYPE = 'HORIBL'
 !-----------------------------------------------------------------------
