@@ -74,7 +74,7 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,NMASSCONS, &
  &                    CFCLASS  ,CTYPE    ,CNPPATH  ,CFDIRLST ,NOPT_MEMORY, &
- &                    N2DINI   ,NSPPR    ,NFRPOS   , &
+ &                    N2DINI   ,NSPPR    ,NFRPOS   ,CNDISPP  , &
  &                    NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,NFRSDI   , &
  &                    NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   , &
  &                    NFRCO    ,NPRINTLEV,NFRMASSCON         ,LGRBOP   , &

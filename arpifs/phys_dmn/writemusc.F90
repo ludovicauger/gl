@@ -223,10 +223,12 @@ do jlon=kidia,kfdia
    enddo
 enddo
 CALL WRSCMR(IUSCM,'RHO',zrho,KLON,KLEV)
-zrhoflux(:,KLEV)=PAPRS(:,KLEV)/(PR(:,KLEV)*PT(:,KLEV))
-zrhoflux(:,0)=zrho(:,1)
 do jlon=kidia,kfdia
+zrhoflux(jlon,KLEV)=PAPRS(jlon,KLEV)/(PR(jlon,KLEV)*PT(jlon,KLEV))
+zrhoflux(jlon,0)=zrho(jlon,1)
+enddo
 do jlev=1,klev-1
+do jlon=kidia,kfdia
       zrhoflux(jlon,jlev)=(PAPRSF(jlon,jlev)*zrho(jlon,jlev)+&
          &                 PAPRSF(jlon,jlev+1)*zrho(jlon,jlev+1))&
          &                /(PAPRSF(jlon,jlev)+PAPRSF(jlon,jlev+1))

@@ -733,7 +733,7 @@ DO JSTEP=NSTAR2,ISTOP
   ENDIF
 
   ! 3.8.0.2 Prepare for Jk
-  CALL FLUSH(NULOUT)
+
   IF (LEJK) CALL EVARJKINI
 
   !*     3.8.1  Prepare Full post-processing
