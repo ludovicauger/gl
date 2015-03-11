@@ -2808,34 +2808,6 @@ IF(LMPHYS) THEN
       & PUGST, PVGST,ZBLH,KCLPH)
   ENDIF
 
-  !-------------------------------------------------
-  ! PCMT convection scheme.
-  !-------------------------------------------------
-
-  IF(LGPCMT) CALL ACPCMT( KIDIA,KFDIA,KLON,NTCVIM,KLEV,&
-    ! - INPUT  2D .
-    & PALPH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PLH,PR,&
-    & PDELP,PLNPR,&
-    & PQ,ZQI,ZQL,PRR,PS,ZQLIS,PQSAT,PQW,&
-    & PRDELP,PT,PTW,PU,PV,PTKE,ZTPRDY,&
-    & ZQLC, ZQIC, ZQRC, ZQSC, &
-    ! - INPUT 1D .
-    & PGM, PTS, PQS, PNEIJ, PLSM, ZVETAF, &
-    ! - OUTPUT 2D .
-    & PDIFCQ,PDIFCQL,PDIFCQI, PDIFCQLC, PDIFCQIC, PDIFCS,&
-    & PFCCQL,PFCCQN,PSTRCU,PSTRCV,&
-    & PFIMCC,PFPEVPCL,PFPEVPCN,&
-    & PFPLCL,PFPLCN,&
-    & PFPFPCL,PFPFPCN,&
-    & PFEDQLC, PFEDQIC, PFEDQRC, PFEDQSC,&
-    & PFCNEGQLC,PFCNEGQIC,PFCNEGQRC,PFCNEGQSC, &
-    & INLAB,&
-    & ZNEBC0,ZQLI_CVP,ZTU,ZQU,ZQC_DET_PCMT,ZCSGC, &
-    ! - OUTPUT 1D .
-    & INND, PCAPE,ZAIPCMT,&
-    ! - INPUT/OUTPUT 2D .
-    & PUDAL,PUDOM,PDDAL,PDDOM)
-
 
 !**
 !     ------------------------------------------------------------------
@@ -3315,6 +3287,34 @@ IF(LMPHYS) THEN
 
   ENDIF ! LCONDWT .AND. .NOT.LNEBECT
 
+  !-------------------------------------------------
+  ! PCMT convection scheme.
+  !-------------------------------------------------
+
+  IF(LGPCMT) CALL ACPCMT( KIDIA,KFDIA,KLON,NTCVIM,KLEV,&
+    ! - INPUT  2D .
+    & PALPH,PAPHI,PAPHIF,PAPRS,PAPRSF,PCP,PLH,PR,&
+    & PDELP,PLNPR,&
+    & PQ,ZQI,ZQL,PRR,PS,ZQLIS,PQSAT,PQW,&
+    & PRDELP,PT,PTW,PU,PV,PTKE,ZTPRDY,&
+    & ZQLC, ZQIC, ZQRC, ZQSC, &
+    ! - INPUT 1D .
+    & PGM, PTS, PQS, PNEIJ, PLSM, ZVETAF, &
+    ! - OUTPUT 2D .
+    & PDIFCQ,PDIFCQL,PDIFCQI, PDIFCQLC, PDIFCQIC, PDIFCS,&
+    & PFCCQL,PFCCQN,PSTRCU,PSTRCV,&
+    & PFIMCC,PFPEVPCL,PFPEVPCN,&
+    & PFPLCL,PFPLCN,&
+    & PFPFPCL,PFPFPCN,&
+    & PFEDQLC, PFEDQIC, PFEDQRC, PFEDQSC,&
+    & PFCNEGQLC,PFCNEGQIC,PFCNEGQRC,PFCNEGQSC, &
+    & INLAB,&
+    & ZNEBC0,ZQLI_CVP,ZTU,ZQU,ZQC_DET_PCMT,ZCSGC, &
+    ! - OUTPUT 1D .
+    & INND, PCAPE,ZAIPCMT,&
+    ! - INPUT/OUTPUT 2D .
+    & PUDAL,PUDOM,PDDAL,PDDOM)
+
 !         Appel du calcul de nebulosite.
 
   IF(LNEBN) THEN
@@ -3502,7 +3502,7 @@ IF(LMPHYS) THEN
         & ,PMU0,PAPHIF,PDELP,PFRSO)
 
       ! Correct solar absorption as a function of pmu0.
-      IF(GRSO /= 1._JPRB) CALL ACRSO(KIDIA,KFDIA,KLON,KLEV,KTDIA,KSGST,PGEMU &
+      IF(GRSO < 1._JPRB) CALL ACRSO(KIDIA,KFDIA,KLON,KLEV,KTDIA,KSGST,PGEMU &
         & ,PMU0,PAPHIF,PDELP,PFRSO)
     ELSEIF (LRAYFM15) THEN
       CALL RADHEAT15 &
@@ -4729,7 +4729,7 @@ IF(LMPHYS) THEN
   ENDIF
 
 
-ENDIF !LMPHY
+ENDIF !LMPHYS
 !----------------------------------------------------
 !  CALCUL DE DEPOT HUMIDE POUR LES AEROSOLS DESERTIQUES
 !----------------------------------------------------
