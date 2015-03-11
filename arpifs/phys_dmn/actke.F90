@@ -35,6 +35,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 !      2010-12-01 E. Bazile : Output for AROCLDIA of TKE(t+dt)
 !      2011-10-01 E. Bazile : TKE fluxes for DDH and use of HL2FL and FL2HL
 !      2014-10-14 E. Bazile : EDR : Output similar to TKE dissipation (>0)
+!      2015-03-11 J.M Piriou: fix bug in case of LFLEXDIA=T: introduce ZDIAG array.
 !-----------------------------------------------------------------------
 
 
@@ -189,6 +190,7 @@ INTEGER(KIND=JPIM) :: JLEV, JLON
 ! les 1/2 niveaux
 REAL(KIND=JPRB) :: ZUSLE  (KLON,KLEV), ZLMECT(KLON,KLEV), ZPHI3(KLON,KLEV)
 REAL(KIND=JPRB) :: ZPRODTH(KLON,KLEV),ZPRDY(KLON,KLEV)
+REAL(KIND=JPRB) :: ZDIAG(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDIFF(KLON,KLEV),ZDISS(KLON,KLEV)
 REAL(KIND=JPRB) :: ZECT(KLON,KLEV), ZECT1(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDELPSG(KLON,KLEV)
@@ -232,6 +234,7 @@ ZFPRDY(:,:)  =0.0_JPRB
 ZFCORTKE(:,:)=0.0_JPRB
 ZDET(:,:)=0.0_JPRB
 ZDELPSG(:,:)=0.0_JPRB
+ZDIAG(:,:)=0.0_JPRB
 !     ------------------------------------------------------------------
 ! 0.   Passage eventuel sur les demi-niveaux dans le cas ou LECTFL=.TRUE.
 !      en effet en sortie d'ACTKE on a passe l'ECT sur les niveaux pleins pour 
@@ -393,13 +396,13 @@ IF (LECTFL) THEN
          DO JLEV = KTDIAT, KLEV
          DO JLON = KIDIA,KFDIA
             ZTPRTH(JLON,JLEV)=ZTPRTH(JLON,JLEV)*ZDELPSG(JLON,JLEV)
-            PTPRDY(JLON,JLEV)=PTPRDY(JLON,JLEV)*ZDELPSG(JLON,JLEV)
+            ZDIAG(JLON,JLEV)=PTPRDY(JLON,JLEV)*ZDELPSG(JLON,JLEV)
             ZTDISS(JLON,JLEV)=ZTDISS(JLON,JLEV)*ZDELPSG(JLON,JLEV)
             ZTDIFF(JLON,JLEV)=ZTDIFF(JLON,JLEV)*ZDELPSG(JLON,JLEV)
          ENDDO
          ENDDO
          CALL ADD_FIELD_3D(ZTPRTH,'TKEPRTH','T','ARP',.TRUE.,.TRUE.)
-         CALL ADD_FIELD_3D(PTPRDY,'TKEPRDY','T','ARP',.TRUE.,.TRUE.)
+         CALL ADD_FIELD_3D(ZDIAG,'TKEPRDY','T','ARP',.TRUE.,.TRUE.)
          CALL ADD_FIELD_3D(ZTDISS,'TKEDISS','T','ARP',.TRUE.,.TRUE.)
          CALL ADD_FIELD_3D(ZTDIFF,'TKEDIFF','T','ARP',.TRUE.,.TRUE.)
       ENDIF
