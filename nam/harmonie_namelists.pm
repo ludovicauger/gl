@@ -1124,7 +1124,6 @@
   'LFMREAD' => 'LFMREAD',
   'LFMWRIT' => 'LFMWRIT',
   'LFAPGD'  => 'LFAPGD',
-  'XZSEPS'  => '-0.05,',
  },
 );
  
