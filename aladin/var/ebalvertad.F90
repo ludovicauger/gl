@@ -49,6 +49,7 @@ SUBROUTINE EBALVERTAD(YDLAP,YDLEP,PSPZZP,YDSPEC)
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
 !      T. Moene (January 2014) : corrected 2nd dimension of ZGFL from NSPEC2V to NSPEC2
+!      LF. Meunier 05-03-2015 OpenMP bugfix
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -117,7 +118,8 @@ CALL TRMTOS(&
 !        ---------------------------------------------------
 
 CALL GSTATS(1092,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSP,IN,IM,IKSTAR,ZDIV,ZTPS,ZIN,ZHUM,ZIH)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSP,IN,IM,IKSTAR,I,J,ZDIV,ZTPS,ZIN, &
+!$OMP&                                     ZHUM,ZIH,ZHUMMAT,ZTPSMAT,ZDIVMAT)
 DO JSP=1,NSPEC2V
   IN=YDLAP%NVALUE(JSP+NPTRSV(MYSETN)-1)
   IM=YDLEP%MVALUE(JSP+NPTRSV(MYSETN)-1)

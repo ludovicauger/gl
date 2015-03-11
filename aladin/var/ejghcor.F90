@@ -45,6 +45,7 @@ SUBROUTINE EJGHCOR(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE,KMVALUE)
 !      T. Montmerle (May 2011) : oopsimization
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
+!      LF. Meunier 05-03-2015 OpenMP bugfix
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,7 +86,7 @@ IF (LHOOK) CALL DR_HOOK('EJGHCOR',0,ZHOOK_HANDLE)
 !*    1.    MULTIPLICATION BY SQRT OF HORIZONTAL INVERSE CORRELATIONS
 !           ---------------------------------------------------------
 
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JNM,IN,IM,IKSTAR,JLV,ILV)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JNM,IN,IM,IKSTAR,JLV,ILV,IPTJB,JFIELD)
 DO JNM=KSPSTA,KSPEND
   IN=KNVALUE(JNM)
   IM= KMVALUE(JNM)
