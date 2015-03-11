@@ -84,14 +84,14 @@ boucle_data : do jdata=1,3
 
   icq      = 99
   ilela    = -1
+  i_varno(:)    = 0
+  r_obsvalue(:) = rmdi
   boucle_obs : do jobs=1,I_NBOBS
     idatobs    = ROBHDR(jobs,MDBDAT)
     iheurobs   = ROBHDR(jobs,MDBETM)
     clindic    = ADJUSTL(transfer(ROBHDR(jobs,MDBSID),clindic))
     zlat       = ROBHDR(jobs,MDBLAT) * RADDEG
     zlon       = ROBHDR(jobs,MDBLON) * RADDEG
-    i_varno    = 0
-    r_obsvalue = rmdi
     boucle_wagon : do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
       ivnm     = ROBODY(jw,MDBVNM)
       if (itabniv(jobs,jw,1) == 0) cycle boucle_wagon
@@ -181,6 +181,8 @@ boucle_data : do jdata=1,3
           WRITE(NULCQ,FMT='(1x,i3,1x,ES17.10,2(1x,i2))') i_varno(2*i+1), r_obsvalue(2*i+1), icq(2*i+1:2*i+2)
         icq   = 99
         ilela = -1
+        i_varno(:)    = 0
+        r_obsvalue(:) = rmdi
       endif
     
     enddo boucle_wagon
