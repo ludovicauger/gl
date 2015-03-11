@@ -12,11 +12,11 @@ IMPLICIT NONE
 
   ! arguments de FACIES
   
-  INTEGER, PARAMETER :: NLATMAX=1600
-  INTEGER, PARAMETER :: NLONMAX=1600
-  INTEGER, PARAMETER :: NZONMAX=1600
-  INTEGER, PARAMETER :: NLEVVER=70             ! nombre de niveaux verticaux
-  INTEGER, PARAMETER :: NSMAX=800              ! troncature max
+  INTEGER, PARAMETER :: NLATMAX=2400
+  INTEGER, PARAMETER :: NLONMAX=2400
+  INTEGER, PARAMETER :: NZONMAX=2400
+  INTEGER, PARAMETER :: NLEVVER=105             ! nombre de niveaux verticaux
+  INTEGER, PARAMETER :: NSMAX=1200              ! troncature max
   INTEGER, PARAMETER :: NMAX=340000             ! nombre de coeff spectraux max
   INTEGER, DIMENSION(NMAX) :: KTAB             ! tableau 
   INTEGER, PARAMETER :: NFIELD=3               ! nombre de champs lus
