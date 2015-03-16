@@ -14,7 +14,7 @@ SUBROUTINE any2harm(infile,outfile)
  USE grib_api_list,  ONLY : glist,lgribprint,lgribinfo,                 &
                             clear_grib_api_head,                        &
                             soft_check_key_name,                        &
-                            soft_check_key,lmakemean
+                            soft_check_key
                        
  USE grib_api
  USE spectral , ONLY : truncx,do_spectral
@@ -27,7 +27,6 @@ SUBROUTINE any2harm(infile,outfile)
                               maxkey,                                   &
                               lswiconv,lskip_surface,ldemand_inside,    &
                               input_source,lpert
- USE konstants, ONLY : gconv,rd1
 
  IMPLICIT NONE
 
@@ -308,24 +307,6 @@ SUBROUTINE any2harm(infile,outfile)
                fullfld(1:filegeo%nlon,1:filegeo%nlat))
 
     lfound = ( readkey(j)%pos /= -1 .AND. readkey(j)%pos /= -99 )
-
-    IF ( .NOT. lfound                     .AND. &
-         readkey(j)%levtype   == 'hybrid' .AND. &
-         readkey(j)%level     == 1        .AND. &
-         readkey(j)%shortname == 'z'  ) THEN
-
-         ! Special trix to handle the options
-         ! in ECMWF orography naming
-
-         readkey(j)%levtype = 'surface'
-         readkey(j)%level   = 0
-   
-         CALL gread(gid,filegeo%nlon,filegeo%nlat,readkey(j), &
-                    fullfld(1:filegeo%nlon,1:filegeo%nlat))
- 
-         lfound = ( readkey(j)%pos /= -1 .AND. readkey(j)%pos /= -99 )
-                                                        
-    ENDIF
 
     IF ( .NOT. lfound .AND. .NOT. readkey(j)%loptional ) THEN
       CALL print_grib_api_key('Missing:',readkey(j))

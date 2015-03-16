@@ -37,7 +37,7 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
   CASE('GRIB')
 
    IF ( (okey%shortname /= '#' .AND.      &
-         okey%pid        > 0 ) .OR.       &
+         okey%pid        > 0 ) .AND.      &
          okey%lwrite         ) THEN
 
     WRITE(6,*)'WRITE',okey%faname,okey%shortname,gid,call_prep

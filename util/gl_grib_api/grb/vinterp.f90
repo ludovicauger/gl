@@ -51,7 +51,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
          psprel(:,:),  &
           fi500(:,:)
 
- TYPE(grib_api_key)  :: key
+ TYPE(grib_api_key)  :: key,fikey
 
  ! ---------------------------------------------------------------------------
 
@@ -79,22 +79,19 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
  key%level   = 1
 
  key%shortname = 't'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  tin => allfld(:,:,key%pos:key%pos+nlevin-1)
    
  key%shortname = 'u'
- CALL soft_check_key(key,readkey,nreadkey)
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  uin => allfld(:,:,key%pos:key%pos+nlevin-1)
    
  key%shortname = 'v'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  vin => allfld(:,:,key%pos:key%pos+nlevin-1)
    
  key%shortname = 'q'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  qin => allfld(:,:,key%pos:key%pos+nlevin-1)
 
 
@@ -159,8 +156,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
 
  key%faname= 'SURFPRESSION'
   
- CALL soft_check_key_name(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key_name(key,readkey,nreadkey,.TRUE.)
 
  psin =>  allfld(:,:,key%pos)
  ii_ps = key%pos
@@ -168,12 +164,12 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
  ! Make sure pressure is not logarithmic
  IF ( MAXVAL(psin) < 100._jprb ) psin = EXP(psin)
 
- key%faname = 'SPECSURFGEOPOTEN'
- CALL soft_check_key_name(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ fikey=key
+ fikey%faname = 'SPECSURFGEOPOTEN'
+ CALL soft_check_key_name(fikey,readkey,nreadkey,.TRUE.)
 
- fiin =>  allfld(:,:,key%pos)
- ii_geo = key%pos
+ fiin =>  allfld(:,:,fikey%pos)
+ ii_geo = fikey%pos
 
  !
  ! Interpolate
@@ -206,23 +202,19 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
  key%level = 1
 
  key%shortname = 't'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  allfld(:,:,key%pos:key%pos + intpgeo%nlev - 1) = tout
    
  key%shortname = 'u'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  allfld(:,:,key%pos:key%pos + intpgeo%nlev - 1) = uout
  
  key%shortname = 'v'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  allfld(:,:,key%pos:key%pos + intpgeo%nlev - 1) = vout
 
  key%shortname = 'q'
- CALL soft_check_key(key,readkey,nreadkey)
- IF (key%pos == -1 ) CALL ABORT
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  allfld(:,:,key%pos:key%pos + intpgeo%nlev - 1) = qout
     
  !

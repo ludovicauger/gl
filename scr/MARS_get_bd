@@ -401,9 +401,10 @@ EOF
 # SST and SIC, should always be analysis
 # Only extract soiltype (43) from the operational suite
 
-SURFPARAM="31/34/43"
-[ $DTG -lt 2007060500 ] && SURFPARAM="31/34"
-[ $BDSTRATEGY == "eps_ec" -o $BDSTRATEGY == "era" ] && SURFPARAM="31/34"
+SURFPARAM="31/34"
+[ $DTG -gt 2007060500 -a \
+  $BDSTRATEGY != "eps_ec" -a \
+  $BDSTRATEGY != "era" ] && SURFPARAM="${SURFPARAM}/43"
 
 cat >> $FILE <<EOF         
 $MARS_COMMAND,

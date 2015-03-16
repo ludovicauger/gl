@@ -69,14 +69,32 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
       key%levtype   = 'hybrid'
       key%shortname = 'z'
       key%level     = 1
-      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      key%tri       = 0
+      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey,.FALSE.)
       IF ( key%pos == -1 ) THEN
+        key%tri       = 1
+        CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey,.FALSE.)
+      ENDIF
+      IF ( key%pos == -1 ) THEN
+        key%levtype   = 'surface'
+        key%shortname = 'z'
+        key%level     = 0
+        key%tri       = 0
+        CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey,.FALSE.)
+      ENDIF
+      IF ( key%pos == -1 ) THEN
+        key%tri       = 1
+        CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey,.FALSE.)
         fis = err_ind
-      ELSE
+      ENDIF
+ 
+      IF ( key%pos > 0 ) THEN
         key = glist(gid)%key(key%pos)
         CALL gread(gid,nx,ny,key,fis)
       ENDIF
     ENDIF
+
+    key%tri = 0
 !
 !
 !*             5.2  READ PS

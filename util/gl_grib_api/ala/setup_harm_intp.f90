@@ -495,10 +495,26 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
 
  !
  ! ECMWF orography may have any timestamp
- ! Copy the time information from the file
+ ! and a several names... Search and 
+ ! copy the time information from the file
  !
 
- CALL soft_check_key(readkey(ii_geo),glist(gid)%key,glist(gid)%nkey)
+ CALL soft_check_key(readkey(ii_geo),glist(gid)%key,glist(gid)%nkey,.FALSE.)
+ IF ( readkey(ii_geo)%pos == -1 ) THEN
+   readkey(ii_geo)%tri = ( readkey(ii_geo)%tri == 0 )
+   CALL soft_check_key(readkey(ii_geo),glist(gid)%key,glist(gid)%nkey,.FALSE.)
+ ENDIF
+
+ IF ( readkey(ii_geo)%pos == -1 ) THEN
+  readkey(ii_geo)%levtype   = 'surface'
+  readkey(ii_geo)%level     = 0
+  CALL soft_check_key(readkey(ii_geo),glist(gid)%key,glist(gid)%nkey,.FALSE.)
+ ENDIF
+
+ IF ( readkey(ii_geo)%pos == -1 ) THEN
+   readkey(ii_geo)%tri = ( readkey(ii_geo)%tri == 0 )
+   CALL soft_check_key(readkey(ii_geo),glist(gid)%key,glist(gid)%nkey,.TRUE.)
+ ENDIF
 
  IF ( luse_any_sfc_time ) THEN
     !
@@ -511,7 +527,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
       IF ( readkey(i)%shortname /= '#' ) THEN
        CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey,.FALSE.)
        IF ( readkey(i)%pos == -1 ) THEN
-         readkey(i)%tri = 0
+         readkey(ii_geo)%tri = ( readkey(ii_geo)%tri == 0 )
          CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey,.TRUE.)
        ENDIF
        CALL print_grib_api_key('Copy timestap for:',readkey(i))

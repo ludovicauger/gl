@@ -75,7 +75,7 @@ if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
 else
 
   HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
-  HM_LIB=$HM_DATA/lib
+  HM_LIB=$HM_DATA/lib		        # Directory for scripts, compiled objects, executables
   #HM_LIB=$PERM/build_harmonie/$EXP/lib
   HARMONIE_CONFIG=cca
   export HM_CS=${HM_CS-gnu}				# compiling system
