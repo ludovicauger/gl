@@ -279,7 +279,8 @@ while [ $listenhour -gt 0 ] ; do
                 NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
 		iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4"
                 FILESPEC=$( ls -1 $iosfile.speca.* 2>/dev/null ) || FILESPEC=""
-                FILEINS="$FILEINS $iosfile.gridall $FILESPEC"
+                FILEGRID=$( ls -1 $iosfile.gridall 2>/dev/null ) || FILEGRID=""
+                FILEINS="$FILEINS $FILEGRID $FILESPEC"
                 IO_PROC=$(( IO_PROC + 1 ))
               done
               for FILE in $FILEINS ; do
