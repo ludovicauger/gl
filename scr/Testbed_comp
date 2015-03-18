@@ -71,8 +71,8 @@ $MKDIR $ARCHIVE
 #
 cd $HM_DATA/..
 EB=$( echo $EXP | perl -pe 's/(.*)_((\d){1,})\Z/$1/' )
-ls -1 | grep  $EB | grep -v child > foo$$
-N=$( grep -n $EXP foo$$ | perl -pe 's/(.*):(.*)/$1/' )
+ls -1 | egrep "${EB}_([[:digit:]]{1,})\b" | grep -v child > foo$$
+N=$( egrep -n "\b${EXP}\b" foo$$ | perl -pe 's/(.*):(.*)/$1/' )
 [[ $N -gt 1 ]] && N=$(( $N - 1 ))
 REFDIR=$( dirname $HM_DATA )
 DEFAULT_REFEXP=$REFDIR/$( head -$N foo$$ | tail -1 )
