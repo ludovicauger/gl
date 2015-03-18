@@ -31,7 +31,7 @@ subroutine bgevecs
 !      L. Berre  2011       Use depart. from ens. mean (and div. by N-1)
 !      M.Fisher 15-Feb-2013 SCALP_STRUCT
 !      F. Vana  5-Dec-2013 arguments update for GET_TRAJ_SPEC
-!      Y. Michel : 2014-11-18 Buffers for Local Correlation Tensor
+!      Y. Michel 10-Mar-2015 Local Correlation Tensor
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -65,8 +65,6 @@ REAL(KIND=JPRB) :: zane(YRDIM%NPROMA,NOANEF)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP3MEAN(:,:,:),ZSP2MEAN(:,:)
 
-type(control_vector) :: YL_ZCHI_DV
-
 INTEGER(KIND=JPIM) :: iendc,  istc, jkglo,  ISEED,  jdate, jmember
 CHARACTER (LEN = 16) ::  clfile
 
@@ -78,7 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 #include "fltbgerr.intfb.h"
-#include "random_ctlvec.intfb.h"
+#include "fltlcterr.intfb.h"
 #include "scaleae.intfb.h"
 #include "scalederae.intfb.h"
 #include "sc2wrg.intfb.h"
@@ -87,7 +85,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "stepotl.intfb.h"
 #include "readvec.intfb.h"
 #include "spnorm.intfb.h"
-#include "fltlcterr.intfb.h"
 !-----------------------------------------------------------------------
 ASSOCIATE(NS3D=>YRDIMF%NS3D, NS2D=>YRDIMF%NS2D, NFD2D=>YRDIMF%NFD2D, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
@@ -95,20 +92,19 @@ ASSOCIATE(NS3D=>YRDIMF%NS3D, NS2D=>YRDIMF%NS2D, NFD2D=>YRDIMF%NFD2D, &
  & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('BGEVECS',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
+LLDIAG_LCT=.FALSE.
 
 !              1. Randomization Estimate
 !              -------------------------
 
-! Preset anebuf to 0
-
 ! Allocate memory to store the vectors
-
 ALLOCATE (ZSP3MEM(NFLEVL,NSPEC2,NS3D,JB_STRUCT%WJBCONF%N_BGMEMBERS))
 ALLOCATE (ZSP2MEM(NSPEC2,NS2D,JB_STRUCT%WJBCONF%N_BGMEMBERS))
 
 ALLOCATE (ZSP3MEAN(NFLEVL,NSPEC2,NS3D))
 ALLOCATE (ZSP2MEAN(NSPEC2,NS2D))
 
+! Preset buffer to zero
 do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -126,8 +122,6 @@ IF(.NOT.(LBGM .OR. LTRAJGP)) THEN
   CALL GSTATS(15,1)
   call STEPO('0E0000000', SPA3)
 ENDIF
-
-call allocate_ctlvec(YL_ZCHI_DV)
 
 LL131TL=L131TL
 LLOBS=LOBS
@@ -149,31 +143,21 @@ ENDIF
 DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
   ZSP3MEAN(:,:,:) = 0.0_JPRB
   ZSP2MEAN(:,:)   = 0.0_JPRB
+
   DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
 
 !--- read a background
-
     clfile = JB_STRUCT%WJBCONF%CINBGSTATES
     WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
     WRITE (NULOUT,*) 'reading member ',jmember,' date ',jdate,' from file ',clfile
     CALL READVEC  (clfile,LDJB=.FALSE.)
-
-    write (nulout,*) 'in bgvecs, before difference: SPA norms are:'
+    write (nulout,*) 'in bgevecs, before difference: SPA norms are:'
     NSPPR=1
     CALL SPNORM(SPA3)
 
-!--- generate random vector in control space (and update ISEED)
-
-    CALL GSTATS(1958,0)
-    CALL RANDOM_CTLVEC (YL_ZCHI_DV,.TRUE.,.FALSE.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,ISEED)
-    YL_ZCHI_DV%data = YL_ZCHI_DV%data * SCALP_STRUCT%YRSCALPSQRT%data
-    CALL GSTATS(1958,1)
-
 !--- save current background state and update the ensemble mean calculation
-
     ZSP3MEM(:,:,:,jmember)     = SPA3%SP3D(:,:,:)
     ZSP2MEM(:,1:NFD2D,jmember) = SPA3%SP2D(:,1:NFD2D)
-
     ZSP3MEAN(:,:,:)     = ZSP3MEAN(:,:,:)     + &
 &                          ZSP3MEM(:,:,:,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
     ZSP2MEAN(:,1:NFD2D) = ZSP2MEAN(:,1:NFD2D) + &
@@ -182,27 +166,21 @@ DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
   ENDDO
 
 !--- calculate difference from mean state and accumulate variances
-
   DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
     SPA3%SP3D(:,:,:)     = ZSP3MEM(:,:,:,jmember)     - ZSP3MEAN(:,:,:)
     SPA3%SP2D(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,jmember) - ZSP2MEAN(:,1:NFD2D)
-    write (nulout,*) 'in bgvecs, after difference: SPA norms are:'
+    write (nulout,*) 'in bgevecs, after difference: SPA norms are:'
     NSPPR=1
     CALL SPNORM(SPA3)
     NBGVECS = NBGVECS + 1
 
 !--- transform to grid space and accumulate variances
-
 !--- radiance computation needs trajectory, so use TL routines.
-
     CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
     ISEED=ISEED+1
     call STEPOTL('0AA00A000', SPA3)
   ENDDO
 ENDDO
-
-DEALLOCATE (ZSP3MEAN)
-DEALLOCATE (ZSP2MEAN)
 
 !--- Divide sum of squares by the number of vectors minus 1
 zrnbg = 1.0_JPRB/real(NBGVECS-1,JPRB)
@@ -228,37 +206,38 @@ IF (LLDIAG_LCT) THEN
 
    !--- loop over ensemble vectors
    DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
+      ZSP3MEAN(:,:,:) = 0.0_JPRB
+      ZSP2MEAN(:,:)   = 0.0_JPRB
+
       DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
+
 !--- read a background
          clfile = JB_STRUCT%WJBCONF%CINBGSTATES
          WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
          WRITE (NULOUT,*) 'reading member ',jmember,' date ',jdate,' from file ',clfile
          CALL READVEC  (clfile,LDJB=.FALSE.)
-         write (nulout,*) 'in bgevecs, before difference: SPA norms are:'
-         NSPPR=1
-         CALL SPNORM(SPA3)
-!--- generate random vector in control space (and update ISEED)
-         CALL GSTATS(1958,0)
-         CALL RANDOM_CTLVEC (YL_ZCHI_DV,.TRUE.,.FALSE.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,ISEED)
-         YL_ZCHI_DV%data = YL_ZCHI_DV%data * SCALP_STRUCT%YRSCALPSQRT%data
-         CALL GSTATS(1958,1)
+
 !--- save current background state and update the ensemble mean calculation
          ZSP3MEM(:,:,:,jmember)     = SPA3%SP3D(:,:,:)
          ZSP2MEM(:,1:NFD2D,jmember) = SPA3%SP2D(:,1:NFD2D)
+         ZSP3MEAN(:,:,:)     = ZSP3MEAN(:,:,:)     + &
+              &                          ZSP3MEM(:,:,:,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
+         ZSP2MEAN(:,1:NFD2D) = ZSP2MEAN(:,1:NFD2D) + &
+              &                          ZSP2MEM(:,1:NFD2D,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
       ENDDO
+
 !--- calculate difference from mean state and accumulate variances
       DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
          SPA3%SP3D(:,:,:)     = ZSP3MEM(:,:,:,jmember)     - ZSP3MEAN(:,:,:)
          SPA3%SP2D(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,jmember) - ZSP2MEAN(:,1:NFD2D)
-         write (nulout,*) 'in bgevecs, after difference: SPA norms are:'
-         NSPPR=1
-         CALL SPNORM(SPA3)
+
          NBGVECS = NBGVECS + 1
+
 !--- transform to grid space and accumulate variances
 !--- radiance computation needs trajectory, so use TL routines.
          CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
          ISEED=ISEED+1
-         call STEPO('0E0000000', SPA3)
+         call STEPOTL('0AA00A000', SPA3)
       ENDDO
    ENDDO
    !--- Divide sum of squares by the number of vectors minus 1
@@ -266,20 +245,21 @@ IF (LLDIAG_LCT) THEN
    CALL SCALEDERAE(zrnbg)
 ENDIF
 
-call deallocate_ctlvec(YL_ZCHI_DV)
 L131TL=LL131TL
 LOBS=LLOBS
 NSSBGV_COUNT=0
 !-----------------------------------------------------------------------
 
 !--- filter to reduce the random noise.
+IF (LBGTRUNC) THEN
+   CALL FLTBGERR
+   IF (LDIAG_LCT) call FLTLCTERR
+ENDIF
 
-if (LBGTRUNC) call FLTBGERR
-if (LBGTRUNC .AND. LDIAG_LCT) call FLTLCTERR
-
-IF(ALLOCATED(ZSP3MEM))DEALLOCATE(ZSP3MEM)
-IF(ALLOCATED(ZSP2MEM))DEALLOCATE(ZSP2MEM)
-
+IF(ALLOCATED(ZSP3MEM)) DEALLOCATE(ZSP3MEM)
+IF(ALLOCATED(ZSP2MEM)) DEALLOCATE(ZSP2MEM)
+IF(ALLOCATED(ZSP3MEAN)) DEALLOCATE(ZSP3MEAN)
+IF(ALLOCATED(ZSP2MEAN)) DEALLOCATE(ZSP2MEAN)
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGEVECS',1,ZHOOK_HANDLE)
 END ASSOCIATE
