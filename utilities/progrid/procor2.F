@@ -147,8 +147,8 @@
         IF (KTUNIT == 1) THEN ! heures
         ELSEIF (KTUNIT == 13) THEN ! Quart d'heure
           KSEC1(15)=13
-          KSEC1(16)=KDATE(15)/(15 * 60)
-          KSEC1(17)=KDATE(17)/(15 * 60)
+          KSEC1(16)=NINT (REAL (KDATE(15))/(15. * 60.))
+          KSEC1(17)=NINT (REAL (KDATE(17))/(15. * 60.))
         ELSE
           WRITE (*, *) " KTUNIT = ", KTUNIT, " invalide "
           STOP 1
