@@ -163,8 +163,7 @@ ZGT1GFL(1:NEDLST,1:NFLEVG,1:NDIMCPL)=-9999
 !$OMP end workshare
 !$OMP end parallel
 
-!$OMP parallel
-!$OMP do private(IPROMA,ICPL,JLEV) schedule(dynamic,1)
+!$OMP parallel do private(IPROMA,ICPL) schedule(dynamic,1)
 DO JGPBLKS=1,NGPBLKS
 
   ! fill ZGT1GMV from GMVT1 fields.
@@ -172,7 +171,6 @@ DO JGPBLKS=1,NGPBLKS
   DO JFL=1,YYTGMVCPL%NDIM
 !cdir noloopchg
     DO JLEV=1,NFLEVG
-
       DO JIND=NIND_LEN(JGPBLKS-1)+1,NIND_LEN(JGPBLKS)
         IPROMA=NIND_LIST(JIND-NIND_LEN(JGPBLKS-1),JGPBLKS)
         ZGT1GMV(JIND,JLEV,JFL)=GMVT1(IPROMA,JLEV,MGMV1(JFL),JGPBLKS)
@@ -208,7 +206,7 @@ DO JGPBLKS=1,NGPBLKS
   ENDDO
 
 ENDDO ! JGPBLKS
-!$OMP end parallel
+!$OMP end parallel do
 
 !*     2.2 Relaxation and doubly periodicisation.
 
@@ -243,8 +241,7 @@ CALL ESRLXT1(NEDLST,NFLEVG,YYTGMVCPL%NDIM,YYTGMVSCPL%NDIM,NDIMCPL,&
 
 !*     2.3 Update (GMVT1,GMVT1S,GFLT1) from (ZGT1GMV,ZGT1GMVS,ZGT1GFL).
 
-!$OMP parallel
-!$OMP do private(IPROMA,ICPL) schedule(dynamic,1)
+!$OMP parallel do private(IPROMA,ICPL) schedule(dynamic,1)
 DO JGPBLKS=1,NGPBLKS
 
   ! fill GMVT1 from ZGT1GMV fields.
@@ -288,6 +285,7 @@ DO JGPBLKS=1,NGPBLKS
   ENDDO
 
 ENDDO ! JGPBLKS
+!$OMP end parallel do
 
 !*     3. PROVIDES UPPER COUPLER AT CURRENT INSTANT
 ! Relaxation on the upper levels
@@ -311,8 +309,7 @@ IF(LUNBC) THEN
 
 !*     4. UPPER RELAXATION, AND UPDATE ..T1 ARRAYS.
 
-!$OMP parallel
-!$OMP do private(IIND) schedule(dynamic,1)
+!$OMP parallel do private(IIND) schedule(dynamic,1)
   DO JGPBLKS=1,NGPBLKS
 
   ! fill ZGT1UGMV from GMVT1 fields.
@@ -328,7 +325,7 @@ IF(LUNBC) THEN
       ENDDO
     ENDDO
   ENDDO ! JGPBLKS
-!$OMP end parallel
+!$OMP end parallel do
 
 !*     4.2 Relaxation upper boundary
 
@@ -338,8 +335,7 @@ IF(LUNBC) THEN
 
 !*     4.3 Update (GMVT1,GFLT1) from (ZGT1UGMV,ZGT1UGFL).
 
-!$OMP parallel
-!$OMP do private(IIND) schedule(dynamic,1)
+!$OMP parallel do private(IIND) schedule(dynamic,1)
   DO JGPBLKS=1,NGPBLKS
 
   ! fill GMVT1 from ZGT1UGMV fields.
@@ -357,11 +353,11 @@ IF(LUNBC) THEN
       ENDDO
     ENDDO
   ENDDO ! JGPBLKS
-!$OMP end parallel
+!$OMP end parallel do
 ENDIF
 
 ! "time stepping" for coupled grid-point GFL fields (must go in STEPO and STEPOTL).
-!$OMP do
+!$OMP parallel do
 DO JFL=1,YGFL%NUMFLDS
   IF(YGFLC(JFL)%LGP.AND.YGFLC(JFL)%LT1) THEN
     IF (YGFLC(JFL)%NCOUPLING==1.OR.YGFLC(JFL)%NCOUPLING==-1) THEN
@@ -369,7 +365,7 @@ DO JFL=1,YGFL%NUMFLDS
     ENDIF
   ENDIF
 ENDDO
-!$OMP end parallel
+!$OMP end parallel do
 
 CALL GSTATS(1847,1)
 
