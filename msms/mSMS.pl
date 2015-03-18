@@ -450,6 +450,16 @@ sub Gcondition{
    return $_;
 }
 # ------------------------------------------------------------------------------
+sub Gaddline{
+# Gaddline: add a single line to the scheduler code
+# synopsis: Gaddline($code[,$noindent])
+# Introduced to improve the readability of the other G-routines
+# author: Ole Vignes, 26 Jan 2014
+   my($code,$noindent) = @_;
+   $LNr++;
+   $SCHEDULER .= ($noindent ? "" : $indent) . $code . " #$LNr\n";
+}
+# ------------------------------------------------------------------------------
 sub Geventsmonitor{
 # Geventsmonitor: generate the events monitor
 # synopsis: Geventsmonitor()
@@ -461,7 +471,7 @@ sub Geventsmonitor{
    my $fdir = JeditString($ecm{"%SMSFLAGDIR%"});
    for $path ( keys %METERS ) {
       for $meter ( keys %{$METERS{$path}} ) {
-         $LNr++; $SCHEDULER .= "Smeter( \"$path\", \"$meter\", \"$fdir\" ); #$LNr\n";
+	 Gaddline("Smeter('$path', '$meter', '$fdir');");
       }
    }
 }
@@ -470,16 +480,16 @@ sub Gpostamble{
 # Gpostamble: generate the postamble to the scheduler
 # synopsis: Gpostamble()
 # author: Gerard Cats, 9 June 2000
-  $LNr++; $SCHEDULER .= "SCDPcmd;#$LNr\n";
-  $LNr++; $SCHEDULER .= "}#$LNr\n";
+  Gaddline('SCDPcmd;');
+  Gaddline('}');
 }
 # ------------------------------------------------------------------------------
 sub Gpreamble{
 # Gpreamble: generate the preamble to the scheduler
 # synopsis: Gpreamble()
 # author: Gerard Cats, 9 June 2000
-  $LNr++; $SCHEDULER .= "SCDPclean;#$LNr\n";
-  $LNr++; $SCHEDULER .= 'while ( &Srunning ) { '."#$LNr\n";
+  Gaddline('SCDPclean;');
+  Gaddline('while ( &Srunning ) {');
 }
 # ------------------------------------------------------------------------------
 sub Gscheduler{
@@ -500,8 +510,8 @@ sub Gscheduler{
   $repeat   = $REPEAT{$path};
 
 # treat check complete: skip this node completely if complete or suspended
-  $LNr++; $SCHEDULER .= "# ===============$path#$LNr\n";
-  $LNr++; $SCHEDULER .= $indent.'if ( $VAR_V{"'.$path.'"} != $STSGNF{complete} && $VAR_state{"'.$path.'"} != 1'." ){ # complete or suspended?#$LNr\n";
+  Gaddline("# ===============$path",1);
+  Gaddline("if (\$VAR_V{'$path'} != $STSGNF{complete} && \$VAR_state{'$path'} != 1) { # complete or suspended?");
   $indent = "  " x $NDt;
   $NDt++;
 
@@ -510,32 +520,32 @@ sub Gscheduler{
 # initial status: unknown for tasks, complete for families
 # (so empty families are complete, but others acquire the highest kids' status)
   if ( $type eq "task" || $SUBNODES{$path} ) {
-     $LNr++; $SCHEDULER .= $indent. "local (\$status) = ".$STSGNF{"unknown"}.";#$LNr\n";
+     Gaddline('local($status)='.$STSGNF{"unknown"}.';');
   } else {
-     $LNr++; $SCHEDULER .= $indent. "local (\$status) = ".$STSGNF{"complete"}.";#$LNr\n";
+     Gaddline('local($status)='.$STSGNF{"complete"}.';');
   }
-  $LNr++; $SCHEDULER .= $indent. "local (\$newstatus,\$oldstatus);#$LNr\n";
+  Gaddline('local($newstatus,$oldstatus);');
+  if ($SUBNODES{$path}) {
+     Gaddline('local($nfailed)=0;');
+  }
 
 # obtain the current status
-  $LNr++; $SCHEDULER .= $indent. '$oldstatus = $VAR_V{"'.$path.'"};'."#$LNr\n";
+  Gaddline('$oldstatus = $VAR_V{"'.$path.'"};');
 # treat a trigger, if instructed so
   if ( $trigger ) {
-      $trigger = Pcondition($trigger,$path, 'TRIGGER' );
-      $LNr++; $SCHEDULER .= $indent. "if ( $trigger ) { # trigger for $path#$LNr\n";
+     $trigger = Pcondition($trigger,$path,'TRIGGER' );
+     Gaddline("if ( $trigger ) { # trigger for $path");
   }
 # treat a complete, if instructed so
   if ( $complete ) {
-      $complete = Pcondition($complete,$path, 'COMPLETE');
-      $LNr++; $SCHEDULER .= $indent. "if ( $complete ) { # complete for $path#$LNr\n";
-        $LNr++; $SCHEDULER .= $indent . "SubnodesStC( \"$path\", \"complete\"); #$LNr\n";
-        if ($DEBUG > 4 ) {
-        $LNr++; $SCHEDULER .= $indent
-          .'print DBFILE "Line '.$LNr.':node '.$path.' was instructed to be complete\n";'
-          ."#$LNr\n";
-        }
-        $LNr++; $SCHEDULER .= $indent
-          .'} else {'
-          ."#$LNr\n";
+      $complete = Pcondition($complete,$path,'COMPLETE');
+      Gaddline("if ( $complete ) { # complete for $path");
+      Gaddline("SubnodesStC('$path','complete');");
+      if ($DEBUG > 4 ) {
+	 my $lnr = $LNr + 1;
+	 Gaddline('print DBFILE "Line '.$lnr.': node '.$path.' was instructed to be complete\n";');
+      }
+      Gaddline('} else {');
   }
 
 # loop over all lines for this node
@@ -549,46 +559,37 @@ sub Gscheduler{
         Gscheduler(split(/\s+/,$_,2));
 
 # status of the subnode: modify status of the parent accordingly
-        $LNr++; $SCHEDULER .= $indent. '$newstatus = $VAR_V{"'.$subnode.'"};'."#$LNr\n";
+	Gaddline('$newstatus = $VAR_V{"'.$subnode.'"};');
         if ($DEBUG > 5 ) {
-           $LNr++; $SCHEDULER .= $indent
-             .'print DBFILE "Line '.$LNr.':subnode '.$subnode.' status was $newstatus, node status was $status\n";'
-             ."#$LNr\n";
+	   Gaddline('print DBFILE "Line '.$LNr.':subnode '.$subnode.' status was $newstatus, node status was $status\n";');
         }
-           $LNr++; $SCHEDULER .= $indent. '$status = $newstatus if ($newstatus > $status );'."#$LNr\n";
+# status propagation is not trivial in case of fault tolerance, hence a new subroutine
+	Gaddline('SnewStatus('."'$path'".',$newstatus,\$status,\$nfailed);');   # note the use of references
         next;
      }
   }
 
 # submit if a task
-     if ( $type eq "task" ) {
-        $LNr++; $SCHEDULER .= $indent
-          . 'Stask("'.$path.'");'
-          ."#$LNr\n";
-        $LNr++; $SCHEDULER .= $indent
-          . '$status=$VAR_V{"'.$path.'"};'
-          ."#$LNr\n";
-     }
+  if ( $type eq "task" ) {
+     Gaddline('Stask("'.$path.'");');
+     Gaddline('$status=$VAR_V{"'.$path.'"};');
+  }
 # register the status change; but not for the root if it was shutdown or halted
 
-     if ( $path eq '/' ) {
-       $LNr++; $SCHEDULER .= $indent .'SnodeStC("'.$path.'",$STSGNF[$status]) ' .
-          "unless ( \$VAR_V{'/'} == $STSGNF{'halted'} || \$VAR_V{'/'} == $STSGNF{'shutdown'} ); #$LNr\n";
-     } else {
-        $LNr++; $SCHEDULER .= $indent .'SnodeStC("'.$path.'",$STSGNF[$status]);' . "#$LNr\n";
-     }
-# closing
-  if($complete) { $LNr++; $SCHEDULER .= $indent. "} # close complete#$LNr\n";}
-  if($trigger) { $LNr++; $SCHEDULER .= $indent. "} # close trigger#$LNr\n";}
-# repeat if instructed so
-  if ($repeat) {
-     $LNr++; $SCHEDULER .= $indent
-       . 'Srepeat("'.$path.'",0);'
-       ."#$LNr\n";
+  if ( $path eq '/' ) {
+     Gaddline('SnodeStC("'.$path.'",$STSGNF[$status]) ' .
+	      "unless ( \$VAR_V{'/'} == $STSGNF{'halted'} || \$VAR_V{'/'} == $STSGNF{'shutdown'} );");
+  } else {
+     Gaddline('SnodeStC("'.$path.'",$STSGNF[$status]);');
   }
+# closing
+  Gaddline('} # close complete') if($complete);
+  Gaddline('} # close trigger') if($trigger);
+# repeat if instructed so
+  Gaddline('Srepeat("'.$path.'",0);') if($repeat);
   $NDt--;
   $indent = "  " x $NDt;
-  $LNr++; $SCHEDULER .= $indent. "} # close $path#$LNr\n";
+  Gaddline("} # close $path");
 
   if ($DEBUG > 1){print LOGFILE "---------------------for $type $path:\n";
                    if ( $trigger ) { print LOGFILE "  trigger: $trigger\n"; }
@@ -1175,10 +1176,10 @@ sub Jsubmit{
      print DBFILE "Jsubmit: number of running tasks increased to $taskcounter\n" if ( $DEBUG > 4 );
    }
 
-# 8.3 status changed
+# status changed
    SnodeStC($Task,"submitted");
 
-# 9. finish
+# success
    return 1;
 }
 # ------------------------------------------------------------------------------
@@ -1300,7 +1301,14 @@ sub Ledit{
             }
          }
       }
-      $$var{$path} = $val;
+      if ( $var =~ /maxfailed$/ ) {
+	 $MaxFailed{$path} = $val;
+	 ErrMsg(3,"illegal value for _mSMS_maxfailed: $val; line nr $.\n")
+	     if ($val !~ /^\d+$/);
+	 return;   # not going into ECM
+      } else {
+	 $$var{$path} = $val;
+      }
    }
    $ECM{$path} .= "$var $val\n";
 }
@@ -1439,6 +1447,7 @@ sub MSMS{
    local (%SKIP);               # tasks to be skipped
    local (%KILL_CMD)=();        # kill command for the job, possibly given to smsinit()
    local (%WSIGNAL)=();         # work array for job signals received via HTTP
+   local (%MaxFailed)=();       # Fault tolerance: max number of failed subnodes accepted
    local $wLocalPort=0;         # port to listen to for web connections
    local $wchild=0;             # is the web server a forked child?
 ##   local $wsfile;               # File that indicates a running server
@@ -1595,6 +1604,8 @@ sub NewNode{
       $ECM{$path}     .= "SMSNAME $path\n";
       $SMSTRYNO{$path} = 0;
       $smscmd{$path} = "";
+   } else {
+      $MaxFailed{$path} = 0;
    }
 
 # for support and help
@@ -2453,6 +2464,34 @@ sub Smeter{
         }
      }
   }
+}
+# ------------------------------------------------------------------------------
+sub SnewStatus{
+# SnewStatus: update status and number of child failures of a node
+# synopsis: SnewStatus($Path,$NewStatus,$ref2status,$ref2nfailed);
+# Without fault tolerance, task propagation from child to parent is simple,
+# but with fault tolerance a separate scheduler subroutine is needed.
+# author: Ole Vignes, 27 Jan 2015
+   my($Path,$news,$stref,$nfref) = @_;
+   if ($news != $STSGNF{"aborted"} or $MaxFailed{$Path} == 0) {
+      # no fault tolerance, use the old logic
+      $$stref = $news if ($news > $$stref);
+      return;
+   }
+   # New status must be "aborted" to reach here, increment nfailed
+   $$nfref++;
+   if ($$nfref > $MaxFailed{$Path}) {
+      # We should really propagate aborted in this case
+      $$stref = $news if ($news > $$stref);
+      if ($DEBUG > 2) {
+	 print DBFILE "SnewStatus('$Path') now aborted, nfailed=$$nfref\n";
+      }
+   } else {
+      # New status not propagated, nothing more to do
+      if ($DEBUG > 2) {
+	 print DBFILE "SnewStatus('$Path') not propagating abort, nfailed=$$nfref\n";
+      }
+   }
 }
 # ------------------------------------------------------------------------------
 sub SnodeStC{

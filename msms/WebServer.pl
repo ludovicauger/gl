@@ -478,7 +478,7 @@ EOD
       }
       foreach my $hash ('STSGNF','VarNumber','VAR_V','VAR_T','VAR_state','REPEAT',
 			'TIME','DATE','DAY','TRIGGER','COMPLETE','SUBNODES',
-			'METERS','DEF','ECM','R_ECM') {
+			'METERS','DEF','ECM','R_ECM','MaxFailed') {
 	 $content .= Data::Dumper->Dump([\%{$hash}],["*$hash"]) . "\n";
       }
       foreach my $evar ('HM_SDOC','STDOUT_PREFIX','JOBOUTDIR') {

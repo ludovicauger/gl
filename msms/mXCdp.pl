@@ -666,11 +666,7 @@ sub AllSameStatus {
 # check whether all children of a node have the same status, recursively
    my($path,$nstat) = @_;
    if ($VAR_V{$path} != $nstat) {
-      return 0;
-   } elsif (exists $Manually_submitted{$path}) {
-      return 0;
-   } elsif ($VAR_state{$path} == 1) {
-      return 0;
+       return 0;
    } elsif (exists $Manually_submitted{$path}) {
       return 0;
    } elsif ($VAR_state{$path} == 1) {
@@ -3956,10 +3952,14 @@ sub readCKPF {
 # propagate status upwards
 	    next if ($STSGNF[$status] eq 'suspended');  # breaks propagation
 	    next if (exists $Manually_submitted{$path});  # this also
+	    next if ($STSGNF[$status] eq 'aborted' and exists $MaxFailed{$path}
+		     and $MaxFailed{$path} > 0);  # and this
 	    my $i = $VarNumber{$path};
 	    do {
 	       $i = $VarParent[$i];
 	       my $path = $VarNumber[$i];
+	       last if ($STSGNF[$status] eq 'aborted' and exists $MaxFailed{$path}
+			and $MaxFailed{$path} > 0);
 	       my $maxstat = 0;
 	       for my $child ( split(' ',$SUBNODES{$path}) ) {
 		  if ($VAR_V{$child} > $maxstat) {

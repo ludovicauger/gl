@@ -186,8 +186,8 @@ ENSMSEL=                                # Ensemble member selection, comma separ
 ENSINIPERT=                             # Ensemble perturbation method (bnd). Not yet implemented: etkf, hmsv, slaf.
 ENSCTL=                                 # Which member is my control member? Needed for ENSINIPERT=bnd. See harmonie.pm.
 ENSBDMBR=                               # Which host member is used for my boundaries? Use harmonie.pm to set.
-ENSMFAIL=                               # Failure tolerance for all members. Not yet implemented.
-ENSMDAFAIL=                             # Failure tolerance for members doing own DA. Not yet implemented.
+ENSMFAIL=0                              # Failure tolerance for all members.
+ENSMDAFAIL=0                            # Failure tolerance for members doing own DA. Not implemented.
 SLAFK=1.0
 SLAFLAG=0
 
