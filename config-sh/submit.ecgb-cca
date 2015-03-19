@@ -35,7 +35,6 @@ $submit_type ='#PBS ' ;
  $jobout_cca =~ s/hpc\///;
 
  $backg_host = $ENV{HOST1} ;
- $backg_host =~ s/\-batch//;
 
 %backg_cca_job= (
 'ZEMPTY'     => '',

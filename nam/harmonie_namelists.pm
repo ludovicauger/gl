@@ -1292,7 +1292,7 @@
   'LMSE' => '.FALSE.,',
  },
  NAMCT0=>{
-  'NFPOS' => '927',
+  'NFPOS' => '2',
  },
  NAMFPC=>{
   'CFP2DF(1)' => '\'SURFPRESSION\',',
@@ -1335,6 +1335,12 @@
   'NFPCLI' => '3,',
   'NRFP3S' => 'NRFP3S,',
  },
+ NAMGFL=>{
+  'YI_NL%NREQIN' => "$ENV{NREQIN}",
+  'YL_NL%NREQIN' => "$ENV{NREQIN}",
+  'YR_NL%NREQIN' => "$ENV{NREQIN}",
+  'YS_NL%NREQIN' => "$ENV{NREQIN}",
+ },
  NAMPHY=>{
   'LO3ABC' => '.TRUE.,',
   'LVGSN' => '.TRUE.,',
@@ -1355,7 +1361,7 @@
 },
  NAMCT0=>{
   'LAROME' => '.TRUE.,',
-  'NFPOS' => '927',
+  'NFPOS' => '2',
  },
  NAMFPC=>{
   'CFP2DF(1)' => '\'SURFPRESSION\',',
@@ -1377,11 +1383,11 @@
   'NRFP3S' => 'NRFP3S,',
  },
  NAMGFL=>{
-  'YG_NL%NREQIN' => 'NREQIN',
-  'YI_NL%NREQIN' => 'NREQIN',
-  'YL_NL%NREQIN' => 'NREQIN',
-  'YR_NL%NREQIN' => 'NREQIN',
-  'YS_NL%NREQIN' => 'NREQIN',
+  'YG_NL%NREQIN' => "$ENV{NREQIN_GRAUPEL}",
+  'YI_NL%NREQIN' => "$ENV{NREQIN}",
+  'YL_NL%NREQIN' => "$ENV{NREQIN}",
+  'YR_NL%NREQIN' => "$ENV{NREQIN}",
+  'YS_NL%NREQIN' => "$ENV{NREQIN}",
  },
  NAMPHY=>{
   'LAERODES' => '.TRUE.,',

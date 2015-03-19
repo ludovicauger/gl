@@ -16,7 +16,7 @@ export DR_HOOK=1
    SMSHOST=${SMSHOST-$HOST0}       # default is to run on HOST0
 
 # at ECMWF, define second, compute host:
-   hostc=cca			# compute host
+   hostc=cca-batch			# compute host
    HOST1=$hostc export HOST1
    HOST_INSTALL=0:1		# : separated list of hosts where the system will be needed
 

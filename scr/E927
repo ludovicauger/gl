@@ -36,18 +36,19 @@ ln -sf  ${CLIMDIR}/m$CM const.clim.000
 # Link the host forecast
 ln -sf $INFILE ICMSH${CNMEXP}INIT
 
-# Build a list of 3D fields dependent on PHYSICS
+# Build a list of 3D fields dependent on PHYSICS and availability
 # We only create extra fields at initial time
 
 CFP3DF="'TEMPERATURE','HUMI.SPECIFIQUE','WIND.U.PHYS','WIND.V.PHYS'"
+export NREQIN_GRAUPEL=0
+export NREQIN=0
 if [ $MLL -eq 0 ] ; then
  NREQIN=1
- case $PHYSICS in
-   aladin|alaro) CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER','RAIN','SNOW','TKE'" ;;
-    arome) CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER','RAIN','SNOW','GRAUPEL','TKE'" ;;
- esac
-else
- NREQIN=0
+ CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER','RAIN','SNOW','TKE'"
+ if [ $PHYSICS == "arome" ] ; then
+   CFP3DF="$CFP3DF,'GRAUPEL'" 
+   $BINDIR/gl_grib_api -l ICMSHHARMINIT 2> /dev/null | grep -q S001GRAUPEL && NREQIN_GRAUPEL=1
+ fi
 fi
 
 
@@ -93,7 +94,6 @@ sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/YQ_NL_LSP/${YQ_NL_LSP}/g" \
     -e "s/LSPRT=LSPRT/LSPRT=${LSPRT}/g" \
     -e "s/LNHDYN=LNHDYN/LNHDYN=${LNHDYN}/g" \
-    -e "s/NREQIN=NREQIN/NREQIN=${NREQIN}/g" \
     -e "s/NRFP3S=NRFP3S/NRFP3S=${NRFP3S}/g" \
     -e "s/CFP3DF=CFP3DF/CFP3DF=${CFP3DF}/g" \
     -e "s/NCONF=NCONF/NCONF=001/g" \

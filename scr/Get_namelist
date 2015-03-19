@@ -66,13 +66,15 @@ if [ $NAMELIST == ALL ] ; then
  SURFEX_PREP=${SURFEX_PREP-no}
  SIMULATION_TYPE=${SIMULATION_TYPE-nwp}        # nwp|climate
  POSTP=${POSTP-none}	
- NFPOS=${NFPOS-0}	                       # .FALSE.|.TRUE.
+ NFPOS=${NFPOS-0}	                           # 0,1
  L_GATHERV_WRGP=${L_GATHERV_WRGP-.TRUE.}       # .FALSE.|.TRUE.
  CROUGH=${CROUGH-"'Z01D'"}                     # "'Z01D'"|"'BE04'"
  TSTEP=${TSTEP-60}
  SURFEX_PREP=${SURFEX_PREP-no}
  FCINT=${FCINT-3}
  LSPBDC=${LSPBDC-.FALSE.}
+ NREQIN=${NREQIN-1}
+ NREQIN_GRAUPEL=${NREQIN_GRAUPEL-1}
 
 else
 
