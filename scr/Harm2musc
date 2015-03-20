@@ -64,7 +64,7 @@ cat > naminterp_fa <<EOF
   LINTERP_FIELD     = F,
   GPLAT          = $LAT0,
   GPLON          = $LON0,
-  READKEY(1:14)%faname= 'SPECSURFGEOPOTEN', 'SURFPRESSION',
+  READKEY(1:14)%faname='SPECSURFGEOPOTEN', 'SURFPRESSION',
                        'SNNNWIND.U.PHYS',  'SNNNWIND.V.PHYS',
                        'SNNNTEMPERATURE',  'SNNNHUMI.SPECIFI',
                        'SNNNPRESS.DEPART', 'SNNNVERTIC.DIVER'
@@ -121,7 +121,7 @@ EOF
  alaro)
 
 cat >> naminterp_fa << EOF
-  READKEY(15:51)%faname  = 
+  READKEY(15:49)%faname  = 
     'SURFAEROS.SEA   ',
     'SURFAEROS.LAND  ',
     'SURFAEROS.SOOT  ',
@@ -150,7 +150,6 @@ cat >> naminterp_fa << EOF
     'SURFDENSIT.NEIGE',
     'SURFALBEDO.SOLNU',
     'SURFALBEDO.VEG',
-    'SURFGEOPOTENTIEL',
     'SURFZ0.FOIS.G',
     'SURFEMISSIVITE',
     'SURFIND.VEG.DOMI',
@@ -158,10 +157,10 @@ cat >> naminterp_fa << EOF
     'SURFIND.FOLIAIRE'
     'SURFRES.EVAPOTRA'
     'SURFGZ0.THERM',
-  READKEY(15:51)%nnn = 0,0,0,0,0,0,0,0,0,0,
+  READKEY(15:49)%nnn = 0,0,0,0,0,0,0,0,0,0,
                        0,0,0,0,0,0,0,0,0,0,
                        0,0,0,0,0,0,0,0,0,0,
-                       0,0,0,0,0,0,0,
+                       0,0,0,0,0,
 EOF
  ;;
  *)
