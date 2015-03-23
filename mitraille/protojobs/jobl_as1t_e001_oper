@@ -1,0 +1,291 @@
+
+TEMPLATE=jobl_as1t_e001_oper
+echo TEMPLATE=$TEMPLATE
+
+echo "@@ `date`"
+
+# Move on a workspace.
+export TEMPORAIRE=$TMP_LOC
+cd $TEMPORAIRE || exit
+
+NBPROCA='nb_proca'
+NBPROCB='nb_procb'
+
+MYOWNBIN=my_own_bin
+GOUROUBIN='gourou_bin'
+CYCLE='v_cycle'
+CNMEXP="AS1T"
+
+EXTN='extension'
+
+#------------------------------------------------------------
+# Configuration 1 NH: AROME type
+# Complete AROME physics
+#------------------------------------------------------------
+
+#       **********************************
+#       *  Get the namelist              *
+#       **********************************
+
+set +x
+echo ""
+echo " Get the namelist "
+echo ""
+set -x
+
+VERSION=`echo $CYCLE | tr [A-Z] [a-z]`
+echo $VERSION
+NAM_PATH=nam_path
+if [ ${EXTN} = "sl2" ]; then
+  $CP ${NAM_PATH}/naml_as1t_e001_oper_sl2 naml_as1t_e001_oper
+elif [ ${EXTN} = "sl2_adiab" ]; then
+  $CP ${NAM_PATH}/naml_as1t_e001_oper_sl2_adiab naml_as1t_e001_oper
+elif [ ${EXTN} = "sl2_hyd" ]; then
+  $CP ${NAM_PATH}/naml_as1t_e001_oper_sl2_hyd naml_as1t_e001_oper
+elif [ ${EXTN} = "sl3" ]; then
+  $CP ${NAM_PATH}/naml_as1t_e001_oper_sl3 naml_as1t_e001_oper
+fi
+
+$CP ${NAM_PATH}/ssel_as1t_frangp0025_0 selectfp0
+$CP selectfp0 xxt00000000
+$CP ${NAM_PATH}/ssel_as1t_frangp0025_3 selectfp3
+$CP selectfp3 xxt00000300
+$CP ${NAM_PATH}/ssel_as1t_frangp0025_3 selectfp6
+$CP selectfp6 xxt00000600
+$CP ${NAM_PATH}/ssel_as1t_frangp0025_3 selectfp9
+$CP selectfp9 xxt00000900
+$CP ${NAM_PATH}/ssel_as1t_frangp0025_3 selectfp12
+$CP selectfp12 xxt00001200
+$CP ${NAM_PATH}/ssel_as1t_frangp0025_3 selectfp15
+$CP selectfp15 xxt00001500
+$CP ${NAM_PATH}/ssel_as1t_frangp0025_3 selectfp18
+$CP selectfp18 xxt00001800
+$CP ${NAM_PATH}/ssel_as1t_frangp0025_3 selectfp21
+$CP selectfp21 xxt00002100
+$CP ${NAM_PATH}/ssel_as1t_frangp0025_3 selectfp24
+$CP selectfp24 xxt00002400
+$CP ${NAM_PATH}/ssel_as1t_frangp0025_3 selectfp27
+$CP selectfp27 xxt00002700
+$CP ${NAM_PATH}/ssel_as1t_frangp0025_3 selectfp30
+$CP selectfp30 xxt00003000
+
+$CP ${NAM_PATH}/sel_as1t_exseg1 EXSEG1.nam
+
+sed \
+ -e "s/XNCOMBFLEN/$NCOMBFLEN/" \
+ -e "s/XMP_TYPE/$MP_TYPE/" \
+ -e "s/XLOPT_SCALAR/$LOPT_SCALAR/" \
+ -e "s/substr6/$MBX_SIZE/" \
+ -e "s/substrA/nb_proca/" -e "s/substrB/nb_procb/" -e "s/substrC/nb_proct/" \
+naml_as1t_e001_oper > namprovi
+
+## for increased output level     ##
+## sed -e "s/NPRINTLEV=0/NPRINTLEV=1/" namprovi > namprovi_prov
+## \mv namprovi_prov namprovi
+## end for increased output level ##
+
+## for bound checking and debug mode ##
+## sed -e "s/NUNDEFLD=-99999999/NUNDEFLD=1/" namprovi > namprovi_prov
+## \mv namprovi_prov namprovi
+## end for bound checking and debug mode ##
+
+## for testing with a very small timestep: no DFI ##
+## sed \
+##      -e "s/LDFI=.TRUE./LDFI=.FALSE./" \
+##      -e "s/LXXGST=.TRUE./LXXGST=.FALSE./" \
+##      -e "s/LXMWINDCLS=.TRUE./LXMWINDCLS=.FALSE./" \
+## namprovi > namprovi_prov
+## \mv namprovi_prov namprovi
+## end for testing with a very small timestep ##
+
+\cat < namprovi
+
+#      *****************************************************
+#      *  Get input files.                                 *
+#      *****************************************************
+
+set +x
+echo ""
+echo " Get input files "
+echo ""
+set -x
+
+# Initial conditions:
+$ECP ${FILE_PATH}/AROM_20111207r0_INIT ICMSH${CNMEXP}INIT
+## $ECP ${FILE_PATH}/ICMSHFCSTINIT ICMSH${CNMEXP}INIT
+
+
+# LBC:
+for iech in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30
+do
+ case $iech in
+   00) icoupl='000' ;;
+   01) icoupl='001' ;;
+   02) icoupl='002' ;;
+   03) icoupl='003' ;;
+   04) icoupl='004' ;;
+   05) icoupl='005' ;;
+   06) icoupl='006' ;;
+   07) icoupl='007' ;;
+   08) icoupl='008' ;;
+   09) icoupl='009' ;;
+   10) icoupl='010' ;;
+   11) icoupl='011' ;;
+   12) icoupl='012' ;;
+   13) icoupl='013' ;;
+   14) icoupl='014' ;;
+   15) icoupl='015' ;;
+   16) icoupl='016' ;;
+   17) icoupl='017' ;;
+   18) icoupl='018' ;;
+   19) icoupl='019' ;;
+   20) icoupl='020' ;;
+   21) icoupl='021' ;;
+   22) icoupl='022' ;;
+   23) icoupl='023' ;;
+   24) icoupl='024' ;;
+   25) icoupl='025' ;;
+   26) icoupl='026' ;;
+   27) icoupl='027' ;;
+   28) icoupl='028' ;;
+   29) icoupl='029' ;;
+   30) icoupl='030' ;;
+ esac
+ $ECP ${FILE_PATH}/AROM_20111207r0_COUPL00${iech}  ELSCF${CNMEXP}ALBC${icoupl}
+## $ECP ${FILE_PATH}/ELSCFFCSTALBC00${iech}  ELSCF${CNMEXP}ALBC${icoupl}
+done
+
+# departure climatology for in-line FULL-POS:
+$ECP ${FILE_PATH}/clim_arome.m12 Const.Clim
+## $ECP ${FILE_PATH}/Const.Clim Const.Clim
+
+# arrival climatology for in-line FULL-POS:
+$ECP ${FILE_PATH}/clim_dap.frangp0025.m12 const.clim.FRANGP0025
+## $ECP ${FILE_PATH}/const.clim.FRANGP0025 const.clim.FRANGP0025
+
+# Files for SURFEX:
+$ECP ${FILE_PATH}/AROM_20111207r0_TEST.fa ICMSH${CNMEXP}INIT.sfx
+$CP ICMSH${CNMEXP}INIT.sfx Const.Clim.sfx
+$ECP ${FILE_PATH}/ecoclimapI_covers_param.bin ecoclimapI_covers_param.bin
+$ECP ${FILE_PATH}/ecoclimapII_af_covers_param.bin ecoclimapII_af_covers_param.bin
+$ECP ${FILE_PATH}/ecoclimapII_eu_covers_param.bin ecoclimapII_eu_covers_param.bin
+
+# Constants for RRTM radiation scheme:
+$ECP ${FILE_PATH_RRTMCST}/* .
+
+# Constants for SRTM radiation scheme: not used currently
+##neu $ECP ${FILE_PATH_SRTMCST}/* .
+
+#      ***************
+#      *  Execution  *
+#      ***************
+
+set +x
+echo ""
+echo " Get the executable file "
+echo ""
+set -x
+if [ "$MYOWNBIN" != '' ] ; then
+  $CP $MYOWNBIN ALDEXE
+else
+  gget ${GOUROUBIN}
+  mv ${GOUROUBIN} ALDEXE
+fi
+
+set +x
+echo ""
+echo " Copy namelist on fort.4 "
+echo ""
+set -x
+$CP namprovi fort.4
+
+set +x
+echo ""
+echo " Job running "
+echo ""
+set -x
+
+$MPILAUNCH ./ALDEXE $ZOPT >lola 2>&1
+
+\rm fort.4
+ls -l
+
+set +x
+echo ""
+echo " Expand file lola"
+echo ""
+set -x
+\cat lola
+
+if [ -a NODE.001_01 ]
+then
+  for file in NODE*
+  do
+    set +x
+    echo ""
+    echo " Expand file $file"
+    echo ""
+    set -x
+    \cat $file
+  done
+fi
+
+if [ -a OUTPUT_LISTING ]
+then
+  set +x
+  echo ""
+  echo " Expand file OUTPUT_LISTING "
+  echo ""
+  set -x
+  \cat OUTPUT_LISTING
+fi
+
+set +x
+echo ""
+echo " Expand file ifs.stat "
+echo ""
+set -x
+\cat ifs.stat
+
+#      ***********************************
+#      *  Save model results             *
+#      ***********************************
+
+set +x
+echo ""
+echo " Save model results "
+echo ""
+set -x
+
+OUTNAME="${CNMEXP}"
+
+for iech in 00 01 02 03 04
+do
+  $CP ICMSH${CNMEXP}+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}.HIST
+done
+
+for iech in 03
+do
+  $CP PF${CNMEXP}FRANGP0025+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}.FRANGP0025
+done
+
+for iech in 03
+do
+  $CP AROMOUT_.00${iech}.des ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}.AROMOUT.des
+  $CP AROMOUT_.00${iech}.fa ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}.AROMOUT.fa
+done
+
+set +x
+echo ""
+echo " Present files on the workdir $TEMPORAIRE "
+echo ""
+set -x
+ls -l
+
+\rm *
+
+#      Launch the following job
+
+cd $MITRA_HOME
+./test.xmitra_pid
+echo "@@ `date`"
