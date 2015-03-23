@@ -57,7 +57,7 @@ SUBROUTINE SUVAR(KULOUT)
 !      M. Rennie     13-Apr-2012: Remove LAEOLUSL2BP
 !      K. Yessad (oct 2013): cleaning, re-write in a readable way.
 !      LF. Meunier   29-Oct-2013: Remove L_OPENMP_CV
-!      Y. Michel : 2014-11-18 Buffers for Local Correlation Tensor
+!      Y. Michel     10-Mar-2015 Local Correlation Tensor
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -74,8 +74,7 @@ USE YOMSENS  , ONLY : LGRVOL   ,NJROPT   ,LBSENS
 USE YOMVRTL  , ONLY : L131TL   ,LTLINT   ,LOBSTL   ,LDRYTL   ,LIDMODEL
 USE YOMCOSJB , ONLY : LJBZERO, LJPZERO, LJLZERO, LJTZERO
 USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
- & CFNSIGB  ,CFNSIGA  ,CFNSIGF  ,CFNPCV   ,& 
- & CFNLCTZB, CFNLCTLB, CFNLCTZLB, &
+ & CFNSIGB  ,CFNSIGA  ,CFNSIGF  ,CFNPCV,&
  & NITER    ,NSIMU    ,NINFRA   ,NITER_MIN,NMIMP    ,NSIM4D   ,NDIAG    ,&
  & NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  ,&
  & NUPTRA   ,MUPTRA   ,NUPTRA_RANGE, NPCVECS  ,NBGVECS  ,NWRIEVEC ,&
@@ -351,9 +350,6 @@ CFNSIGB='sigma_b'
 CFNSIGA='sigma_a'
 CFNSIGF='sigma_f'
 CFNPCV ='precon'
-CFNLCTZB='lctz_b'
-CFNLCTLB='lctm_b'
-CFNLCTZLB='lctzm_b'
 L3DFGAT=.FALSE.
 
 L_GUESS_RUNTIME=.TRUE.
@@ -488,7 +484,7 @@ IF(LBGOBS .AND. NBGVECS == 0)&
  & CALL ABOR1(' SUVAR: LBGOBS requires randomisation, but NBGVECS=0')  
 IF(LBGM .AND. NBGVECS == 0)&
  & CALL ABOR1(' SUVAR: LBGM requires randomisation, but NBGVECS=0')  
-!*    check: so far LBGOBS or LBGM
+!*    check: so far LBGOBS or LBGM not implemented under LDIAG_LCT
 IF (LDIAG_LCT .AND. LBGOBS) &
      & CALL ABOR1 ('LDIAG_LCT and LBGOBS are mutually exclusive')
 IF (LDIAG_LCT .AND. LBGM) &

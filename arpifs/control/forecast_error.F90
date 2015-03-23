@@ -39,15 +39,14 @@ SUBROUTINE FORECAST_ERROR
 !        L.Berre       03-Mar-2011 Calculation of ensemble inflation factor
 !        V.Guidard     12-Jun-2012 Call WRITE_CTLVEC_GRIB only if L_CHECK_GRADIENT
 !        M.Fisher      15-Feb-2013 Introcude CVA_STRUCT and SCALP_STRUCT
-!        Y. Michel : 2014-11-18 Buffers for Local Correlation Tensor
+!        Y.Michel      10-Mar-2015 Local Correlation Tensor
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP, JPXVAR
 USE YOMVAR   , ONLY : CFNSIGF, NSIM4D, NBGVECS, NITER, NITER_MIN, &
- & CFNSIGA, LWRISIGA ,CFNSIGB,  CFNLCTZB, CFNLCTLB, CFNLCTZLB, &
- & LWRISIGB, NSIM4DL, LWRISIGF, LGCV, &
+ & CFNSIGA, LWRISIGA ,CFNSIGB, LWRISIGB, NSIM4DL, LWRISIGF, LGCV, &
  & LGCVJO, LJC, LJCDFI, NITERGCV, GCVJO, RCVGE, L3DFGAT, NPCVECS, &
  & R_NORM_REDUCTION_ABORT_LEVEL, L_CHECK_CONVERGENCE,&
  & NUPTRA, LSKIPMIN, NDIAG, RDX, LTOVSCV, &
@@ -156,18 +155,27 @@ IF (LBACKG) THEN
       WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
      & 'error variance of full variables from ensemble vectors ---'
       CALL BGEVECS
-      IF(LWRISIGB)  CALL WRITESD('sigmab_ens_fullv','eb')
-    ENDIF
+      IF(LWRISIGB) THEN 
+         CALL WRITESD('sigmab_ens_fullv','eb')
+         IF(LDIAG_LCT) THEN
+            CALL WRITELCT('lctz_ens_fullv','eb','Z')
+            CALL WRITELCT('lctm_ens_fullv','eb','M')
+            CALL WRITELCT('lctzm_ens_fullv','eb','C')
+         ENDIF
+      ENDIF
+   ENDIF
 !
     WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
    & 'error setup ----------------------------'
     LBACKGE=.FALSE.
     CALL BGVECS
-    IF(LWRISIGB)  CALL WRITESD(CFNSIGB,'eb')
-    IF(LWRISIGB .AND. LDIAG_LCT) THEN
-       CALL WRITELCT(CFNLCTZB,'eb','Z')
-       CALL WRITELCT(CFNLCTLB,'eb','L')
-       CALL WRITELCT(CFNLCTZLB,'eb','X')
+    IF(LWRISIGB) THEN 
+       CALL WRITESD(CFNSIGB,'eb')
+       IF(LDIAG_LCT) THEN
+          CALL WRITELCT('lctz_b_fullv','eb','Z')
+          CALL WRITELCT('lctm_b_fullv','eb','M')
+          CALL WRITELCT('lctzm_b_fullv','eb','C')
+       ENDIF
     ENDIF
     IF (JB_STRUCT%CONFIG%LINFLATCALC) THEN
       CALL INFLCALC

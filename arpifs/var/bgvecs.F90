@@ -47,7 +47,7 @@ subroutine bgvecs
 !                            files with the key LFEMARSF_RAW
 !    M.Fisher    15-Feb-2013 SCALP_STRUCT
 !    F. Vana      5-Dec-2013 arguments update for GET_TRAJ_SPEC
-!    Y. Michel : 2014-11-18 Buffers for Local Correlation Tensor
+!    Y. Michel 10-Mar-2015 Local Correlation Tensor
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -128,7 +128,6 @@ ASSOCIATE(NS3D=>YRDIMF%NS3D, NS2D=>YRDIMF%NS2D, NFD2D=>YRDIMF%NFD2D, &
  & NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
-
 LLDIAG_LCT=.FALSE.
 
 !              1. Randomization Estimate
@@ -260,16 +259,13 @@ IF (NBGVECS > 0) THEN
     ENDIF
 
 !--- transform to grid space and accumulate variances
-
 !--- radiance computation needs trajectory, so use TL routines.
-
     CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
     ISEED=ISEED+1
     IF (.NOT. LBGM) NSTEP=0
     IF (.NOT.LWRIBVEC_FULL) call STEPOTL('0AA00A000', SPA3)
 
 !--- compute random background vectors in gribfull format
-
     IF (LWRIBVEC_FULL) THEN
       DO j=1,NSPEC2
         SPA3%SP3D(:,j,:)=SPA5%SP3D(:,j,:)+SPA3%SP3D(:,j,:)
@@ -280,7 +276,6 @@ IF (NBGVECS > 0) THEN
 !--- write out vector
 !--- (in GRIB if LGRBOP=T, in FA otherwise)
 !--- (see wrmlpp.F90 : CDCONF='A' preserves both options)
-
     if (LWRIBVEC) then
       call wrmlpp ('A', SPA3)
       call PPFLUSH
@@ -327,7 +322,6 @@ IF (LLDIAG_LCT) THEN
 
    !--- loop over random vectors
    DO jn=1,NBGVECS
-      WRITE(NULOUT, *) 'BGVECS:: second loop over random vector =',jn
       MBGVEC = jn
 !--- generate random vector in control space (and update ISEED)
       CALL GSTATS(1958,0)
@@ -424,7 +418,7 @@ ENDIF
 
 !--- filter to reduce the random noise.
 
-if ((LBGTRUNC .OR. .NOT.LWRIBVEC_FULL) .AND.(.NOT.LELAM)) call FLTBGERR
+if ((LBGTRUNC .AND. .NOT.LWRIBVEC_FULL) .AND.(.NOT.LELAM)) call FLTBGERR
 if (LBGTRUNC .AND. LDIAG_LCT) call FLTLCTERR
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGVECS',1,ZHOOK_HANDLE)
