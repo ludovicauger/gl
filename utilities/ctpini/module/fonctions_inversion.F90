@@ -159,8 +159,11 @@ CONTAINS
     RANO(:,:)=0._JPRB
     ! on ramene le champ fourni a 850hPa
     ! lecture de la condition limite pour la zone consideree
+    !$OMP PARALLEL
     IF( ILIMIT == 1 ) THEN
-! ON ENLEVE POUR PORTAGE    DO JGL=1,SIZE(NLOEN)
+
+
+    !$OMP DO PRIVATE(JLEV,ZALFA,ZBETA)
     DO JGL=1,SIZE(PLONG,2)
        DO JLON=1,NLOEN(JGL)
           IF(PLATI(JLON,JGL) >= latmin)THEN
@@ -172,21 +175,6 @@ CONTAINS
                      ZALFA=(ZPRE(JLON,JGL,JLEV-1)-85000)/(ZPRE(JLON,JGL,JLEV-1)-ZPRE(JLON,JGL,JLEV))
                      ZBETA=1.0-ZALFA
                      RANCIEN850(JLON,JGL)=ZALFA*RANCIEN(JLON,JGL,JLEV)+ZBETA*RANCIEN(JLON,JGL,JLEV-1)
-                     IF (RANCIEN850(JLON,JGL).LE.0.) THEN
-                     WRITE(81,*)'ZALFA,ZBETA,RANCIEN(JLON,JGL,JLEV),RANCIEN(JLON,JGL,JLEV-1),JLON,JGL,JLEV=',ZALFA,ZBETA, &
-                   & RANCIEN(JLON,JGL,JLEV),RANCIEN(JLON,JGL,JLEV-1),JLON,JGL,JLEV
-                     ENDIF
-
-                     IF(PLATI(JLON,JGL) >= latmin_surv)THEN
-      	               IF(PLATI(JLON,JGL) <= latmax_surv)THEN
-                         IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
-                           IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
-                           WRITE(81,*) PLATI(JLON,JGL),PLONG(JLON,JGL),RANCIEN850(JLON,JGL),JLEV,RANCIEN(JLON,JGL,JLEV), &
-                         & RANCIEN(JLON,JGL,JLEV-1),ZPRE(JLON,JGL,JLEV),ZPRE(JLON,JGL,JLEV-1)
-                           ENDIF
-                         ENDIF
-                       ENDIF
-                     ENDIF
                      ENDIF
                   ENDDO
                 ENDIF
@@ -195,9 +183,9 @@ CONTAINS
           ENDIF
         ENDDO
       ENDDO
+    !$OMP END DO
     ELSE
-
-! ON ENLEVE POUR PORTAGE         DO JGL=1,SIZE(NLOEN)
+    !$OMP DO 
       DO JGL=1,SIZE(PLONG,2)
          DO JLON=1,NLOEN(JGL)
             IF(PLATI(JLON,JGL) >= latmin)THEN
@@ -211,9 +199,10 @@ CONTAINS
             ENDIF
          ENDDO
       ENDDO
+     !$OMP END DO
     ENDIF
 
-! ON ENLEVE POUR PORTAGE    DO JGL=1,SIZE(NLOEN)
+    !$OMP DO
     DO JGL=1,SIZE(PLONG,2)
        DO JLON=1,NLOEN(JGL)
 
@@ -229,6 +218,8 @@ CONTAINS
 
        ENDDO
     ENDDO
+    !$OMP END DO
+    !$OMP END PARALLEL
 
     ! preparation selon la condition limite
     IF( ILIMIT == 1 ) THEN
@@ -253,7 +244,6 @@ CONTAINS
        READ(59,*)
     ENDDO
     ! lecture de la condition limite pour la zone consideree
-! ON ENLEVE POUR PORTAGE    DO JGL=1,SIZE(NLOEN)
     DO JGL=1,SIZE(PLONG,2)
        !WRITE(81,*) "LAT min, max et consideree :", latmin,latmax,PLATI(1,JGL)
        DO JLON=1,NLOEN(JGL)
@@ -309,45 +299,6 @@ CONTAINS
           ENDDO
        ENDDO
        CLOSE(68)
-       OPEN(unit=69,file="TANCIEN850.geo",form="FORMATTED")
-       WRITE(69,*)"#GEO"
-       WRITE(69,*)"#FORMAT LLV"
-       WRITE(69,*)"#DATA"
-! ON ENLEVE POUR PORTAGE        DO JGL=1,SIZE(NLOEN)
-       DO JGL=1,SIZE(PLONG,2)
-          DO JLON=1,NLOEN(JGL)
-             IF(PLATI(JLON,JGL) >= latmin)THEN
-               IF(PLATI(JLON,JGL) <= latmax)THEN
-                 IF(PLONG(JLON,JGL) >= lonmin) THEN
-                   IF(PLONG(JLON,JGL) <= lonmax) THEN
-                   WRITE(69,*) PLONG(JLON,JGL),PLATI(JLON,JGL),RNOUVO1(JLON,JGL)
-                   ENDIF
-                 ENDIF
-               ENDIF
-             ENDIF
-          ENDDO
-       ENDDO
-       CLOSE(69)
-       OPEN(unit=70,file="TANO.geo",form="FORMATTED")
-       WRITE(70,*)"#GEO"
-       WRITE(70,*)"#FORMAT LLV"
-       WRITE(70,*)"#DATA"
-! ON ENLEVE POUR PORTAGE        DO JGL=1,SIZE(NLOEN)
-       DO JGL=1,SIZE(PLONG,2)
-          DO JLON=1,NLOEN(JGL)
-             IF(PLATI(JLON,JGL) >= latmin)THEN
-               IF(PLATI(JLON,JGL) <= latmax)THEN
-                 IF(PLONG(JLON,JGL) >= lonmin) THEN
-                   IF(PLONG(JLON,JGL) <= lonmax) THEN
-                   WRITE(70,*) PLONG(JLON,JGL),PLATI(JLON,JGL),RNOUVO2(JLON,JGL)
-                   ENDIF
-                 ENDIF
-               ENDIF
-             ENDIF
-          ENDDO
-       ENDDO
-       CLOSE(70)
-
 
     ENDIF
        
@@ -355,25 +306,6 @@ CONTAINS
 
     ! correction des valeurs aberentes
     WHERE(ABS(RANO) > RMAXVAL) RANO=0._JPRB
-
-    ! affichage des valeurs de tests
-    IF (LVERBOSE) THEN
-       WRITE(81,*) "PLATI PLONG RNOUVO RANCIEN850 RANO"
-! ON ENLEVE POUR PORTAGE       DO JGL=1,SIZE(NLOEN)
-       DO JGL=1,SIZE(PLONG,2)
-          DO JLON=1,NLOEN(JGL)
-             IF(PLATI(JLON,JGL) >= latmin_surv)THEN
-               IF(PLATI(JLON,JGL) <= latmax_surv)THEN
-                 IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
-                   IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
-                     WRITE(81,*) PLATI(JLON,JGL),PLONG(JLON,JGL),RNOUVO(JLON,JGL),RANCIEN850(JLON,JGL),RANO(JLON,JGL)
-                   ENDIF
-                 ENDIF
-               ENDIF
-             ENDIF
-          ENDDO
-       ENDDO
-    ENDIF
 
     RETURN
   END SUBROUTINE TLIMIT2
@@ -881,7 +813,6 @@ CONTAINS
     !* 4.1         CALCUL DE l'ANOMALIE DE TOURBILLON POTENTIEL
     !        -recherche du niveau de la nouvelle et de l'ancienne tropopause
     !    --------------------------------------------------------
-     WRITE(81,*) 'TEST1'
      BOUCLE_LAT1:DO JGL=1,SIZE(NLOEN)/2
       BOUCLE_LON1:DO JLON=1,NLOEN(JGL)
                      IF(PLATI(JLON,JGL) >= latmin)THEN
@@ -1248,6 +1179,9 @@ CONTAINS
     !* 4.1         CALCUL DE l'ANOMALIE DE TOURBILLON POTENTIEL
     !        -recherche du niveau de la nouvelle et de l'ancienne tropopause
     !    --------------------------------------------------------
+
+    !$OMP PARALLEL DO & 
+    !$OMP PRIVATE(JJLEV1,JJLEV2,JLEV,ZALFA_OLD,RLEV_OLD,RLEV_NEW,JJLEV,ITER,INCR,H,SAUVE,HT,JL,JC,PM1,L,PM2,G,JLEVLAST) 
      BOUCLE_LAT1:DO JGL=1,SIZE(NLOEN)/2
       BOUCLE_LON1:DO JLON=1,NLOEN(JGL)
                      IF(PLATI(JLON,JGL) >= latmin)THEN
@@ -1276,7 +1210,6 @@ CONTAINS
                   ENDDO
                   ! On verifie que ZTROPO et ZTROPO_INIT ne sont pas tous les 2 au sein de la meme couche
                IF (JJLEV2.NE.JJLEV1) THEN
-!!!!
 
                   IF(ZTROPO_APRES(JLON,JGL).NE.REDTRO(JLON,JGL)) THEN
                     IF((JJLEV1.GE.12).AND.(JJLEV1.LE.(NFLEVL-8))) THEN
@@ -1383,27 +1316,27 @@ CONTAINS
 
 
                                ! on trace quelques valeurs pour v\351rification
-                               IF(PLATI(JLON,JGL) >= latmin_surv)THEN
-                                  IF(PLATI(JLON,JGL) <= latmax_surv)THEN
-                                     IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
-                                        IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
-                                    WRITE(81,*) '*************************************'
-                                    WRITE(81,*) 'NOUVELLE POSITION : ',PLATI(JLON,JGL),PLONG(JLON,JGL)
-                                    WRITE(81,*) 'NIVEAUX           : ',JJLEV1," -> ",JLEV1
-                                    WRITE(81,*) 'ON DESCEND LA TROPO : ',ZP(JLON,JGL,JLEV1)," -> ",ZTROPO(JLON,JGL)
-                                    WRITE(81,*) 'ANCIEN GEO  : ',ZP(JLON,JGL,JJLEV1)
-                                    WRITE(81,*) 'NOUVEAU GEO : ',ZP(JLON,JGL,JLEV1)
-                                    WRITE(81,*) 'NOUVEAU PVO : ',ZPVO(JLON,JGL,JLEV1)
-                                    DO JLEV=1,NFLEVL
-                                    WRITE(81,*) 'NIVEAU, anomalie calcul\351e: ', JLEV ,"|    ",ZPVO0(JLON,JGL,JLEV)
-                                    ENDDO
-                                    WRITE(81,*) 'pv APRES :',(INT(ZPVO(JLON,JGL,JJLEV)*1.E7),JJLEV=1,NFLEVL)
-                                   WRITE(81,*) 'geop :',(INT(ZP(JLON,JGL,JJLEV)),JJLEV=1,NFLEVL)
-
-                                        ENDIF
-                                     ENDIF
-                                  ENDIF
-                               ENDIF
+!                               IF(PLATI(JLON,JGL) >= latmin_surv)THEN
+!                                  IF(PLATI(JLON,JGL) <= latmax_surv)THEN
+!                                     IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
+!                                        IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
+!                                    WRITE(81,*) '*************************************'
+!                                    WRITE(81,*) 'NOUVELLE POSITION : ',PLATI(JLON,JGL),PLONG(JLON,JGL)
+!                                    WRITE(81,*) 'NIVEAUX           : ',JJLEV1," -> ",JLEV1
+!                                    WRITE(81,*) 'ON DESCEND LA TROPO : ',ZP(JLON,JGL,JLEV1)," -> ",ZTROPO(JLON,JGL)
+!                                   WRITE(81,*) 'ANCIEN GEO  : ',ZP(JLON,JGL,JJLEV1)
+!                                    WRITE(81,*) 'NOUVEAU GEO : ',ZP(JLON,JGL,JLEV1)
+!                                    WRITE(81,*) 'NOUVEAU PVO : ',ZPVO(JLON,JGL,JLEV1)
+!                                    DO JLEV=1,NFLEVL
+!                                    WRITE(81,*) 'NIVEAU, anomalie calcul\351e: ', JLEV ,"|    ",ZPVO0(JLON,JGL,JLEV)
+!                                    ENDDO
+!                                    WRITE(81,*) 'pv APRES :',(INT(ZPVO(JLON,JGL,JJLEV)*1.E7),JJLEV=1,NFLEVL)
+!                                   WRITE(81,*) 'geop :',(INT(ZP(JLON,JGL,JJLEV)),JJLEV=1,NFLEVL)
+!
+!                                        ENDIF
+!                                     ENDIF
+!                                  ENDIF
+!                               ENDIF
 
                                ! on enregistre le niveau de la nouvelle tropopause
                                JLEVLAST=JLEV1+1
@@ -1480,7 +1413,7 @@ CONTAINS
                                   DO JC=1,18
                                      PM2(JL,JC)=0._JPRB
                                      DO L=1,18
-                                        PM2(JL,JC)=PM2(JL,JC)+PM1(JL,L)*ZCOV(L,JC)
+                                       PM2(JL,JC)=PM2(JL,JC)+PM1(JL,L)*ZCOV(L,JC)
                                      ENDDO
                                   ENDDO
                                ENDDO
@@ -1493,18 +1426,6 @@ CONTAINS
                                ENDDO
 
                                ! Calcul de l'anomalie de pv
-
-                               IF(PLATI(JLON,JGL) >= latmin_surv)THEN
-                                  IF(PLATI(JLON,JGL) <= latmax_surv)THEN
-                                     IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
-                                        IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
-
-
-                                         WRITE(81,*) 'pv AVANT :',(INT(ZPVO(JLON,JGL,JJLEV)*1.E7),JJLEV=1,NFLEVL)
-                                        ENDIF
-                                     ENDIF
-                                  ENDIF
-                               ENDIF
 
                                DO JLEV=12,NFLEVL-18
                                   ZPVO0(JLON,JGL,JLEV)=ZPVO0(JLON,JGL,JLEV)+G(JLEV)
@@ -1519,22 +1440,22 @@ CONTAINS
                 ENDIF
              ENDIF
 
-                      ! on trace quelques valeurs pour v\351rification
-                      AFFICHE:IF (LVERBOSE) THEN
-                         IF(PLATI(JLON,JGL) >= latmin_surv)THEN
-                            IF(PLATI(JLON,JGL) <= latmax_surv)THEN
-                               IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
-                                  IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
-                                     WRITE(81,*) '*************************************************************************'
-                                     WRITE(81,*) 'NOUVELLE POSITION : ',PLATI(JLON,JGL),PLONG(JLON,JGL)
-                                     DO JJLEV=8,NFLEVL-4
-                                     WRITE(81,*) 'NOUVEAU ZPVO0 : ',ZPVO0(JLON,JGL,JJLEV)
-                                      ENDDO
-                                  ENDIF
-                               ENDIF
-                            ENDIF
-                         ENDIF
-                      ENDIF AFFICHE
+!                      ! on trace quelques valeurs pour v\351rification
+!                      AFFICHE:IF (LVERBOSE) THEN
+!                         IF(PLATI(JLON,JGL) >= latmin_surv)THEN
+!                            IF(PLATI(JLON,JGL) <= latmax_surv)THEN
+!                               IF(PLONG(JLON,JGL) >= lonmin_surv) THEN
+!                                  IF(PLONG(JLON,JGL) <= lonmax_surv) THEN
+!                                     WRITE(81,*) '*************************************************************************'
+!                                     WRITE(81,*) 'NOUVELLE POSITION : ',PLATI(JLON,JGL),PLONG(JLON,JGL)
+!                                     DO JJLEV=8,NFLEVL-4
+!                                     WRITE(81,*) 'NOUVEAU ZPVO0 : ',ZPVO0(JLON,JGL,JJLEV)
+!                                      ENDDO
+!                                  ENDIF
+!                               ENDIF
+!                            ENDIF
+!                         ENDIF
+!                      ENDIF AFFICHE
 
 
                  ENDIF
@@ -1544,7 +1465,7 @@ CONTAINS
 
         ENDDO BOUCLE_LON1
     ENDDO BOUCLE_LAT1
-
+    !$OMP END PARALLEL DO
 ! on remet ZPVO \340 ses valeurs initiales
     ZPVO=ZPVO_LOC
 
@@ -2212,9 +2133,15 @@ CONTAINS
    REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: PSPVO_F2
 
 
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-23,NSPEC2)              :: PSPVO_F
+!   REAL(KIND=JPRB), DIMENSION(NFLEVL-23,NSPEC2)              :: PSPVO_F
    REAL(KIND=JPRB), DIMENSION(NFLEVL-23,NSPEC2)              :: PSPVO_F3
    REAL(KIND=JPRB), DIMENSION(NFLEVL-23,NSPEC2)              :: PSPVO_F1
+   REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: PSPVO_F
+!   REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: PSPVO_F1
+!   REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: PSPVO_F3
+
+
+
    REAL(KIND=JPRB), DIMENSION(NFLEVL-23,NFLEVL-23)          :: ZD
    REAL(KIND=JPRB), DIMENSION(NFLEVL-25,NFLEVL-25)          :: SIB
    REAL(KIND=JPRB), DIMENSION(NFLEVL-25)                 :: ZFI
@@ -2239,18 +2166,31 @@ CONTAINS
    REAL(KIND=JPRB), DIMENSION(NFLEVL-25,0:KTRONC)         :: ZES
    REAL(KIND=JPRB), DIMENSION(NFLEVL-25,0:KTRONC)         :: ZFS
 
+!   REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: ZBP
+!   REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: ZBP
+!   REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: ZBP
+!   REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: ZBP
+!   REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: ZBP
+
+
+
    REAL(KIND=JPRB), DIMENSION(NFLEVL-25,(KTRONC+1)*(KTRONC+2)/2,3)   :: SIHEG
    REAL(KIND=JPRB), DIMENSION(NFLEVL-25,KTRONC+1,2:3)                 :: SIHEG2
-   REAL(KIND=JPRB), DIMENSION(NFLEVL)   :: SORTIE,SORTIE2
-   REAL(KIND=JPRB), DIMENSION(NFLEVL)   :: SORTIE1
    INTEGER                                    :: ILUX
    INTEGER(KIND=JPIM)                                  :: KM,II,III,K,ISIGN
 
 
-   REAL(KIND=JPRB),  DIMENSION(NFLEVL)                 :: PTHEI ! valeurs des champs sur grille I
-   REAL(KIND=JPRB),  DIMENSION(NFLEVL)                 :: PTHEI_INT
-   REAL(KIND=JPRB),  DIMENSION(NFLEVL,NSPEC2)          :: PVORI1
-   REAL(KIND=JPRB), DIMENSION(NFLEVL-23,NSPEC2)         :: PPHIIM1
+!   REAL(KIND=JPRB),  DIMENSION(NFLEVL)                 :: PTHEI ! valeurs des champs sur grille I
+!   REAL(KIND=JPRB),  DIMENSION(NFLEVL)                 :: PTHEI_INT
+!   REAL(KIND=JPRB),  DIMENSION(NFLEVL,NSPEC2)          :: PVORI1
+
+   REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   ::  PVORI1
+   REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE   ::    PTHEI
+   REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE   ::    PTHEI_INT
+   
+   
+   REAL(KIND=JPRB),  DIMENSION(NFLEVL-23,NSPEC2)         :: PPHIIM1
+!   REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: PPHIIM1
    INTEGER                                    :: IERR, JLEV, JLON, JN, JNM , NFLEVT! compteur de boucle
    REAL(KIND=JPRB)                                     :: ZPRE,ZPOIDS
    REAL(KIND=JPRB)                                     :: ZEPS,ZDET,ZSUM
@@ -2262,7 +2202,7 @@ CONTAINS
    ZDET=0._JPRB
    IERR=0
 
-   PVORI1(:,:)=0._JPRB
+!   PVORI1(:,:)=0._JPRB
    PSPVO_F1(:,:)=0._JPRB
 
 !   DO JN=1,NSPEC2
@@ -2301,8 +2241,8 @@ CONTAINS
         ZNN(JLEV)=-ZPRNI(JLEV)/RD*ZSTAM(JLEV)*(ZPRE)**(-RKAPPA)
    ENDDO
    ! Initialisation de la structure verticale de la matrice B
-      DO JLEV=1,NFLEVT
        DO JLON=1,NFLEVT
+         DO JLEV=1,NFLEVT
           ZD(JLEV,JLON)=0._JPRB
        ENDDO
       ENDDO
@@ -2353,8 +2293,8 @@ CONTAINS
 
    ! Vecteurs propres de B
 
-    DO JLEV=1,NFLEVT-2
-        DO JLON=1,NFLEVT-2
+     DO JLON=1,NFLEVT-2
+         DO JLEV=1,NFLEVT-2
            SIMO(JLEV,NFLEVT+1-2-JLON)=ZMO(JLEV,JLON)
         ENDDO
      ENDDO
@@ -2394,8 +2334,8 @@ CONTAINS
 
 
 
-     DO JLEV=1,NFLEVT-2
-        DO JLON=1,NFLEVT-2
+     DO JLON=1,NFLEVT-2
+         DO JLEV=1,NFLEVT-2
            ZMO(JLEV,JLON) = SIMO(JLEV,JLON)
         ENDDO
      ENDDO
@@ -2406,8 +2346,8 @@ CONTAINS
     
     CALL MINV(ZMO,NFLEVT-2,NFLEVT-2,ZWORK,ZDET,ZEPS,0,1)
 
-    DO JLEV=1,NFLEVT-2
-        DO JLON=1,NFLEVT-2
+    DO JLON=1,NFLEVT-2
+         DO JLEV=1,NFLEVT-2
            SIMI(JLEV,JLON) = ZMO(JLEV,JLON)
         ENDDO
     ENDDO
@@ -2438,8 +2378,8 @@ CONTAINS
 
     PPHIIM1(:,:)=0._JPRB
       
-     DO JLEV=1,NFLEVT-2
-          DO JNM=1,KTRONC+1
+     DO JNM=1,KTRONC+1
+           DO JLEV=1,NFLEVT-2
              SIHEG2(JLEV,JNM,2)=0._JPRB
              SIHEG2(JLEV,JNM,3)=0._JPRB
           ENDDO
@@ -2448,8 +2388,8 @@ CONTAINS
      ILUX=(KTRONC+1)*(KTRONC+2)/2
 
 ! 
-     DO JLEV=1,NFLEVT-2
-        DO JNM=1,ILUX
+     DO JNM=1,ILUX
+         DO JLEV=1,NFLEVT-2
            SIHEG(JLEV,JNM,1)=0._JPRB
            SIHEG(JLEV,JNM,2)=0._JPRB
            SIHEG(JLEV,JNM,3)=0._JPRB
@@ -2459,35 +2399,60 @@ CONTAINS
 !! On decompose une matrice pentadiagonale non symetrique (M**2.Laplacien' + a(l)) en produit de 2 matrices tridiagonales. 
 !!Ici, l'onde zonale m=0 n'est pas traite differement des autres ondes: pour l'onde totale n=0, Laplacien' est equivalent a une multiplication par 0. 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+
+!       ALLOCATE(ZBP(NFLEVL-25,0:KTRONC))
+!       ZBP(:,:)=0._JPRB
+
+
        ISO=NSEO(0)
-       DO JLEV=1,NFLEVT-2
-          DO JN=0,KTRONC
+
+       !$OMP PARALLEL
+
+       !$OMP DO PRIVATE(ISE)
+
+       DO JN=0,KTRONC
+          DO JLEV=1,NFLEVT-2
              ISE=ISO+JN+1
              ZBP(JLEV,JN)=SIVP(JLEV)+RLAPDI(JN)*SCGMAP(ISE,1)/COZERO**2
-          ENDDO
-          DO JN=0,KTRONC-1
+            ENDDO
+       ENDDO
+       !$OMP END DO
+       !$OMP DO PRIVATE(ISE)
+       DO JN=0,KTRONC-1
+           DO JLEV=1,NFLEVT-2
              ISE=ISO+JN+1
              ZE(JLEV,JN)=+RLAPDI(JN+1)*SCGMAP(ISE,2)/COZERO**2
              ZES(JLEV,JN)=+RLAPDI(JN)*SCGMAP(ISE,2)/COZERO**2
-          ENDDO
-          DO JN=0,KTRONC-2
+            ENDDO
+       ENDDO
+       !$OMP END DO
+       !$OMP DO PRIVATE(ISE)
+
+       DO JN=0,KTRONC-2
+           DO JLEV=1,NFLEVT-2
              ISE=ISO+JN+1
              ZF(JLEV,JN)=+RLAPDI(JN+2)*SCGMAP(ISE,3)/COZERO**2
              ZFS(JLEV,JN)=+RLAPDI(JN)*SCGMAP(ISE,3)/COZERO**2
-          ENDDO
+            ENDDO
       ENDDO
-
+      !$OMP END DO
+      !$OMP END PARALLEL
      CALL SUHER(KTRONC+1,NFLEVT-2,NFLEVT-2,ZBP(1,0),ZE(1,0),ZES(1,0),ZF(1,0),ZFS(1,0),SIHEG(1,ISO+1,1),SIHEG(1,ISO+1,2), &
           & SIHEG(1,ISO+1,3),SIHEG2(1,1,2),SIHEG2(1,1,3))
+
 !===================================================================
 !===================================================================
 !
+       !$OMP PARALLEL 
+!!       !$OMP PRIVATE(ISO,JN,JLEV,ISE,ZBP,ZE,ZF,PSPVO_F,PSPVO_F3,ZPOIDS,PSPVO_F1)
 
-
+       !$OMP DO PRIVATE(ISO,JN,JLEV,ISE,ZBP,ZE,ZF) 
+       
        DO JNM=1,KTRONC
           ISO=NSEO(JNM)
-          DO JLEV=1,NFLEVT-2
-             DO JN=JNM,KTRONC
+          DO JN=JNM,KTRONC
+             DO JLEV=1,NFLEVT-2
                 ISE = ISO+JN+1-JNM
                 ZBP(JLEV,JN)=SCGMAP(ISE,1)/COZERO**2+SIVP(JLEV)*RLAPIN(JN)
                 ZE(JLEV,JN)=SCGMAP(ISE,2)/COZERO**2
@@ -2499,11 +2464,18 @@ CONTAINS
          & SIHEG(1,ISO+1,3))
 
       ENDDO
-
+      !$OMP END DO
+!      !$OMP END PARALLEL
 
 ! Computes right hand side of the equation
 ! On calcule la correction de geopotentiel en bas
-
+     
+     !$OMP SINGLE
+     ALLOCATE(PSPVO_F(NFLEVL-23,NSPEC2))
+     !$OMP END SINGLE
+     
+!     !$OMP PARALLEL
+     !$OMP DO PRIVATE(ZPOIDS)
      DO JN=3,NSPEC2
 
        IF(ICLSURF == 0) THEN
@@ -2526,75 +2498,81 @@ CONTAINS
 
      ENDDO
 
+     !$OMP END DO
+!     !$OMP END PARALLEL
+     !$OMP SINGLE
+     DEALLOCATE(PSPVO_F)
+     !$OMP END SINGLE NOWAIT
+
+     !$OMP END PARALLEL
+
+     
+
+
 
 ! Rajout du 2 mars
     III=1
+
+
+!    !$OMP PARALLEL&
+!    !$OMP PRIVATE(JNM,KSTA,KEND,III,ISPCOL,PSPVO_F2,PSPVOP,ISO,ISO2,II,JN,JLEV,ISE,PSPVOPL,PDSPVOP,PDSPVOPL,PPHIIM2,PPHIIM1)
+
+!    !$OMP DO SCHEDULE(STATIC)
+
+
     DO JNM=0,KTRONC
-
-
-
       KSTA=III
       KEND=KSTA+2*(KTRONC+1-JNM)-1
       III=III+2*(KTRONC-JNM+1)
       ISPCOL=KEND-KSTA+1
-      ALLOCATE(PSPVOPL(NFLEVT-2,JNM:KTRONC,2))
-      ALLOCATE(PDSPVOPL(NFLEVT-2,JNM:KTRONC,2))
-      ALLOCATE(PDSPVOP(NFLEVT-2,KSTA:KEND))
-      ALLOCATE(PPHIIM(NFLEVT-2,KSTA:KEND))
-      ALLOCATE(PPHIIM2(NFLEVT,KSTA:KEND))
-      ALLOCATE(PSPVO_F2(NFLEVT-2,KSTA:KEND))
-      ALLOCATE(PSPVOP(NFLEVT-2,KSTA:KEND))
-
-
-!Initialisation des tableaux
-
-      PSPVOP(:,:)=0._JPRB
-      PSPVOPL(:,:,:)=0._JPRB
-      PDSPVOPL(:,:,:)=0._JPRB
-      PDSPVOP(:,:)=0._JPRB
-      PPHIIM(:,:)=0._JPRB
-      PPHIIM2(:,:)=0._JPRB
-      PSPVO_F2(:,:)=0._JPRB
-
-! Fin initialisation
       ISO=NSEO(JNM)
       ISO2=0
       II=MIN(1,JNM)+1
 
+      ALLOCATE(PSPVO_F2(NFLEVT-2,KSTA:KEND))
+      ALLOCATE(PSPVOP(NFLEVT-2,KSTA:KEND))
+
+!Initialisation des tableaux
+
+      PSPVOP(:,:)=0._JPRB
+      PSPVO_F2(:,:)=0._JPRB
+
       IF (JNM > 0) THEN
-         DO JLEV=1,NFLEVT-2
-             DO JN=KSTA,KEND
+         DO JN=KSTA,KEND
+              DO JLEV=1,NFLEVT-2
                PSPVO_F2(JLEV,JN)=PSPVO_F1(JLEV,JN)*RLAPIN(NVALUE(JN))
              ENDDO
          ENDDO
       ELSE
-         DO JLEV=1,NFLEVT-2
-            DO JN=KSTA,KEND
+         DO JN=KSTA,KEND
+            DO JLEV=1,NFLEVT-2
              PSPVO_F2(JLEV,JN)=PSPVO_F1(JLEV,JN)
             ENDDO
          ENDDO
       ENDIF
-
-
 ! Current space ------> vertical eigenmodes space
 
 ! Le membre de droite de l'equation (1) = PSPVO est recalcule en tenant compte des conditions aux limites puis multiplie par SIMI: SPVOP=SIMI*(PSPVO+cond limites). 
 !Ce resultat est alors multiplie par l'inverse de l'operateur symetrique pentadiagonal (M2+SIVP) (resolution de 2 systemes triangulaires tridiagonaux par le sous programme MXTURS).
 ! Cela donne SIMI*f. En multipliant par SIMO, on obtient f. 
 
-
-
      CALL MXMAOP(SIMI,1,NFLEVT-2,PSPVO_F2,1,NFLEVT-2,PSPVOP,1,NFLEVT-2,NFLEVT-2,NFLEVT-2,ISPCOL)
+     DEALLOCATE(PSPVO_F2)
 
 ! Inversion of two tridiagonal systems  ----> SIMI*f
+       ALLOCATE(PSPVOPL(NFLEVT-2,JNM:KTRONC,2))
 
-       DO JLEV=1,NFLEVT-2
-          DO JN=JNM,KTRONC
+       PSPVOPL(:,:,:)=0._JPRB
+
+       DO JN=JNM,KTRONC
+          DO JLEV=1,NFLEVT-2
              ISE=KSTA+2*(JN-JNM)
              PSPVOPL(JLEV,JN,1:2)=PSPVOP(JLEV,ISE:ISE+1)
           ENDDO
        ENDDO
-
+       DEALLOCATE(PSPVOP)
+       ALLOCATE(PDSPVOPL(NFLEVT-2,JNM:KTRONC,2)) 
+       PDSPVOPL(:,:,:)=0._JPRB
        IF (JNM>0) THEN
 
        CALL MXTURS(KTRONC+1-JNM,NFLEVT-2,NFLEVT-2,II,SIHEG(1,ISO+1,1),SIHEG(1,ISO+1,2),SIHEG(1,ISO+1,3),PSPVOPL,PDSPVOPL)
@@ -2607,26 +2585,34 @@ CONTAINS
 
        ENDIF
 
-       DO JLEV=1,NFLEVT-2
-          DO JN=JNM,KTRONC
+       DEALLOCATE(PSPVOPL)
+       ALLOCATE(PDSPVOP(NFLEVT-2,KSTA:KEND))
+       ALLOCATE(PPHIIM(NFLEVT-2,KSTA:KEND))
+       ALLOCATE(PPHIIM2(NFLEVT,KSTA:KEND))
+       PPHIIM(:,:)=0._JPRB
+       PPHIIM2(:,:)=0._JPRB
+       PDSPVOP(:,:)=0._JPRB
+
+       DO JN=JNM,KTRONC
+          DO JLEV=1,NFLEVT-2
              ISE=KSTA+2*(JN-JNM)
              PDSPVOP(JLEV,ISE:ISE+1)=PDSPVOPL(JLEV,JN,1:2)
           ENDDO
        ENDDO
 
+       DEALLOCATE(PDSPVOPL)
        
 ! Vertical eigenmode space ----> current space
 
       CALL MXMAOP(SIMO,1,NFLEVT-2,PDSPVOP,1,NFLEVT-2,PPHIIM,1,NFLEVT-2,NFLEVT-2,NFLEVT-2,ISPCOL)
 
+      DEALLOCATE(PDSPVOP) 
 !
 !
-
 ! Une fois qu'on a calcule le f de l'equation (1), les equations 16 et 18 de l'article de Ph.Arbogast fournissent le nouveau tourbillon et la temperature. 
 !La multiplication spectrale par M2 est executee par le produit d'une matrice pentadiagonale par un vecteur contenant des coefficients spectraux
 
      DO JN=KSTA,KEND
-
          DO JLEV=2,NFLEVT-1
             PPHIIM2(JLEV,JN)=PPHIIM(JLEV-1,JN)
          ENDDO
@@ -2640,25 +2626,30 @@ CONTAINS
              PPHIIM2(NFLEVT,JN)=PPHIIM2(NFLEVT-1,JN)+PSPVO_F3(NFLEVT,JN)
          ENDIF
        ENDDO
-
-      DO JLEV=1,NFLEVT
-         DO JN=KSTA,KEND
+      DO JN=KSTA,KEND
+          DO JLEV=1,NFLEVT
              PPHIIM1(JLEV,JN)=PPHIIM2(JLEV,JN)
          ENDDO
       ENDDO
 
-      DEALLOCATE(PSPVOP)
-      DEALLOCATE(PSPVOPL)
-      DEALLOCATE(PDSPVOPL)
-      DEALLOCATE(PDSPVOP)
       DEALLOCATE(PPHIIM)
       DEALLOCATE(PPHIIM2) 
-      DEALLOCATE(PSPVO_F2)
-
 
   ENDDO
+!  !$OMP END DO
+!  !$OMP END PARALLEL
 
 
+  ALLOCATE(PVORI1(NFLEVL,NSPEC2))
+  PVORI1(:,:)=0._JPRB
+!  PTHEI(:)=0._JPRB
+!  PTHEI_INT(:)=0._JPRB
+  !$OMP PARALLEL PRIVATE(ZPOIDS,JLEV,PTHEI_INT,PTHEI)
+
+  ALLOCATE(PTHEI(NFLEVL))
+  ALLOCATE(PTHEI_INT(NFLEVL))
+
+  !$OMP DO 
   DO JNM=3,NSPEC2
 
          DO JLEV=1,NFLEVT
@@ -2681,13 +2672,13 @@ CONTAINS
 
 ! Affichage pour control: PV=P'
          ! affichage pour controle
-         IF(JNM == 21) THEN
-            WRITE(81,*)'--------',JNM,'------------'
-            WRITE(81,*)'JNM,JLEV,PTHEI(JLEV),PVORI1(JLEV,JNM),PPHII(JLEV,JNM)='
-            DO JLEV=1,NFLEVT
-            WRITE(81,*)JNM,JLEV,PTHEI(JLEV),PVORI1(JLEV,JNM),PPHIIM1(JLEV,JNM)
-            ENDDO
-         ENDIF
+!         IF(JNM == 21) THEN
+!            WRITE(81,*)'--------',JNM,'------------'
+!            WRITE(81,*)'JNM,JLEV,PTHEI(JLEV),PVORI1(JLEV,JNM),PPHII(JLEV,JNM)='
+!            DO JLEV=1,NFLEVT
+!            WRITE(81,*)JNM,JLEV,PTHEI(JLEV),PVORI1(JLEV,JNM),PPHIIM1(JLEV,JNM)
+!            ENDDO
+!         ENDIF
 
 
          ! on repasse sur la grille modele
@@ -2696,14 +2687,21 @@ CONTAINS
             PSI(JLEV,JNM)=PVORI1(JLEV,JNM)
          ENDDO
       ENDDO
+      !$OMP END DO 
+
+ DEALLOCATE(PTHEI)
+ DEALLOCATE(PTHEI_INT)
+      !$OMP END PARALLEL
+! DEALLOCATE(PPHIIM1)
+ DEALLOCATE(PVORI1)
 
       !--------------------------------------------------------------------------------------------------
       !      Fin boucle sur le nombre d'onde
       !--------------------------------------------------------------------------------------------------
 
       ! on repasse a la temperature
-      DO JLEV=1,NFLEVL
-         DO JNM=1,NSPEC2
+       DO JNM=1,NSPEC2
+          DO JLEV=1,NFLEVL
             PSPT(JLEV,JNM)=PSPT(JLEV,JNM)*(ZPR(JLEV)*ZUSRATM)**RKAPPA
          ENDDO
       ENDDO
