@@ -1,0 +1,147 @@
+
+export DR_HOOK_NOT_MPI=1
+
+TEMPLATE=jobl_axsy_makepgd
+echo TEMPLATE=$TEMPLATE
+
+echo "@@ `date`"
+
+# Move on a workspace.
+export TEMPORAIRE=$TMP_LOC
+cd $TEMPORAIRE || exit
+
+MYOWNBIN=my_own_bin
+GOUROUBIN='gourou_bin'
+CYCLE='v_cycle'
+
+#------------------------------------------------------------
+# SCRIPT TO MAKE AROME PGD files (FA)
+# Adiabatic
+#------------------------------------------------------------
+
+#       **********************************
+#       *  Get the namelist              *
+#       **********************************
+
+set +x
+echo ""
+echo " Get the namelist "
+echo ""
+set -x
+
+VERSION=`echo $CYCLE | tr [A-Z] [a-z]`
+echo $VERSION
+NAM_PATH=nam_path
+$CP ${NAM_PATH}/sel_axsy_makepgd_fa_arome_frangp OPTIONS.nam
+\cat < OPTIONS.nam
+
+#      *****************************************************
+#      *  Get input files.                                 *
+#      *****************************************************
+
+set +x
+echo ""
+echo " Get input files "
+echo ""
+set -x
+
+$CP ${FILE_PATH_PGD}/clay_fao.dir.gz        clay_fao.dir.gz
+gzip -d clay_fao.dir.gz
+$CP ${FILE_PATH_PGD}/clay_fao.hdr           clay_fao.hdr
+
+$CP ${FILE_PATH_PGD}/sand_fao.dir.gz        sand_fao.dir.gz
+gzip -d sand_fao.dir.gz
+$CP ${FILE_PATH_PGD}/sand_fao.hdr           sand_fao.hdr
+
+$CP ${FILE_PATH_PGD}/ecoclimats_v2.dir.gz   ecoclimap.dir.gz
+gzip -d ecoclimap.dir.gz
+$CP ${FILE_PATH_PGD}/ecoclimats_v2.hdr      ecoclimap.hdr
+
+$CP ${FILE_PATH_PGD}/gtopo30.dir.gz         gtopo30.dir.gz
+gzip -d gtopo30.dir.gz
+$CP ${FILE_PATH_PGD}/gtopo30.hdr            gtopo30.hdr
+
+$CP ${FILE_PATH_PGD}/SAND_HWSD_MOY.dir.gz   SAND_HWSD_MOY.dir.gz
+gzip -d SAND_HWSD_MOY.dir.gz
+$CP ${FILE_PATH_PGD}/SAND_HWSD_MOY.hdr      SAND_HWSD_MOY.hdr
+
+$CP ${FILE_PATH_PGD}/CLAY_HWSD_MOY.dir.gz   CLAY_HWSD_MOY.dir.gz
+gzip -d CLAY_HWSD_MOY.dir.gz
+$CP ${FILE_PATH_PGD}/CLAY_HWSD_MOY.hdr      CLAY_HWSD_MOY.hdr
+
+$ECP ${FILE_PATH}/ecoclimapI_covers_param.bin ecoclimapI_covers_param.bin
+$ECP ${FILE_PATH}/ecoclimapII_af_covers_param.bin ecoclimapII_af_covers_param.bin
+$ECP ${FILE_PATH}/ecoclimapII_eu_covers_param.bin ecoclimapII_eu_covers_param.bin
+
+#      ***************
+#      *  Execution  *
+#      ***************
+
+set +x
+echo ""
+echo " Get the executable file "
+echo ""
+set -x
+
+if [ "$MYOWNBIN" != '' ] ; then
+  $CP $MYOWNBIN PGDEXE
+else
+  gget ${GOUROUBIN}
+  mv ${GOUROUBIN} PGDEXE
+fi
+
+set +x
+echo ""
+echo " PGDEXE job running "
+echo ""
+set -x
+
+$MPILAUNCH ./PGDEXE $ZOPT >lola 2>&1
+
+set +x
+echo ""
+echo " Expand file lola"
+echo ""
+set -x
+\cat lola
+
+if [ -a NODE.001_01 ]
+then
+  for file in NODE*
+  do
+    set +x
+    echo ""
+    echo " Expand file $file"
+    echo ""
+    set -x
+    \cat $file
+  done
+fi
+
+#      ***********************************
+#      *  Save model results             *
+#      ***********************************
+
+set +x
+echo ""
+echo " Save PGD files "
+echo ""
+set -x
+
+# save PGD files
+$CP PGD* ${WORKDIR}/OUTPUT_FILES/${CYCLE}/.
+
+set +x
+echo ""
+echo " Present files on the workdir $TEMPORAIRE "
+echo ""
+set -x
+ls -l
+
+\rm *
+
+#      Launch the following job
+
+cd $MITRA_HOME
+./test.xmitra_pid
+echo "@@ `date`"
