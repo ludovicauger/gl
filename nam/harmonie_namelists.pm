@@ -1213,6 +1213,9 @@
   'LSPRT' => 'LSPRT,',
   'LNHDYN' => 'LNHDYN,',
  },
+ NAMFPC=>{
+  'FPRHMAX' => '1.0,',
+ },
 );
 
 # E927 nh
