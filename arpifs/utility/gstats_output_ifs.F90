@@ -39,9 +39,10 @@ SUBROUTINE GSTATS_OUTPUT_IFS
 !      R. El Khatib  26-Feb-2008 Bugfix
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
+USE PARKIND1  ,ONLY : JPRD, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPROC
@@ -53,7 +54,8 @@ USE YOMGSTATS, ONLY : LSTATS
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: ZAVEAVE(0:100),ZMEAN,ZFDPD
+REAL(KIND=JPRD) :: ZAVEAVE(0:100)
+REAL(KIND=JPRB) :: ZMEAN,ZFDPD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -63,9 +65,9 @@ ASSOCIATE(NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
 
 IF (LSTATS) THEN
   CALL GSTATS_PRINT(NULOUT,ZAVEAVE,100)
-  ZMEAN = ZAVEAVE(1)/(1000._JPRB*NPROC)
+  ZMEAN = REAL(ZAVEAVE(1),JPRB)/(1000._JPRB*NPROC)
   IF( (NCONF == 1.OR.NCONF == 302) .AND. ZMEAN > 0.0_JPRB )THEN
-    ZFDPD=REAL(NSTOP)*TSTEP/ZMEAN
+    ZFDPD=REAL(NSTOP,JPRB)*TSTEP/ZMEAN
     WRITE(NULOUT,'(A,F10.1)')'FORECAST DAYS PER DAY ',ZFDPD
   ENDIF
 ENDIF

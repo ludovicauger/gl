@@ -1,6 +1,6 @@
 MODULE YOERRTO9
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -10,6 +10,7 @@ SAVE
 !*    ** *YOERRTO9* - RRTM ORIGINAL COEFFICIENTS FOR INTERVAL 9
 !     BAND 9:  1180-1390 cm-1 (low - H2O,CH4; high - CH4)
 !     ABozzo 201306 updated to rrtmg v4.85
+!     F. Vana  05-Mar-2015  Support for single precision
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: NO9  = 16
@@ -22,6 +23,8 @@ REAL(KIND=JPRB) , DIMENSION(NO9) :: FRACREFBO
 
 REAL(KIND=JPRB) :: KAO(9,5,13,NO9)
 REAL(KIND=JPRB) :: KBO(5,13:59,NO9)
+REAL(KIND=JPRD) :: KAO_D(9,5,13,NO9)
+REAL(KIND=JPRD) :: KBO_D(5,13:59,NO9)
 REAL(KIND=JPRB) :: KAO_MN2O(9,19,NO9)
 REAL(KIND=JPRB) :: KBO_MN2O(19,NO9)
 REAL(KIND=JPRB) :: SELFREFO(10,NO9)

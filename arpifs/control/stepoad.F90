@@ -51,10 +51,11 @@ SUBROUTINE STEPOAD(CDCONF, YDSPEC)
 !   K. Yessad (Dec 2011): various contributions.
 !   F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !   K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LR2D, LOPDIS, LELAM
 USE YOMRIP   , ONLY : YRRIP
@@ -91,7 +92,8 @@ INTEGER(KIND=JPIM) :: IJUM, ISTEP, IACCPER, IKSTEPACC, IBL, IEND
 LOGICAL :: LLCPL        ! do coupling in LAM models
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
 
-REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
+REAL(KIND=JPRB) :: ZJUM
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

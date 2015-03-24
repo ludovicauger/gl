@@ -43,8 +43,6 @@ LOGICAL   :: LFILLED
 REAL(KIND=JPRB),    POINTER :: GPBUF(:) => NULL()
 END TYPE GRIDPOINT_BUFFER
 
-#include "abor1.intfb.h"
-
 !-----------------------------------------------------------------------
 
 CONTAINS

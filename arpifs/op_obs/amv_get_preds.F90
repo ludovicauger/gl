@@ -51,6 +51,7 @@ SUBROUTINE AMV_GET_PREDS(kdlen,klen,kobstype, porog, &
 !     -------------
 !     14/10/2009     N. Bormann             Modified best-fit pressure calculations
 !     26-Mar-2012    A. Geer                GOM modernisation
+!     05-Mar-2015    F. Vana                Support for single precision
 !     23-Feb-2015    N. Bormann             Avoid crash when AMV pressure is missing
 
 !----------------------------------------------------------------------
@@ -139,7 +140,7 @@ zff(1:klen) = SQRT( pu(1:klen)**2 + pv(1:klen)**2)
 WHERE(pu(1:klen) == 0.0_JPRB)
   zdd(1:klen) = rpi/2._JPRB + SIGN(1._JPRB,pv(1:klen))*rpi/2._JPRB
 ELSEWHERE
-  zdd(1:klen) = rpi - DATAN(pv(1:klen)/pu(1:klen))    &
+  zdd(1:klen) = rpi - ATAN(pv(1:klen)/pu(1:klen))    &
    & + SIGN(1._JPRB,pu(1:klen))*rpi/2._JPRB  
 ENDWHERE
 zdd(1:klen) = zdd(1:klen) * 180._JPRB / rpi
@@ -150,7 +151,7 @@ WHERE(puf5(1:klen,1:yrdimv%nflevg) == 0.0_JPRB)
    & SIGN(1._JPRB,pvf5(1:klen,1:yrdimv%nflevg))*rpi/2._JPRB  
 ELSEWHERE
   zddf5(1:klen,1:yrdimv%nflevg) = rpi -            &
-   & DATAN(pvf5(1:klen,1:yrdimv%nflevg)/puf5(1:klen,1:yrdimv%nflevg)) &
+   & ATAN(pvf5(1:klen,1:yrdimv%nflevg)/puf5(1:klen,1:yrdimv%nflevg)) &
    & + SIGN(1._JPRB,puf5(1:klen,1:yrdimv%nflevg))*rpi/2._JPRB  
 ENDWHERE
 zddf5(1:klen,1:yrdimv%nflevg) = zddf5(1:klen,1:yrdimv%nflevg) * 180._JPRB / rpi

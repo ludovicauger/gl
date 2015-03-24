@@ -46,8 +46,6 @@ LOGICAL :: LLP
 INTEGER(KIND=JPIM) :: IU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "cmoctmap_inv.intfb.h"
-
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALCOS',0,ZHOOK_HANDLE)
 ASSOCIATE(NUMP=>YRDIM%NUMP, &

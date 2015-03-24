@@ -34,7 +34,7 @@ USE yomana  , ONLY : NANDAT, NANTIM
 USE yomancs , ONLY : RMDI 
 USE yomlun  , ONLY : NULOUT, NULERR, NULNAM, RESERVE_LUN, FREE_LUN
 USE yomvar  , ONLY : LREPRO4DVAR
-USE yommp0  , ONLY : MYPROC, NPROC
+USE yommp0  , ONLY : MYPROC
 USE oml_mod , ONLY : OML_MY_THREAD, OML_MAX_THREADS
 USE yomdb
 
@@ -1490,8 +1490,6 @@ SUBROUTINE load_table (cdfilename)
 !   Guidard     2010/02/03  - Add optional intent
 !   Hague       2014/11/26  - Only read VARBC.cycle file with task 1 - and broadcast 
 !-----------------------------------------------------------------------
-
-integer ier
 
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: cdfilename
 INTEGER(KIND=JPIM)  :: ios, ig, jg, inparam, idate, itime, iversion

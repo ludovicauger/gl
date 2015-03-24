@@ -58,6 +58,7 @@ SUBROUTINE SUPP(CDPATH)
 !      R. Forbes   01-Mar-2014 Added precip rates/type, TCSLW,I10FG,PEV
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      JJMorcrette 20130730 15-variable aerosol model
+!      F. Vana     12-Dec-2014  Fix for single precision
 !      R. Forbes   10-Jan-2015 Added FZRA freezing rain
 !     ------------------------------------------------------------------
 
@@ -124,7 +125,7 @@ CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPATH
 INTEGER(KIND=JPIM) :: IBL, IBUF2, IERR, ILAGO, INLAGO,&
  & IO3DSPM, IOP, IPAR, IPPFILES, J  
 
-REAL(KIND=JPRB) :: ZC, ZCMA
+REAL(KIND=JPRB) :: ZC1, ZRC2, ZCMA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 LOGICAL :: LLEXIST, LLFIRST
@@ -478,17 +479,19 @@ ENDIF
 !*       4.    Angular momentum: fills YOMANGM.
 !              --------------------------------
 
-ZC    = 7.04E+37_JPRB
+!ZC    = 7.04E+37_JPRB  ZC=ZC1/ZRC2
+ZC1   = 7.04E+17_JPRB
+ZRC2  = 1.E-20_JPRB
 ZCMA  = 0.00333_JPRB
-RXPS  = -(RA**4/(ZC*ZCMA*RG))
+RXPS  = -(RA**4*ZRC2/(ZC1*ZCMA*RG))
 IF( ROMEGA > 0.0_JPRB ) THEN
-  RXUV  = -((RA**3*1.43_JPRB)/(ZC*ZCMA*RG*ROMEGA))
-  RX3UV = (RA**3/(ZC*RG*ROMEGA))
+  RXUV  = -((RA**3*1.43_JPRB*ZRC2)/(ZC1*ZCMA*RG*ROMEGA))
+  RX3UV = (RA**3*ZRC2/(ZC1*RG*ROMEGA))
 ELSE
   RXUV  = 0.0_JPRB
   RX3UV = 0.0_JPRB 
 ENDIF
-RX3PS = ((RA**4*0.7_JPRB)/(ZC*RG))
+RX3PS = (RA**4*0.7_JPRB*ZRC2)/(ZC1*RG)
 X1APNH = 0._JPRB
 X2APNH = 0._JPRB
 X3APNH = 0._JPRB

@@ -8,6 +8,7 @@ SUBROUTINE RRTM_KGB1
 !     ABozzo May 2013 update to RRTMG v4.85
 !     band 1:  10-350 cm-1
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -18,13 +19,14 @@ USE YOMTAG    ,ONLY : MTAGRAD
 USE YOMMP0    , ONLY : NPROC, MYPROC
 
 USE YOERRTO1 , ONLY : KAO     ,KBO     ,SELFREFO   ,FRACREFAO ,&
- & FRACREFBO  ,FORREFO, KAO_MN2, KBO_MN2
+ & FRACREFBO  ,FORREFO, KAO_MN2, KBO_MN2, KAO_D, KBO_D
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-CHARACTER(LEN = 80) :: ZZZ
-CHARACTER(LEN = 80) :: f1
+
+CHARACTER(LEN = 80) :: CLZZZ
+CHARACTER(LEN = 80) :: CLF1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -33,15 +35,18 @@ IF (LHOOK) CALL DR_HOOK('RRTM_KGB1',0,ZHOOK_HANDLE)
 
 
 IF( MYPROC==1 )THEN
-  call getenv("DATA",ZZZ)
-  if(ZZZ /= " ") then
-    f1=Trim(ZZZ)//"/ifsdata/RADRRTM"
-    write(0,*)'Reading ',f1
-    OPEN(NULRAD,FILE=f1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+  call getenv("DATA",CLZZZ)
+  if(CLZZZ /= " ") then
+    CLF1=Trim(CLZZZ)//"/ifsdata/RADRRTM"
+    write(0,*)'Reading ',CLF1
+    OPEN(NULRAD,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
   else
     OPEN(NULRAD,FILE='RADRRTM',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
   endif
-  READ(NULRAD,ERR=1001) KAO,KBO
+  READ(NULRAD,ERR=1001) KAO_D,KBO_D
+  ! Convert the data into model actual precision.
+  KAO = REAL(KAO_D,JPRB)
+  KBO = REAL(KBO_D,JPRB)
 ENDIF
 IF( NPROC>1 )THEN
   CALL MPL_BROADCAST (KAO,MTAGRAD,1,CDSTRING='RRTM_KGB1:')

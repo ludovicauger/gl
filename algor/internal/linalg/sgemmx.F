@@ -4,13 +4,14 @@
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRD, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      REAL SA(*),SB(*),SC(*)
-      REAL A(NRP*m),B(m*NCP),C(NRP*NCP)
+      REAL(KIND=JPRB) :: SA(*),SB(*),SC(*)
+      REAL(KIND=JPRB) :: A(NRP*m),B(m*NCP),C(NRP*NCP)
       INTEGER(KIND=8):: PA,PB,PC
       CHARACTER*1 CA1,CA2,CB1,CB2,CC1,CC2
+      LOGICAL :: LLDOUBLE
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
@@ -24,6 +25,8 @@
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
         return
       endif
+
+      LLDOUBLE = (JPRB == JPRD)
 
       PA=LOC(A)
       PB=LOC(B)
@@ -116,37 +119,77 @@
       if(icr.gt.icc) then
         if(ibr.gt.ibc) then
           if(iar.gt.iac) then
-            CALL DGEMUL(%VAL(PA),IAL,CA1,                               &
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PA),IAL,CA1,                             &
      &                  %VAL(PB),IBL,CB1,%VAL(PC),NRP,NRP,M,NCP)
+            ELSE
+              CALL SGEMUL(%VAL(PA),IAL,CA1,                             &
+     &                  %VAL(PB),IBL,CB1,%VAL(PC),NRP,NRP,M,NCP)
+            ENDIF
           else
-            CALL DGEMUL(%VAL(PA),IAL,CA2,                               &
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PA),IAL,CA2,                             &
      &                  %VAL(PB),IBL,CB1,%VAL(PC),NRP,NRP,M,NCP)
+            ELSE
+              CALL SGEMUL(%VAL(PA),IAL,CA2,                             &
+     &                  %VAL(PB),IBL,CB1,%VAL(PC),NRP,NRP,M,NCP)
+            ENDIF
           endif
         else
           if(iar.gt.iac) then
-            CALL DGEMUL(%VAL(PA),IAL,CA1,                               &
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PA),IAL,CA1,                             &
      &                  %VAL(PB),IBL,CB2,%VAL(PC),NRP,NRP,M,NCP)
+            ELSE
+              CALL SGEMUL(%VAL(PA),IAL,CA1,                             &
+     &                  %VAL(PB),IBL,CB2,%VAL(PC),NRP,NRP,M,NCP)
+            ENDIF
           else
-            CALL DGEMUL(%VAL(PA),IAL,CA2,                               &
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PA),IAL,CA2,                             &
      &                  %VAL(PB),IBL,CB2,%VAL(PC),NRP,NRP,M,NCP)
+            ELSE
+              CALL SGEMUL(%VAL(PA),IAL,CA2,                             &
+     &                  %VAL(PB),IBL,CB2,%VAL(PC),NRP,NRP,M,NCP)
+            ENDIF
           endif
         endif
       else
         if(ibr.gt.ibc) then
           if(iar.gt.iac) then
-            CALL DGEMUL(%VAL(PB),IBL,CB2,                               &
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PB),IBL,CB2,                             &
      &                  %VAL(PA),IAL,CA2,%VAL(PC),NCP,NCP,M,NRP)
+            ELSE
+              CALL SGEMUL(%VAL(PB),IBL,CB2,                             &
+     &                  %VAL(PA),IAL,CA2,%VAL(PC),NCP,NCP,M,NRP)
+            ENDIF
           else
-            CALL DGEMUL(%VAL(PB),IBL,CB2,                               &
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PB),IBL,CB2,                             &
      &                  %VAL(PA),IAL,CA1,%VAL(PC),NCP,NCP,M,NRP)
+            ELSE
+              CALL SGEMUL(%VAL(PB),IBL,CB2,                             &
+     &                  %VAL(PA),IAL,CA1,%VAL(PC),NCP,NCP,M,NRP)
+            ENDIF
           endif
         else
           if(iar.gt.iac) then
-            CALL DGEMUL(%VAL(PB),IBL,CB1,                               &
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PB),IBL,CB1,                             &
      &                  %VAL(PA),IAL,CA2,%VAL(PC),NCP,NCP,M,NRP)
+            ELSE
+              CALL SGEMUL(%VAL(PB),IBL,CB1,                             &
+     &                  %VAL(PA),IAL,CA2,%VAL(PC),NCP,NCP,M,NRP)
+            ENDIF
           else
-            CALL DGEMUL(%VAL(PB),IBL,CB1,                               &
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PB),IBL,CB1,                             &
      &                  %VAL(PA),IAL,CA1,%VAL(PC),NCP,NCP,M,NRP)
+            ELSE
+              CALL SGEMUL(%VAL(PB),IBL,CB1,                             &
+     &                  %VAL(PA),IAL,CA1,%VAL(PC),NCP,NCP,M,NRP)
+            ENDIF
           endif
         endif
       endif
@@ -187,15 +230,15 @@
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRD, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !   C=A*B  , with arbitrary increments IAC,IAR, IBC,IBR, ICC,ICR
 !
 !  It will only work if ONE=1.0 and ZER=0.0
 !
-      REAL SA(*),SB(*),SC(*)
-      REAL A(NRP,m),B(m,NCP),C(NRP,NCP)
+      REAL(KIND=JPRB) :: SA(*),SB(*),SC(*)
+      REAL(KIND=JPRB) :: A(NRP,m),B(m,NCP),C(NRP,NCP)
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
 !
@@ -221,7 +264,11 @@
         b(j,k)=SB(1+(J-1)*IBC+(K-1)*IBR)
 1100  continue
 !
-      CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
+      IF (JPRB == JPRD) THEN
+        CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
+      ELSE
+        CALL SGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
+      ENDIF
 !
       do 1200 k=1,ncp
 !cdir nodep
@@ -238,7 +285,7 @@
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPIM, JPIB, JPRB
+      USE PARKIND1, ONLY : JPRD, JPIM, JPIB, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       IMPLICIT NONE
@@ -264,6 +311,7 @@
       INTEGER(KIND=JPIB) :: PB
       INTEGER(KIND=JPIB) :: PC
       CHARACTER(LEN=1) :: CA1,CA2,CB1,CB2,CC1,CC2
+      LOGICAL :: LLDOUBLE
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
@@ -277,6 +325,7 @@
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
         return
       endif
+      LLDOUBLE = (JPRB == JPRD)
 
       PA=LOC(A)
       PB=LOC(B)
@@ -372,37 +421,77 @@
       if(icr.gt.icc) then
         if(ibr.gt.ibc) then
           if(iar.gt.iac) then
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CA1,CB1,NRP,NCP,M,ONE,                           &
      &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
+            ELSE
+            CALL SGEMM(CA1,CB1,NRP,NCP,M,ONE,                           &
+     &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
+            ENDIF
           else
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CA2,CB1,NRP,NCP,M,ONE,                           &
      &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
+            ELSE
+            CALL SGEMM(CA2,CB1,NRP,NCP,M,ONE,                           &
+     &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
+            ENDIF
           endif
         else
           if(iar.gt.iac) then
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CA1,CB2,NRP,NCP,M,ONE,                           &
      &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
+            ELSE
+            CALL SGEMM(CA1,CB2,NRP,NCP,M,ONE,                           &
+     &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
+            ENDIF
           else
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CA2,CB2,NRP,NCP,M,ONE,                           &
      &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
+            ELSE
+            CALL SGEMM(CA2,CB2,NRP,NCP,M,ONE,                           &
+     &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
+            ENDIF
           endif
         endif
       else
         if(ibr.gt.ibc) then
           if(iar.gt.iac) then
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CB2,CA2,NCP,NRP,M,ONE,                           &
      &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
+            ELSE
+            CALL SGEMM(CB2,CA2,NCP,NRP,M,ONE,                           &
+     &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
+            ENDIF
           else
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CB2,CA1,NCP,NRP,M,ONE,                           &
      &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
+            ELSE
+            CALL SGEMM(CB2,CA1,NCP,NRP,M,ONE,                           &
+     &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
+            ENDIF
           endif
         else
           if(iar.gt.iac) then
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CB1,CA2,NCP,NRP,M,ONE,                           &
      &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
+            ELSE
+            CALL SGEMM(CB1,CA2,NCP,NRP,M,ONE,                           &
+     &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
+            ENDIF
           else
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CB1,CA1,NCP,NRP,M,ONE,                           &
      &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
+            ELSE
+            CALL SGEMM(CB1,CA1,NCP,NRP,M,ONE,                           &
+     &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
+            ENDIF
           endif
         endif
       endif
@@ -436,7 +525,7 @@
       ENDSUBROUTINE SGEMMX
 
       subroutine sgemmxz(a,b)
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRD, JPRB
       IMPLICIT NONE
 !
       REAL(KIND=JPRB) :: A(*)
@@ -449,7 +538,7 @@
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPIM, JPRB
+      USE PARKIND1, ONLY : JPRD, JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  Fortran subroutine equivalent to SGEMMX using MATMUL function
@@ -542,7 +631,7 @@
      & ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRD, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  Fortran subroutine equivalent to SGEMMX using SSLII dvmggm routine
@@ -551,13 +640,13 @@
 !
 !  It will only work if ONE=1.0 and ZER=0.0
 !
-      REAL SA(*),SB(*),SC(*)
-!     REAL A(NRP,m),B(m,NCP),C(NRP,NCP)
+      REAL(KIND=JPRB) :: SA(*),SB(*),SC(*)
+!     REAL(KIND=JPRB) :: A(NRP,m),B(m,NCP),C(NRP,NCP)
 !
 !   For maximum performance in dvmggm columns of matrices must
 !   always start on a 64 byte boundary.
 !
-      real,allocatable :: a(:)
+      real(KIND=JPRB),allocatable :: a(:)
 
       integer apadlen,bpadlen,cpadlen
       integer aoffset,boffset,coffset
@@ -687,7 +776,7 @@
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-       USE PARKIND1, ONLY : JPIM, JPRB
+       USE PARKIND1, ONLY : JPRD, JPIM, JPRB
        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  Fortran subroutine equivalent to SGEMMX, made from CRAY MXMA(3SCI)

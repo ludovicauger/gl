@@ -44,9 +44,10 @@ SUBROUTINE SUECOZC ( KINDAT, KMINUT )
 !     R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
 !     G.Mozdzynski March 2011 read constants from files
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !-----------------------------------------------------------------------
 
-USE PARKIND1  , ONLY : JPIM, JPRB
+USE PARKIND1  , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMCST    , ONLY : RPI
 USE YOERDI    , ONLY : YRERDI
@@ -72,13 +73,14 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KMINUT
 !              -------------
 
 REAL(KIND=JPRB),ALLOCATABLE,SAVE :: ZOZCL(:,:,:)
+REAL(KIND=JPRD),ALLOCATABLE :: ZOZCL_D(:,:,:)
 REAL(KIND=JPRB),SAVE :: ZYTIME(12), ZMDAY(12)
 
 INTEGER(KIND=JPIM) :: IDY, IM, IM1, IM2, IMN, JK, JL
 
 REAL(KIND=JPRB) :: ZTIMI, ZXTIME, ZINCH, ZINCL, ZINCROZ
-CHARACTER(LEN = 80) :: ZZZ
-CHARACTER(LEN = 80) :: f1
+CHARACTER(LEN = 80) :: CLZZZ
+CHARACTER(LEN = 80) :: CLF1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.
@@ -100,19 +102,21 @@ IF(LLFIRSTCALL) THEN
   ALLOCATE(ZOZCL(19,34,12))
 
   IF( MYPROC==1 )THEN
+    ALLOCATE(ZOZCL_D(19,34,12))
     IULTMP = RESERVE_LUN()
-    call getenv("DATA",ZZZ)
-    if(ZZZ /= " ") then
-      f1=Trim(ZZZ)//"/ifsdata/ECOZC"
-      write(0,*)'Reading ',f1
-      OPEN(IULTMP,FILE=f1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+    call getenv("DATA",CLZZZ)
+    if(CLZZZ /= " ") then
+      CLF1=Trim(CLZZZ)//"/ifsdata/ECOZC"
+      write(0,*)'Reading ',CLF1
+      OPEN(IULTMP,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
     else
       OPEN(IULTMP,FILE='ECOZC',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
     endif
-    READ(IULTMP,ERR=1001) ZOZCL
+    READ(IULTMP,ERR=1001) ZOZCL_D
     CLOSE(IULTMP)
     CALL FREE_LUN(IULTMP)
-
+    ZOZCL = REAL(ZOZCL_D,JPRB)
+    DEALLOCATE(ZOZCL_D)
   ENDIF
   IF( NPROC>1 )THEN
     CALL MPL_BROADCAST (ZOZCL,MTAGRAD,1,CDSTRING='SUECOZC:')

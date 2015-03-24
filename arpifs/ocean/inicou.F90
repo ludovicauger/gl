@@ -60,7 +60,10 @@ LOGICAL :: LLFILE, LLDONE
 
 INTEGER(KIND=JPIM) :: IMESS(4)
 !        SORRY DOCTOR, THE NEXT LINE IS A CRAY/FUJITSU FUNCTION
+#ifdef WITH_NEMO
 INTEGER(KIND=JPIM) :: GETPID
+EXTERNAL GETPID
+#endif
 
 INTEGER(KIND=JPIM) :: IA, ICOUNT, IRET, IRET1, IRET2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -131,7 +134,9 @@ IF(MYPROC == 1) THEN
 !*    2. Send timestep and pid info to coupler
 !        -------------------------------------
 
+#ifdef WITH_NEMO
   NPIAT = GETPID()
+#endif
   IMESS(1) = KASTP
   IMESS(2) = KEXCH
   IMESS(3) = KSTEP

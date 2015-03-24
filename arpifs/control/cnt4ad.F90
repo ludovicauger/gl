@@ -64,9 +64,10 @@ SUBROUTINE CNT4AD
 !   K. Yessad (Feb 2012): various contributions.
 !   F. Vana    5-Dec-2013 arguments update for GET_TRAJ_SPEC
 !   K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMECTAB , ONLY : YECVAR, NTSLVSTST
@@ -179,8 +180,9 @@ LOGICAL :: LLSPNRM, LLGPNRM
 LOGICAL :: LLWRELSG,llevs
 LOGICAL :: LLSLOT_FGAT, LLFGATLAM
 
-REAL(KIND=JPRB) :: ZCT, ZVT, ZWT, ZSTATI
-REAL(KIND=JPRB) :: ZSEC, ZT1, ZT2
+REAL(KIND=JPRB) :: ZSTATI
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
+REAL(KIND=JPRD) :: ZSEC, ZT1, ZT2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------

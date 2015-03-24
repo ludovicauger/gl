@@ -47,6 +47,7 @@ SUBROUTINE SUGFL3
 !      S. Malardel Nov. 2013: add LCOMAD attribute
 !      K. Yessad (July 2014): Move some variables.
 !      M. Diamantakis Feb-2014: New LQM3D attribute for QM interpol limiter
+!      F. Vana & M. Kharoutdinov 09-Feb-2015 CRM fields.
 !     End Modifications
 !------------------------------------------------------------------------------
 
@@ -125,7 +126,8 @@ ASSOCIATE(LADVNEGFIX=>YGFL%LADVNEGFIX, LTRCMFBC=>YGFL%LTRCMFBC, &
  & YUNEBH=>YGFL%YUNEBH, YUNEBH_NL=>YGFL%YUNEBH_NL, YUOM=>YGFL%YUOM, &
  & YUOM_NL=>YGFL%YUOM_NL, YUVP=>YGFL%YUVP, YUVP_NL=>YGFL%YUVP_NL, &
  & LSPLTHOIGFL=>YRDYN%LSPLTHOIGFL, &
- & LEPHYS=>YREPHY%LEPHYS)
+ & LEPHYS=>YREPHY%LEPHYS, &
+ & YCRM=>YGFL%YCRM, NCRM=>YGFL%NCRM,YCRM_NL=>YGFL%YCRM_NL )
 !     ------------------------------------------------------------------
 
 !*       1.    SET GFL ATTRIBUTES
@@ -841,6 +843,18 @@ DO JGFL=1,NGFL_EXT
    & PREFVALC=YEXT_NL(JGFL)%REFVALC)
   LLTDIABLIN=LLTDIABLIN.OR.YEXT_NL(JGFL)%LTDIABLIN
 ENDDO
+
+! * CRM fields: these variables are currently used for ECMWF applications.
+DO JGFL=1,NCRM
+  LLPT = .FALSE.
+  LLPC = .FALSE.
+  LLT9 = .FALSE.
+  CALL SET_GFL_ATTR(YCRM(JGFL),LDADV=.FALSE.,LDT9=LLT9,&
+   & LDPHY=YCRM_NL(JGFL)%LPHY,LDPT=LLPT, LDPC=LLPC,&
+   & KCOUPLING=YCRM_NL(JGFL)%NCOUPLING,&
+   & PREFVALC=YCRM_NL(JGFL)%REFVALC)
+ENDDO
+
 
 ! * Additional actions:
 

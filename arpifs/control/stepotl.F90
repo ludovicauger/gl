@@ -53,10 +53,11 @@ SUBROUTINE STEPOTL(CDCONF, YDSPEC)
 !   K. Yessad (Dec 2011): various contributions.
 !   F. Vana  28-Nov-2013: Redesigned trajectory handling
 !   K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMCT0   , ONLY : LR2D, NCONF, LOPDIS, LELAM
 USE YOMRIP   , ONLY : YRRIP
 USE YOMDYNA  , ONLY : LRUBC
@@ -90,7 +91,8 @@ LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
 LOGICAL :: LL_DFISTEP
 LOGICAL :: LLIAU        ! do IAU in LAM models
 
-REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
+REAL(KIND=JPRB) :: ZJUM
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

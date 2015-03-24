@@ -17,16 +17,18 @@
 !           C = array to be sorted
 !           INDEX = index into array
 !
+      USE PARKIND1, ONLY : JPRB
+
       implicit none
       integer N,istride, iptr
-      real*8 c(*)
+      real(KIND=JPRB) :: c(*)
       integer index(N)
 
 ! local variables
 
       integer i,j,ixx(N),ix(N)
-      real*8 cc(N)
-      real*8 w(N/2+1)
+      real(KIND=JPRB) :: cc(N)
+      real(KIND=JPRB) :: w(N/2+1)
 
       do i=1,N
         j=(i-1)*istride+1

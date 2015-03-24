@@ -8,6 +8,7 @@ MODULE const_ther
 ! Methode:
 ! Auteur/author:   2001-01, J.M. Piriou d'après ARPEGE.
 ! Modifications:
+!      F. Vana  05-Mar-2015  Support for single precision
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
@@ -53,7 +54,8 @@ REAL(KIND=JPRB), parameter :: ra=6371229. ! rayon terrestre.
 ! *       4.    DEFINE RADIATION CONSTANTS.
 ! ---------------------------
 !
-REAL(KIND=JPRB), parameter :: rsigma=2. * rpi**5 * rkbol**4 /(15.* rclum**2 * rhpla**3) ! cte de Stefan-Bolzman.
+! Stefan-Bolzman const : 2. * rpi**5 * rkbol**4 /(15.* rclum**2 * rhpla**3) 
+REAL(KIND=JPRB), parameter :: rsigma=2. * rpi**5 * (rkbol/rhpla)**3 * rkbol/(15.* rclum**2)
 !real, parameter :: rsigma=5.670509E-08
 REAL(KIND=JPRB), parameter :: ri0=1370. ! cte solaire.
 !

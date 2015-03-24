@@ -44,6 +44,7 @@ SUBROUTINE FLAKE_DRIVER( KIDIA, KFDIA, KLON,         &
 !  Initial release
 ! 1.01T      2008/03/10 Victor Stepanenko
 !  The code is accomodated to be used in HTESSEL model
+!      F. Vana  05-Mar-2015  Support for single precision
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -195,8 +196,8 @@ ASSOCIATE(RDAY=>YDCST%RDAY, RPI=>YDCST%RPI, &
       ZI_ATM_FLK    (JL) = PSSRFLTI     (JL)
       ZQ_W_FLK      (JL) = PSLRFL       (JL)
 
-      ZQ_MOMENTUM   (JL) = DSQRT(PUSTRTI(JL)**2+PVSTRTI(JL)**2)
-      ZU_STAR_W_FLK (JL) = DSQRT(ZQ_MOMENTUM(JL)/RTPL_RHO_W_R)
+      ZQ_MOMENTUM   (JL) = SQRT(PUSTRTI(JL)**2+PVSTRTI(JL)**2)
+      ZU_STAR_W_FLK (JL) = SQRT(ZQ_MOMENTUM(JL)/RTPL_RHO_W_R)
   
       ZPAR_CORIOLIS (JL) = 1.D-4 !2_JPRB*(2_JPRB*RPI/RDAY)*PGEMU(JL)
 

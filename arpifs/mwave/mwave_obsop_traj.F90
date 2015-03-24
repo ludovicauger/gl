@@ -95,7 +95,7 @@ do i = 1, kobs
 
       itbcloud = 0
       if ( mwave_id(jsat) % cprox_type_ocean == cprox_type_p37 .or.  &
-           mwave_id(jsat) % cprox_type_ocean == cprox_type_lwp ) then
+         & mwave_id(jsat) % cprox_type_ocean == cprox_type_lwp ) then
 
       ! Perform simple cloud and rain tests on the brightness temperatures
       llcloud = mwave_cloud(inchan, yd_mwave_rad (i) % obs (1:inchan), &
@@ -280,7 +280,7 @@ do i = 1, kobs
     else
 
       ! Land 
-      if( (i91 .ne. -1) .and. (i150 .ne. -1) ) then
+      if( (i91 /= -1) .and. (i150 /= -1) ) then
 
       !* COMPUTE SCATTERING INDEX FROM FG: 91H - 150H
       yd_mwave_rad (i) % landsi (imwave_p_sim) = ( yd_mwave_rad (i) % fw (i91)  + zsafe_bias(i91)  ) - &

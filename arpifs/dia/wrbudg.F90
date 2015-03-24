@@ -43,7 +43,7 @@ SUBROUTINE WRBUDG
 !      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPIB, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMMSC   , ONLY : NINTLEN
@@ -91,7 +91,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRBUDG',0,ZHOOK_HANDLE)
-ASSOCIATE(CFNGG=>YROPH%CFNGG, LINC=>YROPH%LINC, NFDBREF=>YROPH%NFDBREF, &
+ASSOCIATE(LINC=>YROPH%LINC, NFDBREF=>YROPH%NFDBREF, &
  & TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
@@ -214,9 +214,9 @@ IF (MYPROC == 1) THEN
         IINC = NSTEP
       ENDIF
       IF (NSTEP < 0) THEN
-        WRITE(CLFNGG,'(A5,A4,I5.4,A,I3.3)')CFNGG(1:5),CFNGG(6:9),NSTEP,'.',IGRIBCD
+        WRITE(CLFNGG,'(A5,A4,I5.4,A,I3.3)')YROPH%CFNGG(1:5),YROPH%CFNGG(6:9),NSTEP,'.',IGRIBCD
       ELSE
-        WRITE(CLFNGG,'(A5,A4,''+'',I6.6,A,I3.3)')CFNGG(1:5),CFNGG(6:9),IINC,'.',IGRIBCD
+        WRITE(CLFNGG,'(A5,A4,''+'',I6.6,A,I3.3)')YROPH%CFNGG(1:5),YROPH%CFNGG(6:9),IINC,'.',IGRIBCD
       ENDIF
       CALL PBOPEN(IUGG,CLFNGG,CLMODE,IERR)
       IF( IERR /= 0 )THEN

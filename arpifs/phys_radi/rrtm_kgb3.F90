@@ -9,6 +9,7 @@ SUBROUTINE RRTM_KGB3
 !     band 3:  500-630 cm-1 (low key - h2o,co2; low minor - n2o)
 !                           (high key - h2o,co2; high minor - n2o)     
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -19,7 +20,7 @@ USE YOMTAG    ,ONLY : MTAGRAD
 USE YOMMP0    , ONLY : NPROC, MYPROC
 
 USE YOERRTO3 , ONLY : KAO     ,KBO     ,SELFREFO   ,FRACREFAO  ,&
- & FRACREFBO  ,FORREFO    ,KAO_MN2O,KBO_MN2O
+ & FRACREFBO  ,FORREFO    ,KAO_MN2O,KBO_MN2O, KAO_D, KBO_D
 !USE YOERRTA3 , ONLY :    ETAREF    ,H2OREF     ,&
 ! & N2OREF     ,CO2REF     ,STRRAT  
 
@@ -33,7 +34,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RRTM_KGB3',0,ZHOOK_HANDLE)
 
 IF( MYPROC==1 )THEN
-  READ(NULRAD)  KAO, KBO
+  READ(NULRAD)  KAO_D, KBO_D
+  KAO = REAL(KAO_D,JPRB)
+  KBO = REAL(KBO_D,JPRB)
 ENDIF
 IF( NPROC>1 )THEN
   CALL MPL_BROADCAST (KAO,MTAGRAD,1,CDSTRING='RRTM_KGB3:')

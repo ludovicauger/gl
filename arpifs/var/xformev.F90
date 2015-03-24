@@ -84,7 +84,6 @@ LOGICAL           ,INTENT(IN)    :: LDANERR
 
 !-----------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZDUM(1,1)
 TYPE(control_vector), ALLOCATABLE, DIMENSION(:) :: YL_ZCGLWK
 TYPE(control_vector) :: YL_ZY
 

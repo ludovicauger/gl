@@ -187,6 +187,7 @@ SUBROUTINE CALLPAR (KDIM,&
 !        M. janiskova 10-Jul-2012 Call for simplified surface scheme
 !        F. Vana      October-2013 Optimization + fix for simpl. convection
 !        M. Ahlgrimm Apr 2014: write precip fraction for DDH output
+!        F. Vana & M. Kharoutdinov 06-Feb-2015: Super-parametrization scheme
 !        R. Hogan     14-Nov-2014 Update Tskin each timestep if LApproxLwRadiation
 !-----------------------------------------------------------------------
 
@@ -360,6 +361,7 @@ TYPE (MASK_GFL_TYPE)   :: keymask
 #include "gpino3ch.intfb.h"
 #include "accnemoflux_layer.intfb.h"
 #include "icestatenemo.intfb.h"
+#include "crm_layer.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -417,7 +419,7 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, &
 !          0.1    Initialization of constants
 
 ! this should be moved to setup with some LCLOUDITER key in physics...
-LL_CLOUDITER=.TRUE. .AND. (.NOT. LPHYLIN)
+LL_CLOUDITER=.TRUE. .AND. (.NOT. LPHYLIN).AND. (.NOT.YREPHY%LSPCRM)
 
 LLSLPHY = LSLPHY.AND.LSLAG
 LLRAIN1D = .FALSE. ! key reserved for 1D var rain
@@ -647,7 +649,7 @@ IF ( LERADI ) THEN
       ! preliminar modification before prognostic scheme is again called
       ! during NL computation of 4D-Var
       !IF((LEPCLD) .OR. (LENCLD2)) THEN
-      IF((LEPCLD) .OR. (LENCLD2 .AND. (LNCLIN .OR. (NSTEP /= NSTART)))) THEN
+      IF(LEPCLD .OR. YREPHY%LSPCRM .OR. (LENCLD2 .AND. (LNCLIN .OR. (NSTEP /= NSTART)))) THEN
         CALL CLDPRG_LAYER(KDIM, PAUX, state_t0, PSURF,PRAD)
       ELSE
         CALL CLDDIA_LAYER(KDIM, PAUX, state_t0, AUXL, PDIAG, PSURF, PRAD)
@@ -949,7 +951,7 @@ IF (.NOT. LPHYLIN) CALL STATE_UPDATE(keymask,kdim,state_t0,tendency_tmp,state_tm
 
 !       WRITE CUMULUS CONVECTION 
 
-IF (LECUMF) THEN
+IF (LECUMF.AND.(.NOT. YREPHY%LSPCRM)) THEN
   
   IF (LCUCONV_CA.AND.LMFCUCA) THEN
     !Perturb T and Q input profile to convection scheme if CA is active
@@ -995,7 +997,6 @@ ENDIF
 
 !   Recompute CAPE diagnostic every hour for storage on MARS, erase PCAPE
 !   computed previously. Diganostic always active and based on base state only
-
 IF(MOD(NSTEP*TSPHY,RHOUR)==0.0_JPRB.OR.NSTEP==NSTART)  THEN
    CALL CUANCAPE2(KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV,&
       & PAUX%PRSF1, PAUX%PRS1,  state_t0%T, state_t0%q,  PDIAG%PCAPE, PDIAG%PCIN)
@@ -1004,7 +1005,7 @@ ELSE
   PDIAG%PCIN(:) = 0.0_JPRB
 ENDIF
 
-IF (LECUMF) THEN
+IF (LECUMF.AND.(.NOT. YREPHY%LSPCRM)) THEN
 
   !  Initialisations/seeding for convective Cellular Automaton and extra-field output
   IF (LCUCONV_CA.AND.LMFCUCA) THEN
@@ -1082,12 +1083,12 @@ ENDIF
 
 !       WRITE LARGE SCALE CONDENSATION INCREMENT 
 
-IF ( LECOND .AND. .NOT. LENCLD2) THEN
+IF ( LECOND .AND. (.NOT. LENCLD2) .AND. (.NOT. YREPHY%LSPCRM) ) THEN
 
   !*         6.1    CALL COND
   CALL COND_LAYER(KDIM, KEYMASK, PAUX, state_t0, tendency_tmp, FLUX, tendency_loc)
 
-ELSEIF( LENCLD2 .AND. .NOT. LEPCLD ) THEN
+ELSEIF( LENCLD2 .AND. (.NOT. LEPCLD) .AND. (.NOT. YREPHY%LSPCRM) ) THEN
 
   !*           6.2 CALL CLOUDST
   CALL CLOUD_S_LAYER(KDIM, LLRAIN1D, KEYMASK, PAUX, state_t0, tendency_tmp, &
@@ -1104,7 +1105,7 @@ ELSEIF( LENCLD2 .AND. .NOT. LEPCLD ) THEN
    & LDV5=YI%LACTIVE, PI5=AUXL%ZPLSMP, PO5=PGFL(:,:,YI%MP9_PH) )
 
 
-ELSEIF( LEPCLD ) THEN
+ELSEIF( LEPCLD .AND. (.NOT.YREPHY%LSPCRM) ) THEN
 
   ! This is the main call to the cloud scheme
   LLMAINCALL = .TRUE.
@@ -1134,6 +1135,26 @@ IF (LBUD23) CALL UPDATE_FIELDS(1,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,     
  & LDV4=YI%LT1, PTA4=tendency_loc%cld(:,:,NCLDQI), PO4=PSURF%PSD_XA(:,:,22), &
  &              PTA5=FLUX%PFPLSL(:,1:KDIM%KLEV)  , PO5=PSURF%PSD_XA(:,:,23), &
  &              PTA6=FLUX%PFPLSN(:,1:KDIM%KLEV)  , PO6=PSURF%PSD_XA(:,:,24))
+
+!     ------------------------------------------------------------------
+
+!          SUPER-PARAMETRIZATION REPLACING MOIST PROCESSES
+
+IF (YREPHY%LSPCRM) THEN
+  ! Define the state for SP
+  CALL STATE_UPDATE(keymask,kdim,state_t0,tendency_cml,state_tmp)
+
+  ! Call CRM model
+  CALL CRM_LAYER(KDIM,PAUX,PSURF,state_t0,state_tmp, &
+   &             PGFL, FLUX, tendency_loc)
+
+  ! Increment tendency 
+  CALL STATE_INCREMENT(keymask,kdim,tendency_cml,PA_T=tendency_loc%T,PA_q=tendency_loc%q,PA_a=tendency_loc%a, &
+  & PA_ql=tendency_loc%cld(:,:,NCLDQL), PA_qi=tendency_loc%cld(:,:,NCLDQI))
+
+ENDIF
+
+!     ------------------------------------------------------------------
 
 !      Cloud Diagnostics (Base, zero degree level, CIndices)
 

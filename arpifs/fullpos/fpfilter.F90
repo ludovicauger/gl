@@ -48,7 +48,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPBED   ,RFPLTF   ,LFPFIL   ,&
  & LFPBED  ,RFPSEL
-USE YOMMP0   , ONLY : NPROC
 
 !     ------------------------------------------------------------------
 

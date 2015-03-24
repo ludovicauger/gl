@@ -50,6 +50,7 @@ SUBROUTINE SRTM_VRTQDR &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !        J.Hague  : 21-10-2014 Vector Optimisation for Cray
+!        F. Vana  : 05-Mar-2015 Support for single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -89,7 +90,7 @@ INTEGER(KIND=JPIM) :: INDEX(KIDIA:KFDIA),ICOUNT,IC
 
 INTEGER(KIND=JPIM) :: IKP, IKX, JK, JL
 
-REAL(KIND=JPRB) :: ZREFLECT
+REAL(KIND=JPRB) :: ZREFLECT, ZEPSILON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -104,6 +105,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SRTM_VRTQDR',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+
+ZEPSILON = 100.*EPSILON(ZEPSILON)
 
 !-- link lowest layer with surface
 
@@ -142,7 +145,8 @@ IF(ICOUNT == KFDIA-KIDIA+1) THEN
     IKP=KLEV+1-JK                       
     IKX=IKP-1
     DO JL = KIDIA, KFDIA
-      ZREFLECT=1.0_JPRB / (1.0_JPRB -PRUPD(JL,IKP)*PREFD(JL,IKX))
+      ZREFLECT=1.0_JPRB / SIGN(MAX(ABS(1.0_JPRB -PRUPD(JL,IKP)*PREFD(JL,IKX)),&
+       & ZEPSILON),1.0_JPRB -PRUPD(JL,IKP)*PREFD(JL,IKX))
       PRUP(JL,IKX)=PREF(JL,IKX)+(PTRAD(JL,IKX)* &
        & ((PTRA(JL,IKX)-PDBT(JL,IKX))*PRUPD(JL,IKP)+ &
        & PDBT(JL,IKX)*PRUP(JL,IKP)))*ZREFLECT

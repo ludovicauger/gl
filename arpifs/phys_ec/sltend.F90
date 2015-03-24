@@ -117,6 +117,7 @@ SUBROUTINE SLTEND( KIDIA, KFDIA, KLON, KLEV, KTEND,&
 !     K. Yessad (July 2014): Move some variables.
 !     M.Diamantakis/F. Vana  : 18-10-2013 More freedom to use GFL attributes and LSLPHY independently
 !     J.Hague : 21-10-2014 Vector Optimisation for Cray
+!      F. Vana  05-Mar-2015  Support for single precision
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -200,6 +201,9 @@ REAL(KIND=JPRB) :: ZFAC, ZFACCC, ZEPSEC, ZCCICETAU, &
                  & ZRG_R, ZQP1ENV
 
 REAL(KIND=JPRB) :: ZZZFAC(KLON), ZZFAC(KLON), ZPT(KLON), ZZSUBA(KLON)
+
+REAL(KIND=JPRB) :: ZEPSILON
+
 INTEGER(KIND=JPIM) :: JX(KLON)
 INTEGER(KIND=JPIM) :: JJ, JJJ
 
@@ -221,6 +225,7 @@ ASSOCIATE(NDIMSLP=>YGFL%NDIMSLP, NUMFLDS=>YGFL%NUMFLDS, YA=>YGFL%YA, &
 
 !     ------------------------------------------------------------------
 
+ZEPSILON=100._JPRB*EPSILON(ZEPSILON)
 ZEPSEC=1.E-14_JPRB
 ZCONS=1.0_JPRB/TSPHY
 ZCCICETAU=(1.0_JPRB-EXP(-TSPHY/RKOOPTAU)) ! factor for CC supersat adjustment
@@ -338,7 +343,8 @@ DO JK=NCLDTOP,KLEV
       ZQAD(JL)=ZCONS*MAX(ZQOLD(JL)-ZFAC*ZSUBQ(JL),0.0_JPRB)
     ELSE
       ! Calculate environmental humidity supersaturation
-      ZQP1ENV = (ZQOLD(JL) - ZSUBA(JL)*ZSUBQ(JL))/(1.0_JPRB-ZSUBA(JL))
+      ZQP1ENV = (ZQOLD(JL) - ZSUBA(JL)*ZSUBQ(JL))/ &
+       & SIGN(MAX(ABS(1.0_JPRB-ZSUBA(JL)),ZEPSILON),1.0_JPRB-ZSUBA(JL))
       ZQAD(JL)=ZCONS*MAX((1.0_JPRB-ZSUBA(JL))*(ZQP1ENV-ZFAC*ZSUBQ(JL)),0.0_JPRB)
     ENDIF 
 

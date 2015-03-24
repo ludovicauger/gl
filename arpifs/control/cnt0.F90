@@ -49,9 +49,10 @@ SUBROUTINE CNT0
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib : 08-Jul-2014 Model fields should not be deallocated before the IO server has completed its tasks.
 !      K. Yessad (July 2014) Encapsulate YOMRIP.
+!     F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB, JPIB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB, JPIB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : NCONF, LOPDIS, LECMWF
 USE YOMCT3   , ONLY : NSTEP
@@ -86,7 +87,7 @@ INTEGER(KIND=JPIM) ::  ICONFI
 
 LOGICAL :: LLFIRSTCALL=.TRUE.
 
-REAL(KIND=JPRB) :: ZCT, ZVT, ZWT, ZRATIO
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT, ZRATIO
 CHARACTER (LEN = 9) ::  CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -264,8 +265,8 @@ ZCT=ZCT-RSTART
 ZVT=ZVT-RVSTART
 ZWT=ZWT-RTIMEF
 !  avoid divide by zero
-IF(ABS(ZWT) <= TINY(ZWT)) THEN
-  ZRATIO=1.0
+IF(ABS(ZWT) <= EPSILON(ZWT)) THEN
+  ZRATIO=1.0_JPRD
 ELSE
   ZRATIO=ZCT/ZWT
 ENDIF

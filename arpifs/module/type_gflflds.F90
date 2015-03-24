@@ -2,7 +2,7 @@ MODULE TYPE_GFLFLDS
 
 USE PARKIND1  ,ONLY : JPIM
 USE YOM_YGFL  ,ONLY : JPAERO,JPGHG,JPCHEM,JPNOGW,JPUVP,JPAEROUT,JPERA40, &
- & JPGFL,JPNAMED_GFL,JPFORC,JPEZDIAG,JPTRAC,JPSLDIA,JPCH4S
+ & JPGFL,JPNAMED_GFL,JPFORC,JPEZDIAG,JPTRAC,JPSLDIA,JPCH4S,JPCRM
 
 IMPLICIT NONE
 SAVE
@@ -13,10 +13,11 @@ SAVE
 ! (YGFL and YCOMP) can be found in module yom_ygfl.F90.
 !-------------------------------------------------------------------------
 ! Modifications:
+!   F. Vana & M. Kharoutdinov 06-Feb-2015  Super-parametrization scheme.
 
 ! ky: to be moved later in YOM_YGFL
 INTEGER(KIND=JPIM),PARAMETER :: JPEXT=JPGFL-JPNAMED_GFL-JPGHG-JPCHEM-JPFORC- &
- & JPEZDIAG-JPAERO-JPTRAC-JPERA40-JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP
+ & JPEZDIAG-JPAERO-JPTRAC-JPERA40-JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP-JPCRM
 
 TYPE TYPE_IGFLFLD
 ! List of GFL variables without derivatives for integer variables.
@@ -71,6 +72,7 @@ INTEGER(KIND=JPIM) :: INOGW     ! Diagnostic fields for NORO GWD scheme (ECMWF)
 INTEGER(KIND=JPIM) :: IAEROUT   ! Output aerosols for diagnostics
 INTEGER(KIND=JPIM) :: IUVP      ! Output fields for UV processor
 INTEGER(KIND=JPIM) :: ISLDIA    ! Semi-Lagrangian dynamics diagnostic fields
+INTEGER(KIND=JPIM) :: ICRM      ! CRM-extra fields
 END TYPE TYPE_IGFLFLD
 
 TYPE TYPE_IGFLFLDD
@@ -162,6 +164,7 @@ INTEGER(KIND=JPIM) :: INOGW     ! Diagnostic fields for NORO GWD scheme (ECMWF)
 INTEGER(KIND=JPIM) :: IAEROUT   ! Output aerosols for diagnostics
 INTEGER(KIND=JPIM) :: IUVP      ! Output fields for UV processor
 INTEGER(KIND=JPIM) :: ISLDIA    ! Semi-Lagrangian dynamics diagnostic fields
+INTEGER(KIND=JPIM) :: ICRM      ! CRM-extra fields
 END TYPE TYPE_IGFLFLDD
 
 TYPE TYPE_LGFLFLDD
@@ -253,6 +256,7 @@ LOGICAL :: LLNOGW(JPNOGW)     ! Diagnostic fields for NORO GWD scheme (ECMWF)
 LOGICAL :: LLAEROUT(JPAEROUT) ! Output aerosols for diagnostics
 LOGICAL :: LLUVP(JPUVP)       ! Output fields for UV processor
 LOGICAL :: LLSLDIA(JPSLDIA)   ! Semi-Lagrangian dynamics diagnostic fields
+LOGICAL :: LLCRM(JPCRM)       ! Extra-GFL
 END TYPE TYPE_LGFLFLDD
 
 !-------------------------------------------------------------------------

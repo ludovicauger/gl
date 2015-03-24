@@ -68,8 +68,8 @@ INTEGER(KIND=JPIM) :: III
 CHARACTER (LEN = 32) ::   CLRTABLEFIL
 LOGICAL :: LL_EXIST, LL_SHOULD_BE
 REAL(KIND=JPRB)    :: ZLON, ZLAT
-CHARACTER(LEN = 80) :: ZZZ
-CHARACTER(LEN = 80) :: f1
+CHARACTER(LEN = 80) :: CLZZZ
+CHARACTER(LEN = 80) :: CLF1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "setup_trans.h"
@@ -128,11 +128,11 @@ SETUP_LOOP: DO JSCALE=1,JB_STRUCT%WJBCONF%N_WAVELET_SCALES+1
     ENDIF
     IFIL=LEN_TRIM(CLRTABLEFIL)
     CLRTABLEFIL=CLRTABLEFIL(1:IFIL)
-    call getenv("DATA",ZZZ)
-    if(ZZZ /= " ") then
-      f1=Trim(ZZZ)//"/ifs/"//CLRTABLEFIL
-      write(0,*)'Inquire ',f1
-      INQUIRE(FILE=f1,EXIST=LL_EXIST)
+    call getenv("DATA",CLZZZ)
+    if(CLZZZ /= " ") then
+      CLF1=Trim(CLZZZ)//"/ifs/"//CLRTABLEFIL
+      write(0,*)'Inquire ',CLF1
+      INQUIRE(FILE=CLF1,EXIST=LL_EXIST)
     else
       INQUIRE(FILE=CLRTABLEFIL,EXIST=LL_EXIST)
     endif 
@@ -158,11 +158,11 @@ SETUP_LOOP: DO JSCALE=1,JB_STRUCT%WJBCONF%N_WAVELET_SCALES+1
       ENDIF
       IFIL=LEN_TRIM(CLRTABLEFIL)
       CLRTABLEFIL=CLRTABLEFIL(1:IFIL)
-      call getenv("DATA",ZZZ)
-      if(ZZZ /= " ") then
-        f1=Trim(ZZZ)//"/ifs/"//CLRTABLEFIL
-        write(0,*)'Inquire ',f1
-        INQUIRE(FILE=f1,EXIST=LL_EXIST)
+      call getenv("DATA",CLZZZ)
+      if(CLZZZ /= " ") then
+        CLF1=Trim(CLZZZ)//"/ifs/"//CLRTABLEFIL
+        write(0,*)'Inquire ',CLF1
+        INQUIRE(FILE=CLF1,EXIST=LL_EXIST)
       else
         INQUIRE(FILE=CLRTABLEFIL,EXIST=LL_EXIST)
       endif
@@ -269,11 +269,11 @@ SETUP_LOOP: DO JSCALE=1,JB_STRUCT%WJBCONF%N_WAVELET_SCALES+1
 
     IF( MYPROC == IOMASTER )THEN
       IULTMP = RESERVE_LUN()
-      call getenv("DATA",ZZZ)
-      if(ZZZ /= " ") then
-        f1=Trim(ZZZ)//"/ifs/"//CLRTABLEFIL
-        write(0,*)'Reading ',f1
-        OPEN(IULTMP,FILE=f1,ACTION="READ")
+      call getenv("DATA",CLZZZ)
+      if(CLZZZ /= " ") then
+        CLF1=Trim(CLZZZ)//"/ifs/"//CLRTABLEFIL
+        write(0,*)'Reading ',CLF1
+        OPEN(IULTMP,FILE=CLF1,ACTION="READ")
       else
         OPEN(IULTMP,FILE=CLRTABLEFIL,ACTION="READ")
       endif

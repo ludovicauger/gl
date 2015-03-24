@@ -412,8 +412,7 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_SETTLE',0,ZHOOK_HANDLE)
-ASSOCIATE(NLOENG=>YRGEM%NLOENG, &
- NONL=>YRMP%NONL, NSTA=>YRMP%NSTA)
+ASSOCIATE(NLOENG=>YRGEM%NLOENG, NONL=>YRMP%NONL, NSTA=>YRMP%NSTA)
 !     ------------------------------------------------------------------
 
 DO JFLD =1, KNUM

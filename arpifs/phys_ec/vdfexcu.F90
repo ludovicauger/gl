@@ -77,6 +77,7 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PZ0MM  , &
 !                              LTG functions allover, asymptotic mixing length proportional to PBL
 !                              height within stable boundary layers and equal to 30m in free-shear layers,
 !                              removed non-resolved shear term
+!      F. Vana  05-Mar-2015  Support for single precision
 !     -----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -140,6 +141,8 @@ REAL(KIND=JPRB) ::    ZPBLHEIGHT(KLON),ZRIB(KLON),ZSVBOT(KLON),ZRILEV,&
 REAL(KIND=JPRB) ::    ZTMP2(KFDIA-KIDIA+1)
 REAL(KIND=JPRB) ::    ZTMP4(KFDIA-KIDIA+1)
 REAL(KIND=JPRB) ::    ZTMP5(KFDIA-KIDIA+1)
+REAL(KIND=JPRB) ::    ZEPSILON
+
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 #include "surf_inq.h"
@@ -153,6 +156,8 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 !                 --------------------
 
 IF (LHOOK) CALL DR_HOOK('VDFEXCU',0,ZHOOK_HANDLE)
+
+ZEPSILON=100._JPRB*EPSILON(ZEPSILON)
 
 ZENTRSFC  = 0.2_JPRB       ! factor for surface based top entrainment 
 ZENTRRAD  = 0.2_JPRB       ! factor for radiative based top entrainment 
@@ -416,7 +421,7 @@ DO JK = KLEV-1, 1, -1
       ENDIF
       ZWTVENTR = MAX(0.0_JPRB,ZWTVENTR)
 
-      ZKH     = ZWTVENTR * ZMGEOM(JL) / ( RG * ZDTV(JL) )
+      ZKH     = ZWTVENTR * ZMGEOM(JL) / SIGN(MAX(ABS(RG*ZDTV(JL)),ZEPSILON),RG*ZDTV(JL))
       ZKH     = MAX(0.0_JPRB,ZKH)
       ZCFHNEW = ZKH
 

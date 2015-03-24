@@ -8,6 +8,7 @@ SUBROUTINE RRTM_KGB2
 !     ABozzo May 2013 update to RRTMG v4.85
 !     band 2:  350-500 cm-1 
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -17,7 +18,7 @@ USE MPL_MODULE,ONLY : MPL_BROADCAST
 USE YOMTAG    ,ONLY : MTAGRAD
 
 USE YOERRTO2 , ONLY : KAO     ,KBO     ,SELFREFO   ,FRACREFAO  ,&
- & FRACREFBO  ,FORREFO  
+ & FRACREFBO  ,FORREFO  ,KAO_D, KBO_D
 USE YOMMP0    , ONLY : NPROC, MYPROC
 
 !     ------------------------------------------------------------------
@@ -30,7 +31,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RRTM_KGB2',0,ZHOOK_HANDLE)
 
 IF( MYPROC==1 )THEN
-  READ(NULRAD,ERR=1001) KAO,KBO
+  READ(NULRAD,ERR=1001) KAO_D,KBO_D
+  KAO = REAL(KAO_D,JPRB)
+  KBO = REAL(KBO_D,JPRB)
 ENDIF
 IF( NPROC>1 )THEN
   CALL MPL_BROADCAST (KAO,MTAGRAD,1,CDSTRING='RRTM_KGB2:')

@@ -64,6 +64,7 @@ SUBROUTINE SUPHEC(KULOUT)
 !      P. Bechtold   26-03-2012 Add RCORIOI RPLRG for small planet
 !      J. Hague      21-08-2013 Remove YSP_SBD and Compute ICCS
 !      K. Yessad (July 2014): Move some variables.
+!      F. Vana & M. Kharoutdinov 09-Feb-2015: Consistency check for CRM sub-model top.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -75,6 +76,7 @@ USE YOMSW15  , ONLY : RSUN15
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
+USE YOMSTA   , ONLY : YRSTA
 USE YOMCST   , ONLY : RD, RV, RCPD, RLVTT, RLSTT, RLMLT, RTT
 USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, &
  & RVTMP2, RHOH2O, R5ALVCP, R5ALSCP, RALVDCP, RALSDCP, RALFDCP, &
@@ -92,6 +94,7 @@ USE YOMCOAPHY, ONLY : YRCOAPHY
 USE YOMDYNCORE,ONLY : RCORIOI, RPLRG
 USE YOMMCC    ,ONLY : YRMCC
 !J USE SURFACE_FIELDS_MIX, ONLY : YSP_SBD
+USE CRMDIMS  , ONLY : crm_nz
 
 !     ------------------------------------------------------------------
 
@@ -131,7 +134,7 @@ REAL(KIND=JPRB) :: ZPRES(0:YRDIMV%NFLEVG),ZPRESF(YRDIMV%NFLEVG), &
 
 INTEGER(KIND=JPIM) :: ICSS
 
-INTEGER(KIND=JPIM) :: JK,IGRID, ISMAX
+INTEGER(KIND=JPIM) :: JK,IGRID, ISMAX, ILEV, ITOL, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -386,6 +389,31 @@ CALL SUMETHOX
 ! Expensive subroutine fur Fullpos 927:
 IF (LEPHYS) CALL SU_AERW
 
+
+!     ------------------------------------------------------------------
+!*         14.  CONSISTENCY CHECK FOR SP-CRM SCHEME
+!
+
+IF (YREPHY%LSPCRM) THEN
+  ! Set up the top for the SP computation (it should be bellow 10 hPa)
+  ILEV=YRDIMV%NFLEVG
+  ITOL=MAX(1,INT(YRDIMV%NFLEVG/20))  ! Tolerance for SP-CRM top
+  DO JLEV=1,YRDIMV%NFLEVG
+    IF (YRSTA%STPRE(JLEV) > 1000._JPRB) ILEV=MIN(ILEV,JLEV)
+  ENDDO
+  WRITE(KULOUT,'(1X,A,I3,A)') &
+   & ' Upper bound for CRM computation ideally to be at ',YRDIMV%NFLEVG-ILEV+1, &
+   & 'th level above the ground.'
+  WRITE(KULOUT,'(1X,A,I3,A,I3,A)') &
+   & ' The default upper bound is ',crm_nz,'  Tolerance is: ',ITOL, &
+   & ' levels.'
+  IF (ABS(crm_nz-YRDIMV%NFLEVG+ILEV-1) > ITOL ) THEN
+    WRITE(KULOUT,'(1X,A,A)') ' The super-parametrization top ', &
+   &  'is not consistent with model vertical geometry.'
+    WRITE(KULOUT,'(1X,A,A)') ' Please change crm_nz in crmdims module!'
+    CALL ABOR1('SUPHEC ERROR: SP-SCM geometry inconsistent with IFS')
+  ENDIF
+ENDIF
 !     ------------------------------------------------------------------
 
 WRITE(UNIT=KULOUT,FMT='('' SUPHEC IS OVER '')')

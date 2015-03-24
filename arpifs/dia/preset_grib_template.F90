@@ -5,7 +5,7 @@ SUBROUTINE PRESET_GRIB_TEMPLATE(CDTYPE)
 !      K. Yessad (July 2014): Move some variables.
 ! ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPIB, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXLE, JPMXGL
 USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_SH, NGRIB_HANDLE_SH_ML, &

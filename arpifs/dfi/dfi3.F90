@@ -58,10 +58,11 @@ SUBROUTINE DFI3(LDIAB,KDIGLST,KDFI,LDIFH,PTSTEP,LDMPHYS,LDEPHYS,&
 !   K. Yessad (Dec 2009): CLCONF(4:4)='A' for corrector step too.
 !   B. Bochenek (Oct 2013): CLCONF(7:7)='D' for DFI
 !   K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOEPHY   , ONLY : YREPHY
 USE YOMCT0   , ONLY : LNHDYN, LTWOTL, LELAM, LOBSC1
@@ -109,7 +110,7 @@ INTEGER(KIND=JPIM) :: JSITER, JST, JSTEP, IGPP, ISUB
 
 LOGICAL :: LLWRITE, LLOBSC1, LLSLOT
 
-REAL(KIND=JPRB) :: ZT1, ZT2
+REAL(KIND=JPRD) :: ZT1, ZT2
 REAL(KIND=JPRB), ALLOCATABLE :: ZGFLGP(:,:)    !  Buffer to store midle value of grib point GFL
 CHARACTER :: CLCONF*9, CLDAYF*39, CLTIMEOD*10, CL1*1, CL4*1, CL6*1, CL9*1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

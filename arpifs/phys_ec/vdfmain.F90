@@ -354,6 +354,7 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 !      S. Boussetta/G.Balsamo      Nov 2010 (Add CTESSEL)
 !      A. Beljaars        Jan 2014 Clean-up to prepare for flexible numerics
 !      A. Beljaars      26-2-2014  Unstressed low vegetation for Pot. Evap
+!      F. Vana  05-Mar-2015  Support for single precision
 !      A. Agusti-panareda 31/10/2013 GPP/REC flux adjustment coefficients
 !     ------------------------------------------------------------------
 
@@ -604,6 +605,9 @@ REAL(KIND=JPRB) ::    ZDTUTOFD1(KLON,KLEV), ZDTVTOFD1(KLON,KLEV),&
                      &ZEVAPTI1 (KLON,KTILES), ZAHFSTI1(KLON,KTILES),&
                      &ZAHFLTI1(KLON,KTILES) , ZFLTRTI1(KLON,KTILES),&
                      &ZG01(KLON,KTILES)
+
+REAL(KIND=JPRB) :: ZEPSILON
+
 !     ------------------------------------------------------------------
 
 #include "surfexcdriver.h"
@@ -631,6 +635,8 @@ ASSOCIATE(LCO2SFC=>YGFL%LCO2SFC, NGHG=>YGFL%NGHG, YGHG=>YGFL%YGHG, &
  & LVDFTRAC=>YREPHY%LVDFTRAC, YSURF=>YREPHY%YSURF, &
  & RCARDI=>YRERDI%RCARDI)
 !     ------------------------------------------------------------------
+
+ZEPSILON=100._JPRB*EPSILON(ZEPSILON)
 
 !*         1.     INITIALIZE CONSTANTS
 !                 --------------------
@@ -844,7 +850,7 @@ DO JK=1,KLEV
     ZFACW=R5LES/((ZTUPD(JL,JK)-R4LES)**2)
     ZFACI=R5IES/((ZTUPD(JL,JK)-R4IES)**2)
     ZFAC=ZALFAW(JL,JK)*ZFACW+(1.0_JPRB-ZALFAW(JL,JK))*ZFACI
-    ZCOR=1.0_JPRB/(1.0_JPRB-RETV*ZESDP)
+    ZCOR=1.0_JPRB/SIGN(MAX(ABS(1.0_JPRB-RETV*ZESDP),ZEPSILON),1.0_JPRB-RETV*ZESDP)
     ZDQSDTEMP(JL,JK)=ZFAC*ZCOR*ZQSVAR(JL,JK)  !dqsat/dT
     ZCORQS(JL,JK)=1.0_JPRB/MAX(1.0_JPRB,1.0_JPRB+FOELDCPM(ZTUPD(JL,JK))*ZDQSDTEMP(JL,JK))
   ENDDO
@@ -967,7 +973,7 @@ CALL VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PZ0M   , &
 !          Selective mflux=0 for single mflux layers
 DO JD=1,IDRAFT
   DO JL=KIDIA,KFDIA
-    IF ( ZMFLX(JL,KLEV-2,JD) < EPSILON(1._JPRB) ) THEN
+    IF ( ZMFLX(JL,KLEV-2,JD) < ZEPSILON ) THEN
       ZMFLX(JL,KLEV-1,JD) = 0.0
     ENDIF
   ENDDO

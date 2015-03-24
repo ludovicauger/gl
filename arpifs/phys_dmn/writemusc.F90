@@ -204,6 +204,9 @@ REAL(KIND=JPRB) :: zdeltapsg,thetae_bolton,thetaes_bolton,zval,zdelta,zt
 INTEGER(KIND=JPIM) :: JLEV,JLON,ILEV, IUSCM
 REAL(KIND=JPRB) :: ZThetabot(klon),ZRbot(klon),ZLCL(klon)
 
+EXTERNAL theta,thetal_ke,thetav,THETAVL,hcla
+EXTERNAL thetae_bolton,thetaes_bolton
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

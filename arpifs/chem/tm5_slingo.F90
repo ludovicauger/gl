@@ -57,6 +57,7 @@ SUBROUTINE TM5_SLINGO(KIDIA,KFDIA,KLON,KLEV,PIWC,PLWC,PCC,PGEOH,PRS1,PT, &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2012-07-25
+!     F. Vana  05-Mar-2015  Support for single precision
 
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -99,7 +100,7 @@ real(KIND=JPRB)    :: ZEFF_RAD ! effective radius linked to LWP
 real(KIND=JPRB)    :: ZRHODZ,ZCIWC,ZXSA,ZPRES,ZAIRN,ZD_ge, ZDZ
 
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! * counters
 INTEGER(KIND=JPIM) :: JL, JLEV,INDXSL
@@ -177,7 +178,7 @@ DO JLEV=KLEV/4,KLEV
     IF(PLWC(JL,JLEV)>1.0e-10) THEN      
       ! * calculate total water path locally : convert to g/m(2) for slingo input          
       ! * following the conversion procedure for LWC from ECMWF input from old cloud subroutine.
-      ZRHODZ = ZFACTOR* ZPRES*DLOG(PRS1(JL,JLEV)/(1.0_JPRB+PRS1(JL,JLEV-1)))
+      ZRHODZ = ZFACTOR* ZPRES*LOG(PRS1(JL,JLEV)/(1.0_JPRB+PRS1(JL,JLEV-1)))
       ZLWP = ZRHODZ*PLWC(JL,JLEV)
     ENDIF 
     

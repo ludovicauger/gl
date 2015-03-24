@@ -1,6 +1,6 @@
 MODULE YOERRTO3
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -12,6 +12,7 @@ SAVE
 !      ABozzo 200130517 updated to rrtmg_lw_v4.85:
 !     band 3:  500-630 cm-1 (low key - h2o,co2; low minor - n2o)
 !                           (high key - h2o,co2; high minor - n2o)
+!     F. Vana  05-Mar-2015  Support for single precision
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: NO3  = 16
@@ -21,6 +22,8 @@ REAL(KIND=JPRB) :: FRACREFAO(NO3,9) ,FRACREFBO(NO3,5)
 REAL(KIND=JPRB) :: KAO_MN2O(9,19,NO3), KBO_MN2O(5,19,NO3)
 REAL(KIND=JPRB) :: KAO(9,5,13,NO3)
 REAL(KIND=JPRB) :: KBO(5,5,13:59,NO3)
+REAL(KIND=JPRD) :: KAO_D(9,5,13,NO3)
+REAL(KIND=JPRD) :: KBO_D(5,5,13:59,NO3)
 REAL(KIND=JPRB) :: SELFREFO(10,NO3),FORREFO(4,NO3)
 
 

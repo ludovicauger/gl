@@ -44,6 +44,7 @@ IMPLICIT NONE
 !     MODIFICATIONS.
 !     -------------
 !          N.HUNEEUS 02.05.2007
+!      F. Vana  05-Mar-2015  Support for single precision
 
 !     SOURCE
 !     ------
@@ -72,8 +73,7 @@ IMPLICIT NONE
   INTEGER(KIND=JPIM) :: i_ad_from
   INTRINSIC MAXLOC
   REAL(KIND=JPRB) :: z_tempb
-  INTRINSIC DBLE
-  INTRINSIC DLOG10
+  INTRINSIC LOG10
   INTRINSIC ACOS
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE  
@@ -109,9 +109,9 @@ IMPLICIT NONE
     CALL PUSHINTEGER4(jkk)
     jkk = ind(1) - 2
 ! DEFINING THE SLOPE
-    zaa = (DLOG10(phasef(jlev, jkk))-DLOG10(phasef(jlev, jk)))/(ACOS(&
+    zaa = (LOG10(phasef(jlev, jkk))-LOG10(phasef(jlev, jk)))/(ACOS(&
 &      prmu(jkk))-ACOS(prmu(jk)))
-    z1 = DLOG10(phasef(jlev, jkk))
+    z1 = LOG10(phasef(jlev, jkk))
     CALL PUSHREAL8(z2)
     z2 = ACOS(prmu(jkk))
     i_ad_from = jkk + 1
@@ -138,7 +138,7 @@ IMPLICIT NONE
       ENDDO
     ENDDO
     DO j=0,knang
-      pbetal(jlev, j) = (2.0_JPRB*DBLE(j)+1.0_JPRB)*0.5_JPRB*pbetal(jlev, j)
+      pbetal(jlev, j) = (2.0_JPRB*REAL(j,JPRB)+1.0_JPRB)*0.5_JPRB*pbetal(jlev, j)
     ENDDO
     CALL PUSHREAL8(zz1)
     zz1 = pbetal(jlev, 0)
@@ -155,7 +155,7 @@ IMPLICIT NONE
     CALL POPREAL8(zz1)
     pbetalb(jlev, 0) = pbetalb(jlev, 0) + zz1b
     DO j=knang,0,-1
-      pbetalb(jlev, j) = (DBLE(j)*2.0_JPRB+1.0_JPRB)*0.5_JPRB*pbetalb(jlev, j)
+      pbetalb(jlev, j) = (REAL(j,JPRB)*2.0_JPRB+1.0_JPRB)*0.5_JPRB*pbetalb(jlev, j)
     ENDDO
     DO j=knbmu,1,-1
       zb = 0._JPRB
@@ -185,8 +185,8 @@ IMPLICIT NONE
     CALL POPREAL8(z2)
     z_tempb = zaab/(ACOS(prmu(jkk))-ACOS(prmu(jk)))
     phasefb(jlev, jkk) = phasefb(jlev, jkk) + z_tempb/(phasef(jlev, jkk)*&
-&      DLOG(10._JPRB)) + z1b/(phasef(jlev, jkk)*DLOG(10._JPRB))
-    phasefb(jlev, jk) = phasefb(jlev, jk) - z_tempb/(phasef(jlev, jk)*DLOG&
+&      LOG(10._JPRB)) + z1b/(phasef(jlev, jkk)*LOG(10._JPRB))
+    phasefb(jlev, jk) = phasefb(jlev, jk) - z_tempb/(phasef(jlev, jk)*LOG&
 &      (10._JPRB))
     CALL POPINTEGER4(jkk)
     CALL POPBOOLEANARRAY(ll_mask0, 83)

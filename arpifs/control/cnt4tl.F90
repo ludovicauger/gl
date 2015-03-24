@@ -61,9 +61,10 @@ SUBROUTINE CNT4TL
 !   K. Yessad (Feb 2012): various contributions.
 !   F. Vana  28-Nov-2013 : Redesigned trajectory handling.
 !   K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 !      -----------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
@@ -152,12 +153,13 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:), ZSPSP(:)
 INTEGER(KIND=JPIM) :: IACTIM,IDIGLST,IOUTTYPE, ISTOP, J, JS, JSTEP, I &
                    &, JJ, IACTIM2, ipersub, istep, isub
 INTEGER(KIND=JPIM) :: IHOUR, IMIN, IVALUES(9)
-REAL(KIND=JPRB) :: ZSEC, ZT1, ZT2
+REAL(KIND=JPRB) :: ZSEC
 
 LOGICAL :: LL3DVAR, LLFDBOP, LLPLPP, LLSLOT, llevs
 LOGICAL :: LLSPNRM,LLGPNRM, LLSLOT2, LLFGATLAM
 
-REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
+REAL(KIND=JPRD) :: ZT1, ZT2
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------

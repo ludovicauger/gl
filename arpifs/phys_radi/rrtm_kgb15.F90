@@ -9,6 +9,7 @@ SUBROUTINE RRTM_KGB15
 !     band 15:  2380-2600 cm-1 (low - n2o,co2; low minor - n2)
 !                              (high - nothing)
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -18,7 +19,7 @@ USE MPL_MODULE,ONLY : MPL_BROADCAST
 USE YOMTAG    ,ONLY : MTAGRAD
 USE YOMMP0    , ONLY : NPROC, MYPROC
 
-USE YOERRTO15, ONLY : KAO,KAO_MN2  ,SELFREFO,FORREFO   ,FRACREFAO
+USE YOERRTO15, ONLY : KAO,KAO_MN2  ,SELFREFO,FORREFO   ,FRACREFAO, KAO_D
 
 
 !     ------------------------------------------------------------------
@@ -31,7 +32,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RRTM_KGB15',0,ZHOOK_HANDLE)
 
 IF( MYPROC==1 )THEN
-  READ(NULRAD,ERR=1001) KAO
+  READ(NULRAD,ERR=1001) KAO_D
+  KAO = REAL(KAO_D,JPRB)
 ENDIF
 IF( NPROC>1 )THEN
   CALL MPL_BROADCAST (KAO,MTAGRAD,1,CDSTRING='RRTM_KGB15:')

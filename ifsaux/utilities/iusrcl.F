@@ -1,5 +1,5 @@
       INTEGER FUNCTION IUSRCL()
-      USE PARKIND1, ONLY : JPIM, JPRB
+      USE PARKIND1, ONLY : JPRD, JPIM
       INTEGER(KIND=JPIM) :: TIMENOWHIGH
 !RJ       REAL(KIND=JPRB) :: AMICCLK
 !
@@ -15,6 +15,7 @@
 !    Original : 93-01-15
 !    Modified : 93-03-15
 !    Modified : 93-08-25
+!      F. Vana  05-Mar-2015  Support for single precision
 !----------------------------------------------------------------------
 !
 !------CM 5
@@ -34,8 +35,8 @@
 !CM5    time = cmmd_node_timer_elapsed(0)
 !CM5    iusrcl = nint(time*1.0d3)
 !CM5    i = cmmd_node_timer_start(0)
-      REAL(KIND=JPRB),EXTERNAL :: util_walltime
-      REAL(KIND=JPRB),EXTERNAL :: util_cputime
+      REAL(KIND=JPRD),EXTERNAL :: util_walltime
+      REAL(KIND=JPRD),EXTERNAL :: util_cputime
       IUSRCL = 0
 !
 !------iPSC/2,  iPSC/860
@@ -70,11 +71,11 @@
 !
 !------Cray C90
 !
-      IUSRCL = INT( RTC()*4.186E-6_JPRB )
+      IUSRCL = INT( RTC()*4.186E-6_JPRD )
 #else
 !------Cray T3D
 !
-      IUSRCL = INT( RTC()*6.667E-6_JPRB )
+      IUSRCL = INT( RTC()*6.667E-6_JPRD )
 !--      IUSRCL = 1000 * util_walltime()
 #endif
 #endif

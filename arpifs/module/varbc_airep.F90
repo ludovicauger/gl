@@ -579,7 +579,7 @@ SUBROUTINE set_varbcix (cdkeys, kix, kng)
 INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng), kng
 CHARACTER(LEN=*)  , INTENT(IN) :: cdkeys(kng)
 
-INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs, ibody
+INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs
 INTEGER(KIND=JPIM) :: icodetype, isensor
 REAL(KIND=JPRB)    :: zinfo(0), zhook_handle
 CHARACTER (LEN=len_statid) :: clstatid, clstid

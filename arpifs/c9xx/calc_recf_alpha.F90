@@ -17,7 +17,7 @@ SUBROUTINE CALC_RECF_ALPHA(PSIGMA,KNORDER,PALPHA)
 !     EXTERNALS.
 !     ----------
 !     ABOR1
-!     Uses LAPACK: DPOTRF
+!     Uses LAPACK: DPOTRF, SPOTRF
 
 !     AUTHORS.
 !     --------
@@ -25,10 +25,11 @@ SUBROUTINE CALC_RECF_ALPHA(PSIGMA,KNORDER,PALPHA)
 
 !     MODIFICATIONS.
 !     --------------
+!     F. Vana  05-Mar-2015  Support for single precision
 !
 !-------------------------------------------------------------------------------
 
-  USE PARKIND1  ,ONLY : JPIM     ,JPRB
+  USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   
   IMPLICIT NONE
@@ -102,7 +103,11 @@ SUBROUTINE CALC_RECF_ALPHA(PSIGMA,KNORDER,PALPHA)
   ! 2.2: CHOLESKI ALGORITHM TO COMPUTE A - USE LAPACK ROUTINE DPOTRF
   !-------------------------------------------------------------------------   
   ZMATA(:,:)=ZMATDNSTAR(:,:)
-  CALL DPOTRF('L', I_N_GRID, ZMATA, I_N_GRID, INFO_LAPACK )
+  IF (JPRB == JPRD) THEN
+    CALL DPOTRF('L', I_N_GRID, ZMATA, I_N_GRID, INFO_LAPACK )
+  ELSE
+    CALL SPOTRF('L', I_N_GRID, ZMATA, I_N_GRID, INFO_LAPACK )
+  ENDIF
   IF (.NOT.(INFO_LAPACK==0)) THEN
      CALL ABOR1 ('FAILURE OF DPOTRF IN CALC_RECF_ALPHA')
   ENDIF

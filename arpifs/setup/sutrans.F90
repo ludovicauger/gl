@@ -62,7 +62,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "setup_trans.h"
 
 #include "posnam.intfb.h"
-#include "abor1.intfb.h"
 
 !      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUTRANS',0,ZHOOK_HANDLE)

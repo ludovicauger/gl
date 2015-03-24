@@ -45,13 +45,13 @@ program merge_gmi_swaths
     real, allocatable   :: latlontime_s1(:,:), latlontime_s2(:,:)
     real, allocatable   :: ch1_obsvalues(:)
     integer             :: i_multikey(3)
-    integer             :: ipool,irow_this_pool_start
+    integer             :: irow_this_pool_start
     real, parameter     :: small = 0.01
 
     character(len=128)  :: names(3) 
     integer             :: idx(size(names)) 
 
-    call getarg(1,trim(dbname))    ! Database name is passed in as first argument to application
+    call getarg(1,dbname)    ! Database name is passed in as first argument to application
 
     rc = ODB_init(myproc=myproc,nproc=nproc)
  

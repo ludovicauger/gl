@@ -118,8 +118,8 @@ LOGICAL, INTENT(IN) ::  LDOCN_KPP(KLON)  ! =.TRUE.  grid points coupled to
                                          ! =.FALSE. not computed
 LOGICAL, INTENT(IN) ::  LDSICE(KLON)     ! =.TRUE.  sea-ice grid 
 
-TYPE(TCST),      INTENT(IN) :: YDCST
-TYPE(TOCEAN_ML), INTENT(IN) :: YDOCEAN_ML
+TYPE(TCST),      INTENT(IN)    :: YDCST
+TYPE(TOCEAN_ML), INTENT(INOUT) :: YDOCEAN_ML
 
 REAL(KIND = JPRB) :: ZF(KIDIA:KFDIA)     ! Coriolis parameter
 REAL(KIND = JPRB) :: ZTAUX(KLON)

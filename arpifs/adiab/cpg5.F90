@@ -59,6 +59,7 @@ SUBROUTINE CPG5(KNUMB,PB15,PB2,PTRAJ_SLAG)
 !      F. Vana  28-Nov-2013 : Redesigned trajectory handling.
 !      K. Yessad (July 2014): Move some variables.
 !      F. Vana  13-Feb-2014: Specific buffer for KAPPAT.
+!      F. Vana  17-Feb-2015: Fix for GFL fields trajectory
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -149,13 +150,11 @@ IF (NTRSLTYPE == 2) THEN
     IF(YCOMP(JGFL)%LADV) THEN
       JJOFF=(NFLEN-NFLSA+1)*(YCOMP(JGFL)%MP_SL1-1)-NFLSA
       ! Find the corresponding NL field in GFL buffers (assuming %MP are not redefined)
-      DO JJGFL=1,NUMFLDS
-        IF (YCOMP(JJGFL)%LADV) THEN ! needs to check only defined IGFLL95 flags
-          IF (YCOMP(JGFL)%MP == PTRAJ_SLAG%IGFLL95(YCOMP(JJGFL)%MP_SL1)) THEN
-            PB15(IST:IEND,MSLB1GFL95+1+JJOFF:MSLB1GFL95+NFLEVG+JJOFF) = &
-             & PTRAJ_SLAG%PGFLL95(IST:IEND,1:NFLEVG,YCOMP(JJGFL)%MP_SL1)
-            EXIT  ! we are done
-          ENDIF
+      DO JJGFL=1,SIZE(PTRAJ_SLAG%IGFLL95)
+        IF (YCOMP(JGFL)%MP == PTRAJ_SLAG%IGFLL95(JJGFL)) THEN
+          PB15(IST:IEND,MSLB1GFL95+1+JJOFF:MSLB1GFL95+NFLEVG+JJOFF) = &
+           & PTRAJ_SLAG%PGFLL95(IST:IEND,1:NFLEVG,JJGFL)
+          EXIT  ! we are done
         ENDIF
       ENDDO
     ENDIF

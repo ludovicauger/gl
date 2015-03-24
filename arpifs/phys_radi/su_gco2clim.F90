@@ -43,9 +43,10 @@ SUBROUTINE SU_GCO2CLIM
 !     R. Elkhatib 12-10-2005 Split for faster and more robus
 !     G.Mozdzynski March 2011 read constants from files
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !-----------------------------------------------------------
                                                             
-USE PARKIND1  , ONLY : JPRB, JPIM
+USE PARKIND1  , ONLY : JPRD, JPRB, JPIM
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMCLIM   , ONLY : RGHG1
 USE YOMLUN    , ONLY : RESERVE_LUN, FREE_LUN
@@ -67,13 +68,14 @@ IMPLICIT NONE
 !              -------------                                
                                                             
 ! REAL(KIND=JPRB),SAVE :: ZGHG1(64,91,12)                     
+REAL(KIND=JPRD),allocatable :: ZGHG1_D(:,:,:)                     
                                                             
 INTEGER(KIND=JPIM) :: IULTMP
 
 LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.                        
                                                             
-CHARACTER(LEN = 80) :: ZZZ
-CHARACTER(LEN = 80) :: f1
+CHARACTER(LEN = 80) :: CLZZZ
+CHARACTER(LEN = 80) :: CLF1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE                             
 
 #include "abor1.intfb.h"
@@ -87,19 +89,21 @@ IF(LLFIRSTCALL) THEN
   ALLOCATE(RGHG1(64,91,12))                                         
 
   IF( MYPROC==1 )THEN
+    ALLOCATE(ZGHG1_D(64,91,12))
     IULTMP = RESERVE_LUN()
-    call getenv("DATA",ZZZ)
-    if(ZZZ /= " ") then
-      f1=Trim(ZZZ)//"/ifsdata/GCO2CLIM"
-      write(0,*)'Reading ',f1
-      OPEN(IULTMP,FILE=f1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+    call getenv("DATA",CLZZZ)
+    if(CLZZZ /= " ") then
+      CLF1=Trim(CLZZZ)//"/ifsdata/GCO2CLIM"
+      write(0,*)'Reading ',CLF1
+      OPEN(IULTMP,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
     else
       OPEN(IULTMP,FILE='GCO2CLIM',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
     endif
-    READ(IULTMP,ERR=1001) RGHG1
+    READ(IULTMP,ERR=1001) ZGHG1_D
     CLOSE(IULTMP)
     CALL FREE_LUN(IULTMP)
-
+    RGHG1 = REAL(ZGHG1_D,JPRB)
+    DEALLOCATE(ZGHG1_D)
   ENDIF
   IF( NPROC>1 )THEN
     CALL MPL_BROADCAST (RGHG1,MTAGRAD,1,CDSTRING='SU_GCO2CLIM:')

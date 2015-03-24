@@ -30,7 +30,7 @@ SAVE
 PRIVATE
 PUBLIC SETUP_TESTVAR, &
  & ntestvar,lintest,ltltest,ladtest,lgrtest, &
- & nstop_tltest, nphys_tltest, ltestadjm, ltestadjh, &
+ & nstop_tltest, nphys_tltest, ltestadjm, ltestadjh, ltestany, &
  & ltestinc, lstep_testinc, interp_test, ngrb_testinc, ltestsppa, &
  & ltwintruth, ltwinexp, twindepart, lrttov_adtest
 
@@ -56,7 +56,7 @@ INTEGER(KIND=JPIM) :: nphys_tltest   ! Type of physics used in TL test:
                             ! 2 - All physics available in each model is used
 LOGICAL :: LTESTADJM        ! Test of M adjoint is being run (internal switch)
 LOGICAL :: LTESTADJH        ! Test of H adjoint is being run (internal switch)
-
+LOGICAL :: LTESTANY         ! Any of the tests is being run
 LOGICAL :: ltestinc                  ! Save data for test of incremental 4D-Var
 REAL(KIND=JPRB) :: tstep_testinc     ! Interval (seconds) for incr. 4D-Var test
                                      ! save for initial time only if set to 0
@@ -172,6 +172,7 @@ ENDIF
 
 LTESTADJM=.false.
 LTESTADJH=.false.
+LTESTANY=.false.
 
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TESTVAR_MIX:SETUP_TESTVAR',1,ZHOOK_HANDLE)

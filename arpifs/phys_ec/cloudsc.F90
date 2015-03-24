@@ -98,6 +98,7 @@ SUBROUTINE CLOUDSC &
 !        01-02-13 : R.Forbes    New params of autoconv/acc,rain evap,snow riming
 !        15-03-13 : F. Vana     New dataflow + more tendencies from the first call
 !        K. Yessad (July 2014): Move some variables.
+!        F. Vana  05-Mar-2015  Support for single precision
 !        15-01-15 : R.Forbes    Added new options for snow evap & ice deposition
 !        10-01-15 : R.Forbes    New physics for rain freezing
 !        23-10-14 : P. Bechtold remove zeroing of convection arrays
@@ -491,7 +492,9 @@ REAL(KIND=JPRB) :: ZBUDCC(KLON,KFLDX) ! extra fields
 REAL(KIND=JPRB) :: ZBUDL(KLON,KFLDX) ! extra fields
 REAL(KIND=JPRB) :: ZBUDI(KLON,KFLDX) ! extra fields
 
-REAL(KIND=JPRB) :: zzsum, zzratio
+REAL(KIND=JPRB) :: ZZSUM, ZZRATIO
+REAL(KIND=JPRB) :: ZEPSILON
+
 
 #include "abor1.intfb.h"
 !#include "cloudvar.intfb.h"
@@ -552,6 +555,7 @@ ASSOCIATE(LAERICEAUTO=>YRECLDP%LAERICEAUTO, LAERICESED=>YRECLDP%LAERICESED, &
 !             0.  *** SET UP CONSTANTS ***
 !######################################################################
 
+ZEPSILON=100._JPRB*EPSILON(ZEPSILON)
 
 ! --------------------------------------------------------------
 ! LCLDBUD logicals store enthalpy and total water budgets
@@ -1257,7 +1261,9 @@ DO JK=NCLDTOP,KLEV
      &                  ,0.0_JPRB)
     ELSE
       ! Calculate environmental humidity supersaturation
-      ZQP1ENV = (ZQX(JL,JK,NCLDQV) - ZA(JL,JK)*ZQSICE(JL,JK))/(1.0_JPRB-ZA(JL,JK))
+      ZQP1ENV = (ZQX(JL,JK,NCLDQV) - ZA(JL,JK)*ZQSICE(JL,JK))/ &
+     & MAX(1.0_JPRB-ZA(JL,JK),ZEPSILON)
+    !& SIGN(MAX(ABS(1.0_JPRB-ZA(JL,JK)),ZEPSILON),1.0_JPRB-ZA(JL,JK))
       ZSUPSAT(JL) = MAX((1.0_JPRB-ZA(JL,JK))*(ZQP1ENV-ZFAC*ZQSICE(JL,JK))&
      &                  /ZCORQSICE(JL),0.0_JPRB)
     ENDIF 
@@ -2462,7 +2468,8 @@ DO JK=NCLDTOP,KLEV
     
     IF(LLO1) THEN
       ! note: zpreclr is a rain flux
-      ZPRECLR = ZQXFG(JL,NCLDQR)*ZCOVPCLR(JL)/(ZCOVPTOT(JL)*ZDTGDP(JL))
+      ZPRECLR = ZQXFG(JL,NCLDQR)*ZCOVPCLR(JL)/ &
+       & SIGN(MAX(ABS(ZCOVPTOT(JL)*ZDTGDP(JL)),ZEPSILON),ZCOVPTOT(JL)*ZDTGDP(JL))
 
       !--------------------------------------
       ! actual microphysics formula in zbeta
@@ -2627,7 +2634,8 @@ ENDIF ! on IEVAPRAIN
 
     IF(LLO1) THEN
       ! note: zpreclr is a rain flux a
-      ZPRECLR=ZQXFG(JL,NCLDQS)*ZCOVPCLR(JL)/(ZCOVPTOT(JL)*ZDTGDP(JL))
+      ZPRECLR=ZQXFG(JL,NCLDQS)*ZCOVPCLR(JL)/ &
+       & SIGN(MAX(ABS(ZCOVPTOT(JL)*ZDTGDP(JL)),ZEPSILON),ZCOVPTOT(JL)*ZDTGDP(JL))
 
       !--------------------------------------
       ! actual microphysics formula in zbeta

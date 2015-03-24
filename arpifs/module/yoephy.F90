@@ -69,6 +69,7 @@ LOGICAL :: LESN09
 LOGICAL :: LELAIV
 LOGICAL :: LECTESSEL
 LOGICAL :: LEAGS
+LOGICAL :: LSPCRM
 REAL(KIND=JPRB) :: RTHRFRTI
 REAL(KIND=JPRB) :: RLAIINT
 INTEGER (KIND=JPIM) :: NPRACCL
@@ -142,6 +143,7 @@ TYPE(TEPHY), POINTER :: YREPHY => NULL()
 !     G.Balsamo    ECMWF   21-06-2011  Include LEAGS switch (CO2&Evap modularity)
 !     P. Lopez     ECMWF   22-08-2012  Include LERAINGG switch for rain gauge assim.
 !     S.Boussetta  Nov 2013  Include 10-day clim interpolation switch LECLIM10D
+!     F. Vana & M. Kharoutdinov 06-Feb-2015  Super-parametrization scheme.
 !     A. Agusti-Panareda   09-08-2013  Add flag for GPP/REC flux adjustment (LBFASCO2)
 !     ------------------------------------------------------------------
 
@@ -206,6 +208,7 @@ TYPE(TEPHY), POINTER :: YREPHY => NULL()
 ! NPRACCL : INTEGER : ACCUMULATION LENGTH FOR RADAR PRECIPITATION OBSERVATION ASSIMILATION
 ! LERAINGG : LOGICAL : ACTIVATE RAIN GAUGE OBSERVATION OPERATOR
 ! LECLIM10D: Logical: IF TRUE interpolate between 10-day climate values (for albedo and LAI) 
+! LSPCRM : LOGICAL : ACTIVATES SUPER-PARAMETRIZATION SCHEME REPLACING MOIST PROCESSES.
 
 !     -----------------------------------------------------------------
 END MODULE YOEPHY

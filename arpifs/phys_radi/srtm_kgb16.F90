@@ -7,6 +7,7 @@ SUBROUTINE SRTM_KGB16
 !     R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
 !     G.Mozdzynski March 2011 read constants from files
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPRB
@@ -15,15 +16,16 @@ USE YOMLUN    , ONLY : NULRAD
 USE YOMMP0    , ONLY : NPROC, MYPROC
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 USE YOMTAG    , ONLY : MTAGRAD
-USE YOESRTA16 , ONLY : KA, KB, SELFREF, FORREF, SFLUXREF, RAYL, STRRAT1, LAYREFFR
+USE YOESRTA16 , ONLY : KA, KB, SELFREF, FORREF, SFLUXREF, RAYL, STRRAT1, LAYREFFR, &
+  &  KA_D, KB_D
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 ! KURUCZ
-CHARACTER(LEN = 80) :: ZZZ
-CHARACTER(LEN = 80) :: f1
+CHARACTER(LEN = 80) :: CLZZZ
+CHARACTER(LEN = 80) :: CLF1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -31,15 +33,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SRTM_KGB16',0,ZHOOK_HANDLE)
 
 IF( MYPROC==1 )THEN
-  call getenv("DATA",ZZZ)
-  if(ZZZ /= " ") then
-    f1=Trim(ZZZ)//"/ifsdata/RADSRTM"
-    write(0,*)'Reading ',f1
-    OPEN(NULRAD,FILE=f1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+  call getenv("DATA",CLZZZ)
+  if(CLZZZ /= " ") then
+    CLF1=Trim(CLZZZ)//"/ifsdata/RADSRTM"
+    write(0,*)'Reading ',CLF1
+    OPEN(NULRAD,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
   else
     OPEN(NULRAD,FILE='RADSRTM',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
   endif
-  READ(NULRAD,ERR=1001) KA,KB
+  READ(NULRAD,ERR=1001) KA_D,KB_D
+  KA = REAL(KA_D,JPRB)
+  KB = REAL(KB_D,JPRB)
 ENDIF
 IF( NPROC>1 )THEN
   CALL MPL_BROADCAST (KA,MTAGRAD,1,CDSTRING='SRTM_KGB16:')

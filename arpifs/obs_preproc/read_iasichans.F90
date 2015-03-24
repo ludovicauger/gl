@@ -47,7 +47,7 @@ INTEGER(KIND=JPIM) :: INIU1, IOMASTER, ITAG, IOS
 INTEGER(KIND=JPIM) :: I__Number_of_channels, I__Channels(M__MaxIASIChans)
 INTEGER(KIND=JPIM) :: I__Chans_Pack(0:M__MaxIASIChans)
 
-Logical            :: L__Channels(M__MaxIASIChans)
+Logical            :: LL__Channels(M__MaxIASIChans)
 INTEGER(KIND=JPIM) :: I__Chans_Pack_Mask(M__MaxIASIChans)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -119,13 +119,13 @@ IF (LHOOK) CALL DR_HOOK('READ_IASICHANS',0,ZHOOK_HANDLE)
   ENDIF
   I__number_of_channels = I__Chans_Pack(0)
   I__channels = I__Chans_Pack(1:M__MaxIASIChans)
-  L__channels(1:M__MaxIASIChans) = .False.
-  WHERE (I__Chans_Pack_Mask == 1) L__channels = .True.
+  LL__channels(1:M__MaxIASIChans) = .False.
+  WHERE (I__Chans_Pack_Mask == 1) LL__channels = .True.
   ALLOCATE(IASICHAN(I__number_of_channels))
   ALLOCATE(LIASICHAN(I__number_of_channels))
   M__NumIASIChans = I__number_of_channels
   IASICHAN(:) = I__channels(1:I__number_of_channels)
-  LIASICHAN(:) = L__channels(1:I__number_of_channels)
+  LIASICHAN(:) = LL__channels(1:I__number_of_channels)
   WRITE(NULOUT,*) 'READ_IASICHANS: ', Count(LIASICHAN), ' all-sky channels out of ', I__number_of_channels, ' in all-sky mask namelist file'
   MSENSOR_CHANCOUNT(INST_ID_IASI) = M__NumIASIChans
 

@@ -124,7 +124,6 @@ CHARACTER(LEN=1)   :: CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gpnorm_gmv.intfb.h"
-#include "spnorm.intfb.h"
 #include "su_grib_api.intfb.h"
 #include "supp.intfb.h"
 #include "surip0.intfb.h"

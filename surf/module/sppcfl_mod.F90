@@ -27,6 +27,7 @@ USE YOS_EXC    ,ONLY : TEXC
 !                                   (based on vdfppcfl)
 !                H. Hersbach ECMWF 04/12/2009 Add 10m neutral wind and friction velocity
 !     N.Semane+P.Bechtold 04-10-2012 Add PRPLRG factor for small planet
+!      F. Vana  05-Mar-2015  Support for single precision
 
 !     PURPOSE
 !     -------
@@ -125,6 +126,7 @@ REAL(KIND=JPRB) :: Z10DNL,Z10DNN, Z10M, Z10MP, Z2M, Z2MP,&
  & ZF1, ZFRAC, ZHTQ, ZL, ZNLEV, ZPRH0, ZPRH1, &
  & ZPRH2, ZPRM0, ZPRM1, ZPRM10, ZPRM2, ZPRQ0, &
  & ZWIND, ZZQM1  
+REAL(KIND=JPRB) :: ZEPSILON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcsvdfs.h"
@@ -133,6 +135,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.   INITIALIZE CONSTANTS
 !             ---------- ----------
+
+ZEPSILON=100._JPRB*EPSILON(ZEPSILON)
 
 !     THIS SPECIFIES THE HEIGHT FOR U,V (10 M) AND T,Q (2 M)
 
@@ -153,7 +157,7 @@ ZHTQ=Z2M*RG
 DO JL=KIDIA,KFDIA
   ZNLEV=PGEOMLEV(JL)/RG+PZ0MM(JL)
   ZDL=PZDL(JL)
-  ZL=ZNLEV/PZDL(JL)
+  ZL=ZNLEV/SIGN(MAX(ABS(PZDL(JL)),ZEPSILON),PZDL(JL))
 
   IF (PZDL(JL)  >  RCHBHDL) THEN
     ZNLEV=RCHBHDL*ZL+MAX(PZ0MM(JL),PZ0HM(JL))

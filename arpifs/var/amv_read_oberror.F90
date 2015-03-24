@@ -48,7 +48,7 @@ IF (LHOOK) CALL DR_HOOK('AMV_READ_OBERROR',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT, *) 'Reading pressure and tracking error file for AMVs'
 
-if(myproc.eq.1) then
+if(myproc == 1) then
 
   OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
      & FILE=TRIM(CLAMV_ERROR_FILE))  
@@ -64,7 +64,7 @@ call mpl_broadcast(ientries,ktag=34572,cdstring="AMV_READ_OBERROR:IENTRIES")
 
 ALLOCATE(AMV_ERROR_TABLE(IENTRIES))
 
-if(myproc.eq.1) then
+if(myproc == 1) then
 
   DO I = 1, IENTRIES
     READ(IUTMP, *)   AMV_ERROR_TABLE(I)%satellite_identifier,  &
@@ -81,19 +81,19 @@ if(myproc.eq.1) then
 endif
 
 call mpl_broadcast(AMV_ERROR_TABLE(:)%satellite_identifier,     &   
-                   ktag=34573,cdstring="AMV_READ_OBERROR:satellite_identifier")
+                   & ktag=34573,cdstring="AMV_READ_OBERROR:satellite_identifier")
 call mpl_broadcast(AMV_ERROR_TABLE(:)%comp_method,              &
-                   ktag=34574,cdstring="AMV_READ_OBERROR:comp_method")
+                   & ktag=34574,cdstring="AMV_READ_OBERROR:comp_method")
 call mpl_broadcast(AMV_ERROR_TABLE(:)%height_assignment_method, &
-                   ktag=34575,cdstring="AMV_READ_OBERROR:height_assignment_method")
+                   & ktag=34575,cdstring="AMV_READ_OBERROR:height_assignment_method")
 call mpl_broadcast(AMV_ERROR_TABLE(:)%upper_p,                  &
-                   ktag=34576,cdstring="AMV_READ_OBERROR:upper_p")
+                   & ktag=34576,cdstring="AMV_READ_OBERROR:upper_p")
 call mpl_broadcast(AMV_ERROR_TABLE(:)%lower_p,                  &
-                   ktag=34577,cdstring="AMV_READ_OBERROR:lower_p")
+                   & ktag=34577,cdstring="AMV_READ_OBERROR:lower_p")
 call mpl_broadcast(AMV_ERROR_TABLE(:)%p_error,                  &
-                   ktag=34578,cdstring="AMV_READ_OBERROR:p_error")
+                   & ktag=34578,cdstring="AMV_READ_OBERROR:p_error")
 call mpl_broadcast(AMV_ERROR_TABLE(:)%tracking_error,           &
-                   ktag=34579,cdstring="AMV_READ_OBERROR:tracking_error")
+                   & ktag=34579,cdstring="AMV_READ_OBERROR:tracking_error")
 
 IF (LHOOK) CALL DR_HOOK('AMV_READ_OBERROR',1,ZHOOK_HANDLE)
 

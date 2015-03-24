@@ -109,8 +109,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBATS_VEG
 !-----------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER    :: IMWCHANS = 24
-REAL(KIND=JPRB)                  :: ZTB_MWIMAGER(IMWCHANS)
-LOGICAL                          :: LL_D37, LL_LWP
 
 REAL(KIND=JPRB) :: Z23R,Z31R,Z50R,Z89R,ZLWP
 REAL(KIND=JPRB) :: ZEKF, ZEKF_ERR

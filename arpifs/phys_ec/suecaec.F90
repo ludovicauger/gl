@@ -58,10 +58,11 @@ SUBROUTINE SUECAEC ( KINDAT, KMINUT )
 !      R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
 !      JJ.Morcrette 20080206 revision handling GISS volcanic aerosols
 !      H.Hersbach  08-11-2010 Option for reading GISS volcanic aerosols from file
+!      F. Vana     05-Mar-2015  Support for single precision
 !      JJMorcrette  20120813  new 2D (lat-lon) MACC-based aerosol climatology
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 USE YOMLUN   , ONLY : NULOUT, FOPEN
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOEAERC   ,ONLY : YREAERC
@@ -84,8 +85,10 @@ INTEGER(KIND=JPIM) :: ILMO(12)
 
 INTEGER(KIND=JPIM) :: IU,INLEV,IYEAR,ILAT,IDUM
 REAL(KIND=JPRB)    :: Z_GRID, ZINT, ZLAT, ZRES, ZRESM, ZRESP, ZTIMI, ZXTIME
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE, ZW1, ZW2, ZAERVY(12)
+REAL(KIND=JPRB)    :: ZW1, ZW2
+REAL(KIND=JPRD)    :: ZAERV_D(12), ZLATV_D(INLAT)
 CHARACTER(LEN=1000):: CLINE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM),SAVE :: ISYEAR=IEHIST, IEYEAR=ISHIST
 LOGICAL           ,SAVE :: LLFIRSTCALL = .TRUE.
@@ -154,16 +157,17 @@ IF(LLFIRSTCALL) THEN
        IF (INDEX(CLINE,"Year")   /=0) CYCLE
 
        IF (ILAT==1) THEN
-          READ(CLINE,*)IYEAR,ZLATV(ILAT),ZAERVY(1:12)
+          READ(CLINE,*)IYEAR,ZLATV_D(ILAT),ZAERV_D(1:12)
           ISYEAR=MIN(ISYEAR,IYEAR)
           IEYEAR=MAX(IEYEAR,IYEAR)
        ELSE
-          READ(CLINE,*)      ZLATV(ILAT),ZAERVY(1:12)
+          READ(CLINE,*)      ZLATV_D(ILAT),ZAERV_D(1:12)
        ENDIF
+       ZLATV(ILAT) = REAL(ZLATV_D(ILAT),JPRB)
 
 !    - Sum all vertical levels to get total optical thickness
 !    - In future one might wish to retain level-dependent info
-       ZAERV(ILAT,IYEAR,1:12)=ZAERV(ILAT,IYEAR,1:12)+ZAERVY(1:12)
+       ZAERV(ILAT,IYEAR,1:12)=ZAERV(ILAT,IYEAR,1:12)+REAL(ZAERV_D(1:12),JPRB)
 
        ILAT=MOD(ILAT,INLAT)+1
      ENDDO

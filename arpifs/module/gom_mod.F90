@@ -1580,7 +1580,7 @@ real(kind=jprb),pointer              :: pvar(:)
 logical, optional,      intent( in)  :: ldpost ! Accesses POST buffer instead of the default POOL buffer.
 
 type(type_gom_store), pointer :: s    ! GOM storage area
-real(kind=jprb),pointer  :: snew (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
+real(kind=jprb),pointer  :: znew (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
@@ -1594,8 +1594,8 @@ if(present(ldpost)) then
 endif
 
 if (s%index(kobs)%linterp(kid)) then 
-  snew=>s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid))
-  call pointer_assign_1d( s%index(kobs)%inprofiles, snew, pvar)
+  znew=>s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid))
+  call pointer_assign_1d( s%index(kobs)%inprofiles, znew, pvar)
   gom_access_1d = .true.
 else
   pvar => null()
@@ -1613,7 +1613,7 @@ real(kind=jprb),pointer              :: pvar(:,:)
 logical, optional,      intent( in)  :: ldpost ! Accesses POST buffer instead of the default POOL buffer.
 
 type(type_gom_store), pointer :: s    ! GOM storage area
-real(kind=jprb),pointer  :: snew (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
+real(kind=jprb),pointer  :: znew (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
@@ -1627,8 +1627,8 @@ if(present(ldpost)) then
 endif
 
 if (s%index(kobs)%linterp(kid)) then 
-  snew=>s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid))
-  call pointer_assign_2d( g%inlevels, s%index(kobs)%inprofiles, snew, pvar)
+  znew=>s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid))
+  call pointer_assign_2d( g%inlevels, s%index(kobs)%inprofiles, znew, pvar)
   gom_access_2d = .true.
 else
   pvar => null()
@@ -1646,7 +1646,7 @@ real(kind=jprb), pointer             :: pvar(:,:,:)
 logical, optional,       intent( in) :: ldpost ! Accesses POST buffer instead of the default POOL buffer.
 
 type(type_gom_store), pointer :: s    ! GOM storage area
-real(kind=jprb),pointer  :: snew (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
+real(kind=jprb),pointer  :: znew (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
@@ -1660,8 +1660,8 @@ if(present(ldpost)) then
 endif
 
 if (s%index(kobs)%linterp(kid)) then 
-  snew=>s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid))
-  call pointer_assign_3d( g%inlevels, g%insubvar(kid), s%index(kobs)%inprofiles, snew, pvar)
+  znew=>s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid))
+  call pointer_assign_3d( g%inlevels, g%insubvar(kid), s%index(kobs)%inprofiles, znew, pvar)
   gom_access_3d = .true.
 else
   pvar => null()
@@ -1687,15 +1687,15 @@ real(kind=jprb), optional, intent(in) :: pset_missing ! Return value if GOM is n
 logical, optional,    intent( in) :: ld_no_multipoint ! Where parts of the code are not "2D" enabled, 
                                                       ! this is a workaround
 
-real(kind=jprb), pointer         :: paccess(:)
+real(kind=jprb), pointer         :: zaccess(:)
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
 gom_get_1d = .false.
-if( gom_access_1d(g, kobs, kid, paccess) ) then
+if( gom_access_1d(g, kobs, kid, zaccess) ) then
   if(.not. present(ld_no_multipoint)) then
-    if( all(shape(pvar) == shape(paccess)) ) then
-      pvar = paccess 
+    if( all(shape(pvar) == shape(zaccess)) ) then
+      pvar = zaccess 
       gom_get_1d = .true.
     else
       call abor1('GOM_GET_1D: Mismatched variable size')
@@ -1704,7 +1704,7 @@ if( gom_access_1d(g, kobs, kid, paccess) ) then
     ! A simple way of reducing multipoint variables
     ! in contexts where the arrays do not have the extra dimension.
     ! AJGDB ultimately, I would hope to remove this option
-    pvar(1) = paccess(1) 
+    pvar(1) = zaccess(1) 
     gom_get_1d = .true.
   endif
 else
@@ -1726,22 +1726,22 @@ real(kind=jprb),      intent(out) :: pvar(:,:) ! Contents of the GOM variable
 real(kind=jprb), optional, intent(in) :: pset_missing ! Return value if GOM is not available (default HUGE)
 logical, optional,    intent( in) :: ld_no_multipoint ! Workaround where parts of the code are not "2D"  
 
-real(kind=jprb), pointer         :: paccess(:,:)
+real(kind=jprb), pointer         :: zaccess(:,:)
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
 gom_get_2d = .false.
-if( gom_access_2d(g, kobs, kid, paccess) ) then
+if( gom_access_2d(g, kobs, kid, zaccess) ) then
   if(.not. present(ld_no_multipoint)) then
-    if( all(shape(pvar) == shape(paccess)) ) then
-      pvar = paccess
+    if( all(shape(pvar) == shape(zaccess)) ) then
+      pvar = zaccess
       gom_get_2d = .true.
     else
       call abor1('GOM_GET_2D: Mismatched variable size')
     endif
   else
     ! A simple way of reducing multipoint variables
-    pvar(:,1) = paccess(:,1) 
+    pvar(:,1) = zaccess(:,1) 
     gom_get_2d = .true.
   endif
 else
@@ -1763,14 +1763,14 @@ integer(kind=jpim),   intent( in) :: k3d  ! GOM sub-variable ID
 real(kind=jprb),      intent(out) :: pvar(:,:) ! Contents of the GOM variable 
 real(kind=jprb), optional, intent(in) :: pset_missing ! Return value if GOM is not available (default HUGE)
 
-real(kind=jprb), pointer :: paccess(:,:,:)
+real(kind=jprb), pointer :: zaccess(:,:,:)
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
 gom_get_3d = .false.
-if( gom_access_3d(g, kobs, kid, paccess) ) then
-  if( all(shape(pvar) == shape(paccess(:,k3d,:))) ) then
-    pvar = paccess(:,k3d,:) 
+if( gom_access_3d(g, kobs, kid, zaccess) ) then
+  if( all(shape(pvar) == shape(zaccess(:,k3d,:))) ) then
+    pvar = zaccess(:,k3d,:) 
     gom_get_3d = .true.
   else
     call abor1('GOM_GET_3D: Mismatched variable size')
@@ -1794,7 +1794,7 @@ real(kind=jprb),      intent(in) :: pvar(:) !
 logical, optional,    intent(in) :: ldsum ! Triggers adjoint sum behaviour rather than overwrite
 logical, optional,    intent(in) :: ld_no_multipoint ! Workaround where parts of the code are not "2D"  
  
-real(kind=jprb), pointer         :: paccess(:)
+real(kind=jprb), pointer         :: zaccess(:)
 logical :: llsum
 
 ! Do not add DR HOOK to this routine: it causes poor performance
@@ -1803,13 +1803,13 @@ llsum = .false.
 if(present(ldsum)) llsum = ldsum
 
 gom_set_1d = .false.
-if( gom_access_1d(g, kobs, kid, paccess) ) then
+if( gom_access_1d(g, kobs, kid, zaccess) ) then
   if(.not. present(ld_no_multipoint)) then
-    if( all(shape(pvar) == shape(paccess)) ) then
+    if( all(shape(pvar) == shape(zaccess)) ) then
       if(llsum) then
-        paccess(:) = paccess(:) + pvar(:)
+        zaccess(:) = zaccess(:) + pvar(:)
       else
-        paccess(:) = pvar(:)  
+        zaccess(:) = pvar(:)  
       endif
       gom_set_1d = .true.
     else
@@ -1820,9 +1820,9 @@ if( gom_access_1d(g, kobs, kid, paccess) ) then
     ! AJGDB essentially a hack to get "2D" working until the 
     ! whole obs op is compatible (in its dimensions) with 2D
     if(llsum) then
-      paccess(1) = paccess(1) + pvar(1)
+      zaccess(1) = zaccess(1) + pvar(1)
     else
-      paccess(1) = pvar(1)  
+      zaccess(1) = pvar(1)  
     endif
     gom_set_1d = .true.
   endif
@@ -1838,7 +1838,7 @@ integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
 real(kind=jprb),      intent(in) :: pvar(:,:)
 logical, optional,    intent(in) :: ldsum ! Triggers adjoint sum behaviour rather than overwrite
 
-real(kind=jprb), pointer         :: paccess(:,:)
+real(kind=jprb), pointer         :: zaccess(:,:)
 logical :: llsum
 
 ! Do not add DR HOOK to this routine: it causes poor performance
@@ -1847,12 +1847,12 @@ llsum = .false.
 if(present(ldsum)) llsum = ldsum
 
 gom_set_2d = .false.
-if( gom_access_2d(g, kobs, kid, paccess) ) then
-  if( all(shape(pvar) == shape(paccess)) ) then
+if( gom_access_2d(g, kobs, kid, zaccess) ) then
+  if( all(shape(pvar) == shape(zaccess)) ) then
     if(llsum) then
-      paccess(:,:) = paccess(:,:) + pvar(:,:)
+      zaccess(:,:) = zaccess(:,:) + pvar(:,:)
     else
-      paccess(:,:) = pvar(:,:)  
+      zaccess(:,:) = pvar(:,:)  
     endif
     gom_set_2d = .true.
   else
@@ -1871,7 +1871,7 @@ integer(kind=jpim),   intent(in) :: k3d  ! GOM sub-variable ID
 real(kind=jprb),      intent(in) :: pvar(:,:)  
 logical, optional,    intent(in) :: ldsum  ! Triggers adjoint sum behaviour rather than overwrite
 
-real(kind=jprb), pointer         :: paccess(:,:,:)
+real(kind=jprb), pointer         :: zaccess(:,:,:)
 logical :: llsum
 
 ! Do not add DR HOOK to this routine: it causes poor performance
@@ -1880,12 +1880,12 @@ llsum = .false.
 if(present(ldsum)) llsum = ldsum
 
 gom_set_3d = .false.
-if( gom_access_3d(g, kobs, kid, paccess) ) then
-  if( all(shape(pvar) == shape(paccess(:,k3d,:))) ) then
+if( gom_access_3d(g, kobs, kid, zaccess) ) then
+  if( all(shape(pvar) == shape(zaccess(:,k3d,:))) ) then
     if(llsum) then
-      paccess(:,k3d,:) = paccess(:,k3d,:) + pvar(:,:)
+      zaccess(:,k3d,:) = zaccess(:,k3d,:) + pvar(:,:)
     else
-      paccess(:,k3d,:) = pvar(:,:)  
+      zaccess(:,k3d,:) = pvar(:,:)  
     endif
     gom_set_3d = .true.
   else

@@ -467,7 +467,7 @@ TYPE(TVEG)        ,INTENT(IN)    :: YDVEG
 TYPE(TFLAKE)      ,INTENT(IN)    :: YDFLAKE
 TYPE(TAGS)        ,INTENT(IN)    :: YDAGS
 TYPE(TMLM)        ,INTENT(IN)    :: YDMLM
-TYPE(TOCEAN_ML)   ,INTENT(IN)    :: YDOCEAN_ML
+TYPE(TOCEAN_ML)   ,INTENT(INOUT) :: YDOCEAN_ML
 
 !*         0.2    DECLARATION OF LOCAL VARIABLES.
 !                 ----------- -- ----- ----------

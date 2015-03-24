@@ -184,7 +184,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IGLOBALINDEX(:)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZLATX(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZLONX(:)
-CHARACTER(LEN = 80) :: ZZZ
+CHARACTER(LEN = 80) :: CLZZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
@@ -202,7 +202,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suaersn.intfb.h"
 #include "suaerv.intfb.h"
 #include "su_aerv.intfb.h"
-#include "su_aerop.intfb.h"
 #include "suclopn.intfb.h"
 #include "sulwn.intfb.h"
 #include "sulwneur.intfb.h"
@@ -963,10 +962,10 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
       IDIR=LEN_TRIM(CRTABLEDIR)
       IFIL=LEN_TRIM(CRTABLEFIL)
       CLFN=CRTABLEDIR(1:IDIR)//CRTABLEFIL(1:IFIL)
-      call getenv("DATA",ZZZ)
-      if(ZZZ /= " ".AND.CRTABLEDIR=='./') then
+      call getenv("DATA",CLZZZ)
+      if(CLZZZ /= " ".AND.CRTABLEDIR=='./') then
         write(0,*)'Reading ',CLFN
-        CLFN=Trim(ZZZ)//"/ifs/"//CRTABLEDIR(1:IDIR)//CRTABLEFIL(1:IFIL)
+        CLFN=Trim(CLZZZ)//"/ifs/"//CRTABLEDIR(1:IDIR)//CRTABLEFIL(1:IFIL)
       endif
       OPEN(NULRAD,FILE=CLFN,ACTION="READ",STATUS="OLD",ERR=999)
       GOTO 1000
@@ -1948,9 +1947,9 @@ IF (LOUTPUT) THEN
     ENDIF
   ENDIF
   WRITE(UNIT=KULOUT,FMT='('' LDIAGFORCING = '',L5)')LDIAGFORCING
-  WRITE(UNIT=KULOUT,*) 'LApproxLwUpdate =', LApproxLwUpdate
-  WRITE(UNIT=KULOUT,*) 'LApproxSwUpdate =', LApproxSwUpdate
-  WRITE(UNIT=KULOUT,*) 'LCentredTimeSZA =', LCentredTimeSZA
+  WRITE(UNIT=KULOUT,FMT=*) 'LApproxLwUpdate =', LApproxLwUpdate
+  WRITE(UNIT=KULOUT,FMT=*) 'LApproxSwUpdate =', LApproxSwUpdate
+  WRITE(UNIT=KULOUT,FMT=*) 'LCentredTimeSZA =', LCentredTimeSZA
 
   WRITE(UNIT=KULOUT,FMT='('' LONEWSW= '',L5 &
    & ,'' NRADIP = '',I1 &

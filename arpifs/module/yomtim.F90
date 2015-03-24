@@ -1,6 +1,6 @@
 MODULE YOMTIM
 
-USE PARKIND1  ,ONLY : JPRB
+USE PARKIND1  ,ONLY : JPRD
 
 IMPLICIT NONE
 
@@ -14,9 +14,9 @@ SAVE
 ! RVSTART : vector CPU time between the start of the job and last call to the
 ! RTIMEF : wallclock time between the last two calls to the timer
 
-REAL(KIND=JPRB) :: RSTART
-REAL(KIND=JPRB) :: RVSTART
-REAL(KIND=JPRB) :: RTIMEF
+REAL(KIND=JPRD) :: RSTART
+REAL(KIND=JPRD) :: RVSTART
+REAL(KIND=JPRD) :: RTIMEF
 
 !     ------------------------------------------------------------------
 END MODULE YOMTIM

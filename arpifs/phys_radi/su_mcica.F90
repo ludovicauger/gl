@@ -38,6 +38,7 @@ SUBROUTINE SU_MCICA
 !        ORIGINAL : 2006-01-05
 !     G.Mozdzynski March 2011 read constants from files
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB, JPIM
@@ -52,8 +53,8 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IULTMP
 
-CHARACTER(LEN = 80) :: ZZZ
-CHARACTER(LEN = 80) :: f1
+CHARACTER(LEN = 80) :: CLZZZ
+CHARACTER(LEN = 80) :: CLF1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -62,25 +63,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU_MCICA',0,ZHOOK_HANDLE)
-ASSOCIATE(NMCI1=>YREMCICA%NMCI1, NMCI2=>YREMCICA%NMCI2, XCW=>YREMCICA%XCW)
+ASSOCIATE(NMCI1=>YREMCICA%NMCI1, NMCI2=>YREMCICA%NMCI2, XCW=>YREMCICA%XCW, XCW_D=>YREMCICA%XCW_D)
 
 NMCI1 = 1000
 NMCI2 = 140
 
 IF( MYPROC==1 )THEN
   IULTMP = RESERVE_LUN()
-  call getenv("DATA",ZZZ)
-  if(ZZZ /= " ") then
-    f1=Trim(ZZZ)//"/ifsdata/MCICA"
-    write(0,*)'Reading ',f1
-    OPEN(IULTMP,FILE=f1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+  call getenv("DATA",CLZZZ)
+  if(CLZZZ /= " ") then
+    CLF1=Trim(CLZZZ)//"/ifsdata/MCICA"
+    write(0,*)'Reading ',CLF1
+    OPEN(IULTMP,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
   else
     OPEN(IULTMP,FILE='MCICA',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
   endif
 
-  READ(IULTMP,ERR=1001) XCW
+  READ(IULTMP,ERR=1001) XCW_D
   CLOSE(IULTMP)
   CALL FREE_LUN(IULTMP)
+  XCW = REAL(XCW_D,JPRB)
 
 ENDIF
 IF( NPROC>1 )THEN

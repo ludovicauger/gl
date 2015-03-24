@@ -36,9 +36,10 @@ SUBROUTINE GETNEMO(KSTEP)
 !       K. Mogensen March 2014. Apply a maximum seaice of 1.0 to
 !                               avoid problems in surf.
 !       T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!     F. Vana  05-Mar-2015  Support for single precision
 !     -----------------------------------------------------------
    
-USE PARKIND1 , ONLY : JPRB, JPIM
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE, ONLY : MPL_COMM
@@ -51,10 +52,10 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KSTEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB) :: ZGSST(YRGEM%NGPTOT)
-REAL(KIND=JPRB) :: ZGICE(YRGEM%NGPTOT)
-REAL(KIND=JPRB) :: ZGUCUR(YRGEM%NGPTOT)
-REAL(KIND=JPRB) :: ZGVCUR(YRGEM%NGPTOT)
+REAL(KIND=JPRD) :: ZGSST(YRGEM%NGPTOT)
+REAL(KIND=JPRD) :: ZGICE(YRGEM%NGPTOT)
+REAL(KIND=JPRD) :: ZGUCUR(YRGEM%NGPTOT)
+REAL(KIND=JPRD) :: ZGVCUR(YRGEM%NGPTOT)
 INTEGER(KIND=JPIM) :: JL
 
 !     -----------------------------------------------------------
@@ -91,7 +92,7 @@ IF (LMCCDYNSEAICE) THEN
       &                       FRACICE, THKICE, SNTICE, ZGUCUR, ZGVCUR )
    DO JL=1,NGPTOT
       CLIMR(JL,NP2,NCLIMR+1)=TEMPSEA(JL)
-      CLIMR(JL,NP2,NCLIMR+2)=MIN(FRACICE(JL),1.0_JPRB)
+      CLIMR(JL,NP2,NCLIMR+2)=MIN(FRACICE(JL),1.0_JPRD)
    ENDDO
    
 ELSE
@@ -101,7 +102,7 @@ ELSE
    
    DO JL=1,NGPTOT
       CLIMR(JL,NP2,NCLIMR+1)=ZGSST(JL)
-      CLIMR(JL,NP2,NCLIMR+2)=MIN(ZGICE(JL),1.0_JPRB)
+      CLIMR(JL,NP2,NCLIMR+2)=MIN(ZGICE(JL),1.0_JPRD)
    ENDDO
    
 ENDIF

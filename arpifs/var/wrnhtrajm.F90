@@ -75,12 +75,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP95(YRDIM%NPROMA)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, IPCKUNIT, ISTAGPB, IWORDS, JF
+INTEGER(KIND=JPIM) :: IJUMP, ISTAGPB, IWORDS, JF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "fillb.intfb.h"
 
 !     ------------------------------------------------------------------

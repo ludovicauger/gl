@@ -46,6 +46,10 @@
 !     -------------
 !          A.BENEDETTI - ECMWF 12.08.2008
 
+!     MODIFICATIONS.
+!     -------------
+!      F. Vana  05-Mar-2015  Support for single precision
+
 !--------------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -200,13 +204,13 @@ DO JJ=KMXCOUNT,1,-1
      ZANGLE(JMU) = ZANGLE(JMU-1) - ZSTEP
 
      ZHEYGR5 = (1.-ZAUX5**2)/ &
-        &       (1. + ZAUX5**2 - 2.0_JPRB * ZAUX5 * DCOS(ZANGLE(JMU)) )**(3./2.)
+        &       (1. + ZAUX5**2 - 2.0_JPRB * ZAUX5 * COS(ZANGLE(JMU)) )**(3./2.)
 
      ZPHASEL_IN5(1,JLEV,1,JMU) = ZHEYGR5
     ENDDO
 
 ! Phase function at scattering angle of 180 degrees
-    ZPHASEL_IN5(1,JLEV,1,1) = (1.-ZAUX5**2)  / (1. + ZAUX5**2 - 2._JPRB * ZAUX5* DCOS(ZPI) )**(3./2.)
+    ZPHASEL_IN5(1,JLEV,1,1) = (1.-ZAUX5**2)  / (1. + ZAUX5**2 - 2._JPRB * ZAUX5* COS(ZPI) )**(3./2.)
 
    ENDDO
 
@@ -234,10 +238,10 @@ DO JJ=KMXCOUNT,1,-1
    DO JLEV = NFLEVG,1,-1
        ZAUX5 = ZAERASY5(JLEN,JLEV,JJ)
 
-       ZAUX=ZAUX -( 2.0_JPRB *ZAUX5* ZPHASEL_IN(1,JLEV,1,1)*(1+ZAUX5**2 -2.0_JPRB*ZAUX5*DCOS(ZPI) )**(3./2.)  &
+       ZAUX=ZAUX -( 2.0_JPRB *ZAUX5* ZPHASEL_IN(1,JLEV,1,1)*(1+ZAUX5**2 -2.0_JPRB*ZAUX5*COS(ZPI) )**(3./2.)  &
       &     + (1.0_JPRB - ZAUX5**2) * (3._JPRB/2._JPRB)   &
-      &     * ( 2._JPRB * ZAUX5 - 2._JPRB * DCOS(ZPI) )**(1./2.) * ZPHASEL_IN(1,JLEV,1,1) ) &
-      &     / (1. + ZAUX5**2 - 2.0_JPRB * ZAUX5 * DCOS(ZPI) )**3 
+      &     * ( 2._JPRB * ZAUX5 - 2._JPRB * COS(ZPI) )**(1./2.) * ZPHASEL_IN(1,JLEV,1,1) ) &
+      &     / (1. + ZAUX5**2 - 2.0_JPRB * ZAUX5 * COS(ZPI) )**3 
 
       ZPHASEL_IN(1,JLEV,1,1) = 0.0_JPRB
 
@@ -248,10 +252,10 @@ DO JJ=KMXCOUNT,1,-1
        ZHEYGR = ZHEYGR + ZPHASEL_IN(1,JLEV,1,JMU)
        ZPHASEL_IN(1,JLEV,1,JMU) = 0.0_JPRB 
 
-       ZAUX = ZAUX - ( 2.0_JPRB * ZAUX5 * ZHEYGR * (1+ZAUX5**2 -2.0_JPRB * ZAUX5 * DCOS(ZANGLE(JMU)) )**(3./2.)  &
+       ZAUX = ZAUX - ( 2.0_JPRB * ZAUX5 * ZHEYGR * (1+ZAUX5**2 -2.0_JPRB * ZAUX5 * COS(ZANGLE(JMU)) )**(3./2.)  &
       &     + (1.0_JPRB - ZAUX5**2) * (3._JPRB/2._JPRB)    &
-      &     * ( 2._JPRB * ZAUX5 - 2._JPRB * DCOS(ZANGLE(JMU)) )**(1./2.)* ZHEYGR  ) &
-      &     / (1. + ZAUX5**2 - 2.0_JPRB * ZAUX5 * DCOS(ZANGLE(JMU)) )**3
+      &     * ( 2._JPRB * ZAUX5 - 2._JPRB * COS(ZANGLE(JMU)) )**(1./2.)* ZHEYGR  ) &
+      &     / (1. + ZAUX5**2 - 2.0_JPRB * ZAUX5 * COS(ZANGLE(JMU)) )**3
  
        ZHEYGR = 0.0_JPRB
 

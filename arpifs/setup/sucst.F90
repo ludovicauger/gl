@@ -46,9 +46,10 @@ SUBROUTINE SUCST(KULOUT,KDAT,KSSS,KPRINTLEV)
 !        A.Voldoire: 11-03    LASTRF to prevent any drift in insolation
 !      N. Semane+P.Bechtold   add RDAYI/RHOUR
 !      K. Yessad (July 2014): Move some variables.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
@@ -81,7 +82,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPRINTLEV
 
 INTEGER(KIND=JPIM) :: IA, ID, IDAT, IM, ISSS, J, IA2
 
-REAL(KIND=JPRB) :: ZDE, ZET, ZJU, ZRS, ZRSREL, ZTETA, ZTI, ZTI2
+REAL(KIND=JPRD) :: ZJU
+REAL(KIND=JPRB) :: ZDE, ZET, ZRS, ZRSREL, ZTETA, ZTI, ZTI2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
@@ -174,7 +176,8 @@ R1SA=REAL(1.0_JPRB/REAL(RA,KIND(1.0_JPRB)),KIND(R1SA))
 !*       4.    DEFINE RADIATION CONSTANTS.
 !              ---------------------------
 
-RSIGMA=2.0_JPRB * RPI**5 * RKBOL**4 /(15._JPRB* RCLUM**2 * RHPLA**3)
+!RSIGMA=2.0_JPRB * RPI**5 * RKBOL**4 /(15._JPRB* RCLUM**2 * RHPLA**3)
+RSIGMA=2.0_JPRB * RPI**5 * (RKBOL/RHPLA)**3 * RKBOL /(15._JPRB* RCLUM**2) 
 IF( LAQUA ) THEN
   RI0=1365._JPRB
 ELSE

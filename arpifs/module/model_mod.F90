@@ -433,14 +433,12 @@ CHARACTER (LEN=*), INTENT(IN) :: CDNAM
 
 INTEGER(KIND=JPIM) :: IOS
 CHARACTER (LEN=35) :: CLINE = '----------------------------------'
-LOGICAL :: LOPENED
+LOGICAL :: LLOPENED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "ddhoff.intfb.h"
 #include "su0phy.intfb.h"
-#include "sualmdh.intfb.h"
-#include "sualtdh.intfb.h"
 #include "suarg.intfb.h"
 #include "sudimf1.intfb.h"
 #include "sudimf2.intfb.h"
@@ -469,8 +467,8 @@ CALL GEOMETRY_SET(SELF%GEOM)
 CALL MODEL_SET(SELF)
 
 !* Open namelist
-INQUIRE(NULNAM,OPENED=LOPENED)
-IF (LOPENED) CLOSE(NULNAM)
+INQUIRE(NULNAM,OPENED=LLOPENED)
+IF (LLOPENED) CLOSE(NULNAM)
 OPEN(NULNAM,FILE=CDNAM,ACTION='READ',IOSTAT=IOS)
 IF (IOS /= 0) &
   & CALL ABOR1("MODEL_MOD:MODEL_SETUP failed to open namelist "//TRIM(CDNAM))

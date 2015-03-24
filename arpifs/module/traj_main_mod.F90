@@ -313,7 +313,7 @@ LOGICAL,INTENT(IN):: LDREADGPTRAJ
 TYPE(TRAJ_TYPE), INTENT(INOUT) :: PTRAJEC
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:), ZGP(:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: TRAJ_BUF(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZTRAJ_BUF(:,:,:)
 REAL(KIND=JPRB) :: ZR(YRDIM%NPROMA,YRDIMV%NFLEVG)
 INTEGER(KIND=JPIM) :: IVSETSC(YRDIMV%NFLEVG)
 INTEGER(KIND=JPIM):: ISTEP,JSTEP,JGFL,IGP,IFLD 
@@ -419,7 +419,7 @@ IF (istep>0) THEN
 
       IF (NS3D>NSPTRAJ) CALL ABOR1('STORE_MAIN_TRAJ: NS3D>NSPTRAJ')
 
-      ALLOCATE(TRAJ_BUF(NFLEVL,NSPEC2,NSPTRAJ))
+      ALLOCATE(ZTRAJ_BUF(NFLEVL,NSPEC2,NSPTRAJ))
       CALL GSTATS(1465,0)
       IF (LDREADGPTRAJ) THEN
         IF (LSPRT) THEN
@@ -429,13 +429,13 @@ IF (istep>0) THEN
         ENDIF
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
         DO J=1,NSPEC2
-          TRAJ_BUF(:,J,1:IFLD)=YDSPEC%SP3D(:,J,1:IFLD)
+          ZTRAJ_BUF(:,J,1:IFLD)=YDSPEC%SP3D(:,J,1:IFLD)
         ENDDO
 !$OMP END PARALLEL DO
       ELSE
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
         DO J=1,NSPEC2
-          TRAJ_BUF(:,J,1:NS3D)=YDSPEC%SP3D(:,J,:)
+          ZTRAJ_BUF(:,J,1:NS3D)=YDSPEC%SP3D(:,J,:)
         ENDDO
 !$OMP END PARALLEL DO
       ENDIF
@@ -454,7 +454,7 @@ IF (istep>0) THEN
         CALL GSTATS(1465,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
         DO J=1,NSPEC2
-          TRAJ_BUF(:,J,3)=ZSP(:,J)
+          ZTRAJ_BUF(:,J,3)=ZSP(:,J)
         ENDDO
 !$OMP END PARALLEL DO
         CALL GSTATS(1465,1)
@@ -465,7 +465,7 @@ IF (istep>0) THEN
             CALL GSTATS(1465,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
             DO J=1,NSPEC2
-              TRAJ_BUF(:,J,4)=ZSP(:,J)
+              ZTRAJ_BUF(:,J,4)=ZSP(:,J)
             ENDDO
 !$OMP END PARALLEL DO
             CALL GSTATS(1465,1)
@@ -476,7 +476,7 @@ IF (istep>0) THEN
             CALL GSTATS(1465,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
             DO J=1,NSPEC2
-              TRAJ_BUF(:,J,5)=ZSP(:,J)
+              ZTRAJ_BUF(:,J,5)=ZSP(:,J)
             ENDDO
 !$OMP END PARALLEL DO
             CALL GSTATS(1465,1)
@@ -493,7 +493,7 @@ IF (istep>0) THEN
       write(clfile( 7: 8),'(I2.2)')nuptra
       !    write(clfile(18:20),'(I3.3)')istep
       ! Only Vor, Div, Tem are written out as spectral fields if LREADGPTRAJ
-      CALL copy_spa2spec(NSPTRAJ,1,NS1D,TRAJ_BUF,YDSPEC%SP,YDSPEC%SP1D,ptrajec%spec)
+      CALL copy_spa2spec(NSPTRAJ,1,NS1D,ZTRAJ_BUF,YDSPEC%SP,YDSPEC%SP1D,ptrajec%spec)
       if (FILTERFACTOR==1.0_JPRB .OR. ptrajec%spec%nsmax < FILTERRESOL) then
         write(nulout,*)'GREPTRAJ Saving main trajectory in ',clfile,' at step ',istep
         CALL WRITE_SPEC_TRAJ(trim(clfile),ptrajec%spec,llfirst,llast)
@@ -509,7 +509,7 @@ IF (istep>0) THEN
         do jj=0,muptra-1
           write(clfile( 7: 8),'(I2.2)') jj
           ! Only Vor, Div, Tem are written out as spectral fields if LREADGPTRAJ
-          CALL copy_spa2spec(NSPTRAJ,1,NS1D,TRAJ_BUF,YDSPEC%SP,YDSPEC%SP1D,BCKG_SPEC(jj))
+          CALL copy_spa2spec(NSPTRAJ,1,NS1D,ZTRAJ_BUF,YDSPEC%SP,YDSPEC%SP1D,BCKG_SPEC(jj))
           if (FILTERFACTOR==1.0_JPRB .OR. BCKG_SPEC(jj)%nsmax < FILTERRESOL) then
             write(nulout,*)'GREPTRAJ Saving spectral background state in ',clfile,' at step ',istep
             CALL WRITE_SPEC(trim(clfile),BCKG_SPEC(jj),llfirst)
@@ -522,7 +522,7 @@ IF (istep>0) THEN
       endif
 
       MIOTRAJMAIN(ISTEP)=ISTEP
-      DEALLOCATE(TRAJ_BUF)
+      DEALLOCATE(ZTRAJ_BUF)
 
 
     ELSE
@@ -1014,7 +1014,7 @@ REAL(KIND=JPRB) :: zsp2d(1,YRDIM%NSPEC2), zsp1d(YRDIMV%NFLEVL,YRDIMF%NS1D)
 LOGICAL :: llder, lluvder, llvor, LLBACKGR
 CHARACTER(LEN=20) :: CLFILE
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV(:,:,:,:),ZGMVS(:,:,:),ZGFL(:,:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: TRAJ_BUF(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZTRAJ_BUF(:,:,:)
 REAL(KIND=JPRB) :: ZQ(YRDIM%NPROMA,YRDIMV%NFLEVG,YRDIM%NGPBLKS)
 REAL(KIND=JPRB) :: ZR(YRDIM%NPROMA,YRDIMV%NFLEVG)
 
@@ -1124,14 +1124,14 @@ IF (ltrajgp) THEN
     ENDIF
   ENDIF
 
-  ALLOCATE(TRAJ_BUF(NFLEVL,NSPEC2,NSPTRAJ))
+  ALLOCATE(ZTRAJ_BUF(NFLEVL,NSPEC2,NSPTRAJ))
 
   ! Only Vor, Div, Tem are read in as spectral fields if LREADGPTRAJ
 
   IF (LLBACKGR) THEN
-    CALL copy_spec2spa(NSPTRAJ,1,NS1D,bckg_spec(nuptra),traj_buf,zsp2d,zsp1d)
+    CALL copy_spec2spa(NSPTRAJ,1,NS1D,bckg_spec(nuptra),ZTRAJ_BUF,zsp2d,zsp1d)
   ELSE
-    CALL copy_spec2spa(NSPTRAJ,1,NS1D,TRAJEC(mstart-1)%spec,traj_buf,zsp2d,zsp1d)
+    CALL copy_spec2spa(NSPTRAJ,1,NS1D,TRAJEC(mstart-1)%spec,ZTRAJ_BUF,zsp2d,zsp1d)
   ENDIF
 
 ! TRANSINV_MDL cannot be used because the number of fields in
@@ -1167,9 +1167,9 @@ IF (ltrajgp) THEN
   If (.NOT.LREADGPTRAJ) THEN
     ZGFL(:,:,IOFF+1:IOFF+IDIM3,NGPBLKS)=0.0_JPRB
     CALL INV_TRANS(&
-     & PSPVOR=traj_buf(:,:,1),PSPDIV=traj_buf(:,:,2),PSPSC2=ZSP2D(1:IST,:),&
-     & PSPSC3A=traj_buf(:,:,3:3+NFTHER-1),&
-     & PSPSC3B=traj_buf(:,:,4:), &
+     & PSPVOR=ZTRAJ_BUF(:,:,1),PSPDIV=ZTRAJ_BUF(:,:,2),PSPSC2=ZSP2D(1:IST,:),&
+     & PSPSC3A=ZTRAJ_BUF(:,:,3:3+NFTHER-1),&
+     & PSPSC3B=ZTRAJ_BUF(:,:,4:), &
      & LDSCDERS=LLDER,LDVORGP=LLVOR,LDDIVGP=LLDER,LDUVDER=LLUVDER,&
      & KRESOL=NRESOL,KPROMA=NPROMA,KVSETUV=NBSETLEV,KVSETSC2=IVSETSC(1:1),&
      & KVSETSC3A=NBSETLEV,KVSETSC3B=NBSETLEV,&
@@ -1179,8 +1179,8 @@ IF (ltrajgp) THEN
      & PGP3B=ZGFL(:,:,IOFF+1:IOFF+IDIM3,:))  
   ELSE
     CALL INV_TRANS(&
-     & PSPVOR=traj_buf(:,:,1),PSPDIV=traj_buf(:,:,2),PSPSC2=ZSP2D(1:IST,:),&
-     & PSPSC3A=traj_buf(:,:,3:3+NFTHER-1),&
+     & PSPVOR=ZTRAJ_BUF(:,:,1),PSPDIV=ZTRAJ_BUF(:,:,2),PSPSC2=ZSP2D(1:IST,:),&
+     & PSPSC3A=ZTRAJ_BUF(:,:,3:3+NFTHER-1),&
      & LDSCDERS=LLDER,LDVORGP=LLVOR,LDDIVGP=LLDER,LDUVDER=LLUVDER,&
      & KRESOL=NRESOL,KPROMA=NPROMA,KVSETUV=NBSETLEV,KVSETSC2=IVSETSC(1:1),&
      & KVSETSC3A=NBSETLEV,&
@@ -1240,15 +1240,15 @@ IF (ltrajgp) THEN
     ENDDO
 !$OMP END PARALLEL DO
     CALL GSTATS(1057,1)
-    ! Replace T by Tv in traj_buf and TRAJEC%spec
-    CALL DIR_TRANS(PSPSCALAR=traj_buf(:,:,3),&
+    ! Replace T by Tv in ZTRAJ_BUF and TRAJEC%spec
+    CALL DIR_TRANS(PSPSCALAR=ZTRAJ_BUF(:,:,3),&
      &      KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
      &      PGP=ZGMV(:,:,YT5%MT,:))
 
     IF (LLBACKGR) THEN
-      CALL copy_spa2spec(NSPTRAJ,1,NS1D,traj_buf,zsp2d,zsp1d,bckg_spec(nuptra))
+      CALL copy_spa2spec(NSPTRAJ,1,NS1D,ZTRAJ_BUF,zsp2d,zsp1d,bckg_spec(nuptra))
     ELSE
-      CALL copy_spa2spec(NSPTRAJ,1,NS1D,traj_buf,zsp2d,zsp1d,TRAJEC(mstart-1)%spec)
+      CALL copy_spa2spec(NSPTRAJ,1,NS1D,ZTRAJ_BUF,zsp2d,zsp1d,TRAJEC(mstart-1)%spec)
     ENDIF
   ENDIF
 
@@ -1281,7 +1281,7 @@ IF (ltrajgp) THEN
 !$OMP END PARALLEL DO
   CALL GSTATS(1058,1)
 
-  DEALLOCATE(TRAJ_BUF)
+  DEALLOCATE(ZTRAJ_BUF)
   IF (LPRTTRAJ) THEN
     IF (LLBACKGR) THEN
       WRITE(NULOUT,*)'GREPTRAJ READ_TRAJ_SPEC BACKGROUND GRID nuptra=',nuptra

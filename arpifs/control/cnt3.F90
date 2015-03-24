@@ -55,9 +55,10 @@ SUBROUTINE CNT3
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      P. Brousseau (Apr 2014) IAU
 !      K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
@@ -89,7 +90,7 @@ IMPLICIT NONE
 
 LOGICAL :: LLOVER
 
-REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
 TYPE(SPECTRAL_FIELD) :: ZSPA
 
 CHARACTER (LEN = 9) ::  CLCONF

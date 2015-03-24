@@ -70,17 +70,18 @@ SUBROUTINE STEPO(CDCONF, YDSPEC)
 !   Y. Seity 13-02-2014 apply spectral relaxation only at corrector step
 !   P. Brousseau (Feb 2014) : IAU
 !   K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYN   , ONLY : YRDYN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
 USE YOMCT0   , ONLY : NCONF, LR2D, LOPDIS, LCANARI, LOBS, LOBSC1, LOBSREF, LELAM
 USE YOMRIP   , ONLY : YRRIP
-USE YOMMP0   , ONLY : NPROC, MYPROC
+USE YOMMP0   , ONLY : NPROC
 USE YOMDYNA  , ONLY : LRUBC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLDDH  , ONLY : YRLDDH
@@ -134,7 +135,8 @@ LOGICAL :: LLIAU        ! do IAU
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point YRGFL%GFL
 LOGICAL :: LL_DFISTEP
 
-REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
+REAL(KIND=JPRB) :: ZJUM
 REAL(KIND=JPRB), DIMENSION(YGPSDT%NG2D) :: ZMIN2D, ZMAX2D
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

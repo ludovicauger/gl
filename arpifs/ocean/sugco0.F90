@@ -34,9 +34,10 @@ SUBROUTINE SUGCO0
 !     Modifications:
 !     --------------
 !      Modified 03-04-22 by P. Marquet (Cloud Forcing diag. in CUMCODM)
+!     F. Vana  05-Mar-2015  Support for single precision
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
+USE PARKIND1  ,ONLY : JPRD, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
@@ -90,23 +91,23 @@ FCRFSO=0._JPRB
 
 IF(LMCCDYNSEAICE) THEN
   ! Reset to zero
-  TAUX_OCE(:)=0.0_JPRB
-  TAUY_OCE(:)=0.0_JPRB
-  TAUX_ICE(:)=0.0_JPRB
-  TAUY_ICE(:)=0.0_JPRB
-  QS___OCE(:)=0.0_JPRB
-  QS___ICE(:)=0.0_JPRB
-  QNS__OCE(:)=0.0_JPRB
-  QNS__ICE(:)=0.0_JPRB
-  DQDT_ICE(:)=0.0_JPRB
-  EVAP_TOT(:)=0.0_JPRB
-  EVAP_ICE(:)=0.0_JPRB
-  PRCP_LIQ(:)=0.0_JPRB
-  PRCP_SOL(:)=0.0_JPRB
-  RUNOFF(:)=0.0_JPRB
-  OCERUNOFF(:)=0.0_JPRB
-  TCC_OCE(:)=0.0_JPRB
-  LCC_OCE(:)=0.0_JPRB
+  TAUX_OCE(:)=0.0_JPRD
+  TAUY_OCE(:)=0.0_JPRD
+  TAUX_ICE(:)=0.0_JPRD
+  TAUY_ICE(:)=0.0_JPRD
+  QS___OCE(:)=0.0_JPRD
+  QS___ICE(:)=0.0_JPRD
+  QNS__OCE(:)=0.0_JPRD
+  QNS__ICE(:)=0.0_JPRD
+  DQDT_ICE(:)=0.0_JPRD
+  EVAP_TOT(:)=0.0_JPRD
+  EVAP_ICE(:)=0.0_JPRD
+  PRCP_LIQ(:)=0.0_JPRD
+  PRCP_SOL(:)=0.0_JPRD
+  RUNOFF(:)=0.0_JPRD
+  OCERUNOFF(:)=0.0_JPRD
+  TCC_OCE(:)=0.0_JPRD
+  LCC_OCE(:)=0.0_JPRD
 ENDIF
 
 END ASSOCIATE

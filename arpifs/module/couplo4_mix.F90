@@ -64,10 +64,11 @@
 
 !     MODIFICATIONS.
 !     -------
+!     F. Vana  05-Mar-2015  Support for single precision
 
 MODULE COUPLO4_MIX
 
-  USE PARKIND1  ,ONLY : JPIM, JPRB
+  USE PARKIND1  ,ONLY : JPRD, JPIM
 
   USE PRISM_DUMMY_MOD
 
@@ -89,7 +90,7 @@ MODULE COUPLO4_MIX
      CHARACTER (LEN=132)  :: CNAME
      LOGICAL              :: L_IN
      LOGICAL              :: L_OUT
-     REAL(KIND=JPRB)      :: T_CALL 
+     REAL(KIND=JPRD)      :: T_CALL 
      INTEGER(KIND=JPIM)   :: IGRID 
      INTEGER(KIND=JPIM)   :: IPOINTER
      INTEGER(KIND=JPIM)   :: MASK
@@ -126,9 +127,9 @@ MODULE COUPLO4_MIX
   TYPE(PRISM_TIME_STRUCT) :: YMODEL_TIME
   TYPE(PRISM_TIME_STRUCT) :: YMODEL_TIME_BOUNDS(2)
 
-  REAL(KIND=JPRB)  :: EINCR1     ! delta minus TIME interval 
-  REAL(KIND=JPRB)  :: EINCR2     ! delta plus TIME interval 
-  REAL(KIND=JPRB)  :: EINCRMODEL ! MODEL TIME STEP
+  REAL(KIND=JPRD)  :: EINCR1     ! delta minus TIME interval 
+  REAL(KIND=JPRD)  :: EINCR2     ! delta plus TIME interval 
+  REAL(KIND=JPRD)  :: EINCRMODEL ! MODEL TIME STEP
 
    ! Exchange modus
   LOGICAL                   :: LGLOBALEXCHANGEGP ! Exchange of global fields 
@@ -140,7 +141,7 @@ MODULE COUPLO4_MIX
   INTEGER(KIND=JPIM) :: ICOMP_ID
 
 ! Storage of previous accumulated field 
-  REAL(KIND=JPRB),ALLOCATABLE  :: RPREVACC(:,:)
+  REAL(KIND=JPRD),ALLOCATABLE  :: RPREVACC(:,:)
 ! Storage of previous accumulated field index 
   INTEGER(KIND=JPIM),ALLOCATABLE  :: INDEX_RPREVACC(:)
 

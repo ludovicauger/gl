@@ -348,12 +348,12 @@ ELSE ICE_EXIST                                     ! Ice exists
       ZD_H_ICE_DT = -(ZFLK_STR_1-PQ_W_FLK(JL))/RTPL_L_F/RTPL_RHO_I
       PH_ICE_N_FLK(JL) = PH_ICE_P_FLK(JL) + ZD_H_ICE_DT *PDEL_TIME       ! Advance h_ice
       PT_ICE_N_FLK(JL) = RTPL_T_F + PH_ICE_N_FLK(JL)*ZFLK_STR_1/RTPL_KAPPA_I/ &
-	 & ZPHI_I_PR0_FLK  ! Ice temperature
+     & ZPHI_I_PR0_FLK  ! Ice temperature
 
     ELSE                                     ! Use a complete ice model
 
       ZD_H_ICE_DT  = RTPL_KAPPA_I*(RTPL_T_F-PT_ICE_P_FLK(JL))/PH_ICE_P_FLK(JL)* &
-	 & ZPHI_I_PR0_FLK
+     & ZPHI_I_PR0_FLK
       ZD_H_ICE_DT  = (PQ_W_FLK(JL)+ZD_H_ICE_DT)/RTPL_L_F/RTPL_RHO_I
       PH_ICE_N_FLK(JL) = PH_ICE_P_FLK(JL)  + ZD_H_ICE_DT*PDEL_TIME  ! Advance h_ice
 
@@ -365,7 +365,7 @@ ELSE ICE_EXIST                                     ! Ice exists
       ZFLK_STR_1  = ZC_I_FLK*PH_ICE_P_FLK(JL)
       ZD_T_ICE_DT = 0._JPRB
       ZD_T_ICE_DT = ZD_T_ICE_DT + RTPL_KAPPA_I*(RTPL_T_F-PT_ICE_P_FLK(JL))/ &
-	 & PH_ICE_P_FLK(JL)*ZPHI_I_PR0_FLK * (1._JPRB-ZR_TSTAR_ICESNOW)  ! Add flux due to heat conduction
+     & PH_ICE_P_FLK(JL)*ZPHI_I_PR0_FLK * (1._JPRB-ZR_TSTAR_ICESNOW)  ! Add flux due to heat conduction
       ZD_T_ICE_DT = ZD_T_ICE_DT - ZR_TSTAR_ICESNOW*PQ_W_FLK(JL)      ! Add flux from water to ice
       ZD_T_ICE_DT = ZD_T_ICE_DT + ZFLK_STR_2                         ! Add atmospheric fluxes
       ZD_T_ICE_DT = ZD_T_ICE_DT/RTPL_RHO_I/RTPL_C_I                    ! Total forcing
@@ -448,18 +448,18 @@ HTC_WATER: IF(PH_ICE_N_FLK(JL).GE.RH_ICE_MIN_FLK) THEN    ! Ice exists
     IF(PH_ML_P_FLK(JL).GE.RC_SMALL_FLK) THEN   ! h_ML > 0 
       PC_T_N_FLK(JL) = PC_T_P_FLK(JL)          ! C_T (thermocline) remains unchanged 
       PH_ML_N_FLK(JL) = ZDEPTH_W(JL)*(1._JPRB-(PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/ &
-	 & (PT_WML_N_FLK(JL)-PT_BOT_N_FLK(JL))/PC_T_N_FLK(JL))
+     & (PT_WML_N_FLK(JL)-PT_BOT_N_FLK(JL))/PC_T_N_FLK(JL))
       PH_ML_N_FLK(JL) = MAX(PH_ML_N_FLK(JL), 0._JPRB) ! Update the mixed-layer depth  
     ELSE                                       ! h_ML = 0 
       PH_ML_N_FLK(JL) = PH_ML_P_FLK(JL)        ! h_ML remains unchanged 
       PC_T_N_FLK(JL)  = (PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/ &
-	 & (PT_WML_N_FLK(JL)-PT_BOT_N_FLK(JL)) 
+     & (PT_WML_N_FLK(JL)-PT_BOT_N_FLK(JL)) 
       PC_T_N_FLK(JL)  = MIN(RC_T_MAX, MAX(PC_T_N_FLK(JL), RC_T_MIN)) ! Update the shape factor (thermocline)  
     END IF 
 ! Limit lake shape factor tendency to avoid instabilities
     ZD_C_T_DT=(PC_T_N_FLK(JL)-PC_T_P_FLK(JL))/PDEL_TIME
-    IF ( DABS (ZD_C_T_DT) .GT. ZD_C_T_DT_MAX ) THEN
-      PC_T_N_FLK(JL)=PC_T_P_FLK(JL)+DSIGN(ZD_C_T_DT_MAX,ZD_C_T_DT)*PDEL_TIME
+    IF ( ABS (ZD_C_T_DT) .GT. ZD_C_T_DT_MAX ) THEN
+      PC_T_N_FLK(JL)=PC_T_P_FLK(JL)+SIGN(ZD_C_T_DT_MAX,ZD_C_T_DT)*PDEL_TIME
     END IF
   END IF 
 
@@ -516,7 +516,7 @@ ELSE HTC_WATER                                      ! Open water
 
   MIXING_REGIME: IF(ZFLK_STR_1.LT.0._JPRB) THEN    ! Convective mixing 
   
-    IF ( DABS (ZD_C_T_DT) .GT. ZD_C_T_DT_MAX ) ZD_C_T_DT=DSIGN(ZD_C_T_DT_MAX,ZD_C_T_DT)
+    IF ( ABS (ZD_C_T_DT) .GT. ZD_C_T_DT_MAX ) ZD_C_T_DT=SIGN(ZD_C_T_DT_MAX,ZD_C_T_DT)
     PC_T_N_FLK(JL) = PC_T_P_FLK(JL) + ZD_C_T_DT*PDEL_TIME                ! Update C_T, assuming dh_ML/dt>0
     PC_T_N_FLK(JL) = MIN(RC_T_MAX, MAX(PC_T_N_FLK(JL), RC_T_MIN))        ! Limit C_T 
     ZD_C_T_DT = (PC_T_N_FLK(JL)-PC_T_P_FLK(JL))/PDEL_TIME                ! Re-compute dC_T/dt
@@ -533,16 +533,16 @@ ELSE HTC_WATER                                      ! Open water
         ZD_H_ML_DT = -ZQ_STAR_FLK*(ZR_TSTAR_ICESNOW*(1._JPRB+RC_CBL_1)-1._JPRB) - ZQ_BOT_FLK
         ZD_H_ML_DT = ZD_H_ML_DT/RTPL_RHO_W_R/RTPL_C_W           ! Q_* and Q_b flux terms
         ZFLK_STR_2 = (ZDEPTH_W(JL)-PH_ML_P_FLK(JL))*(PT_WML_P_FLK(JL)-PT_BOT_P_FLK(JL))* &
-	   & RC_TT_2/ZC_TT_FLK*ZD_C_T_DT 
+       & RC_TT_2/ZC_TT_FLK*ZD_C_T_DT 
         ZD_H_ML_DT = ZD_H_ML_DT + ZFLK_STR_2                    ! Add dC_T/dt term
         ZFLK_STR_2 = PI_BOT_FLK(JL) + (ZR_TI_ICESNOW-1._JPRB)*PI_H_FLK(JL) - &
-	   & ZR_TI_ICESNOW*PI_INTM_H_D_FLK(JL)
+       & ZR_TI_ICESNOW*PI_INTM_H_D_FLK(JL)
         ZFLK_STR_2 = ZFLK_STR_2 + (ZR_TI_ICESNOW-2._JPRB)*ZR_RHO_C_ICESNOW* &
-	   & (PI_H_FLK(JL)-PI_INTM_0_H_FLK(JL))
+       & (PI_H_FLK(JL)-PI_INTM_0_H_FLK(JL))
         ZFLK_STR_2 = ZFLK_STR_2/RTPL_RHO_W_R/RTPL_C_W
         ZD_H_ML_DT = ZD_H_ML_DT + ZFLK_STR_2                    ! Add radiation terms
         ZFLK_STR_2 = -RC_CBL_2*ZR_TSTAR_ICESNOW*ZQ_STAR_FLK/RTPL_RHO_W_R/RTPL_C_W/ &
-	   & MAX(ZW_STAR_SFC_FLK, RC_SMALL_FLK)
+       & MAX(ZW_STAR_SFC_FLK, RC_SMALL_FLK)
         ZFLK_STR_2 = ZFLK_STR_2 + PC_T_P_FLK(JL)*(PT_WML_P_FLK(JL)-PT_BOT_P_FLK(JL))
         ZD_H_ML_DT = ZD_H_ML_DT/ZFLK_STR_2                      ! dh_ML/dt = r.h.s.
       END IF 
@@ -600,7 +600,7 @@ ELSE HTC_WATER                                      ! Open water
 
     IF(PH_ML_N_FLK(JL).LE.PH_ML_P_FLK(JL))           &
       ZD_C_T_DT = -ZD_C_T_DT            ! Mixed-layer retreat or stationary state, dC_T/dt<0
-    IF ( DABS (ZD_C_T_DT) .GT. ZD_C_T_DT_MAX ) ZD_C_T_DT=DSIGN(ZD_C_T_DT_MAX,ZD_C_T_DT)
+    IF ( ABS (ZD_C_T_DT) .GT. ZD_C_T_DT_MAX ) ZD_C_T_DT=SIGN(ZD_C_T_DT_MAX,ZD_C_T_DT)
     PC_T_N_FLK(JL) = PC_T_P_FLK(JL) + ZD_C_T_DT*PDEL_TIME          ! Update C_T
     PC_T_N_FLK(JL) = MIN(RC_T_MAX, MAX(PC_T_N_FLK(JL), RC_T_MIN))  ! Limit C_T 
     ZD_C_T_DT = (PC_T_N_FLK(JL)-PC_T_P_FLK(JL))/PDEL_TIME          ! Re-compute dC_T/dt
@@ -617,20 +617,20 @@ ELSE HTC_WATER                                      ! Open water
       ZR_H_ICESNOW     = PH_ML_P_FLK(JL)/ZDEPTH_W(JL)
       ZR_RHO_C_ICESNOW = 1._JPRB-ZR_H_ICESNOW 
       ZR_TI_ICESNOW    = 0.5_JPRB*PC_T_P_FLK(JL)*ZR_RHO_C_ICESNOW+ZC_TT_FLK* &
-	 & (2._JPRB*ZR_H_ICESNOW-1._JPRB)
+     & (2._JPRB*ZR_H_ICESNOW-1._JPRB)
       ZR_TSTAR_ICESNOW = (0.5_JPRB+ZC_TT_FLK-ZC_Q_FLK)/ZR_TI_ICESNOW
       ZR_TI_ICESNOW    = (1._JPRB-PC_T_P_FLK(JL)*ZR_RHO_C_ICESNOW)/ZR_TI_ICESNOW
      
       ZD_T_BOT_DT = (PQ_W_FLK(JL)-ZQ_BOT_FLK+PI_W_FLK(JL)-PI_BOT_FLK(JL))/ &
-	 & RTPL_RHO_W_R/RTPL_C_W
+     & RTPL_RHO_W_R/RTPL_C_W
       ZD_T_BOT_DT = ZD_T_BOT_DT - PC_T_P_FLK(JL)*(PT_WML_P_FLK(JL)-PT_BOT_P_FLK(JL))* &
-	 & ZD_H_ML_DT
+     & ZD_H_ML_DT
       ZD_T_BOT_DT = ZD_T_BOT_DT*ZR_TSTAR_ICESNOW/ZDEPTH_W(JL) ! Q+I fluxes and dh_ML/dt term
 
       ZFLK_STR_2 = PI_INTM_H_D_FLK(JL) - (1._JPRB-ZC_Q_FLK)*PI_H_FLK(JL) - &
-	 & ZC_Q_FLK*PI_BOT_FLK(JL)
+     & ZC_Q_FLK*PI_BOT_FLK(JL)
       ZFLK_STR_2 = ZFLK_STR_2*ZR_TI_ICESNOW/(ZDEPTH_W(JL)-PH_ML_P_FLK(JL))/ &
-	 & RTPL_RHO_W_R/RTPL_C_W
+     & RTPL_RHO_W_R/RTPL_C_W
       ZD_T_BOT_DT = ZD_T_BOT_DT + ZFLK_STR_2       ! Add radiation-flux term
 
       ZFLK_STR_2 = (1._JPRB-RC_TT_2*ZR_TI_ICESNOW)/PC_T_P_FLK(JL)

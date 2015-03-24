@@ -7,6 +7,7 @@ SUBROUTINE RRTM_KGB8
 !     G.Mozdzynski March 2011 read constants from files
 !     ABozzo updated to rrtmg v4.85
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -18,7 +19,7 @@ USE YOMMP0    , ONLY : NPROC, MYPROC
 
 USE YOERRTO8 , ONLY : KAO     ,KBO       ,SELFREFO ,FORREFO,FRACREFAO ,&
  & FRACREFBO, CFC12O  ,CFC22ADJO ,KAO_MCO2,KBO_MCO2,&
- & KAO_MN2O,KBO_MN2O,KAO_MO3  
+ & KAO_MN2O,KBO_MN2O,KAO_MO3  , KAO_D, KBO_D
 
 
 !     ------------------------------------------------------------------
@@ -31,7 +32,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RRTM_KGB8',0,ZHOOK_HANDLE)
 
 IF( MYPROC==1 )THEN
-  READ(NULRAD) KAO,KBO
+  READ(NULRAD) KAO_D,KBO_D
+  KAO = REAL(KAO_D,JPRB)
+  KBO = REAL(KBO_D,JPRB)
 ENDIF
 IF( NPROC>1 )THEN
   CALL MPL_BROADCAST (KAO,MTAGRAD,1,CDSTRING='RRTM_KGB8:')

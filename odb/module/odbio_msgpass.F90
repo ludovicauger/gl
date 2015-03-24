@@ -484,7 +484,6 @@ INTEGER(KIND=JPIM), intent(in)            :: hc32(0:1)
 LOGICAL                                   :: LLiomsgpasstrace
 LOGICAL, save                             :: LL_write_empty = .FALSE.
 
-INTEGER(KIND=JPIM)                        :: io_trace
 INTEGER(KIND=JPIM), parameter             :: io_trace_default = 0
 INTEGER(KIND=JPIM), save                  :: io_trace = 0
 INTEGER(KIND=JPIM)                        :: io_msgpass_trace = 0
@@ -580,7 +579,7 @@ INTEGER(KIND=JPIM), intent(in)            :: nfiles
 CHARACTER(len=maxvarlen), intent(in)      :: dbname, CL_called_from
 CHARACTER(len=1), intent(in)              :: CLmode
 INTEGER(KIND=JPIM)                        :: imsgpass_time,imsgpass_date
-REAL(KIND=JPRB)                           :: sum_datavolume,datavolume(0:ODBMP_nproc)
+REAL(KIND=JPRB)                           :: sum_datavolume
 INTEGER(KIND=JPIM)                        :: itime(8)
 REAL(KIND=JPRB)                           :: ZHOOK_HANDLE
 REAL(KIND=JPRB), external                 :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c

@@ -1,6 +1,6 @@
       SUBROUTINE PURGE(N,LDOBSC,LL,J,R,Q,RA,QA,WRK,ETA,OLDETA,MSGLVL)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPIM, JPRB
+      USE PARKIND1, ONLY : JPRD, JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
@@ -51,11 +51,12 @@
 !     .. Local Scalars ..
       REAL(KIND=JPRB) :: REPS1, T, TQ, TR
       INTEGER(KIND=JPIM) :: I, K, LOOP
+      LOGICAL :: LLDOUBLE
 !     .. Local Arrays ..
       REAL(KIND=JPRB) :: COSQR(LMTPRS)
 !     .. External Functions ..
-      REAL(KIND=JPRB),EXTERNAL :: DDOT
-      INTEGER(KIND=JPIM) :: IDAMAX
+      REAL(KIND=JPRB),EXTERNAL :: DDOT, SDOT
+      INTEGER(KIND=JPIM) :: IDAMAX, ISAMAX
 !     .. Common blocks ..
       COMMON           /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN, &
      &                 REPS, EPS34
@@ -63,11 +64,20 @@
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('PURGE',0,ZHOOK_HANDLE)
+      LLDOUBLE = (JPRB == JPRD)
       IF (MSGLVL.GE.1) THEN
          IF (J.LE.LL+2) THEN
-            K = IDAMAX(J,ETA(1),1)
+           IF (LLDOUBLE) THEN
+             K = IDAMAX(J,ETA(1),1)
+           ELSE
+             K = ISAMAX(J,ETA(1),1)
+           ENDIF
          ELSE
-            K = IDAMAX(J-(LL+2),ETA(LL+1),1) + LL
+           IF (LLDOUBLE) THEN
+             K = IDAMAX(J-(LL+2),ETA(LL+1),1) + LL
+           ELSE
+             K = ISAMAX(J-(LL+2),ETA(LL+1),1) + LL
+           ENDIF
          END IF
          CALL PRRULE(J,6,RNM,TOL,K,ABS(ETA(K)),REPS)
       END IF
@@ -84,7 +94,11 @@
         IF (LHOOK) CALL DR_HOOK('PURGE',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
-      K = IDAMAX(J-(LL+1),ETA(LL+1),1) + LL
+      IF (LLDOUBLE) THEN 
+        K = IDAMAX(J-(LL+1),ETA(LL+1),1) + LL
+      ELSE
+        K = ISAMAX(J-(LL+1),ETA(LL+1),1) + LL
+      ENDIF
 !
       IF (ABS(ETA(K)).GT.REPS) THEN
          REPS1 = EPS1/REPS
@@ -96,15 +110,27 @@
 !
                TQ = 0.0_JPRB
                TR = 0.0_JPRB
-               DO 20 I = 1, J - 1
-                  CALL STORE(N,RETRQ,I,WRK)
-                  T = -DDOT(N,QA,1,WRK,1)
-                  TQ = TQ + ABS(T)
-                  CALL DAXPY(N,T,WRK,1,Q,1)
-                  T = -DDOT(N,RA,1,WRK,1)
-                  TR = TR + ABS(T)
-                  CALL DAXPY(N,T,WRK,1,R,1)
-   20          CONTINUE
+               IF (LLDOUBLE) THEN
+                 DO 20 I = 1, J - 1
+                   CALL STORE(N,RETRQ,I,WRK)
+                   T = -DDOT(N,QA,1,WRK,1)
+                   TQ = TQ + ABS(T)
+                   CALL DAXPY(N,T,WRK,1,Q,1)
+                   T = -DDOT(N,RA,1,WRK,1)
+                   TR = TR + ABS(T)
+                   CALL DAXPY(N,T,WRK,1,R,1)
+   20            CONTINUE
+               ELSE
+                 DO 21 I = 1, J - 1
+                   CALL STORE(N,RETRQ,I,WRK)
+                   T = -SDOT(N,QA,1,WRK,1)
+                   TQ = TQ + ABS(T)
+                   CALL SAXPY(N,T,WRK,1,Q,1)
+                   T = -SDOT(N,RA,1,WRK,1)
+                   TR = TR + ABS(T)
+                   CALL SAXPY(N,T,WRK,1,R,1)
+   21            CONTINUE
+               ENDIF
                IF (.NOT.LDOBSC) THEN
                  CALL ALLOCATE_CTLVEC(ZVAZY)
                  CALL ALLOCATE_CTLVEC(ZVAZH)
@@ -118,9 +144,15 @@
 !
 !              ....          restore local orthogonality
 !
-               T = -DDOT(N,R,1,QA,1)
-               TR = TR + ABS(T)
-               CALL DAXPY(N,T,Q,1,R,1)
+               IF (LLDOUBLE) THEN 
+                 T = -DDOT(N,R,1,QA,1)
+                 TR = TR + ABS(T)
+                 CALL DAXPY(N,T,Q,1,R,1)
+               ELSE
+                 T = -SDOT(N,R,1,QA,1)
+                 TR = TR + ABS(T)
+                 CALL SAXPY(N,T,Q,1,R,1)
+               ENDIF
 !
                IF (.NOT.LDOBSC) THEN
                  ZVAZY = R(:)
@@ -132,7 +164,11 @@
                ELSE
                  CALL OPM_OBSCOR(N,R,RA)
                ENDIF
-               RNM = SQRT(DDOT(N,RA,1,R,1))
+               IF (LLDOUBLE) THEN
+                 RNM = SQRT(DDOT(N,RA,1,R,1))
+               ELSE
+                 RNM = SQRT(SDOT(N,RA,1,R,1))
+               ENDIF
 !              %bgn%
                IF (MSGLVL.GE.1) THEN
                   CALL ANGLES(N,J,RNM,RA,Q,WRK,COSQR)

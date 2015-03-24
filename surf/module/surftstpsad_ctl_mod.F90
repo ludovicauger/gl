@@ -287,7 +287,7 @@ CALL SRFWLS(KIDIA,KFDIA,KLON,&
  & PFRTI  ,PEVAPTI5 ,ZRSFC5 ,ZRSFL5 ,&
  & LDLAND ,&
  & YDSOIL ,YDVEG,&
- & ZTSFC  ,ZTSFL)
+ & ZTSFC5 ,ZTSFL5)
 
 !     ------------------------------------------------------------------
 

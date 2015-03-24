@@ -51,7 +51,7 @@ LOGICAL           ,INTENT(OUT)   :: LD__AerosolPresent
 
 ! Local variables
 
-INTEGER(KIND=JPIM)           :: J, J__M, K__TB, I__K, I__Test
+INTEGER(KIND=JPIM)           :: J, J__M, I__TB, I__K, I__Test
 INTEGER(KIND=JPIM)           :: I__MaxChans
 INTEGER(KIND=JPIM)           :: I__Num_Aerosol_Chans
 INTEGER(KIND=JPIM)           :: I__NumFoundChans
@@ -69,8 +69,8 @@ REAL(KIND=JPRB)              :: Z__SumX, Z__SumY, Z__SumXX, Z__SumXY, Z__Det
 REAL(KIND=JPRB)              :: Z__Gradient
 REAL(KIND=JPRB)              :: Z__Norm
 
-REAL(KIND=JPRB)                  :: DIFF_Aerosol1, DIFF_Aerosol2, DIFF_Aerosol3
-REAL(KIND=JPRB), ALLOCATABLE :: TBM(:)
+REAL(KIND=JPRB)                  :: Z_DIFF_Aerosol1, Z_DIFF_Aerosol2, Z_DIFF_Aerosol3
+REAL(KIND=JPRB), ALLOCATABLE :: Z_TBM(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: I__NumFoundChans_1(:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -158,40 +158,40 @@ TestLoop2 : DO I__Test = &
 &        S__Cloud_Detect_Setup(K__SENSOR) % N__Num_Aerosol_Chans(I__Test)
    I__Aerosol_Chans => S__Cloud_Detect_Setup(K__SENSOR) % &
 &        N__Aerosol_Chans(1:I__Num_Aerosol_Chans,I__Test)
-   ALLOCATE(TBM(I__Num_Aerosol_Chans))
+   ALLOCATE(Z_TBM(I__Num_Aerosol_Chans))
    ALLOCATE(I__NumFoundChans_1(I__Num_Aerosol_Chans))
 
-   DO K__TB=1, I__Num_Aerosol_Chans
-      I__NumFoundChans_1(K__TB)=0
-      TBM(K__TB)=0
+   DO I__TB=1, I__Num_Aerosol_Chans
+      I__NumFoundChans_1(I__TB)=0
+      Z_TBM(I__TB)=0
    ENDDO
 
    DO I__K=1,K__NCHANS
       IF (P__OBSBTS(I__K) <= 0.) CYCLE
       DO J=1, 11
-         DO K__TB=1, I__Num_Aerosol_Chans
-            I__M = I__Aerosol_Chans(K__TB)-6+J
+         DO I__TB=1, I__Num_Aerosol_Chans
+            I__M = I__Aerosol_Chans(I__TB)-6+J
             IF (I__M == K__CHANID(I__K)) THEN
-               TBM(K__TB) = TBM(K__TB)+P__OBSBTS(I__K)
-               I__NumFoundChans_1(K__TB) = I__NumFoundChans_1(K__TB)+1
+               Z_TBM(I__TB) = Z_TBM(I__TB)+P__OBSBTS(I__K)
+               I__NumFoundChans_1(I__TB) = I__NumFoundChans_1(I__TB)+1
             ENDIF
          ENDDO
       ENDDO
    ENDDO
    
-   DO K__TB=1, I__Num_Aerosol_Chans
-      IF(I__NumFoundChans_1(K__TB)==0) CYCLE TestLoop2
-      TBM(K__TB) = TBM(K__TB)/I__NumFoundChans_1(K__TB)
+   DO I__TB=1, I__Num_Aerosol_Chans
+      IF(I__NumFoundChans_1(I__TB)==0) CYCLE TestLoop2
+      Z_TBM(I__TB) = Z_TBM(I__TB)/I__NumFoundChans_1(I__TB)
    ENDDO
 
-   DIFF_Aerosol1=TBM(1)-TBM(3)
-   DIFF_Aerosol2=TBM(2)-TBM(4)
-   DIFF_Aerosol3=TBM(5)-TBM(4)
+   Z_DIFF_Aerosol1=Z_TBM(1)-Z_TBM(3)
+   Z_DIFF_Aerosol2=Z_TBM(2)-Z_TBM(4)
+   Z_DIFF_Aerosol3=Z_TBM(5)-Z_TBM(4)
 
    I__Aerosol=0
    I__Cloud=0
-   IF (DIFF_Aerosol1 <= 0.2) I__Aerosol=I__Aerosol+1
-   IF (DIFF_Aerosol2 <= -1.7) I__Aerosol=I__Aerosol+1
+   IF (Z_DIFF_Aerosol1 <= 0.2) I__Aerosol=I__Aerosol+1
+   IF (Z_DIFF_Aerosol2 <= -1.7) I__Aerosol=I__Aerosol+1
       
    IF (I__Aerosol==2)  LD__AerosolPresent= .TRUE.
 

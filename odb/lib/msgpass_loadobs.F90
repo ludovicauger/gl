@@ -271,13 +271,17 @@ do jt=1,ntables
       do j=1,npools
         if (LL_poolmask(j)) then
           if (ioaid(j,jt,IOAID_LENGTH)>0) then
-            itags(j,jt) = itag
-            itag = itag + 1
-            if (fast_physproc(iope_map(j,jtact))==ODBMP_myproc) then ! If this task is an iope for this pool table
-              nw = ioaid(j,jt,IOAID_LENGTH)/sizeof_int
-              msgoff = msgoff + nw ! Add up total volume of data that needs to be sent by this PE as required for jncore allocation
-              n_messages_required = n_messages_required + 1
-            endif
+            destPE = fast_physproc(j)
+            !if (destPE /= ODBMP_myproc)then ! send message to owner pe, only if this pe is not the owner
+              itags(j,jt) = itag
+              itag = itag + 1
+              if (fast_physproc(iope_map(j,jtact))==ODBMP_myproc) then ! If this task is an iope for this pool/table
+  
+                nw = ioaid(j,jt,IOAID_LENGTH)/sizeof_int
+                msgoff = msgoff + nw ! Add up total volume of data that needs to be sent by this PE as required for jncore allocation
+                n_messages_required = n_messages_required + 1
+              endif
+            !endif
           endif
         endif
       enddo
@@ -304,7 +308,6 @@ msgoff = 0
 !************************************************************
 ! Read / send section
 !************************************************************
-!iprev = -1
 nsent = 0
 nread = 0
 nfiles = 0
@@ -323,7 +326,7 @@ do jt=1,ntables
       prev_fileno = -1
       call define_filemask_for_this_table(LL_filemask, LL_lastpool, LL_poolmask, jt, npools, ioaid)
       do j=1,npools
-        if (fast_physproc(iope_map(j,jtact))==ODBMP_myproc) then
+        if (fast_physproc(iope_map(j,jtact))==ODBMP_myproc) then  ! If this pe is an iope for this pool/table
           ! If non-zero data for this pool then read data from file
           if (LL_poolmask(j).and.(ioaid(j,jt,IOAID_LENGTH)>0)) then
             nw = ioaid(j,jt,IOAID_LENGTH)/sizeof_int
@@ -331,10 +334,15 @@ do jt=1,ntables
             call read_next_pool_from_hc32_file(dbname, filename, CLtbl, incore,ioaid,global_pool_offset,npools,io,hc32,NHDR,j,   &
       &                                        jt,ipoolno,igrpsize,nbytes,nrows,ncols,npad,nw,jsta,nread, &
       &                                        nfiles,datavolume,LL_poolmask,LL_lastpool,LLiotrace,prev_fblk,prev_fileno)
-            ! Send message
+            ! Send message (if required)
             destPE = fast_physproc(j)
-            itag = itags(j,jt)
-            call send_message_to_pe(nw,incore,jncore,msgoff,destPE,itag,imp_type,jsendreq,LLiomsgpasstrace, CLtbl,nsent)
+            if (destPE /= ODBMP_myproc)then ! send message to owner pe, only if this pe is not the owner
+                itag = itags(j,jt)
+                call send_message_to_pe(nw,incore,jncore,msgoff,destPE,itag,imp_type,jsendreq,LLiomsgpasstrace, CLtbl,nsent)
+            else ! if this pe owns the pool, then no need to send message - put incore directly
+                call allocate_incore(incore, nw + 1, iret)
+                call put_data_incore_for_this_pool_table(khandle,CLtbl,filename,j,incore,NHDR)
+            endif
           end if
         endif
       enddo
@@ -352,29 +360,23 @@ do jt=1,ntables
     CLtbl = cltable(jt)(2:) !-- Strip off the leading '@'-character
     jtact = active_table_id(jt)
     if (maxval(ioaid(1:npools,jt,IOAID_LENGTH),dim=1)>0) then
-    !if (maxval(iope_map(1:npools,jtact))/=-1) then  ! only proceed with this table if there is data in it
       do j=1,npools
-        if (LL_mypool(j)) then
-          nw = ioaid(j,jt,IOAID_LENGTH)/sizeof_int
-          if (LL_poolmask(j) .AND. nw > 0) then
-            itag = itags(j,jt)
-            pe = fast_physproc(iope_map(j,jtact))   ! Source PE
-            call allocate_incore(incore, nw + 1, iret)
-            call receive_message_for_this_pool_table(pe,nw,itag,j,LLiomsgpasstrace,incore,filename,CLtbl,CL_called_from)
-            call put_data_incore_for_this_pool_table(khandle,CLtbl,filename,j,incore,NHDR)
+        pe = fast_physproc(iope_map(j,jtact))   ! Source PE
+        if (pe /= ODBMP_myproc)then ! If source pe is not this PE, then receive message, otherwise the data has already been put incore so do nothing
+          if (LL_mypool(j)) then
+            nw = ioaid(j,jt,IOAID_LENGTH)/sizeof_int
+            if (LL_poolmask(j) .AND. nw > 0) then
+              itag = itags(j,jt)
+              call allocate_incore(incore, nw + 1, iret)
+              call receive_message_for_this_pool_table(pe,nw,itag,j,LLiomsgpasstrace,incore,filename,CLtbl,CL_called_from)
+              call put_data_incore_for_this_pool_table(khandle,CLtbl,filename,j,incore,NHDR)
+            endif
           endif
         endif
       enddo
     endif
   endif
 enddo
-
-!************************************************************
-! Wait for any outstanding messages to be received
-!************************************************************
-!if(nsent > 0 ) then
-!  call mpl_wait(jncore, KREQUEST=JSENDREQ(1:nsent),CDSTRING="MSGPASS_LOADOBS Wait")
-!endif
 
 kret = n_tables_read ! Return code of msgpass_loadobs = No. of tables stored/loaded
 

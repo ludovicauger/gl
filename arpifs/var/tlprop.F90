@@ -205,7 +205,7 @@ do jiter=1,itermax
   LIDMODEL=.FALSE.
   L3DFGAT=.FALSE.
   clfinc=cfninsh
-  write(cfninsh(1:2),'(I2.2)') jiter 
+  write(yroph%cfninsh(1:2),'(I2.2)') jiter 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!
   CALL CNT3TL
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!

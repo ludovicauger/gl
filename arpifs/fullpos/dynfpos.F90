@@ -49,9 +49,10 @@ SUBROUTINE DYNFPOS
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !    R. El Khatib : 27-May-2013 Compute matrixes in the setup
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!     F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
@@ -78,7 +79,7 @@ CHARACTER(LEN=9) :: CLOPDIS ! config displayed for opdis
 
 INTEGER(KIND=JPIM) :: IEN, IST, JSCAN
 
-REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

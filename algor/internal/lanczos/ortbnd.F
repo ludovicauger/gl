@@ -1,6 +1,6 @@
       SUBROUTINE ORTBND(N,J,ALF,BET,ETA,OLDETA)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPIM, JPRB
+      USE PARKIND1, ONLY : JPRD, JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !     .... Update the eta recurrence.
@@ -17,7 +17,7 @@
 !     .... ETA    orthogonality estimate of Lanczos vectors at step J+1
 !     .... OLDETA orthogonality estimate of Lanczos vectors at step J
 !
-!     .... BLAS routines:    DSWAP
+!     .... BLAS routines:    DSWAP, SSWAP
 !
       IMPLICIT NONE
 !
@@ -62,7 +62,11 @@
          OLDETA(I) = (OLDETA(I)+SIGN(T,OLDETA(I)))/RNM
    20 CONTINUE
       OLDETA(J-1) = T/RNM
-   40 CALL DSWAP(J-1,OLDETA,1,ETA,1)
+   40 IF (JPRB == JPRD) THEN
+        CALL DSWAP(J-1,OLDETA,1,ETA,1)
+      ELSE
+        CALL SSWAP(J-1,OLDETA,1,ETA,1)
+      ENDIF
       ETA(J) = EPS1
       IF (LHOOK) CALL DR_HOOK('ORTBND',1,ZHOOK_HANDLE)
       ENDSUBROUTINE ORTBND

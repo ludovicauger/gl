@@ -45,9 +45,10 @@
 !     Modifications.
 !     --------------
 !      K. Yessad (Aug 2009): improve comments.
+!     F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 !
-      USE PARKIND1, ONLY : JPIM, JPRB
+      USE PARKIND1, ONLY : JPRD, JPIM, JPRB
 !
       IMPLICIT NONE
 !
@@ -59,14 +60,21 @@
       REAL(KIND=JPRB) :: V(NDIM)
       REAL(KIND=JPRB) :: DEPS
       REAL(KIND=JPRB) :: EPS,S,X,ZMX
-      INTEGER(KIND=JPIM),EXTERNAL :: IDAMAX
+      LOGICAL :: LLDOUBLE
+      INTEGER(KIND=JPIM),EXTERNAL :: IDAMAX, ISAMAX
 !
 !     ------------------------------------------------------------------
 !
       IF(N.LT.1)RETURN
-        EPS=0.0_JPRB
+
+      LLDOUBLE = (JPRB == JPRD)
+      EPS=0.0_JPRB
       NDIA=NDIM+1
-      IMX=IDAMAX(N,A(1,1),NDIA)
+      IF (LLDOUBLE) THEN 
+        IMX=IDAMAX(N,A(1,1),NDIA)
+      ELSE
+        IMX=ISAMAX(N,A(1,1),NDIA)
+      ENDIF
       ZMX=A(IMX,IMX)*REAL(N*N,KIND=JPRB)
 !     SECTION 1 & 2 COMBINED IN THIS VERSION
 !**** 1. ROOT FREE CHOLESKY DECOMPOSITION  A =L D L(TRANSPOSE)
@@ -132,7 +140,11 @@
  43   CONTINUE
  44   CONTINUE
 !
- 50   IMX=IDAMAX(N,A(1,1),NDIA)
+ 50   IF (LLDOUBLE) THEN
+        IMX=IDAMAX(N,A(1,1),NDIA)
+      ELSE
+        IMX=ISAMAX(N,A(1,1),NDIA)
+      ENDIF
       COND=1.0_JPRB/ABS(A(IMX,IMX)*ZMX)
       RETURN
 !

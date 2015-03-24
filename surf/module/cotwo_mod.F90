@@ -16,6 +16,7 @@ SUBROUTINE COTWO(KIDIA,KFDIA,KLON,LDLAND, PAN, PAG, PRD, PGS, PGC, PCSP, &
 !     S. Lafont (ECMWF) vectorisation 04/2006 
 !     S. Lafont (ECMWF) optimization  10/2006
 !     G. Balsamo (ECMWF) 24/3/2014 cleaning and LDLAND protection
+!      F. Vana  05-Mar-2015  Support for single precision
 !     PURPOSE
 !     -------
 !     Calculates net assimilation of CO2 and leaf conductance.
@@ -112,9 +113,15 @@ REAL(KIND=JPRB) :: ZAGR(KLON), ZAG(KLON), Z1
    !  ZAGR    = assimilation rate ratio (-)
    !  ZAG     = modified gross assimilation rate (kgCO2 kgAir-1 m s-1)
 
+REAL(KIND=JPRB) :: ZEPSILON
+
 IF (LHOOK) CALL DR_HOOK('COTWO_MOD:COTWO',0,ZHOOK_HANDLE)
+
 ASSOCIATE(RAIRTOH2O=>YDAGS%RAIRTOH2O, RCO2TOH2O=>YDAGS%RCO2TOH2O, &
  & RCONDSTMIN=>YDAGS%RCONDSTMIN, RRDCF=>YDAGS%RRDCF)
+
+ZEPSILON=100._JPRB*EPSILON(ZEPSILON)
+
 !*       1.     COMPUTE PRELIMINARY QUANITIES NEEDED FOR CO2 MODEL
 !               --------------------------------------------------
 ! initialization of local variable
@@ -172,7 +179,8 @@ DO JL=KIDIA,KFDIA
     ZAM(JL)=MAX(ZAM(JL),ZAMIN(JL))
 
     PRD(JL)=ZAM(JL)*RRDCF
-    ZEXP1=(1._JPRB-EXP(-ZEPS(JL)*PIA(JL)/(ZAM(JL)+PRD(JL))))
+    ZEXP1=(1._JPRB-EXP(-ZEPS(JL)*PIA(JL)/ &
+    & SIGN(MAX(ABS(ZAM(JL)+PRD(JL)),ZEPSILON),ZAM(JL)+PRD(JL))))
 
     PAN(JL)=(ZAM(JL)+PRD(JL))*ZEXP1-PRD(JL)
     PAN(JL)=MAX(-PRD(JL),PAN(JL))
@@ -192,7 +200,7 @@ DO ITERCSTOM=1,INTER
 
   DO JL=KIDIA,KFDIA
     IF (LDLAND(JL)) THEN
-      ZAGR(JL)=(PAN(JL)+PRD(JL))/(ZAM(JL)+PRD(JL))   
+      ZAGR(JL)=(PAN(JL)+PRD(JL))/SIGN(MAX(ABS(ZAM(JL)+PRD(JL)),ZEPSILON),ZAM(JL)+PRD(JL))
       ZDRAP(JL)=MIN(1._JPRB,PDS(JL)/PDMAX(JL))
       ZAG(JL)=PAN(JL)-ZAMIN(JL)*ZDRAP(JL)*ZAGR(JL)+PRD(JL)*(1._JPRB-ZAGR(JL))
       Z1=1._JPRB/(PCSP(JL)-ZCI(JL))

@@ -37,7 +37,9 @@
 !     -------------
 !          A.BENEDETTI - ECMWF 11.08.2008
 
+!     MODIFICATIONS.
 !     ----------------
+!      F. Vana  05-Mar-2015  Support for single precision
 !--------------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -182,12 +184,12 @@ ASSOCIATE(NGEMS=>YGFL%NGEMS, &
   DO JMU = 2, KNBMU
    ZANGLE = ZANGLE - ZSTEP
    ZHEYGR = (1.-ZAERASY(JLEN,JLEV,JJ)**2) / (1. + ZAERASY(JLEN,JLEV,JJ)**2 - 2._JPRB * ZAERASY(JLEN,JLEV,JJ) * &
-     &      DCOS(ZANGLE) )**(3./2.)
+     &      COS(ZANGLE) )**(3./2.)
 
    ZPHASEL_IN(1,JLEV,1,JMU) = ZHEYGR
   ENDDO
    ZPHASEL_IN(1,JLEV,1,1)  = (1.-ZAERASY(JLEN,JLEV,JJ)**2)  / (1. + ZAERASY(JLEN,JLEV,JJ)**2 - 2._JPRB *  &
-     &                         ZAERASY(JLEN,JLEV,JJ) * DCOS(ZPI) )**(3./2.)
+     &                         ZAERASY(JLEN,JLEV,JJ) * COS(ZPI) )**(3./2.)
 
  ENDDO
 

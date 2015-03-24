@@ -44,10 +44,11 @@ SUBROUTINE STEPO_OOPS(CDCONF,YDSPEC)
 ! -------------
 !   J.Hague      : 08-2013  Abreiviated version of STEPO for OOPS
 !   K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYN   , ONLY : YRDYN
 USE YOMLUN   , ONLY : NULOUT
@@ -60,7 +61,7 @@ USE YOMECTAB , ONLY : YECVAR
 USE YOMVRTL  , ONLY : L131TL, LOBSTL
 USE YOMCOAPHY, ONLY : YRCOAPHY
 USE YOMSPSDT , ONLY : LSPSDT
-USE YOMMP0   , ONLY : MYPROC, NPROC
+USE YOMMP0   , ONLY : NPROC
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMMP    , ONLY : YRMP
 USE YOMDIM   , ONLY : YRDIM
@@ -94,7 +95,8 @@ LOGICAL :: LLFGAT, LLCALL_POSDDH
 LOGICAL :: LLCPL        ! do coupling in LAM models
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point YRGFL%GFL
 
-REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
+REAL(KIND=JPRB) :: ZJUM
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
 
 LOGICAL :: LL_DFISTEP=.FALSE. ! defined and set to .FALSE. for calls to SCAN2M
                               ! GP_MODEL in pre-cycle CY41 (Stephane MARTINEZ)

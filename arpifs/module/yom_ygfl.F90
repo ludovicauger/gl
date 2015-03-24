@@ -1,6 +1,7 @@
 MODULE YOM_YGFL
 
 USE PARKIND1 , ONLY : JPIM, JPRB
+USE CRMDIMS   ,ONLY : CRMBUFSIZE
 
 IMPLICIT NONE
 SAVE
@@ -22,9 +23,11 @@ SAVE
 ! JPNOGW  : Number of diagnostic fields for NORO GWD SCHEME
 ! JPSLDIA : Number of SL dynamics diagnostic fields
 ! JPCHEM_ASSIM : Maximum number of assimilated of chemical species
+! JPCRM : Number of CRM columns (prognostic variables space)
 !-------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), PARAMETER :: JPGFL=2163
+INTEGER(KIND=JPIM), PARAMETER :: JPCRM=CRMBUFSIZE
+INTEGER(KIND=JPIM), PARAMETER :: JPGFL=2163+JPCRM
 INTEGER(KIND=JPIM), PARAMETER :: JPNAMED_GFL=27
 INTEGER(KIND=JPIM), PARAMETER :: JPGHG=3
 INTEGER(KIND=JPIM), PARAMETER :: JPTRAC=10
@@ -197,6 +200,7 @@ END TYPE TYPE_GFL_NAML
 ! spring 2011 ECMWF   - LINTLIN
 ! Nov. 2013           - LCOMAD
 ! 2013-11, D. Degrauwe - INTFLEX attributes
+! 06-Feb-2015 F. Vana & M. Kharoutdinov - super-parametrization fields.
 
 TYPE TYPE_GFLD
 
@@ -241,6 +245,7 @@ INTEGER(KIND=JPIM) :: NUVP
 INTEGER(KIND=JPIM) :: NSLDIA
 INTEGER(KIND=JPIM) :: NSLDIAGP
 INTEGER(KIND=JPIM) :: NGFL_PHYS
+INTEGER(KIND=JPIM) :: NCRM
 LOGICAL :: LGHGRTTOV
 LOGICAL :: LCO2SFC
 LOGICAL :: LCH4SFC
@@ -356,6 +361,9 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YDAL        => NULL() ! Downdraught mesh fractio
 TYPE(TYPE_GFL_COMP),POINTER  :: YUEN        => NULL() ! Updraught entrainment
 TYPE(TYPE_GFL_COMP),POINTER  :: YUNEBH      => NULL() ! pseudo-historic convective
 
+! prognostic variables for superparameterization:
+TYPE(TYPE_GFL_COMP),POINTER  :: YCRM(:)     => NULL() ! CRM prognostic fields
+
 ! Extra fields
 
 TYPE(TYPE_GFL_COMP),POINTER  :: YEXT(:)     => NULL() ! Extra fields
@@ -405,6 +413,7 @@ TYPE(TYPE_GFL_NAML)  :: YRKTH_NL              ! Rasch-Kristjansson H tendency
 TYPE(TYPE_GFL_NAML)  :: YRKTQV_NL             ! Rasch-Kristjansson Qv tendency
 TYPE(TYPE_GFL_NAML)  :: YRKTQC_NL             ! Rasch-Kristjansson Qc tendency
 TYPE(TYPE_GFL_NAML)  :: YPHYS_NL(JPPHYS)      ! PHYS outputs 
+TYPE(TYPE_GFL_NAML)  :: YCRM_NL(JPCRM)        ! CRM_Prognostics
 
 ! Extra fields
 TYPE(TYPE_GFL_NAML)  :: YSDSAT_NL             ! Standard Deviation of the
@@ -413,7 +422,7 @@ TYPE(TYPE_GFL_NAML)  :: YCVV_NL               ! Convective Vertical Velocity
 TYPE(TYPE_GFL_NAML)  :: YFORC_NL(JPFORC)      ! Forcing precursor
 TYPE(TYPE_GFL_NAML)  :: YEZDIAG_NL(JPEZDIAG)  ! Easy diagnostics
 TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPFORC-JPEZDIAG-JPAERO-JPTRAC-JPERA40-&
- &                              JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP-JPCHEM-JPPHYS) ! Extra fields
+ &                              JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP-JPCHEM-JPPHYS-JPCRM) ! Extra fields
 
 ! Prognostic convection variables: 6 more namelist components
 TYPE(TYPE_GFL_NAML)  :: YUOM_NL               ! Updraught vert velocity

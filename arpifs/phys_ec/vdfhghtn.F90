@@ -163,6 +163,8 @@ REAL(KIND=JPRB) ::    ZQS(KLON,0:KLEV)  , ZALFAW  , ZFACW   , ZFACI   , ZFAC    
                     & ZESDP   , ZCOR    , ZDQSDTEMP(KLON)   , ZSTABILITY(KLON)  , &
                     & ZDZCLOUD(KLON)    , ZREPUST , ZEIS(KLON), ZT850 , ZGAMMA850
 
+REAL(KIND=JPRB) ::    ZTM1
+
 INTEGER(KIND=JPIM) :: ICLDBASE(KLON), I700(KLON), I850(KLON)
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
@@ -567,8 +569,11 @@ ENDDO
 !*         6.3  limit mass flux covering 50% area (M<rho*w,up*0.5)
 !               (detrainment is initiated if strong w,up slowdown)
 
+          !FV This place indicates an instability in the single precision runs
+          ZTM1 = MAX(PTM1(JL,JK),150._JPRB)  ! simply don't allow any temperature bellow 150K
           PMFLX(JL,JK) = MIN( PMFLX(JL,JK), ZWUH(JL,JK) * 0.5_JPRB &
-                           & *PAPHM1(JL,JK)/RD/PTM1(JL,JK) )         !rho
+                           & *PAPHM1(JL,JK)/RD/ZTM1 )         !rho
+                          !& *PAPHM1(JL,JK)/RD/PTM1(JL,JK) )         !rho
         ENDIF
       ENDIF
     ENDDO

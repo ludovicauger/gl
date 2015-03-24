@@ -91,10 +91,11 @@ SUBROUTINE CNT4
 !   F. Bouttier  : 28-Nov-2013 add LGUSTBYPOS gust trigger mechanism
 !   F. Vana         5-Dec-2013 arguments update for GET_TRAJ_SPEC
 !   K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 ! End Modifications
 !      ----------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULFPOS  ,NULERR, NULNAM
 USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,&
@@ -192,7 +193,8 @@ LOGICAL :: LLCFU, LLCOLA,&
  & LLTLEVOL,LLASTRAJ,llevs,LLAGHIS, LLMASCOR,&
  & LLMEAN, LLXGSTTS
 
-REAL(KIND=JPRB) :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
+REAL(KIND=JPRD) :: ZCT, ZT1, ZT2, ZVT, ZWT
+REAL(KIND=JPRB) :: ZSEC
 
 ! - IVALUES: array containing configurations
 !   1   : configuration of file writing
@@ -376,9 +378,11 @@ IF (LXFU.AND.(NCONF == 1.OR.NCONF == 302).AND.NSTOP > 0 .AND. LNF) THEN
   TDT=TSTEP
   NSTEP=0
   CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
+#ifdef WITH_NEMO
   IF(LMCC04.AND.LNEMOCOUP) THEN
      CALL UPDNEMOOCEAN(0)
   ENDIF
+#endif
   IF(LLECRAD) CALL ECRADFR
   IF(LMPHYS.AND.LRAYFM15) THEN
     CALL ECRADFR15
@@ -572,11 +576,13 @@ DO JSTEP=NSTAR2,ISTOP
   CALL UPDTIM(JSTEP,TDT,TSTEP,.TRUE.)
   ! Update ocean fields from if previus time step vas a coupled time step
   ! or we are at the beginning of the run.
+#ifdef WITH_NEMO
   IF(LMCC04.AND.LNEMOCOUP) THEN
     IF(((MOD(JSTEP-1,NFRCO)==0).AND.(JSTEP-1>0)).OR.(JSTEP==0)) THEN
       CALL UPDNEMOOCEAN(JSTEP)
     ENDIF
   ENDIF
+#endif
 
   !*     3.4   Reset semi-implicit solver in the multilevel model, and the
   !            additional horizontal diffusion operator.
@@ -1300,6 +1306,7 @@ DO JSTEP=NSTAR2,ISTOP
 
   !*     3.20  Coupling to NEMO
 
+#ifdef WITH_NEMO
   IF(NFRCO /= 0 .AND. LNEMOCOUP .AND. LMCC04) THEN
     ! Coupling to NEMO except at timestep NSTAR2 
     ! where we reset the fluxes to zero to avoid 
@@ -1317,6 +1324,7 @@ DO JSTEP=NSTAR2,ISTOP
       CALL COUPLNEMO(NSTEP)
     ENDIF
   ENDIF
+#endif
 
   !*     3.21  Write animation file (ISP)
 

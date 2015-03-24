@@ -34,10 +34,11 @@ SUBROUTINE ININEMO
 !       S. Keeley + K. Mogensen Januar 2012 update to support LIM2.
 !       T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !       K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 !     -----------------------------------------------------------
    
 ! Kinds, Dr Hook + Output unit.
-USE PARKIND1 , ONLY : JPRB, JPIM
+USE PARKIND1 , ONLY : JPRD, JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 ! MPP Stuff and coupling time step.
@@ -63,10 +64,10 @@ USE YOMNEMO  , ONLY : NEMOCSTEP, NEMONSTEP
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB) :: ZLSM(YRGEM%NGPTOT)
 INTEGER(KIND=JPIM) :: IGLOBAL(YRDIM%NDLON,YRDIM%NDGLG)
 INTEGER(KIND=JPIM) :: ILOCLSM(YRGEM%NGPTOT), IGLOIND(YRGEM%NGPTOT)
 INTEGER(KIND=JPIM) :: IDATE, ITIME, ITINI, ITEND
+REAL(KIND=JPRD) :: ZTSTEP_D
 REAL(KIND=JPRB) :: ZTSTEP
 INTEGER(KIND=JPIM) :: I, ISTA, IEND, IBLK, IGL
 INTEGER(KIND=JPIM) :: JGL, JKL
@@ -88,10 +89,12 @@ ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NPROMA=>YRDIM%NPROMA, &
 ! Initialize NEMO
 
 #ifdef WITH_NEMO
-CALL NEMOGCMCOUP_INIT( MPL_COMM, IDATE, ITIME, ITINI, ITEND, ZTSTEP, .FALSE. )
+CALL NEMOGCMCOUP_INIT( MPL_COMM, IDATE, ITIME, ITINI, ITEND, ZTSTEP_D, .FALSE. )
 #else
 CALL ABOR1('ININEMO: COMPILED WITHOUT WITH_NEMO')
 #endif
+
+ZTSTEP = REAL(ZTSTEP_D,JPRB)
 
 ! Setup NEMO time step control
 
@@ -157,18 +160,13 @@ DO JKL=1,NGPTOT,NPROMA
    IEND=MIN(NPROMA,NGPTOT-JKL+1)
    IBLK=(JKL-1)/NPROMA+1
    DO I=ISTA,IEND
-      ZLSM(I+JKL-1)= SD_VF(I,YSD_VF%YLSM%MP,IBLK)
+      ! Convert to integer (to be merged later).
+      IF (SD_VF(I,YSD_VF%YLSM%MP,IBLK) > 0.5_JPRB) THEN
+        ILOCLSM(I+JKL-1)=0
+      ELSE
+        ILOCLSM(I+JKL-1)=1
+      ENDIF
    ENDDO
-ENDDO
-
-! Convert to integer (to be merged later).
-
-DO JKL=1,NGPTOT
-   IF (ZLSM(JKL) > 0.5) THEN
-      ILOCLSM(JKL)=0
-   ELSE
-      ILOCLSM(JKL)=1
-   ENDIF
 ENDDO
 
 ! Set global indicies for communication.

@@ -1,6 +1,6 @@
 MODULE YOE_McICA
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1  ,ONLY : JPRD, JPIM, JPRB
 
 IMPLICIT NONE
 
@@ -10,6 +10,7 @@ SAVE
 TYPE :: TEMCICA
 
 REAL(KIND=JPRB) :: XCW(1000,140)
+REAL(KIND=JPRD) :: XCW_D(1000,140)
 INTEGER(KIND=JPIM) :: NMcI1, NMcI2
 
 END TYPE TEMCICA
@@ -23,5 +24,6 @@ TYPE(TEMCICA), POINTER :: YREMCICA => NULL()
 !                   (= maximum number of increments in units of cumulative propability)
 ! NMcI2 : INTEGER : 2nd dimension of the XCW array (= number of g-points in RRTM_LW)
 ! XCW   : REAL    : resulting array, precomputed in su_mcica.F90
+! XCW_D : REAL    : double prec array used for reading files
 !------------------------------------------------------------------------------
 END MODULE YOE_McICA

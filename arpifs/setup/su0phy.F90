@@ -125,6 +125,7 @@ SUBROUTINE SU0PHY(KULOUT)
 !      K. Yessad (July 2013): move YOMRCOEF setup in SU0PHY (formerly in SUDIM2).
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      JJMorcrette 20130709 AEROU17
+!      F. Vana & M. Kharoutdinov 09-Feb-2015: Setup for super-parametrization scheme.
 !      A. Agusti-Panareda   09-08-2013  Add LBFASCO2 flag for GPP/REC flux adjustment
 ! End Modifications
 !-------------------------------------------------------------------------------
@@ -196,6 +197,7 @@ USE YOMDYNA  , ONLY : LGWADV, L3DTURB
 USE YOMDYNCORE,ONLY : LAQUA, LHELDSUAREZ
 USE YOMCOAPHY, ONLY : YRCOAPHY
 USE YOM_YGFL , ONLY : YGFL
+USE CRMDIMS  , ONLY : crmbufsize
 
 !     ------------------------------------------------------------------
 
@@ -231,7 +233,7 @@ LOGICAL, POINTER :: LWLCLHR, LOPTLWPR, LETRAJP, LETRAJPT, LERADI2, LERADS2, &
  & LOCMLTKE, LEOCSA, LEOCLA, LECURR, LESMOSS, LEMWAVE, &
  & LECLIPQT0, LECLIPCLDT0, LDUCTDIA, LEGBRAD, LERAINGG, LESMOS, INVML, &
  & LSPHLC, LVDFLC, LSDRLC, LZMCON, LKEXP, LVDFDS, LSDRDS, LREGWWMS, LREGSF, &
- & LNCLIN, LREGCL, LRCOEF, LTLADDIA, LGLOBRAD
+ & LNCLIN, LREGCL, LRCOEF, LTLADDIA, LGLOBRAD, LSPCRM
 
 REAL(KIND=JPRB), POINTER :: RLAIINT, RSOUTW, RNORTW, RDEGREW, RTHRFRTI, &
  & RCLDTOPP, RNORTHML, RSOUTHML, REASTML, RWESTML, ALPHA, AH0, USTARL, USTARS, &
@@ -362,6 +364,7 @@ LDUCTDIA        => YREPHY%LDUCTDIA
 LEGBRAD         => YREPHY%LEGBRAD
 NPRACCL         => YREPHY%NPRACCL
 LERAINGG        => YREPHY%LERAINGG
+LSPCRM          => YREPHY%LSPCRM
 LESMOS          => YREPHY%LESMOS
 RNORTHML        => YREPHY%RNORTHML
 RSOUTHML        => YREPHY%RSOUTHML
@@ -739,6 +742,7 @@ NPHYINT=0
 LESMOS=.FALSE.
 NPRACCL=21600
 LERAINGG=.FALSE.
+LSPCRM=.FALSE.
 
 !-------------------------------------------------------
 ! pressure above which cloud scheme is not called
@@ -1206,6 +1210,28 @@ IF(LGWADV .AND. (NDPSFI==1)) THEN
   WRITE(KULOUT,'(1X,A)') '         - LGWADV=.FALSE. '
 ENDIF
 
+! Test for Super-Parametrization scheme
+IF (LSPCRM) THEN
+  IF (crmbufsize == 0) THEN
+    IERR=IERR+1
+    WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
+    WRITE(KULOUT,'(1X,A,A,A)') ' When asking for super-parametrization ', &
+   &  'make sure your code is compilled ', &
+   &  'with SPCRM option for cpp pre-processing. '
+  ENDIF
+  IF (.NOT. LEPHYS) THEN
+    IERR=IERR+1
+    WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
+    WRITE(KULOUT,'(1X,A,A)') ' The super-parametrization package ', &
+   &  'is only available for ECMWF physics so far!'
+  ENDIF
+  WRITE(KULOUT,'(1X,A,A)') '*** SUPER-PARAMETRIZATION CRM ',&
+   & 'SCHEME IS ACTIVATED. *** '
+  WRITE(KULOUT,'(1X,A)') &
+   & 'NOTE: All the other moist processes are turned off then.'
+ENDIF
+
+
 ! TESTS FOR ALARO-0 (prognostic convection)
 IF (LCVPRO) THEN
   LCDDPRO=.TRUE.
@@ -1536,12 +1562,12 @@ WRITE(UNIT=KULOUT,FMT='('' LEPCLD = '',L5,'' LEMETHOX= '',L5 &
  & ,'' LELAIV = '',L5,'' LECTESSEL = '',L5 &
  & ,'' LEFLAKE = '',L5,'' LEOCML = '',L5,''LEOBC = '',L5 &
  & ,'' LEOBCICE = '',L5,'' LOCMLTKE = '',L5 &
- & ,'' LESMOSS = '',L5 &
+ & ,'' LESMOSS = '',L5,'' LSPCRM = '',L5  &
  & ,'' LESN09 = '',L5,'' LDUCTDIA = '',L5,'' RLAIINT = '',F7.2 &
  & ,'' LEOCLAKE = '',L5,'' LEOLAKESST= '',L5 &
  & )') &
  & LEPCLD,LEMETHOX,LE4ALB,LEVGEN,LESSRO,LELAIV,LECTESSEL,&
- & LEFLAKE,LEOCML,LEOBC,LEOBCICE,LOCMLTKE,LESMOSS,&
+ & LEFLAKE,LEOCML,LEOBC,LEOBCICE,LOCMLTKE,LESMOSS,LSPCRM,&
  & LESN09,LDUCTDIA,RLAIINT,LEOCLAKE,LEOLAKESST
 
 WRITE(UNIT=KULOUT,FMT='('' LERAIN = '',L5,'' LEMWAVE = '',L5)') &

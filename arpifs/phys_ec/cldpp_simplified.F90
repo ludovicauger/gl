@@ -151,7 +151,7 @@ INTEGER(KIND=JPIM) :: I_LOCM(KLON)   ! Indicator for medium cloud cover
 INTEGER(KIND=JPIM) :: I_LOCL(KLON)   ! Indicator for low cloud cover
 INTEGER(KIND=JPIM) :: I_TOP(KLON)    ! Index of top most cloud layer
 INTEGER(KIND=JPIM) :: I_BASE(KLON)   ! Index of lowest cloud layer
-INTEGER(KIND=JPIM) :: NMcICA   ! Index of lowest cloud layer
+INTEGER(KIND=JPIM) :: I_NMcICA   ! Index of lowest cloud layer
 INTEGER(KIND=JPIM) :: ISEED, ITIM, IDAY  ! Random number seed variables
 
 LOGICAL :: LLMAXRAN        ! .T. = Used Maximum-Random overlap assumption 
@@ -205,15 +205,15 @@ ASSOCIATE(RDECORR_CF=>YRECLD%RDECORR_CF, REPSEC=>YRECLD%REPSEC, &
 
 
 ! Cloud overlap algorithm options:
-! NMcICA == 0   Old version of maximum-random cloud overlap 
-! NMcICA == 1   MCICA cloud generator with maximum-random overlap
-! NMcICA == 2   MCICA cloud generator with generalised overlap 
+! I_NMcICA == 0   Old version of maximum-random cloud overlap 
+! I_NMcICA == 1   MCICA cloud generator with maximum-random overlap
+! I_NMcICA == 2   MCICA cloud generator with generalised overlap 
 
 !BEN
-NMcICA = 0
+I_NMcICA = 0
 IF (LDCLDCOVER) THEN
 
-  IF (NMcICA == 0) THEN
+  IF (I_NMcICA == 0) THEN
 
 !-----------------------------------------------------------------------
 
@@ -271,7 +271,7 @@ IF (LDCLDCOVER) THEN
       PCL(JL) = 1.0_JPRB-PCL(JL)
     ENDDO
   
-  ELSEIF (NMcICA == 1 .OR. NMcICA == 2) THEN
+  ELSEIF (I_NMcICA == 1 .OR. I_NMcICA == 2) THEN
   
 !-----------------------------------------------------------------------
 
@@ -281,8 +281,8 @@ IF (LDCLDCOVER) THEN
 ! Function of maximum overlap and random overlap
 ! Maximum-random is a special case of the generalised overlap
 
-    IF (NMcICA == 1) LLMAXRAN = .True.   ! Maximum-random overlap
-    IF (NMcICA == 2) LLMAXRAN = .False.  ! Generalised overlap
+    IF (I_NMcICA == 1) LLMAXRAN = .True.   ! Maximum-random overlap
+    IF (I_NMcICA == 2) LLMAXRAN = .False.  ! Generalised overlap
   
     ! ---------------------------------------------------------------
     ! Initialize cloud indicator arrays
@@ -486,7 +486,7 @@ IF (LDCLDCOVER) THEN
       PCC(JL) = 0.0_JPRB
     ENDDO ! JL
   
-  ENDIF ! on NMcICA
+  ENDIF ! on I_NMcICA
 
 ENDIF ! LDCLDCOVER
 
