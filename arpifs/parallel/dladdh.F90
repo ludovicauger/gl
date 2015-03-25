@@ -45,7 +45,7 @@ USE YOMLUN   , ONLY : NULERR
 USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
 USE YOMTAG   , ONLY : MTAGDDH2
 USE YOMMDDH  , ONLY : YRMDDH
-USE YOMPADDH , ONLY : NGLALIST
+USE YOMPADDH , ONLY : YRPADDH
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------
@@ -62,7 +62,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DLADDH',0,ZHOOK_HANDLE)
-ASSOCIATE(NDHKD=>YRMDDH%NDHKD)
+ASSOCIATE(NDHKD=>YRMDDH%NDHKD, &
+ & NGLALIST=>YRPADDH%NGLALIST)
 !     ------------------------------------------------------------------
 
 IBFLEN=NDHKD+1

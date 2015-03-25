@@ -288,12 +288,6 @@ CALL SUVWRK(NULOUT)
 WRITE(NULOUT,*) '------ Set up nudging ',CLINE
 CALL SUNUD(NULOUT)
 
-IF (.NOT.LR2D) THEN
-  !*    Initialize special keys for the climate version
-  WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
-  CALL SUMCC(NULOUT)
-ENDIF
-
 !*    Initialize transform package
 WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
 IF (LELAM) THEN
@@ -318,6 +312,12 @@ CALL SUGEOMETRY
 !     ------------------------------------------------------------------
 !*       4. GEOMETRY DEPENDENT SET-UP.
 !           --------------------------
+
+!*    Initialize special keys for the climate version
+IF (.NOT.LR2D) THEN
+  WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
+  CALL SUMCC(NULOUT)
+ENDIF
 
 !*    Initialize some dimensions for trajectory and background.
 WRITE(NULOUT,*) '------ Set up some dimensions for trajectory and background ------',CLINE

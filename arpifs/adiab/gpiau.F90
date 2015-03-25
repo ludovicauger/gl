@@ -37,7 +37,6 @@ SUBROUTINE GPIAU(KPROMA,KFLEVG,KST,KND,PGFL,PIAUGFL)
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL , ONLY : YGFL
-USE SPNG_MOD , ONLY : RSPONGF
 
 ! -----------------------------------------------------------------------------
 

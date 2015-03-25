@@ -49,6 +49,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sulun.intfb.h"
 #include "sump0.intfb.h"
 #include "sumpini.intfb.h"
+#include "sumpini_prt.intfb.h"
 #include "sumsc.intfb.h"
 #include "sunud.intfb.h"
 #include "surip0.intfb.h"
@@ -80,6 +81,9 @@ CALL SUMPINI
 !*    Initialize YOMLUN (sets up NULOUT and other constatns)
 CALL SULUN
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
+
+!*    Prints quantities computed in SUMPINI (printings must be done after calling SULUN).
+CALL SUMPINI_PRT
 
 !*    Initialize machine-specific constants
 WRITE(NULOUT,*) '--- Set up machine-specific constants',CLINE

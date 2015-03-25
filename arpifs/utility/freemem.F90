@@ -50,7 +50,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0    ,ONLY : LELAM, NCONF
 USE YOMARPHY  ,ONLY : LMSE
 USE YOMJG     ,ONLY : JB_STRUCT, DEALLOCATE_JB_STRUCT
-USE SPNG_MOD  ,ONLY : DEALLO_SPNG
 
 !     ------------------------------------------------------------------
 
@@ -69,8 +68,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealcan.intfb.h"
 #include "dealcos.intfb.h"
 #include "dealctv.intfb.h"
-#include "dealddh.intfb.h"
-#include "dealdyn_ddh.intfb.h"
 #include "dealfpos.intfb.h"
 #include "dealges.intfb.h"
 #include "deallo.intfb.h"
@@ -98,18 +95,12 @@ CALL DEALLO
 
 CALL DEALFPOS
 
-!*       3.    RELEASE DDH-RELATED ARRAYS 
-!              --------------------------
-
-CALL DEALDYN_DDH
-CALL DEALDDH
-
-!*       4.    RELEASE COST FUNCTION RELATED ARRAYS 
+!*       3.    RELEASE COST FUNCTION RELATED ARRAYS 
 !              ------------------------------------
 
 CALL DEALCOS
 
-!*       5.    RELEASE CONTROL VARIABLE RELATED ARRAYS
+!*       4.    RELEASE CONTROL VARIABLE RELATED ARRAYS
 !              ---------------------------------------
 
 IF (NCONF/100 /= 9 .AND. NCONF /= 1 .AND. NCONF /= 302 .AND. NCONF /= 201 .AND. NCONF /= 701 &
@@ -117,43 +108,42 @@ IF (NCONF/100 /= 9 .AND. NCONF /= 1 .AND. NCONF /= 302 .AND. NCONF /= 201 .AND. 
   CALL DEALCTV
 ENDIF
 
-!*       7.    RELEASE CANARI RELATED ARRAYS 
+!*       5.    RELEASE CANARI RELATED ARRAYS 
 !              -----------------------------
 
 CALL DEALCAN
 
-!*       8.    RELEASE SPECTRAL ARRAYS 
+!*       6.    RELEASE SPECTRAL ARRAYS 
 !              -----------------------
 
 CALL DEALSPA
 
-!*       9.    RELEASE GRIDPOINT BUFFERS ETC.
+!*       7.    RELEASE GRIDPOINT BUFFERS ETC.
 !              ------------------------------
 
 CALL DEALSC2
 
-!*       10.   RELEASE ARRAYS USED IN SCREENING OF OBSERVATIONS.
+!*       8.    RELEASE ARRAYS USED IN SCREENING OF OBSERVATIONS.
 !              -------------------------------------------------
 
 CALL DEALSCR(.TRUE.)
 
-!*       11.   RELEASE ARRAYS USED IN MODEL INTEGRATION.
+!*        9.   RELEASE ARRAYS USED IN MODEL INTEGRATION.
 !              -----------------------------------------
 
 CALL DEALMOD
-CALL DEALLO_SPNG
 
-!*       12.   RELEASE ARRAYS USED SLOW FOURIER TRANSFORMS OF 'TC' COEFFICIENTS.
+!*       10.   RELEASE ARRAYS USED SLOW FOURIER TRANSFORMS OF 'TC' COEFFICIENTS.
 !              -----------------------------------------------------------------
 
 CALL DEALTC
 
-!*       13.    RELEASE SPACE ALLOCATED FOR ALADIN
+!*       11.    RELEASE SPACE ALLOCATED FOR ALADIN
 !               ----------------------------------
 
 IF (LELAM) CALL DEELLO
 
-!*       14.    RELEASE FIRST GUESS CONSTRAINT RELATED ARRAYS
+!*       12.    RELEASE FIRST GUESS CONSTRAINT RELATED ARRAYS
 !               ---------------------------------------------
 
 IF (ASSOCIATED(JB_STRUCT)) THEN
@@ -163,7 +153,7 @@ ENDIF
 JB_STRUCT => NULL()
 CALL DEALGES
 
-!*       15.    RELEASE SPACE ALLOCATED BY TRANSFORM PACKAGE
+!*       13.    RELEASE SPACE ALLOCATED BY TRANSFORM PACKAGE
 !               --------------------------------------------
 
 CALL TRANS_INQ(KDEF_RESOL=IDEF_RESOL)
@@ -179,12 +169,12 @@ ELSE
 ENDIF
 DEALLOCATE(LLETRANS)
 
-!*       16.    RELEASE SPACE ALLOCATED BY SURFEX
+!*       14.    RELEASE SPACE ALLOCATED BY SURFEX
 !               --------------------------------------------
 
 IF (LMSE) CALL DEALLMSE
 
-!*       17.    RELEASE SPACE ALLOCATED FOR LARGE SCALE FORCING
+!*       15.    RELEASE SPACE ALLOCATED FOR LARGE SCALE FORCING
 !               ---------------------------------------------
 
 CALL DEALSFORC

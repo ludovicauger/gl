@@ -13,6 +13,7 @@ SAVE
 
 ! -   ARRAYS
 
+TYPE :: TSPDDH
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDHD_VOR(:,:) ! for vorticity
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDHD_DIV(:,:) ! for divergence
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDHD_T(:,:)   ! for temperature
@@ -26,6 +27,9 @@ REAL(KIND=JPRB),ALLOCATABLE:: SPTNDSI_DIV(:,:) ! for divergence
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDSI_T(:,:)   ! for temperature
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDSI_SPD(:,:) ! for NH pressure departure
 REAL(KIND=JPRB),ALLOCATABLE:: SPTNDSI_SVD(:,:) ! for NH vertical divergence
+END TYPE TSPDDH
+
+TYPE(TSPDDH), POINTER :: YRSPDDH => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMSPDDH

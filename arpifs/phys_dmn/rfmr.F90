@@ -83,7 +83,7 @@ SUBROUTINE RFMR (KST, KEND, KPROMA, KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMAERD15, ONLY : RCAEROS15
+USE YOMAERD15, ONLY : YRAERD15
 USE YOMCST   , ONLY : RMD      ,RMO3
 USE YOMPHY3  , ONLY : RII0
 USE YOMRAD15 , ONLY : NAER15 
@@ -177,6 +177,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RFMR',0,ZHOOK_HANDLE)
+ASSOCIATE(RCAEROS15=>YRAERD15%RCAEROS15)
 !     ------------------------------------------------------------------
 
 IBEG=KST
@@ -365,5 +366,6 @@ DO JK=1,2
 ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('RFMR',1,ZHOOK_HANDLE)
 END SUBROUTINE RFMR
