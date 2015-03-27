@@ -176,7 +176,7 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
 
 BDINT=1                         # Boundary interval in hours
 
-SURFEX_PREP="no"                # Use offline surfex prep facility (Alt. gl + Fullpos + prep )
+SURFEX_PREP="yes"                # Use offline surfex prep facility (Alt. gl + Fullpos + prep )
 
 # *** Ensemble mode general settings. ***
 # *** For member specific settings use msms/harmonie.pm ***
