@@ -190,9 +190,9 @@ MODULE fa_and_grib
   CHARACTER(LEN=full_name_len) :: full_name_local
   INTEGER(KIND=jpim) :: trans_index(maxtrans)
   INTEGER(KIND=jpim) :: trans_i_loc(1)
-  INTEGER(KIND=jpim) :: i,j,is
+  INTEGER(KIND=jpim) :: i,j,is,ierr
 
-  LOGICAL :: issurfex
+  LOGICAL :: issurfex,lfound
 
   !----------------------------------------------
 
@@ -237,8 +237,10 @@ MODULE fa_and_grib
 
   ENDDO
 
+  lfound = ( trans_index(trans_i_loc(1)) /= 0 )
 
-  IF ( trans_index(trans_i_loc(1)) /= 0 ) THEN 
+
+  IF ( lfound ) THEN 
 
       t = trans_tab(trans_i_loc(1))
       t%full_name = full_name 
@@ -248,7 +250,8 @@ MODULE fa_and_grib
          t%ctyp = TRIM(full_name(5:))
          t%flev = 0
       ELSEIF ( full_name_local(2:6) == 'NNNNN' ) THEN
-         READ(full_name(2:6),'(I5.5)')t%flev
+        READ(full_name(2:6),'(I5.5)',IOSTAT=ierr)t%flev
+        IF ( ierr == 0 ) THEN
          IF ( t%flev == 0 ) THEN
            t%flev = 100000
          ENDIF
@@ -257,13 +260,21 @@ MODULE fa_and_grib
          ELSE
            t%level = t%flev / 100
          ENDIF
+        ELSE
+         lfound = .FALSE.
+        ENDIf
       ELSEIF ( full_name_local(2:4) == 'NNN' ) THEN
-         READ(full_name(2:4),'(I3.3)')t%flev
+        READ(full_name(2:4),'(I3.3)',IOSTAT=ierr)t%flev
+        IF ( ierr == 0 ) THEN
          IF ( t%levtype == 'pv' ) is = 100
          t%level = t%flev * is
-     ENDIF
+        ELSE
+         lfound = .FALSE.
+        ENDIF
+      ENDIF
+  ENDIF
 
-  ELSE   
+  IF ( .NOT. lfound ) THEN
      
      !
      ! No translation found, make a split with spaces in the second part
