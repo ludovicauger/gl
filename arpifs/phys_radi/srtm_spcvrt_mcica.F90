@@ -61,6 +61,7 @@ SUBROUTINE SRTM_SPCVRT_MCICA &
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !        JJMorcrette/MJIacono 20080724 Look-up table replacing exponential
 !        JJMorcrette   20091201 Total and clear-sky downward direct flux
+!        F. Vana    05-Mar-2015 Support for single precision
 !        ABozzo        201406 Fix in the computation of the direct beam
 !                             solar flux. This impacts the computation
 !                             of sunshine hours (in radheatn)
@@ -190,6 +191,8 @@ REAL(KIND=JPRB) :: ZRMU0D(KIDIA:KFDIA)
 REAL(KIND=JPRB) :: ZE1, ZE2, ZTBLIND
 INTEGER(KIND=JPIM) :: ITIND
 
+REAL(KIND=JPRB) :: ZEPSILON
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -214,6 +217,8 @@ IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT_MCICA',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & LAPPROXSWUPDATE=>YRERAD%LAPPROXSWUPDATE, NSW=>YRERAD%NSW, &
  & REPCLC=>YRERDI%REPCLC)
+
+ZEPSILON=100._JPRB*TINY(ZEPSILON)
 
 !-- Two-stream model 1: Eddington, 2: PIFM, Zdunkowski et al., 3: discrete ordinates
 
@@ -540,7 +545,8 @@ DO JB = IB1, IB2
         ZWF(JL)=ZOMCC(JL,JK)*ZF(JL)
         ZTAUC(JL,JK)=(1._JPRB-ZWF(JL))*ZTAUC(JL,JK)
         ZOMCC(JL,JK)=(ZOMCC(JL,JK)-ZWF(JL))/(1.0_JPRB-ZWF(JL))
-        ZGCC(JL,JK)=(ZGCC(JL,JK)-ZF(JL))/(1.0_JPRB-ZF(JL))
+        ZGCC(JL,JK)=(ZGCC(JL,JK)-ZF(JL))/SIGN(MAX(ABS(1.0_JPRB-ZF(JL)),ZEPSILON),&
+         & 1.0_JPRB-ZF(JL))
       ENDDO
     ENDDO
 
@@ -557,8 +563,10 @@ DO JB = IB1, IB2
         ZF(JL)=ZGCO(JL,JK)*ZGCO(JL,JK)
         ZWF(JL)=ZOMCO(JL,JK)*ZF(JL)
         ZTAUO(JL,JK)=(1._JPRB-ZWF(JL))*ZTAUO(JL,JK)
-        ZOMCO(JL,JK)=(ZOMCO(JL,JK)-ZWF(JL))/(1._JPRB-ZWF(JL))
-        ZGCO(JL,JK)=(ZGCO(JL,JK)-ZF(JL))/(1._JPRB-ZF(JL))
+        ZOMCO(JL,JK)=(ZOMCO(JL,JK)-ZWF(JL))/ &
+         & SIGN(MAX(ABS(1._JPRB-ZWF(JL)),ZEPSILON),1._JPRB-ZWF(JL))
+        ZGCO(JL,JK)=(ZGCO(JL,JK)-ZF(JL))/ &
+         & SIGN(MAX(ABS(1._JPRB-ZF(JL)),ZEPSILON),1._JPRB-ZF(JL))
         LLRTCHK(JL,JK)=(PFRCL(JL,IW(JL),IKL) > REPCLC)
       ENDDO
     ENDDO
