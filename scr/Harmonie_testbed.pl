@@ -137,11 +137,23 @@ my $DECOMPOSITION = '2D';
    'OBDIR'          => '/vol2/roger/HARMONIE/testbed_data/observations',
    'CLIMDIR'        => '/vol2/roger/HARMONIE/testbed_data/climate/$DOMAIN/$PHYSICS',
   },
+
   'realin' => {
    'BDDIR'      => '/opt/metdata/harmonie_testbed/$BDLIB',
    'OBDIR'      => '/opt/metdata/harmonie_testbed/observations',
    'JBDIR'      => '/opt/metdata/harmonie_testbed/jb_data',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
+  },
+
+  'reaserve' => {
+   'BDDIR'      => '/data/nwp/harmonie_testbed/$BDLIB',
+   'OBDIR'      => '/data/nwp/harmonie_testbed/observations',
+   'JBDIR'      => '/data/nwp/harmonie_testbed/jb_data',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
+   'MAKEGRIB'   => 'no',
+   'FLDEXTR'    => 'no',
+   'OBSEXTR'    => 'none',
+   'OBSMONITOR' => 'no',
   },
 
   'armoin' => {
@@ -836,6 +848,31 @@ sub submission_host_defs{
          '2D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '2',
+         },
+       },
+    },
+    'reaserve' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '8',
+           'nproc_io' =>  '1',
+         },
+         '2D' => {
+           'nprocx' =>  '2',
+           'nprocy' =>  '4',
+           'nproc_io' =>  '1',
+         },
+       },
+       'BIG' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '24',
+         },
+         '2D' => {
+           'nprocx' =>  '4',
+           'nprocy' =>  '6',
          },
        },
     },

@@ -61,6 +61,9 @@ sub get_job
 
    $job_list{'Bator'}{'ZNPOOLS_CANARI'} = 'export NPOOLS_CANARI='.$nproc ;
 
+   $job_list{'Canari'}{'ZNPROCX'} = 'export NPROCX=1' ;
+   $job_list{'Canari'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
+
    $job_list{'Screening'}{'ZNPROCX'} = 'export NPROCX=1' ;
    $job_list{'Screening'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
   
@@ -69,6 +72,7 @@ sub get_job
    
    $job_list{'Forecast'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpirun -np '.$nproc_fc.'"',
    $job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
+
    $job_list{'Listen'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;
 
    return &return_job($job) or return "# This is a background job";
