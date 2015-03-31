@@ -133,8 +133,9 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YA          => NULL() ! Cloud fraction
 TYPE(TYPE_GFL_COMP),POINTER  :: YO3         => NULL() ! Ozone
 TYPE(TYPE_GFL_COMP),POINTER  :: YSRC        => NULL() ! Second-order flux for AROME s'rc'/2Sigma_s2 multiplied by Lambda_3
 TYPE(TYPE_GFL_COMP),POINTER  :: YMXL        => NULL() ! Prognostic mixing length
-TYPE(TYPE_GFL_COMP),POINTER  :: YSCC2       => NULL() ! Saturation deficit^2 for Tompkins
-TYPE(TYPE_GFL_COMP),POINTER  :: YGCCA       => NULL() ! Skewness for Tompkins
+TYPE(TYPE_GFL_COMP),POINTER  :: YSHTUR      => NULL() ! Shear source term for turbulence.
+TYPE(TYPE_GFL_COMP),POINTER  :: YFQTUR      => NULL() ! Flux form source term for turbulence -moisture.
+TYPE(TYPE_GFL_COMP),POINTER  :: YFSTUR      => NULL() ! Flux form source term for turbulence -enthalpy.
 TYPE(TYPE_GFL_COMP),POINTER  :: YCPF        => NULL() ! Convective precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YSPF        => NULL() ! Stratiform precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YCVGQ       => NULL() ! Moisture Convergence for french physics
@@ -200,8 +201,9 @@ TYPE(TYPE_GFL_NAML)  :: YSRC_NL               ! Second-order flux for AROME
                                               ! s'rc'/2Sigma_s2
                                               ! multiplied by Lambda_3
 TYPE(TYPE_GFL_NAML)  :: YMXL_NL               ! Prognostic mixing length
-TYPE(TYPE_GFL_NAML)  :: YSCC2_NL              ! Saturation deficit^2 for Tompkins
-TYPE(TYPE_GFL_NAML)  :: YGCCA_NL              ! Skewness for Tompkins
+TYPE(TYPE_GFL_NAML)  :: YSHTUR_NL             ! Shear source term for turbulence.
+TYPE(TYPE_GFL_NAML)  :: YFQTUR_NL             ! Flux form source term for turbulence -moisture.
+TYPE(TYPE_GFL_NAML)  :: YFSTUR_NL             ! Flux form source term for turbulence -enthalpy.
 TYPE(TYPE_GFL_NAML)  :: YCPF_NL               ! Convective precipitation flux
 TYPE(TYPE_GFL_NAML)  :: YSPF_NL               ! Stratiform precipitation flux
 TYPE(TYPE_GFL_NAML)  :: YCVGQ_NL              ! Moisture Convergence for french physics
@@ -321,8 +323,9 @@ TYPE TYPE_YOM_YGFL
   TYPE(TYPE_GFL_COMP),POINTER  :: YO3         => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YSRC        => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YMXL        => NULL()
-  TYPE(TYPE_GFL_COMP),POINTER  :: YSCC2       => NULL()
-  TYPE(TYPE_GFL_COMP),POINTER  :: YGCCA       => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YSHTUR      => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YFQTUR      => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YFSTUR      => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YCPF        => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YSPF        => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YCVGQ       => NULL()
@@ -436,8 +439,9 @@ SUBROUTINE SET_YOM_YGFL(T)
   YO3         => T%YO3
   YSRC        => T%YSRC
   YMXL        => T%YMXL
-  YSCC2       => T%YSCC2
-  YGCCA       => T%YGCCA
+  YSHTUR      => T%YSHTUR
+  YFQTUR      => T%YFQTUR
+  YFSTUR      => T%YFSTUR
   YCPF        => T%YCPF
   YSPF        => T%YSPF
   YCVGQ       => T%YCVGQ
@@ -549,8 +553,9 @@ SUBROUTINE SAVE_YOM_YGFL(T)
   T%YO3         => YO3
   T%YSRC        => YSRC
   T%YMXL        => YMXL
-  T%YSCC2       => YSCC2
-  T%YGCCA       => YGCCA
+  T%YSHTUR      => YSHTUR
+  T%YFQTUR      => YFQTUR
+  T%YFSTUR      => YFSTUR
   T%YCPF        => YCPF
   T%YSPF        => YSPF
   T%YCVGQ       => YCVGQ

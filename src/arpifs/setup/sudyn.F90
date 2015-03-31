@@ -129,7 +129,7 @@ SUBROUTINE SUDYN(KULOUT)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMPHY   , ONLY : LMPHYS   ,NRAY     ,NTHRAYFR
+USE YOMPHY   , ONLY : LMPHYS   ,NRAY     ,NSORAYFR ,NTHRAYFR
 USE YOMARPHY , ONLY : LMPA
 USE YOMDIM   , ONLY : NSMAX
 USE YOMDIMV  , ONLY : NFLEVG
@@ -1307,11 +1307,17 @@ ENDIF
 !              from hours to timesteps (this belongs to SU0PHY but TSTEP
 !              is not known yet when SU0PHY is called)
 
-IF ( NRAY > 1 .AND. NTHRAYFR < 0 ) THEN
+IF ( NRAY > 1 ) THEN
   ZTSTEP=MAX(TSTEP,1.0_JPRB)
   ZSTPHR=3600._JPRB/ZTSTEP
-  NTHRAYFR=-NTHRAYFR*ZSTPHR+0.5_JPRB
-  WRITE(KULOUT,'('' NTHRAYFR converted to timesteps = '',I5)') NTHRAYFR
+  IF ( NSORAYFR < 0 ) THEN
+    NSORAYFR=-NSORAYFR*ZSTPHR+0.5_JPRB
+    WRITE(KULOUT,'('' NSORAYFR converted to timesteps = '',I5)') NSORAYFR
+  ENDIF
+  IF ( NTHRAYFR < 0 ) THEN
+    NTHRAYFR=-NTHRAYFR*ZSTPHR+0.5_JPRB
+    WRITE(KULOUT,'('' NTHRAYFR converted to timesteps = '',I5)') NTHRAYFR
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

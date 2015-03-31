@@ -100,30 +100,51 @@ SAVE
 !     1      - solar
 !     2      - thermal
 
-!   FCM_DEL_A(2)    : Critical value of delta0 for computation of c_abs.
-!   FCM_DEL_D(2)    : Critical value of delta0 for computation of c_scat.
-!   FCM_MU_A(2)     : Exponent mu for computation of c_abs.
-!   FCM_MU_D(2)     : Exponent mu for computation of c_scat.
-!   FCM_N_I         : Scaling exponent for iwc.
-!   FCM_N_L         : Scaling exponent for lwc.
-!   FCM_P_AI(2,0:3) : Pade coefficients in numerator for k_abs, ice.
-!   FCM_P_AL(2,0:3) : Pade coefficients in numerator for k_abs, liquid.
-!   FCM_P_DI(2,0:3) : Pade coefficients in numerator for k_scat, ice.
-!   FCM_P_DL(2,0:3) : Pade coefficients in numerator for k_scat, liquid.
-!   FCM_P_GI(2,0:3) : Pade coefficients in numerator for g, ice.
-!   FCM_P_GL(2,0:3) : Pade coefficients in numerator for g, liquid.
-!   FCM_Q_AI(2,1:3) : Pade coefficients in denominator for k_abs, ice.
-!   FCM_Q_AL(2,1:3) : Pade coefficients in denominator for k_abs, liquid.
-!   FCM_Q_DI(2,1:3) : Pade coefficients in denominator for k_scat, ice.
-!   FCM_Q_DL(2,1:3) : Pade coefficients in denominator for k_scat, liquid.
-!   FCM_Q_GI(2,1:3) : Pade coefficients in denominator for g, ice.
-!   FCM_Q_GL(2,1:3) : Pade coefficients in denominator for g, liquid.
-!   N_CLOUD_MODEL   : Version of cloud model:
-!                       0 - no dependency on iwc/lwc, mean saturation
-!                       1 - dependency on iwc/lwc, saturation based on
-!                           effective delta0 approach
-!   REXP_NEB        : Scaling exponent for cloud fraction in definition
-!                     of effective delta0.
+! exclusively ACRANEB (NRAY=1):
+!   REXP_NEB          : Scaling exponent for cloud fraction in definition
+!                       of effective delta0.
+!   FCM_DEL_A(2)      : Critical value of delta0 for computation of c_abs.
+!   FCM_DEL_D(2)      : Critical value of delta0 for computation of c_scat.
+!   FCM_MU_A(2)       : Exponent mu for computation of c_abs. 
+!   FCM_MU_D(2)       : Exponent mu for computation of c_scat.
+!   FCM_N_I           : Scaling exponent for iwc.
+!   FCM_N_L           : Scaling exponent for lwc.
+
+! exclusively ACRANEB2 (NRAY=2):
+!   FCM_AI            : Tuning parameter for gas-ice cloud spectral overlap.
+!   FCM_AL            : Tuning parameter for gas-liquid cloud spectral overlap.
+!   FCM_B_AI          : Tuning parameter for saturation of ice clouds.
+!   FCM_B_AL          : Tuning parameter for saturation of liquid clouds.
+!   FCM_B_BI          : Tuning parameter for saturation of ice clouds.
+!   FCM_B_BL          : Tuning parameter for saturation of liquid clouds.
+!   FCM_DEL_AI        : Critical value of delta0 for computation of c_abs_i.
+!   FCM_DEL_AL        : Critical value of delta0 for computation of c_abs_l.
+!   FCM_DEL_DI        : Critical value of delta0 for computation of c_scat_i.
+!   FCM_DEL_DL        : Critical value of delta0 for computation of c_scat_l.
+!   FCM_MU_AI         : Exponent mu for computation of c_abs_i.
+!   FCM_MU_AL         : Exponent mu for computation of c_abs_l.
+!   FCM_MU_DI         : Exponent mu for computation of c_scat_i.
+!   FCM_MU_DL         : Exponent mu for computation of c_scat_l.
+!   FCM_NU_AI         : Exponent nu for computation of c_abs_i.
+!   FCM_NU_AL         : Exponent nu for computation of c_abs_l.
+!   FCM_NU_DI         : Exponent nu for computation of c_scat_i.
+!   FCM_NU_DL         : Exponent nu for computation of c_scat_l.
+!   FCM_IWC2DE(2,-2:3): Parameters for IWC to D_e conversion.
+!   FCM_LWC2RE(2,-2:3): Parameters for LWC to R_e conversion.
+
+! both ACRANEB and ACRANEB2:
+!   FCM_P_AI(2,0:3)   : Pade coefficients in numerator for k_abs, ice.
+!   FCM_P_AL(2,0:3)   : Pade coefficients in numerator for k_abs, liquid.
+!   FCM_P_DI(2,0:3)   : Pade coefficients in numerator for k_scat, ice.
+!   FCM_P_DL(2,0:3)   : Pade coefficients in numerator for k_scat, liquid.
+!   FCM_P_GI(2,0:3)   : Pade coefficients in numerator for g, ice.
+!   FCM_P_GL(2,0:3)   : Pade coefficients in numerator for g, liquid.
+!   FCM_Q_AI(2,1:3)   : Pade coefficients in denominator for k_abs, ice.
+!   FCM_Q_AL(2,1:3)   : Pade coefficients in denominator for k_abs, liquid.
+!   FCM_Q_DI(2,1:3)   : Pade coefficients in denominator for k_scat, ice.
+!   FCM_Q_DL(2,1:3)   : Pade coefficients in denominator for k_scat, liquid.
+!   FCM_Q_GI(2,1:3)   : Pade coefficients in denominator for g, ice.
+!   FCM_Q_GL(2,1:3)   : Pade coefficients in denominator for g, liquid.
 
 ! Fitting parameters for statistical model (NER):
 ! 1) new (NRAY=2):
@@ -136,6 +157,7 @@ SAVE
 !   FSM_FF   - parameter for tuning profile ZMAK
 !   FSM_GG   - parameter for tuning profile ZMAK
 !   FSM_HH   - parameter for tuning profile ZMAK
+!   FSM_II   - parameter for tuning profile ZMAK
 
 ! Fitting parameters for gaseous transmissions (FGT):
 !   - symbol [X] denotes spectral band:
@@ -217,12 +239,33 @@ REAL(KIND=JPRB) :: USBI
 REAL(KIND=JPRB) :: USBN
 REAL(KIND=JPRB) :: VDP(5,6)
 REAL(KIND=JPRB) :: VNP(5,6)
+REAL(KIND=JPRB) :: REXP_NEB
 REAL(KIND=JPRB) :: FCM_DEL_A(N_SPBAND)
 REAL(KIND=JPRB) :: FCM_DEL_D(N_SPBAND)
 REAL(KIND=JPRB) :: FCM_MU_A(N_SPBAND)
 REAL(KIND=JPRB) :: FCM_MU_D(N_SPBAND)
 REAL(KIND=JPRB) :: FCM_N_I
 REAL(KIND=JPRB) :: FCM_N_L
+REAL(KIND=JPRB) :: FCM_AI
+REAL(KIND=JPRB) :: FCM_AL
+REAL(KIND=JPRB) :: FCM_B_AI
+REAL(KIND=JPRB) :: FCM_B_AL
+REAL(KIND=JPRB) :: FCM_B_BI
+REAL(KIND=JPRB) :: FCM_B_BL
+REAL(KIND=JPRB) :: FCM_DEL_AI
+REAL(KIND=JPRB) :: FCM_DEL_AL
+REAL(KIND=JPRB) :: FCM_DEL_DI
+REAL(KIND=JPRB) :: FCM_DEL_DL
+REAL(KIND=JPRB) :: FCM_MU_AI
+REAL(KIND=JPRB) :: FCM_MU_AL
+REAL(KIND=JPRB) :: FCM_MU_DI
+REAL(KIND=JPRB) :: FCM_MU_DL
+REAL(KIND=JPRB) :: FCM_NU_AI
+REAL(KIND=JPRB) :: FCM_NU_AL
+REAL(KIND=JPRB) :: FCM_NU_DI
+REAL(KIND=JPRB) :: FCM_NU_DL
+REAL(KIND=JPRB) :: FCM_IWC2DE(N_SPBAND,-2:3)
+REAL(KIND=JPRB) :: FCM_LWC2RE(N_SPBAND,-2:3)
 REAL(KIND=JPRB) :: FCM_P_AI(N_SPBAND,0:3)
 REAL(KIND=JPRB) :: FCM_P_AL(N_SPBAND,0:3)
 REAL(KIND=JPRB) :: FCM_P_DI(N_SPBAND,0:3)
@@ -235,7 +278,6 @@ REAL(KIND=JPRB) :: FCM_Q_DI(N_SPBAND,1:3)
 REAL(KIND=JPRB) :: FCM_Q_DL(N_SPBAND,1:3)
 REAL(KIND=JPRB) :: FCM_Q_GI(N_SPBAND,1:3)
 REAL(KIND=JPRB) :: FCM_Q_GL(N_SPBAND,1:3)
-REAL(KIND=JPRB) :: REXP_NEB
 REAL(KIND=JPRB) :: FSM_AA(0:2)
 REAL(KIND=JPRB) :: FSM_BB(0:2)
 REAL(KIND=JPRB) :: FSM_CC
