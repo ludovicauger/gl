@@ -1,6 +1,7 @@
 MODULE CONTROL_VECTORS_BASE_MIX
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE MPL_MODULE, ONLY : MPL_RANK
 
 !   Purpose.
 !   --------
@@ -206,6 +207,9 @@ IF (ydcv%ltscv    ) ydcv%tscv   => ydcv%data(ibgn_ts:iend_ts)
 IF (ydcv%lam1d    ) ydcv%lamcv  => ydcv%data(ibgn_la:iend_la)
 IF (ydcv%npara>0  ) ydcv%params => ydcv%data(ibgn_pa:iend_pa)
 
+IF (MPL_RANK <= 1) THEN
+  write(*,*)'CONTROL_VECTORS:ALLOCATE_CV size local, global = ', ydcv%nsizel, ydcv%nsizeg
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:ALLOCATE_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE allocate_cv

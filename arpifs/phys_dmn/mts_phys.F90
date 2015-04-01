@@ -52,7 +52,9 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   !   ------
   !   18-Apr-2014   LF. Meunier   Spring cleaning & avoiding useless allocates
   !   18-Arp-2014   LF. Meunier   Support for LRTTOV_INTERPOL=.T.
+  !   K. Yessad (July 2014): Move some variables.
   !   12-Sep-2014   V. Guidard    Add GOES-13 & 15 & MTSAT-2 + bugfix
+  !   C. Lupu (Nov 2014) : Error checking (no more hardcoding)
 
   !-------------------------------------------------
   
@@ -61,15 +63,18 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   USE YOMLUN   , ONLY : NULOUT 
   USE YOMCST   , ONLY : RPI,RA
-  USE YOMCT0   , ONLY : NPRINTLEV
+  USE YOMMP0   , ONLY : NPRINTLEV
   USE YOMDIMV  , ONLY : YRDIMV
   USE YOMDIMF  , ONLY : YRDIMF
   USE YOMMTS   , ONLY : NTYPE, LUBIQUITAIRE, LISP_HYBRID
   USE YOMSATS  , ONLY : NJPPF, RADPRE, NVALCHAN_MTS, O3CLRT, O3CLRT_N, SATGRP_TABLE
   USE SATS_MIX , ONLY : LRTTOV_INTERPOL, NLSAT
-  USE YOMRIP   , ONLY : RCODEC, RSIDEC, RCOVSR, RSIVSR
+  USE YOMRIP   , ONLY : YRRIP
   USE RTTOV_EC_MOD, ONLY : RTTOV_EC_OPTS
+  USE RTTOV_CONST, ONLY : ERRORSTATUS_SUCCESS 
  
+!---------------------------------------------------------------------------------
+
   IMPLICIT NONE
   
   !-------------------------------------------------
@@ -109,6 +114,8 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
   REAL(KIND=JPRB) ,INTENT(OUT), TARGET :: PTBMSAT9(KLON,8)
   REAL(KIND=JPRB) ,INTENT(OUT), TARGET :: PTBGOES11(KLON,4), PTBGOES12(KLON,4)
   REAL(KIND=JPRB) ,INTENT(OUT), TARGET :: PTBMTSAT1(KLON,4)
+
+!---------------------------------------------------------------------------------
 
   !-------------------------------------------------
   ! LOCAL VARIABLES.
@@ -203,6 +210,8 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!---------------------------------------------------------------------------------
+
 #include "getcparam.h"
 
 #include "abor1.intfb.h"
@@ -213,11 +222,13 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 #include "rttov_ec_alloc.h"
 #include "extrap.intfb.h"
 #include "hradp_ml_o3clrt.intfb.h"
-
+!---------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MTS_PHYS',0,ZHOOK_HANDLE)
 ASSOCIATE(NPPM=>YRDIMF%NPPM, &
- & NFLEVG=>YRDIMV%NFLEVG)
-
-  IF (LHOOK) CALL DR_HOOK('MTS_PHYS',0,ZHOOK_HANDLE)
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & RCODEC=>YRRIP%RCODEC, RCOVSR=>YRRIP%RCOVSR, RSIDEC=>YRRIP%RSIDEC, &
+ & RSIVSR=>YRRIP%RSIVSR)
+!---------------------------------------------------------------------------------
 
   IF (KFDIA > KLON) CALL ABOR1('MTS_PHYS: KFDIA > KLON')
   IF (KIDIA /= 1) THEN
@@ -778,7 +789,7 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
              &    ZTAU(1:IRT_LEVELS,1:IMXCHPF), ZTAUSFC(1:IMXCHPF),             &
              &    LL_RETR_EMIS_TSKIN, ZOBS(1:IMXCHPF), ZVAROUT(1:4,1:IMXCHPF))
 
-        IF(IFAIL /= 0) THEN
+        IF(IFAIL /= ERRORSTATUS_SUCCESS) THEN
           WRITE (NULOUT,*) 'MTS_PHYS/ATTENTION PROBLEME DE RTTOV : IFAIL=', IFAIL
           CALL ABOR1('MTS_PHYS/ABOR1: le tableau IFAIL est non nul')
         ENDIF
@@ -828,8 +839,8 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
   DEALLOCATE (ZTQOPP5) 
   DEALLOCATE (ZPRES)
 
-  IF (LHOOK) CALL DR_HOOK('MTS_PHYS',1,ZHOOK_HANDLE)
-
+!---------------------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('MTS_PHYS',1,ZHOOK_HANDLE)
 END SUBROUTINE MTS_PHYS
 

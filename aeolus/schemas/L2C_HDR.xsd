@@ -7,12 +7,13 @@
       J. de Kloe  29-Apr-2007 initial version
       J. de Kloe  11-May-2007 removed the Earth_Explorer_File root tag
       J. de Kloe  22-Jan-2008 added targetNamespace attribute to root tag
-      J. de Kloe  28-Nov-2012 Increase xmlns and ref_doc to 02.00
+      J. de Kloe  28-Nov-2012 Increase xmlns to 02.00
+      J. de Kloe  18-Apr-2014 Increase xmlns to 02.10
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:l2chdr="http://www.esa.int/schemas/ae/ALD_U_N_2C_02.00"
-           targetNamespace="http://www.esa.int/schemas/ae/ALD_U_N_2C_02.00"
+           xmlns:l2chdr="http://www.esa.int/schemas/ae/ALD_U_N_2C_02.10"
+           targetNamespace="http://www.esa.int/schemas/ae/ALD_U_N_2C_02.10"
            elementFormDefault="qualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->

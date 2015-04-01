@@ -44,6 +44,7 @@ SUBROUTINE SUGEM_NAML
 !      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !      K. Yessad (May 2012): split; first part in SUGEM_NAML.
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
@@ -52,10 +53,9 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMARG   , ONLY : NULOEN, NSUPERSEDE, NUHTYP, NUSTTYP, USTRET, UMUCEN, ULOCEN  
 USE YOMDIM   , ONLY : YRDIM
 USE YOMGEM   , ONLY : YRGEM
-USE YOMCT0   , ONLY : NPRINTLEV, LECMWF, LALLOPR
-USE YOMMP0   , ONLY : LOUTPUT
+USE YOMCT0   , ONLY : LECMWF, LALLOPR
+USE YOMMP0   , ONLY : NPRINTLEV, LOUTPUT
 USE YOMLUN   , ONLY : NULOUT, NULNAM, NULERR
-USE YOEPHY   , ONLY : LEPHYS
 
 !     ------------------------------------------------------------------
 
@@ -63,8 +63,8 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB), POINTER :: RMUCEN,RLOCEN,RSTRET,RNLGINC
-INTEGER(KIND=JPIM), POINTER :: NSTTYP,NHTYP
+REAL(KIND=JPRB), POINTER :: RMUCEN, RLOCEN, RSTRET, RNLGINC
+INTEGER(KIND=JPIM), POINTER :: NSTTYP, NHTYP
 
 #include "namgem.nam.h"
 
@@ -84,10 +84,25 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, NDGSUR=>YRDIM%NDGSUR, &
- & NCMAX=>YRDIM%NCMAX, NDGSAG=>YRDIM%NDGSAG, NDGENG=>YRDIM%NDGENG, &
- & NDLON=>YRDIM%NDLON)
+IF (LHOOK) CALL DR_HOOK('SUGEM_NAML',0,ZHOOK_HANDLE)
 
+!     ------------------------------------------------------------------
+!*       1.    Allocations (moved from SUALLO)
+!              -------------------------------
+
+LLP = NPRINTLEV >= 1.OR. LALLOPR
+
+ALLOCATE(YRGEM%NLOEN  (YRDIM%NDGSAG:YRDIM%NDGENG))
+IF(LLP)WRITE(NULOUT,9) 'NLOEN    ',SIZE(YRGEM%NLOEN),SHAPE(YRGEM%NLOEN)
+ALLOCATE(YRGEM%NLOENG (YRDIM%NDGSAG:YRDIM%NDGENG))
+IF(LLP)WRITE(NULOUT,9) 'NLOENG   ',SIZE(YRGEM%NLOENG),SHAPE(YRGEM%NLOENG)
+
+ASSOCIATE(NCMAX=>YRDIM%NCMAX, NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, &
+ & NDGSAG=>YRDIM%NDGSAG, NDGSUR=>YRDIM%NDGSUR, NDLON=>YRDIM%NDLON, &
+ & NSMAX=>YRDIM%NSMAX, &
+ & NLOEN=>YRGEM%NLOEN, NLOENG=>YRGEM%NLOENG)
+
+! Associate pointers for variables in namelist
 RMUCEN  => YRGEM%RMUCEN
 RLOCEN  => YRGEM%RLOCEN
 RSTRET  => YRGEM%RSTRET
@@ -95,15 +110,13 @@ RNLGINC => YRGEM%RNLGINC
 NSTTYP  => YRGEM%NSTTYP
 NHTYP   => YRGEM%NHTYP 
 
-IF (LHOOK) CALL DR_HOOK('SUGEM_NAML',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
-!*       1.    Initialize YOMGEM.
+!*       2.    Initialize YOMGEM.
 !              ------------------
 
-!*    1.1   SET DEFAULT VALUES.
+!*    2.1   SET DEFAULT VALUES.
 
-!        1.1.1 Set implicit default values
+!        2.1.1 Set implicit default values
 
 IF (NSUPERSEDE == 1) THEN
   RMUCEN =UMUCEN
@@ -128,7 +141,7 @@ ELSE
   RNLGINC=1._JPRB
 ENDIF
 
-!        1.1.2 Modify default values according to LECMWF
+!        2.1.2 Modify default values according to LECMWF
 
 IF (LECMWF) THEN
   LLGRID=NSMAX > (NDLON+3)/3
@@ -139,14 +152,14 @@ IF (LECMWF) THEN
   ENDIF
 ENDIF
 
-!*    1.2 MODIFY VALUES
+!*    2.2 MODIFY VALUES
 
-!        1.2.1  READ NAMELIST.
+!        2.2.1  READ NAMELIST.
 
 CALL POSNAM(NULNAM,'NAMGEM')
 READ(NULNAM,NAMGEM)
 
-!        1.2.2  OVERWRITE NAMELIST WITH FILE FRAME ARGUMENTS
+!        2.2.2  OVERWRITE NAMELIST WITH FILE FRAME ARGUMENTS
 IF (NSUPERSEDE == 1) THEN
   IF (RSTRET /= USTRET) THEN
     RSTRET=USTRET
@@ -170,12 +183,7 @@ IF (NSUPERSEDE == 1) THEN
   ENDIF
 ENDIF
 
-!        1.2.3  RESET VARIABLES AND TEST
-
-IF (LEPHYS.AND.NSTTYP /= 1) THEN
-  WRITE(NULOUT,FMT='('' ERROR NSTTYP MUST BE 1 IF LEPHYS=.TRUE.'')')
-  CALL ABOR1(' SUGEM_NAML ')
-ENDIF
+!        2.2.3  RESET VARIABLES AND TEST
 
 IF (NSTTYP == 1) THEN
   RMUCEN=1._JPRB
@@ -198,7 +206,7 @@ ELSE
   IF (NCMAX<NSMAX) CALL ABOR1(' SUGEM_NAML: CHECK NCMAX !')
 ENDIF
 
-!        1.2.4  PRINTINGS
+!        2.2.4  PRINTINGS
 
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) ' --- Printings in SUGEM_NAML:'
@@ -209,40 +217,29 @@ WRITE(NULOUT,FMT='('' NHTYP  = '',I6)') NHTYP
 WRITE(NULOUT,FMT='('' RNLGINC  = '',E13.7)') RNLGINC
 
 !     ------------------------------------------------------------------
-!*       2.    Allocations (moved from SUALLO)
-!              -------------------------------
-
-LLP = NPRINTLEV >= 1.OR. LALLOPR
-
-ALLOCATE(YRGEM%NLOEN  (NDGSAG:NDGENG))
-IF(LLP)WRITE(NULOUT,9) 'NLOEN    ',SIZE(YRGEM%NLOEN    ),SHAPE(YRGEM%NLOEN    )
-ALLOCATE(YRGEM%NLOENG (NDGSAG:NDGENG))
-IF(LLP)WRITE(NULOUT,9) 'NLOENG   ',SIZE(YRGEM%NLOENG   ),SHAPE(YRGEM%NLOENG   )
-
-!     ------------------------------------------------------------------
 !*       3.    Initialize NLOENG.
 !              ------------------
 
 IF (NHTYP == 0) THEN
   DO JGL = NDGSAG, NDGENG
-    YRGEM%NLOENG(JGL)=NDLON
+    NLOENG(JGL)=NDLON
   ENDDO
 ELSEIF (NHTYP == 2) THEN
   IF (NSUPERSEDE == 1) THEN
     ! read from file frame.
     DO JGL = 1, (NDGLG+1)/2
-      YRGEM%NLOENG(JGL)=NULOEN(JGL)
+      NLOENG(JGL)=NULOEN(JGL)
     ENDDO
     DO JGL = (NDGLG+1)/2+1, NDGLG
-      YRGEM%NLOENG(JGL)=NULOEN(NDGLG-JGL+1)
+      NLOENG(JGL)=NULOEN(NDGLG-JGL+1)
     ENDDO
     IF (NDGSAG <= 0) THEN
-      YRGEM%NLOENG(0)=YRGEM%NLOENG(1)
-      YRGEM%NLOENG(NDGLG+1)=YRGEM%NLOENG(NDGLG)
+      NLOENG(0)=NLOENG(1)
+      NLOENG(NDGLG+1)=NLOENG(NDGLG)
     ENDIF
   ELSE
     ! read from namelist.
-    CALL SURGRI(NULNAM,NULOUT,NDGLG,NDGSAG,NDGENG,YRGEM%NLOENG)
+    CALL SURGRI(NULNAM,NULOUT,NDGLG,NDGSAG,NDGENG,NLOENG)
   ENDIF
 
   ! extra-polar latitudes extension.
@@ -250,8 +247,8 @@ ELSEIF (NHTYP == 2) THEN
 !DIR$ IVDEP
 !OCL NOVREC
     DO JGL = 1, NDGSUR
-      YRGEM%NLOENG(1-JGL)=YRGEM%NLOENG(JGL)
-      YRGEM%NLOENG(NDGLG+JGL)=YRGEM%NLOENG(NDGLG+1-JGL)
+      NLOENG(1-JGL)=NLOENG(JGL)
+      NLOENG(NDGLG+JGL)=NLOENG(NDGLG+1-JGL)
     ENDDO
   ENDIF
 ELSE
@@ -264,13 +261,13 @@ ENDIF
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,FMT='('' (JGL,NLOENG) '')')
   WRITE(NULOUT,FMT='(8(1X,''('',I4,I5,'')''))')&
-   & (JGL,YRGEM%NLOENG(JGL),JGL=NDGSAG,NDGENG)  
+   & (JGL,NLOENG(JGL),JGL=NDGSAG,NDGENG)  
 ENDIF
 
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUGEM_NAML',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUGEM_NAML',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGEM_NAML

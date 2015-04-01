@@ -25,6 +25,8 @@ PROGRAM TEST_CORRECTION
   !                            correction subroutine.
   !     28-Sep-2009 D. Tan     Reference pulse processing
   !     14-Nov-2012 J. de Kloe remove unused use imports
+  !     27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !     10-Apr-2014 M. Rennie  df/dR_int_ref included
   !
   !  #]
   !  #[ modules used
@@ -61,13 +63,12 @@ PROGRAM TEST_CORRECTION
   ! variables needed to test the subroutine correction
   real(r8_), allocatable, dimension(:)     :: RR_RefPulse,corr0_RefPulse
   real(r8_), allocatable, dimension(:)     :: Pmod,Tmod,RRmes,rho,&
-                                              corr0,corr0dR,corr0dT,&
+                                              corr0,corr0dR,corr0dR_RefPulse,corr0dT,&
                                               corr0dP,corr0drho
   integer            :: i,n
   integer(IntAs)     :: Num_P, Num_T, Num_RR, Num_F, Num_FP, Num_fd
   integer            :: error_flag,AllocStatus
   TYPE(RBC_DataType) :: RBC
-  logical            :: standalone_version
 
   ! used to fill the FH
   character(len=maxlen_file_class) :: file_class
@@ -102,12 +103,8 @@ PROGRAM TEST_CORRECTION
   !  #]
   !  #[ main program
   error_flag = no_error
-  ! a setting needed by the Buffering module, 
-  ! called by the DirectBinaryIO module
-  standalone_version = .true.
 
   ! load up tables
-
   filename_transi=''
   filename_transi='TransFPinterp.dat'
   call read_trans(nfreq,.true.,error_flag,filename=filename_transi)
@@ -124,15 +121,13 @@ PROGRAM TEST_CORRECTION
   
   filename_spec=''
   filename_spec='TENTI_SPECTRUM.dat'
-  call read_TentiSpectrum(standalone_version,&
-                          nP,nT,nfr,.true.,error_flag,filename=filename_spec)
+  call read_TentiSpectrum(nP,nT,nfr,.true.,error_flag,filename=filename_spec)
   if (error_flag .ne. no_error) &
         call program_abort(error_flag,"read_TentiSpectrum")
   allocate(Pgrid(nP),Tgrid(nT),freqtmp(nfr),spec(nP,nT,nfr),STAT=AllocStatus)
   IF (AllocStatus .ne. 0) &
        call program_abort(error_allocate,"Test_correction")
-  call read_TentiSpectrum(standalone_version,&
-                          nP,nT,nfr,.false., error_flag,&
+  call read_TentiSpectrum(nP,nT,nfr,.false., error_flag,&
                           Pgrid=Pgrid,Tgrid=Tgrid,freqtmp=freqtmp,spec=spec, &
                           filename=filename_spec)
   if (error_flag .ne. no_error) &
@@ -141,8 +136,7 @@ PROGRAM TEST_CORRECTION
 
   filename_grid=''
   filename_grid='CALIB_GRID.dat'
-  call read_grid(standalone_version,&
-                 nP,nT,nRR,nfd,nfreq,.true.,error_flag,&
+  call read_grid(nP,nT,nRR,nfd,nfreq,.true.,error_flag,&
                  filename=filename_grid)
   if (error_flag .ne. no_error) &
         call program_abort(error_flag,"read_grid")
@@ -150,8 +144,7 @@ PROGRAM TEST_CORRECTION
             Fint_R(nRR),Na_F(nP,nT,nfd),Nb_F(nP,nT,nfd),STAT=AllocStatus)
   IF (AllocStatus .ne. 0) &
        call program_abort(error_allocate,"Test_correction")
-  call read_grid(standalone_version,&
-                 nP,nT,nRR,nfd,nfreq,.false., error_flag,&
+  call read_grid(nP,nT,nRR,nfd,nfreq,.false., error_flag,&
                  Pgrid=Pgrid,Tgrid=Tgrid,RR0=RR0,fd=fd,&
                  freq=freq,Fcalib=Fcalib, &
                  Na_F=Na_F, Nb_F=Nb_F, Fint_R=Fint_R,&
@@ -166,7 +159,7 @@ PROGRAM TEST_CORRECTION
   allocate(RR_RefPulse(n),&
            Pmod(n),Tmod(n),RRmes(n),rho(n),&
            corr0_RefPulse(n),&
-           corr0(n),corr0dR(n),corr0dT(n),&
+           corr0(n),corr0dR(n),corr0dR_RefPulse(n),corr0dT(n),&
            corr0dP(n),corr0drho(n),STAT=AllocStatus)
   IF (AllocStatus .ne. 0) &
        call program_abort(error_allocate,"Test_correction")
@@ -335,7 +328,7 @@ PROGRAM TEST_CORRECTION
    RR_RefPulse, &
    Pmod,Tmod,RRmes,rho, &
    corr0_RefPulse, &
-   corr0,corr0dR,corr0dT,corr0dP,corr0drho,error_flag)
+   corr0,corr0dR,corr0dR_RefPulse,corr0dT,corr0dP,corr0drho,error_flag)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"correction")
 
@@ -343,6 +336,7 @@ PROGRAM TEST_CORRECTION
   print *,"corr0_RefPulse(1:3)  =",corr0_RefPulse(1:3)
   print *,"corr0(1:3)  =",corr0(1:3)
   print *,"corr0dR(1:3)=",corr0dR(1:3)
+  print *,"corr0dR_RefPulse(1:3)=",corr0dR_RefPulse(1:3)
   print *,"corr0dT(1:3)=",corr0dT(1:3)
   print *,"corr0dP(1:3)=",corr0dP(1:3)
   print *,"corr0drho(1:3)=",corr0drho(1:3)
@@ -350,7 +344,7 @@ PROGRAM TEST_CORRECTION
 
   ! free up memory
   deallocate(freq,TA,TB,Pgrid,Tgrid,freqtmp,spec,RR0,fd,Fcalib)
-  deallocate(Pmod,Tmod,RRmes,rho,corr0,corr0dR,corr0dT,corr0dP,corr0drho)
+  deallocate(Pmod,Tmod,RRmes,rho,corr0,corr0dR,corr0dR_RefPulse,corr0dT,corr0dP,corr0drho)
   deallocate(RR_RefPulse,corr0_RefPulse)
   call Delete_RBC_DataStructure(RBC)
   !  #]

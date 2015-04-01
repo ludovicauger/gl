@@ -1,13 +1,5 @@
 SUBROUTINE WRITECHET(KTSNO)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB 
-USE YOMCHET   ,ONLY : GCHET ,GCHETN
-USE YOMCT0    ,ONLY : CNMEXP
-USE YOMDYN    ,ONLY : YRDYN
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-IMPLICIT NONE
-
 !**** *WRITECHET
 
 !     Purpose.
@@ -45,16 +37,31 @@ IMPLICIT NONE
 !   Modifications
 !   -------------
 !   2011-06: M. Jerczynski - some cleaning to meet norms
+!   K. Yessad (July 2014): Move some variables.
+!----------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
+USE YOMCHET   ,ONLY : GCHET ,GCHETN
+USE YOMCT0    ,ONLY : CNMEXP
+USE YOMRIP   , ONLY : YRRIP
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !----------------------------------------------------------------
 
+IMPLICIT NONE
+
 INTEGER(KIND=JPIM),INTENT(IN)     :: KTSNO 
+
+!----------------------------------------------------------------
+
 INTEGER(KIND=JPIM)                :: JVAR
 CHARACTER(55)                     :: CLDESCR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
   
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
+!----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRITECHET',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+!----------------------------------------------------------------
 
 CALL LFAOUV(GCHET%NULFREQ,  GCHET%CFICFREQ, 'A')
 CALL LFAPRECI(GCHET%NULFREQ, 4)
@@ -71,7 +78,7 @@ CALL LFAFER(GCHET%NULFREQ)
 GCHET%NPHTEXTH = 0
 GCHET%NQDIST   = 0
 
-IF (LHOOK) CALL DR_HOOK('WRITECHET',1,ZHOOK_HANDLE)
-
+!----------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WRITECHET',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITECHET

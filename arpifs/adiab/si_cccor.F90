@@ -121,9 +121,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SI_CCCOR',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & SITR=>YRDYN%SITR)
-IF (LHOOK) CALL DR_HOOK('SI_CCCOR',0,ZHOOK_HANDLE)
 
 !      ----------------------------------------------------------------
 
@@ -176,7 +176,7 @@ ENDIF
 
 !       ----------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SI_CCCOR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SI_CCCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE SI_CCCOR
 

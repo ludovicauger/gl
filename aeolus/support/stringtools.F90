@@ -18,6 +18,7 @@ module StringTools
   !   21-Nov-2012 J. de Kloe  add an error message in case string2chararray
   !                           is used in a way that makes older gfortran and
   !                           g95 versions crash
+  !   30-Apr-2014 J. de Kloe  add a comment on transfer for the pgf90 compiler
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -96,6 +97,8 @@ contains
     ! dont use transfer here, since then the type will be converted
     ! in the same memory location, which is not how a function
     ! should behave
+    ! Also the pgf90 compiler seems to have a bug when using transfer
+    ! for this purpose.
     DO i=1,n
        text(i:i) = chararray(i)
     END DO
@@ -122,6 +125,8 @@ contains
     ! dont use transfer here, since then the type will be converted
     ! in the same memory location, which is not how a function
     ! should behave
+    ! Also the pgf90 compiler seems to have a bug when using transfer
+    ! for this purpose.
     DO i=1,n
         chararray(i) = text(i:i)
     END DO

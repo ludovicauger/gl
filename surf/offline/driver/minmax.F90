@@ -51,10 +51,10 @@ IMPLICIT NONE
 !*    DECLARATION OF GLOBAL PARAMETERS                                  
 !     --------------------------------                                  
 
-CHARACTER*(*) CNAME
-REAL*8 PA(KLON*KLAT)
-INTEGER(KIND=JPIM) :: KLON,KLAT,KULOUT
-LOGICAL LMASK(KLON*KLAT)
+CHARACTER(LEN=*),INTENT(IN) :: CNAME
+REAL(KIND=JPRB),INTENT(IN) :: PA(:)
+INTEGER(KIND=JPIM),INTENT(IN) :: KLON,KLAT,KULOUT
+LOGICAL,INTENT(IN) :: LMASK(:)
 
 !*      local variables
 !       ---------------
@@ -110,4 +110,4 @@ WRITE(KULOUT,'(1X,''MAX -VALUE: '',G20.8,'' AT (X,Y) = '',2I5)')&
 ENDIF
 
 RETURN
-END
+END SUBROUTINE

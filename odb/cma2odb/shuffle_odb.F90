@@ -14,6 +14,7 @@ SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out,   &
 USE PARKIND1  ,ONLY   : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY   : LHOOK,   DR_HOOK
 
+USE yomancs, only     : NMDI
 USE yomwt, only       : NWTMETHOD, LWTINDEP, LWTREMAP
 USE yomdb
 USE yomstdin, only    : MIN_YEAR, WRITE_MAP
@@ -44,6 +45,7 @@ implicit none
 #include "obs_sort_odb.h"
 #include "ref_time.h"
 #include "create_averaged_values.h"
+#include "create_averaged_values_over_angles.h"
 
 INTERFACE SETPARAM_OBSORT
 #include "int_setparam_obsort.h"
@@ -71,6 +73,7 @@ INTEGER(KIND=JPIM) :: i_yyyy_new, i_mm_new, i_day_new
 INTEGER(KIND=JPIM) :: ihandle, imxupd_db, imxenkf_db, imxenda_db, imxfcdiag_db, inumtsl
 INTEGER(KIND=JPIM) :: init_ref_time, i_end_time, i_end_date, iend_ref_time  
 INTEGER(KIND=JPIM) :: nmypools, irows, ipoolno, jpool
+INTEGER(KIND=JPIM) :: idistribtype_db
 INTEGER(KIND=JPIM), allocatable :: mypools(:)
 logical :: opened_here, is_writable, LLtransform, LLshuffle, LLddr_init, LLmake_tslotindex
 logical :: LLfeedback
@@ -101,12 +104,14 @@ write (log_io,*) 'shuffle_odb called with kandat=',kandat, &
              & ' ktbmar=',ktbmar,&
              & ' ktfmar=',ktfmar,&
              & ' num_time_slots=',num_time_slots
+if (present(kobs_averaged)) write (log_io,*) ' kobs_averaged=', kobs_averaged
 !===================================================================
 cltransmode = trim(dbase_in)//' --> '//trim(dbase_out)
 LLshuffle = (dbase_in /= dbase_out)
 is_writable = force_writable
 iversion=0
 LLtransform = .FALSE.
+idistribtype_db = NMDI
 if(PRESENT(force_all))then
   if(force_all)then
     iall=1
@@ -177,20 +182,34 @@ if (L_setactive .and. dbase_out == 'CCMA') then
   endif
   DUPLICATE_CHECK=.FALSE.
   LLtransform=.TRUE.
-  write(0,*) 'LECMWF = ', LECMWF, ' L_setactive = ', L_setactive, ' dbase_out = ', dbase_out, ' iobs_averaged = ', iobs_averaged
-  call create_averaged_values(iobs_averaged)
+  if (myproc == 1) then
+    write(0,*) 'LECMWF = ', LECMWF, ' L_setactive = ', L_setactive, ' dbase_out = ', dbase_out, ' iobs_averaged = ', iobs_averaged
+  endif
+  if (iobs_averaged <0) then
+    call create_averaged_values_over_angles()
+  else
+    call create_averaged_values(myproc, iobs_averaged)
+  endif
   iret = 0 
-  CALL GETDB('SET_ACTIVE',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+  if (iobs_averaged<0) then
+    iversion=1
+  else
+    iversion=0
+  endif
+  CALL GETDB('SET_ACTIVE',iversion,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+
 !*AF set active data of obsvalue!=true_obsvalue to keep new obsvalue only
   if (iret > 0) then
+    idistribtype_db = ROBHDR(1,MDB_DISTRIBTYPE_AT_HDR) ! we assume they all have the same distribtype (we do not mix in a given database)
     do j=1,iret
      ROBHDR(j,MDBDSTA) = IBSET(int(ROBHDR(j,MDBDSTA)),0) ! *dp*
      ROBHDR(j,MDBRST) = IBSET(int(ROBHDR(j,MDBRST)),0) ! *dp*
+     ROBHDR(j, MDB_DISTRIBTYPE_AT_HDR) = 0
     enddo
-  CALL PUTDB('SET_ACTIVE',0,iret,info,0,ZINFO,0)
   endif
+  CALL PUTDB('SET_ACTIVE',iversion,iret,info,0,ZINFO,0)
  
-if(iall==1 .or. iobs_averaged > 0)then
+if(iall==1 .or. iobs_averaged /= 0)then
   ihandle = getactivedb()
   nmypools = ODB_poolinfo(ihandle)
   allocate(mypools(nmypools))
@@ -476,7 +495,7 @@ info(7) = ipes
 
 iret = 0
 info(4) = 1
-CALL GETDB('OBSORT', iversion, iret, info(4), 4, ZINFO, 0, &
+CALL GETDB('OBSORT', 0, iret, info(4), 4, ZINFO, 0, &
          & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
 if (iret > 0) then
@@ -484,14 +503,14 @@ if (iret > 0) then
   do j=1,iret
     ROBSU(j, MDB_TARGET_AT_INDEX) = ROBSU(j, MDB_DISTRIBID_AT_HDR) + MPL_NPROC()
   enddo
-  CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('OBSORT', 0, iret, info, 0, ZINFO, 0)
 endif
 
 iret = 0
 info(4) = 0
 info(6) = iall
 info(7) = ipes
-CALL GETDB('OBSORT', iversion, iret, info(4), 4, ZINFO, 0, &
+CALL GETDB('OBSORT', 0, iret, info(4), 4, ZINFO, 0, &
  & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
 if (iret > 0) then
@@ -502,7 +521,7 @@ if (iret > 0) then
     inumtsl = num_time_slots
   endif
   CALL OBS_SORT_ODB(log_io, inumtsl)
-  CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('OBSORT', 0, iret, info, 0, ZINFO, 0)
 endif
 
 iret = 0
@@ -522,13 +541,6 @@ if (iret > 0) then
   enddo
   
   
-!*AF  CALL SORT_PREPARE_ODB(log_io, LLtransform)
-!*AF  if (num_time_slots < 0) then
-!*AF    inumtsl = 1
-!*AF  else
-!*AF    inumtsl = num_time_slots
-!*AF  endif
-!*AF  CALL OBS_SORT_ODB(log_io, inumtsl)
   CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
 endif
 
@@ -575,13 +587,19 @@ CALL UPDATE_DDR_ODB(log_io, dbase_in, dbase_out, &
 CALL setactivedb(dbase_out)
 CALL gather4poolmask(L_swapout)
 if (L_setactive .and. dbase_out == 'CCMA') then
-  CALL GETDB('SET_ACTIVE',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+  if (iobs_averaged<0) then
+    iversion=1
+  else
+    iversion=0
+  endif
+  CALL GETDB('SET_ACTIVE',iversion,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
 !*AF reset datum_status to 0 for further "standard" processing
     do j=1,iret
       ROBHDR(j,MDBDSTA) = IBCLR(int(ROBHDR(j,MDBDSTA)),0) ! *dp*
       ROBHDR(j,MDBRST) = IBCLR(int(ROBHDR(j,MDBRST)),0) ! *dp*
+      ROBHDR(j, MDB_DISTRIBTYPE_AT_HDR) = idistribtype_db
     enddo
-  CALL PUTDB('SET_ACTIVE',0,iret,info,0,ZINFO,0)
+  CALL PUTDB('SET_ACTIVE',iversion,iret,info,0,ZINFO,0)
 endif
 CALL CLOSEDB(.TRUE.)
 

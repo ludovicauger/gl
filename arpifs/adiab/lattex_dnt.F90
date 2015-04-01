@@ -1,6 +1,6 @@
 SUBROUTINE LATTEX_DNT(KST,KPROF,LDSETTLS,KXLAG,PESGP,PESGM,PXT0,PXT9,PMOY1X,&
  & PXSI,PXNLT9,PXT1,PXL0,PXL9,PXLF9,PCXNLT9,&
- & PSIDDHXT1,PSIDDHXT9,PSIDDHXL0,LDPC_NESC)
+ & PSIDDHXT1,PSIDDHXT9,PSIDDHXL0,LDNESC)
 
 !------------------------------------------------------------------------------
 ! LATTEX_DNT - Semi-Lagrangian scheme.
@@ -45,7 +45,7 @@ SUBROUTINE LATTEX_DNT(KST,KPROF,LDSETTLS,KXLAG,PESGP,PESGM,PXT0,PXT9,PMOY1X,&
 !        PSIDDHX.. - buffers for DDH (linear terms).
 
 ! * OPTIONAL INPUT:
-!        LDPC_NESC - cf. LPC_NESC in YOMDYNA.
+!        LDNESC    - cf. LNESC in YOMDYNA.
 
 ! Externals
 ! ---------
@@ -75,17 +75,18 @@ SUBROUTINE LATTEX_DNT(KST,KPROF,LDSETTLS,KXLAG,PESGP,PESGM,PXT0,PXT9,PMOY1X,&
 !   F. Vana  15-Oct-2009: option NSPLTHOI
 !   F. Vana  22-Feb-2011: option K[X]LAG=4
 !   K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
+!   K. Yessad (July 2014): Move some variables, rename some variables.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LPC_NESC, LPC_FULL, LPC_CHEAP
+USE YOMDYNA  , ONLY : LNESC, LPC_FULL, LPC_CHEAP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : YRDYN
-USE YOMLDDH  , ONLY : LRSIDDH
+USE YOMLDDH  , ONLY : YRLDDH
 
 !     ------------------------------------------------------------------
 
@@ -110,7 +111,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCXNLT9(YRDIM%NPROMA,YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIDDHXT1(YRDIM%NPROMA,YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIDDHXT9(YRDIM%NPROMA,YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIDDHXL0(YRDIM%NPROMA,YRDIMV%NFLSA:YRDIMV%NFLEN)
-LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDPC_NESC
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDNESC
 
 !     ------------------------------------------------------------------
 
@@ -121,7 +122,7 @@ REAL(KIND=JPRB) :: ZXNLT1(YRDIM%NPROMA)
 REAL(KIND=JPRB) :: ZXNLT0(YRDIM%NPROMA)
 REAL(KIND=JPRB) :: ZXIDT0,ZXIDT9,ZXIGP
 
-LOGICAL :: LLCT,LLPC_NESC
+LOGICAL :: LLCT,LLNESC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -131,21 +132,22 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEN=>YRDIMV%NFLEN, NFLSA=>YRDIMV%NFLSA, &
- & NPROMA=>YRDIM%NPROMA, &
- & NCURRENT_ITER=>YRDYN%NCURRENT_ITER, XIDT=>YRDYN%XIDT, &
- & NSPLTHOI=>YRDYN%NSPLTHOI)
 IF (LHOOK) CALL DR_HOOK('LATTEX_DNT',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEN=>YRDIMV%NFLEN, NFLEVG=>YRDIMV%NFLEVG, NFLSA=>YRDIMV%NFLSA, &
+ & NCURRENT_ITER=>YRDYN%NCURRENT_ITER, NSPLTHOI=>YRDYN%NSPLTHOI, &
+ & XIDT=>YRDYN%XIDT, &
+ & LRSIDDH=>YRLDDH%LRSIDDH)
 
 !     ------------------------------------------------------------------
 
 !*      1. AUXILIARY VARIABLES.
 !       -----------------------
 
-IF (PRESENT(LDPC_NESC)) THEN
-  LLPC_NESC=LDPC_NESC
+IF (PRESENT(LDNESC)) THEN
+  LLNESC=LDNESC
 ELSE
-  LLPC_NESC=LPC_NESC
+  LLNESC=LNESC
 ENDIF
 
 LLCT = (LPC_FULL .AND. NCURRENT_ITER > 0)
@@ -163,16 +165,15 @@ IF( .NOT.LLCT )THEN
 
   !############################################
   ! 2.1 Predictor for LPC_FULL,
-  !     or predictor for LPC_OLD,
   !     or case NSITER=0.
   !############################################
 
-  IF (LPC_CHEAP.AND.(.NOT.LLPC_NESC)) THEN
-    ! LPC_CHEAP=T is currently coded for LPC_NESC only
-    !  (for LPC_NESC=F interpolated quantities are not the same ones
+  IF (LPC_CHEAP.AND.(.NOT.LLNESC)) THEN
+    ! LPC_CHEAP=T is currently coded for LNESC only
+    !  (for LNESC=F interpolated quantities are not the same ones
     !  at the predictor and corrector steps, and the LPC_CHEAP code
     !  currently assumes that they are identical). 
-    CALL ABOR1('LATTEX_DNT: If LPC_CHEAP=T, LPC_NESC should be T')
+    CALL ABOR1('LATTEX_DNT: If LPC_CHEAP=T, LNESC should be T')
   ENDIF
 
   DO JLEV=1,NFLEVG
@@ -184,7 +185,7 @@ IF( .NOT.LLCT )THEN
 
     ! Fill PXL9,PXLF9,PXL0,PXT1.
     IF ((KXLAG == 2).AND.(NSPLTHOI /= 0)) THEN
-      IF (NSTEP <= 0 .OR. LLPC_NESC) THEN
+      IF (NSTEP <= 0 .OR. LLNESC) THEN
         DO JROF=KST,KPROF
           PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV)
           PXLF9(JROF,JLEV)=PXLF9(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV)
@@ -198,7 +199,7 @@ IF( .NOT.LLCT )THEN
           PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
         ENDDO
       ELSE
-        ! * remaining case: ldsettls=false, lpc_nesc=false.
+        ! * remaining case: ldsettls=false, lnesc=false.
         DO JROF=KST,KPROF
           PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV)
           PXLF9(JROF,JLEV)=PXLF9(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV) &
@@ -208,7 +209,7 @@ IF( .NOT.LLCT )THEN
         ENDDO
       ENDIF
     ELSEIF ((KXLAG == 2).AND.(NSPLTHOI == 0)) THEN
-      IF (NSTEP <= 0 .OR. LLPC_NESC) THEN
+      IF (NSTEP <= 0 .OR. LLNESC) THEN
         DO JROF=KST,KPROF
           PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV) &
            & +PESGM*PMOY1X(JROF,JLEV)
@@ -221,7 +222,7 @@ IF( .NOT.LLCT )THEN
           PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
         ENDDO
       ELSE
-        ! * remaining case: ldsettls=false, lpc_nesc=false.
+        ! * remaining case: ldsettls=false, lnesc=false.
         DO JROF=KST,KPROF
           PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV) &
            & +PESGM*PMOY1X(JROF,JLEV) &
@@ -231,7 +232,7 @@ IF( .NOT.LLCT )THEN
         ENDDO
       ENDIF
     ELSEIF (KXLAG >= 3) THEN
-      IF (NSTEP <= 0 .OR. LLPC_NESC) THEN
+      IF (NSTEP <= 0 .OR. LLNESC) THEN
         DO JROF=KST,KPROF
           PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV)
           PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
@@ -243,7 +244,7 @@ IF( .NOT.LLCT )THEN
           PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
         ENDDO
       ELSE
-        ! * remaining case: ldsettls=false, lpc_nesc=false.
+        ! * remaining case: ldsettls=false, lnesc=false.
         DO JROF=KST,KPROF
           PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV) &
            & +0.5_JPRB*PESGM*(ZXNLT0(JROF)-PXNLT9(JROF,JLEV))
@@ -262,7 +263,7 @@ IF( .NOT.LLCT )THEN
       PCXNLT9(KST:KPROF,JLEV)=PMOY1X(KST:KPROF,JLEV)
     ENDIF
 
-    IF( .NOT.LLPC_NESC )THEN
+    IF( .NOT.LLNESC )THEN
       ! save of nonlinear residual at time t
       ! to be used as nonlinear residual at time t-dt next time step
       DO JROF=KST,KPROF
@@ -345,7 +346,7 @@ ENDDO
 IF (LRSIDDH) THEN
   IF ( .NOT.LLCT ) THEN
     IF (KXLAG >= 3) THEN
-      IF (NSTEP <= 0 .OR. LLPC_NESC) THEN
+      IF (NSTEP <= 0 .OR. LLNESC) THEN
         PSIDDHXT1(KST:KPROF,1:NFLEVG)=PSIDDHXT1(KST:KPROF,1:NFLEVG) &
          & +PESGP*ZXIDT0*PXSI(KST:KPROF,1:NFLEVG)
       ELSEIF (LDSETTLS) THEN
@@ -354,7 +355,7 @@ IF (LRSIDDH) THEN
         PSIDDHXT1(KST:KPROF,1:NFLEVG)=PSIDDHXT1(KST:KPROF,1:NFLEVG) &
          &+PESGP*ZXIDT0*PXSI(KST:KPROF,1:NFLEVG)
       ELSE
-        ! * remaining case: ldsettls=false, lpc_nesc=false.
+        ! * remaining case: ldsettls=false, lnesc=false.
         PSIDDHXL0(KST:KPROF,1:NFLEVG)=PSIDDHXL0(KST:KPROF,1:NFLEVG) &
          & +0.5_JPRB*PESGM*(ZXIDT0*PXSI(KST:KPROF,1:NFLEVG) &
          & -PSIDDHXT9(KST:KPROF,1:NFLEVG))
@@ -363,7 +364,7 @@ IF (LRSIDDH) THEN
          & -0.5_JPRB*PSIDDHXT9(KST:KPROF,1:NFLEVG))
       ENDIF
     ENDIF
-    IF ( .NOT.LLPC_NESC ) THEN
+    IF ( .NOT.LLNESC ) THEN
       ! save of semi-implicit linear term  at time t
       ! to be used at time t-dt next time step
       PSIDDHXT9(KST:KPROF,1:NFLEVG)=ZXIDT9*PXSI(KST:KPROF,1:NFLEVG)
@@ -378,7 +379,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LATTEX_DNT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('LATTEX_DNT',1,ZHOOK_HANDLE)
 END SUBROUTINE LATTEX_DNT
 

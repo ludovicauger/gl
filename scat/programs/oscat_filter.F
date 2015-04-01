@@ -170,6 +170,10 @@ C   - Set periodic boundary conditions for statistics
 	IBEAM=(/IINFO,IOUFO,IINAF,IOUAF/)
 		
 	IORB=  NINT(BVALS(JORBIT,1))
+! Fix for BVALS too big
+        IF(BVALS(JALONG,1) >1.0E9)THEN
+          BVALS(JALONG,1) = 1.0E9
+        ENDIF
         IROW=  NINT(BVALS(JALONG,1))
         IWVC=  NINT(BVALS(JCROSS,1))
 	

@@ -25,6 +25,7 @@ program TestOpticalProperties
   !  11-Jan-2012 J. de Kloe  small bugfix in filling of scatratio
   !  27-Feb-2012 J. de Kloe  remove 2 unused parameters
   !  02-Nov-2012 J. de Kloe  remove unused use imports
+  !  10-Feb-2014 J. de Kloe  make method types consistent
   !
   !  #]
   !  #[ Modules used:
@@ -79,9 +80,9 @@ program TestOpticalProperties
   character(len=256) :: scatteringratio_type
   integer(IntAuc)    :: ScatRatio_Method, ScatRatio_Method2
   character(len=256) :: molext_type
-  integer            :: MolExt_Method
+  integer(IntAuc)    :: MolExt_Method
   character(len=256) :: partext_type
-  integer            :: PartExt_Method
+  integer(IntAuc)    :: PartExt_Method
   real(r8_)          :: alt_mid
   real(r8_)          :: Min_Altitude_for_Assuming_Rho_1
 

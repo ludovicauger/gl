@@ -21,17 +21,18 @@
 !
 !     Modifications.
 !     --------------
+!      F. Vana  05-Mar-2015  Support for single precision
 
 !**************************************************************************
 
 MODULE YOMPRISM
 
-USE PARKIND1 , ONLY : JPIM , JPRB  
+USE PARKIND1 , ONLY : JPRD, JPIM
 IMPLICIT NONE
 SAVE
   
    TYPE PRISM_Time_Struct
-      REAL(KIND=JPRB)   :: second
+      REAL(KIND=JPRD)   :: second
       INTEGER(KIND=JPIM)            :: minute
       INTEGER(KIND=JPIM)            :: hour
       INTEGER(KIND=JPIM)            :: day

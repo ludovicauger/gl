@@ -34,25 +34,25 @@ SUBROUTINE SUOPTPROMA
 !      Original : 2012-04-12
 
 !     Modifications.
+!     --------------
+!      K. Yessad (July 2014): Move some variables.
 !     End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE OML_MOD  , ONLY : OML_MAX_THREADS
-USE YOMCT0   , ONLY : LTWOTL, LSLAG, LVERCOR, LNHDYN, LELAM
+USE YOMCT0   , ONLY : LTWOTL, LSLAG, LNHDYN, LELAM
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYNA  , ONLY : LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG
+USE YOMDYNA  , ONLY : LVERCOR, LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG
 USE YOMGEM   , ONLY : YRGEM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : YRPHY
-USE YOEPHY   , ONLY : LEPHYS, LAGPHY
 USE YOMSIMPHL, ONLY : YRSIMPHL
-USE YOMPLDSW , ONLY : LOPT_SCALAR
+USE YOMMP0   , ONLY : LOPT_SCALAR
 
 !     ------------------------------------------------------------------
-
 
 IMPLICIT NONE
 
@@ -78,6 +78,8 @@ ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
 !     ------------------------------------------------------------------
 
 
+
+!     ------------------------------------------------------------------
 
 IF (LELAM) THEN
 
@@ -215,10 +217,7 @@ ELSE
 ENDIF
 
 
-
-
-
-IF(LMPHYS.OR.(LEPHYS.AND..NOT.LAGPHY)) THEN
+IF(LMPHYS) THEN
   NPROMM=NPROMA
 ELSE
   NPROMM=1
@@ -283,8 +282,6 @@ WRITE(UNIT=NULOUT,FMT='('' NPROMDLW ='',I6,'' NPROMDLR ='',I6,&
  & NPROMDLW,NPROMDLR,NPROMDLR2,NPROMDLG
 WRITE(UNIT=NULOUT,FMT='('' NPROMA9 ='',I6,'' NPROMM9 ='',I6,'' NPROMNH9 ='',I6, &
  & '' NPROMVC9 ='',I6)') NPROMA9,NPROMM9,NPROMNH9,NPROMVC9
-
-
 
 !     -----------------------------------------------------------
 

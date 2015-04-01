@@ -111,10 +111,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & YQ=>YGFL%YQ, YI=>YGFL%YI, YL=>YGFL%YL)
 IF (LHOOK) CALL DR_HOOK('TRANSINV_NHCONV',0,ZHOOK_HANDLE)
+ASSOCIATE(YI=>YGFL%YI, YL=>YGFL%YL, YQ=>YGFL%YQ, &
+ & NFLEVG=>YRDIMV%NFLEVG, NFLSUR=>YRDIMV%NFLSUR, &
+ & NGPTOT=>YRGEM%NGPTOT)
 
 !------------------------------------------------------------------------------
 
@@ -249,8 +249,8 @@ ENDIF ! NVDVAR
 
 !------------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TRANSINV_NHCONV',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE TRANSINV_NHCONV
 

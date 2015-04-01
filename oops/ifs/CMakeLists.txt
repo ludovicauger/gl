@@ -14,7 +14,9 @@ cmake_minimum_required( VERSION 2.8.4 FATAL_ERROR )
 
 project( oops_ifs C CXX Fortran)
 
+set( CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../ecbuild/cmake" ${CMAKE_MODULE_PATH} )
 set( CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake" ${CMAKE_MODULE_PATH} )
+set( CMAKE_MODULE_PATH "${OOPS_SRC}/cmake" ${CMAKE_MODULE_PATH} )
 
 include( ecbuild_system )
 
@@ -27,6 +29,12 @@ set( BUILD_SHARED_LIBS OFF )
 ###############################################################################
 # dependencies
 
+# Boost
+ecbuild_add_extra_search_paths( boost )
+set( Boost_MINIMUM_VERSION "1.47" )
+find_package( Boost ${Boost_MINIMUM_VERSION} REQUIRED
+              COMPONENTS unit_test_framework )
+include_directories( ${Boost_INCLUDE_DIR} )
 
 # oops
 ecbuild_use_package( PROJECT oops REQUIRED )
@@ -48,6 +56,8 @@ link_libraries( $ENV{GRIB_API_LIB} $ENV{ECLIB} $ENV{EMOSLIB} )
 # build OOPS IFS plugin
 
 include_directories( ${CMAKE_CURRENT_SOURCE_DIR} )
+
+include( oops_compiler_flags )
 
 add_subdirectory( model )
 

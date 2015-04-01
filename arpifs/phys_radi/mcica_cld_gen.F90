@@ -1,6 +1,6 @@
 SUBROUTINE MCICA_CLD_GEN &
  &( PNUAGE    , PLIQWCIN, PICEWCIN, PSNOWCIN, PRLC_CF, PRLC_CW, PGLAT , PGLON ,&
- &  PSIGMA_QCW, PT, PETA, PSUR, KLON, KIDIA, KFDIA, KLEV, KNX_LOC, &
+ &  PSIGMA_QCW, PT, PAP, KLON, KIDIA, KFDIA, KLEV, KNX_LOC, &
  &  LDPPH     , LDMAXRAN  , &
  &  KNCLDY    , PLIQWCIN_S, PICEWCIN_S, PSNOWCIN_S)
 
@@ -9,6 +9,7 @@ SUBROUTINE MCICA_CLD_GEN &
 ! JJMorcrette 20060115  adapted to ECMWF system by 
 ! PBechtold+NSemane 13082012 add RG/RD for small planet
 ! N. Semane+P.Bechtold 04-10-2012 add RPLRG for small planet
+! ABozzo Apr 2014 fixed bug in leyer height computation
 
 ! --------------------------------------------------------------------
 ! Driver to call stochastic cloud generator and produce subcolumns of
@@ -16,10 +17,10 @@ SUBROUTINE MCICA_CLD_GEN &
 ! radiative transfer routine.
 ! --------------------------------------------------------------------   
 
-USE PARKIND1, ONLY : JPIM, JPRB
-USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-USE YOMCST  , ONLY : RG, RD
-USE YOMDYNCORE, ONLY : RPLRG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RD
+USE YOMDYNCORE,ONLY : RPLRG
 
 IMPLICIT NONE
 
@@ -74,8 +75,7 @@ REAL(KIND=JPRB), INTENT(IN) :: &
   & PRLC_CW(KLON,KLEV),     & ! Cloud condensate decorrelation length             (km)
   & PSIGMA_QCW(KLON,KLEV),  & ! Normalized standard deviation of cloud condensate (unitless)      
   & PT(KLON,KLEV),          & ! Column temperature at layer midpoint              (K)
-  & PSUR(KLON),             & ! Surface pressure                                  (Pa)
-  & PETA(KLON,KLEV)            ! Column hybrid coord at layer midpoint             (unitless)
+  & PAP(KLON,KLEV)            ! FULL LEVEL PRESSURE                               (Pa)  
 
 ! OUTPUT DATA
 
@@ -101,14 +101,14 @@ REAL(KIND=JPRB) :: &
   & ZRHO      ! Density of air                                 (g/m^3)
 
 REAL(KIND=JPRB) :: &
-  & ZPLAY,  & ! Pressure at layer midpoint                     (Pa)
+  & ZPLAY,  & ! Pressure ratio                                 
   & ZROG      ! Dry air gas constant/gravity (RD/RG)
 
 REAL(KIND=JPRB) :: &
   & ZQI_PROF(KLON,KLEV), & ! Temporary array to convert ice water content     (kg/kg) -> (g/m^3)
   & ZQS_PROF(KLON,KLEV), & ! Temporary array to convert snow water content    (kg/kg) -> (g/m^3)
   & ZQC_PROF(KLON,KLEV), & ! Temporary array to convert liquid water content  (kg/kg) -> (g/m^3)
-  & ZM(KLON,KLEV)     , & ! Mid-layer height                                 (m)
+  & ZM(KLON,KLEV)     , &  ! layer depth                                      (km)
   & ZDMULT(KLON,KLEV)
 
 INTEGER(KIND=JPIM) :: &
@@ -147,21 +147,20 @@ ENDDO
 
 ZROG=RD/(RG/RPLRG)
 
-DO JK = 1, KLEV
+DO JK = 1, KLEV-1
   DO JL = KIDIA, KFDIA
-    ZPLAY = PETA(JL,JK)*PSUR(JL)
-    ZM(JL,JK) = ZROG*PT(JL,JK)*LOG(PSUR(JL)/ZPLAY)*M2KM
+    ZPLAY = PAP(JL,JK+1)/PAP(JL,JK)
+    ZM(JL,JK) = ZROG*0.5*(PT(JL,JK)+PT(JL,JK+1))*LOG(ZPLAY)*M2KM 
   ENDDO
 ENDDO
 
 ! Convert the cloud condensate from kg/kg to g/m^3 (is the cloud condensate cloud or domain mean)?
 DO JK = 1, KLEV
   DO JL = KIDIA, KFDIA
-    ZPLAY = PETA(JL,JK)*PSUR(JL)
 ! Compute layer height               
     IF (PNUAGE(JL,JK) > CUT) THEN
 ! ZRHO in kg/m^3                  
-      ZRHO            = 1000.0_JPRB * ZPLAY/(RD*PT(JL,JK))
+      ZRHO            = 1000.0_JPRB * PAP(JL,JK)/(RD*PT(JL,JK))
       ZDMULT(JL,JK)   = ZRHO !/PNUAGE(JL,JK) ! Divide by cloud amount if not provided in-cloud water contents
       ZQI_PROF(JL,JK) = PICEWCIN(JL,JK)*ZDMULT(JL,JK)
       ZQS_PROF(JL,JK) = PSNOWCIN(JL,JK)*ZDMULT(JL,JK)
@@ -198,6 +197,6 @@ DO JK= 1, KLEV
 ENDDO 
 
 !---------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('MCICA_CLD_GEN',1,ZHOOK_HANDLE)
 END SUBROUTINE MCICA_CLD_GEN
-

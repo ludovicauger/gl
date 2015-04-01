@@ -14,11 +14,16 @@ IMPLICIT NONE
 
 SAVE
 
-TYPE (randomNumberStream) :: yd_random_stream_scan2mtl
-TYPE (randomNumberStream) :: yd_random_stream_stochphys
-TYPE (randomNumberStream) :: yd_random_stream_stochphys_CABS
-TYPE (randomNumberStream) :: yd_random_stream_stochphys_SPBS
-TYPE (randomNumberStream) :: yd_random_stream_stochphys_RVP
-TYPE (randomNumberStream) :: yd_random_stream_stoph_SPBS_T
-TYPE (randomNumberStream) :: yd_random_stream_stoph_RVP_T
+TYPE :: TRANDOM_STREAMS
+TYPE (randomNumberStream) :: scan2mtl
+TYPE (randomNumberStream) :: stochphys
+TYPE (randomNumberStream) :: stochphys_CABS
+TYPE (randomNumberStream) :: stochphys_SPBS
+TYPE (randomNumberStream) :: stochphys_RVP
+TYPE (randomNumberStream) :: stoph_SPBS_T
+TYPE (randomNumberStream) :: stoph_RVP_T
+END TYPE TRANDOM_STREAMS
+
+TYPE(TRANDOM_STREAMS), POINTER :: YR_RANDOM_STREAMS => NULL()
+
 END MODULE YOMRANDOM_STREAMS

@@ -38,7 +38,7 @@ use parkind1     , only: jpim, jprb
 use yomhook      , only: lhook,   dr_hook
 
 !* IFS
-use yomdimv      , only: YRDIMV
+use yomdimv      , only: yrdimv
 
 implicit none 
 
@@ -86,8 +86,8 @@ real (kind=jprb) :: zhook_handle
 #include "onedvar_obsop.intfb.h"
 #include "onedvar_obsop_tl.intfb.h"
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 if (lhook) call dr_hook ('ONEDVAR_LINTEST',0,zhook_handle)
+associate(nflevg=>yrdimv%nflevg)
 
 !* Initialize
 z1d_x    (:) = 0.0_JPRB
@@ -165,8 +165,8 @@ p1d_y_lin (:) = 1.0E+10_JPRB
 where (z1d_y_tl (:) /= 0.0_JPRB) &
  & p1d_y_lin (:) = (z1d_y_fd (:) - z1d_y (:)) / z1d_y_tl (:)
       
+end associate
 if (lhook) call dr_hook ('ONEDVAR_LINTEST',1,zhook_handle)
 
-END ASSOCIATE
 end subroutine onedvar_lintest
 

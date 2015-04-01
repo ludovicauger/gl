@@ -40,16 +40,17 @@ SUBROUTINE WRBUDG
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPIB, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMMSC   , ONLY : NINTLEN
 USE YOMCT0   , ONLY : LFDBOP, LGRBOP    
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : YRDYN
-USE YOMOPH   , ONLY : CFNGG, LINC, NFDBREF
+USE YOMRIP   , ONLY : YRRIP
+USE YOMOPH   , ONLY : YROPH
 USE YOMANGM  , ONLY : X1APNH, X2APNH, X3APNH, X1BPNH, &
  & X2BPNH, X3BPNH, X1APSH, X2APSH, X3APSH, X1BPSH, X2BPSH, X3BPSH, XSP  
 USE YOMMP0   , ONLY : MYPROC, NPROC
@@ -59,6 +60,8 @@ USE GRIB_API_INTERFACE, ONLY : IGRIB_CLONE, IGRIB_SET_VALUE, &
  & JPKSIZE_T
 USE MPL_MODULE
 USE FDBSUBS_MOD
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -81,18 +84,21 @@ LOGICAL :: LLGRAD
 REAL(KIND=JPRB) :: ZX1NH, ZX1SH, ZX2NH, ZX2SH, ZX3NH, ZX3SH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "grib_code_message.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRBUDG',0,ZHOOK_HANDLE)
+ASSOCIATE(LINC=>YROPH%LINC, NFDBREF=>YROPH%NFDBREF, &
+ & TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 !*       1.    PREPARATIONS.
 !              --------------
 
 !*       1.1   COMPUTE HEMISPREIC AND GLOBAL ANG.MOMENTUM TERMS
-
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
-IF (LHOOK) CALL DR_HOOK('WRBUDG',0,ZHOOK_HANDLE)
 
 #ifdef GRIB_API_1
 WRITE(NULOUT,*)'Warning: not converted back to GRIB_API_1'
@@ -208,9 +214,9 @@ IF (MYPROC == 1) THEN
         IINC = NSTEP
       ENDIF
       IF (NSTEP < 0) THEN
-        WRITE(CLFNGG,'(A5,A4,I5.4,A,I3.3)')CFNGG(1:5),CFNGG(6:9),NSTEP,'.',IGRIBCD
+        WRITE(CLFNGG,'(A5,A4,I5.4,A,I3.3)')YROPH%CFNGG(1:5),YROPH%CFNGG(6:9),NSTEP,'.',IGRIBCD
       ELSE
-        WRITE(CLFNGG,'(A5,A4,''+'',I6.6,A,I3.3)')CFNGG(1:5),CFNGG(6:9),IINC,'.',IGRIBCD
+        WRITE(CLFNGG,'(A5,A4,''+'',I6.6,A,I3.3)')YROPH%CFNGG(1:5),YROPH%CFNGG(6:9),IINC,'.',IGRIBCD
       ENDIF
       CALL PBOPEN(IUGG,CLFNGG,CLMODE,IERR)
       IF( IERR /= 0 )THEN
@@ -246,6 +252,6 @@ XSP    = 0.0_JPRB
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('WRBUDG',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WRBUDG',1,ZHOOK_HANDLE)
 END SUBROUTINE WRBUDG

@@ -7,22 +7,24 @@ SUBROUTINE TLTEST(YDINCR)
 !     Author.
 !     -------
 !       Y. Tremolet
+!       Original 31-Oct-2003
 
 !     Modifications.
 !     --------------
-!       Original 31-Oct-2003
 !     G Radnoti: 03/12/2004 reproducibility: reset rad. intervals after tltest 
 !     JJMorcrette 04-04-2005 SRTM
 !     G. Desroziers and K. Yessad (sept 2005):
 !      - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !      - adapt option LTRAJHR to METEO-FRANCE configurations.
 !      M.Fisher 15-Feb-2013 CVA_DATA
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMLUN  , ONLY: NULOUT, NULERR
-USE YOMCT0  , ONLY: NCONF, NSTART, NSTOP, LOBS
+USE YOMCT0  , ONLY: NCONF, LOBS
+USE YOMRIP  , ONLY: YRRIP
 USE YOMCT1  , ONLY: N1SDI
 USE YOMVRTL , ONLY: LTLINT
 USE YOMJG   , ONLY: JB_STRUCT
@@ -30,14 +32,14 @@ USE YOMDIM  , ONLY: YRDIM
 USE YOMDIMV , ONLY: YRDIMV
 USE YOMCVA  , ONLY: CVA_DATA
 USE YOMVAR  , ONLY: NSIM4D, NITER4D, LJCDFI
-USE YOEPHY  , ONLY: LEPHYS
-USE YOPHNC  , ONLY: LETRAJP, LERADSW2
-USE YOEPHLI , ONLY: LPHYLIN
+USE YOEPHY  , ONLY: YREPHY
+USE YOPHNC  , ONLY: YRPHNC
+USE YOEPHLI , ONLY: YREPHLI
 USE TESTVAR_MIX , ONLY: NSTOP_TLTEST, NPHYS_TLTEST
 USE TRAJECTORY_MOD, ONLY: LTRAJHR,LTRAJHR_ALTI,LTRAJHR_SURF, LTRAJSAVE, LPRTTRAJ, LTRAJRESET
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, SPECTRAL_NORM, DEALLOCATE_SPEC, ALLOCATE_SPEC
 USE CONTROL_VECTORS
-USE YOERAD  , ONLY: NTSW, NSW
+USE YOERAD  , ONLY: YRERAD
 
 ! ----------------------------------------------------------------------
 
@@ -75,9 +77,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
 
-ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
- & NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('TLTEST',0,ZHOOK_HANDLE)
+ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LPHYLIN=>YREPHLI%LPHYLIN, &
+ & LEPHYS=>YREPHY%LEPHYS, &
+ & NSW=>YRERAD%NSW, NTSW=>YRERAD%NTSW, &
+ & LERADSW2=>YRPHNC%LERADSW2, LETRAJP=>YRPHNC%LETRAJP, &
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
 
 ! ----------------------------------------------------------------------
 
@@ -330,6 +337,6 @@ WRITE(NULOUT,*)'TLTEST ----------------------------------'
 
 ! ----------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('TLTEST',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('TLTEST',1,ZHOOK_HANDLE)
 END SUBROUTINE TLTEST

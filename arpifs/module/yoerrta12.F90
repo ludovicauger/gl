@@ -9,6 +9,7 @@ SAVE
 !     -----------------------------------------------------------------
 !*    ** *YOERRTA12* - RRTM COEFFICIENTS FOR INTERVAL 12
 !     BAND 12:  1800-2080 cm-1 (low - H2O,CO2; high - nothing)
+!     ABozzo 201306 updated to rrtmg v4.85
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: NG12 = 8
@@ -16,6 +17,7 @@ INTEGER(KIND=JPIM), PARAMETER :: NG12 = 8
 REAL(KIND=JPRB) :: FRACREFA(NG12,9)
 REAL(KIND=JPRB) :: KA(9,5,13,NG12) ,ABSA(585,NG12)
 REAL(KIND=JPRB) :: SELFREF(10,NG12)
+REAL(KIND=JPRB) :: FORREF(4,NG12)
 
 REAL(KIND=JPRB) :: STRRAT
 

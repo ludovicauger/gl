@@ -87,9 +87,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SIDDAD',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & SITR=>YRDYN%SITR)
-IF (LHOOK) CALL DR_HOOK('SIDDAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -131,6 +131,6 @@ ENDDO
 CALL SIGAMAD(ILEV,ILON,PDH,PT,PSP,INLON,NFLEVG)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SIDDAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SIDDAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SIDDAD

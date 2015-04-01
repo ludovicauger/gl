@@ -1,8 +1,16 @@
+!**** Emissivity assignments for MWHS2 over land and sea-ice 
+
+!     ECMWF 2007
+
+!     Modifications:
+!     15-Dec-2014      H. Lawrence    Blend linear and quadratic error models   
+!     16-Dec-2015      A. Geer        Keep track of how the cloud proxy variable is made
+
 module yommwave
       
 use parkind1, only: jpim, jprb
 use parmwave, only: nmwave_diag, nmwave_p, nmwave_gnrm, nmax_chan
-use yomsats  , only: msensor_amsua, msensor_mhs
+use rttov_const  , only: inst_id_amsua, inst_id_mhs, inst_id_mwhs2, inst_id_atms
 use yomancs  , only: radians
 
 implicit none
@@ -26,7 +34,6 @@ integer (kind=jpim) :: nica_number
 integer (kind=jpim) :: idemis_assign  ! emissivity assign type
 
 logical             :: ldmwave_test
-logical             :: ldmwave_sens
 logical             :: ldmwave_land
 logical             :: ldmwave_seaice
 real    (kind=jprb) :: rlimit_si    ! SI limit screen out obs if si > rlimit_si
@@ -70,7 +77,6 @@ type mwave_rad_type
   real    (kind=jprb) :: diag (nmwave_diag)     ! diagnostic output     
   real    (kind=jprb) :: cprox (nmwave_p)       ! cloud proxy for obs error   
   real    (kind=jprb) :: landsi (nmwave_p)      ! scattering index over land
-  real    (kind=jprb) :: grad_norm (nmwave_gnrm)! sensitivity from gradient norm
 
   real    (kind=jprb) :: zenith                 ! satellite zenith angle (degrees)
   real    (kind=jprb) :: azimuth                ! satellite azimuth angle (degrees,clockwise from N)
@@ -95,6 +101,9 @@ type mwave_rad_type
   real    (kind=jprb) :: ad   (nmax_chan)       ! modelled radiances, gradient (?)
   real    (kind=jprb) :: oerr (nmax_chan)       ! observation error (K)
 
+  real    (kind=jprb) :: jacobian_peak (nmax_chan) ! peak pressure of weighting function (Pa)
+  real    (kind=jprb) :: jacobian_hpeak (nmax_chan)! half-width of weighting function (Pa)
+
 ! add entrees for emissivity
   real    (kind=jprb) :: emis_rtin(nmax_chan)             ! emissivity rttov in
   real    (kind=jprb) :: emis_rtout(nmax_chan)            ! emissivity rttov out 
@@ -111,11 +120,14 @@ type mwave_ids
   integer (kind=jpim) :: satid     ! satellite platform ID.  e.g. NOAA-17=17, F-15=15.
   integer (kind=jpim) :: sensid    ! Sensor ID.  e.g., SSMI=6, TMI=9, AMSUA=3.
   integer (kind=jpim) :: nchannels ! No of channels on sensor.  E.g., SSMI=7, AMSUB=5.
-  integer (kind=jpim) :: nchan_sens ! channel for sensitivity test
   logical             :: obs_over_land ! Trigger obs over land available for a sensor
   logical             :: obs_over_seaice ! Trigger obs over sea-ice available for a sensor
   logical             :: lgridpoint ! Trigger for grid-point or per-obs processing
-  integer (kind=jpim) :: i19v, i19h, i22v, i37v, i37h, i50h, i91v, i91h, i150h, i183pm1, i183pm3, i183pm7  ! channel indices 
+  integer (kind=jpim) :: cprox_type_land  ! Type of cloud-proxy (37 GHz, LWP, SI...)
+  integer (kind=jpim) :: cprox_type_ocean !
+  integer (kind=jpim) :: i19v, i19h, i22v, i37v, i37h, i50v, i50h, i91v, i91h, i150h, & ! channel indices 
+   &                     i183pm1, i183pm1_8, i183pm3, i183pm4_5, i183pm7
+
   real    (kind=jprb) :: rtot_err_clr(nmax_chan) ! Total error by channel (clear sky)  [K]
   real    (kind=jprb) :: rtot_err_cld(nmax_chan) ! Total error by channel (cloud/rain) [K]
   real    (kind=jprb) :: rtot_err_si_clr(nmax_chan) ! Total error by channel (low scattering index area)  [K]
@@ -126,10 +138,18 @@ type mwave_ids
   real    (kind=jprb) :: si_clr  (nmax_chan)     ! Scattering index definition of `low scattering'  
   real    (kind=jprb) :: si_cld  (nmax_chan)     ! Scattering index definition of `hig scattering'  
   real    (kind=jprb) :: rcwn        (nmax_chan) ! Central wavenmuber of channel [cm-1]
+  real    (kind=jprb) :: beta_sea  (nmax_chan)   ! linear or quadratic error model over sea (=1 quad =0 lin)
+  real    (kind=jprb) :: beta_land  (nmax_chan)  ! linear or quadratic error model over land (=1 quad =0 lin)
   integer (kind=jpim) :: chantype    (nmax_chan) ! Channel classification (see below)
 end type mwave_ids
 
 type (mwave_ids), allocatable :: mwave_id (:)  ! Sensor Information Array
+
+! Cloud proxy type - needs to be computed in different ways, depending on the instrument
+integer (kind=jpim), parameter :: &
+ & cprox_type_p37 = 0, &
+ & cprox_type_lwp = 1, &
+ & cprox_type_si  = 2
 
 ! Emissivity over land assignment classification
 integer (kind=jpim), parameter :: &
@@ -170,13 +190,14 @@ integer (kind=jpim), parameter :: &
  & mwave_em_ret_failure  = 22, & ! land emissivity retrieval failure
  & mwave_excess_si       = 23, & ! SI over land too big
  & mwave_tau             = 24, & ! Transmittance screening over land
- & mwave_sea_ice_assim   = 25    ! Sea-ice surface type being assimilated
+ & mwave_sea_ice_assim   = 25, & ! Sea-ice surface type being assimilated
+ & mwave_snow_assim      = 26    ! Possible-snow surface type being assimilated
 
 ! Signalling flags don't indicate a failure
 integer (kind=jpim), parameter :: signalling = &
  &   ibset(0,mwave_active) + ibset(0,mwave_passive)  &
  & + ibset(0,mwave_ocean)  + ibset(0,mwave_land)     &
- & + ibset(0,mwave_sea_ice_assim)
+ & + ibset(0,mwave_sea_ice_assim) + ibset(0,mwave_snow_assim)
 
 ! The following list of "non-serious errors" are ones for which we would
 ! still like to calculate FG and analysis departures, for monitoring purposes.
@@ -345,50 +366,65 @@ logical,            intent(in) :: ldobs  ! .true. = return obs error ; .false. =
 logical, optional,  intent(in) :: ldland  ! .true. = if obs are over land
 real(kind=jprb)                :: mwave_error_model ! Error [K]
 
-real(kind=jprb) :: zclr_tot, zcld_tot, zclr_cprox, zcld_cprox
-real(kind=jprb) :: zremains, ztot_err
+real(kind=jprb) :: zclr_tot, zcld_tot, zclr_cprox, zcld_cprox, zbeta
+real(kind=jprb) :: zremains, ztot_err, zerr_lin, zerr_quad
 real(kind=jprb) :: zclr_obs, zclr_fg,  zcld_obs, zcld_fg
 real(kind=jprb) :: zscale, zcprox_sq
+real(kind=jprb) :: zeps
 logical         :: llobsoverland
-logical         :: llinear, llquadratic
+
+
+zeps = 1e-6_JPRB
 
 llobsoverland = .false.
 if (present(ldland)) then
    llobsoverland = ldland
 endif
 
-! Decide whether the piecewise linear or quadratic error model is being used
-llquadratic = (mwave_id (ksat) % sensid == msensor_mhs) 
-llinear = .not. llquadratic
-
 ! OVER OCEAN: Total error, as a function of P37 or LWP, based on our model.
 ! OVER LAND:  Total error, as a function of SCATTERING INDEX
-! OVER OCEAN for MHS:      as a quadratic function of "Ocean SI"
+! For mhs or mwhs2 as a quadratic function of "Ocean SI"
 
 if (llobsoverland) then 
   zclr_tot   = mwave_id (ksat) % rtot_err_si_clr(kch)
   zcld_tot   = mwave_id (ksat) % rtot_err_si_cld(kch) 
   zclr_cprox = mwave_id (ksat) % si_clr(kch)
   zcld_cprox = mwave_id (ksat) % si_cld(kch)
+  zbeta      = mwave_id (ksat) % beta_land(kch)
 else  
 zclr_tot = mwave_id (ksat) % rtot_err_clr(kch)
 zcld_tot = mwave_id (ksat) % rtot_err_cld(kch) 
 zclr_cprox = mwave_id (ksat) % rcprox_clr(kch)
 zcld_cprox = mwave_id (ksat) % rcprox_cld(kch)
+  zbeta      = mwave_id (ksat) % beta_sea(kch)
 endif
 
-if (llinear) then
+if( zcld_cprox /= zclr_cprox ) then 
 
-  ! Usual picewise linear model for error 
-ztot_err = ( (zclr_cprox - pcprox) * zcld_tot + (pcprox - zcld_cprox) * zclr_tot ) &
+
+  zcprox_sq = max(pcprox - zclr_cprox,0.0_JPRB)**2
+  zerr_quad = zclr_tot + zcprox_sq*(zcld_tot - zclr_tot)/(zcld_cprox-zclr_cprox)**2
+  zerr_lin = ( (zclr_cprox - pcprox) * zcld_tot + (pcprox - zcld_cprox) * zclr_tot ) &
          & / (zclr_cprox - zcld_cprox)
 
-elseif (llquadratic) then
+  if(zbeta > (1_JPRB - zeps)) then
+    
+    ! quadratic error model
+    ztot_err = zerr_quad
 
-  ! Special quadratic error model needed for MHS, based on "Ocean SI" or just "SI" 
-  if( zcld_cprox /= zclr_cprox ) then 
-    zcprox_sq = max(pcprox - zclr_cprox,0.0_JPRB)**2
-    ztot_err = zclr_tot + zcprox_sq*(zcld_tot - zclr_tot)/(zcld_cprox-zclr_cprox)**2
+
+  elseif(zbeta < zeps) then
+
+  ! Usual picewise linear model for error 
+    ztot_err = zerr_lin
+
+  else
+
+    ! mixture of linear and quadratic error model
+    ztot_err = zbeta*zerr_quad + (1_JPRB - zbeta)*zerr_lin
+
+  endif
+
   else
     ! Protection against divide by zero
     if (pcprox > zclr_cprox) then
@@ -398,7 +434,7 @@ elseif (llquadratic) then
     endif
   endif
 
-endif
+
 
 ztot_err = min(ztot_err, zcld_tot)
 ztot_err = max(ztot_err, zclr_tot)
@@ -419,7 +455,7 @@ zcld_obs = sqrt( zclr_obs**2 + zcld_obs**2 )
 
 ! AMSU-A - certain channels have strong cross-scan variation of
 ! FG departures. Rescale if necessary.
-if (mwave_id (ksat) % sensid == msensor_amsua) then
+if (mwave_id (ksat) % sensid == inst_id_amsua) then
   zscale = mwave_amsua_scale(kch,pzenith)
   zcld_fg  = zcld_fg  * zscale 
   zcld_obs = zcld_obs * zscale     

@@ -89,10 +89,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(LUVDER=>YRDIMF%LUVDER, LVOR=>YRDIMF%LVOR, &
- & YT5=>YRGMV5%YT5, &
- & YCOMP=>YGFL%YCOMP)
 IF (LHOOK) CALL DR_HOOK('GPMPFC5',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM5=>YGFL%NDIM5, NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
+ & LUVDER=>YRDIMF%LUVDER, LVOR=>YRDIMF%LVOR, &
+ & YT5=>YRGMV5%YT5)
 !     ------------------------------------------------------------------
 
 !*       1. APPLY MAP FACTOR.
@@ -149,7 +149,7 @@ ENDDO
 
 ! * GFL5:
 
-DO JGFL=1,YGFL%NUMFLDS
+DO JGFL=1,NUMFLDS
   IF(YCOMP(JGFL)%LCDERS) THEN
     DO JLEV=1,KFLEV
       DO JROF=KST,KEN
@@ -162,6 +162,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPMPFC5',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPMPFC5',1,ZHOOK_HANDLE)
 END SUBROUTINE GPMPFC5

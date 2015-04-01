@@ -60,6 +60,7 @@ do js=1,insdef
     endif
     stax(jx)=sta(js)
     if (sta(js)%kind == 7) cycle loopstat1
+    stax(jx)%nbflag=sta(js)%nbflag
     if (sta(js)%kind .ne. 8) stax(jx)%nbflag=1
     ! Pointer security (in case some association has been copied from sta)
     nullify(stax(jx)%typ,stax(jx)%par,stax(jx)%itm,stax(jx)%stat,stax(jx)%pop)
@@ -118,7 +119,7 @@ do js=1,insdef
     if (sta(js)%kind .ne. 8) then
        stax(jx)%flagsel(1)=iflags(jx)
     else
-       stax(jx)%flagsel(1:stax(jx)%nbflag)=sta(js)%flagsel(1:stax(js)%nbflag)
+       stax(jx)%flagsel(1:sta(js)%nbflag)=sta(js)%flagsel(1:sta(js)%nbflag)
     endif
     if (iverb>3) print*,'inisoftflag: transferred stat arrays to index ',jx
   enddo loopstat1

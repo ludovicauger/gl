@@ -70,7 +70,8 @@ Subroutine rttov_iniscatt_ad (&
   ! Declarations:
   ! Modules used:
   ! Imported Type Definitions:
-  Use rttov_types, Only :    &
+
+  Use rttov_types, Only :      &
        & rttov_coef           ,&
        & rttov_scatt_coef     ,&
        & transmission_type    ,&
@@ -78,15 +79,15 @@ Subroutine rttov_iniscatt_ad (&
        & profile_scatt_aux    ,&
        & profile_Type         ,&
        & profile_cloud_Type   ,&
-       & rttov_chanprof      ,&
-       & rttov_options
+       & rttov_chanprof       ,&
+       & rttov_options    
 
   Use parkind1, Only : jpim, jplm
 !INTF_OFF
-  Use rttov_types, Only :     &
-       & transmission_type_aux 
+  Use rttov_types, Only :       &
+       & transmission_type_aux
 
-  Use rttov_const, Only:    &
+  Use rttov_const, Only:      &
        & errorstatus_success, &
        & errorstatus_fatal,   &
        & gravity,             &
@@ -96,7 +97,7 @@ Subroutine rttov_iniscatt_ad (&
        & adk_adjoint,         &
        & adk_k
 
-  Use parkind1, Only : jprb
+  Use parkind1, Only : jprb, jplm
 
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 !INTF_ON
@@ -109,7 +110,7 @@ Subroutine rttov_iniscatt_ad (&
   Integer (Kind=jpim), Intent (in) :: nprofilesad  ! Number of profiles in adjoint
   Integer (Kind=jpim), Intent (in) :: nchannels  ! Number of channels*profiles=radiances
   Integer (Kind=jpim), Intent(out) :: errorstatus             ! Error return code
-  type(rttov_options), intent(in)  :: opts
+  Type(rttov_options), Intent(in)  :: opts
   Type(rttov_chanprof), Intent(in) :: chanprof    (nchannels) ! Channel and profile indices
   Integer (Kind=jpim), Intent (in) :: frequencies (nchannels) ! Frequency indices
   Logical (Kind=jplm), Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
@@ -312,7 +313,7 @@ Subroutine rttov_iniscatt_ad (&
         if (scatt_aux % ext (ichan,ilayer) < 1.0E-10_JPRB) scatt_aux % ext (ichan,ilayer) = 1.0E-10_JPRB
      Enddo
 
-      Enddo
+  Enddo
 
 !* Store clear-sky absorption/scattering parameters
   ext_1 (:,:) = scatt_aux % ext (:,:)
@@ -378,12 +379,12 @@ Subroutine rttov_iniscatt_ad (&
        & profiles,             &! in
        & angles,               &! in
        & coef_rttov,           &! in
-       & chanprof,            &! in
+       & chanprof,             &! in
        & transmissioncld,      &! in
        & calcemiss,            &! in
        & scatt_aux % ems_cld,  &! inout
        & scatt_aux % ref_cld,  &! out
-       & errorstatus)           ! inout 
+       & errorstatus          ) ! inout 
 
 !* Hemispheric emissivity (= Fastem's effective emissivity)
   scatt_aux % ems_bnd (:) = scatt_aux % ems_cld (:)

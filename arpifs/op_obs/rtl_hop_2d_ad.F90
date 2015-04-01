@@ -218,9 +218,9 @@ SUBROUTINE RTL_HOP_2D_AD(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,        &
 
 !==============================================================
 
+ IF (LHOOK) CALL DR_HOOK('RTL_HOP_2D_AD',0,ZHOOK_HANDLE)
 ASSOCIATE(NPPM=>YRDIMF%NPPM, &
  & NFLEVG=>YRDIMV%NFLEVG)
- IF (LHOOK) CALL DR_HOOK('RTL_HOP_2D_AD',0,ZHOOK_HANDLE)
  ZTQOZPP = 0.0_JPRB
 
 !*    1)     Interpolate T, q, and O3 to fixed pressure levels (direct model)
@@ -482,9 +482,9 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
 
  ENDDO
 
+ END ASSOCIATE
  IF (LHOOK) CALL DR_HOOK('RTL_HOP_2D_AD',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE RTL_HOP_2D_AD

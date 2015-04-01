@@ -39,6 +39,7 @@ SUBROUTINE SUHEG
 !      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -50,7 +51,8 @@ USE YOMDYNA  , ONLY : LNH_GEOGW
 USE YOMDYN   , ONLY : YRDYN
 USE YOMLAP   , ONLY : YRLAP
 USE YOMLUN   , ONLY : NULOUT
-USE SPGEOM_MOD, ONLY : SCGMAP
+USE SPGEOM_MOD,ONLY : YSPGEOM
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -75,12 +77,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NSMAX=>YRDIM%NSMAX, NSPEC=>YRDIM%NSPEC, NUMP=>YRDIM%NUMP, &
- & LSIDG=>YRDYN%LSIDG, SITIME=>YRDYN%SITIME, SIVP=>YRDYN%SIVP, &
- & SIHEG2=>YRDYN%SIHEG2, RBTS2=>YRDYN%RBTS2, TDT=>YRDYN%TDT, &
- & SIHEG=>YRDYN%SIHEG)
 IF (LHOOK) CALL DR_HOOK('SUHEG',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, NSPEC=>YRDIM%NSPEC, NUMP=>YRDIM%NUMP, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LSIDG=>YRDYN%LSIDG, RBTS2=>YRDYN%RBTS2, SIHEG=>YRDYN%SIHEG, &
+ & SIHEG2=>YRDYN%SIHEG2, SITIME=>YRDYN%SITIME, SIVP=>YRDYN%SIVP, &
+ & MYMS=>YRLAP%MYMS, NSE0L=>YRLAP%NSE0L, RLAPDI=>YRLAP%RLAPDI, &
+ & RLAPIN=>YRLAP%RLAPIN, &
+ & TDT=>YRRIP%TDT, &
+ & SCGMAP=>YSPGEOM%SCGMAP)
 
 !      ----------------------------------------------------------------
 
@@ -119,7 +124,7 @@ IF(LLCOMPSIHEG)THEN
 
   DO JMLOC=1,NUMP
 
-    IM=YRLAP%MYMS(JMLOC)
+    IM=MYMS(JMLOC)
 
     IF (IM == 0) THEN
 
@@ -130,21 +135,21 @@ IF(LLCOMPSIHEG)THEN
         ENDDO
       ENDDO
 
-      IS0=YRLAP%NSE0L(JMLOC)
+      IS0=NSE0L(JMLOC)
       DO JL=1,NFLEVG
         DO JN=0,NSMAX
           ISE=IS0+JN+1
-          ZD(JL,JN)=1.0_JPRB-ZBDT2*SIVP(JL)*YRLAP%RLAPDI(JN)*SCGMAP(ISE,1)
+          ZD(JL,JN)=1.0_JPRB-ZBDT2*SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,1)
         ENDDO
         DO JN=0,NSMAX-1
           ISE=IS0+JN+1
-          ZE(JL,JN)=-ZBDT2*SIVP(JL)*YRLAP%RLAPDI(JN+1)*SCGMAP(ISE,2)
-          ZES(JL,JN)=-ZBDT2*SIVP(JL)*YRLAP%RLAPDI(JN)*SCGMAP(ISE,2)
+          ZE(JL,JN)=-ZBDT2*SIVP(JL)*RLAPDI(JN+1)*SCGMAP(ISE,2)
+          ZES(JL,JN)=-ZBDT2*SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,2)
         ENDDO
         DO JN=0,NSMAX-2
           ISE=IS0+JN+1
-          ZF(JL,JN)=-ZBDT2*SIVP(JL)*YRLAP%RLAPDI(JN+2)*SCGMAP(ISE,3)
-          ZFS(JL,JN)=-ZBDT2*SIVP(JL)*YRLAP%RLAPDI(JN)*SCGMAP(ISE,3)
+          ZF(JL,JN)=-ZBDT2*SIVP(JL)*RLAPDI(JN+2)*SCGMAP(ISE,3)
+          ZFS(JL,JN)=-ZBDT2*SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,3)
         ENDDO
       ENDDO
       CALL SUHER(NSMAX+1,NFLEVG,NFLEVG,ZD(1,0),ZE(1,0),ZES(1,0),&
@@ -153,11 +158,11 @@ IF(LLCOMPSIHEG)THEN
 
     ELSE
 
-      IS0=YRLAP%NSE0L(JMLOC)
+      IS0=NSE0L(JMLOC)
       DO JL=1,NFLEVG
         DO JN=IM,NSMAX
           ISE=IS0+JN+1-IM
-          ZD(JL,JN)=YRLAP%RLAPIN(JN)-ZBDT2*SIVP(JL)*SCGMAP(ISE,1)
+          ZD(JL,JN)=RLAPIN(JN)-ZBDT2*SIVP(JL)*SCGMAP(ISE,1)
           ZE(JL,JN)=-ZBDT2*SIVP(JL)*SCGMAP(ISE,2)
           ZF(JL,JN)=-ZBDT2*SIVP(JL)*SCGMAP(ISE,3)
         ENDDO
@@ -173,6 +178,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUHEG',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUHEG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUHEG

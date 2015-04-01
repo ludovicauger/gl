@@ -95,9 +95,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !**---------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & YSP_CID=>YRSURF%YSP_CID, YSP_CI=>YRSURF%YSP_CI)
 IF (LHOOK) CALL DR_HOOK('CAPSAX',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & YSP_CI=>YRSURF%YSP_CI, YSP_CID=>YRSURF%YSP_CID)
 
 !**----------------------------------------------------------------------
 !**       1. Initialisations.
@@ -154,6 +154,6 @@ DO JROF = 1 , KNBPT
 ENDDO
 
 !**---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CAPSAX',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CAPSAX',1,ZHOOK_HANDLE)
 END SUBROUTINE CAPSAX

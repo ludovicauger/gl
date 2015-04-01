@@ -57,6 +57,7 @@ program TestWriteL2BCdata
   !   18-Apr-2012 J. de Kloe  update to the new CM situation
   !   19-Apr-2012 J. de Kloe  add proper L2C_flag handling
   !   02-Nov-2012 J. de Kloe  remove unused use imports
+  !   27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -189,8 +190,7 @@ program TestWriteL2BCdata
 
   ! Initialize the WriteL2BCdata module 
   error_flag = no_error
-  call InitWriteL2BCfileModule(standalone_version=.true.,&
-                               error_flag=error_flag)
+  call InitWriteL2BCfileModule(error_flag=error_flag)
   call catch_error(error_flag,"InitWriteL2BCfileModule")
 
   ! use the commandline switch -200BRC to produce a 200 BRC example

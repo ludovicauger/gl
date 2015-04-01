@@ -8,6 +8,9 @@ program Test_Screening_AMD_Data
   ! 01-Dec-2011  J. de Kloe  adapted to workingdata changes
   ! 08-Mar-2012  J. de Kloe  adapted to interface changes
   ! 14-Nov-2012  J. de Kloe  remove unused use imports
+  ! 27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
+  ! 13-Nov-2014  M. Rennie   Now reads in Aux_par AMD screening params
+  !                          and calls updated Screen_AMD_data
   !
   !  #]
   !  #[ Modules used
@@ -22,6 +25,10 @@ program Test_Screening_AMD_Data
        Init_L2B_AMD_Screening
   USE Working_DataStructure, only: WorkingDataType,&
        InitWorkingData, DeleteWorkingData, AllocateAMDinputScreening
+  USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Init_L2B_AuxPar, &
+                                      Delete_L2B_AuxPar
+  USE Read_L2B_AuxPar_data, only: InitRead_L2B_AuxPar_fileModule, &
+                                  Read_L2B_AuxPar_file
 
   USE ReadAMDdata, only: ReadAMDfile, InitReadAMDfileModule
   USE screening_amd_data, only: screen_amd_data
@@ -38,27 +45,34 @@ program Test_Screening_AMD_Data
 
   integer            :: error_flag, nr_of_arguments
   character(len=256) :: AMD_Filename        ! without extension
+  character(len=256) :: L2B_AuxPar_Filename ! with .EEF extension
   TYPE(AMD_HDR_DataType) :: AMD_Headers
   TYPE(AMD_BRC_DataType), dimension(:), pointer :: AMD
+  TYPE(L2B_AuxPar_Type)          :: L2B_AuxPar
   TYPE(WorkingDataType)          :: WorkingData
   integer :: status
   integer :: nr_of_AMD_profiles
   integer :: i, Num_Model_Layers
   integer(IntAl) :: Temp_Num_AMD_BRC_DS1, Temp_Num_AMD_BRC_DS2
+  integer :: DSR_info(3)
   !  #]
   !  #[ program code
 
   ! read the filename without extension as 1st commandline parameter:
   nr_of_arguments = iargc_aeolus()
-  IF (nr_of_arguments .ne. 1) THEN
+  IF (nr_of_arguments .ne. 2) THEN
      print *,"Usage: Test_Screening_AMD_Data <AMD_Filename[without extension]>"
+     print *,"                               <L2B_AuxPar_Filename[with extension]>"
      call program_abort(error_cmdline_options,"Test_Screening_AMD_Data")
   END IF
 
   ! get the AMD filename given on the commandline (without extension)
   call getarg_aeolus(1,AMD_Filename)
 
-  call InitReadAMDfileModule(standalone_version=.true.,error_flag=error_flag)
+  ! get the L2B_AuxPar filename given on the commandline (with extension)
+  call getarg_aeolus(2,L2B_AuxPar_Filename)
+
+  call InitReadAMDfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 
@@ -77,6 +91,20 @@ program Test_Screening_AMD_Data
      call logmsg(log_error,"aborted ReadAMDfile")
      call program_abort(error_flag,"ReadAMDfile")
   END IF
+
+  ! init L2B_AuxPars module and datastruct
+  call InitRead_L2B_AuxPar_fileModule(error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"InitRead_L2B_AuxPar_fileModule")
+
+  call Init_L2B_AuxPar(L2B_AuxPar,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Init_L2B_AuxPar")
+
+  ! read L2B_AuxPars
+  call Read_L2B_AuxPar_file(L2B_AuxPar, L2B_AuxPar_Filename, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Read_L2B_AuxPar_file")
 
   ! Set the number of AMD BRCs
 
@@ -133,8 +161,10 @@ program Test_Screening_AMD_Data
              ReadMet_nadir=.false.     )
         IF (error_flag .ne. no_error) &
              call program_abort(error_flag,"ReadAMDfile off-nadir")
+
      END IF
-     
+   
+ 
      ! read this AMD DSR from nadir provided within range
      IF ( i .le. Temp_Num_AMD_BRC_DS2 ) THEN
         call ReadAMDfile(AMD_Headers, AMD_filename, error_flag, &
@@ -147,10 +177,18 @@ program Test_Screening_AMD_Data
              ReadMet_nadir=.true.     )
         IF (error_flag .ne. no_error) &
              call program_abort(error_flag,"ReadAMDfile nadir")
+
      END IF
-     
-     ! call the the AMD screening as test
-     call Screen_AMD_Data(AMD(i), WorkingData%AMD_InputScreening(i), error_flag)
+
+     print *, 'TEST: i',i
+     DSR_info(1)=i
+     DSR_info(2)=Temp_Num_AMD_BRC_DS1
+     DSR_info(3)=Temp_Num_AMD_BRC_DS2
+     ! call the the AMD screening
+     call Screen_AMD_Data(AMD(i), AMD_Headers, &
+                          L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params, &
+                          WorkingData%AMD_InputScreening(i), DSR_info, error_flag)
+
   end do
 
   ! clean up
@@ -163,6 +201,7 @@ program Test_Screening_AMD_Data
      deallocate(AMD)
   END IF
   call Delete_AMD_HDR_DataStructure(AMD_Headers)
+  call Delete_L2B_AuxPar(L2B_AuxPar)
 
   !  #]
 end program Test_Screening_AMD_Data

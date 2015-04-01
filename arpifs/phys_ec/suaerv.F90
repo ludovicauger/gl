@@ -74,6 +74,7 @@ SUBROUTINE SUAERV &
 !     MODIFICATIONS
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JJMorcrette   20120815    scale heights by aerosol types
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -114,7 +114,7 @@ SUBROUTINE CALLPAR (KDIM,&
 !        P. Lopez    28-02-2005  Call VDFMAINS instead of VDFMAIN if LPHYLIN=.T.
 !        A. Untch    11-03-2005  Aerosols as named GFL fields
 !        K. Yessad and D. Salmond (Feb 2006)  Adapt to LPC_FULL
-!        J. Flemming 11--4-2005  Aerosol replaced with GRG GEMS
+!        J. Flemming 11--4-2005  Aerosol replaced with reactive gases
 !        JJ.Morcrette 2006-02-17 Prognostic aerosols (preliminary v2)
 !        P. Bechtold 11-12-2005  Assure positive humidity and reorganize Tracers
 !        T.Stockdale / A. Beljaars 31-03-2005  Ocean current b.c.'s
@@ -182,52 +182,60 @@ SUBROUTINE CALLPAR (KDIM,&
 !        F. Vana      05-Dec-2012 rewritten to a bit shorter form
 !        JJMorcrette  20130213 PP optical depths GEMS/MACC aerosols
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
+!        PdeRosnay    201404  SEKF cleaning
+!        M. janiskova 10-Jul-2012 Call for simplified surface scheme
+!        F. Vana      October-2013 Optimization + fix for simpl. convection
+!        M. Ahlgrimm Apr 2014: write precip fraction for DDH output
+!        F. Vana & M. Kharoutdinov 06-Feb-2015: Super-parametrization scheme
+!        R. Hogan     14-Nov-2014 Update Tskin each timestep if LApproxLwRadiation
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LTWOTL, LSCMEC, NSTART, LSLAG, LIFSMIN, LSLPHY, NUNDEFLD
+USE YOMMP0   , ONLY : LSCMEC
+USE YOMCT0   , ONLY : LTWOTL, LSLAG, LIFSMIN, LSLPHY, NUNDEFLD
 USE YOMCT3   , ONLY : NSTEP
 USE YOMPHY2  , ONLY : YRPHY2
-USE YOEPHY   , ONLY : LECOND, LECUMF, LEDCLD, LEGWDG, LEGWWMS, &
- & LEQNGT, LERADI, LERADS, LESURF, LEVDIF, LEPCLD, LEO3CH, LBUD23, LBUDCYCLE, &
- & LEMETHOX, LERAIN, LECLIPQT0, LECLIPCLDT0, LDUCTDIA
-USE YOEAERATM, ONLY : LAERDIAG1, LAERINIT
-USE YOERAD   , ONLY : NRADFR, NTSW, RCCNLND, RCCNSEA, LECSRAD, NCSRADF, LAERVISI
-USE YOE_UVRAD, ONLY : LUVPROC, NRADUV
-USE YOERDI   , ONLY : REPCLC
-USE YOMCST   , ONLY : RG, RLVTT, RLSTT, RTT, RCPD, REA, RHOUR
-USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, R5ALVCP, R5ALSCP, &
- & RALVDCP, RALSDCP, RTWAT, RTICE, RTICECU, RTWAT_RTICE_R, RTWAT_RTICECU_R, RVTMP2  
-USE YOEPHLI  , ONLY : LPHYLIN
-USE STOPH_MIX, ONLY : LSTOPH, LFORCENL, NFORCESTART, NFORCEEND, & 
- & LSTOPH_CASBS, LSTOPH_SPBS, LEXTRAFIELDS, LVORTCON
-USE YOE_CUCONVCA, ONLY : NLIVES, LCUCONV_CA
+USE YOEPHY   , ONLY : YREPHY
+USE YOEAERATM, ONLY : YREAERATM
+USE YOERAD   , ONLY : YRERAD
+USE YOE_UVRAD, ONLY : YREUVRAD
+USE YOERDI   , ONLY : YRERDI
+USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT      ,&
+ & RCPD, RHOUR
+USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+ & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
+ & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R    ,RVTMP2  
+USE YOEPHLI  , ONLY : YREPHLI
+USE STOPH_MIX , ONLY : YRSTOPH
+USE YOE_CUCONVCA, ONLY : YRECUCONVCA
 USE YOMSLPHY , ONLY : YRSLPHY
 USE YOMGMV   , ONLY : YRGMV
 USE YOM_YGFL , ONLY : YGFL
 USE YOMDPHY  , ONLY : YRDPHY
-USE YOMRIP   , ONLY : RDEASO
-USE YOPHNC   , ONLY : LENCLD2
-USE YOMNCL   , ONLY : LNCLIN
-USE YOECUMF  , ONLY : NJKT3, NJKT4, LMFCUCA
-USE YOMCUMFS , ONLY : LECUMFS
-USE YOECLDP  , ONLY : NAERCLD, NCLDQL, NCLDQR, NCLDQI, NCLDQS
-USE YOEGWWMS , ONLY : GTPHYGWWMS
-USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF, LUSE_JATM, &
-! For jatm approach (coupled perturbations), save trajectories:
+USE YOMRIP   , ONLY : YRRIP
+USE YOPHNC   , ONLY : YRPHNC
+USE YOMNCL   , ONLY : YRNCL
+USE YOECUMF  , ONLY : YRECUMF
+USE YOMCUMFS , ONLY : YRCUMFS
+USE YOECLDP  , ONLY : YRECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
+USE YOEGWWMS , ONLY : YREGWWMS
+USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF,&
  & FKF_SURF_SO, FKF_SURF_TH, FKF_SURF_CR, FKF_SURF_LR,&
  & FKF_TENT, FKF_TENQ, FKF_TENU, FKF_TENV
-!USE YOMLUN   , ONLY : NULOUT,NULERR
 USE YOMSPSDT , ONLY : LSPSDT
+USE YOEGWD   , ONLY : YREGWD
+
 USE YOMCHEM  , ONLY : YRCHEM
 USE SURFACE_FIELDS_MIX , ONLY : YRSURF
-USE YOMMCC   , ONLY : LNEMOLIMPUT, LNEMOLIMTHK
-USE YOMPHYDER, ONLY : STATE_TYPE, MASK_GFL_TYPE, DIMENSION_TYPE, AUX_TYPE, SURF_AND_MORE_TYPE, &
-   & PERTURB_IN_TYPE, PERTURB_INOUT_TYPE, MODEL_STATE_TYPE, AUX_RAD_TYPE, FLUX_TYPE, AUX_DIAG_TYPE, &
-   & DDH_SURF_TYPE, gems_local_type, perturb_local_type, surf_and_more_local_type, aux_diag_local_type, &
-   & keys_local_type
-USE YOMCTESSELDIM, ONLY: IKVTYPES, IKDHVBIOS, IKDHFBIOS, IKDHVCO2S, IKDHFCO2S, IKDHVVEGS, IKDHFVEGS
+USE YOMMCC, ONLY : YRMCC
+USE YOMPHYDER  , ONLY :  STATE_TYPE, MASK_GFL_TYPE, DIMENSION_TYPE, AUX_TYPE, SURF_AND_MORE_TYPE, &
+   &   PERTURB_IN_TYPE, PERTURB_INOUT_TYPE, MODEL_STATE_TYPE, AUX_RAD_TYPE, FLUX_TYPE, AUX_DIAG_TYPE, &
+   &   DDH_SURF_TYPE, gems_local_type,perturb_local_type,surf_and_more_local_type,aux_diag_local_type, &
+   &   keys_local_type
+USE YOMCTESSELDIM, ONLY: IKVTYPES,IKDHVBIOS,IKDHFBIOS,IKDHVCO2S,IKDHFCO2S,IKDHVVEGS,IKDHFVEGS
  
 !     ------------------------------------------------------------------
 
@@ -251,6 +259,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT), TARGET :: PTENGMV(KDIM%KLON,KDIM%KLEV,YRGMV%YT
 REAL(KIND=JPRB)   ,INTENT(INOUT), TARGET :: PTENGFL(KDIM%KLON,KDIM%KLEV,YGFL%NDIM1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSAVTEND(KDIM%KLON,KDIM%KLEV,YRSLPHY%NVTEND) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLSLP(KDIM%KLON,KDIM%KLEV,YGFL%NDIMSLP) 
+
 !     ------------------------------------------------------------------
 
 LOGICAL :: LL_CLOUDITER, LLMAINCALL, LLSLPHY, LLRAIN1D 
@@ -258,8 +267,6 @@ LOGICAL :: LL_CLOUDITER, LLMAINCALL, LLSLPHY, LLRAIN1D
 INTEGER(KIND=JPIM) :: IFLAG, JK, JL, JSW, JEXT, ITRC
 
 REAL(KIND=JPRB) :: ZRG, ZRCPD
-
-REAL(KIND=JPRB)     :: ZSEASON  ! understanding the TOA incident solar radiation
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -291,14 +298,15 @@ REAL(KIND=JPRB), pointer :: ZSTATE_ARRL(:,:,:)
 REAL(KIND=JPRB), pointer :: ZSTATE_CLD(:,:,:,:)
 
 TYPE (MASK_GFL_TYPE)   :: keymask
-!-------------------------------------------------------------
 
+!-------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "local_arrays_ini.intfb.h"
 #include "local_arrays_fin.intfb.h"
 #include "local_state_ini.intfb.h"
 #include "aerini_layer.intfb.h"
+#include "chemini_layer.intfb.h"
 #include "aer_phy3_layer.intfb.h"
 #include "cldprg_layer.intfb.h"
 #include "clddia_layer.intfb.h"
@@ -313,8 +321,12 @@ TYPE (MASK_GFL_TYPE)   :: keymask
 #include "noradiation.intfb.h"
 #include "nogwdrag.intfb.h"
 #include "noturbulence.intfb.h"
+#include "state_update.intfb.h"
+#include "state_copy.intfb.h"
+#include "state_increment.intfb.h"
 #include "surfbc_layer.intfb.h"
 #include "surftstp_layer.intfb.h"
+#include "surftstp_s_layer.intfb.h"
 #include "nosurftstp.intfb.h"
 #include "gems_tend.intfb.h"
 #include "gwdrag_layer.intfb.h"
@@ -337,7 +349,6 @@ TYPE (MASK_GFL_TYPE)   :: keymask
 #include "turbulence_s_layer.intfb.h"
 #include "turbulence_layer.intfb.h"
 #include "cuancape2.intfb.h"
-#include "grg_tend_layer.intfb.h"
 #include "vdfvint.intfb.h"
 #include "diag_clouds.intfb.h"
 #include "diag_dcycle.intfb.h"
@@ -347,11 +358,10 @@ TYPE (MASK_GFL_TYPE)   :: keymask
 #include "chem_main_layer.intfb.h"
 #include "lightning_layer.intfb.h"
 #include "update_fields.intfb.h"
-!!! #include "liftemis.intfb.h"
-#include "update_state.intfb.h"
 #include "gpino3ch.intfb.h"
 #include "accnemoflux_layer.intfb.h"
 #include "icestatenemo.intfb.h"
+#include "crm_layer.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -360,21 +370,49 @@ TYPE (MASK_GFL_TYPE)   :: keymask
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CALLPAR',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
- & YT1=>YRGMV%YT1, &
- & NVTEND=>YRSLPHY%NVTEND, MSAT_SAVTEND=>YRSLPHY%MSAT_SAVTEND, &
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, &
+ & NCHEM_DV=>YGFL%NCHEM_DV, NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, &
+ & NDIMSLP=>YGFL%NDIMSLP, NGEMS=>YGFL%NGEMS, NGFL_EXT=>YGFL%NGFL_EXT, &
+ & NGFL_PHYS=>YGFL%NGFL_PHYS, NGHG=>YGFL%NGHG, NTRAC=>YGFL%NTRAC, YA=>YGFL%YA, &
+ & YAERO=>YGFL%YAERO, YEXT=>YGFL%YEXT, YGHG=>YGFL%YGHG, YI=>YGFL%YI, &
+ & YL=>YGFL%YL, YNOGW=>YGFL%YNOGW, YO3=>YGFL%YO3, YPHYS=>YGFL%YPHYS, &
+ & YQ=>YGFL%YQ, YR=>YGFL%YR, YS=>YGFL%YS, YTRAC=>YGFL%YTRAC, YUVP=>YGFL%YUVP, &
+ & LCHEM_LIGHT=>YRCHEM%LCHEM_LIGHT, &
+ & LECUMFS=>YRCUMFS%LECUMFS, &
  & NVEXTR=>YRDPHY%NVEXTR, NVEXTRDYN=>YRDPHY%NVEXTRDYN, &
- & YI=>YGFL%YI, YTRAC=>YGFL%YTRAC, YAERO=>YGFL%YAERO, YL=>YGFL%YL, &
- & YEXT=>YGFL%YEXT, YGHG=>YGFL%YGHG, YA=>YGFL%YA, YQ=>YGFL%YQ, YS=>YGFL%YS, &
- & YR=>YGFL%YR, YGRG=>YGFL%YGRG, NGRG_CPLO4=>YGFL%NGRG_CPLO4, NGHG=>YGFL%NGHG, &
- & NCHEM_DV=>YGFL%NCHEM_DV, NGRG=>YGFL%NGRG, NGFL_EXT=>YGFL%NGFL_EXT, &
- & YNOGW=>YGFL%YNOGW, NAERO=>YGFL%NAERO, NACTAERO=>YGFL%NACTAERO, &
- & NCHEM=>YGFL%NCHEM, NGFL_PHYS=>YGFL%NGFL_PHYS, YPHYS=>YGFL%YPHYS, &
- & NDIMSLP=>YGFL%NDIMSLP, YO3=>YGFL%YO3, NTRAC=>YGFL%NTRAC, YUVP=>YGFL%YUVP, &
- & NGEMS=>YGFL%NGEMS, &
- & YSP_RR=>YRSURF%YSP_RR, YSP_SG=>YRSURF%YSP_SG, YSD_VF=>YRSURF%YSD_VF, &
- & YSD_VD=>YRSURF%YSD_VD, YSD_VN=>YRSURF%YSD_VN, &
- & LCHEM_LIGHT=>YRCHEM%LCHEM_LIGHT)
+ & LAERDIAG1=>YREAERATM%LAERDIAG1, LAERINIT=>YREAERATM%LAERINIT, &
+ & NAERCLD=>YRECLDP%NAERCLD, &
+ & LCUCONV_CA=>YRECUCONVCA%LCUCONV_CA, NLIVES=>YRECUCONVCA%NLIVES, &
+ & LMFCUCA=>YRECUMF%LMFCUCA, NJKT3=>YRECUMF%NJKT3, NJKT4=>YRECUMF%NJKT4, &
+ & LDIAG_STRATO=>YREGWD%LDIAG_STRATO, &
+ & GTPHYGWWMS=>YREGWWMS%GTPHYGWWMS, &
+ & LPHYLIN=>YREPHLI%LPHYLIN, &
+ & LBUD23=>YREPHY%LBUD23, LBUDCYCLE=>YREPHY%LBUDCYCLE, &
+ & LDUCTDIA=>YREPHY%LDUCTDIA, LECLIPCLDT0=>YREPHY%LECLIPCLDT0, &
+ & LECLIPQT0=>YREPHY%LECLIPQT0, LECOND=>YREPHY%LECOND, LECUMF=>YREPHY%LECUMF, &
+ & LEDCLD=>YREPHY%LEDCLD, LEGWDG=>YREPHY%LEGWDG, LEGWWMS=>YREPHY%LEGWWMS, &
+ & LEMETHOX=>YREPHY%LEMETHOX, LEO3CH=>YREPHY%LEO3CH, LEPCLD=>YREPHY%LEPCLD, &
+ & LEQNGT=>YREPHY%LEQNGT, LERADI=>YREPHY%LERADI, LERADS=>YREPHY%LERADS, &
+ & LERAIN=>YREPHY%LERAIN, LESURF=>YREPHY%LESURF, LEVDIF=>YREPHY%LEVDIF, &
+ & LAERVISI=>YRERAD%LAERVISI, LAPPROXLWUPDATE=>YRERAD%LAPPROXLWUPDATE, &
+ & LECSRAD=>YRERAD%LECSRAD, NRADFR=>YRERAD%NRADFR, NTSW=>YRERAD%NTSW, &
+ & RCCNLND=>YRERAD%RCCNLND, RCCNSEA=>YRERAD%RCCNSEA, &
+ & REPCLC=>YRERDI%REPCLC, &
+ & LUVPROC=>YREUVRAD%LUVPROC, NRADUV=>YREUVRAD%NRADUV, &
+ & YT1=>YRGMV%YT1, &
+ & LNEMOLIMPUT=>YRMCC%LNEMOLIMPUT, LNEMOLIMTHK=>YRMCC%LNEMOLIMTHK, &
+ & LNCLIN=>YRNCL%LNCLIN, &
+ & LENCLD2=>YRPHNC%LENCLD2, &
+ & NSTART=>YRRIP%NSTART, &
+ & MSAT_SAVTEND=>YRSLPHY%MSAT_SAVTEND, NVTEND=>YRSLPHY%NVTEND, &
+ & LEXTRAFIELDS=>YRSTOPH%LEXTRAFIELDS, LFORCENL=>YRSTOPH%LFORCENL, &
+ & LSTOPH=>YRSTOPH%LSTOPH, LSTOPH_CASBS=>YRSTOPH%LSTOPH_CASBS, &
+ & LSTOPH_SPBS=>YRSTOPH%LSTOPH_SPBS, LVORTCON=>YRSTOPH%LVORTCON, &
+ & NFORCEEND=>YRSTOPH%NFORCEEND, NFORCESTART=>YRSTOPH%NFORCESTART, &
+ & YSD_VD=>YRSURF%YSD_VD, YSD_VF=>YRSURF%YSD_VF, YSD_VN=>YRSURF%YSD_VN, &
+ & YSP_RR=>YRSURF%YSP_RR, YSP_SG=>YRSURF%YSP_SG, &
+ & NGRG=>YGFL%NGRG, NGRG_CPLO4=>YGFL%NGRG_CPLO4, &
+ & YGRG=>YGFL%YGRG, TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 
@@ -383,7 +421,7 @@ ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
 !          0.1    Initialization of constants
 
 ! this should be moved to setup with some LCLOUDITER key in physics...
-LL_CLOUDITER=.TRUE. .AND. (.NOT. LPHYLIN)
+LL_CLOUDITER=.TRUE. .AND. (.NOT. LPHYLIN).AND. (.NOT.YREPHY%LSPCRM)
 
 LLSLPHY = LSLPHY.AND.LSLAG
 LLRAIN1D = .FALSE. ! key reserved for 1D var rain
@@ -401,8 +439,8 @@ ENDIF
 !          0.2.  Initialization of arrays
 
 ! Create the space for local structures, associate the pointers and initialize them
-CALL LOCAL_ARRAYS_INI(KDIM, LLKEYS, AUXL, SURFL, PERTL, GEMSL,  &
- & PRAD,PAUX,PSURF,PGFL,PTENGFL)
+CALL LOCAL_ARRAYS_INI(KDIM, LLKEYS, PAUX, AUXL, SURFL, PERTL, GEMSL,  &
+ & PRAD,PSURF,PGFL,PTENGFL)
 
 
 ! Create and associate keymask and the state and tendency variables
@@ -415,8 +453,8 @@ CALL LOCAL_STATE_INI(KDIM, keymask, state_t0, state_tmp,  &
   & PU, PV, PT ,PGFL, PTENGMV, PTENGFL)
 
 
-! Initialize tendency_cml (as a copy of tendency_dyn)
-CALL UPDATE_STATE(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK,PISTATE=tendency_dyn,POSTATE=tendency_cml)
+! Initialize tendency_cml (being simple copy of tendency_dyn at the moment) 
+CALL STATE_COPY(keymask,kdim,tendency_dyn,tendency_cml)
 
 
 !     ------------------------------------------------------------------
@@ -487,11 +525,10 @@ ENDIF
 !   Initialization of updated state state_tmp
 IF (LPHYLIN) THEN
   ! Parallel physics - doing just coppy of state_t0 to state_tmp
-  CALL UPDATE_STATE(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK,PISTATE=state_t0,POSTATE=state_tmp)
+  CALL STATE_COPY(keymask,kdim,state_t0,state_tmp)
 ELSE
   ! Sequential physics, at the moment state_tmp updated by dynamics only. 
-  CALL UPDATE_STATE(1,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK, &
-   &  PISTATE=state_t0,PTSTATE=tendency_cml,POSTATE=state_tmp)
+  CALL STATE_UPDATE(keymask,kdim,state_t0,tendency_cml,state_tmp)
 ENDIF
 
 
@@ -553,27 +590,25 @@ IF (NACTAERO /= 0) THEN
     GEMSL%ZCFLX(KDIM%KIDIA:KDIM%KFDIA, GEMSL%IAERO(1):GEMSL%IAERO(NACTAERO))=0._JPRB
     GEMSL%ZTENC(KDIM%KIDIA:KDIM%KFDIA, 1:KDIM%KLEV, GEMSL%IAERO(1):GEMSL%IAERO(NACTAERO))=0._JPRB     
   ENDIF
-  IF (.NOT.LAERINIT) THEN
-    CALL AERINI_LAYER(KDIM, PAUX, state_tmp, PSURF, SURFL, GEMSL)
-!jjm  ELSE
-!jjm    GEMSL%ZCFLX(KDIM%KIDIA:KDIM%KFDIA, GEMSL%IAERO(1):GEMSL%IAERO(NACTAERO))=0._JPRB
-  ELSE
-    GEMSL%ZCFLX(KDIM%KIDIA:KDIM%KFDIA, GEMSL%IAERO(1):GEMSL%IAERO(NACTAERO))=0._JPRB
-    GEMSL%ZTENC(KDIM%KIDIA:KDIM%KFDIA, 1:KDIM%KLEV, GEMSL%IAERO(1):GEMSL%IAERO(NACTAERO))=0._JPRB     
-  ENDIF
+ENDIF
 
+!*         1.9    PROGNOSTIC CHEMISTRY - INITIAL COMPUTATIONS (CHANGE FLUXES)
+!                 ------------------------------------------
+
+IF (NCHEM /= 0) THEN
+  CALL CHEMINI_LAYER(KDIM, PAUX, state_tmp, PSURF, SURFL,  GEMSL ) 
 ENDIF
 
 !       Full-Budget-Run: adiabatic tendencies
 
 ! Here tendency_cml = tendency_dyn but the former are secured also for YQ%LACTIVE=.F.
-!write(NULOUT,fmt='(" before UF 2")')
 IF (LBUD23) CALL UPDATE_FIELDS(1,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV, &
   & PTA1=tendency_cml%U, PO1=PSURF%PSD_XA(:,:,1),  &
   & PTA2=tendency_cml%V, PO2=PSURF%PSD_XA(:,:,2),  &
   & PTA3=tendency_cml%T, PO3=PSURF%PSD_XA(:,:,3),  &
   & PTA4=tendency_cml%Q, PO4=PSURF%PSD_XA(:,:,4) )
 
+!     ------------------------------------------------------------------
 
 !*         2.     RADIATION TRANSFER
 !                 ------------------
@@ -616,7 +651,7 @@ IF ( LERADI ) THEN
       ! preliminar modification before prognostic scheme is again called
       ! during NL computation of 4D-Var
       !IF((LEPCLD) .OR. (LENCLD2)) THEN
-      IF((LEPCLD) .OR. (LENCLD2 .AND. (LNCLIN .OR. (NSTEP /= NSTART)))) THEN
+      IF(LEPCLD .OR. YREPHY%LSPCRM .OR. (LENCLD2 .AND. (LNCLIN .OR. (NSTEP /= NSTART)))) THEN
         CALL CLDPRG_LAYER(KDIM, PAUX, state_t0, PSURF,PRAD)
       ELSE
         CALL CLDDIA_LAYER(KDIM, PAUX, state_t0, AUXL, PDIAG, PSURF, PRAD)
@@ -656,17 +691,34 @@ IF ( LERADI ) THEN
     ENDDO
   ENDIF
 
-  ! Use the skin T from the last full radiation timestep
-  IF (LPHYLIN .OR. LSCMEC) THEN
+  IF (LPHYLIN .OR. LSCMEC .OR. LAPPROXLWUPDATE) THEN
+    ! Use the most recent skin temperature.  Note that if we are
+    ! updating the longwave fluxes every timestep (LApproxLwUpdate)
+    ! then it is necessary to update the skin temperature here,
+    ! otherwise the surface scheme will linearise around an old skin
+    ! temperature that is not consistent with the updated surface
+    ! longwave net fluxes
     AUXL%ZTSKRAD(KDIM%KIDIA:KDIM%KFDIA)=PSURF%PSP_RR(KDIM%KIDIA:KDIM%KFDIA,YSP_RR%YT%MP9)
   ELSE
+    ! Use the skin T from the last full radiation timestep
     AUXL%ZTSKRAD(KDIM%KIDIA:KDIM%KFDIA)=PRAD%PEDRO(KDIM%KIDIA:KDIM%KFDIA)
   ENDIF
 
   !*         2.5  RADIATIVE FLUXES AT EVERY TIME-STEP
   CALL RADFLUX_LAYER(KDIM, PAUX, state_t0, PSURF, PRAD, AUXL, FLUX, tendency_loc)
 
-
+  !* AB: extra variables (4, 3D) to check instantaneous heating rates 
+  !* 4 new 3D extra variables on model levels need to be set in prepifs
+  IF (LECSRAD) THEN
+  DO JK=1,KDIM%KLEV
+     DO JL=KDIM%KIDIA,KDIM%KFDIA
+           PSURF%PSD_XA(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,1)=PRAD%PHRSW*86400.0_JPRB
+           PSURF%PSD_XA(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,2)=PRAD%PHRSC*86400.0_JPRB
+           PSURF%PSD_XA(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,3)=PRAD%PHRLW*86400.0_JPRB
+           PSURF%PSD_XA(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,4)=PRAD%PHRLC*86400.0_JPRB
+     ENDDO
+  ENDDO
+  ENDIF
   IF (LAERVISI) THEN
     CALL CLIMAER_LAYER(KDIM,PAUX,state_t0,PSURF,GEMSL) 
   ENDIF
@@ -681,56 +733,12 @@ IF ( LERADI ) THEN
     &   PTA1=tendency_loc%T,PO1=PSURF%PSD_XA(:,:,5))
 
   ! Update of tendency_cml after radiation
-!write(NULOUT,fmt='(" before UF 4")')
-  CALL UPDATE_STATE(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK,POSTATE=tendency_cml, PA_T=tendency_loc%T)
+  CALL STATE_INCREMENT(keymask,kdim,tendency_cml, PA_T=tendency_loc%T)
+
 ELSE
   ! By-passed radiation settings
   CALL NORADIATION(KDIM, PRAD, FLUX, AUXL, PSURF, SURFL)
 ENDIF
-
-
-! Extra diagnostics
-IF (LECSRAD .AND. NCSRADF == 1) THEN
-  CALL UPDATE_FIELDS(1,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,            &
-   &               PTA1=PRAD%PHRSC,               PO1=PSURF%PSD_XA(:,:, 1),  &
-   &               PTA2=PRAD%PHRLC,               PO2=PSURF%PSD_XA(:,:, 2),  &
-   &               PTA3=PRAD%PHRSW,               PO3=PSURF%PSD_XA(:,:, 3),  &
-   &               PTA4=PRAD%PHRLW,               PO4=PSURF%PSD_XA(:,:, 4),  &
-   & LDV5=YA%LT1,  PTA5=state_t0%a,               PO5=PSURF%PSD_XA(:,:, 5),  &
-   & LDV6=YI%LT1,  PTA6=state_t0%cld(:,:,NCLDQI), PO6=PSURF%PSD_XA(:,:, 6),  &
-   & LDV7=YL%LT1,  PTA7=state_t0%cld(:,:,NCLDQL), PO7=PSURF%PSD_XA(:,:, 7),  &
-   &               PTA8=state_t0%T,               PO8=PSURF%PSD_XA(:,:, 8),  &
-   &               PTA9=state_t0%q,               PO9=PSURF%PSD_XA(:,:, 9),  &
-   &               PTA10=state_t0%u,              PO10=PSURF%PSD_XA(:,:,10), &
-   &               PTA11=state_t0%v,              PO11=PSURF%PSD_XA(:,:,11), &
-   &               PTA12=PAUX%PVERVEL,            PO12=PSURF%PSD_XA(:,:,12), &
-   & LDV13=LEO3CH, PTA13=state_t0%o3,             PO13=PSURF%PSD_XA(:,:,13))
-
-  !==========================================
-  !-- for debug, compute the annual incident solar radiation
-  ZSEASON=REA*REA/(RDEASO*RDEASO)
-  DO JL=KDIM%KIDIA,KDIM%KFDIA
-    PRAD%PINCSR0(JL)=PRAD%PINCSR(JL)/ZSEASON
-  ENDDO
-  !==========================================
-
-  AUXL%IEXT3D=14
-  ! 2D fields
-   
-  DO JL=KDIM%KIDIA,KDIM%KFDIA
-    PSURF%PSD_XA(JL, 1,14)=PSURF%PSD_XA(JL, 1,14)+PRAD%PINCSR(JL)    * TSPHY
-    PSURF%PSD_XA(JL, 2,14)=PSURF%PSD_XA(JL, 2,14)+PSURF%PSD_VD(JL,YSD_VD%YTCC%MP)* TSPHY
-    PSURF%PSD_XA(JL, 3,14)=PSURF%PSD_XA(JL, 3,14)+PSURF%PSP_RR(JL,YSP_RR%YT%MP9)* TSPHY
-    PSURF%PSD_XA(JL, 4,14)=PSURF%PSD_XA(JL, 4,14)+PAUX%PAPRS(JL,KDIM%KLEV)* TSPHY
-    PSURF%PSD_XA(JL, 5,14)=PSURF%PSD_XA(JL, 5,14)+FLUX%PFRSOD(JL)    * TSPHY
-    PSURF%PSD_XA(JL, 6,14)=PSURF%PSD_XA(JL, 6,14)+FLUX%PFRTHD(JL)    * TSPHY
-    PSURF%PSD_XA(JL, 7,14)=PSURF%PSD_XA(JL, 7,14)+FLUX%PFRSODC(JL)   * TSPHY
-    PSURF%PSD_XA(JL, 8,14)=PSURF%PSD_XA(JL, 8,14)+FLUX%PFRTHDC(JL)   * TSPHY
-  ENDDO
-ELSE
-  AUXL%IEXT3D=0
-ENDIF
-
 
 !-- additional aerosol diagnostics during MACC forecasts
 IF (LAERDIAG1) THEN
@@ -740,7 +748,7 @@ ENDIF
 
 !*         2.8 SAVE NET RADIATION AT THE SURFACE FOR THE SURFACE ANALYSIS (SEKF)
 
-IF (LUSEKF_REF.AND.LUSE_JATM) THEN
+IF (LUSEKF_REF) THEN
 ! save net radiation at the surface from the unperturbed first sEKF model run
   IF (N_SEKF_PT==0) THEN
     IBLK=(KDIM%KSTGLO-1)/KDIM%KLON + 1
@@ -790,9 +798,9 @@ IF ( LEVDIF ) THEN
   ENDIF
 
   ! Increment the tendency_cml by local tendencies from GWD+VDF
-  CALL UPDATE_STATE(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV, KEYMASK, &
-   & POSTATE=tendency_cml, PA_T=tendency_loc%T, PA_q=tendency_loc%q, PA_ql=tendency_loc%cld(:,:,NCLDQL), &
-   & PA_qi=tendency_loc%cld(:,:,NCLDQI), PA_a=tendency_loc%a, PA_u=tendency_loc%u, PA_v=tendency_loc%v)
+  CALL STATE_INCREMENT(keymask,kdim,tendency_cml, PA_u=tendency_loc%u, PA_v=tendency_loc%v, PA_T=tendency_loc%T, &
+   &  PA_q=tendency_loc%q, PA_a=tendency_loc%a, PA_ql=tendency_loc%cld(:,:,NCLDQL), &
+   &  PA_qi=tendency_loc%cld(:,:,NCLDQI))
 
   ! Add cloud contribution to T and q when there is no prognostic cloud quantity
   IF (.NOT. LEPCLD) THEN
@@ -808,8 +816,7 @@ IF ( LEVDIF ) THEN
   ENDIF
 
   ! storing contribution of VDIF (used in diagnostics and SLPHY)
-  CALL UPDATE_STATE (2,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, KEYMASK, &
-   &  PISTATE=tendency_loc, POSTATE=tendency_vdf)
+  CALL STATE_COPY(keymask,kdim,tendency_loc,tendency_vdf)
 
 ELSE
 
@@ -822,7 +829,6 @@ ENDIF
 !       Full-Budget-Run: vertical diffusion + gravity wave drag
 
 IF(LBUD23.AND.(LEVDIF.OR.LEGWDG)) THEN
-!write(NULOUT,fmt='(" before UF 6")')
   CALL UPDATE_FIELDS(1,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,              &
    &              PTA1=tendency_loc%u, PO1=PSURF%PSD_XA(:,:,6),                &
    &              PTA2=tendency_loc%v, PO2=PSURF%PSD_XA(:,:,7),                &
@@ -835,11 +841,8 @@ IF(LBUD23.AND.(LEVDIF.OR.LEGWDG)) THEN
 ENDIF
 
 ! Stored quantities for 1D var
-!write(NULOUT,fmt='(" before UF 7")')
 IF (LERAIN) CALL UPDATE_FIELDS(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV, &
  & PI1=tendency_cml%T,PO1=PDIAG%PZTENT, PI2=tendency_cml%q,PO2=PDIAG%PZTENQ)
-
-! WRITE(NULERR,FMT='(''callpar after vdiff'')')
 
 !     ------------------------------------------------------------------
 
@@ -857,7 +860,7 @@ ENDIF
 
 !          4.4  SAVE TENDENCIES IF THE SDAS sEKF ANALYSIS IS PERFORMED
 
-IF (LUSEKF_REF.AND.LUSE_JATM) CALL UPDATE_FIELDS(2,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, &
+IF (LUSEKF_REF) CALL UPDATE_FIELDS(2,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, &
   & PI1=tendency_cml%T, PO1=ZT_SAVE_KF,   PI2=tendency_cml%q, PO2=ZQ_SAVE_KF, &
   & PI3=tendency_cml%u, PO3=ZU_SAVE_KF,   PI4=tendency_cml%v, PO4=ZV_SAVE_KF)
 
@@ -884,6 +887,9 @@ ENDIF
 !                  TO DETERMINE PRELIMINARY ENTRY PROFILES FOR CONVECTION
 !                  ------------------------------------------------------
 
+! Copy state for cloudsc or for later use in convection or second cloudsc
+CALL STATE_COPY(keymask,kdim,tendency_cml,tendency_tmp)
+
 IF (LL_CLOUDITER) THEN 
 
   IF ( LECOND .AND. .NOT. LENCLD2) THEN
@@ -903,8 +909,6 @@ IF (LL_CLOUDITER) THEN
     LLMAINCALL=.FALSE. ! This is not the main call to cloudsc
 
     !*           5a.3 CALL CLOUDSC
-    CALL UPDATE_STATE(2, KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, KEYMASK, &
-     & PISTATE=tendency_cml, POSTATE=tendency_tmp)
     CALL CLOUD_LAYER(KDIM,  LLSLPHY,  LLMAINCALL, PAUX, state_t0, tendency_cml, tendency_tmp, tendency_dyn, &
      & tendency_vdf, PRAD, PSAVTEND(1,1,MSAT_SAVTEND),PSURF, LLKEYS, AUXL, FLUX, PDIAG,  tendency_loc)
 
@@ -935,13 +939,11 @@ ENDIF  ! LL_CLOUDITER
 
 ! Temporary tendency to be used in convection scheme
 !  The first call of cloud gives only updates of T and q
-CALL UPDATE_STATE(2, KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, KEYMASK, &
- & PISTATE=tendency_cml, POSTATE=tendency_tmp, PA_T=tendency_loc%T, PA_q=tendency_loc%q)
+CALL STATE_INCREMENT(keymask,kdim,tendency_tmp,PA_T=tendency_loc%T, PA_q=tendency_loc%q)
 
 ! Define state_tmp based on tendency_tmp (containing dyn, VDF+GWD, radiation
 !    and first guess of cloud)
-IF (.NOT. LPHYLIN) CALL UPDATE_STATE(1,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, KEYMASK, &
-   & PISTATE=state_t0, PTSTATE=tendency_tmp, POSTATE=state_tmp)
+IF (.NOT. LPHYLIN) CALL STATE_UPDATE(keymask,kdim,state_t0,tendency_tmp,state_tmp)
 
 
 !     ------------------------------------------------------------------
@@ -951,9 +953,7 @@ IF (.NOT. LPHYLIN) CALL UPDATE_STATE(1,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%K
 
 !       WRITE CUMULUS CONVECTION 
 
-! WRITE(NULERR,FMT='(''callpar before convection'')')
-
-IF (LECUMF) THEN
+IF (LECUMF.AND.(.NOT. YREPHY%LSPCRM)) THEN
   
   IF (LCUCONV_CA.AND.LMFCUCA) THEN
     !Perturb T and Q input profile to convection scheme if CA is active
@@ -967,20 +967,20 @@ IF (LECUMF) THEN
      &  LLKEYS, PDIAG, AUXL, PERTL, FLUX, PSURF, GEMSL, tendency_loc)
   ELSE
     ! SIMPLIFIED MASS FLUX CONVECTION SCHEME (P. Lopez)
-    CALL CONVECTION_S_LAYER(KDIM, LLSLPHY, LLRAIN1D, state_t0, tendency_tmp, PAUX, &
+    CALL CONVECTION_S_LAYER(KDIM, LLSLPHY, LLRAIN1D, state_t0, tendency_cml, tendency_tmp, PAUX, &
      & LLKEYS, PDIAG, AUXL, FLUX, PSURF, GEMSL, tendency_loc)
   ENDIF
 
   ! CALCULATE TOTAL AND CLOUD-TO-GROUND LIGHTNING FREQUENCIES
   IF (LCHEM_LIGHT) THEN 
-    CALL LIGHTNING_LAYER(KDIM, PAUX, LLKEYS, state_t0, AUXL, PDIAG, FLUX, PGFL(:,:,YEXT(2)%MP))
+    CALL LIGHTNING_LAYER(KDIM, PAUX, LLKEYS, state_t0, PDIAG, FLUX, PGFL(:,:,YEXT(2)%MP))
   ENDIF
 
   ! UPDATE BACKSCATTER RELATED FIELDS
   IF (LSTOPH_SPBS.or.LSTOPH_CASBS.or.LVORTCON) THEN
     ! NOTE: 1/ Input state_tmp not yet updated by convection
     !       2/ Output applies directly to tendency_loc which are then INOUT here
-    CALL BACKSCATTER_LAYER(KDIM, PAUX, AUXL, state_t0, state_tmp, PPERT, PPERT2, PERTL, PDIAG, PSURF, &
+    CALL BACKSCATTER_LAYER(KDIM, PAUX, state_t0, state_tmp, PPERT, PPERT2, PERTL, PDIAG, PSURF, &
       &  tendency_loc)
   ENDIF
 
@@ -989,24 +989,25 @@ IF (LECUMF) THEN
   ! Note also that state_tmp%u,v is not updated by convection (it only contains explicit 
   ! dynamics and VDF contributions). 
   DO JL=KDIM%KIDIA,KDIM%KFDIA
-    IF(PDIAG%PCAPE(JL)>50._JPRB.AND.AUXL%ITYPE(JL)==1) THEN
+    IF(PDIAG%PCAPE(JL)>50._JPRB.AND.PDIAG%ITYPE(JL)==1) THEN
       PDIAG%PI10FG(JL)=PDIAG%PI10FG(JL)+0.6_JPRB* &
         &  MAX(0.0_JPRB,(SQRT(state_tmp%u(JL,NJKT4)**2+state_tmp%v(JL,NJKT4)**2) &
         &               -SQRT(state_tmp%u(JL,NJKT3)**2+state_tmp%v(JL,NJKT3)**2)))
      ENDIF
   ENDDO
+ENDIF
 
+!   Recompute CAPE diagnostic every hour for storage on MARS, erase PCAPE
+!   computed previously. Diganostic always active and based on base state only
+IF(MOD(NSTEP*TSPHY,RHOUR)==0.0_JPRB.OR.NSTEP==NSTART)  THEN
+   CALL CUANCAPE2(KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV,&
+      & PAUX%PRSF1, PAUX%PRS1,  state_t0%T, state_t0%q,  PDIAG%PCAPE, PDIAG%PCIN)
+ELSE
+  ! In any case PCIN must be initialized - else Ops fail in DDH.
+  PDIAG%PCIN(:) = 0.0_JPRB
+ENDIF
 
-  !   Recompute CAPE every hour for storage on MARS, erase PCAPE
-  !   computed previously
-  IF(MOD(NSTEP*TSPHY,RHOUR)==0.0_JPRB.OR.NSTEP==NSTART)  THEN
-     CALL CUANCAPE2(KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV,&
-        & PAUX%PRSF1, PAUX%PRS1,  state_t0%T, state_t0%q,  PDIAG%PCAPE, PDIAG%PCIN)
-  ELSE
-    ! In any case PCIN must be initialized - else Ops fail in DDH.
-    PDIAG%PCIN(:) = 0.0_JPRB
-  ENDIF
-
+IF (LECUMF.AND.(.NOT. YREPHY%LSPCRM)) THEN
 
   !  Initialisations/seeding for convective Cellular Automaton and extra-field output
   IF (LCUCONV_CA.AND.LMFCUCA) THEN
@@ -1021,7 +1022,7 @@ IF (LECUMF) THEN
     IF (LEXTRAFIELDS)  PSURF%PSD_X2(KDIM%KIDIA:KDIM%KFDIA,1)=PPERT2%PCUCONVCA(KDIM%KIDIA:KDIM%KFDIA)
     DO JL=KDIM%KIDIA,KDIM%KFDIA
       PPERT2%PNLCONVCA(JL)=PPERT2%PCAPECONVCA(JL)
-      IF(AUXL%ITYPE(JL)==1 .AND. PPERT2%PNLCONVCA(JL) > 1 ) THEN
+      IF(PDIAG%ITYPE(JL)==1 .AND. PPERT2%PNLCONVCA(JL) > 1 ) THEN
         PPERT2%PCUCONVCA(JL)=1 !nlives
       ELSE
         PPERT2%PCUCONVCA(JL)=0
@@ -1039,11 +1040,11 @@ IF (LECUMF) THEN
       & PTA5=FLUX%PFPLCL(:,1:KDIM%KLEV), PO5=PSURF%PSD_XA(:,:,17), &
       & PTA6=FLUX%PFPLCN(:,1:KDIM%KLEV), PO6=PSURF%PSD_XA(:,:,18) )
     CALL UPDATE_FIELDS (2,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, 1,  &
-      & PI1=REAL(AUXL%ICTOP,JPRB), PO1=PSURF%PSD_XA(:,1,25),     &
-      & PI2=REAL(AUXL%ICBOT,JPRB), PO2=PSURF%PSD_XA(:,2,25),     &
-      & PI3=REAL(AUXL%ITYPE,JPRB), PO3=PSURF%PSD_XA(:,3,25))
+      & PI1=REAL(PDIAG%ICTOP,JPRB), PO1=PSURF%PSD_XA(:,1,25),     &
+      & PI2=REAL(PDIAG%ICBOT,JPRB), PO2=PSURF%PSD_XA(:,2,25),     &
+      & PI3=REAL(PDIAG%ITYPE,JPRB), PO3=PSURF%PSD_XA(:,3,25))
     DO JL=KDIM%KIDIA,KDIM%KFDIA
-      SELECT CASE (AUXL%ITYPE(JL))
+      SELECT CASE (PDIAG%ITYPE(JL))
       CASE (1)
         PSURF%PSD_XA(JL,4,25) = PSURF%PSD_XA(JL,4,25) + 1.0_JPRB
       CASE (2)
@@ -1063,21 +1064,19 @@ IF (LECUMF) THEN
   !     ------------------------------------------------------------------
 
   ! Increment tendencies after convection
-  CALL UPDATE_STATE(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK, &
-    & POSTATE=tendency_cml, PA_T=tendency_loc%T, PA_q=tendency_loc%q, PA_u=tendency_loc%u, PA_v=tendency_loc%v)
+  CALL STATE_INCREMENT(keymask,kdim,tendency_cml, PA_T=tendency_loc%T, PA_q=tendency_loc%q, &
+    &  PA_u=tendency_loc%u, PA_v=tendency_loc%v)
 
   ! Increment temporary tendencies (used as input to cloud) after convection
-  CALL UPDATE_STATE(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK, &
-    & POSTATE=tendency_tmp, PA_T=tendency_loc%T, PA_q=tendency_loc%q, PA_u=tendency_loc%u, PA_v=tendency_loc%v)
+  CALL STATE_INCREMENT(keymask,kdim,tendency_tmp, PA_T=tendency_loc%T, PA_q=tendency_loc%q, &
+    &  PA_u=tendency_loc%u, PA_v=tendency_loc%v)
 
 ELSE    
 
   !*         5.3     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
-  CALL NOCONVECTION(KDIM,FLUX,LLKEYS,PDIAG,AUXL)
+  CALL NOCONVECTION(KDIM,FLUX,LLKEYS,PDIAG)
 
 ENDIF
-
-! WRITE(NULERR,FMT='(''callpar after convection'')')
 
 !     ------------------------------------------------------------------
 
@@ -1086,12 +1085,12 @@ ENDIF
 
 !       WRITE LARGE SCALE CONDENSATION INCREMENT 
 
-IF ( LECOND .AND. .NOT. LENCLD2) THEN
+IF ( LECOND .AND. (.NOT. LENCLD2) .AND. (.NOT. YREPHY%LSPCRM) ) THEN
 
   !*         6.1    CALL COND
   CALL COND_LAYER(KDIM, KEYMASK, PAUX, state_t0, tendency_tmp, FLUX, tendency_loc)
 
-ELSEIF( LENCLD2 .AND. .NOT. LEPCLD ) THEN
+ELSEIF( LENCLD2 .AND. (.NOT. LEPCLD) .AND. (.NOT. YREPHY%LSPCRM) ) THEN
 
   !*           6.2 CALL CLOUDST
   CALL CLOUD_S_LAYER(KDIM, LLRAIN1D, KEYMASK, PAUX, state_t0, tendency_tmp, &
@@ -1108,7 +1107,7 @@ ELSEIF( LENCLD2 .AND. .NOT. LEPCLD ) THEN
    & LDV5=YI%LACTIVE, PI5=AUXL%ZPLSMP, PO5=PGFL(:,:,YI%MP9_PH) )
 
 
-ELSEIF( LEPCLD ) THEN
+ELSEIF( LEPCLD .AND. (.NOT.YREPHY%LSPCRM) ) THEN
 
   ! This is the main call to the cloud scheme
   LLMAINCALL = .TRUE.
@@ -1125,23 +1124,9 @@ ELSE
 ENDIF
 
 ! Increment cumulated tendencies after cloud scheme
-CALL UPDATE_STATE(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK, &
-  & POSTATE=tendency_cml,PA_T=tendency_loc%T,PA_q=tendency_loc%q,PA_ql=tendency_loc%cld(:,:,NCLDQL), &
-  & PA_qi=tendency_loc%cld(:,:,NCLDQI),PA_qr=tendency_loc%cld(:,:,NCLDQR),PA_qs=tendency_loc%cld(:,:,NCLDQS), &
-  & PA_a=tendency_loc%a)
-
-!      output for coupled CTM 
-IF ( NGRG_CPLO4 > 0 .AND. NGFL_EXT == 4) THEN
-  DO JK=1,KDIM%KLEV
-    !     Convection
-    WHERE (LLKEYS%LLCUM(KDIM%KIDIA:KDIM%KFDIA))
-      PGFL(KDIM%KIDIA:KDIM%KFDIA,JK,YEXT(1)%MP)=PDIAG%PMFU(KDIM%KIDIA:KDIM%KFDIA,JK)
-      PGFL(KDIM%KIDIA:KDIM%KFDIA,JK,YEXT(2)%MP)=PDIAG%PMFD(KDIM%KIDIA:KDIM%KFDIA,JK)
-      PGFL(KDIM%KIDIA:KDIM%KFDIA,JK,YEXT(3)%MP)=PDIAG%PMFUDE_RATE(KDIM%KIDIA:KDIM%KFDIA,JK)
-      PGFL(KDIM%KIDIA:KDIM%KFDIA,JK,YEXT(4)%MP)=PDIAG%PMFDDE_RATE(KDIM%KIDIA:KDIM%KFDIA,JK)
-    ENDWHERE
-  ENDDO
-ENDIF
+CALL STATE_INCREMENT(keymask,kdim,tendency_cml,PA_T=tendency_loc%T,PA_q=tendency_loc%q,PA_a=tendency_loc%a, &
+  & PA_ql=tendency_loc%cld(:,:,NCLDQL), PA_qi=tendency_loc%cld(:,:,NCLDQI), &
+  & PA_qr=tendency_loc%cld(:,:,NCLDQR), PA_qs=tendency_loc%cld(:,:,NCLDQS) )
 
 !       Full-Budget-Run: cloud
 
@@ -1153,15 +1138,36 @@ IF (LBUD23) CALL UPDATE_FIELDS(1,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,     
  &              PTA5=FLUX%PFPLSL(:,1:KDIM%KLEV)  , PO5=PSURF%PSD_XA(:,:,23), &
  &              PTA6=FLUX%PFPLSN(:,1:KDIM%KLEV)  , PO6=PSURF%PSD_XA(:,:,24))
 
+!     ------------------------------------------------------------------
+
+!          SUPER-PARAMETRIZATION REPLACING MOIST PROCESSES
+
+IF (YREPHY%LSPCRM) THEN
+  ! Define the state for SP
+  CALL STATE_UPDATE(keymask,kdim,state_t0,tendency_cml,state_tmp)
+
+  ! Call CRM model
+  CALL CRM_LAYER(KDIM,PAUX,PSURF,state_t0,state_tmp, &
+   &             PGFL, FLUX, tendency_loc)
+
+  ! Increment tendency 
+  CALL STATE_INCREMENT(keymask,kdim,tendency_cml,PA_T=tendency_loc%T,PA_q=tendency_loc%q,PA_a=tendency_loc%a, &
+  & PA_ql=tendency_loc%cld(:,:,NCLDQL), PA_qi=tendency_loc%cld(:,:,NCLDQI))
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
 !      Cloud Diagnostics (Base, zero degree level, CIndices)
 
 IF(MOD(NSTEP*TSPHY,RHOUR)==0.0_JPRB.OR.NSTEP==NSTART)  THEN
 
   CALL DIAG_CLOUDS &
    & ( KDIM%KIDIA,  KDIM%KFDIA,  KDIM%KLON,   KDIM%KLEV,  &
-   &   LLKEYS%LLCUM,  AUXL%ICBOT,  PAUX%PRSF1,  PAUX%PGEOM1, PAUX%PGEOMH,&
-   &   state_t0%T,     state_t0%q,     state_t0%cld(:,:,NCLDQL),     state_t0%cld(:,:,NCLDQI),    state_t0%a,&
-   &   PDIAG%PCBASE, PDIAG%P0DEGL, PDIAG%PCONVIND )
+   &   LLKEYS%LLCUM,  PDIAG%ICBOT,  PAUX%PRSF1,  PAUX%PGEOM1, PAUX%PGEOMH,&
+   &   state_t0%T,     state_t0%q,     state_t0%cld(:,:,NCLDQL),&     
+   &   state_t0%cld(:,:,NCLDQI),       state_t0%a,&
+   &   PDIAG%PCBASE, PDIAG%P0DEGL, PDIAG%PCONVIND)
 
 ELSE
   ! Those fields must be initialized in any case - else Ops fail in DDH.
@@ -1196,8 +1202,7 @@ IF ( LEGWWMS ) THEN
   IF(MOD(NSTEP*TSPHY,GTPHYGWWMS)==0.0_JPRB.OR.NSTEP==NSTART) THEN
 
     ! Update state 
-    IF (.NOT. LPHYLIN) CALL UPDATE_STATE(1,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK, &
-      & PISTATE=state_t0, PTSTATE=tendency_cml, POSTATE=state_tmp)
+    IF (.NOT. LPHYLIN) CALL STATE_UPDATE(keymask,kdim,state_t0, tendency_cml, state_tmp)
 
     ! call the  Warner-McIntyrE-Scinocca non-orographic gravity wave scheme
     IF (LPHYLIN) THEN
@@ -1219,20 +1224,22 @@ IF ( LEGWWMS ) THEN
   ENDDO
 
   ! Increment tendency_cml by non orographic GW
-  CALL UPDATE_STATE(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK, &
-    & POSTATE=tendency_cml, PA_T=tendency_loc%T, PA_u=tendency_loc%u, PA_v=tendency_loc%v )
+  CALL STATE_INCREMENT(keymask,kdim,tendency_cml, PA_T=tendency_loc%T, PA_u=tendency_loc%u, PA_v=tendency_loc%v )
 
   ! add to Diff and oro GWD
   IF (LBUD23) CALL UPDATE_FIELDS(1, KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, &
    & PTA1=tendency_loc%u,  PO1=PSURF%PSD_XA(:,:,10), &
    & PTA2=tendency_loc%v,  PO2=PSURF%PSD_XA(:,:,11), &
    & PTA3=tendency_loc%T,  PO3=PSURF%PSD_XA(:,:,12))
+  IF (LDIAG_STRATO) CALL UPDATE_FIELDS(1, KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, &
+   & PTA1=flux%pstrdu(:,1:KDIM%KLEV),  PO1=PSURF%PSD_XA(:,:,1), &
+   & PTA2=flux%pstrdv(:,1:KDIM%KLEV),  PO2=PSURF%PSD_XA(:,:,2))
   
 ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LUSEKF_REF.AND.LUSE_JATM) THEN
+IF (LUSEKF_REF) THEN
 ! compute and save tendency increments from the unperturbed first sEKF model run
   IF (N_SEKF_PT==0) THEN
     IBLK=(KDIM%KSTGLO-1)/KDIM%KLON + 1
@@ -1277,8 +1284,7 @@ CALL VDFVINT(KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,&
 ! Update od prognostic vatiables used in the subsequent computation
 ! The actual state is consistent with tendencies, i.e. doesn't contain the information from the
 !   first cloud pass...
-IF (.NOT. LPHYLIN) CALL UPDATE_STATE(1,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, KEYMASK, &
- & PISTATE=state_t0, PTSTATE=tendency_cml, POSTATE=state_tmp )
+IF (.NOT. LPHYLIN) CALL STATE_UPDATE(keymask,kdim,state_t0, tendency_cml, state_tmp)
 
 DO JL=KDIM%KIDIA,KDIM%KFDIA
   GEMSL%ZPRAERS(JL)=0._JPRB
@@ -1287,7 +1293,7 @@ ENDDO
 IF (NACTAERO /=0 ) THEN
 
   IF (.NOT.LAERINIT) THEN
-    CALL AER_PHY3_LAYER(KDIM, PAUX, state_tmp, SURFL, AUXL, PGFL, PSURF, FLUX, GEMSL, PRAD)
+    CALL AER_PHY3_LAYER(KDIM, PAUX, state_tmp, SURFL, AUXL, PDIAG, PGFL, PSURF, FLUX, GEMSL, PRAD)
   ELSE
     GEMSL%ZTENC(KDIM%KIDIA:KDIM%KFDIA, 1:KDIM%KLEV, GEMSL%IAERO(1):GEMSL%IAERO(NACTAERO))=0._JPRB     
   ENDIF
@@ -1313,11 +1319,9 @@ IF(LEMETHOX) THEN
   CALL METHOX(KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, state_tmp%q, tendency_loc%q, PAUX%PRSF1 )
 
   ! Increment tendency
-  CALL UPDATE_STATE(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK, &
-   & POSTATE=tendency_cml, PA_q=tendency_loc%q)
+  CALL STATE_INCREMENT(keymask,kdim,tendency_cml, PA_q=tendency_loc%q)
   ! Update state
-  IF (.NOT. LPHYLIN) CALL UPDATE_STATE(1,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK, &
-   & PISTATE=state_t0, PTSTATE=tendency_cml, POSTATE=state_tmp )
+  IF (.NOT. LPHYLIN) CALL STATE_UPDATE(keymask,kdim,state_t0,tendency_cml,state_tmp)
 
 ENDIF
 
@@ -1347,12 +1351,6 @@ IF (NCHEM > 0 .AND. .NOT.LIFSMIN ) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-!*         9.i1     GRG Tendency application
-!                 --------------------------------
-
-IF (NGRG_CPLO4 > 0 ) THEN
-  CALL GRG_TEND_LAYER(KDIM, PAUX, state_tmp, PSURF, GEMSL, PGFL, PTENGFL)
-ENDIF
 
 !*         10.     TRACER TRANSPORT TENDENCIES BACK INTO EXTRA FIELDS
 !                 --------------------------------------------------
@@ -1365,7 +1363,7 @@ ENDIF
 
 !*        11.0   Use preciptation from the refernce run (for the sEKF)
 
-IF (LUSEKF_REF.AND.LUSE_JATM) THEN
+IF (LUSEKF_REF) THEN
 ! compute and save tendency increments from the unperturbed first sEKF model run
   IF (N_SEKF_PT==0) THEN
     IBLK=(KDIM%KSTGLO-1)/KDIM%KLON + 1
@@ -1385,10 +1383,19 @@ ENDIF
 
 
 !*         12.      COMPUTATION OF NEW SURFACE VALUES
-IF ( LESURF .AND. .NOT.LPHYLIN) THEN
-  !Coupled surface
-  CALL SURFTSTP_LAYER(KDIM, state_t0, PAUX, PSURF, SURFL, LLKEYS, FLUX, PDDHS)
+
+IF (LESURF) THEN
+  IF (LPHYLIN) THEN
+    ! Simplified scheme
+    CALL SURFTSTP_S_LAYER(KDIM, PSURF, SURFL, LLKEYS, FLUX)
+    ! Unused fluxes and DDH have to be secured in this case
+    CALL NOSURFTSTP(KDIM,FLUX,PDDHS)
+  ELSE
+    !Coupled surface - full scheme
+    CALL SURFTSTP_LAYER(KDIM, state_t0, PAUX, PSURF, SURFL, LLKEYS, FLUX, PDDHS)
+  ENDIF
 ELSE
+  ! Just securing some fluxes and DDH
   CALL NOSURFTSTP(KDIM,FLUX,PDDHS)
 ENDIF
 
@@ -1417,8 +1424,7 @@ IF (LEO3CH) THEN
    & PAUX%PRS1, PAUX%PRSF1, GEMSL%ZKOZO, PAUX%PDELP, state_tmp%T, state_tmp%o3, tendency_loc%o3)  
 
   ! Increment tendency
-  CALL UPDATE_STATE(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK, &
-   & POSTATE=tendency_cml, PA_o3=tendency_loc%o3)
+  CALL STATE_INCREMENT(keymask,kdim,tendency_cml, PA_o3=tendency_loc%o3)
 
 ENDIF
 
@@ -1431,8 +1437,9 @@ ENDIF
 IF(LFORCENL.AND.(NSTEP*(TSPHY/RHOUR)>=NFORCESTART).AND.&
    & (NSTEP*(TSPHY/RHOUR)<=NFORCEEND)) THEN  
 
-  CALL UPDATE_STATE(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK, &
-   & POSTATE=tendency_cml,PA_u=PPERT%PFORCEU,PA_v=PPERT%PFORCEV,PA_T=PPERT%PFORCET,PA_q=PPERT%PFORCEQ)
+  CALL STATE_INCREMENT(keymask,kdim,tendency_cml,PA_u=PPERT%PFORCEU,PA_v=PPERT%PFORCEV, &
+   &                   PA_T=PPERT%PFORCET,PA_q=PPERT%PFORCEQ)
+
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -1454,8 +1461,7 @@ IF( LLSLPHY ) THEN
   CALL SLTEND_LAYER(KDIM, PAUX, state_t0, tendency_dyn, tendency_vdf, tendency_cml, &
    &   PSLPHY9, PSAVTEND, PGFLSLP, tendency_loc)
 
-  CALL UPDATE_STATE(2,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,KEYMASK,  &
-   & POSTATE=tendency_cml, PA_u=tendency_loc%u, PA_v=tendency_loc%v,  &
+  CALL STATE_INCREMENT(keymask,kdim,tendency_cml, PA_u=tendency_loc%u, PA_v=tendency_loc%v,  &
    & PA_T=tendency_loc%T, PA_q=tendency_loc%q, PA_a=tendency_loc%a, PA_o3=tendency_loc%o3)
   
   !       Full-Budget-Run:
@@ -1481,8 +1487,7 @@ IF( LEQNGT ) THEN
   IF (LBUD23) CALL UPDATE_FIELDS(1,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, &
    & PTA1=tendency_loc%q, PO1=PSURF%PSD_XA(:,:,20))
 
-  CALL UPDATE_STATE(2,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, KEYMASK,&
-   & POSTATE=tendency_cml, PA_q=tendency_loc%q)
+  CALL STATE_INCREMENT(keymask,kdim,tendency_cml, PA_q=tendency_loc%q)
 
 ELSE
   !*        17.2     NECESSARY COMPUTATIONS IF SUBROUTINE IS BY-PASSED.
@@ -1525,7 +1530,14 @@ IF(NGFL_PHYS > 0) THEN
     ENDDO
   ENDDO
 ENDIF
-    
+
+! Write precip fraction into array to pass up to DDH
+DO JK=1,KDIM%KLEV
+   DO JL = KDIM%KIDIA, KDIM%KFDIA
+      PSURF%PCOVPTOT(JL,JK)=PDIAG%PCOVPTOT(JL,JK)
+   ENDDO
+ENDDO
+
 ! ---------------------------------------------------------------------------------------
 
 !     -----------------------------------------------------
@@ -1533,7 +1545,7 @@ ENDIF
 !     -----------------------------------------------------
 
 ! Note: this couln't be just tendency_cml to tendency_dyn copy.  
-!  The cloud (tendency) is not a pointer to the appropriate GFL structure.
+!  The cloud part of tendency_dyn is not a pointer to the appropriate GFL structure.
 CALL UPDATE_FIELDS(2,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV,              &
  &                   PI1=tendency_cml%U,               PO1=tendency_dyn%u,      &
  &                   PI2=tendency_cml%V,               PO2=tendency_dyn%v,      &
@@ -1549,9 +1561,9 @@ CALL UPDATE_FIELDS(2,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV,              
 
 !  ---------------------------------
 !  Releasing the allocated space for local structures
-IF (ASSOCIATED(ZSTATE_ARRL)) THEN 
-  DEALLOCATE (ZSTATE_ARRL)
-  NULLIFY(ZSTATE_ARRL)
+IF (ASSOCIATED(ZSTATE_ARRG)) THEN 
+  DEALLOCATE (ZSTATE_ARRG)
+  NULLIFY(ZSTATE_ARRG)
 ENDIF
 IF (ASSOCIATED(ZSTATE_ARRL)) THEN
   DEALLOCATE (ZSTATE_ARRL)
@@ -1565,9 +1577,6 @@ ENDIF
 ! Deallocate local gems fields
 DEALLOCATE(GEMSL%ZCEN,GEMSL%ZTENC,GEMSL%ZTENC_SKF,GEMSL%ZCFLX,GEMSL%ZSCAV)
 IF (NGEMS > 0 .OR. NCHEM > 0) THEN
-  IF (NGRG_CPLO4 > 0 ) THEN
-    DEALLOCATE(GEMSL%ZGRGTEND)
-  ENDIF
   IF (NCHEM_DV > 0 ) THEN
     DEALLOCATE(GEMSL%ZCHEMDV)
   ENDIF
@@ -1593,4 +1602,6 @@ CALL LOCAL_ARRAYS_FIN(LLKEYS,AUXL,SURFL,PERTL,GEMSL)
 !     ------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CALLPAR',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 END SUBROUTINE CALLPAR

@@ -36,7 +36,7 @@ SUBROUTINE GPNSPNG(KPROMA,KFLEVG,KST,KND,PGFL)
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOM_YGFL , ONLY : YGFL
-USE SPNG_MOD , ONLY : RSPONGF
+USE SPNG_MOD , ONLY : YRSPNG
 
 ! -----------------------------------------------------------------------------
 
@@ -56,13 +56,13 @@ LOGICAL :: LLDO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------------
-ASSOCIATE(YI=>YGFL%YI, YL=>YGFL%YL, YA=>YGFL%YA, &
- & YCOMP=>YGFL%YCOMP, YQ=>YGFL%YQ, YO3=>YGFL%YO3)
 IF (LHOOK) CALL DR_HOOK('GPNSPNG',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, NUMFLDS=>YGFL%NUMFLDS, YA=>YGFL%YA, &
+ & YCOMP=>YGFL%YCOMP, YI=>YGFL%YI, YL=>YGFL%YL, YO3=>YGFL%YO3, YQ=>YGFL%YQ)
 ! -----------------------------------------------------------------------------
 
 ! perform sponge calculation for grid-point GFL variables (q,ql,qi,qa,O3 only)
-DO JGFL=1,YGFL%NUMFLDS
+DO JGFL=1,NUMFLDS
   IF(YCOMP(JGFL)%LGP) THEN
     LLDO=( (YCOMP(JGFL)%MP == YQ%MP) .OR. &
      & (YCOMP(JGFL)%MP == YL%MP) .OR. (YCOMP(JGFL)%MP == YI%MP) .OR. &
@@ -70,7 +70,7 @@ DO JGFL=1,YGFL%NUMFLDS
     IF (LLDO) THEN
       DO JLEV=1,KFLEVG
         DO JROF=KST,KND
-          PGFL(JROF,JLEV,YCOMP(JGFL)%MP)=RSPONGF(JLEV,3)*PGFL(JROF,JLEV,YCOMP(JGFL)%MP)
+          PGFL(JROF,JLEV,YCOMP(JGFL)%MP)=YRSPNG%RSPONGF(JLEV,3)*PGFL(JROF,JLEV,YCOMP(JGFL)%MP)
         ENDDO
       ENDDO
     ENDIF
@@ -78,6 +78,6 @@ DO JGFL=1,YGFL%NUMFLDS
 ENDDO
 
 ! -----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('GPNSPNG',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPNSPNG',1,ZHOOK_HANDLE)
 END SUBROUTINE GPNSPNG

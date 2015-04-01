@@ -43,6 +43,7 @@ SUBROUTINE SUHDF_EC
 !      N. Semane+P. Bechtold  04-10-2012 replace 3600s by RHOUR and add RPLRADI for small planet
 !      F. Vana  15-Mar-2013 : Cleaning, simplification and consistent treatment of top with settings bellow
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -52,14 +53,15 @@ USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LNHDYN
-USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_T  ,LSLHD_SVD,LSLHD_SPD,&
- & LSLHD_STATIC ,LSLHD
+USE YOMCT0   , ONLY : LNHDYN, LSLAG
+USE YOMDYNA  , ONLY : LSLHD_W, LSLHD_T, LSLHD_SVD, LSLHD_SPD, LSLHD_STATIC, LSLHD
 USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMSTA   , ONLY : YRSTA
 USE YOMMP    , ONLY : YRMP
 USE YOM_YGFL , ONLY : YGFL
-USE YOMDYNCORE, ONLY : RPLRADI
+USE YOMDYNCORE,ONLY : RPLRADI
+
 
 !     ------------------------------------------------------------------
 
@@ -78,10 +80,8 @@ REAL(KIND=JPRB) :: ZP1, ZP2, ZMASK
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! spectral viscosity
-LOGICAL :: LLSPEC_VISCOSITY
 REAL(KIND=JPRB) :: ZFAC, ZQN, ZSPDIFF
-INTEGER(KIND=JPIM) :: JNLOC, ISHIFT, IGG
+INTEGER(KIND=JPIM) :: JNLOC, ISHIFT, IGG, ISMAX
 
 !     ------------------------------------------------------------------
 
@@ -131,27 +131,29 @@ PDISPEX_L137(KN,KMAX,PEXPDH,KL)=&
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
- & NSMAX=>YRDIM%NSMAX, NDLON=>YRDIM%NDLON, &
- & YQ=>YGFL%YQ, YO3_NL=>YGFL%YO3_NL, YO3=>YGFL%YO3, YQ_NL=>YGFL%YQ_NL, &
- & MYLEVS=>YRMP%MYLEVS, &
- & RDSVD=>YRDYN%RDSVD, RDAMPVDS=>YRDYN%RDAMPVDS, RDIDIV=>YRDYN%RDIDIV, &
- & RDAMPDIVS=>YRDYN%RDAMPDIVS, RDITG=>YRDYN%RDITG, HDIRPD=>YRDYN%HDIRPD, &
- & RDIVD=>YRDYN%RDIVD, RDIPD=>YRDYN%RDIPD, FRANDH=>YRDYN%FRANDH, &
- & REXPDHS=>YRDYN%REXPDHS, RDAMPVORS=>YRDYN%RDAMPVORS, RDIVOR=>YRDYN%RDIVOR, &
- & REXPDH=>YRDYN%REXPDH, SDRED=>YRDYN%SDRED, HDIRSP=>YRDYN%HDIRSP, &
- & RDSVOR=>YRDYN%RDSVOR, HDIRVOR=>YRDYN%HDIRVOR, HDIRQ=>YRDYN%HDIRQ, &
- & HDIRT=>YRDYN%HDIRT, RDSDIV=>YRDYN%RDSDIV, HDIRDIV=>YRDYN%HDIRDIV, &
- & HDIRO3=>YRDYN%HDIRO3, TSTEP=>YRDYN%TSTEP, RDISP=>YRDYN%RDISP, &
- & LGPSTRESS=>YRDYN%LGPSTRESS, LHDIFFM=>YRDYN%LHDIFFM, NDIFFACT=>YRDYN%NDIFFACT)
 IF (LHOOK) CALL DR_HOOK('SUHDF_EC',0,ZHOOK_HANDLE)
+ASSOCIATE(YO3=>YGFL%YO3, YO3_NL=>YGFL%YO3_NL, YQ=>YGFL%YQ, YQ_NL=>YGFL%YQ_NL, &
+ & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, &
+ & FRANDH=>YRDYN%FRANDH, HDIRDIV=>YRDYN%HDIRDIV, HDIRO3=>YRDYN%HDIRO3, &
+ & HDIRPD=>YRDYN%HDIRPD, HDIRQ=>YRDYN%HDIRQ, HDIRSP=>YRDYN%HDIRSP, &
+ & HDIRT=>YRDYN%HDIRT, HDIRVOR=>YRDYN%HDIRVOR, LGPSTRESS=>YRDYN%LGPSTRESS, &
+ & LHDIFFM=>YRDYN%LHDIFFM, LSPECVIS=>YRDYN%LSPECVIS, NDIFFACT=>YRDYN%NDIFFACT, &
+ & RDAMPDIVS=>YRDYN%RDAMPDIVS, RDAMPVDS=>YRDYN%RDAMPVDS, &
+ & RDAMPVORS=>YRDYN%RDAMPVORS, RDIDIV=>YRDYN%RDIDIV, RDIGFL=>YRDYN%RDIGFL, &
+ & RDIPD=>YRDYN%RDIPD, RDISP=>YRDYN%RDISP, RDITG=>YRDYN%RDITG, &
+ & RDIVD=>YRDYN%RDIVD, RDIVOR=>YRDYN%RDIVOR, RDSDIV=>YRDYN%RDSDIV, &
+ & RDSVD=>YRDYN%RDSVD, RDSVOR=>YRDYN%RDSVOR, REXPDH=>YRDYN%REXPDH, &
+ & REXPDHS=>YRDYN%REXPDHS, SDRED=>YRDYN%SDRED, &
+ & MYLEVS=>YRMP%MYLEVS, &
+ & TSTEP=>YRRIP%TSTEP, &
+ & STPRE=>YRSTA%STPRE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-LLSPEC_VISCOSITY=LGPSTRESS.OR.(NFLEVG == 1)
 
 ! * 1.1: Initialization of SLHD keys
 
@@ -214,16 +216,23 @@ ENDIF
 
 LLGRID=NSMAX > (NDLON+3)/3
 WRITE(NULOUT,*) ' SUHDF_EC, LLGRID=',LLGRID,' NSMAX=',NSMAX,' NDLON=',NDLON
-IF(ALLOCATED(YRDYN%RDIGFL)) YRDYN%RDIGFL(:,:,:) = 0.0_JPRB
+IF(ALLOCATED(YRDYN%RDIGFL)) RDIGFL(:,:,:) = 0.0_JPRB
+
+! sponge special for cubic
+IF( (NDGLG > NSMAX+1) .AND. LSLAG ) THEN
+  ISMAX=NDGLG-1
+ELSE
+  ISMAX=NSMAX
+ENDIF
 
 !*       2.1   Computation of RDI[X] at ECMWF:
 
-  ! for the case LGRADSP=T and LLSPEC_VISCOSITY=F outside the sponge
+  ! for the case LGRADSP=T and LSPECVIS=F outside the sponge
   ! we want to use less horizontal diffusion
   ZZDIR = REAL(NDIFFACT,JPRB)*TSTEP
   ! Model top (sponge layer) use the previous linear diffusion
 
-  IF (NFLEVG > 1) THEN
+IF (NFLEVG > 1) THEN
 
     DO JN=0,NSMAX
 
@@ -233,51 +242,69 @@ IF(ALLOCATED(YRDYN%RDIGFL)) YRDYN%RDIGFL(:,:,:) = 0.0_JPRB
         IF( Z_PDILEV(ILEV) > 1.0_JPRB ) THEN
           
           IF(HDIRVOR > 1.0_JPRB) THEN
-            RDIVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)/HDIRVOR
+            RDIVOR(JLEV,JN)=PDISPEL(JN,ISMAX,REXPDH,ILEV)/HDIRVOR
           ENDIF
           IF(HDIRDIV > 1.0_JPRB) THEN
             IF(LLMESO) THEN
               IF(NFLEVG == 91) THEN
-                RDIDIV(JLEV,JN)=(PDISPEL(JN,NSMAX,REXPDH,ILEV)+&
-                 & PDISPEX_L91(JN,NSMAX,REXPDH,ILEV))/HDIRDIV  
+                RDIDIV(JLEV,JN)=(PDISPEL(JN,ISMAX,REXPDH,ILEV)+&
+                 & PDISPEX_L91(JN,ISMAX,REXPDH,ILEV))/HDIRDIV  
               ELSEIF(NFLEVG == 137) THEN
-                RDIDIV(JLEV,JN)=(PDISPEL(JN,NSMAX,REXPDH,ILEV)+&
-                 & PDISPEX_L137(JN,NSMAX,REXPDH,ILEV))/HDIRDIV
+                RDIDIV(JLEV,JN)=(PDISPEL(JN,ISMAX,REXPDH,ILEV)+&
+                 & PDISPEX_L137(JN,ISMAX,REXPDH,ILEV))/HDIRDIV
               ELSE
-                IF(REAL(NSMAX,JPRB)/RPLRADI > 200._JPRB) THEN
-                  RDIDIV(JLEV,JN)=(PDISPEL(JN,NSMAX,REXPDH,ILEV)+&
-                   & PDISPEX(JN,NSMAX,REXPDH,ILEV))/HDIRDIV
+                IF(REAL(ISMAX,JPRB)/RPLRADI > 200._JPRB) THEN
+                  RDIDIV(JLEV,JN)=(PDISPEL(JN,ISMAX,REXPDH,ILEV)+&
+                   & PDISPEX(JN,ISMAX,REXPDH,ILEV))/HDIRDIV
                 ELSE
-                  RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)/HDIRDIV
+                  RDIDIV(JLEV,JN)=PDISPEL(JN,ISMAX,REXPDH,ILEV)/HDIRDIV
                 ENDIF
               ENDIF
             ELSE
-              RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)/HDIRDIV
+              RDIDIV(JLEV,JN)=PDISPEL(JN,ISMAX,REXPDH,ILEV)/HDIRDIV
             ENDIF
           ELSE
             IF(LLMESO) THEN
               IF(NFLEVG == 91) THEN
-                RDIDIV(JLEV,JN)=(PDISPEE(JN,NSMAX,REXPDH,ILEV)+&
-                 & PDISPEX_L91(JN,NSMAX,REXPDH,ILEV))/HDIRVOR  
+                RDIDIV(JLEV,JN)=(PDISPEE(JN,ISMAX,REXPDH,ILEV)+&
+                 & PDISPEX_L91(JN,ISMAX,REXPDH,ILEV))/HDIRVOR  
               ELSEIF(NFLEVG == 137) THEN
-                RDIDIV(JLEV,JN)=(PDISPEE(JN,NSMAX,REXPDH,ILEV)+&
-                 & PDISPEX_L137(JN,NSMAX,REXPDH,ILEV))/HDIRVOR  
+                RDIDIV(JLEV,JN)=(PDISPEE(JN,ISMAX,REXPDH,ILEV)+&
+                 & PDISPEX_L137(JN,ISMAX,REXPDH,ILEV))/HDIRVOR  
               ELSE
-                IF(REAL(NSMAX,JPRB)/RPLRADI > 200._JPRB) THEN
-                  RDIDIV(JLEV,JN)=(PDISPEE(JN,NSMAX,REXPDH,ILEV)+&
-                   & PDISPEX(JN,NSMAX,REXPDH,ILEV))/HDIRVOR
+                IF(REAL(ISMAX,JPRB)/RPLRADI > 200._JPRB) THEN
+                  RDIDIV(JLEV,JN)=(PDISPEE(JN,ISMAX,REXPDH,ILEV)+&
+                   & PDISPEX(JN,ISMAX,REXPDH,ILEV))/HDIRVOR
                 ELSE
-                  RDIDIV(JLEV,JN)=PDISPEE(JN,NSMAX,REXPDH,ILEV)/HDIRVOR              
+                  RDIDIV(JLEV,JN)=PDISPEE(JN,ISMAX,REXPDH,ILEV)/HDIRVOR              
                 ENDIF
               ENDIF
             ELSE
-              RDIDIV(JLEV,JN)=PDISPEE(JN,NSMAX,REXPDH,ILEV)/HDIRVOR
+              RDIDIV(JLEV,JN)=PDISPEE(JN,ISMAX,REXPDH,ILEV)/HDIRVOR
+            ENDIF
+          ENDIF
+          ! Make sure it is not smaller than the setting below the sponge
+          IF( LHDIFFM .AND. .NOT.LSPECVIS ) THEN
+            IF( NDGLG > NSMAX+1 ) THEN
+              ! cubic grid test, reset diffusion to linear grid
+              RDIDIV(JLEV,JN)=MAX(RDIDIV(JLEV,JN),PDISPEL(JN,NDGLG-1,REXPDH,ILEV)/ZZDIR)
+              RDIVOR(JLEV,JN)=MAX(RDIVOR(JLEV,JN),PDISPEL(JN,NDGLG-1,REXPDH,ILEV)/ZZDIR)
+            ELSE
+              RDIDIV(JLEV,JN)=MAX(RDIDIV(JLEV,JN),PDISPEL(JN,NSMAX,REXPDH,ILEV)/ZZDIR)
+              RDIVOR(JLEV,JN)=MAX(RDIVOR(JLEV,JN),PDISPEL(JN,NSMAX,REXPDH,ILEV)/ZZDIR)
             ENDIF
           ENDIF
         ELSE ! outside sponge 
-          IF( LHDIFFM .AND. .NOT.  LLSPEC_VISCOSITY ) THEN
-            RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)/ZZDIR
-            RDIVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)/ZZDIR
+          ! Note: Whatever is coded here should be followed for the 
+          !       security in the sponge layer
+          IF( LHDIFFM .AND. .NOT.LSPECVIS ) THEN
+            IF( NDGLG > NSMAX+1 ) THEN
+              RDIDIV(JLEV,JN)=PDISPEL(JN,NDGLG-1,REXPDH,ILEV)/ZZDIR
+              RDIVOR(JLEV,JN)=PDISPEL(JN,NDGLG-1,REXPDH,ILEV)/ZZDIR
+            ELSE
+              RDIDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)/ZZDIR
+              RDIVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDH,ILEV)/ZZDIR
+            ENDIF
           ELSE
             RDIDIV(JLEV,JN)=0.0_JPRB
             RDIVOR(JLEV,JN)=0.0_JPRB
@@ -292,10 +319,10 @@ IF(ALLOCATED(YRDYN%RDIGFL)) YRDYN%RDIGFL(:,:,:) = 0.0_JPRB
           
         ! not used really
         IF (YQ%LSP) THEN
-          YRDYN%RDIGFL(JLEV,JN,YQ%MPSP)= 0.0_JPRB
+          RDIGFL(JLEV,JN,YQ%MPSP)= 0.0_JPRB
         ENDIF
         IF (YO3%LSP) THEN
-          YRDYN%RDIGFL(JLEV,JN,YO3%MPSP)= 0.0_JPRB
+          RDIGFL(JLEV,JN,YO3%MPSP)= 0.0_JPRB
         ENDIF
  
       ENDDO
@@ -304,13 +331,26 @@ IF(ALLOCATED(YRDYN%RDIGFL)) YRDYN%RDIGFL(:,:,:) = 0.0_JPRB
       DO JLEVG=1,NFLEVG
         IF( Z_PDILEV(JLEVG) > 1.0_JPRB ) THEN
           IF(HDIRT  > 1.0_JPRB) THEN
-            RDITG (JLEVG,JN)=PDISPEL(JN,NSMAX,REXPDH,JLEVG)/HDIRT
+            RDITG (JLEVG,JN)=PDISPEL(JN,ISMAX,REXPDH,JLEVG)/HDIRT
           ELSE
-            RDITG(JLEVG,JN)=PDISPEE(JN,NSMAX,REXPDH,JLEVG)/HDIRVOR
+            RDITG(JLEVG,JN)=PDISPEE(JN,ISMAX,REXPDH,JLEVG)/HDIRVOR
           ENDIF
+          ! Make sure it is not smaller than the settting bellow the sponge 
+          IF (LHDIFFM .AND. .NOT.LSPECVIS) THEN
+            IF( NDGLG <= NSMAX+1 ) THEN
+              RDITG (JLEVG,JN)=MAX(RDITG (JLEVG,JN),PDISPEL(JN,NSMAX,REXPDH,JLEVG)/ZZDIR)
+            ENDIF
+          ENDIF     
         ELSE ! outside sponge 
-          IF( LHDIFFM .AND. .NOT.  LLSPEC_VISCOSITY ) THEN
-            RDITG (JLEVG,JN) = PDISPEL(JN,NSMAX,REXPDH,JLEVG)/ZZDIR
+          ! Note: Whatever is coded here should be followed for the 
+          !       security in the sponge layer
+          IF( LHDIFFM .AND. .NOT.LSPECVIS) THEN
+            IF( NDGLG > NSMAX+1 ) THEN
+              ! special, no diffusion on T with cubic grid
+              RDITG (JLEVG,JN) = 0.0_JPRB
+            ELSE
+              RDITG (JLEVG,JN) = PDISPEL(JN,NSMAX,REXPDH,JLEVG)/ZZDIR
+            ENDIF
           ELSE
             RDITG (JLEVG,JN) = 0.0_JPRB
           ENDIF
@@ -321,27 +361,25 @@ IF(ALLOCATED(YRDYN%RDIGFL)) YRDYN%RDIGFL(:,:,:) = 0.0_JPRB
       RDISP(JN)=0.0_JPRB
 
     ENDDO
-  ELSE
-    ! shallow water init
-    RDIDIV(:,:)=0.0_JPRB
-    RDIVOR(:,:)=0.0_JPRB
-    RDITG (:,:)=0.0_JPRB
-  ENDIF
+ELSE
+  ! shallow water init
+  RDIDIV(:,:)=0.0_JPRB
+  RDIVOR(:,:)=0.0_JPRB
+  RDITG (:,:)=0.0_JPRB
+ENDIF
       
-  IF( LLSPEC_VISCOSITY ) THEN
-
+IF( LSPECVIS ) THEN
     ! spectral viscosity parameters after Gelb and Gleeson, 2001
-    ! within limits 2-4 not very sensitive in the troposphere !
-    ZEPS = 2.0_JPRB*RA**3/REAL(NSMAX**3,JPRB)
-    ! kills all small scales
-    !ZEPS = 1._JPRB/REAL(NSMAX*(NSMAX+1),JPRB)
+    !ZEPS = 2.0_JPRB*RA**3/REAL(NSMAX**3,JPRB)
 
-    ! Pasquelli, equivalent to 0 diffusion
-    ! ZEPS = 1.0_JPRB/REAL(2*NSMAX,JPRB)
+    ! Pasquelli
+    ZEPS = 1.0_JPRB/REAL(2*NSMAX,JPRB)
+    ! remove time-scale
+    ZEPS = ZEPS/TSTEP
 
     ! Pasquelli
     IGG = NSMAX/2
-    ! IGG = (REAL(NSMAX*(NSMAX+1),JPRB))**0.495
+
     ISHIFT=0
 
     DO JN=0,NSMAX
@@ -351,11 +389,9 @@ IF(ALLOCATED(YRDYN%RDIGFL)) YRDYN%RDIGFL(:,:,:) = 0.0_JPRB
       IF( JNLOC > IGG ) THEN
 
         ZQN=EXP(-0.5_JPRB*REAL(JNLOC-NSMAX,JPRB)**2/REAL(JNLOC-IGG,JPRB)**2)
-        ! kills all small scales
-        ! ZFAC=REAL(JNLOC*(JNLOC+1),JPRB)
-        !  ZSPDIFF=((ZEPS*ZFAC)**2)*(ZQN**2)
 !        after Gelb and Gleeson, 2001
-        ZFAC=REAL(JNLOC*(JNLOC+1),JPRB)/RA**2
+!        ZFAC=REAL(JNLOC*(JNLOC+1),JPRB)/RA**2
+        ZFAC=REAL(JNLOC*(JNLOC+1),JPRB)/REAL(NSMAX*(NSMAX+1),JPRB)
         ZSPDIFF=ZEPS*(ZFAC**2)*(ZQN**2)
       ELSE
         ZSPDIFF=0.0_JPRB
@@ -376,10 +412,10 @@ IF(ALLOCATED(YRDYN%RDIGFL)) YRDYN%RDIGFL(:,:,:) = 0.0_JPRB
           
           ! not used really
           IF (YQ%LSP) THEN
-            YRDYN%RDIGFL(JLEV,JN,YQ%MPSP)= 0.0_JPRB
+            RDIGFL(JLEV,JN,YQ%MPSP)= 0.0_JPRB
           ENDIF
           IF (YO3%LSP) THEN
-            YRDYN%RDIGFL(JLEV,JN,YO3%MPSP)= 0.0_JPRB
+            RDIGFL(JLEV,JN,YO3%MPSP)= 0.0_JPRB
           ENDIF
         ENDIF
       ENDDO ! end level loop
@@ -394,10 +430,10 @@ IF(ALLOCATED(YRDYN%RDIGFL)) YRDYN%RDIGFL(:,:,:) = 0.0_JPRB
 
     ENDDO ! end wave loop
 
-  ENDIF
+ENDIF
 
-  ! old default configuration
-  IF( .NOT. LHDIFFM .AND. .NOT. LLSPEC_VISCOSITY ) THEN
+! old default configuration
+IF( .NOT. LHDIFFM .AND. .NOT.LSPECVIS) THEN
 
   WAVE_LOOP_EC : DO JN=0,NSMAX
 
@@ -456,13 +492,13 @@ IF(ALLOCATED(YRDYN%RDIGFL)) YRDYN%RDIGFL(:,:,:) = 0.0_JPRB
           ENDIF
           IF (YQ%LSP) THEN
             IF(HDIRQ > 1.0_JPRB) THEN
-              YRDYN%RDIGFL(JLEV,JN,YQ%MPSP)= &
+              RDIGFL(JLEV,JN,YQ%MPSP)= &
                & Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRQ
             ENDIF
           ENDIF
           IF (YO3%LSP) THEN
             IF(HDIRO3 > 1.0_JPRB) THEN
-              YRDYN%RDIGFL(JLEV,JN,YO3%MPSP)= &
+              RDIGFL(JLEV,JN,YO3%MPSP)= &
                & Z_PDILEV(ILEV)*PDISPE(JN,NSMAX,REXPDH)/HDIRO3
             ENDIF
           ENDIF
@@ -514,59 +550,17 @@ IF(ALLOCATED(YRDYN%RDIGFL)) YRDYN%RDIGFL(:,:,:) = 0.0_JPRB
 
   ENDDO WAVE_LOOP_EC
 
-  ENDIF ! .NOT. LHDIFFM
-
-
-
-!*       2.2   Make sure the settings is consistent with the sponge layer
-
-! NOTE: Temporary commented out until tested for all available operational configurations
-
-! DO JLEV=NFLEVL-1,1,-1
-!   ! Vorticity and divergence
-!   DO JN=0,NSMAX
-!     RDIDIV(JLEV,JN)=MAX(RDIDIV(JLEV,JN),RDIDIV(JLEV+1,JN))
-!     RDIVOR(JLEV,JN)=MAX(RDIVOR(JLEV,JN),RDIVOR(JLEV+1,JN))
-!   ENDDO
-!   ! Additional NH variables
-!   IF(LNHDYN) THEN
-!     DO JN=0,NSMAX
-!       RDIPD(JLEV,JN)=MAX(RDIPD(JLEV,JN),RDIPD(JLEV+1,JN))
-!       RDIVD(JLEV,JN)=MAX(RDIVD(JLEV,JN),RDIVD(JLEV+1,JN))
-!     ENDDO
-!   ENDIF
-!   ! Spectral moisture
-!   IF (YQ%LSP) THEN
-!     DO JN=0,NSMAX
-!       RDIGFL(JLEV,JN,YQ%MPSP)= MAX(RDIGFL(JLEV,JN,YQ%MPSP),RDIGFL(JLEV+1,JN,YQ%MPSP))
-!     ENDDO
-!   ENDIF
-!   ! Spectral ozone
-!   IF (YO3%LSP) THEN
-!     DO JN=0,NSMAX
-!       RDIGFL(JLEV,JN,YO3%MPSP)= MAX(RDIGFL(JLEV,JN,YO3%MPSP),RDIGFL(JLEV+1,JN,YO3%MPSP))
-!     ENDDO
-!   ENDIF
-! ENDDO
-! ! Temperature 
-! ! (Is not remapped to NFLEVL due to the adjoint code.)
-! DO JLEVG=NFLEVG-1,1,-1
-!   DO JN=0,NSMAX
-!     RDITG (JLEVG,JN)=MAX(RDITG (JLEVG,JN),RDITG (JLEVG+1,JN))
-!   ENDDO
-! ENDDO
-
+ENDIF ! .NOT. LHDIFFM
 
 !*       2.3   SLHD effect on spectral diffusion
-!ZP1=9000._JPRB    ! for  90 hPa the diffusion is in full strength
-ZP1=3500._JPRB    ! for  35 hPa the diffusion is in full strength
-ZP2=21000._JPRB   ! for 210 hPa the diffusion is fully substituted by the SLHD
+ZP1=4500._JPRB    ! for  45 hPa the diffusion is in full strength
+ZP2=15000._JPRB   ! for 150 hPa the diffusion is fully substituted by the SLHD
 
 IF(LSLHD) THEN
   ! Temperature
   IF (LLSLHD_T) THEN
     DO JLEVG=1,NFLEVG
-      ZMASK=MIN(1._JPRB,MAX(0._JPRB,ZP2-YRSTA%STPRE(JLEVG))/(ZP2-ZP1)) 
+      ZMASK=MIN(1._JPRB,MAX(0._JPRB,ZP2-STPRE(JLEVG))/(ZP2-ZP1)) 
       ! now bounded to <1-SDRED,1>
       ZMASK=1._JPRB - SDRED + SDRED*ZMASK
       RDITG (JLEVG,0:NSMAX)=ZMASK*RDITG (JLEVG,0:NSMAX)
@@ -575,7 +569,7 @@ IF(LSLHD) THEN
   ! All the other variables
   DO JLEV=1,NFLEVL
     ILEV=MYLEVS(JLEV)
-    ZMASK=MIN(1._JPRB,MAX(0._JPRB,ZP2-YRSTA%STPRE(ILEV))/(ZP2-ZP1)) 
+    ZMASK=MIN(1._JPRB,MAX(0._JPRB,ZP2-STPRE(ILEV))/(ZP2-ZP1)) 
     ! now bounded to <1-SDRED,1>
     ZMASK=1._JPRB - SDRED + SDRED*ZMASK
 
@@ -584,30 +578,37 @@ IF(LSLHD) THEN
       RDIDIV(JLEV,0:NSMAX)=ZMASK*RDIDIV(JLEV,0:NSMAX)
       RDIVOR(JLEV,0:NSMAX)=ZMASK*RDIVOR(JLEV,0:NSMAX)
     ENDIF
-    IF (YQ%LSP .AND.LLSLHD_Q ) YRDYN%RDIGFL(JLEV,0:NSMAX,YQ%MPSP) = 0._JPRB
-    IF (YO3%LSP.AND.LLSLHD_O3) YRDYN%RDIGFL(JLEV,0:NSMAX,YO3%MPSP)= 0._JPRB
+    IF (YQ%LSP .AND.LLSLHD_Q ) RDIGFL(JLEV,0:NSMAX,YQ%MPSP) = 0._JPRB
+    IF (YO3%LSP.AND.LLSLHD_O3) RDIGFL(JLEV,0:NSMAX,YO3%MPSP)= 0._JPRB
     IF (LLSLHD_SPD) RDIPD(JLEV,0:NSMAX)= ZMASK*RDIPD(JLEV,0:NSMAX)
     IF (LLSLHD_SVD) RDIVD(JLEV,0:NSMAX)= ZMASK*RDIVD(JLEV,0:NSMAX)
   ENDDO
 
   ! Supporting diffusion
-  IF (.NOT.  LLSPEC_VISCOSITY) THEN ! only applied for clasical spectral diffusion
+  IF (.NOT.LSPECVIS) THEN ! only applied for clasical spectral diffusion
     DO JLEV=1,NFLEVL
+      ILEV=MYLEVS(JLEV)
 
       ! vorticity and divergence
       IF (LLSLHD_W) THEN
         IF( LHDIFFM ) THEN
-          DO JN=0,NSMAX
-            RDSVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV)/ZZDIR/RDAMPVORS
-            RDSDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV)/ZZDIR/RDAMPDIVS
-          ENDDO
+          IF (RDAMPVORS /= 0._JPRB) THEN
+            DO JN=0,NSMAX
+              RDSVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV)/ZZDIR/RDAMPVORS
+            ENDDO
+          ENDIF
+          IF (RDAMPDIVS /= 0._JPRB) THEN
+            DO JN=0,NSMAX
+              RDSDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV)/ZZDIR/RDAMPDIVS
+            ENDDO
+          ENDIF
         ELSE
-          IF (HDIRVOR > 1._JPRB) THEN
+          IF ((HDIRVOR > 1._JPRB).AND.(RDAMPVORS /= 0._JPRB)) THEN
             DO JN=0,NSMAX
               RDSVOR(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV)/HDIRVOR/RDAMPVORS
             ENDDO
           ENDIF
-          IF (HDIRDIV > 1._JPRB) THEN
+          IF ((HDIRDIV > 1._JPRB).AND.(RDAMPDIVS /= 0._JPRB)) THEN
             DO JN=0,NSMAX
               RDSDIV(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV)/HDIRDIV/RDAMPDIVS
             ENDDO
@@ -618,11 +619,13 @@ IF(LSLHD) THEN
       ! NH vertical divergence
       IF (LLSLHD_SVD) THEN
         IF( LHDIFFM ) THEN
-          DO JN=0,NSMAX
-            RDSVD(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV)/ZZDIR/RDAMPVDS
-          ENDDO
+          IF (RDAMPVDS /= 0._JPRB) THEN
+            DO JN=0,NSMAX
+              RDSVD(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV)/ZZDIR/RDAMPVDS
+            ENDDO
+          ENDIF
         ELSE
-          IF (HDIRDIV > 1._JPRB) THEN
+          IF ((HDIRDIV > 1._JPRB).AND.(RDAMPVDS /= 0._JPRB)) THEN
             DO JN=0,NSMAX
               RDSVD(JLEV,JN)=PDISPEL(JN,NSMAX,REXPDHS,ILEV)/HDIRDIV/RDAMPVDS
             ENDDO
@@ -658,6 +661,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUHDF_EC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUHDF_EC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUHDF_EC

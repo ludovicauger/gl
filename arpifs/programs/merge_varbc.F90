@@ -27,19 +27,22 @@ PROGRAM MERGE_VARBC
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !   V. Guidard  2012/08/20  Remove usage of yomvarbc (obsolete)
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!   K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-USE YOMCT0  , ONLY : LSCREEN, CNMEXP, LSCMEC
+USE YOMCT0  , ONLY : LSCREEN, CNMEXP
 USE YOMANA  , ONLY : NANDAT, NANTIM
 USE YOMCST  , ONLY : RPI
-USE YOMMP0  , ONLY : NPROC, MYPROC
+USE YOMMP0  , ONLY : LSCMEC, NPROC, MYPROC
 USE YOMANCS , ONLY : NMDI 
 USE YOMLUN  , ONLY : NULERR
 USE VARBC_SETUP, ONLY : VARBC_SETUP_TRAJ, VARBC_SAVE, &
   & TYPE_VARBC, VARBC_COPY_TABLE, YVARBC, NOBGROUP, NOBPARAM
 USE VARBC_PRED,  ONLY : MPREDXCNT, APREDMEAN, APREDXCOV
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -48,10 +51,14 @@ INTEGER(KIND=JPIM) :: INOBGROUP2
 REAL(KIND=JPRB)    :: zhook_handle
 TYPE(type_varbc), ALLOCATABLE :: YLVARBC2(:)
 
+!-----------------------------------------------------------------------
+
 #include "suanct.intfb.h"
 #include "sulun.intfb.h"
 
+!-----------------------------------------------------------------------
 IF (lhook) CALL dr_hook('MERGE_VARBC',0,zhook_handle)
+!-----------------------------------------------------------------------
 
 LSCMEC=.FALSE.
 
@@ -112,6 +119,6 @@ DEALLOCATE(YLVARBC2)
 
 WRITE(NULERR,'(/,a)') 'END OF MERGE_VARBC'
 
+!-----------------------------------------------------------------------
 IF (lhook) CALL dr_hook('MERGE_VARBC',1,zhook_handle)
-
 END PROGRAM MERGE_VARBC

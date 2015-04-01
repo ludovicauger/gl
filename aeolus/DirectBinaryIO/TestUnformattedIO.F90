@@ -8,13 +8,13 @@ program TestUnformattedIO
   !                             to replace direct calls to the modules
   !                             Init_DirectBinaryIO_module and
   !                             Close_DirectBinaryIO_module
+  !     27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             Init_DirectBinaryIO_module, LittleEndian, BigEndian
-  USE UnformattedIO, only: read_unf_int4arr, InitUnformattedIO, &
-                           CloseUnformattedIO
+  USE UnformattedIO, only: read_unf_int4arr, InitUnformattedIO
   USE Logging, only: program_abort
   USE ErrorHandler, only: no_error, error_opening_file
   USE VerbosityControl, only: VerbosityReport
@@ -71,8 +71,7 @@ program TestUnformattedIO
   print *,"-----------------------------------"
   print *,"initialise"
   ! InitUnformattedIO in turn calls Init_DirectBinaryIO_module
-  call InitUnformattedIO(standalone_version=.true., &
-                         FileByteOrder=LittleEndian,&
+  call InitUnformattedIO(FileByteOrder=LittleEndian,&
                          error_flag=error_flag, &
                          ChoosenVerbosity=VerbosityReport)
   if (error_flag .ne. no_error) &
@@ -139,8 +138,7 @@ program TestUnformattedIO
   print *,"-----------------------------------"
   print *,"initialise again"
   ! InitUnformattedIO in turn calls Init_DirectBinaryIO_module
-  call InitUnformattedIO(standalone_version=.true., &
-                         FileByteOrder=BigEndian,&
+  call InitUnformattedIO(FileByteOrder=BigEndian,&
                          error_flag=error_flag, &
                          ChoosenVerbosity=VerbosityReport)
   if (error_flag .ne. no_error) &
@@ -167,11 +165,6 @@ program TestUnformattedIO
   call CloseDirectBinaryFile(fileunit)
   !  #]
 
-  ! CloseUnformattedIO in turn calls Close_DirectBinaryIO_module
-  call CloseUnformattedIO(standalone_version=.true.,&
-                          error_flag=error_flag)
-  if (error_flag .ne. no_error) &
-        call program_abort(error_flag,"CloseUnformattedIO")
   print *,"-----------------------------------"
   print *,"done"
 

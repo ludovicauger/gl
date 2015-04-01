@@ -102,9 +102,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YI=>YGFL%YI, YL=>YGFL%YL, YCOMP=>YGFL%YCOMP, &
- & YG=>YGFL%YG, YQ=>YGFL%YQ, YS=>YGFL%YS, YR=>YGFL%YR)
 IF (LHOOK) CALL DR_HOOK('GPRCP',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
+ & YG=>YGFL%YG, YI=>YGFL%YI, YL=>YGFL%YL, YQ=>YGFL%YQ, YR=>YGFL%YR, &
+ & YS=>YGFL%YS)
 
 !     ------------------------------------------------------------------
 
@@ -130,7 +131,7 @@ IF(LLGFL) THEN
   IGFLTYP = 0
   IF(PRESENT(KGFLTYP)) IGFLTYP=KGFLTYP
   INUMACT = 0
-  DO JGFL=1,YGFL%NUMFLDS
+  DO JGFL=1,NUMFLDS
     IF(YCOMP(JGFL)%LTHERMACT) THEN
       INUMACT = INUMACT+1
       IACT(INUMACT) = JGFL
@@ -263,8 +264,8 @@ IF (LLKAP) PKAP(:,:) = ZR(:,:)/ZCP(:,:)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPRCP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPRCP',1,ZHOOK_HANDLE)
 
 CONTAINS
 

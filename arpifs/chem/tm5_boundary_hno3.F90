@@ -76,8 +76,8 @@ INTEGER(KIND=JPIM) :: JL,J_LAT
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 
-ASSOCIATE(YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('TM5_BOUNDARY_HNO3',0,ZHOOK_HANDLE )
+ASSOCIATE(YCHEM=>YGFL%YCHEM)
 
 DO JL=KIDIA,KFDIA
     ZLAT=(180.0_JPRB/RPI)*PGELAT(JL)
@@ -91,7 +91,7 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TM5_BOUNDARY_HNO3',1,ZHOOK_HANDLE )
 
-END ASSOCIATE
 END SUBROUTINE TM5_BOUNDARY_HNO3

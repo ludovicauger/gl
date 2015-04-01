@@ -187,6 +187,7 @@ SUBROUTINE rttov_read_binary_sccldcoef( &
         ! This maintains backward compatibility
         phase_channels(:) = (/ (i, i = coef_scatt_ir%fmv_wcl_pha_ioff, &
                                        coef_scatt_ir%fmv_wcl_pha_ioff + n_phase_channels - 1) /)
+        coef_scatt_ir%fmv_wcl_pha_ioff = 0   ! Don't use this any more
       ELSE
         ! The solar channel indexes are written in the file
         READ (file_lu, iostat=ERR)phase_channels(:)
@@ -220,11 +221,6 @@ SUBROUTINE rttov_read_binary_sccldcoef( &
         coef_scatt_ir%wcl_pha_index(:) = 0
         coef_scatt_ir%wcl_pha_index(coef_scatt_ir%wcl_pha_chanlist(1:coef_scatt_ir%fmv_wcl_pha_chn)) = &
               (/ (i, i = 1, coef_scatt_ir%fmv_wcl_pha_chn) /)
-
-        ! Reset the solar channel offset if necessary
-        IF (coef_scatt_ir%fmv_wcl_pha_ioff > 0) THEN
-          coef_scatt_ir%fmv_wcl_pha_ioff = coef_scatt_ir%wcl_pha_chanlist(1)
-        ENDIF
       ENDIF
       DEALLOCATE(phase_channels_ext)
 
@@ -484,6 +480,7 @@ SUBROUTINE rttov_read_binary_sccldcoef( &
         ! This maintains backward compatibility
         phase_channels(:) = (/ (i, i = coef_scatt_ir%fmv_icl_pha_ioff, &
                                        coef_scatt_ir%fmv_icl_pha_ioff + n_phase_channels - 1) /)
+        coef_scatt_ir%fmv_icl_pha_ioff = 0   ! Don't use this any more
       ELSE
         ! The solar channel indexes are written in the file
         READ (file_lu, iostat=ERR)phase_channels(:)
@@ -517,11 +514,6 @@ SUBROUTINE rttov_read_binary_sccldcoef( &
         coef_scatt_ir%icl_pha_index(:) = 0
         coef_scatt_ir%icl_pha_index(coef_scatt_ir%icl_pha_chanlist(1:coef_scatt_ir%fmv_icl_pha_chn)) = &
               (/ (i, i = 1, coef_scatt_ir%fmv_icl_pha_chn) /)
-
-        ! Reset the solar channel offset if necessary
-        IF (coef_scatt_ir%fmv_icl_pha_ioff > 0) THEN
-          coef_scatt_ir%fmv_icl_pha_ioff = coef_scatt_ir%icl_pha_chanlist(1)
-        ENDIF
       ENDIF
       DEALLOCATE(phase_channels_ext)
 

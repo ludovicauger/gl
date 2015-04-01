@@ -40,7 +40,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMSIMPHL, ONLY : YRSIMPHL
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMRIP   , ONLY : RCODEC, RSIDEC, RCOVSR, RSIVSR
+USE YOMRIP   , ONLY : YRRIP
 
 ! ---------------------------------------------------------------------
 
@@ -77,8 +77,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPPHINPTL',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, NPROMM=>YRDIM%NPROMM, &
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, NPROMM=>YRDIM%NPROMM, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & RCODEC=>YRRIP%RCODEC, RCOVSR=>YRRIP%RCOVSR, RSIDEC=>YRRIP%RSIDEC, &
+ & RSIVSR=>YRRIP%RSIVSR, &
  & LPROCLDTL=>YRSIMPHL%LPROCLDTL)
 ! ---------------------------------------------------------------------
 

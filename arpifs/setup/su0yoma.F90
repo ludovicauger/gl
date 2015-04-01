@@ -63,19 +63,27 @@ SUBROUTINE SU0YOMA
 !      B. Bochenek (Apr 2012): call to SUNDDH moved to SU0YOMB
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      W. Deconinck (Feb 2015): Introduce Atlas framework
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOMRIP   , ONLY : NINDAT, NSSSSS
-USE YOMCT0   , ONLY : NPRINTLEV, LMINIM, LELAM, LOBS, LR2D
-USE YOMMP0   , ONLY : NPROC
+USE YOMLUN   , ONLY : NULOUT, NULERR, NULNAM
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
+USE YOMCT0   , ONLY : LFPART2, LMINIM, LELAM, LOBS, LR2D
+USE YOMMP0   , ONLY : NPROC, NPRINTLEV
+USE YOMCT0   , ONLY : LMINIM, LELAM, LOBS, LR2D
 USE ENKF_MIX , ONLY : SETUP_ENKF
 USE SATS_MIX , ONLY : SUSATS
 USE YOMCLMICST,ONLY : SETUP_CLMICST
+USE MPL_MODULE,ONLY : MPL_COMM
 USE ELBC0A_MOD,ONLY : SUELBC0A
 USE INTDYN_MOD,ONLY : SUINTDYN
+#ifdef WITH_ATLAS
+USE ATLAS_MODULE, ONLY : ATLAS_INIT, ATLAS_MPI_SET_COMM, ATLAS_LOG, &
+                       & ATLAS_VERSION, ATLAS_GIT_SHA1_ABBREV, &
+                       & ECKIT_VERSION, ECKIT_GIT_SHA1_ABBREV
+#endif
 
 !     ------------------------------------------------------------------
 
@@ -95,6 +103,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suct0.intfb.h"
 #include "sudimf1.intfb.h"
 #include "sudimf2.intfb.h"
+#include "sudim_traj.intfb.h"
 #include "sudyna.intfb.h"
 #include "suechk.intfb.h"
 #include "suect0.intfb.h"
@@ -113,6 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sumpini_prt.intfb.h"
 #include "sumsc.intfb.h"
 #include "sunud.intfb.h"
+#include "surip0.intfb.h"
 #include "surip.intfb.h"
 #include "susavtend.intfb.h"
 #include "sutim.intfb.h"
@@ -135,7 +145,7 @@ IF (LHOOK) CALL DR_HOOK('SU0YOMA',0,ZHOOK_HANDLE)
 CLINE='----------------------------------'
 
 !     ------------------------------------------------------------------
-!*       1. NOT GEOMETRY DEPENDENT SET-UP.
+!*       2. NOT GEOMETRY DEPENDENT SET-UP.
 !           ------------------------------
 
 !*    Determine if message passing or shared memory version is used
@@ -144,6 +154,54 @@ CALL SUMPINI
 !*    Initialize YOMLUN
 CALL SULUN
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
+
+#ifdef WITH_ATLAS
+
+WRITE(NULOUT,*) ! blank line
+
+!*     Initialize Atlas
+CALL ATLAS_INIT()
+
+!*     Set Atlas MPI communicator to the current MPL communicator
+CALL ATLAS_MPI_SET_COMM( MPL_COMM )
+
+!*     Configure Atlas logging
+
+!*          - Disable std::cout and std::err
+CALL ATLAS_LOG%DISCONNECT_STDOUT()
+CALL ATLAS_LOG%DISCONNECT_STDERR()
+
+!*          - Instead use fortran logical unites
+CALL ATLAS_LOG%CONNECT_FORTRAN_UNIT( NULOUT )
+CALL ATLAS_LOG%CHANNEL_ERROR%CONNECT_FORTRAN_UNIT( NULERR )
+
+!*          - Set Atlas logger prefix for logchannels
+
+! Error channel for printing errors
+CALL ATLAS_LOG%CHANNEL_ERROR%  SET_PREFIX_FORTRAN_UNIT( NULERR, "[%P] (%Y-%m-%d T %H:%M:%S) (E) -- " )
+CALL ATLAS_LOG%CHANNEL_ERROR%  SET_PREFIX_FORTRAN_UNIT( NULOUT, "[%P] (%Y-%m-%d T %H:%M:%S) (E) -- " )
+
+! Warning channel for printing warnings
+CALL ATLAS_LOG%CHANNEL_WARNING%SET_PREFIX_FORTRAN_UNIT( NULOUT, "[%P] (%Y-%m-%d T %H:%M:%S) (W) -- " )
+
+! Info channel for printing regular information
+CALL ATLAS_LOG%CHANNEL_INFO%   SET_PREFIX_FORTRAN_UNIT( NULOUT, "[%P] (%Y-%m-%d T %H:%M:%S) (I) -- " )
+
+! Debug channel for printing debug information. Its log-level can be configured
+CALL ATLAS_LOG%CHANNEL_DEBUG%  SET_PREFIX_FORTRAN_UNIT( NULOUT, "[%P] (%Y-%m-%d T %H:%M:%S) (D) -- " )
+
+! Stats channel for printing values to compare between runs. This stream can be grepped easily,
+! and will not show the time-stamp.
+CALL ATLAS_LOG%CHANNEL_STATS%  SET_PREFIX_FORTRAN_UNIT( NULOUT, "[%P] (S) -- " ) 
+
+!*     Write Atlas Version information
+CALL ATLAS_LOG%INFO("Atlas initialized")
+CALL ATLAS_LOG%INFO("    atlas version ("//TRIM(ATLAS_VERSION())//") "//&
+    & "git-sha1 "//TRIM(ATLAS_GIT_SHA1_ABBREV(13)))
+CALL ATLAS_LOG%INFO("    eckit version ("//TRIM(ECKIT_VERSION())//") "//&
+    & "git-sha1 "//TRIM(ECKIT_GIT_SHA1_ABBREV(13)))
+
+#endif
 
 !*    Prints quantities computed in SUMPINI (printings must be done after calling SULUN).
 CALL SUMPINI_PRT
@@ -194,9 +252,9 @@ CALL SUVAR(NULOUT)
 WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
 CALL SUFA
 
-!*    Initialize model time
-WRITE(NULOUT,*) '------ Set up model time ------------',CLINE
-CALL SURIP(NULOUT)
+!*    Initialize model time (YOMRIP0)
+WRITE(NULOUT,*) '------ Set up model time (YOMRIP0) --',CLINE
+CALL SURIP0(NULOUT)
 
 !*    Initialize control of DFI
 WRITE(NULOUT,*) '------ Set up DFI initialization ',CLINE
@@ -226,12 +284,6 @@ CALL SUVWRK(NULOUT)
 WRITE(NULOUT,*) '------ Set up nudging ',CLINE
 CALL SUNUD(NULOUT)
 
-IF (.NOT.LR2D) THEN
-  !*    Initialize special keys for the climate version
-  WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
-  CALL SUMCC(NULOUT)
-ENDIF
-
 !*    Initialize transform package
 WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
 IF (LELAM) THEN
@@ -246,7 +298,7 @@ WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------
 CALL SUINTDYN
 
 !     ------------------------------------------------------------------
-!*       2. GEOMETRY SET-UP.
+!*       3. GEOMETRY SET-UP.
 !           ----------------
 
 !*    Setup model geometry
@@ -254,8 +306,22 @@ WRITE(NULOUT,*) '------ Set up model geometry  ------',CLINE
 CALL SUGEOMETRY
 
 !     ------------------------------------------------------------------
-!*       3. GEOMETRY DEPENDENT SET-UP.
+!*       4. GEOMETRY DEPENDENT SET-UP.
 !           --------------------------
+
+!*    Initialize special keys for the climate version
+IF (.NOT.LR2D) THEN
+  WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
+  CALL SUMCC(NULOUT)
+ENDIF
+
+!*    Initialize some dimensions for trajectory and background.
+WRITE(NULOUT,*) '------ Set up some dimensions for trajectory and background ------',CLINE
+CALL SUDIM_TRAJ
+
+!*    Initialize YOMRIP variables
+WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
+CALL SURIP
 
 !*    Initialize full post processing (scientif. and techn. options)
 WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE

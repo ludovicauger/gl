@@ -100,7 +100,6 @@ IF (.NOT.ALLOCATED(NPTRLL)) ALLOCATE(NPTRLL(kprtrv))
 NPTRLL(:)=kptrll(:)
 IF (.NOT.ALLOCATED(NPSURF)) ALLOCATE(NPSURF(kprtrv))
 NPSURF(:)=kpsurf(:)
-! write(0,*) "JJJ SETUP_SPEC: kpsurf,NPSURF=",kpsurf,NPSURf
 IF (.NOT.ALLOCATED(MYLEVS)) ALLOCATE(MYLEVS(NFLEVL))
 DO jl=1,NFLEVL
   MYLEVS(jl) = NPTRLL(MYSETV)+jl-1
@@ -135,8 +134,9 @@ INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: kpsurf(NPRTRV)
 INTEGER(KIND=JPIM) :: idum1,idum2(0:ksmax),idum3,idum4, &
            & idum5(NPRTRW+1),idum6(0:ksmax),jp,jm,imaxms, &
            & imdim,il,ik,ind,ipos,ikm,isc3
-INTEGER(KIND=JPIM) :: ipt, ither, igfl, jj
+INTEGER(KIND=JPIM) :: ipt, ither, igfl, jj, jpt
 INTEGER(KIND=JPIM) :: IKNTMP(0:kmsmax),IKMTMP(0:ksmax),icpl4m(0:kmsmax)
+LOGICAL :: llmissing
 REAL(KIND=JPRB),target :: dummy(1,1,1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -177,10 +177,7 @@ ENDIF
 
 ydsp%nsmax=ksmax
 ydsp%ns2g=ks2d
-!J--this is a hack to make work with two MYSETV values----
-!J  trstom copies into ydsp*SP (if ydsp present) for any MYSETV 
-   ydsp%ns2l(:)=ks2d*ydsp%npsurf(:)
-!  ydsp%ns2l(:)=ks2d
+ydsp%ns2l(:)=ks2d*ydsp%npsurf(:)
 ydsp%ns2d=ydsp%ns2l(MYSETV)
 ydsp%ns3d=ks3d
 
@@ -258,26 +255,40 @@ ydsp%ngrib(:)=0
 ydsp%ngrib3 => ydsp%ngrib(1:ks3d)
 ydsp%ngrib2 => ydsp%ngrib(ks3d+1:ks3d+ks2d)
 
-ALLOCATE(ydsp%sp2d(ydsp%nspec2,ydsp%ns2d))
 ALLOCATE(ydsp%sp3d(ydsp%nflevl,ydsp%nspec2,ydsp%ns3d))
-ALLOCATE(ydsp%sp1d(ydsp%nflevl,ydsp%ns1d))
+ALLOCATE(ydsp%sp2d(ydsp%nspec2,ydsp%ns2d))
+IF (LELAM) THEN
+  ALLOCATE(ydsp%sp1d(ydsp%nflevl,ydsp%ns1d))
+ELSE
+  ALLOCATE(ydsp%sp1d(1,2))
+ENDIF
+ydsp%sp3d(:,:,:)=0.0_JPRB
+ydsp%sp2d(:,:)=0.0_JPRB
+ydsp%sp1d(:,:)=0.0_JPRB
+
+NULLIFY(ydsp%vor)
+NULLIFY(ydsp%div)
+NULLIFY(ydsp%t)
+NULLIFY(ydsp%q)
+NULLIFY(ydsp%o3)
+NULLIFY(ydsp%l)
+NULLIFY(ydsp%i)
+NULLIFY(ydsp%spd)
+NULLIFY(ydsp%svd)
+NULLIFY(ydsp%nhx)
+NULLIFY(ydsp%scal)
+NULLIFY(ydsp%hv)
+NULLIFY(ydsp%gfl)
+NULLIFY(ydsp%sp)
+NULLIFY(ydsp%orog)
+NULLIFY(ydsp%ub)
+NULLIFY(ydsp%vb)
 
 !cf nspsizeg and nspsizel contain only the horizontal spectral fields
 ! (eg. not the mean wind profiles for aladin case)
 
 ydsp%nspsizel = (ydsp%nflevl*ydsp%ns3d+ydsp%ns2d)*ydsp%nspec2
 ydsp%nspsizeg = (ydsp%nflevg*ydsp%ns3d+ydsp%ns2g)*ydsp%nspec2g
-
-NULLIFY(ydsp%DIV)
-NULLIFY(ydsp%VOR)
-NULLIFY(ydsp%T)
-NULLIFY(ydsp%Q)
-NULLIFY(ydsp%O3)
-NULLIFY(ydsp%I)
-NULLIFY(ydsp%L)
-NULLIFY(ydsp%SPD)
-NULLIFY(ydsp%SVD)
-NULLIFY(ydsp%NHX)
 
 ipt=0
 
@@ -300,7 +311,6 @@ ELSE
 ENDIF
 
 isc3=ipt
-NULLIFY(ydsp%SCAL)
 IF (ydsp%ns3d>isc3) THEN
   ydsp%SCAL => ydsp%sp3d(:,:,isc3+1:ydsp%ns3d)
 ELSE
@@ -348,7 +358,6 @@ ELSE
   ydsp%NHX => dummy(:,:,1)
 ENDIF
 
-NULLIFY(ydsp%HV)
 IF (ither>0) THEN
   ydsp%HV => ydsp%sp3d(:,:,ipt-ither+1:ipt)
 ELSE
@@ -394,15 +403,29 @@ IF (ind>0) THEN
   ydsp%ngrib3(ipt)=NGRBCIWC
 ENDIF
 
-NULLIFY(ydsp%GFL)
 IF (igfl>0) THEN
   ydsp%GFL => ydsp%sp3d(:,:,ipt-igfl+1:ipt)
 ELSE
   ydsp%GFL => dummy(:,:,:)
 ENDIF
 
+! Other 3D fields without specific pointers
+DO jj=1,ks3d
+  llmissing=.true.
+  DO jpt=1,ipt
+    IF (ydsp%ngrib3(jpt)==kgrib(jj)) llmissing=.false.
+  ENDDO
+  IF (llmissing) THEN
+    IF (ipt>=ks3d) CALL ABOR1('SPECTRAL_FIELDS_MOD:ALLOCATE_SPEC: Error 3D fields')
+    ipt=ipt+1
+    ydsp%ngrib3(ipt)=kgrib(jj)
+  ENDIF
+ENDDO
+IF (ipt/=ks3d) CALL ABOR1('SPECTRAL_FIELDS_MOD:ALLOCATE_SPEC: Error number 3D fields')
+
+! Done with 3D fields, doing 2D fields
+
 ipt=0
-NULLIFY(ydsp%SP)
 ind=INTLOC(kgrib,NGRBLNSP)
 IF (ind>0) THEN
   ipt=ipt+1
@@ -413,7 +436,6 @@ IF (ind>0) THEN
 ENDIF
 if(.not.associated(ydsp%SP)) ydsp%SP => dummy(:,1,1) 
 
-NULLIFY(ydsp%OROG)
 ind=INTLOC(kgrib,NGRBZ)
 IF (ind>0) THEN
   ipt=ipt+1
@@ -424,12 +446,24 @@ IF (ind>0) THEN
 ENDIF
 if(.not.associated(ydsp%OROG)) ydsp%OROG => dummy(:,1,1) 
 
-DO jj=1,ks3d+ks2d
-  IF (ydsp%ngrib(jj)==0) CALL ABOR1('Error matching spectral fields')
+! Other 2D fields without specific pointers
+DO jj=1,ks2d
+  llmissing=.true.
+  DO jpt=1,ipt
+    IF (ydsp%ngrib2(jpt)==kgrib(ks3d+jj)) llmissing=.false.
+  ENDDO
+  IF (llmissing) THEN
+    IF (ipt>=ks2d) CALL ABOR1('SPECTRAL_FIELDS_MOD:ALLOCATE_SPEC: Error 2D fields')
+    ipt=ipt+1
+    ydsp%ngrib2(ipt)=kgrib(ks3d+jj)
+  ENDIF
 ENDDO
+IF (ipt/=ks2d) CALL ABOR1('SPECTRAL_FIELDS_MOD:ALLOCATE_SPEC: Error number 2D fields')
 
+!IF (LELAM) THEN
 ydsp%UB => ydsp%sp1d(:,1)
 ydsp%VB => ydsp%sp1d(:,2)
+!ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:CREATE_SPEC',1,ZHOOK_HANDLE)
 

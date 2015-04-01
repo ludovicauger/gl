@@ -40,7 +40,7 @@ subroutine onedvar_simul &
 !* KIND     
 use parkind1,   only: jpim, jprb
 use yomhook,    only: lhook, dr_hook
-use yomdimv,    only: YRDIMV
+use yomdimv,    only: yrdimv
 use paronedvar, only: rt_min, rt_max, rq_min, rq_max
 use yomonedvar, only: ifail_minim_inc, ifail_minim_wind, ifail_minim_t, &
  & ifail_minim_q
@@ -78,8 +78,8 @@ character(len=1) :: cld_conf
 #include "onedvar_obsop_gr.intfb.h"
 #include "abor1.intfb.h"
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 if (lhook) call dr_hook('ONEDVAR_SIMUL',0,zhook_handle)
+associate(nflevg=>yrdimv%nflevg)
 
 if (k_iter > k_max) call abor1 ('ONEDVAR_SIMUL: Too many iterations')
 
@@ -200,7 +200,7 @@ enddo
 
 zdj_n (k_iter) = dot_product (zdj_x (:), zdj_x (:)) 
    
+end associate
 if (lhook) call dr_hook('ONEDVAR_SIMUL',1,zhook_handle)
 
-END ASSOCIATE
 end subroutine onedvar_simul

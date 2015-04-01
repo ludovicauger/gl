@@ -50,17 +50,19 @@ SUBROUTINE STEPOAD(CDCONF, YDSPEC)
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   K. Yessad (Dec 2011): various contributions.
 !   F. Vana  28-Nov-2013 : Redesigned trajectory handling
+!   K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LR2D, NSTART, NSTOP, LOPDIS, LELAM
+USE YOMCT0   , ONLY : LR2D, LOPDIS, LELAM
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
-USE YOMDYN   , ONLY : YRDYN
 USE YOMLCZ   , ONLY : LFORCE, YSPFORCE
 USE ELBC0A_MOD,ONLY : NECRIPL, NECOAD
 USE ELBC0B_MOD,ONLY : YRELBC0B
@@ -68,7 +70,7 @@ USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE CONTROL_VECTORS
 USE YOMTRAJ  , ONLY : TRAJEC
-USE YOEPHY   , ONLY : NPRACCL, LEGBRAD
+USE YOEPHY   , ONLY : YREPHY
 USE YOMDIM   , ONLY : YRDIM
 USE YOMGEM   , ONLY : YRGEM
 USE YOMPHY2  , ONLY : YRPHY2
@@ -90,7 +92,8 @@ INTEGER(KIND=JPIM) :: IJUM, ISTEP, IACCPER, IKSTEPACC, IBL, IEND
 LOGICAL :: LLCPL        ! do coupling in LAM models
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
 
-REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
+REAL(KIND=JPRB) :: ZJUM
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -114,8 +117,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('STEPOAD',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
- & TDT=>YRDYN%TDT)
+ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, &
+ & LEGBRAD=>YREPHY%LEGBRAD, NPRACCL=>YREPHY%NPRACCL, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TDT=>YRRIP%TDT
+ & TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 
@@ -230,8 +236,8 @@ IF(CDCONF(3:8) /= '000000') THEN
       ! at each adjoint time step.
       IF (ISTEP /= IKSTEPACC) THEN
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(IBL,IEND)
-        DO IBL=1,YRDIM%NGPBLKS 
-          IEND=MIN (YRDIM%NPROMA, YRGEM%NGPTOT-(IBL-1)*YRDIM%NPROMA)
+        DO IBL=1,NGPBLKS 
+          IEND=MIN (NPROMA, NGPTOT-(IBL-1)*NPROMA)
           TRAJEC(ISTEP)%PHYS_TLAD(IBL)%GBRAD_RR(1:IEND)= &
            &  TRAJEC(IKSTEPACC)%PHYS_TLAD(IBL)%GBRAD_RR(1:IEND)
         ENDDO

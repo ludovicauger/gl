@@ -133,11 +133,14 @@ SAVE
 !     TD2M_FG    :     Dew point temperature at 2 m from the fg & pert. runs
 !                               *FG are global 5D (NPROMA, NSLAY, NBLOCK, NSTEP, N_SEKF_CV+1)
 !     TTB_FG     :     CMEM radiances from the fg & pert. runs
+!     STYPE      :     Soil type for 3D-error structure in the SEKF background error matrix 
+
 
 !     Observation screening and spatial / temporal matching
 !     -----------------------------------------------------
 !     NOBS_SCREEN    : Number of screen level observations within time window
 !     NOBS_SEKF_MAX  : Max. number of observations
+!     NOBS_ASCAT_MAX : Max. number of ASCAT observations
 !     NANAL          : Number of analyses
 !     NSCREENTIME    : 'Observation times' for the screen level parameters (HH)
 !     NANATIME       : Analyses times within the time window (HH)
@@ -185,6 +188,7 @@ SAVE
 !     2009-02-03 - Patricia de Rosnay - Offline Jacobian computation
 !     2009-10-12 - Patricia de Rosnay - Offline Jacobian completed
 !     2011-01-10 - Joaquin Munoz Sabater - Introduce SMOS variables
+!     2014-12-22 - Joaquin Munoz Sabater - 3D structure B error matrix
 
 !     ------------------------------------------------------------------
 
@@ -199,7 +203,7 @@ INTEGER(KIND=JPIM) :: NSLAY
 
 INTEGER(KIND=JPIM) :: NOBS_SCREEN
 INTEGER(KIND=JPIM), ALLOCATABLE :: NOBS_ASCAT(:,:), NOBS_SMOS(:,:)
-INTEGER(KIND=JPIM) :: NOBS_ASCAT_TOT
+INTEGER(KIND=JPIM) :: NOBS_ASCAT_TOT,NOBS_ASCAT_MAX
 INTEGER(KIND=JPIM) :: NOBS_SEKF_MAX
 INTEGER(KIND=JPIM) :: NANAL
 
@@ -214,10 +218,15 @@ INTEGER(KIND=JPIM) :: NANADATE(N_ANALTIME_MAX)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NOBS_TSTEP(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NANA_TSTEP(:)
 
+INTEGER(KIND=JPIM), ALLOCATABLE :: STYPE(:,:)
+
 REAL(KIND=JPRB)    :: VSM_PERT_INC(N_SOILM_MAX)
 
 REAL(KIND=JPRB)    :: MOD_ERR
 REAL(KIND=JPRB)    :: BACK_ERR
+REAL(KIND=JPRB)    :: BACK_ERR_L1
+REAL(KIND=JPRB)    :: BACK_ERR_L2
+REAL(KIND=JPRB)    :: BACK_ERR_L3
 REAL(KIND=JPRB)    :: ANA_ERR
 REAL(KIND=JPRB)    :: T2M_ERR
 REAL(KIND=JPRB)    :: RH2M_ERR
@@ -239,8 +248,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: FKF_SURF_LR(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_ZWSA(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_ZTSA(:,:,:,:)
 
-INTEGER(KIND=JPIM), ALLOCATABLE :: ISKF_IHPBLN(:,:,:),ISKF_IPBLTYPE(:,:,:)
-LOGICAL, ALLOCATABLE            :: LSKF_LLNODECP(:,:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: ISKF_IPBLTYPE(:,:,:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_ZAZ0M (:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_ZAZ0H(:,:,:)
@@ -250,8 +258,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: SKF_ZDISSGW(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_PFTLHEV(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_PFTLHSB(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_PFWSB(:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: SKF_ZBIR(:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: SKF_ZVAR(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_PUCFL(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_PVCFL(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_PTCFL(:,:,:)
@@ -267,7 +273,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: SKF_PUST(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_ZFRSOTI(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_ZEVAPSNW(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_ZGUST(:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: SKF_ZWUAVG(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_PTENT(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_PTENQ(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: SKF_ZTENA(:,:,:,:)
@@ -386,9 +391,11 @@ TYPE(TYPE_ASCAT_OBS), ALLOCATABLE :: YLASCATOBS(:)
 
 TYPE TYPE_SMOS_OBS
   REAL(KIND=JPRB)     :: ZOBS
+  REAL(KIND=JPRB)     :: ZOBSBC
   INTEGER(KIND=JPIM)  :: ISTEP
   INTEGER(KIND=JPIM)  :: IPOL
   REAL(KIND=JPRB)     :: ZANG
+  REAL(KIND=JPRB)     :: ZOERR
 END TYPE TYPE_SMOS_OBS
 
 TYPE(TYPE_SMOS_OBS), ALLOCATABLE :: YLSMOSOBS(:,:,:)

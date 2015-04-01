@@ -7,9 +7,9 @@ SUBROUTINE RADLSWR &
  &  PCLFR, PDP   , PEMIS, PEMIW, PLSM  , PMU0 , POZON,&
  &  PQ   , PQIWP , PQSWP, PQLWP, PQRWP ,&
  &  PTH  , PT    , PTS  ,&
- &  PEMIT, PFCT  , PFLT , PFCS , PFLS  , PFRSOD, PFRSODC, PFRTEDC ,&
+ &  PEMIT, PFCT  , PFLT , PFCS , PFLS  , PFRSOD, PFRTED, PFRSODC, PFRTEDC ,&
  &  PSUDU, PUVDF , PPARF, PPARCF, PTINCF, &
- &  PFDIR, PCDIR )
+ &  PFDIR, PCDIR , PLwDerivative, PSwDiffuseBand, PSwDirectBand)
 
 !**** *RADLSWR* - INTERFACE TO ECMWF McICA LW AND SW RADIATION SCHEMES 
 
@@ -23,7 +23,6 @@ SUBROUTINE RADLSWR &
 !        EXPLICIT ARGUMENTS :
 !        --------------------
 ! PAER   : (KLON,6,KLEV)     ; OPTICAL THICKNESS OF THE AEROSOLS
-! PAERP  : (KLON,6,KLEV)     ; OPTICAL THICKNESS OF THE PROGNOSTIC AEROSOLS
 ! PAERO  : (KLON,KLEV,NAERO) ; PROGNOSTIC AEROSOL MIXING RATIO
 ! PALBD  : (KLON,NSW)        ; SURF. SW ALBEDO FOR DIFFUSE RADIATION
 ! PALBP  : (KLON,NSW)        ; SURF. SW ALBEDO FOR PARALLEL RADIATION
@@ -57,18 +56,21 @@ SUBROUTINE RADLSWR &
 ! PT     : (KLON,KLEV)       ; FULL LEVEL TEMPERATURE
 ! PTS    : (KLON)            ; SURFACE TEMPERATURE
 !     ==== OUTPUTS ===
+! PEMIT  : (KLON)            ; SURFACE TOTAL LONGWAVE EMISSIVITY (weighted average across the spectrum)
 ! PFCT   : (KLON,KLEV+1)     ; CLEAR-SKY LW NET FLUXES
 ! PFLT   : (KLON,KLEV+1)     ; TOTAL LW NET FLUXES
 ! PFCS   : (KLON,KLEV+1)     ; CLEAR-SKY SW NET FLUXES
 ! PFLS   : (KLON,KLEV+1)     ; TOTAL SW NET FLUXES
 ! PFRSOD : (KLON)            ; TOTAL-SKY SURFACE SW DOWNWARD FLUX
+! PFRTED : (KLON)            ; TOTAL-SKY SURFACE LW DOWNWARD FLUX
 ! PFRSODC: (KLON)            ; CLEAR-SKY SURFACE SW DOWNWARD FLUX 
 ! PFRTEDC: (KLON)            ; CLEAR-SKY SURFACE LW DOWNWARD FLUX 
-! PEMIT  : (KLON)            ; SURFACE TOTAL LONGWAVE EMISSIVITY
 ! PSUDU  : (KLON)            ; SOLAR RADIANCE IN SUN'S DIRECTION
 ! PFDIR  : (KLON)            ; TOTAL SKY DIRECT SW DOWNWARD FLUX
-! PCDIR  : (KLON)            ; CLAER-SKY DIRECT SW DOWNWARD FLUX
-
+! PCDIR  : (KLON)            ; CLEAR-SKY DIRECT SW DOWNWARD FLUX
+! PLwDerivative:(KLON,KLEV+1); see below for full definition
+! PSwDiffuseBand: (KLON,NSW) ; see below for full definition
+! PSwDirectBand:  (KLON,NSW) ; see below for full definition
 !        IMPLICIT ARGUMENTS :   NONE
 !        --------------------
 
@@ -107,22 +109,26 @@ SUBROUTINE RADLSWR &
 !      JJMorcrette 20090804 Change in the partition IW/LW and ice cloud De
 !      JJMorcrette 20090805 Decorrelation=f(latitude) 
 !      JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
-!      JJMorcrette 20100322 Prognostic aerosols in radiation with consistent optical properties
+!   JJMorcrette 20100322 Prognostic aerosols in radiation with consistent optical properties
 !      M Ahlgrimm 31 Oct 2011 Surface Downward clear-sky LW and SW fluxes
 !      PBechtold+NSemane     09-Jul-2012 gravity
+!      K. Yessad (July 2014): Move some variables.
+!      A Bozzo     20130509 bug in LW emissivity for NICEOPT=3 - not fixed yet
+!      A Bozzo     20130509 bugfix in RFUETC (wrong initialized in suclopn.F90 for bands 14,15,16)
+!      A Bozzo     201305   added boundaries for g-LW (NICEOPT=3)
+!      JJMorcrette+ABozzo 20130805/201411 MACC-derived aerosol climatology
+!      RJHogan  20 May 2014 Added partial derivatives and total-sky surface LW down outputs
+!      RJHogan  29 June 2014 Pass through PSw*Band
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NSTART
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RG       ,RD       ,RTT      ,RPI
-USE YOECLD   , ONLY : RDECORR_CF       ,RDECORR_CW
-USE YOECLDP  , ONLY : NAERCLD, RCCNOM, RCCNSS , RCCNSU!, RCLCRIT
-USE YOERAD   , ONLY : NSW      ,NOVLP  ,LRRTM    ,&
- & LCCNL  , LCCNO  , LDIFFC , NDECOLAT, &
- & NRADIP , NRADLP , NICEOPT, NLIQOPT, NMINICE, &
- & RCCNLND, RCCNSEA, NMcICA , RMINICE, RRe2De 
+USE YOECLD   , ONLY : YRECLD
+USE YOECLDP  , ONLY : YRECLDP
+USE YOERAD   , ONLY : YRERAD
 USE YOELW    , ONLY : NTRA     ,NUA
 USE YOESW    , ONLY : REBCUG   ,REBCUH   ,&
  & RHSAVI   ,RFULIO   ,RFUETA  ,RFUETB   ,RFUETC   ,RLILIA   ,RLILIB  
@@ -137,16 +143,18 @@ USE YOESRTCOP, ONLY : &
  & , RSFLD2   ,RSFLD3  
 USE YOERDU   , ONLY : NUAER  ,NTRAER   ,REPLOG   ,REPSC    ,REPSCA  ,REPSCW   ,DIFF
 USE YOETHF   , ONLY : RTICE
-USE YOEPHLI  , ONLY : LPHYLIN
+USE YOEPHLI  , ONLY : YREPHLI
 USE YOERRTFTR, ONLY : NGB
 USE YOERRTM  , ONLY : JPGLW 
 USE YOESRTM  , ONLY : JPGSW, NGBSW
 USE YOESRTWN , ONLY : NMPSRTM
-USE YOEAERATM, ONLY : LAERCCN, LAEROPT, LAERRAD, LAERRRTM, LAERCSTR
+USE YOEAERATM, ONLY : YREAERATM
 USE YOEAEROP , ONLY : ALF_SU
 USE YOM_YGFL , ONLY : YGFL
 USE YOMDYNCORE,ONLY : RPLRG
 USE YOMLUN   , ONLY : NULOUT
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -158,8 +166,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KAERO
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRII0
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,6,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAERO(KLON,KLEV,KAERO)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,NSW) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,YRERAD%NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,YRERAD%NSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCNL(KLON) 
@@ -194,13 +202,28 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLT(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCS(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLS(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTED(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSODC(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTEDC(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU(KLON)  
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARCF(KLON), PTINCF(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR(KLON) , PCDIR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR(KLON) , PCDIR(KLON)
+
+! Partial derivative of total-sky longwave upward flux at each level
+! with respect to upward flux at surface, used to correct heating
+! rates at gridpoints/timesteps between calls to the full radiation
+! scheme.  Note that this version uses the convention of level index
+! increasing downwards, unlike the local variable ZLwDerivative
+! that is returned from the LW radiation scheme.
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLwDerivative(KLON,KLEV+1) 
+
+! Surface diffuse and direct downwelling shortwave flux in each
+! shortwave albedo band, used in RADINTG to update the surface fluxes
+! accounting for high-resolution albedo information
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSwDiffuseBand(KLON,YRERAD%NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSwDirectBand(KLON,YRERAD%NSW)
 
 !     -----------------------------------------------------------------
 
@@ -231,6 +254,16 @@ REAL(KIND=JPRB) ::&
  & ZRAINT(KLON)       , ZEMIT(KLON)     
 REAL(KIND=JPRB) :: ZSUDU(KLON), ZFUVF(KLON), ZFUVC(KLON), ZPARF(KLON), ZPARCF(KLON)
 
+INTEGER(KIND=JPIM) :: ICLIM
+! Partial derivative of total-sky longwave upward flux at each level
+! with respect to upward flux at surface, used to correct heating
+! rates at gridpoints/timesteps between calls to the full radiation
+! scheme. Note that this is the local version that uses the radiation
+! convention of level index increasing upwards; PLwDerivative is
+! the version passed back to the caller of this function that uses the
+! model convention of level index increasing downwards.
+REAL(KIND=JPRB) :: ZLwDerivative(KLON,KLEV+1) 
+
 INTEGER(KIND=JPIM) :: IFLAG, IK, ILW16, ISW, ISW14
 INTEGER(KIND=JPIM) :: JK, JKL, JKLP1, JKP1, JL, JRTM, JSW
 INTEGER(KIND=JPIM) :: JAER
@@ -242,7 +275,7 @@ REAL(KIND=JPRB) :: ZIWGKG, ZSWGKG, ZLWGKG, ZRWGKG,&
  & ZTOI, ZTOL, ZTOR, ZDPOG, ZPODT  
 REAL(KIND=JPRB) :: ZALND, ZASEA, ZDEN, ZNTOT, ZNUM, Z1RADI, Z1RADL,&
  & ZBETAI, ZOMGI, ZOMGP, ZFDEL, ZTCELS, ZFSR, ZAIWC, ZBIWC, ZEXPN, ZRELVNT,&
- & ZDefRe, ZRefDe, ZEXTCF, Z1MOMG, ZRSAIA, ZRSAID, ZRSAIE, ZRSAIF, ZRSAIG, ZRSALD 
+ & ZDefRe, ZRefDe, ZEXTCF, Z1MOMG, ZRSAIA, ZRSAID, ZRSAIE, ZRSAIF, ZRSAIG, ZRSALD, ZRSAIO
 
 REAL(KIND=JPRB) :: ZSALBD(KLON,14)     , ZSALBP(KLON,14)
 REAL(KIND=JPRB) :: ZSTAUC(KLON,14,KLEV), ZSASYC(KLON,14,KLEV), ZSOMGC(KLON,14,KLEV)
@@ -282,24 +315,19 @@ REAL(KIND=JPRB)    :: ZREFACDEN ! Denominator for eff radius increase factor (Wo
 REAL(KIND=JPRB)    :: ZREFAC    ! Effective radius increase factor (Wood, 2000) 
 
 !* Indices and Arrays linked to prognostic aerosols
-INTEGER(KIND=JPIM) :: IACTAERO, IRADLP, INWAVL, ITWAVL(19)
-!INTEGER(KIND=JPIM) :: IKPJL(KLON), ICTJL
+INTEGER(KIND=JPIM) :: IACTAERO, IRADLP
 
 INTEGER(KIND=JPIM) :: JAERSS, JAERDD , JAEROM, JAERBC, JAERSU
 REAL(KIND=JPRB)    :: ZINVFC0, ZINVFCT
 REAL(KIND=JPRB)    :: ZCCN0(KLON), ZCCN(KLON,KLEV), ZMAER(KLON,KLEV,5), ZMAERMN(5), &
   & ZAERO(KLON,KLEV,KAERO), ZQSAT(KLON,KLEV)    , ZRE_LIQ(KLON,KLEV)  , ZRHO(KLON,KLEV), &
-  & ZRHCL(KLON,KLEV)      , ZAERSTR(KLON,KLEV)  , &
-  & ZTAUAER(KLON,6,KLEV)  , ZOMGAER(KLON,6,KLEV), ZASYAER(KLON,6,KLEV)
+  & ZRHCL(KLON,KLEV)      , ZAERSTR(KLON,KLEV)
 
-REAL(KIND=JPRB)    :: ZAERTAUL(KLON,KLEV,16), ZAEROMGL(KLON,KLEV,16), ZAERASYL(KLON,KLEV,16)
+REAL(KIND=JPRB)    :: ZAERTAUL(KLON,KLEV,16), ZAEROMGL(KLON,KLEV,16), ZAERASYL(KLON,KLEV,16), &
+  & ZAERTAULJ(KLON,KLEV,12),ZAERTAUSJ(KLON,KLEV,12)
 REAL(KIND=JPRB)    :: ZAERTAUS(KLON,KLEV,14), ZAEROMGS(KLON,KLEV,14), ZAERASYS(KLON,KLEV,14)
 
 INTEGER(KIND=JPIM) :: IHWMCH
-
-!-- debug 40R1
-INTEGER(KIND=JPIM) :: IKPJL(KLON), ICTJL
-LOGICAL :: LLNEGAT, LLPOSIT
 
 !* Decorrelation as a function of latitude
 REAL(KIND=JPRB)    :: ZCLAT(KLON), ZDECORR_CF(KLON), ZDECORR_CW(KLON),ZLAT(KLON)
@@ -323,8 +351,9 @@ INTEGER(KIND=JPIM) :: IDBUG
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     -----------------------------------------------------------------
+
 !#include "lw.intfb.h"
-#include "aer_rad.intfb.h"
 #include "satur.intfb.h"
 #include "aer_rrtm.intfb.h"
 #include "rrtm_rrtm_140gp.intfb.h"
@@ -337,69 +366,84 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-- McICA specific -----------------------
 
 !     -----------------------------------------------------------------
-ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 IF (LHOOK) CALL DR_HOOK('RADLSWR',0,ZHOOK_HANDLE)
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO, &
+ & LAERCCN=>YREAERATM%LAERCCN, LAERCSTR=>YREAERATM%LAERCSTR, &
+ & LAERRRTM=>YREAERATM%LAERRRTM, &
+ & RDECORR_CF=>YRECLD%RDECORR_CF, RDECORR_CW=>YRECLD%RDECORR_CW, &
+ & NAERCLD=>YRECLDP%NAERCLD, RCCNOM=>YRECLDP%RCCNOM, RCCNSS=>YRECLDP%RCCNSS, &
+ & RCCNSU=>YRECLDP%RCCNSU, &
+ & LPHYLIN=>YREPHLI%LPHYLIN, &
+ & LAERADCLI=>YRERAD%LAERADCLI, LAPPROXLWUPDATE=>YRERAD%LAPPROXLWUPDATE, &
+ & LCCNL=>YRERAD%LCCNL, LCCNO=>YRERAD%LCCNO, LDIFFC=>YRERAD%LDIFFC, &
+ & LRRTM=>YRERAD%LRRTM, NAERMACC=>YRERAD%NAERMACC, NDECOLAT=>YRERAD%NDECOLAT, &
+ & NICEOPT=>YRERAD%NICEOPT, NLIQOPT=>YRERAD%NLIQOPT, NMCICA=>YRERAD%NMCICA, &
+ & NMCVAR=>YRERAD%NMCVAR, NMINICE=>YRERAD%NMINICE, NOVLP=>YRERAD%NOVLP, &
+ & NRADIP=>YRERAD%NRADIP, NRADLP=>YRERAD%NRADLP, NSW=>YRERAD%NSW, &
+ & RCCNLND=>YRERAD%RCCNLND, RCCNSEA=>YRERAD%RCCNSEA, RMINICE=>YRERAD%RMINICE, &
+ & RRE2DE=>YRERAD%RRE2DE, &
+ & NSTART=>YRRIP%NSTART)
+!     -----------------------------------------------------------------
 
 LLPRINT=.FALSE.
 
 IDBUG=0
 IDBUG=IDBUG+1
-IF (LLPRINT) WRITE(NULOUT,7001) IDBUG
-7001 FORMAT(1X,'RADLSWR part_1 IDBUG=',I3)
 
-!*         1.     PREPARATORY CALCULATIONS
-!                 ------------------------
+!*         1.     PREPARATORY CALCULATIONS RELATED TO AEROSOLS
+!                 --------------------------------------------
 
-IACTAERO = NACTAERO
+!-- climatological aerosols
+!   1 = land   = organic + sulphate
+!   2 = sea    = sea salt
+!   3 = desert = dust
+!   4 = urban  = black carbon
+!   5 = volcanic
+!   6 = stratospheric background
 
-!--- SAFETY CHECKS
+IF (NAERMACC == 0) THEN
+  IACTAERO=0
+ENDIF
+DO JAER=1,6
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ZAER(JL,JAER,JK)=PAER(JL,JAER,JK)
+    ENDDO
+  ENDDO
+ENDDO
 
-IF (IACTAERO > 0 .AND. (LAERRAD .OR. LAERCCN .OR. LAERRRTM) ) THEN 
-  LLPOSIT=.TRUE.
+
+!-- prognostic or MACC-derived climatological aerosols (in ZAERO)
+!-  to be accounted in radiation and/or cloud effective radius
+
+ZAERTAUL(:,:,:) = 0._JPRB
+ZAEROMGL(:,:,:) = 0._JPRB
+ZAERASYL(:,:,:) = 0._JPRB
+ZAERTAUS(:,:,:) = 0._JPRB
+ZAEROMGS(:,:,:) = 0._JPRB
+ZAERASYS(:,:,:) = 0._JPRB
+
+!-- GEMS/MACC configuration with NACTAERO prognostic erosols
+IF (NACTAERO > 0 ) THEN
+  IACTAERO=NACTAERO
+  ICLIM=0
+ENDIF
+
+!-- MACC-derived aerosol mmr climatology
+IF (NACTAERO == 0 .AND. NAERMACC == 1 ) THEN
+  IACTAERO=NMCVAR
+  ICLIM=1
+ENDIF
+
+IF (LAERCCN .OR. LAERRRTM .OR. NAERMACC == 1) THEN
   DO JAER=1,IACTAERO
     DO JK=1,KLEV
-      LLNEGAT=.FALSE.
-      IKPJL(KIDIA:KFDIA)=0
-      ICTJL=0
-      DO JL=KIDIA,KFDIA
-        IF (PAERO(JL,JK,JAER) < 0._JPRB .AND. PAERO(JL,JK,JAER) < -1.E-200_JPRB) THEN
-          LLNEGAT=.TRUE.
-          LLPOSIT=.FALSE.
-          ICTJL=ICTJL+1
-          IKPJL(ICTJL)=JL
-        ENDIF
-        ZAERO(JL,JK,JAER)=MAX(0._JPRB,PAERO(JL,JK,JAER))
-      ENDDO
-      IF(ICTJL /= 0) THEN
-        DO JL=1,ICTJL
-          IF (LLPRINT) WRITE(NULOUT,8001) JL,JK,IKPJL(JL),JAER,PAERO(IKPJL(JL),JK,JAER),ZAERO(IKPJL(JL),JK,JAER)
-8001      FORMAT(1X,'radlswr safecheck',4I4,2E13.5)
-        ENDDO
-      ENDIF
-    ENDDO
-  ENDDO
-  IF (LLPOSIT) THEN
-    IF (LLPRINT) WRITE(NULOUT,FMT='(" no negative PAERO has been found")')
-  ELSE
-    IF (LLPRINT) WRITE(NULOUT,FMT='(" RADLSWR: some unfiltered negative PAERO at STEP=",I5," but we soldier on")') NSTEP
-!    CALL ABOR1("RADLSWR: some PAERO negative : STOP")
-  ENDIF
-ENDIF
-
-
-IF (IACTAERO > 0 .AND. (LAERRAD .OR. LAERCCN .OR. LAERRRTM) ) THEN
-  DO JAER=1,NACTAERO
-    DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
         ZAERO(JL,JK,JAER)=MAX(0._JPRB,PAERO(JL,JK,JAER))
       ENDDO
     ENDDO
   ENDDO
 ENDIF
-IDBUG=IDBUG+1
-IF (LLPRINT) WRITE(NULOUT,7001) IDBUG
-
-
 
 
 !          1.1    INITIALISATION OF FLUXES AND DIAGNOSTIC OUTPUT FIELDS 
@@ -513,23 +557,6 @@ DO JL=KIDIA,KFDIA
   ENDIF 
 ENDDO
 
-!-- by default, use the climatological aerosols adapted from Tegen et al. 1997
-
-!-- climatological aerosols
-!   1 = land   = organic + sulphate
-!   2 = sea    = sea salt
-!   3 = desert = dust
-!   4 = urban  = black carbon
-!   5 = volcanic
-!   6 = stratospheric background
-
-DO JAER=1,6
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      ZAER(JL,JAER,JK)=PAER(JL,JAER,JK)
-    ENDDO
-  ENDDO
-ENDDO
 IRADLP=NRADLP
 
 !-- otherwise, use the prognostic aerosols for computing the effective size 
@@ -540,8 +567,6 @@ IRADLP=NRADLP
 !  ZMAER are in ug / m3              ( micrograms per m**3 )
 !  ZCNN  are in 1/cm3
 !  Menon et al., 2002: JAS, 59, 692-713 Eqns 1a, 1b
-
-IACTAERO = NACTAERO
 
 !-- first aerosol indirect effect: the relevant prognostic aerosols 
 !   (OM, SS, SU) are used as cloud condensation nuclei further used
@@ -592,90 +617,13 @@ IF ( IACTAERO >= 12 .AND. NAERCLD > 0 ) THEN
   ENDDO
 ENDIF
 
-!**************** could be deleted ? *****
-!-- direct effect of aerosols: The prognostic aerosols are used to compute the 
-!   optical thickness at 550 nm for the aerosol types recognized by the 
-!   radiation scheme
-IF ( IACTAERO >= 12 .AND. LAERRAD) THEN
-!  WRITE(NULOUT,9003)
-9003 format(1X,'about to enter AER_RAD from RADLSWR')
-  INWAVL=1
-  ITWAVL(:)=0
-  ITWAVL(1)=9
 
-  CALL AER_RAD ( &
-   & KIDIA, KFDIA, KLON, 1 , KLEV , IACTAERO, INWAVL, ITWAVL, NSTART, NSTEP, &
-   & PAP  , PAPH , PQ  , PT, ZAERO, &
-   & ZTAUAER , ZOMGAER , ZASYAER  )
+IDBUG=IDBUG+1
 
-!  WRITE(NULOUT,9004)
-9004 format(1X,'just coming out of AER_RAD in RADLSWR')
+!-- Prognostic aerosol optical properties for RRTM: LAERRRTM=.T.
+!   MACC-derived aerosol climatology for RRTM: LAERADCLI=.T.
 
-
-! NB: ZTAUAER have SS, DD, OM, BC, SU, Strat in that order and have to be
-!     redistributed over the proper "radiative" aerosols
-!     1 = land   = organic + sulphate
-!     2 = sea    = sea salt
-!     3 = desert = dust
-!     4 = urban  = black carbon
-!     5 = volcanic
-!     6 = stratospheric background
-!  In present configuration of prognostic aerosols, types 5 (volcanic =0.)
-!     and 6 (stratospheric background) are still given by climatology.
-
-  IF (LAEROPT(3)) THEN
-    DO JK=1,KLEV
-      DO JL=KIDIA,KFDIA
-        ZAER(JL,1,JK)=ZTAUAER(JL,3,JK)                  ! organic
-      ENDDO
-    ENDDO
-  ENDIF
-  IF (LAEROPT(5)) THEN
-    DO JK=1,KLEV
-      DO JL=KIDIA,KFDIA
-        ZAER(JL,1,JK)=ZTAUAER(JL,5,JK)                  ! sulphate
-      ENDDO
-    ENDDO
-  ENDIF
-  IF (LAEROPT(3).AND.LAEROPT(5)) THEN
-    DO JK=1,KLEV
-      DO JL=KIDIA,KFDIA
-        ZAER(JL,1,JK)=ZTAUAER(JL,3,JK)+ZTAUAER(JL,5,JK) ! organic + sulphate
-      ENDDO
-    ENDDO
-  ENDIF
-  IF (LAEROPT(1)) THEN                                  !  sea salt
-    DO JK=1,KLEV
-      DO JL=KIDIA,KFDIA
-        ZAER(JL,2,JK)=ZTAUAER(JL,1,JK)
-      ENDDO
-    ENDDO
-  ENDIF
-  IF (LAEROPT(2)) THEN                                  ! desert dust
-    DO JK=1,KLEV
-      DO JL=KIDIA,KFDIA
-        ZAER(JL,3,JK)=ZTAUAER(JL,2,JK)
-      ENDDO
-    ENDDO
-  ENDIF
-  IF (LAEROPT(4)) THEN                                  ! black carbon
-    DO JK=1,KLEV
-      DO JL=KIDIA,KFDIA
-        ZAER(JL,4,JK)=ZTAUAER(JL,4,JK)
-      ENDDO
-    ENDDO
-  ENDIF
-ENDIF
-!********************************
-
-!IDBUG=IDBUG+1
-!IF (LLPRINT) WRITE(NULOUT,7002) IDBUG
-7002 FORMAT(1X,'RADLSWR part_2 after diagn.aerosols IDBUG=',I3)
-
-!-- Prognostic aerosol optical properties for RRTM				      crisp phys_ec/radlswr.F90
-
-
-IF (IACTAERO >= 12 .AND. LAERRRTM) THEN
+IF (IACTAERO >= 12 .AND. (LAERRRTM .OR. LAERADCLI)) THEN
 
   IFLAG=2
   CALL SATUR (KIDIA, KFDIA, KLON  , 1, KLEV,&
@@ -696,33 +644,36 @@ IF (IACTAERO >= 12 .AND. LAERRRTM) THEN
 
 !   For LAERCSTR=F, the climatological stratospheric optical thickness is 
 !   added up to the relevant sulphate optical thickness within the relevant 
-!   RRTM and SRTM routines. This is a better as more consistent solution.
+!   RRTM and SRTM routines.
 
   IF (LAERCSTR) THEN 
     ZINVFC0=RG/(1.E+03_JPRB*ALF_SU(6,7))
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
-        ZINVFCT = ZINVFC0 * RG / PDP(JL,JK) 
+        ZINVFCT = ZINVFC0 / PDP(JL,JK) !AB fixed a bug here. 
+                                       !There was another RG multiplying ZINVFC0
         ZAERSTR(JL,JK) = ZAER(JL,6,JK) * ZINVFCT
         ZAERO(JL,JK,11)=ZAERO(JL,JK,11)+ZAERSTR(JL,JK)
       ENDDO
     ENDDO
   ENDIF
 
-!-- computes the LW and SW optical properties for the GEMS prognostic aerosols
+!-- computes the LW and SW optical properties for the GEMS/MACC prognostic aerosols
 
   CALL AER_RRTM &
-    & ( KIDIA   , KFDIA   , KLON    , KLEV    , IACTAERO, NSTART  , NSTEP, &
+    & ( KIDIA   , KFDIA   , KLON    , KLEV    , IACTAERO, NSTART  , NSTEP, ICLIM, &
     &   PAPH    , ZAERO   , ZRHCL   , &
-    &   ZAERTAUL, ZAERASYL, ZAEROMGL, ZAERTAUS, ZAERASYS, ZAEROMGS &
-    & )
+    &   ZAERTAUL, ZAERASYL, ZAEROMGL, ZAERTAUS, ZAERASYS, ZAEROMGS, &
+    &   ZAERTAULJ,ZAERTAUSJ)
 
+  IDBUG=IDBUG+1
+  IF (NSTEP == NSTART) THEN
+    WRITE(NULOUT,FMT='(" AERTAUL ",2F7.4,16E10.3)') PGEMU(KIDIA),PGELAM(KIDIA),(ZAERTAUL(KIDIA,KLEV,JAER),JAER=1,16)
+    WRITE(NULOUT,FMT='(" AERTAUS ",2F7.4,16E10.3)') PGEMU(KIDIA),PGELAM(KIDIA),(ZAERTAUS(KIDIA,KLEV,JAER),JAER=1,14)
+  ENDIF
 
 ENDIF
 
-IDBUG=IDBUG+1
-IF (LLPRINT) WRITE(NULOUT,7003) IDBUG
-7003 FORMAT(1X,'RADLSWR part_1.2 after progn.aerosols IDBUG=',I3)
 
 !     -------------------------------------------------------------------------
 
@@ -800,12 +751,7 @@ DO JK=1,KLEV
 
       ENDIF
 
-!      ZNUM=3.0_JPRB*ZLWC(JL,JK)*(1.0_JPRB+3.0_JPRB*ZD*ZD)**2
-!      ZDEN=4.0_JPRB*RPI*ZNTOT*(1.0_JPRB+ZD*ZD)**3
-!      ZTEMP=1.0_JPRB/ZDEN
-
       ZNUM  = 3.0_JPRB*(ZLWC(JL,JK)+ZRWC(JL,JK))
-!      ZNUM  = 3.0_JPRB*ZLWC(JL,JK)
       ZDEN  = 4.0_JPRB*RPI*ZNTOT*ZK ! *density of water 1000 kg m-3
       ZTEMP = 1.0_JPRB/ZDEN
       ! So for ZTEMP in SI units
@@ -816,7 +762,6 @@ DO JK=1,KLEV
       ! Adjustment to Martin_et_al(1994) effective radius 
       ! from Wood(2000) param (Eq. 19)
       IF (ZLWC(JL,JK) > REPSCW) THEN
-!      IF (ZLWC(JL,JK) > REPSCW .AND. PLSM(JL) < 0.5_JPRB) THEN
         ZRLRATIO  = ZRWC(JL,JK)/ZLWC(JL,JK)
         ZKL       = 0.222_JPRB
         ZKRATIO   = (ZKL/ZK)**0.333_JPRB
@@ -831,24 +776,13 @@ DO JK=1,KLEV
         ! R_eff=100*(ZNUM/ZDEN)^0.333, factor of 100 to convert from m to microns
         ZRADLP(JL)=100._JPRB*ZREFAC*EXP(0.333_JPRB*LOG(ZNUM*ZTEMP))
 
-!        ZRADLP(JL)=100._JPRB*EXP(0.333_JPRB*LOG(ZNUM*ZTEMP))
-!        ZRADLP(JL)=MAX(ZRADLP(JL), 4.0_JPRB)
-!!        ZRADLP(JL)=MIN(ZRADLP(JL),16.0_JPRB)
-!        ZRADLP(JL)=MIN(ZRADLP(JL),30.0_JPRB)
-
-!         ! Factor of 2
-!        IF (ZQLWP(JL,JK) > 2.0_JPRB*RCLCRIT) THEN
-!          ZRADLP(JL)=2.0_JPRB*100._JPRB*EXP(0.333_JPRB*LOG(ZNUM*ZTEMP))
-!        ELSE
-!          ZRADLP(JL)=100._JPRB*EXP(0.333_JPRB*LOG(ZNUM*ZTEMP))
-!        ENDIF
-
         ! Limit effective radius to within defined range
         ZRADLP(JL)=MAX(ZRADLP(JL), 4.0_JPRB)
         ZRADLP(JL)=MIN(ZRADLP(JL),30.0_JPRB)
       ELSE
         ZRADLP(JL)=4.0_JPRB
       ENDIF
+
     ELSEIF (IRADLP == 3) THEN
 !- effective radius of droplets linked to prognostic aerosol 
 !  using Memon et al's CCN (see above)
@@ -915,10 +849,6 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
-!IDBUG=IDBUG+1
-!IF (LLPRINT) WRITE(NULOUT,7004) IDBUG
-7004 FORMAT(1X,'RADLSWR part_1.3 after radius IDBUG=',I3)
- 
 !     -------------------------------------------------------------------------
 
 !*         2.0    PREPARATION FOR McICA COMPUTATIONS
@@ -1007,7 +937,7 @@ IF (NMcICA /= 0) THEN
 !-- call cloud generator to create ICOLS=JPGLW for LW computations
   CALL McICA_CLD_GEN &
     &( ZCLFR  , ZQLWP, ZQIWP, ZQSWP, ZLC_CF, ZLC_CW, ZGLAT , ZGLON, &
-    & ZSIGQCW, PT   , ZETA , ZPS   , KLON  , KIDIA , KFDIA, KLEV, JPGLW, &
+    & ZSIGQCW, PT   , PAP , KLON  , KIDIA , KFDIA, KLEV, JPGLW, &
     & LLPPH   , LLMAXRAN, &
     & ICLDLW , ZQL_SL, ZQI_SL, ZQS_SL )
 
@@ -1051,7 +981,7 @@ IF (NMcICA /= 0) THEN
 !-- call cloud generator to create ICOLS=JPGSW for SW computations
   CALL McICA_CLD_GEN &
     &( ZCLFR  , ZQLWP, ZQIWP, ZQSWP, ZLC_CF, ZLC_CW, ZGLAT , ZGLON, &
-    & ZSIGQCW, PT   , ZETA , ZPS   , KLON  , KIDIA , KFDIA, KLEV, JPGSW, &
+    & ZSIGQCW, PT   , PAP , KLON  , KIDIA , KFDIA, KLEV, JPGSW, &
     & LLPPH   , LLMAXRAN, &
     & ICLDSW , ZQL_SS, ZQI_SS, ZQS_SS )
 
@@ -1128,10 +1058,6 @@ ELSE
 ENDIF
 
 LLPRINT=.FALSE.
-!IDBUG=IDBUG+1
-!IF (LLPRINT) WRITE(NULOUT,7005) IDBUG
-7005 FORMAT(1X,'RADLSWR part_2 after McICA gene IDBUG=',I3)
-
 !     -----------------------------------------------------------------
 
 !*         3.0    INITIALIZE VARIOUS OTHER FIELDS
@@ -1178,10 +1104,6 @@ DO JL=KIDIA,KFDIA
   ZTL(JL,KLEV+1)= PTH(JL,1)
   ZPMB(JL,KLEV+1) = PAPH(JL,1)*0.01_JPRB
 ENDDO
-
-!IDBUG=IDBUG+1
-!IF (LLPRINT) WRITE(NULOUT,7006) IDBUG
-7006 FORMAT(1X,'RADLSWR part_3 after surface albedo IDBUG=',I3)
 
 !     ------------------------------------------------------------------
 
@@ -1308,6 +1230,7 @@ IF (NMCICA == 0) THEN
       DO JL = KIDIA,KFDIA
         ZRSALD = 0.0_JPRB
         ZRSAID = 0.0_JPRB
+        ZRSAIO = 0.0_JPRB
         
         IF (ZFLWP(JL,JK)+ZFIWP(JL,JK)+ZFSWP(JL,JK) > REPSCW) THEN
     
@@ -1357,8 +1280,13 @@ IF (NMCICA == 0) THEN
              & ( RFUETB(JRTM,3) +ZDESIC(JL,JK)* RFUETB(JRTM,4))))
             ZRSAIG = RFUETC(JRTM,1) +ZDESIC(JL,JK)*( RFUETC(JRTM,2) +ZDESIC(JL,JK)*&
              & ( RFUETC(JRTM,3) +ZDESIC(JL,JK)* RFUETC(JRTM,4))) 
+            ZRSAIG = MIN(MAX(ZRSAIG,-1.0_JPRB),1.0_JPRB)
+            ZRSAIO = ZRSAIA/ZRSAIE !like this it's wrong!! correct form is 1.0_JPRB - ZRSAIA/ZRSAIE 
+                                   ! Left the bug as I found it because more testing is needed 
+            ZRSAIO = MIN(MAX(ZRSAIO,0.0_JPRB),1.0_JPRB)
             ZRSAIF = 0.5_JPRB + ZRSAIG*( 0.3738_JPRB + ZRSAIG*( 0.0076_JPRB + ZRSAIG*0.1186_JPRB ) )
-            ZRSAID = (1.0_JPRB - ZRSAIA/ZRSAIE * ZRSAIF) * ZRSAIE
+            ZRSAID = (1.0_JPRB - ZRSAIO * ZRSAIF) * ZRSAIE
+
           ENDIF    
          
           ZTAUD = ZRSALD*ZFLWP(JL,JK)+ZRSAID*(ZFIWP(JL,JK)+ZFSWP(JL,JK))
@@ -1642,8 +1570,12 @@ ELSE
              & ( RFUETB(JRTM,3) +ZDESIC(JL,JK)* RFUETB(JRTM,4))))
             ZRSAIG = RFUETC(JRTM,1) +ZDESIC(JL,JK)*( RFUETC(JRTM,2) +ZDESIC(JL,JK)*&
              & ( RFUETC(JRTM,3) +ZDESIC(JL,JK)* RFUETC(JRTM,4))) 
+            ZRSAIG = MIN(MAX(ZRSAIG,-1.0_JPRB),1.0_JPRB)
+            ZRSAIO = ZRSAIA/ZRSAIE !like this it's wrong!! correct form is 1.0_JPRB - ZRSAIA/ZRSAIE
+                                   ! Left the bug as I found it because more testing is needed  
+            ZRSAIO = MIN(MAX(ZRSAIO,0.0_JPRB),1.0_JPRB)
             ZRSAIF = 0.5_JPRB + ZRSAIG*( 0.3738_JPRB + ZRSAIG*( 0.0076_JPRB + ZRSAIG*0.1186_JPRB ) )
-            ZRSAID = (1.0_JPRB - ZRSAIA/ZRSAIE * ZRSAIF) * ZRSAIE
+            ZRSAID = (1.0_JPRB - ZRSAIO * ZRSAIF) * ZRSAIE
 
           ENDIF    
          
@@ -1667,9 +1599,6 @@ ENDIF
 NUAER = NUA
 NTRAER = NTRA
 
-!IDBUG=IDBUG+1
-!F (LLPRINT) WRITE(NULOUT,7007) IDBUG
-7007 FORMAT(1X,'RADLSWR part_5 after cloud opt.prop. IDBUG=',I3)
 !     ------------------------------------------------------------------
 
 !*         6.     CALL LONGWAVE RADIATION CODE
@@ -1681,7 +1610,7 @@ NTRAER = NTRA
 IF (.NOT.LPHYLIN) THEN
   IF ( .NOT. LRRTM) THEN
 
-    STOP 'OLD LW SCHEME NOT AVAILABLE IN McICA CONFIGURATION'
+    CALL ABOR1('OLD LW SCHEME NOT AVAILABLE IN McICA CONFIGURATION')
 
   ELSE
 
@@ -1724,19 +1653,29 @@ IF (.NOT.LPHYLIN) THEN
        &  ZEMIS, ZEMIW, &    
        &  PQ   , PCO2 , PCH4 , PN2O, PNO2 , PC11, PC12, PC22, PCL4, &
        &  ZOZN , ZLWFC , ZTOLW , ZCLDLW, &
-       &  ZEMIT, ZFLUX, ZFLUC &
-       & )  
+       &  ZEMIT, ZFLUX, ZFLUC, &
+       &  ZLwDerivative)  
 
     ENDIF
 
   ENDIF
 
+! Reverse the ordering of levels in order to pass the arrays back to
+! the rest of the model
   DO JK = 1 , KLEV+1
     IK=KLEV+2-JK
     DO JL=KIDIA,KFDIA
       PFLT(JL,JK) =-ZFLUX(JL,2,IK) - ZFLUX(JL,1,IK)
       PFCT(JL,JK) =-ZFLUC(JL,2,IK) - ZFLUC(JL,1,IK)
     ENDDO
+! If the partial derivatives are not required then we should not write
+! to PLwDerivative since it may not have been allocated in
+! RADINTG
+    IF (LApproxLwUpdate) THEN
+       DO JL=KIDIA,KFDIA
+          PLwDerivative(JL,JK) = ZLwDerivative(JL,IK)
+       ENDDO
+    ENDIF
   ENDDO
 
 ELSE
@@ -1745,10 +1684,6 @@ ELSE
   ZFLUC(:,:,:)= 0.0_JPRB
 ENDIF
 
-IDBUG=IDBUG+1
-IF (LLPRINT) WRITE(NULOUT,7008) IDBUG
-7008 FORMAT(1X,'RADLSWR part_6 after RRTM_LW IDBUG=',I3)
-        
 !     ------------------------------------------------------------------
 
 !*         7.     CALL SHORTWAVE RADIATION CODE
@@ -1772,10 +1707,6 @@ IF (NMCICA == 0) THEN
 ELSE
 
   ICOLS=JPGSW
-
-IDBUG=IDBUG+1
-IF (LLPRINT) WRITE(NULOUT,7009) IDBUG
-7009 FORMAT(1X,'RADLSWR part_7 before RRTM_SW IDBUG=',I3)
 
   IF (LLPRINT .AND. NSTEP == NSTART) THEN
     JL=INT((KIDIA+KFDIA)/2)
@@ -1815,13 +1746,11 @@ IF (LLPRINT) WRITE(NULOUT,7009) IDBUG
    &   PQ    , PCO2  , PCH4  , PN2O , PNO2, ZOZN  , ZMU0  ,&
    &   ZSWFC , ZTOSW , ZASSW , ZOMSW,&
    &   ZFSUX , ZFSUC , ZFUVF , ZFUVC,ZPARF, ZPARCF, ZSUDU ,&
-   &   ZFDIR , ZCDIR , ZFDIF , ZCDIF)  
+   &   ZFDIR , ZCDIR , ZFDIF , ZCDIF, PSwDiffuseBand, PSwDirectBand )  
 
 ENDIF
  
 IDBUG=IDBUG+1
-IF (LLPRINT) WRITE(NULOUT,7010) IDBUG
-7010 FORMAT(1X,'RADLSWR part_8 after RRTM_SW IDBUG=',I3)
 IF (LLPRINT .AND. NSTEP == NSTART) THEN
   JL=INT((KIDIA+KFDIA)/2)
   DO JK=1,KLEV+1
@@ -1847,7 +1776,8 @@ ENDDO
 DO JL = KIDIA,KFDIA
   PFRSOD(JL) = ZFSUX(JL,2,KLEV+1)
   PFRSODC(JL)= ZFSUC(JL,2,KLEV+1)
-  PFRTEDC(JL)= -ZFLUC(JL,2,1)    
+  PFRTED(JL) = -ZFLUX(JL,2,1)
+  PFRTEDC(JL)= -ZFLUC(JL,2,1)
   PEMIT (JL) = ZEMIT(JL)
   PSUDU (JL) = ZSUDU(JL)
   PUVDF (JL) = ZFUVF(JL)
@@ -1868,6 +1798,6 @@ IF (LLPRINT) WRITE(NULOUT,7011) IDBUG
 
 !     --------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('RADLSWR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('RADLSWR',1,ZHOOK_HANDLE)
 END SUBROUTINE RADLSWR

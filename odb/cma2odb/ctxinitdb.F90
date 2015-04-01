@@ -40,7 +40,7 @@ INTEGER(KIND=JPIM), parameter :: imult = 100
 
 INTEGER(KIND=JPIM) :: idctx, j, jj, jjssa, inumt_actual
 
-TYPE(nameid_t) :: tables(35 + knmxupd)
+TYPE(nameid_t) :: tables(34 + knmxupd)
 TYPE(nameid_t) :: enda_tables(knmxenda), fcdiag_tables(knmxfcdiag)
 logical :: LLretr
 logical :: LLdbifs, LLtranslator, LLssa, LLdbifs_METEO
@@ -158,22 +158,20 @@ tables(26) = nameid_t('SATHDR', JPCASE_SATHDR, NSMOS*IMULT + NSATEM, 'smos', .TR
 
 tables(27) = nameid_t('RADIANCE_BODY', JPCASE_SATBODY, 0, 'radiance_body', .TRUE., ' ')
 
-tables(28) = nameid_t('SATHDR', JPCASE_SATHDR, NSMOS*IMULT + NSATEM, 'smos', .TRUE., ' ')
-
-tables(29) = nameid_t('COLLOCATED_IMAGER_INFORMATION', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM , &
+tables(28) = nameid_t('COLLOCATED_IMAGER_INFORMATION', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM , &
               &    'collocated_imager_information', .TRUE., ' ')
 
-tables(30) = nameid_t('SATHDR', JPCASE_SATHDR,  NGPSRO*IMULT + NLIMB, 'gnssro', .TRUE., 'hdr2gnssro_body')
+tables(29) = nameid_t('SATHDR', JPCASE_SATHDR,  NGPSRO*IMULT + NLIMB, 'gnssro', .TRUE., 'hdr2gnssro_body')
 
-tables(31) = nameid_t('SATBODY', JPCASE_SATBODY, NGPSRO*IMULT + NLIMB, 'gnssro_body', .TRUE., ' ')
+tables(30) = nameid_t('SATBODY', JPCASE_SATBODY, NGPSRO*IMULT + NLIMB, 'gnssro_body', .TRUE., ' ')
 
-tables(32) = nameid_t('CONV', JPCASE_SATHDR,  0, 'conv', .TRUE., 'hdr2conv_body')
+tables(31) = nameid_t('CONV', JPCASE_SATHDR,  0, 'conv', .TRUE., 'hdr2conv_body')
 
-tables(33) = nameid_t('CONV_BODY', JPCASE_SATBODY, 0, 'conv_body', .TRUE., ' ')
+tables(32) = nameid_t('CONV_BODY', JPCASE_SATBODY, 0, 'conv_body', .TRUE., ' ')
 
-tables(34) = nameid_t('RAINGG', JPCASE_SATHDR,  NRADRR*IMULT + NRAINGG, 'raingg', .TRUE., 'hdr2raingg_body')
+tables(33) = nameid_t('RAINGG', JPCASE_SATHDR,  NRADRR*IMULT + NRAINGG, 'raingg', .TRUE., 'hdr2raingg_body')
 
-tables(35) = nameid_t('RAINGG_BODY', JPCASE_SATBODY, NRADRR*IMULT + NRAINGG, 'raingg_body', .TRUE., ' ')
+tables(34) = nameid_t('RAINGG_BODY', JPCASE_SATBODY, NRADRR*IMULT + NRAINGG, 'raingg_body', .TRUE., ' ')
 
 jj = 0
 do j=size(tables)-knmxupd+1, size(tables)
@@ -759,6 +757,7 @@ if ((LLdbifs .or. LLssa).or.(.not.LECMWF).or.(LLtranslator)) then
   do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'stat_obs_3'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
     ctx(idctx,it)%replicate_PE  = -1            ! gather global statistics
   enddo
 endif
@@ -1949,6 +1948,19 @@ else if (cdretr == 'REDUN') then
     enddo
   endif
 
+else if (cdretr == 'BTEMDUP') then
+
+!== Retrievals for "BTEMDUP" (only ECMA related [screening])
+
+  if (LSCREEN .and. LLECMA) then
+    CALL next_context('BTEMDUP', version=0, nviews=1)
+    do it=1,inumt_actual
+      ctx(idctx,it)%replicate_PE = -1
+      ctx(idctx,it)%view(1)%name='btemdup_robhdr_1'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    enddo ! do it=1,inumt_actual
+   endif
+
 else if (cdretr == 'SUFGER') then
 
 !== Retrievals for "SUFGER" (only ECMA related [screening])
@@ -2647,6 +2659,17 @@ else if (cdretr == 'SET_ACTIVE') then
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     enddo ! do it=1,inumt_actual
 
+    CALL next_context(cdretr, version=1, nviews=1)
+    do it=1,inumt_actual
+      ctx(idctx,it)%view(1)%name = 'set_active_smos'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    enddo ! do it=1,inumt_actual
+else if (cdretr == 'AVERAGING_SMOS') then
+    CALL next_context(cdretr, version=0, nviews=1)
+    do it=1,inumt_actual
+      ctx(idctx,it)%view(1)%name = 'averaging_smos'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    enddo ! do it=1,inumt_actual
 !--else if (cdretr == 'xxx') then
 
 endif  

@@ -24,6 +24,8 @@ module kvt_module
   !  30-Oct-2012 J. de Kloe add case_insensitive_name and WarnOnly switches
   !  27-Nov-2012 J. de Kloe add check to enforce upper case tagnames during
   !                         KVT write and change all prints into logmsg calls
+  !  21-Jan-2014 J. de Kloe remove workaround for lowercase tag names
+  !  14-Mar-2014 J. de Kloe add a little equal_reals function
   !
   !  #]
   !  #[ Modules used:
@@ -87,7 +89,7 @@ module kvt_module
   ! subroutines
   public :: write_kvt_string, write_spare_kvt_string, &
             read_kvt_string, read_spare_kvt_string, &
-            Compare_XML_to_KVT_item_Repl
+            Compare_XML_to_KVT_item_Repl, equal_reals
   !  #]
 contains
   !----------------------------------------------------
@@ -422,7 +424,7 @@ contains
   !----------------------------------------------------
   subroutine read_kvt_string_unbuff(fileunit,expected_name,value,&
        error_flag,expected_value_length,expected_phys_unit,is_numerical,&
-       expect_quotes,case_insensitive_name)
+       expect_quotes)!,case_insensitive_name)
     !  #[
     integer,                    intent(in)  :: fileunit
     character(len=*),           intent(in)  :: expected_name
@@ -432,7 +434,7 @@ contains
     character(len=*), optional, intent(in)  :: expected_phys_unit
     logical,          optional, intent(in)  :: is_numerical
     logical,          optional, intent(in)  :: expect_quotes
-    logical,          optional, intent(in)  :: case_insensitive_name
+    !logical,          optional, intent(in)  :: case_insensitive_name
 
     ! local variables
     character(len=max_str_len) :: kvt_str
@@ -473,7 +475,7 @@ contains
 
     call analyse_kvt_string(kvt_str,str_length,expected_name,value,&
        error_flag,expected_value_length,expected_phys_unit,is_numerical,&
-       expect_quotes,case_insensitive_name)
+       expect_quotes)!,case_insensitive_name)
     if (error_flag .ne. no_error) return
 
     return
@@ -492,7 +494,7 @@ contains
     !  #]
   subroutine read_kvt_string_buff(fileunit,expected_name,value,&
        error_flag,expected_value_length,expected_phys_unit,is_numerical,&
-       expect_quotes,case_insensitive_name)
+       expect_quotes)!,case_insensitive_name)
     !  #[
     TYPE(BufferedFile_type),    pointer     :: fileunit
     character(len=*),           intent(in)  :: expected_name
@@ -502,7 +504,7 @@ contains
     character(len=*), optional, intent(in)  :: expected_phys_unit
     logical,          optional, intent(in)  :: is_numerical
     logical,          optional, intent(in)  :: expect_quotes
-    logical,          optional, intent(in)  :: case_insensitive_name
+    !logical,          optional, intent(in)  :: case_insensitive_name
 
     ! local variables
     character(len=max_str_len) :: kvt_str
@@ -543,7 +545,7 @@ contains
 
     call analyse_kvt_string(kvt_str,str_length,expected_name,value,&
        error_flag,expected_value_length,expected_phys_unit,is_numerical,&
-       expect_quotes,case_insensitive_name)
+       expect_quotes)!,case_insensitive_name)
     if (error_flag .ne. no_error) return
 
     return
@@ -557,7 +559,7 @@ contains
     !  #]
   subroutine read_kvt_string_gen(fileunit,expected_name,value,&
        error_flag,expected_value_length,expected_phys_unit,is_numerical,&
-       expect_quotes, case_insensitive_name)
+       expect_quotes)!, case_insensitive_name)
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit
     character(len=*),           intent(in)  :: expected_name
@@ -567,25 +569,25 @@ contains
     character(len=*), optional, intent(in)  :: expected_phys_unit
     logical,          optional, intent(in)  :: is_numerical
     logical,          optional, intent(in)  :: expect_quotes    
-    logical,          optional, intent(in)  :: case_insensitive_name
+    !logical,          optional, intent(in)  :: case_insensitive_name
 
     IF (fileunit%use_buffering) THEN
        call read_kvt_string_buff(fileunit%buffered_fileunit,&
             expected_name,value,error_flag,expected_value_length,&
-            expected_phys_unit,is_numerical,expect_quotes,&
-            case_insensitive_name)
+            expected_phys_unit,is_numerical,expect_quotes)!,&
+            !case_insensitive_name)
     ELSE
        call read_kvt_string_unbuff(fileunit%fileunit,&
             expected_name,value,error_flag,expected_value_length,&
-            expected_phys_unit,is_numerical,expect_quotes,&
-            case_insensitive_name)
+            expected_phys_unit,is_numerical,expect_quotes)!,&
+            !case_insensitive_name)
     END IF
 
   end subroutine read_kvt_string_gen
     !  #]
   subroutine analyse_kvt_string(kvt_str,str_length,expected_name,value,&
        error_flag,expected_value_length,expected_phys_unit,is_numerical,&
-       expect_quotes,case_insensitive_name)
+       expect_quotes)!,case_insensitive_name)
     !  #[
     character(len=max_str_len), intent(in)  :: kvt_str
     integer,                    intent(in)  :: str_length
@@ -596,7 +598,7 @@ contains
     character(len=*), optional, intent(in)  :: expected_phys_unit
     logical,          optional, intent(in)  :: is_numerical
     logical,          optional, intent(in)  :: expect_quotes
-    logical,          optional, intent(in)  :: case_insensitive_name
+    !logical,          optional, intent(in)  :: case_insensitive_name
 
     ! local variables
     character(len=max_str_len) :: name
@@ -610,7 +612,7 @@ contains
     integer :: pos_of_opening_bracket 
     logical :: do_expect_phys_unit
     logical :: do_expect_quotes
-    logical :: do_case_insensitive_name
+    !logical :: do_case_insensitive_name
     logical :: expect_numerical_value
     logical :: wrong_name
 
@@ -630,9 +632,9 @@ contains
     do_expect_quotes = .false.
     IF (present(expect_quotes)) do_expect_quotes = expect_quotes
 
-    do_case_insensitive_name = .false.
-    IF (present(case_insensitive_name)) &
-         do_case_insensitive_name = case_insensitive_name
+    !do_case_insensitive_name = .false.
+    !IF (present(case_insensitive_name)) &
+    !     do_case_insensitive_name = case_insensitive_name
 
     ! sanity check on the optional inputs
     IF (do_expect_phys_unit) THEN
@@ -704,23 +706,28 @@ contains
 
     ! see if the name equals the expected name
     wrong_name = .false.
-    if (do_case_insensitive_name) then
-       IF ( trim(to_uppercase(name)) .ne. &
-            trim(to_uppercase(expected_name)) ) wrong_name = .true.
-    else
-       !TODO:
-       ! add a new check here to verify that the TAG name is uppercase only
+    !if (do_case_insensitive_name) then
+    !   IF ( trim(to_uppercase(name)) .ne. &
+    !        trim(to_uppercase(expected_name)) ) wrong_name = .true.
+    !else
+       ! check to verify that the TAG name is uppercase only
        ! as was agreed by Fabio Buscaglione in his email of 15-Nov-2012
-       !
-       ! IF (trim(name) .ne. trim(to_uppercase(name))) wrong_name = .true.
-
+       IF (trim(name) .ne. trim(to_uppercase(name))) wrong_name = .true.
+       ! check that we have the expected name
        IF (trim(name) .ne. trim(expected_name)) wrong_name = .true.
-    end if
+    !end if
 
     IF (wrong_name) THEN
-       call logmsg(log_error,"ERROR in subroutine read_kvt_string(): "//&
-            "expected an item with name: "//trim(expected_name)//&
-            " but found an item with name: "//trim(name))
+       IF (trim(name) .ne. trim(to_uppercase(name))) THEN
+          call logmsg(log_error,"ERROR in subroutine read_kvt_string(): "//&
+               "expected an item with uppercase name: "//&
+               trim(to_uppercase(name))//&
+               " but found an item with name: "//trim(name))
+       ELSE
+          call logmsg(log_error,"ERROR in subroutine read_kvt_string(): "//&
+               "expected an item with name: "//trim(expected_name)//&
+               " but found an item with name: "//trim(name))
+       END IF
        error_flag = error_reading_file
        return
     END IF
@@ -1116,7 +1123,6 @@ contains
     integer(i8_) :: Temp_MPH_Int   ! temporary int*8
     real(r8_)    :: Temp_KVT_Real8 ! temporary real*8
     real(r8_)    :: Temp_MPH_Real8 ! temporary real*8
-    real(r8_)    :: delta
 
     ! initialise, to prevent the from being uninitialised
     ! when a read statement fails without reporting an error.
@@ -1173,18 +1179,8 @@ contains
        ! the string values should be identical, except for the number of
        ! leading or trailing zeros. Therefore the numbers should be identical
        ! upto machine precision. 
-       ! Nevertheless, allow a relative delta of 1:1.e-12, except when the numbers
-       ! are zero, then use an absolute delta of 1.e-12.
-       IF ( (Temp_KVT_Real8 .eq. 0._r8_) .or. (Temp_MPH_Real8 .eq. 0._r8_) ) THEN
-          if (abs(Temp_KVT_Real8-Temp_MPH_Real8) .gt. 1.e-12_r8_) &
-               ValuesDiffer = .true.
-       ELSE
-          ! calculate the delta
-          delta = 1.e-12_r8_ * max(abs(Temp_KVT_Real8),abs(Temp_MPH_Real8))
-          ! compare the numbers
-          if (abs(Temp_KVT_Real8-Temp_MPH_Real8) .gt. delta) &
-               ValuesDiffer = .true.
-       END IF
+       ! Nevertheless, allow a relative delta of 1:1.e-12,
+       ValuesDiffer = equal_reals(Temp_KVT_Real8,Temp_MPH_Real8,1.e-12_r8_)
     ELSE IF (do_CompareAsDate) THEN
        ! real KVT dates have the precision for seconds upto the microsecond
        ! XML-converted to-KVT dates have just integer seconds, 
@@ -1248,5 +1244,19 @@ contains
 
   END subroutine Compare_XML_to_KVT_item_Repl
   !  #]
+  function equal_reals(x,y,eps) result(ValuesDiffer)
+    !  #[ compare 2 reals using an eps value
+    real(r8_), intent(in) :: x,y,eps ! input
+    logical               :: ValuesDiffer ! result
+    ! local variable
+    real(r8_) :: delta
+
+    ValuesDiffer = .false.
+    delta = max(eps, eps * max(abs(x),abs(y)))
+    if (abs(x-y) .gt. delta) &
+         ValuesDiffer = .true.
+
+  end function equal_reals
+    !  #]
   !---------------------------------
 end module kvt_module

@@ -43,12 +43,13 @@ SUBROUTINE SUVERTFE
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      J. Vivoda (Oct 2013): new options for VFE-NH
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB ,JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LNHDYN, NPRINTLEV
-USE YOMMP0   , ONLY : LOUTPUT
+USE YOMCT0   , ONLY : LNHDYN
+USE YOMMP0   , ONLY : NPRINTLEV, LOUTPUT
 USE YOMLUN   , ONLY : NULERR
 USE YOMCVER  , ONLY : LVERTFE, NVSCH, LVFE_INT_ECMWF, NVFE_ORDER
 USE YOMDIMV  , ONLY : YRDIMV
@@ -85,8 +86,8 @@ CHARACTER(LEN=15)  :: CLTAG
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVERTFE',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -230,6 +231,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUVERTFE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUVERTFE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVERTFE

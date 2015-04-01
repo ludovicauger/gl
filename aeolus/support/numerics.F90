@@ -42,6 +42,9 @@ MODULE numerics
   !    22-Apr-2009 J. de Kloe added quartet_to_hex(), int1_to_hex() and
   !                           int4_to_hex() functions
   !    28-Apr-2009 D. Tan     Removed special case for integer*8 on NEC-SX
+  !    11-Feb-2014 M. Rennie  Save time in missing_real8
+  !    14-Mar-2014 J. de Kloe replace hex constants by decimals to prevent
+  !                           warnings issued by gfortran
   !
   !---------------------------------------------------
   !  #]
@@ -140,6 +143,7 @@ MODULE numerics
 
   ! for reals use the usual number in scatterometry software
   real(r8_), parameter   :: missing_indicator_real    = 1.7E38_r8_ ! old: rMDI
+  real(r8_), parameter   :: missing_indicator_real_lower  = missing_indicator_real*0.99
   real(r8_), parameter   :: missing_indicator_real_r8 = 1.7E38_r8_ ! old: rMDI
   ! we should not use this 4 byte version
   real(r4_), parameter   :: missing_indicator_real_r4 = 1.7E38_r4_ ! old: rMDI
@@ -496,8 +500,11 @@ CONTAINS
     ! to z"FFFFFFFFFF800001" which cannot be stored anymore in a 4 byte
     ! therefore a little trick is needed (raising the 31st bit)
 
-    data pos_nan_lower_i4_hex /z"7F800001"/
-    data pos_nan_upper_i4_hex /z"7FFFFFFF"/
+    !data pos_nan_lower_i4_hex /z"7F800001"/
+    !data pos_nan_upper_i4_hex /z"7FFFFFFF"/
+    pos_nan_lower_i4_hex = 2139095041
+    pos_nan_upper_i4_hex = 2147483647
+    
     !data neg_nan_lower_i4_hex /z"FF800001"/
     !data neg_nan_upper_i4_hex /z"FFFFFFFF"/ 
     ! not portable, replaced by:
@@ -510,20 +517,28 @@ CONTAINS
     ! this hexadecimal constant seems impossible to do in a portable way.
     ! However, since this code is accepted by, and runs on all compilers I
     ! know of, it seems no problem. JK. 07-Oct-2008
-    data pos_nan_lower_i8_hex /z"7FF0000000000001"/
-    data pos_nan_upper_i8_hex /z"7FFFFFFFFFFFFFFF"/
+    !data pos_nan_lower_i8_hex /z"7FF0000000000001"/
+    !data pos_nan_upper_i8_hex /z"7FFFFFFFFFFFFFFF"/
+
+    pos_nan_lower_i8_hex = 9218868437227405313_i8_
+    pos_nan_upper_i8_hex = 9223372036854775807_i8_
+    
     !data neg_nan_lower_i8_hex /z"FFF0000000000001"/
     !data neg_nan_upper_i8_hex /z"FFFFFFFFFFFFFFFF"/
     ! not portable, replaced by:
     neg_nan_lower_i8_hex = ibset(pos_nan_lower_i8_hex,63)
     neg_nan_upper_i8_hex = ibset(pos_nan_upper_i8_hex,63)
 
-    data bit_pattern_PosInf_i4_hex /z'7F800000'/
+    !data bit_pattern_PosInf_i4_hex /z'7F800000'/
+    bit_pattern_PosInf_i4_hex = 2139095040
+
     !data bit_pattern_NegInf_i4_hex /z'FF800000'/
     ! not portable, replaced by:
     bit_pattern_NegInf_i4_hex = ibset(bit_pattern_PosInf_i4_hex,31)
 
-    data bit_pattern_PosInf_i8_hex /z'7FF0000000000000'/
+    !data bit_pattern_PosInf_i8_hex /z'7FF0000000000000'/
+    bit_pattern_PosInf_i8_hex = 9218868437227405312_i8_
+    
     !data bit_pattern_NegInf_i8_hex /z'FFF0000000000000'/
     ! not portable, replaced by:
     bit_pattern_NegInf_i8_hex = ibset(bit_pattern_PosInf_i8_hex,63)
@@ -642,7 +657,7 @@ CONTAINS
     real(r4_) :: x
     logical  :: m
     m=.false.
-    if (x .ge. (missing_indicator_real*0.99)) m=.true.
+    if (x .ge. missing_indicator_real_lower) m=.true.
   end function missing_real4
   !---------------------------------------------------
   !  #]
@@ -651,7 +666,7 @@ CONTAINS
     real(r8_) :: x
     logical  :: m
     m=.false.
-    if (x .ge. (missing_indicator_real*0.99)) m=.true.
+    if (x .ge. missing_indicator_real_lower) m=.true.
   end function missing_real8
   !---------------------------------------------------
   !  #]

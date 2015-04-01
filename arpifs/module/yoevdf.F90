@@ -17,13 +17,19 @@ REAL(KIND=JPRB) :: RVDIFTS
 REAL(KIND=JPRB) :: REPDU2
 REAL(KIND=JPRB) :: RENTR
 REAL(KIND=JPRB) :: RPAR1
+LOGICAL         :: LWDS 
+REAL(KIND=JPRB) :: REPS1WDS 
+REAL(KIND=JPRB) :: REPS2WDS 
+REAL(KIND=JPRB) :: RETAWDS 
+INTEGER(KIND=JPIM) :: NSUBST
 
 !*     *YOEVDF* CONTAINS CONSTANTS NEEDED BY *VDF....*
 !     FOR THE COMPUTATION OF VERTICAL DIFFUSION
 
 !     A.C.M. BELJAARS      E.C.M.W.F.    14/12/89
 
-!     OBUKHOV-L UPDATE     ACMB          26/03/90.   
+!     OBUKHOV-L UPDATE     ACMB          26/03/90.
+!     LWDS-upate           A.Beljaars    Jan-2014   
 
 !     NAME        TYPE     DESCRIPTION
 !     ----        ----     -----------
@@ -34,6 +40,11 @@ REAL(KIND=JPRB) :: RPAR1
 !     *RVDIFTS*   REAL     *FACTOR FOR TIME STEP WEIGHTING IN *VDF....*
 !     *REPDU2*    REAL     *MINIMUM VELOCITY DIFFERENCE IN RI-NUMBER
 !     *RENTR*     REAL     *ENTRAINMENT CONSTANT          
-!     *RPAR1*     REAL     *COEFFICIENT OF (W*)**3 IN WS         
+!     *RPAR1*     REAL     *COEFFICIENT OF (W*)**3 IN WS  
+!     *LWDS*      LOGICAL  .T. for Wood/Diamantakis/Staniforth scheme      
+!     *REPS1WDS*  REAL     Epsilon1 in WDS       
+!     *REPS2WDS*  REAL     Epsilon2 in WDS         
+!     *RETAWDS*   REAL     Eta in WDS         
+!     *NSUBST*    INTEGER  Number of substeps in VDF           
 !     ------------------------------------------------------------------
 END MODULE YOEVDF

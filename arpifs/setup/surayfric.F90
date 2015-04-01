@@ -40,6 +40,7 @@ SUBROUTINE SURAYFRIC
 !     Modifications.
 !     --------------
 !      K. Yessad (Nov 2011): use RRFTAU.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -47,7 +48,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LRFRIC
+USE YOMDYNA  , ONLY : LRFRIC
 USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
@@ -61,10 +62,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & RRFZ1=>YRDYN%RRFZ1, RRFPLM=>YRDYN%RRFPLM, NMAXLEVRF=>YRDYN%NMAXLEVRF, &
- & RKRF=>YRDYN%RKRF, RRFTAU=>YRDYN%RRFTAU)
 IF (LHOOK) CALL DR_HOOK('SURAYFRIC',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NMAXLEVRF=>YRDYN%NMAXLEVRF, RKRF=>YRDYN%RKRF, RRFPLM=>YRDYN%RRFPLM, &
+ & RRFTAU=>YRDYN%RRFTAU, RRFZ1=>YRDYN%RRFZ1)
 
 !     ------------------------------------------------------------------
 
@@ -119,6 +120,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SURAYFRIC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SURAYFRIC',1,ZHOOK_HANDLE)
 END SUBROUTINE SURAYFRIC

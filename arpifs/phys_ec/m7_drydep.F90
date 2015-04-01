@@ -53,15 +53,15 @@ SUBROUTINE M7_DRYDEP &
 !     ----------------
 
 !-----------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YO_AERO_M7,ONLY : ndryd, ntrac, nmode, nm7aer, cphas, ctrac
-
 USE YOMCST   , ONLY : RG, RTT
-USE YOS_SOIL , ONLY : RTFREEZSICE, RWCAP
+USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
+
+#include "surf_inq.h"
 
 !-----------------------------------------------------------------------
 
@@ -95,7 +95,7 @@ INTEGER(KIND=JPIM) :: JL, JT
 REAL(KIND=JPRB) :: zcsncri, zvdcoarse, zvdaitken, zvd2ice, zvd4ice, zvd2nof, zvd4nof &
   &              , zvwc2, zvw02, zvwc4, zvw04
 REAL(KIND=JPRB) :: zdz(KLON), zmaxvdry(KLON), ZRAT(KLON), zvdrd(KLON,2), zvdrydep(KLON) &
-  &              , zdrydepflx(klon), zwcap
+  &              , zdrydepflx(klon), zwcap, ztfreezsice
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
@@ -110,7 +110,7 @@ zvw02 = zvwc2 - 0.8E-2_JPRB
 zvwc4 = (0.2E-02_JPRB - 0.025E-02)/(1._JPRB - 0.9_JPRB)
 zvw04 = zvwc4 - 0.2E-2_JPRB
 
-zwcap = RWCAP
+CALL SURF_INQ(YREPHY%YSURF,PRWCAP=zwcap,PRTFREEZSICE=ztfreezsice)
 
 DO JL=KIDIA,KFDIA
   zmaxvdry(JL)=(paph(JL,KLEV)-paph(JL,KLEV-1)) &
@@ -124,7 +124,7 @@ DO JL=KIDIA,KFDIA
   IF (.NOT.LDLAND(JL)) THEN
 
 !-- over sea
-     IF (PTIA(JL) >= (RTFREEZSICE-0.01_JPRB)) THEN
+     IF (PTIA(JL) >= (ztfreezsice-0.01_JPRB)) THEN
 !---- over sea-ice melting
        zvd2ice=0.8E-02_JPRB         ! SO2                 
        zvd4ice=0.2E-02_JPRB         ! others

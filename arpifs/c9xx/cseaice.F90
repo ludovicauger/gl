@@ -32,16 +32,17 @@ SUBROUTINE CSEAICE
 !     Author.
 !     ------
 !        Francoise TAILLEFER  *METEO-FRANCE*
+!        ORIGINAL :  2003-08-10
 
 !     Modifications.
 !     -------------
-!        ORIGINAL :  2003-08-10
 !        S. Petitcol : 2003-09-15 seaice.F90 renamed in cseaice.F90
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !        F.Taillefer (Dec 2013) : multi proc cleaning, no more TGSGEOM
+!        K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -51,11 +52,10 @@ USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 USE YOMGEM   , ONLY : YRGEM
-USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMCT0   , ONLY : CNMEXP, NQUAD, LELAM
 USE YOMCST   , ONLY : RPI
-USE YOMRIP   , ONLY : NINDAT
-USE YOMOPH   , ONLY : CNMCA
+USE YOMRIP0  , ONLY : NINDAT
+USE YOMOPH   , ONLY : YROPH
 USE YOMMP0   , ONLY : MYPROC
 USE YOMPHY1  , ONLY : YRPHY1
 USE YOMICE   , ONLY : RIPORT, RIALPHA, NREAOBS, RSATLON, RSATLAT, RSATICE, RFICE, ROBMASK
@@ -114,12 +114,13 @@ NAMELIST / NAMICE / NMXOBSAT,NDAYDAT,NLIMDAT,QCSEU,LHIST,RIPORT,RIALPHA, &
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CSEAICE',0,ZHOOK_HANDLE)
 ASSOCIATE(TMERGL=>YRPHY1%TMERGL, &
+ & NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG, &
+ & NDLON=>YRDIM%NDLON, NSMAX=>YRDIM%NSMAX, &
  & NFLEVG=>YRDIMV%NFLEVG, &
- & NDLON=>YRDIM%NDLON, NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, &
- & NDGSAG=>YRDIM%NDGSAG, NDGENG=>YRDIM%NDGENG, &
- & NGPTOTG=>YRGEM%NGPTOTG, NSTTYP=>YRGEM%NSTTYP, RLOCEN=>YRGEM%RLOCEN, &
- & NLOENG=>YRGEM%NLOENG, RMUCEN=>YRGEM%RMUCEN, NMENG=>YRGEM%NMENG, &
- & RSTRET=>YRGEM%RSTRET, NHTYP=>YRGEM%NHTYP)
+ & NGPTOTG=>YRGEM%NGPTOTG, NHTYP=>YRGEM%NHTYP, NLOENG=>YRGEM%NLOENG, &
+ & NMENG=>YRGEM%NMENG, NSTTYP=>YRGEM%NSTTYP, RLOCEN=>YRGEM%RLOCEN, &
+ & RMUCEN=>YRGEM%RMUCEN, RSTRET=>YRGEM%RSTRET, &
+ & CNMCA=>YROPH%CNMCA)
 !-----------------------------------------------------------------------
 
 !**---------------------------------------------------------------------

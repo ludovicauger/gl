@@ -120,8 +120,10 @@ LOGICAL           ,INTENT(IN)    :: LDEVECS
 LOGICAL           ,INTENT(IN)    :: LDSOLVE 
 LOGICAL           ,INTENT(IN)    :: LD_LGOLUB 
 LOGICAL           ,INTENT(IN)    :: LD_INFO_CONVERGENCE
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDCGLWK(kmaxit+1)
-REAL(KIND=JPRB), INTENT(OUT) :: pwork(kmaxit+1,4)
+!TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDCGLWK(kmaxit+1)
+!REAL(KIND=JPRB), INTENT(OUT) :: pwork(kmaxit+1,4)
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDCGLWK(:)
+REAL(KIND=JPRB), INTENT(OUT) :: pwork(:,:)
 REAL(KIND=JPRB) :: zbeta(2:kmaxit+1),zdelta(kmaxit),zv(kmaxit+1,kmaxit+1),&
  & zbnds(kmaxit),zritz(kmaxit+1),zwork(kmaxit+1,4),ztheta(kmaxit),&
  & zqg0(kmaxit+1),zdummy, zsstwrk(2*kmaxit)  

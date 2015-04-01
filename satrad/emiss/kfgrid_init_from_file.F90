@@ -37,6 +37,7 @@
 !     --------------
 !     Original : 08-02-10
 !     07 Mar 2011  B.Krzeminski  Added unformatted IO
+!     28 Jan 2014  Niels Bormann    Revised Kalman Filter atlas
 !
 !     ------------------------------------------------------------------
 
@@ -56,7 +57,7 @@ SUBROUTINE KFGRID_INIT_FROM_FILE (KF, PATH)
   TYPE (KFGRID_TYPE), INTENT(INOUT) :: KF
   CHARACTER(LEN=*), INTENT(IN)      :: PATH
 
-  INTEGER (KIND=JPIM) :: IX,IY,I,J,K,L,N,NGP,U,RET,NP,EXT,FMT
+  INTEGER (KIND=JPIM) :: IX,IY,I,J,K,L,N,NGP,U,RET,NP,EXT,FMT,IR
   REAL    (KIND=JPRB), ALLOCATABLE :: RBUF(:,:)
   INTEGER (KIND=JPIM), ALLOCATABLE :: IBUF(:,:)
   LOGICAL :: USEMPL = .FALSE.
@@ -98,6 +99,11 @@ SUBROUTINE KFGRID_INIT_FROM_FILE (KF, PATH)
     IF (EXT==EXT_DAT) THEN
       READ (U,*,IOSTAT=RET) S
       IF (S=="KFGRID_V0") THEN
+        CALL EMISKF_MSG("WARNING: Old-style Kalman Filter. Format not supported. Cold-start.")
+        CLOSE(U)
+        IF (LHOOK) CALL DR_HOOK('KFGRID_INIT_FROM_FILE',1,ZHOOK_HANDLE)
+        RETURN
+      ELSE IF (S=="KFGRID_V1") THEN
         FMT=FMT_DAT00  !file format version
       ELSE
         CALL ABOR1 (SUB//TRIM(PATH)//": unrecognized format version ("//TRIM(S)//")")
@@ -141,7 +147,7 @@ SUBROUTINE KFGRID_INIT_FROM_FILE (KF, PATH)
   ! allocate MPL buffers
 
   IF (NGP>0) THEN
-                ALLOCATE (RBUF(KF%N + KF%N*KF%N, NGP), STAT=RET)
+                ALLOCATE (RBUF(KF%N + 1 + ((KF%N*KF%N+KF%N)/2), NGP), STAT=RET)
     IF (RET==0) ALLOCATE (IBUF(3, NGP), STAT=RET)
     IF (RET/=0) CALL ABOR1(SUB//"memory allocation failed")
   ENDIF
@@ -160,9 +166,14 @@ SUBROUTINE KFGRID_INIT_FROM_FILE (KF, PATH)
         ! state vector
         IF (RET==0) READ(U,'(E14.6)', IOSTAT=RET) (RBUF(J,I),J=1,KF%N)
         ! covariance matrix
+        IR = KF%N + 1
         DO J=1,KF%N
-          IF (RET==0) READ(U,'(100E14.6)',IOSTAT=RET) (RBUF(K,I),K=KF%N*J+1,KF%N*J+KF%N)
+          IF (RET==0) READ(U,'(100E14.6)',IOSTAT=RET) RBUF(IR:IR+J-1,I)
+          IR = IR + J
         ENDDO
+        ! situation-dependent system noise
+        IF (RET==0) READ(U,'(100E14.6)',IOSTAT=RET) RBUF(IR,I)
+
         ! observation counts
         IF (RET==0) READ(U,'(I10)',IOSTAT=RET) IBUF(3,I)
         IF (RET/=0) THEN
@@ -209,9 +220,19 @@ SUBROUTINE KFGRID_INIT_FROM_FILE (KF, PATH)
       CALL ABOR1 (SUB//TRIM(path)//": "//TRIM(S))
     ENDIF
     KF%X(IX,IY,1:KF%N) = RBUF(1:KF%N,K)
+    IR = KF%N + 1
     DO L=1,KF%N
-      KF%P(IX,IY,1:KF%N,L) = RBUF(KF%N*L+1 : KF%N*L+KF%N, K)
+      KF%P(IX,IY,1:L,L) = RBUF(IR:(IR+L-1), K)
+      IR = IR + L
     ENDDO
+    ! Use symmetry
+    IF(KF%N > 1)THEN
+      DO L=1,KF%N-1
+        KF%P(IX,IY,L+1:KF%N,L) = KF%P(IX,IY,L,L+1:KF%N)
+      ENDDO
+    ENDIF
+
+    KF%QSIT(IX,IY) = RBUF(IR, K)
     KF%NOBS(IX,IY) = IBUF(3, K)
   ENDDO
 

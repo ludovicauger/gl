@@ -44,6 +44,7 @@ SUBROUTINE RADIATION_LAYER( &
 
 !     MODIFICATIONS.
 !     --------------
+!      June 2014  R. Hogan   Pass surface LW down flux (PSRLWD) to RADINA
 
 !-----------------------------------------------------------------------
 
@@ -52,7 +53,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_RAD_TYPE, AUX_TYPE, &
   &  AUX_DIAG_TYPE, AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE
-USE YOECLDP  , ONLY : NCLDQR, NCLDQS
+USE YOECLDP  , ONLY : YRECLDP, NCLDQR, NCLDQS
 USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 
 !-----------------------------------------------------------------------
@@ -78,8 +79,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YSP_RR=>YRSURF%YSP_RR, YSD_VF=>YRSURF%YSD_VF)
 IF (LHOOK) CALL DR_HOOK('RADIATION_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VF=>YRSURF%YSD_VF, YSP_RR=>YRSURF%YSP_RR)
+
 
 !     ------------------------------------------------------------------
 
@@ -96,11 +98,12 @@ CALL RADINA &
   & PRAD%PQICE  , PRAD%PQLI   , state%cld(:,:,NCLDQR), state%cld(:,:,NCLDQS), &
   & PSURF%PSD_VF(:,YSD_VF%YLSM%MP), state%T, PSURF%PSP_RR(:,YSP_RR%YT%MP9),&
   & PRAD%PEMTD  , PRAD%PTRSW,&
-  & AUXL%ZEMIT  , AUXL%ZTHT   , AUXL%ZCTRSO , AUXL%ZCEMTR , AUXL%ZTRSOD,&
+  & AUXL%ZEMIT  , AUXL%ZTHT   , AUXL%ZCTRSO , AUXL%ZCEMTR , AUXL%ZTRSOD, PRAD%PSRLWD, &
   & AUXL%ZSUDU  , PRAD%PISUND , AUXL%ZDSRP &
   & )  
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('RADIATION_LAYER',1,ZHOOK_HANDLE)
+
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('RADIATION_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE RADIATION_LAYER

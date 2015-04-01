@@ -24,19 +24,23 @@ SUBROUTINE OBSVTL
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Kathib     28-Aug-2009 Optimizations.
 !      LF. Meunier   14-Apr-2014 During the H op. adj. test, don't use time correlated obs errors
+!      K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1    , ONLY : JPIM, JPRB
 USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO     , ONLY : NACTIM, NOBTOT
 USE YOMLUN      , ONLY : NULOUT   
-USE YOMCT0      , ONLY : LECMWF, NCONF, NPRINTLEV
+USE YOMMP0      , ONLY : NPRINTLEV
+USE YOMCT0      , ONLY : LECMWF, NCONF
 USE YOMCOSJO    , ONLY : LTC
 USE YOMECTAB    , ONLY : YECVAR
 USE YOMOBSET    , ONLY : NSETOT
 USE YOMVAR      , ONLY : NSIM4D, NDIAG, NSIM4DL
 USE TESTVAR_MIX , ONLY: LTESTADJH
 USE GOM_MOD     , ONLY : GOM, GOM_PRINT_RMS
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -46,13 +50,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ecset.intfb.h"
 #include "taskobtl.intfb.h"
 
-!*    ------------------------------------------------------------------
-
-!*    0 . SET UP TO 0. THE LOCAL ARRAY CONTAINING THE COST FUNCTION
-!*        FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
-!     ------------------------------------------------------------------
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBSVTL',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
 CALL GSTATS(41,0)
 
 !*    ------------------------------------------------------------------

@@ -19,6 +19,7 @@ MODULE BUFR_GRID_SCREEN_KEEP
 
 USE PARKIND1,      ONLY: JPIS, JPIM, JPRM, JPRB
 USE YOMLUN_IFSAUX, ONLY: NULERR 
+USE RTTOV_CONST,   ONLY: PI, DEG2RAD
 
 IMPLICIT NONE
 
@@ -34,6 +35,7 @@ END TYPE
 ! Used in superobbing when averaging values 
 TYPE YVALUES  
   REAL(KIND=JPRB), POINTER :: ZP(:)
+  REAL(KIND=JPRB)          :: ZCARTESIAN(3)
   INTEGER(KIND=JPIS)       :: NMEANED
 END TYPE 
 
@@ -196,20 +198,24 @@ END FUNCTION
 !           and remains untouched otherwise.
 !-----------------------------------------------------------------------------
 
-FUNCTION MEAN_OBS( KPT, KTIMESLOT, YD_NEW, PVALUES, PMEAN, LNOSUPER)
+FUNCTION MEAN_OBS( KPT, KTIMESLOT, YD_NEW, PVALUES, PMEAN, LNOSUPER, LSUPERLATLON, YDLOC )
 
 USE BUFR_MODULE, ONLY : RVIND, BUFR_VALID_DATA
+USE MOD_GRID_SCREEN, ONLY: YLOC_INFO
 
 INTEGER (KIND=JPIM), INTENT(IN)    :: KPT, KTIMESLOT
 TYPE (YKEEP),        INTENT(IN)    :: YD_NEW
 REAL (KIND=JPRB),    INTENT(IN)    :: PVALUES(:) ! Values in BUFR subset (observation)
 REAL (KIND=JPRB),    INTENT(INOUT) :: PMEAN(:)   ! Meaned BUFR values 
 LOGICAL,             INTENT(IN)    :: LNOSUPER(:)
+LOGICAL,             INTENT(IN)    :: LSUPERLATLON
+TYPE (YLOC_INFO),    INTENT(IN)    :: YDLOC
 
 LOGICAL  :: MEAN_OBS, FOUND_OBS
 
 INTEGER (KIND=JPIM) :: IOBS, I, NVAL, NFOUND
 INTEGER (KIND=JPIM) :: IBESTOBS(1)
+REAL (KIND=JPRB) :: ZCARTESIAN(3)
 
 MEAN_OBS  = .FALSE.
 FOUND_OBS = .FALSE.
@@ -245,7 +251,11 @@ IF ( NFOUND >= MMIN ) THEN
 
       ALLOCATE( YM_VALUES(KPT, KTIMESLOT) % ZP( NVAL ) )
       YM_VALUES(KPT, KTIMESLOT) % ZP(:) = PVALUES(:)
-
+      IF(LSUPERLATLON)THEN
+        ! Convert to Cartesian coordinates for averaging
+        CALL LATLON2CARTESIAN(PVALUES(YDLOC%LAT),PVALUES(YDLOC%LON),&
+           &                    YM_VALUES(KPT, KTIMESLOT) % ZCARTESIAN)
+      ENDIF
       YM_VALUES(KPT, KTIMESLOT) % NMEANED = YM_VALUES(KPT, KTIMESLOT) % NMEANED + 1
 
     ELSE
@@ -266,6 +276,11 @@ IF ( NFOUND >= MMIN ) THEN
           YM_VALUES(KPT, KTIMESLOT) % ZP(I) = RVIND
         ENDIF
       ENDDO
+      IF(LSUPERLATLON)THEN
+        ! Convert to Cartesian coordinates for averaging
+        CALL LATLON2CARTESIAN(PVALUES(YDLOC%LAT),PVALUES(YDLOC%LON),ZCARTESIAN)
+        YM_VALUES(KPT, KTIMESLOT) % ZCARTESIAN = YM_VALUES(KPT, KTIMESLOT) % ZCARTESIAN + ZCARTESIAN
+      ENDIF
 
       YM_VALUES(KPT, KTIMESLOT) % NMEANED = YM_VALUES(KPT, KTIMESLOT) % NMEANED + 1
 
@@ -288,6 +303,18 @@ IF ( NFOUND >= MMIN ) THEN
           PMEAN(I) = RVIND
         ENDIF
       ENDDO
+      IF(LSUPERLATLON)THEN
+        ! Average Cartesian coordinates
+        YM_VALUES(KPT, KTIMESLOT) % ZCARTESIAN = YM_VALUES(KPT, KTIMESLOT) % ZCARTESIAN &
+         &                                     / YM_VALUES(KPT, KTIMESLOT) % NMEANED
+        ! Normalise
+        YM_VALUES(KPT, KTIMESLOT) % ZCARTESIAN = YM_VALUES(KPT, KTIMESLOT) % ZCARTESIAN &
+         & / SQRT(DOT_PRODUCT(YM_VALUES(KPT, KTIMESLOT) % ZCARTESIAN,&
+         &                    YM_VALUES(KPT, KTIMESLOT) % ZCARTESIAN))
+        ! Convert to latitude/longitude
+        CALL CARTESIAN2LATLON(YM_VALUES(KPT, KTIMESLOT) % ZCARTESIAN,&
+         &                    PMEAN(YDLOC%LAT),PMEAN(YDLOC%LON))
+      ENDIF
 
       MEAN_OBS = .TRUE. 
 
@@ -299,5 +326,61 @@ IF ( NFOUND >= MMIN ) THEN
 ENDIF
 
 END FUNCTION
+
+!--------------------------------------------------------------------------
+! Routine to convert latitude/longitude [deg] to Cartesian coordinates
+! on a normal sphere.
+!--------------------------------------------------------------------------
+SUBROUTINE LATLON2CARTESIAN( PLAT, PLON, PCARTESIAN )
+
+REAL (KIND=JPRB), INTENT(IN)  :: PLAT
+REAL (KIND=JPRB), INTENT(IN)  :: PLON
+REAL (KIND=JPRB), INTENT(OUT) :: PCARTESIAN(3)
+
+REAL (KIND=JPRB)  :: RADLONS, RADLATS 
+
+! Degrees to Radians conversion 
+RADLONS = PLON * DEG2RAD
+RADLATS = PLAT * DEG2RAD
+
+! Convert to Cartesian coordinates
+
+PCARTESIAN(1) = COS(RADLONS)*COS(RADLATS)
+PCARTESIAN(2) = SIN(RADLONS)*COS(RADLATS)
+PCARTESIAN(3) = SIN(RADLATS)
+
+END SUBROUTINE
+
+!--------------------------------------------------------------------------
+! Routine to convert Cartesian coordinates on a normal sphere to 
+! latitude/longitude [deg] .
+!--------------------------------------------------------------------------
+SUBROUTINE CARTESIAN2LATLON(PCARTESIAN, PLAT, PLON)
+
+REAL (KIND=JPRB), INTENT(IN)   :: PCARTESIAN(3)
+REAL (KIND=JPRB), INTENT(OUT)  :: PLAT
+REAL (KIND=JPRB), INTENT(OUT)  :: PLON
+
+PLAT = ASIN(MIN(1.0_jprb,MAX(-1.0_JPRB,PCARTESIAN(3))))
+
+IF(PCARTESIAN(3) == 1.0_JPRB)THEN
+  PLON = 0.0_JPRB
+ELSE
+  IF (PCARTESIAN(1) == 0) THEN
+    IF (PCARTESIAN(2) > 0) THEN
+      PLON = PI / 2.0_JPRB
+    ELSE
+      PLON = -PI / 2.0_JPRB
+    ENDIF
+  ELSE
+    PLON=ATAN2(PCARTESIAN(2),PCARTESIAN(1))
+  ENDIF
+ENDIF
+
+! Radians to Degrees 
+PLON = PLON / DEG2RAD
+PLAT = PLAT / DEG2RAD
+
+END SUBROUTINE
 
 END MODULE

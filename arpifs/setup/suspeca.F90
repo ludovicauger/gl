@@ -66,6 +66,7 @@ SUBROUTINE SUSPECA (KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
 !      P.Marguinaud : 11-Sep-2012 Refactor using IOFLDDESC_MOD, add call to SUSPECA_GP
 !      P.Marguinaud : 10-Oct-2013 Use DIST_SPEC & EDIST_SPEC
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !      P.Marguinaud : 10-Oct-2014 Read spectral fields using the IO server and use RDFA2SP
 !     -------------------------------------------------------------------------
 
@@ -130,9 +131,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suspeca_map_part2.intfb.h"
 
 !     -------------------------------------------------------------------------
-ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NSPEC2G=>YRDIM%NSPEC2G, NSEFRE=>YRDIM%NSEFRE)
 IF (LHOOK) CALL DR_HOOK('SUSPECA',0,ZHOOK_HANDLE)
-
+ASSOCIATE(NRESOL=>YRDIM%NRESOL, NSEFRE=>YRDIM%NSEFRE, NSPEC2=>YRDIM%NSPEC2, &
+ & NSPEC2G=>YRDIM%NSPEC2G)
+!     -------------------------------------------------------------------------
 
 IF (LSUSPECA_GP) THEN
   
@@ -150,6 +152,7 @@ CALL SUSPECA_MAP_PART2 (IREP, YSUSPCTX, PSPVOR, PSPDIV, PSPT, PSPGFL, &
 
 IF (IREP == 0) THEN
   IF (LHOOK) CALL DR_HOOK('SUSPECA',1,ZHOOK_HANDLE)
+  END ASSOCIATE
   RETURN
 ENDIF
 
@@ -186,7 +189,6 @@ IF (IFLDSPG > 0) THEN
                       & PSPVOR=PSPVOR, PSPDIV=PSPDIV, PSPT=PSPT,     PSPGFL=PSPGFL,            &
                       & PSPSP=PSPSP,   PSPOR=PSPOR,   PSPSPD=PSPSPD, PSPSVD=PSPSVD)
 
-
   DEALLOCATE (ZSPBUFL)
 
 ! Compute Vorticity, Divergence & mean wind from geographical wind
@@ -203,9 +205,8 @@ IF (IFLDSPG > 0) THEN
 
 ENDIF ! (IFLDSPG > 0)
 
-IF (LHOOK) CALL DR_HOOK('SUSPECA',1,ZHOOK_HANDLE)
 END ASSOCIATE
-
+IF (LHOOK) CALL DR_HOOK('SUSPECA',1,ZHOOK_HANDLE)
 
 
 END SUBROUTINE SUSPECA

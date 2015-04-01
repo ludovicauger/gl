@@ -68,10 +68,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & YO3=>YGFL%YO3)
 IF (LHOOK) CALL DR_HOOK('JBCHVARI',0,ZHOOK_HANDLE)
+ASSOCIATE(YO3=>YGFL%YO3, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 ! -------------------------------------------------------------------
 
@@ -123,6 +123,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('JBCHVARI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('JBCHVARI',1,ZHOOK_HANDLE)
 END SUBROUTINE JBCHVARI

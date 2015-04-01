@@ -77,8 +77,8 @@ REAL(KIND=JPRB) :: ZDELP, ZDELP5, ZRGI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NPPM=>YRDIMF%NPPM)
 IF (LHOOK) CALL DR_HOOK('GPPWCAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NPPM=>YRDIMF%NPPM)
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF LEVEL PWC
@@ -104,6 +104,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPPWCAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPPWCAD',1,ZHOOK_HANDLE)
 END SUBROUTINE GPPWCAD

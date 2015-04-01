@@ -108,8 +108,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namfpf.nam.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(RSTRET=>YRGEM%RSTRET)
 IF (LHOOK) CALL DR_HOOK('SUFPF',0,ZHOOK_HANDLE)
+ASSOCIATE(RSTRET=>YRGEM%RSTRET)
 !     ------------------------------------------------------------------
 
 CALL UPDTRANS(KRESOL,LLETRANS)
@@ -342,6 +342,6 @@ IF(LTRACEFP) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUFPF',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUFPF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPF

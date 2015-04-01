@@ -20,7 +20,7 @@ use parkind1  , only: jpim, jprb
 use yomhook   , only: lhook, dr_hook
 
 !* ifs
-use yomdimv   , only: YRDIMV
+use yomdimv   , only: yrdimv
 use yomonedvar, only: rcor_t, rcor_q
    
 implicit none      
@@ -37,8 +37,8 @@ character (len=2)   :: clflevg
 
 #include "abor1.intfb.h"  
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 if (lhook) call dr_hook ('ONEDVAR_GET_BGCOR',0,zhook_handle)
+associate(nflevg=>yrdimv%nflevg)
 
 !if (kmyproc == kioproc ) then
     allocate (rcor_t (nflevg,nflevg))
@@ -93,6 +93,6 @@ if (lhook) call dr_hook ('ONEDVAR_GET_BGCOR',0,zhook_handle)
     endif
 !endif
 
+end associate
 if (lhook) call dr_hook ('ONEDVAR_GET_BGCOR',1,zhook_handle)
-END ASSOCIATE
 end subroutine onedvar_get_bgcor

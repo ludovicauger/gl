@@ -73,8 +73,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('CHEM_DRYDEP',0,ZHOOK_HANDLE)
+ASSOCIATE(YCHEM=>YGFL%YCHEM)
 
 ! Euler forward
 ! CLNUM='FWD'
@@ -147,6 +147,6 @@ ENDDO
 !!!!! debug undo anything  
 !!!!! PTENC1(KIDIA:KFDIA,1:KLEV,1:KCHEM) =PTENC0(KIDIA:KFDIA,1:KLEV,1:KCHEM)
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CHEM_DRYDEP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CHEM_DRYDEP',1,ZHOOK_HANDLE)
 END SUBROUTINE CHEM_DRYDEP 

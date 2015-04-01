@@ -14,10 +14,10 @@ module bufr_ee_code_tables
   !  #[ Parameter definitions (code tables)
   implicit none
 
-  integer, parameter :: BCODE_SATID      =  600 ! ADM
+  integer, parameter :: BCODE_SATID      =  600 ! or 48 ADM?
   integer, parameter :: BCODE_INSTRUMENT =  130 ! ALADIN
-  integer, parameter :: BCODE_CENTRE     =   98 ! ECMWF
-  integer, parameter :: BCODE_SUBCENTRE  =    0 ! L2B processing facility = ? 
+  integer, parameter :: BCODE_CENTRE     =   98 ! ECMWF or: 97 ESA?
+  integer, parameter :: BCODE_SUBCENTRE  =    0 ! L2B processing facility or: 98 ECMWF? 
 
   ! significance data section
   ! this code table defines what data section the following descroptors

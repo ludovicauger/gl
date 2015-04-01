@@ -31,7 +31,7 @@ SUBROUTINE VEGKIRD (cmem_var)
 
 USE PARKIND1  ,ONLY : JPIM
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCMEMPAR, ONLY : costheta, k, rhowat, LGPRINT
+USE YOMCMEMPAR, ONLY : k, rhowat, LGPRINT
 USE YOMCMEMTYPES
 !USE YOMCMEMVEG, ONLY : wc_veg, tau_veg, eps_vw, a_geo
 
@@ -45,6 +45,7 @@ INTEGER(KIND=JPIM) :: i
    REAL(KIND = JPRB) :: tau_veg (2)
    COMPLEX(KIND = JPRB) :: eps_vw
    REAL(KIND = JPRB) :: a_geo (2)
+   REAL(KIND = JPRB), POINTER :: fcostheta
 
 ! Define local variables:
 !----------------------------
@@ -52,11 +53,12 @@ INTEGER(KIND=JPIM) :: i
   tau_veg (:) = cmem_var % veget % tau_veg (:)
        eps_vw = cmem_var % veget % eps_vw
     a_geo (:) = cmem_var % veget % a_geo (:)
+   fcostheta => cmem_var % fcostheta (cmem_var % JJ)
 
 !---------------------------------------------------------------------------
 
 DO i = 1, 2
-  tau_veg(i) = a_geo(i) * k * (wc_veg / rhowat) * aimag(eps_vw) / costheta
+  tau_veg(i) = a_geo(i) * k * (wc_veg / rhowat) * aimag(eps_vw) / fcostheta
 ENDDO
 !WRITE(6,*) eps_vw, (wc_veg / rhowat)
  ! Store value in structure type
@@ -87,7 +89,7 @@ SUBROUTINE VEGWEGM (cmem_var)
 
 USE YOMLUN   , ONLY : NULOUT
 USE PARKIND1  ,ONLY : JPIM,JPRB
-USE YOMCMEMPAR, ONLY : theta, pi, k, costheta, sintheta, LGPRINT
+USE YOMCMEMPAR, ONLY : pi, k, LGPRINT
 USE YOMCMEMTYPES
 !USE YOMCMEMVEG, ONLY : wc_veg, tau_veg, eps_vw, a_geo
 
@@ -111,6 +113,8 @@ COMPLEX(KIND = JPRB) :: Rh, Rv, j, hfrac, vfrac, exp1, exp2
    REAL(KIND = JPRB) :: tau_veg (2)
    COMPLEX(KIND = JPRB) :: eps_vw
    REAL(KIND = JPRB) :: a_geo (2)
+   REAL(KIND = JPRB), POINTER :: fcostheta
+   REAL(KIND = JPRB), POINTER :: fsintheta
 
 ! 0.0 Define local variables:
 !----------------------------
@@ -118,6 +122,8 @@ COMPLEX(KIND = JPRB) :: Rh, Rv, j, hfrac, vfrac, exp1, exp2
   tau_veg (:) = cmem_var % veget % tau_veg (:)
        eps_vw = cmem_var % veget % eps_vw
     a_geo (:) = cmem_var % veget % a_geo (:)
+   fcostheta => cmem_var % fcostheta (cmem_var % JJ)
+   fsintheta => cmem_var % fsintheta (cmem_var % JJ)
 
 !---------------------------------------------------------------------------
 
@@ -125,8 +131,8 @@ eps_veg = (0.51_JPRB - 0.64_JPRB * m_d) * eps_vw  +  3.2_JPRB * m_d  +  0.49_JPR
 
 ! 1. Calculate transmissivity of a single leaf
 !    -----------------------------------------
-kz0 = k * costheta
-kz1 = k * sqrt(eps_veg - sintheta * sintheta)
+kz0 = k * fcostheta
+kz1 = k * sqrt(eps_veg - fsintheta * fsintheta)
 
 Rh = (kz0 - kz1) / (kz0 + kz1)
 Rv = (eps_veg * kz0 - kz1) / (eps_veg * kz0 + kz1)
@@ -145,8 +151,8 @@ tv = abs(vfrac) ** 2._JPRB
 ! 2. Calculate vegetation opacity
 !    ----------------------------
 BB = wc_veg / (1._JPRB - m_d)   
-tau_veg(1) = a_geo(1) * k * ( BB / rho_veg ) * aimag(eps_veg) * th / costheta
-tau_veg(2) = a_geo(2) * k * ( BB / rho_veg )  * aimag(eps_veg) * tv / costheta
+tau_veg(1) = a_geo(1) * k * ( BB / rho_veg ) * aimag(eps_veg) * th / fcostheta
+tau_veg(2) = a_geo(2) * k * ( BB / rho_veg )  * aimag(eps_veg) * tv / fcostheta
 !WRITE(6,*) wc_veg, m_d, eps_vw, eps_veg , ( B / rho_veg )
 
  ! Store value in structure type
@@ -182,7 +188,7 @@ SUBROUTINE VEGWIGN (cmem_var)
 
 USE YOMLUN   , ONLY : NULOUT
 USE PARKIND1  ,ONLY : JPIM,JPRB
-USE YOMCMEMPAR, ONLY : costheta , sintheta, LGPRINT
+USE YOMCMEMPAR, ONLY : LGPRINT
 USE YOMCMEMTYPES
 !USE YOMCMEMVEG, ONLY : wc_veg, tauN, tau_veg, bj,tth,ttv
 
@@ -197,6 +203,9 @@ TYPE(CMEM_FIELDS) , INTENT(INOUT)  :: cmem_var
    REAL(KIND = JPRB) :: bj
    REAL(KIND = JPRB) :: tth
    REAL(KIND = JPRB) :: ttv
+   REAL(KIND = JPRB), POINTER :: fcostheta
+   REAL(KIND = JPRB), POINTER :: fsintheta
+
 
 ! Define local variables:
 !----------------------------
@@ -206,11 +215,13 @@ TYPE(CMEM_FIELDS) , INTENT(INOUT)  :: cmem_var
             bj = cmem_var % veget % bj
           tth = cmem_var % veget % tth
           ttv = cmem_var % veget % ttv
+   fcostheta => cmem_var % fcostheta (cmem_var % JJ)
+   fsintheta => cmem_var % fsintheta (cmem_var % JJ)
  
 ! 1. Polarized vegetation optical depth
 !    ----------------------------------
-tau_veg(1) = tauN * (costheta**2 + ttH * sintheta**2)
-tau_veg(2) = tauN * (costheta**2 + ttV * sintheta**2)
+tau_veg(1) = tauN * (fcostheta**2 + ttH * fsintheta**2)
+tau_veg(2) = tauN * (fcostheta**2 + ttV * fsintheta**2)
 
 
 IF (LGPRINT) WRITE(NULOUT,*) '--- Tauh, tauv:',tau_veg
@@ -218,8 +229,8 @@ IF (LGPRINT) WRITE(NULOUT,*) '--- Tau nadir:',tauN
 
 ! 2. Calculate vegetation opacity
 !    ----------------------------
-tau_veg(1) = tau_veg(1) / costheta
-tau_veg(2) = tau_veg(2) / costheta
+tau_veg(1) = tau_veg(1) / fcostheta
+tau_veg(2) = tau_veg(2) / fcostheta
 
  ! Store value in structure type
  cmem_var % veget % tau_veg (:) = tau_veg (:)
@@ -250,7 +261,7 @@ SUBROUTINE VEGJACK (cmem_var)
 
 USE YOMLUN   , ONLY : NULOUT
 USE PARKIND1  ,ONLY : JPIM,JPRB
-USE YOMCMEMPAR, ONLY : costheta , sintheta, LGPRINT
+USE YOMCMEMPAR, ONLY : LGPRINT
 USE YOMCMEMTYPES
 !USE YOMCMEMVEG, ONLY : wc_veg, tauN, tau_veg, bj,tth,ttv
 
@@ -269,6 +280,9 @@ TYPE(CMEM_FIELDS) , INTENT(INOUT)  :: cmem_var
    REAL(KIND = JPRB) :: bj
    REAL(KIND = JPRB) :: tth
    REAL(KIND = JPRB) :: ttv
+   REAL(KIND = JPRB), POINTER :: fcostheta
+   REAL(KIND = JPRB), POINTER :: fsintheta
+
 
 ! Define local variables:
 !----------------------------
@@ -278,6 +292,8 @@ TYPE(CMEM_FIELDS) , INTENT(INOUT)  :: cmem_var
            bj = cmem_var % veget % bj
           tth = cmem_var % veget % tth
           ttv = cmem_var % veget % ttv
+   fcostheta => cmem_var % fcostheta (cmem_var % JJ)
+   fsintheta => cmem_var % fsintheta (cmem_var % JJ)
 
 !---------------------------------------------------------------------------
 
@@ -294,8 +310,8 @@ IF (LGPRINT) WRITE(NULOUT,*) '--- Tau nadir:',tauN
 
 ! 2. Calculate vegetation opacity
 !    ----------------------------
-tau_veg(1) = tau_veg(1) / costheta
-tau_veg(2) = tau_veg(2) / costheta
+tau_veg(1) = tau_veg(1) / fcostheta
+tau_veg(2) = tau_veg(2) / fcostheta
 
  ! Store value in structure type
  cmem_var % veget % tau_veg (:) = tau_veg (:)

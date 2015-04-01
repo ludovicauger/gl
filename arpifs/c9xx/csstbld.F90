@@ -28,19 +28,22 @@ SUBROUTINE CSSTBLD
 !     --------------
 !       Y. Michel    06/12 : add option for explicit perturbation
 !                    06/13 : add LELAM case
+!       K. Yessad (July 2014): Move some variables.
 !-------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMLUN   , ONLY : NULOUT, NULNAM, NINISH
-USE YOMOPH   , ONLY : CNMCA
+USE YOMOPH   , ONLY : YROPH
 USE YOMCT0   , ONLY : CNMEXP, LELAM
-USE YOMRIP   , ONLY : NINDAT, NSSSSS
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
 USE YOMCLTC  , ONLY : NLONTC, NLATTC, NLONTCLK, NLATTCLK, LAKEFIELD, &
                      & LPERTSST, NSEEDSST, ZSIGMA_A_SST, ZSIGMA_A_SST_TH, &
                      & ZLENGTH_SCALE_SST, ZINFL_PERT_SST, ZGAMMA_HP, LLDEBUGPERTSST
 USE YOMCLI   , ONLY : LGLOBE
+
+!-------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -56,6 +59,8 @@ INTEGER(KIND=JPIM) :: ILEN, INBARI, INBARP, INIMES, INIQ, INJQ, IUNIT, &
 REAL(KIND=JPRB) :: ZSEUIL,ZVALAND,ZVALMSK,ZLIMASK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-------------------------------------------------------------------------------
+
 #include "posnam.intfb.h"
 #include "eleci.intfb.h"
 #include "inclitc.intfb.h"
@@ -64,12 +69,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namcltc.nam.h"
 
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CSSTBLD',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, &
+ & NDLON=>YRDIM%NDLON, NDLUNG=>YRDIM%NDLUNG, NDLUXG=>YRDIM%NDLUXG, &
+ & CNMCA=>YROPH%CNMCA)
+!-------------------------------------------------------------------------------
 !     1. READ NAMELIST.
 !        -------------
-
-ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLUXG=>YRDIM%NDLUXG, NDGUNG=>YRDIM%NDGUNG, &
- & NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, NDLON=>YRDIM%NDLON)
-IF (LHOOK) CALL DR_HOOK('CSSTBLD',0,ZHOOK_HANDLE)
 
 NLONTC=360
 NLATTC=180
@@ -294,6 +300,6 @@ WRITE(NULOUT,*) ' END of configuration 931 '
 WRITE(NULOUT,*) '    '
 
 !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CSSTBLD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CSSTBLD',1,ZHOOK_HANDLE)
 END SUBROUTINE CSSTBLD

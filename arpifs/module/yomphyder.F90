@@ -50,9 +50,11 @@ type aux_type
 end type aux_type
 
 type surf_and_more_type
-  REAL(KIND=JPRB), dimension(:,:), pointer :: PSP_SG, PSP_RR, PSP_X2, PSD_WS, PSD_VF, PSD_VN, PSD_V2, PSD_VD, PSD_X2, PSD_WW
+  REAL(KIND=JPRB), dimension(:,:), pointer :: PSP_SG, PSP_SL, PSP_RR, PSP_X2, PSD_WS, PSD_VF, &
+    &                                         PSD_VN, PSD_V2, PSD_VD, PSD_X2, PSD_WW
   REAL(KIND=JPRB), dimension(:,:,:), pointer :: PSP_OM, PSP_SB, PSP_EP, PSD_V3, PSD_XA
   REAL(KIND=JPRB), dimension(:,:,:), pointer :: PEXTRD 
+  REAL(KIND=JPRB), dimension(:,:), pointer :: PCOVPTOT  !Precip fraction
   REAL(KIND=JPRB), dimension(:), pointer :: PQCFL
   ! T star tiles
   REAL(KIND=JPRB), dimension(:,:), pointer :: PUSTRTI  ! E-W (INSTANTANEOUS) SURFACE STRESS FOR EACH TILE
@@ -62,6 +64,8 @@ type surf_and_more_type
   REAL(KIND=JPRB), dimension(:,:), pointer :: PTSKTI   ! SKIN TEMPERATURE FOR EACH TILE
   ! other 
   REAL(KIND=JPRB), dimension(:), pointer ::  PEMIS      ! MODEL SURFACE LONGWAVE EMISSIVITY.
+  ! GPP/REC flux adjustment coefficients
+  REAL(KIND=JPRB), dimension(:), pointer :: PCGPP, PCREC ! to store bias correction coefficients
   !  Tendencies from surface scheme
   REAL(KIND=JPRB), dimension(:), pointer :: PSNSE1     ! OF SNOW MASS PER UNIT SURFACE
   REAL(KIND=JPRB), dimension(:), pointer :: PASNE1     ! OF SNOW ALBEDO
@@ -77,9 +81,17 @@ type surf_and_more_type
   REAL(KIND=JPRB), dimension(:,:), pointer :: PTOE1    ! TEMPERATURE TENDENCY OF OCEAN MIXED LAYER MODEL  K/S
   REAL(KIND=JPRB), dimension(:,:), pointer :: PSOE1    ! SALINITY TENDENCY OF OCEAN MIXED LAYER MODEL  psu/S
   REAL(KIND=JPRB), dimension(:), pointer :: PHSTD      ! STANDARD DEVIATION OF SUBGRID OROGRAPHY
-  INTEGER(KIND=JPIM), dimension(:), pointer :: ITVH, ITVL, ISOTY
-  REAL(KIND=JPRB), dimension(:), pointer :: PCVL, PCVH
-  REAL(KIND=JPRB), dimension(:), pointer :: PLAIL, PLAIH ! to store variable LAI
+  INTEGER(KIND=JPIM), dimension(:), pointer :: ITVH, ITVL, ISOTY ! to store vegetation indices and soil type index
+  REAL(KIND=JPRB), dimension(:), pointer :: PCVL, PCVH       ! to store vegetation covers
+  REAL(KIND=JPRB), dimension(:), pointer :: PLAIL, PLAIH     ! to store variable LAI
+  REAL(KIND=JPRB), dimension(:), pointer :: PEVAPMU    ! potential evaporation
+  REAL(KIND=JPRB), dimension(:),  pointer  :: PTLICEE1       ! tendency of lake ice temperature
+  REAL(KIND=JPRB), dimension(:),  pointer  :: PTLMNWE1       ! tendency of lake totat layer temperature
+  REAL(KIND=JPRB), dimension(:),  pointer  :: PTLWMLE1       ! tendency of lake mixed layer temperature
+  REAL(KIND=JPRB), dimension(:),  pointer  :: PTLBOTE1       ! tendency of lake bottom layer temperature
+  REAL(KIND=JPRB), dimension(:),  pointer  :: PTLSFE1        ! tendency of lake shape factor - 
+  REAL(KIND=JPRB), dimension(:),  pointer  :: PHLICEE1       ! tendency of lake ice depth m
+  REAL(KIND=JPRB), dimension(:),  pointer  :: PHLMLE1        ! tendency of lake mixed layer depth m/s
 end type surf_and_more_type
 
 type perturb_in_type
@@ -106,11 +118,12 @@ type aux_rad_type
   REAL(KIND=JPRB), dimension(:,:), pointer :: PNEB     ! FRACTIONAL CLOUDINESS FOR RADIATION.
   REAL(KIND=JPRB), dimension(:,:), pointer :: PQICE    ! (KLON,KLEV) SPECIFIC HUMIDITY OF SOLID WATER FOR RADIATION.
   REAL(KIND=JPRB), dimension(:,:), pointer :: PQLI     ! (KLON,KLEV) SPECIFIC HUMIDITY OF LIQUID WATER FOR RADIATION
-  REAL(KIND=JPRB), dimension(:,:), pointer :: PEMTD    ! (KLON,0:KLEV) DOWNWARD LONGWAVE EMISSIVITY
-  REAL(KIND=JPRB), dimension(:,:), pointer :: PTRSW    ! (KLON,0:KLEV)  SHORTWAVE TRANSMISSIVITY
-  REAL(KIND=JPRB), dimension(:,:), pointer :: PEMTC    ! (KLON,0:KLEV)  CLEAR-SKY LONGWAVE FLUX
-  REAL(KIND=JPRB), dimension(:,:), pointer :: PTRSC    ! (KLON,0:KLEV)  CLEAR-SKY SHORTWAVE TRANSMISSIVITY
+  REAL(KIND=JPRB), dimension(:,:), pointer :: PEMTD    ! (KLON,0:KLEV) Net longwave flux
+  REAL(KIND=JPRB), dimension(:,:), pointer :: PTRSW    ! (KLON,0:KLEV) SW transmissivity (scale by incoming SW for flux)
+  REAL(KIND=JPRB), dimension(:,:), pointer :: PEMTC    ! (KLON,0:KLEV)  Clear-sky net longwave flux
+  REAL(KIND=JPRB), dimension(:,:), pointer :: PTRSC    ! (KLON,0:KLEV)  Clear-sky shortwave transmissivity
   REAL(KIND=JPRB), dimension(:,:,:), pointer :: PTAUAER ! (KLON,KLEV,6)  OPTICAL THICKNESS FOR 6 AEROSOL TYPES
+  REAL(KIND=JPRB), dimension(:), pointer :: PSRLWD     ! (KLON)  Surface downward longwave flux
   REAL(KIND=JPRB), dimension(:), pointer :: PSRLWDC    ! (KLON)  SURFACE DOWNWARD CLEAR-SKY LONGWAVE 
   REAL(KIND=JPRB), dimension(:), pointer :: PSRSWD     ! (KLON)  SURFACE SHORTWAVE DOWNWARDS
   REAL(KIND=JPRB), dimension(:), pointer :: PSRSWDC    ! (KLON)  SURFACE DOWNWARD CLEAR-SKY SHORTWAVE
@@ -126,7 +139,9 @@ type aux_rad_type
   REAL(KIND=JPRB), dimension(:), pointer :: PFDIR, PCDIR   ! TOTAL (clear-SKY) DIRECT SW RADIATION AT SURFACE
   REAL(KIND=JPRB), dimension(:), pointer :: PISUND     ! SUNSHINE DURATION (FRACTION OF TIME STEP)
   REAL(KIND=JPRB), dimension(:), pointer :: PINCSR,PINCSR0 ! INCIDENT AND ANUAL INCIDENT SOLAR RADIATION
-  REAL(KIND=JPRB), dimension(:,:), pointer :: PHRSW,PHRLW,PHRSC,PHRLC ! outputs from radiation
+  REAL(KIND=JPRB), dimension(:,:), pointer :: PHRSW,PHRLW,PHRSC,PHRLC ! SW/LW all-sky/clear-sky heating rates
+  REAL(KIND=JPRB), dimension(:,:), pointer :: DerivativeLw ! (KLON,0:KLEV) Derivative to update LW radiation each timestep
+
 end type aux_rad_type
 
 ! Other type characteristics
@@ -141,6 +156,8 @@ type aux_diag_type
   REAL(KIND=JPRB), dimension(:), pointer :: PUSTRG     ! GRAVITY WAVE DRAG SURFACE U-STRESS
   REAL(KIND=JPRB), dimension(:), pointer :: PVSTRG     ! GRAVITY WAVE DRAG SURFACE V-STRESS
   REAL(KIND=JPRB), dimension(:), pointer :: PI10FG     ! WIND GUST AT 10 m FOR CURRENT TIME LEVEL (m/s)
+  REAL(KIND=JPRB), dimension(:), pointer :: PPRECTYPE  ! Precipitation type
+  REAL(KIND=JPRB), dimension(:), pointer :: PFZRA      ! Freezing rain rate
   !INTEGER(KIND=JPIM),dimension(:), pointer :: KTYPE    ! Convection type (0,1,2)
   REAL(KIND=JPRB), dimension(:,:), pointer :: PCONVIND ! CONVECTIVE INDICES
   REAL(KIND=JPRB), dimension(:,:), pointer :: PQSAT    ! SPECIFIC HUMIDITY AT SATURATION.
@@ -152,7 +169,14 @@ type aux_diag_type
   REAL(KIND=JPRB), dimension(:,:), pointer :: PKH_VDF       ! turbulent diffusion coefficient for heat 
   !    array for precipitation fraction
   REAL(KIND=JPRB), dimension(:,:), pointer :: PCOVPTOT     !  PRECIPITATION FRACTION IN EACH LAYER
+  ! Convection and PBL types
+  INTEGER(KIND=JPIM), dimension(:), pointer :: ITYPE, ICBOT, ICTOP
+  INTEGER(KIND=JPIM), dimension(:), pointer :: IPBLTYPE
+  ! Convection to cloud communication
   REAL(KIND=JPRB), dimension(:,:), pointer :: PMFU,PMFD    !  Conv. mass flux up/down
+  REAL(KIND=JPRB), dimension(:,:), pointer :: ZLUDE      ! DETRAINED LIQUID WATER
+  REAL(KIND=JPRB), dimension(:,:), pointer :: ZLU        ! LIQUID WATER CONTENT IN UPDRAFTS
+  REAL(KIND=JPRB), dimension(:,:), pointer :: ZSNDE      ! DETRAINED SNOW
 end type aux_diag_type
 
 type flux_type
@@ -213,14 +237,12 @@ end type ddh_surf_type
 
 type gems_local_type
   INTEGER(KIND=JPIM), pointer                :: ITRAC
-  INTEGER(KIND=JPIM), dimension(:),  pointer :: IGRG       ! Index array for reactive gas tracers
   INTEGER(KIND=JPIM), dimension(:),  pointer :: ITRACER    ! Index array for flexible tracers
   INTEGER(KIND=JPIM), dimension(:),  pointer :: IAERO      ! Index array for aerosol tracers
   INTEGER(KIND=JPIM), dimension(:),  pointer :: ICHEM      ! Index array for chemical species
   REAL(KIND=JPRB), dimension(:,:) ,  pointer :: ZLRCH4     ! temporal storage for AD code
 !-- basic GEMS fields
   REAL(KIND=JPRB), dimension(:,:,:), POINTER :: ZCEN,ZTENC,ZTENC_SKF
-  REAL(KIND=JPRB), dimension(:,:,:), POINTER :: ZGRGTEND   ! for GRG in coupled mode
   REAL(KIND=JPRB), dimension(:,:)  , POINTER :: ZCFLX,ZCHEMDV
   REAL(KIND=JPRB), dimension(:)    , POINTER :: ZSCAV
 ! - aerosols transport arrays
@@ -232,6 +254,9 @@ type gems_local_type
 !-- other prognostic aerosol-related quantities
   REAL(KIND=JPRB), dimension(:)    , pointer ::  ZAERWS, ZAERGUST, ZAERUST, ZDIST
   REAL(KIND=JPRB), dimension(:,:)  , pointer ::  ZAERMAP ! (KDIM%KLON,5)
+!-- combined aerosol optical properties at 2 wavelenghts
+  REAL(KIND=JPRB), dimension(:,:,:), pointer ::  ZAERTAULT, ZAERTAULB,ZAERASYL ! (KDIM%KLON,KDIM%KLEV,2)
+
 ! Visibility
   REAL(KIND=JPRB), dimension(:)    , pointer :: ZCLAERS,  ZPRAERS ! zpraers not used for the moment
   REAL(KIND=JPRB), dimension(:)    , pointer :: ZVISICL
@@ -241,20 +266,18 @@ end type gems_local_type
 
 type perturb_local_type
  REAL(KIND=JPRB), dimension(:)  , pointer :: ZWMEAN   ! vertically averaged conv. updraught speed (M/S)
+ REAL(KIND=JPRB), dimension(:,:), pointer :: ZDISSCU  ! Dissipation (J/M2) (convection)
  REAL(KIND=JPRB), dimension(:)  , pointer :: ZCUCONVCA ! scaled CA to pass to convection
  REAL(KIND=JPRB), dimension(:,:), pointer :: ZDISSGW  ! kinetic energy/unit mass dissipated in one t-step (gravity wave drag)
 end type perturb_local_type
 
 type surf_and_more_local_type
-   REAL(KIND=JPRB), dimension(:),  pointer  :: ZLAILI, ZLAIHI   ! working arrays for CTESSEL
-   REAL(KIND=JPRB), dimension(:),  pointer  :: ZPCLAKE         ! lake
+   REAL(KIND=JPRB), dimension(:),  pointer  :: ZLAILI, ZLAIHI   ! Arrays for interactive LAI (CITESSEL option)
    REAL(KIND=JPRB), dimension(:),  pointer  :: ZSNM1M, ZRSNM1M, ZWLM1M
    REAL(KIND=JPRB), dimension(:),  pointer  :: ZHSDFOR
+   REAL(KIND=JPRB), dimension(:),  pointer  :: ZPCLAKE           ! lake fraction
    REAL(KIND=JPRB), dimension(:),  pointer  :: ZTHKICE, ZSNTICE  ! sea ice
-   ! FLAKE: Lake model prognostic (Local for PASSIVE introduction)
-   REAL(KIND=JPRB), dimension(:),  pointer  :: ZPTLICE,ZPTLMNW,ZPTLWML, &  
-                  & ZPTLBOT,ZPTLSF,ZPHLICE,ZPHLML,ZPTLICEE1,ZPTLMNWE1,ZPTLWMLE1, &        
-                  & ZPTLBOTE1,ZPTLSFE1,ZPHLICEE1,ZPHLMLE1
+   REAL(KIND=JPRB), dimension(:),  pointer  :: PCGPP, PCREC ! to store flux adjustment coefficients
    REAL(KIND=JPRB), dimension(:),  pointer  ::  ZWLMX
    REAL(KIND=JPRB), dimension(:),  pointer  ::  ZEMIR, ZEMIW
    REAL(KIND=JPRB), dimension(:),  pointer  ::  ZEVAPSNW
@@ -262,7 +285,7 @@ type surf_and_more_local_type
    REAL(KIND=JPRB), dimension(:,:),  pointer  :: ZFRSOTI
    REAL(KIND=JPRB), dimension(:,:),  pointer  :: ZAHFTRTI
    REAL(KIND=JPRB), dimension(:,:),  pointer  :: ZALBD,ZALBP ! KLON,NTSW
-   !  CTESSEL: Carbon model (for PASSIVE introduction)
+   !  CTESSEL: Carbon model 
    REAL(KIND=JPRB), dimension(:,:),  pointer  :: ZANDAYVT, ZANFMVT
    REAL(KIND=JPRB), dimension(:,:,:),pointer  :: ZDHVEGS
 end type surf_and_more_local_type
@@ -271,14 +294,12 @@ type aux_diag_local_type
   INTEGER(KIND=JPIM), pointer :: IEXT3D   ! position in extra field for diagnostics 
   REAL(KIND=JPRB), dimension(:), pointer :: ZWND     ! horizontal wind in the lowest model level
   REAL(KIND=JPRB), dimension(:), pointer :: ZCCNL, ZCCNO
-  INTEGER(KIND=JPIM), dimension(:), pointer :: ITYPE, ITOPC, IBASC, ICBOT, ICTOP, IBOTSC
-  INTEGER(KIND=JPIM), dimension(:), pointer :: IHPBLN,IPBLTYPE
+  INTEGER(KIND=JPIM), dimension(:), pointer :: ITOPC, IBASC, IBOTSC
   ! radiation scheme for convenience
   REAL(KIND=JPRB), dimension(:), pointer ::  ZEMIT ! surface longwave char
   REAL(KIND=JPRB), dimension(:), pointer ::  ZTRSOD, ZSUDU, ZDSRP !  radiation working arrays
   ! Skin temperature from radiation
   REAL(KIND=JPRB), dimension(:), pointer :: ZTSKRAD   !  Skin temperature from radiation
-
   REAL(KIND=JPRB), dimension(:,:), pointer ::  ZTHT ! half level temperature
   REAL(KIND=JPRB), dimension(:,:), pointer ::  ZCTRSO,ZCEMTR ! radiation working arrays
   !     LOCAL 3D ARRAYS TO PASS OUTPUT FROM GWD TO IMPLICIT SOLVER OF VDF
@@ -292,9 +313,6 @@ type aux_diag_local_type
   REAL(KIND=JPRB), dimension(:,:), pointer :: ZRE_ICE    ! effective radius ice
   REAL(KIND=JPRB), dimension(:,:), pointer :: ZCCN       ! CCN (prognostic, diagnostic)
   REAL(KIND=JPRB), dimension(:,:), pointer :: ZNICE      ! ice no concentration
-  ! Convection to cloud communication
-  REAL(KIND=JPRB), dimension(:,:), pointer :: ZLUDE      ! DETRAINED LIQUID WATER
-  REAL(KIND=JPRB), dimension(:,:), pointer :: ZLU        ! LIQUID WATER CONTENT IN UPDRAFTS
   !    Local arrays for new cloud scheme of the linearized model
   REAL(KIND=JPRB), dimension(:,:), pointer :: ZPATMP     ! CLOUD COVER OF INDIVIDUAL LAYER
   REAL(KIND=JPRB), dimension(:,:), pointer :: ZPLSMP     ! ICE WATER CONTENT
@@ -308,7 +326,6 @@ end type aux_diag_local_type
 
 type keys_local_type
   LOGICAL, dimension(:), pointer  :: LLLAND, LLSICE, LLNH, LLCUM, LLSC, LLSHCV
-  LOGICAL, dimension(:), pointer  :: LLNODECP    ! not used in NL model
   LOGICAL, dimension(:), pointer  :: LLLAKE, LLOCN_KPP
   LOGICAL, pointer ::  LLCLDCOVER     !  key deciding to compute/not compute the cloud cover
   LOGICAL, pointer ::  LLMAINCALL     !  key controlling the complexity of cloudsc scheme

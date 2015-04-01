@@ -23,6 +23,7 @@ J. de Kloe         23-Mar-2010   several new elements and unit corrections
 J. de Kloe         19-Nov-2010   added units in MPH and SPH
 J. de Kloe         22-Sep-2011   added BRC_Grouping_Params
 J. de Kloe         28-Nov-2012   Increase xmlns and ref_doc to 02.00
+J. de Kloe         18-Jun-2014   Increase version to 02.10
 =========================================================================-->
 <Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_02.00">
   <Earth_Explorer_Header>
@@ -41,7 +42,7 @@ J. de Kloe         28-Nov-2012   Increase xmlns and ref_doc to 02.00
       <Source>
         <System>LOCAL</System>
         <Creator>Aeolus L2BP</Creator>
-        <Creator_Version>01.00</Creator_Version>
+        <Creator_Version>02.10</Creator_Version>
         <Creation_Date>UTC=2005-03-25T11:15:00</Creation_Date>
       </Source>
     </Fixed_Header>
@@ -54,7 +55,7 @@ J. de Kloe         28-Nov-2012   Increase xmlns and ref_doc to 02.00
         <Acquisition_Station></Acquisition_Station>
         <Proc_Center>LOCAL</Proc_Center>
         <Proc_Time>UTC=2007-10-09T11:39:53.000000</Proc_Time>
-        <Software_Ver>ADM_L2BP/1.00</Software_Ver>
+        <Software_Ver>02.10</Software_Ver>
         <Spare_2></Spare_2>
         <Sensing_Start></Sensing_Start>
         <Sensing_Stop></Sensing_Stop>
@@ -127,8 +128,8 @@ J. de Kloe         28-Nov-2012   Increase xmlns and ref_doc to 02.00
         <Creator_Version>obsolete</Creator_Version>
       </FH_Default_Fields>
       <MPH_Default_Fields>
-        <Ref_Doc>L2B/L2C IODD Iss. 02.00</Ref_Doc>
-        <Software_Ver>AE_L2BP_V1.0</Software_Ver>
+        <Ref_Doc>obsolete</Ref_Doc>
+        <Software_Ver>obsolete</Software_Ver>
         <Proc_Center>obsolete</Proc_Center>
       </MPH_Default_Fields>
       <WVM_Params>

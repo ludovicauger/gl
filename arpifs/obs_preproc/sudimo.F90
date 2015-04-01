@@ -19,6 +19,7 @@ SUBROUTINE SUDIMO(KULOUT)
 !      S.Saarinen    04-Sep-2007 NMXLEN from namelist NAMDIMO
 !      K. Yessad (Jan 2010): remove useless variables.
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -32,12 +33,10 @@ USE YOMDIMO  , ONLY : NOBTOT, NOBSLN, NACTIM, NMXSOBT, NMXAREA, &
  & L_TASKOBAD_USE_SORTED_TIMES, &
  & L_TASKOBTL_USE_SORTED_TIMES
 USE YOMCT0   , ONLY : LECMWF, LCANARI, LOBS, LSIMOB
-USE YOMMP0   , ONLY : NPROC  
+USE YOMMP0   , ONLY : LOPT_SCALAR, NPROC  
 USE YOMCMA   , ONLY : NMXNVO, NMXVAR, NMXOTP, NMXOCT, NMXDCL, NODEPT, NRESUPD  
 USE YOMLUN   , ONLY : NULNAM
-USE YOMPLDSW , ONLY : LOPT_SCALAR
 USE YOMCOCTP , ONLY : SUCOCTP
-
 
 !     ------------------------------------------------------------------
 

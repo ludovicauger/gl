@@ -36,19 +36,24 @@ SUBROUTINE AER_DIAG1 &
 !        J.-J. MORCRETTE         *ECMWF*
 !                       USING MATERIAL FROM A.TOMPKINS' *AER_CLCLD*
 
+!     Modifications:
+!     --------------
+!      K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RD, RG, RTT, RPI
-USE YOMCT0   , ONLY : NSTART
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT3   , ONLY : NSTEP
-USE YOECLDP  , ONLY : RCCNOM, RCCNSS, RCCNSU, RNICE
-USE YOERAD   , ONLY : LCCNL, LCCNO , NRADIP, NRADLP, RCCNLND, RCCNSEA, RRe2De
+USE YOECLDP  , ONLY : YRECLDP
+USE YOERAD   , ONLY : YRERAD
 USE YOERDU   , ONLY : REPLOG, REPSCA
 USE YOETHF   , ONLY : RTICE
 USE YOM_YGFL , ONLY : YGFL
 USE YOMLUN   , ONLY : NULOUT
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -124,8 +129,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
-ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 IF (LHOOK) CALL DR_HOOK('AER_DIAG1',0,ZHOOK_HANDLE)
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO, &
+ & RCCNOM=>YRECLDP%RCCNOM, RCCNSS=>YRECLDP%RCCNSS, RCCNSU=>YRECLDP%RCCNSU, &
+ & RNICE=>YRECLDP%RNICE, &
+ & LCCNL=>YRERAD%LCCNL, LCCNO=>YRERAD%LCCNO, NRADIP=>YRERAD%NRADIP, &
+ & NRADLP=>YRERAD%NRADLP, RCCNLND=>YRERAD%RCCNLND, RCCNSEA=>YRERAD%RCCNSEA, &
+ & RRE2DE=>YRERAD%RRE2DE, &
+ & NSTART=>YRRIP%NSTART)
+
+!     -----------------------------------------------------------------
 
 !*         0.     PREPARATORY CALCULATIONS
 !                 ------------------------
@@ -590,6 +603,6 @@ CALL UPDATE_FIELDS(2,KIDIA,KFDIA,KLON,KLEV, &
   & PO10=PEXTRA(:,:,KIEXT3D+10))
 
 !     --------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('AER_DIAG1',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('AER_DIAG1',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_DIAG1

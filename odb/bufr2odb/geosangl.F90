@@ -5,7 +5,7 @@ SUBROUTINE geosangl(lat,lon,satlon,satlat,satalt,zenith)
 !     sight of the satellite (i.e. angle defined!)
 !
 ! Initial version:
-!      F. Chevallier    February 2000
+!	F. Chevallier  	February 2000
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 

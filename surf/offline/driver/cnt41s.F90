@@ -5,7 +5,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMLUN1S , ONLY : NULOUT   ,NULFOR
 USE YOMCT01S , ONLY : NSTART   ,NSTOP
 USE YOMDYN1S , ONLY : NSTEP    ,TSTEP    ,TDT
-
+USE YOMLOG1S,  ONLY : IDBGS1
 #ifdef DOC
 
 !**** *CNT41S*  - Controls integration job at level 4
@@ -52,6 +52,13 @@ USE YOMDYN1S , ONLY : NSTEP    ,TSTEP    ,TDT
 
 IMPLICIT NONE
 
+#include "dattim.intfb.h"
+#include "updtim1s.intfb.h"
+#include "dtforc.intfb.h"
+#include "stepo1s.intfb.h"
+
+INTEGER (KIND=JPIM) :: ZYYYYMMDD,ZHHMM
+REAL (KIND=JPRB) :: ZJUL
 
 !      -----------------------------------------------------------
 
@@ -64,8 +71,11 @@ DO NSTEP=NSTART,NSTOP
 
 !*       1.1   CURRENT VALUE OF TIME STEP LENGTH.
 !              ----------------------------------
-
-  WRITE(NULOUT,*) 'STEP=',NSTEP
+  IF ( IDBGS1 > 0 ) THEN
+    CALL DATTIM(ZJUL,ZYYYYMMDD,ZHHMM)
+    WRITE(NULOUT,'(a5,i10,a6,i9,a1,i4)') 'STEP=',NSTEP,' DATE=',ZYYYYMMDD, ' ',ZHHMM
+  ENDIF
+  
 
   TDT=TSTEP
 
@@ -77,7 +87,7 @@ DO NSTEP=NSTART,NSTOP
 
 !*       1.3    TIME INTERPOLATION OF THE FORCING.
 !               ----------------------------------
-
+!   CALL SUFCDF  !! Testing for slot read of forcing ! 
   CALL DTFORC
 
 

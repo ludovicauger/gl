@@ -28,20 +28,22 @@ Program calc_radiance_fields
 ! Modifications
 ! -------------
 ! 15/Feb/2013     Streamlining with calibration of ES fields
+! 19/11/2014   C. Lupu  Updates to sensors and platform lists from rttov_consts &error check
 !------------------------------------------------------------------
 
 Use grib_api
 
 Use parkind1, Only : jpim, jprb
-Use yomsats,  Only : chseries, chsensor
+Use rttov_const,  Only : inst_name, platform_name
 Use sats_mix, Only : lrttov_interpol
 Use yomancs,  Only : rmdi
 USE yomlun,   Only : nulnam
 Use yomhook,  Only : lhook, dr_hook
 Use rttov_const, Only: sensor_id_mw, sensor_id_po,&
- &                     surftype_land, surftype_sea, surftype_seaice
+ &                     surftype_land, surftype_sea, surftype_seaice,  ERRORSTATUS_SUCCESS 
 Use mod_cparam, Only: coef
 Use eda_rad_aux, Only: maxchans, rad_request
+USE YOMANA  , ONLY : NANDAT 
 use rttov_ec_mod, only: rttov_ec_opts, ipav
 
 Implicit none
@@ -164,7 +166,7 @@ Character(Len=256)  :: coutput     ! Output file with brightness tmperatures
 Character(Len=16)   :: coutput_mode! Type of output file
 Integer(Kind=jpim)  :: ipert       ! Perturbation number (if /=0 overwrites 
                                    ! what is in file
-Namelist /input/ cinput, coutput, coutput_mode, req, ipert
+Namelist /input/ cinput, coutput, coutput_mode, nandat, req, ipert
 
 #include "getsatid.intfb.h"
 #include "rttvi.h"
@@ -246,8 +248,8 @@ Do iinst = 1, ninst
   If(req(iinst)%platformid == -9) Cycle
   req(iinst)%rtidx = iinst
   Write(*, '(I3,x,A9,I2,x,A8,2x,I4,7x,I4,5x,I4)') iinst, &
-   &      Trim(chseries(req(iinst)%platformid))//'-',req(iinst)%satno, &
-   &      Trim(chsensor(req(iinst)%sensor)), req(iinst)%satid, &
+   &      Trim(platform_name(req(iinst)%platformid))//'-',req(iinst)%satno, &
+   &      Trim(inst_name(req(iinst)%sensor)), req(iinst)%satid, &
    &      req(iinst)%platformid, req(iinst)%sensor
 End Do  
 Print*
@@ -413,6 +415,7 @@ ierr = 0
 
 req(1:ninst)%ntotchan = 0  ! Read coefs for all channels and return number 
                            ! of channels
+
 Call rttvi(nproc,myproc,ierr,                                          &
  & ninst,lrttov_interpol,nrtlev,maxchans,                              &
  & req(1:ninst)%rtidx,                                                 &
@@ -511,8 +514,8 @@ Do iinst = 1, ninst
   If(req(iinst)%platformid == -9) Cycle
 
   Print*, 'Processing ',&
-   &     Trim(chseries(req(iinst)%platformid))//'-',req(iinst)%satno, ' ',&
-   &     chsensor(req(iinst)%sensor)
+   &     Trim(platform_name(req(iinst)%platformid))//'-',req(iinst)%satno, ' ',&
+   &     inst_name(req(iinst)%sensor)
   Print*, '  Channels        ',req(iinst)%channel(1:req(iinst)%nchan)
   If(loutchan)Then
     Print*, '  Output channels ',req(iinst)%outchannel(1:req(iinst)%nchan)
@@ -648,7 +651,7 @@ Do iinst = 1, ninst
      &    tbclr, radclr, tbtot, radtot, radcld, radcldlev,      &
      &    tau, tausfc, lretr_emis_tskin, tbobs, varout) 
 
-    If(ierr(iinst) /= 0)Then
+    If(ierr(iinst) /= ERRORSTATUS_SUCCESS)Then
       tbout(:,idone+1:idone+nprof) = rmdi
     Else
       Do iprof = 1, nprof

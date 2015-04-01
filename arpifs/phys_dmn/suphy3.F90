@@ -50,10 +50,12 @@ SUBROUTINE SUPHY3(KULOUT)
 
 !   2014-11, J. Masek
 !   Parameters for AC_CLOUD_MODEL2.
+
+!      F. Vana  05-Mar-2015  Support for single precision
 ! End Modifications
 !-------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
@@ -425,7 +427,7 @@ IF ( NRAY == 1 ) THEN
   GCC(4)=.1953E+07_JPRB
   GCC(5)=.1734E-11_JPRB
   GCC(6)=.1225E-16_JPRB
-  GCD4=.3608E-69_JPRB
+  GCD4  =.3608E-69_JPRD
   GCE4=.7563E+04_JPRB
   GIREC1=0.0_JPRB
   GIREC2=0.0_JPRB
@@ -1171,6 +1173,7 @@ RLAMB_WATER=0._JPRB
 
 CALL POSNAM(NULNAM,'NAMPHY3')
 READ(NULNAM,NAMPHY3)
+
 !     ------------------------------------------------------------------
 
 !*       3.    Print final values.

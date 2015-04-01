@@ -17,27 +17,29 @@ SUBROUTINE OBSVAD
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Kathib     28-Aug-2009 Optimizations.
+!      K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LECMWF, NCONF, NPRINTLEV
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LECMWF, NCONF
 USE YOMVAR   , ONLY : NSIM4D, NDIAG, NSIM4DL
 USE GOM_MOD  , ONLY : GOM, GOM5, GOM_PRINT_RMS
 USE YOMLUN   , ONLY : NULOUT 
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
-
-!*    ------------------------------------------------------------------
-
-!*    0 . SET UP TO 0. THE LOCAL ARRAY CONTAINING THE COST FUNCTION
-!*        FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
-!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "taskobad.intfb.h"
+
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBSVAD',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
 CALL GSTATS(42,0)
 
 !*    ------------------------------------------------------------------

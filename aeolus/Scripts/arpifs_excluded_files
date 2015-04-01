@@ -98,6 +98,7 @@ Tools/TestLongLines.F90
 support/latlon_handling_eecfi.F90
 support/latlon_handling_simple.F90
 support/compiler_features_aix.F90
+support/compiler_features_crayftn.F90
 support/compiler_features_f95.F90
 support/compiler_features_generic.F90
 support/compiler_features_gfortran.F90

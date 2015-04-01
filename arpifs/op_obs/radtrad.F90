@@ -62,14 +62,16 @@ SUBROUTINE RADTRAD(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 !     Niels Bormann    20-Jul-2011 Update IFS/RTTOV interface
 !     Alan Geer        17-Feb-2014 IFS/RTTOV interface improved
 !     LF Meunier       14-Apr-2014 CO2 slicing: don't allow the cloud top to be below the surface
+!     C. Lupu          19-Nov-2014 : Updates to sensors and platform lists from rttov_consts & error checking
 !     -----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMVAR   , ONLY : LTOVSCV  ,LCLDSINK 
 USE YOMDIMO  , ONLY : NMXTCHU, NPNAV, NPTNAV 
-USE YOMSATS  , ONLY : NJPPF, RADPRE, MSENSOR_AIRS, MSENSOR_IASI,  MSENSOR_CRIS, &
- & AIRSCHAN_BACK, IASICHAN_BACK, CRISCHAN_BACK
+USE YOMSATS  , ONLY : NJPPF, RADPRE, AIRSCHAN_BACK, IASICHAN_BACK, CRISCHAN_BACK
+USE RTTOV_CONST, ONLY : INST_ID_AIRS, INST_ID_IASI,  INST_ID_CRIS, &
+ & ERRORSTATUS_FATAL, ERRORSTATUS_SUCCESS  
 USE SATS_MIX , ONLY : LCO2_DIAG_AIRS, LCO2_DIAG_IASI, LABORT_RTTOV_FAILURE, NLSAT, &
  & CTOP_SFC_OFFSET
 USE YOMANCS  , ONLY : NMDI
@@ -164,8 +166,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !========================================================================
 
-ASSOCIATE(NGHG=>YGFL%NGHG, NGEMS=>YGFL%NGEMS)
 IF (LHOOK) CALL DR_HOOK('RADTRAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NGEMS=>YGFL%NGEMS, NGHG=>YGFL%NGHG)
 
 EC_OPTS%LCLOUD         = .FALSE.
 EC_OPTS%LINTERP        = .FALSE.
@@ -235,8 +237,8 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     IF(LTOVSCV .AND. LCLDSINK) THEN
       ZCTOP5(JJPF)=MIN(MAX(PCTOP5(JJPF+IDONE),51.0_JPRB),ZPSSAT5(JJPF)-CTOP_SFC_OFFSET)     ! cloud top pressure
       ZCAMT5(JJPF)=MIN(MAX(PCAMT5(JJPF+IDONE),0.0_JPRB),1.0_JPRB)     ! cloud amount
-    ELSEIF (((KSENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS).OR.&
-        &  ((KSENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI))  THEN
+    ELSEIF (((KSENSOR == INST_ID_AIRS).AND.LCO2_DIAG_AIRS).OR.&
+        &  ((KSENSOR == INST_ID_IASI).AND.LCO2_DIAG_IASI))  THEN
       ZCTOP5(JJPF)=MIN(MAX(PCTOP5(JJPF+IDONE),51.0_JPRB),ZPSSAT5(JJPF)-CTOP_SFC_OFFSET)     ! cloud top pressure
       ZCAMT5(JJPF)=MIN(MAX(PCAMT5(JJPF+IDONE),0.0_JPRB),1.0_JPRB)     ! cloud amount
     ELSE
@@ -275,20 +277,6 @@ PACKET_LOOP: DO JJPACK=1,IPACK
       ENDDO
     ENDDO
   ENDIF
-! The following bit has not been tested yet
-!  IF(NGRG > 0) THEN
-!    DO JF=1,NGEMS
-!      DO JJPF=1,IEND
-!        IF(YDGEMSPROF5(JJPF+IDONE,JF)%LRTTOV) THEN
-!          IF(YDGEMSPROF5(JJPF+IDONE,JF)%IGRIB == 210123) JP=IPAV%CO
-!          IF(YDGEMSPROF5(JJPF+IDONE,JF)%IGRIB == 210123) LLTRACER(4)=.TRUE. !CO
-!          ZPROF(:,JP,JJPF)=YDGEMSPROF(JJPF+IDONE,JF)%RTTOVPROF(:)
-!          ZPROF5(:,JP,JJPF)=YDGEMSPROF5(JJPF+IDONE,JF)%RTTOVPROF(:)
-!        ENDIF
-!      ENDDO
-!    ENDDO
-!  ENDIF
-
 
 !*    2.3  Set indices of TOVS channels
 !*         Perform radtiative transfer calculations
@@ -308,11 +296,11 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   ! Reset channel numbers to the values in the reduced set initialised in 
   ! RTTVI
   SELECT CASE (KSENSOR)
-     CASE (MSENSOR_AIRS)
+     CASE (INST_ID_AIRS)
         ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
-     CASE (MSENSOR_IASI)
+     CASE (INST_ID_IASI)
         ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
-     CASE (MSENSOR_CRIS)
+     CASE (INST_ID_CRIS)
         ICHID(1:ICHPF) = CRISCHAN_BACK(ICHID(1:ICHPF))
   END SELECT
   IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
@@ -330,7 +318,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
    &    EC_OPTS,                              &
    &    ZTB5, ZTB)
 
-  IF(IFAIL == 2)THEN
+  IF(IFAIL == ERRORSTATUS_FATAL)THEN
     WRITE(CLERROR, *) 'Problems in RTTOV call for satellite ',ksat
     IF( LABORT_RTTOV_FAILURE ) THEN
     CALL ABOR1(CLERROR)
@@ -346,7 +334,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 !*    2.5.AD  Emissivity
 
   ICHPF=0
-  IF(IFAIL == 0)THEN
+  IF(IFAIL == ERRORSTATUS_SUCCESS)THEN
   PF_LOOP_EG: DO JJPF=1,IEND
       DO JCH=1,KNCH(JJPF+IDONE)
         ICHPF=ICHPF+1
@@ -357,7 +345,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
 !*   2.2.AD Additional gases
 
-  IF(NGHG > 0 .AND. IFAIL == 0) THEN
+  IF(NGHG > 0 .AND. IFAIL == ERRORSTATUS_SUCCESS) THEN
     DO JF=1,NGEMS
       DO JJPF=1,IEND
           IF(YDGEMSPROF5(JJPF+IDONE,JF)%LRTTOV) THEN
@@ -371,27 +359,12 @@ PACKET_LOOP: DO JJPACK=1,IPACK
       ENDDO
     ENDDO
   ENDIF
-! The following bit has not been tested yet
-!  IF(NGRG > 0) THEN
-!    DO JF=1,NGEMS
-!      DO JJPF=1,IEND
-!        IF(IFAIL(JJPF) == 0)THEN
-!          IF(YDGEMSPROF5(JJPF+IDONE,JF)%LRTTOV) THEN
-!            IF(YDGEMSPROF5(JJPF+IDONE,JF)%IGRIB == 210123) JP=IPAV%CO
-!            YDGEMSPROF(JJPF+IDONE,JF)%RTTOVPROF(:) = &
-!               & YDGEMSPROF(JJPF+IDONE,JF)%RTTOVPROF(:) &
-!               & + ZPROF(:,JP,JJPF)
-!          ENDIF
-!        ENDIF
-!      ENDDO
-!    ENDDO
-!  ENDIF
 
 !*    2.1.AD  Profile variables, surface, T2m, q2m, Ts and Ps.
 !*         Ozon, cloud pressure and amount, emissivity
 !*         Surface indicators and angles
 
-  IF(IFAIL == 0)THEN
+  IF(IFAIL == ERRORSTATUS_SUCCESS)THEN
   DO JJPF=1,IEND
       PTQOSAT(JJPF+IDONE,:,1) = PTQOSAT(JJPF+IDONE,:,1) &
         & + ZPROF(:,IPAV%T,JJPF)
@@ -426,6 +399,6 @@ CALL RTTOV_EC_ALLOC_AD(IFAIL, KSAT, IMXCHPF, NJPPF, NLSAT, &
  &    EC_OPTS,                     &
  &    0_JPIM)
 
-IF (LHOOK) CALL DR_HOOK('RADTRAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('RADTRAD',1,ZHOOK_HANDLE)
 END SUBROUTINE RADTRAD

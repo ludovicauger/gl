@@ -63,10 +63,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NSPEC2=>YRDIM%NSPEC2, &
- & NPSP=>YRMP%NPSP, NSPEC2V=>YRMP%NSPEC2V)
 IF (LHOOK) CALL DR_HOOK('CVARU2AD',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NPSP=>YRMP%NPSP, NSPEC2V=>YRMP%NSPEC2V)
 
 !     ------------------------------------------------------------------
 
@@ -94,6 +94,6 @@ IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP=ZSP
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CVARU2AD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CVARU2AD',1,ZHOOK_HANDLE)
 END SUBROUTINE CVARU2AD

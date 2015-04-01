@@ -36,9 +36,11 @@ CREATE TABLE radiance_body AS(
   rank_cld        pk9real,      // channel ranking for cloud detection for AIRS and IASI only.
   tausfc          pk9real,      // Surface transmittance for radiances - to be moved to radiance_body table
   skintemp_retr   pk9real,      // Skin temperature retrieved from observations, emissivity atlas and FG
+  tbclear         pk9real,      // Diagnostic clear-sky FG brightness temperature
 
   emis_rtin       pk9real,      // Input surface emissivity for RTTOV (can be outside 0-1 to prompt internal calculations)
   emis_atlas      pk9real,      // Surface emissivity estimate from an atlas
+  emis_atlas_error pk9real,     // Error in surface emissivity estimate from an atlas
   emis_retr       pk9real,      // Surface emissivity retrieved from observations and FG
   emis_fg         pk9real,      // Surface emissivity used in FG simulations (pre-set or RTTOV-internal)
   cold_nedt       pk9real,      //  NOISE-EQUIVALENT DELTA TEMPERATURE WHILE VIEWING COLD TARGET

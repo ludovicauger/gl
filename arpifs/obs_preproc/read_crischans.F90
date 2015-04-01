@@ -24,13 +24,15 @@ SUBROUTINE READ_CRISCHANS(KERR)
 !     -------------
 !     12/12/06   Original version   A. Collard
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!     19/11/14  C. Lupu  Updates to sensors and platform lists from rttov_consts
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LECMWF
-USE YOMSATS  , ONLY : MSENSOR_CRIS, M__MaxCRISChans, M__NumCRISChans, &
+USE YOMSATS  , ONLY : M__MaxCRISChans, M__NumCRISChans, &
  & CRISCHAN, MSENSOR_CHANCOUNT
+USE RTTOV_CONST  , ONLY : INST_ID_CRIS
 USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMLUN   , ONLY : NULOUT ,NULUSR3
 USE MPL_MODULE
@@ -89,7 +91,7 @@ IF (LHOOK) CALL DR_HOOK('READ_CRISCHANS',0,ZHOOK_HANDLE)
   ALLOCATE(CRISCHAN(I__number_of_channels))
   M__NumCRISChans = I__number_of_channels
   CRISCHAN(:) = I__channels(1:I__number_of_channels)
-  MSENSOR_CHANCOUNT(MSENSOR_CRIS) = M__NumCRISChans
+  MSENSOR_CHANCOUNT(INST_ID_CRIS) = M__NumCRISChans
 
 IF (LHOOK) CALL DR_HOOK('READ_CRISCHANS',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_CRISCHANS

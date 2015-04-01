@@ -143,8 +143,8 @@ REAL(KIND=JPRB) :: ZZPRETOPO
 
 ! -----------------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GNHDLRB',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 ! -----------------------------------------------------------------------------
 
@@ -234,8 +234,8 @@ ENDIF
 
 ! -----------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GNHDLRB',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE GNHDLRB
 

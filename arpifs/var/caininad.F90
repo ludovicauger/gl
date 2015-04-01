@@ -25,7 +25,6 @@ SUBROUTINE CAININAD(YDVAZG)
 !        C.Soci        07-Oct-2004 set Im coef for n=0 to 0 moved in SPECIMZERO
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        L.Isaksen     05-Sep-2005 Adapt for grid point q
-!        A.Dethof      23-Jan-2007 Add GEMS GRG fields
 !        M.Fisher  15-Feb-2013 CVA_DATA and SCALP_STRUCT
 !     ------------------------------------------------------------------
 
@@ -63,7 +62,7 @@ TYPE(CONTROL_VECTOR),INTENT(IN)    :: YDVAZG
 
 REAL(KIND=JPRB) :: ZMULM(YRDIM%NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
-INTEGER(KIND=JPIM) ::  jn, js, jl, jf, ii, jg, ibeg, iend, il, jj, jghg, jgrg
+INTEGER(KIND=JPIM) ::  jn, js, jl, jf, ii, jg, ibeg, iend, il, jj, jghg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -76,14 +75,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spec_split.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NS3D=>YRDIMF%NS3D, NS2D=>YRDIMF%NS2D, &
- & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
- & NPSP=>YRMP%NPSP, NPROCM=>YRMP%NPROCM, NBSETLEV=>YRMP%NBSETLEV, &
- & YGRG=>YGFL%YGRG, YGHG=>YGFL%YGHG, YO3=>YGFL%YO3, NGHG=>YGFL%NGHG, &
- & YQ=>YGFL%YQ, NGRG=>YGFL%NGRG, &
- & GFL=>YRGFL%GFL, &
- & NFLEVL=>YRDIMV%NFLEVL)
 IF (LHOOK) CALL DR_HOOK('CAININAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NGHG=>YGFL%NGHG, YGHG=>YGFL%YGHG, YO3=>YGFL%YO3, YQ=>YGFL%YQ, &
+ & NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, NSMAX=>YRDIM%NSMAX, &
+ & NSPEC2=>YRDIM%NSPEC2, &
+ & NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
+ & NFLEVL=>YRDIMV%NFLEVL, &
+ & GFL=>YRGFL%GFL, &
+ & NASM0=>YRLAP%NASM0, &
+ & NBSETLEV=>YRMP%NBSETLEV, NPROCM=>YRMP%NPROCM, NPSP=>YRMP%NPSP)
 !     ------------------------------------------------------------------
 
 IF (JB_STRUCT%WJBCONF%LJBWAVELET) CALL ABOR1 ('CAININAD CANNOT BE USED WITH WAVELET JB')
@@ -98,8 +98,8 @@ ELSE
   zmulm(:) = 0.5_JPRB
   IF (MYSETW == NPROCM(0)) THEN
     DO jn=0,NSMAX
-      zmulm(YRLAP%NASM0(0)+2*jn  ) = 1.0_JPRB  ! Real part
-      zmulm(YRLAP%NASM0(0)+2*jn+1) = 0.0_JPRB  ! Imaginary part
+      zmulm(NASM0(0)+2*jn  ) = 1.0_JPRB  ! Real part
+      zmulm(NASM0(0)+2*jn+1) = 0.0_JPRB  ! Imaginary part
     ENDDO
   ENDIF
 ENDIF
@@ -137,7 +137,7 @@ IF (YDVAZG%linitcv) THEN
           ZSP(jl,js) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)
         ENDDO
       ENDDO
-      CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+      CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YQ%MP,:))
     ENDIF
     IF (YO3%LGP) THEN
@@ -147,7 +147,7 @@ IF (YDVAZG%linitcv) THEN
           ZSP(jl,js) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)
         ENDDO
       ENDDO
-      CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+      CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YO3%MP,:))
     ENDIF
     DO JGHG=1,NGHG
@@ -158,20 +158,8 @@ IF (YDVAZG%linitcv) THEN
             ZSP(jl,js) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)
           ENDDO
         ENDDO
-        CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+        CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
          & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
-      ENDIF
-    ENDDO
-    DO JGRG=1,NGRG
-      IF (YGRG(JGRG)%LGP) THEN
-        DO js=1,NSPEC2
-          DO jl=1,NFLEVL
-            ii=ii+1
-            ZSP(jl,js) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)
-          ENDDO
-        ENDDO
-        CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
-         & PGP=GFL(:,:,YGRG(JGRG)%MP,:))
       ENDIF
     ENDDO
     DEALLOCATE(ZSP)
@@ -271,6 +259,6 @@ IF (LR2D) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CAININAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CAININAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CAININAD

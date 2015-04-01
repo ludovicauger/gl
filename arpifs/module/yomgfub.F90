@@ -12,7 +12,7 @@ SAVE
 
 ! GFUBUF                : buffer
 
-TYPE(gridpoint_buffer) :: GFUBUF
+TYPE(gridpoint_buffer), POINTER :: GFUBUF => NULL()
 
 !      containing pointers
 

@@ -35,26 +35,36 @@ SUBROUTINE SUALLDFI(KULOUT)
 !        Original : 98-10-21
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
+
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMJCDFI , ONLY : RACCSPA3, RACCSPA2, RACCSPA1, NSUBDFI, DFICHECK
-USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMMP0   , ONLY : NPRINTLEV
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ILEN
 LOGICAL :: LLALLOC,LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-ASSOCIATE(NS3D=>YRDIMF%NS3D, NFD2D=>YRDIMF%NFD2D, &
- & NSPEC2=>YRDIM%NSPEC2, &
- & NFLSUR=>YRDIMV%NFLSUR, NFLEVL=>YRDIMV%NFLEVL)
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALLDFI',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ & NFD2D=>YRDIMF%NFD2D, NS3D=>YRDIMF%NS3D, &
+ & NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR)
+!     ------------------------------------------------------------------
+
 LLP = NPRINTLEV >= 1
 
 IF(LLP) WRITE(KULOUT,9000)'SUALLDFI- Initialization of the DFI at level 2'&
@@ -93,6 +103,7 @@ RACCSPA2(:,:,:)  =0.0_JPRB
 RACCSPA1(:,:)    =0.0_JPRB
 DFICHECK(:) = 0.0_JPRB
 
-IF (LHOOK) CALL DR_HOOK('SUALLDFI',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUALLDFI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALLDFI

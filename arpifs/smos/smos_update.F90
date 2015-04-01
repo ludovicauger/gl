@@ -32,8 +32,8 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
  USE YOMGEM    , ONLY : YRGEM
  USE YOMLUN    , ONLY : NULOUT
  USE YOMANCS   , ONLY : RMDI
- USE YOMSMOS   , ONLY : NPOL_MAX, NANG_MAX, SMOS_OBS_POS
- USE PARSMOS    ,ONLY : NSMOS_ANG, DELTA_ANG
+ USE YOMSMOS   , ONLY : NPOL_MAX, NANG_MAX, SMOS_OBS_POS, NSMOS_ANG, DELTA_ANG
+ !USE PARSMOS    ,ONLY : NSMOS_ANG, DELTA_ANG
 
  IMPLICIT NONE
 
@@ -48,14 +48,12 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
  REAL(KIND=JPRB)                :: ZINFO(0), ZOBSERR, ZOBS
  REAL(KIND=JPRB)                :: ZHOOK_HANDLE, ZOBSANG
 
-
 #include "getdb.h"
 #include "putdb.h"
 !
 #include "fcobs.func.h"
 #include "openmp_obs.h"
 
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
  IF (LHOOK) CALL DR_HOOK('SMOS_UPDATE',0,ZHOOK_HANDLE)
 
 !Loop polaristions 
@@ -67,7 +65,7 @@ ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
   CALL GETDB('MWAVE_UPDATE_SMOS',0, ILEN, INFO, 3, ZINFO, 0, &
        & -1, -1, -1, -1, -1, -1)  
 
-     WRITE(NULOUT,*) 'SMOS_UPDATE: IPOL,ILEN FROM GETDB,NGPTOT,NSTEP=',IPOL,ILEN,NGPTOT,NSTEP
+     WRITE(NULOUT,*) 'SMOS_UPDATE: IPOL,ILEN FROM GETDB,NGPTOT,NSTEP=',IPOL,ILEN,YRGEM%NGPTOT,NSTEP
 
    DO IANG = 1, NANG_MAX
 
@@ -88,8 +86,7 @@ ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 
        ! If a RMDI is found, but this observation was still selected in smos_process as  
        ! being the closest to a grid point, then I still want to keep the flag as defined in yomsmos
-       IF (ROBHDR (JOBS,MDB_TB_FLAG_SMOS) == SMOS_OBS_POS .AND. &
-         & PSMOS_TB_BUF (JROF,IPOL,IANG)==RMDI) &
+       IF (ROBHDR (JOBS,MDB_TB_FLAG_SMOS) == SMOS_OBS_POS .AND. PSMOS_TB_BUF (JROF,IPOL,IANG)==RMDI) &
          &   ROBHDR (JOBS,MDB_TB_FLAG_SMOS)  = KSMOS_BUF (JROF,IPOL,IANG)
 
        ! Only active obs is mapped back to obs space 
@@ -132,7 +129,6 @@ ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 
   IF (LHOOK) CALL DR_HOOK('SMOS_UPDATE',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE SMOS_UPDATE

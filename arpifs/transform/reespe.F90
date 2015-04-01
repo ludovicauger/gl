@@ -70,9 +70,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dir_trans.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NSPEC2=>YRDIM%NSPEC2)
 IF (LHOOK) CALL DR_HOOK('REESPE',0,ZHOOK_HANDLE)
+ASSOCIATE(NRESOL=>YRDIM%NRESOL, NSPEC2=>YRDIM%NSPEC2, &
+ & NGPTOT=>YRGEM%NGPTOT)
 !     ------------------------------------------------------------------
 
 !  Initialisation
@@ -102,11 +102,11 @@ ELSE
 ENDIF
 IGF = ISTG-1
 
-CALL DIR_TRANS(PSPSCALAR=PSPEC(1:ILF,:),KPROMA=NGPTOT,KVSETSC=IVSETSC(1:IGF),&
- & PGP=PREEL)  
+CALL DIR_TRANS(PSPSCALAR=PSPEC(1:ILF,:),KRESOL=NRESOL,KPROMA=NGPTOT,&
+ & KVSETSC=IVSETSC(1:IGF),PGP=PREEL)  
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('REESPE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('REESPE',1,ZHOOK_HANDLE)
 END SUBROUTINE REESPE

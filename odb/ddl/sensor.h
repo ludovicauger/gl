@@ -16,3 +16,4 @@ SET $meteosat  = 20;
 SET $iras      = 26;
 SET $mwts      = 27;
 SET $mwhs      = 28;
+SET $gmi       = 71;

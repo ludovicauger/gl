@@ -40,12 +40,14 @@ module XML_module
   !   28-Apr-2011 J. de Kloe adapt to use on 64-bit platforms
   !   08-Sep-2011 J. de Kloe make all integers default to let it work on 64-bit
   !   10-Apr-2012 J. de Kloe make fully portable to 64-bit systems
+  !   25-Feb-2014 J. de Kloe remove private declarations since these
+  !                          generate warnings for some fortran compilers
+  !                          (it is not allowed according to F90 standard)
+  !   17-Mar-2014 J. de Kloe phase out verbosity module
   !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE ErrorHandler, only: no_error, error_xml, error_reading_file, &
                           error_programming, error_opening_file,&
                           error_allocate, error_c_interface
@@ -57,7 +59,8 @@ module XML_module
   implicit none
 
   ! make all module contents private, unless explicitely stated otherwise
-  private
+  !seems not to work correctly for Fortran90
+  !private
 
   ! some constant parameters
   integer, parameter :: max_str_len    = 512
@@ -83,8 +86,8 @@ module XML_module
      character(len=max_str_len) :: xml_namespace_uri
   end type xml_node_type
 
-  ! the default verbosity setting is Error (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
+  ! debug output or not
+  logical, save :: debug = .false.
 
   logical, save :: module_is_initialised = .false.
   !  #]
@@ -564,10 +567,10 @@ module XML_module
 contains
   !------------------------------------------
   ! public functions/subroutines
-  subroutine Init_XML(error_flag, ChoosenVerbosity)
+  subroutine Init_XML(error_flag, debugoutput)
     !  #[
     integer,           intent(out) :: error_flag
-    integer, optional, intent(in)  :: ChoosenVerbosity
+    logical, optional, intent(in)  :: debugoutput
 
     ! local variables
     integer(i2_) :: longsize
@@ -579,11 +582,7 @@ contains
     error_flag = no_error
     longsize = get_size_of_long()
 
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
-
-    if (LocalVerbosity >= VerbosityWarn) &
-         call print_verbosity_setting(LocalVerbosity,&
-                                      ModuleName="Classification")
+    IF (present(debugoutput)) debug = debugoutput
 
     if (longsize .eq. nbytes_i4_) then
        exp_xml_no_c_error       = int(get_xf_cfi_ok_c4())
@@ -724,8 +723,7 @@ contains
     END IF
 
     deallocate(xml_tree)
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"xml_tree has been deleted"
+    IF (debug) print *,"xml_tree has been deleted"
 
   end subroutine delete_xml_tree
     !  #]
@@ -1641,7 +1639,7 @@ contains
        end if
        IF (c_error .eq. exp_c_error) THEN
           ! exception: in case of an empty node, just issue a warning, no error
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
+          IF (debug) THEN
              print *,"WARNING: this node seems to be empty !!!!!!!"
              print *,"Are you sure this is alright ???"
              print *,"path = ",trim(path)

@@ -47,14 +47,15 @@ SUBROUTINE CPCFU(KST,KND,KSTC,KENDC,KSTGLO,LDFSTEP,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      Y.Seity       15-Jan-2007 add graupel and hail 
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYN   , ONLY : YRDYN
-USE YOMCFU   , ONLY : NFDCFU, NTYPCFU, TYPE_CFU, LREACFU, NFRRC
+USE YOMRIP   , ONLY : YRRIP
+USE YOMCFU   , ONLY : YRCFU
 USE YOMCST   , ONLY : RG
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGFUB  , ONLY : GFUBUF
@@ -147,7 +148,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRSDNI(YRDIM%NPROMA)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZGFU(YRDIM%NPROMA,NFDCFU)
+REAL(KIND=JPRB) :: ZGFU(YRDIM%NPROMA,YRCFU%NFDCFU)
 REAL(KIND=JPRB) :: ZFPREC9(YRDIM%NPROMA) ! past cumulated flux of total precipitations
 REAL(KIND=JPRB) :: ZFPREC0(YRDIM%NPROMA) ! instantaneous flux of total precipitations
 REAL(KIND=JPRB) :: ZSQPRE(YRDIM%NPROMA)  ! instantaneous flux of total squared precipitations
@@ -164,10 +165,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('CPCFU',0,ZHOOK_HANDLE)
+ASSOCIATE(LREACFU=>YRCFU%LREACFU, NFDCFU=>YRCFU%NFDCFU, NFRRC=>YRCFU%NFRRC, &
+ & NTYPCFU=>YRCFU%NTYPCFU, TYPE_CFU=>YRCFU%TYPE_CFU, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 !*    1.    PREPARATIONS
@@ -422,6 +425,6 @@ CALL SC2WRG(GFUBUF,KSTGLO,KSTC,KENDC,ZGFU)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPCFU',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPCFU',1,ZHOOK_HANDLE)
 END SUBROUTINE CPCFU

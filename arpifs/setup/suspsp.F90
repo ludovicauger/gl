@@ -71,9 +71,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sp2lnsp.intfb.h"
 
 !     ----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUSPSP',0,ZHOOK_HANDLE)
 ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
  & NBSETSP=>YRMP%NBSETSP)
-IF (LHOOK) CALL DR_HOOK('SUSPSP',0,ZHOOK_HANDLE)
 !     ----------------------------------------------------------------------------
 
 !*  1. Broadcast mean value of surface pressure
@@ -101,6 +101,6 @@ IF (ZSPW0(1) > 5.E+4_JPRB) THEN
 ENDIF
 
 !     ----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUSPSP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUSPSP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPSP

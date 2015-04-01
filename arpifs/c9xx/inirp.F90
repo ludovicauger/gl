@@ -49,8 +49,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkr923.func.h"
 
 
-ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('INIRP',0,ZHOOK_HANDLE)
+ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
+ & NASN0=>YRLAP%NASN0)
 
 !     ------------------------------------------------------------------
 
@@ -80,7 +81,7 @@ IF (NLISSP == 2) THEN
       ZKR=REAL(JN,JPRB)-FLISB
       ZPDL=EXP(SIGN(1.0_JPRB,ZKR)*(ABS(ZKR)**FLISA))
       DO JM=-JN,JN
-        XPDL(YRLAP%NASN0(JN)+JM)=ZPDL
+        XPDL(NASN0(JN)+JM)=ZPDL
       ENDDO
     ENDDO
   ENDIF
@@ -89,6 +90,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('INIRP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('INIRP',1,ZHOOK_HANDLE)
 END SUBROUTINE INIRP

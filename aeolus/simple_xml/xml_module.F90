@@ -64,6 +64,12 @@ module XML_module
   !     07-Jul-2011 J. de Kloe  add some code to display the path of the
   !                             xml_node in case an error occurs in the
   !                             add_attr_to_node subroutine
+  !     19-Feb-2014 J. de Kloe  remove private declarations inside types
+  !                             since these generate warnings for some
+  !                             fortran compilers 
+  !                             (it is not allowed according to F90 standard)
+  !     17-Mar-2014 J. de Kloe  phase out verbosity module
+  !     20-Mar-2014 J. de Kloe  add some logmsg calls
   !
   !  #]
   !  #[ Known problems/limitations:
@@ -79,19 +85,19 @@ module XML_module
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE LunManager, only: get_lun, free_lun, fileunit_stdout
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE ErrorHandler, only: no_error, error_reading_file, error_opening_file,&
                           error_allocate, error_programming, error_xml
   USE c_support, only: get_filesize
   USE Compiler_Features, only: retchar,tabchar,newline
+  USE logging, only: logmsg, log_error
   !  #]
   !  #[ types, variables and parameters
 
   implicit none
 
   ! make all module contents private, unless explicitely stated otherwise
-  private
+  ! seems not to work correctly for Fortran90
+  !private
 
   integer, parameter :: max_str_len = 512
   ! should be large enough for all string variables.
@@ -110,14 +116,18 @@ module XML_module
   integer, parameter :: max_attr_name_len = 64
 
   type node_attr_type
-     private
+     ! regrettably private components is public types are not allowed 
+     ! according to the F90 standard ...
+     !private
      character, dimension(:), pointer :: name
      character, dimension(:), pointer :: value
      type(node_attr_type), pointer :: next_attr
   end type node_attr_type
 
   type xml_node_type
-     private
+     ! regrettably private components is public types are not allowed 
+     ! according to the F90 standard ...
+     !private
      character, dimension(:), pointer :: name
      character, dimension(:), pointer :: value
      type(node_attr_type),    pointer :: first_attr
@@ -172,8 +182,8 @@ module XML_module
   ! "xmlns:xsi" and "xsi:noNamespaceSchemaLocation"
   logical, save :: Do_Allow_xmlns_Attr = .true.
 
-  ! the default verbosity setting is Err (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
+  ! debug output or not
+  logical, save :: debug = .false.
 
   !  #]
   !  #[ Module interface
@@ -204,12 +214,12 @@ module XML_module
 contains
   !----------------------------------------
   ! init and close the module
-  subroutine Init_XML(error_flag, ChoosenVerbosity, &
+  subroutine Init_XML(error_flag, debugoutput, &
                       CaseSensitiveTagNames, UseEmptyTags, Allow_xmlns_Attr)
     !  #[
 
     integer, intent(out) :: error_flag
-    integer, optional, intent(in) :: ChoosenVerbosity
+    logical, optional, intent(in) :: debugoutput
     logical, optional, intent(in) :: CaseSensitiveTagNames
     logical, optional, intent(in) :: UseEmptyTags
     logical, optional, intent(in) :: Allow_xmlns_Attr
@@ -218,7 +228,7 @@ contains
     ! routine compatible with the one in the ee_cfi_wrapper module
     error_flag = no_error
 
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
+    IF (present(debugoutput)) debug = debugoutput
 
     IF (present(CaseSensitiveTagNames)) &
          TagNamesCaseSensitive = CaseSensitiveTagNames
@@ -231,10 +241,7 @@ contains
     ! allow xml-namespace attributes containing a colonm ':'
     IF (present(Allow_xmlns_Attr)) Do_Allow_xmlns_Attr = Allow_xmlns_Attr
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"SimpleXML module has been initialised"
-       call print_verbosity_setting(LocalVerbosity,ModuleName="SimpleXML")
-    END IF
+    IF (debug) print *,"SimpleXML module has been initialised"
 
     ! this was default, but since the ee_cfi library seems not to
     ! to this, set it to false for now.
@@ -249,13 +256,10 @@ contains
     !  #[
 
     IF (.not. module_is_initialised) THEN
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"Module was not initialised, nothing to do"
-       return
+       IF (debug) print *,"Module was not initialised, nothing to do"
     END IF
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"closing SimpleXML module"
+    IF (debug) print *,"closing SimpleXML module"
     module_is_initialised = .false.
 
   end subroutine Close_XML
@@ -281,13 +285,11 @@ contains
        return
     END IF
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"deleting xml_tree"
+    IF (debug) print *,"deleting xml_tree"
     call DeleteNode(xml_tree,error_flag)
     if (error_flag .ne. no_error) return
     deallocate(xml_tree)
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"xml_tree has been deleted"
+    IF (debug) print *,"xml_tree has been deleted"
 
   end subroutine Delete_xml_tree
     !  #]
@@ -301,8 +303,7 @@ contains
 
     error_flag = no_error
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"creating xml_tree"
+    IF (debug) print *,"creating xml_tree"
 
     allocate(xml_tree, STAT=status)
     if (status .ne. 0) then
@@ -316,8 +317,7 @@ contains
     IF (error_flag .ne. no_error) return
 
     xml_tree%is_root_node = .true.
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"done creating xml_tree"
+    IF (debug) print *,"done creating xml_tree"
 
     ! we have a tree now with only one element,
     ! so let the last_visited pointer point to this root node
@@ -342,7 +342,7 @@ contains
 
     error_flag = no_error
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"adding child:"
        print *,"path = ",trim(path)
        print *,"name = ",trim(name)
@@ -373,7 +373,7 @@ contains
 
     error_flag = no_error
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"setting node text:"
        print *,"path = [",trim(path),"]"
        print *,"text = [",trim(text),"]"
@@ -478,7 +478,7 @@ contains
 
     error_flag = no_error
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"setting node attribute:"
        print *,"path = ",trim(path)
        print *,"attribute name  = [",trim(attr_name),"]"
@@ -523,7 +523,7 @@ contains
 
     error_flag = no_error
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"reading node attribute string:"
        print *,"path = ",trim(path)
        print *,"attribute name  = [",trim(attr_name),"]"
@@ -544,9 +544,7 @@ contains
     call get_attr_value_from_node(xml_node,attr_name,attr_value,error_flag,&
                                   silent)
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"attribute value = [",trim(attr_value),"]"
-    END IF
+    IF (debug) print *,"attribute value = [",trim(attr_value),"]"
 
   end subroutine xml_tree_read_string_attribute
     !  #]
@@ -565,7 +563,7 @@ contains
     
     error_flag = no_error
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"getting xml element:"
        print *,"path = ",trim(path)
     END IF
@@ -600,8 +598,7 @@ contains
        ! in this case the result is an empty string, which is a VALID result
     END IF
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"trim(node_value) = ",trim(node_value)
+    IF (debug) print *,"trim(node_value) = ",trim(node_value)
 
   end subroutine xml_node_get_string
     !  #]
@@ -616,7 +613,7 @@ contains
     ! local variables
     type(xml_node_type), pointer :: xml_node
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"getting xml element:"
        print *,"path = ",trim(path)
     END IF
@@ -698,6 +695,7 @@ contains
     character(len=max_str_len)    :: attr_name  ! ee_cfi maximum is 64
     character(len=max_str_len)    :: attr_value ! ee_cfi maximum is ??
     character(len=max_str_len)    :: remaining_text
+    character(len=256) :: txt_filesize
     logical :: first_node
 
     ! init to null which will be returned in case of errors
@@ -708,9 +706,10 @@ contains
     ! read the full xml file in a text buffer for easier parsing
     filesize = get_filesize(filename)
     IF (filesize .le. 0) THEN
-       print *,"could not open the file: ",trim(filename)
-       print *,"to retrieve its size (or size equals zero)"
-       print *,"reported filesize = ",filesize
+       write(txt_filesize,*,err=997) filesize
+       call logmsg(log_error,"could not open the file: "//trim(filename)//&
+            " to retrieve its size (or size equals zero). "//&
+            " Reported filesize = "//trim(adjustl(txt_filesize)))
        error_flag = error_reading_file       
        return
     END IF
@@ -723,8 +722,7 @@ contains
        return
     END IF
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"opening xml file: ",trim(filename)
+    IF (debug) print *,"opening xml file: ",trim(filename)
     fileunit = get_lun()
     IF (fileunit .lt. 0) THEN
        print *,"ERROR in read_xml_file():"
@@ -742,7 +740,7 @@ contains
     close(unit=fileunit)
     call free_lun(fileunit)
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"successfully read ",filesize," bytes into memory"
        !print *,"BUFFER = "
        !print "(a)",chararray2string(buffer)
@@ -760,7 +758,7 @@ contains
           return
        END IF
 
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"inside readloop: type = ",type,&
                " trim(text) = ",trim(text),&
                " bufferpos = ",bufferpos
@@ -776,13 +774,11 @@ contains
           !  #]
        case(elem_is_xml_def)
           !  #[
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"xml_def:    ",trim(text)
+          IF (debug) print *,"xml_def:    ",trim(text)
           !  #]
        case(elem_is_node_start)
           !  #[
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"node_start: ",trim(text)
+          IF (debug) print *,"node_start: ",trim(text)
           IF (first_node) THEN
              first_node = .false.
              ! this is by definition the root node
@@ -814,7 +810,7 @@ contains
           END IF
 
           IF (len_trim(remaining_text) .ne. 0) THEN
-             IF (LocalVerbosity .ge. VerbosityReport) THEN
+             IF (debug) THEN
                 print *,"some attributes seem to be present"
                 print *,"remaining_text = ",trim(remaining_text)
              END IF
@@ -846,8 +842,7 @@ contains
           !  #]
        case(elem_is_node_end)
           !  #[
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"node_end:   ",trim(text)
+          IF (debug) print *,"node_end:   ",trim(text)
 
           ! check if the name of the closing tag corresponds to the opening tag
           IF ( trim(text(2:)) .ne. &
@@ -882,8 +877,7 @@ contains
           !  #]
        case(elem_is_empty_node)
           !  #[
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"empty_node: ",trim(text)
+          IF (debug) print *,"empty_node: ",trim(text)
           ! an empty node still can have attributes, so split it
           call split_node_text(text, node_text, remaining_text)
           ! remind that the trailing / already is removed by the
@@ -899,7 +893,7 @@ contains
           END IF
 
           IF (len_trim(remaining_text) .ne. 0) THEN
-             IF (LocalVerbosity .ge. VerbosityReport) THEN
+             IF (debug) THEN
                 print *,"some attributes seem to be present"
                 print *,"remaining_text = ",trim(remaining_text)
              END IF
@@ -928,7 +922,7 @@ contains
           !  #]
        case(elem_is_node_text)
           !  #[
-          IF (LocalVerbosity .ge. VerbosityReport) &
+          IF (debug) &
                print *,"node_text:  [",trim(text),"]"
           ! save the text, and only add it to the node when we found
           ! the closing tag. In this way we can be sure whether there are
@@ -947,8 +941,7 @@ contains
           !  #]
        case(elem_is_comment)
           !  #[
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"comment_text:  [",trim(text),"]"
+          IF (debug) print *,"comment_text:  [",trim(text),"]"
           ! just ignore comments
           ! (or should we store them and write them when the xml_tree is
           !  written to file?? Remind that the ee_cfi xml file handling
@@ -957,8 +950,7 @@ contains
           !  #]
        case(eof_reached)
           !  #[
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"EOF reached, done parsing ..."
+          IF (debug) print *,"EOF reached, done parsing ..."
           exit readloop
           !  #]
        case default
@@ -968,7 +960,7 @@ contains
           return
        end select
 
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           IF (associated(xml_tree)) THEN
              print *,"last visited = ",&
                   trim(get_node_name(xml_tree%last_visited_node))
@@ -980,6 +972,10 @@ contains
 
     deallocate(buffer)
 
+    return
+
+997 call logmsg(log_error,"could not convert integer filesize to a string")
+    error_flag = error_programming
     return
     
 998 print *,"ERROR while reading inputfile: ",trim(filename)
@@ -1463,8 +1459,7 @@ contains
     ! count how many orbit changes there are already for this path
     name = "Orbit_Change"
     n = get_nr_of_nodes(xml_tree, path, name)
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"nr of similar nodes = ",n
+    IF (debug) print *,"nr of similar nodes = ",n
     IF (n .lt. 0) THEN
        error_flag = error_programming
        return
@@ -1998,7 +1993,7 @@ contains
     type(xml_node_type), pointer :: parent_node
     type(xml_node_type), pointer :: this_node
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"counting nodes:"
        print *,"path = ",trim(path)
        print *,"name = ",trim(name)
@@ -2020,8 +2015,7 @@ contains
     IF (.not. associated(parent_node%first_child)) THEN
        ! if the parent has no child yet, the count is 0
        count = 0
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"found nr of nodes = ",count
+       IF (debug) print *,"found nr of nodes = ",count
        return
     ELSE ! 
        ! add the new node in the list of siblings for this level
@@ -2037,8 +2031,7 @@ contains
        END DO siblingloop
     END IF
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"found nr of nodes = ",count
+    IF (debug) print *,"found nr of nodes = ",count
 
   end function get_nr_of_nodes
     !  #]
@@ -2110,8 +2103,7 @@ contains
        return
     END IF
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"initialising node"
+    IF (debug) print *,"initialising node"
     nullify(node%name)
     nullify(node%value)
     nullify(node%first_attr)
@@ -2122,8 +2114,7 @@ contains
     nullify(node%root_node)
     node%is_root_node = .false.
     nullify(node%last_visited_node)
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"node has been initialised"
+    IF (debug) print *,"node has been initialised"
 
   end subroutine InitNode
     !  #]
@@ -2140,8 +2131,7 @@ contains
        return
     END IF
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"deleting node: ",trim(get_node_name(node))
+    IF (debug) print *,"deleting node: ",trim(get_node_name(node))
 
     IF (associated(node%name)) deallocate(node%name)
     nullify(node%name)
@@ -2149,38 +2139,31 @@ contains
     IF (associated(node%value)) deallocate(node%value)
 
     IF (associated(node%first_attr)) THEN
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"attributes will be deleted"
+       IF (debug) print *,"attributes will be deleted"
        call delete_attr(node%first_attr, error_flag)
     ELSE
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"no attributes to delete"
+       IF (debug) print *,"no attributes to delete"
     END IF
 
     IF (associated(node%first_child)) THEN
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"child will be deleted first"
+       IF (debug) print *,"child will be deleted first"
        call DeleteNode(node%first_child, error_flag)
        if (error_flag .ne. no_error) return
        deallocate(node%first_child)
     ELSE
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"no children to delete"
+       IF (debug) print *,"no children to delete"
     END IF
 
     IF (associated(node%next_sibling)) THEN
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"sibling will be deleted first"
+       IF (debug) print *,"sibling will be deleted first"
        call DeleteNode(node%next_sibling,error_flag)
        if (error_flag .ne. no_error) return
        deallocate(node%next_sibling)
     ELSE
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"no sibling to delete"
+       IF (debug) print *,"no sibling to delete"
     END IF
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"node was deleted"
+    IF (debug) print *,"node was deleted"
 
   end subroutine DeleteNode
     !  #]
@@ -2496,8 +2479,7 @@ contains
     ! if first char of the path is a slash, check if it is the root
     n1 = 1
     if (path(1:1) .eq. '/') then
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"path seems to start with a slash !"
+       IF (debug) print *,"path seems to start with a slash !"
        n1 = 2
        IF (.not. xml_node%is_root_node) THEN
           print *,"ERROR in get_xml_node: path starts with a slash"
@@ -2527,15 +2509,13 @@ contains
        end if
     END DO searchloop
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"n1=",n1," n2=",n2
+    IF (debug) print *,"n1=",n1," n2=",n2
     
     final_tag = .false.
     if (n2 .eq. -1) then
        ! no ending slash found, so the whole rest of the string 
        ! belongs to this tag
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"no ending slash found"
+       IF (debug) print *,"no ending slash found"
        n2 = len_trim(path)
        final_tag = .true.
     end if
@@ -2543,10 +2523,10 @@ contains
     IF (n2 .le. n1) THEN 
        ! ok, we are done
        IF (path(1:3) .eq. "../") THEN
-          IF (LocalVerbosity .ge. VerbosityReport) &
+          IF (debug) &
                print *,"using parent of last used node [1], n1=",n1," n2=",n2
           this_node => root_node%last_visited_node
-          IF (LocalVerbosity .ge. VerbosityReport) &
+          IF (debug) &
                print *,"last visited node [1] = ", &
                         trim(get_node_name(this_node))
           IF (.not. associated(this_node)) THEN
@@ -2556,7 +2536,7 @@ contains
              return
           END IF
           this_node => this_node%parent
-          IF (LocalVerbosity .ge. VerbosityReport) &
+          IF (debug) &
                print *,"parent of last visited node [1] = ", &
                         trim(get_node_name(this_node))
           found_xml_node => this_node
@@ -2566,10 +2546,10 @@ contains
           return
        ELSE
           IF (path(1:2) .eq. "./") THEN
-             IF (LocalVerbosity .ge. VerbosityReport) &
+             IF (debug) &
                   print *,"using last used node [2], n1=",n1," n2=",n2
              this_node => root_node%last_visited_node
-             IF (LocalVerbosity .ge. VerbosityReport) &
+             IF (debug) &
                   print *,"last visited node [2] = ", &
                           trim(get_node_name(this_node))
              found_xml_node => this_node
@@ -2583,20 +2563,18 @@ contains
     END IF
 
     tag = path(n1:n2)
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"tag=",trim(tag)
+    IF (debug) print *,"tag=",trim(tag)
 
     ! see if a count was present at the end of the tag
     count = 1 ! by default, take the first occurrence
     n = len_trim(tag)
     IF (tag(n:n) .eq. ']') THEN
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"a count is present !!!"
+       IF (debug) print *,"a count is present !!!"
        ! find the starting bracket for this count
        bracketloop: DO i=n,1,-1
           IF (tag(i:i) .eq. '[') exit bracketloop
        END DO bracketloop
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"[count] = ",tag(i:n)
           print *,"count = ",tag(i+1:n-1)
           print *,"tag = ",tag(1:n)
@@ -2604,14 +2582,12 @@ contains
 
        read(tag(i+1:n-1),"(i6)",iostat=ios) count 
        IF (ios .ne. 0) goto 999
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"int count = ",count
+       IF (debug) print *,"int count = ",count
 
        ! we have the count now, so we can strip it from the tag string
        tag(i:n) = ' '
     ELSE
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"no count present !!!"
+       IF (debug) print *,"no count present !!!"
     END IF
 
     ! find the wanted tag in this node or one of its siblings
@@ -2619,10 +2595,10 @@ contains
     ! if the first 3 chars of the path are "../" then go to the parent node
     ! before entering the recursion
     IF (path(1:3) .eq. "../") THEN
-       IF (LocalVerbosity .ge. VerbosityReport) &
+       IF (debug) &
             print *,"using parent of last used node [3], n1=",n1," n2=",n2
        this_node => root_node%last_visited_node
-       IF (LocalVerbosity .ge. VerbosityReport) &
+       IF (debug) &
             print *,"last visited node [3] = ", &
                     trim(get_node_name(this_node))
        IF (.not. associated(this_node)) THEN
@@ -2632,7 +2608,7 @@ contains
           return
        END IF
        this_node => this_node%parent
-       IF (LocalVerbosity .ge. VerbosityReport) &
+       IF (debug) &
             print *,"parent of last visited node [3] = ", &
                     trim(get_node_name(this_node))
 
@@ -2643,10 +2619,10 @@ contains
        return
     ELSE
        IF (path(1:2) .eq. "./") THEN
-          IF (LocalVerbosity .ge. VerbosityReport) &
+          IF (debug) &
                print *,"using last used node [4], n1=",n1," n2=",n2
           this_node => root_node%last_visited_node
-          IF (LocalVerbosity .ge. VerbosityReport) &
+          IF (debug) &
                print *,"last visited node [4] = ", &
                        trim(get_node_name(this_node))
           IF (.not. associated(this_node)) THEN
@@ -2666,7 +2642,7 @@ contains
        END IF
     END IF
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"entering sibling loop"
        print *,"trim(tag): ",trim(tag)
 
@@ -2688,7 +2664,7 @@ contains
 
     num_matching_tags = 0
     sibling_loop: do
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           IF (TagNamesCaseSensitive) THEN
              print *,"tag: ",trim(tag)
              print *,"node_name: ",trim(get_node_name(this_node))
@@ -2925,7 +2901,7 @@ contains
     attr_loop: DO
        IF (.not. associated(this_attr)) exit attr_loop
 
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"already defined attr: "
           print *,"name=",trim(chararray2string(this_attr%name)),&
                " value=",trim(chararray2string(this_attr%value))
@@ -3003,8 +2979,7 @@ contains
     end if
 
     ! done
-    IF (LocalVerbosity .ge. VerbosityReport) &
-       print *,"attribute successfully added"
+    IF (debug) print *,"attribute successfully added"
 
   end subroutine add_attr_to_node
     !  #]
@@ -3036,7 +3011,7 @@ contains
     attr_loop: DO
        IF (.not. associated(this_attr)) exit attr_loop
 
-       IF (LocalVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *,"checking attr: "
           print *,"name=",trim(chararray2string(this_attr%name)),&
                " value=",trim(chararray2string(this_attr%value))
@@ -3068,7 +3043,7 @@ contains
     END IF
 
     ! done
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"attribute successfully read: "
        print *,"==> this_attr%name = [", &
             trim(chararray2string(this_attr%name)),"]"
@@ -3091,7 +3066,7 @@ contains
        IF (error_flag .ne. no_error) return
     END IF
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
           print *,"deleting attribute:",&
                " name=",trim(chararray2string(xml_attr%name)),&
                " value=",trim(chararray2string(xml_attr%value))

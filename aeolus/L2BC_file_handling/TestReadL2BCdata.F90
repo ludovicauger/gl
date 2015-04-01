@@ -37,6 +37,7 @@ program TestReadL2BCdata
   !  29-Feb-2012 J. de Kloe  adapted to reorganised L2B format
   !  15-Mar-2012 J. de Kloe  added Mie/Rayleigh grouping datasets
   !  02-Nov-2012 J. de Kloe  remove unused use imports
+  !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -142,8 +143,7 @@ program TestReadL2BCdata
        call program_abort(error_flag,"Init_Logging")  
 
   ! initialise the module 
-  call InitReadL2BCfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  call InitReadL2BCfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL2BCfileModule")
 

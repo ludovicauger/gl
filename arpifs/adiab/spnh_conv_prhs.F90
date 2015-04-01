@@ -36,12 +36,14 @@ SUBROUTINE SPNH_CONV_PRHS(LDMODEL_TO_FILE)
 
 ! Modifications
 ! -------------
+!   K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LELAM, NPRINTLEV
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LELAM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYNA  , ONLY : LRWSDLR 
@@ -79,10 +81,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SPNH_CONV_PRHS',0,ZHOOK_HANDLE)
 ASSOCIATE(LSPT=>YRDIMF%LSPT, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NGPTOT=>YRGEM%NGPTOT)
-IF (LHOOK) CALL DR_HOOK('SPNH_CONV_PRHS',0,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 
@@ -138,8 +140,7 @@ ENDIF
 
 !------------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPNH_CONV_PRHS',1,ZHOOK_HANDLE)
-
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPNH_CONV_PRHS',1,ZHOOK_HANDLE)
 END SUBROUTINE SPNH_CONV_PRHS
 

@@ -22,20 +22,27 @@ SUBROUTINE TSL(KH,KDJ,PMU0,PGELAT,PGELAM,PGEMU)
 !                          PMU0 : COSINUS DE L'ANGLE ZENITHAL LOCAL
 
 !*** COMMONS UTILISES : - YOMCST - CONSTANTES FONDAMENTALES D'ARPEGE
-!*** ----------------   - YOMRIP - CONSTANTES LIEES A LA DATE ET L'HEURE
+!*** ----------------   - YOMRIP0+YOMRIP - CONSTANTES LIEES A LA DATE ET L'HEURE
 
 !*** ALGORITHME : - CALCUL DE LA DUREE DU JOUR A LA LATITUDE DU POINT
 !*** ----------   - CALCUL DU TEMPS SOLAIRE LOCAL
 !***              - MODIFICATION POUR SE RAMENER A UN RAPPORT JOUR/NUIT=1
 !***              - ARRONDI A L'HEURE LA PLUS PROCHE
-!***-----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+!    Modifications:
+!    --------------
+!      K. Yessad (July 2014): Move some variables.
+!--------------------------------------------------------------------
 
-USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM
-USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RWSOVR   ,RCODEC   ,RSIDEC
-USE YOMDYNCORE, ONLY : LAQUA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RPI, RDAY, REA, REPSM
+USE YOMRIP0  , ONLY : NSSSSS, RTIMST
+USE YOMRIP   , ONLY : YRRIP
+USE YOMDYNCORE,ONLY : LAQUA
+
+
+!--------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -45,16 +52,24 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU 
+
+!--------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: Z2PI, ZCV, ZDJ, ZDN, ZEPS, ZH, ZJ, ZMJ, ZMN, ZMU0, ZN, ZTG
 REAL(KIND=JPRB) :: ZRSTATI, ZRTIMTR, ZRHGMT, ZTETA, ZRDECLI, ZREQTIM
 REAL(KIND=JPRB) :: ZRSOVR, ZRWSOVR, ZRCODEC, ZRSIDEC, ZRCOVSR, ZRSIVSR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!--------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
 #include "fctast.func.h"
 
+!--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TSL',0,ZHOOK_HANDLE)
+ASSOCIATE(RCODEC=>YRRIP%RCODEC, RSIDEC=>YRRIP%RSIDEC, RWSOVR=>YRRIP%RWSOVR)
+!--------------------------------------------------------------------
 
 Z2PI= 2.0_JPRB*RPI
 ZEPS= 1.E-10_JPRB
@@ -128,5 +143,8 @@ ZRSIVSR=SIN(ZRWSOVR)
 PMU0=MAX(ZRSIDEC*PGEMU-ZRCODEC*ZRCOVSR*SQRT(1.0_JPRB-PGEMU**2)*COS(PGELAM)&
  & +ZRCODEC*ZRSIVSR*SQRT(1.0_JPRB-PGEMU**2)*SIN(PGELAM),0.0_JPRB)  
 
+!--------------------------------------------------------------------
+
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TSL',1,ZHOOK_HANDLE)
 END SUBROUTINE TSL

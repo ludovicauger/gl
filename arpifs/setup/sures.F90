@@ -39,6 +39,7 @@ SUBROUTINE SURES(KULOUT)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified by R. El Khatib : 04-08-12 : print LFASTRES
 !      Modified by R. El Khatib : 04-10-12 : path for cp in movies restart
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -46,21 +47,31 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : LSMSSIG, LECMWF
 USE YOMMP0   , ONLY : MYPROC
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMRES   , ONLY : JPNWST, NRESTS, N1RFS, N2RFS, NFRRES, &
  & NFLSTOP, NFLREST, LSDHM, COPY, LDELRES
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: J
 
 REAL(KIND=JPRB) :: ZUNIT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "posnam.intfb.h"
+!     ------------------------------------------------------------------
 
+#include "posnam.intfb.h"
 #include "namres.nam.h"
+
+!      ----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SURES',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.
@@ -69,8 +80,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !        1.1 Set implicit default values
 
 !     ZUNIT  : NUMBER OF SECONDS IN TIME UNIT
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
-IF (LHOOK) CALL DR_HOOK('SURES',0,ZHOOK_HANDLE)
 ZUNIT=3600._JPRB
 
 NFRRES=-48
@@ -138,6 +147,6 @@ IF(LSMSSIG) CALL IFSSIG(NFLSTOP,NFLREST,MYPROC)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SURES',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SURES',1,ZHOOK_HANDLE)
 END SUBROUTINE SURES

@@ -112,8 +112,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOEVDF   , ONLY : RLAM, RKAP
 USE YOMCST   , ONLY : RG, RD, RCPD
-USE YOPHLC   , ONLY : AH0, USTARL, USTARS, ALANDZ0, ASEAZ0, &
- & LVDFLC, LSDRLC, LZMCON, LKEXP, LVDFDS, LSDRDS  
+USE YOPHLC   , ONLY : YRPHLC
 USE YOMVERT , ONLY : YRVAB
 
 !     -----------------------------------------------------------------
@@ -173,6 +172,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('VDIFLCZ',0,ZHOOK_HANDLE)
+ASSOCIATE(AH0=>YRPHLC%AH0, ALANDZ0=>YRPHLC%ALANDZ0, ASEAZ0=>YRPHLC%ASEAZ0, &
+ & LKEXP=>YRPHLC%LKEXP, LSDRDS=>YRPHLC%LSDRDS, LSDRLC=>YRPHLC%LSDRLC, &
+ & LVDFDS=>YRPHLC%LVDFDS, LVDFLC=>YRPHLC%LVDFLC, LZMCON=>YRPHLC%LZMCON, &
+ & USTARL=>YRPHLC%USTARL, USTARS=>YRPHLC%USTARS)
 !     -----------------------------------------------------------------
 
 !*    1. INITIALIZE CONSTANTS.
@@ -679,6 +682,7 @@ ENDDO
 9978 FORMAT(' STA EN ZM( 0)= ',(1X,E16.6))
 9979 FORMAT(' STA EN ZM( 1)= ',(1X,E16.6))
 !     -----------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('VDIFLCZ',1,ZHOOK_HANDLE)
 END SUBROUTINE VDIFLCZ
 !     -----------------------------------------------------------------

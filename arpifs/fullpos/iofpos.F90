@@ -74,8 +74,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrsfp.intfb.h"
 #include "wrmlfp.intfb.h"
 #include "wrplfp.intfb.h"
-#include "wrpvlfp.intfb.h"
-#include "wrthlfp.intfb.h"
 #include "abor1.intfb.h"
 
 !      -----------------------------------------------------------
@@ -104,17 +102,17 @@ ELSE
     NOUTTYPE=1
   ENDIF 
   IF (CDW == 'E') THEN
-    CALL WRPLFP
+    CALL WRPLFP('p')
   ELSEIF (CDW == 'Y') THEN
-    CALL WRPVLFP
+    CALL WRPLFP('v')
   ELSEIF (CDW == 'M') THEN
-    CALL WRTHLFP
+    CALL WRPLFP('t')
   ELSEIF (CDW == 'H') THEN
     CALL ABOR1('IOFPOS : Flight levels I/Os not written')
   ELSEIF (CDW == 'K') THEN
     CALL ABOR1('IOFPOS : isothermic levels I/Os not written')
   ELSE
-    CALL WRMLFP(CDW)
+    CALL WRMLFP(CDW,.FALSE.)
   ENDIF
   IF(NCONF/100 == 1) THEN
     LFDBOP=LLFDBOP

@@ -30,10 +30,11 @@ SUBROUTINE SUIAU
 !     Author.
 !     -------
 !        Pierre BROUSSEAU *CNRM/GMAP*
+!        Original :    fev-2014
 
 !     Modifications.
 !     --------------
-!        Original :    fev-2014
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -41,20 +42,29 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMIAU   , ONLY : LIAU     ,ALPHAIAU,NSTARTIAU, NSTOPIAU,TSTARTIAU,TSTOPIAU
 USE YOMCT0   , ONLY : NCONF    ,LELAM
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "namiau.nam.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
+
 !     ------------------------------------------------------------------
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUIAU',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
+
 WRITE(NULOUT,*) ' *** SUIAU : SETUP IAU Term LAM forecast'
-!     2. READ NAMELIST AND CHECK CONSISTENCY
-!     --------------------------------------
+
+!     1. DEFAULT VALUES
+!     -----------------
+
 LIAU=.FALSE.
 ALPHAIAU=1.0_JPRB
 TSTARTIAU = 0.0_JPRB
@@ -62,8 +72,12 @@ TSTOPIAU = 1.0_JPRB
 NSTARTIAU = 0_JPIM
 NSTOPIAU = 1_JPIM
 
+!     2. READ NAMELIST AND CHECK CONSISTENCY
+!     --------------------------------------
+
 CALL POSNAM(NULNAM,'NAMIAU')
 READ(NULNAM,NAMIAU)
+
 IF (LIAU) THEN
   IF (.NOT.LELAM) THEN
      CALL ABOR1('IAU not yet coded for global model ')
@@ -84,7 +98,8 @@ IF (LIAU) THEN
   WRITE(NULOUT,*) 'and time ',TSTOPIAU,' (sec.) corresponding to timestep ',NSTOPIAU
   WRITE(NULOUT,*) 'part of the increment at each time step :1/',(NSTOPIAU-NSTARTIAU+1)/ALPHAIAU
 ENDIF
+
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUIAU',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUIAU',1,ZHOOK_HANDLE)
 END SUBROUTINE SUIAU

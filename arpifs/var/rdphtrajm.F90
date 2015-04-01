@@ -69,7 +69,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP95(YRDIM%NPROMA)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RDPHTRAJM',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NPROMA=>YRDIM%NPROMA, &

@@ -7,7 +7,7 @@
 READONLY;
 
 CREATE VIEW getgbradid AS
-     SELECT DISTINCT subtype@hdr, codetype
+     SELECT DISTINCT subtype@hdr, codetype, source@hdr
        FROM hdr
       WHERE obstype = $gbrad
       ORDERBY subtype@hdr, codetype

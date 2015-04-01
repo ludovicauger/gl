@@ -7,7 +7,10 @@ setenv  AEOLUS2B_F77    ifort
 unsetenv  AEOLUS2B_CLINK
 unsetenv  AEOLUS2B_CC 
 
-source /usr/local/appl/installed/intel/fc/10.1.011/bin/ifortvars.csh
+# needed to let the difftool run correctly with ifort
+unlimit stacksize
+
+#source /usr/local/appl/installed/intel/fc/10.1.011/bin/ifortvars.csh
 #source /nobackup/users/kloedej/intel_fortran_compiler_v8.1/bin/ifortvars.csh
 # the above script sets the LD_LIBRARY_PATH environment variable to allow
 # executables to find the needed shared object files

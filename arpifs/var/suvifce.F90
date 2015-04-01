@@ -90,8 +90,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppintp.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NPPM=>YRDIMF%NPPM)
 IF (LHOOK) CALL DR_HOOK('SUVIFCE',0,ZHOOK_HANDLE)
+ASSOCIATE(NPPM=>YRDIMF%NPPM)
 !     ------------------------------------------------------------------
 
 !*    1.    SET UP HELP ARRAYS FOR VERTICAL INTERPOLATION
@@ -140,7 +140,6 @@ DO JLEV=1,KLEVSOUT
   IF(LLBLOW(JLEV)) THEN
     DO JLON=1,KLONS
       IF (LLBELO(JLON,JLEV)) THEN
-!       PVALOUT(JLON,JLEV) = PVALIN(JLON,KLEVSIN)
         PVALOUT(JLON,JLEV) = ZPVALIN2(JLON,KLEVSIN)
       ENDIF
     ENDDO
@@ -154,6 +153,6 @@ DO JLEV=1,KLEVSOUT
 ENDDO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUVIFCE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUVIFCE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVIFCE

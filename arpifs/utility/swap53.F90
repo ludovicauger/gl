@@ -50,11 +50,11 @@ REAL(KIND=JPRB) :: ZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NS3D=>YRDIMF%NS3D, NS2D=>YRDIMF%NS2D, &
- & NSPEC2=>YRDIM%NSPEC2, &
+IF (LHOOK) CALL DR_HOOK('SWAP53',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ & NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
  & NFLEVL=>YRDIMV%NFLEVL, &
  & NPSP=>YRMP%NPSP)
-IF (LHOOK) CALL DR_HOOK('SWAP53',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*    1.    COPY SPAx INTO SP5Ax.
@@ -92,6 +92,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SWAP53',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SWAP53',1,ZHOOK_HANDLE)
 END SUBROUTINE SWAP53

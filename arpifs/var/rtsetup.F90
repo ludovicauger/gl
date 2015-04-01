@@ -38,20 +38,22 @@ SUBROUTINE RTSETUP(LDOOPS)
 !     W. Bell     20-Nov-2011 - Enable cloudy IR calculations 
 !     Tony Mc        : 101011 - Add CRIS
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!     K. Yessad (July 2014): Move some variables.
+!     C. Lupu   (Nov 2014)   Updates to sensors and platform lists from rttov_consts
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE SATS_MIX , ONLY : LRTTOV_INTERPOL, NLSAT, LPARTIAL_COEF_FILES
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, LSCREEN
+USE YOMCT0   , ONLY : LALLOPR, LSCREEN
 USE YOMDIMO  , ONLY : NMXTCH, NPNAV, NPTNAV, NMXTCHU      
 USE YOMLUN   , ONLY : NULERR, NULOUT, NULRAD
 USE YOMSATS  , ONLY : NVALCHAN, RADPRE, SATGRP_TABLE, &
- & MSENSOR_AIRS, MSENSOR_IASI, MSENSOR_CRIS, &
  & M__NumAIRSChans, M__NumIASIChans, M__NumCRISChans, &
  & M__MaxIASIChans
-USE YOEPHY   , ONLY : LERAIN, LEMWAVE
-USE YOMMP0   , ONLY : NPROC, MYPROC
+USE RTTOV_CONST  , ONLY :INST_ID_AIRS, INST_ID_IASI, INST_ID_CRIS
+USE YOEPHY   , ONLY : YREPHY
+USE YOMMP0   , ONLY : NPROC, MYPROC, NPRINTLEV
 USE YOM_YGFL , ONLY : YGFL, JPGHG
 USE YOMSTA   , ONLY : YRSTA
 USE YOMEMIS  , ONLY : LUSE_TELSEM
@@ -77,11 +79,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "mwave_setup.intfb.h"
 #include "onedvar_setup.intfb.h"
 #include "rttvi.h"
-! #include "sunne.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGHG=>YGFL%NGHG)
 IF (LHOOK) CALL DR_HOOK('RTSETUP',0,ZHOOK_HANDLE)
+ASSOCIATE(NGHG=>YGFL%NGHG, &
+ & LEMWAVE=>YREPHY%LEMWAVE, LERAIN=>YREPHY%LERAIN, &
+ & STPRE=>YRSTA%STPRE)
 !     ------------------------------------------------------------------
 
 !*     1.  LOAD RT COEFFICIENTS
@@ -117,7 +120,7 @@ LLOOPS = .false.
 IF (PRESENT(LDOOPS)) LLOOPS = LDOOPS
 
 IF(.NOT.LLOOPS)THEN
-  ZIFS_MODEL_TOP = YRSTA%STPRE(1)
+  ZIFS_MODEL_TOP = STPRE(1)
 ELSE
   ZIFS_MODEL_TOP = 0.0_JPRB
 ENDIF
@@ -128,11 +131,11 @@ INUMCHS(:)=0
 IF (.NOT. LPARTIAL_COEF_FILES) THEN
   DO I=1,ISATGRP_DIM
     SELECT CASE (SATGRP_TABLE(I)%sensor)
-     CASE (MSENSOR_AIRS)
+     CASE (INST_ID_AIRS)
        INUMCHS(I) = M__NumAIRSChans
-     CASE (MSENSOR_IASI)
+     CASE (INST_ID_IASI)
        INUMCHS(I) = M__NumIASIChans
-     CASE (MSENSOR_CRIS)
+     CASE (INST_ID_CRIS)
        INUMCHS(I) = M__NumCRISChans
     END SELECT
   ENDDO
@@ -219,6 +222,6 @@ RADPRE(1:NLSAT)=ZLEVS(1:NLSAT)
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('RTSETUP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('RTSETUP',1,ZHOOK_HANDLE)
 END SUBROUTINE RTSETUP

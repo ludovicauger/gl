@@ -68,8 +68,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "smpfil.intfb.h"
 
 !----------------------------------------------------------------------
-ASSOCIATE(NSPEC2=>YRDIM%NSPEC2)
 IF (LHOOK) CALL DR_HOOK('SUFW',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2)
 !----------------------------------------------------------------------
 
 ! More details about filters ...
@@ -177,6 +177,6 @@ IF (NEDFI == 0.AND. NSTDFIA /= NSTDFI)&
 !----------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUFW',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUFW',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFW

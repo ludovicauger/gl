@@ -24,18 +24,21 @@ MODULE SATS_MIX
 ! Author :
 ! ------
 !    Ryad El Khatib *METEO-FRANCE* inspired by Yannick Tremolet *ECMWF*
+!    Original : 23-Jul-2009
 
 ! Modifications :
 ! -------------
-! Original : 23-Jul-2009
-! 23/11/11 C. Lupu:  Add Met-9 radiance calculations to be performed in hretr
+!  23/11/11 C. Lupu:  Add Met-9 radiance calculations to be performed in hretr
+!  K. Yessad (July 2014): Move some variables.
+!  19-Nove-2014  C. Lupu        Updates to sensors and platform lists from rttov_consts
+!  M.Hamrud (Feb 2015) : LRTCALC_HRETR to true for MWHS (need Jacobian peak calc.)
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOMCT0   , ONLY : NPRINTLEV
-USE YOMSATS  , ONLY : MXSENSOR
+USE YOMMP0   , ONLY : NPRINTLEV
+USE RTTOV_CONST  , ONLY : NINST
 
 IMPLICIT NONE
 SAVE
@@ -58,7 +61,6 @@ END TYPE SUBT_TABLE_T
 
 INTEGER(KIND=JPIM), PARAMETER :: JPMXSATIDS=100
 INTEGER(KIND=JPIM), PARAMETER :: JPMXSUBTS=50
-!INTEGER(KIND=JPIM), PARAMETER :: JPMXSENSOR=31
 
 !     MEMIS_SW     : switch for new ice /land classif method for emis
 INTEGER(KIND=JPIM) :: MEMIS_SW=1
@@ -67,23 +69,25 @@ INTEGER(KIND=JPIM) :: MEMIS_SW=1
 INTEGER(KIND=JPIM) :: MISSING_INDICATOR=2147483647
 
 ! Define for which sensors radiance calculations should be performed in hretr
-LOGICAL :: LRTCALC_HRETR(0:MXSENSOR)= &
+LOGICAL :: LRTCALC_HRETR(0:NINST-1)= &
  & (/.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,&
  &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.TRUE. ,&
- &   .TRUE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .TRUE.,.TRUE.,.FALSE.,.TRUE.,.FALSE.,&
  &   .FALSE.,.TRUE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE.,.TRUE.,.FALSE.,.FALSE.,.FALSE. ,&
+ &   .TRUE.,.TRUE.,.FALSE.,.FALSE.,.FALSE. ,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE.,.FALSE.,.TRUE./)
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)
 
 ! Define for which sensors cloudy radiance calculations should be performed in hretr
-LOGICAL :: LCLD_RTCALC_SCREEN(0:MXSENSOR)= &
+LOGICAL :: LCLD_RTCALC_SCREEN(0:NINST-1)= &
  & (/.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
@@ -96,11 +100,13 @@ LOGICAL :: LCLD_RTCALC_SCREEN(0:MXSENSOR)= &
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE.,.FALSE.,.FALSE./)
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)
 
 ! Define for which sensors cloudy radiance calculations should be performed in the assimilation
 ! Note: This is not yet working correctly
-LOGICAL :: LCLD_RTCALC_ASSIM(0:MXSENSOR)= &
+LOGICAL :: LCLD_RTCALC_ASSIM(0:NINST-1)= &
  & (/.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
@@ -113,7 +119,9 @@ LOGICAL :: LCLD_RTCALC_ASSIM(0:MXSENSOR)= &
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE.,.FALSE.,.FALSE./)
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)
 
 !     LCO2_DIAG_AIRS: switch for CO2-slicing on AIRS data
 LOGICAL :: LCO2_DIAG_AIRS = .FALSE.

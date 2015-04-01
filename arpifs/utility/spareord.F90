@@ -66,8 +66,8 @@ INTEGER(KIND=JPIM) :: II, IM, ISP, JLEV, JM, JN, IPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NSEFRE=>YRDIM%NSEFRE, NSMAX=>YRDIM%NSMAX, NSPEC2G=>YRDIM%NSPEC2G)
 IF (LHOOK) CALL DR_HOOK('SPAREORD',0,ZHOOK_HANDLE)
+ASSOCIATE(NSEFRE=>YRDIM%NSEFRE, NSMAX=>YRDIM%NSMAX, NSPEC2G=>YRDIM%NSPEC2G)
 !     ------------------------------------------------------------------
 
 !*       1.   Rearrange spectral data structure 
@@ -119,6 +119,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPAREORD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPAREORD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPAREORD

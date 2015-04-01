@@ -66,9 +66,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('INCGPF',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT)
 !     ------------------------------------------------------------------
 
 !*       1.    COPY FROM LOCAL FIELD FORMAT TO NPROMA FORMAT
@@ -91,6 +91,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('INCGPF',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('INCGPF',1,ZHOOK_HANDLE)
 END SUBROUTINE INCGPF

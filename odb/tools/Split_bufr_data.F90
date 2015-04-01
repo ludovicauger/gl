@@ -193,7 +193,17 @@ NAMELIST/INC/ operation, number_of_subtypes,subtypes_list
     if(iret == -2) call estop('Invalid input file name')
     if(iret == -3) call estop('Invalid open mode specified')
 
-    CALL util_numprod(iunit, "BUFR", nummsgs)
+!   Count number of bufr messages in input file
+    !CALL util_numprod(iunit, "BUFR", nummsgs)  ! Runs slow on Cray so use alternate method
+    iret = 0
+    nummsgs = 0
+    do while(iret == 0)
+      call pbbufr(iunit,kbuff,jbyte,kbufl,iret)
+      if(iret == -1) exit
+      nummsgs = nummsgs + 1
+    end do
+    call pbseek(iunit, 0, 0, iret)
+
     allocate(isubsets(nummsgs))
     isubsets(:) = 0
 

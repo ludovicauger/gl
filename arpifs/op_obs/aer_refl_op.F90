@@ -37,7 +37,9 @@
 !     -------------
 !          A.BENEDETTI - ECMWF 11.08.2008
 
+!     MODIFICATIONS.
 !     ----------------
+!      F. Vana  05-Mar-2015  Support for single precision
 !--------------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -102,8 +104,9 @@ LOGICAL         :: LLAERREFL(KDLEN,KMXCOUNT)
 #include "rt6s_gems.intfb.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('AER_REFL_OP',0,ZHOOK_HANDLE)
+ASSOCIATE(NGEMS=>YGFL%NGEMS, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 
 ! Call aerosol optical depth routine
@@ -181,12 +184,12 @@ IF (LHOOK) CALL DR_HOOK('AER_REFL_OP',0,ZHOOK_HANDLE)
   DO JMU = 2, KNBMU
    ZANGLE = ZANGLE - ZSTEP
    ZHEYGR = (1.-ZAERASY(JLEN,JLEV,JJ)**2) / (1. + ZAERASY(JLEN,JLEV,JJ)**2 - 2._JPRB * ZAERASY(JLEN,JLEV,JJ) * &
-     &      DCOS(ZANGLE) )**(3./2.)
+     &      COS(ZANGLE) )**(3./2.)
 
    ZPHASEL_IN(1,JLEV,1,JMU) = ZHEYGR
   ENDDO
    ZPHASEL_IN(1,JLEV,1,1)  = (1.-ZAERASY(JLEN,JLEV,JJ)**2)  / (1. + ZAERASY(JLEN,JLEV,JJ)**2 - 2._JPRB *  &
-     &                         ZAERASY(JLEN,JLEV,JJ) * DCOS(ZPI) )**(3./2.)
+     &                         ZAERASY(JLEN,JLEV,JJ) * COS(ZPI) )**(3./2.)
 
  ENDDO
 
@@ -211,6 +214,6 @@ IF (LHOOK) CALL DR_HOOK('AER_REFL_OP',0,ZHOOK_HANDLE)
  ENDDO ! LOOP ON HORIZONTAL POINTS (JLEN) 
 ENDDO ! LOOP ON CHANNELS  (JJ)
 
-IF (LHOOK) CALL DR_HOOK('AER_REFL_OP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('AER_REFL_OP',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_REFL_OP

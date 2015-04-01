@@ -37,6 +37,7 @@
 !
 !     Modifications.
 !     --------------
+!      F. Vana  05-Mar-2015  Support for single precision
 
 
 
@@ -45,7 +46,7 @@
 
 MODULE PRISM_DUMMY_MOD
 
-USE PARKIND1 , ONLY : JPIM , JPRB  
+USE PARKIND1 , ONLY : JPRD, JPIM
 USE YOMPRISM 
 USE MPL_MODULE, ONLY : MPL_ABORT
 IMPLICIT NONE
@@ -144,7 +145,7 @@ SUBROUTINE  prism_dummy_set_points_3d_dble(method_id, point_name, grid_id, &
        CHARACTER (len=*), INTENT(In)                   :: point_name
        INTEGER(KIND=JPIM),           INTENT(In)                   :: grid_id
        INTEGER(KIND=JPIM),           INTENT(InOut)                :: method_id
-       REAL(KIND=JPRB),  INTENT(In), DIMENSION (:)    :: points_1st_array, points_2nd_array, points_3rd_array
+       REAL(KIND=JPRD),  INTENT(In), DIMENSION (:)    :: points_1st_array, points_2nd_array, points_3rd_array
        INTEGER(KIND=JPIM),           INTENT(In)                   :: points_actual_shape (2, *)
        LOGICAL,           INTENT(In)                   :: new_points
        INTEGER(KIND=JPIM),           INTENT(Out)                  :: ierror
@@ -265,9 +266,9 @@ SUBROUTINE prism_dummy_set_corners(grid_id, nbr_corners, corners_actual_shape, &
         &    corners_1st_array, corners_2nd_array, corners_3rd_array, ierror)
        INTEGER(KIND=JPIM), INTENT (In)                :: grid_id
        INTEGER(KIND=JPIM), INTENT (In)                :: nbr_corners
-       REAL(KIND=JPRB), INTENT (In)       :: corners_1st_array (:,:)
-       REAL(KIND=JPRB), INTENT (In)       :: corners_2nd_array (:,:)
-       REAL(KIND=JPRB), INTENT (In)       :: corners_3rd_array (:,:)
+       REAL(KIND=JPRD), INTENT (In)       :: corners_1st_array (:,:)
+       REAL(KIND=JPRD), INTENT (In)       :: corners_2nd_array (:,:)
+       REAL(KIND=JPRD), INTENT (In)       :: corners_3rd_array (:,:)
        INTEGER(KIND=JPIM), INTENT (In)                :: corners_actual_shape (1:2, *)
        INTEGER(KIND=JPIM), INTENT(Out)                :: ierror
 
@@ -277,7 +278,7 @@ END SUBROUTINE prism_dummy_set_corners
 !**************************************************************************
 
 SUBROUTINE prism_dummy_calc_newdate ( date, date_incr, ierror )
-       REAL(KIND=JPRB), INTENT(In)                     :: date_incr
+       REAL(KIND=JPRD), INTENT(In)                     :: date_incr
        TYPE (PRISM_Time_struct), INTENT(InOut) :: date
        INTEGER(KIND=JPIM), INTENT(Out)                    :: ierror
 

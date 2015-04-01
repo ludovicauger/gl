@@ -158,7 +158,7 @@ extern "C" {
 // ---------------------------------------------------------------------------
 //  Local Values (GOM)
 // ---------------------------------------------------------------------------
-  void ifs_gom_create_f90(F90goms **);
+  void ifs_gom_create_f90(F90goms **, const int &);
   void ifs_gom_delete_f90(F90goms **);
   void ifs_gom_zero_f90(F90goms * const *);
   void ifs_gom_dotprod_f90(const F90goms * const *, const F90goms * const *, double &);
@@ -166,24 +166,23 @@ extern "C" {
 // ---------------------------------------------------------------------------
 //  Observations Operators
 // ---------------------------------------------------------------------------
-  void obs_setup_f90(F90obop **);
-  void obs_delete_f90(F90obop **);
+  void allobs_setup_f90(F90obop **);
+  void allobs_delete_f90(F90obop **);
 
-  void obs_equiv_f90(const F90obop * const *, const F90goms * const *,
-                     F90ovec * const *);
-  void obs_equivtra_f90(const F90obop * const *, const F90goms * const *,
-                        F90ovec * const *, F90otra **);
-  void obs_equiv_tl_f90(const F90obop * const *, const F90goms * const *,
-                        F90ovec * const *, const F90otra * const *);
-  void obs_equiv_ad_f90(const F90obop * const *, F90goms * const *,
-                        const F90ovec * const *, const F90otra * const *);
+  void allobs_equiv_f90(const F90obop * const *, const F90goms * const *,
+                        F90ovec * const *);
+  void allobs_equivtra_f90(const F90obop * const *, const F90goms * const *,
+                           F90ovec * const *, F90otra **);
+  void allobs_equiv_tl_f90(const F90obop * const *, const F90goms * const *,
+                           F90ovec * const *, const F90otra * const *);
+  void allobs_equiv_ad_f90(const F90obop * const *, F90goms * const *,
+                           const F90ovec * const *, const F90otra * const *);
 
-  void obs_locations_f90(const F90obop * const *, const util::DateTime * const *,
-                         const util::DateTime * const *, F90locs **);
-  void obs_gettra_f90(const F90obop * const *, F90otra **);
-  void obs_generate_f90(const F90obop * const *, const util::Config * const *,
-                        const util::DateTime * const *, const util::DateTime * const *,
-                        F90ovec **);
+  void allobs_locations_f90(const F90obop * const *, const util::DateTime * const *,
+                            const util::DateTime * const *, F90locs **);
+  void allobs_generate_f90(const F90obop * const *, const util::Config * const *,
+                           const util::DateTime * const *, const util::DateTime * const *,
+                           F90ovec **);
 
 // ---------------------------------------------------------------------------
 //  Observation Vectors

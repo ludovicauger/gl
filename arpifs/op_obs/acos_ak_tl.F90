@@ -33,7 +33,7 @@ SUBROUTINE ACOS_AK_TL(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,&
 !       PXPD    : Perturb in ..................                       (INPUT)
 !       YDGEMSPROF: Perturb in GEMS species (GHG) AT MODEL FULL LEVELS (INPUT)
 !       KDPP    : Number of fields, dimension of PXPP.
-!       PXGEMS   : GRG layer value                                     (OUTPUT)
+!       PXGEMS  : GHG layer value                                     (OUTPUT)
 !       PRESH5  : HALF LEVEL PRESSURES                                (INPUT)
 !       PRESF5  : FULL LEVEL PRESSURES                                (INPUT)
 !       PXP5    : INTERMEDIATE ARRAY                                  (INPUT)
@@ -122,10 +122,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*    1.  PREPARATION
 !*    1.1 MAX. NO. OF LEVELS/obs
 
-ASSOCIATE(NPPM=>YRDIMF%NPPM, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NGHG=>YGFL%NGHG, YGHG_NL=>YGFL%YGHG_NL, NGEMS=>YGFL%NGEMS)
 IF (LHOOK) CALL DR_HOOK('ACOS_AK_TL',0,ZHOOK_HANDLE)
+ASSOCIATE(NGEMS=>YGFL%NGEMS, NGHG=>YGFL%NGHG, YGHG_NL=>YGFL%YGHG_NL, &
+ & NPPM=>YRDIMF%NPPM, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 ZMMR2VMRCO2=RMD/RMCO2
 
@@ -202,7 +202,7 @@ ENDDO
 
 DEALLOCATE(ILEVB,LLBELO,LLBELS,LLBLOW,LLBLES)
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACOS_AK_TL',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE ACOS_AK_TL

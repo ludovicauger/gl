@@ -10,6 +10,7 @@ SAVE
 !     "O" stands for "origin point", "M" stands for medium point.
 !     "NH" stands for "non hydrostatic", "SI" stands for "semi-implicit". 
 
+!     * NFLDSLB15 : Number of fields in semi-lagrangian buffer 15 (TL and adjoint)
 !     * RPARSL15  : parities for extrapolar extensions for interpol. buffers.
 !     * MSLBUF15  : start pointer for interpolation buffer 15.
 
@@ -30,6 +31,8 @@ SAVE
 !     * MSLB1C95  : as MSLB1C9 but for trajectory (used in TL/AD)
 !     * MSLB1SP95 : as MSLB1SP9 but for trajectory (used in TL/AD)
 
+TYPE :: TPTRSLB15
+INTEGER(KIND=JPIM) :: NFLDSLB15
 REAL(KIND=JPRB),ALLOCATABLE:: RPARSL15(:)
 INTEGER(KIND=JPIM) :: MSLBUF15
 INTEGER(KIND=JPIM) :: MSLB1UR05
@@ -48,5 +51,8 @@ INTEGER(KIND=JPIM) :: MSLB1T95
 INTEGER(KIND=JPIM) :: MSLB1GFL95
 INTEGER(KIND=JPIM) :: MSLB1C95
 INTEGER(KIND=JPIM) :: MSLB1SP95
+END TYPE TPTRSLB15
+
+TYPE(TPTRSLB15), POINTER :: YRPTRSLB15 => NULL()
 
 END MODULE PTRSLB15

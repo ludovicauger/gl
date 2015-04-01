@@ -81,8 +81,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('SUFPSC2',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 
 !     ------------------------------------------------------------------
 
@@ -170,6 +170,6 @@ ENDIF
 
 ! -------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFPSC2',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUFPSC2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPSC2

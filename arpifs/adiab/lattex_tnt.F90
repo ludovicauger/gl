@@ -75,7 +75,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : YRDYN
-USE YOMLDDH  , ONLY : LRSIDDH
+USE YOMLDDH  , ONLY : YRLDDH
 
 !     ------------------------------------------------------------------
 
@@ -106,10 +106,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEN=>YRDIMV%NFLEN, NFLSA=>YRDIMV%NFLSA, &
- & NPROMA=>YRDIM%NPROMA, &
- & NSPLTHOI=>YRDYN%NSPLTHOI)
 IF (LHOOK) CALL DR_HOOK('LATTEX_TNT',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEN=>YRDIMV%NFLEN, NFLEVG=>YRDIMV%NFLEVG, NFLSA=>YRDIMV%NFLSA, &
+ & NSPLTHOI=>YRDYN%NSPLTHOI, &
+ & LRSIDDH=>YRLDDH%LRSIDDH)
 
 !     ------------------------------------------------------------------
 
@@ -160,7 +161,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LATTEX_TNT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('LATTEX_TNT',1,ZHOOK_HANDLE)
 END SUBROUTINE LATTEX_TNT
 

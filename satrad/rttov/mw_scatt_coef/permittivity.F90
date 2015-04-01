@@ -21,8 +21,9 @@ function permittivity (i_type, f_ghz, temp, density)
 !           13/03/2013  Fully-flexible PSD, density and shape (Alan Geer)
 
 use parkind1, only: jprb, jpim
-use mod_mie,  only: i_rain, i_snow, i_graupel, i_aggregate, i_clw, i_ciw, i_totalice, &
-                  & perm_air, density_air, density_ice, density_liq, pi
+! use mod_mie,  only: i_rain, i_snow, i_graupel, i_aggregate, i_clw, i_ciw, i_totalice, &
+!                   & perm_air, density_air, density_ice, density_liq, pi
+use mod_mie,  only: i_rain, i_clw, perm_air, density_air, density_ice
 implicit none
 
 ! Interface
@@ -43,6 +44,7 @@ complex (kind=jprb) :: perm_froz
 #include "perm_water.intfb.h"
 #include "perm_ice.intfb.h"
 #include "mg_ellips.intfb.h"
+! #include "density_all.intfb.h"
 
 !* permittivities
 if (i_type == i_rain .or. i_type == i_clw) then

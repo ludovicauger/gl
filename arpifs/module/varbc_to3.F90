@@ -13,8 +13,7 @@ MODULE varbc_to3
 !   Modifications.
 !   --------------
 !   Original    2008/10/01
-!   A. Inness   2009/07/22 Add varno as selection criterion and activate bias
-!                          correction for GRG
+!   A. Inness   2009/07/22 Add varno as selection criterion 
 !   A. Benedetti 2009/08/15 Activate bias correction for aerosol optical depth (AOD) 
 !   R. Dragani  2011/03/19  Can correct profiles defined on variable pressure layers
 !   R. Dragani  2011/03/29  Updated MIPAS O3, added MIPAS WV 
@@ -81,12 +80,12 @@ END TYPE type_sensors
 INTEGER(KIND=JPIM), PARAMETER :: jpmxns = 100   ! max number of sat/sensor/varno combinations
 TYPE(type_sensors) :: YSENSORS(1:jpmxns)
 
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnl = 28    ! max number of layers per instrument
+INTEGER(KIND=JPIM), PARAMETER :: jpmxnl = 67    ! max number of layers per instrument
 INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = SIZE(NPREDCS_TO3) ! max number of parameters per group
 
 INTEGER(KIND=JPIM), PARAMETER :: jconfig_oper = 15  ! max number of retrievals in operations 
                                                     ! (i.e. distinct combination sat/sens/varno)
-INTEGER(KIND=JPIM), PARAMETER :: jconfig_macc = 26  ! max number of retrievals in MACC
+INTEGER(KIND=JPIM), PARAMETER :: jconfig_macc = 29  ! max number of retrievals in MACC
                                                     ! (i.e. distinct combination sat/sens/varno)
 
 ! jconfig = max number of retrievals in Ops and MACC (distinct combination sat/sens/varno)
@@ -146,9 +145,17 @@ INTEGER(KIND=JPIM) :: nbg_so2_sciamachy, nbg_so2_omi
 !BEN Add predictor for AOD bias
 LOGICAL            :: lbc_aod_modis
 INTEGER(KIND=JPIM) :: nbg_aod_modis
+LOGICAL            :: lbc_aod_aatsr
+INTEGER(KIND=JPIM) :: nbg_aod_aatsr
+LOGICAL            :: lbc_aod_pmap
+INTEGER(KIND=JPIM) :: nbg_aod_pmap
 !BEN Add predictor for fine mode AOD (RAO) bias 
 LOGICAL            :: lbc_rao_modis
 INTEGER(KIND=JPIM) :: nbg_rao_modis
+!BEN Add predictor for lidar aerosol backscatter (LBS) bias
+LOGICAL            :: lbc_lbs_calipso
+INTEGER(KIND=JPIM) :: nbg_lbs_calipso
+
 LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
 LOGICAL            :: lmode              ! Correct pdf mode rather than mean
 INTEGER(KIND=JPIM) :: ncstart_to3        ! Global cold start configuration
@@ -179,6 +186,9 @@ NAMELIST /NAMVARBC_TO3/ yconfig, &
                       & lbc_hcho_sciamachy, lbc_hcho_omi, nbg_hcho_sciamachy, nbg_hcho_omi, &
                       & lbc_so2_sciamachy, lbc_so2_omi, nbg_so2_sciamachy, nbg_so2_omi, &
                       & lbc_aod_modis, nbg_aod_modis, lbc_rao_modis, nbg_rao_modis, &
+                      & lbc_aod_aatsr, nbg_aod_aatsr, &
+                      & lbc_aod_pmap, nbg_aod_pmap, &
+                      & lbc_lbs_calipso, nbg_lbs_calipso, &
                       & lbc_ch4_sciamachy, lbc_ch4_tanso, lbc_co2_tanso, lbc_ch4_iasi, &
                       & nbg_ch4_sciamachy, nbg_ch4_tanso, nbg_co2_tanso, nbg_ch4_iasi
 
@@ -700,7 +710,7 @@ yconfig_macc(21)%press_top(1) = 0.0_JPRB
 yconfig_macc(21)%press_bottom(1) = 1.E5_JPRB
 yconfig_macc(21)%dfgdep(1) = 10._JPRB
 yconfig_macc(21)%nparam    = 2
-yconfig_macc(21)%npredcs(1:2)= (/0,27/) ! new predictors for AOD (constant and surface wind multiplied by land/sea mask  - cloud cover tbd)
+yconfig_macc(21)%npredcs(1:2)= (/0,27/) 
 
 yconfig_macc(22)%name    = 'MODIS'
 yconfig_macc(22)%nsensor = 389
@@ -713,6 +723,76 @@ yconfig_macc(22)%dfgdep(1) = 10._JPRB
 yconfig_macc(22)%nparam    = 1
 yconfig_macc(22)%npredcs(:)= 0  ! p0 (global constant) as predictor
 yconfig_macc(22)%ncstart   = 0            ! cold start option - starts from zero
+
+yconfig_macc(27)%name    = 'CALIOP'
+yconfig_macc(27)%nsensor = 113
+yconfig_macc(27)%nvarno  = 222
+yconfig_macc(27)%nlayers = 67
+yconfig_macc(27)%nprod_type = 1
+yconfig_macc(27)%press_top(1:67) = (/20036.482422_JPRB, 19737.101562_JPRB, 19437.718750_JPRB, &
+& 19138.337891_JPRB, 18838.957031_JPRB, &
+& 18539.574219_JPRB, 18240.193359_JPRB, 17940.810547_JPRB, 17641.429688_JPRB, 17342.048828_JPRB, &
+& 17042.667969_JPRB, 16743.285156_JPRB, 16443.902344_JPRB, 16144.521484_JPRB, 15845.140625_JPRB, &
+& 15545.757812_JPRB, 15246.376953_JPRB, 14946.995117_JPRB, 14647.613281_JPRB, 14348.232422_JPRB, &
+& 14048.849609_JPRB, 13749.468750_JPRB, 13450.087891_JPRB, 13150.705078_JPRB, 12851.324219_JPRB, &
+& 12551.941406_JPRB, 12252.560547_JPRB, 11953.179688_JPRB, 11653.796875_JPRB, 11354.416016_JPRB, &
+& 11055.034180_JPRB, 10755.652344_JPRB, 10456.271484_JPRB, 10156.889648_JPRB, 9857.507812_JPRB, &
+& 9558.125977_JPRB, 9258.744141_JPRB, 8959.363281_JPRB, 8659.981445_JPRB, 8360.599609_JPRB, &
+& 8061.218262_JPRB, 7761.836914_JPRB, 7462.454590_JPRB, 7163.073730_JPRB, 6863.691895_JPRB, &
+& 6564.310059_JPRB, 6264.928711_JPRB, 5965.546387_JPRB, 5666.165527_JPRB, 5366.784180_JPRB, &
+& 5067.401855_JPRB, 4768.020508_JPRB, 4468.639160_JPRB, 4169.257324_JPRB, 3869.875732_JPRB, &
+& 3570.494141_JPRB, 3271.112549_JPRB, 2971.730957_JPRB, 2672.349121_JPRB, 2372.967773_JPRB, &
+& 2073.585938_JPRB, 1774.204468_JPRB, 1474.822876_JPRB, 1175.441284_JPRB, 876.059631_JPRB, &
+& 576.678040_JPRB, 277.296417_JPRB/)
+yconfig_macc(27)%press_bottom(1:67) = (/19737.101562_JPRB, 19437.718750_JPRB, 19138.337891_JPRB, &
+& 18838.957031_JPRB, &
+& 18539.574219_JPRB, 18240.193359_JPRB, 17940.810547_JPRB, 17641.429688_JPRB, 17342.048828_JPRB, &
+& 17042.667969_JPRB, 16743.285156_JPRB, 16443.902344_JPRB, 16144.521484_JPRB, 15845.140625_JPRB, &
+& 15545.757812_JPRB, 15246.376953_JPRB, 14946.995117_JPRB, 14647.613281_JPRB, 14348.232422_JPRB, &
+& 14048.849609_JPRB, 13749.468750_JPRB, 13450.087891_JPRB, 13150.705078_JPRB, 12851.324219_JPRB, &
+& 12551.941406_JPRB, 12252.560547_JPRB, 11953.179688_JPRB, 11653.796875_JPRB, 11354.416016_JPRB, &
+& 11055.034180_JPRB, 10755.652344_JPRB, 10456.271484_JPRB, 10156.889648_JPRB, 9857.507812_JPRB, &
+& 9558.125977_JPRB, 9258.744141_JPRB, 8959.363281_JPRB, 8659.981445_JPRB, 8360.599609_JPRB, &
+& 8061.218262_JPRB, 7761.836914_JPRB, 7462.454590_JPRB, 7163.073730_JPRB, 6863.691895_JPRB, &
+& 6564.310059_JPRB, 6264.928711_JPRB, 5965.546387_JPRB, 5666.165527_JPRB, 5366.784180_JPRB, &
+& 5067.401855_JPRB, 4768.020508_JPRB, 4468.639160_JPRB, 4169.257324_JPRB, 3869.875732_JPRB, &
+& 3570.494141_JPRB, 3271.112549_JPRB, 2971.730957_JPRB, 2672.349121_JPRB, 2372.967773_JPRB, &
+& 2073.585938_JPRB, 1774.204468_JPRB, 1474.822876_JPRB, 1175.441284_JPRB, 876.059631_JPRB, &
+& 576.678040_JPRB, 277.296417_JPRB ,  10.0_JPRB/)
+yconfig_macc(27)%dfgdep(1:67) = (/10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB,&
+  &  10E-7_JPRB, 10E-7_JPRB,10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, &
+  &  10E-7_JPRB, 10E-7_JPRB,10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, &
+  &  10E-7_JPRB, 10E-7_JPRB,10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, &
+  &  10E-7_JPRB, 10E-7_JPRB,10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, &
+  &  10E-7_JPRB, 10E-7_JPRB,10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, &
+  &  10E-7_JPRB, 10E-7_JPRB,10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, &
+  &  20E-7_JPRB, 20E-7_JPRB,20E-7_JPRB, 20E-7_JPRB, 20E-7_JPRB, 20E-7_JPRB, 20E-7_JPRB, &
+  &  20E-7_JPRB, 20E-7_JPRB,20E-7_JPRB, 20E-7_JPRB, 20E-7_JPRB, 30E-7_JPRB, 30E-7_JPRB, &
+  &  30E-7_JPRB, 30E-7_JPRB,30E-7_JPRB, 30E-7_JPRB, 30E-7_JPRB, 30E-7_JPRB, 50E-7_JPRB/)
+yconfig_macc(27)%nparam    = 1
+yconfig_macc(27)%npredcs(:)= 0  ! only p0 (global constant) as predictor (for now)
+
+yconfig_macc(28)%name    = 'PMAP'
+yconfig_macc(28)%nsensor = 202
+yconfig_macc(28)%nvarno  = 174
+yconfig_macc(28)%nlayers = 1
+yconfig_macc(28)%nprod_type = 1
+yconfig_macc(28)%press_top(1) = 0.0_JPRB
+yconfig_macc(28)%press_bottom(1) = 1.E5_JPRB
+yconfig_macc(28)%dfgdep(1) = 10._JPRB
+yconfig_macc(28)%nparam    = 2
+yconfig_macc(28)%npredcs(1:2)= (/0,27/)  
+
+yconfig_macc(29)%name    = 'AATSR'
+yconfig_macc(29)%nsensor = 10
+yconfig_macc(29)%nvarno  = 174
+yconfig_macc(29)%nlayers = 1
+yconfig_macc(29)%nprod_type = 1
+yconfig_macc(29)%press_top(1) = 0.0_JPRB
+yconfig_macc(29)%press_bottom(1) = 1.E5_JPRB
+yconfig_macc(29)%dfgdep(1) = 10._JPRB
+yconfig_macc(29)%nparam    = 2
+yconfig_macc(29)%npredcs(1:2)= (/0,27/) 
 
 ! END List of sensors for MACC AEROSOL
 
@@ -824,6 +904,9 @@ lbc_so2_omi       = .false.   ! No varbc for SO2
 ! MACC AEROSOL
 lbc_aod_modis     = .false.   ! No varbc for AOD - setup in namelist
 lbc_rao_modis     = .false.   ! No varbc for fine mode AOD (RAO) - setup in namelist
+lbc_lbs_calipso   = .false.   ! No varbc for lidar aerosol backscatter (LBS) - setup in namelist
+lbc_aod_aatsr     = .false.   ! No varbc for AOD AATSR- setup in namelist
+lbc_aod_pmap      = .false.   ! No varbc for AOD PMAP- setup in namelist
 ! MACC GHG
 lbc_ch4_sciamachy = .false. 
 lbc_ch4_tanso     = .false. 
@@ -872,6 +955,9 @@ nbg_so2_omi       = 5000
 ! MACC AEROSOL
 nbg_aod_modis     = 100
 nbg_rao_modis     = 100
+nbg_lbs_calipso   = 100
+nbg_aod_aatsr     = 100
+nbg_aod_pmap      = 100
 ! MACC GHG
 nbg_ch4_sciamachy = 5000 
 nbg_ch4_tanso     = 5000 
@@ -946,6 +1032,10 @@ IF (.NOT. (lbc_to3 .AND. lbc_so2_omi      )) yconfig_macc(20)%nparam = 0
 ! MACC AEROSOL
 IF (.NOT. (lbc_to3 .AND. lbc_aod_modis    )) yconfig_macc(21)%nparam = 0
 IF (.NOT. (lbc_to3 .AND. lbc_rao_modis    )) yconfig_macc(22)%nparam = 0
+IF (.NOT. (lbc_to3 .AND. lbc_lbs_calipso  )) yconfig_macc(27)%nparam = 0
+IF (.NOT. (lbc_to3 .AND. lbc_aod_pmap     )) yconfig_macc(28)%nparam = 0
+IF (.NOT. (lbc_to3 .AND. lbc_aod_aatsr    )) yconfig_macc(29)%nparam = 0
+
 ! MACC GHG
 IF (.NOT. (lbc_to3 .AND. lbc_ch4_sciamachy)) yconfig_macc(23)%nparam = 0
 IF (.NOT. (lbc_to3 .AND. lbc_ch4_tanso    )) yconfig_macc(24)%nparam = 0
@@ -997,6 +1087,10 @@ yconfig_macc(20)%nbgstdv = nbg_so2_omi
 ! MACC AEROSOL
 yconfig_macc(21)%nbgstdv = nbg_aod_modis
 yconfig_macc(22)%nbgstdv = nbg_rao_modis
+yconfig_macc(27)%nbgstdv = nbg_lbs_calipso
+yconfig_macc(29)%nbgstdv = nbg_aod_aatsr
+yconfig_macc(28)%nbgstdv = nbg_aod_pmap
+
 ! MACC GHG
 yconfig_macc(23)%nbgstdv = nbg_ch4_sciamachy
 yconfig_macc(24)%nbgstdv = nbg_ch4_tanso
@@ -1449,6 +1543,34 @@ DO jg = 1, kng
 
      ENDIF
 
+! LBS specifications (no iprod_type)
+   ELSEIF(ivarno == 222) THEN
+
+     IF (ROBHDR(jobs,MDB_SATID_AT_SAT) == ibufrid .AND. &
+       & ROBHDR(jobs,MDBSSIA         ) == isensor ) THEN
+
+       do jinst=1,jconfig
+         if (yconfig(jinst)%nsensor==isensor .AND. yconfig(jinst)%nvarno==ivarno  &
+             & .AND. yconfig(jinst)%nprod_type==iprod_type) iinst=jinst
+       enddo
+
+       DO jlev = MLNKH2B(jobs), MLNKH2B(jobs+1)-1
+
+! Cycle if the top and bottom pressures of a layer are negative in ODB.
+          IF (ROBODY(jlev,MDBPRL) < 0. .OR. ROBODY(jlev,MDBPPP) < 0.) CYCLE
+
+          III=minloc(abs(ROBODY(jlev,MDBPPP)-yconfig(iinst)%press_top(:)))
+          iminloc_ptop(1:yconfig(iinst)%nlayers)= III(1)
+          III=minloc(abs(ROBODY(jlev,MDBPRL)-yconfig(iinst)%press_bottom(:)))
+          iminloc_pbot(1:yconfig(iinst)%nlayers)= III(1)
+          iminloc=min(iminloc_ptop(1),iminloc_pbot(1))
+
+          IF (iminloc==ilayer .AND. ROBODY(jlev,MDBVNM)==ivarno)  THEN
+             ROBODY(jlev,MDB_VARBC_IX_AT_BODY) = kix(jg)
+          ENDIF
+       ENDDO
+     ENDIF
+
    ELSE
 
      IF (ROBHDR(jobs,MDB_SATID_AT_SAT) == ibufrid .AND. &
@@ -1482,19 +1604,11 @@ DO jg = 1, kng
 
                  ROBODY(jlev,MDB_VARBC_IX_AT_BODY) = kix(jg)
      
-!          if (isensor==161 .OR. isensor==175 .OR. isensor==394) then
-!              print*,'LAYERS:',TRIM(cdkeys(jg)),ilayer,' ',iminloc,' ', &
-!        & yconfig(iinst)%press_top(iminloc),' ',yconfig(iinst)%press_bottom(iminloc)
-!             print*,'  ',ROBODY(jlev,MDBPPP),ROBODY(jlev,MDBPRL)
-!           print*,'    ',abs(ROBODY(jlev,MDBPPP) - yconfig(iinst)%press_top(iminloc)), &
-!        & abs(ROBODY(jlev,MDBPRL) - yconfig(iinst)%press_bottom(iminloc))
-!          endif   
-
           ENDIF
        ENDDO
      ENDIF
 
-   ENDIF ! if on ivarno = 174 (AOD) or ivarno = 176 (RAO)
+   ENDIF ! if on ivarno = 174 (AOD) or ivarno = 176 (RAO) or ivarno=222 (LBS)
 
 
   ENDDO

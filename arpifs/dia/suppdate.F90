@@ -56,6 +56,7 @@ SUBROUTINE SUPPDATE(KDTIME,KEVENTTS,KEVENTTSMIN,KDIME,KFREVENT,K1EVENT,KPPDATE)
 !      R. El Khatib : 05-02-21 : bugfixes on this mess ...
 !      F. Taillefer : 21-03-2013 : add case 2 for KDTIME
 !      P. Marguinaud: 10-10-2013 : Avoid reading again input file
+!      K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
@@ -63,11 +64,12 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NINISH, NULOUT
 USE YOMCT0   , ONLY : NCONF, NSTART, NSTOP
-USE YOMRIP   , ONLY : NINDAT, NSSSSS, RSTATI
+USE YOMCT0   , ONLY : NCONF
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : YRDYN
 USE YOMINI   , ONLY : LDFI
-USE YOMOPH   , ONLY : CFNISH, LTIMEP0, NTIMEFMT
+USE YOMOPH   , ONLY : YROPH
 USE FA_MOD   , ONLY : &
                       & JD_YEA, JD_MON, JD_DAY, &  
                       & JD_HOU, JD_MIN, JD_TUN, &  
@@ -78,6 +80,7 @@ USE FA_MOD   , ONLY : &
                       & JD_TST, JD_FMT,         &  
                       & JD_SIZ
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -89,9 +92,7 @@ INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL :: KFREVENT
 INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL :: K1EVENT
 INTEGER(KIND=JPIM),INTENT(OUT)          :: KPPDATE(:) 
 
-#include "abor1.intfb.h"
-#include "monio_t.intfb.h"
-#include "fcttim.func.h"
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: IEVENTS(:)
 
@@ -110,8 +111,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
+#include "abor1.intfb.h"
+#include "monio_t.intfb.h"
+#include "fcttim.func.h"
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPPDATE',0,ZHOOK_HANDLE)
+ASSOCIATE(CFNISH=>YROPH%CFNISH, CFNPL=>YROPH%CFNPL, LTIMEP0=>YROPH%LTIMEP0, &
+ & NTIMEFMT=>YROPH%NTIMEFMT, &
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, RSTATI=>YRRIP%RSTATI, &
+ & TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
 
 IDATEP = 0
 
@@ -299,9 +309,9 @@ WRITE(NULOUT,*) 'SUPPDATE WRITES OUT IDATEF = ',IDATEP
 
 KPPDATE = IDATEP (1:SIZE (KPPDATE))
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUPPDATE',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 CONTAINS
 
 SUBROUTINE SUPPDATE_READ (CDFILE, KUNIT, KDATEF)
@@ -319,8 +329,8 @@ CHARACTER (LEN=16), PARAMETER ::  CLLEC='CADRE LECTURE   '
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUPPDATE:SUPPDATE_READ',0,ZHOOK_HANDLE)
+ASSOCIATE(CFNISH=>YROPH%CFNISH, CFNPL=>YROPH%CFNPL)
 
 IF (CDFILE == CFNISH) THEN
   IDATEF => IDATEF_CFNISH
@@ -344,9 +354,9 @@ ENDIF
 
 KDATEF = IDATEF 
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUPPDATE:SUPPDATE_READ',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE SUPPDATE_READ
 
 END SUBROUTINE SUPPDATE

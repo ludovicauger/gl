@@ -56,6 +56,7 @@ SUBROUTINE rttov_cldstr_ad( &
 !     4           15/08/2009   User defined ToA. Layers distinct from levels (P.Rayer)
 !     5           02/12/2009   All variables stored as layer arrays (Marco Matricardi)
 !     6           03/12/2009   Fixed bug (Marco Matricardi)
+!     5           23/06/2014   ircld_tl%XSTR initialized to zero to avoid being undefined in clear sky (S. Migliorini)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -280,6 +281,7 @@ SUBROUTINE rttov_cldstr_ad( &
       ircld_ad%CLDCFR(:, j)  = 0._jprb
       ircld_ad%XSTRMIN(:, j) = 0._jprb
       ircld_ad%XSTRMAX(:, j) = 0._jprb
+      ircld_ad%XSTR(:, j) = 0._jprb ! SM - see tangent linear
       ntot = 0._jprb
     ENDDO
 

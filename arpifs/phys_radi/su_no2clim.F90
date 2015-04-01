@@ -43,9 +43,10 @@ SUBROUTINE SU_NO2CLIM
 !     R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
 !     G.Mozdzynski March 2011 read constants from files
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !-----------------------------------------------------------------------
 
-USE PARKIND1  , ONLY : JPRB, JPIM
+USE PARKIND1  , ONLY : JPRD, JPRB, JPIM
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMCLIM   , ONLY : RGHG4
 USE YOMLUN    , ONLY : RESERVE_LUN, FREE_LUN
@@ -66,11 +67,14 @@ IMPLICIT NONE
 !*       0.2   LOCAL ARRAYS.
 !              -------------
 ! REAL(KIND=JPRB),SAVE :: ZGHG4(64,91,12)
+REAL(KIND=JPRD),allocatable :: ZGHG4_D(:,:,:)
 
 INTEGER(KIND=JPIM) :: IULTMP
 
 LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.
 
+CHARACTER(LEN = 80) :: CLZZZ
+CHARACTER(LEN = 80) :: CLF1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -84,12 +88,21 @@ IF(LLFIRSTCALL) THEN
   ALLOCATE(RGHG4(64,91,12))
 
   IF( MYPROC==1 )THEN
+    ALLOCATE(ZGHG4_D(64,91,12))
     IULTMP = RESERVE_LUN()
-    OPEN(IULTMP,FILE='NO2CLIM',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
-    READ(IULTMP,ERR=1001) RGHG4
+    call getenv("DATA",CLZZZ)
+    if(CLZZZ /= " ") then
+      CLF1=Trim(CLZZZ)//"/ifsdata/NO2CLIM"
+      write(0,*)'Reading ',CLF1
+      OPEN(IULTMP,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+    else
+      OPEN(IULTMP,FILE='NO2CLIM',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+    endif
+    READ(IULTMP,ERR=1001) ZGHG4_D
     CLOSE(IULTMP)
     CALL FREE_LUN(IULTMP)
-
+    RGHG4 = REAL(ZGHG4_D,JPRB)
+    DEALLOCATE(ZGHG4_D)
   ENDIF
   IF( NPROC>1 )THEN
     CALL MPL_BROADCAST (RGHG4,MTAGRAD,1,CDSTRING='SU_NO2CLIM:')

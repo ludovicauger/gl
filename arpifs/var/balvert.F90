@@ -95,10 +95,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
- & NSPEC2=>YRDIM%NSPEC2, &
- & NPSP=>YRMP%NPSP, NSPEC2V=>YRMP%NSPEC2V, NPTRSV=>YRMP%NPTRSV)
 IF (LHOOK) CALL DR_HOOK('BALVERT',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ & NFLEVG=>YRDIMV%NFLEVG, NFLSUR=>YRDIMV%NFLSUR, &
+ & NPSP=>YRMP%NPSP, NPTRSV=>YRMP%NPTRSV, NSPEC2V=>YRMP%NSPEC2V)
 
 !     ------------------------------------------------------------------
 
@@ -195,6 +195,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('BALVERT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('BALVERT',1,ZHOOK_HANDLE)
 END SUBROUTINE BALVERT

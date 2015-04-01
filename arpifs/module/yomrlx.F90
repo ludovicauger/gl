@@ -18,6 +18,7 @@ SAVE
 ! LRLXQL : relaxation switch for liquid water (altitude)
 ! LRLXQC : relaxation switch for cloud fraction (altitude)
 ! LRLXLP : relaxation switch for log(surf pressure)
+! LRLXO3 : relaxation switch for ozone (altitude)
 
 ! NFRLXG : number of analysis time steps in memory
 ! NFRLXU : interval between two references fields (in hours)
@@ -31,6 +32,7 @@ SAVE
 ! XRLXTE : relaxation coefficient for temperature (altitude)
 ! XRLXQ : relaxation coefficient for temperature (altitude)
 ! XRLXLP : relaxation coefficient for log(surf pressure)
+! XRLXO3 : relaxation coefficient for ozone (altitude)
 
 ! ALATRLX1 : northern limit
 ! ALATRLX2 : southern limit
@@ -41,8 +43,10 @@ SAVE
 ! AYRLX : smoothing parameter in latitude
 ! AZRLX : smoothing parameter in the vertical
 
-! NRLXLMIN : lowermost model level
+! NRLXLMIN : uppermost model level
 ! NRLXLMAX : lowermost model level
+! NRLXLMINU: uppermost model level for velocity variables
+! NRLXLMAXU: lowermost model level for velocity variables
 
 INTEGER(KIND=JPIM) :: NFRLXG, NFRLXU
 INTEGER(KIND=JPIM) :: NPRLX3D, NPRLX2D
@@ -58,12 +62,14 @@ LOGICAL :: LRLXQ
 LOGICAL :: LRLXQI
 LOGICAL :: LRLXQL
 LOGICAL :: LRLXQC
+LOGICAL :: LRLXO3
 
 REAL(KIND=JPRB) :: XRLXVO
 REAL(KIND=JPRB) :: XRLXDI
 REAL(KIND=JPRB) :: XRLXTE
 REAL(KIND=JPRB) :: XRLXLP
 REAL(KIND=JPRB) :: XRLXQ
+REAL(KIND=JPRB) :: XRLXO3
 
 REAL(KIND=JPRB) :: ALATRLX1
 REAL(KIND=JPRB) :: ALATRLX2
@@ -76,5 +82,7 @@ REAL(KIND=JPRB) :: AZRLX
 
 INTEGER(KIND=JPIM) :: NRLXLMIN
 INTEGER(KIND=JPIM) :: NRLXLMAX
+INTEGER(KIND=JPIM) :: NRLXLMINU
+INTEGER(KIND=JPIM) :: NRLXLMAXU
 
 END MODULE YOMRLX

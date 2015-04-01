@@ -81,7 +81,8 @@ USE YOMDPHY  , ONLY : NCSS     ,NGPP     ,NPOI ,NGPA ,ISLAB, NVHILO,&
 #endif
 
 IMPLICIT NONE
-#include "namgp1s.h"
+
+#include "rdsupr.intfb.h"
 
 INTEGER NCID
 
@@ -120,7 +121,7 @@ REAL(KIND=JPRB):: TONU(NCOM+1)     !KPP
 INTEGER(KIND=JPIM) ::IGPP,IGPA,KULOUT,J
 
 CHARACTER CLFILE*4,CLHDR(10)*64
-
+#include "namgp1s.h"
 !*        ALLOCATE TOTAL SIZE and pointer stuff.
 
 KULOUT=NULOUT
@@ -284,16 +285,8 @@ IF (CFINIT == 'netcdf')THEN
 
 !*        2. read NetCDF fields
 
-  CALL RDOCEAN_ML    !KPP
   CALL RDSUPR(NCID)
-  !CALL RDOCEAN_ML    !KPP
 
-ELSEIF (CFINIT == 'grib')THEN
-
-!*        2. read NetCDF fields
-
-  CALL RDSUPRGRB
-  CALL RDOCEAN_ML    !KPP
 
 ELSE
 
@@ -330,10 +323,6 @@ ELSE
  BSTRNU0(1,1:NVHILO)=BSTRNU(1:NVHILO)
   BSTR2NU0(1,1:NVHILO)=BSTR2NU(1:NVHILO)
 
-
-! KPP
-  CALL RDOCEAN_ML    
-! KPP
 
   DO J=1,NGPP
     IF (GP0(1,J) == -999.) THEN

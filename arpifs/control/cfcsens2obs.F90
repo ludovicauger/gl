@@ -77,9 +77,9 @@ REAL(KIND=JPRB) :: zz1, zz1save
 #include "state2spec.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
- & NFLSUR=>YRDIMV%NFLSUR)
 IF (LHOOK) CALL DR_HOOK('CFCSENS2OBS',0,ZHOOK_HANDLE)
+ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2, &
+ & NFLSUR=>YRDIMV%NFLSUR)
 !     ------------------------------------------------------------------
 
 !        1.  Compute initial cost-function and gradient.
@@ -343,6 +343,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CFCSENS2OBS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CFCSENS2OBS',1,ZHOOK_HANDLE)
 END SUBROUTINE cfcsens2obs

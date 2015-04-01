@@ -5,7 +5,7 @@ SUBROUTINE KPP_BLMIX &
   &   LDKPPCAL ,PZO      ,PHO      ,PHO_INV  ,PUSTAR   ,&
   &   PBFSFC   ,PHBL     ,PSTABLE  ,PCASEA   ,PDIFM    ,&
   &   PDIFS    ,PDIFT    ,KBL      ,PGHAT    ,PSIGMA   ,&
-  &   PWM      ,PWS      )
+  &   PWM      ,PWS      ,YDOCEAN_ML)
 
 ! Purpose :
 ! -------
@@ -35,12 +35,9 @@ SUBROUTINE KPP_BLMIX &
 ! End Modifications :
 !---------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
-USE YOS_OCEAN_ML ,ONLY : &
-  & NDIFFO    ,REPS_KPP ,REPSILON_KPP       ,RC1_KPP  ,&
-  & RCSTAR_KPP          ,RCS_KPP  ,RVONK
+USE PARKIND1,     ONLY : JPIM, JPRB
+USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
+USE YOS_OCEAN_ML, ONLY : TOCEAN_ML
 
 USE KPP_WSCALE_MOD
 
@@ -70,16 +67,18 @@ REAL(KIND=JPRB),INTENT(INOUT) :: PDIFT(KLON,0:KLEVO) ! temp. diff. (m^2/s)
 
 LOGICAL,INTENT(IN) :: LDKPPCAL(KLON) 
 
+TYPE(TOCEAN_ML),INTENT(INOUT) :: YDOCEAN_ML
+
 INTEGER(KIND=JPIM) :: JZ
 INTEGER(KIND=JPIM) :: JL
 INTEGER(KIND=JPIM) :: IN
 INTEGER(KIND=JPIM) :: INP1
 INTEGER(KIND=JPIM) :: ILEVMAX
 
-REAL(KIND=JPRB) :: ZDKM1(KIDIA:KFDIA,NDIFFO)   ! boundary layer difs at kbl-1
-REAL(KIND=JPRB) :: ZBLMC(KIDIA:KFDIA,KLEVO,NDIFFO) ! BL mixing coef. (m^2/s)
-REAL(KIND=JPRB) :: ZGAT1(KIDIA:KFDIA,NDIFFO)
-REAL(KIND=JPRB) :: ZDAT1(KIDIA:KFDIA,NDIFFO)
+REAL(KIND=JPRB) :: ZDKM1(KIDIA:KFDIA,YDOCEAN_ML%NDIFFO)   ! boundary layer difs at kbl-1
+REAL(KIND=JPRB) :: ZBLMC(KIDIA:KFDIA,KLEVO,YDOCEAN_ML%NDIFFO) ! BL mixing coef. (m^2/s)
+REAL(KIND=JPRB) :: ZGAT1(KIDIA:KFDIA,YDOCEAN_ML%NDIFFO)
+REAL(KIND=JPRB) :: ZDAT1(KIDIA:KFDIA,YDOCEAN_ML%NDIFFO)
 REAL(KIND=JPRB) :: ZCG
 REAL(KIND=JPRB) :: ZR(KIDIA:KFDIA)
 REAL(KIND=JPRB) :: ZDVDZDN(KIDIA:KFDIA)
@@ -117,6 +116,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('KPP_BLMIX_MOD:KPP_BLMIX',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIFFO=>YDOCEAN_ML%NDIFFO, RC1_KPP=>YDOCEAN_ML%RC1_KPP, &
+ & RCSTAR_KPP=>YDOCEAN_ML%RCSTAR_KPP, RCS_KPP=>YDOCEAN_ML%RCS_KPP, &
+ & REPSILON_KPP=>YDOCEAN_ML%REPSILON_KPP, REPS_KPP=>YDOCEAN_ML%REPS_KPP, &
+ & RVONK=>YDOCEAN_ML%RVONK)
 
 ZCG = RCSTAR_KPP * RVONK &
     & * (RCS_KPP * RVONK * REPSILON_KPP)**(1.0_JPRB/3.0_JPRB)
@@ -137,7 +140,8 @@ ENDDO
 
 CALL KPP_WSCALE &
  & ( KIDIA    ,KFDIA    ,KLON     ,LDKPPCAL ,PSIGMA   ,&
- &   PHBL     ,PUSTAR   ,PBFSFC   ,PWM      ,PWS      )
+ &   PHBL     ,PUSTAR   ,PBFSFC   ,PWM      ,PWS      ,&
+ &   YDOCEAN_ML)
 
 ! 1.2 find the interior viscosities and derivatives at PHBL 
 !     -----------------------------------------------------
@@ -209,7 +213,8 @@ DO JZ = 1, ILEVMAX
 
   CALL KPP_WSCALE &
    & ( KIDIA    ,KFDIA    ,KLON     ,LDKPPCAL ,PSIGMA   ,&
-   &   PHBL     ,PUSTAR   ,PBFSFC   ,PWM      ,PWS      )
+   &   PHBL     ,PUSTAR   ,PBFSFC   ,PWM      ,PWS      ,&
+   &   YDOCEAN_ML)
 
 ! 1.4 Compute the dimensionless shape functions at the interfaces
 !     -----------------------------------------------------------
@@ -254,7 +259,8 @@ ENDDO
 
 CALL KPP_WSCALE &
  & ( KIDIA    ,KFDIA    ,KLON     ,LDKPPCAL ,PSIGMA   ,&
- &   PHBL     ,PUSTAR   ,PBFSFC   ,PWM      ,PWS      )
+ &   PHBL     ,PUSTAR   ,PBFSFC   ,PWM      ,PWS      ,&
+ &   YDOCEAN_ML)
 
 DO JL = KIDIA, KFDIA
   IF( LDKPPCAL(JL) ) THEN
@@ -329,6 +335,7 @@ DO JL = KIDIA, KFDIA
   ENDIF
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('KPP_BLMIX_MOD:KPP_BLMIX',1,ZHOOK_HANDLE)
 END SUBROUTINE KPP_BLMIX
 END MODULE KPP_BLMIX_MOD

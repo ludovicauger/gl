@@ -46,7 +46,6 @@ SUBROUTINE SUAMV
 !     clpred_names:        Names of the predictors used (e.g., 'tb','shear'...
 !                          see routine amv_reassign for the implemented 
 !                          predictors)
-!     lasym_fgcheck:       Perform asymetric FG check: .TRUE. (default)
 !     (For testing purposes:)
 !     zrejmod_factor:      FG check limits factor (default: 1.)
 !     zoerr_factor:        Obs error tuning factor (default: 1.)
@@ -122,7 +121,6 @@ INTEGER(KIND=JPIM)                   :: ipreds             ! Number of predictor
 CHARACTER(LEN=jpmax_nam_len),       &
  & DIMENSION(jpmax_npreds)           :: clpred_names       ! Names of predictors used  
 REAL(KIND=JPRB)                      :: zsat_lon           ! Longitude of satellite
-LOGICAL                              :: lasym_fgcheck      ! Asym check on/off
 LOGICAL                              :: llow_spd_check     ! Exclude low wind speeds on/off
 CHARACTER(LEN=32)                    :: clobs_oper         ! Obs operator method
 REAL(KIND=JPRB)                      :: zsigma             ! Sigma used for obs operator
@@ -131,7 +129,7 @@ REAL(KIND=JPRB)                      :: zoerr_factor       ! Factor for obs erro
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 NAMELIST  /amv_pcor_in/  isat_id, icomp_method_number, ipreds,&
- & clpred_names, zsat_lon, clobs_oper, zsigma, lasym_fgcheck,llow_spd_check,zrejmod_factor,&
+ & clpred_names, zsat_lon, clobs_oper, zsigma,llow_spd_check,zrejmod_factor,&
  & zoerr_factor  
 
 #include "getdb.h"
@@ -206,7 +204,6 @@ do J=1,NSATOBGRP
   SATOBGRP_TABLE(J)%obs_oper = 'Single level'
 ! Boxcar average implemeted, but remains passive
 !  SATOBGRP_TABLE(J)%obs_oper = 'Boxcar average'
-  SATOBGRP_TABLE(J)%asym_fgcheck = .TRUE.
   SATOBGRP_TABLE(J)%low_spd_check = .FALSE.
   SATOBGRP_TABLE(J)%sigma    = 0.0_JPRB
   SATOBGRP_TABLE(J)%zrejmod_factor = 1.0_JPRB
@@ -312,7 +309,6 @@ IF(.NOT. lamv_reassign_passive) THEN
     WRITE(nulout,*) 'Computational method: '//     &
      & TRIM(chmethod(MOD(satobgrp_table(j)%method,100)))
     WRITE(nulout,*) '  (',satobgrp_table(j)%method,')'
-    WRITE(nulout,*) 'Asymmetric check: ',satobgrp_table(j)%asym_fgcheck
     WRITE(nulout,*) 'Obs operator method: ',satobgrp_table(j)%obs_oper
     IF(TRIM(satobgrp_table(j)%obs_oper) == 'Gauss average' .OR.&
       & TRIM(satobgrp_table(j)%obs_oper) == 'Boxcar average')THEN
@@ -351,7 +347,6 @@ DO jcor = 1,npc_info
   icomp_method_number = 1
   ipreds = 0
   isat_id = -1
-  lasym_fgcheck = .TRUE.
   llow_spd_check = .FALSE.
   clobs_oper = 'Single level'
   zsigma = 5000._JPRB
@@ -381,7 +376,6 @@ DO jcor = 1,npc_info
      & .AND. isat_id       == satobgrp_table%bufrid)  
     satobgrp_table%obs_oper     = clobs_oper
     satobgrp_table%sigma        = zsigma
-    satobgrp_table%asym_fgcheck = lasym_fgcheck 
     satobgrp_table%low_spd_check  = llow_spd_check
     satobgrp_table%zrejmod_factor = zrejmod_factor
     satobgrp_table%oerr_factor    = zoerr_factor
@@ -473,15 +467,6 @@ DO jcor=1,npc_info
     satobgrp_table%ipcor = jcor
   ENDWHERE
 ENDDO
-IF(ANY( SATOBGRP_TABLE%ipcor <= 0         &
-   & .AND. (.NOT. SATOBGRP_TABLE%asym_fgcheck)))THEN  
-  WRITE(nulout,*) 'WARNING suamv: Asymmetric FG check should only be switched'
-  WRITE(nulout,*) '  off for bias corrected winds. Switch has been overwritten'
-  WRITE(nulout,*) '  for some wind.'
-  WHERE(SATOBGRP_TABLE%ipcor <= 0 .AND. (.NOT. SATOBGRP_TABLE%asym_fgcheck))
-    SATOBGRP_TABLE%asym_fgcheck = .TRUE.
-  ENDWHERE
-ENDIF
 
 !       3.5   Give overview of information read
 
@@ -493,7 +478,6 @@ DO j=1,nsatobgrp
   WRITE(nulout,*) 'Computational method: '//     &
    & TRIM(chmethod(MOD(satobgrp_table(j)%method,100)))  
   WRITE(nulout,*) '  (',satobgrp_table(j)%method,')'
-  WRITE(nulout,*) 'Asymmetric check: ',satobgrp_table(j)%asym_fgcheck
   WRITE(nulout,*) 'Low speed check: ',satobgrp_table(j)%low_spd_check
   WRITE(nulout,*) 'Obs operator method: ',satobgrp_table(j)%obs_oper
   IF(TRIM(satobgrp_table(j)%obs_oper) == 'Gauss average' .OR.&

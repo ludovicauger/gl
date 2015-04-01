@@ -19,7 +19,7 @@ SAVE
 !    CNMEXP     : Name of the experiment
 !    LSLAG      : .T. if semi-Lagrangian advection; .F. otherwise
 !    CUSTOP     : Forecast range
-!    TSTEP      : Time step in second
+!    UTSTEP     : Time step in second
 !    NSUPERSEDE : =1 date and geometry are read in intial file,
 !                 =0 date and geoemtry are read in namelists
 
@@ -29,23 +29,23 @@ LOGICAL:: LECMWF=.TRUE.
 CHARACTER (LEN = 4):: CNMEXP='-9'
 LOGICAL:: LSLAG=.TRUE.
 CHARACTER (LEN = 8)  :: CUSTOP='-9'
-REAL(KIND=JPRB) :: TSTEP=-9._JPRB
+REAL(KIND=JPRB) :: UTSTEP=-9._JPRB
 INTEGER(KIND=JPIM) :: NSUPERSEDE
 
 !    * Complement to NAMARG variables:
 
-!    NSTOP      : Number of time step (can be given in hours)
+!    NUSTOP     : Number of time step (can be given in hours)
 !    NECMWF     : Linked with LECMWF
 !    NSLAG      : Linked with LSLAG
 
-INTEGER(KIND=JPIM) :: NSTOP=-9
+INTEGER(KIND=JPIM) :: NUSTOP=-9
 INTEGER(KIND=JPIM) :: NECMWF=-1
 INTEGER(KIND=JPIM) :: NSLAG=-1
 
 !    * Date:
 
-!    NUDATE     : Time
-!    NUSSSS     : ????
+!    NUDATE     : Initial date in the form AAAAMMDD
+!    NUSSSS     : Initial time in seconds (e.g. for 12h, 43200)
 
 INTEGER(KIND=JPIM) :: NUDATE
 INTEGER(KIND=JPIM) :: NUSSSS

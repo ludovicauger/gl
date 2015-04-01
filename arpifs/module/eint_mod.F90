@@ -45,6 +45,14 @@ TYPE SL_STRUCT
   ! NSLOFF: interpolation buffer offset to start of each row in.
   INTEGER(KIND=JPIM),POINTER :: NSLOFF(:)     => NULL()
 
+  ! NSLPTSWEST: number of grid points on western side of core points
+  !             only for LCOMPLAT=F
+  INTEGER(KIND=JPIM),POINTER :: NSLPTSWEST(:)     => NULL()
+
+  ! NSLPTSEAST: number of grid points on esatern side of core points
+  !             only for LCOMPLAT=F
+  INTEGER(KIND=JPIM),POINTER :: NSLPTSEAST(:)     => NULL()
+
   ! NSLEXT: pointer that makes sure addressing of points in the east-west
   !         extension zone is correct. It also handles the half latitude 
   !         shift of extension latitudes at the poles.
@@ -228,6 +236,8 @@ SUBROUTINE DEALLO_SL_STRUCT(YDSL)
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLSTA    )
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLONL    )
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLOFF    )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLPTSWEST)
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLPTSEAST)
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLEXT    )
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%LCOMPLAT  )
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NLATGLO   )

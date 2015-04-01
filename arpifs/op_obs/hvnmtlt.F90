@@ -36,12 +36,11 @@ SUBROUTINE HVNMTLT(KMXVAR,CDLV,KVARL,PLAYL)
 !     N. Bormann      04/12/23 : Introduce limb radiances
 !     D. Tan          14-Mar-05: Introduce Aeolus information
 !     A. Benedetti    14-Mar-05: Introduce aerosol information
-!     A. Dethof       12-May-05: Introduce GRG information
 !     R. Engelen      20-Jun-06: Introduce GHG information
 !     T. Montmerle    09-Oct-07: Introduce Doppler radar information
 !     K. Scipal       10-Sep-07: Introduced ASCAT soil moisture
 !     P. Lopez        06-Aug-10: Introduced log transform of precipitation
-!     A. Inness       09-Jan-13: Introduced CHEM fields to replace GRG
+!     A. Inness       09-Jan-13: Introduced CHEM fields 
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -53,8 +52,7 @@ USE YOMCOSJO , ONLY : NVAR_T,NVAR_Z,NVAR_U,NVAR_DZ,NVAR_H,&
  & NVAR_HLS,NVAR_AOD,&
  & NVAR_LRA,NVAR_GHG,CVAR_GHG,NVAR_CHEM,CVAR_CHEM,NVAR_RFL,&
  & NVAR_COD,NVAR_RAO,NVAR_RFA,NVAR_ODA,NVAR_DOW,&
- & NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR, NVAR_LBS,&
- & NVAR_GRG, CVAR_GRG
+ & NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR, NVAR_LBS
 USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
@@ -65,8 +63,8 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KVARL(KMXVAR)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAYL(KMXVAR,2) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-ASSOCIATE(NCHEM_ASSIM=>YGFL%NCHEM_ASSIM)
 IF (LHOOK) CALL DR_HOOK('HVNMTLT',0,ZHOOK_HANDLE)
+ASSOCIATE(NCHEM_ASSIM=>YGFL%NCHEM_ASSIM)
 PLAYL(1:KMXVAR,1)=1.0_JPRB
 PLAYL(1:KMXVAR,2)=0.0_JPRB
 
@@ -198,24 +196,24 @@ IF(NCHEM_ASSIM>0) THEN
   KVARL(84)=NVAR_CHEM(5)
   PLAYL(84,1:2)=(/-1.0_JPRB,1.0_JPRB/)
 ELSE
-  CDLV(80)=CVAR_GRG(1)
-  KVARL(80)=NVAR_GRG(1)
+  CDLV(80)=CVAR_CHEM(1)
+  KVARL(80)=NVAR_CHEM(1)
   PLAYL(80,1:2)=(/-1.0_JPRB,1.0_JPRB/)
 
-  CDLV(81)=CVAR_GRG(2)
-  KVARL(81)=NVAR_GRG(2)
+  CDLV(81)=CVAR_CHEM(2)
+  KVARL(81)=NVAR_CHEM(2)
   PLAYL(81,1:2)=(/-1.0_JPRB,1.0_JPRB/)
 
-  CDLV(82)=CVAR_GRG(3)
-  KVARL(82)=NVAR_GRG(3)
+  CDLV(82)=CVAR_CHEM(3)
+  KVARL(82)=NVAR_CHEM(3)
   PLAYL(82,1:2)=(/-1.0_JPRB,1.0_JPRB/)
 
-  CDLV(83)=CVAR_GRG(4)
-  KVARL(83)=NVAR_GRG(4)
+  CDLV(83)=CVAR_CHEM(4)
+  KVARL(83)=NVAR_CHEM(4)
   PLAYL(83,1:2)=(/-1.0_JPRB,1.0_JPRB/)
 
-  CDLV(84)=CVAR_GRG(5)
-  KVARL(84)=NVAR_GRG(5)
+  CDLV(84)=CVAR_CHEM(5)
+  KVARL(84)=NVAR_CHEM(5)
   PLAYL(84,1:2)=(/-1.0_JPRB,1.0_JPRB/)
 ENDIF
 
@@ -255,6 +253,6 @@ KVARL(100)=NVAR_LRR
 CDLV(101)='LBS'
 KVARL(101)=NVAR_LBS
 
-IF (LHOOK) CALL DR_HOOK('HVNMTLT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('HVNMTLT',1,ZHOOK_HANDLE)
 END SUBROUTINE HVNMTLT

@@ -93,8 +93,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NPPM=>YRDIMF%NPPM)
 IF (LHOOK) CALL DR_HOOK('GPNOXTL',0,ZHOOK_HANDLE)
+ASSOCIATE(NPPM=>YRDIMF%NPPM)
 
 !     ------------------------------------------------------------------
 
@@ -142,6 +142,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPNOXTL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPNOXTL',1,ZHOOK_HANDLE)
 END SUBROUTINE GPNOXTL

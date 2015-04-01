@@ -10,7 +10,11 @@ SAVE
 !*     *YOEOVLP* VERTICAL DISTRIBUTION OF CLOUD OVERLAP PARAMETER
 !     ------------------------------------------------------------------
 
+TYPE :: TEOVLP
 REAL(KIND=JPRB),ALLOCATABLE:: RA1OVLP(:)
+END TYPE TEOVLP
+
+TYPE(TEOVLP), POINTER :: YREOVLP => NULL()
 
 !     J.-J. MORCRETTE    E.C.M.W.F.     01/02/16
 

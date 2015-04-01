@@ -69,8 +69,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YSP_RR=>YRSURF%YSP_RR, YSD_VF=>YRSURF%YSD_VF)
 IF (LHOOK) CALL DR_HOOK('NORADIATION',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VF=>YRSURF%YSD_VF, YSP_RR=>YRSURF%YSP_RR)
 
 !     ------------------------------------------------------------------
 
@@ -123,6 +123,6 @@ PRAD%PISUND(KDIM%KIDIA:KDIM%KFDIA)=0.0_JPRB
 AUXL%ZTSKRAD(KDIM%KIDIA:KDIM%KFDIA)=PSURF%PSP_RR(KDIM%KIDIA:KDIM%KFDIA,YSP_RR%YT%MP9)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('NORADIATION',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('NORADIATION',1,ZHOOK_HANDLE)
 END SUBROUTINE NORADIATION

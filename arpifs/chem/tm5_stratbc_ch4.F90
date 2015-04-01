@@ -82,8 +82,8 @@ INTEGER(KIND=JPIM) :: JL,J_LAT
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 
-ASSOCIATE(YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('TM5_STRATBC_CH4',0,ZHOOK_HANDLE )
+ASSOCIATE(YCHEM=>YGFL%YCHEM)
 
 IF (KMODE <= 2) THEN 
   DO JL=KIDIA,KFDIA
@@ -103,7 +103,7 @@ ELSE
 ENDIF
 
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TM5_STRATBC_CH4',1,ZHOOK_HANDLE )
 
-END ASSOCIATE
 END SUBROUTINE TM5_STRATBC_CH4

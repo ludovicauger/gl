@@ -57,8 +57,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NIOLEVG=>YRDIMV%NIOLEVG, NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVERT2',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NIOLEVG=>YRDIMV%NIOLEVG)
 !     ------------------------------------------------------------------
 
 IF (NIOLEVG /= 1 .OR. NFLEVG /= 1) THEN
@@ -87,6 +87,6 @@ YRVAB%VBH(0)=0._JPRB
 YRVAB%VBH(1)=1._JPRB
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUVERT2',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUVERT2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVERT2

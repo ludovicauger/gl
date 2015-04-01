@@ -83,6 +83,8 @@ program MieCoreScan
   !   07-May-2010  J. de Kloe hardcoded weight_col20 to the value of 1.0
   !   25-Jan-2012  J. de Kloe added boolean flags to signal Mie problems
   !   02-Nov-2012  J. de Kloe remove unused use imports
+  !   19-Feb-2014  J. de kloe fix some real .eq. comparisons
+  !   17-Mar-2014  M. Rennie  Add refined SNR
   !
   !  #]
   !  #[ modules used
@@ -95,7 +97,6 @@ program MieCoreScan
                    extrap_type_edgeval!, interp_type_linear
                    
 
-  USE VerbosityControl, only: VerbosityError !, VerbosityWarn, VerbosityReport
   USE ErrorHandler, only: no_error, error_programming, &
                           error_cmdline_options, error_reading_file, &
                           error_opening_file, error_allocate
@@ -2273,6 +2274,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     integer,        intent(out) :: InnerLoopIt_num_min_vals ! output
 
     ! local output from the ComputeMieResponse routine
+    real(r8_) :: SNR_refined                                ! output
     integer(IntAs)              :: error_flag_IntAs         ! output
     integer(IntAs)              :: NumIt_IntAs              ! output
     logical   :: flag_MaxItLorFit
@@ -2286,7 +2288,6 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
 
     ! local inputs to the ComputeMieResponse routine
     ! 
-    integer        :: ChoosenVerbosity                      ! input
     real(r8_)      :: StartFWHM,ResErrThresh,FWHMUpThresh   ! input
     real(r8_)      :: FWHMLoThresh, PeakHeightUpThresh      ! input
     real(r8_)      :: PeakHeightLoThresh,PeakLocThresh      ! input
@@ -2302,7 +2303,6 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     integer :: i, InnerLoopIt_sum, InnerLoopIt_count
 
     ! Mie Core algorithm settings
-    ChoosenVerbosity   = VerbosityError ! VerbosityReport
     StartFWHM          = 2._r8_
     ResErrThresh       = 0.001_r8_
     MaxItLorFit        = 30
@@ -2328,7 +2328,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     allocate(InnerLoopIterations(MaxItLorFit+1))
 
     error_flag = no_error
-    call ComputeMieResponse(ChoosenVerbosity,StartFWHM, &
+    call ComputeMieResponse(StartFWHM, &
                 ResErrThresh,MaxItLorFit, FWHMUpThresh, &
                 FWHMLoThresh, PeakHeightUpThresh, &
                 PeakHeightLoThresh, PeakLocThresh, &
@@ -2340,7 +2340,7 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
                 flag_FWHMLoThresh,flag_FWHMUpThresh,flag_PeakLocThresh,&
                 ValFlag, ResErr, &
                 isMeas, weight_col20, NumIt_IntAs, &
-                error_flag_IntAs,&
+                error_flag_IntAs, SNR_refined, &
                 InnerLoopIterations)
     error_flag = error_flag_IntAs
     NumIt      = numIt_IntAs
@@ -3401,8 +3401,8 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
 
        dz = zu(i)-zu(i-1)
        du = u(i)-u(i-1)
-       if (dz .eq. 0._r8_) then
-          print *,"ERROR in apply_error_multiplier: dz=0!!!"
+       if (abs(dz) .lt. 1.e-20_r8_) then
+          print *,"ERROR in apply_error_multiplier: dz almost zero !!! ",dz
           stop 1
        end if
        
@@ -3713,9 +3713,9 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     logical,   intent(in)        :: warn    ! input
     real(r8_)                    :: shear   ! result
 
-    if (dz .eq. 0._r8_) then
+    if (abs(dz) .lt. 1.e-20_r8_) then
        print *,"ERROR in Shear calculation for: ",txt_val
-       print *,"ERROR: dz seems zero, this is not allowed !!!"
+       print *,"ERROR: dz seems almost zero, this is not allowed !!! ",dz
        stop 1
     end if
 

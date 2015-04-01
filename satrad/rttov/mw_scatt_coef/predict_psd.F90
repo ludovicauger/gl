@@ -65,7 +65,7 @@ logical (kind=jplm), intent ( in) :: ll_variable_d
 
 ! local variables
 
-real    (kind=jprb) :: D (n_dia)
+! real    (kind=jprb) :: D (n_dia)
 real    (kind=jprb) :: dN_dD (n_dia)
 real    (kind=jprb) :: xx (n_dia)
 real    (kind=jprb) :: phi (n_dia)

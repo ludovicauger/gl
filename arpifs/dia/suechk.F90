@@ -52,10 +52,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFTHER=>YRDIMF%NFTHER, &
- & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, &
- & NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUECHK',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, &
+ & NFTHER=>YRDIMF%NFTHER, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -157,6 +157,6 @@ IF (LECHKEVO) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUECHK',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUECHK',1,ZHOOK_HANDLE)
 END SUBROUTINE SUECHK

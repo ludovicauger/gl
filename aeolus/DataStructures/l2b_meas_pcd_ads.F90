@@ -92,11 +92,13 @@ module L2B_Meas_PCD_ADS
   !  21-Mar-2012 J. de Kloe add REALACC/ENDREALACC pair in AsciiWrite
   !  23-Mar-2012 J. de Kloe reduce REALACC accuracy for distance to 2
   !  20-Jun-2012 J. de Kloe fix a small typo in Matchup_Failed_timeanddistance
+  !  03-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
   USE l2b_auxpar_datastructure, only: get_scat_ratio_method_text, &
                                       Scat_Ratio_Undefined
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        FAdoxy, c_bytelen_FAdoxy,   SetFAdoFull_or_Missing, &
        missing_indicator_FAdoxy, maxlen_FAdoxy_full, &
@@ -561,7 +563,8 @@ contains
     !  #]
   subroutine Write_L2B_AMD_Collocation(fileunit,L2B_AMD_Collocation,error_flag)
     !  #[
-    integer, intent(in)  :: fileunit ! input
+    !integer, intent(in)  :: fileunit ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_AMD_Collocation_Type), &
              intent(in)  :: L2B_AMD_Collocation ! input
     integer, intent(out) :: error_flag ! output
@@ -603,7 +606,8 @@ contains
   subroutine Read_L2B_AMD_Collocation(fileunit,&
                       L2B_AMD_Collocation,error_flag)
     !  #[
-    integer, intent(in)    :: fileunit ! input
+    !integer, intent(in)    :: fileunit ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_AMD_Collocation_Type), &
              intent(inout) :: L2B_AMD_Collocation ! input
     integer, intent(out)   :: error_flag  ! input
@@ -758,7 +762,8 @@ contains
   subroutine Write_L1B_Obs_Screening(L1B_Obs_scr, fileunit, error_flag)
     !  #[
     TYPE(L1B_Obs_Screening_Type), intent(in) :: L1B_Obs_scr
-    integer,                      intent(in)  :: fileunit      ! input
+    !integer,                      intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     integer,                      intent(out) :: error_flag    ! output
 
     error_flag = no_error
@@ -796,7 +801,8 @@ contains
     !  #]
   subroutine Read_L1B_Obs_Screening(fileunit, L1B_Obs_Scr, error_flag)
     !  #[
-    integer,                      intent(in)  :: fileunit    ! input
+    !integer,                      intent(in)  :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L1B_Obs_Screening_Type), intent(out) :: L1B_Obs_scr ! output
     integer,                      intent(out) :: error_flag  ! output
 
@@ -903,7 +909,8 @@ contains
     !  #]
   subroutine Write_L1B_Mie_Meas_Bin_Scr(Bin_Scr,fileunit,error_flag)
     !  #[
-    integer,                         intent(in)  :: fileunit
+    !integer,                         intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L1B_Mie_Meas_Bin_Scr_Type), intent(in)  :: Bin_Scr
     integer,                         intent(out) :: error_flag 
 
@@ -925,7 +932,8 @@ contains
     !  #]
   subroutine Read_L1B_Mie_Meas_Bin_Scr(fileunit,Bin_Screening,error_flag)
     !  #[
-    integer,                         intent(in)    :: fileunit
+    !integer,                         intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L1B_Mie_Meas_Bin_Scr_Type), intent(inout) :: Bin_Screening
     integer,                         intent(out)   :: error_flag
 
@@ -1016,7 +1024,8 @@ contains
     !  #]
   subroutine Write_L1B_Rayl_Meas_Bin_Scr(Bin_Screening,fileunit,error_flag)
     !  #[
-    integer,                          intent(in)  :: fileunit
+    !integer,                          intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L1B_Rayl_Meas_Bin_Scr_Type), intent(in)  :: Bin_Screening
     integer,                          intent(out) :: error_flag 
 
@@ -1038,7 +1047,8 @@ contains
     !  #]
   subroutine Read_L1B_Rayl_Meas_Bin_Scr(fileunit,Bin_Screening,error_flag)
     !  #[
-    integer,                          intent(in)    :: fileunit
+    !integer,                          intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L1B_Rayl_Meas_Bin_Scr_Type), intent(inout) :: Bin_Screening
     integer,                          intent(out)   :: error_flag
 
@@ -1163,7 +1173,8 @@ contains
     !  #]
   subroutine Write_L1B_Mie_Meas_Screening(Mie_Meas,fileunit,error_flag)
     !  #[
-    integer,                           intent(in)  :: fileunit
+    !integer,                           intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L1B_Mie_Meas_Screening_Type), intent(in)  :: Mie_Meas
     integer,                           intent(out) :: error_flag 
 
@@ -1199,7 +1210,8 @@ contains
     !  #]
   subroutine Read_L1B_Mie_Meas_Screening(fileunit,Mie_Meas,error_flag)
     !  #[
-    integer,                           intent(in)    :: fileunit
+    !integer,                           intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L1B_Mie_Meas_Screening_Type), intent(inout) :: Mie_Meas
     integer,                           intent(out)   :: error_flag
 
@@ -1335,7 +1347,8 @@ contains
     !  #]
   subroutine Write_L1B_Rayl_Meas_Screening(Rayl_Meas,fileunit,error_flag)
     !  #[
-    integer,                            intent(in)  :: fileunit
+    !integer,                            intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L1B_Rayl_Meas_Screening_Type), intent(in)  :: Rayl_Meas
     integer,                            intent(out) :: error_flag 
 
@@ -1371,7 +1384,8 @@ contains
     !  #]
   subroutine Read_L1B_Rayl_Meas_Screening(fileunit,Rayl_Meas,error_flag)
     !  #[
-    integer,                            intent(in)    :: fileunit
+    !integer,                            intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L1B_Rayl_Meas_Screening_Type), intent(inout) :: Rayl_Meas
     integer,                            intent(out)   :: error_flag
 
@@ -1970,7 +1984,8 @@ contains
   subroutine Write_L1B_Inp_Screening(fileunit, &
              L1B_Input_Scr, error_flag)
     !  #[
-    integer, intent(in)  :: fileunit        ! input
+    !integer, intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L1B_Input_Screening_Type), &
              intent(in)  :: L1B_Input_Scr   ! input
     integer, intent(out) :: error_flag      ! output
@@ -2021,7 +2036,8 @@ contains
   subroutine Read_L1B_Inp_Screening(fileunit, &
              L1B_Input_Scr, error_flag)
     !  #[
-    integer,                        intent(in)   :: fileunit
+    !integer,                        intent(in)   :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L1B_Input_Screening_Type), intent(inout):: L1B_Input_Scr
     integer,                        intent(out)  :: error_flag
 
@@ -2184,7 +2200,8 @@ contains
   subroutine Write_L2B_Mie_Meas_Bin_Classif(fileunit, &
              L2B_Mie_Meas_Bin_Classific, error_flag)
     !  #[
-    integer, intent(in)  :: fileunit
+    !integer, intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Mie_Meas_Bin_Classific_Type), &
              intent(in)  :: L2B_Mie_Meas_Bin_Classific
     integer, intent(out) :: error_flag 
@@ -2230,7 +2247,8 @@ contains
   subroutine Read_L2B_Mie_Meas_Bin_Classific(fileunit, &
              L2B_Mie_Meas_Bin_Classific, error_flag)
     !  #[
-    integer, intent(in)    :: fileunit
+    !integer, intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Mie_Meas_Bin_Classific_Type), &
              intent(inout) :: L2B_Mie_Meas_Bin_Classific
     integer, intent(out)   :: error_flag 
@@ -2361,7 +2379,8 @@ contains
   subroutine Write_Mie_Classification_QC(fileunit, &
              Mie_Classification_QC, error_flag)
     !  #[
-    integer, intent(in) :: fileunit              ! input
+    !integer, intent(in) :: fileunit              ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Mie_Classification_QC_Type),&
              intent(in) :: Mie_Classification_QC ! input
     integer, intent(out):: error_flag            ! output
@@ -2392,7 +2411,8 @@ contains
   subroutine Read_Mie_Classification_QC(fileunit, &
              Mie_Classification_QC, error_flag)
     !  #[
-    integer,        intent(in)    :: fileunit              ! input
+    !integer,        intent(in)    :: fileunit              ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Mie_Classification_QC_Type),&
                     intent(inout) :: Mie_Classification_QC ! input
     integer,        intent(out)   :: error_flag            ! output
@@ -2529,7 +2549,8 @@ contains
   subroutine Write_L2B_Rayl_Meas_Bin_Classif(fileunit, &
              L2B_Rayl_Meas_Bin_Classific, error_flag)
     !  #[
-    integer, intent(in)  :: fileunit
+    !integer, intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Rayl_Meas_Bin_Classif_Type), &
              intent(in)  :: L2B_Rayl_Meas_Bin_Classific
     integer, intent(out) :: error_flag 
@@ -2575,7 +2596,8 @@ contains
   subroutine Read_L2B_Rayl_Meas_Bin_Classif(fileunit, &
              L2B_Rayl_Meas_Bin_Classific, error_flag)
     !  #[
-    integer, intent(in)    :: fileunit
+    !integer, intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Rayl_Meas_Bin_Classif_Type), &
              intent(inout) :: L2B_Rayl_Meas_Bin_Classific
     integer, intent(out)   :: error_flag 
@@ -2708,7 +2730,8 @@ contains
   subroutine Write_Rayl_Classification_QC(fileunit, &
              Rayl_Classification_QC, error_flag)
     !  #[
-    integer, intent(in) :: fileunit                 ! input
+    !integer, intent(in) :: fileunit                 ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Rayl_Classification_QC_Type),&
              intent(in)  :: Rayl_Classification_QC  ! input
     integer, intent(out) :: error_flag              ! output
@@ -2739,7 +2762,8 @@ contains
   subroutine Read_Rayl_Classification_QC(fileunit, &
              Rayl_Classification_QC, error_flag)
     !  #[
-    integer, intent(in)    :: fileunit               ! input
+    !integer, intent(in)    :: fileunit               ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Rayl_Classification_QC_Type),&
              intent(inout) :: Rayl_Classification_QC ! input
     integer, intent(out)   :: error_flag             ! output
@@ -2881,7 +2905,8 @@ contains
     !  #]
   subroutine Write_L2B_MEAS_PCD_ADS(fileunit,L2B_MEAS_PCD_ADS, error_flag)
     !  #[
-    integer,                    intent(in)  :: fileunit        ! input
+    !integer,                    intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_MEAS_PCD_ADS_type), intent(in)  :: L2B_MEAS_PCD_ADS ! input
     integer,                    intent(out) :: error_flag      ! output
 
@@ -2932,7 +2957,8 @@ contains
     !  #]
   subroutine Read_L2B_MEAS_PCD_ADS(fileunit,L2B_MEAS_PCD_ADS,error_flag)
     !  #[
-    integer,                    intent(in)    :: fileunit
+    !integer,                    intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_MEAS_PCD_ADS_type), intent(inout) :: L2B_MEAS_PCD_ADS
     integer,                    intent(out)   :: error_flag
 

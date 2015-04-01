@@ -246,7 +246,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APACHE',0,ZHOOK_HANDLE)
-ASSOCIATE(LNEIGE=>YRPHY%LNEIGE)
+ASSOCIATE(LNEIGE=>YRPHY%LNEIGE, RDTDZ1=>YRSTA%RDTDZ1)
 !     -----------------------------------------------------------------
 
 !*       1.    PRELIMINARY CALCULATIONS.
@@ -288,7 +288,7 @@ ENDIF
 
 IST = KSTART
 IPROF = KPROF
-ZDTDZSG=-YRSTA%RDTDZ1/RG
+ZDTDZSG=-RDTDZ1/RG
 ZEPS1(IST:IPROF)=PRES1H(IST:IPROF,KLEV)
 
 ! compute (pre1/prehyd1)*PR1 for input to PPGEOP.

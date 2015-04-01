@@ -165,11 +165,20 @@ OBJECTS23   = $(DEP_OBJECTS) $(OBJ_HEADERS) l2b_amd_pcd_ads.o \
               l2b_auxpar_datastructure.o l2b_auxpar_sph.o 
 OBJECTS24   = $(DEP_OBJECTS) $(OBJECTS_XML) l2b_geoloc_ads.o
 OBJECTS25   = $(DEP_OBJECTS) amd_datastructure.o l2b_amd_sph.o \
-              amd_geoloc_ads.o amd_met_mds.o  $(OBJECTS_L1B) $(OBJ_HEADERS)
+              amd_geoloc_ads.o amd_met_mds.o \
+	      l2b_auxpar_datastructure.o l2b_auxpar_sph.o \
+	      l2b_proc_settings.o joborder_datastructure.o \
+              $(OBJECTS_L1B) $(OBJ_HEADERS)
 OBJECTS26   = $(DEP_OBJECTS) $(OBJECTS_XML) datasetdescriptor.o \
-              $(OBJECTS_KVT_MODULE) amd_geoloc_ads.o 
+              $(OBJECTS_KVT_MODULE) amd_geoloc_ads.o \
+              fixedheader.o mainproductheader.o \
+	      l2b_auxpar_sph.o l2b_auxpar_datastructure.o \
+              l2b_proc_settings.o joborder_datastructure.o
 OBJECTS27   = $(DEP_OBJECTS) $(OBJECTS_XML) datasetdescriptor.o \
-              $(OBJECTS_KVT_MODULE) amd_met_mds.o
+              $(OBJECTS_KVT_MODULE) amd_met_mds.o \
+              fixedheader.o mainproductheader.o \
+	      l2b_auxpar_sph.o l2b_auxpar_datastructure.o \
+              l2b_proc_settings.o joborder_datastructure.o
 OBJECTS28   = $(DEP_OBJECTS) l1b_cal_ads.o $(OBJ_HEADERS)
 OBJECTS29   = $(DEP_OBJECTS) \
               rbc_datastructure.o rbc_sph.o $(OBJ_HEADERS)

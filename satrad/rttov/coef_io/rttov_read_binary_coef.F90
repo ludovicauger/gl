@@ -107,16 +107,19 @@ SUBROUTINE rttov_read_binary_coef( &
   INTEGER(KIND=jpim) :: n
   INTEGER(KIND=jpim) :: chn
   INTEGER(KIND=jpim) :: i, IncZeeman
+  INTEGER(KIND=jpim) :: nlte_count, nlte_start, nlte_file_nchan
+  INTEGER(KIND=jpim), ALLOCATABLE :: nlte_chans(:)
 ! pointers for generic inputs
-  COMPLEX(KIND=jprb), POINTER :: values_c_0   (:)
-  COMPLEX(KIND=jprb), POINTER :: values_c_1   (:)
-  REAL   (KIND=jprb), POINTER     :: values0         (:)
-  REAL   (KIND=jprb), POINTER     :: values1         (:)
-  REAL   (KIND=jprb), POINTER     :: values2         (:)
-  REAL   (KIND=jprb), POINTER     :: values3         (:)
-  REAL   (KIND=jprb), POINTER     :: values4         (:)
-  INTEGER(KIND=jpim), POINTER     :: ivalues0        (:)
-  INTEGER(KIND=jpim), POINTER     :: ivalues1        (:)
+  COMPLEX(KIND=jprb), POINTER :: values_c_0(:)
+  COMPLEX(KIND=jprb), POINTER :: values_c_1(:)
+  REAL   (KIND=jprb), POINTER :: values0(:)
+  REAL   (KIND=jprb), POINTER :: values1(:)
+  REAL   (KIND=jprb), POINTER :: values2(:)
+  REAL   (KIND=jprb), POINTER :: values3(:)
+  REAL   (KIND=jprb), POINTER :: values4(:)
+  REAL   (KIND=jprb), POINTER :: nlte_values(:,:,:,:)
+  INTEGER(KIND=jpim), POINTER :: ivalues0(:)
+  INTEGER(KIND=jpim), POINTER :: ivalues1(:)
   CHARACTER(LEN = 16) :: bin_check_string
   REAL(KIND=jprb)     :: bin_check_number
   REAL(KIND=jprb)     :: bin_check_value
@@ -1135,12 +1138,8 @@ SUBROUTINE rttov_read_binary_coef( &
     READ (file_lu, iostat=ERR) coef%solarcoef
 
     write(0,*) ' coef%solarcoef=', coef%solarcoef
+    IF (coef%solarcoef) THEN
 
-    IF (.NOT. coef%solarcoef) THEN
-      coef%solarcoef = .FALSE.
-    ELSE
-      coef%solarcoef = .TRUE.
-      
       ALLOCATE (coef%solar, STAT = ERR)
       THROWM( ERR .NE. 0, "allocation of solar fast coefs")
       NULLIFY (coef%solar%mixedgas)
@@ -1427,16 +1426,64 @@ SUBROUTINE rttov_read_binary_coef( &
       NULLIFY (coef%nlte_coef%sol_zen_angle, coef%nlte_coef%cos_sol)
       NULLIFY (coef%nlte_coef%sat_zen_angle, coef%nlte_coef%sec_sat)
 
-      ALLOCATE(coef%nlte_coef%sol_zen_angle(coef%nlte_coef%nsol), STAT = ERR)
-      ALLOCATE(coef%nlte_coef%sec_sat(coef%nlte_coef%nsat), STAT = ERR)
-      ALLOCATE(coef%nlte_coef%coef(coef%nlte_coef%ncoef, coef%nlte_coef%nsat, &
-               coef%nlte_coef%nsol, coef%nlte_coef%nchan), STAT = ERR)
+      ! For any monotonic channel selection we must find those selected channels
+      ! which lie within the range of NLTE channels in the coef file. This
+      ! constitutes another contiguous block of channels in the coef structure.
+      IF (.NOT. all_channels) THEN
+        ALLOCATE(nlte_chans(SIZE(channels)))
+        nlte_count = 0
+        nlte_start = 0
+        DO i = 1, SIZE(channels)
+          IF (i > 1) THEN
+            IF (channels(i) < channels(i-1)) THEN
+              err = errorstatus_fatal
+              THROWM( ERR .NE. 0, "non-monotonic channel selection incompatible with NLTE coefficients")
+            ENDIF
+          ENDIF
+          IF (channels(i) >= coef%nlte_coef%start_chan .AND. &
+              channels(i) < coef%nlte_coef%start_chan + coef%nlte_coef%nchan) THEN
+            nlte_count = nlte_count + 1
+            nlte_chans(nlte_count) = channels(i) - coef%nlte_coef%start_chan + 1
+            IF (nlte_count == 1) nlte_start = i
+          ENDIF
+        ENDDO
 
-      THROWM( ERR .NE. 0, "allocation of nlte_coef")
+        IF (nlte_count > 0) THEN
+          nlte_file_nchan           = coef%nlte_coef%nchan
+          coef%nlte_coef%start_chan = nlte_start
+          coef%nlte_coef%nchan      = nlte_count
+        ELSE
+          coef%nlte_coef%start_chan = 0_jpim
+          coef%nlte_coef%nchan = 0_jpim
+          DEALLOCATE(coef%nlte_coef, nlte_chans)
+          coef%nltecoef = .FALSE.
+        ENDIF
+      ENDIF
 
-      READ(file_lu, iostat=ERR) coef%nlte_coef%sol_zen_angle
-      READ(file_lu, iostat=ERR) coef%nlte_coef%sec_sat
-      READ(file_lu, iostat=ERR) coef%nlte_coef%coef
+      IF (coef%nltecoef) THEN
+
+        ALLOCATE(coef%nlte_coef%sol_zen_angle(coef%nlte_coef%nsol), STAT = ERR)
+        ALLOCATE(coef%nlte_coef%sec_sat(coef%nlte_coef%nsat), STAT = ERR)
+        ALLOCATE(coef%nlte_coef%coef(coef%nlte_coef%ncoef, coef%nlte_coef%nsat, &
+                 coef%nlte_coef%nsol, coef%nlte_coef%nchan), STAT = ERR)
+
+        THROWM( ERR .NE. 0, "allocation of nlte_coef")
+
+        READ(file_lu, iostat=ERR) coef%nlte_coef%sol_zen_angle
+        READ(file_lu, iostat=ERR) coef%nlte_coef%sec_sat
+
+        IF (all_channels) THEN
+          READ(file_lu, iostat=ERR) coef%nlte_coef%coef
+        ELSE
+          ALLOCATE(nlte_values(coef%nlte_coef%ncoef, coef%nlte_coef%nsat, &
+                   coef%nlte_coef%nsol, nlte_file_nchan), STAT = ERR)
+          THROWM( ERR .NE. 0, "allocation of nlte_values array")
+          READ(file_lu, iostat=ERR) nlte_values
+          coef%nlte_coef%coef(:,:,:,:) = nlte_values(:,:,:,nlte_chans(1:nlte_count))
+          DEALLOCATE(nlte_chans, nlte_values)
+        ENDIF
+
+      ENDIF
     ENDIF
 
     READ (file_lu) section_present

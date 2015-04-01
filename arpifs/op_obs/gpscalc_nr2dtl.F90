@@ -209,7 +209,7 @@ DO j = 1,KHORIZ
         IF (P_RAD(i,IKCEN) < Z_RAD(jj+1,j)) EXIT
           
         jj = jj + 1  
-	  
+
      ENDDO   
 
 ! calculate the exponential decay factor
@@ -240,17 +240,17 @@ DO j = 1,KHORIZ
      IF (P_RAD(i,IKCEN) > Z_RAD_BOT) THEN  ! it has to be above the surface
           
          P_REFRAC_INT(i,j) = P_REFRAC(jj,j)*EXP(-Z_KVAL*(P_RAD(i,IKCEN)-Z_RAD(jj,j)))
-	 	 
+ 
          P_REFRAC_INT_PRIME(i,j) = P_REFRAC_INT(i,j) * ( &
         &P_REFRAC_PRIME(jj,j)/P_REFRAC(jj,j) - &
         &Z_KVAL_PRIME*(P_RAD(i,IKCEN)-Z_RAD(jj,j)) - &
         &Z_KVAL*(P_RAD_PRIME(i,IKCEN)-Z_RAD_PRIME(jj,j)))
-	 
-	 
+
+
          P_RAD(i,j) = P_RAD(i,IKCEN)
-	 
+
          P_RAD_PRIME(i,j) = P_RAD_PRIME(i,IKCEN)
-	 	 
+ 
          P_NR(i,j) = P_RAD(i,j) * (1.0_JPRB+1.0E-6_JPRB*P_REFRAC_INT(i,j))  
        
          P_NR_PRIME(i,j) = P_RAD_PRIME(i,j)* &
@@ -263,19 +263,19 @@ DO j = 1,KHORIZ
 ! below the surfacac missing
          
          P_REFRAC_INT(i,j) = RMDI
-	 	 
+ 
          P_REFRAC_INT_PRIME(i,j) = 0.0_JPRB
-	 
+
          P_RAD(i,j) = RMDI
          P_RAD_PRIME(i,j) = 0.0_JPRB
-	 
+
          P_NR(i,j) = RMDI
          P_NR_PRIME(i,j) = 0.0_JPRB
-	 
-	 
+
+
      ENDIF
         
-	 
+
   ENDDO
   
 ENDDO

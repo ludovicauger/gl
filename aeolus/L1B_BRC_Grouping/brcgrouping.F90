@@ -34,6 +34,9 @@ module BrcGrouping
   !  20-Mar-2012 J. de Kloe  added reason_to_end_this_group and
   !                          rangebin_causing_group_to_end fields
   !  19-Apr-2012 J. de Kloe  fix a small typo
+  !  18-Jun-2013 M. Rennie   add method to accumulate integer numbers
+  !                          of BRCs, hard-coded for now
+  !  06-Feb-2014 M. Rennie   option to control prints
   !
   !  #]
   !  #[ Modules used
@@ -65,6 +68,7 @@ module BrcGrouping
        ENDGRP_LATLON_missing, ENDGRP_hor_acc_length, &
        ENDGRP_end_of_L1B_file, ENDGRP_undefined
   USE LunManager, only: fileunit_stdout
+  USE L2B_Proc_Settings, only: scientific_debug
 
   !  #]
   !  #[ variables and parameters
@@ -473,6 +477,7 @@ contains
     real(FAdoxy) :: max_allowed_gap_between_meas
     real(FAdoxy) :: max_vert_rangebin_misalignment
     integer :: r
+    integer :: num_BRCs_to_merge
     character(len=30) :: txt1
 
     ! init
@@ -512,8 +517,14 @@ contains
     ! first implement the classic grouping method
     if (grouping_method .eq. grouping_method_classic) then
        merge_is_possible = .true.
+
+       ! M. Rennie
+       ! Group by an integer number of BRCs.
+       ! Should be implemented in input L2B parameters
+       ! Leave hardcoded to one BRC for now.
+       num_BRCs_to_merge=1
        
-       if ( meas1%Which_L1B_BRC .ne. meas2%Which_L1B_BRC) then
+       if ( (meas2%Which_L1B_BRC - meas1%Which_L1B_BRC) .eq. num_BRCs_to_merge) then
           merge_is_possible = .false.
           reason_to_end_this_group = ENDGRP_BRC_end_reached
        end if
@@ -555,14 +566,16 @@ contains
                       meas2%MieMeas%RangeGate(r)%alt_top_from_geoid   )
              if ( (alt_diff1 .gt. max_vert_rangebin_misalignment) .or. &
                   (alt_diff2 .gt. max_vert_rangebin_misalignment) ) then
-                print *,"REALACC(12)"
-                print *,"RANGEBIN MISALIGNMENT criterium failed for "//&
+                IF (scientific_debug) THEN
+                  print *,"REALACC(12)"
+                  print *,"RANGEBIN MISALIGNMENT criterium failed for "//&
                      "Mie channel: difference alt_bottom_from_geoid = ",&
                      alt_diff1," or"
-                print *,"RANGEBIN MISALIGNMENT criterium failed for "//&
+                  print *,"RANGEBIN MISALIGNMENT criterium failed for "//&
                      "Mie channel: difference alt_top_from_geoid    = ",&
                      alt_diff2
-                print *,"ENDREALACC"
+                  print *,"ENDREALACC"
+                END IF
                 merge_is_possible = .false.
                 reason_to_end_this_group = ENDGRP_Rangebin_Misaligned
                 rangebin_causing_group_to_end = r
@@ -580,14 +593,16 @@ contains
                       meas2%Rayleighmeas%RangeGate(r)%alt_top_from_geoid   )
               if ( (alt_diff1 .gt. max_vert_rangebin_misalignment) .or. &
                    (alt_diff2 .gt. max_vert_rangebin_misalignment) ) then
-                print *,"REALACC(12)"
-                print *,"RANGEBIN MISALIGNMENT criterium failed for "//&
+                IF (scientific_debug) THEN
+                  print *,"REALACC(12)"
+                  print *,"RANGEBIN MISALIGNMENT criterium failed for "//&
                      "Rayleigh channel: difference alt_bottom = ",&
                      alt_diff1," or"
-                print *,"RANGEBIN MISALIGNMENT criterium failed for "//&
+                  print *,"RANGEBIN MISALIGNMENT criterium failed for "//&
                      "Rayleigh channel: difference alt_top    = ",&
                      alt_diff2
-                print *,"ENDREALACC"
+                  print *,"ENDREALACC"
+                END IF
                 merge_is_possible = .false.
                 reason_to_end_this_group = ENDGRP_Rangebin_Misaligned
                 rangebin_causing_group_to_end = r
@@ -612,7 +627,7 @@ contains
           ! and disable any merging of measurements from
           ! different BRCs
           if ( meas1%Which_L1B_BRC .ne. meas2%Which_L1B_BRC) then
-             print *,"DISTANCE criterium failed due to missing lat-lon"
+             IF (scientific_debug) print *,"DISTANCE criterium failed due to missing lat-lon"
              merge_is_possible = .false.
              reason_to_end_this_group = ENDGRP_LATLON_missing
           end if
@@ -623,9 +638,11 @@ contains
              ! the accuracy is reduced here to REALACC(2) since the typical
              ! differences seen between both algorithms are around 0.5 km
              ! for a 200 km distance calculation.
-             print *,"REALACC(2)"
-             print *,"DISTANCE criterium failed: distance = ",distance
-             print *,"ENDREALACC"
+             IF (scientific_debug) THEN
+               print *,"REALACC(2)"
+               print *,"DISTANCE criterium failed: distance = ",distance
+               print *,"ENDREALACC"
+             END IF
              merge_is_possible = .false.
              reason_to_end_this_group = ENDGRP_hor_acc_length
           end if
@@ -645,14 +662,16 @@ contains
           ! and disable any merging of measurements from
           ! different BRCs
           if ( meas1%Which_L1B_BRC .ne. meas2%Which_L1B_BRC) then
-             print *,"GAP criterium failed due to missing lat-lon"
+             IF (scientific_debug) print *,"GAP criterium failed due to missing lat-lon"
              merge_is_possible = .false.
           end if
        else
           if (distance .gt. max_allowed_gap_between_meas) then
-             print *,"REALACC(12)"
-             print *,"GAP criterium failed: distance = ",distance
-             print *,"ENDREALACC"
+             IF (scientific_debug) THEN
+               print *,"REALACC(12)"
+               print *,"GAP criterium failed: distance = ",distance
+               print *,"ENDREALACC"
+             END IF
              merge_is_possible = .false.
              reason_to_end_this_group = ENDGRP_datagap_too_large
           end if
@@ -750,7 +769,7 @@ contains
 
     max_meas_index = size(WorkingData%Meas_Level_Data)
     reference_meas_index = 1
-    print *,"max_meas_index = ",max_meas_index
+    IF (scientific_debug) print *,"max_meas_index = ",max_meas_index
 
     if (max_meas_index .eq. 0) then
        ! nothing to do, so just return the 2 nullified pointers
@@ -781,7 +800,8 @@ contains
              !print *,'reference_meas_index ',reference_meas_index,&
              !  ' meas_index_to_test ',meas_index_to_test, &
              !  ' meas_index_that_can_be_merged ',meas_index_that_can_be_merged
-             print *,'merge NOT possible'
+             
+             IF (scientific_debug) print *,'merge NOT possible'
              exit meas_loop3
           end if
           
@@ -825,16 +845,17 @@ contains
     END DO meas_loop2
     
     if (channel .eq. Mie_channel) then
-       print *,'meas_groups for the Mie channel: '
+       IF (scientific_debug) print *,'meas_groups for the Mie channel: '
     else
-       print *,'meas_groups for the Rayleigh channel: '
+       IF (scientific_debug) print *,'meas_groups for the Rayleigh channel: '
     end if
 
     this_meas_group => first_meas_group
     DO WHILE (associated(this_meas_group))
        meas1 => WorkingData%Meas_Level_Data(this_meas_group%first_Meas)
        meas2 => WorkingData%Meas_Level_Data(this_meas_group%last_Meas)
-       print *,'it is safe to combine overal meas index ',&
+       IF (scientific_debug) THEN
+         print *,'it is safe to combine overal meas index ',&
             this_meas_group%first_Meas,&
             ' (BRC/Meas:',&
             meas1%Which_L1B_BRC,&
@@ -845,6 +866,7 @@ contains
             meas2%Which_L1B_BRC,&
             meas2%Which_L1B_Meas_within_this_BRC, &
             ')'
+       END IF
 
        this_meas_group => this_meas_group%next_meas_group
     END DO
@@ -852,7 +874,7 @@ contains
     ! this print is to suppres a g95 warning on last_meas_group
     ! being set but never used.
     if (show_last_list_item) then
-       if (associated(last_meas_group)) print *,'dummy'
+       if (associated(last_meas_group) .AND. (scientific_debug)) print *,'dummy'
     end if
 
   end subroutine find_grouping_possibilities

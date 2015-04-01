@@ -8,17 +8,22 @@ SUBROUTINE IO_SERV_HDR1_INIT (YDIOS, YDHDRS, YDHDRA, PTIME, LDSDAT)
 !      Original : 01-01-2011
 
 !      Modifications :
+!      ---------------
 !      P.Marguinaud : 11-09-2012 : Add the capability to initialize an array
 !      P.Marguinaud : 10-10-2013 : Take NTIMEFMT into account
+!      K. Yessad (July 2014): Move some variables.
 !      P.Marguinaud : 10-10-2014 : Add optional arguments PTIME & LDSDAT
-
+! ------------------------------------------------------------------------------
 
 USE PARKIND1,   ONLY : JPRB
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV, ONLY : IO_SERV
 USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDR1
 USE YOMCT3,     ONLY : NSTEP
-USE YOMDYN,     ONLY : YRDYN
+USE YOMRIP,     ONLY : YRRIP
+
+! ------------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 TYPE (IO_SERV),       INTENT (IN)    :: YDIOS
@@ -27,7 +32,11 @@ TYPE (IO_SERV_HDR1),  INTENT (INOUT),  OPTIONAL :: YDHDRA (:)
 REAL (KIND=JPRB),     INTENT (IN),     OPTIONAL :: PTIME       ! Time increment relative to model time
 LOGICAL,              INTENT (IN),     OPTIONAL :: LDSDAT
 
+! ------------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+! ------------------------------------------------------------------------------
 
 TYPE (IO_SERV_HDR1) :: YLHDRS
 LOGICAL             :: LLSDAT
@@ -35,7 +44,10 @@ REAL (KIND=JPRB)    :: ZTIME
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_HDR1_INIT',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+! ------------------------------------------------------------------------------
 
 ZTIME = 0._JPRB
 IF (PRESENT (PTIME)) ZTIME = PTIME
@@ -51,7 +63,7 @@ IF (LLSDAT) THEN
   
   YLHDRS%IDATEF = YDIOS%IDATEF
   
-  ZTIME = REAL (NSTEP, JPRB) * YRDYN%TSTEP + ZTIME
+  ZTIME = REAL (NSTEP, JPRB) * TSTEP + ZTIME
   
   SELECT CASE (YDIOS%MODELPAR%NTIMEFMT)
     CASE (0)
@@ -76,7 +88,8 @@ ENDIF
 IF (PRESENT (YDHDRS)) YDHDRS = YLHDRS
 IF (PRESENT (YDHDRA)) YDHDRA = YLHDRS
 
+! ------------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_HDR1_INIT',1,ZHOOK_HANDLE)
 
 END SUBROUTINE IO_SERV_HDR1_INIT
-

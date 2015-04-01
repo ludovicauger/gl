@@ -46,7 +46,6 @@ SUBROUTINE ENDVPOS(CDCONF,PABUF,PGP)
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      R. Engelen      15-Mar-2005 Greenhouse Gases
 !      A. Untch      15-Mar-2005 Aerosols
-!      J. Flemming 11-Apr-2005 Aerosol replaced with GEMS GRG
 !      Y. Bouteloup      28-Jan-2005 Introduction of precipitation
 !      G. Hello          28-Jan-2005 Snow, graupel and rain too
 !      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
@@ -71,7 +70,7 @@ USE YOMFPC   , ONLY : NFPMASK  ,NFPCLI   ,LWIDER_DOM
 USE YOMVPOS  , ONLY : NXFPLEV  ,XFPLEV   ,QFPTYPE
 USE YOMAFN   , ONLY : TFP_VW   ,TFP_WWS  ,TFP_LNSP ,TFP_FIS  , &
  & TFP_U    ,TFP_V    ,TFP_T    ,TFP_Q    ,TFP_L    ,TFP_I      , &
- & TFP_CLF  ,TFP_O3MX ,TFP_AERO ,TFP_GHG  ,TFP_GRG  ,TFP_CHEM, TFP_EXT    , &
+ & TFP_CLF  ,TFP_O3MX ,TFP_AERO ,TFP_GHG  ,TFP_CHEM, TFP_EXT    , &
  & TFP_PD   ,TFP_SN   ,TFP_RR   ,TFP_LRAD ,TFP_IRAD , &
  & TFP_GR   ,TFP_HL   ,TFP_TKE  ,GFP_ST   ,GFP_RDST ,GFP_SFIS , &
  & TFP_CUF1 ,TFP_CUF2 ,TFP_CUF3 ,TFP_CUF4 ,TFP_CUF5 ,TFP_EDR  , &
@@ -139,11 +138,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "endpos.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('ENDVPOS',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & RDTDZ1=>YRSTA%RDTDZ1)
 !     ------------------------------------------------------------------
 
-ZDTSGDZ=YRSTA%RDTDZ1/RG
+ZDTSGDZ=RDTDZ1/RG
 
 !*       1. INITIALIZE LOCAL POINTERS FOR INPUT FIELDS
 !           ------------------------------------------
@@ -163,7 +163,6 @@ YLIN_GFL%IH=QFPTYPE%IGPX(TFP_HL%ICOD)
 YLIN_GFL%ITKE=QFPTYPE%IGPX(TFP_TKE%ICOD)
 YLIN_GFL%IGHG=QFPTYPE%IGPX(TFP_GHG(1)%ICOD)
 YLIN_GFL%IAERO=QFPTYPE%IGPX(TFP_AERO(1)%ICOD)
-YLIN_GFL%IGRG=QFPTYPE%IGPX(TFP_GRG(1)%ICOD)
 YLIN_GFL%ICHEM=QFPTYPE%IGPX(TFP_CHEM(1)%ICOD)
 YLIN_GFL%IEXT=QFPTYPE%IGPX(TFP_EXT(1)%ICOD)
 
@@ -333,6 +332,6 @@ ENDDO
 !$OMP END PARALLEL
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ENDVPOS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ENDVPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE ENDVPOS

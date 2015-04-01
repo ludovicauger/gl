@@ -28,7 +28,7 @@ SUBROUTINE AER_SSALT &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOEAERSRC ,ONLY : RSSFLX  
+USE YOEAERSRC ,ONLY : YREAERSRC
 
 IMPLICIT NONE
 
@@ -57,6 +57,7 @@ REAL(KIND=JPRB) :: ZFROC, ZOCEA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_SSALT',0,ZHOOK_HANDLE)
+ASSOCIATE(RSSFLX=>YREAERSRC%RSSFLX)
 
 ! N.B.: RSSFLX in mg m-2 s-1 so PFLXSS is in g cm-2 s-1 after x by 1.E-3 x 1.E-4
 ! N.B.: RSSFLX in mg m-2 s-1 so PFLXSS is in kg m-2 s-1 after x by         1.E-6
@@ -73,6 +74,7 @@ DO JBIN=1,KBINSS
   ENDDO
 ENDDO
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_SSALT',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_SSALT
 

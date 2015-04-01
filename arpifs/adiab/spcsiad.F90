@@ -49,6 +49,7 @@ SUBROUTINE SPCSIAD(YDLAP,KM,KMLOC,KSTA,KEND,LDONEM,PSPAUXG, &
 !      T.Wilhelmsson 09-09-30: Remove LFULLM requirement for LIMPF
 !      K. Yessad (Feb 2012): tests on LL3D, LLDOSI in the caller, simplifications.
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -60,7 +61,8 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : YRDYN
 USE YOMLAP   , ONLY : TLAP
 USE YOMGEM   , ONLY : YRGEM
-USE SPGEOM_MOD,ONLY : SCGMAP
+USE SPGEOM_MOD,ONLY : YSPGEOM
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -109,14 +111,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NSMAX=>YRDIM%NSMAX, &
- & NPTRSVF=>YRMP%NPTRSVF, NPTRSV=>YRMP%NPTRSV, &
- & RSTRET=>YRGEM%RSTRET, &
- & LSIDG=>YRDYN%LSIDG, SIHEG=>YRDYN%SIHEG, SIVP=>YRDYN%SIVP, LIMPF=>YRDYN%LIMPF, &
- & SIHEG2=>YRDYN%SIHEG2, RBTS2=>YRDYN%RBTS2, SIMI=>YRDYN%SIMI, SIMO=>YRDYN%SIMO, &
- & TDT=>YRDYN%TDT)
 IF (LHOOK) CALL DR_HOOK('SPCSIAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LIMPF=>YRDYN%LIMPF, LSIDG=>YRDYN%LSIDG, RBTS2=>YRDYN%RBTS2, &
+ & SIHEG=>YRDYN%SIHEG, SIHEG2=>YRDYN%SIHEG2, SIMI=>YRDYN%SIMI, SIMO=>YRDYN%SIMO, &
+ & SIVP=>YRDYN%SIVP, &
+ & RSTRET=>YRGEM%RSTRET, &
+ & NPTRSV=>YRMP%NPTRSV, NPTRSVF=>YRMP%NPTRSVF, &
+ & TDT=>YRRIP%TDT, &
+ & SCGMAP=>YSPGEOM%SCGMAP)
+
 
 !     ------------------------------------------------------------------
 
@@ -327,6 +332,6 @@ IF( .NOT.LDONEM ) CALL GSTATS(1658,1)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPCSIAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPCSIAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPCSIAD

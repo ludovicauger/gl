@@ -29,10 +29,10 @@ SUBROUTINE WROUTSPGB(PSPFLD,KSHMAX,KGRIBIO,CDLEVTYPE,KRESOL)
 !     Author.
 !     -------
 !        Mats Hamrud  *ECMWF*
+!        Original : 01-12-14 Adapted from WR****
 
 !     Modifications.
 !     --------------
-!       Original : 01-12-14 Adapted from WR****
 !       P.Towers : 02-11-13 Fixes for fewer writers than gatherers
 !       P.Towers : 03-04-23 Added ISETFIELDCOUNTFDB logic
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -42,32 +42,34 @@ SUBROUTINE WROUTSPGB(PSPFLD,KSHMAX,KGRIBIO,CDLEVTYPE,KRESOL)
 !       R. El Khatib : 23-Oct-2008 use suofname
 !       R. El Khatib : 20-Aug-2012 optional argument KRESOL and consequences
 !       G. Carver :    22-May-2013 fixed write mode for non-FDB I/O
+!       K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NSTOP, NCONF
+USE YOMCT0   , ONLY : NCONF
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : NSIM4D, MCGLVEC, MBGVEC, &
  & LTRREF, LTWANA, LTWGRA, LTWINC, LTWBGV, LTWCGL  
 USE YOMDIM   , ONLY : YRDIM
-USE YOMOPH   , ONLY : CFNRF, CFNAN, CFNGR, CFNINSH, CFNBGV, CFNCGL, LINC
+USE YOMOPH   , ONLY : YROPH
 USE YOMMP0   , ONLY : NOUTTYPE
-USE YOMDYN   , ONLY : YRDYN
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, Y_IOSTREAM_FDB, &
  & CLOSE_IOREQUEST
 
-IMPLICIT NONE
+!     ------------------------------------------------------------------
 
-!DUMMY VARIABLES
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSHMAX 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPFLD(:,:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGRIBIO(4,KSHMAX) 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDLEVTYPE 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN) :: KRESOL
-!     EXTERNAL INTEGER FUNCTIONS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KRESOL
+
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IINC,IMTS
 CHARACTER :: CLFNSH*210,CLFNRF*30,CLFANA*30,CLR1*5,CLR2*4,CLMODE*1
@@ -82,14 +84,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "suofname.intfb.h"
 
 !     ------------------------------------------------------------------
-
-ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
- & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('WROUTSPGB',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ & CFNAN=>YROPH%CFNAN, CFNBGV=>YROPH%CFNBGV, CFNCGL=>YROPH%CFNCGL, &
+ & CFNGR=>YROPH%CFNGR, CFNINSH=>YROPH%CFNINSH, CFNRF=>YROPH%CFNRF, &
+ & LINC=>YROPH%LINC, &
+ & NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
+
 IF(CDLEVTYPE == 'm') THEN
   CLEVT='ML'
 ELSEIF(CDLEVTYPE == 'p') THEN
@@ -110,8 +118,8 @@ IF(NOUTTYPE /= 2.AND. KSHMAX > 0 )THEN
 
   IF (LTRREF) THEN
     
-    CLR1 = CFNRF(1:5)
-    CLR2 = CFNRF(6:9)
+    CLR1 = YROPH%CFNRF(1:5)
+    CLR2 = YROPH%CFNRF(6:9)
     IF (NSTEP < 0) THEN
       WRITE(CLFNRF,'(A5,A4,I7.6)') CLR1,CLR2,NSTEP
     ELSE
@@ -212,7 +220,7 @@ ENDIF
  
 CALL CLOSE_IOREQUEST(YL_IOREQUEST)
 
-IF (LHOOK) CALL DR_HOOK('WROUTSPGB',1,ZHOOK_HANDLE)
-
+!     ------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WROUTSPGB',1,ZHOOK_HANDLE)
 END SUBROUTINE WROUTSPGB

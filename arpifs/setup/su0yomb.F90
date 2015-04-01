@@ -12,28 +12,13 @@ SUBROUTINE SU0YOMB
 !        ARRAYS WHOSE DIMENSIONS ARE NOT DEFINED UNTIL AFTER CALLING SUDIM.
 
 !        ky: some constraints to be known for future code reorganisation (this list is not comprehensive):
-!         - SUVV1 must be called before SUFPG.
 !         - SUPPVI does not depend on geometry and could be called earlier in the set-up (somewhere in SU0YOMA)
 !         - SUPP must be called after SUGFL and partly uses horizontal geometry.
 !         - SUIOS does not depend on geometry and could be called earlier in the set-up (somewhere in SU0YOMA)
-!         - SUTRANS must be called after SUGEM_NAML and before SUGEM1A. Horizontal geometry dependent.
-!         - SUFPG must be called after SUGEM_NAML and before SUTRANS.
-!         - SULFI must be called after SUGEM_NAML.
-!         - SULEGA must be called after SUTRANS.
-!         - SUPTRTC does not depend on geometry; its call could be moved in SU0YOMA close to SUGFL and SU_SURF_FLDS.
-!         - SU(E)LAP depends on horizontal geometry, but not on vertical geometry.
-!           It must be called before calling SUSTA and any routine calling GPHPRE.
-!         - SUVERT, SUSTA, SUSTADLR, SUVERTDLR must go together; SUVERTDLR recalls SUVERT
-!         - SU(E)GEM1B must be called after SU(E)GEM1A and SUMP.
-!         - SUDFI could probably be called earlier; ideally, it would be better to know TSTEP before calling SUDFI.
-!         - SURCOFTC must be called after SUMP, and as close as possible to SU(E)TRANS.
-!         - SUSPGEOM must be called before SU(E)GEM2.
-!         - SUDYN must be called after sequence SUVERT-SUSTA-SUSTADLR-SUVERTDLR and after SU(E)GEM2
+!         - SUPTRTC does not depend on geometry.
+!         - SUDFI could probably be called earlier; requires to know TSTEP.
 !         - SUSPNG could be called inside SUDYN, like calls to SU(E)HDF and SURAYFRIC (diffusive processes).
 !         - SUVAREPS must be called before SUGRIB.
-!         - SETUP_GMV (called under SUSC2C) could be moved in SU0YOMA (close to SU_SURF_FLDS and SUGFL) provided
-!           some YOMDYN/SUDYN quantities will be moved in YOMDYNA/SUDYNA (for ex. LSLINL.. quantities).
-
 
 !     INTERFACE.
 !     ----------
@@ -113,8 +98,9 @@ SUBROUTINE SU0YOMB
 !        K. Yessad (july 2013): various modifications for geometry set-up.
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !        D. Degrauwe, 2013-11 : Setup of flexible interface (INTFLEX).
-!      R. El Khatib  04-Jul-2014 call sualspa1 before sualspa to facilitate the 
-!      subsequent allocation of the spectral structure by alloc_spec
+!        R. El Khatib  04-Jul-2014 call sualspa1 before sualspa to facilitate the 
+!         subsequent allocation of the spectral structure by alloc_spec
+!        K. Yessad (july 2014): some reorganisation in set-up.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      P. Marguinaud 10-Oct-2014 Add LGRIB_API
 !     ------------------------------------------------------------------
@@ -123,12 +109,13 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LR2D ,NCONF, LBACKG, LSPBSBAL, LELAM,&
- & LRETCFOU, LWRTCFOU, LOBS, LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN, NFPOS, NFRCO, &
- & LECMWF, LGRIB_API
+ & LRETCFOU, LWRTCFOU, LOBS, LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN, NFPOS, &
+ & NFRCO, LGRIB_API
 USE YOMGEM   , ONLY : YRGEM
-USE YOMLDDH  , ONLY : LSDDH
+USE YOMLDDH  , ONLY : YRLDDH
 USE YOMVAR   , ONLY : LMODERR , LVARBC, LJCDFI, LMONITOR_OBSTATFC
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMJQ    , ONLY : LSTATMERR
@@ -142,22 +129,27 @@ USE TRAJECTORY_MOD, ONLY : LTRAJRESET, LTRAJHR, ALLOCATE_TRAJECTORY,&
 USE YOMGFL5  , ONLY : YRGFL5
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV5  , ONLY : YRGMV5
+USE YOMGWDIAG, ONLY : SETUP_GWDIAG
 USE YEMJK    , ONLY : LEJK
-USE YOMCOAPHY, ONLY : NPHYINT
+USE YOMCOAPHY, ONLY : YRCOAPHY
 USE YOMINI   , ONLY : LDFI
-USE STOPH_MIX, ONLY : LSTOPH
+USE STOPH_MIX, ONLY : YRSTOPH
 USE YOMSPSDT,  ONLY : LSPSDT
-USE YOE_CUCONVCA, ONLY : INI_CUCONVCA
+USE YOE_CUCONVCA, ONLY : YRECUCONVCA, INI_CUCONVCA
 USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,SUPTRTC
-USE YOMRCOEF , ONLY : LRCOEF
+USE YOMRCOEF , ONLY : YRRCOEF
 USE ELBC0B_MOD,ONLY : SUELBC0B
 USE ELBC0C_MOD,ONLY : SUELBC0C
 USE YOMIO_SERV,ONLY : IO_SERV_C001
 USE YOM_GRIB_CODES, ONLY : NGRBNOXLOG
+USE YOMGRIB  , ONLY : NGRBSP3, NGRBSP2
 USE SPNG_MOD  ,ONLY : SUSPNG
 USE CONTROL_VECTORS
 USE YOMTRAJ  , ONLY : LTRAJALLOC
+USE YOMMP0   , ONLY : NPRTRV
 USE YOMSP,     ONLY : SPA3
+USE SPECTRAL_FIELDS_MOD
+USE TESTVAR_MIX,ONLY: SETUP_TESTVAR
 
 !     ------------------------------------------------------------------
 
@@ -170,6 +162,8 @@ INTEGER(KIND=JPIM) :: ICONF, IFACTD, INIMES
 LOGICAL :: LLIMST, LLDIMO, LL_ALLOC_RLANBUF
 
 INTEGER(KIND=JPIM) :: JGFL, ISTEP, JSTGLO, ICEND, IBL, ISIZEG
+INTEGER(KIND=JPIM) :: IGRIB(YRDIMF%NS3D+YRDIMF%NS2D)
+INTEGER(KIND=JPIM) :: ISURF(NPRTRV)
 LOGICAL :: LLASTRAJ
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
@@ -191,6 +185,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suallr.intfb.h"
 #include "suallt.intfb.h"
 #include "sualmdh.intfb.h"
+#include "suspvariables.intfb.h"
 #include "sualspa.intfb.h"
 #include "sualnud.intfb.h"
 #include "sualspa1.intfb.h"
@@ -215,6 +210,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suevargp.intfb.h"
 #include "sugrib.intfb.h"
 #include "su_grib_api.intfb.h"
+#include "sufdb.intfb.h"
 #include "suiau.intfb.h"
 #include "suinfce.intfb.h"
 #include "sufw.intfb.h"
@@ -266,14 +262,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU0YOMB',0,ZHOOK_HANDLE)
-ASSOCIATE(NCMAX=>YRDIM%NCMAX, NRESOL=>YRDIM%NRESOL, NGPBLKS=>YRDIM%NGPBLKS, &
- & NSMAX=>YRDIM%NSMAX, NPROMA=>YRDIM%NPROMA, &
- & RSTRET=>YRGEM%RSTRET, NGPTOT=>YRGEM%NGPTOT, &
- & GFL5=>YRGFL5%GFL5, &
- & NCHEM_ASSIM=>YGFL%NCHEM_ASSIM, NGRG=>YGFL%NGRG, YCOMP=>YGFL%YCOMP, &
+ASSOCIATE(NCHEM_ASSIM=>YGFL%NCHEM_ASSIM, NDIM5=>YGFL%NDIM5, YCOMP=>YGFL%YCOMP, &
+ & NPHYINT=>YRCOAPHY%NPHYINT, &
+ & NCMAX=>YRDIM%NCMAX, NGPBLKS=>YRDIM%NGPBLKS, NMSMAX=>YRDIM%NMSMAX, &
+ & NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, NSMAX=>YRDIM%NSMAX, &
+ & NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
  & NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOT=>YRGEM%NGPTOT, RSTRET=>YRGEM%RSTRET, &
+ & GFL5=>YRGFL5%GFL5, &
  & YT5=>YRGMV5%YT5, &
+ & LSDDH=>YRLDDH%LSDDH, &
+ & LRCOEF=>YRRCOEF%LRCOEF, &
+ & LSTOPH=>YRSTOPH%LSTOPH, NGRG=>YGFL%NGRG, &
  & LRAYSP=>YRSIMPHL%LRAYSP)
+
 
 !     ------------------------------------------------------------------
 CALL GSTATS(39,0)
@@ -316,7 +318,8 @@ WRITE(NULOUT,*) '------ Set up DDH diagnostics --------',CLINE
 CALL SUNDDH
 
 IF (LBACKG .OR. LOBSC1 .OR. NCONF == 401 .OR. NCONF == 501 .OR. NCONF == 601 .OR. NCONF == 801 .OR. NCONF == 701) THEN
-  IF (NCONF /= 201) THEN
+
+  IF (.NOT.LR2D) THEN
     WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
     ALLOCATE(JB_STRUCT)
     ALLOCATE(CVA_DATA)
@@ -360,9 +363,17 @@ ENDIF
 
 !*     Allocate spectral arrays
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
+CALL SUSPVARIABLES
 IF(NCONF /= 901.AND.NCONF /= 923) THEN
-  CALL SUALSPA1(SPA3)
-  CALL SUALSPA(SPA3)
+  ISURF(:) = 1
+  IGRIB(1:NS3D)=NGRBSP3(:)
+  IGRIB(NS3D+1:NS3D+NS2D)=NGRBSP2(:)
+  write(NULOUT,*)'SU0YOMB: calling ALLOCATE_SPEC, ISURF = ',ISURF(:)
+  CALL ALLOCATE_SPEC(SPA3,NSMAX, NMSMAX, &
+                   & NS3D, NS2D, IGRIB, ISURF)
+  CALL SUALSPA
+ELSE
+  CALL ABOR1('SUALSPA1 should be replaced')
 ENDIF
 
 !*    Allocate nudging arrays
@@ -391,6 +402,7 @@ SETUP_JB: IF (LBACKG .OR. LOBSC1 .OR. NCONF == 401 .OR. NCONF == 501 .OR. NCONF 
 
 !     Setup dimensioning for wavelet Jb
   WRITE(NULOUT,*) '------ Setup Wavelet Jb dimensioning ---',CLINE
+IF (ASSOCIATED(JB_STRUCT)) THEN
   IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
     IF (LELAM) THEN
       WRITE(NULOUT,*) '-- Setup Aladin wavelet Jb: preliminaries'
@@ -406,6 +418,7 @@ SETUP_JB: IF (LBACKG .OR. LOBSC1 .OR. NCONF == 401 .OR. NCONF == 501 .OR. NCONF 
   ELSE
     JB_STRUCT%WJBCONF%N_WAVELET_SCALES=0
   ENDIF
+ENDIF
 
   WRITE(NULOUT,*) '------- Allocate Jb arrays ----------',CLINE
   CALL SUALGES
@@ -462,6 +475,10 @@ IF(NFRCO /= 0) THEN
   WRITE(NULOUT,*) '---- Allocate YOMGCO arrays --------',CLINE
   CALL SUALGCO
 ENDIF
+
+!*    Setup TESTVAR.
+WRITE(NULOUT,*) '---- Set up TESTVAR ----------',CLINE
+CALL SETUP_TESTVAR
 
 !     Initialize model:
 
@@ -566,7 +583,7 @@ WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
 CALL SUGRIB
 
 !*    Initialize file handling
-WRITE(NULOUT,*) '---- Set up files : names, FA, FDB --',CLINE
+WRITE(NULOUT,*) '---- Set up files : names, FA --',CLINE
 CALL SUOPH
 
 !*    Full Post-processing (2nd part)
@@ -582,6 +599,9 @@ IF (LGRIB_API) THEN
 ELSE
   WRITE(NULOUT,*) 'Call to SU_GRIB_API switched off',CLINE
 ENDIF
+
+! FDB
+CALL SUFDB
 
 !*    Memory allocation for cumulated DDH arrays (horizontal domains diags)
 WRITE(NULOUT,*) '---- Set up DDH diags allocation --',CLINE
@@ -643,7 +663,7 @@ IF (LTRAJHR .AND. LIFSTRAJ) THEN
 ENDIF
 
 !*    Get trajectory values for NOX LOG variable
-IF((NGRG > 0 .or. NCHEM_ASSIM>0) .AND. NGRBNOXLOG> 0) THEN
+IF(( NCHEM_ASSIM>0) .AND. NGRBNOXLOG> 0) THEN
   WRITE(NULOUT,*) '---- Get trajectory values for NOX LOG variable -------',CLINE
   IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_ALTI) ) THEN
 
@@ -655,7 +675,7 @@ IF((NGRG > 0 .or. NCHEM_ASSIM>0) .AND. NGRBNOXLOG> 0) THEN
 
       ALLOCATE (ZGMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
       ALLOCATE (ZGMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
-      ALLOCATE (ZGFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
+      ALLOCATE (ZGFL5(NPROMA,NFLEVG,NDIM5,NGPBLKS))
 
       ZGMV5=0._JPRB
       ZGMV5S=0._JPRB
@@ -663,7 +683,7 @@ IF((NGRG > 0 .or. NCHEM_ASSIM>0) .AND. NGRBNOXLOG> 0) THEN
 
       CALL GET_TRAJ_GRID(ZGMV5,ZGMV5S,ZGFL5,KSTEP=0)
 
-      DO JGFL=1,YGFL%NDIM5
+      DO JGFL=1,NDIM5
         IF (YCOMP(JGFL)%LTRAJIO) THEN
           GFL5(:,:,YCOMP(JGFL)%MP,:)=ZGFL5(:,:,YCOMP(JGFL)%MP,:)
           DO JSTGLO=1,NGPTOT,NPROMA
@@ -778,11 +798,10 @@ ENDIF
 
 !    If required allocate empty skeleton of trajectory structure
 IF (.NOT. LTRAJALLOC .AND. ((NCONF /= 401).AND.(NCONF /= 501).AND. &
- &                          (NCONF /= 601).AND.(NCONF /= 801) )) THEN
+ &                          (NCONF /= 601).AND.(NCONF /= 801) )) THEN 
   CALL ALLOCATE_EMPTY_TRAJECTORY
   ! ltrajalloc=.true.
 ENDIF
-
 !     Set up Stochastic Physics
 WRITE(NULOUT,'(A72)') '--- Set up stochastic physics, SPBS, CABS '//CLINE
 CALL INI_CUCONVCA
@@ -796,12 +815,13 @@ IF (LSPSDT.AND.LSTOPH) THEN
 ENDIF
 
 !*    Create io server file templates
-IF(.NOT.LECMWF)THEN
   WRITE(NULOUT,*) '---- Create io server file templates --',CLINE
   CALL IO_SERV_SUIOSCTMPL (IO_SERV_C001)
-ENDIF
 
 CALL SUMPEXTRA
+
+! Set up gravity wave diagnostics
+CALL SETUP_GWDIAG
 
 !    Set up flexible physics-dynamics interface
 WRITE(NULOUT,*) '---- Set up flexible physics-dynamics interface --',CLINE

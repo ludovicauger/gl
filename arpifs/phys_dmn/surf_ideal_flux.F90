@@ -15,7 +15,7 @@ SUBROUTINE SURF_IDEAL_FLUX(LDAROME,KIDIA, KFDIA, KLON, PZ, PRHOA, PSFORC, &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMRIP   , ONLY : RSTATI
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLSFORC, ONLY : NT_SH_ADV_TIME,NSH_FORC_DEB,NSH_FORC_NUM, &
                     & NT_LH_ADV_TIME,NLH_FORC_DEB,NLH_FORC_NUM, &
                     & RZ0_FORC, &
@@ -70,7 +70,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE,ZDELTA,ZUNDEF
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX',0,ZHOOK_HANDLE)
 ASSOCIATE(VKARMN=>YRPHY0%VKARMN, &
- & NSFORC=>YRPHYDS%NSFORC)
+ & NSFORC=>YRPHYDS%NSFORC, RSTATI=>YRRIP%RSTATI)
 !     ------------------------------------------------------------------
 
 ! Lecture de la Ts prescrite utile pour calculer sigma*Ts**4

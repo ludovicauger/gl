@@ -15,11 +15,13 @@ module L2B_Mie_Wind_PCD_ADS
   !  05-Mar-2012 J. de Kloe     added some new flag and MieCore result fields
   !  28-Mar-2012 J. de Kloe     implement AsciiWrite for flags
   !  06-Dec-2012 J. de Kloe     correct typo in AsciiWrite_Mie_Wind_QC
+  !  03-Mar-2014 J. de Kloe     move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
   USE l2b_auxpar_datastructure, only: get_scat_ratio_method_text, &
                                       Scat_Ratio_Undefined
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        ee_bit_set, ee_bit_clear, ee_bit_test, &
        FAdoxy, c_bytelen_FAdoxy,   SetFAdoFull_or_Missing, &
@@ -169,7 +171,7 @@ contains
 
     error_flag = no_error
 
-    write(fileunit,"(a)",err=999) "REALACC(12)"
+    write(fileunit,"(a)",err=999) "REALACC(6)"
 
     call SetFAdoFull_or_Missing(Mie_Wind_QC%Hlos_Error_Estimate,&
                                 str_FAdoxy,error_flag)
@@ -409,7 +411,8 @@ contains
     !  #]
   subroutine Write_Mie_Wind_QC(fileunit, Mie_Wind_QC, error_flag)
     !  #[
-    integer,                intent(in)  :: fileunit
+    !integer,                intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Mie_Wind_QC_Type), intent(in)  :: Mie_Wind_QC
     integer,                intent(out) :: error_flag 
 
@@ -504,7 +507,8 @@ contains
     !  #]
   subroutine Read_Mie_Wind_QC(fileunit, Mie_Wind_QC, error_flag)
     !  #[
-    integer,                intent(in)    :: fileunit
+    !integer,                intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Mie_Wind_QC_Type), intent(inout) :: Mie_Wind_QC
     integer,                intent(out)   :: error_flag 
 
@@ -684,7 +688,8 @@ contains
   subroutine Write_L2B_Mie_Wind_PCD_ADS(fileunit,&
                                         L2B_Mie_Wind_PCD_ADS,error_flag)
     !  #[
-    integer, intent(in)  :: fileunit             ! input
+    !integer, intent(in)  :: fileunit             ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Mie_Wind_PCD_ADS_type), &
              intent(in)  :: L2B_Mie_Wind_PCD_ADS ! input
     integer, intent(out) :: error_flag           ! output
@@ -721,7 +726,8 @@ contains
   subroutine Read_L2B_Mie_Wind_PCD_ADS(fileunit,&
                                        L2B_Mie_Wind_PCD_ADS,error_flag)
     !  #[
-    integer, intent(in)  :: fileunit
+    !integer, intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Mie_Wind_PCD_ADS_type), &
              intent(out) :: L2B_Mie_Wind_PCD_ADS
     integer, intent(out) :: error_flag

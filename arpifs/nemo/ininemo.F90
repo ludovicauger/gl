@@ -33,10 +33,12 @@ SUBROUTINE ININEMO
 !     --------------
 !       S. Keeley + K. Mogensen Januar 2012 update to support LIM2.
 !       T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!       K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 !     -----------------------------------------------------------
    
 ! Kinds, Dr Hook + Output unit.
-USE PARKIND1 , ONLY : JPRB, JPIM
+USE PARKIND1 , ONLY : JPRD, JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 ! MPP Stuff and coupling time step.
@@ -49,44 +51,50 @@ USE YOMGEM   , ONLY : YRGEM
 USE YOMDIM   , ONLY : YRDIM
 ! Grid point fields
 USE SURFACE_FIELDS_MIX , ONLY : YRSURF
-! Time steps of the atmosphere
-USE YOMDYN   , ONLY : YRDYN
 ! Initial time of the atmosphere
-USE YOMRIP   , ONLY : NINDAT, NSSSSS
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
 ! Time steps of the atmosphere
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT2   , ONLY : NSTAR2, NSTOP2
 ! NEMO time step control
 USE YOMNEMO  , ONLY : NEMOCSTEP, NEMONSTEP
 
+!     -----------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB) :: ZLSM(YRGEM%NGPTOT)
 INTEGER(KIND=JPIM) :: IGLOBAL(YRDIM%NDLON,YRDIM%NDGLG)
 INTEGER(KIND=JPIM) :: ILOCLSM(YRGEM%NGPTOT), IGLOIND(YRGEM%NGPTOT)
 INTEGER(KIND=JPIM) :: IDATE, ITIME, ITINI, ITEND
+REAL(KIND=JPRD) :: ZTSTEP_D
 REAL(KIND=JPRB) :: ZTSTEP
 INTEGER(KIND=JPIM) :: I, ISTA, IEND, IBLK, IGL
 INTEGER(KIND=JPIM) :: JGL, JKL
-#include "abor1.intfb.h"
 
 !     -----------------------------------------------------------
 
-ASSOCIATE(NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
- & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NPROMA=>YRDIM%NPROMA, &
- & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
- & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT, &
- & SD_VF=>YRSURF%SD_VF, YSD_VF=>YRSURF%YSD_VF, &
- & TSTEP=>YRDYN%TSTEP)
+#include "abor1.intfb.h"
+
+!     -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ININEMO',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT, NLOENG=>YRGEM%NLOENG, &
+ & NFRSTLAT=>YRMP%NFRSTLAT, NLSTLAT=>YRMP%NLSTLAT, NONL=>YRMP%NONL, &
+ & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NSTA=>YRMP%NSTA, &
+ & TSTEP=>YRRIP%TSTEP, &
+ & SD_VF=>YRSURF%SD_VF, YSD_VF=>YRSURF%YSD_VF)
+!     -----------------------------------------------------------
 
 ! Initialize NEMO
 
 #ifdef WITH_NEMO
-CALL NEMOGCMCOUP_INIT( MPL_COMM, IDATE, ITIME, ITINI, ITEND, ZTSTEP )
+CALL NEMOGCMCOUP_INIT( MPL_COMM, IDATE, ITIME, ITINI, ITEND, ZTSTEP_D, .FALSE. )
 #else
 CALL ABOR1('ININEMO: COMPILED WITHOUT WITH_NEMO')
 #endif
+
+ZTSTEP = REAL(ZTSTEP_D,JPRB)
 
 ! Setup NEMO time step control
 
@@ -152,18 +160,13 @@ DO JKL=1,NGPTOT,NPROMA
    IEND=MIN(NPROMA,NGPTOT-JKL+1)
    IBLK=(JKL-1)/NPROMA+1
    DO I=ISTA,IEND
-      ZLSM(I+JKL-1)= SD_VF(I,YSD_VF%YLSM%MP,IBLK)
+      ! Convert to integer (to be merged later).
+      IF (SD_VF(I,YSD_VF%YLSM%MP,IBLK) > 0.5_JPRB) THEN
+        ILOCLSM(I+JKL-1)=0
+      ELSE
+        ILOCLSM(I+JKL-1)=1
+      ENDIF
    ENDDO
-ENDDO
-
-! Convert to integer (to be merged later).
-
-DO JKL=1,NGPTOT
-   IF (ZLSM(JKL) > 0.5) THEN
-      ILOCLSM(JKL)=0
-   ELSE
-      ILOCLSM(JKL)=1
-   ENDIF
 ENDDO
 
 ! Set global indicies for communication.
@@ -186,7 +189,7 @@ CALL NEMOGCMCOUP_COUPINIT( MYPROC-1, NPROC, MPL_COMM, NGPTOT, &
 CALL ABOR1('ININEMO: COMPILED WITHOUT WITH_NEMO')
 #endif
 
-IF (LHOOK) CALL DR_HOOK('ININEMO',1,ZHOOK_HANDLE)
-
+!     -----------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ININEMO',1,ZHOOK_HANDLE)
 END SUBROUTINE ININEMO

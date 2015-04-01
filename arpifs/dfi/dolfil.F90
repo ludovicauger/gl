@@ -81,11 +81,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 
-ASSOCIATE( &
- & NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
- & ELX=>YREGEO%ELX, ELY=>YREGEO%ELY)
 
 IF (LHOOK) CALL DR_HOOK('DOLFIL',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
+ & ELX=>YREGEO%ELX, ELY=>YREGEO%ELY, &
+ & MYMS=>YRLAP%MYMS)
 !----------------------------------------------------------------------
 
 ! Everything reset to 0.
@@ -149,7 +149,7 @@ IF (LELAM) THEN
   ZPI=2.0_JPRB*ASIN(1.0_JPRB)
   ICNT=0
   DO JMLOC=1,NUMP
-    IM=YRLAP%MYMS(JMLOC)
+    IM=MYMS(JMLOC)
     DO JN=0,(YRLEP%NCPL4M(IM)/4)-1
       ZKAP=2._JPRB*ZPI*SQRT(REAL(IM,JPRB)**2/(ELX**2)+REAL(JN,JPRB)**2/(ELY**2))
       ZTETAC = 2.0_JPRB*ZPI*PDT/PTAU
@@ -226,6 +226,6 @@ ENDIF
 
 !----------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('DOLFIL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('DOLFIL',1,ZHOOK_HANDLE)
 END SUBROUTINE DOLFIL

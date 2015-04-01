@@ -1,0 +1,50 @@
+      SUBROUTINE INIT_OSCAT_BUFR
+
+      USE OSCAT_BUFR
+      IMPLICIT NONE
+
+C   - Common quantities
+      LLANT(1:NVALS)=.FALSE.
+      IDESC(JYEAR )=  4001
+      IDESC(JMONTH)=  4002
+      IDESC(JDAY  )=  4003
+      IDESC(JHOUR )=  4004
+      IDESC(JMIN  )=  4005
+      IDESC(JSEC  )=  4006
+      IDESC(JSATID)=  1007
+      IDESC(JINSTR)=  2048 ! from instrument code to subtype code
+      IDESC(JDISAT)=  1012
+      IDESC(JORBIT)=  5040
+      IDESC(JALONG)=  5034
+      IDESC(JCROSS)=  6034
+      IDESC(JLAT  )=  5002
+      IDESC(JLON  )=  6002
+      IDESC(JCRES )=  2026
+      IDESC(JARES )=  2027
+      IDESC(JNSOL )= 21101 
+      IDESC(JWVQF )= 21109
+      IDESC(JGMF  )= 21119 
+      IDESC(JSWVER)= 25060
+      
+C   - Quantities that vary per antenna (set LLANT=.TRUE.)
+      IDESC(JTB   )= 12063 ; LLANT(JTB   )=.TRUE.
+      IDESC(JSIG  )= 21123 ; LLANT(JSIG  )=.TRUE.
+      IDESC(JAZI  )=  2112 ; LLANT(JAZI  )=.TRUE.
+      IDESC(JINC  )=  2111 ; LLANT(JINC  )=.TRUE.
+      IDESC(JKPA  )= 21106 ; LLANT(JKPA  )=.TRUE.
+      IDESC(JKPB  )= 21107 ; LLANT(JKPB  )=.TRUE.
+      IDESC(JKPC  )= 21114 ; LLANT(JKPC  )=.TRUE.
+      IDESC(JOFLAG)= 21115 ; LLANT(JOFLAG)=.TRUE.  
+      IDESC(JOFLS )=  8018 ; LLANT(JOFLS )=.TRUE.  
+      IDESC(JWISP )= 11012 ; LLANT(JWISP )=.TRUE.  
+      IDESC(JWIDI )= 11011 ; LLANT(JWIDI )=.TRUE.
+      IDESC(JXMLE )= 21104 ; LLANT(JXMLE )=.TRUE.
+      IDESC(JINFO )= 21110 ; LLANT(JINFO )=.TRUE.  
+      IDESC(JOUFO )= 21111 ; LLANT(JOUFO )=.TRUE.
+      IDESC(JINAF )= 21112 ; LLANT(JINAF )=.TRUE.  
+      IDESC(JOUAF )= 21113 ; LLANT(JOUAF )=.TRUE.
+      IDESC(JALAT )= 5002 ;  LLANT(JALAT )=.TRUE.  
+      IDESC(JALON )= 6002 ;  LLANT(JALON )=.TRUE.
+      
+      
+      END

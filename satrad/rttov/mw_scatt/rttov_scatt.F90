@@ -12,6 +12,7 @@ Subroutine rttov_scatt(   &
       & calcemiss,         &! in
       & emissivity,        &! inout
       & radiance,          &! inout 
+      & ptau,              &! all-sky transmittance out, optional 
       & cfrac,             &! out, optional 
       & obs_tb,            & ! in, optional
       & emis_retr,         & ! out, optional
@@ -74,6 +75,7 @@ Subroutine rttov_scatt(   &
   !   1.13   02/2010      Revised cloud partitioning is now the default (A. Geer)
   !   1.14   08/2010      Fix for polarimetric channels until they can be 
   !                       hanled properly by RTTOV_SCATT (W. Bell)
+  !   1.15   12/2010      Return transmittances (A. Geer)
   !   1.15   11/2012      RTTOV11; remove "old cloud fraction" approach (A. Geer)
   !   1.16   02/2013      Emissivity estimation from satellite observation + rttov emis out (F. Baordo)
   !
@@ -91,9 +93,9 @@ Subroutine rttov_scatt(   &
         & rttov_scatt_coef     ,&
         & profile_Type         ,&
         & profile_cloud_Type   ,&
-       & radiance_Type        ,&
+        & radiance_Type        ,&
        & radiance2_Type        ,&
-       & rttov_chanprof       ,&
+        & rttov_chanprof       ,&
        & rttov_emissivity     ,&
        & rttov_options_scatt
 
@@ -126,6 +128,7 @@ use rttov_options_default_mod
   Type (profile_Type),  Intent (in) :: profiles(:)  
   Integer (Kind=jpim), Intent (in)  :: frequencies (size(chanprof)) ! Frequency indices
   Integer (Kind=jpim), Intent (out) :: errorstatus                  ! Error return flag
+  Real    (Kind=jprb), optional, Intent (out)  :: ptau(size(chanprof),nlevels+1) ! Transmittance to space on half levels
 
   Logical (Kind=jplm), Intent (in)  :: calcemiss     (size(chanprof))  ! Switch for emmissivity calculation
   Type(rttov_emissivity), Intent (inout) :: emissivity (size(chanprof))  ! Surface emissivity 
@@ -140,7 +143,7 @@ use rttov_options_default_mod
   Real (Kind=jprb), optional, Intent (out)  :: cfrac (size(profiles))  ! Cloud fraction (diagnostic)
 
   Real (Kind=jprb), optional, Intent(in) :: obs_tb (size(chanprof))       ! Observed TB 
-   
+
 !INTF_END
 
 #include "rttov_direct.intfb.h"
@@ -194,7 +197,7 @@ use rttov_options_default_mod
 !* Local variables:
   Integer (Kind=jpim) :: nprofiles, nchannels
   Logical (Kind=jplm) :: lpolarimetric(size(chanprof))
-  Integer (Kind=jpim) :: iprof, ichan   
+  Integer (Kind=jpim) :: iprof, ichan, ilayer   
   Integer (Kind=jpim) :: ichan_act
   Real    (Kind=jprb) :: cld_bt     (size(chanprof))           
   
@@ -229,7 +232,7 @@ use rttov_options_default_mod
   if(present(obs_tb) .and. present(emis_retr)) then
     lret_emis = .true.
   endif
-
+  
   errorstatus = errorstatus_success
   
   transmission % tau_total  => t__tau_total
@@ -304,6 +307,8 @@ use rttov_options_default_mod
   opts%rt_mw%revised_azimuth    = opts_scatt%revised_azimuth
   opts%rt_all%use_q2m           = opts_scatt%use_q2m
   opts%config                   = opts_scatt%config
+  opts%interpolation%interp_mode      = opts_scatt%interp_mode
+  opts%interpolation%reg_limit_extrap = opts_scatt%reg_limit_extrap
 
   Call rttov_direct(           & ! 
          & errorstatus,        &! out
@@ -409,10 +414,27 @@ use rttov_options_default_mod
     cfrac(:) = scatt_aux % cfrac (:) 
   endif
 
+  ! Return the all-sky space-to-level transmittance profile (on half levels, to make it easier!)
+  if(present(ptau)) then
+
+    ! Integrate optical depths from space to level 
+    ptau(:,1) = 0.0_JPRB
+    do ilayer=2,nlevels+1
+      do ichan = 1, nchannels
+        ptau(ichan,ilayer) = ptau(ichan,ilayer-1) - log(scatt_aux % tau(ichan,ilayer-1))
+      enddo
+    enddo
+
+    ! Convert to transmittance 
+    ptau = exp(-1.0_JPRB * ptau)
+
+  endif
+
+  ! Return the clear-sky surface-to-space transmittance
   if(present(tausfc_clr)) then
     tausfc_clr(:) = transmission % tau_total (:)
   endif
-
+   
   if (lhook) call dr_hook('RTTOV_SCATT',1_jpim,zhook_handle)
 
 End Subroutine rttov_scatt

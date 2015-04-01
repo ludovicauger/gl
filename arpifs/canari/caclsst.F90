@@ -38,6 +38,7 @@ SUBROUTINE CACLSST
 !    K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !    R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!    K. Yessad (July 2014): Move some variables.
 !      ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,7 +51,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2
 USE YOMMP0   , ONLY : MYPROC   ,NPROC
 USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM
 USE YOMPHY1  , ONLY : YRPHY1
-USE YOMRIP   , ONLY : NINDAT
+USE YOMRIP0  , ONLY : NINDAT
 USE YOMTAG   , ONLY : MTAGGSUM
 USE YOMSTA   , ONLY : YRSTA
 USE YOMCST   , ONLY : RG
@@ -92,14 +93,15 @@ REAL(KIND=JPRB) :: ZFMIN, ZFMAX, ZFMEAN
 !      ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CACLSST',0,ZHOOK_HANDLE)
 ASSOCIATE(TMERGL=>YRPHY1%TMERGL, &
- & NGPTOTG=>YRGEM%NGPTOTG, RMUCEN=>YRGEM%RMUCEN, NGPTOT=>YRGEM%NGPTOT, &
- & RLOCEN=>YRGEM%RLOCEN, NLOENG=>YRGEM%NLOENG, NSTTYP=>YRGEM%NSTTYP, &
- & NHTYP=>YRGEM%NHTYP, RSTRET=>YRGEM%RSTRET, NMENG=>YRGEM%NMENG, &
- & NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, NPROMA=>YRDIM%NPROMA, &
- & NDGSAG=>YRDIM%NDGSAG, NDGENG=>YRDIM%NDGENG, NDLON=>YRDIM%NDLON, &
+ & NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG, &
+ & NDLON=>YRDIM%NDLON, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
  & NFLEVG=>YRDIMV%NFLEVG, &
- & SP_CI=>YRSURF%SP_CI, YSD_VX=>YRSURF%YSD_VX, YSP_CI=>YRSURF%YSP_CI, &
- & SD_VX=>YRSURF%SD_VX)
+ & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG, NHTYP=>YRGEM%NHTYP, &
+ & NLOENG=>YRGEM%NLOENG, NMENG=>YRGEM%NMENG, NSTTYP=>YRGEM%NSTTYP, &
+ & RLOCEN=>YRGEM%RLOCEN, RMUCEN=>YRGEM%RMUCEN, RSTRET=>YRGEM%RSTRET, &
+ & RDTDZ1=>YRSTA%RDTDZ1, &
+ & SD_VX=>YRSURF%SD_VX, SP_CI=>YRSURF%SP_CI, YSD_VX=>YRSURF%YSD_VX, &
+ & YSP_CI=>YRSURF%YSP_CI)
 !      ------------------------------------------------------------------
 
 !**----------------------------------------------------------------------------
@@ -310,7 +312,7 @@ ZLICE=60._JPRB          ! seuil pourcentage occurence glace --> banquise
 IF (NSSTLIS > 0) THEN
   DO JL = 1,NGPTOT
     IF (ZSST(JL) > ZSL1) ZMASK(JL)=1.0_JPRB
-    ZHIS(JL)=MAX(ZSL3,ZSST(JL)+YRSTA%RDTDZ1/RG*ZGEO(JL))
+    ZHIS(JL)=MAX(ZSL3,ZSST(JL)+RDTDZ1/RG*ZGEO(JL))
   ENDDO
 ENDIF
 

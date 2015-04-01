@@ -72,8 +72,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZTDECAY
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
-ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('CHEM_DECAY',0,ZHOOK_HANDLE)
+ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM)
 IO3ST = -1
 
 !*       1.     CALCULATE TENDECIES  
@@ -95,7 +95,7 @@ DO JT=1,NCHEM
 ENDDO
 
 !
-IF (LHOOK) CALL DR_HOOK('CHEM_DECAY',1,ZHOOK_HANDLE )
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CHEM_DECAY',1,ZHOOK_HANDLE )
 END SUBROUTINE CHEM_DECAY 
 

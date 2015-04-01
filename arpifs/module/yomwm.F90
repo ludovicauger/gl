@@ -13,7 +13,11 @@ SAVE
 
 ! FTHSOR(NGPTOT)           LONG WAVES RADIATION FLUX AT THE TOP
 
+TYPE :: TWM
 REAL(KIND=JPRB),ALLOCATABLE:: FTHSOR(:)
+END TYPE TWM
+
+TYPE(TWM), POINTER :: YRWM => NULL()
 
 !    -----------------------------------------------------------------
 

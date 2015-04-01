@@ -24,6 +24,9 @@ CREATE VIEW sat_ssmi AS
          fg_rwp,                      // MDB_FG_RWP
          fg_swp,                      // MDB_FG_SWP
          fg_rttov_cld_fraction,       // MDB_FG_RTTOV_CLD_FRAC
+         fg_theta700,                 // MDB_FG_THETA700
+         fg_thetasfc,                 // MDB_FG_THETASFC             
+         fg_uth,                      // MDB_FG_UTH
          an_rain_rate,                // MDB_AN_RAIN_RATE
          an_snow_rate,                // MDB_AN_SNOW_RATE
          an_tcwv,                     // MDB_AN_TCWV
@@ -32,6 +35,9 @@ CREATE VIEW sat_ssmi AS
          an_rwp,                      // MDB_AN_RWP
          an_swp,                      // MDB_AN_SWP
          an_rttov_cld_fraction,       // MDB_AN_RTTOV_CLD_FRAC
+         an_theta700,                 // MDB_AN_THETA700
+         an_thetasfc,                 // MDB_AN_THETASFC        
+         an_uth,                      // MDB_AN_UTH
          gnorm_10mwind,               // MDB_GNORM_10MWIND
          gnorm_skintemp,              // MDB_GNORM_SKINTEMP
          gnorm_temp,                  // MDB_GNORM_TEMP

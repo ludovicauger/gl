@@ -82,6 +82,7 @@ subroutine aeolus_l2bp_ODB_Transfers(JOBS,JMASTER,&
 !     24-May-2010 D. Tan     Placeholders for [Mie,Rayl]_ch_tot_zero_wind_corr
 !     16-Mar-2011 M Rennie   Change sonde_type@hdr to retrtype@hdr
 !     19-Jul-2011 J. de Kloe remove some outdated geolocation workarounds
+!     05-Mar-2015 F. Vana    Support for single precision
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -250,7 +251,7 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
 ! Other local variables for odb2amd
     !TYPE(AMD_Geoloc_ADS_Type), pointer :: Geoloc_ADS_selected
     !TYPE(AMD_Met_MDS_Type),    pointer ::    Met_MDS_selected
-    real(r8_)                          :: rh_positive, cc_positive
+    real(KIND=JPRB)                     :: rh_positive, cc_positive
 
     TYPE(DateTimeType) :: datetime_analysis ! struct
     TYPE(DateTimeType) :: datetime_timeslot ! struct
@@ -364,17 +365,17 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
 
                  if ( i_meas == 1 ) then
                    L1B%Geoloc_ADS%Obs_Geoloc%Mie_Rangebin_Geoloc(i_bin)%topoc_azim_of_height_bin = &
-                     7.0_r8_     ! [degrees] ! TODO: generalize placeholder
+                     7.0_JPRB     ! [degrees] ! TODO: generalize placeholder
                    L1B%Geoloc_ADS%Obs_Geoloc%Mie_Rangebin_Geoloc(i_bin)%topoc_elev_of_height_bin = &
-                     53._r8_     ! [degrees] ! TODO: generalize placeholder
+                     53._JPRB     ! [degrees] ! TODO: generalize placeholder
                    L1B%Geoloc_ADS%Obs_Geoloc%Mie_Rangebin_Geoloc(i_bin)%satellite_range_of_height_bin = &
-                     410000._r8_ ! [m] ! TODO: generalize placeholder
+                     410000._JPRB ! [m] ! TODO: generalize placeholder
 
                    ! HLOS_retrieval currently uses Mie_SNR at Observation level.
                    ! Probably needs to change to Mie_SNR at measurement level, weighted.
                    ! As a workaround, simply copy Mie_SNR from measurement number 1.
                    L1B%PCD_ADS%Observation_PCD%Obs_Alt_Bin_PCD(i_bin+1)%Mie_SNR = &
-                     0._r8_ !Placeholder suitable to prevent Mie processing
+                     0._JPRB !Placeholder suitable to prevent Mie processing
                    ! Alternative placeholder may give problems:  l1b%PCD_ADS%Measurement_PCD(i_meas)%Meas_Alt_Bin_PCD(i_bin+1)%Mie_SNR
                    ! TODO: generalize placeholder or phase out usage to Mie_SNR at measurement level, weighted.
                  endif
@@ -407,12 +408,12 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
 
                    L1B%PCD_ADS%Measurement_PCD(i_meas)%num_mie_invalid_ref_pulses    = 0 !TODO: generalize placeholder
 !!
-                   L1B%PCD_ADS%Measurement_PCD(i_meas)%avg_laser_freq_offset        = 0._r8_ !TODO: generalize placeholder
-                   L1B%PCD_ADS%Measurement_PCD(i_meas)%avg_UV_energy                = 99._r8_ !TODO: generalize placeholder
-                   L1B%PCD_ADS%Measurement_PCD(i_meas)%laser_freq_offset_std_dev    = 0._r8_ !TODO: generalize placeholder
-                   L1B%PCD_ADS%Measurement_PCD(i_meas)%UV_energy_std_dev            = 0._r8_ !TODO: generalize placeholder
-                   L1B%PCD_ADS%Measurement_PCD(i_meas)%vel_of_att_uncertainty_error = 0._r8_ !TODO: generalize placeholder
-                   L1B%PCD_ADS%Measurement_PCD(i_meas)%mie_mean_emitted_freq        = 0._r8_ !TODO: generalize placeholder
+                   L1B%PCD_ADS%Measurement_PCD(i_meas)%avg_laser_freq_offset        = 0._JPRB !TODO: generalize placeholder
+                   L1B%PCD_ADS%Measurement_PCD(i_meas)%avg_UV_energy                = 99._JPRB !TODO: generalize placeholder
+                   L1B%PCD_ADS%Measurement_PCD(i_meas)%laser_freq_offset_std_dev    = 0._JPRB !TODO: generalize placeholder
+                   L1B%PCD_ADS%Measurement_PCD(i_meas)%UV_energy_std_dev            = 0._JPRB !TODO: generalize placeholder
+                   L1B%PCD_ADS%Measurement_PCD(i_meas)%vel_of_att_uncertainty_error = 0._JPRB !TODO: generalize placeholder
+                   L1B%PCD_ADS%Measurement_PCD(i_meas)%mie_mean_emitted_freq        = 0._JPRB !TODO: generalize placeholder
                    !     real(FAdoxy)   :: reference_pulse_FWHM
                    !Done in Rayleigh section:     real(FAdoxy)   :: rayleigh_mean_emitted_freq
                    !Done in Rayleigh section:     real(FAdoxy)   :: rayleigh_emitted_freq_std_dev
@@ -439,10 +440,10 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
                    L1B%PCD_ADS%Observation_PCD%nr_corrupt_mie_ref_pulses      = 0 !TODO: generalize placeholder
                    L1B%PCD_ADS%Observation_PCD%nr_corrupt_rayleigh_ref_pulses = 0 !TODO: generalize placeholder
 !
-                   L1B%PCD_ADS%Observation_PCD%avg_laser_freq_offset     = 0._r8_ !TODO: generalize placeholder
-                   L1B%PCD_ADS%Observation_PCD%avg_UV_energy             = 99._r8_ !TODO: generalize placeholder
-                   L1B%PCD_ADS%Observation_PCD%laser_freq_offset_std_dev = 0._r8_ !TODO: generalize placeholder
-                   L1B%PCD_ADS%Observation_PCD%UV_energy_std_dev         = 0._r8_ !TODO: generalize placeholder
+                   L1B%PCD_ADS%Observation_PCD%avg_laser_freq_offset     = 0._JPRB !TODO: generalize placeholder
+                   L1B%PCD_ADS%Observation_PCD%avg_UV_energy             = 99._JPRB !TODO: generalize placeholder
+                   L1B%PCD_ADS%Observation_PCD%laser_freq_offset_std_dev = 0._JPRB !TODO: generalize placeholder
+                   L1B%PCD_ADS%Observation_PCD%UV_energy_std_dev         = 0._JPRB !TODO: generalize placeholder
 !
                    L1B%PCD_ADS%Observation_PCD%nr_invalid_mie_peak            = 0 !TODO: generalize placeholder
 !
@@ -451,10 +452,10 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
                    L1B%PCD_ADS%Observation_PCD%nr_rayleigh_invalid_meas       = 0 !TODO: generalize placeholder
                    L1B%PCD_ADS%Observation_PCD%nr_rayleigh_invalid_ref_pulses = 0 !TODO: generalize placeholder
 !
-                   L1B%PCD_ADS%Observation_PCD%mie_mean_emitted_freq         = 0._r8_ !TODO: generalize placeholder
-                   L1B%PCD_ADS%Observation_PCD%mie_emitted_freq_std_dev      = 0._r8_ !TODO: generalize placeholder
-                   L1B%PCD_ADS%Observation_PCD%rayleigh_mean_emitted_freq    = 0._r8_ !TODO: generalize placeholder
-                   L1B%PCD_ADS%Observation_PCD%rayleigh_emitted_freq_std_dev = 0._r8_ !TODO: generalize placeholder
+                   L1B%PCD_ADS%Observation_PCD%mie_mean_emitted_freq         = 0._JPRB !TODO: generalize placeholder
+                   L1B%PCD_ADS%Observation_PCD%mie_emitted_freq_std_dev      = 0._JPRB !TODO: generalize placeholder
+                   L1B%PCD_ADS%Observation_PCD%rayleigh_mean_emitted_freq    = 0._JPRB !TODO: generalize placeholder
+                   L1B%PCD_ADS%Observation_PCD%rayleigh_emitted_freq_std_dev = 0._JPRB !TODO: generalize placeholder
 
                    l1b%GWD_ADS%Mie_ground_corr_velocity       = &
                      JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_GWDHLS_AT_AEOLUS_HDR), RMDI) ! m/s
@@ -465,11 +466,11 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
                    ! TODO: HBE terms
 
                    l1b%GWD_ADS%Mie_ch_tot_zero_wind_corr      = &
-                     0._r8_
+                     0._JPRB
                      !TODO: JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_TOTZWC_AT_AEOLUS_HDR), RMDI) ! m/s
 
                    l1b%GWD_ADS%Rayl_ch_tot_zero_wind_corr     = &
-                     0._r8_
+                     0._JPRB
                      !TODO: JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_RAY_TOTZWC_AT_AEOLUS_HDR), RMDI) ! m/s
 
                    L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K1 = &
@@ -488,7 +489,7 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
                    do i_freqStep = 1, n_FreqStep
                       L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
                          Freq_Offset = &
-                            0.5_r8_ + (i_freqStep-1) * ( -0.025_r8_ ) ! TODO: generalize placeholder
+                            0.5_JPRB + (i_freqStep-1) * ( -0.025_JPRB ) ! TODO: generalize placeholder
                       L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
                          Freq_Valid = &
                             .true. ! TODO: generalize placeholder
@@ -501,21 +502,21 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
                       L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
                          Meas_Resp = &
                             L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
-                               Freq_Offset * (-10.593939_r8_ ) + 8.500407_r8_ ! TODO: generalize placeholders
+                               Freq_Offset * (-10.593939_JPRB ) + 8.500407_JPRB ! TODO: generalize placeholders
                       L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
                          Meas_Err_Mie_Resp = &
-                            0._r8_ ! TODO: generalize placeholder
+                            0._JPRB ! TODO: generalize placeholder
                       L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
                          Ref_Pulse_Resp = &
                             L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
-                               Freq_Offset * (-10.595521_r8_ ) + 8.500117_r8_ ! TODO: generalize placeholders
+                               Freq_Offset * (-10.595521_JPRB ) + 8.500117_JPRB ! TODO: generalize placeholders
                       L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i_FreqStep)%&
                          Ref_Pulse_Err_Mie_Resp = &
-                            0._r8_ ! TODO: generalize placeholder
+                            0._JPRB ! TODO: generalize placeholder
                    enddo
 
                    L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq = &
-                     0._r8_ ! TODO: JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_RPZRFREQ_AT_AEOLUS_HDR), RMDI)
+                     0._JPRB ! TODO: JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_RPZRFREQ_AT_AEOLUS_HDR), RMDI)
                    L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Zero_Freq = &
                      JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_MIE_MSZRFREQ_AT_AEOLUS_HDR), RMDI)
                    L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity = &
@@ -586,8 +587,8 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
                  ! Done in Mie section: real(FAdoxy)   :: laser_freq_offset_std_dev
                  ! Done in Mie section: real(FAdoxy)   :: UV_energy_std_dev
                  ! Done in Mie section: real(FAdoxy)   :: vel_of_att_uncertainty_error
-                 l1b%PCD_ADS%Measurement_PCD(i_meas)%rayleigh_mean_emitted_freq    = 0._r8_ ! TODO: generalize placeholder
-                 l1b%PCD_ADS%Measurement_PCD(i_meas)%rayleigh_emitted_freq_std_dev = 0._r8_ ! TODO: generalize placeholder
+                 l1b%PCD_ADS%Measurement_PCD(i_meas)%rayleigh_mean_emitted_freq    = 0._JPRB ! TODO: generalize placeholder
+                 l1b%PCD_ADS%Measurement_PCD(i_meas)%rayleigh_emitted_freq_std_dev = 0._JPRB ! TODO: generalize placeholder
 
 
                  ! Other data not dependent on i_bin
@@ -601,11 +602,11 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
                else                   ! ODB row is reporting Useful Signal for Rayleigh A/B
                  if ( i_meas == 1 ) then
                    L1B%Geoloc_ADS%Obs_Geoloc%Rayleigh_Rangebin_Geoloc(i_bin)%topoc_azim_of_height_bin = &
-                     7.0_r8_     ! [degrees] ! TODO: generalize placeholder
+                     7.0_JPRB     ! [degrees] ! TODO: generalize placeholder
                    L1B%Geoloc_ADS%Obs_Geoloc%Rayleigh_Rangebin_Geoloc(i_bin)%topoc_elev_of_height_bin = &
-                     53._r8_     ! [degrees] ! TODO: generalize placeholder
+                     53._JPRB     ! [degrees] ! TODO: generalize placeholder
                    L1B%Geoloc_ADS%Obs_Geoloc%Rayleigh_Rangebin_Geoloc(i_bin)%satellite_range_of_height_bin = &
-                     410000._r8_ ! [m]       ! TODO: generalize placeholder
+                     410000._JPRB ! [m]       ! TODO: generalize placeholder
                  endif
                endif
 
@@ -681,12 +682,12 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
          AMD%Met_MDS_off_nadir%Met_Layer(ILEV)%v     = &
               FAdoxy_to_IntAs( JPRB_to_FAdoxy( amd_in_odb(JAUXMET, MDB_V_AT_AEOLUS_AUXMET), RMDI),scale=100._r8_)
 
-         rh_positive                               = max(        amd_in_odb(JAUXMET, MDB_RH_AT_AEOLUS_AUXMET), 0._r8_ )
+         rh_positive                               = max(        amd_in_odb(JAUXMET, MDB_RH_AT_AEOLUS_AUXMET), 0._JPRB )
          AMD%Met_MDS_off_nadir%Met_Layer(ILEV)%rh    = FAdoxy_to_IntAuc( JPRB_to_FAdoxy( rh_positive, RMDI), scale=100._r8_)
          AMD%Met_MDS_off_nadir%Met_Layer(ILEV)%err_rh=              amd_in_odb(JAUXMET, MDB_ERROR_RH_AT_AEOLUS_AUXMET) * 100._FAdoxy
          AMD%Met_MDS_off_nadir%Met_Layer(ILEV)%q     =              amd_in_odb(JAUXMET, MDB_Q_AT_AEOLUS_AUXMET)
 
-         cc_positive                               = max(         amd_in_odb(JAUXMET, MDB_CC_AT_AEOLUS_AUXMET), 0._r8_ )
+         cc_positive                               = max(         amd_in_odb(JAUXMET, MDB_CC_AT_AEOLUS_AUXMET), 0._JPRB )
          AMD%Met_MDS_off_nadir%Met_Layer(ILEV)%cc    = FAdoxy_to_IntAuc( JPRB_to_FAdoxy( cc_positive, RMDI), scale=100._r8_)
          AMD%Met_MDS_off_nadir%Met_Layer(ILEV)%clwc  = &
               JPRB_to_FAdoxy(amd_in_odb(JAUXMET, MDB_CLWC_AT_AEOLUS_AUXMET), RMDI)

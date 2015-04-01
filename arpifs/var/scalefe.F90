@@ -52,9 +52,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('SCALEFE',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT)
 do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -67,6 +67,6 @@ do jkglo=1,NGPTOT,NPROMA
   call SC2WRG (JB_STRUCT%JB_DATA%FCEBUF,jkglo,istc,iendc,zfce)
 enddo
 
-IF (LHOOK) CALL DR_HOOK('SCALEFE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SCALEFE',1,ZHOOK_HANDLE)
 end subroutine scalefe

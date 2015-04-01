@@ -37,12 +37,15 @@ SUBROUTINE READ_CMIP5GHG (PHVAR,PFVAR)
 !     -------
 !     Hans Hersbach  ECMWF 10/09/2010
 
+!     MODIFIED:
+!     F. Vana  05-Mar-2015  Support for single precision
+
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOECMIP5 , ONLY : GHGDATADIR
+USE YOECMIP5 , ONLY : YRECMIP5
 USE YOMLUN   , ONLY : FOPEN
 
 IMPLICIT NONE
@@ -59,7 +62,7 @@ REAL(KIND=JPRB),INTENT(OUT) :: PHVAR(151,5), PFVAR( 101,4,5)
 !              ---------------
 
 INTEGER(KIND=JPIM) :: I,J,IUNIT,IYEAR
-REAL(KIND=JPRB)    :: ZDUM(5)
+REAL(KIND=JPRD)    :: ZDUM(5)
 CHARACTER(LEN=132) :: CLSKIP_LINE
 
 CHARACTER (LEN = 300) ::  CLFN
@@ -69,6 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('READ_CMIP5GHG',0,ZHOOK_HANDLE)
+ASSOCIATE(GHGDATADIR=>YRECMIP5%GHGDATADIR)
 
 !     ------------------------------------------------------------------
 
@@ -81,7 +85,7 @@ IF (LHOOK) CALL DR_HOOK('READ_CMIP5GHG',0,ZHOOK_HANDLE)
   READ(UNIT=IUNIT,FMT=*) CLSKIP_LINE
   DO I=1,2000
     READ(UNIT=IUNIT,FMT=*,END=999) IYEAR, ZDUM(1:5)
-    IF (IYEAR>=1850 .AND. IYEAR<=2000) PHVAR(IYEAR-1849,:)=ZDUM(:)
+    IF (IYEAR>=1850 .AND. IYEAR<=2000) PHVAR(IYEAR-1849,:)=REAL(ZDUM(:),JPRB)
   ENDDO
 999 CONTINUE
   CLOSE(UNIT=IUNIT)
@@ -104,6 +108,7 @@ IF (LHOOK) CALL DR_HOOK('READ_CMIP5GHG',0,ZHOOK_HANDLE)
    CLOSE(UNIT=IUNIT)
   ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('READ_CMIP5GHG',1,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------------

@@ -34,6 +34,7 @@ PROGRAM odb2odb1_ralt
   INTEGER(KIND=JPIM)                 :: myproc,nproc, pid
   INTEGER(KIND=JPIM)                 :: jj, j, kk, ll
   INTEGER(KIND=JPIM)                 :: current_poolno
+  REAL(KIND=JPRB)                    :: nmdi, rmdi
   character(len=100)                 :: pool_string
   character(len=100)                 :: program_name
   character(len=100)                 :: obsgroup
@@ -102,6 +103,9 @@ PROGRAM odb2odb1_ralt
 
    if (myproc == 1) write(0,*) 'Opened database="'//trim(dbase)//'" : npools=',npools
 
+! get nmdi & rmdi used
+CALL pcma_get_mdis(nmdi, rmdi)
+
 !== Pool information
 
    nmypools = ODB_poolinfo(h)
@@ -161,7 +165,7 @@ PROGRAM odb2odb1_ralt
            rc = ODB_getsize(h, curlist_tables%tablename, nrows_hdr, ncols_hdr,poolno=current_poolno)
            nrows_hdr = 1
            allocate(hdr(nrows_hdr, 0:ncols_hdr))
-           hdr=0
+           hdr=rmdi
            do kk=1, size(curlist_tables%ODB1index)
              if (curlist_tables%ODB1index(kk) > 0) then
                hdr(nrows_hdr,curlist_tables%ODB1index(kk)) = one_row(kk)

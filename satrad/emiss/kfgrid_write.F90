@@ -90,7 +90,7 @@ SUBROUTINE KFGRID_WRITE (KF, PATH)
   IF (RET/=0) CALL ABOR1(SUB//TRIM(PATH)//": error opening file for writing")
 
   IF (FMT==FMT_DAT) THEN
-                WRITE(U,'(A12)',IOSTAT=RET) "KFGRID_V0" !format version
+                WRITE(U,'(A12)',IOSTAT=RET) "KFGRID_V1" !format version
     IF (RET==0) WRITE(U,'(I10)',IOSTAT=RET)  KF% NX
     IF (RET==0) WRITE(U,'(I10)',IOSTAT=RET)  KF% NY
     IF (RET==0) WRITE(U,'(I10)',IOSTAT=RET)  KF% N     !dimension in model space
@@ -107,7 +107,7 @@ SUBROUTINE KFGRID_WRITE (KF, PATH)
 
 
   IF (FMT==FMT_BIN .AND. NGP>0) THEN
-                ALLOCATE (RBUF(KF%N + KF%N*KF%N , NGP), STAT=RET)
+                ALLOCATE (RBUF(KF%N + 1 + ((KF%N*KF%N+KF%N)/2), NGP), STAT=RET)
     IF (RET==0) ALLOCATE (IBUF(3, NGP), STAT=RET)
     IF (RET/=0) CALL ABOR1 (SUB//"memory allocation failed")
   ENDIF
@@ -127,10 +127,11 @@ SUBROUTINE KFGRID_WRITE (KF, PATH)
           WRITE(U,'(I10,I10)', IOSTAT=RET) IX, IY
           ! state vector
           IF (RET==0) WRITE(U,'(E14.6)', IOSTAT=RET) (KF%X(IX,IY,K),K=1,KF%N)
-          ! covariance matrix
+          ! covariance matrices; these are symmetric, so only output triangle matrix
           DO K=1,KF%N
-            IF (RET==0) WRITE(U,'(100E14.6)',IOSTAT=RET) (KF%P(IX,IY,K,L),L=1,KF%N)
+            IF (RET==0) WRITE(U,'(100E14.6)',IOSTAT=RET) (KF%P(IX,IY,K,L),L=1,K)
           ENDDO
+          IF (RET==0) WRITE(U,'(E14.6)',IOSTAT=RET) KF%QSIT(IX,IY)
           IF (RET==0) WRITE(U,'(I10)', IOSTAT=RET) KF%NOBS(IX,IY)
           IF (RET/=0) THEN
             WRITE(S, '(I0.8)') IGP
@@ -147,13 +148,16 @@ SUBROUTINE KFGRID_WRITE (KF, PATH)
             RBUF (IR, IGP) = KF%X(IX, IY, K)
             IR = IR + 1
           ENDDO
-          ! covariance matrix follows the state vector in RBUF
+          ! covariance matrix follows the state vector in RBUF; these are symmetric so only use triangle
           DO K=1,KF%N
-            DO L=1,KF%N
+            DO L=1,K
               RBUF (IR, IGP) = KF%P(IX,IY,K,L)
               IR = IR + 1
             ENDDO
           ENDDO
+          ! situation-dependent system noise
+          RBUF (IR, IGP) = KF%QSIT(IX,IY)
+
           ! number of observations that contributed so far to
           ! this grid point follows IX and IY in IBUF
           IBUF (3, IGP) = KF%NOBS(IX,IY)
@@ -164,7 +168,6 @@ SUBROUTINE KFGRID_WRITE (KF, PATH)
       ENDIF
     ENDDO
   ENDDO
-
 
 
   IF (FMT==FMT_BIN .AND. NGP>0) THEN

@@ -125,6 +125,9 @@ USE YOMDYN   ,ONLY : YRDYN
 USE YOMPHY2  ,ONLY : YRPHY2
 USE YOMPHY3  ,ONLY : YRPHY3
 
+
+!-------------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA 
@@ -177,6 +180,8 @@ REAL(KIND=JPRB),INTENT(OUT)   :: PFRSOPS(KLON)
 REAL(KIND=JPRB),INTENT(OUT)   :: PFRSOLU(KLON) 
 REAL(KIND=JPRB),INTENT(OUT)   :: PFRTHDS(KLON) 
 REAL(KIND=JPRB),INTENT(IN)    :: PDAER(KLON,KLEV,6) 
+
+!-------------------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZBB(KLON,0:KLEV)&
   &,ZFDC(KLON,0:KLEV),ZFDN(KLON,0:KLEV)&
@@ -255,6 +260,8 @@ REAL(KIND=JPRB) :: ZARGLI,ZTRLI,ZEARRT,ZDEBL,ZW,&
   & ZEPS1,ZEPSAL,ZIEART,ZSOLLEV,ZEPSNEB,ZSECUR,ZSIGMA,&
   & ZEFFE2,ZTARE2,ZDEL1,ZDEL2,ZFTPP,ZTARSP,ZUSA,ZZEO2TA,ZZEO2SA,ZHOOK_HANDLE
 
+!-------------------------------------------------------------------------------
+
 #include "ac_cloud_model2.intfb.h"
 #include "acraneb_transs.intfb.h"
 #include "acraneb_transt.intfb.h"
@@ -265,6 +272,7 @@ REAL(KIND=JPRB) :: ZARGLI,ZTRLI,ZEARRT,ZDEBL,ZW,&
 #include "acraneb_solvt3.intfb.h"
 
 ASSOCIATE(TSTEP=>YRDYN%TSTEP)
+!-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACRANEB2',0,ZHOOK_HANDLE)
 ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
  & EOATA=>YRPHY3%EOATA, USAA=>YRPHY3%USAA, EODTA=>YRPHY3%EODTA, &
@@ -2103,7 +2111,7 @@ ELSE
 
 ENDIF
 
+!-------------------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACRANEB2',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE ACRANEB2

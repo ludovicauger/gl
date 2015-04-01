@@ -45,6 +45,9 @@ module L1B_GWD_ADS
   !  12-Apr-2011 J. de Kloe added missing case for Surface field reader
   !  07-Jul-2011 J. de Kloe remove workarounds to read old L1B file versions
   !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
+  !  15-Jan-2014 J. de Kloe adapted to L1B v6.02
+  !  06-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !  08-Apr-2014 J. de Kloe remove workaround_allow_nonzerocontent
   !
   !  #]
   !  #[ Modules used
@@ -66,7 +69,7 @@ module L1B_GWD_ADS
        SetFAdoFull_or_Missing, SetIntAuc_or_Missing, &
        read_SpareBytes_from_bin_file, c_bytelen_IntAl, &
        write_SpareBytes_to_bin_file
-  USE DirectBinaryIO, only: SetFilePointer
+  USE DirectBinaryIO, only: SetFilePointer, DirectBinaryIO_fileunit_type
   USE ErrorHandler, only: no_error, error_programming, &
                           error_allocate, error_reading_file, &
                           error_writing_file
@@ -76,8 +79,7 @@ module L1B_GWD_ADS
   !  #[ type definitions
   implicit none
 
-  ! this type was introduced in file version 5.00
-  TYPE Ground_Bin_Properties_Type ! see sec.6.3.3, table 6-133, of L1B_iodd 3.11
+  TYPE Ground_Bin_Properties_Type ! see sec.6.3.3, table 6-15, of L1B_iodd 4.02
      integer(IntAuc) :: Ground_Bin_Num
      real(FAdoxy)    :: Offset_DEM_Bin ! [m]
      real(FAdoxy)    :: DEM_Weight     ! [no unit]
@@ -85,10 +87,7 @@ module L1B_GWD_ADS
      real(FAdoxy)    :: FWHM_Weight    ! [no unit]
   END TYPE Ground_Bin_Properties_Type
 
-  ! this type was introduced in file version 5.00
-  TYPE Common_Meas_GWD_Type ! see sec.6.3.3, table 6-129/131, of L1B_iodd 3.11
-     ! changed in v5.04 from logical to enumerated 1-byte value
-     !logical           :: Water_Surface
+  TYPE Common_Meas_GWD_Type ! see sec.6.3.3, table 6-13/14, of L1B_iodd 4.02
      integer(IntAuc)   :: Surface
      logical           :: Ground_Wind_Detected
      TYPE(Ground_Bin_Properties_Type), &
@@ -110,28 +109,14 @@ module L1B_GWD_ADS
   ! EGM96  : Earth Gravity Model 1996
   ! SRTM30 : Shuttle Radar Topography Mission 30m resolution
 
-  TYPE Meas_GWD_Type ! see sec.6.3.3, table 6-127, of L1B_iodd 3.11
-     ! These first 6 items are the old definition,
-     ! and are kept for now to maintain compatibility with pre 5.00 files
-     !
-     ! Mie part
-     logical         :: Mie_grnd_wind_detected
-     integer(IntAuc) :: Mie_grnd_bin_number
-     real(FAdoxy)    :: Mie_grnd_bin_thick_ab_DEM ! [m]
-     ! Rayleigh part
-     logical         :: Rayleigh_grnd_wind_detected
-     integer(IntAuc) :: Rayleigh_grnd_bin_number
-     real(FAdoxy)    :: Rayleigh_grnd_bin_thick_ab_DEM ! [m]
-     !                  1234567890123456789012345678901
-     !
-     ! The following 2 items form the new definition of the structure
+  TYPE Meas_GWD_Type ! see sec.6.3.3, table 6-11, of L1B_iodd 4.02
      !
      TYPE(Common_Meas_GWD_Type) :: Mie_Meas_GWD
      TYPE(Common_Meas_GWD_Type) :: Rayleigh_Meas_GWD
      !
   END TYPE Meas_GWD_Type
 
-  TYPE Validation_Criteria_type ! see sec. 6.3.3, table 6-125, of L1B_iodd 3.11
+  TYPE Validation_Criteria_type ! see sec. 6.3.3, table 6-11, of L1B_iodd 4.02
      integer(IntAuc) :: min_n_Mie_grnd_echo_meas_bins
      integer(IntAuc) :: min_n_Rayl_grnd_echo_meas_bins
      integer(IntAuc) :: nr_of_Mie_ground_bins
@@ -140,7 +125,7 @@ module L1B_GWD_ADS
      !                  1234567890123456789012345678901
   END TYPE Validation_Criteria_type
 
-  TYPE L1B_GWD_ADS_type ! see sec. 6.3.3, table 6-123, of L1B_iodd v.3.11
+  TYPE L1B_GWD_ADS_type ! see sec. 6.3.3, table 6-10, of L1B_iodd v.4.02
      type(DateTimeType) :: start_of_obs_datetime           ! UTC
      real(FAdoxy)       :: Mie_ground_corr_velocity        ! [m/s]
      real(FAdoxy)       :: Rayleigh_ground_corr_velocity   ! [m/s]
@@ -154,17 +139,13 @@ module L1B_GWD_ADS
      TYPE(Meas_GWD_type), dimension(:), pointer :: Meas_GWD
      real(FAdoxy)       :: Mie_grnd_corr_wght_factor       ! [no unit]
      real(FAdoxy)       :: Rayleigh_grnd_corr_wght_factor  ! [no unit]
-
-     ! these next 5 elements have been added in v5.00
-                          !1234567890123456789012345678901
+     !
      real(FAdoxy)       :: Rayl_Corr_With_Mie_Wght_Factor  ! [no unit]
      real(FAdoxy)       :: Mie_Harmonic_Corr_Factor        ! [no unit]
      real(FAdoxy)       :: Rayl_Harmonic_Corr_Factor       ! [no unit]
      real(FAdoxy)       :: Rayl_Corr_With_MH_Wght_Factor   ! [no unit]
      real(FAdoxy)       :: Mie_Rayl_Correction_Offset      ! [?m/s?]
-
-     ! NOTE: the order of these last 4 elements has been changed
-     !       by Dorit in her L1B v5.0 file format:
+     !
      real(FAdoxy)       :: HBE_Mie_grnd_corr_vel           ! [m/s]
      real(FAdoxy)       :: HBE_Rayl_grnd_corr_vel          ! [m/s]
      real(FAdoxy)       :: Mie_ch_tot_zero_wind_corr       ! [m/s]
@@ -257,7 +238,8 @@ contains
   subroutine Read_Ground_Bin_Properties(fileunit,Ground_Bin_Properties,&
                                         error_flag)
     !  #[
-    integer, intent(in)  :: fileunit   ! input
+    !integer, intent(in)  :: fileunit   ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Ground_Bin_Properties_Type), &
              intent(out) :: Ground_Bin_Properties
     integer, intent(out) :: error_flag ! result
@@ -298,7 +280,8 @@ contains
   subroutine Write_Ground_Bin_Properties(Ground_Bin_Properties,&
                                          fileunit,error_flag)
     !  #[
-    integer, intent(in)  :: fileunit   ! input
+    !integer, intent(in)  :: fileunit   ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Ground_Bin_Properties_Type), &
              intent(in)  :: Ground_Bin_Properties ! input
     integer, intent(out) :: error_flag ! result
@@ -459,7 +442,8 @@ contains
   !  #]
   subroutine Read_Common_Meas_GWD(fileunit,Common_Meas_GWD,error_flag)
     !  #[
-    integer, intent(in)  :: fileunit            ! input
+    !integer, intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Common_Meas_GWD_type), &
              intent(out) :: Common_Meas_GWD     ! result
     integer, intent(out) :: error_flag          ! output
@@ -523,7 +507,8 @@ contains
     !  #[
     TYPE(Common_Meas_GWD_type), &
              intent(in)  :: Common_Meas_GWD     ! input
-    integer, intent(in)  :: fileunit            ! input
+    !integer, intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer, intent(out) :: error_flag          ! output
 
     ! local parameters
@@ -576,18 +561,6 @@ contains
     !  #[
     TYPE(Meas_GWD_type), intent(out) :: Meas_GWD
 
-    ! old items
-
-    ! Mie part
-    Meas_GWD%Mie_grnd_wind_detected    = .false.
-    Meas_GWD%Mie_grnd_bin_number       = missing_indicator_IntAuc
-    Meas_GWD%Mie_grnd_bin_thick_ab_DEM = missing_indicator_FAdoxy
-    ! Rayleigh part
-    Meas_GWD%Rayleigh_grnd_wind_detected    = .false.
-    Meas_GWD%Rayleigh_grnd_bin_number       = missing_indicator_IntAuc
-    Meas_GWD%Rayleigh_grnd_bin_thick_ab_DEM = missing_indicator_FAdoxy
-
-    ! new items
     call Init_Common_Meas_GWD(Meas_GWD%Mie_Meas_GWD)
     call Init_Common_Meas_GWD(Meas_GWD%Rayleigh_Meas_GWD)
 
@@ -624,7 +597,8 @@ contains
     !  #]
   subroutine Read_Meas_GWD(fileunit,Meas_GWD,error_flag)
     !  #[
-    integer,             intent(in)  :: fileunit   ! input
+    !integer,             intent(in)  :: fileunit   ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Meas_GWD_type), intent(out) :: Meas_GWD   ! result
     integer,             intent(out) :: error_flag ! result
 
@@ -641,7 +615,8 @@ contains
   subroutine Write_Meas_GWD(Meas_GWD,fileunit,error_flag)
     !  #[
     TYPE(Meas_GWD_type), intent(in)  :: Meas_GWD   ! input
-    integer,             intent(in)  :: fileunit   ! input
+    !integer,             intent(in)  :: fileunit   ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,             intent(out) :: error_flag ! output
 
     error_flag = no_error
@@ -747,7 +722,8 @@ contains
   subroutine Read_Validation_Criteria(fileunit,Validation_Criteria,error_flag)
     !  #[
 
-    integer,                        intent(in)  :: fileunit     ! input
+    !integer,                        intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Validation_Criteria_type), intent(out) :: Validation_Criteria ! result
     integer,                        intent(out) :: error_flag   ! result
 
@@ -785,7 +761,8 @@ contains
   subroutine Write_Validation_Criteria(Validation_Criteria,fileunit,error_flag)
     !  #[
     TYPE(Validation_Criteria_type), intent(in)  :: Validation_Criteria ! input
-    integer,                        intent(in)  :: fileunit     ! input
+    !integer,                        intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                        intent(out) :: error_flag   ! output
 
     error_flag = no_error
@@ -1136,7 +1113,8 @@ contains
     !  #]
   subroutine Read_L1B_GWD_ADS(fileunit, N_Meas_Max, GWD_ADS, error_flag)
     !  #[
-    integer,                intent(in)  :: fileunit     ! input
+    !integer,                intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                intent(in)  :: N_Meas_Max   ! input 
     !                       (used for checking validity of the dataset !)
     TYPE(L1B_GWD_ADS_type), pointer     :: GWD_ADS      ! result
@@ -1320,7 +1298,8 @@ contains
   subroutine Write_L1B_GWD_ADS(GWD_ADS, fileunit, error_flag)
     !  #[
     TYPE(L1B_GWD_ADS_type), pointer     :: GWD_ADS      ! input
-    integer,                intent(in)  :: fileunit     ! input
+    !integer,                intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                intent(out) :: error_flag   ! output
    
     ! local variables
@@ -1461,8 +1440,8 @@ contains
                  16 ! spare bytes
 
     ! typical sizes:
-    ! memory size = 16+8*2+4*2+8*4+ 8+372*67+8*2+8*5+8*4    = 25092 bytes
-    ! file   size = 12+8*2+1*2+8*4+12+350*67+8*2+8*5+8*4+16 = 23628 bytes
+    ! memory size = 16+8*2+4*2+8*4+ 8+372*30+8*2+8*5+8*4    = 11328 bytes
+    ! file   size = 12+8*2+1*2+8*4+12+350*30+8*2+8*5+8*4+16 = 10678 bytes
 
   end function Get_ByteSize_L1B_GWD_ADS
     !  #]

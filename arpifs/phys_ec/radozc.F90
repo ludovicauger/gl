@@ -47,11 +47,10 @@ SUBROUTINE RADOZC ( KIDIA , KFDIA , KLON , KLEV,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOEOZOC  , ONLY : RSINC    ,ROZT     ,RPROC
-USE YOMDYNCORE, ONLY : LAQUA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOEOZOC  , ONLY : RSINC, ROZT, RPROC
+USE YOMDYNCORE,ONLY : LAQUA
 
 IMPLICIT NONE
 
@@ -86,6 +85,7 @@ LOGICAL            :: LLATINT
 !                 ---------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RADOZC',0,ZHOOK_HANDLE)
+
 ZSIN=PGEMU(KIDIA)
 INLA=0
 ZSILAT=-9999._JPRB

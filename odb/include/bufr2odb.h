@@ -156,7 +156,7 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 end subroutine bufr2odb_ascat
 
-subroutine bufr2odb_atms(h,message_number,thinning,kerr)
+subroutine bufr2odb_atms(h,message_number,thinning,kerr,lallsky)
 USE PARKIND1  ,ONLY : JPIM
 
 implicit none
@@ -166,6 +166,7 @@ INTEGER(KIND=JPIM)              , intent(inout)    :: h
 INTEGER(KIND=JPIM)              , intent(inout)    :: message_number
 INTEGER(KIND=JPIM)              , intent(inout)    :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)    :: kerr
+LOGICAL                         , intent(in)       :: lallsky
 
 end subroutine bufr2odb_atms
 
@@ -183,7 +184,7 @@ LOGICAL                         , intent(in)       :: lallsky
 
 end subroutine bufr2odb_atovs
 
-subroutine bufr2odb_fy3(h,message_number,thinning,kerr)
+subroutine bufr2odb_fy3(h,message_number,thinning,kerr,lallsky,instr)
 USE PARKIND1  ,ONLY : JPIM
 
 implicit none
@@ -192,6 +193,9 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: h
 INTEGER(KIND=JPIM)              , intent(inout)   :: message_number
 INTEGER(KIND=JPIM)              , intent(inout)   :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
+LOGICAL                         , intent(in)       :: lallsky
+CHARACTER(LEN=256)              , intent(in)      :: instr
+
 end subroutine bufr2odb_fy3
 
 subroutine bufr2odb_gch1(h,message_number,thinning,kerr)

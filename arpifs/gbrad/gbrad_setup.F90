@@ -18,7 +18,7 @@ use parkind1, only : jprb
 use yomhook , only : lhook,   dr_hook
 use yomgbrad, only : rlimit_sd, rr_min, repslog
 use yomphy2 , only : YRPHY2
-use yoephy  , only : npraccl
+use yoephy  , only : yrephy
 use yomlun  , only : nulout
 
 implicit none      
@@ -36,7 +36,7 @@ rr_min    = 0.001_JPRB    !  Precipitation minimum threshold for screening
 repslog   = 1.0_JPRB      !  Constant offset in precip logarithmic transform
 
 ! check accumulation length
-if (mod(npraccl,nint(tsphy)) /= 0) then
+if (mod(yrephy%npraccl,nint(tsphy)) /= 0) then
   call abor1('NPRACCL should be an exact multiple of physics time step TSPHY')
 endif
  

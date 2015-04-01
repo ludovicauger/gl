@@ -1,6 +1,6 @@
 !OPTION! -O nochg -O nodarg -O nodiv -O noiodo -O nomove -O overlap -O noshapeprop -Nfusion -i errchk
 SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
- & KVAR,KVNMRQ,PHOFX,KSENSOR,KTIME,KSCAN)
+ & KVAR,KVNMRQ,PHOFX,KSENSOR,PTIME,KSCAN)
 
 !**** *HJO* - Compute and store Jo
 
@@ -116,20 +116,21 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHOFX(KDOBS,KDBDY)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSENSOR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCAN
 REAL(KIND=JPRB), DIMENSION(KDOBS,KDBDY) :: ZFJOS,ZQCW,ZOM1DEP,ZFJOS_HR,ZSIGNVAL
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTIME(KDOBS) 
+REAL(KIND=JPRB), INTENT(IN)    :: PTIME(KDOBS)
 REAL(KIND=JPRB), DIMENSION(KDOBS,KDBDY) :: ZFJOAD
 REAL(KIND=JPRB), ALLOCATABLE :: ZRANDOM(:)
 INTEGER(KIND=JPIM) :: JOBS,JBODY, IOBSCOR_COUNT(NBCORBLK)
 INTEGER(KIND=JPIM) :: ILEN,IBODY,IIVAR,IIVNM,IADD,IMXBDY,ICMONM,IGRP&
  & ,IFL,IFLAG,IABNOB,IP,ICHAN,IX(1),IXG,ICTPSQ,ICDT,IOBT,ILEVTYPE &
- & ,IOBSTYPE,ICDTYP  ,IMASK,JEV, ICMFLG 
+ & ,IOBSTYPE,ICDTYP  ,IMASK,JEV, ICMFLG, itime
 INTEGER(KIND=JPIM) :: INUMCHANS
 INTEGER(KIND=JPIM), ALLOCATABLE :: ICHANS(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IDSTATS(:)
 INTEGER(KIND=JPIM), DIMENSION(KDOBS) :: ICLOSEST,INBSCAWSOL
 REAL(KIND=JPRB) :: ZJ1P,ZJ2P&
  & ,ZA,ZL,ZPNGE,ZPGE,ZNORM,ZAOB,ZEMJON&
  & ,ZJO_OFFSET,ZDEPHR,ZFJON,ZFJOQC,ZCLOSEST,ZPRES,ZHUBERRIGHT,ZHUBERLEFT &
- & ,ZSIGN,ZABSDEP,ZHUB,ZHUB2,ZOBSTEST, ZQ
+ & ,ZSIGN,ZABSDEP,ZHUB,ZHUB2,ZOBSTEST, ZQ, ztime
 LOGICAL :: LL_AMBIG_REM,LLITERQC,LLVARQC,LLU,LLV,LLSM,LLUPDVQC,LLQVARQC_MIN
 LOGICAL :: LLERROR,LLFIN,LLSCATT_UPWDFLAG,LLFLAG_DEPAR,LLACT,LLHUBERQC
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM
@@ -273,6 +274,7 @@ ZOM1DEP(1:ILEN,:)=PHOFX(1:ILEN,:)
 ! Add in inter-channel correlated errors if required
 IF (KOBSTYPE == NSATEM .AND. LIC_OBSERR_COR_RAD1C(KSENSOR)) THEN
   ALLOCATE(ICHANS(IMXBDY))
+  ALLOCATE(IDSTATS(IMXBDY))
   DO JOBS=1,ILEN
 
     IF(KCDTYP(JOBS) == NGTHRB)THEN
@@ -281,12 +283,15 @@ IF (KOBSTYPE == NSATEM .AND. LIC_OBSERR_COR_RAD1C(KSENSOR)) THEN
 
       ICHANS(1:INUMCHANS) = &
         &  NINT(ROBODY(MLNKH2B(JOBS):MLNKH2B(JOBS+1)-1,MDBPPP))
+      IDSTATS(1:INUMCHANS) = &
+        &  NINT(ROBODY(MLNKH2B(JOBS):MLNKH2B(JOBS+1)-1,MDBDSTA))
 
       CALL INTERCHAN_OBSERR_COR(                            &
        &      KOBSTYPE,                                     & ! in
        &      KSENSOR,                                      & ! in
        &      INUMCHANS,                                    & ! in
        &      ICHANS(1:INUMCHANS),                          & ! in
+       &      IDSTATS(1:INUMCHANS),                         & ! in
        &      ZOM1DEP(JOBS,1:INUMCHANS))  ! inout
 
     ENDIF
@@ -356,76 +361,79 @@ IF ( KOBSTYPE==NSCATT ) THEN
     IFLAG=ND1EVENT%FG2BIG                      ! departure from first-guess (screening)
     IF(LLFLAG_DEPAR)IFLAG=ND1EVENT%DEPAR2BIG   ! departure from analysis (3dvar-minim or last 4dvar-traj,...
     ! ... current traj if LLSCATT_UPWDFLAG is set)
-
-  INBSCAWSOL(:)=0
-  ICLOSEST(:)=NMDI
-  DO IBODY=1,MLNKH2B(ILEN+1)-1
-    JOBS  = MBODYJOBS(IBODY)
-    JBODY = IBODY + 1 - MLNKH2B(JOBS)
-    IF(JBODY==1)ZCLOSEST=HUGE(ZCLOSEST)
-      
+  
+    INBSCAWSOL(:)=0
+    ICLOSEST(:)=NMDI
+    DO IBODY=1,MLNKH2B(ILEN+1)-1
+      JOBS  = MBODYJOBS(IBODY)
+      JBODY = IBODY + 1 - MLNKH2B(JOBS)
+      IF(JBODY==1)ZCLOSEST=HUGE(ZCLOSEST)
+        
       IF(KVNMRQ(JOBS,JBODY)/=NVNUMB(62)  ) CYCLE  ! only selected ambiguous winds, see comments below
       ! REMINDER: KVNMRQ=-KVNMRQ for the most distant solutions if dealiasing made in 
       !  HQSCATT routine called in HOP under LQSCATT=T (3dvar-minimization).
       ! So in this case, only the closest solution is tested
-    INBSCAWSOL(JOBS)=INBSCAWSOL(JOBS)+1    ! wind solutions counting, based on Uambig-bodies
+      INBSCAWSOL(JOBS)=INBSCAWSOL(JOBS)+1    ! wind solutions counting, based on Uambig-bodies
       ! in screening, only wind solutions, which may be active, are sorted, fg2big flag is set systematically for the others
       IF(LSCREEN.AND.INBSCAWSOL(JOBS)>NSCAWSOLMAX(MSQBYCTP(KCDTYP(JOBS)))) CYCLE
-    IF(ZFJOS (JOBS,JBODY)==RMDI        ) CYCLE
+      IF(ZFJOS (JOBS,JBODY)==RMDI        ) CYCLE
 
       LLACT=IBITS(INT(ROBODY(IBODY,MDBDSTA)),NCMDACBP,NCMDACOC) == 1
-    IF(LLFIN.AND. .NOT. LLACT) CYCLE    ! active    winds only
+      IF(LLFIN.AND. .NOT. LLACT) CYCLE ! active winds only
 
       ! current flag is set systematically for the others
-    IF(ZCLOSEST>ZFJOS(JOBS,JBODY)) THEN
-       ZCLOSEST=ZFJOS(JOBS,JBODY)
-       ICLOSEST(JOBS)=JBODY
-    ENDIF
+      IF(ZCLOSEST>ZFJOS(JOBS,JBODY)) THEN
+        ZCLOSEST=ZFJOS(JOBS,JBODY)
+        ICLOSEST(JOBS)=JBODY
+      ENDIF
 
-  ENDDO
-
-  DO IBODY=1,MLNKH2B(ILEN+1)-1
-    JOBS  = MBODYJOBS(IBODY)
-    JBODY = IBODY + 1 - MLNKH2B(JOBS)
+    ENDDO
+  
+    DO IBODY=1,MLNKH2B(ILEN+1)-1
+      JOBS  = MBODYJOBS(IBODY)
+      JBODY = IBODY + 1 - MLNKH2B(JOBS)
       IF(.NOT.ANY(ABS(KVNMRQ(JOBS,JBODY))==(/NVNUMB(62),NVNUMB(61)/))) CYCLE ! ambiguous wind-components only
       ! REMINDER: KVNMRQ=-KVNMRQ for the most distant solutions if dealiasing done in HQSCATT (pure quadratic 3dvar-minimization)
-    IF(.NOT.(JBODY==ICLOSEST(JOBS) .OR. JBODY==ICLOSEST(JOBS)+1)) THEN
+      IF(.NOT.(JBODY==ICLOSEST(JOBS) .OR. JBODY==ICLOSEST(JOBS)+1)) THEN
         IF(LSCREEN.OR.LLFLAG_DEPAR) &
           &ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),IFLAG)
-      IF(LLFIN) &
-     &ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
+        IF(LENKF .AND. NUPTRA == 0) THEN
+          ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
+        ENDIF
+        IF(LLFIN) &
+          &ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
       ELSEIF(LLFLAG_DEPAR) THEN ! Unflag the closest wind if flag at each traj is set, forced for the last traj 
       !(LSCATT_UPWDFLAG=T redundant with LLFIN in this case)
         ROBODY(IBODY,MDBDEV1) = ZCLEV1(ROBODY(IBODY,MDBDEV1),IFLAG)
-    ENDIF
-  ENDDO
+      ENDIF
+    ENDDO
 ENDIF
-
+  
 !*          1.4.2 For wind scatterometer Jo is a combination of first
 !*                and second ambiguous winds.
 
   !For some data, more than 2 winds are allowed
   ! so not sure this calculation in this case is still valid
 IF(LL_AMBIG_REM) THEN
-  IP=4_JPIM
-  DO JOBS=1,ILEN
-    IF(KCMBDY(JOBS) < 4_JPIM) CYCLE
-    IF (ZFJOS(JOBS,1)==RMDI    .OR. ZFJOS(JOBS,3)==RMDI .OR. &
-     & (ZFJOS(JOBS,1)==0.0_JPRB.AND.ZFJOS(JOBS,3)==0.0_JPRB)) THEN
-      IMASK=1_JPIM
-    ELSE
-      ZJ1P=ZFJOS(JOBS,1)**IP
-      ZJ2P=ZFJOS(JOBS,3)**IP
-      ZFJOS(JOBS,1)=((ZJ1P*ZJ2P)/(ZJ1P+ZJ2P))**(1.0_JPRB/IP)
-      IMASK=3_JPIM
-    ENDIF
+    IP=4_JPIM
+    DO JOBS=1,ILEN
+      IF(KCMBDY(JOBS) < 4_JPIM) CYCLE
+      IF (ZFJOS(JOBS,1)==RMDI    .OR. ZFJOS(JOBS,3)==RMDI .OR. &
+       & (ZFJOS(JOBS,1)==0.0_JPRB.AND.ZFJOS(JOBS,3)==0.0_JPRB)) THEN
+        IMASK=1_JPIM
+      ELSE
+        ZJ1P=ZFJOS(JOBS,1)**IP
+        ZJ2P=ZFJOS(JOBS,3)**IP
+        ZFJOS(JOBS,1)=((ZJ1P*ZJ2P)/(ZJ1P+ZJ2P))**(1.0_JPRB/IP)
+        IMASK=3_JPIM
+      ENDIF
   !V-comp case already treated in 1.3 part
-    WHERE(KVNMRQ(JOBS,IMASK:)==NVNUMB(62)) ZFJOS(JOBS,IMASK:)=RMDI
-  ENDDO
+      WHERE(KVNMRQ(JOBS,IMASK:)==NVNUMB(62)) ZFJOS(JOBS,IMASK:)=RMDI
+    ENDDO
 ENDIF
-
+  
 !*          1.4.3 Currently, for scatterometer data only allow wind and soilmoisture.
-
+  
   DO IBODY=1,MLNKH2B(ILEN+1)-1
     JOBS = MBODYJOBS(IBODY)
     JBODY = IBODY + 1 - MLNKH2B(JOBS)
@@ -633,6 +641,7 @@ IF (LOBSCOR) THEN
     ENDDO  
   ENDIF
 ENDIF   ! lobscor
+
 !*          1.5.5 Store 'effective' departure for use in adjoint.
 !*                There is no need to do it in trajectory run.
 IF(.NOT.LOBSC1) THEN
@@ -792,11 +801,11 @@ DO JOBS=1,ILEN
       ICTPSQ=MSQBYCTP(KCDTYP(JOBS))
     ENDIF
 
-    IF (KTIME(JOBS)<1 .OR. KTIME(JOBS)>NPRTBINS) THEN
-      write(nulerr,*)'HJO: jobs,kdobs,ilen,nprtbins=',JOBS,KDOBS,ILEN,NPRTBINS
-      write(nulerr,*)'HJO: ktime=',KTIME(:)
-      CALL ABOR1('HJO: Error KTIME')
-    ENDIF
+    ztime=PTIME(JOBS) * REAL(NPRTBINS,JPRB)
+    itime=INT(ztime)+1
+    IF (itime<1) itime=1
+    IF (itime>NPRTBINS) itime=NPRTBINS
+
     IF (IIVAR<1 .OR. IIVAR>JPXVAR) THEN
       write(nulerr,*)'HJO: jobs,jbody,iivar,jpxvar=',JOBS,JBODY,IIVAR,JPXVAR
       CALL ABOR1('HJO: Error IIVAR')
@@ -816,7 +825,7 @@ DO JOBS=1,ILEN
       IF (SIZE(JOT(KOBSTYPE)%jost(ICTPSQ)%count)==0) THEN
         write(nulerr,*)'HJO: KOBSTYPE,ICTPSQ,size(count),JPXVAR,NPRTBINS=', &
          & KOBSTYPE,ICTPSQ,SHAPE(JOT(KOBSTYPE)%jost(ICTPSQ)%count),JPXVAR,NPRTBINS
-        CALL ABOR1('HJO: cost size 0')
+        CALL ABOR1('HJO: count size 0')
       ENDIF
     ELSE
       write(nulerr,*)'HJO: KOBSTYPE,ICTPSQ,JPXVAR,NPRTBINS=', &
@@ -824,11 +833,11 @@ DO JOBS=1,ILEN
       CALL ABOR1('HJO: count not allocated')
     ENDIF
 
-    JOT(KOBSTYPE)%jost(ICTPSQ)%cost(IIVAR,KTIME(JOBS))= &
-     & JOT(KOBSTYPE)%jost(ICTPSQ)%cost(IIVAR,KTIME(JOBS))+ZFJOS(JOBS,JBODY)
+    JOT(KOBSTYPE)%jost(ICTPSQ)%cost(IIVAR,itime)= &
+     & JOT(KOBSTYPE)%jost(ICTPSQ)%cost(IIVAR,itime)+ZFJOS(JOBS,JBODY)
     
-    JOT(KOBSTYPE)%jost(ICTPSQ)%count(IIVAR,KTIME(JOBS))= &
-     & JOT(KOBSTYPE)%jost(ICTPSQ)%count(IIVAR,KTIME(JOBS)) + IADD
+    JOT(KOBSTYPE)%jost(ICTPSQ)%count(IIVAR,itime)= &
+     & JOT(KOBSTYPE)%jost(ICTPSQ)%count(IIVAR,itime) + IADD
 
     JOT(KOBSTYPE)%jost(ICTPSQ)%obserr(IIVAR)= &
      & JOT(KOBSTYPE)%jost(ICTPSQ)%obserr(IIVAR) + SUM(ROBODY(IBODY:IBODY+IADD-1,MDBFOE)**2)

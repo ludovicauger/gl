@@ -7,19 +7,19 @@ MODULE TESTVAR_MIX
 !     Author.
 !     -------
 !       Y. Tremolet
+!       Original    20-11-03
 
 !     Modifications.
 !     --------------
-!       Original    20-11-03
 !        Y.Tremolet    18-Feb-2005 Identical twin experiments
 !        Y.Tremolet    30-Mar-2005 Improve incremental 4D-Var test
 !        A.Geer        27-Jun-2013 Per-observation adjoint test for radiances
+!        K. Yessad (July 2014): Move some variables.
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMDYN  , ONLY: YRDYN
-USE YOMCT0  , ONLY: NSTART, NSTOP
+USE YOMRIP  , ONLY: YRRIP
 USE YOMLUN  , ONLY: NULOUT, NULERR, NULNAM
 USE IOSTREAM_MIX, ONLY: SETUP_IOSTREAM,SETUP_IOREQUEST,IO_INQUIRE, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM, TYPE_IOREQUEST, CLOSE_IOREQUEST
@@ -29,8 +29,8 @@ SAVE
 
 PRIVATE
 PUBLIC SETUP_TESTVAR, &
- & ntestvar,lintest,ltltest,ladtest,lgrtest,lcvtest, &
- & nstop_tltest, nphys_tltest, ltestadjm, ltestadjh, ltestadjb, &
+ & ntestvar,lintest,ltltest,ladtest,lgrtest, &
+ & nstop_tltest, nphys_tltest, ltestadjm, ltestadjh, ltestany, &
  & ltestinc, lstep_testinc, interp_test, ngrb_testinc, ltestsppa, &
  & ltwintruth, ltwinexp, twindepart, lrttov_adtest
 
@@ -38,7 +38,6 @@ LOGICAL :: ltltest   ! Test of tangent linear model
 LOGICAL :: lintest   ! Test linearity of tangent linear model
 LOGICAL :: ladtest   ! Test of adjoint
 LOGICAL :: lgrtest   ! Gradient test
-LOGICAL :: lcvtest   ! Test change of variable (inverse and adjoint)
 
 LOGICAL :: lrttov_adtest ! Per-observation adjoint test for RTTOV_EC inside RADTR_ML_TL
                          ! This can be run independently or during 4D-Var adjoint test (LADTEST)
@@ -57,8 +56,7 @@ INTEGER(KIND=JPIM) :: nphys_tltest   ! Type of physics used in TL test:
                             ! 2 - All physics available in each model is used
 LOGICAL :: LTESTADJM        ! Test of M adjoint is being run (internal switch)
 LOGICAL :: LTESTADJH        ! Test of H adjoint is being run (internal switch)
-LOGICAL :: LTESTADJB        ! Save "b" term for test of H adjoint (internal switch)
-
+LOGICAL :: LTESTANY         ! Any of the tests is being run
 LOGICAL :: ltestinc                  ! Save data for test of incremental 4D-Var
 REAL(KIND=JPRB) :: tstep_testinc     ! Interval (seconds) for incr. 4D-Var test
                                      ! save for initial time only if set to 0
@@ -74,7 +72,7 @@ LOGICAL :: ltwinexp            ! Running identical twin experiment
 REAL(KIND=JPRB) :: twindepart  ! Obs departure from truth in twin exp
 
 ! ------------------------------------------------------------------
-NAMELIST/NAMTESTVAR/ntestvar,lintest,ltltest,ladtest,lgrtest,lcvtest, &
+NAMELIST/NAMTESTVAR/ntestvar,lintest,ltltest,ladtest,lgrtest, &
                   & nstop_tltest,nphys_tltest, ltestinc, &
                   & interp_test,tstep_testinc,tstep_testbgn,tstop_testbgn, &
                   & ltwintruth, ltwinexp, twindepart, lrttov_adtest
@@ -95,6 +93,7 @@ TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('TESTVAR_MIX:SETUP_TESTVAR',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
 
 ! Internal consistency tests (inner loop)
 ntestvar=0
@@ -102,7 +101,6 @@ ltltest =.false.
 lintest =.false.
 ladtest =.false.
 lgrtest =.false.
-lcvtest =.false.
 lrttov_adtest =.false.
 nstop_tltest=-1
 nphys_tltest=0
@@ -124,8 +122,8 @@ CALL POSNAM(NULNAM,'NAMTESTVAR')
 READ(NULNAM,NAMTESTVAR)
 
 WRITE(NULOUT,*)'TESTVAR_MIX: NTESTVAR=',NTESTVAR
-WRITE(NULOUT,*)'TESTVAR_MIX: LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST= ', &
-                           & LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST  
+WRITE(NULOUT,*)'TESTVAR_MIX: LINTEST, LTLTEST, LADTEST, LGRTEST= ', &
+                           & LINTEST, LTLTEST, LADTEST, LGRTEST  
 WRITE(NULOUT,*)'TESTVAR_MIX: LRTTOV_ADTEST= ', LRTTOV_ADTEST 
 IF (ltltest) THEN
   WRITE(NULOUT,*)'TESTVAR_MIX: NSTOP_TLTEST=',nstop_tltest, &
@@ -134,21 +132,21 @@ ENDIF
 
 WRITE(NULOUT,*)'TESTVAR_MIX: LTESTINC=',LTESTINC
 IF (ltestinc) THEN
-  ALLOCATE(lstep_testinc(nstart:nstop))
+  ALLOCATE(lstep_testinc(NSTART:NSTOP))
   lstep_testinc(:)=.false.
-  IF (tstep_testinc==0.0_JPRB) lstep_testinc(nstart)=.true.
-  istep_testinc=NINT(tstep_testinc/YRDYN%TSTEP)
+  IF (tstep_testinc==0.0_JPRB) lstep_testinc(NSTART)=.true.
+  istep_testinc=NINT(tstep_testinc/TSTEP)
   IF (istep_testinc>0) THEN
-    DO jj=nstart,nstop
-      ii=jj-nstart
+    DO jj=NSTART,NSTOP
+      ii=jj-NSTART
       lstep_testinc(jj)=(MOD(ii,istep_testinc)==0)
     ENDDO
   ENDIF
-  istep_testbgn=NINT(tstep_testbgn/YRDYN%TSTEP)
-  istop_testbgn=NINT(tstop_testbgn/YRDYN%TSTEP)
+  istep_testbgn=NINT(tstep_testbgn/TSTEP)
+  istop_testbgn=NINT(tstop_testbgn/TSTEP)
   IF (istep_testbgn>0 .AND. istop_testbgn>0) THEN
-    DO jj=nstart,nstart+istop_testbgn
-      ii=jj-nstart
+    DO jj=NSTART,NSTART+istop_testbgn
+      ii=jj-NSTART
       lstep_testinc(jj)=lstep_testinc(jj).OR.(MOD(ii,istep_testbgn)==0)
     ENDDO
   ENDIF
@@ -174,7 +172,9 @@ ENDIF
 
 LTESTADJM=.false.
 LTESTADJH=.false.
+LTESTANY=.false.
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TESTVAR_MIX:SETUP_TESTVAR',1,ZHOOK_HANDLE)
 END SUBROUTINE SETUP_TESTVAR
 

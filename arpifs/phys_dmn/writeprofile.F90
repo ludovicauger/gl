@@ -38,12 +38,14 @@ SUBROUTINE WRITEPROFILE &
 !   2005-03, F. Bouyssel : TEQH
 !   2007-05, F. Bouyssel : add PFCLL, PFCLN
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   K. Yessad (July 2014): Move some variables.
 ! --------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
 USE YOMLUN   , ONLY : NULFP15
-USE YOMRIP   , ONLY : RSTATI  ,NINDAT  ,NSSSSS
+USE YOMRIP0  , ONLY : NINDAT  ,NSSSSS
+USE YOMRIP   , ONLY : YRRIP
 USE YOMSCM   , ONLY : NSCM_SPACE_S   
 USE YOMDPHY  , ONLY : YRDPHY
 USE SURFACE_FIELDS_MIX,ONLY : YRSURF
@@ -215,7 +217,7 @@ ASSOCIATE(TEQK=>YRPHY0%TEQK, TEQH=>YRPHY0%TEQH, TEQC=>YRPHY0%TEQC, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & LSOLV=>YRPHY%LSOLV, LNEBCO=>YRPHY%LNEBCO, LNEBR=>YRPHY%LNEBR, &
  & LO3ABC=>YRPHY%LO3ABC, LSNV=>YRPHY%LSNV, LGWDC=>YRPHY%LGWDC, &
- & TSPHY=>YRPHY2%TSPHY)
+ & TSPHY=>YRPHY2%TSPHY, RSTATI=>YRRIP%RSTATI)
 
 ! -------------------------------------------------
 
@@ -453,7 +455,8 @@ CALL ECR1D(IULLFA,'PMU0',PMU0,KLON,NPROMA)
       ! -------------------------------------------------
       !
 CALL LFAFER(IULLFA)
+
+!-----------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('WRITEPROFILE',1,ZHOOK_HANDLE)
-
 END SUBROUTINE WRITEPROFILE

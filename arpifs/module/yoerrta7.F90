@@ -9,6 +9,7 @@ SAVE
 !     -----------------------------------------------------------------
 !*    ** *YOERRTA7* - RRTM COEFFICIENTS FOR INTERVAL 7
 !     BAND 7:  980-1080 cm-1 (low - H2O,O3; high - O3)
+!     ABozzo updated to rrtmg v4.85
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: NG7  = 12
@@ -16,12 +17,12 @@ INTEGER(KIND=JPIM), PARAMETER :: NG7  = 12
 REAL(KIND=JPRB) :: FRACREFA(NG7,9)
 
 REAL(KIND=JPRB) , DIMENSION(NG7) :: FRACREFB
-REAL(KIND=JPRB) , DIMENSION(NG7) :: ABSCO2
 REAL(KIND=JPRB) :: KA(9,5,13,NG7) ,ABSA(585,NG7)
 REAL(KIND=JPRB) :: KB(5,13:59,NG7),ABSB(235,NG7)
 REAL(KIND=JPRB) :: SELFREF(10,NG7)
-
-REAL(KIND=JPRB) :: STRRAT
+REAL(KIND=JPRB) :: KA_MCO2(9,19,NG7)
+REAL(KIND=JPRB) :: KB_MCO2(19,NG7)
+REAL(KIND=JPRB) :: FORREF(4,NG7)
 
 EQUIVALENCE (KA(1,1,1,1),ABSA(1,1)),(KB(1,13,1),ABSB(1,1))
 

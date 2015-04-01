@@ -88,8 +88,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NVTEND=>YRSLPHY%NVTEND)
 IF (LHOOK) CALL DR_HOOK('SLTEND_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIMSLP=>YGFL%NDIMSLP, &
+ & NVTEND=>YRSLPHY%NVTEND)
 
 !     ------------------------------------------------------------------
 
@@ -106,6 +107,6 @@ CALL SLTEND(KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, NVTEND, &
 
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SLTEND_LAYER',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SLTEND_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE SLTEND_LAYER

@@ -1,18 +1,18 @@
 #!/bin/ksh
-# A script to create update_hprior sql requests for each member
+# A script to create global_enkf_.. sql requests for different number of members
 # 
-# usage: create_hprior_sql.ksh -n nmxenkf
+# usage: "create_global_enkf_sql.ksh -n nmxenkf -s stride
 #
 
 set -eu
-usage="create_global_enkf_sql.ksh -n nmxenkf"
+usage="create_global_enkf_sql.ksh -n nmxenkf -s stride"
 
 FLAGS=n:s:
 
 nmxenkf=0
 numstr=0
 abort=yes
-stride=1
+stride=5
 while getopts ${FLAGS} i
 do
   case $i in
@@ -39,7 +39,7 @@ do
 //
 //-- ODB/SQL file 'global_enkf_$numstr.sql'
 //
-//   Last updated:  26/03/10
+//   Last updated:  
 //   By          :  Anne Fouilloux
 
 READONLY;
@@ -48,11 +48,15 @@ CREATE VIEW global_enkf_$numstr AS
   SELECT
     lat,
     lon,
+    date,
+    time,
     obstype,
     codetype,
     reportype,
     varno,
+    seqno,
     vertco_reference_1,
+    vertco_reference_2,
     stalt,
     orography,
     fg_depar,
@@ -60,15 +64,21 @@ CREATE VIEW global_enkf_$numstr AS
     biascorr_fg,
     biascorr,
     obs_error,
+    final_obs_error,
     qc_a,
     qc_l,
     qc_pge  UPDATED,
+    datum_anflag   UPDATED,
+    datum_status   UPDATED,
+    datum_event1   UPDATED,
     obsvalue,
     jacobian_peak,
     jacobian_hpeak,
+    satellite_identifier,
+    sensor,
     hprior@enkf[1:min(\$NMXENKF,$numstr)],
-   FROM hdr,body,errstat,modsurf,ensemble, enkf[1:min(\$NMXENKF,$numstr)]
-   WHERE datum_status.passive = 0
+   FROM hdr,body,sat,errstat,modsurf,ensemble, enkf[1:min(\$NMXENKF,$numstr)]
+   WHERE datum_status = 1
 ;
 
 EOF

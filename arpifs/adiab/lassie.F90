@@ -115,11 +115,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YT0=>YRGMV%YT0, YT9=>YRGMV%YT9, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & LIMPF=>YRDYN%LIMPF)
 IF (LHOOK) CALL DR_HOOK('LASSIE',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LIMPF=>YRDYN%LIMPF, &
+ & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT0=>YRGMV%YT0, &
+ & YT9=>YRGMV%YT9)
 
 !     ------------------------------------------------------------------
 
@@ -199,7 +201,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LASSIE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('LASSIE',1,ZHOOK_HANDLE)
 END SUBROUTINE LASSIE
 

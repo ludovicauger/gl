@@ -19,5 +19,5 @@ CREATE VIEW ssafb_surfbody_snow AS // SSA-analysis (snow only); ROBODY-part
          snow_density@surfbody_feedback UPDATED, 
     FROM hdr, body,surfbody_feedback
    WHERE obstype = $imsims or 
-   (obstype = $synop AND ( codetype = $synop_land OR codetype = $synop_land_auto OR codetype = $add_land_surface ))
+   (obstype = $synop AND ( codetype = $synop_land OR codetype = $synop_land_auto OR codetype = $add_land_surface OR codetype == 170 ))
 ;

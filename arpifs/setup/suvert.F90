@@ -52,6 +52,7 @@ SUBROUTINE SUVERT
 !      R. El Khatib 26-Jul-2012 part 1 moved in SUVV1
 !      P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -59,8 +60,8 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPRINTLEV, LREGETA, LVFE_REGETA
-USE YOMMP0   , ONLY : LOUTPUT
+USE YOMCT0   , ONLY : LREGETA, LVFE_REGETA
+USE YOMMP0   , ONLY : LOUTPUT, NPRINTLEV
 USE YOMVERT  , ONLY : YRVAB, YRVETA, YRVFE
 USE YOMCVER  , ONLY : LVERTFE, LVFE_CENTRI, LVFE_VDA, RVFE_CENTRI, LVFE_INTB
 
@@ -91,8 +92,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NIOLEVG=>YRDIMV%NIOLEVG, NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVERT',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NIOLEVG=>YRDIMV%NIOLEVG)
 !     ------------------------------------------------------------------
 
 !*            2. SET UP VERTICAL SYSTEM: YRVETA and VFE OPERATORS.
@@ -376,6 +377,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUVERT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUVERT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVERT

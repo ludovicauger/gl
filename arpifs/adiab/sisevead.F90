@@ -77,9 +77,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SISEVEAD',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & SIDELP=>YRDYN%SIDELP, SILNPR=>YRDYN%SILNPR)
-IF (LHOOK) CALL DR_HOOK('SISEVEAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -132,6 +132,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SISEVEAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SISEVEAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SISEVEAD

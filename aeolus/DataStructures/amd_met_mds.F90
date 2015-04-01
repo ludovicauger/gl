@@ -35,6 +35,8 @@ module AMD_Met_MDS
   !  25-Mar-2011  J. de Kloe adapt to changed datasetdescriptor interface
   !  04-Jan-2012  J. de Kloe disable some debug prints
   !  16-Feb-2012  J. de kloe simplify Get_ByteSize* functions
+  !  06-Feb-2014  M. Rennie  Control prints with scientific_debug
+  !  04-Mar-2014  J. de Kloe move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
@@ -65,13 +67,15 @@ module AMD_Met_MDS
        write_SpareBytes_to_bin_file, &
        read_SpareBytes_from_bin_file
 
-  USE DirectBinaryIO, only: SetFilePointer
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
+                            GetFilePointer, SetFilePointer
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Numerics, only: i8_, real2txt, &
                       missing_indicator_integer, &
                       missing_indicator_real
   USE ErrorHandler, only: no_error, error_programming, error_allocate,&
                           error_reading_file
+  USE L2B_Proc_Settings, only: scientific_debug
 
   !  #]
   !  #[ type definitions
@@ -193,98 +197,98 @@ contains
     error_flag = no_error
 
     if (Met_Layer%Validity_Flag .eq. 1_IntAc) then
-       print *,"    ...%Validity_Flag  = Valid"
+       IF (scientific_debug) print *,"    ...%Validity_Flag  = Valid"
     else
-       print *,"    ...%Validity_Flag  = Not Valid"
+       IF (scientific_debug) print *,"    ...%Validity_Flag  = Not Valid"
     endif
 
-    print *,"REALABSACC(1.1)"
+    IF (scientific_debug) print *,"REALABSACC(1.1)"
 
     call SetIntAul(Met_Layer%pbase,&
                   str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%pbase          = ",str_IntAul
+    IF (scientific_debug) print *,"    ...%pbase          = ",str_IntAul
 
     call SetIntAul(Met_Layer%ptop,&
                   str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%ptop           = ",str_IntAul
+    IF (scientific_debug) print *,"    ...%ptop           = ",str_IntAul
 
     call SetIntAul(Met_Layer%pnom,&
                   str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%pnom           = ",str_IntAul
+    IF (scientific_debug) print *,"    ...%pnom           = ",str_IntAul
 
     call SetIntAl(Met_Layer%zbase,&
                   str_IntAl,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%zbase          = ",str_IntAl
+    IF (scientific_debug) print *,"    ...%zbase          = ",str_IntAl
 
     call SetIntAl(Met_Layer%ztop,&
                   str_IntAl,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%ztop           = ",str_IntAl
+    IF (scientific_debug) print *,"    ...%ztop           = ",str_IntAl
 
     call SetIntAl(Met_Layer%znom,&
                   str_IntAl,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%znom           = ",str_IntAl
+    IF (scientific_debug) print *,"    ...%znom           = ",str_IntAl
 
     call SetIntAus(Met_Layer%T,&
                   str_IntAus,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%T              = ",str_IntAus
+    IF (scientific_debug) print *,"    ...%T              = ",str_IntAus
 
     call SetIntAus(Met_Layer%err_T,&
                   str_IntAus,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%err_T          = ",str_IntAus
+    IF (scientific_debug) print *,"    ...%err_T          = ",str_IntAus
 
     call SetIntAs(Met_Layer%u,&
                   str_IntAs,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%u              = ",str_IntAs
+    IF (scientific_debug) print *,"    ...%u              = ",str_IntAs
 
     call SetIntAs(Met_Layer%v,&
                   str_IntAs,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%v              = ",str_IntAs
+    IF (scientific_debug) print *,"    ...%v              = ",str_IntAs
 
     call SetIntAuc(Met_Layer%rh,&
                    str_IntAuc,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%rh             = ",str_IntAuc
+    IF (scientific_debug) print *,"    ...%rh             = ",str_IntAuc
 
-    print *,"ENDREALABSACC"
+    IF (scientific_debug) print *,"ENDREALABSACC"
 
-    print *,"REALACC(6)"
+    IF (scientific_debug) print *,"REALACC(6)"
 
     txt = real2txt(Met_Layer%err_rh)
-    print *,"    ...%err_rh         = ",txt
+    IF (scientific_debug) print *,"    ...%err_rh         = ",txt
 
     txt = real2txt(Met_Layer%q)
-    print *,"    ...%q              = ",txt
+    IF (scientific_debug) print *,"    ...%q              = ",txt
     
-    print *,"ENDREALACC"
+    IF (scientific_debug) print *,"ENDREALACC"
 
-    print *,"REALABSACC(1.1)"
+    IF (scientific_debug) print *,"REALABSACC(1.1)"
 
     call SetIntAuc(Met_Layer%cc,&
                   str_IntAuc,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%cc             = ",str_IntAuc
+    IF (scientific_debug) print *,"    ...%cc             = ",str_IntAuc
 
-    print *,"ENDREALABSACC"
+    IF (scientific_debug) print *,"ENDREALABSACC"
 
-    print *,"REALACC(6)"
+    IF (scientific_debug) print *,"REALACC(6)"
 
     txt = real2txt(Met_Layer%clwc)
-    print *,"    ...%clwc           = ",txt
+    IF (scientific_debug) print *,"    ...%clwc           = ",txt
 
     txt = real2txt(Met_Layer%ciwc)
-    print *,"    ...%ciwc           = ",txt
+    IF (scientific_debug) print *,"    ...%ciwc           = ",txt
 
-    print *,"ENDREALACC"
+    IF (scientific_debug) print *,"ENDREALACC"
 
   end subroutine Print_Met_Layer
     !  #]
@@ -314,7 +318,8 @@ contains
     !  #[
     !  P. Poli   09-02-2006   Original code
 
-    integer,                 intent(in)   :: fileunit    ! input
+    !integer,                 intent(in)   :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(AMD_Met_Layer_type),intent(inout):: Met_Layer   ! input
     integer,                 intent(out)  :: error_flag  ! output
     
@@ -429,7 +434,8 @@ contains
     !  #[
     !  P. Poli   09-02-2006   Original code
 
-    integer,                 intent(in)    :: fileunit    ! input
+    !integer,                 intent(in)    :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(AMD_Met_Layer_type),intent(inout) :: Met_Layer   ! input
     integer,                 intent(out)   :: error_flag  ! output
     
@@ -553,8 +559,8 @@ contains
     error_flag = no_error
 
     IF (.not. associated(AMD_Met_MDS)) THEN
-       print *,"ERROR in Init_AMD_Met_MDS: "
-       print *,"pointer AMD_Met_MDS seems not associated !!!"
+       call logmsg(log_error,"ERROR in Init_AMD_Met_MDS:"// &
+        "The pointer AMD_Met_MDS seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -574,7 +580,7 @@ contains
        allocate(AMD_Met_MDS%Met_Layer(N_Model_Layers),&
                 STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_AMD_Met_MDS"
+          call logmsg(log_error,"Allocation failure in subroutine Init_AMD_Met_MDS")
           error_flag = error_allocate
           return
        END IF
@@ -647,9 +653,9 @@ contains
     IF (present(PrintAll)) do_PrintAll = PrintAll
 
     IF (associated(Met_MDS)) THEN
-       print *,"Met_MDS%..."
+       IF (scientific_debug) print *,"Met_MDS%..."
     ELSE
-       print *,"Met_MDS [seems not associated]"
+       call logmsg(log_error,"Met_MDS [seems not associated]")
        return
     END IF
 
@@ -657,61 +663,61 @@ contains
 !    DateTimeString = Construct_KVT_DateTime(Met_MDS%Start_of_Obs_DateTime)
 !    print *,"...%start_of_obs_datetime: "//trim(DateTimeString)
 
-    print *,"REALABSACC(1.1)"
+    IF (scientific_debug) print *,"REALABSACC(1.1)"
 
     call SetIntAs(Met_MDS%us,&
                   str_IntAs,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"...%us                = ",str_IntAs
+    IF (scientific_debug) print *,"...%us                = ",str_IntAs
 
     call SetIntAs(Met_MDS%vs,&
                   str_IntAs,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"...%vs                = ",str_IntAs
+    IF (scientific_debug) print *,"...%vs                = ",str_IntAs
 
     call SetIntAul(Met_MDS%ps,&
                   str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"...%ps                = ",str_IntAul
+    IF (scientific_debug) print *,"...%ps                = ",str_IntAul
 
-    print *,"ENDREALABSACC"
+    IF (scientific_debug) print *,"ENDREALABSACC"
 
-    print *,"REALACC(12)"
+    IF (scientific_debug) print *,"REALACC(12)"
 
     txt = real2txt(Met_MDS%err_ps)
-    print *,"...%err_ps            = ",txt
+    IF (scientific_debug) print *,"...%err_ps            = ",txt
 
-    print *,"ENDREALACC"
+    IF (scientific_debug) print *,"ENDREALACC"
 
-    print *,"REALABSACC(1.1)"
+    IF (scientific_debug) print *,"REALABSACC(1.1)"
 
     call SetIntAl(Met_MDS%zs,&
                   str_IntAl,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"...%zs                = ",str_IntAl
+    IF (scientific_debug) print *,"...%zs                = ",str_IntAl
 
-    print *,"ENDREALABSACC"
+    IF (scientific_debug) print *,"ENDREALABSACC"
 
     IF (associated(Met_MDS%Met_Layer)) THEN
        s = size(Met_MDS%Met_Layer)
 
        IF (do_PrintAll .or. (s .le. 1) ) THEN
           step=1
-          print "(a,i2)"," ==> Num_of_Model_Layers = ",s
+          IF (scientific_debug) print "(a,i2)"," ==> Num_of_Model_Layers = ",s
        ELSE
           step = s-1
-          print "(a,i2,a)",&
+          IF (scientific_debug) print "(a,i2,a)",&
                " ==> Num_of_Model_Layers = ",s," [printing first and last one]"
        END IF
 
        DO p=1,s,step
-          print "(' ...%Met_Layer(',i2.2,')%...')",p
+          IF (scientific_debug) print "(' ...%Met_Layer(',i2.2,')%...')",p
           call Print_Met_Layer(&
                    Met_MDS%Met_Layer(p), error_flag)
           if (error_flag .ne. no_error) return
        END DO
     ELSE
-       print *,"...%Met_Layer(:) = [NOT ASSOCIATED]"
+       IF (scientific_debug) print *,"...%Met_Layer(:) = [NOT ASSOCIATED]"
     END IF
 
   end subroutine Print_AMD_Met_MDS
@@ -720,7 +726,8 @@ contains
     !  #[
     !  P. Poli   09-02-2006   Original code
 
-    integer,                intent(in)  :: fileunit    ! input
+    !integer,                intent(in)  :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(AMD_Met_MDS_type), pointer     :: Met_MDS
     integer,                intent(out) :: error_flag  ! output
     
@@ -730,8 +737,9 @@ contains
     error_flag = no_error
 
     IF (.not. associated(Met_MDS)) THEN
-       print *,"ERROR in Write_AMD_Met_MDS():"
-       print *,"The pointer to this Met_MDS seems not associated !!"
+
+       call logmsg(log_error,"ERROR in Write_AMD_Met_MDS():"// &
+        "The pointer to this Met_MDS seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -800,7 +808,8 @@ contains
     !  P. Poli   09-02-2006   Original code
 
     TYPE(DSD_type),         pointer     :: Met_DSD    ! input
-    integer,                intent(in)  :: fileunit    ! input
+    !integer,                intent(in)  :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     integer,                intent(in)  :: which_DSR      ! input
     TYPE(AMD_Met_MDS_type), pointer     :: Met_MDS
     integer,                intent(out) :: error_flag  ! output
@@ -808,13 +817,13 @@ contains
     ! local variable
     integer      :: s, i, nr_of_zero_bytes
     integer(i8_) :: pos, endpos
-    integer      :: currentpos
+    integer(i8_) :: currentpos
 
     error_flag = no_error
 
     IF (.not. associated(Met_MDS)) THEN
-       print *,"ERROR in Read_AMD_Met_MDS():"
-       print *,"The pointer to this Met_MDS seems not associated !!"
+       call logmsg(log_error,"ERROR in Read_AMD_Met_MDS():"// &
+        "The pointer to this Met_MDS seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -823,7 +832,7 @@ contains
     call SetFilePointer(fileunit,pos,error_flag)
     IF (error_flag .ne. no_error) return
     
-    print *,"trying to read the binary Met_MDS nr. ",which_DSR
+    IF (scientific_debug) print *,"trying to read the binary Met_MDS nr. ",which_DSR
     
     ! 2 spare bytes
     nr_of_zero_bytes = 2
@@ -874,14 +883,18 @@ contains
     ! calculate expected end-position after reading this block of data
     endpos = get_end_of_dsr(Met_DSD,which_DSR)
     ! request the current file position
-    inquire(unit=fileunit,nextrec=currentpos)
-    
+    !inquire(unit=fileunit,nextrec=currentpos)
+    call GetFilePointer(fileunit,currentpos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
     IF (currentpos .ne. endpos) THEN
-       print *,"ERROR in Read_AMD_Met_MDS():"
-       print *,"there seems to be a problem while reading this binary dataset"
-       print *,"expected file position after this DSR is: ",endpos
-       print *,"but the actual position seems to be:      ",currentpos
-       print *,"Maybe the fileformat definition has changed ???"
+       IF (scientific_debug) THEN
+         print *,"ERROR in Read_AMD_Met_MDS():"
+         print *,"there seems to be a problem while reading this binary dataset"
+         print *,"expected file position after this DSR is: ",endpos
+         print *,"but the actual position seems to be:      ",currentpos
+         print *,"Maybe the fileformat definition has changed ???"
+       END IF
        error_flag = error_reading_file
        return
     END IF

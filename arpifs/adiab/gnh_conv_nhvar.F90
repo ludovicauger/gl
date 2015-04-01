@@ -165,11 +165,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & YQ=>YGFL%YQ, YI=>YGFL%YI, YL=>YGFL%YL)
 IF (LHOOK) CALL DR_HOOK('GNH_CONV_NHVAR',0,ZHOOK_HANDLE)
+ASSOCIATE(YI=>YGFL%YI, YL=>YGFL%YL, YQ=>YGFL%YQ, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOT=>YRGEM%NGPTOT)
 
 !------------------------------------------------------------------------------
 
@@ -521,8 +521,8 @@ ENDIF  ! LDMODEL_TO_FILE
 
 !------------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GNH_CONV_NHVAR',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE GNH_CONV_NHVAR
 

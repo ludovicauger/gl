@@ -65,18 +65,19 @@ SUBROUTINE GP_TNDLAGADIAB_UV_GEOGW(KST,KPROF,PRCORI,PGNORDL,PGNORDM,&
 ! Modifications
 ! -------------
 !  K. Yessad (Nov 2011): more flexible Rayleigh friction, and adaptations.
+!  K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LRPLANE, LRFRIC
+USE YOMCT0   , ONLY : LRPLANE
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYNA  , ONLY : LRFRICISOTR
+USE YOMDYNA  , ONLY : LRFRIC, LRFRICISOTR
 USE YOMDYN   , ONLY : YRDYN
 USE YOMGEM   , ONLY : YRGEM
-USE YOEPHY   , ONLY : LEGWWMS
+USE YOEPHY   , ONLY : YREPHY
 USE YOMGMV   , ONLY : YRGMV
 
 !     ------------------------------------------------------------------
@@ -107,12 +108,13 @@ REAL(KIND=JPRB) :: ZTNDU_RF(YRDIM%NPROMA,YRDIMV%NFLEVG),ZTNDV_RF(YRDIM%NPROMA,YR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(YT0=>YRGMV%YT0, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & NSTTYP=>YRGEM%NSTTYP, &
- & RKRF=>YRDYN%RKRF)
 IF (LHOOK) CALL DR_HOOK('GP_TNDLAGADIAB_UV_GEOGW',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & RKRF=>YRDYN%RKRF, &
+ & LEGWWMS=>YREPHY%LEGWWMS, &
+ & NSTTYP=>YRGEM%NSTTYP, &
+ & NDIMGMV=>YRGMV%NDIMGMV, YT0=>YRGMV%YT0)
 !     ------------------------------------------------------------------
 
 ! * tendency due to Rayleigh friction:
@@ -169,6 +171,6 @@ DO JLEV=1,NFLEVG
 ENDDO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('GP_TNDLAGADIAB_UV_GEOGW',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GP_TNDLAGADIAB_UV_GEOGW',1,ZHOOK_HANDLE)
 END SUBROUTINE GP_TNDLAGADIAB_UV_GEOGW

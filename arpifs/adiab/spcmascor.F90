@@ -26,20 +26,21 @@ SUBROUTINE SPCMASCOR(YDLAP, YDSPEC)
 !     Author.
 !     -------
 !        K. Yessad (after old part 0.5 of SPCSI, with cleanings)
+!        Original : 09-Dec-2004
 
 !     Modifications.
 !     --------------
-!        Original : 09-Dec-2004
 !        simplify : Nils Wedi + Mats Hamrud 2008-02-08
 !        K. Yessad (Sep 2008): update comments + cleanings.
 !        K. Yessad (Feb 2012): tests in the caller.
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULERR
-USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : YRDYN
 USE YOMLAP   , ONLY : TLAP

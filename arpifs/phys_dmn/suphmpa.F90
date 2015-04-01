@@ -35,10 +35,10 @@ SUBROUTINE SUPHMPA(KULOUT)
 !     Author.
 !     -------
 !       R. Zaaboul
+!        Original : 28-Feb-2006
 
 !     Modifications.
 !     --------------
-!        Original : 28-Feb-2006
 !           E. BAZILE : 01-09-2006 : Modified for LCVPPKF.
 !        Y. Seity : 28-March-2007 Move chemistry setup under suphmse       
 !        O.Riviere: 01/10/2008 removal of call to now obsolete aro_iniapft
@@ -50,12 +50,12 @@ SUBROUTINE SUPHMPA(KULOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDYN, ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMPARAR, ONLY : YRPARAR
 
 USE YOMARPHY, ONLY : YRARPHY
 USE YOMPHY, ONLY : YRPHY
-USE YOMLDDH   , ONLY : LSDDH
+USE YOMLDDH   , ONLY : YRLDDH
 USE YOMCT0 ,ONLY : LTWOTL
 USE YEMGEO, ONLY : YREGEO
 USE YOMDIM    ,ONLY : YRDIM
@@ -124,7 +124,8 @@ ASSOCIATE(XDETR_LUP=>YRPARAR%XDETR_LUP, XCMF=>YRPARAR%XCMF, &
  & LEDKF=>YRPHY%LEDKF, LCVPPKF=>YRPHY%LCVPPKF, &
  & LMAP=>YREGEO%LMAP, &
  & NFLEVG=>YRDIMV%NFLEVG, &
- & TSTEP=>YRDYN%TSTEP)
+ & TSTEP=>YRDYN%TSTEP, LSDDH=>YRLDDH%LSDDH, &
+ & TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
 !       1. Initialisation of MesoNH constantes
@@ -135,7 +136,7 @@ CALL AROINI_CSTMNH (KULOUT,LTWOTL,.NOT.LMAP)
 
 ZTSTEP=TSTEP
 CALL AROINI_MICRO (KULOUT,ZTSTEP,LOWARM,CMICRO,NSPLITR,CSEDIM,LCRIAUTI,&
-                   RCRIAUTI,RT0CRIAUTI,RCRIAUTC)
+ &                 RCRIAUTI,RT0CRIAUTI,RCRIAUTC)
 
 !       3. Initialisation of Budget
 

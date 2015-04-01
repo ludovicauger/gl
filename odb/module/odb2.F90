@@ -20,7 +20,7 @@ module odb2
      type(C_PTR)                     :: h,it
      character(kind=C_CHAR,len=mlen) :: file
      integer                         :: ncol,nrow
-     character                       :: status              ! 'r' or 'w'
+     character                       :: status              ! 'r', 'w' or 'a'
      character(len=mlen), pointer    :: cname(:) => NULL()  ! column name@table
      integer            , pointer    :: itype(:) => NULL()  ! column type
      real*8             , pointer    :: data(:,:)=> NULL()  ! odb2 contents
@@ -79,6 +79,22 @@ end function xval
 
 !-----------------------------------------------------------------------------------------
 
+subroutine lower_case(string)
+! convert a string to lower case
+ implicit none
+ character (len=*),intent(inout) :: string
+
+ integer :: i,j=iachar('A')-iachar('a')
+ character :: c
+
+ do i=1,len_trim(string)
+    c=string(i:i)
+    if(c>='A' .and. c<='Z') string(i:i)=achar(iachar(c)-j)
+ enddo
+end subroutine lower_case
+
+!-----------------------------------------------------------------------------------------
+
 function s2x(c)
 ! Place 8-character string into real*8
   implicit none
@@ -130,6 +146,7 @@ subroutine odb2_open(o2,odb2file,status)
   if (present(status)) stat=status
   if (stat=='R'      ) stat='r'
   if (stat=='W'      ) stat='w'
+  if (stat=='A'      ) stat='a'
   o2%status=stat
 
 ! Open file and set ODB-2 pointers
@@ -145,6 +162,11 @@ subroutine odb2_open(o2,odb2file,status)
   if (o2%status=='r') then
      odb_handle = odb_read_new (config, cerr)
      odb_it     = odb_read_iterator_new (odb_handle, o2%file, cerr)
+  endif
+
+  if (o2%status=='a') then
+     odb_handle = odb_write_new(config, cerr)
+     odb_it     = odb_append_iterator_new(odb_handle, o2%file, cerr)
   endif
 
   o2%h = odb_handle
@@ -195,11 +217,13 @@ subroutine odb2_get(o2,ncol,cname,status)
   do j=1,o2%ncol
      cerr = odb_read_get_column_type(o2%it, j-1, o2%itype(j))
      cerr = odb_read_get_column_name(o2%it, j-1, ptr_colname,c_nchar)
-     call C_F_POINTER(CPTR=ptr_colname, FPTR=f_ptr_colname, shape=(/cerr/));
+     call C_F_POINTER(CPTR=ptr_colname, FPTR=f_ptr_colname, shape=(/c_nchar/));
+
      o2%cname(j)=""
      do i=1, c_nchar
         o2%cname(j)(i:i)  = f_ptr_colname(i)
      end do
+     call lower_case( o2%cname(j))
   enddo
 
   if (present(cname)) then
@@ -223,6 +247,7 @@ end subroutine odb2_get
 !-----------------------------------------------------------------------------------------
 
 subroutine odb2_set_columns(o2,ncol,cname)
+! any upper-case characters are converted to lower case, and changed on input cname as well
 
   implicit none
   type (todb2)     :: o2
@@ -242,6 +267,7 @@ subroutine odb2_set_columns(o2,ncol,cname)
 
   do ic=1,ncol
      i=index(cname(ic),":")
+     call lower_case(cname(ic)(i+1:))
      c_cname=cstr(cname(ic)(i+1:))
      ctype  =     cname(ic)(1:i-1)
   
@@ -360,6 +386,8 @@ subroutine odb2_read_all(o2,odbfile)
      call abort()
   endif
 
+  call odb2_close(o2)
+
   deallocate(cname)
 
 end subroutine odb2_read_all
@@ -423,6 +451,11 @@ subroutine odb2_close(o2)
   if (o2%status == 'r') then
      cerr = odb_read_iterator_delete(o2%it)
      cerr = odb_read_delete(o2%h)
+  endif
+
+  if (o2%status == 'a') then
+     cerr = odb_write_iterator_delete(o2%it)
+     cerr = odb_write_delete(o2%h)
   endif
 
 end subroutine odb2_close

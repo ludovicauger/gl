@@ -32,16 +32,18 @@ SUBROUTINE UPDICETEMP
 
 !     MODIFICATIONS.
 !     --------------
+!     F. Vana  05-Mar-2015  Support for single precision
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : YRGEM
+USE YOEPHY   , ONLY : YREPHY
 USE YOMDIM   , ONLY : YRDIM
 USE SURFACE_FIELDS_MIX, ONLY : YRSURF
-USE YOMMCC   , ONLY : TEMPICE
+USE YOMMCC   , ONLY : YRMCC
 
 !     ------------------------------------------------------------------
 
@@ -61,18 +63,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA, &
+IF (LHOOK) CALL DR_HOOK('UPDICETEMP',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & YSURF=>YREPHY%YSURF, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & TEMPICE=>YRMCC%TEMPICE, &
  & SD_VF=>YRSURF%SD_VF, SP_SB=>YRSURF%SP_SB, YSD_VF=>YRSURF%YSD_VF, &
  & YSP_SB=>YRSURF%YSP_SB)
-IF (LHOOK) CALL DR_HOOK('UPDICETEMP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*
 !     1. SETTING CONSTANT VALUES.
 !     ---------------------------
 
-CALL SURF_INQ(PRCIMIN=ZRCIMIN)  
+CALL SURF_INQ(YSURF,PRCIMIN=ZRCIMIN)  
 
 !*
 !     1. SETTING CONSTANT VALUES.
@@ -84,9 +88,9 @@ DO JSTGLO=1,NGPTOT,NPROMA
   IBL=(JSTGLO-1)/NPROMA+1
   DO JROF =1,IEND
      IF((SD_VF(JROF,YSD_VF%YLSM%MP,IBL) <= 0.5_JPRB).AND. &
-        &(TEMPICE(JSTGLO+JROF-1) > 0.0_JPRB).AND. &
+        &(TEMPICE(JSTGLO+JROF-1) > 0.0_JPRD).AND. &
         &(SD_VF(JROF,YSD_VF%YCI%MP,IBL) > ZRCIMIN)) THEN
-        SP_SB(JROF,1,YSP_SB%YTL%MP,IBL)=TEMPICE(JSTGLO+JROF-1)
+        SP_SB(JROF,1,YSP_SB%YTL%MP,IBL)=REAL(TEMPICE(JSTGLO+JROF-1),JPRB)
      ENDIF
   ENDDO
 ENDDO
@@ -95,7 +99,7 @@ WRITE(NULOUT,*) 'UPDICETEMP finished'
 CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('UPDICETEMP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('UPDICETEMP',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDICETEMP
 

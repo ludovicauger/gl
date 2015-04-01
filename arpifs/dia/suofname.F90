@@ -21,24 +21,26 @@ SUBROUTINE SUOFNAME(KSTEP,KDIGITS,CDLABEL,CDOFNAME,CDINC)
 !     Author.
 !     -------
 !        Ryad EL KHATIB *METEO-FRANCE*
+!        Original : 23-Oct-2008 from inifaout and others
 
 !     Modifications.
 !     --------------
-!        Original : 23-Oct-2008 from inifaout and others
 !        P.Marguinaud: 26-Apr-2012 : Add minutes in filename
 !        H.Varella   : 25-July-2012: Introduction of the LWRIBVEC_FULL key
 !        P.Marguinaud: 10-Oct-2013 : More minutes in filename
-
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMOPH   , ONLY : CFPATH, NLPATH
+USE YOMOPH   , ONLY : YROPH
 USE YOMCT0   , ONLY : CNMEXP, LINFLAT
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVAR   , ONLY : MBGVEC, LWRIBVEC_FULL
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDYN   , ONLY : YRDYN
 USE QACTEX   , ONLY : LAEINC
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -48,6 +50,8 @@ CHARACTER(LEN=*)  ,INTENT(IN)            :: CDLABEL
 CHARACTER(LEN=*)  ,INTENT(OUT)           :: CDOFNAME
 CHARACTER(LEN=*)  ,INTENT(OUT), OPTIONAL :: CDINC
 
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IINC, ILENINC, ILENOFNAME, IDIGITS, IST
 CHARACTER(LEN=5)   :: CLSTEP
 CHARACTER(LEN=16)  :: CLINC
@@ -55,17 +59,20 @@ CHARACTER(LEN=5)   :: CLMEMBER
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "get_clinc.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUOFNAME',0,ZHOOK_HANDLE)
+ASSOCIATE(CFPATH=>YROPH%CFPATH, LINC=>YROPH%LINC, NLPATH=>YROPH%NLPATH, &
+ & NTIMEFMT=>YROPH%NTIMEFMT, &
+ & TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
 
 !*           COMPUTE TIME STAMP & OUTPUT FILE NAME
 !            -------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('SUOFNAME',0,ZHOOK_HANDLE)
-
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
 
 IDIGITS=4
 IF (PRESENT(KDIGITS)) THEN
@@ -113,7 +120,7 @@ ELSE
     IF (NLPATH >=1) THEN
       ILENOFNAME=NLPATH+LEN(CDLABEL)+4+LEN(CLSTEP)
       IF (ILENOFNAME > LEN(CDOFNAME)) CALL ABOR1('SUOFNAME:CDOFNAME TOO SHORT')
-      CDOFNAME=CFPATH(1:NLPATH)//CDLABEL//CNMEXP(1:4)//CLSTEP
+      CDOFNAME=YROPH%CFPATH(1:NLPATH)//CDLABEL//CNMEXP(1:4)//CLSTEP
     ELSE
       ILENOFNAME=LEN(CDLABEL)+4+LEN(CLSTEP)
       IF (ILENOFNAME > LEN(CDOFNAME)) CALL ABOR1('SUOFNAME:CDOFNAME TOO SHORT')
@@ -129,7 +136,7 @@ ELSE
     CALL GET_CLINC (CLINC, KSTEP, IST)
 
     IF (NLPATH >=1) THEN
-      CDOFNAME=CFPATH(1:NLPATH)//CDLABEL//CNMEXP(1:4)//'+'//TRIM(CLINC)
+      CDOFNAME=YROPH%CFPATH(1:NLPATH)//CDLABEL//CNMEXP(1:4)//'+'//TRIM(CLINC)
     ELSE
       CDOFNAME=CDLABEL//CNMEXP(1:4)//'+'//TRIM(CLINC)
     ENDIF
@@ -152,9 +159,8 @@ ELSE
 
 ENDIF
 
+!     ------------------------------------------------------------------
 END ASSOCIATE
-
 IF (LHOOK) CALL DR_HOOK('SUOFNAME',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUOFNAME
 

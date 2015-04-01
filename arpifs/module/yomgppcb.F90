@@ -19,7 +19,7 @@ SAVE
 
 ! GPPCBUF  : buffer
 
-TYPE(gridpoint_buffer) :: GPPCBUF
+TYPE(gridpoint_buffer), POINTER :: GPPCBUF => NULL()
 
 !      containing pointers
 

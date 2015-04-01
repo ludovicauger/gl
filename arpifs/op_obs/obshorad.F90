@@ -77,8 +77,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slintad.intfb.h"
 
 !    --------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('OBSHORAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !    --------------------------------------------------------------------
 
 !*       1. PRESET.
@@ -138,6 +138,6 @@ CALL GSTATS(44,1)
 
 !    -------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('OBSHORAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('OBSHORAD',1,ZHOOK_HANDLE)
 END SUBROUTINE OBSHORAD

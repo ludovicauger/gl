@@ -665,6 +665,7 @@ if (ckey == 'instrument=') then
            (reporttype_sensor(jk)==sta(idx)%sensor .or. reporttype_satid(jk) == sta(idx)%sensor)) then
           lfound=.true.
         endif
+        if (any(int(sta(idx)%reportype/10000)==iireporttype(jk)) .and. sta(idx)%reportype(jj)/=-1) lfound=.false.
         if (lfound) then
          ii=ii+1
          ! in case more reportypes are maching the instrument composite number

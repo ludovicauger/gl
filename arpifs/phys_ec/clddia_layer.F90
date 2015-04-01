@@ -75,8 +75,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YSD_VN=>YRSURF%YSD_VN, YSD_VD=>YRSURF%YSD_VD)
 IF (LHOOK) CALL DR_HOOK('CLDDIA_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VD=>YRSURF%YSD_VD, YSD_VN=>YRSURF%YSD_VN)
 
 !     ------------------------------------------------------------------
 
@@ -92,6 +92,6 @@ CALL  CLOUD &
   & PRAD%PNEB  , PSURF%PSD_VD(:,YSD_VD%YTCC%MP)  , PRAD%PQICE  , PRAD%PQLI   ) 
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CLDDIA_LAYER',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CLDDIA_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE CLDDIA_LAYER

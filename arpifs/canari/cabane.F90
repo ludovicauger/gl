@@ -70,11 +70,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gphpre.intfb.h"
 
 !-------------------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NDGENL=>YRDIM%NDGENL, &
- & NPTRFLOFF=>YRMP%NPTRFLOFF, NONL=>YRMP%NONL, &
- & NSTAGP=>YRGEM%NSTAGP)
 IF (LHOOK) CALL DR_HOOK('CABANE',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGENL=>YRDIM%NDGENL, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NSTAGP=>YRGEM%NSTAGP, &
+ & NONL=>YRMP%NONL, NPTRFLOFF=>YRMP%NPTRFLOFF)
 
 !**----------------------------------------------------------------------------
 !**  - 1 - Initialisation de coefficients.
@@ -208,6 +208,6 @@ ENDDO
 IF (ALLOCATED(ISTAGP)) DEALLOCATE (ISTAGP)
 
 !**----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CABANE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CABANE',1,ZHOOK_HANDLE)
 END SUBROUTINE CABANE

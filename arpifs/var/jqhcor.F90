@@ -31,10 +31,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('JQHCOR',0,ZHOOK_HANDLE)
+ASSOCIATE(MYMS=>YRLAP%MYMS)
 DO jf=1,YDSPEC%NS2D
   js=0
   DO jm=1,YDSPEC%NUMP
-    im=YRLAP%MYMS(jm)
+    im=MYMS(jm)
     DO jn=im,YDSPEC%NSMAX
       DO jir=0,1
         js=js+1
@@ -48,7 +49,7 @@ ENDDO
 DO jf=1,YDSPEC%NS3D
   js=0
   DO jm=1,YDSPEC%NUMP
-    im=YRLAP%MYMS(jm)
+    im=MYMS(jm)
     DO jn=im,YDSPEC%NSMAX
       DO jir=0,1
         js=js+1
@@ -61,5 +62,6 @@ DO jf=1,YDSPEC%NS3D
   IF (js/=YDSPEC%NSPEC2) CALL ABOR1('JQHCOR: error js')
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('JQHCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE JQHCOR

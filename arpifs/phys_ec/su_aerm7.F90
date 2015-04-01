@@ -121,8 +121,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "naeaem7.nam.h"
 !      ----------------------------------------------------------------
-ASSOCIATE(NAERO=>YGFL%NAERO)
 IF (LHOOK) CALL DR_HOOK('SU_AERM7',0,ZHOOK_HANDLE)
+ASSOCIATE(NAERO=>YGFL%NAERO)
 
 
 !--quantities originally in mo_aero.f90
@@ -1172,6 +1172,6 @@ rfcon_ai= 3._JPRB/(4._JPRB*RPI*zdensdust*rmmr_ai**3)*exp(4.5_JPRB*LOG(zsig_ai)**
 rfcon_ci= 3._JPRB/(4._JPRB*RPI*zdensdust*rmmr_ci**3)*exp(4.5_JPRB*LOG(zsig_ci)**2)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SU_AERM7',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SU_AERM7',1,ZHOOK_HANDLE)
 END SUBROUTINE SU_AERM7

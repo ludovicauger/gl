@@ -1,11 +1,10 @@
-      subroutine read_speed_bias(bias,lspbias)
+      subroutine read_speed_bias(isat,nwvc,spbin,bias,lspbias)
 
-      USE OINVERT
-      USE OSCAT_WIND, ONLY : nwvc,spbin
+      USE PARERSCA, ONLY   : jpaoceansat2, jpahy2a, jpaiss
       
       implicit none
-      integer      :: nnode,jhead
-      integer      :: wsbin
+      integer      :: nnode,jhead,isat,nwvc
+      integer      :: wsbin,spbin
       integer      :: ifile
       integer,parameter:: headlines=5
       
@@ -15,33 +14,33 @@
       character*6  :: node
       character*3  :: wvc
       character*2  :: aa
-      character*80 :: header
+      character*80 :: header,biasfile
       logical      :: lspbias
            
-      print*, 'OPEN OSCAT SPEED BIAS FILE'
-
-      open(567,file='oscat_speed.cor',
-     &    form='formatted')    
-!     WVC are 36 
-!     Wind speed bins are 70, from 0.5 to 35
+      if (isat == jpaoceansat2 ) biasfile='oscat_speed.cor'  
+      if (isat == jpaiss       ) biasfile='rscat_speed.cor' 
+      if (isat == jpahy2a      ) biasfile='hscat_speed.cor' 
+      
+      print*, 'Opening SPEED BIAS FILE ',biasfile
+      
+      open(567,file=biasfile, form='formatted')    
       do jhead=1,headlines
-        read(567,'(A)') header
-	write(*,*) header
+         read(567,'(A)') header
+!        write(0,*) 'header ',header
       enddo     
+      
       do nnode=1,nwvc
          read(567,'(2A)',end=20)node,wvc 
 !	 write(*,*) node, wvc
          do wsbin=1,spbin
              read(567,*)bin,vbias
-!	     write(*,*) bin,aa,vbias
 	     bias(nnode,wsbin)=vbias
-!	     write(*,*) nnode, wsbin,bias(nnode,wsbin)
+!	     write(*,*) 'Node,wsbin,bias ',nnode, wsbin,bias(nnode,wsbin)
          enddo
       enddo
-20    print*,'END OSCAT_BIAS FILE'      
+20    print*,'END KSCAT_BIAS FILE'      
       LSPBIAS=.TRUE.
-     
-     
+      write(*,*) 'READ - LSPBIAS SET TO TRUE ',lspbias
       close(567)
       end
       

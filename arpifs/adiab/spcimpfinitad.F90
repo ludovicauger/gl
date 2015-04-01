@@ -34,6 +34,7 @@ SUBROUTINE SPCIMPFINITAD(KM,KSTA,KEND,PSPVOR,PSPAUX)
 !     --------------
 !        30-09-2009 Original with extracted code from spcsiad.F90
 !        K. Yessad (Feb 2012): tests on LLDOSI in the caller; simplifications.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -42,6 +43,7 @@ USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : ROMEGA
 USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -67,10 +69,11 @@ REAL(KIND=JPRB) :: ZAL, ZBDT, ZEM, ZEN, ZF, ZTEMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
- & NSMAX=>YRDIM%NSMAX, &
- & RBTS2=>YRDYN%RBTS2, TDT=>YRDYN%TDT)
 IF (LHOOK) CALL DR_HOOK('SPCIMPFINITAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
+ & NFLEVL=>YRDIMV%NFLEVL, &
+ & RBTS2=>YRDYN%RBTS2, &
+ & TDT=>YRRIP%TDT)
 !     ------------------------------------------------------------------
 
 !*       1.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS.
@@ -155,6 +158,6 @@ ENDIF
  
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPCIMPFINITAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPCIMPFINITAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPCIMPFINITAD

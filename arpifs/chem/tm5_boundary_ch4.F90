@@ -104,7 +104,7 @@ REAl(KIND=JPRB), PARAMETER :: fac_ch4 = 1.09_JPRB
 ! CH4 background concentration climatology (monthly mean) based on averaged
 ! NOAA FLASK data at SPO, SMO, MLO, NWR, BRW
 ! between 2000-2010 ; 'valid' year for climatology = 2005 (average year)
-INTEGER(KIND=JPRB),PARAMETER :: ICH4_YEAR=2005
+INTEGER(KIND=JPIM),PARAMETER :: ICH4_YEAR=2005
 REAL(KIND=JPRB),PARAMETER, DIMENSION(90,12)  :: ZCH4_CLIM05=RESHAPE((/ &
 !CH4_mcycle month       1
  &  1.723e-06 ,  1.723e-06 ,  1.723e-06 ,  1.724e-06 ,  1.724e-06 ,  1.724e-06 ,  &
@@ -327,8 +327,8 @@ INTEGER(KIND=JPIM) :: JL,J_LAT
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
 
-ASSOCIATE(YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('TM5_BOUNDARY_CH4',0,ZHOOK_HANDLE )
+ASSOCIATE(YCHEM=>YGFL%YCHEM)
 
 IF (IMODE == 1_JPIM) THEN 
   DO JL=KIDIA,KFDIA
@@ -353,8 +353,8 @@ IF (IMODE == 2_JPIM) THEN
 ENDIF
 
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TM5_BOUNDARY_CH4',1,ZHOOK_HANDLE )
 
-END ASSOCIATE
 END SUBROUTINE TM5_BOUNDARY_CH4
 

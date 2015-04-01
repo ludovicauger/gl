@@ -84,9 +84,10 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMANA   , ONLY : NANDAT
 USE YOMVAR   , ONLY : LREO3_BCOR, LCH4_BCOR
 USE YOMOBS   , ONLY : LREO3THIN_NO_SQ
-USE GRG_PHOTOLYSIS_MIX , ONLY : FINT
 USE YOM_YGFL , ONLY : YGFL
 USE YOMDB
+USE YOMMP0   , ONLY : MYPROC
+USE MPL_MODULE , ONLY : MPL_BROADCAST
 
 IMPLICIT NONE
 
@@ -105,6 +106,7 @@ TYPE(reo3_bc_info), ALLOCATABLE, DIMENSION(:)   :: YL_TMP_CH4BC_INFO ! Temporary
 INTEGER(KIND=JPIM)           :: istat                   ! I/O status
 INTEGER(KIND=JPIM)           :: idate_start, idate_end  ! YYYYMMDD read in
 INTEGER(KIND=JPIM)           :: jcor, jthin             ! counter
+INTEGER(KIND=JPIM)           :: ktag
 CHARACTER(LEN=256)           :: cldum
 LOGICAL                      :: llfileok
 LOGICAL, ALLOCATABLE, DIMENSION(:)   :: llgood_reo3_info
@@ -131,8 +133,6 @@ REAL(KIND=JPRB)              :: ZINFO(1)
 REAL(KIND=JPRB)              :: ZHOOK_HANDLE
 !                                                for bcor
 
-!GRG photolysis info file
-CHARACTER(LEN=10) :: clgrg_fint='grg_fintwb'
 
 NAMELIST  /reo3_bcor_in/  isat_id,isensor,ipreds,clpred_names, &
  & zpred_min,zpred_max,clbcor_inst  
@@ -154,8 +154,8 @@ NAMELIST  /ch4_bcor_in/  isat_id,isensor,ivarno,ipreds,clpred_names, &
 
 !       1.1 Open file and set up
    
-ASSOCIATE(NGRG=>YGFL%NGRG, NGHG=>YGFL%NGHG)
 IF (LHOOK) CALL DR_HOOK('SUREO3',0,ZHOOK_HANDLE)
+ASSOCIATE(NGHG=>YGFL%NGHG)
 
 ! ===========================
 !  Fill SATREO3GRP_TABLE: 
@@ -371,7 +371,11 @@ IF(.NOT.LREO3THIN_NO_SQ ) THEN
   RETURN
 ENDIF
 
-INQUIRE(FILE=TRIM(clreo3_thin),EXIST=llfileok )
+if(myproc.eq.1) then
+  INQUIRE(FILE=TRIM(clreo3_thin),EXIST=llfileok )
+endif
+
+call mpl_broadcast(llfileok,ktag=23457,cdstring="SUREO3")
 
 IF(.NOT. llfileok)THEN
   WRITE(nulout,*) 'ERROR SUREO3: Cannot read file '//TRIM(clreo3_thin) 
@@ -380,9 +384,11 @@ IF(.NOT. llfileok)THEN
   IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
   RETURN
 ELSE
-  WRITE(nulout,*) 'INFO SUREO3: Opening '//TRIM(clreo3_thin)
-  OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
-   & FILE=TRIM(clreo3_thin))  
+  if(myproc.eq.1) then
+    WRITE(nulout,*) 'INFO SUREO3: Opening '//TRIM(clreo3_thin)
+    OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
+     & FILE=TRIM(clreo3_thin))  
+  endif
 ENDIF
 
 n_reo3_thin_info = 100   ! Maximum number of satellite/sensor combinations 
@@ -401,10 +407,17 @@ DO jthin = 1,n_reo3_thin_info
 !       2.2.1  Read the namelist part 
 
   istat=0
-  READ(UNIT=iutmp, NML=reo3_thin_in, IOSTAT=istat)
+  if(myproc.eq.1) then
+    READ(UNIT=iutmp, NML=reo3_thin_in, IOSTAT=istat)
+  endif
+  call mpl_broadcast(istat,ktag=ktag+1,cdstring="SUREO3")
   IF (istat /= 0) THEN
     EXIT
   ENDIF
+  call mpl_broadcast(isensor,ktag=ktag+1,cdstring="SUREO3")
+  call mpl_broadcast(ivarno,ktag=ktag+1,cdstring="SUREO3")
+  call mpl_broadcast(zmind,ktag=ktag+1,cdstring="SUREO3")
+  call mpl_broadcast(zfind,ktag=ktag+1,cdstring="SUREO3")
 
 !       2.2.2  Check that ozone data from this sensor actually exist
   
@@ -419,7 +432,9 @@ DO jthin = 1,n_reo3_thin_info
   YL_TMP_o3thin_INFO(jthin)%rfind   = zfind
 
 ENDDO
-CLOSE(iutmp)
+if(myproc.eq.1) then
+  CLOSE(iutmp)
+endif
 
 !       2.3   Store reo3 thinning info in final place
 
@@ -454,27 +469,6 @@ DO jthin=1,n_reo3_thin_info
 
   WRITE(nulout,*) '-----------------------------------------------------'
 ENDDO
-
-!       3.0   Read file with infor for GRG photolysis calculations
-!       -----------------------------------------------------------
-
-IF (NGRG > 0) THEN
-  llfileok=.false.
-  INQUIRE(FILE=TRIM(clgrg_fint),EXIST=llfileok )
-
-  IF(.NOT. llfileok)THEN
-    WRITE(nulout,*) 'ERROR SUREO3: Cannot read GRG file '//TRIM(clgrg_fint)
-    CALL ABOR1('SUREO3: FILE grg_fintwb does not exist.')
-  ELSE
-    WRITE(nulout,*) 'INFO SUREO3: Opening GRG file '//TRIM(clgrg_fint) 
-    OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
-     & FILE=TRIM(clgrg_fint))
-    READ(iutmp,*) fint
-    CLOSE(iutmp)
-    WRITE(nulout,*) 'INFO SUREO3: Finished reading GRG file '//TRIM(clgrg_fint) 
-  ENDIF
-ENDIF
-
 
 !*      4.  READ file with reo3 bias correction information for methane
 !       ---------------------------------------------------------------
@@ -640,8 +634,8 @@ ENDDO
 
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 

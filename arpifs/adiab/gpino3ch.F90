@@ -77,10 +77,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -------------------------------------------------------------------------
 
-ASSOCIATE(TOZ2DG=>YROZO%TOZ2DG, &
- & NVCLIS=>YRDPHY%NVCLIS, NTOZ2D=>YRDPHY%NTOZ2D, NTOZ3D=>YRDPHY%NTOZ3D, &
- & NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GPINO3CH',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & NTOZ2D=>YRDPHY%NTOZ2D, NTOZ3D=>YRDPHY%NTOZ3D, NVCLIS=>YRDPHY%NVCLIS, &
+ & TOZ2DG=>YROZO%TOZ2DG)
 
 ! -------------------------------------------------------------------------
 
@@ -99,6 +99,6 @@ ENDDO
 
 ! -------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPINO3CH',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPINO3CH',1,ZHOOK_HANDLE)
 END SUBROUTINE GPINO3CH

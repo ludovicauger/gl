@@ -82,8 +82,8 @@ CHARACTER(LEN =20), ALLOCATABLE :: CL_CANAFILE(:)
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('SEKF_WRITE',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 
 !     1.0 Initialize output files  -------------------------------------
 
@@ -306,6 +306,6 @@ IF (ALLOCATED(ZGGP)) DEALLOCATE(ZGGP)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SEKF_WRITE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SEKF_WRITE',1,ZHOOK_HANDLE)
 END SUBROUTINE SEKF_WRITE

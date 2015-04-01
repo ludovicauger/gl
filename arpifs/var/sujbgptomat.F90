@@ -43,8 +43,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('SUJBGPTOMAT',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 
 !     ------------------------------------------------------------------
 
@@ -78,7 +78,7 @@ DO JGP=1,KNUMB
   KGPTOMAT(JGP) = ILM
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUJBGPTOMAT',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE SUJBGPTOMAT

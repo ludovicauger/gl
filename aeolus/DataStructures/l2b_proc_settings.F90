@@ -84,6 +84,8 @@ module L2B_Proc_Settings
   !    07-Sep-2011 J. de Kloe removed CreateSuperBRCs exceptions again
   !    03-Nov-2011 J. de Kloe remove exception for old L1B files
   !    28-Nov-2012 J. de Kloe remove unused iodd_version_L2S_N parameter
+  !    06-Feb-2014 M. Rennie  Add scientific_debug logical
+  !    20-Mar-2014 J. de Kloe introduce some logmsg calls
   !
   !  #] 
   !  #[ Modules used
@@ -143,6 +145,10 @@ module L2B_Proc_Settings
   ! definitions copied from: ThinLayer/readjoborderdata.F90
   integer, parameter :: maxlen_log_level    =  8
 
+  ! Way to control printing of more detailed output
+  ! by default (for now) don't allow prints
+  logical, parameter :: scientific_debug = .false.
+
   ! looks that this type looks like the Time_Interval_Type
   ! defined in joborder_datastructure.F90
   ! but it is not the same, since below we use the DateTimeType
@@ -163,6 +169,7 @@ module L2B_Proc_Settings
      character(len=maxlen_log_level) :: Stderr_Log_Level
      ! output filename for the optional logfile
      character(len=maxlen_file_name) :: LogFilename
+
      ! input file information
      type(FileProperties) :: L1Bfile
      type(FileProperties) :: L2BAuxParfile
@@ -695,33 +702,24 @@ contains
     call getarg_aeolus(0,argument)
     call Split_path_and_filename(argument,path,executable_name)
 
-    print *,""
-    print *,"Possible commandline options for the "//&
-         trim(executable_name)//" main program:"
-    print *,""
-    print *,trim(executable_name)//" <JobOrderFilename.xml>"
-    print *,"   "
+    call logmsg(log_info,"Possible commandline options for the "//&
+         trim(executable_name)//" main program are:")
+    call logmsg(log_info,"==>"//trim(executable_name)//&
+         " <JobOrderFilename.xml>")
 
     if ( (trim(executable_name) .eq. "L2B_processor") .or. &
          (trim(executable_name) .eq. "Test_L2B_Proc_Settings") ) then
-       print *,"   or"
-       print *,"   "
-       print *,trim(executable_name)
-       print *,"   [<JobOrderFilename.xml>]"
-       print *,"   [-LogFile <filename>]"
+       call logmsg(log_info,"or")
+       call logmsg(log_info,"==>"//trim(executable_name)//&
+            " <JobOrderFilename.xml>  [-LogFile <filename>]")
        ! for now undocumented (deliberately)
        !    print *,"   [-ExpExtAlgo]"
-       print *,"   "
     end if
 
-    print *,"   or"
-    print *,"   "
-    print *,trim(executable_name)//" [-h|--help]"
-    print *,"   "
-    print *,"   or"
-    print *,"   "
-    print *,trim(executable_name)//" [-v|--version]"
-    print *,"   "
+    call logmsg(log_info,"or")
+    call logmsg(log_info,"==>"//trim(executable_name)//" [-h|--help]")
+    call logmsg(log_info,"or")
+    call logmsg(log_info,"==>"//trim(executable_name)//" [-v|--version]")
 
   end subroutine Print_Usage_Commandline_Options
   !  #]

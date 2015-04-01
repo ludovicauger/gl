@@ -29,7 +29,7 @@ SUBROUTINE CAREDO
 !**   MODIFICATIONS
 !     -------------
 !        F. Taillefer : 03/2014  add redundant NATSCD search
-
+!        K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -41,10 +41,12 @@ USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMANA   , ONLY : NANDAT   ,NANTIM
 USE YOMANCS  , ONLY : RDEGREES
-USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMDB
 USE ECSORT_MIX , ONLY : KEYSORT
 USE QAKEKI   , ONLY : NCLNIN
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -66,6 +68,8 @@ INTEGER(KIND=JPIM) :: I_MKEY(2)
 REAL(KIND=JPRB) :: Z_ST, Z_ST_JOBS, ZOBLAT, ZOBLON, ZRFLAT, ZRFLON, ZS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(1)
 
+!-----------------------------------------------------------------------
+
 #include "getdb.h"
 #include "putdb.h"
 
@@ -77,10 +81,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(1)
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAREDO',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 !        1.       INITIALIZE
 !                 ----------
-
-IF (LHOOK) CALL DR_HOOK('CAREDO',0,ZHOOK_HANDLE)
 
 CALL REFTIM(NANDAT,NANTIM,IAN)
 
@@ -531,9 +535,6 @@ DEALLOCATE(ZGLSCD)
 CALL PUTDB('CAREDO',0,IRET,INFO,0,ZINFO,0)
 
 !-----------------------------------------------------------------------
-!        11.      RETURN
-!                 ------
-
 IF (LHOOK) CALL DR_HOOK('CAREDO',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

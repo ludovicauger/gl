@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     25-Apr-2006               #
-#    last change: 23-Aug-2011               #
+#    last change: 19-Feb-2014               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -57,17 +57,18 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_DIRECTBINARYIO)
 
 OBJECTS1    = mieresponse.o $(DEP_OBJECTS1)
-OBJECTS2    = $(DEP_OBJECTS1) random_gaussian.o \
-              gaussian_module.o
-OBJECTS3    = $(OBJECTS1) random_gaussian.o \
-              gaussian_module.o lorentzian_module.o
-OBJECTS4    = $(OBJECTS_SUPPORT)
-OBJECTS5    = $(OBJECTS_SUPPORT) \
-              gaussian_module.o lorentzian_module.o
+#OBJECTS2    = $(DEP_OBJECTS1) random_gaussian.o \
+#              gaussian_module.o
+#OBJECTS3    = $(OBJECTS1) random_gaussian.o \
+#              gaussian_module.o lorentzian_module.o
+#OBJECTS4    = $(OBJECTS_SUPPORT)
+#OBJECTS5    = $(OBJECTS_SUPPORT) \
+#              gaussian_module.o lorentzian_module.o
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) \
-     $(EXECUTABLE4) $(EXECUTABLE5)
+all: $(EXECUTABLE1)
+#     $(EXECUTABLE2) $(EXECUTABLE3) \
+#     $(EXECUTABLE4) $(EXECUTABLE5)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)

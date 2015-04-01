@@ -29,7 +29,7 @@ use parkind1, only: jpim, jprb
 use yomhook , only: lhook,   dr_hook
 
 !* IFS
-use yomdimv , only: YRDIMV
+use yomdimv , only: yrdimv
 use yomvert , only: yrvab
 
 implicit none
@@ -48,10 +48,10 @@ real    (kind=jprb), intent   (out), optional, dimension (kproma)       :: pcfra
 !* OTHER                      
 integer (kind=jpim) :: i_lev, i_print, i_flevg, i_proma
 integer (kind=jpim) :: ichannels
-real    (kind=jprb), dimension (kproma,YRDIMV%nflevg+1) :: zphys_ph5
-real    (kind=jprb), dimension (kproma,YRDIMV%nflevg)   :: zphys_rfl5, zphys_sfl5, zphys_tet5, zphys_teq5  
-real    (kind=jprb), dimension (kproma,YRDIMV%nflevg)   :: zphys_cwc5, zphys_cic5, zphys_cc5, zphys_t5
-real    (kind=jprb), dimension (kproma,YRDIMV%nflevg)   :: zphys_q5, zphys_p5  
+real    (kind=jprb), dimension (kproma,yrdimv%nflevg+1) :: zphys_ph5
+real    (kind=jprb), dimension (kproma,yrdimv%nflevg)   :: zphys_rfl5, zphys_sfl5, zphys_tet5, zphys_teq5  
+real    (kind=jprb), dimension (kproma,yrdimv%nflevg)   :: zphys_cwc5, zphys_cic5, zphys_cc5, zphys_t5
+real    (kind=jprb), dimension (kproma,yrdimv%nflevg)   :: zphys_q5, zphys_p5  
 real    (kind=jprb), dimension (kproma)          :: zphys_ps5 , zphys_sh5 , zphys_lh5, zphys_us5, zphys_vs5   
 real    (kind=jprb), dimension (kproma)          :: zphys_crf5, zphys_srf5, z_sfc 
 logical :: lluse_1d_physics
@@ -65,8 +65,8 @@ real (kind=jprb) :: zhook_handle
 #include "phys_nl.intfb.h"
 !#include "onedvar_obsop_rttov.intfb.h"
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 if (lhook) call dr_hook ('ONEDVAR_OBSOP',0,zhook_handle)
+associate(nflevg=>yrdimv%nflevg)
 
 ! Determine if we should use the linearised 1D moist physics 
 if (present(ld1d_physics)) then 
@@ -162,7 +162,7 @@ call onedvar_obsop_rttov (ksat, &
 if ( present(p1d_y_clear) ) p1d_y_clear = z1d_y_clear
 if ( present(pcfrac) )      pcfrac      = zcfrac
 
+end associate
 if (lhook) call dr_hook ('ONEDVAR_OBSOP',1,zhook_handle) 
 
-END ASSOCIATE
 end subroutine onedvar_obsop

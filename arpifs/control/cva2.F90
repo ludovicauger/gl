@@ -40,6 +40,7 @@ SUBROUTINE CVA2
 !        Y.Tremolet    17-Feb-2009 Added ADJOTEST
 !        V.Guidard     12-Jun-2012 Call WRITE_CTLVEC_GRIB only if L_CHECK_GRADIENT
 !        M.Fisher      15-Feb-2013 Introduce CVA_STRUCT and SCALP_STRUCT
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -52,31 +53,30 @@ USE YOMVAR   , ONLY : NITER, NSIMU, NITER_MIN, NINFRA, NMIMP, &
  & N_INFO_CONTENT_SEED, LTOVSCV, EVBCGL, LVARBC, N_DIAGS_CONVERGENCE, &
  & N_DIAGS_EIGENVECS, LPROPTL, RTOL_CHECK_GRADIENT, L_ABS_CONVERGENCE, &
  & L_INFO_CONVERGENCE, LTSCV, LMODERR, LJBIMPACT    ,&
- & LJCIMPACT, L_CHECK_GRADIENT
+ & L_CHECK_GRADIENT
 USE YOMDIAGVAR,ONLY : DIAG_4DVAR
 USE YOMCVA   , ONLY : CVA_STRUCT, SCALP_STRUCT
-USE YOMCT0   , ONLY : NCONF, LOBS, NSTOP, LELAM  
+USE YOMCT0   , ONLY : NCONF, LOBS
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT1   , ONLY : N1POS, N1GDI, N1SDI
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMIOMI  , ONLY : NMUPD, LWARM_RD, LWARM_WR
 USE YOMCOSJO , ONLY : LVARQC, NITERQC
 USE YOMMP0   , ONLY : MYPROC
-USE YOMMP    , ONLY : YRMP
 USE YOMVRTL  , ONLY : LIDMODEL
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMSP    , ONLY : SPA3, SPAINI
 USE YOMSPJB  , ONLY : SPA7
 USE YOMSATS  , ONLY : TOVSCVX, TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
 USE YOMVCGL  , ONLY : YVCGLEV, RCGLEV, NVCGLEV
-USE TESTVAR_MIX,ONLY: NTESTVAR, LINTEST, LTLTEST, LADTEST, LGRTEST
+USE TESTVAR_MIX,ONLY: NTESTVAR, LINTEST, LTLTEST, LADTEST, LGRTEST, LTESTANY
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMTS    , ONLY : TSCVX, TSCVBG
 USE CONTROL_VECTORS
 USE RANDOM_NUMBERS_MIX
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), &
                               & ALLOCATE_SPEC, DEALLOCATE_SPEC
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -133,13 +133,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "write_ctlvec_grib.intfb.h"
 #include "adjotest.intfb.h"
 #include "djbdy.intfb.h"
-#include "djcdy.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CVA2',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 !        1.  Compute initial cost-function and gradient.
 !            -------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CVA2',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) '--- Variational job : initial call to ',&
  & 'simulator ----------------------------'  
 
@@ -177,6 +179,7 @@ WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED : ''&
 !        1.2   CHECK GRADIENT.
 
 IF (NTESTVAR==1 .OR. NTESTVAR==3) THEN
+  LTESTANY=.TRUE.
   NDIAG=0
   N1POS=0
   N1SDI=1
@@ -194,6 +197,7 @@ IF (NTESTVAR==1 .OR. NTESTVAR==3) THEN
 ! IF (LTLTEST) CALL TLTEST(CVA_STRUCT%YVAZX)
   IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,CVA_STRUCT%YVAZX,RDX,8,NULOUT)
   NDIAG=1
+  LTESTANY=.FALSE. 
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -378,7 +382,6 @@ ELSEIF (LCONGRAD) THEN
   ENDIF
 
   IF (LJBIMPACT) CALL DJBDY(iter,niter,YLCGLWK,zwork,CVA_STRUCT%YVAZX,CVA_STRUCT%YVAZ0)
-  IF (LJCIMPACT) CALL DJCDY(iter,niter,YLCGLWK,zwork,CVA_STRUCT%YVAZX,CVA_STRUCT%YVAZ0)
 
   DO jj=1,niter+1
     CALL deallocate_ctlvec(YLCGLWK(jj))
@@ -508,6 +511,7 @@ ENDIF
 ! Before checking convergence because it is when the minimisation
 ! does not converge that these tests are needed the most.
 IF (NTESTVAR==2 .OR. NTESTVAR==3) THEN
+  LTESTANY=.TRUE.
   NDIAG=0
   N1POS=0
   IF (LINTEST) CALL LITEST(CVA_STRUCT%YVAZX)
@@ -515,6 +519,7 @@ IF (NTESTVAR==2 .OR. NTESTVAR==3) THEN
   IF (LADTEST) CALL ADJOTEST
   IF (LTLTEST) CALL TLTEST(CVA_STRUCT%YVAZX)
   IF (LGRTEST) CALL GRTEST(SIM4D,PROSCA,CVA_STRUCT%YVAZX,RDX,8,NULOUT)
+  LTESTANY=.FALSE.
 ENDIF
 IF (LPROPTL) THEN
   N1SDI=1
@@ -594,5 +599,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CVA2',1,ZHOOK_HANDLE)
 END SUBROUTINE CVA2

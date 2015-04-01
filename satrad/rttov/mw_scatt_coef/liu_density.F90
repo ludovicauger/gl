@@ -44,9 +44,12 @@ real    (kind=jprb), intent (out) :: a, b, gamma
 ! Data
 real (kind=jprb) table_a(0:10), table_b(0:10), gamma_1plusb(0:10)
 
-data table_a(0:10)      / 37.09, 116.12, 229.66, 122.66, 32.36, 0.32,   0.06,   0.07,   0.09,   0.002,  0.01   /
-data table_b(0:10)      /  3.00,   3.00,   3.00,   3.00,  3.00, 2.37,   2.12,   2.12,   2.13,   1.58,   1.90   /
-data gamma_1plusb(0:10) /  6.00,   6.00,   6.00,   6.00,  6.00, 2.8875, 2.2405, 2.2405, 2.2623, 1.4084, 1.8274 /
+data table_a(0:10)      / 37.09_jprb, 116.12_jprb, 229.66_jprb, 122.66_jprb, 32.36_jprb, 0.32_jprb,   &
+                           0.06_jprb,   0.07_jprb,   0.09_jprb,  0.002_jprb,  0.01_jprb   /
+data table_b(0:10)      /  3.00_jprb,   3.00_jprb,   3.00_jprb,   3.00_jprb,  3.00_jprb, 2.37_jprb,   &
+                           2.12_jprb,   2.12_jprb,   2.13_jprb,   1.58_jprb,  1.90_jprb   /
+data gamma_1plusb(0:10) /  6.00_jprb,   6.00_jprb,   6.00_jprb,   6.00_jprb,  6.00_jprb, 2.8875_jprb, &
+                         2.2405_jprb, 2.2405_jprb, 2.2623_jprb, 1.4084_jprb,  1.8274_jprb /
 
 a     = table_a(liu_habit)
 b     = table_b(liu_habit)

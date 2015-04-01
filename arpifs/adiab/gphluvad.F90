@@ -77,8 +77,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GPHLUVAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -134,6 +134,6 @@ PUVH(KSTART:KPROF,0:NFLEVG,YYTHW%M_UH)=0.0_JPRB
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPHLUVAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPHLUVAD',1,ZHOOK_HANDLE)
 END SUBROUTINE GPHLUVAD

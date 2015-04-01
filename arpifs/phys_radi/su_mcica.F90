@@ -38,11 +38,12 @@ SUBROUTINE SU_MCICA
 !        ORIGINAL : 2006-01-05
 !     G.Mozdzynski March 2011 read constants from files
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB, JPIM
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-USE YOE_MCICA, ONLY : NMCI1, NMCI2, XCW
+USE YOE_MCICA, ONLY : YREMCICA
 USE YOMLUN    ,ONLY : RESERVE_LUN, FREE_LUN
 USE YOMMP0    ,ONLY : NPROC, MYPROC
 USE MPL_MODULE,ONLY : MPL_BROADCAST
@@ -52,6 +53,9 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IULTMP
 
+CHARACTER(LEN = 80) :: CLZZZ
+CHARACTER(LEN = 80) :: CLF1
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -59,16 +63,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SU_MCICA',0,ZHOOK_HANDLE)
+ASSOCIATE(NMCI1=>YREMCICA%NMCI1, NMCI2=>YREMCICA%NMCI2, XCW=>YREMCICA%XCW, XCW_D=>YREMCICA%XCW_D)
 
 NMCI1 = 1000
 NMCI2 = 140
 
 IF( MYPROC==1 )THEN
   IULTMP = RESERVE_LUN()
-  OPEN(IULTMP,FILE='MCICA',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
-  READ(IULTMP,ERR=1001) XCW
+  call getenv("DATA",CLZZZ)
+  if(CLZZZ /= " ") then
+    CLF1=Trim(CLZZZ)//"/ifsdata/MCICA"
+    write(0,*)'Reading ',CLF1
+    OPEN(IULTMP,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+  else
+    OPEN(IULTMP,FILE='MCICA',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+  endif
+
+  READ(IULTMP,ERR=1001) XCW_D
   CLOSE(IULTMP)
   CALL FREE_LUN(IULTMP)
+  XCW = REAL(XCW_D,JPRB)
 
 ENDIF
 IF( NPROC>1 )THEN
@@ -76,6 +90,7 @@ IF( NPROC>1 )THEN
 ENDIF
   
 !     ----------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SU_MCICA',1,ZHOOK_HANDLE)
 RETURN
 

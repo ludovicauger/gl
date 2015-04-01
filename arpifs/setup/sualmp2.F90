@@ -33,11 +33,13 @@ SUBROUTINE SUALMP2
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK,DR_HOOK
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR    
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMMP    , ONLY : YRMP
@@ -53,10 +55,10 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUALMP2',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
  & NDGENL=>YRDIM%NDGENL, NDGSAL=>YRDIM%NDGSAL, &
  & NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT)
-IF (LHOOK) CALL DR_HOOK('SUALMP2',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
@@ -78,6 +80,6 @@ IF(LLP)WRITE(IU,9) 'NLOCALINDE',SIZE(YRMP%NLOCALINDEX),SHAPE(YRMP%NLOCALINDEX)
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-IF (LHOOK) CALL DR_HOOK('SUALMP2',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUALMP2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALMP2

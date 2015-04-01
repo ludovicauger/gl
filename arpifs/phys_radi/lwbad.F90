@@ -75,7 +75,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : MXIXT    ,NSIL     ,NIPD     ,PDGA     ,&
  & PDGB     ,TINTP    ,TSTAND   ,TSTP     ,XP  
-USE YOPHNC   , ONLY : LWLOPT
+USE YOPHNC   , ONLY : YRPHNC
 
 IMPLICIT NONE
 
@@ -131,6 +131,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LWBAD',0,ZHOOK_HANDLE)
+ASSOCIATE(LWLOPT=>YRPHNC%LWLOPT)
 
 ZITSTAND = 1.0_JPRB/TSTAND
 ZITSTP = 1.0_JPRB/TSTP
@@ -391,5 +392,6 @@ PBINT(KIDIA:KFDIA,:) = 0.0_JPRB
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('LWBAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LWBAD

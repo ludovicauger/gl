@@ -1,7 +1,7 @@
 INTERFACE
-SUBROUTINE SURFSEBTL   (KIDIA,KFDIA,KLON,KTILES,&
-           &PSSKM1M5,PTSKM1M5,PQSKM1M5,PDQSDT5,PRHOCHU5,PRHOCQU5,&
-           &PALPHAL5,PALPHAS5,PSSRFL5,PFRTI5,PTSRF5,&
+SUBROUTINE SURFSEBTL(YDSURF,KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
+           &PTMST,PSSKM1M5,PTSKM1M5,PQSKM1M5,PDQSDT5,PRHOCHU5,PRHOCQU5,&
+           &PALPHAL5,PALPHAS5,PSSRFL5,PFRTI5,PTSRF5,PSNS5,PRSN5,&
            &PSLRFL5,PTSKRAD5,PEMIS5,PASL5,PBSL5,PAQL5,PBQL5,&
            &PJS5,PJQ5,PSSK5,PTSK5,PSSH5,PSLH5,PSTR5,PG05,&
            &PSL5,PQL5, &
@@ -12,8 +12,8 @@ SUBROUTINE SURFSEBTL   (KIDIA,KFDIA,KLON,KTILES,&
            &PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
            &PSL,PQL)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
+USE PARKIND1, ONLY : JPIM, JPRB
+USE, INTRINSIC :: ISO_C_BINDING
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -48,10 +48,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !      KFDIA   :    End point in arrays
 !      KLON    :    Length of arrays
 !      KTILES  :    Number of tiles
+!      KTVL    :    Dominant low vegetation type
+!      KTVH    :    Dominant high vegetation type
 
 !    INPUT PARAMETERS 
 
 !    Reals with tile index (In): 
+!      PTMST    :    Time Step
 !      PSSKM1M5 :    Dry static energy of skin at T-1           (Trajectory)
 !      PTSKM1M5 :    Skin temperature at T-1                    (Trajectory)
 !      PQSKM1M5 :    Saturation specific humidity at PTSKM1M    (Trajectory)
@@ -63,6 +66,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !      PSSRFL5  :    Net short wave radiation at the surface    (Trajectory)
 !      PFRTI5   :    Fraction of surface area of each tile      (Trajectory)
 !      PTSRF5   :    Surface temp. below skin (e.g. Soil or SST)(Trajectory) 
+!      PSNS5    :    Snow mass per unit area                    (Trajectory)
+!      PSNS5    :    Snow density                               (Trajectory)
 
 !    Reals independent of tiles (In):
 !      PSLRFL5  :    Net long wave radiation at the surface     (Trajectory) 
@@ -141,10 +146,14 @@ IMPLICIT NONE
 
 ! Declaration of arguments
 
+TYPE(C_PTR)       , INTENT(IN)  :: YDSURF
 INTEGER(KIND=JPIM), INTENT(IN)  :: KLON
 INTEGER(KIND=JPIM), INTENT(IN)  :: KIDIA
 INTEGER(KIND=JPIM), INTENT(IN)  :: KFDIA
 INTEGER(KIND=JPIM), INTENT(IN)  :: KTILES
+INTEGER(KIND=JPIM), INTENT(IN)  :: KTVL(KLON) 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KTVH(KLON)
+REAL(KIND=JPRB),    INTENT(IN)  :: PTMST
 
 REAL(KIND=JPRB), INTENT(IN) :: PSSKM1M5(:,:)
 REAL(KIND=JPRB), INTENT(IN) :: PTSKM1M5(:,:)
@@ -157,6 +166,8 @@ REAL(KIND=JPRB), INTENT(IN) :: PALPHAS5(:,:)
 REAL(KIND=JPRB), INTENT(IN) :: PSSRFL5(:,:)
 REAL(KIND=JPRB), INTENT(IN) :: PFRTI5(:,:)
 REAL(KIND=JPRB), INTENT(IN) :: PTSRF5(:,:)
+REAL(KIND=JPRB), INTENT(IN) :: PSNS5(:)
+REAL(KIND=JPRB), INTENT(IN) :: PRSN5(:)
 REAL(KIND=JPRB), INTENT(IN) :: PSLRFL5(:)
 REAL(KIND=JPRB), INTENT(IN) :: PTSKRAD5(:)
 REAL(KIND=JPRB), INTENT(IN) :: PEMIS5(:)

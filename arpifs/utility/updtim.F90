@@ -21,7 +21,6 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 
 !        Implicit arguments :
 !        --------------------
-!        YOMRIP
 
 !     Method.
 !     -------
@@ -74,20 +73,22 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 !        P Bechtold add invariant RDAYI for SW radiation
 !        N.Semane+P.Bechtold 04-10-2012 replace 86400/RDAYI by RDAY and 3600 by RHOUR consistently with phys_ec/updtier.F90
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
+!        JJMorcrette 20130805  MACC-derived aerosol climatology
+!        J. Flemming update of emission and dry dep fluxes for composition : call to updclie_compo 
+!        R Hogan (Oct 2014) Update solar time for radiation scheme only at radiation timesteps
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOECMIP5 , ONLY : LEO3VAR
+USE YOECMIP5 , ONLY : YRECMIP5
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMCT0   , ONLY : LTWOTL, NFRCO, LSCMEC
+USE YOMMP0   , ONLY : LSCMEC
+USE YOMCT0   , ONLY : LTWOTL, NFRCO
 USE YOMLUN   , ONLY : NULOUT
-USE YOMRIP   , ONLY : NINDAT, NSSSSS, NSTADD, NSTASS, &
- & RTIMST, RSTATI, RTIMTR, RHGMT, REQTIM, RSOVR, RDEASO, RDECLI, RWSOVR, RIP0, &
- & RCODEC, RSIDEC, RCOVSR, RSIVSR, RDTSA, RDTSA2, RDTS62, RDTS22, RTDT, RTMOLT, &
- & RSIVSRLU, RCOVSRLU, RDECLU, RSIDECLU, RCODECLU, RCODECN, RSIDECN, RCOVSRN, &
- & RSIVSRN, LASTRF, RCODECF, RSIDECF, RCOVSRF, RSIVSRF 
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS, RTIMST, LASTRF
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCST   , ONLY : RPI, RDAY, RHOUR, REA, REPSM, RA, RI0, RV, RCPV, RETV, &
  & RCW, RCS, RLVTT, RLSTT, RTT, RALPW, RBETW, RGAMW, RALPS, RBETS, RGAMS, &
  & RALPD, RBETD, RGAMD  
@@ -96,28 +97,24 @@ USE SURFACE_FIELDS_MIX  , ONLY : YRSURF
 USE YOMPHY   , ONLY : YRPHY
 USE YOMPHY2  , ONLY : YRPHY2
 USE YOMPHY3  , ONLY : YRPHY3
-USE YOMMCC   , ONLY : LMCC01, LMCC03, LMCC04, LMCC05, LMCCEC, &
- &  NFRCPL, NPCO2_1, NPCO2_2, CLIMRCO2, LMCC01_MSE, LNEMO1WAY
+USE YOMMCC   , ONLY : YRMCC
 USE YOMNUD   , ONLY : NFNUDG, NFRNUDG, LNUDG, LWNUDG, NTOTFNUDG2, NTOTFNUDG3
 USE YOMSNU   , ONLY : XPNUDG, XWNUDG
 USE YOMRLX   , ONLY : NFRLXG, NFRLXU, LRLXG
 USE YOMSRLX  , ONLY : XPRLXG
-USE YOMDYN   , ONLY : YRDYN
-USE YOEPHY   , ONLY : LEPHYS, LEO3CH, LECO2DIU, LNEEONLINE, LEOCML
-USE YOERAD   , ONLY : NOZOCL, NRADFR, NRADNFR, NRADSFR, NUV, &
- & LERAD1H, LHVOLCA, LNEWAER, LECO2VAR, LHGHG, NLNGR1H, NHINCSOL, LPERPET, &
- & NGHGRAD, LESO4HIS, NRADE1H, NRADE3H, NRADELG
-USE YOE_UVRAD, ONLY : RSUVB0, RSUVB, LUVPROC
+USE YOEPHY   , ONLY : YREPHY
+USE YOERAD   , ONLY : YRERAD
+USE YOE_UVRAD, ONLY : YREUVRAD
 USE YOMDYNCORE,ONLY : LAQUA
-USE YOERDI   , ONLY : RSOLINC, RCARDI
+USE YOERDI   , ONLY : YRERDI
 USE YOMRAD15 , ONLY : NRADFR15, NRADNFR15, NRADSFR15, LERAD6H15
 USE YOERIP   , ONLY : RCODECM, RSIDECM, RCOVSRM, RSIVSRM
 USE YOMRIP15 , ONLY : RCODECM15, RSIDECM15, RCOVSRM15, RSIVSRM15
-USE YOEPHLI  , ONLY : LPHYLIN
+USE YOEPHLI  , ONLY : YREPHLI
 USE YOMGEM   , ONLY : YRGEM
 USE YOM_YGFL , ONLY : YGFL
-USE YOEAERSRC, ONLY : RCODECA, RSIDECA, RCOVSRA, RSIVSRA
-USE YOEAERVOL, ONLY : NVOLERUP
+USE YOEAERSRC, ONLY : YREAERSRC
+USE YOEAERVOL, ONLY : YREAERVOL
 USE YOMARPHY , ONLY : YRARPHY
 USE ELBC0B_MOD,ONLY : YRELBC0B
 
@@ -137,11 +134,13 @@ INTEGER(KIND=JPIM) :: IBASE, IFRHIS, IGP, IGP_MSE, IMINUT, IOZOCL15, IPR, ISTADD
 INTEGER(KIND=JPIM) :: ISEC, ICNT, ISTEP, IUPGHG
 LOGICAL :: LLCPL
 
-REAL(KIND=JPRB) :: ZANGOZC, ZCOTHOZ, ZDEASOM, ZDECLIM, ZDEL,&
- & ZEQTIMM, ZHGMT, ZI0, ZSITHOZ, ZSOVRM, ZSTATI, &
+REAL(KIND=JPRB) :: ZANGOZC, ZDEASOM, ZDECLIM, ZDEL,&
+ & ZEQTIMM, ZHGMT, ZI0, ZSOVRM, ZSTATI, &
  & ZTETA, ZTHETOZ, ZTIMTR, ZWSOVRM, ZSEASON,     &  
  & ZSTATIN, ZHGMTN, ZTIMTRN, ZTETAN, ZEQTIMN, ZSOVRN,       &
  & ZWSOVRN, ZDECLIN, ZTI, ZTIN, ZTETAR
+! The following variables are not used so have been commented out
+! ZCOTHOZ, ZSITHOZ
 
 INTEGER(KIND=JPIM) :: JUV
 INTEGER(KIND=JPIM) :: IFRNUDG
@@ -164,6 +163,19 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 #include "suecaesd.intfb.h"
 #include "suecaess.intfb.h"
 #include "suecaesu.intfb.h"
+
+#include "sumaccbc1.intfb.h"
+#include "sumaccbc2.intfb.h"
+#include "sumaccor1.intfb.h"
+#include "sumaccor2.intfb.h"
+#include "sumaccsd1.intfb.h"
+#include "sumaccsd2.intfb.h"
+#include "sumaccsd3.intfb.h"
+#include "sumaccss1.intfb.h"
+#include "sumaccss2.intfb.h"
+#include "sumaccss3.intfb.h"
+#include "sumaccsu1.intfb.h"
+
 #include "suecso4.intfb.h"
 #include "suecozc.intfb.h"
 #include "suecozo.intfb.h"
@@ -181,6 +193,7 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 #include "updo3ch.intfb.h"
 #include "updrgas.intfb.h"
 #include "su_aervole.intfb.h"
+#include "updclie_compo.intfb.h"
 
 #include "fctast.func.h"
 #include "fcttim.func.h"
@@ -189,25 +202,61 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDTIM',0,ZHOOK_HANDLE)
-ASSOCIATE(NTSSG=>YRDPHY%NTSSG, &
- & RII0=>YRPHY3%RII0, &
+ASSOCIATE(NAERO=>YGFL%NAERO, &
  & NSMAX=>YRDIM%NSMAX, &
- & LMSE=>YRARPHY%LMSE, LMPA=>YRARPHY%LMPA, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & TSTEP=>YRDYN%TSTEP, &
- & TSPHY=>YRPHY2%TSPHY, &
- & NAERO=>YGFL%NAERO, &
- & YSD_VFD=>YRSURF%YSD_VFD, YSD_VPD=>YRSURF%YSD_VPD, YSD_VVD=>YRSURF%YSD_VVD, &
- & YSD_VAD=>YRSURF%YSD_VAD, &
  & NFLEVG=>YRDIMV%NFLEVG, &
- & LRMU0M=>YRPHY%LRMU0M, LSOLV=>YRPHY%LSOLV, LRAYLU=>YRPHY%LRAYLU, &
- & LRAYFM=>YRPHY%LRAYFM, LMPHYS=>YRPHY%LMPHYS, LRAYFM15=>YRPHY%LRAYFM15, &
- & LOZONE=>YRPHY%LOZONE)
+ & NTSSG=>YRDPHY%NTSSG, &
+ & RCODECA=>YREAERSRC%RCODECA, RCOVSRA=>YREAERSRC%RCOVSRA, &
+ & RSIDECA=>YREAERSRC%RSIDECA, RSIVSRA=>YREAERSRC%RSIVSRA, &
+ & NVOLERUP=>YREAERVOL%NVOLERUP, &
+ & LEO3VAR=>YRECMIP5%LEO3VAR, &
+ & LPHYLIN=>YREPHLI%LPHYLIN, &
+ & LECO2DIU=>YREPHY%LECO2DIU, LEO3CH=>YREPHY%LEO3CH, LEOCML=>YREPHY%LEOCML, &
+ & LEPHYS=>YREPHY%LEPHYS, LNEEONLINE=>YREPHY%LNEEONLINE, &
+ & LAPPROXSWUPDATE=>YRERAD%LAPPROXSWUPDATE, &
+ & LCENTREDTIMESZA=>YRERAD%LCENTREDTIMESZA, LECO2VAR=>YRERAD%LECO2VAR, &
+ & LERAD1H=>YRERAD%LERAD1H, LESO4HIS=>YRERAD%LESO4HIS, LHGHG=>YRERAD%LHGHG, &
+ & LHVOLCA=>YRERAD%LHVOLCA, LNEWAER=>YRERAD%LNEWAER, LPERPET=>YRERAD%LPERPET, &
+ & NAERMACC=>YRERAD%NAERMACC, NGHGRAD=>YRERAD%NGHGRAD, &
+ & NHINCSOL=>YRERAD%NHINCSOL, NLNGR1H=>YRERAD%NLNGR1H, NOZOCL=>YRERAD%NOZOCL, &
+ & NRADE1H=>YRERAD%NRADE1H, NRADE3H=>YRERAD%NRADE3H, NRADELG=>YRERAD%NRADELG, &
+ & NRADFR=>YRERAD%NRADFR, NRADNFR=>YRERAD%NRADNFR, NRADSFR=>YRERAD%NRADSFR, &
+ & NUV=>YRERAD%NUV, &
+ & RCARDI=>YRERDI%RCARDI, RSOLINC=>YRERDI%RSOLINC, &
+ & LUVPROC=>YREUVRAD%LUVPROC, RSUVB=>YREUVRAD%RSUVB, RSUVB0=>YREUVRAD%RSUVB0, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & LMCC01=>YRMCC%LMCC01, LMCC01_MSE=>YRMCC%LMCC01_MSE, &
+ & LMCC03=>YRMCC%LMCC03, LMCC04=>YRMCC%LMCC04, LMCC05=>YRMCC%LMCC05, &
+ & LMCCEC=>YRMCC%LMCCEC, LMCC_COMPO=>YRMCC%LMCC_COMPO, &
+ & LNEMO1WAY=>YRMCC%LNEMO1WAY, NFRCPL=>YRMCC%NFRCPL, NPCO2_1=>YRMCC%NPCO2_1, &
+ & NPCO2_2=>YRMCC%NPCO2_2, &
+ & NSTADD=>YRRIP%NSTADD, NSTASS=>YRRIP%NSTASS, RCODEC=>YRRIP%RCODEC, &
+ & RCODECF=>YRRIP%RCODECF, RCODECLU=>YRRIP%RCODECLU, RCODECN=>YRRIP%RCODECN, &
+ & RCOVSR=>YRRIP%RCOVSR, RCOVSRF=>YRRIP%RCOVSRF, RCOVSRLU=>YRRIP%RCOVSRLU, &
+ & RCOVSRN=>YRRIP%RCOVSRN, RDEASO=>YRRIP%RDEASO, RDECLI=>YRRIP%RDECLI, &
+ & RDECLU=>YRRIP%RDECLU, RDTS22=>YRRIP%RDTS22, RDTS62=>YRRIP%RDTS62, &
+ & RDTSA=>YRRIP%RDTSA, RDTSA2=>YRRIP%RDTSA2, REQTIM=>YRRIP%REQTIM, &
+ & RHGMT=>YRRIP%RHGMT, RIP0=>YRRIP%RIP0, RSIDEC=>YRRIP%RSIDEC, &
+ & RSIDECF=>YRRIP%RSIDECF, RSIDECLU=>YRRIP%RSIDECLU, RSIDECN=>YRRIP%RSIDECN, &
+ & RSIVSR=>YRRIP%RSIVSR, RSIVSRF=>YRRIP%RSIVSRF, RSIVSRLU=>YRRIP%RSIVSRLU, &
+ & RSIVSRN=>YRRIP%RSIVSRN, RSOVR=>YRRIP%RSOVR, RSTATI=>YRRIP%RSTATI, &
+ & RTDT=>YRRIP%RTDT, RTIMTR=>YRRIP%RTIMTR, RTMOLT=>YRRIP%RTMOLT, &
+ & RWSOVR=>YRRIP%RWSOVR, TSTEP=>YRRIP%TSTEP, &
+ & YSD_VAD=>YRSURF%YSD_VAD, YSD_VFD=>YRSURF%YSD_VFD, YSD_VPD=>YRSURF%YSD_VPD, &
+ & YSD_VVD=>YRSURF%YSD_VVD, LMPA=>YRARPHY%LMPA, LMSE=>YRARPHY%LMSE, &
+ & TSTEP=>YRDYN%TSTEP, LMPHYS=>YRPHY%LMPHYS, LOZONE=>YRPHY%LOZONE, &
+ & LRAYFM=>YRPHY%LRAYFM, LRAYFM15=>YRPHY%LRAYFM15, LRAYLU=>YRPHY%LRAYLU, &
+ & LRMU0M=>YRPHY%LRMU0M, LSOLV=>YRPHY%LSOLV, TSPHY=>YRPHY2%TSPHY, &
+ & RII0=>YRPHY3%RII0)
 !     ------------------------------------------------------------------
 
 ITIME=NINT(PTSTEP)
 
 IF (LTWOTL) THEN
+  ! In the two-level timestepping scheme, the solar zenith angle
+  ! should be computed at a time half-way between the current and
+  ! future timestep, hence the 0.5 here.  IZT is the number of seconds
+  ! since the start of the forecast.
   IZT=NINT(PTSTEP*(REAL(KSTEP,JPRB)+0.5_JPRB))
 ELSE
   IZT=ITIME*KSTEP
@@ -306,7 +355,7 @@ RCOVSR=COS(RWSOVR)
 RSIVSR=SIN(RWSOVR)
 
 IF (NAERO /= 0) THEN
-  WRITE(NULOUT,FMT='("Std: ",10E12.5)') RCODEC ,RSIDEC ,RCOVSR ,RSIVSR , ZTI ,ZTETA ,RDECLI ,REQTIM
+  WRITE(NULOUT,FMT='("Std: ",10E12.5)') RCODEC,RSIDEC,RCOVSR,RSIVSR,ZTI,ZTETA,RDECLI,REQTIM
   WRITE(NULOUT,FMT='("Aer: ",10E12.5)') RCODECA,RSIDECA,RCOVSRA,RSIVSRA, ZTIA,ZTETAA,ZDECLIA,ZEQTIMA
 ENDIF
 
@@ -499,6 +548,8 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
 
   CALL GSTATS(1904,0)
   IF (NSMAX >= 63 .AND. LERAD1H) THEN
+    ! For resolutions of T63 and higher, have the option of changing
+    ! the frequency of radiation calls within the run
     IF (KSTEP*TSTEP  <  NLNGR1H*RHOUR) THEN
       NRADFR=NRADSFR
     ELSE
@@ -530,7 +581,23 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
     IZT=IZT-ISEC*NINT(RDAY)
   ENDIF
   !--
-  ZSTATI=REAL(IZT,JPRB)+0.5_JPRB*NRADFR*ITIME
+
+  ! Set the time used for computing solar zenith angle (SZA) in the
+  ! shortwave radiation scheme to be half a radiation timestep into
+  ! the future.  Note that the shortwave scheme produces fluxes
+  ! normalized by the TOA incoming solar radiation, so SZA here is
+  ! used to calculate the path length of the direct beam through the
+  ! atmosphere only.
+  IF (LCENTREDTIMESZA) THEN
+    ! IZT is the number of seconds into the forecast and is already
+    ! half a model timestep ahead.  For radiation every timestep
+    ! (NRADFR=1), we don't want to modify this, hence the -1 below.
+    ZSTATI=REAL(IZT,JPRB)+0.5_JPRB*(NRADFR-1)*ITIME
+  ELSE
+    ! The older scheme adds half a radiation timestep to a time that
+    ! is already half a model timestep ahead.
+    ZSTATI=REAL(IZT,JPRB)+0.5_JPRB*NRADFR*ITIME
+  ENDIF
   ISTADD=IZT/NINT(RDAY)
   ISTASS=MOD(IZT,NINT(RDAY))
   ZTIMTR=RTIMST+ZSTATI
@@ -577,21 +644,48 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
   ENDIF
   ZSOVRM =ZEQTIMM+ZHGMT
   ZWSOVRM=ZSOVRM*2.0_JPRB*RPI/RDAY
-  IF (NHINCSOL /= 0) THEN
-    ZI0=RSOLINC
+  ! Unused so commented out
+  !  IF (NHINCSOL /= 0) THEN
+  !    ZI0=RSOLINC
+  !  ELSE
+  !    ZI0=RI0
+  !  ENDIF
+
+  IF (.NOT. LPHYLIN) THEN
+    ! The following variables are used to compute the solar zenith
+    ! angle for use by the shortwave radiation scheme.  Since the
+    ! transmissivities from the SW scheme are treated as constant for
+    ! NRADFR timesteps, the time used to compute these variables is
+    ! actually NRADFR/2 into the future. If LApproxSwUpdate is true
+    ! then at every timestep, the subroutine RADHEATN makes an
+    ! approximate correction for the change in path length with solar
+    ! zenith angle.  To do this it needs to know the cosine of the
+    ! solar zenith angle that was used by the radiation scheme, PMU0M.
+    ! Since this variable is recomputed every timestep in EC_PHYS, it
+    ! is important to modify the following variables only if we are at
+    ! a radiation time step.
+    IF ( (.NOT.LAPPROXSWUPDATE) .OR. MOD(KSTEP,NRADFR) == 0) THEN
+      RCODECM=COS(ZDECLIM)
+      RSIDECM=SIN(ZDECLIM)
+      RCOVSRM=COS(ZWSOVRM)
+      RSIVSRM=SIN(ZWSOVRM)
+    ENDIF
   ELSE
-    ZI0=RI0
+    ! For the adjoint test to be passed, the simplified physics
+    ! requires these variables to be updated every model timestep,
+    ! even though that means they won't correctly indicate the values
+    ! used in the most recent call to the radiation scheme
+    RCODECM=COS(ZDECLIM)
+    RSIDECM=SIN(ZDECLIM)
+    RCOVSRM=COS(ZWSOVRM)
+    RSIVSRM=SIN(ZWSOVRM)
   ENDIF
 
-  RCODECM=COS(ZDECLIM)
-  RSIDECM=SIN(ZDECLIM)
-
-  RCOVSRM=COS(ZWSOVRM)
-  RSIVSRM=SIN(ZWSOVRM)
   ZTHETOZ=ZTETAR
   ZANGOZC=REL(ZTHETOZ)-1.7535_JPRB
-  ZCOTHOZ=COS(ZANGOZC)
-  ZSITHOZ=SIN(ZANGOZC)
+  ! Unused so commented out
+  !  ZCOTHOZ=COS(ZANGOZC)
+  !  ZSITHOZ=SIN(ZANGOZC)
 
   CALL SUECOZO (ZANGOZC)
 ! Fortuin-Langematz O3 CLIMATOLOGY:
@@ -630,6 +724,21 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
       CALL SUECAESD
       CALL SUECAESS
       CALL SUECAESU
+      WRITE(NULOUT,FMT='(" UPDTIM TEGEN AEROSOL CLIMATOLOGY IS LOADED")')    
+      IF (NAERMACC == 1) THEN
+        CALL SUMACCBC1
+        CALL SUMACCBC2
+        CALL SUMACCOR1
+        CALL SUMACCOR2
+        CALL SUMACCSD1
+        CALL SUMACCSD2
+        CALL SUMACCSD3
+        CALL SUMACCSS1
+        CALL SUMACCSS2
+        CALL SUMACCSS3
+        CALL SUMACCSU1
+        WRITE(NULOUT,FMT='(" UPDTIM MACC AEROSOL CLIMATOLOGY IS LOADED")')
+      ENDIF
       LLFIRSTCALL = .FALSE.
     ENDIF
     IF (.NOT.LPHYLIN) THEN
@@ -721,8 +830,9 @@ ELSEIF (LRAYFM15) THEN
   RSIVSRM15=SIN(ZWSOVRM)
   ZTHETOZ=ZTETAR
   ZANGOZC=REL(ZTHETOZ)-1.7535_JPRB
-  ZCOTHOZ=COS(ZANGOZC)
-  ZSITHOZ=SIN(ZANGOZC)
+  ! Unused so commented out
+  !  ZCOTHOZ=COS(ZANGOZC)
+  !  ZSITHOZ=SIN(ZANGOZC)
 
   CALL SUECOZO (ZANGOZC)
 ! NEW O3 CLIMATOLOGY:
@@ -861,7 +971,7 @@ ENDIF
 ! For the diurnal cycle of the terrestrial biosphere CO2 fluxes
 
 IF(LECO2DIU.AND.KSTEP ==  0.AND.LDCLUPD) THEN
-  ALLOCATE(CLIMRCO2(NGPTOT,2,1))
+  ALLOCATE(YRMCC%CLIMRCO2(NGPTOT,2,1))
   NPCO2_1=1
   NPCO2_2=2
 ENDIF
@@ -897,10 +1007,16 @@ IF(ISTASS < ITIME)THEN
     CALL UPDRGAS
   ENDIF
 
+! update daily emissions and dry dep velocities 
+  IF ( LMCC_COMPO ) THEN 
+     IF(.NOT.LSCMEC) THEN
+        CALL UPDCLIE_COMPO(PTSTEP)
+     ENDIF 
+  ENDIF 
+
 ENDIF
 
-
+!     ------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPDTIM',1,ZHOOK_HANDLE)
-
 END SUBROUTINE UPDTIM

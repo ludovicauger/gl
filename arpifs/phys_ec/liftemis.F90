@@ -1,4 +1,3 @@
-
 SUBROUTINE LIFTEMIS (KIDIA  , KFDIA , KLON, KLEV, KTRAC, KCHEM, KSTGLO, PDELP, PAPHIF, &
  &      PFLUX ,PTENC, KFLDX, KLEVX, PEXTRA) 
 
@@ -32,15 +31,18 @@ SUBROUTINE LIFTEMIS (KIDIA  , KFDIA , KLON, KLEV, KTRAC, KCHEM, KSTGLO, PDELP, P
 !     AUTHOR.
 !     -------
 !        JOHANNES FLEMMING  *ECMWF*
+!        ORIGINAL : 2013-01-22
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 2013-01-22
+!      K. Yessad (July 2014): Move some variables.
+!-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOM_YGFL , ONLY : YGFL
-USE YOMRIP   , ONLY : NINDAT, NSSSSS, RSTATI
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCST   , ONLY : RG, RDAY  
 USE YOMLUN   , ONLY : NULOUT
 !USE YOMPHY2  , ONLY : TSPHY
@@ -72,16 +74,16 @@ REAL(KIND=JPRB) :: ZDELPVOC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE  
 CHARACTER(LEN=8) :: CLTEST     
 
-
-
+!-----------------------------------------------------------------------
 
 #include "fcttim.func.h"
 #include "updcal.intfb.h"
+
 !-----------------------------------------------------------------------
-!-----------------------------------------------------------------------
-!-----------------------------------------------------------------------
-ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM)
 IF (LHOOK) CALL DR_HOOK('LIFTEMIS',0,ZHOOK_HANDLE)
+ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM, &
+ & RSTATI=>YRRIP%RSTATI)
+!-----------------------------------------------------------------------
 
 ! find index of volcanic SO2 in YCHEM
 IVOL = -999_JPIM
@@ -186,7 +188,7 @@ IF ( LVOCMP .AND. NCHEM > 0  ) THEN
   ENDIF
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('LIFTEMIS',1,ZHOOK_HANDLE )
+!-----------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('LIFTEMIS',1,ZHOOK_HANDLE )
 END SUBROUTINE LIFTEMIS 
-

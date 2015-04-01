@@ -12,13 +12,17 @@
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE OBS_SETUP_C(C_SELF) BIND(C,NAME='obs_setup_f90')
+SUBROUTINE OBS_SETUP_C(C_SELF) BIND(C,NAME='allobs_setup_f90')
+
 USE ISO_C_BINDING
+USE PARKIND1, only : JPIM
+use ostats_mod, only : ostats
 USE ALLOBS_MOD
-USE OSTATS_MOD, ONLY : OSTATS
+
 IMPLICIT NONE
 TYPE(C_PTR), INTENT(INOUT) :: C_SELF
 TYPE(ALLOBS), POINTER :: SELF
+
 ALLOCATE(SELF)
 CALL OSTATS(31,0,CC='OBS_SETUP_C')
 CALL OBS_SETUP(SELF)
@@ -28,24 +32,39 @@ END SUBROUTINE OBS_SETUP_C
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE OBS_DELETE_C(C_SELF) BIND(C,NAME='obs_delete_f90')
+SUBROUTINE OBS_DELETE_C(C_SELF) BIND(C,NAME='allobs_delete_f90')
 USE ISO_C_BINDING
+USE PARKIND1, only : JPIM
 USE ALLOBS_MOD
+use odb_module
 USE OSTATS_MOD, ONLY : OSTATS
 IMPLICIT NONE
 TYPE(C_PTR), INTENT(INOUT) :: C_SELF
 TYPE(ALLOBS), POINTER :: SELF
+integer(KIND=JPIM) :: instance
+
 CALL OSTATS(32,0,CC='OBS_DELETE_C')
 CALL C_F_POINTER(C_SELF,SELF)
-CALL OBS_DELETE(SELF)
+instance = OBS_DELETE(SELF)
 CALL OSTATS(32,1)
 write(0,*) 'WARNING - COMMENTED-OUT DEALLOCATE IN allobs_interface.F90'
 !DEALLOCATE(SELF)
+
+! This should be insite OBS_DELETE in ALLOBS_MOD but odb_module cannot
+! be used there.
+if (instance==0) then
+  write(0,*)'obs_delete: closing ODB'
+  call ostats(72,0,CC='odb_delete_c')
+  CALL CLOSEDB(.TRUE.)
+  call ostats(72,1)
+  write(0,*)'obs_delete: ODB closed'
+endif
+
 END SUBROUTINE OBS_DELETE_C
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE OBS_EQUIV_C(C_SELF,C_GOM,C_OVEC) BIND(C,NAME='obs_equiv_f90')
+SUBROUTINE OBS_EQUIV_C(C_SELF,C_GOM,C_OVEC) BIND(C,NAME='allobs_equiv_f90')
 
 USE ISO_C_BINDING
 USE ALLOBS_MOD
@@ -75,7 +94,7 @@ END SUBROUTINE OBS_EQUIV_C
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE OBS_EQUIVTRA_C(C_SELF,C_GOM,C_OVEC,C_TRAJ) BIND(C,NAME='obs_equivtra_f90')
+SUBROUTINE OBS_EQUIVTRA_C(C_SELF,C_GOM,C_OVEC,C_TRAJ) BIND(C,NAME='allobs_equivtra_f90')
 USE ISO_C_BINDING
 USE ALLOBS_MOD
 USE OBSVEC_MOD
@@ -113,7 +132,7 @@ END SUBROUTINE OBS_EQUIVTRA_C
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE OBS_EQUIV_TL_C(C_SELF,C_GOM,C_OVEC,C_GOM5) BIND(C,NAME='obs_equiv_tl_f90')
+SUBROUTINE OBS_EQUIV_TL_C(C_SELF,C_GOM,C_OVEC,C_GOM5) BIND(C,NAME='allobs_equiv_tl_f90')
 
 USE ISO_C_BINDING
 USE ALLOBS_MOD
@@ -147,7 +166,7 @@ END SUBROUTINE OBS_EQUIV_TL_C
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE OBS_EQUIV_AD_C(C_SELF,C_GOM,C_OVEC,C_GOM5) BIND(C,NAME='obs_equiv_ad_f90')
+SUBROUTINE OBS_EQUIV_AD_C(C_SELF,C_GOM,C_OVEC,C_GOM5) BIND(C,NAME='allobs_equiv_ad_f90')
 
 USE ISO_C_BINDING
 USE ALLOBS_MOD
@@ -180,7 +199,8 @@ CALL OSTATS(36,1)
 END SUBROUTINE OBS_EQUIV_AD_C
 
 ! ------------------------------------------------------------------------------
-SUBROUTINE OBS_LOCATIONS_C(C_SELF,C_T1,C_T2,C_LOCS) BIND(C,NAME='obs_locations_f90')
+
+SUBROUTINE OBS_LOCATIONS_C(C_SELF,C_T1,C_T2,C_LOCS) BIND(C,NAME='allobs_locations_f90')
 USE ISO_C_BINDING
 USE LOCATIONS_MOD
 USE OSTATS_MOD, ONLY : OSTATS
@@ -196,18 +216,10 @@ ALLOCATE(DUMMY)
 C_LOCS = c_loc(DUMMY)
 CALL OSTATS(37,1)
 END SUBROUTINE OBS_LOCATIONS_C
-!YT ! ------------------------------------------------------------------------------
-!YT SUBROUTINE OBS_GETTRA_C(C_SELF,C_GOM5) BIND(C,NAME='obs_gettra_f90')
-!YT USE ISO_C_BINDING
-!YT IMPLICIT NONE
-!YT TYPE(C_PTR), INTENT(IN) :: C_SELF
-!YT TYPE(C_PTR), INTENT(IN) :: C_GOM5
-!YT !call abor1_ftn("ALLOBS_MOD: OBS_GETTRA not implemented")
-!YT write(0,*)'ALLOBS_MOD:OBS_GETTRA not implemented'
-!YT END SUBROUTINE OBS_GETTRA_C
-! ------------------------------------------------------------------------------
-SUBROUTINE OBS_GENERATE_C(C_SELF,C_CONF,C_T1,C_T2,C_OVEC) BIND(C,NAME='obs_generate_f90')
 
+! ------------------------------------------------------------------------------
+
+SUBROUTINE OBS_GENERATE_C(C_SELF,C_CONF,C_T1,C_T2,C_OVEC) BIND(C,NAME='allobs_generate_f90')
 USE ISO_C_BINDING
 USE OSTATS_MOD, ONLY : OSTATS
 IMPLICIT NONE
@@ -220,4 +232,5 @@ CALL OSTATS(38,0,CC='OBS_GENERATE_C')
 call abor1_ftn("ALLOBS_MOD: OBS_GENERATE not implemented")
 CALL OSTATS(38,1)
 END SUBROUTINE OBS_GENERATE_C
+
 ! ------------------------------------------------------------------------------

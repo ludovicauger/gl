@@ -42,7 +42,7 @@ TYPE IOFLDDESC
   LOGICAL                  :: LBPDG  = .FALSE.  ! Number of bits not default, but IBPDG
   LOGICAL                  :: LUNDF  = .FALSE.  ! Field contains UNDEF values
   REAL (KIND=JPRB)         :: XUNDF  = 0._JPRB  ! UNDEF value
-! Grid point hllow fields
+! Grid point hollow fields
   INTEGER (KIND=JPIM)      :: ICPLB  = 0_JPIM   ! Number of bits for packing mantissa
   INTEGER (KIND=JPIM)      :: ICPLS  = 0_JPIM   ! Size of the frame extension
 ! Spectral fields only 
@@ -51,7 +51,10 @@ TYPE IOFLDDESC
   LOGICAL                  :: LSPPK  = .TRUE.   ! Field should be packed
 ! Upper air fields
   INTEGER (KIND=JPIM)      :: IOLEV  = 0_JPIM  
-  LOGICAL                  :: LIOLV  = .FALSE. ! use IO levels
+  LOGICAL                  :: LIOLV  = .FALSE.  ! use IO levels
+! Grib codes
+  INTEGER (KIND=JPIM)      :: IGRIB  = 0_JPIM   ! GRIB code
+  INTEGER (KIND=JPIM)      :: IPREVPP  = -1_JPIM   ! Prev PP step for field
 END TYPE IOFLDDESC
 
 SAVE
@@ -157,3 +160,4 @@ IF (LHOOK) CALL DR_HOOK('IOFLDDESC_MOD:IOFLDDESC_THAW',1,ZHOOK_HANDLE)
 END FUNCTION IOFLDDESC_THAW
 
 END MODULE IOFLDDESC_MOD
+

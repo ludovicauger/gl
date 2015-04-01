@@ -22,6 +22,8 @@ SAVE
 !     RDISTR_E  : between 0. and 1. (debault 0.) part of E zone that will
 !                 be distributed
 !     LUSEFLT,LUSERPNM,LKEEPRPNM - see TRANS package
+!     LFFT992   : Use FFT992 if true (see TRANS package)
+!     LFFTW     : Use FFTW if true (see TRANS package)
 
 
 INTEGER(KIND=JPIM) :: NPROMATR
@@ -32,5 +34,7 @@ LOGICAL         :: LMONO_TRANS
 LOGICAL         :: LUSEFLT
 LOGICAL         :: LUSERPNM
 LOGICAL         :: LKEEPRPNM
+LOGICAL         :: LFFT992
+LOGICAL         :: LFFTW
 !     ------------------------------------------------------------------
 END MODULE YOMTRANS

@@ -7,14 +7,6 @@ SUBROUTINE GP_SPVTL( &
  ! - INPUT-TRAJECTORY ---------------------------------------------------
  & PSPT5L,PSPT5M,PRE5,PRE95)
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LTWOTL, LPC_FULL, LNHDYN
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYN   , ONLY : YRDYN
-USE YOMSIMPHL, ONLY : YRSIMPHL
-
 !------------------------------------------------------------------------------
 !**** *GP_SPVTL* - 
 
@@ -64,7 +56,19 @@ USE YOMSIMPHL, ONLY : YRSIMPHL
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (Nov 2012): simplify testings.
+!   K. Yessad (July 2014): Move some variables.
 ! End Modifications
+!------------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LTWOTL, LNHDYN
+USE YOMDYNA  , ONLY : LPC_FULL
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMDYN   , ONLY : YRDYN
+USE YOMSIMPHL, ONLY : YRSIMPHL
+
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -92,10 +96,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GP_SPVTL',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & LSIMPH=>YRSIMPHL%LSIMPH, &
- & NCURRENT_ITER=>YRDYN%NCURRENT_ITER)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NCURRENT_ITER=>YRDYN%NCURRENT_ITER, &
+ & LSIMPH=>YRSIMPHL%LSIMPH)
 !     ------------------------------------------------------------------
 
 IF (.NOT.(LSIMPH.OR.LNHDYN)) THEN

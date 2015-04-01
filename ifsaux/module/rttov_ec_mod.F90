@@ -13,9 +13,10 @@ module rttov_ec_mod
 !     Modifications.
 !     --------------
 !        Original: 2013-06-27
+!     05/07/2014 Inclusion of cldstr_threshold (S. Migliorini)
 !     ------------------------------------------------------------------
 
-use parkind1 , only : jpim
+use parkind1 , only : jpim, jprb
 
 implicit none
 
@@ -25,6 +26,9 @@ type rttov_ec_opts
 
   ! switch for cloud computations
   logical :: lcloud = .false.    
+
+  ! when lcldstr_simple is false, only streams whose weight is larger than cldstr_threshold are considered
+  Real(Kind=jprb) :: cldstr_threshold = -1.0_jprb
 
   ! switch for internal rttov interpolation 
   logical :: linterp = .true.    

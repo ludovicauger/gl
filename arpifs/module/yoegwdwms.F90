@@ -10,8 +10,12 @@ SAVE
 
 ! LREGNOGWD: .TRUE. if the regularization for non-orographic GWD is used
 
+TYPE :: TEGWDWMS
 LOGICAL :: LREGWWMS
- 
+END TYPE TEGWDWMS
+
+TYPE(TEGWDWMS), POINTER :: YREGWDWMS => NULL()
+
 !     --------------------------------------------------------------------
 
 END MODULE YOEGWDWMS

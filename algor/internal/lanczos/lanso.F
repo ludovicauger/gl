@@ -1,7 +1,7 @@
       SUBROUTINE LANSO(N,LDOBSC,LANMAX,MAXPRS,ENDL,ENDR,J,NEIG,RITZ,    &
      &                 BND,R,WRK,ALF,BET,ETA,OLDETA,NQ,IERR,MSGLVL)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPIM, JPRB
+      USE PARKIND1, ONLY : JPRD, JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
@@ -73,10 +73,10 @@
 !     .. Local Scalars ..
       REAL(KIND=JPRB) :: GAP, GAPL, ONE, T, ZERO
       INTEGER(KIND=JPIM) :: FIRST, I, ID1, ID2, ID3, L, LAST, LL, MID
-      LOGICAL :: ENOUGH
+      LOGICAL :: ENOUGH, LLDOUBLE
 !     .. External Functions ..
-      REAL(KIND=JPRB),EXTERNAL :: DDOT, STARTV
-      INTEGER(KIND=JPIM) :: IDAMAX,NQN
+      REAL(KIND=JPRB),EXTERNAL :: DDOT, STARTV, SDOT
+      INTEGER(KIND=JPIM) :: IDAMAX,NQN, ISAMAX
 !     .. Common blocks ..
       COMMON           /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN, &
      &                 REPS, EPS34
@@ -86,6 +86,7 @@
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('LANSO',0,ZHOOK_HANDLE)
+      LLDOUBLE = (JPRB == JPRD)
       CALL STPONE(N,LDOBSC,R,WRK,ALF,NQ,IERR,MSGLVL)
       J = 1
       IF (N.EQ.1) THEN
@@ -140,7 +141,11 @@
 !
             T = ONE/RNM
             CALL DATX(N,T,R,1,R(NQ(1)),1)
-            CALL DSCAL(N,T,R(NQ(3)),1)
+            IF (LLDOUBLE) THEN
+              CALL DSCAL(N,T,R(NQ(3)),1)
+            ELSE
+              CALL SSCAL(N,T,R(NQ(3)),1)
+            ENDIF
 !
             IF (.NOT.LDOBSC) THEN
               CALL ALLOCATE_CTLVEC(ZVAZY)
@@ -153,10 +158,19 @@
             ELSE
               CALL OPK_OBSCOR(N,R(NQ(3)),R)
             ENDIF
-            CALL DAXPY(N,-RNM,R(NQ(2)),1,R,1)
+            IF (LLDOUBLE) THEN
+              CALL DAXPY(N,-RNM,R(NQ(2)),1,R,1)
+            ELSE
+              CALL SAXPY(N,-RNM,R(NQ(2)),1,R,1)
+            ENDIF
 !
-            ALF(J) = DDOT(N,R,1,R(NQ(3)),1)
-            CALL DAXPY(N,-ALF(J),R(NQ(1)),1,R,1)
+            IF (LLDOUBLE) THEN
+              ALF(J) = DDOT(N,R,1,R(NQ(3)),1)
+              CALL DAXPY(N,-ALF(J),R(NQ(1)),1,R,1)
+            ELSE
+              ALF(J) = SDOT(N,R,1,R(NQ(3)),1)
+              CALL SAXPY(N,-ALF(J),R(NQ(1)),1,R,1)
+            ENDIF
 !
 !           ....       orthogonalize against initial Lanczos vectors
 !
@@ -173,20 +187,34 @@
             END IF
             DO 20 I = 1, MIN(LL,J-2)
                CALL STORE(N,RETRP,I,WRK)
-               T = DDOT(N,WRK,1,R,1)
-               CALL STORE(N,RETRQ,I,WRK)
-               CALL DAXPY(N,-T,WRK,1,R,1)
+               IF (LLDOUBLE) THEN
+                 T = DDOT(N,WRK,1,R,1)
+                 CALL STORE(N,RETRQ,I,WRK)
+                 CALL DAXPY(N,-T,WRK,1,R,1)
+               ELSE
+                 T = SDOT(N,WRK,1,R,1)
+                 CALL STORE(N,RETRQ,I,WRK)
+                 CALL SAXPY(N,-T,WRK,1,R,1)
+               ENDIF
                ETA(I) = EPS1
                OLDETA(I) = EPS1
    20       CONTINUE
 !
 !           ....       extended local reorthogonalization
 !
-            T = DDOT(N,R,1,R(NQ(4)),1)
-            CALL DAXPY(N,-T,R(NQ(2)),1,R,1)
-            IF (BET(J).GT.ZERO) BET(J) = BET(J) + T
-            T = DDOT(N,R,1,R(NQ(3)),1)
-            CALL DAXPY(N,-T,R(NQ(1)),1,R,1)
+            IF (LLDOUBLE) THEN
+              T = DDOT(N,R,1,R(NQ(4)),1)
+              CALL DAXPY(N,-T,R(NQ(2)),1,R,1)
+              IF (BET(J).GT.ZERO) BET(J) = BET(J) + T
+              T = DDOT(N,R,1,R(NQ(3)),1)
+              CALL DAXPY(N,-T,R(NQ(1)),1,R,1)
+            ELSE
+              T = SDOT(N,R,1,R(NQ(4)),1)
+              CALL SAXPY(N,-T,R(NQ(2)),1,R,1)
+              IF (BET(J).GT.ZERO) BET(J) = BET(J) + T
+              T = SDOT(N,R,1,R(NQ(3)),1)
+              CALL SAXPY(N,-T,R(NQ(1)),1,R,1)
+            ENDIF
             ALF(J) = ALF(J) + T
             IF (.NOT.LDOBSC) THEN
               ZVAZY = R(1:N)
@@ -198,7 +226,11 @@
             ELSE
               CALL OPM_OBSCOR(N,R,R(NQ(4)))
             ENDIF
-            RNM = SQRT(DDOT(N,R,1,R(NQ(4)),1))
+            IF (LLDOUBLE) THEN
+              RNM = SQRT(DDOT(N,R,1,R(NQ(4)),1))
+            ELSE
+              RNM = SQRT(SDOT(N,R,1,R(NQ(4)),1))
+            ENDIF
             ANORM = BET(J) + ABS(ALF(J)) + RNM
             TOL = EPSN*ANORM
 !
@@ -229,8 +261,13 @@
             I = J
 !           ....       Now i is at the end of an unreduced submatrix
 !
-  100       CALL DCOPY(I-L+1,ALF(L),1,RITZ(L),-1)
-            IF (I.GT.L) CALL DCOPY(I-L,BET(L+1),1,WRK(L+1),-1)
+  100       IF (LLDOUBLE) THEN
+              CALL DCOPY(I-L+1,ALF(L),1,RITZ(L),-1)
+              IF (I.GT.L) CALL DCOPY(I-L,BET(L+1),1,WRK(L+1),-1)
+            ELSE
+              CALL SCOPY(I-L+1,ALF(L),1,RITZ(L),-1)
+              IF (I.GT.L) CALL SCOPY(I-L,BET(L+1),1,WRK(L+1),-1)
+            ENDIF
             CALL TQLB(I-L+1,RITZ(L),WRK(L),BND(L),IERR)
             IF (IERR.NE.0) THEN
                WRITE(6,*) ' TQLB failed to converge (ierr =', IERR, ')'
@@ -240,7 +277,11 @@
 !           %bgn%
             IF (MSGLVL.GE.1) THEN
                WRITE(6,99998) 'TQLB exited with IERR =', IERR
-               T = DDOT(I-L+1,BND(L),1,BND(L),1)
+               IF (LLDOUBLE) THEN
+                 T = DDOT(I-L+1,BND(L),1,BND(L),1)
+               ELSE
+                 T = SDOT(I-L+1,BND(L),1,BND(L),1)
+               ENDIF
                WRITE(6,99997) 'TQLB delivered...', ' J =', J,           &
      &           ' FIRST =', FIRST, ' LAST =', LAST, ' ID1 =', ID1,     &
      &           ' L =', L,' I =', I, ' |BND|^2 =', T
@@ -266,7 +307,11 @@
 !
 !        ....    Massage error bounds for very close Ritz values
 !
-         MID = IDAMAX(J,BND,1)
+         IF (LLDOUBLE) THEN
+           MID = IDAMAX(J,BND,1)
+         ELSE
+           MID = ISAMAX(J,BND,1)
+         ENDIF
          DO 200 L = -1, 1, 2
             DO 180 I = ((J+1)-L*(J-1))/2, MID - L, L
                IF (ABS(RITZ(I+L)-RITZ(I)).LT.EPS34*ABS(RITZ(I))) THEN

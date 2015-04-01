@@ -143,7 +143,7 @@ USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,&
  & RTT      ,RDT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  & RGAMD    ,RKAPPA  
-USE YOERAD   , ONLY : NOVLP
+USE YOERAD   , ONLY : YRERAD
 USE YOMRAD15 , ONLY : NOVLP15
 
 !-----------------------------------------------------------------------
@@ -272,7 +272,7 @@ ASSOCIATE(VKARMN=>YRPHY0%VKARMN, QSNEBC=>YRPHY0%QSNEBC, AHCLPV=>YRPHY0%AHCLPV, &
  & TSPHY=>YRPHY2%TSPHY, &
  & LRNUMX=>YRPHY%LRNUMX, LNEBCO=>YRPHY%LNEBCO, LRAYFM15=>YRPHY%LRAYFM15, &
  & LNEIGE=>YRPHY%LNEIGE, LRAY=>YRPHY%LRAY, LRAYFM=>YRPHY%LRAYFM, &
- & LMLH=>YRPHY%LMLH)
+ & LMLH=>YRPHY%LMLH, NOVLP=>YRERAD%NOVLP)
 !-----------------------------------------------------------------------
 
 !*

@@ -51,6 +51,7 @@ SUBROUTINE SUCLOPN (KTSW, KSW, KLEV)
 !      01-01-16  JJ Morcrette  ice cloud from Fu 96, Fu et al 98
 !      01-03-01  JJ Morcrette  water clouds from Lindner, Li 2000
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2013-05-09 A Bozzo  bugfix in the parameter RFUETC from Fu et al 98 (bands 14,15,16 were left empty)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,7 +71,7 @@ USE YOESW    , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
  & RFLBB1   ,RFLBB2   ,RFLBB3   ,RFLCC0   ,RFLCC1   ,&
  & RFLCC2   ,RFLCC3   ,RFLDD0   ,RFLDD1   ,RFLDD2   ,&
  & RFLDD3   ,RLILIA   ,RLILIB  
-USE YOERAD   , ONLY : RAOVLP   ,RBOVLP   ,LSRTM
+USE YOERAD   , ONLY : YRERAD
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
@@ -164,6 +165,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !  optical properties
 IF (LHOOK) CALL DR_HOOK('SUCLOPN',0,ZHOOK_HANDLE)
+ASSOCIATE(LSRTM=>YRERAD%LSRTM, RAOVLP=>YRERAD%RAOVLP, RBOVLP=>YRERAD%RBOVLP)
 ZEBCUA2 = (/ 3.448E-04_JPRB , 3.448E-04_JPRB /)
 ZEBCUB2 = (/ 2.431_JPRB     , 2.431_JPRB     /)
 ZEBCUC2 = (/ 0.00001_JPRB   , 0.024366_JPRB  /)
@@ -811,6 +813,9 @@ RFUETC(10, :) = (/  8.741665E-01_JPRB, 2.455409E-03_JPRB,-2.456935E-05_JPRB, 8.6
 RFUETC(11, :) = (/  8.741665E-01_JPRB, 2.455409E-03_JPRB,-2.456935E-05_JPRB, 8.641223E-08_JPRB /)
 RFUETC(12, :) = (/  8.472918E-01_JPRB, 2.559953E-03_JPRB,-2.182660E-05_JPRB, 6.879977E-08_JPRB /)
 RFUETC(13, :) = (/  7.962716E-01_JPRB, 3.003488E-03_JPRB,-2.082376E-05_JPRB, 5.366545E-08_JPRB /)
+RFUETC(14, :) = (/  7.962716E-01_JPRB, 3.003488E-03_JPRB,-2.082376E-05_JPRB, 5.366545E-08_JPRB /)
+RFUETC(15, :) = (/  7.962716E-01_JPRB, 3.003488E-03_JPRB,-2.082376E-05_JPRB, 5.366545E-08_JPRB /)
+RFUETC(16, :) = (/  7.962716E-01_JPRB, 3.003488E-03_JPRB,-2.082376E-05_JPRB, 5.366545E-08_JPRB /)
 
 !     ----------------------------------------------------------------
 ! Ebert-Curry
@@ -1107,5 +1112,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUCLOPN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCLOPN

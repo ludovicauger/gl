@@ -41,11 +41,13 @@ SUBROUTINE OPM(YD_PX,YD_PY)
 !      Y.Tremolet     : 02-08-08 control_vectors and clean up
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Fisher 15-Feb-2013 SCALP_STRUCT
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NCONF, NSTOP, LSIMOB
+USE YOMCT0   , ONLY : NCONF, LSIMOB
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSP    , ONLY : SPA3
 USE YOMCVA   , ONLY : SCALP_STRUCT
@@ -56,14 +58,21 @@ USE YOMJG    , ONLY : JB_STRUCT
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PX 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PY 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZF, ZPS
 INTEGER(KIND=JPIM) :: ISTOPJ ,ICONF, IDUM
 TYPE(CONTROL_VECTOR) :: YL_ZVAZY,YL_ZVAZH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
@@ -72,12 +81,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suscal.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('OPM',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTOP=>YRRIP%NSTOP)
+!     ------------------------------------------------------------------
 
 !*    1. Compute y=Mx for Lanczos algorithm
 !     -------------------------------------
 
 !---------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('OPM',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) 'SUBROUTINE OPM'
 IF (LJACDAV) THEN
   ICONF =NCONF
@@ -155,7 +166,7 @@ IF (NLANTYPE==6 .OR. NLANTYPE==8) THEN
 ENDIF
 
 !-------------------------------------
-! return namelist value to nstop and NCONF
+! return namelist value to NSTOP and NCONF
 IF (LJACDAV) THEN
   NSTOP=ISTOPJ
   NCONF=ICONF
@@ -170,6 +181,7 @@ CALL DEALLOCATE_CTLVEC(YL_ZVAZY)
 CALL DEALLOCATE_CTLVEC(YL_ZVAZH)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('OPM',1,ZHOOK_HANDLE)
 END SUBROUTINE OPM
 !     ------------------------------------------------------------------

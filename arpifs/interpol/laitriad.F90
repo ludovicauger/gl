@@ -106,11 +106,11 @@ SUBROUTINE LAITRIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !      Modified Nov 2009 by K. Yessad: renaming (formerly LAITRITLAD).
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
-USE YOMSLREP  ,ONLY : LSLADREP
+USE YOMVAR   , ONLY : LSLADREP
 
 !     ------------------------------------------------------------------
 

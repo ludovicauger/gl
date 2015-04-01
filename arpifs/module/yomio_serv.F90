@@ -83,6 +83,43 @@ TYPE IO_SERV_FAFRAME
   CHARACTER(LEN=32)            :: CNC = ""   ! frame name
 END TYPE
 
+TYPE IO_SERV_ECGRIB
+! All parameters necessary for EC GRIB IO
+  INTEGER (KIND=JPIM)          :: NGRIB_HANDLE_SH = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NGRIB_HANDLE_SH_ML = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NGRIB_HANDLE_GG = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NGRIB_HANDLE_GG2 = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NGRIB_HANDLE_GG_ML = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NGRIB_HANDLE_BUDG = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NFDBREF
+  
+!
+
+! From YOMGRIB
+  INTEGER (KIND=JPIM), POINTER :: NSFLEVS(:,:)
+  INTEGER (KIND=JPIM)          :: NLOCGRB
+  INTEGER (KIND=JPIM)          :: NSTREAM
+  INTEGER (KIND=JPIM)          :: NLEG
+  INTEGER (KIND=JPIM)          :: NREFERENCE
+  INTEGER (KIND=JPIM)          :: NWINOFF_4V
+! From YOMVAREPS
+  INTEGER (KIND=JPIM)          :: NFCHO_TRUNC_INI
+  INTEGER (KIND=JPIM)          :: NFCLENGTH_INI
+  LOGICAL                      :: LVAREPS
+! From YOMCT0
+  INTEGER (KIND=JPIM)          :: NSTEPINI
+  LOGICAL                      :: LFDBOP
+  LOGICAL                      :: LSMSSIG
+  CHARACTER (LEN = 25)         :: CMETER
+! From YOMRIP
+  REAL(KIND=JPRB)              :: TSTEP
+! From YOMDYNCORE
+  LOGICAL                      :: LPPSTEPS
+  
+
+
+END TYPE IO_SERV_ECGRIB
+
 TYPE IO_SERV_FPPARAM
   INTEGER (KIND=JPIM) :: ISIZEG 
   INTEGER (KIND=JPIM) :: ISIZPK
@@ -96,6 +133,8 @@ TYPE IO_SERV_MODELPAR
   INTEGER(KIND=JPIM)          :: NSPEC2MX              ! YOMDIM
   INTEGER(KIND=JPIM)          :: NGPTOTG               ! YOMGEM
   INTEGER(KIND=JPIM)          :: NGPTOTMX              ! YOMGEM
+  LOGICAL                     :: LECMWF                ! YOMCT0
+  LOGICAL                     :: LARPEGEF              ! YOMCT0
   LOGICAL                     :: LELAM                 ! YOMCT0
   CHARACTER(LEN=16)           :: CNMEXP                ! YOMCT0
   INTEGER(KIND=JPIM)          :: NPRTRW                ! YOMCT0
@@ -123,6 +162,8 @@ TYPE IO_SERV_MODELPAR
   INTEGER (KIND=JPIM) :: JPXNIV = 0
   INTEGER (KIND=JPIM) :: JPNXFA = 0
   INTEGER (KIND=JPIM) :: JPNXCA = 0
+! EC_GRIBIO
+  TYPE (IO_SERV_ECGRIB) :: YECGRIB
 ! Model distribution
   INTEGER(KIND=JPIM), POINTER :: ISPSORTL2G (:,:) => NULL () ! Spectral
   INTEGER(KIND=JPIM), POINTER :: ISPRANKSET (:,:) => NULL () ! NPRTRW x NPRTRV -> MYPROC

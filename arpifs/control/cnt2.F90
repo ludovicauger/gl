@@ -43,6 +43,7 @@ SUBROUTINE CNT2
 
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
+USE YOMCT0   , ONLY : LECMWF
 USE YOMVAR   , ONLY : LMODERR
 
 IMPLICIT NONE
@@ -73,28 +74,35 @@ IF (LMODERR) CALL SUINIMODERR
 !*       2.    Call level 3 control routine.
 !              -----------------------------
 
-ICNT3 = 0
+IF (LECMWF) THEN
 
-DO 
+  CALL CNT3
+
+ELSE
+
+  ICNT3 = 0
+
+  DO 
 
 ! Wait for next file; ICNT3 is updated :
 ! - ICNT3 =  0 : regular case : single iteration 
 ! - ICNT3 =  N : N-th iteration 
 ! - ICNT3 = -1 : stop now 
 
-  CALL CNT3_WAIT (ICNT3)
+    CALL CNT3_WAIT (ICNT3)
 
 ! Stop 
 
-  IF (ICNT3 < 0) EXIT
+    IF (ICNT3 < 0) EXIT
 
-  CALL CNT3
+    CALL CNT3
 
 ! Single iteration (usual case)
 
-  IF (ICNT3 == 0) EXIT
+    IF (ICNT3 == 0) EXIT
 
-ENDDO
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 

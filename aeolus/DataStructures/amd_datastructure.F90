@@ -489,12 +489,14 @@ contains
              Num_Computed_Locations, &
              L1B_Headers, switch_init, switch_update, &
              ForceDateTimeStart, ForceDateTimeStop,   &
-             ForceRef_NWP_Suite_txt, ForceSystemString )
+             ForceRef_NWP_Suite_txt, ForceResol, ForceTimeStep, &
+             ForceSystemString )
   !  #[
 
   !  07-02-2005  P. Poli    Original code. This routine fills in the FH, MPH,
   !                         and SPH as the L2B processor makes it way through
   !                         the succesive BRCs.
+  !  19-12-2014  M. Rennie  Include model resolution and timestep as arguments
   ! Note:
   ! (*) AMD_Header is the AMD datastructure which contains the Headers you want
   ! to modify.
@@ -516,6 +518,8 @@ contains
   TYPE(DateTimeType), optional,intent(in)  :: ForceDateTimeStop  ! struct(YYYY,MM,DD)
   character(len=maxlen_Ref_NWP_Suite), optional,intent(in) :: ForceRef_NWP_Suite_txt
   character(len=maxlen_System),        optional,intent(in) :: ForceSystemString
+  integer(IntAs),                      optional,intent(in) :: ForceResol
+  integer(IntAl),                      optional,intent(in) :: ForceTimeStep
 
   ! local variables
   TYPE(DateTimeType) :: datetime_0    ! struct(YYYY,MM,DD)
@@ -555,7 +559,10 @@ contains
                         Num_Records_in_DS1_update, Num_Records_in_DS2_update, &
                         Num_Avail_L1B_Obs_update, Num_Missing_L1B_Obs_update, &
                         Num_Computed_Locations_update
-    
+
+  integer(IntAs)     :: Resol
+  integer(IntAl)     :: Time_Step 
+  
   ! init
   error_flag = no_error
 
@@ -577,7 +584,12 @@ contains
 
   ! Default text for Ref_NWP_Suite
   Ref_NWP_Suite_txt = "CY31R1_hlosdir_reint"
+  
+  ! Default resolution value
+  Resol=399
 
+  ! Default time step value
+  Time_Step=1800
   ! Default text for System
   system=systemstr_LOCAL_MET_INST
 
@@ -623,6 +635,10 @@ contains
      IF (present(ForceDateTimeStop )) DateTimeStop  = ForceDateTimeStop
      IF (present(ForceRef_NWP_Suite_txt)) &
                       Ref_NWP_Suite_txt = ForceRef_NWP_Suite_txt
+     IF (present(ForceResol)) &
+                      Resol = ForceResol
+     IF (present(ForceTimeStep)) &
+                      Time_Step = ForceTimeStep
      IF (present(ForceSystemString)) &
                       system = ForceSystemString
 
@@ -692,13 +708,15 @@ contains
         return
      END IF
 
+
+  !todo: remove hardcoded inputs to AMD SPH e.g. Model timestep
      call Fill_L2B_AMD_SPH_items(AMD_Header%SPH, &
              error_flag, &
              SPH_Descriptor="AEOLUS_AMD_SPECIFIC_HEADER", &
              Ref_NWP_Suite=Ref_NWP_Suite_txt, &
              Fcst_Initial_Time=DateTimeStart, &
-             Model_Timestep=982_IntAl, Model_Grid_Type="GF", &
-             Model_Resol_Par1=358_IntAs, Model_Resol_Par2=24_IntAs, &
+             Model_Timestep=Time_Step, Model_Grid_Type="GF", &
+             Model_Resol_Par1=Resol, Model_Resol_Par2=0_IntAs, &
              Num_of_Model_Layers=Num_of_Model_Layers, &
              Num_Records_in_DS1=Num_Records_in_DS1, &
              Num_Records_in_DS2=Num_Records_in_DS2, &

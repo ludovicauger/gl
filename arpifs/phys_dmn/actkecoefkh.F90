@@ -86,8 +86,6 @@ SUBROUTINE ACTKECOEFKH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! LDTKE      : .TRUE. :SECOND PART OF COMPUTATION - EXCH. COEFFICIENTS
 
 ! * OUTPUT ARGUMENTS
-
-! * OUTPUT ARGUMENTS
 ! - 2D (1:KLEV) .
 ! PKUROV_H    : HORIZONTAL EXCHANGE COEFFICIENT FOR MOMENTUM
 ! PKTROV_H    : HORIZONTAL EXCHANGE COEFFICIENT FOR HEAT
@@ -104,7 +102,7 @@ SUBROUTINE ACTKECOEFKH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !                                  coefficients
 !                                  + computation of source term for TKE solver
 !                                  + stab. function, mix.length at input
-
+!       K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -115,8 +113,8 @@ USE YOMPHY   , ONLY : YRPHY
 USE YOMPHY0  , ONLY : YRPHY0
 USE YOMPHY2  , ONLY : YRPHY2
 USE YEMGEO   , ONLY : YREGEO
-USE YOMDYN   , ONLY : YRDYN
 USE YOMCT0   , ONLY : LRPLANE, LTWOTL, LNHDYN
+USE YOMRIP   , ONLY : YRRIP
 
 !-----------------------------------------------------------------------
 
@@ -177,14 +175,12 @@ REAL(KIND=JPRB) :: ZDZ,ZRTI,ZTRDXY2, ZTKE, ZCK, ZDXY,ZSQRTH,ZALTKE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('ACTKECOEFKH',0,ZHOOK_HANDLE)
 ASSOCIATE(NUPTKE=>YRPHY0%NUPTKE, C_EPSILON=>YRPHY0%C_EPSILON, &
  & TSPHY=>YRPHY2%TSPHY, &
  & EDELY=>YREGEO%EDELY, EDELX=>YREGEO%EDELX, &
- & TDT=>YRDYN%TDT, &
- & CGTURS=>YRPHY%CGTURS)
+ & CGTURS=>YRPHY%CGTURS, TDT=>YRRIP%TDT)
+!     ------------------------------------------------------------------
 
 ! * Initialization of constants
 ZCK = NUPTKE*4/C_EPSILON
@@ -192,10 +188,15 @@ ZALTKE=1.0_JPRB/(NUPTKE*NUPTKE)
 ZSQRTH=SQRT(0.5_JPRB)
 
 ! to be moved into setup...
+!! ky: that could become:
+!!     ZDXY=YRGEM%RDELXM
+!!     ZTRDXY2=TSPHY/(ZDXY*ZDXY) 
 IF (LRPLANE) THEN
-  ZDXY= SQRT(EDELX*EDELY)
-  ZTRDXY2=TDT/(EDELX*EDELY)
+  ZDXY= SQRT(EDELX*EDELY)   !! ky: new attribute RDELXM to add?
+  ZTRDXY2=TDT/(EDELX*EDELY) !! ky: why not using TSPHY there?
 ELSE
+  !! ky: formula for ZDXY would be (2.0_JPRB*RPI*RA)/REAL(NDLON,JPRB), identical to YRGEM%RDELXN,
+  !!     at least for unstretched global model.
   CALL ABOR1('3D Turbulence is not yet coded for global geometry')
 ENDIF
 
@@ -334,6 +335,7 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 
 ENDIF
+
 !     -----------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACTKECOEFKH',1,ZHOOK_HANDLE)

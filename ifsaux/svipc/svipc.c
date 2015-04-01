@@ -108,7 +108,7 @@ typedef enum { false = 0, true = 1 } Boolean;
 
 #define strequ(s1,s2)   (strcmp(s1,s2) == 0)
 
-#if (defined VPP5000) || defined(LINUX) || (defined SX4) || (defined NECSX) || (defined SV2)
+#if (defined VPP5000) || defined(LINUX) || (defined SX4) || (defined NECSX) || (defined SV2) || (defined MACOSX)
 
 #define MIN(a,b) ( ((a) < (b)) ? (a) : (b) )
 #define MAX(a,b) ( ((a) > (b)) ? (a) : (b) )

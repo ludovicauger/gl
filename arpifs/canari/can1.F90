@@ -69,6 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su3yom.intfb.h"
 #include "suinif.intfb.h"
 #include "suobs.intfb.h"
+#include "suobsb.intfb.h"
 
 !-----------------------------------------------------------------------
 !  - 1 -  CONTROLE DE LA CONFIGURATION
@@ -97,7 +98,10 @@ NSTEP = 0
 !  - 3 -  CHARGEMENT DES OBSERVATIONS
 !         ---------------------------
 
-IF (LOBS) CALL SUOBS
+IF (LOBS) THEN
+  CALL SUOBS
+  CALL SUOBSB
+ENDIF
 
 !-----------------------------------------------------------------------
 !  - 4 -  LECTURE ET IMPRESSIONS DES NAMELISTS NECESSAIRES A CANARI

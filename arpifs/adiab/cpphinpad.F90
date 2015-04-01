@@ -71,9 +71,9 @@ REAL(KIND=JPRB) :: ZED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ---------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, NPROMM=>YRDIM%NPROMM)
 IF (LHOOK) CALL DR_HOOK('CPPHINPAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, NPROMM=>YRDIM%NPROMM, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 ! ---------------------------------------------------------------------
 
 !*       1.1   ASTRONOMY.
@@ -147,7 +147,7 @@ DO JLEV=NFLEVG,1,-1
 ENDDO
 
 ! ---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CPPHINPAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPPHINPAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CPPHINPAD
 

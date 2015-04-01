@@ -3,15 +3,22 @@ program test_c_support
   !  Written by J. de Kloe, KNMI
   !
   !  Modifications:
-  !     16-Jan-2008  J. de Kloe phase out integer kind i_ 
-  !     26-Jan-2009  J. de Kloe add new tests for is_dir, system_cmd
-  !     20-Mar-2009  J. de Kloe made creation of the dummy testfile for the
-  !                             remove() test a bit more robust
+  !  16-Jan-2008  J. de Kloe phase out integer kind i_ 
+  !  26-Jan-2009  J. de Kloe add new tests for is_dir, system_cmd
+  !  20-Mar-2009  J. de Kloe made creation of the dummy testfile for the
+  !                          remove() test a bit more robust
+  !  11-Apr-2014  J. de Kloe add tests for dirlisting, glob and regexp support
+  !  24-Apr-2014  J. de Kloe use sorted version of dir listing routines
+  !
   !  #]
   !  #[ use statements
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE c_support, only: get_filesize, get_hostname, get_process_id, &
-                       remove_file, is_dir, system_cmd
+                       remove_file, is_dir, system_cmd, &
+                       open_dir_for_listing_sorted, &
+                       get_next_direntry_sorted, close_dir_for_listing_sorted, &
+                       openglobhandle, getnextglobentry, closeglobhandle, &
+                       regexp_compile, regexp_search, regexp_closesearch
   USE ErrorHandler, only: no_error, program_abort1
   USE LunManager, only: get_lun, free_lun
   !  #]
@@ -22,6 +29,8 @@ program test_c_support
   character(len=256) :: hostname
   character(len=256) :: command
   character(len=256) :: system_cmd_testoutputfile
+  character(len=256) :: dirname, direntry, pattern, match
+  logical            :: end_reached, matches
   !  #]
   !  #[ get_filesize test
   filename = "c_support.F90"
@@ -90,9 +99,86 @@ program test_c_support
   call system_cmd(command,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort1(error_flag,"system_cmd")
+  !  #]
+  print *,"======================"
+  !  #[ open_dir_for_listing/get_next_direntry/close_dir_for_listing test
+  dirname = '../../input_rpt'
+  call open_dir_for_listing_sorted(dirname,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"open_dir_for_listing")
+
+  end_reached = .false.
+  do while (.not. end_reached)
+     call get_next_direntry_sorted(direntry, end_reached, error_flag)
+     IF (error_flag .ne. no_error) &
+          call program_abort1(error_flag,"get_next_direntry")
+     IF (.not. end_reached) THEN
+        print *,"direntry = ",trim(direntry)
+     END IF
+  end do
+
+  call close_dir_for_listing_sorted(error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"close_dir_for_listing")
+  !  #]
+  print *,"======================"
+  !  #[ openglobhandle/getnextglobentry/closeglobhandle test
+  pattern = '../L1B*'
+  call openglobhandle(pattern,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"openglobhandle")
+
+  end_reached = .false.
+  do while (.not. end_reached)
+     call getnextglobentry(match, end_reached, error_flag)
+     IF (error_flag .ne. no_error) &
+          call program_abort1(error_flag,"getnextglobentry")
+     IF (.not. end_reached) print *,"match = ",trim(match)
+  end do
+
+  call closeglobhandle(error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"closeglobhandle")
+  !  #]
+  print *,"======================"
+  !  #[ regexp_compile/regexp_search/regexp_closeresult
+  dirname = '../'
+  pattern = '.*[hH]andling'
+  call open_dir_for_listing_sorted(dirname,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"open_dir_for_listing")
+
+  call regexp_compile(pattern,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"regexp_compile")
+
+  end_reached = .false.
+  do while (.not. end_reached)
+     call get_next_direntry_sorted(direntry, end_reached, error_flag)
+     IF (error_flag .ne. no_error) &
+          call program_abort1(error_flag,"get_next_direntry")
+     IF (.not. end_reached) THEN
+        call regexp_search(direntry, matches, error_flag)
+        IF (error_flag .ne. no_error) &
+          call program_abort1(error_flag,"regexp_search")
+        IF (matches) THEN
+           print *,"matching direntry = ",trim(direntry)
+        END IF
+     END IF
+  end do
+
+  call regexp_closesearch(error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"regexp_close")
+
+  call close_dir_for_listing_sorted(error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"close_dir_for_listing")
+
+  !  #]
+  print *,"======================"
 
   goto 1000
-  !  #]
   !  #[ error handlers
 998 print *,"could not open outputfile ",trim(filename)
   goto 1000

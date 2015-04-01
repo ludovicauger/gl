@@ -14,13 +14,21 @@ SUBROUTINE IFS_INIT(CDEXPV)
 
 USE PARKIND1,   ONLY : JPRB, JPIM
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
-USE YOMCT0,     ONLY : LELAM, LR2D, NPRINTLEV
+USE YOMCT0,     ONLY : LELAM
 USE YOMCT3,     ONLY : NSTEP
-USE YOMLUN,     ONLY : NULNAM, NULOUT, NULERR
-USE YOMMP0,     ONLY : MYPROC, NPROC
-USE YOMRIP,     ONLY : NINDAT, NSSSSS
+USE YOMLUN,     ONLY : NULNAM, NULOUT
+USE YOMMP0,     ONLY : MYPROC, NPROC, NPRINTLEV
+USE YOMRIP0,    ONLY : NINDAT, NSSSSS
+USE YOMINI,     ONLY : LDFI
+USE YOMARPHY,   ONLY : LMSE
+USE YOMOBS,     ONLY : LVDFTRAJ
 USE YOMARG,     ONLY : CUNMEXP=>CNMEXP
-USE INTDYN_MOD, ONLY : SUINTDYN
+USE YEMDIM,     ONLY : YREDIM
+USE YEMDYN,     ONLY : YREDYN
+USE YEMGEO,     ONLY : YREGEO
+USE YEMGSL,     ONLY : YREGSL
+USE YEMMP,      ONLY : YREMP
+USE YOMVAR,     ONLY : LVARBC
 USE MPL_MODULE, ONLY : MPL_NPROC, MPL_MYRANK
 
 IMPLICIT NONE
@@ -31,36 +39,41 @@ CHARACTER (LEN=35) ::  CLINE
 LOGICAL :: LLOOPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "ifs_constants.intfb.h"
-#include "su0phy.intfb.h"
 #include "suarg.intfb.h"
 #include "suct0.intfb.h"
 #include "sucst.intfb.h"
+#include "sucst_ifsaux.h"
+#include "sujfh.intfb.h"
 #include "sudyna.intfb.h"
 #include "sufa.intfb.h"
 #include "sulun.intfb.h"
-#include "sumcc.intfb.h"
 #include "sump0.intfb.h"
 #include "sumpini.intfb.h"
+#include "sumpini_prt.intfb.h"
 #include "sumsc.intfb.h"
 #include "sunud.intfb.h"
-#include "surip.intfb.h"
+#include "surip0.intfb.h"
 #include "sutrans0.intfb.h"
 #include "suvar.intfb.h"
 #include "suvwrk.intfb.h"
 
-#include "sucst_ifsaux.h"
+LHOOK=.true.
+IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
 
 CLINE='----------------------------------'
 LLOOPS=.true.
-
-LHOOK=.true.
-IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
 
 CUNMEXP = CDEXPV
 
 NPROC=MPL_NPROC()
 MYPROC = MPL_MYRANK()
+
+! This should move to model_mod.F90 !!!
+ALLOCATE(YREDIM)
+ALLOCATE(YREDYN)
+ALLOCATE(YREGEO)
+ALLOCATE(YREGSL)
+ALLOCATE(YREMP)
 
 !*    Determine if message passing or shared memory version is used
 CALL SUMPINI
@@ -69,9 +82,15 @@ CALL SUMPINI
 CALL SULUN
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
 
+!*    Prints quantities computed in SUMPINI (printings must be done after calling SULUN).
+CALL SUMPINI_PRT
+
 !*    Initialize machine-specific constants
 WRITE(NULOUT,*) '--- Set up machine-specific constants',CLINE
 CALL SUMSC(NULOUT)
+
+!*   (Start) Initialize Universal constants
+CALL SUCST_IFSAUX
 
 !*    Get command line arguments
 WRITE(NULOUT,*) '--- Set up command line arguments ---',CLINE
@@ -81,8 +100,19 @@ CALL SUARG
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
 CALL SUCT0(NULOUT)
 
-call ifs_constants
-  
+! YOMCT3
+NSTEP      = 0
+
+! YOMARPHY
+LMSE = .FALSE.
+
+! YOMOBS
+LVDFTRAJ = .FALSE.
+
+! Initialize MASS VF Option
+WRITE(NULOUT,*) '--- Set up MASS VF Option ---------',CLINE
+CALL SUJFH
+
 !*    Initialize dynamics: part A
 WRITE(NULOUT,*) '--- Set up dynamics part A ---------',CLINE
 CALL SUDYNA(NULOUT)
@@ -94,14 +124,11 @@ CALL SUMP0(NULOUT,NULNAM)
 !*    Initialize control of variational assimilation
 WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
 CALL SUVAR(NULOUT)
+IF (LVARBC) CALL ABOR1('IFS_INIT: OOPS not ready for VarBC')
 
 !*    Initialize GRIB packing options
 WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
 CALL SUFA
-
-!!!!*    Initialize GRIB coding parameters
-!!!WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
-!!!CALL SUGRIB
 
 !*    Initialize rwrk path names
 WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
@@ -111,26 +138,18 @@ CALL SUVWRK(NULOUT)
 WRITE(NULOUT,*) '------ Set up nudging ',CLINE
 CALL SUNUD(NULOUT)
 
-IF (.NOT.LR2D) THEN
-  !*    Initialize special keys for the climate version
-  WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
-  CALL SUMCC(NULOUT)
-ENDIF
-
-!J----
-!J ---copied from su0yoma (was in fields_io_mod----
 !*    Initialize model time
-WRITE(NULOUT,*) '------ Set up model time ------------',CLINE
-CALL SURIP(NULOUT)
+WRITE(NULOUT,*) '------ Set up model time (YOMRIP0) --',CLINE
+CALL SURIP0(NULOUT)
 
-!!!!*    Initialize constants
+!*    DISABLED: Initialize control of DFI
+LDFI       = .FALSE.
+!WRITE(NULOUT,*) '------ Set up DFI initialization ',CLINE
+!CALL SUDFI
+
+!*    Initialize constants
 WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
 CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
-CALL SUCST_IFSAUX
-
-!*    Initialize control of physical parameterizations
-WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
-CALL SU0PHY(NULOUT)
 
 !*    Initialize transform package
 WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
@@ -139,10 +158,6 @@ IF (LELAM) THEN
 ELSE
   CALL SUTRANS0('SETUP')
 ENDIF
-
-!*    Initialize some structures used in the adiabatic model or some GP.. routines
-WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------',CLINE
-CALL SUINTDYN
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',1,ZHOOK_HANDLE)
 

@@ -16,6 +16,10 @@
 #define MAXINT INT_MAX
 #define MAXLONG LONG_MAX
 #else
+#ifdef MACOSX
+#include <limits.h>
+#define MAXINT INT_MAX
+#else
 #include <values.h>
 #endif
 #include <errno.h>

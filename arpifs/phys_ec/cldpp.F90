@@ -94,18 +94,21 @@ SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KLEV,&
 !        G.Mozdzynski  30-Jun-2008 Compute cloud cover diagnostics only when needed
 !        R.Forbes      01-Apr-2010 Add latitude dependence of decorr scale
 !        P.Bechtold    24-Apr-2012 Use correct general parameters RG, RD
+!        K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
 USE YOMCT3    ,ONLY : NSTEP
-USE YOMDYN    ,ONLY : YRDYN
-USE YOMRIP    ,ONLY : NINDAT
+USE YOMRIP0   ,ONLY : NINDAT
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCST    ,ONLY : RPI, RG, RD
-USE YOECLD    ,ONLY : RETAHB  ,RETAMB  ,REPSEC  ,RDECORR_CF
-USE YOERDI    ,ONLY : REPCLC
-USE YOERAD    ,ONLY : NMcICA, NDECOLAT
+USE YOECLD    ,ONLY : YRECLD
+USE YOERDI    ,ONLY : YRERDI
+USE YOERAD    ,ONLY : YRERAD
 USE RANDOM_NUMBERS_MIX  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -193,10 +196,15 @@ INTEGER(KIND=JPIM) :: JKM1
 ! Include variables for random number seed/generator
 #include "fcttim.func.h"
 #include "setran.intfb.h"
-! ----------------------------------------------------------------------
 
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
+! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CLDPP',0,ZHOOK_HANDLE)
+ASSOCIATE(RDECORR_CF=>YRECLD%RDECORR_CF, REPSEC=>YRECLD%REPSEC, &
+ & RETAHB=>YRECLD%RETAHB, RETAMB=>YRECLD%RETAMB, &
+ & NDECOLAT=>YRERAD%NDECOLAT, NMCICA=>YRERAD%NMCICA, &
+ & REPCLC=>YRERDI%REPCLC, &
+ & TSTEP=>YRRIP%TSTEP)
+! ----------------------------------------------------------------------
 
 ! Cloud overlap algorithm options:
 ! NMcICA == 0   Old version of maximum-random cloud overlap 
@@ -513,6 +521,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CLDPP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CLDPP',1,ZHOOK_HANDLE)
 END SUBROUTINE CLDPP

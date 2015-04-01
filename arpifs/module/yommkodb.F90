@@ -229,7 +229,7 @@ INTEGER(KIND=JPIM) :: NBIASCOR
 !     LCD300      L       SCATT. (CODE 300 - NSCAT)
 !     LCD301      L       SCATT. (CODE 301 - QSCAT)
 !     LCD139      L       SCATT. (CODE 139 - ASCAT)
-!     LCD302      L       SCATT. (CODE 302 - OCEANSAT2)
+!     LCD302      L       SCATT. (CODE 302 - Kband SCATT: OSCAT/HSCAT/RSCAT)
 !     LALIMB      L       LIMB OBSERVATIONS
 !     LCD250      L       RADIO OCCULTATION
 !     LCD251      L       LIMB RADIANCES

@@ -108,5 +108,7 @@ PROGRAM create_enkf
 
 
   rc = ODB_close(h,save=.TRUE.)
-  rc = ODB_end()
+!  rc = ODB_end()
+ CALL MPL_END()
+
 END PROGRAM create_enkf

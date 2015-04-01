@@ -127,6 +127,8 @@ SUBROUTINE rttov_read_ascii_coef( &
   REAL   (KIND=jprb) :: pres
   INTEGER(KIND=jpim) :: i, j, k, l, n, IncZeeman
   INTEGER(KIND=jpim) :: isat, isol, ichan
+  INTEGER(KIND=jpim) :: nlte_count, nlte_start, nlte_file_nchan
+  INTEGER(KIND=jpim), ALLOCATABLE :: nlte_chans(:)
   INTEGER(KIND=jpim) :: gas_id
   INTEGER(KIND=jpim) :: nbint
 ! pointers for generic inputs
@@ -138,6 +140,7 @@ SUBROUTINE rttov_read_ascii_coef( &
   REAL   (KIND=jprb), POINTER :: values2      (:)
   REAL   (KIND=jprb), POINTER :: values3      (:)
   REAL   (KIND=jprb), POINTER :: values4      (:)
+  REAL   (KIND=jprb), POINTER :: nlte_values  (:,:,:,:)
   INTEGER(KIND=jpim), POINTER :: ivalues0     (:)
   INTEGER(KIND=jpim), POINTER :: ivalues1     (:)
   REAL   (KIND=jprb), POINTER :: coeffsarray  (:, :, :)
@@ -1786,33 +1789,90 @@ SUBROUTINE rttov_read_ascii_coef( &
       NULLIFY (coef%nlte_coef%sol_zen_angle, coef%nlte_coef%cos_sol)
       NULLIFY (coef%nlte_coef%sat_zen_angle, coef%nlte_coef%sec_sat)
 
-      ALLOCATE(coef%nlte_coef%sol_zen_angle(coef%nlte_coef%nsol), STAT = ERR)
-      THROWM( ERR .NE. 0, "allocation of NLTE solar zenith angle array")
-      ALLOCATE(coef%nlte_coef%sec_sat(coef%nlte_coef%nsat), STAT = ERR)
-      THROWM( ERR .NE. 0, "allocation of NLTE satellite zenith angle array")
-      ALLOCATE(coef%nlte_coef%coef(coef%nlte_coef%ncoef, coef%nlte_coef%nsat, &
-               coef%nlte_coef%nsol, coef%nlte_coef%nchan), STAT = ERR)
-      THROWM( ERR .NE. 0, "allocation of NLTE coef array")
-     
-      READ(file_lu,*,iostat=ERR) (coef%nlte_coef%sol_zen_angle(i), &
-        i = 1, coef%nlte_coef%nsol)
-      THROWM( ERR .NE. 0, "io status while reading NLTE solar zenith angles")
-
-      READ(file_lu,*,iostat=ERR)(coef%nlte_coef%sec_sat(i), &
-        i = 1, coef%nlte_coef%nsat)
-      THROWM( ERR .NE. 0, "io status while reading NLTE satellite zenith angles")
-
-      DO ichan = 1, coef%nlte_coef%nchan
-        DO isol = 1, coef%nlte_coef%nsol
-          DO isat = 1, coef%nlte_coef%nsat
-            READ(file_lu,*,iostat=ERR) &
-              (coef%nlte_coef%coef(i, isat, isol, ichan), &
-              i = 1, coef%nlte_coef%ncoef)
-            THROWM( ERR .NE. 0, "io status while reading NLTE coefs")
-          ENDDO
+      ! For any monotonic channel selection we must find those selected channels
+      ! which lie within the range of NLTE channels in the coef file. This
+      ! constitutes another contiguous block of channels in the coef structure.
+      IF (.NOT. all_channels) THEN
+        ALLOCATE(nlte_chans(SIZE(channels))) ! Index of selected channels in nlte_coefs array in the file
+        nlte_count = 0  ! Number of NLTE channels being read in
+        nlte_start = 0  ! Index (in input channel list) of first NLTE channel being read in
+        DO i = 1, SIZE(channels)
+          IF (i > 1) THEN
+            IF (channels(i) < channels(i-1)) THEN
+              err = errorstatus_fatal
+              THROWM( ERR .NE. 0, "non-monotonic channel selection incompatible with NLTE coefficients")
+            ENDIF
+          ENDIF
+          IF (channels(i) >= coef%nlte_coef%start_chan .AND. &
+              channels(i) < coef%nlte_coef%start_chan + coef%nlte_coef%nchan) THEN
+            nlte_count = nlte_count + 1
+            nlte_chans(nlte_count) = channels(i) - coef%nlte_coef%start_chan + 1
+            IF (nlte_count == 1) nlte_start = i
+          ENDIF
         ENDDO
-      ENDDO
 
+        IF (nlte_count > 0) THEN
+          ! Reset NLTE channel variables according to input channel list
+          nlte_file_nchan           = coef%nlte_coef%nchan
+          coef%nlte_coef%start_chan = nlte_start
+          coef%nlte_coef%nchan      = nlte_count
+        ELSE
+          ! No NLTE channels selected so no need for NLTE coef section
+          coef%nlte_coef%start_chan = 0_jpim
+          coef%nlte_coef%nchan = 0_jpim
+          DEALLOCATE(coef%nlte_coef, nlte_chans)
+          coef%nltecoef = .FALSE.
+        ENDIF
+      ENDIF
+
+      IF (coef%nltecoef) THEN
+
+        ALLOCATE(coef%nlte_coef%sol_zen_angle(coef%nlte_coef%nsol), STAT = ERR)
+        THROWM( ERR .NE. 0, "allocation of NLTE solar zenith angle array")
+        ALLOCATE(coef%nlte_coef%sec_sat(coef%nlte_coef%nsat), STAT = ERR)
+        THROWM( ERR .NE. 0, "allocation of NLTE satellite zenith angle array")
+        ALLOCATE(coef%nlte_coef%coef(coef%nlte_coef%ncoef, coef%nlte_coef%nsat, &
+                 coef%nlte_coef%nsol, coef%nlte_coef%nchan), STAT = ERR)
+        THROWM( ERR .NE. 0, "allocation of NLTE coef array")
+
+        READ(file_lu,*,iostat=ERR) (coef%nlte_coef%sol_zen_angle(i), &
+          i = 1, coef%nlte_coef%nsol)
+        THROWM( ERR .NE. 0, "io status while reading NLTE solar zenith angles")
+
+        READ(file_lu,*,iostat=ERR)(coef%nlte_coef%sec_sat(i), &
+          i = 1, coef%nlte_coef%nsat)
+        THROWM( ERR .NE. 0, "io status while reading NLTE satellite zenith angles")
+
+        IF (all_channels) THEN
+          DO ichan = 1, coef%nlte_coef%nchan
+            DO isol = 1, coef%nlte_coef%nsol
+              DO isat = 1, coef%nlte_coef%nsat
+                READ(file_lu,*,iostat=ERR) &
+                  (coef%nlte_coef%coef(i, isat, isol, ichan), &
+                  i = 1, coef%nlte_coef%ncoef)
+                THROWM( ERR .NE. 0, "io status while reading NLTE coefs")
+              ENDDO
+            ENDDO
+          ENDDO
+        ELSE
+          ALLOCATE(nlte_values(coef%nlte_coef%ncoef, coef%nlte_coef%nsat, &
+                   coef%nlte_coef%nsol, nlte_file_nchan), STAT = ERR)
+          THROWM( ERR .NE. 0, "allocation of nlte_values array")
+          DO ichan = 1, nlte_file_nchan
+            DO isol = 1, coef%nlte_coef%nsol
+              DO isat = 1, coef%nlte_coef%nsat
+                READ(file_lu,*,iostat=ERR) &
+                  (nlte_values(i, isat, isol, ichan), &
+                  i = 1, coef%nlte_coef%ncoef)
+                THROWM( ERR .NE. 0, "io status while reading NLTE coefs")
+              ENDDO
+            ENDDO
+          ENDDO
+          coef%nlte_coef%coef(:,:,:,:) = nlte_values(:,:,:,nlte_chans(1:nlte_count))
+          DEALLOCATE(nlte_chans, nlte_values)
+        ENDIF
+
+      ENDIF
     CASE ('PRESSURE_MODULATED_CELL')
       CALL rttov_skipcommentline(file_lu, ERR)
 

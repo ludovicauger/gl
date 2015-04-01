@@ -85,8 +85,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUSTA_CONV_PRHS_DYNCORE',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & STTEM=>YRSTA%STTEM)
 
 !------------------------------------------------------------------------------
 
@@ -105,7 +106,7 @@ ZPREHYDS_ORIG(1)=EXP(PSP(1))
 !* 1.2 COMPUTE "r/a". 
 
 ! 1.2.A: Compute "r/a"
-CALL GNHDLRA_STA(1,1,1,.TRUE.,ZOROG,PSP(1),YRSTA%STTEM(:), &
+CALL GNHDLRA_STA(1,1,1,.TRUE.,ZOROG,PSP(1),STTEM(:), &
  & ZRDLR(1,:,:),PIF=ZPREHYDF(1,:),PIH=ZPREHYDH(1,:))
 
 ! 1.2.B: Compute presim.
@@ -140,8 +141,8 @@ PSIMH(1,0:NFLEVG)=ZPREH(1,0:NFLEVG)
 
 !------------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUSTA_CONV_PRHS_DYNCORE',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE SUSTA_CONV_PRHS_DYNCORE
 

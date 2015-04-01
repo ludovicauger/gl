@@ -57,10 +57,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "transinv_mdlad.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(GMV=>YRGMV%GMV, GMVS=>YRGMV%GMVS, &
- & LADER=>YRDIMF%LADER, LVOR=>YRDIMF%LVOR, &
- & GFL=>YRGFL%GFL)
 IF (LHOOK) CALL DR_HOOK('TRANSINVHAD',0,ZHOOK_HANDLE)
+ASSOCIATE(LADER=>YRDIMF%LADER, LVOR=>YRDIMF%LVOR, &
+ & GFL=>YRGFL%GFL, &
+ & GMV=>YRGMV%GMV, GMVS=>YRGMV%GMVS)
 !     ------------------------------------------------------------------
 
 LLDERR = LLE(CDCONF(2:2),'F') .AND. LADER 
@@ -81,6 +81,6 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('TRANSINVHAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('TRANSINVHAD',1,ZHOOK_HANDLE)
 END SUBROUTINE TRANSINVHAD

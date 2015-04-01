@@ -109,8 +109,8 @@ REAL(KIND=JPRB) :: ZPHIF(KPROMA,YRDIMV%NFLEVG),ZPHIH(KPROMA,0:YRDIMV%NFLEVG)
 #include "gphpre.intfb.h"
 
 ! -----------------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GNHDLRA_STA',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 ! -----------------------------------------------------------------------------
 
 IF (.NOT.LRWSDLR) CALL ABOR1(' GNHDLRA_STA should not be called if LRWSDLR=F!')
@@ -149,8 +149,8 @@ ENDIF
 
 ! -----------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GNHDLRA_STA',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE GNHDLRA_STA
 

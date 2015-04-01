@@ -16,6 +16,7 @@
 #include <string>
 
 #include "model/IfsFortran.h"
+#include "util/Config.h"
 #include "util/ObjectCounter.h"
 
 namespace ifs {
@@ -26,7 +27,11 @@ class GomsIFS : private util::ObjectCounter<GomsIFS> {
  public:
   static const std::string classname() {return "ifs::GomsIFS";}
 
-  GomsIFS() {ifs_gom_create_f90(&goms_);}
+  explicit GomsIFS(const bool linear) {
+    int ii = 0;
+    if (linear) ii = 1;
+    ifs_gom_create_f90(&goms_, ii);
+  }
   ~GomsIFS() {ifs_gom_delete_f90(&goms_);}
 
   void zero() {ifs_gom_zero_f90(&goms_);}

@@ -112,6 +112,11 @@ SAVE
 !     NFITH  : height levels
 !     NFITS  : eta levels
 
+!     LFITBETWEEN : Spectral fit between horizontal and lagged vertical interpolation
+!                   which was implicitly done in the old 927 configuration.
+!     LSATURCAP : Cap humididy to saturation between horizontal and lagged vertical interpolation
+!                 which was done for ECMWF in the old 927 configuration.
+
 !     NFPCLI : usage level for climatology
 !              =0 no climatology
 !              =1 orography and land-sea mask of output only
@@ -292,6 +297,8 @@ INTEGER(KIND=JPIM) :: NFITI
 INTEGER(KIND=JPIM) :: NFITF
 INTEGER(KIND=JPIM) :: NFITH
 INTEGER(KIND=JPIM) :: NFITS
+LOGICAL :: LFITBETWEEN
+LOGICAL :: LSATURCAP
 LOGICAL :: LFPQ
 LOGICAL :: LTRACEFP
 LOGICAL :: LALLOFP

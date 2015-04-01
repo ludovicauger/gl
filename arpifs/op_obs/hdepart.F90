@@ -40,7 +40,6 @@ SUBROUTINE HDEPART(KDOBS,KLEN,KDBDY,KMXBDY,KTYPE,&
 !     S.Saarinen      16/08/06 : More vectorization by use of MBODYJOBS
 !     S.Healy         15/08/06 : Fix for missing hi-res GPSRO departure 
 !     Y.Tremolet    22-Feb-2008 Obs space adjoint test
-!     A. Inness     19-Aug-2009 Add Varbc for GRG
 !     A.Geer        18-Aug-2009 Rationalise use of UPDATE table (hires, lores etc.)
 !     P. Lopez      07-Oct-2010 Added case of ground-based radar precipitation obs
 !     P. Poli       03-Mar-2011 VarBC for surface observations
@@ -57,14 +56,14 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMVNMB  , ONLY : NVNUMB
 USE varbc_airep, ONLY : LBC_AIREP
-USE VARBC_SFCOBS, ONLY : LBC_PS, LBC_APD
+USE VARBC_SFCOBS, ONLY : LBC_SFCOBS_PS, LBC_SFCOBS_APD
 USE YOMCOCTP , ONLY : NRADAR, NAIREP
 USE YOMDB
 USE QALBAR   , ONLY : NRESECR
 USE YOMLUN   , ONLY : NULERR
 USE YOMDIMO  , ONLY : NOBTOTG
-USE YOMCOSJO , ONLY : LADJOBS, MOBSENS
-USE TESTVAR_MIX, ONLY: LTWINTRUTH, TWINDEPART, LTESTADJH, LTESTADJB
+USE YOMCOSJO , ONLY : LADJOBS
+USE TESTVAR_MIX, ONLY: LTWINTRUTH, TWINDEPART, LTESTADJH
 USE QALORI   , ONLY : LVARSIGO
 
 IMPLICIT NONE
@@ -170,9 +169,9 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
        ZBIAS=ROBODY(IBODY,MDBTORB)
     ELSEIF(IIVNM == NVNUMB(100)) THEN   ! ln(RR+eps) observations
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(47) .AND. LBC_PS) THEN   ! surface pressure observations
+    ELSEIF(IIVNM == NVNUMB(47) .AND. LBC_SFCOBS_PS) THEN   ! surface pressure observations
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(75) .AND. LBC_APD) THEN   ! GPS APD (or ZTD)
+    ELSEIF(IIVNM == NVNUMB(75) .AND. LBC_SFCOBS_APD) THEN   ! GPS APD (or ZTD)
       ZBIAS=ROBODY(IBODY,MDBTORB)
     ELSEIF(IIVNM == NVNUMB(86)) THEN   ! fine mode aerosol optical depth (RAO)
        ZBIAS=ROBODY(IBODY,MDBTORB)
@@ -237,10 +236,6 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
       ROBODY(IBODY,MDBIFC2(NUPTRA+1))=ZDEP
     ENDIF
 
-!   Save Hb for adjoint test
-    IF (LTESTADJB) THEN
-      ROBODY(IBODY,MDB_OBS_DIAGS(MOBSENS,NUPTRA+1))=PHOFX(JOBS,JBODY)
-    ENDIF
 !*          1.2.8 Redefine phofx as normalized departure
 
     IF(ZDEP == RMDI .OR. ZOBSE == RMDI) THEN

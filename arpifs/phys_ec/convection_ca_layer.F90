@@ -55,8 +55,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  PERTURB_INOUT_TYPE, PERTURB_LOCAL_TYPE
 USE YOMPHY2  , ONLY : YRPHY2
-USE YOECUMF  , ONLY : LMFPROFP
-USE YOE_CUCONVCA, ONLY : NLIVES
+USE YOECUMF  , ONLY : YRECUMF
+USE YOE_CUCONVCA, ONLY : YRECUCONVCA
 
 
 !-----------------------------------------------------------------------
@@ -84,7 +84,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CONVECTION_CA_LAYER',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
+ASSOCIATE(NLIVES=>YRECUCONVCA%NLIVES, &
+ & LMFPROFP=>YRECUMF%LMFPROFP, &
+ & TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 

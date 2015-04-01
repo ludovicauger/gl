@@ -49,6 +49,8 @@ SUBROUTINE SRTM_VRTQDR &
 !        ORIGINAL : 02-10-04
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
+!        J.Hague  : 21-10-2014 Vector Optimisation for Cray
+!        F. Vana  : 05-Mar-2015 Support for single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -88,7 +90,7 @@ INTEGER(KIND=JPIM) :: INDEX(KIDIA:KFDIA),ICOUNT,IC
 
 INTEGER(KIND=JPIM) :: IKP, IKX, JK, JL
 
-REAL(KIND=JPRB) :: ZREFLECT
+REAL(KIND=JPRB) :: ZREFLECT, ZEPSILON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -101,8 +103,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! PDBT(JK)   layer mean direct beam transmittance
 ! PTDBT(JK)  total direct beam transmittance at levels
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SRTM_VRTQDR',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+
+ZEPSILON = 100.*EPSILON(ZEPSILON)
 
 !-- link lowest layer with surface
 
@@ -114,76 +118,152 @@ DO JL = KIDIA, KFDIA
   ENDIF
 ENDDO
 ICOUNT=IC
+
 IF(ICOUNT==0)THEN
   IF (LHOOK) CALL DR_HOOK('SRTM_VRTQDR',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
-DO IC=1,ICOUNT
-  JL=INDEX(IC)
-  ZREFLECT=1.0_JPRB / (1.0_JPRB -PREFD(JL,KLEV+1)*PREFD(JL,KLEV))
-  PRUP(JL,KLEV)=PREF(JL,KLEV)+(PTRAD(JL,KLEV)* &
-   & ((PTRA(JL,KLEV)-PDBT(JL,KLEV))*PREFD(JL,KLEV+1)+ &
-   & PDBT(JL,KLEV)*PREF(JL,KLEV+1)))*ZREFLECT
-  PRUPD(JL,KLEV)=PREFD(JL,KLEV)+PTRAD(JL,KLEV)* &
-   & PTRAD(JL,KLEV)*PREFD(JL,KLEV+1)*ZREFLECT
-ENDDO
+! IF ICOUNT=KFDIA-KIDIA+1 remove indexed addressing to enable vectorisation
 
-!-- pass from bottom to top 
+IF(ICOUNT == KFDIA-KIDIA+1) THEN
 
-DO JK=1,KLEV-1
-  IKP=KLEV+1-JK                       
-  IKX=IKP-1
-  DO IC=1,ICOUNT
-    JL=INDEX(IC)
-    ZREFLECT=1.0_JPRB / (1.0_JPRB -PRUPD(JL,IKP)*PREFD(JL,IKX))
-    PRUP(JL,IKX)=PREF(JL,IKX)+(PTRAD(JL,IKX)* &
-     & ((PTRA(JL,IKX)-PDBT(JL,IKX))*PRUPD(JL,IKP)+ &
-     & PDBT(JL,IKX)*PRUP(JL,IKP)))*ZREFLECT
-    PRUPD(JL,IKX)=PREFD(JL,IKX)+PTRAD(JL,IKX)* &
-     & PTRAD(JL,IKX)*PRUPD(JL,IKP)*ZREFLECT
+  !-- link lowest layer with surface
+
+  DO JL = KIDIA, KFDIA
+    ZREFLECT=1.0_JPRB / (1.0_JPRB -PREFD(JL,KLEV+1)*PREFD(JL,KLEV))
+    PRUP(JL,KLEV)=PREF(JL,KLEV)+(PTRAD(JL,KLEV)* &
+     & ((PTRA(JL,KLEV)-PDBT(JL,KLEV))*PREFD(JL,KLEV+1)+ &
+     & PDBT(JL,KLEV)*PREF(JL,KLEV+1)))*ZREFLECT
+    PRUPD(JL,KLEV)=PREFD(JL,KLEV)+PTRAD(JL,KLEV)* &
+     & PTRAD(JL,KLEV)*PREFD(JL,KLEV+1)*ZREFLECT
   ENDDO
-ENDDO
 
-!-- upper boundary conditions
+  !-- pass from bottom to top 
 
-DO IC=1,ICOUNT
-  JL=INDEX(IC)
-  ZTDN(JL,1)=1.0_JPRB
-  PRDND(JL,1)=0.0_JPRB
-  ZTDN(JL,2)=PTRA(JL,1)
-  PRDND(JL,2)=PREFD(JL,1)
-ENDDO
-
-!-- pass from top to bottom
-
-DO JK=2,KLEV
-  IKP=JK+1
-  DO IC=1,ICOUNT
-    JL=INDEX(IC)
-    ZREFLECT=1.0_JPRB / (1.0_JPRB -PREFD(JL,JK)*PRDND(JL,JK))
-    ZTDN(JL,IKP)=PTDBT(JL,JK)*PTRA(JL,JK)+ &
-     & (PTRAD(JL,JK)*((ZTDN(JL,JK)-PTDBT(JL,JK))+ &
-     & PTDBT(JL,JK)*PREF(JL,JK)*PRDND(JL,JK))) * ZREFLECT
-    PRDND(JL,IKP)=PREFD(JL,JK)+PTRAD(JL,JK)*PTRAD(JL,JK) &
-     & *PRDND(JL,JK)*ZREFLECT
+  DO JK=1,KLEV-1
+    IKP=KLEV+1-JK                       
+    IKX=IKP-1
+    DO JL = KIDIA, KFDIA
+      ZREFLECT=1.0_JPRB / SIGN(MAX(ABS(1.0_JPRB -PRUPD(JL,IKP)*PREFD(JL,IKX)),&
+       & ZEPSILON),1.0_JPRB -PRUPD(JL,IKP)*PREFD(JL,IKX))
+      PRUP(JL,IKX)=PREF(JL,IKX)+(PTRAD(JL,IKX)* &
+       & ((PTRA(JL,IKX)-PDBT(JL,IKX))*PRUPD(JL,IKP)+ &
+       & PDBT(JL,IKX)*PRUP(JL,IKP)))*ZREFLECT
+      PRUPD(JL,IKX)=PREFD(JL,IKX)+PTRAD(JL,IKX)* &
+       & PTRAD(JL,IKX)*PRUPD(JL,IKP)*ZREFLECT
+    ENDDO
   ENDDO
-ENDDO
 
-!-- up and down-welling fluxes at levels
+  !-- upper boundary conditions
 
-DO JK=1,KLEV+1
-  DO IC=1,ICOUNT
-    JL=INDEX(IC)
-    ZREFLECT=1.0_JPRB / (1.0_JPRB - PRDND(JL,JK)*PRUPD(JL,JK))
-    PFU(JL,JK,KW(JL))=(PTDBT(JL,JK)*PRUP(JL,JK) + &
-     & (ZTDN(JL,JK)-PTDBT(JL,JK))*PRUPD(JL,JK))*ZREFLECT
-    PFD(JL,JK,KW(JL))=PTDBT(JL,JK) + (ZTDN(JL,JK)-PTDBT(JL,JK)+ &
-     & PTDBT(JL,JK)*PRUP(JL,JK)*PRDND(JL,JK))*ZREFLECT
+  DO JL = KIDIA, KFDIA
+    ZTDN(JL,1)=1.0_JPRB
+    PRDND(JL,1)=0.0_JPRB
+    ZTDN(JL,2)=PTRA(JL,1)
+    PRDND(JL,2)=PREFD(JL,1)
   ENDDO
-ENDDO
+
+  !-- pass from top to bottom
+
+  DO JK=2,KLEV
+    IKP=JK+1
+    DO JL = KIDIA, KFDIA
+      ZREFLECT=1.0_JPRB / (1.0_JPRB -PREFD(JL,JK)*PRDND(JL,JK))
+      ZTDN(JL,IKP)=PTDBT(JL,JK)*PTRA(JL,JK)+ &
+       & (PTRAD(JL,JK)*((ZTDN(JL,JK)-PTDBT(JL,JK))+ &
+       & PTDBT(JL,JK)*PREF(JL,JK)*PRDND(JL,JK))) * ZREFLECT
+      PRDND(JL,IKP)=PREFD(JL,JK)+PTRAD(JL,JK)*PTRAD(JL,JK) &
+       & *PRDND(JL,JK)*ZREFLECT
+    ENDDO
+  ENDDO
+
+  !-- up and down-welling fluxes at levels
+  
+  DO JK=1,KLEV+1
+    DO JL = KIDIA, KFDIA
+      ZREFLECT=1.0_JPRB / (1.0_JPRB - PRDND(JL,JK)*PRUPD(JL,JK))
+      PFU(JL,JK,KW(JL))=(PTDBT(JL,JK)*PRUP(JL,JK) + &
+       & (ZTDN(JL,JK)-PTDBT(JL,JK))*PRUPD(JL,JK))*ZREFLECT
+      PFD(JL,JK,KW(JL))=PTDBT(JL,JK) + (ZTDN(JL,JK)-PTDBT(JL,JK)+ &
+       & PTDBT(JL,JK)*PRUP(JL,JK)*PRDND(JL,JK))*ZREFLECT
+    ENDDO
+  ENDDO
+
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SRTM_VRTQDR',1,ZHOOK_HANDLE)
+ELSE ! ICOUNT /= KFDIA-KIDIA+1 Non-Vector (Original)
+
+  !-- link lowest layer with surface
+
+  DO IC=1,ICOUNT
+    JL=INDEX(IC)
+    ZREFLECT=1.0_JPRB / (1.0_JPRB -PREFD(JL,KLEV+1)*PREFD(JL,KLEV))
+    PRUP(JL,KLEV)=PREF(JL,KLEV)+(PTRAD(JL,KLEV)* &
+     & ((PTRA(JL,KLEV)-PDBT(JL,KLEV))*PREFD(JL,KLEV+1)+ &
+     & PDBT(JL,KLEV)*PREF(JL,KLEV+1)))*ZREFLECT
+    PRUPD(JL,KLEV)=PREFD(JL,KLEV)+PTRAD(JL,KLEV)* &
+     & PTRAD(JL,KLEV)*PREFD(JL,KLEV+1)*ZREFLECT
+  ENDDO
+  
+  !-- pass from bottom to top 
+  
+  DO JK=1,KLEV-1
+    IKP=KLEV+1-JK                       
+    IKX=IKP-1
+    DO IC=1,ICOUNT
+      JL=INDEX(IC)
+      ZREFLECT=1.0_JPRB / (1.0_JPRB -PRUPD(JL,IKP)*PREFD(JL,IKX))
+      PRUP(JL,IKX)=PREF(JL,IKX)+(PTRAD(JL,IKX)* &
+       & ((PTRA(JL,IKX)-PDBT(JL,IKX))*PRUPD(JL,IKP)+ &
+       & PDBT(JL,IKX)*PRUP(JL,IKP)))*ZREFLECT
+      PRUPD(JL,IKX)=PREFD(JL,IKX)+PTRAD(JL,IKX)* &
+       & PTRAD(JL,IKX)*PRUPD(JL,IKP)*ZREFLECT
+    ENDDO
+  ENDDO
+
+  !-- upper boundary conditions
+  
+  DO IC=1,ICOUNT
+    JL=INDEX(IC)
+    ZTDN(JL,1)=1.0_JPRB
+    PRDND(JL,1)=0.0_JPRB
+    ZTDN(JL,2)=PTRA(JL,1)
+    PRDND(JL,2)=PREFD(JL,1)
+  ENDDO
+  
+  !-- pass from top to bottom
+  
+  DO JK=2,KLEV
+    IKP=JK+1
+    DO IC=1,ICOUNT
+      JL=INDEX(IC)
+      ZREFLECT=1.0_JPRB / (1.0_JPRB -PREFD(JL,JK)*PRDND(JL,JK))
+      ZTDN(JL,IKP)=PTDBT(JL,JK)*PTRA(JL,JK)+ &
+       & (PTRAD(JL,JK)*((ZTDN(JL,JK)-PTDBT(JL,JK))+ &
+       & PTDBT(JL,JK)*PREF(JL,JK)*PRDND(JL,JK))) * ZREFLECT
+      PRDND(JL,IKP)=PREFD(JL,JK)+PTRAD(JL,JK)*PTRAD(JL,JK) &
+       & *PRDND(JL,JK)*ZREFLECT
+    ENDDO
+  ENDDO
+  
+  !-- up and down-welling fluxes at levels
+  
+  DO JK=1,KLEV+1
+    DO IC=1,ICOUNT
+      JL=INDEX(IC)
+      ZREFLECT=1.0_JPRB / (1.0_JPRB - PRDND(JL,JK)*PRUPD(JL,JK))
+      PFU(JL,JK,KW(JL))=(PTDBT(JL,JK)*PRUP(JL,JK) + &
+       & (ZTDN(JL,JK)-PTDBT(JL,JK))*PRUPD(JL,JK))*ZREFLECT
+      PFD(JL,JK,KW(JL))=PTDBT(JL,JK) + (ZTDN(JL,JK)-PTDBT(JL,JK)+ &
+       & PTDBT(JL,JK)*PRUP(JL,JK)*PRDND(JL,JK))*ZREFLECT
+    ENDDO
+  ENDDO
+ 
+ENDIF
+
+!     ------------------------------------------------------------------
+
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SRTM_VRTQDR',1,ZHOOK_HANDLE)
 END SUBROUTINE SRTM_VRTQDR

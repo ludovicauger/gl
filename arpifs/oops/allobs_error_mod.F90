@@ -121,12 +121,10 @@ use parkind1, only : jprb
 use yomhook,  only : lhook, dr_hook
 implicit none
 type(allobs_error), intent(in) :: self
-real(kind=jprb) :: zmin, zmax, zavg
 real(kind=jprb) :: r_mean
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_mean',0,ZHOOK_HANDLE)
-call minmaxavg(self%sigma, zmin, zmax, zavg)
-r_mean = zavg
+r_mean = meanval(self%sigma)
 IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_mean',1,ZHOOK_HANDLE)
 end function r_mean
 

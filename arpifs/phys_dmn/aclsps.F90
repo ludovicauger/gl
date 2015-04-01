@@ -156,13 +156,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACLSPS',0,ZHOOK_HANDLE)
 ASSOCIATE(RDTFAC=>YRPHY0%RDTFAC, &
- & TSPHY=>YRPHY2%TSPHY)
+ & TSPHY=>YRPHY2%TSPHY, &
+ & STPRE=>YRSTA%STPRE)
 !-----------------------------------------------------------------------
 
 !0/ computation of ZVETAF
 
 DO JLEV=KTDIA,JLEV
-  ZVETAF(JLEV)=YRSTA%STPRE(JLEV)/YRVAB%VP00
+  ZVETAF(JLEV)=STPRE(JLEV)/YRVAB%VP00
 ENDDO
 
 

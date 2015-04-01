@@ -65,6 +65,8 @@ SUBROUTINE LAITRI(KSLB1,KPROMA,KST,KPROF,KFLEV, &
 !   09-Nov-2009 F. Vana Split to scalar and vector alternatives.
 !   26-Jan-2010 R. El Khatib Fix optimisation directives for NEC
 !   08-Sep-2014 R. El Khatib Cleaning + use vector code if not rs6k
+!   K. Yessad (July 2014): Move some variables.
+!   23-Jun-2014 J. Hague: Select "Vector" alternative  for Cray
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -72,7 +74,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB     ,JPIA
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
-USE YOMPLDSW , ONLY : LOPT_RS6K
+USE YOMMP0 , ONLY : LOPT_RS6K
 
 !------------------------------------------------------------------------------
 
@@ -153,6 +155,12 @@ IV2L3=IV1L3+KSLB1
 IV3L1=IV2L1+KSLB1
 IV3L2=IV2L2+KSLB1
 
+#ifdef cray
+  IF(0==1)THEN  ! Use Vector code
+#else
+  IF (LOPT_SCALAR) THEN
+#endif
+
 ! Scalar code
 IF (LOPT_RS6K) THEN
 
@@ -160,7 +168,8 @@ IF (LOPT_RS6K) THEN
   DO JLEV=1,KFLEV
 
     ! interpolations in longitude
-    DO JROF=KST,KPROF
+!DIR$ PREFERVECTOR
+DO JROF=KST,KPROF
       ! interpolations in longitude, stencil level 0
       Z10(JROF)=PXSL(KL0(JROF,JLEV,1)+IV0L1)+PDLO(JROF,JLEV,1) &
        & *(PXSL(KL0(JROF,JLEV,1)+IV0L2)-PXSL(KL0(JROF,JLEV,1)+IV0L1))
@@ -170,6 +179,7 @@ IF (LOPT_RS6K) THEN
       Z01(JROF)=PXSL(KL0(JROF,JLEV,0)+IV1L1)+PDLO(JROF,JLEV,0) &
        & *(PXSL(KL0(JROF,JLEV,0)+IV1L2)-PXSL(KL0(JROF,JLEV,0)+IV1L1))
     ENDDO
+!DIR$ PREFERVECTOR
     DO JROF=KST,KPROF
       ZF111=PXSL(KL0(JROF,JLEV,1)+IV1L1)
       ZF211=PXSL(KL0(JROF,JLEV,1)+IV1L2)
@@ -185,6 +195,7 @@ IF (LOPT_RS6K) THEN
         Z11(JROF)=MAXJ(ZMIN,MINJ(ZMAX,Z11(JROF)))
       ENDIF
     ENDDO
+!DIR$ PREFERVECTOR
     DO JROF=KST,KPROF
       ZF121=PXSL(KL0(JROF,JLEV,2)+IV1L1)
       ZF221=PXSL(KL0(JROF,JLEV,2)+IV1L2)
@@ -200,6 +211,7 @@ IF (LOPT_RS6K) THEN
         Z21(JROF)=MAXJ(ZMIN,MINJ(ZMAX,Z21(JROF)))
       ENDIF
     ENDDO
+!DIR$ PREFERVECTOR
     DO JROF=KST,KPROF
       Z31(JROF)=PXSL(KL0(JROF,JLEV,3)+IV1L1)+PDLO(JROF,JLEV,3) &
        & *(PXSL(KL0(JROF,JLEV,3)+IV1L2)-PXSL(KL0(JROF,JLEV,3)+IV1L1))
@@ -207,6 +219,7 @@ IF (LOPT_RS6K) THEN
       Z02(JROF)=PXSL(KL0(JROF,JLEV,0)+IV2L1)+PDLO(JROF,JLEV,0) &
        & *(PXSL(KL0(JROF,JLEV,0)+IV2L2)-PXSL(KL0(JROF,JLEV,0)+IV2L1))
     ENDDO
+!DIR$ PREFERVECTOR
     DO JROF=KST,KPROF
       ZF112=PXSL(KL0(JROF,JLEV,1)+IV2L1)
       ZF212=PXSL(KL0(JROF,JLEV,1)+IV2L2)
@@ -222,6 +235,7 @@ IF (LOPT_RS6K) THEN
         Z12(JROF)=MAXJ(ZMIN,MINJ(ZMAX,Z12(JROF)))
       ENDIF
     ENDDO
+!DIR$ PREFERVECTOR
     DO JROF=KST,KPROF
       ZF122=PXSL(KL0(JROF,JLEV,2)+IV2L1)
       ZF222=PXSL(KL0(JROF,JLEV,2)+IV2L2)
@@ -237,6 +251,7 @@ IF (LOPT_RS6K) THEN
         Z22(JROF)=MAXJ(ZMIN,MINJ(ZMAX,Z22(JROF)))
       ENDIF
     ENDDO
+!DIR$ PREFERVECTOR
     DO JROF=KST,KPROF
       Z32(JROF)=PXSL(KL0(JROF,JLEV,3)+IV2L1)+PDLO(JROF,JLEV,3) &
        & *(PXSL(KL0(JROF,JLEV,3)+IV2L2)-PXSL(KL0(JROF,JLEV,3)+IV2L1))
@@ -293,6 +308,7 @@ ELSE   ! Vector code
     ! interpolations in longitude
 !CDIR NODEP
 !cdir gthreorder
+!DIR$ PREFERVECTOR
     DO JROF=KST,KPROF
       ! interpolations in longitude, stencil level 0
       ZZ10=PXSL(KL0(JROF,JLEV,1)+IV0L1)+PDLO(JROF,JLEV,1) &

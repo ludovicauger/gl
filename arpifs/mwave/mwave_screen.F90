@@ -23,6 +23,11 @@ subroutine mwave_screen (kobs, klev, kmaxchannels, &   ! in    : dimensions
 !     21-Sep-2010     A. Geer   All-sky AMSU-A
 !     01-Feb-2013     F. Baordo Passive ssmis obs over land + emissivity estimation implemented within rttov_scatt
 !     04-Oct-2013     A. Geer   MHS; obs over sea-ice
+!     19-Nove-2014     C. Lupu  Updates to sensors and platform lists from rttov_consts
+!     02-Jun-2014     N. Bormann  ATMS all-sky
+!     21-Nov-2014     H. Lawrence add MWHS-2
+!     22-Oct-2014     A. Geer   Remove sensitivity test as it's never used
+!     16-Dec-2014     A. Geer   More generic treatment of cloud-proxy computation
 
 !**** MODULES      
 
@@ -32,14 +37,15 @@ use yomhook , only: lhook, dr_hook
 
 !* IFS
 use yommwave, only: mwave_id, rlimit_lat, mwave_phys_type, mwave_rad_type, &
- & ldmwave_sens, mwave_missing, &
+ & mwave_missing, &
  & mwave_obs_tb,  mwave_negative_q, mwave_tsfc, mwave_land, mwave_ocean, mwave_coast,         &
  & mwave_ifs_sea_ice, mwave_obs_sea_ice, mwave_latitude, mwave_active, mwave_orog, mwave_tau, &
- & mwave_ok, mwave_ok_a1, mwave_sea_ice_assim, &
+ & mwave_ok, mwave_ok_a1, mwave_sea_ice_assim, mwave_snow_assim, &
  & mwave_missing_tb, ldmwave_land, &
- & mwave_chan_imager, mwave_chan_trop, luse_tau_screening   
+ & mwave_chan_imager, mwave_chan_trop, luse_tau_screening, &
+ & cprox_type_p37, cprox_type_si   
 use parmwave, only: rmwave_no_emis, rmostly_land
-use yomsats,  only: msensor_amsua, msensor_mhs
+use rttov_const,  only: inst_id_amsua, inst_id_mwhs2
 use yomancs,  only: rmdi, radians, rdegrees
 use yomcst,   only: rg
 
@@ -53,22 +59,6 @@ type (mwave_rad_type) , intent (inout) :: yd_mwave_rad  (:)
 
 !* Local variables
 
-! Gradient test 
-real (kind=jprb), target, allocatable :: zphys_p    (:,:)  
-real (kind=jprb), target, allocatable :: zphys_ph   (:,:)
-real (kind=jprb), target, allocatable :: zphys_t    (:,:)
-real (kind=jprb), target, allocatable :: zphys_q    (:,:)
-real (kind=jprb), target, allocatable :: zphys_cc   (:,:)
-real (kind=jprb), target, allocatable :: zphys_cwc  (:,:)
-real (kind=jprb), target, allocatable :: zphys_cic  (:,:)
-real (kind=jprb), target, allocatable :: zphys_rfl  (:,:)
-real (kind=jprb), target, allocatable :: zphys_sfl  (:,:)
-real (kind=jprb), target, allocatable :: zphys_crfl (:,:)
-real (kind=jprb), target, allocatable :: zphys_csfl (:,:)
-real (kind=jprb), target, allocatable :: zphys_pfrc (:,:)
-type (mwave_phys_type), allocatable   :: yl_mwave_phys_ad (:)
-type (mwave_rad_type), allocatable    :: yl_mwave_rad (:)
-
 ! AMSU-A surface emissivity parameters
 real(kind=jprb) :: zfreq(4), ze_ret(4), z_tb_err(4)
 real(kind=jprb) :: zlpw, z_ice, z_orog
@@ -79,11 +69,8 @@ integer (kind=jpim) :: i, ichan, ilev, jsat, inchan, ichan_grody
 ! Adjustment variables
 real (kind=jprb) :: zhook_handle
 
-
-
 !* INTERFACES
 #include "mwave_obsop.intfb.h"
-#include "mwave_obsop_ad.intfb.h"
 #include "mwave_emis.intfb.h"
 
 if (lhook) call dr_hook ('MWAVE_SCREEN',0,zhook_handle)
@@ -108,7 +95,7 @@ do i = 1, kobs
   enddo
 
   !* Check important channels and if data is missing or bad, reject whole obs
-  if ( mwave_id(jsat) % sensid == msensor_amsua ) then 
+  if ( mwave_id(jsat) % sensid == inst_id_amsua ) then 
 
     ! AMSU-A: for observation error (1-2), sea-ice detection (1,2,3,15), snow scattering (5) 
     if (     (.not. mwave_ok( yd_mwave_rad (i) % screen (1 ))) &
@@ -119,21 +106,34 @@ do i = 1, kobs
       yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_missing)
     endif
 
-  elseif (  mwave_id(jsat) % sensid == msensor_mhs ) then 
+  endif
+
+  if (  mwave_id(jsat) % cprox_type_ocean == cprox_type_si .or. &
+     & (mwave_id(jsat) % cprox_type_land  == cprox_type_si .and. mwave_id(jsat) % obs_over_land) ) then 
    
-    ! MHS: for observation error (1-2), 
-    if (     (.not. mwave_ok( yd_mwave_rad (i) % screen (mwave_id(jsat) % i91h))) &
-      & .or. (.not. mwave_ok( yd_mwave_rad (i) % screen (mwave_id(jsat) % i150h)))) then 
+    ! Scattering index to drive obs error needs these channels
+    if ( mwave_id(jsat) % i91h /= -1 .and. mwave_id(jsat) % i150h /= -1) then
+      if (     (.not. mwave_ok( yd_mwave_rad (i) % screen (mwave_id(jsat) % i91h))) &
+        & .or. (.not. mwave_ok( yd_mwave_rad (i) % screen (mwave_id(jsat) % i150h)))) then 
+        yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_missing)
+      endif
+    else
       yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_missing)
     endif
 
-  else
+  endif
+
+  if ( mwave_id(jsat) % cprox_type_ocean == cprox_type_p37 ) then
 
     ! Imagers: for observation error
-    if ( .not. mwave_ok( yd_mwave_rad (i) % screen (mwave_id(jsat) % i37v) )) &
-     & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_missing)
-    if ( .not. mwave_ok( yd_mwave_rad (i) % screen (mwave_id(jsat) % i37h) )) &
-     & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_missing)
+    if ( mwave_id(jsat) % i37v /= -1 .and. mwave_id(jsat) % i37h /= -1) then
+      if ( .not. mwave_ok( yd_mwave_rad (i) % screen (mwave_id(jsat) % i37v) )) &
+      & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_missing)
+      if ( .not. mwave_ok( yd_mwave_rad (i) % screen (mwave_id(jsat) % i37h) )) &
+      & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_missing)
+    else
+      yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_missing)
+    endif
 
   endif
 
@@ -207,9 +207,21 @@ do i = 1, kobs
       ! * OBS OVER LAND
       if (.not. luse_tau_screening) then 
 
-        ! SURFACE TEMP      
-        if (yd_mwave_phys (i) % tsk < 278.0_JPRB) &
-          & yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_tsfc)
+        ! low surface temperature = possible snow     
+        if (yd_mwave_phys (i) % tsk < 278.0_JPRB) then
+
+          ! Don't ever assimilate imager channels over possible snow
+          if ( mwave_id(jsat) % chantype(ichan) == mwave_chan_imager ) then
+            yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_tsfc)
+          endif
+
+          ! Sounding channels 
+          if ( mwave_id(jsat) % chantype(ichan) >= mwave_chan_trop ) then
+            ! Assimilated with dynamic emissivity retrieval (some channels still blacklisted!)
+            yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_snow_assim)
+          endif
+
+        endif
 
         ! OROGRAPHY
         z_orog = yd_mwave_phys (i) % orog / rg  !convert to metres
@@ -222,14 +234,37 @@ do i = 1, kobs
 
         endif
 
-        if ( (z_orog > 1000.0_JPRB) .and. (ichan == mwave_id(jsat) % i183pm3) ) &
+        ! 183GHz channels orography screening
+        if ( (z_orog > 1000.0_JPRB) .and. (ichan == mwave_id(jsat) % i183pm3 .or. ichan == mwave_id(jsat) % i183pm4_5) ) &
             & yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_orog)
 
-        if ( (z_orog > 1500.0_JPRB) .and. (ichan == mwave_id(jsat) % i183pm1) ) &
+        if ( (z_orog > 1500.0_JPRB) .and. (ichan == mwave_id(jsat) % i183pm1 .or. ichan == mwave_id(jsat) % i183pm1_8) ) &
             & yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_orog)
-      endif
 
-   endif 
+        ! 118GHz channel orography screening
+        if ( mwave_id(jsat) % sensid == inst_id_mwhs2 ) then
+
+          if( abs(yd_mwave_rad (i) % lat) <= 30.0_JPRB ) then
+
+            if ( (z_orog > 500.0_JPRB) .and. (ichan >= 7 .and. ichan <= 9) ) &
+              & yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_orog)
+
+            if ( (z_orog > 1500.0_JPRB) .and. (ichan == 6) ) & 
+            & yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_orog)
+
+          else
+
+            if ( (z_orog > 1000.0_JPRB) .and. (ichan >= 7 .and. ichan <= 9) ) &
+            & yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_orog)
+
+            if ( (z_orog > 2000.0_JPRB) .and. (ichan == 6) ) & 
+            & yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_orog)
+
+          endif
+        endif
+
+      endif  
+    endif 
 
   enddo 
 
@@ -253,6 +288,21 @@ if ( mwave_id(jsat) % obs_over_land .or. mwave_id(jsat) % obs_over_seaice ) then
     enddo
   endif
 
+  do i = 1, kobs
+    do ichan = 1, mwave_id(jsat) % nchannels
+      if ( btest(yd_mwave_rad (i) % screen(ichan), mwave_snow_assim) ) then
+
+        ! Snow assimilation only operates in a narrow zone where 150 GHz is transparent enough to do a tolerable retrieval
+        ! yet the channel to be assimilated is not too sensitive to the surface itself!
+        ! AJGDB ideally you might consider applying this to sea-ice, which is the same, but sea-ice biases help the scores...
+        if ( (yd_mwave_rad (i) % tausfc_clr(ichan) == rmdi) .or. (yd_mwave_rad (i) % tausfc_clr(ichan) > 0.2_JPRB) ) then
+          yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_tau)
+        endif
+
+      endif
+    enddo
+  enddo
+
 endif
 
 
@@ -261,7 +311,7 @@ do i = 1, kobs
   jsat = yd_mwave_rad (i) % isat 
   inchan = mwave_id(jsat) % nchannels
 
-  if ( mwave_id(jsat) % sensid == msensor_amsua .and. abs(yd_mwave_rad (i) % lat) > 45.0_JPRB .and. &
+  if ( mwave_id(jsat) % sensid == INST_ID_AMSUA .and. abs(yd_mwave_rad (i) % lat) > 45.0_JPRB .and. &
         & .not. btest(yd_mwave_rad (i) % screen(1), mwave_land) ) then
 
     ! AMSU-A - check for sea-ice in observations and compute sea ice emissivity from them (as emis_mw_n.F90)
@@ -317,8 +367,10 @@ do i = 1, kobs
     elseif( btest(yd_mwave_rad (i) % screen(ichan),  mwave_ifs_sea_ice) ) then 
 
       if (yd_mwave_phys (i) % sim > 0.5_JPRB) then 
-        ! Use a default sea ice emissivity
-        yd_mwave_rad (i) % emis_rtin (ichan)   = 0.97_JPRB
+        ! Use a default sea ice emissivity if none has been set so far
+        if ( yd_mwave_rad (i) % emis_rtin (ichan) == rmwave_no_emis ) then
+          yd_mwave_rad (i) % emis_rtin (ichan)   = 0.7_JPRB
+        endif
       else
         ! "Open ocean" - force RTTOV to compute sea surface emissivity   
         yd_mwave_rad (i) % emis_rtin (ichan) = rmwave_no_emis
@@ -337,126 +389,6 @@ enddo
 ! (3) Call forward operator
 
 call mwave_obsop (kobs, klev, kmaxchannels, yd_mwave_phys, yd_mwave_rad)
-
-! (4) Apply sensitivity test using gradient norm
-
-if (ldmwave_sens) then  
-
-  allocate( zphys_p   (kobs,klev), zphys_ph  (kobs,klev+1) ) 
-  allocate( zphys_t   (kobs,klev), zphys_q   (kobs,klev) )
-  allocate( zphys_cc  (kobs,klev), zphys_cwc (kobs,klev) ) 
-  allocate( zphys_cic (kobs,klev), zphys_rfl (kobs,klev) )
-  allocate( zphys_sfl (kobs,klev), zphys_crfl(kobs,klev) ) 
-  allocate( zphys_csfl(kobs,klev), zphys_pfrc(kobs,klev) )
-  allocate( yl_mwave_phys_ad (kobs), yl_mwave_rad (kobs) )
-
-  do i = 1, kobs
-    yl_mwave_phys_ad (i) % nlevels   = klev
-    yl_mwave_phys_ad (i) % p   => zphys_p   (i,:)
-    yl_mwave_phys_ad (i) % ph  => zphys_ph  (i,:)
-    yl_mwave_phys_ad (i) % t   => zphys_t   (i,:)
-    yl_mwave_phys_ad (i) % q   => zphys_q   (i,:)
-    yl_mwave_phys_ad (i) % rfl => zphys_rfl (i,:)
-    yl_mwave_phys_ad (i) % sfl => zphys_sfl (i,:)
-    yl_mwave_phys_ad (i) % crfl=> zphys_crfl(i,:)
-    yl_mwave_phys_ad (i) % csfl=> zphys_csfl(i,:)
-    yl_mwave_phys_ad (i) % cwc => zphys_cwc (i,:)
-    yl_mwave_phys_ad (i) % cic => zphys_cic (i,:)
-    yl_mwave_phys_ad (i) % cc  => zphys_cc  (i,:)
-    yl_mwave_phys_ad (i) % pfrc=> zphys_pfrc(i,:)
-  enddo
-
-  do i = 1, kobs
-
-    yl_mwave_rad (i) % screen(:) = 0
-
-    !* Nominal channel's unified perturbation      
-    yl_mwave_rad (i) % ad (1:kmaxchannels) = 0.0_JPRB       
-    yl_mwave_rad (i) % ad (mwave_id(jsat) % nchan_sens) = 1.0_JPRB      
-    yl_mwave_rad (i) % grad_norm (:)    = 0.0_JPRB    
-    yl_mwave_rad (i) % screen(:)        = yd_mwave_rad (i) % screen(:)
-    yl_mwave_rad (i) % emis_rtin(:)     = yd_mwave_rad (i) % emis_rtin(:)
-    yl_mwave_rad (i) % zenith           = yd_mwave_rad (i) % zenith
-
-    !* Initialization      
-    yl_mwave_phys_ad (i) % u10 = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % v10 = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % t2m = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % q2m = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % tsk = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % lsm = 0.0_JPRB 
-
-    yl_mwave_phys_ad (i) % p  (1:klev)   = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % ph (1:klev+1) = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % t  (1:klev)   = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % q  (1:klev)   = 0.0_JPRB 
-
-    yl_mwave_phys_ad (i) % rfl (1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % sfl (1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % crfl(1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % csfl(1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % cwc (1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % cic (1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % cc  (1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (i) % pfrc(1:klev) = 0.0_JPRB 
-
-  enddo
-
-  !* Call AD    
-  call mwave_obsop_ad (kobs, klev, kmaxchannels, 0, yd_mwave_phys, yl_mwave_phys_ad, yl_mwave_rad) 
-
-  do i = 1, kobs
-
-    jsat = yd_mwave_rad (i) % isat 
-
-    !* Sum up norm of gradients scaled with state dependent 'variability'
-    if (mwave_ok_a1( yd_mwave_rad (i) % screen(1:mwave_id(jsat) % nchannels) )) then  
-
-        !* Surface contribution
-      yl_mwave_rad (i) % grad_norm (1) = yl_mwave_phys_ad (i) % u10 * yl_mwave_phys_ad (i) % u10 & 
-        & * yd_mwave_phys    (i) % u10 * yd_mwave_phys    (i) % u10 * 0.04 &
-        & + yl_mwave_phys_ad (i) % v10 * yl_mwave_phys_ad (i) % v10 &
-        & * yd_mwave_phys    (i) % v10 * yd_mwave_phys    (i) % v10 * 0.04
-
-      yl_mwave_rad (i) % grad_norm (2) = yl_mwave_phys_ad (i) % tsk * yl_mwave_phys_ad (i) % tsk &
-        & * yd_mwave_phys    (i) % tsk * yd_mwave_phys    (i) % tsk
-
-      !* Atmospheric contribution
-      do ilev = 1, klev
-        yl_mwave_rad (i) % grad_norm (3) = yl_mwave_rad (i) % grad_norm (3) &
-         & + yl_mwave_phys_ad (i) % t   (ilev) * yl_mwave_phys_ad (i) % t   (ilev) &
-         & * yd_mwave_phys    (i) % t   (ilev) * yd_mwave_phys    (i) % t   (ilev)    
-        yl_mwave_rad (i) % grad_norm (4) = yl_mwave_rad (i) % grad_norm (4) &
-         & + yl_mwave_phys_ad (i) % q   (ilev) * yl_mwave_phys_ad (i) % q   (ilev) &
-         & * yd_mwave_phys    (i) % q   (ilev) * yd_mwave_phys    (i) % q   (ilev) * 0.010
-        yl_mwave_rad (i) % grad_norm (5) = yl_mwave_rad (i) % grad_norm (5) &
-         & + yl_mwave_phys_ad (i) % rfl (ilev) * yl_mwave_phys_ad (i) % rfl (ilev) &
-         & * yd_mwave_phys    (i) % rfl (ilev) * yd_mwave_phys    (i) % rfl (ilev) * 0.025  
-        yl_mwave_rad (i) % grad_norm (6) = yl_mwave_rad (i) % grad_norm (6) &
-         & + yl_mwave_phys_ad (i) % sfl (ilev) * yl_mwave_phys_ad (i) % sfl (ilev) &
-         & * yd_mwave_phys    (i) % sfl (ilev) * yd_mwave_phys    (i) % sfl (ilev) * 0.025  
-        yl_mwave_rad (i) % grad_norm (7) = yl_mwave_rad (i) % grad_norm (7) &
-         & + yl_mwave_phys_ad (i) % cwc (ilev) * yl_mwave_phys_ad (i) % cwc (ilev) &
-         & * yd_mwave_phys    (i) % cwc (ilev) * yd_mwave_phys    (i) % cwc (ilev) * 0.025
-        yl_mwave_rad (i) % grad_norm (8) = yl_mwave_rad (i) % grad_norm (8) &
-         & + yl_mwave_phys_ad (i) % cic (ilev) * yl_mwave_phys_ad (i) % cic (ilev) &
-         & * yd_mwave_phys    (i) % cic (ilev) * yd_mwave_phys    (i) % cic (ilev) * 0.025 
-        yl_mwave_rad (i) % grad_norm (9) = yl_mwave_rad (i) % grad_norm (9) &
-         & + yl_mwave_phys_ad (i) % cc  (ilev) * yl_mwave_phys_ad (i) % cc  (ilev) &
-         & * yd_mwave_phys    (i) % cc  (ilev) * yd_mwave_phys    (i) % cc  (ilev) * 0.040
-      enddo
-
-      yd_mwave_rad (i) % grad_norm (:) = yl_mwave_rad (i) % grad_norm (:)
-
-    endif
-  enddo
-
-  deallocate( zphys_p, zphys_ph, zphys_t, zphys_q)
-  deallocate( zphys_cc, zphys_cwc, zphys_cic, zphys_rfl)
-  deallocate( zphys_sfl, zphys_crfl, zphys_csfl, zphys_pfrc)
-  deallocate( yl_mwave_phys_ad, yl_mwave_rad)
-
-endif
 
 if (lhook) call dr_hook ('MWAVE_SCREEN',1,zhook_handle)
 

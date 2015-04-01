@@ -57,7 +57,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMPHYDER, ONLY : DIMENSION_TYPE, MASK_GFL_TYPE, STATE_TYPE
 USE YOMGMV   , ONLY : YRGMV
 USE YOM_YGFL , ONLY : YGFL
-USE YOECLDP  , ONLY : NCLV, NCLDQL, NCLDQR, NCLDQI, NCLDQS
+USE YOECLDP  , ONLY : YRECLDP, NCLDQR, NCLDQS, NCLV, NCLDQI, NCLDQL
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -87,10 +87,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-ASSOCIATE(YT1=>YRGMV%YT1, &
- & YI=>YGFL%YI, YL=>YGFL%YL, YA=>YGFL%YA, &
- & YQ=>YGFL%YQ, YS=>YGFL%YS, YR=>YGFL%YR, YO3=>YGFL%YO3)
 IF (LHOOK) CALL DR_HOOK('LOCAL_STATE_INI',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, YA=>YGFL%YA, YI=>YGFL%YI, &
+ & YL=>YGFL%YL, YO3=>YGFL%YO3, YQ=>YGFL%YQ, YR=>YGFL%YR, YS=>YGFL%YS, &
+ & YT1=>YRGMV%YT1)
 
 !-----------------------------------------------------------------------
 
@@ -261,6 +261,8 @@ tendency_loc%o3=> PSTATE_ARRL(:,:,ICOUNT)
 IF (ICOUNT > IDIM0) CALL ABOR1('NUMBER OF ARRAYS IN PSTATE_ARRL EXCEEDS ITS ALLOCATED SPACE')
 
 ! Initialization
+!DIR$ PREFERVECTOR
+!DIR$ NOPATTERN
 PSTATE_ARRL(:,:,:) = 0.0_JPRB
 
 ! -----------------------------------------
@@ -318,6 +320,6 @@ IF (keymask%qs) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('LOCAL_STATE_INI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('LOCAL_STATE_INI',1,ZHOOK_HANDLE)
 END SUBROUTINE LOCAL_STATE_INI

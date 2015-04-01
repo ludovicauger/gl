@@ -67,6 +67,7 @@ SAVE
 !          0=old format, 1=new format
 ! VALHIO, VBHIO : vertical hybrid coordinate as defined in files headers
 
+TYPE :: TOPH
 CHARACTER(LEN=210):: CFNSH
 CHARACTER(LEN=16) :: CFNGG
 CHARACTER(LEN=16) :: CFNISH
@@ -121,5 +122,9 @@ INTEGER(KIND=JPIM) :: NCADFORM
 
 REAL(KIND=JPRB),ALLOCATABLE :: VALHIO(:)
 REAL(KIND=JPRB),ALLOCATABLE :: VBHIO(:)
+END TYPE TOPH
+
+TYPE(TOPH), POINTER :: YROPH => NULL()
+
 !     ------------------------------------------------------------------
 END MODULE YOMOPH

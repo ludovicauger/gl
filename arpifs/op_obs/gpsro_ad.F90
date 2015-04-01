@@ -123,8 +123,8 @@ REAL(KIND=JPRB) :: ZCOMP_WET_INV_HAT(YRDIMV%nflevg)        ! inverse of comp. of
 
 ! initialise local adjoint variables
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('GPSRO_AD',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 Z_PRES_HAT(:)   = 0.0_JPRB
 Z_TEMP_HAT(:)   = 0.0_JPRB
 Z_Q_HAT(:)      = 0.0_JPRB
@@ -310,9 +310,9 @@ ENDDO
 
 P_ZXPP_HAT(:,:)=0.0_JPRB
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPSRO_AD',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE gpsro_AD

@@ -147,36 +147,45 @@ ztheta_min = -ztheta_tan
 ztheta_max =  ztheta_tan
 
 
+! set the kvals used in the 1d calculation
+
+zkval(:,:) = 1.5E-4_JPRB ! climatological value 
+zkval_prime(:,:) = 0.0_JPRB
+
+
 DO i = 1,klev-1
 
    DO j = 1, khoriz
+     
+     IF (prefrac(i,j) > 0.0_JPRB .AND. prefrac(i+1,j) > 0.0_JPRB) THEN 
    
-      zkval(i,j) = LOG(prefrac(i,j)/prefrac(i+1,j))/MAX((pnr(i+1,j) - pnr(i,j)),1.0_JPRB)
+       zkval(i,j) = LOG(prefrac(i,j)/prefrac(i+1,j))/MAX((pnr(i+1,j) - pnr(i,j)),1.0_JPRB)
       
-      IF (zkval(i,j) > 1.0E-6_JPRB) THEN
+       IF (zkval(i,j) > 1.0E-6_JPRB) THEN
       
         zkval_prime(i,j) = ((zkval(i,j)*(pnr_prime(i,j)-pnr_prime(i+1,j))) + &
                   & (prefrac_prime(i,j)/prefrac(i,j)-              &
                   &  prefrac_prime(i+1,j)/prefrac(i+1,j)))/        &
                   &  MAX(1.0_JPRB,(pnr(i+1,j)-pnr(i,j)))
                     
-      ELSE
+       ELSE
       
         zkval(i,j)=1.0E-6_JPRB
         zkval_prime(i,j) = 0.0_JPRB
             
-      ENDIF        
+       ENDIF        
       
 ! limit the maximum gradient      
       
-      IF (zkval(i,j) > (DN_DX_MAX/prefrac(i,j))) THEN
+       IF (zkval(i,j) > (DN_DX_MAX/prefrac(i,j))) THEN
       
           zkval(i,j) = DN_DX_MAX/prefrac(i,j)
           zkval_prime(i,j) = - zkval(i,j)/prefrac(i,j)*prefrac_prime(i,j)
       
-      ENDIF 
+       ENDIF 
       
-      
+    ENDIF        
+            
   ENDDO
    
 ENDDO   
@@ -342,11 +351,11 @@ OBLOOP: DO in=1,kobs
          IF ( i < MIN(in_2d,klev-1)) THEN
 
 ! set the set the splitting
-	  
+  
              isplit = ksplit
 
 ! smaller steps near tangent point.
-	
+
                 IF (i - ibot < 2) isplit = 2*ksplit
         
              IF (i == ibot) THEN
@@ -363,15 +372,15 @@ OBLOOP: DO in=1,kobs
                 ik = INT((zy(2) + ztheta_tan)/pdsep)+1
                 ik = MIN(MAX(1,ik),khoriz)
                 
-		
+
                 IF ((prefrac(i,ik) < 0.0_JPRB)   .OR.&
                 &    prefrac(i,ik) == RMDI) THEN
-	       
+       
                    ll_intercept = .TRUE.
-	       
+       
                 ELSE
-		
-		    
+
+    
                 zdr_max = (pradius(i+1,ik)-pradius(i,ik))/REAL(isplit)
                 zdr_max_prime = (pradius_prime(i+1,ik)-pradius_prime(i,ik))/REAL(isplit)
             
@@ -439,7 +448,7 @@ OBLOOP: DO in=1,kobs
                 ikdum = ikdum + 1 
             
                 DO jj = 1, 2
-	    
+    
                    zyt(:) = zy(:)            
                    zyt_prime(:) = zy_prime(:)  
                       
@@ -447,12 +456,12 @@ OBLOOP: DO in=1,kobs
 
                       zyt(:) = zyt(:) + zdydh(:)*zh2
                       zyt_prime(:) = zyt_prime(:) + zdydh(:)*zh2_prime + zdydh_prime(:)*zh2
-		      		      
+            
                    ENDIF
 
 
-! where are we in the plane	    
-	    	               
+! where are we in the plane    
+                   
                    ik = INT((zyt(2) + ztheta_tan)/pdsep)+1
                    ik = MIN(MAX(1,ik),khoriz-1)
                    ikp1 = ik+1
@@ -468,7 +477,7 @@ OBLOOP: DO in=1,kobs
                   ! intercepted the orography - EXIT
 
                       ll_intercept = .TRUE.
-		   
+   
                    ENDIF 
 
  
@@ -480,7 +489,7 @@ OBLOOP: DO in=1,kobs
                            
                        zhwt1 = (REAL(ik)*pdsep - (zyt(2)+ztheta_tan))/pdsep  
                        zhwt1_prime = - zyt_prime(2)/pdsep
-		       		         
+                
                        zhwt2 = 1.0_JPRB - zhwt1
                        zhwt2_prime = - zhwt1_prime            
                    
@@ -488,7 +497,7 @@ OBLOOP: DO in=1,kobs
             
                        zhwt1 = 1.0_JPRB
                        zhwt2 = 0.0_JPRB
-		       
+       
                        zhwt1_prime = 0.0_JPRB
                        zhwt2_prime = 0.0_JPRB
               
@@ -496,39 +505,39 @@ OBLOOP: DO in=1,kobs
                        
                        zhwt1 = 0.0_JPRB
                        zhwt2 = 1.0_JPRB
-		       
+       
                        zhwt1_prime = 0.0_JPRB
                        zhwt2_prime = 0.0_JPRB
               
                    ENDIF    
 
 
-!		   
+!   
 ! calculate the gradients at that point
 !
 
                    zdydh(1) = MAX(1.0E-10_JPRB,COS(zyt(3)))
-		   
+   
                    IF (COS(zyt(3)) > 1.0E-10_JPRB) THEN
-		   
+   
                       zdydh_prime(1) = -SIN(zyt(3))*zyt_prime(3)
-		      
+      
                    ELSE
-		      
+      
                       zdydh_prime(1) = 0.0_JPRB
-		             
+             
                    ENDIF        
 
                    zdydh(2) = zamult*SIN(zyt(3))/(zyt(1)+zrtan)
 
                    zdydh_prime(2) = (zamult*COS(zyt(3))*zyt_prime(3)-zdydh(2)* &
               &    (zyt_prime(1) + zrtan_prime))/(zyt(1)+zrtan)
-	   
+   
 
 !
 ! interpolate refractivity and radius to point in plane.
 !
-		 	    
+     
                    zref_up  = zhwt1*prefrac(i+1,ik)+zhwt2*prefrac(i+1,ikp1)
 
                    zref_up_prime = zhwt1*prefrac_prime(i+1,ik) + &
@@ -565,17 +574,17 @@ OBLOOP: DO in=1,kobs
 
 
 ! estimate radial gradient
-	    
+    
                    IF ((zref_up - zref_low) > -1.0E-10_JPRB) THEN
-		   		   
+      
                       zdndr2 = 1.0E-6_JPRB*(zref_up-zref_low)/(zrad_up-zrad_low)  ! +ve refrac gradient
-	       
+       
                       zdndr2_prime = 1.0E-6_JPRB*(zref_up_prime-zref_low_prime) &
                     & /(zrad_up-zrad_low) - &
                     & zdndr2/(zrad_up-zrad_low)*(zrad_up_prime-zrad_low_prime)
 
                    ELSE
-	    
+    
                        zkval_theta = LOG(zref_low/zref_up)/(zrad_up-zrad_low)
 
                        zkval_theta_prime = (zref_low_prime/zref_low - zref_up_prime/zref_up + &
@@ -592,7 +601,7 @@ OBLOOP: DO in=1,kobs
                            zed_prime = 0.0_JPRB
 
                        ENDIF 
-	          
+          
                        zdndr = - 1.0E-6_JPRB*zkval_theta*zref_low*EXP(-zkval_theta*zed)
 
                        zdndr_prime = zdndr*((1.0_JPRB/zkval_theta - zed)*zkval_theta_prime + &
@@ -612,7 +621,7 @@ OBLOOP: DO in=1,kobs
 
                        ENDIF
 
-		  
+  
                    ENDIF  
 
 
@@ -622,16 +631,16 @@ OBLOOP: DO in=1,kobs
                 &  SIN(zyt(3))*(zdndr2_prime - 1.0_JPRB/(zyt(1)+zrtan)**2* &
                 &  (zyt_prime(1) + zrtan_prime))
                    
-		   
+   
                    zdydh(4) = - SIN(zyt(3))*zdndr2
                    zdydh_prime(4)  = - COS(zyt(3))*zdndr2*zyt_prime(3) - SIN(zyt(3))*zdndr2_prime               
-	       
+       
               ENDDO  ! jj
 
               IF (ll_intercept) EXIT 
-		  
+  
 ! update with latest estimate of gradient            
-	    
+    
               zyt(:) = zy(:) + zdydh(:)*zh
 
               zyt_prime(:) = zy_prime(:) +  zdydh_prime(:)*zh +  zdydh(:)*zh_prime 
@@ -643,10 +652,10 @@ OBLOOP: DO in=1,kobs
               ik = INT((zyt(2) + ztheta_tan)/pdsep)+1
               ik = MIN(MAX(1,ik),khoriz-1)
               ikp1 = ik+1
-	      
-	      
+      
+      
 ! next step
-	       
+       
               IF ((prefrac(i,ik) < 0.0_JPRB)   .OR.&
               &   (prefrac(i,ikp1) < 0.0_JPRB) .OR. &
               &    prefrac(i,ik) == RMDI       .OR. &
@@ -654,10 +663,10 @@ OBLOOP: DO in=1,kobs
 
 
 ! will next step hit orography
-	       
+       
               IF (ll_intercept) EXIT 
-	      
-	      
+      
+      
          
 ! horizontal weighting factor               
             
@@ -753,10 +762,10 @@ OBLOOP: DO in=1,kobs
                      
               zy(:) = zy(:) + zdydh(:)*zhuse 
               zy_prime(:) = zy_prime(:) + zdydh(:)*zhuse_prime + zdydh_prime(:)*zhuse
-	      
+      
               zalpha_half(iside) = zy(4)
               zalpha_half_prime(iside) = zy_prime(4)
-	      
+      
          
               IF (LLEAVING) EXIT
                              
@@ -891,7 +900,7 @@ OBLOOP: DO in=1,kobs
 ! Assume a constant gradient 
     
              ZDN_DX = (PREFRAC(i+1,ik)-PREFRAC(i,ik))/(PNR(i+1,ik)-PNR(i,ik))
-	     
+     
              ZDN_DX_PRIME = (PREFRAC_PRIME(i+1,ik)-PREFRAC_PRIME(i,ik))/(PNR(i+1,ik)-PNR(i,ik)) - &
            & ZDN_DX/(PNR(i+1,ik)-PNR(i,ik))*(PNR_PRIME(i+1,ik)-PNR_PRIME(i,ik))
        
@@ -906,15 +915,15 @@ OBLOOP: DO in=1,kobs
        
                 ZTLOW = SQRT( PNR(i,ik)-PA(IN))
                 ZTLOW_PRIME = 0.5_JPRB/SQRT( PNR(i,ik)-PA(IN))*PNR_PRIME(i,ik)
-	
+
              ENDIF
-	          	      
+                
              ZDALPHA  = - 1.0E-6_JPRB*SQRT(2.0_JPRB*PA(IN))* ZDN_DX*(ZTUP-ZTLOW)
        
              ZDALPHA_PRIME  = - 1.0E-6_JPRB*SQRT(2.0_JPRB*PA(IN))* &
        &     (ZDN_DX_PRIME*(ZTUP-ZTLOW) + ZDN_DX*(ZTUP_PRIME-ZTLOW_PRIME))
-       	     
-		      
+            
+      
          ELSE
 
 
@@ -1041,7 +1050,7 @@ OBLOOP: DO in=1,kobs
                       &        (znr_low -zaval + 0.5_JPRB/zkval(i,ik))*zkval_prime(i,ik) + &
                       &        zkval(i,ik)*znr_low_prime ) 
         
-	
+
 
            ENDIF
 

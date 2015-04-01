@@ -78,10 +78,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & YCOMP=>YGFL%YCOMP)
 IF (LHOOK) CALL DR_HOOK('GPMKTEND',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NUMFLDS=>YGFL%NUMFLDS, &
+ & YCOMP=>YGFL%YCOMP, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -94,7 +95,7 @@ DO JLEV=1,NFLEVG
   ENDDO
 ENDDO
 
-DO JGFL=1,YGFL%NUMFLDS
+DO JGFL=1,NUMFLDS
   IF(YCOMP(JGFL)%LT1) THEN
     DO JLEV=1,NFLEVG
       DO JROF=KST,KEND
@@ -107,6 +108,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPMKTEND',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPMKTEND',1,ZHOOK_HANDLE)
 END SUBROUTINE GPMKTEND

@@ -193,11 +193,10 @@ LOGICAL :: LLDER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE( &
- & ERPK=>YREGEO%ERPK)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPVCMUS',0,ZHOOK_HANDLE)
+ASSOCIATE(ERPK=>YREGEO%ERPK)
 ! * Computation of "mu_s" at full levels:
 
 ZUSG=1.0_JPRB/RG
@@ -304,6 +303,6 @@ ENDIF
 ! ------------------------------------------------------------------
 
 
-IF (LHOOK) CALL DR_HOOK('GPVCMUS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPVCMUS',1,ZHOOK_HANDLE)
 END SUBROUTINE GPVCMUS

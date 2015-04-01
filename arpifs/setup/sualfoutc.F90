@@ -29,24 +29,27 @@ SUBROUTINE SUALFOUTC
 !     Author.
 !     -------
 !        K. YESSAD (CNRM/GMAP).
+!        Original : FEB 1999
 
 !     Modifications.
 !     --------------
-!        Original : FEB 1999
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad (Feb 2010): use array RFORADTC
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE MODULE_RADTC_MIX, ONLY : YM_RADTC, RFORADTC, RFOAC
-USE YOMMP0   , ONLY : MY_REGION_NS
+USE YOMMP0   , ONLY : NPRINTLEV, MY_REGION_NS
 USE YOMMP    , ONLY : YRMP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -59,10 +62,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NTCMAX=>YRDIM%NTCMAX, &
- & NFRSTLAT=>YRMP%NFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('SUALFOUTC',0,ZHOOK_HANDLE)
+ASSOCIATE(NTCMAX=>YRDIM%NTCMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NFRSTLAT=>YRMP%NFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 !     ------------------------------------------------------------------
 
 !*  1. ALLOCATIONS.
@@ -100,6 +103,6 @@ ENDIF
 
 ! ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUALFOUTC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUALFOUTC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALFOUTC

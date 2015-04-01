@@ -108,7 +108,8 @@ MODULE YOMCMEMPAR
 ! CFINOUT   C : File format for input/output files: 'netcdf','grib,'ascii'
 
 !NAMERAD:
-! THETA    R : REAL: Incidence angle (in degres)
+! THETA    R : REAL: Incidence angle (in degres)  --> NOT HERE TO AVOID MIX WITH OTHER INC ANGLES
+!                                                 --> J. Munoz Sabater -  Sept 2012
 ! FGHZ     R : REAL: Microwave frequency in Ghz
 
 ! NAMELEV:
@@ -139,7 +140,6 @@ LOGICAL                   :: LOMASK_AUTO       !! For masking in case of wrong i
 CHARACTER(LEN=JPCHARLEN) ::  CFINOUT        !! Input/output file format
 
 REAL(KIND = JPRB) :: fghz        
-REAL(KIND = JPRB) :: theta      
 
 INTEGER(KIND=JPIM) :: nlay_soil
 INTEGER(KIND=JPIM) :: nobs_atm 
@@ -152,8 +152,6 @@ REAL(KIND = JPRB) :: ip_wcveg(2)
 REAL(KIND = JPRB) :: ip_Q
 
 REAL(KIND = JPRB) :: f
-REAL(KIND = JPRB) :: costheta
-REAL(KIND = JPRB) :: sintheta
 REAL(KIND = JPRB) :: lam
 REAL(KIND = JPRB) :: k
 REAL(KIND = JPRB) :: lamcm

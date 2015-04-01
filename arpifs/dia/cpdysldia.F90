@@ -59,6 +59,7 @@ SUBROUTINE CPDYSLDIA(KPROMA,LDFSTEP,KSTART,KPROF,KFLEV,&
 !  K. Yessad (May 2009): cleanings + improve comments.
 !  K. Yessad (Dec 2011): use YDGSGEOM and YDCSGEOM.
 !  T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!  K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -68,11 +69,11 @@ USE YOMLUN   , ONLY : NULERR
 USE YOMCST   , ONLY : RA, RPI, RD, RG
 USE YOMCVER  , ONLY : LVERTFE
 USE YOM_YGFL , ONLY : YGFL
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVERT  , ONLY : YRVAB, YRVETA
 USE YOMCSGEOM, ONLY : TCSGEOM
 USE YOMGSGEOM, ONLY : TGSGEOM
-USE YOMDYNCORE,ONLY : RJACSLDIA, RLIPSLDIA
+USE YOMDYNCORE,ONLY : RJACSLDIA, RLIPSLDIA 
 USE YOMDPHY  , ONLY : YRDPHY
 
 !     ------------------------------------------------------------------
@@ -132,10 +133,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NVEXTRDYN=>YRDPHY%NVEXTRDYN, &
- & NSLDIA=>YGFL%NSLDIA, YSLDIA=>YGFL%YSLDIA, &
- & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('CPDYSLDIA',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, NSLDIA=>YGFL%NSLDIA, YSLDIA=>YGFL%YSLDIA, &
+ & NVEXTRDYN=>YRDPHY%NVEXTRDYN, &
+ & TSTEP=>YRRIP%TSTEP)
 
 !     ------------------------------------------------------------------
 
@@ -393,6 +394,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPDYSLDIA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPDYSLDIA',1,ZHOOK_HANDLE)
 END SUBROUTINE CPDYSLDIA

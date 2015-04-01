@@ -102,13 +102,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FPPS',0,ZHOOK_HANDLE)
+ASSOCIATE(RDTDZ1=>YRSTA%RDTDZ1)
 
 !---------------------------------------------------------------------------
 
 !*       1.    COMPUTATION OF SURFACE PRESSURE
 !              -------------------------------
 
-ZDTDPHI=YRSTA%RDTDZ1/RG
+ZDTDPHI=RDTDZ1/RG
 ZSURF_PRES(KST:KND)=PRESH(KST:KND,KFLEV)
 ZIN_OROG(KST:KND)=PIN_GEOPH(KST:KND,KFLEV)
 
@@ -163,5 +164,6 @@ ENDDO
 
 !-------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('FPPS',1,ZHOOK_HANDLE)
 END SUBROUTINE FPPS

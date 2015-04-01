@@ -39,8 +39,8 @@ USE YOMDB
 USE YOMANCS  , ONLY : RMDI
 USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMNMEV  , ONLY : ND1EVENT
-USE YOMSATS  , ONLY : MSENSOR_ATMS, MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_MHS, &
-                    & MSENSOR_SSMIS, MSENSOR_SAPHIR
+USE RTTOV_CONST, ONLY: INST_ID_ATMS, INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_MHS, &
+                    & INST_ID_SSMIS, INST_ID_SAPHIR
 USE YOMSCC   , ONLY : BC_QCSAPHIR
 !----------------------------------------------------------------------
 
@@ -101,7 +101,7 @@ SELECT CASE (KSENSOR)
   ! AMSU-A------------------------------------
   !================================================
 
-  CASE (MSENSOR_AMSUA)
+  CASE (INST_ID_AMSUA)
 
     ! Quality control: cloud/rain
 
@@ -138,7 +138,7 @@ SELECT CASE (KSENSOR)
   ! AMSU-B and MHS ---------------------------
   !================================================
 
-  CASE (MSENSOR_AMSUB, MSENSOR_MHS)
+  CASE (INST_ID_AMSUB, INST_ID_MHS)
 
     ! Quality control: cloud/rain
 
@@ -151,7 +151,7 @@ SELECT CASE (KSENSOR)
   ! SAPHIR -----------------------------------
   !================================================
 
-  CASE (MSENSOR_SAPHIR)
+  CASE (INST_ID_SAPHIR)
 
     ! Quality control: cloud/rain
 
@@ -165,7 +165,7 @@ SELECT CASE (KSENSOR)
   ! ATMS--------------------------------------
   !================================================
 
-  CASE (MSENSOR_ATMS)
+  CASE (INST_ID_ATMS)
 
     ! Quality control: cloud/rain
 
@@ -211,7 +211,7 @@ SELECT CASE (KSENSOR)
   ! SSMIS ------------------------------------
   !================================================
 
-  CASE (MSENSOR_SSMIS)
+  CASE (INST_ID_SSMIS)
 
     ! Quality control: cloud/rain
 

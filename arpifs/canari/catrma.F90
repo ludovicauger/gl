@@ -53,6 +53,7 @@ SUBROUTINE CATRMA (KTASK,KASELS,KOSELS,KNSELS,KNOUT,PCOVAR,PRESID,KNIV,YDCOST)
 !   F. Taillefer  11-Jan-2012 add YDCOST as argument (QACOST change)
 !   C. Soci       28-Feb-2012 Mesan corr fct added
 !   C. Soci       16-Oct-2012 fix bug when LVARSIGO and compute matrix diagonal
+!   K. Yessad (July 2014): Rename some variables.
 !---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,7 +65,7 @@ USE QAPAVU   , ONLY : JPNVY    ,JPPYZ    ,JPPYT    ,JPPYU    ,&
  & JPPYV1   ,JPPYT2   ,JPPYH2   ,JPPYSN
 USE YOMDB
 USE YOMCOCTP , ONLY : NSATOB   ,NTEMP    ,NPILOT   ,NSATEM
-USE YOMCT0   , ONLY : NTASKS
+USE YOMCT0   , ONLY : NTASKS_CANARI
 USE YOMCST   , ONLY : RA
 USE QACOST   , ONLY : TYPE_QACOST
 USE QALORI   , ONLY : LCORRF   ,LMESCAN  ,LVARSIGO
@@ -132,7 +133,7 @@ ENDDO
 
 !  initialisation des constantes pour les fonctions d'autocorrelation
 
-IF (KTASK < 1 .OR. KTASK > NTASKS)  CALL ABOR1('CATRMA')
+IF (KTASK < 1 .OR. KTASK > NTASKS_CANARI)  CALL ABOR1('CATRMA')
 INIV = IABS(KNIV)
 IIV  = ( INIV + KNIV ) * 0.5_JPRB
 ZH2Z   = YDCOST%PPOHZ(IIV)**2

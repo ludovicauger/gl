@@ -48,10 +48,10 @@ SUBROUTINE SUNHSI(KULOUT,LDEB)
 !     Author.
 !     -------
 !        K. YESSAD (after old part 7 of SUDYN).
+!        Original : 08-Dec-2004
 
 ! Modifications
 ! -------------
-!   Original : 08-Dec-2004
 !   Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
 !              value of (LVERTFE,NDLNPR) in the SI linear model.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
@@ -59,12 +59,13 @@ SUBROUTINE SUNHSI(KULOUT,LDEB)
 !   K. Yessad (Dec 2011): Use GPHPRE.
 !   M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
 !   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
+!   K. Yessad (July 2014): Move some variables.
 !   K. Yessad (Sept 2014): Add printing of ZCOR2.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 USE YOMDYNA  , ONLY : NDLNPR   ,LNH_PDVD ,LNH_GEOGW
@@ -73,6 +74,7 @@ USE YEMDYN   , ONLY : YREDYN
 USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
 USE YOMCVER  , ONLY : LRNHC1
 USE INTDYN_MOD,ONLY : YYTXYB
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -122,17 +124,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE( &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & LESIDG=>YREDYN%LESIDG, &
- & SIMO=>YRDYN%SIMO, LSIDG=>YRDYN%LSIDG, SIRDEL=>YRDYN%SIRDEL, &
- & SITIME=>YRDYN%SITIME, SIVP=>YRDYN%SIVP, SIB=>YRDYN%SIB, SIALPH=>YRDYN%SIALPH, &
- & SIDPHI=>YRDYN%SIDPHI, SITLAH=>YRDYN%SITLAH, SILNPR=>YRDYN%SILNPR, &
- & VNORM=>YRDYN%VNORM, SITLAF=>YRDYN%SITLAF, SIDELP=>YRDYN%SIDELP, &
- & SIMI=>YRDYN%SIMI, SIPR=>YRDYN%SIPR, SITR=>YRDYN%SITR, TDT=>YRDYN%TDT, &
- & SIBI=>YRDYN%SIBI)
-
 IF (LHOOK) CALL DR_HOOK('SUNHSI',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & LSIDG=>YRDYN%LSIDG, SIALPH=>YRDYN%SIALPH, SIB=>YRDYN%SIB, SIBI=>YRDYN%SIBI, &
+ & SIDELP=>YRDYN%SIDELP, SIDPHI=>YRDYN%SIDPHI, SILNPR=>YRDYN%SILNPR, &
+ & SIMI=>YRDYN%SIMI, SIMO=>YRDYN%SIMO, SIPR=>YRDYN%SIPR, SIRDEL=>YRDYN%SIRDEL, &
+ & SITIME=>YRDYN%SITIME, SITLAF=>YRDYN%SITLAF, SITLAH=>YRDYN%SITLAH, &
+ & SITR=>YRDYN%SITR, SIVP=>YRDYN%SIVP, VNORM=>YRDYN%VNORM, &
+ & LESIDG=>YREDYN%LESIDG, &
+ & TDT=>YRRIP%TDT)
+
+
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALIZE SEMI-IMPLICIT AND VERTICAL NORMAL MODES
@@ -480,6 +482,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUNHSI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUNHSI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUNHSI

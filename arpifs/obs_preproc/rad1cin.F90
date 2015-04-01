@@ -47,7 +47,8 @@ SUBROUTINE RAD1CIN(KTSP ,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 !        V.Guidard     23-Feb-2007 Add IASI (after A.Collard)
-!        Tony Mc       10-Oct-2011 Add CRIS                                
+!        Tony Mc       10-Oct-2011 Add CRIS  
+!        C. Lupu       19-Nov-2014 Updates to sensors and platform lists from rttov_consts                              
 
 !-----------------------------------------------------------------------
 
@@ -61,7 +62,7 @@ USE YOMNMCOD , ONLY : NTOVCVC
 USE YOMMKODB , ONLY : NMKCMVSE, LTOTREM
 USE YOETHF   , ONLY : RTICE, RTWAT, R2ES, R3IES, R3LES, R4IES, R4LES  
 USE YOMLUN   , ONLY : NULOUT
-USE YOMSATS  , ONLY : MSENSOR_AIRS, MSENSOR_IASI, MSENSOR_CRIS
+USE RTTOV_CONST  , ONLY : INST_ID_AIRS, INST_ID_IASI, INST_ID_CRIS
 
 !-----------------------------------------------------------------------
 
@@ -317,7 +318,7 @@ T_LOOP: DO JT    = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
       CALL ABOR1('RAD1CIN: EXPECTED CHANNEL')
     ENDIF
 
-    IF (ISENSOR /= MSENSOR_AIRS .AND. ISENSOR /= MSENSOR_IASI .AND. ISENSOR /= MSENSOR_CRIS) THEN 
+    IF (ISENSOR /= INST_ID_AIRS .AND. ISENSOR /= INST_ID_IASI .AND. ISENSOR /= INST_ID_CRIS) THEN 
          ! All, but AIRS and IASI and CrIS: re-create channel numbers ;-(
 
       IF(ICHAIN /= ICHAOUT) THEN

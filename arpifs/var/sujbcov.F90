@@ -64,9 +64,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SUJBCOV',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 CLINE='----------------------------------'
 
 !        1. Set up parameters and data
@@ -135,6 +135,6 @@ ENDIF
 WRITE(NULOUT,*) 'Jb covariances have been set up now'
 WRITE(NULOUT,*) ' '
 
-IF (LHOOK) CALL DR_HOOK('SUJBCOV',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUJBCOV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBCOV

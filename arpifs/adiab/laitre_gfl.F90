@@ -1,5 +1,5 @@
 SUBROUTINE LAITRE_GFL(KGFL,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI,KWK, &
- & CDINT,KL0,PLSCAW,PRSCAW,PXSL,PXSPSL,POUT)
+ & CDINT,LDMOM,KL0,PLSCAW,PRSCAW,PXSL,PXSPSL,POUT)
 
 ! Purpose :
 ! -------
@@ -19,6 +19,7 @@ SUBROUTINE LAITRE_GFL(KGFL,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI,KWK
 !     KHVI       - 1/0: Cubic Hermite vert. interp. are needed/not needed
 !     KWK        - set of horizontal non-linear weights to be used.
 !     CDINT      - kind of interpolation used
+!     LDMOM      - momentum like variable versus heat (scalar) type of variable
 !     KL0        - indices of the four western points of the 16 point
 !                  interpolation grid
 !     PLSCAW     - linear weights (distances) for interpolations.
@@ -56,12 +57,14 @@ SUBROUTINE LAITRE_GFL(KGFL,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI,KWK
 !   M. Diamantakis (June 2012): add code for quasi-monotone mass fixer 
 !   M. Diamantakis (Dec  2012): add code for additional mass fixers
 !   S. Malardel (Nov 2013): COMAD weights for SL interpolations
+!   F. Vana   13-Feb-2014  Distinguish SLHD for momentum and heat variables.
+!   M. Diamantakis (Feb 2014): - introduce new QM interpol limiter
+!                              - make code independent on use of mass fixer type
 ! End Modifications
 !   -----------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOM_YGFL , ONLY : YGFL
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE INTDYNSL_MOD,ONLY : YYTRSCAW ,YYTLSCAW
 
 !   -----------------------------------------------------------------------
@@ -79,6 +82,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHVI 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWK
 CHARACTER(LEN=12) ,INTENT(IN)    :: CDINT
+LOGICAL           ,INTENT(IN)    :: LDMOM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSCAW(KPROMA,KFLEV,YYTLSCAW%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSCAW(KPROMA,KFLEV,YYTRSCAW%NDIM)
@@ -94,11 +98,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "laihvt.intfb.h"
 #include "laitvspcqm.intfb.h"
 #include "laitri.intfb.h"
+#include "laqmlimiter.intfb.h"
 
 !   -----------------------------------------------------------------------
 
-ASSOCIATE(NOPTMFIX=>YGFL%NOPTMFIX, LTRCMFPR=>YGFL%LTRCMFPR, &
- & LTRCMFIX=>YGFL%LTRCMFIX, YCOMP=>YGFL%YCOMP, LTRCMFBC=>YGFL%LTRCMFBC)
 IF (LHOOK) CALL DR_HOOK('LAITRE_GFL',0,ZHOOK_HANDLE)
 
 !   -----------------------------------------------------------------------
@@ -114,34 +117,61 @@ IF (LHOOK) CALL DR_HOOK('LAITRE_GFL',0,ZHOOK_HANDLE)
 
 IF (CDINT == 'LAITQM(SLD) ') THEN
 
-  ! Lagrange cubic polynomial with SLHD, quasi-monotonic
-  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
-   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
-   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
-   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
-   & PXSL,POUT)
+  IF (LDMOM) THEN
+    ! Lagrange cubic polynomial with SLHD (momentum), quasi-monotonic
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
+     & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
+     & PXSL,POUT)
+  ELSE
+    ! Lagrange cubic polynomial with SLHD (heat), quasi-monotonic
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLT), &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLT), &
+     & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLT), &
+     & PXSL,POUT)
+  ENDIF
 
 ELSEIF (CDINT == 'LAITQMH(SLD)') THEN
 
-  ! Lagrange cubic polynomial with SLHD, quasi-monotonic in horizontal
-  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
-   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
-   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
-   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
-   & PXSL,POUT)
+  IF (LDMOM) THEN
+    ! Lagrange cubic polynomial with SLHD (momentum), quasi-monotonic in horizontal
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
+     & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
+     & PXSL,POUT)
+  ELSE
+    ! Lagrange cubic polynomial with SLHD (heat), quasi-monotonic in horizontal
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLT), &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLT), &
+     & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLT), &
+     & PXSL,POUT)
+  ENDIF
 
 ELSEIF (CDINT == 'LAITRI(SLD) ') THEN
 
-  ! Lagrange cubic polynomial with SLHD
-  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
-   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
-   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
-   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
-   & PXSL,POUT)
+  IF (LDMOM) THEN
+    ! Lagrange cubic polynomial with SLHD (momentum)
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
+     & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
+     & PXSL,POUT)
+  ELSE
+    ! Lagrange cubic polynomial with SLHD (heat)
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLT), &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLT), &
+     & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLT), &
+     & PXSL,POUT)
+  ENDIF
+
+ELSEIF (CDINT == 'LAITQM(MAD) ') THEN
 
 ! 1.2 COMAD (cubic) interpolations
-!     -------------------
-ELSEIF (CDINT == 'LAITQM(MAD) ') THEN
 
   ! Lagrange cubic polynomial with COMAD, quasi-monotonic
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
@@ -150,8 +180,30 @@ ELSEIF (CDINT == 'LAITQM(MAD) ') THEN
    & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWMAD), &
    & PXSL,POUT)
 
-ELSEIF (CDINT == 'LAITQMH(MAD)') THEN
+ELSEIF (CDINT == 'LAITQM3D(SLD') THEN
+  ! NOTE: If one gets here, then the abort line can be commented out. 
+  !       For the moment the GFL setup doesn't know this possibility.
+  CALL ABOR1('LAITRE_GFL: LAITQM3D(SLD IS NOT YET AVAILABLE')
 
+  IF (LDMOM) THEN
+    ! Lagrange cubic polynomial with SLHD (momentum)
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
+     & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
+     & PXSL,POUT)
+  ELSE
+    ! Lagrange cubic polynomial with SLHD (heat)
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLT), &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLT), &
+     & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLT), &
+     & PXSL,POUT)
+  ENDIF
+  CALL LAQMLIMITER(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KL0,PXSL,POUT)
+
+
+ELSEIF (CDINT == 'LAITQMH(MAD)') THEN
   ! Lagrange cubic polynomial with COMAD, quasi-monotonic in horizontal
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
    & PLSCAW(1,1,YYTLSCAW%M_WDLAMAD),PRSCAW(1,1,YYTRSCAW%M_WCLAMAD(KWK)), &
@@ -208,43 +260,25 @@ ELSEIF (CDINT == 'LAITVSPCQM  ') THEN
    & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWS),&
    & PXSPSL,POUT,PXSL)
 
+ELSEIF (CDINT == 'LAITQM3D    ') THEN
+
+  ! Lagrange cubic polynomial, quasi-monotonic
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, 0, &
+    & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+    & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+    & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
+    & PXSL,POUT)
+
+  CALL LAQMLIMITER(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KL0,PXSL,POUT)
+
 ELSEIF (CDINT == 'LAITQM      ') THEN
 
   ! Lagrange cubic polynomial, quasi-monotonic
-  IF (YCOMP(KGFL)%LMASSFIX.AND.LTRCMFIX.AND.(LTRCMFBC.OR.LTRCMFPR)) THEN
-    IF (LTRCMFBC) THEN
-  ! Bermejo & Conde algorithm using ECMWF QMSL cubic interp
-      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
-        & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
-        & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
-        & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
-        & PXSL,POUT)
-    ELSEIF (LTRCMFPR) THEN
-  ! Lagrange cubic polynomial
-      IF (NOPTMFIX==1) THEN
-  ! Priestley algorithm using ECMWF QMSL cubic interp
-        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
-          & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
-          & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
-          & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
-          & PXSL,POUT)
-      ELSEIF (NOPTMFIX==2) THEN
-  ! Classic Priestley algorithm starting from cubic interpolated field
-        CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
-          & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
-          & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
-          & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
-          & PXSL,POUT)
-      ENDIF
-    ENDIF
-  ELSE
-! Lagrange cubic polynomial, quasi-monotonic
-    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
-      & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
-      & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
-      & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
-      & PXSL,POUT)
-  ENDIF
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
+    & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+    & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+    & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
+    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAITQMH     ') THEN
 
@@ -271,5 +305,4 @@ ENDIF
 !   -----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAITRE_GFL',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE LAITRE_GFL

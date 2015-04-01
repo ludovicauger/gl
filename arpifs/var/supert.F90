@@ -71,9 +71,9 @@ TYPE(randomNumberStream), SAVE :: YL_RANDOM_STREAM
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NSPEC2G=>YRDIM%NSPEC2G)
 IF (LHOOK) CALL DR_HOOK('SUPERT',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2G=>YRDIM%NSPEC2G, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 !--- First call only, initialize private random number stream
 
@@ -120,6 +120,6 @@ IF (YD_PERTURB%ltovscv) YD_PERTURB%tovscv(:) = 0.0_JPRB
 IF (YD_PERTURB%npara>0) YD_PERTURB%params(:) = 0.0_JPRB
 IF (.NOT.LELAM) CALL SETIMZERO(YD_PERTURB)
 
-IF (LHOOK) CALL DR_HOOK('SUPERT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUPERT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPERT

@@ -23,6 +23,7 @@ CREATE VIEW robhdr AS
          stalt  UPDATED,               // possibly updated (in ECMA)
          statid,                       // r/o
          orography,                       // r/o
+         snow_depth,                   // r/o
          lat, lon,                     // r/o
          report_status@hdr UPDATED,    // used only by all-sky 
          report_event1@hdr UPDATED,    // used only by all-sky 

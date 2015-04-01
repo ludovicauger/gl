@@ -13,8 +13,12 @@ SAVE
 !    NLENNH95B                    : length of buffer for 3D fields
 !    TRAJNH(NLENNH95B,0:NSTOP)    : buffer for 3D fields
 
+TYPE :: TTNH
 INTEGER(KIND=JPIM) :: NLENNH95B
 REAL(KIND=JPRB),ALLOCATABLE:: TRAJNH(:,:)
+END TYPE TTNH
+
+TYPE(TTNH), POINTER :: YRTNH => NULL()
 
 !   ----------------------------------------------------------------
 END MODULE YOMTNH

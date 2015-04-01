@@ -151,6 +151,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPGEOP',0,ZHOOK_HANDLE)
+ASSOCIATE(RDTDZ1=>YRSTA%RDTDZ1)
 !     ------------------------------------------------------------------
 
 !*       1.    POST-PROCESS GEOPOTENTIAL.
@@ -302,7 +303,7 @@ ENDDO
 IF(LDEXTR) THEN
   ZTX=290.5_JPRB
   ZTY=255.0_JPRB
-  ZDTDZSG=-YRSTA%RDTDZ1/RG
+  ZDTDZSG=-RDTDZ1/RG
   DO JL=KSTART,KPROF
     IF(PTSTAR(JL) < ZTY) THEN
       ZTSTAR(JL)=0.5_JPRB*(ZTY+PTSTAR(JL))
@@ -350,5 +351,6 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PPGEOP',1,ZHOOK_HANDLE)
 END SUBROUTINE PPGEOP

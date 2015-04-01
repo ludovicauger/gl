@@ -3,7 +3,7 @@ SUBROUTINE getdb(cdretr, kversion, kret, &
                  kinfo, kinfolen, pinfo, kpinfolen, &
                  kset, ktslot, kpoolno, kobstype, kcodetype, ksensor, &
                  kset_v, ktslot_v, kpoolno_v, kobstype_v, kcodetype_v, ksensor_v, &
-                 ksonde_type)
+                 ksonde_type, kang_min, kang_max)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -39,6 +39,7 @@ REAL(KIND=JPRB)         , intent(inout) :: pinfo(kpinfolen)
 INTEGER(KIND=JPIM)         , intent(in) :: kset, ktslot, kpoolno, kobstype, kcodetype, ksensor
 INTEGER(KIND=JPIM), intent(in),OPTIONAL :: kset_v(:), ktslot_v(:), kpoolno_v(:), kobstype_v(:), kcodetype_v(:), ksensor_v(:)
 INTEGER(KIND=JPIM), intent(in),OPTIONAL :: ksonde_type
+REAL(KIND=JPRB), intent(in),OPTIONAL :: kang_min, kang_max
 
 logical :: LLexecv(JPMAXSIMVIEWS)
 logical :: LLobsort, LLobsdist, LLtarget_is_ECMA, LLskipthis
@@ -329,7 +330,7 @@ if (.not. LLskipthis) then
    & kret, &
    & kset_v=kset_v, ktslot_v=ktslot_v, kpoolno_v=kpoolno_v, &
    & kobstype_v=kobstype_v, kcodetype_v=kcodetype_v, ksensor_v=ksensor_v, &
-   & ksonde_type=ksonde_type)
+   & ksonde_type=ksonde_type, kang_min=kang_min, kang_max=kang_max)
 
   if (kinfolen > 0) kinfo(:) = 0
 

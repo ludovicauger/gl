@@ -22,7 +22,7 @@ CREATE VIEW robody_traj AS
          qc_l UPDATED,                    // possibly updated
          qc_pge UPDATED,                    // possibly updated
          final_obs_error UPDATED,                  // possibly updated
-         obs_error@errstat,
+         obs_error@errstat UPDATED,                // possibly updated
          repres_error,                            // r/o
          fg_error,                                // r/o
          pers_error,                              // r/o

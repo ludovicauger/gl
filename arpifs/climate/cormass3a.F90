@@ -81,14 +81,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "esperee.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( &
- & XMALD=>YREDYN%XMALD, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NSPEC2=>YRDIM%NSPEC2, &
- & NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CORMASS3A',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & XMALD=>YREDYN%XMALD, &
+ & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG)
 !*       1.    START OF ROUTINE.
 !              -----------------
 
@@ -193,6 +192,6 @@ WRITE(NULOUT,*) ' '
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CORMASS3A',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CORMASS3A',1,ZHOOK_HANDLE)
 END SUBROUTINE CORMASS3A

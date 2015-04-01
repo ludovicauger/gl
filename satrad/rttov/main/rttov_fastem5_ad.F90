@@ -60,7 +60,7 @@
     USE mod_rttov_fastem5_coef, ONLY : FresnelVariables_type, PermittivityVariables_type,&
         ZERO, POINT_5, ONE, TWO, THREE,PI,DEGREES_TO_RADIANS,transmittance_limit_lower,&
         transmittance_limit_upper, e0_4, e0_5, min_f, max_f, min_wind, max_wind, A_COEF, Lcoef4, Lcoef5,&
-        Scoef, t_c4, t_c5, b_coef, FR_COEFF,x,y
+        Scoef, t_c4, t_c5, b_coef, FR_COEFF,x,y, coef_mk_azi
 !INTF_ON
     USE mod_rttov_fastem5_coef, ONLY: fp
     USE parkind1, ONLY : jpim
@@ -146,7 +146,6 @@
     INTEGER  :: ifreq,ipol
     REAL(fp) :: azimuth_component(2,6) ! pol,  freq
     REAL(fp) :: azimuth_component_ad(2,6)
-    REAL(fp),dimension(6,6,2) :: coef  ! coef, freq, pol
     REAL(fp),parameter :: xs11=2
     REAL(fp),parameter :: xs12=2
     REAL(fp),parameter :: xs21=1
@@ -164,20 +163,6 @@
     REAL(fp),dimension(6) :: A2s2_theta0_ad, A1s1_theta_ad,A2s1_theta_ad,A1s2_theta_ad,A2s2_theta_ad
     REAL(fp),dimension(6) :: A1v_theta_ad, A1h_theta_ad,A2v_theta_ad,A2h_theta_ad
     REAL(fp) :: fratio
-
-    DATA coef / &
-  4.401E-02, -1.636E+01,  1.478E+00, -4.800E-02,  3.202E-06, -6.002E-05,& ! 06V OK
-  4.379E-02, -1.633E+01,  1.453E+00, -4.176E-02,  5.561E-06, -4.644E-05,& ! 10V OK
-  5.009E-02, -1.638E+01,  1.520E+00, -3.994E-02,  1.330E-05,  1.113E-05,& ! 19V OK
-  5.165E-02, -1.638E+01,  1.543E+00, -4.066E-02,  1.494E-05,  1.010E-05,& ! 23V interpolated
-  5.553E-02, -1.638E+01,  1.602E+00, -4.246E-02,  1.903E-05,  7.524E-06,& ! 37V OK
- -9.131E-05,  1.251E+00,  6.769E-01, -2.913E-02,  1.092E+00, -1.806E-04,& ! 89V OK revised
- -1.234E-07, -8.179E-03, -1.040E+01,  4.477E-01,  0.000E+00,  3.390E-05,& ! 06H OK
- -1.938E-05, -8.007E-03, -1.039E+01,  4.610E-01,  0.000E+00,  4.419E-05,& ! 10H OK
-  1.362E-04, -1.013E-03, -9.235E+00,  3.844E-01,  0.000E+00,  2.891E-04,& ! 19H OK
-  1.519E-04, -7.865E-04, -9.234E+00,  3.884E-01,  0.000E+00,  6.856E-04,& ! 23H Interpolated
-  1.910E-04, -2.224E-04, -9.232E+00,  3.982E-01,  0.000E+00,  1.673E-03,& ! 37H OK
-  3.554E-04,  5.226E-04,  9.816E-01, -7.783E-03,  0.000E+00,  2.437E+01 / ! 89H OK revised
 
     IF (fastem_version == 4) THEN
       e0 = e0_4
@@ -381,34 +366,34 @@
       DO ifreq = 1,6
         IF(wind_speed>18.0_fp) THEN
           ipol=1
-          A1v(ifreq) = coef(1,ifreq,ipol) * ( exp(-coef(5,ifreq,ipol) * 18.0_fp * 18.0_fp ) - ONE ) * &
-                     ( coef(2,ifreq,ipol) * 18.0_fp + coef(3,ifreq,ipol) * &
-                   & 18.0_fp * 18.0_fp + coef(4,ifreq,ipol) * 18.0_fp * &
+          A1v(ifreq) = coef_mk_azi(1,ifreq,ipol) * ( exp(-coef_mk_azi(5,ifreq,ipol) * 18.0_fp * 18.0_fp ) - ONE ) * &
+                     ( coef_mk_azi(2,ifreq,ipol) * 18.0_fp + coef_mk_azi(3,ifreq,ipol) * &
+                   & 18.0_fp * 18.0_fp + coef_mk_azi(4,ifreq,ipol) * 18.0_fp * &
                    & 18.0_fp * 18.0_fp )
-          A2v(ifreq) = coef(6,ifreq,ipol) * 18.0_fp
+          A2v(ifreq) = coef_mk_azi(6,ifreq,ipol) * 18.0_fp
 
           ipol=2
-          A1h(ifreq) = coef(1,ifreq,ipol) * 18.0_fp
-          A2h(ifreq) = coef(2,ifreq,ipol) * ( exp(-coef(6,ifreq,ipol) * 18.0_fp * 18.0_fp ) - ONE ) * &
-                     ( coef(3,ifreq,ipol) * 18.0_fp + coef(4,ifreq,ipol) * &
-                   & 18.0_fp * 18.0_fp + coef(5,ifreq,ipol) * 18.0_fp * &
+          A1h(ifreq) = coef_mk_azi(1,ifreq,ipol) * 18.0_fp
+          A2h(ifreq) = coef_mk_azi(2,ifreq,ipol) * ( exp(-coef_mk_azi(6,ifreq,ipol) * 18.0_fp * 18.0_fp ) - ONE ) * &
+                     ( coef_mk_azi(3,ifreq,ipol) * 18.0_fp + coef_mk_azi(4,ifreq,ipol) * &
+                   & 18.0_fp * 18.0_fp + coef_mk_azi(5,ifreq,ipol) * 18.0_fp * &
                    & 18.0_fp * 18.0_fp )
         ELSE
           ipol=1
-          A1v(ifreq) = coef(1,ifreq,ipol) * ( exp(-coef(5,ifreq,ipol) * &
+          A1v(ifreq) = coef_mk_azi(1,ifreq,ipol) * ( exp(-coef_mk_azi(5,ifreq,ipol) * &
                      & wind_speed * wind_speed ) - ONE ) * &
-                     & ( coef(2,ifreq,ipol) * wind_speed + coef(3,ifreq,ipol) &
-                     & * wind_speed * wind_speed + coef(4,ifreq,ipol) * &
+                     & ( coef_mk_azi(2,ifreq,ipol) * wind_speed + coef_mk_azi(3,ifreq,ipol) &
+                     & * wind_speed * wind_speed + coef_mk_azi(4,ifreq,ipol) * &
                      & wind_speed * wind_speed * wind_speed )
-          A2v(ifreq) = coef(6,ifreq,ipol) * wind_speed
+          A2v(ifreq) = coef_mk_azi(6,ifreq,ipol) * wind_speed
 
           ipol=2
-          A1h(ifreq) = coef(1,ifreq,ipol) * wind_speed
-          A2h(ifreq) = coef(2,ifreq,ipol) * ( exp(-coef(6,ifreq,ipol) * &
+          A1h(ifreq) = coef_mk_azi(1,ifreq,ipol) * wind_speed
+          A2h(ifreq) = coef_mk_azi(2,ifreq,ipol) * ( exp(-coef_mk_azi(6,ifreq,ipol) * &
                      & wind_speed * wind_speed ) - ONE ) * &
-                     & ( coef(3,ifreq,ipol) * wind_speed + &
-                     & coef(4,ifreq,ipol) * wind_speed * wind_speed + &
-                     & coef(5,ifreq,ipol) * wind_speed * wind_speed * &
+                     & ( coef_mk_azi(3,ifreq,ipol) * wind_speed + &
+                     & coef_mk_azi(4,ifreq,ipol) * wind_speed * wind_speed + &
+                     & coef_mk_azi(5,ifreq,ipol) * wind_speed * wind_speed * &
                      & wind_speed )
         END IF
 
@@ -717,46 +702,46 @@
         wind10_ad = wind10_ad
       ELSE
         ipol=2
-        wind10_ad = wind10_ad + coef(2,ifreq,ipol) *( -TWO*coef(6,ifreq,ipol) * &
-                  & wind_speed*exp(-coef(6,ifreq,ipol) * wind_speed * wind_speed ) )* &
-                  & ( coef(3,ifreq,ipol) * wind_speed + coef(4,ifreq,ipol) * &
-                  & wind_speed * wind_speed + coef(5,ifreq,ipol) * wind_speed * &
+        wind10_ad = wind10_ad + coef_mk_azi(2,ifreq,ipol) *( -TWO*coef_mk_azi(6,ifreq,ipol) * &
+                  & wind_speed*exp(-coef_mk_azi(6,ifreq,ipol) * wind_speed * wind_speed ) )* &
+                  & ( coef_mk_azi(3,ifreq,ipol) * wind_speed + coef_mk_azi(4,ifreq,ipol) * &
+                  & wind_speed * wind_speed + coef_mk_azi(5,ifreq,ipol) * wind_speed * &
                   & wind_speed * wind_speed ) * &
                   & A2h_ad(ifreq)
-        wind10_ad = wind10_ad + coef(2,ifreq,ipol) *( exp(-coef(6,ifreq,ipol) * &
+        wind10_ad = wind10_ad + coef_mk_azi(2,ifreq,ipol) *( exp(-coef_mk_azi(6,ifreq,ipol) * &
                   & wind_speed * wind_speed ) - ONE ) * &
-                  & coef(3,ifreq,ipol) * A2h_ad(ifreq)
-        wind10_ad = wind10_ad + coef(2,ifreq,ipol) * ( exp(-coef(6,ifreq,ipol) * &
+                  & coef_mk_azi(3,ifreq,ipol) * A2h_ad(ifreq)
+        wind10_ad = wind10_ad + coef_mk_azi(2,ifreq,ipol) * ( exp(-coef_mk_azi(6,ifreq,ipol) * &
                   &  wind_speed * wind_speed ) - ONE ) * &
-                  &  TWO*coef(4,ifreq,ipol) * wind_speed * A2h_ad(ifreq)
-        wind10_ad = wind10_ad + coef(2,ifreq,ipol) * ( exp(-coef(6,ifreq,ipol) * &
+                  &  TWO*coef_mk_azi(4,ifreq,ipol) * wind_speed * A2h_ad(ifreq)
+        wind10_ad = wind10_ad + coef_mk_azi(2,ifreq,ipol) * ( exp(-coef_mk_azi(6,ifreq,ipol) * &
                   & wind_speed * wind_speed ) - ONE ) * &
-                  & THREE*coef(5,ifreq,ipol) * wind_speed * &
+                  & THREE*coef_mk_azi(5,ifreq,ipol) * wind_speed * &
                   & wind_speed * A2h_ad(ifreq)
 
-        wind10_ad = wind10_ad + coef(1,ifreq,ipol) * A1h_ad(ifreq)
+        wind10_ad = wind10_ad + coef_mk_azi(1,ifreq,ipol) * A1h_ad(ifreq)
 
         ipol=1
-        wind10_ad = wind10_ad + coef(6,ifreq,ipol) * A2v_ad(ifreq)
+        wind10_ad = wind10_ad + coef_mk_azi(6,ifreq,ipol) * A2v_ad(ifreq)
 
-        wind10_ad = wind10_ad + coef(1,ifreq,ipol) * ( -TWO*wind_speed* &
-                  & coef(5,ifreq,ipol)*( exp(-coef(5,ifreq,ipol) * wind_speed * &
+        wind10_ad = wind10_ad + coef_mk_azi(1,ifreq,ipol) * ( -TWO*wind_speed* &
+                  & coef_mk_azi(5,ifreq,ipol)*( exp(-coef_mk_azi(5,ifreq,ipol) * wind_speed * &
                   & wind_speed ) ) ) * A1v_ad(ifreq)* &
-                  & ( coef(2,ifreq,ipol) * wind_speed + coef(3,ifreq,ipol) * &
-                  & wind_speed * wind_speed + coef(4,ifreq,ipol) * wind_speed * &
+                  & ( coef_mk_azi(2,ifreq,ipol) * wind_speed + coef_mk_azi(3,ifreq,ipol) * &
+                  & wind_speed * wind_speed + coef_mk_azi(4,ifreq,ipol) * wind_speed * &
                   & wind_speed * wind_speed )
 
-        wind10_ad = wind10_ad + coef(1,ifreq,ipol) * ( exp(-coef(5,ifreq,ipol) * &
+        wind10_ad = wind10_ad + coef_mk_azi(1,ifreq,ipol) * ( exp(-coef_mk_azi(5,ifreq,ipol) * &
                   & wind_speed * wind_speed ) - ONE ) * &
-                  & ( coef(2,ifreq,ipol) ) * A1v_ad(ifreq)
+                  & ( coef_mk_azi(2,ifreq,ipol) ) * A1v_ad(ifreq)
 
-        wind10_ad = wind10_ad + coef(1,ifreq,ipol) * ( exp(-coef(5,ifreq,ipol) * &
+        wind10_ad = wind10_ad + coef_mk_azi(1,ifreq,ipol) * ( exp(-coef_mk_azi(5,ifreq,ipol) * &
                   & wind_speed * wind_speed ) - ONE ) * &
-                  & TWO*coef(3,ifreq,ipol) * wind_speed * &
+                  & TWO*coef_mk_azi(3,ifreq,ipol) * wind_speed * &
                   & A1v_ad(ifreq)
-        wind10_ad = wind10_ad + coef(1,ifreq,ipol) * ( exp(-coef(5,ifreq,ipol) * &
+        wind10_ad = wind10_ad + coef_mk_azi(1,ifreq,ipol) * ( exp(-coef_mk_azi(5,ifreq,ipol) * &
                 & wind_speed * wind_speed ) - ONE ) * &
-                & THREE*coef(4,ifreq,ipol) * wind_speed * &
+                & THREE*coef_mk_azi(4,ifreq,ipol) * wind_speed * &
                 & wind_speed * A1v_ad(ifreq)
       END IF
     END DO

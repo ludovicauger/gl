@@ -74,6 +74,7 @@ USE YOMWFPB  , ONLY : YRMWFPB  ,DEALLO_TMWFPB      , &
  & WSTD04   ,WSTD12  ,MWIC     ,MWIC_DEP
 USE EINT_MOD , ONLY : YRFP, DEALLO_SL_STRUCT
 USE YOMFPTRANS,ONLY : NFPRESOL,NFPSPOFF
+USE YOMMP    , ONLY : YRMP
 
 !     ------------------------------------------------------------------
 

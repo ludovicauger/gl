@@ -1,10 +1,15 @@
 #!/bin/sh
 
+# written by: J. de Kloe, KNMI
+# modifications:
+#   15-Jan-2014 updated to L1B v6.02 file format
+#   16-Jan-2014 change Software_version to 02.10
+
 # it is assumed that this script is called from within the
 # L2BP software root, so no cd .. will be done here.
 
-datapackname=L2BP_Release_2_00_datapack_20121127.tar.gz
-# old        L2BP_Release_2_00_datapack_20121121.tar.gz
+datapackname=L2BP_Release_2_10_datapack_20140617.tar.gz
+# old        L2BP_Release_2_10_datapack_20140416.tar.gz
 
 
 # include Systemsettings that have access to the PYTHON_AVAILABLE variable

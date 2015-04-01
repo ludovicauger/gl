@@ -51,8 +51,8 @@ REAL(KIND=JPRB)  :: ZALPHA          ! angle entre la verticale du radar
 
 !      ------------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('DOPPLSIM_TL',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 WRITE(NULOUT,*) "====>> DOPPLSIM_TL"
 CALL FLUSH(NULOUT)
@@ -150,9 +150,9 @@ DO JLEN=1,KLEN ! loop over model columns of observations
    ENDIF
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DOPPLSIM_TL',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE DOPPLSIM_TL

@@ -23,6 +23,7 @@ SUBROUTINE SUJFH
 
 ! Modifications :
 ! -------------
+!   K. Yessad (July 2014): Move some variables.
 !   R. El Khatib 02-Sep-2014 N_VMASS=-1 : attempt to isolate non-vectorizing function
 ! End Modifications
 !-----------------------------------------------------------------------------
@@ -31,9 +32,11 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMPLDSW , ONLY : LOPT_RS6K
+USE YOMMP0   , ONLY : LOPT_RS6K
 USE YOMJFH   , ONLY : N_VMASS
 USE YOMCT0   , ONLY : LELAM
+
+!-----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -44,8 +47,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namjfh.nam.h"
 
 !-----------------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUJFH',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
 
 IF (LOPT_RS6K.AND.(.NOT.LELAM)) THEN
   N_VMASS=8
@@ -62,7 +65,6 @@ ENDIF
 WRITE(UNIT=NULOUT,FMT='('' MODULE YOMJFH'')')
 WRITE(UNIT=NULOUT,FMT='(''   N_VMASS ='',I2)') N_VMASS 
 
-
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUJFH',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUJFH

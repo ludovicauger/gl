@@ -1,13 +1,14 @@
 #ifndef ODB2_TO_ODB1_H
 #define ODB2_TO_ODB1_H
 
+#include <vector>
+
+#include "eckit/filesystem/PathName.h"
+#include "odb_api/CommandLineParser.h"
+#include "odb_api/StringTool.h"
+
 #define ODB_tag_delim ";"
 #define ODB_NMDI 2147483647
-
-#include "CommandLineParser.h"
-#include "StringTool.h"
-#include "PathName.h"
-#include <vector>
 
 #define ODB_HDR_ALIGNED 1
 #define ODB_BODY_ALIGNED 2
@@ -78,7 +79,7 @@ private:
     string name_;
     string prefixInputfile_;
     string outputfile_;
-    PathName tableListFile_;
+    eckit::PathName tableListFile_;
     vector<int> hdrlen_;
     vector<int> bodylen_;
     map<string,int> tableList_;
@@ -96,8 +97,8 @@ private:
 
     void tableListInit();
     void updateLinks(string , const int &);
-    void computeHdrCount(const PathName &db);
-    void computeBodyCount(const PathName &db);
+    void computeHdrCount(const eckit::PathName &db);
+    void computeBodyCount(const eckit::PathName &db);
 
 };
 

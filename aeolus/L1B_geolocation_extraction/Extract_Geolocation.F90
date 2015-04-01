@@ -8,6 +8,7 @@ program Extract_Geolocation
   ! 07-Jun-2011 J. de Kloe 
   ! 07-Jul-2011 J. de Kloe remove workarounds to read old L1B file versions
   ! 14-Nov-2012 J. de Kloe remove unused use imports
+  ! 27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ modules used
@@ -57,8 +58,7 @@ program Extract_Geolocation
   L1B_filename(:) = ' '
   NWPmetadataFilename(:) = ' '
 
-  call InitReadL1BfileModule(standalone_version=.true.,&
-                             error_flag=error_flag)
+  call InitReadL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) THEN
      call program_abort(error_cmdline_options,'InitReadL1BfileModule')
   END IF

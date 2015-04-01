@@ -7,15 +7,6 @@ SUBROUTINE EC_PHYS_LSLPHY(&
  & PULP9,PVLP9,PTLP9,PGFLLP9, &
  & PSAVTEND,PGFLSLP)
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDYN   , ONLY : YRDYN
-USE YOMPHY2  , ONLY : YRPHY2
-USE YOMSLPHY , ONLY : YRSLPHY
-USE YOM_YGFL , ONLY : YGFL
-
 !**** *EC_PHYS_LSLPHY* - Grid point calculations: get EC physical tendencies.
 
 !     Purpose.
@@ -74,6 +65,18 @@ USE YOM_YGFL , ONLY : YGFL
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
+!   K. Yessad (July 2014): Move some variables.
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : YRDIM
+USE YOMDIMV  , ONLY : YRDIMV
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOMSLPHY , ONLY : YRSLPHY
+USE YOM_YGFL , ONLY : YGFL
+USE YOMRIP   , ONLY : YRRIP
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -100,11 +103,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EC_PHYS_LSLPHY',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
- & NFLEVG=>YRDIMV%NFLEVG, NFLEN=>YRDIMV%NFLEN, NFLSA=>YRDIMV%NFLSA, &
+ASSOCIATE(NDIMSLP=>YGFL%NDIMSLP, NUMFLDS=>YGFL%NUMFLDS, &
  & NPROMA=>YRDIM%NPROMA, &
+ & NFLEN=>YRDIMV%NFLEN, NFLEVG=>YRDIMV%NFLEVG, NFLSA=>YRDIMV%NFLSA, &
+ & TDT=>YRRIP%TDT, &
  & NVTEND=>YRSLPHY%NVTEND, &
- & TDT=>YRDYN%TDT)
+ & TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 

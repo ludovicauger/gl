@@ -40,6 +40,7 @@ subroutine mwave_obsop (kobs, klev, kmaxchannels, &  ! in    : dimensions
 !     13-Dec-2012    Alan Geer  Use mass mixing ratio; remove snow rescaling
 !     01-Feb-2013    F. Baordo obs over land passive + store rttov emis out
 !     10-Feb-2014    Alan Geer  Optional M. Kazumori azimuth scheme
+!     01-Nov-2012    Alan Geer  Compute weighting function peak for EnKF localisation
 
 !**** MODULES      
 
@@ -102,6 +103,11 @@ real    (kind=jprb)                                :: zzeang(1), znvang(1)
 logical :: llprocess
 logical :: llrtsim
 
+integer (kind=jpim), dimension (kmaxchannels) :: ichanid
+integer (kind=jpim), dimension (kmaxchannels,2) :: ipeakl
+real    (kind=jprb), dimension (kmaxchannels,2) :: zpeakp
+real    (kind=jprb), dimension (kobs,kmaxchannels,klev+1) :: ztau
+
 ! adjustment variables
 real (kind=jprb) :: zhook_handle
     
@@ -112,8 +118,11 @@ real (kind=jprb) :: zhook_handle
 #include "mwave_flux_to_mmr.intfb.h"
 #include "hsatang.intfb.h"
 #include "mwave_obsop_traj.intfb.h"
+#include "jacobian_peak.intfb.h"
 
 if (lhook) call dr_hook ('MWAVE_OBSOP',0,zhook_handle)
+
+ichanid(:) = 0 ! AJGDB Gotcha k__chanid in jacobian_peak.F90 does nothing more than reject channels!
 
 ! Assume only one sensor per call
 jsat = yd_mwave_rad (1) % isat 
@@ -308,7 +317,8 @@ if (inrt > 0) then
     &  zrad_ee_out   (1:inrt,1:inchan), &  ! out: rttov emis out
     &  zrad_tausfc_clr (1:inrt,1:inchan), & ! out: rttov trasmittance from surface (clear column)
     &  zrad_tb_fw      (1:inrt,1:inchan), &  ! out: TB's
-    &  zrad_tb_clr     (1:inrt,1:inchan))    ! out: TB's assuming clear sky (forward only)
+    &  zrad_tb_clr     (1:inrt,1:inchan), &  ! out: TB's assuming clear sky (forward only)
+    &  ztau          (1:inrt,1:inchan,:))  ! out: space-to-level transmittances
 
   !* Restore to kproma-array                     
   do iprof = 1, inproc
@@ -320,6 +330,14 @@ if (inrt > 0) then
     yd_mwave_rad (i) % emis_rtin  (1:inchan) = zrad_ee_fw      (irt,1:inchan)
     yd_mwave_rad (i) % emis_rtout (1:inchan) = zrad_ee_out     (irt,1:inchan)
     yd_mwave_rad (i) % tausfc_clr (1:inchan) = zrad_tausfc_clr (irt,1:inchan) 
+
+    ! Compute "jacobian" (really weighting function) peak and half-width for EnKF localisation    
+    call jacobian_peak( mwave_id(jsat) % sensid, inchan, ichanid(1:inchan), klev+1, &
+      & ztau(irt,1:inchan,:), zphys_ph_fw(irt,:), zpeakp(1:inchan,:), &
+      & ipeakl(1:inchan,:))        
+
+    yd_mwave_rad (i) % jacobian_peak  (1:inchan) = zpeakp (1:inchan,1)
+    yd_mwave_rad (i) % jacobian_hpeak (1:inchan) = zpeakp (1:inchan,2)
 
   enddo
 

@@ -68,7 +68,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPEC (:,:)
 INTEGER (KIND=JPIM) :: JFLD, JS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "trans_inq.h"
 #include "gath_spec.h"
 #include "egath_spec.h"
 

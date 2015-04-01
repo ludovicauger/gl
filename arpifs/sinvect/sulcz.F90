@@ -42,6 +42,7 @@ SUBROUTINE SULCZ(LD_ALLOC_RLANBUF,KSIZEG)
 !      M.Fisher 15-Feb-2013 Get size of RLANBUF from VAZX
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed namelist
+!      K. Yessad (July 2014): Move some variables.
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,7 +51,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : LECMWF   ,NCONF    ,LBACKG   ,LELAM    ,NSTOP    ,LARPEGEF
+USE YOMCT0   , ONLY : LECMWF   ,NCONF    ,LBACKG   ,LELAM    ,LARPEGEF
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCST   , ONLY : RPI
 USE YOMLCZ   , ONLY : RLANBUF     ,NITERL        ,NWEIGL   ,      &
  & NLANCOUNT,NLANTYPE   ,NLANNORM ,NEIGEVO       ,NLEVMIN  ,      &
@@ -67,7 +69,6 @@ USE YOMLCZ   , ONLY : RLANBUF     ,NITERL        ,NWEIGL   ,      &
  & L_SUBSPACE_SVS,                                                &
  & YSTATE_VECTOR_4D     , TSTEP_STATE_4D, NSTEPS_PER_STATE,       &
  & LRENORMALIZE         , LSMSSIG_SVINI
-USE YOMDYN   , ONLY : YRDYN
 USE YEMGEO   , ONLY : YREGEO
 USE CONTROL_VECTORS
 USE GRIB_API_INTERFACE, ONLY : IGRIB_SET_VALUE
@@ -98,16 +99,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namlcz.nam.h"
 
 !     -----------------------------------------------------------------
-ASSOCIATE( &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
- & TSTEP=>YRDYN%TSTEP, ELON1=>YREGEO%ELON1, &
- & ELAT1=>YREGEO%ELAT1, ELON2=>YREGEO%ELON2, &
- & ELAT2=>YREGEO%ELAT2)
-
-!     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SULCZ',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & ELAT1=>YREGEO%ELAT1, ELAT2=>YREGEO%ELAT2, ELON1=>YREGEO%ELON1, &
+ & ELON2=>YREGEO%ELON2, &
+ & NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+
+!     -----------------------------------------------------------------
 
 !*    1. Set default values.
 !     ----------------------
@@ -491,6 +491,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-IF (LHOOK) CALL DR_HOOK('SULCZ',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SULCZ',1,ZHOOK_HANDLE)
 END SUBROUTINE SULCZ

@@ -37,6 +37,7 @@ SUBROUTINE SUVWRK(KULOUT)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      F. Vana       23-Oct-2013 removing useless code, adding security
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -44,7 +45,9 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : LR2D
 USE YOMVWRK  , ONLY : NTRSLTYPE
-USE YOMDYN   , ONLY : YRDYN
+USE YOMDYNA  , ONLY : LELTRA
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -53,12 +56,14 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
+
 #include "posnam.intfb.h"
+
 #include "namvwrk.nam.h"
 
 !      ----------------------------------------------------------------
-ASSOCIATE(LELTRA=>YRDYN%LELTRA)
 IF (LHOOK) CALL DR_HOOK('SUVWRK',0,ZHOOK_HANDLE)
+!      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.
 !              -------------------
@@ -95,5 +100,4 @@ WRITE(UNIT=KULOUT,FMT='('' NTRSLTYPE ='',I2)') NTRSLTYPE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVWRK',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE SUVWRK

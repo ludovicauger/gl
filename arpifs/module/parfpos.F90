@@ -37,10 +37,8 @@ SAVE
 !     JPOSDYN : Maximum number of dynamic fields
 !     JPOSGHGFLX : Maximum number of post-processable greenhouse gases
 !     JPOSTRACFLX : Maximum number of post-processable tracers (used for diagnostics only)
-!     JPOSGRGFLX : Maximum number of post-processable reactive gases
 !     JPOSGHG : Maximum number of post-processable greenhouse gases
 !     JPOSTRAC : Maximum number of post-processable tracers (used for diagnostics only)
-!     JPOSGRG : Maximum number of post-processable reactive gases
 !     JPOSAERO: Maximum number of post-processable aerosols
 !     JPOSAOD:  Maximum number of post-processable Aerosol Optical Depths
 !     JPOSPM:  Maximum number of post-processable Particulate Matter
@@ -72,9 +70,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JPOSGHG=3
 INTEGER(KIND=JPIM), PARAMETER :: JPOSGHGFLX=6
 INTEGER(KIND=JPIM), PARAMETER :: JPOSTRAC=10
 INTEGER(KIND=JPIM), PARAMETER :: JPOSTRACFLX=10
-INTEGER(KIND=JPIM), PARAMETER :: JPOSGRG=5
 INTEGER(KIND=JPIM), PARAMETER :: JPOSCHEM=66
-INTEGER(KIND=JPIM), PARAMETER :: JPOSGRGFLX=5
 INTEGER(KIND=JPIM), PARAMETER :: JPOSAERO=16
 INTEGER(KIND=JPIM), PARAMETER :: JPOSAERO2=2*JPOSAERO
 INTEGER(KIND=JPIM), PARAMETER :: JPOSAEROUT=17
@@ -88,13 +84,17 @@ INTEGER(KIND=JPIM), PARAMETER :: JPOSVX2=70
 ! + 5 for Tomas + 6 for land carbon
 ! + 3 for convective diagnostics
 ! + 2 for Maike, downward clearsky SWand LW radiation at sfc
+! + 9 lakes (7 prognostics, 2 ancillary, GpB)
+! + 15 acc precips3/6hr, inst:precip,ptype,pfrac,gust potevap,totcolSLW(RForbes)
+! + 2 GPP/REC flux adjustment coefficients
 INTEGER(KIND=JPIM), PARAMETER :: JPOSFSU=28
 INTEGER(KIND=JPIM), PARAMETER :: JPOSSFX=1000
 INTEGER(KIND=JPIM), PARAMETER :: &
- & JPOSSGP=172+JPOSVX2+JPOSFSU+JPOSGHGFLX+JPOSTRACFLX+JPOSGRGFLX+JPOSCHEM+JPOSAOD+JPOSPM+10+5+2+2+3+2+5+6+3+2 
+ & JPOSSGP=172+JPOSVX2+JPOSFSU+JPOSGHGFLX+JPOSTRACFLX+JPOSCHEM+ &
+ & JPOSAOD+JPOSPM+10+5+2+2+3+2+5+6+3+2+1+9+16+2 
 INTEGER(KIND=JPIM), PARAMETER :: JPOSPHY=JPOSSGP+JPOSCFU+JPOSXFU+JPOSSFX
 INTEGER(KIND=JPIM), PARAMETER :: &
- & JPOS3DF=101+JPOSSCVA+JPOSVX2+JPOSAERO+JPOSGHG+JPOSGRG+JPOSTRAC+JPOSERA40+JPOSNOGW &
+ & JPOS3DF=101+JPOSSCVA+JPOSVX2+JPOSAERO+JPOSGHG+JPOSTRAC+JPOSERA40+JPOSNOGW &
  &+JPOSUVP+JPOSAEROUT
 INTEGER(KIND=JPIM), PARAMETER :: JPOS2DF=100+JPOSFSU+JPOSAERO2
 INTEGER(KIND=JPIM), PARAMETER :: JPOSDYN=JPOS3DF+JPOS2DF

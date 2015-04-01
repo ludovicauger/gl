@@ -40,7 +40,7 @@ SUBROUTINE SCAT_OB        (KTSLOT, KPOOLNO)
 !        ERSIN    - PROCESS INPUT ERSs AND ASCATs
 !        NSCATIN  - PROCESS INPUT NSCATs
 !        ASCATIN  - PROCESS INPUT ASCATs
-!        OSCATIN  - PROCESS INPUT OCEANSAT-2s
+!        KSCATIN  - PROCESS INPUT OCEANSAT-2/HSCAT/RSCAT 
 !        ABOR1    - ABNORMAL TERMINATION
 !        ABOR1    - ABNORMAL TERMINATION
 
@@ -48,6 +48,7 @@ SUBROUTINE SCAT_OB        (KTSLOT, KPOOLNO)
 
 !**   MODIFICATIONS
 !     -------------
+!           02-15 Giovanna De Chiara: oscatin converted to kscatin to process OSCAT/HSCAT/RSCAT the same way 
 !        07-04-12 Chris Payan: call to subroutines under LMKCMARPL(2D) control
 !        07-04-13 Chris Payan: merge with dal_CY32_ASCAT branch
 !        07-05-10 Chris Payan: L2 data not reversed 
@@ -92,7 +93,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ersin.intfb.h"
 #include "nscatin.intfb.h"
 #include "qscatin.intfb.h"
-#include "oscatin.intfb.h"
+#include "kscatin.intfb.h"
 #include "ascatin.intfb.h"
 #include "ascatsm_cdfmatch.intfb.h"
 
@@ -137,7 +138,7 @@ ELSE
   WRITE(NULOUT,'(''     ASCAT /=KNMI FOUND: '',I10)') IASCAT
   WRITE(NULOUT,'(''     NSCAT FOUND: '',I10)') INSCAT
   WRITE(NULOUT,'(''     QSCAT FOUND: '',I10)') IQSCAT
-  WRITE(NULOUT,'(''     OSCAT FOUND: '',I10)') IISCAT
+  WRITE(NULOUT,'(''     KSCAT FOUND: '',I10)') IISCAT
 ENDIF
 CALL FLUSH(NULOUT)
 ILEN = IRET
@@ -195,10 +196,10 @@ OBS_LOOP: DO JOBS = 1, ILEN
       !*    Do the transformation from relative to absolute soil moisture
       IF (LASCATSM) CALL ASCATSM_CDFMATCH(IOBS)
 
-!*          1.3.5 OCEANSAT2
+!*          1.3.5 OCEANSAT2/RapidSCAT/HY-2A SCAT
 
     ELSEIF( ICDTYPE == NSCAT6 )                 THEN
-      IF(LMKCMARPL(NSCAT6SQ,NSCATTSQ)) CALL OSCATIN(IOBS,&
+      IF(LMKCMARPL(NSCAT6SQ,NSCATTSQ)) CALL KSCATIN(IOBS,&
        & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
        & LLMESAGE,LLTAKEN)  
 

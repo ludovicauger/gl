@@ -25,27 +25,27 @@ SUBROUTINE WRCPL
 !     AUTHOR.
 !     -------
 !        CNRM/GMGEC/EAC/JPh Piedelievre.
+!        ORIGINAL : 00-11-27 (D'APRES WRCODM)
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 00-11-27 (D'APRES WRCODM)
 !        Modified 03-12-05 by J.P. Piedelievre : bugfix
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias 14-oct-2009 ocean currents+gelato (J.F. Gueremy)
 !                            IPCC AR5 fields under LGELATO (E.Maisonnave)
 !        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !        R. El Khatib : 03-Jun-2010 Remove dead call to clim_export
+!        K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCPL   , ONLY : FCSTSU, FCSTSV, FCCHAS, FCRSOS, FCHUMS, FCRUIS, FCCHSS, &
  & FCHUML, FCHUMN, FCTSFL, FCWIMO, FCSUBL
-USE YOMMCC   , ONLY : NFRCPL, NOACOMM, LGELATO
+USE YOMMCC   , ONLY : YRMCC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : YRDIM
-USE YOMDYN   , ONLY : YRDYN
-USE YOMCT0   , ONLY : NSTOP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP0   , ONLY : MYPROC
 USE YOMCST   , ONLY : RDAY
@@ -55,6 +55,8 @@ USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 USE YOM_OAS  , ONLY : CPHAN
 USE PAR_COU  , ONLY : JPFLDA2O
 USE YOM_CPL
+
+!     -------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -83,18 +85,22 @@ LOGICAL :: LLOP
 REAL(KIND=JPRB) :: ZCUMUL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     -------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "sipc_write_model.intfb.h"
 #include "sucpl0.intfb.h"
 
 !     -------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRCPL',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, &
+ & LGELATO=>YRMCC%LGELATO, NFRCPL=>YRMCC%NFRCPL, NOACOMM=>YRMCC%NOACOMM, &
+ & NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+!     -------------------------------------------------------------
 
 !*       1.    PREPARATIONS.
 !              --------------
 
-ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, &
- & TSTEP=>YRDYN%TSTEP)
-IF (LHOOK) CALL DR_HOOK('WRCPL',0,ZHOOK_HANDLE)
 ISTEP=MAX(0,NSTEP+1)
 
 !CLIM
@@ -550,6 +556,6 @@ CALL SUCPL0
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('WRCPL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WRCPL',1,ZHOOK_HANDLE)
 END SUBROUTINE WRCPL

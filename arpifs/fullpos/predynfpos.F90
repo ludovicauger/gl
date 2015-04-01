@@ -36,18 +36,20 @@ SUBROUTINE PREDYNFPOS(LDBEFORE, YDSP, LDOOPS)
 !     Author.
 !     -------
 !        R. El Khatib  *METEO-FRANCE*
+!        Original : 31-Jul-2012 from PRESPFPOS
 
 !     Modifications.
 !     --------------
-!        Original : 31-Jul-2012 from PRESPFPOS
 !        J Hague  : Sep-2013  optional YDSP added
+!        K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NSTOP, LALLOPR
+USE YOMCT0   , ONLY : NFPOS, LALLOPR
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMINI   , ONLY : LDFI
 USE YOMDIMF  , ONLY : YRDIMF
@@ -76,6 +78,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREDYNFPOS',0,ZHOOK_HANDLE)
+ASSOCIATE(LVOR=>YRDIMF%LVOR, &
+ & NSTOP=>YRRIP%NSTOP, &
+ & YSP_RRD=>YRSURF%YSP_RRD)
 !      -----------------------------------------------------------
 
 !*       1.    VARIOUS INITIALIZATION
@@ -122,8 +127,8 @@ IF (LDBEFORE) THEN
 ! How clever, isn't it ? And how dangerous, too, to enter scan2m with "zero"
 ! gridpoint action ... REK.
 ! Get Vorticity for FULLPOS
-  LLVOR_SAVE=YRDIMF%LVOR
-  YRDIMF%LVOR=.TRUE.
+  LLVOR_SAVE=LVOR
+  LVOR=.TRUE.
   LLOOPS=.false.
   IF (PRESENT(LDOOPS)) LLOOPS=LDOOPS
   IF (LLOOPS) THEN
@@ -131,7 +136,7 @@ IF (LDBEFORE) THEN
   ELSE
     CALL STEPO('0AA000000',YDSP)
   ENDIF
-  YRDIMF%LVOR=LLVOR_SAVE 
+  LVOR=LLVOR_SAVE 
 
   IF (.NOT.(NSTOP > 0 .OR. LDFI)) THEN
     CALL DEALLOCATE_SPEC(YDSP)
@@ -152,5 +157,6 @@ ENDIF
 CALL GSTATS(1776,1)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PREDYNFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE PREDYNFPOS

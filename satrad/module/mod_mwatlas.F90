@@ -39,6 +39,10 @@ MODULE mod_mwatlas
     & errorstatus_success, &
     & errorstatus_fatal
 
+  USE yomhook , ONLY : LHOOK, DR_HOOK
+  USE yommp0  , ONLY : MYPROC
+  USE MPL_BROADCAST_MOD, ONLY : MPL_BROADCAST
+
   IMPLICIT none
 
 #include "rttov_errorreport.intfb.h"
@@ -132,6 +136,10 @@ CONTAINS
     INTEGER   :: cur_class
     INTEGER   :: take ! flag to take or not the pixel atlas for location constrains
     CHARACTER(LEN=128) :: msg
+    REAL(KIND=jprb), allocatable :: ssmij(:,:)
+    INTEGER,         allocatable :: cellnumj(:)
+    INTEGER,         allocatable :: cur_classj(:)
+    REAL(KIND=JPRB) :: zhook_handle
     !initialisation
     TRY
     !
@@ -156,13 +164,18 @@ CONTAINS
        atlas%correspondance(j)=-777
     END DO
     !----DEFINING NUMBER OF DATA
-    OPEN(iiin,file=atlas%name//'_'//month2//'_cov_interpol',status='old',form='formatted',iostat=ios)
-    IF( ios /= 0 ) THEN
-       err = errorstatus_fatal
-       WRITE(msg,'(a,i8)') 'Error opening the monthly input file ios= ',ios
-       THROWM(err .NE. errorstatus_success, msg)
-    ENDIF
-    READ(iiin,*,IOSTAT=ios) j
+    if(myproc.eq.1) then
+      OPEN(iiin,file=atlas%name//'_'//month2//'_cov_interpol',status='old',form='formatted',iostat=ios)
+      IF( ios /= 0 ) THEN
+         err = errorstatus_fatal
+         WRITE(msg,'(a,i8)') 'Error opening the monthly input file ios= ',ios
+         THROWM(err .NE. errorstatus_success, msg)
+      ENDIF
+      READ(iiin,*,IOSTAT=ios) j
+    endif
+
+    call mpl_broadcast(j,ktag=34590,cdstring='rttov_readmw_atlas')
+
     atlas%ndat=j
 
     !----ALLOCATE VARIABLES
@@ -171,31 +184,52 @@ CONTAINS
     ALLOCATE(atlas%class(atlas%ndat)) 
     ALLOCATE(atlas%cellnum(atlas%ndat)) 
 
+
+    ALLOCATE(cellnumj(atlas%ndat)) 
+    ALLOCATE(cur_classj(atlas%ndat)) 
+    ALLOCATE(ssmij(2*7,atlas%ndat)) 
+    if(myproc.eq.1) then
+       DO j=1,atlas%ndat
+          READ(iiin,*) cellnumj(j),(ssmij(i,j),i=1,2*atlas%nchan),cur_classj(j)
+       ENDDO
+    endif
+
+    call mpl_broadcast(cellnumj(:),  ktag=34591,cdstring='rttov_readmw_atlas')
+    call mpl_broadcast(cur_classj(:),ktag=34592,cdstring='rttov_readmw_atlas')
+    call mpl_broadcast(ssmij(:,:),   ktag=34593,cdstring='rttov_readmw_atlas')
+
+    
     ipos=0
     DO j=1,atlas%ndat
-       READ(iiin,*) cellnum, (ssmi(i),i=1,2*atlas%nchan),cur_class
+       ! READ(iiin,*) cellnum, (ssmi(i),i=1,2*atlas%nchan),cur_class
+
 
        take=1
        IF (PRESENT(lat1)) THEN
-          CALL get_coordinates(cellnum,lat,lon)
+          CALL get_coordinates(cellnumj(j),lat,lon)
           IF ((lat<lat1).OR.(lat>lat2).OR.(lon<lon1).OR.(lon>lon2)) THEN
              take=0
           END IF
        END IF
 
-       IF ((cur_class > 0).AND.(ipos<atlas%ndat).AND.(take==1)) THEN
+       IF ((cur_classj(j) > 0).AND.(ipos<atlas%ndat).AND.(take==1)) THEN
           ipos=ipos+1
           DO i=1,atlas%nchan
-             atlas%emis(ipos,i)=ssmi(i)
-             atlas%emis_err(ipos,i)=sqrt(ssmi(atlas%nchan+i))
+             atlas%emis(ipos,i)=ssmij(i,j)
+             atlas%emis_err(ipos,i)=sqrt(ssmij(atlas%nchan+i,j))
           END DO
-          atlas%cellnum(ipos)=cellnum 
-          atlas%class(ipos)=cur_class 
-          atlas%correspondance(cellnum)=ipos 
+          atlas%cellnum(ipos)=cellnumj(j) 
+          atlas%class(ipos)=cur_classj(j) 
+          atlas%correspondance(cellnumj(j))=ipos 
        END IF          
     END DO
     atlas%ndat=ipos;
-    CLOSE(iiin)
+
+    if(myproc.eq.1) then
+      CLOSE(iiin)
+    endif
+
+    DEALLOCATE(cellnumj,cur_classj,ssmij)
 
     ! SKIP Correlation of uncertainties
     !Correlation of uncertainties

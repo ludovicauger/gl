@@ -130,9 +130,9 @@ REAL(KIND=JPRB) :: ZGDW  (YRDIM%NPROMA,   YRDIMV%NFLEVG)
 
 ! -----------------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('GNHGW2SVD',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 ! -----------------------------------------------------------------------------
 
@@ -293,8 +293,8 @@ ENDIF
 
 ! -----------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GNHGW2SVD',1,ZHOOK_HANDLE)
 
-END ASSOCIATE
 END SUBROUTINE GNHGW2SVD
 

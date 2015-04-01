@@ -67,6 +67,7 @@ MODULE Logging
   !                        request_program_to_stop signal is used
   ! 26-Jun-2012 M. Rennie  added return_log_level subroutine
   ! 07-Dec-2012 J. de Kloe added more fine grained error messages in logmsg()
+  ! 25-Feb-2014 J. de Kloe add some exceptions in the additional error check
   !
   !---------------------------------------------------
   !  #]
@@ -374,6 +375,7 @@ contains
     character(len=12), save :: ProcID
     real(r8_)               :: version_nr
     logical                 :: do_SignalFatalError
+    logical                 :: exception_found
     integer                 :: which_FatalError
 
     ! is REALACC required ?
@@ -434,9 +436,15 @@ contains
        ! define some exceptions that should not trigger this 
        ! special error case. Beware to translate the text to lowercase
        ! first, before including it below as an exception.
+       exception_found = .false.
        exc_pos = index(tmp_txt,"velocity_of_attitude_uncertainty_error")
+       if (exc_pos .gt. 0) exception_found = .true.
+       exc_pos = index(tmp_txt,"errorquantmie")
+       if (exc_pos .gt. 0) exception_found = .true.
+       exc_pos = index(tmp_txt,"errorquantray")
+       if (exc_pos .gt. 0) exception_found = .true.
 
-       if ((pos .gt. 0) .and. (exc_pos .eq. 0))then
+       if ((pos .gt. 0) .and. (.not. exception_found))then
           msg_text_copy = trim(msg_text_copy)//" ADDITIONAL ERROR: "//&
                "This message contains the word 'error'. This should not "//&
                "occur unless the error type is log_error !!!!"

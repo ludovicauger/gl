@@ -62,7 +62,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
-USE YOMSLREP , ONLY : NADMAP, RSASIGN
+USE YOMSLREP , ONLY : YRSLREP
 
 !     ------------------------------------------------------------------
 
@@ -89,6 +89,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAITRI_INIT',0,ZHOOK_HANDLE)
+ASSOCIATE(NADMAP=>YRSLREP%NADMAP, RSASIGN=>YRSLREP%RSASIGN)
 
 !     ------------------------------------------------------------------
 
@@ -249,5 +250,6 @@ DO JLEV=1,KFLEV
 ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('LAITRI_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE LAITRI_INIT

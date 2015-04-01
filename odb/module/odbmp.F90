@@ -176,7 +176,7 @@ INTEGER(KIND=JPIM),          intent(in), optional :: code
 logical,          intent(in), optional :: really_abort
 logical do_abort
 character(len=20) errwarn
-INTEGER(KIND=JPIM) :: idummy
+INTEGER(KIND=JPIM) :: idummy(1)
 
 errwarn = '*** Error'
 do_abort = .TRUE.
@@ -195,9 +195,9 @@ if (present(code)) write(0,*) 'Message code =',code
 if (do_abort) then
   if (mp_trace) then
     if (present(code)) then
-      CALL cODB_trace(-1, 2,'ODBMP_abort:'//routine, idummy, 0)
+      CALL cODB_trace(-1, 2,'ODBMP_abort:'//routine, (/code/), 1)
     else
-      CALL cODB_trace(-1, 2,'ODBMP_abort:'//routine, code, 1)
+      CALL cODB_trace(-1, 2,'ODBMP_abort:'//routine, idummy, 0)
     endif
 
     CALL cODB_trace_end()
@@ -227,15 +227,15 @@ implicit none
 logical, intent(in), optional :: LDsync
 INTEGER(KIND=JPIM) :: rc, mbxsize, ienforce, iverbose
 logical, save :: first_time = .TRUE.
-logical :: LLinit
+integer :: llinit
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_INIT',0,ZHOOK_HANDLE)
 if (first_time) then
   if (MPL_NUMPROC == -1) then
     !-- Thanks to Andreas Rhodin, DWD 27/08/2004
-    CALL MPI_INITIALIZED (LLinit, rc) ! A direct call to MPI-routine, not via MPL ;-(
+    CALL MPI_INITIALIZED (llinit, rc) ! A direct call to MPI-routine, not via MPL ;-(
     CALL MPL_INIT(LDINFO=.FALSE.) ! Regardless of LLinit, still need to get ECMWF MPL local variables in sync
-    mp_initialized_here = .not.LLinit
+    mp_initialized_here = llinit == 0
   endif
   ODBMP_nproc = MPL_NPROC()
   ODBMP_myproc = MPL_MYRANK()
@@ -262,7 +262,7 @@ FUNCTION ODBMP_end() RESULT(rc)
 USE MPL_MODULE
 implicit none
 INTEGER(KIND=JPIM) :: rc
-INTEGER(KIND=JPIM), parameter :: iperform = 1
+INTEGER(KIND=JPIM), parameter :: iperform(1) = 1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBMP:ODBMP_END',0,ZHOOK_HANDLE)
 rc=0

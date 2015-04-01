@@ -29,6 +29,7 @@ SUBROUTINE CAEINCW
 !   M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !   M.Hamrud      01-Jul-2006 Revised surface fields
 !   R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!   K. Yessad (July 2014): Move some variables.
 !--------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -37,12 +38,14 @@ USE YOMDIM   , ONLY : YRDIM
 USE YOMGEM   , ONLY : YRGEM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : MYPROC
-USE YOMRIP   , ONLY : NINDAT, NSSSSS
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
 USE YOMCT0   , ONLY : CNMEXP
-USE YOMOPH   , ONLY : CNMCA
+USE YOMOPH   , ONLY : YROPH
 USE QACVEG   , ONLY : NLISSEW
 USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
+
+!--------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -55,18 +58,24 @@ INTEGER(KIND=JPIM) :: IARI, IARP, IEND, IFLD, ILEC,&
  & J, JD, JFLD, JL, JSTGLO  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!--------------------------------------------------------------------------
+
 #include "fcttim.func.h"
 
 #include "abor1.intfb.h"
+
+!--------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAEINCW',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG, &
+ & CNMCA=>YROPH%CNMCA, &
+ & SP_CI=>YRSURF%SP_CI, YSP_CI=>YRSURF%YSP_CI, YSP_CID=>YRSURF%YSP_CID)
+!--------------------------------------------------------------------------
 
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
 !**         ---------------
 
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA, &
- & SP_CI=>YRSURF%SP_CI, YSP_CID=>YRSURF%YSP_CID, YSP_CI=>YRSURF%YSP_CI)
-IF (LHOOK) CALL DR_HOOK('CAEINCW',0,ZHOOK_HANDLE)
 IFLD=5
 ISBA=YSP_CID%NUMFLDS-IFLD+1
 
@@ -169,6 +178,6 @@ CALL DIWRGRID_RECV(IFLD,ZFIELD,1,ZREAL)
 ENDIF
 
 !**----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CAEINCW',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CAEINCW',1,ZHOOK_HANDLE)
 END SUBROUTINE CAEINCW

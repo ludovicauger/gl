@@ -22,19 +22,23 @@ LOGICAL :: LLHOOK_SAVE
 #ifdef RS6K
 INTEGER(KIND=JPIB) :: IRTC,JI
 #endif
+LOGICAL :: LLNEMOIOSERVER 
 
 #include "cnt0.intfb.h"
-#include "couplo4_inimpi.intfb.h"
-#include "couplo4_endmpi.intfb.h"
+!#include "couplo4_inimpi.intfb.h"
+!#include "couplo4_endmpi.intfb.h"
 #include "io_serv_init.intfb.h"
 #include "io_serv_exit.intfb.h"
 #include "io_serv_run.intfb.h"
+#include "ininemoio.intfb.h"
+#include "endnemoio.intfb.h"
 
 ! IO_SERV has to be initialized before any DR_HOOK call.
 CALL IO_SERV_INIT (IO_SERV_C001)
 
 LLHOOK_SAVE = LHOOK
 LHOOK = .FALSE.
+LLNEMOIOSERVER = .FALSE.
 
 #ifdef RS6K
 ! Must be first for signal handlers
@@ -46,10 +50,14 @@ ENDDO
 #endif
 
 ! OASIS3 or OASIS4 interface must be initialized before any DR_HOOK call.
-CALL COUPLO4_INIMPI
+!CALL COUPLO4_INIMPI
 
 #ifdef WITH_OASIS
 CALL INIOASIS3
+#endif
+
+#ifdef WITH_NEMO
+CALL ININEMOIO(LLNEMOIOSERVER)
 #endif
 
 LHOOK = LLHOOK_SAVE
@@ -58,7 +66,7 @@ IF (IO_SERV_C001%LIO_SERV) THEN
 
   CALL IO_SERV_RUN (IO_SERV_C001)
 
-ELSE
+ELSEIF(.NOT.LLNEMOIOSERVER) THEN
 
   IF (LHOOK) CALL DR_HOOK('MASTER',0,ZHOOK_HANDLE)
   CALL INIT_STACK(1)
@@ -86,12 +94,20 @@ ENDIF
 
 ! OASIS3 or OASIS4 interface must be finalised after last DR_HOOK call.
 
+IF (.NOT.LLNEMOIOSERVER) THEN
+
 #ifdef WITH_OASIS
-CALL ENDOASIS3
+  CALL ENDOASIS3
 #endif
 
-CALL COUPLO4_ENDMPI
+!  CALL COUPLO4_ENDMPI
 
-CALL IO_SERV_EXIT (IO_SERV_C001)
+#ifdef WITH_NEMO
+  CALL ENDNEMOIO
+#endif
+
+  CALL IO_SERV_EXIT (IO_SERV_C001)
+
+ENDIF
 
 END PROGRAM MASTER

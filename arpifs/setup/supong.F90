@@ -53,19 +53,20 @@ SUBROUTINE SUPONG
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Nov 2012): call GPHPRE.
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!   K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI, RG
-USE YOMCT0   , ONLY : LNHDYN, LTWOTL
+USE YOMCT0   , ONLY : LNHDYN, LTWOTL, LELAM
 USE YOMMP0   , ONLY : NPROC
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYNA  , ONLY : NPDVAR
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE YOMPONG  , ONLY : NSPONGE, REPONBT, REPONTP, REPONTAU, REPONGF, &
@@ -115,12 +116,12 @@ CHARACTER(LEN = 80) :: CLFMT
 #include "posnam.intfb.h"
 
 !---------------------------------------------------------------------------
-ASSOCIATE(LSPT=>YRDIMF%LSPT, &
- & NMSMAX=>YRDIM%NMSMAX, NDGLG=>YRDIM%NDGLG, NPROMA=>YRDIM%NPROMA, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & YQ=>YGFL%YQ, YI=>YGFL%YI, YL=>YGFL%YL, &
- & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUPONG',0,ZHOOK_HANDLE)
+ASSOCIATE(YI=>YGFL%YI, YL=>YGFL%YL, YQ=>YGFL%YQ, &
+ & NDGLG=>YRDIM%NDGLG, NMSMAX=>YRDIM%NMSMAX, NPROMA=>YRDIM%NPROMA, &
+ & LSPT=>YRDIMF%LSPT, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & TSTEP=>YRRIP%TSTEP)
 ! -----------------------------------------------------------------------------
 
 ! -----
@@ -234,8 +235,13 @@ ELSEIF ( NSPONGE == 2 ) THEN
     RT_SPNG(JLEV) = SPA3%T(JLEV, 1)
 
     ! U-wind and V-wind
-    RU_SPNG(JLEV) = SPA3%UB(JLEV)
-    RV_SPNG(JLEV) = SPA3%VB(JLEV)
+    IF (LELAM) THEN
+      RU_SPNG(JLEV) = SPA3%UB(JLEV)
+      RV_SPNG(JLEV) = SPA3%VB(JLEV)
+    ELSE
+      RU_SPNG(JLEV) = 0.0_JPRB
+      RV_SPNG(JLEV) = 0.0_JPRB
+    ENDIF
 
     ! specific humidity
     IF ( YQ%LSP ) THEN
@@ -407,8 +413,7 @@ ENDIF
 
 ! -----------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUPONG',1,ZHOOK_HANDLE)
-
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUPONG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPONG
 

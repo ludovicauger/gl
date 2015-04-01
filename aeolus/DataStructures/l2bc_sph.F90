@@ -79,6 +79,8 @@ module L2BC_SPH
   !   20-Mar-2012 J. de Kloe  phase out N_Obs_Max_Mie/N_Obs_Max_Rayleigh
   !   18-Apr-2012 J. de Kloe  update to the new CM situation
   !   27-Nov-2012 J. de Kloe  use uppercase KVT tagnames
+  !   24-Sep-2012 J. de Kloe  remove old debug print
+  !   03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #] 
   !  #[ Modules used
@@ -109,6 +111,8 @@ module L2BC_SPH
   USE KVT_module, only: write_kvt_string, write_spare_kvt_string, &
                         read_kvt_string,  read_spare_kvt_string, &
                         Compare_XML_to_KVT_item_Repl
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
+                            GetFilePointer
   USE L2BC_DS_Settings, only: set_L2BC_string
 
   ! support modules
@@ -118,7 +122,7 @@ module L2BC_SPH
   USE LunManager, only: fileunit_stdout
   USE Compiler_Features, only: newline
   USE AeolusConstants, only: N_range_gates
-
+  USE Numerics, only: i8_
   !  #]
   !  #[ Type definitions and parameters
   implicit none
@@ -2701,7 +2705,8 @@ contains
     ! Writes the L2B/L2C Specific Product Header (KVT values).
 
     TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH   ! input
-    integer,             intent(in)  :: fileunit   ! input
+    !integer,             intent(in)  :: fileunit   ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,             intent(out) :: error_flag ! output
     logical, optional,   intent(in)  :: L2C_flag   ! optional input
 
@@ -2709,7 +2714,8 @@ contains
     character(len=64) :: var_name
     character(len=64) :: var_value
     character(len=64) :: phys_unit
-    integer           :: max_value_length,begpos,endpos
+    integer           :: max_value_length
+    integer(i8_)      :: begpos,endpos
     integer(IntAl)    :: size_SPH_calc
     logical           :: L2C_flag_local
 
@@ -2730,7 +2736,9 @@ contains
     END IF
 
     ! save start position
-    inquire(unit=fileunit,nextrec=begpos)
+    !inquire(unit=fileunit,nextrec=begpos)
+    call GetFilePointer(fileunit,begpos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     !  #[ SPH_Descriptor 
     var_name="SPH_DESCRIPTOR"
@@ -3199,7 +3207,9 @@ contains
     END IF
 
     ! save end position
-    inquire(unit=fileunit,nextrec=endpos)
+    !inquire(unit=fileunit,nextrec=endpos)
+    call GetFilePointer(fileunit,endpos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     ! calculate L2BC SPH Size
     size_SPH_calc = int(endpos-begpos,IntAl)
@@ -3210,10 +3220,6 @@ contains
             "SPH size calculated by GetByteSize_L2B_SPH_KVT does not "//&
             "match actual nr of bytes written to file !!!")
        error_flag = error_programming
-print *,"TESTJOS: size_SPH_calc = ",size_SPH_calc
-print *,"TESTJOS: GetByteSize_L2BC_SPH_KVT(L2C_flag) = ",&
-     GetByteSize_L2BC_SPH_KVT(L2C_flag)
-print *,"TESTJOS: L2C_flag = ",L2C_flag
        return
     ENDIF
 
@@ -3239,7 +3245,8 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     ! convention of choice.
 
     TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH
-    integer,             intent(in)  :: fileunit
+    !integer,             intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,             intent(out) :: error_flag
     logical,   optional, intent(in)  :: Compare
     logical,   optional, intent(in)  :: L2C_flag
@@ -3250,7 +3257,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     character(len=max_str_len) :: exp_phys_unit
     integer                    :: exp_val_length
     integer                    :: AllocStatus
-    integer                    :: filepos
+    integer(i8_)               :: filepos
     integer(IntAd)             :: DS_distance
     logical                    :: do_Compare
     logical                    :: order_as_expected
@@ -4752,7 +4759,10 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
        
     ! request a filepointer pointing to the first byte AFTER
     ! the last byte of the KVT header
-    inquire(unit=fileunit,nextrec=filepos)
+    !inquire(unit=fileunit,nextrec=filepos)
+    call GetFilePointer(fileunit,filepos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
     DS_distance = filepos - get_start_of_ds(L2BC_SPH%Meas_Map_DSD)
     IF ( DS_distance .ne. 0) THEN
        write(txt1,*,err=990) DS_distance

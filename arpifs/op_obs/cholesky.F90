@@ -61,8 +61,8 @@ DO J = 1,KN
    IF (J /= 1) THEN
       DO I = 1,J-1
          ZX(J:KN) = ZX(J:KN) - ZG(J,I)*ZG(J:KN,I)
-      END DO
-   END IF
+      ENDDO
+   ENDIF
    IF (ZX(J) <= 0) THEN
       WRITE(NULERR,*) 'PU matrix is not positive definite'
       WRITE(NULERR,*) 'PU matrix has dimension ',KN
@@ -70,9 +70,9 @@ DO J = 1,KN
       WRITE(NULERR,*) PU
       WRITE(NULERR,*) '**************'
       CALL ABOR1('CHOLESKY: PU matrix is not positive definite')
-   END IF
+   ENDIF
    ZG(J:KN,J) = ZX(J:KN)/SQRT(ZX(J))
-END DO
+ENDDO
 
 ! 2) Perform calculations
 
@@ -83,7 +83,7 @@ SELECT CASE (TRIM(CDMODE))
 
     DO J =1, KN
       PQ(j) = DOT_PRODUCT(ZG(J,1:J),PV(1:J))
-    END DO
+    ENDDO
    
   ! 2.2 Use Cholesky matrix to solve for PQ in PU * PQ = PV
   CASE DEFAULT
@@ -94,7 +94,7 @@ SELECT CASE (TRIM(CDMODE))
     ZX(1)=ZX(1)/ZG(1,1)
     DO J = 2,KN
       ZX(J) = (ZX(J) - DOT_PRODUCT(ZG(J,1:J-1),ZX(1:J-1)))/ZG(J,J)
-    END DO
+    ENDDO
 
     ! Solve G^T.q=x for q by backward substitution 
 
@@ -102,7 +102,7 @@ SELECT CASE (TRIM(CDMODE))
     PQ(KN)=PQ(KN)/ZG(KN,KN)
     DO J = KN-1, 1, -1 
       PQ(J) = (PQ(J) - DOT_PRODUCT(ZG(J+1:KN,J),PQ(J+1:KN)))/ZG(J,J)
-    END DO
+    ENDDO
 END SELECT
 
 IF (LHOOK) CALL DR_HOOK('CHOLESKY',1,ZHOOK_HANDLE)

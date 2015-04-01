@@ -26,6 +26,8 @@ typedef struct ioassign_t {
 			  For read-only files  : can be used to cross check the concatenation */
 
   int maxproc;         /* If > 0, then filename or aliasname may still contain %d's */
+  int fromproc;        /* For use with %d in alias/filenames to specify applicable range of pools */
+  int toproc;          /*         " "                                                             */
 
   char *pipecmd;
 

@@ -1,5 +1,5 @@
 SUBROUTINE LATTE_KAPPATL(KST,KPROF,PDTS2,PSLHDA,PSLHDD0, &
- & PGMV,PGMV5,PB2)
+ & PGMV,PGMVS,PGMV5,PGMV5S,PB2)
 
 !**** *LATTE_KAPPATL* input for SLHD diffusion. (tangent-liner version)
 !                   Computation of the kappa function ("coefficient
@@ -29,7 +29,9 @@ SUBROUTINE LATTE_KAPPATL(KST,KPROF,PDTS2,PSLHDA,PSLHDD0, &
 !                    (including the model resolution correction)
 !          PSLHDD0 - Treshold for deformation tensor enhancement
 !          PGMV    - GMV variables at t-dt and t.
+!          PGMVS   - GMVS variables at t-dt and t.
 !          PGMV5   - GMV variables (trajectory) at t-dt and t.
+!          PGMV5S  - GMVS variables (trajectory) at t-dt and t.
 
 !        INPUT/OUTPUT:
 !          PB2     - "SLBUF2" buffer (containing both: increments + trajectory)
@@ -54,17 +56,19 @@ SUBROUTINE LATTE_KAPPATL(KST,KPROF,PDTS2,PSLHDA,PSLHDD0, &
 
 !     Modifications.
 !     --------------
+!     F. Vana  13-Feb-2014  kappaT for heat variables
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
+USE YOMDYN   , ONLY : YRDYN
 USE YOMGMV   , ONLY : YRGMV
 USE YOMGMV5  , ONLY : YRGMV5
-USE YOMSC2   , ONLY : NFLDSLB2
-USE PTRSLB2  , ONLY : MSLB2KAPPA
+USE PTRSLB2  , ONLY : YRPTRSLB2
 
 !     ------------------------------------------------------------------
 
@@ -76,47 +80,69 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS2
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(YRDIM%NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(YRDIM%NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(YRDIM%NPROMA,YRDIMV%NFLEVG,YRGMV%NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(YRDIM%NPROMA,YRGMV%NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5(YRDIM%NPROMA,YRDIMV%NFLEVG,YRGMV5%YT5%NDIM)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(YRDIM%NPROMA,NFLDSLB2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV5S(YRDIM%NPROMA,YRGMV5%YT5%NDIMS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(YRDIM%NPROMA,YRPTRSLB2%NFLDSLB2)
 
 !     -------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV
 
 REAL(KIND=JPRB) :: ZKAPPA(YRDIM%NPROMA,YRDIMV%NFLEVG) 
+REAL(KIND=JPRB) :: ZKAPPAT(YRDIM%NPROMA,YRDIMV%NFLEVG) 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------
 
 #include "gp_kappatl.intfb.h"
+#include "gp_kappattl.intfb.h"
 
 !     -------------------------------------------------------
 
-ASSOCIATE(YT0=>YRGMV%YT0, &
- & NPROMA=>YRDIM%NPROMA, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & YT5=>YRGMV5%YT5)
 IF (LHOOK) CALL DR_HOOK('LATTE_KAPPATL',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LSLHDHEAT=>YRDYN%LSLHDHEAT, &
+ & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT0=>YRGMV%YT0, &
+ & YT5=>YRGMV5%YT5, &
+ & MSLB2KAPPA=>YRPTRSLB2%MSLB2KAPPA, MSLB2KAPPAT=>YRPTRSLB2%MSLB2KAPPAT, &
+ & NFLDSLB2=>YRPTRSLB2%NFLDSLB2)
 
 !    --------------------------------------------------------
 
+
 !*       1.   Kappa function computation
 
+!        Momentum
 CALL GP_KAPPATL(NPROMA,KST,KPROF,NFLEVG,PDTS2,&
  & PGMV5(1,1,YT5%MUL),PGMV5(1,1,YT5%MVL),&
  & PGMV5(1,1,YT5%MVOR),PGMV5(1,1,YT5%MDIV),&
  & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
  & PSLHDA,PSLHDD0,ZKAPPA)
 
+!        Heat
+IF (LSLHDHEAT) THEN
+  CALL GP_KAPPATTL(NPROMA,KST,KPROF,NFLEVG,PDTS2,&
+   & PGMV5(1,1,YT5%MT),PGMV5(1,1,YT5%MTL),PGMV5(1,1,YT5%MTM),&
+   & PGMV5S(1,YT5%MSP),PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),&
+   & PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM), &
+   & PGMVS(1,YT0%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
+   & PSLHDA,PSLHDD0,ZKAPPAT)
+ELSE
+  ZKAPPAT(KST:KPROF,1:NFLEVG)=ZKAPPA(KST:KPROF,1:NFLEVG)
+ENDIF
+
 !*       2.   Fill PB2 with Kappa
 
 DO JLEV=1,NFLEVG
   PB2(KST:KPROF,MSLB2KAPPA+JLEV-1) =ZKAPPA(KST:KPROF,JLEV)
+  PB2(KST:KPROF,MSLB2KAPPAT+JLEV-1)=ZKAPPAT(KST:KPROF,JLEV)
 ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LATTE_KAPPATL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('LATTE_KAPPATL',1,ZHOOK_HANDLE)
 END SUBROUTINE LATTE_KAPPATL

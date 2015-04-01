@@ -23,7 +23,7 @@ SUBROUTINE CAGADE (KGUESS)
 !  ARGUMENTS D'ENTREE :
 !  ------------------
 !     Explicite : aucun
-!     Implicite : YOMCST YOMRIP YOMDAG QAPASS
+!     Implicite : YOMCST YOMRIP0 YOMDAG QAPASS
 
 !  ARGUMENTS DE SORTIE :
 !  -------------------
@@ -35,19 +35,22 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RDAY
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RTIMST
+USE YOMRIP0  , ONLY : NINDAT   ,NSSSSS   ,RTIMST
 USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
 USE YOMLUN   , ONLY : NULOUT
 USE QAPASS   , ONLY : JPNBGU
 USE YOMCT0   , ONLY : LINFLAT
 
-!  Parameter local reliant le numero du guess a une heure d'echeance
+!**------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KGUESS 
-INTEGER(KIND=JPIM) :: JPCYCL
 
+!**------------------------------------------------------------------------
+
+!  Parameter local reliant le numero du guess a une heure d'echeance
+INTEGER(KIND=JPIM) :: JPCYCL
 PARAMETER (JPCYCL = 6)
 
 CHARACTER (LEN = 13) ::  CLTYP(5)
@@ -57,16 +60,19 @@ INTEGER(KIND=JPIM) :: IDAN, IDHEUR, IDJOUR, IDMOIS, ITAN, ITHH,&
  & ITSEC  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!**------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
 #include "fcttim.func.h"
 
 !**------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAGADE',0,ZHOOK_HANDLE)
+!**------------------------------------------------------------------------
 !**   1.    Initialisations diverses.
 !**         ------------------------
 !**
 
-IF (LHOOK) CALL DR_HOOK('CAGADE',0,ZHOOK_HANDLE)
 CLTYP(1)='   UNKNOWN   '
 CLTYP(2)='CLIMATOLOGIE '
 CLTYP(3)='   ARPEGE    '

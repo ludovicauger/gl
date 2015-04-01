@@ -7,10 +7,10 @@ MODULE DIWRGRID_MOD
 !     Author.
 !     -------
 !        R. El Khatib *METEO-FRANCE*
+!        Original : 31-Mar-2010 from DIWGRID
 
 !     Modifications.
 !     --------------
-!        Original : 31-Mar-2010 from DIWGRID
 !        P. Marguinaud : 01-Jan-2011; add DIWRGRID_RECVX to handle fields
 !                        with a header 
 !        0. Vignes : 08-Jun-2010 Added GATHERV option (from S. Saarinen)
@@ -18,16 +18,16 @@ MODULE DIWRGRID_MOD
 !        P. Marguinaud : 11-Sep-2012 Use IOMULTIBUF_MOD to avoid unnecessary 
 !                                    copies of arrays
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : MYPROC, NPRCIDS, NGPSET2PE, N_REGIONS, N_REGIONS_NS
+USE YOMMP0   , ONLY : NPRINTLEV, MYPROC, NPRCIDS, NGPSET2PE, N_REGIONS, N_REGIONS_NS
 USE YOMMP    , ONLY : YRMP
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMGEM   , ONLY : YRGEM
-USE YOMCT0   , ONLY : NPRINTLEV
 USE MPL_MODULE, ONLY: MPL_SEND, MPL_RECV, MPL_GATHERV
 USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF,          &
                          & IOMULTIBUF_SIZE_IDX, &
@@ -73,11 +73,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOTL=>YRGEM%NGPTOTL, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
- & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_SEND',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 !     ------------------------------------------------------------------
 
 LL_GATHERV = .FALSE.
@@ -107,11 +104,11 @@ IF (ILEN > 0 .AND. KIOPROC /= MYPROC) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_SEND',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-END ASSOCIATE
 END SUBROUTINE DIWRGRID_SEND
+
 !=============================================================
 SUBROUTINE DIWRGRID_RECV1(KNUM,PREAL,KCH,PREALG,LD_GATHERV)
 
@@ -141,10 +138,6 @@ LOGICAL,OPTIONAL,INTENT(IN)   :: LD_GATHERV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOTL=>YRGEM%NGPTOTL, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
- & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECV1',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -153,9 +146,8 @@ CALL DIWRGRID_RECVX(KNUM,PREAL,KCH,PREALG,0,LD_GATHERV)
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECV1',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-END ASSOCIATE
 END SUBROUTINE DIWRGRID_RECV1
+
 !=============================================================
 SUBROUTINE DIWRGRID_RECV2(KNUM,PREAL,KCH,PREALG,LD_GATHERV)
 
@@ -185,10 +177,6 @@ LOGICAL,OPTIONAL,INTENT(IN)   :: LD_GATHERV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOTL=>YRGEM%NGPTOTL, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
- & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECV2',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -197,9 +185,8 @@ CALL DIWRGRID_RECVX(KNUM,PREAL,KCH,PREALG,0,LD_GATHERV)
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECV2',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-END ASSOCIATE
 END SUBROUTINE DIWRGRID_RECV2
+
 !=============================================================
 SUBROUTINE DIWRGRID_RECVX(KNUM,PREAL,KCH,PREALG,KHDRS,LD_GATHERV)
 
@@ -231,23 +218,18 @@ TYPE (IOMULTIBUF) :: YLGPL (1)
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOTL=>YRGEM%NGPTOTL, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
- & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECVX',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-YLGPL(1)%P => PREALG (KHDRS+1:KHDRS+NGPTOTG,:)
+YLGPL(1)%P => PREALG (KHDRS+1:KHDRS+YRGEM%NGPTOTG,:)
 
 CALL DIWRGRID_RECVY (KNUM, PREAL, KCH, YLGPL, LD_GATHERV)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECVX',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-END ASSOCIATE
 END SUBROUTINE DIWRGRID_RECVX
+
 !=============================================================
 SUBROUTINE DIWRGRID_RECVY(KNUM,PREAL,KCH,YDGPL,LD_GATHERV)
 
@@ -284,11 +266,11 @@ INTEGER (KIND=JPIM) :: IY (KNUM), JY (KNUM)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECVY',0,ZHOOK_HANDLE)
 ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOTL=>YRGEM%NGPTOTL, &
  & NGPTOT=>YRGEM%NGPTOT, &
- & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
+ & NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
  & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
-IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECVY',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 CALL IOMULTIBUF_SIZE_IDX (YDGPL, IFNUM)
@@ -392,11 +374,11 @@ IF (LL_GATHERV) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECVY',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-END ASSOCIATE
 END SUBROUTINE DIWRGRID_RECVY
+
 !=============================================================
 SUBROUTINE DIWRGRID_SETTLE (KGLOFF, KGL1, KGL2, KB, KOFF, KNUM, &
                           & KGPTOT, PREAL, YDGPL, KIY, KJY)
@@ -429,11 +411,8 @@ INTEGER(KIND=JPIM) :: IY, JY
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG, NGPTOTL=>YRGEM%NGPTOTL, &
- & NGPTOT=>YRGEM%NGPTOT, &
- & NSTA=>YRMP%NSTA, NFRSTLAT=>YRMP%NFRSTLAT, NONL=>YRMP%NONL, &
- & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_SETTLE',0,ZHOOK_HANDLE)
+ASSOCIATE(NLOENG=>YRGEM%NLOENG, NONL=>YRMP%NONL, NSTA=>YRMP%NSTA)
 !     ------------------------------------------------------------------
 
 DO JFLD =1, KNUM
@@ -456,10 +435,10 @@ DO JFLD =1, KNUM
 ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_SETTLE',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-END ASSOCIATE
 END SUBROUTINE DIWRGRID_SETTLE
+
 !=============================================================
 END MODULE DIWRGRID_MOD

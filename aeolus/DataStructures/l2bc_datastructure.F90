@@ -103,6 +103,8 @@ module L2BC_DataStructure
   !  19-Apr-2012 J. de Kloe add handling of Obs_Type_undefined
   !  10-May-2012 J. de Kloe adapt L2C datasets to CM
   !  06-Dec-2012 J. de Kloe fix 2 typos in AsciiWrite_L2BC_BRC_DataStruct
+  !  25-Feb-2014 J. de Kloe remove unused variable and add explicit int()
+  !  13-May-2014 J. de Kloe ensure input string length is variable
   !
   !  #]
   !  #[ modules used
@@ -1482,8 +1484,8 @@ contains
           cycle hlos_prof_loop
        end if
 
-       wind_id  = L2BC%Mie_Wind_MDS(ds_index)%wind_result_id
-       rangebin = L2BC%Mie_Wind_MDS(ds_index)%WindResult%which_range_bin
+       wind_id  = int(L2BC%Mie_Wind_MDS(ds_index)%wind_result_id)
+       rangebin = int(L2BC%Mie_Wind_MDS(ds_index)%WindResult%which_range_bin)
 
        ! check the assumption
        if (wind_id .ne. ds_index) then
@@ -1552,8 +1554,9 @@ contains
           cycle hlos_prof_loop
        end if
 
-       wind_id  = L2BC%Rayleigh_Wind_MDS(ds_index)%wind_result_id
-       rangebin = L2BC%Rayleigh_Wind_MDS(ds_index)%WindResult%which_range_bin
+       wind_id  = int(L2BC%Rayleigh_Wind_MDS(ds_index)%wind_result_id)
+       rangebin = int(L2BC%Rayleigh_Wind_MDS(ds_index)%&
+                           WindResult%which_range_bin)
 
        ! check the assumption
        if (wind_id .ne. ds_index) then
@@ -1940,7 +1943,7 @@ contains
     integer, intent(out) :: error_flag  ! output
 
     ! local variables
-    integer :: idsr, Obs_Type, s, r
+    integer :: idsr, Obs_Type, s
     logical :: valid
 
     ! init 
@@ -1955,10 +1958,8 @@ contains
     s = size( L2C%Mie_VecWind_MDS)
     WindLoop: DO idsr=1,s
        !  #[
-       r=1
        ! TODO: this MieVec_Profile structure should be removed. 
        !       It seems obsolete by now.
-       !       Therefore r=1 is hardcoded here.
        Obs_Type = L2C%Mie_Wind_MDS(idsr)%WindResult%observation_type
        valid = L2C%Mie_VecWind_MDS(idsr)%Height_Bin_VecWind%Validity_Flag
 
@@ -2007,7 +2008,7 @@ contains
     integer, intent(out) :: error_flag  ! output
 
     ! local variables
-    integer :: idsr, Obs_Type, s, r
+    integer :: idsr, Obs_Type, s
     logical :: valid
 
     ! init 
@@ -2022,10 +2023,8 @@ contains
     s = size( L2C%Rayleigh_VecWind_MDS)
     WindLoop: DO idsr=1,s
        !  #[
-       r=1
        ! TODO: this RayleighVec_Profile structure should be removed. 
        !       It seems obsolete by now.
-       !       Therefore r=1 is hardcoded here.
        Obs_Type = L2C%Rayleigh_Wind_MDS(idsr)%WindResult%observation_type
        valid = L2C%Rayleigh_VecWind_MDS(idsr)%Height_Bin_VecWind%Validity_Flag
 
@@ -2138,15 +2137,15 @@ contains
                                            error_flag, L2C_flag)
   !  #[
 
-    TYPE(MPH_type),                pointer     :: MPH ! struct to be filled
-    TYPE(FH_type),                 intent(in)  :: FH  ! input
-    character(len=maxlen_system),  intent(in)  :: System     ! maxlen=19
-    character(len=maxlen_Ref_Doc), intent(in) :: Ref_Doc ! maxlen=23
-    character(len=maxlen_Software_Ver), intent(in) :: Software_Ver ! maxlen=14
-    TYPE(DateTimeType), intent(in)  :: DateTimeStart ! struct(YYYY,MM,DD)
-    TYPE(DateTimeType), intent(in)  :: DateTimeStop  ! struct(YYYY,MM,DD)
-    integer,                       intent(out) :: error_flag 
-    logical,             optional, intent(in)  :: L2C_flag
+    TYPE(MPH_type),     pointer    :: MPH ! struct to be filled
+    TYPE(FH_type),      intent(in) :: FH  ! input
+    character(len=*),   intent(in) :: System     ! maxlen=19
+    character(len=*),   intent(in) :: Ref_Doc ! maxlen=23
+    character(len=*),   intent(in) :: Software_Ver ! maxlen=14
+    TYPE(DateTimeType), intent(in) :: DateTimeStart ! struct(YYYY,MM,DD)
+    TYPE(DateTimeType), intent(in) :: DateTimeStop  ! struct(YYYY,MM,DD)
+    integer,            intent(out) :: error_flag 
+    logical,  optional, intent(in) :: L2C_flag
 
     ! this routine fills the MPH items that have not yet been copied
     ! from the L1B MPH (by subroutine Fill_L2B_MPH_From_L1B_MPH)
@@ -2228,7 +2227,7 @@ contains
                         tot_size, sph_size, num_DSD, num_data_sets, &
                         DateTimeStart, DateTimeStop, error_flag)
     IF (error_flag .ne. no_error) return
-    print *,'Fill_L2BC_Headers: Filled MPH'
+    call logmsg(log_debug,'Fill_L2BC_Headers: Filled MPH')
 
   end subroutine Fill_Remaining_L2BC_MPH_Items
 
@@ -2335,7 +2334,7 @@ contains
          error_flag)
 
     IF (error_flag .ne. no_error) return
-    print *,"Fill_L2B_Headers: Filled L2B items in L2BC_SPH"
+    call logmsg(log_debug,'Fill_L2B_Headers: Filled L2B items in L2BC_SPH')
 
   end subroutine Fill_L2B_SPH
     !  #]
@@ -2381,7 +2380,7 @@ contains
          int(Num_Invalid_Cloud_Winds_L2C_Ray,IntAul), &
          error_flag)
     IF (error_flag .ne. no_error) return
-    print *,"Fill_L2B_Headers: Filled L2C items in L2BC_SPH"
+    call logmsg(log_debug,'Fill_L2B_Headers: Filled L2C items in L2BC_SPH')
 
   end subroutine Fill_L2C_SPH
   !  #]

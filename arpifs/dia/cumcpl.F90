@@ -59,15 +59,15 @@ SUBROUTINE CUMCPL(KLEVCO,KSTA,KEND,KSTGLO,KTS,&
 
 !     Author.
 !     -------
-
 !        CNRM/GMGEC/EAC/JPh Piedelievre
+!        Original : 00-11-29 from CUMCODM
 
 !     Modifications.
 !     --------------
-!        Original : 00-11-29 from CUMCODM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
-!        A.Alias    13-Oct-2009 Add fields for IPCC AR5 (E.Maisonnave)
+!     A.Alias    13-Oct-2009 Add fields for IPCC AR5 (E.Maisonnave)
+!     K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,7 +75,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : YRDIM
 USE YOMCST   , ONLY : RTT      
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCPL   , ONLY : FCSTSU   ,FCSTSV    ,FCCHAS    ,&
  & FCRSOS   ,FCHUMS   ,FCRUIS    ,FCCHSS    ,&
  & FCHUML   ,FCHUMN   ,FCTSUR2   ,FCTSTS    ,FCTSFL  ,& 
@@ -120,8 +120,7 @@ LOGICAL :: LL_LMCCIC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CUMCPL',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YRDYN%TSTEP, &
+ASSOCIATE(TSTEP=>YRRIP%TSTEP, &
  & NPROMM=>YRDIM%NPROMM, &
  & LSOLV=>YRPHY%LSOLV)
 !     ------------------------------------------------------------------

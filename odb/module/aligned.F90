@@ -1,4 +1,6 @@
 !-----------------------------------------------------------------------------------------
+! routine to figure out whether two tables are aligned in odb1
+! Hans Hersbach
 
 module aligned
 

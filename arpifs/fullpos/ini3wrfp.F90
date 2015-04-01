@@ -1,7 +1,5 @@
 SUBROUTINE INI3WRFP(KFPCT0,CDFPFN,CDLEC,KUNIT,KBARP,LDOPEN,KDATEF)
 
-
-
 !**** *INI3WRFP*  - PREPARE TO OPEN A SET OF FILES ARPEGE/ALADIN FOR
 !                   POST-PROCESSING PURPOSE
 
@@ -44,10 +42,10 @@ SUBROUTINE INI3WRFP(KFPCT0,CDFPFN,CDLEC,KUNIT,KBARP,LDOPEN,KDATEF)
 !     AUTHOR.
 !     -------
 !        RYAD EL KHATIB *METEO-FRANCE*
+!        ORIGINAL : 98-12-31  from wrhfpsm/dm
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 98-12-31  from wrhfpsm/dm
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -57,6 +55,7 @@ SUBROUTINE INI3WRFP(KFPCT0,CDFPFN,CDLEC,KUNIT,KBARP,LDOPEN,KDATEF)
 !    R. El Khatib : 10-Aug-2012 Replace cfpfmt
 !    P. Marguinaud: 11-Sep-2012 Fix uninitalized variable
 !    P. Marguinaud: 10-Oct-2013 Make all arguments optional
+!    K. Yessad (July 2014): Move some variables.
 !    R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !    P. Marguinaud: 10-Oct-2014 Use GET_CLINC
 !     ------------------------------------------------------------------
@@ -70,12 +69,14 @@ USE YOMLUN   , ONLY : NPPPSH   ,NULFP01  ,NULFP02  ,&
 USE PARFPOS  , ONLY : JPOSDOM
 USE YOMFPC   , ONLY : NFPDOM   ,CFPDOM, L_READ_MODEL_DATE
 USE YOMCT0   , ONLY : N3DINI
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMFPOP  , ONLY : CFPFN    ,CFPCA
 USE YOM4FPOS , ONLY : NFPOSPHY
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
 USE YOMFPF   , ONLY : NFPGLFI
-USE YOMXFU, ONLY : NRAZTS, JPFUXT, NFRRAZ, N1RAZ, LXFU
+USE YOMXFU   , ONLY : YRXFU, JPFUXT
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -87,6 +88,9 @@ INTEGER(KIND=JPIM),  INTENT(OUT), OPTIONAL  :: KBARP
 LOGICAL,             INTENT(IN),  OPTIONAL  :: LDOPEN
 INTEGER(KIND=JPIM),  INTENT(OUT), OPTIONAL  :: KDATEF (:)
 
+!     ------------------------------------------------------------------
+
+
 !     CLINC  : output filename increment
 
 INTEGER(KIND=JPIM) :: IULFP(JPOSDOM)
@@ -97,15 +101,18 @@ LOGICAL :: LLOPEN
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "suppdate.intfb.h"
 #include "get_clinc.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INI3WRFP',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP, &
+ & LXFU=>YRXFU%LXFU, N1RAZ=>YRXFU%N1RAZ, NFRRAZ=>YRXFU%NFRRAZ)
+!     ------------------------------------------------------------------
 
 !*    0. Preparations
-
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
-IF (LHOOK) CALL DR_HOOK('INI3WRFP',0,ZHOOK_HANDLE)
 
 IFPCT0=1
 IF (PRESENT (KFPCT0)) IFPCT0=KFPCT0
@@ -178,7 +185,7 @@ IF (PRESENT (KDATEF)) THEN
   ENDIF
   
   IF (LXFU) THEN
-    CALL SUPPDATE(IDTIME,KEVENTTS=NRAZTS,KDIME=JPFUXT,&
+    CALL SUPPDATE(IDTIME,KEVENTTS=YRXFU%NRAZTS,KDIME=JPFUXT,&
                 & KFREVENT=NFRRAZ,K1EVENT=N1RAZ,KPPDATE=KDATEF)
   ELSE
     CALL SUPPDATE(KDTIME=IDTIME,KDIME=1,KPPDATE=KDATEF)
@@ -186,10 +193,8 @@ IF (PRESENT (KDATEF)) THEN
 
 ENDIF
 
-
 !-----------------------------------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('INI3WRFP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('INI3WRFP',1,ZHOOK_HANDLE)
 END SUBROUTINE INI3WRFP
 

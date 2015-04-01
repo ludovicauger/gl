@@ -21,7 +21,7 @@ use yomhook , only: lhook, dr_hook
 !* IFS
 use yomgbrad, only: gbrad_phys_type, gbrad_rr_type, &
                   & gbrad_ok, repslog
-use yoephy  , only: npraccl
+use yoephy  , only: yrephy
 
 implicit none
           
@@ -44,7 +44,7 @@ real (kind=jprb) :: zhook_handle
 if (lhook) call dr_hook ('GBRAD_OBSOP_TL',0,zhook_handle)
   
 ! Conversion factor from mm over accumulation period to mm/h
-zconv=3600._jprb/float(npraccl)
+zconv=3600._jprb/float(yrephy%npraccl)
 
 !* Extract active profiles
 inprof    = 0

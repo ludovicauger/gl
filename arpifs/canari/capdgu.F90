@@ -82,8 +82,8 @@ REAL(KIND=JPRB) :: ZECTY, ZLAMAX, ZLAMIN, ZLOMAX, ZLOMIN, ZMAX, ZMEAN, ZMIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------
-ASSOCIATE(NLOEN=>YRGEM%NLOEN, NSTAGP=>YRGEM%NSTAGP)
 IF (LHOOK) CALL DR_HOOK('CAPDGU',0,ZHOOK_HANDLE)
+ASSOCIATE(NLOEN=>YRGEM%NLOEN, NSTAGP=>YRGEM%NSTAGP)
 !--------------------------------------------------------------------
 
 !**---------------------------------------------------------------------
@@ -190,6 +190,6 @@ ENDIF
  & '--------------------------------------------')
 
 !**------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CAPDGU',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CAPDGU',1,ZHOOK_HANDLE)
 END SUBROUTINE CAPDGU

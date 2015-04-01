@@ -32,12 +32,6 @@ END TYPE TCSGEOM
 TYPE(TCSGEOM), POINTER :: YRCSGEOM(:) => NULL()
 TYPE(TCSGEOM), POINTER :: YRCSGEOM_NB => NULL()
 
-! YRCSGEOMAD and YRCSGEOMAD_NB are required for LSLADREP=T adjoint
-! note that the blocked structure YRCSGEOMAD will be initialised to point into 
-! the non-blocked structure YRCSGEOMAD_NB
-TYPE(TCSGEOM), POINTER :: YRCSGEOMAD(:) => NULL()
-TYPE(TCSGEOM), POINTER :: YRCSGEOMAD_NB => NULL()
-
 ! ------------------------------------------------------------------
 CONTAINS
 ! ------------------------------------------------------------------

@@ -45,13 +45,13 @@ SUBROUTINE SUPTRGPPC(KGPPC,&
 !   23-Sep-2008 K. Yessad: remove lpc_xidt
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!   K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMCT0   , ONLY : LNHDYN, LPC_CHEAP, NUNDEFLD, LSLPHY
-USE YOMDYN   , ONLY : YRDYN
-USE YOMDYNA  , ONLY : LRDBBC, LNHX
+USE YOMCT0   , ONLY : LNHDYN, NUNDEFLD, LSLPHY
+USE YOMDYNA  , ONLY : LRDBBC, LNHX, LPC_CHEAP, LSLINLC1
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOM_YGFL , ONLY : YGFL
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -85,9 +85,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & LSLINLC1=>YRDYN%LSLINLC1)
 IF (LHOOK) CALL DR_HOOK('SUPTRGPPC',0,ZHOOK_HANDLE)
+ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 !------------------------------------------------------------------------------
 
@@ -134,8 +134,8 @@ IF( LPC_CHEAP ) THEN
     KGPPCF_UP  = ITMP;    ITMP = ITMP + NFLEVG
     KGPPCF_VP  = ITMP;    ITMP = ITMP + NFLEVG
     KGPPCF_TP  = ITMP;    ITMP = ITMP + NFLEVG
-    KGPPCF_GFLP= ITMP;    ITMP = ITMP + YGFL%NUMFLDS*NFLEVG
-    KFGPPC = KFGPPC+3*NFLEVG+YGFL%NUMFLDS*NFLEVG
+    KGPPCF_GFLP= ITMP;    ITMP = ITMP + NUMFLDS*NFLEVG
+    KFGPPC = KFGPPC+3*NFLEVG+NUMFLDS*NFLEVG
   ENDIF
 
   IF( LNHDYN )THEN
@@ -156,8 +156,7 @@ ENDIF
 
 !------------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUPTRGPPC',1,ZHOOK_HANDLE)
-
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUPTRGPPC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPTRGPPC
 

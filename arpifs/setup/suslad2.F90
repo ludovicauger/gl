@@ -15,28 +15,30 @@ SUBROUTINE SUSLAD2
 !     Author.
 !     ------
 !        George Mozdzynski  * ECMWF *
+!        Original  : 00-08-01
 
 !     Modifications.
 !     -------------
-!        Original  : 00-08-01
 !        02-10-01  G.Mozdzynski    support for radiation on-demand comms
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
 !        G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM, TCSGEOM
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, LRPLANE
-USE YOMMP0   , ONLY : NPROC
+USE YOMCT0   , ONLY : LALLOPR, LRPLANE
+USE YOMMP0   , ONLY : NPRINTLEV, NPROC
 USE YOMGEM   , ONLY : YRGEM
-USE YOMCSGEOM, ONLY : YRCSGEOM_NB, YRCSGEOMAD, YRCSGEOMAD_NB 
-USE YOMGSGEOM, ONLY : YRGSGEOM_NB, YRGSGEOMAD, YRGSGEOMAD_NB
+USE YOMCSGEOM, ONLY : YRCSGEOM_NB
+USE YOMGSGEOM, ONLY : YRGSGEOM_NB
+USE YOMGEOMAD, ONLY : YRCSGEOMAD, YRCSGEOMAD_NB, YRGSGEOMAD, YRGSGEOMAD_NB
 USE YOMDIM   , ONLY : YRDIM
-USE YOMSLREP , ONLY : NGPTOTAD, NADCORE
+USE YOMSLREP , ONLY : YRSLREP
 USE EINT_MOD , ONLY : YRAD
 
 !     ------------------------------------------------------------------
@@ -56,9 +58,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "slcomm.intfb.h"
 
 !    -------------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('SUSLAD2',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & NADCORE=>YRSLREP%NADCORE, NGPTOTAD=>YRSLREP%NGPTOTAD)
 !     ------------------------------------------------------------------
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
@@ -177,6 +180,6 @@ IF(ALLOCATED(ZSLBUF)) DEALLOCATE(ZSLBUF)
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !    -------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUSLAD2',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUSLAD2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSLAD2

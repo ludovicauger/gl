@@ -5,7 +5,7 @@ SUBROUTINE SUCST(KULOUT,KDAT,KSSS,KPRINTLEV)
 !     Purpose.
 !     --------
 !           Initialize and print the common YOMCST + initialize
-!         date and time of YOMRIP.
+!         date and time of YOMRIP0.
 
 !**   Interface.
 !     ----------
@@ -21,8 +21,6 @@ SUBROUTINE SUCST(KULOUT,KDAT,KSSS,KPRINTLEV)
 
 !        Implicit arguments :
 !        --------------------
-!        COMMON YOMCST
-!        COMMON YOMRIP
 
 !     Method.
 !     -------
@@ -47,9 +45,11 @@ SUBROUTINE SUCST(KULOUT,KDAT,KSSS,KPRINTLEV)
 !      A.Voldoire: 09-08    YOMSCEN removed as NAMSCEN has been modified
 !        A.Voldoire: 11-03    LASTRF to prevent any drift in insolation
 !      N. Semane+P.Bechtold   add RDAYI/RHOUR
+!      K. Yessad (July 2014): Move some variables.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
@@ -66,8 +66,10 @@ USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,CSNAN    ,&
  & RSNAN
 USE YOMLUN   , ONLY : NULNAM
-USE YOMRIP   , ONLY : RTIMST   ,RTIMTR    ,LASTRF
-USE YOMDYNCORE, ONLY : LAQUA, RPLRADI, RCORIOI, RPLRG
+USE YOMRIP0  , ONLY : RTIMST   ,LASTRF
+USE YOMDYNCORE,ONLY : RPLRADI  ,RCORIOI   ,LAQUA    ,RPLRG
+
+!      -----------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -75,10 +77,16 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDAT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSSS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPRINTLEV 
+
+!      -----------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IA, ID, IDAT, IM, ISSS, J, IA2
 
-REAL(KIND=JPRB) :: ZDE, ZET, ZJU, ZRS, ZRSREL, ZTETA, ZTI, ZTI2
+REAL(KIND=JPRD) :: ZJU
+REAL(KIND=JPRB) :: ZDE, ZET, ZRS, ZRSREL, ZTETA, ZTI, ZTI2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      -----------------------------------------------------------------
 
 #include "fctast.func.h"
 #include "fcttrm.func.h"
@@ -88,14 +96,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 
 !      -----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUCST',0,ZHOOK_HANDLE)
+!      -----------------------------------------------------------------
 
 !*       1.    DEFINE FUNDAMENTAL CONSTANTS.
 !              -----------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUCST',0,ZHOOK_HANDLE)
-RPLRADI=1._JPRB/RPLRADI
-RCORIOI=1._JPRB/RCORIOI
-RPLRG=1._JPRB/RPLRG
 RPI=2.0_JPRB*ASIN(1.0_JPRB)
 RCLUM=299792458._JPRB
 RHPLA=6.6260755E-34_JPRB
@@ -109,7 +115,10 @@ RNAVO=6.0221367E+23_JPRB
 
 RDAYI=86400._JPRB
 RDAY=86400._JPRB*RCORIOI
+RHOUR=3600._JPRB
+IF (RCORIOI /= 0.0_JPRB) THEN
 RHOUR=3600._JPRB*RCORIOI
+ENDIF 
 REA=149597870000._JPRB
 IF( LAQUA ) THEN
   ! aqua-planet special, obliquity == 0.0
@@ -130,7 +139,6 @@ IA=NCCAA(IDAT)
 ZJU=RJUDAT(IA,IM,ID)
 ZTI=RTIME(IA,IM,ID,ISSS,RDAY)
 RTIMST=ZTI
-RTIMTR=ZTI
 IF(LASTRF) THEN
   IA2 = MOD(IA,4)+2000
   ZTI2 = RTIME(IA2,IM,ID,ISSS,RDAY)
@@ -168,7 +176,8 @@ R1SA=REAL(1.0_JPRB/REAL(RA,KIND(1.0_JPRB)),KIND(R1SA))
 !*       4.    DEFINE RADIATION CONSTANTS.
 !              ---------------------------
 
-RSIGMA=2.0_JPRB * RPI**5 * RKBOL**4 /(15._JPRB* RCLUM**2 * RHPLA**3)
+!RSIGMA=2.0_JPRB * RPI**5 * RKBOL**4 /(15._JPRB* RCLUM**2 * RHPLA**3)
+RSIGMA=2.0_JPRB * RPI**5 * (RKBOL/RHPLA)**3 * RKBOL /(15._JPRB* RCLUM**2) 
 IF( LAQUA ) THEN
   RI0=1365._JPRB
 ELSE
@@ -328,5 +337,6 @@ ENDIF
 RSNAN = TRANSFER (CSNAN, RSNAN)
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUCST',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCST

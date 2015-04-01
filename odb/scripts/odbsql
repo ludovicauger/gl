@@ -583,6 +583,7 @@ else
       dupdir=/tmp
     fi
     dupdir=${dupdir}/$dbname.${USER}${slash2dot}.${ddtag}
+    dupdir=`echo $dupdir | perl -pe 's/-//g'`  # remove  '-' from directory name for consistency with odbdup which also removes these
 
     if [[ -d $dupdir && -d $dupdir/dca && -r $dupdir/$dbname.sch ]] ; then
       # Do nothing, since all the necessary stuff available presumably from the previous run

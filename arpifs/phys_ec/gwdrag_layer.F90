@@ -72,8 +72,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YSD_VF=>YRSURF%YSD_VF)
 IF (LHOOK) CALL DR_HOOK('GWDRAG_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VF=>YRSURF%YSD_VF)
 
 !     ------------------------------------------------------------------
 
@@ -89,6 +89,6 @@ CALL GWDRAG &
  & AUXL%ZSOTEU, AUXL%ZSOTEV, AUXL%ZSOBETA)  
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('GWDRAG_LAYER',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GWDRAG_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE GWDRAG_LAYER

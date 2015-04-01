@@ -68,10 +68,10 @@ INTEGER(KIND=JPIM) :: IEND, IST, JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & LDRY_ECMWF=>YRDYN%LDRY_ECMWF)
 IF (LHOOK) CALL DR_HOOK('CTVTOTTL',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LDRY_ECMWF=>YRDYN%LDRY_ECMWF)
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES T FROM 'TV'
@@ -93,6 +93,6 @@ DO JLEV = 1, NFLEVG
 ENDDO
 
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CTVTOTTL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CTVTOTTL',1,ZHOOK_HANDLE)
 END SUBROUTINE CTVTOTTL

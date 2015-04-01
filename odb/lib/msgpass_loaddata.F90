@@ -66,7 +66,7 @@ INTEGER(KIND=JPIM), parameter   :: reset_updated_flag = 1
 INTEGER(KIND=JPIM), POINTER     :: ioaid(:,:,:) ! A shorthand notation
 REAL(KIND=JPRB), allocatable    :: data_bytes(:) ! nactive_tables
 REAL(KIND=JPRB)                 :: datavolume(0:ODBMP_nproc), waltim(2), sum_datavolume
-INTEGER(KIND=JPIM)              :: nfiles, idummy_arr, npermcnt
+INTEGER(KIND=JPIM)              :: nfiles, idummy_arr(1), npermcnt
 INTEGER(KIND=JPIM), allocatable :: perm_list(:), global_pool_offset(:)
 logical, allocatable            :: LL_poolmask(:), LL_filemask(:), LL_lastpool(:)
 REAL(KIND=JPRB), external       :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
@@ -419,7 +419,7 @@ TABLE_LOOP: do jt=1,ntables
       j = jj
       if (ioaid(j,jt,IOAID_LENGTH) > 0) then
            itags(jj,jt) = itag
-	   itag = itag + 1
+      itag = itag + 1
       endif
     endif
     jj = jj + 1
@@ -605,7 +605,7 @@ LOAD_TABLE: do jt=1,ntables
               jncore(msgoff+1:msgoff+nw)=incore(1:nw)
               msgsnd=msgsnd+1
 
-   	      itag = itags(j,jt)
+            itag = itags(j,jt)
 
               if (itag == -1) CALL ODB_abort('MSGPASS_LOADDATA', 'itag not set correctly for mpl_send ',iret)
 

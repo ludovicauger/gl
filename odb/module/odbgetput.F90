@@ -9,6 +9,9 @@ USE odbmp ! The message passing module
 USE odbutil ! Misc utilities 
 USE str, only : toupper, sadjustl, sadjustr
 USE odbsort, only : keysort
+#ifdef NAG
+USE F90_UNIX_IO, ONLY: FLUSH
+#endif
 
 IMPLICIT NONE
 SAVE

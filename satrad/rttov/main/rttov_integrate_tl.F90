@@ -88,6 +88,8 @@ Subroutine rttov_integrate_tl( &
 !  1.18    14/12/2010   Use traj0_sta%solar array to flag channels for which solar calculations
 !                       should be performed (J Hocking)
 !  2.0     14/12/2011   Re-written (D Rundle)
+!          11/08/2014   All radiance outputs now calculated for all-sky simulations, 
+!                       needed for cloud detection used to increase obs error (S. Migliorini)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -222,7 +224,8 @@ nlevels = nlayers + 1
 ! Again module variables would be a more elegant way of solving this problem and would results in less duplicated code
 narray(1) = nlevels; narray(2) = maxnstreams; narray(3) = nchannels
 
-keyradonly = opts%rt_ir%addclouds .or. opts%rt_ir%addaerosl .or. opts%rt_ir%pc%addpc
+!keyradonly = opts%rt_ir%addclouds .or. opts%rt_ir%addaerosl .or. opts%rt_ir%pc%addpc
+keyradonly = opts%rt_ir%addaerosl .or. opts%rt_ir%pc%addpc ! all radiance outputs (particularly overcast radiance) are still needed for all-sky simulations
 
 do i = 1, nchannels
   prof = chanprof(i)%prof

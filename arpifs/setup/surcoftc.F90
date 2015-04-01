@@ -36,17 +36,19 @@ SUBROUTINE SURCOFTC
 !     Author.
 !     -------
 !        K. YESSAD (CNRM/GMAP).
+!        Original : FEB 1999
 
 !     Modifications.
 !     --------------
-!        Original : FEB 1999
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMDIM   , ONLY : YRDIM
 USE YOMGEM   , ONLY : YRGEM
 USE YOMLUN   , ONLY : NULOUT
@@ -63,13 +65,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "surcof.intfb.h"
 
 ! ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SURCOFTC',0,ZHOOK_HANDLE)
+ASSOCIATE(NTCMAX=>YRDIM%NTCMAX, &
+ & NGPTOT=>YRGEM%NGPTOT)
+! ------------------------------------------------------------------
 
 !*  1. ALLOCATIONS.
 !   ---------------
 
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NTCMAX=>YRDIM%NTCMAX)
-IF (LHOOK) CALL DR_HOOK('SURCOFTC',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1 .OR. LALLOPR
 IU = NULOUT
 
@@ -101,6 +104,6 @@ CALL SURCOF(NTCMAX,RBASCOTC,RBASSITC)
 
 ! ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SURCOFTC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SURCOFTC',1,ZHOOK_HANDLE)
 END SUBROUTINE SURCOFTC

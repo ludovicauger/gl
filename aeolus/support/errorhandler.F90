@@ -37,6 +37,7 @@ module ErrorHandler
   !                             equals request_program_to_stop
   !     02-Nov-2011 J. de Kloe  added stop_iteration as special flag value
   !     24-Nov-2011 J. de Kloe  added error_deleting_file
+  !     26-Feb-2014 J. de Kloe  disable MPI related errors
   !
   !  #]
   !  #[ Modules used
@@ -104,7 +105,7 @@ module ErrorHandler
   integer, parameter :: error_diff_tool_syntax_error = 60001
 
   ! error code used by the mpi wrapper
-  integer, parameter :: error_mpi = 70001
+!  integer, parameter :: error_mpi = 70001
 
   ! save settings to be used throughout the program
   logical, save :: do_abort_on_error = .true.
@@ -279,9 +280,9 @@ contains
             "a syntax error was reported by the difftool"
        !  #]
        !  #[ error codes used by the mpi wrapper
-    case(error_mpi)
-       error_text = trim(error_text)//&
-            "an error was reported from within the MPI library"
+!    case(error_mpi)
+!       error_text = trim(error_text)//&
+!            "an error was reported from within the MPI library"
        !  #]
     case default
        write(error_flag_txt,*,err=999) error_flag
@@ -373,8 +374,8 @@ contains
        call exit_aeolus(136) ! c interface trouble
     case(error_diff_tool_syntax_error)
        call exit_aeolus(137) ! diff tool trouble
-    case(error_mpi)
-       call exit_aeolus(138) ! MPI related trouble
+!    case(error_mpi)
+!       call exit_aeolus(138) ! MPI related trouble
     case default
        call exit_aeolus(255)
     end select

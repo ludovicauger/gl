@@ -45,22 +45,24 @@ SUBROUTINE FSPGLH(KM,KMLOC,KSL,KDGL,KFIELDS,PFIELD,&
 !     Author.
 !     -------
 !        Mats Hamrud *ECMWF*
+!        Original : 00-10-26
 
 !     Modifications.
 !     --------------
-!        Original : 00-10-26
 !        P. Bechtold 26-Oct-2008  non-oro GWD (LEGWWMS)
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
-
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : LSLAG    ,LRFRIC
+USE YOMCT0   , ONLY : LSLAG
+USE YOMDYNA  , ONLY : LRFRIC
 USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMMP    , ONLY : YRMP
 USE YOMDYN   , ONLY : YRDYN
-USE YOEPHY   , ONLY : LEGWWMS
+USE YOEPHY   , ONLY : YREPHY
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -92,9 +94,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(MYLEVS=>YRMP%MYLEVS, &
- & RKRF=>YRDYN%RKRF, TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('FSPGLH',0,ZHOOK_HANDLE)
+ASSOCIATE(RKRF=>YRDYN%RKRF, &
+ & LEGWWMS=>YREPHY%LEGWWMS, &
+ & MYLEVS=>YRMP%MYLEVS, &
+ & TSTEP=>YRRIP%TSTEP)
 
 !     ------------------------------------------------------------------
 
@@ -119,6 +123,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('FSPGLH',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('FSPGLH',1,ZHOOK_HANDLE)
 END SUBROUTINE FSPGLH

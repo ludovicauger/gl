@@ -14,7 +14,7 @@ SUBROUTINE SUJBVARENS
 !      Original   09-
 !      Modified   09-11-25 S.Martinez - Fix norms violations
 !      Modified   11-01-06 L.Berre    - cleaning (eg IPTJBPS and N_BGMEMBERS)
-!      Modified   25-02-14 Y. Michel and B. Ménétrier 
+!      Modified   25-02-14 Y. Michel and B. Menetrier 
 !                - Criterion with Non-Gaussian case, on the fly computations
 !     ------------------------------------------------------------------
 
@@ -88,13 +88,14 @@ CHARACTER (LEN = 16) ::  CLFILE
 #include "fltbgcalc_crt.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NS3D=>YRDIMF%NS3D, NS2D=>YRDIMF%NS2D, &
- & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
- & NUMP=>YRDIM%NUMP, &
- & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
- & NPSP=>YRMP%NPSP, NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP, &
- & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('SUJBVARENS',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, NSMAX=>YRDIM%NSMAX, &
+ & NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
+ & NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
+ & NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & MYMS=>YRLAP%MYMS, NASM0=>YRLAP%NASM0, &
+ & NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP, NPSP=>YRMP%NPSP)
 
 !     ------------------------------------------------------------------
 !* Simple alias
@@ -284,7 +285,7 @@ DO IMEMBER=1,INMEMBERS
               &     ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%DIV))) THEN
             CALL ABOR1('SUJBVARENS: BALSTAT REQUIRES VOR AND DIV IN JB')
          ENDIF
-         CALL BALSTAT (NFLEVL,NSMAX,YRLAP%MYMS,YRLAP%NASM0,NSPEC2,JB_STRUCT%JB_DATA%SPJB%VOR, &
+      CALL BALSTAT (NFLEVL,NSMAX,MYMS,NASM0,NSPEC2,JB_STRUCT%JB_DATA%SPJB%VOR, &
               & JB_STRUCT%JB_DATA%SPJB%DIV, &
               & ZZP,JB_STRUCT%JB_DATA%BFACT1,JB_STRUCT%JB_DATA%BFACT2)
       ENDIF
@@ -352,7 +353,8 @@ IF(JB_STRUCT%CONFIG%LFLTBGVARENS_STORE) THEN
       ENDDO
       CALL INV_TRANS (PSPSC3A=ZSP3MEM(:,:,:,IMEMBER), &
            & PSPSC2=ZSP2MEMR(:,:,IMEMBER),&
-           & KPROMA=NPROMA,KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2, &
+           & KRESOL=NRESOL,KPROMA=NPROMA,&
+           & KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2, &
            & PGP3A=ZGP3MEM(:,:,:,:,IMEMBER),&
            & PGP2=ZGP2MEM(:,:,:,IMEMBER))
    ENDDO
@@ -387,7 +389,8 @@ ZGP2M4=ZGP2M4/REAL(INMEMBERS,JPRB)
 ZSP3VAR=0.0_JPRB
 ZSP2VAR=0.0_JPRB
 CALL DIR_TRANS (PSPSC3A=ZSP3VAR(:,:,:),PSPSC2=ZSP2VAR(:,:),&
-     & KPROMA=NPROMA,KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2, &
+     & KRESOL=NRESOL,KPROMA=NPROMA, &
+     & KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2, &
      & PGP3A=ZGP3VAR(:,:,:,:),&
      & PGP2=ZGP2VAR(:,:,:))
 DEALLOCATE (ZGP3VAR)
@@ -478,10 +481,10 @@ ELSEIF (JB_STRUCT%CONFIG%LFLTBGVARENS) THEN
       IPTJB = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
       IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
          DO JMLOC=1,NUMP
-            IM=YRLAP%MYMS(JMLOC)
+        IM=MYMS(JMLOC)
             DO JIR=0,MIN(1,IM)
                DO JN=IM,NSMAX
-                  INM  = YRLAP%NASM0(IM)+(JN-IM)*2+JIR  
+              INM  = NASM0(IM)+(JN-IM)*2+JIR  
                   IF (JN<(JB_STRUCT%CONFIG%NSMAXT+1)) THEN
                      ZFILT(JN)=COS(0.5_JPRB*RPI*REAL(MIN(JN,ITRUNC_PS),JPRB)/ &
                           & REAL(ITRUNC_PS,JPRB))**2 
@@ -495,13 +498,13 @@ ELSEIF (JB_STRUCT%CONFIG%LFLTBGVARENS) THEN
       ELSE
          DO JLEV=1,NFLEVL
             DO JMLOC=1,NUMP
-               IM=YRLAP%MYMS(JMLOC)
+          IM=MYMS(JMLOC)
                DO JIR=0,MIN(1,IM)
                   DO JN=IM,NSMAX
                      ZFILT(JN)=COS(0.5_JPRB*RPI* &
                           &  REAL(MIN(JN,ITRUNC_MODEL(JLEV,IPTJB)),JPRB)/ &
                           &  REAL(ITRUNC_MODEL(JLEV,IPTJB),JPRB))**2 
-                     INM  = YRLAP%NASM0(IM)+(JN-IM)*2+JIR  
+              INM  = NASM0(IM)+(JN-IM)*2+JIR  
                      IF (JN<(JB_STRUCT%CONFIG%NSMAXT+1)) THEN
                         ZSP3VAR(JLEV,INM,IPTJB)=ZFILT(JN)* &
                              & ZSP3VAR(JLEV,INM,IPTJB)
@@ -526,7 +529,7 @@ ENDIF
  DEALLOCATE (ZSP2VAR)
  
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUJBVARENS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUJBVARENS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBVARENS
 !     ------------------------------------------------------------------

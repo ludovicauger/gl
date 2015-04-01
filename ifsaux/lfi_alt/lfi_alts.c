@@ -22,6 +22,10 @@
 #define MAXINT INT_MAX
 #define MAXLONG LONG_MAX
 #else
+#ifdef MACOSX
+#include <limits.h>
+#define MAXLONG LONG_MAX
+#else
 #include <values.h>
 #endif
 

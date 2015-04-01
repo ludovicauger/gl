@@ -102,10 +102,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & SD_VF=>YRSURF%SD_VF, YSD_VF=>YRSURF%YSD_VF)
 IF (LHOOK) CALL DR_HOOK('SUSHFCE',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & SD_VF=>YRSURF%SD_VF, YSD_VF=>YRSURF%YSD_VF)
 !     ------------------------------------------------------------------
 
 !*    0.1   SET-UP
@@ -294,6 +294,6 @@ CALL SC2WRG (JB_STRUCT%JB_DATA%FCEBUF,KSTGLO,ISTC,IENDC,ZFCE)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUSHFCE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUSHFCE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSHFCE

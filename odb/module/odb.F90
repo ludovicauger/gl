@@ -32,6 +32,8 @@ PRIVATE
 #include "fodb_checkviewreg.h"
 #include "msgpass_loaddata.h"
 #include "msgpass_storedata.h"
+#include "msgpass_loadobs.h"
+#include "msgpass_storeobs.h"
 
 INTERFACE ODB_distribute
 MODULE PROCEDURE & 
@@ -349,6 +351,7 @@ character(len=maxvarlen), allocatable :: ctable(:)
 INTEGER(KIND=JPIM) :: isave(1), tmp, jtbl, ichunk, iret, inumt
 INTEGER(KIND=JPIM) :: iprevious_numt
 INTEGER(KIND=JPIM), external :: get_max_threads
+INTEGER(KIND=JPIM) :: use_new_msgpass
 character(len=dbnamelen) dbname
 REAL(KIND=JPRB) ZHOOK_HANDLE, zwaltim(2), zsum_datavolume
 REAL(KIND=JPRB), allocatable :: zdv(:)
@@ -399,9 +402,12 @@ if (odbHcheck(handle, 'ODB_close')) then
 !--   Message-pass obs. data back to I/O PEs and perform write, if applicable
 
     if (db(handle)%io_method == 4) then
-
-      CALL msgpass_storedata(handle, rc)
-
+      CALL util_igetenv('ODB_NEW_MSGPASS', 1, use_new_msgpass)
+      if (use_new_msgpass == 1)then
+        CALL msgpass_storeobs(handle, rc)
+      else
+        CALL msgpass_storedata(handle, rc)
+      endif
     endif ! if (db(handle)%io_method == 4) then ...
 
 !-- Update I/O-map file(s)
@@ -1670,6 +1676,7 @@ INTEGER(KIND=JPIM) :: glbNpools, locNpools, ntables, naid, io_grpsize
 INTEGER(KIND=JPIM) :: tmp(2), ichunk, iadd_vars
 INTEGER(KIND=JPIM) :: pool_excess, io_method_updated
 INTEGER(KIND=JPIM) :: inumt, iprevious_numt
+INTEGER(KIND=JPIM) :: use_new_msgpass
 REAL(KIND=JPRB) ZHOOK_HANDLE, zwaltim(2), zsum_datavolume
 REAL(KIND=JPRB), allocatable :: zdv(:)
 INTEGER(KIND=JPIM), allocatable :: io_order(:)
@@ -1907,7 +1914,12 @@ if (.NOT.db(handle)%newdb) then
 
   if (db(handle)%io_method == 4) then
 !--   Read and message-pass obs. data to other processors
-    CALL msgpass_loaddata(handle, rc)
+    CALL util_igetenv('ODB_NEW_MSGPASS', 1, use_new_msgpass)
+    if (use_new_msgpass == 1)then
+      CALL msgpass_loadobs(handle, rc)
+    else
+      CALL msgpass_loaddata(handle, rc)
+    endif
   endif ! if (db(handle)%io_method == 4) then ...
 endif
 

@@ -63,18 +63,19 @@ SUBROUTINE GPTF1(&
 !   08-Jun-2004 J. Masek   NH cleaning (LVSLWBC, LFULLIMP)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LTWOTL, LNHDYN, LPC_FULL
+USE YOMCT0   , ONLY : LTWOTL, LNHDYN
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYN   , ONLY : YRDYN
 USE YOM_YGFL , ONLY : YGFL
-USE YOMDYNA  , ONLY : LGRADSP
+USE YOMDYNA  , ONLY : LGRADSP, LPC_FULL
 USE YOMGMV   , ONLY : YRGMV
 
 !     ------------------------------------------------------------------
@@ -97,14 +98,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFTHER=>YRDIMF%NFTHER, &
- & NPROMA=>YRDIM%NPROMA, &
- & YT0=>YRGMV%YT0, YT9=>YRGMV%YT9, &
- & YCOMP=>YGFL%YCOMP, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & REPSM1=>YRDYN%REPSM1, REPSM2=>YRDYN%REPSM2, REPS1=>YRDYN%REPS1, &
- & REPS2=>YRDYN%REPS2)
 IF (LHOOK) CALL DR_HOOK('GPTF1',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NFTHER=>YRDIMF%NFTHER, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & REPS1=>YRDYN%REPS1, REPS2=>YRDYN%REPS2, REPSM1=>YRDYN%REPSM1, &
+ & REPSM2=>YRDYN%REPSM2, &
+ & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT0=>YRGMV%YT0, &
+ & YT9=>YRGMV%YT9)
 
 !     ------------------------------------------------------------------
 
@@ -135,7 +137,7 @@ IF( LDTF1 ) THEN
         ENDDO
       ENDIF
       IF(LPC_FULL)THEN
-        DO JGFL=1,YGFL%NUMFLDS
+        DO JGFL=1,NUMFLDS
           IF(YCOMP(JGFL)%LT9) THEN
             DO JL=KST,KEN
               PGFL(JL,JK,YCOMP(JGFL)%MP9) = PGFL(JL,JK,YCOMP(JGFL)%MP)
@@ -204,7 +206,7 @@ IF( LDTF1 ) THEN
         ENDIF
       ENDDO
 
-      DO JGFL=1,YGFL%NUMFLDS
+      DO JGFL=1,NUMFLDS
         IF(YCOMP(JGFL)%LT9) THEN
           DO JK=1,NFLEVG
             DO JL=KST,KEN
@@ -224,7 +226,7 @@ IF( LDTF1 ) THEN
     ELSE
       PGMV(:,:,YT0%NDIM+1:) = 0.0_JPRB
       PGMVS(:,YT0%NDIMS+1:) = 0.0_JPRB
-      DO JGFL=1,YGFL%NUMFLDS
+      DO JGFL=1,NUMFLDS
         IF(YCOMP(JGFL)%LT9) THEN
           DO JK=1,NFLEVG
             DO JL=KST,KEN
@@ -250,6 +252,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPTF1',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPTF1',1,ZHOOK_HANDLE)
 END SUBROUTINE GPTF1

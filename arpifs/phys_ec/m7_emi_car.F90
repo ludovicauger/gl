@@ -31,7 +31,7 @@ USE YO_AERO_M7,ONLY : nm7aer, rcarbon_nh, rcarbon_sh, rom2oc &
   &                   , rbb_wsoc_perc, rbge_wsoc_perc 
 USE YO_AERO_TRAC,ONLY: idt_mbcki, idt_mocki, idt_mocks, idt_nki, idt_nks
 USE YOMCST   , ONLY : RPI, RDAY
-USE YOMRIP   , ONLY : RHGMT
+USE YOMRIP   , ONLY : YRRIP
 USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
@@ -62,9 +62,12 @@ REAL(KIND=JPRB) :: ZGLAT(KLON) , ZGLON(KLON)
 REAL(KIND=JPRB) :: ZCARBSEAS   , ZDEGRAD    , ZLOCALTIM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 !-----------------------------------------------------------------------
-ASSOCIATE(LAERODIU=>YGFL%LAERODIU)
 IF (LHOOK) CALL DR_HOOK('M7_EMI_CAR',0,ZHOOK_HANDLE)
+ASSOCIATE(LAERODIU=>YGFL%LAERODIU, &
+ & RHGMT=>YRRIP%RHGMT)
+!-----------------------------------------------------------------------
 
 ZDEGRAD=180._JPRB/RPI
 
@@ -149,9 +152,7 @@ DO JL=KIDIA,KFDIA
 !- 
 ENDDO
 
-
-
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('M7_EMI_CAR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('M7_EMI_CAR',1,ZHOOK_HANDLE)
 END SUBROUTINE M7_EMI_CAR

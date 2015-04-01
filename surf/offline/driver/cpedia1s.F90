@@ -49,6 +49,8 @@ USE YOMLOG1S , ONLY : LACCUMW  ,CFOUT
 
 IMPLICIT NONE
 
+#include "wrtd2cdf.intfb.h"
+
 INTEGER(KIND=JPIM) :: KIDIA,KFDIA
 
 ! LOCAL VARIABLES
@@ -82,16 +84,22 @@ ENDDO
 !*       3.   WRITE OUT DIAGNOSTIC VARIABLES AND TENDENCIES.
 !             ----------------------------------------------
 
-IF (.NOT. LACCUMW) THEN
-  IA=MOD(NSTEP-NSTART,NFRPOS)
-  IF (IA == 0) THEN
-   IF (CFOUT=='netcdf') THEN
-    CALL WRTDCDF
-   ELSE
-	CALL WRTD1S
-   ENDIF
+IA=MOD(NSTEP-NSTART,NFRPOS)
+IF (IA == 0) THEN
+  IF (.NOT. LACCUMW) THEN
+    IF (CFOUT=='netcdf') THEN
+      CALL WRTDCDF
+    ELSE
+      CALL WRTD1S
+    ENDIF
+  ENDIF
+  ! write t2m, d2m, special case for inst. data
+  IF(NSTEP /= NSTART .AND. CFOUT=='netcdf' ) THEN 
+    CALL WRTD2CDF
   ENDIF
 ENDIF
+
+
 
 !     ------------------------------------------------------------
 

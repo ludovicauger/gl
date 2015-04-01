@@ -62,9 +62,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpnorm1.intfb.h"
 
 !     -----------------------------------------------------------------
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS)
 IF (LHOOK) CALL DR_HOOK('GPNORM2',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT)
 !     -----------------------------------------------------------------
 
 !--- LOOP OVER NPROMA PACKETS
@@ -89,6 +89,6 @@ CALL GPNORM1(ZGP,KFIELDS,LLEVELS,CDLABEL)
 
 !     -----------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPNORM2',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('GPNORM2',1,ZHOOK_HANDLE)
 END SUBROUTINE GPNORM2

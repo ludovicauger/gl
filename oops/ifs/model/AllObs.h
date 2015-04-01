@@ -59,7 +59,7 @@ class AllObs : private boost::noncopyable, private util::ObjectCounter<AllObs> {
 
 // Other
   LocationsIFS * locations(const util::DateTime &, const util::DateTime &) const;
-  GomsIFS * newGOM(const util::DateTime &, const util::DateTime &) const;
+  GomsIFS * newGOM(const util::DateTime &, const util::DateTime &, const bool) const;
   AllObsTraj * newObsTraj() const;
   ObsVector * distribute(const util::Config &,
                       const util::DateTime &, const util::DateTime &);

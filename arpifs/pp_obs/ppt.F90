@@ -115,6 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppt_old.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('PPT',0,ZHOOK_HANDLE)
+ASSOCIATE(RDTDZ1=>YRSTA%RDTDZ1)
 
 !     ------------------------------------------------------------------
 
@@ -278,7 +279,7 @@ IF (LDEXTR) THEN
   ZFI2000 = 2000.0_JPRB * RG
   ZFI2500 = 2500.0_JPRB * RG
   ZUSDFI  = 1.0_JPRB / (ZFI2500 - ZFI2000)
-  ZALPC   = -YRSTA%RDTDZ1 * RD / RG
+  ZALPC   = -RDTDZ1 * RD / RG
   DO JL = KSTART, KPROF
     ZXXX = RD * MIN(1.0_JPRB, MAX(0.0_JPRB, (POROG(JL)-ZFI2000) * ZUSDFI))
     ZALPHA(JL) = MAX(0.0_JPRB, ZALPC + ZXXX * MIN(0.0_JPRB, ZTXX - PT0(JL))&
@@ -318,5 +319,6 @@ ENDIF
 
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PPT',1,ZHOOK_HANDLE)
 END SUBROUTINE PPT

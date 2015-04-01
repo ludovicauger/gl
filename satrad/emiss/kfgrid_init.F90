@@ -39,6 +39,8 @@
 !     --------------
 !        Original : 08-02-10
 !
+!     28 Jan 2014  Niels Bormann    Revised Kalman Filter atlas
+!
 !     ------------------------------------------------------------------
 
 
@@ -73,7 +75,12 @@ SUBROUTINE KFGRID_INIT (KF, NX, NY, N, M)
   IF (RET==0) ALLOCATE (KF%X (NX, NY, N),    STAT=RET);
   IF (RET==0) ALLOCATE (KF%P (NX, NY, N, N), STAT=RET);
   IF (RET==0) ALLOCATE (KF%NOBS (NX, NY),    STAT=RET);
+  IF (RET==0) ALLOCATE (KF%QSIT (NX, NY),    STAT=RET);
+
   IF (RET/=0) CALL ABOR1('KFGRID_INIT: allocation error')
+
+  NULLIFY(KF%DEPSUM)
+  NULLIFY(KF%NSUM)
 
   !-----------------------------------------------------
   ! Initializing with sane values;
@@ -98,6 +105,7 @@ SUBROUTINE KFGRID_INIT (KF, NX, NY, N, M)
   !values than Q to allow for fast initial adjustments of the KF to the observations
 
   KF% Q        = 0.00_JPRB
+  KF% QSIT     = 0.00_JPRB
   DO I=1,N
     KF%Q(I,I)  = 1.00_JPRB
     KF%Q0(I,I) = 1.00_JPRB

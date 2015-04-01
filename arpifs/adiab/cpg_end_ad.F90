@@ -99,11 +99,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YT0=>YRGMV%YT0, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & RSTRET=>YRGEM%RSTRET)
 IF (LHOOK) CALL DR_HOOK('CPG_END_AD',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & RSTRET=>YRGEM%RSTRET, &
+ & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT0=>YRGMV%YT0)
 
 !     ------------------------------------------------------------------
 
@@ -125,6 +126,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPG_END_AD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPG_END_AD',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG_END_AD

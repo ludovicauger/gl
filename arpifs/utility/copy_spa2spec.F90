@@ -44,11 +44,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
-ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
- & NUMP=>YRDIM%NUMP, NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
- & NSPEC2=>YRDIM%NSPEC2, &
- & NBSETSP=>YRMP%NBSETSP)
 IF (LHOOK) CALL DR_HOOK('COPY_SPA2SPEC',0,ZHOOK_HANDLE)
+ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2, &
+ & NUMP=>YRDIM%NUMP, &
+ & NFLEVL=>YRDIMV%NFLEVL, &
+ & MYMS=>YRLAP%MYMS, NASM0=>YRLAP%NASM0, &
+ & NBSETSP=>YRMP%NBSETSP)
 IF (ks3d /= YD_SPEC%ns3d) CALL ABOR1('Wrong number of 3D fields')
 IF (ks2d /= YD_SPEC%ns2g) CALL ABOR1('Wrong number of 2D fields')
 IF ((ks1d /= YD_SPEC%ns1d).AND.LELAM) CALL ABOR1('Wrong number of 1D fields')
@@ -57,19 +58,19 @@ CALL GSTATS(1956,0)
 IF ((YD_SPEC%nsmax<NSMAX).AND.(.NOT.LELAM)) THEN      ! Truncate in IFS
   DO jf=1,YD_SPEC%ns3d
     DO jm=1,YD_SPEC%NUMP
-      im=YRLAP%MYMS(jm)
+      im=MYMS(jm)
       I_LEN=2*(YD_SPEC%NSMAX-im+1)-1
       js1=YD_SPEC%NASM0(im)
-      js2=YRLAP%NASM0(im)
+      js2=NASM0(im)
       YD_SPEC%sp3d(:,js1:js1+I_LEN,jf) = PSP3D(:,js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
   DO jf=1,YD_SPEC%ns2d
     DO jm=1,YD_SPEC%NUMP
-      im=YRLAP%MYMS(jm)
+      im=MYMS(jm)
       I_LEN=2*(YD_SPEC%NSMAX-im+1)-1
       js1=YD_SPEC%NASM0(im)
-      js2=YRLAP%NASM0(im)
+      js2=NASM0(im)
       YD_SPEC%sp2d(js1:js1+I_LEN,jf) = PSP2D(js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
@@ -77,20 +78,20 @@ ELSEIF ((YD_SPEC%nsmax>NSMAX).AND.(.NOT.LELAM)) THEN  ! Pad with zeros in IFS
   YD_SPEC%sp3d(:,:,:) = 0.0_JPRB
   DO jf=1,YD_SPEC%ns3d
     DO jm=1,NUMP
-      im=YRLAP%MYMS(jm)
+      im=MYMS(jm)
       I_LEN=2*(NSMAX-im+1)-1
       js1=YD_SPEC%NASM0(im)
-      js2=YRLAP%NASM0(im)
+      js2=NASM0(im)
       YD_SPEC%sp3d(:,js1:js1+I_LEN,jf) = PSP3D(:,js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
   YD_SPEC%sp2d(:,:) = 0.0_JPRB
   DO jf=1,YD_SPEC%ns2d
     DO jm=1,NUMP
-      im=YRLAP%MYMS(jm)
+      im=MYMS(jm)
       I_LEN=2*(NSMAX-im+1)-1
       js1=YD_SPEC%NASM0(im)
-      js2=YRLAP%NASM0(im)
+      js2=NASM0(im)
       YD_SPEC%sp2d(js1:js1+I_LEN,jf) = PSP2D(js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
@@ -99,7 +100,7 @@ ELSEIF ((((YD_SPEC%nsmax<NSMAX).AND.(YD_SPEC%nmsmax<=NMSMAX)).OR. &
    & .AND.(LELAM)) THEN      ! Truncate in Aladin  
   DO jf=1,YD_SPEC%ns3d
     DO jm=1,YD_SPEC%NUMP
-      im=YRLAP%MYMS(jm)
+      im=MYMS(jm)
       I_LEN=YD_SPEC%ncpl4m(im)-1
       js1=YD_SPEC%NESM0(im)
       js2=YRLEP%NESM0(im)
@@ -108,7 +109,7 @@ ELSEIF ((((YD_SPEC%nsmax<NSMAX).AND.(YD_SPEC%nmsmax<=NMSMAX)).OR. &
   ENDDO
   DO jf=1,YD_SPEC%ns2d
     DO jm=1,YD_SPEC%NUMP
-      im=YRLAP%MYMS(jm)
+      im=MYMS(jm)
       I_LEN=YD_SPEC%ncpl4m(im)-1
       js1=YD_SPEC%NESM0(im)
       js2=YRLEP%NESM0(im)
@@ -121,7 +122,7 @@ ELSEIF ((((YD_SPEC%nsmax>NSMAX).AND.(YD_SPEC%nmsmax>=NMSMAX)).OR. &
   YD_SPEC%sp3d(:,:,:) = 0.0_JPRB
   DO jf=1,YD_SPEC%ns3d
     DO jm=1,NUMP
-      im=YRLAP%MYMS(jm)
+      im=MYMS(jm)
       I_LEN=YRLEP%NCPL4M(im)-1
       js1=YD_SPEC%NESM0(im)
       js2=YRLEP%NESM0(im)
@@ -131,7 +132,7 @@ ELSEIF ((((YD_SPEC%nsmax>NSMAX).AND.(YD_SPEC%nmsmax>=NMSMAX)).OR. &
   YD_SPEC%sp2d(:,:) = 0.0_JPRB
   DO jf=1,YD_SPEC%ns2d
     DO jm=1,NUMP
-      im=YRLAP%MYMS(jm)
+      im=MYMS(jm)
       I_LEN=YRLEP%NCPL4M(im)-1
       js1=YD_SPEC%NESM0(im)
       js2=YRLEP%NESM0(im)
@@ -142,6 +143,9 @@ ELSEIF (((YD_SPEC%nsmax/=NSMAX).OR.(YD_SPEC%nmsmax/=NMSMAX)).AND. &
    & (LELAM)) THEN  ! Unfeasible cases left in Aladin  
   CALL ABOR1('COPY_SPA_SPEC error: mismatch in Aladin spectral truncations')
 ELSE                                   ! Copy
+  ! write(0,*) "JJJ COPY_SPA2SPEC: NBSETSP,MYSETV=",NBSETSP,MYSETV
+  ! write(0,*) "JJJ COPY_SPA2SPEC: shape,size=",shape(YD_SPEC%sp3d),size(YD_SPEC%sp3d)
+  ! write(0,*) "JJJ COPY_SPA2SPEC: shape,size=",shape(YD_SPEC%sp2d),size(YD_SPEC%sp2d)
   YD_SPEC%sp3d(:,:,:)=PSP3D(:,:,:)
   IF(NBSETSP == MYSETV) THEN
     YD_SPEC%sp2d(:,:)  =PSP2D(:,:)
@@ -155,6 +159,6 @@ IF (LELAM) THEN
 ENDIF
 CALL GSTATS(1956,1)
 
-IF (LHOOK) CALL DR_HOOK('COPY_SPA2SPEC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('COPY_SPA2SPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE copy_spa2spec

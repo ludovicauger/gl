@@ -137,11 +137,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YT0=>YRGMV%YT0, YT9=>YRGMV%YT9, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & LIMPF=>YRDYN%LIMPF, SITRA=>YRDYN%SITRA)
 IF (LHOOK) CALL DR_HOOK('LANHSI',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, &
+ & NPROMA=>YRDIM%NPROMA, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LIMPF=>YRDYN%LIMPF, SITRA=>YRDYN%SITRA, &
+ & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT0=>YRGMV%YT0, &
+ & YT9=>YRGMV%YT9)
 
 !     ------------------------------------------------------------------
 
@@ -289,7 +291,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LANHSI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('LANHSI',1,ZHOOK_HANDLE)
 END SUBROUTINE LANHSI
 

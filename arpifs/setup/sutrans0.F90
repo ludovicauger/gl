@@ -30,18 +30,17 @@ SUBROUTINE SUTRANS0(CDMODE)
 
 !     Modifications.
 !     --------------
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARFPOS  , ONLY : JPOSDOM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR, NULNAM
-USE YOMCT0   , ONLY : NPRINTLEV
 USE YOMMP0   , ONLY : NPROC, NPRGPNS, NPRGPEW, NPRTRW, LOUTPUT, LMPOFF, &
- & NCOMBFLEN, LEQ_REGIONS, LSYNC_TRANS, &
+ & NCOMBFLEN, LEQ_REGIONS, LSYNC_TRANS, NPRINTLEV, &
  & N_REGIONS_NS, N_REGIONS_EW, N_REGIONS, MYPROC,MY_REGION_NS,MY_REGION_EW, NGPSET2PE
-USE YOMTRANS , ONLY : NPROMATR, NEPROMATR, NMAX_RESOL, RDISTR_E, LMONO_TRANS, &
- & LUSEFLT, LUSERPNM, LKEEPRPNM
+USE YOMTRANS , ONLY : NPROMATR, NEPROMATR, NMAX_RESOL, RDISTR_E, LMONO_TRANS
 USE YOMCST   , ONLY : RA
 
 !      -----------------------------------------------------------------
@@ -59,7 +58,7 @@ CHARACTER(LEN=5) :: CLMODE
 
 !      -----------------------------------------------------------------
 
-#include "namtrans.nam.h"
+#include "namtrans0.nam.h"
 
 #include "setup_trans0.h"
 #include "trans_end.h"
@@ -83,16 +82,13 @@ NPROMATR = 0
 NEPROMATR = 0
 NMAX_RESOL = 22 
 RDISTR_E=0._JPRB
-LUSEFLT = .FALSE.
-LUSERPNM = .NOT.LUSEFLT
-LKEEPRPNM = .NOT.LUSEFLT
 
 !      -----------------------------------------------------------------
 
 !*     2.  Read namelist
 
-CALL POSNAM(NULNAM,'NAMTRANS')
-READ(NULNAM,NAMTRANS)
+CALL POSNAM(NULNAM,'NAMTRANS0')
+READ(NULNAM,NAMTRANS0)
 
 !      -----------------------------------------------------------------
 
@@ -161,8 +157,7 @@ WRITE(NULOUT,*) ' -- NAMTRANS variables:'
 WRITE(NULOUT,'('' NMAX_RESOL = '', I3,'' NPROMATR = '',I4, '' NEPROMATR = '',I4)') &
  & NMAX_RESOL,NPROMATR,NEPROMATR
 WRITE(NULOUT,*) ' RDISTR_E=',RDISTR_E
-WRITE(NULOUT,*) ' LUSEFLT=',LUSEFLT
-WRITE(NULOUT,*) ' LUSERPNM=',LUSERPNM,' LKEEPRPNM=',LKEEPRPNM
+
 
 IF (LOUTPUT) THEN
   WRITE(NULOUT,*) ' -- Some YOMMP0 variables:'

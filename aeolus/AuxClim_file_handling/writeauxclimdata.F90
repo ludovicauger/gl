@@ -27,6 +27,7 @@ module WriteAuxClimData
   ! 12-Apr-2011 J. de Kloe  adapt to changed interface of Fill_FH_Items
   ! 27-Feb-2012 J. de Kloe  remove an unused parameter
   ! 27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
+  ! 27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used:
@@ -61,8 +62,7 @@ module WriteAuxClimData
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
-                            BigEndian, write_zero_bytes_bin_file, &
-                            DirectBinaryIO_fileunit_type
+                            BigEndian, DirectBinaryIO_fileunit_type
 
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
@@ -91,15 +91,13 @@ module WriteAuxClimData
   !  #]
 contains
   !---------------------------------
-  subroutine InitWriteAuxClimFileModule(standalone_version, error_flag)
+  subroutine InitWriteAuxClimFileModule(error_flag)
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 

@@ -1,8 +1,24 @@
 module DirectBinaryIO
   !  #[ Description:
+  !
   !   a generic module to read/write binary data in c/c++ format
   !   taking byteswapping into account (if needed/wanted)
   !   from a direct access file
+  !
+  ! The buffering option may be used to switch between using
+  ! direct binary IO, or using the buffer module for IO.
+  ! DirectBinary IO will read the file byte-by-byte and normally
+  ! you would trust the operating system to do some buffering
+  ! to make this a bit more efficient. However when using the
+  ! Fortran90 access=direct option, this seems not allways the case.
+  ! Therefore a buffer module is provided with the L2BP software
+  ! which first loads a large chunck of the file into a memory buffer
+  ! and then passes the needed bytes on to the software when needed.
+  ! Note that byte-level file reading is required because this is
+  ! the only way to be able to read the c-style binary variables
+  ! that are used in the Earth-Explorer file format (for which
+  ! sometimes no Fortran90 equivalents are available).
+  ! Performace gain in runtime on linux typically is a factor of 3.
   !
   ! split from KVT_module: 12-07-2005 by J. de Kloe
   !
@@ -50,6 +66,14 @@ module DirectBinaryIO
   ! 22-Apr-2009  J. de Kloe made get_machine_mem_properties and 
   !                         get_machine_io_properties public.
   ! 27-Feb-2012  J. de Kloe remove 2 unused parameters
+  ! 15-Jan-2014  J. de Kloe added workaround_allow_nonzerocontent
+  !                         in read_zero_bytes_bin_file
+  !                         to allow reading the L1B v6.02 product
+  ! 27-Feb-2014  J. de Kloe adapt to changes in buffering module
+  ! 28-Feb-2014  J. de Kloe add some missing functionality
+  ! 10-Mar-2014  J. de Kloe bugfix in read_logical1_from_buffbinfile
+  ! 08-Apr-2014  J. de Kloe change zero_byte reading for spare fields
+  !                         to read spaces in stead.
   !
   !  #]
   !  #[ Modules used:
@@ -65,7 +89,6 @@ module DirectBinaryIO
                       check_variable_sizes
 
   USE Buffering, only: BufferedFile_type, &
-                       InitBuffering, CloseBuffering, &
                        OpenBufferedFile, CloseBufferedFile, &
                        ReadBytesBuffered,&
                        ReadNextBytesBuffered, WriteNextBytesBuffered,&
@@ -127,6 +150,10 @@ module DirectBinaryIO
   ! and will trigger the NECSX workaround code if it differs from 1
   integer, save :: nbytes_i1_actual = 0
 
+  ! fill value to be used for spare bytes (currently a space character)
+  character(len=1), parameter :: spare_byte = ' '
+  character(len=*), parameter :: txt_spare_byte_explanation = "space character"
+
   !  #]
   !  #[ interfaces for overloading functions
   INTERFACE OpenDirectBinaryFile
@@ -187,6 +214,22 @@ module DirectBinaryIO
                       write_uns_int4_to_unbuffbinfile, & ! old direct type
                       write_uns_int4_to_genbin_file      ! new generic type
   END INTERFACE
+  INTERFACE write_spare_bytes_to_bin_file
+     module procedure wr_spare_bytes_to_buffbinfile,   & ! old buffered type
+                      wr_spare_bytes_to_unbuffbinfile, & ! old direct type
+                      write_spare_bytes_to_genbinfile    ! new generic type
+  END INTERFACE
+  INTERFACE write_real8_to_bin_file
+     module procedure write_real8_to_buffbin_file,   & ! old buffered type
+                      write_real8_to_unbuffbin_file, & ! old direct type
+                      write_real8_to_genbin_file       ! new generic type
+  END INTERFACE
+  INTERFACE write_logical1_to_bin_file
+     module procedure write_logical1_to_buffbin_file,  & ! old buffered type
+                      write_logical1_to_unbffbin_file, & ! old direct type
+                      write_logical1_to_genbin_file      ! new generic type
+  END INTERFACE
+
   INTERFACE read_int1_from_bin_file
      module procedure read_int1_from_buffbin_file,   & ! old buffered type
                       read_int1_from_unbuffbin_file, & ! old direct type
@@ -208,19 +251,34 @@ module DirectBinaryIO
                       read_int8_from_genbin_file       ! new generic type
   END INTERFACE
   INTERFACE read_uns_int1_from_bin_file
-     module procedure read_uns_int1_from_buffbin_file,  & ! old buffered type
+     module procedure read_uns_int1_from_buffbin_file, & ! old buffered type
                       read_uns_int1_frm_unbuffbinfile, & ! old direct type
-                      read_uns_int1_from_genbin_file      ! new generic type
+                      read_uns_int1_from_genbin_file     ! new generic type
   END INTERFACE
   INTERFACE read_uns_int2_from_bin_file
-     module procedure read_uns_int2_from_buffbin_file,  & ! old buffered type
+     module procedure read_uns_int2_from_buffbin_file, & ! old buffered type
                       read_uns_int2_frm_unbuffbinfile, & ! old direct type
-                      read_uns_int2_from_genbin_file      ! new generic type
+                      read_uns_int2_from_genbin_file     ! new generic type
   END INTERFACE
   INTERFACE read_uns_int4_from_bin_file
-     module procedure read_uns_int4_from_buffbin_file,  & ! old buffered type
+     module procedure read_uns_int4_from_buffbin_file, & ! old buffered type
                       read_uns_int4_frm_unbuffbinfile, & ! old direct type
-                      read_uns_int4_from_genbin_file      ! new generic type
+                      read_uns_int4_from_genbin_file     ! new generic type
+  END INTERFACE
+  INTERFACE read_spare_bytes_from_bin_file
+     module procedure rd_spare_bytes_frm_buffbin_file, & ! old buffered type
+                      rd_spare_bts_frm_unbuffbin_file, & ! old direct type
+                      rd_spare_bytes_frm_genbin_file     ! new generic type
+  END INTERFACE
+  INTERFACE read_real8_from_bin_file
+     module procedure read_real8_from_buff_bin_file,   & ! old buffered type
+                      read_real8_from_unbuff_bin_file, & ! old direct type
+                      read_real8_from_genbin_file        ! new generic type
+  END INTERFACE
+  INTERFACE read_logical1_from_bin_file
+     module procedure read_logical1_from_buffbinfile,  & ! old buffered type
+                      read_logical1_from_unbffbinfile, & ! old direct type
+                      read_logical1_from_genbin_file     ! new generic type
   END INTERFACE
   !  #]
   !  #[ Module interface
@@ -229,11 +287,10 @@ module DirectBinaryIO
   !  #]
 contains
   !----------------------------------------------------
-  subroutine Init_DirectBinaryIO_module(FileByteOrder, standalone_version,&
+  subroutine Init_DirectBinaryIO_module(FileByteOrder, &
                                         error_flag, ChoosenVerbosity)
     !  #[
     integer,           intent(in)  :: FileByteOrder ! Little or BigEndian
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
@@ -250,9 +307,6 @@ contains
        call print_verbosity_setting(LocalVerbosity,&
             ModuleName="DirectBinaryIO")
     END IF
-
-    ! inside the mpi system is inititalised (if needed)
-    call InitBuffering(standalone_version,error_flag)
 
     ! check if the variable types have the number of bytes that we expect
     ! Some compilers use words in stead of bytes as default recordlength
@@ -355,16 +409,6 @@ contains
 
   end subroutine Init_DirectBinaryIO_module
     !  #]
-  subroutine Close_DirectBinaryIO_module(standalone_version,error_flag)
-    !  #[
-    logical, intent(in)  :: standalone_version
-    integer, intent(out) :: error_flag
-
-    ! inside the mpi system is closed if needed
-    call CloseBuffering(standalone_version,error_flag)
-
-  end subroutine Close_DirectBinaryIO_module
-    !  #]
   !----------------------------------------------------
   !  open/close routines
   !----------------------------------------------------
@@ -393,13 +437,14 @@ contains
 
     call Init_DirectBinaryIO_fileunit(fileunit)
 
-    fileunit%use_buffering = .false.
+    fileunit%use_buffering = .true. ! make buffering the default
+    !fileunit%use_buffering = .false. ! make buffering the default
     IF (present(UseBuffering)) THEN
-       IF (UseBuffering) fileunit%use_buffering = .true.
+       IF (UseBuffering) fileunit%use_buffering = UseBuffering
     END IF
 
     IF (fileunit%use_buffering) THEN
-       print *,"Opening buffered file: ",trim(filename)
+       !print *,"Opening buffered file: ",trim(filename)
 
        allocate(fileunit%buffered_fileunit,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
@@ -407,13 +452,13 @@ contains
           return
        END IF
 
-       BufferSize_to_use = 5000
+       BufferSize_to_use = 65536 ! 4096 ! 65536 ! 32768 ! 65536
        if (present(BufferSize)) BufferSize_to_use = BufferSize
        call OpenBufferedFile(fileunit%buffered_fileunit,filename,action,&
                              error_flag, BufferSize=BufferSize_to_use)
        IF (error_flag .ne. no_error) return
     ELSE
-       print *,"Opening unbuffered file: ",trim(filename)
+       !print *,"Opening unbuffered file: ",trim(filename)
 
        call OpenDirectBinaryFile_old(filename,action,fileunit%fileunit,&
                                      error_flag)
@@ -657,6 +702,57 @@ contains
 
   end subroutine write_uns_int4_to_genbin_file
     !  #]
+
+  subroutine write_spare_bytes_to_genbinfile(fileunit,nr_of_spare_bytes,&
+                                             error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    integer,                            intent(in)  :: nr_of_spare_bytes
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call wr_spare_bytes_to_buffbinfile(fileunit%buffered_fileunit,&
+                                          nr_of_spare_bytes,error_flag)
+    ELSE
+       call wr_spare_bytes_to_unbuffbinfile(fileunit%fileunit,&
+                                            nr_of_spare_bytes,error_flag)
+    END IF
+
+  end subroutine write_spare_bytes_to_genbinfile
+    !  #]
+
+  subroutine write_real8_to_genbin_file(fileunit,value,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    real(r8_),                          intent(in)  :: value
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call write_real8_to_buffbin_file(fileunit%buffered_fileunit,&
+                                        value,error_flag)
+    ELSE
+       call write_real8_to_unbuffbin_file(fileunit%fileunit,value,error_flag)
+    END IF
+
+  end subroutine write_real8_to_genbin_file
+    !  #]
+
+  subroutine write_logical1_to_genbin_file(fileunit,value,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    logical,                            intent(in)  :: value
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call write_logical1_to_buffbin_file(fileunit%buffered_fileunit,&
+                                           value,error_flag)
+    ELSE
+       call write_logical1_to_unbffbin_file(fileunit%fileunit,value,error_flag)
+    END IF
+
+  end subroutine write_logical1_to_genbin_file
+    !  #]
+
   subroutine read_int1_from_genbin_file(fileunit,value,error_flag)
     !  #[
 
@@ -766,6 +862,64 @@ contains
 
   end subroutine read_uns_int4_from_genbin_file
     !  #]
+
+  subroutine rd_spare_bytes_frm_genbin_file(fileunit,nr_of_spare_bytes,&
+                                            error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    integer,                            intent(in)  :: nr_of_spare_bytes
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call rd_spare_bytes_frm_buffbin_file(fileunit%buffered_fileunit,&
+                                            nr_of_spare_bytes,error_flag)
+    ELSE
+       call rd_spare_bts_frm_unbuffbin_file(fileunit%fileunit,&
+                                            nr_of_spare_bytes,error_flag)
+    END IF
+
+  end subroutine rd_spare_bytes_frm_genbin_file
+    !  #]
+
+  subroutine read_real8_from_genbin_file(fileunit,value,error_flag)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    real(r8_),                          intent(out) :: value
+    integer,                            intent(out) :: error_flag
+
+    IF (fileunit%use_buffering) THEN
+       call read_real8_from_buff_bin_file(fileunit%buffered_fileunit,&
+                                          value,error_flag)
+    ELSE
+       call read_real8_from_unbuff_bin_file(fileunit%fileunit,value,error_flag)
+    END IF
+
+  end subroutine read_real8_from_genbin_file
+    !  #]
+
+  subroutine read_logical1_from_genbin_file(fileunit,value,error_flag, &
+                                            workaround_in,description)
+    !  #[
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
+    logical,                            intent(out) :: value
+    integer,                            intent(out) :: error_flag
+    logical,          optional, intent(in) :: workaround_in
+    character(len=*), optional, intent(in) :: description ! for debugging !
+
+    IF (fileunit%use_buffering) THEN
+       call read_logical1_from_buffbinfile(fileunit%buffered_fileunit,&
+                                           value,error_flag,&
+                                           workaround_in,description)
+    ELSE
+       call read_logical1_from_unbffbinfile(fileunit%fileunit,&
+                                            value,error_flag,&
+                                            workaround_in,description)
+    END IF
+
+  end subroutine read_logical1_from_genbin_file
+    !  #]
+
+
   subroutine GetFilePointer_gen(fileunit,position,error_flag)
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
@@ -1254,6 +1408,198 @@ contains
   end subroutine read_real8_from_buffbin_file
     !  #]
 
+  subroutine rd_spare_bytes_frm_buffbin_file(BufferedFile,nr_of_spare_bytes,&
+                                             error_flag)
+    !  #[  read spare bytes
+    !  P. Poli       10-01-2006     Original code
+    TYPE(BufferedFile_type), pointer     :: BufferedFile
+    integer,      intent(in)  :: nr_of_spare_bytes
+    integer,      intent(out) :: error_flag
+
+    ! local variables
+    integer          :: i
+    character(len=1) :: byte_read
+    character(len=1), dimension(nr_of_spare_bytes) :: byte_array
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in read_spare_bytes_bin_file()"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! read the bytes from the input file
+    !inquire(unit=fileunit,nextrec=filepos)
+    call ReadNextBytesBuffered(BufferedFile,nr_of_spare_bytes,&
+                               byte_array(1:nr_of_spare_bytes),error_flag)
+    IF (error_flag .ne. no_error) return
+
+    DO i=1,nr_of_spare_bytes
+       !read(fileunit,rec=filepos+i-1,iostat=ios) byte_read
+       !IF (ios .ne. 0) goto 999
+       byte_read = byte_array(i)
+       IF (byte_read .ne. spare_byte) THEN
+          print *,"read_spare_bytes_bin_file: "//&
+               "ERROR unexpected spare byte value found; "//&
+               "expected a "//trim(txt_spare_byte_explanation)
+          print *,'byte ',i,' has value', ichar(byte_read)
+          error_flag = error_reading_file
+       ENDIF
+    END DO
+    
+    return
+    
+  end subroutine rd_spare_bytes_frm_buffbin_file
+    !  #]
+
+  subroutine read_real8_from_buff_bin_file(BufferedFile,value,error_flag)
+    !  #[ read an 8 byte real
+    TYPE(BufferedFile_type), pointer     :: BufferedFile
+    real(r8_),   intent(out) :: value
+    integer,     intent(out) :: error_flag
+
+    ! local variables
+    integer            :: i, j
+    character(len=1), dimension(16)  :: byte_array
+    character(len=1)   :: tmp_byte
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in read_real8_from_bin_file:"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! read the bytes from the input file
+    call ReadNextBytesBuffered(BufferedFile,nbytes_r8_,&
+                               byte_array(1:nbytes_r8_),error_flag)
+    IF (error_flag .ne. no_error) return
+
+    IF (do_byteswap) THEN
+       ! convert Little<=>Big endian
+       DO i=1,int(nbytes_r8_/2)
+          j=nbytes_r8_+1-i
+          ! swap bytes i and j
+          tmp_byte = byte_array(i)
+          byte_array(i) = byte_array(j)
+          byte_array(j) = tmp_byte
+       END DO
+    END IF
+
+    !print *,"byte values: ",(ichar(byte_array(i:i)),i=1,8)
+
+    ! convert the sequence of bytes stored in a string to 
+    ! a numerical value
+    ! (this only swaps the data-type and copies no data ! )
+    value = transfer(byte_array(1:nbytes_r8_),value)
+
+    !print *,"read: value = ",value
+
+  end subroutine read_real8_from_buff_bin_file
+    !  #]
+
+  subroutine read_logical1_from_buffbinfile(BufferedFile,value,error_flag, &
+                                         workaround_in,description)
+    ! Poli: added an optional argument flag_nocheck to bypass
+    ! errors when reading a value that is not a logical
+    ! JK: renamed flag_nocheck to a temporary optional input named 
+    !     workaround_in.
+    !     This enables printing a warning, in stead of the ERROR that was
+    !     printed before (when we did not use the flag_nocheck input, but
+    !     simply ignored the error_flag when a non-logical was detected
+    !     by this routine).
+    !  #[  read a one byte logical
+    TYPE(BufferedFile_type), pointer     :: BufferedFile
+    logical,     intent(out) :: value
+    integer,     intent(out) :: error_flag
+    logical,          optional, intent(in) :: workaround_in
+    character(len=*), optional, intent(in) :: description ! for debugging !
+
+    ! local variables
+    integer(i8_)        :: filepos
+    character(len=1024) :: txt
+    character(len=1)    :: tmp_byte ! should have length: nbytes_logical
+    character(len=1), dimension(1)  :: byte_array
+    logical             :: workaround
+    character(len=6)    :: value_txt
+    character(len=10)   :: filepos_txt
+    !integer, parameter  :: nbytes_logical = 1 ! unused
+
+    ! init
+    error_flag = no_error
+    workaround = .false.
+    IF (present(workaround_in)) workaround = workaround_in
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in read_logical1_from_bin_file:"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! read the bytes from the input file
+    call ReadNextBytesBuffered(BufferedFile, 1,&
+                               byte_array(1), error_flag)
+    IF (error_flag .ne. no_error) return
+    tmp_byte = byte_array(1)
+
+    ! convert the byte value to the logical
+    value = .false.
+    IF (ichar(tmp_byte) .eq. 1) THEN
+       value = .true.
+       return
+    END IF
+
+    IF (ichar(tmp_byte) .ne. 0) THEN
+       write(value_txt,"(i6)",err=998) &
+            int1_to_unsigned(int(ichar(tmp_byte),i1_))
+       txt = " in read_logical1_from_bin_file(): "//&
+             "a 1byte logical should have a value of 0 or 1, "//&
+             "but the current value is: "//trim(value_txt)
+       if (present(description)) then
+          txt = trim(txt)//" for element: "//trim(description)
+       end if
+
+       call GetFilePointer_Buff(BufferedFile,filepos,error_flag)
+
+       write(filepos_txt,"(i10)",err=997) filepos
+
+       txt = trim(txt)//" at byte: "//trim(filepos_txt)
+
+       IF (workaround) THEN
+          call logmsg(log_warn,"WARNING "//trim(txt))
+       ELSE
+          call logmsg(log_error,"ERROR "//trim(txt))
+          error_flag = error_reading_file
+          return
+       END IF
+    END IF
+    
+    !print *,"testjos: ichar(tmp_byte) = ",ichar(tmp_byte)
+
+    return
+
+997 call logmsg(log_error,"ERROR in read_logical1_from_bin_file(): "//&
+               "could not convert filepos to a string, probably we "//&
+               "have a programming error here ...")
+    error_flag = error_programming
+    return
+
+998 call logmsg(log_error,"ERROR in read_logical1_from_bin_file(): "//&
+               "could not convert tmp_byte to a string, probably we "//&
+               "have a programming error here ...")
+    error_flag = error_programming
+    return
+
+  end subroutine read_logical1_from_buffbinfile
+    !  #]
+
   subroutine write_int1_to_buffbin_file(BufferedFile,value,error_flag)
     !  #[ write a 1 byte signed integer to a buffered file
     TYPE(BufferedFile_type), pointer     :: BufferedFile
@@ -1628,6 +1974,120 @@ contains
     return
 
   end subroutine write_uns_int4_to_buffbin_file
+    !  #]
+
+  subroutine wr_spare_bytes_to_buffbinfile(BufferedFile, nr_of_spare_bytes,&
+                                           error_flag)
+    !  #[
+    TYPE(BufferedFile_type), pointer     :: BufferedFile
+    integer,      intent(in)  :: nr_of_spare_bytes
+    integer,      intent(out) :: error_flag
+
+    ! local variables
+    character(len=1), dimension(nr_of_spare_bytes) :: byte_array
+
+    ! init
+    error_flag = no_error
+    byte_array(:) = spare_byte
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in write_spare_bytes_bin_file()"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! write the bytes to the output file
+    call WriteNextBytesBuffered(BufferedFile,nr_of_spare_bytes,&
+                                byte_array(1:nr_of_spare_bytes),error_flag)
+    IF (error_flag .ne. no_error) return
+
+    return
+    
+  end subroutine wr_spare_bytes_to_buffbinfile
+    !  #]
+
+  subroutine write_real8_to_buffbin_file(BufferedFile,value,error_flag)
+    !  #[ 
+    !  10-01-2006   P. Poli    Original code. Derived from JdK's
+    !  write_real8_to_bin_file
+    TYPE(BufferedFile_type), pointer     :: BufferedFile
+    real(r8_),        intent(in)  :: value
+    integer,          intent(out) :: error_flag
+
+    ! local variables
+    integer            :: i, j
+    character(len=1), dimension(16)  :: byte_array
+    character(len=1)   :: tmp_byte
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in write_real8_to_bin_file:"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! convert the data to a sequence of bytes stored in a string
+    ! (this only swaps the data-type and copies no data ! )
+    byte_array(1:nbytes_r8_) = transfer(value,byte_array(1:nbytes_r8_))
+
+    IF (do_byteswap) THEN
+       ! convert Little<=>Big endian
+       DO i=1,int(nbytes_r8_/2)
+          j=nbytes_r8_+1-i
+          ! swap bytes i and j
+          tmp_byte = byte_array(i)
+          byte_array(i) = byte_array(j)
+          byte_array(j) = tmp_byte
+       END DO
+    END IF
+
+    ! write the bytes to the output file
+    call WriteNextBytesBuffered(BufferedFile,nbytes_r8_,&
+                                byte_array(1:nbytes_r8_),error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine write_real8_to_buffbin_file
+    !  #]
+
+  subroutine write_logical1_to_buffbin_file(BufferedFile,value,error_flag)
+    !  #[  write a one byte logical
+    !  29-11-2005  P. Poli    Original code (inspired from read_logical1...)
+    TYPE(BufferedFile_type), pointer     :: BufferedFile
+    logical, intent(in)  :: value
+    integer, intent(out) :: error_flag
+
+    ! local variables
+    character(len=1), dimension(1)  :: byte_array
+
+    !integer, parameter :: nbytes_logical = 1 ! unused
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in write_logical1_to_bin_file:"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! convert the logical value to the byte value
+    IF (value) THEN
+       byte_array(1)=char(1)
+    ELSE
+       byte_array(1)=char(0)
+    ENDIF
+
+    ! write the byte to the output file
+    call WriteNextBytesBuffered(BufferedFile, 1,&
+                                byte_array(1),error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine write_logical1_to_buffbin_file
     !  #]
 
   !----------------------------------------------------
@@ -2076,6 +2536,167 @@ contains
   end subroutine write_uns_int4_to_unbuffbinfile
     !  #]
 
+  subroutine wr_spare_bytes_to_unbuffbinfile(fileunit,nr_of_spare_bytes,&
+                                             error_flag)
+    !  #[
+    integer,      intent(in)  :: fileunit
+    integer,      intent(in)  :: nr_of_spare_bytes
+    integer,      intent(out) :: error_flag
+
+    ! local variables
+    integer            :: i, filepos
+    character(len=256) :: filename
+    logical            :: nmd
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in write_spare_bytes_bin_file()"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! write the bytes to the output file
+    inquire(unit=fileunit,nextrec=filepos)
+    DO i=1,nr_of_spare_bytes
+       write(fileunit,rec=filepos+i-1,ERR=999) spare_byte
+    END DO
+
+    return
+
+999 filename = "[undefined]"
+    inquire(unit=fileunit,named=nmd)
+    if (nmd) inquire(unit=fileunit,name=filename)
+    print *,"write_spare_bytes_bin_file: "//&
+         "ERROR could not write to outputfile: ",trim(filename)
+    error_flag = error_writing_file
+    return
+
+  end subroutine wr_spare_bytes_to_unbuffbinfile
+    !  #]
+
+  subroutine write_real8_to_unbuffbin_file(fileunit,value,error_flag)
+    !  #[ 
+    !  10-01-2006   P. Poli    Original code. Derived from JdK's
+    !  write_real8_to_bin_file
+    integer,          intent(in)  :: fileunit
+    real(r8_),        intent(in)  :: value
+    integer,          intent(out) :: error_flag
+
+    ! local variables
+    integer            :: i, j, filepos
+    character(len=256) :: filename
+    character(len=16)  :: byte_array
+    character(len=1)   :: tmp_byte
+    logical            :: nmd
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in write_real8_to_bin_file:"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! convert the data to a sequence of bytes stored in a string
+    ! (this only swaps the data-type and copies no data ! )
+    byte_array(1:nbytes_r8_) = transfer(value,byte_array(1:nbytes_r8_))
+
+    IF (do_byteswap) THEN
+       ! convert Little<=>Big endian
+       DO i=1,int(nbytes_r8_/2)
+          j=nbytes_r8_+1-i
+          ! swap bytes i and j
+          tmp_byte = byte_array(i:i)
+          byte_array(i:i) = byte_array(j:j)
+          byte_array(j:j) = tmp_byte
+       END DO
+    END IF
+
+    ! write the bytes to the output file
+    inquire(unit=fileunit,nextrec=filepos)
+    DO i=1,nbytes_r8_
+       write(fileunit,rec=filepos+i-1,ERR=999) byte_array(i:i)
+    END DO
+
+    return
+
+999 filename = "[undefined]"
+    inquire(unit=fileunit,named=nmd)
+    if (nmd) inquire(unit=fileunit,name=filename)
+    print *,"write_real8_to_bin_file: ERROR could not write to outputfile: ", &
+            trim(filename)
+    error_flag = error_writing_file
+    return
+
+  end subroutine write_real8_to_unbuffbin_file
+    !  #]
+
+  subroutine write_logical1_to_unbffbin_file(fileunit,value,error_flag)
+    !  #[  write a one byte logical
+    !  29-11-2005  P. Poli    Original code (inspired from read_logical1...)
+    integer, intent(in)  :: fileunit
+    logical, intent(in)  :: value
+    integer, intent(out) :: error_flag
+
+    ! local variables
+    integer            :: filepos
+    character(len=256) :: filename
+    character(len=1)   :: tmp_byte ! should have length: nbytes_logical
+    logical            :: nmd
+
+    !integer, parameter :: nbytes_logical = 1 ! unused
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in write_logical1_to_bin_file:"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! convert the logical value to the byte value
+    IF (value) THEN
+       tmp_byte=char(1)
+    ELSE
+       tmp_byte=char(0)
+    ENDIF
+
+    IF (ichar(tmp_byte) .ne. 0 .and. ichar(tmp_byte) .ne. 1) THEN
+       print *,"ERROR in write_logical1_to_bin_file()"
+       print *,"a 1byte logical should have a value of 0 or 1"
+       print *,"but the current value is: ",&
+            int1_to_unsigned(int(ichar(tmp_byte),i1_))
+       error_flag = error_programming
+       return
+    END IF
+    
+    ! write the byte to the output file
+    inquire(unit=fileunit,nextrec=filepos)
+    write(fileunit,rec=filepos,ERR=999) tmp_byte
+
+    return
+
+999 filename = "[undefined]"
+    inquire(unit=fileunit,named=nmd)
+    if (nmd) inquire(unit=fileunit,name=filename)
+    print *,"write_logical1_to_bin_file: ERROR could not write to outputfile: ",&
+            trim(filename)
+    error_flag = error_writing_file
+    return
+
+  end subroutine write_logical1_to_unbffbin_file
+    !  #]
+
+
+! still to split (but currently not used)
+
   subroutine write_int4array_to_bin_file(fileunit,values,error_flag,nvalues)
     !  #[
 
@@ -2230,64 +2851,6 @@ contains
 
   end subroutine write_real4_to_bin_file
     !  #]
-  subroutine write_real8_to_bin_file(fileunit,value,error_flag)
-    !  #[ 
-    !  10-01-2006   P. Poli    Original code. Derived from JdK's
-    !  write_real8_to_bin_file
-    integer,          intent(in)  :: fileunit
-    real(r8_),        intent(in)  :: value
-    integer,          intent(out) :: error_flag
-
-    ! local variables
-    integer            :: i, j, filepos
-    character(len=256) :: filename
-    character(len=16)  :: byte_array
-    character(len=1)   :: tmp_byte
-    logical            :: nmd
-
-    ! init
-    error_flag = no_error
-
-    IF (.not. module_is_initialised) THEN
-       print *,"ERROR in write_real8_to_bin_file:"
-       print *,"the DirectBinaryIO module must be initialised before use !!!"
-       error_flag = error_programming
-       return
-    END IF
-
-    ! convert the data to a sequence of bytes stored in a string
-    ! (this only swaps the data-type and copies no data ! )
-    byte_array(1:nbytes_r8_) = transfer(value,byte_array(1:nbytes_r8_))
-
-    IF (do_byteswap) THEN
-       ! convert Little<=>Big endian
-       DO i=1,int(nbytes_r8_/2)
-          j=nbytes_r8_+1-i
-          ! swap bytes i and j
-          tmp_byte = byte_array(i:i)
-          byte_array(i:i) = byte_array(j:j)
-          byte_array(j:j) = tmp_byte
-       END DO
-    END IF
-
-    ! write the bytes to the output file
-    inquire(unit=fileunit,nextrec=filepos)
-    DO i=1,nbytes_r8_
-       write(fileunit,rec=filepos+i-1,ERR=999) byte_array(i:i)
-    END DO
-
-    return
-
-999 filename = "[undefined]"
-    inquire(unit=fileunit,named=nmd)
-    if (nmd) inquire(unit=fileunit,name=filename)
-    print *,"write_real8_to_bin_file: ERROR could not write to outputfile: ", &
-            trim(filename)
-    error_flag = error_writing_file
-    return
-
-  end subroutine write_real8_to_bin_file
-    !  #]
   subroutine write_real4array_to_bin_file(fileunit,values,error_flag)
     !  #[
     integer,                 intent(in)  :: fileunit
@@ -2345,48 +2908,7 @@ contains
   end subroutine write_real8array_to_bin_file
     !  #]
 
-  subroutine write_zero_bytes_bin_file(fileunit,nr_of_zero_bytes,error_flag)
-    !  #[ 
-    integer,      intent(in)  :: fileunit
-    integer,      intent(in)  :: nr_of_zero_bytes
-    integer,      intent(out) :: error_flag
-
-    ! local variables
-    integer            :: i, filepos
-    character(len=256) :: filename
-    logical            :: nmd
-    !integer(i1_), parameter :: zero_byte = 0_i1_
-    ! workaround needed on the NECSX machine at MF
-    character(len=1), parameter :: zero_byte = char(0)
-
-    ! init
-    error_flag = no_error
-
-    IF (.not. module_is_initialised) THEN
-       print *,"ERROR in write_zero_bytes_bin_file()"
-       print *,"the DirectBinaryIO module must be initialised before use !!!"
-       error_flag = error_programming
-       return
-    END IF
-
-    ! write the bytes to the output file
-    inquire(unit=fileunit,nextrec=filepos)
-    DO i=1,nr_of_zero_bytes
-       write(fileunit,rec=filepos+i-1,ERR=999) zero_byte
-    END DO
-
-    return
-
-999 filename = "[undefined]"
-    inquire(unit=fileunit,named=nmd)
-    if (nmd) inquire(unit=fileunit,name=filename)
-    print *,"write_zero_bytes_bin_file: ERROR could not write to outputfile: ",&
-             trim(filename)
-    error_flag = error_writing_file
-    return
-
-  end subroutine write_zero_bytes_bin_file
-    !  #]
+  !          1234567890123456789012345678901
 
   !----------------------------------------------------
   ! unbuffered reading routines
@@ -2744,6 +3266,226 @@ contains
   ! 8 byte unsigned integers cannot be used, because we would need 
   ! a 16 byte signed integer to store it, and this type is not
   ! generally available for Fortran90 compilers.
+
+  !          1234567890123456789012345678901
+  subroutine rd_spare_bts_frm_unbuffbin_file(fileunit,nr_of_spare_bytes,&
+                                             error_flag)
+    !  #[ 
+    !  P. Poli       10-01-2006     Original code
+    integer,      intent(in)  :: fileunit
+    integer,      intent(in)  :: nr_of_spare_bytes
+    integer,      intent(out) :: error_flag
+
+    ! local variables
+    integer            :: i, filepos, ios
+    character(len=256) :: filename
+    logical            :: nmd
+    character(len=1)   :: byte_read
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in read_spare_bytes_bin_file()"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! read the bytes from the input file
+    inquire(unit=fileunit,nextrec=filepos)
+    DO i=1,nr_of_spare_bytes
+       read(fileunit,rec=filepos+i-1,iostat=ios) byte_read
+       IF (ios .ne. 0) goto 999
+
+       IF (byte_read .ne. spare_byte) THEN
+          print *,"read_spare_bytes_bin_file: "//&
+               "ERROR unexpected spare byte value found; "//&
+               "expected a "//trim(txt_spare_byte_explanation)
+          print *,'byte ',i,' has value', ichar(byte_read)
+          error_flag = error_reading_file
+       ENDIF
+    END DO
+    
+    return
+    
+999 filename = "[undefined]"
+    inquire(unit=fileunit,named=nmd)
+    if (nmd) inquire(unit=fileunit,name=filename)
+    print *,"read_spare_bytes_bin_file: "//&
+         "ERROR could not read from inputfile: ", trim(filename)
+    print *,"problem occurred at byte: i=",i
+    print *,"byte_read = ",byte_read
+    error_flag = error_reading_file
+    return
+
+  end subroutine rd_spare_bts_frm_unbuffbin_file
+    !  #]
+
+  subroutine read_real8_from_unbuff_bin_file(fileunit,value,error_flag)
+    !  #[ read an 8 byte real
+    integer,     intent(in)  :: fileunit
+    real(r8_),   intent(out) :: value
+    integer,     intent(out) :: error_flag
+
+    ! local variables
+    integer            :: i, j, filepos, ios
+    character(len=256) :: filename
+    character(len=16)  :: byte_array
+    character(len=1)   :: tmp_byte
+    logical            :: nmd
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in read_real8_from_bin_file:"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! read the bytes from the input file
+    inquire(unit=fileunit,nextrec=filepos)
+    DO i=1,nbytes_r8_
+       read(fileunit,rec=filepos+i-1,iostat=ios) byte_array(i:i)
+       IF (ios .ne. 0) goto 999
+    END DO
+
+    IF (do_byteswap) THEN
+       ! convert Little<=>Big endian
+       DO i=1,int(nbytes_r8_/2)
+          j=nbytes_r8_+1-i
+          ! swap bytes i and j
+          tmp_byte = byte_array(i:i)
+          byte_array(i:i) = byte_array(j:j)
+          byte_array(j:j) = tmp_byte
+       END DO
+    END IF
+
+    !print *,"byte values: ",(ichar(byte_array(i:i)),i=1,8)
+
+    ! convert the sequence of bytes stored in a string to 
+    ! a numerical value
+    ! (this only swaps the data-type and copies no data ! )
+    value = transfer(byte_array(1:nbytes_r8_),value)
+
+    !print *,"read: value = ",value
+
+    return
+
+999 filename = "[undefined]"
+    inquire(unit=fileunit,named=nmd)
+    if (nmd) inquire(unit=fileunit,name=filename)
+    print *,"ERROR could not read from inputfile: ",trim(filename)
+    error_flag = error_reading_file
+    return
+
+  end subroutine read_real8_from_unbuff_bin_file
+    !  #]
+
+  !          1234567890123456789012345678901
+  subroutine read_logical1_from_unbffbinfile(fileunit,value,error_flag, &
+                                         workaround_in,description)
+    ! Poli: added an optional argument flag_nocheck to bypass
+    ! errors when reading a value that is not a logical
+    ! JK: renamed flag_nocheck to a temporary optional input named 
+    !     workaround_in.
+    !     This enables printing a warning, in stead of the ERROR that was
+    !     printed before (when we did not use the flag_nocheck input, but
+    !     simply ignored the error_flag when a non-logical was detected
+    !     by this routine).
+    !  #[  read a one byte logical
+    integer,     intent(in)  :: fileunit
+    logical,     intent(out) :: value
+    integer,     intent(out) :: error_flag
+    logical,          optional, intent(in) :: workaround_in
+    character(len=*), optional, intent(in) :: description ! for debugging !
+
+    ! local variables
+    integer             :: filepos, ios
+    character(len=256)  :: filename
+    character(len=1024) :: txt
+    character(len=1)    :: tmp_byte ! should have length: nbytes_logical
+    logical             :: nmd, workaround
+    character(len=6)    :: value_txt
+    character(len=10)   :: filepos_txt
+    !integer, parameter  :: nbytes_logical = 1 ! unused
+
+    ! init
+    error_flag = no_error
+    workaround = .false.
+    IF (present(workaround_in)) workaround = workaround_in
+
+    IF (.not. module_is_initialised) THEN
+       print *,"ERROR in read_logical1_from_bin_file:"
+       print *,"the DirectBinaryIO module must be initialised before use !!!"
+       error_flag = error_programming
+       return
+    END IF
+
+    ! read the bytes from the input file
+    inquire(unit=fileunit,nextrec=filepos)
+    read(fileunit,rec=filepos,iostat=ios) tmp_byte
+    IF (ios .ne. 0) goto 999
+
+    ! convert the byte value to the logical
+    value = .false.
+    IF (ichar(tmp_byte) .eq. 1) THEN
+       value = .true.
+       return
+    END IF
+
+
+    IF (ichar(tmp_byte) .ne. 0) THEN
+       write(value_txt,"(i6)",err=998) &
+            int1_to_unsigned(int(ichar(tmp_byte),i1_))
+       txt = " in read_logical1_from_bin_file(): "//&
+             "a 1byte logical should have a value of 0 or 1, "//&
+             "but the current value is: "//trim(value_txt)
+       if (present(description)) then
+          txt = trim(txt)//" for element: "//trim(description)
+       end if
+       write(filepos_txt,"(i10)",err=997) filepos
+
+       txt = trim(txt)//" at byte: "//trim(filepos_txt)
+
+       IF (workaround) THEN
+          call logmsg(log_warn,"WARNING "//trim(txt))
+       ELSE
+          call logmsg(log_error,"ERROR "//trim(txt))
+          error_flag = error_reading_file
+          return
+       END IF
+    END IF
+    
+    !print *,"testjos: ichar(tmp_byte) = ",ichar(tmp_byte)
+
+    return
+
+997 call logmsg(log_error,"ERROR in read_logical1_from_bin_file(): "//&
+               "could not convert filepos to a string, probably we "//&
+               "have a programming error here ...")
+    error_flag = error_programming
+    return
+
+998 call logmsg(log_error,"ERROR in read_logical1_from_bin_file(): "//&
+               "could not convert tmp_byte to a string, probably we "//&
+               "have a programming error here ...")
+    error_flag = error_programming
+    return
+
+999 filename = "[undefined]"
+    inquire(unit=fileunit,named=nmd)
+    if (nmd) inquire(unit=fileunit,name=filename)
+    print *,"ERROR could not read from inputfile: ",trim(filename)
+    error_flag = error_reading_file
+    return
+
+  end subroutine read_logical1_from_unbffbinfile
+    !  #]
+
+  ! to split (but currently not used)
 
   subroutine read_int1array_from_bin_file(fileunit,values,error_flag,nvalues)
     !  #[ read an array of 1 byte signed integers
@@ -3187,67 +3929,6 @@ contains
 
   end subroutine read_real4array_from_bin_file
     !  #]
-  subroutine read_real8_from_bin_file(fileunit,value,error_flag)
-    !  #[ read an 8 byte real
-    integer,     intent(in)  :: fileunit
-    real(r8_),   intent(out) :: value
-    integer,     intent(out) :: error_flag
-
-    ! local variables
-    integer            :: i, j, filepos, ios
-    character(len=256) :: filename
-    character(len=16)  :: byte_array
-    character(len=1)   :: tmp_byte
-    logical            :: nmd
-
-    ! init
-    error_flag = no_error
-
-    IF (.not. module_is_initialised) THEN
-       print *,"ERROR in read_real8_from_bin_file:"
-       print *,"the DirectBinaryIO module must be initialised before use !!!"
-       error_flag = error_programming
-       return
-    END IF
-
-    ! read the bytes from the input file
-    inquire(unit=fileunit,nextrec=filepos)
-    DO i=1,nbytes_r8_
-       read(fileunit,rec=filepos+i-1,iostat=ios) byte_array(i:i)
-       IF (ios .ne. 0) goto 999
-    END DO
-
-    IF (do_byteswap) THEN
-       ! convert Little<=>Big endian
-       DO i=1,int(nbytes_r8_/2)
-          j=nbytes_r8_+1-i
-          ! swap bytes i and j
-          tmp_byte = byte_array(i:i)
-          byte_array(i:i) = byte_array(j:j)
-          byte_array(j:j) = tmp_byte
-       END DO
-    END IF
-
-    !print *,"byte values: ",(ichar(byte_array(i:i)),i=1,8)
-
-    ! convert the sequence of bytes stored in a string to 
-    ! a numerical value
-    ! (this only swaps the data-type and copies no data ! )
-    value = transfer(byte_array(1:nbytes_r8_),value)
-
-    !print *,"read: value = ",value
-
-    return
-
-999 filename = "[undefined]"
-    inquire(unit=fileunit,named=nmd)
-    if (nmd) inquire(unit=fileunit,name=filename)
-    print *,"ERROR could not read from inputfile: ",trim(filename)
-    error_flag = error_reading_file
-    return
-
-  end subroutine read_real8_from_bin_file
-    !  #]
   subroutine read_real8array_from_bin_file(fileunit,values,error_flag,nvalues)
     !  #[ read an array of 8 byte reals
 
@@ -3297,218 +3978,6 @@ contains
   end subroutine read_real8array_from_bin_file
     !  #]
 
-  subroutine read_logical1_from_bin_file(fileunit,value,error_flag, &
-                                         workaround_in,description)
-    ! Poli: added an optional argument flag_nocheck to bypass
-    ! errors when reading a value that is not a logical
-    ! JK: renamed flag_nocheck to a temporary optional input named 
-    !     workaround_in.
-    !     This enables printing a warning, in stead of the ERROR that was
-    !     printed before (when we did not use the flag_nocheck input, but
-    !     simply ignored the error_flag when a non-logical was detected
-    !     by this routine).
-    !  #[  read a one byte logical
-    integer,     intent(in)  :: fileunit
-    logical,     intent(out) :: value
-    integer,     intent(out) :: error_flag
-    logical,          optional, intent(in) :: workaround_in
-    character(len=*), optional, intent(in) :: description ! for debugging !
-
-    ! local variables
-    integer             :: filepos, ios
-    character(len=256)  :: filename
-    character(len=1024) :: txt
-    character(len=1)    :: tmp_byte ! should have length: nbytes_logical
-    logical             :: nmd, workaround
-    character(len=6)    :: value_txt
-    character(len=10)   :: filepos_txt
-    !integer, parameter  :: nbytes_logical = 1 ! unused
-
-    ! init
-    error_flag = no_error
-    workaround = .false.
-    IF (present(workaround_in)) workaround = workaround_in
-
-    IF (.not. module_is_initialised) THEN
-       print *,"ERROR in read_logical1_from_bin_file:"
-       print *,"the DirectBinaryIO module must be initialised before use !!!"
-       error_flag = error_programming
-       return
-    END IF
-
-    ! read the bytes from the input file
-    inquire(unit=fileunit,nextrec=filepos)
-    read(fileunit,rec=filepos,iostat=ios) tmp_byte
-    IF (ios .ne. 0) goto 999
-
-    ! convert the byte value to the logical
-    value = .false.
-    IF (ichar(tmp_byte) .eq. 1) THEN
-       value = .true.
-       return
-    END IF
-
-
-    IF (ichar(tmp_byte) .ne. 0) THEN
-       write(value_txt,"(i6)",err=998) &
-            int1_to_unsigned(int(ichar(tmp_byte),i1_))
-       txt = " in read_logical1_from_bin_file(): "//&
-             "a 1byte logical should have a value of 0 or 1, "//&
-             "but the current value is: "//trim(value_txt)
-       if (present(description)) then
-          txt = trim(txt)//" for element: "//trim(description)
-       end if
-       write(filepos_txt,"(i10)",err=997) filepos
-
-       txt = trim(txt)//" at byte: "//trim(filepos_txt)
-
-       IF (workaround) THEN
-          call logmsg(log_warn,"WARNING "//trim(txt))
-       ELSE
-          call logmsg(log_error,"ERROR "//trim(txt))
-          error_flag = error_reading_file
-          return
-       END IF
-    END IF
-    
-    !print *,"testjos: ichar(tmp_byte) = ",ichar(tmp_byte)
-
-    return
-
-997 call logmsg(log_error,"ERROR in read_logical1_from_bin_file(): "//&
-               "could not convert filepos to a string, probably we "//&
-               "have a programming error here ...")
-    error_flag = error_programming
-    return
-
-998 call logmsg(log_error,"ERROR in read_logical1_from_bin_file(): "//&
-               "could not convert tmp_byte to a string, probably we "//&
-               "have a programming error here ...")
-    error_flag = error_programming
-    return
-
-999 filename = "[undefined]"
-    inquire(unit=fileunit,named=nmd)
-    if (nmd) inquire(unit=fileunit,name=filename)
-    print *,"ERROR could not read from inputfile: ",trim(filename)
-    error_flag = error_reading_file
-    return
-
-  end subroutine read_logical1_from_bin_file
-    !  #]
-  subroutine write_logical1_to_bin_file(fileunit,value,error_flag)
-    !  #[  write a one byte logical
-    !  29-11-2005  P. Poli    Original code (inspired from read_logical1...)
-    integer, intent(in)  :: fileunit
-    logical, intent(in)  :: value
-    integer, intent(out) :: error_flag
-
-    ! local variables
-    integer            :: filepos
-    character(len=256) :: filename
-    character(len=1)   :: tmp_byte ! should have length: nbytes_logical
-    logical            :: nmd
-
-    !integer, parameter :: nbytes_logical = 1 ! unused
-
-    ! init
-    error_flag = no_error
-
-    IF (.not. module_is_initialised) THEN
-       print *,"ERROR in write_logical1_to_bin_file:"
-       print *,"the DirectBinaryIO module must be initialised before use !!!"
-       error_flag = error_programming
-       return
-    END IF
-
-    ! convert the logical value to the byte value
-    IF (value) THEN
-       tmp_byte=char(1)
-    ELSE
-       tmp_byte=char(0)
-    ENDIF
-
-    IF (ichar(tmp_byte) .ne. 0 .and. ichar(tmp_byte) .ne. 1) THEN
-       print *,"ERROR in write_logical1_to_bin_file()"
-       print *,"a 1byte logical should have a value of 0 or 1"
-       print *,"but the current value is: ",&
-            int1_to_unsigned(int(ichar(tmp_byte),i1_))
-       error_flag = error_programming
-       return
-    END IF
-    
-    ! write the byte to the output file
-    inquire(unit=fileunit,nextrec=filepos)
-    write(fileunit,rec=filepos,ERR=999) tmp_byte
-
-    return
-
-999 filename = "[undefined]"
-    inquire(unit=fileunit,named=nmd)
-    if (nmd) inquire(unit=fileunit,name=filename)
-    print *,"write_logical1_to_bin_file: ERROR could not write to outputfile: ",&
-            trim(filename)
-    error_flag = error_writing_file
-    return
-
-  end subroutine write_logical1_to_bin_file
-    !  #]
-  subroutine read_zero_bytes_bin_file(fileunit,nr_of_zero_bytes,error_flag)
-    !  #[ 
-    !  P. Poli       10-01-2006     Original code
-    integer,      intent(in)  :: fileunit
-    integer,      intent(in)  :: nr_of_zero_bytes
-    integer,      intent(out) :: error_flag
-
-    ! local variables
-    integer            :: i, filepos, ios
-    character(len=256) :: filename
-    logical            :: nmd
-    !integer(i1_)            :: byte_read
-    !integer(i1_), parameter :: zero_byte = 0_i1_
-    ! workaround needed on the NECSX machine at MF
-    character(len=1)            :: byte_read
-    character(len=1), parameter :: zero_byte = char(0)
-
-    ! init
-    error_flag = no_error
-
-    IF (.not. module_is_initialised) THEN
-       print *,"ERROR in read_zero_bytes_bin_file()"
-       print *,"the DirectBinaryIO module must be initialised before use !!!"
-       error_flag = error_programming
-       return
-    END IF
-
-    ! read the bytes from the input file
-    inquire(unit=fileunit,nextrec=filepos)
-    DO i=1,nr_of_zero_bytes
-       read(fileunit,rec=filepos+i-1,iostat=ios) byte_read
-       IF (ios .ne. 0) goto 999
-
-       IF (byte_read.ne.zero_byte) THEN
-          print *,"read_zero_bytes_bin_file: "//&
-               "ERROR found non-zero where zero was expected"
-          error_flag = error_reading_file
-          return
-       ENDIF
-    END DO
-
-    return
-    
-999 filename = "[undefined]"
-    inquire(unit=fileunit,named=nmd)
-    if (nmd) inquire(unit=fileunit,name=filename)
-    print *,"read_zero_bytes_bin_file: ERROR could not read from inputfile: ",&
-             trim(filename)
-    print *,"problem occurred at byte: i=",i
-    print *,"byte_read = ",byte_read
-    error_flag = error_reading_file
-    return
-
-  end subroutine read_zero_bytes_bin_file
-
-    !  #]
   !----------------------------------------------------
   ! positioning routines
   !----------------------------------------------------

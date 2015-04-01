@@ -86,9 +86,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SIPTPAD',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & SITR=>YRDYN%SITR)
-IF (LHOOK) CALL DR_HOOK('SIPTPAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -118,6 +118,6 @@ ENDDO
 CALL SITNUAD(ILEV,ILON,PDH,PRNH,PSP,INLON)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SIPTPAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SIPTPAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SIPTPAD

@@ -31,30 +31,33 @@ SUBROUTINE WRCOM
 !     AUTHOR.
 !     -------
 !        CNRM/GMGEC/EAC/JPHP
+!        ORIGINAL : 99-02-10 from WRCODM
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 99-02-10 from WRCODM
 !        Modified 03-10-28 by J.P. Piedelievre : bugfix
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        R. El Khatib : 23-Oct-2008 use suofname
 !        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!        K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
-USE YOMDYN   , ONLY : YRDYN
-USE YOMOPH   , ONLY : CNMCA
-USE YOMRIP   , ONLY : NINDAT, NSSSSS
+USE YOMOPH   , ONLY : YROPH
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGEM   , ONLY : YRGEM
 USE YOMMP0   , ONLY : MYPROC
-USE YOMCOM   , ONLY : OMLDTH, GTTLIN   
+USE YOMCOM   , ONLY : YRCOM
 USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -75,16 +78,22 @@ INTEGER(KIND=JPIM) :: IFLD, IFLW, INBARI, INBARP, INIMES, IOPROC,&
 INTEGER(KIND=JPIM) :: IDIMG, INULCL, JKGLO, IST, IEND, JROF, IROF, IBLK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "suofname.intfb.h"
+
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRCOM',0,ZHOOK_HANDLE)
+ASSOCIATE(GTTLIN=>YRCOM%GTTLIN, OMLDTH=>YRCOM%OMLDTH, &
+ & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT, &
+ & CNMCA=>YROPH%CNMCA, &
+ & TSTEP=>YRRIP%TSTEP, &
+ & SP_RR=>YRSURF%SP_RR, YSP_RR=>YRSURF%YSP_RR)
+!-----------------------------------------------------------------------
 
 !*       1.    PREPARATIONS.
 !              --------------
-
-ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
- & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NPROMA=>YRDIM%NPROMA, &
- & YSP_RR=>YRSURF%YSP_RR, SP_RR=>YRSURF%SP_RR, &
- & TSTEP=>YRDYN%TSTEP)
-IF (LHOOK) CALL DR_HOOK('WRCOM',0,ZHOOK_HANDLE)
 ISTEP=MAX(0,NSTEP+1)
 
 !*       1.1   LISTE DES CHAMPS
@@ -223,6 +232,7 @@ IF (MYPROC == IOPROC) THEN
   CALL FAIRME(IREP,INULCL,'UNKNOWN')
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('WRCOM',1,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WRCOM',1,ZHOOK_HANDLE)
 END SUBROUTINE WRCOM

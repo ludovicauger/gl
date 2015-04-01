@@ -227,11 +227,11 @@ SUBROUTINE rttov_write_binary_coef( &
     
 
 !SOLAR_SPECTRUM                          !pb
-    section_present = Associated(coef%ss_chn)
+    section_present = .FALSE.
+    IF (ASSOCIATED(coef%ss_chn)) section_present = ANY(coef%ss_val_chn > 0)
+
     WRITE (file_id, iostat=err)section_present
-
     THROW(err.ne.0)
-
 
     IF (section_present) THEN
       WRITE (file_id, iostat=err)coef%ss_chn, coef%ss_val_chn, coef%ss_cwn, coef%ss_solar_spectrum!pb

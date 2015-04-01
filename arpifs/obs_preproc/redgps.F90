@@ -65,7 +65,7 @@ INTEGER(KIND=JPIM) ::  IAN,  &
  & IOBETM, IOBTYP, IPR1, IPR2, &
  & IREFPO, IRF, IRFCTP, IRFDAT, IRFETM, &
  & ICDTYP, JOBS, ILEN, IGLGPS, &
- & NGLGPS, INADA, JOBS1, JOBS2  
+ & I_NGLGPS, INADA, JOBS1, JOBS2  
 
 INTEGER(KIND=JPIM) :: isize
 
@@ -119,21 +119,21 @@ OBS_LOOP1: DO JOBS = 1 , ILEN
 !*          0.5   CLOSE THE LOOP
 
 ENDDO OBS_LOOP1
-WRITE(NULOUT,'('' GPS CONSERVES PREMIERE PHASE '',"NGLGPS",I8)')IGLGPS
+WRITE(NULOUT,'('' GPS CONSERVES PREMIERE PHASE '',"I_NGLGPS",I8)')IGLGPS
 
 !     ------------------------------------------------------------------
 !            1.       ALLOCATE
 !                 --------
 
-NGLGPS = IGLGPS
-IF(NGLGPS == 0) GO TO 10
+I_NGLGPS = IGLGPS
+IF(I_NGLGPS == 0) GO TO 10
 
 !*          2.1        POINTER/SORT ARRAY
 
-isize = NGLGPS + mod(NGLGPS+1,2) ! mod()-hassle to avoid memory bank/cache conflicts
+isize = I_NGLGPS + mod(I_NGLGPS+1,2) ! mod()-hassle to avoid memory bank/cache conflicts
 ALLOCATE(ZGLGPS(isize,3))
 IF(LSCDPR) THEN
-  WRITE(NULOUT,9991) 'NGLGPS   ',NGLGPS
+  WRITE(NULOUT,9991) 'I_NGLGPS   ',I_NGLGPS
   WRITE(NULOUT,9990) 'ZGLGPS   ',SIZE(ZGLGPS   ),SHAPE(ZGLGPS   )
 ENDIF
 ZGLGPS(:,:) = 0.0_JPRB
@@ -181,10 +181,10 @@ ENDDO OBS_LOOP2
 
 !           3.8   CROSS CHECK
 
-IF(IGLGPS /= NGLGPS) THEN
+IF(IGLGPS /= I_NGLGPS) THEN
   WRITE(NULERR,'('' *** ERROR IN REDGPS (1): '')')
   WRITE(NULERR,'(''     IGLGPS= '',I10)') IGLGPS
-  WRITE(NULERR,'(''     NGLGPS= '',I10)') NGLGPS
+  WRITE(NULERR,'(''     I_NGLGPS= '',I10)') I_NGLGPS
   CALL ABOR1('REDGPS: ERROR 1')
 ENDIF
 !     ------------------------------------------------------------------
@@ -195,7 +195,7 @@ ENDIF
 
 CALL REFTIM(NANDAT,NANTIM,IAN)
 
-LOOP_GL1: DO JOBS1 = 1, NGLGPS
+LOOP_GL1: DO JOBS1 = 1, I_NGLGPS
 
 !*          5.1 LOGICAL SWITCHES
 
@@ -237,7 +237,7 @@ LOOP_GL1: DO JOBS1 = 1, NGLGPS
 
 !*          6.0   LOOP OVER THE GLOBAL ARRAY
 
-  GLOBAL_LOOP: DO JOBS2 = JOBS1+1, NGLGPS
+  GLOBAL_LOOP: DO JOBS2 = JOBS1+1, I_NGLGPS
     IOBS   = ZGLGPS(JOBS2,1)
     CLSTID = TRANSFER(ROBHDR(IOBS,MDBSID), CLSTID)
     ZCURDT = ZGLGPS(JOBS2,2)

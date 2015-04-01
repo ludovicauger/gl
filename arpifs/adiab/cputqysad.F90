@@ -87,8 +87,8 @@ USE YOMCT0   , ONLY : LSLAG, LTWOTL
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : RG, RCPD, RCPV
 USE YOM_YGFL , ONLY : YGFL
-USE YOMSC2   , ONLY : NFLDSLB1
 USE YOMGMV   , ONLY : YRGMV
+USE PTRSLB1  , ONLY : YRPTRSLB1
 
 ! -------------------------------------------------------------------
 
@@ -140,7 +140,7 @@ REAL(KIND=JPRB)   ,TARGET, INTENT(IN)    :: PUT0(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,TARGET, INTENT(IN)    :: PVT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFDIS(KPROMA,0:KFLEV) 
 
-REAL(KIND=JPRB)   ,TARGET, INTENT(INOUT) :: PB1(KPROMA,NFLDSLB1) 
+REAL(KIND=JPRB)   ,TARGET, INTENT(INOUT) :: PB1(KPROMA,YRPTRSLB1%NFLDSLB1) 
 REAL(KIND=JPRB)   ,TARGET, INTENT(INOUT) :: PGMVT1(KPROMA,KFLEV,YRGMV%YT1%NDIM) 
 REAL(KIND=JPRB)   ,TARGET, INTENT(IN)    :: PGFLT1(KPROMA,KFLEV,YGFL%NDIM1)
 
@@ -176,10 +176,11 @@ REAL(KIND=JPRB) :: ZCPF, ZDEC, ZFLAG, ZH, ZRDT, ZRRG, ZTDCP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -------------------------------------------------------------------
-ASSOCIATE(YT1=>YRGMV%YT1, &
- & NFLSA=>YRDIMV%NFLSA, &
- & YQ=>YGFL%YQ, YI=>YGFL%YI, YL=>YGFL%YL)
 IF (LHOOK) CALL DR_HOOK('CPUTQYSAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM1=>YGFL%NDIM1, YI=>YGFL%YI, YL=>YGFL%YL, YQ=>YGFL%YQ, &
+ & NFLSA=>YRDIMV%NFLSA, &
+ & YT1=>YRGMV%YT1, &
+ & NFLDSLB1=>YRPTRSLB1%NFLDSLB1)
 ! -------------------------------------------------------------------
 
 ! -------------------------------------------------------------------
@@ -329,6 +330,6 @@ ENDDO
 
 ! -------------------------------------------------------------------
 ! -------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CPUTQYSAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPUTQYSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CPUTQYSAD

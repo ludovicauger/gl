@@ -206,11 +206,11 @@ DO JL=KIDIA,KFDIA
     ! Calculate MGLY & ACETONE press/ temp dependent
     ! quantum yields here
     DO JLEV = 1,KLEV
-      ZPTORR= (PRSF1(JL,JLEV)/100.)*760./1.013*1e-3
-      !second absorption band     
-      DO JK = 1,39 
-        ZQY_CH3COCHO_COL(JLEV,JK)  = min(1._JPRB,(PHI0(JK) * RD(JK))/(RD(JK) + ZPTORR*PHI0(JK)) )
-      ENDDO 
+      ZPTORR= PRSF1(JL,JLEV)*0.00750061683_JPRB
+      !second absorption band , wave < 420 nm  , Koch and Moortgat  
+      DO JK = 1,39
+       ZQY_CH3COCHO_COL(JLEV,JK)  = min(1._JPRB,(PHI0(JK) * RD(JK))/(RD(JK) + ZPTORR*PHI0(JK)) )
+      ENDDO
       ! * switch to the formulation by Chen et al, JPC, 104, 
       ! * 11126-11131, 2000 for wav > 420nm
       DO JK = 40,NWAV_CH3COCHO
@@ -227,7 +227,7 @@ DO JL=KIDIA,KFDIA
         Zqy_c2o3_col(JLEV,JK)=0.0_JPRB
       ENDDO
       DO JK=26,35
-        ZQY=(1.0_JPRB-qy_co_look(JK,ITABLE_POS))/(1_JPRB+a1_acet(JL,ITABLE_POS)*ZY_AIR)
+        ZQY=(1.0_JPRB-qy_co_look(JK,ITABLE_POS))/(1_JPRB+a1_acet(JK,ITABLE_POS)*ZY_AIR)
         Zqy_c2o3_col(JLEV,JK)=max(0.0_JPRB,ZQY)
         Zqy_c2o3_col(JLEV,JK)=min(1.0_JPRB,ZQY_C2O3_COL(JLEV,JK))
       ENDDO

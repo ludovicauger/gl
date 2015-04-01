@@ -4,18 +4,21 @@ program TestProfileInterpolate
   !---------------------------------------------------
   ! purpose: test program to test the ProfileInterpolate module
   !
-  !    Written by:  Jos de Kloe.
-  !    created:     11-Nov-2004
+  ! Written by:  Jos de Kloe.
+  ! created:     11-Nov-2004
   !
-  !    Modifications:
-  !      30-Jun-2006  D. Tan       Null use of ParKind1 module
-  !      16-Oct-2007  J. de Kloe   added tests for handling cases with 
-  !                                zero or 1 valid datapoints in the profile
-  !      14-Aug-2009  J. de Kloe   add some explicit spaces between numbers
-  !                                in a print statement, to prevent the sgi
-  !                                f90 compiler to add commas between the
-  !                                numbers (which breaks our testsuite!)
-  !      02-Nov-2012  J. de Kloe   remove unused use imports
+  ! Modifications:
+  ! 30-Jun-2006  D. Tan       Null use of ParKind1 module
+  ! 16-Oct-2007  J. de Kloe   added tests for handling cases with 
+  !                           zero or 1 valid datapoints in the profile
+  ! 14-Aug-2009  J. de Kloe   add some explicit spaces between numbers
+  !                           in a print statement, to prevent the sgi
+  !                           f90 compiler to add commas between the
+  !                           numbers (which breaks our testsuite!)
+  ! 02-Nov-2012  J. de Kloe   remove unused use imports
+  ! 25-Feb-2014  J. de Kloe   move a print statement to suppress
+  !                           a gfortran warning
+  !
   !---------------------------------------------------
   !  #]
   !  #[ Used modules
@@ -76,7 +79,6 @@ program TestProfileInterpolate
 
   !  #]
   !  #[ the program code itself
-  print *,"testing module: ProfileInterpolate"
 
   !  #[ data statements, defining a test profile (RMA tropical scene)
 
@@ -103,6 +105,8 @@ program TestProfileInterpolate
        101325._r8_ /
 
   !  #]
+
+  print *,"testing module: ProfileInterpolate"
 
   ! a pressure profile using log interpolation
   call init_profile(pressure_profile1,altitude, pressure, nr_of_levels,&

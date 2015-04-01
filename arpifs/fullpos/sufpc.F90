@@ -70,12 +70,13 @@ SUBROUTINE SUFPC(CDPATH)
 !      R. El Khatib 17-Apr-2014 Split to sufpc + sufp_ctl
 !      R. El Khatib 16-May-2014 Fix the value of NFITI
 !      R. El Khatib 27-Jun-2014 Disable LRAW_BIPER=.T. (does not work properly)
+!      P. Towers    13-Nov-2014 Add logic for a concatenated namelist
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,RESERVE_LUN
 USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOS3DF  ,JPOS2DF  ,&
  & JPOSCFU  ,JPOSXFU  ,JPOS3P   ,JPOS3H   ,JPOS3TH  ,JPOS3PV  ,JPOS3I , &
  & JPOS3S   ,JPOSSGP  ,JPOS3F
@@ -101,7 +102,7 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM    ,&
  & LFPISOPV ,NITERPV  ,NFPCHKDAT ,L_READ_MODEL_DATE,&
  & LFPML_STD,LFPML_LAN,LFPML_SEA ,LFPML_SFX ,RFPCR_STD,RFPCR_LAN,RFPCR_SEA,RFPCR_SFX,&
  & LFPCLSTOGMV, LCRITSNOWTEMP,NFPBOYD,NFPSLWIDE,NFPSFXINT,NFPSFXWRT,LFPPACKING,&
- & LWIDER_DOM, RWIDOM  
+ & LWIDER_DOM, RWIDOM, LFITBETWEEN, LSATURCAP
 USE YOMCST   , ONLY : RG
 USE YOMCT0   , ONLY : LECMWF   ,CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS, LARPEGEF
 USE YOMDIMV  , ONLY : YRDIMV
@@ -115,11 +116,18 @@ CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPATH
 
 !     ------------------------------------------------------------------
 
+INTEGER(KIND=JPIM), PARAMETER    :: JCHAR=120
+CHARACTER(LEN=JCHAR) :: CLFILE
+
 CHARACTER :: CLSHELL*500
 
 INTEGER(KIND=JPIM) :: IBL, IERR, IWARN, J, JJ
+INTEGER(KIND=JPIM),SAVE :: I_NPPNAM
 
 LOGICAL :: LLEXIST
+LOGICAL,SAVE :: LLFIRST=.true.
+LOGICAL,SAVE :: LLPPNAMELIST=.false.
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -131,8 +139,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 #include "namfpc.nam.h"
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUFPC',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 !*       1. SET DEFAULT VALUES
@@ -273,6 +281,8 @@ ELSE
   NFITH=0
   NFITF=0
 ENDIF
+LFITBETWEEN=.FALSE.
+LSATURCAP=.FALSE.
 
 LFPCAPEX=.FALSE.
 LMOCONVAR=.FALSE.
@@ -379,10 +389,34 @@ IF(CDPATH == ' ') THEN
   ENDIF
 ELSE
 ! CDPATH has been supplied
-  CLOSE(NULNAM)
-  OPEN(NULNAM,FILE=CDPATH)
-  READ(NULNAM,NAMFPC)
-  CLOSE(NULNAM)
+  IF(LLFIRST) THEN
+    INQUIRE(FILE='ppnamelist',EXIST=LLEXIST)
+    I_NPPNAM=RESERVE_LUN()
+    IF(LLEXIST) THEN
+      OPEN(UNIT=I_NPPNAM,FILE='ppnamelist')
+      LLPPNAMELIST=.true.
+    ENDIF
+    LLFIRST=.FALSE.
+  ENDIF
+  IF(LLPPNAMELIST) THEN
+    DO WHILE(LLPPNAMELIST)
+      READ(I_NPPNAM,'(A)',END=900) CLFILE
+      IF(CLFILE.EQ.CDPATH) THEN
+        READ(I_NPPNAM,NAMFPC)
+        GOTO 910
+      ENDIF
+    ENDDO
+    900 CONTINUE
+    WRITE(CLFILE,FMT=&
+ & '('' NO NAMELIST ENTRY FOUND IN ppnamelist '')')
+    WRITE(NULOUT,'(A)') CLFILE
+    CALL ABOR1(CLFILE)
+  ELSE
+    OPEN(I_NPPNAM,FILE=CDPATH)
+    READ(I_NPPNAM,NAMFPC)
+    CLOSE(I_NPPNAM)
+  ENDIF
+  910 CONTINUE
   LFPCNT=.TRUE.
 ENDIF
 
@@ -726,6 +760,6 @@ WRITE (NULOUT,*) ' NFPSLWIDE = ', NFPSLWIDE, ' NFPSFXINT = ', NFPSFXINT, ' NFPSF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFPC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUFPC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPC

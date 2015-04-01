@@ -2372,7 +2372,7 @@ join(int icase, const char *var, const char *member,
     case 3: /* call_arg */
       {
 	char *zz = ZZtop(poffset, sign);
-	snprintf(p, len, "%s:T_%sX%s%s", typename, table, xvar, zz);
+	snprintf(p, len, "%s:T_%sX%s", typename, table, xvar);
 	FREE(zz);
       }
       break;

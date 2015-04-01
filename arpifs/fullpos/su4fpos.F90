@@ -41,6 +41,7 @@ SUBROUTINE SU4FPOS(KTIME)
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY :  JPIM     ,JPRB
@@ -57,11 +58,17 @@ USE YOM4FPOS , ONLY :  NOFPP    ,NOFPH    ,NOFPS    ,NOFPPV   , &
  & NC2FP    ,NI2FP    ,NOFP2F   ,NTFPP    ,NTFPH    ,NTFPTH   ,NTFPI   ,&
  & NTFPPV   ,NTFPS    ,NOFPF    ,NCFFP    ,NAFPF    ,NIFFP    ,NFFP    ,&
  & NTFPF
-USE YOMCT0   , ONLY :  LECMWF   ,NPRINTLEV
+USE YOMMP0   , ONLY :  NPRINTLEV
+USE YOMCT0   , ONLY :  LECMWF
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTIME
+
+!     ------------------------------------------------------------------
+
 CHARACTER(LEN=16)  :: CL
 CHARACTER(LEN=120) :: CLYFILE
 
@@ -70,15 +77,20 @@ INTEGER(KIND=JPIM) :: ILEV, JD, JFLD, JLEV
 LOGICAL :: LLNOPPFIL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "ppreq.intfb.h"
 #include "ppreset.intfb.h"
 #include "sufpdyn.intfb.h"
 #include "sufpphy.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SU4FPOS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1. INITIALIZE REQUESTS ON PHYSICS AND FLUXES
 !           -----------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SU4FPOS',0,ZHOOK_HANDLE)
 LLNOPPFIL=.TRUE.
 IF (LECMWF) THEN
   CALL PPRESET(KTIME,LLNOPPFIL,CLYFILE)
@@ -199,5 +211,6 @@ IF (LTRACEFP .AND. NPRINTLEV >= 2 .AND. &
 
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU4FPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SU4FPOS

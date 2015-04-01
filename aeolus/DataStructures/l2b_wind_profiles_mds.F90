@@ -23,10 +23,12 @@ module l2b_wind_profiles_mds
   !  22-Mar-2012 J. de Kloe  add (END)REALABSACC commands in AsciiWrite
   !  18-Apr-2012 J. de Kloe  rename num_valid_winds_in_profile variable
   !                          to num_winds_in_profile
+  !  03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        IntAuc, IntAus, IntAl, missing_indicator_IntAl, &
        maxlen_IntAuc, maxlen_IntAus, maxlen_IntAl, &
@@ -285,7 +287,8 @@ contains
     !  #]
   subroutine Read_L2B_Wind_Profile(fileunit, L2B_Wind_Profile, error_flag)
     !  #[
-    integer,                     intent(in)  :: fileunit         ! input
+    !integer,                     intent(in)  :: fileunit         ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Wind_Profile_type), intent(out) :: L2B_Wind_Profile ! output
     integer,                     intent(out) :: error_flag       ! output
 
@@ -296,7 +299,7 @@ contains
     error_flag = no_error
 
     call read_IntAuc_from_bin_file(fileunit, &
-         L2B_Wind_Profile%Channel, error_flag)    
+         L2B_Wind_Profile%Channel, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call read_IntAuc_from_bin_file(fileunit, &
@@ -334,7 +337,8 @@ contains
     !  #]
   subroutine Write_L2B_Wind_Profile(fileunit, L2B_Wind_Profile, error_flag)
     !  #[
-    integer,                     intent(in)  :: fileunit         ! input
+    !integer,                     intent(in)  :: fileunit         ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Wind_Profile_type), intent(in)  :: L2B_Wind_Profile ! input
     integer,                     intent(out) :: error_flag       ! output
 
@@ -543,7 +547,8 @@ contains
   subroutine Write_L2B_Wind_Profile_MDS(fileunit, L2B_Wind_Profile_MDS, &
                                         error_flag)
     !  #[
-    integer, intent(in)  :: fileunit ! input
+    !integer, intent(in)  :: fileunit ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Wind_Profile_MDS_type), &
              intent(in)  :: L2B_Wind_Profile_MDS ! input
     integer, intent(out) :: error_flag ! output
@@ -608,7 +613,8 @@ contains
   subroutine Read_L2B_Wind_Profile_MDS(fileunit, L2B_Wind_Profile_MDS, &
                                        error_flag)
     !  #[
-    integer, intent(in)  :: fileunit ! input
+    !integer, intent(in)  :: fileunit ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Wind_Profile_MDS_type), &
              intent(out) :: L2B_Wind_Profile_MDS ! output
     integer, intent(out) :: error_flag ! output

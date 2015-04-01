@@ -51,6 +51,7 @@ SUBROUTINE GRIDFPOS(LDCFU,LDXFU,LDLAG)
 !      P.Marguinaud (sep 2012): disable Further post-processing after FP2SX1
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
+!      K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
 !      P.Marguinaud 01-Oct-2014 More parameters for PREP fields interpolations
@@ -60,8 +61,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NSTOP    ,LARPEGEF ,NPRINTLEV, &
- & LAROME, LSCREEN, NCONF      ,NFPOS
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LARPEGEF, LAROME, LSCREEN, NCONF, NFPOS
+USE YOMRIP   , ONLY : YRRIP
 USE YOMFPC   , ONLY : WSXI     ,WDXI     ,WSXO     ,WDXO     ,NFPDOM   , &
  & NFPSURFEX, LALLOFP,LRAW_BIPER,  NFPBOYD, NFPSFXWRT
 USE YOMPFPB  , ONLY : GFPBUF   ,GFPBUF_DEP
@@ -82,7 +84,6 @@ USE YOMWFPB  , ONLY : WLAN04   ,WLAN12   ,WLANML   &
                    & ,WSFXPS
 USE YOMWFPDS , ONLY : LWLAN12  ,LWLAN04  ,LWSEA12  ,LWSEA04  ,LWSFX04
 USE EINT_MOD , ONLY : YRFP
-
 
 !-----------------------------------------------------------------------------
 
@@ -118,7 +119,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufpsuw.intfb.h"
 #include "wrhfp.intfb.h"
 #include "wrmlfp.intfb.h"
-#include "wrmlfpl.intfb.h"
 #include "fposhor.intfb.h"
 #include "fptrdtoa.intfb.h"
 #include "fposhorlag.intfb.h"
@@ -128,9 +128,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GRIDFPOS',0,ZHOOK_HANDLE)
-ASSOCIATE(YSP_RR=>YRSURF%YSP_RR, SP_SB=>YRSURF%SP_SB, SP_RR=>YRSURF%SP_RR, &
- & YSP_SB=>YRSURF%YSP_SB, &
- & LMPHYS=>YRPHY%LMPHYS)
+ASSOCIATE(NSTOP=>YRRIP%NSTOP, &
+ & SP_RR=>YRSURF%SP_RR, SP_SB=>YRSURF%SP_SB, YSP_RR=>YRSURF%YSP_RR, &
+ & YSP_SB=>YRSURF%YSP_SB, LMPHYS=>YRPHY%LMPHYS)
 
 !-----------------------------------------------------------------------------
 
@@ -489,11 +489,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
     IF (LARPEGEF) THEN
       CALL WRHFP(CLIOCONF)
     ELSE
-      IF( LDLAG ) THEN
-        CALL WRMLFPL(CLIOCONF)
-      ELSE
-        CALL WRMLFP(CLIOCONF)
-      ENDIF
+      CALL WRMLFP(CLIOCONF,LDLAG)
     ENDIF
 
     ! GFPBUF will be deallocated at the end of dynfpos 
@@ -507,10 +503,11 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
   ENDIF
 
 ENDIF
-! ---------------------------------------------------------------------
+
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 
+! ---------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GRIDFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE GRIDFPOS

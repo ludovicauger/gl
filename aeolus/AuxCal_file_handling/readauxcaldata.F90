@@ -10,6 +10,8 @@ module ReadAuxCaldata
   ! 06-Jul-2011 J. de Kloe  Initial version
   ! 07-Jul-2011 J. de Kloe  add checks on MPH%Tot_Size and MPH%Sph_Size
   ! 27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
+  ! 27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  ! 04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used:
@@ -32,8 +34,7 @@ module ReadAuxCaldata
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, BigEndian , &
                             OpenDirectBinaryFile,CloseDirectBinaryFile, &
-                            OpenBuffDirectBinaryFile,&
-                            CloseBuffDirectBinaryFile,BufferedFile_type,&
+                            DirectBinaryIO_fileunit_type, &
                             SetFilePointer,GetFilePointer
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, error_reading_file,&
@@ -60,16 +61,14 @@ module ReadAuxCaldata
   !  #]
 contains
   !---------------------------------
-  subroutine InitReadAuxCalfileModule(standalone_version, error_flag)
+  subroutine InitReadAuxCalfileModule(error_flag)
 
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
@@ -192,7 +191,7 @@ contains
     !------------------------------
     ! copying the FH XML elements
     !------------------------------
-    print *,"copying items to the FH datastructure"
+    call logmsg(log_info,"copying items to the FH datastructure")
     path = "/"//ee_h_name
     call Get_FH_from_xml_tree(xml_tree, path, AuxCal%FH, error_flag)
     IF (error_flag .ne. no_error) return
@@ -200,14 +199,14 @@ contains
     !------------------------------
     ! copying the MPH XML elements
     !------------------------------
-    print *,"copying items to the MPH datastructure"
+    call logmsg(log_info,"copying items to the MPH datastructure")
     call Get_MPH_from_xml_tree(xml_tree, path, AuxCal%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
-    print *,"copying items to the SPH datastructure"
+    call logmsg(log_info,"copying items to the SPH datastructure")
     call Get_AuxCal_SPH_from_xml_tree(xml_tree, path, AuxCal%SPH, error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -250,25 +249,21 @@ contains
     integer,            intent(out)    :: error_flag
 
     ! local variables
-    integer         :: fileunit, AllocStatus
+    integer         :: AllocStatus
+    !integer         :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit
     integer(IntAus) :: Num_P, Num_T, Num_fd, Num_FP
     integer(IntAd)  :: pos_start, pos_end
     integer         :: nbytes_read, nbytes_expected
     integer(IntAd)  :: expected_tot_size, reported_tot_size
     integer(IntAl)  :: expected_sph_size, reported_sph_size
 
-    TYPE(BufferedFile_type), pointer :: BufferedFile
-
     ! on my laptop at home, runtime of TestReadAuxCaldata:
     ! without buffering: .. s
     ! with buffering:    .. s
 
-!    logical, parameter :: use_buffered_io = .false.
-    logical, parameter :: use_buffered_io = .true.
-
     ! init
     error_flag = no_error
-    nullify(BufferedFile)
 
     call logmsg(log_debug,"Reading AuxCal binary file: "//trim(filename_dbl))
 
@@ -354,44 +349,16 @@ contains
     IF (error_flag .ne. no_error) goto 999
     
     call GetFilePointer(fileunit,pos_start,error_flag)
-    IF (error_flag .ne. no_error) goto 998
+    IF (error_flag .ne. no_error) goto 999
 
-    IF (use_buffered_io) THEN
-       allocate(BufferedFile,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine ReadAuxCalfile_DBL"
-          error_flag = error_allocate
-          goto 998
-       END IF
-
-       call CloseDirectBinaryFile(fileunit)
-
-       call OpenBuffDirectBinaryFile(filename_dbl,"read",&
-            BufferedFile,error_flag,BufferSize=8192)
-       IF (error_flag .ne. no_error) goto 998
-
-       call SetFilePointer(BufferedFile,pos_start,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-
-       call Read_CAL_DS_Buff(BufferedFile,AuxCal%CAL_DS,error_flag)
-       IF (error_flag .ne. no_error) goto 999
-
-       call GetFilePointer(BufferedFile,pos_end,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-
-       call CloseBuffDirectBinaryFile(BufferedFile, error_flag)
-       IF (error_flag .ne. no_error) goto 998
-
-       deallocate(BufferedFile)
-    ELSE
-       call Read_CAL_DS(fileunit,AuxCal%CAL_DS,error_flag)
-       IF (error_flag .ne. no_error) goto 999
-
-       call GetFilePointer(fileunit,pos_end,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-
-       call CloseDirectBinaryFile(fileunit)
-    END IF
+    call Read_CAL_DS(fileunit,AuxCal%CAL_DS,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+    
+    call GetFilePointer(fileunit,pos_end,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+    
+    call CloseDirectBinaryFile(fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 999
 
     nbytes_read     = int(pos_end-pos_start)
     nbytes_expected = GetByteSize_CAL_DS(AuxCal%CAL_DS)
@@ -405,11 +372,7 @@ contains
        print *,"something went wrong when reading the CAL_DS from the"
        print *,"binary file, probably a programming error ..."
        error_flag = error_programming
-       IF (use_buffered_io) THEN
-          goto 998
-       ELSE
-          goto 999
-       END IF
+       goto 999
     END IF
 
     call logmsg(log_debug,"done with reading AuxCal binary file")
@@ -453,12 +416,8 @@ contains
 
     return
 
-998 print *,"ABORTING subroutine ReadAuxCalfile_DBL (buffered_io problem)"
-    call CloseBuffDirectBinaryFile(BufferedFile, error_flag)
-    return
-
-999 print *,"ABORTING subroutine ReadAuxCalfile_DBL"
-    call CloseDirectBinaryFile(fileunit)
+999 call logmsg(log_error,"ABORTING subroutine ReadAuxCalfile_DBL")
+    call CloseDirectBinaryFile(fileunit, error_flag)
     return
 
   end subroutine ReadAuxCalfile_DBL

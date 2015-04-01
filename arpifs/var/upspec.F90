@@ -39,27 +39,37 @@ SUBROUTINE UPSPEC
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      G. Radnoti    21-Jun-2007 Allow late4dstart for overlapping long windows
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NSTART, LOBSC1, LECMWF
+USE YOMCT0   , ONLY : LOBSC1, LECMWF
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : NUPTRA, LREABVEC
 USE YOMSP    , ONLY : SPA3
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "rdfpinc.intfb.h"
 #include "stepo.intfb.h"
-!      -----------------------------------------------------------
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('UPSPEC',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART)
+!     ------------------------------------------------------------------
 
 !*       1.    Read/write spectral arrays from previous variational file.
 !              ----------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('UPSPEC',0,ZHOOK_HANDLE)
 IF (.NOT.LOBSC1) CALL ABOR1('UPSPEC: ONLY LOBSC1=TRUE SUPPORTED')
 
 NSTEP=NSTART
@@ -79,5 +89,6 @@ ENDIF
 
 !     -----------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPSPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE UPSPEC

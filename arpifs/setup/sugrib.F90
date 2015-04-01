@@ -44,30 +44,35 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMLUN   , ONLY : NULNAM, NULOUT
-USE YOMCT0   , ONLY : NCONF
-USE YOMGRIB  , ONLY : JPN3SP   ,JPN2SP   ,&
- & NGRBS3   ,NGRBS2   ,NSTEPLPP ,NLOCGRB  ,&
+USE SURFACE_FIELDS_MIX, ONLY : YRSURF
+USE YOEPHY   , ONLY : YREPHY
+USE YOM_GRIB_CODES,ONLY : NGRBMX2T,NGRBMN2T,NGRB10FG,NGRBMXTPR,NGRBMNTPR
+USE YOMGRIB  , ONLY : &
+ & NSTEPLPP ,NLOCGRB  ,&
  & NTOTENS  ,NENSFNB  ,NWINOFF, NWINOFF_4V, NSMAXNP  ,NBITSSH  ,&
- & NJDIAG   ,NJDOMAI  ,NJITER   ,NGRBZ    ,NGRBT    ,&
- & NGRBQ    ,NGRBVO   ,NGRBLNSP ,NGRBD    ,NSTREAM  ,&
+ & NJDIAG   ,NJDOMAI  ,NJITER   ,&
+ & NSTREAM  ,&
  & NSYSTEM  ,NMETHOD  ,NREFERENCE, NCONSENSUS  ,NDWD  ,NMFR      ,&
- & NNCEP    ,NUKM     ,NLEG
+ & NNCEP    ,NUKM     ,NLEG, NSFLEVS
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: J
+INTEGER(KIND=JPIM) :: JC,JV,II,ITOP,IBOT
+REAL(KIND=JPRB) :: ZRDAT(YRSURF%YSP_SBD%NLEVS),ZRDAW(YRSURF%YSP_SBD%NLEVS)
+REAL(KIND=JPRB) :: ZBOT,ZTOP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+#include "surf_inq.h"
 
 #include "namgrib.nam.h"
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SUGRIB',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX,YSP_SBD=>YRSURF%YSP_SBD, YSP_SB=>YRSURF%YSP_SB)
 !     ------------------------------------------------------------------
 
 !*       0.    READ NAMELIST
@@ -141,39 +146,44 @@ ENDIF
 WRITE(NULOUT,'(''SUGRIB: OUTPUT STREAM SET TO '',I6)') NSTREAM
 
 !     ------------------------------------------------------------------
+ALLOCATE(NSFLEVS(YSP_SBD%NLEVS*YSP_SBD%NUMFLDS,3))
+CALL SURF_INQ(YREPHY%YSURF,PRDAT=ZRDAT,PRDAW=ZRDAW)
+II=0
+DO JC=1,YSP_SBD%NLEVS
+  IF(JC == 1) THEN
+    ZBOT     = SUM(ZRDAT(1:JC))
+    ZTOP     = ZBOT-ZRDAT(JC)
+  ELSE
+    ZBOT     = SUM(ZRDAW(1:JC))
+    ZTOP     = ZBOT-ZRDAW(JC)
+  ENDIF
+  ITOP     = MIN( ZTOP*100.0_JPRB+0.1_JPRB , 255._JPRB)
+  IBOT     = MIN( ZBOT*100.0_JPRB+0.1_JPRB , 255._JPRB)
+  DO JV=1,YSP_SBD%NUMFLDS
+    II=II+1
+    NSFLEVS(II,1) = YSP_SB%YSB(JV)%IGRBCODE(JC)
+    NSFLEVS(II,2) = IBOT
+    NSFLEVS(II,3) = ITOP
+  ENDDO
+ENDDO
+
+
 
 !     ------------------------------------------------------------------
 
-!*       2.    SET UP GRIB FIELD CODES.
-!              ------------------------
 
-!*       2.1   SPECTRAL FIELDS.
-
-DO J=0,JPN3SP
-  NGRBS3(J)=0
-ENDDO
-NGRBS3(1)=NGRBVO
-NGRBS3(2)=NGRBD
-NGRBS3(3)=NGRBT
-NGRBS3(4)=NGRBQ
-DO J=0,JPN2SP
-  NGRBS2(J)=0
-ENDDO
-IF(NCONF == 201.OR.NCONF == 421.OR.NCONF == 521) THEN
-  NGRBS2(1)=NGRBZ
-ELSE
-  NGRBS2(1)=NGRBLNSP
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       3.    SET TIME OF PREVIOUS P.P. TO 0 FOR ALL GRIB CODES.
+!*       3.    SET TIME OF PREVIOUS P.P. TO 0 FOR GRIB CODES.
 !              --------------------------------------------------
 
-NSTEPLPP(:)=0
+NSTEPLPP(:,2) = 0
+NSTEPLPP(1,1) = NGRBMX2T
+NSTEPLPP(2,1) = NGRBMN2T
+NSTEPLPP(3,1) = NGRB10FG
+NSTEPLPP(4,1) = NGRBMXTPR
+NSTEPLPP(5,1) = NGRBMNTPR
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUGRIB',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUGRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRIB

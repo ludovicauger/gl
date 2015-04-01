@@ -77,8 +77,8 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,KDCOUNT) :: Z_DISTANCE,Z_ELEVATION ! elevation 
 !#include "fcgeneralized_gamma.func.h"
 #include "openmp_obs.h"
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('REFLSIM_2DOP',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 !*********************************************************
 ! 0. Initialization of constants (should be done outside)*
@@ -533,9 +533,9 @@ ENDDO
 
 !PXPP(:,:,:)=0_JPRB
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('REFLSIM_2DOP',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END ASSOCIATE
 END SUBROUTINE  REFLSIM_2DOP

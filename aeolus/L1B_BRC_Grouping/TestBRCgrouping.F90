@@ -30,6 +30,7 @@ program TestBRCgrouping
   !  27-Feb-2012 J. de Kloe  cleanup L2B_AuxPar usage
   !  20-Mar-2012 J. de Kloe  rename from CreateSuperBRCs to TestBRCgrouping
   !  02-Nov-2012 J. de Kloe  remove unused use imports
+  !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -102,8 +103,7 @@ program TestBRCgrouping
   call logmsg(log_progress,"Starting test program: TestBRCgrouping")
 
   ! initialise the module L1B read and write modules
-  call InitReadL1BfileModule(standalone_version=.true.,&
-                             error_flag=error_flag)
+  call InitReadL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 

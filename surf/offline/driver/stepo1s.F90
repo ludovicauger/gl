@@ -60,6 +60,14 @@ USE YOMDPHY  , ONLY : NPOI     ,NGPP     ,NGPA
 
 IMPLICIT NONE
 
+#include "wrtpcdf.intfb.h"
+#include "wrtp1s.intfb.h"
+#include "wrtclim.intfb.h"
+#include "wrtdcdf.intfb.h"
+#include "wrtres.intfb.h"
+#include "wrtd1s.intfb.h"
+#include "cpg1s.intfb.h"
+
 INTEGER(KIND=JPIM) :: IA,J
 REAL(KIND=JPRB) :: ZFAC
 
@@ -158,7 +166,6 @@ if (CFOUT=='netcdf') THEN
    ENDIF
    IF(NSTEP == NSTOP .OR. IA == 0) THEN
       CALL WRTRES
-      IF(LWROCR) CALL WRTRES_OCEAN_ML !KPP
    ENDIF
 ENDIF
 !     ------------------------------------------------------------------

@@ -63,12 +63,13 @@ SUBROUTINE CACOVA ( KTASK , LDFLAI , KNLX , PLAT , PLON , PRESS ,&
 !                              compiler directive on NEC
 !   F. Taillefer  11-Jan-2012 add YDCOST as argument (QACOST changes)
 !   C. Soci       16-Oct-2012 bugfix when LVARSIGO and computing cov for T2m
+!   K. Yessad (July 2014): Rename some variables.
 !----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NTASKS
+USE YOMCT0   , ONLY : NTASKS_CANARI
 USE QAPABL   , ONLY : JPKZMA
 USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPPXZ    ,JPPXT    ,JPPYZ    ,&
  & JPPXU    ,JPPXV    ,JPPXHU   ,JPPXST   ,JPPXSN   ,&
@@ -145,7 +146,7 @@ ENDDO
 ! Ces valeurs sont utilisees par les fonctions "in line" du comdeck QASTAT
 !   (a partir du comdeck QACOST).
 
-IF ( KTASK < 1 .OR. KTASK > NTASKS ) CALL ABOR1('CACOVA: BAD TASK NUMBER')
+IF ( KTASK < 1 .OR. KTASK > NTASKS_CANARI ) CALL ABOR1('CACOVA: BAD TASK NUMBER')
 ZH2Z   = YDCOST%PPOHZ(KIV) ** 2
 ZH2DIV = YDCOST%PPOHUD(KIV) ** 2
 ZH2HU  = YDCOST%PPOHHU(KIV) ** 2

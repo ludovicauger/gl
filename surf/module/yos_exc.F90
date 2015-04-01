@@ -10,7 +10,9 @@ SAVE
 !*    ** *YOS_EXC* CONTAINS CONSTANTS NEEDED BY *V....*
 !     ------------------------------------------------------------------
 
+TYPE :: TEXC
 LOGICAL :: LELWDD           ! TRUE when longwave downward derivative is used for skin temperature
+LOGICAL :: LELWTL           ! TRUE when longwave net radiation is tiled to the surface
 LOGICAL :: LEOCWA           ! TRUE if WARM OCEAN LAYER PARAMETRIZATION active
 LOGICAL :: LEOCCO           ! TRUE if COOL OCEAN SKIN PARAMETRIZATION active
 LOGICAL :: LEOCSA           ! TRUE if SALINTY EFFECT ON SATURATION AT OCEAN SURFACE active
@@ -28,6 +30,8 @@ REAL(KIND=JPRB) :: RNUM     ! SMOOTH SURFACE CONSTANT IN Z0M=RNUM/U
 REAL(KIND=JPRB) :: RNUH     ! SMOOTH SURFACE CONSTANT IN Z0H=RNUH/U
 REAL(KIND=JPRB) :: RNUQ     ! SMOOTH SURFACE CONSTANT IN Z0Q=RNUQ/U
 REAL(KIND=JPRB) :: RCHAR    ! CHARNOCK CONSTANT
+END TYPE TEXC
+
                             !  (simplified physics only)
 
 !*     *YOS_EXC* CONTAINS CONSTANTS NEEDED BY *V....*

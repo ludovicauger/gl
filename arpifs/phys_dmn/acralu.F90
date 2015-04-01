@@ -109,7 +109,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY3  , ONLY : YRPHY3
-USE YOMRIP   , ONLY :  RIP0LU
+USE YOMRIP   , ONLY : YRRIP
 
 !-----------------------------------------------------------------------
 
@@ -182,7 +182,7 @@ ASSOCIATE(VDP=>YRPHY3%VDP, USAI=>YRPHY3%USAI, USAN=>YRPHY3%USAN, &
  & GCD4=>YRPHY3%GCD4, BSFSN=>YRPHY3%BSFSN, BSFSI=>YRPHY3%BSFSI, &
  & GIREC1=>YRPHY3%GIREC1, GIREC2=>YRPHY3%GIREC2, GIREC3=>YRPHY3%GIREC3, &
  & BSFSA=>YRPHY3%BSFSA, EOASA=>YRPHY3%EOASA, EORAY=>YRPHY3%EORAY, &
- & EOASN=>YRPHY3%EOASN, EOASI=>YRPHY3%EOASI)
+ & EOASN=>YRPHY3%EOASN, EOASI=>YRPHY3%EOASI, RIP0LU=>YRRIP%RIP0LU)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------

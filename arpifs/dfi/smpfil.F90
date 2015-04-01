@@ -69,11 +69,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
-ASSOCIATE( &
- & NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
- & ELX=>YREGEO%ELX, ELY=>YREGEO%ELY)
 
 IF (LHOOK) CALL DR_HOOK('SMPFIL',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
+ & ELX=>YREGEO%ELX, ELY=>YREGEO%ELY, &
+ & MYMS=>YRLAP%MYMS)
 !----------------------------------------------------------------------
 
 ! Main loop in for the weigths of the mmean fields: 
@@ -123,7 +123,7 @@ IF (LELAM) THEN
   ZPI=2.0_JPRB*ASIN(1.0_JPRB)
   ICNT=0
   DO JMLOC=1,NUMP
-    IM=YRLAP%MYMS(JMLOC)
+    IM=MYMS(JMLOC)
     DO JN=0,(YRLEP%NCPL4M(IM)/4)-1
       ZKAP=2._JPRB*ZPI*SQRT(REAL(IM,JPRB)**2/(ELX**2)+REAL(JN,JPRB)**2/(ELY**2))
       DO JC=1,4
@@ -179,6 +179,6 @@ ENDIF
 
 !----------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SMPFIL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SMPFIL',1,ZHOOK_HANDLE)
 END SUBROUTINE SMPFIL

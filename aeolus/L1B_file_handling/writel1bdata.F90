@@ -12,6 +12,8 @@ module WriteL1Bdata
   !   07-Jul-2011 J. de Kloe remove workarounds to read old L1B file versions
   !   23-Feb-2012 J. de Kloe adapt to changes in Get_ByteSize* functions
   !   27-Nov-2012 J. de Kloe remove no longer needed init_KVT_module routine
+  !   27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !   06-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used:
@@ -63,7 +65,9 @@ module WriteL1Bdata
 
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
-                            SetFilePointer, BigEndian
+                            OpenDirectBinaryFile, CloseDirectBinaryFile, &
+                            SetFilePointer, BigEndian, GetFilePointer, &
+                            DirectBinaryIO_fileunit_type
 
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
@@ -75,7 +79,7 @@ module WriteL1Bdata
   USE StringTools, only: Join_path_and_filename, Split_path_and_filename
   USE c_support, only: get_filesize
   USE AeolusConstants, only: iodd_version_L1B_N
-
+  USE numerics, only: i8_
   !  #]  
   !  #[ Parameter/Variable/Type declarations
 
@@ -93,15 +97,13 @@ module WriteL1Bdata
   !  #]
 contains
   !---------------------------------
-  subroutine InitWriteL1BfileModule(standalone_version, error_flag)
+  subroutine InitWriteL1BfileModule(error_flag)
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
@@ -283,14 +285,17 @@ contains
     integer,            intent(out) :: error_flag
 
     ! local variables
-    integer            :: fileunit, AllocStatus
-    integer            :: iBRC
+    integer            :: AllocStatus
+    !integer            :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit
+    integer            :: iBRC, error_flag_close
     character(len=30)  :: actual_size_str
 
     ! remark: variables used in the inquire() call must be default integers
     ! so don't force them to be 4 or 8 bytes 
-    integer            :: endpos, begpos, loc_size, size_of_ds
-    integer            :: filepos_before, filepos_after, s
+    integer            :: loc_size, size_of_ds, s
+    integer(i8_)       :: endpos, begpos
+    integer(i8_)       :: filepos_before, filepos_after
     integer(IntAl)     :: Dsr_Size
     integer(IntAd)     :: Ds_Offset
     integer(IntAd)     :: Tot_Product_Size
@@ -797,15 +802,14 @@ contains
     !  #]
 
     !  #[ open file
-    fileunit = get_lun()
-    IF (fileunit .lt. 0) THEN
-       ! no fileunits available, so report an error
+    call OpenDirectBinaryFile(filename_dbl,"write",fileunit,error_flag)
+    IF (error_flag .ne. no_error) THEN
+       call logmsg(log_error,"ERROR could not open outputfile: "//&
+                   trim(filename_dbl))
        error_flag = error_opening_file
        return
     END IF
 
-    open(unit=fileunit,file=filename_dbl,status="replace",&
-         action="write",access="direct",recl=1,form="UNFORMATTED",ERR=996)
     !  #]
     !  #[ write L1B MPH
     call logmsg(log_info,'WriteL1BtoBinaryFile: writing MPH')
@@ -822,20 +826,29 @@ contains
     !  #[ write L1B Geoloc_ADS
 
     ! get position before writing Geolocation ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
     ! writing Geoloc_ADS, get size of one DS and check sizes
     do iBRC=1,Num_BRC ! remind that Num_BRC might be zero !
        write(str_cntr,"(i4.4)",err=997) iBRC
        call logmsg(log_info,'WriteL1BtoBinaryFile: '//&
                    'writing Geoloc_ADS for BRC #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        call Write_L1B_Geoloc_ADS(L1B(iBRC)%Geoloc_ADS, fileunit, &
                                  error_flag=error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that the DSR has the expected size
        IF (loc_size .ne. &
             get_size_of_one_dsr(L1B_Headers%SPH%Geolocation_DSD) ) THEN
@@ -846,7 +859,9 @@ contains
        ENDIF
     enddo
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
     size_of_ds = get_size_of_ds(L1B_Headers%SPH%Geolocation_DSD)
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
@@ -863,19 +878,28 @@ contains
     !  #[ write L1B PCD_ADS
 
     ! get position before writing PCD ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
     ! writing PCD_ADS, get size of one DS and check sizes
     do iBRC=1,Num_BRC ! remind that Num_BRC might be zero !
        write(str_cntr,"(i4.4)",err=997) iBRC
        call logmsg(log_info,'WriteL1BtoBinaryFile: '//&
                    'writing PCD_ADS for BRC #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        call Write_L1B_PCD_ADS(L1B(iBRC)%PCD_ADS,fileunit,error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that the DSR has the expected size
        IF (loc_size .ne. &
             get_size_of_one_dsr(L1B_Headers%SPH%Product_Conf_Data_DSD) ) THEN
@@ -886,7 +910,9 @@ contains
        ENDIF
     enddo
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
     size_of_ds = get_size_of_ds(L1B_Headers%SPH%Product_Conf_Data_DSD)
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
@@ -904,19 +930,28 @@ contains
     !  #[ write L1B GWD_ADS
 
     ! get position before writing GWD_ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
     ! writing GWD_ADS, get size of one DS and check sizes
     do iBRC=1,Num_BRC ! remind that Num_BRC might be zero !
        write(str_cntr,"(i4.4)",err=997) iBRC
        call logmsg(log_info,'WriteL1BtoBinaryFile: '//&
                    'writing GWD_ADS for BRC #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        call Write_L1B_GWD_ADS(L1B(iBRC)%GWD_ADS,fileunit,error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that the DSR has the expected size
        IF (loc_size .ne. get_size_of_one_dsr(L1B_Headers%SPH%&
                              Ground_Wind_Detection_DSD) ) THEN
@@ -927,7 +962,9 @@ contains
        ENDIF
     enddo
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
     size_of_ds = get_size_of_ds(L1B_Headers%SPH%Ground_Wind_Detection_DSD)
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
@@ -945,19 +982,28 @@ contains
     !  #[ write L1B Meas_ADS
 
     ! get position before writing Meas_ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
     ! writing Meas_ADS, get size of one DS and check sizes
     do iBRC=1,Num_BRC  ! remind that Num_BRC might be zero !
        write(str_cntr,"(i4.4)",err=997) iBRC
        call logmsg(log_info,'WriteL1BtoBinaryFile: '//&
                    'writing Meas_ADS for BRC #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        call Write_L1B_Meas_ADS(fileunit,L1B(iBRC)%Meas_ADS,error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that the DSR has the expected size
        IF (loc_size .ne. get_size_of_one_dsr(L1B_Headers%SPH%&
                              Measurement_DSD) ) THEN
@@ -968,7 +1014,9 @@ contains
        ENDIF
     end do
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
     size_of_ds = get_size_of_ds(L1B_Headers%SPH%Measurement_DSD)
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
@@ -986,7 +1034,9 @@ contains
     !  #[ write L1B MieCorePars_ADS
 
     ! get position before writing MieCorePars_ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
     ! writing MieCorePars_ADS, get size of one DS and check sizes
     if (Num_BRC .gt. 0) then ! remind that Num_BRC might be zero !
@@ -995,13 +1045,19 @@ contains
        call logmsg(log_info,'WriteL1BtoBinaryFile: '//&
                    'writing MieCorePars_ADS for BRC #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        call Write_L1B_MieCorePars_ADS(L1B(iBRC)%MieCorePars_ADS,&
                                       fileunit,error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that the DSR has the expected size
        IF (loc_size .ne. get_size_of_one_dsr(L1B_Headers%SPH%&
                              Mie_Core_Params_DSD) ) THEN
@@ -1012,7 +1068,9 @@ contains
        ENDIF
     end if
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
     size_of_ds = get_size_of_ds(L1B_Headers%SPH%Mie_Core_Params_DSD)
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
@@ -1030,7 +1088,9 @@ contains
     !  #[ write L1B Cal_ADS
 
     ! get position before writing Cal ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
     ! There will always be just 1 DSR for this DS type
     ! Todo: verify this in the DSD
@@ -1042,12 +1102,18 @@ contains
        call logmsg(log_info,'WriteL1BtoBinaryFile: '//&
                    'writing Cal_ADS for BRC #'//trim(str_cntr))
        
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        call Write_L1B_Cal_ADS(L1B(iBRC)%Cal_ADS,fileunit,error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that the DSR has the expected size
        IF (loc_size .ne. &
             get_size_of_one_dsr(L1B_Headers%SPH%Cal_DSD) ) THEN
@@ -1059,7 +1125,9 @@ contains
     end if
 
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
     size_of_ds = get_size_of_ds(L1B_Headers%SPH%Cal_DSD)
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
@@ -1077,19 +1145,28 @@ contains
     !  #[ write L1B US_MDS
 
     ! get position before writing US MDS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
     ! writing US_MDS, get size of one DS and check sizes
     do iBRC=1,Num_BRC ! remind that Num_BRC might be zero !
        write(str_cntr,"(i4.4)",err=997) iBRC
        call logmsg(log_info,'WriteL1BtoBinaryFile: '//&
                    'writing US_MDS for BRC #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        call Write_L1B_US_MDS(L1B(iBRC)%US_MDS,fileunit,error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that the DSR has the expected size
        IF (loc_size .ne. &
             get_size_of_one_dsr(L1B_Headers%SPH%Useful_Signal_DSD) ) THEN
@@ -1100,7 +1177,9 @@ contains
        ENDIF
     enddo
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
     size_of_ds = get_size_of_ds(L1B_Headers%SPH%Useful_Signal_DSD)
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
@@ -1118,19 +1197,28 @@ contains
     !  #[ write L1B WV_MDS
 
     ! get position before writing WV MDS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
     ! writing WV_MDS, get size of one DS and check sizes
     do iBRC=1,Num_BRC ! remind that Num_BRC might be zero !
        write(str_cntr,"(i4.4)",err=997) iBRC
        call logmsg(log_info,'WriteL1BtoBinaryFile: '//&
                    'writing WV_MDS for BRC #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        call Write_L1B_WV_MDS(L1B(iBRC)%WV_MDS,fileunit,error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that the DSR has the expected size
        IF (loc_size .ne. &
             get_size_of_one_dsr(L1B_Headers%SPH%Wind_Velocity_DSD) ) THEN
@@ -1141,7 +1229,9 @@ contains
        ENDIF
     enddo
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
     size_of_ds = get_size_of_ds(L1B_Headers%SPH%Wind_Velocity_DSD)
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
@@ -1160,7 +1250,8 @@ contains
     !------------------------------
     ! close the file
     !------------------------------
-    close(unit=fileunit)
+    call CloseDirectBinaryFile(fileunit, error_flag)
+    if (error_flag .ne. no_error) goto 999
 
     !------------------------------
     ! done
@@ -1171,25 +1262,22 @@ contains
 995 call logmsg(log_error,"ERROR in WriteL1BtoBinaryFile: "//&
          "could not convert integer filepos_after-filepos_before "//&
          "to a string")
+    call CloseDirectBinaryFile(fileunit, error_flag)
     error_flag = error_programming
     goto 998
 
-996 print *,"ERROR could not open outputfile: ",trim(filename_dbl)
-    error_flag = error_opening_file
-    return
-
 997 print *,"conversion error in WriteL1BtoBinaryFile: "
     print *,"could not convert the counter iBRC = ",iBRC," to a string .."
+    call CloseDirectBinaryFile(fileunit, error_flag)
     error_flag = error_writing_file
     return
 
     ! jump point in case the file was open
-998 close(unit=fileunit)
-    call free_lun(fileunit)    
+998 call CloseDirectBinaryFile(fileunit, error_flag_close)
     ! no return here, since we use the ABORT print below
 
     ! jump point in case the file was not yet open
-999 print *,"ABORTING subroutine WriteL1BtoBinaryFile"
+999 call logmsg(log_error,"ABORTING subroutine WriteL1BtoBinaryFile")
     return
     !  #]
 

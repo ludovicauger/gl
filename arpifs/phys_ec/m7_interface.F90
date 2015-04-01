@@ -77,7 +77,7 @@ USE YO_AERO_TRAC, ONLY :            idt_so2  , idt_so4              & ! mass mix
   &                    , idt_nns  , idt_nki  , idt_nks  , idt_nai   & ! number mixing ratio      
   &                    , idt_nas  , idt_nci  , idt_ncs                ! number mixing ratio
 USE YOEAEROP , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC 
-USE YOEAERSNK, ONLY : RRHTAB
+USE YOEAERSNK, ONLY : YREAERSNK
 
 
   IMPLICIT NONE 
@@ -176,9 +176,9 @@ LOGICAL :: loabort(5)=.FALSE.
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
-ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NGRG=>YGFL%NGRG, NTRAC=>YGFL%NTRAC, &
- & NGHG=>YGFL%NGHG)
 IF (LHOOK) CALL DR_HOOK('M7_INTERFACE',0,ZHOOK_HANDLE)
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NGHG=>YGFL%NGHG, NTRAC=>YGFL%NTRAC, &
+ & RRHTAB=>YREAERSNK%RRHTAB)
 
 
 
@@ -190,9 +190,6 @@ DO JAER=1,NGHG
   ISHFTAER=ISHFTAER+1
 ENDDO
 DO JAER=1,NTRAC
-  ISHFTAER=ISHFTAER+1
-ENDDO
-DO JAER=1,NGRG
   ISHFTAER=ISHFTAER+1
 ENDDO
 IAEM7BEG=ISHFTAER+1
@@ -786,6 +783,6 @@ PAEROU8(kidia:kfdia,ISTO1:ISTO2)=ZOPDEPTH(KIDIA:KFDIA,1:8)
 
 
 !--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('M7_INTERFACE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('M7_INTERFACE',1,ZHOOK_HANDLE)
 END SUBROUTINE m7_interface

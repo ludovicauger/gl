@@ -5,7 +5,8 @@ use YOMJG, only : JB_STRUCT, TYPE_JB_STRUCT
 use CONTROL_VECTORS_DATA_MIX, only : CTLVEC_STRUCT, CONTROL_VECTOR_DATA_STRUCT
 use YOMCVA, only : CVA_STRUCT, SCALP_STRUCT_TYPE, SCALP_STRUCT, &
                  & CVA_DATA_TYPE, CVA_DATA
-USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), DEALLOCATE_SPEC
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), &
+                              & ALLOCATE_SPEC, DEALLOCATE_SPEC
 
 implicit none
 private
@@ -62,7 +63,7 @@ IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:CREATE',0,ZHOOK_HANDLE)
 
 NULLIFY(CVA_STRUCT) ! just in case!
 
-!--- Thomas's trick:
+!--- Tomas' trick:
 allocate(self%jbs)
 JB_STRUCT => self%jbs
 allocate(self%scd)
@@ -112,7 +113,7 @@ ELSE
   ENDIF
 ENDIF
 
-!--- Thomas's trick:
+!--- Tomas' trick:
 allocate(self%cds)
 CTLVEC_STRUCT => self%cds
 CALL SUALCTV(self%cds, self%scd)
@@ -121,7 +122,7 @@ IF (.NOT.self%jbs%CONFIG%LSPFCE) THEN
   CALL SUINFCE(LPOOPS)
 ENDIF
 
-!--- Thomas's trick:
+!--- Tomas' trick:
 allocate(self%scs)
 SCALP_STRUCT => self%scs
 
@@ -152,7 +153,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:DELETE',0,ZHOOK_HANDLE)
 
-!--- Thomas's trick:
+!--- Tomas' trick:
 JB_STRUCT => self%jbs
 CTLVEC_STRUCT => self%cds
 SCALP_STRUCT => self%scs
@@ -202,9 +203,11 @@ use parkind1, only : jpim, jprb
 use JB_CONTROL_VECTORS_MOD
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMGEM   , ONLY : YRGEM
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
+USE YOMGRIB  , ONLY : NGRBSP3, NGRBSP2
 use fields_mod, only : fields, fields_copy, fields_set, fields_unset, fields_zeros
 use yomhook,    only : lhook, dr_hook
 
@@ -217,6 +220,7 @@ TYPE(SPECTRAL_FIELD) :: YLSPEC
 type(JB_CONTROL_VECTOR) :: YL_CONTROL_VECTOR
 INTEGER(KIND=JPIM) :: INGPBLKS, JJ, JF
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP2(:,:,:), ZGP3(:,:,:)
+INTEGER(KIND=JPIM) :: IGRIB(YRDIMF%NS3D+YRDIMF%NS2D)
 CHARACTER(LEN=9)   :: CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -224,17 +228,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "jbtomodelad.intfb.h"
 #include "cvar3in.intfb.h"
 #include "cvar3inad.intfb.h"
-#include "sualspa.intfb.h"
-#include "sualspa1.intfb.h"
 #include "transinvh.intfb.h"
 #include "transinvhad.intfb.h"
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & NGPTOT=>YRGEM%NGPTOT)
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:MULT',0,ZHOOK_HANDLE)
+ASSOCIATE(NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
+ & NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
+ & NMSMAX=>YRDIM%NMSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & NGPTOT=>YRGEM%NGPTOT)
 
-!--- Thomas's trick:
+!--- Tomas' trick:
 JB_STRUCT => self%jbs
 CTLVEC_STRUCT => self%cds
 SCALP_STRUCT => self%scs
@@ -251,8 +255,10 @@ call fields_copy(dx2,dx1)   ! dx2=dx1
 call fields_set(dx2)
 
 !     Allocate spectral arrays, from suyomb:446
-CALL SUALSPA(YLSPEC)
-CALL SUALSPA1(YLSPEC)
+IGRIB(1:NS3D)=NGRBSP3(:)
+IGRIB(NS3D+1:NS3D+NS2D)=NGRBSP2(:)
+CALL ALLOCATE_SPEC(YLSPEC, NSMAX, NMSMAX, &
+                 & NS3D, NS2D, IGRIB)
 
 ! Generate the spectral fields from gridpoint
 
@@ -293,8 +299,8 @@ CALL DEALLOCATE_SPEC(YLSPEC)
 
 call fields_unset(dx2)
 
-IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:MULT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:MULT',1,ZHOOK_HANDLE)
 end subroutine mult
 
 ! ------------------------------------------------------------------------------
@@ -315,7 +321,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:INVMULT',0,ZHOOK_HANDLE)
 
-!--- Thomas's trick:
+!--- Tomas' trick:
 JB_STRUCT => self%jbs
 CTLVEC_STRUCT => self%cds
 SCALP_STRUCT => self%scs

@@ -10,17 +10,19 @@ SUBROUTINE RDFA2GP (KFIELDG, PBUF, YDFLDSC, KUNIT, KFILE)
 !
 !     Modifications.
 !     --------------
-!     P. Marguinaud : 10-10-2013 : Use DIST_GRID & EDIST_GRID
+!      P. Marguinaud : 10-10-2013 : Use DIST_GRID & EDIST_GRID
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     P. Marguinaud : 10-10-2014 : Read fields in file order
 !------------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
+USE YOMDIM, ONLY : YRDIM
 USE YOMGEM, ONLY : YRGEM
-USE YOMCT0, ONLY : NPRINTLEV, LELAM
-USE YOMMP0, ONLY : NPROC, MYPROC, NSTRIN
+USE YOMCT0, ONLY : LELAM
+USE YOMMP0, ONLY : NPROC, MYPROC, NSTRIN, NPRINTLEV
 USE YOMLUN, ONLY : NULOUT
 
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
@@ -30,6 +32,8 @@ USE FADUP_MOD,     ONLY : FADUPN1, FADUPN2, FADUPN3, FADUPN4, &
 USE MFIOOPTS_MOD, ONLY : MFIOOPTS_GETOPTS, MFIOOPTS
 USE OML_MOD, ONLY : OML_NUM_THREADS, OML_MY_THREAD
 
+!------------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER (KIND=JPIM), INTENT (IN)  :: KFIELDG 
@@ -38,12 +42,16 @@ TYPE (IOFLDDESC),    INTENT (IN)  :: YDFLDSC (KFIELDG)
 INTEGER (KIND=JPIM), INTENT (IN),  OPTIONAL :: KUNIT           ! Used if present
 INTEGER (KIND=JPIM), INTENT (IN),  OPTIONAL :: KFILE           ! Used if present and KUNIT not present
 
+!------------------------------------------------------------------------------
+
 #include "openfa.intfb.h"
 #include "sumpioh.intfb.h"
 #include "abor1.intfb.h"
 #include "dist_grid.h"
 #include "edist_grid.h"
 #include "facilo_mt.h"
+
+!------------------------------------------------------------------------------
 
 INTEGER (KIND=JPIM) :: IPFLD (NPROC), IPFLDOFF (NPROC)
 
@@ -69,9 +77,11 @@ LOGICAL :: LLSORT
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
+!------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('RDFA2GP',0,ZHOOK_HANDLE)
-
-ASSOCIATE(NGPTOTG=>YRGEM%NGPTOTG, NGPTOT=>YRGEM%NGPTOT)
+ASSOCIATE(NRESOL=>YRDIM%NRESOL, &
+ & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG)
+!------------------------------------------------------------------------------
 
 CALL MFIOOPTS_GETOPTS (YLOPTS)
 
@@ -212,16 +222,17 @@ DO IPROC = 1, NPROC
 ENDDO
 
 IF (LELAM) THEN
-  CALL EDIST_GRID (PGPG=ZFIELDBUF,KFDISTG=KFIELDG,KFROM=IFROM,PGP=PBUF,KSORT=ISORT)
+  CALL EDIST_GRID (PGPG=ZFIELDBUF,KFDISTG=KFIELDG,KFROM=IFROM, &
+     & PGP=PBUF,KSORT=ISORT,KRESOL=NRESOL)
 ELSE
-  CALL DIST_GRID (PGPG=ZFIELDBUF,KFDISTG=KFIELDG,KFROM=IFROM,PGP=PBUF,KSORT=ISORT)
+  CALL DIST_GRID (PGPG=ZFIELDBUF,KFDISTG=KFIELDG,KFROM=IFROM, &
+     & PGP=PBUF,KSORT=ISORT,KRESOL=NRESOL)
 ENDIF
 
 DEALLOCATE (ZFIELDBUF)
 
+!------------------------------------------------------------------------------
 END ASSOCIATE
-
 IF (LHOOK) CALL DR_HOOK ('RDFA2GP',1,ZHOOK_HANDLE)
-
 END SUBROUTINE RDFA2GP
 

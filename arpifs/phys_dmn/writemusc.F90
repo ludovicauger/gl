@@ -35,21 +35,6 @@ SUBROUTINE WRITEMUSC( KIDIA  , KFDIA  , KLON   ,&
  & PCLCC  , PCAPE  , KCLPH  , PCLPH  , PUGST  , PVGST  ,&
  & CDLOCK ) 
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMVERT  , ONLY : YRVETA   
-
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI
-USE YOMPHY   , ONLY : YRPHY
-USE YOMPHY2  , ONLY : YRPHY2
-USE YOMCST   , ONLY : RPI, RG, RCPD, RKAPPA, RETV, RATM, RTT, &
-                   &RLVTT, RCPV, RCW, RLSTT, RCS, RALPW, RBETW, &
-                   &RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, &
-                   &RGAMD, RV 
-USE YOMPHY0  , ONLY : YRPHY0
-USE YOMCT0   , ONLY : LECMWF, LAROME
-USE YOMARPHY , ONLY : YRARPHY
-
 !     **** *WRITEMUSC* - Ecriture des resultats de la physique.
 
 !     Purpose.
@@ -77,14 +62,32 @@ USE YOMARPHY , ONLY : YRARPHY
 !     Author.
 !     -------
 !     Eric Bazile, Francois Bouyssel et Jean-Marcel Piriou
+!     Original :97-02-01
 
 !     Modifications.
 !     --------------
-!     Original :97-02-01
 !     Modified for MUSC 2008-04-23 Eric BAZILE
 !     F. Kocaman 2011-10-04 : CY38 cleaning
+!     K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMVERT  , ONLY : YRVETA   
+
+USE YOMRIP0  , ONLY : NINDAT   ,NSSSSS
+USE YOMRIP   , ONLY : YRRIP
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOMCST   , ONLY : RPI, RG, RCPD, RKAPPA, RETV, RATM, RTT, &
+                   &RLVTT, RCPV, RCW, RLSTT, RCS, RALPW, RBETW, &
+                   &RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, &
+                   &RGAMD, RV 
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMCT0   , ONLY : LECMWF, LAROME
+USE YOMARPHY , ONLY : YRARPHY
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -160,6 +163,8 @@ REAL(KIND=JPRB),INTENT(IN) :: PCLCT(KLON), PCLCH(KLON), PCLCM(KLON), &
 REAL(KIND=JPRB),INTENT(IN) :: PCLON(KLON), PSLON(KLON), PEMTD(KLON,0:KLEV),PEMTU(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(IN) :: PTRSO(KLON,0:KLEV), PVERVEL(KLON,KLEV)
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK
+
+!     ------------------------------------------------------------------
 ! ----------------------------------------------
 ! Postprocessing fields
 ! ----------------------------------------------
@@ -201,19 +206,25 @@ REAL(KIND=JPRB), external :: theta,thetal_ke,thetav,THETAVL,hcla
 REAL(KIND=JPRB), external :: thetae_bolton,thetaes_bolton
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
 #include "ecr1d.intfb.h"
 #include "wrscmr.intfb.h"
 #include "fcttrm.func.h"
-! * basic dimensioning (levels, time, vertical structure functions ...)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRITEMUSC',0,ZHOOK_HANDLE)
 ASSOCIATE(VKARMN=>YRPHY0%VKARMN, &
  & TSPHY=>YRPHY2%TSPHY, &
  & LMSE=>YRARPHY%LMSE, &
  & LCONDWT=>YRPHY%LCONDWT, LECTFL=>YRPHY%LECTFL, LSOLV=>YRPHY%LSOLV, &
  & LRAYFM=>YRPHY%LRAYFM, LVGSN=>YRPHY%LVGSN, LECT=>YRPHY%LECT, LSNV=>YRPHY%LSNV, &
- & LEFB=>YRPHY%LEFB, LPROCLD=>YRPHY%LPROCLD)
+ & LEFB=>YRPHY%LEFB, LPROCLD=>YRPHY%LPROCLD, &
+ & RSTATI=>YRRIP%RSTATI)
+!     ------------------------------------------------------------------
 
+! * basic dimensioning (levels, time, vertical structure functions ...)
 IF(CDLOCK /= 'WRITEMUSC') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 IUSCM=86
@@ -1000,6 +1011,7 @@ CALL ECR1D(IUSCM,'ZCLDBAS',zbase,1,KLON)
 CALL ECR1D(IUSCM,'ZMAXFRAC',zmaxfrac,1,KLON) 
 CALL ECR1D(IUSCM,'ZNEBMAX',znebmax,1,KLON) 
 
+!     ------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('WRITEMUSC',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITEMUSC

@@ -66,6 +66,7 @@ SUBROUTINE RTTOV_EC( &
 !        01/02/2013  Update IFS/RTTOV-11 interface (C. Lupu)
 !        07/11/2012  Nullify profiles (P.Marguinaud)
 !        27/06/2013  Interface improvements: options and PAV array (A. Geer)
+!        17/06/2014  Added check on minimum cloud fraction (S. Migliorini)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -128,7 +129,7 @@ use rttov_options_default_mod
 
   use rttov_ec_settings, only: &
     & ice_diameter_scheme, ice_optical_properties_scheme, &
-    & min_liquid_cloud, min_ice_cloud, min_cape_convection
+    & min_liquid_cloud, min_ice_cloud, min_cape_convection, min_cfrac
 
   use rttov_ec_mod, only: rttov_ec_opts, ipav
 
@@ -437,8 +438,7 @@ use rttov_options_default_mod
        pclfrac2(:,j) = pclfraca(:,j)
        where(pclfraca(:,j) > 1.0_JPRB) pclfrac2(:,j) = 1.0_JPRB
        where(pclfraca(:,j) < 0.0_JPRB) pclfrac2(:,j) = 0.0_JPRB
-
-       Where(pcldl2(:,j) > min_liquid_cloud .or. pcldi2(:,j) > min_ice_cloud) 
+       Where((pcldl2(:,j) > min_liquid_cloud .or. pcldi2(:,j) > min_ice_cloud) .and. pclfrac2(:,j) > min_cfrac)
          profiles(j) % cfrac(ilay_top:ilay_bot) = pclfrac2(:,j)
        End Where
 

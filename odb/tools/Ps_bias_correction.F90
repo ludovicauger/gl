@@ -729,7 +729,7 @@ integer(4) irepsel(10), ipssel(10)
 integer(4) dep_flag, day_limit, sample_size
 INTEGER(4) synop, manual_synop, automatic_synop,&
           &       manual_ship , abbreviated_ship, reduced_ship, automatic_ship,&
-          &       metar
+          &       metar, bufr_land_synop, bufr_ship
 INTEGER(4) dribu, buoy        , bathy           , tesac
 INTEGER(4) bufr_LAND_SURFACE, bufr_LAND_manual, bufr_LAND_automatic,bufr_LAND_ABBREVIATED,&
           &                   bufr_LAND_metar,&
@@ -1080,6 +1080,8 @@ abbreviated_ship         = ODB_getval(ih,'$abbreviated_ship')
 reduced_ship             = ODB_getval(ih,'$reduced_ship')
 automatic_ship           = ODB_getval(ih,'$automatic_ship')
 metar                    = ODB_getval(ih,'$metar')
+bufr_land_synop          = 170
+bufr_ship          = 182
 
 reduced_press_code       = 0
 station_level_press_code = 1
@@ -1272,7 +1274,7 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
     call find_pool(CLSTID,ecma_iOBTYPE(jbias),ecma_iCDTYPE(jbias),ipool,kout,&
                   &synop,manual_synop,automatic_synop,&
                   &      manual_ship ,abbreviated_ship,reduced_ship,automatic_ship,&
-                  &      metar,&
+                  &      metar, bufr_land_synop, bufr_ship, &
                   &dribu,buoy        , bathy          , tesac)
     if(.not.ll_pooling) then
       ipool = 1
@@ -1292,7 +1294,7 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
                      &ipos_station,ipos_free,&
                      &synop,manual_synop,automatic_synop,&
                      &      manual_ship,abbreviated_ship,reduced_ship,automatic_ship,&
-                     &      metar,&
+                     &      metar, bufr_land_synop, bufr_ship, &
                      &dribu,buoy,bathy,tesac,&
                      &reduced_press_code,station_level_press_code,day_limit)
     if(aux == 1 .and. (dupli == 1 .or. q_dupli == 1)) then
@@ -2426,7 +2428,7 @@ SUBROUTINE find_station(cdstid,cdident,ld_record_dupli,ld_cold,&
                        &kpos_station,kpos_free,&
                        &synop, manual_synop, automatic_synop,&
                        &       manual_ship , abbreviated_ship, reduced_ship, automatic_ship,&
-                       &       metar,&
+                       &       metar, bufr_land_synop, bufr_ship, &
                        &dribu, buoy        , bathy           , tesac,&
                        &reduced_press_code, station_level_press_code,day_limit)
 
@@ -2486,7 +2488,7 @@ INTEGER(4) :: cold,dupli,q_dupli,CODE_SW,inst,ps_code,aux
 INTEGER(4) :: century_day_ref, century_day_NEW, IRET
 INTEGER(4) :: synop, manual_synop, automatic_synop,&
              &       manual_ship , abbreviated_ship, reduced_ship, automatic_ship,&
-             &       metar
+             &       metar, bufr_land_synop, bufr_ship
 INTEGER(4) :: dribu, buoy        , bathy           , tesac
 INTEGER(4) :: reduced_press_code, station_level_press_code, day_limit
 logical LL_dupli, LL_DIF_INST, ll_ct_switch, LL_q_dupli, ld_cold
@@ -2555,9 +2557,11 @@ STATION_LOOP: do jsta = 1 , klen
 !               land synop; CHECK if both land synop
 
                 if(  code_type        == manual_synop   .or.&
-                  &  code_type        == automatic_synop     ) then
+                  &  code_type        == automatic_synop.or.&
+                  &  code_type        == bufr_land_synop     ) then
                   if(code_types(jsta) == manual_synop   .or.&
-                    &code_types(jsta) == automatic_synop     )   then
+                    &code_types(jsta) == automatic_synop.or.&
+                    &code_types(jsta) == bufr_land_synop     )   then
                     q_dupli= 1
                   else
                     cycle station_loop
@@ -2568,10 +2572,12 @@ STATION_LOOP: do jsta = 1 , klen
                 else if(code_type        == manual_ship      .or.&
                        &code_type        == abbreviated_ship .or.&
                        &code_type        == reduced_ship     .or.&
+                       &code_type        == bufr_ship  .or.&
                        &code_type        == automatic_ship        ) then
                   if(   code_types(jsta) == manual_ship      .or.&
                        &code_types(jsta) == abbreviated_ship .or.&
                        &code_types(jsta) == reduced_ship     .or.&
+                       &code_types(jsta) == bufr_ship  .or.&
                        &code_types(jsta) == automatic_ship        )   then
                     q_dupli= 1
                   else
@@ -2610,9 +2616,11 @@ STATION_LOOP: do jsta = 1 , klen
 !               land synop
 
                 if(  code_type        == manual_synop   .or.&
-                  &  code_type        == automatic_synop     ) then
+                  &  code_type        == automatic_synop.or.&
+                  &  code_type        == bufr_land_synop     ) then
                   if(code_types(jsta) == manual_synop   .or.&
-                    &code_types(jsta) == automatic_synop     )   then
+                    &code_types(jsta) == automatic_synop.or.&
+                    &code_types(jsta) == bufr_land_synop     )   then
                     code_types(jsta) =  code_type
                     if(CODE_SW       == 0 ) CODE_SW = 1
                   else
@@ -2624,10 +2632,12 @@ STATION_LOOP: do jsta = 1 , klen
                 else if(code_type        == manual_ship      .or.&
                        &code_type        == abbreviated_ship .or.&
                        &code_type        == reduced_ship     .or.&
+                       &code_type        == bufr_ship  .or.&
                        &code_type        == automatic_ship       ) then
                   if(   code_types(jsta) == manual_ship      .or.&
                        &code_types(jsta) == abbreviated_ship .or.&
                        &code_types(jsta) == reduced_ship     .or.&
+                       &code_types(jsta) == bufr_ship  .or.&
                        &code_types(jsta) == automatic_ship        )  then
                     code_types(jsta) =  code_type
                     if(CODE_SW       == 0 ) CODE_SW = 1
@@ -2695,7 +2705,7 @@ SUBROUTINE match_station_in_odb_space(Kout,ld_match_reduced_level,ld_match_stati
                                      &reduced_press_code,station_level_press_code,&
                                      &synop,manual_synop,automatic_synop,&
                                      &      manual_ship,abbreviated_ship,reduced_ship,automatic_ship,&
-                                     &      metar,&
+                                     & metar,bufr_land_synop,bufr_ship,&
                                      &dribu,buoy,bathy,tesac,&
                                      &day_limit)
 
@@ -2755,7 +2765,7 @@ INTEGER(4) :: code_type_list    (klen)
 INTEGER(4) :: century_day_last, century_day_NEW
 INTEGER(4) :: synop, manual_synop, automatic_synop,&
              &       manual_ship , abbreviated_ship, reduced_ship, automatic_ship,&
-             &       metar
+             &       metar, bufr_land_synop, bufr_ship
 INTEGER(4) :: dribu, buoy        , bathy           , tesac
 INTEGER(4) :: reduced_press_code,station_level_press_code, day_limit
 logical ld_match_reduced_level, ld_match_station_level
@@ -2811,8 +2821,10 @@ STATION_LOOP: do jsta = 1 , kcount
 !       1.1.4.1.1   LAND/LAND CASE; ACCEPT
 
           if(  code_type            == manual_synop    .or.&
+            &  code_type            == bufr_land_synop .or.&
             &  code_type            == automatic_synop      ) THEN
             IF(code_type_list(jsta) == manual_synop    .or.&
+              &code_type_list(jsta) == bufr_land_synop .or.&
               &code_type_list(jsta) == automatic_synop      )   THEN
               ll_do_it = .true.
 
@@ -2821,6 +2833,7 @@ STATION_LOOP: do jsta = 1 , kcount
             else IF(code_type_list(jsta) == manual_ship      .or.&
                    &code_type_list(jsta) == abbreviated_ship .or.&
                    &code_type_list(jsta) == reduced_ship     .or.&
+                   &code_type_list(jsta) == bufr_ship  .or.&
                    &code_type_list(jsta) == automatic_ship        ) THEN
               go to 1111
 
@@ -2835,17 +2848,20 @@ STATION_LOOP: do jsta = 1 , kcount
           else IF(  code_type            == manual_ship      .or.&
                  &  code_type            == abbreviated_ship .or.&
                  &  code_type            == reduced_ship     .or.&
+                 &  code_type            == bufr_ship  .or.&
                  &  code_type            == automatic_ship        ) THEN
             IF(     code_type_list(jsta) == manual_ship      .or.&
               &     code_type_list(jsta) == abbreviated_ship .or.&
               &     code_type_list(jsta) == reduced_ship     .or.&
+              &     code_type_list(jsta) == bufr_ship  .or.&
               &     code_type_list(jsta) == automatic_ship        )   THEN
               ll_do_it = .true.
 
 !       1.1.4.1.5   SEA/LAND CASE; LOOK FURTHER
 
             else IF(code_type_list(jsta) == manual_synop    .or.&
-                   &code_type_list(jsta) == automatic_synop      ) THEN
+                   &code_type_list(jsta) == automatic_synop .or.&
+                   &code_type_list(jsta) == bufr_land_synop ) THEN
               go to 1111
 
 !       1.1.4.1.6   SEA/METAR CASE; LOOK FURTHER
@@ -2858,7 +2874,8 @@ STATION_LOOP: do jsta = 1 , kcount
 
           else if(code_type == metar) THEN
             IF(code_type_list(jsta) == manual_synop    .or.&
-              &code_type_list(jsta) == automatic_synop      ) THEN
+              &code_type_list(jsta) == automatic_synop .or.&
+              &code_type_list(jsta) == bufr_land_synop ) THEN
               go to 1111
 
 !       1.1.4.1.8   METAR/SEA CASE; LOOK FURTHER
@@ -2866,6 +2883,7 @@ STATION_LOOP: do jsta = 1 , kcount
             else IF(code_type_list(jsta) == manual_ship      .or.&
                    &code_type_list(jsta) == abbreviated_ship .or.&
                    &code_type_list(jsta) == reduced_ship     .or.&
+                   &code_type_list(jsta) == bufr_ship  .or.&
                    &code_type_list(jsta) == automatic_ship        ) THEN
               go to 1111
             endif
@@ -4880,7 +4898,7 @@ END subroutine cold_start
 SUBROUTINE find_pool(cdstid,kobtyp,kcdtyp,kpool,kout,&
                     &synop,manual_synop,automatic_synop,&
                     &      manual_ship ,abbreviated_ship,reduced_ship,automatic_ship,&
-                    &      metar,&
+                    &      metar, bufr_land_synop, bufr_ship, &
                     &dribu,buoy        , bathy          , tesac)
 
 !**** find_pool
@@ -4929,7 +4947,7 @@ IMPLICIT NONE
 INTEGER(4) :: kobtyp, kcdtyp, kpool, kout
 INTEGER(4) :: synop,manual_synop,automatic_synop,&
              &manual_ship,abbreviated_ship,reduced_ship,automatic_ship,&
-             &metar
+             &metar, bufr_land_synop, bufr_ship
 INTEGER(4) :: dribu,buoy        , bathy           , tesac
 INTEGER(4) :: ICLSTID, jcr
 
@@ -4946,6 +4964,7 @@ if((kobtyp == synop .and. (kcdtyp == manual_ship      .or.&
   &                        kcdtyp == abbreviated_ship .or.&
   &                        kcdtyp == reduced_ship     .or.&
   &                        kcdtyp == automatic_ship   .OR.&
+  &                        kcdtyp == bufr_ship  .OR.&
   &                        kcdtyp == metar                 )) .OR.&
   &(kobtyp == dribu                                         )      ) then
 
@@ -6219,7 +6238,7 @@ subroutine store_bias(pmdi,nmdi,kcount,LDODB_OBS_CODE_TYPES,&
                      &reduced_press_code,station_level_press_code,&
                      &synop,manual_synop,automatic_synop,&
                      &      manual_ship,abbreviated_ship,reduced_ship,automatic_ship,&
-                     &      metar,&
+                     &      metar,bufr_land_synop, bufr_ship,&
                      &dribu,buoy,bathy,tesac,&
                      &bufr_LAND_SURFACE,bufr_LAND_manual,bufr_LAND_automatic,bufr_LAND_ABBREVIATED,&
                      &                  bufr_LAND_metar,&
@@ -6291,7 +6310,7 @@ INTEGER(4) ISTID, imatch, imatch_reduced_level, imatch_station_level
 INTEGER(4) OBS_TYPE,CODE_TYPE,BUFR_DATE,BUFR_TIME
 INTEGER(4) synop, manual_synop, automatic_synop,&
           &       manual_ship , abbreviated_ship, reduced_ship, automatic_ship,&
-          &       metar
+          &       metar, bufr_land_synop, bufr_ship
 INTEGER(4) dribu, buoy        , bathy           , tesac
 INTEGER(4) bufr_LAND_SURFACE, bufr_LAND_manual, bufr_LAND_automatic,bufr_LAND_ABBREVIATED,&
           &                   bufr_LAND_metar,&
@@ -6462,7 +6481,7 @@ if(LDODB_OBS_CODE_TYPES) then
                                   &reduced_press_code,station_level_press_code,&
                                   &synop,manual_synop,automatic_synop,&
                                   &      manual_ship,abbreviated_ship,reduced_ship,automatic_ship,&
-                                  &      metar,&
+                                  &      metar,bufr_land_synop,bufr_ship,&
                                   &dribu,buoy,bathy,tesac,&
                                   &day_limit)
 else
@@ -6682,7 +6701,7 @@ INTEGER(4) kpool
 INTEGER(4) nmdi
 INTEGER(4) synop, manual_synop, automatic_synop,&
           &       manual_ship , abbreviated_ship, reduced_ship, automatic_ship,&
-          &       metar
+          &       metar , bufr_land_synop, bufr_ship
 INTEGER(4) dribu, buoy        , bathy           , tesac
 INTEGER(4) bufr_LAND_SURFACE, bufr_LAND_manual, bufr_LAND_automatic,bufr_LAND_ABBREVIATED,&
           &                   bufr_LAND_metar,&
@@ -6836,6 +6855,8 @@ abbreviated_ship         = ODB_getval(ih,'$abbreviated_ship')
 reduced_ship             = ODB_getval(ih,'$reduced_ship')
 automatic_ship           = ODB_getval(ih,'$automatic_ship')
 metar                    = ODB_getval(ih,'$metar')
+bufr_land_synop          = 170
+bufr_ship          = 182
 !metar                    = 140
 
 reduced_press_code       = 0
@@ -7202,7 +7223,7 @@ if(ll_store_bias    ) then
                     &reduced_press_code,station_level_press_code,&
                     &synop,manual_synop,automatic_synop,&
                     &      manual_ship,abbreviated_ship,reduced_ship,automatic_ship,&
-                    &      metar,&
+                    &      metar,bufr_land_synop,bufr_ship,&
                     &dribu,buoy,bathy,tesac,&
                     &bufr_LAND_SURFACE,bufr_LAND_manual,bufr_LAND_automatic,bufr_LAND_ABBREVIATED,&
                     &                  bufr_LAND_metar,&

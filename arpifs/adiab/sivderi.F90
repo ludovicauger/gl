@@ -105,9 +105,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SIVDERI',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & SILNPR=>YRDYN%SILNPR)
-IF (LHOOK) CALL DR_HOOK('SIVDERI',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -303,6 +303,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SIVDERI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SIVDERI',1,ZHOOK_HANDLE)
 END SUBROUTINE SIVDERI

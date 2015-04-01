@@ -44,6 +44,7 @@ SUBROUTINE SUGEM1A
 !      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !      K. Yessad (May 2012): simplifications; namelist variables in SUGEM_NAML.
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
@@ -51,8 +52,8 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMARG   , ONLY : NUMEN, NSUPERSEDE
 USE YOMDIM   , ONLY : YRDIM
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, LECMWF, LRETCFOU, LWRTCFOU
-USE YOMMP0   , ONLY : LOUTPUT
+USE YOMCT0   , ONLY : LALLOPR, LECMWF, LRETCFOU, LWRTCFOU
+USE YOMMP0   , ONLY : NPRINTLEV, LOUTPUT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : YRGEM
 
@@ -72,10 +73,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trans_inq.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(RNLGINC=>YRGEM%RNLGINC, &
- & NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, NDGNH=>YRDIM%NDGNH, &
- & NDGSUR=>YRDIM%NDGSUR, NDGSAG=>YRDIM%NDGSAG, NDGENG=>YRDIM%NDGENG)
 IF (LHOOK) CALL DR_HOOK('SUGEM1A',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGNH=>YRDIM%NDGNH, &
+ & NDGSAG=>YRDIM%NDGSAG, NDGSUR=>YRDIM%NDGSUR, NRESOL=>YRDIM%NRESOL, &
+ & NSMAX=>YRDIM%NSMAX, &
+ & RNLGINC=>YRGEM%RNLGINC)
 !     ------------------------------------------------------------------
 
 !*       0.    Allocations (moved from SUALLO)
@@ -102,7 +104,7 @@ IF(LLP)WRITE(NULOUT,9) 'NDGLU    ',SIZE(YRGEM%NDGLU    ),SHAPE(YRGEM%NDGLU    )
 !*       1.    Get NMENG and NDGLU from transform setup.
 !              -----------------------------------------
 
-CALL TRANS_INQ(KNMENG=YRGEM%NMENG(1:NDGLG),KDGLU=YRGEM%NDGLU(0:NSMAX))
+CALL TRANS_INQ(KRESOL=NRESOL,KNMENG=YRGEM%NMENG(1:NDGLG),KDGLU=YRGEM%NDGLU(0:NSMAX))
 IF (NDGSUR > 0) THEN
 !DIR$ IVDEP
   DO JGL=1,NDGSUR
@@ -185,6 +187,6 @@ ENDIF
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUGEM1A',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUGEM1A',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGEM1A

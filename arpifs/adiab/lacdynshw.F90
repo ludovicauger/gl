@@ -10,6 +10,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LTWOTL, N2DINI
 USE YOMCT3   , ONLY : NSTEP
+USE YOMDYNA  , ONLY : LELTRA, LSETTLS, LSETTLST
 USE YOMDYN   , ONLY : YRDYN
 USE YOMGEM   , ONLY : YRGEM
 USE YOMGSGEOM, ONLY : TGSGEOM
@@ -122,6 +123,7 @@ USE YOMOROG  , ONLY : TOROG
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -187,12 +189,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(RSTRET=>YRGEM%RSTRET, &
- & BETADT=>YRDYN%BETADT, LSIDG=>YRDYN%LSIDG, LADVF=>YRDYN%LADVF, &
- & SIVP=>YRDYN%SIVP, LSETTLS=>YRDYN%LSETTLS, LIMPF=>YRDYN%LIMPF, &
- & LELTRA=>YRDYN%LELTRA, LSETTLST=>YRDYN%LSETTLST, NWLAG=>YRDYN%NWLAG, &
- & NVLAG=>YRDYN%NVLAG, VESL=>YRDYN%VESL, RCMSLP0=>YRDYN%RCMSLP0)
 IF (LHOOK) CALL DR_HOOK('LACDYNSHW',0,ZHOOK_HANDLE)
+ASSOCIATE(BETADT=>YRDYN%BETADT, LADVF=>YRDYN%LADVF, LIMPF=>YRDYN%LIMPF, &
+ & LSIDG=>YRDYN%LSIDG, NVLAG=>YRDYN%NVLAG, NWLAG=>YRDYN%NWLAG, &
+ & RCMSLP0=>YRDYN%RCMSLP0, SIVP=>YRDYN%SIVP, VESL=>YRDYN%VESL, &
+ & RSTRET=>YRGEM%RSTRET)
 
 !     ------------------------------------------------------------------
 
@@ -498,6 +499,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('LACDYNSHW',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('LACDYNSHW',1,ZHOOK_HANDLE)
 END SUBROUTINE LACDYNSHW

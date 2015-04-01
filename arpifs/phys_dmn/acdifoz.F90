@@ -98,7 +98,7 @@ SUBROUTINE ACDIFOZ ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      2011-06: M. Jerczynski - some cleaning to meet norms
-
+!      K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,7 +106,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RDAY     ,RG       ,RD
 USE YOMPHY2  , ONLY : YRPHY2
-USE YOMRIP   , ONLY : NINDAT   ,RTIMTR
+USE YOMRIP0  , ONLY : NINDAT
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVDOZ  , ONLY : YRVDOZ
 
 !-----------------------------------------------------------------------
@@ -163,7 +164,8 @@ ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
  & VDANS=>YRVDOZ%VDANS, VDHJH=>YRVDOZ%VDHJH, VDHNH=>YRVDOZ%VDHNH, &
  & VDHNS=>YRVDOZ%VDHNS, VDHJS=>YRVDOZ%VDHJS, VDEJH=>YRVDOZ%VDEJH, &
  & LRDIFOZ=>YRVDOZ%LRDIFOZ, VOZNJ=>YRVDOZ%VOZNJ, VOZHS=>YRVDOZ%VOZHS, &
- & VDENH=>YRVDOZ%VDENH, VDENS=>YRVDOZ%VDENS, VDEJS=>YRVDOZ%VDEJS)
+ & VDENH=>YRVDOZ%VDENH, VDENS=>YRVDOZ%VDENS, VDEJS=>YRVDOZ%VDEJS, &
+ & RTIMTR=>YRRIP%RTIMTR)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------

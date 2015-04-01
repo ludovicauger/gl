@@ -46,6 +46,11 @@
 !     -------------
 !          A.BENEDETTI - ECMWF 12.08.2008
 
+!     MODIFICATIONS.
+!     -------------
+
+!      F. Vana  05-Mar-2015  Support for single precision
+
 !--------------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -124,8 +129,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "rt6s_gems_tl.intfb.h"
 
 !-----------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('AER_REFL_TL',0,ZHOOK_HANDLE)
+ASSOCIATE(NGEMS=>YGFL%NGEMS, &
+ & NFLEVG=>YRDIMV%NFLEVG)
 
 
 ! Call tangent linear of aerosol optical depth routine
@@ -189,24 +195,24 @@ ZWL5(1)=ZWAVL(JJ) ! Select JJ=2 for 550 nm
       ZANGLE = ZANGLE - ZSTEP
   
       ZHEYGR5 = (1.-ZAUX5**2)/ &
-        &       (1. + ZAUX5**2 - 2.0_JPRB * ZAUX5 * DCOS(ZANGLE) )**(3./2.)
+        &       (1. + ZAUX5**2 - 2.0_JPRB * ZAUX5 * COS(ZANGLE) )**(3./2.)
 
-      ZHEYGR = - ( 2.0_JPRB * ZAUX5 * ZAUX* (1+ZAUX5**2 -2.0_JPRB * ZAUX5 * DCOS(ZANGLE) )**(3./2.)  & 
+      ZHEYGR = - ( 2.0_JPRB * ZAUX5 * ZAUX* (1+ZAUX5**2 -2.0_JPRB * ZAUX5 * COS(ZANGLE) )**(3./2.)  & 
       &     + (1.0_JPRB - ZAUX5**2) * (3._JPRB/2._JPRB)    &
-      &     * ( 2._JPRB * ZAUX5 - 2._JPRB * DCOS(ZANGLE) )**(1./2.)*ZAUX  ) &
-      &     / (1. + ZAUX5**2 - 2.0_JPRB * ZAUX5 * DCOS(ZANGLE) )**3
+      &     * ( 2._JPRB * ZAUX5 - 2._JPRB * COS(ZANGLE) )**(1./2.)*ZAUX  ) &
+      &     / (1. + ZAUX5**2 - 2.0_JPRB * ZAUX5 * COS(ZANGLE) )**3
 
       ZPHASEL_IN5(1,JLEV,1,JMU) = ZHEYGR5
       ZPHASEL_IN(1,JLEV,1,JMU) = ZHEYGR
      ENDDO
 
 ! Phase function at scattering angle of 180 degrees
-    ZPHASEL_IN5(1,JLEV,1,1) = (1.-ZAUX5**2)  / (1. + ZAUX5**2 - 2._JPRB * ZAUX5* DCOS(ZPI) )**(3./2.)
+    ZPHASEL_IN5(1,JLEV,1,1) = (1.-ZAUX5**2)  / (1. + ZAUX5**2 - 2._JPRB * ZAUX5* COS(ZPI) )**(3./2.)
 
-    ZPHASEL_IN(1,JLEV,1,1) = -( 2.0_JPRB *ZAUX5*ZAUX*(1+ZAUX5**2 -2.0_JPRB*ZAUX5*DCOS(ZPI) )**(3./2.)  &
+    ZPHASEL_IN(1,JLEV,1,1) = -( 2.0_JPRB *ZAUX5*ZAUX*(1+ZAUX5**2 -2.0_JPRB*ZAUX5*COS(ZPI) )**(3./2.)  &
       &     + (1.0_JPRB - ZAUX5**2) * (3._JPRB/2._JPRB)   &
-      &     * ( 2._JPRB * ZAUX5 - 2._JPRB * DCOS(ZPI) )**(1./2.) * ZAUX  ) &
-      &     / (1. + ZAUX5**2 - 2.0_JPRB * ZAUX5 * DCOS(ZPI) )**3
+      &     * ( 2._JPRB * ZAUX5 - 2._JPRB * COS(ZPI) )**(1./2.) * ZAUX  ) &
+      &     / (1. + ZAUX5**2 - 2.0_JPRB * ZAUX5 * COS(ZPI) )**3
 
    ENDDO
 
@@ -227,6 +233,6 @@ ZWL5(1)=ZWAVL(JJ) ! Select JJ=2 for 550 nm
  ENDDO ! LOOP ON HORIZONTAL POINTS (JLEN) 
 ENDDO ! LOOP ON CHANNELS  (JJ)
 
-IF (LHOOK) CALL DR_HOOK('AER_REFL_TL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('AER_REFL_TL',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_REFL_TL

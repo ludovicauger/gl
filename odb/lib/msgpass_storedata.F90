@@ -341,7 +341,7 @@ TABLE_LOOP: do jt=1,ntables
     nbytes = istat(ISTAT_NBYTES,j,jtact)
     nrows = istat(ISTAT_NROWS,j,jtact)
     if ((nbytes > 0 .and. (iwrite_empty /= 2 .or. nrows > 0)) .OR. (nbytes <= 0 .AND. LL_write_empty)) then
-	itags(j,jt) = itag
+   itags(j,jt) = itag
         itag = itag + 1
     endif
     j2=j  ! Last j successfully completed

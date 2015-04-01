@@ -14,6 +14,7 @@ module yomcmemtypes
  
 ! ftair : Air temperature at screen level (2m) (K)
 ! ftskin : skin temperature
+! ftlake : mixed-layer lake temperature (K)
 ! ftveg : Canopy temperature (K)
 ! ftskin : Skin Temperature (K)
 ! ftsurf : Surface Temperature 0-10cm (K)
@@ -273,6 +274,7 @@ type cmem_fields
   real(kind = jprb),pointer :: ftair(:) 
   real(kind = jprb),pointer :: ftveg(:) 
   real(kind = jprb),pointer :: ftskin(:) 
+  real(kind = jprb),pointer :: ftlake(:)
   real(kind = jprb),pointer :: ftsurf(:) 
   real(kind = jprb),pointer :: ftl2(:) 
   real(kind = jprb),pointer :: ftdeep(:) 
@@ -317,6 +319,9 @@ type cmem_fields
   real(kind = jprb),pointer :: fb(:,:) 
   real(kind = jprb),pointer :: ftauN(:,:) 
   real(kind = jprb),pointer :: fsal_wat(:) 
+  real(kind = jprb),pointer :: ftheta(:) 
+  real(kind = jprb),pointer :: fcostheta(:) 
+  real(kind = jprb),pointer :: fsintheta(:)
   integer(kind=jpim) :: N
   integer(kind=jpim) :: JJ
   integer(kind=jpim) :: JCMEMTILE

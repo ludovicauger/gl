@@ -72,6 +72,8 @@ SUBROUTINE RADLSWTL &
 !     AUTHORS.
 !     --------
 !        J.-F. MAHFOUF          *ECMWF*
+!        ORIGINAL       : 97-07-01
+!        M. Janiskova - nearly completely re-written on 2002-05-08
 
 !        adapted from 
 
@@ -79,16 +81,11 @@ SUBROUTINE RADLSWTL &
 
 !     MODIFICATIONS.
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-!        ORIGINAL       : 97-07-01
 !        CY18r3 version : 97-12-16         
-
 !        Modified: 2000-02-25 M.Janiskova - adoption for modifications
 !                                    for effect.radius, inhomogenity 
 !                                    factors and RRTM-140gp
 !                  JJMorcrette 011029 CCNs
-
 !                  2002-05-08 M. Janiskova - nearly completely re-written
 !                                    due to all modifications of JJM      
 !                                          - call for linearized LW   
@@ -97,15 +94,19 @@ SUBROUTINE RADLSWTL &
 !                  2008-04-18 M. Janiskova - cleaning & modified computation
 !                                            of net fluxes
 !                  2012-03-02 M. Janiskova - cleaning
+!      K. Yessad (July 2014): Move some variables.
+!                  2014-03-24 P. Lopez - retuning of cloud top definition
+!                                        for computational optimization.
+!                  2015-02-11 P. Lopez - Added security in cloud top definition
+!                                        when computational optimization is on.
+!                  
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RTT      ,RPI
-USE YOERAD   , ONLY : NSW      ,LRRTM    ,LCCNL    , LCCNO  ,LDIFFC  ,&
- & NRADIP , NRADLP , NICEOPT, NLIQOPT, NINHOM, RCCNLND, RCCNSEA, &
- & RLWINHF, RSWINHF, RRe2De  
+USE YOERAD   , ONLY : YRERAD
 USE YOELW    , ONLY : NSIL     ,NTRA     ,NUA      ,TSTAND   ,XP
 USE YOESW    , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
  & RYFWCE   ,RYFWCF   ,REBCUA   ,REBCUB   ,REBCUC   ,&
@@ -120,12 +121,14 @@ USE YOESW    , ONLY : RYFWCA   ,RYFWCB   ,RYFWCC   ,RYFWCD   ,&
  & RLILIA   ,RLILIB
 USE YOERDU   , ONLY : NUAER    ,NTRAER   ,REPLOG   ,REPSC    ,REPSCW   ,DIFF
 USE YOETHF   , ONLY : RTICE
-USE YOPHNC   , ONLY : LERADSW2 ,LERADN2  ,LERADLW2
-USE YOEPHLI  , ONLY : LPHYLIN
+USE YOPHNC   , ONLY : YRPHNC
+USE YOEPHLI  , ONLY : YREPHLI
 USE YOERRTWN , ONLY : DELWAVE, TOTPLNK
 USE YOMCT3   , ONLY : NSTEP
-USE YOMCT0   , ONLY : NSTOP
-USE YOELWRAD , ONLY : NLEVLWC, NLWFR,  LWLCLHR 
+USE YOMRIP   , ONLY : YRRIP
+USE YOELWRAD , ONLY : YRELWRAD
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -137,8 +140,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KMODE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAER 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRII05 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER5(KLON,6,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD5(KLON,NSW) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP5(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD5(KLON,YRERAD%NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP5(KLON,YRERAD%NSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCNL5(KLON) 
@@ -162,8 +165,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLT5(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLS5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,6,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,NSW) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,YRERAD%NSW) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,YRERAD%NSW) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 
@@ -182,27 +185,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLT(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLS(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON) 
+
 !-----------------------------------------------------------------------
-
-!     -----------------------------------------------------------------
-
-!*       0.1   ARGUMENTS.
-!              ----------
-!     ==== COMPUTED IN RADLSW ===
-!     -----------------------------------------------------------------
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
-!     -----------------------------------------------------------------
-
-!-- ARRAYS FOR LOCAL VARIABLES -----------------------------------------
 
 !   1.0  Trajectory arrays 
 
 REAL(KIND=JPRB) ::&
- & ZALBD5(KLON,NSW)    , ZALBP5(KLON,NSW)&
- & , ZCG5(KLON,NSW,KLEV) , ZOMEGA5(KLON,NSW,KLEV)&
- & , ZTAU5 (KLON,NSW,KLEV) &
+ & ZALBD5(KLON,YRERAD%NSW)    , ZALBP5(KLON,YRERAD%NSW)&
+ & , ZCG5(KLON,YRERAD%NSW,KLEV) , ZOMEGA5(KLON,YRERAD%NSW,KLEV)&
+ & , ZTAU5 (KLON,YRERAD%NSW,KLEV) &
  & , ZTAUCLD5(KLON,KLEV,16)  
 REAL(KIND=JPRB) ::&
  & ZCLDLD5(KLON,KLEV)  , ZCLDLU5(KLON,KLEV)&
@@ -232,9 +223,9 @@ REAL(KIND=JPRB) :: ZCOND5(KLON,KLEV)
 !   2.0 Perturbation arrays
 
 REAL(KIND=JPRB) ::&
- & ZALBD(KLON,NSW)    , ZALBP(KLON,NSW)&
- & , ZCG(KLON,NSW,KLEV) , ZOMEGA(KLON,NSW,KLEV)&
- & , ZTAU (KLON,NSW,KLEV) &
+ & ZALBD(KLON,YRERAD%NSW)    , ZALBP(KLON,YRERAD%NSW)&
+ & , ZCG(KLON,YRERAD%NSW,KLEV) , ZOMEGA(KLON,YRERAD%NSW,KLEV)&
+ & , ZTAU (KLON,YRERAD%NSW,KLEV) &
  & , ZTAUCLD(KLON,KLEV,16)  
 REAL(KIND=JPRB) ::&
  & ZCLDLD(KLON,KLEV)  , ZCLDLU(KLON,KLEV)&
@@ -294,17 +285,31 @@ INTEGER(KIND=JPIM) :: ISTEP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "lwptl.intfb.h"
 #include "lwtl.intfb.h"
 #include "swtl.intfb.h"
 
 !     -----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('RADLSWTL',0,ZHOOK_HANDLE)
+ASSOCIATE(LWLCLHR=>YRELWRAD%LWLCLHR, NLEVLWC=>YRELWRAD%NLEVLWC, &
+ & NLWFR=>YRELWRAD%NLWFR, &
+ & LPHYLIN=>YREPHLI%LPHYLIN, &
+ & LCCNL=>YRERAD%LCCNL, LCCNO=>YRERAD%LCCNO, LDIFFC=>YRERAD%LDIFFC, &
+ & LRRTM=>YRERAD%LRRTM, NICEOPT=>YRERAD%NICEOPT, NINHOM=>YRERAD%NINHOM, &
+ & NLIQOPT=>YRERAD%NLIQOPT, NRADIP=>YRERAD%NRADIP, NRADLP=>YRERAD%NRADLP, &
+ & NSW=>YRERAD%NSW, RCCNLND=>YRERAD%RCCNLND, RCCNSEA=>YRERAD%RCCNSEA, &
+ & RLWINHF=>YRERAD%RLWINHF, RRE2DE=>YRERAD%RRE2DE, RSWINHF=>YRERAD%RSWINHF, &
+ & LERADLW2=>YRPHNC%LERADLW2, LERADN2=>YRPHNC%LERADN2, &
+ & LERADSW2=>YRPHNC%LERADSW2, &
+ & NSTOP=>YRRIP%NSTOP)
+!     -----------------------------------------------------------------
 
 !*         1.     SET-UP INPUT QUANTITIES FOR RADIATION
 !                 -------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('RADLSWTL',0,ZHOOK_HANDLE)
 ZRefDe = RRe2De
 ZDefRe = 1.0_JPRB / ZRefDe
 
@@ -1258,7 +1263,7 @@ IF (LERADN2) THEN
           ILEVR = MAX(NLEVLWC,MIN(ILEVR,ILEV(JL)))
         ENDDO
 !orig    ITOPC = KLEV-ILEVR
-        ITOPC = KLEV-ILEVR+5
+        ITOPC = MIN(KLEV,KLEV-ILEVR+7)
       ELSE
         ITOPC = KLEV
       ENDIF
@@ -1371,5 +1376,6 @@ ENDDO
 
 !     --------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('RADLSWTL',1,ZHOOK_HANDLE)
 END SUBROUTINE RADLSWTL

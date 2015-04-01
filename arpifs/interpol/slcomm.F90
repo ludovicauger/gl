@@ -96,10 +96,9 @@ USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, MPL_BARRIER, &
 ! arp/ifs dependencies to be solved later.
 USE YOMMP0   , ONLY : NPRCIDS, LSYNC_SLCOM
 USE YOMTAG   , ONLY : MTAGSLAG
-USE YOMVAR   , ONLY : NSIM4D
-USE YOMSLREP , ONLY : LSLADREP
+USE YOMVAR   , ONLY : NSIM4D, LSLADREP
 USE EINT_MOD , ONLY : SL_STRUCT
-USE YOEPHLI  , ONLY : LTLEVOL
+USE YOEPHLI  , ONLY : YREPHLI
 
 !     ------------------------------------------------------------------
 
@@ -121,6 +120,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLCOMM',0,ZHOOK_HANDLE)
+ASSOCIATE(LTLEVOL=>YREPHLI%LTLEVOL)
 !     ------------------------------------------------------------------
 
 LLSWITCH=.FALSE.
@@ -136,6 +136,7 @@ ELSE
                  & KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM)
 ENDIF
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SLCOMM',1,ZHOOK_HANDLE)
 
 CONTAINS
@@ -230,7 +231,7 @@ ENDIF
 
 DO J=1,YDSL%NSLPROCS
   IF(PRESENT(LDSLCOMM))THEN
-    IF((NSIM4D > 0).AND.(.NOT. LTLEVOL)) THEN
+    IF((NSIM4D > 0).AND.(.NOT. YREPHLI%LTLEVOL)) THEN
       LLSLCOMM(J)=LDSLCOMM(J)
     ELSE
       LLSLCOMM(J)=.TRUE.

@@ -84,7 +84,10 @@ module L1B_BufrUtil
   !   07-Jul-2011 J. de Kloe        remove workarounds to read old L1B file
   !                                 versions
   !   28-Mar-2012 J. de Kloe        small compatibility bugfix to 64-bit linux
-  !                                 
+  !   14-Mar-2014 J. de Kloe        convert some reals explicitely using nint()
+  !   31-Mar-2014 J. de Kloe        make preload_BUFR_tables more explicit
+  !   23-Jun-2014 J. de Kloe        fix some incorrect intents
+  !
   !  #] ---------------------------------
   !  #[ Modules Used
   ! generic entries
@@ -191,8 +194,8 @@ module L1B_BufrUtil
                                IntAs, IntAuc, IntAus, FAdoxy_to_IntAl, &
                                missing_indicator_IntAs, &
                                missing_indicator_IntAl
-  USE BufrWrapper, only: get_descriptor_properties, BufrMessageType, &
-                         fill_one_element
+  USE BufrWrapper, only: BufrMessageType, &
+                         fill_one_element, preload_BUFR_tables
 
   ! support modules
   USE DateTimeMod,  only: date_type, time_type, string2date 
@@ -282,9 +285,9 @@ module L1B_BufrUtil
                         jbufl  = 1600000    ! max length bufr message  
 
   ! 0.4 variables
-  integer(i4_) ::       ksec0(jsec0), &
-                        ksec1(jsec1), &
-                        ksec2(jsec2), &
+  integer(i4_) ::       ksec0(jsec0)
+  integer(i4_) ::       ksec1(jsec1)
+  integer(i4_) ::       ksec2(jsec2), &
                         ksec3(jsec3), &
                         ksec4(jsec4), &
                         key(jkey), &      ! packed RDB key
@@ -566,7 +569,7 @@ contains
 
     i = last_used_index
     i=i+1;  
-    IF (values(i) .ne. BCODE_DATA_GEO) THEN
+    IF (nint(values(i)) .ne. BCODE_DATA_GEO) THEN
        print *,"Error in GetValuesObsGeolocation: Unexpected BUFR content!"
        print *,"The BUFR ObsGeolocation section should start with the"
        print *,"constant parameter BCODE_DATA_GEO=",BCODE_DATA_GEO
@@ -577,7 +580,7 @@ contains
     i=i+1; Obs_Geoloc%Geoid_Separation = values(i) ! FAdoxy
 
     i=i+1;  
-    IF (values(i) .ne. BCODE_CHANNEL_MIE) THEN
+    IF (nint(values(i)) .ne. BCODE_CHANNEL_MIE) THEN
        print *,"Error in GetValuesObsGeolocation: Unexpected BUFR content!"
        print *,"The BUFR ObsGeolocation MIE section should start with the"
        print *,"constant parameter BCODE_CHANNEL_MIE=",BCODE_CHANNEL_MIE
@@ -624,7 +627,7 @@ contains
     end do
 
     i=i+1;  
-    IF (values(i) .ne. BCODE_CHANNEL_RAY) THEN
+    IF (nint(values(i)) .ne. BCODE_CHANNEL_RAY) THEN
        print *,"Error in GetValuesObsGeolocation: Unexpected BUFR content!"
        print *,"The BUFR ObsGeolocation RAYLEIGH section should start with the"
        print *,"constant parameter BCODE_CHANNEL_RAY=",BCODE_CHANNEL_RAY
@@ -705,6 +708,7 @@ contains
   subroutine set_L1B_bufr_sec1( &
                 year,month,day,hour,minute )
     !  #[
+
    ! arguments
    integer, intent(in)    :: year,month,day,hour,minute
 
@@ -744,6 +748,7 @@ contains
 
    return
   end subroutine set_L1B_bufr_sec1
+
   !  #]
   !---------------------------------
   ! 3.0 L1B_bufr_sec2
@@ -1348,7 +1353,7 @@ contains
     TYPE(L1B_HDR_DataType), intent(in)  :: L1B_Headers
     TYPE(L1B_BRC_DataType), intent(in)  :: L1B
     integer,                intent(in)  :: isubset
-    TYPE(BufrMessageType),  intent(out) :: BufrMsg
+    TYPE(BufrMessageType),  intent(inout) :: BufrMsg
     integer,                intent(out) :: error_flag
     logical,            optional, intent(in) :: workaround
     TYPE(DateTimeType), optional, intent(in) :: FakeDateTime
@@ -1450,10 +1455,11 @@ contains
   !  #]
   !---------------------------------
   ! 11.0 L1B_bufr_encode_init
-  subroutine L1B_bufr_encode_init( nmeasurement, BufrMsg )
+  subroutine L1B_bufr_encode_init( nmeasurement, BufrMsg, error_flag)
     !  #[
     integer,               intent( in) :: nmeasurement
-    TYPE(BufrMessageType), intent(out) :: BufrMsg
+    TYPE(BufrMessageType), intent(inout) :: BufrMsg
+    integer,               intent(out) :: error_flag
 
     ! 0.0 local variables
     integer    :: no_dd_start, &
@@ -1462,6 +1468,7 @@ contains
 
 
     ! 1.0 initialise 
+    error_flag  = no_error
     kdata(1)    = int(nmeasurement,i4_) ! max nr of L1B measurements in this file
     ktdlst(:)   = 0
     ktdlst_size = 0
@@ -1488,6 +1495,20 @@ contains
 
     ! 2.1 section 0
     call set_L1B_bufr_sec0()
+
+    ! 1.1 set section 1
+    ! this is needed here to allow constructing the filename for the
+    ! BUFR tables, which must be loaded to allow checking the variables
+    ! while composing the BUFR message.
+    call set_L1B_bufr_sec1( key_year,key_month,key_day,key_hour,key_minute ) 
+
+    ! dont do this:
+    ! BufrMsg%ksec1 => ksec1
+    ! this gives nasty core-dumps because ksec1 is not (a pointer to)
+    ! an allocated array, and this corrupts the code in DeleteBufrMsg.
+    BufrMsg%ksec1(:) = ksec1(:)
+    call preload_BUFR_tables(BufrMsg, error_flag)
+    if (error_flag .ne. no_error) return
 
     ! 2.2 declare template
     no_dd_start = 1
@@ -1516,7 +1537,7 @@ contains
   subroutine L1B_bufr_encode_finish( nsubset, BufrMsg )
     !  #[
     integer,               intent( in) :: nsubset
-    TYPE(BufrMessageType), intent(out) :: BufrMsg
+    TYPE(BufrMessageType), intent(inout) :: BufrMsg
 
     ! 0.0 local variables
     integer     :: i, &
@@ -1529,7 +1550,7 @@ contains
     ! 1.0 build sections
     call buprq(1,0,0)
 
-    ! 1.1 section 1
+    ! 1.1 set section 1 again to fill proper date and time
     call set_L1B_bufr_sec1( key_year,key_month,key_day,key_hour,key_minute ) 
  
     ! 1.2 section 2
@@ -1542,6 +1563,7 @@ contains
     ! 2.0 check template
 ! (bufr_test == .true.) is not allowed in Fortran90
 ! just use the following:
+    iprint = 0
     if (bufr_test) then
       iprint = 1
       write(*, '(a)'     ) ' L1B EE2BUFR: PRINT template '
@@ -1549,6 +1571,8 @@ contains
     bufr_error_flag = 0
     call buxdes(iprint,ksec1,ktdlst_size,ktdlst,krdlen,kdata,kelem, &
              ktdexp_size,ktdexp,BufrMsg%cnames,BufrMsg%cunits,bufr_error_flag)
+    !print *,'iprint = ',iprint
+    !stop 1
     if(bufr_error_flag.gt.0) then
       print*,' ERROR buxdes  ------- ', bufr_error_flag
       stop 2
@@ -1607,7 +1631,7 @@ contains
     TYPE(L1B_HDR_DataType),  intent(in)  :: L1B_Headers
     TYPE(L1B_BRC_DataType),  intent(in)  :: L1B
     integer,                 intent(in)  :: isubset
-    TYPE(BufrMessageType),   intent(out) :: BufrMsg
+    TYPE(BufrMessageType),   intent(inout) :: BufrMsg
     integer,             intent(out) :: year,month,day,hour,minute
     real(r8_),           intent(out) :: lat, lon
     TYPE(DateTimeType), optional, intent(in) :: FakeDateTime

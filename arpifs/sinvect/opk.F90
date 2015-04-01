@@ -47,13 +47,14 @@ SUBROUTINE OPK(YD_PVAZIN,YD_PVAZOUT)
 !      M Leutbecher  12-May-2004 subspace singular vectors
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      M.Fisher 15-Feb-2013 SCALP_SRUCT
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOBS     ,LELAM ,&
- & LOBSC1   ,LOBSREF  ,LSIMOB  ,NCNTVAR  
+USE YOMCT0   , ONLY : NCONF, LOBS, LELAM, LOBSC1, LOBSREF, LSIMOB, NCNTVAR  
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : NSIM4D
@@ -120,6 +121,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OPK',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 !*    0. Variable initialization
@@ -1390,6 +1392,7 @@ ENDIF
 !     ------------------------------------------------------------------
 NSIM4D=NSIM4D+1
 !     -------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('OPK',1,ZHOOK_HANDLE)
 END SUBROUTINE OPK
 !     -------------------------------------------------------------------

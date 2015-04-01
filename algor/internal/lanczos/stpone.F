@@ -1,6 +1,6 @@
       SUBROUTINE STPONE(N,LDOBSC,R,WRK,ALF,NQ,IERR,MSGLVL)
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPIM, JPRB
+      USE PARKIND1, ONLY : JPRD, JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
@@ -14,7 +14,7 @@
 !     .... ALF    diagonal elements of T
 !     .... NQ(4)  location pointers for the array R
 !
-!     .... BLAS routines:    DATX,DAXPY,DDOT,DSCAL
+!     .... BLAS routines:    DATX,DAXPY,DDOT,DSCAL, S...
 !     .... subroutines:      STARTV
 !     .... user-supplied:    OPK,OPM,STORE
 !
@@ -37,7 +37,7 @@
 !     .. Local Scalars ..
       REAL(KIND=JPRB) :: ONE, T, ZERO
 !     .. External Functions ..
-      REAL(KIND=JPRB),EXTERNAL :: DDOT, STARTV
+      REAL(KIND=JPRB),EXTERNAL :: DDOT, STARTV, SDOT
 !     .. Common blocks ..
       COMMON            /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN,&
      &                  REPS, EPS34
@@ -59,7 +59,11 @@
 !
       T = ONE/RNM
       CALL DATX(N,T,R,1,R(NQ(1)),1)
-      CALL DSCAL(N,T,R(NQ(3)),1)
+      IF (JPRB == JPRD) THEN
+        CALL DSCAL(N,T,R(NQ(3)),1)
+      ELSE
+        CALL SSCAL(N,T,R(NQ(3)),1)
+      ENDIF
 !
 !     .... take the first step
 !
@@ -74,13 +78,23 @@
       ELSE
         CALL OPK_OBSCOR(N,R(NQ(3)),R)
       ENDIF
-      ALF(1) = DDOT(N,R,1,R(NQ(3)),1)
-      CALL DAXPY(N,-ALF(1),R(NQ(1)),1,R,1)
+      IF (JPRB == JPRD) THEN
+        ALF(1) = DDOT(N,R,1,R(NQ(3)),1)
+        CALL DAXPY(N,-ALF(1),R(NQ(1)),1,R,1)
 !
 !     .... restore local orthogonality
 !
-      T = DDOT(N,R,1,R(NQ(3)),1)
-      CALL DAXPY(N,-T,R(NQ(1)),1,R,1)
+        T = DDOT(N,R,1,R(NQ(3)),1)
+        CALL DAXPY(N,-T,R(NQ(1)),1,R,1)
+      ELSE
+        ALF(1) = SDOT(N,R,1,R(NQ(3)),1)
+        CALL SAXPY(N,-ALF(1),R(NQ(1)),1,R,1)
+!
+!     .... restore local orthogonality
+!
+        T = SDOT(N,R,1,R(NQ(3)),1)
+        CALL SAXPY(N,-T,R(NQ(1)),1,R,1)
+      ENDIF
       ALF(1) = ALF(1) + T
       IF (.NOT.LDOBSC) THEN
         ZVAZY = R(1:N)
@@ -93,7 +107,11 @@
       ELSE
         CALL OPM_OBSCOR(N,R,R(NQ(4)))
       ENDIF
-      RNM = SQRT(DDOT(N,R,1,R(NQ(4)),1))
+      IF (JPRB == JPRD) THEN
+        RNM = SQRT(DDOT(N,R,1,R(NQ(4)),1))
+      ELSE
+        RNM = SQRT(SDOT(N,R,1,R(NQ(4)),1))
+      ENDIF
       ANORM = RNM + ABS(ALF(1))
       TOL = EPSN*ANORM
 !

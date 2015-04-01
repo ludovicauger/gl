@@ -10,6 +10,7 @@ SAVE
 !*    ** *YOEAERVOL* - CONTROL PARAMETERS FOR VOLCANIC AEROSOLS IN THE ATMOSPHERE
 !     ------------------------------------------------------------------
 
+TYPE :: TEAERVOL
 INTEGER(KIND=JPIM) :: NAERVOLC
 INTEGER(KIND=JPIM) :: NAERVOLE
 INTEGER(KIND=JPIM) :: NINTERPT
@@ -24,6 +25,9 @@ REAL(KIND=JPRB) :: RAERVOLC(100,8)
 REAL(KIND=JPRB) :: RAERVOLE(100,8)
 REAL(KIND=JPRB) :: RVOLERUZ(100)
 REAL(KIND=JPRB) :: RVSEDVOL, RVDEPVOL, RWDEPVOL
+END TYPE TEAERVOL
+
+TYPE(TEAERVOL), POINTER :: YREAERVOL => NULL()
 
 !     ------------------------------------------------------------------
 ! AERVOLC  parameters for continuous volcanoes

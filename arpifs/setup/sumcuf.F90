@@ -31,13 +31,14 @@ SUBROUTINE SUMCUF
 !  Ryad El Khatib 27-Feb-2008 Bugfix
 !  O.Spaniel 27-Sep-2010 Bugfix - size for the declaration of arrays 
 !  K. Yessad (Aug 2013): merge PARMCUF and YOMMCUF into YOMMCUF.
+!  K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM    ,ONLY : YRDIM
-USE YOMDYN    ,ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMMCUF   ,ONLY : JPMFNR   ,JPMFOR   ,NCUFNR   ,NCUFOR   ,&
  & RMCUFA   ,RMCUFB   ,RMCUFSP  ,RMCUFFP  ,LMCUF  ,LREACUF  ,RMCUFI
 USE YOMLUN    ,ONLY : NULOUT   ,NULNAM
@@ -66,9 +67,9 @@ LOGICAL                         :: LLCONT   ,LLJ
 #include "sufpcuf.intfb.h"
 
 !------------------------------------------------------------------
-ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
- & TSTEP=>YRDYN%TSTEP)
 IF (LHOOK) CALL DR_HOOK('SUMCUF',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ & TSTEP=>YRRIP%TSTEP)
 !------------------------------------------------------------------
 
 ! 1. Defaults and namelist:
@@ -209,6 +210,6 @@ IF (LMCUF) THEN
 ENDIF
 
 !------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUMCUF',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUMCUF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUMCUF

@@ -28,6 +28,8 @@ module AMD_Geoloc_ADS
   !  25-Mar-2011  J. de Kloe adapt to changed datasetdescriptor interface
   !  20-May-2011  J. de Kloe cleanup init by using missing_indicator_IntAl
   !  16-Feb-2012  J. de kloe simplify Get_ByteSize* functions
+  !  06-Feb-2014  M. Rennie  Try to reduce unecessary prints
+  !  04-Mar-2014  J. de Kloe move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
@@ -43,10 +45,13 @@ module AMD_Geoloc_ADS
        c_bytelen_DateTime, Construct_XML_DateTime, Construct_KVT_DateTime, &
        write_DateTime_to_bin_file, read_DateTime_from_bin_file, &
        maxlen_DateTime_KVT,DateTimeMissing, missing_indicator_IntAl
-  USE DirectBinaryIO, only: SetFilePointer
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
+                            SetFilePointer, GetFilePointer
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Numerics, only: i8_
-  USE ErrorHandler, only: no_error, error_programming, error_allocate, error_reading_file
+  USE ErrorHandler, only: no_error, error_programming, error_allocate, &
+                          error_reading_file
+  USE L2B_proc_settings, only: scientific_debug
   !  #]
   !  #[ type definitions
 
@@ -90,8 +95,9 @@ contains
     error_flag = no_error
 
     IF (.not. associated(AMD_Geoloc_ADS)) THEN
-       print *,"ERROR in Init_AMD_Geoloc_ADS: "
-       print *,"pointer AMD_Geoloc_ADS seems not associated !!!"
+       call logmsg(log_error,&
+       "ERROR in Init_AMD_Geoloc_ADS: "// &
+       "pointer AMD_Geoloc_ADS seems not associated !!!")
        error_flag = error_programming
        return
     END IF
@@ -201,15 +207,17 @@ contains
     !  #[
     !  P. Poli   09-02-2006   Original code
 
-    integer,                   intent(in)  :: fileunit    ! input
+    !integer,                   intent(in)  :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(AMD_Geoloc_ADS_type), pointer     :: Geoloc_ADS  ! input
     integer,                   intent(out) :: error_flag  ! output
 
     error_flag = no_error
 
     IF (.not. associated(Geoloc_ADS)) THEN
-       print *,"WARNING in Write_AMD_Geoloc_ADS():"
-       print *,"The pointer to this Geoloc_ADS seems not associated !!"
+       call logmsg(log_error,&
+       "WARNING in Write_AMD_Geoloc_ADS():"// &
+       "The pointer to this Geoloc_ADS seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -255,14 +263,15 @@ contains
     !  P. Poli  09-02-2006   Original code
 
     TYPE(DSD_type),            pointer     :: Geoloc_DSD     ! input
-    integer,                   intent(in)  :: fileunit       ! input
+    !integer,                   intent(in)  :: fileunit       ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     integer,                   intent(in)  :: which_DSR      ! input
     TYPE(AMD_Geoloc_ADS_type), pointer     :: Geoloc_ADS
     integer,                   intent(out) :: error_flag
 
     ! local variables
     integer(i8_)      :: pos, endpos
-    integer           :: currentpos
+    integer(i8_)      :: currentpos
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     !------------------------------
@@ -271,8 +280,9 @@ contains
 
     error_flag = no_error
     IF (.not. associated(Geoloc_ADS)) THEN
-       print *,"ERROR in Read_AMD_Geoloc_ADS():"
-       print *,"The pointer to this Geoloc_ADS seems not associated !!"
+       call logmsg(log_error,&
+       "ERROR in Read_AMD_Geoloc_ADS():"// &
+       "The pointer to this Geoloc_ADS seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -281,7 +291,7 @@ contains
     call SetFilePointer(fileunit,pos,error_flag)
     IF (error_flag .ne. no_error) return
     
-    print *,"trying to read the binary Geoloc_ADS nr. ",which_DSR
+    IF (scientific_debug) print *,"trying to read the binary Geoloc_ADS nr. ",which_DSR
     
     ! AMD_DateTime
     call read_DateTime_from_bin_file(fileunit,&
@@ -314,8 +324,10 @@ contains
     ! calculate expected end-position after reading this block of data
     endpos = get_end_of_dsr(Geoloc_DSD,which_DSR)
     ! request the current file position
-    inquire(unit=fileunit,nextrec=currentpos)
-    
+    !inquire(unit=fileunit,nextrec=currentpos)
+    call GetFilePointer(fileunit, currentpos, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     IF (currentpos .ne. endpos) THEN
        print *,"ERROR in Read_AMD_Geoloc_ADS():"
        print *,"there seems to be a problem while reading this binary dataset"

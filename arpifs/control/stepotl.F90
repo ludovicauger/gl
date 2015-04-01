@@ -52,11 +52,15 @@ SUBROUTINE STEPOTL(CDCONF, YDSPEC)
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   K. Yessad (Dec 2011): various contributions.
 !   F. Vana  28-Nov-2013: Redesigned trajectory handling
+!   K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMCT0   , ONLY : LR2D, NCONF, NSTART, NSTOP, LOPDIS, LELAM, LRUBC
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
+USE YOMCT0   , ONLY : LR2D, NCONF, LOPDIS, LELAM
+USE YOMRIP   , ONLY : YRRIP
+USE YOMDYNA  , ONLY : LRUBC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
@@ -87,7 +91,8 @@ LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
 LOGICAL :: LL_DFISTEP
 LOGICAL :: LLIAU        ! do IAU in LAM models
 
-REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
+REAL(KIND=JPRB) :: ZJUM
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -110,6 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('STEPOTL',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
 
 !     ------------------------------------------------------------------
 
@@ -241,6 +247,7 @@ IF(CDCONF(9:9) /= '0')THEN
 ENDIF
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('STEPOTL',1,ZHOOK_HANDLE)
 END SUBROUTINE STEPOTL
 

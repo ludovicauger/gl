@@ -1,4 +1,4 @@
-SUBROUTINE SUCSLINT(LDSLHD,LDCOMAD,LDVSPLIP,LDHV,LDQM,LDQMH,LDINTLIN,&
+SUBROUTINE SUCSLINT(LDSLHD,LDCOMAD,LDVSPLIP,LDHV,LDQM,LDQMH,LDQM3D,LDINTLIN,&
   & CDSLINT)
 
 !**** *SUCSLINT*   - Set kind of semi-Lagrangian interpolation
@@ -26,6 +26,8 @@ SUBROUTINE SUCSLINT(LDSLHD,LDCOMAD,LDVSPLIP,LDHV,LDQM,LDQMH,LDINTLIN,&
 !                     the high order SL interpolation.
 !        LDQMH     -  key to use horizontally quasi-monotonic interpolator
 !                     for the high order SL interpolation.
+!        LDQM3D    -  key to use quasi-monotonic interpolator directly applied
+!                     in 3-d for the high order SL interpolation.
 !        LDINTLIN  -  key to use linear interpolation
 
 !       Output:
@@ -59,6 +61,7 @@ SUBROUTINE SUCSLINT(LDSLHD,LDCOMAD,LDVSPLIP,LDHV,LDQM,LDQMH,LDINTLIN,&
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
 !   30-Mar-2011 S. Malardel  add LDINTLIN
 !   S. Malardel (Nov 2013): COMAD weights for SL interpolations
+!   Feb 2014    M. Diamantakis add LAITQM3D
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -74,6 +77,7 @@ LOGICAL,INTENT(IN)            :: LDVSPLIP
 LOGICAL,INTENT(IN)            :: LDHV
 LOGICAL,INTENT(IN)            :: LDQM
 LOGICAL,INTENT(IN)            :: LDQMH
+LOGICAL,INTENT(IN)            :: LDQM3D
 LOGICAL,INTENT(IN)            :: LDINTLIN
 CHARACTER(LEN=12),INTENT(OUT) :: CDSLINT
 
@@ -123,7 +127,9 @@ ELSE
       CDSLINT='LAIHVT      '
     ENDIF
   ELSE
-    IF(LDQM) THEN
+    IF(LDQM3D) THEN
+      CDSLINT='LAITQM3D    '
+    ELSEIF(LDQM) THEN
       IF(LDCOMAD) THEN
         CDSLINT='LAITQM(MAD) '
       ELSE

@@ -8,7 +8,7 @@ USE odb, only      : ODB_swapout, ODB_pack
 USE odbutil, only  : ODB_getnames, ODB_poolinfo
 USE yomdb
 USE YOMCOCTP, only : NGTHRB, NSCAT2, NSTRESAT, NRADA1, NSATEM, NALLSKY, NSSMI, &
-                   & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NGPSRO, NRAINGG
+                   & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NGPSRO, NRAINGG, NSMOS
 
 implicit none
 #include "abortdb.h"
@@ -24,7 +24,7 @@ INTEGER(KIND=JPIM)              :: n, ntables, ntables_in, j, j2, jloop, j2loop,
 INTEGER(KIND=JPIM)              :: ihandle_in, ihandle_out, itype, iobt, icdt, iret
 character(len=80)               ::  target, body(3 + knmxupd)
 INTEGER(KIND=JPIM)              :: nsatparent, nsatchild
-character(len=80)               :: satparent(7), satchild(2)
+character(len=80)               :: satparent(8), satchild(2)
 INTEGER(KIND=JPIM)              :: nsatobt(size(satparent)), nsatcdt(size(satparent))
 
 INTEGER(KIND=JPIM)              :: nradparent, nradchild
@@ -52,6 +52,7 @@ satparent(4) = 'satob' ; nsatobt(4) = NSATOB ; nsatcdt(4) = -1 ! i.e. any
 satparent(5) = 'limb'  ; nsatobt(5) = NLIMB  ; nsatcdt(5) = -1 ! i.e. any
 satparent(6) = 'radar' ; nsatobt(6) = NRADAR ; nsatcdt(6) = NRADA1
 satparent(7) = 'gnssro' ; nsatobt(7) = NLIMB ; nsatcdt(7) = NGPSRO
+satparent(8) = 'smos' ; nsatobt(8) = NSATEM ; nsatcdt(8) = NSMOS
 
 nsatchild = size(satchild)
 satchild(1) = 'body'

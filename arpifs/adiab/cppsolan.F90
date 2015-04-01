@@ -24,17 +24,17 @@ SUBROUTINE CPPSOLAN(KST,KEND,PGEMU,PGELAM,PMU0)
 
 !     Modifications:
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P. Bechtold   14/05/2012 replace 86400 by RDAY
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Bechtold   14/05/2012 replace 86400 by RDAY
+!      K. Yessad (July 2014): Move some variables.
 !   ----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
-USE YOMRIP   , ONLY : NSSSSS   ,RTIMST
-USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM
-USE YOMDYNCORE, ONLY : LAQUA
+USE YOMRIP0  , ONLY : NSSSSS, RTIMST
+USE YOMCST   , ONLY : RPI, RDAY, REA, REPSM
+USE YOMDYNCORE,ONLY : LAQUA
 
 !   ----------------------------------------------------------------
 
@@ -60,8 +60,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fctast.func.h"
 
 !   ----------------------------------------------------------------
-ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 IF (LHOOK) CALL DR_HOOK('CPPSOLAN',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA)
 !   ----------------------------------------------------------------
 
 ZTSTEP=900._JPRB
@@ -114,6 +114,6 @@ DO JROF=KST,KEND
 ENDDO
 
 !   ----------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CPPSOLAN',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CPPSOLAN',1,ZHOOK_HANDLE)
 END SUBROUTINE CPPSOLAN

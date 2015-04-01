@@ -81,8 +81,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namrgri.nam.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NDGNH=>YRDIM%NDGNH)
 IF (LHOOK) CALL DR_HOOK('SURGRI',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGNH=>YRDIM%NDGNH)
 !     ------------------------------------------------------------------
 
 !*         1. READ NAMELIST
@@ -123,6 +123,6 @@ ENDDO
 WRITE(KULOUT,FMT='('' NUMBER OF POINTS ON REDUCED GRID = '',I8)') ILOTOT
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SURGRI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SURGRI',1,ZHOOK_HANDLE)
 END SUBROUTINE SURGRI

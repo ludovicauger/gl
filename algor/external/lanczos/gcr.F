@@ -1,6 +1,6 @@
       SUBROUTINE GCR( R, U, NEQ, INNER )
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPIM, JPRB
+      USE PARKIND1, ONLY : JPRD, JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       USE control_vectors
@@ -45,6 +45,7 @@
 !     Modifications.
 !     --------------
 !        Original : 95-10-5
+!     F. Vana  05-Mar-2015  Support for single precision
 !
 !**********************************************************************
 !
@@ -58,15 +59,18 @@
 !
       INTEGER(KIND=JPIM) :: ITS, I
       REAL(KIND=JPRB) :: ALPHA, BETA, CT
+      LOGICAL :: LLDOUBLE
 !
 !...     blas routines
-      REAL(KIND=JPRB),EXTERNAL :: DDOT, DNRM2
+      REAL(KIND=JPRB),EXTERNAL :: DDOT, DNRM2, SDOT, SNRM2
 
       TYPE (control_vector) :: ZVAZY,ZVAZH
 !
 !...
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('GCR',0,ZHOOK_HANDLE)
+      LLDOUBLE = (JPRB == JPRD)
+
       DO I = 1, NEQ
         U(I) = 0.
       ENDDO
@@ -77,7 +81,11 @@
 !...                 q = ( I-BuuH )P( I-uuHB )r
 !...        with P some approximation for the inverse of ( A - evB )
 !
-        CALL DCOPY( NEQ, R, 1, Q, 1 )
+        IF (LLDOUBLE) THEN
+          CALL DCOPY( NEQ, R, 1, Q, 1 )
+        ELSE
+          CALL SCOPY( NEQ, R, 1, Q, 1 )
+        ENDIF
 
         CALL ALLOCATE_CTLVEC(ZVAZY)
         CALL ALLOCATE_CTLVEC(ZVAZH)
@@ -90,28 +98,50 @@
         CALL DEALLOCATE_CTLVEC(ZVAZH)
 
           IF ( ITS .GT. 1 ) THEN
-            ALPHA = DDOT( NEQ, CK, 1, P, 1 )
-            CALL DAXPY( NEQ, -ALPHA, CK, 1, P, 1 )
-            CALL DAXPY( NEQ, -ALPHA, UK, 1, Q, 1 )
+            IF (LLDOUBLE) THEN 
+              ALPHA = DDOT( NEQ, CK, 1, P, 1 )
+              CALL DAXPY( NEQ, -ALPHA, CK, 1, P, 1 )
+              CALL DAXPY( NEQ, -ALPHA, UK, 1, Q, 1 )
+            ELSE
+              ALPHA = SDOT( NEQ, CK, 1, P, 1 )
+              CALL SAXPY( NEQ, -ALPHA, CK, 1, P, 1 )
+              CALL SAXPY( NEQ, -ALPHA, UK, 1, Q, 1 )
+            ENDIF
           END IF
 !
-        BETA = DNRM2( NEQ, P, 1 )
+        IF (LLDOUBLE) THEN
+          BETA = DNRM2( NEQ, P, 1 )
+        ELSE
+          BETA = SNRM2( NEQ, P, 1 )
+        ENDIF
 !
-          IF ( BETA .LE. 0.0_JPRB ) THEN
-            BETA = 0.
-          ELSE
-            BETA = 1. / BETA
-          END IF
+        IF ( BETA .LE. 0.0_JPRB ) THEN
+          BETA = 0.
+        ELSE
+          BETA = 1. / BETA
+        END IF
 !
-        CALL DSCAL( NEQ, BETA, P, 1 )
-        CALL DSCAL( NEQ, BETA, Q, 1 )
+        IF (LLDOUBLE) THEN
+          CALL DSCAL( NEQ, BETA, P, 1 )
+          CALL DSCAL( NEQ, BETA, Q, 1 )
 !
-        CALL DCOPY( NEQ, P, 1, CK, 1 )
-        CALL DCOPY( NEQ, Q, 1, UK, 1 )
+          CALL DCOPY( NEQ, P, 1, CK, 1 )
+          CALL DCOPY( NEQ, Q, 1, UK, 1 )
 !
-        BETA = DDOT( NEQ, R, 1, P, 1 )
-        CALL DAXPY( NEQ,  BETA, Q, 1, U, 1 )
-        CALL DAXPY( NEQ, -BETA, P, 1, R, 1 )
+          BETA = DDOT( NEQ, R, 1, P, 1 )
+          CALL DAXPY( NEQ,  BETA, Q, 1, U, 1 )
+          CALL DAXPY( NEQ, -BETA, P, 1, R, 1 )
+        ELSE
+          CALL SSCAL( NEQ, BETA, P, 1 )
+          CALL SSCAL( NEQ, BETA, Q, 1 )
+!
+          CALL SCOPY( NEQ, P, 1, CK, 1 )
+          CALL SCOPY( NEQ, Q, 1, UK, 1 )
+!
+          BETA = SDOT( NEQ, R, 1, P, 1 )
+          CALL SAXPY( NEQ,  BETA, Q, 1, U, 1 )
+          CALL SAXPY( NEQ, -BETA, P, 1, R, 1 )
+        ENDIF
 !
       ENDDO
 !

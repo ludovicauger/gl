@@ -83,9 +83,9 @@ INTEGER(KIND=JPIM) :: JG, JP, INP, JPARAM(NOBGROUP)
 !*       1.    Preinitializations.
 !              -------------------
 
+IF (LHOOK) CALL DR_HOOK('SUVAZX',0,ZHOOK_HANDLE)
 ASSOCIATE(NFD2D=>YRDIMF%NFD2D, &
  & NPSP=>YRMP%NPSP)
-IF (LHOOK) CALL DR_HOOK('SUVAZX',0,ZHOOK_HANDLE)
 
 ! Spectral arrays are preset to zero.
 IF(NPSP == 1) THEN       ! I have surface pressure on my processor
@@ -178,6 +178,6 @@ ELSE
   IF (LMODERR) struct%YVAZX%MODERR(:)=0.0_JPRB 
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('SUVAZX',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUVAZX',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVAZX

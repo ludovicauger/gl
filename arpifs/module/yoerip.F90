@@ -8,7 +8,7 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-!*    Real time related variables for ECMWF radiation: updated UPDTIER
+!*    Real time related variables for ECMWF radiation: updated UPDTIER and UPDTIM
 
 !     RCODECM: COSINE OF THE DECLINATION
 !     RSIDECM:   SINE OF THE DECLINATION

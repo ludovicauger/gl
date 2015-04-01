@@ -15,6 +15,7 @@ SAVE
 INTEGER(KIND=JPIM), PARAMETER :: JPFUXT=240  ! maximum number of timesteps where XFU can be activated
 INTEGER(KIND=JPIM), PARAMETER :: JPMXXFU=199 ! maximum number of XFU fields
 
+TYPE :: TXFU
 TYPE(fluxes_descriptor) :: TYPE_XFU(JPMXXFU) ! contains the fluxes descriptor for the XFU
 
 REAL(KIND=JPRB),ALLOCATABLE:: RMWINDCALC(:)  ! needed for mean wind calculation
@@ -68,6 +69,9 @@ LOGICAL :: LXXGST                            ! activates extreme gusts as U and 
 LOGICAL :: LXQCLS                            ! activates specific moisture at 2 meters
 LOGICAL :: LXTHW                             ! activates "theta'_w" surface flux
 LOGICAL :: LXXDIAGH                          ! activates extreme value of hail diagnostic
+END TYPE TXFU
+
+TYPE(TXFU), POINTER :: YRXFU => NULL()
 
 !     ------------------------------------------------------------
 END MODULE YOMXFU

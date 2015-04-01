@@ -2,7 +2,7 @@ module yomsmos
       
 use parkind1, only: jpim, jprb
 use pardim,   only: jpmxgl
-use parsmos,  only: npol_max, nang_max, nsmos_max
+!use parsmos,  only: npol_max, nang_max, nsmos_max
 use yomcmempar, only: jpcharlen
 
 implicit none
@@ -13,6 +13,14 @@ integer(kind=jpim)   :: nlenmax      ! max number of obs for allocation
 
 logical :: lesmos_active, lesmos_sekf
 
+! Variables needed to assimilate SMOS data in the SEKF
+integer (kind=jpim) :: npol_max              ! number of pols monitored
+integer (kind=jpim) :: nang_max              ! number of angles monitored
+integer (kind=jpim) :: nsmos_max             ! maximum number of assimilated observations per gp
+real    (kind=jprb), allocatable :: nsmos_ang(:)  ! which angles monitored
+real    (kind=jprb) :: delta_ang             ! offset for incidence angle
+
+
 type smos_phys_type
  integer (kind=jpim) :: nlevelsur          ! number of surface levels
 ! prognostic/diagnostic meteo variables 
@@ -20,6 +28,7 @@ type smos_phys_type
   real    (kind=jprb), pointer :: st (:)   ! soil temperature
   real    (kind=jprb)   :: skt             ! skin temperature
   real    (kind=jprb)   :: t2m             ! 2m temperature
+  real    (kind=jprb)   :: tlk             ! mixed-layer lake temperature
   real    (kind=jprb)   :: sndt            ! snow density
   real    (kind=jprb)   :: sndp            ! snow depth
 ! vegetation
@@ -36,15 +45,15 @@ type smos_phys_type
 end type smos_phys_type  
 
 type smos_tb_type
-  integer (kind=jpim) :: screen (0:npol_max-1,nang_max) ! screening flag 
-  real    (kind=jprb) :: obs    (0:npol_max-1,nang_max) ! observed brightness temperature
-  real    (kind=jprb) :: fw     (0:npol_max-1,nang_max) ! modelled brightness temperature
-  real    (kind=jprb) :: ang    (0:npol_max-1,nang_max) ! incidence angle 
-  real    (kind=jprb) :: far    (0:npol_max-1,nang_max) ! faraday rotational angle
-  real    (kind=jprb) :: geo    (0:npol_max-1,nang_max) ! geometrical rotational angle
-  real    (kind=jprb) :: oerr              ! observation error 
-  real    (kind=jprb) :: bias              ! observation bias  
-end type smos_tb_type  
+  integer (kind=jpim), pointer :: screen (:,:) ! screening flag 
+  real    (kind=jprb), pointer :: obs    (:,:) ! observed brightness temperature
+  real    (kind=jprb), pointer :: fw     (:,:) ! modelled brightness temperature
+  real    (kind=jprb), pointer :: ang    (:,:) ! incidence angle 
+  real    (kind=jprb), pointer :: far    (:,:) ! faraday rotational angle
+  real    (kind=jprb), pointer :: geo    (:,:) ! geometrical rotational angle
+  real    (kind=jprb), pointer :: oerr              ! observation error 
+  real    (kind=jprb), pointer :: bias              ! observation bias  
+end type smos_tb_type
 
 type smos_cmem_type
   character(len=jpcharlen) :: cidiel
@@ -75,7 +84,6 @@ integer (kind=jpim), parameter :: &
 integer (kind=jpim), parameter :: smos_active = ibset(0,smos_use)
 integer (kind=jpim), parameter :: smos_active_sea = ibset(0,smos_sea)
 
-
 !Variables for SMOS CDF matching 
 !     ASMOS, BSMOS - parameters for linear scaling of TB 
 !            derived from an offline analysis (stored in grib fields at T511 res.)
@@ -83,6 +91,6 @@ integer (kind=jpim), parameter :: smos_active_sea = ibset(0,smos_sea)
 integer(kind=jpim)             :: inrows
 integer(kind=jpim)             :: ilone(jpmxgl)
 real  (kind=jprb)              :: zlat0, zlati0
-real  (kind=jprb), allocatable :: asmos(:), bsmos(:)
+real  (kind=jprb), allocatable :: asmos(:,:,:), bsmos(:,:,:)
 
 end module yomsmos

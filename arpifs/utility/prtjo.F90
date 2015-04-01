@@ -56,8 +56,8 @@ LOGICAL :: LLEMPTY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('PRTJO',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX)
 !     ------------------------------------------------------------------
 
 ! Prepare event number list for printing later
@@ -306,6 +306,6 @@ IF (LSCREEN) THEN
 
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('PRTJO',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('PRTJO',1,ZHOOK_HANDLE)
 END SUBROUTINE PRTJO

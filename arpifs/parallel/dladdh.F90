@@ -44,15 +44,15 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULERR
 USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
 USE YOMTAG   , ONLY : MTAGDDH2
-USE YOMMDDH  , ONLY : NDHKD
-USE YOMPADDH , ONLY : NGLALIST
+USE YOMMDDH  , ONLY : YRMDDH
+USE YOMPADDH , ONLY : YRPADDH
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), INTENT(IN)   :: KLALIST(NDHKD+1)
+INTEGER(KIND=JPIM), INTENT(IN)   :: KLALIST(YRMDDH%NDHKD+1)
 INTEGER(KIND=JPIM) :: I, IBFLEN, IMSGLEN, ITAG1, JROC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -62,6 +62,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DLADDH',0,ZHOOK_HANDLE)
+ASSOCIATE(NDHKD=>YRMDDH%NDHKD, &
+ & NGLALIST=>YRPADDH%NGLALIST)
 !     ------------------------------------------------------------------
 
 IBFLEN=NDHKD+1
@@ -107,6 +109,7 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DLADDH',1,ZHOOK_HANDLE)
 END SUBROUTINE DLADDH
 

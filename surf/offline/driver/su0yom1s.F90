@@ -53,6 +53,14 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 
 IMPLICIT NONE
 
+#include "su1s.intfb.h"
+#include "surip.intfb.h"
+#include "sucst.intfb.h"
+#include "su0phy1s.intfb.h"
+#include "sudim1s.intfb.h"
+#include "sulun1s.intfb.h"
+#include "suphec.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALIZE COMMON YOMLOG1S

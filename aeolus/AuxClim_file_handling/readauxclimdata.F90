@@ -10,6 +10,9 @@ module ReadAuxClimData
   ! 11-Jun-2008 J. de Kloe  initial version
   ! 27-Feb-2012 J. de Kloe  remove an unused parameter
   ! 27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
+  ! 27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  ! 04-Mar-2014 J. de Kloe  buffering is now default, so remove explicit
+  !                         buffering switches
   !
   !  #]
   !  #[ Modules used:
@@ -28,8 +31,7 @@ module ReadAuxClimData
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
-                            BigEndian, write_zero_bytes_bin_file, &
-                            DirectBinaryIO_fileunit_type
+                            BigEndian, DirectBinaryIO_fileunit_type
 
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
@@ -57,16 +59,13 @@ module ReadAuxClimData
   !  #]
 contains
   !---------------------------------
-  subroutine InitReadAuxClimFileModule(standalone_version, error_flag)
-
+  subroutine InitReadAuxClimFileModule(error_flag)
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
@@ -77,14 +76,11 @@ contains
 
   end subroutine InitReadAuxClimFileModule
     !  #]
-  subroutine ReadAuxClimFile(AuxClim, filename, error_flag, &
-                             UseBuffering, BufferSize)
+  subroutine ReadAuxClimFile(AuxClim, filename, error_flag)
     !  #[
     type(AuxClim_DataType), intent(inout) :: AuxClim
     character(len=*),       intent(in)    :: filename ! without extension
     integer,                intent(out)   :: error_flag
-    logical,      optional, intent(in)    :: UseBuffering
-    integer,      optional, intent(in)    :: BufferSize
 
     ! local variables
     character(len=256) :: filename_hdr
@@ -197,21 +193,17 @@ contains
     IF (error_flag .ne. no_error) return
 
     ! Read the DBL file including MPH, SPH, and data
-    call ReadAuxClimFromBinaryFile(AuxClim,filename_dbl,error_flag, &
-                                   UseBuffering,BufferSize)
+    call ReadAuxClimFromBinaryFile(AuxClim,filename_dbl,error_flag)
     call logmsg(log_info,"done reading AuxClim input file")
 
   end subroutine ReadAuxClimFile
     !  #]
   !---------------------------------
-  subroutine ReadAuxClimFromBinaryFile(AuxClim,filename_dbl,error_flag, &
-                                       UseBuffering,BufferSize)
+  subroutine ReadAuxClimFromBinaryFile(AuxClim,filename_dbl,error_flag)
     !  #[
     type(AuxCLim_DataType), intent(inout) :: AuxCLim
     integer,                intent(out)   :: error_flag
     character(len=256),     intent(in)    :: filename_dbl
-    logical,      optional, intent(in)    :: UseBuffering
-    integer,      optional, intent(in)    :: BufferSize
 
     ! local variables
     TYPE(DirectBinaryIO_fileunit_type) :: fileunit
@@ -223,8 +215,7 @@ contains
     call logmsg(log_debug,"ReadAuxClimFromBinaryFile: "//&
                 "reading AuxClim data from binary file:"//trim(filename_dbl))
 
-    call OpenDirectBinaryFile(filename_dbl,"read",fileunit,error_flag, &
-                              UseBuffering,BufferSize)
+    call OpenDirectBinaryFile(filename_dbl,"read",fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call Read_AuxClim_DataStructure(fileunit,AuxClim,error_flag)

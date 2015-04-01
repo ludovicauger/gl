@@ -49,7 +49,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_RAD_TYPE, AUX_TYPE, &
   &  SURF_AND_MORE_TYPE
-USE YOECLDP  , ONLY : NCLDQL, NCLDQI
+USE YOECLDP  , ONLY : YRECLDP, NCLDQI, NCLDQL
 USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 
 !-----------------------------------------------------------------------
@@ -74,8 +74,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(YSD_VD=>YRSURF%YSD_VD)
 IF (LHOOK) CALL DR_HOOK('CLDPRG_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VD=>YRSURF%YSD_VD)
 
 !     ------------------------------------------------------------------
 
@@ -92,6 +92,6 @@ CALL  CLDPP &
   & PRAD%PNEB    , PRAD%PQICE  , PRAD%PQLI ) 
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CLDPRG_LAYER',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CLDPRG_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE CLDPRG_LAYER

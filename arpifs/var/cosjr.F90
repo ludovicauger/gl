@@ -55,11 +55,13 @@ USE YOMSP5   , ONLY : SPA5
 USE YOMSPJB  , ONLY : SPA7
 USE YOMLAP   , ONLY : YRLAP
 USE YOMVAR   , ONLY : NSIM4D, NDIAG, LZOWA, LREFINC
+USE YOMVRTLX  , ONLY : L801TL
 USE YOMLCZ   , ONLY : LOCNORM, COENEWQTERM
 USE YOMMP    , ONLY : YRMP
 USE YOM_YGFL , ONLY : YGFL
 USE MPL_MODULE
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
+
 
 IMPLICIT NONE
 
@@ -88,14 +90,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1. Starts COSTRA.
 !           --------------
-ASSOCIATE(NF3D=>YRDIMF%NF3D, NFD2D=>YRDIMF%NFD2D, &
- & NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, &
- & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS, &
- & YO3=>YGFL%YO3, &
- & NFLEVL=>YRDIMV%NFLEVL, &
- & SIRPRN=>YRDYN%SIRPRN, SIRPRG=>YRDYN%SIRPRG, SITR=>YRDYN%SITR, &
- & SIDELP=>YRDYN%SIDELP)
 IF (LHOOK) CALL DR_HOOK('COSJR',0,ZHOOK_HANDLE)
+ASSOCIATE(YO3=>YGFL%YO3, &
+ & NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
+ & NF3D=>YRDIMF%NF3D, NFD2D=>YRDIMF%NFD2D, &
+ & NFLEVL=>YRDIMV%NFLEVL, &
+ & SIDELP=>YRDYN%SIDELP, SIRPRG=>YRDYN%SIRPRG, SIRPRN=>YRDYN%SIRPRN, &
+ & SITR=>YRDYN%SITR, &
+ & MYMS=>YRLAP%MYMS, NASM0=>YRLAP%NASM0, RLAPIN=>YRLAP%RLAPIN, &
+ & MYLEVS=>YRMP%MYLEVS, NPSP=>YRMP%NPSP)
 ZFSPALT(:,:,:)=FSPALT(:,:,:)
 IF (NPSP == 1) ZFSPSUR(:,:)=FSPSUR(:,:)
 
@@ -112,27 +115,33 @@ ZSPQ(:,:)  =SPA3%Q(:,:)
 IF (YO3%LSP) ZSPO3(:,:)=SPA3%O3(:,:)
 IF (NPSP==1) ZSPSP(:)=SPA3%SP(:)
 
-!                       compute Xfcast - Xref (works at any time)
+!                       Check the TL version (or not) for the 801.
+
+!                       Compute dX - Xfcast - Xref
+!                       This only works at the end of the integration,
+!                       because SPVOR (etc.) has not been touched since CNT3TL.
+!                       SPVOR (etc.) contains dX fieldset.
 !                       SP5 contains Xfcast fieldset.
 !                       In case LREFINC = T, SP7 contains a delta fieldset (Xref1 - Xref2)
 !                       In case LREFINC = F, SP7 contains a full fielset Xref
-IF (LREFINC) THEN
-  SPA3%VOR(:,:) = SPA7%VOR(:,:)
-  SPA3%DIV(:,:) = SPA7%DIV(:,:)
-  SPA3%T(:,:)   = SPA7%T(:,:)
-  SPA3%Q(:,:)   = SPA7%Q(:,:)
-  IF (YO3%LSP) SPA3%O3(:,:) = SPA7%O3(:,:)
-  IF (NPSP==1) SPA3%SP(:)   = SPA7%SP(:)
-  WRITE(NULOUT,*) '1---------spnorm  spa7 in spa3'
-  CALL SPNORM(SPA3)
-ELSE
-  SPA3%VOR(:,:) = SPA5%VOR(:,:) - SPA7%VOR(:,:)
-  SPA3%DIV(:,:) = SPA5%DIV(:,:) - SPA7%DIV(:,:)
-  SPA3%T(:,:)   = SPA5%T(:,:)   - SPA7%T(:,:)
-  SPA3%Q(:,:)   = SPA5%Q(:,:)   - SPA7%Q(:,:)
-  IF (YO3%LSP) SPA3%O3(:,:) = SPA5%O3(:,:) - SPA7%O3(:,:)
-  IF (NPSP==1) SPA3%SP(:)   = SPA5%SP(:)   - SPA7%SP(:)
-ENDIF
+
+  IF (LREFINC) THEN
+    SPA3%VOR(:,:) = SPA7%VOR(:,:)
+    SPA3%DIV(:,:) = SPA7%DIV(:,:)
+    SPA3%T(:,:)   = SPA7%T(:,:)
+    SPA3%Q(:,:)   = SPA7%Q(:,:)
+    IF (YO3%LSP) SPA3%O3(:,:) = SPA7%O3(:,:)
+    IF (NPSP==1) SPA3%SP(:)   = SPA7%SP(:)
+    WRITE(NULOUT,*) '1---------spnorm  spa7 in spa3'
+    CALL SPNORM(SPA3)
+  ELSE
+    SPA3%VOR(:,:) = SPA5%VOR(:,:) - SPA7%VOR(:,:)
+    SPA3%DIV(:,:) = SPA5%DIV(:,:) - SPA7%DIV(:,:)
+    SPA3%T(:,:)   = SPA5%T(:,:)   - SPA7%T(:,:)
+    SPA3%Q(:,:)   = SPA5%Q(:,:)   - SPA7%Q(:,:)
+    IF (YO3%LSP) SPA3%O3(:,:) = SPA5%O3(:,:) - SPA7%O3(:,:)
+    IF (NPSP==1) SPA3%SP(:)   = SPA5%SP(:)   - SPA7%SP(:)
+  ENDIF
 
 !                  Mask Operator
 IF(LOCNORM) THEN
@@ -141,11 +150,11 @@ IF(LOCNORM) THEN
 ENDIF
 
 DO JMLOC=1,NUMP
-  IM=YRLAP%MYMS(JMLOC)
+  IM=MYMS(JMLOC)
   ZMET=1.0_JPRB+REAL(MIN(1,IM),JPRB)
   DO JIR=0,MIN(IM,1)
     DO JN=IM,NSMAX
-      INM=YRLAP%NASM0(IM)+(JN-IM)*2+JIR
+      INM=NASM0(IM)+(JN-IM)*2+JIR
       IF(LZOWA)THEN
         IX=JMLOC
       ELSE
@@ -162,8 +171,8 @@ DO JMLOC=1,NUMP
       DO JLEV=1,NFLEVL
         ILEV=MYLEVS(JLEV)
 !            The gradient gets good if I put SIDELP=1. Why?(F. Bouttier)
-        ZVOR=-YRLAP%RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
-        ZDIV=-YRLAP%RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+        ZVOR=-RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
+        ZDIV=-RLAPIN(JN)*SIDELP(ILEV)/2.0_JPRB
         ZT  =RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
         ZQ=COENEWQTERM*( (RLVTT**2)/(RCPD*SITR) )&
          & *SIDELP(ILEV)/2.0_JPRB  
@@ -245,6 +254,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('COSJR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('COSJR',1,ZHOOK_HANDLE)
 END SUBROUTINE COSJR

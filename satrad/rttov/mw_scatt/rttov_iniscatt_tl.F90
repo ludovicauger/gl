@@ -66,7 +66,6 @@ Subroutine rttov_iniscatt_tl (&
   ! Declaratiochannelsns:
   ! Modules used:
   ! Imported Type Definitions:
-  
 
   Use rttov_types, Only :     &
        & rttov_coef          ,&
@@ -77,13 +76,13 @@ Subroutine rttov_iniscatt_tl (&
        & profile_Type        ,&
        & profile_cloud_Type  ,&
        & rttov_chanprof      ,&
-       & rttov_options
+       & rttov_options 
 
   Use parkind1, Only : jpim, jplm
 !INTF_OFF
-  Use rttov_types, Only :     &
-       & transmission_type_aux  
-
+  Use rttov_types, Only :       &
+       & transmission_type_aux
+      
   Use rttov_const, Only:      &
        & errorstatus_success, &
        & errorstatus_fatal,   &
@@ -104,7 +103,7 @@ Subroutine rttov_iniscatt_tl (&
   Integer (Kind=jpim), Intent (in) :: nprofiles  ! Number of profiles
   Integer (Kind=jpim), Intent (in) :: nchannels  ! Number of channels*profiles=radiances
   Integer (Kind=jpim), Intent(out) :: errorstatus             ! Error return code
-  type(rttov_options), intent(in)  :: opts
+  Type(rttov_options), Intent(in)  ::  opts
   Integer (Kind=jpim), Intent (in) :: frequencies (nchannels) ! Frequency indices
   Type(rttov_chanprof), Intent(in) :: chanprof    (nchannels) ! Channel and profile indices
   Logical (Kind=jplm), Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
@@ -145,7 +144,7 @@ Subroutine rttov_iniscatt_tl (&
   Real (Kind=jprb), Dimension (nprofiles,nlevels+1) :: presfh_tl    ! Half-level pressure levels [hPa]
   Real (Kind=jprb), Dimension (nchannels)           :: zod_up_cld_tl    ! Optical depth from top of the atmosphere 
 
-  Type (transmission_Type_aux) :: transmissioncld, transmissioncld_tl             ! Clear+cloud transmittances with cloud
+  Type (transmission_Type_aux) :: transmissioncld, transmissioncld_tl  
 
   Character (len=80) :: errMessage
   Character (len=18) :: NameOfRoutine = 'rttov_iniscatt_tl '
@@ -203,7 +202,7 @@ Subroutine rttov_iniscatt_tl (&
 
 !* Geometric variables
   Call rttov_setgeometry ( &
-    & opts,       & ! in
+    & opts,            & ! in
     & profiles,        & ! in
     & coef=coef_rttov, & ! in
     & angles=angles)     ! out
@@ -425,12 +424,12 @@ Subroutine rttov_iniscatt_tl (&
        & profiles,                &! in
        & angles,                  &! in
        & coef_rttov,              &! in
-       & chanprof,               &! in
+       & chanprof,                &! in
        & transmissioncld,         &! in
        & calcemiss,               &! in
        & scatt_aux % ems_cld,     &! inout
        & scatt_aux % ref_cld,     &! out
-       & errorstatus)
+       & errorstatus             ) ! inout
        
   Call rttov_calcemis_mw_tl(      &
        & opts,                    &! in
@@ -438,12 +437,12 @@ Subroutine rttov_iniscatt_tl (&
        & profiles_tl,             &! in
        & angles,                  &! in
        & coef_rttov,              &! in
-       & chanprof,               &! in
+       & chanprof,                &! in
        & transmissioncld,         &! in
        & transmissioncld_tl,      &! in
        & calcemiss,               &! in
        & scatt_aux_tl % ems_cld,  &! inout
-       & scatt_aux_tl % ref_cld)
+       & scatt_aux_tl % ref_cld)   ! out
 
 !* Hemispheric emissivity (= Fastem's effective emissivity)
   scatt_aux_tl % ems_bnd (:) = scatt_aux_tl % ems_cld (:)

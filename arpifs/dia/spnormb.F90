@@ -67,12 +67,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SPNORMB',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
+ & MYMS=>YRLAP%MYMS, NASM0=>YRLAP%NASM0)
 
 !$OMP PARALLEL DO SCHEDULE(STATIC,1)  PRIVATE(JNML,JLEV,INM,JM,ISP,ISP0,JN)
 DO JNML=1,NUMP
-  INM=YRLAP%MYMS(JNML)
+  INM=MYMS(JNML)
   DO JLEV=1,KLEV
 
 !*       1.    COMPUTE for a given n (=KNM).
@@ -81,12 +82,12 @@ DO JNML=1,NUMP
     IF (LDNWAVE) THEN
       PSN(JLEV,JNML)=0.0_JPRB
       DO JM=INM,1,-1
-        ISP=YRLAP%NASM0(JM)+(INM-JM)*2
+        ISP=NASM0(JM)+(INM-JM)*2
         PSN(JLEV,JNML)=PSN(JLEV,JNML) &
          & +2.0_JPRB*(PX(JLEV,ISP)**2+PX(JLEV,ISP+1)**2)
       ENDDO
       PSN(JLEV,JNML)=(PSN(JLEV,JNML)+PX(JLEV,ISP0)**2)*PMET(INM)
-      ISP0=YRLAP%NASM0(0)+INM*2
+      ISP0=NASM0(0)+INM*2
     ENDIF
 
 !     ------------------------------------------------------------------
@@ -97,12 +98,12 @@ DO JNML=1,NUMP
     PSM(JLEV,JNML)=0.0_JPRB
     IF(INM == 0)THEN
       DO JN=0,NSMAX
-        ISP=YRLAP%NASM0(0)+JN*2
+        ISP=NASM0(0)+JN*2
         PSM(JLEV,JNML)=PSM(JLEV,JNML)+PMET(JN)*PX(JLEV,ISP)**2
       ENDDO
     ELSE
       DO JN=INM,NSMAX
-        ISP=YRLAP%NASM0(INM)+(JN-INM)*2
+        ISP=NASM0(INM)+(JN-INM)*2
         PSM(JLEV,JNML)=PSM(JLEV,JNML)+2.0_JPRB*PMET(JN)*&
          & (PX(JLEV,ISP)**2+PX(JLEV,ISP+1)**2)  
       ENDDO
@@ -114,6 +115,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPNORMB',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SPNORMB',1,ZHOOK_HANDLE)
 END SUBROUTINE SPNORMB

@@ -91,9 +91,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suecges.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('SUJBSTD',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & RLAPIN=>YRLAP%RLAPIN)
 !     ------------------------------------------------------------------
 
 !        0. Preliminary checks
@@ -153,7 +154,7 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
    & ' inverse Laplacian of vorticity'  
 !       The factor 0.5 is necessary in 2-D.
   DO J1=1,NFLEVG
-    ZVARU(J1)  = SUM(-0.5_JPRB*YRLAP%RLAPIN(0:NSMAX)*PCOVP(J1,J1,0:NSMAX))
+    ZVARU(J1)  = SUM(-0.5_JPRB*RLAPIN(0:NSMAX)*PCOVP(J1,J1,0:NSMAX))
   ENDDO
 
   WRITE(NULOUT,*) ' Total mass profile is given by ',&
@@ -171,7 +172,7 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
 !         Do not try to understand this formula
     ZFUDGE=(1.6_JPRB+REAL(IL,JPKZ)/REAL(NFLEVG,JPKZ)*(1.3_JPRB-1.6_JPRB))* &
      & 0.00005_JPRB  
-    ZVARP(J1)  = SUM( (YRLAP%RLAPIN(0:NSMAX)**2)*PCOVP(IL,IL,0:NSMAX) )&
+    ZVARP(J1)  = SUM( (RLAPIN(0:NSMAX)**2)*PCOVP(IL,IL,0:NSMAX) )&
      & * (ZFUDGE**2)  
   ENDDO
 
@@ -296,6 +297,6 @@ ENDIF
 IF(NCONF==801.AND. .NOT.LBACKG) CALL SUECGES
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUJBSTD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUJBSTD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBSTD

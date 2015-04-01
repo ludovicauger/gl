@@ -51,8 +51,8 @@ SUBROUTINE ADD_PERT_SST(PSST,PERRSST,KTOGOS,KF)
 #include "gen_corr_pert.intfb.h"
 #include "setran.intfb.h"
 !-------------------------------------------------------------------------------
-  ASSOCIATE( NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG )
   IF (LHOOK) CALL DR_HOOK('ADD_PERT_SST',0,ZHOOK_HANDLE)
+  ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG)
 
 !-------------------------------------------------------------------------------
 !     1. INITIALIZE
@@ -91,7 +91,7 @@ SUBROUTINE ADD_PERT_SST(PSST,PERRSST,KTOGOS,KF)
   DEALLOCATE(ZGRIDL)
 !-------------------------------------------------------------------------------
 
-  IF (LHOOK) CALL DR_HOOK('ADD_PERT_SST',1,ZHOOK_HANDLE)
   END ASSOCIATE
+  IF (LHOOK) CALL DR_HOOK('ADD_PERT_SST',1,ZHOOK_HANDLE)
 
 END SUBROUTINE ADD_PERT_SST

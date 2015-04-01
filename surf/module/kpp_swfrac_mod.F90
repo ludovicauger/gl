@@ -2,8 +2,8 @@ MODULE KPP_SWFRAC_MOD
 CONTAINS
 SUBROUTINE KPP_SWFRAC &
   & ( KIDIA    ,KFDIA    ,KLON     ,KLEVO    ,KZ       ,&
-  &   LDINIT_KPP, LDKPPCAL ,PFACT  ,PDO      ,PSWDK_SAVE,&
-  &   PSWDK  )
+  &   LDINIT_KPP,LDKPPCAL,PFACT    ,PDO      ,PSWDK_SAVE,&
+  &   PSWDK    ,YDOCEAN_ML)
 
 ! Purpose :
 ! -------
@@ -36,12 +36,9 @@ SUBROUTINE KPP_SWFRAC &
 ! End Modifications :
 !---------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
-USE YOS_OCEAN_ML , ONLY : &
- & RFAC_JERLOV        ,RA1_JERLOV         ,RA2_JERLOV         ,&
- & RMIN_JERLOV        ,NJERLOV_KPP
+USE PARKIND1,     ONLY : JPIM, JPRB
+USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
+USE YOS_OCEAN_ML, ONLY : TOCEAN_ML
 
 IMPLICIT NONE
 
@@ -56,9 +53,10 @@ REAL(KIND=JPRB),INTENT(IN)    :: PDO(KLON)     ! depth ( <0.) for desired SW
 REAL(KIND=JPRB),INTENT(INOUT) :: PSWDK_SAVE(KLON,0:KLEVO) !save array fro PSWDK
 REAL(KIND=JPRB),INTENT(OUT)   :: PSWDK(KLON)   ! Solar rad fractional decay
 
-
 LOGICAL,INTENT(IN) :: LDKPPCAL(KLON)
 LOGICAL,INTENT(IN) :: LDINIT_KPP
+
+TYPE(TOCEAN_ML),INTENT(IN) :: YDOCEAN_ML
 
 INTEGER :: JL
 
@@ -72,6 +70,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('KPP_SWFRAC_MOD:KPP_SWFRAC',0,ZHOOK_HANDLE)
+ASSOCIATE(NJERLOV_KPP=>YDOCEAN_ML%NJERLOV_KPP, &
+ & RA1_JERLOV=>YDOCEAN_ML%RA1_JERLOV, RA2_JERLOV=>YDOCEAN_ML%RA2_JERLOV, &
+ & RFAC_JERLOV=>YDOCEAN_ML%RFAC_JERLOV, RMIN_JERLOV=>YDOCEAN_ML%RMIN_JERLOV)
 
 !   Jerlov water type :      I         Ia         Ib          II        III
 !              jwtype        1          2          3           4          5
@@ -128,6 +129,7 @@ ELSE ! KZ < 0, calc. explicitly
 
 ENDIF
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('KPP_SWFRAC_MOD:KPP_SWFRAC',1,ZHOOK_HANDLE)
 
 END SUBROUTINE KPP_SWFRAC

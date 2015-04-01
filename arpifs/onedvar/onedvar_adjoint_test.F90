@@ -19,7 +19,7 @@ use yomhook , only: lhook, dr_hook
 
 !* IFS
 use yomlun,  only : nulerr 
-use yomdimv, only : YRDIMV
+use yomdimv, only : yrdimv
 
 implicit none
          
@@ -44,8 +44,8 @@ real (kind=jprb) :: zhook_handle
 #include "onedvar_obsop_tl.intfb.h"
 #include "onedvar_obsop_gr.intfb.h"
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 if (lhook) call dr_hook ('ONEDVAR_ADJOINT_TEST',0,zhook_handle)
+associate(nflevg=>yrdimv%nflevg)
 
 z1d_x(1,:) = p1d_x(:)
 z1d_xt(1,:) = p1d_xt(:)
@@ -111,8 +111,8 @@ endif
 write (nulerr,"('ONEDVAR_OBSOP_ADTEST AD: ', 2e22.12, f20.2)") zip_tl, zip_ad, &
 & abs(real(real(zip_tl,jpks)-real(zip_ad,jpks),jpks)/epsilon(zz)/zz)  
 
+end associate
 if (lhook) call dr_hook ('ONEDVAR_ADJOINT_TEST',1,zhook_handle) 
 
-END ASSOCIATE
 end subroutine onedvar_adjoint_test
 

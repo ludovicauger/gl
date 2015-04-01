@@ -1,5 +1,5 @@
 SUBROUTINE WROUTGPGB(PGGFLD,KGPTOT,KGGMAX,KGRIBIO,&
- & CDLEVTYPE,CDMODE)  
+ & CDLEVTYPE,CDMODE,KRESOL)
 
 !**** *WROUTGPGB* - GRIB codes and writes out grid-point fields
 
@@ -35,10 +35,10 @@ SUBROUTINE WROUTGPGB(PGGFLD,KGPTOT,KGGMAX,KGRIBIO,&
 !     Author.
 !     -------
 !        Mats Hamrud  *ECMWF*
+!       Original : 01-12-14 Adapted from WR****
 
 !     Modifications.
 !     --------------
-!       Original : 01-12-14 Adapted from WR****
 !       J.Hague(IBM)/M.Hamrud 15-03-02  - Improvements in message passing
 !       P.Towers 13-11-02 - Fixes for fewer writers than gatherers
 !       John Hague : 13-01-03 WAIT if NPROC=1
@@ -48,27 +48,28 @@ SUBROUTINE WROUTGPGB(PGGFLD,KGPTOT,KGGMAX,KGRIBIO,&
 !       M.Hamrud      01-Dec-2005 Generalized IO scheme
 !       R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !       T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!       K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LECFPOS
+USE YOMCT0   , ONLY : LECFPOS, NFPOS
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGRIB  , ONLY : NSTEPLPP  
-USE YOMOPH   , ONLY : CFNGG, LINC, CFNINGG, CFNBGV
+USE YOMOPH   , ONLY : YROPH
 USE YOMMP0   , ONLY : NOUTTYPE, NPROC
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVAR   , ONLY : LTWINC, NSIM4D, MBGVEC, LTWBGV
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, Y_IOSTREAM_FDB,&
  & CLOSE_IOREQUEST
 USE MPL_MODULE , ONLY : MPL_ALLREDUCE
 
-IMPLICIT NONE
+!     ------------------------------------------------------------------
 
-!DUMMY VARIABLES
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPTOT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGGMAX 
@@ -76,9 +77,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGGFLD(KGPTOT,KGGMAX)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGRIBIO(2,KGGMAX) 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDLEVTYPE 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDMODE
-!     EXTERNAL INTEGER FUNCTIONS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KRESOL
 
-!LOCAL VARIABLES
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IINC, IMTS
 CHARACTER :: CLEVT*3
@@ -97,14 +98,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZGGFLD(KGPTOT,KGGMAX,1)
 LOGICAL :: LLFPDIST 
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WROUTGPGB',0,ZHOOK_HANDLE)
+ASSOCIATE(CFNBGV=>YROPH%CFNBGV, CFNGG=>YROPH%CFNGG, CFNINGG=>YROPH%CFNINGG, &
+ & LINC=>YROPH%LINC, &
+ & TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 !  PREPARATIONS
 
-ASSOCIATE(TSTEP=>YRDYN%TSTEP)
-IF (LHOOK) CALL DR_HOOK('WROUTGPGB',0,ZHOOK_HANDLE)
 ZGGFLD(:,:,1)=PGGFLD(:,:)
 IF(CDLEVTYPE == 'm') THEN
   CLEVT='ML'
@@ -128,9 +134,9 @@ ENDIF
 IF(NOUTTYPE /= 2) THEN  ! Not writing to FDB
 
   CLFNGG = ' '
-  CLR1 = CFNGG(1:5)
-  IF (LTWINC) CLR1INC = CFNINGG(1:4)
-  CLR2 = CFNGG(6:9)
+  CLR1 = YROPH%CFNGG(1:5)
+  IF (LTWINC) CLR1INC = YROPH%CFNINGG(1:4)
+  CLR2 = YROPH%CFNGG(6:9)
   CLR3 = 'ICMFP'
   CLR4 = 'ICMUA'
   CLR5 = 'ICMOC'   !KPP
@@ -176,7 +182,7 @@ IF(LTWBGV) THEN
 ENDIF
 
 LLFPDIST=LECFPOS .AND. CFPFMT == 'GAUSS' 
-CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,KRESOL=KRESOL,&
  & KGRIB2D=KGRIBIO(1,:),KLEVS2D=KGRIBIO(2,:),CDLEVTYPE=CLEVT,&
  & LDFPDIST=LLFPDIST)
 IF(NOUTTYPE == 2) THEN
@@ -191,13 +197,11 @@ CALL CLOSE_IOREQUEST(YL_IOREQUEST)
 
 !Make sure everyone knows when a surface parameter was last postprocessed
 IF(NPROC > 1 .AND. CLEVT == 'SFC') THEN
-  CALL MPL_ALLREDUCE(NSTEPLPP,'MAX',CDSTRING='WROUTGPGB:')
+  CALL MPL_ALLREDUCE(NSTEPLPP(:,2),'MAX',CDSTRING='WROUTGPGB:')
 ENDIF
-
-IF (LHOOK) CALL DR_HOOK('WROUTGPGB',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('WROUTGPGB',1,ZHOOK_HANDLE)
 END SUBROUTINE WROUTGPGB

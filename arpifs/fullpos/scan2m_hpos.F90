@@ -34,6 +34,7 @@ SUBROUTINE SCAN2M_HPOS(CDCONF,PFPBUF1)
 ! -------------
 !   original 18-Jul-2012 from SCAN2M
 !   R. El Khatib  04-Dec-2012 Fix bounds checking issues created by recent "cleanings"
+!   G. Balsamo 14-Jan-2014 add lake prognostics SP_SL
 !   R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------------
@@ -83,14 +84,14 @@ LOGICAL :: LLCHECK_CLIM
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NGPTOT_CAP=>YRGEM%NGPTOT_CAP, NGPTOT=>YRGEM%NGPTOT, &
- & NPROMA=>YRDIM%NPROMA, &
- & SD_VP=>YRSURF%SD_VP, SP_CI=>YRSURF%SP_CI, SD_VF=>YRSURF%SD_VF, &
- & SD_VD=>YRSURF%SD_VD, SD_VC=>YRSURF%SD_VC, SP_RR=>YRSURF%SP_RR, &
- & SD_VA=>YRSURF%SD_VA, SD_X2=>YRSURF%SD_X2, SD_VX=>YRSURF%SD_VX, &
- & SD_VV=>YRSURF%SD_VV, SP_SB=>YRSURF%SP_SB, SD_WS=>YRSURF%SD_WS, &
- & SP_SG=>YRSURF%SP_SG)
 IF (LHOOK) CALL DR_HOOK('SCAN2M_HPOS',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ & NGPTOT=>YRGEM%NGPTOT, NGPTOT_CAP=>YRGEM%NGPTOT_CAP, &
+ & SD_VA=>YRSURF%SD_VA, SD_VC=>YRSURF%SD_VC, SD_VD=>YRSURF%SD_VD, &
+ & SD_VF=>YRSURF%SD_VF, SD_VP=>YRSURF%SD_VP, SD_VV=>YRSURF%SD_VV, &
+ & SD_VX=>YRSURF%SD_VX, SD_WS=>YRSURF%SD_WS, SD_X2=>YRSURF%SD_X2, &
+ & SP_CI=>YRSURF%SP_CI, SP_RR=>YRSURF%SP_RR, SP_SB=>YRSURF%SP_SB, &
+ & SP_SG=>YRSURF%SP_SG, SP_SL=>YRSURF%SP_SL)
 
 !     ------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
@@ -130,7 +131,7 @@ DO JKGLO=1,IFPCOMP,NPROMA
   IOFF=JKGLO
   IST=1
   CALL HPOS(CDCONF,ICEND,JKGLO,YRGSGEOM(IBL),YROROG(IBL),LLCHECK_CLIM, &
-   & SP_SB(:,:,:,IBL),SP_SG(:,:,IBL),SP_RR(:,:,IBL),SP_CI(:,:,IBL),&
+   & SP_SB(:,:,:,IBL),SP_SG(:,:,IBL),SP_SL(:,:,IBL),SP_RR(:,:,IBL),SP_CI(:,:,IBL),&
    & SD_WS(:,:,IBL),SD_VD(:,:,IBL),SD_VX(:,:,IBL),SD_VF(:,:,IBL),SD_VV(:,:,IBL),&
    & SD_VP(:,:,IBL),SD_VA(:,:,IBL),SD_VC(:,:,IBL),SD_X2(:,:,IBL),&
    & ZPARFP1,ZFPBUF1AUX,HFPBUF(:,:,IBL))  
@@ -175,6 +176,6 @@ ENDIF
 IF (ALLOCATED(ZPARFP1)) DEALLOCATE(ZPARFP1)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SCAN2M_HPOS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SCAN2M_HPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SCAN2M_HPOS

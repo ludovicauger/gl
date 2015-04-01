@@ -1,6 +1,6 @@
 SUBROUTINE NOCONVECTION(KDIM, &
  ! Output quantities
- &  FLUX, LLKEYS, PDIAG, AUXL )
+ &  FLUX, LLKEYS, PDIAG)
 
 !**** *NOCONVECTION* - Routine called when convection is bypassed
 
@@ -19,7 +19,6 @@ SUBROUTINE NOCONVECTION(KDIM, &
 ! FLUX         : Derived variable for fluxes
 ! LLKEYS       : Derived variable with keys
 ! PDIAG        : Derived variable for diagnostic quantities
-! AUXL         : Derived variables for local auxiliary quantities
 
 !        --------------------
 
@@ -46,9 +45,9 @@ SUBROUTINE NOCONVECTION(KDIM, &
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHYDER ,ONLY : DIMENSION_TYPE, AUX_DIAG_TYPE, AUX_DIAG_LOCAL_TYPE, &
+USE YOMPHYDER ,ONLY : DIMENSION_TYPE, AUX_DIAG_TYPE, &
   &  KEYS_LOCAL_TYPE, FLUX_TYPE
-USE YOEPHY   , ONLY : LEPCLD
+USE YOEPHY   , ONLY : YREPHY
 
 !-----------------------------------------------------------------------
 
@@ -58,7 +57,6 @@ TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
 TYPE (KEYS_LOCAL_TYPE)         , INTENT(INOUT) :: LLKEYS
 TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
-TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 
 !-----------------------------------------------------------------------
 
@@ -69,6 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('NOCONVECTION',0,ZHOOK_HANDLE)
+ASSOCIATE(LEPCLD=>YREPHY%LEPCLD)
 
 !     ------------------------------------------------------------------
 
@@ -96,8 +95,9 @@ IF(LEPCLD) THEN
     DO JL=KDIM%KIDIA,KDIM%KFDIA
       PDIAG%PMFD (JL,JK)=0.0_JPRB
       PDIAG%PMFU (JL,JK)=0.0_JPRB
-      AUXL%ZLU  (JL,JK)=0.0_JPRB
-      AUXL%ZLUDE(JL,JK)=0.0_JPRB
+      PDIAG%ZLU  (JL,JK)=0.0_JPRB
+      PDIAG%ZLUDE(JL,JK)=0.0_JPRB
+      PDIAG%ZSNDE(JL,JK)=0.0_JPRB
     ENDDO
   ENDDO
   DO JK=0,KDIM%KLEV
@@ -109,5 +109,6 @@ IF(LEPCLD) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('NOCONVECTION',1,ZHOOK_HANDLE)
 END SUBROUTINE NOCONVECTION

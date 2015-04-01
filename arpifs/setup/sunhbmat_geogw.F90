@@ -80,11 +80,12 @@ SUBROUTINE SUNHBMAT_GEOGW(PDIAG)
 !     Author.
 !     -------
 !        K. YESSAD (after routines SUNHBMAT).
+!        Original : Nov 2007
 
 !     Modifications.
 !     --------------
-!   Original : Nov 2007
-!   K. Yessad (Feb 2012): use RBTS2.
+!      K. Yessad (Feb 2012): use RBTS2.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -92,7 +93,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : YRDYN
-USE YOMCT0   , ONLY : NPRINTLEV 
+USE YOMMP0   , ONLY : NPRINTLEV 
 USE YOMCST   , ONLY : RG, RD, RCPD, RCVD
 USE YOMCVER  , ONLY : LVFE_DBCS, LVFE_DBCT, LVFE_DERIB
 
@@ -138,10 +139,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & SITIME=>YRDYN%SITIME, SIFACI=>YRDYN%SIFACI, SIFAC=>YRDYN%SIFAC, &
- & SIB=>YRDYN%SIB, RBTS2=>YRDYN%RBTS2, SITR=>YRDYN%SITR, SITRA=>YRDYN%SITRA)
 IF (LHOOK) CALL DR_HOOK('SUNHBMAT_GEOGW',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ & RBTS2=>YRDYN%RBTS2, SIB=>YRDYN%SIB, SIFAC=>YRDYN%SIFAC, SIFACI=>YRDYN%SIFACI, &
+ & SITIME=>YRDYN%SITIME, SITR=>YRDYN%SITR, SITRA=>YRDYN%SITRA)
 
 !     ------------------------------------------------------------------
 
@@ -337,6 +338,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUNHBMAT_GEOGW',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUNHBMAT_GEOGW',1,ZHOOK_HANDLE)
 END SUBROUTINE SUNHBMAT_GEOGW

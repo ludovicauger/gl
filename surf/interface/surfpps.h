@@ -1,5 +1,5 @@
 INTERFACE
-SUBROUTINE SURFPPS( KIDIA,KFDIA,KLON,KTILES,LDPPCFLS &
+SUBROUTINE SURFPPS( YDSURF, KIDIA,KFDIA,KLON,KTILES,LDPPCFLS &
  & , PTSTEP &
 ! input
  & , PFRTI, PTSKTIP1, PAHFLTI, PG0TI, PSTRTULEV, PSTRTVLEV, PTSKM1M &
@@ -12,11 +12,12 @@ SUBROUTINE SURFPPS( KIDIA,KFDIA,KLON,KTILES,LDPPCFLS &
  & , PU10M, PV10M, PT2M, PD2M, PQ2M, P10NU, P10NV &
  & )
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1, ONLY : JPIM, JPRB
+USE, INTRINSIC :: ISO_C_BINDING
 
 !------------------------------------------------------------------------
 
-!  PURPOSE:
+!  Purpose:
 !    Routine SURFPPS controls the computation of quantities at the end of
 !     vertical diffusion, includting routines to post-process weather elements
 !     and gustiness.
@@ -100,6 +101,7 @@ IMPLICIT NONE
 
 ! Declaration of arguments
 
+TYPE(C_PTR)       ,INTENT(IN)    :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON

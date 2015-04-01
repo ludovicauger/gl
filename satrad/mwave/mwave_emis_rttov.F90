@@ -58,6 +58,7 @@ SUBROUTINE mwave_emis_rttov (kflevg, kproma, kchannels, & ! in: levels, profiles
 !     01-Feb-2013   F Baordo       Emis estimation calling rttov_scatt
 !     01-Apr-2013   F Baordo       Emis estimation from TELSEM Atlas
 !     05-Jun-2013   Alan Geer   RTTOV-11
+!     19-Nove-2014  C. Lupu   Updates to sensors and platform lists from rttov_consts
 
 
 !**** MODULES
@@ -68,7 +69,7 @@ use parkind1   , only: jpim, jprb, jplm
 use yomhook    , only: lhook,   dr_hook
 use yomancs    , only: RMDI
 use yommwave   , only: mwave_id
-use yomsats    , only: msensor_ssmis
+use rttov_const    , only: inst_id_ssmis
 
 
 !* IFS

@@ -45,6 +45,7 @@ USE RT6SVALUES, ONLY: KNT, KNBMU, KNANG
 !     MODIFICATIONS.
 !     -------------
 !          N.HUNEEUS 02.05.2007
+!      F. Vana  05-Mar-2015  Support for single precision
 
 !     SOURCE
 !     ------
@@ -69,8 +70,7 @@ USE RT6SVALUES, ONLY: KNT, KNBMU, KNANG
   REAL(KIND=JPRB) :: zphase(knbmu), zaux1(knbmu), zaux2(knbmu)
   REAL(KIND=JPRB) :: zphased(knbmu)
   INTRINSIC MAXLOC
-  INTRINSIC DBLE
-  INTRINSIC DLOG10
+  INTRINSIC LOG10
   INTRINSIC ACOS
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -96,13 +96,13 @@ USE RT6SVALUES, ONLY: KNT, KNBMU, KNANG
     ind = MAXLOC(zaux2)
     jkk = ind(1) - 2
 ! DEFINING THE SLOPE
-    zaad = (phasefd(jlev, jkk)/(phasef(jlev, jkk)*DLOG(10._JPRB))-phasefd(&
-&      jlev, jk)/(phasef(jlev, jk)*DLOG(10._JPRB)))/(ACOS(prmu(jkk))-ACOS(&
+    zaad = (phasefd(jlev, jkk)/(phasef(jlev, jkk)*LOG(10._JPRB))-phasefd(&
+&      jlev, jk)/(phasef(jlev, jk)*LOG(10._JPRB)))/(ACOS(prmu(jkk))-ACOS(&
 &      prmu(jk)))
-    zaa = (DLOG10(phasef(jlev, jkk))-DLOG10(phasef(jlev, jk)))/(ACOS(&
+    zaa = (LOG10(phasef(jlev, jkk))-LOG10(phasef(jlev, jk)))/(ACOS(&
 &      prmu(jkk))-ACOS(prmu(jk)))
-    z1d = phasefd(jlev, jkk)/(phasef(jlev, jkk)*DLOG(10._JPRB))
-    z1 = DLOG10(phasef(jlev, jkk))
+    z1d = phasefd(jlev, jkk)/(phasef(jlev, jkk)*LOG(10._JPRB))
+    z1 = LOG10(phasef(jlev, jkk))
     z2 = ACOS(prmu(jkk))
 ! RECALCULATING THE PHASE FUNCTION FOR ANGLES CLOSE TO 0 OR WITH A COSENUS BIGGER THAN 0.94  
     DO j=jkk+1,knbmu
@@ -131,8 +131,8 @@ USE RT6SVALUES, ONLY: KNT, KNBMU, KNANG
       ENDDO
     ENDDO
     DO j=0,knang
-      pbetald(jlev, j) = (2.0_JPRB*DBLE(j)+1.0_JPRB)*0.5_JPRB*pbetald(jlev, j)
-      pbetal(jlev, j) = (2.0_JPRB*DBLE(j)+1.0_JPRB)*0.5_JPRB*pbetal(jlev, j)
+      pbetald(jlev, j) = (2.0_JPRB*REAL(j,JPRB)+1.0_JPRB)*0.5_JPRB*pbetald(jlev, j)
+      pbetal(jlev, j) = (2.0_JPRB*REAL(j,JPRB)+1.0_JPRB)*0.5_JPRB*pbetal(jlev, j)
     ENDDO
     zz1d = pbetald(jlev, 0)
     zz1 = pbetal(jlev, 0)

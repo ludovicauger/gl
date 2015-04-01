@@ -57,8 +57,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cainin.intfb.h"
 ! ------------------------------------------------------------------
 
-ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX)
 IF (LHOOK) CALL DR_HOOK('ADTEST',0,ZHOOK_HANDLE)
+ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX)
 
 WRITE(NULOUT,'(A)')' ADTEST -------------------------------'
 WRITE(NULOUT,'(A)')' ADTEST Starting Adjoint Test'
@@ -191,6 +191,6 @@ ENDIF
 WRITE(NULOUT,'(A)')' ADTEST End Adjoint Test'
 WRITE(NULOUT,'(A)')' ADTEST -------------------------------'
 
-IF (LHOOK) CALL DR_HOOK('ADTEST',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ADTEST',1,ZHOOK_HANDLE)
 END SUBROUTINE ADTEST

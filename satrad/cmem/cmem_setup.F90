@@ -29,6 +29,7 @@ SUBROUTINE CMEM_SETUP(cmem_var,zangle,kproma)
 !  January 2009   P. de Rosnay (Grib API as default option)
 !  February 2010  J. Munoz Sabater (IFS interface)
 !  August   2010  J. Munoz Sabater
+!  Septem   2012  J. Munoz Sabater --> bug fix for incidence angle
 !---------------------------------------------------------------------------
 ! IFS
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,6 +44,10 @@ IMPLICIT NONE
 TYPE(cmem_fields), INTENT(INOUT) :: cmem_var
 INTEGER(KIND = JPIM), INTENT(IN) :: kproma
 REAL(KIND = JPRB)   , INTENT(IN), DIMENSION(kproma)   :: zangle
+
+
+INTEGER(KIND = JPIM) :: JJ
+INTEGER(KIND = JPIM) :: N
 
 ! Local variables
 ! Atmosphere
@@ -68,6 +73,11 @@ REAL(KIND = JPRB)   , INTENT(IN), DIMENSION(kproma)   :: zangle
   COMPLEX(KIND=JPRB) :: ea
   COMPLEX(KIND=JPRB) :: er
   COMPLEX(KIND=JPRB) :: ef
+! General
+  REAL(KIND = JPRB),POINTER :: ftheta(:)
+  REAL(KIND = JPRB),POINTER :: fcostheta(:)
+  REAL(KIND = JPRB),POINTER :: fsintheta(:)
+
 
 #include "abor_cmem.h"
 
@@ -97,7 +107,15 @@ REAL(KIND = JPRB)   , INTENT(IN), DIMENSION(kproma)   :: zangle
            ea = cmem_var % soils % ea
            er = cmem_var % soils % er
            ef = cmem_var % soils % ef
-   
+
+!--------------------------------------------------
+!  0.1 Define local variables
+!--------------------------------------------------
+! General
+          ftheta => cmem_var % ftheta 
+       fcostheta => cmem_var % fcostheta 
+       fsintheta => cmem_var % fsintheta 
+!              JJ =  cmem_var % JJ
 
 !---------------------------------------------------------------------------
 ! 1.0 Offline mode: if CMEM is not used in the ECMWF IFS, then initialize unit numbers:
@@ -133,9 +151,18 @@ CITDIEL = yd_smos_cmem % CITDIEL
 CNAMEID = CIDIEL(1:2)//CITEFF(1:2)//CISMR(1:2)//CIRGHR(1:2)//CIVEG(1:2)//CIATM(1:2)//CITVEG(1:2)//CIDVEG(1:2)
 !WRITE(0,*)  'CMEM options after namelist: ', CNAMEID
 
+! Define dimension space
+  N = kproma
+!
 
 ! 2.2 Default radiometrique configuration (NAMRAD):
-theta = zangle(1)
+DO JJ = 1,N
+  ftheta(JJ) = zangle(JJ)
+END DO
+
+!IF (zangle(1)>30.0 .AND. zangle(1)<31.0 ) THEN
+!  WRITE(0,*) 'within setup: ftheta(1), zangle(1),JJ=',ftheta, zangle
+!ENDIF
 
 ! 2.3 Define the soil input soil layer depth (NAMLEV):
 
@@ -199,8 +226,10 @@ IF(CFINOUT/= 'gribapi'.AND.CFINOUT/= 'netcdf'.AND.CFINOUT/= 'ascii'.AND.CFINOUT/
  k = 2._JPRB * pi / lam    
  lamcm = lam * 100._JPRB 
  kcm = k / 100._JPRB 
- costheta = cos(theta*pi/180._JPRB)
- sintheta = sin(theta*pi/180._JPRB)
+DO JJ = 1,N
+ fcostheta(JJ) = cos(ftheta(JJ)*pi/180._JPRB)
+ fsintheta(JJ) = sin(ftheta(JJ)*pi/180._JPRB)
+END DO
 
 ! Set atmospheric constants 
 t_sky = 2.7_JPRB
@@ -290,7 +319,8 @@ IF ((CIRGHR == 'Wsimple' .OR. CIRGHR == 'Wtexture' .OR. CIRGHR == 'Wigneron' ) .
 !    WRITE(NULOUT,*) '          changed to Choudhury'
     CIRGHR = 'Choudhury'
   ENDIF    
-ELSEIF (CIRGHR == 'Wegmueller' .AND. theta >= 70. ) THEN
+ELSEIF (CIRGHR == 'Wegmueller' .AND. ftheta(1) >= 70. ) THEN
+!ELSEIF (CIRGHR == 'Wegmueller' .AND. theta >= 70. ) THEN
   WRITE(0,*) 'CMEM_SETUP: CIRGHR == Wegmueller AND theta >= 70 ***************'
   !CALL ABOR_CMEM('CMEM_SETUP: CIRGHR == Wegmueller AND theta >= 70 ')
 ENDIF
@@ -347,7 +377,10 @@ CNAMEID = CIDIEL(1:2)//CITEFF(1:2)//CISMR(1:2)//CIRGHR(1:2)//CIVEG(1:2)//CIATM(1
   cmem_var % soils % ea       = ea
   cmem_var % soils % er       = er
   cmem_var % soils % ef       = ef
-   
 
+!  cmem_var % JJ = JJ
+
+   
+!WRITE(0,*) ' I get to the end of cmem_setup and JJ=',JJ
 
 END SUBROUTINE CMEM_SETUP

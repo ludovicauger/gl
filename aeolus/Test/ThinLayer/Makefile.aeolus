@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe                          #
 #    created:     03-Apr-2006                          #
-#    last change: 08-Jun-2006                          #
+#    last change: 25-Feb-2014                          #
 #------------------------------------------------------#
 
 # General settings and compiler options
@@ -19,10 +19,14 @@ EXECUTABLE2 = TestLogging
 
 # name to be used for reporting the test result
 TESTNAME1 = TestReadJobOrderData
-TESTNAME2 = TestLogging
+
+# this one is tested in the Test/support/ directory
+#TESTNAME2 = TestLogging
 
 DATADIR     = ../../ThinLayer/
 DATAFILE1   = JobOrder.90001.xml
+
+OPTIONSFILE1 = testinput.TestReadJobOrderData
 
 #--------------------------------------------------------------------
 # do the test using the generic test makefile for 2 executables

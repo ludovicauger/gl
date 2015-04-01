@@ -47,6 +47,7 @@ program TestWriteAMDdata
   !  08-May-2009  D. Tan       Increase num_expected_L1B_obs
   !  23-Feb-2012  J. de Kloe   adapt to interface changes
   !  02-Nov-2012  J. de Kloe   remove unused use imports
+  !  27-Feb-2014  J. de Kloe   adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -167,12 +168,11 @@ program TestWriteAMDdata
   call InitDateTime(FakeAnDate)
   FakeYear=0 ! Only used if set to positive via commandline option
 
-  call InitWriteAMDfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  call InitWriteAMDfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteAMDfileModule()")
 
-  call InitAuxiliaryModule(standalone_version=.true.,error_flag=error_flag)
+  call InitAuxiliaryModule(error_flag=error_flag)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitAuxiliaryModule")
 

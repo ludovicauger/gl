@@ -39,6 +39,9 @@ SUBROUTINE CNT21S
 
 !     ------------------------------------------------------------------
 
+IMPLICIT NONE
+
+#include "cnt31s.intfb.h"
 
 !*       1.    CALL LEVEL 3 CONTROL ROUTINE.
 !              -----------------------------
