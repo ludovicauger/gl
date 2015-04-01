@@ -495,7 +495,6 @@ REAL(KIND=JPRB), EXTERNAL :: MWAVE_LWP !  Function to compute LWP
 #include "abortdb.h"
 
 #include "abor1.intfb.h"
-!#include "aer_refl_op.intfb.h"
 #include "aer_lidsimop.intfb.h"
 #include "acos_ak_op.intfb.h"
 #include "aod_op.intfb.h"
@@ -2040,22 +2039,6 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       ENDIF
       DEALLOCATE(ZXPPB, ZSOLAR, ZOMF, IXVARBC)
     ENDIF
-
-    !*          4.5.9.d Aerosol reflectance (multi-channel)
-  ELSEIF(CLV(JVNM) =='RFA') THEN
-
-    ! BEN - for now do not call the operator
-    ZXPP(:,:,1) = 0.0_JPRB
-
-!    ! For now define ZSOLANG5, ZVIEANG5 and ZDIFFANG5 here - in the future they have to come from ODB!!!
-
-!    ZSOLANG5(:) = 0.2
-!    ZVIEANG5(:) = 0.3
-!    ZDIFFANG5(:) = ACOS(-1.0)/2.
-
-!    CALL AER_REFL_OP( KDLEN  , ILEN  , IMXCOUNT, ZQF5, ZTF5, ZPRESH5, ZPRESF5, YLGEMSPROF5, &
-!     &   ZSOLANG5, ZVIEANG5, ZDIFFANG5, &
-!     &   ZXPP )
 
     !*          4.5.9.e Aerosol optical depth (multi-channel)
   ELSEIF(CLV(JVNM) =='ODA') THEN

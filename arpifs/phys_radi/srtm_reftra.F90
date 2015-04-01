@@ -63,6 +63,7 @@ SUBROUTINE SRTM_REFTRA &
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !        JJMorcrette/MJIacono 20080724 Look-up table replacing exponential
 !        ABozzo 19Mar2014 fixed bug in the comptutation of ZDEND (removed the ZBETA variable)
+!      F. Vana  05-Mar-2015  Support for single precision
 
 !     ------------------------------------------------------------------
 
@@ -100,6 +101,7 @@ REAL(KIND=JPRB) :: ZG, ZG3, ZGAMMA1, ZGAMMA2, ZGAMMA3, ZGAMMA4, ZGT
 REAL(KIND=JPRB) :: ZR1, ZR2, ZR3, ZR4, ZR5, ZRK, ZRK2, ZRKG, ZRM1, ZRP, ZRP1, ZRPP
 REAL(KIND=JPRB) :: ZSR3, ZT1, ZT2, ZT3, ZT4, ZT5, ZTO1, ZTBLIND
 REAL(KIND=JPRB) :: ZW, ZWCRIT,ZTEMP,ZSQRT_REPLOG,ZZZ
+REAL(KIND=JPRB) :: ZEPSILON
 !!!REAL(KIND=JPRB) :: ZWO, ZEXP500,ZEXPM500,ZEXP500R
 REAL(KIND=JPRB), PARAMETER :: EPS = 1.e-08_JPRB
 
@@ -112,6 +114,8 @@ ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !!!ZEXP500=EXP(500.0_JPRB)
 !!!ZEXP500R=1.0_JPRB/ZEXP500
 !!!ZEXPM500=EXP(-500.0_JPRB)
+
+ZEPSILON=100._JPRB*TINY(ZEPSILON)
 
 ZSR3=SQRT(3._JPRB)
 ZWCRIT=0.9995_JPRB
@@ -284,7 +288,7 @@ DO JK=1,KLEV
           ZTBLIND = ZE1 / (BPADE + ZE1)
           ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
           ZEM1 = TRANS(ITIND)
-          ZEP1 = 1._JPRB / ZEM1
+          ZEP1 = 1._JPRB / SIGN(MAX(ABS(ZEM1),ZEPSILON),ZEM1)
         ENDIF
 
         IF (ZE2 <= RODLOW) THEN
@@ -294,7 +298,7 @@ DO JK=1,KLEV
           ZTBLIND = ZE2 / (BPADE + ZE2)
           ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
           ZEM2 = TRANS(ITIND)
-          ZEP2 = 1._JPRB / ZEM2
+          ZEP2 = 1._JPRB / SIGN(MAX(ABS(ZEM2),ZEPSILON),ZEM2)
         ENDIF
 !---
 
@@ -312,8 +316,9 @@ DO JK=1,KLEV
             PTRA(JL,JK) = ZEM2
         ELSE
             PREF(JL,JK) = ZW  * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
-            PTRA(JL,JK) = ZEM2 * (1._JPRB - ZW  * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / ZDENT)
-        END IF
+            PTRA(JL,JK) = ZEM2 * (1._JPRB - ZW  * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / &
+             & SIGN(MAX(ABS(ZDENT),ZEPSILON),ZDENT))
+        ENDIF
 
 
 

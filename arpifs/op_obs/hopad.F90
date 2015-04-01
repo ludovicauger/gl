@@ -464,7 +464,6 @@ REAL(KIND=JPRB) :: ZTAD(YRDIMV%NFLEVG,KHORIZ),ZTSAD(KHORIZ)
 
 #include "abor1.intfb.h"
 #include "acos_ak_ad.intfb.h"
-!#include "aer_refl_ad.intfb.h"
 #include "aer_lidsimad.intfb.h"
 #include "aod_ad.intfb.h"
 #include "aod_dualcv_ad.intfb.h"
@@ -2035,17 +2034,6 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
     CALL RAO_AD(KDLEN,ILEN,IMXCOUNT,ZQF, ZTF, ZPRESH, ZPRESF, YLGEMSPROF, &
      &              ZQF5, ZTF5, ZPRESH5, ZPRESF5, YLGEMSPROF5, ZXPP)
-
-    !!*           4.5.13  Call the tangent linear model for multi-channel aerosol reflectance
-!  ELSEIF (CLV(JVNM) =='RFA')  THEN
-!    ! For now define ZSOLANG5, ZVIEANG5 and ZDIFFANG5 here - in the future they have to come from ODB
-!    ZSOLANG5(:) = 0.2
-!    ZVIEANG5(:) = 0.3
-!    ZDIFFANG5(:) = ACOS(-1.0)/2.
-!    CALL AER_REFL_AD( KDLEN  , ILEN  , IMXCOUNT, ZQF, ZTF, ZPRESH, ZPRESF, YLGEMSPROF, &
-!     &                    ZQF5, ZTF5, ZPRESH5, ZPRESF5, YLGEMSPROF5, &
-!     &                    ZSOLANG5, ZVIEANG5, ZDIFFANG5, &
-!     &                    ZXPP )
 
     !!*           4.5.14  Call the tangent linear model for multi-channel aerosol optical depth
     !  ELSEIF (CLV(JVNM) =='ODA') THEN

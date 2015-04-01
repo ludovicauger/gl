@@ -23,9 +23,7 @@ PRIVATE
 PUBLIC NOBGROUP, JPMXNGROUP, JPMXNQCPARMS,&
    &   CSTART_ZERO, CSTART_PRESCRIBED, CSTART_MODE
 
-INTEGER(KIND=JPIM), PARAMETER :: jpmxngroup = 30000 ! max number of bias groups
-                                                    ! changed from 10000
-! Note from Paul Poli: it seems that jpmxngroup is also defined in yomvarbc!!!!
+INTEGER(KIND=JPIM), PARAMETER :: jpmxngroup = 100000 ! max number of bias groups
 INTEGER(KIND=JPIM) :: nobgroup   ! total number of bias groups
 INTEGER(KIND=JPIM), PARAMETER :: jpmxnqcparms = 2 ! max number of VARBC QC params
 
