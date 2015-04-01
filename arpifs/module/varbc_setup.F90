@@ -155,7 +155,7 @@ TYPE type_varbc
   REAL(KIND=JPRB)             :: qcparms(jpmxnqcparms)   ! QC parameters
 END TYPE type_varbc
 
-TYPE(type_varbc) :: yvarbc(jpmxngroup)
+TYPE(type_varbc), ALLOCATABLE :: yvarbc(:)
 
 CHARACTER(LEN=*),   PARAMETER :: cdfname = 'VARBC.cycle'  ! file name for cycling
  
@@ -347,9 +347,9 @@ ENDIF
 ! ----------------------------------------------------
 IF (lifstraj .AND. lrepro4dvar) THEN
   !
-  ! 150 = estimated average of body entries per observation 
+  ! 300 = estimated average of body entries per observation 
   !
-  nmixbuf_len = nobtot*(2+150)
+  nmixbuf_len = nobtot*(2+300)
   napredbuf_len = nobtot*jpmxnparam
   ALLOCATE(mixbuf(nmixbuf_len))
   ALLOCATE(apredbuf(napredbuf_len))
@@ -1513,6 +1513,8 @@ IF (PRESENT(cdfilename)) THEN
 ELSE
   clfname=cdfname
 ENDIF
+
+IF (.NOT.ALLOCATED(yvarbc)) ALLOCATE(yvarbc(jpmxngroup))
 
 WRITE(nulout,'(/,a)') myname//': Reading bias information from file '//trim(clfname)  
 
