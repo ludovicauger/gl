@@ -6,7 +6,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT3   , ONLY : NSTEP
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY2  , ONLY : YRPHY2
 USE YOMRIP   , ONLY : YRRIP
 USE YOM_YGFL , ONLY : YGFL
 USE YOECLDP  , ONLY : NCLDQL, NCLDQI
@@ -64,7 +64,7 @@ IF (NSTEP == YRRIP%NSTART) THEN
 ELSE
   zfactor_init = 1._JPRB
 ENDIF
-zfactor_init = zfactor_init * TSPHY
+zfactor_init = zfactor_init * YRPHY2%TSPHY
 
 !*  Initialize crm's fields
 IF (NSTEP == YRRIP%NSTART) THEN
@@ -176,7 +176,7 @@ DO J3=1,CRM_NZ
     tendency_loc%q(J1,J2)  =  zstout(J1)%qltend(J3)
     tendency_loc%cld(J1,J2,NCLDQL) =  zstout(J1)%qlltend(J3)
     tendency_loc%cld(J1,J2,NCLDQI) =  zstout(J1)%qiltend(J3)
-    tendency_loc%a(J1,J2)  =  (zstout(J1)%cldl(J3) - state_tmp%a(J1,J2))/TSPHY
+    tendency_loc%a(J1,J2)  =  (zstout(J1)%cldl(J3) - state_tmp%a(J1,J2))/YRPHY2%TSPHY
   ENDDO
 ENDDO
 

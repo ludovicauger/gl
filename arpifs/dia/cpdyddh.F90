@@ -967,18 +967,18 @@ IF ( LHDHKS ) THEN
           IF(.NOT.(NUNDEFLD == 1 .AND. NVEXTR == 1))THEN
             DO JLEV = 1, KFLEV
               DO JROF=KSTART,KPROF
-               ! First place in extra/passive variables reserved for precip fraction
-               PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+1)=PCOVPTOT(JROF,JLEV,1)*ZDELPREV(JROF,JLEV)
-
-              IF(.NOT.(NUNDEFLD == 1 .AND. NVEXTR == 1))THEN
-                DO JEXT=1,NVEXTR
-                  PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+1+JEXT)=PEXT(JROF,JLEV,JEXT)*ZDELPREV(JROF,JLEV)
-                ENDDO
-              ELSE
-                ! For bounds-checking case when there are no real extra variables - DS
-                DO JEXT=1,NVEXTR
-                  PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+1+JEXT)=0.0_JPRB
-                ENDDO
+                ! First place in extra/passive variables reserved for precip fraction
+                PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+1)=PCOVPTOT(JROF,JLEV,1)*ZDELPREV(JROF,JLEV)
+                IF(.NOT.(NUNDEFLD == 1 .AND. NVEXTR == 1))THEN
+                  DO JEXT=1,NVEXTR
+                    PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+1+JEXT)=PEXT(JROF,JLEV,JEXT)*ZDELPREV(JROF,JLEV)
+                  ENDDO
+                ELSE
+                  ! For bounds-checking case when there are no real extra variables - DS
+                  DO JEXT=1,NVEXTR
+                    PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+1+JEXT)=0.0_JPRB
+                  ENDDO
+                ENDIF
               ENDDO
             ENDDO
           ENDIF

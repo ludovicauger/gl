@@ -158,11 +158,8 @@ IV3L2=IV2L2+KSLB1
 #ifdef cray
   IF(0==1)THEN  ! Use Vector code
 #else
-  IF (LOPT_SCALAR) THEN
+  IF (LOPT_RS6K) THEN
 #endif
-
-! Scalar code
-IF (LOPT_RS6K) THEN
 
 ! 32-point interpolations
   DO JLEV=1,KFLEV

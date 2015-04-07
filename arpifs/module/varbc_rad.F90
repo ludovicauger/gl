@@ -580,19 +580,19 @@ ELSE
   DO ic = 1, 24
     SELECT case (ic)
     case (1,4,9:11)
-      yconfig(msensor_SSMIS, ic)%nparam = 8
-      yconfig(msensor_SSMIS, ic)%npredcs(1:8) = (/0,1,2,8,9,10,11,30/)
+      yconfig(INST_ID_SSMIS, ic)%nparam = 8
+      yconfig(INST_ID_SSMIS, ic)%npredcs(1:8) = (/0,1,2,8,9,10,11,30/)
     case (3,5:7,19:24)
-      yconfig(msensor_SSMIS, ic)%nparam = 10
-      yconfig(msensor_SSMIS, ic)%npredcs(1:10) = (/0,1,2,5,6,8,9,10,11,30/)
+      yconfig(INST_ID_SSMIS, ic)%nparam = 10
+      yconfig(INST_ID_SSMIS, ic)%npredcs(1:10) = (/0,1,2,5,6,8,9,10,11,30/)
     case (2,8)
       yconfig(INST_ID_SSMIS, ic)%nparam = 2
       yconfig(INST_ID_SSMIS, ic)%npredcs(1:2) = (/0,15/)
     case (12:18)
       yconfig(INST_ID_SSMIS, ic)%nparam = 8
       yconfig(INST_ID_SSMIS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
-      yconfig(msensor_SSMIS, ic)%nparam = 9
-      yconfig(msensor_SSMIS, ic)%npredcs(1:9) = (/0,3,4,7,8,9,10,11,30/)
+      yconfig(INST_ID_SSMIS, ic)%nparam = 9
+      yconfig(INST_ID_SSMIS, ic)%npredcs(1:9) = (/0,3,4,7,8,9,10,11,30/)
     END SELECT
   ENDDO
 ENDIF

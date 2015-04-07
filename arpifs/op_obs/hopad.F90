@@ -1725,8 +1725,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       ! For quite all sensor, we don't want to use the cloud information in VarBC:
       ZMAX_CLD=0.0_JPRB
       ! ... exception for IASI and AIRS at Meteo-F:
-      IF (.NOT.LECMWF .AND. (ISENSOR==MSENSOR_IASI .OR. &
-                           & ISENSOR==MSENSOR_AIRS)) THEN
+      IF (.NOT.LECMWF .AND. (ISENSOR==INST_ID_IASI .OR. &
+                           & ISENSOR==INST_ID_AIRS)) THEN
         ZMAX_CLD=1.0_JPRB
       ENDIF
       DO JNLV = 1,IMXCOUNT

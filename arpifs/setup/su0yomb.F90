@@ -188,7 +188,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suspvariables.intfb.h"
 #include "sualspa.intfb.h"
 #include "sualnud.intfb.h"
-#include "sualspa1.intfb.h"
 #include "sualspajb.intfb.h"
 #include "suanebuf.intfb.h"
 #include "sualtdh.intfb.h"
@@ -273,7 +272,7 @@ ASSOCIATE(NCHEM_ASSIM=>YGFL%NCHEM_ASSIM, NDIM5=>YGFL%NDIM5, YCOMP=>YGFL%YCOMP, &
  & YT5=>YRGMV5%YT5, &
  & LSDDH=>YRLDDH%LSDDH, &
  & LRCOEF=>YRRCOEF%LRCOEF, &
- & LSTOPH=>YRSTOPH%LSTOPH, NGRG=>YGFL%NGRG, &
+ & LSTOPH=>YRSTOPH%LSTOPH, &
  & LRAYSP=>YRSIMPHL%LRAYSP)
 
 

@@ -340,7 +340,7 @@ IF (LLDIAG_LCT) THEN
       call CHAVARIN (YL_ZCHI_DV)
       JB_STRUCT%JB_DATA%LSUBBG = .NOT.JB_STRUCT%CONFIG%LCTLFG
 !--- transform to grid space and accumulate variances
-      CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
+      CALL INITIALIZE_RANDOM_NUMBERS (ISEED,YR_RANDOM_STREAMS%scan2mtl)
       ISEED=ISEED+1
       NSTEP=0
       call STEPOTL('0AA00A000', SPA3)

@@ -235,7 +235,7 @@ IF (LLDIAG_LCT) THEN
 
 !--- transform to grid space and accumulate variances
 !--- radiance computation needs trajectory, so use TL routines.
-         CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
+         CALL INITIALIZE_RANDOM_NUMBERS (ISEED,YR_RANDOM_STREAMS%scan2mtl)
          ISEED=ISEED+1
          call STEPOTL('0AA00A000', SPA3)
       ENDDO

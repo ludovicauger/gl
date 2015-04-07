@@ -79,8 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREDYNFPOS',0,ZHOOK_HANDLE)
 ASSOCIATE(LVOR=>YRDIMF%LVOR, &
- & NSTOP=>YRRIP%NSTOP, &
- & YSP_RRD=>YRSURF%YSP_RRD)
+ & NSTOP=>YRRIP%NSTOP)
 !      -----------------------------------------------------------
 
 !*       1.    VARIOUS INITIALIZATION

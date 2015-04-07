@@ -21,8 +21,7 @@
 #include <limits.h>
 #define MAXINT INT_MAX
 #define MAXLONG LONG_MAX
-#else
-#ifdef MACOSX
+#elif defined(MACOSX)
 #include <limits.h>
 #define MAXLONG LONG_MAX
 #else

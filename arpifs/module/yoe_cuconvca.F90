@@ -64,7 +64,7 @@ SAVE
 !      SLDDLAT(YRSL%NASLB1)      : Array containing the difference of the gridbox's northern boundary latitude 
 !                             and the latitude of the gp (necessary because latitudes are not uniformly distributed)
 
-INTEGER(KIND=JPIM), PARAMETER :: NIJH=4
+INTEGER(KIND=JPIM)            :: NIJH=4
 INTEGER(KIND=JPIM), PARAMETER :: NBmax=8
 
 TYPE :: TECUCONVCA

@@ -46,15 +46,14 @@ SUBROUTINE MOEVAR(KLSGTS)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NSTART   ,NSTOP
-USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 USE ELBC0A_MOD,ONLY : NFRLSG   ,NLSGTS   ,N1LSG
 
 !     ------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KLSGTS(0:NSTOP/NFRLSG) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KLSGTS(0:YRRIP%NSTOP/NFRLSG) 
 
 !     ------------------------------------------------------------------------
 
@@ -64,8 +63,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MOEVAR',0,ZHOOK_HANDLE)
-ASSOCIATE( &
- & TSTEP=>YRDYN%TSTEP)
+ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP,TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------------
 
 !*    4.6  BOUNDARY SCALE GRADIENT WRITE OUT EVENTS

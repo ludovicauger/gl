@@ -401,7 +401,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:),ZPS5(:),ZT2M5(:),ZQ2M5(:),ZCTOP5(:),ZC
 REAL(KIND=JPRB), ALLOCATABLE :: ZTBTOT(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZOMF(:,:), ZCLD(:,:), ZBIAS_WK(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZEMIS(:,:), ZEMIS5(:,:),ZRCH(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZVPOBSA(:,:),ZVPOBS5A(:,:)
 
 ! LLACTIVE : Mask for non-passive data
 LOGICAL, ALLOCATABLE         :: LLACTIVE(:,:)
@@ -1560,8 +1559,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       ! For quite all sensor, we don't want to use the cloud information in VarBC:
       ZMAX_CLD=0.0_JPRB
       ! ... exception for IASI and AIRS at Meteo-F:
-      IF (.NOT.LECMWF .AND. (ISENSOR == MSENSOR_AIRS .OR. &
-                           & ISENSOR == MSENSOR_IASI)) THEN
+      IF (.NOT.LECMWF .AND. (ISENSOR == INST_ID_AIRS .OR. &
+                           & ISENSOR == INST_ID_IASI)) THEN
         ZMAX_CLD=1.0_JPRB
       ENDIF
       DO JNLV=1,IMXCOUNT

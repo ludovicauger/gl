@@ -79,9 +79,6 @@ IF (LHOOK) CALL DR_HOOK('TM5_CHEM_INI',0,ZHOOK_HANDLE )
  ! Calculate look up tables rate constants/henry coefficients:
  CALL RATES
 
- CALL CALCHETNEW1(gam_n2o5,xmn2o5,1_JPIM)
- CALL CALCHETNEW1(gam_nh3 ,xmnh3 ,2_JPIM)
-
  ! climatological stratospheric boundary conditions for HNO3 and CH4
  CALL BOUNDARY_HNO3
 
