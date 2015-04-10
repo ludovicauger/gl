@@ -70,13 +70,18 @@ void lfixxx##_mt64_ (LFIXXX##_ARGS_DECL)                      \
 void lfixxx##_mt64_ (LFIXXX##_ARGS_DECL)                      \
 {                                                             \
   lfi_hndl_t * lfi, * lfi_head = lfi_hndl_list (LFI);         \
+  integer64 INIVAU, IULOUT;                                   \
+  lfi_head->cb->lfiomg (LFI, &INIVAU, &IULOUT);               \
   for (lfi = lfi_head; lfi; lfi = lfi->next)                  \
     {                                                         \
       void * LFI = lfi->data;                                 \
       lfi->cb->lfixxx (LFIXXX##_ARGS_LIST);                   \
     }                                                         \
-  lficb_verb.lfixxx (0, lfi_head, LFIXXX##_ARGS_LIST);        \
-  lficb_verb.lfixxx (1, lfi_head, LFIXXX##_ARGS_LIST);        \
+  if (INIVAU == 2)                                            \
+    {                                                         \
+      lficb_verb.lfixxx (0, lfi_head, LFIXXX##_ARGS_LIST);    \
+      lficb_verb.lfixxx (1, lfi_head, LFIXXX##_ARGS_LIST);    \
+    }                                                         \
 }
 
 /* This macro handles functions with a KNUMER argument, but without a KREP argument */
