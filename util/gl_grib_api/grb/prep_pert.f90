@@ -75,6 +75,7 @@ SUBROUTINE prep_pert(gid,pid)
  
    fname = 'filex'
    WRITE(fname(5:5),'(I1.1)')i
+   kid = -1
    CALL gropen(kid,fname)
 
    geo => glist(kid)%geo
@@ -147,6 +148,7 @@ SUBROUTINE prep_pert(gid,pid)
  ! Allocate the difference array and its namespace
  !
 
+ pid = -1
  CALL allocate_grib_api_head(pid)
  ALLOCATE(glist(pid)%fld(geo%nlon,geo%nlat,1+npar*glist(gid)%geo%nlev))
 
