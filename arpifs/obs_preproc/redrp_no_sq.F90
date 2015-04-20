@@ -405,7 +405,7 @@ LOOP_GL1: DO JOBS1 = 1, NGLSYN
 !*
 !           7.3   SELECT THE ONE WITH LOWER PRIORITY FIGURE
 
-!   IF(LSCDPR) THEN
+    IF(LSCDPR) THEN
       CLSTID = TRANSFER(ROBHDR(IOBS,MDBSID), CLSTID)
       IF(IOBTYP == NSYNOP) CLOBTYP = 'SYNOP'
       IF(IOBTYP == NDRIBU) CLOBTYP = 'DRIBU'
@@ -416,12 +416,12 @@ LOOP_GL1: DO JOBS1 = 1, NGLSYN
        & CLOBTYP,IRFCTP,IOBCTP,&
        & CLSTID,ZRFLAT*RDEGREES,ZRFLON*RDEGREES,&
        & ZOBLAT*RDEGREES,ZOBLON*RDEGREES,NANDAT,NANTIM
-!   ENDIF
+    ENDIF
 
     IF(IPR1 <= IPR2) THEN
       ROBHDR(IOBS,MDBRST ) = ZCHSTAT_REJECT( ROBHDR(IOBS,MDBRST))
       ROBHDR(IOBS,MDBREV1) = ZCHEV1( ROBHDR(IOBS,MDBREV1),NR1EVENT%REDUNDANT)
-      WRITE(NULOUT,'(''                        ''&
+      IF (LSCDPR) WRITE(NULOUT,'(''                        ''&
        &             '' OBS: DT/NDATA '',I4,''/'',I2,&
        &             '' REF: DT/NDATA '',I4,''/'',I2  )') &
        &             (ICU-IAN),IACD2,&
@@ -429,7 +429,7 @@ LOOP_GL1: DO JOBS1 = 1, NGLSYN
     ELSE
       ROBHDR(IREFPO,MDBRST ) = ZCHSTAT_REJECT( ROBHDR(IREFPO,MDBRST))
       ROBHDR(IREFPO,MDBREV1) = ZCHEV1( ROBHDR(IREFPO,MDBREV1),NR1EVENT%REDUNDANT)
-      WRITE(NULOUT,'(''                        ''&
+      IF (LSCDPR) WRITE(NULOUT,'(''                        ''&
        &             '' REF: DT/NDATA '',I4,''/'',I2,&
        &             '' OBS: DT/NDATA '',I4,''/'',I2)') &
        &             (IRF-IAN),IACD1,&
