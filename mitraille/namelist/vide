@@ -22,6 +22,8 @@
  /
  &NAERAD
  /
+ &NAERCLI
+ /
  &NAEVOL
  /
  &NAIMPO
@@ -62,8 +64,6 @@
  /
  &NAMCOSJO
  /
- &NAMCOUPLO4
- /
  &NAMCT0
  /
  &NAMCT1
@@ -83,6 +83,8 @@
  &NAMDIM
  /
  &NAMDIMO
+ /
+ &NAMDIM_TRAJ
  /
  &NAMDPHY
  /
@@ -240,6 +242,8 @@
  /
  &NAMRIP
  /
+ &NAMRIP0
+ /
  &NAMRLX
  /
  &NAMSATS
@@ -276,6 +280,8 @@
  /
  &NAMTRANS
  /
+ &NAMTRANS0
+ /
  &NAMTS
  /
  &NAMVAR
@@ -297,6 +303,8 @@
  &NAMVARBC_TO3
  /
  &NAMVAREPS
+ /
+ &NAMVDF
  /
  &NAMVDOZ
  /

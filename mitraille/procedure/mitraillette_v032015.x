@@ -2,8 +2,8 @@
 #
 
 #=============================================================================
-#|            PORTABLE MITRAILLETTE. VERSION December 2014                   |
-#|            Designed to validate cycle CY41T1                              |
+#|            PORTABLE MITRAILLETTE. VERSION March 2015                      |
+#|            Designed to validate cycle CY41T1R2, CY42                      |
 #=============================================================================
 
 # Specifiy and store the current directory
@@ -18,7 +18,7 @@ MTR_LOC_FILE=$MITRA_HOME/mitra_home_location
 HOST=$STATION
 
 # Get the configuration
-. ${SHOME}/mitraille/protojobs_v122014/$HOST/config
+. ${SHOME}/mitraille/protojobs_v032015/$HOST/config
 
 MONOHEADER=$REF_JOBSDIR/$HOST/monoheader
 MULTIHEADER=$REF_JOBSDIR/$HOST/multiheader
@@ -202,6 +202,7 @@ cat << EOCAT | tee -a ${LOG_MIT}
 #   january 2014 revision (removal of command line)
 #   april 2014 revision (merge mitrarp/mitraillette environments)
 #   december 2014 revision
+#   march 2015 revision
 #*****************
 #
 #  Usage :  mitraillette.x CYCLE PRO_FILE mono|multi|all
@@ -240,7 +241,7 @@ cat << EOCAT | tee -a ${LOG_MIT}
 #    Namelists may contain some character chains which can be substituted by scripts.
 #
 #----------------------------------------
-#  * Protojobs scripts : ~yessadk/mitraille/protojobs_v122014
+#  * Protojobs scripts : ~yessadk/mitraille/protojobs_v032015
 #
 #---------------------------------------------------------------------------
 #  Nomenclature of output names: O[A][B][n][C][iii] for LAM models:
@@ -862,14 +863,14 @@ fi
 # 2.AR1T NH and HYD AROME E001 with physics
 #
 if [ "$CODE_JOB" = 'ar1t' ] ; then
- for extension in std pc pcc hyd ; do
-   strExtension=`echo "" | awk 'BEGIN {TLab["std"]="NoPCiter; NH d4; Settls; RDbbc";TLab["pc"]="FullPCiter; NH d4; Nesc; GWadv; nd4sys=2";TLab["pcc"]="CheapPCiter; NH d4; Nesc; GWadv; nd4sys=2";TLab["hyd"]="NoPCiter; hydrostatic; Settls";} { print TLab["'$extension'"];}'`
+ for extension in pccmad pcc pcf hydmad hyd ; do
+   strExtension=`echo "" | awk 'BEGIN {TLab["pccmad"]="CheapPCiter; NH d4; Nesc; GWadv; nd4sys=2; COMAD";TLab["pcc"]="CheapPCiter; NH d4; Nesc; GWadv; nd4sys=2";TLab["pcf"]="FullPCiter; NH d4; Nesc; GWadv; nd4sys=2";TLab["hydmad"]="NoPCiter; hydrostatic; Settls; COMAD";TLab["hyd"]="NoPCiter; hydrostatic; Settls";} { print TLab["'$extension'"];}'`
    set_job jobl_ar1t_e001_oper AR1T "Conf 001 sl2tl (cf. AROME); no DFI; ${strExtension}" "$cllistabbig" 'Conf 001 AROME B-lev; no DFI'
  done
 fi
 if [ "$CODE_JOB" = 'ar1t' -a "$CLOPTIONDM" = 'multi' ] ; then
- for extension in pccios ; do
-   strExtension=`echo "" | awk 'BEGIN {TLab["pccios"]="CheapPCiter; NH d4; Nesc; GWadv; nd4sys=2; io_server";} { print TLab["'$extension'"];}'`
+ for extension in pccmadios ; do
+   strExtension=`echo "" | awk 'BEGIN {TLab["pccmadios"]="CheapPCiter; NH d4; Nesc; GWadv; nd4sys=2; COMAD; io_server";} { print TLab["'$extension'"];}'`
    set_job jobl_ar1t_e001_oper AR1T "Conf 001 sl2tl (cf. AROME); no DFI; ${strExtension}" "$cllistabiobig" 'Conf 001 AROME B-lev; no DFI'
  done
 fi
@@ -891,16 +892,6 @@ if [ "$CODE_JOB" = 'axsy' -a "$CLOPTIONDM" = 'mono' ] ; then
 fi
 
 # ===== LAM model additional optional scripts ===================================================================================
-
-#
-# 2.AS1T NH AROME E001
-#
-if [ "$CODE_JOB" = 'as1t' ] ; then
- for extension in sl2 sl2_adiab sl2_hyd sl3 ; do
-   strExtension=`echo "" | awk 'BEGIN {TLab["sl2"]="sl2tl; d4; Settls; RDbbc";TLab["sl2_adiab"]="sl2tl adiab; d4; Settls; RDbbc";TLab["sl2_hyd"]="sl2tl; Settls";TLab["sl3"]="sl3tl; d4; Settls; RDbbc";} { print TLab["'$extension'"];}'`
-   set_job jobl_as1t_e001_oper AS1T "Conf 001NH (cf. AROME large dom); no DFI; NoPCiter; ${strExtension}" "$cllistabbig" 'Conf 001 AROME large dom B-lev; no DFI' 
- done
-fi
 
 #
 # 2.AI1T hydrostatic HIRLAM-type of E001 (2TLSL+HIRLAM physics+B-level)

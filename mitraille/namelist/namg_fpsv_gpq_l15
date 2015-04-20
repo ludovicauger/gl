@@ -25,6 +25,8 @@
    LSRTM=.FALSE.,
    NMCICA=0,
  /
+ &NAERCLI
+ /
  &NAEVOL
  /
  &NAIMPO
@@ -45,7 +47,7 @@
    LELAM=.FALSE.,
    LECMWF=.FALSE.,
    CUSTOP='h00',
-   TSTEP=60.,
+   UTSTEP=60.,
    LSLAG=.FALSE.,
    NSUPERSEDE=1,
  /
@@ -79,13 +81,9 @@
  /
  &NAMCOSJO
  /
- &NAMCOUPLO4
- /
  &NAMCT0
    NFPOS=2,
    NSPPR=0,
-   LOPT_SCALAR=XLOPT_SCALAR,
-   NPRINTLEV=0,
    LALLOPR=.FALSE.,
    NUNDEFLD=-99999999,
  /
@@ -110,6 +108,8 @@
    NPROMA=-50,
  /
  &NAMDIMO
+ /
+ &NAMDIM_TRAJ
  /
  &NAMDPHY
  /
@@ -246,6 +246,8 @@
    MBX_SIZE=substr6,
    NPROC=substrC,
    MP_TYPE=XMP_TYPE,
+   LOPT_SCALAR=XLOPT_SCALAR,
+   NPRINTLEV=0,
  /
  &NAMPAR1
    NSTRIN=substrC,
@@ -300,6 +302,8 @@
  /
  &NAMRIP
  /
+ &NAMRIP0
+ /
  &NAMRLX
  /
  &NAMSATS
@@ -340,6 +344,8 @@
    LUSERPNM=.TRUE.,
    LKEEPRPNM=.TRUE.,
  /
+ &NAMTRANS0
+ /
  &NAMTS
  /
  &NAMVAR
@@ -361,6 +367,8 @@
  &NAMVARBC_TO3
  /
  &NAMVAREPS
+ /
+ &NAMVDF
  /
  &NAMVDOZ
  /
