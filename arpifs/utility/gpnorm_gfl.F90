@@ -106,12 +106,14 @@ ELSE
 
   IFLD=0
   DO JGFL=1,NUMFLDS
-      IF(YCOMP(JGFL)%LGP.AND.LLNOT_TL_AD &
+    IF(YCOMP(JGFL)%LGP)THEN
+      IF(LLNOT_TL_AD &
                               & .OR.(YCOMP(JGFL)%CNAME==' LIQUID WATER'.OR.&
                               &      YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
                               &      YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
                               &      YCOMP(JGFL)%CNAME==' HUMIDITY')) THEN
-      IFLD=IFLD+1
+        IFLD=IFLD+1
+      ENDIF
     ENDIF
   ENDDO
   IFIELDS=IFLD
@@ -126,37 +128,39 @@ ELSE
   
   IFLD=0
   DO JGFL=1,NUMFLDS
-      IF(YCOMP(JGFL)%LGP.AND.LLNOT_TL_AD &
+    IF(YCOMP(JGFL)%LGP)THEN
+      IF(LLNOT_TL_AD &
                               & .OR.(YCOMP(JGFL)%CNAME==' LIQUID WATER'.OR.&
                               &      YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
                               &      YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
                               &      YCOMP(JGFL)%CNAME==' HUMIDITY')) THEN
-      IFLD=IFLD+1
+        IFLD=IFLD+1
 
-      ZMINBLK(IFLD,:)=GFL(1,1,JGFL,1)
-      ZMAXBLK(IFLD,:)=GFL(1,1,JGFL,1)
+        ZMINBLK(IFLD,:)=GFL(1,1,JGFL,1)
+        ZMAXBLK(IFLD,:)=GFL(1,1,JGFL,1)
 
-      CALL GSTATS(1427,0)
+        CALL GSTATS(1427,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IST,IEND,IBL,JF,JL)
-      DO JKGLO=1,NGPTOT,NPROMA
-        IST=1
-        IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-        IBL=(JKGLO-1)/NPROMA+1
-        DO JL=IST,IEND
-          ZGP(JL,IFLD,IBL) = 0.0_JPRB
-        ENDDO
-        DO JF=1,NFLEVG
+        DO JKGLO=1,NGPTOT,NPROMA
+          IST=1
+          IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+          IBL=(JKGLO-1)/NPROMA+1
           DO JL=IST,IEND
-            ZGP(JL,IFLD,IBL) = ZGP(JL,IFLD,IBL)+GFL(JL,JF,JGFL,IBL)
-            ZMINBLK(IFLD,IBL) = MIN(ZMINBLK(IFLD,IBL),GFL(JL,JF,JGFL,IBL))
-            ZMAXBLK(IFLD,IBL) = MAX(ZMAXBLK(IFLD,IBL),GFL(JL,JF,JGFL,IBL))
+            ZGP(JL,IFLD,IBL) = 0.0_JPRB
+          ENDDO
+          DO JF=1,NFLEVG
+            DO JL=IST,IEND
+              ZGP(JL,IFLD,IBL) = ZGP(JL,IFLD,IBL)+GFL(JL,JF,JGFL,IBL)
+              ZMINBLK(IFLD,IBL) = MIN(ZMINBLK(IFLD,IBL),GFL(JL,JF,JGFL,IBL))
+              ZMAXBLK(IFLD,IBL) = MAX(ZMAXBLK(IFLD,IBL),GFL(JL,JF,JGFL,IBL))
+            ENDDO
           ENDDO
         ENDDO
-      ENDDO
 !$OMP END PARALLEL DO
-      CALL GSTATS(1427,1)
-      ZMIN(IFLD)=MINVAL(ZMINBLK(IFLD,1:NGPBLKS))
-      ZMAX(IFLD)=MAXVAL(ZMAXBLK(IFLD,1:NGPBLKS))
+        CALL GSTATS(1427,1)
+        ZMIN(IFLD)=MINVAL(ZMINBLK(IFLD,1:NGPBLKS))
+        ZMAX(IFLD)=MAXVAL(ZMAXBLK(IFLD,1:NGPBLKS))
+      ENDIF
     ENDIF
   ENDDO
 
@@ -172,15 +176,18 @@ ELSE
   IF (MYPROC == 1.OR.NPROC == 1) THEN
     IFLD=0
     DO JGFL=1,NUMFLDS
-      IF(YCOMP(JGFL)%LGP.AND.LLNOT_TL_AD &
-                              & .OR.(YCOMP(JGFL)%CNAME==' LIQUID WATER'.OR.&
-                              &      YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
-                              &      YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
-                              &      YCOMP(JGFL)%CNAME==' HUMIDITY')) THEN
-        IFLD=IFLD+1
-        WRITE(NULOUT,'(5(1X,A))') 'GPNORM',YCOMP(JGFL)%CNAME,'    AVERAGE         ',&
-         & '     MINIMUM        ','      MAXIMUM        '
-        WRITE(NULOUT,'(9X,A5,3(1X,E21.15))') 'AVE  ',ZAVE(IFLD)/NFLEVG,ZMIN(IFLD),ZMAX(IFLD)
+      IF(YCOMP(JGFL)%LGP)THEN
+        IF(LLNOT_TL_AD &
+                                & .OR.(YCOMP(JGFL)%CNAME==' LIQUID WATER'.OR.&
+                                &      YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
+                                &      YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
+                                &      YCOMP(JGFL)%CNAME==' HUMIDITY')) THEN
+
+          IFLD=IFLD+1
+          WRITE(NULOUT,'(5(1X,A))') 'GPNORM',YCOMP(JGFL)%CNAME,'    AVERAGE         ',&
+           & '     MINIMUM        ','      MAXIMUM        '
+          WRITE(NULOUT,'(9X,A5,3(1X,E21.15))') 'AVE  ',ZAVE(IFLD)/NFLEVG,ZMIN(IFLD),ZMAX(IFLD)
+        ENDIF
       ENDIF
     ENDDO
   ENDIF

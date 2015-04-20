@@ -40,7 +40,7 @@
       REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       
       REAL    (KIND=JPRB) :: ZLAT, ZLON, ZDUM, ZT10H
-      INTEGER (KIND=JPIM) :: I_LINE_THIN, I_FOV_THIN, I_SWATH, NCHAN
+      INTEGER (KIND=JPIM) :: I_LINE_THIN, I_FOV_THIN, I_SWATH
       INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, J_SUBSET, IEL, IK, IC
       INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ
       INTEGER (KIND=JPIM) :: ISENS, IOFF
@@ -130,7 +130,7 @@
                     ZLON  = BUFR_ROUND(VALUES (IOFF+20))
                     ICHAN = VALUES (IOFF+21) ! Number of channels
 
-                    IF (I_SWATH == 1) THEN
+                    IF (I_SWATH == 9) THEN
                       ! 10 GHz is only in swath 1
                       ZT10H = VALUES (IOFF+33)
                     ELSE
@@ -139,12 +139,7 @@
                     ENDIF
 
                     IF( .NOT. ALLOCATED(ZTB) ) THEN
-                      NCHAN=ICHAN
-                      ALLOCATE(ZTB(NCHAN),IQUALITY(NCHAN))
-                    ELSE
-                      IF( NCHAN /= ICHAN) THEN
-                        LREJECT=.TRUE.
-                      ENDIF
+                      ALLOCATE(ZTB(I_SWATH),IQUALITY(I_SWATH))
                     ENDIF
 
                     ! Satellite azimuth angle calculation
@@ -157,24 +152,30 @@
                     ! Azimuth stored in COORDINATES SIGNIFICANCE field
                     VALUES (IOFF+3) = CALC_AZIMUTH(LAT_SCAN,LON_SCAN,LAT_SPACECRAFT,LON_SPACECRAFT)  ! PWL    
 
-                    ! Extract TBs and quality flag for checking
-                    DO IC = 1, NCHAN  
-                      ZTB(IC)      = VALUES (IOFF+27+(IC-1)*6)
-                      IQUALITY(IC) = VALUES (IOFF+24+(IC-1)*6)
-                    ENDDO
+                    IF( I_SWATH == ICHAN) THEN
 
-                    !* Check for sensible brightness temperatures
-                    IF( ANY( ZTB > 350. .OR. ZTB <  50. ) ) THEN
-                      LREJECT=.TRUE.
-                      PRINT*, 'Bad GMI radiance(s):',ZTB
-                      PRINT*, 'PWL MESSAGE, SUBSET',I_MESSAGE,IK
-                    END IF     
+                      ! Extract TBs and quality flag for checking
+                      DO IC = 1, I_SWATH  
+                        ZTB(IC)      = VALUES (IOFF+27+(IC-1)*6)
+                        IQUALITY(IC) = VALUES (IOFF+24+(IC-1)*6)
+                      ENDDO
 
-                    !* Check for sensible brightness temperatures
-                    IF( ANY( IQUALITY /= 0 ) ) THEN
+                      !* Check for sensible brightness temperatures
+                      IF( ANY( ZTB > 350. .OR. ZTB <  50. ) ) THEN
+                        LREJECT=.TRUE.
+                        PRINT*, 'Bad GMI radiance(s):',ZTB
+                        PRINT*, 'PWL MESSAGE, SUBSET',I_MESSAGE,IK
+                      END IF     
+
+                      !* Check for sensible brightness temperatures
+                      IF( ANY( IQUALITY /= 0 ) ) THEN
+                        LREJECT=.TRUE.
+                        PRINT*, 'Bad GMI quality flag(s)'
+                      END IF   
+
+                    ELSE
                       LREJECT=.TRUE.
-                      PRINT*, 'Bad GMI quality flag(s)'
-                    END IF   
+                    ENDIF
 
                     IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
                     &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &

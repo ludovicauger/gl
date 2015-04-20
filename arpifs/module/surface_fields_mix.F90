@@ -194,7 +194,7 @@ TYPE TYPE_SFL_LAKEB
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YLSHF  ! lake shape factor
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YLICD  ! lake ice depth
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YLMLD  ! lake mixed-layer depth
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSL(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSL(:) => NULL()
 END TYPE TYPE_SFL_LAKEB
 
 ! * Group RR=RESVR: surface prognostic quantities (ECMWF) or
