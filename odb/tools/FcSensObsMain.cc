@@ -1,3 +1,4 @@
+#ifdef ODB_API_SUPPORT
 
 #include <iostream>
 #include <string>
@@ -19,3 +20,16 @@ main(int argc, char *argv[])
   sodb.matchup();
 
 }
+#else
+
+#include <iostream>
+
+using namespace std;
+
+int
+main()
+{
+  cout << "This program needs ODB_API SUPPORT. Please recompile.\n";
+   return 1;
+} 
+#endif

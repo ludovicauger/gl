@@ -1,3 +1,5 @@
+#ifdef ODB_API_SUPPORT
+
 #include "FcSensObs.h"
 
 #include <iostream>
@@ -254,3 +256,16 @@ int FcSensObs::compute_total_count(const PathName &db)
 
 }
 }
+#else
+
+#include <iostream>
+
+using namespace std;
+
+int
+main()
+{
+  cout << "This program needs at least ODB_API SUPPORT. Please recompile.\n";
+   return 1;
+} 
+#endif
