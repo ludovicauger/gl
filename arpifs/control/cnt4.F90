@@ -912,8 +912,6 @@ DO JSTEP=NSTAR2,ISTOP
       ELSEIF(NSTOP > 0) THEN
         CALL GRIDFPOS_SAVEFU(LLRQCFU,LLRQXFU,KSAVE=1_JPIM)
       ENDIF
-  !   Not-lagged post-processing of physical fields
-      CALL GRIDFPOS (LLRQCFU,LLRQXFU,.FALSE.)
 
       ! Prepare input data for post-processing
         CALL GSTATS(30,0)

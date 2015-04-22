@@ -37,16 +37,17 @@ SUBROUTINE ELSRW(LDIFI, LDREADCOU)
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      B. Bochenek (Oct 2013): EWB1, EWB2 removed, LLSWAP -> LLREADCOU
 !      P.Marguinaud(Oct 2014): Read coupling files from IO server
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NSTOP
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMINI   , ONLY : LDFI
 USE YOMDFI   , ONLY : NEDFI    ,NSTDFI
+USE YOMRIP   , ONLY : YRRIP
 USE ELBC0A_MOD,ONLY : LCCPL
 USE ELBC0B_MOD,ONLY : YRELBC0B
 
@@ -70,6 +71,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSRW',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NSTOP=>YRRIP%NSTOP)
 !----------------------------------------------------------------------
 !*    1. Fist time step
 !      ----------------
@@ -103,5 +106,6 @@ IF (PRESENT (LDREADCOU)) LDREADCOU = LLREADCOU
 
 
 !----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ELSRW',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSRW

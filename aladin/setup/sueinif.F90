@@ -47,19 +47,20 @@ SUBROUTINE SUEINIF(KFIC,LDFIRST,YDSP)
 !    K. Yessad (Nov 2012): new name SUEINIF.
 !    R. El Khatib   21-Aug-2013 file inquiry by only 1 mpi task
 !    B. Bochenek    04-Apr-2014 Phasing to CY40R2, Add optional YDSP
-!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!    R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!    B. Bochenek (Apr 2015): Phasing: move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMOPH   , ONLY : CETSTAMP, LBCINC
+USE YOMOPH   , ONLY : YROPH
 USE YOMPHY   , ONLY : YRPHY
 USE YOMCT0   , ONLY : NCONF    ,LSPRT    ,LFBDAP,&
  & LNHDYN   ,NFRCORM   ,LARPEGEF_RDGP_INIT  
 USE YOMDYNA  , ONLY : LRWSDLR 
-USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
-USE YOMXFU   , ONLY : LXFU     ,LREAXFU
+USE YOMCFU   , ONLY : YRCFU
+USE YOMXFU   , ONLY : YRXFU
 USE SURFACE_FIELDS_MIX   , ONLY : YRSURF
 USE YOM_YGFL , ONLY : YGFL
 USE ELBC0B_MOD,ONLY : YRELBC0B
@@ -99,7 +100,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEINIF',0,ZHOOK_HANDLE)
-ASSOCIATE(LREASUR=>YRPHY%LREASUR)
+ASSOCIATE(LREASUR=>YRPHY%LREASUR, CETSTAMP=>YROPH%CETSTAMP, &
+ & LBCINC=>YROPH%LBCINC, LCUMFU=>YRCFU%LCUMFU, LREACFU=>YRCFU%LREACFU, &
+ & LXFU=>YRXFU%LXFU, LREAXFU=>YRXFU%LREAXFU )
 
 !----------------------------------------------------------------------
 

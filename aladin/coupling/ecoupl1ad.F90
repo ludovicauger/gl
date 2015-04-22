@@ -30,12 +30,12 @@ SUBROUTINE ECOUPL1AD
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed namelists and functions
 !      B. Bochenek (Oct 2013) use of ELBC3_MOD removed
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NSTOP
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : YRDYN
@@ -48,6 +48,7 @@ USE ELBC0A_MOD,ONLY : LQCPL    ,NECOAD
 USE ELBC0B_MOD,ONLY : YRELBC0B
 USE ELBC0C_MOD,ONLY : YRELBC0C
 USE YEMGEOLBC, ONLY : YRGEOLBC
+USE YOMRIP   , ONLY : YRRIP
 ! ----------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -77,7 +78,7 @@ ASSOCIATE( &
  & GMVT1=>YRGMV%GMVT1, GMVT1S=>YRGMV%GMVT1S, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NGPBLKS=>YRDIM%NGPBLKS, &
- & TSTEP=>YRDYN%TSTEP)
+ & TSTEP=>YRRIP%TSTEP, NSTOP=>YRRIP%NSTOP)
 ! ----------------------------------------------------------------------------
 
 !*     2. RELAXATION, AND UPDATE ..T1 ARRAYS.

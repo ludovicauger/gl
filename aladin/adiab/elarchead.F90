@@ -84,13 +84,14 @@ SUBROUTINE ELARCHEAD(KPROMA,KSTART,KPROF,KFLEV,YDSL,YDGSGEOM,PSCO,PCCO,PSCO5,PCC
 !       K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !       K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !       G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM 
+!       B.Bochenek (Apr 2015): Phasing: move some variables.
 ! ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LVERCOR
 USE YOMDYN   , ONLY : YRDYN
+USE YOMDYNA  , ONLY : LVERCOR
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YEMGEO   , ONLY : YREGEO
 USE YEMGSL   , ONLY : YREGSL

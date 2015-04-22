@@ -68,6 +68,7 @@ SUBROUTINE EWRLSGRAD
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      K. Yessad (May 2012): externalisation of coupling.
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -76,15 +77,17 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   ,ONLY : NULOUT   ,NULUSR3
 USE YOMDIM   ,ONLY : YRDIM
 USE YOMDIMV  ,ONLY : YRDIMV
-USE YOMCT0   ,ONLY : CNMEXP   ,NSTOP    ,LRUBC     ,NPRINTLEV
+USE YOMCT0   ,ONLY : CNMEXP
 USE YOMDFI   ,ONLY : NSTDFI   ,NSTDFIA
 USE YOMCT3   ,ONLY : NSTEP
 USE YOMDYN   ,ONLY : YRDYN
+USE YOMDYNA  ,ONLY : LRUBC
 USE YOMINI   ,ONLY : LBIAS
-USE YOMOPH   ,ONLY : CNMCA    ,LINC
-USE YOMRIP   ,ONLY : NINDAT   ,NSSSSS
+USE YOMOPH   ,ONLY : YROPH
+USE YOMRIP   ,ONLY : YRRIP
+USE YOMRIP0  ,ONLY : NINDAT   ,NSSSSS
 USE YOMMP    ,ONLY : YRMP
-USE YOMMP0   ,ONLY : LSPLIT   ,MYPROC    ,NPROC    ,NPRGPNS  ,NPRGPEW   ,LOUTPUT
+USE YOMMP0   ,ONLY : LSPLIT   ,MYPROC    ,NPROC    ,NPRGPNS  ,NPRGPEW, LOUTPUT ,NPRINTLEV
 USE YOMTAG   ,ONLY : MTAGDISTGP
 USE MPL_MODULE
 USE YOM_YGFL ,ONLY : YGFL
@@ -138,7 +141,8 @@ ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NDGENL=>YRDIM%NDGENL, NDLON=>YRDIM%NDLON, &
  & NFRSTLAT=>YRMP%NFRSTLAT, &
  & NGFL_EXT=>YGFL%NGFL_EXT, YQ=>YGFL%YQ, YL=>YGFL%YL, YI=>YGFL%YI, &
- & TSTEP=>YRDYN%TSTEP)
+ & TSTEP=>YRRIP%TSTEP, NSTOP=>YRRIP%NSTOP, &
+ & CNMCA=>YROPH%CNMCA, LINC=>YROPH%LINC)
 
 !     ------------------------------------------------------------------
 

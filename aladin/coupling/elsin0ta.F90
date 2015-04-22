@@ -46,12 +46,13 @@ SUBROUTINE ELSIN0TA
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      B. Bochenek (Oct 2013): computations of EWB1 and EWB2 removed
 !                              LLSWAP -> LLREADCOU
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NCONF   ,NSTOP
+USE YOMCT0   , ONLY : NCONF
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMINI   , ONLY : LDFI    ,LBIAS
@@ -60,6 +61,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE ELBC0A_MOD,ONLY : LQCPL   ,NECOAD  ,NECOTL  ,LE0COTA  ,LTENC
 USE ELBC0B_MOD,ONLY : YRELBC0B
 USE ELBC0C_MOD,ONLY : YRELBC0C
+USE YOMRIP   , ONLY : YRRIP
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -73,6 +75,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSIN0TA',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NSTOP=>YRRIP%NSTOP)
 !----------------------------------------------------------------------
 
 !*   1. Test logical switches to prevent unforeseen use
@@ -141,5 +145,6 @@ IF (LE0COTA) THEN
 ENDIF
 
 !----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ELSIN0TA',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSIN0TA

@@ -36,6 +36,7 @@ SUBROUTINE ETRANSDIR_JBAD(KSCALE,PSPA3,PSPA2,PSPA1,PGP3,PGP2)
 !        Original : 05-05-24
 !        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !        T. Montmerle (May 2011) : oopsimization
+!        B. Bochenek (Apr 2015): Phasing: update
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,7 +81,7 @@ REAL(KIND=JPRB), ALLOCATABLE ::  ZGP(:,:,:)
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_JBAD',0,ZHOOK_HANDLE)
 ASSOCIATE( &
  & NFTHER=>YRDIMF%NFTHER, &
- & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, &
  & NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, &
  & NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP)
 !     ------------------------------------------------------------------
@@ -170,7 +171,7 @@ ZMEANV(:) = PSPA1(:,2)
 !     -----------------------------------
 
 CALL EDIR_TRANSAD(PSPSCALAR=ZSPSCA(:,:),&
-   & KPROMA=NPROMA,KVSETSC=IVSETSC,PGP=ZGP(:,:,:))
+   & KRESOL=NRESOL,KPROMA=NPROMA,KVSETSC=IVSETSC,PGP=ZGP(:,:,:))
 
 !     -----------------------------------------------------------
 !*    5. copy ZGP content into outputs PGP2 and PGP3

@@ -65,6 +65,7 @@ SUBROUTINE SUPHEC(KULOUT)
 !      J. Hague      21-08-2013 Remove YSP_SBD and Compute ICCS
 !      K. Yessad (July 2014): Move some variables.
 !      F. Vana & M. Kharoutdinov 09-Feb-2015: Consistency check for CRM sub-model top.
+!      B. Bochenek (Apr 2015): Phasing: put call to surf_inc inside 'if' condition
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -93,6 +94,7 @@ USE YOM_PHYS_GRID, ONLY : PHYS_GRID
 USE YOMCOAPHY, ONLY : YRCOAPHY
 USE YOMDYNCORE,ONLY : RCORIOI, RPLRG
 USE YOMMCC    ,ONLY : YRMCC
+USE YOS_SURF  ,ONLY : ALLO_SURF
 !J USE SURFACE_FIELDS_MIX, ONLY : YSP_SBD
 USE CRMDIMS  , ONLY : crm_nz
 
@@ -316,6 +318,8 @@ ELSEIF (.NOT.LRAY) THEN
     & LD_LSCMEC=LSCMEC,LD_LROUGH=LROUGH,PEXTZ0M=REXTZ0M,PEXTZ0H=REXTZ0H,&
     & PTHRFRTI=RTHRFRTI,PTSTAND=TSTAND,PXP=XP,PRCCNSEA=RCCNSEA,PRCCNLND=RCCNLND,&
     & PRLAIINT=RLAIINT,PRSUN=RSUN,PRCORIOI=RCORIOI,PRPLRG=RPLRG,YDSURF=YSURF)
+ELSE
+  CALL ALLO_SURF(YSURF)
 ENDIF
 
 

@@ -37,6 +37,7 @@ SUBROUTINE ETRANSDIR_JB(KSCALE,PSPA3,PSPA2,PSPA1,PGP3,PGP2)
 !        05-Mar-06 :B.Chapnik, Phasing w/CY30R2, splits input PGP into PGP2 and PGP3
 !        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !        T. Montmerle (May 2011) : oopsimization
+!        B. Bochenek (Apr 2015): Phasing: update
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,7 +82,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:,:)
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_JB',0,ZHOOK_HANDLE)
 ASSOCIATE( &
  & NFTHER=>YRDIMF%NFTHER, &
- & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
+ & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, &
  & NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, &
  & NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP)
 !     ------------------------------------------------------------------
@@ -167,7 +168,7 @@ ZGP(:,NFLEVG*CVA_DATA%NVA3D+1:NFLEVG*CVA_DATA%NVA3D+CVA_DATA%NVA2D,:) = PGP2(:,1
 !     -----------------------------------
 
 CALL EDIR_TRANS(PSPSCALAR=ZSPSCA(:,:),&
-   & KPROMA=NPROMA,KVSETSC=IVSETSC,PGP=ZGP(:,:,:))
+   & KRESOL=NRESOL,KPROMA=NPROMA,KVSETSC=IVSETSC,PGP=ZGP(:,:,:))
 
 !     ----------------------------------------------
 !*    3. Transfer into working arrays for transforms

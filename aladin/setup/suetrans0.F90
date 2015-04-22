@@ -33,6 +33,7 @@ SUBROUTINE SUETRANS0(CDMODE)
 !     --------------
 !        Original : 01-04-18 in SUETRANS
 !        T.Wilhelmsson and K. Yessad (Jan 2014): move code in SUETRANS0.
+!        B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,10 +41,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSDOM
 USE YOMLUN   , ONLY : NULOUT, NULERR, NULNAM
-USE YOMCT0   , ONLY : NPRINTLEV
 USE YOMMP0   , ONLY : NPROC, NPRGPNS, NPRGPEW, NPRTRW, LOUTPUT, LMPOFF, &
  & NCOMBFLEN, LEQ_REGIONS, LSYNC_TRANS, &
- & N_REGIONS_NS, N_REGIONS_EW, N_REGIONS, MYPROC,MY_REGION_NS,MY_REGION_EW, NGPSET2PE
+ & N_REGIONS_NS, N_REGIONS_EW, N_REGIONS, MYPROC,MY_REGION_NS,MY_REGION_EW, NGPSET2PE, &
+ & NPRINTLEV
 USE YOMTRANS , ONLY : NPROMATR, NEPROMATR, NMAX_RESOL, RDISTR_E, LMONO_TRANS, &
  & LUSEFLT, LUSERPNM, LKEEPRPNM
 USE YOMCST   , ONLY : RA
@@ -63,7 +64,7 @@ CHARACTER(LEN=5) :: CLMODE
 
 !      -----------------------------------------------------------------
 
-#include "namtrans.nam.h"
+#include "namtrans0.nam.h"
 
 #include "setup_trans0.h"
 #include "etrans_end.h"
@@ -97,8 +98,8 @@ LKEEPRPNM = .FALSE.
 
 !*     2.  Read namelist
 
-CALL POSNAM(NULNAM,'NAMTRANS')
-READ(NULNAM,NAMTRANS)
+CALL POSNAM(NULNAM,'NAMTRANS0')
+READ(NULNAM,NAMTRANS0)
 
 !      -----------------------------------------------------------------
 

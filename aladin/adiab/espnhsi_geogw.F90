@@ -65,6 +65,7 @@ SUBROUTINE ESPNHSI_GEOGW(&
 !       K. Yessad (Feb 2012): tests on CDCONF and LL3D in the caller, simplifications.
 !       A. Bogatchev 11-04-2013 phsing cy40, coherence with modified modules
 !                               and renamed namelists and functions
+!       B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,7 +83,9 @@ USE YOMLAP   , ONLY : TLAP
 USE YEMLAP   , ONLY : TLEP
 USE YOMGEM   , ONLY : YRGEM
 USE YOMCVER  , ONLY : LVFE_DBCS,LVFE_DBCT,LVFE_DERIB
-USE SPGEOM_MOD, ONLY : ESCGMAP
+USE YOMRIP   , ONLY : YRRIP
+USE SPGEOM_MOD, ONLY : YSPGEOM
+
 
 !     ------------------------------------------------------------------
 
@@ -161,7 +164,7 @@ ASSOCIATE( &
  & SIHEG2=>YRDYN%SIHEG2, &
  & SITR=>YRDYN%SITR, &
  & SITRA=>YRDYN%SITRA, &
- & TDT=>YRDYN%TDT, &
+ & TDT=>YRRIP%TDT, &
  & RBTS2=>YRDYN%RBTS2, &
  & LIMPF=>YRDYN%LIMPF, &
  & NISNAX=>YREDIM%NISNAX, &
@@ -169,7 +172,8 @@ ASSOCIATE( &
  & NPTRSV=>YRMP%NPTRSV, NPTRSVF=>YRMP%NPTRSVF, &
  & RSTRET=>YRGEM%RSTRET, &
  & LESIDG=>YREDYN%LESIDG, &
- & NFLEVG=>YRDIMV%NFLEVG)
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & ESCGMAP=>YSPGEOM%ESCGMAP)
 
 IF (LHOOK) CALL DR_HOOK('ESPNHSI_GEOGW',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------

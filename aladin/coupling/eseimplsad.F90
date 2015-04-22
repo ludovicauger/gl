@@ -44,6 +44,7 @@ SUBROUTINE ESEIMPLSAD(PGM,PGT3GMV,PGT3GMVS)
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed namelists and functions
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,6 +59,7 @@ USE YEMDYN   , ONLY : YREDYN
 USE YOMGEM   , ONLY : YRGEM
 USE ELBC0C_MOD,ONLY : YRELBC0C
 USE YEMGEOLBC, ONLY : YRGEOLBC
+USE YOMRIP   , ONLY : YRRIP
 
 !---------------------------------------------------------------------- 
 
@@ -103,7 +105,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------- 
 ASSOCIATE( &
  & SITRA=>YRDYN%SITRA, &
- & TDT=>YRDYN%TDT, &
+ & TDT=>YRRIP%TDT, &
  & LESIDG=>YREDYN%LESIDG, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & RSTRET=>YRGEM%RSTRET)

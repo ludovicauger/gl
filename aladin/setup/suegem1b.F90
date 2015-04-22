@@ -59,6 +59,7 @@ SUBROUTINE SUEGEM1B
 !      K. Yessad (Dec 2011): renaming into SUEGEM1B; make it the mirror of SUGEM1B.
 !      B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -66,9 +67,9 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI
 USE YOMDIM   , ONLY : YRDIM
 USE YOMGEM   , ONLY : YRGEM
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, LRETCFOU, LWRTCFOU
+USE YOMCT0   , ONLY : LALLOPR, LRETCFOU, LWRTCFOU
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : LOUTPUT, MYSETW, MY_REGION_EW
+USE YOMMP0   , ONLY : LOUTPUT, MYSETW, MY_REGION_EW, NPRINTLEV
 USE YOMMP    , ONLY : YRMP
 USE YEMGEO   , ONLY : YREGEO
 

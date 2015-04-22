@@ -49,6 +49,7 @@ SUBROUTINE ESPCHORAD(YDLAP,YDLEP,KSTA,KEND,LDONEM,&
 !   K. Yessad (Feb 2012): tests on CDCONF in the caller.
 !   A.Bogatchev 11-04-2013 phasinc cy40, coherence with modified modules
 !                          and renamed nsmelists and functions
+!   B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,6 +65,7 @@ USE YOMDYN   , ONLY : YRDYN
 USE YEMDYN   , ONLY : YREDYN
 USE YOMLAP   , ONLY : TLAP   
 USE YEMLAP   , ONLY : TLEP
+USE YOMRIP   , ONLY : YRRIP
 USE YOM_YGFL , ONLY : YGFL
 USE OML_MOD  , ONLY : OML_GET_NUM_THREADS
 
@@ -100,7 +102,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 ASSOCIATE( &
- & LSPT=>YRDIMF%LSPT, RCORDIT=>YRDYN%RCORDIT, TDT=>YRDYN%TDT, &
+ & LSPT=>YRDIMF%LSPT, RCORDIT=>YRDYN%RCORDIT, TDT=>YRRIP%TDT, &
  & YCOMP=>YGFL%YCOMP, &
  & RDIVORE=>YREDYN%RDIVORE, RDIDIVE=>YREDYN%RDIDIVE, RDSVORE=>YREDYN%RDSVORE, &
  & RDSDIVE=>YREDYN%RDSDIVE, RDITE=>YREDYN%RDITE, RDIGFLE=>YREDYN%RDIGFLE, &

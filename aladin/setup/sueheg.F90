@@ -39,6 +39,7 @@ SUBROUTINE SUEHEG
 !     --------------
 !      K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
 !      A.Bogatchev 15-04-2013 YRDIMV%NFLEVG => YOMDIMV, YRLAP in YOMLAP
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,7 +55,8 @@ USE YEMDYN   , ONLY : YREDYN
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMLUN   , ONLY : NULOUT
-USE SPGEOM_MOD, ONLY : ESCGMAP
+USE YOMRIP   , ONLY : YRRIP
+USE SPGEOM_MOD, ONLY : YSPGEOM
 
 !     ------------------------------------------------------------------
 
@@ -83,13 +85,14 @@ ASSOCIATE( &
  & SIVP=>YRDYN%SIVP, &
  & SIHEG=>YRDYN%SIHEG, &
  & SIHEG2=>YRDYN%SIHEG2, &
- & TDT=>YRDYN%TDT, &
+ & TDT=>YRRIP%TDT, &
  & RBTS2=>YRDYN%RBTS2, &
  & SITIME=>YRDYN%SITIME, &
  & LESIDG=>YREDYN%LESIDG, &
  & NISNAX=>YREDIM%NISNAX, &
  & NFLEVG=>YRDIMV%NFLEVG, &
- & NSMAX=>YRDIM%NSMAX, NSPEC=>YRDIM%NSPEC, NUMP=>YRDIM%NUMP)
+ & NSMAX=>YRDIM%NSMAX, NSPEC=>YRDIM%NSPEC, NUMP=>YRDIM%NUMP, &
+ & ESCGMAP=>YSPGEOM%ESCGMAP )
 
 IF (LHOOK) CALL DR_HOOK('SUEHEG',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------

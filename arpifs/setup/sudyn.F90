@@ -139,6 +139,7 @@ USE YOMLDDH  , ONLY : YRLDDH
 USE INTDYNSL_MOD, ONLY : SUINTDYNSL
 USE YEMDYN   , ONLY : YREDYN
 USE YOMSTA   , ONLY : YRSTA
+USE YEMGEO   , ONLY : YREGEO
 
 !     ------------------------------------------------------------------
 IMPLICIT NONE
@@ -1330,7 +1331,6 @@ IF (L3DTURB.AND.(.NOT.LMPHYS)) THEN
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
 
-
 !*       3.18  Convert frequency for update of gaseous transmissions
 !              from hours to timesteps (this belongs to SU0PHY but TSTEP
 !              is not known yet when SU0PHY is called)
@@ -1348,6 +1348,14 @@ IF ( NRAY > 1 ) THEN
     NTHRAYFR=-NTHRAYFR*ZSTPHR+0.5_JPRB
     WRITE(KULOUT,'('' NTHRAYFR converted to timesteps = '',I5)') NTHRAYFR
   ENDIF
+ENDIF
+
+!*       3.19  No implicit Coriolis for LELAM.AND.(.NOT.LMAP).
+
+IF ( LELAM.AND.(.NOT.YREGEO%LMAP) ) THEN
+  LADVF=.FALSE.
+  LADVFW=.FALSE.
+  RW2TLFF=0.0_JPRB
 ENDIF
 
 !     ------------------------------------------------------------------

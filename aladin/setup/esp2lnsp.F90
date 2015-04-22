@@ -37,6 +37,7 @@ SUBROUTINE ESP2LNSP(PSPEC)
 !        Original : 02-02-19
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev 15-04-2013 MYSETV => YOMMP0
+!        B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,7 +65,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edir_trans.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT, NBSETSP=>YRMP%NBSETSP )
+ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT, NRESOL=>YRDIM%NRESOL, &
+ & NBSETSP=>YRMP%NBSETSP )
 IF (LHOOK) CALL DR_HOOK('ESP2LNSP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -80,12 +82,12 @@ ELSE
 ENDIF
 
 ! All processors performs transforms because they all get gridpoints
-CALL EINV_TRANS(PSPSCALAR=ZSPEC(1:ILF,:),KPROMA=NGPTOT,KVSETSC=IVSETSC,&
+CALL EINV_TRANS(PSPSCALAR=ZSPEC(1:ILF,:),KRESOL=NRESOL,KPROMA=NGPTOT,KVSETSC=IVSETSC,&
  & PGP=ZREEL)  
 DO J=1,NGPTOT
   ZREEL(J,1,1)=LOG(ZREEL(J,1,1))
 ENDDO
-CALL EDIR_TRANS(PSPSCALAR=ZSPEC(1:ILF,:),KPROMA=NGPTOT,KVSETSC=IVSETSC,&
+CALL EDIR_TRANS(PSPSCALAR=ZSPEC(1:ILF,:),KRESOL=NRESOL,KPROMA=NGPTOT,KVSETSC=IVSETSC,&
  & PGP=ZREEL)  
 
 IF(NBSETSP == MYSETV) THEN

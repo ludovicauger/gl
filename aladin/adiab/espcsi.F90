@@ -70,6 +70,7 @@ SUBROUTINE ESPCSI(&
 !        R. El Khatib and F. Voitus (Mar 2011): optimisations.
 !        K. Yessad (Feb 2012): tests on CDCONF and LL3D in the caller, simplifications.
 !        B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
+!        B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,8 +86,9 @@ USE YEMDYN   , ONLY : YREDYN
 USE YOMLAP   , ONLY : TLAP
 USE YEMLAP   , ONLY : TLEP
 USE YOMGEM   , ONLY : YRGEM
-USE YOMLDDH  , ONLY : LRSIDDH
-USE SPGEOM_MOD, ONLY : ESCGMAP
+USE YOMLDDH  , ONLY : YRLDDH
+USE YOMRIP   , ONLY : YRRIP
+USE SPGEOM_MOD, ONLY : YSPGEOM
 
 !     ------------------------------------------------------------------
 
@@ -147,7 +149,7 @@ ASSOCIATE( &
  & SIVP=>YRDYN%SIVP, &
  & SIHEG=>YRDYN%SIHEG, &
  & SIHEG2=>YRDYN%SIHEG2, &
- & TDT=>YRDYN%TDT, &
+ & TDT=>YRRIP%TDT, &
  & RBTS2=>YRDYN%RBTS2, &
  & LIMPF=>YRDYN%LIMPF, &
  & NISNAX=>YREDIM%NISNAX, &
@@ -156,8 +158,10 @@ ASSOCIATE( &
  & NSPEC2VF=>YRMP%NSPEC2VF, &
  & RSTRET=>YRGEM%RSTRET, &
  & LESIDG=>YREDYN%LESIDG, &
- & NFLEVG=>YRDIMV%NFLEVG)
-
+ & NFLEVG=>YRDIMV%NFLEVG, &
+ & LRSIDDH=>YRLDDH%LRSIDDH, &
+ & ESCGMAP=>YSPGEOM%ESCGMAP)
+ 
 IF (LHOOK) CALL DR_HOOK('ESPCSI',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 

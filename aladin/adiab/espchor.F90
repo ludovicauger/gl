@@ -61,6 +61,7 @@ SUBROUTINE ESPCHOR(YDLAP,YDLEP,KSTA,KEND,KOFF,&
 !        K. Yessad (Feb 2012): new sponge; tests on CDCONF in the caller.
 !        A.bogatchev 11-04-2013 - Phasing cy40, coherence with modified modules
 !                                 and renamed namelista and functions
+!        B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,9 +76,10 @@ USE YEMDYN   , ONLY : YREDYN
 USE YOMLAP   , ONLY : TLAP
 USE YEMLAP   , ONLY : TLEP
 USE YOM_YGFL , ONLY : YGFL
-USE YOMLDDH  , ONLY : LRHDDDH
-USE YOMMDDH  , ONLY : MHDDDH_Q
-USE SPNG_MOD , ONLY : LNSPONGE ,RSPONGF
+USE YOMLDDH  , ONLY : YRLDDH
+USE YOMMDDH  , ONLY : YRMDDH
+USE YOMRIP   , ONLY : YRRIP
+USE SPNG_MOD , ONLY : YRSPNG
 
 !     ------------------------------------------------------------------
 
@@ -119,13 +121,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 ASSOCIATE( &
- & LSPT=>YRDIMF%LSPT, RCORDIT=>YRDYN%RCORDIT, TDT=>YRDYN%TDT, &
+ & LSPT=>YRDIMF%LSPT, RCORDIT=>YRDYN%RCORDIT, TDT=>YRRIP%TDT, &
  & YCOMP=>YGFL%YCOMP, YQ=>YGFL%YQ, YL=>YGFL%YL, YI=>YGFL%YI, &
  & YA=>YGFL%YA, YO3=>YGFL%YO3, &
  & RDIVORE=>YREDYN%RDIVORE, RDIDIVE=>YREDYN%RDIDIVE, RDITE=>YREDYN%RDITE, &
  & RDIGFLE=>YREDYN%RDIGFLE, RDIPDE=>YREDYN%RDIPDE, RDIVDE=>YREDYN%RDIVDE, &
  & RDISPE=>YREDYN%RDISPE, RDSVORE=>YREDYN%RDSVORE, RDSDIVE=>YREDYN%RDSDIVE, &
- & NFLEVG=>YRDIMV%NFLEVG, RDSVDE=>YREDYN%RDSVDE )
+ & NFLEVG=>YRDIMV%NFLEVG, RDSVDE=>YREDYN%RDSVDE, LRHDDDH=>YRLDDH%LRHDDDH, &
+ & MHDDDH_Q=>YRMDDH%MHDDDH_Q, LNSPONGE=>YRSPNG%LNSPONGE, RSPONGF=>YRSPNG%RSPONGF )
 
 IF (LHOOK) CALL DR_HOOK('ESPCHOR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------

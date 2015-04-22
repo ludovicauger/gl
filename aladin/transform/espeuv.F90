@@ -49,6 +49,7 @@ SUBROUTINE ESPEUV(PETPSI,PDIKHI,PSPUB,PSPVB,PU,PV,KFLSUR,KFIELD,KINP)
 !     --------------
 !        Original : Oct 2005
 !        A. Bogatchev 14-04-2013 MYSETV => YOMMP0
+!      B. Bochenek (Apr 2015): Phasing: update
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -90,7 +91,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT )
+ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT, NRESOL=>YRDIM%NRESOL )
 IF (LHOOK) CALL DR_HOOK('ESPEUV',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -145,7 +146,7 @@ ELSE
 ENDIF
 
 CALL EINV_TRANS(PSPVOR=ZETPSI(1:ILF,:),PSPDIV=ZDIKHI(1:ILF,:),&
- & KPROMA=NGPTOT,KVSETUV=IVSETUV(1:IGF), &
+ & KRESOL=NRESOL,KPROMA=NGPTOT,KVSETUV=IVSETUV(1:IGF), &
  & PGP=ZUV,PMEANU=PSPUB,PMEANV=PSPVB)
 
 PU(1:NGPTOT,1:KFIELD) = ZUV(1:NGPTOT,1:KFIELD,1)

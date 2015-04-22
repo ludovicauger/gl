@@ -372,7 +372,7 @@ IF(NCONF /= 901.AND.NCONF /= 923) THEN
                    & NS3D, NS2D, IGRIB, ISURF)
   CALL SUALSPA
 ELSE
-  CALL ABOR1('SUALSPA1 should be replaced')
+  WRITE(NULOUT,*) 'SU0YOMB: No call for SUALSPA1'
 ENDIF
 
 !*    Allocate nudging arrays

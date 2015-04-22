@@ -38,6 +38,7 @@ SUBROUTINE EBALNONLINAD (YDLAP,YDLEP,PVOR,PVOR7,PZZP)
 !        threshold on background vorticity is introduced (optional)
 !        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
+!        B. Bochenek (Apr 2015): Phasing: update
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,7 +104,7 @@ REAL(KIND=JPRB) :: ZRELAX
 ASSOCIATE( &
  & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NUMP=>YRDIM%NUMP, &
- & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
+ & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NRESOL=>YRDIM%NRESOL, &
  & NBSETLEV=>YRMP%NBSETLEV, &
  & NGPTOT=>YRGEM%NGPTOT, &
  & ELY=>YREGEO%ELY)
@@ -181,7 +182,7 @@ ENDIF
 
 CALL EINV_TRANS (PSPVOR=ZVOR7REL, PSPDIV=ZDIVL, LDUVDER=.TRUE., &
  & LDVORGP=.TRUE., LDDIVGP=.TRUE., &
- & KPROMA=NPROMA, KVSETUV=NBSETLEV, PGP=ZGP7, PMEANU=ZMEANU, &
+ & KRESOL=NRESOL,KPROMA=NPROMA, KVSETUV=NBSETLEV, PGP=ZGP7, PMEANU=ZMEANU, &
  & PMEANV=ZMEANV)
 
 !      2. Calculate meridional derivatives of wind components (background)
@@ -232,7 +233,7 @@ ZVORL(:,:) = 0.0_JPRB
 CALL GSTATS(1873,1)
 
 CALL EDIR_TRANSAD (PGP=ZGP2, PSPVOR=ZVORL, PSPDIV=ZDIVL, &
- & KVSETUV=NBSETLEV, KPROMA=NPROMA, PMEANU=ZMEANU, &
+ & KVSETUV=NBSETLEV, KRESOL=NRESOL, KPROMA=NPROMA, PMEANU=ZMEANU, &
  & PMEANV=ZMEANV)
 
 !      3. Calculate : RHS = -f(k x v) + v.grad(v) = -((f+zeta) x v + grad(v.v)/2)
@@ -314,7 +315,7 @@ CALL GSTATS(1226,1)
 
 CALL EINV_TRANSAD (PSPVOR=ZVORREL, PSPDIV=ZDIVL, LDUVDER=.TRUE., &
  & LDVORGP=.TRUE., LDDIVGP=.TRUE., &
- & KPROMA=NPROMA, KVSETUV=NBSETLEV, PGP=ZGP, PMEANU=ZMEANU, &
+ & KRESOL=NRESOL,KPROMA=NPROMA, KVSETUV=NBSETLEV, PGP=ZGP, PMEANU=ZMEANU, &
  & PMEANV=ZMEANV)
 
  !relaxation of vorticity perturbation

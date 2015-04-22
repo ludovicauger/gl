@@ -36,12 +36,13 @@ SUBROUTINE ELSAC
 !                              and renamed namelists and functions
 !      B. Bochenek (Oct 2013): cubic interpolation - read 3 LBC
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NCONF    ,NSTOP  ,LOBSC1   ,LSCREEN
+USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,LSCREEN
 USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
 USE YOMINI   , ONLY : LDFI     ,LBIAS
 USE ELBC0A_MOD,ONLY : LQCPL    ,LCCPL    ,LEREADINI
@@ -57,6 +58,7 @@ USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YEMGEO   , ONLY : YREGEO
 USE YOMSP_PTRS, ONLY : MSPTR_SP
+USE YOMRIP   , ONLY : YRRIP
 
 !     ----------------------------------------------------------------------
 
@@ -92,7 +94,7 @@ ASSOCIATE( &
  & NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
  & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
  & NPSP=>YRMP%NPSP, &
- & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
+ & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY, NSTOP=>YRRIP%NSTOP)
 
 IF (YRELBC0B%LECOBI) THEN
   IEFLS=NEFLSS
