@@ -1,6 +1,6 @@
- Protojobs for MITRAILLETTE validation from Decembre 2014
- Basis: cy38t1_op3
- Designate to validate CY41_T1 and CY41T1
+ Protojobs for MITRAILLETTE validation from March 2015
+ Basis: cy40_op2HR
+ Designate to validate CY41T1R2 and CY42
 
  ===== LAM regular, with small files =====
 
@@ -107,9 +107,6 @@
 
  ===== LAM optional  =====================
 
- AS1T:
-  jobl_as1t_e001_oper
-
  AI1T:
   jobl_ai1t_e001_hl
 
@@ -204,22 +201,10 @@
 
  ======================================================================================
 
- Modifications since v042014:
- - Distributed memory validations:
-   * only one combination for A and B level distribution is validated.
-   * NPRGPEW, NPRGPNS, NPRTRW, NPRTRV has been removed from namelists, and is automatically computed in SUMPINI.
- - The following configurations have been removed for global model: 8HEX, 8HLX, MHES, MHLS, FILC, FILD, FPMA.
- - The following configurations have been removed for LAM model: AH8E, AH8T, AC5T, AC4T.
- - AR1T with LGWADV=T now runs with RDAMPPD=20., ND4SYS=2;
-   add one case ``pccios" to use io server.
- - More generally, all NH runs match RDAMPPD=RDAMPT.
- - ANLY and MNLY: case DD4SL2C15F has been replaced by DD4SL2C45F; case DD4SL2C15E has been removed.
- - FPLB and FILB: now run with LGWADV=T, ND4SYS=2.
- - AN1T: case "pcc" now runs with ND4SYS=2.
- - AN2T: case "gwadv" now runs with ND4SYS=2.
- - AC1U: now runs with ND4SYS=2.
- - New configuration MHLI (= MHLJ with io_server).
- - For SURFEX, use only FA files.
+ Modifications since v122014:
+ - List of jobs "AR1T" has been modified to be compliant with cy40_op2HR.
+ - Initial files, coupling files, constant files: reference to "SAVE" has been removed;
+   jobs must work even if files are not stored on the saved partition of directories.
 
  ======================================================================================
 

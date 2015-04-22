@@ -21,7 +21,7 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
  & LDNEMOLIMTHK, &
  ! OUTPUT
  & PZ0M   , PZ0H   , &
- & PVDIS  , PVDISG , PDISGW3D, PAHFLEV, PAHFLSB, PFWSB  , &
+ & PVDIS  , PVDISG , PDISGW3D, PAHFLEV, PAHFLSB, PFWSB  , PVAR,&
  & PU10M  , PV10M  , PT2M   , PD2M   , PQ2M   , PZINV  , PBLH   , &
  & P10NU  , P10NV  , PUST   , &
  & PSSRFLTI,PEVAPSNW,PEVAPMU,PGUST  , KPBLTYPE,&
@@ -214,6 +214,7 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 !     OUTPUT PARAMETERS (REAL):
 
 !    *PFWSB*        EVAPORATION OF SNOW                           KG/(M**2*S)
+!    *PVAR*         TOTAL WATER VARIANCE                          
 !    *PU10M*        U-COMPONENT WIND AT 10 M                      M/S
 !    *PV10M*        V-COMPONENT WIND AT 10 M                      M/S
 !    *P10NU*        U-COMPONENT NEUTRAL WIND AT 10 M              M/S
@@ -466,6 +467,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDISGW3D(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAHFLEV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAHFLSB(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFWSB(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVAR(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PU10M(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV10M(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P10NU(KLON) 
@@ -531,7 +533,6 @@ INTEGER(KIND=JPIM), PARAMETER :: IDRAFT = 2    ! # of mass-flux up/down drafts
 INTEGER(KIND=JPIM) :: IHPBLN(KLON)
 REAL(KIND=JPRB)    :: ZWUAVG(KLON)    ! mean updraught speed
 REAL(KIND=JPRB)    :: ZBIR(KLON)
-REAL(KIND=JPRB)    :: ZVAR(KLON,KLEV) ! moisture variance
 LOGICAL            :: LLDNODECP(KLON) ! decoupling switch
 
 
@@ -865,7 +866,7 @@ IF ( KCNT == 1 ) THEN  ! prognostic qt variance within vdf interations
  & ( KIDIA, KFDIA, KLON  , KLEV  , 1    , KLEV, &
  &   ZQUPD, ZQSVAR, ZLIUPD, &
 !---output
- &   ZVAR , ZANEW, ZLNEW ) !last two are dummy args  
+ &   PVAR , ZANEW, ZLNEW ) !last two are dummy args  
 ENDIF
 
 
@@ -879,7 +880,7 @@ ENDIF
 CALL COVER &
 !---input
  & ( KIDIA, KFDIA , KLON  , KLEV , NCLDTOP, KLEV, &
- &   ZQUPD, ZQSVAR, ZLIUPD, ZVAR   , &
+ &   ZQUPD, ZQSVAR, ZLIUPD, PVAR   , &
 !---output
  &   ZLNEW, ZANEW )
 
@@ -1288,12 +1289,12 @@ DO JK=1,KLEV
                   & * (ZQTUPD(JL,JK)-ZQTUPD(JL,JK+1))                  &! * dqt/dz
                   & / (PGEOM1(JL,JK)-PGEOM1(JL,JK+1)) * RG  
         ZVARGEN     = MAX(ZVARGEN,0.0_JPRB)            ! exclude countergradient flow
-        ZVAR(JL,JK) = ZVARGEN * ZTAU(JL) + (ZVAR(JL,JK)- ZVARGEN * ZTAU(JL) ) &
+        PVAR(JL,JK) = ZVARGEN * ZTAU(JL) + (PVAR(JL,JK)- ZVARGEN * ZTAU(JL) ) &
                   & * EXP( - PTSPHY / ZTAU(JL) )  
       ELSE
-        ZVAR(JL,JK) = ZVAR(JL,JK) * EXP( -PTSPHY / ZTAU(JL) )    ! decay only for KLEV
+        PVAR(JL,JK) = PVAR(JL,JK) * EXP( -PTSPHY / ZTAU(JL) )    ! decay only for KLEV
       ENDIF
-      ZVAR(JL,JK) = MAX(ZVAR(JL,JK),0.0_JPRB)
+      PVAR(JL,JK) = MAX(PVAR(JL,JK),0.0_JPRB)
     ENDIF
   ENDDO
 ENDDO
@@ -1332,7 +1333,7 @@ ENDDO
 CALL COVER &
 !---input
  & ( KIDIA, KFDIA , KLON  , KLEV , NCLDTOP, KLEV, &
- &   ZQUPD, ZQSVAR, ZLIUPD, ZVAR , &
+ &   ZQUPD, ZQSVAR, ZLIUPD, PVAR , &
 !---output
  &   ZLNEW, ZANEW )
 

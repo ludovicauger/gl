@@ -62,16 +62,16 @@ program merge_gmi_swaths
     ! Pick up data from all pools
     ipool = -1
     rc = ODB_getsize(h, '@hdr', nrows_hdr, ncols, poolno=ipool)
-    allocate(hdr(nrows_hdr,ncols))
+    allocate(hdr(nrows_hdr,0:ncols))
 
     rc = ODB_getsize(h, '@sat', nrows_hdr, ncols, poolno=ipool)
-    allocate(sat(nrows_hdr,ncols))
+    allocate(sat(nrows_hdr,0:ncols))
 
     rc = ODB_getsize(h, '@radiance', nrows_hdr, ncols, poolno=ipool)
-    allocate(radiance(nrows_hdr,ncols))
+    allocate(radiance(nrows_hdr,0:ncols))
 
     rc = ODB_getsize(h, '@body', nrows_body, ncols, poolno=ipool)
-    allocate(body(nrows_body,ncols))
+    allocate(body(nrows_body,0:ncols))
 
     rc = ODB_get(h, '@hdr', hdr, nrows_hdr, poolno=ipool)
     rc = ODB_get(h, '@body', body, nrows_body, poolno=ipool)
@@ -84,9 +84,9 @@ program merge_gmi_swaths
     names(3) = 'time'
 
     rc = ODB_varindex(h, '@hdr', names, idx)
-    mdb_lat = idx(1)+1 ! corresponding to names(1)==lat@hdr
-    mdb_lon = idx(2)+1 ! corresponding to names(2)==lon@hdr
-    mdb_time = idx(3)+1 ! corresponding to names(3)==time@hdr
+    mdb_lat = idx(1) ! corresponding to names(1)==lat@hdr
+    mdb_lon = idx(2) ! corresponding to names(2)==lon@hdr
+    mdb_time = idx(3) ! corresponding to names(3)==time@hdr
 
     ! Pick up column indexes of obsvalue, vertco_reference_1 from body table
     names(1) = 'obsvalue'
@@ -94,8 +94,8 @@ program merge_gmi_swaths
     names(3) = 'obsvalue'
    
     rc = ODB_varindex(h, '@body', names, idx)
-    mdb_obsvalue = idx(1)+1              ! corresponding to names(1)==obsvalue@body
-    mdb_vertco_reference_1 = idx(2)+1    ! corresponding to names(2)==vertco_reference_1@body
+    mdb_obsvalue = idx(1)                ! corresponding to names(1)==obsvalue@body
+    mdb_vertco_reference_1 = idx(2)      ! corresponding to names(2)==vertco_reference_1@body
 
 
     ! Find division between Swath 1 and Swath 2 data
@@ -185,7 +185,6 @@ program merge_gmi_swaths
 
     ! Put data back into ODB (still in-memory until ODB_close)
     irow_this_pool_start = 1
-    !body(:,:) = 999
 
     do ipool = 1,npools
         rc = ODB_getsize(h, '@body', nrows_this_pool, ncols, poolno=ipool)
@@ -216,7 +215,6 @@ program merge_gmi_swaths
     deallocate(latlontime_s1)
     deallocate(latlontime_s2)
 
-    write(0,*) 'All PES AT END',myproc
     call mpl_barrier()
 
 end program merge_gmi_swaths

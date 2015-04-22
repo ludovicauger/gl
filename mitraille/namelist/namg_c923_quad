@@ -25,6 +25,8 @@
    LSRTM=.FALSE.,
    NMCICA=0,
  /
+ &NAERCLI
+ /
  &NAEVOL
  /
  &NAIMPO
@@ -39,7 +41,7 @@
    LELAM=.FALSE.,
    LECMWF=.FALSE.,
    CUSTOP='h00',
-   TSTEP=600.,
+   UTSTEP=600.,
    LSLAG=.FALSE.,
    NSUPERSEDE=0,
  /
@@ -78,8 +80,6 @@
  /
  &NAMCOSJO
  /
- &NAMCOUPLO4
- /
  &NAMCT0
    NUNDEFLD=-99999999,
  /
@@ -105,6 +105,8 @@
    NFLEVG=1,
  /
  &NAMDIMO
+ /
+ &NAMDIM_TRAJ
  /
  &NAMDPHY
  /
@@ -683,6 +685,10 @@
  &NAMRINC
  /
  &NAMRIP
+   TSTEP=600.,
+   NSTOP=0,
+ /
+ &NAMRIP0
  /
  &NAMRLX
  /
@@ -723,6 +729,8 @@
    LUSERPNM=.TRUE.,
    LKEEPRPNM=.TRUE.,
  /
+ &NAMTRANS0
+ /
  &NAMTS
  /
  &NAMVAR
@@ -744,6 +752,8 @@
  &NAMVARBC_TO3
  /
  &NAMVAREPS
+ /
+ &NAMVDF
  /
  &NAMVDOZ
  /

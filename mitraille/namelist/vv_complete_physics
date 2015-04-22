@@ -97,6 +97,7 @@
    AECLS4=3.,
    GDDEVA=0.2,
    GCVOMGQ=-1.0,
+   REFLKUO=5000.,
  /
  &NAMPHY1
    ALBMIN=0.65,

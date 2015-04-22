@@ -36,12 +36,27 @@ set -x
 VERSION=`echo $CYCLE | tr [A-Z] [a-z]`
 echo $VERSION
 NAM_PATH=nam_path
-if [ ${EXTN} = "hyd" ]; then
+if [ ${EXTN} = "pccmad" ]; then
+  # - pc-cheap with COMAD
+  $CP ${NAM_PATH}/naml_ar1t_e001_pccmad naml_ar1t_e001_oper
+elif [ ${EXTN} = "pcc" ]; then
+  # - pc-cheap without COMAD
+  $CP ${NAM_PATH}/naml_ar1t_e001_pcc naml_ar1t_e001_oper
+elif [ ${EXTN} = "pcf" ]; then
+  # - pc-full without COMAD
+  $CP ${NAM_PATH}/naml_ar1t_e001_pcf naml_ar1t_e001_oper
+elif [ ${EXTN} = "hydmad" ]; then
+  # - hydrostatic with COMAD
+  $CP ${NAM_PATH}/naml_ar1t_e001_hydmad naml_ar1t_e001_oper
+elif [ ${EXTN} = "hyd" ]; then
+  # - hydrostatic without COMAD
   $CP ${NAM_PATH}/naml_ar1t_e001_hyd naml_ar1t_e001_oper
+elif [ ${EXTN} = "pccmadios" ]; then
+  # - pc-cheap with COMAD and IO server
+  $CP ${NAM_PATH}/naml_ar1t_e001_pccmadios naml_ar1t_e001_oper
 elif [ ${EXTN} = "pccios" ]; then
-  $CP ${NAM_PATH}/naml_ar1t_e001_ios naml_ar1t_e001_oper
-else
-  $CP ${NAM_PATH}/naml_ar1t_e001_oper naml_ar1t_e001_oper
+  # - pc-cheap without COMAD and with IO server
+  $CP ${NAM_PATH}/naml_ar1t_e001_pccios naml_ar1t_e001_oper
 fi
 
 $CP ${NAM_PATH}/sel_ar1t_0 selectfp0
@@ -73,49 +88,6 @@ naml_ar1t_e001_oper > namprovi
 ## sed -e "s/NUNDEFLD=-99999999/NUNDEFLD=1/" namprovi > namprovi_prov
 ## \mv namprovi_prov namprovi
 ## end for bound checking and debug mode ##
-
-if [ ${EXTN} = "pc" ]; then
-  sed \
-     -e "s/cl_lnesc_/.TRUE./" -e "s/cl_lnesct_/.TRUE./" \
-     -e "s/cl_lsettls_/.FALSE./" -e "s/cl_lsettlst_/.FALSE./" \
-     -e "s/LPC_FULL=.FALSE./LPC_FULL=.TRUE./" \
-     -e "s/NSITER=0/NSITER=1/" \
-     -e "s/LRDBBC=.TRUE./LRDBBC=.FALSE./" \
-     -e "s/LGWADV=.FALSE./LGWADV=.TRUE./" \
-     -e "s/ND4SYS=1/ND4SYS=2/" \
-  namprovi > namprovi_prov
-  \mv namprovi_prov namprovi
-elif [ ${EXTN} = "pcc" ]; then
-  sed \
-     -e "s/cl_lnesc_/.TRUE./" -e "s/cl_lnesct_/.FALSE./" \
-     -e "s/cl_lsettls_/.FALSE./" -e "s/cl_lsettlst_/.TRUE./" \
-     -e "s/LPC_CHEAP=.FALSE./LPC_CHEAP=.TRUE./" \
-     -e "s/LPC_FULL=.FALSE./LPC_FULL=.TRUE./" \
-     -e "s/NSITER=0/NSITER=1/" \
-     -e "s/LRDBBC=.TRUE./LRDBBC=.FALSE./" \
-     -e "s/LGWADV=.FALSE./LGWADV=.TRUE./" \
-     -e "s/ND4SYS=1/ND4SYS=2/" \
-  namprovi > namprovi_prov
-  \mv namprovi_prov namprovi
-elif [ ${EXTN} = "pccios" ]; then
-  sed \
-     -e "s/cl_lnesc_/.TRUE./" -e "s/cl_lnesct_/.FALSE./" \
-     -e "s/cl_lsettls_/.FALSE./" -e "s/cl_lsettlst_/.TRUE./" \
-     -e "s/LPC_CHEAP=.FALSE./LPC_CHEAP=.TRUE./" \
-     -e "s/LPC_FULL=.FALSE./LPC_FULL=.TRUE./" \
-     -e "s/NSITER=0/NSITER=1/" \
-     -e "s/LRDBBC=.TRUE./LRDBBC=.FALSE./" \
-     -e "s/LGWADV=.FALSE./LGWADV=.TRUE./" \
-     -e "s/ND4SYS=1/ND4SYS=2/" \
-  namprovi > namprovi_prov
-  \mv namprovi_prov namprovi
-elif [ ${EXTN} = "std" ]; then
-  sed \
-     -e "s/cl_lnesc_/.FALSE./" -e "s/cl_lnesct_/.FALSE./" \
-     -e "s/cl_lsettls_/.TRUE./" -e "s/cl_lsettlst_/.TRUE./" \
-  namprovi > namprovi_prov
-  \mv namprovi_prov namprovi
-fi
 
 ## for testing with a very small timestep: no DFI ##
 ## sed \
@@ -279,18 +251,18 @@ OUTNAME="${CNMEXP}"
 
 for iech in 00 01 02 03 04
 do
-  $CP ICMSH${CNMEXP}+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}.HIST
+  $CP ICMSH${CNMEXP}+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.HIST
 done
 
 for iech in 03
 do
-  $CP PF${CNMEXP}FRANXL0025+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}.FRANXL0025
+  $CP PF${CNMEXP}FRANXL0025+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.FRANXL0025
 done
 
 for iech in 03
 do
-  $CP AROMOUT_.00${iech}.des ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}.AROMOUT.des
-  $CP AROMOUT_.00${iech}.fa ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}${iech}.AROMOUT.fa
+  $CP AROMOUT_.00${iech}.des ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.AROMOUT.des
+  $CP AROMOUT_.00${iech}.fa ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.AROMOUT.fa
 done
 
 set +x

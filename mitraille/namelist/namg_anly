@@ -25,6 +25,8 @@
    LSRTM=.FALSE.,
    NMCICA=0,
  /
+ &NAERCLI
+ /
  &NAEVOL
  /
  &NAIMPO
@@ -39,7 +41,7 @@
    LELAM=.FALSE.,
    LECMWF=.FALSE.,
    CUSTOP='t6',
-   TSTEP=1800.,
+   UTSTEP=1800.,
    LSLAG=.TRUE.,
    NSUPERSEDE=1,
  /
@@ -73,8 +75,6 @@
  /
  &NAMCOSJO
  /
- &NAMCOUPLO4
- /
  &NAMCT0
    LNHDYN=.TRUE.,
    LFBDAP=.TRUE.,
@@ -92,16 +92,8 @@
    NFRISP=1,
    NPISPS(0)=-1,
    NPISPS(1)=-999,
-   LVERCOR=.FALSE.,
-   LPC_FULL=cl_lpc_full,
-   LPC_CHEAP=cl_lpc_cheap,
-   LPC_NESC=cl_lnesc_,
-   LPC_NESCT=cl_lnesct_,
-   LPC_NESCV=cl_lnesct_,
    LREGETA=cl_lregeta,
    LVFE_REGETA=cl_lvfe_regeta,
-   LOPT_SCALAR=XLOPT_SCALAR,
-   NPRINTLEV=0,
    LALLOPR=.FALSE.,
    NUNDEFLD=-99999999,
  /
@@ -147,15 +139,13 @@
  /
  &NAMDIMO
  /
+ &NAMDIM_TRAJ
+ /
  &NAMDPHY
  /
  &NAMDYN
    BETADT=1.,
    LADVF=.TRUE.,
-   LELTRA=.FALSE.,
-   LSETTLS=cl_lsettls_,
-   LSETTLST=cl_lsettlst_,
-   LSETTLSV=cl_lsettlst_,
    NTLAG=3,
    NVLAG=3,
    NWLAG=3,
@@ -194,6 +184,14 @@
    LRWSDLR2=cl_lrwsdlr2_,
    LRWSDLG=cl_lrwsdlg,
    RC_PD1=cl_rc_pd1,
+   LNESC=cl_lnesc_,
+   LNESCT=cl_lnesct_,
+   LNESCV=cl_lnesct_,
+   LSETTLS=cl_lsettls_,
+   LSETTLST=cl_lsettlst_,
+   LSETTLSV=cl_lsettlst_,
+   LPC_FULL=cl_lpc_full,
+   LPC_CHEAP=cl_lpc_cheap,
  /
  &NAMDYNCORE
  /
@@ -367,6 +365,8 @@
    NOUTPUT=1,
    NPROC=substrC,
    MP_TYPE=XMP_TYPE,
+   LOPT_SCALAR=XLOPT_SCALAR,
+   NPRINTLEV=0,
  /
  &NAMPAR1
    NSTRIN=substrC,
@@ -415,6 +415,8 @@
  /
  &NAMRIP
  /
+ &NAMRIP0
+ /
  &NAMRLX
  /
  &NAMSATS
@@ -454,6 +456,8 @@
    LUSERPNM=.TRUE.,
    LKEEPRPNM=.TRUE.,
  /
+ &NAMTRANS0
+ /
  &NAMTS
  /
  &NAMVAR
@@ -475,6 +479,8 @@
  &NAMVARBC_TO3
  /
  &NAMVAREPS
+ /
+ &NAMVDF
  /
  &NAMVDOZ
  /
