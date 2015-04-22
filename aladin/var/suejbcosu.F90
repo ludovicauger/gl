@@ -70,6 +70,7 @@ SUBROUTINE SUEJBCOSU (KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
 !     T. Montmerle: May 2011      oopsimization
 !     B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
+!     B. Bochenek (Apr 2015): Phasing: update
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -145,7 +146,7 @@ ASSOCIATE( &
  & NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, NDGUXG=>YRDIM%NDGUXG, &
  & NDLUNG=>YRDIM%NDLUNG, NDLUXG=>YRDIM%NDLUXG, NSPEC2=>YRDIM%NSPEC2, &
  & NDLON=>YRDIM%NDLON, NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
- & NPROCM=>YRMP%NPROCM, &
+ & NPROCM=>YRMP%NPROCM, NRESOL=>YRDIM%NRESOL, &
  & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
 
 IF (LHOOK) CALL DR_HOOK('SUEJBCOSU',0,ZHOOK_HANDLE)
@@ -358,7 +359,7 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
 
 !         1.2.2  Convert into gridpoint structure with inverse bi-Fourier transform
 
-      CALL EINV_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
+      CALL EINV_TRANS(PSPSCALAR=ZZSPEC_3K,KRESOL=NRESOL,KPROMA=NPROMA,KVSETSC=IVSETSC,&
        & PGP=ZZGP_3K)  
 
 !         1.2.3  Mask the gridpoint structure
@@ -375,7 +376,7 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
 
 !         1.2.35  Convert back to spectral repres. with direct bi-Fourier transform
 
-      CALL EDIR_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
+      CALL EDIR_TRANS(PSPSCALAR=ZZSPEC_3K,KRESOL=NRESOL,KPROMA=NPROMA,KVSETSC=IVSETSC,&
        & PGP=ZZGP_3K)  
 
 !         1.2.4  Collect sqrt isotropically (now compactly supported) and send to other procs
@@ -584,7 +585,7 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
 
 !         2.2.2  Convert into gridpoint structure with inverse bi-Fourier transform
 
-      CALL EINV_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
+      CALL EINV_TRANS(PSPSCALAR=ZZSPEC_3K,KRESOL=NRESOL,KPROMA=NPROMA,KVSETSC=IVSETSC,&
        & PGP=ZZGP_3K)  
 
 !         2.2.3  Mask the gridpoint structure
@@ -601,7 +602,7 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
 
 !         2.2.35  Convert back to spectral repres. with direct bi-Fourier transform
 
-      CALL EDIR_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
+      CALL EDIR_TRANS(PSPSCALAR=ZZSPEC_3K,KRESOL=NRESOL,KPROMA=NPROMA,KVSETSC=IVSETSC,&
        & PGP=ZZGP_3K)  
 
 !         2.2.4  Collect isotropically (now compactly supported) and send to other procs

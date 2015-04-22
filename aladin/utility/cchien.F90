@@ -40,7 +40,8 @@ SUBROUTINE CCHIEN(CDNOMA,KFILE,KINF)
 !       R. El Khatib 10-Aug-2011 NIOLEVG management
 ! End Modifications
 !       A. Bogatchev 12-04-2013 phasing cy40, YRVAB=>YOMVERT
-!      R. El Khatib 27-Sep-2013 Boyd window in frame
+!       R. El Khatib 27-Sep-2013 Boyd window in frame
+!       B. Bochenek (Apr 2015): Phasing: move some variables.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,7 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
-USE YOMOPH   , ONLY : VALHIO, VBHIO
+USE YOMOPH   , ONLY : YROPH
 USE YOMVERT  , ONLY : YRVAB
 USE YEMDIM   , ONLY : YREDIM
 USE YEMGEO   , ONLY : YREGEO
@@ -97,7 +98,8 @@ ASSOCIATE( &
  & ELON1=>YREGEO%ELON1, ELAT1=>YREGEO%ELAT1, ELON2=>YREGEO%ELON2, &
  & ELAT2=>YREGEO%ELAT2, ELON0=>YREGEO%ELON0, ELAT0=>YREGEO%ELAT0, &
  & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY, ELX=>YREGEO%ELX, ELY=>YREGEO%ELY, &
- & EXWN=>YREGEO%EXWN, EYWN=>YREGEO%EYWN, LMAP=>YREGEO%LMAP, LMRT=>YREGEO%LMRT )
+ & EXWN=>YREGEO%EXWN, EYWN=>YREGEO%EYWN, LMAP=>YREGEO%LMAP, LMRT=>YREGEO%LMRT, &
+ & VALHIO=>YROPH%VALHIO, VBHIO=>YROPH%VBHIO )
 !-----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CCHIEN',0,ZHOOK_HANDLE)

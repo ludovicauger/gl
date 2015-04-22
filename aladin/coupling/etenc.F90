@@ -51,12 +51,12 @@ SUBROUTINE ETENC(LD_DFISTEP,KPROF,KSTGLO,PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed namelists and functions
 !      B. Bochenek (Oct 2013): LD_DFISTEP as an argument, EWB1,EWB2,LESWLS removed
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NSTOP
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCT3   , ONLY : NSTEP
@@ -67,6 +67,7 @@ USE ELBC0A_MOD,ONLY : LTENC    ,LALLTC   ,LQCPL    ,LCCPL    ,LRDLSG
 USE ELBC0B_MOD,ONLY : YRELBC0B
 USE ELBC0C_MOD,ONLY : YRELBC0C
 USE YEMGEOLBC, ONLY : YRGEOLBC
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -103,7 +104,7 @@ IF (LHOOK) CALL DR_HOOK('ETENC',0,ZHOOK_HANDLE)
 ASSOCIATE( &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NPROMA=>YRDIM%NPROMA, &
- & TSTEP=>YRDYN%TSTEP)
+ & TSTEP=>YRRIP%TSTEP, NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 IF (LQCPL.AND.LALLTC) THEN

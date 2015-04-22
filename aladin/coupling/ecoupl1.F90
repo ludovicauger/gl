@@ -34,12 +34,13 @@ SUBROUTINE ECOUPL1(LD_DFISTEP)
 !      A.bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                             and renamed namelists and functions
 !      B. Bochenek (Oct 2013): LDDFISTEP as an argument, EWB1,EWB2,LESWLS removed
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NSTOP    ,NCONF
+USE YOMCT0   , ONLY : NCONF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
@@ -53,6 +54,7 @@ USE ELBC0A_MOD,ONLY : LTENC    ,LALLTC   ,LQCPL    ,LCCPL      ,LRDLSG   ,NECOTL
 USE ELBC0B_MOD,ONLY : YRELBC0B
 USE ELBC0C_MOD,ONLY : YRELBC0C
 USE YEMGEOLBC, ONLY : YRGEOLBC
+USE YOMRIP   , ONLY : YRRIP
 ! ----------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -88,7 +90,7 @@ ASSOCIATE( &
  & GMVT1=>YRGMV%GMVT1, GMVT1S=>YRGMV%GMVT1S, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NGPBLKS=>YRDIM%NGPBLKS, &
- & TSTEP=>YRDYN%TSTEP)
+ & TSTEP=>YRRIP%TSTEP, NSTOP=>YRRIP%NSTOP)
 ! ----------------------------------------------------------------------------
 
 !*     1. PROVIDES COUPLER AT CURRENT INSTANT

@@ -79,6 +79,7 @@ SUBROUTINE EINCLI1
 !      K.Essaouini  Jan. 2010 : Add envelop if orography read from a PGD file (LIPGD)
 !      A. Bogatchev 12-04-2013 YRVAB => YOMVERT
 !      P.Marguinaud 10-10-2014 Use FAIENO
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIS
@@ -99,7 +100,7 @@ USE YOMVERT  , ONLY : YRVAB
 USE YEMGEO   , ONLY : YREGEO
 USE YOMLUN   , ONLY : NULOUT
 USE PTRSPOR  , ONLY : XRNM     ,XREV
-USE YOMOPH   , ONLY : NCADFORM
+USE YOMOPH   , ONLY : YROPH
 USE YOMGSGEOM    , ONLY : YRGSGEOM_NB
 
 !----------------------------------------------------------------------
@@ -168,7 +169,8 @@ ASSOCIATE( &
  & ELON1=>YREGEO%ELON1, ELAT1=>YREGEO%ELAT1, ELON2=>YREGEO%ELON2, &
  & ELAT2=>YREGEO%ELAT2, ELON0=>YREGEO%ELON0, ELAT0=>YREGEO%ELAT0, &
  & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY, ELX=>YREGEO%ELX, ELY=>YREGEO%ELY, &
- & EXWN=>YREGEO%EXWN, EYWN=>YREGEO%EYWN, LMAP=>YREGEO%LMAP, LMRT=>YREGEO%LMRT )
+ & EXWN=>YREGEO%EXWN, EYWN=>YREGEO%EYWN, LMAP=>YREGEO%LMAP, LMRT=>YREGEO%LMRT, &
+ & NCADFORM=>YROPH%NCADFORM )
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EINCLI1',0,ZHOOK_HANDLE)

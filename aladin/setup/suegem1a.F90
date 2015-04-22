@@ -46,14 +46,15 @@ SUBROUTINE SUEGEM1A
 !      K. Yessad (Dec 2011): renaming into SUEGEM1A; make it the mirror of SUGEM1A.
 !      D. Degrauwe  : Feb 2012 alternative extension zone (E')
 !      K. Yessad (July 2012): namelist variables in SUEGEM_NAML.
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : YRDIM
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  ,LRETCFOU, LWRTCFOU
-USE YOMMP0   , ONLY : LOUTPUT
+USE YOMCT0   , ONLY : LALLOPR  ,LRETCFOU, LWRTCFOU
+USE YOMMP0   , ONLY : LOUTPUT  ,NPRINTLEV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : YRGEM
 

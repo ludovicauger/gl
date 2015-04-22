@@ -39,14 +39,14 @@ SUBROUTINE SUEMPVAR
 !      B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !      Y. Michel   15-12-2014 - Validation of cy41
 !                             - Problem with ASSOCIATE statement and allocations
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP0   , ONLY : MYSETW    ,NPRTRW    ,LOUTPUT
+USE YOMMP0   , ONLY : MYSETW    ,NPRTRW    ,LOUTPUT    ,NPRINTLEV
 USE YOMDIM   , ONLY : YRDIM
-USE YOMCT0   , ONLY : NPRINTLEV
 USE YEMMP    , ONLY : YREMP
 USE YOMLUN   , ONLY : NULOUT
 

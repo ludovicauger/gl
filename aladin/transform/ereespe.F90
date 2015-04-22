@@ -41,6 +41,7 @@ SUBROUTINE EREESPE(KFLSUR,KFIELD,PSPEC,PREEL)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      A.Bogatchev  14-04-2013 MYSETV => YOMMP0
+!      B. Bochenek (Apr 2015): Phasing: update
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,7 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edir_trans.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT )
+ASSOCIATE( NSPEC2=>YRDIM%NSPEC2,NRESOL=>YRDIM%NRESOL, NGPTOT=>YRGEM%NGPTOT )
 IF (LHOOK) CALL DR_HOOK('EREESPE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -102,7 +103,7 @@ ELSE
 ENDIF
 IGF = ISTG-1
 
-CALL EDIR_TRANS(PSPSCALAR=PSPEC(1:ILF,:),KPROMA=NGPTOT,KVSETSC=IVSETSC(1:IGF),&
+CALL EDIR_TRANS(PSPSCALAR=PSPEC(1:ILF,:),KRESOL=NRESOL,KPROMA=NGPTOT,KVSETSC=IVSETSC(1:IGF),&
  & PGP=PREEL)  
 
 !     ------------------------------------------------------------------

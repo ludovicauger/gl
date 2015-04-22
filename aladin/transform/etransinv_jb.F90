@@ -37,6 +37,7 @@ SUBROUTINE ETRANSINV_JB(KSCALE,PSPA3,PSPA2,PSPA1,PGP3,PGP2)
 !        05-Mar-06: B. Chapnik, Phasing w/CY30R2. splits PGP into PGP2 and PGP3         
 !        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !        T. Montmerle (May 2011) : oopsimization
+!        B. Bochenek (Apr 2015): Phasing: update
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,7 +81,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:,:)
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_JB',0,ZHOOK_HANDLE)
 ASSOCIATE( &
- & NFTHER=>YRDIMF%NFTHER, &
+ & NFTHER=>YRDIMF%NFTHER, NRESOL=>YRDIM%NRESOL, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
  & NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, &
  & NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP)
@@ -171,7 +172,7 @@ ZMEANV(:) = PSPA1(:,2)
 !     -----------------------------------
 
 CALL EINV_TRANS(PSPSCALAR=ZSPSCA(:,:),&
-   & KPROMA=NPROMA,KVSETSC=IVSETSC,PGP=ZGP(:,:,:))
+   & KRESOL=NRESOL,KPROMA=NPROMA,KVSETSC=IVSETSC,PGP=ZGP(:,:,:))
 
 !     -----------------------------------------------------------
 !*    5.  copy back into outputs :splits ZGP into 3D and 2D outputs

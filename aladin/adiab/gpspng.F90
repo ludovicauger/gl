@@ -95,6 +95,7 @@ SUBROUTINE GPSPNG( &
 !   18-Jul-2005 R. Brozkova   VDAUX => "X" term cleaning.
 !   03-Dec-2007 K. Yessad     ND4SYS=2
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   B. Bochenek (Apr 2015): Phasing: move some variables.
 ! End Modifications
 ! -----------------------------------------------------------------------------
 
@@ -185,7 +186,7 @@ IF (LHOOK) CALL DR_HOOK('GPSPNG',0,ZHOOK_HANDLE)
 ASSOCIATE( &
  & NFTHER=>YRDIMF%NFTHER, LUVDER=>YRDIMF%LUVDER, LVOR=>YRDIMF%LVOR, &
  & NPROMA=>YRDIM%NPROMA, NSPEC2=>YRDIM%NSPEC2, &
- & NFLEVG=>YRDIMV%NFLEVG, &
+ & NFLEVG=>YRDIMV%NFLEVG, NRESOL=>YRDIM%NRESOL, &
  & YQ=>YGFL%YQ, YL=>YGFL%YL, YI=>YGFL%YI, YO3=>YGFL%YO3, YA=>YGFL%YA)
 
 ! -----------------------------------------------------------------------------
@@ -476,8 +477,8 @@ IF ( LNHDYN ) THEN
 
     ZRM(1:NPROMA, 1, 1) = PSVD0(1:NPROMA, JLEV)
 
-    CALL EDIR_TRANS(PGP = ZRM   , PSPSCALAR = ZSPM, KPROMA = NPROMA)
-    CALL EINV_TRANS(PGP = ZRMOUT, PSPSCALAR = ZSPM, KPROMA = NPROMA, &
+    CALL EDIR_TRANS(PGP = ZRM   , PSPSCALAR = ZSPM, KRESOL = NRESOL, KPROMA = NPROMA)
+    CALL EINV_TRANS(PGP = ZRMOUT, PSPSCALAR = ZSPM, KRESOL = NRESOL, KPROMA = NPROMA, &
      & LDSCDERS = .TRUE.)  
 
     PSVD0L(1:NPROMA, JLEV) = ZRMOUT(1:NPROMA, 3, 1)
@@ -497,8 +498,8 @@ IF ( LNHDYN ) THEN
 
       ZRM(1:NPROMA,1,1)=PGMVNHX0(1:NPROMA,JLEV)
 
-      CALL EDIR_TRANS(PGP = ZRM   , PSPSCALAR = ZSPM, KPROMA = NPROMA)
-      CALL EINV_TRANS(PGP = ZRMOUT, PSPSCALAR = ZSPM, KPROMA = NPROMA, &
+      CALL EDIR_TRANS(PGP = ZRM   , PSPSCALAR = ZSPM, KRESOL = NRESOL, KPROMA = NPROMA)
+      CALL EINV_TRANS(PGP = ZRMOUT, PSPSCALAR = ZSPM, KRESOL = NRESOL, KPROMA = NPROMA, &
        & LDSCDERS = LNHXDER)  
 
       IF (LNHXDER) THEN

@@ -55,6 +55,7 @@ SUBROUTINE ELSWA3(KDD01)
 !      A.bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                            and renamed namelists and functions
 !      B. Bochenek (Oct 2013): cubic LBC interpolation
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------ 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,7 +65,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMCT0   , ONLY : NCONF    ,NSTOP
+USE YOMCT0   , ONLY : NCONF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : YRDYN
 USE YOMSP    , ONLY : SPA3
@@ -76,6 +77,7 @@ USE ELBC0A_MOD,ONLY : LQCPL    ,LCCPL    ,LTENC    ,LALLTC   ,LRDLSG   ,&
 USE ELBC0B_MOD,ONLY : YRELBC0B
 USE ELBC0C_MOD,ONLY : YRELBC0C
 USE YEMGEOLBC, ONLY : YRGEOLBC
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -112,7 +114,7 @@ ASSOCIATE( &
  & NS3D=>YRDIMF%NS3D, NFD2D=>YRDIMF%NFD2D, &
  & NSPEC2=>YRDIM%NSPEC2, NGPBLKS=>YRDIM%NGPBLKS, &
  & NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, &
- & NRUBC=>YRDYN%NRUBC)
+ & NRUBC=>YRDYN%NRUBC, NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 !     0.     GREETINGS PRINTS OUT

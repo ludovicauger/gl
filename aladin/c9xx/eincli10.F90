@@ -47,6 +47,7 @@ SUBROUTINE EINCLI10
 !     JD. Gril    06-02-01 : Test for LMRT=.T. and NCADFORM=0 => abort
 !      A. Bogatchev 13-04-11 phasing cy40, coherence with modified modules
 !                            and renamed modules and functions
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,10 +59,10 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YEMDIM   , ONLY : YREDIM
 USE YOMVERT  , ONLY : YRVAB
 USE YEMGEO   , ONLY : YREGEO
-USE YOMOPH   , ONLY : NCADFORM
+USE YOMOPH   , ONLY : YROPH
 USE YOMCST   , ONLY : RG       ,RTT
 USE YOMPHY1  , ONLY : YRPHY1
-USE YOMRIP   , ONLY : NINDAT
+USE YOMRIP0  , ONLY : NINDAT
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
  & NTPMER   ,RSTR     ,SARGN    ,SSABN    ,SDEPX    ,&
  & SRSMX    ,SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,&
@@ -133,7 +134,7 @@ ASSOCIATE(TMERGL=>YRPHY1%TMERGL, &
  & ELX=>YREGEO%ELX, ELAT1=>YREGEO%ELAT1, ELAT0=>YREGEO%ELAT0, &
  & ELONC=>YREGEO%ELONC, ELAT2=>YREGEO%ELAT2, EYWN=>YREGEO%EYWN, &
  & ERPK=>YREGEO%ERPK, EDELY=>YREGEO%EDELY, EDELX=>YREGEO%EDELX, &
- & ELY=>YREGEO%ELY)
+ & ELY=>YREGEO%ELY, NCADFORM=>YROPH%NCADFORM)
 !     1. SET INITIAL VALUES AND DEFINE THE SUBGRID.
 !        ------------------------------------------
 

@@ -7,11 +7,11 @@ PROGRAM CHECK_LIMITS
 ! for some surface variables
 !      -----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMLUN   , ONLY : NULOUT,  NULNAM
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
-USE YOMRIP   , ONLY : RTIMST
+USE YOMRIP0  , ONLY : RTIMST 
 USE YOMCST   , ONLY : RDAY
 
 !      -----------------------------------------------------------------

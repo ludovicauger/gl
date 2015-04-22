@@ -40,6 +40,7 @@ SUBROUTINE ERLBC(KFILE)
 !                             and renamed namelists and functions
 !      B. Bochenek (Oct 2013): cubic interpolation added
 !      P.Marguinaud(Oct 2014): Read coupling files with IO server
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,8 +49,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE ELBC0A_MOD,ONLY : LCCPL
 USE ERLBC_MOD, ONLY : ERLBC_CTX, ERLBC_SAVE_CTX, ERLBC_LOAD_CTX
 USE ELBC0B_MOD,ONLY : YRELBC0B
-USE YOMCT0   , ONLY : NSTOP
 USE YOMCT3   , ONLY : NSTEP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMSP    , ONLY : SPA3
 
 IMPLICIT NONE
@@ -64,7 +65,8 @@ TYPE (ERLBC_CTX) :: YLCTX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ERLBC',0,ZHOOK_HANDLE)
-
+ASSOCIATE( &
+ & NSTOP=>YRRIP%NSTOP)
 CALL ERLBC_SAVE_CTX (YLCTX)
 
 IF ((LCCPL).AND.(NSTEP>=(NSTOP-YRELBC0B%NEFRCL))) THEN
@@ -76,6 +78,7 @@ ENDIF
 
 CALL ERLBC_LOAD_CTX (YLCTX)
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ERLBC',1,ZHOOK_HANDLE)
 
 END SUBROUTINE ERLBC

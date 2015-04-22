@@ -35,6 +35,7 @@ SUBROUTINE EBALNONLIN (YDLAP,YDLEP,PVOR,PZZP)
 !        T. Montmerle (May 2011) : oopsimization
 !        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
+!        B. Bochenek (Apr 2015): Phasing: update
 !------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,7 +90,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ASSOCIATE( &
  & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NUMP=>YRDIM%NUMP, &
- & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
+ & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NRESOL=>YRDIM%NRESOL, &
  & NBSETLEV=>YRMP%NBSETLEV, &
  & NGPTOT=>YRGEM%NGPTOT, &
  & ELY=>YREGEO%ELY)
@@ -107,7 +108,7 @@ ENDDO
 
 CALL EINV_TRANS(PSPVOR=PVOR, PSPDIV=ZDIVL, LDUVDER=.TRUE., &
  & LDVORGP=.TRUE., LDDIVGP=.TRUE., &
- & KPROMA=NPROMA, KVSETUV=NBSETLEV, PGP=ZGP, PMEANU=ZMEANU, &
+ & KRESOL=NRESOL,KPROMA=NPROMA, KVSETUV=NBSETLEV, PGP=ZGP, PMEANU=ZMEANU, &
  & PMEANV=ZMEANV)  
 
 IOFF_VOR  = 0
@@ -154,7 +155,7 @@ ENDDO
 !      4. Transform back to spectral space
 
 CALL EDIR_TRANS(PGP=ZGP2, PSPVOR=ZVORL, PSPDIV=ZDIVL, &
- & KVSETUV=NBSETLEV, KPROMA=NPROMA, PMEANU=ZMEANU, &
+ & KVSETUV=NBSETLEV, KRESOL=NRESOL, KPROMA=NPROMA, PMEANU=ZMEANU, &
  & PMEANV=ZMEANV)  
 
 !      5. Invert Laplacian to solve: del_squared (phi) = div(RHS)

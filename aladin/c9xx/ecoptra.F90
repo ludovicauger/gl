@@ -43,14 +43,15 @@ SUBROUTINE ECOPTRA(CDCONF)
 !      A. Bogatchev : 06-02-20 SP7A1 now in YOMSPJB
 !      A. Bogatchev : 13-04-11 phasing cy40, coherence with mofifed modules
 !                              and renamed namelists and functions
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NSTART   
+   
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIMV  , ONLY : YRDIMV
+USE YOMRIP   , ONLY : YRRIP
 USE YOMSP    , ONLY : SPA3
 USE YOMSPJB  , ONLY : SPA7
 USE YOMSPT7  , ONLY : SPA1T7
@@ -74,7 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOPTRA',0,ZHOOK_HANDLE)
 ASSOCIATE( &
- & NFLEVG=>YRDIMV%NFLEVG)
+ & NFLEVG=>YRDIMV%NFLEVG, NSTART=>YRRIP%NSTART)
 !     ------------------------------------------------------------------
 
 IF(NSTEP==-999) THEN

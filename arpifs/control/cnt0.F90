@@ -50,6 +50,7 @@ SUBROUTINE CNT0
 !      R. El Khatib : 08-Jul-2014 Model fields should not be deallocated before the IO server has completed its tasks.
 !      K. Yessad (July 2014) Encapsulate YOMRIP.
 !     F. Vana  05-Mar-2015  Support for single precision
+!      B. Bochenek (Apr 2015): Phasing: add call to geometry_unset
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRD, JPIM, JPRB, JPIB
@@ -321,6 +322,7 @@ IF(.NOT.LMPOFF) THEN
 
   CALL MTRAJ_DELETE(YRMTRAJ)
   CALL FIELDS_DELETE(YRFIELDS)
+  CALL GEOMETRY_UNSET(YRGEOMETRY)
   CALL GEOMETRY_DELETE(YRGEOMETRY)
   CALL MODEL_DELETE(YRMODEL)
 

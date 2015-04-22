@@ -44,6 +44,7 @@ SUBROUTINE ESPERAD(KFLSUR,KFIELD,PSPEC,PREEL)
 !                          (hopefully not a poisoned gift for Dominik)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      A.Bogatchev 15-04-2-2013 MYSETV => YOMMP0
+!      B. Bochenek (Apr 2015): Phasing: update
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,7 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "einv_transad.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT )
+ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT, NRESOL=>YRDIM%NRESOL )
 IF (LHOOK) CALL DR_HOOK('ESPERAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -105,7 +106,7 @@ ELSE
 ENDIF
 IGF = ISTG-1
 
-CALL EINV_TRANSAD(PSPSCALAR=PSPEC(1:ILF,:),KPROMA=NGPTOT,KVSETSC=IVSETSC(1:IGF),&
+CALL EINV_TRANSAD(PSPSCALAR=PSPEC(1:ILF,:),KRESOL=NRESOL,KPROMA=NGPTOT,KVSETSC=IVSETSC(1:IGF),&
  & PGP=PREEL)  
 
 !     ------------------------------------------------------------------

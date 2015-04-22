@@ -30,7 +30,7 @@ SUBROUTINE ETRANSINV_JBTOMODEL (PSPEC,PREEL)
 !     --------------
 !        Original : 2001-08-16
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        B. Bochenek (Apr 2015): Phasing: update
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -58,14 +58,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
- & NBSETLEV=>YRMP%NBSETLEV)
+ & NBSETLEV=>YRMP%NBSETLEV, NRESOL=>YRDIM%NRESOL)
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBTOMODEL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     Transform to grid space
 
 CALL EINV_TRANS (PSPSCALAR=PSPEC(:,:), PGP=PREEL(:,:,:),  &
-                  & KVSETSC=YRMP%NBSETLEV, KPROMA=YRDIM%NPROMA)
+                  & KVSETSC=YRMP%NBSETLEV, KRESOL=NRESOL, KPROMA=YRDIM%NPROMA)
 
 !     ------------------------------------------------------------------
 

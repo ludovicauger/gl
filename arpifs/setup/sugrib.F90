@@ -38,6 +38,7 @@ SUBROUTINE SUGRIB
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !      M.Leutbecher  28-Mar-2011 correction for VAREPS
 !      G. Radnoti    20-Nov-2012 NWINOFF window offset for long window 4DVAR
+!      B. Bochenek (Apr 2015): Phasing: put call to surf_inc inside 'if'
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -45,6 +46,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE SURFACE_FIELDS_MIX, ONLY : YRSURF
+USE YOMPHY   , ONLY : YRPHY
 USE YOEPHY   , ONLY : YREPHY
 USE YOM_GRIB_CODES,ONLY : NGRBMX2T,NGRBMN2T,NGRB10FG,NGRBMXTPR,NGRBMNTPR
 USE YOMGRIB  , ONLY : &
@@ -72,7 +74,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIB',0,ZHOOK_HANDLE)
-ASSOCIATE(NSMAX=>YRDIM%NSMAX,YSP_SBD=>YRSURF%YSP_SBD, YSP_SB=>YRSURF%YSP_SB)
+ASSOCIATE(NSMAX=>YRDIM%NSMAX,YSP_SBD=>YRSURF%YSP_SBD, YSP_SB=>YRSURF%YSP_SB, &
+  & LRAY=>YRPHY%LRAY, LRAYFM15=>YRPHY%LRAYFM15)
 !     ------------------------------------------------------------------
 
 !*       0.    READ NAMELIST

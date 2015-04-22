@@ -65,6 +65,7 @@ SUBROUTINE ESPCSIAD(&
 !        K. Yessad (Feb 2012): tests on CDCONF and LL3D in the caller, simplifications.
 !        A.Bogatchev 11-04-2013 phsing of cy40, coherence with mdified 
 !        modules and renamed nameluists and functions
+!        B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,6 +78,7 @@ USE YOMDYN   , ONLY : YRDYN
 USE YOMLAP   , ONLY : TLAP
 USE YEMLAP   , ONLY : TLEP
 USE YOMGEM   , ONLY : YRGEM
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
@@ -125,7 +127,7 @@ ASSOCIATE( &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NPTRSV=>YRMP%NPTRSV, NPTRSVF=>YRMP%NPTRSVF, &
  & RSTRET=>YRGEM%RSTRET, &
- & SIMO=>YRDYN%SIMO, SIMI=>YRDYN%SIMI, SIVP=>YRDYN%SIVP, TDT=>YRDYN%TDT, &
+ & SIMO=>YRDYN%SIMO, SIMI=>YRDYN%SIMI, SIVP=>YRDYN%SIVP, TDT=>YRRIP%TDT, &
  & RBTS2=>YRDYN%RBTS2, LIMPF=>YRDYN%LIMPF)
 
 !     ------------------------------------------------------------------

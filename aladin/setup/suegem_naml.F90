@@ -60,6 +60,7 @@ SUBROUTINE SUEGEM_NAML(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !                              and renamed namelists and functions
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (April 2014) Fix bugs, improve comments and printings.
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -67,8 +68,8 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMARG   , ONLY : NSUPERSEDE, UGEMU, USTRET
 USE YOMDIM   , ONLY : YRDIM
 USE YOMGEM   , ONLY : YRGEM
-USE YOMCT0   , ONLY : NPRINTLEV, LRPLANE, LALLOPR
-USE YOMMP0   , ONLY : LOUTPUT, MYPROC
+USE YOMCT0   , ONLY : LRPLANE, LALLOPR
+USE YOMMP0   , ONLY : LOUTPUT, MYPROC, NPRINTLEV
 USE YOMLUN   , ONLY : NULOUT, NULNAM, NULERR
 USE YOMCST   , ONLY : RPI, RA, ROMEGA
 USE YEMGEO   , ONLY : YREGEO
