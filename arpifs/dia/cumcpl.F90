@@ -120,6 +120,7 @@ LOGICAL :: LL_LMCCIC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CUMCPL',0,ZHOOK_HANDLE)
 ASSOCIATE(TSTEP=>YRRIP%TSTEP, &
  & NPROMM=>YRDIM%NPROMM, &
  & LSOLV=>YRPHY%LSOLV)
