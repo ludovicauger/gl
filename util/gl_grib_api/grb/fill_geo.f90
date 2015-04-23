@@ -103,7 +103,8 @@ SUBROUTINE fill_geo(gid)
        IF ( ierr /= 0 ) geo%east = 0.0_jprb
     ELSE
        CALL grib_get(igr,'longitudeOfFirstGridPointInDegrees',geo%east )
-       CALL grib_get(igr,'longitudeOfLastGridPointInDegrees' ,geo%west )
+       CALL grib_get(igr,'longitudeOfLastGridPointInDegrees' ,geo%west,ierr)
+       IF ( ierr /= 0 ) geo%west = 0.0_jprb
     ENDIF
     IF ( scanj_pos == 1 ) THEN
        CALL grib_get(igr,'latitudeOfFirstGridPointInDegrees' ,geo%south)
@@ -111,7 +112,8 @@ SUBROUTINE fill_geo(gid)
        IF ( ierr /= 0 ) geo%north = 0.0_jprb
     ELSE
        CALL grib_get(igr,'latitudeOfFirstGridPointInDegrees' ,geo%north)
-       CALL grib_get(igr,'latitudeOfLastGridPointInDegrees'  ,geo%south)
+       CALL grib_get(igr,'latitudeOfLastGridPointInDegrees'  ,geo%south,ierr)
+       IF ( ierr /= 0 ) geo%south = 0.0_jprb
     ENDIF
    
     ! Get the number of points

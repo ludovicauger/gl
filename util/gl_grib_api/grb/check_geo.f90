@@ -105,6 +105,46 @@
                geo%projlat2,                           &
                -1)
 
+       ELSEIF ( ABS(geo%south) < 1.e-06_jprb .AND.     &
+                ABS(geo%east ) < 1.e-06_jprb       ) THEN 
+
+          ! Find lower left corner
+      
+          CALL reglambert2(geo%west,geo%north, &
+               wx,wy,1,1,                      &
+               geo%projlon,                    &
+               geo%projlat,                    &
+               geo%projlat2,                   &
+               1)
+
+          wy = wy - (geo%nlat - 1 ) * geo%dlat
+
+          CALL reglambert2(geo%west,geo%south, &
+               wx,wy,1,1,                      &
+               geo%projlon,                    &
+               geo%projlat,                    &
+               geo%projlat2,                   &
+               -1)
+          
+          ! Find upper right corner
+
+          CALL reglambert2(geo%west,geo%south, &
+               wx,wy,1,1,                      &
+               geo%projlon,                    &
+               geo%projlat,                    &
+               geo%projlat2,                   &
+               1)
+
+          wx = wx + (geo%nlon - 1 ) * geo%dlon
+          wy = wy + (geo%nlat - 1 ) * geo%dlat
+      
+          CALL reglambert2(geo%east,geo%north,         &
+               wx,wy,1,1,                              &
+               geo%projlon,                            &
+               geo%projlat,                            &
+               geo%projlat2,                           &
+               -1)
+
        ENDIF
 
        !
