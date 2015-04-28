@@ -23,6 +23,8 @@ MODULE GET_LWPCOEFF_MIX
 ! 19-Nove-2014  C. Lupu        Updates to sensors and platform lists from rttov_consts
 
 USE PARKIND1, ONLY: JPIM, JPRB
+USE RTTOV_CONST, ONLY : inst_id_ssmi, inst_id_ssmis, inst_id_amsre, inst_id_amsr2, inst_id_tmi, &
+  &  inst_id_mwri, inst_id_windsat, inst_id_amsua, inst_id_atms, inst_id_gmi
 
 IMPLICIT NONE
 SAVE
@@ -40,6 +42,10 @@ TYPE YCOEFF
 END TYPE YCOEFF
 
 INTEGER(KIND=JPIM), PARAMETER :: NINST = 10
+
+INTEGER(KIND=JPIM) :: ID_SENS(NINST) = &
+  & (/inst_id_ssmi, inst_id_ssmis, inst_id_tmi, inst_id_amsre, inst_id_mwri, &
+  &   inst_id_windsat, inst_id_amsua, inst_id_atms, inst_id_amsr2, inst_id_gmi/)
 
 TYPE(YCOEFF) :: YMCOEFF(NINST)
 TYPE(YCOEFF) :: YACOEFF(NINST)
@@ -94,8 +100,6 @@ CONTAINS
 FUNCTION GET_LWPCOEFF( KSENS_ID, YDCOEFF, LD_MWAVE)
 
   USE YOMHOOK, ONLY : LHOOK, DR_HOOK 
-  USE RTTOV_CONST, ONLY : inst_id_ssmi, inst_id_ssmis, inst_id_amsre, inst_id_amsr2, inst_id_tmi, &
-    &  inst_id_mwri, inst_id_windsat, inst_id_amsua, inst_id_atms, inst_id_gmi
 
   INTEGER(KIND=JPIM), INTENT(IN) :: KSENS_ID     ! I: Sensor ID
   TYPE(YCOEFF), INTENT(OUT)      :: YDCOEFF      ! O: Coefficients
@@ -107,33 +111,13 @@ FUNCTION GET_LWPCOEFF( KSENS_ID, YDCOEFF, LD_MWAVE)
 
   IF (LHOOK) CALL DR_HOOK('GET_LWPCOEFF_MIX:GET_LWPCOEFF',0,ZHOOK_HANDLE) 
 
-  GET_LWPCOEFF = .TRUE. 
-
-  SELECT CASE(KSENS_ID)
-
-    CASE(inst_id_ssmi)  
-      I=1
-    CASE(inst_id_ssmis) 
-      I=2
-    CASE(inst_id_tmi)   
-      I=3
-    CASE(inst_id_amsre) 
-      I=4
-    CASE(inst_id_mwri) 
-      I=5
-    CASE(inst_id_windsat) 
-      I=6
-    CASE(inst_id_amsua) 
-      I=7
-    CASE(inst_id_atms) 
-      I=8
-    CASE(inst_id_amsr2) 
-    CASE(inst_id_gmi) 
-      I=9
-    CASE DEFAULT
-      GET_LWPCOEFF = .FALSE.
-
-  END SELECT
+  GET_LWPCOEFF=.FALSE.
+  DO I=1,NINST
+    IF(ID_SENS(I) == KSENS_ID) THEN
+      GET_LWPCOEFF=.TRUE. 
+      EXIT
+    ENDIF
+  ENDDO
 
   IF (GET_LWPCOEFF) THEN
     IF(LD_MWAVE) THEN
