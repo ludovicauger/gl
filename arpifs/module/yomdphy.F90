@@ -28,6 +28,8 @@ TYPE :: TDPHY
 !     NVEXTRDYN : number of extra-fields comming from the dynamics
 !     NVXTR2 : number of variables in the generic VEXTR2
 
+!     NVECOUT : number of model variable put out via passive DDH pathway
+
 !     NCEXTR : number of levels in the generic VEXTRA
 
 !     NTSV : nombre de types de vegetations.
@@ -51,6 +53,7 @@ INTEGER(KIND=JPIM) :: NVEXTR
 INTEGER(KIND=JPIM) :: NVEXTRRAD
 INTEGER(KIND=JPIM) :: NVEXTRDYN
 INTEGER(KIND=JPIM) :: NVXTR2
+INTEGER(KIND=JPIM) :: NVECOUT
 INTEGER(KIND=JPIM) :: NCEXTR
 INTEGER(KIND=JPIM) :: NVCLIS
 INTEGER(KIND=JPIM) :: NTOZ1D

@@ -455,7 +455,7 @@ IF (LHOOK) CALL DR_HOOK('CPDYDDH',0,ZHOOK_HANDLE)
 ASSOCIATE(NDIM=>YGFL%NDIM, YG=>YGFL%YG, YH=>YGFL%YH, YI=>YGFL%YI, YL=>YGFL%YL, &
  & YQ=>YGFL%YQ, YR=>YGFL%YR, YS=>YGFL%YS, YTKE=>YGFL%YTKE, &
  & NFTHER=>YRDIMF%NFTHER, &
- & NVEXTR=>YRDPHY%NVEXTR, &
+ & NVEXTR=>YRDPHY%NVEXTR, NVECOUT=>YRDPHY%NVECOUT,&
  & NDIMGMV=>YRGMV%NDIMGMV, YT0=>YRGMV%YT0, &
  & LFLEXDIA=>YRLDDH%LFLEXDIA, LHDENT=>YRLDDH%LHDENT, LHDHKS=>YRLDDH%LHDHKS, &
  & LHDLIST=>YRLDDH%LHDLIST, LHDMCI=>YRLDDH%LHDMCI, LRHDDDH=>YRLDDH%LRHDDDH, &
@@ -920,17 +920,19 @@ IF ( LHDHKS ) THEN
             ENDIF
 !           VEXT
             IF ( LHDPAS ) THEN
-               ! First place in extra/passive variables reserved for precip fraction
-               PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+1)=PCOVPTOT(JROF,JLEV,1)*ZDELPREV(JROF,JLEV)
+               IF (NVECOUT .GT. 0) THEN
+                  ! First place in extra/passive variables reserved for precip fraction
+                  PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+1)=PCOVPTOT(JROF,JLEV,1)*ZDELPREV(JROF,JLEV)
+               ENDIF 
 
               IF(.NOT.(NUNDEFLD == 1 .AND. NVEXTR == 1))THEN
                 DO JEXT=1,NVEXTR
-                  PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+1+JEXT)=PEXT(JROF,JLEV,JEXT)*ZDELPREV(JROF,JLEV)
+                  PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+NVECOUT+JEXT)=PEXT(JROF,JLEV,JEXT)*ZDELPREV(JROF,JLEV)
                 ENDDO
               ELSE
                 ! For bounds-checking case when there are no real extra variables - DS
                 DO JEXT=1,NVEXTR
-                  PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+1+JEXT)=0.0_JPRB
+                  PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+NVECOUT+JEXT)=0.0_JPRB
                 ENDDO
               ENDIF
             ENDIF
