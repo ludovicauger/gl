@@ -143,6 +143,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUEGEM2',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & LBIPINCI=>YREDIM%LBIPINCI, NBIPINCIX=>YREDIM%NBIPINCIX, &
  & NBIPINCIY=>YREDIM%NBIPINCIY, &
@@ -159,7 +161,6 @@ ASSOCIATE( &
  & ELY=>YREGEO%ELY)
 !      ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEGEM2',0,ZHOOK_HANDLE)
 !      1.INITIALISATION OF TRUNCATION ORDER FOR MAP FACTOR :
 !      ---------------------------------------------------
 
@@ -725,6 +726,6 @@ IF (ALLOCATED(ZREV2)) DEALLOCATE(ZREV2)
 
 !      ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEGEM2',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEGEM2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEGEM2

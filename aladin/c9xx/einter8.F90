@@ -102,12 +102,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !         ---------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EINTER8',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & ELON0=>YREGEO%ELON0, ELAT0=>YREGEO%ELAT0, ELAT1=>YREGEO%ELAT1, &
  & ELON1=>YREGEO%ELON1, ELONC=>YREGEO%ELONC, ELATC=>YREGEO%ELATC, &
  & LMRT=>YREGEO%LMRT )
 !         ---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EINTER8',0,ZHOOK_HANDLE)
 
 !     1. Setting initial values to zero and extending the initial grid
 
@@ -300,6 +302,6 @@ WRITE(6,'(''----- fin de EINTER8  - OK!'')')
 
 !         ---------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EINTER8',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EINTER8',1,ZHOOK_HANDLE)
 END SUBROUTINE EINTER8

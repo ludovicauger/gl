@@ -81,8 +81,10 @@ INTEGER(KIND=JPIM) :: INM, JM, JMLOC, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NUMP=>YRDIM%NUMP, NMSMAX=>YRDIM%NMSMAX, NFLSUR=>YRDIMV%NFLSUR )
+
 IF (LHOOK) CALL DR_HOOK('EBALSTATAD',0,ZHOOK_HANDLE)
+
+ASSOCIATE( NUMP=>YRDIM%NUMP, NMSMAX=>YRDIM%NMSMAX, NFLSUR=>YRDIMV%NFLSUR )
 !     ------------------------------------------------------------------
 
 !      1. Solve balance equation.
@@ -103,6 +105,6 @@ DO JMLOC=1,NUMP
 ENDDO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EBALSTATAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EBALSTATAD',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALSTATAD

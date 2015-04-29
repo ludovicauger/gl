@@ -118,12 +118,12 @@ ENDIF
                                                             
 LLFIRSTCALL = .FALSE.                                       
                                                             
-IF (LHOOK) CALL DR_HOOK('SU_MCO2CLIM',1,ZHOOK_HANDLE)        
 RETURN
 
 1000 CONTINUE
 CALL ABOR1("SU_MCO2CLIM:ERROR OPENING FILE MCO2CLIM")
 1001 CONTINUE
 CALL ABOR1("SU_MCO2CLIM:ERROR READING FILE MCO2CLIM")
+IF (LHOOK) CALL DR_HOOK('SU_MCO2CLIM',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SU_MCO2CLIM

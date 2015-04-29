@@ -103,8 +103,6 @@ REAL(KIND=JPRB)  ::  ZINTERST_FR
 REAL(KIND=JPRB),PARAMETER  :: ZDGHNO3 = 0.136      ! viscosity of HNO3 in [cm2/s] 
 REAL(KIND=JPRB),PARAMETER  :: ZDGAIR  = 0.133      ! viscosity of air in [cm2/s] 
 REAL(KIND=JPRB),PARAMETER  :: ZXMHNO3    =1.008_JPRB + 14.007_JPRB + 3*16.0_JPRB ! HNO3 tracer mass
-REAL(KIND=JPRB),PARAMETER :: ZRDRAD2 = (1E-5)**2  ! square of raindroplet radius (20 microns)
-REAL(KIND=JPRB),PARAMETER :: ZMAX_LWC   =2.e-3    ! kg/m3 
 REAL(KIND=JPRB),PARAMETER :: ZHPLUS =3.16227E-6_JPRB ! is rain water ph=5.5 H+ 
 REAL(KIND=JPRB)  :: ZRLWC,ZRDRAD, ZRU, ZNRE,ZNSC,ZNSH,  ZKG, ZTR, ZKSO2, ZKHSO3, ZFACTSO2
 REAL(KIND=JPRB)            :: ZRL      ! composite factor of Rgas and liquid water content of raining cloud

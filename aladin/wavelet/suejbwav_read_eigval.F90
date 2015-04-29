@@ -70,8 +70,9 @@ INTEGER(KIND=JPIM) :: IWAVDIMX,IWAVDIMY,IWAVLATS,IULTMP
 #include "abor1.intfb.h"
 
 !------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUEJBWAV_READ_EIGVAL',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !------------------------------------------------------------------
 
 IWAVDIMX  = JB_STRUCT%LAMWAVELET_INFO%NWAVDIMX
@@ -290,6 +291,7 @@ IF (MYPROC==IOMASTER) THEN
 ENDIF
 
 !------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEJBWAV_READ_EIGVAL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+
+IF (LHOOK) CALL DR_HOOK('SUEJBWAV_READ_EIGVAL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBWAV_READ_EIGVAL

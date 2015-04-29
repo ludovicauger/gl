@@ -112,8 +112,10 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NPROMA=>YRDIM%NPROMA, NFLEVG=>YRDIMV%NFLEVG )
+
 IF (LHOOK) CALL DR_HOOK('EJGNRGG',0,ZHOOK_HANDLE)
+
+ASSOCIATE( NPROMA=>YRDIM%NPROMA, NFLEVG=>YRDIMV%NFLEVG )
 !     ------------------------------------------------------------------
 
 IST=1
@@ -189,6 +191,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EJGNRGG',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EJGNRGG',1,ZHOOK_HANDLE)
 END SUBROUTINE EJGNRGG

@@ -20,7 +20,7 @@ module crm_inout
 
   type crm_stat_out
 
-    real(KIND=JPRB) & 
+    real(KIND=JPRB) :: & 
        & precc,                 &! convective precip rate (m/s)
        & precl,                 &! stratiform precip rate (m/s)
        & precsc,                &! convective snow rate (m/s)

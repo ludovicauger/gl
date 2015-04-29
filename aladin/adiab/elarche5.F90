@@ -177,13 +177,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ELARCHE5',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & RIPORE=>YREGSL%RIPORE, RJPORE=>YREGSL%RJPORE, REGPK=>YREGSL%REGPK, &
  & RNOBILE=>YREGSL%RNOBILE, RLON0R=>YREGSL%RLON0R, RHSUD=>YREGSL%RHSUD, &
  & RMERCAT=>YREGSL%RMERCAT, RELONC=>YREGSL%RELONC, RELATC=>YREGSL%RELATC, &
  & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY, LMRT=>YREGEO%LMRT)
 
-IF (LHOOK) CALL DR_HOOK('ELARCHE5',0,ZHOOK_HANDLE)
 ! ----------------------------------------------------------------------
 
 !        0. Initialization.
@@ -441,6 +442,6 @@ ENDIF
 
 ! ----------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ELARCHE5',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ELARCHE5',1,ZHOOK_HANDLE)
 END SUBROUTINE ELARCHE5

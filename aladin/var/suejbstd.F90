@@ -92,9 +92,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEJBSTD',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NSMAX=>YRDIM%NSMAX)
-IF (LHOOK) CALL DR_HOOK('SUEJBSTD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !        0. Preliminary checks
@@ -293,6 +294,6 @@ ENDIF
 IF(NCONF==801.AND. .NOT.LBACKG) CALL SUECGES
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEJBSTD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEJBSTD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBSTD

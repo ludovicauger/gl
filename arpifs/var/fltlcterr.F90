@@ -56,11 +56,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sc2wrg.intfb.h"
 #include "speree.intfb.h"
 !-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FLTLCTERR',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
  & NUMP=>YRDIM%NUMP, &
  & NGPTOT=>YRGEM%NGPTOT)
-IF (LHOOK) CALL DR_HOOK('FLTLCTERR',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
 !--- copy analysis errors into zreel
@@ -126,7 +127,8 @@ MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
    call SC2WRG (DERZMANEBUF,jkglo,istc,iendc,zderzmane)
 enddo MESSP_LOOP_2
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('FLTLCTERR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('FLTLCTERR',1,ZHOOK_HANDLE)
+
 !-----------------------------------------------------------------------
 END SUBROUTINE FLTLCTERR

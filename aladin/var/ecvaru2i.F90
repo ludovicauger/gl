@@ -72,10 +72,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ECVARU2I',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
  & NPSP=>YRMP%NPSP, NSPEC2V=>YRMP%NSPEC2V, NPTRSV=>YRMP%NPTRSV)
-IF (LHOOK) CALL DR_HOOK('ECVARU2I',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -115,7 +116,6 @@ CALL TRSTOM(&
 IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP=ZSP
 
 !     ------------------------------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('ECVARU2I',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ECVARU2I',1,ZHOOK_HANDLE)
 END SUBROUTINE ECVARU2I

@@ -83,10 +83,11 @@ TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 #include "setran.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEJBTEST',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2, &
  & NFLEVG=>YRDIMV%NFLEVG, NFLSUR=>YRDIMV%NFLSUR, &
  & NPSP=>YRMP%NPSP)
-IF (LHOOK) CALL DR_HOOK('SUEJBTEST',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 
 !        1. Preliminary checks
@@ -364,6 +365,7 @@ WRITE(NULOUT,*) 'End of testing, bye.'
 STOP
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEJBTEST',1,ZHOOK_HANDLE)
 END ASSOCIATE
+
+IF (LHOOK) CALL DR_HOOK('SUEJBTEST',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBTEST

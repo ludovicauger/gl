@@ -157,6 +157,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "faieno.h"
 
 !----------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EINCLI1',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NBZONG=>YREDIM%NBZONG, NBZONL=>YREDIM%NBZONL, &
  & NFLEVG=>YRDIMV%NFLEVG, &
@@ -173,7 +176,6 @@ ASSOCIATE( &
  & NCADFORM=>YROPH%NCADFORM )
 !----------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EINCLI1',0,ZHOOK_HANDLE)
 !     1. SET INITIAL VALUES
 !        ------------------
 
@@ -927,8 +929,7 @@ CALL FAIRME(IREP,INUM,'KEEP')
 
 !     ------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('EINCLI1',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EINCLI1',1,ZHOOK_HANDLE)
 END SUBROUTINE EINCLI1
 

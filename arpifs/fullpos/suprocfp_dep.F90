@@ -87,7 +87,6 @@ USE YOMCST   , ONLY : RPI
 USE YOMLEG   , ONLY : YRCSGLEG
 USE YEMGEO   , ONLY : YREGEO
 USE YOMMP    , ONLY : YRMP
-USE YOMLUN   , ONLY : NULOUT
 
 !-----------------------------------------------------------------------
 

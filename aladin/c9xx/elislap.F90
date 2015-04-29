@@ -84,11 +84,13 @@ REAL(KIND=JPRB) :: ZDELTA, ZDX2, ZDY2, ZPO2, ZSF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('ELISLAP',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
 !     ------------------------------------------------------------------
 !*
-IF (LHOOK) CALL DR_HOOK('ELISLAP',0,ZHOOK_HANDLE)
 !     1.  SET INITIAL VALUES
 !         ------------------
 
@@ -129,6 +131,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ELISLAP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ELISLAP',1,ZHOOK_HANDLE)
 END SUBROUTINE ELISLAP

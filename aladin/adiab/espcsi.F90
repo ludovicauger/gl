@@ -143,6 +143,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ESPCSI',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & SIMO=>YRDYN%SIMO, &
  & SIMI=>YRDYN%SIMI, &
@@ -162,7 +164,6 @@ ASSOCIATE( &
  & LRSIDDH=>YRLDDH%LRSIDDH, &
  & ESCGMAP=>YSPGEOM%ESCGMAP)
  
-IF (LHOOK) CALL DR_HOOK('ESPCSI',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 ! LESIDG: like LSIDG but for ALADIN in the case where:
@@ -436,7 +437,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('ESPCSI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESPCSI',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPCSI

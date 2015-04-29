@@ -57,10 +57,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZTRUNC,ZTRUNCDELTA,ZCRIT,ZVARSQAVG,ZM4AVG
 REAL(KIND=JPRB), EXTERNAL :: SPECDOTPROD
 !-----------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('FLTBGCALC_CRT',0,ZHOOK_HANDLE)
+
 ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
  & NUMP=>YRDIM%NUMP, NFLEVL=>YRDIMV%NFLEVL, &
  & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG)
-IF (LHOOK) CALL DR_HOOK('FLTBGCALC_CRT',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 !* Simple alias
 INMEMBERS=JB_STRUCT%WJBCONF%N_BGMEMBERS
@@ -341,8 +343,9 @@ DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
    ENDIF
 ENDDO
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('FLTBGCALC_CRT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('FLTBGCALC_CRT',1,ZHOOK_HANDLE)
+
 !-----------------------------------------------------------------------
 END SUBROUTINE FLTBGCALC_CRT
  !-----------------------------------------------------------------------
@@ -351,14 +354,17 @@ REAL(KIND=JPRB) FUNCTION SPECDOTPROD(PSP1,PSP2)
 USE PARKIND1,ONLY : JPIM,JPRB
 USE YOMDIM,   ONLY : YRDIM
 USE YOMLAP,ONLY : YRLAP
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  !-----------------------------------------------------------------------
 IMPLICIT NONE
  !-----------------------------------------------------------------------
 REAL(KIND=JPRB),INTENT(IN) :: PSP1(YRDIM%NSPEC2)
 REAL(KIND=JPRB),INTENT(IN) :: PSP2(YRDIM%NSPEC2)
 INTEGER(KIND=JPIM) :: JMLOC,IM,JIR,JN,INM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
  !-----------------------------------------------------------------------
 !* Initialization
+IF (LHOOK) CALL DR_HOOK('FLTBGCALC_CRT:SPECDOTPROD',0,ZHOOK_HANDLE)
 SPECDOTPROD = 0.0_JPRB
 !* Accumulation
 DO JMLOC=1,YRDIM%NUMP
@@ -374,6 +380,8 @@ DO JMLOC=1,YRDIM%NUMP
       ENDDO
    ENDDO
 ENDDO
+IF (LHOOK) CALL DR_HOOK('FLTBGCALC_CRT:SPECDOTPROD',1,ZHOOK_HANDLE)
+
 END FUNCTION SPECDOTPROD
 !-----------------------------------------------------------------------
 

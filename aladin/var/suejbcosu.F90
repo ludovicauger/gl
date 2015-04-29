@@ -141,6 +141,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEJBCOSU',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NGPTOT=>YRGEM%NGPTOT, &
  & NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, NDGUXG=>YRDIM%NDGUXG, &
@@ -149,7 +152,6 @@ ASSOCIATE( &
  & NPROCM=>YRMP%NPROCM, NRESOL=>YRDIM%NRESOL, &
  & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
 
-IF (LHOOK) CALL DR_HOOK('SUEJBCOSU',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 !     Note the links with the notations of Courtier et al 98, part I :
 !         zspec is the power spectrum = (2n+1)bn
@@ -777,8 +779,8 @@ ENDIF LCORCOSU_HBAL_TEST
 
 !     -----------------------------------------------------------------
 
+END ASSOCIATE
 
 IF (LHOOK) CALL DR_HOOK('SUEJBCOSU',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE SUEJBCOSU
 

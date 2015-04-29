@@ -81,6 +81,9 @@ REAL(KIND=JPRB) :: Z_FS, Z_SPECMULT, Z_SPECPARM,  &
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('RRTM_TAUMOL4',0,ZHOOK_HANDLE)
+
+
 ! P =   142.5940 mb
       ZREFRAT_PLANCK_A = CHI_MLS(1,11)/CHI_MLS(2,11)
 
@@ -92,7 +95,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     temperature, and appropriate species.  Below LAYTROP, the water
 !     vapor self-continuum is interpolated (in temperature) separately. 
  
-IF (LHOOK) CALL DR_HOOK('RRTM_TAUMOL4',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 DO JLAY = 1, KLEV

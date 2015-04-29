@@ -113,12 +113,13 @@ INTEGER(KIND=JPIM) :: ISP_VEC(KSTA:KEND)
 
 REAL(KIND=JPRB) :: ZCOEF(KSTA:KEND)
 REAL(KIND=JPRB) :: ZDT
-REAL(KIND=JPRB) :: ZEPS=1.E-10_JPRB
 LOGICAL :: LLDO
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('ESPCHOR',0,ZHOOK_HANDLE)
 
 ASSOCIATE( &
  & LSPT=>YRDIMF%LSPT, RCORDIT=>YRDYN%RCORDIT, TDT=>YRRIP%TDT, &
@@ -130,7 +131,6 @@ ASSOCIATE( &
  & NFLEVG=>YRDIMV%NFLEVG, RDSVDE=>YREDYN%RDSVDE, LRHDDDH=>YRLDDH%LRHDDDH, &
  & MHDDDH_Q=>YRMDDH%MHDDDH_Q, LNSPONGE=>YRSPNG%LNSPONGE, RSPONGF=>YRSPNG%RSPONGF )
 
-IF (LHOOK) CALL DR_HOOK('ESPCHOR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    Horizontal diffusion
@@ -348,7 +348,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('ESPCHOR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESPCHOR',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPCHOR

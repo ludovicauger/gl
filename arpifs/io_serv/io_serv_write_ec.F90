@@ -35,7 +35,6 @@ INTEGER(KIND=JPIM) :: IUNIT
 INTEGER(KIND=JPIM) :: JFLD
 
 INTEGER (KIND=JPIM)  :: IGRIB_HANDLE = -99
-INTEGER (KIND=JPIM)  :: IGRIB_HANDLE2 = -99
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------------------------------

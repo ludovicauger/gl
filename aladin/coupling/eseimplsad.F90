@@ -103,6 +103,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sitnuad.intfb.h"
 
 !---------------------------------------------------------------------- 
+
+IF (LHOOK) CALL DR_HOOK('ESEIMPLSAD',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & SITRA=>YRDYN%SITRA, &
  & TDT=>YRRIP%TDT, &
@@ -110,7 +113,6 @@ ASSOCIATE( &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & RSTRET=>YRGEM%RSTRET)
 !---------------------------------------------------------------------- 
-IF (LHOOK) CALL DR_HOOK('ESEIMPLSAD',0,ZHOOK_HANDLE)
  
 !*    0. INITIAL SETTING TO ZERO
 
@@ -240,6 +242,6 @@ ENDDO
 
 !---------------------------------------------------------------------- 
 
-IF (LHOOK) CALL DR_HOOK('ESEIMPLSAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESEIMPLSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ESEIMPLSAD

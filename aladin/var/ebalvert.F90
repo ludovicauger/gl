@@ -103,10 +103,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EBALVERT',0,ZHOOK_HANDLE)
+
 ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
   & NFLEVG=>YRDIMV%NFLEVG, NFLSUR=>YRDIMV%NFLSUR, NPTRSV=>YRMP%NPTRSV, &
   & NSPEC2V=>YRMP%NSPEC2V, NPSP=>YRMP%NPSP )
-IF (LHOOK) CALL DR_HOOK('EBALVERT',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 IF(PRESENT(LDJBBAL)) THEN
@@ -206,6 +208,6 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EBALVERT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EBALVERT',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALVERT

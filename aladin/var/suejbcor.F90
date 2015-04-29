@@ -115,6 +115,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "esperee.intfb.h"
 
 !     -----------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEJBCOR',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NUEMP=>YREMP%NUEMP, NEPROCN=>YREMP%NEPROCN, &
  & NFLEVG=>YRDIMV%NFLEVG, &
@@ -123,7 +126,6 @@ ASSOCIATE( &
  & NGPTOT=>YRGEM%NGPTOT, &
  & EDELX=>YREGEO%EDELX)
 
-IF (LHOOK) CALL DR_HOOK('SUEJBCOR',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 
 !        0. Preliminary processing
@@ -639,7 +641,6 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
 ENDDO VARIABLE_LOOP
 !---------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('SUEJBCOR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEJBCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBCOR

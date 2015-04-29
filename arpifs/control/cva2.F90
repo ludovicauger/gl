@@ -74,7 +74,7 @@ USE YOMJG    , ONLY : JB_STRUCT
 USE YOMTS    , ONLY : TSCVX, TSCVBG
 USE CONTROL_VECTORS
 USE RANDOM_NUMBERS_MIX
-USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), &
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), &
                               & ALLOCATE_SPEC, DEALLOCATE_SPEC
 
 !     ------------------------------------------------------------------

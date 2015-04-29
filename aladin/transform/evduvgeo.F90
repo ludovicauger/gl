@@ -81,11 +81,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edir_trans.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EVDUVGEO',0,ZHOOK_HANDLE)
+
 ASSOCIATE( NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
  & NFLEVG=>YRDIMV%NFLEVG,NRESOL=>YRDIM%NRESOL, &
  & NGPTOT=>YRGEM%NGPTOT, &
  & NBSETLEV=>YRMP%NBSETLEV)
-IF (LHOOK) CALL DR_HOOK('EVDUVGEO',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    TRANSFORM (VOR,DIV) + MEAN WIND TO REDUCED WIND
@@ -125,6 +127,6 @@ CALL EDIR_TRANS(PSPSCALAR=PSPV,KRESOL=NRESOL,KPROMA=NPROMA,KVSETSC=NBSETLEV, &
 
 ! ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EVDUVGEO',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EVDUVGEO',1,ZHOOK_HANDLE)
 END SUBROUTINE EVDUVGEO

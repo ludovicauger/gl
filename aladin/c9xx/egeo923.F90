@@ -40,8 +40,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 #include "abor1.intfb.h"
 !     ------------------------------------------------------------------
-ASSOCIATE(NSTTYP=>YRGEM%NSTTYP, RMUCEN=>YRGEM%RMUCEN, RLOCEN=>YRGEM%RLOCEN, RSTRET=>YRGEM%RSTRET)
 IF (LHOOK) CALL DR_HOOK('EGEO923',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTTYP=>YRGEM%NSTTYP, RMUCEN=>YRGEM%RMUCEN, RLOCEN=>YRGEM%RLOCEN, RSTRET=>YRGEM%RSTRET)
 !     ------------------------------------------------------------------
 
 !     1. YEMCLI
@@ -93,6 +93,6 @@ FACDI = RSTRET
 NPOTYP= NSTTYP
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EGEO923',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EGEO923',1,ZHOOK_HANDLE)
 END SUBROUTINE EGEO923

@@ -72,6 +72,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUELAP',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NISNAX=>YREDIM%NISNAX, NISMAX=>YREDIM%NISMAX, NSECPLG=>YREDIM%NSECPLG, &
  & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NUMP=>YRDIM%NUMP, &
@@ -79,7 +81,6 @@ ASSOCIATE( &
  & EXWN=>YREGEO%EXWN, EYWN=>YREGEO%EYWN, NRESOL=>YRDIM%NRESOL)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUELAP',0,ZHOOK_HANDLE)
 !*       0.    Allocate space for Laplace arrays.
 !              ----------------------------------
 
@@ -285,6 +286,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUELAP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUELAP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUELAP

@@ -96,6 +96,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! Calculate reference ratio to be used in calculation of Planck
 ! fraction in lower/upper atmosphere.
 
+IF (LHOOK) CALL DR_HOOK('RRTM_TAUMOL5',0,ZHOOK_HANDLE)
+
+
 ! P = 473.420 mb
       Z_REFRAT_PLANCK_A = CHI_MLS(1,5)/CHI_MLS(2,5)
 
@@ -111,7 +114,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     vapor self-continuum and foreign continuum is 
 !     interpolated (in temperature) separately.  
 
-IF (LHOOK) CALL DR_HOOK('RRTM_TAUMOL5',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 DO JLAY = 1, KLEV

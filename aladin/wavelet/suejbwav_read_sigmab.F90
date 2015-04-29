@@ -79,8 +79,9 @@ INTEGER(KIND=JPIM) :: IWAVDIMX,IWAVDIMY,IFLEVW,IWAVITER,IWAVSCALES
 #include "abor1.intfb.h"
 
 !------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUEJBWAV_READ_SIGMAB',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !------------------------------------------------------------------
 
 ILEVDIST  = JB_STRUCT%LAMWAVELET_INFO%NLEVDIST
@@ -471,6 +472,7 @@ ENDIF
 WRITE(NULOUT,*) '----------> finished'
 
 !------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEJBWAV_READ_SIGMAB',1,ZHOOK_HANDLE)
 END ASSOCIATE
+
+IF (LHOOK) CALL DR_HOOK('SUEJBWAV_READ_SIGMAB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBWAV_READ_SIGMAB

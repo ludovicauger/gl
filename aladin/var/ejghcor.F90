@@ -77,10 +77,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EJGHCOR',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
  & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
  & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS)
-IF (LHOOK) CALL DR_HOOK('EJGHCOR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*    1.    MULTIPLICATION BY SQRT OF HORIZONTAL INVERSE CORRELATIONS
@@ -111,6 +112,6 @@ ENDDO
 !$OMP END PARALLEL DO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EJGHCOR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EJGHCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE EJGHCOR

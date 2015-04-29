@@ -95,10 +95,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBALVERTI',0,ZHOOK_HANDLE)
+
+
 ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
   & NFLEVG=>YRDIMV%NFLEVG, NFLSUR=>YRDIMV%NFLSUR, NPTRSV=>YRMP%NPTRSV, &
   & NSPEC2V=>YRMP%NSPEC2V, NPSP=>YRMP%NPSP )
-IF (LHOOK) CALL DR_HOOK('EBALVERTI',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 IRANKQ=1 ! rank of Q among GFL
@@ -167,6 +169,6 @@ YDSPEC%Q(:,:)=ZGFL(:,:,IRANKQ)
 IF (NPSP==1) YDSPEC%SP=ZSP
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EBALVERTI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EBALVERTI',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALVERTI

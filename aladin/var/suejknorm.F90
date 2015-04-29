@@ -68,8 +68,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "commjbdat.intfb.h"
 
 !    -----------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL)
+
 IF (LHOOK) CALL DR_HOOK('SUEJKNORM',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL)
 !    -----------------------------------------------------------------
 
 !  1. Read raw data
@@ -202,6 +203,6 @@ IF (ALLOCATED(ZFCOVQ)) DEALLOCATE(ZFCOVQ)
 IF (ALLOCATED(ZFCOVP)) DEALLOCATE(ZFCOVP)
 
 !    -----------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEJKNORM',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEJKNORM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJKNORM

@@ -71,9 +71,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "euvgeovd.intfb.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('ESPCONVERT',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
  & NSPEC2=>YRDIM%NSPEC2)
-IF (LHOOK) CALL DR_HOOK('ESPCONVERT',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 IF (LDMODEL_TO_FILE) THEN
@@ -115,6 +117,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ESPCONVERT',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESPCONVERT',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPCONVERT

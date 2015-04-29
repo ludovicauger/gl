@@ -128,7 +128,6 @@ INTEGER(KIND=JPIM) :: JDER, JF, JI, JW, IPW, IFLDBUF
 
 REAL(KIND=JPRB) :: ZE, ZMX(KFPROMA), ZMN(KFPROMA)
 LOGICAL :: LLINTP, LLIZNA
-LOGICAL :: LLDEBUG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------------

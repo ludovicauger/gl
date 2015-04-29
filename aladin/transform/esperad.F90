@@ -75,8 +75,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "einv_transad.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT, NRESOL=>YRDIM%NRESOL )
+
 IF (LHOOK) CALL DR_HOOK('ESPERAD',0,ZHOOK_HANDLE)
+
+ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT, NRESOL=>YRDIM%NRESOL )
 !     ------------------------------------------------------------------
 
 !  INITIALISATION
@@ -111,7 +113,7 @@ CALL EINV_TRANSAD(PSPSCALAR=PSPEC(1:ILF,:),KRESOL=NRESOL,KPROMA=NGPTOT,KVSETSC=I
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ESPERAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESPERAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPERAD
 

@@ -81,6 +81,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUENHHEG',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & SIVP=>YRDYN%SIVP, &
  & SIHEG=>YRDYN%SIHEG, &
@@ -97,7 +99,6 @@ ASSOCIATE( &
  & ESCGMAP=>YSPGEOM%ESCGMAP )
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUENHHEG',0,ZHOOK_HANDLE)
 
 ! Contrary to the hydrostatic case (SUEHEG), the test on SITIME
 ! and the resetting of SITIME is already done in SUNHSI, so it has not
@@ -264,7 +265,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('SUENHHEG',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUENHHEG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUENHHEG

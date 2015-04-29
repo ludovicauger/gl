@@ -177,6 +177,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ELARCHETL',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & LADVF=>YRDYN%LADVF, LADVFW=>YRDYN%LADVFW, &
  & REGPK=>YREGSL%REGPK, RLON0R=>YREGSL%RLON0R, RHSUD=>YREGSL%RHSUD, &
@@ -184,7 +186,6 @@ ASSOCIATE( &
  & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY, LMAP=>YREGEO%LMAP, &
  & LMRT=>YREGEO%LMRT)
 
-IF (LHOOK) CALL DR_HOOK('ELARCHETL',0,ZHOOK_HANDLE)
 ! ----------------------------------------------------------------------
 
 !        0. Initialization.
@@ -545,7 +546,6 @@ ENDIF
 
 ! ----------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('ELARCHETL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ELARCHETL',1,ZHOOK_HANDLE)
 END SUBROUTINE ELARCHETL

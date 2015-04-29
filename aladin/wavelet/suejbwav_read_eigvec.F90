@@ -61,8 +61,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUEJBWAV_READ_EIGVEC',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !------------------------------------------------------------------
 
 IWAVBLOCKS  = JB_STRUCT%LAMWAVELET_INFO%NWAVBLOCKS
@@ -229,6 +230,7 @@ ENDIF ! NPROC > 1
 WRITE(NULOUT,*) '------> SUEJBWAV_READ_EIGVEC: finished ',CLFILE
 
 !------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEJBWAV_READ_EIGVEC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+
+IF (LHOOK) CALL DR_HOOK('SUEJBWAV_READ_EIGVEC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBWAV_READ_EIGVEC

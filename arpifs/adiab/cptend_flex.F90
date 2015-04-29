@@ -34,7 +34,7 @@ USE YOMCST   , ONLY : RG       ,RV       ,&
   &RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
   &RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
   &RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
-  &RGAMD    ,RCPD     ,RLVZER, RLSZER
+  &RGAMD    ,RCPD
 USE YOMPHY     , ONLY : YRPHY
 USE YOMLDDH    , ONLY : YRLDDH
 USE DDH_MIX    , ONLY : ADD_FIELD_3D

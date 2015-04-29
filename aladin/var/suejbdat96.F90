@@ -96,9 +96,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suejbcosu.intfb.h"
 
 !    ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NSMAX=>YRDIM%NSMAX)
-IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',0,ZHOOK_HANDLE)
 !    ------------------------------------------------------------------
 
 !       0. Describe initialization method
@@ -310,6 +311,6 @@ IF (ALLOCATED(ZFCOVQ)) DEALLOCATE(ZFCOVQ)
 IF (ALLOCATED(ZFCOVP)) DEALLOCATE(ZFCOVP)
 
 !    ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEJBDAT96',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBDAT96

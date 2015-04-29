@@ -368,7 +368,7 @@ IF(JB_STRUCT%CONFIG%LFLTBGVARENS_STORE) THEN
            & ZGP3MEM(:,:,:,:,IMEMBER)*ZGP3MEM(:,:,:,:,IMEMBER)
       ZGP2VAR(:,:,:)=ZGP2VAR(:,:,:)+&
            & ZGP2MEM(:,:,:,IMEMBER)*ZGP2MEM(:,:,:,IMEMBER)
-	   ZGP3M4(:,:,:,:)=ZGP3M4(:,:,:,:)+&
+   ZGP3M4(:,:,:,:)=ZGP3M4(:,:,:,:)+&
            & ZGP3MEM(:,:,:,:,IMEMBER)*ZGP3MEM(:,:,:,:,IMEMBER)*&
            & ZGP3MEM(:,:,:,:,IMEMBER)*ZGP3MEM(:,:,:,:,IMEMBER)
       ZGP2M4(:,:,:)=ZGP2M4(:,:,:)+&

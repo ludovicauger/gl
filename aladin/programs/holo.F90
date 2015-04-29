@@ -115,6 +115,9 @@ INTEGER(KIND=8),ALLOCATABLE :: IVALPACK(:)
 #include "edir_trans.h"
 
 !-----------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('HOLO',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & TCDIS=>YREDYN%TCDIS, &
  & NISNAX=>YREDIM%NISNAX, NISMAX=>YREDIM%NISMAX, &
@@ -123,7 +126,6 @@ ASSOCIATE( &
  & NSPEC2G=>YRDIM%NSPEC2G, NRESOL=>YRDIM%NRESOL, &
  & EXWN=>YREGEO%EXWN, EYWN=>YREGEO%EYWN, LERADI=>YREPHY%LERADI)
 !-----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('HOLO',0,ZHOOK_HANDLE)
 
 !        0.  Defaults and namelist initialization
 !            ------------------------------------
@@ -413,6 +415,6 @@ CALL FAIRME(IREP,IUL,'KEEP')
 
 !-----------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('HOLO',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('HOLO',1,ZHOOK_HANDLE)
 END PROGRAM HOLO

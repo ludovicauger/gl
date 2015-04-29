@@ -56,10 +56,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "einv_trans.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBTOMODEL',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
  & NBSETLEV=>YRMP%NBSETLEV, NRESOL=>YRDIM%NRESOL)
-IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBTOMODEL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     Transform to grid space
@@ -69,6 +71,6 @@ CALL EINV_TRANS (PSPSCALAR=PSPEC(:,:), PGP=PREEL(:,:,:),  &
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBTOMODEL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBTOMODEL',1,ZHOOK_HANDLE)
 END SUBROUTINE ETRANSINV_JBTOMODEL

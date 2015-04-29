@@ -549,7 +549,6 @@ ENDIF
 
 !     -----------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('SUEMP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEMP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEMP

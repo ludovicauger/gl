@@ -43,9 +43,9 @@ use yommwave, only: rlimit_sd, rlimit_lat, ldmwave_test, &
   & cprox_type_p37, cprox_type_lwp, cprox_type_si 
 use parmwave, only: nmax_chan
 use yomsats,  only: satgrp_table
-use rttov_const,  only: inst_id_amsre, inst_id_amsr2, &
+use rttov_const,  only: inst_id_amsre, &
   & inst_id_amsua, inst_id_amsub, inst_id_mhs, inst_id_atms, &
-  & inst_id_gmi, inst_id_ssmis, inst_id_mwhs2, platform_id_eos
+  & inst_id_ssmis, inst_id_mwhs2, platform_id_eos
 use yomcoctp, only: nssmi
 
 implicit none      

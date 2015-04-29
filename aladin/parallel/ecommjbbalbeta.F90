@@ -43,8 +43,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "set2pe.intfb.h"
 
 !    --------------------------------------------------------------
-ASSOCIATE(NSMAX=>YRDIM%NSMAX, NPROCM=>YRMP%NPROCM)
+
 IF (LHOOK) CALL DR_HOOK('ECOMMJBBALBETA',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NSMAX=>YRDIM%NSMAX, NPROCM=>YRMP%NPROCM)
 !    --------------------------------------------------------------
 
 IBFLENR=2*(2*NSMAX+1)
@@ -82,6 +84,6 @@ IF (MYSETW /= NPROCM(0)) THEN
 ENDIF
 
 !    --------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ECOMMJBBALBETA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ECOMMJBBALBETA',1,ZHOOK_HANDLE)
 END SUBROUTINE ECOMMJBBALBETA

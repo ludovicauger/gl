@@ -71,9 +71,11 @@ REAL(KIND=JPRB) :: Z, ZGAMA, ZP3, ZPHI, ZSECUR, ZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EGANISO',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
  & NDLUXG=>YRDIM%NDLUXG, NDGLG=>YRDIM%NDGLG, NTSTAGP=>YRGEM%NTSTAGP)
-IF (LHOOK) CALL DR_HOOK('EGANISO',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
@@ -120,6 +122,6 @@ DO JJ=NDGUNG,NDGUXG
 ENDDO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EGANISO',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EGANISO',1,ZHOOK_HANDLE)
 END SUBROUTINE EGANISO

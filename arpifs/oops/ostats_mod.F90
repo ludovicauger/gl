@@ -22,12 +22,17 @@ public
 contains
 
 subroutine ostats(M,N,CC)
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
 INTEGER(KIND=JPIM) :: M,N
 character(*),optional :: CC
 INTEGER(KIND=JPIM) ::  ii,me,np
 REAL(KIND=JPRB) :: global_timef
 INTEGER(KIND=JPIB) ::   elapsed, jio_time
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('OSTATS_MOD:OSTATS',0,ZHOOK_HANDLE)
+
 if(present(CC).and.C(M).eq." ") C(M)=CC
 if(N==0) then
   elapsed=jio_time()
@@ -78,6 +83,7 @@ elseif(N==3) then
     write(0,'(a,f7.2)') "JJJ OSTATS: TOTAL    ",tt*1.d-9
   endif
 endif
+IF (LHOOK) CALL DR_HOOK('OSTATS_MOD:OSTATS',1,ZHOOK_HANDLE)
 end subroutine ostats
 
 end module ostats_mod

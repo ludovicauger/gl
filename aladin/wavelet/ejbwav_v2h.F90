@@ -55,8 +55,9 @@ INTEGER(KIND=JPIM) :: IFLEVW
 
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('EJBWAV_V2H',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) 'EJBWAV_V2H: re-arranging the CV'
@@ -183,6 +184,7 @@ ENDDO
 DEALLOCATE(ZSENDBUFF,ZRECVBUFF)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EJBWAV_V2H',1,ZHOOK_HANDLE)
 END ASSOCIATE
+
+IF (LHOOK) CALL DR_HOOK('EJBWAV_V2H',1,ZHOOK_HANDLE)
 END SUBROUTINE EJBWAV_V2H

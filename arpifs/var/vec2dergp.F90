@@ -118,11 +118,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 !-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('VEC2DERGP',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NPROMA=>YRDIM%NPROMA, &
  & NSPEC2=>YRDIM%NSPEC2, &
  & NGPTOT=>YRGEM%NGPTOT)
-IF (LHOOK) CALL DR_HOOK('VEC2DERGP',0,ZHOOK_HANDLE)
 !----------------------------------------------------------------------- 
 WRITE (NULOUT,*) 'set up pointers'
 ! pointers for sigmab[e] buffer
@@ -357,6 +358,7 @@ DO JKGLO=1,NGPTOT,NPROMA
 ENDDO
 
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('VEC2DERGP',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('VEC2DERGP',1,ZHOOK_HANDLE)
+
 END SUBROUTINE VEC2DERGP

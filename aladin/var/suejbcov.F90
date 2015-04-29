@@ -67,9 +67,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suejbtest.intfb.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEJBCOV',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
  & NFLEVG=>YRDIMV%NFLEVG)
-IF (LHOOK) CALL DR_HOOK('SUEJBCOV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !        1. Set up parameters and data
@@ -146,6 +148,7 @@ WRITE(NULOUT,*) ' '
 IF (JB_STRUCT%CONFIG%LJBTEST) CALL SUEJBTEST(JB_STRUCT%CONFIG%NJBVERB)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEJBCOV',1,ZHOOK_HANDLE)
 END ASSOCIATE
+
+IF (LHOOK) CALL DR_HOOK('SUEJBCOV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBCOV

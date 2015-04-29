@@ -64,7 +64,7 @@ USE YOMSP    , ONLY : SPA3
 USE YOMPHY   , ONLY : YRPHY
 USE YOEPHY   , ONLY : YREPHY
 USE YOM_YGFL , ONLY : YGFL
-USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
 

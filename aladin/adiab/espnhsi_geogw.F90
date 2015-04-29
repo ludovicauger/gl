@@ -155,6 +155,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ESPNHSI_GEOGW',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & SIMO=>YRDYN%SIMO, &
  & SIMI=>YRDYN%SIMI, &
@@ -175,7 +177,6 @@ ASSOCIATE( &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & ESCGMAP=>YSPGEOM%ESCGMAP)
 
-IF (LHOOK) CALL DR_HOOK('ESPNHSI_GEOGW',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 ! LESIDG: like LSIDG but for ALADIN in the case where:
@@ -547,7 +548,6 @@ PSPSVDG(1:NFLEVG,KSTA:KEND)=ZZSPSVDG(1:NFLEVG,KSTA:KEND)
 
 !     ------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('ESPNHSI_GEOGW',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESPNHSI_GEOGW',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPNHSI_GEOGW

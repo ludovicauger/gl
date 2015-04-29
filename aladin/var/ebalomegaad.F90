@@ -121,6 +121,9 @@ REAL(KIND=JPRB) :: ZRELAX
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EBALOMEGAAD',0,ZHOOK_HANDLE)
+
+
 ASSOCIATE( &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
  & NMSMAX=>YRDIM%NMSMAX, NUMP=>YRDIM%NUMP, NRESOL=>YRDIM%NRESOL,&
@@ -131,7 +134,6 @@ ASSOCIATE( &
  & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EBALOMEGAAD',0,ZHOOK_HANDLE)
 
 !      1. Transform to grid space (background)
 
@@ -407,6 +409,6 @@ PDIV(:,:) = 0.0_JPRB
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EBALOMEGAAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EBALOMEGAAD',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALOMEGAAD

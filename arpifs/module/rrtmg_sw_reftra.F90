@@ -20,7 +20,6 @@
       USE PARKIND1  ,ONLY : JPIM     , JPRB
       USE YOESRTAB , ONLY : BPADE, TRANS, RODLOW, RTBLINT
       USE YOERAD , ONLY : YRERAD
-
       implicit none
 
       contains
@@ -77,7 +76,7 @@
 ! ------- Declarations ------
 
 ! ------- Input -------
-
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       integer(kind=JPIM), intent(in) :: klayers
 
       logical, intent(in) :: ldrtchk(:)                         ! Logical flag for reflectivity and
@@ -124,11 +123,11 @@
 !a bit dirty, it needs cleanup in the final version
       real(kind=JPRB) :: ztblint,zod_lo
       real(kind=JPRB) , dimension(0:10000) :: zexp_tbl
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 ! Initialize
-
+IF (LHOOK) CALL DR_HOOK('rrtmg_sw_reftra:reftra_sw',0,ZHOOK_HANDLE)
       zod_lo=RODLOW
       ztblint=RTBLINT
       zexp_tbl=TRANS
@@ -319,6 +318,8 @@
 
 
       enddo    
+
+IF (LHOOK) CALL DR_HOOK('rrtmg_sw_reftra:reftra_sw',1,ZHOOK_HANDLE)
 
       end subroutine reftra_sw
 
