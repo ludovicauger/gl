@@ -59,6 +59,7 @@ USE YOS_SW    , ONLY : TSW
 !        JJMorcrette       20060530 MODIS Albedo
 !        E.Dutra/G.Balsamo 20070501 add lake tile
 !        JJMorcrette       20120723 fix spectral definition of snow albedo
+!        R. El Khatib 27-Apr-2015 dummy init. if NWS==1
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -375,8 +376,17 @@ ELSEIF (NSW == 6) THEN
     ENDDO
   ENDIF
 
+ELSEIF (NSW == 1) THEN
+
+! Dummy initialization for a single SW interval
+  YDSW%RWEIGHT(:,:)=HUGE(1._JPRB)
+  YDSW%RALBICE_AR(:,:)=HUGE(1._JPRB)
+  YDSW%RALBICE_AN(:,:)=HUGE(1._JPRB)
+
 ELSE
+
   CALL ABOR1('SURWN: WRONG NUMBER OF SW INTERVALS')
+
 ENDIF
 
 DEALLOCATE(ZTWEIGHT)
