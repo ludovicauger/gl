@@ -43,6 +43,7 @@ SUBROUTINE SUSWN (KTSW, KSW)
 !      03-04-24 JJ Morcrette  SRTM with 14 spectral intervals
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     N.Semane+P.Bechtold 04-10-2012 add RPLRG for small planet
+!      R. El Khatib 27-Apr-2015 dummy init. if NWS==1
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -1481,22 +1482,20 @@ RPNH = ZH2O/(ZPRH2O**ZPDH2O)
 
 IF(.NOT.ALLOCATED(RSUN)) ALLOCATE (RSUN(NTSW))
 
-DO JW=1,ISW6
-  RSUN(JW)=0.0_JPRB
-  RSWCE(JW)=0.0_JPRB
-  RSWCP(JW)=0.0_JPRB
-  
-  DO JC3=1,3
-    D(JW,JC3)=0.0_JPRB
-  ENDDO
-  DO JC6=1,6
-    RRAY(JW,JC6)=0.0_JPRB
-  ENDDO
-  DO JI=1,3
-    DO JJ=1,7
-      APAD(JW,JI,JJ)=0.0_JPRB
-      BPAD(JW,JI,JJ)=0.0_JPRB
-    ENDDO
+RSUN(:)=0.0_JPRB
+RSWCE(:)=0.0_JPRB
+RSWCP(:)=0.0_JPRB
+
+DO JC3=1,3
+  D(:,JC3)=0.0_JPRB
+ENDDO
+DO JC6=1,6
+  RRAY(:,JC6)=0.0_JPRB
+ENDDO
+DO JI=1,3
+  DO JJ=1,7
+    APAD(:,JI,JJ)=0.0_JPRB
+    BPAD(:,JI,JJ)=0.0_JPRB
   ENDDO
 ENDDO
 
@@ -1602,6 +1601,25 @@ ELSEIF (KSW == 6) THEN
 ELSEIF (KTSW == 14 .AND. KSW == 14) THEN
   WRITE (NULOUT,*) 'SUSWN: 14-SPECTRAL INTERVALS --> RRTM_SW'
   
+ELSEIF (KSW == 1) THEN
+  WRITE (NULOUT,*) 'SUSWN: WARNING : DUMMY INITIALIZATIONS FOR SINGLE SW INTERVAL'
+  DO JW=1,KSW
+    RSUN (JW)=HUGE(1._JPRB)
+    RSWCE(JW)=HUGE(1._JPRB)
+    RSWCP(JW)=HUGE(1._JPRB)
+    DO JC3=1,3
+      D(JW,JC3)=HUGE(1._JPRB)
+    ENDDO
+    DO JC6=1,6
+      RRAY(JW,JC6)=HUGE(1._JPRB)
+    ENDDO
+    DO JI=1,3
+      DO JJ=1,7
+        APAD(JW,JI,JJ)=HUGE(1._JPRB)
+        BPAD(JW,JI,JJ)=HUGE(1._JPRB)
+      ENDDO
+    ENDDO
+  ENDDO
 ELSE
   WRITE (NULOUT,*) 'SUSWN: NTSW, NSW: ',KTSW,KSW
   CALL ABOR1('SUSWN: WRONG NUMBER OF SW INTERVALS')

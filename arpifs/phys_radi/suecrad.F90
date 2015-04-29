@@ -87,8 +87,9 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        JJMorcrette/ABozzo 20130805/201410 MACC-derived aerosol climatology
 !        R J Hogan (June 2014) Added approx LW and SW updates
 !        R J Hogan (Nov  2014) Added centred-time solar zenith angle
-! End Modifications
 !        A. Bozzo (Oct 2014) new switch for the revised version of the UV processor
+!        R. El Khatib 27-Apr-2015 dummy init. if NWS==1
+! End Modifications
 !-------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -1639,6 +1640,8 @@ ELSEIF (NSW /= 1.OR.NSWB_MNH /= 1) THEN
   WRITE(UNIT=KULOUT,FMT='(A)') &
    & 'For LRAY=.T. number of solar intervals NSW and NSWB_MNH must be 1!'
   CALL ABOR1('SUECRAD: ABORT')
+ELSE
+  CALL SUSWN(NTSW, NSW)
 ENDIF
 WRITE(UNIT=KULOUT,FMT='('' INBLW,NTSW,NSW SET EQUAL TO:'',3I3)') INBLW,NTSW,NSW
 

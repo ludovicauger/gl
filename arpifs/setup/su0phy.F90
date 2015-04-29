@@ -127,6 +127,8 @@ SUBROUTINE SU0PHY(KULOUT)
 !      JJMorcrette 20130709 AEROU17
 !      F. Vana & M. Kharoutdinov 09-Feb-2015: Setup for super-parametrization scheme.
 !      A. Agusti-Panareda   09-08-2013  Add LBFASCO2 flag for GPP/REC flux adjustment
+!      R. El Khatib 24-Apr-2015 Reset LRAY=.FALSE. if the atmosphere is
+!      adiabatic => enable the surface to be unconditionally initialized.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -153,7 +155,7 @@ USE YOMSRFTLAD, ONLY : YRSRFTLAD
 USE YOMVAR   , ONLY : LREPRO4DVAR
 USE YOMSIMPHL, ONLY : YRSIMPHL
 USE YOMRCOEF , ONLY : YRRCOEF
-USE YOMDYNA  , ONLY : LGWADV, L3DTURB
+USE YOMDYNA  , ONLY : LGWADV
 USE YOMDYNCORE,ONLY : LAQUA, LHELDSUAREZ
 USE YOMCOAPHY, ONLY : YRCOAPHY
 USE YOM_YGFL , ONLY : YGFL
@@ -782,7 +784,7 @@ RNORTHML        => YREPHY%RNORTHML
 RSOUTHML        => YREPHY%RSOUTHML
 REASTML         => YREPHY%REASTML
 RWESTML         => YREPHY%RWESTML
-INVML           => YREPHY%INVML
+INVML        => YREPHY%INVML
 
 ! Associate pointers for variables in namelist NAPHLC
 LSPHLC          => YRPHLC%LSPHLC
@@ -1484,6 +1486,10 @@ ENDIF
 
 CALL POSNAM(NULNAM,'NAEPHY')
 READ(NULNAM,NAEPHY)
+
+! Make sure the adiabatic model will initialize the surface.
+! Indeed, there can be a surface scheme in the adiabatic atmospheric model.
+IF (.NOT.(LMPHYS.OR.LEPHYS)) LRAY=.FALSE.
 
 NNOGW=0
 IF(LEGWWMS) NNOGW=2

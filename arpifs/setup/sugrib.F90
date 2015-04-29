@@ -38,7 +38,7 @@ SUBROUTINE SUGRIB
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !      M.Leutbecher  28-Mar-2011 correction for VAREPS
 !      G. Radnoti    20-Nov-2012 NWINOFF window offset for long window 4DVAR
-!      B. Bochenek (Apr 2015): Phasing: put call to surf_inc inside 'if'
+!      R. El Khatib 27-Apr-2015 systematic inquiry of the surface
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -151,6 +151,7 @@ WRITE(NULOUT,'(''SUGRIB: OUTPUT STREAM SET TO '',I6)') NSTREAM
 !     ------------------------------------------------------------------
 ALLOCATE(NSFLEVS(YSP_SBD%NLEVS*YSP_SBD%NUMFLDS,3))
 CALL SURF_INQ(YREPHY%YSURF,PRDAT=ZRDAT,PRDAW=ZRDAW)
+
 II=0
 DO JC=1,YSP_SBD%NLEVS
   IF(JC == 1) THEN
