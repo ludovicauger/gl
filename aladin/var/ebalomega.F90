@@ -105,6 +105,7 @@ REAL(KIND=JPRB) :: ZRELAX
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EBALOMEGA',0,ZHOOK_HANDLE)
 
 ASSOCIATE( &
  & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
@@ -114,7 +115,6 @@ ASSOCIATE( &
  & NGPTOT=>YRGEM%NGPTOT, &
  & ELY=>YREGEO%ELY)
 
-IF (LHOOK) CALL DR_HOOK('EBALOMEGA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !      1. Transform to grid space
@@ -303,6 +303,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EBALOMEGA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EBALOMEGA',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALOMEGA

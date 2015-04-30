@@ -1,4 +1,4 @@
-!     path:      $Source: /storm/rc1/cvsroot/rc/rrtmg_sw/src/rrtmg_sw_vrtqdr.f90,v $
+!     path:      $Source:rrtmg_sw_vrtqdr /storm/rc1/cvsroot/rc/rrtmg_sw/src/rrtmg_sw_vrtqdr.f90,v $
 !     author:    $Author: mike $
 !     revision:  $Revision: 1.4 $
 !     created:   $Date: 2009/05/22 22:22:22 $
@@ -18,6 +18,7 @@
 ! ------- Modules -------
 
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !      use parrrsw, only: ngptsw
 
       implicit none
@@ -87,7 +88,7 @@
 
       real(kind=JPRB) :: zreflect
       real(kind=JPRB) :: ztdn(klev+1)  
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! Definitions
 !
 ! pref(jk)   direct reflectance
@@ -101,6 +102,7 @@
 !-----------------------------------------------------------------------------
                    
 ! Link lowest layer with surface
+IF (LHOOK) CALL DR_HOOK('rrtmg_sw_vrtqdr',0,ZHOOK_HANDLE)
 
       zreflect = 1._JPRB / (1._JPRB - prefd(klev+1) * prefd(klev))
       prup(klev) = pref(klev) + (ptrad(klev) * &
@@ -150,7 +152,7 @@
          pfd(jk,kw) = ptdbt(jk) + (ztdn(jk) - ptdbt(jk)+ &
                       & ptdbt(jk) * prup(jk) * prdnd(jk)) * zreflect
       enddo
-
+IF (LHOOK) CALL DR_HOOK('rrtmg_sw_vrtqdr',1,ZHOOK_HANDLE)
       end subroutine vrtqdr_sw
 
       end module rrtmg_sw_vrtqdr

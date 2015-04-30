@@ -80,6 +80,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+
+IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & LESIDG=>YREDYN%LESIDG, &
  & RSTRET=>YRGEM%RSTRET, &
@@ -90,7 +93,6 @@ ASSOCIATE( &
 TCDIS=>YREDYN%TCDIS
 RTHRESIDG=>YREDYN%RTHRESIDG
 
-IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
 !*       1.    Set default values
 !        ------------------------
 
@@ -133,6 +135,6 @@ WRITE(NULOUT,FMT='('' RTHRESIDG = '',E14.8)') RTHRESIDG
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEDYN',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEDYN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEDYN

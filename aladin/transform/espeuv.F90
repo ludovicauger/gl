@@ -91,8 +91,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT, NRESOL=>YRDIM%NRESOL )
+
 IF (LHOOK) CALL DR_HOOK('ESPEUV',0,ZHOOK_HANDLE)
+
+ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT, NRESOL=>YRDIM%NRESOL )
 
 !     ------------------------------------------------------------------
 
@@ -154,6 +156,6 @@ PV(1:NGPTOT,1:KFIELD) = ZUV(1:NGPTOT,KFIELD+1:2*KFIELD,1)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ESPEUV',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESPEUV',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPEUV

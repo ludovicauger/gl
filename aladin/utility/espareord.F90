@@ -116,6 +116,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ESPAREORD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESPAREORD',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPAREORD

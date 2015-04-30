@@ -89,9 +89,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edir_trans.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEOROG',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS,NRESOL=>YRDIM%NRESOL, &
  & NGPTOT=>YRGEM%NGPTOT)
-IF (LHOOK) CALL DR_HOOK('SUEOROG',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.1    FILL ZZOROG.. ARRAYS.
@@ -178,6 +180,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEOROG',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEOROG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEOROG

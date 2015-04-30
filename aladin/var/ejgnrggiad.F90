@@ -109,8 +109,10 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 #include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NPROMA=>YRDIM%NPROMA, NFLEVG=>YRDIMV%NFLEVG )
+
 IF (LHOOK) CALL DR_HOOK('EJGNRGGIAD',0,ZHOOK_HANDLE)
+
+ASSOCIATE( NPROMA=>YRDIM%NPROMA, NFLEVG=>YRDIMV%NFLEVG )
 !     ------------------------------------------------------------------
 
 IST=1
@@ -185,6 +187,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EJGNRGGIAD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EJGNRGGIAD',1,ZHOOK_HANDLE)
 END SUBROUTINE EJGNRGGIAD

@@ -84,6 +84,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! Minor gas mapping level : 
 !     Lower - Nitrogen Continuum, P = 1053., T = 294.
 
+IF (LHOOK) CALL DR_HOOK('RRTM_TAUMOL15',0,ZHOOK_HANDLE)
+
+
 ! Calculate reference ratio to be used in calculation of Planck
 ! fraction in lower atmosphere.
 ! P = 1053. mb (Level 1)
@@ -97,7 +100,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! vapor self-continuum and foreign continuum is interpolated 
 ! (in temperature) separately.  
  
-IF (LHOOK) CALL DR_HOOK('RRTM_TAUMOL15',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 
 DO JLAY = 1, KLEV

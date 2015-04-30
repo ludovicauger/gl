@@ -54,8 +54,9 @@ INTEGER(KIND=JPIM) :: IWAVDIMY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('EJBWAV_H2V',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 ILEVDIST  = JB_STRUCT%LAMWAVELET_INFO%NLEVDIST
@@ -182,6 +183,7 @@ ENDDO
 DEALLOCATE(ZRECVBUFF)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EJBWAV_H2V',1,ZHOOK_HANDLE)
 END ASSOCIATE
+
+IF (LHOOK) CALL DR_HOOK('EJBWAV_H2V',1,ZHOOK_HANDLE)
 END SUBROUTINE EJBWAV_H2V 

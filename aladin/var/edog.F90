@@ -97,6 +97,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EDOG',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NDGUXG=>YRDIM%NDGUXG, &
@@ -104,7 +107,6 @@ ASSOCIATE( &
  & ELON0=>YREGEO%ELON0, ELAT0=>YREGEO%ELAT0, ELON1=>YREGEO%ELON1, &
  & ELON2=>YREGEO%ELON2, ELAT1=>YREGEO%ELAT1, ELAT2=>YREGEO%ELAT2)
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EDOG',0,ZHOOK_HANDLE)
 
 LLOK=.TRUE.
 
@@ -180,6 +182,6 @@ IF (.NOT. LLOK .AND. LLABORT) CALL ABOR1 ('ABORT CALLED BY EDOG')
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EDOG',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EDOG',1,ZHOOK_HANDLE)
 END SUBROUTINE EDOG

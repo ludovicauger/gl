@@ -138,10 +138,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 NAMELIST/NAMFPMOVE/IPUICOS, ILVGUESS
 
 !     ----------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUFPMOVE',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
        &  NSPEC2=>YRDIM%NSPEC2, NDGUXG=>YRDIM%NDGUXG, NDLUXG=>YRDIM%NDLUXG,  &
        & NDLON=>YRDIM%NDLON, NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG, NBSETSP=>YRMP%NBSETSP)
-IF (LHOOK) CALL DR_HOOK('SUFPMOVE',0,ZHOOK_HANDLE)
 !     ----------------------------------------------------------------------------
 
 !*       0. PREPARATION
@@ -362,6 +364,7 @@ PGELAT(:,:)=ZTLAT(:,:)
 PGELAM(:,:)=ZTLAM(:,:)
 
 !     ----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUFPMOVE',1,ZHOOK_HANDLE)
+
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUFPMOVE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPMOVE

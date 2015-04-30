@@ -72,8 +72,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edir_trans.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2,NRESOL=>YRDIM%NRESOL, NGPTOT=>YRGEM%NGPTOT )
+
 IF (LHOOK) CALL DR_HOOK('EREESPE',0,ZHOOK_HANDLE)
+
+ASSOCIATE( NSPEC2=>YRDIM%NSPEC2,NRESOL=>YRDIM%NRESOL, NGPTOT=>YRGEM%NGPTOT )
 !     ------------------------------------------------------------------
 
 !  Initialisation
@@ -108,6 +110,6 @@ CALL EDIR_TRANS(PSPSCALAR=PSPEC(1:ILF,:),KRESOL=NRESOL,KPROMA=NGPTOT,KVSETSC=IVS
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EREESPE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EREESPE',1,ZHOOK_HANDLE)
 END SUBROUTINE EREESPE

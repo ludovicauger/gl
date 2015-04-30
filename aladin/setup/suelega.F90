@@ -53,9 +53,11 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------ 
-ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG)
 
 IF (LHOOK) CALL DR_HOOK('SUELEGA',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG)
+
 !     ------------------------------------------------------------------ 
 
 ! ky: allocated if LELAM=T too to avoid problems but they should not be used under LELAM=T. 
@@ -84,6 +86,6 @@ YRCSGLEG%RLATIG(:)=0.0_JPRB              ! from suegeo2.F90
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUELEGA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUELEGA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUELEGA

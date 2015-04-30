@@ -128,9 +128,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sumpioh.intfb.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EBICLI',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NDGUXG=>YRDIM%NDGUXG, &
  & NDLUXG=>YRDIM%NDLUXG, NGPTOTG=>YRGEM%NGPTOTG)
-IF (LHOOK) CALL DR_HOOK('EBICLI',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !      1. Biperiodicization
@@ -554,6 +556,6 @@ DO JF=1,KFLD
 ENDDO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EBICLI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EBICLI',1,ZHOOK_HANDLE)
 END SUBROUTINE EBICLI

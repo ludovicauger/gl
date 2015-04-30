@@ -65,13 +65,14 @@ REAL(KIND=JPRB) :: ZZZP(YRDIMV%NFLSUR,YRDIM%NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBALBETA',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NISNAX=>YREDIM%NISNAX, &
  & NFLSUR=>YRDIMV%NFLSUR, &
  & NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
  & NSPEC2=>YRDIM%NSPEC2)
 !    -------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EBALBETA',0,ZHOOK_HANDLE)
 
 !  INITIALISATION
 ZPVOR_R  =0.0_JPRB
@@ -184,7 +185,6 @@ ENDDO
 !CALL ESPEREE(NFLSUR,1,PZZP,PZR)
 
 !    -------------------------------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('EBALBETA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EBALBETA',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALBETA

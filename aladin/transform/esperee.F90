@@ -81,8 +81,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "einv_trans.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT, NRESOL=>YRDIM%NRESOL )
+
 IF (LHOOK) CALL DR_HOOK('ESPEREE',0,ZHOOK_HANDLE)
+
+ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT, NRESOL=>YRDIM%NRESOL )
 !     ------------------------------------------------------------------
 
 !  INITIALISATION
@@ -131,7 +133,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ESPEREE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESPEREE',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPEREE
 

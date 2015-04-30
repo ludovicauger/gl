@@ -49,9 +49,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sc2wrg.intfb.h"
 
 !-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SCALEDERAE',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
  & NPROMA=>YRDIM%NPROMA)
-IF (LHOOK) CALL DR_HOOK('SCALEDERAE',0,ZHOOK_HANDLE)
 do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
@@ -82,6 +83,7 @@ do jkglo=1,NGPTOT,NPROMA
 
 enddo
 
-IF (LHOOK) CALL DR_HOOK('SCALEDERAE',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SCALEDERAE',1,ZHOOK_HANDLE)
+
 end subroutine SCALEDERAE

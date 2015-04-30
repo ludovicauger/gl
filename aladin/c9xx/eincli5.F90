@@ -182,9 +182,11 @@ LOGICAL :: LLALS, LLALV, LLARG, LLCOSP, LLDPR, LLDPS,&
 #include "eleci.intfb.h"
 
 !------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EINCLI5',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
         & NDLUXG=>YRDIM%NDLUXG, NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NTSTAGP=>YRGEM%NTSTAGP)
-IF (LHOOK) CALL DR_HOOK('EINCLI5',0,ZHOOK_HANDLE)
 !------------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
@@ -1031,6 +1033,6 @@ CALL FAIRME(IREP,INUM,'KEEP')
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EINCLI5',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EINCLI5',1,ZHOOK_HANDLE)
 END SUBROUTINE EINCLI5

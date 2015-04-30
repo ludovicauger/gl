@@ -40,7 +40,7 @@ use yommwave, only: mwave_id, rlimit_lat, mwave_phys_type, mwave_rad_type, &
  & mwave_missing, &
  & mwave_obs_tb,  mwave_negative_q, mwave_tsfc, mwave_land, mwave_ocean, mwave_coast,         &
  & mwave_ifs_sea_ice, mwave_obs_sea_ice, mwave_latitude, mwave_active, mwave_orog, mwave_tau, &
- & mwave_ok, mwave_ok_a1, mwave_sea_ice_assim, mwave_snow_assim, &
+ & mwave_ok, mwave_sea_ice_assim, mwave_snow_assim, &
  & mwave_missing_tb, ldmwave_land, &
  & mwave_chan_imager, mwave_chan_trop, luse_tau_screening, &
  & cprox_type_p37, cprox_type_si   
@@ -64,7 +64,7 @@ real(kind=jprb) :: zfreq(4), ze_ret(4), z_tb_err(4)
 real(kind=jprb) :: zlpw, z_ice, z_orog
 integer (kind=jpim)  :: id_sfc
 
-integer (kind=jpim) :: i, ichan, ilev, jsat, inchan, ichan_grody
+integer (kind=jpim) :: i, ichan, jsat, inchan, ichan_grody
 
 ! Adjustment variables
 real (kind=jprb) :: zhook_handle

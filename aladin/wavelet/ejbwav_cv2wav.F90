@@ -40,8 +40,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 !#include "abor1.intfb.h"
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('EJBWAV_CV2WAV',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) '---- EJBWAV_CV2WAV: inject control vector into wavelet structure'
@@ -105,6 +106,7 @@ DO JX=1,JB_STRUCT%LAMWAVELET_INFO%NWAVLATS
 ENDDO
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EJBWAV_CV2WAV',1,ZHOOK_HANDLE)
 END ASSOCIATE
+
+IF (LHOOK) CALL DR_HOOK('EJBWAV_CV2WAV',1,ZHOOK_HANDLE)
 END SUBROUTINE EJBWAV_CV2WAV

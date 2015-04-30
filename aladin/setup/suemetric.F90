@@ -64,12 +64,14 @@ INTEGER(KIND=JPIM) :: ISPE, JM, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEMETRIC',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NISNAX=>YREDIM%NISNAX, &
  & NMSMAX=>YRDIM%NMSMAX, NSPECG=>YRDIM%NSPECG)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEMETRIC',0,ZHOOK_HANDLE)
 !*       1.    ZONAL TRUNCATION
 !              ----------------
 
@@ -89,6 +91,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEMETRIC',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEMETRIC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEMETRIC

@@ -91,13 +91,15 @@ LOGICAL :: LLIMST, LLDATA, LLOPEN
 #include "einter2.intfb.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EINCLI9',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
  & NDLUXG=>YRDIM%NDLUXG, NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, &
  & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
 !     ------------------------------------------------------------------
 !*
-IF (LHOOK) CALL DR_HOOK('EINCLI9',0,ZHOOK_HANDLE)
 !     1. SET INITIAL VALUES.
 !        -------------------
 
@@ -249,7 +251,6 @@ CALL FAIRME (IREP,INUM,'KEEP')
 
 !     ------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('EINCLI9',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EINCLI9',1,ZHOOK_HANDLE)
 END SUBROUTINE EINCLI9

@@ -51,8 +51,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('EJBWAV_VCORI',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) '---- EJBWAV_VCORI: inverse vertical correlations'
@@ -140,6 +141,7 @@ ENDDO
 DEALLOCATE(ZCR,ZCI,ZMR,ZMI)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EJBWAV_VCORI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+
+IF (LHOOK) CALL DR_HOOK('EJBWAV_VCORI',1,ZHOOK_HANDLE)
 END SUBROUTINE EJBWAV_VCORI

@@ -71,10 +71,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ESCALJGS',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
  & NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
  & NPSP=>YRMP%NPSP, MYLEVS=>YRMP%MYLEVS)
-IF (LHOOK) CALL DR_HOOK('ESCALJGS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 IF (NCNTVAR == 1) THEN
@@ -137,7 +138,6 @@ ELSE
 ENDIF
 
 !    -------------------------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('ESCALJGS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESCALJGS',1,ZHOOK_HANDLE)
 END SUBROUTINE ESCALJGS

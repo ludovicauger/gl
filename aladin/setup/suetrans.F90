@@ -68,6 +68,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUETRANS',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & TCDIS=>YREDYN%TCDIS, &
  & NNOEXTZL=>YREDIM%NNOEXTZL, NNOEXTZG=>YREDIM%NNOEXTZG, &
@@ -76,7 +78,6 @@ ASSOCIATE( &
  & NMSMAX=>YRDIM%NMSMAX, NDGUXG=>YRDIM%NDGUXG, &
  & EXWN=>YREGEO%EXWN, EYWN=>YREGEO%EYWN)
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUETRANS',0,ZHOOK_HANDLE)
 
 !*     1.  Setup
 
@@ -91,6 +92,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUETRANS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUETRANS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUETRANS

@@ -78,8 +78,8 @@ CHARACTER :: CLPREF(JPNTOT)*4,CLSUFF(JPNTOT)*12
 #include "eleci.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDLUNG=>YRDIM%NDLUNG, NDGUXG=>YRDIM%NDGUXG, NDLUXG=>YRDIM%NDLUXG)
 IF (LHOOK) CALL DR_HOOK('ECHK923',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDLUNG=>YRDIM%NDLUNG, NDGUXG=>YRDIM%NDGUXG, NDLUXG=>YRDIM%NDLUXG)
 !     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.
@@ -228,6 +228,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ECHK923',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ECHK923',1,ZHOOK_HANDLE)
 END SUBROUTINE ECHK923

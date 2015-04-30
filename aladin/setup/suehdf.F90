@@ -64,7 +64,7 @@ SUBROUTINE SUEHDF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT,    NULERR
+USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV 
 USE YOMDIMF  , ONLY : YRDIMF
@@ -119,6 +119,9 @@ BDISPE(KM,KN,KNMSMAX,KNSMAX,PEXPDH)=MAX(0.0_JPRB,( ( SQRT( &
  &- YRDYN%FRANDH )/( 1.0_JPRB-YRDYN%FRANDH ) ) )**PEXPDH
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEHDF',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & LSPT=>YRDIMF%LSPT, &
  & REXPDH=>YRDYN%REXPDH, &
@@ -149,7 +152,6 @@ ASSOCIATE( &
  & NFLEVG=>YRDIMV%NFLEVG,RDSVDE=>YREDYN%RDSVDE,  &
  & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NUMP=>YRDIM%NUMP)
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEHDF',0,ZHOOK_HANDLE)
 
 !*       1.    PRELIMINARY INITIALISATIONS AND VERTICAL PROFILES.
 !              --------------------------------------------------
@@ -426,7 +428,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEHDF',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEHDF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEHDF
 

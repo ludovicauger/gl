@@ -87,6 +87,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkstar.func.h" 
 
 !------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EBALNONLIN',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NUMP=>YRDIM%NUMP, &
@@ -95,7 +98,6 @@ ASSOCIATE( &
  & NGPTOT=>YRGEM%NGPTOT, &
  & ELY=>YREGEO%ELY)
 !------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EBALNONLIN',0,ZHOOK_HANDLE)
 
 !      1. Transform to grid space
 
@@ -198,7 +200,7 @@ ENDDO
 ENDIF 
 
 !------------------------------------------------------------------
+END ASSOCIATE
 
 IF (LHOOK) CALL DR_HOOK('EBALNONLIN',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE EBALNONLIN

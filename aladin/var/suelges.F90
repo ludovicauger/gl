@@ -37,9 +37,10 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUELGES',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2)
-IF (LHOOK) CALL DR_HOOK('SUELGES',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -72,6 +73,6 @@ ENDIF
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUELGES',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUELGES',1,ZHOOK_HANDLE)
 END SUBROUTINE SUELGES

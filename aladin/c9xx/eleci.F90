@@ -65,9 +65,11 @@ INTEGER(KIND=JPIM) :: INC, INDEX1, INDEX2, INX, INY, ISHFT, JX, JY, IREP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('ELECI',0,ZHOOK_HANDLE)
+
 ASSOCIATE( NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NDGUNG=>YRDIM%NDGUNG, &
   & NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, NDLUXG=>YRDIM%NDLUXG )
-IF (LHOOK) CALL DR_HOOK('ELECI',0,ZHOOK_HANDLE)
 !---------------------------------------------------------------------
 
 LLCOSP=.FALSE.
@@ -97,6 +99,6 @@ IF (IREP == 0) THEN
 ENDIF
 
 !---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ELECI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ELECI',1,ZHOOK_HANDLE)
 END SUBROUTINE ELECI

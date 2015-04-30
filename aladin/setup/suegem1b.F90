@@ -85,6 +85,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUEGEM1B',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & R4JP=>YRGEM%R4JP, RDELXN=>YRGEM%RDELXN, NLOENG=>YRGEM%NLOENG, &
  & RC2M1=>YRGEM%RC2M1, RC2P1=>YRGEM%RC2P1, RCOR1=>YRGEM%RCOR1, &
@@ -99,7 +101,6 @@ ASSOCIATE( &
  & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEGEM1B',0,ZHOOK_HANDLE)
 !*       1.     Initialize constants
 !                --------------------
 
@@ -226,7 +227,6 @@ WRITE(UNIT=NULOUT,FMT='(A,E16.7)') ' RDELXN= ',RDELXN
 
 !     ------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('SUEGEM1B',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEGEM1B',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEGEM1B

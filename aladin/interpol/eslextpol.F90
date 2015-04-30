@@ -75,7 +75,6 @@ SUBROUTINE ESLEXTPOL(YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN_IFSAUX, ONLY : NULOUT
 
 !! arp/ifs dependencies to be solved later (a copy of NSTENCILWIDE and LSLDEBUG could go in structure SL_STRUCT)
 USE YOMDIM   , ONLY : YRDIM
@@ -106,8 +105,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "check_sl_struct.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE( NSTENCILWIDE=>YRDIM%NSTENCILWIDE )
+
 IF (LHOOK) CALL DR_HOOK('ESLEXTPOL',0,ZHOOK_HANDLE)
+
+ASSOCIATE( NSTENCILWIDE=>YRDIM%NSTENCILWIDE )
 !     ------------------------------------------------------------------
 
 IF (NSTENCILWIDE==3) THEN
@@ -290,6 +291,6 @@ IF( LSLDEBUG) CALL CHECK_SL_STRUCT(YDSL,'ESLEXTPOL')
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ESLEXTPOL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESLEXTPOL',1,ZHOOK_HANDLE)
 END SUBROUTINE ESLEXTPOL

@@ -36,12 +36,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ereespe.intfb.h"
 
 ! ----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEJBBALBETA',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NISNAX=>YREDIM%NISNAX, &
  & NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &
  & NSPEC2=>YRDIM%NSPEC2)
 
-IF (LHOOK) CALL DR_HOOK('SUEJBBALBETA',0,ZHOOK_HANDLE)
 ! ----------------------------------------------------------------------------
 
 ALLOCATE(ZCORI_RR(0:NSMAX,0:NMSMAX),ZCORI_IR(0:NSMAX,0:NMSMAX),&
@@ -118,7 +119,6 @@ IF (ALLOCATED(ZSCORI_I)) DEALLOCATE(ZSCORI_I)
 
 ! ----------------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('SUEJBBALBETA',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEJBBALBETA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBBALBETA

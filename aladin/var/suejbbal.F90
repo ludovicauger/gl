@@ -82,9 +82,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edog.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEJBBAL',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NSPEC2G=>YRDIM%NSPEC2G)
-IF (LHOOK) CALL DR_HOOK('SUEJBBAL',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 
 !        0. Preliminary printouts
@@ -366,6 +367,7 @@ IF (ALLOCATED(ZBFACT)) DEALLOCATE(ZBFACT)
 IF (ALLOCATED(ZIBFACT)) DEALLOCATE(ZIBFACT)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEJBBAL',1,ZHOOK_HANDLE)
 END ASSOCIATE
+
+IF (LHOOK) CALL DR_HOOK('SUEJBBAL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBBAL

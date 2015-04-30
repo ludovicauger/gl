@@ -78,6 +78,7 @@ CHARACTER(LEN=35) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUEDIM',0,ZHOOK_HANDLE)
 
 ASSOCIATE( &
  & NSMAX=>YRDIM%NSMAX, NDGLG=>YRDIM%NDGLG, NMSMAX=>YRDIM%NMSMAX, &
@@ -95,7 +96,6 @@ NBIPINCIY=>YREDIM%NBIPINCIY
 NNOEXTZL=>YREDIM%NNOEXTZL
 NNOEXTZG=>YREDIM%NNOEXTZG
 
-IF (LHOOK) CALL DR_HOOK('SUEDIM',0,ZHOOK_HANDLE)
 
 !*       1. SET DEFAULT VALUES AND MODIFY THEM.
 !           -----------------------------------
@@ -198,7 +198,6 @@ WRITE(NULOUT,*) ' '
 
 !     ------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('SUEDIM',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEDIM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEDIM

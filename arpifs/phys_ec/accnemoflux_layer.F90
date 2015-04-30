@@ -80,7 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ACCNEMOFLUX_ALYER',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ACCNEMOFLUX_LAYER',0,ZHOOK_HANDLE)
 ASSOCIATE(YSD_VD=>YRSURF%YSD_VD)
 
 !     ------------------------------------------------------------------
@@ -133,5 +133,5 @@ CALL ACCNEMOFLUX(KDIM%KSTGLO,KDIM%KIDIA,KDIM%KFDIA, &
 
 !     ------------------------------------------------------------------
 END ASSOCIATE
-IF (LHOOK) CALL DR_HOOK('ACCNEMOFLUX_ALYER',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ACCNEMOFLUX_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCNEMOFLUX_LAYER

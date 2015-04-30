@@ -42,8 +42,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('EJBWAV_WAV2CV',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) '---- EJBWAV_WAV2CV : inject wavelet coefficients into control vector'
@@ -117,6 +118,7 @@ WRITE(NULOUT,*)'--------> CHECK: COUNT, LENGTH',II,KDIM
 WRITE(NULOUT,*)'--------> CHECK: MIN MAX:',MINVAL(PCV),MAXVAL(PCV)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EJBWAV_WAV2CV',1,ZHOOK_HANDLE)
 END ASSOCIATE
+
+IF (LHOOK) CALL DR_HOOK('EJBWAV_WAV2CV',1,ZHOOK_HANDLE)
 END SUBROUTINE EJBWAV_WAV2CV

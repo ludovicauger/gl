@@ -69,10 +69,12 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEGEM1A',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NDGNH=>YRDIM%NDGNH, NDGSAG=>YRDIM%NDGSAG, &
  & NDGENG=>YRDIM%NDGENG, NMSMAX=>YRDIM%NMSMAX)
 
-IF (LHOOK) CALL DR_HOOK('SUEGEM1A',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       0.    Allocations (moved from SUALLO)
@@ -139,6 +141,6 @@ ENDIF
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEGEM1A',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEGEM1A',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEGEM1A

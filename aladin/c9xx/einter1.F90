@@ -102,12 +102,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EINTER1',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & ELON0=>YREGEO%ELON0, ELAT0=>YREGEO%ELAT0, ELAT1=>YREGEO%ELAT1, &
  & ELON1=>YREGEO%ELON1, ELONC=>YREGEO%ELONC, ELATC=>YREGEO%ELATC, &
  & LMRT=>YREGEO%LMRT )
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EINTER1',0,ZHOOK_HANDLE)
 
 ZEPS=EPSILON(1.0_JPRB)*100.0_JPRB
 ILONG=INT(KLAT/NSLICE)
@@ -296,6 +298,6 @@ DEALLOCATE(INBLAT)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EINTER1',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EINTER1',1,ZHOOK_HANDLE)
 END SUBROUTINE EINTER1

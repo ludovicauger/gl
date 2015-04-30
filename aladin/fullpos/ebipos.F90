@@ -78,9 +78,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EBIPOS',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, NDLUXG=>YRDIM%NDLUXG, NDGUXG=>YRDIM%NDGUXG, &
  & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG)
-IF (LHOOK) CALL DR_HOOK('EBIPOS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !       1. Select and count fields which need biperiodicization
@@ -186,6 +188,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EBIPOS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EBIPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE EBIPOS

@@ -29,7 +29,7 @@ implicit none
 type(allobs_error), intent(inout) :: self
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_create',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_CREATE',0,ZHOOK_HANDLE)
 
 call read_obsvec(self%sigma, 'obserro')
 call clone(self%sigma, self%rdiag)
@@ -37,7 +37,7 @@ call mul(self%rdiag, self%sigma)
 call clone(self%rdiag, self%rinvd)
 call invert(self%rinvd)
   
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_create',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_CREATE',1,ZHOOK_HANDLE)
 end subroutine r_create
 
 ! ------------------------------------------------------------------------------
@@ -50,13 +50,13 @@ implicit none
 type(allobs_error), intent(inout) :: self
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_delete',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_DELETE',0,ZHOOK_HANDLE)
 
 call delete(self%sigma)
 call delete(self%rdiag)
 call delete(self%rinvd)
 
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_delete',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_DELETE',1,ZHOOK_HANDLE)
 end subroutine r_delete
 
 ! ------------------------------------------------------------------------------
@@ -71,9 +71,9 @@ type(allobs_error), intent(inout) :: self
 type(type_obsvec), intent(in) :: yobs
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_linearize',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_LINEARIZE',0,ZHOOK_HANDLE)
 ! Nothing yet...
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_linearize',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_LINEARIZE',1,ZHOOK_HANDLE)
 end subroutine r_linearize
 
 ! ------------------------------------------------------------------------------
@@ -89,10 +89,10 @@ type(type_obsvec), intent(in)    :: dy1
 type(type_obsvec), intent(inout) :: dy2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_mult',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_MULT',0,ZHOOK_HANDLE)
 dy2 = dy1
 call mul(dy2, self%rdiag)
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_mult',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_MULT',1,ZHOOK_HANDLE)
 end subroutine r_mult
 
 ! ------------------------------------------------------------------------------
@@ -108,10 +108,10 @@ type(type_obsvec), intent(in)    :: dy1
 type(type_obsvec), intent(inout) :: dy2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_invmult',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_INVMULT',0,ZHOOK_HANDLE)
 dy2 = dy1
 call mul(dy2, self%rinvd)
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_invmult',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_INVMULT',1,ZHOOK_HANDLE)
 end subroutine r_invmult
 
 ! ------------------------------------------------------------------------------
@@ -123,9 +123,9 @@ implicit none
 type(allobs_error), intent(in) :: self
 real(kind=jprb) :: r_mean
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_mean',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_MEAN',0,ZHOOK_HANDLE)
 r_mean = meanval(self%sigma)
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_mean',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_MEAN',1,ZHOOK_HANDLE)
 end function r_mean
 
 ! ------------------------------------------------------------------------------
@@ -140,10 +140,10 @@ type(allobs_error), intent(in) :: self
 type(type_obsvec), intent(inout) :: yy
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_randomize',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_RANDOMIZE',0,ZHOOK_HANDLE)
 call random(yy)
 call mul(yy, self%sigma)
-IF (LHOOK) CALL DR_HOOK('allobs_error_mod:r_randomize',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_RANDOMIZE',1,ZHOOK_HANDLE)
 end subroutine r_randomize
 
 ! ------------------------------------------------------------------------------

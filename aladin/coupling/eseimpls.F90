@@ -105,6 +105,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sitnu.intfb.h"
 
 !---------------------------------------------------------------------- 
+
+IF (LHOOK) CALL DR_HOOK('ESEIMPLS',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & SITRA=>YRDYN%SITRA, &
  & TDT=>YRRIP%TDT, &
@@ -112,7 +115,6 @@ ASSOCIATE( &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & RSTRET=>YRGEM%RSTRET)
 !---------------------------------------------------------------------- 
-IF (LHOOK) CALL DR_HOOK('ESEIMPLS',0,ZHOOK_HANDLE)
  
 !     1. SEMI IMPLICIT CORRECTION ON LARGE SCALE FIELDS
 
@@ -239,6 +241,6 @@ PGT3GMVS(1:YRGEOLBC%NEDLST,YRELBC0C%YYTGMVSCPL%MSP)=PGT3GMVS(1:YRGEOLBC%NEDLST,Y
 
 !---------------------------------------------------------------------- 
 
-IF (LHOOK) CALL DR_HOOK('ESEIMPLS',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESEIMPLS',1,ZHOOK_HANDLE)
 END SUBROUTINE ESEIMPLS

@@ -61,9 +61,11 @@ LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEMPVAR',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NSMAX=>YRDIM%NSMAX)
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUEMPVAR',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,*)'SUEMPVAR:: NSMAX=',NSMAX
 !  Allocate pointer arrays used in this routine
@@ -153,6 +155,6 @@ ENDIF
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEMPVAR',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEMPVAR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEMPVAR

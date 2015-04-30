@@ -192,6 +192,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ESPNHSI',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & SIMO=>YRDYN%SIMO, &
  & SIMI=>YRDYN%SIMI, &
@@ -216,7 +218,6 @@ ASSOCIATE( &
  & LRSIDDH=>YRLDDH%LRSIDDH, &
  & ESCGMAP=>YSPGEOM%ESCGMAP)
 
-IF (LHOOK) CALL DR_HOOK('ESPNHSI',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 ! * Case where the C1 constraint is not matched.
@@ -785,7 +786,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('ESPNHSI',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ESPNHSI',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPNHSI

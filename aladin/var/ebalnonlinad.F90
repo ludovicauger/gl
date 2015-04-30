@@ -101,6 +101,8 @@ REAL(KIND=JPRB) :: ZRELAX
 #include "esperee.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EBALNONLINAD',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, NUMP=>YRDIM%NUMP, &
@@ -109,7 +111,6 @@ ASSOCIATE( &
  & NGPTOT=>YRGEM%NGPTOT, &
  & ELY=>YREGEO%ELY)
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EBALNONLINAD',0,ZHOOK_HANDLE)
 
 !      1. Transform to grid space (background)
 
@@ -339,7 +340,7 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 
 IF (LHOOK) CALL DR_HOOK('EBALNONLINAD',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE EBALNONLINAD

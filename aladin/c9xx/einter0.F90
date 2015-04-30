@@ -56,6 +56,9 @@ REAL(KIND=JPRB) :: ZD, ZEPS, ZM, ZP, ZR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    ---------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EINTER0',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NTSTAGP=>YRGEM%NTSTAGP, &
  & NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, &
@@ -63,7 +66,6 @@ ASSOCIATE( &
  & ELAT1=>YREGEO%ELAT1, ELAT2=>YREGEO%ELAT2, EDELX=>YREGEO%EDELX, &
  & EDELY=>YREGEO%EDELY)
 !    ---------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('EINTER0',0,ZHOOK_HANDLE)
 
 ZEPS=1.E-12_JPRB
 
@@ -96,6 +98,6 @@ ENDIF
 
 !    ---------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EINTER0',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EINTER0',1,ZHOOK_HANDLE)
 END SUBROUTINE EINTER0

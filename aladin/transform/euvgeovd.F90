@@ -81,11 +81,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "edir_trans.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EUVGEOVD',0,ZHOOK_HANDLE)
+
 ASSOCIATE( NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS, &
  & NFLEVG=>YRDIMV%NFLEVG,NRESOL=>YRDIM%NRESOL, &
  & NGPTOT=>YRGEM%NGPTOT, &
  & NBSETLEV=>YRMP%NBSETLEV)
-IF (LHOOK) CALL DR_HOOK('EUVGEOVD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTE GEOGRAPHICAL WIND
@@ -128,6 +130,6 @@ CALL EDIR_TRANS(PSPVOR=PVOR,PSPDIV=PDIV,KRESOL=NRESOL,KPROMA=NPROMA,KVSETUV=NBSE
 
 ! ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EUVGEOVD',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EUVGEOVD',1,ZHOOK_HANDLE)
 END SUBROUTINE EUVGEOVD

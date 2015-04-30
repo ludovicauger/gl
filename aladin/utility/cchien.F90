@@ -87,6 +87,9 @@ LOGICAL :: LLFACIES
 #include "echien.h"
 
 !------------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CCHIEN',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & NBZONG=>YREDIM%NBZONG, NBZONL=>YREDIM%NBZONL, NEDOM=>YREDIM%NEDOM, &
  & NBIPINCIX=>YREDIM%NBIPINCIX, NBIPINCIY=>YREDIM%NBIPINCIY, &
@@ -102,7 +105,6 @@ ASSOCIATE( &
  & VALHIO=>YROPH%VALHIO, VBHIO=>YROPH%VBHIO )
 !-----------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CCHIEN',0,ZHOOK_HANDLE)
 !        1. Get software limits
 !           -------------------
 
@@ -181,6 +183,6 @@ CALL ECHIEN(CLNOMA,NMSMAX,LMAP,NSMAX,NDGLG,NDLON,I2NLOP,Z2SINLA,&
 
 !-----------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CCHIEN',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('CCHIEN',1,ZHOOK_HANDLE)
 END SUBROUTINE CCHIEN

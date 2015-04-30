@@ -42,7 +42,7 @@ use yomhook ,   only: lhook, dr_hook
 use yommwave,   only: mwave_phys_type, mwave_rad_type, mwave_id, &
                     & mwave_land, mwave_serious, idemis_assign, mwave_em_ret_failure, &
                     & emis_from_atlas, emis_from_retrieval_and_atlas,  &
-                    & mwave_sea_ice_assim, mwave_snow_assim, ldrevised_azimuth, mwave_tau
+                    & mwave_sea_ice_assim, mwave_snow_assim, ldrevised_azimuth
 use parmwave,   only: rmissing_angle, imwave_cfrac, rmwave_no_emis 
 use yomcst  ,   only: rg
 use rttov_const,    only: inst_id_ssmis, inst_id_mhs, inst_id_mwhs2, inst_id_atms

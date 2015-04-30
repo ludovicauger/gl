@@ -81,6 +81,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
+
+IF (LHOOK) CALL DR_HOOK('SUEHEG',0,ZHOOK_HANDLE)
+
 ASSOCIATE( &
  & SIVP=>YRDYN%SIVP, &
  & SIHEG=>YRDYN%SIHEG, &
@@ -94,7 +97,6 @@ ASSOCIATE( &
  & NSMAX=>YRDIM%NSMAX, NSPEC=>YRDIM%NSPEC, NUMP=>YRDIM%NUMP, &
  & ESCGMAP=>YSPGEOM%ESCGMAP )
 
-IF (LHOOK) CALL DR_HOOK('SUEHEG',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
 IF((.NOT.LNHDYN) .AND. (SITIME /= TDT))THEN
   SITIME=TDT
@@ -181,7 +183,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-
-IF (LHOOK) CALL DR_HOOK('SUEHEG',1,ZHOOK_HANDLE)
 END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEHEG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEHEG

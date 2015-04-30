@@ -29,7 +29,7 @@ use yommwave, only: mwave_phys_type
 use parmwave, only: imwave_rain_sfc, imwave_snow_sfc, &
   & imwave_tcwv, imwave_tclw, imwave_tciw, imwave_rwp, imwave_swp, imwave_uth, & 
   & nmwave_diag, imwave_theta700, imwave_thetasfc
-use yomcst  , only: r, rg, rd, rcpd
+use yomcst  , only: rg, rd, rcpd
 
 implicit none
           
