@@ -99,8 +99,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrtcfou.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('IOPACK',0,ZHOOK_HANDLE)
+
 CLIOPACK='IOPACK<'//CDCONF//'>'
-IF (LHOOK) CALL DR_HOOK(CLIOPACK,0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVL=>YRDIMV%NFLEVL, &
  & NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
