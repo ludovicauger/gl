@@ -52,6 +52,7 @@ SUBROUTINE SUFA
 !      Y. Bouteloup  : 01-05-2009 Add Total (radiative) cloud water and ice
 !      R. El Khatib 30-Mar-2012 fanmsg
 !      R. El Khatib 07-Aug-2014 change default value of LSUPPDATE.
+!      R. El Khatib 05-May-2015 change default value of LPROGRID+LEXTERN
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -239,6 +240,8 @@ ENDIF
 
 NVERBOSE=0
 
+LPROGRID = .FALSE.
+LEXTERN  = .FALSE.
 LSUPPDATE=.FALSE. ! And if somebody complains about that, please come to me. REK
 
 !     ------------------------------------------------------------------
