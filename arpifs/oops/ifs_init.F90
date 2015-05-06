@@ -57,9 +57,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suvar.intfb.h"
 #include "suvwrk.intfb.h"
 
-IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
 
 LHOOK=.true.
+IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
 
 CLINE='----------------------------------'
 LLOOPS=.true.

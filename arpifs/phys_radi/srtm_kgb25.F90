@@ -83,10 +83,10 @@ LAYREFFR = 2
 !     -----------------------------------------------------------------
   
 !     -----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SRTM_KGB25',1,ZHOOK_HANDLE)
 RETURN
 
 1001 CONTINUE
 CALL ABOR1("SRTM_KGB25:ERROR READING FILE RADSRTM")
-IF (LHOOK) CALL DR_HOOK('SRTM_KGB25',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SRTM_KGB25

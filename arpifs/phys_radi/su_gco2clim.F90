@@ -116,13 +116,13 @@ ENDIF
 !     ------------------------------------------------------
                                                             
 LLFIRSTCALL = .FALSE.                                       
-                                                            
+
+IF (LHOOK) CALL DR_HOOK('SU_GCO2CLIM',1,ZHOOK_HANDLE)                                                            
 RETURN
 
 1000 CONTINUE
 CALL ABOR1("SU_GCO2CLIM:ERROR OPENING FILE GCO2CLIM")
 1001 CONTINUE
 CALL ABOR1("SU_GCO2CLIM:ERROR READING FILE GCO2CLIM")
-IF (LHOOK) CALL DR_HOOK('SU_GCO2CLIM',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SU_GCO2CLIM

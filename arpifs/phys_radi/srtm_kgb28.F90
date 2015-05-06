@@ -105,11 +105,10 @@ LAYREFFR = 58
 !     and tells us which g-interval the absorption coefficients are for.
 !     -----------------------------------------------------------------
 
-
+IF (LHOOK) CALL DR_HOOK('SRTM_KGB28',1,ZHOOK_HANDLE)
 RETURN
 
 1001 CONTINUE
 CALL ABOR1("SRTM_KGB28:ERROR READING FILE RADSRTM")
-IF (LHOOK) CALL DR_HOOK('SRTM_KGB28',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SRTM_KGB28
