@@ -61,6 +61,7 @@ SUBROUTINE SUVFPOS(CDCONF,KGT1,KAUX,KSPD,KSPB,KVDDIR,KSCDIR,KGT0,KGP,&
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      R. El Khatib 05-May-2015 Bugfix for LAM on "derived" pp levels if U/V is requested
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -169,7 +170,7 @@ DO J=1,NFPOSDYN
         KSPB    = KSPB    + INC
         KSCINV  = KSCINV  + INC*ISINV
         IMOMINV = IMOMINV + INC*(1-ISINV)
-        KUVMN   = KUVMN   + MAX(0,-SIGN(1,QFPTYPE%ILED(IJ)))
+        KUVMN   = KUVMN   + INC*MAX(0,-SIGN(1,QFPTYPE%ILED(IJ)))
       ENDIF
     ENDDO
   END SELECT
