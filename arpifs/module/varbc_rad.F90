@@ -589,8 +589,6 @@ ELSE
       yconfig(INST_ID_SSMIS, ic)%nparam = 2
       yconfig(INST_ID_SSMIS, ic)%npredcs(1:2) = (/0,15/)
     case (12:18)
-      yconfig(INST_ID_SSMIS, ic)%nparam = 8
-      yconfig(INST_ID_SSMIS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/)
       yconfig(INST_ID_SSMIS, ic)%nparam = 9
       yconfig(INST_ID_SSMIS, ic)%npredcs(1:9) = (/0,3,4,7,8,9,10,11,30/)
     END SELECT
