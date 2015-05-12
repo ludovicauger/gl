@@ -630,6 +630,10 @@ c
 c Recalculate q-related variables for HARMONIE
       CASE(1,3)
        IF ( found_any_plev ) THEN
+          IF ( ANY(ABS(ttp-err_ind) < 1.e-6) ) THEN
+            WRITE(6,*)'Missing p-level data in input, adjust namelist'     
+            CALL abort
+          ENDIF
           call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,
      x      afull,bfull,
      x      modgeo%nlon,modgeo%nlat,nlev_t,toplev,found_any_plev)
