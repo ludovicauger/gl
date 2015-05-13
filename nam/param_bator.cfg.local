@@ -223,7 +223,7 @@ END ssmis
 BEGIN iasi
 1 1 2 23
 codage     1  340008
-control    1     366  nb de canaux
+control    1     500  nb de canaux
 offset     1     -15  22 - 37 = -15
 offset     2       3  25 - 22 = 3
 values     1  001007  Satellite identifier
@@ -248,7 +248,7 @@ values    39  025142  Channel scale factor
 values    67  031002  replication factor
 values    68  005042  Channel number
 values    69  014046  Scaled IASI radiance
-values  1054  020081  Cloud amount in segment
+values  1322  020081  Cloud amount in segment
 END iasi
 
 BEGIN sev

@@ -1925,6 +1925,8 @@
  'yconfig(15,4)%npredcs(1:5)' => '0,1,8,9,10',
  'yconfig(15,5)%nparam' => '5',
  'yconfig(15,5)%npredcs(1:5)' => '0,1,8,9,10',
+ 'yconfig(16,5)%nparam' => '5',
+ 'yconfig(16,5)%npredcs(1:5)' => '0,1,8,9,10',
  'nbg_AMSUA' => '2000',
  'nbg_AMSUB' => '2000',
  'nbg_MHS' => '2000',
@@ -2000,7 +2002,7 @@
 'NSDITS(1)' => '0,',
 },
  NAMEMIS_CONF=>{
-  'LDYN_AMSU' => '.TRUE.,',
+  'LDYN_AMSU' => '.FALSE.,',
  },
  NAMINI=>{
 'LBIAS' => '.FALSE.,',

@@ -85,7 +85,7 @@ if [ $LVARBC = "T" ]; then
              exit 1
          esac 
 
-         cp $HM_LIB/const/bias_corr/VARBC.cycle.$EMONTH.$HH ${DLOCVARBC}/VARBC.cycle || \
+         cp $HM_LIB/const/bias_corr/VARBC.cycle.$DOMAIN.$EMONTH.$HH ${DLOCVARBC}/VARBC.cycle || \
          { echo "Could not find cold start VARBC data VARBC.cycle.$EMONTH.$HH" ; exit 1 ; }
               ls -lrt ${DLOCVARBC}
        fi

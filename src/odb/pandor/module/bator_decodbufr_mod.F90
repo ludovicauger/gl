@@ -4445,6 +4445,7 @@ INTEGER(KIND=JPIM), PARAMETER :: MaxChans=8461
 INTEGER(KIND=JPIM) :: I__channels(MaxChans)
 INTEGER(KIND=JPIM) :: I__number_of_channels, IChan, ich
 INTEGER(KIND=JPIM) :: ierr
+INTEGER(KIND=JPIM) :: Maxwagon
 REAL(KIND=JPRB)    ::  Z_select_chan,Z__channels(MaxChans)
 
 NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
@@ -4609,7 +4610,14 @@ NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
     ENDDO
 
     iw0 = kw
-    wagons : DO jc=1,MaxChans
+    IF (tconfig%iindice(040020) /= -1) THEN
+      ! EUMETCast case
+      Maxwagon=NINT(values(j*kel+tconfig%iindice(031002)))
+    ELSE
+      !MARS case
+      Maxwagon=MaxChans
+    END IF
+    wagons : DO jc=1,Maxwagon
 !!
 !!RR  This is important to check through the full spectra from MARS
 !!
