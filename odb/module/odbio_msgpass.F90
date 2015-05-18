@@ -1121,12 +1121,12 @@ END SUBROUTINE read_next_pool_from_hc32_file
 
 
 
-SUBROUTINE get_incore_data_for_this_pool_table(khandle,ioaid,istat,NHDR,j,jt,jtact,CLtbl,global_pool_offset,nw,maxbytes,incore)
+SUBROUTINE get_incore_data_for_this_pool_table(khandle,ioaid,istat,NHDR,j,jt,jtact,CLtbl,this_io_grpsize,global_pool_offset,nw,maxbytes,incore)
 
 INTEGER(KIND=JPIM), intent(in)               :: khandle ! database handle
 INTEGER(KIND=JPIM), intent(in)               :: istat(:,:,:) ! nstat x npools x nactive_tables
 INTEGER(KIND=JPIM), intent(in)               :: ioaid(:,:,:)
-INTEGER(KIND=JPIM), intent(in)               :: j,jt, jtact
+INTEGER(KIND=JPIM), intent(in)               :: j,jt, jtact, this_io_grpsize
 CHARACTER(len=maxvarlen), intent(in)         :: CLtbl
 INTEGER(KIND=JPIM), intent(in)               :: global_pool_offset(:)
 INTEGER(KIND=JPIM), intent(in)               :: NHDR
@@ -1144,6 +1144,7 @@ IF (LHOOK) CALL DR_HOOK('GET_INCORE_DATA_FOR_THIS_POOL_TABLE',0,ZHOOK_HANDLE)
 
   call codb_strblank(filename)
   cur_io_grpsize = ioaid(j,jt,IOAID_GRPSIZE)
+  if (cur_io_grpsize == 0) cur_io_grpsize = this_io_grpsize
   nbytes = istat(ISTAT_NBYTES,j,jtact)
   nrows  = istat(ISTAT_NROWS,j,jtact)
   ncols  = istat(ISTAT_NCOLS,j,jtact)
@@ -1275,11 +1276,12 @@ END SUBROUTINE diagnostic_output_table
 
 
 
-SUBROUTINE calculate_size_of_output_file(istat,ioaid,iope_map,global_pool_offset,data_bytes,ntables,npools,NHDR,iwrite_empty, LL_write_empty, active_table_id)
+SUBROUTINE calculate_size_of_output_file(istat,ioaid,iope_map,this_io_grpsize,global_pool_offset,data_bytes,ntables,npools,NHDR,iwrite_empty, LL_write_empty, active_table_id)
 INTEGER(KIND=JPIM), intent(in)              :: istat(:,:,:) ! nstat x npools x nactive_tables
 INTEGER(KIND=JPIM), intent(in)              :: ioaid(:,:,:)
 INTEGER(KIND=JPIM), intent(in)              :: iope_map(:,:)
 INTEGER(KIND=JPIM), intent(in)              :: active_table_id(:)
+INTEGER(KIND=JPIM), intent(in)              :: this_io_grpsize
 INTEGER(KIND=JPIM), intent(in)              :: global_pool_offset(:)
 REAL(KIND=JPRB), intent(inout)              :: data_bytes(:) ! nactive_tables
 INTEGER(KIND=JPIM),intent(in)               :: ntables,npools,NHDR,iwrite_empty
@@ -1297,6 +1299,7 @@ do jt=1,ntables
     do j=1,npools
       nw = 0
       cur_io_grpsize = ioaid(j,jt,IOAID_GRPSIZE)
+      if (cur_io_grpsize == 0) cur_io_grpsize = this_io_grpsize
       nbytes = istat(ISTAT_NBYTES,j,jtact)
       nrows = istat(ISTAT_NROWS,j,jtact)
 !*AF  if ODB_WRITE_EMPTY_FILES=2 we do not really write...

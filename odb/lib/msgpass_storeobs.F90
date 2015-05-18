@@ -259,7 +259,7 @@ call assign_iopes(iope_map, ioaid, istat, io_filesize, this_io_grpsize, npools, 
 !***************************************************************
 allocate(data_bytes(nactive_tables))
 data_bytes(:) = 0
-call calculate_size_of_output_file(istat,ioaid,iope_map,global_pool_offset,data_bytes,ntables,npools,NHDR,iwrite_empty, LL_write_empty, active_table_id)
+call calculate_size_of_output_file(istat,ioaid,iope_map,this_io_grpsize,global_pool_offset,data_bytes,ntables,npools,NHDR,iwrite_empty, LL_write_empty, active_table_id)
 
 !***************************************************************
 ! Predefine message tags for all used table,pools combinations 
@@ -317,7 +317,7 @@ do jt=1,ntables
             if (nbytes > 0) then
               nw = NHDR + (istat(ISTAT_NBYTES,j,jtact) + sizeof_int - 1)/sizeof_int
               call allocate_incore_jncore(incore,jncore,istat,npools,jtact,NHDR,maxbytes)
-              call get_incore_data_for_this_pool_table(khandle,ioaid,istat,NHDR,j,jt,jtact,CLtbl,global_pool_offset,nw,maxbytes,incore)
+              call get_incore_data_for_this_pool_table(khandle,ioaid,istat,NHDR,j,jt,jtact,CLtbl,this_io_grpsize,global_pool_offset,nw,maxbytes,incore)
               itag = itags(j,jt)
               call send_message_to_pe(nw,incore,jncore,msgoff,destPE,itag,imp_type,jsendreq,LLiomsgpasstrace, CLtbl,nsent)
             endif
@@ -353,7 +353,7 @@ do jt=1,ntables
           if (pe/=ODBMP_myproc)then  ! If source pe isn't this pe, then receive message
               call receive_message_for_this_pool_table(pe,nw,itag,j,LLiomsgpasstrace,incore,filename,CLtbl,CL_called_from)
           else  ! if source pe is this pe, then just get data from incore
-              call get_incore_data_for_this_pool_table(khandle,ioaid,istat,NHDR,j,jt,jtact,CLtbl,global_pool_offset,nw,maxbytes,incore)
+              call get_incore_data_for_this_pool_table(khandle,ioaid,istat,NHDR,j,jt,jtact,CLtbl,this_io_grpsize,global_pool_offset,nw,maxbytes,incore)
           endif
           call write_pool_to_hc32_file(incore,ioaid,iope_map,io,dbname,Cltbl,j,jt,jtact,NHDR,datavolume,nw,nwrite,nfiles,nfileno,cur_io_grpsize,LLiotrace,hc32,global_pool_offset)
         endif
