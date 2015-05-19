@@ -175,6 +175,20 @@ if [ "$USE_MSG" = yes ] ; then
   fi
 fi
 
+if [ "$DTG" != $DTGBEG -a "${INITTKE-yes}" = yes ]; then
+   ITKE="1."
+else
+   ITKE="-1."
+fi
+
+if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
+   ICLOUDFRACTI="1."
+   LCLOUDFRACTI=".TRUE."
+else
+   ICLOUDFRACTI="-1."
+   LCLOUDFRACTI=".FALSE."
+fi
+
 #  Get namelist name
 NAMELIST=$WRK/$WDIR/namelist_forecast
 Get_namelist forecast "$NAMELIST"
@@ -205,6 +219,9 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/LSLAG=LSLAG/LSLAG=$LSLAG/g" \
     -e "s/=LGRADSP/=$lgradsp/g" \
     -e "s/=LUNBC/=$lunbc/g" \
+    -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
+    -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
+    -e "s/ITKE/$ITKE/g" \
     -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
     "$NAMELIST" > fort.4
 

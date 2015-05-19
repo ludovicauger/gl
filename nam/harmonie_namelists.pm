@@ -548,7 +548,8 @@
   'YS_NL%NREQIN' => '1,',
   'YTKE_NL%LPT' => '.FALSE.,',
   'YTKE_NL%NCOUPLING' => '0,',
-  'YTKE_NL%NREQIN' => '-1,',
+  'YTKE_NL%NREQIN' => 'ITKE,',
+  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
  },
  NAMPARAR=>{
   'CMF_UPDRAFT' => '\'DUAL\'',
@@ -1892,6 +1893,8 @@
   'YTKE_NL%LSP' => '.FALSE.,',
   'YTKE_NL%NREQIN' => '1,',
   'YTKE_NL%LREQOUT' => '.TRUE.,',
+  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
+  'YA_NL%LREQOUT' => 'LCLOUDFRACTI,',
  },
  NAMPHY=>{
   'LAERODES' => '.TRUE.,',
@@ -2152,6 +2155,7 @@
   'YS_NL%LGP' => '.TRUE.,',
   'YS_NL%LSP' => '.FALSE.,',
   'YS_NL%NREQIN' => '1,',
+  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
  },
  NAMMKODB=>{
    'LSCATINT' => '.FALSE.,',
@@ -2382,6 +2386,7 @@
   'YQ_NL%LGP' => '.TRUE.,',
   'YQ_NL%LSP' => '.FALSE.,',
   'YQ_NL%NREQIN' => '1,',
+  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
   'YR_NL%LGP' => '.FALSE.,',
   'YR_NL%LSP' => '.FALSE.,',
   'YR_NL%NREQIN' => '0,',

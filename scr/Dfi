@@ -154,6 +154,9 @@ if [ $DFI == "idfi" ] ; then
        -e "s/TAUC=TAUC/TAUC=$TAUC/g" \
        -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
        -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
+       -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
+       -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
+       -e "s/ITKE/$ITKE/g" \
        -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
        -e "s/LBIAS=LBIAS/LBIAS=.TRUE./g" \
        -e "s/LINCR=LINCR/LINCR=.FALSE./g" \
@@ -209,6 +212,20 @@ if [ $DFI == "idfi" ] ; then
    LINCR=.TRUE.
 else
    LINCR=.FALSE.
+fi
+
+if [ "$DTG" != $DTGBEG -a "${INITTKE-yes}" = yes ]; then
+   ITKE="1."
+else
+   ITKE="-1."
+fi
+
+if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
+   ICLOUDFRACTI="1."
+   LCLOUDFRACTI=".TRUE."
+else
+   ICLOUDFRACTI="-1."
+   LCLOUDFRACTI=".FALSE."
 fi
 
 sed -e "s/BDINT/$TAUS/" \

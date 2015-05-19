@@ -274,8 +274,7 @@ DO JROF = 1 , KNBPT
 ! report de l'increment de temperature a 2m sur Ts et Tp avec amortissement
 !
 !
-!       ZTINER = SODELX(1)/SODELX(0)
-        ZTINER = 2.0
+        ZTINER = SODELX(1)/SODELX(0)
         IF (NNEIGT <= 0.OR. ZNEIG < REPS2) THEN
           ZPDT= 1.0
         ELSEIF (SNEIGT < REPS3) THEN

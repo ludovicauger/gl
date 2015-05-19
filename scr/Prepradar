@@ -79,6 +79,10 @@ for FORMAT in OPHDF5 MFBUFR LOCAL; do
             HDFID=(iedub iesha)
             WMOID=(03969 03963)
           ;;
+          LT)
+            HDFID=(ltlau ltvil)
+            WMOID=(26518 26730)
+          ;;
           NL)
             HDFID=(nldbl nldhl)
             WMOID=(06260 06234)

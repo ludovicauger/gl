@@ -39,9 +39,15 @@ fi
 if [ "$PHYSICS" = arome ] ; then
    LAROME=T
    LOPEZ=F
+      if [ "$DTG" = $DTGBEG ]; then
+      L_CLOUD_FRACTI=F
+   else
+      L_CLOUD_FRACTI=T
+   fi
 else
    LAROME=F
    LOPEZ=T
+   L_CLOUD_FRACTI=F
 fi
 
 cat > fort.4 <<EOF
@@ -53,6 +59,7 @@ cat > fort.4 <<EOF
    L_HYDRO=.FALSE., 
    L_LOPEZ=$LOPEZ,
    L_AROME=$LAROME,
+   L_CLOUD_FRACTI=$L_CLOUD_FRACTI,
    L_TKE=$L_TKE,
    L_Q=.FALSE.,
    L_NH=$L_SPEC_NH,
