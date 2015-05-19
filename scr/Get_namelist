@@ -50,6 +50,7 @@ if [ $NAMELIST == ALL ] ; then
  SURFACE=${SURFACE-surfex}                     # surfex|old_surface
  PHYSICS=${PHYSICS-arome}                      # arome|alaro|aladin
  CISBA=${CISBA-3-L}                            # 2-L|3-L
+ MASS_FLUX_SCHEME=${MASS_FLUX_SCHEME-edmfm}    # edmfm|edkf
  LNOEXTZ=${LNOEXTZ-.FALSE.}                    # .TRUE.|.FALSE.
  DOMAIN=${DOMAIN-TEST}                         # Any domain
  LATC=${LATC-LATC}
@@ -114,6 +115,12 @@ fi
 
 CISBAL=$( echo $CISBA | sed "s/\-//" )
 
+# Extra physics options
+PHYSICS_OPTIONS="$PHYSICS"
+if [ $PHYSICS == arome ] ; then
+ PHYSICS_OPTIONS="$PHYSICS_OPTIONS $MASS_FLUX_SCHEME"
+fi
+
 
 # MUSC
 if [ $DOMAIN == MUSC ] ; then
@@ -140,7 +147,7 @@ for NAMELIST in $NAMELISTS ; do
  case $NAMELIST in
 
  forecast|dfi|traj4d|femars)
-    NAMELIST_CONFIG="$DEFAULT dynamics $DYNAMICS $PHYSICS ${DYNAMICS}_${PHYSICS} $SURFACE $EXTRA_FORECAST_OPTIONS args"
+    NAMELIST_CONFIG="$DEFAULT dynamics $DYNAMICS ${PHYSICS_OPTIONS} ${DYNAMICS}_${PHYSICS} $SURFACE $EXTRA_FORECAST_OPTIONS args"
     if [ $POSTP == "inline" ]; then
       if [ $NAMELIST == "forecast" ] ; then
         NAMELIST_CONFIG="$NAMELIST_CONFIG -r NAMFPC -r NAMSATS args"
@@ -183,11 +190,11 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
  minim4d)
-    NAMELIST_CONFIG="$DEFAULT minimization dynamics ${DYNAMICS} ${PHYSICS} ${PHYSICS}_minimization ${SURFACE} ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM minim4d args"
+    NAMELIST_CONFIG="$DEFAULT minimization dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_minimization ${SURFACE} ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM minim4d args"
     ;;
 
  screen4d)
-    NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
+    NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
     ;;
 
  climate)

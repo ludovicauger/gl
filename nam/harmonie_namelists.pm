@@ -685,6 +685,15 @@
  },
 );
 
+# EDKF switches, to be applied after AROME
+ %edkf=(
+  NAMPARAR=>{
+   'CMF_UPDRAFT' => '\'EDKF\'',
+   'CMF_CLOUD'   => '\'DIRE\'',
+  },
+ );
+
+
 # Alaro
 %alaro=(
  NAERAD=>{
