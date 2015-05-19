@@ -82,7 +82,7 @@
  # Vertical level definition
  NRFP3S => [@nrfp3s],
  RFP3H => ['20.','50.','100.','250.','500.','750.','1000.','1250.','1500.','2000.','2500.','3000.'],
- RFP3P => ['10000.','15000.','20000.','25000.','30000.',
+ RFP3P => ['5000','10000.','15000.','20000.','25000.','30000.',
            '40000.','50000.','60000.','70000.','80000.',
            '85000.','90000.','92500.','95000.','100000.'],
  RFP3PV => [1.5E-6,2.E-6],
@@ -159,7 +159,7 @@
  # Pressure level fields
  # The numbers corresponds to the ones in RFP3P
 
- @namfpdyp_lev = (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15) ;
+ @namfpdyp_lev = (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16) ;
  %namfpdyp = (
 
      # Minimum for verification    
@@ -170,8 +170,8 @@
      HUMI_RELATIVE  => [@namfpdyp_lev],
      'HUMI.SPECIFI' => [@namfpdyp_lev],
 
-    THETA_PRIM_W   => [3,4,5,6,7,8,9,10,11,12,13,14,15],
-    ABS_VORTICITY  => [5,7,8,9,11],
+    THETA_PRIM_W   => [4,5,6,7,8,9,10,11,12,13,14,15,16],
+    ABS_VORTICITY  => [6,8,9,10,12],
     POT_VORTICITY  => [@namfpdyp_lev],
     RAIN           => [@namfpdyp_lev],
     SNOW           => [@namfpdyp_lev],
@@ -179,8 +179,8 @@
     SOLID_WATER    => [@namfpdyp_lev],
     LIQUID_WATER   => [@namfpdyp_lev],
     'VERT.VELOCIT' => [@namfpdyp_lev],
-    DIVERGENCE     => [5,14],
-    THETA_VIRTUA   => [8,9,10,11,12,13,14,15],
+    DIVERGENCE     => [6,15],
+    THETA_VIRTUA   => [9,10,11,12,13,14,15,16],
     CLOUD_FRACTI => [@namfpdyp_lev],
 
  ) ;
