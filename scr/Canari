@@ -217,6 +217,14 @@ else
   LFAPGD=.TRUE.
 fi
 
+if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
+   ICLOUDFRACTI="1."
+   LCLOUDFRACTI=".TRUE."
+else
+   ICLOUDFRACTI="-1."
+   LCLOUDFRACTI=".FALSE."
+fi
+
 #--- namelist
 NAMELIST=$WRK/$WDIR/namelist_canari
 Get_namelist canari $NAMELIST
@@ -227,6 +235,8 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/LAEICS_SX=LAEICS_SX/LAEICS_SX=$LAEICS_SX/g" \
     -e "s/LDIRCLSMOD=LDIRCLSMOD/LDIRCLSMOD=$LDIRCLSMOD/g" \
     -e "s/ECMWF_SST/${LECSST}/g" \
+    -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
+    -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
     -e "s/=LAESNM/=$LAESNM/" \
     -e "s/=LSMIXBC/=$lsmixbc/" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
