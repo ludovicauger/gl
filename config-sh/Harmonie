@@ -3,12 +3,12 @@
 
 # Set default HARMONIE release
 
-$Default_release = "~/harmonie/trunk" ;
+$Default_release = "/home/ms/spsehlam/hlam/harmonie_release/trunk" ;
 
 # Set $Default_host to the default extension of the config-sh file
 # for your system
 
-$Default_host = "SMHI.Linda4";
+$Default_host = "ecgb-cca";
 
 # If you want to use your own file for a config-sh file, specify its
 # full path here. Make sure your prescribed file is executable for
@@ -75,7 +75,7 @@ foreach ( keys %$Req ) {
       push @mis, $file;
    }
 }
-if ( @mis ) {
+if ( defined @mis ) {
    print STDERR "$0: The following start-up files are missing:\n",
                 join(', ', @mis), "\n";
    print STDERR "Run '$0 setup' first:\n",
