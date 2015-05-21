@@ -14,7 +14,7 @@
 #include "oulan_nadirs.h"
 
       PARAMETER ( JP_NBX_LEV =  12000  )
-      PARAMETER ( JP_NBX_STA =  3000 )
+      PARAMETER ( JP_NBX_STA =  1200 )
 
       CHARACTER  CLLAT            *  12 , CLLON                   *   12
       CHARACTER  CDTYPM           *  10
