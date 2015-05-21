@@ -118,7 +118,8 @@ TYPE(FA_FIELD) :: YLFA(JPX_YLFA)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 NAMELIST/NAMBLEND/ CLFNAME,Z_NSIGN, &
- & L_HYDRO,L_NH,L_Q,L_LOPEZ,L_AROME,L_TKE,L_3MT,L_NOCHKDAT
+ & L_HYDRO,L_NH,L_Q,L_LOPEZ,L_AROME,L_TKE,L_3MT,L_NOCHKDAT, &
+ & L_CLOUD_FRACTI
 
 !-----------------------------------------------------------------------------
 #include "echien.h"

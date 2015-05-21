@@ -176,16 +176,16 @@ if [ "$USE_MSG" = yes ] ; then
 fi
 
 if [ "$DTG" != $DTGBEG -a "${INITTKE-yes}" = yes ]; then
-   ITKE="1."
+   ITKE="1"
 else
-   ITKE="-1."
+   ITKE="-1"
 fi
 
 if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
-   ICLOUDFRACTI="1."
+   ICLOUDFRACTI="1"
    LCLOUDFRACTI=".TRUE."
 else
-   ICLOUDFRACTI="-1."
+   ICLOUDFRACTI="-1"
    LCLOUDFRACTI=".FALSE."
 fi
 

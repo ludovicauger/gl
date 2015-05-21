@@ -218,10 +218,10 @@ else
 fi
 
 if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
-   ICLOUDFRACTI="1."
+   ICLOUDFRACTI="1"
    LCLOUDFRACTI=".TRUE."
 else
-   ICLOUDFRACTI="-1."
+   ICLOUDFRACTI="-1"
    LCLOUDFRACTI=".FALSE."
 fi
 
