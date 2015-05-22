@@ -339,7 +339,7 @@ export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL FESTAT
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
 export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
-                     ALARO_3DVAR AROME_1D ALARO ALARO_MUSC \
+                     ALARO_3DVAR ALARO_1D ALARO ALARO_MUSC \
                      AROME_BD_ARO AROME_BD_ALA \
                      AROME_EKF \
                      ALARO_3DVAR_OLD \

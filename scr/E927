@@ -46,8 +46,11 @@ if [ $MLL -eq 0 ] ; then
  NREQIN=1
  CFP3DF="$CFP3DF,'LIQUID_WATER','SOLID_WATER','RAIN','SNOW','TKE'"
  if [ $PHYSICS == "arome" ] ; then
-   CFP3DF="$CFP3DF,'GRAUPEL'" 
-   $BINDIR/gl_grib_api -l ICMSHHARMINIT 2> /dev/null | grep -q S001GRAUPEL && NREQIN_GRAUPEL=1
+   CFP3DF="$CFP3DF,'GRAUPEL','CLOUD_FRACTI'" 
+   $BINDIR/gl_grib_api -l ICMSHHARMINIT 2> /dev/null 1> foo
+   grep -q S001GRAUPEL foo && NREQIN_GRAUPEL=1
+   grep -q S001CLOUD_FRACTI foo && NREQIN_CLOUD_FRACTI=1
+   rm -f foo
  fi
 fi
 

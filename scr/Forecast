@@ -181,12 +181,15 @@ else
    ITKE="-1"
 fi
 
+if [ "${INITCLOUDFRACTI-yes}" = yes ]; then
+  LCLOUDFRACTI=".TRUE."
+else
+  LCLOUDFRACTI=".FALSE."
+fi
 if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
    ICLOUDFRACTI="1"
-   LCLOUDFRACTI=".TRUE."
 else
    ICLOUDFRACTI="-1"
-   LCLOUDFRACTI=".FALSE."
 fi
 
 #  Get namelist name

@@ -504,6 +504,8 @@
  NAMGFL=>{
   'NGFL_EZDIAG' => '3,',
   'YA_NL%LPT' => '.FALSE.,',
+  'YA_NL%LREQOUT' => 'LCLOUDFRACTI,',
+  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
   'YEZDIAG_NL(1)%CNAME' => '\'EZDIAG01\',',
   'YEZDIAG_NL(1)%LREQOUT' => '.FALSE.,',
   'YEZDIAG_NL(2)%CNAME' => '\'EZDIAG02\',',
@@ -549,7 +551,6 @@
   'YTKE_NL%LPT' => '.FALSE.,',
   'YTKE_NL%NCOUPLING' => '0,',
   'YTKE_NL%NREQIN' => 'ITKE,',
-  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
  },
  NAMPARAR=>{
   'CMF_UPDRAFT' => '\'DUAL\'',
@@ -1396,6 +1397,7 @@
   'NRFP3S' => 'NRFP3S,',
  },
  NAMGFL=>{
+  'YA_NL%NREQIN' => "$ENV{NREQIN_CLOUD_FRACTI}",
   'YG_NL%NREQIN' => "$ENV{NREQIN_GRAUPEL}",
   'YI_NL%NREQIN' => "$ENV{NREQIN}",
   'YL_NL%NREQIN' => "$ENV{NREQIN}",
@@ -1864,6 +1866,8 @@
 # Arome canari
 %arome_canari=(
  NAMGFL=>{
+  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
+  'YA_NL%LREQOUT' => 'LCLOUDFRACTI,',
   'YQ_NL%LGPINGP' => '.TRUE.,',
   'YQ_NL%LGP' => '.TRUE.,',
   'YQ_NL%LSP' => '.FALSE.,',
@@ -1893,8 +1897,6 @@
   'YTKE_NL%LSP' => '.FALSE.,',
   'YTKE_NL%NREQIN' => '1,',
   'YTKE_NL%LREQOUT' => '.TRUE.,',
-  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
-  'YA_NL%LREQOUT' => 'LCLOUDFRACTI,',
  },
  NAMPHY=>{
   'LAERODES' => '.TRUE.,',
@@ -2137,6 +2139,7 @@
   'NDLNPR' => '1,',
  },
  NAMGFL=>{
+  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
   'YG_NL%LGP' => '.TRUE.,',
   'YG_NL%LSP' => '.FALSE.,',
   'YG_NL%NREQIN' => '1,',
@@ -2155,7 +2158,6 @@
   'YS_NL%LGP' => '.TRUE.,',
   'YS_NL%LSP' => '.FALSE.,',
   'YS_NL%NREQIN' => '1,',
-  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
  },
  NAMMKODB=>{
    'LSCATINT' => '.FALSE.,',
@@ -2373,6 +2375,7 @@
   'SITR' => '270.,',
  },
  NAMGFL=>{
+  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
   'YCPF_NL%LGP' => '.FALSE.,',
   'YG_NL%LGP' => '.FALSE.,',
   'YG_NL%LSP' => '.FALSE.,',
@@ -2386,7 +2389,6 @@
   'YQ_NL%LGP' => '.TRUE.,',
   'YQ_NL%LSP' => '.FALSE.,',
   'YQ_NL%NREQIN' => '1,',
-  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
   'YR_NL%LGP' => '.FALSE.,',
   'YR_NL%LSP' => '.FALSE.,',
   'YR_NL%NREQIN' => '0,',
