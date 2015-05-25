@@ -3,12 +3,12 @@
 
 # Set default HARMONIE release
 
-$Default_release = "/home/ms/spsehlam/hlam/harmonie_release/trunk" ;
+$Default_release = "/home/martynas/harmonie_release/trunk/harmonie" ;
 
 # Set $Default_host to the default extension of the config-sh file
 # for your system
 
-$Default_host = "ecgb-cca";
+$Default_host = "zaibas";
 
 # If you want to use your own file for a config-sh file, specify its
 # full path here. Make sure your prescribed file is executable for

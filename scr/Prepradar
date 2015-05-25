@@ -36,12 +36,20 @@ echo $DATE
 # MFBUFR:: Meteo France flavoured BUFR data
 # LOCAL:: Your own local data format that must be converted to ODIM HDF5 or MFBUFR
 #
-for FORMAT in OPHDF5 MFBUFR LOCAL; do
+for FORMAT in OPHDF5 ; do
   case $FORMAT in
     OPHDF5)
    # Just copy the files to the workdirectory since we read the OPERA (ODIM) HDF5-files directly
 ##for COUNTRY in DK SE FI NO PL DE BE FR NL EE; do
-      for COUNTRY in IE; do
+
+      # Run the prepare script for thinning/superobbing and elevation separation check
+      $MKDIR $WRK/radartmp	  
+      python $HM_LIB/scr/prepopera.py -d ${DATE}${HH} -i $RADARDIR -o $WRK/radartmp
+      RADARDIR=$WRK/radartmp
+      cd $WRK
+
+      # Copy the thinned files to the workdirectory
+      for COUNTRY in FI NO SE ; do
         case $COUNTRY in
           BE)
             HDFID=(bejab bewid bezav)
@@ -114,11 +122,12 @@ for FORMAT in OPHDF5 MFBUFR LOCAL; do
         esac        
         INCRAD=0
         NUMRAD=${#HDFID[@]}
+
         while [ ${INCRAD} -lt ${NUMRAD} ]
         do
-          if [ -f $RADARDIR/${HDFID[${INCRAD}]}_qcvol_${DATE}T${HH}00.h5 ]
+          if [ -f $RADARDIR/r${HDFID[${INCRAD}]}_qcvol_${DATE}T${HH}00Z.h5 ]
           then
-            cp $RADARDIR/${HDFID[${INCRAD}]}_qcvol_${DATE}T${HH}00.h5 $WRK/radardata/${WMOID[${INCRAD}]}_zh.h5
+            cp $RADARDIR/r${HDFID[${INCRAD}]}_qcvol_${DATE}T${HH}00Z.h5 $WRK/radardata/${WMOID[${INCRAD}]}_zh.h5
           fi
           INCRAD=`expr ${INCRAD} + 1`
         done
