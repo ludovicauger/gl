@@ -82,7 +82,7 @@ EOF
 
 export DR_HOOK_NOT_MPI=1
 
-$BINDIR/BLEND 
+$BINDIR/BLEND || exit 1
 
 rm FILE1 FILE2   #symbolic links
 
@@ -91,7 +91,7 @@ rm FILE1 FILE2   #symbolic links
 
 mv FILE3 FILE1
 ln -s $WRK/../mbr$eee/fc_start FILE2
-cp FILE1 FILE3
+cp FILE2 FILE3
 
 cat > fort.4 <<EOF
 &NAMBLEND
@@ -112,7 +112,7 @@ cat > fort.4 <<EOF
 /
 EOF
 
-$BINDIR/BLEND
+$BINDIR/BLEND || exit 1
 
 mv FILE3 $ARCHIVE/MXMIN1999+0000
 
