@@ -23,7 +23,7 @@ if ( $ENV{MAKEUP} eq 'yes' )
            complete ( ( $ENV{RADAR_OBS} eq '0' ) )
            trigger ( ../Makeup == complete )
          task Make_cloudinfo
-           complete ( ( $ENV{USE_MSG} eq 'no' ) )
+           complete [ $ENV{USE_MSG} eq 'no' ]
            trigger ( ../Makeup == complete )
          task Make_forcing
            complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' and $ENV{PLAYFILE} ne 'testbed' ]
