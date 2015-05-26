@@ -330,6 +330,10 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                             Pertobs_ccma == complete )
                task Blend
                   trigger ( Minim == complete )
+               if ( &Env('USE_MSG') eq 'yes' )
+                  task BlendCloudInfo
+                     trigger ( Blend == complete )
+               endif
     elsif( &Env('ANAATMO','@EEE@') eq '4DVAR' )
                task 4DVprolog
                   trigger ( Fetch_assim_data == complete )
@@ -361,9 +365,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   trigger ( ../AnSFC == complete and  ../Addsurf == complete )
       endif
                task Blend
-      if ( &Env('USE_MSG') eq 'yes'
-               task BlendCloudInfo
-      endif
                  trigger ( Blend_surf == complete ) 
     endif
             endfamily # AnUA
