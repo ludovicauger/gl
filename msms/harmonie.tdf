@@ -181,7 +181,7 @@ if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending'
 endif
             task Oulan 
             task Prepradar
-if ( &Env('USE_MSG') eq 'yes'
+if ( &Env('USE_MSG','@EEE@') eq 'yes' )
             task GetCloudInfo
 endif
                complete ( ( $ENV{RADAR_OBS} eq '0' ) )
@@ -330,7 +330,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                             Pertobs_ccma == complete )
                task Blend
                   trigger ( Minim == complete )
-               if ( &Env('USE_MSG') eq 'yes' )
+               if ( &Env('USE_MSG','@EEE@') eq 'yes' )
                   task BlendCloudInfo
                      trigger ( Blend == complete )
                endif
