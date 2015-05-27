@@ -1,0 +1,50 @@
+PROGRAM GETCLOUDINFO
+IMPLICIT NONE
+!
+INTEGER NGRIDSIZE, NSYNOP_BUFR
+REAL    ZGRIDLATC, ZGRIDLONC, ZGRIDLAT0, ZGRIDLON0
+CHARACTER*100 :: CLIM_FA, CLMSK_HDF5, CLTTP_HDF5, CLDINFO_FA
+REAL, DIMENSION(:), ALLOCATABLE :: ZGRIDLAT, ZGRIDLON, ZCBH, ZCTT, ZMSK
+NAMELIST /ARGLIST/ CLIM_FA, NSYNOP_BUFR, CLMSK_HDF5, CLTTP_HDF5, CLDINFO_FA
+!
+! Get SYNOP BUFR cloud base height, NowCasting SAF cloud mask and
+! cloud top temperature from MeteoSat Second Generation.
+!
+! Author: Toon Moene, KNMI, 2015.
+!
+! Read the namelist, to get the file names (or for BUFR, the unit number.
+!
+READ(11, NML=ARGLIST)
+!
+! Read the first guess FA file to get grid definition.
+!
+CALL READCLIM(CLIM_FA, ZGRIDLATC, ZGRIDLONC, ZGRIDLAT0, ZGRIDLON0, ZGRIDLAT, ZGRIDLON, NGRIDSIZE)
+!
+! Read BUFR synop data for cloud base height.
+!
+ALLOCATE(ZCBH(NGRIDSIZE))
+ZCBH = 50000.  ! MISSING DATA (50 km is a "safe" value).
+CALL READSYNOP(NSYNOP_BUFR, ZCBH, ZGRIDLAT, ZGRIDLON, NGRIDSIZE)
+!
+! Read the HDF5 file with the cloud mask.
+!
+ALLOCATE(ZMSK(NGRIDSIZE))
+ZMSK = -1.  ! MISSING DATA.
+CALL READCLMSK(CLMSK_HDF5, ZMSK, ZGRIDLAT, ZGRIDLON, NGRIDSIZE)
+!
+! Read the HDF5 file with the cloud top temperature.
+!
+ALLOCATE(ZCTT(NGRIDSIZE))
+ZCTT = 333. ! TEMPERATURE HIGHER THAN ANY MODEL LEVEL.
+CALL READCLTTP(CLTTP_HDF5, ZCTT, ZGRIDLAT, ZGRIDLON, NGRIDSIZE)
+!
+! Write the FA file with the three fields:
+!   Cloud Base Height.
+!   Cloud Mask.
+!   Cloud Top Temperature.
+!
+CALL WRITEFA(CLDINFO_FA, ZGRIDLATC, ZGRIDLONC, ZGRIDLAT0, ZGRIDLON0, ZCBH, ZMSK, ZCTT, NGRIDSIZE)
+!
+! The End.
+!
+END PROGRAM GETCLOUDINFO
