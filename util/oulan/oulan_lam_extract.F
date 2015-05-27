@@ -142,15 +142,15 @@
         IF ( ZLATN.GT.90. .OR. ZLATS.LT.-90. .OR.
      &       ZLONO.GT.ZLONE                       ) THEN
           WRITE (NULOUT,101) ZLATN,ZLONO,ZLATS,ZLONE
- 101      FORMAT(//,' A T T E N T I O N :  les latitudes doivent',
-     &           ' etre comprises entre -90. et +90. ',/,' -----',
-     &           '------------    les longitudes doivent etre co',
-     &           'mprises entre -180. et 180. ',//,' vous avez d',
-     &           'emande :  latitude nord : ',F7.2,'       longi',
-     &           'tude ouest : ',F7.2,/,'                      l',
-     &           'atitude sud  : ',F7.2,'       longitude est   ',
-     &           ': ',F7.2,//,' veuillez corriger ces valeurs er',
-     &           'ronees ',//)
+ 101      FORMAT(//,' A T T E N T I O N :  zone latitudes must be',
+     &           ' between   -90. and  +90.',/,' -----',
+     &           '------------    zone longitudes must be between',
+     &           ' -180. and +180. ',//,' You have selected: ',
+     &           'latitude north : ',F7.2,'    longi',
+     &           'tude west : ',F7.2,/,'                    ',
+     &           'latitude south : ',F7.2,'    longitude east ',
+     &           ': ',F7.2,//,' Please correct these erroneous  ',
+     &           'values',//)
           STOP
         ENDIF
 
@@ -582,7 +582,7 @@
 
  300  CONTINUE
 
- 301  FORMAT(/,5X,'Nombres de messages extraits',48X,'total cat.',//,
+ 301  FORMAT(/,5X,'Number of messages extracted',48X,'total cat.',//,
      &  ' SYNOP      : ',A6,'  SHIP',8X,': ',A6,'  SYNOR      : ',A6,
      &  24X,A6,/,' AIREP      : ',A6,'  AMDAR       : ',A6,'  ACAR   ',
      &  '    : ',A6,24X,A6,/,' SATOB      : ',A6,'  SATGEO      : ',A6,
@@ -596,10 +596,10 @@
      &  A6,/,' TOVSHIRS   : ',A6,'  TOVSMSU     : ',A6,'  TOVSAMSUA  : '
      &  ,A6,'  TOVSAMSUB  : '
      &  ,A6,4X,A6,/,' CYCLONE    : ',A6,67X,A6,/,' ERS1UWI    : ',A6,
-     &  67X,A6,//,' nombre total d''observations transferees : ',A6,/)
+     &  67X,A6,//,' Total number of observations written : ',A6,/)
  302  FORMAT(/)
- 303  FORMAT(' ATTENTION : le nombre de messages demandes (',I6,') ',
-     &       'est atteint pour le type',A12)
+ 303  FORMAT(' ATTENTION : the number of messages requested (',I6,') ',
+     &       'has been reached for type',A12)
 
 !-----------------------------------------------------------------------
 

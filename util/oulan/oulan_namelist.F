@@ -63,14 +63,14 @@
       ILNMOIS(11)   = 10
       ILNMOIS(12)   = 10
 
-      CLIMP1( 1:45) = '  lat. nord zone A  : -xxx.xx   lat. nord zon'
-      CLIMP1(46:90) = 'e B  : -xxx.xx   lat. nord zone C  : -xxx.xx '
-      CLIMP2( 1:45) = '  lat. sud zone A   : -xxx.xx   lat. sud zone'
-      CLIMP2(46:90) = ' B   : -xxx.xx   lat. sud zone C   : -xxx.xx '
-      CLIMP3( 1:45) = '  lon. ouest zone A : -xxx.xx   lon. ouest zo'
-      CLIMP3(46:90) = ' B   : -xxx.xx   lon. ouest zone C : -xxx.xx '
-      CLIMP4( 1:45) = '  lon. est zone A   : -xxx.xx   lon. est zone'
-      CLIMP4(46:90) = ' B   : -xxx.xx   lon. est zone C   : -xxx.xx '
+      CLIMP1( 1:45) = '  lat. north zone A : -xxx.xx   lat. north zo'
+      CLIMP1(46:90) = 'ne B : -xxx.xx   lat. norte zone C : -xxx.xx '
+      CLIMP2( 1:45) = '  lat. south zone A : -xxx.xx   lat. south zo'
+      CLIMP2(46:90) = 'ne B : -xxx.xx   lat. south zone C : -xxx.xx '
+      CLIMP3( 1:45) = '  lon. west zone A  : -xxx.xx   lon. west zon'
+      CLIMP3(46:90) = 'e B  : -xxx.xx   lon. west zone C  : -xxx.xx '
+      CLIMP4( 1:45) = '  lon. east zone A  : -xxx.xx   lon. east zon'
+      CLIMP4(46:90) = 'e B  : -xxx.xx   lon. east zone C  : -xxx.xx '
       CLIMP5( 1:30) = '         LZONEA = .F.         '
       CLIMP5(31:60) = '         LZONEB = .F.         '
       CLIMP5(61:90) = '         LZONEC = .F.         '
@@ -384,11 +384,11 @@
 
  401  FORMAT(//,'     C O N S T I T U T I O N    D E S    F I C H I E ',
      &       'R S    D '' O B S E R V A T I O N S ',//,25X,' P O U R  ',
-     &       '  A R P E G E   -   O U L A N ',///,'  Date demandee',13X,
-     &       ': ',A20,/,'  Reseau demande',12X,': ',A10,/,'  Fourchett',
-     &       'es d''extraction  : ',A14,' - ',A14,/,30X,A14,' - ',A14,/,
+     &       '  A R P E G E   -   O U L A N ',///,'  Analysis date',13X,
+     &       ': ',A20,/,'  Analysis time ',12X,': ',A10,/,'  Extractio',
+     &       'n windows         : ',A14,' - ',A14,/,30X,A14,' - ',A14,/,
      &       30X,A14,' - ',A14,/)
- 402  FORMAT(/,'     Messages a extraire ')
+ 402  FORMAT(/,'     Messages to be extracted')
  403  FORMAT(/'  SYNOP      : ',A6,'   SHIP        : ',A6,'   SYNOR ',
      &  '     : ',A6,/,'  AIREP      : ',A6,'   AMDAR       : ',A6,
      &  '   ACAR       : ',A6,/,'  SATOB      : ',A6,'   SATGEO     ',
@@ -402,18 +402,18 @@
      &  '       : ',A6,/,'  TOVSHIRS   : ',A6,'   TOVSMSU     : ',A6,
      &  '   TOVSAMSUA  : ',A6,'   TOVSAMSUB  : ',A6,/,'  CYCLONE    : ',A6,/,
      &  '  ERS1UWI    : ',A6,/)
- 404  FORMAT('     Zones geographiques de recherche ',//,
+ 404  FORMAT('     Geographical research areas      ',//,
      &       A90,//,A90,/,A90,/,A90,/,A90,/)
- 405  FORMAT(/,'     Nombres maximum de messages a extraire ')
+ 405  FORMAT(/,'      Maximum number of messages extracted  ')
  406  FORMAT(//,'     C O N S T I T U T I O N    D E S    F I C H I E ',
      &       'R S    D '' O B S E R V A T I O N S ',//,25X,' P O U R  ',
-     &       '  A R P E G E   -   O U L A N ',///,'  Date demandee',13X,
-     &       ': ',A20,/,'  Reseau demande',12X,': ',A10,/,'  Fourchett',
-     &       'es d''extraction  : ',A14,' - ',A14,/,30X,A14,' - ',A14,/)
- 407  FORMAT(/,' Erreur de lecture sur la NAMELIST NADIRS ',/)
- 408  FORMAT(/,' Fin du fichier des NAMELIST sans la NAMELIST NADIRS',/)
- 409  FORMAT(/,' Erreur de lecture sur la NAMELIST NANBOB ',/)
- 410  FORMAT(/,' Fin du fichier des NAMELIST sans la NAMELIST NANBOB',/)
+     &       '  A R P E G E   -   O U L A N ',///,'  Analysis date',13X,
+     &       ': ',A20,/,'  Analyis time  ',12X,': ',A10,/,'  Extractio',
+     &       'n windows        : ',A14,' - ',A14,/,30X,A14,' - ',A14,/)
+ 407  FORMAT(/,' Error reading the NAMELIST NADIRS ',/)
+ 408  FORMAT(/,' Finished reading NAMELIST without NAMELIST NADIRS',/)
+ 409  FORMAT(/,' Error reading the NAMELIST NANBOB ',/)
+ 410  FORMAT(/,' Finished reading NAMELIST without NAMELIST NANBOB',/)
  411  FORMAT(/,' LRH2Q     = ',A3,/,' LFTSYSUP  = ',A3,//,' NINIT '
      &       ,'    = ',I2,//,' LSSMIECH  = ',A3,/,' NSSMISAUT = ',I2,/)
  412  FORMAT(/,' L_TOVS_NESDIS    = ',A3,/,' L_TOVS_LANNION   = ',A3,/,
