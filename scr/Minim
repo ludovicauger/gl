@@ -97,7 +97,7 @@ fi
 ln -sf ${HM_SAT_CONST}/* .
 ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
 
-if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
+if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
    ICLOUDFRACTI="1"
    LCLOUDFRACTI=".TRUE."
 else

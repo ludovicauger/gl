@@ -181,15 +181,20 @@ else
    ITKE="-1"
 fi
 
-if [ "${INITCLOUDFRACTI-yes}" = yes ]; then
+
+LCLOUDFRACTI=".FALSE."
+ICLOUDFRACTI="-1"
+if [ $PHYSICS = "arome" ] ; then
+ if [ "${INITCLOUDFRACTI-yes}" = yes ]; then
   LCLOUDFRACTI=".TRUE."
-else
+ else
   LCLOUDFRACTI=".FALSE."
-fi
-if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
+ fi
+ if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
    ICLOUDFRACTI="1"
-else
+ else
    ICLOUDFRACTI="-1"
+ fi
 fi
 
 #  Get namelist name

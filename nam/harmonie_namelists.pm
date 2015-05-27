@@ -789,9 +789,6 @@
   'REFLKUO' => '5000.,',
  },
  NAMGFL=>{
-  'YA_NL%LPT' => '.FALSE.,',
-  'YA_NL%LREQOUT' => 'LCLOUDFRACTI,',
-  'YA_NL%NREQIN' => 'ICLOUDFRACTI,',
   'YCPF_NL%NREQIN' => '0,',
   'YDAL_NL%LADV' => '.TRUE.,',
   'YDAL_NL%LGP' => '.TRUE.,',

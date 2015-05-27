@@ -145,12 +145,15 @@ fi
 # Terminate the namelist
 echo ' /' >> naminterp
 
+Cat_logs naminterp
+
 # Climate file
 CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 ln -sf $CLIMATE/m$CM climate_aladin
 
 # Run the interpolation
+echo "Start interpolation with $INFILE from host model $HOST_MODEL"
 
 $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ./tmpfile $GLFLAG -s -n naminterp || exit
 

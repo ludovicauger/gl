@@ -35,19 +35,20 @@ else
    L_SPEC_NH=F
 fi
 
-if [ "$DTG" = $DTGBEG ]; then
-  L_CLOUD_FRACTI=F
-else
-  L_CLOUD_FRACTI=T
-fi
 
 # AROME cloud variables
 if [ "$PHYSICS" = arome ] ; then
    LAROME=T
    LOPEZ=F
+   if [ "$DTG" = $DTGBEG ]; then
+     L_CLOUD_FRACTI=F
+   else
+     L_CLOUD_FRACTI=T
+   fi
 else
    LAROME=F
    LOPEZ=T
+   L_CLOUD_FRACTI=F
 fi
 
 cat > fort.4 <<EOF
@@ -72,7 +73,7 @@ EOF
 
 export DR_HOOK_NOT_MPI=1
 
-$MPPGL "$BINDIR"/BLEND 
+$MPPGL "$BINDIR"/BLEND  || exit 1
 
 mv FILE3 "$3"
 

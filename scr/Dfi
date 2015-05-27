@@ -133,6 +133,8 @@ if [ $DFI == "idfi" ] ; then
    #
    # Run first part of the incremental DFI, F(fg) - fg
    #
+   ICLOUDFRACTI="-1."
+   LCLOUDFRACTI=".FALSE."
 
    sed -e "s/BDINT/$TAUS/" \
        -e "s/LLINC/.TRUE./" \
@@ -220,7 +222,7 @@ else
    ITKE="-1."
 fi
 
-if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
+if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
    ICLOUDFRACTI="1."
    LCLOUDFRACTI=".TRUE."
 else
