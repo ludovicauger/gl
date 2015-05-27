@@ -85,9 +85,6 @@ else
   [[ -s $HM_LIB/config-sh/choose_PrgEnv.cca ]] && \
   source $HM_LIB/config-sh/choose_PrgEnv.cca ${HM_CS}
 
-  # recognize ECFS
-  export ECFS_SYS_PATH=/usr/local/apps/ecfs/2.0.13rc2
-
   # Set fortran version
   export LIBFRT=$HM_CS
 
