@@ -22,37 +22,23 @@ trap "Trapbody $WDIR ; exit 1" 0
 ###########################################################################
 #Use of WHITE LIST for gbgps obs
 
-     YYYY=`echo $DTG | awk '{print substr($1,1,4)}'`
-     DD=`echo $DTG | awk '{print substr($1,7,2)}'`
-     HH=`echo $DTG | awk '{print substr($1,9,2)}'`
-#    echo $YYYY$MM$DD$HH
+YYYY=`echo $DTG | awk '{print substr($1,1,4)}'`
+DD=`echo $DTG | awk '{print substr($1,7,2)}'`
+HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 
-     ECPATH=ec:/mdy/IBERIA_2.5/GNSSOBS
-     ECFILE=GPS${YYYY}${MM}ibe2.5.tar.gz
-#    On c2a:
-     DATAPATH=$SCRATCH/GPSiberia
-     $MKDIR $DATAPATH
+DATAPATH=$OBDIR
 
-     INFILE=GPS${YYYY}${MM}${DD}${HH}
-     OUTFILE=OBSOUL.gbgps
+INFILE=GPS${YYYY}${MM}${DD}${HH}
+OUTFILE=OBSOUL.gnss
 
-     echo $ECPATH/$INFILE
+echo $DATAPATH/$INFILE
 
-    if [ ! -s ${DATAPATH}/${INFILE} ] ; then
-       ecp ${ECPATH}/${ECFILE} ${DATAPATH}/.
-       gunzip -f ${DATAPATH}/*gz
-       cd ${DATAPATH}
-       tar xvf ${DATAPATH}/*tar
-       cd -
-    fi
-
-
-    if [ -s ${DATAPATH}/${INFILE} ] ; then
-        cp ${DATAPATH}/${INFILE} .
+if [ -s ${DATAPATH}/${INFILE} ] ; then
+    cp ${DATAPATH}/${INFILE} .
 
 # AWK program ############################################
 
-     echo $YYYY$MM$DD $HH > $OUTFILE
+    echo $YYYY$MM$DD $HH > $OUTFILE
 
 awk '{ DATE = $5*10000 + $6*100 + $7
        TIME = $8*10000 + $9*100 + $10
@@ -79,9 +65,11 @@ IRLN, IOTP,
 IOCH, ZLAT, ZLON, CLINDIC, DATE, TIME, ZALT, INLV, IRFL, ISTD, IVNM, ZDELT, DZTD, ZTD, IFLG)
 }
       }' $INFILE >> $OUTFILE
-
-       echo " OBSOUL.gbgps created  "
-       fi
+       echo " $OUTFILE created  "
+else
+    touch $OUTFILE
+    echo " empty  $OUTFILE created  "
+fi
 
 
 ############################################################################

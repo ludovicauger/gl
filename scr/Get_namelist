@@ -136,7 +136,8 @@ fi
 
 # VARBC
 VARBC_NAM="varbc"
-[[ GNSS_OBS -eq 1 ]] && VARBC_NAM="$VARBC_NAM varbc_gnss"
+[ \( $GNSS_OBS -eq 1 -a $LVARBC_GNSS = "T" \) ] && VARBC_NAM="$VARBC_NAM varbc_gnss"
+
 
 
 # Namelist rules

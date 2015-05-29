@@ -178,47 +178,49 @@ elif [ $OFORMAT = "BUFR" ]; then
   if [ $GNSS_OBS -eq 1 ] ; then
     #GNSS (GB GPS observations)
 
-     GNSSPATH=${GNSSPATH:-$TEMP/OBSOULgnss}
-     echo 'Oulan: White List? ',$ZTD_WL 
+    # Creating OBSOUL.gnss file                                                  
+    echo " Creating OBSOUL.gnss file "
 
-    # If White List is NOT used for GNSS (ZTD_WL=yes). 
-      if [ "$ZTD_WL" == "no" ] ; then
+    GNSStoOBSOUL || exit
+    echo " Oulan: OBSOUL.gnss created "
+    #2.2)White List YES                                                             
 
-         if [ ! -s ${GNSSPATH}/OBSOUL$DTG ] ; then
-            echo ' Oulan: No GPS obs in datapath:   ',$GNSSPATH
-            echo ' Oulan: GPS ZTD no assimilated in the cycle',$DTG
-         else
-            cp ${GNSSPATH}/OBSOUL$DTG OBSOUL.gnss
-            sed 1d OBSOUL.gnss > OBSOUL.gns
-            mv OBSOUL OBSOUL.conv
-            cat OBSOUL.conv OBSOUL.gns > OBSOUL
-           echo 'Oulan: White List NOT used with gnss'
-         fi
+    ln -sf ${HM_LIB}/nam/list.gpssol.11 list_gpssol
 
-      # If White List is used for GNSS (ZTD_WL=yes)
-      else
-           cp ${HM_LIB}/nam/list.gpssol.11 list_gpssol
-           cp ${GNSSPATH}/OBSOUL$DTG OBSOUL.gnss
-
-cat > fort.4 << EOF
+cat > fort.4 <<EOF
 &namgpssol
 IMODEL=2,
 LSTATIC_BIAS=$LSTATIC_BIAS,
 /
 EOF
 
-           ${MPPEXEC} ${BINDIR}/PREGPSSOL
+    if [ -s list_gpssol ] ; then
 
-           if [ -s OBSOUL.gpssol ] ; then
-             echo " Oulan: OBSOUL.gpssol created  "
-             mv OBSOUL OBSOUL.conv
-             cat OBSOUL.conv OBSOUL.gpssol > OBSOUL
-             echo 'Oulan: White List used with gnss'
-           else
-            echo " Oulan: OBSOUL.gpssol not created.White List NOT used."
-            echo ' Oulan: GPS ZTD no assimilated in the cycle',$DTG
-           fi
-      fi
+       ${MPPEXEC} ${BINDIR}/PREGPSSOL || exit 1
+
+       echo " Oulan: OBSOUL.gpssol created  "
+                                                                           
+       mv OBSOUL OBSOUL.conv
+       echo "Oulan: WHITE LIST in gnss USED "
+       if [ -s OBSOUL.gpssol ] ; then
+           echo 'OBSOUL.gpssol created'
+	   cat OBSOUL.conv OBSOUL.gpssol > OBSOUL
+       else
+           echo 'No OBSOUL.gpssol, GNSS not used'
+	   cat OBSOUL.conv > OBSOUL
+       fi
+
+    else
+       echo "Oulan: NO WHITE LIST: gnss NOT used "
+       mv OBSOUL OBSOUL.conv
+
+       if [ -s OBSOUL.gnss ] ; then
+         cat OBSOUL.conv OBSOUL.gnss > OBSOUL
+       else
+         cat OBSOUL.conv > OBSOUL
+       fi
+
+    fi 
 
   fi
 

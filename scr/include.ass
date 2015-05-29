@@ -425,16 +425,18 @@ export HM_SAT_CONST=${HM_SAT_CONST-$HM_LIB/const/sat_const}
 #---------------------------------------------------
 #   GNSS OBSERVATIONS (GPS ZTD) SETTINGS
 #---------------------------------------------------
-export ZTD_WL=no                # Use GNSS station white list
 export LSTATIC_BIAS=F           # Switch for bias correction or not, (T|F)
-export LVARBC_GNSS=F            # Switch for GNSS varbc 
+export LVARBC_GNSS=T            # Switch for GNSS varbc 
 #
 #
 #---------------------------------------------------
 # BIAS CORRECTION SETTINGS
 #---------------------------------------------------
 export LVARBC="F"        # T|F
-[ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 -o $IASI_OBS -eq 1 -o $LVARBC_GNSS = "T" ] && LVARBC="T"
+[ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 \
+  -o $IASI_OBS -eq 1 \
+  -o \( $GNSS_OBS -eq 1 -a $LVARBC_GNSS = T \) ] && LVARBC="T"
+
 
 # Start with empty VARBC coefficients
 export VARBC_COLD_START=yes # yes|no

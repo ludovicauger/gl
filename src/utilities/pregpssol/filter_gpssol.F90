@@ -47,17 +47,16 @@ SUBROUTINE FILTER_GPSSOL(kmodel,nmaxs,ns,statids,lats,lons,alts,dts, &
     hh0=INT(hhmmss(i)/10000)
     mn0=mn0-hh0*100
     ! check that lat,lon,dt is the same as that specified in the list
-    ! check that alt  is the same as that specified in the list  
+    ! check that alt        is the same as that specified in the list (for 
+    !         all centers EXCEPT ACR)
+    ! check that minutes are either 00,15,30,or 45 for METO SGN_ SGN1 ASI_
+    ! check that data are NOT at 59 minutes
 !    IF (abs(lat(i)-lats(l)) > 0.1 .or. abs(lon(i)-lons(l)) > 0.1 .or. &
 !      & (cent0 /= 'ACR_' .and. abs(alt(i)-alts(l)) > 0.5) .or. &
 !      & ((cent0=='METO'.or.cent0=='SGN_'.or.cent0=='SGN1'.or.cent0=='ASI_').and. &
 !      &  (mn0/=0.and.mn0/=15.and.mn0/=30.and.mn0/=45)) .or. &
 !      & mn0==59 .or. &
 !      & dt(i) /= dts(l)) GOTO 200
-
-    IF (abs(lat(i)-lats(l)) > 0.1 .or. abs(lon(i)-lons(l)) > 0.1 .or. &
-      & abs(alt(i)-alts(l)) > 0.5) GOTO 200 
-
     ! check obsvalue physically possible and tslot defined
     IF (obsvalue(i) < 1.8 .or. obsvalue(i) > 3. .or. tslot(i) == -1 .or. &
       & timediff(i) == -1) GOTO 200

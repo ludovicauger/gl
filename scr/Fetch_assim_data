@@ -1,5 +1,11 @@
 #!/bin/bash
 
+#
+# Prepare assimilation constants and similar data
+# - Background errors
+# - Varbc data
+#
+
 . header.sh
 . functions.ksh
 . include.ass
@@ -7,7 +13,58 @@
 LOCKFILE=$HM_DATA/fetch_assim_data.loc
 trap "rm -f $LOCKFILE" 0
 
-# Prepare assimilation constants and similar data
+function dlocvarbc () {
+
+  local  __resultvar=$2
+  local  dloc
+
+  YY=`mandtg -year $1`
+  MM=`mandtg -month $1`
+  DD=`mandtg -day $1`
+  HH=`mandtg -hour $1`
+
+  dloc=$( ArchDir $ARCHIVE_ROOT $YY $MM $DD $HH )
+
+ eval $__resultvar="'$dloc'"
+
+}
+
+function fetch_varbc_file () {
+
+ SEARCH_DTG=$1
+ maxtries=$2
+ local  __resultvar=$3
+
+ ntries=1
+
+ while [ $ntries -le $maxtries ] ; do
+
+  dlocvarbc $SEARCH_DTG DLOCVARBC
+	  
+  if [ ! -s $DLOCVARBC/VARBC.cycle ] ; then
+	      
+     # Fetch data from archive (ECFS)
+     if [ "$COMPCENTRE" = "ECMWF" ]; then
+		  adir=$( ArchDir $HM_EXP $YY $MM $DD $HH )
+		  Access_lpfs -from $adir/odb_stuff.tar $DLOCVARBC/. && {
+		      cd $DLOCVARBC
+		      tar xvf odb_stuff.tar VARBC.cycle
+		      cd -
+		  } 
+		  ntries=$(( $maxtries + 1 ))
+	 else
+		  echo "$DLOCVARBC/VARBC.cycle not found"
+		  SEARCH_DTG=$( mandtg $SEARCH_DTG + -24 )
+		  ntries=$(( $ntries + 1 ))
+	 fi
+   else
+	 ntries=$(( $maxtries + 1 ))
+   fi
+ done
+
+ eval $__resultvar="'$SEARCH_DTG'"
+
+}
 
 #
 # Fetch and unzip Jb-statistics
@@ -50,22 +107,24 @@ if [ $LVARBC = "T" ]; then
 
    PREV_DATE=`mandtg $DTG + -24`
     BEG_DIFF=`mandtg $DTG - $DTGBEG`
+   [ "$RUNNING_MODE" = "operational" ] && BEG_DIFF=9999 
+
+
+   if [  $BEG_DIFF -le 30 -a "$VARBC_COLD_START" == "no" ]; then
+
+     #
+     # Start from available data
+     #
 
    [[ $FCINT -eq 6 ]] && hhi='00 06 12 18'
    [[ $FCINT -eq 3 ]] && hhi='00 03 06 09 12 15 18 21'
-
-   if [  $BEG_DIFF -le 24 -a "$VARBC_COLD_START" == "no" ]; then
 
      for hh in $hhi ; do
 
        CHECK_DATE=`mandtg $PREV_DATE + $hh`
 
-       YY=`mandtg -year $CHECK_DATE`
-       MM=`mandtg -month $CHECK_DATE`
-       DD=`mandtg -day $CHECK_DATE`
-       HH=`mandtg -hour $CHECK_DATE`
+         dlocvarbc $CHECK_DATE DLOCVARBC
 
-       DLOCVARBC=$( ArchDir $ARCHIVE_ROOT $YY $MM $DD $HH )
        [[ -s ${DLOCVARBC} ]] || mkdir -p ${DLOCVARBC}
 
        # Fetch data 
@@ -94,31 +153,49 @@ if [ $LVARBC = "T" ]; then
 
    fi
 
-   if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -gt 24 -o "$VARBC_COLD_START" == "no" ] ; then
+   if [ \( "$VARBC_COLD_START" = "yes" -a $BEG_DIFF -gt 30 \) -o "$VARBC_COLD_START" = "no" ]; then
 
-      YY=`mandtg -year $PREV_DATE`
-      MM=`mandtg -month $PREV_DATE`
-      DD=`mandtg -day $PREV_DATE`
-      HH=`mandtg -hour $PREV_DATE`
+     #
+     # Merge data from different cycles
+     #
 
-      DLOCVARBC=$( ArchDir $ARCHIVE_ROOT $YY $MM $DD $HH )
 
-      if [ ! -s $DLOCVARBC/VARBC.cycle ] ; then
+     maxtries=1
+     [ "$RUNNING_MODE" = "operational" ] && maxtries=7
+     fetch_varbc_file $PREV_DATE $maxtries FINAL_DTG
+     PREV_CYC1=`mandtg $DTG + -$FCINT`
+     PREV_CYC2=`mandtg $DTG + -$(( FCINT * 2 ))`
 
-         # Fetch data from archive (ECFS)
+     fetch_varbc_file $PREV_CYC1 1 FINAL_DTG1
+     fetch_varbc_file $PREV_CYC2 1 FINAL_DTG2
 
-         adir=$( ArchDir $HM_EXP $YY $MM $DD $HH )
-         Access_lpfs -from $adir/odb_stuff.tar $DLOCVARBC/. && {
-            cd $DLOCVARBC
-            tar xvf odb_stuff.tar VARBC.cycle
+     HH=$( mandtg -hour $FINAL_DTG )
+     dlocvarbc $FINAL_DTG VARBC_dir0
+     dlocvarbc $PREV_CYC1 VARBC_dir1
+     dlocvarbc $PREV_CYC2 VARBC_dir2
+
+      if [ -s $VARBC_dir0/VARBC.cycle -a -s $VARBC_dir1/VARBC.cycle -a -s $VARBC_dir2/VARBC.cycle ]; then
+
+         cp $VARBC_dir0/VARBC.cycle $WRK/VARBC.cycle.3
+         cp $VARBC_dir1/VARBC.cycle $WRK/VARBC.cycle.1
+         cp $VARBC_dir2/VARBC.cycle $WRK/VARBC.cycle.2
+
+         cd $WRK
+         ln -sf ${HM_LIB}/nam/list.gpssol.11 whitelist.dat || exit 1
+         Merge_VARBC_GNSS || exit 1
+         mv VARBC.cycle.out VARBC.cycle
             cd -
-         } 
+
+      else
+
+	     [[ -s $VARBC_dir/VARBC.cycle ]] || \
+            { echo "You don't have a VARBC table in $VARBC_dir from an earlier run" ; exit 1 ; }
+         [[ -s $VARBC_dir1/VARBC.cycle ]] || \
+            { echo "You don't have a VARBC table in $VARBC_dir1 from an earlier run" ; exit 1 ; }
+         [[ -s $VARBC_dir2/VARBC.cycle ]] || \
+            { echo "You don't have a VARBC table in $VARBC_dir2 from an earlier run" ; exit 1 ; }
+	  
       fi
-
-      [[ -s $DLOCVARBC/VARBC.cycle ]] || \
-      { echo "You don't have a VARBC table in $DLOCVARBC from the earlier run" ; exit 1 ; }
-
-      cp $DLOCVARBC/VARBC.cycle  $WRK/VARBC.cycle
 
    fi 
 
