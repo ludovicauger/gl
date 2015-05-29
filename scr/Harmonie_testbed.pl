@@ -247,25 +247,25 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
  $test_defs{'AROME_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
 
- $test_defs{'AROME_EPS'}{'config'}     = 'AROME' ;
- $test_defs{'AROME_EPS'}{'description'}= 'Basic HARMONIE EPS forecast' ;
- $test_defs{'AROME_EPS'}{'ENSMSEL'}    = '0-3' ;
- $test_defs{'AROME_EPS'}{'ENSINIPERT'} = 'bnd' ;
- $test_defs{'AROME_EPS'}{'DFI'}        = 'none' ;
- $test_defs{'AROME_EPS'}{'LL'}         = '12' ;
- $test_defs{'AROME_EPS'}{'FCINT'}      = '12' ;
- $test_defs{'AROME_EPS'}{'OBSMONITOR'} = '' ;
- $test_defs{'AROME_EPS'}{'SWRITUPTIMES'} = '"06,12"' ;
- $test_defs{'AROME_EPS'}{'HWRITUPTIMES'} = '"06,12"' ;
- $test_defs{'AROME_EPS'}{'HOST_MODEL'} = 'ifs' ;
- $test_defs{'AROME_EPS'}{'BDSTRATEGY'} = 'eps_ec' ;
- $test_defs{'AROME_EPS'}{'PLAYFILE'}   = 'harmonie' ;
- $test_defs{'AROME_EPS'}{'DTG'}        = '2012061000' ;
- $test_defs{'AROME_EPS'}{'DTGEND'}     = '2012061012' ;
- $test_defs{'AROME_EPS'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
- $test_defs{'AROME_EPS'}{'INT_SINI_FILE'} = '$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT';
- $test_defs{'AROME_EPS'}{'INT_BDFILE'}    = '$WRK/ELSCF${CNMEXP}ALBC@NNN@';
- $test_defs{'AROME_EPS'}{'USE_SMSTASKMAX'} =  $host_defs{$host}{'SMSTASKMAX'};
+ $test_defs{'HarmonEPS'}{'config'}     = 'AROME' ;
+ $test_defs{'HarmonEPS'}{'description'}= 'Basic HARMONIE EPS forecast' ;
+ $test_defs{'HarmonEPS'}{'ENSMSEL'}    = '0-3' ;
+ $test_defs{'HarmonEPS'}{'ENSINIPERT'} = 'bnd' ;
+ $test_defs{'HarmonEPS'}{'DFI'}        = 'none' ;
+ $test_defs{'HarmonEPS'}{'LL'}         = '12' ;
+ $test_defs{'HarmonEPS'}{'FCINT'}      = '12' ;
+ $test_defs{'HarmonEPS'}{'OBSMONITOR'} = '' ;
+ $test_defs{'HarmonEPS'}{'SWRITUPTIMES'} = '"06,12"' ;
+ $test_defs{'HarmonEPS'}{'HWRITUPTIMES'} = '"06,12"' ;
+ $test_defs{'HarmonEPS'}{'HOST_MODEL'} = 'ifs' ;
+ $test_defs{'HarmonEPS'}{'BDSTRATEGY'} = 'eps_ec' ;
+ $test_defs{'HarmonEPS'}{'PLAYFILE'}   = 'harmonie' ;
+ $test_defs{'HarmonEPS'}{'DTG'}        = '2012061000' ;
+ $test_defs{'HarmonEPS'}{'DTGEND'}     = '2012061012' ;
+ $test_defs{'HarmonEPS'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
+ $test_defs{'HarmonEPS'}{'INT_SINI_FILE'} = '$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT';
+ $test_defs{'HarmonEPS'}{'INT_BDFILE'}    = '$WRK/ELSCF${CNMEXP}ALBC@NNN@';
+ $test_defs{'HarmonEPS'}{'USE_SMSTASKMAX'} =  $host_defs{$host}{'SMSTASKMAX'};
  
  my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr000';
  my $obdir=$host_defs{$host}{'OBDIR'}.'/mbr000';
@@ -299,12 +299,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_EPS_COMP'}{'DTGEND'}     = '2012061006' ;
  $test_defs{'ALARO_EPS_COMP'}{'BDDIR'}      = $bddir ;
  $test_defs{'ALARO_EPS_COMP'}{'OBDIR'}      = $obdir ;
-
- $test_defs{'AROME_MF_60'}{'config'}  = 'AROME' ;
- $test_defs{'AROME_MF_60'}{'VLEV'}    = 'MF_60' ;
-
- $test_defs{'AROME_HIRLAM_60'}{'config'}  = 'AROME' ;
- $test_defs{'AROME_HIRLAM_60'}{'VLEV'}    = 'HIRLAM_60' ;
 
  # AROME -> AROME_BD_ARO 
  $test_defs{'AROME_BD_ARO'}{'config'}     = 'AROME' ;
@@ -375,64 +369,15 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ALA_ARO'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_2WAY ;
  $test_defs{'AROME_BD_ALA_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME_BD_ALA/@YYYY@/@MM@/@DD@/@HH@/';
 
- # AROME_3DVAR_FA (AROME_3DVAR + SURFEX FA-FORMAT)
- $test_defs{'AROME_3DVAR_FA'}{'config'}                           = 'AROME_3DVAR' ;
- $test_defs{'AROME_3DVAR_FA'}{'SURFEX_OUTPUT_FORMAT'}             = 'fa' ;
-
- # AROME_3DVAR_FA (AROME_3DVAR + SURFEX FA-FORMAT + IO SERVER)
- $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'config'}                 = 'AROME_3DVAR' ;
- $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'SURFEX_OUTPUT_FORMAT'}   = 'fa' ;
- $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'IO_SERVER'}              = 'yes' ;
-
- # AROME_OI_MAIN_FA_INLINE
- $test_defs{'AROME_OI_MAIN_FA_INLINE'}{'config'}                  = 'AROME' ;
- $test_defs{'AROME_OI_MAIN_FA_INLINE'}{'ANAATMO'}                 = 'blending' ;
- $test_defs{'AROME_OI_MAIN_FA_INLINE'}{'ANASURF'}                 = 'CANARI_OI_MAIN' ;
- $test_defs{'AROME_OI_MAIN_FA_INLINE'}{'ANASURF_INLINE'}          = 'yes' ;
-
- # AROME_OI_MAIN_LFI_OFFLINE
- $test_defs{'AROME_OI_MAIN_LFI_OFFLINE'}{'config'}                = 'AROME' ;
- $test_defs{'AROME_OI_MAIN_LFI_OFFLINE'}{'ANAATMO'}               = 'blending' ;
- $test_defs{'AROME_OI_MAIN_LFI_OFFLINE'}{'ANASURF'}               = 'CANARI_OI_MAIN' ;
- $test_defs{'AROME_OI_MAIN_LFI_OFFLINE'}{'SURFEX_OUTPUT_FORMAT'}  = 'lfi' ;
-
- # AROME_OI_MAIN_LFI_INLINE
- $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'config'}                 = 'AROME' ;
- $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'ANAATMO'}                = 'blending' ;
- $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'ANASURF'}                = 'CANARI_OI_MAIN' ;
- $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'SURFEX_OUTPUT_FORMAT'}   = 'lfi' ;
- $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'ANASURF_INLINE'}         = 'yes' ;
-
  # AROME_EKF
  $test_defs{'AROME_EKF'}{'config'}                                = 'AROME' ;
  $test_defs{'AROME_EKF'}{'ANAATMO'}                               = 'blending' ;
  $test_defs{'AROME_EKF'}{'ANASURF'}                               = 'CANARI_EKF_SURFEX' ;
  $test_defs{'AROME_EKF'}{'HWRITUPTIMES'}                             = '0-12:1' ;
 
- # AROME_EKF_FA_INLINE
- $test_defs{'AROME_EKF_FA_INLINE'}{'config'}                      = 'AROME' ;
- $test_defs{'AROME_EKF_FA_INLINE'}{'ANAATMO'}                     = 'blending' ;
- $test_defs{'AROME_EKF_FA_INLINE'}{'ANASURF'}                     = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF_FA_INLINE'}{'HWRITUPTIMES'}                = '0-12:1' ;
- $test_defs{'AROME_EKF_FA_INLINE'}{'ANASURF_INLINE'}              = 'yes' ;
-
- # AROME_EKF_LFI_OFFLINE
- $test_defs{'AROME_EKF_LFI_OFFLINE'}{'config'}                    = 'AROME' ;
- $test_defs{'AROME_EKF_LFI_OFFLINE'}{'ANAATMO'}                   = 'blending' ;
- $test_defs{'AROME_EKF_LFI_OFFLINE'}{'ANASURF'}                   = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF_LFI_OFFLINE'}{'HWRITUPTIMES'}              = '0-12:1' ;
- $test_defs{'AROME_EKF_LFI_OFFLINE'}{'SURFEX_OUTPUT_FORMAT'}      = 'lfi' ;
-
- # AROME_EKF_LFI_INLINE
- $test_defs{'AROME_EKF_LFI_INLINE'}{'config'}                     = 'AROME' ;
- $test_defs{'AROME_EKF_LFI_INLINE'}{'ANAATMO'}                    = 'blending' ;
- $test_defs{'AROME_EKF_LFI_INLINE'}{'ANASURF'}                    = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF_LFI_INLINE'}{'HWRITUPTIMES'}               = '0-12:1' ;
- $test_defs{'AROME_EKF_LFI_INLINE'}{'SURFEX_OUTPUT_FORMAT'}       = 'lfi' ;
- $test_defs{'AROME_EKF_LFI_INLINE'}{'ANASURF_INLINE'}             = 'yes' ;
-
  $test_defs{'AROME_1D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_1D'}{'DECOMPOSITION'}  = '1D' ;
+ $test_defs{'AROME_1D'}{'IO_SERVER'}      = 'yes' ;
 
  $test_defs{'AROME_2D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_2D'}{'DECOMPOSITION'}  = '2D' ;
@@ -465,6 +410,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
 
  $test_defs{'ALARO_1D'}{'config'}         = 'ALARO' ;
  $test_defs{'ALARO_1D'}{'DECOMPOSITION'}  = '1D' ;
+ $test_defs{'ALARO_1D'}{'IO_SERVER'}      = 'yes' ;
 
  $test_defs{'ALARO_MF_60'}{'config'}  = 'ALARO' ;
  $test_defs{'ALARO_MF_60'}{'VLEV'}    = 'MF_60' ;
@@ -514,15 +460,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_NONE'}{'config'}  = 'ALARO' ;
  $test_defs{'ALARO_NONE'}{'ANAATMO'} = 'none' ;
  $test_defs{'ALARO_NONE'}{'ANASURF'} = 'none' ;
-
- $test_defs{'ALARO_NH'}{'config'}     = 'ALARO' ;
- $test_defs{'ALARO_NH'}{'DYNAMICS'}   = 'nh' ;
-
- $test_defs{'ALARO_NH_BD_HIRLAM'}{'config'}     = 'ALARO' ;
- $test_defs{'ALARO_NH_BD_HIRLAM'}{'DOMAIN'}     = $NESTED_2WAY;
- $test_defs{'ALARO_NH_BD_HIRLAM'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'ALARO_NH_BD_HIRLAM'}{'HOST_MODEL'} = 'hir';
- $test_defs{'ALARO_NH_BD_HIRLAM'}{'BDLIB'}      = 'RCRa';
 
  #
  # Set the configuration

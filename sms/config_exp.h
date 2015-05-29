@@ -345,11 +345,12 @@ export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      ALARO_3DVAR ALARO_1D ALARO ALARO_MUSC \
                      AROME_BD_ARO AROME_BD_ALA \
                      AROME_EKF \
-                     ALARO_3DVAR_OLD \
+                     ALARO_3DVAR_OLD ALARO_OLD_MUSC \
                      AROME_CLIMSIM \
-                     AROME_EPS \
-                     AROME_EPS_COMP ALARO_EPS_COMP \
-                     AROME_3DVAR_FA_IO_SERVER"
+                     HarmonEPS \
+                     AROME_EPS_COMP ALARO_EPS_COMP" 
+
+export REFEXP=/scratch/ms/spsehlam/hlam/hm_home/ecgb_cca_testbed_trunk_mkp_gnu_14054
 
 # Let the testbed continue when a child fails
 export CONT_ON_FAILURE=0

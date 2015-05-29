@@ -180,13 +180,13 @@ done
   case $I in
 
    1)
- EXP1=AROME_EPS_COMP
- EXP2=AROME_EPS
+    EXP1=AROME_EPS_COMP
+    EXP2=HarmonEPS
     MBR=mbr000
     ;;
    2)
     EXP1=ALARO_EPS_COMP
-    EXP2=AROME_EPS
+    EXP2=HarmonEPS
     MBR=mbr001
     ;;
   esac
