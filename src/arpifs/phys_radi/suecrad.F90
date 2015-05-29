@@ -82,6 +82,7 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        N.Semane+P.Bechtold   04-10-2012 replace 3600s by RHOUR and add RPLRADI for small planet
 !        2013-11, J. Masek: Ensure NTSW=NSW=NSWB_MNH=1 for LRAY=.T.
 !        (compatibility of ACRANEB/ACRANEB2 with SURFEX).
+!        2015-5, E.Gleeson, L. Rontu and K.P. Nielsen: Default settings + cleaning
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -109,7 +110,7 @@ USE YOERAD   , ONLY : NAER, NOZOCL, NRADFR, NRADPFR, NRADPLA, &
  & LECSRAD, LHVOLCA, LNEWAER, LRRTM, LSRTM, LDIFFC, NRADINT, NRADRES, &
  & LVOLCSPEC, LVOLCDAMP, RVOLCSPEC, CRTABLEDIR, CRTABLEFIL, &
  & NSWLIQOPT,NLWLIQOPT,NSWICEOPT,NLWICEOPT,&
- & NICEOPT, NLIQOPT, NRADIP, NRADLP, NINHOM, NLAYINH,LRAYL, LOPTRPROMA, &
+ & NRADIP, NRADLP, NINHOM, NLAYINH,LRAYL, LOPTRPROMA, &
  & RCCNLND, RCCNSEA, RLWINHF, RSWINHF, RRe2De, RMINICE, &
  & RPERTOZ, NPERTOZ, NMCICA, NGHGRAD, RNs, RSIGAIR, &
  & LNOTROAER, NPERTAER, LECO2VAR, LHGHG, NHINCSOL, NSCEN, &
@@ -275,7 +276,10 @@ LDIAGFORCING=.FALSE.
 LEMODAL=LE4ALB
 !This is read from SU0PHY in NAEPHY and put in YOEPHY
 
-!- default setting of cloud optical properties
+!  Cloud liquid and ice optical properties (N{SW,LW}{LIQ,ICE}OPT
+!  Default values set in ../phys_radi/suecrad.F90,
+!  modified in namelist &NAERAD
+
 !  liquid water cloud 0: Fouquart    (SW), Smith-Shi   (LW)
 !                     1: Slingo      (SW), Savijarvi   (LW)
 !                     2: Slingo      (SW), Lindner-Li  (LW)
@@ -284,12 +288,10 @@ LEMODAL=LE4ALB
 !                     1: Ebert-Curry (SW), Ebert-Curry (LW)
 !                     2: Fu-Liou'93  (SW), Fu-Liou'93  (LW)
 !                     3: Fu'96       (SW), Fu et al'98 (LW)
-NLIQOPT=2           ! before 32R1 default=0    2
-NICEOPT=3           ! before 32R1 default=1    3
-NSWLIQOPT=NLIQOPT   ! LW and SW options possible to separate
-NLWLIQOPT=NLIQOPT
-NSWICEOPT=NICEOPT
-NLWICEOPT=NICEOPT
+NLWLIQOPT=3    ! replaces NLIQOPT before 32R1 ECMWF 2 | MF operational 0
+NSWLIQOPT=3    ! replaces NLIQOPT before 32R1 ECMWF 2 | MF operational 0
+NLWICEOPT=3    ! replaces NICEOPT before 32R1 ECMWF 3 | MF operational 1
+NSWICEOPT=3    ! replaces NICEOPT before 32R1 ECMWF 3 | MF operational 1
 
 !- default setting of cloud effective radius/diameter
 !  liquid water cloud 0: f(P) 10 to 45
@@ -302,7 +304,10 @@ NLWICEOPT=NICEOPT
 !  conversion factor between effective radius and particle size for ice
 NRADIP=3            ! before 32R1 default=2     3
 NRADLP=2            ! before 32R1 default=2     2
-RRe2De=0.64952_JPRB ! before 32R1 default=0.5_JPRB
+                    ! RRe2De defined further down in the code. 
+                    ! RRe2De=0.64952_JPRB for NRADIP=3 i.e. hexagonal crystals for definition of
+                    ! equivalent radius/diameter. RRe2De=0.5 spherical otherwise.
+                    ! before 32R1 default=0.5_JPRB spherical
 
 !-- changed by PBe with CY35R3
 !-- RMINICE=48._JPRB
@@ -331,9 +336,8 @@ IF (LSRTM .AND. NMcICA /= 0) THEN
 ENDIF
 
 !- Inhomogeneity factors in LW and SW (0=F, 1=0.7 in both, 2=Barker's, 3=Cairns)
-NINHOM = 0          ! before 32R1 default=1
 NLAYINH= 0
-RLWINHF = 1.0_JPRB  ! before 32R1 default=0.7
+RLWINHF = 1.0_JPRB  ! before 32R1 default=0.7 and hence NINHOM=1
 RSWINHF = 1.0_JPRB  ! before 32R1 default=0.7  
 !- Diffusivity correction a la Savijarvi
 LDIFFC = .FALSE.    ! before 32R1 default=.FALSE. no change
@@ -530,10 +534,30 @@ RSIGAIR = 24._JPRB*RPI**3 * (zRIair2 -1._JPRB)**2 * zFair &
 !*         3.       READ VALUES OF RADIATION CONFIGURATION
 !                   --------------------------------------
 
+! To return pre-cy32 MF defaults override the defaults
+! by giving the following options in namelist naerad:
+!NSWLIQOPT=0
+!NLWLIQOPT=0
+!NLWICEOPT=1
+!NSWICEOPT=1
+!NRADIP=2
+!NINHOM=1
+
 CALL POSNAM(NULNAM,'NAERAD')
 READ (NULNAM,NAERAD)
-
 IF (NRPROMA==0) NRPROMA=IRPROMA  ! restore default nrproma
+
+IF (RSWINHF < 1. .AND. RLWINHF < 1.) THEN
+   NINHOM=1
+ELSE
+   NINHOM=0
+END IF
+
+IF (NRADIP == 3) THEN
+   RRe2De = 0.64592_JPRB
+ELSE
+   RRe2De=0.5_JPRB
+END IF
 
 !- reset some defaults if SW6 is used - AROME default
 !(revert to pre-CY3?R1 operational configuration)
@@ -542,26 +566,7 @@ IF (.NOT.LSRTM) THEN
   LCCNL  = .FALSE. 
   LCCNO  = .FALSE.
   LDIFFC = .FALSE.
-  NICEOPT= 1
-  NLIQOPT= 0
-  NRADIP = 2
-  NRADLP = 2
-  RRe2De = 0.5_JPRB
-  NINHOM = 1
-  RLWINHF= 0.7_JPRB
-  RSWINHF= 0.7_JPRB
-  NSWLIQOPT=NLIQOPT   
-  NLWLIQOPT=NLIQOPT
-  NSWICEOPT=NICEOPT
-  NLWICEOPT=NICEOPT
 ENDIF
-
-! New read of namelist to modify default values when LSRTM=.FALSE. 
-! (Meteo-France operational model)
-CALL POSNAM(NULNAM,'NAERAD')
-READ (NULNAM,NAERAD)
-
-IF (NRPROMA==0) NRPROMA=IRPROMA  ! restore default nrproma
 
 !- for McICA computations, make sure these parameters are as follows ...
 IF (NMCICA /= 0) THEN
@@ -1333,11 +1338,6 @@ R10E   = 0.4342945_JPRB
 CALL GSTATS(1818,0)
 CALL SURDI
 
-IF (NINHOM == 0) THEN
-  RLWINHF=1._JPRB
-  RSWINHF=1._JPRB
-ENDIF
-
 !      ----------------------------------------------------------------
 
 !*       5.    INITIALIZE RADIATION ABSORPTION COEFFICIENTS
@@ -1669,11 +1669,10 @@ IF (LOUTPUT) THEN
   WRITE(UNIT=KULOUT,FMT='('' LONEWSW= '',L5 &
    & ,'' NRADIP = '',I1 &
    & ,'' NRADLP = '',I1 &
-   & ,'' NICEOPT= '',I1 &
-   & ,'' NLIQOPT= '',I1 &
+   & ,'' RRe2De= '',E9.3 &
    & ,'' LDIFFC = '',L5 &
    & )')&
-   & LONEWSW,NRADIP,NRADLP,NICEOPT,NLIQOPT,LDIFFC
+   & LONEWSW,NRADIP,NRADLP,RRe2De,LDIFFC
 
   WRITE(UNIT=KULOUT,FMT='(&
    &  '' NLWICEOPT= '',I1 &

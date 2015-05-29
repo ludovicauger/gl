@@ -122,8 +122,9 @@ USE YOECLD   , ONLY : RDECORR_CF       ,RDECORR_CW
 USE YOECLDP  , ONLY : NAERCLD, RCCNOM, RCCNSS , RCCNSU!, RCLCRIT
 USE YOERAD   , ONLY : NSW      ,NOVLP  ,LRRTM    ,&
  & LCCNL  , LCCNO  , LDIFFC , NDECOLAT, &
- & NRADIP , NRADLP , NICEOPT, NLIQOPT, NMINICE, &
- & RCCNLND, RCCNSEA, NMcICA , RMINICE, RRe2De 
+ & NRADIP , NRADLP , NMINICE, &
+ & RCCNLND, RCCNSEA, NMcICA , RMINICE, RRe2De, &
+ & NSWLIQOPT,NLWLIQOPT, NSWICEOPT, NLWICEOPT 
 USE YOELW    , ONLY : NTRA     ,NUA
 USE YOESW    , ONLY : REBCUG   ,REBCUH   ,&
  & RHSAVI   ,RFULIO   ,RFUETA  ,RFUETB   ,RFUETC   ,RLILIA   ,RLILIB  
@@ -1213,7 +1214,7 @@ IF (NMCICA == 0) THEN
         IF (ZFLWP(JL,JK) > REPSCW .OR. ZFIWP(JL,JK) > REPSCW &
      &    .OR. ZFSWP(JL,JK) > REPSCW ) THEN
           IF (ZFLWP(JL,JK) > REPSCW ) THEN
-            IF (NLIQOPT /= 0 ) THEN
+            IF (NSWLIQOPT /= 0 ) THEN
 !-- SW: Slingo, 1989
               ZTOL = ZFLWP(JL,JK)*(RSASWA(JSW)+RSASWB(JSW)/ZRADLI(JL,JK))
               ZGL  = RSASWE(JSW)+RSASWF(JSW)*ZRADLI(JL,JK)
@@ -1227,13 +1228,13 @@ IF (NMCICA == 0) THEN
           ENDIF
   
           IF ((ZFIWP(JL,JK)+ZFSWP(JL,JK)) > REPSCW ) THEN
-            IF (NICEOPT <= 1) THEN
+            IF (NSWICEOPT <= 1) THEN
 !-- SW: Ebert-Curry          
               ZTOI = (ZFIWP(JL,JK)+ZFSWP(JL,JK))*(RSECIA(JSW)+RSECIB(JSW)/ZRADIC(JL,JK))
               ZGI  = RSECIE(JSW)+RSECIF(JSW)*ZRADIC(JL,JK)
               ZOI  = 1.0_JPRB - RSECIC(JSW)-RSECID(JSW)*ZRADIC(JL,JK)
             
-            ELSEIF (NICEOPT == 2) THEN  
+            ELSEIF (NSWICEOPT == 2) THEN  
 !-- SW: Fu-Liou 1993
               Z1RADI = 1.0_JPRB / ZDESIC(JL,JK)
               ZBETAI = RSFLA0(JSW)+Z1RADI* RSFLA1(JSW)
@@ -1247,7 +1248,7 @@ IF (NMCICA == 0) THEN
                & *(RSFLD2(JSW)+ZRADIC(JL,JK)* RSFLD3(JSW) ))   
               ZGI  = ((1.0_JPRB-ZFDEL)*ZOMGP + ZFDEL*3.0_JPRB) *0.33333_JPRB
             
-            ELSEIF (NICEOPT == 3) THEN  
+            ELSEIF (NSWICEOPT == 3) THEN  
 !-- SW: Fu 1996
               Z1RADI = 1.0_JPRB / ZDESIC(JL,JK)
               ZBETAI = RSFUA0(JSW)+Z1RADI* RSFUA1(JSW)
@@ -1299,17 +1300,17 @@ IF (NMCICA == 0) THEN
         
         IF (ZFLWP(JL,JK)+ZFIWP(JL,JK)+ZFSWP(JL,JK) > REPSCW) THEN
     
-          IF (NLIQOPT == 0 .OR. NLIQOPT >= 3) THEN
+          IF (NLWLIQOPT == 0 .OR. NLWLIQOPT >= 3) THEN
 ! water cloud total emissivity a la Smith and Shi (1992)
             ZMULTL=1.2_JPRB-0.006_JPRB*ZRADLI(JL,JK)
             ZRSALD= 0.144_JPRB*ZMULTL * 0.60240_JPRB
             
-          ELSEIF (NLIQOPT == 1) THEN
+          ELSEIF (NLWLIQOPT == 1) THEN
 ! water cloud spectral emissivity a la Savijarvi (1997)
             ZRSALD= RHSAVI(JRTM,1) + ZRADLI(JL,JK)&
              & *(RHSAVI(JRTM,2) + ZRADLI(JL,JK)*RHSAVI(JRTM,3))  
              
-          ELSEIF (NLIQOPT == 2) THEN
+          ELSEIF (NLWLIQOPT == 2) THEN
 ! water cloud spectral emissivity a la Lindner and Li (2000)
             Z1RADL = 1.0_JPRB / ZRADLI(JL,JK)
             ZEXTCF = RLILIA(JRTM,1)+ZRADLI(JL,JK)*RLILIA(JRTM,2)+ Z1RADL*&
@@ -1320,22 +1321,22 @@ IF (NMCICA == 0) THEN
             ZRSALD = Z1MOMG * ZEXTCF
           ENDIF  
          
-          IF (NICEOPT == 0) THEN
+          IF (NLWICEOPT == 0) THEN
 ! ice cloud spectral emissivity a la Smith & Shi (1992)
             ZMULTI=1.2_JPRB-0.006_JPRB*ZRADIC(JL,JK)
             ZRSAID= 0.103_JPRB*ZMULTI * 0.60240_JPRB
             
-          ELSEIF (NICEOPT == 1) THEN
+          ELSEIF (NLWICEOPT == 1) THEN
 ! ice cloud spectral emissivity a la Ebert-Curry (1992)
             ZRSAID= REBCUH(JRTM)+REBCUG(JRTM)/ZRADIC(JL,JK)
           
-          ELSEIF (NICEOPT == 2) THEN
+          ELSEIF (NLWICEOPT == 2) THEN
 ! ice cloud spectral emissivity a la Fu & Liou (1993)
             Z1RADI= 1.0_JPRB / ZDESIC(JL,JK)
             ZRSAID = RFULIO(JRTM,1) + Z1RADI &
              & *(RFULIO(JRTM,2) + Z1RADI*RFULIO(JRTM,3))  
              
-          ELSEIF (NICEOPT == 3) THEN
+          ELSEIF (NLWICEOPT == 3) THEN
 ! ice cloud spectral emissivity a la Fu et al (1998) including 
 ! parametrisation for LW scattering effect a la Chou et al (1999)
             Z1RADI = 1.0_JPRB / ZDESIC(JL,JK)
@@ -1463,7 +1464,7 @@ ELSE
         IF (ZFLWP(JL,JK) > REPSCW .OR. ZFIWP(JL,JK) > REPSCW &
      &   .OR. ZFSWP(JL,JK) > REPSCW ) THEN
           IF (ZFLWP(JL,JK) > REPSCW ) THEN
-            IF (NLIQOPT /= 0 ) THEN
+            IF (NSWLIQOPT /= 0 ) THEN
 !-- SW: Slingo, 1989
               ZTOL = ZFLWP(JL,JK)*(RSASWA(JSW)+RSASWB(JSW)/ZRADLI(JL,JK))
               ZGL  = RSASWE(JSW)+RSASWF(JSW)*ZRADLI(JL,JK)
@@ -1477,13 +1478,13 @@ ELSE
           ENDIF
   
           IF ((ZFIWP(JL,JK)+ZFSWP(JL,JK)) > REPSCW ) THEN
-            IF (NICEOPT <= 1) THEN
+            IF (NSWICEOPT <= 1) THEN
 !-- SW: Ebert-Curry          
               ZTOI = (ZFIWP(JL,JK)+ZFSWP(JL,JK))*(RSECIA(JSW)+RSECIB(JSW)/ZRADIC(JL,JK))
               ZGI  = RSECIE(JSW)+RSECIF(JSW)*ZRADIC(JL,JK)
               ZOI  = 1.0_JPRB - RSECIC(JSW)-RSECID(JSW)*ZRADIC(JL,JK)
             
-            ELSEIF (NICEOPT == 2) THEN  
+            ELSEIF (NSWICEOPT == 2) THEN  
 !-- SW: Fu-Liou 1993
               Z1RADI = 1.0_JPRB / ZDESIC(JL,JK)
               ZBETAI = RSFLA0(JSW)+Z1RADI* RSFLA1(JSW)
@@ -1497,7 +1498,7 @@ ELSE
                & *(RSFLD2(JSW)+ZRADIC(JL,JK)* RSFLD3(JSW) ))   
               ZGI  = ((1.0_JPRB-ZFDEL)*ZOMGP + ZFDEL*3.0_JPRB) *0.33333_JPRB
             
-            ELSEIF (NICEOPT == 3) THEN  
+            ELSEIF (NSWICEOPT == 3) THEN  
 !-- SW: Fu 1996
               Z1RADI = 1.0_JPRB / ZDESIC(JL,JK)
               ZBETAI = RSFUA0(JSW)+Z1RADI* RSFUA1(JSW)
@@ -1584,17 +1585,17 @@ ELSE
         
         IF (ZFLWP(JL,JK)+ZFIWP(JL,JK)+ZFSWP(JL,JK) > REPSCW) THEN
 
-          IF (NLIQOPT == 0 .OR. NLIQOPT >= 3) THEN
+          IF (NLWLIQOPT == 0 .OR. NLWLIQOPT >= 3) THEN
 ! water cloud total emissivity a la Smith and Shi (1992)
             ZMULTL=1.2_JPRB-0.006_JPRB*ZRADLI(JL,JK)
             ZRSALD= 0.144_JPRB*ZMULTL *0.60240_JPRB
             
-          ELSEIF (NLIQOPT == 1) THEN
+          ELSEIF (NLWLIQOPT == 1) THEN
 ! water cloud spectral emissivity a la Savijarvi (1997)
             ZRSALD= RHSAVI(JRTM,1) + ZRADLI(JL,JK)&
              & *(RHSAVI(JRTM,2) + ZRADLI(JL,JK)*RHSAVI(JRTM,3))  
              
-          ELSEIF (NLIQOPT == 2) THEN
+          ELSEIF (NLWLIQOPT == 2) THEN
 ! water cloud spectral emissivity a la Lindner and Li (2000)
             Z1RADL = 1.0_JPRB / ZRADLI(JL,JK)
           ZEXTCF = RLILIA(JRTM,1)+ZRADLI(JL,JK)*RLILIA(JRTM,2)+ Z1RADL*&
@@ -1605,22 +1606,22 @@ ELSE
             ZRSALD = Z1MOMG * ZEXTCF
           ENDIF  
          
-          IF (NICEOPT == 0) THEN
+          IF (NLWICEOPT == 0) THEN
 ! ice cloud spectral emissivity a la Smith & Shi (1992)
             ZMULTI=1.2_JPRB-0.006_JPRB*ZRADIC(JL,JK)
             ZRSAID= 0.103_JPRB*ZMULTI *0.60240_JPRB
             
-          ELSEIF (NICEOPT == 1) THEN
+          ELSEIF (NLWICEOPT == 1) THEN
 ! ice cloud spectral emissivity a la Ebert-Curry (1992)
             ZRSAID= REBCUH(JRTM)+REBCUG(JRTM)/ZRADIC(JL,JK)
           
-          ELSEIF (NICEOPT == 2) THEN
+          ELSEIF (NLWICEOPT == 2) THEN
 ! ice cloud spectral emissivity a la Fu & Liou (1993)
             Z1RADI= 1.0_JPRB / ZDESIC(JL,JK)
             ZRSAID = RFULIO(JRTM,1) + Z1RADI &
              & *(RFULIO(JRTM,2) + Z1RADI*RFULIO(JRTM,3))  
              
-          ELSEIF (NICEOPT == 3) THEN
+          ELSEIF (NLWICEOPT == 3) THEN
 ! ice cloud spectral emissivity a la Fu et al (1998) including 
 ! parametrisation for LW scattering effect a la Chou et al (1999)
             Z1RADI = 1.0_JPRB / ZDESIC(JL,JK)
