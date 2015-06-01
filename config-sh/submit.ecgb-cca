@@ -1,6 +1,5 @@
-sub get_job
-{
-
+# -*- cperl -*-
+sub get_job {
 
 @tmp = split('/',shift) or die "No argument given to get_job \n" ;
 $job = pop @tmp ;
@@ -56,8 +55,8 @@ $backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 
 %serial_cca_job = (
 
-'HOST'          => '1',
-'SMSHOST'       => $ENV{HOST1},
+'HOST'             => '1',
+'SMSHOST'          => $ENV{HOST1},
 'NAME'      	   => $submit_type.'-N '.substr($job,0,15),
 'CLASS'            => $submit_type.'-q ns',
 'TOTAL_TASKS'      => $submit_type.'-l EC_total_tasks=1',
@@ -66,20 +65,19 @@ $backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 'THREADS_PER_TASK' => $submit_type.'-l EC_threads_per_task=1',
 'NOTIFICATION'     => $submit_type.'-m n',
 'ENV'              => $submit_type.'-v OMP_NUM_THREADS=1',
-'OUTPUT'           => $submit_type.'-o /dev/null',
+'OUTPUT'           => $submit_type."-o ${jobout_cca}",
 'ERROR'            => $submit_type.'-j oe',
 'SUBMIT'           => "$RSH $ENV{HOST1} 'qsub -' < $jobfile-q",
 'KILL'             => "$RSH $ENV{HOST1} qdel \$PBS_JOBID",
-'CLIENT'        => "$HM_LIB1/msms/msms_client",
-'TRAILER'       => 'eoj $PBS_JOBID',
-'ZNPROC'        => 'export NPROC=1' ,
-'ZNPROCX'       => 'export NPROCX=1' ,
-'ZNPROCY'       => 'export NPROCY=1' ,
+'CLIENT'           => "$HM_LIB1/msms/msms_client",
+'VIEW'             => "$RSH $ENV{HOST1} tail -n +1 -f /nfs/moms/\$HOST/var/spool/PBS/spool/\${PBS_JOBID}.OU 2>&1 |",
+'ZNPROC'           => 'export NPROC=1' ,
+'ZNPROCX'          => 'export NPROCX=1' ,
+'ZNPROCY'          => 'export NPROCY=1' ,
 'ZMPPEXEC'         => 'export MPPEXEC="aprun -n 1"' ,
 'ZMPPEXEC_ALT'     => 'export MPPEXEC_ALT="aprun -n 1"' ,
 'ZMPPGL'           => 'export MPPGL="aprun -q -n 1"' ,
-'ZZLOG'            => "exec 1>$jobout_cca 2>&1",
-'ZEMPTY'        => ''
+'ZEMPTY'           => ''
 );
 
 
@@ -428,65 +426,15 @@ $job_list{'Bator'}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=16000MB' ;
 
  return &return_job($job) ;
 
- 1;
-
-} ;
+}
 ########################################
 ########################################
 ########################################
-sub print_job
-{
-    $family = shift ;
-    for $role ( sort keys %{ $job_list{$family} } ) {
-         print "$job_list{$family}{$role} \n";
-    } ;
-};
-########################################
-########################################
-########################################
-sub return_job
-{
-    my $tmp ;
-    $family = shift ;
-
-    unless ( exists $job_list{$family} ) { $family = 'default'; } ;
-
-    $submit  = $job_list{$family}{'SUBMIT'};
-    $host    = $job_list{$family}{'HOST'};
-    $smshost = $job_list{$family}{'SMSHOST'};
-    $kill    = $job_list{$family}{'KILL'};
-    $client  = $job_list{$family}{'CLIENT'};
-    $trailer = $job_list{$family}{'TRAILER'};
-
-    for $role ( sort keys %{ $job_list{$family} } ) {
-       unless ( $role =~ /HOST/ || $role eq 'BACKGROUND'
-		|| $role eq 'SUBMIT' || $role eq 'KILL'
-		|| $role eq 'CLIENT' || $role eq 'TRAILER' ) {
-          $tmp .= "$job_list{$family}{$role} \n";
-       }
-    }
-
-    return ($tmp,$submit,$host,$smshost,$kill,$client,$trailer);
-};
-########################################
-########################################
-########################################
-sub build_list
-{
-
- foreach $f ( @_) {
-
-    $my_list = $f."_list";
-    $my_job  = $f."_job";
-
-    foreach $job ( @${my_list} ) {
-      for my $key ( keys %${my_job} ) {
-        $job_list{$job}{$key} = ${${my_job}}{$key} ;
-      } ;
-    } ;
-
- } ;
-
-} ;
+sub print_job {
+  $family = shift ;
+  for $role ( sort keys %{ $job_list{$family} } ) {
+    print "$job_list{$family}{$role} \n";
+  }
+}
 
 1;

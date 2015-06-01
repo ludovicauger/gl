@@ -1446,7 +1446,10 @@ sub MSMS{
    local (%VAR_T);              # types of the variables found in the definition file
    local (%SKIP);               # tasks to be skipped
    local (%KILL_CMD)=();        # kill command for the job, possibly given to smsinit()
+   local (%VIEW_CMD)=();        # command to view log of active task, possibly given to smsinit()
    local (%WSIGNAL)=();         # work array for job signals received via HTTP
+   local (%EOJ_CMD)=();         # end command for the job, possibly given to smsabort/smscomplete
+   local (%WAIT_PID)=();        # pids of forked children (e.g., as result of eoj commands)
    local (%MaxFailed)=();       # Fault tolerance: max number of failed subnodes accepted
    local $wLocalPort=0;         # port to listen to for web connections
    local $wchild=0;             # is the web server a forked child?
@@ -2820,6 +2823,15 @@ sub SrunningActions{
 # service remote socket connections
    &Wserve() if $webOK;
 
+# reap forked children that are done
+   for my $pid ( keys %WAIT_PID ) {
+      use POSIX ":sys_wait_h";
+      my $kid = waitpid($pid,WNOHANG);    #check child non-blocking
+      if ($kid == $pid) {
+	 delete $WAIT_PID{$pid};
+      }
+   }
+
 # die after long inactivity
    if ( $nowtime - $last_activity > $Die ) {
       print STDERR "mini-SMS will die because of long-lasting inactivity\n";
@@ -2869,13 +2881,31 @@ sub Stask{
             if ( $test eq "aborted" || $test eq "complete" ) {
                SCDPfile( "$wait.cdp",$method ) if ( -r "$wait.cdp" or exists $WSIGNAL{"$wait.cdp"} );
 	       delete $KILL_CMD{$Path};
-            } elsif ( $test eq "active" ) {
-	       my $killcmd = $method eq 'http' ? $WSIGNAL{$waitfor} : qx(cat $waitfor);
-	       chomp($killcmd);
-	       if ( $killcmd !~ /^\s*$/ ) {
-		 $KILL_CMD{$Path} = $killcmd;
-		 print DBFILE "$Path kill_cmd: " . $KILL_CMD{$Path} . "\n" if ($DEBUG > 2);
+	       delete $VIEW_CMD{$Path};
+	       my $eojcmd = $method eq 'http' ? $WSIGNAL{$waitfor} : qx(cat $waitfor);
+	       chomp($eojcmd);
+	       if ( $eojcmd !~ /^\s*$/ ) {
+		 $EOJ_CMD{$Path} = $eojcmd;
+		 print DBFILE "$Path eoj_cmd: " . $EOJ_CMD{$Path} . "\n" if ($DEBUG > 2);
+		 ## TODO: check for possibly dangerous shell metacharacters(?)
+		 my $pid = &Fork($eojcmd);
+		 $WAIT_PID{$pid} = 1 if $pid;   #reap later
 	       }
+            } elsif ( $test eq "active" ) {
+	       my $buffer = $method eq 'http' ? $WSIGNAL{$waitfor} : qx(cat $waitfor);
+	       for my $line ( split(/\&\&/,$buffer) ) {
+		  next if ($line =~ /^\s*$/);
+		  if ($line =~ /^kill=(.*)$/) {
+		     $KILL_CMD{$Path} = $1 if($1);
+		     print DBFILE "$Path kill_cmd: '" . $KILL_CMD{$Path} . "'\n" if ($DEBUG > 2);
+		  } elsif ($line =~ /^view=(.*)$/) {
+		     $VIEW_CMD{$Path} = $1 if($1);
+		     print DBFILE "$Path view_cmd: '" . $VIEW_CMD{$Path} . "'\n" if ($DEBUG > 2);
+		  } else {
+		     print STDERR "Unrecognized smsinit line for path $Path: '$line'\n";
+		  }
+	       }
+	       delete $EOJ_CMD{$Path};
             }
 
 # reduce task counter if task status was active, or if in dry run mode
@@ -3255,7 +3285,7 @@ sub Fork{
    print DBFILE  "Submitted by Fork: @_\n" if ( $DEBUG > 2 );
 #   use Errno qw(EAGAIN);
 FORK: {
-      if ( $pid = fork ) {
+      if ( my $pid = fork ) {
          return $pid;
       } elsif ( defined $pid) {
 # if output redirect or background: allow shell interpretation
@@ -3269,7 +3299,7 @@ FORK: {
 #     sleep 5;
 #     redo FORK;
       } else {
-         print "can't fork @_: $!\n";
+         print STDERR "Can't fork: @_: $!\n";
          return 0;
       }
    }

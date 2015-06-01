@@ -2830,9 +2830,11 @@ sub XviewFile {
 ## synopsis: XviewFile($file,$tail)  # refresh continuously if $tail
 ## author: Ole Vignes, 14 November 2000
    my ($file,$tail,$title) = @_;
+   my $is_cmd = 0;
+   $is_cmd++ while ($file =~ m/ /g);
    local(*FH);
    my $rotext;
-   if (not -r $file) {
+   if (not $is_cmd and not -r $file) {
 
 # try an earlier file
       $_ = $file;
@@ -2855,14 +2857,14 @@ TRY:  while ( s/[2-9]$/$& - 1/e ) {
          return 0;
       }
    }
-   if (not -s $file and not $tail) {
+   if (not $is_cmd and not -s $file and not $tail) {
       $XMW->Dialog(-title => "$SuiteList: Empty file:",
                 -text  => "$file is empty",
                 -bitmap => 'info',
                 -buttons => [ 'OK' ])->Show;
       return 0;
    }
-   $title  = $title  || $file;
+   $title  = $title || $file;
    if (exists $Xtaildata{$file}) {
       my $aref = $Xtaildata{$file};
       (*FH,$rotext) = @$aref;
@@ -2897,15 +2899,24 @@ TRY:  while ( s/[2-9]$/$& - 1/e ) {
    $fb->Button(-text=>'PgDn',-command=>sub { $rotext->yview('scroll',1,'pages') })->pack(-side=>'left',-padx=>8,-pady=>3);
    $fb->Button(-text=>'Search...',-command=>[ \&XsetupSearch, $rotext, $file ])->pack(-side=>'left',-padx=>8,-pady=>3);
    $fb->Button(-text=>'Close',-command=>sub { $xvgeometry = $tl->geometry; $tl->destroy() })->pack(-side=>'right',-padx=>8,-pady=>3);
-   open(FH,"$file");
-   if ($tail) {
-      # save filehandle and textwidget reference
-      $Xtaildata{$file} = [ *FH, $rotext ];
+   if ( open(FH,"$file") ) {
+      FH->autoflush(1);
+      FH->blocking(0);
+      if ($tail) {
+	 # save filehandle and textwidget reference
+	 $Xtaildata{$file} = [ *FH, $rotext ];
+      }
+      while( my $line = <FH> ) {
+	 $rotext->insert('end', $line);
+      }
+      close(FH) unless $tail;
+   } else {
+      my $error = $!;
+      $XMW->Dialog(-title => "$SuiteList: Error:",
+		   -text  => "Failed on '$file': $error",
+		   -bitmap => 'error',
+		   -buttons => [ 'OK' ])->Show;
    }
-   while( my $line = <FH> ) {
-      $rotext->insert('end', $line);
-   }
-   close(FH) unless $tail;
 }
 # ------------------------------------------------------------------------------
 sub XviewFileI {
@@ -2924,8 +2935,10 @@ sub XviewFileI {
    ## Must ask the server for some (dynamic) info here
    if ($wrunning) {
       my $content = "\$SMSTRYNO\{'$path'\}\n"
-	  . "\$xjobfile\{'$path'\}\n" . "\$xoutfile\{'$path'\}\n";
+	  . "\$xjobfile\{'$path'\}\n" . "\$xoutfile\{'$path'\}\n"
+	  . "\$VIEW_CMD\{'$path'\}\n";
       &WsendRequest('_eval',\&WevalPL,$content);
+      delete $VIEW_CMD{$path} unless ($VIEW_CMD{$path});  #Remove empty string
    }
    my($file,$smstryno,$str,$pre,$suf) = (0,$SMSTRYNO{$path} || 2,"","","");
    my $joboutdir = $ENV{JOBOUTDIR} or "";
@@ -2944,12 +2957,17 @@ sub XviewFileI {
       for (my $i=$smstryno; $i>0; $i--) {
 	 my $f = $file;
 	 $f =~ s/$smstryno$suf$/$i$suf/ if ($i < $smstryno);
-	 push @list, $f if (-r $f);
+	 if ( -r $f ) {
+	    push @list, $f;
+	 } elsif ( exists $VIEW_CMD{$path} and $VAR_V{$path} == $STSGNF{'active'} ) {
+	    push @list, $VIEW_CMD{$path};
+	 }
       }
       if ($#list > 0) {
 	 $xmpop = $XMW->Menu(-tearoff => 0);
 	 for my $f (@list) {
-	    $xmpop->add('command',-label=>basename($f),
+	    my $label = ( -r $f ? basename($f) : 'Running job' );
+	    $xmpop->add('command',-label=>$label,
 			-background => $XdefBgColor,
                         -command=>[ sub { XviewFile($f,$type) } ] );
 	 }
@@ -2957,6 +2975,9 @@ sub XviewFileI {
 	 $xmpop->Post($ev->X,$ev->Y);
 	 return;
       }
+   }
+   if ( not -r $file and exists $VIEW_CMD{$path} and $VAR_V{$path} == $STSGNF{'active'} ) {
+      $file = $VIEW_CMD{$path};
    }
    unless ( $file ) {
       $path =~ s|^/||;

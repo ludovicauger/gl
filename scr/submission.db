@@ -1,4 +1,4 @@
-# $Id: submission.db 5251 2007-08-08 12:53:28Z ksa $   -*- perl -*-
+# $Id: submission.db 5251 2007-08-08 12:53:28Z ksa $   -*- cperl -*-
 # define the  jobs and their submission sequences
 #------------------------------------------------
 # Gerard Cats, July 2004
@@ -57,70 +57,70 @@ if ( exists $ENV{ENSMBR} and $ENV{ENSMBR} >= 0 ) {
 
 # No assimilation during first cycle
 my $dtg = sprintf("%08d%02d",$YMD,$HH);
-if ( $dtg eq $ENV{DTGBEG} and 
-    (&Env('ANAATMO',$ensmbr) eq '3DVAR' or 
-     &Env('ANAATMO',$ensmbr) eq '4DVAR' or 
-     &Env('ANASURF',$ensmbr) eq 'CANARI' or
-     &Env('ANASURF',$ensmbr) eq 'CANARI_OI_MAIN' or
-     &Env('ANASURF',$ensmbr) eq 'CANARI_EKF_SURFEX')
+if ( $dtg eq $ENV{DTGBEG} and
+     (&Env('ANAATMO',$ensmbr) eq '3DVAR' or
+      &Env('ANAATMO',$ensmbr) eq '4DVAR' or
+      &Env('ANASURF',$ensmbr) eq 'CANARI' or
+      &Env('ANASURF',$ensmbr) eq 'CANARI_OI_MAIN' or
+      &Env('ANASURF',$ensmbr) eq 'CANARI_EKF_SURFEX')
    ) {
-   $complete = 1 if ($SMSNAME =~ m~Analysis/AnUA~ && ! ($SMSNAME =~ m~Analysis/AnUA/Fetch_assim_data~));
-   $complete = 1 if ($SMSNAME =~ m~Analysis/AnSFC~);
-   $complete = 1 if ($SMSNAME =~ m~StartData/Bator~);
-   $complete = 1 if ($SMSNAME =~ m~StartData/Pertobs_ecma~);
-   $complete = 1 if ($SMSNAME =~ m~Analysis/Addsurf~);
-   $complete = 1 if ($SMSNAME =~ m~PostAnalysis~);
-   $complete = 1 if ($SMSNAME =~ m~/odb2ascii~);
-   $complete = 1 if ($SMSNAME =~ m~/plotstat~);
-   $complete = 1 if ($SMSNAME =~ m~MakeCycleInput/Hour/Cycle/Observations~);
-   $complete = 1 if ($SMSNAME =~ m~Obsmonitor~);
+  $complete = 1 if ($SMSNAME =~ m~Analysis/AnUA~ && ! ($SMSNAME =~ m~Analysis/AnUA/Fetch_assim_data~));
+  $complete = 1 if ($SMSNAME =~ m~Analysis/AnSFC~);
+  $complete = 1 if ($SMSNAME =~ m~StartData/Bator~);
+  $complete = 1 if ($SMSNAME =~ m~StartData/Pertobs_ecma~);
+  $complete = 1 if ($SMSNAME =~ m~Analysis/Addsurf~);
+  $complete = 1 if ($SMSNAME =~ m~PostAnalysis~);
+  $complete = 1 if ($SMSNAME =~ m~/odb2ascii~);
+  $complete = 1 if ($SMSNAME =~ m~/plotstat~);
+  $complete = 1 if ($SMSNAME =~ m~MakeCycleInput/Hour/Cycle/Observations~);
+  $complete = 1 if ($SMSNAME =~ m~Obsmonitor~);
 
 
-   # No dfi the first cycle if SURFEX and ASSIMILATION
-   if ( &Env('ANASURF',$ensmbr) eq 'CANARI_OI_MAIN' or &Env('ANASURF',$ensmbr) eq 'CANARI_EKF_SURFEX' ) {
-     $complete = 1 if ($SMSNAME =~ m~Forecasting/Dfi~);
-   } ;
+  # No dfi the first cycle if SURFEX and ASSIMILATION
+  if ( &Env('ANASURF',$ensmbr) eq 'CANARI_OI_MAIN' or &Env('ANASURF',$ensmbr) eq 'CANARI_EKF_SURFEX' ) {
+    $complete = 1 if ($SMSNAME =~ m~Forecasting/Dfi~);
+  } ;
 
 } else {
   $complete = 1 if ( &Env('ANASURF',$ensmbr) ne 'none' and ($SMSNAME =~ m~Boundaries/Prep_ini_surfex~ )) ;
   $complete = 1 if ($SMSNAME =~ m~Festat~ && $dtg ne $ENV{DTGEND} ) ;
 }
 
-# a sample algorithm (how to vary LL with time of day: long forecast at main hours only) 
-# note that still LL may be overwritten by a command-line argument 
+# a sample algorithm (how to vary LL with time of day: long forecast at main hours only)
+# note that still LL may be overwritten by a command-line argument
 if ( $ENV{SIMULATION_TYPE} eq 'climate' ) {
- $LL= `export DTG=$dtg ; Update_LL 2>&1`;
- chomp $LL ;
+  $LL= `export DTG=$dtg ; Update_LL 2>&1`;
+  chomp $LL ;
 } else {
- if ( $ENV{LLMAIN} ) { 
-   # Run shorter forecasts at 06/18 if LLMAIN is set
-   $llshort = sprintf("%02d", &Env('FCINT',$ensmbr));
-   if ( $HH % 12 ) { $LL = $llshort; } else { $LL = $ENV{LLMAIN}; } 
- } else { 
-   $LL=&Env('LL',$ensmbr); 
- }
+  if ( $ENV{LLMAIN} ) {
+    # Run shorter forecasts at 06/18 if LLMAIN is set
+    $llshort = sprintf("%02d", &Env('FCINT',$ensmbr));
+    if ( $HH % 12 ) { $LL = $llshort; } else { $LL = $ENV{LLMAIN}; }
+  } else {
+    $LL=&Env('LL',$ensmbr);
+  }
 }
 
 # Set boundary jobs that have nothing to do complete immediately,
 # without invoking background or batch jobs
 if ( $SMSNAME =~ m|Boundaries/(.*)/?LBC(\d+)/| ) {
-   $mll = $2;
-   $mbr = $1;
-   if ( $mbr =~ /^Mbr(\d{3})/ ) {
-      $mbr = $1;
-   } else {
-      $mbr = -1;
-   }
-   $bdint = &Env('BDINT',$mbr);
-   $mll=$LBCN + $mll * $bdint ;
-   $cll = $LL + $bdint - $LL % $bdint ;
-   $complete = 1 if ($mll > $cll);
+  $mll = $2;
+  $mbr = $1;
+  if ( $mbr =~ /^Mbr(\d{3})/ ) {
+    $mbr = $1;
+  } else {
+    $mbr = -1;
+  }
+  $bdint = &Env('BDINT',$mbr);
+  $mll=$LBCN + $mll * $bdint ;
+  $cll = $LL + $bdint - $LL % $bdint ;
+  $complete = 1 if ($mll > $cll);
 }
 
 if ( $complete ) {
-   print STDERR "$SMSNAME was set complete by submission.db\n";
+  print STDERR "$SMSNAME was set complete by submission.db\n";
 ##   exit;
-   goto THE_END;
+  goto THE_END;
 }
 
 # replace a directory structure by a long title, separated by % - signs:
@@ -132,20 +132,39 @@ $host = 0;	# run on this host ($host is the host number)
 
 # The following jobs are not submitted through (mini-)SMS:
 if ( $SMSNAME =~ m~BoundariesChild~ ) {
-   $__mSMS__ = 0;
-   $__SMS__  = 0;
+  $__mSMS__ = 0;
+  $__SMS__  = 0;
 }
 
 # default jobout title
 unless ( defined $jobout ) {
-   $jobout = "$smsname.$SMSTRYNO";
+  $jobout = "$smsname.$SMSTRYNO";
 }
 
 
-# 
+#
 # Fetch the host dependent settings in Env_submit
-# 
-($submit_commands,$submit,$host,$SMSHOST,$kill_cmd,$client,$trailer) = &get_job($SMSNAME) ;
+#
+my $job_list = &get_job($SMSNAME);
+if ( ref($job_list) eq 'HASH' ) {
+  my %is_special = map {$_=>1} ('SUBMIT','HOST','SMSHOST','KILL','CLIENT','VIEW','EOJ');
+  $submit_commands = '';
+  for my $role ( sort keys %{ $job_list } ) {
+    unless ( exists $is_special{$role} ) {
+      $submit_commands .= $job_list->{$role} . "\n";
+    }
+  }
+  $submit = $job_list->{'SUBMIT'};
+  $host = $job_list->{'HOST'};
+  $smshost = $job_list->{'SMSHOST'};
+  $kill_cmd = $job_list->{'KILL'};
+  $view_cmd = $job_list->{'VIEW'};
+  $client = $job_list->{'CLIENT'};
+  $eoj = $job_list->{'EOJ'};
+} else {
+  ## Old style return_job, should be cleaned away
+  ($submit_commands,$submit,$host,$SMSHOST,$kill_cmd,$client) = &get_job($SMSNAME) ;
+}
 
 # Some jobs MUST be run on the local host, in the background
 if ( $SMSNAME =~ m~InitRun|LogProgress~ ) {
@@ -176,14 +195,14 @@ $SETENV = ${"HM_LIB$host"} . "/config-sh/PseudoEnvironment";
 
 # Create headers
 
-$headers	= &Headers ( $SMSNAME,$submit_commands,$kill_cmd,$client );
+$headers = &Headers ( $SMSNAME,$submit_commands,$kill_cmd,$view_cmd,$client,$eoj );
 
 # Handle different forecast lengths, $LL is computed above 
 $headers.= "LL=$LL\n" if ($LL ne '');
 
 # create trailers
 
-$trailers	= &Trailers( $SMSNAME,$trailer );
+$trailers = &Trailers( $SMSNAME,$trailer );
 
  THE_END:
 1;	# to succeed do file
@@ -194,17 +213,20 @@ sub Headers{
 # synopsis: $jobheaders = Headers( $JOB )
 # author: Gerard Cats, 15 April 2004
    my $job = shift;
-   my $submit_command = shift;
+   my $submit_headers = shift;
    my $kill_command = shift;
+   my $view_command = shift;
    my $client = shift || 'msms_client';
+   my $eoj_command = shift;
    my $HH=sprintf "%2.2d", $HH;
    my $lines = "";
    $lines .= <<EOH;
 #!/bin/bash
 EOH
 
-   $lines .= $submit_command;
-   $lines .= "killcmd=\"$kill_command\"\n";
+   $lines .= $submit_headers;
+   $lines .= "initcmd=\"kill=$kill_command&&view=$view_command\"\n";
+   $lines .= "eojcmd=\"$eoj_command\"\n";
 
 # include the mini-SMS headers
    if ( $__mSMS__ ) {
@@ -222,11 +244,11 @@ EOH
 	 }
 	 $lines .= <<EOH;
 smsinit()
-{ $client -p $SMSNAME -s active -c \"\$killcmd\"; }
+{ $client -p $SMSNAME -s active -c \"\$initcmd\"; }
 smsabort()
-{ $client -p $SMSNAME -s aborted;  echo 'SMS-> aborted';  }
+{ $client -p $SMSNAME -s aborted -c \"\$eojcmd\";  echo 'SMS-> aborted';  }
 smscomplete()
-{ $client -p $SMSNAME -s complete; echo 'SMS-> complete'; }
+{ $client -p $SMSNAME -s complete -c \"\$eojcmd\"; echo 'SMS-> complete'; }
 EOH
       } else {	# on a remote host: rcp to SMSNODE:flagdir
          $lines .= <<EOH;
@@ -296,40 +318,31 @@ EOH
 # ------------------------------------------------------------------------------
 sub return_job {
   my $family = shift;
-  my $kill   = '';
-  my $client = '';
 
-  if ( exists( $job_list{$family}{'KILL'} ) ) {
-    $kill = $job_list{$family}{'KILL'};
-    delete($job_list{$family}{'KILL'});
-  }
-  if ( exists( $job_list{$family}{'CLIENT'} ) ) {
-    $client = $job_list{$family}{'CLIENT'};
-    delete($job_list{$family}{'CLIENT'});
-  }
+  # Defaults
+  unless ( exists $job_list{$family} ) { $family = 'default'; } ;
+  $job_list{$family}{'SMSHOST'} ||= $SMSHOST;
+  $job_list{$family}{'SUBMIT'}  ||= "$jobfile-q > $jobout 2>&1 &";
+  $job_list{$family}{'KILL'}    ||= 'KillPid $$';
+  $job_list{$family}{'CLIENT'}  ||= 'msms_client';
 
-  my $tmp = '';
-  for $role ( sort keys %{ $job_list{$family} } ) {
-    $tmp.= "$job_list{$family}{$role} \n";
-  }
-
-  if ( $tmp ) { return ($tmp,$submit,0,$SMSHOST,$kill,$client); }
-  else { return ("","$jobfile-q > $jobout 2>&1 &",0,$SMSHOST,'KillPid $$',$client); }
+  return $job_list{$family};   # Note: hash reference
 
 }
 # ------------------------------------------------------------------------------
-sub build_list
-{
-foreach ( @scalar_list ) {
-for my $key ( keys %scalar_job ) {
-   $job_list{$_}{$key} = $scalar_job{$key} ;
-   } ;
-} ;
+sub build_list {
+  if ($#@ < 0) {
+    push @_, 'scalar','par';
+  }
+  foreach $f ( @_) {
+    $my_list = $f."_list";
+    $my_job  = $f."_job";
+    foreach $job ( @{ $my_list } ) {
+      for my $key ( keys %{ $my_job } ) {
+        $job_list{$job}{$key} = ${$my_job}{$key} ;
+      }
+    }
+  }
+}
 
-foreach ( @par_list ) {
-for my $key ( keys %par_job ) {
-   $job_list{$_}{$key} = $par_job{$key} ;
-   } ;
-} ;
-
-} ;
+1;
