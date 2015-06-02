@@ -155,26 +155,35 @@ if [ $LVARBC = "T" ]; then
 
    if [ \( "$VARBC_COLD_START" = "yes" -a $BEG_DIFF -gt 30 \) -o "$VARBC_COLD_START" = "no" ]; then
 
-     #
-     # Merge data from different cycles
-     #
 
-
+     #
+     # Find a suitable VARBC file
+     #
+     
      maxtries=1
      [ "$RUNNING_MODE" = "operational" ] && maxtries=7
      fetch_varbc_file $PREV_DATE $maxtries FINAL_DTG
-     PREV_CYC1=`mandtg $DTG + -$FCINT`
-     PREV_CYC2=`mandtg $DTG + -$(( FCINT * 2 ))`
-
-     fetch_varbc_file $PREV_CYC1 1 FINAL_DTG1
-     fetch_varbc_file $PREV_CYC2 1 FINAL_DTG2
-
-     HH=$( mandtg -hour $FINAL_DTG )
      dlocvarbc $FINAL_DTG VARBC_dir0
-     dlocvarbc $PREV_CYC1 VARBC_dir1
-     dlocvarbc $PREV_CYC2 VARBC_dir2
 
-      if [ -s $VARBC_dir0/VARBC.cycle -a -s $VARBC_dir1/VARBC.cycle -a -s $VARBC_dir2/VARBC.cycle ]; then
+	 [[ -s $VARBC_dir0/VARBC.cycle ]] || \
+        { echo "You don't have a VARBC table in $VARBC_dir from an earlier run" ; exit 1 ; }
+
+     if [ $GNSS_OBS -eq 1 -a $LVARBC_GNSS = "T" ] ; then
+
+       #
+       # Merge data from different cycles if GNSS enabled
+       #
+
+       PREV_CYC1=`mandtg $DTG + -$FCINT`
+       PREV_CYC2=`mandtg $DTG + -$(( FCINT * 2 ))`
+
+       fetch_varbc_file $PREV_CYC1 1 FINAL_DTG1
+       fetch_varbc_file $PREV_CYC2 1 FINAL_DTG2
+
+       dlocvarbc $PREV_CYC1 VARBC_dir1
+       dlocvarbc $PREV_CYC2 VARBC_dir2
+
+       if [ -s $VARBC_dir1/VARBC.cycle -a -s $VARBC_dir2/VARBC.cycle ]; then
 
          cp $VARBC_dir0/VARBC.cycle $WRK/VARBC.cycle.3
          cp $VARBC_dir1/VARBC.cycle $WRK/VARBC.cycle.1
@@ -184,18 +193,18 @@ if [ $LVARBC = "T" ]; then
          ln -sf ${HM_LIB}/nam/list.gpssol.11 whitelist.dat || exit 1
          Merge_VARBC_GNSS || exit 1
          mv VARBC.cycle.out VARBC.cycle
-            cd -
+         cd -
 
-      else
+       else
 
-	     [[ -s $VARBC_dir/VARBC.cycle ]] || \
-            { echo "You don't have a VARBC table in $VARBC_dir from an earlier run" ; exit 1 ; }
          [[ -s $VARBC_dir1/VARBC.cycle ]] || \
             { echo "You don't have a VARBC table in $VARBC_dir1 from an earlier run" ; exit 1 ; }
          [[ -s $VARBC_dir2/VARBC.cycle ]] || \
             { echo "You don't have a VARBC table in $VARBC_dir2 from an earlier run" ; exit 1 ; }
 	  
-      fi
+       fi
+
+     fi
 
    fi 
 
