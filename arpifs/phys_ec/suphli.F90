@@ -55,6 +55,7 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOPHNC   , ONLY : YRPHNC
 USE YOELWRAD , ONLY : YRELWRAD
 USE YOMOBS   , ONLY : LVDFTRAJ
+USE YOPHNC   , ONLY : YRPHNC
 
 IMPLICIT NONE
 
@@ -86,7 +87,7 @@ ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & LEMWAVE=>YREPHY%LEMWAVE, &
  & LRRTM=>YRERAD%LRRTM, NOVLP=>YRERAD%NOVLP, &
  & LERADLW2=>YRPHNC%LERADLW2, LH2OCO2=>YRPHNC%LH2OCO2, LWLOPT=>YRPHNC%LWLOPT, &
- & LWSOPT=>YRPHNC%LWSOPT, &
+ & LWSOPT=>YRPHNC%LWSOPT, LERADI2=>YRPHNC%LERADI2, &
  & STZ=>YRSTA%STZ)
 
 ! Associate pointers for variables in namelist
@@ -163,6 +164,7 @@ ENDIF
 !     Transmission functions computed only for H2O and CO2 absorbers
 !     in LW radiation
 
+IF(LERADI2) THEN
 LH2OCO2 = .TRUE.
 
 !     Optimized version for TL/AD of LW radiation
@@ -172,6 +174,11 @@ LWLOPT = .TRUE.
 !     Optimized version for TL/AD of SW radiation
 
 LWSOPT = .TRUE.
+ELSE
+LH2OCO2=.FALSE.
+LWLOPT=.FALSE.
+LWSOPT=.FALSE.
+ENDIF
 
 !     Level hight up to which cloud effects on LW radiation are accounted
 !     for (based on the standard atmosphere height)
