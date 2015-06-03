@@ -14,8 +14,7 @@
 #include "oulan_nadirs.h"
 
       PARAMETER ( JP_NBX_LEV =  12000  )
-      PARAMETER ( JP_NBX_STA =  1200 )
-
+      INTEGER    KNBMESS
       CHARACTER  CLLAT            *  12 , CLLON                   *   12
       CHARACTER  CDTYPM           *  10
 
@@ -25,35 +24,35 @@
       CHARACTER  CL_LISTE_STAT(1) *  4 , CL_DONNEES(5,KNBMESS)     * 80
       CHARACTER  CL_AUTORISATION  * 30
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
-      INTEGER    I_CQ_BDM(1200,KNBMESS),I_CODE_RETOUR_EXT , I_NB_MESS
-      REAL       Z_DONNEES(1200,KNBMESS)
+      INTEGER    I_CQ_BDM(JP_NBX_LEV,KNBMESS),I_CODE_RETOUR_EXT , I_NB_MESS
+      REAL       Z_DONNEES(JP_NBX_LEV,KNBMESS)
 
       DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 !============================================================
       character(len=*)  input
 
-      INTEGER idate(JP_NBX_STA,6)
-      REAL     ZALTA(JP_NBX_STA),
-     &         ZLATA(JP_NBX_STA),
-     &         ZLONA(JP_NBX_STA)
-      INTEGER  INBNIVA(JP_NBX_STA),
-     &         ITYPSTA(JP_NBX_STA)
-      INTEGER  IPRES(JP_NBX_STA,JP_NBX_LEV),IGEO(JP_NBX_STA,JP_NBX_LEV),
-     &         ITEMP(JP_NBX_STA,JP_NBX_LEV),IDEW(JP_NBX_STA,JP_NBX_LEV),
-     &         IDIR(JP_NBX_STA,JP_NBX_LEV),IWSP(JP_NBX_STA,JP_NBX_LEV),
-     &         ILAT(JP_NBX_STA,JP_NBX_LEV),ILON(JP_NBX_STA,JP_NBX_LEV),
-     &         ISGN(JP_NBX_STA,JP_NBX_LEV)
+      INTEGER idate(KNBMESS,6)
+      REAL     ZALTA(KNBMESS),
+     &         ZLATA(KNBMESS),
+     &         ZLONA(KNBMESS)
+      INTEGER  INBNIVA(KNBMESS),
+     &         ITYPSTA(KNBMESS)
+      INTEGER  IPRES(KNBMESS,JP_NBX_LEV),IGEO(KNBMESS,JP_NBX_LEV),
+     &         ITEMP(KNBMESS,JP_NBX_LEV),IDEW(KNBMESS,JP_NBX_LEV),
+     &         IDIR(KNBMESS,JP_NBX_LEV),IWSP(KNBMESS,JP_NBX_LEV),
+     &         ILAT(KNBMESS,JP_NBX_LEV),ILON(KNBMESS,JP_NBX_LEV),
+     &         ISGN(KNBMESS,JP_NBX_LEV)
 
-         CHARACTER*5 CINDIC(JP_NBX_STA)
+         CHARACTER*5 CINDIC(KNBMESS)
          CHARACTER*10 CLDATE
 
 !============================================================
 
       CHARACTER  CLINDIC*12
-      INTEGER    IVNM(JP_NBX_STA),IFLG(JP_NBX_STA),INCQ(0:3)
-      REAL       ZPOB(JP_NBX_STA),ZPRL(JP_NBX_STA),ZVAR(JP_NBX_STA)
-      REAL       ZLTI(JP_NBX_STA),ZLNI(JP_NBX_STA)
+      INTEGER    IVNM(JP_NBX_LEV),IFLG(JP_NBX_LEV),INCQ(0:3)
+      REAL       ZPOB(JP_NBX_LEV),ZPRL(JP_NBX_LEV),ZVAR(JP_NBX_LEV)
+      REAL       ZLTI(JP_NBX_LEV),ZLNI(JP_NBX_LEV)
 
       REAL       ZPSTD(19)
       INTEGER    IPSTD(5)
@@ -139,7 +138,7 @@
      &    '                                                     '
         CL_DONNEES(5,J2)  = '                              '//
      &    '                                                     '
-        DO J1=1,1200
+        DO J1=1,JP_NBX_LEV
           Z_DONNEES(J1,J2) = RABSI
           I_CQ_BDM(J1,J2)  = NABSI
         ENDDO
@@ -175,8 +174,8 @@
 
       WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRESO
 
-      CALL EXT_TEMP_BUFR(ZALTA,ZLATA,ZLONA,CINDIC,INBNIVA,
-     &           IPRES,IGEO,ITEMP,IDEW,IDIR,IWSP,ISGN,
+      CALL EXT_TEMP_BUFR(KNBMESS,ZALTA,ZLATA,ZLONA,CINDIC,
+     &           INBNIVA,IPRES,IGEO,ITEMP,IDEW,IDIR,IWSP,ISGN,
      &           ILAT, ILON,
      &           IDATE,LNEWWMOBUFR,
      &           ITYPSTA,I_NB_MESS,I_CODE_RETOUR_EXT,
@@ -224,7 +223,7 @@
         ICQETM  = 1
         ICQALT  = 1
 
-        DO JA=1,JP_NBX_STA
+        DO JA=1,JP_NBX_LEV
           IVNM(JA) = NABSO
           ZPOB(JA) = RABSO
           ZPRL(JA) = RABSO

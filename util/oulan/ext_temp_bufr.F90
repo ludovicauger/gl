@@ -1,5 +1,5 @@
-      SUBROUTINE EXT_TEMP_BUFR(HEIGHT_T,LAT_T,LON_T,CSTNR_T,INBNIV_T,&
-                 &       IP_T,IGEO_T,ITT_T,ITD_T,&
+      SUBROUTINE EXT_TEMP_BUFR(N_DIM_T,HEIGHT_T,LAT_T,LON_T,CSTNR_T,&
+                 &       INBNIV_T,IP_T,IGEO_T,ITT_T,ITD_T,&
                  &       IDD_T,IFF_T,ISGN_T,&
                  &       ILT_T,ILN_T,&
                  &       IDATE,LNEWWMOBUFR,&
@@ -41,7 +41,8 @@
 
 ! INPUT AND OUTPUT PARAMETERS
 
-      INTEGER, PARAMETER :: N_DIM_T=1200, N_MAX_LEVS=12000
+      INTEGER, PARAMETER :: N_MAX_LEVS=12000
+      INTEGER :: N_DIM_T
 
       INTEGER :: IDATE(N_DIM_T,6)
 
@@ -563,7 +564,7 @@ END DO
            NTOW=0
            NNAT=0
            NMIS=0
-           DO JLEV=1,VALUES(ISTART-1)
+           DO JLEV=1,INT(VALUES(ISTART-1))
 
                  DD(JLEV)=ZVERR     ! WIND DIRECTION
                  FF(JLEV)=ZVERR     ! WIND SPEED
@@ -815,9 +816,10 @@ END DO
 
 ! END LOOP OVER BUFR RECORDS
         IF (J_TTN.EQ.N_DIM_T) THEN
-            WRITE(NULOUT,*) 'MAXIMUM NUMBER OF STATIONS IS &
-            &     TOO LITTLE'
-            STOP 'ERROR IN MAX_NUMBER_STATIONS'
+            WRITE(NULOUT,*) 'ERROR: MAXIMUM NUMBER OF STATIONS IS &
+            &TOO LITTLE', N_DIM_T
+            WRITE(NULOUT,*) 'ERROR: INCREASE NBTEMP IN NANBOB NAMELIST'
+            STOP '   ERROR IN NBTEMP'
         END IF
 
       END DO
