@@ -97,15 +97,19 @@ INTEGER(KIND=JPIM), parameter :: def_maxhandle = 10
 INTEGER(KIND=JPIM)            :: maxhandle = 0
 
 !--   Determine the leading dimension calculation method
-#if defined(VPP) || defined(NECSX)
-!-- Vector machines
-INTEGER(KIND=JPIM), parameter :: def_lda_method = 0 ! i.e. ld = n + mod(n+1,2)
-#else
-!-- Scalar machines (most/all of them aren't keen to have power-of-two leading dimension)
-INTEGER(KIND=JPIM), parameter :: def_lda_method = 2 ! i.e. ld = n, but not power of 2 (which case n+1)
-#endif
-!INTEGER(KIND=JPIM)            :: lda_method = def_lda_method 
-INTEGER(KIND=JPIM)            :: lda_method = 1 ! By default do *not* add +1 (SS/26-Feb-2014)
+
+! -- Commented out by SS/30-Jan-2015 -- now lda_method *always* by default == 1
+!    Can still be overridden by export ODB_LDA_METHOD=<0,1 or 2>
+!#if defined(VPP) || defined(NECSX)
+!!-- Vector machines
+!INTEGER(KIND=JPIM), parameter :: def_lda_method = 0 ! i.e. ld = n + mod(n+1,2)
+!#else
+!!-- Scalar machines (most/all of them aren't keen to have power-of-two leading dimension)
+!INTEGER(KIND=JPIM), parameter :: def_lda_method = 2 ! i.e. ld = n, but not power of 2 (which case n+1)
+!#endif
+
+INTEGER(KIND=JPIM), parameter :: def_lda_method = 1 ! Do *not* add +1 to dim1 (fixed prev SS/30-Jan-2015)
+INTEGER(KIND=JPIM)            :: lda_method = def_lda_method 
 
 !-- Used in odb_*array_dump()-routines
 INTEGER(KIND=JPIM)            :: max_dump_count = 100 ! Redefine via env. ODB_ARRAY_MAX_DUMP_COUNT
