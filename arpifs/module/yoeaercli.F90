@@ -10,14 +10,10 @@ SAVE
 !*    ** *YOEAERCLI* - CONTROL OPTIONS TO ADJUST MACC-DERIVED AEROSOL CLIMATOLOGY
 !     -------------------------------------------------------------------------
 
-TYPE TEAERCLI
 INTEGER(KIND=JPIM) :: NAERADJDU
 
 REAL(KIND=JPRB) :: RDUMULF
 REAL(KIND=JPRB) :: RWGHTDU1, RWGHTDU2, RWGHTDU3
-END TYPE TEAERCLI
-
-TYPE(TEAERCLI), POINTER :: YREAERCLI => NULL()
 
 !     -------------------------------------------------------------------------
 ! NAERADJU  : CONFIGURATION INDEX (0 NO CHANGE, 1 OVERALL WEIGHTING BY RFCTDU)

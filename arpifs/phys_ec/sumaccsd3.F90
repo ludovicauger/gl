@@ -1,150 +1,149 @@
-#ifdef RS6K                                                                               
-@PROCESS NOOPTIMIZE                                                                       
-#endif                                                                                    
-!pgi$r opt=0                                                                              
-SUBROUTINE SUMACCSD3                                                                      
-                                                                                          
-!**   VERTICALLY INTEGRATED MASS OF DUST AEROSOLS FROM MACC EXPERIMENT 2003-2011            
-                                                                                          
-!     PURPOSE.                                                                            
-!     --------                                                                            
-                                                                                          
-!**   INTERFACE.                                                                          
-!     ----------                                                                          
-!        CALL *SUMACCSD3* FROM *UPDTIM*                                                   
-                                                                                          
-!        EXPLICIT ARGUMENTS :                                                             
-!        --------------------                                                             
-!     ==== INPUTS ===                                                                     
-!     ==== OUTPUTS ===                                                                    
-                                                                                          
-!        IMPLICIT ARGUMENTS :   NONE                                                      
-!        --------------------                                                             
-                                                                                          
-!     METHOD.                                                                             
-!     -------                                                                             
-                                                                                          
-!     EXTERNALS.                                                                          
-!     ----------                                                                          
-                                                                                          
-!          NONE                                                                           
-                                                                                          
-!     REFERENCE.                                                                          
-!     ----------                                                                          
-                                                                                          
-!        SEE RADIATION'S PART OF THE MODEL'S DOCUMENTATION AND                            
-!        ECMWF RESEARCH DEPARTMENT DOCUMENTATION OF THE "I.F.S"                           
-                                                                                          
-!     AUTHOR.                                                                             
-!     -------                                                                             
-!     J.-J. MORCRETTE  E.C.M.W.F.  2001208121                                             
-!     A. Bozzo E.C.M.W.F. 201408                                                          
-                                                                                          
-!     MODIFICATIONS.                                                                      
-!     --------------                                                                      
-                                                                                          
-!-----------------------------------------------------------------------                  
-                                                                                          
-USE PARKIND1  ,ONLY : JPIM     ,JPRB                                                      
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK                                                    
-                                                                                          
-USE YOEAERC  , ONLY : YREAERC                                                             
-                                                                                          
-IMPLICIT NONE                                                                             
-                                                                                          
-!     -----------------------------------------------------------------                   
-                                                                                          
-!*       0.1   ARGUMENTS.                                                                 
-!              ----------                                                                 
-                                                                                          
-!     -----------------------------------------------------------------                   
-                                                                                          
-!*       0.2   LOCAL ARRAYS.                                                              
-!              -------------                                                              
-                                                                                          
-REAL(KIND=JPRB) :: ZAER(120,61,12)                                                        
-                                                                                          
-INTEGER(KIND=JPIM) :: ILAT, ILON                                                          
-INTEGER(KIND=JPIM) :: JI, JL, JM                                                          
-                                                                                          
-REAL(KIND=JPRB) :: ZHOOK_HANDLE                                                           
-                                                                                          
-!     ------------------------------------------------------------------                  
-                                                                                          
-IF (LHOOK) CALL DR_HOOK('SUMACCSD3',0,ZHOOK_HANDLE)                                       
-                                                                                          
-!-- MACC-derived dust  (derived from monthly averages for 2011)                           
-!   cycling experiment g01j                                                               
-                                                                                          
-!-- Dust Aerosol Bin 3    month:  1-12  lat:  1  90.0 lon: 0-357 3x3 res.                 
-                                                                                          
-CALL PART1                                                                                
-CALL PART2                                                                                
-CALL PART3                                                                                
-CALL PART4                                                                                
-CALL PART5                                                                                
-CALL PART6                                                                                
-CALL PART7                                                                                
-CALL PART8                                                                                
-CALL PART9                                                                                
-CALL PART10                                                                               
-CALL PART11                                                                               
-CALL PART12                                                                               
-CALL PART13                                                                               
-CALL PART14                                                                               
-CALL PART15                                                                               
-CALL PART16                                                                               
-CALL PART17                                                                               
-CALL PART18                                                                               
-CALL PART19                                                                               
-CALL PART20                                                                               
-CALL PART21                                                                               
-CALL PART22                                                                               
-CALL PART23                                                                               
-CALL PART24                                                                               
-CALL PART25                                                                               
-CALL PART26                                                                               
-CALL PART27                                                                               
-CALL PART28                                                                               
-CALL PART29                                                                               
-CALL PART30                                                                               
-CALL PART31                                                                               
-CALL PART32                                                                               
-CALL PART33                                                                               
-CALL PART34                                                                               
-CALL PART35                                                                               
-CALL PART36                                                                               
-                                                                                          
-!     ------------------------------------------------------------------                  
-                                                                                          
-! N.B. contrary to Tegen climatology, data are entered from NP to SP                      
-!      and from 0 to 360                                                                  
-                                                                                          
-!ZMAX=-1.E+8_JPRB                                                                         
-!ZMIN= 1.E+8_JPRB                                                                         
-ILAT=61                                                                                   
-ILON=120                                                                                  
-DO JM=1,12                                                                                
-  DO JI=1,ILAT                                                                            
-    DO JL=1,ILON                                                                          
-      YREAERC%RMACSD3(JL,JI,JM)=ZAER(JL,JI,JM)                                                    
-!      ZMAX=MAX(ZMAX,ZAER(JL,JI,JM))                                                      
-!      ZMIN=MIN(ZMIN,ZAER(JL,JI,JM))                                                      
-    ENDDO                                                                                 
-  ENDDO                                                                                   
-ENDDO                                                                                     
-!PRINT 9000,ZMIN,ZMAX                                                                     
-9000 FORMAT(1x,'DUST AEROSOLS BIN 3',2E12.5)                                              
-                                                                                          
-!     ------------------------------------------------------------------                  
-                                                                                          
-IF (LHOOK) CALL DR_HOOK('SUMACCSD3',1,ZHOOK_HANDLE)                                       
-                                                                                          
-!-----------------------------------------------------------------------------            
-                                                                                          
-                                                                                          
-CONTAINS                                                                                  
-                                                                                          
+#ifdef RS6K
+@PROCESS NOOPTIMIZE
+#endif
+!pgi$r opt=0
+SUBROUTINE SUMACCSD3
+
+!**   VERTICALLY INTEGRATED MASS OF DUST AEROSOLS FROM MACC EXPERIMENT 2003-2011
+
+!     PURPOSE.
+!     --------
+
+!**   INTERFACE.
+!     ----------
+!        CALL *SUMACCSD3* FROM *UPDTIM*
+
+!        EXPLICIT ARGUMENTS :
+!        --------------------
+!     ==== INPUTS ===
+!     ==== OUTPUTS ===
+
+!        IMPLICIT ARGUMENTS :   NONE
+!        --------------------
+
+!     METHOD.
+!     -------
+
+!     EXTERNALS.
+!     ----------
+
+!          NONE
+
+!     REFERENCE.
+!     ----------
+
+!        SEE RADIATION'S PART OF THE MODEL'S DOCUMENTATION AND
+!        ECMWF RESEARCH DEPARTMENT DOCUMENTATION OF THE "I.F.S"
+
+!     AUTHOR.
+!     -------
+!     J.-J. MORCRETTE  E.C.M.W.F.  2001208121
+!     A. Bozzo E.C.M.W.F. 201408
+
+!     MODIFICATIONS.
+!     --------------
+
+!-----------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOEAERC  , ONLY : RMACSD3
+
+IMPLICIT NONE
+
+!     -----------------------------------------------------------------
+
+!*       0.1   ARGUMENTS.
+!              ----------
+
+!     -----------------------------------------------------------------
+
+!*       0.2   LOCAL ARRAYS.
+!              -------------
+
+REAL(KIND=JPRB) :: ZAER(120,61,12)
+
+INTEGER(KIND=JPIM) :: ILAT, ILON
+INTEGER(KIND=JPIM) :: JI, JL, JM
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUMACCSD3',0,ZHOOK_HANDLE)
+
+!-- MACC-derived dust  (derived from monthly averages for 2011)
+!   cycling experiment g01j
+
+!-- Dust Aerosol Bin 3    month:  1-12  lat:  1  90.0 lon: 0-357 3x3 res.
+
+CALL PART1
+CALL PART2
+CALL PART3
+CALL PART4
+CALL PART5
+CALL PART6
+CALL PART7
+CALL PART8
+CALL PART9
+CALL PART10
+CALL PART11
+CALL PART12
+CALL PART13
+CALL PART14
+CALL PART15
+CALL PART16
+CALL PART17
+CALL PART18
+CALL PART19
+CALL PART20
+CALL PART21
+CALL PART22
+CALL PART23
+CALL PART24
+CALL PART25
+CALL PART26
+CALL PART27
+CALL PART28
+CALL PART29
+CALL PART30
+CALL PART31
+CALL PART32
+CALL PART33
+CALL PART34
+CALL PART35
+CALL PART36
+
+!     ------------------------------------------------------------------
+
+! N.B. contrary to Tegen climatology, data are entered from NP to SP
+!      and from 0 to 360
+
+!ZMAX=-1.E+8_JPRB
+!ZMIN= 1.E+8_JPRB
+ILAT=61
+ILON=120
+DO JM=1,12
+  DO JI=1,ILAT
+    DO JL=1,ILON
+      RMACSD3(JL,JI,JM)=ZAER(JL,JI,JM)
+!      ZMAX=MAX(ZMAX,ZAER(JL,JI,JM))
+!      ZMIN=MIN(ZMIN,ZAER(JL,JI,JM))
+    ENDDO
+  ENDDO
+ENDDO
+!PRINT 9000,ZMIN,ZMAX
+9000 FORMAT(1x,'DUST AEROSOLS BIN 3',2E12.5)
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUMACCSD3',1,ZHOOK_HANDLE)
+
+!-----------------------------------------------------------------------------
+
+
+CONTAINS
+
 
 
 SUBROUTINE PART1

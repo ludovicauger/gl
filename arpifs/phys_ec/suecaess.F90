@@ -46,10 +46,9 @@ SUBROUTINE SUECAESS
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOEAERC  , ONLY : YREAERC
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOEAERC  , ONLY : RAERSS
 
 IMPLICIT NONE
 
@@ -75,7 +74,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-- Tegen et al., 1997
 
 IF (LHOOK) CALL DR_HOOK('SUECAESS',0,ZHOOK_HANDLE)
-ASSOCIATE(RAERSS=>YREAERC%RAERSS)
 
 CALL PART1
 CALL PART2
@@ -131,7 +129,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUECAESS',1,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------------
