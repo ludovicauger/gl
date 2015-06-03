@@ -166,7 +166,18 @@ IF(NOUTTYPE /= 2) THEN  ! Not writing to FDB
     WRITE(CLFNOC,'(A5,A4,''+'',I6.6)') CLR5,CLR2,IINC      !KPP  
   ENDIF
 
-  CLFN = CLFNGG
+  IF( LECFPOS .AND. NFPOS == 2 )  THEN
+    IF(CLEVT == 'SFC') THEN
+      CLFN = CLFNGG
+    ELSE
+      CLFN = CLFNUA
+    ENDIF
+  ELSE
+    CLFN = CLFNGG
+  ENDIF
+
+! CLFN = CLFNGG
+
 
   IF(CLEVT == 'OML') THEN    !KPP
     CLFN = CLFNOC            !KPP

@@ -153,7 +153,7 @@ ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
  & NFLEN=>YRDIMV%NFLEN, NFLEVG=>YRDIMV%NFLEVG, NFLSA=>YRDIMV%NFLSA, &
  & NTLAG=>YRDYN%NTLAG, NVLAG=>YRDYN%NVLAG, NWLAG=>YRDYN%NWLAG, &
  & MGPGMV_T=>YRGMV%MGPGMV_T, MGPGMV_U=>YRGMV%MGPGMV_U, MGPGMV_V=>YRGMV%MGPGMV_V, &
- & NGPGMV=>YRGMV%NGPGMV, &
+ & NGPGMV=>YRGMV%NGPGMV, LSLHDHEAT=>YRDYN%LSLHDHEAT, &
  & MSLB1C9=>YRPTRSLB1%MSLB1C9, MSLB1GFL9=>YRPTRSLB1%MSLB1GFL9, &
  & MSLB1SP9=>YRPTRSLB1%MSLB1SP9, MSLB1T0=>YRPTRSLB1%MSLB1T0, &
  & MSLB1T9=>YRPTRSLB1%MSLB1T9, MSLB1U0=>YRPTRSLB1%MSLB1U0, &
@@ -249,7 +249,7 @@ ENDIF
 
 ! * Temperature equation:
 
-LLMOM=.FALSE.
+LLMOM=.FALSE. .or. (.NOT.LSLHDHEAT)
 ! --- part of the RHS requiring a "high order" interpolation:
 LLADV5=.FALSE.
 CALL LAITRE_GMV_TL(KASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN, &
@@ -281,7 +281,7 @@ DO JGFL=1,NUMFLDS
     IF (TRIM(YCOMP(JGFL)%CNAME) == 'TKE' ) THEN
       LLMOM=.TRUE.  ! the only momentum GFL variable so far
     ELSE
-      LLMOM=.FALSE.
+      LLMOM=.FALSE. .or. (.NOT.LSLHDHEAT)
     ENDIF
     ! --- part of the RHS requiring a "high order" interpolation:
     !     (LAITRE_GFL_TL = LAITRE_GMV_TL for the time being)
@@ -300,7 +300,7 @@ ENDDO
 !*       4.    ORIGIN POINT INTERPOLATIONS FOR GMVS VARIABLES.
 !              -----------------------------------------------
 
-LLMOM=.FALSE.
+LLMOM=.FALSE. .or. (.NOT.LSLHDHEAT)
 ! The interpolations are tri-dimensional and 2D ones.
 
 ! * Continuity equation:

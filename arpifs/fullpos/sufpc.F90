@@ -420,7 +420,9 @@ ELSE
   LFPCNT=.TRUE.
 ENDIF
 
-CALL SUFPCSFX
+IF(.NOT.LECMWF)THEN
+  CALL SUFPCSFX
+ENDIF
 
 !    first value flagged -99 means: generate all model levels
 IF (NRFP3S(1) == -99 ) THEN

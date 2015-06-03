@@ -156,7 +156,7 @@ ENDIF
 IF(LLGFL) THEN
   IF(LLR) THEN
     IF(INUMACT == 0) THEN
-      ZR(:,:) = RD
+      ZR(KSTART:KPROF,:) = RD
     ELSE
 !     Does not vectorize:
       DO JGFL=1,INUMACT
@@ -164,16 +164,16 @@ IF(LLGFL) THEN
       ENDDO
 !     Vectorizes:
       ZGFL_R(1:INUMACT) = ZGFL_X(1:INUMACT)-RD
-      ZR(:,:) = ZGFL_R(1)*PGFL(:,:,IPT(1))
+      ZR(KSTART:KPROF,:) = ZGFL_R(1)*PGFL(KSTART:KPROF,:,IPT(1))
       DO JGFL=2,INUMACT
         CALL ACCUMULATE(ZGFL_R(JGFL),PGFL(1,1,IPT(JGFL)),ZR)
       ENDDO
-      ZR(:,:) = RD+ZR(:,:)
+      ZR(KSTART:KPROF,:) = RD+ZR(KSTART:KPROF,:)
     ENDIF
   ENDIF
   IF(LLCP) THEN
     IF(INUMACT == 0) THEN
-      ZCP(:,:) = RCPD
+      ZCP(KSTART:KPROF,:) = RCPD
     ELSE
 !     Does not vectorize:
       DO JGFL=1,INUMACT
@@ -181,19 +181,19 @@ IF(LLGFL) THEN
       ENDDO
 !     Vectorizes:
       ZGFL_CP(1:INUMACT) = ZGFL_X(1:INUMACT)-RCPD
-      ZCP(:,:) = ZGFL_CP(1)*PGFL(:,:,IPT(1))
+      ZCP(KSTART:KPROF,:) = ZGFL_CP(1)*PGFL(KSTART:KPROF,:,IPT(1))
       DO JGFL=2,INUMACT
         CALL ACCUMULATE(ZGFL_CP(JGFL),PGFL(1,1,IPT(JGFL)),ZCP)
       ENDDO
-      ZCP(:,:) = RCPD+ZCP(:,:)
+      ZCP(KSTART:KPROF,:) = RCPD+ZCP(KSTART:KPROF,:)
     ENDIF
   ENDIF
 ELSE
   IF(LLR) THEN
-    ZR(:,:)  = RD
+    ZR(KSTART:KPROF,:)  = RD
   ENDIF 
   IF(LLCP) THEN
-    ZCP(:,:) = RCPD
+    ZCP(KSTART:KPROF,:) = RCPD
   ENDIF 
   IF(LLQ .AND. YQ%LTHERMACT) THEN
     IF(LLR) THEN
@@ -258,9 +258,9 @@ ELSE
 ENDIF
 
 ! * fill PR,PCP,PKAP:
-IF (LLR) PR(:,:)=ZR(:,:)
-IF (LLCP) PCP(:,:)=ZCP(:,:)
-IF (LLKAP) PKAP(:,:) = ZR(:,:)/ZCP(:,:)
+IF (LLR) PR(KSTART:KPROF,:)=ZR(KSTART:KPROF,:)
+IF (LLCP) PCP(KSTART:KPROF,:)=ZCP(KSTART:KPROF,:)
+IF (LLKAP) PKAP(KSTART:KPROF,:) = ZR(KSTART:KPROF,:)/ZCP(KSTART:KPROF,:)
 
 !     ------------------------------------------------------------------
 

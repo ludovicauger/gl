@@ -1729,15 +1729,15 @@ ENDIF
 !*       9.   INITIALIZE RCORDI... ARRAYS.
 !             ----------------------------
 
-LLOLDALPHA=.TRUE.
+LLOLDALPHA=.not.(LECMWF.AND.LSLHD)
 IF (LLOLDALPHA) THEN
+  ! Default computation
   CALL SURCORDI
 ELSE
   ! This routine with new formulation of alpha based on potential 
-  ! temperature-like variable for the moment offers only better performance
-  ! in tropics and stratosphere (where it is more consistently defined).
-  ! For some reason it badly influences the 4dvar assimilation.
-  ! It is much safer to use the original routine instead.
+  ! temperature-like variable performs much better with the SLHD 
+  ! (especially LSLHDHEAT=T option). It is also more consistent 
+  ! in the high atmosphere, hence better suited for the TL/AD code.
   CALL SURCORDI_TH
 ENDIF
 

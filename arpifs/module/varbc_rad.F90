@@ -340,8 +340,10 @@ IF (LECMWF) THEN
       yconfig(INST_ID_AMSUA, ic)%nparam = 8
       yconfig(INST_ID_AMSUA, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
     case (5)
-      yconfig(INST_ID_AMSUA, ic)%nparam = 10
-      yconfig(INST_ID_AMSUA, ic)%npredcs(1:10) = (/0,1,2,8,9,10,15,16,17,18/)
+!     yconfig(INST_ID_AMSUA, ic)%nparam = 10
+!     yconfig(INST_ID_AMSUA, ic)%npredcs(1:10) = (/0,1,2,8,9,10,15,16,17,18/)
+      yconfig(INST_ID_AMSUA, ic)%nparam = 12
+      yconfig(INST_ID_AMSUA, ic)%npredcs(1:12) = (/0,1,2,5,6,8,9,10,15,16,17,18/) 
     case (6:14)
       yconfig(INST_ID_AMSUA, ic)%nparam = 8
       yconfig(INST_ID_AMSUA, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)

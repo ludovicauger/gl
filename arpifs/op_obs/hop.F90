@@ -1984,7 +1984,11 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
     ENDIF
 
-    !*          4.5.9.b Cloud optical depth
+    !*          4.5.9.b Aerosol reflectance
+
+  ELSEIF(CLV(JVNM) =='RFA') THEN
+    ZXPP(:,:,1) = 0.0_JPRB
+
   ELSEIF(CLV(JVNM) =='COD') THEN
     CALL COD_OP(KDLEN,ILEN,IMXCOUNT,ZQF5, ZTF5, ZPRESH5, ZPRESF5, ZLS5,ZCLWF5,ZCIWF5,ZXPP,ZTAUC)
 
