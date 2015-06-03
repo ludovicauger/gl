@@ -75,6 +75,7 @@ SUBROUTINE RADHEAT &
 !      A. Alias    Dec 2010 Call to RADHEAT modified to compute PSFSWDIF/PSFSWDIR outputs
 !      Y. Bouteloup Nov 2014 : Correction of a bug in the computation of SW downward diagnostic
 !                              in the case LMSE=TRUE
+!      Y. Bouteloup Jun 2015 : Re-activation of LMSE protection
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -237,7 +238,22 @@ ENDDO
 
 !*   4.5     SOLAR AND TERRESTRIAL DOWNWARD FLUXES AT SURFACE AND TOA
 
-!IF(LMSE)THEN
+DO JL=KIDIA,KFDIA
+  PFRSODS(JL)=ZI0(JL)*PTRSOD(JL)
+  PDSRP(JL)=ZI0(JL)*PSUDU(JL)
+  IF (PDSRP(JL) >= RSUNDUR) THEN
+    PSDUR(JL)=1.0_JPRB
+  ELSE
+    PSDUR(JL)=0.0_JPRB
+  ENDIF
+  ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
+  PFRTHDS(JL)=(PEMTED(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
+!Total downward diag top and sfc
+  PFRSOPT(JL)=ZI0(JL)
+ENDDO
+
+IF(LMSE)THEN
+  PFRSODS(:) = 0.0_JPRB
   DO JSW=1,NSW
     DO JL=KIDIA,KFDIA
       ! Direct net
@@ -256,19 +272,7 @@ ENDDO
       PFRSODS(JL)=PFRSODS(JL)+PSFSWDIF(JL,JSW)+PSFSWDIR(JL,JSW) 
     ENDDO
   ENDDO
-!ENDIF
-DO JL=KIDIA,KFDIA
-  PDSRP(JL)=ZI0(JL)*PSUDU(JL)
-  IF (PDSRP(JL) >= RSUNDUR) THEN
-    PSDUR(JL)=1.0_JPRB
-  ELSE
-    PSDUR(JL)=0.0_JPRB
-  ENDIF
-  ZTH4(JL)=RSIGMA*PTSM1M(JL)**4
-  PFRTHDS(JL)=(PEMTED(JL,KLEV+1)+PEMIS(JL)*ZTH4(JL))/PEMIS(JL)
-!Total downward diag top and sfc
-  PFRSOPT(JL)=ZI0(JL)
-ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
