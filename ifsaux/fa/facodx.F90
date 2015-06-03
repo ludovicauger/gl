@@ -34,6 +34,7 @@ IMPLICIT NONE
 !         R. El Ouaraini : 03-Oct-06, introduire la nouvelle geometrie pour tester ERPK
 !
 !         JM AUDOIN  :  15 mai 2007 partie 5 changement unite 
+!         R. El Khatib 22-May-2015 : Bypass errror message in case of underflows
 !
 !
 !
@@ -269,10 +270,24 @@ ENDIF
 &          CDPREF,KNIVAU,CDSUFF
   ENDIF
   KREP = 0
-  IF (LLFACDE) CALL FACDEC_MT64 (FA, KREP, ZA, ZMIN, INBITS, IDECOPT)
-  IF (KREP.NE.0) THEN
-    IDECOPT = 0
-    KREP = 0
+  IF (LLFACDE) THEN
+    IF (ABS(ZA) <= EPSILON(ZA)) THEN
+!     On anticipe le retour d'erreur de facdec dans le cas ou le champs est quasi-constant
+!     (cad : son amplitude est inferieur a la precision de la machine).
+      IDECOPT = 0
+      KREP = 0
+    ELSEIF (ZMIN /= 0_JPDBLR .AND. ABS(ZMIN) < EPSILON(ZMIN)) THEN
+!     On anticipe le retour d'erreur de facdec dans le cas ou le champ contient un "underflow"
+      IDECOPT = 0
+      KREP = 0
+    ELSE 
+      CALL FACDEC_MT64 (FA, KREP, ZA, ZMIN, INBITS, IDECOPT)
+      IF (KREP.NE.0) THEN
+        WRITE (UNIT=FA%NULOUT,FMT=*)'FACODX: field incriminated by FACDEC was ', CDPREF,KNIVAU,CDSUFF
+        IDECOPT = 0
+        KREP = 0
+      ENDIF
+    ENDIF
   ENDIF
 ENDIF
 !*
