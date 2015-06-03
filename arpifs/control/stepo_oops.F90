@@ -144,8 +144,9 @@ ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
  & SP_SG=>YRSURF%SP_SG, SP_X2=>YRSURF%SP_X2)
 !      -----------------------------------------------------------
  
-
+WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP '',I4)')NSTEP
 CALL SPNORM(YDSPEC)
+CALL GPNORM_GFL()
 
 !--- set by updtim - called in propagate---- 
 ! RTDT=TSTEP
@@ -246,9 +247,6 @@ IF(CDCONF(3:7) /= '00000') THEN
 
     ENDIF ! NSTEP>0
 
-    CALL GPNORM_GFL()
-    CALL SPNORM(YDSPEC)
-
     CALL GSTATS(8,0)
     IF (NOPT_MEMORY == 0) THEN
       CALL GP_MODEL_HEAP(CDCONF,LL_DFISTEP,TRAJEC(NSTEP))
@@ -256,9 +254,6 @@ IF(CDCONF(3:7) /= '00000') THEN
       CALL GP_MODEL_STACK(CDCONF,LL_DFISTEP,TRAJEC(NSTEP))
     ENDIF
     CALL GSTATS(8,1)
-
-    CALL SPNORM(YDSPEC)
-    CALL GPNORM_GFL()
 !J---End---
 
     IGPCOMP=NGPTOT
@@ -313,7 +308,6 @@ ENDIF
 
 !*       8.    DIRECT TRANSFORMS.
 !              ------------------
-CALL SPNORM(YDSPEC)
 
 IF(CDCONF(8:8) /= '0')THEN
   IF (LLCPL) THEN
@@ -334,17 +328,10 @@ IF (CDCONF(9:9) /= '0') THEN
    IF (YRSPNG%LNSPONGE) CALL ABOR1("STEPO_OOPS NOT CODED FOR LNSPONGE=T")
    IF (LSPSDT) CALL ABOR1("STEPO_OOPS NOT CODED FOR LSPSDT=T")
 
-   CALL SPNORM(YDSPEC)
-       
    CALL SPCM(CDCONF(9:9),YRLAP,YDSPEC)
-
-   CALL SPNORM(YDSPEC)
 !J---End---
 
 ENDIF
-
-CALL SPNORM(YDSPEC)
-CALL GPNORM_GFL()
 
 !     ------------------------------------------------------------------
 

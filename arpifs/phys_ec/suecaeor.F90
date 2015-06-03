@@ -46,10 +46,9 @@ SUBROUTINE SUECAEOR
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOEAERC  , ONLY : YREAERC
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOEAERC  , ONLY : RAEROR
 
 IMPLICIT NONE
 
@@ -73,7 +72,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECAEOR',0,ZHOOK_HANDLE)
-ASSOCIATE(RAEROR=>YREAERC%RAEROR)
 
 CALL PART1
 CALL PART2
@@ -129,7 +127,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUECAEOR',1,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------------
