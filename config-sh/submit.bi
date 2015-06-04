@@ -22,7 +22,7 @@ $TARGETNODE  = $SMSHOST;
 #
 $ompthreads=1;
 ##Forecast
-$ompth_fc = 1;
+$ompth_fc = 4;
 # use hyper-threading iff omp_threads > 1
 $tpn_fc = ( $ompth_fc == 1 ? 16 : int(32/$ompth_fc) );
 
@@ -136,13 +136,13 @@ $par_job{'ZMKL1'}           = 'export MKL_CBWR=SSE4_1';
 
 # Scalar jobs
 @scalar_list = ('default','Build_rootpack','Listen4Postpp','Listen4Makegrib',
-	        'Climate','Prepare_pgd_fa','Prepare_pgd_lfi','RunBatodb','Addsurf',
+	            'Climate','Prepare_pgd_fa','Prepare_pgd_lfi','Bator','Addsurf',
                 'Fldextr',
-	        'OI_main','gl_bd','Makeup_configure','Prep_ini_surfex');
+	            'OI_main','gl_bd','Makeup_configure','Prep_ini_surfex');
 
 # Parallell jobs
 @par_list    = ('Makeup','Dfi','Forecast','Minim','Screening','Canari','Postpp',
-                'gl_bd','4DVprolog','4DVscreen','4DVminim','4DVtraj',
+                '4DVprolog','4DVscreen','4DVminim','4DVtraj',
                 'TL_test','AD_test','fph2l','fpl2h_fg','fpl2h_an');
 
 
@@ -191,16 +191,18 @@ $job_list{'Listen4Postpp'}{'ZNPROC'}   = 'export NPROC=32' ;
 $job_list{'Listen4Postpp'}{'NODES'}    = $submit_type.'  -N 2';
 $job_list{'Listen4Postpp'}{'TASKS_PER_NODE'} = $submit_type.' --ntasks-per-node='.$maxtasks;
 
+# Makeup
+$job_list{'Makeup'}{'NODES'}             = $submit_type.' -N 1';
+$job_list{'Makeup'}{'TASKS_PER_NODE'}    = $submit_type.' --ntasks-per-node='.$maxtasks;
+$job_list{'Makeup'}{'ZNPROC'}            = 'export NPROC='.$maxtasks;
+
 # Change timing
 $job_list{'Listen4Postpp'}{'WALLTIME'}   = $submit_type.'  -t 3:30:00';
 $job_list{'Listen4Makegrib'}{'WALLTIME'} = $submit_type.'  -t 3:30:00';
 $job_list{'Listen'}{'WALLTIME'}          = $submit_type.'  -t 4:00:00';
 $job_list{'Forecast'}{'WALLTIME'}        = $submit_type.'  -t 4:00:00';
 $job_list{'Climate'}{'WALLTIME'}         = $submit_type.'  -t 2:00:00';
-$job_list{'Makeup'}{'NODES'}             = $submit_type.' -N 1';
 $job_list{'Makeup'}{'WALLTIME'}          = $submit_type.' -t 03:00:00';
-$job_list{'Makeup'}{'TASKS_PER_NODE'}    = $submit_type.' --ntasks-per-node='.$maxtasks;
-$job_list{'Makeup'}{'ZNPROC'}            = 'export NPROC='.$maxtasks;
 $job_list{'Makeup_configure'}{'WALLTIME'}= $submit_type.'  -t 1:30:00';
 $job_list{'Prepare_pgd_fa'}{'WALLTIME'}  = $submit_type.'  -t 2:00:00';
 $job_list{'Prepare_pgd_lfi'}{'WALLTIME'} = $submit_type.'  -t 2:00:00';
@@ -212,8 +214,8 @@ $job_list{'Listen4Makegrib'}{'ZLISTENER_MAXPIDS'} = 'export LISTENER_MAXPIDS=2';
 
 # Set NPOOLS correctly
 $job_list{'FirstGuess'}{'ZNPOOLS'}         = 'export NPOOLS='.$npools ;
-$job_list{'RunBatodb'}{'ZNPOOLS'}          = 'export NPOOLS='.$npools ;
-$job_list{'RunBatodb'}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
+$job_list{'Bator'}{'ZNPOOLS'}              = 'export NPOOLS='.$npools ;
+$job_list{'Bator'}{'ZNPOOLS_CANARI'}       = 'export NPOOLS_CANARI='.$npools_canari ;
 
 # Canari runs with less pools/cores
 $job_list{'Canari'}{'NODES'}           = $submit_type.'  -N '.$nodes_canari;
@@ -222,28 +224,23 @@ $job_list{'Canari'}{'ZNPROCX'}         = 'export NPROCX=1';
 $job_list{'Canari'}{'ZNPROCY'}         = 'export NPROCY='.$npools_canari ;
 $job_list{'Canari'}{'ZNPOOLS'}         = 'export NPOOLS='.$npools_canari ;
 
-# Variational jobs are 1D
-$job_list{'Screening'}{'NODES'}        = $submit_type.'  -N '.$nnode_min;
-$job_list{'Screening'}{'ZNPOOLS'}      = 'export NPOOLS='.$npools ;
-$job_list{'Screening'}{'ZNPROC'}       = 'export NPROC='.$npools;
-$job_list{'Screening'}{'ZNPROCX'}      = 'export NPROCX=1';
-$job_list{'Screening'}{'ZNPROCY'}      = 'export NPROCY='.$npools ;
-$job_list{'Minim'}{'NODES'}            = $submit_type.'  -N '.$nnode_min;
-$job_list{'Minim'}{'ZNPOOLS'}          = 'export NPOOLS='.$npools ;
-$job_list{'Minim'}{'ZNPROC'}           = 'export NPROC='.$npools;
-$job_list{'Minim'}{'ZNPROCX'}          = 'export NPROCX=1';
-$job_list{'Minim'}{'ZNPROCY'}          = 'export NPROCY='.$npools ;
+# Variational jobs 
+for $task ( 'Screening','Minim' ) {
+ $job_list{$task}{'NODES'}        = $submit_type.'  -N '.$nnode_min;
+ $job_list{$task}{'ZNPOOLS'}      = 'export NPOOLS='.$npools ;
+ $job_list{$task}{'ZNPROC'}       = 'export NPROC='.$npools;
+ $job_list{$task}{'ZNPROCX'}      = 'export NPROCX=1';
+ $job_list{$task}{'ZNPROCY'}      = 'export NPROCY='.$npools ;
+}
 
 # Addsurf
 $job_list{'Addsurf'}{'ZMPPEXEC'}          = '' ;
 
 # OpenMP
-$job_list{'OI_main'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS='.$ompth_1nod;
-$job_list{'OI_main'}{'ZKMP_STACKSIZE'}    = 'export KMP_STACKSIZE=128m';
-$job_list{'gl_bd'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS='.$ompth_1nod;
-$job_list{'gl_bd'}{'ZKMP_STACKSIZE'}    = 'export KMP_STACKSIZE=128m';
-$job_list{'Fldextr'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS='.$ompth_1nod;
-$job_list{'Fldextr'}{'ZKMP_STACKSIZE'}    = 'export KMP_STACKSIZE=128m';
+for $task ( 'OI_main','gl_bd','Fldextr' ) {
+ $job_list{$task}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS='.$ompth_1nod;
+ $job_list{$task}{'ZKMP_STACKSIZE'}    = 'export KMP_STACKSIZE=128m';
+}
 
 
 ##########################
