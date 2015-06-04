@@ -204,6 +204,8 @@ if [ $LVARBC = "T" ]; then
 	  
        fi
 
+     else
+       cp $VARBC_dir0/VARBC.cycle $WRK/VARBC.cycle
      fi
 
    fi 
