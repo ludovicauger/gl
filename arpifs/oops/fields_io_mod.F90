@@ -54,7 +54,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "inv_trans.h"
 #include "sualspa.intfb.h"
 #include "surip0.intfb.h"
-#include "sucst.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('FIELDS_IO_MOD:READ_FILE',0,ZHOOK_HANDLE)
 
