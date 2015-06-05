@@ -92,8 +92,6 @@ RCP=scp
 
 # 4.2 For (mini-)SMS
 
-export FULLSMS
-FULLSMS=no
 export PERLTKDIR		# the directory of the Perl-Tk toolkit
 PERLTKDIR=
 

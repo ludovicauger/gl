@@ -54,7 +54,6 @@ export CPP="cpp -w" # Fewer warnings from Makeup_configure
 
 # For (mini-)SMS and mXCDP
 
-export FULLSMS=no
 export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export PERL_TK=perl                                                        # Perl with Tk

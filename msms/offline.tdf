@@ -25,9 +25,6 @@ edit DTGEND $ENV{DTGEND}
 edit FORCE_BUILD ""
 edit StartDate $ENV{StartDate}
 edit StartHour $ENV{StartHour}
-ifeq($ENV{FULLSMS},yes)
-edit _mSMS_DocURL ""
-endif
 
 include system.inc
 

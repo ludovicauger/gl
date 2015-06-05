@@ -5,7 +5,7 @@
 obsmon statistics generation
 %end
 
-%ENVT% obsmon_stat %ARGS%
+%ENVT% obsmon_stat %ODB_TYPE% %ARGS%
 
 %include <end.h>
 

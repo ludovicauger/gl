@@ -22,9 +22,6 @@ edit SMSTRIES 1
 edit HM_WD $ENV{HM_WD}
 edit DTGBEG $ENV{DTGBEG}
 edit DTGEND $ENV{DTGEND}
-ifeq($ENV{FULLSMS},yes)
-edit _mSMS_DocURL ""
-endif
 
 include system.inc
 

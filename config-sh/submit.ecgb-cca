@@ -21,7 +21,7 @@ $submit_type ='#PBS ' ;
 'ZEMPTY'     => '',
 'SMSHOST'    => $ENV{HOST0},
 'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
-'KILL'       => 'KillPid $$',
+'KILL'       => "$ENV{HM_LIB}/scr/KillPid $$",
 'HOST'       => '0',
 'CLIENT'     => 'msms_client',
 ) ;
@@ -30,8 +30,8 @@ $submit_type ='#PBS ' ;
 # Define the default background jobs on CCA
 #
 
- $jobout_cca = $jobout ;
- $jobout_cca =~ s/hpc\///;
+ $jobout_host1 = $jobout ;
+ $jobout_host1 =~ s/hpc\///;
 
  $backg_host = $ENV{HOST1} ;
 
@@ -65,7 +65,7 @@ $backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 'THREADS_PER_TASK' => $submit_type.'-l EC_threads_per_task=1',
 'NOTIFICATION'     => $submit_type.'-m n',
 'ENV'              => $submit_type.'-v OMP_NUM_THREADS=1',
-'OUTPUT'           => $submit_type."-o ${jobout_cca}",
+'OUTPUT'           => $submit_type."-o ${jobout_host1}",
 'ERROR'            => $submit_type.'-j oe',
 'SUBMIT'           => "$RSH $ENV{HOST1} 'qsub -' < $jobfile-q",
 'KILL'             => "$RSH $ENV{HOST1} qdel \$PBS_JOBID",
@@ -212,18 +212,16 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 @serial_cca_aprun_list = ('Listen','Listen4Makegrib',
                           'Makeup_configure','Makeup',
                           'odb2ascii','Addsurf','gl_bd',
-                          'Prepare_pgd_fa','Prepare_pgd_lfi',
                           'Prep_ini_surfex','Bator','Climate',
                           'Fldextr','Interpol_ec_sst','Blend',
                           'Prepare_pgd_fa','Prepare_pgd_lfi',
                           'FetchOBS','Makeup_configure',
                           'Interpol_ec_sst','Blend','Fldextr',
-                          'FetchOBS','Makegrib_an',
+                          'Makegrib_an',
                           'Pertobs_ecma','Pertobs_ccma',
                           'EKF_SURFEX_ref','EKF_SURFEX_perturbed',
                           'Build_rootpack','Makeup','Femars',
                           'Blend_surf',
-                          'Oulan',
                           'Harm2musc','Forecast_musc') ;
 
 # Parallel batch jobs on cca
@@ -254,7 +252,6 @@ if ( $ENV{SINGLEOBS} ) {
 #
 # Make task specific changes
 #
-
 # mini-SMS itself
 $job_list{'mSMS'}{'QUEUE'} = $submit_type_ecgb.' --qos=minisms';
 $job_list{'mSMS'}{'NAME'}  = $submit_type_ecgb.' --job-name='.$ENV{EXP};

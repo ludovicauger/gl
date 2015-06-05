@@ -85,8 +85,6 @@ export MAKE MKDIR
 MAKE=make
 MKDIR="mkdir -p"
 
-export FULLSMS
-FULLSMS=no
 
 # 4.2 For (mini-)SMS
 

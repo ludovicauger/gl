@@ -20,8 +20,8 @@ if ( $ENV{MAKEUP} eq 'yes' )
          task Make_gl_grib_api
             trigger ( ../Makeup == complete )
          task Make_conrad
-           complete ( ( $ENV{RADAR_OBS} eq '0' ) )
-           trigger ( ../Makeup == complete )
+           complete [ $ENV{RADAR_OBS} eq '0' ]
+          trigger ( ../Makeup == complete )
          task Make_cloudinfo
            complete [ $ENV{USE_MSG} eq 'no' ]
            trigger ( ../Makeup == complete )
@@ -52,8 +52,8 @@ else
          task Make_gl_grib_api
             trigger ( ../Build_master == complete )
          task Make_conrad
-           complete ( ( $ENV{RADAR_OBS} eq '0' ) )
-         task Make_sqlite3
+           complete [ $ENV{RADAR_OBS} eq '0' ]
+        task Make_sqlite3
            complete [ $ENV{OBSMONITOR} !~ /obstat/ ]
          task Make_monitor
            trigger ( ../Build_master == complete and Make_sqlite3 == complete )
@@ -70,5 +70,5 @@ endif
    endfamily # Build
 
    task CollectLogs
-      trigger ( Build == aborted or Build == complete )
+      trigger ( ( Build == aborted or Build == complete ) and InitRun == complete )
       edit ENVT 'FROM=Build'

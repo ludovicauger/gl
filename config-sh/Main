@@ -140,6 +140,9 @@ cd $HM_WD
 [ "$HM_REV" ] || { timestamp "HM_REV must be a string, in config-sh/hm_rev"; exit 1; }
 export HM_REV
 
+export SCHEDULER=${SCHEDULER-MSMS}
+SCHEDULER=`echo $SCHEDULER | tr '[a-z]' '[A-Z]'`
+
 #======================= essential working directories: HM_DATA, HM_LIB
 [ -d $HM_DATA ] || $MKDIR $HM_DATA
 [ -d $HM_DATA -a -x $HM_DATA -a -w $HM_DATA ] ||
@@ -159,6 +162,8 @@ export HM_REV
   ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/sms/ sms || exit 1
   $MKDIR msms
   ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/msms/ msms || exit 1
+  $MKDIR ecf
+  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/ecf/ ecf || exit 1
 
   fi
 
@@ -186,6 +191,9 @@ export HM_REV
   if [ -d "$hm_CMODS/msms" ]; then
      ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/msms/ msms || exit
   fi
+  if [ -d "$hm_CMODS/ecf" ]; then
+     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/ecf/ ecf || exit
+  fi
 
 
   # HM_WD
@@ -200,6 +208,14 @@ export HM_REV
   fi
   ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/config-sh/ config-sh || exit
   ${RSYNC-rsync} -a                $HM_WD/Env_submit Env_submit || exit
+
+  if [ $SCHEDULER == "ECFLOW" ] ; then
+    if [ -d "$HM_WD/ecf" ]; then
+     rsync -a $RSYNC_EXCLUDE $HM_WD/ecf/ ecf || exit
+    fi
+    # Create ecf copies of the sms containers
+    $HM_LIB/scr/Create_ecf_container
+  fi
 
 ) || { timestamp failed; exit 1; }
 export HM_CLA

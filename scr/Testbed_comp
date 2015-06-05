@@ -104,7 +104,7 @@ for CONF in $TESTBED_LIST ; do
       CNMEXP=HARM
       IMAX=1
       ;;
-    AROME_MUSC|ALARO_MUSC)
+    AROME_MUSC|ALARO_MUSC|ALARO_OLD_MUSC)
       CNMEXP=MUSC
       IMAX=2
       ;;	

@@ -2,6 +2,7 @@
 # define the  jobs and their submission sequences
 #------------------------------------------------
 # Gerard Cats, July 2004
+# Daniel Santos-Muñoz, 2014
 
 push @INC, split(":",$ENV{PATH});
 eval 'require "Env_submit"' ;
@@ -49,8 +50,8 @@ EOI
 $complete = 0 ;
 
 # Get the ensmember
-if ( exists $ENV{ENSMBR} and $ENV{ENSMBR} >= 0 ) {
-  $ensmbr =  $ENV{ENSMBR} ;
+if ( defined $ENSMBR and $ENSMBR >= 0 ) {
+  $ensmbr =  $ENSMBR ;
 } else {
   $ensmbr = -1;
 }
@@ -187,6 +188,12 @@ if ( $host == 0 ) {
          mkdir $j_h, 0755; if ( $! ) {print STDERR "Could not mkdir $j_h: $!\n"; exit 1}
       }
    }
+} else {
+   @joboutdir=split('/', $jobout_host1);
+   $#joboutdir -= 1;	# last element in path is the filename, not a directory
+   $j_h = join('/',@joboutdir);  
+   print STDERR "ssh $smshost 'mkdir -p $j_h'\n";        
+   system ("ssh $smshost 'mkdir -p $j_h'");        
 }
 
 # Env_system and PseudoEnvironment for this host

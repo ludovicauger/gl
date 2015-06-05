@@ -57,11 +57,7 @@ EOP
 #        /usr/local/ecfs/prodn/.ecfs_k_env - faster)
 
    /bin/ksh << EOD
-if [[ $SMSHOST = c2a*(*) ]] ; then
-   . /usr/local/ecfs/prodn/.ecfs_k_env     # define ecfs
-elif [[ $SMSHOST = cca*(*) ]] ; then
    . /usr/local/apps/ecfs/2.0.13rc2/.ecfs_k_env     # define ecfs
-fi
 # copy
    if [ $action = to -o $action = fr ]; then
       ecp -o $host1$org $host2$dest || exit 1

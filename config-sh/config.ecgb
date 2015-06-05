@@ -128,8 +128,6 @@ RSYNC="rsync -e $RSH"
 
 # 4.2 For (mini-)SMS
 
-export FULLSMS
-FULLSMS=no
 
 export SMSMETER CDP
 SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}

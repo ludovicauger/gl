@@ -127,8 +127,6 @@ WHENCE=which
 export SMSTASKMAX
 SMSTASKMAX=32
 
-export FULLSMS
-FULLSMS=no
 
 export SMSMETER CDP
 SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}

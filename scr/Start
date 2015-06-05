@@ -192,7 +192,7 @@ if [ ! "$resume" ]; then
    rm -f %$EXP%*.active
    rm -f %$EXP%*=*
    if [ "$COMPCENTRE" = ECMWF -a "x$HOST1" != x ]; then
-      ${RSH-rsh} $HOST1 rm -rf $JOBOUTDIR/$EXP		# rsh, merely to avoid NFS at ECMWF
+      ${RSH-rsh} $HOST1 rm -rf $JOBOUTDIR/$EXP  # rsh, merely to avoid NFS at ECMWF 
    else
       rm -rf $JOBOUTDIR/$EXP
    fi
@@ -207,33 +207,38 @@ export STDOUT_PREFIX=HM_   # So mini-XCdp can find the collected logs
 # Disable the old graphics if the HTTP server is enabled
 [ ${mSMS_WEBPORT-1} -gt 0 ] && export mXCdp=DISABLE
 
-if [ "$FULLSMS" == yes ] ; then
-   echo "FULLSMS required in Env_system!"
-   echo "Prepare the playfile for FullSMS and exit..." 
-   echo "Check the playfile ($PLAYFILE.def) in $HM_DATA"
-   ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare $PLAYFILE > mSMS.log 2>&1
-   exit
-fi
-
 # Submit mSMS.pl to a batch queuing system if instructed so
-if [ "$QSUB" = yes -a -s $HM_LIB/scr/mSMS.job ]; then
+if [ "$SCHEDULER" = "ECFLOW" ]; then
+  cp $HM_LIB/scr/mSMS.job $HM_DATA
+  export_ENV.pl $HM_DATA/.mSMS_env_sh
+  ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare $PLAYFILE > ECF.log 2>&1 
+  ./mSMS.job >> ECF.log 2>&1 &
+  echo "loggings and error messages go to $HM_DATA:"
+  echo "   ECF.log contains log of ecflow"
+  exit
+elif [ "$SCHEDULER" = "MSMS" ]; then
+  if [ "$QSUB" = yes -a -s $HM_LIB/scr/mSMS.job ]; then
    cp $HM_LIB/scr/mSMS.job $HM_DATA
    # no automatic monitor in this case
    #[ ${mSMS_WEBPORT-1} -eq 1 ] && export mSMS_WEBPORT=2
    export SMSOPTS
    export_ENV.pl $HM_DATA/.mSMS_env_sh
    echo "--prepare" > $HM_DATA/.msmsopts
-   env __mSMS__=0 JOBOUTDIR=$HM_DATA perl -S Submit.pl $HM_DATA/mSMS.job
+   env __mSMS__=0 JOBOUTDIR=$HM_DATA perl -S $HM_LIB/scr/Submit.pl -d $HM_DATA $HM_DATA/mSMS.job
    echo "mSMS.pl submitted to batch queuing system,"
-else
+  else
    # Start the scheduler in the background
    ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare --play $PLAYFILE > mSMS.log 2>&1 &
    SMS_PROCESS=$!
    echo "mSMS.pl started in the background as process $SMS_PROCESS,"
+  fi
+  echo "loggings and error messages go to $HM_DATA:"
+  echo "   mSMS.log contains log of mini-SMS"
+  echo "   $PLAYFILE.log contains log of the run, produced by SMS"
+else
+  echo "Unkown scheduler:$SCHEDULER"
+  exit 1 
 fi
-echo "loggings and error messages go to $HM_DATA:"
-echo "   mSMS.log contains log of mini-SMS"
-echo "   $PLAYFILE.log contains log of the run, produced by SMS"
 
 # Start standalone monitor talking to mSMS over http connection
 if [ ${mSMS_WEBPORT-1} -eq 1 ]; then

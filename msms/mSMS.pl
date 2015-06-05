@@ -204,6 +204,7 @@ if ( not $webOK and $ENV{mSMS_SIGNAL_TRANSPORT} eq 'http' ) {
    die "mSMS_SIGNAL_TRANSPORT=http requires a working web server - ABORT!\n";
 }
 
+
 # useless to continue if this is an unmonitored `follow' run
 die  "a 'follow-run' is useless without monitoring; stopped" if ( !$xmon && $folo == 1 );
 # useless to continue if started from the monitor but monitoring disabled
@@ -1521,7 +1522,21 @@ sub MSMS{
    $xmon = Xinit() if $xmon;
 
 # initialize remote connections
-   $webOK = Winit() if $webOK;
+   #$webOK = Winit() if $webOK;
+   if ( $webOK ) {
+     $webOK = Winit() ;
+     # Save environment in case of later restarts
+     my $envfile = "_mSMS_env";
+     open(ENV,">$envfile") or die "cannot open $envfile for writing";
+     for (sort keys %ENV) {
+      # Skip function call defined in the environment
+      unless ( $ENV{$_} =~ /\(( ){0,}\)( ){0,}\{/ ) {
+       print ENV "\$ENV{$_}='$ENV{$_}';\n";
+      }
+     }
+   }
+
+     close(ENV);
 
 # a follow-run merely follows:
    ( &Follower, exit ) if ( $folo == 1 );
@@ -1860,6 +1875,10 @@ sub PrepDef{
 
 # flush print buffer from former scan
       if ($pbuf) {
+        if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
+          $pbuf =~ s/SMSTRIES/ECF_TRIES/g  ;
+          $pbuf =~ s/complete( {1,})1/defstatus complete/g  ;
+        } 
         print OUT $pbuf;
         $pbuf = "";
       }
@@ -1907,7 +1926,7 @@ sub PrepDef{
 # print a line number line to OUT if not between <PRE>'s
       if ( /^<PRE>$/ ) {
          $pre=1;
-         print OUT "#line $LNc - $LNr: comment\n" unless $loop;
+         print OUT "#line $LNc - $LNr: comment\n" unless ( $loop || $DEBUG > 0 ) ;
          push @{$LoopBody[$loop][$count]}, $_ if $loop; # add to loop body for correct line count
          next LINE;
       }
@@ -2053,7 +2072,7 @@ sub PrepDef{
                @{$LineBuf[$inloop]} = @{$LoopBody[$inloop][$count]};
                $LNu = $llnr[$inloop][$count];
             } else {
-               $pbuf .= sprintf "#line %d end loop $inloop.$count\n", $LNr + 1;
+               $pbuf .= sprintf "#line %d end loop $inloop.$count\n", $LNr + 1 unless $DEBUG > 0 ;
                $inloop--;
                # clean the loop buffers, if all loops are processed
                if ($inloop == 0) {
@@ -2106,63 +2125,63 @@ sub PrepDef{
 # treat inactive if-blocks
       if ( $iflevel && $activeblock[$iflevel] < 1 ) {
          if ( /^\s*endif/ ) {
-            print OUT "#line $LNr endif ($iflevel)\n";
+            print OUT "#line $LNr endif ($iflevel)\n" unless $DEBUG > 0 ;
             $iflevel--;
             next LINE;
          }
          if ( /^\s*if(eq|ne|lt|gt|le|ge|like|notlike)\s*\(([^,]*),([^)]*)/ ) {
             $iflevel++;
-            print OUT "#line $LNr inactive if $2 $1 $3 ($iflevel)\n";
+            print OUT "#line $LNr inactive if $2 $1 $3 ($iflevel)\n" if $DEBUG > 0 ;
             $activeblock[$iflevel] = -1;
             next LINE;
          }
          if ( /^\s*if\s*\((.+)\)/ ) {
             $iflevel++;
-            print OUT "#line $LNr inactive if '$1' ($iflevel)\n";
+            print OUT "#line $LNr inactive if '$1' ($iflevel)\n" if $DEBUG > 0 ;
             $activeblock[$iflevel] = -1;
             next LINE;
          }
          if ( /^\s*elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)/ ) {
             die "FATAL ERROR, found extra elsif after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
-               print OUT "#line $LNr elsif $2 $1 $3 ($iflevel)\n";
+               print OUT "#line $LNr elsif $2 $1 $3 ($iflevel)\n" if $DEBUG > 0 ;
                $activeblock[$iflevel] = 1 if (eval "\"$2\" $1 \"$3\"" ? 1 : 0);
             } else {
-               print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n";
+               print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n" if $DEBUG > 0 ;
             }
             next LINE;
          }
          if ( /^\s*elsif\s*\((.+)\)/ ) {
             die "FATAL ERROR, found extra elsif after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
-               print OUT "#line $LNr elsif '$1' ($iflevel)\n";
+               print OUT "#line $LNr elsif '$1' ($iflevel)\n" if $DEBUG > 0 ;
 	       my $test = $1;
 	       my $ret = eval $test;
                die "line $LNr elsif: '$test': $@\n" if($@);
                $activeblock[$iflevel] = 1 if ($ret);
             } else {
-               print OUT "#line $LNr inactive elsif '$1' ($iflevel)\n";
+               print OUT "#line $LNr inactive elsif '$1' ($iflevel)\n" if $DEBUG > 0 ;
             }
             next LINE;
          }
          if ( /^\s*elsif(like|notlike)\s*\(([^,]*),([^)]*)/ ) {
             die "FATAL ERROR, found extra elsif$1 after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
-               print OUT "#line $LNr elsif $2 $1 $3 ($iflevel)\n";
+               print OUT "#line $LNr elsif $2 $1 $3 ($iflevel)\n" if $DEBUG > 0 ;
                $activeblock[$iflevel] = 1 if ($1 eq "like" && $2 =~ /$3/);
                $activeblock[$iflevel] = 1 if ($1 eq "notlike" && $2 !~ /$3/);
             } else {
-               print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n";
+               print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n" if $DEBUG > 0 ;
             }
             next LINE;
          }
          if ( /^\s*else/ ) { # if the else block is the "true branch"
             die "FATAL ERROR, found extra else after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
-               print OUT "#line $LNr else ($iflevel)\n";
+               print OUT "#line $LNr else ($iflevel)\n" if $DEBUG > 0 ;
                $activeblock[$iflevel] = 2;
             } else {
-               print OUT "#line $LNr inactive else ($iflevel)\n";
+               print OUT "#line $LNr inactive else ($iflevel)\n" if $DEBUG > 0 ;
             }
             next LINE;
          }
@@ -2172,7 +2191,7 @@ sub PrepDef{
 # test if condition and active block treatment
       if ( /^\s*if(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)/ ) {
          $iflevel++;
-         print OUT "#line $LNr if $2 $1 $3 ($iflevel)\n";
+         print OUT "#line $LNr if $2 $1 $3 ($iflevel)\n"  if $DEBUG > 0 ;
          if ( eval "\"$2\" $1 \"$3\"" ? 1 : 0 ) {
            $activeblock[$iflevel] = 1;
          } else {
@@ -2182,7 +2201,7 @@ sub PrepDef{
       }
       if ( /^\s*if\s*\((.+)\)/ ) {
          $iflevel++;
-         print OUT "#line $LNr if '$1' ($iflevel)\n";
+         print OUT "#line $LNr if '$1' ($iflevel)\n" if $DEBUG > 0 ;
 	 my $test = $1;
 	 my $ret = eval $test ? 1 : 0;
 	 die "line $LNr if: '$test': $@\n" if($@);
@@ -2191,7 +2210,7 @@ sub PrepDef{
       }
       if ( /^\s*if(like|notlike)\s*\(([^,]*),([^)]*)/ ) {
          $iflevel++;
-         print OUT "#line $LNr if $3 $1 $2 ($iflevel)\n";
+         print OUT "#line $LNr if $3 $1 $2 ($iflevel)\n" if $DEBUG > 0 ;
          if ( $1 eq "like" ) {
             if ( $2 =~ /$3/ ) {
                $activeblock[$iflevel] = 1;
@@ -2208,7 +2227,7 @@ sub PrepDef{
          next LINE;
       }
       if ( /^\s*endif/ ) {
-         print OUT "#line $LNr endif ($iflevel)\n";
+         print OUT "#line $LNr endif ($iflevel)\n" if $DEBUIG > 0 ;
          $activeblock[$iflevel] = 0;
          $iflevel--;
          next LINE;
@@ -2220,13 +2239,13 @@ sub PrepDef{
            /^\s*elsif(like|notlike)\s*\(([^,]*),([^)]*)\)/ ||
            /^\s*elsif\s*\((.+)\)/ ) {
          die "FATAL ERROR, cannot associate elsif to any if-construct, line $LNr, stopped\n" if ($iflevel == 0 || $activeblock[$iflevel] == 2);
-         print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n";
+         print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n" if $DEBUG > 0 ;
          $activeblock[$iflevel] = -1;
          next LINE;
       }
       if ( /^\s*else/ ) {
          die "FATAL ERROR, cannot associate else to any if-construct, line $LNr, stopped\n" if ($iflevel == 0 || $activeblock[$iflevel] == 2);
-         print OUT "#line $LNr inactive else ($iflevel)\n";
+         print OUT "#line $LNr inactive else ($iflevel)\n" if $DEBUG > 0 ;
          $activeblock[$iflevel] = -2;
          next LINE;
       }
@@ -2238,11 +2257,15 @@ sub PrepDef{
 	 my $test = $2;
          my $ret = eval $test ? 1 : 0;
 	 die "FATAL ERROR, line $LNr, [ $test ]: $@" if($@);
-	 print OUT "#line $LNr [ $test ] -> '$ret'\n";
+	 print OUT "#line $LNr [ $test ] -> '$ret'\n" if $DEBUG > 0 ;
          next LINE unless $ret;   # no need to include 'complete 0'
 	 $_ = "$comp 1\n";
       }
 
+      if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
+        s/SMSTRIES/ECF_TRIES/g  ;
+        s/complete( {1,})1/defstatus complete/g  ;
+      }
       print OUT;
 
    }
@@ -3545,12 +3568,12 @@ sub ResolveInc{
             die "FATAL ERROR, couldn't locate include file $inc[1] in $ENV{PATH}; stopped";
         open(INC,"<$inc") || die "FATAL ERROR, couldn't open input include file $inc: $!; stopped";
         print STDERR " include $inc \n";
-        print OUT "# Start of $inc \n" ;
+        print OUT "# Start of $inc \n" if $DEBUG > 0 ;
         while ( <INC> ) {
            print OUT $_ ;
         }
         close(INC);
-        print OUT "# End of $inc \n" ;
+        print OUT "# End of $inc \n" if $DEBUG > 0 ;
       }
      print OUT $_ ;
 

@@ -33,7 +33,7 @@ else
 fi
 
 # =====================================export variables
-export DTG DTGBEG DTGEND LL FGAT OBSCUT PLAYFILE
+export DTG DTGBEG DTGEND LL FGAT OBSCUT PLAYFILE CHILDEXP
 
 case ${1?"no action specified"} in
    start|Start|resume|continue|install|Install|testbed|obsmon|obsmonprod|mitraillette)
@@ -65,6 +65,7 @@ case ${1?"no action specified"} in
             if [ $1 = testbed ] ; then
                # Run HARMONIE testbed
                PLAYFILE=${PLAYFILE-testbed}
+               CHILDEXP=${EXP}_child
             elif [ $1 = mitraillette ] ; then
                # Run mitraillette
                PLAYFILE=${PLAYFILE-mitraillette}

@@ -679,7 +679,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  # child experiment
  #
 
- my $starter = "unset EXP HM_CLA SMSMETER HM_LIB0 CDP Env_system HM_LIB1 f_JBBAL f_JBCV JBDIR ; ";
+ my $starter = "unset EXP HM_CLA SMSMETER HM_LIB0 CDP Env_system HM_LIB1 f_JBBAL f_JBCV JBDIR CASE ; ";
  if ( -s "config-sh/Harmonie" ){
    $starter .= "config-sh/Harmonie start HM_REV=$HM_LIB ";
  }else{
@@ -687,7 +687,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  }
  $starter .= "DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
  $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
- $starter .= "AUTOEXIT=1 " ;
+ $starter .= "AUTOEXIT=1 SCHEDULER=$ENV{SCHEDULER}" ;
  # Set SMSTASKMAX if wanted
  if ( defined($test_defs{$config}{'USE_SMSTASKMAX'}) ){
    if ( $test_defs{$config}{'USE_SMSTASKMAX'} > 0 ) {

@@ -7,33 +7,30 @@ Archive log files
 
 . functions.ksh
 
-if [ $FULLSMS == "no" ] ; then
-
-  if [ $SMSGRANDPARENT = $EXP ] ; then
-    LOGARCHIVE=$SMSPARENT
-  else
-    LOGARCHIVE=$SMSGRANDPARENT
-  fi
-  
-  if [ "$YMD" ] ; then
-   LARCHIVE=$ARCHIVE
-  else
-   LARCHIVE=$ARCHIVE_ROOT
-  fi
-
-  [[ -s $LARCHIVE ]] || mkdir -p $LARCHIVE
-
-  cd $JOBOUTDIR/%EXP%
-
-  # Archive all log files and job files except the Archive_log.* file
-
-  find $LOGARCHIVE -name "Archive_log.*" > $HM_DATA/log_exclude.$$
-  tar -cvf log_$LOGARCHIVE.tar -X $HM_DATA/log_exclude.$$ $LOGARCHIVE
-  gzip -f log_$LOGARCHIVE.tar
-  mv log_$LOGARCHIVE.tar.gz $LARCHIVE/.
-  rm -f $HM_DATA/log_exclude.$$
-
+if [ $SMSGRANDPARENT = $EXP ] ; then
+  LOGARCHIVE=$SMSPARENT
+else
+  LOGARCHIVE=$SMSGRANDPARENT
 fi
+  
+if [ "$YMD" ] ; then
+  LARCHIVE=$ARCHIVE
+else
+  LARCHIVE=$ARCHIVE_ROOT
+fi
+
+[[ -s $LARCHIVE ]] || mkdir -p $LARCHIVE
+
+cd $JOBOUTDIR/%EXP%
+
+# Archive all log files and job files except the Archive_log.* file
+
+find $LOGARCHIVE -name "Archive_log.*" > $HM_DATA/log_exclude.$$
+tar -cvf log_$LOGARCHIVE.tar -X $HM_DATA/log_exclude.$$ $LOGARCHIVE
+gzip -f log_$LOGARCHIVE.tar
+mv log_$LOGARCHIVE.tar.gz $LARCHIVE/.
+rm -f $HM_DATA/log_exclude.$$
+
 
 #
 # Get timing information for this family
