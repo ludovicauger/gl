@@ -331,9 +331,7 @@ sub return_job {
 }
 # ------------------------------------------------------------------------------
 sub build_list {
-  if ($#@ < 0) {
-    push @_, 'scalar','par';
-  }
+  push @_, 'scalar','par' unless(@_);
   foreach $f ( @_) {
     $my_list = $f."_list";
     $my_job  = $f."_job";
