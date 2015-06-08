@@ -194,6 +194,8 @@ REAL(KIND=JPRB)    :: ZDELP
 
 #ifndef __PGI
 INTRINSIC ERF
+#else
+REAL(KIND=JPRB) :: ERF
 #endif
 
 !! REAL(KIND=JPRB)    :: ZDMSSRC(KLON)
