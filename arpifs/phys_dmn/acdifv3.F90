@@ -142,7 +142,8 @@ SUBROUTINE ACDIFV3 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KSTEP,&
 !                            and various fixes
 !      I. Bastak-Duran, R. Brozkova 19-Jan-2013 : TOMs computations
 !      I. Bastak-Duran 22-October-2014: major rewriting.
-
+!      R. Brozkova     09-June-2015   : corrected vertical loop bounds in computation
+!                                       of ZDIFTS2 and ZDIFTQ2
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -626,8 +627,8 @@ ENDIF
 
 
 IF(LCOEFK_TOMS) THEN
-ZDIFTS2(KIDIA:KFDIA,KTDIA-1:KLEV)   =PDIFTS(KIDIA:KFDIA,KTDIA:KLEV)
-ZDIFTQ2(KIDIA:KFDIA,KTDIA-1:KLEV)   =PDIFTQ(KIDIA:KFDIA,KTDIA:KLEV)
+ZDIFTS2(KIDIA:KFDIA,KTDIA-1:KLEV)   =PDIFTS(KIDIA:KFDIA,KTDIA-1:KLEV)
+ZDIFTQ2(KIDIA:KFDIA,KTDIA-1:KLEV)   =PDIFTQ(KIDIA:KFDIA,KTDIA-1:KLEV)
 
 
 !*
