@@ -79,6 +79,7 @@ for base in $bases; do
 
     # Check if we already have a data base
     # If statistics is found, it must be checked for too old data or if cycle already exists
+    make_index=0
     if [ -f $EXTRARCH/$OBSMON_EXP/$basedir/ts/$base.db ]; then
       echo "An existing data base was found."
       echo "Will remove records older than $FIRST_DTG and already existing records for this cycle (DTG=${DTG})"
@@ -91,11 +92,17 @@ for base in $bases; do
       time $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db "pragma temp_store=1; pragma temp_store_directory=\"$WDIR\";VACUUM;"
     else
       echo "No existing accumulated statistics found. Will create it from scratch."
+      make_index=1
     fi
 
     # Accumulate statistics created from this run
     touch $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db
     time $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db ".read ${base}.sql"
+
+    # Create index on DTG to improve usability A LOT
+    if [ "$make_index" -eq "1" ]; then
+      time $BINDIR/sqlite3 -vfs unix-none $db "pragma temp_store=1; pragma temp_store_directory=\"$WDIR\"; create index test_index on usage(DTG);"
+    fi
 
     # Now we can remove the sql file
     [ -f ${base}.sql ] && rm ${base}.sql
