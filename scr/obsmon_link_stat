@@ -65,7 +65,7 @@ for base in $bases; do
     #                                        #
     ##########################################
 
-    # Enable this to keep only the TIME_PERIOD last days in your SQLite tables
+    # Enable this to keep only the TIME_PERIOD last hours in your SQLite tables
     # Useful for long (operational) experiments
     #TIME_PERIOD=720
     if [ "$TIME_PERIOD" != "" ]; then
@@ -83,16 +83,19 @@ for base in $bases; do
       echo "An existing data base was found."
       echo "Will remove records older than $FIRST_DTG and already existing records for this cycle (DTG=${DTG})"
 
+      date
       # Delete records
-      $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db "DELETE FROM obsmon WHERE DTG <= $FIRST_DTG OR DTG == $DTG"
-      $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db "DELETE FROM usage WHERE DTG <= $FIRST_DTG OR DTG == $DTG" 
+      time $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db "DELETE FROM obsmon WHERE DTG <= $FIRST_DTG OR DTG == $DTG"
+      time $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db "DELETE FROM usage WHERE DTG <= $FIRST_DTG OR DTG == $DTG"
+      date
+      time $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db "pragma temp_store=1; pragma temp_store_directory=\"$WDIR\";VACUUM;"
     else
       echo "No existing accumulated statistics found. Will create it from scratch."
     fi
 
     # Accumulate statistics created from this run
     touch $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db
-    $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db ".read ${base}.sql"
+    time $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db ".read ${base}.sql"
 
     # Now we can remove the sql file
     [ -f ${base}.sql ] && rm ${base}.sql

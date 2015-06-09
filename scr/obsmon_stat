@@ -21,7 +21,7 @@ if [ "$#" -ne "2" ]; then
   exit 1
 else
 
-  maxPartsAtSameTime=183
+  maxPartsAtSameTime=50
   # Set base
   BASE=$1
   base=`echo $BASE | tr '[:upper:]' '[:lower:]'`
