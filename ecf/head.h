@@ -28,7 +28,12 @@ ecflow_client --alter add variable ECF_KILL_CMD "$killcmd" %ECF_NAME%
 ERROR() {
    set +e                      # Clear -e flag, so we don't fail
                                # Syncing logs between cca/ccb  and ecgb
-           
+      cat << \EndOnERR
+ERROR:SMSABORT_HM
+</PRE>
+<PRE>
+EndOnERR
+
    ecflow_client --abort=trap  # Notify ecFlow that something went wrong, using 'trap' as the reason
    trap 0                      # Remove the trap
    exit 0                      # End the script

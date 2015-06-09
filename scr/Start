@@ -211,7 +211,7 @@ export STDOUT_PREFIX=HM_   # So mini-XCdp can find the collected logs
 if [ "$SCHEDULER" = "ECFLOW" ]; then
   cp $HM_LIB/scr/mSMS.job $HM_DATA
   export_ENV.pl $HM_DATA/.mSMS_env_sh
-  ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare $PLAYFILE > ECF.log 2>&1 
+  ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare $PLAYFILE --debug 0 > ECF.log 2>&1 
   ./mSMS.job >> ECF.log 2>&1 &
   echo "loggings and error messages go to $HM_DATA:"
   echo "   ECF.log contains log of ecflow"

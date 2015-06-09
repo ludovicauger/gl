@@ -1926,7 +1926,7 @@ sub PrepDef{
 # print a line number line to OUT if not between <PRE>'s
       if ( /^<PRE>$/ ) {
          $pre=1;
-         print OUT "#line $LNc - $LNr: comment\n" unless ( $loop || $DEBUG > 0 ) ;
+         print OUT "#line $LNc - $LNr: comment\n" unless ( $loop || $DEBUG == 0 ) ;
          push @{$LoopBody[$loop][$count]}, $_ if $loop; # add to loop body for correct line count
          next LINE;
       }
@@ -1979,7 +1979,7 @@ sub PrepDef{
             $frmt[$loop][$count] = '';
          }
          $llnr[$loop][$count] = $LNr - 1; # the -1 is to account for the following info line
-         push @{$LoopBody[$loop][$count]}, "#line $LNr loop ${loop}.${count} -- $index[$loop][$count] = \@$index[$loop][$count]\@\n";
+         push @{$LoopBody[$loop][$count]}, "#line $LNr loop ${loop}.${count} -- $index[$loop][$count] = \@$index[$loop][$count]\@\n" if $DEBUG > 0;
          next LINE;
       }
       if ( /^nestloop (\d+) (\S+) (\S+) (\S+)$/ ) {
@@ -2072,7 +2072,7 @@ sub PrepDef{
                @{$LineBuf[$inloop]} = @{$LoopBody[$inloop][$count]};
                $LNu = $llnr[$inloop][$count];
             } else {
-               $pbuf .= sprintf "#line %d end loop $inloop.$count\n", $LNr + 1 unless $DEBUG > 0 ;
+               $pbuf .= sprintf "#line %d end loop $inloop.$count\n", $LNr + 1 if $DEBUG > 0 ;
                $inloop--;
                # clean the loop buffers, if all loops are processed
                if ($inloop == 0) {
@@ -2091,7 +2091,7 @@ sub PrepDef{
                }
             }
          }
-         if ( ! $activeblock && /^#line (\d+) loop/ ) {
+         if ( ! $activeblock && /^#line (\d+) loop/ && $DEBUG > 0) {
             # print indication for inactive loops for the sake of completeness
             s/#line (\d+) loop/#line $1 inactive loop/;
             $pbuf = $_;
@@ -2125,7 +2125,7 @@ sub PrepDef{
 # treat inactive if-blocks
       if ( $iflevel && $activeblock[$iflevel] < 1 ) {
          if ( /^\s*endif/ ) {
-            print OUT "#line $LNr endif ($iflevel)\n" unless $DEBUG > 0 ;
+            print OUT "#line $LNr endif ($iflevel)\n" if $DEBUG > 0 ;
             $iflevel--;
             next LINE;
          }

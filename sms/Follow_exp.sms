@@ -23,7 +23,7 @@
 
  if [ $FOLLOW_EXP -eq 1 ] ; then
 
-   if [ $SCHEDULER = ECFLOW ] ; then
+   if [[ $SCHEDULER =~ [eE][cC][fF][lL][oO][wW] ]] ; then
 
     #
     # Listen to a ECFLOW suite
