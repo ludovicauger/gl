@@ -30,9 +30,9 @@ Trapbody () {
       echo "$0: moved working directory to `pwd`/Failed_$_this_"
    fi
      if [ $SCHEDULER = "ECFLOW" ] ; then
-       cd $1 || ecflow_client --host $ECF_NODE --port $ECF_PORT --abort
+       ecflow_client --host $ECF_NODE --port $ECF_PORT --abort
      else
-       cd $1 || exit 1
+       exit 1
      fi
    fi
 }
@@ -41,9 +41,9 @@ function conv {
   if [ "$#" -ne "3" -a "$#" -ne "4" ]; then
     echo "USAGE: $0 CONV_MODE FA-file LFI-file [FA-file to create from]"
     if [ $SCHEDULER = "ECFLOW" ] ; then
-      cd $1 || ecflow_client --host $ECF_NODE --port $ECF_PORT --abort
+      ecflow_client --host $ECF_NODE --port $ECF_PORT --abort
     else
-      cd $1 || exit 1
+      exit 1
     fi
   fi
   CONV_MODE=$1
@@ -68,9 +68,9 @@ function conv {
     *)
       echo "$CONV_MODE not implemented!"
     if [ $SCHEDULER = "ECFLOW" ] ; then
-      cd $1 || ecflow_client --host $ECF_NODE --port $ECF_PORT --abort
+      ecflow_client --host $ECF_NODE --port $ECF_PORT --abort
     else
-      cd $1 || exit 1
+       exit 1
     fi
     ;;
   esac
