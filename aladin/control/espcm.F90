@@ -108,7 +108,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KCPLSPEC2
 INTEGER(KIND=JPIM), INTENT(IN) :: KCPLSPEC2V
 TYPE(TLAP)    ,INTENT(IN)  :: YDLAP
 TYPE(TLEP)    ,INTENT(IN)  :: YDLEP
-TYPE(spectral_field), INTENT(INOUT) :: YDSP
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
 
 !     ------------------------------------------------------------------
 

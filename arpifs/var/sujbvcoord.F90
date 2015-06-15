@@ -287,7 +287,7 @@ ENDDO
 
 DO JROF=IST,IEND
   IF (MAXVAL( ZP_JBVCOORD(JROF,1:NFLEVG-1) &
-     & -ZP_JBVCOORD(JROF,2:NFLEVG  ))>0.0_JPRB) then  
+     & -ZP_JBVCOORD(JROF,2:NFLEVG  ))>0.0_JPRB) THEN  
 
     WRITE (NULERR,*) 'ERROR: Jb vertical levels are not monotonic'
     WRITE (NULERR,*) 'Example profile at jrof=',jrof,' jlev=',jlev, &
@@ -378,7 +378,7 @@ DO JJROF=IST,IEND
 ENDDO
 
 IF (MINVAL(T_INTERP(IST:IEND)) < 0.0_JPRB ) THEN
-  call abor1 ('SUJBVCOORD: negative T_INTERP')
+  CALL ABOR1 ('SUJBVCOORD: negative T_INTERP')
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUJBVCOORD:T_INTERP',1,ZHOOK_HANDLE)

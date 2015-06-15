@@ -1,4 +1,4 @@
-SUBROUTINE WRMLPP(CDCONF,YDSPEC,PTRAJEC)
+SUBROUTINE WRMLPP(YDGFL,YDGFL5,YDSURF,CDCONF,YDSPEC,PTRAJEC)
 
 !**** *WRMLPP*  - writes out the model level fields of the model
 
@@ -42,8 +42,12 @@ SUBROUTINE WRMLPP(CDCONF,YDSPEC,PTRAJEC)
 !      M.Hamrud      01-DEC-2003 CY28R1 Cleaning
 !      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !      F. Vana  28-Nov-2013 : Redesigned trajectory handling
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
+USE YOMGFL   , ONLY : TGFL
+USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LGRBOP   ,LECFPOS
@@ -54,12 +58,13 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 TYPE(TRAJ_TYPE),OPTIONAL,INTENT(IN) :: PTRAJEC
-
 !     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -79,13 +84,13 @@ IF (LHOOK) CALL DR_HOOK('WRMLPP',0,ZHOOK_HANDLE)
 !*       1.1   GRIB OUTPUT
 
 IF(LGRBOP.AND.(.NOT.LECFPOS)) THEN
-  CALL WRMLPPG(YDSPEC, PTRAJEC=PTRAJEC)
+  CALL WRMLPPG(YDGFL,YDGFL5,YDSURF,YDSPEC, PTRAJEC=PTRAJEC)
 ENDIF
 
 !*       1.2   ARPEGE FILE OUTPUT
 
 IF(.NOT.LGRBOP) THEN
-  CALL WRMLPPA(CDCONF)
+  CALL WRMLPPA(YDGFL,YDGFL5,YDSURF,CDCONF)
 ENDIF
 
 !     ------------------------------------------------------------------

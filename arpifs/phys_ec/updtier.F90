@@ -116,7 +116,7 @@ ENDIF
 !--
 
 
-IF (LCentredTimeSZA) THEN
+IF (LCENTREDTIMESZA) THEN
   ! IZT is the number of seconds into the forecast and is already half
   ! a model timestep ahead.  For radiation every timestep (KRADFR=1),
   ! we don't want to modify this, hence the -1 below.

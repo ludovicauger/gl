@@ -1,4 +1,4 @@
-SUBROUTINE CAININ(YDVAZX)
+SUBROUTINE CAININ(YDGFL,YDVAZX)
 
 !     Purpose.
 !     --------
@@ -25,15 +25,16 @@ SUBROUTINE CAININ(YDVAZX)
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        L.Isaksen     05-Sep-2005 Adapt for grid point q
 !        M.Fisher      15-Feb-2013 CVA_DATA
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMSP    , ONLY : SPA3
-USE YOMGFL   , ONLY : YRGFL
 USE YOM_YGFL , ONLY : YGFL
 USE YOMMP    , ONLY : YRMP
 USE YOMSATS  , ONLY : TOVSCVX, NVATOVLEN
@@ -48,8 +49,9 @@ USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
 IMPLICIT NONE
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
-INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend, il, jj, jghg
+INTEGER(KIND=JPIM) :: JL, JS, JF, II, JG, IBEG, IEND, IL, JJ, JGHG
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -65,31 +67,31 @@ ASSOCIATE(NGHG=>YGFL%NGHG, YGHG=>YGFL%YGHG, YO3=>YGFL%YO3, YQ=>YGFL%YQ, &
  & NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, NSPEC2=>YRDIM%NSPEC2, &
  & NS3D=>YRDIMF%NS3D, &
  & NFLEVL=>YRDIMV%NFLEVL, &
- & GFL=>YRGFL%GFL, &
+ & GFL=>YDGFL%GFL, &
  & NBSETLEV=>YRMP%NBSETLEV, NPSP=>YRMP%NPSP)
 
 IF (JB_STRUCT%WJBCONF%LJBWAVELET) CALL ABOR1 ('CAININ CANNOT BE USED WITH WAVELET JB')
 
 ! Initial condition
 ! -----------------
-IF (YDVAZX%linitcv) THEN
-  ii=0
+IF (YDVAZX%LINITCV) THEN
+  II=0
   IF (NPSP==1) THEN
-    DO jf=1,CVA_DATA%NVA2D
-      DO js=1,NSPEC2
-        ii=ii+1
-        YDVAZX%initcv%data(ii)=SPA3%SP2D(js,jf)
+    DO JF=1,CVA_DATA%NVA2D
+      DO JS=1,NSPEC2
+        II=II+1
+        YDVAZX%INITCV%DATA(II)=SPA3%SP2D(JS,JF)
       ENDDO
     ENDDO
   ENDIF
   IF (NS3D > CVA_DATA%NVA3D) THEN
     CALL ABOR1('CAININ: UNEXPECTED INCONSITENCY NS3D > CVA_DATA%NVA3D ')
   ENDIF
-  DO jf=1,NS3D
-    DO js=1,NSPEC2
-      DO jl=1,NFLEVL
-        ii=ii+1
-        YDVAZX%initcv%data(ii)=SPA3%SP3D(jl,js,jf)
+  DO JF=1,NS3D
+    DO JS=1,NSPEC2
+      DO JL=1,NFLEVL
+        II=II+1
+        YDVAZX%INITCV%DATA(II)=SPA3%SP3D(JL,JS,JF)
       ENDDO
     ENDDO
   ENDDO
@@ -99,20 +101,20 @@ IF (YDVAZX%linitcv) THEN
     IF (YQ%LGP) THEN
       CALL DIR_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YQ%MP,:))
-      DO js=1,NSPEC2
-        DO jl=1,NFLEVL
-          ii=ii+1
-          YDVAZX%initcv%data(ii)=ZSP(jl,js)
+      DO JS=1,NSPEC2
+        DO JL=1,NFLEVL
+          II=II+1
+          YDVAZX%INITCV%DATA(II)=ZSP(JL,JS)
         ENDDO
       ENDDO
     ENDIF
     IF (YO3%LGP) THEN
       CALL DIR_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YO3%MP,:))
-      DO js=1,NSPEC2
-        DO jl=1,NFLEVL
-          ii=ii+1
-          YDVAZX%initcv%data(ii)=ZSP(jl,js)
+      DO JS=1,NSPEC2
+        DO JL=1,NFLEVL
+          II=II+1
+          YDVAZX%INITCV%DATA(II)=ZSP(JL,JS)
         ENDDO
       ENDDO
     ENDIF
@@ -120,83 +122,83 @@ IF (YDVAZX%linitcv) THEN
       IF (YGHG(JGHG)%LGP) THEN
         CALL DIR_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
          & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
-        DO js=1,NSPEC2
-          DO jl=1,NFLEVL
-            ii=ii+1
-            YDVAZX%initcv%data(ii)=ZSP(jl,js)
+        DO JS=1,NSPEC2
+          DO JL=1,NFLEVL
+            II=II+1
+            YDVAZX%INITCV%DATA(II)=ZSP(JL,JS)
           ENDDO
         ENDDO
       ENDIF
     ENDDO
     DEALLOCATE(ZSP)
   ENDIF
-  IF (SIZE(YDVAZX%initcv%data)/=ii) CALL ABOR1('CAININ: initcv wrong length')
+  IF (SIZE(YDVAZX%INITCV%DATA)/=II) CALL ABOR1('CAININ: initcv wrong length')
 ENDIF
 
 ! Model error
 ! -----------
-IF (YDVAZX%nmoderr>0) THEN
-  ii=0
-  il=SPCTLMODERR%nspsizel
-  DO jj=1,NDIM_MODERR
-    CALL GRID2SPEC(GPMODERR(jj),SPGPMODERR)
-    CALL SPEC_CONCAT(SPMODERR(jj),SPGPMODERR,SPCTLMODERR)
-    YDVAZX%MODERR(ii+1:ii+il)=SPCTLMODERR
-    ii=ii+il
+IF (YDVAZX%NMODERR>0) THEN
+  II=0
+  IL=SPCTLMODERR%NSPSIZEL
+  DO JJ=1,NDIM_MODERR
+    CALL GRID2SPEC(GPMODERR(JJ),SPGPMODERR)
+    CALL SPEC_CONCAT(SPMODERR(JJ),SPGPMODERR,SPCTLMODERR)
+    YDVAZX%MODERR(II+1:II+IL)=SPCTLMODERR
+    II=II+IL
   ENDDO
-  IF (ii/=SIZE(YDVAZX%MODERR)) CALL ABOR1('CAININ: moderr wrong length')
+  IF (II/=SIZE(YDVAZX%MODERR)) CALL ABOR1('CAININ: moderr wrong length')
 ENDIF
 
 ! TOVS control variable
 ! ---------------------
-IF (YDVAZX%ltovscv) THEN
-  ii=0
-  DO jf=1,CVA_DATA%NVATOVV
-    DO js=1,NVATOVLEN
-      ii=ii+1
-      YDVAZX%tovscv(ii)=TOVSCVX(js,jf)
+IF (YDVAZX%LTOVSCV) THEN
+  II=0
+  DO JF=1,CVA_DATA%NVATOVV
+    DO JS=1,NVATOVLEN
+      II=II+1
+      YDVAZX%TOVSCV(II)=TOVSCVX(JS,JF)
     ENDDO
   ENDDO
-  IF (ii/=SIZE(YDVAZX%tovscv)) &
+  IF (II/=SIZE(YDVAZX%TOVSCV)) &
    & CALL ABOR1('CAININ: TOVS control variable wrong length')  
 ENDIF
 
 ! TS control variable
 ! ---------------------
- IF (YDVAZX%ltscv) THEN
-   ii=0
-     DO js=1,NOBNTV
-       ii=ii+1
-       YDVAZX%tscv(ii)=TSCVX(js)
+ IF (YDVAZX%LTSCV) THEN
+   II=0
+     DO JS=1,NOBNTV
+       II=II+1
+       YDVAZX%TSCV(II)=TSCVX(JS)
    ENDDO
-   IF (ii/=SIZE(YDVAZX%tscv)) CALL ABOR1('CAIN: TS control variable wrong length')
+   IF (II/=SIZE(YDVAZX%TSCV)) CALL ABOR1('CAIN: TS control variable wrong length')
  ENDIF
 
 
 ! MEAN WIND (LAM)
 ! ---------------
-IF (YDVAZX%lam1d) THEN
-  ii=0
-  DO jf=1,CVA_DATA%NVA1D
-    DO jl=1,NFLEVL
-      ii=ii+1
-      YDVAZX%lamcv(ii)=SPA3%SP1D(jl,jf)
+IF (YDVAZX%LAM1D) THEN
+  II=0
+  DO JF=1,CVA_DATA%NVA1D
+    DO JL=1,NFLEVL
+      II=II+1
+      YDVAZX%LAMCV(II)=SPA3%SP1D(JL,JF)
     ENDDO
   ENDDO
-  IF (ii/=SIZE(YDVAZX%lamcv)) &
+  IF (II/=SIZE(YDVAZX%LAMCV)) &
    & CALL ABOR1('CAININ: LAM control variable wrong length')  
 ENDIF
 
 ! Obs bias parameter estimation
 ! -----------------------------
 IF (LVARBC) THEN
-  IF (NOBPARAM/=SIZE(YDVAZX%params)) &
+  IF (NOBPARAM/=SIZE(YDVAZX%PARAMS)) &
    & CALL ABOR1('CAININ: Parameter section of control variable wrong length')  
-  ibeg = 1
-  DO jg = 1, NOBGROUP
-    iend = ibeg + YVARBC(jg)%NPARAM - 1
-    YDVAZX%params(ibeg:iend) = YVARBC(jg)%APARAMS
-    ibeg = iend + 1
+  IBEG = 1
+  DO JG = 1, NOBGROUP
+    IEND = IBEG + YVARBC(JG)%NPARAM - 1
+    YDVAZX%PARAMS(IBEG:IEND) = YVARBC(JG)%APARAMS
+    IBEG = IEND + 1
   ENDDO
 ENDIF
 

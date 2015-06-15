@@ -30,8 +30,8 @@ CHARACTER(LEN=*)    , INTENT(IN) :: CDFILE
 TYPE(CONTROL_VECTOR), INTENT(IN) :: YDCV
 
 TYPE(SPECTRAL_FIELD) :: YLSP
-INTEGER(KIND=JPIM) :: jj,ii,il,isecloc(44)
-CHARACTER(LEN=1) :: clmode
+INTEGER(KIND=JPIM) :: JJ,II,IL,ISECLOC(44)
+CHARACTER(LEN=1) :: CLMODE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "write_spec_grib.intfb.h"
@@ -41,26 +41,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('WRITE_CTLVEC_GRIB',0,ZHOOK_HANDLE)
 
-clmode="w"
+CLMODE="w"
 
 ! Initial condition
 ! -----------------
-IF (YDCV%linitcv) THEN
-  IF (YDCV%lwaveletjb) THEN
+IF (YDCV%LINITCV) THEN
+  IF (YDCV%LWAVELETJB) THEN
     CALL WRITE_WAVELET_INITCV_GRIB (YDCV,CDFILE)
   ELSE
-    isecloc(:)  = -999
-    isecloc(37) = 20
-    isecloc(39) = 33
-    isecloc(42) = NUPTRA
-    isecloc(43) = MUPTRA
+    ISECLOC(:)  = -999
+    ISECLOC(37) = 20
+    ISECLOC(39) = 33
+    ISECLOC(42) = NUPTRA
+    ISECLOC(43) = MUPTRA
 
-    CALL ALLOCATE_SPEC(YLSP,YDCV%nsmax,YDCV%nmsmax, &
-                     & YDCV%ns3d,YDCV%ns2d,CVA_DATA%NGRBVAR)
-    YLSP=YDCV%initcv%data
+    CALL ALLOCATE_SPEC(YLSP,YDCV%NSMAX,YDCV%NMSMAX, &
+                     & YDCV%NS3D,YDCV%NS2D,CVA_DATA%NGRBVAR)
+    YLSP=YDCV%INITCV%DATA
 
-    CALL WRITE_SPEC_GRIB(CDFILE,YLSP,clmode,isecloc)
-    clmode="a"
+    CALL WRITE_SPEC_GRIB(CDFILE,YLSP,CLMODE,ISECLOC)
+    CLMODE="a"
 
     CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
@@ -68,23 +68,23 @@ ENDIF
 
 ! Model error
 ! -----------
-IF (YDCV%nmoderr>0) THEN
-  isecloc(:)  = -999
-  isecloc(37) = 25
-  isecloc(39) = 35
-  isecloc(43) = YDCV%nmoderr
-  isecloc(44) = NTYPE_MODERR
+IF (YDCV%NMODERR>0) THEN
+  ISECLOC(:)  = -999
+  ISECLOC(37) = 25
+  ISECLOC(39) = 35
+  ISECLOC(43) = YDCV%NMODERR
+  ISECLOC(44) = NTYPE_MODERR
 
-  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%nve3d,YDCV%nve2d,NGRBMERRCTL)
-  ii=0
-  il=YLSP%nspsizel
-  DO jj=1,YDCV%nmoderr
-    isecloc(42)=jj
-    YLSP=YDCV%MODERR(ii+1:ii+il)
-    ii=ii+il
+  CALL ALLOCATE_SPEC(YLSP,YDCV%NSERR,0,YDCV%NVE3D,YDCV%NVE2D,NGRBMERRCTL)
+  II=0
+  IL=YLSP%NSPSIZEL
+  DO JJ=1,YDCV%NMODERR
+    ISECLOC(42)=JJ
+    YLSP=YDCV%MODERR(II+1:II+IL)
+    II=II+IL
 
-    CALL WRITE_SPEC_GRIB(CDFILE,YLSP,clmode,isecloc)
-    clmode="a"
+    CALL WRITE_SPEC_GRIB(CDFILE,YLSP,CLMODE,ISECLOC)
+    CLMODE="a"
 
   ENDDO
   CALL DEALLOCATE_SPEC(YLSP)
@@ -98,19 +98,19 @@ ENDIF
 
 ! TOVS
 ! ----
-IF (YDCV%ltovscv) THEN
+IF (YDCV%LTOVSCV) THEN
   WRITE(NULOUT,*)'WRITE_CTLVEC_GRIB: No GRIB for TOVS control variable'
 ENDIF
 
 ! TS
 ! --
-IF (YDCV%ltscv) THEN
+IF (YDCV%LTSCV) THEN
   WRITE(NULOUT,*)'WRITE_CTLVEC_GRIB: No GRIB for TS control variable'
 ENDIF
 
 ! LAM1D MEAN WIND
 ! ---------------
-IF (YDCV%lam1d) THEN
+IF (YDCV%LAM1D) THEN
   WRITE(NULOUT,*)'WRITE_CTLVEC_GRIB: No GRIB for LAM1D control variable'
 ENDIF
 

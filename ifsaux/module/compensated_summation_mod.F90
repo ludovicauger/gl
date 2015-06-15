@@ -197,7 +197,7 @@ SUBROUTINE COMPENSATED_SUM_OMP (P,KN,PCORR,PERR)
   REAL(KIND=JPRB),    INTENT(INOUT) :: P(KN)
   REAL(KIND=JPRB),    INTENT(OUT)   :: PCORR, PERR
 
-  REAL(KIND=JPRB), ALLOCATABLE :: zerrs(:),zcors(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: ZERRS(:),ZCORS(:)
   REAL(KIND=JPRB) :: ZX,ZZ
   INTEGER(KIND=JPIM) :: J,JCHUNK,ILEN,INCHUNKS,IMINLEN,ILENCHUNK, &
                     & INTHREADS,I,ISTART,IEND
@@ -241,8 +241,8 @@ SUBROUTINE COMPENSATED_SUM_OMP (P,KN,PCORR,PERR)
 !--- It is vital that these 4 lines are not optimized
     ZX        = P(I) + P(I-ILEN)
     ZZ        = ZX   - P(I)
-    P(I-ILEN) = (p(I)-(ZX-ZZ)) + (P(I-ILEN)-ZZ)
-    p(I)      = ZX
+    P(I-ILEN) = (P(I)-(ZX-ZZ)) + (P(I-ILEN)-ZZ)
+    P(I)      = ZX
 !--- accumulate the result and its error bound
     PCORR     = PCORR + P(I-ILEN)
     PERR      = PERR  + ABS(P(I-ILEN))
@@ -340,7 +340,7 @@ SUBROUTINE COMPENSATED_DOT_PRODUCT_OMP (P1,P2,PW,POUT,KN,PCORR,PERR)
   REAL(KIND=JPRB),    INTENT(OUT)          :: POUT(KN)
   REAL(KIND=JPRB),    INTENT(OUT)          :: PCORR, PERR
 
-  REAL(KIND=JPRB), ALLOCATABLE :: zerrs(:),zcors(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: ZERRS(:),ZCORS(:)
   REAL(KIND=JPRB) :: ZX,ZZ
   INTEGER(KIND=JPIM) :: J,JCHUNK,ILEN,INCHUNKS,IMINLEN,ILENCHUNK, &
                     & INTHREADS,I,ISTART,IEND

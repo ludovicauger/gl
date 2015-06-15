@@ -1,4 +1,4 @@
-subroutine raingg_obsop (kstart, kend, kproma, klev, &  ! in    : dimensions       
+SUBROUTINE RAINGG_OBSOP (KSTART, KEND, KPROMA, KLEV, &  ! in    : dimensions       
                       & yd_raingg_phys, yd_raingg_rr)    ! in/out: 2d/3d fields, FW
 
 !**** Observation operator for 4D-Var with rain gauge observations
@@ -14,88 +14,88 @@ subroutine raingg_obsop (kstart, kend, kproma, klev, &  ! in    : dimensions
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook, dr_hook
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yomraingg, only: raingg_phys_type, raingg_rr_type, &
-                   & raingg_ok, raingg_sea, raingg_rr_low, &
-                   & repslog, rr_min, nacclx, kaccl
-use yomvar  , only: nsim4d
-use yomct0  , only: nconf, lifstraj, lscreen
+USE YOMRAINGG, ONLY: RAINGG_PHYS_TYPE, RAINGG_RR_TYPE, &
+                   & RAINGG_OK, RAINGG_SEA, RAINGG_RR_LOW, &
+                   & REPSLOG, RR_MIN, NACCLX, KACCL
+USE YOMVAR  , ONLY: NSIM4D
+USE YOMCT0  , ONLY: NCONF, LIFSTRAJ, LSCREEN
 
-implicit none
+IMPLICIT NONE
           
 !* Common variables
-integer (kind=jpim), intent    (in)    :: kstart, kend, kproma, klev
+INTEGER (KIND=JPIM), INTENT    (IN)    :: KSTART, KEND, KPROMA, KLEV
 
-type (raingg_phys_type), intent (inout) :: yd_raingg_phys (kproma)
-type (raingg_rr_type)  , intent (inout) :: yd_raingg_rr   (kproma)
+TYPE (RAINGG_PHYS_TYPE), INTENT (INOUT) :: YD_RAINGG_PHYS (KPROMA)
+TYPE (RAINGG_RR_TYPE)  , INTENT (INOUT) :: YD_RAINGG_RR   (KPROMA)
 
 ! Local variables
-real    (kind=jprb) :: zconv, zprec_mmh, zlogrr_min
-integer (kind=jpim) :: iprof, inprof, i, iaccl
-integer (kind=jpim), dimension (kproma) :: jprof
+REAL    (KIND=JPRB) :: ZCONV, ZPREC_MMH, ZLOGRR_MIN
+INTEGER (KIND=JPIM) :: IPROF, INPROF, I, IACCL
+INTEGER (KIND=JPIM), DIMENSION (KPROMA) :: JPROF
 
 ! adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
 
-if (lhook) call dr_hook ('RAINGG_OBSOP',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('RAINGG_OBSOP',0,ZHOOK_HANDLE)
   
 ! Equivalent of rr_min in log-space
-zlogrr_min=log(rr_min + repslog)
+ZLOGRR_MIN=LOG(RR_MIN + REPSLOG)
 
 ! Loop over possible accumulation lengths
-do iaccl = 1, nacclx
+DO IACCL = 1, NACCLX
 
   ! Conversion factor from mm over accumulation period to mm/h
-  zconv=1.0_JPRB/float(kaccl(iaccl))
+  ZCONV=1.0_JPRB/FLOAT(KACCL(IACCL))
 
   !* Land/sea mask screening in first high res. trajectory or at beginning of minimization
-  if ( (lscreen .and. lifstraj) .or. (nconf == 131 .and. nsim4d == 0) ) then
+  IF ( (LSCREEN .AND. LIFSTRAJ) .OR. (NCONF == 131 .AND. NSIM4D == 0) ) THEN
   !  print*,'Rejecting sea points'
-    do i = kstart, kend
+    DO I = KSTART, KEND
       !* Reject sea points (resolution dependent) 
-      if (yd_raingg_phys (i) % lsm < 0.05_JPRB) &
-        & yd_raingg_rr (i) % screen (iaccl) = ibset (yd_raingg_rr (i) % screen (iaccl), raingg_sea)
-    enddo
-  endif
+      IF (YD_RAINGG_PHYS (I) % LSM < 0.05_JPRB) &
+        & YD_RAINGG_RR (I) % SCREEN (IACCL) = IBSET (YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_SEA)
+    ENDDO
+  ENDIF
   
   !* Screening in low resolution trajectory at beginning of minimization
-  if ( nconf == 131 .and. nsim4d == 0 ) then
+  IF ( NCONF == 131 .AND. NSIM4D == 0 ) THEN
   !  print*,'Rejecting too low rain values'
-    do i = kstart, kend
+    DO I = KSTART, KEND
       !* Screen out low precipitation points (mean obs in log-space is used here)
 !LLL      if ( yd_raingg_phys (i) % precs (iaccl) * zconv < rr_min .or. &
 !LLL          & yd_raingg_rr (i) % obs (iaccl) < zlogrr_min ) &
 !LLL          & yd_raingg_rr (i) % screen (iaccl) = ibset (yd_raingg_rr (i) % screen (iaccl), raingg_rr_low)
-      if ( yd_raingg_phys (i) % precs (iaccl) * zconv < rr_min .and. &
-         & yd_raingg_rr (i) % obs (iaccl) < zlogrr_min ) &
-         & yd_raingg_rr (i) % screen (iaccl) = ibset (yd_raingg_rr (i) % screen (iaccl), raingg_rr_low)
-    enddo
-  endif
+      IF ( YD_RAINGG_PHYS (I) % PRECS (IACCL) * ZCONV < RR_MIN .AND. &
+         & YD_RAINGG_RR (I) % OBS (IACCL) < ZLOGRR_MIN ) &
+         & YD_RAINGG_RR (I) % SCREEN (IACCL) = IBSET (YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_RR_LOW)
+    ENDDO
+  ENDIF
   
   !* Extract active profiles
-  inprof    = 0
-  jprof (:) = 0
-  do i = kstart, kend
-    if ( raingg_ok(yd_raingg_rr (i) % screen (iaccl)) ) then 
-      inprof = inprof + 1
-      jprof (inprof) = i
-    endif
-  enddo
+  INPROF    = 0
+  JPROF (:) = 0
+  DO I = KSTART, KEND
+    IF ( RAINGG_OK(YD_RAINGG_RR (I) % SCREEN (IACCL)) ) THEN 
+      INPROF = INPROF + 1
+      JPROF (INPROF) = I
+    ENDIF
+  ENDDO
   
   ! Define first-guess surface precipitation (log-space)
-  do iprof = 1, inprof
-    i = jprof (iprof) 
-    zprec_mmh = yd_raingg_phys (i) % precs (iaccl) * zconv
-    yd_raingg_rr (i) % fw (iaccl) = log(zprec_mmh + repslog)
-  enddo
+  DO IPROF = 1, INPROF
+    I = JPROF (IPROF) 
+    ZPREC_MMH = YD_RAINGG_PHYS (I) % PRECS (IACCL) * ZCONV
+    YD_RAINGG_RR (I) % FW (IACCL) = LOG(ZPREC_MMH + REPSLOG)
+  ENDDO
 
 ! Loop over possible accumulation lengths
-enddo
+ENDDO
 
-if (lhook) call dr_hook ('RAINGG_OBSOP',1,zhook_handle) 
+IF (LHOOK) CALL DR_HOOK ('RAINGG_OBSOP',1,ZHOOK_HANDLE) 
 
-end subroutine raingg_obsop
+END SUBROUTINE RAINGG_OBSOP

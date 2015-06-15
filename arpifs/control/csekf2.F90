@@ -1,4 +1,4 @@
-SUBROUTINE CSEKF2
+SUBROUTINE CSEKF2(YDFIELDS,YDMTRAJ)
 
 !**** *CSEKF2*  -  Controls integration job for SEKF at level 2.
 
@@ -45,8 +45,11 @@ SUBROUTINE CSEKF2
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      K. Yessad (July 2014): Move some variables.
 !         2014-04    - P. de Rosnay - bug fix and clode cleaning
+!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPRB, JPIM
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMRIP    ,ONLY : YRRIP
@@ -59,7 +62,6 @@ USE YOMSEKF   ,ONLY : N_SEKF_CV, N_SEKF_PT, NSEKFQ, VSM_ANAL_INC,&
 USE YOMLUN    ,ONLY : NULOUT
 USE YOMFPG    ,ONLY : RFPGM, RFPNORX, RFPNORY, RFPLA, RFPLO
 USE YOEWCOU   ,ONLY : YREWCOU
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE YOMDIM    ,ONLY : YRDIM
 USE YOMGEM    ,ONLY : YRGEM
 
@@ -67,6 +69,8 @@ USE YOMGEM    ,ONLY : YRGEM
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB),ALLOCATABLE   :: ZGAIN_O(:,:)
@@ -98,12 +102,14 @@ CHARACTER (LEN=5) :: CLWR
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CSEKF2',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
  & LWFRSTIME=>YREWCOU%LWFRSTIME, NADV_WAVE=>YREWCOU%NADV_WAVE, &
  & NGPTOT=>YRGEM%NGPTOT, &
  & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, &
- & SD_VF=>YRSURF%SD_VF, SP_SB=>YRSURF%SP_SB, YSD_VF=>YRSURF%YSD_VF, &
- & YSP_SB=>YRSURF%YSP_SB)
+ & SD_VF=>YDSURF%SD_VF, SP_SB=>YDSURF%SP_SB, YSD_VF=>YDSURF%YSD_VF, &
+ & YSP_SB=>YDSURF%YSP_SB)
 !     ------------------------------------------------------------------
 
 !*       1.    Initialization.
@@ -117,7 +123,7 @@ CALL SU2YOM
 
 WRITE(NULOUT,*) ' CSEKF2: Initialize surface analysis and EKF'
 
-CALL SUSEKF
+CALL SUSEKF(YDFIELDS%YRSURF)
 
 !        1.3.  Initialize radiative transfer in L-band & SMOS obs config
 
@@ -164,7 +170,7 @@ IF (LUSEKF_REF) THEN
       LWFRSTIME=.TRUE.
       NADV_WAVE=0_JPIM
       WRITE(NULOUT,*) 'Coupled Jacobians',N_SEKF_PT,LWFRSTIME,NADV_WAVE
-      CALL CNT3
+      CALL CNT3(YDFIELDS,YDMTRAJ)
       CALL DEALSEKF
     ENDDO
 
@@ -250,8 +256,8 @@ IF (LUSEKF_REF) THEN
 !        WRITE(NULOUT,*) 'CSEKF2 Call EKF MAIN: JL, JBLOCK:', JL, JBLOCK
 
         CALL SM_EKF_MAIN(JL,JBLOCK,N_SEKF_CV,NSTART,NSTOP,&
-       &               NSEKFQ,VSM_ANAL_INC,SEKF_DEBUG,&
-       &               ZGAIN_O,ZBACK_O,ZANER_O,ZOCGR_O, ZANA_O)
+                     & NSEKFQ,VSM_ANAL_INC,SEKF_DEBUG,&
+                     & ZGAIN_O,ZBACK_O,ZANER_O,ZOCGR_O, ZANA_O)
 
 !     4.2      Write internal global fields for the final traj
 !              -----------------------------------------------
@@ -364,6 +370,7 @@ IF (LUSEKF_REF) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CSEKF2',1,ZHOOK_HANDLE)
 END SUBROUTINE CSEKF2

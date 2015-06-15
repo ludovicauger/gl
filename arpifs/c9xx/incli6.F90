@@ -1,4 +1,4 @@
-SUBROUTINE INCLI6
+SUBROUTINE INCLI6(YDSURF)
 
 !**** *INCLI6*
 
@@ -53,8 +53,10 @@ SUBROUTINE INCLI6
 !      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -70,13 +72,13 @@ USE YOMCLI   , ONLY : LIEEE, NPINT, NDATX, NDATY, NTPGLA, SMASK, SMANQ, &
  & RSTR, RSWR, SALBB, SALBM, SEMIB, SEMIM, SZZ0B, SZZ0M  
 USE YOMPHY1  , ONLY : YRPHY1
 USE YOMSTA   , ONLY : YRSTA
-USE SURFACE_FIELDS_MIX  , ONLY : YRSURF
 
 IMPLICIT NONE
 
 ! JPBX/JPBY : number of extra longitudes/latitudes on each side of the data
 !          grid required by interpolation (4 or 12 points -> 2/2)
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
 
@@ -137,7 +139,7 @@ ASSOCIATE(TMERGL=>YRPHY1%TMERGL, LSOLV=>YRPHY%LSOLV, &
  & NSTTYP=>YRGEM%NSTTYP, RLOCEN=>YRGEM%RLOCEN, RMUCEN=>YRGEM%RMUCEN, &
  & RSTRET=>YRGEM%RSTRET, &
  & RDTDZ1=>YRSTA%RDTDZ1, &
- & YSP_SBD=>YRSURF%YSP_SBD)
+ & YSP_SBD=>YDSURF%YSP_SBD)
 !     ------------------------------------------------------------------
 
 !     1. SET INITIAL VALUES.

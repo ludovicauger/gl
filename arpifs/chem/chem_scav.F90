@@ -156,7 +156,7 @@ ZFALLSP = 5.0_JPRB
 !* ideal gas constant in atm M-1
 ZRD=1000.0_JPRB * RD * 9.8692_JPRB / 1000000.0_JPRB
 ZRD=0.082_JPRB
-ZRL=RG/1e2_JPRB*1e-6_JPRB 
+ZRL=RG/1E2_JPRB*1E-6_JPRB 
 
 !* initialisation    
 !* re-evaporation fraction to account for drop shrinking without releasing species
@@ -393,7 +393,7 @@ DO JK=1,KLEV
          ELSEIF (IMODE == 2 ) THEN
            !Roelofs and Lelieveld, 1995
            ! vol mixing ratio
-           ZRLWC  = 72._JPRB*((ZFLXR*3600)**0.88)*1.e-9_JPRB
+           ZRLWC  = 72._JPRB*((ZFLXR*3600)**0.88)*1.E-9_JPRB
            ! Droplet radius [cm]
            ZRDRAD = 0.1_JPRB*0.3659_JPRB*(((ZFLXR+ZFLXS)*3600)**0.21_JPRB)
            !*******************************************
@@ -402,7 +402,7 @@ DO JK=1,KLEV
            ! ZNSH: Sherwood number
            ! ZNSC: Schmidt number
            !*******************************************
-           ZRU    = 100.*9.58*(1.-exp(-(ZRDRAD*10./0.885)**1.147))
+           ZRU    = 100.*9.58*(1.-EXP(-(ZRDRAD*10./0.885)**1.147))
            ! see Seinfeld (1986)
            ZNRE  = 2.*ZRDRAD*ZRU/ZDGAIR
            ZNSC  = (ZDGAIR/ZDGHNO3)**(1./3.)

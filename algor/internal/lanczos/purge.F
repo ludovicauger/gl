@@ -1,9 +1,13 @@
-      SUBROUTINE PURGE(N,LDOBSC,LL,J,R,Q,RA,QA,WRK,ETA,OLDETA,MSGLVL)
+      SUBROUTINE PURGE(YDFIELDS,YDMTRAJ,N,LDOBSC,LL,J,R,Q,RA,QA,WRK,    &
+     &    ETA,OLDETA,MSGLVL)
 !AUTOPROMOTE
+!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+      USE FIELDS_MOD , ONLY : FIELDS
+      USE MTRAJ_MOD  , ONLY : MTRAJ
       USE PARKIND1, ONLY : JPRD, JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      USE control_vectors
+      USE CONTROL_VECTORS
 !
 !     .... This routine examines ETA to decide whether
 !     .... re-orthogonalization should be performed.
@@ -28,6 +32,9 @@
 !     %bgn%
       IMPLICIT NONE
 !     .. Parameters ..
+      TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
+      TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
+      REAL(KIND=JPRB),EXTERNAL :: DDOT, SDOT
       INTEGER(KIND=JPIM),PARAMETER :: RETRQ=2
       INTEGER(KIND=JPIM),PARAMETER :: LMTPRS=250
 !     .. Scalar Arguments ..
@@ -44,7 +51,7 @@
       REAL(KIND=JPRB) :: R(N)
       REAL(KIND=JPRB) :: RA(N)
       REAL(KIND=JPRB) :: WRK(N)
-      TYPE (control_vector) :: ZVAZY,ZVAZH
+      TYPE (CONTROL_VECTOR) :: ZVAZY,ZVAZH
 !     .. Scalars in Common ..
       REAL(KIND=JPRB) :: ANORM, EPS, EPS1, EPS34, EPSN
       REAL(KIND=JPRB) :: RCEPS1, REPS, RNM, TOL
@@ -55,7 +62,6 @@
 !     .. Local Arrays ..
       REAL(KIND=JPRB) :: COSQR(LMTPRS)
 !     .. External Functions ..
-      REAL(KIND=JPRB),EXTERNAL :: DDOT, SDOT
       INTEGER(KIND=JPIM) :: IDAMAX, ISAMAX
 !     .. Common blocks ..
       COMMON           /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN, &
@@ -136,7 +142,7 @@
                  CALL ALLOCATE_CTLVEC(ZVAZH)
 
                  ZVAZY = Q(:)
-                 CALL OPM(ZVAZY,ZVAZH)
+                 CALL OPM(YDFIELDS,YDMTRAJ,ZVAZY,ZVAZH)
                  CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH, N, QA(:))
                ELSE
                  CALL OPM_OBSCOR(N,Q,QA)
@@ -156,7 +162,7 @@
 !
                IF (.NOT.LDOBSC) THEN
                  ZVAZY = R(:)
-                 CALL OPM(ZVAZY,ZVAZH)
+                 CALL OPM(YDFIELDS,YDMTRAJ,ZVAZY,ZVAZH)
                  CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH, N, RA(:))
 
                  CALL DEALLOCATE_CTLVEC(ZVAZY)

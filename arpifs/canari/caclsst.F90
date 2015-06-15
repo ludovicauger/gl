@@ -1,4 +1,4 @@
-SUBROUTINE CACLSST
+SUBROUTINE CACLSST(YDSURF)
 !****--------------------------------------------------------------------------
 !****   CACLSST : CONSTITUTION D'UN CHAMP DE RAPPEL CLIMATOLOGIQUE 
 !****   -------    POUR LA TEMPERATURE DE SURFACE DE LA MER
@@ -39,8 +39,10 @@ SUBROUTINE CACLSST
 !    R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !    K. Yessad (July 2014): Move some variables.
+!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -55,7 +57,6 @@ USE YOMRIP0  , ONLY : NINDAT
 USE YOMTAG   , ONLY : MTAGGSUM
 USE YOMSTA   , ONLY : YRSTA
 USE YOMCST   , ONLY : RG
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE QACTEX   , ONLY : NSSTLIS  ,RCLISST  ,NSEAICE  ,LECSST
 USE QACLIM   , ONLY : LCLIM
 USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
@@ -65,6 +66,7 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 REAL(KIND=JPRB) :: ZICE(YRGEM%NGPTOT), ZSST(YRGEM%NGPTOT), ZCLIM(YRGEM%NGPTOT), ZGEO(YRGEM%NGPTOT), &
  & ZFIELD(YRGEM%NGPTOT), ZHIS(YRGEM%NGPTOTG), ZGAUSS(YRDIM%NDGSAG:YRDIM%NDGENG), ZDATO(3), &
  & ZMASK(YRGEM%NGPTOT)  
@@ -100,8 +102,8 @@ ASSOCIATE(TMERGL=>YRPHY1%TMERGL, &
  & NLOENG=>YRGEM%NLOENG, NMENG=>YRGEM%NMENG, NSTTYP=>YRGEM%NSTTYP, &
  & RLOCEN=>YRGEM%RLOCEN, RMUCEN=>YRGEM%RMUCEN, RSTRET=>YRGEM%RSTRET, &
  & RDTDZ1=>YRSTA%RDTDZ1, &
- & SD_VX=>YRSURF%SD_VX, SP_CI=>YRSURF%SP_CI, YSD_VX=>YRSURF%YSD_VX, &
- & YSP_CI=>YRSURF%YSP_CI)
+ & SD_VX=>YDSURF%SD_VX, SP_CI=>YDSURF%SP_CI, YSD_VX=>YDSURF%YSD_VX, &
+ & YSP_CI=>YDSURF%YSP_CI)
 !      ------------------------------------------------------------------
 
 !**----------------------------------------------------------------------------

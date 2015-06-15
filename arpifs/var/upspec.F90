@@ -1,4 +1,4 @@
-SUBROUTINE UPSPEC
+SUBROUTINE UPSPEC(YDFIELDS,YDMTRAJ)
 
 !**** *UPSPEC*  - Updates spectral arrays (NCONF=131).
 
@@ -40,8 +40,11 @@ SUBROUTINE UPSPEC
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      G. Radnoti    21-Jun-2007 Allow late4dstart for overlapping long windows
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LOBSC1, LECMWF
@@ -54,6 +57,8 @@ USE YOMSP    , ONLY : SPA3
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -64,6 +69,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPSPEC',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(NSTART=>YRRIP%NSTART)
 !     ------------------------------------------------------------------
 
@@ -75,20 +82,21 @@ IF (.NOT.LOBSC1) CALL ABOR1('UPSPEC: ONLY LOBSC1=TRUE SUPPORTED')
 NSTEP=NSTART
 
 IF (LECMWF) THEN
-  IF (NUPTRA>0) CALL rdfpinc
+  IF (NUPTRA>0) CALL RDFPINC(YDGFL,YDGFL5,YDSURF)
 ELSE
   IF (NUPTRA>0) THEN
-    call rdfpinc
+    CALL RDFPINC(YDGFL,YDGFL5,YDSURF)
   ELSE
-    CALL STEPO('T00000000', SPA3)
+    CALL STEPO(YDFIELDS,YDMTRAJ,'T00000000', SPA3)
   ENDIF
 ENDIF
 IF (NUPTRA == 0 .AND. LREABVEC) THEN
-  call rdfpinc
+  CALL RDFPINC(YDGFL,YDGFL5,YDSURF)
 ENDIF
 
 !     -----------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPSPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE UPSPEC

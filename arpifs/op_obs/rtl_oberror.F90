@@ -1,4 +1,4 @@
-SUBROUTINE rtl_oberror(klen,ksensor)
+SUBROUTINE RTL_OBERROR(KLEN,KSENSOR)
 
 !**** *rtl_oberror* - Assigns observation errors for limb radiances
 
@@ -81,4 +81,4 @@ IF (LHOOK) CALL DR_HOOK('RTL_OBERROR',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE rtl_oberror
+END SUBROUTINE RTL_OBERROR

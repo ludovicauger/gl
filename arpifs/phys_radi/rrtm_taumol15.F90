@@ -90,10 +90,10 @@ IF (LHOOK) CALL DR_HOOK('RRTM_TAUMOL15',0,ZHOOK_HANDLE)
 ! Calculate reference ratio to be used in calculation of Planck
 ! fraction in lower atmosphere.
 ! P = 1053. mb (Level 1)
-      Zrefrat_planck_a = chi_mls(4,1)/chi_mls(2,1)
+      ZREFRAT_PLANCK_A = CHI_MLS(4,1)/CHI_MLS(2,1)
 
 ! P = 1053.
-      Zrefrat_m_a = chi_mls(4,1)/chi_mls(2,1)
+      ZREFRAT_M_A = CHI_MLS(4,1)/CHI_MLS(2,1)
 
 ! Compute the optical depth by interpolating in ln(pressure), 
 ! temperature, and appropriate species.  Below laytrop, the water

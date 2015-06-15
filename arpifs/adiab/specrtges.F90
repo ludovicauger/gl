@@ -91,40 +91,40 @@ CALL INV_TRANS(PSPSCALAR=SPA7%T,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,PGP
 IF(UBOUND(PSP7Q,2)==NSPEC2) THEN
   CALL INV_TRANS(PSPSCALAR=PSP7Q,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
    & PGP=ZGFL7Q)
-  write(nulout,*) 'background T-->Tv: Q taken from spectral'
+  WRITE(NULOUT,*) 'background T-->Tv: Q taken from spectral'
 ELSEIF (UBOUND(PGP7Q,1)==NPROMA.AND. &
    & UBOUND(PGP7Q,2)==NFLEVG.AND.UBOUND(PGP7Q,3)==NGPBLKS) THEN
   ZGFL7Q(:,:,:)=PGP7Q(:,:,:)
-  write(nulout,*) 'background T-->Tv: Q taken from gridpoint'
+  WRITE(NULOUT,*) 'background T-->Tv: Q taken from gridpoint'
 ELSE
   ZGFL7Q(:,:,:)=0.0_JPRB  
-  write(nulout,*) 'background T-->Tv: Q is assumed to be zero'
+  WRITE(NULOUT,*) 'background T-->Tv: Q is assumed to be zero'
 ENDIF
 
 IF(UBOUND(PSP7L,2)==NSPEC2) THEN
   CALL INV_TRANS(PSPSCALAR=PSP7L,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
    & PGP=ZGFL7L)
-  write(nulout,*) 'background T-->Tv: L taken from spectral'
+  WRITE(NULOUT,*) 'background T-->Tv: L taken from spectral'
 ELSEIF (UBOUND(PGP7L,1)==NPROMA.AND. &
    & UBOUND(PGP7L,2)==NFLEVG.AND.UBOUND(PGP7L,3)==NGPBLKS) THEN
   ZGFL7L(:,:,:)=PGP7L(:,:,:)
-  write(nulout,*) 'background T-->Tv: L taken from gridpoint'
+  WRITE(NULOUT,*) 'background T-->Tv: L taken from gridpoint'
 ELSE
   ZGFL7L(:,:,:)=0.0_JPRB
-  write(nulout,*) 'background T-->Tv: L is assumed to be zero'
+  WRITE(NULOUT,*) 'background T-->Tv: L is assumed to be zero'
 ENDIF
 
 IF(UBOUND(PSP7I,2)==NSPEC2) THEN
   CALL INV_TRANS(PSPSCALAR=PSP7I,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
    & PGP=ZGFL7I)
-  write(nulout,*) 'background T-->Tv: I taken from spectral'
+  WRITE(NULOUT,*) 'background T-->Tv: I taken from spectral'
 ELSEIF (UBOUND(PGP7I,1)==NPROMA.AND. &
    & UBOUND(PGP7I,2)==NFLEVG.AND.UBOUND(PGP7I,3)==NGPBLKS) THEN
   ZGFL7I(:,:,:)=PGP7I(:,:,:)
-  write(nulout,*) 'background T-->Tv: I taken from gridpoint'
+  WRITE(NULOUT,*) 'background T-->Tv: I taken from gridpoint'
 ELSE
   ZGFL7I(:,:,:)=0.0_JPRB
-  write(nulout,*) 'background T-->Tv: I is assumed to be zero'
+  WRITE(NULOUT,*) 'background T-->Tv: I is assumed to be zero'
 ENDIF
 
 CALL GSTATS(1038,0)

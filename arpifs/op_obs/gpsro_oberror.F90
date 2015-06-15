@@ -1,4 +1,4 @@
-SUBROUTINE gpsro_oberror(klen)
+SUBROUTINE GPSRO_OBERROR(KLEN)
 
 !**** *gpsro_oberror* - Assigns the observation errors.
 
@@ -44,10 +44,10 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 ! local variables           
            
-INTEGER(KIND=JPIM) :: i,I_K                  ! loops
+INTEGER(KIND=JPIM) :: I,I_K                  ! loops
 REAL(KIND=JPRB) :: Z_ROC                     ! radius of curvature
 REAL(KIND=JPRB) :: Z_FRAC,Z_FRAC1,Z_FRAC2    ! fractional errors
-REAL(KIND=JPRB) :: zed                       ! impact height
+REAL(KIND=JPRB) :: ZED                       ! impact height
 REAL(KIND=JPRB) :: Z_OBERROR                 ! ob error value
 REAL(KIND=JPRB) :: Z_ALPHA,Z_A               ! observed bending angle and impact parameter
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -64,15 +64,15 @@ ELSE
 ENDIF
 Z_FRAC2 = 0.0125_JPRB
 
-DO i = 1, klen
+DO I = 1, KLEN
 
 ! radius of curvature at each location
 
-  Z_ROC = SATHDR(i,MDB_RADCURV)
+  Z_ROC = SATHDR(I,MDB_RADCURV)
    
 ! extract the data from ROBODY
 
-  DO I_K = MLNKH2B(i),MLNKH2B(i+1) - 1
+  DO I_K = MLNKH2B(I),MLNKH2B(I+1) - 1
       
 ! impact parameter
       
@@ -95,9 +95,9 @@ DO i = 1, klen
            
 ! zed = 'impact height'
 
-      zed = Z_A - Z_ROC
+      ZED = Z_A - Z_ROC
       
-      IF ( zed > 1.0E4_JPRB) THEN
+      IF ( ZED > 1.0E4_JPRB) THEN
  
             Z_FRAC = Z_FRAC2
 
@@ -105,7 +105,7 @@ DO i = 1, klen
  
 ! fractional error falls with height between surface and 10km.      
 
-        Z_FRAC = Z_FRAC1 + (Z_FRAC2-Z_FRAC1)*zed/1.0E4_JPRB     
+        Z_FRAC = Z_FRAC1 + (Z_FRAC2-Z_FRAC1)*ZED/1.0E4_JPRB     
       
       ENDIF
 
@@ -139,4 +139,4 @@ IF (LHOOK) CALL DR_HOOK('GPSRO_OBERROR',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE gpsro_oberror
+END SUBROUTINE GPSRO_OBERROR

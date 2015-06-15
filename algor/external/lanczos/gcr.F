@@ -1,9 +1,12 @@
-      SUBROUTINE GCR( R, U, NEQ, INNER )
+      SUBROUTINE GCR(YDFIELDS,YDMTRAJ, R, U, NEQ, INNER )
 !AUTOPROMOTE
+!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+      USE FIELDS_MOD , ONLY : FIELDS
+      USE MTRAJ_MOD  , ONLY : MTRAJ
       USE PARKIND1, ONLY : JPRD, JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      USE control_vectors
+      USE CONTROL_VECTORS
 !
 !**** *GCR*   - Routine to determine inverse of operator
 !
@@ -51,6 +54,9 @@
 !
       IMPLICIT NONE
 !
+      TYPE(FIELDS), INTENT(INOUT) :: YDFIELDS
+      TYPE(MTRAJ), INTENT(INOUT) :: YDMTRAJ
+      REAL(KIND=JPRB),EXTERNAL :: DDOT, DNRM2, SDOT, SNRM2
       INTEGER(KIND=JPIM) :: NEQ
       INTEGER(KIND=JPIM) :: INNER
       REAL(KIND=JPRB) :: R(NEQ)
@@ -62,9 +68,8 @@
       LOGICAL :: LLDOUBLE
 !
 !...     blas routines
-      REAL(KIND=JPRB),EXTERNAL :: DDOT, DNRM2, SDOT, SNRM2
 
-      TYPE (control_vector) :: ZVAZY,ZVAZH
+      TYPE (CONTROL_VECTOR) :: ZVAZY,ZVAZH
 !
 !...
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -91,7 +96,7 @@
         CALL ALLOCATE_CTLVEC(ZVAZH)
 
         ZVAZY = Q(:)
-        CALL OPM(ZVAZY,ZVAZH)
+        CALL OPM(YDFIELDS,YDMTRAJ,ZVAZY,ZVAZH)
         CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH,NEQ,P(:))
 
         CALL DEALLOCATE_CTLVEC(ZVAZY)

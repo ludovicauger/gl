@@ -1,16 +1,16 @@
-      subroutine sgtsl(kn,pc,pd,pe,pb,kinfo)
+      SUBROUTINE SGTSL(KN,PC,PD,PE,PB,KINFO)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
       IMPLICIT NONE
       INTEGER :: IK
-      INTEGER(KIND=JPIM) :: kn
-      INTEGER(KIND=JPIM) :: kinfo
-      REAL(KIND=JPRB) :: pc(kn)
-      REAL(KIND=JPRB) :: pd(kn)
-      REAL(KIND=JPRB) :: pe(kn)
-      REAL(KIND=JPRB) :: pb(kn)
+      INTEGER(KIND=JPIM) :: KN
+      INTEGER(KIND=JPIM) :: KINFO
+      REAL(KIND=JPRB) :: PC(KN)
+      REAL(KIND=JPRB) :: PD(KN)
+      REAL(KIND=JPRB) :: PE(KN)
+      REAL(KIND=JPRB) :: PB(KN)
 !
 !     dgtsl given a general tridiagonal matrix and a right hand
 !     side will find the solution.
@@ -56,78 +56,78 @@
 !
 !     internal variables
 !
-      INTEGER(KIND=JPIM) :: jk,jb,ikp1,inm1,inm2
-      REAL(KIND=JPRB) :: zt
+      INTEGER(KIND=JPIM) :: JK,JB,IKP1,INM1,INM2
+      REAL(KIND=JPRB) :: ZT
 !     begin block permitting ...exits to 100
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGTSL',0,ZHOOK_HANDLE)
-      kinfo = 0
-      pc(1) = pd(1)
-      inm1 = kn - 1
-      if (inm1 .lt. 1) go to 40
-         pd(1) = pe(1)
-         pe(1) = 0.0_JPRB
-         pe(kn) = 0.0_JPRB
+      KINFO = 0
+      PC(1) = PD(1)
+      INM1 = KN - 1
+      IF (INM1 .LT. 1) GO TO 40
+         PD(1) = PE(1)
+         PE(1) = 0.0_JPRB
+         PE(KN) = 0.0_JPRB
 !
-         do 30 jk = 1, inm1
-         ikp1 = jk + 1
+         DO 30 JK = 1, INM1
+         IKP1 = JK + 1
 !
 !        find the largest of the two rows
 !
-         if (abs(pc(ikp1)) .lt. abs(pc(jk))) go to 10
+         IF (ABS(PC(IKP1)) .LT. ABS(PC(JK))) GO TO 10
 !
 !           interchange row
 !
-            zt = pc(ikp1)
-            pc(ikp1) = pc(jk)
-            pc(jk) = zt
-            zt = pd(ikp1)
-            pd(ikp1) = pd(jk)
-            pd(jk) = zt
-            zt = pe(ikp1)
-            pe(ikp1) = pe(jk)
-            pe(jk) = zt
-            zt = pb(ikp1)
-            pb(ikp1) = pb(jk)
-            pb(jk) = zt
-   10    continue
+            ZT = PC(IKP1)
+            PC(IKP1) = PC(JK)
+            PC(JK) = ZT
+            ZT = PD(IKP1)
+            PD(IKP1) = PD(JK)
+            PD(JK) = ZT
+            ZT = PE(IKP1)
+            PE(IKP1) = PE(JK)
+            PE(JK) = ZT
+            ZT = PB(IKP1)
+            PB(IKP1) = PB(JK)
+            PB(JK) = ZT
+   10    CONTINUE
 !
 !           zero elements
 !
-         if (pc(jk) .ne. 0.0_JPRB) go to 20
-            kinfo = jk
+         IF (PC(JK) .NE. 0.0_JPRB) GO TO 20
+            KINFO = JK
 !     ............exit
-            go to 100
-   20    continue
-         zt = -pc(ikp1)/pc(jk)
-         pc(ikp1) = pd(ikp1) + zt*pd(jk)
-         pd(ikp1) = pe(ikp1) + zt*pe(jk)
-         pe(ikp1) = 0.
-         pb(ikp1) = pb(ikp1) + zt*pb(jk)
-   30    continue
-   40    continue
-         if (pc(kn) .ne. 0.0_JPRB) go to 50
-            kinfo = kn
-            go to 90
-   50    continue
+            GO TO 100
+   20    CONTINUE
+         ZT = -PC(IKP1)/PC(JK)
+         PC(IKP1) = PD(IKP1) + ZT*PD(JK)
+         PD(IKP1) = PE(IKP1) + ZT*PE(JK)
+         PE(IKP1) = 0.
+         PB(IKP1) = PB(IKP1) + ZT*PB(JK)
+   30    CONTINUE
+   40    CONTINUE
+         IF (PC(KN) .NE. 0.0_JPRB) GO TO 50
+            KINFO = KN
+            GO TO 90
+   50    CONTINUE
 !
 !        back solve
 !
-         inm2 = kn - 2
-         pb(kn) = pb(kn)/pc(kn)
-         if (kn .eq. 1) go to 80
-            pb(inm1) = (pb(inm1) - pd(inm1)*pb(kn))/pc(inm1)
-            if (inm2 .lt. 1) go to 70
-               do 60 jb = 1, inm2
-               ik = inm2 - jb + 1
-               pb(ik) = (pb(ik) - pd(ik)*pb(ik+1) - pe(ik)*pb(ik+2))    &
-     &                  /pc(ik)
-   60          continue
-   70       continue
-   80    continue
-   90    continue
-  100 continue
+         INM2 = KN - 2
+         PB(KN) = PB(KN)/PC(KN)
+         IF (KN .EQ. 1) GO TO 80
+            PB(INM1) = (PB(INM1) - PD(INM1)*PB(KN))/PC(INM1)
+            IF (INM2 .LT. 1) GO TO 70
+               DO 60 JB = 1, INM2
+               IK = INM2 - JB + 1
+               PB(IK) = (PB(IK) - PD(IK)*PB(IK+1) - PE(IK)*PB(IK+2))    &
+     &                  /PC(IK)
+   60          CONTINUE
+   70       CONTINUE
+   80    CONTINUE
+   90    CONTINUE
+  100 CONTINUE
 !
       IF (LHOOK) CALL DR_HOOK('SGTSL',1,ZHOOK_HANDLE)
-      endsubroutine sgtsl
+      ENDSUBROUTINE SGTSL

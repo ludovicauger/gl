@@ -1,4 +1,4 @@
-MODULE VARBC_eval
+MODULE VARBC_EVAL
 !-----------------------------------------------------------------------
 !   VARBC_EVAL - Module for variational bias correction
 
@@ -19,61 +19,61 @@ MODULE VARBC_eval
 !   A. Geer        19-Jul-2010 Allow bias computation outside of TASKOB/HOP 
 !------------------------------------------------------------------------
 
-USE parkind1, ONLY : JPIM, JPRB
-USE yomhook , ONLY : LHOOK, DR_HOOK
-USE yomancs , ONLY : RMDI
-USE yomdimo , ONLY : NOBTOT
-USE yomlun  , ONLY : NULERR !, nulout
-USE yomvar  , ONLY : LREPRO4DVAR
-USE oml_mod , ONLY : OML_MY_THREAD
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE YOMANCS , ONLY : RMDI
+USE YOMDIMO , ONLY : NOBTOT
+USE YOMLUN  , ONLY : NULERR !, nulout
+USE YOMVAR  , ONLY : LREPRO4DVAR
+USE OML_MOD , ONLY : OML_MY_THREAD
 USE ORDER_INDEPENDENT_SUMMATION_MOD, ONLY : ORDER_INDEP_GLOBAL_SUM2
-USE mpl_module, ONLY: mpl_allreduce
-USE yomdb
+USE MPL_MODULE, ONLY: MPL_ALLREDUCE
+USE YOMDB
 
-USE varbc_setup, ONLY : YVARBC, NHSTBINS, NHSTFGDEP_COMP, &
+USE VARBC_SETUP, ONLY : YVARBC, NHSTBINS, NHSTFGDEP_COMP, &
                       & IMASKRS, NOBGROUP, JPMXNPARAM, NOBPARAM
-USE varbc_rad  , ONLY : NCLD_AIRS                   
+USE VARBC_RAD  , ONLY : NCLD_AIRS                   
 !------------------------------------------------------------------------
 
 IMPLICIT NONE
 SAVE
 
 PRIVATE
-PUBLIC varbc_bias, varbc_hist, varbc_biastl, varbc_biasad, &
-  & varbc_sum_initialise, varbc_sum_complete
+PUBLIC VARBC_BIAS, VARBC_HIST, VARBC_BIASTL, VARBC_BIASAD, &
+  & VARBC_SUM_INITIALISE, VARBC_SUM_COMPLETE
 
-INTERFACE varbc_bias
-  MODULE PROCEDURE eval_bias
-END INTERFACE varbc_bias
+INTERFACE VARBC_BIAS
+  MODULE PROCEDURE EVAL_BIAS
+END INTERFACE VARBC_BIAS
 
-INTERFACE varbc_hist
-  MODULE PROCEDURE hist_stats
-END INTERFACE varbc_hist
+INTERFACE VARBC_HIST
+  MODULE PROCEDURE HIST_STATS
+END INTERFACE VARBC_HIST
 
-INTERFACE varbc_biastl
-  MODULE PROCEDURE eval_biastl
-END INTERFACE varbc_biastl
+INTERFACE VARBC_BIASTL
+  MODULE PROCEDURE EVAL_BIASTL
+END INTERFACE VARBC_BIASTL
 
-INTERFACE varbc_biasad
-  MODULE PROCEDURE eval_biasad
-END INTERFACE varbc_biasad
+INTERFACE VARBC_BIASAD
+  MODULE PROCEDURE EVAL_BIASAD
+END INTERFACE VARBC_BIASAD
 
-INTERFACE varbc_sum_initialise
-  MODULE PROCEDURE sum_initialise
-END INTERFACE varbc_sum_initialise
+INTERFACE VARBC_SUM_INITIALISE
+  MODULE PROCEDURE SUM_INITIALISE
+END INTERFACE VARBC_SUM_INITIALISE
 
-INTERFACE varbc_sum_complete
-  MODULE PROCEDURE sum_complete
-END INTERFACE varbc_sum_complete
+INTERFACE VARBC_SUM_COMPLETE
+  MODULE PROCEDURE SUM_COMPLETE
+END INTERFACE VARBC_SUM_COMPLETE
 
-CHARACTER(LEN=*), PARAMETER :: modname = 'VarBC_eval'
+CHARACTER(LEN=*), PARAMETER :: MODNAME = 'VarBC_eval'
 
 ! Arrays for parallel summation
 ! -----------------------------
-INTEGER(KIND=JPIM) :: jpmxparams_comp = 10000
-INTEGER(KIND=JPIM) :: mxparams_comp
-REAL(KIND=JPRB),    ALLOCATABLE :: aparams_comp(:,:,:) ! aparams partial sum 
-INTEGER(KIND=JPIM), ALLOCATABLE :: nparams_comp(:,:)   ! aparams number of terms
+INTEGER(KIND=JPIM) :: JPMXPARAMS_COMP = 10000
+INTEGER(KIND=JPIM) :: MXPARAMS_COMP
+REAL(KIND=JPRB),    ALLOCATABLE :: APARAMS_COMP(:,:,:) ! aparams partial sum 
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPARAMS_COMP(:,:)   ! aparams number of terms
 
 #include "abor1.intfb.h"
 
@@ -81,8 +81,8 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: nparams_comp(:,:)   ! aparams number of terms
 CONTAINS
 ! ========
 
-SUBROUTINE eval_bias (kxvarbc, kmxcount, kcount, kdlen, klen, &
-                            &  kpred, ppred, pbias)  
+SUBROUTINE EVAL_BIAS (KXVARBC, KMXCOUNT, KCOUNT, KDLEN, KLEN, &
+                            &  KPRED, PPRED, PBIAS)  
 !-----------------------------------------------------------------------
 !   EVAL_BIAS - Evaluate bias
 
@@ -116,71 +116,71 @@ SUBROUTINE eval_bias (kxvarbc, kmxcount, kcount, kdlen, klen, &
 
 ! Arguments
 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kmxcount 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kdlen 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kxvarbc(kdlen,kmxcount) 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kcount(kdlen) 
-INTEGER(KIND=JPIM),INTENT(IN)  :: klen 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kpred 
-REAL(KIND=JPRB)   ,INTENT(IN)  :: ppred(0:kpred,klen) 
-REAL(KIND=JPRB)   ,INTENT(OUT) :: pbias(kdlen,kmxcount) 
-REAL(KIND=JPRB)  :: zpred(0:kpred,klen) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KMXCOUNT 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KDLEN 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KXVARBC(KDLEN,KMXCOUNT) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KCOUNT(KDLEN) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KLEN 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KPRED 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PPRED(0:KPRED,KLEN) 
+REAL(KIND=JPRB)   ,INTENT(OUT) :: PBIAS(KDLEN,KMXCOUNT) 
+REAL(KIND=JPRB)  :: ZPRED(0:KPRED,KLEN) 
 
-INTEGER(KIND=JPIM) :: ipf, ibd, ix, ip, ib
-INTEGER(KIND=JPIM) :: itid
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IPF, IBD, IX, IP, IB
+INTEGER(KIND=JPIM) :: ITID
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (eval_bias)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (eval_bias)'
 
 !------------------------------------------------------------------------
 
-IF (lhook) CALL dr_hook('VarBC_eval:eval_bias',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_eval:eval_bias',0,ZHOOK_HANDLE)
 
-itid = OML_MY_THREAD()
-pbias(1:kdlen,1:kmxcount) = 0.0_JPRB
+ITID = OML_MY_THREAD()
+PBIAS(1:KDLEN,1:KMXCOUNT) = 0.0_JPRB
 
-zpred=ppred
-WHERE (zpred(:,:)==RMDI) zpred = 0.0_JPRB
+ZPRED=PPRED
+WHERE (ZPRED(:,:)==RMDI) ZPRED = 0.0_JPRB
 
 ! Bias correction according to VarBC group index (varbc_ix@body) 
 ! --------------------------------------------------------------
-DO ibd = 1, kmxcount  
-  DO ipf = 1, klen
+DO IBD = 1, KMXCOUNT  
+  DO IPF = 1, KLEN
 !   write(nulout,'('' ibd, ipf= '',3(i10,x))') ibd, ipf, kcount(ipf)
 !   call flush(nulout)
-    IF (ibd>kcount(ipf)) CYCLE
-    ix = kxvarbc(ipf,ibd)            
-    IF (ix==0) CYCLE
+    IF (IBD>KCOUNT(IPF)) CYCLE
+    IX = KXVARBC(IPF,IBD)            
+    IF (IX==0) CYCLE
 
     ! Bias prediction
     !----------------
 !   write(nulout,'('' ix= '',i10)') ix
 !   call flush(nulout)
-    IF (ANY(YVARBC(ix)%APARAMS==RMDI)) THEN
+    IF (ANY(YVARBC(IX)%APARAMS==RMDI)) THEN
 !     write(nulout,'('' pbias set to RMDI'')')
 !     call flush(nulout)
-      pbias(ipf,ibd) = RMDI
+      PBIAS(IPF,IBD) = RMDI
     ELSE  
 !     write(nulout,'('' pbias not set to RMDI'',i10)') YVARBC(ix)%NPARAM
 !     call flush(nulout)
-      DO ip = 1, YVARBC(ix)%NPARAM
+      DO IP = 1, YVARBC(IX)%NPARAM
 !       write(nulout,'('' ip= '',i10,x,f15.4,x,i10,x,f15.4)') ip,YVARBC(ix)%APARAMS(ip),&
 !                                     & YVARBC(ix)%NPREDCS(ip),ppred(YVARBC(ix)%NPREDCS(ip),ipf) 
 !       call flush(nulout)
-        pbias(ipf,ibd) = pbias(ipf,ibd) &
-                     & + YVARBC(ix)%APARAMS(ip) * zpred(YVARBC(ix)%NPREDCS(ip),ipf)
+        PBIAS(IPF,IBD) = PBIAS(IPF,IBD) &
+                     & + YVARBC(IX)%APARAMS(IP) * ZPRED(YVARBC(IX)%NPREDCS(IP),IPF)
       ENDDO
     ENDIF  
 
   ENDDO
 ENDDO
 
-IF (lhook) CALL dr_hook('VarBC_eval:eval_bias',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_eval:eval_bias',1,ZHOOK_HANDLE)
 
-END SUBROUTINE eval_bias
+END SUBROUTINE EVAL_BIAS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE hist_stats (kxvarbc, kmxcount, kcount, kdlen, klen, pomf)  
+SUBROUTINE HIST_STATS (KXVARBC, KMXCOUNT, KCOUNT, KDLEN, KLEN, POMF)  
 !-----------------------------------------------------------------------
 !   HIST_STATS 
 
@@ -207,51 +207,51 @@ SUBROUTINE hist_stats (kxvarbc, kmxcount, kcount, kdlen, klen, pomf)
 
 ! Arguments
 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kmxcount 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kdlen 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kxvarbc(kdlen,kmxcount) 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kcount(kdlen) 
-INTEGER(KIND=JPIM),INTENT(IN)  :: klen 
-REAL(KIND=JPRB)   ,INTENT(IN)  :: pomf(kdlen,kmxcount) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KMXCOUNT 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KDLEN 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KXVARBC(KDLEN,KMXCOUNT) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KCOUNT(KDLEN) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KLEN 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: POMF(KDLEN,KMXCOUNT) 
 
-INTEGER(KIND=JPIM) :: ipf, ibd, ix, ip, ib
-INTEGER(KIND=JPIM) :: itid
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IPF, IBD, IX, IP, IB
+INTEGER(KIND=JPIM) :: ITID
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (hist_stats)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (hist_stats)'
 
 !------------------------------------------------------------------------
 
-IF (lhook) CALL dr_hook('VarBC_eval:hist_stats',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_eval:hist_stats',0,ZHOOK_HANDLE)
 
-itid = OML_MY_THREAD()
-DO ibd = 1, kmxcount  
-  DO ipf = 1, klen
-    IF (ibd>kcount(ipf)) CYCLE
-    ix = kxvarbc(ipf,ibd)            
-    IF (ix==0) CYCLE
+ITID = OML_MY_THREAD()
+DO IBD = 1, KMXCOUNT  
+  DO IPF = 1, KLEN
+    IF (IBD>KCOUNT(IPF)) CYCLE
+    IX = KXVARBC(IPF,IBD)            
+    IF (IX==0) CYCLE
 
     ! Accumulate statistics for histogram (to be finalized in varbc_setup)
     ! --------------------------------------------------------------------
-    IF (pomf(ipf,ibd)/=RMDI .and. .not. YVARBC(ix)%llmode) THEN
-      if ( abs(YVARBC(ix)%DFGDEP) < 0.0000000001_JPRB ) then
-         ib=0
-      else 
-         ib = NINT( NHSTBINS * ( 0.5 + pomf(ipf,ibd) / YVARBC(ix)%DFGDEP ) )
-      endif
-      IF ((ib>0).AND.(ib<=NHSTBINS)) NHSTFGDEP_COMP(ix,ib,itid) = &
-                                   & NHSTFGDEP_COMP(ix,ib,itid) + 1
+    IF (POMF(IPF,IBD)/=RMDI .AND. .NOT. YVARBC(IX)%LLMODE) THEN
+      IF ( ABS(YVARBC(IX)%DFGDEP) < 0.0000000001_JPRB ) THEN
+         IB=0
+      ELSE 
+         IB = NINT( NHSTBINS * ( 0.5 + POMF(IPF,IBD) / YVARBC(IX)%DFGDEP ) )
+      ENDIF
+      IF ((IB>0).AND.(IB<=NHSTBINS)) NHSTFGDEP_COMP(IX,IB,ITID) = &
+                                   & NHSTFGDEP_COMP(IX,IB,ITID) + 1
     ENDIF  
   ENDDO
 ENDDO
 
-IF (lhook) CALL dr_hook('VarBC_eval:hist_stats',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_eval:hist_stats',1,ZHOOK_HANDLE)
 
-END SUBROUTINE hist_stats
+END SUBROUTINE HIST_STATS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE eval_biastl (kxvarbc, kmxcount, kcount, kdlen, klen, &
-                      & kpred, ppred, plat, plon, pbias, pcld, kvisnir)  
+SUBROUTINE EVAL_BIASTL (KXVARBC, KMXCOUNT, KCOUNT, KDLEN, KLEN, &
+                      & KPRED, PPRED, PLAT, PLON, PBIAS, PCLD, KVISNIR)  
 !-----------------------------------------------------------------------
 !   EVAL_BIAS - Evaluate bias
 
@@ -292,71 +292,71 @@ SUBROUTINE eval_biastl (kxvarbc, kmxcount, kcount, kdlen, klen, &
 
 ! Arguments
 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kmxcount 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kdlen 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kxvarbc(kdlen,kmxcount) 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kcount(kdlen) 
-INTEGER(KIND=JPIM),INTENT(IN)  :: klen 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kpred 
-REAL(KIND=JPRB)   ,INTENT(IN)  :: ppred(0:kpred,klen) 
-REAL(KIND=JPRB)   ,INTENT(IN)  :: plat(kdlen)
-REAL(KIND=JPRB)   ,INTENT(IN)  :: plon(kdlen)
-REAL(KIND=JPRB)   ,INTENT(OUT) :: pbias(kdlen,kmxcount) 
-REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL  :: pcld(kdlen,kmxcount) 
-INTEGER(KIND=JPIM),INTENT(IN),OPTIONAL  :: kvisnir(kdlen)
-REAL(KIND=JPRB)  :: zpred(0:kpred,klen) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KMXCOUNT 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KDLEN 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KXVARBC(KDLEN,KMXCOUNT) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KCOUNT(KDLEN) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KLEN 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KPRED 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PPRED(0:KPRED,KLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PLAT(KDLEN)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PLON(KDLEN)
+REAL(KIND=JPRB)   ,INTENT(OUT) :: PBIAS(KDLEN,KMXCOUNT) 
+REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL  :: PCLD(KDLEN,KMXCOUNT) 
+INTEGER(KIND=JPIM),INTENT(IN),OPTIONAL  :: KVISNIR(KDLEN)
+REAL(KIND=JPRB)  :: ZPRED(0:KPRED,KLEN) 
 
-INTEGER(KIND=JPIM) :: ipf, ibd, ix, ip
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IPF, IBD, IX, IP
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (eval_biastl)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (eval_biastl)'
 
 !------------------------------------------------------------------------
 
-IF (lhook) CALL dr_hook('VarBC_eval:eval_biastl',0,zhook_handle)
-pbias(1:kdlen,1:kmxcount) = 0.0_JPRB
+IF (LHOOK) CALL DR_HOOK('VarBC_eval:eval_biastl',0,ZHOOK_HANDLE)
+PBIAS(1:KDLEN,1:KMXCOUNT) = 0.0_JPRB
 
-zpred=ppred
-WHERE (zpred(:,:)==RMDI) zpred = 0.0_JPRB
+ZPRED=PPRED
+WHERE (ZPRED(:,:)==RMDI) ZPRED = 0.0_JPRB
 
 ! Bias correction according to VarBC group index (varbc_ix@body) 
 ! --------------------------------------------------------------
-DO ibd = 1, kmxcount  
-  DO ipf = 1, klen
-    IF (ibd>kcount(ipf)) CYCLE
-    ix = kxvarbc(ipf,ibd)            
-    IF (ix==0) CYCLE
+DO IBD = 1, KMXCOUNT  
+  DO IPF = 1, KLEN
+    IF (IBD>KCOUNT(IPF)) CYCLE
+    IX = KXVARBC(IPF,IBD)            
+    IF (IX==0) CYCLE
 
     ! Masking
     ! -------
-    IF(PRESENT(pcld))THEN
-      IF ((YVARBC(ix)%LLMASKCLD) .AND. & 
+    IF(PRESENT(PCLD))THEN
+      IF ((YVARBC(IX)%LLMASKCLD) .AND. & 
 !    !     & (kvisnir(ipf) > NCLD_AIRS)) CYCLE  !! AIRS VISNIR cloud cover
           & (pcld(ipf,ibd) > 0 )) CYCLE 
     ENDIF
 
-    IF ((YVARBC(ix)%LLMASKRS) .AND. & 
-         & (IMASKRS(MOD(NINT(plon(ipf)),360)+1,NINT(90.0-plat(ipf))+1) == 0)) &
+    IF ((YVARBC(IX)%LLMASKRS) .AND. & 
+         & (IMASKRS(MOD(NINT(PLON(IPF)),360)+1,NINT(90.0-PLAT(IPF))+1) == 0)) &
          &                             CYCLE  !! Not near radiosondes
 
     ! Bias evaluation
     !----------------
-    DO ip = 1, YVARBC(ix)%NPARAM
-      IF (.NOT. YVARBC(ix)%LLCONST(ip)) &
-                          & pbias(ipf,ibd) = pbias(ipf,ibd) &
-                          & + YVARBC(ix)%APARAMS(ip) * zpred(YVARBC(ix)%NPREDCS(ip),ipf)
+    DO IP = 1, YVARBC(IX)%NPARAM
+      IF (.NOT. YVARBC(IX)%LLCONST(IP)) &
+                          & PBIAS(IPF,IBD) = PBIAS(IPF,IBD) &
+                          & + YVARBC(IX)%APARAMS(IP) * ZPRED(YVARBC(IX)%NPREDCS(IP),IPF)
     ENDDO
 
   ENDDO
 ENDDO
 
-IF (lhook) CALL dr_hook('VarBC_eval:eval_biastl',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_eval:eval_biastl',1,ZHOOK_HANDLE)
 
-END SUBROUTINE eval_biastl
+END SUBROUTINE EVAL_BIASTL
 !-----------------------------------------------------------------------------
 
-SUBROUTINE eval_biasad (kset, kxvarbc, kmxcount, kcount, kdlen, klen, &
-                      & kpred, ppred, plat, plon, pbias, pcld, kvisnir)  
+SUBROUTINE EVAL_BIASAD (KSET, KXVARBC, KMXCOUNT, KCOUNT, KDLEN, KLEN, &
+                      & KPRED, PPRED, PLAT, PLON, PBIAS, PCLD, KVISNIR)  
 !-----------------------------------------------------------------------
 !   EVAL_BIAS - Evaluate bias
 
@@ -397,71 +397,71 @@ SUBROUTINE eval_biasad (kset, kxvarbc, kmxcount, kcount, kdlen, klen, &
 
 ! Arguments
 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kset 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kmxcount 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kdlen 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kxvarbc(kdlen,kmxcount) 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kcount(kdlen) 
-INTEGER(KIND=JPIM),INTENT(IN)  :: klen 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kpred 
-REAL(KIND=JPRB)   ,INTENT(IN)  :: ppred(0:kpred,klen) 
-REAL(KIND=JPRB)   ,INTENT(IN)  :: plat(kdlen)
-REAL(KIND=JPRB)   ,INTENT(IN)  :: plon(kdlen)
-REAL(KIND=JPRB)   ,INTENT(IN) :: pbias(kdlen,kmxcount) 
-REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL  :: pcld(kdlen,kmxcount) 
-INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL  :: kvisnir(kdlen)
-REAL(KIND=JPRB)  :: zpred(0:kpred,klen) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KSET 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KMXCOUNT 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KDLEN 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KXVARBC(KDLEN,KMXCOUNT) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KCOUNT(KDLEN) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KLEN 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KPRED 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PPRED(0:KPRED,KLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PLAT(KDLEN)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PLON(KDLEN)
+REAL(KIND=JPRB)   ,INTENT(IN) :: PBIAS(KDLEN,KMXCOUNT) 
+REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL  :: PCLD(KDLEN,KMXCOUNT) 
+INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL  :: KVISNIR(KDLEN)
+REAL(KIND=JPRB)  :: ZPRED(0:KPRED,KLEN) 
 
-INTEGER(KIND=JPIM) :: ipf, ibd, ix, ip
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IPF, IBD, IX, IP
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (eval_biasad)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (eval_biasad)'
 
 !------------------------------------------------------------------------
 
-IF (lhook) CALL dr_hook('VarBC_eval:eval_biasad',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_eval:eval_biasad',0,ZHOOK_HANDLE)
 
-zpred=ppred
-WHERE (zpred(:,:)==RMDI) zpred = 0.0_JPRB
+ZPRED=PPRED
+WHERE (ZPRED(:,:)==RMDI) ZPRED = 0.0_JPRB
 
 ! Bias correction according to VarBC group index (varbc_ix@body) 
 ! --------------------------------------------------------------
-DO ibd = 1, kmxcount  
-  DO ipf = 1, klen
-    IF (ibd>kcount(ipf)) CYCLE
-    ix = kxvarbc(ipf,ibd)            
-    IF (ix==0) CYCLE
+DO IBD = 1, KMXCOUNT  
+  DO IPF = 1, KLEN
+    IF (IBD>KCOUNT(IPF)) CYCLE
+    IX = KXVARBC(IPF,IBD)            
+    IF (IX==0) CYCLE
 
     IF(PRESENT(PCLD))THEN 
-      IF ((YVARBC(ix)%LLMASKCLD) .AND. & 
+      IF ((YVARBC(IX)%LLMASKCLD) .AND. & 
 !         & (kvisnir(ipf) > NCLD_AIRS)) CYCLE  !! AIRS VISNIR cloud cover
          & (pcld(ipf,ibd) > 0)) CYCLE
     ENDIF
-    IF ((YVARBC(ix)%LLMASKRS) .AND. & 
-         & (IMASKRS(MOD(NINT(plon(ipf)),360)+1,NINT(90.0-plat(ipf))+1) == 0)) &
+    IF ((YVARBC(IX)%LLMASKRS) .AND. & 
+         & (IMASKRS(MOD(NINT(PLON(IPF)),360)+1,NINT(90.0-PLAT(IPF))+1) == 0)) &
          &                             CYCLE  !! Not near radiosondes
 
     ! Bias evaluation
     !----------------
     IF (.NOT. LREPRO4DVAR) THEN
-      DO ip = 1, YVARBC(ix)%NPARAM
-        IF (.NOT. YVARBC(ix)%LLCONST(ip)) THEN
-          APARAMS_COMP(kset,ip,ix) = APARAMS_COMP(kset,ip,ix)   &
-            & + pbias(ipf,ibd)*zpred(YVARBC(ix)%NPREDCS(ip),ipf)
+      DO IP = 1, YVARBC(IX)%NPARAM
+        IF (.NOT. YVARBC(IX)%LLCONST(IP)) THEN
+          APARAMS_COMP(KSET,IP,IX) = APARAMS_COMP(KSET,IP,IX)   &
+            & + PBIAS(IPF,IBD)*ZPRED(YVARBC(IX)%NPREDCS(IP),IPF)
         ENDIF
       ENDDO
     ELSE
 !$OMP CRITICAL
-      DO ip = 1, YVARBC(ix)%NPARAM
-        IF (.NOT. YVARBC(ix)%LLCONST(ip)) THEN
-          NPARAMS_COMP(ip,ix) = NPARAMS_COMP(ip,ix) + 1
-          IF (NPARAMS_COMP(ip,ix) > MXPARAMS_COMP) THEN
-            WRITE(nulerr,*) myname//': group ', ix, ' parameter: ', ip, &
-           &  'mxparams_comp', mxparams_comp
-            CALL ABOR1(myname//': NPARAMS_COMP > MXPARAMS_COMP')
+      DO IP = 1, YVARBC(IX)%NPARAM
+        IF (.NOT. YVARBC(IX)%LLCONST(IP)) THEN
+          NPARAMS_COMP(IP,IX) = NPARAMS_COMP(IP,IX) + 1
+          IF (NPARAMS_COMP(IP,IX) > MXPARAMS_COMP) THEN
+            WRITE(NULERR,*) MYNAME//': group ', IX, ' parameter: ', IP, &
+           &  'mxparams_comp', MXPARAMS_COMP
+            CALL ABOR1(MYNAME//': NPARAMS_COMP > MXPARAMS_COMP')
           ENDIF
-          APARAMS_COMP(NPARAMS_COMP(ip,ix),ip,ix) = &
-            & pbias(ipf,ibd)*zpred(YVARBC(ix)%NPREDCS(ip),ipf)
+          APARAMS_COMP(NPARAMS_COMP(IP,IX),IP,IX) = &
+            & PBIAS(IPF,IBD)*ZPRED(YVARBC(IX)%NPREDCS(IP),IPF)
         ENDIF
       ENDDO
 !$OMP END CRITICAL
@@ -469,12 +469,12 @@ DO ibd = 1, kmxcount
   ENDDO
 ENDDO
 
-IF (lhook) CALL dr_hook('VarBC_eval:eval_biasad',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_eval:eval_biasad',1,ZHOOK_HANDLE)
 
-END SUBROUTINE eval_biasad
+END SUBROUTINE EVAL_BIASAD
 !-----------------------------------------------------------------------------
 
-SUBROUTINE sum_initialise (knset)  
+SUBROUTINE SUM_INITIALISE (KNSET)  
 !-----------------------------------------------------------------------
 !   SUM_INITIALISE
 
@@ -498,15 +498,15 @@ SUBROUTINE sum_initialise (knset)
 
 ! Arguments
 
-INTEGER(KIND=JPIM),INTENT(IN)  :: knset 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KNSET 
 
-INTEGER(KIND=JPIM) :: j
-REAL(KIND=JPRB)    :: zhook_handle
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (sum_initialise)'
+INTEGER(KIND=JPIM) :: J
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (sum_initialise)'
 
 !------------------------------------------------------------------------
 
-IF (lhook) CALL dr_hook('VarBC_eval:sum_initialise',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_eval:sum_initialise',0,ZHOOK_HANDLE)
 
 IF (.NOT.LREPRO4DVAR) THEN
   IF (KNSET > 0) THEN
@@ -529,14 +529,14 @@ ELSE
   NPARAMS_COMP(:,:)=0
 ENDIF
 
-IF (lhook) CALL dr_hook('VarBC_eval:sum_initialise',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_eval:sum_initialise',1,ZHOOK_HANDLE)
 
-END SUBROUTINE sum_initialise
+END SUBROUTINE SUM_INITIALISE
 
 
 !-----------------------------------------------------------------------------
 
-SUBROUTINE sum_complete (knset)
+SUBROUTINE SUM_COMPLETE (KNSET)
 !-----------------------------------------------------------------------
 !   SUM_COMPLETE
 
@@ -561,18 +561,18 @@ SUBROUTINE sum_complete (knset)
 
 ! Arguments
 
-INTEGER(KIND=JPIM),INTENT(IN)  :: knset 
+INTEGER(KIND=JPIM),INTENT(IN)  :: KNSET 
 
 INTEGER(KIND=JPIM) :: JBGRP, JSET
 INTEGER(KIND=JPIM) :: INP, IBEG, IEND, INPARAMS(JPMXNPARAM)
 REAL(KIND=JPRB)    :: ZP(JPMXNPARAM)
-REAL(KIND=JPRB)    :: zhook_handle
-REAL(KIND=JPRB), ALLOCATABLE :: zparams(:)
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (sum_complete)'
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+REAL(KIND=JPRB), ALLOCATABLE :: ZPARAMS(:)
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (sum_complete)'
 
 !------------------------------------------------------------------------
 
-IF (lhook) CALL dr_hook('VarBC_eval:sum_complete',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_eval:sum_complete',0,ZHOOK_HANDLE)
 
 IF (.NOT.LREPRO4DVAR) THEN
  
@@ -594,7 +594,7 @@ IF (.NOT.LREPRO4DVAR) THEN
 
   ! Sum across processors
   CALL GSTATS(517,0)
-  CALL MPL_ALLREDUCE(zparams, 'sum', ldreprod=.TRUE.,CDSTRING='VARBC_EVAL:SUM_COMPLETE')
+  CALL MPL_ALLREDUCE(ZPARAMS, 'sum', LDREPROD=.TRUE.,CDSTRING='VARBC_EVAL:SUM_COMPLETE')
   CALL GSTATS(517,1)
   IBEG = 1
   DO JBGRP = 1, NOBGROUP
@@ -621,10 +621,10 @@ ELSE
 
 ENDIF
 
-IF (lhook) CALL dr_hook('VarBC_eval:sum_complete',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_eval:sum_complete',1,ZHOOK_HANDLE)
 
-END SUBROUTINE sum_complete
+END SUBROUTINE SUM_COMPLETE
 
 !-----------------------------------------------------------------------------
 
-END MODULE VARBC_eval
+END MODULE VARBC_EVAL

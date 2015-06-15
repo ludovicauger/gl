@@ -28,7 +28,7 @@ IMPLICIT NONE
 SAVE
 
 ! minimum value for chemistry tracer  
-     REAL(KIND=JPRB), PARAMETER :: REPSCHEM = 1.0e-25_JPRB 
+     REAL(KIND=JPRB), PARAMETER :: REPSCHEM = 1.0E-25_JPRB 
 
 !   pointer to mass budget fields in extra array 
 

@@ -450,7 +450,7 @@ CALL CUMASTRN2TL &
 
 LLTEST = .NOT.LENCLD2.AND..NOT.LDRAIN1D
 
-if (LLTEST) then
+IF (LLTEST) THEN
 !-----------------------------------------------------------------------
 
 !*    3.0       CALL 'CUCCDIATL' TO UPDATE CLOUD PARAMETERS FOR RADIATION

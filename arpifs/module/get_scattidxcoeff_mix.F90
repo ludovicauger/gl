@@ -53,7 +53,7 @@ CONTAINS
 FUNCTION GET_SCATTIDXCOEFF( KSENS_ID, YDCOEFF)
 
   USE YOMHOOK, ONLY : LHOOK, DR_HOOK 
-  USE RTTOV_CONST, ONLY : inst_id_amsua, inst_id_amsub, inst_id_mhs, inst_id_atms
+  USE RTTOV_CONST, ONLY : INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_MHS, INST_ID_ATMS
 
   INTEGER(KIND=JPIM), INTENT(IN) :: KSENS_ID          ! I: Sensor ID
   TYPE(YSCATTCOEFF), INTENT(OUT) :: YDCOEFF           ! O: Coefficients
@@ -68,13 +68,13 @@ FUNCTION GET_SCATTIDXCOEFF( KSENS_ID, YDCOEFF)
 
   SELECT CASE(KSENS_ID)
 
-    CASE(inst_id_amsua)
+    CASE(INST_ID_AMSUA)
       I=1
-    CASE(inst_id_amsub) 
+    CASE(INST_ID_AMSUB) 
       I=2
-    CASE(inst_id_mhs)
+    CASE(INST_ID_MHS)
       I=2
-    CASE(inst_id_atms)
+    CASE(INST_ID_ATMS)
       I=3
     CASE DEFAULT
       GET_SCATTIDXCOEFF = .FALSE.

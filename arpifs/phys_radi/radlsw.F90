@@ -245,7 +245,7 @@ REAL(KIND=JPRB) :: ZASYMX, ZDIFFD, ZGI, ZGL, ZGR, ZIWGKG, ZLWGKG,&
 REAL(KIND=JPRB) :: ZALND, ZASEA, ZD, ZDEN, ZNTOT, ZNUM, ZRATIO, Z1RADI, &
  & Z1RADL, ZBETAI, ZOMGI, ZOMGP, ZFDEL, ZTCELS, ZFSR, ZAIWC, &
  & ZBIWC, ZTBLAY, ZADDPLK, ZPLANCK, ZEXTCF, Z1MOMG, &
- & ZDefRe, ZRefDe, ZVI , ZMABSD 
+ & ZDEFRE, ZREFDE, ZVI , ZMABSD 
 
 !REAL(KIND=JPRB) :: ZAVDP(KLON), ZAVTO(KLON), ZSQTO(KLON)
 REAL(KIND=JPRB) :: ZAVTO(KLON), ZSQTO(KLON)
@@ -287,8 +287,8 @@ ASSOCIATE(LWLCLHR=>YRELWRAD%LWLCLHR, NLEVLWC=>YRELWRAD%NLEVLWC, &
  & RCFC22=>YRERDI%RCFC22, RCH4=>YRERDI%RCH4, RN2O=>YRERDI%RN2O, &
  & LH2OCO2=>YRPHNC%LH2OCO2)
 
-ZRefDe = RRe2De
-ZDefRe = 1.0_JPRB / ZRefDe
+ZREFDE = RRE2DE
+ZDEFRE = 1.0_JPRB / ZREFDE
 
 DO JL = KIDIA,KFDIA
   ZFCUP(JL,KLEV+1) = 0.0_JPRB
@@ -569,19 +569,19 @@ DO JK = 1 , KLEV
     IF (NRADIP == 0) THEN
 !-- fixed 50 micron effective radius
       ZRADIP(JL)= 50.0_JPRB
-      ZDESR(JL) = ZDefRe * ZRADIP(JL)
+      ZDESR(JL) = ZDEFRE * ZRADIP(JL)
       
     ELSEIF (NRADIP == 1) THEN 
 
 !-- old formulation based on Liou & Ou (1994) temperature (40-130microns)    
       ZRADIP(JL)=MAX(ZRADIP(JL),40.0_JPRB)
-      ZDESR(JL) = ZDefRe * ZRADIP(JL)
+      ZDESR(JL) = ZDEFRE * ZRADIP(JL)
       
     ELSEIF (NRADIP == 2) THEN  
 !-- formulation following Jakob, Klein modifications to ice content    
       ZRADIP(JL)=MAX(ZRADIP(JL),30.0_JPRB)
       ZRADIP(JL)=MIN(ZRADIP(JL),60.0_JPRB)
-      ZDESR(JL)= ZDefRe * ZRADIP(JL)
+      ZDESR(JL)= ZDEFRE * ZRADIP(JL)
  
     ELSEIF (NRADIP == 3  ) THEN
  
@@ -597,12 +597,12 @@ DO JK = 1 , KLEV
         ZDESR(JL) = ZFSR * (ZAIWC + ZBIWC*ZTEMPC)
         ZDESR(JL) = MIN ( MAX( ZDESR(JL), 30.0_JPRB), 155.0_JPRB) ! new
         ! ZDESR(JL) = MIN ( MAX( ZDESR(JL), 45.0_JPRB), 350.0_JPRB) ! old
-        ZRADIP(JL)= ZRefDe * ZDESR(JL)
-        ZRADIP(JL)= ZRADIP(JL) + 15._jprb
+        ZRADIP(JL)= ZREFDE * ZDESR(JL)
+        ZRADIP(JL)= ZRADIP(JL) + 15._JPRB
       ELSE
 !        ZDESR(JL) = 92.5_JPRB
         ZDESR(JL) = 80.0_JPRB
-        ZRADIP(JL)= ZRefDe * ZDESR(JL)
+        ZRADIP(JL)= ZREFDE * ZDESR(JL)
       ENDIF  
     ENDIF  
     
@@ -1292,7 +1292,7 @@ ELSEIF (JEXPLR /= 0) THEN
       ENDDO
 !      JL=KIDIA
 !      print 9261,JSW,JK,ZTAU(JL,JSW,JK),ZAVTO(JL),ZSQTO(JL),ZVARIA(JL,JK),ZSQUAR(JL,JK)
-9261   format(1x,'Varia1 ',2I3,7F10.4)
+9261   FORMAT(1X,'Varia1 ',2I3,7F10.4)
     ENDDO
   ENDDO
 
@@ -1351,7 +1351,7 @@ ELSEIF (JEXPLR /= 0) THEN
       ENDDO
 !      JL=KIDIA
 !      print 9262,JRTM,JK,ZTAUCLD(JL,JK,JRTM),ZAVTO(JL),ZSQTO(JL),ZVARIA(JL,JK),ZSQUAR(JL,JK)
-9262   format(1x,'Varia2 ',2I3,7F10.4)
+9262   FORMAT(1X,'Varia2 ',2I3,7F10.4)
     ENDDO
   ENDDO
 ENDIF
@@ -1560,9 +1560,9 @@ DO JL = KIDIA,KFDIA
   PTINCF(JL)=PRII0 * ZMU0(JL) 
 ENDDO
 !print 9501,(PUVDF(JL),JL=KIDIA,KFDIA)
-9501 format(1x,'Radlsw PUVDF: ',30f6.1)
+9501 FORMAT(1X,'Radlsw PUVDF: ',30F6.1)
 !print 9502,(PPARF(JL),JL=KIDIA,KFDIA)
-9502 format(1x,'Radlsw PPARF: ',30f6.1)
+9502 FORMAT(1X,'Radlsw PPARF: ',30F6.1)
 
 !     --------------------------------------------------------------
 

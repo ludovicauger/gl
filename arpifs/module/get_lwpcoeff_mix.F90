@@ -23,8 +23,8 @@ MODULE GET_LWPCOEFF_MIX
 ! 19-Nove-2014  C. Lupu        Updates to sensors and platform lists from rttov_consts
 
 USE PARKIND1, ONLY: JPIM, JPRB
-USE RTTOV_CONST, ONLY : inst_id_ssmi, inst_id_ssmis, inst_id_amsre, inst_id_amsr2, inst_id_tmi, &
-  &  inst_id_mwri, inst_id_windsat, inst_id_amsua, inst_id_atms, inst_id_gmi
+USE RTTOV_CONST, ONLY : INST_ID_SSMI, INST_ID_SSMIS, INST_ID_AMSRE, INST_ID_AMSR2, INST_ID_TMI, &
+  &  INST_ID_MWRI, INST_ID_WINDSAT, INST_ID_AMSUA, INST_ID_ATMS, INST_ID_GMI
 
 IMPLICIT NONE
 SAVE
@@ -44,8 +44,8 @@ END TYPE YCOEFF
 INTEGER(KIND=JPIM), PARAMETER :: NINST = 10
 
 INTEGER(KIND=JPIM) :: ID_SENS(NINST) = &
-  & (/inst_id_ssmi, inst_id_ssmis, inst_id_tmi, inst_id_amsre, inst_id_mwri, &
-  &   inst_id_windsat, inst_id_amsua, inst_id_atms, inst_id_amsr2, inst_id_gmi/)
+  & (/INST_ID_SSMI, INST_ID_SSMIS, INST_ID_TMI, INST_ID_AMSRE, INST_ID_MWRI, &
+  &   INST_ID_WINDSAT, INST_ID_AMSUA, INST_ID_ATMS, INST_ID_AMSR2, INST_ID_GMI/)
 
 TYPE(YCOEFF) :: YMCOEFF(NINST)
 TYPE(YCOEFF) :: YACOEFF(NINST)

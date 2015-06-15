@@ -1,4 +1,4 @@
-      SUBROUTINE rtoc(real_v, char_v, n)
+      SUBROUTINE RTOC(REAL_V, CHAR_V, N)
 !
 !**** SUBROUTINE rtoc - To convert from 64-bit REAL to CHAR
 !
@@ -20,18 +20,18 @@
 !-----------------------------------------------------------------------
 !
       USE PARKIND1, ONLY : JPIM
-      implicit none
-      INTEGER(KIND=JPIM) :: n
+      IMPLICIT NONE
+      INTEGER(KIND=JPIM) :: N
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
 !#ifdef F90
 !      real(8) real_v(n)
 !#else
-      REAL(KIND=8) :: real_v(n)
+      REAL(KIND=8) :: REAL_V(N)
 !#endif
-      CHARACTER(LEN=*) :: char_v
-      INTEGER(KIND=JPIM) :: i
+      CHARACTER(LEN=*) :: CHAR_V
+      INTEGER(KIND=JPIM) :: I
 
-      do i=1,n
-         char_v(i:i) = char(int(real_v(i)))
-      enddo
-      ENDSUBROUTINE rtoc
+      DO I=1,N
+         CHAR_V(I:I) = CHAR(INT(REAL_V(I)))
+      ENDDO
+      ENDSUBROUTINE RTOC

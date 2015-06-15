@@ -1,4 +1,4 @@
-SUBROUTINE SUCDDH
+SUBROUTINE SUCDDH(YDSURF)
 !     ------------------------------------------------------------------
 
 !**   *SUCDDH* IS THE SET-UP ROUTINE FOR MODULE *YOMCDDH*
@@ -32,19 +32,21 @@ SUBROUTINE SUCDDH
 !        L.Jones       26-10-2011 MACC: bug fixes and removal of duplicated logic.
 !        R Engelen   20111024 Clean-up SF6
 !        M. Ahlgrimm Apr 2014: Add lake variables and precip fraction to DDH output
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCDDH  , ONLY : YRCDDH
 USE YOMMDDH  , ONLY : YRMDDH
 USE YOM_YGFL, ONLY : YGFL
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 USE YOEPHY, ONLY: YREPHY
 
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM) :: JFLX
 
 CHARACTER(LEN=3) :: CLTXT(7)
@@ -92,7 +94,7 @@ ASSOCIATE(CADHTLS=>YRCDDH%CADHTLS, CADHTSS=>YRCDDH%CADHTSS, &
  & NDHVIIS=>YRMDDH%NDHVIIS, NDHVSSS=>YRMDDH%NDHVSSS, NDHVTIS=>YRMDDH%NDHVTIS, &
  & NDHVTLS=>YRMDDH%NDHVTLS, NDHVTSS=>YRMDDH%NDHVTSS, NDHVTTS=>YRMDDH%NDHVTTS, &
  & NDHVWLS=>YRMDDH%NDHVWLS, &
- & YSD_VF=>YRSURF%YSD_VF)
+ & YSD_VF=>YDSURF%YSD_VF)
 
 !     2) Fill the arrays with variable and flux names
 !        Note: The order of names has to agree with the order

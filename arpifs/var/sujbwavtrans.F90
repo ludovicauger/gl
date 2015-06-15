@@ -128,14 +128,14 @@ SETUP_LOOP: DO JSCALE=1,JB_STRUCT%WJBCONF%N_WAVELET_SCALES+1
     ENDIF
     IFIL=LEN_TRIM(CLRTABLEFIL)
     CLRTABLEFIL=CLRTABLEFIL(1:IFIL)
-    call getenv("DATA",CLZZZ)
-    if(CLZZZ /= " ") then
-      CLF1=Trim(CLZZZ)//"/ifs/"//CLRTABLEFIL
-      write(0,*)'Inquire ',CLF1
+    CALL GETENV("DATA",CLZZZ)
+    IF(CLZZZ /= " ") THEN
+      CLF1=TRIM(CLZZZ)//"/ifs/"//CLRTABLEFIL
+      WRITE(0,*)'Inquire ',CLF1
       INQUIRE(FILE=CLF1,EXIST=LL_EXIST)
-    else
+    ELSE
       INQUIRE(FILE=CLRTABLEFIL,EXIST=LL_EXIST)
-    endif 
+    ENDIF 
     IF( .NOT.LL_EXIST )THEN
 
 ! Should it exit ?
@@ -158,14 +158,14 @@ SETUP_LOOP: DO JSCALE=1,JB_STRUCT%WJBCONF%N_WAVELET_SCALES+1
       ENDIF
       IFIL=LEN_TRIM(CLRTABLEFIL)
       CLRTABLEFIL=CLRTABLEFIL(1:IFIL)
-      call getenv("DATA",CLZZZ)
-      if(CLZZZ /= " ") then
-        CLF1=Trim(CLZZZ)//"/ifs/"//CLRTABLEFIL
-        write(0,*)'Inquire ',CLF1
+      CALL GETENV("DATA",CLZZZ)
+      IF(CLZZZ /= " ") THEN
+        CLF1=TRIM(CLZZZ)//"/ifs/"//CLRTABLEFIL
+        WRITE(0,*)'Inquire ',CLF1
         INQUIRE(FILE=CLF1,EXIST=LL_EXIST)
-      else
+      ELSE
         INQUIRE(FILE=CLRTABLEFIL,EXIST=LL_EXIST)
-      endif
+      ENDIF
       IF( ISMAX == 213 ) LL_EXIST=.FALSE.
       IF( .NOT.LL_EXIST )THEN
 
@@ -269,14 +269,14 @@ SETUP_LOOP: DO JSCALE=1,JB_STRUCT%WJBCONF%N_WAVELET_SCALES+1
 
     IF( MYPROC == IOMASTER )THEN
       IULTMP = RESERVE_LUN()
-      call getenv("DATA",CLZZZ)
-      if(CLZZZ /= " ") then
-        CLF1=Trim(CLZZZ)//"/ifs/"//CLRTABLEFIL
-        write(0,*)'Reading ',CLF1
+      CALL GETENV("DATA",CLZZZ)
+      IF(CLZZZ /= " ") THEN
+        CLF1=TRIM(CLZZZ)//"/ifs/"//CLRTABLEFIL
+        WRITE(0,*)'Reading ',CLF1
         OPEN(IULTMP,FILE=CLF1,ACTION="READ")
-      else
+      ELSE
         OPEN(IULTMP,FILE=CLRTABLEFIL,ACTION="READ")
-      endif
+      ENDIF
       NRGRI(:)=0
       CALL POSNAM(IULTMP,'NAMRGRI')
       READ (IULTMP,NAMRGRI) 

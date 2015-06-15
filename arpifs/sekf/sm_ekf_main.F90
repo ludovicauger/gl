@@ -1,6 +1,6 @@
 SUBROUTINE SM_EKF_MAIN(KL,KBLOCK,KSEKFCV,KSTART,KSTOP,&
-                    &  KSEKFQ,p_ZINC,p_ZDEBUG, &
-                    &  p_ZKGAIN,p_ZBACK,p_ZCANER,p_ZOCGR,p_ZMOD_ANA)
+                    &  KSEKFQ,P_ZINC,P_ZDEBUG, &
+                    &  P_ZKGAIN,P_ZBACK,P_ZCANER,P_ZOCGR,P_ZMOD_ANA)
 
 !**** *SM_EKF_MAIN*  - controls simplified extended KF analysis for soil moisture
 
@@ -92,13 +92,13 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)  ::  KBLOCK, KL, KSEKFCV, KSTART, KSTOP
 INTEGER(KIND=JPIM),INTENT(OUT) ::  KSEKFQ
-REAL(KIND=JPRB),INTENT(OUT)    ::  p_ZINC(KSEKFCV)
-REAL(KIND=JPRB),INTENT(OUT)    ::  p_ZDEBUG(24)
-REAL(KIND=JPRB),INTENT(OUT)    ::  p_ZKGAIN(KSEKFCV,NOBS_SEKF_MAX)
-REAL(KIND=JPRB),INTENT(OUT)    ::  p_ZOCGR(NOBS_SEKF_MAX,KSEKFCV)
-REAL(KIND=JPRB),INTENT(OUT)    ::  p_ZCANER(KSEKFCV,KSEKFCV)
-REAL(KIND=JPRB),INTENT(OUT)    ::  p_ZBACK(KSEKFCV,KSEKFCV)
-REAL(KIND=JPRB),INTENT(OUT)    ::  p_ZMOD_ANA(NANAL,KSEKFCV)
+REAL(KIND=JPRB),INTENT(OUT)    ::  P_ZINC(KSEKFCV)
+REAL(KIND=JPRB),INTENT(OUT)    ::  P_ZDEBUG(24)
+REAL(KIND=JPRB),INTENT(OUT)    ::  P_ZKGAIN(KSEKFCV,NOBS_SEKF_MAX)
+REAL(KIND=JPRB),INTENT(OUT)    ::  P_ZOCGR(NOBS_SEKF_MAX,KSEKFCV)
+REAL(KIND=JPRB),INTENT(OUT)    ::  P_ZCANER(KSEKFCV,KSEKFCV)
+REAL(KIND=JPRB),INTENT(OUT)    ::  P_ZBACK(KSEKFCV,KSEKFCV)
+REAL(KIND=JPRB),INTENT(OUT)    ::  P_ZMOD_ANA(NANAL,KSEKFCV)
 
 
 INTEGER(KIND=JPIM)  ::  IOBS      ! Total number of observations
@@ -161,12 +161,12 @@ IF (LHOOK) CALL DR_HOOK('SM_EKF_MAIN',0,ZHOOK_HANDLE)
 !*    0.0 Initialize variables
 !*    -----------------------------------------------------------------------------------
 
-LLDEBUGPRINT = .False.
+LLDEBUGPRINT = .FALSE.
 !WRITE(NULOUT,*) 'START SM_SEKF_MAIN - LLDEBUGPRINT=',LLDEBUGPRINT
 
 
 KSEKFQ = 0._JPRB
-p_ZDEBUG(:) = 0._JPRB
+P_ZDEBUG(:) = 0._JPRB
 
 IOBS=0_JPIM
 IOBST=0_JPIM
@@ -174,15 +174,15 @@ IOBSH=0_JPIM
 IOBSA=0_JPIM
 IOBSS=0_JPIM
 
-p_ZINC(:) = 0._JPRB
+P_ZINC(:) = 0._JPRB
 
 
-ZEPS=100._JPRB*tiny(1._JPRB)
+ZEPS=100._JPRB*TINY(1._JPRB)
 
 
 ! Define the Loop that controles the SEKF
 
-LoopSEKF: DO 
+LOOPSEKF: DO 
 
 !*    0.1 check on availability of observations
 
@@ -209,7 +209,7 @@ LoopSEKF: DO
   IF (IOBS == 0) THEN
 ! Quality flag set to no obs value
     KSEKFQ = 1_JPIM
-    exit LoopSEKF
+    EXIT LOOPSEKF
   ENDIF
 
 !*    -----------------------------------------------------------------------------------
@@ -251,16 +251,16 @@ LoopSEKF: DO
   IF (LUSE_ASCAT .AND. IOBSA>0) THEN
     JCOUNT = 0
     ALLOCATE(IOBSA_TSTEP(IOBSA))
-loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
+LOOPNOBSASCAT:    DO J1 = 1, NOBS_ASCAT_TOT
       IF ((YLASCATOBS(J1)%IPROMA==KL) .AND. (YLASCATOBS(J1)%IGPBLCK==KBLOCK)) THEN
         IK = IK + 1
         JCOUNT=JCOUNT+1
         ZOBS(IK) = YLASCATOBS(J1)%ZOBS
         IOBSA_TSTEP(JCOUNT) = YLASCATOBS(J1)%ISTEP
         IFLAG(IK) = 3
-        IF (JCOUNT >= NOBS_ASCAT_MAX ) exit loopnobsascat
+        IF (JCOUNT >= NOBS_ASCAT_MAX ) EXIT LOOPNOBSASCAT
       ENDIF
-    ENDDO loopnobsascat
+    ENDDO LOOPNOBSASCAT
     IF (IOBSA/=JCOUNT) THEN
        WRITE(NULOUT,*) 'Warning: JCOUNT not equal IOBSA ',IOBSA, JCOUNT
     ENDIF
@@ -291,10 +291,10 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
         IOBSS_TSTEP(JCOUNT) = YLSMOSOBS(KL,KBLOCK,J1)%ISTEP
         ZSMOS_RAD_ACC(JCOUNT) = YLSMOSOBS(KL,KBLOCK,J1)%ZOERR
         ! Find out at which angular bin this obs belongs
-        loopangbin: DO IANG=1, NANG_MAX
+        LOOPANGBIN: DO IANG=1, NANG_MAX
           IF (ZSMOS_ANG(JCOUNT) >= (NSMOS_ANG (IANG) - DELTA_ANG) .AND. &
-            & ZSMOS_ANG(JCOUNT) <= (NSMOS_ANG (IANG) + DELTA_ANG)) EXIT loopangbin
-        ENDDO loopangbin 
+            & ZSMOS_ANG(JCOUNT) <= (NSMOS_ANG (IANG) + DELTA_ANG)) EXIT LOOPANGBIN
+        ENDDO LOOPANGBIN 
         IANG_BIN(JCOUNT) = IANG
         IF (IANG_BIN(JCOUNT)>NANG_MAX) WRITE(0,*) "**** Warning SEKF, too large angle for assimilation= ", & 
            & JCOUNT, IANG_BIN(JCOUNT), ZSMOS_ANG(JCOUNT)
@@ -363,15 +363,15 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
 !   follow the same storing approach as for ASCAT 
 !   currently only last observation of last polarisation is stored 
   
-  IF (LUSE_T2M .AND. IOBST>0 .AND. IOBST<=2) p_ZDEBUG(1:IOBST) = ZOBS(1:IOBST)
-  IF (LUSE_RH2M .AND. IOBSH>0 .AND. IOBSH<=2) p_ZDEBUG(3:3+IOBSH-1) = ZOBS(1+IOBST:IOBST+IOBSH)
+  IF (LUSE_T2M .AND. IOBST>0 .AND. IOBST<=2) P_ZDEBUG(1:IOBST) = ZOBS(1:IOBST)
+  IF (LUSE_RH2M .AND. IOBSH>0 .AND. IOBSH<=2) P_ZDEBUG(3:3+IOBSH-1) = ZOBS(1+IOBST:IOBST+IOBSH)
   IF (LUSE_ASCAT .AND. IOBSA>0) THEN
-    p_ZDEBUG(19) = ZOBS(IOBST+IOBSH+1)
-    p_ZDEBUG(20) = IOBSA
+    P_ZDEBUG(19) = ZOBS(IOBST+IOBSH+1)
+    P_ZDEBUG(20) = IOBSA
   ENDIF
   IF (LUSE_SMOS .AND. IOBSS>0) THEN
-    p_ZDEBUG(21) = ZOBS(IOBS)
-    p_ZDEBUG(22) = IOBSS
+    P_ZDEBUG(21) = ZOBS(IOBS)
+    P_ZDEBUG(22) = IOBSS
   ENDIF
 
 
@@ -423,7 +423,7 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
     DO J1 = 1, IOBSA
       IK = IK + 1
       ZMOD(IK) = VOL_SM_FG(KL,1,KBLOCK,IOBSA_TSTEP(J1),1)
-      p_ZDEBUG(18) = ABS(ZMOD(IK) - ZOBS(IK))
+      P_ZDEBUG(18) = ABS(ZMOD(IK) - ZOBS(IK))
       IF (ABS(ZMOD(IK) - ZOBS(IK)) > 0.1) THEN
         ICHECK_FG = 1_JPIM
         KSEKFQ = 4_JPIM
@@ -440,7 +440,7 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
         ZMOD(IK) = TTB_FG(KL,KBLOCK,ISMOS_POL(J1),IANG_BIN(J1),IOBSS_TSTEP(J1),1)
        ! WRITE(NULERR,*) 'Xb vector: KL,KBLOCK,IOBSS,POL,ANG,STEP,ZMOD=',&
        !        & KL,KBLOCK,IOBSS,ISMOS_POL(J1),IANG_BIN(J1),IOBSS_TSTEP(J1),ZMOD(IK)
-        p_ZDEBUG(23) = ABS(ZMOD(IK) - ZOBS(IK))  ! only store last obs of last pol
+        P_ZDEBUG(23) = ABS(ZMOD(IK) - ZOBS(IK))  ! only store last obs of last pol
        ! Quality control based on SMOS fg-departures
         IF (ABS(ZMOD(IK) - ZOBS(IK)) > 20 ) THEN
           ICHECK_FG = 1_JPIM
@@ -462,12 +462,12 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
     ENDIF
   ENDIF
 
-  IF (LUSE_T2M .AND. IOBST>0 .AND. IOBST<=2) p_ZDEBUG(5:5+IOBST-1) = ZMOD(1:IOBST)
-  IF (LUSE_RH2M .AND. IOBSH>0 .AND. IOBSH<=2) p_ZDEBUG(7:7+IOBSH-1) = ZMOD(1+IOBST:IOBST+IOBSH)
+  IF (LUSE_T2M .AND. IOBST>0 .AND. IOBST<=2) P_ZDEBUG(5:5+IOBST-1) = ZMOD(1:IOBST)
+  IF (LUSE_RH2M .AND. IOBSH>0 .AND. IOBSH<=2) P_ZDEBUG(7:7+IOBSH-1) = ZMOD(1+IOBST:IOBST+IOBSH)
 
 !*    2.6 if one of the fg dep. quality checks is negative goto end
 
-  IF (ICHECK_FG==1) exit LoopSEKF 
+  IF (ICHECK_FG==1) EXIT LOOPSEKF 
 
 
 ! -----------------------------------------------------------------------------------
@@ -536,7 +536,7 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
     ENDIF
   ENDIF
 
-  IF (LUSE_T2M .AND. IOBST>0 .AND. IOBST<=2) p_ZDEBUG(11:11+IOBST-1) = ZPARBCVN(1:IOBST,1)
+  IF (LUSE_T2M .AND. IOBST>0 .AND. IOBST<=2) P_ZDEBUG(11:11+IOBST-1) = ZPARBCVN(1:IOBST,1)
 
 
 !*    -----------------------------------------------------------------------------------
@@ -639,8 +639,8 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
     ENDIF
   ENDIF
 
-  p_ZDEBUG(9) = ZVARB(1)
-  p_ZDEBUG(10)= ZVARB_END(1)
+  P_ZDEBUG(9) = ZVARB(1)
+  P_ZDEBUG(10)= ZVARB_END(1)
 
 
 
@@ -678,8 +678,8 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
     ENDIF
   ENDIF
 
-  p_ZDEBUG(13) = ZVARG(1)
-  p_ZDEBUG(14) = ZVARG_END(1,1)
+  P_ZDEBUG(13) = ZVARG(1)
+  P_ZDEBUG(14) = ZVARG_END(1,1)
 
 
 
@@ -749,7 +749,7 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
 
   ALLOCATE(ZOCGR_I(IOBS,KSEKFCV))
   ZOCGR_I(:,:) = 0._JPRB
-  p_ZOCGR(:,:) = 0._JPRB
+  P_ZOCGR(:,:) = 0._JPRB
   
   ZGRAD = 0._JPRB
 
@@ -799,12 +799,12 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
 ! Fill up output array
   DO J1 = 1, IOBS
     DO J2 = 1, KSEKFCV
-      p_ZOCGR(J1,J2)= ZOCGR_I(J1,J2) ! only write to output if larger than tiny to avoid problems with IOSTREAM
+      P_ZOCGR(J1,J2)= ZOCGR_I(J1,J2) ! only write to output if larger than tiny to avoid problems with IOSTREAM
       IF ((ABS(ZOCGR_I(J1,J2))>1000.)) WRITE(NULOUT,*) 'Problem p_ZOCGR: ', ZOCGR_I(J1,J2)
    ENDDO
   ENDDO
 
-  IF (ICHECK_J==1) exit LoopSEKF 
+  IF (ICHECK_J==1) EXIT LOOPSEKF 
 
 
 
@@ -816,8 +816,8 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
   ALLOCATE(ZBERR(KSEKFCV))
 
   ZBERR(:) = 0._JPRB
-  p_ZCANER(:,:) = 0._JPRB
-  p_ZBACK(:,:) = 0._JPRB
+  P_ZCANER(:,:) = 0._JPRB
+  P_ZBACK(:,:) = 0._JPRB
 
 ! Initializing model error and analysis error
 ! Changes needed for operational application !
@@ -837,18 +837,18 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
 
   DO J1 = 1, KSEKFCV
     DO J2 = 1, KSEKFCV
-      IF (J1 == J2) p_ZBACK(J1,J2) = BACK_ERR
+      IF (J1 == J2) P_ZBACK(J1,J2) = BACK_ERR
       !IF (J1 == 1 .AND. J2 == 1) p_ZBACK(J1,J2) = ZBACKERR3D_L1*ZBACKERR3D_L1
       !IF (J1 == 2 .AND. J2 == 2) p_ZBACK(J1,J2) = ZBACKERR3D_L2*ZBACKERR3D_L2
       !IF (J1 == 3 .AND. J2 == 3) p_ZBACK(J1,J2) = ZBACKERR3D_L3*ZBACKERR3D_L3
-      IF (J1 /= J2) p_ZBACK(J1,J2) = 0.
+      IF (J1 /= J2) P_ZBACK(J1,J2) = 0.
     ENDDO
   ENDDO
 
 ! define the analysis error
   DO J1 = 1, KSEKFCV
     DO J2 = 1, KSEKFCV
-      p_ZCANER(J1,J1) = ANA_ERR
+      P_ZCANER(J1,J1) = ANA_ERR
     ENDDO
   ENDDO
 
@@ -864,7 +864,7 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
       WRITE(NULOUT,*) 'Background error at the end of the assimilation window:'
       WRITE(NULOUT,*) 'Dimension: KVAR * KVAR'
       DO J1 = 1, KSEKFCV
-        WRITE(NULOUT,*) (p_ZBACK(J1,J2),J2=1,KSEKFCV)
+        WRITE(NULOUT,*) (P_ZBACK(J1,J2),J2=1,KSEKFCV)
       ENDDO
     ENDIF
   ENDIF
@@ -881,7 +881,7 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
   ALLOCATE(ZKGAIN_I(KSEKFCV,IOBS))
 
   ZKGAIN_I(:,:) = 0._JPRB
-  p_ZKGAIN(:,:) = 0._JPRB
+  P_ZKGAIN(:,:) = 0._JPRB
 
   IF (LUSE_T2M) ZOERR(1:IOBST) = T2M_ERR
   IF (LUSE_RH2M) ZOERR(1+IOBST:IOBST+IOBSH) = RH2M_ERR
@@ -901,28 +901,28 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
     ENDIF
   ENDIF
 
-  CALL SEKF_GAIN(KL,KBLOCK,IOBS,KSEKFCV,ZOERR,p_ZBACK,ZOBS,ZMOD,ZOCGR_I,p_ZINC,p_ZCANER,ZKGAIN_I,INFO)
+  CALL SEKF_GAIN(KL,KBLOCK,IOBS,KSEKFCV,ZOERR,P_ZBACK,ZOBS,ZMOD,ZOCGR_I,P_ZINC,P_ZCANER,ZKGAIN_I,INFO)
 
   IF (INFO > 0) THEN
-    p_ZINC(:) = 0._JPRB
+    P_ZINC(:) = 0._JPRB
     KSEKFQ = 9_JPIM + INFO ! results in debug message 10, 11, or 12 depending on inversion failure 
-    exit LoopSEKF
+    EXIT LOOPSEKF
   ENDIF
 
 
 ! Fill up output array
   DO J1 = 1, KSEKFCV
     DO J2 = 1, IOBS
-      p_ZKGAIN(J1,J2)= ZKGAIN_I(J1,J2)
+      P_ZKGAIN(J1,J2)= ZKGAIN_I(J1,J2)
       IF ((ABS(ZKGAIN_I(J1,J2))>1)) WRITE(NULOUT,*) 'Problem ZGAIN: ', p_ZKGAIN(J1,J2)
    ENDDO
   ENDDO
 
   DO J1 = 1, KSEKFCV
-    IF (ABS(p_ZINC(J1)) > 0.1) THEN
-      p_ZINC(:) = 0._JPRB
+    IF (ABS(P_ZINC(J1)) > 0.1) THEN
+      P_ZINC(:) = 0._JPRB
       KSEKFQ = 13_JPIM
-      exit LoopSEKF
+      EXIT LOOPSEKF
     ENDIF
   ENDDO
 
@@ -935,7 +935,7 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
   IF (LLDEBUGPRINT) THEN
     IF (KL==NREF_GP .AND. KBLOCK==NREF_BLOCK) THEN   ! write to log file
       WRITE(NULOUT,*) 'Soil moisture increments:'
-      WRITE(NULOUT,*) (p_ZINC(J1),J1=1,KSEKFCV)
+      WRITE(NULOUT,*) (P_ZINC(J1),J1=1,KSEKFCV)
       WRITE(NULOUT,*) 'KSEKFQ is:', KSEKFQ
     ENDIF
   ENDIF
@@ -945,28 +945,28 @@ loopnobsascat:    DO J1 = 1, NOBS_ASCAT_TOT
       WRITE(NULOUT,*) 'Background error at the end of SEKF:'
       WRITE(NULOUT,*) 'Dimension: KVAR * KVAR'
       DO J1 = 1, KSEKFCV
-        WRITE(NULOUT,*) (p_ZBACK(J1,J2),J2=1,KSEKFCV)
+        WRITE(NULOUT,*) (P_ZBACK(J1,J2),J2=1,KSEKFCV)
       ENDDO
     ENDIF
   ENDIF
 
 
 ! END OF THE SEKF CONTROL LOOP
-    exit LoopSEKF
-  ENDDO LoopSEKF
+    EXIT LOOPSEKF
+  ENDDO LOOPSEKF
 
-  p_ZDEBUG(24) = KSEKFQ  ! keep track of quality flag for analysis
+  P_ZDEBUG(24) = KSEKFQ  ! keep track of quality flag for analysis
 
 
 !*    -----------------------------------------------------------------------------------
 !*    12.0 Compute soil moisture at analyses times
 !*    -----------------------------------------------------------------------------------
 
-p_ZMOD_ANA(:,:) = 0._JPRB
+P_ZMOD_ANA(:,:) = 0._JPRB
 
 DO J1 = 1, NANAL
   DO J2 = 1, KSEKFCV
-    p_ZMOD_ANA(J1,J2) = VOL_SM_FG(KL,J2,KBLOCK,NANA_TSTEP(J1),1) + p_ZINC(J2)
+    P_ZMOD_ANA(J1,J2) = VOL_SM_FG(KL,J2,KBLOCK,NANA_TSTEP(J1),1) + P_ZINC(J2)
   ENDDO
 ENDDO
 
@@ -974,7 +974,7 @@ IF (LLDEBUGPRINT) THEN
   IF (KL==NREF_GP .AND. KBLOCK==NREF_BLOCK) THEN   ! write to log file
     DO J1 = 1, NANAL
       WRITE(NULOUT,*) 'Analysed soil moisture at analysis time', NANATIME(J1), ':'
-      WRITE(NULOUT,*) (p_ZMOD_ANA(J1,J2),J2=1,KSEKFCV)
+      WRITE(NULOUT,*) (P_ZMOD_ANA(J1,J2),J2=1,KSEKFCV)
     ENDDO
   ENDIF
 ENDIF

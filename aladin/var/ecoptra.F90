@@ -117,7 +117,7 @@ IF(LTRREF)THEN
 ELSE
 
   IF(CDCONF == 'B')THEN
-    CALL abor1('ECOPTRA called with conf=B and LTRREF=F')
+    CALL ABOR1('ECOPTRA called with conf=B and LTRREF=F')
   ENDIF
 
 ENDIF

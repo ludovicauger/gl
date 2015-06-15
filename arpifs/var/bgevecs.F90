@@ -1,4 +1,4 @@
-subroutine bgevecs
+SUBROUTINE BGEVECS(YDFIELDS,YDMTRAJ)
 
 !*** *BGEVECS* - Compute variance from ensemble vectors
 
@@ -32,8 +32,11 @@ subroutine bgevecs
 !      M.Fisher 15-Feb-2013 SCALP_STRUCT
 !      F. Vana  5-Dec-2013 arguments update for GET_TRAJ_SPEC
 !      Y. Michel 10-Mar-2015 Local Correlation Tensor
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -61,16 +64,18 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: zane(YRDIM%NPROMA,NOANEF)
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+REAL(KIND=JPRB) :: ZANE(YRDIM%NPROMA,NOANEF)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP3MEAN(:,:,:),ZSP2MEAN(:,:)
 
-INTEGER(KIND=JPIM) :: iendc,  istc, jkglo,  ISEED,  jdate, jmember
-CHARACTER (LEN = 16) ::  clfile
+INTEGER(KIND=JPIM) :: IENDC,  ISTC, JKGLO,  ISEED,  JDATE, JMEMBER
+CHARACTER (LEN = 16) ::  CLFILE
 
 LOGICAL :: LL131TL,  LLOBS, LLDIAG_LCT
 
-REAL(KIND=JPRB) :: zrnbg
+REAL(KIND=JPRB) :: ZRNBG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -87,6 +92,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spnorm.intfb.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGEVECS',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, NSPEC2=>YRDIM%NSPEC2, &
  & NFD2D=>YRDIMF%NFD2D, NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
  & NFLEVL=>YRDIMV%NFLEVL, &
@@ -105,22 +112,22 @@ ALLOCATE (ZSP3MEAN(NFLEVL,NSPEC2,NS3D))
 ALLOCATE (ZSP2MEAN(NSPEC2,NS2D))
 
 ! Preset buffer to zero
-do jkglo=1,NGPTOT,NPROMA
-  istc=1
-  iendc=min(NPROMA,NGPTOT-jkglo+1)
-  zane(istc:iendc,:) = 0.0_JPRB
+DO JKGLO=1,NGPTOT,NPROMA
+  ISTC=1
+  IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+  ZANE(ISTC:IENDC,:) = 0.0_JPRB
 
-  call SC2WRG (ANEBUF,jkglo,istc,iendc,zane)
-enddo
+  CALL SC2WRG (ANEBUF,JKGLO,ISTC,IENDC,ZANE)
+ENDDO
 
 NBGVECS = 0
 
 !--- Take Bg to Fourier space.
 IF(.NOT.(LBGM .OR. LTRAJGP)) THEN
   CALL GSTATS(15,0)
-  CALL get_traj_spec(SPA5,0)
+  CALL GET_TRAJ_SPEC(YDFIELDS%YRGMV,YDMTRAJ%YRGMV5,SPA5,0)
   CALL GSTATS(15,1)
-  call STEPO('0E0000000', SPA3)
+  CALL STEPO(YDFIELDS,YDMTRAJ,'0E0000000', SPA3)
 ENDIF
 
 LL131TL=L131TL
@@ -140,51 +147,51 @@ IF (LDIAG_LCT) THEN
 ENDIF
 
 !--- loop over ensemble vectors
-DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
+DO JDATE=1,JB_STRUCT%WJBCONF%N_BGDATES
   ZSP3MEAN(:,:,:) = 0.0_JPRB
   ZSP2MEAN(:,:)   = 0.0_JPRB
 
-  DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
+  DO JMEMBER=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
 
 !--- read a background
-    clfile = JB_STRUCT%WJBCONF%CINBGSTATES
-    WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
-    WRITE (NULOUT,*) 'reading member ',jmember,' date ',jdate,' from file ',clfile
-    CALL READVEC  (clfile,LDJB=.FALSE.)
-    write (nulout,*) 'in bgevecs, before difference: SPA norms are:'
+    CLFILE = JB_STRUCT%WJBCONF%CINBGSTATES
+    WRITE (CLFILE(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') JMEMBER,JDATE
+    WRITE (NULOUT,*) 'reading member ',JMEMBER,' date ',JDATE,' from file ',CLFILE
+    CALL READVEC  (CLFILE,LDJB=.FALSE.)
+    WRITE (NULOUT,*) 'in bgevecs, before difference: SPA norms are:'
     NSPPR=1
     CALL SPNORM(SPA3)
 
 !--- save current background state and update the ensemble mean calculation
-    ZSP3MEM(:,:,:,jmember)     = SPA3%SP3D(:,:,:)
-    ZSP2MEM(:,1:NFD2D,jmember) = SPA3%SP2D(:,1:NFD2D)
+    ZSP3MEM(:,:,:,JMEMBER)     = SPA3%SP3D(:,:,:)
+    ZSP2MEM(:,1:NFD2D,JMEMBER) = SPA3%SP2D(:,1:NFD2D)
     ZSP3MEAN(:,:,:)     = ZSP3MEAN(:,:,:)     + &
-&                          ZSP3MEM(:,:,:,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
+                         & ZSP3MEM(:,:,:,JMEMBER)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
     ZSP2MEAN(:,1:NFD2D) = ZSP2MEAN(:,1:NFD2D) + &
-&                          ZSP2MEM(:,1:NFD2D,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
+                         & ZSP2MEM(:,1:NFD2D,JMEMBER)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
 
   ENDDO
 
 !--- calculate difference from mean state and accumulate variances
-  DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
-    SPA3%SP3D(:,:,:)     = ZSP3MEM(:,:,:,jmember)     - ZSP3MEAN(:,:,:)
-    SPA3%SP2D(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,jmember) - ZSP2MEAN(:,1:NFD2D)
-    write (nulout,*) 'in bgevecs, after difference: SPA norms are:'
+  DO JMEMBER=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
+    SPA3%SP3D(:,:,:)     = ZSP3MEM(:,:,:,JMEMBER)     - ZSP3MEAN(:,:,:)
+    SPA3%SP2D(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,JMEMBER) - ZSP2MEAN(:,1:NFD2D)
+    WRITE (NULOUT,*) 'in bgevecs, after difference: SPA norms are:'
     NSPPR=1
     CALL SPNORM(SPA3)
     NBGVECS = NBGVECS + 1
 
 !--- transform to grid space and accumulate variances
 !--- radiance computation needs trajectory, so use TL routines.
-    CALL INITIALIZE_RANDOM_NUMBERS (ISEED,YR_RANDOM_STREAMS%scan2mtl)
+    CALL INITIALIZE_RANDOM_NUMBERS (ISEED,YR_RANDOM_STREAMS%SCAN2MTL)
     ISEED=ISEED+1
-    call STEPOTL('0AA00A000', SPA3)
+    CALL STEPOTL(YDFIELDS,YDMTRAJ,'0AA00A000', SPA3)
   ENDDO
 ENDDO
 
 !--- Divide sum of squares by the number of vectors minus 1
-zrnbg = 1.0_JPRB/real(NBGVECS-1,JPRB)
-call scaleae (zrnbg)
+ZRNBG = 1.0_JPRB/REAL(NBGVECS-1,JPRB)
+CALL SCALEAE (ZRNBG)
 
 ! second loop to compute the tensor
 IF (LLDIAG_LCT) THEN
@@ -192,57 +199,57 @@ IF (LLDIAG_LCT) THEN
    NBGVECS = 0
    ! Preset buffers to 0
    CALL GSTATS(1444,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc)
-   do jkglo=1,NGPTOT,NPROMA
-      istc=1
-      iendc=min(NPROMA,NGPTOT-jkglo+1)
-      zane(istc:iendc,:) = 0.0_JPRB
-      call SC2WRG(DERZANEBUF,jkglo,istc,iendc,zane)
-      call SC2WRG(DERMANEBUF,jkglo,istc,iendc,zane)
-      call SC2WRG(DERZMANEBUF,jkglo,istc,iendc,zane)
-   enddo
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,ISTC,IENDC)
+   DO JKGLO=1,NGPTOT,NPROMA
+      ISTC=1
+      IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+      ZANE(ISTC:IENDC,:) = 0.0_JPRB
+      CALL SC2WRG(DERZANEBUF,JKGLO,ISTC,IENDC,ZANE)
+      CALL SC2WRG(DERMANEBUF,JKGLO,ISTC,IENDC,ZANE)
+      CALL SC2WRG(DERZMANEBUF,JKGLO,ISTC,IENDC,ZANE)
+   ENDDO
 !$OMP END PARALLEL DO
    CALL GSTATS(1444,1)
 
    !--- loop over ensemble vectors
-   DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
+   DO JDATE=1,JB_STRUCT%WJBCONF%N_BGDATES
       ZSP3MEAN(:,:,:) = 0.0_JPRB
       ZSP2MEAN(:,:)   = 0.0_JPRB
 
-      DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
+      DO JMEMBER=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
 
 !--- read a background
-         clfile = JB_STRUCT%WJBCONF%CINBGSTATES
-         WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
-         WRITE (NULOUT,*) 'reading member ',jmember,' date ',jdate,' from file ',clfile
-         CALL READVEC  (clfile,LDJB=.FALSE.)
+         CLFILE = JB_STRUCT%WJBCONF%CINBGSTATES
+         WRITE (CLFILE(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') JMEMBER,JDATE
+         WRITE (NULOUT,*) 'reading member ',JMEMBER,' date ',JDATE,' from file ',CLFILE
+         CALL READVEC  (CLFILE,LDJB=.FALSE.)
 
 !--- save current background state and update the ensemble mean calculation
-         ZSP3MEM(:,:,:,jmember)     = SPA3%SP3D(:,:,:)
-         ZSP2MEM(:,1:NFD2D,jmember) = SPA3%SP2D(:,1:NFD2D)
+         ZSP3MEM(:,:,:,JMEMBER)     = SPA3%SP3D(:,:,:)
+         ZSP2MEM(:,1:NFD2D,JMEMBER) = SPA3%SP2D(:,1:NFD2D)
          ZSP3MEAN(:,:,:)     = ZSP3MEAN(:,:,:)     + &
-              &                          ZSP3MEM(:,:,:,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
+                                       & ZSP3MEM(:,:,:,JMEMBER)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
          ZSP2MEAN(:,1:NFD2D) = ZSP2MEAN(:,1:NFD2D) + &
-              &                          ZSP2MEM(:,1:NFD2D,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
+                                       & ZSP2MEM(:,1:NFD2D,JMEMBER)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
       ENDDO
 
 !--- calculate difference from mean state and accumulate variances
-      DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
-         SPA3%SP3D(:,:,:)     = ZSP3MEM(:,:,:,jmember)     - ZSP3MEAN(:,:,:)
-         SPA3%SP2D(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,jmember) - ZSP2MEAN(:,1:NFD2D)
+      DO JMEMBER=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
+         SPA3%SP3D(:,:,:)     = ZSP3MEM(:,:,:,JMEMBER)     - ZSP3MEAN(:,:,:)
+         SPA3%SP2D(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,JMEMBER) - ZSP2MEAN(:,1:NFD2D)
 
          NBGVECS = NBGVECS + 1
 
 !--- transform to grid space and accumulate variances
 !--- radiance computation needs trajectory, so use TL routines.
-         CALL INITIALIZE_RANDOM_NUMBERS (ISEED,YR_RANDOM_STREAMS%scan2mtl)
+         CALL INITIALIZE_RANDOM_NUMBERS (ISEED,YR_RANDOM_STREAMS%SCAN2MTL)
          ISEED=ISEED+1
-         call STEPOTL('0AA00A000', SPA3)
+         CALL STEPOTL(YDFIELDS,YDMTRAJ,'0AA00A000', SPA3)
       ENDDO
    ENDDO
    !--- Divide sum of squares by the number of vectors minus 1
-   zrnbg = 1.0_JPRB/real(NBGVECS-1,JPRB)
-   CALL SCALEDERAE(zrnbg)
+   ZRNBG = 1.0_JPRB/REAL(NBGVECS-1,JPRB)
+   CALL SCALEDERAE(ZRNBG)
 ENDIF
 
 L131TL=LL131TL
@@ -253,7 +260,7 @@ NSSBGV_COUNT=0
 !--- filter to reduce the random noise.
 IF (LBGTRUNC) THEN
    CALL FLTBGERR
-   IF (LDIAG_LCT) call FLTLCTERR
+   IF (LDIAG_LCT) CALL FLTLCTERR
 ENDIF
 
 IF(ALLOCATED(ZSP3MEM)) DEALLOCATE(ZSP3MEM)
@@ -262,5 +269,6 @@ IF(ALLOCATED(ZSP3MEAN)) DEALLOCATE(ZSP3MEAN)
 IF(ALLOCATED(ZSP2MEAN)) DEALLOCATE(ZSP2MEAN)
 !-----------------------------------------------------------------------
 END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('BGEVECS',1,ZHOOK_HANDLE)
-end subroutine bgevecs
+END SUBROUTINE BGEVECS

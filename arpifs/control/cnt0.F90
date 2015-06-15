@@ -181,11 +181,11 @@ ENDIF
 
 !*       1.2   Setups up to and including main array allocations
 
-CALL SU0YOMA
+CALL SU0YOMA(YRFIELDS%YRSURF)
 
 !*       1.3   Setups after main array allocations
 
-CALL SU0YOMB
+CALL SU0YOMB(YRFIELDS,YRMTRAJ)
 
 !     ------------------------------------------------------------------
 !*       2.    Decide on configuration of job.
@@ -197,7 +197,7 @@ ICONFI=IABS(NCONF)/100
 
 IF(ICONFI == 0)THEN
   WRITE(UNIT=NULOUT,FMT='('' INTEGRATION JOB'',2I6)')ICONFI,NCONF
-  CALL CNT1
+  CALL CNT1(YRFIELDS,YRMTRAJ)
 
 !*       2.1   Variational job.
 
@@ -206,53 +206,53 @@ ELSEIF(ICONFI == 1)THEN
     WRITE(UNIT=NULOUT,&
      & FMT='('' HESSIAN SINGULAR VECTOR JOB '',2I6)')&
      & ICONFI,NCONF  
-    CALL CUN3
+    CALL CUN3(YRFIELDS,YRMTRAJ)
   ELSE
     WRITE(UNIT=NULOUT,FMT='('' VARIATIONAL JOB'',2I6)')ICONFI,NCONF
-    CALL CVA1
+    CALL CVA1(YRFIELDS,YRMTRAJ)
   ENDIF
 
 !*       2.2   2D integration job.
 
 ELSEIF(ICONFI == 2)THEN
   WRITE(UNIT=NULOUT,FMT='('' 2D INTEGR.  JOB'',2I6)')ICONFI,NCONF
-  CALL CNT1
+  CALL CNT1(YRFIELDS,YRMTRAJ)
 
 !*       2.3   Kalman Filter / soil moisture analysis
 
 ELSEIF(ICONFI == 3)THEN
   WRITE(UNIT=NULOUT,FMT='('' SEKF surface analysis'',2I6)')ICONFI,NCONF
-  CALL CSEKF1
+  CALL CSEKF1(YRFIELDS,YRMTRAJ)
 
 !*       2.4   Test of the adjoint.
 
 ELSEIF(ICONFI == 4)THEN
   WRITE(UNIT=NULOUT,FMT='('' TEST OF THE ADJOINT'',2I6)')ICONFI,NCONF
-  CALL CAD1
+  CALL CAD1(YRFIELDS,YRMTRAJ)
 
 !*       2.5   Test of the tangent linear.
 
 ELSEIF(ICONFI == 5)THEN
   WRITE(UNIT=NULOUT,FMT='('' TEST OF THE TANGENT'',2I6)')ICONFI,NCONF
-  CALL CTL1
+  CALL CTL1(YRFIELDS,YRMTRAJ)
 
 !*       2.6   Search for most unstable modes.
 
 ELSEIF(ICONFI == 6)THEN
   WRITE(UNIT=NULOUT,FMT='('' UNSTABLE MODES     '',2I6)')ICONFI,NCONF
-  CALL CUN1
+  CALL CUN1(YRFIELDS,YRMTRAJ)
 
 !*       2.7   Optimal Interpolation job.
 
 ELSEIF(ICONFI == 7)THEN
   WRITE(UNIT=NULOUT,FMT='('' OPTIMAL INTER JOB'',2I6)')ICONFI,NCONF
-  CALL CAN1
+  CALL CAN1(YRFIELDS,YRMTRAJ)
 
 !*       2.8   Sensitivity job
 
 ELSEIF(ICONFI == 8)THEN
   WRITE(UNIT=NULOUT,FMT='('' SENSITIVITY JOB'',2I6)')ICONFI,NCONF
-  CALL CGR1
+  CALL CGR1(YRFIELDS,YRMTRAJ)
 
 !*       2.9   Setting up the initial conditions.
 
@@ -261,13 +261,13 @@ ELSEIF(ICONFI == 9)THEN
     WRITE(UNIT=NULOUT,FMT='('' SETTING UP INITIAL CONDITIONS''&
      & ,2I6)')ICONFI,NCONF
     IF (NCONF == 923) THEN
-      CALL INCLI0
+      CALL INCLI0(YRFIELDS%YRSURF)
     ELSEIF (NCONF == 931) THEN
       CALL CSSTBLD
     ELSEIF (NCONF == 932) THEN
       CALL CSEAICE
     ELSE
-      CALL CPREP1
+      CALL CPREP1(YRFIELDS%YRSURF)
     ENDIF
   ENDIF
 ELSE
@@ -326,7 +326,7 @@ IF(.NOT.LMPOFF) THEN
   CALL MODEL_DELETE(YRMODEL)
 
 !           gather memory usage statistics
-  CALL getmemstat(NULOUT, 'CNT0')
+  CALL GETMEMSTAT(NULOUT, 'CNT0')
 
   IF (NPROC > 1) THEN
     IF(LOUTPUT) THEN

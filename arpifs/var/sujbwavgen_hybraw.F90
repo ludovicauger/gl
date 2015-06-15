@@ -1,4 +1,4 @@
-SUBROUTINE SUJBWAVGEN_HYBRAW
+SUBROUTINE SUJBWAVGEN_HYBRAW(YDFIELDS,YDMTRAJ)
 
 !      SUJBWAVGEN_HYBRAW - Generate Covariance matrices for wavelet Jb
 
@@ -36,8 +36,11 @@ SUBROUTINE SUJBWAVGEN_HYBRAW
 !       L.Berre   : Oct 2013   Removal of filter coefficients as in sujbwavgen
 !         (SUJBWAVGEN_HYBRAW will be merged with SUJBWAVGEN once hybrid and
 !          rawfiles options are possibly included in SUJBWAVGEN.)
+!          O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN,     ONLY : NULOUT   ,NULERR
@@ -70,13 +73,15 @@ USE YOMVAR, ONLY : LFEMARSF_RAW
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) ::      j, jlev, inm, jn, jm, jscale, ifl, &
- & jkglo, istc, iendc, jdate, jmember, &
- & imaxflds, ingpblks, ioff, ibl, icend, igptot, inavg, &
- & ifcebo3, jrof, JFIELD, IPTJB, IPTJBVO, IPTJBT, IPTJBQ, IPTJBO3, &
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+INTEGER(KIND=JPIM) ::      J, JLEV, INM, JN, JM, JSCALE, IFL, &
+ & JKGLO, ISTC, IENDC, JDATE, JMEMBER, &
+ & IMAXFLDS, INGPBLKS, IOFF, IBL, ICEND, IGPTOT, INAVG, &
+ & IFCEBO3, JROF, JFIELD, IPTJB, IPTJBVO, IPTJBT, IPTJBQ, IPTJBO3, &
  & IT, IQ, ISP, IPTFCE, ILEN, &
  & JMLOC, IM, JIR
-REAL(KIND=JPRB) :: zndiffs, zpole, zfilt, ZGP(2), &
+REAL(KIND=JPRB) :: ZNDIFFS, ZPOLE, ZFILT, ZGP(2), &
  & ZQP(YRDIM%NPROMA,YRDIMV%NFLEVG), ZPRSH(YRDIM%NPROMA,0:YRDIMV%NFLEVG), &
  & ZPRSF(YRDIM%NPROMA,YRDIMV%NFLEVG), ZQS(YRDIM%NPROMA,YRDIMV%NFLEVG), &
  & ZRH(YRDIM%NPROMA,YRDIMV%NFLEVG)
@@ -88,11 +93,11 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZZP(:,:),ZGSPA3(:,:,:), ZGSPA2(:,:), &
  & ZGPMEAN3(:,:,:), ZGPMEAN2(:,:,:), ZGPDIF3(:,:,:), ZGPDIF2(:,:,:)
 TYPE(SPECTRAL_FIELD) :: ZSPAVG
 INTEGER(KIND=JPIM),ALLOCATABLE :: ILTROP(:)
-CHARACTER (LEN = 16) ::  clfile
+CHARACTER (LEN = 16) ::  CLFILE
 LOGICAL :: LLEVI,LLEVN,LLEVZ, LLTLBAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB),ALLOCATABLE :: ZSP3MEMR(:,:,:,:,:), ZSP2MEMR(:,:,:,:), ZALPHA(:), ZBETA(:)
-INTEGER(KIND=JPIM) :: jfile, INFCDIFFS, INFCDIFFSR, IN_BGDATESR, JLEV_HSTRATO
+INTEGER(KIND=JPIM) :: JFILE, INFCDIFFS, INFCDIFFSR, IN_BGDATESR, JLEV_HSTRATO
 
 !     ------------------------------------------------------------------
 
@@ -127,6 +132,8 @@ INTEGER(KIND=JPIM) :: jfile, INFCDIFFS, INFCDIFFSR, IN_BGDATESR, JLEV_HSTRATO
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN_HYBRAW',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, NSMAX=>YRDIM%NSMAX, &
  & NSPEC2=>YRDIM%NSPEC2, NSPEC2G=>YRDIM%NSPEC2G, NUMP=>YRDIM%NUMP, &
  & NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
@@ -206,12 +213,12 @@ JB_STRUCT%JB_DATA%SPJB = 0.0_JPRB
 
 !       Zero FCEBUF 
 ALLOCATE (ZFCE(NPROMA,JB_STRUCT%JB_DATA%NOFCEF))
-do jkglo=1,NGPTOT,NPROMA
-  istc=1
-  iendc=min(NPROMA,NGPTOT-jkglo+1)
-  zfce(:,:)=0.0_JPRB
-  call SC2WRG (JB_STRUCT%JB_DATA%FCEBUF,jkglo,istc,iendc,zfce)
-enddo
+DO JKGLO=1,NGPTOT,NPROMA
+  ISTC=1
+  IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+  ZFCE(:,:)=0.0_JPRB
+  CALL SC2WRG (JB_STRUCT%JB_DATA%FCEBUF,JKGLO,ISTC,IENDC,ZFCE)
+ENDDO
 DEALLOCATE (ZFCE)
 
 !       Calculate the background differences and the mean background difference
@@ -226,23 +233,23 @@ IF (JB_STRUCT%WJBCONF%LJBWFDMEM) THEN
 
   INFCDIFFSR = JB_STRUCT%WJBCONF%N_BGMEMBERS*IN_BGDATESR
 
-  DO jfile = 1,INFCDIFFSR
+  DO JFILE = 1,INFCDIFFSR
 
-    jdate = (jfile-1)/(JB_STRUCT%WJBCONF%N_BGMEMBERS)+1
-    jmember = jfile-(jdate-1)*(JB_STRUCT%WJBCONF%N_BGMEMBERS)
+    JDATE = (JFILE-1)/(JB_STRUCT%WJBCONF%N_BGMEMBERS)+1
+    JMEMBER = JFILE-(JDATE-1)*(JB_STRUCT%WJBCONF%N_BGMEMBERS)
     
     IF (.NOT.LFEMARSF_RAW) THEN
-      clfile = JB_STRUCT%WJBCONF%CINBGSTATES
-      WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
-      WRITE (NULOUT,*) 'member ',jmember,' date ',jdate,' file ',clfile
-      CALL READVEC(clfile)
+      CLFILE = JB_STRUCT%WJBCONF%CINBGSTATES
+      WRITE (CLFILE(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') JMEMBER,JDATE
+      WRITE (NULOUT,*) 'member ',JMEMBER,' date ',JDATE,' file ',CLFILE
+      CALL READVEC(CLFILE)
     ELSE
-      WRITE (NULOUT,*) 'member ',jmember,' date ',jdate,' file ',jfile
-      CALL READTMP(jfile,JB_STRUCT%JB_DATA%SPJB)
+      WRITE (NULOUT,*) 'member ',JMEMBER,' date ',JDATE,' file ',JFILE
+      CALL READTMP(JFILE,JB_STRUCT%JB_DATA%SPJB)
     ENDIF
 
-    ZSP3MEMR(:,:,:,jdate,jmember) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
-    IF (NPSP==1) ZSP2MEMR(:,:,jdate,jmember) = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
+    ZSP3MEMR(:,:,:,JDATE,JMEMBER) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
+    IF (NPSP==1) ZSP2MEMR(:,:,JDATE,JMEMBER) = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
   ENDDO
 
   ! the last member is equal to the first member
@@ -255,53 +262,53 @@ ENDIF
 ! Use full or TL balance operators
 LLTLBAL = JB_STRUCT%CONFIG%LJB_TLBALSTAT
 
-ifl = 1
+IFL = 1
 ! computing statistics
 WRITE(NULOUT,*) 'Computing Statistics'
 
-DO jdate=1,IN_BGDATESR
-  DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS+1
+DO JDATE=1,IN_BGDATESR
+  DO JMEMBER=1,JB_STRUCT%WJBCONF%N_BGMEMBERS+1
 
 !   save current spectral background state
 
     IF (.NOT.JB_STRUCT%WJBCONF%LJBWFDMEM) THEN
-      IF (jmember<=JB_STRUCT%WJBCONF%N_BGMEMBERS) THEN
+      IF (JMEMBER<=JB_STRUCT%WJBCONF%N_BGMEMBERS) THEN
 
         IF (.NOT.LFEMARSF_RAW) THEN
-          clfile = JB_STRUCT%WJBCONF%CINBGSTATES
-          WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
-          WRITE (NULOUT,*) 'member ',jmember,' date ',jdate,' file ',clfile
-          CALL READVEC(clfile)
+          CLFILE = JB_STRUCT%WJBCONF%CINBGSTATES
+          WRITE (CLFILE(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') JMEMBER,JDATE
+          WRITE (NULOUT,*) 'member ',JMEMBER,' date ',JDATE,' file ',CLFILE
+          CALL READVEC(CLFILE)
         ELSE
-          jfile=(jdate-1)*IN_BGDATESR+jmember
-          WRITE (NULOUT,*) 'member ',jmember,' date ',jdate,' file ',jfile
-          CALL READTMP(jfile,JB_STRUCT%JB_DATA%SPJB)
+          JFILE=(JDATE-1)*IN_BGDATESR+JMEMBER
+          WRITE (NULOUT,*) 'member ',JMEMBER,' date ',JDATE,' file ',JFILE
+          CALL READTMP(JFILE,JB_STRUCT%JB_DATA%SPJB)
         ENDIF
       ELSE
 
         IF (.NOT.LFEMARSF_RAW) THEN
-          clfile = JB_STRUCT%WJBCONF%CINBGSTATES
-          WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') 1,jdate
-          WRITE (NULOUT,*) 'member ','1',' date ',jdate,' file ',clfile
-          CALL READVEC(clfile)
+          CLFILE = JB_STRUCT%WJBCONF%CINBGSTATES
+          WRITE (CLFILE(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') 1,JDATE
+          WRITE (NULOUT,*) 'member ','1',' date ',JDATE,' file ',CLFILE
+          CALL READVEC(CLFILE)
         ELSE
-          jfile=(jdate-1)*IN_BGDATESR+1
-          WRITE (NULOUT,*) 'member ','1',' date ',jdate,' file ',jfile
-          CALL READTMP(jfile,JB_STRUCT%JB_DATA%SPJB)
+          JFILE=(JDATE-1)*IN_BGDATESR+1
+          WRITE (NULOUT,*) 'member ','1',' date ',JDATE,' file ',JFILE
+          CALL READTMP(JFILE,JB_STRUCT%JB_DATA%SPJB)
         ENDIF
       ENDIF
     ELSE
 
-      JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3MEMR(:,:,:,jdate,jmember)
-      IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) = ZSP2MEMR(:,:,jdate,jmember)
+      JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3MEMR(:,:,:,JDATE,JMEMBER)
+      IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) = ZSP2MEMR(:,:,JDATE,JMEMBER)
     ENDIF
 
-    ZSP3MEM(:,:,:,ifl) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
-    IF (NPSP==1) ZSP2MEM(:,:,ifl) = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
+    ZSP3MEM(:,:,:,IFL) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
+    IF (NPSP==1) ZSP2MEM(:,:,IFL) = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
 
 !   mean and difference spectral and gridpoint background state
 
-    IF (jmember>1) THEN
+    IF (JMEMBER>1) THEN
 
       ZSPMEAN3(:,:,:) = 0.5_JPRB*( ZSP3MEM(:,:,:,IFL) + ZSP3MEM(:,:,:,3-IFL) )
       ZSPDIF3 (:,:,:) = ( ZSP3MEM(:,:,:,IFL) - ZSP3MEM(:,:,:,3-IFL) )
@@ -342,14 +349,14 @@ DO jdate=1,IN_BGDATESR
       SPA7%SP3D(:,:,:) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
       IF (NPSP==1) SPA7%SP2D(:,:) = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
       CALL ABOR1 ('SUJBWAVGEN_HYBRAW: BROKEN: CONVERT JB VERT COORD TO USE SPA3JB/SPA2JB')
-      CALL STEPO('0IB00H000', SPA3)
+      CALL STEPO(YDFIELDS,YDMTRAJ,'0IB00H000', SPA3)
     ENDIF
 
 !   Apply non-linear change of variable for humidity
 
     IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
 
-      IF (jmember>1) THEN
+      IF (JMEMBER>1) THEN
 
         DO JKGLO=1,NGPTOT,NPROMA
           ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -357,21 +364,21 @@ DO jdate=1,IN_BGDATESR
 
 !         Calculate modified rh, tropopause height (and full level pressure)
           CALL PREGPRH (ICEND,ZGPMEAN3(1,IT,IBL), &
-                   &          ZGPMEAN3(1,IQ,IBL), &
-                   &          ZGPMEAN2(1,ISP,IBL), &
-                   &    ZQP,ZPRSH,ZPRSF,ZQS,ZRH,ILTROP)
+                            & ZGPMEAN3(1,IQ,IBL), &
+                      & ZGPMEAN2(1,ISP,IBL), &
+                      & ZQP,ZPRSH,ZPRSF,ZQS,ZRH,ILTROP)
 
 !         Normalize the difference pair
           DO JLEV=1,NFLEVG
             DO JROF=1,ICEND
               ZGPDIF3(JROF,IQ+JLEV-1,IBL) = ZRH(JROF,JLEV) &
-               & *(  ZGPDIF3(JROF,IQ+JLEV-1,IBL)/ZQP(JROF,JLEV) &
-               &   - ZGPDIF3(JROF,IT+JLEV-1,IBL) &
-               &    *FOETB(ZGPMEAN3(JROF,IT+JLEV-1,IBL)) &
-               &    *FQTBAL(JLEV,ILTROP(JROF),ZRH(JROF,JLEV), &
-               &            JB_STRUCT%JBCHVAR) )&
-               & / FQSIGMA(JLEV,ILTROP(JROF),ZRH(JROF,JLEV),ZRH(JROF,JLEV), &
-               &           JB_STRUCT%JBCHVAR)
+                 & *(  ZGPDIF3(JROF,IQ+JLEV-1,IBL)/ZQP(JROF,JLEV) &
+                  & - ZGPDIF3(JROF,IT+JLEV-1,IBL) &
+                  & *FOETB(ZGPMEAN3(JROF,IT+JLEV-1,IBL)) &
+                          & *FQTBAL(JLEV,ILTROP(JROF),ZRH(JROF,JLEV), &
+               & JB_STRUCT%JBCHVAR) )/&
+                         &  FQSIGMA(JLEV,ILTROP(JROF),ZRH(JROF,JLEV),ZRH(JROF,JLEV), &
+                         & JB_STRUCT%JBCHVAR)
             ENDDO
           ENDDO
         ENDDO
@@ -404,8 +411,8 @@ DO jdate=1,IN_BGDATESR
         IF (JB_STRUCT%CONFIG%LJB_OMEGA_BALANCE) THEN
           ALLOCATE (ZDIV(NFLEVL,NSPEC2))
           IF (.NOT.(ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%VOR).AND. &
-              &     ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%T).AND. &
-            &       ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%DIV)     ) ) THEN
+                  & ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%T).AND. &
+                  & ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%DIV)     ) ) THEN
             CALL ABOR1('SUJBWAVGEN_HYBRAW: JB_STRUCT%CONFIG%LJB_OMEGA_BALANCE REQUIRES VOR, T AND DIV IN JB')
           ENDIF
           CALL BALOMEGA (YRLAP,JB_STRUCT%JB_DATA%SPJB%VOR, &
@@ -423,7 +430,7 @@ DO jdate=1,IN_BGDATESR
           CALL BALNONLIN(YRLAP,JB_STRUCT%JB_DATA%SPJB%VOR,ZZP)
         ELSE
           IF (.NOT.(ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%VOR).AND. &
-              &     ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%DIV)     ) ) THEN
+                  & ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%DIV)     ) ) THEN
             CALL ABOR1('SUJBWAVGEN_HYBRAW: BALSTAT REQUIRES VOR AND DIV IN JB')
           ENDIF
           CALL BALSTAT (NFLEVL,NSMAX,MYMS,NASM0,NSPEC2, &
@@ -431,8 +438,8 @@ DO jdate=1,IN_BGDATESR
                       & ZZP,JB_STRUCT%JB_DATA%BFACT1,JB_STRUCT%JB_DATA%BFACT2)
         ENDIF
 
-        IF (.NOT.ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%T).OR. &
-          & (NPSP==1.AND..NOT.ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%SP))) THEN
+        IF (.NOT.ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%T).OR. (&
+          & NPSP==1.AND..NOT.ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%SP))) THEN
           CALL ABOR1('SUJBWAVGEN_HYBRAW: BALVERTI REQUIRES T AND LNSP IN JB')
         ENDIF
         CALL BALVERTI (YRLAP,ZZP,JB_STRUCT%JB_DATA%SPJB)
@@ -443,26 +450,26 @@ DO jdate=1,IN_BGDATESR
 !     interpolate onto Jb vertical levels
       IF (JB_STRUCT%CONFIG%L_JBVCOORD) THEN
         CALL ABOR1 ('SUJBWAVGEN_HYBRAW: BROKEN: CONVERT TO USE SPA3JB/SPA2JB')
-        CALL STEPO ('0AA00NAA0', SPA3)
+        CALL STEPO(YDFIELDS,YDMTRAJ,'0AA00NAA0', SPA3)
       ENDIF
 
 !     save current background state
-      ZSP3MEMU(:,:,:,ifl) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
-      IF (NPSP==1) ZSP2MEMU(:,:,ifl)   = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
+      ZSP3MEMU(:,:,:,IFL) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
+      IF (NPSP==1) ZSP2MEMU(:,:,IFL)   = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
       
 !     calculate differences
-      IF (jmember>1) THEN
+      IF (JMEMBER>1) THEN
         JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = &
-                   &  ZSP3MEMU(:,:,:,ifl) - ZSP3MEMU(:,:,:,3-ifl)
+                    & ZSP3MEMU(:,:,:,IFL) - ZSP3MEMU(:,:,:,3-IFL)
         IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) = &
-                    &            ZSP2MEMU(:,:,ifl) - ZSP2MEMU(:,:,3-ifl)
+                               & ZSP2MEMU(:,:,IFL) - ZSP2MEMU(:,:,3-IFL)
         JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,IPTJBQ) = ZSPDIF3(:,:,IPTJBQ)
       ENDIF
 
     ELSEIF (LLTLBAL) THEN
 !   Apply the TL balance operator
  
-      IF (jmember>1) THEN
+      IF (JMEMBER>1) THEN
         JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSPDIF3(:,:,:)
         IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) = ZSPDIF2(:,:)
       ENDIF
@@ -470,8 +477,8 @@ DO jdate=1,IN_BGDATESR
         IF (JB_STRUCT%CONFIG%LJB_OMEGA_BALANCE) THEN
           ALLOCATE (ZDIV(NFLEVL,NSPEC2))
           IF (.NOT.(ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%VOR).AND. &
-              &     ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%T).AND. &
-            &       ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%DIV)     ) ) THEN
+                  & ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%T).AND. &
+                  & ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%DIV)     ) ) THEN
             CALL ABOR1('SUJBWAVGEN_HYBRAW: JB_STRUCT%CONFIG%LJB_OMEGA_BALANCE REQUIRES VOR, T AND DIV IN JB')
           ENDIF
           CALL BALOMEGATL (YRLAP, JB_STRUCT%JB_DATA%SPJB%VOR, &
@@ -490,7 +497,7 @@ DO jdate=1,IN_BGDATESR
           CALL BALNONLINTL(YRLAP, JB_STRUCT%JB_DATA%SPJB%VOR,ZSPMEAN3(:,:,IPTJBVO),ZZP)
         ELSE
           IF (.NOT.(ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%VOR).AND. &
-              &     ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%DIV))) THEN
+                  & ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%DIV))) THEN
             CALL ABOR1('SUJBWAVGEN_HYBRAW: BALSTAT REQUIRES VOR AND DIV IN JB')
           ENDIF
           CALL BALSTAT (NFLEVL,NSMAX,MYMS,NASM0,NSPEC2, &
@@ -498,8 +505,8 @@ DO jdate=1,IN_BGDATESR
                       & ZZP,JB_STRUCT%JB_DATA%BFACT1,JB_STRUCT%JB_DATA%BFACT2)
         ENDIF
 
-        IF (.NOT.ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%T).OR. &
-          & (NPSP==1.AND..NOT.ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%SP))) THEN
+        IF (.NOT.ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%T).OR. (&
+          & NPSP==1.AND..NOT.ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%SP))) THEN
           CALL ABOR1('SUJBWAVGEN_HYBRAW: BALVERTI REQUIRES T AND LNSP IN JB')
         ENDIF
         CALL BALVERTI (YRLAP,ZZP,JB_STRUCT%JB_DATA%SPJB)
@@ -510,27 +517,27 @@ DO jdate=1,IN_BGDATESR
 !     interpolate onto Jb vertical levels
       IF (JB_STRUCT%CONFIG%L_JBVCOORD) THEN
         CALL ABOR1 ('SUJBWAVGEN_HYBRAW: BROKEN: CONVERT TO USE SPA3JB/SPA2JB')
-        CALL STEPO ('0AA00NAA0', SPA3)
+        CALL STEPO(YDFIELDS,YDMTRAJ,'0AA00NAA0', SPA3)
       ENDIF
     ENDIF
    
 !   Update mean difference using the running-mean formula & write differences 
 
-    IF (jmember>1) THEN
-      inavg = jmember-1  + (JB_STRUCT%WJBCONF%N_BGMEMBERS)*(jdate-1)
+    IF (JMEMBER>1) THEN
+      INAVG = JMEMBER-1  + (JB_STRUCT%WJBCONF%N_BGMEMBERS)*(JDATE-1)
       ZSPAVG%SP3D(:,:,:) = ZSPAVG%SP3D(:,:,:) &
-        & +(JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)-ZSPAVG%SP3D(:,:,:))/REAL(inavg,JPRB)
+        & +(JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)-ZSPAVG%SP3D(:,:,:))/REAL(INAVG,JPRB)
       IF (NPSP==1) ZSPAVG%SP2D  (:,:) = ZSPAVG%SP2D  (:,:) &
-        & +(JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)  -ZSPAVG%SP2D(:,:)  )/REAL(inavg,JPRB)
+        & +(JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)  -ZSPAVG%SP2D(:,:)  )/REAL(INAVG,JPRB)
       IF (.NOT.JB_STRUCT%WJBCONF%LJBWFDMEM)  THEN
-        CALL WRITETMP (inavg,ZSPAVG)
+        CALL WRITETMP (INAVG,ZSPAVG)
       ELSE
-        ZSP3MEMR(:,:,:,jdate,jmember) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
-        IF (NPSP==1) ZSP2MEMR(:,:,jdate,jmember) = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
+        ZSP3MEMR(:,:,:,JDATE,JMEMBER) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
+        IF (NPSP==1) ZSP2MEMR(:,:,JDATE,JMEMBER) = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
       ENDIF
     ENDIF
 
-    ifl = 3-ifl
+    IFL = 3-IFL
   ENDDO
 ENDDO
 
@@ -559,19 +566,19 @@ WRITE (NULOUT,*) 'calculate Sample Gridpoint Standard Deviations'
 IF (.NOT.JB_STRUCT%WJBCONF%LJBWHYB) THEN
 
   IF (.NOT.JB_STRUCT%WJBCONF%LJBWFDMEM) THEN
-    DO j=1,INFCDIFFS
-      CALL READTMP (j,JB_STRUCT%JB_DATA%SPJB)
+    DO J=1,INFCDIFFS
+      CALL READTMP (J,JB_STRUCT%JB_DATA%SPJB)
       JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) - ZSPAVG%SP3D(:,:,:)
       IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)   = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) - ZSPAVG%SP2D(:,:)
-      CALL WRITETMP (j,JB_STRUCT%JB_DATA%SPJB)
+      CALL WRITETMP (J,JB_STRUCT%JB_DATA%SPJB)
       CALL CVARGPTL ('S',0,JB_STRUCT%JB_DATA%SPJB%SP3D,JB_STRUCT%JB_DATA%SPJB%SP2D,JB_STRUCT%JB_DATA%SPJB%SP1D)
     ENDDO
   ELSE
-    DO j=1,INFCDIFFS
-      jdate = (j-1)/(JB_STRUCT%WJBCONF%N_BGMEMBERS)+1
-      jmember = j-(jdate-1)*(JB_STRUCT%WJBCONF%N_BGMEMBERS)
-      JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3MEMR(:,:,:,jdate,jmember+1) - ZSPAVG%SP3D(:,:,:)
-      IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)   = ZSP2MEMR(:,:,jdate,jmember+1) - ZSPAVG%SP2D(:,:)
+    DO J=1,INFCDIFFS
+      JDATE = (J-1)/(JB_STRUCT%WJBCONF%N_BGMEMBERS)+1
+      JMEMBER = J-(JDATE-1)*(JB_STRUCT%WJBCONF%N_BGMEMBERS)
+      JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3MEMR(:,:,:,JDATE,JMEMBER+1) - ZSPAVG%SP3D(:,:,:)
+      IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)   = ZSP2MEMR(:,:,JDATE,JMEMBER+1) - ZSPAVG%SP2D(:,:)
       CALL CVARGPTL ('S',0,JB_STRUCT%JB_DATA%SPJB%SP3D,JB_STRUCT%JB_DATA%SPJB%SP2D,JB_STRUCT%JB_DATA%SPJB%SP1D)
     ENDDO
   ENDIF
@@ -590,9 +597,9 @@ ELSE ! hybrid Jb wavelet case
       ZALPHA(JLEV)= 1._JPRB/(1._JPRB+EXP(REAL(JLEV_HSTRATO-JLEV,JPRB)))
       ZBETA(JLEV) = SQRT(1._JPRB-ZALPHA(JLEV)**2)
     ENDDO
-    DO j=1,INFCDIFFS
-      jdate = (j-1)/(JB_STRUCT%WJBCONF%N_BGMEMBERS)+1
-      jmember = j-(jdate-1)*(JB_STRUCT%WJBCONF%N_BGMEMBERS)
+    DO J=1,INFCDIFFS
+      JDATE = (J-1)/(JB_STRUCT%WJBCONF%N_BGMEMBERS)+1
+      JMEMBER = J-(JDATE-1)*(JB_STRUCT%WJBCONF%N_BGMEMBERS)
       ! calculate 3D hybrid perturbations as a linear combination of
       ! ensemble and randomized perturbations which depends on the level
       ! considered (randomized perturbations predominate above 100 hPa,
@@ -602,17 +609,17 @@ ELSE ! hybrid Jb wavelet case
       ! note that the formula of zbeta ensures variance conservation
       ! (in the case where the two perturbation sets have similar variances).
 
-      ZSP3MEMR(:,:,:,jdate,jmember+1) = ZSP3MEMR(:,:,:,jdate,jmember+1) - ZSPAVG%SP3D(:,:,:)
-      ZSP3MEMR(:,:,:,jdate+JB_STRUCT%WJBCONF%N_BGDATES,jmember+1) = &
-      & ZSP3MEMR(:,:,:,jdate+JB_STRUCT%WJBCONF%N_BGDATES,jmember+1) - ZSPAVG%SP3D(:,:,:)
-      IF (NPSP==1) ZSP2MEMR(:,:,jdate,jmember+1) = ZSP2MEMR(:,:,jdate,jmember+1) - ZSPAVG%SP2D(:,:)
+      ZSP3MEMR(:,:,:,JDATE,JMEMBER+1) = ZSP3MEMR(:,:,:,JDATE,JMEMBER+1) - ZSPAVG%SP3D(:,:,:)
+      ZSP3MEMR(:,:,:,JDATE+JB_STRUCT%WJBCONF%N_BGDATES,JMEMBER+1) = &
+      & ZSP3MEMR(:,:,:,JDATE+JB_STRUCT%WJBCONF%N_BGDATES,JMEMBER+1) - ZSPAVG%SP3D(:,:,:)
+      IF (NPSP==1) ZSP2MEMR(:,:,JDATE,JMEMBER+1) = ZSP2MEMR(:,:,JDATE,JMEMBER+1) - ZSPAVG%SP2D(:,:)
       DO JLEV=1,NFLEVL
-        ZSP3MEMR(JLEV,:,:,jdate,jmember+1) = &
-        &  ZALPHA(JLEV)*ZSP3MEMR(JLEV,:,:,jdate,jmember+1) + &
-        &   ZBETA(JLEV)*ZSP3MEMR(JLEV,:,:,jdate+JB_STRUCT%WJBCONF%N_BGDATES,jmember+1)
+        ZSP3MEMR(JLEV,:,:,JDATE,JMEMBER+1) = &
+          & ZALPHA(JLEV)*ZSP3MEMR(JLEV,:,:,JDATE,JMEMBER+1) + &
+          & ZBETA(JLEV)*ZSP3MEMR(JLEV,:,:,JDATE+JB_STRUCT%WJBCONF%N_BGDATES,JMEMBER+1)
       ENDDO
-      JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3MEMR(:,:,:,jdate,jmember+1)
-      IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)   = ZSP2MEMR(:,:,jdate,jmember+1)
+      JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3MEMR(:,:,:,JDATE,JMEMBER+1)
+      IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)   = ZSP2MEMR(:,:,JDATE,JMEMBER+1)
       CALL CVARGPTL ('S',0,JB_STRUCT%JB_DATA%SPJB%SP3D,JB_STRUCT%JB_DATA%SPJB%SP2D,JB_STRUCT%JB_DATA%SPJB%SP1D)
     ENDDO
   ENDIF
@@ -624,8 +631,8 @@ IF (ALLOCATED(ZBETA)) DEALLOCATE (ZBETA)
 DEALLOCATE (ZSPAVG%SP3D)
 DEALLOCATE (ZSPAVG%SP2D)
 
-zndiffs=1.0_JPRB/REAL(INFCDIFFS-1,JPRB)
-CALL SCALEFE (zndiffs)
+ZNDIFFS=1.0_JPRB/REAL(INFCDIFFS-1,JPRB)
+CALL SCALEFE (ZNDIFFS)
 CALL SQRTFE
 
 !       Calculate the horizontal correlations and vertical covariances
@@ -643,17 +650,17 @@ ENDDO
 ALLOCATE (ZFGSCNM(ILEN,0:NSMAX))
 ZFGSCNM(:,:) = 0.0_JPRB
 
-DO j=1,INFCDIFFS
+DO J=1,INFCDIFFS
 
-  ifl = 1
-  jdate = (j-1)/(JB_STRUCT%WJBCONF%N_BGMEMBERS)+1
-  jmember = j-(jdate-1)*(JB_STRUCT%WJBCONF%N_BGMEMBERS)
+  IFL = 1
+  JDATE = (J-1)/(JB_STRUCT%WJBCONF%N_BGMEMBERS)+1
+  JMEMBER = J-(JDATE-1)*(JB_STRUCT%WJBCONF%N_BGMEMBERS)
 
   IF (.NOT.JB_STRUCT%WJBCONF%LJBWFDMEM) THEN
-    CALL READTMP (j,JB_STRUCT%JB_DATA%SPJB)
+    CALL READTMP (J,JB_STRUCT%JB_DATA%SPJB)
   ELSE
-    JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3MEMR(:,:,:,jdate,jmember+1)
-    IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)   = ZSP2MEMR(:,:,jdate,jmember+1)
+    JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3MEMR(:,:,:,JDATE,JMEMBER+1)
+    IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)   = ZSP2MEMR(:,:,JDATE,JMEMBER+1)
   ENDIF
 
 !   normalize background difference by background error standard deviation
@@ -679,33 +686,33 @@ DO j=1,INFCDIFFS
     IPTJB = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
 
     IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
-      inm=0
-      DO jn=0,NSMAX
-        DO jm=-jn,jn
+      INM=0
+      DO JN=0,NSMAX
+        DO JM=-JN,JN
           IF (JM < 0) THEN
             ISP = NASM0G(ABS(JM))+(JN-ABS(JM))*2+1
           ELSE
             ISP = NASM0G(JM)+(JN-JM)*2
           ENDIF
-          ZFGSCNM(IOFF+1,jn) = ZFGSCNM(IOFF+1,jn)&
-           & + (1.0_JPRB+REAL(MIN(1,ABS(jm)),JPRB) )&
+          ZFGSCNM(IOFF+1,JN) = ZFGSCNM(IOFF+1,JN)&
+           & + (1.0_JPRB+REAL(MIN(1,ABS(JM)),JPRB) )&
            & *(ZGSPA2(ISP,IPTJB)**2)
         ENDDO
       ENDDO
       IOFF=IOFF+1
     ELSE
-      DO jlev=1,NFLEVG
-        inm=0
-        DO jn=0,NSMAX
-          DO jm=-jn,jn
+      DO JLEV=1,NFLEVG
+        INM=0
+        DO JN=0,NSMAX
+          DO JM=-JN,JN
             IF (JM < 0) THEN
               ISP = NASM0G(ABS(JM))+(JN-ABS(JM))*2+1
             ELSE
               ISP = NASM0G(JM)+(JN-JM)*2
             ENDIF
-            ZFGSCNM(IOFF+jlev,jn) = ZFGSCNM(IOFF+jlev,jn)&
-             & + (1.0_JPRB+REAL(MIN(1,ABS(jm)),JPRB) )&
-             & *(ZGSPA3(jlev,ISP,IPTJB)**2)
+            ZFGSCNM(IOFF+JLEV,JN) = ZFGSCNM(IOFF+JLEV,JN)&
+             & + (1.0_JPRB+REAL(MIN(1,ABS(JM)),JPRB) )&
+             & *(ZGSPA3(JLEV,ISP,IPTJB)**2)
           ENDDO
         ENDDO
       ENDDO
@@ -730,24 +737,24 @@ DO j=1,INFCDIFFS
     CALL WAVXFORM (JSCALE,JB_STRUCT%JB_DATA%SPJB%SP3D, &
                  & JB_STRUCT%JB_DATA%SPJB%SP2D)
 
-    zpole = 0._JPRB
-    DO jn=0,NSMAX
+    ZPOLE = 0._JPRB
+    DO JN=0,NSMAX
       IF (JSCALE > JB_STRUCT%WJBCONF%N_WAVELET_SCALES) THEN
-        zfilt = JB_STRUCT%WJBDATA%WAVELET_FILTERS(JN,JB_STRUCT%WJBCONF%N_WAVELET_SCALES)
+        ZFILT = JB_STRUCT%WJBDATA%WAVELET_FILTERS(JN,JB_STRUCT%WJBCONF%N_WAVELET_SCALES)
       ELSEIF (JSCALE == 1) THEN
-        zfilt = 1.0_JPRB-JB_STRUCT%WJBDATA%WAVELET_FILTERS(JN,JSCALE)
+        ZFILT = 1.0_JPRB-JB_STRUCT%WJBDATA%WAVELET_FILTERS(JN,JSCALE)
       ELSE
-        zfilt = (1.0_JPRB-JB_STRUCT%WJBDATA%WAVELET_FILTERS(JN,JSCALE))&
+        ZFILT = (1.0_JPRB-JB_STRUCT%WJBDATA%WAVELET_FILTERS(JN,JSCALE))&
          & *JB_STRUCT%WJBDATA%WAVELET_FILTERS(JN,JSCALE-1)  
       ENDIF
-      zpole = zpole + zfilt*REAL( 2*JN +1, JPRB)
+      ZPOLE = ZPOLE + ZFILT*REAL( 2*JN +1, JPRB)
     ENDDO
-    zpole = 1.0_JPRB/SQRT(zpole)
+    ZPOLE = 1.0_JPRB/SQRT(ZPOLE)
 
     JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = &
-                          & JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) * zpole
+                          & JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) * ZPOLE
     IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) = &
-                           & JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) * zpole
+                           & JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) * ZPOLE
 
 !!  This should be faster, but is very slow!
 !!    IF (JB_STRUCT%WAVELET_VCORS(JSCALE,1)%NPTOTG == 1) THEN
@@ -791,12 +798,12 @@ IF (ALLOCATED(ZSP2MEMR)) DEALLOCATE (ZSP2MEMR)
 
 !      Normalize to get the correlation power spectrum
 
-DO j=1,ILEN
-  zpole = 0._JPRB
-  DO jn=0,NSMAX
-    zpole = zpole + ZFGSCNM(j,jn)
+DO J=1,ILEN
+  ZPOLE = 0._JPRB
+  DO JN=0,NSMAX
+    ZPOLE = ZPOLE + ZFGSCNM(J,JN)
   ENDDO
-  ZFGSCNM(j,:) = ZFGSCNM(j,:) / zpole
+  ZFGSCNM(J,:) = ZFGSCNM(J,:) / ZPOLE
 ENDDO
 
 !       Calculate the global mean variance
@@ -835,9 +842,9 @@ DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
     ZPSPEC(1+IOFF,:) = ZFGSCNM(1+IOFF,:) * JB_STRUCT%JB_DATA%FCEMN2D(IPTJB)**2
     IOFF=IOFF+1
   ELSE
-    DO jlev=1,NFLEVG
-      ZPSPEC(jlev+IOFF,:) = &
-           & ZFGSCNM(jlev+IOFF,:) * JB_STRUCT%JB_DATA%FCEMN3D(jlev,IPTJB)**2
+    DO JLEV=1,NFLEVG
+      ZPSPEC(JLEV+IOFF,:) = &
+           & ZFGSCNM(JLEV+IOFF,:) * JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJB)**2
     ENDDO
     IOFF=IOFF+NFLEVG
   ENDIF
@@ -846,9 +853,9 @@ ENDDO
 !       Convert the correlation power spectrum to a modal spectrum,
 !       and take the inverse square root - as required by JGHCOR.
 
-DO j=1,ILEN
-  DO jn=0,NSMAX
-    ZFGSCNM(j,jn) = SQRT( REAL(2*jn+1,JPRB) / ZFGSCNM(j,jn) )
+DO J=1,ILEN
+  DO JN=0,NSMAX
+    ZFGSCNM(J,JN) = SQRT( REAL(2*JN+1,JPRB) / ZFGSCNM(J,JN) )
   ENDDO
 ENDDO
 
@@ -894,6 +901,7 @@ DEALLOCATE (ZPSPEC)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN_HYBRAW',1,ZHOOK_HANDLE)
 
@@ -951,8 +959,8 @@ DO J=1,YD_CV%NPTOTG
           IF (INY > 0) THEN
             DO JJ=1,YD_CV%NLEVS
               DO JI=1,YD_CV%NLEVS
-                YD_CV%MATS (JI,JJ,IL) = &
-                 & ( REAL(INX,JPRB)*YD_CV%MATS (JI,JJ,IL)       &
+                YD_CV%MATS (JI,JJ,IL) = (&
+                 &  REAL(INX,JPRB)*YD_CV%MATS (JI,JJ,IL)       &
                  & +REAL(INY,JPRB)*ZMSG(JI+(JJ-1)*YD_CV%NLEVS) &
                  & ) / REAL(INX+INY,JPRB)                     &
                  & + (REAL(INX*INY,JPRB)/REAL((INX+INY)*(INX+INY),JPRB)) &
@@ -962,8 +970,8 @@ DO J=1,YD_CV%NPTOTG
             ENDDO
 
             DO JJ=1,YD_CV%NLEVS
-              YD_CV%SAMPAV(JJ,IL) = &
-               & ( REAL(INX,JPRB)*YD_CV%SAMPAV(JJ,IL)             &
+              YD_CV%SAMPAV(JJ,IL) = (&
+               &  REAL(INX,JPRB)*YD_CV%SAMPAV(JJ,IL)             &
                & +REAL(INY,JPRB)*ZMSG(JJ+YD_CV%NLEVS*YD_CV%NLEVS)  &
                & ) / REAL(INX+INY,JPRB)
             ENDDO

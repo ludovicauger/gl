@@ -1,4 +1,4 @@
-subroutine mwave_read_sat_error(yd_mwaveid, kfile_id)
+SUBROUTINE MWAVE_READ_SAT_ERROR(YD_MWAVEID, KFILE_ID)
 
 ! This IFS subroutine will read in the observation errors 
 ! for the all-sky assimilation of mwave imagers, for a 
@@ -16,70 +16,70 @@ subroutine mwave_read_sat_error(yd_mwaveid, kfile_id)
 ! 01-dec-2014   John Hague  Only ask zero reads mwave data
 
 !**** Modules
-use parkind1  , only: jpim, jprb
-use yomhook   , only: lhook,   dr_hook
-use yommwave  , only: mwave_ids
-use yomlun    , only: nulerr
+USE PARKIND1  , ONLY: JPIM, JPRB
+USE YOMHOOK   , ONLY: LHOOK,   DR_HOOK
+USE YOMMWAVE  , ONLY: MWAVE_IDS
+USE YOMLUN    , ONLY: NULERR
 
-USE yommp0  , ONLY : MYPROC
+USE YOMMP0  , ONLY : MYPROC
 USE MPL_BROADCAST_MOD, ONLY : MPL_BROADCAST
 
-implicit none
+IMPLICIT NONE
 
 ! In/Out Variables
-type (mwave_ids), intent(inout)           :: yd_mwaveid ! struct containing sat id's for a single sensor
-Integer(Kind=jpim), Optional, Intent (in) :: kfile_id   ! file logical unit number
+TYPE (MWAVE_IDS), INTENT(INOUT)           :: YD_MWAVEID ! struct containing sat id's for a single sensor
+INTEGER(KIND=JPIM), OPTIONAL, INTENT (IN) :: KFILE_ID   ! file logical unit number
 
 ! local variables
-Character (len=256):: clerrname  ! file name 
-integer(kind=jpim) :: ioerr, ifileid, ichannel_number, instrument(3), ichan
-real(kind=jprb)    :: zhook_handle
+CHARACTER (LEN=256):: CLERRNAME  ! file name 
+INTEGER(KIND=JPIM) :: IOERR, IFILEID, ICHANNEL_NUMBER, INSTRUMENT(3), ICHAN
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-if (lhook) call dr_hook ('MWAVE_READ_SAT_ERROR',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('MWAVE_READ_SAT_ERROR',0,ZHOOK_HANDLE)
 
-ifileid = 10
-if (present(kfile_id)) ifileid = kfile_id
+IFILEID = 10
+IF (PRESENT(KFILE_ID)) IFILEID = KFILE_ID
 
 !* Construct file name.
-instrument(1) = yd_mwaveid % satseries
-instrument(2) = yd_mwaveid % satid 
-instrument(3) = yd_mwaveid % sensid
-call mwave_get_file_name( ioerr, instrument, clerrname )
-If ( ioerr /= 0 ) Then
-  write (nulerr,*) ' Error in constructing Satellite Error File Name!'
-  call abor1 ('MWAVE_READ_SAT_ERROR: Error making filename')
+INSTRUMENT(1) = YD_MWAVEID % SATSERIES
+INSTRUMENT(2) = YD_MWAVEID % SATID 
+INSTRUMENT(3) = YD_MWAVEID % SENSID
+CALL MWAVE_GET_FILE_NAME( IOERR, INSTRUMENT, CLERRNAME )
+IF ( IOERR /= 0 ) THEN
+  WRITE (NULERR,*) ' Error in constructing Satellite Error File Name!'
+  CALL ABOR1 ('MWAVE_READ_SAT_ERROR: Error making filename')
   IF (LHOOK) CALL DR_HOOK('MWAVE_READ_SAT_ERROR',1,ZHOOK_HANDLE)
-  Return
-Endif
+  RETURN
+ENDIF
 
 !* Open file
-if(myproc.eq.1) then
-  ioerr = 0
+IF(MYPROC.EQ.1) THEN
+  IOERR = 0
   ! if (lhook) call dr_hook ('MWAVE_READ_SAT_ERROR:open',0,zhook_handle.open)
-  open (ifileid, file = trim(clerrname), status = 'old', iostat = ioerr)
+  OPEN (IFILEID, FILE = TRIM(CLERRNAME), STATUS = 'old', IOSTAT = IOERR)
   ! if (lhook) call dr_hook ('MWAVE_READ_SAT_ERROR:open',1,zhook_handle.open)
-  if (ioerr /= 0) then
-    write (nulerr,*) ' No observation error file ' // trim(clerrname) // ' found!'
-    call abor1 ('MWAVE_READ_SAT_ERROR: mwave observation error file missing')
-    if (lhook) call dr_hook ('MWAVE_READ_SAT_ERROR',1,zhook_handle)
-    return
-  endif
-endif
+  IF (IOERR /= 0) THEN
+    WRITE (NULERR,*) ' No observation error file ' // TRIM(CLERRNAME) // ' found!'
+    CALL ABOR1 ('MWAVE_READ_SAT_ERROR: mwave observation error file missing')
+    IF (LHOOK) CALL DR_HOOK ('MWAVE_READ_SAT_ERROR',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
+ENDIF
 
 !* if sensor allow obs over land 
-if (yd_mwaveid % obs_over_land) then
+IF (YD_MWAVEID % OBS_OVER_LAND) THEN
 
-  if(myproc.eq.1) then
-    read (ifileid,*) ! read header line
-    read (ifileid,*) ! read header line
+  IF(MYPROC.EQ.1) THEN
+    READ (IFILEID,*) ! read header line
+    READ (IFILEID,*) ! read header line
     ! write(0,*) "JJJ ",myproc,"MWAVE_READ_SAT_ERROR: obs_over_land,yd_nchannels=",yd_mwaveid%obs_over_land,yd_mwaveid%nchannels 
-    do ichan = 1, yd_mwaveid % nchannels
-      read (ifileid,*) ichannel_number, &
-         & yd_mwaveid % rtot_err_clr (ichan), &
-         & yd_mwaveid % rtot_err_cld (ichan), &
-         & yd_mwaveid % rtot_err_si_clr (ichan), &   
-         & yd_mwaveid % rtot_err_si_cld (ichan), &   
-         & yd_mwaveid % rfg_err_clr (ichan),  &   ! FG error used in BGQC
+    DO ICHAN = 1, YD_MWAVEID % NCHANNELS
+      READ (IFILEID,*) ICHANNEL_NUMBER, &
+         & YD_MWAVEID % RTOT_ERR_CLR (ICHAN), &
+         & YD_MWAVEID % RTOT_ERR_CLD (ICHAN), &
+         & YD_MWAVEID % RTOT_ERR_SI_CLR (ICHAN), &   
+         & YD_MWAVEID % RTOT_ERR_SI_CLD (ICHAN), &   
+         & YD_MWAVEID % RFG_ERR_CLR (ICHAN),  &   ! FG error used in BGQC
          & yd_mwaveid % rcprox_clr (ichan),   &   ! FG error used in BGQC
          & yd_mwaveid % rcprox_cld (ichan),   &   ! FG error used in BGQC
          & yd_mwaveid % si_clr (ichan),       &   
@@ -87,53 +87,53 @@ if (yd_mwaveid % obs_over_land) then
          & yd_mwaveid % beta_sea (ichan),     &
          & yd_mwaveid % beta_land (ichan),     &
          & yd_mwaveid % chantype   (ichan)
-    enddo
-  endif
-  call mpl_broadcast(ichannel_number,KTAG=1,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%rtot_err_clr   (1:yd_mwaveid%nchannels),KTAG=3,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%rtot_err_cld   (1:yd_mwaveid%nchannels),KTAG=4,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%rtot_err_si_clr(1:yd_mwaveid%nchannels),KTAG=5,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%rtot_err_si_cld(1:yd_mwaveid%nchannels),KTAG=6,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%rfg_err_clr    (1:yd_mwaveid%nchannels),KTAG=7,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%rcprox_clr     (1:yd_mwaveid%nchannels),KTAG=8,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%rcprox_cld     (1:yd_mwaveid%nchannels),KTAG=9,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%si_clr         (1:yd_mwaveid%nchannels),KTAG=10,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%si_cld         (1:yd_mwaveid%nchannels),KTAG=11,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%beta_sea       (1:yd_mwaveid%nchannels),KTAG=12,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%beta_land      (1:yd_mwaveid%nchannels),KTAG=13,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%chantype       (1:yd_mwaveid%nchannels),KTAG=14,CDSTRING='mwave_read_sat_error')
-else
-  if(myproc.eq.1) then
+    ENDDO
+  ENDIF
+  CALL MPL_BROADCAST(ICHANNEL_NUMBER,KTAG=1,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%RTOT_ERR_CLR   (1:YD_MWAVEID%NCHANNELS),KTAG=3,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%RTOT_ERR_CLD   (1:YD_MWAVEID%NCHANNELS),KTAG=4,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%RTOT_ERR_SI_CLR(1:YD_MWAVEID%NCHANNELS),KTAG=5,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%RTOT_ERR_SI_CLD(1:YD_MWAVEID%NCHANNELS),KTAG=6,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%RFG_ERR_CLR    (1:YD_MWAVEID%NCHANNELS),KTAG=7,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%RCPROX_CLR     (1:YD_MWAVEID%NCHANNELS),KTAG=8,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%RCPROX_CLD     (1:YD_MWAVEID%NCHANNELS),KTAG=9,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%SI_CLR         (1:YD_MWAVEID%NCHANNELS),KTAG=10,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%SI_CLD         (1:YD_MWAVEID%NCHANNELS),KTAG=11,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%BETA_SEA       (1:YD_MWAVEID%NCHANNELS),KTAG=12,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%BETA_LAND      (1:YD_MWAVEID%NCHANNELS),KTAG=13,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%CHANTYPE       (1:YD_MWAVEID%NCHANNELS),KTAG=14,CDSTRING='mwave_read_sat_error')
+ELSE
+  IF(MYPROC.EQ.1) THEN
     !* Read error and FG departure thresholds
-    read (ifileid,*) ! read header line
-    read (ifileid,*) ! read header line
+    READ (IFILEID,*) ! read header line
+    READ (IFILEID,*) ! read header line
     ! write(0,*) "JJJ ",myproc,"MWAVE_READ_SAT_ERROR: obs_over_land,nchannels=",yd_mwaveid%obs_over_land,yd_mwaveid%nchannels 
-    do ichan = 1, yd_mwaveid % nchannels
-      read (ifileid,*) ichannel_number, &
-         & yd_mwaveid % rtot_err_clr (ichan), &
-         & yd_mwaveid % rtot_err_cld (ichan), &
-         & yd_mwaveid % rfg_err_clr (ichan),  &   ! FG error used in BGQC
+    DO ICHAN = 1, YD_MWAVEID % NCHANNELS
+      READ (IFILEID,*) ICHANNEL_NUMBER, &
+         & YD_MWAVEID % RTOT_ERR_CLR (ICHAN), &
+         & YD_MWAVEID % RTOT_ERR_CLD (ICHAN), &
+         & YD_MWAVEID % RFG_ERR_CLR (ICHAN),  &   ! FG error used in BGQC
          & yd_mwaveid % rcprox_clr (ichan),   &   ! FG error used in BGQC
          & yd_mwaveid % rcprox_cld (ichan),   &   ! FG error used in BGQC
          & yd_mwaveid % beta_sea (ichan),     &
          & yd_mwaveid % beta_land (ichan),     &
          & yd_mwaveid % chantype   (ichan)
-    enddo
-  endif
-  call mpl_broadcast(ichannel_number,KTAG=1,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%rtot_err_clr   (1:yd_mwaveid%nchannels),KTAG=3,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%rtot_err_cld   (1:yd_mwaveid%nchannels),KTAG=4,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%rfg_err_clr    (1:yd_mwaveid%nchannels),KTAG=7,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%rcprox_clr     (1:yd_mwaveid%nchannels),KTAG=8,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%rcprox_cld     (1:yd_mwaveid%nchannels),KTAG=9,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%beta_sea       (1:yd_mwaveid%nchannels),KTAG=12,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%beta_land      (1:yd_mwaveid%nchannels),KTAG=13,CDSTRING='mwave_read_sat_error')
-  call mpl_broadcast(yd_mwaveid%chantype       (1:yd_mwaveid%nchannels),KTAG=14,CDSTRING='mwave_read_sat_error')
+    ENDDO
+  ENDIF
+  CALL MPL_BROADCAST(ICHANNEL_NUMBER,KTAG=1,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%RTOT_ERR_CLR   (1:YD_MWAVEID%NCHANNELS),KTAG=3,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%RTOT_ERR_CLD   (1:YD_MWAVEID%NCHANNELS),KTAG=4,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%RFG_ERR_CLR    (1:YD_MWAVEID%NCHANNELS),KTAG=7,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%RCPROX_CLR     (1:YD_MWAVEID%NCHANNELS),KTAG=8,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%RCPROX_CLD     (1:YD_MWAVEID%NCHANNELS),KTAG=9,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%BETA_SEA       (1:YD_MWAVEID%NCHANNELS),KTAG=12,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%BETA_LAND      (1:YD_MWAVEID%NCHANNELS),KTAG=13,CDSTRING='mwave_read_sat_error')
+  CALL MPL_BROADCAST(YD_MWAVEID%CHANTYPE       (1:YD_MWAVEID%NCHANNELS),KTAG=14,CDSTRING='mwave_read_sat_error')
 
-endif
+ENDIF
 
-if(myproc.eq.1) close (ifileid)
+IF(MYPROC.EQ.1) CLOSE (IFILEID)
 
-if (lhook) call dr_hook ('MWAVE_READ_SAT_ERROR',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('MWAVE_READ_SAT_ERROR',1,ZHOOK_HANDLE)
 
-end subroutine mwave_read_sat_error
+END SUBROUTINE MWAVE_READ_SAT_ERROR

@@ -65,10 +65,10 @@ USE YOMMKODB , ONLY : LERRPERS, NMKCMVSE ,&
  & LQERRFP  ,LQERRFRH ,LQERRFT  ,LTOTREM  ,&
  & LBIASCV  ,LTBIASBUFR,LTBIASC ,LHBIASC ,LSTOBIAS ,&
  & L_NEW_T_BIAS,&
- & L_NEW_T_BIAS_SOLAR_vs_all_mean, L_NEW_T_BIAS_SOLAR_vs_day_mean,L_NEW_T_BIAS_SOLAR_vs_night_m,&
+ & L_NEW_T_BIAS_SOLAR_VS_ALL_MEAN, L_NEW_T_BIAS_SOLAR_VS_DAY_MEAN,L_NEW_T_BIAS_SOLAR_VS_NIGHT_M,&
  & L_NEW_T_BIAS_ALL_MEAN, L_NEW_T_BIAS_DAY_MEAN, L_NEW_T_BIAS_NIGHT_MEAN,&
  & L_NEW_RH_BIAS,&
- & L_NEW_RH_BIAS_SOLAR_vs_all_mean, L_NEW_RH_BIAS_SOLAR_vs_day_mean, L_NEW_RH_BIAS_SOLAR_vs_night_m,&
+ & L_NEW_RH_BIAS_SOLAR_VS_ALL_MEAN, L_NEW_RH_BIAS_SOLAR_VS_DAY_MEAN, L_NEW_RH_BIAS_SOLAR_VS_NIGHT_M,&
  & L_NEW_RH_BIAS_ALL_MEAN, L_NEW_RH_BIAS_DAY_MEAN, L_NEW_RH_BIAS_NIGHT_MEAN
 USE YOMLIM   , ONLY :        NFLLIMOP ,&
  & RRHLIM   ,RRHTLIM  
@@ -139,13 +139,13 @@ INTEGER(KIND=JPIM) :: IBENTRYP(NMXNVO)
 INTEGER(KIND=JPIM) :: ISONDE_DB_ENTRY, ICOUNTRY_DB_ENTRY
 
 LOGICAL :: LLFAIL, LLREMOVE, LLDONEBCH, LLDONEBCT
-LOGICAL :: LLDD, LLFF, LLU, LLV, LLZ, LLT, LLTd, LLRh, LLQ
+LOGICAL :: LLDD, LLFF, LLU, LLV, LLZ, LLT, LLTD, LLRH, LLQ
 LOGICAL :: LL_SONDE_RH_BIAS_FOUND, LL_COUNTRY_RH_BIAS_FOUND
 LOGICAL :: LL_SONDE_T_BIAS_FOUND, LL_COUNTRY_T_BIAS_FOUND
 
 CHARACTER (LEN = 8) :: CLSTID
 CHARACTER (LEN =19) :: CL_BIAS_PART
-character(len=5), save :: CLera40 = 'UNDEF'
+CHARACTER(LEN=5), SAVE :: CLERA40 = 'UNDEF'
 
 REAL(KIND=JPRB) :: ZLAT, ZLON, ZALT, ZPREFL, ZTIMDIF, &
  & ZWEIGHT, &
@@ -262,7 +262,7 @@ ROBHDR(KTEMP,MDB_INSTTYPE_AT_HDR) = INSTYP
 
 ZANMOMH  = RMDI
 ZBAROMH  = RMDI
-IF(KCDTYP == NSHTCD) then
+IF(KCDTYP == NSHTCD) THEN
   ZANMOMH  = RSANMOMH
   ZBAROMH  = RSBAROMH
 ENDIF
@@ -283,7 +283,7 @@ ICOUNTRY_DB_ENTRY = NMDI
 IF(L_NEW_T_BIAS.OR.L_NEW_RH_BIAS) THEN
   CALL SONDE_COUNTRY_DB_MATCH(CLSTID,ITYPESOND,KCDTYP,ZLAT,ZLON,&
                              &ISONDE_DB_ENTRY,ICOUNTRY_DB_ENTRY  )
-endif
+ENDIF
 !*
 !-----------------------------------------------------------------------
 
@@ -323,8 +323,8 @@ ALL_DATA_LOOP1: DO JALL = MLNKH2B(KTEMP),MLNKH2B(KTEMP+1)-1,INOEPLE
   LLV    = .FALSE.
   LLZ    = .FALSE.
   LLT    = .FALSE.
-  LLTd   = .FALSE.
-  LLRh   = .FALSE.
+  LLTD   = .FALSE.
+  LLRH   = .FALSE.
   LLQ    = .FALSE.
 
 !*          3.2.1       WE ACCEPT:
@@ -338,8 +338,8 @@ ALL_DATA_LOOP1: DO JALL = MLNKH2B(KTEMP),MLNKH2B(KTEMP+1)-1,INOEPLE
      & LLV  .AND. &
      & LLZ  .AND. &
      & LLT  .AND. &
-     & LLTd .AND. &
-     & LLRh .AND. &
+     & LLTD .AND. &
+     & LLRH .AND. &
      & LLQ         ) CYCLE ALL_DATA_LOOP1  
 
     WRITE(NULOUT,'(''TEMPIN; NO. OF ENTRIES PER LEVEL NOT GOOD: '')')
@@ -366,9 +366,9 @@ ALL_DATA_LOOP1: DO JALL = MLNKH2B(KTEMP),MLNKH2B(KTEMP+1)-1,INOEPLE
       ENDIF
     ELSEIF(ROBODY(JALL+INOEPL,MDBVNM) == NVNUMB(  9) .OR. &
        & ROBODY(JALL+INOEPL,MDBVNM) == NVNUMB( 11)       ) THEN  
-      LLTd = .TRUE.
+      LLTD = .TRUE.
     ELSEIF(ROBODY(JALL+INOEPL,MDBVNM) == NVNUMB(  5)       ) THEN
-      LLRh = .TRUE.
+      LLRH = .TRUE.
     ELSEIF(ROBODY(JALL+INOEPL,MDBVNM) == NVNUMB(  7)       ) THEN
       LLQ  = .TRUE.
     ELSEIF(ROBODY(JALL+INOEPL,MDBVNM) == NVNUMB( 48)       ) THEN
@@ -763,24 +763,24 @@ TEMPERATURE_DATA_LOOP: DO JT = MLNKH2B(KTEMP),MLNKH2B(KTEMP+1)-1
     IF(L_NEW_T_BIAS) THEN
       IF(IVNM == NVNUMB( 8)) THEN
         IF(ZTTPRES /= RMDI .AND. ZTT /= RMDI) THEN
-          LL_SONDE_T_BIAS_FOUND   = .false.
+          LL_SONDE_T_BIAS_FOUND   = .FALSE.
           ZTTBIAS_SONDE  = RMDI
-          LL_COUNTRY_T_BIAS_FOUND = .false.
+          LL_COUNTRY_T_BIAS_FOUND = .FALSE.
           ZTTBIAS_COUNTRY= RMDI
           CL_BIAS_PART = ' '
-          IF(     L_NEW_T_BIAS_SOLAR_vs_all_mean  ) THEN
+          IF(     L_NEW_T_BIAS_SOLAR_VS_ALL_MEAN  ) THEN
             CL_BIAS_PART = 'SOLAR_VS_ALL_MEAN'
-          elseif(L_NEW_T_BIAS_SOLAR_vs_day_mean  ) then
+          ELSEIF(L_NEW_T_BIAS_SOLAR_VS_DAY_MEAN  ) THEN
             CL_BIAS_PART = 'SOLAR_VS_DAY_MEAN'
-          elseif(L_NEW_T_BIAS_SOLAR_vs_night_m) then
+          ELSEIF(L_NEW_T_BIAS_SOLAR_VS_NIGHT_M) THEN
             CL_BIAS_PART = 'SOLAR_VS_NIGHT_MEAN'
-          elseif(L_NEW_T_BIAS_all_mean           ) then
+          ELSEIF(L_NEW_T_BIAS_ALL_MEAN           ) THEN
             CL_BIAS_PART = 'MEAN_ALL'
-          elseif(L_NEW_T_BIAS_day_mean           ) then
+          ELSEIF(L_NEW_T_BIAS_DAY_MEAN           ) THEN
             CL_BIAS_PART = 'MEAN_DAY'
-          elseif(L_NEW_T_BIAS_night_mean         ) then
+          ELSEIF(L_NEW_T_BIAS_NIGHT_MEAN         ) THEN
             CL_BIAS_PART = 'MEAN_NIGHT'
-          endif
+          ENDIF
           CALL NEW_RS_TRH_BIAS('T',CL_BIAS_PART,ZSOLAR_ANGLE,ZTTPRES,&
                               &LL_SONDE_T_BIAS_FOUND,ISONDE_DB_ENTRY,&
                               &LL_COUNTRY_T_BIAS_FOUND,ICOUNTRY_DB_ENTRY,&
@@ -791,18 +791,18 @@ TEMPERATURE_DATA_LOOP: DO JT = MLNKH2B(KTEMP),MLNKH2B(KTEMP+1)-1
               ROBODY(ITEMP,MDBTORB) = ZTTBIAS_SONDE
               IEVENTNO = ND2EVENT( 1,KOBSQNO)
               ITTEVEN2 = ICHEV1(ITTEVEN2,IEVENTNO)
-            endif
+            ENDIF
           ELSEIF(LL_COUNTRY_T_BIAS_FOUND) THEN
             IF(ZTTBIAS_COUNTRY /= RMDI) THEN
               ZTT = ZTT - ZTTBIAS_COUNTRY
               ROBODY(ITEMP,MDBTORB) = ZTTBIAS_COUNTRY
               IEVENTNO = ND2EVENT( 1,KOBSQNO)
               ITTEVEN2 = ICHEV1(ITTEVEN2,IEVENTNO)
-            endif
-          endif
-        endif
-      endif
-    endif
+            ENDIF
+          ENDIF
+        ENDIF
+      ENDIF
+    ENDIF
 
 !*          6.1.7       UPDATE BODY ENTRY
 
@@ -821,7 +821,7 @@ ENDDO TEMPERATURE_DATA_LOOP
 IF(L_NEW_T_BIAS) THEN
   IEVENTNO = NR2EVENT( 2,KOBSQNO)
   ROBHDR(KTEMP,MDBREV2) = ZCHEV1(ROBHDR(KTEMP,MDBREV2),IEVENTNO)
-endif
+ENDIF
  
 !           6.2            OLD STYLE TEMPERATURE BIAS CORRECTION
 
@@ -873,8 +873,8 @@ IF(LBIASCV)   THEN
         IF(ZBIASCTB(JBODR) /= RMDI)     THEN
           ROBODY(IBODP,MDBVAR) = ZBIASCTB(JBODR)
           IF(LSTOBIAS) THEN
-            IF(CLera40 == 'UNDEF') call get_environment_variable('OBPATH',CLera40)
-            if (CLera40 == 'era40') then
+            IF(CLERA40 == 'UNDEF') CALL GET_ENVIRONMENT_VARIABLE('OBPATH',CLERA40)
+            IF (CLERA40 == 'era40') THEN
               ROBODY(IBODP,MDBRER ) = ZBIASCTB(JBODR) - ZBIASCTO(JBODR)
             ENDIF
             ROBODY(IBODP,MDBTORB) = ZBIASCTB(JBODR) - ZBIASCTO(JBODR)
@@ -1304,24 +1304,24 @@ HUMIDITY_DATA_LOOP: DO JHUM = MLNKH2B(KTEMP) , MLNKH2B(KTEMP+1)-1 , INOEPLE
 
       IF(L_NEW_RH_BIAS) THEN
         IF(IVNM == NVNUMB( 5)) THEN
-          LL_SONDE_RH_BIAS_FOUND   = .false.
+          LL_SONDE_RH_BIAS_FOUND   = .FALSE.
           ZRHBIAS_SONDE  = RMDI
-          LL_COUNTRY_RH_BIAS_FOUND = .false.
+          LL_COUNTRY_RH_BIAS_FOUND = .FALSE.
           ZRHBIAS_COUNTRY= RMDI
           CL_BIAS_PART = ' '
-          IF(     L_NEW_RH_BIAS_SOLAR_vs_all_mean  ) THEN
+          IF(     L_NEW_RH_BIAS_SOLAR_VS_ALL_MEAN  ) THEN
             CL_BIAS_PART = 'SOLAR_VS_ALL_MEAN'
-          elseif(L_NEW_RH_BIAS_SOLAR_vs_day_mean  ) THEN
+          ELSEIF(L_NEW_RH_BIAS_SOLAR_VS_DAY_MEAN  ) THEN
             CL_BIAS_PART = 'SOLAR_VS_DAY_MEAN'
-          elseif(L_NEW_RH_BIAS_SOLAR_vs_night_m) THEN
+          ELSEIF(L_NEW_RH_BIAS_SOLAR_VS_NIGHT_M) THEN
             CL_BIAS_PART = 'SOLAR_VS_NIGHT_MEAN'
-          elseif(L_NEW_RH_BIAS_all_mean           ) then
+          ELSEIF(L_NEW_RH_BIAS_ALL_MEAN           ) THEN
             CL_BIAS_PART = 'MEAN_ALL'
-          elseif(L_NEW_RH_BIAS_day_mean           ) then
+          ELSEIF(L_NEW_RH_BIAS_DAY_MEAN           ) THEN
             CL_BIAS_PART = 'MEAN_DAY'
-          elseif(L_NEW_RH_BIAS_night_mean         ) then
+          ELSEIF(L_NEW_RH_BIAS_NIGHT_MEAN         ) THEN
             CL_BIAS_PART = 'MEAN_NIGHT'
-          endif
+          ENDIF
           CALL NEW_RS_TRH_BIAS('RH',CL_BIAS_PART,ZSOLAR_ANGLE,ZRHPRES,&
                               &LL_SONDE_RH_BIAS_FOUND,ISONDE_DB_ENTRY,&
                               &LL_COUNTRY_RH_BIAS_FOUND,ICOUNTRY_DB_ENTRY,&
@@ -1498,7 +1498,7 @@ ENDDO HUMIDITY_DATA_LOOP
 IF(L_NEW_RH_BIAS) THEN
   IEVENTNO = NR2EVENT( 3,KOBSQNO)
   ROBHDR(KTEMP,MDBREV2) = ZCHEV1(ROBHDR(KTEMP,MDBREV2),IEVENTNO)
-endif
+ENDIF
 !*
 !-----------------------------------------------------------------------
 

@@ -1,4 +1,4 @@
-SUBROUTINE SUVAZX (struct)
+SUBROUTINE SUVAZX (YDFIELDS,YDMTRAJ,STRUCT)
 
 !**** *SUVAZX*  - Initialize the control variable
 
@@ -45,8 +45,11 @@ SUBROUTINE SUVAZX (struct)
 !      G. Radnoti    08-Dec-2006 Model error, 4d-state-vector==> struct%YVAZX%MODERR=0
 !      M. Fisher     15-Feb-2-013 put global arrays in a structure
 !      LF. Meunier   01-Sep-2014 Switch for an incremental VarBC solution (lincr)
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1    , ONLY : JPIM, JPRB
 USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
 USE YOMDIMF     , ONLY : YRDIMF
@@ -67,8 +70,9 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
-TYPE(CVA_STRUCT_TYPE), POINTER, INTENT(INOUT) :: struct
-
+TYPE(FIELDS), INTENT(INOUT)                   :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)                    :: YDMTRAJ
+TYPE(CVA_STRUCT_TYPE), POINTER, INTENT(INOUT) :: STRUCT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: JG, JP, INP, JPARAM(NOBGROUP)
 
@@ -84,6 +88,8 @@ INTEGER(KIND=JPIM) :: JG, JP, INP, JPARAM(NOBGROUP)
 !              -------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVAZX',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(NFD2D=>YRDIMF%NFD2D, &
  & NPSP=>YRMP%NPSP)
 
@@ -101,24 +107,24 @@ IF (LTSCV) TSCVX(:)=0.0_JPRB
 !*             Allocate global control vectors
 !              -------------------------------
 
-  CALL ALLOCATE_CTLVEC(struct%YVAZX)
-  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZX      ',struct%YVAZX%nsizel
+  CALL ALLOCATE_CTLVEC(STRUCT%YVAZX)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZX      ',STRUCT%YVAZX%NSIZEL
 
-  CALL ALLOCATE_CTLVEC(struct%YVAZG)
-  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZG      ',struct%YVAZG%nsizel
+  CALL ALLOCATE_CTLVEC(STRUCT%YVAZG)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZG      ',STRUCT%YVAZG%NSIZEL
 
-  CALL ALLOCATE_CTLVEC(struct%YVAZ0)
-  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZ0      ',struct%YVAZ0%nsizel
+  CALL ALLOCATE_CTLVEC(STRUCT%YVAZ0)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZ0      ',STRUCT%YVAZ0%NSIZEL
 
 ! The control variable is preset to zero. (constant VARBC keeps struct%YVAZX%PARAMS)
-struct%YVAZX=0.0_JPRB
+STRUCT%YVAZX=0.0_JPRB
 
 !      ----------------------------------------------------------------
 IF (.NOT.LECMWF .OR. (NCONF /= 131) ) THEN
 ! The non-analysed fields are read as in suinif, from ICMGGVAxxIMIN/IMIUA files.
 ! They usually contain the background, but they could be an analysis.
   WRITE(NULOUT,*) 'MODEL FIELDS ARE INITIALIZED BY SUVAZX'
-  CALL SUINIF(1,SPA3)
+  CALL SUINIF(YDGFL,YDGFL5,YDSURF,1,SPA3)
 ENDIF
 
 !*       2.    Setup of non-minimization jobs.
@@ -126,7 +132,7 @@ ENDIF
 IF (NCONF /= 131) THEN
 
   WRITE(NULOUT,*) 'SUVAZX: call CHAVAR to fill struct%YVAZX using spa3'
-  CALL CHAVAR (struct%YVAZX)
+  CALL CHAVAR(YDGFL,YDGMV,YDGMV5,STRUCT%YVAZX)
 
 !      ----------------------------------------------------------------
 
@@ -137,16 +143,16 @@ ELSE
 
   IF (NUPTRA>0) THEN
     WRITE(NULOUT,*) 'SUVAZX: set up struct%YVAZX from binary files'
-    CALL GETMINI(struct%YVAZX)
+    CALL GETMINI(STRUCT%YVAZX)
     IF (.NOT.LREADSP) THEN
       WRITE(NULOUT,*)'SUVAZX: set up spa3 from struct%YVAZX using CHAVARIN'
-      CALL CHAVARIN(struct%YVAZX)
+      CALL CHAVARIN(YDMTRAJ,YDGFL,YDGMV,STRUCT%YVAZX)
     ENDIF
   ENDIF
 
   IF (CVA_DATA%NVAPARAM>0) THEN
     CALL GSTATS(1936,0)
-    struct%YVAZX%PARAMS(:) = 0.0_JPRB
+    STRUCT%YVAZX%PARAMS(:) = 0.0_JPRB
     ! If lincr=.T., parameter increments are initialized using the output of the 
     ! previous trajectory:
     ! (In theory, it should be enough to use the value provided by getmini but
@@ -164,8 +170,8 @@ ELSE
         IF (YVARBC(JG)%LLINCR) THEN
           INP = YVARBC(JG)%NPARAM
           DO JP = 1, INP
-            struct%YVAZX%PARAMS(JPARAM(JG)+JP) = SUM(YVARBC(JG)%ACHGVAR(JP,1:INP) * &
-              & (YVARBC(JG)%APARAM5(1:INP) - YVARBC(JG)%APARAM0(1:INP)))
+            STRUCT%YVAZX%PARAMS(JPARAM(JG)+JP) = SUM(YVARBC(JG)%ACHGVAR(JP,1:INP) * (&
+              & YVARBC(JG)%APARAM5(1:INP) - YVARBC(JG)%APARAM0(1:INP)))
           ENDDO
         ENDIF
       ENDDO
@@ -173,11 +179,12 @@ ELSE
     CALL GSTATS(1936,1)
   ENDIF
 
-  struct%YVAZ0=struct%YVAZX
-  IF (JB_STRUCT%CONFIG%LCTLFG) struct%YVAZX=0.0_JPRB 
-  IF (LMODERR) struct%YVAZX%MODERR(:)=0.0_JPRB 
+  STRUCT%YVAZ0=STRUCT%YVAZX
+  IF (JB_STRUCT%CONFIG%LCTLFG) STRUCT%YVAZX=0.0_JPRB 
+  IF (LMODERR) STRUCT%YVAZX%MODERR(:)=0.0_JPRB 
 ENDIF
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUVAZX',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVAZX

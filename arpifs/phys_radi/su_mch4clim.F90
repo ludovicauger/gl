@@ -93,14 +93,14 @@ IF(LLFIRSTCALL) THEN
   IF( MYPROC==1 )THEN
     ALLOCATE(ZGHG2_D(64,91,12))                                         
     IULTMP = RESERVE_LUN()
-    call getenv("DATA",CLZZZ)
-    if(CLZZZ /= " ") then
-      CLF1=Trim(CLZZZ)//"/ifsdata/MCH4CLIM"
-      write(0,*)'Reading ',CLF1
+    CALL GETENV("DATA",CLZZZ)
+    IF(CLZZZ /= " ") THEN
+      CLF1=TRIM(CLZZZ)//"/ifsdata/MCH4CLIM"
+      WRITE(0,*)'Reading ',CLF1
       OPEN(IULTMP,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
-    else
+    ELSE
       OPEN(IULTMP,FILE='MCH4CLIM',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
-    endif
+    ENDIF
     READ(IULTMP,ERR=1001) ZGHG2_D
     CLOSE(IULTMP)
     CALL FREE_LUN(IULTMP)

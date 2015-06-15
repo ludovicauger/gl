@@ -1,4 +1,4 @@
-MODULE YOE_McICA
+MODULE YOE_MCICA
 
 USE PARKIND1  ,ONLY : JPRD, JPIM, JPRB
 
@@ -11,7 +11,7 @@ TYPE :: TEMCICA
 
 REAL(KIND=JPRB) :: XCW(1000,140)
 REAL(KIND=JPRD) :: XCW_D(1000,140)
-INTEGER(KIND=JPIM) :: NMcI1, NMcI2
+INTEGER(KIND=JPIM) :: NMCI1, NMCI2
 
 END TYPE TEMCICA
 
@@ -26,4 +26,4 @@ TYPE(TEMCICA), POINTER :: YREMCICA => NULL()
 ! XCW   : REAL    : resulting array, precomputed in su_mcica.F90
 ! XCW_D : REAL    : double prec array used for reading files
 !------------------------------------------------------------------------------
-END MODULE YOE_McICA
+END MODULE YOE_MCICA

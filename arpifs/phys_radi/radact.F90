@@ -1048,7 +1048,7 @@ DO JK=1,KLEV
       IL=IL+1
       PAER(IL,JAER,JK)=MAX(PAER(IL,JAER,JK),REPAER)
     ENDDO
-    itot=il
+    ITOT=IL
   ENDDO   
 !--
    

@@ -367,7 +367,7 @@ ENDDO
 
 !*         4.2  ascent of slg and qt (exact)
  
-        ZMIX(JL,JK+1) = exp( - ZDZ * ZEPS(JL,JK+1) )
+        ZMIX(JL,JK+1) = EXP( - ZDZ * ZEPS(JL,JK+1) )
         PQTUH(JL,JK)  = ( PQTUH (JL,JK+1) - ZQTM1 (JL,JK+1) ) * ZMIX(JL,JK+1) &
                     & + ZQTM1 (JL,JK+1)
         PSLGUH(JL,JK) = ( PSLGUH(JL,JK+1) - ZSLGM1(JL,JK+1) ) * ZMIX(JL,JK+1) &
@@ -672,8 +672,8 @@ ENDDO
       I850(JL) = I850(JL)-1
     ENDIF
     IF ( I700(JL) > 0 ) THEN
-      ZSTABILITY(JL) = PTM1(JL,I700(JL)) * ( 1.0e5_JPRB/PAPM1(JL,I700(JL)) ) ** (RD/RCPD) &
-                   & - PTM1(JL,KLEV)     * ( 1.0e5_JPRB/PAPM1(JL,KLEV) )     ** (RD/RCPD)  
+      ZSTABILITY(JL) = PTM1(JL,I700(JL)) * ( 1.0E5_JPRB/PAPM1(JL,I700(JL)) ) ** (RD/RCPD) &
+                   & - PTM1(JL,KLEV)     * ( 1.0E5_JPRB/PAPM1(JL,KLEV) )     ** (RD/RCPD)  
     ELSE
       ZSTABILITY(JL) = 0.0_JPRB
     ENDIF

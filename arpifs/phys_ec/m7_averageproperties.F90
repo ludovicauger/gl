@@ -1,7 +1,7 @@
-SUBROUTINE m7_averageproperties &
+SUBROUTINE M7_AVERAGEPROPERTIES &
   &( KIDIA , KFDIA , KLON, KLEV, &
-  &  paernl, paerml, &
-  &  pttn  , pm6rp , prhop)
+  &  PAERNL, PAERML, &
+  &  PTTN  , PM6RP , PRHOP)
   !
   !  Author:
   !  --------
@@ -32,14 +32,14 @@ SUBROUTINE m7_averageproperties &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YO_AERO_M7, ONLY : dbc,    doc,     ddust,           &  
-                     & critn,  ram2cmr, nmod,   naermod, &
-                     & ibcks,  ibcas,   ibccs,  ibcki,   &
-                     & iocks,  iocas,   ioccs,  iocki,   &
-                     & issas,  isscs,                    &
-                     & iduas,  iducs,   iduai,  iduci,   &
-                     & iaiti,  iacci,   icoai,           &
-                     & nsol
+USE YO_AERO_M7, ONLY : DBC,    DOC,     DDUST,           &  
+                     & CRITN,  RAM2CMR, NMOD,   NAERMOD, &
+                     & IBCKS,  IBCAS,   IBCCS,  IBCKI,   &
+                     & IOCKS,  IOCAS,   IOCCS,  IOCKI,   &
+                     & ISSAS,  ISSCS,                    &
+                     & IDUAS,  IDUCS,   IDUAI,  IDUCI,   &
+                     & IAITI,  IACCI,   ICOAI,           &
+                     & NSOL
 
 USE YOMCST    ,ONLY : RPI
 
@@ -67,16 +67,16 @@ USE YOMCST    ,ONLY : RPI
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
-REAL(KIND=JPRB),INTENT(IN)  :: paerml(klon ,klev,naermod), paernl(klon ,klev,nmod)
+REAL(KIND=JPRB),INTENT(IN)  :: PAERML(KLON ,KLEV,NAERMOD), PAERNL(KLON ,KLEV,NMOD)
   
-REAL(KIND=JPRB),INTENT(OUT) :: pttn(klon ,klev,naermod),   pm6rp(klon ,klev,nmod),  & 
-                             & prhop(klon ,klev,nmod)
+REAL(KIND=JPRB),INTENT(OUT) :: PTTN(KLON ,KLEV,NAERMOD),   PM6RP(KLON ,KLEV,NMOD),  & 
+                             & PRHOP(KLON ,KLEV,NMOD)
   
   !--- Local variables:
 
-INTEGER(KIND=JPIM) :: jmod,         jk,          jl
+INTEGER(KIND=JPIM) :: JMOD,         JK,          JL
   
-REAL(KIND=JPRB) :: zinsvol,      zinsmas,     zeps
+REAL(KIND=JPRB) :: ZINSVOL,      ZINSMAS,     ZEPS
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
@@ -86,7 +86,7 @@ IF (LHOOK) CALL DR_HOOK('M7_AVERAGEPROPERTIES',0,ZHOOK_HANDLE)
 
 !!  zeps=EPSILON(1.0_JPRB)
 !  zeps=100._JPRB*TINY(1.0_JPRB)
-  zeps=1.E-32_JPRB
+  ZEPS=1.E-32_JPRB
 
   !--- 1) Calculate mean particle masses at start of timestep: ---------------------------
   !
@@ -99,16 +99,16 @@ IF (LHOOK) CALL DR_HOOK('M7_AVERAGEPROPERTIES',0,ZHOOK_HANDLE)
   !       only for the described computation of the coagulation coefficient. 
   !       !@@@ Check whether this is always fulfilled. 
   
-  DO jmod=1,nsol
-     DO jk=1,klev
-        DO jl=KIDIA,KFDIA
-           IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,jmod)  >  1.e-15_JPRB) THEN
+  DO JMOD=1,NSOL
+     DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+           IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,JMOD)  >  1.E-15_JPRB) THEN
 
-              pttn(jl,jk,jmod)=paerml(jl,jk,jmod)/paernl(jl,jk,jmod)
+              PTTN(JL,JK,JMOD)=PAERML(JL,JK,JMOD)/PAERNL(JL,JK,JMOD)
 
-           ELSEIF (jmod == 1 .AND. paernl(jl,jk,jmod) <= 1.e-10_JPRB .AND. paerml(jl,jk,jmod) <= 1.e-15_JPRB) THEN
+           ELSEIF (JMOD == 1 .AND. PAERNL(JL,JK,JMOD) <= 1.E-10_JPRB .AND. PAERML(JL,JK,JMOD) <= 1.E-15_JPRB) THEN
 
-              pttn(jl,jk,jmod)=critn
+              PTTN(JL,JK,JMOD)=CRITN
 
            ENDIF
         ENDDO
@@ -118,90 +118,90 @@ IF (LHOOK) CALL DR_HOOK('M7_AVERAGEPROPERTIES',0,ZHOOK_HANDLE)
   !--- 3) Calculation of the mean mass pttn [ug] for each compound in the modes: ---------
   !       [Factor 1.E-6 to convert(ug m-3)/cm-3 into ug]
   !
-  DO jmod=2,nmod
-     DO jk=1,klev
-        DO jl=KIDIA,KFDIA
-           IF (jmod == 2) THEN
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,ibcks)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,ibcks)=paerml(jl,jk,ibcks)/paernl(jl,jk,jmod)*1.E-6_JPRB
+  DO JMOD=2,NMOD
+     DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+           IF (JMOD == 2) THEN
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,IBCKS)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,IBCKS)=PAERML(JL,JK,IBCKS)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
               ELSE
-                 pttn(jl,jk,ibcks)=0._JPRB
+                 PTTN(JL,JK,IBCKS)=0._JPRB
               ENDIF
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,iocks)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,iocks)=paerml(jl,jk,iocks)/paernl(jl,jk,jmod)*1.E-6_JPRB
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,IOCKS)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,IOCKS)=PAERML(JL,JK,IOCKS)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
               ELSE
-                 pttn(jl,jk,iocks)=0._JPRB
-              ENDIF
-           ENDIF
-           IF (jmod == 3) THEN
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,ibcas)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,ibcas)=paerml(jl,jk,ibcas)/paernl(jl,jk,jmod)*1.E-6_JPRB
-              ELSE
-                 pttn(jl,jk,ibcas)=0._JPRB
-              ENDIF
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,iocas)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,iocas)=paerml(jl,jk,iocas)/paernl(jl,jk,jmod)*1.E-6_JPRB
-              ELSE
-                 pttn(jl,jk,iocas)=0._JPRB
-              ENDIF
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,issas)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,issas)=paerml(jl,jk,issas)/paernl(jl,jk,jmod)*1.E-6_JPRB
-              ELSE
-                 pttn(jl,jk,issas)=0._JPRB
-              ENDIF
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,iduas)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,iduas)=paerml(jl,jk,iduas)/paernl(jl,jk,jmod)*1.E-6_JPRB
-              ELSE
-                 pttn(jl,jk,iduas)=0._JPRB
+                 PTTN(JL,JK,IOCKS)=0._JPRB
               ENDIF
            ENDIF
-           IF (jmod == 4) THEN
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,ibccs)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,ibccs)=paerml(jl,jk,ibccs)/paernl(jl,jk,jmod)*1.E-6_JPRB
+           IF (JMOD == 3) THEN
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,IBCAS)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,IBCAS)=PAERML(JL,JK,IBCAS)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
               ELSE
-                 pttn(jl,jk,ibccs)=0._JPRB
+                 PTTN(JL,JK,IBCAS)=0._JPRB
               ENDIF
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,ioccs)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,ioccs)=paerml(jl,jk,ioccs)/paernl(jl,jk,jmod)*1.E-6_JPRB
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,IOCAS)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,IOCAS)=PAERML(JL,JK,IOCAS)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
               ELSE
-                 pttn(jl,jk,ioccs)=0._JPRB
+                 PTTN(JL,JK,IOCAS)=0._JPRB
               ENDIF
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,isscs)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,isscs)=paerml(jl,jk,isscs)/paernl(jl,jk,jmod)*1.E-6_JPRB
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,ISSAS)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,ISSAS)=PAERML(JL,JK,ISSAS)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
               ELSE
-                 pttn(jl,jk,isscs)=0._JPRB
+                 PTTN(JL,JK,ISSAS)=0._JPRB
               ENDIF
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,iducs)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,iducs)=paerml(jl,jk,iducs)/paernl(jl,jk,jmod)*1.E-6_JPRB
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,IDUAS)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,IDUAS)=PAERML(JL,JK,IDUAS)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
               ELSE
-                 pttn(jl,jk,iducs)=0._JPRB
-              ENDIF
-           ENDIF
-           IF (jmod == 5) THEN
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,ibcki)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,ibcki)=paerml(jl,jk,ibcki)/paernl(jl,jk,jmod)*1.E-6_JPRB
-              ELSE
-                 pttn(jl,jk,ibcki)=0._JPRB
-              ENDIF
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,iocki)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,iocki)=paerml(jl,jk,iocki)/paernl(jl,jk,jmod)*1.E-6_JPRB
-              ELSE
-                 pttn(jl,jk,iocki)=0._JPRB
+                 PTTN(JL,JK,IDUAS)=0._JPRB
               ENDIF
            ENDIF
-           IF (jmod == 6) THEN
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,iduai)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,iduai)=paerml(jl,jk,iduai)/paernl(jl,jk,jmod)*1.E-6_JPRB
+           IF (JMOD == 4) THEN
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,IBCCS)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,IBCCS)=PAERML(JL,JK,IBCCS)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
               ELSE
-                 pttn(jl,jk,iduai)=0._JPRB
+                 PTTN(JL,JK,IBCCS)=0._JPRB
+              ENDIF
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,IOCCS)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,IOCCS)=PAERML(JL,JK,IOCCS)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
+              ELSE
+                 PTTN(JL,JK,IOCCS)=0._JPRB
+              ENDIF
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,ISSCS)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,ISSCS)=PAERML(JL,JK,ISSCS)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
+              ELSE
+                 PTTN(JL,JK,ISSCS)=0._JPRB
+              ENDIF
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,IDUCS)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,IDUCS)=PAERML(JL,JK,IDUCS)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
+              ELSE
+                 PTTN(JL,JK,IDUCS)=0._JPRB
+              ENDIF
+           ENDIF
+           IF (JMOD == 5) THEN
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,IBCKI)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,IBCKI)=PAERML(JL,JK,IBCKI)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
+              ELSE
+                 PTTN(JL,JK,IBCKI)=0._JPRB
+              ENDIF
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,IOCKI)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,IOCKI)=PAERML(JL,JK,IOCKI)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
+              ELSE
+                 PTTN(JL,JK,IOCKI)=0._JPRB
+              ENDIF
+           ENDIF
+           IF (JMOD == 6) THEN
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,IDUAI)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,IDUAI)=PAERML(JL,JK,IDUAI)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
+              ELSE
+                 PTTN(JL,JK,IDUAI)=0._JPRB
               ENDIF
            ENDIF
            !
-           IF (jmod == 7) THEN
-              IF (paernl(jl,jk,jmod)  >  1.e-10_JPRB .AND. paerml(jl,jk,iduci)  >  1.e-15_JPRB) THEN
-                 pttn(jl,jk,iduci)=paerml(jl,jk,iduci)/paernl(jl,jk,jmod)*1.E-6_JPRB
+           IF (JMOD == 7) THEN
+              IF (PAERNL(JL,JK,JMOD)  >  1.E-10_JPRB .AND. PAERML(JL,JK,IDUCI)  >  1.E-15_JPRB) THEN
+                 PTTN(JL,JK,IDUCI)=PAERML(JL,JK,IDUCI)/PAERNL(JL,JK,JMOD)*1.E-6_JPRB
               ELSE
-                 pttn(jl,jk,iduci)=0._JPRB
+                 PTTN(JL,JK,IDUCI)=0._JPRB
               ENDIF
            ENDIF
         ENDDO
@@ -212,40 +212,40 @@ IF (LHOOK) CALL DR_HOOK('M7_AVERAGEPROPERTIES',0,ZHOOK_HANDLE)
   !--- 4) Calculate count median radii for lognormal distribution from -------------------
   !       mass for insoluble modes:
 
-  DO jk=1,klev
-     DO jl=KIDIA,KFDIA
+  DO JK=1,KLEV
+     DO JL=KIDIA,KFDIA
 
         !--- 4.1) Aitken mode insoluble:
 
-        zinsmas=1.e-6_JPRB*(pttn(jl,jk,ibcki)+pttn(jl,jk,iocki))
-        zinsvol=1.e-6_JPRB*(pttn(jl,jk,ibcki)/dbc+pttn(jl,jk,iocki)/doc)
-        IF (zinsvol > zeps) THEN
-           prhop(jl,jk,iaiti)=zinsmas/zinsvol
-           pm6rp(jl,jk,iaiti)=(0.75_JPRB/RPI*1.e-6_JPRB* &
-                            &  (pttn(jl,jk,ibcki)/dbc+pttn(jl,jk,iocki)/doc))**(1._JPRB/3._JPRB)*ram2cmr(iaiti)
+        ZINSMAS=1.E-6_JPRB*(PTTN(JL,JK,IBCKI)+PTTN(JL,JK,IOCKI))
+        ZINSVOL=1.E-6_JPRB*(PTTN(JL,JK,IBCKI)/DBC+PTTN(JL,JK,IOCKI)/DOC)
+        IF (ZINSVOL > ZEPS) THEN
+           PRHOP(JL,JK,IAITI)=ZINSMAS/ZINSVOL
+           PM6RP(JL,JK,IAITI)=(0.75_JPRB/RPI*1.E-6_JPRB* &
+                            &  (PTTN(JL,JK,IBCKI)/DBC+PTTN(JL,JK,IOCKI)/DOC))**(1._JPRB/3._JPRB)*RAM2CMR(IAITI)
         ELSE
-           prhop(jl,jk,iaiti)=0._JPRB
-           pm6rp(jl,jk,iaiti)=0._JPRB
+           PRHOP(JL,JK,IAITI)=0._JPRB
+           PM6RP(JL,JK,IAITI)=0._JPRB
         ENDIF
 
         !--- 4.2) Accumulation mode insoluble:
 
-        IF (pttn(jl,jk,iduai) > zeps) THEN 
-           prhop(jl,jk,iacci)=ddust
-           pm6rp(jl,jk,iacci)=(0.75_JPRB/RPI*1.e-6_JPRB*pttn(jl,jk,iduai)/ddust)**(1._JPRB/3._JPRB)*ram2cmr(iacci)
+        IF (PTTN(JL,JK,IDUAI) > ZEPS) THEN 
+           PRHOP(JL,JK,IACCI)=DDUST
+           PM6RP(JL,JK,IACCI)=(0.75_JPRB/RPI*1.E-6_JPRB*PTTN(JL,JK,IDUAI)/DDUST)**(1._JPRB/3._JPRB)*RAM2CMR(IACCI)
         ELSE
-           prhop(jl,jk,iacci)=0._JPRB
-           pm6rp(jl,jk,iacci)=0._JPRB  
+           PRHOP(JL,JK,IACCI)=0._JPRB
+           PM6RP(JL,JK,IACCI)=0._JPRB  
         ENDIF
 
         !--- 4.3) Coarse mode insoluble:
 
-        IF (pttn(jl,jk,iduci) > zeps) THEN
-           prhop(jl,jk,icoai)=ddust
-           pm6rp(jl,jk,icoai)=(0.75_JPRB/RPI*1.e-6_JPRB*pttn(jl,jk,iduci)/ddust)**(1._JPRB/3._JPRB)*ram2cmr(icoai)
+        IF (PTTN(JL,JK,IDUCI) > ZEPS) THEN
+           PRHOP(JL,JK,ICOAI)=DDUST
+           PM6RP(JL,JK,ICOAI)=(0.75_JPRB/RPI*1.E-6_JPRB*PTTN(JL,JK,IDUCI)/DDUST)**(1._JPRB/3._JPRB)*RAM2CMR(ICOAI)
         ELSE
-           prhop(jl,jk,icoai)=0._JPRB
-           pm6rp(jl,jk,icoai)=0._JPRB
+           PRHOP(JL,JK,ICOAI)=0._JPRB
+           PM6RP(JL,JK,ICOAI)=0._JPRB
         ENDIF
 
      ENDDO
@@ -253,4 +253,4 @@ IF (LHOOK) CALL DR_HOOK('M7_AVERAGEPROPERTIES',0,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_AVERAGEPROPERTIES',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_averageproperties
+END SUBROUTINE M7_AVERAGEPROPERTIES

@@ -1,35 +1,35 @@
-      SUBROUTINE oldCMA_SET_ADDRESS(kunit,kword_addr,kret)
+      SUBROUTINE OLDCMA_SET_ADDRESS(KUNIT,KWORD_ADDR,KRET)
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      implicit none
-      INTEGER(KIND=JPIM), intent(in) :: kunit, kword_addr
-      INTEGER(KIND=JPIM), intent(out):: kret
+      IMPLICIT NONE
+      INTEGER(KIND=JPIM), INTENT(IN) :: KUNIT, KWORD_ADDR
+      INTEGER(KIND=JPIM), INTENT(OUT):: KRET
 !     Sami Saarinen, ECMWF, 12/11/97 : gradually becomes obsolete
 ! === END OF INTERFACE BLOCK ===
-      INTEGER(KIND=JPIM) :: iret_pbio
-      INTEGER(KIND=JPIM) :: nobytes
-      REAL(KIND=JPRB) :: zitem
+      INTEGER(KIND=JPIM) :: IRET_PBIO
+      INTEGER(KIND=JPIM) :: NOBYTES
+      REAL(KIND=JPRB) :: ZITEM
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDCMA_SET_ADDRESS',0,ZHOOK_HANDLE)
-      inquire(iolength=nobytes) zitem
-      if (nobytes /= 8) then
-         kret = -3
+      INQUIRE(IOLENGTH=NOBYTES) ZITEM
+      IF (NOBYTES /= 8) THEN
+         KRET = -3
          IF (LHOOK) CALL DR_HOOK('OLDCMA_SET_ADDRESS',1,ZHOOK_HANDLE)
-         return
-      endif
+         RETURN
+      ENDIF
 
-      call PBSEEK(kunit, nobytes * kword_addr, 0, iret_pbio) ! Goto to new pos
+      CALL PBSEEK(KUNIT, NOBYTES * KWORD_ADDR, 0, IRET_PBIO) ! Goto to new pos
 
-      if (iret_pbio >= 0) then
-         if (iret_pbio == nobytes * kword_addr) then ! Check against word bdry
-            kret = kword_addr
-         else
-            kret = -4
-         endif
-      else
-         kret = iret_pbio
-      endif
+      IF (IRET_PBIO >= 0) THEN
+         IF (IRET_PBIO == NOBYTES * KWORD_ADDR) THEN ! Check against word bdry
+            KRET = KWORD_ADDR
+         ELSE
+            KRET = -4
+         ENDIF
+      ELSE
+         KRET = IRET_PBIO
+      ENDIF
 
       IF (LHOOK) CALL DR_HOOK('OLDCMA_SET_ADDRESS',1,ZHOOK_HANDLE)
-      END SUBROUTINE oldCMA_SET_ADDRESS
+      END SUBROUTINE OLDCMA_SET_ADDRESS

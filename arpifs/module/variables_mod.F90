@@ -12,47 +12,47 @@
 
 !> Handle variables for the IFS model
 
-module variables_mod
+MODULE VARIABLES_MOD
 
-use parkind1, only : jpim
-implicit none
-private
+USE PARKIND1, ONLY : JPIM
+IMPLICIT NONE
+PRIVATE
 
-public :: variables, variables_create, variables_delete, variables_clone
-
-! ------------------------------------------------------------------------------
-
-type :: variables
-  integer(kind=jpim) :: nnn
-end type variables
-
-! ------------------------------------------------------------------------------
-contains
-! ------------------------------------------------------------------------------
-
-subroutine variables_create(self)
-implicit none
-type(variables), intent(inout) :: self
-self%nnn = 1
-end subroutine variables_create
+PUBLIC :: VARIABLES, VARIABLES_CREATE, VARIABLES_DELETE, VARIABLES_CLONE
 
 ! ------------------------------------------------------------------------------
 
-subroutine variables_clone(self, other)
-implicit none
-type(variables), intent(in)    :: self
-type(variables), intent(inout) :: other
-other%nnn = self%nnn
-end subroutine variables_clone
+TYPE :: VARIABLES
+  INTEGER(KIND=JPIM) :: NNN
+END TYPE VARIABLES
+
+! ------------------------------------------------------------------------------
+CONTAINS
+! ------------------------------------------------------------------------------
+
+SUBROUTINE VARIABLES_CREATE(SELF)
+IMPLICIT NONE
+TYPE(VARIABLES), INTENT(INOUT) :: SELF
+SELF%NNN = 1
+END SUBROUTINE VARIABLES_CREATE
 
 ! ------------------------------------------------------------------------------
 
-subroutine variables_delete(self)
-implicit none
-type(variables), intent(inout) :: self
-self%nnn = 0
-end subroutine variables_delete
+SUBROUTINE VARIABLES_CLONE(SELF, OTHER)
+IMPLICIT NONE
+TYPE(VARIABLES), INTENT(IN)    :: SELF
+TYPE(VARIABLES), INTENT(INOUT) :: OTHER
+OTHER%NNN = SELF%NNN
+END SUBROUTINE VARIABLES_CLONE
 
 ! ------------------------------------------------------------------------------
 
-end module variables_mod
+SUBROUTINE VARIABLES_DELETE(SELF)
+IMPLICIT NONE
+TYPE(VARIABLES), INTENT(INOUT) :: SELF
+SELF%NNN = 0
+END SUBROUTINE VARIABLES_DELETE
+
+! ------------------------------------------------------------------------------
+
+END MODULE VARIABLES_MOD

@@ -1,5 +1,5 @@
-SUBROUTINE RADFLUX_LAYER( &
- &  KDIM,PAUX,state,PSURF, PRAD,AUXL,FLUX,tendency_loc)
+SUBROUTINE RADFLUX_LAYER(YDSURF, &
+  & KDIM,PAUX,STATE,PSURF, PRAD,AUXL,FLUX,TENDENCY_LOC)
 
 !**** *RADFLUX_LAYER* - Layer routine calling radiative fluxes computation
 
@@ -48,30 +48,30 @@ SUBROUTINE RADFLUX_LAYER( &
 !     --------------
 !      R J Hogan  May-Oct 2014: Pass through surface dn LW, partial derivative,
 !                 albedo and PMU0M (cosine of sun angle at last radiation call)
+!                 O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_RAD_TYPE, AUX_TYPE, &
-  &  AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, FLUX_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
+   & AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, FLUX_TYPE
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (SURF_AND_MORE_TYPE)      , INTENT (IN)   :: PSURF
 TYPE (AUX_RAD_TYPE)            , INTENT(INOUT) :: PRAD
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
-TYPE (STATE_TYPE)              , INTENT(OUT)   :: tendency_loc
-
+TYPE (STATE_TYPE)              , INTENT(OUT)   :: TENDENCY_LOC
 !-----------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: JL
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
@@ -83,7 +83,7 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RADFLUX_LAYER',0,ZHOOK_HANDLE)
-ASSOCIATE(YSP_RR=>YRSURF%YSP_RR)
+ASSOCIATE(YSP_RR=>YDSURF%YSP_RR)
 
 
 !     ------------------------------------------------------------------
@@ -109,14 +109,14 @@ ASSOCIATE(YSP_RR=>YRSURF%YSP_RR)
 ! resulting emissivity can be a bit noisy (including being outside the
 ! range 0-1), which is why this is not done at present.
 
-tendency_loc%T(:,:) = 0._JPRB
+TENDENCY_LOC%T(:,:) = 0._JPRB
 
 CALL RADHEATN &
  & (  KDIM%KIDIA  , KDIM%KFDIA  , KDIM%KLON   , KDIM%KLEV,&
  & PAUX%PAPRS  ,&
  & PSURF%PEMIS  , PRAD%PEMTD, PAUX%PMU0, PAUX%PMU0M,&
- & state%q,&
- & tendency_loc%T , PRAD%PTRSW  , AUXL%ZTRSOD , PRAD%PSRLWD, PRAD%PSRSWDC, PRAD%PSRLWDC, &
+ & STATE%Q,&
+ & TENDENCY_LOC%T , PRAD%PTRSW  , AUXL%ZTRSOD , PRAD%PSRLWD, PRAD%PSRSWDC, PRAD%PSRLWDC, &
  & PSURF%PSP_RR(:,YSP_RR%YT%MP9), &
  & PRAD%PHRSW  , PRAD%PHRLW  , PRAD%PHRSC  , PRAD%PHRLC  ,&
  & FLUX%PFRSO  , FLUX%PFRTH  , FLUX%PFRSOD , FLUX%PFRSODC, FLUX%PFRTHD, FLUX%PFRTHDC,&
@@ -124,7 +124,7 @@ CALL RADHEATN &
  & AUXL%ZSUDU  , PRAD%PISUND , AUXL%ZDSRP,&
  & PRAD%PSRSWUVB  , PRAD%PSRSWPAR  , PRAD%PSRSWPARC , PRAD%PSRSWTINC , PRAD%PSRFDIR , PRAD%PSRCDIR, &
  & FLUX%PUVDF  , FLUX%PPARF  , FLUX%PPARCF , PRAD%PTINCF , PRAD%PFDIR  , PRAD%PCDIR,  &
- & PRAD%DerivativeLw)  
+ & PRAD%DERIVATIVELW)  
 
 !       Clear sky fluxes at top and surface
 DO JL=KDIM%KIDIA,KDIM%KFDIA

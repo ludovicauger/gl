@@ -94,7 +94,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "lwprclair.intfb.h"
 #include "lwprnuage.intfb.h"
 
-DATA Z_SIGMA / 5.6698e-8_JPRB/
+DATA Z_SIGMA / 5.6698E-8_JPRB/
 
 !     ------------------------------------------------------------------
 

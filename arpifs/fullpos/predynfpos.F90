@@ -1,4 +1,4 @@
-SUBROUTINE PREDYNFPOS(LDBEFORE, YDSP, LDOOPS)
+SUBROUTINE PREDYNFPOS(YDFIELDS,YDMTRAJ,LDBEFORE, YDSP, LDOOPS)
 
 !**** *PREDYNFPOS*  - Prepare before dynamic post-processing
 
@@ -44,8 +44,11 @@ SUBROUTINE PREDYNFPOS(LDBEFORE, YDSP, LDOOPS)
 !        K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LALLOPR
@@ -59,12 +62,12 @@ USE SPECTRAL_FIELDS_MOD , ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), DEALLOCATE_SPEC
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(FIELDS), INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT) :: YDMTRAJ
 LOGICAL  ,INTENT(IN)    :: LDBEFORE
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
 LOGICAL, OPTIONAL, INTENT(IN) :: LDOOPS
-
 !     ------------------------------------------------------------------
-
 LOGICAL :: LLKEEP,LLPACKING_ACTIVE,LLAFTER,LLVOR_SAVE,LLOOPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -78,6 +81,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREDYNFPOS',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(LVOR=>YRDIMF%LVOR, &
  & NSTOP=>YRRIP%NSTOP)
 !      -----------------------------------------------------------
@@ -104,7 +109,7 @@ IF (LDBEFORE .AND. LLPACKING_ACTIVE) THEN
 !        2.2 Pack input I/O data
 
   IF (LLPACKING_ACTIVE) THEN  
-    CALL PRESPFPOS(YDSP)
+    CALL PRESPFPOS(YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDSP)
   ENDIF
 
 ENDIF
@@ -128,12 +133,12 @@ IF (LDBEFORE) THEN
 ! Get Vorticity for FULLPOS
   LLVOR_SAVE=LVOR
   LVOR=.TRUE.
-  LLOOPS=.false.
+  LLOOPS=.FALSE.
   IF (PRESENT(LDOOPS)) LLOOPS=LDOOPS
   IF (LLOOPS) THEN
-    CALL STEPO_OOPS('0AA000000',YDSP)
+    CALL STEPO_OOPS(YDFIELDS,YDMTRAJ,'0AA000000',YDSP)
   ELSE
-    CALL STEPO('0AA000000',YDSP)
+    CALL STEPO(YDFIELDS,YDMTRAJ,'0AA000000',YDSP)
   ENDIF
   LVOR=LLVOR_SAVE 
 
@@ -156,6 +161,7 @@ ENDIF
 CALL GSTATS(1776,1)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PREDYNFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE PREDYNFPOS

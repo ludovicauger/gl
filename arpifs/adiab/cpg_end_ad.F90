@@ -1,4 +1,4 @@
-SUBROUTINE CPG_END_AD( &
+SUBROUTINE CPG_END_AD(YDGMV, &
  !---------------------------------------------------------------------
  ! - INPUT in TL code.
  & KST,KEND,PGM, &
@@ -62,30 +62,30 @@ SUBROUTINE CPG_END_AD( &
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 !   K. Yessad (Nov 2011): new GPMPFC.
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMGEM   , ONLY : YRGEM
 USE YOM_YGFL , ONLY : YGFL 
-USE YOMGMV   , ONLY : YRGMV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(YRDIM%NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(YRDIM%NPROMA,YRDIMV%NFLEVG,YGFL%NDIM)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YRDIM%NPROMA,YRDIMV%NFLEVG,YRGMV%NDIMGMV)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YRDIM%NPROMA,YRGMV%NDIMGMVS)
-
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YRDIM%NPROMA,YRDIMV%NFLEVG,YDGMV%NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YRDIM%NPROMA,YDGMV%NDIMGMVS)
 !     ------------------------------------------------------------------
-
 LOGICAL :: LLSTR
 
 INTEGER(KIND=JPIM) :: IFLAG
@@ -104,7 +104,7 @@ ASSOCIATE(NDIM=>YGFL%NDIM, &
  & NPROMA=>YRDIM%NPROMA, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & RSTRET=>YRGEM%RSTRET, &
- & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT0=>YRGMV%YT0)
+ & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, YT0=>YDGMV%YT0)
 
 !     ------------------------------------------------------------------
 
@@ -121,7 +121,7 @@ LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 
 IF(LLSTR) THEN
   IFLAG=1
-  CALL GPMPFC(NPROMA,NFLEVG,KST,KEND,IFLAG,PGM,PGMV,PGMVS,PGFL)
+  CALL GPMPFC(YDGMV,NPROMA,NFLEVG,KST,KEND,IFLAG,PGM,PGMV,PGMVS,PGFL)
 ENDIF
 
 !     ------------------------------------------------------------------

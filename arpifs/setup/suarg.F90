@@ -453,8 +453,8 @@ IF(NSUPERSEDE==1) THEN
         IF (IPLPRESENT/=0) THEN
           CALL IGRIB_GET_VALUE(JGRIB,'pl',IULOEN)
         ELSE
-          DO i=1,IUDGL
-            IULOEN(i)=IUDGL*2
+          DO I=1,IUDGL
+            IULOEN(I)=IUDGL*2
           ENDDO
         ENDIF
         CALL IGRIB_CLOSE_FILE(IFILE)

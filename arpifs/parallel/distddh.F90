@@ -120,7 +120,7 @@ PCOMM(:)=ZCOMMOUT(1:7)
 !      LDFLAG = true for the processor that owns the point
 !              false otherwise
 
-IF(IMAXPROC == MYPROC) LDFLAG=.true.
+IF(IMAXPROC == MYPROC) LDFLAG=.TRUE.
 
 IF (LHOOK) CALL DR_HOOK('DISTDDH',1,ZHOOK_HANDLE)
 END SUBROUTINE DISTDDH

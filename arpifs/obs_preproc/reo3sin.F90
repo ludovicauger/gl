@@ -824,10 +824,10 @@ CHEM_LOOP: DO JCHEM=1,JPCHEM_ASSIM
 
       IF(IVNM == 181) THEN            !NO2 data: set obserr to 20% of 1.6e-6 for values >1.6e-6
         IF(ZCHEM /= RMDI) THEN
-          IF(ZCHEM > 1.6e-6) THEN
+          IF(ZCHEM > 1.6E-6) THEN
             ZCHEMOERR = 0.2*ZCHEM
           ELSE
-            ZCHEMOERR = MAX(ZCHEMOERR,3.2e-7_JPRB) !set obserr to MAX(obserr, 0.02*1.6e-6)
+            ZCHEMOERR = MAX(ZCHEMOERR,3.2E-7_JPRB) !set obserr to MAX(obserr, 0.02*1.6e-6)
           ENDIF
         ENDIF
       ENDIF

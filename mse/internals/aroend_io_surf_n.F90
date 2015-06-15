@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE AROEND_IO_SURF_n(HPROGRAM)
+      SUBROUTINE AROEND_IO_SURF_N(HPROGRAM)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -36,7 +36,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODI_END_IO_SURF_FA_n
+USE MODI_END_IO_SURF_FA_N
 
 USE MODD_IO_SURF_ARO, ONLY : CACTION, CFILETYPE, NMASK
 !
@@ -65,4 +65,4 @@ DEALLOCATE(NMASK)
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('AROEND_IO_SURF_N',1,ZHOOK_HANDLE)
-END SUBROUTINE AROEND_IO_SURF_n
+END SUBROUTINE AROEND_IO_SURF_N

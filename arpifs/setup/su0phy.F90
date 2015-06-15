@@ -159,7 +159,7 @@ USE YOMDYNA  , ONLY : LGWADV
 USE YOMDYNCORE,ONLY : LAQUA, LHELDSUAREZ
 USE YOMCOAPHY, ONLY : YRCOAPHY
 USE YOM_YGFL , ONLY : YGFL
-USE CRMDIMS  , ONLY : crmbufsize
+USE CRMDIMS  , ONLY : CRMBUFSIZE
 
 !     ------------------------------------------------------------------
 
@@ -1506,7 +1506,7 @@ IF(LAQUA) THEN
   LREASUR=.TRUE. 
   WRITE(NULOUT,'('' INFO - LREASUR RESET TO .TRUE. FOR LAQUA '')')
 ENDIF
-IF(.NOT.(LEPHYS.OR.LMPHYS.or.LHELDSUAREZ.or.LAQUA)) THEN
+IF(.NOT.(LEPHYS.OR.LMPHYS.OR.LHELDSUAREZ.OR.LAQUA)) THEN
   LAGPHY=.FALSE.
   LSLPHY=.FALSE.
   WRITE(NULOUT,'('' INFO - LSLPHY RESET TO .FALSE. '')')
@@ -1643,7 +1643,7 @@ ENDIF
 
 ! Test for Super-Parametrization scheme
 IF (LSPCRM) THEN
-  IF (crmbufsize == 0) THEN
+  IF (CRMBUFSIZE == 0) THEN
     IERR=IERR+1
     WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
     WRITE(KULOUT,'(1X,A,A,A)') ' When asking for super-parametrization ', &

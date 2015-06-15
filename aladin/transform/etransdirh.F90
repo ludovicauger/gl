@@ -1,4 +1,4 @@
-SUBROUTINE ETRANSDIRH(CDCONF, YDSP)
+SUBROUTINE ETRANSDIRH(YDGFL,YDGMV,CDCONF, YDSP)
 
 !**** *ETRANSDIRH * - Direct transforms for LAM model
 
@@ -33,8 +33,11 @@ SUBROUTINE ETRANSDIRH(CDCONF, YDSP)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 AL29 Cleaning
 !        R. El Khatib 18-Jul-2012 Fullpos move away
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE SPECTRAL_FIELDS_MOD
@@ -42,11 +45,11 @@ USE SPECTRAL_FIELDS_MOD
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
-
 !     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -57,7 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-CALL ETRANSDIR_MDL(CDCONF, YDSP)
+CALL ETRANSDIR_MDL(YDGFL,YDGMV,CDCONF, YDSP)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',1,ZHOOK_HANDLE)

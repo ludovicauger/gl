@@ -1,4 +1,4 @@
-SUBROUTINE OBSVTL
+SUBROUTINE OBSVTL(YDSURF)
 !-----------------------------------------------------------------------
 !**** *OBSVTL* - VERTICAL PART OF THE OBSERVATION OPERATORS(t.l.).
 !**
@@ -25,8 +25,10 @@ SUBROUTINE OBSVTL
 !      R. El Kathib     28-Aug-2009 Optimizations.
 !      LF. Meunier   14-Apr-2014 During the H op. adj. test, don't use time correlated obs errors
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1    , ONLY : JPIM, JPRB
 USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO     , ONLY : NACTIM, NOBTOT
@@ -44,6 +46,7 @@ USE GOM_MOD     , ONLY : GOM, GOM_PRINT_RMS
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "comtc.intfb.h"
@@ -74,7 +77,7 @@ ENDIF
 !     THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
 !     AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
 
-CALL TASKOBTL
+CALL TASKOBTL(YDSURF)
 
 CALL GSTATS(41,1)
 !*    ------------------------------------------------------------------
@@ -83,8 +86,8 @@ CALL GSTATS(41,1)
 !        -----------------------------
 
 !*      2.1. TIME CORRELATED SYNOP/DRIBU
-IF(YECVAR%NTSLOTNO == NACTIM .AND. NACTIM > 1 .AND. LTC .AND. &
- & (.NOT. LTESTADJH)) THEN
+IF(YECVAR%NTSLOTNO == NACTIM .AND. NACTIM > 1 .AND. LTC .AND. (&
+ & .NOT. LTESTADJH)) THEN
   CALL GSTATS(91,0)
   CALL COMTC
   CALL GSTATS(91,1)
@@ -96,8 +99,8 @@ ENDIF
 
 !        ---------------------------------------------------------
 
-IF(NCONF/100 == 1.AND. NDIAG /= 0.AND. &
-   & (NSIM4D == 1.OR. NSIM4D == NSIM4DL) ) THEN 
+IF(NCONF/100 == 1.AND. NDIAG /= 0.AND. (&
+   & NSIM4D == 1.OR. NSIM4D == NSIM4DL) ) THEN 
 
   WRITE(NULOUT,*) '------------------------------------------------------'
   WRITE(NULOUT,*)'OBSERVATION POOL TL GOM ARRAYS, NSIM4D=',NSIM4D

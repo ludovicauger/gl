@@ -304,7 +304,7 @@ REAL(KIND=JPRB) ::  ZASYMX, ZGI, ZGL, ZGR, ZINTER1,&
 REAL(KIND=JPRB) :: ZALND, ZASEA, ZD, ZDEN, ZNTOT, ZNUM, ZRATIO, Z1RADI,&
  & ZBETAI, ZOMGI, ZOMGP, ZFDEL, Z1RADL, ZMULTI  
 REAL(KIND=JPRB) :: ZAIWC , ZBIWC , ZFSR , ZTCELS
-REAL(KIND=JPRB) :: ZDefRe, ZRefDe
+REAL(KIND=JPRB) :: ZDEFRE, ZREFDE
 REAL(KIND=JPRB) :: ZEXPRS, ZDIFFD
 REAL(KIND=JPRB) :: ZRSAIE , ZRSAIA , ZRSAIG , ZRSAIF
 
@@ -341,8 +341,8 @@ ASSOCIATE(LWLCLHR=>YRELWRAD%LWLCLHR, NLEVLWC=>YRELWRAD%NLEVLWC, &
 !*         1.     SET-UP INPUT QUANTITIES FOR RADIATION
 !                 -------------------------------------
 
-ZRefDe = RRe2De
-ZDefRe = 1.0_JPRB / ZRefDe
+ZREFDE = RRE2DE
+ZDEFRE = 1.0_JPRB / ZREFDE
 ZRII0 = 0.0_JPRB
 
 !     ------------------------------------------------------------------
@@ -576,14 +576,14 @@ DO JK = 1 , KLEV
     IF (NRADIP == 0) THEN
 !-- fixed 40 micron effective radius
       ZRADIP5(JL,JK)= 40.0_JPRB
-      ZDESR5(JL,JK) = ZDefRe * ZRADIP5(JL,JK)
+      ZDESR5(JL,JK) = ZDEFRE * ZRADIP5(JL,JK)
       
     ELSEIF (NRADIP == 1) THEN 
 !-- old formulation based on Liou & Ou (1994) temperature (40-130microns)    
       IF (ZRADIP5(JL,JK) < 40.0_JPRB) THEN
         ZRADIP5(JL,JK)=40.0_JPRB
       ENDIF
-      ZDESR5(JL,JK) = ZDefRe * ZRADIP5(JL,JK)
+      ZDESR5(JL,JK) = ZDEFRE * ZRADIP5(JL,JK)
       
     ELSEIF (NRADIP == 2) THEN  
 !-- formulation following Jakob, Klein modifications to ice content    
@@ -593,7 +593,7 @@ DO JK = 1 , KLEV
       IF (ZRADIP5(JL,JK) > 60.0_JPRB) THEN
         ZRADIP5(JL,JK)=60.0_JPRB
       ENDIF
-      ZDESR5(JL,JK) = ZDefRe * ZRADIP5(JL,JK)
+      ZDESR5(JL,JK) = ZDEFRE * ZRADIP5(JL,JK)
       
     ELSEIF (NRADIP == 3 ) THEN
       IF ( ZIWC5(JL,JK) > 0.0_JPRB ) THEN
@@ -614,11 +614,11 @@ DO JK = 1 , KLEV
         IF (ZDESR5(JL,JK) > 155.0_JPRB) THEN
           ZDESR5(JL,JK) = 155.0_JPRB
         ENDIF
-        ZRADIP5(JL,JK)= ZRefDe * ZDESR5(JL,JK)
+        ZRADIP5(JL,JK)= ZREFDE * ZDESR5(JL,JK)
       
       ELSE
         ZDESR5(JL,JK) = 80.0_JPRB
-        ZRADIP5(JL,JK)= ZRefDe * ZDESR5(JL,JK)
+        ZRADIP5(JL,JK)= ZREFDE * ZDESR5(JL,JK)
       ENDIF
     ENDIF 
   ENDDO
@@ -1773,14 +1773,14 @@ DO JK = KLEV, 1, -1
 
     IF (NRADIP == 0) THEN
 !-- fixed 40 micron effective radius
-      ZRADIP(JL) = ZRADIP(JL) + ZDefRe *ZDESR(JL)
+      ZRADIP(JL) = ZRADIP(JL) + ZDEFRE *ZDESR(JL)
       ZDESR(JL) = 0.0_JPRB
       
       ZRADIP(JL)= 0.0_JPRB
       
     ELSEIF (NRADIP == 1) THEN 
 !-- old formulation based on Liou & Ou (1994) temperature (40-130microns)
-      ZRADIP(JL) = ZRADIP(JL) + ZDefRe *ZDESR(JL)
+      ZRADIP(JL) = ZRADIP(JL) + ZDEFRE *ZDESR(JL)
       ZDESR(JL) = 0.0_JPRB
       IF (ZRADIP15(JL,JK) < 40.0_JPRB) THEN
         ZRADIP (JL)=0.0_JPRB
@@ -1788,7 +1788,7 @@ DO JK = KLEV, 1, -1
 
     ELSEIF (NRADIP == 2) THEN  
 !-- formulation following Jakob, Klein modifications to ice content    
-      ZRADIP(JL) = ZRADIP(JL) + ZDefRe *ZDESR(JL)
+      ZRADIP(JL) = ZRADIP(JL) + ZDEFRE *ZDESR(JL)
       ZDESR(JL) = 0.0_JPRB
       IF (ZRADIP15(JL,JK) > 60.0_JPRB) THEN
         ZRADIP (JL)=0.0_JPRB
@@ -1801,7 +1801,7 @@ DO JK = KLEV, 1, -1
       IF ( ZIWC5(JL,JK) > 0.0_JPRB ) THEN
 !- ice particle effective radius =f(T,IWC) from Sun and Rikus (1999)
 ! revised by Sun (2001)
-        ZDESR(JL) = ZDESR(JL) + ZRefDe * ZRADIP(JL)
+        ZDESR(JL) = ZDESR(JL) + ZREFDE * ZRADIP(JL)
         ZRADIP(JL) = 0.0_JPRB
 
         IF (ZDESR15(JL,JK) > 155.0_JPRB) THEN
@@ -1830,7 +1830,7 @@ DO JK = KLEV, 1, -1
         ZTEMPC = 0.0_JPRB
       
       ELSE
-        ZDESR(JL) = ZDESR(JL) + ZRefDe * ZRADIP(JL)
+        ZDESR(JL) = ZDESR(JL) + ZREFDE * ZRADIP(JL)
         ZRADIP(JL) = 0.0_JPRB
         ZDESR(JL) = 0.0_JPRB
       ENDIF

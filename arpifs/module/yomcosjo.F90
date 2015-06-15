@@ -92,13 +92,13 @@ INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  & ,NVAR_DOW&
  & ,NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR, NVAR_LBS /)
 
-CHARACTER(len=10), PARAMETER  :: &
+CHARACTER(LEN=10), PARAMETER  :: &
  & CVAR_CHEM(JPCHEM_ASSIM)=(/'NO2       ',    'SO2       ',    'CO        ',    'CH2O      ',    'O3        '  /)
 
-CHARACTER(len=10), PARAMETER  :: &
+CHARACTER(LEN=10), PARAMETER  :: &
  & CVAR_GHG(JPGHG)=(/'CO2       ',    'CH4       ',    'N2O       '/)
 
-CHARACTER(len=10), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
+CHARACTER(LEN=10), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
  &      'U         ',    'U10       ',    'DD        ',    'FF        ',    'H         '&
  & ,    'H2        ',    'T         ',    'Z         ',    'DZ        ',    'LH        '&
  & ,    'T2        ',    'TS        ',    'RAD       ',    'SN        ',    'RR        '&
@@ -235,15 +235,15 @@ REAL(KIND=JPRB)            :: SIGMAO_COEF(JPNOTP)    ! normalization coefficient
 LOGICAL :: LOBSCOR, LOBSCORDIAG, LPRINT_OBSCOR_MATR  , LRANDOM_OBSCOR
 LOGICAL :: LOBSCOR_AMSUA, LOBSCOR_SATOB, LOBSCOR_SPLIT
 LOGICAL, ALLOCATABLE:: L3D_OBSCOR(:),LUV_OBSCOR(:)
-TYPE obscor_aux_t
+TYPE OBSCOR_AUX_T
   INTEGER(KIND=JPIM)       :: NOBSCOR_COUNT
   REAL(KIND=JPRB), POINTER :: OBSCOR_SCALPR_L(:,:) => NULL()
 !  OBSCOR_SCALPR_L(JP_NUMEV,NOBSCOR_COUNT)
-END TYPE obscor_aux_t
-TYPE obsarrtype
+END TYPE OBSCOR_AUX_T
+TYPE OBSARRTYPE
   REAL(KIND=JPRB), POINTER :: OBS_ARR_GL2(:,:) => NULL()
-END TYPE obsarrtype
-TYPE(obscor_aux_t), ALLOCATABLE:: OBSCOR_AUX(:,:)
+END TYPE OBSARRTYPE
+TYPE(OBSCOR_AUX_T), ALLOCATABLE:: OBSCOR_AUX(:,:)
 
 TYPE OBSCOR_GRID_STRUCT
    INTEGER(KIND=JPIM)  :: NSMAX, NSPEC2, NUMP, NDGLG, NGPTOT, NGPTOTG, NRESOL_ID
@@ -255,7 +255,7 @@ TYPE OBSCOR_GRID_STRUCT
    & NLSTLAT, MYMS, NASM0
   INTEGER(KIND=JPIM), POINTER, DIMENSION(:,:)   :: NSTA, NONL, NGPTOTL
 END TYPE OBSCOR_GRID_STRUCT
-TYPE(obscor_grid_struct) :: OBSCOR_GRID_DEF
+TYPE(OBSCOR_GRID_STRUCT) :: OBSCOR_GRID_DEF
 
 INTEGER(KIND=JPIM) :: NBCORBLK, NMASK
 INTEGER(KIND=JPIM) :: NOVERTRUN, NSMAX_OBSCOR
@@ -335,32 +335,32 @@ REAL(KIND=JPRB), ALLOCATABLE :: FJOS(:)
 REAL(KIND=JPRB), ALLOCATABLE :: FJOADJ(:)
 REAL(KIND=JPRB), ALLOCATABLE :: TIMEADJ(:)
 
-LOGICAL :: LADJOBS = .false.                    ! Save obs dep for adjoint test
+LOGICAL :: LADJOBS = .FALSE.                    ! Save obs dep for adjoint test
 INTEGER(KIND=JPIM) :: MOBSENS=0
 
 INTEGER(KIND=JPIM), PARAMETER :: JPST = 4       ! number of basic statuses (AJGDB!)
 
 !       JOT JO table, derived type
-TYPE jotsub_t
-  CHARACTER(len=32) :: sname                    ! name of sub-table
-  REAL(KIND=JPRB)   , POINTER :: cost(:,:)      ! cost function value
-  INTEGER(KIND=JPIM), POINTER :: count(:,:)     ! data count (where fg_depar /= RMDI)
-  INTEGER(KIND=JPIM), POINTER :: countall(:,:)  ! data count (ALL data)
-  REAL(KIND=JPRB)   , POINTER :: obimpact(:,:)  ! obs impact
-  REAL(KIND=JPRB)             :: obserr(JPXVAR) ! Sum of (obs error)**2
-  REAL(KIND=JPRB)             :: bgerr(JPXVAR)  ! Sum of (bg error)**2
-  INTEGER(KIND=JPIM)          :: codetype       ! obs codetype from ODB
-  INTEGER(KIND=JPIM)          :: status(JPXVAR,JPST) ! datum status summary 
-  INTEGER(KIND=JPIM), POINTER :: event1(:,:)    ! datum event1 summary 
-END TYPE jotsub_t
+TYPE JOTSUB_T
+  CHARACTER(LEN=32) :: SNAME                    ! name of sub-table
+  REAL(KIND=JPRB)   , POINTER :: COST(:,:)      ! cost function value
+  INTEGER(KIND=JPIM), POINTER :: COUNT(:,:)     ! data count (where fg_depar /= RMDI)
+  INTEGER(KIND=JPIM), POINTER :: COUNTALL(:,:)  ! data count (ALL data)
+  REAL(KIND=JPRB)   , POINTER :: OBIMPACT(:,:)  ! obs impact
+  REAL(KIND=JPRB)             :: OBSERR(JPXVAR) ! Sum of (obs error)**2
+  REAL(KIND=JPRB)             :: BGERR(JPXVAR)  ! Sum of (bg error)**2
+  INTEGER(KIND=JPIM)          :: CODETYPE       ! obs codetype from ODB
+  INTEGER(KIND=JPIM)          :: STATUS(JPXVAR,JPST) ! datum status summary 
+  INTEGER(KIND=JPIM), POINTER :: EVENT1(:,:)    ! datum event1 summary 
+END TYPE JOTSUB_T
 
-TYPE jot_t
-  CHARACTER(len=32)       :: name               ! name of table entry
-  INTEGER(KIND=JPIM)      :: size               ! size of sub-table
-  TYPE(jotsub_t), POINTER :: jost(:)            ! Jo sub-table
-END TYPE jot_t
+TYPE JOT_T
+  CHARACTER(LEN=32)       :: NAME               ! name of table entry
+  INTEGER(KIND=JPIM)      :: SIZE               ! size of sub-table
+  TYPE(JOTSUB_T), POINTER :: JOST(:)            ! Jo sub-table
+END TYPE JOT_T
 
-TYPE(jot_t) :: jot(JPNOTP)                      ! Jo-table
+TYPE(JOT_T) :: JOT(JPNOTP)                      ! Jo-table
 
 INTEGER(KIND=JPIM) :: NJOTTSZ                   ! Total size of cost and count
 INTEGER(KIND=JPIM) :: NJOTISZ                   ! Size of table per item
@@ -371,7 +371,7 @@ PUBLIC ALLOCATE_OBSCOR_AUX, DEALLOCATE_OBSCOR_AUX
 CONTAINS
 
 SUBROUTINE ALLOCATE_OBSCOR_AUX(YDOBSCOR_AUX,KCOUNT)
-TYPE (obscor_aux_t), INTENT(OUT)  :: YDOBSCOR_AUX
+TYPE (OBSCOR_AUX_T), INTENT(OUT)  :: YDOBSCOR_AUX
 INTEGER(KIND=JPIM), INTENT(IN) :: KCOUNT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -383,7 +383,7 @@ IF (LHOOK) CALL DR_HOOK('YOMCOSJO:ALLOCATE_OBSCOR_AUX',1,ZHOOK_HANDLE)
 END SUBROUTINE ALLOCATE_OBSCOR_AUX
 
 SUBROUTINE DEALLOCATE_OBSCOR_AUX(YDOBSCOR_AUX)
-TYPE (obscor_aux_t), INTENT(INOUT)  :: YDOBSCOR_AUX
+TYPE (OBSCOR_AUX_T), INTENT(INOUT)  :: YDOBSCOR_AUX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('YOMCOSJO:DEALLOCATE_OBSCOR_AUX',0,ZHOOK_HANDLE)
 IF (ASSOCIATED(YDOBSCOR_AUX%OBSCOR_SCALPR_L   )) &

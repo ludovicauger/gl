@@ -1,4 +1,4 @@
-SUBROUTINE CHEM_MASSDIA(YDSPEC)
+SUBROUTINE CHEM_MASSDIA(YDGFL,YDSURF,YDSPEC)
 
 !***** CHEM_MASSDIA
 !
@@ -25,8 +25,11 @@ SUBROUTINE CHEM_MASSDIA(YDSPEC)
 !     --------------
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
  
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
@@ -36,9 +39,7 @@ USE YOMVERT  , ONLY : YRVAB
 USE YOM_YGFL , ONLY : YGFL
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMGFL   , ONLY : YRGFL
 USE YOMMP0   , ONLY : MYPROC
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE YOMCST   , ONLY : RPI, RA
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCHEM  , ONLY : YRCHEM, IEXTR_PH, IEXTR_WD, IEXTR_EM, IEXTR_NG, IEXTR_ROH, &
@@ -53,10 +54,10 @@ USE YOMRIP   , ONLY : YRRIP
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: YDSPEC
-
 !-----------------------------------------------------------------------
-
 INTEGER(KIND=JPIM):: IERROR, ICHEM,  I, IGFL, JGFL, JSTGLO, ICHEMDV, ICHEMFLX, ICHEMSCAV, IPHOTO
 INTEGER(KIND=JPIM):: ICEND, ISTC, IBL, JLEV, J, JR, ICASE, ICCASE 
 
@@ -73,15 +74,15 @@ REAL(KIND=JPRB) :: ZPTROP
 REAL(KIND=JPRB) :: ZERSFC, ZDELTA, ZRESIDUAL   
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER(LEN=8), DIMENSION(ICCASEMAX), PARAMETER :: & 
- &  CLCASEN =(/'TOT_MASS','TRP_MASS','NEG_MASS','EMIS_FLX','DDEP_FLX','WDEP_FLX','CHEM_TND','NEGA_FIX','FLUX_ERR','EMIS_ATM', &
+CHARACTER(LEN=8), DIMENSION(ICCASEMAX), PARAMETER :: &
+             & CLCASEN =(/'TOT_MASS','TRP_MASS','NEG_MASS','EMIS_FLX','DDEP_FLX','WDEP_FLX','CHEM_TND','NEGA_FIX','FLUX_ERR','EMIS_ATM', &
 ! Detailed chemistry related budgets (LCHEM_DIAC)
- &             'ROH_TEND','ROH_TROP','PHO_TEND','PHO_TROP', &
- &             'TRPMS_NH','TRPMS_SH', &
+             & 'ROH_TEND','ROH_TROP','PHO_TEND','PHO_TROP', &
+             & 'TRPMS_NH','TRPMS_SH', &
 ! Reaction budgets specifically for NH- and SH-extratropics...
- &             'ROH_TRNH','ROH_TRSH','PHO_TRNH','PHO_TRSH', &
+             & 'ROH_TRNH','ROH_TRSH','PHO_TRNH','PHO_TRSH', &
 ! Additional chemistry budgets (O3 budget, heterogeneous reactions, ...)
- &             'CHX_TEND','CHX_TROP','CHX_TRNH','CHX_TRSH' /)
+             & 'CHX_TEND','CHX_TROP','CHX_TRNH','CHX_TRSH' /)
 REAL(KIND=JPRB),  DIMENSION(3,ICCASEMAX)       :: ZTM
 REAL(KIND=JPRB),  DIMENSION(120), SAVE  :: ZINIMASS, ZCORMASS, ZSCALMASS  
 CHARACTER(LEN=17) :: CLNAME 
@@ -107,9 +108,9 @@ ASSOCIATE(NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, NUMFLDS=>YGFL%NUMFLDS, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NCEXTR=>YRDPHY%NCEXTR, NVEXTR=>YRDPHY%NVEXTR, &
  & NGPTOT=>YRGEM%NGPTOT, &
- & GFL=>YRGFL%GFL, &
+ & GFL=>YDGFL%GFL, &
  & TSTEP=>YRRIP%TSTEP, &
- & SD_XA=>YRSURF%SD_XA)
+ & SD_XA=>YDSURF%SD_XA)
 
 !-----------------------------------------------------------------------
 

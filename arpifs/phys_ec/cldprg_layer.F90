@@ -1,5 +1,5 @@
-SUBROUTINE CLDPRG_LAYER( &
- &  KDIM,PAUX,state,PSURF,PRAD)
+SUBROUTINE CLDPRG_LAYER(YDSURF, &
+  & KDIM,PAUX,STATE,PSURF,PRAD)
 
 !**** *CLDPRG_LAYER* - Layer routine calling cloud computation for radiation when prognostics cloud scheme is on
 
@@ -40,30 +40,30 @@ SUBROUTINE CLDPRG_LAYER( &
 !      Original : 2012-12-04  F. VANA (c) ECMWF
 
 !     MODIFICATIONS.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_RAD_TYPE, AUX_TYPE, &
-  &  SURF_AND_MORE_TYPE
+   & SURF_AND_MORE_TYPE
 USE YOECLDP  , ONLY : YRECLDP, NCLDQI, NCLDQL
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (AUX_RAD_TYPE)            , INTENT(INOUT) :: PRAD
-
 !-----------------------------------------------------------------------
-
 LOGICAL ::  LLCLDCOVER
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -75,7 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CLDPRG_LAYER',0,ZHOOK_HANDLE)
-ASSOCIATE(YSD_VD=>YRSURF%YSD_VD)
+ASSOCIATE(YSD_VD=>YDSURF%YSD_VD)
 
 !     ------------------------------------------------------------------
 
@@ -85,8 +85,8 @@ LLCLDCOVER=.TRUE.
 
 CALL  CLDPP &
   & ( KDIM%KIDIA , KDIM%KFDIA  , KDIM%KLON   , KDIM%KLEV,&
-  & PAUX%PAPRS   , PAUX%PAPRSF , state%a  , state%cld(:,:,NCLDQL), &
-  & state%cld(:,:,NCLDQI), state%T, PAUX%PGELAT  , PAUX%PGELAM , &
+  & PAUX%PAPRS   , PAUX%PAPRSF , STATE%A  , STATE%CLD(:,:,NCLDQL), &
+  & STATE%CLD(:,:,NCLDQI), STATE%T, PAUX%PGELAT  , PAUX%PGELAM , &
   & LLCLDCOVER  , PSURF%PSD_VD(:,YSD_VD%YCCC%MP ) , PSURF%PSD_VD(:,YSD_VD%YHCC%MP)   , &
   & PSURF%PSD_VD(:,YSD_VD%YLCC%MP ), PSURF%PSD_VD(:,YSD_VD%YMCC%MP) , PSURF%PSD_VD(:,YSD_VD%YTCC%MP),&
   & PRAD%PNEB    , PRAD%PQICE  , PRAD%PQLI ) 

@@ -76,11 +76,11 @@ USE GRIDPOINT_FIELDS_MIX, ONLY : ALLOCATE_GRID
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM), DIMENSION(:),  allocatable:: IGRIB
-REAL(KIND=JPRB), DIMENSION(:),     allocatable:: zchi
-REAL(KIND=JPRB), DIMENSION(:,:),   allocatable:: zsdev2d, zphi2d
+INTEGER(KIND=JPIM), DIMENSION(:),  ALLOCATABLE:: IGRIB
+REAL(KIND=JPRB), DIMENSION(:),     ALLOCATABLE:: ZCHI
+REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE:: ZSDEV2D, ZPHI2D
 INTEGER(KIND=JPIM) :: JN, JSCALE, INWAVE
-INTEGER(KIND=JPIM) :: iseed
+INTEGER(KIND=JPIM) :: ISEED
 REAL(KIND=JPRB)    :: ZGAMMAN, ZPHI,  ZCONSTF0
 REAL(KIND=JPRB)    :: ZDSIGMA_M3, ZDPRESS_M3
 
@@ -181,23 +181,23 @@ IF (LSPSDT) THEN
   !
   !     tapering in boundary layer
   !
-  zdsigma_m3 = 1._jprb/(xsigmabot-xsigmatop)**3
+  ZDSIGMA_M3 = 1._JPRB/(XSIGMABOT-XSIGMATOP)**3
 
-  xtaper3 =  2._jprb                      *zdsigma_m3  
-  xtaper2 = -3._jprb*(xsigmatop+xsigmabot)*zdsigma_m3
-  xtaper1 =  6._jprb* xsigmatop*xsigmabot *zdsigma_m3
-  xtaper0 =  xsigmabot**2 * &
-       &  (xsigmabot - 3._jprb*xsigmatop) *zdsigma_m3
+  XTAPER3 =  2._JPRB                      *ZDSIGMA_M3  
+  XTAPER2 = -3._JPRB*(XSIGMATOP+XSIGMABOT)*ZDSIGMA_M3
+  XTAPER1 =  6._JPRB* XSIGMATOP*XSIGMABOT *ZDSIGMA_M3
+  XTAPER0 =  XSIGMABOT**2 * &
+       &  (XSIGMABOT - 3._JPRB*XSIGMATOP) *ZDSIGMA_M3
   !
   !     tapering above tropopause
   !
-  zdpress_m3=1./(xpressbot_st0-xpresstop_st0)**3
+  ZDPRESS_M3=1./(XPRESSBOT_ST0-XPRESSTOP_ST0)**3
 
-  xtaper3_st0 = -2._jprb                              *zdpress_m3
-  xtaper2_st0 =  3._jprb*(xpresstop_st0+xpressbot_st0)*zdpress_m3
-  xtaper1_st0 = -6._jprb* xpresstop_st0*xpressbot_st0 *zdpress_m3
-  xtaper0_st0 =  1._jprb -xpressbot_st0**2 * &
-             &  (xpressbot_st0-3._jprb*xpresstop_st0) *zdpress_m3
+  XTAPER3_ST0 = -2._JPRB                              *ZDPRESS_M3
+  XTAPER2_ST0 =  3._JPRB*(XPRESSTOP_ST0+XPRESSBOT_ST0)*ZDPRESS_M3
+  XTAPER1_ST0 = -6._JPRB* XPRESSTOP_ST0*XPRESSBOT_ST0 *ZDPRESS_M3
+  XTAPER0_ST0 =  1._JPRB -XPRESSBOT_ST0**2 * &
+             &  (XPRESSBOT_ST0-3._JPRB*XPRESSTOP_ST0) *ZDPRESS_M3
 ENDIF
 !     -----------------------------------------------------------------
 !*    4. Write settings to NULOUT
@@ -290,9 +290,9 @@ IF (LSPSDT) THEN
   IGRIB=101
   CALL ALLOCATE_GRID( YGPSDT, 0, 1, IGRIB )
   DEALLOCATE(IGRIB)
-  allocate(zchi(0:nsmax))
-  allocate(zsdev2d(0:nsmax,NSCALES_SDT))
-  allocate(zphi2d( 0:nsmax,NSCALES_SDT))
+  ALLOCATE(ZCHI(0:NSMAX))
+  ALLOCATE(ZSDEV2D(0:NSMAX,NSCALES_SDT))
+  ALLOCATE(ZPHI2D( 0:NSMAX,NSCALES_SDT))
   DO JSCALE=1, NSCALES_SDT
     ZCHI    =  0._JPRB
     SELECT CASE (CSPEC_SHAPE_SDT)
@@ -314,11 +314,11 @@ IF (LSPSDT) THEN
       ENDDO
     CASE ('WeaverCourtier1')
       DO JN=1,NSMAX
-        ZCHI(JN)=exp(-0.5* XWC_KAPPA_T(JSCALE) * REAL(JN*(JN+1),KIND=JPRB))
+        ZCHI(JN)=EXP(-0.5* XWC_KAPPA_T(JSCALE) * REAL(JN*(JN+1),KIND=JPRB))
       ENDDO
     CASE ('WeaverCourtier')
       DO JN=0,NSMAX
-        ZCHI(JN)=exp(-0.5* XWC_KAPPA_T(JSCALE) * REAL(JN*(JN+1),KIND=JPRB))
+        ZCHI(JN)=EXP(-0.5* XWC_KAPPA_T(JSCALE) * REAL(JN*(JN+1),KIND=JPRB))
       ENDDO
     CASE DEFAULT
       WRITE(NULOUT,'(''CSPEC_SHAPE_SDT='',A)') trim(CSPEC_SHAPE_SDT)
@@ -335,22 +335,22 @@ IF (LSPSDT) THEN
     ZSDEV2D(:,JSCALE) = ZCONSTF0*ZCHI(:)
     ZPHI2D(:, JSCALE) = ZPHI
   ENDDO
-  CALL set_arp2d(YSPSDT_AR1, zsdev2d, zphi2d )
+  CALL SET_ARP2D(YSPSDT_AR1, ZSDEV2D, ZPHI2D )
   IF (LRDPATINIT_SDT) THEN
     CALL READ_SPEC_GRIB(CIPATINIT_SDT, YSPSDT_AR1%SF)
   ELSE
-    CALL evolve_arp(YSPSDT_AR1, ldinit=.true.)
+    CALL EVOLVE_ARP(YSPSDT_AR1, LDINIT=.TRUE.)
   ENDIF
-  CALL sum_arps(YSPSDT_AR1)
-  if (lwrite_arp) then
-    call write_spec_grib(COPATSP_SDT , yspsdt_ar1%sf)
-  endif
-  call spectral_norm(YSPSDT_AR1%SF,    'SUSPSDT, YSPSDT_AR1(1,...), ')
-  call spectral_norm(YSPSDT_AR1%SFSUM, 'SUSPSDT, YSPSDT_AR1( sum ), ')
-  deallocate(zsdev2d, zphi2d, zchi)
+  CALL SUM_ARPS(YSPSDT_AR1)
+  IF (LWRITE_ARP) THEN
+    CALL WRITE_SPEC_GRIB(COPATSP_SDT , YSPSDT_AR1%SF)
+  ENDIF
+  CALL SPECTRAL_NORM(YSPSDT_AR1%SF,    'SUSPSDT, YSPSDT_AR1(1,...), ')
+  CALL SPECTRAL_NORM(YSPSDT_AR1%SFSUM, 'SUSPSDT, YSPSDT_AR1( sum ), ')
+  DEALLOCATE(ZSDEV2D, ZPHI2D, ZCHI)
 ELSE
   ALLOCATE(IGRIB(0))
-  CALL ALLOCATE_GRID( YGPSDT, 0, 0, igrib )
+  CALL ALLOCATE_GRID( YGPSDT, 0, 0, IGRIB )
   DEALLOCATE(IGRIB)
 ENDIF
 

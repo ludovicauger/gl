@@ -32,10 +32,10 @@ USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, &
 
 IMPLICIT NONE
 
-CHARACTER(LEN=14) :: clfile
-TYPE(gridpoint_field) :: YLGRID
-TYPE(spectral_field)  :: YLSPEC
-INTEGER(KIND=JPIM) :: jj, js, isave, istperr, icomp
+CHARACTER(LEN=14) :: CLFILE
+TYPE(GRIDPOINT_FIELD) :: YLGRID
+TYPE(SPECTRAL_FIELD)  :: YLSPEC
+INTEGER(KIND=JPIM) :: JJ, JS, ISAVE, ISTPERR, ICOMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
@@ -49,44 +49,44 @@ ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
 ! ------------------------------------------------------------------
 
 ! Need correct NSTEP for GRIB header
-isave=NSTEP
+ISAVE=NSTEP
 
 ! Allocate work space
 CALL ALLOCATE_GRID(YLGRID,NVE3GP,NVE2GP,NGRBMERRGP)
 CALL ALLOCATE_SPEC(YLSPEC,NSERR,0,NVE3SP,NVE2SP,NGRBMERRSP)
 
 ! Book-keeping for model error components
-istperr=(NSTOP-NSTART)/NSTEP_MODERR
+ISTPERR=(NSTOP-NSTART)/NSTEP_MODERR
 NSTEP=NSTART
-icomp=0
+ICOMP=0
 
 ! Save model error
-DO js=1,NSTEP_MODERR
-  DO jj=1,NCOMP_MODERR
-    icomp=icomp+1
+DO JS=1,NSTEP_MODERR
+  DO JJ=1,NCOMP_MODERR
+    ICOMP=ICOMP+1
 
-    YLGRID=GPMODERR(icomp)
-    YLSPEC=SPMODERR(icomp)
+    YLGRID=GPMODERR(ICOMP)
+    YLSPEC=SPMODERR(ICOMP)
 
     IF (LFGMODERR) THEN
-      CALL SELF_ADD(YLGRID,GPFGMODERR(icomp))
-      CALL SELF_ADD(YLSPEC,SPFGMODERR(icomp))
+      CALL SELF_ADD(YLGRID,GPFGMODERR(ICOMP))
+      CALL SELF_ADD(YLSPEC,SPFGMODERR(ICOMP))
     ENDIF
-    clfile(1:14)='spmoderrinXXYY'
-    WRITE(clfile(11:12),'(I2.2)')NUPTRA
-    WRITE(clfile(13:14),'(I2.2)')icomp
+    CLFILE(1:14)='spmoderrinXXYY'
+    WRITE(CLFILE(11:12),'(I2.2)')NUPTRA
+    WRITE(CLFILE(13:14),'(I2.2)')ICOMP
     WRITE(NULOUT,*)'SAVMODERR: Saving model error in',clfile
-    CALL WRMODERR(clfile,YLSPEC,YLGRID,jj)
+    CALL WRMODERR(CLFILE,YLSPEC,YLGRID,JJ)
   ENDDO
-  NSTEP=NSTEP+istperr
+  NSTEP=NSTEP+ISTPERR
 ENDDO
 IF (NSTEP/=NSTOP) CALL ABOR1('SAVMODERR: Error steps')
-IF (icomp/=NDIM_MODERR) CALL ABOR1('SAVMODERR: Error components')
+IF (ICOMP/=NDIM_MODERR) CALL ABOR1('SAVMODERR: Error components')
 ! Done
 CALL DEALLOCATE_GRID(YLGRID)
 CALL DEALLOCATE_SPEC(YLSPEC)
 
-NSTEP=isave
+NSTEP=ISAVE
 
 ! ------------------------------------------------------------------
 END ASSOCIATE

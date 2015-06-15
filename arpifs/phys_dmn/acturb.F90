@@ -1229,7 +1229,7 @@ DO JLEV=KLEV,KTDIAN,-1
     ZSRC   = (1.0_JPRB-ZINC)*ZSRC1D(INQ1)+ZINC*ZSRC1D(INQ1+1)
     ZL3F2  = MIN(1.0_JPRB,ZSRC)* MIN( MAX(1.0_JPRB, 1.0_JPRB-ZQ11), 3._JPRB )
 
-    ZRICHF = ZRIH + Zl3F2*ZRIC
+    ZRICHF = ZRIH + ZL3F2*ZRIC
 
 !         --------------------------------------------------------------
 !         *  CALCUL DE LA NEBULOSITE ET DE LA QUANTITE D'EAU LIQUIDE

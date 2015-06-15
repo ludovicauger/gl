@@ -1,4 +1,4 @@
-module crmdims
+MODULE CRMDIMS
 
 !************* LICENSE START *****************
 !
@@ -12,24 +12,24 @@ module crmdims
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 
-implicit none
+IMPLICIT NONE
 
-integer(KIND=JPIM), parameter :: yes3dval = 0
-integer(KIND=JPIM), parameter :: ncycle_max = 12  ! maximum number of time-step subcycling
-real(KIND=JPRB), parameter :: w_limit_crm = 5.
-real(KIND=JPRB), parameter :: w_limit_les = 5.
-real(KIND=JPRB), parameter :: crm_dx=4000., crm_dy=crm_dx, crm_dt=20.
+INTEGER(KIND=JPIM), PARAMETER :: YES3DVAL = 0
+INTEGER(KIND=JPIM), PARAMETER :: NCYCLE_MAX = 12  ! maximum number of time-step subcycling
+REAL(KIND=JPRB), PARAMETER :: W_LIMIT_CRM = 5.
+REAL(KIND=JPRB), PARAMETER :: W_LIMIT_LES = 5.
+REAL(KIND=JPRB), PARAMETER :: CRM_DX=4000., CRM_DY=CRM_DX, CRM_DT=20.
 #ifdef SPCRM
-  integer(KIND=JPIM), parameter :: crm_nx=32, crm_ny=1, crm_nz=108
-  integer(KIND=JPIM), parameter :: crmvars = 7  ! number of prognostic CRM fields 
-  integer(KIND=JPIM), parameter :: radvars = 3  ! number of saved CRM fields for radiation computations
-  integer(KIND=JPIM), parameter :: crmbufsize = crm_nx*crm_ny*crmvars+radvars
+  INTEGER(KIND=JPIM), PARAMETER :: CRM_NX=32, CRM_NY=1, CRM_NZ=108
+  INTEGER(KIND=JPIM), PARAMETER :: CRMVARS = 7  ! number of prognostic CRM fields 
+  INTEGER(KIND=JPIM), PARAMETER :: RADVARS = 3  ! number of saved CRM fields for radiation computations
+  INTEGER(KIND=JPIM), PARAMETER :: CRMBUFSIZE = CRM_NX*CRM_NY*CRMVARS+RADVARS
 #else
   ! minimum set to keep memory low
-  integer(KIND=JPIM), parameter :: crm_nx=1, crm_ny=1, crm_nz=74
-  integer(KIND=JPIM), parameter :: crmvars = 0  ! number of prognostic CRM fields 
-  integer(KIND=JPIM), parameter :: radvars = 0  ! number of saved CRM fields for radiation computations
-  integer(KIND=JPIM), parameter :: crmbufsize = crm_nx*crm_ny*crmvars+radvars
+  INTEGER(KIND=JPIM), PARAMETER :: CRM_NX=1, CRM_NY=1, CRM_NZ=74
+  INTEGER(KIND=JPIM), PARAMETER :: CRMVARS = 0  ! number of prognostic CRM fields 
+  INTEGER(KIND=JPIM), PARAMETER :: RADVARS = 0  ! number of saved CRM fields for radiation computations
+  INTEGER(KIND=JPIM), PARAMETER :: CRMBUFSIZE = CRM_NX*CRM_NY*CRMVARS+RADVARS
 #endif
 
-end module crmdims
+END MODULE CRMDIMS

@@ -68,7 +68,7 @@ USE YOMCST   , ONLY : RPI, RG
 USE YOMVAR   , ONLY : LAVCGL
 USE YOMSCC   , ONLY : LSRERUN
 USE YOMOBS   , ONLY : LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT, LMKCMARPL_OPENMP, &
-  & LRSTBIAS_ODB, LAIREP_DpDt
+  & LRSTBIAS_ODB, LAIREP_DPDT
 USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMMKODB , ONLY : LSCATINT, L_SCAT_BIASSIG, NBIASCOR, &
  & L_NEW_T_BIAS, L_NEW_RH_BIAS, LASCATSM
@@ -84,7 +84,7 @@ INTEGER(KIND=JPIM) :: IANCDY &
 REAL(KIND=JPRB) :: ZHOUPDAY,ZDAYPYEA, ZHOOK_TS_LOOP
 INTEGER(KIND=JPIM), EXTERNAL :: IYMD2CD
 INTEGER(KIND=JPIM) :: IRET
-INTEGER(KIND=JPIM) :: itime(8),imkcmarpl_Time,imkcmarpl_Date
+INTEGER(KIND=JPIM) :: ITIME(8),IMKCMARPL_TIME,IMKCMARPL_DATE
 CHARACTER(LEN=1) :: CLSTAR
 INTEGER(KIND=JPIM) :: JSWEEP, I_NSWEEP, JS1, JS2
 INTEGER(KIND=JPIM) :: I_NPOOLS_ECMA
@@ -190,7 +190,7 @@ IF(ANY(LMKCMARPL))  THEN
     WRITE(NULOUT,'(''        SCAT PROCESSING '')')
     CALL INIERSCA(NBIASCOR)
     !*        1.4.1 before getting into the ODB, read parameters for the ASCAT soil moisture transformation
-    IF (LASCATSM) CALL ascatsm_cdfpar
+    IF (LASCATSM) CALL ASCATSM_CDFPAR
   ENDIF
 ENDIF
 
@@ -232,9 +232,9 @@ IF (LECFIO) THEN
     ELSE
       IF(ANY(LMKCMARPL))  THEN
         WRITE(NULOUT,'('' ** RUN MAKECMA REPLACEMENT '')')
-        CALL DATE_AND_TIME (values=ITIME)
-        imkcmarpl_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
-        imkcmarpl_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
+        CALL DATE_AND_TIME (VALUES=ITIME)
+        IMKCMARPL_TIME=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+        IMKCMARPL_DATE=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
         WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
          & 'MAKECMA REPLACEMENT started on ',imkcmarpl_Date,imkcmarpl_Time  
 
@@ -299,15 +299,15 @@ IF (LECFIO) THEN
           ENDDO SWEEP_LOOP
           DEALLOCATE(ISWEEP)
         ENDIF
-        CALL DATE_AND_TIME (values=ITIME)
-        imkcmarpl_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
-        imkcmarpl_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
+        CALL DATE_AND_TIME (VALUES=ITIME)
+        IMKCMARPL_TIME=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+        IMKCMARPL_DATE=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
         WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
          & 'MAKECMA REPLACEMENT finishd on ',imkcmarpl_Date,imkcmarpl_Time  
 
 !*          2.3.2    CALCULATE Dp/Dt for AIREPs; all time slots(-1) and all pools(-1)
 
-        if(LAIREP_DpDt) then
+        IF(LAIREP_DPDT) THEN
           CALL AIREP_FLIGHT_PHASE(-1,-1)
         ENDIF
 
@@ -315,8 +315,8 @@ IF (LECFIO) THEN
 
         IF (LRPLSWAPOUT) THEN
           WRITE(NULOUT,'('' * SAVE MAKECMA REPLACEMENT PRODUCTS '')')
-          LSCREEN=.false. ! prevents from accidental CCMA-creation
-          LAVCGL=.false.  ! keeps LLSAVE definitely .true. in WRITEOBA
+          LSCREEN=.FALSE. ! prevents from accidental CCMA-creation
+          LAVCGL=.FALSE.  ! keeps LLSAVE definitely .true. in WRITEOBA
           CALL WRITEOBA
           IF (.NOT.LMKCMARPLO) CALL READOBA          
         ENDIF
@@ -326,8 +326,8 @@ IF (LECFIO) THEN
         IF (LMKCMARPLO)  THEN
           WRITE(NULOUT,'('' * MAKECMA REPLACEMENT RUN ONLY; CLOSE DB '')')
           IF (.NOT.LRPLSWAPOUT) THEN
-            LSCREEN=.false. ! prevents from accidental CCMA-creation
-            LAVCGL=.false.  ! keeps LLSAVE definitely .true. in WRITEOBA
+            LSCREEN=.FALSE. ! prevents from accidental CCMA-creation
+            LAVCGL=.FALSE.  ! keeps LLSAVE definitely .true. in WRITEOBA
             CALL WRITEOBA
           ENDIF
           WRITE(NULOUT,'('' * STOP '')')

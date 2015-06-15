@@ -68,7 +68,7 @@ IMPLICIT NONE
 !              -------------                                
                                                             
 ! REAL(KIND=JPRB),SAVE :: ZGHG1(64,91,12)                     
-REAL(KIND=JPRD),allocatable :: ZGHG1_D(:,:,:)                     
+REAL(KIND=JPRD),ALLOCATABLE :: ZGHG1_D(:,:,:)                     
                                                             
 INTEGER(KIND=JPIM) :: IULTMP
 
@@ -91,14 +91,14 @@ IF(LLFIRSTCALL) THEN
   IF( MYPROC==1 )THEN
     ALLOCATE(ZGHG1_D(64,91,12))
     IULTMP = RESERVE_LUN()
-    call getenv("DATA",CLZZZ)
-    if(CLZZZ /= " ") then
-      CLF1=Trim(CLZZZ)//"/ifsdata/GCO2CLIM"
-      write(0,*)'Reading ',CLF1
+    CALL GETENV("DATA",CLZZZ)
+    IF(CLZZZ /= " ") THEN
+      CLF1=TRIM(CLZZZ)//"/ifsdata/GCO2CLIM"
+      WRITE(0,*)'Reading ',CLF1
       OPEN(IULTMP,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
-    else
+    ELSE
       OPEN(IULTMP,FILE='GCO2CLIM',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
-    endif
+    ENDIF
     READ(IULTMP,ERR=1001) ZGHG1_D
     CLOSE(IULTMP)
     CALL FREE_LUN(IULTMP)

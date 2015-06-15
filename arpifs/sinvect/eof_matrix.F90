@@ -1,4 +1,4 @@
-SUBROUTINE EOF_MATRIX(YD_PVAZIN,YD_PVAZOUT)
+SUBROUTINE EOF_MATRIX(YDFIELDS,YDMTRAJ,YD_PVAZIN,YD_PVAZOUT)
 
 !**** *EOF_MATRIX* - Computes resultant control vector for linear operator
 
@@ -42,8 +42,11 @@ SUBROUTINE EOF_MATRIX(YD_PVAZIN,YD_PVAZOUT)
 !        Original : 2003-03-21
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher   15-Feb-2013 SCALP_STRUCT
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -56,11 +59,13 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVAZIN 
 TYPE(CONTROL_VECTOR),INTENT(OUT)   :: YD_PVAZOUT 
-TYPE(control_vector) :: YL_ZVAZX, YL_ZVAZG
+TYPE(CONTROL_VECTOR) :: YL_ZVAZX, YL_ZVAZG
 
-INTEGER(KIND=JPIM) ::  idum
+INTEGER(KIND=JPIM) ::  IDUM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -81,7 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EOF_MATRIX',0,ZHOOK_HANDLE)
-idum=-999
+IDUM=-999
 
 !     Update Lanczos counter
 
@@ -104,11 +109,11 @@ IF (NLANTYPE==1) THEN
 
 !     - norm control
 
-  YL_ZVAZX%data =YD_PVAZIN%data  * SCALP_STRUCT%YRSCALPSQRT%data 
+  YL_ZVAZX%DATA =YD_PVAZIN%DATA  * SCALP_STRUCT%YRSCALPSQRT%DATA 
 
 !     - adj inverse canonical inject
 
-  CALL CAININAD (YL_ZVAZX)
+  CALL CAININAD(YDFIELDS%YRGFL,YL_ZVAZX)
 
 !--- Call CNT3TL and throw away the results!
 !--- (It should not be necessary to call CNT3TL here. Unfortunately, 
@@ -116,62 +121,62 @@ IF (NLANTYPE==1) THEN
 !--- during CNT3TL and the deallocated during CNT3AD.)
 
   N1HIS=0
-  CALL CNT3TL
+  CALL CNT3TL(YDFIELDS,YDMTRAJ)
   N1HIS=1
-  CALL CAININAD (YL_ZVAZX)
+  CALL CAININAD(YDFIELDS%YRGFL,YL_ZVAZX)
 
 !     - adjoint integration (adjoint if calculationg EOFs)
 
   N1HIS=0
-  CALL CNT3AD
+  CALL CNT3AD(YDFIELDS,YDMTRAJ)
   N1HIS=1
 
 !     - call operator to localize the output field into a defined area
 !       in gg space
 
-  IF(LOCNORM) CALL LCNORAD
+  IF(LOCNORM) CALL LCNORAD(YDFIELDS,YDMTRAJ)
 
-  YL_ZVAZG%data(:) = 0.0_JPRB
-  CALL CAINAD (YL_ZVAZG)
+  YL_ZVAZG%DATA(:) = 0.0_JPRB
+  CALL CAINAD(YDFIELDS%YRGFL,YL_ZVAZG)
 
 !     - Trapezoidal rule integration gives weight 0.5 to end points
 
-  YL_ZVAZG%data(:) = 0.5*YL_ZVAZG%data(:)
+  YL_ZVAZG%DATA(:) = 0.5*YL_ZVAZG%DATA(:)
 
 !     - adj of inverse of canonical injection
 
-  CALL CAIN (YL_ZVAZG)
+  CALL CAIN(YDFIELDS%YRGFL,YL_ZVAZG)
 
 !     - adj of localization operator
 
-  IF(LOCNORM) CALL LCNORTL
+  IF(LOCNORM) CALL LCNORTL(YDFIELDS,YDMTRAJ)
 
 !     - adj of adj integration (linear integration if calculating EOFs)
 
   N1HIS=0
-  CALL CNT3TL
+  CALL CNT3TL(YDFIELDS,YDMTRAJ)
   N1HIS=1
 
 !     - inverse canonical inject
 
-  CALL CAININ (YL_ZVAZG)
+  CALL CAININ(YDFIELDS%YRGFL,YL_ZVAZG)
 
 !     - from IFS-variables to pseudo-variables
 
-  YD_PVAZOUT%data = YL_ZVAZG%data * SCALP_STRUCT%YSCALPSQRT%data
+  YD_PVAZOUT%DATA = YL_ZVAZG%DATA * SCALP_STRUCT%YSCALPSQRT%DATA
 
 !     - Trapezoidal rule integration. Add end point and multiply by dt
 
-  YL_ZVAZX%data =YD_PVAZIN%data  * SCALP_STRUCT%YRSCALPSQRT%data 
-  CALL CAININAD (YL_ZVAZX)
-  IF(LOCNORM) CALL LCNORAD
-  YL_ZVAZG%data(:) = 0.0_JPRB
-  CALL CAINAD (YL_ZVAZG)
-  CALL CAIN (YL_ZVAZG)
-  IF(LOCNORM) CALL LCNORTL
-  CALL CAININ (YL_ZVAZG)
+  YL_ZVAZX%DATA =YD_PVAZIN%DATA  * SCALP_STRUCT%YRSCALPSQRT%DATA 
+  CALL CAININAD(YDFIELDS%YRGFL,YL_ZVAZX)
+  IF(LOCNORM) CALL LCNORAD(YDFIELDS,YDMTRAJ)
+  YL_ZVAZG%DATA(:) = 0.0_JPRB
+  CALL CAINAD(YDFIELDS%YRGFL,YL_ZVAZG)
+  CALL CAIN(YDFIELDS%YRGFL,YL_ZVAZG)
+  IF(LOCNORM) CALL LCNORTL(YDFIELDS,YDMTRAJ)
+  CALL CAININ(YDFIELDS%YRGFL,YL_ZVAZG)
 
-  YD_PVAZOUT%data = TSTEP_STATE_4D*(YD_PVAZOUT%data + 0.5*YL_ZVAZG%data)
+  YD_PVAZOUT%DATA = TSTEP_STATE_4D*(YD_PVAZOUT%DATA + 0.5*YL_ZVAZG%DATA)
 
 !     ------------------------------------------------------------------
 ELSE

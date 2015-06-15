@@ -1,4 +1,4 @@
-      SUBROUTINE itor(int_v, real_v, n)
+      SUBROUTINE ITOR(INT_V, REAL_V, N)
 !
 !**** SUBROUTINE itor - To convert from INTEGER to 64-bit REAL
 !
@@ -21,16 +21,16 @@
 !-----------------------------------------------------------------------
 !
       USE PARKIND1, ONLY : JPIM
-      implicit none
-      INTEGER(KIND=JPIM) :: n
+      IMPLICIT NONE
+      INTEGER(KIND=JPIM) :: N
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
-      REAL(KIND=8) :: real_v(n)
-      INTEGER(KIND=JPIM) :: int_v(n)
-      INTEGER(KIND=JPIM) :: i
+      REAL(KIND=8) :: REAL_V(N)
+      INTEGER(KIND=JPIM) :: INT_V(N)
+      INTEGER(KIND=JPIM) :: I
 
-      do i=1,n
-         real_v(i) = min(max(-2147483647_JPIM,int_v(i)),2147483647_JPIM)
-      enddo
+      DO I=1,N
+         REAL_V(I) = MIN(MAX(-2147483647_JPIM,INT_V(I)),2147483647_JPIM)
+      ENDDO
 
-      return
-      ENDSUBROUTINE itor
+      RETURN
+      ENDSUBROUTINE ITOR

@@ -74,7 +74,7 @@ USE YOMCST   , ONLY : RPI
 USE YOEWCOU  , ONLY : YREWCOU
 USE YOMGEM   , ONLY : YRGEM
 USE YOMLEG   , ONLY : YRCSGLEG
-USe YOMMP0   , ONLY : MY_REGION_NS, MY_REGION_EW
+USE YOMMP0   , ONLY : MY_REGION_NS, MY_REGION_EW
 USE YOMMP    , ONLY : YRMP
 
 !     ------------------------------------------------------------------

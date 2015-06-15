@@ -1,4 +1,4 @@
-subroutine onedvar_read_sat_bias( ydone_id, &  ! inout
+SUBROUTINE ONEDVAR_READ_SAT_BIAS( YDONE_ID, &  ! inout
                                 & kfile_id )  ! in
 
 
@@ -12,62 +12,62 @@ subroutine onedvar_read_sat_bias( ydone_id, &  ! inout
 
 
 !**** Modules
-use parkind1  , only: jpim, jprb
-use yomhook   , only: lhook, dr_hook
-use yomlun    , only: nulerr
-use yomonedvar, only: onedvar_ids
-use paronedvar, only: npred_bias
+USE PARKIND1  , ONLY: JPIM, JPRB
+USE YOMHOOK   , ONLY: LHOOK, DR_HOOK
+USE YOMLUN    , ONLY: NULERR
+USE YOMONEDVAR, ONLY: ONEDVAR_IDS
+USE PARONEDVAR, ONLY: NPRED_BIAS
 
-implicit none
+IMPLICIT NONE
 
 ! In/Out Variables
-type(onedvar_ids), intent(inout)  :: ydone_id  ! struct containing sat id's for a single sensor
-Integer(Kind=jpim), Optional, Intent(in) :: kfile_id  ! file logical unit number
+TYPE(ONEDVAR_IDS), INTENT(INOUT)  :: YDONE_ID  ! struct containing sat id's for a single sensor
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KFILE_ID  ! file logical unit number
 
 ! local variables
-Character (len=256):: clbiasname  ! file name for the bias file
-integer(kind=jpim) :: ioerr, ifileid, instrument(3), ichan
-real(kind=jprb)    :: zhook_handle
+CHARACTER (LEN=256):: CLBIASNAME  ! file name for the bias file
+INTEGER(KIND=JPIM) :: IOERR, IFILEID, INSTRUMENT(3), ICHAN
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !#include "onedvar_get_file_name.intfb.h"
 
-if (lhook) call dr_hook ('ONEDVAR_READ_SAT_BIAS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_READ_SAT_BIAS',0,ZHOOK_HANDLE)
 
 ! 1. Construct file name based on id information. Use RTTOV method as a template.
 ! 2. Open file for reading.  Error if doesn't open correctly.
 ! 3. Read biases & place in ydone_id struct.
 ! 4. Close file.
 
-ifileid = 10
-if (present(kfile_id)) ifileid = kfile_id
+IFILEID = 10
+IF (PRESENT(KFILE_ID)) IFILEID = KFILE_ID
 
 !* Construct bias file name.
-instrument(1) = ydone_id % satseries
-instrument(2) = ydone_id % satid 
-instrument(3) = ydone_id % sensid
-call onedvar_get_file_name( ioerr, instrument, clbiasname, .TRUE. )
-If ( ioerr /= 0 ) Then
-  write (nulerr,*) ' Error in constructing Satellite Bias File Name!'
+INSTRUMENT(1) = YDONE_ID % SATSERIES
+INSTRUMENT(2) = YDONE_ID % SATID 
+INSTRUMENT(3) = YDONE_ID % SENSID
+CALL ONEDVAR_GET_FILE_NAME( IOERR, INSTRUMENT, CLBIASNAME, .TRUE. )
+IF ( IOERR /= 0 ) THEN
+  WRITE (NULERR,*) ' Error in constructing Satellite Bias File Name!'
   IF (LHOOK) CALL DR_HOOK('ONEDVAR_READ_SAT_BIAS',1,ZHOOK_HANDLE)
-  Return
-Endif
+  RETURN
+ENDIF
 
 !* Open bias file
-ioerr = 0
-open (ifileid, file = trim(clbiasname), status = 'old', iostat = ioerr)
-if (ioerr /= 0) then
-  write (nulerr,*) ' No SSM/I bias correction file ' // trim(clbiasname) // ' found!'
-  if (lhook) call dr_hook ('ONEDVAR_READ_SAT_BIAS',1,zhook_handle)
-  return
-endif
+IOERR = 0
+OPEN (IFILEID, FILE = TRIM(CLBIASNAME), STATUS = 'old', IOSTAT = IOERR)
+IF (IOERR /= 0) THEN
+  WRITE (NULERR,*) ' No SSM/I bias correction file ' // TRIM(CLBIASNAME) // ' found!'
+  IF (LHOOK) CALL DR_HOOK ('ONEDVAR_READ_SAT_BIAS',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 !* Read bias correction coefficients 
-read (ifileid,*) ! read header line
-do ichan = 1, ydone_id % nchannels
-  read (ifileid,*) ydone_id % robs_bias(ichan, 0:npred_bias)
-enddo
-close (ifileid)
+READ (IFILEID,*) ! read header line
+DO ICHAN = 1, YDONE_ID % NCHANNELS
+  READ (IFILEID,*) YDONE_ID % ROBS_BIAS(ICHAN, 0:NPRED_BIAS)
+ENDDO
+CLOSE (IFILEID)
 
-if (lhook) call dr_hook ('ONEDVAR_READ_SAT_BIAS',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_READ_SAT_BIAS',1,ZHOOK_HANDLE)
 
-end subroutine onedvar_read_sat_bias
+END SUBROUTINE ONEDVAR_READ_SAT_BIAS

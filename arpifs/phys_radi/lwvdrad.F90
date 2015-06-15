@@ -217,7 +217,7 @@ IF (.NOT. LWLOPT) THEN
       DO JL = KIDIA,KFDIA
         IJL = JL - ILOOP
 
-        PZZA15(IJL,JA,JK) = SQRT(PABCU5(JL,JA,IKN)-PABCU5(JL,JA,IKD1)+1.d-25)
+        PZZA15(IJL,JA,JK) = SQRT(PABCU5(JL,JA,IKN)-PABCU5(JL,JA,IKD1)+1.D-25)
         ZXD5 = PGB(JL,JA,1,JK) &
          & + PZZA15(IJL,JA,JK)*(PGB(JL,JA,2,JK)+PZZA15(IJL,JA,JK) )
         PXNA15(IJL,JA,JK) = PGA(JL,JA,1,JK) &
@@ -290,7 +290,7 @@ IF (.NOT. LWLOPT) THEN
               IJL = JL - ILOOP
 
               PZZA5(IJL,JA,JKJ,JK) = &
-               & SQRT(PABCU5(JL,JA,IKN)-PABCU5(JL,JA,IKD2)+1.d-25)
+               & SQRT(PABCU5(JL,JA,IKN)-PABCU5(JL,JA,IKD2)+1.D-25)
               ZXD5 = PGB(JL,JA,1,JKJ) &
                & + PZZA5(IJL,JA,JKJ,JK)*(PGB(JL,JA,2,JKJ)+PZZA5(IJL,JA,JKJ,JK))
               PXNA5(IJL,JA,JKJ,JK) = PGA(JL,JA,1,JKJ) &
@@ -398,7 +398,7 @@ IF (.NOT. LWLOPT) THEN
       DO JL = KIDIA,KFDIA
         IJL = JL - ILOOP
 
-        PZZB15(IJL,JA,JK) = SQRT(PABCU5(JL,JA,IKU1)-PABCU5(JL,JA,IKN)+1.d-25)
+        PZZB15(IJL,JA,JK) = SQRT(PABCU5(JL,JA,IKU1)-PABCU5(JL,JA,IKN)+1.D-25)
         ZXD5 = PGB(JL,JA,1,IKJ) &
          & + PZZB15(IJL,JA,JK)*(PGB(JL,JA,2,IKJ)+PZZB15(IJL,JA,JK) )
         PXNB15(IJL,JA,JK) = PGA(JL,JA,1,IKJ) &
@@ -472,7 +472,7 @@ IF (.NOT. LWLOPT) THEN
               IJL = JL - ILOOP
 
               PZZB5(IJL,JA,JLK,JK) = &
-               & SQRT(PABCU5(JL,JA,IKU2)-PABCU5(JL,JA,IKN)+1.d-25)
+               & SQRT(PABCU5(JL,JA,IKU2)-PABCU5(JL,JA,IKN)+1.D-25)
               ZXD5 = PGB(JL,JA,1,IJKL) &
                & + PZZB5(IJL,JA,JLK,JK)*(PGB(JL,JA,2,IJKL)+PZZB5(IJL,JA,JLK,JK) )
               PXNB5(IJL,JA,JLK,JK) = PGA(JL,JA,1,IJKL) &

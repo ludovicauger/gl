@@ -1,4 +1,4 @@
-SUBROUTINE EVARJKINI
+SUBROUTINE EVARJKINI(YDGFL,YDGFL5)
 
 !**** *EVARJKINI*  - reads in the inputs for Jk job , computes the
 ! the departure between the global analysis and the LAM background.
@@ -34,8 +34,11 @@ SUBROUTINE EVARJKINI
 !        B. Chapnik :   15-Jun-2008 recovered from some modification of
 !                       unknown origin during cycle 30
 !        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
+USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -53,6 +56,8 @@ USE YOM_YGFL , ONLY : YGFL
 IMPLICIT NONE
 
 ! arrays to read the global analysis file in LAM geometry
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
 REAL(KIND=JPRB) :: ZCPOR(YRDIM%NSPEC2)       , ZCSP (YRDIM%NSPEC2)
 REAL(KIND=JPRB) :: ZCVOR(YRDIMV%NFLSUR,YRDIM%NSPEC2), ZCDIV(YRDIMV%NFLSUR,YRDIM%NSPEC2)
 REAL(KIND=JPRB) :: ZCT  (YRDIMV%NFLSUR,YRDIM%NSPEC2)
@@ -132,10 +137,10 @@ LLFIRST=.TRUE.
 LLSPOR=.FALSE.
 LLINOR=.FALSE.
 
-CALL SUSPECA(-11,LLDATA,&
+CALL SUSPECA(YDGFL,YDGFL5,-11,LLDATA,&
  & ZCVOR,ZCDIV,ZCT,ZCGFL,ZCSP,ZCPOR,ZCSPD,ZCSVD,ZCUB,ZCVB,LDINOR=LLINOR)
 
-IF (LLDATA) write(nulout,*) 'SUSPECA  LLDATA VRAI'
+IF (LLDATA) WRITE(NULOUT,*) 'SUSPECA  LLDATA VRAI'
 !     ------------------------------------------------------------------
 
 !*       2.    EVALUATE  difference lam background - global analysis

@@ -1,4 +1,4 @@
-SUBROUTINE ALLGATHER_CTLVEC_LANCZOS(YD_CV, ksize, pcvg)
+SUBROUTINE ALLGATHER_CTLVEC_LANCZOS(YD_CV, KSIZE, PCVG)
 
 ! -------------------------------------------------------------------------
 ! Interface routine for ALLGATHER_CTLVEC,
@@ -32,12 +32,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ALLGATHER_CTLVEC_LANCZOS',0,ZHOOK_HANDLE)
 ! -------------------------------------------------------------------------
 
-IF (ksize<YD_CV%nsizeg) CALL ABOR1('ALLGATHER_CTLVEC_LANCZOS: PCVG too small')
+IF (KSIZE<YD_CV%NSIZEG) CALL ABOR1('ALLGATHER_CTLVEC_LANCZOS: PCVG too small')
 
 ! ky: generates a "forbidden" dependency with the arp/ifs library
 ! because module control_vectors_comm_mod.F90 is still currently in arp/ifs.
 ! This module should be moved later in xrd/ifsaux.
-CALL ALLGATHER_CTLVEC(YD_CV, pcvg)
+CALL ALLGATHER_CTLVEC(YD_CV, PCVG)
 
 ! -------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ALLGATHER_CTLVEC_LANCZOS',1,ZHOOK_HANDLE)

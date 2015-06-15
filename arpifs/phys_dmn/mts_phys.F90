@@ -296,7 +296,7 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
         ! Temperature
         ZTQOPP5(JLON,JLEV,1)=PT(JLON,JLEV)
         ! specific humidity
-        ZTQOPP5(JLON,JLEV,2)=MAX(PQ(JLON,JLEV),1.e-10_JPRB )
+        ZTQOPP5(JLON,JLEV,2)=MAX(PQ(JLON,JLEV),1.E-10_JPRB )
         ! Cloud liquid water
         ZTQOPP5(JLON,JLEV,4)=MAX(0.0_JPRB, PQLI(JLON,JLEV))
         IF (PNEB(JLON,JLEV) > 0.01_JPRB) THEN
@@ -418,7 +418,7 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
         ! Temperature
         ZTQOPP5(JLON,JLEV,1)=ZHPPH(JLON,JLEV,1)
         ! specific humidity
-        ZTQOPP5(JLON,JLEV,2)=MAX(ZHPPH(JLON,JLEV,2),1.e-10_JPRB )
+        ZTQOPP5(JLON,JLEV,2)=MAX(ZHPPH(JLON,JLEV,2),1.E-10_JPRB )
         ! Ozone: output from PPOBSA not used,
         ! amelioration temporaire pour l'O3 en prenant la climato fournie par RTTOV
         ! stockee dans le module YOMSATS
@@ -574,14 +574,14 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
   DO JSERIES=1, SIZE(SATGRP_TABLE) ! Loop over satellites
 
     ! Work only on known satellites
-    IF (   SATGRP_TABLE(JSERIES)%rtseries==3 .OR. &
-         & SATGRP_TABLE(JSERIES)%rtseries==4 .OR. &
-         & SATGRP_TABLE(JSERIES)%rtseries==15 ) THEN
+    IF (   SATGRP_TABLE(JSERIES)%RTSERIES==3 .OR. &
+         & SATGRP_TABLE(JSERIES)%RTSERIES==4 .OR. &
+         & SATGRP_TABLE(JSERIES)%RTSERIES==15 ) THEN
 
       ! Satellite longitude and output arrays
-      SELECT CASE(SATGRP_TABLE(JSERIES)%rtseries)
+      SELECT CASE(SATGRP_TABLE(JSERIES)%RTSERIES)
       CASE(3)
-         SELECT CASE(SATGRP_TABLE(JSERIES)%rtid)
+         SELECT CASE(SATGRP_TABLE(JSERIES)%RTID)
          CASE(7)
             ZLONSAT=57.5
             ZTBCLD_INT => PTBMSAT7
@@ -593,7 +593,7 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
             ZTBCLD_INT => PTBMSAT9
          END SELECT
       CASE(4)
-         SELECT CASE(SATGRP_TABLE(JSERIES)%rtid)
+         SELECT CASE(SATGRP_TABLE(JSERIES)%RTID)
          CASE(11,15)
             ZLONSAT=-135.
             ZTBCLD_INT => PTBGOES11
@@ -602,7 +602,7 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
             ZTBCLD_INT => PTBGOES12
          END SELECT
       CASE(15)
-         SELECT CASE(SATGRP_TABLE(JSERIES)%rtid)
+         SELECT CASE(SATGRP_TABLE(JSERIES)%RTID)
          CASE(2,140)
             ZLONSAT=145.
             ZTBCLD_INT => PTBMTSAT1
@@ -611,7 +611,7 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
 
       ! Number of levels to add above the model top
       IF (EC_OPTS%LINTERP) THEN
-        JTOPLEVELS = SATGRP_TABLE(JSERIES)%ntoplevels
+        JTOPLEVELS = SATGRP_TABLE(JSERIES)%NTOPLEVELS
       ELSE
         ! (because it was already dealt with before)
         JTOPLEVELS = 0

@@ -1,4 +1,4 @@
-SUBROUTINE SUOPH
+SUBROUTINE SUOPH(YDSURF)
 
 !**** *SUOPH* - Routine to prepare input/output handling
 
@@ -52,8 +52,10 @@ SUBROUTINE SUOPH
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !      M.Hamrud  (Jan 2015) ! Remove FDB stuff from here
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -66,13 +68,13 @@ USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE YEMDIM   , ONLY : YREDIM
 USE YEMGEO   , ONLY : YREGEO
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE YOMVV1   , ONLY : DVALH, DVBH
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM) :: IDMOPL, INBCSP, INBPDG, INGRIB, IPUILA, &
  & ILEN, JLEV ,ISTRON
 
@@ -278,7 +280,7 @@ IF(LARPEGEF) THEN
   ENDDO
 
 ! Old-style distibuted I/O setup still partly used
-  MAXFIELD=MAX(YRSURF%NSURFL,1)
+  MAXFIELD=MAX(YDSURF%NSURFL,1)
   CALL SUARPIO(1)
 
   IF (LELAM) THEN

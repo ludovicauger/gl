@@ -87,8 +87,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_SEMISS(KIDIA:KFDIA,JPBAND)
 !- from AER
 !- from PROFILE             
 !- from SURFACE             
-REAL(KIND=JPRB) :: ztauaer(5)
-REAL(KIND=JPRB) :: ZC1J(KIDIA:KFDIA,0:klev)               ! total cloud from top and level k
+REAL(KIND=JPRB) :: ZTAUAER(5)
+REAL(KIND=JPRB) :: ZC1J(KIDIA:KFDIA,0:KLEV)               ! total cloud from top and level k
 REAL(KIND=JPRB) :: ZAMD                  ! Effective molecular weight of dry air (g/mol)
 REAL(KIND=JPRB) :: ZAMW                  ! Molecular weight of water vapor (g/mol)
 REAL(KIND=JPRB) :: ZAMCO2                ! Molecular weight of carbon dioxide (g/mol)
@@ -106,17 +106,17 @@ REAL(KIND=JPRB) :: ZSUMMOL
 
 ! Atomic weights for conversion from mass to volume mixing ratios; these
 !  are the same values used in ECRT to assure accurate conversion to vmr
-data ZAMD   /  28.970_JPRB    /
-data ZAMW   /  18.0154_JPRB   /
-data ZAMCO2 /  44.011_JPRB    /
-data ZAMO   /  47.9982_JPRB   /
-data ZAMCH4 /  16.043_JPRB    /
-data ZAMN2O /  44.013_JPRB    /
-data ZAMC11 / 137.3686_JPRB   /
-data ZAMC12 / 120.9140_JPRB   /
-data ZAMC22 /  86.4690_JPRB   /
-data ZAMCL4 / 153.8230_JPRB   /
-data ZAVGDRO/ 6.02214E23_JPRB /
+DATA ZAMD   /  28.970_JPRB    /
+DATA ZAMW   /  18.0154_JPRB   /
+DATA ZAMCO2 /  44.011_JPRB    /
+DATA ZAMO   /  47.9982_JPRB   /
+DATA ZAMCH4 /  16.043_JPRB    /
+DATA ZAMN2O /  44.013_JPRB    /
+DATA ZAMC11 / 137.3686_JPRB   /
+DATA ZAMC12 / 120.9140_JPRB   /
+DATA ZAMC22 /  86.4690_JPRB   /
+DATA ZAMCL4 / 153.8230_JPRB   /
+DATA ZAVGDRO/ 6.02214E23_JPRB /
 
 INTEGER(KIND=JPIM) :: IATM, IMOL, IXMAX, J1, J2, IAE, JB, JK, JL, JLEV
 INTEGER(KIND=JPIM), PARAMETER :: I_NMOL =7
@@ -194,7 +194,7 @@ DO JLON=KIDIA,KFDIA
 
 !     Set surface temperature.  
 
-  P_TBOUND(JLON) = pts(JLON)
+  P_TBOUND(JLON) = PTS(JLON)
 
 !     Install ECRT arrays into RRTM arrays for pressure, temperature,
 !     and molecular amounts.  Pressures are converted from Pascals
@@ -209,17 +209,17 @@ DO JLON=KIDIA,KFDIA
 !     Note: RRTM levels count from bottom to top, while the ECRT input
 !     variables count from the top down and must be reversed here.
 
-  K_NLAYERS(JLON) = klev
-  PZ(JLON,0) = paph(JLON,klev+1)/100._JPRB
-  P_TZ(JLON,0) = pth(JLON,klev+1)
+  K_NLAYERS(JLON) = KLEV
+  PZ(JLON,0) = PAPH(JLON,KLEV+1)/100._JPRB
+  P_TZ(JLON,0) = PTH(JLON,KLEV+1)
 ENDDO
 
 DO JLON=KIDIA,KFDIA
   DO JLEV = 1, KLEV
-    PAVEL(JLON,JLEV) = pap(JLON,KLEV-JLEV+1)/100._JPRB
-    P_TAVEL(JLON,JLEV) = pt(JLON,KLEV-JLEV+1)
-    PZ(JLON,JLEV) = paph(JLON,KLEV-JLEV+1)/100._JPRB
-    P_TZ(JLON,JLEV) = pth(JLON,KLEV-JLEV+1)
+    PAVEL(JLON,JLEV) = PAP(JLON,KLEV-JLEV+1)/100._JPRB
+    P_TAVEL(JLON,JLEV) = PT(JLON,KLEV-JLEV+1)
+    PZ(JLON,JLEV) = PAPH(JLON,KLEV-JLEV+1)/100._JPRB
+    P_TZ(JLON,JLEV) = PTH(JLON,KLEV-JLEV+1)
     P_WKL(JLON,1,JLEV) = PQ(JLON,KLEV-JLEV+1)  *ZAMD/ZAMW
     P_WKL(JLON,2,JLEV) = PCO2(JLON,KLEV-JLEV+1)*ZAMD/ZAMCO2
     P_WKL(JLON,3,JLEV) = POZN(JLON,KLEV-JLEV+1)*ZAMD/ZAMO

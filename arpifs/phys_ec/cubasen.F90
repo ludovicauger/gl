@@ -195,8 +195,8 @@ REAL(KIND=JPRB) :: ZEPS      ! FRACTIONAL ENTRAINMENT RATE   [M^-1]
 REAL(KIND=JPRB) :: ZTVENH    ! ENVIRONMENT VIRTUAL TEMPERATURE AT HALF LEVELS (K)  
 REAL(KIND=JPRB) :: ZTVUH     ! UPDRAFT VIRTUAL TEMPERATURE AT HALF LEVELS     (K)
 REAL(KIND=JPRB) :: ZLGLAC    ! UPDRAFT LIQUID WATER FROZEN IN ONE LAYER
-REAL(KIND=JPRB) :: zqsu, ZCOR, zdq, zalfaw, zfacw, zfaci, zfac,&
- & zesdp, zdqsdt, zdtdp, zdp,zpdifftop,zpdiffbot,ZSF,ZQF,zaw,zbw  
+REAL(KIND=JPRB) :: ZQSU, ZCOR, ZDQ, ZALFAW, ZFACW, ZFACI, ZFAC,&
+ & ZESDP, ZDQSDT, ZDTDP, ZDP,ZPDIFFTOP,ZPDIFFBOT,ZSF,ZQF,ZAW,ZBW  
 REAL(KIND=JPRB) :: ZTVEN1(KLON), ZTVEN2, ZTVU1(KLON), ZTVU2 ! pseudoadiabatique T_v
 REAL(KIND=JPRB) :: ZDTVTRIG(KLON) ! virtual temperatures
 REAL(KIND=JPRB) :: ZWORK1, ZWORK2! work arrays for T and w perturbations
@@ -488,9 +488,9 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
    
    ! solve kinetic energy equation
    
-        ZTMP=1.0_JPRB/(1.0_JPRB+2.0_JPRB*ZBW*ZMIX(jl))
-        ZWU2H(JL,JK) = (ZWU2H(JL,JK+1)*(1.0_JPRB-2.0_JPRB*ZBW*ZMIX(jl))&
-         & +2.0_JPRB*ZAW*ZBUOF*ZDZ(jl)) * ZTMP  
+        ZTMP=1.0_JPRB/(1.0_JPRB+2.0_JPRB*ZBW*ZMIX(JL))
+        ZWU2H(JL,JK) = (ZWU2H(JL,JK+1)*(1.0_JPRB-2.0_JPRB*ZBW*ZMIX(JL))&
+         & +2.0_JPRB*ZAW*ZBUOF*ZDZ(JL)) * ZTMP  
 
         IF(JKK==KLEV) THEN
            PWU2H(JL,JK) = ZWU2H(JL,JK) !save surface parcel KE
@@ -568,7 +568,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
             LLDCUM(JL)   = .FALSE.
           ENDIF
         ELSE
-          IF (ZLU(JL,JK)>0.0_JPRB) then
+          IF (ZLU(JL,JK)>0.0_JPRB) THEN
             ILAB(JL,JK) = 2
           ELSE
             ILAB(JL,JK) = 1
@@ -604,7 +604,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
       JKB=ICBOT(JL)
       LLDEEP(JL)=PAPH(JL,JKB)-PAPH(JL,JKT)>RDEPTHS
       IF(LLDEEP(JL)) LLDCUM(JL)=.FALSE. ! no deep allowed for KLEV
-      lldeep(jl)=.false. ! for deep convection start only at level KLEV-1
+      LLDEEP(JL)=.FALSE. ! for deep convection start only at level KLEV-1
                             ! and form mixed layer, so go on
       ! test further for deep convective columns as not yet found
       IF ( LLDEEP(JL) ) LLFIRST(JL)=.FALSE.

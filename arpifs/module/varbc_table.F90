@@ -1,4 +1,4 @@
-MODULE VARBC_table
+MODULE VARBC_TABLE
 !-----------------------------------------------------------------------
 !   VARBC_table - Module for variational bias correction
 !   Purpose. 
@@ -14,7 +14,7 @@ MODULE VARBC_table
 !
 !------------------------------------------------------------------------
 
-USE parkind1, ONLY : JPIM
+USE PARKIND1, ONLY : JPIM
 
 IMPLICIT NONE
 SAVE
@@ -23,11 +23,11 @@ PRIVATE
 PUBLIC NOBGROUP, JPMXNGROUP, JPMXNQCPARMS,&
    &   CSTART_ZERO, CSTART_PRESCRIBED, CSTART_MODE
 
-INTEGER(KIND=JPIM), PARAMETER :: jpmxngroup = 100000 ! max number of bias groups
-INTEGER(KIND=JPIM) :: nobgroup   ! total number of bias groups
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnqcparms = 2 ! max number of VARBC QC params
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNGROUP = 100000 ! max number of bias groups
+INTEGER(KIND=JPIM) :: NOBGROUP   ! total number of bias groups
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNQCPARMS = 2 ! max number of VARBC QC params
 
 ! Cold start behaviour
 INTEGER(KIND=JPIM), PARAMETER :: CSTART_ZERO=0, CSTART_PRESCRIBED=1, CSTART_MODE=2
 
-END MODULE VARBC_table
+END MODULE VARBC_TABLE

@@ -113,7 +113,7 @@ DO J=IMIN,KDLON
   ELSE
     KFFTP0(J)=0
   ENDIF
-  202 continue
+  202 CONTINUE
 ENDDO
 
 ! Memo :

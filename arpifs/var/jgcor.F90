@@ -153,7 +153,7 @@ ELSEIF(JB_STRUCT%CONFIG%NGEOCOR == 1)THEN
 
   IF (LELAM .AND. NCONF/100 == 1) YDSPEC%SP1D(:,:) = 0.0_JPRB
 
-  YDCV%data=YDSPEC
+  YDCV%DATA=YDSPEC
 
 !*    2.    HOMOGENEOUS ISOTROPIC CORRELS ON DESTRETCHED SPHERE
 !           ---------------------------------------------------

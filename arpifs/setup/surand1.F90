@@ -91,7 +91,7 @@ REAL(KIND=JPRB) :: ZGAMMAN,ZCONSTF0
 REAL(KIND=JPRB) :: ZDSIGMA
 REAL(KIND=JPRB) :: ZSIGMA
 REAL(KIND=JPRB) :: ZSIGMA_SMOOTH
-REAL(KIND=JPRB) :: Zafilt
+REAL(KIND=JPRB) :: ZAFILT
 REAL(KIND=JPRB) :: ZP
 REAL(KIND=JPRB) :: ZX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -535,7 +535,7 @@ IF (LSTOPH_SPBS) THEN
   WRITE(NULOUT,'('' Convective Mass Flux clipped at '',E12.5)') RFLUX_DET_CLIP
   IF (NSTOCHOPT==1) THEN
     WRITE(NULOUT,'(''   Massflux-scheme '')') 
-  ELSEif (NSTOCHOPT==2.OR.NSTOCHOPT==3) THEN
+  ELSEIF (NSTOCHOPT==2.OR.NSTOCHOPT==3) THEN
     WRITE(NULOUT,'(''   Updraft scheme, NSTOCHOPT= '',I1)') NSTOCHOPT 
   ENDIF
   WRITE(NULOUT,'('' LSPBS_DISSNUM='',L1,'' LSPBS_DISSCU='',L1,'' LSPBS_DISSGW='',L1)') LSPBS_DISSNUM, LSPBS_DISSCU, LSPBS_DISSGW
@@ -567,10 +567,10 @@ IF (LSTOPH_SPBS) THEN
       WRITE(NULOUT,'(''         RVP_MUL_1= '',E12.5)') RVP_MUL_1
       WRITE(NULOUT,'(''         RVP_MUL_2= '',E12.5)') RVP_MUL_2
     ENDIF
-  ELSEIF ((.not.LSTOPH_UNCORR).and.(.not.LSTOPH_JBCOR).and.(.not.LSTOPH_RVP)) then
+  ELSEIF ((.NOT.LSTOPH_UNCORR).AND.(.NOT.LSTOPH_JBCOR).AND.(.NOT.LSTOPH_RVP)) THEN
     WRITE(NULOUT,'(''   Each model level is perturbed with perfectly correlated random variables '')')
   ENDIF
-  IF ((LSTOPH_UNCORR .and. LSTOPH_JBCOR).or.(LSTOPH_UNCORR .and. LSTOPH_RVP).or.(LSTOPH_JBCOR .and. LSTOPH_RVP)) THEN
+  IF ((LSTOPH_UNCORR .AND. LSTOPH_JBCOR).OR.(LSTOPH_UNCORR .AND. LSTOPH_RVP).OR.(LSTOPH_JBCOR .AND. LSTOPH_RVP)) THEN
     CALL ABOR1('SURAND1: Pattern correlation settings in surand1.F90 are inconsistent: & 
     & Pattern can only be one option of uncorrelated, jb-correlated &
     & or random vertical profile')
@@ -672,9 +672,9 @@ IF (LSTOPH_SPBS) THEN
 !     ---------------------------------------------------------------------------
   ZCHI    =  0._JPRB
  
-  do IN=1,NSMAXSPBS
+  DO IN=1,NSMAXSPBS
     ZCHI(IN)=(IN)**REXPONENT
-  enddo
+  ENDDO
   
   ZGAMMAN  =  0._JPRB
   DO IN=0,NSMAXSPBS
@@ -697,9 +697,9 @@ IF (LSTOPH_SPBS) THEN
   IF (LSTOPH_SPBS_T) THEN
     ZCHI    =  0._JPRB
  
-    do IN=1,NSMAXSPBS
+    DO IN=1,NSMAXSPBS
       ZCHI(IN)=(IN)**REXPONENT_T
-    enddo
+    ENDDO
   
     ZGAMMAN  =  0._JPRB
     DO IN=0,NSMAXSPBS
@@ -847,7 +847,7 @@ IF (LSTOPH_SPBS) THEN
       CLFILE='vorcorrmatrix.cv'
       WRITE (NULOUT,*) '  Opening input file ',CLFILE
       IULTMP = RESERVE_LUN()
-      OPEN  (IULTMP,FILE=clfile,FORM='unformatted')
+      OPEN  (IULTMP,FILE=CLFILE,FORM='unformatted')
       READ  (IULTMP) CLID
       IF (CLID(1:7)/='VORCORR') CALL ABOR1('Bad Vorticity correlation matrix for SPBS')
       READ  (IULTMP)
@@ -875,25 +875,25 @@ IF (LSTOPH_SPBS) THEN
       831 FORMAT(1X,100I3)
       832 FORMAT(/1X,100I3)
 
-      if (JPRB == N_DEFAULT_REAL_KIND) then
-        call SPOTRF ('U',NFLEVG,ZCORRMAT,NFLEVG,INFO)
-      ELSEIF (JPRB == N_DOUBLE_KIND) then
-        call DPOTRF ('U',NFLEVG,ZCORRMAT,NFLEVG,INFO)
-      else
-       call ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
-      endif
+      IF (JPRB == N_DEFAULT_REAL_KIND) THEN
+        CALL SPOTRF ('U',NFLEVG,ZCORRMAT,NFLEVG,INFO)
+      ELSEIF (JPRB == N_DOUBLE_KIND) THEN
+        CALL DPOTRF ('U',NFLEVG,ZCORRMAT,NFLEVG,INFO)
+      ELSE
+       CALL ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
+      ENDIF
 
-      if (info > 0) then
-        write (NULERR,*)'surand1: error computing Cholesky decomposition'
-        write (NULERR,*) 'SPOTRF/DPOTRF returns info=',info
-        write (NULERR,*) 'The matrix is is not positive definite'
-        call ABOR1('surand1: error computing Cholesky decomposition')
-      elseif (info < 0) then
-        write (NULERR,*)'surand1: error computing Cholesky decomposition'
-        write (NULERR,*) 'SPOTRF/DPOTRF returns info=',info
-        write (NULERR,*) 'Illegal value found in matrix'
-        call ABOR1('surand1: error computing Cholesky decomposition')
-      endif
+      IF (INFO > 0) THEN
+        WRITE (NULERR,*)'surand1: error computing Cholesky decomposition'
+        WRITE (NULERR,*) 'SPOTRF/DPOTRF returns info=',INFO
+        WRITE (NULERR,*) 'The matrix is is not positive definite'
+        CALL ABOR1('surand1: error computing Cholesky decomposition')
+      ELSEIF (INFO < 0) THEN
+        WRITE (NULERR,*)'surand1: error computing Cholesky decomposition'
+        WRITE (NULERR,*) 'SPOTRF/DPOTRF returns info=',INFO
+        WRITE (NULERR,*) 'Illegal value found in matrix'
+        CALL ABOR1('surand1: error computing Cholesky decomposition')
+      ENDIF
 
       YRSTOPH%SQRTCORR(:,:)=ZCORRMAT(:,:)
 
@@ -921,8 +921,8 @@ IF (LSTOPH_SPBS) THEN
         WRITE(NULOUT,'(/35X,'' SQRT Vorticity variance estimate for all levels '')')
         WRITE(NULOUT,833) (JLEV, JLEV=1,NFLEVG)
         WRITE(NULOUT,834) (SUM(ZSQRTCORR2(:,J2)),J2=1,NFLEVG)
-        833 FORMAT(1X,100(I4,2x))
-        834 FORMAT(/1X,100(F5.3,1x))
+        833 FORMAT(1X,100(I4,2X))
+        834 FORMAT(/1X,100(F5.3,1X))
       ENDIF
 
     ENDIF
@@ -942,13 +942,13 @@ IF (LSTOPH_SPBS) THEN
     TAPER_SIGMATOP=0.87_JPRB
     TAPER_SIGMABOT=0.97_JPRB
 
-    ZDSIGMA = 1._jprb/(TAPER_SIGMABOT-TAPER_SIGMATOP)**3
+    ZDSIGMA = 1._JPRB/(TAPER_SIGMABOT-TAPER_SIGMATOP)**3
 
-   TAPER3 =  2._jprb                      *ZDSIGMA
-   TAPER2 = -3._jprb*(TAPER_SIGMATOP+TAPER_SIGMABOT)*ZDSIGMA
-   TAPER1 =  6._jprb* TAPER_SIGMATOP*TAPER_SIGMABOT *ZDSIGMA
+   TAPER3 =  2._JPRB                      *ZDSIGMA
+   TAPER2 = -3._JPRB*(TAPER_SIGMATOP+TAPER_SIGMABOT)*ZDSIGMA
+   TAPER1 =  6._JPRB* TAPER_SIGMATOP*TAPER_SIGMABOT *ZDSIGMA
    TAPER0 =  TAPER_SIGMABOT**2 * &
-       &  (TAPER_SIGMABOT - 3._jprb*TAPER_SIGMATOP) *ZDSIGMA
+       &  (TAPER_SIGMABOT - 3._JPRB*TAPER_SIGMATOP) *ZDSIGMA
 
    ALLOCATE(YRSTOPH%TAPER_FACT(NFLEVG))
 
@@ -1027,12 +1027,12 @@ IF (LSTOPH_SPBS.OR.LSTOPH_CASBS.OR.LVORTCON) THEN
   ELSE
     IFILT= 30
     ICUTOFF= IFILT + 10
-    Zafilt= 3._JPRB/(ICUTOFF*(ICUTOFF+1) - IFILT*(IFILT+1))
+    ZAFILT= 3._JPRB/(ICUTOFF*(ICUTOFF+1) - IFILT*(IFILT+1))
     WRITE(NULOUT,*) 'IFILT=',IFILT,'   ICUTOFF=',ICUTOFF
 
     DO IN=0,NSMAX
       IF(IN>=IFILT.AND.IN<=ICUTOFF) THEN
-        YRSTOPH%RSMOOTH(IN)= EXP(-Zafilt*(IN*(IN+1)-IFILT*(IFILT+1)))
+        YRSTOPH%RSMOOTH(IN)= EXP(-ZAFILT*(IN*(IN+1)-IFILT*(IFILT+1)))
       ELSEIF (IN<IFILT) THEN
         YRSTOPH%RSMOOTH(IN)= 1._JPRB
       ELSE
@@ -1044,13 +1044,13 @@ ENDIF
 
 !SPIN UP
 ISTEP=0_JPIM
-IF (LSTOPH .or. LSTOPH_SPBS) THEN
+IF (LSTOPH .OR. LSTOPH_SPBS) THEN
    CALL SURAND2(ISTEP)
 ENDIF
 IF (LSTOPH_CASBS .AND. (.NOT. LCUCONV_CA)) THEN
-  do i=1,2*ISPINUP
+  DO I=1,2*ISPINUP
    CALL SURAND2(ISTEP)
-  enddo
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------

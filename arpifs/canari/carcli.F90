@@ -1,4 +1,4 @@
-SUBROUTINE CARCLI
+SUBROUTINE CARCLI(YDSURF)
 !****-------------------------------------------------------------------
 !****  CARCLI : Reactualisation des champs de constantes de surface 
 !****  ------    pour ISBA (cycle annuel)
@@ -8,8 +8,10 @@ SUBROUTINE CARCLI
 !**  CONDITIONS : - le premier jour du mois; pas de variation continue
 !**  ----------      (introduction ulterieure si utile)
 !**               - disponiblite du fichier clim du mois courant
+!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !****-------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
@@ -20,6 +22,7 @@ USE YOMRIP0  , ONLY : NINDAT
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER (LEN = 13) ::  CLCLIM
 LOGICAL :: LLEX
 
@@ -47,7 +50,7 @@ IF (NDD(NINDAT) <= 1) THEN
     WRITE(UNIT=NULOUT,FMT='(&
      & '' MISE A JOUR DES CHAMPS DESCRIPTIFS DE LA VEGETATION'',/,&
      & '' ---------------------------------------------------'')')
-    CALL SUGRIDVA
+    CALL SUGRIDVA(YDSURF)
     WRITE(UNIT=NULOUT,FMT='('' Mise a jour terminee '',/)')  
   ELSE
     WRITE(UNIT=NULOUT,FMT='(/,&
@@ -59,6 +62,7 @@ IF (NDD(NINDAT) <= 1) THEN
     WRITE(UNIT=NULERR,FMT='(/,&
      & '' Pas de mise a jour des champs descriptifs'',&
      & '' de la vegetation !'',/)')  
+!'',/)')  
   ENDIF
 ENDIF
 

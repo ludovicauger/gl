@@ -187,7 +187,7 @@ REAL(KIND=JPRB) :: ZZX (KLEV)
 REAL(KIND=JPRB) :: ZZX1(KLEV)
 REAL(KIND=JPRB) :: ZZX2(KLEV)
 
-TYPE(randomNumberStream) :: YL_RANDOM_STREAM
+TYPE(RANDOMNUMBERSTREAM) :: YL_RANDOM_STREAM
 
 ! Parameters
 INTEGER(KIND=JPIM), PARAMETER :: JPX_LOC=100      ! Number of sub-columns
@@ -214,7 +214,7 @@ ASSOCIATE(RDECORR_CF=>YRECLD%RDECORR_CF, REPSEC=>YRECLD%REPSEC, &
 
 IF (LDCLDCOVER) THEN
 
-  IF (NMcICA == 0) THEN
+  IF (NMCICA == 0) THEN
 
 !-----------------------------------------------------------------------
 
@@ -272,7 +272,7 @@ IF (LDCLDCOVER) THEN
       PCL(JL) = 1.0_JPRB-PCL(JL)
     ENDDO
   
-  ELSEIF (NMcICA == 1 .OR. NMcICA == 2) THEN
+  ELSEIF (NMCICA == 1 .OR. NMCICA == 2) THEN
   
 !-----------------------------------------------------------------------
 
@@ -282,8 +282,8 @@ IF (LDCLDCOVER) THEN
 ! Function of maximum overlap and random overlap
 ! Maximum-random is a special case of the generalised overlap
 
-    IF (NMcICA == 1) LLMAXRAN = .True.   ! Maximum-random overlap
-    IF (NMcICA == 2) LLMAXRAN = .False.  ! Generalised overlap
+    IF (NMCICA == 1) LLMAXRAN = .TRUE.   ! Maximum-random overlap
+    IF (NMCICA == 2) LLMAXRAN = .FALSE.  ! Generalised overlap
   
     ! ---------------------------------------------------------------
     ! Initialize cloud indicator arrays

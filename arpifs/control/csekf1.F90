@@ -1,4 +1,4 @@
-SUBROUTINE CSEKF1
+SUBROUTINE CSEKF1(YDFIELDS,YDMTRAJ)
 
 !**** *CSEKF1*  - Controls EKF job at level 1.
 
@@ -39,12 +39,17 @@ SUBROUTINE CSEKF1
 !     Modifications.
 !     --------------
 !        Original : 17-01-07
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "csekf2.intfb.h"
@@ -57,7 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ------------------
 
 IF (LHOOK) CALL DR_HOOK('CSEKF1',0,ZHOOK_HANDLE)
-CALL SU1YOM
+CALL SU1YOM(YDFIELDS,YDMTRAJ)
 
 ! This part may be introduced later on ...
 !      -----------------------------------------------------------------
@@ -73,8 +78,8 @@ CALL SU1YOM
 !*       3.    Call level 2 control routine.
 !              -----------------------------
 
-CALL CSEKF2
-CALL DEALXMO()
+CALL CSEKF2(YDFIELDS,YDMTRAJ)
+CALL DEALXMO(YDFIELDS%YRGFL,YDFIELDS%YRGMV)
 
 !      -----------------------------------------------------------------
 

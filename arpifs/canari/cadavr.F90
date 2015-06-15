@@ -1,12 +1,15 @@
-SUBROUTINE CADAVR
+SUBROUTINE CADAVR(YDFIELDS,YDMTRAJ)
 !-----------------------------------------------------------------------
 ! DK CADAVR : DETERMINATION, ADAPTATION ET VERIFICATION DES RESIDUS
 !    ------
 !  Auteurs : AAD team
 !-----------------------------------------------------------------------
 !   BUT   : ROUTINE DE CONTROLE DES RESIDUS OBSERVES DE NIVEAU 4
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -16,6 +19,8 @@ USE YOMSP    , ONLY : SPA3
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 CHARACTER :: CLCONF*9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -44,7 +49,7 @@ ENDIF
 
 CLCONF(1:9)='0M100C000'
 
-CALL STEPO(CLCONF, SPA3)
+CALL STEPO(YDFIELDS,YDMTRAJ,CLCONF, SPA3)
 
 !-----------------------------------------------------------------------
 !  - 3 -  Verification des residus et ecriture des flags

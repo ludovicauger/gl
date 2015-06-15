@@ -52,19 +52,19 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
-CHARACTER(LEN=30) ::  clfile
-CHARACTER(LEN=14) ::  clfmt
+CHARACTER(LEN=30) ::  CLFILE
+CHARACTER(LEN=14) ::  CLFMT
 
-REAL(KIND=JPRB) :: zane(YRDIM%NPROMA,NOANEF),zspec(NOANEF,YRDIM%NSPEC2),zreel(YRGEM%NGPTOT,NOANEF)
-REAL(KIND=JPRB) :: zspec_noet(NOANEF,YRDIM%NSPEC2),zreel_noet(YRGEM%NGPTOT,NOANEF)
-REAL(KIND=JPRB) :: zspec_trop(NOANEF,YRDIM%NSPEC2),zreel_trop(YRGEM%NGPTOT,NOANEF)
-REAL(KIND=JPRB) :: zspec_soet(NOANEF,YRDIM%NSPEC2),zreel_soet(YRGEM%NGPTOT,NOANEF)
+REAL(KIND=JPRB) :: ZANE(YRDIM%NPROMA,NOANEF),ZSPEC(NOANEF,YRDIM%NSPEC2),ZREEL(YRGEM%NGPTOT,NOANEF)
+REAL(KIND=JPRB) :: ZSPEC_NOET(NOANEF,YRDIM%NSPEC2),ZREEL_NOET(YRGEM%NGPTOT,NOANEF)
+REAL(KIND=JPRB) :: ZSPEC_TROP(NOANEF,YRDIM%NSPEC2),ZREEL_TROP(YRGEM%NGPTOT,NOANEF)
+REAL(KIND=JPRB) :: ZSPEC_SOET(NOANEF,YRDIM%NSPEC2),ZREEL_SOET(YRGEM%NGPTOT,NOANEF)
 
-INTEGER(KIND=JPIM) :: iendc,im,inm,istc,j,jir,jk,jkglo,jmloc,jn
+INTEGER(KIND=JPIM) :: IENDC,IM,INM,ISTC,J,JIR,JK,JKGLO,JMLOC,JN
 
-REAL(KIND=JPRB) :: zfilt,zlat_tropn,zlat_trops
-REAL(KIND=JPRB) :: zsurf_noet,zsurf_soet,zsurf_trop
-REAL(KIND=JPRB) :: zsurf_tropn,zsurf_trops
+REAL(KIND=JPRB) :: ZFILT,ZLAT_TROPN,ZLAT_TROPS
+REAL(KIND=JPRB) :: ZSURF_NOET,ZSURF_SOET,ZSURF_TROP
+REAL(KIND=JPRB) :: ZSURF_TROPN,ZSURF_TROPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "reespe.intfb.h"
@@ -82,22 +82,22 @@ ASSOCIATE(NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NGPTOT=>YRGEM%NGPTOT, &
  & MYMS=>YRLAP%MYMS, NASM0=>YRLAP%NASM0)
-MESSP_LOOP_1 : do jkglo=1,NGPTOT,NPROMA
-  istc=1
-  iendc=min(NPROMA,NGPTOT-jkglo+1)
-  call SC2RDG (ANEBUF,jkglo,istc,iendc,zane)
+MESSP_LOOP_1 : DO JKGLO=1,NGPTOT,NPROMA
+  ISTC=1
+  IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+  CALL SC2RDG (ANEBUF,JKGLO,ISTC,IENDC,ZANE)
 
-  do j=1,NOANEF
-    do jk=istc,iendc
-      zreel(jk+jkglo-1,j) = zane(jk,j)
-    enddo
-  enddo
-enddo MESSP_LOOP_1
+  DO J=1,NOANEF
+    DO JK=ISTC,IENDC
+      ZREEL(JK+JKGLO-1,J) = ZANE(JK,J)
+    ENDDO
+  ENDDO
+ENDDO MESSP_LOOP_1
 
 !--- transform to spectral space (for filtering)
 
-zspec(:,:) = 0.0_JPRB   ! Protection for NPRGPEW > 1
-call REESPE (NOANEF,NOANEF,zspec,zreel)
+ZSPEC(:,:) = 0.0_JPRB   ! Protection for NPRGPEW > 1
+CALL REESPE (NOANEF,NOANEF,ZSPEC,ZREEL)
 
 !--- before filtering :
 !--- optionally write spectral coefficient of wn (im,jn)=(0,0)
@@ -108,102 +108,102 @@ call REESPE (NOANEF,NOANEF,zspec,zreel)
 IF (LWRISB_VPROF) THEN
 
   ! define latitude band limits
-  zlat_tropn=25._JPRB
-  zlat_trops=-25._JPRB
+  ZLAT_TROPN=25._JPRB
+  ZLAT_TROPS=-25._JPRB
 
   ! calculate spherical surface proportion of each latitude band
-  zsurf_tropn=(cos(RPI/2._JPRB-abs(zlat_tropn)*RPI/180._JPRB))/2._JPRB
-  zsurf_trops=(cos(RPI/2._JPRB-abs(zlat_trops)*RPI/180._JPRB))/2._JPRB
-  zsurf_trop=zsurf_tropn+zsurf_trops
-  zsurf_noet=0.5_JPRB-zsurf_tropn
-  zsurf_soet=0.5_JPRB-zsurf_trops
-  write(nulout,*)'zsurf_noet=',zsurf_noet
-  write(nulout,*)'zsurf_trop=',zsurf_trop
-  write(nulout,*)'zsurf_soet=',zsurf_soet
+  ZSURF_TROPN=(COS(RPI/2._JPRB-ABS(ZLAT_TROPN)*RPI/180._JPRB))/2._JPRB
+  ZSURF_TROPS=(COS(RPI/2._JPRB-ABS(ZLAT_TROPS)*RPI/180._JPRB))/2._JPRB
+  ZSURF_TROP=ZSURF_TROPN+ZSURF_TROPS
+  ZSURF_NOET=0.5_JPRB-ZSURF_TROPN
+  ZSURF_SOET=0.5_JPRB-ZSURF_TROPS
+  WRITE(NULOUT,*)'zsurf_noet=',ZSURF_NOET
+  WRITE(NULOUT,*)'zsurf_trop=',ZSURF_TROP
+  WRITE(NULOUT,*)'zsurf_soet=',ZSURF_SOET
 
-  do jkglo=1,NGPTOT,NPROMA
-    istc=1
-    iendc=min(NPROMA,NGPTOT-jkglo+1)
-    do j=1,NOANEF
-      do jk=istc,iendc
-        if (YRGSGEOM_NB%GELAT(jk+jkglo-1)>(zlat_tropn*RPI/180._JPRB)) then
-           zreel_noet(jk+jkglo-1,j)=zreel(jk+jkglo-1,j)
-           zreel_trop(jk+jkglo-1,j)=0._JPRB
-           zreel_soet(jk+jkglo-1,j)=0._JPRB
-        elseif (YRGSGEOM_NB%GELAT(jk+jkglo-1)<(zlat_trops*RPI/180._JPRB)) then
-           zreel_noet(jk+jkglo-1,j)=0._JPRB
-           zreel_trop(jk+jkglo-1,j)=0._JPRB
-           zreel_soet(jk+jkglo-1,j)=zreel(jk+jkglo-1,j)
-        else
-           zreel_noet(jk+jkglo-1,j)=0._JPRB
-           zreel_trop(jk+jkglo-1,j)=zreel(jk+jkglo-1,j)
-           zreel_soet(jk+jkglo-1,j)=0._JPRB
-        endif
-      enddo
-    enddo
-  enddo
+  DO JKGLO=1,NGPTOT,NPROMA
+    ISTC=1
+    IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+    DO J=1,NOANEF
+      DO JK=ISTC,IENDC
+        IF (YRGSGEOM_NB%GELAT(JK+JKGLO-1)>(ZLAT_TROPN*RPI/180._JPRB)) THEN
+           ZREEL_NOET(JK+JKGLO-1,J)=ZREEL(JK+JKGLO-1,J)
+           ZREEL_TROP(JK+JKGLO-1,J)=0._JPRB
+           ZREEL_SOET(JK+JKGLO-1,J)=0._JPRB
+        ELSEIF (YRGSGEOM_NB%GELAT(JK+JKGLO-1)<(ZLAT_TROPS*RPI/180._JPRB)) THEN
+           ZREEL_NOET(JK+JKGLO-1,J)=0._JPRB
+           ZREEL_TROP(JK+JKGLO-1,J)=0._JPRB
+           ZREEL_SOET(JK+JKGLO-1,J)=ZREEL(JK+JKGLO-1,J)
+        ELSE
+           ZREEL_NOET(JK+JKGLO-1,J)=0._JPRB
+           ZREEL_TROP(JK+JKGLO-1,J)=ZREEL(JK+JKGLO-1,J)
+           ZREEL_SOET(JK+JKGLO-1,J)=0._JPRB
+        ENDIF
+      ENDDO
+    ENDDO
+  ENDDO
 
-  zspec_noet(:,:) = 0.0_JPRB   ! Protection for NPRGPEW > 1
-  call REESPE (NOANEF,NOANEF,zspec_noet,zreel_noet)
+  ZSPEC_NOET(:,:) = 0.0_JPRB   ! Protection for NPRGPEW > 1
+  CALL REESPE (NOANEF,NOANEF,ZSPEC_NOET,ZREEL_NOET)
 
-  zspec_trop(:,:) = 0.0_JPRB   ! Protection for NPRGPEW > 1
-  call REESPE (NOANEF,NOANEF,zspec_trop,zreel_trop)
+  ZSPEC_TROP(:,:) = 0.0_JPRB   ! Protection for NPRGPEW > 1
+  CALL REESPE (NOANEF,NOANEF,ZSPEC_TROP,ZREEL_TROP)
 
-  zspec_soet(:,:) = 0.0_JPRB   ! Protection for NPRGPEW > 1
-  call REESPE (NOANEF,NOANEF,zspec_soet,zreel_soet)
+  ZSPEC_SOET(:,:) = 0.0_JPRB   ! Protection for NPRGPEW > 1
+  CALL REESPE (NOANEF,NOANEF,ZSPEC_SOET,ZREEL_SOET)
 
   IF (LBACKGE) THEN
-    clfile='std_eb_profile_bgevecs'
+    CLFILE='std_eb_profile_bgevecs'
   ELSE
-    clfile='std_eb_profile_bgvecs'
+    CLFILE='std_eb_profile_bgvecs'
   ENDIF
 
-  clfmt='(4(E22.15,2X))'
+  CLFMT='(4(E22.15,2X))'
 
-  OPEN(UNIT=60,FILE=TRIM(clfile),FORM='FORMATTED')
-  DO jmloc=1,NUMP
-    im=MYMS(jmloc)
-    IF (im==0) THEN
-      inm=NASM0(im)
+  OPEN(UNIT=60,FILE=TRIM(CLFILE),FORM='FORMATTED')
+  DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    IF (IM==0) THEN
+      INM=NASM0(IM)
       WRITE(60,*) "Vor std deviations : globe, noet, trop, soet"
-      DO j=1,NFLEVG
-        WRITE(60,clfmt) SQRT(  zspec(NANEBVO+j,inm)), &
- &                  SQRT(zspec_noet(NANEBVO+j,inm)/zsurf_noet), &
- &                  SQRT(zspec_trop(NANEBVO+j,inm)/zsurf_trop), &
- &                  SQRT(zspec_soet(NANEBVO+j,inm)/zsurf_soet)
+      DO J=1,NFLEVG
+        WRITE(60,CLFMT) SQRT(  ZSPEC(NANEBVO+J,INM)), &
+ &                  SQRT(ZSPEC_NOET(NANEBVO+J,INM)/ZSURF_NOET), &
+ &                  SQRT(ZSPEC_TROP(NANEBVO+J,INM)/ZSURF_TROP), &
+ &                  SQRT(ZSPEC_SOET(NANEBVO+J,INM)/ZSURF_SOET)
       ENDDO
       WRITE(60,*) "T std deviations"
-      DO j=1,NFLEVG
-        WRITE(60,clfmt) SQRT(  zspec(NANEBT+j,inm)), &
- &                  SQRT(zspec_noet(NANEBT+j,inm)/zsurf_noet), &
- &                  SQRT(zspec_trop(NANEBT+j,inm)/zsurf_trop), &
- &                  SQRT(zspec_soet(NANEBT+j,inm)/zsurf_soet)
+      DO J=1,NFLEVG
+        WRITE(60,CLFMT) SQRT(  ZSPEC(NANEBT+J,INM)), &
+ &                  SQRT(ZSPEC_NOET(NANEBT+J,INM)/ZSURF_NOET), &
+ &                  SQRT(ZSPEC_TROP(NANEBT+J,INM)/ZSURF_TROP), &
+ &                  SQRT(ZSPEC_SOET(NANEBT+J,INM)/ZSURF_SOET)
       ENDDO
       WRITE(60,*) "PS std deviations"
-      WRITE(60,clfmt) SQRT(  zspec(NANEBSP+1,inm)), &
- &                SQRT(zspec_noet(NANEBSP+1,inm)/zsurf_noet), &
- &                SQRT(zspec_trop(NANEBSP+1,inm)/zsurf_trop), &
- &                SQRT(zspec_soet(NANEBSP+1,inm)/zsurf_soet)
+      WRITE(60,CLFMT) SQRT(  ZSPEC(NANEBSP+1,INM)), &
+ &                SQRT(ZSPEC_NOET(NANEBSP+1,INM)/ZSURF_NOET), &
+ &                SQRT(ZSPEC_TROP(NANEBSP+1,INM)/ZSURF_TROP), &
+ &                SQRT(ZSPEC_SOET(NANEBSP+1,INM)/ZSURF_SOET)
       WRITE(60,*) "Q std deviations"
-      DO j=1,NFLEVG
-        WRITE(60,clfmt) SQRT(  zspec(NANEBQ+j,inm)), &
- &                  SQRT(zspec_noet(NANEBQ+j,inm)/zsurf_noet), &
- &                  SQRT(zspec_trop(NANEBQ+j,inm)/zsurf_trop), &
- &                  SQRT(zspec_soet(NANEBQ+j,inm)/zsurf_soet)
+      DO J=1,NFLEVG
+        WRITE(60,CLFMT) SQRT(  ZSPEC(NANEBQ+J,INM)), &
+ &                  SQRT(ZSPEC_NOET(NANEBQ+J,INM)/ZSURF_NOET), &
+ &                  SQRT(ZSPEC_TROP(NANEBQ+J,INM)/ZSURF_TROP), &
+ &                  SQRT(ZSPEC_SOET(NANEBQ+J,INM)/ZSURF_SOET)
       ENDDO
       WRITE(60,*) "U std deviations"
-      DO j=1,NFLEVG
-        WRITE(60,clfmt) SQRT(  zspec(NANEBU+j,inm)), &
- &                  SQRT(zspec_noet(NANEBU+j,inm)/zsurf_noet), &
- &                  SQRT(zspec_trop(NANEBU+j,inm)/zsurf_trop), &
- &                  SQRT(zspec_soet(NANEBU+j,inm)/zsurf_soet)
+      DO J=1,NFLEVG
+        WRITE(60,CLFMT) SQRT(  ZSPEC(NANEBU+J,INM)), &
+ &                  SQRT(ZSPEC_NOET(NANEBU+J,INM)/ZSURF_NOET), &
+ &                  SQRT(ZSPEC_TROP(NANEBU+J,INM)/ZSURF_TROP), &
+ &                  SQRT(ZSPEC_SOET(NANEBU+J,INM)/ZSURF_SOET)
       ENDDO
       WRITE(60,*) "V std deviations"
-      DO j=1,NFLEVG
-        WRITE(60,clfmt) SQRT(  zspec(NANEBV+j,inm)), &
- &                  SQRT(zspec_noet(NANEBV+j,inm)/zsurf_noet), &
- &                  SQRT(zspec_trop(NANEBV+j,inm)/zsurf_trop), &
- &                  SQRT(zspec_soet(NANEBV+j,inm)/zsurf_soet)
+      DO J=1,NFLEVG
+        WRITE(60,CLFMT) SQRT(  ZSPEC(NANEBV+J,INM)), &
+ &                  SQRT(ZSPEC_NOET(NANEBV+J,INM)/ZSURF_NOET), &
+ &                  SQRT(ZSPEC_TROP(NANEBV+J,INM)/ZSURF_TROP), &
+ &                  SQRT(ZSPEC_SOET(NANEBV+J,INM)/ZSURF_SOET)
       ENDDO
     ENDIF
   ENDDO
@@ -213,37 +213,37 @@ ENDIF
 
 !--- filter
 
-DO jmloc=1,NUMP
-  im=MYMS(jmloc)
-  do jir=0,MIN(1,im)
-    do jn=im,NSMAX
-      zfilt = cos(0.5_JPRB*RPI*REAL(MIN(jn,NBGTRUNC),JPRB)/ &
+DO JMLOC=1,NUMP
+  IM=MYMS(JMLOC)
+  DO JIR=0,MIN(1,IM)
+    DO JN=IM,NSMAX
+      ZFILT = COS(0.5_JPRB*RPI*REAL(MIN(JN,NBGTRUNC),JPRB)/ &
        &                       REAL(NBGTRUNC,JPRB))**2
-      inm  = NASM0(im)+(jn-im)*2+jir
-      zspec(:,inm) = zspec(:,inm) * zfilt
-    enddo
-  enddo
-enddo
+      INM  = NASM0(IM)+(JN-IM)*2+JIR
+      ZSPEC(:,INM) = ZSPEC(:,INM) * ZFILT
+    ENDDO
+  ENDDO
+ENDDO
 
-call SPEREE (NOANEF,NOANEF,zspec,zreel)
+CALL SPEREE (NOANEF,NOANEF,ZSPEC,ZREEL)
 
 
 !--- copy errors back into the analysis error buffer
 
-MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
-  istc=1
-  iendc=min(NPROMA,NGPTOT-jkglo+1)
-  call SC2RDG (ANEBUF,jkglo,istc,iendc,zane)
+MESSP_LOOP_2 : DO JKGLO=1,NGPTOT,NPROMA
+  ISTC=1
+  IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+  CALL SC2RDG (ANEBUF,JKGLO,ISTC,IENDC,ZANE)
 
-  DO j=1,NOANEF
-    IF(j >= NANEBRAD+1.AND. j <= NANEBRAD+NANERADS .AND.LECMWF) CYCLE
-    IF(ANY(j-1 == (/NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))) CYCLE
-    DO jk=istc,iendc
-      zane(jk,j) = zreel(jk+jkglo-1,j)
+  DO J=1,NOANEF
+    IF(J >= NANEBRAD+1.AND. J <= NANEBRAD+NANERADS .AND.LECMWF) CYCLE
+    IF(ANY(J-1 == (/NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))) CYCLE
+    DO JK=ISTC,IENDC
+      ZANE(JK,J) = ZREEL(JK+JKGLO-1,J)
     ENDDO
   ENDDO
-  call SC2WRG (ANEBUF,jkglo,istc,iendc,zane)
-enddo MESSP_LOOP_2
+  CALL SC2WRG (ANEBUF,JKGLO,ISTC,IENDC,ZANE)
+ENDDO MESSP_LOOP_2
 
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('FLTBGERR',1,ZHOOK_HANDLE)

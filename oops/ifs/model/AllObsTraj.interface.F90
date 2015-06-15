@@ -15,17 +15,22 @@
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_obstraj_create_c(c_self) bind(c,name='ifs_obstraj_create_f90')
+subroutine ifs_obstraj_create_c(c_self,c_fields) bind(c,name='ifs_obstraj_create_f90')
 use iso_c_binding
 use obstraj_mod
 use ostats_mod, only : ostats
+use fields_mod, only : fields
 implicit none
 type(c_ptr), intent(inout) :: c_self
+type(c_ptr), intent(inout) :: c_fields
 type(obstraj), pointer     :: self
+type(fields), pointer      :: ydfields
+
+call c_f_pointer(c_fields, ydfields)
 
 call ostats(67,0,CC='ifs_obstraj_create_c')
 allocate(self)
-call obstraj_setup(self)
+call obstraj_setup(ydfields%yrsurf,self)
 c_self=c_loc(self)
 call ostats(67,1)
 

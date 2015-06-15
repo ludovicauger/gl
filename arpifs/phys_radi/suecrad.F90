@@ -432,7 +432,7 @@ LONEWSW=.TRUE.
 ! resolution at a sea point was used at an adjacent land point. By
 ! adjusting also the net longwave flux profile and consequently the
 ! heating rate profile, energy is conserved.
-LApproxLwUpdate = .TRUE.
+LAPPROXLWUPDATE = .TRUE.
 
 ! If TRUE, at each gridpoint/timestep correct the shortwave net flux
 ! profile according to the local value of surface albedo, which at
@@ -441,7 +441,7 @@ LApproxLwUpdate = .TRUE.
 ! correction for the change in direct-beam path length through the
 ! atmosphere due to change in solar position with time between
 ! radiation calls.
-LApproxSwUpdate = .TRUE.
+LAPPROXSWUPDATE = .TRUE.
 
 ! The solar zenith angle "PMU0" used to compute incoming solar
 ! radiation is computed at timestep n+1/2, to most accurately evolve
@@ -453,7 +453,7 @@ LApproxSwUpdate = .TRUE.
 ! radiation every timestep, NRADFR=1, PMU0M is actually computed at
 ! the next timestep and is not equal to PMU0. Setting the following to
 ! TRUE corrects this behaviour.
-LCentredTimeSZA = .TRUE.
+LCENTREDTIMESZA = .TRUE.
 
 !- Use variable ozone instead of climatology (for CMIP5 runs)
 LEO3VAR=.FALSE.
@@ -503,7 +503,7 @@ NLWICEOPT=NICEOPT
 !  conversion factor between effective radius and particle size for ice
 NRADIP=3            ! before 32R1 default=2     3
 NRADLP=2            ! before 32R1 default=2     2
-RRe2De=0.64952_JPRB ! before 32R1 default=0.5_JPRB
+RRE2DE=0.64952_JPRB ! before 32R1 default=0.5_JPRB
 
 !-- changed by PBe with CY35R3
 !-- RMINICE=48._JPRB
@@ -524,10 +524,10 @@ NREDGSW=1
 
 ! -- McICA treatment of cloud-radiation interactions 
 ! - 1 is maximum-random, 2 is generalized cloud overlap (before 31R1 default=0 no McICA)
-NMcICA = 2          !  2 for generalized overlap
+NMCICA = 2          !  2 for generalized overlap
 
 LLREDURAD=.FALSE.
-IF (LSRTM .AND. NMcICA /= 0) THEN
+IF (LSRTM .AND. NMCICA /= 0) THEN
   LLREDURAD=.TRUE.
 ENDIF
 
@@ -733,7 +733,7 @@ RCCCL4  =   0.E-12_JPRB
 !*          2.5     PREPARATORY WORK FOR VISIBILITY CALCULATIONS
 !                   --------------------------------------------
 
-zcCO2  =RCCO2 * 100._JPRB
+ZCCO2  =RCCO2 * 100._JPRB
 ZLAMBDA=0.55_JPRB
 Z1LMBD2=1._JPRB/(ZLAMBDA*ZLAMBDA)
 Z1LMBD4=Z1LMBD2*Z1LMBD2
@@ -743,23 +743,23 @@ ZLMBDCM4 =ZLAMBDACM**4
 !-- depolarization factors due to various gases
 ZFN2   =1.034_JPRB + 3.17E-04_JPRB * Z1LMBD2
 ZFO2   =1.096_JPRB + 1.385E-03_JPRB * Z1LMBD2 + 1.448E-04_JPRB * Z1LMBD4
-ZNFair =78.084_JPRB * zFN2 + 20.946_JPRB * zFO2 + 0.934_JPRB + zcCO2 * 1.15_JPRB
-ZDFair =78.084_JPRB        + 20.496_JPRB        + 0.934_JPRB + zcCO2
-zFair  =zNFair/zDFair
+ZNFAIR =78.084_JPRB * ZFN2 + 20.946_JPRB * ZFO2 + 0.934_JPRB + ZCCO2 * 1.15_JPRB
+ZDFAIR =78.084_JPRB        + 20.496_JPRB        + 0.934_JPRB + ZCCO2
+ZFAIR  =ZNFAIR/ZDFAIR
 !-- molecular density (molecules cm-3) at T=273.15
-RNs    =RNAVO / (22.414_JPRB * 1000._JPRB)
+RNS    =RNAVO / (22.414_JPRB * 1000._JPRB)
 !-- refractive index of air for 300 ppm of CO2
-zRIm1_300 = 1E-08_JPRB*(8060.51_JPRB + 2480990._JPRB/(132.274_JPRB - Z1LMBD2) &
+ZRIM1_300 = 1E-08_JPRB*(8060.51_JPRB + 2480990._JPRB/(132.274_JPRB - Z1LMBD2) &
  &            + 17455.7_JPRB/(39.32957_JPRB - Z1LMBD2))
 !-- applying conversion factor for refractive index of air at zcCO2 /= 300 ppm
-zRIairM1 = zRIm1_300 * (1._JPRB + 0.54_JPRB * (RCCO2 - 0.0003_JPRB))
+ZRIAIRM1 = ZRIM1_300 * (1._JPRB + 0.54_JPRB * (RCCO2 - 0.0003_JPRB))
 !-- refractive index of air
-zRIair   = 1._JPRB + zRIairM1
-zRIair2  = zRIair*zRIair
+ZRIAIR   = 1._JPRB + ZRIAIRM1
+ZRIAIR2  = ZRIAIR*ZRIAIR
 !-- invariable bits of the scattering cross section at given zlambda 
 !  (final one to be in cm-2 molec-1)  
-RSIGAIR = 24._JPRB*RPI**3 * (zRIair2 -1._JPRB)**2 * zFair &
-  &     / (ZLMBDCM4 * (zRIair2 +2._JPRB)**2)
+RSIGAIR = 24._JPRB*RPI**3 * (ZRIAIR2 -1._JPRB)**2 * ZFAIR &
+  &     / (ZLMBDCM4 * (ZRIAIR2 +2._JPRB)**2)
 
 !     ------------------------------------------------------------------
 
@@ -774,7 +774,7 @@ IF (NRPROMA==0) NRPROMA=IRPROMA  ! restore default nrproma
 !- reset some defaults if SW6 is used - AROME default
 !(revert to pre-CY3?R1 operational configuration)
 IF (.NOT.LSRTM) THEN
-  NMcICA = 0
+  NMCICA = 0
   LCCNL  = .FALSE. 
   LCCNO  = .FALSE.
   LDIFFC = .FALSE.
@@ -782,7 +782,7 @@ IF (.NOT.LSRTM) THEN
   NLIQOPT= 0
   NRADIP = 2
   NRADLP = 2
-  RRe2De = 0.5_JPRB
+  RRE2DE = 0.5_JPRB
   NINHOM = 1
   RLWINHF= 0.7_JPRB
   RSWINHF= 0.7_JPRB
@@ -811,7 +811,7 @@ IF (NMCICA /= 0) THEN
   RLWINHF= 1.0_JPRB
   RSWINHF= 1.0_JPRB
 !-- read the XCW values for Raisanen-Cole-Barker cloud generator
-  CALL SU_McICA
+  CALL SU_MCICA
 ENDIF
 
 
@@ -963,11 +963,11 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
       IDIR=LEN_TRIM(CRTABLEDIR)
       IFIL=LEN_TRIM(CRTABLEFIL)
       CLFN=CRTABLEDIR(1:IDIR)//CRTABLEFIL(1:IFIL)
-      call getenv("DATA",CLZZZ)
-      if(CLZZZ /= " ".AND.CRTABLEDIR=='./') then
-        write(0,*)'Reading ',CLFN
-        CLFN=Trim(CLZZZ)//"/ifs/"//CRTABLEDIR(1:IDIR)//CRTABLEFIL(1:IFIL)
-      endif
+      CALL GETENV("DATA",CLZZZ)
+      IF(CLZZZ /= " ".AND.CRTABLEDIR=='./') THEN
+        WRITE(0,*)'Reading ',CLFN
+        CLFN=TRIM(CLZZZ)//"/ifs/"//CRTABLEDIR(1:IDIR)//CRTABLEFIL(1:IFIL)
+      ENDIF
       OPEN(NULRAD,FILE=CLFN,ACTION="READ",STATUS="OLD",ERR=999)
       GOTO 1000
       999 CONTINUE
@@ -1808,7 +1808,7 @@ IF(LLP)WRITE(IU,9) 'SRFDIR   ',SIZE(YRRADF%SRFDIR   ),SHAPE(YRRADF%SRFDIR   )
 ALLOCATE(YRRADF%SRCDIR(NPROMA,NGPBLKS))
 IF(LLP)WRITE(IU,9) 'SRCDIR   ',SIZE(YRRADF%SRCDIR   ),SHAPE(YRRADF%SRCDIR   )
 
-IF (LApproxLwUpdate) THEN
+IF (LAPPROXLWUPDATE) THEN
   ALLOCATE(YRRADF%DERIVATIVELW(NPROMA,NFLEVG+1,NGPBLKS))
   IF(LLP)WRITE(IU,9) 'DerivativeLw ',SIZE(YRRADF%DERIVATIVELW),SHAPE(YRRADF%DERIVATIVELW)
 ELSE

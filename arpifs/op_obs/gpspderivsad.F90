@@ -1,4 +1,4 @@
-SUBROUTINE gpspderivsad(klev,   & ! no.of observations
+SUBROUTINE GPSPDERIVSAD(KLEV,   & ! no.of observations
                       & khoriz, & ! no. of horizontal layers  ODD
                       & kk, &
                       & pdsep, &
@@ -69,38 +69,38 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
                    
-INTEGER(KIND=JPIM), INTENT(IN)  :: klev           ! no. of refractivity levels
-INTEGER(KIND=JPIM), INTENT(IN)  :: khoriz         ! no. of horizontal locations
-INTEGER(KIND=JPIM), INTENT(IN)  :: kk 
-REAL(KIND=JPRB),    INTENT(IN)  :: pdsep           ! angular spacing of grid
-REAL(KIND=JPRB),    INTENT(IN)  :: ptheta_min
-REAL(KIND=JPRB),    INTENT(IN)  :: ptheta_max
-REAL(KIND=JPRB),    INTENT(IN)  :: ptheta_tan
-REAL(KIND=JPRB),    INTENT(IN)  :: prtan
-REAL(KIND=JPRB),    INTENT(INOUT) :: prtan_hat    
-REAL(KIND=JPRB),    INTENT(IN)    :: pamult          !
-REAL(KIND=JPRB),    INTENT(IN)    :: prefrac(klev,khoriz)   ! refractivity values on levels
-REAL(KIND=JPRB),    INTENT(INOUT) :: prefrac_hat(klev,khoriz)   ! refractivity values on levels
-REAL(KIND=JPRB),    INTENT(IN)    :: pradius(klev,khoriz)   ! radius values
-REAL(KIND=JPRB),    INTENT(INOUT) :: pradius_hat(klev,khoriz)   ! radius values
-REAL(KIND=JPRB),    INTENT(IN)    :: py(4)   !  current location
-REAL(KIND=JPRB),    INTENT(INOUT) :: py_hat(4)   !  current location
-REAL(KIND=JPRB),    INTENT(INOUT) :: pdydh_hat(4)
+INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV           ! no. of refractivity levels
+INTEGER(KIND=JPIM), INTENT(IN)  :: KHORIZ         ! no. of horizontal locations
+INTEGER(KIND=JPIM), INTENT(IN)  :: KK 
+REAL(KIND=JPRB),    INTENT(IN)  :: PDSEP           ! angular spacing of grid
+REAL(KIND=JPRB),    INTENT(IN)  :: PTHETA_MIN
+REAL(KIND=JPRB),    INTENT(IN)  :: PTHETA_MAX
+REAL(KIND=JPRB),    INTENT(IN)  :: PTHETA_TAN
+REAL(KIND=JPRB),    INTENT(IN)  :: PRTAN
+REAL(KIND=JPRB),    INTENT(INOUT) :: PRTAN_HAT    
+REAL(KIND=JPRB),    INTENT(IN)    :: PAMULT          !
+REAL(KIND=JPRB),    INTENT(IN)    :: PREFRAC(KLEV,KHORIZ)   ! refractivity values on levels
+REAL(KIND=JPRB),    INTENT(INOUT) :: PREFRAC_HAT(KLEV,KHORIZ)   ! refractivity values on levels
+REAL(KIND=JPRB),    INTENT(IN)    :: PRADIUS(KLEV,KHORIZ)   ! radius values
+REAL(KIND=JPRB),    INTENT(INOUT) :: PRADIUS_HAT(KLEV,KHORIZ)   ! radius values
+REAL(KIND=JPRB),    INTENT(IN)    :: PY(4)   !  current location
+REAL(KIND=JPRB),    INTENT(INOUT) :: PY_HAT(4)   !  current location
+REAL(KIND=JPRB),    INTENT(INOUT) :: PDYDH_HAT(4)
 
 ! local
 
-INTEGER(KIND=JPIM) :: ik,ikp1
-REAL(KIND=JPRB) :: zhwt1,zhwt2
-REAL(KIND=JPRB) :: zhwt1_hat,zhwt2_hat
-REAL(KIND=JPRB) :: zref_up,zref_low
-REAL(KIND=JPRB) :: zrad_up,zrad_low
-REAL(KIND=JPRB) :: zref_up_hat,zref_low_hat
-REAL(KIND=JPRB) :: zrad_up_hat,zrad_low_hat
+INTEGER(KIND=JPIM) :: IK,IKP1
+REAL(KIND=JPRB) :: ZHWT1,ZHWT2
+REAL(KIND=JPRB) :: ZHWT1_HAT,ZHWT2_HAT
+REAL(KIND=JPRB) :: ZREF_UP,ZREF_LOW
+REAL(KIND=JPRB) :: ZRAD_UP,ZRAD_LOW
+REAL(KIND=JPRB) :: ZREF_UP_HAT,ZREF_LOW_HAT
+REAL(KIND=JPRB) :: ZRAD_UP_HAT,ZRAD_LOW_HAT
 
-REAL(KIND=JPRB) :: zkval,zdndr,zdndr2
-REAL(KIND=JPRB) :: zkval_hat,zdndr_hat,zdndr2_hat
-REAL(KIND=JPRB) :: zdydh(4)
-REAL(KIND=JPRB) :: zed,zed_hat,zed_dum
+REAL(KIND=JPRB) :: ZKVAL,ZDNDR,ZDNDR2
+REAL(KIND=JPRB) :: ZKVAL_HAT,ZDNDR_HAT,ZDNDR2_HAT
+REAL(KIND=JPRB) :: ZDYDH(4)
+REAL(KIND=JPRB) :: ZED,ZED_HAT,ZED_DUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GPSPDERIVSAD',0,ZHOOK_HANDLE)
@@ -108,195 +108,195 @@ IF (LHOOK) CALL DR_HOOK('GPSPDERIVSAD',0,ZHOOK_HANDLE)
 
 ! local adjoint variables
 
-zref_up_hat = 0.0_JPRB
-zref_low_hat = 0.0_JPRB
-zrad_up_hat = 0.0_JPRB
-zrad_low_hat = 0.0_JPRB
-zhwt1_hat = 0.0_JPRB
-zhwt2_hat = 0.0_JPRB
-zkval_hat = 0.0_JPRB
-zdndr_hat = 0.0_JPRB
-zdndr2_hat = 0.0_JPRB
-zed_hat = 0.0_JPRB
+ZREF_UP_HAT = 0.0_JPRB
+ZREF_LOW_HAT = 0.0_JPRB
+ZRAD_UP_HAT = 0.0_JPRB
+ZRAD_LOW_HAT = 0.0_JPRB
+ZHWT1_HAT = 0.0_JPRB
+ZHWT2_HAT = 0.0_JPRB
+ZKVAL_HAT = 0.0_JPRB
+ZDNDR_HAT = 0.0_JPRB
+ZDNDR2_HAT = 0.0_JPRB
+ZED_HAT = 0.0_JPRB
 
 ! the easy bits
 
-IF (COS(py(3)) < 1.0E-10_JPRB) THEN
+IF (COS(PY(3)) < 1.0E-10_JPRB) THEN
 
-   zdydh(1) = 1.0E-10_JPRB
+   ZDYDH(1) = 1.0E-10_JPRB
 
 ELSE
 
-   zdydh(1) = COS(py(3))
+   ZDYDH(1) = COS(PY(3))
 
 ENDIF 
 
-zdydh(2) = pamult*SIN(py(3))/(py(1)+prtan)
+ZDYDH(2) = PAMULT*SIN(PY(3))/(PY(1)+PRTAN)
 
-IF ( py(2) >= ptheta_min .AND. py(2) <= ptheta_max) THEN
+IF ( PY(2) >= PTHETA_MIN .AND. PY(2) <= PTHETA_MAX) THEN
 
-   ik = INT((py(2) + ptheta_tan)/pdsep)+1
-   ik = MIN(MAX(1,ik),khoriz)
-   ikp1 = MIN(khoriz,ik+1)        
+   IK = INT((PY(2) + PTHETA_TAN)/PDSEP)+1
+   IK = MIN(MAX(1,IK),KHORIZ)
+   IKP1 = MIN(KHORIZ,IK+1)        
 
 ! horizontal weighting factor               
                
-   zhwt1 = (REAL(ik)*pdsep - (py(2)+ptheta_tan))/pdsep       
-   zhwt2 = 1.0_JPRB - zhwt1
+   ZHWT1 = (REAL(IK)*PDSEP - (PY(2)+PTHETA_TAN))/PDSEP       
+   ZHWT2 = 1.0_JPRB - ZHWT1
    
-ELSEIF (py(2) < ptheta_min ) THEN
+ELSEIF (PY(2) < PTHETA_MIN ) THEN
 
-   ik = 1
-   ikp1 = 2
-   zhwt1 = 1.0_JPRB
-   zhwt2 = 0.0_JPRB
+   IK = 1
+   IKP1 = 2
+   ZHWT1 = 1.0_JPRB
+   ZHWT2 = 0.0_JPRB
    
-ELSEIF  (py(2) > ptheta_max) THEN
+ELSEIF  (PY(2) > PTHETA_MAX) THEN
 
-   ik = khoriz -1 
-   ikp1 = khoriz
-   zhwt1 = 0.0_JPRB
-   zhwt2 = 1.0_JPRB
+   IK = KHORIZ -1 
+   IKP1 = KHORIZ
+   ZHWT1 = 0.0_JPRB
+   ZHWT2 = 1.0_JPRB
    
 ENDIF    
 
-zref_up  = zhwt1*prefrac(kk+1,ik)+zhwt2*prefrac(kk+1,ikp1)
+ZREF_UP  = ZHWT1*PREFRAC(KK+1,IK)+ZHWT2*PREFRAC(KK+1,IKP1)
 
-zref_low = zhwt1*prefrac(kk,ik) + zhwt2*prefrac(kk,ikp1)
+ZREF_LOW = ZHWT1*PREFRAC(KK,IK) + ZHWT2*PREFRAC(KK,IKP1)
 
-zrad_up = zhwt1*pradius(kk+1,ik)+zhwt2*pradius(kk+1,ikp1)
+ZRAD_UP = ZHWT1*PRADIUS(KK+1,IK)+ZHWT2*PRADIUS(KK+1,IKP1)
 
-zrad_low = zhwt1*pradius(kk,ik) + zhwt2*pradius(kk,ikp1)
+ZRAD_LOW = ZHWT1*PRADIUS(KK,IK) + ZHWT2*PRADIUS(KK,IKP1)
 
 ! radial gradient of refractivity
 
-zkval = LOG(zref_low/zref_up)/(zrad_up-zrad_low)
+ZKVAL = LOG(ZREF_LOW/ZREF_UP)/(ZRAD_UP-ZRAD_LOW)
 
-zed = MAX(0.0_JPRB,(py(1)+prtan-zrad_low))
-zed_dum = py(1)+prtan-zrad_low
+ZED = MAX(0.0_JPRB,(PY(1)+PRTAN-ZRAD_LOW))
+ZED_DUM = PY(1)+PRTAN-ZRAD_LOW
 
 !!!zdndr = - 1.0E-6_JPRB*zkval*zref_low*EXP(-zkval*(py(1)+prtan-zrad_low))
 
-zdndr = - 1.0E-6_JPRB*zkval*zref_low*EXP(-zkval*zed)
+ZDNDR = - 1.0E-6_JPRB*ZKVAL*ZREF_LOW*EXP(-ZKVAL*ZED)
 
-zdndr2 = MAX(-1.5E-7_JPRB,zdndr)
+ZDNDR2 = MAX(-1.5E-7_JPRB,ZDNDR)
 
-zdydh(3) = -SIN(py(3))*(1.0_JPRB/(py(1)+prtan) + zdndr2)
+ZDYDH(3) = -SIN(PY(3))*(1.0_JPRB/(PY(1)+PRTAN) + ZDNDR2)
 
-zdydh(4) = - SIN(py(3))*zdndr
-
-
-py_hat(3) = py_hat(3) - COS(py(3))*zdndr*pdydh_hat(4)
-zdndr_hat = zdndr_hat - SIN(py(3))*pdydh_hat(4)
-pdydh_hat(4) = 0.0_JPRB
+ZDYDH(4) = - SIN(PY(3))*ZDNDR
 
 
-py_hat(3) = py_hat(3) - COS(py(3))*(1.0_JPRB/(py(1)+prtan) + zdndr2)*pdydh_hat(3)
-zdndr2_hat = zdndr2_hat - SIN(py(3))*pdydh_hat(3)
-py_hat(1) = py_hat(1) + SIN(py(3))/(py(1)+prtan)**2*pdydh_hat(3)
-prtan_hat = prtan_hat + SIN(py(3))/(py(1)+prtan)**2*pdydh_hat(3)
-pdydh_hat(3) = 0.0_JPRB
+PY_HAT(3) = PY_HAT(3) - COS(PY(3))*ZDNDR*PDYDH_HAT(4)
+ZDNDR_HAT = ZDNDR_HAT - SIN(PY(3))*PDYDH_HAT(4)
+PDYDH_HAT(4) = 0.0_JPRB
 
-IF (zdndr > -1.5E-7_JPRB) THEN
 
-   zdndr_hat = zdndr_hat + zdndr2_hat
-   zdndr2_hat = 0.0_JPRB
+PY_HAT(3) = PY_HAT(3) - COS(PY(3))*(1.0_JPRB/(PY(1)+PRTAN) + ZDNDR2)*PDYDH_HAT(3)
+ZDNDR2_HAT = ZDNDR2_HAT - SIN(PY(3))*PDYDH_HAT(3)
+PY_HAT(1) = PY_HAT(1) + SIN(PY(3))/(PY(1)+PRTAN)**2*PDYDH_HAT(3)
+PRTAN_HAT = PRTAN_HAT + SIN(PY(3))/(PY(1)+PRTAN)**2*PDYDH_HAT(3)
+PDYDH_HAT(3) = 0.0_JPRB
+
+IF (ZDNDR > -1.5E-7_JPRB) THEN
+
+   ZDNDR_HAT = ZDNDR_HAT + ZDNDR2_HAT
+   ZDNDR2_HAT = 0.0_JPRB
 
 ELSE
 
-   zdndr2_hat = 0.0_JPRB
+   ZDNDR2_HAT = 0.0_JPRB
 
 ENDIF
 
 
-zkval_hat = zkval_hat + zdndr*(1.0_JPRB/zkval - zed)*zdndr_hat
-zref_low_hat = zref_low_hat + zdndr/zref_low*zdndr_hat
-zed_hat = zed_hat - zdndr*zkval*zdndr_hat 
-zdndr_hat = 0.0_JPRB
+ZKVAL_HAT = ZKVAL_HAT + ZDNDR*(1.0_JPRB/ZKVAL - ZED)*ZDNDR_HAT
+ZREF_LOW_HAT = ZREF_LOW_HAT + ZDNDR/ZREF_LOW*ZDNDR_HAT
+ZED_HAT = ZED_HAT - ZDNDR*ZKVAL*ZDNDR_HAT 
+ZDNDR_HAT = 0.0_JPRB
 
-IF (zed_dum < 0.0_JPRB) THEN
+IF (ZED_DUM < 0.0_JPRB) THEN
 
-   zed_hat = 0.0_JPRB
+   ZED_HAT = 0.0_JPRB
    
 ELSE
 
-   py_hat(1) = py_hat(1) + zed_hat
-   prtan_hat = prtan_hat + zed_hat
-   zrad_low_hat = zrad_low_hat - zed_hat
-   zed_hat = 0.0_JPRB    
+   PY_HAT(1) = PY_HAT(1) + ZED_HAT
+   PRTAN_HAT = PRTAN_HAT + ZED_HAT
+   ZRAD_LOW_HAT = ZRAD_LOW_HAT - ZED_HAT
+   ZED_HAT = 0.0_JPRB    
 
 ENDIF
 
 
-zref_low_hat = zref_low_hat + zkval_hat/(zref_low*(zrad_up-zrad_low))
-zref_up_hat = zref_up_hat - zkval_hat/(zref_up*(zrad_up-zrad_low))
-zrad_low_hat = zrad_low_hat + zkval/(zrad_up-zrad_low)*zkval_hat
-zrad_up_hat = zrad_up_hat - zkval/(zrad_up-zrad_low)*zkval_hat
-zkval_hat = 0.0_JPRB
+ZREF_LOW_HAT = ZREF_LOW_HAT + ZKVAL_HAT/(ZREF_LOW*(ZRAD_UP-ZRAD_LOW))
+ZREF_UP_HAT = ZREF_UP_HAT - ZKVAL_HAT/(ZREF_UP*(ZRAD_UP-ZRAD_LOW))
+ZRAD_LOW_HAT = ZRAD_LOW_HAT + ZKVAL/(ZRAD_UP-ZRAD_LOW)*ZKVAL_HAT
+ZRAD_UP_HAT = ZRAD_UP_HAT - ZKVAL/(ZRAD_UP-ZRAD_LOW)*ZKVAL_HAT
+ZKVAL_HAT = 0.0_JPRB
 
-pradius_hat(kk,ik) = pradius_hat(kk,ik) + zhwt1*zrad_low_hat
-zhwt1_hat = zhwt1_hat + pradius(kk,ik)*zrad_low_hat
-pradius_hat(kk,ikp1) = pradius_hat(kk,ikp1) + zhwt2*zrad_low_hat
-zhwt2_hat = zhwt2_hat + pradius(kk,ikp1)*zrad_low_hat
-zrad_low_hat = 0.0_JPRB
+PRADIUS_HAT(KK,IK) = PRADIUS_HAT(KK,IK) + ZHWT1*ZRAD_LOW_HAT
+ZHWT1_HAT = ZHWT1_HAT + PRADIUS(KK,IK)*ZRAD_LOW_HAT
+PRADIUS_HAT(KK,IKP1) = PRADIUS_HAT(KK,IKP1) + ZHWT2*ZRAD_LOW_HAT
+ZHWT2_HAT = ZHWT2_HAT + PRADIUS(KK,IKP1)*ZRAD_LOW_HAT
+ZRAD_LOW_HAT = 0.0_JPRB
 
-pradius_hat(kk+1,ik) = pradius_hat(kk+1,ik) + zhwt1*zrad_up_hat
-zhwt1_hat = zhwt1_hat + pradius(kk+1,ik)*zrad_up_hat
-pradius_hat(kk+1,ikp1) = pradius_hat(kk+1,ikp1) + zhwt2*zrad_up_hat
-zhwt2_hat = zhwt2_hat + pradius(kk+1,ikp1)*zrad_up_hat
-zrad_up_hat = 0.0_JPRB
+PRADIUS_HAT(KK+1,IK) = PRADIUS_HAT(KK+1,IK) + ZHWT1*ZRAD_UP_HAT
+ZHWT1_HAT = ZHWT1_HAT + PRADIUS(KK+1,IK)*ZRAD_UP_HAT
+PRADIUS_HAT(KK+1,IKP1) = PRADIUS_HAT(KK+1,IKP1) + ZHWT2*ZRAD_UP_HAT
+ZHWT2_HAT = ZHWT2_HAT + PRADIUS(KK+1,IKP1)*ZRAD_UP_HAT
+ZRAD_UP_HAT = 0.0_JPRB
 
 
-prefrac_hat(kk,ik) = prefrac_hat(kk,ik) + zhwt1*zref_low_hat
-zhwt1_hat = zhwt1_hat + prefrac(kk,ik)*zref_low_hat
-prefrac_hat(kk,ikp1) = prefrac_hat(kk,ikp1) + zhwt2*zref_low_hat
-zhwt2_hat = zhwt2_hat + prefrac(kk,ikp1)*zref_low_hat 
-zref_low_hat = 0.0_JPRB
+PREFRAC_HAT(KK,IK) = PREFRAC_HAT(KK,IK) + ZHWT1*ZREF_LOW_HAT
+ZHWT1_HAT = ZHWT1_HAT + PREFRAC(KK,IK)*ZREF_LOW_HAT
+PREFRAC_HAT(KK,IKP1) = PREFRAC_HAT(KK,IKP1) + ZHWT2*ZREF_LOW_HAT
+ZHWT2_HAT = ZHWT2_HAT + PREFRAC(KK,IKP1)*ZREF_LOW_HAT 
+ZREF_LOW_HAT = 0.0_JPRB
  
-prefrac_hat(kk+1,ik) = prefrac_hat(kk+1,ik) + zhwt1*zref_up_hat
-zhwt1_hat = zhwt1_hat + prefrac(kk+1,ik)*zref_up_hat
-prefrac_hat(kk+1,ikp1) = prefrac_hat(kk+1,ikp1) + zhwt2*zref_up_hat
-zhwt2_hat = zhwt2_hat + prefrac(kk+1,ikp1)*zref_up_hat 
-zref_up_hat = 0.0_JPRB
+PREFRAC_HAT(KK+1,IK) = PREFRAC_HAT(KK+1,IK) + ZHWT1*ZREF_UP_HAT
+ZHWT1_HAT = ZHWT1_HAT + PREFRAC(KK+1,IK)*ZREF_UP_HAT
+PREFRAC_HAT(KK+1,IKP1) = PREFRAC_HAT(KK+1,IKP1) + ZHWT2*ZREF_UP_HAT
+ZHWT2_HAT = ZHWT2_HAT + PREFRAC(KK+1,IKP1)*ZREF_UP_HAT 
+ZREF_UP_HAT = 0.0_JPRB
 
 
-IF ( py(2) >= ptheta_min .AND. py(2) <= ptheta_max) THEN
+IF ( PY(2) >= PTHETA_MIN .AND. PY(2) <= PTHETA_MAX) THEN
 
-   zhwt1_hat = zhwt1_hat - zhwt2_hat
-   zhwt2_hat = 0.0_JPRB
+   ZHWT1_HAT = ZHWT1_HAT - ZHWT2_HAT
+   ZHWT2_HAT = 0.0_JPRB
    
-   py_hat(2) = py_hat(2) - zhwt1_hat/pdsep
-   zhwt1_hat = 0.0_JPRB  
+   PY_HAT(2) = PY_HAT(2) - ZHWT1_HAT/PDSEP
+   ZHWT1_HAT = 0.0_JPRB  
    
-ELSEIF (py(2) < ptheta_min ) THEN
+ELSEIF (PY(2) < PTHETA_MIN ) THEN
 
-   zhwt1_hat = 0.0_JPRB
-   zhwt2_hat = 0.0_JPRB
+   ZHWT1_HAT = 0.0_JPRB
+   ZHWT2_HAT = 0.0_JPRB
    
-ELSEIF (py(2) > ptheta_max) THEN
+ELSEIF (PY(2) > PTHETA_MAX) THEN
 
-   zhwt1_hat = 0.0_JPRB
-   zhwt2_hat = 0.0_JPRB
+   ZHWT1_HAT = 0.0_JPRB
+   ZHWT2_HAT = 0.0_JPRB
    
 ENDIF    
 
-py_hat(3) = py_hat(3) + (pamult*COS(py(3)))/(py(1)+prtan)*pdydh_hat(2)
-py_hat(1) = py_hat(1) - zdydh(2)/(py(1)+prtan)*pdydh_hat(2)
-prtan_hat = prtan_hat - zdydh(2)/(py(1)+prtan)*pdydh_hat(2)
-pdydh_hat(2) = 0.0_JPRB
+PY_HAT(3) = PY_HAT(3) + (PAMULT*COS(PY(3)))/(PY(1)+PRTAN)*PDYDH_HAT(2)
+PY_HAT(1) = PY_HAT(1) - ZDYDH(2)/(PY(1)+PRTAN)*PDYDH_HAT(2)
+PRTAN_HAT = PRTAN_HAT - ZDYDH(2)/(PY(1)+PRTAN)*PDYDH_HAT(2)
+PDYDH_HAT(2) = 0.0_JPRB
 
 
-IF (COS(py(3)) < 1.0E-10_JPRB) THEN
+IF (COS(PY(3)) < 1.0E-10_JPRB) THEN
 
-   pdydh_hat(1) = 0.0_JPRB
+   PDYDH_HAT(1) = 0.0_JPRB
 
 ELSE
 
-   py_hat(3) = py_hat(3) - SIN(py(3))*pdydh_hat(1)
-   pdydh_hat(1) = 0.0_JPRB
+   PY_HAT(3) = PY_HAT(3) - SIN(PY(3))*PDYDH_HAT(1)
+   PDYDH_HAT(1) = 0.0_JPRB
 
 ENDIF 
 
 IF (LHOOK) CALL DR_HOOK('GPSPDERIVSAD',1,ZHOOK_HANDLE)
 
-END SUBROUTINE gpspderivsad
+END SUBROUTINE GPSPDERIVSAD

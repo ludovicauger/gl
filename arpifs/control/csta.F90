@@ -1,4 +1,4 @@
-SUBROUTINE CSTA
+SUBROUTINE CSTA(YDGFL,YDGFL5,YDSURF)
 
 !**** *CSTA*  - START OF THE MODEL
 
@@ -40,8 +40,12 @@ SUBROUTINE CSTA
 !      M.Drusch      17-Jan-2007 introduce nconf 302
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
+USE YOMGFL   , ONLY : TGFL
+USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
@@ -52,6 +56,9 @@ USE YOMLUN   , ONLY : NULOUT
 !      -----------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
@@ -65,7 +72,7 @@ IF (LHOOK) CALL DR_HOOK('CSTA',0,ZHOOK_HANDLE)
 !      -----------------------------------------------------------
 
 IF (NCONF/100==0.OR.NCONF/100==2.OR.NCONF==302) THEN
-  CALL SUINIF(0,SPA3,LDRDGRIDSP=LARPEGEF_RDGP_INIT)
+  CALL SUINIF(YDGFL,YDGFL5,YDSURF,0,SPA3,LDRDGRIDSP=LARPEGEF_RDGP_INIT)
   IF (NPRINTLEV >=2) THEN
     WRITE(NULOUT,*) ' CSTA: SUINIF(0) called '
     CALL FLUSH(NULOUT)

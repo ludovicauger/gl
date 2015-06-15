@@ -61,7 +61,7 @@ IMPLICIT NONE
 
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (AUX_DIAG_TYPE)           , INTENT (IN)   :: PDIAG
 TYPE (GEMS_LOCAL_TYPE)         , INTENT (IN)   :: GEMSL
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL

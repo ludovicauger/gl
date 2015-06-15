@@ -1,4 +1,4 @@
-SUBROUTINE GRTEST(SIMUL,SCAPR,YD_PX,PDXINI,KNBMAX,KOUT)
+SUBROUTINE GRTEST(YDFIELDS,SIMUL,SCAPR,YD_PX,PDXINI,KNBMAX,KOUT)
 
 !***   *GRTEST* - Test of the cost-function and its gradient
 
@@ -56,8 +56,10 @@ SUBROUTINE GRTEST(SIMUL,SCAPR,YD_PX,PDXINI,KNBMAX,KOUT)
 !     --------------
 !      02-08-06 Y.Tremolet : Use control_vectors.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0    ,ONLY : NCONF
@@ -67,14 +69,14 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-EXTERNAL SIMUL,SCAPR
+TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
 TYPE(CONTROL_VECTOR),INTENT(IN)  :: YD_PX 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDXINI 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
-
-TYPE(control_vector) :: YL_ZH ! test direction
-TYPE(control_vector) :: YL_ZY,YL_ZGY ! perturbed X, gradJ(X)
+EXTERNAL SIMUL,SCAPR
+TYPE(CONTROL_VECTOR) :: YL_ZH ! test direction
+TYPE(CONTROL_VECTOR) :: YL_ZY,YL_ZGY ! perturbed X, gradJ(X)
 REAL(KIND=JPRB) :: ZABUF(0:KNBMAX),ZFABUF(0:KNBMAX),ZDFABUF(0:KNBMAX)  ! test storage
 REAL(KIND=JPRB) :: ZFY          !  J(X)
 REAL(KIND=JPRB) :: ZF0,ZDF0,ZA,ZFA,ZDFA,ZB,ZFB     ! f(0),df(0),a,f(a),df(a),f(b),df(b)
@@ -82,7 +84,7 @@ REAL(KIND=JPRB) :: ZTC0,ZT1,ZTC1,ZTC1A,ZT2,ZTC2,ZTF2,ZT3    ! regularity test fu
 REAL(KIND=JPRB) :: ZAL,ZFAL,ZBL,ZFBL,ZTF2L         ! last a,f(a),b,f(b),TF2-test
 REAL(KIND=JPRB) :: ZTC00,ZTC02,ZTC10,ZTC12         ! first (i.e. small-scale) tests
 REAL(KIND=JPRB) :: ZERMIN,ZT1TST,ZT2SMA,ZREF
-INTEGER(KIND=JPIM) :: ITEST,IBEST,IDIG,JJ,idum,isave1,isave2
+INTEGER(KIND=JPIM) :: ITEST,IBEST,IDIG,JJ,IDUM,ISAVE1,ISAVE2
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -94,9 +96,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GRTEST',0,ZHOOK_HANDLE)
 
-idum=-999
-isave1=NITER4D
-isave2=NSIM4D
+IDUM=-999
+ISAVE1=NITER4D
+ISAVE2=NSIM4D
 NITER4D=1
 NSIM4D=1
 
@@ -115,18 +117,18 @@ CALL ALLOCATE_CTLVEC(YL_ZGY)
 
 YL_ZY=YD_PX
 WRITE(KOUT,*) '   calling simulator...'
-if( .not. l801tl.AND.nconf/100==8 ) call restart_cnt3
-CALL SIMUL(4,idum,YL_ZY,ZFY,YL_ZGY,0)
+IF( .NOT. L801TL.AND.NCONF/100==8 ) CALL RESTART_CNT3(YDFIELDS)
+CALL SIMUL(4,IDUM,YL_ZY,ZFY,YL_ZGY,0)
 ZF0=ZFY
 
 !          1.1 Define perturbation direction ZH
 
 WRITE(KOUT,*) 'The test direction is the opposite ','of the gradient'
-YL_ZH%data=-YL_ZGY%data
+YL_ZH%DATA=-YL_ZGY%DATA
 
 !          1.2 Set function f value and derivative at origin
 
-CALL SCAPR(idum,YL_ZGY,YL_ZH,ZDF0)
+CALL SCAPR(IDUM,YL_ZGY,YL_ZH,ZDF0)
 WRITE(KOUT,*) 'GRTEST F(0)=',ZF0,' DF(0)=',ZDF0
 IF(ZDF0 > 0.0_JPRB)WRITE(KOUT,*) 'GRTEST Warning, DF should be negative'
 IF(ABS(ZDF0) < SQRT(EPSILON(ZDF0)))THEN
@@ -144,12 +146,12 @@ TSTLOOP : DO
 
 !           2.1 Compute f and df at new point y=x+a.h
 
-  YL_ZY%data=YD_PX%data+ZA*YL_ZH%data
+  YL_ZY%DATA=YD_PX%DATA+ZA*YL_ZH%DATA
   WRITE(KOUT,*) '   calling simulator...'
-  if( .not. l801tl.AND.nconf/100==8 ) call restart_cnt3
-  CALL SIMUL(4,idum,YL_ZY,ZFY,YL_ZGY,ITEST+1)
+  IF( .NOT. L801TL.AND.NCONF/100==8 ) CALL RESTART_CNT3(YDFIELDS)
+  CALL SIMUL(4,IDUM,YL_ZY,ZFY,YL_ZGY,ITEST+1)
   ZFA=ZFY
-  CALL SCAPR(idum,YL_ZGY,YL_ZH,ZDFA)
+  CALL SCAPR(IDUM,YL_ZGY,YL_ZH,ZDFA)
   WRITE(KOUT,*) '   results from simulator with ALPHA=',ZA,' :'
   WRITE(KOUT,*) 'GRTEST F(a)=',ZFA,' DF(a)=',ZDFA
   ZABUF(ITEST)=ZA
@@ -401,8 +403,8 @@ ELSE
 
 ENDIF
 
-NITER4D=isave1
-NSIM4D=isave2
+NITER4D=ISAVE1
+NSIM4D=ISAVE2
 CALL DEALLOCATE_CTLVEC(YL_ZH)
 CALL DEALLOCATE_CTLVEC(YL_ZY)
 CALL DEALLOCATE_CTLVEC(YL_ZGY)

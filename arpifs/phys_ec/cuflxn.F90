@@ -190,12 +190,12 @@ DO JL=KIDIA,KFDIA
   IF(.NOT.LDCUM(JL).OR.KDTOP(JL) < KCTOP(JL)) LDDRAF(JL)=.FALSE.
   IF(.NOT.LDCUM(JL)) KTYPE(JL)=0
   IDBAS(JL)=KLEV
-  if(ldland(jl)) then
+  IF(LDLAND(JL)) THEN
   ! zrhebc(jl)=rhebc
-    zrhebc(jl)=0.7_jprb
-  else
+    ZRHEBC(JL)=0.7_JPRB
+  ELSE
     ZRHEBC(JL)=RHEBC
-  endif
+  ENDIF
 ENDDO
 ! TO GET IDENTICAL RESULTS FOR DIFFERENT NPROMA FORCE KTOPM2 TO 2
 KTOPM2=2
@@ -336,13 +336,13 @@ DO JK=KTOPM2,KLEV
 
       PMFLXR(JL,JK+1)=PMFLXR(JL,JK)+ZALFAW*&
        & (PDMFUP(JL,JK)+PDMFDP(JL,JK))+PDPMEL(JL,JK)  
-      if(lmfdsnow) then
-         psnde(jl,jk)=plrain(jl,jk)*pmfude_rate(jl,jk-1)*(1.0_jprb-zalfaw)
-         psnde(jl,jk)=min(psnde(jl,jk),(1.0_jprb-zalfaw)*(pdmfup(jl,jk)+pdmfdp(jl,jk))-pdpmel(jl,jk))
-         psnde(jl,jk)=max(psnde(jl,jk),0.0_jprb)
-      endif
+      IF(LMFDSNOW) THEN
+         PSNDE(JL,JK)=PLRAIN(JL,JK)*PMFUDE_RATE(JL,JK-1)*(1.0_JPRB-ZALFAW)
+         PSNDE(JL,JK)=MIN(PSNDE(JL,JK),(1.0_JPRB-ZALFAW)*(PDMFUP(JL,JK)+PDMFDP(JL,JK))-PDPMEL(JL,JK))
+         PSNDE(JL,JK)=MAX(PSNDE(JL,JK),0.0_JPRB)
+      ENDIF
       PMFLXS(JL,JK+1)=PMFLXS(JL,JK)+(1.0_JPRB-ZALFAW)*&
-       & (PDMFUP(JL,JK)+PDMFDP(JL,JK))-PDPMEL(JL,JK)-psnde(jl,jk)  
+       & (PDMFUP(JL,JK)+PDMFDP(JL,JK))-PDPMEL(JL,JK)-PSNDE(JL,JK)  
       IF(PMFLXR(JL,JK+1)+PMFLXS(JL,JK+1) < 0.0_JPRB) THEN
         PDMFDP(JL,JK)=-(PMFLXR(JL,JK)+PMFLXS(JL,JK)+PDMFUP(JL,JK))
         PMFLXR(JL,JK+1)=0.0_JPRB
@@ -364,7 +364,7 @@ ENDDO
 
 DO JK=KTOPM2,KLEV
   DO JL=KIDIA,KFDIA
-    IF(LDCUM(JL).AND.JK >= KCBOT(JL)) then
+    IF(LDCUM(JL).AND.JK >= KCBOT(JL)) THEN
       ZRFL=PMFLXR(JL,JK)+PMFLXS(JL,JK)
       IF(ZRFL > 1.E-20_JPRB) THEN
         ZDRFL1=RCPECONS*MAX(0.0_JPRB,PQSEN(JL,JK)-PQEN(JL,JK))*RCUCOV*&

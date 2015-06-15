@@ -1,4 +1,4 @@
-SUBROUTINE TLPROP(YDINCR)
+SUBROUTINE TLPROP(YDFIELDS,YDMTRAJ,YDINCR)
 
 !     Purpose:
 !     --------
@@ -20,8 +20,11 @@ SUBROUTINE TLPROP(YDINCR)
 !        G. Radnoti : 20-July-2004 adaptation of TLTEST to TLPROP
 !        M. Fisher    15-Feb-2013 CVA_DATA
 !        K. Yessad (July 2014): Move some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
@@ -49,20 +52,20 @@ USE CONTROL_VECTORS, ONLY: CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, A
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)       :: YDMTRAJ
 TYPE(CONTROL_VECTOR), INTENT(IN) :: YDINCR
-
 ! ----------------------------------------------------------------------
-
-TYPE(control_vector) :: YLX
-TYPE(spectral_field) :: ylspincrini,ylspincrfin,ylspincrini1,ylspincrdif,ylspincrevol
-LOGICAL :: llsub, lldfi, lltra, llphy, llpli, lltrap, llidmodel
-LOGICAL :: ll3dfgat,llsphlc,llrsup,llobs,lldiag
-INTEGER(KIND=JPIM) :: iter4d,isim4d,istop,jiter,itermax
-INTEGER(KIND=JPIM) :: isteptraj,i,itime,itsteplr,itstephr
-REAL(KIND=JPRB) :: ZHOOK_HANDLE,ztstep
-character :: clfinc*16
-INTEGER(KIND=JPIM), ALLOCATABLE :: isteptrajw(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: isteptrajr(:)
+TYPE(CONTROL_VECTOR) :: YLX
+TYPE(SPECTRAL_FIELD) :: YLSPINCRINI,YLSPINCRFIN,YLSPINCRINI1,YLSPINCRDIF,YLSPINCREVOL
+LOGICAL :: LLSUB, LLDFI, LLTRA, LLPHY, LLPLI, LLTRAP, LLIDMODEL
+LOGICAL :: LL3DFGAT,LLSPHLC,LLRSUP,LLOBS,LLDIAG
+INTEGER(KIND=JPIM) :: ITER4D,ISIM4D,ISTOP,JITER,ITERMAX
+INTEGER(KIND=JPIM) :: ISTEPTRAJ,I,ITIME,ITSTEPLR,ITSTEPHR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE,ZTSTEP
+CHARACTER :: CLFINC*16
+INTEGER(KIND=JPIM), ALLOCATABLE :: ISTEPTRAJW(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: ISTEPTRAJR(:)
 
 ! ----------------------------------------------------------------------
 
@@ -76,6 +79,8 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: isteptrajr(:)
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TLPROP',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
  & LPHYLIN=>YREPHLI%LPHYLIN, &
  & LEPHYS=>YREPHY%LEPHYS, &
@@ -89,47 +94,47 @@ ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
 IF (NCONF/=131)  CALL ABOR1('TLPROP not tested with NCONF/=131')
 ! Initialize
 ! ----------
-lldiag=.false.
-itermax=1
-IF (lldiag) itermax=2
-iter4d=NITER4D
-isim4d=NSIM4D
-llsub =JB_STRUCT%JB_DATA%LSUBBG
-lldfi =LJCDFI
-lltra =LTRAJHR
-llphy =LEPHYS
-lltrap=LETRAJP
-llpli =LPHYLIN
-llsphlc=LSPHLC
-llrsup=LRSUP
-llobs=LOBS
+LLDIAG=.FALSE.
+ITERMAX=1
+IF (LLDIAG) ITERMAX=2
+ITER4D=NITER4D
+ISIM4D=NSIM4D
+LLSUB =JB_STRUCT%JB_DATA%LSUBBG
+LLDFI =LJCDFI
+LLTRA =LTRAJHR
+LLPHY =LEPHYS
+LLTRAP=LETRAJP
+LLPLI =LPHYLIN
+LLSPHLC=LSPHLC
+LLRSUP=LRSUP
+LLOBS=LOBS
 NITER4D=1
-ztstep=TSTEP
-istop=NSTOP
-ALLOCATE(isteptrajr(NSTART:istop))
-ALLOCATE(isteptrajw(NSTART:istop))
-isteptrajr(:)=MSTEPTRAJR(:)
-isteptrajw(:)=MSTEPTRAJW(:)
-IF (lldiag) THEN
-  CALL ALLOCATE_SPEC(ylspincrini,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
-  CALL ALLOCATE_SPEC(ylspincrini1,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
-  CALL ALLOCATE_SPEC(ylspincrfin,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
-  CALL ALLOCATE_SPEC(ylspincrdif,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
-  CALL ALLOCATE_SPEC(ylspincrevol,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
+ZTSTEP=TSTEP
+ISTOP=NSTOP
+ALLOCATE(ISTEPTRAJR(NSTART:ISTOP))
+ALLOCATE(ISTEPTRAJW(NSTART:ISTOP))
+ISTEPTRAJR(:)=MSTEPTRAJR(:)
+ISTEPTRAJW(:)=MSTEPTRAJW(:)
+IF (LLDIAG) THEN
+  CALL ALLOCATE_SPEC(YLSPINCRINI,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
+  CALL ALLOCATE_SPEC(YLSPINCRINI1,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
+  CALL ALLOCATE_SPEC(YLSPINCRFIN,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
+  CALL ALLOCATE_SPEC(YLSPINCRDIF,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
+  CALL ALLOCATE_SPEC(YLSPINCREVOL,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
 ENDIF
-do jiter=1,itermax
+DO JITER=1,ITERMAX
   WRITE(NULOUT,*)'TLPROP ----------------------------------'
-  WRITE(NULOUT,*)'TLPROP Starting propagating tangent linear model jiter=',jiter
+  WRITE(NULOUT,*)'TLPROP Starting propagating tangent linear model jiter=',JITER
   WRITE(NULOUT,*)'TLPROP ----------------------------------'
 ! avoid obs treatment
-  LOBS=.false.
+  LOBS=.FALSE.
 ! force output during tl run:
   NSIM4D =NSIM4DL
   LRSUP=.FALSE.
 !   
-  JB_STRUCT%JB_DATA%LSUBBG =.true.
-  LJCDFI =.false.
-  IF (jiter == 1) CALL ALLOCATE_CTLVEC(YLX)
+  JB_STRUCT%JB_DATA%LSUBBG =.TRUE.
+  LJCDFI =.FALSE.
+  IF (JITER == 1) CALL ALLOCATE_CTLVEC(YLX)
 
 ! instead of rerunning nonlinear model (CNT3)
 ! we use trajectories that are still in the memory 
@@ -137,20 +142,20 @@ do jiter=1,itermax
 ! we make sure that the same trajectory is used
 ! as during minimization.
 ! TL run will be adiabatic:
-  LEPHYS =.false.
-  LETRAJP=.false.
+  LEPHYS =.FALSE.
+  LETRAJP=.FALSE.
 ! LSPHLC can be set true or false 
-  LSPHLC=.true.
+  LSPHLC=.TRUE.
 ! Run linear model from increment of minimization
 ! -----------------------------------------------
   WRITE(NULOUT,*)'TLPROP Calling linear model'
   LTLINT=.TRUE.
-  IF (jiter == 1) THEN
-    CALL RESTART_CNT3
+  IF (JITER == 1) THEN
+    CALL RESTART_CNT3(YDFIELDS)
     YLX=YDINCR
-    CALL CHAVARIN(YLX)
-    CALL SBSFGS
-    IF (lldiag) CALL STATE2SPEC(ylspincrini)
+    CALL CHAVARIN(YDMTRAJ,YDGFL,YDGMV,YLX)
+    CALL SBSFGS(YDGFL,YDGMV,YDGMV5)
+    IF (LLDIAG) CALL STATE2SPEC(YDGFL,YLSPINCRINI)
   ENDIF
 
 ! We have to take care that time goes backwards and that trajectory
@@ -160,37 +165,37 @@ do jiter=1,itermax
   MSTEPTRAJW(:)=HUGE(1)
   MSTEPTRAJR(:)=HUGE(1)
 ! set MSTEPTRAJR (based on code in init_trajectory), just reversing
-  itstephr=nint(ztstep)
-  itsteplr=nint(tstep_traj)
-  isteptraj=0
-  DO i=NSTART,NSTART-1
-    isteptraj=isteptraj+1
-    MSTEPTRAJR(i)=isteptraj
+  ITSTEPHR=NINT(ZTSTEP)
+  ITSTEPLR=NINT(TSTEP_TRAJ)
+  ISTEPTRAJ=0
+  DO I=NSTART,NSTART-1
+    ISTEPTRAJ=ISTEPTRAJ+1
+    MSTEPTRAJR(I)=ISTEPTRAJ
   ENDDO
-  IF (jiter == 1) THEN
-    DO i=istop/2,NSTART,-1
-      itime=(i-NSTART)*itstephr
-      IF (mod(itime,MAX(itsteplr,1))==0) THEN
-          isteptraj=isteptraj+1
+  IF (JITER == 1) THEN
+    DO I=ISTOP/2,NSTART,-1
+      ITIME=(I-NSTART)*ITSTEPHR
+      IF (MOD(ITIME,MAX(ITSTEPLR,1))==0) THEN
+          ISTEPTRAJ=ISTEPTRAJ+1
       ENDIF
-      MSTEPTRAJR(i)=isteptraj
+      MSTEPTRAJR(I)=ISTEPTRAJ
     ENDDO
   ELSE
-    DO i=NSTART,istop/2
-      itime=(i-NSTART)*itstephr
-      IF (mod(itime,MAX(itsteplr,1))==0) THEN
-          isteptraj=isteptraj+1
+    DO I=NSTART,ISTOP/2
+      ITIME=(I-NSTART)*ITSTEPHR
+      IF (MOD(ITIME,MAX(ITSTEPLR,1))==0) THEN
+          ISTEPTRAJ=ISTEPTRAJ+1
       ENDIF
-      MSTEPTRAJR(i)=isteptraj
+      MSTEPTRAJR(I)=ISTEPTRAJ
     ENDDO
   ENDIF
-  DO i=NSTART,istop
-    write(NULOUT,*)'GREPTRAJ: MSTEPTRAJ(',i,')=',MSTEPTRAJW(i),MSTEPTRAJR(i)
+  DO I=NSTART,ISTOP
+    WRITE(NULOUT,*)'GREPTRAJ: MSTEPTRAJ(',I,')=',MSTEPTRAJW(I),MSTEPTRAJR(I)
   ENDDO
 ! 3DFGAT increment is valid at T/2, we have to propagate back to time 0
-  NSTOP = istop/2
+  NSTOP = ISTOP/2
   NSTOP2=NSTOP
-  IF (jiter == 1) THEN
+  IF (JITER == 1) THEN
     TSTEP=-ZTSTEP 
   ELSE
     TSTEP=ZTSTEP
@@ -200,70 +205,71 @@ do jiter=1,itermax
 
   WRITE(NULOUT,*)'TLPROP LETRAJP,LEPHYS,LPHYLIN=',LETRAJP,LEPHYS,LPHYLIN
 ! Backward TL should in no case be just an imitation with lidmodel=.t.
-  llidmodel=LIDMODEL
-  ll3dfgat=L3DFGAT
+  LLIDMODEL=LIDMODEL
+  LL3DFGAT=L3DFGAT
   LIDMODEL=.FALSE.
   L3DFGAT=.FALSE.
-  clfinc=cfninsh
-  write(yroph%cfninsh(1:2),'(I2.2)') jiter 
+  CLFINC=CFNINSH
+  WRITE(YROPH%CFNINSH(1:2),'(I2.2)') JITER 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  CALL CNT3TL
+  CALL CNT3TL(YDFIELDS,YDMTRAJ)
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  IF (jiter == 1 .and. lldiag) CALL STATE2SPEC(ylspincrfin)
-  IF (jiter == 2 .and. lldiag) THEN 
-     CALL STATE2SPEC(ylspincrini1)
-     ylspincrdif%SP3D=ylspincrini1%SP3D - ylspincrini%SP3D
-     ylspincrdif%SP2D=ylspincrini1%SP2D - ylspincrini%SP2D
-     ylspincrevol%SP3D=ylspincrfin%SP3D - ylspincrini%SP3D
-     ylspincrevol%SP2D=ylspincrfin%SP2D - ylspincrini%SP2D
-     write(nulout,*) ' initial increment norms:'
-     CALL SPECTRAL_NORM_LEVS(ylspincrini,'TLPROP')
-     write(nulout,*) ' irreversibility difference norms:'
-     CALL SPECTRAL_NORM_LEVS(ylspincrdif,'TLPROP')
-     write(nulout,*) ' tendency norms:'
-     CALL SPECTRAL_NORM_LEVS(ylspincrevol,'TLPROP')
+  IF (JITER == 1 .AND. LLDIAG) CALL STATE2SPEC(YDGFL,YLSPINCRFIN)
+  IF (JITER == 2 .AND. LLDIAG) THEN 
+     CALL STATE2SPEC(YDGFL,YLSPINCRINI1)
+     YLSPINCRDIF%SP3D=YLSPINCRINI1%SP3D - YLSPINCRINI%SP3D
+     YLSPINCRDIF%SP2D=YLSPINCRINI1%SP2D - YLSPINCRINI%SP2D
+     YLSPINCREVOL%SP3D=YLSPINCRFIN%SP3D - YLSPINCRINI%SP3D
+     YLSPINCREVOL%SP2D=YLSPINCRFIN%SP2D - YLSPINCRINI%SP2D
+     WRITE(NULOUT,*) ' initial increment norms:'
+     CALL SPECTRAL_NORM_LEVS(YLSPINCRINI,'TLPROP')
+     WRITE(NULOUT,*) ' irreversibility difference norms:'
+     CALL SPECTRAL_NORM_LEVS(YLSPINCRDIF,'TLPROP')
+     WRITE(NULOUT,*) ' tendency norms:'
+     CALL SPECTRAL_NORM_LEVS(YLSPINCREVOL,'TLPROP')
   ENDIF
   WRITE(NULOUT,*)'TLPROP ----------------------------------'
   WRITE(NULOUT,*)'TLPROP End Tangent Linear Propagation'
   WRITE(NULOUT,*)'TLPROP ----------------------------------'
-enddo
+ENDDO
 ! some restoration
-MSTEPTRAJR(:)=isteptrajr(:)
-MSTEPTRAJW(:)=isteptrajw(:)
+MSTEPTRAJR(:)=ISTEPTRAJR(:)
+MSTEPTRAJW(:)=ISTEPTRAJW(:)
 ! some restoration
-cfninsh=clfinc
-LRSUP=llrsup
-LOBS=llobs
-LIDMODEL=llidmodel
-L3DFGAT=ll3dfgat
+CFNINSH=CLFINC
+LRSUP=LLRSUP
+LOBS=LLOBS
+LIDMODEL=LLIDMODEL
+L3DFGAT=LL3DFGAT
 TSTEP=ZTSTEP
-DEALLOCATE(isteptrajr)
-DEALLOCATE(isteptrajw)
+DEALLOCATE(ISTEPTRAJR)
+DEALLOCATE(ISTEPTRAJW)
 LTLINT=.FALSE.
-LTRAJHR=lltra
-LEPHYS =llphy
-LPHYLIN=llpli
-LSPHLC=llsphlc
-LETRAJP=lltrap
-LPRTTRAJ  =.false.
-LTRAJSAVE =.false.
-LTRAJRESET=.false.
-NITER4D=iter4d
-NSIM4D =isim4d
-JB_STRUCT%JB_DATA%LSUBBG =llsub
-LJCDFI =lldfi
-NSTOP=istop
+LTRAJHR=LLTRA
+LEPHYS =LLPHY
+LPHYLIN=LLPLI
+LSPHLC=LLSPHLC
+LETRAJP=LLTRAP
+LPRTTRAJ  =.FALSE.
+LTRAJSAVE =.FALSE.
+LTRAJRESET=.FALSE.
+NITER4D=ITER4D
+NSIM4D =ISIM4D
+JB_STRUCT%JB_DATA%LSUBBG =LLSUB
+LJCDFI =LLDFI
+NSTOP=ISTOP
 NSTOP2=NSTOP
 CALL DEALLOCATE_CTLVEC(YLX)
-IF (lldiag) THEN
-  CALL DEALLOCATE_SPEC(ylspincrini)
-  CALL DEALLOCATE_SPEC(ylspincrfin)
-  CALL DEALLOCATE_SPEC(ylspincrini1)
-  CALL DEALLOCATE_SPEC(ylspincrdif)
-  CALL DEALLOCATE_SPEC(ylspincrevol)
+IF (LLDIAG) THEN
+  CALL DEALLOCATE_SPEC(YLSPINCRINI)
+  CALL DEALLOCATE_SPEC(YLSPINCRFIN)
+  CALL DEALLOCATE_SPEC(YLSPINCRINI1)
+  CALL DEALLOCATE_SPEC(YLSPINCRDIF)
+  CALL DEALLOCATE_SPEC(YLSPINCREVOL)
 ENDIF
 
 ! ------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TLPROP',1,ZHOOK_HANDLE)
 END SUBROUTINE TLPROP

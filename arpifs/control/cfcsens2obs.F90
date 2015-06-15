@@ -1,4 +1,4 @@
-SUBROUTINE cfcsens2obs
+SUBROUTINE CFCSENS2OBS(YDFIELDS,YDMTRAJ)
 
 !     *cfcsens2obs*  - Controls the forcast sensitivity to observation at 1 level.
 
@@ -16,9 +16,12 @@ SUBROUTINE cfcsens2obs
 !     -------
 !        Carla Cardinali
 !     15-Feb-2013 M. Fisher : Introduce CVA_STRUCT, SCALP_STRUCT, CVA_DATA
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMVAR   , ONLY : NSIM4D, EVBCGL, LWRIEVEC, RCVGE, NITER, LJCDFI, &
@@ -38,26 +41,28 @@ USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 INTEGER(KIND=JPIM) :: INEVECS
 
 
 CHARACTER(LEN=20) :: CL_CFILE, CL_CFILE1
 
-TYPE(control_vector) :: YL_ZLANCZOS, YL_ZVAZGTLS, YL_ZVAZG, YL_ZVAZG2, &
-   &  YL_YVAZX_SAVE
-TYPE(control_vector) :: YLCGLWK(niter+1)
-TYPE(spectral_field) :: YLSP_X
+TYPE(CONTROL_VECTOR) :: YL_ZLANCZOS, YL_ZVAZGTLS, YL_ZVAZG, YL_ZVAZG2, &
+    & YL_YVAZX_SAVE
+TYPE(CONTROL_VECTOR) :: YLCGLWK(NITER+1)
+TYPE(SPECTRAL_FIELD) :: YLSP_X
 
-REAL(KIND=JPRB) :: zwork(niter+1,4)
+REAL(KIND=JPRB) :: ZWORK(NITER+1,4)
 
-INTEGER(KIND=JPIM) :: IDUM, ITER, jj
+INTEGER(KIND=JPIM) :: IDUM, ITER, JJ
 
 REAL(KIND=JPRB) :: ZEPS, ZF, ZSAVELANCZOS, ZFI, ZVAZGNO, ZGI, ZGOLUBL_INV, ZGOLUBU_INV,&
  & ZGOLUBL_LOG, ZGOLUBU_LOG  
 
 LOGICAL :: LLGOLUB, LLSGTOBSS, LLASG, LLBASG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB) :: zz1, zz1save
+REAL(KIND=JPRB) :: ZZ1, ZZ1SAVE
 
 !     ------------------------------------------------------------------
 
@@ -76,6 +81,8 @@ REAL(KIND=JPRB) :: zz1, zz1save
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CFCSENS2OBS',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2, &
  & NFLSUR=>YRDIMV%NFLSUR)
 !     ------------------------------------------------------------------
@@ -88,19 +95,19 @@ WRITE(NULOUT,*) '--- Variational job : initial call to ',&
 IDUM=-999
 ZF=0.0_JPRB
 NSIM4D=0
-LFCOBS=.false.
+LFCOBS=.FALSE.
 !JB_STRUCT%JB_DATA%LSUBBG=.false.
 
 WRITE(NULOUT,*) '-@@------cfcsen2obs----0'
-call spnorm(SPA3)
+CALL SPNORM(SPA3)
 WRITE(NULOUT,*) '1)before SIM4D  LSUBBG=',JB_STRUCT%JB_DATA%LSUBBG
-CALL SIM4D(4,IDUM,CVA_STRUCT%YVAZX,ZF,CVA_STRUCT%YVAZG,NSIM4D)
+CALL SIM4D(YDFIELDS,YDMTRAJ,4,IDUM,CVA_STRUCT%YVAZX,ZF,CVA_STRUCT%YVAZG,NSIM4D)
 WRITE(NULOUT,*) '-@@------cfcsen2obs----1'
-call spnorm(SPA3)
+CALL SPNORM(SPA3)
 ZVAZGNO=0.0_JPRB
 ZFI=ZF
 CALL PROSCA(IDUM,CVA_STRUCT%YVAZG,CVA_STRUCT%YVAZG,ZVAZGNO)
-call spnorm(SPA3)
+CALL SPNORM(SPA3)
 WRITE(NULOUT,*) '-@@------cfcsen2obs----2'
 ZGI=ZVAZGNO
 WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED : ''&
@@ -119,7 +126,7 @@ ZEPS=RCVGE
 ITER=NITER
 
 WRITE(NULOUT,*) '-@@------cfcsen2obs----3---'
-call spnorm(SPA3)
+CALL SPNORM(SPA3)
 !ALLOCATE(ZSPA3(NFLSUR,NSPEC2,NS3D))
 !ALLOCATE(ZSPA2(NSPEC2,NS2D))
 !IF(NPSP == 1) then
@@ -129,9 +136,9 @@ call spnorm(SPA3)
 !ZSPA3(:,:,:)=SPA3%SP3D(:,:,:)
 !SPA3%SP3D(:,:,:)=0.0_JPRB
 
-LFCOBS=.true.
-CALL READVEC('sensgrad',LDJB=.false.)
-LFCOBS=.false.
+LFCOBS=.TRUE.
+CALL READVEC('sensgrad',LDJB=.FALSE.)
+LFCOBS=.FALSE.
 
 !SPQ(:,:)=0.0_JPRB
 !SPO3(:,:)=0.0_JPRB
@@ -142,39 +149,39 @@ LFCOBS=.false.
 
 !dot product computation valid from spectral to grid point 
 YLSP_X=0.0_JPRB
-CALL STATE2SPEC(YLSP_X)
-zz1 = DOT_PRODUCT(YLSP_X,YLSP_X,.TRUE.)
+CALL STATE2SPEC(YDFIELDS%YRGFL,YLSP_X)
+ZZ1 = DOT_PRODUCT(YLSP_X,YLSP_X,.TRUE.)
 WRITE(NULOUT,*) '-@@------cfcsen2obs----3.5---'
-WRITE(NULOUT,*) 'Consistent dot product <dx,dx>= ', zz1
-WRITE(NULERR,*) 'Consistent dot product <dx,dx>= ', zz1
+WRITE(NULOUT,*) 'Consistent dot product <dx,dx>= ', ZZ1
+WRITE(NULERR,*) 'Consistent dot product <dx,dx>= ', ZZ1
 
 
 
 WRITE(NULOUT,*) '-@@------cfcsen2obs----4---'
-call spnorm(SPA3)
+CALL SPNORM(SPA3)
 
 
 
 
 !============= trasform SPA3 in ZLANCZOS control vector
 
-YL_ZLANCZOS%data = 0.0_JPRB
+YL_ZLANCZOS%DATA = 0.0_JPRB
 
-JB_STRUCT%JB_DATA%LSUBBG=.false.
-CALL CHAVARINAD(YL_ZLANCZOS)
-JB_STRUCT%JB_DATA%LSUBBG=.true.
+JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
+CALL CHAVARINAD(YDMTRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV,YL_ZLANCZOS)
+JB_STRUCT%JB_DATA%LSUBBG=.TRUE.
 
 !No projection on B (!CALL CHAVARINAD)
 !CALL CAININ(YL_ZLANCZOS)
 
 
 !===================================interpolate  Spectral Field   dj/dxa in Observation Space=======
-LLSGTOBSS=.false.
+LLSGTOBSS=.FALSE.
 IF(LLSGTOBSS) THEN
 
   CALL ALLOCATE_CTLVEC(YL_ZVAZG)
-  YL_ZVAZG%data=YL_ZLANCZOS%data
-  CALL CAININAD(YL_ZVAZG)
+  YL_ZVAZG%DATA=YL_ZLANCZOS%DATA
+  CALL CAININAD(YDGFL,YL_ZVAZG)
   CL_CFILE(1:20)='ldsolBLCSgrad'
 
   CALL WRITE_SPEC_GRIB(CL_CFILE, SPA3)
@@ -184,57 +191,57 @@ ENDIF
 
 !=================================== SG  Norm Test with ZLANCZOS =======
 CALL ALLOCATE_CTLVEC(YL_ZVAZG)
-YL_ZVAZG%data=YL_ZLANCZOS%data*SCALP_STRUCT%YSCALPSQRT%data
+YL_ZVAZG%DATA=YL_ZLANCZOS%DATA*SCALP_STRUCT%YSCALPSQRT%DATA
 ZF = SQRT(DOT_PRODUCT (YL_ZVAZG,YL_ZVAZG))
 ZSAVELANCZOS=ZF
-write (NULOUT,*) 'ZLANCZOS--> SG Norm=   ',ZF
-write (NULOUT,*) 'Compare SPA3', zz1,' versus ZLANCZOS Norm',ZF
+WRITE (NULOUT,*) 'ZLANCZOS--> SG Norm=   ',ZF
+WRITE (NULOUT,*) 'Compare SPA3', ZZ1,' versus ZLANCZOS Norm',ZF
 CALL DEALLOCATE_CTLVEC(YL_ZVAZG)
 
 !================= Test linear equation solver version of congrad:    code block 1
 
 !--- save starting gradient for the test in block 2
-call allocate_ctlvec (YL_ZVAZGTLS)
-call allocate_ctlvec(YL_ZVAZG)
-YL_ZVAZGTLS%data = CVA_STRUCT%YVAZG%data
+CALL ALLOCATE_CTLVEC (YL_ZVAZGTLS)
+CALL ALLOCATE_CTLVEC(YL_ZVAZG)
+YL_ZVAZGTLS%DATA = CVA_STRUCT%YVAZG%DATA
 
 !================ END test code block 1 =============
 
 !        2.2   Solve the linear system
 
-DO jj=1,niter+1
-  CALL allocate_ctlvec(YLCGLWK(jj))
+DO JJ=1,NITER+1
+  CALL ALLOCATE_CTLVEC(YLCGLWK(JJ))
 ENDDO
 
 INEVECS=ITER+1
 LLGOLUB = .FALSE.
-CALL CONGRAD (CVA_STRUCT%YVAZX,CVA_STRUCT%YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
+CALL CONGRAD(YDFIELDS,YDMTRAJ,CVA_STRUCT%YVAZX,CVA_STRUCT%YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
  & NITER_MIN, &
  & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
- & YLCGLWK,zwork, &
+ & YLCGLWK,ZWORK, &
  & LDEVECS=LWRIEVEC, LDSOLVE=.TRUE., LD_LGOLUB=LLGOLUB, &
  & LD_INFO_CONVERGENCE=.FALSE.)
 
 !save the solution
-call allocate_ctlvec (YL_YVAZX_SAVE)
-YL_YVAZX_SAVE%data = CVA_STRUCT%YVAZX%data
+CALL ALLOCATE_CTLVEC (YL_YVAZX_SAVE)
+YL_YVAZX_SAVE%DATA = CVA_STRUCT%YVAZX%DATA
  
-DO jj=1,niter+1
-  CALL deallocate_ctlvec(YLCGLWK(jj))
+DO JJ=1,NITER+1
+  CALL DEALLOCATE_CTLVEC(YLCGLWK(JJ))
 ENDDO
 
 WRITE(NULOUT,*) '-@@------cfcsens2obs--check the CONGRAD X'
-YL_ZVAZG%data=CVA_STRUCT%YVAZX%data*SCALP_STRUCT%YSCALPSQRT%data
+YL_ZVAZG%DATA=CVA_STRUCT%YVAZX%DATA*SCALP_STRUCT%YSCALPSQRT%DATA
 ZF = SQRT(DOT_PRODUCT (YL_ZVAZG,YL_ZVAZG))
-write (NULOUT,*) 'Norm after CONGRAD=',ZF
+WRITE (NULOUT,*) 'Norm after CONGRAD=',ZF
 
 !===================================WRITE Spectral Field   Adj/dxa=======
-LLASG=.false.
+LLASG=.FALSE.
 IF(LLASG) THEN
 
   CALL ALLOCATE_CTLVEC(YL_ZVAZG2)
-  YL_ZVAZG2%data=CVA_STRUCT%YVAZX%data
-  CALL CAININAD(YL_ZVAZG2)
+  YL_ZVAZG2%DATA=CVA_STRUCT%YVAZX%DATA
+  CALL CAININAD(YDGFL,YL_ZVAZG2)
   CL_CFILE1(1:20)='ldsolASgrad'
 
   CALL WRITE_SPEC_GRIB(CL_CFILE1,SPA3)
@@ -249,37 +256,37 @@ ENDIF
 
 
 ZF=0.0_JPRB
-CALL SIM4D(4,IDUM,CVA_STRUCT%YVAZX,ZF,CVA_STRUCT%YVAZG,NSIM4D)
-YL_ZVAZG%data = CVA_STRUCT%YVAZG%data - YL_ZVAZGTLS%data
+CALL SIM4D(YDFIELDS,YDMTRAJ,4,IDUM,CVA_STRUCT%YVAZX,ZF,CVA_STRUCT%YVAZG,NSIM4D)
+YL_ZVAZG%DATA = CVA_STRUCT%YVAZG%DATA - YL_ZVAZGTLS%DATA
 
 !--- subtract ZLANCZOS and calculate the norm -- it should be small, and
 !--- roughly equal to the final "Estimated gradient norm" from congrad
 
-YL_ZVAZG%data=(YL_ZVAZG%data-YL_ZLANCZOS%data)*SCALP_STRUCT%YSCALPSQRT%data
+YL_ZVAZG%DATA=(YL_ZVAZG%DATA-YL_ZLANCZOS%DATA)*SCALP_STRUCT%YSCALPSQRT%DATA
 ZF = SQRT(DOT_PRODUCT (YL_ZVAZG,YL_ZVAZG))
-write (NULOUT,*) 'equation solver test: norm of residual=',ZF
-write (NULOUT,*) 'roughly equal to the final Estimated gradient norm from congrad'
+WRITE (NULOUT,*) 'equation solver test: norm of residual=',ZF
+WRITE (NULOUT,*) 'roughly equal to the final Estimated gradient norm from congrad'
 
 !--- calculate with norm of right hand side
-YL_ZLANCZOS%data=YL_ZLANCZOS%data*SCALP_STRUCT%YSCALPSQRT%data
+YL_ZLANCZOS%DATA=YL_ZLANCZOS%DATA*SCALP_STRUCT%YSCALPSQRT%DATA
 ZF = SQRT(DOT_PRODUCT (YL_ZLANCZOS,YL_ZLANCZOS))
-write (NULOUT,*) 'norm right-hand-side =',ZF, ' should be the same of norm of YL_ZLANCZOS =', ZSAVELANCZOS
+WRITE (NULOUT,*) 'norm right-hand-side =',ZF, ' should be the same of norm of YL_ZLANCZOS =', ZSAVELANCZOS
 CALL DEALLOCATE_CTLVEC(YL_ZVAZGTLS)
-call deallocate_ctlvec(YL_ZVAZG)
+CALL DEALLOCATE_CTLVEC(YL_ZVAZG)
 !=============================================================== END test =============
 
 
 ! when A=I
 !CVA_STRUCT%YVAZX%data=YL_ZLANCZOS%data
 
-CVA_STRUCT%YVAZX%data = YL_YVAZX_SAVE%data
-call deallocate_ctlvec(YL_YVAZX_SAVE)
+CVA_STRUCT%YVAZX%DATA = YL_YVAZX_SAVE%DATA
+CALL DEALLOCATE_CTLVEC(YL_YVAZX_SAVE)
 
 ! apply the back square root B trasformation before the interpolation
 
-JB_STRUCT%JB_DATA%LSUBBG=.false.
-CALL CHAVARIN(CVA_STRUCT%YVAZX)
-JB_STRUCT%JB_DATA%LSUBBG=.true.
+JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
+CALL CHAVARIN(YDMTRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV,CVA_STRUCT%YVAZX)
+JB_STRUCT%JB_DATA%LSUBBG=.TRUE.
 
 ! NO projection on the B matrix (!CALL CHAVARIN)
 !CALL CAIN(CVA_STRUCT%YVAZX)
@@ -292,22 +299,22 @@ JB_STRUCT%JB_DATA%LSUBBG=.true.
 !SPDIV(:,:)=0.0_JPRB
 
 !dot product computation valid from spectral to grid point 
-zz1save=zz1  !save the first spa3 norm
+ZZ1SAVE=ZZ1  !save the first spa3 norm
 YLSP_X=0.0_JPRB
-CALL STATE2SPEC(YLSP_X)
-zz1 = DOT_PRODUCT(YLSP_X,YLSP_X,.TRUE.)
+CALL STATE2SPEC(YDFIELDS%YRGFL,YLSP_X)
+ZZ1 = DOT_PRODUCT(YLSP_X,YLSP_X,.TRUE.)
 WRITE(NULOUT,*) '-@@------cfcsen2obs----5---'
 WRITE (NULOUT,*)'        after readvec                 befor CNT3TL'
-WRITE (NULOUT,*)'SPA3-norm at the start = ', zz1save, ' and at the end = ', zz1
+WRITE (NULOUT,*)'SPA3-norm at the start = ', ZZ1SAVE, ' and at the end = ', ZZ1
 
 WRITE (NULERR,*)'        after readvec                 befor CNT3TL'
-WRITE (NULERR,*)'SPA3-norm at the start = ', zz1save, ' and at the end = ', zz1
+WRITE (NULERR,*)'SPA3-norm at the start = ', ZZ1SAVE, ' and at the end = ', ZZ1
 
 CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
 CALL DEALLOCATE_SPEC(YLSP_X)
 
 !===================================WRITE Spectral Field   BAdj/dxa=======
-LLBASG=.false.
+LLBASG=.FALSE.
 IF(LLBASG) THEN
   CL_CFILE1(1:20)='ldsolBASgrad'
   CALL WRITE_SPEC_GRIB(CL_CFILE1, SPA3)
@@ -321,10 +328,10 @@ ENDIF
 
 !        2.3   Interpolate to the Observation space
 
-LFCOBS=.true.
-LTLINT=.true.
-LJCDFI=.false.
-CALL CNT3TL 
+LFCOBS=.TRUE.
+LTLINT=.TRUE.
+LJCDFI=.FALSE.
+CALL CNT3TL(YDFIELDS,YDMTRAJ)
 
 CALL FLUSH(NULOUT)
 
@@ -342,5 +349,6 @@ ENDIF
 !     ------------------------------------------------------------------
 
 END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CFCSENS2OBS',1,ZHOOK_HANDLE)
-END SUBROUTINE cfcsens2obs
+END SUBROUTINE CFCSENS2OBS

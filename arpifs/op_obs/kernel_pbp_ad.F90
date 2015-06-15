@@ -2,7 +2,7 @@
 !   gradient, with respect to input variables: pbetal
 !   of linear combination of output variables: pbetal pbp
 
-SUBROUTINE KERNEL_PBP_AD(kis, ppsl, pbetal, pbetalb, pxpl, pbp, pbpb)
+SUBROUTINE KERNEL_PBP_AD(KIS, PPSL, PBETAL, PBETALB, PXPL, PBP, PBPB)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -42,22 +42,22 @@ IMPLICIT NONE
 !     MODEL PARAMETERS
 !     ----------------
 !--------------------------------------------------------------------------------------
-  INTEGER(KIND=JPIM), INTENT(IN) :: kis
-  REAL(KIND=JPRB), INTENT(IN) :: pbetal(0:knt, 0:knang)
-  REAL(KIND=JPRB), INTENT(INOUT) :: pbetalb(0:knt, 0:knang)
-  REAL(KIND=JPRB), INTENT(IN) :: ppsl(0:knang, -1:knang, -kmu:kmu)
-  REAL(KIND=JPRB), INTENT(INOUT) :: pxpl(-kmu:kmu)
-  REAL(KIND=JPRB), INTENT(INOUT) :: pbp(0:knt, 0:kmu, -kmu:kmu)
-  REAL(KIND=JPRB), INTENT(INOUT) :: pbpb(0:knt, 0:kmu, -kmu:kmu)
+  INTEGER(KIND=JPIM), INTENT(IN) :: KIS
+  REAL(KIND=JPRB), INTENT(IN) :: PBETAL(0:KNT, 0:KNANG)
+  REAL(KIND=JPRB), INTENT(INOUT) :: PBETALB(0:KNT, 0:KNANG)
+  REAL(KIND=JPRB), INTENT(IN) :: PPSL(0:KNANG, -1:KNANG, -KMU:KMU)
+  REAL(KIND=JPRB), INTENT(INOUT) :: PXPL(-KMU:KMU)
+  REAL(KIND=JPRB), INTENT(INOUT) :: PBP(0:KNT, 0:KMU, -KMU:KMU)
+  REAL(KIND=JPRB), INTENT(INOUT) :: PBPB(0:KNT, 0:KMU, -KMU:KMU)
 ! LOCAL VARIABLES
 ! ---------------
-  INTEGER(KIND=JPIM) :: j, jj, jjj, jlev
-  REAL(KIND=JPRB) :: zsbp, zbt
-  REAL(KIND=JPRB) :: zsbpb, zbtb
-  LOGICAL, DIMENSION(0:knt, 0:kmu, -kmu:kmu) :: ll_mask
-  LOGICAL, DIMENSION(0:knt, 0:kmu, -kmu:kmu) :: ll_mask0
+  INTEGER(KIND=JPIM) :: J, JJ, JJJ, JLEV
+  REAL(KIND=JPRB) :: ZSBP, ZBT
+  REAL(KIND=JPRB) :: ZSBPB, ZBTB
+  LOGICAL, DIMENSION(0:KNT, 0:KMU, -KMU:KMU) :: LL_MASK
+  LOGICAL, DIMENSION(0:KNT, 0:KMU, -KMU:KMU) :: LL_MASK0
   INTRINSIC ABS
-  REAL(KIND=JPRB) :: z_abs1(0:knt, 0:kmu, -kmu:kmu)
+  REAL(KIND=JPRB) :: Z_ABS1(0:KNT, 0:KMU, -KMU:KMU)
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -66,45 +66,45 @@ IMPLICIT NONE
 
   IF (LHOOK) CALL DR_HOOK('KERNEL_PBP_AD',0,ZHOOK_HANDLE)
 
-  CALL PUSHREAL8ARRAY(pbp, 27*26*51)
+  CALL PUSHREAL8ARRAY(PBP, 27*26*51)
 
 ! INITIALIZATION OF VARIABLES
 ! ---------------------------
 
-  pbp(:, :, :) = 0.0_JPRB
-  DO jlev=0,knt
-    DO j=0,kmu
-      DO jj=-kmu,kmu
-        zsbp = 0.0_JPRB
-        DO jjj=kis,knang
-          zbt = pbetal(jlev, jjj)
-          zsbp = zsbp + ppsl(kis, jjj, j)*ppsl(kis, jjj, jj)*zbt
+  PBP(:, :, :) = 0.0_JPRB
+  DO JLEV=0,KNT
+    DO J=0,KMU
+      DO JJ=-KMU,KMU
+        ZSBP = 0.0_JPRB
+        DO JJJ=KIS,KNANG
+          ZBT = PBETAL(JLEV, JJJ)
+          ZSBP = ZSBP + PPSL(KIS, JJJ, J)*PPSL(KIS, JJJ, JJ)*ZBT
         ENDDO
-        pbp(jlev, j, jj) = zsbp
+        PBP(JLEV, J, JJ) = ZSBP
       ENDDO
     ENDDO
   ENDDO
-  ll_mask(:, :, :) = pbp(:, :, :)  >=  0.0
-  WHERE (ll_mask(:, :, :)) 
-    z_abs1 = pbp(:, :, :)
+  LL_MASK(:, :, :) = PBP(:, :, :)  >=  0.0
+  WHERE (LL_MASK(:, :, :)) 
+    Z_ABS1 = PBP(:, :, :)
   ELSEWHERE
-    z_abs1 = -pbp(:, :, :)
+    Z_ABS1 = -PBP(:, :, :)
   ENDWHERE
-  ll_mask0 = z_abs1  <   zeps
-  WHERE (ll_mask0) pbpb(:, :, :) = 0._JPRB
-  DO jlev=knt,0,-1
-    DO j=kmu,0,-1
-      DO jj=kmu,-kmu,-1
-        zsbpb = pbpb(jlev, j, jj)
-        pbpb(jlev, j, jj) = 0._JPRB
-        DO jjj=knang,kis,-1
-          zbtb = ppsl(kis, jjj, jj)*ppsl(kis, jjj, j)*zsbpb
-          pbetalb(jlev, jjj) = pbetalb(jlev, jjj) + zbtb
+  LL_MASK0 = Z_ABS1  <   ZEPS
+  WHERE (LL_MASK0) PBPB(:, :, :) = 0._JPRB
+  DO JLEV=KNT,0,-1
+    DO J=KMU,0,-1
+      DO JJ=KMU,-KMU,-1
+        ZSBPB = PBPB(JLEV, J, JJ)
+        PBPB(JLEV, J, JJ) = 0._JPRB
+        DO JJJ=KNANG,KIS,-1
+          ZBTB = PPSL(KIS, JJJ, JJ)*PPSL(KIS, JJJ, J)*ZSBPB
+          PBETALB(JLEV, JJJ) = PBETALB(JLEV, JJJ) + ZBTB
         ENDDO
       ENDDO
     ENDDO
   ENDDO
-  CALL POPREAL8ARRAY(pbp, 27*26*51)
+  CALL POPREAL8ARRAY(PBP, 27*26*51)
 
   IF (LHOOK) CALL DR_HOOK('KERNEL_PBP_AD',1,ZHOOK_HANDLE)
 

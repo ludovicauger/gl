@@ -1,4 +1,4 @@
-SUBROUTINE SETIMZERO(ydcv)
+SUBROUTINE SETIMZERO(YDCV)
 
 !     Purpose.
 !     --------
@@ -27,9 +27,9 @@ USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD , DEALLOCATE_SPEC,
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: ydcv 
-TYPE(SPECTRAL_FIELD) :: ylsp
-INTEGER(KIND=JPIM) :: jf,jn,ii,j3d,joff,ioff,jl,jm,im,icomp,jcomp
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDCV 
+TYPE(SPECTRAL_FIELD) :: YLSP
+INTEGER(KIND=JPIM) :: JF,JN,II,J3D,JOFF,IOFF,JL,JM,IM,ICOMP,JCOMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
@@ -38,160 +38,160 @@ IF (LHOOK) CALL DR_HOOK('SETIMZERO',0,ZHOOK_HANDLE)
 ASSOCIATE(NPROCM=>YRMP%NPROCM)
 
 IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
-  IF (ydcv%linitcv .AND..NOT.YDCV%lwaveletjb) THEN
-    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
-    DO jf=1,ylsp%ns2d
-      ii=(jf-1)*ylsp%nspec2
-      DO jn=0,ylsp%nsmax
-        ii=ii+2                          ! skip real part
-        ydcv%initcv%data(ii)=0.0_JPRB
+  IF (YDCV%LINITCV .AND..NOT.YDCV%LWAVELETJB) THEN
+    CALL INQ_SPEC(YLSP,YDCV%NSMAX,YDCV%NMSMAX,YDCV%NS3D,YDCV%NS2D)
+    DO JF=1,YLSP%NS2D
+      II=(JF-1)*YLSP%NSPEC2
+      DO JN=0,YLSP%NSMAX
+        II=II+2                          ! skip real part
+        YDCV%INITCV%DATA(II)=0.0_JPRB
       ENDDO
     ENDDO
-    j3d=ylsp%ns2d*ylsp%nspec2
-    DO jf=1,ylsp%ns3d
-      ioff=j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
-      DO jn=0,ylsp%nsmax
-        joff=ioff+(2*jn+1)*ylsp%nflevl   ! skip real part
-        DO jl=1,ylsp%nflevl
-          ydcv%initcv%data(joff+jl)=0.0_JPRB
+    J3D=YLSP%NS2D*YLSP%NSPEC2
+    DO JF=1,YLSP%NS3D
+      IOFF=J3D+(JF-1)*YLSP%NSPEC2*YLSP%NFLEVL
+      DO JN=0,YLSP%NSMAX
+        JOFF=IOFF+(2*JN+1)*YLSP%NFLEVL   ! skip real part
+        DO JL=1,YLSP%NFLEVL
+          YDCV%INITCV%DATA(JOFF+JL)=0.0_JPRB
         ENDDO
       ENDDO
     ENDDO
-    CALL deallocate_spec(ylsp)
+    CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
 
-  IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d)
-    icomp=0
-    DO jcomp=1,ydcv%nmoderr
-      DO jf=1,ylsp%ns2d
-        ii=icomp+(jf-1)*ylsp%nspec2
-        DO jn=0,ylsp%nsmax
-          ii=ii+2                        ! skip real part
-          ydcv%moderr(ii)=0.0_JPRB
+  IF (YDCV%NMODERR>0) THEN
+    CALL INQ_SPEC(YLSP,YDCV%NSERR,YDCV%NSERR,YDCV%NVE3D,YDCV%NVE2D)
+    ICOMP=0
+    DO JCOMP=1,YDCV%NMODERR
+      DO JF=1,YLSP%NS2D
+        II=ICOMP+(JF-1)*YLSP%NSPEC2
+        DO JN=0,YLSP%NSMAX
+          II=II+2                        ! skip real part
+          YDCV%MODERR(II)=0.0_JPRB
         ENDDO
       ENDDO
-      j3d=ylsp%ns2d*ylsp%nspec2-1
-      DO jf=1,ylsp%ns3d
-        ioff=icomp+j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
-        DO jn=0,ylsp%nsmax
-          joff=ioff+(2*jn+1)*ylsp%nflevl ! skip real part
-          DO jl=1,ylsp%nflevl
-            ydcv%moderr(joff+jl)=0.0_JPRB
+      J3D=YLSP%NS2D*YLSP%NSPEC2-1
+      DO JF=1,YLSP%NS3D
+        IOFF=ICOMP+J3D+(JF-1)*YLSP%NSPEC2*YLSP%NFLEVL
+        DO JN=0,YLSP%NSMAX
+          JOFF=IOFF+(2*JN+1)*YLSP%NFLEVL ! skip real part
+          DO JL=1,YLSP%NFLEVL
+            YDCV%MODERR(JOFF+JL)=0.0_JPRB
           ENDDO
         ENDDO
       ENDDO
-      icomp=icomp+ylsp%nspsizel
+      ICOMP=ICOMP+YLSP%NSPSIZEL
     ENDDO
-    CALL deallocate_spec(ylsp)
+    CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
 
 ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
-  IF (ydcv%linitcv.AND..NOT.YDCV%lwaveletjb) THEN
-    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
-    DO jf=1,ylsp%ns2d
-      ii=(jf-1)*ylsp%nspec2
-      DO jn=0,ylsp%nsmax
-        ii=ii+3  ! skip real part to coeff number 3
-        ydcv%initcv%data(ii)=0.0_JPRB
-        ii=ii+1  ! skip real part to coeff number 4
-        ydcv%initcv%data(ii)=0.0_JPRB
+  IF (YDCV%LINITCV.AND..NOT.YDCV%LWAVELETJB) THEN
+    CALL INQ_SPEC(YLSP,YDCV%NSMAX,YDCV%NMSMAX,YDCV%NS3D,YDCV%NS2D)
+    DO JF=1,YLSP%NS2D
+      II=(JF-1)*YLSP%NSPEC2
+      DO JN=0,YLSP%NSMAX
+        II=II+3  ! skip real part to coeff number 3
+        YDCV%INITCV%DATA(II)=0.0_JPRB
+        II=II+1  ! skip real part to coeff number 4
+        YDCV%INITCV%DATA(II)=0.0_JPRB
       ENDDO
     ENDDO
-    j3d=ylsp%ns2d*ylsp%nspec2
-    DO jf=1,ylsp%ns3d
-      ioff=j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
-      DO jn=0,ylsp%nsmax
-        joff=ioff+(4*jn+2)*ylsp%nflevl  ! skip real part from coeffs 1 and 2
-        DO jl=1,ylsp%nflevl
-          ydcv%initcv%data(joff+jl)=0.0_JPRB              ! go to imaginary part of coeff number 3
-          ydcv%initcv%data(joff+jl+ylsp%nflevl)=0.0_JPRB ! go to imaginary part of coeff number 4
+    J3D=YLSP%NS2D*YLSP%NSPEC2
+    DO JF=1,YLSP%NS3D
+      IOFF=J3D+(JF-1)*YLSP%NSPEC2*YLSP%NFLEVL
+      DO JN=0,YLSP%NSMAX
+        JOFF=IOFF+(4*JN+2)*YLSP%NFLEVL  ! skip real part from coeffs 1 and 2
+        DO JL=1,YLSP%NFLEVL
+          YDCV%INITCV%DATA(JOFF+JL)=0.0_JPRB              ! go to imaginary part of coeff number 3
+          YDCV%INITCV%DATA(JOFF+JL+YLSP%NFLEVL)=0.0_JPRB ! go to imaginary part of coeff number 4
         ENDDO
       ENDDO
     ENDDO
-    CALL deallocate_spec(ylsp)
+    CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
 
-  IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d)
-    DO jf=1,ylsp%ns2d
-      ii=(jf-1)*ylsp%nspec2
-      DO jn=0,ylsp%nsmax
-        ii=ii+3  ! skip real part to coeff number 3
-        ydcv%moderr(ii)=0.0_JPRB
-        ii=ii+1  ! skip real part to coeff number 4
-        ydcv%moderr(ii)=0.0_JPRB
+  IF (YDCV%NMODERR>0) THEN
+    CALL INQ_SPEC(YLSP,YDCV%NSERR,YDCV%NSERR,YDCV%NVE3D,YDCV%NVE2D)
+    DO JF=1,YLSP%NS2D
+      II=(JF-1)*YLSP%NSPEC2
+      DO JN=0,YLSP%NSMAX
+        II=II+3  ! skip real part to coeff number 3
+        YDCV%MODERR(II)=0.0_JPRB
+        II=II+1  ! skip real part to coeff number 4
+        YDCV%MODERR(II)=0.0_JPRB
       ENDDO
     ENDDO
-    j3d=ylsp%ns2d*ylsp%nspec2-1
-    DO jf=1,ylsp%ns3d
-      ioff=j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
-      DO jn=0,ylsp%nsmax
-        joff=ioff+(4*jn+2)*ylsp%nflevl  ! skip real part from coeffs 1 and 2
-        DO jl=1,ylsp%nflevl
-          ydcv%moderr(joff+jl)=0.0_JPRB              ! go to imaginary part of coeff number 3
-          ydcv%moderr(joff+jl+ylsp%nflevl)=0.0_JPRB ! go to imaginary part of coeff number 4
+    J3D=YLSP%NS2D*YLSP%NSPEC2-1
+    DO JF=1,YLSP%NS3D
+      IOFF=J3D+(JF-1)*YLSP%NSPEC2*YLSP%NFLEVL
+      DO JN=0,YLSP%NSMAX
+        JOFF=IOFF+(4*JN+2)*YLSP%NFLEVL  ! skip real part from coeffs 1 and 2
+        DO JL=1,YLSP%NFLEVL
+          YDCV%MODERR(JOFF+JL)=0.0_JPRB              ! go to imaginary part of coeff number 3
+          YDCV%MODERR(JOFF+JL+YLSP%NFLEVL)=0.0_JPRB ! go to imaginary part of coeff number 4
         ENDDO
       ENDDO
     ENDDO
-    CALL deallocate_spec(ylsp)
+    CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
 ENDIF
 
 IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
-  IF (ydcv%linitcv.AND..NOT.YDCV%lwaveletjb) THEN
-    CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d)
-    DO jf=1,ylsp%ns2d
-      ii=(jf-1)*ylsp%nspec2
-      DO jm=1,ylsp%nump
-        im=yrlap%myms(jm)
-        joff=ii+ylsp%nesm0(im)+1  ! go to imaginary part of coeff number 2
-        ydcv%initcv%data(joff)=0.0_JPRB
-        joff=joff+2                  ! go to imaginary part of coeff number 4
-        ydcv%initcv%data(joff)=0.0_JPRB
+  IF (YDCV%LINITCV.AND..NOT.YDCV%LWAVELETJB) THEN
+    CALL INQ_SPEC(YLSP,YDCV%NSMAX,YDCV%NMSMAX,YDCV%NS3D,YDCV%NS2D)
+    DO JF=1,YLSP%NS2D
+      II=(JF-1)*YLSP%NSPEC2
+      DO JM=1,YLSP%NUMP
+        IM=YRLAP%MYMS(JM)
+        JOFF=II+YLSP%NESM0(IM)+1  ! go to imaginary part of coeff number 2
+        YDCV%INITCV%DATA(JOFF)=0.0_JPRB
+        JOFF=JOFF+2                  ! go to imaginary part of coeff number 4
+        YDCV%INITCV%DATA(JOFF)=0.0_JPRB
       ENDDO
     ENDDO
-    j3d=ylsp%ns2d*ylsp%nspec2
-    DO jf=1,ylsp%ns3d
-      ioff=j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
-      DO jm=1,ylsp%nump
-        im=yrlap%myms(jm)
-        joff=ioff+(ylsp%nesm0(im)-1)*ylsp%nflevl  ! skip to next segment n=0
-        DO jl=1,ylsp%nflevl
-          ydcv%initcv%data(joff+jl+ylsp%nflevl)=0.0_JPRB    ! go to imaginary part of coeff number 2
-          ydcv%initcv%data(joff+jl+3*ylsp%nflevl)=0.0_JPRB  ! go to imaginary part of coeff number 4
+    J3D=YLSP%NS2D*YLSP%NSPEC2
+    DO JF=1,YLSP%NS3D
+      IOFF=J3D+(JF-1)*YLSP%NSPEC2*YLSP%NFLEVL
+      DO JM=1,YLSP%NUMP
+        IM=YRLAP%MYMS(JM)
+        JOFF=IOFF+(YLSP%NESM0(IM)-1)*YLSP%NFLEVL  ! skip to next segment n=0
+        DO JL=1,YLSP%NFLEVL
+          YDCV%INITCV%DATA(JOFF+JL+YLSP%NFLEVL)=0.0_JPRB    ! go to imaginary part of coeff number 2
+          YDCV%INITCV%DATA(JOFF+JL+3*YLSP%NFLEVL)=0.0_JPRB  ! go to imaginary part of coeff number 4
         ENDDO
       ENDDO
     ENDDO
-    CALL deallocate_spec(ylsp)
+    CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
 
-  IF (ydcv%nmoderr>0) THEN
-    CALL inq_spec(ylsp,ydcv%nserr,ydcv%nserr,ydcv%nve3d,ydcv%nve2d)
-    DO jf=1,ylsp%ns2d
-      ii=(jf-1)*ylsp%nspec2
-      DO jm=1,ylsp%nump
-        im=yrlap%myms(jm)
-        ii=ii+ylsp%nesm0(im)+1  ! go to imaginary part of coeff number 2
-        ydcv%moderr(ii)=0.0_JPRB
-        ii=ii+2                  ! go to imaginary part of coeff number 4
-        ydcv%moderr(ii)=0.0_JPRB
+  IF (YDCV%NMODERR>0) THEN
+    CALL INQ_SPEC(YLSP,YDCV%NSERR,YDCV%NSERR,YDCV%NVE3D,YDCV%NVE2D)
+    DO JF=1,YLSP%NS2D
+      II=(JF-1)*YLSP%NSPEC2
+      DO JM=1,YLSP%NUMP
+        IM=YRLAP%MYMS(JM)
+        II=II+YLSP%NESM0(IM)+1  ! go to imaginary part of coeff number 2
+        YDCV%MODERR(II)=0.0_JPRB
+        II=II+2                  ! go to imaginary part of coeff number 4
+        YDCV%MODERR(II)=0.0_JPRB
       ENDDO
     ENDDO
-    j3d=ylsp%ns2d*ylsp%nspec2-1
-    DO jf=1,ylsp%ns3d
-      ioff=j3d+(jf-1)*ylsp%nspec2*ylsp%nflevl
-      joff=ioff
-      DO jm=1,ylsp%nump
-        im=yrlap%myms(jm)
-        joff=joff+(ylsp%nesm0(im)-1)*ylsp%nflevl  ! skip to next segment n=0
-        DO jl=1,ylsp%nflevl
-          ydcv%moderr(joff+jl+ylsp%nflevl)=0.0_JPRB    ! go to imaginary part of coeff number 2
-          ydcv%moderr(joff+jl+3*ylsp%nflevl)=0.0_JPRB  ! go to imaginary part of coeff number 4
+    J3D=YLSP%NS2D*YLSP%NSPEC2-1
+    DO JF=1,YLSP%NS3D
+      IOFF=J3D+(JF-1)*YLSP%NSPEC2*YLSP%NFLEVL
+      JOFF=IOFF
+      DO JM=1,YLSP%NUMP
+        IM=YRLAP%MYMS(JM)
+        JOFF=JOFF+(YLSP%NESM0(IM)-1)*YLSP%NFLEVL  ! skip to next segment n=0
+        DO JL=1,YLSP%NFLEVL
+          YDCV%MODERR(JOFF+JL+YLSP%NFLEVL)=0.0_JPRB    ! go to imaginary part of coeff number 2
+          YDCV%MODERR(JOFF+JL+3*YLSP%NFLEVL)=0.0_JPRB  ! go to imaginary part of coeff number 4
         ENDDO
       ENDDO
     ENDDO
-    CALL deallocate_spec(ylsp)
+    CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
 ENDIF
 

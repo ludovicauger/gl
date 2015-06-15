@@ -1,7 +1,7 @@
 !*********************** SUBROUTINE SUBLAYER *************************
 
-   SUBROUTINE SUBLAYER(pz1,pz2,pz3,px1,px2,ldgradps, &
-                &       pt1,pt2,pw1,pw2,pzs1,pzs2,pzps)
+   SUBROUTINE SUBLAYER(PZ1,PZ2,PZ3,PX1,PX2,LDGRADPS, &
+                &       PT1,PT2,PW1,PW2,PZS1,PZS2,PZPS)
 !     
 !-----------------------------------------------------------------------
 !     
@@ -108,15 +108,15 @@
 !     
 ! --- Subroutine arguments
 !                              
-      LOGICAL, INTENT(in) :: ldgradps
-      REAL(KIND=JPRB), INTENT(in)    :: pz1,pz2,pz3,px1,px2,pt1,pt2,pzs1,pzs2
-      REAL(KIND=JPRB), INTENT(out)    :: pw1,pw2,pzps
+      LOGICAL, INTENT(IN) :: LDGRADPS
+      REAL(KIND=JPRB), INTENT(IN)    :: PZ1,PZ2,PZ3,PX1,PX2,PT1,PT2,PZS1,PZS2
+      REAL(KIND=JPRB), INTENT(OUT)    :: PW1,PW2,PZPS
 !     
 ! --- Local scalars and arrays
 !               
-      REAL(KIND=JPRB)    :: zy1,zy2,ztot,zd,zd2,zw10,zw20,zdz,zdx,zdy,zdzd,zdxd,zg1,zg2
-      REAL(KIND=JPRB)    :: za1,za2,zaa1
-      INTEGER(KIND=JPIM) :: ibot,itop
+      REAL(KIND=JPRB)    :: ZY1,ZY2,ZTOT,ZD,ZD2,ZW10,ZW20,ZDZ,ZDX,ZDY,ZDZD,ZDXD,ZG1,ZG2
+      REAL(KIND=JPRB)    :: ZA1,ZA2,ZAA1
+      INTEGER(KIND=JPIM) :: IBOT,ITOP
       REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -126,69 +126,69 @@
 ! --- Identify and set upper and lower boundaries of
 !     integration/averaging layers (zy1 and zy2)
 
-      itop=0
-      ibot=0
-      if (pz1 < pz3) then
-         zy1=pz1
-         if (px1 > pz1) then
-            zy1=px1
-            itop=1
-         endif
-         zy2=pz2
-         if (px2 < pz2) then
-            zy2=px2
-            ibot=1
-         endif
-      else
-         zy1=pz2
-         if (px1 > pz2) then
-            zy1=px1
-            itop=1
-         endif
-         zy2=pz1
-         if (px2 < pz1) then
-            zy2=px2
-            ibot=1
-         endif
-      endif
+      ITOP=0
+      IBOT=0
+      IF (PZ1 < PZ3) THEN
+         ZY1=PZ1
+         IF (PX1 > PZ1) THEN
+            ZY1=PX1
+            ITOP=1
+         ENDIF
+         ZY2=PZ2
+         IF (PX2 < PZ2) THEN
+            ZY2=PX2
+            IBOT=1
+         ENDIF
+      ELSE
+         ZY1=PZ2
+         IF (PX1 > PZ2) THEN
+            ZY1=PX1
+            ITOP=1
+         ENDIF
+         ZY2=PZ1
+         IF (PX2 < PZ1) THEN
+            ZY2=PX2
+            IBOT=1
+         ENDIF
+      ENDIF
 
 ! --- Set weights for forward interpolator and linear model contribution to TLM
 
-      zdy=zy2-zy1
-      zdz=pz1-pz2
-      if (abs(zdz) < 1E-15) then
-         print*,'SUBLAYER: ERROR: zdz is <=0. zdz = ',zdz
-         print*,'pz1,pz2,pz3 = ',pz1,pz2,pz3
-         print*,'px1,px2    = ',px1,px2
-         print*,'pt1,pt2    = ',pt1,pt2
+      ZDY=ZY2-ZY1
+      ZDZ=PZ1-PZ2
+      IF (ABS(ZDZ) < 1E-15) THEN
+         PRINT*,'SUBLAYER: ERROR: zdz is <=0. zdz = ',ZDZ
+         PRINT*,'pz1,pz2,pz3 = ',PZ1,PZ2,PZ3
+         PRINT*,'px1,px2    = ',PX1,PX2
+         PRINT*,'pt1,pt2    = ',PT1,PT2
          CALL ABOR1('SUBLAYER: zdz is <= 0.')
-      else
-         zdzd=1.0/zdz
-      endif
-      pw1=(pz1-zy1)*zdzd*zdy
-      pw2=(pz1-zy2)*zdzd*zdy
-      zw10=pw1
-      zw20=pw2
-      zdx=(px2-px1)
-      if (abs(zdx) < 1E-10) then
-         print*,'SUBLAYER: ERROR: zdx is <=0. zdx = ',zdx
-         print*,'pz1,pz2,pz3 = ',pz1,pz2,pz3
-         print*,'px1,px2    = ',px1,px2
-         print*,'pt1,pt2    = ',pt1,pt2
+      ELSE
+         ZDZD=1.0/ZDZ
+      ENDIF
+      PW1=(PZ1-ZY1)*ZDZD*ZDY
+      PW2=(PZ1-ZY2)*ZDZD*ZDY
+      ZW10=PW1
+      ZW20=PW2
+      ZDX=(PX2-PX1)
+      IF (ABS(ZDX) < 1E-10) THEN
+         PRINT*,'SUBLAYER: ERROR: zdx is <=0. zdx = ',ZDX
+         PRINT*,'pz1,pz2,pz3 = ',PZ1,PZ2,PZ3
+         PRINT*,'px1,px2    = ',PX1,PX2
+         PRINT*,'pt1,pt2    = ',PT1,PT2
          CALL ABOR1('SUBLAYER: zdx is <= 0.')
-      else
-         zdxd=1.0/zdx
-      endif
+      ELSE
+         ZDXD=1.0/ZDX
+      ENDIF
 
-      zd=(px2-pz2)*zdxd
-      if (pz1 < pz3.and.ibot == 0) then
-         pw1=pw1+pw2*zd
-         pw2=pw2*(1.0-zd)
-      elseif (pz1 > pz3.and.itop == 0) then
-         pw2=pw2+pw1*(1.0-zd)
-         pw1=pw1*zd
-      endif
-      ztot=pt1*pw1+pt2*pw2
+      ZD=(PX2-PZ2)*ZDXD
+      IF (PZ1 < PZ3.AND.IBOT == 0) THEN
+         PW1=PW1+PW2*ZD
+         PW2=PW2*(1.0-ZD)
+      ELSEIF (PZ1 > PZ3.AND.ITOP == 0) THEN
+         PW2=PW2+PW1*(1.0-ZD)
+         PW1=PW1*ZD
+      ENDIF
+      ZTOT=PT1*PW1+PT2*PW2
 !     
 ! --- Provide linearized contribution of non-linear model component 
 !     to TLM (gradients w.r.t. Ps)
@@ -199,56 +199,56 @@
 !     the model surface. This will result in differences from gradients
 !     calculated using finite differences.
 
-      IF (ldgradps) THEN
+      IF (LDGRADPS) THEN
 
 !        Determine gradient of 'ztot' w.r.t. px1
 
-         if (itop == 1) then
-            za1=-(zdy+(pz1-zy1))*zdzd 
-            za2=-(pz1-zy2)*zdzd
-         else
-            za1=0.0
-            za2=0.0
-         endif
+         IF (ITOP == 1) THEN
+            ZA1=-(ZDY+(PZ1-ZY1))*ZDZD 
+            ZA2=-(PZ1-ZY2)*ZDZD
+         ELSE
+            ZA1=0.0
+            ZA2=0.0
+         ENDIF
 
-         zd2=1.0-zd
-         if (pz1 < pz3.and.ibot == 0) then
-            zaa1=zw20*zd*zdxd
-            za1=za1+za2*zd+zaa1
-            za2=za2*zd2-zaa1
-         elseif (pz1 > pz3.and.itop == 0) then
-            zaa1=zw10*zd*zdxd
-            za2=-zaa1
-            za1=zaa1
-         endif
+         ZD2=1.0-ZD
+         IF (PZ1 < PZ3.AND.IBOT == 0) THEN
+            ZAA1=ZW20*ZD*ZDXD
+            ZA1=ZA1+ZA2*ZD+ZAA1
+            ZA2=ZA2*ZD2-ZAA1
+         ELSEIF (PZ1 > PZ3.AND.ITOP == 0) THEN
+            ZAA1=ZW10*ZD*ZDXD
+            ZA2=-ZAA1
+            ZA1=ZAA1
+         ENDIF
 
-         zg1=za1*pt1+za2*pt2
+         ZG1=ZA1*PT1+ZA2*PT2
 !                      
 !        Determine gradient of 'ztot' w.r.t. px2
 
-         if (ibot == 1) then
-            za1=zdzd*(pz1-zy1)
-            za2=((pz1-zy2)-zdy)*zdzd
-         else
-            za1=0.0
-            za2=0.0
-         endif
+         IF (IBOT == 1) THEN
+            ZA1=ZDZD*(PZ1-ZY1)
+            ZA2=((PZ1-ZY2)-ZDY)*ZDZD
+         ELSE
+            ZA1=0.0
+            ZA2=0.0
+         ENDIF
 
-         if (pz1 < pz3.and.ibot == 0) then
-            zaa1=zw20*zd2*zdxd
-            za1=zaa1
-            za2=-zaa1
-         elseif (pz1 > pz3.and.itop == 0) then
-            zaa1=zw10*zd2*zdxd
-            za2=za2+za1*zd2-zaa1
-            za1=za1*zd+zaa1
-         endif
+         IF (PZ1 < PZ3.AND.IBOT == 0) THEN
+            ZAA1=ZW20*ZD2*ZDXD
+            ZA1=ZAA1
+            ZA2=-ZAA1
+         ELSEIF (PZ1 > PZ3.AND.ITOP == 0) THEN
+            ZAA1=ZW10*ZD2*ZDXD
+            ZA2=ZA2+ZA1*ZD2-ZAA1
+            ZA1=ZA1*ZD+ZAA1
+         ENDIF
 
-         zg2=za1*pt1+za2*pt2
+         ZG2=ZA1*PT1+ZA2*PT2
 
 !        Accumulate for gradient w.r.t. Ps
 
-         pzps=pzps+zg1*pzs1+zg2*pzs2
+         PZPS=PZPS+ZG1*PZS1+ZG2*PZS2
 
       ENDIF
 

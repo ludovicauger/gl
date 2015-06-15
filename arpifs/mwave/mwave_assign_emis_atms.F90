@@ -1,4 +1,4 @@
-subroutine mwave_assign_emis_atms ( ksat, kchan, ldseaice, pemis_min, pdemis, kmap)
+SUBROUTINE MWAVE_ASSIGN_EMIS_ATMS ( KSAT, KCHAN, LDSEAICE, PEMIS_MIN, PDEMIS, KMAP)
 
 !**** Emissivity assignments for ATMS over land and sea-ice 
 
@@ -13,54 +13,54 @@ subroutine mwave_assign_emis_atms ( ksat, kchan, ldseaice, pemis_min, pdemis, km
 !**** MODULES      
 
 !* KIND     
-use parkind1,   only: jpim, jprb
-use yomhook ,   only: lhook, dr_hook
+USE PARKIND1,   ONLY: JPIM, JPRB
+USE YOMHOOK ,   ONLY: LHOOK, DR_HOOK
 
-use yommwave, only: mwave_id
+USE YOMMWAVE, ONLY: MWAVE_ID
 
-implicit none
+IMPLICIT NONE
 
-integer (kind=jpim),    intent (in)    :: ksat, kchan ! Satellite number in mwave_id; number of channels
-logical,                intent (in)    :: ldseaice    ! Sea ice (true) or land (false)
-real (kind=jprb),       intent (out)   :: pemis_min(kchan) ! Minimum acceptable emissivity retrieval   
-real (kind=jprb),       intent (out)   :: pdemis(kchan) ! Maximum acceptable emissivity difference in atlas/retrieval mode
-integer(kind=jpim),     intent (out)   :: kmap(kchan) ! Channel to supply emissivity retrieval 
+INTEGER (KIND=JPIM),    INTENT (IN)    :: KSAT, KCHAN ! Satellite number in mwave_id; number of channels
+LOGICAL,                INTENT (IN)    :: LDSEAICE    ! Sea ice (true) or land (false)
+REAL (KIND=JPRB),       INTENT (OUT)   :: PEMIS_MIN(KCHAN) ! Minimum acceptable emissivity retrieval   
+REAL (KIND=JPRB),       INTENT (OUT)   :: PDEMIS(KCHAN) ! Maximum acceptable emissivity difference in atlas/retrieval mode
+INTEGER(KIND=JPIM),     INTENT (OUT)   :: KMAP(KCHAN) ! Channel to supply emissivity retrieval 
 
-integer (kind=jpim) :: i91h, i150h
-real (kind=jprb) :: zhook_handle
+INTEGER (KIND=JPIM) :: I91H, I150H
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
-if (lhook) call dr_hook('MWAVE_ASSIGN_EMIS_ATMS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('MWAVE_ASSIGN_EMIS_ATMS',0,ZHOOK_HANDLE)
 
-i91h  = mwave_id(ksat)%i91h
-i150h = mwave_id(ksat)%i150h
+I91H  = MWAVE_ID(KSAT)%I91H
+I150H = MWAVE_ID(KSAT)%I150H
 
-kmap(:)    = -1
-pdemis(:) = 0.07_JPRB
-pemis_min(:) = 0.55_JPRB
+KMAP(:)    = -1
+PDEMIS(:) = 0.07_JPRB
+PEMIS_MIN(:) = 0.55_JPRB
 
-if (.not. ldseaice) then
+IF (.NOT. LDSEAICE) THEN
 
   ! Land surfaces
-  kmap(mwave_id(ksat)%i150h)     = i91h
-  kmap(mwave_id(ksat)%i183pm7)   = i91h
-  kmap(mwave_id(ksat)%i183pm4_5) = i91h
-  kmap(mwave_id(ksat)%i183pm3)   = i91h
-  kmap(mwave_id(ksat)%i183pm1_8) = i91h
-  kmap(mwave_id(ksat)%i183pm1)   = i91h
+  KMAP(MWAVE_ID(KSAT)%I150H)     = I91H
+  KMAP(MWAVE_ID(KSAT)%I183PM7)   = I91H
+  KMAP(MWAVE_ID(KSAT)%I183PM4_5) = I91H
+  KMAP(MWAVE_ID(KSAT)%I183PM3)   = I91H
+  KMAP(MWAVE_ID(KSAT)%I183PM1_8) = I91H
+  KMAP(MWAVE_ID(KSAT)%I183PM1)   = I91H
 
-else
+ELSE
 
   ! Sea-ice
-  pemis_min(i150h) = 0.65_JPRB
-  kmap(mwave_id(ksat)%i150h)     = i91h
-  kmap(mwave_id(ksat)%i183pm7)   = i150h
-  kmap(mwave_id(ksat)%i183pm4_5) = i150h
-  kmap(mwave_id(ksat)%i183pm3)   = i150h
-  kmap(mwave_id(ksat)%i183pm1_8) = i150h
-  kmap(mwave_id(ksat)%i183pm1)   = i150h
+  PEMIS_MIN(I150H) = 0.65_JPRB
+  KMAP(MWAVE_ID(KSAT)%I150H)     = I91H
+  KMAP(MWAVE_ID(KSAT)%I183PM7)   = I150H
+  KMAP(MWAVE_ID(KSAT)%I183PM4_5) = I150H
+  KMAP(MWAVE_ID(KSAT)%I183PM3)   = I150H
+  KMAP(MWAVE_ID(KSAT)%I183PM1_8) = I150H
+  KMAP(MWAVE_ID(KSAT)%I183PM1)   = I150H
 
-endif
+ENDIF
 
-if (lhook) call dr_hook('MWAVE_ASSIGN_EMIS_ATMS',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('MWAVE_ASSIGN_EMIS_ATMS',1,ZHOOK_HANDLE)
 
-end subroutine mwave_assign_emis_atms
+END SUBROUTINE MWAVE_ASSIGN_EMIS_ATMS

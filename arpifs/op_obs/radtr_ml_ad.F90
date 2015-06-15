@@ -348,9 +348,9 @@ PACKET_LOOP: DO JJPACK=1,IPACK
    
   ! all-sky channel mask, before resetting ICHID!!
   IF (EC_OPTS%LCLOUD) THEN
-     LCHID(1:ICHPF) = .True. ! set the all-sky channel mask to true for all channels in case no mask is provided
+     LCHID(1:ICHPF) = .TRUE. ! set the all-sky channel mask to true for all channels in case no mask is provided
   ELSE
-     LCHID(1:ICHPF) = .False.
+     LCHID(1:ICHPF) = .FALSE.
   ENDIF
    
   ! Reset channel numbers to the values in the reduced set initialised in 

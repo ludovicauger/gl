@@ -236,13 +236,13 @@ IF (LR2D) THEN
 
       ! * DEFINE (4,5) WAVE (ON REAL SPHERE)
       IF (MYSETW == NPROCM(IM)) THEN
-        ZSPVOR(1,NASM0(IM)+(IN-IM)*2)=-0.5_JPRB*(7.848E-6_JPRB/945._JPRB)*REAL(IM*IM+3*IM+2,JPRB)/sqrt(11._JPRB/362880._JPRB)
-        ZSPEC(NASM0(IM)+(IN-IM)*2)=-0.5_JPRB*(7.848E-6_JPRB/945._JPRB)*REAL(IM*IM+3*IM+2,JPRB)/sqrt(11._JPRB/362880._JPRB)
+        ZSPVOR(1,NASM0(IM)+(IN-IM)*2)=-0.5_JPRB*(7.848E-6_JPRB/945._JPRB)*REAL(IM*IM+3*IM+2,JPRB)/SQRT(11._JPRB/362880._JPRB)
+        ZSPEC(NASM0(IM)+(IN-IM)*2)=-0.5_JPRB*(7.848E-6_JPRB/945._JPRB)*REAL(IM*IM+3*IM+2,JPRB)/SQRT(11._JPRB/362880._JPRB)
       ENDIF
       ! * DEFINE (0,1) WAVE (ON REAL SPHERE)
       IF (MYSETW == NPROCM(0)) THEN
-        ZSPVOR(1,NASM0(0)+2)=2._JPRB*7.848E-6_JPRB/sqrt(3._JPRB)
-        ZSPEC(NASM0(0)+2)=2._JPRB*7.848E-6_JPRB/sqrt(3._JPRB)
+        ZSPVOR(1,NASM0(0)+2)=2._JPRB*7.848E-6_JPRB/SQRT(3._JPRB)
+        ZSPEC(NASM0(0)+2)=2._JPRB*7.848E-6_JPRB/SQRT(3._JPRB)
       ENDIF
 
 
@@ -299,8 +299,8 @@ IF (LR2D) THEN
          DO JIR=0,MIN(1,IM)
             DO JN=IM,NSMAX
                INM=NASM0(IM)+(JN-IM)*2+JIR
-               IF( ABS(ZVORE(1,INM)) > 1.e-10  ) THEN
-                  print *,' other ', JN, IM, INM, NASM0(0)+2, NASM0(IM)+(JN-IM)*2, ZVORE(1,INM), & 
+               IF( ABS(ZVORE(1,INM)) > 1.E-10  ) THEN
+                  PRINT *,' other ', JN, IM, INM, NASM0(0)+2, NASM0(IM)+(JN-IM)*2, ZVORE(1,INM), & 
                        & ZSCALAR(2,INM), ZSPVOR(1,INM)
       ENDIF
             ENDDO
@@ -318,7 +318,7 @@ IF (LR2D) THEN
       ENDDO
 
       IF (MYSETW == NPROCM(0)) THEN
-         print *,' mean GEOP:',ZSCALAR(1,NASM0(0))
+         PRINT *,' mean GEOP:',ZSCALAR(1,NASM0(0))
          ZSPSP(NASM0(0))=ZSCALAR(1,NASM0(0))
       ENDIF
 

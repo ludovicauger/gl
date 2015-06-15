@@ -1,4 +1,4 @@
-subroutine n1cga (simul,K_N,YD_X,YD_B,YD_Q,YD_R,YD_V,YD_RM,P_EPSNEG,P_EPS2,K_ITER,K_IMP,K_IO,&
+SUBROUTINE N1CGA (SIMUL,K_N,YD_X,YD_B,YD_Q,YD_R,YD_V,YD_RM,P_EPSNEG,P_EPS2,K_ITER,K_IMP,K_IO,&
  & K_MODE,&
  & K_BFGSP,&
  & K_M0,K_NYS0,K_JMIN0,K_JMAX0,YD_YBAR0,YD_SBAR0,P_SIZE0,&
@@ -12,7 +12,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND2  ,ONLY : JPRH
 
-use CONTROL_VECTORS
+USE CONTROL_VECTORS
 
 !-----------------------------------------------------------------------------
 
@@ -72,7 +72,7 @@ use CONTROL_VECTORS
 !-----------------------------------------------------------------------------
 
 IMPLICIT NONE
-external simul
+EXTERNAL SIMUL
 INTEGER(KIND=JPIM),INTENT(IN)      :: K_M0 
 INTEGER(KIND=JPIM),INTENT(INOUT)   :: K_M1 
 INTEGER(KIND=JPIM),INTENT(IN)      :: K_N
@@ -112,13 +112,13 @@ TYPE(CONTROL_VECTOR) ,INTENT(IN)   :: YD_YRS
 
 !-----------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) ::indic
+INTEGER(KIND=JPIM) ::INDIC
 REAL(KIND=JPRB) ::Z_F
 
 ! --- parameter
 
 REAL(KIND=JPRB) :: Z_PI
-parameter (Z_PI=3.1415927e0_JPRB)
+PARAMETER (Z_PI=3.1415927E0_JPRB)
 
 ! --- local variables
 !     restart=.true.:
@@ -135,11 +135,11 @@ parameter (Z_PI=3.1415927e0_JPRB)
 !     cost = (Ax,x)/2 - (b,x)
 !     x2 = |x|^2
 
-logical :: LL_RESTART
-INTEGER(KIND=JPIM) :: I_MITER,iterr,I_NITER,I_BITER,I_YSMODE
-character :: CL_SC
+LOGICAL :: LL_RESTART
+INTEGER(KIND=JPIM) :: I_MITER,ITERR,I_NITER,I_BITER,I_YSMODE
+CHARACTER :: CL_SC
 REAL(KIND=JPRB) :: Z_DANGLE,Z_AUX1,Z_COST,Z_MCOST,Z_COST0,Z_RR,Z_BETA
-REAL(KIND=JPRH) :: Z_R2I,Z_R2,Z_RM2,Z_PRR,pprr,Z_V2,Z_AVV,Z_X2,Z_BTX,Z_RTX,Z_GPERP,Z_SP,Z_RAYL,Z_ALPHA,Z_T
+REAL(KIND=JPRH) :: Z_R2I,Z_R2,Z_RM2,Z_PRR,PPRR,Z_V2,Z_AVV,Z_X2,Z_BTX,Z_RTX,Z_GPERP,Z_SP,Z_RAYL,Z_ALPHA,Z_T
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------------
@@ -160,16 +160,16 @@ IF (LHOOK) CALL DR_HOOK('N1CGA',0,ZHOOK_HANDLE)
 
 I_MITER=K_ITER
 I_NITER=K_N
-iterr=1
-I_BITER=int(sqrt(real(K_N*K_N*K_N,JPRB)))
+ITERR=1
+I_BITER=INT(SQRT(REAL(K_N*K_N*K_N,JPRB)))
 K_ITER=0
 Z_RR=1.0_JPRB
 Z_GPERP=0.0_JPRB
-if (K_SELECT == 0) CL_SC='S'
+IF (K_SELECT == 0) CL_SC='S'
 
 !     --- In my experience, it is better no doing restart
 
-LL_RESTART=.false.
+LL_RESTART=.FALSE.
 
 !     --- force initialize the l-BFGS matrix if appropriate
 
@@ -183,49 +183,49 @@ K_NYS1=0
 
 !     --- change of variable for x, r and b (RHS)
 
-YD_X%data = YD_X%data * YD_YS%data
-YD_R%data = 0.5_JPRB * YD_R%data * YD_YS%data
-YD_B%data = 0.5_JPRB * YD_B%data * YD_YS%data
+YD_X%DATA = YD_X%DATA * YD_YS%DATA
+YD_R%DATA = 0.5_JPRB * YD_R%DATA * YD_YS%DATA
+YD_B%DATA = 0.5_JPRB * YD_B%DATA * YD_YS%DATA
 YD_RM = YD_R
-call dpseuclid (K_N,YD_R,YD_R,Z_R2I)
+CALL DPSEUCLID (K_N,YD_R,YD_R,Z_R2I)
 Z_R2=Z_R2I
-if (Z_R2I == 0.0_JPRB) then
+IF (Z_R2I == 0.0_JPRB) THEN
   K_MODE=6
-  if (K_IMP > 0) write (K_IO,900)
-  goto 1000
-endif
-900 format(/4x,"n1cga-WARNING: zero initial residual")
+  IF (K_IMP > 0) WRITE (K_IO,900)
+  GOTO 1000
+ENDIF
+900 FORMAT(/4X,"n1cga-WARNING: zero initial residual")
 
 !     --- rm = Pr
 !         prr = <Pr,r>
 
 !      rm = r     ! Inutile a mon avis
 
-if (K_BFGSP == 2) then
-  call dbfgsl (K_N,YD_RM,K_M0,K_NYS0,K_JMIN0,K_JMAX0,YD_YBAR0,YD_SBAR0,P_RHO,P_SIZE0)
-endif
-call dpseuclid (K_N,YD_RM,YD_RM,Z_RM2)
-call dpseuclid (K_N,YD_R,YD_RM,Z_PRR)
+IF (K_BFGSP == 2) THEN
+  CALL DBFGSL (K_N,YD_RM,K_M0,K_NYS0,K_JMIN0,K_JMAX0,YD_YBAR0,YD_SBAR0,P_RHO,P_SIZE0)
+ENDIF
+CALL DPSEUCLID (K_N,YD_RM,YD_RM,Z_RM2)
+CALL DPSEUCLID (K_N,YD_R,YD_RM,Z_PRR)
 
 !     --- initial search direction v
 !         v2 = |v|^2
 
-YD_V%data = -YD_RM%data
+YD_V%DATA = -YD_RM%DATA
 Z_V2=Z_RM2
 
 ! --- cost
 !     cost = current cost
 !     mcost = min cost encountered
 
-Z_COST=0.e0_JPRB
-Z_MCOST=0.e0_JPRB
+Z_COST=0.E0_JPRB
+Z_MCOST=0.E0_JPRB
 
 ! --- printings
 
-if (K_IMP >= 2) then
-  write (K_IO,901) sqrt(Z_R2I)
-endif
-901 format (/4x,"n1cga: initial residual |r0| =",1pd13.6)
+IF (K_IMP >= 2) THEN
+  WRITE (K_IO,901) SQRT(Z_R2I)
+ENDIF
+901 FORMAT (/4X,"n1cga: initial residual |r0| =",1PD13.6)
 
 ! --- start the CG iterations at 100, end at 1000
 
@@ -234,13 +234,13 @@ K_ITER=K_ITER+1
 
 !     --- check iter (force convergence, however)
 
-if (K_ITER > I_MITER) then
+IF (K_ITER > I_MITER) THEN
   K_MODE=4
   K_ITER=K_ITER-1
-  if (K_IMP > 0) write (K_IO,910)
-  goto 1000
-endif
-910 format(/4x,"n1cga: max inner iterations")
+  IF (K_IMP > 0) WRITE (K_IO,910)
+  GOTO 1000
+ENDIF
+910 FORMAT(/4X,"n1cga: max inner iterations")
 
 !     --- too many iterations ?
 
@@ -253,122 +253,122 @@ endif
 
 !     --- restart ?
 
-if (LL_RESTART.and.(Z_GPERP > 0.2e0_JPRB.or.K_ITER > I_NITER)) then
-  if (K_ITER > I_NITER) I_NITER=I_NITER*3/2
-  iterr=K_ITER
-  if (K_IMP >= 2) write (K_IO,912)
-  912 format(4x,"n1cga: LL_RESTART")
+IF (LL_RESTART.AND.(Z_GPERP > 0.2E0_JPRB.OR.K_ITER > I_NITER)) THEN
+  IF (K_ITER > I_NITER) I_NITER=I_NITER*3/2
+  ITERR=K_ITER
+  IF (K_IMP >= 2) WRITE (K_IO,912)
+  912 FORMAT(4X,"n1cga: LL_RESTART")
 
 !         --- recompute the residuals r and rm
 
 !         --- inverse change of variable
 
-  YD_X%data = YD_X%data * YD_YRS%data
+  YD_X%DATA = YD_X%DATA * YD_YRS%DATA
 
-  call simul (indic,K_N,YD_X,Z_F,YD_R,K_ITER)
+  CALL SIMUL (INDIC,K_N,YD_X,Z_F,YD_R,K_ITER)
 
 !         --- change of variable for x and r
 
-  YD_X%data = YD_X%data * YD_YS%data
-  YD_R%data = 0.5_JPRB * YD_R%data * YD_YS%data
+  YD_X%DATA = YD_X%DATA * YD_YS%DATA
+  YD_R%DATA = 0.5_JPRB * YD_R%DATA * YD_YS%DATA
   YD_RM = YD_R
-  call dpseuclid (K_N,YD_R,YD_R,Z_R2)
+  CALL DPSEUCLID (K_N,YD_R,YD_R,Z_R2)
 
-  if (K_BFGSP == 2) then
-    call dbfgsl (K_N,YD_RM,K_M0,K_NYS0,K_JMIN0,K_JMAX0,YD_YBAR0,YD_SBAR0,P_RHO,P_SIZE0)
-  endif
-  call dpseuclid (K_N,YD_RM,YD_RM,Z_RM2)
-  call dpseuclid (K_N,YD_R,YD_RM,Z_PRR)
+  IF (K_BFGSP == 2) THEN
+    CALL DBFGSL (K_N,YD_RM,K_M0,K_NYS0,K_JMIN0,K_JMAX0,YD_YBAR0,YD_SBAR0,P_RHO,P_SIZE0)
+  ENDIF
+  CALL DPSEUCLID (K_N,YD_RM,YD_RM,Z_RM2)
+  CALL DPSEUCLID (K_N,YD_R,YD_RM,Z_PRR)
 
 !         --- and the search direction v
 
-  YD_V%data = -YD_RM%data
+  YD_V%DATA = -YD_RM%DATA
   Z_V2=Z_RM2
-endif
+ENDIF
 
 !     --- q = Av
 !         avv = <v,q> = <Av,v>
 
 !     --- inverse of change of variable for v
 
-YD_V%data = YD_V%data * YD_YRS%data
+YD_V%DATA = YD_V%DATA * YD_YRS%DATA
 
-call simul (indic,K_N,YD_V,Z_F,YD_Q,K_ITER)
+CALL SIMUL (INDIC,K_N,YD_V,Z_F,YD_Q,K_ITER)
 
 !     --- change of variable for v and q
 
-YD_V%data = YD_V%data * YD_YS%data
-YD_Q%data = 0.5_JPRB * YD_YS%data * YD_Q%data
-YD_Q%data = YD_Q%data + YD_B%data
+YD_V%DATA = YD_V%DATA * YD_YS%DATA
+YD_Q%DATA = 0.5_JPRB * YD_YS%DATA * YD_Q%DATA
+YD_Q%DATA = YD_Q%DATA + YD_B%DATA
 
-call dpseuclid (K_N,YD_V,YD_Q,Z_AVV)
+CALL DPSEUCLID (K_N,YD_V,YD_Q,Z_AVV)
 
 !     --- check positive definiteness
 
-if (K_IMP > 0.and.Z_V2 /= 0.0_JPRB) Z_RAYL=Z_AVV/Z_V2
-if (Z_AVV <= P_EPSNEG*Z_V2) then
+IF (K_IMP > 0.AND.Z_V2 /= 0.0_JPRB) Z_RAYL=Z_AVV/Z_V2
+IF (Z_AVV <= P_EPSNEG*Z_V2) THEN
   K_MODE=3
-  if (K_IMP > 0.and.Z_V2 /= 0.0_JPRB) write (K_IO,913) Z_RAYL
-  goto 1000
-endif
-913 format(/4x,"n1cga-ERROR: non positive definite matrix,",&
- & " <Av,YD_V>/|YD_V|^2 = ",1pe9.2)  
+  IF (K_IMP > 0.AND.Z_V2 /= 0.0_JPRB) WRITE (K_IO,913) Z_RAYL
+  GOTO 1000
+ENDIF
+913 FORMAT(/4X,"n1cga-ERROR: non positive definite matrix,",&
+ & " <Av,YD_V>/|YD_V|^2 = ",1PE9.2)  
 
 !     --- update the preconditioning matrix when appropriate
 !         y=q=Av, s=v, ys=avv
 
-if (K_BFGSB == 2) then
+IF (K_BFGSB == 2) THEN
 
 !         --- limited memory inverse BFGS update
 
   CL_SC='-'
-  call dysave (K_N,YD_Q,YD_V,Z_AVV,K_M1,K_NYS1,K_JMIN1,K_JMAX1,YD_YBAR1,YD_SBAR1,K_SELECT,&
+  CALL DYSAVE (K_N,YD_Q,YD_V,Z_AVV,K_M1,K_NYS1,K_JMIN1,K_JMAX1,YD_YBAR1,YD_SBAR1,K_SELECT,&
    & K_ITER,P_OL,K_JOL,P_EPSNEG,P_SIZE1,I_YSMODE,4,K_IO)  
-  if (I_YSMODE == 0) CL_SC='S'
-  if (I_YSMODE > 0) then
+  IF (I_YSMODE == 0) CL_SC='S'
+  IF (I_YSMODE > 0) THEN
     K_MODE=7
     IF (LHOOK) CALL DR_HOOK('N1CGA',1,ZHOOK_HANDLE)
-    return
-  endif
-endif
-914 format(4x,"n1cga: initialization of the BFGS matrix with P_OL",&
- & " factor =",1pe13.6)  
+    RETURN
+  ENDIF
+ENDIF
+914 FORMAT(4X,"n1cga: initialization of the BFGS matrix with P_OL",&
+ & " factor =",1PE13.6)  
 
 !     --- new iterate x and residual r
 
 Z_ALPHA=Z_PRR/Z_AVV
-YD_X%data = YD_X%data + Z_ALPHA*YD_V%data
-call dpseuclid (K_N,YD_X,YD_X,Z_X2)
-YD_R%data = YD_R%data + Z_ALPHA*YD_Q%data
+YD_X%DATA = YD_X%DATA + Z_ALPHA*YD_V%DATA
+CALL DPSEUCLID (K_N,YD_X,YD_X,Z_X2)
+YD_R%DATA = YD_R%DATA + Z_ALPHA*YD_Q%DATA
 
 ! --- stop if the cost increases
 
-Z_MCOST=min(Z_COST,Z_MCOST)
-call dpseuclid (K_N,YD_R,YD_X,Z_RTX)
-call dpseuclid (K_N,YD_B,YD_X,Z_BTX)
-Z_COST = 0.5e0_JPRB*(Z_RTX - Z_BTX)
+Z_MCOST=MIN(Z_COST,Z_MCOST)
+CALL DPSEUCLID (K_N,YD_R,YD_X,Z_RTX)
+CALL DPSEUCLID (K_N,YD_B,YD_X,Z_BTX)
+Z_COST = 0.5E0_JPRB*(Z_RTX - Z_BTX)
 Z_COST0 = P_F0 + 2*Z_COST
-if (Z_COST > 0.999999e0_JPRB*Z_MCOST) then
+IF (Z_COST > 0.999999E0_JPRB*Z_MCOST) THEN
   K_MODE=8
-  if (K_IMP > 0) write (K_IO,915)
-  goto 1000
-endif
-915 format(/4x,"n1cga-ERROR: Z_COST increase (rounding error)")
+  IF (K_IMP > 0) WRITE (K_IO,915)
+  GOTO 1000
+ENDIF
+915 FORMAT(/4X,"n1cga-ERROR: Z_COST increase (rounding error)")
 
 !     --- r2=|r|^2
 
-call dpseuclid (K_N,YD_R,YD_R,Z_R2)
+CALL DPSEUCLID (K_N,YD_R,YD_R,Z_R2)
 
 !     --- prepare to check conjugacy
 !         gperp = (rmo,r)/|rmo|/|r| == 0 ?
 
-call dpseuclid (K_N,YD_RM,YD_R,Z_GPERP)
-Z_T=sqrt(Z_R2*Z_RM2)
-if (Z_T /= 0.0_JPRB) then
+CALL DPSEUCLID (K_N,YD_RM,YD_R,Z_GPERP)
+Z_T=SQRT(Z_R2*Z_RM2)
+IF (Z_T /= 0.0_JPRB) THEN
   Z_GPERP=Z_GPERP/Z_T
-else
+ELSE
   Z_GPERP=0.0_JPRB
-endif
+ENDIF
 
 !     --- new rm
 !         rm2 = |rm|^2
@@ -377,67 +377,67 @@ endif
 
 YD_RM = YD_R
 
-if (K_BFGSP == 2) then
-  call dbfgsl (K_N,YD_RM,K_M0,K_NYS0,K_JMIN0,K_JMAX0,YD_YBAR0,YD_SBAR0,P_RHO,P_SIZE0)
-endif
-call dpseuclid (K_N,YD_RM,YD_RM,Z_RM2)
-pprr=Z_PRR
-call dpseuclid (K_N,YD_R,YD_RM,Z_PRR)
+IF (K_BFGSP == 2) THEN
+  CALL DBFGSL (K_N,YD_RM,K_M0,K_NYS0,K_JMIN0,K_JMAX0,YD_YBAR0,YD_SBAR0,P_RHO,P_SIZE0)
+ENDIF
+CALL DPSEUCLID (K_N,YD_RM,YD_RM,Z_RM2)
+PPRR=Z_PRR
+CALL DPSEUCLID (K_N,YD_R,YD_RM,Z_PRR)
 
 !     --- some printings
 
-if (K_IMP >= 2) then
-  call dpseuclid (K_N,YD_RM,YD_RM,Z_SP)
-  Z_DANGLE=0.e0_JPRB
-  if (sqrt(Z_SP*Z_R2) /= 0.0_JPRB) then
-    Z_AUX1 = Z_PRR/sqrt(Z_SP*Z_R2)
-    if (Z_AUX1 < -1.e0_JPRB) Z_AUX1 = -1.e0_JPRB
-    if (Z_AUX1 > 1e0_JPRB) Z_AUX1 = 1.e0_JPRB
-    Z_DANGLE=acos(Z_AUX1)/Z_PI*180.e0_JPRB
-  endif
-  if (K_ITER == 1) write (K_IO,905)
-  write (K_IO,902) K_ITER,Z_COST0,sqrt(Z_R2/Z_R2I),Z_DANGLE,Z_RAYL,Z_GPERP,&
-   & Z_ALPHA,sqrt(Z_X2),CL_SC  
-  call flush (K_IO)
-endif
-905 format (/4x,"n1cga: K_ITER",6x,"Z_COST",7x,"|YD_R|/|r0|",2x,"<(YD_R,Pr)",&
- & "(Av,YD_V)/|YD_V|^2",4x,"conj",3x,"Z_ALPHA",4x,"|YD_X|",3x,"S")  
-902 format (4x,"n1cga:",i5,1x,1pe13.6,1x,e12.6,1x,0pf5.2,1x,1pe12.6,&
- & 1x,e9.2,1x,e6.0,1x,e7.1,1x,A1)  
+IF (K_IMP >= 2) THEN
+  CALL DPSEUCLID (K_N,YD_RM,YD_RM,Z_SP)
+  Z_DANGLE=0.E0_JPRB
+  IF (SQRT(Z_SP*Z_R2) /= 0.0_JPRB) THEN
+    Z_AUX1 = Z_PRR/SQRT(Z_SP*Z_R2)
+    IF (Z_AUX1 < -1.E0_JPRB) Z_AUX1 = -1.E0_JPRB
+    IF (Z_AUX1 > 1E0_JPRB) Z_AUX1 = 1.E0_JPRB
+    Z_DANGLE=ACOS(Z_AUX1)/Z_PI*180.E0_JPRB
+  ENDIF
+  IF (K_ITER == 1) WRITE (K_IO,905)
+  WRITE (K_IO,902) K_ITER,Z_COST0,SQRT(Z_R2/Z_R2I),Z_DANGLE,Z_RAYL,Z_GPERP,&
+   & Z_ALPHA,SQRT(Z_X2),CL_SC  
+  CALL FLUSH (K_IO)
+ENDIF
+905 FORMAT (/4X,"n1cga: K_ITER",6X,"Z_COST",7X,"|YD_R|/|r0|",2X,"<(YD_R,Pr)",&
+ & "(Av,YD_V)/|YD_V|^2",4X,"conj",3X,"Z_ALPHA",4X,"|YD_X|",3X,"S")  
+902 FORMAT (4X,"n1cga:",I5,1X,1PE13.6,1X,E12.6,1X,0PF5.2,1X,1PE12.6,&
+ & 1X,E9.2,1X,E6.0,1X,E7.1,1X,A1)  
 
 !     --- stop on the relative residual (eps2)
 
 Z_RR=Z_R2/Z_R2I
-if (Z_RR <= P_EPS2) then
+IF (Z_RR <= P_EPS2) THEN
   K_MODE=0
-  if (K_IMP > 0) write (K_IO,916) sqrt(Z_RR),sqrt(P_EPS2)
-  goto 1000
-endif
-916 format(/4x,"n1cga: stopping criterion satisfied, |YD_R|/|r0| = ",&
- & 1pe8.2," <= ",e8.2)  
+  IF (K_IMP > 0) WRITE (K_IO,916) SQRT(Z_RR),SQRT(P_EPS2)
+  GOTO 1000
+ENDIF
+916 FORMAT(/4X,"n1cga: stopping criterion satisfied, |YD_R|/|r0| = ",&
+ & 1PE8.2," <= ",E8.2)  
 
 !     --- FR beta, new v, v2=|v|^2
 
-80 continue 
-Z_BETA=Z_PRR/pprr
-YD_V%data = -YD_RM%data + Z_BETA*YD_V%data
-call dpseuclid (K_N,YD_V,YD_V,Z_V2)
+80 CONTINUE 
+Z_BETA=Z_PRR/PPRR
+YD_V%DATA = -YD_RM%DATA + Z_BETA*YD_V%DATA
+CALL DPSEUCLID (K_N,YD_V,YD_V,Z_V2)
 
 !     --- loop
 
-goto 100
+GOTO 100
 
 ! --- terminaison
 
-1000 continue
+1000 CONTINUE
 P_EPS2=Z_RR
-if (K_IMP == 1) write (K_IO,920) K_ITER,sqrt(Z_R2I),sqrt(Z_R2)
-920 format(4x,"n1cga: I_NITER=",i5,", |YD_R|:",d13.6," -> ",d13.6)
+IF (K_IMP == 1) WRITE (K_IO,920) K_ITER,SQRT(Z_R2I),SQRT(Z_R2)
+920 FORMAT(4X,"n1cga: I_NITER=",I5,", |YD_R|:",D13.6," -> ",D13.6)
 
 !     ---- inverse change of var. for x
 
-YD_X%data = YD_X%data * YD_YRS%data
+YD_X%DATA = YD_X%DATA * YD_YRS%DATA
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('N1CGA',1,ZHOOK_HANDLE)
-end subroutine n1cga
+END SUBROUTINE N1CGA

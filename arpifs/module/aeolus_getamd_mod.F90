@@ -74,8 +74,8 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KLEN
 ! Local variables
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: Z_LAT        ! latitude in degrees
-REAL(KIND=JPRB), EXTERNAL :: fcseradi     ! function to calculate effective radius
-REAL(KIND=JPRB), EXTERNAL :: fcsglat      ! fucntion to calculate g varying with latitude
+REAL(KIND=JPRB), EXTERNAL :: FCSERADI     ! function to calculate effective radius
+REAL(KIND=JPRB), EXTERNAL :: FCSGLAT      ! fucntion to calculate g varying with latitude
 REAL(KIND=JPRB) :: Z_GRAV       ! gravitational acceleration [m/s^2]
 REAL(KIND=JPRB) :: Z_RADIUS     ! Effective Earth radius [m]
 REAL(KIND=JPRB) :: Z_ZTOP       ! Geometric height at top of level-layer [m] 
@@ -83,13 +83,13 @@ REAL(KIND=JPRB) :: Z_ZNOM       ! Geometric height at nominal point of layer [m]
 
 ! Other local variables
 INTEGER(KIND=JPIM), PARAMETER :: IRETRTYPE_BIN01_L1B=1
-INTEGER(KIND=JPIM) :: i_aeolus_hdr ! indices for ODB arrays
-INTEGER(KIND=JPIM) :: i_sat        ! indices for ODB arrays
+INTEGER(KIND=JPIM) :: I_AEOLUS_HDR ! indices for ODB arrays
+INTEGER(KIND=JPIM) :: I_SAT        ! indices for ODB arrays
 
 ! Loop counters
 INTEGER(KIND=JPIM) :: ILEV
-INTEGER(KIND=JPIM) :: i_num_auxmet
-INTEGER(KIND=JPIM) :: jauxmet
+INTEGER(KIND=JPIM) :: I_NUM_AUXMET
+INTEGER(KIND=JPIM) :: JAUXMET
 
 INTEGER(KIND=JPIM) :: JOBS
 INTEGER(KIND=JPIM) :: JMASTER
@@ -118,7 +118,7 @@ WRITE (NULOUT,*) ' aeolus_getamd: size(SATHDR(1,:)) = ', size(SATHDR(1,:))
 WRITE (NULOUT,*) ' aeolus_getamd: size(SATHDR     ) = ', size(SATHDR)
 CALL FLUSH(NULOUT)
 
-i_num_auxmet=NFLEVG+1
+I_NUM_AUXMET=NFLEVG+1
 JMASTER = 0
 OBS_LOOP: DO JOBS = 1, KLEN
 
@@ -145,7 +145,7 @@ OBS_LOOP: DO JOBS = 1, KLEN
       CALL FLUSH(NULOUT)
     ENDIF
 
-    JAUXMET = ( JMASTER - 1 ) * i_num_auxmet ! Offset
+    JAUXMET = ( JMASTER - 1 ) * I_NUM_AUXMET ! Offset
     JAUXMET =   JAUXMET + ILEV
 
     !----------------------------------------------------------------
@@ -157,9 +157,9 @@ OBS_LOOP: DO JOBS = 1, KLEN
     Z_LAT = ROBHDR(JOBS,MDBLAT)*RDEGREES
 
     !First calculate gravitational acceleration, has to be done per ob
-    Z_GRAV   = fcsglat(Z_LAT)  
+    Z_GRAV   = FCSGLAT(Z_LAT)  
     !Next calculate effective earth radius value
-    Z_RADIUS = fcseradi(Z_LAT)
+    Z_RADIUS = FCSERADI(Z_LAT)
 
     !Convert from geopotential (m^2/s^2) to geometric height (m)
     Z_ZTOP = PGEOPH5(JOBS,ILEV-1)/(Z_GRAV - PGEOPH5(JOBS,ILEV-1)/Z_RADIUS)
@@ -207,7 +207,7 @@ OBS_LOOP: DO JOBS = 1, KLEN
 
   !JAUXMET      = 0 ! Offset test
   !Debug-20080331 JAUXMET      = ( JOBS - 1 ) * i_num_auxmet ! Offset test
-  JAUXMET      = ( JMASTER - 1 ) * i_num_auxmet ! Offset test
+  JAUXMET      = ( JMASTER - 1 ) * I_NUM_AUXMET ! Offset test
   JAUXMET      = JAUXMET + ILEV
 
   IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) == IRETRTYPE_BIN01_L1B )THEN

@@ -1,4 +1,4 @@
-SUBROUTINE RD801
+SUBROUTINE RD801(YDGFL,YDGFL5)
 
 !**** *RD801*  - reads in the inputs for sensitivity job 801
 
@@ -35,8 +35,11 @@ SUBROUTINE RD801
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      K.Yessad      Sep 2010  - Organigramme simplification
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
+USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMSP    , ONLY : SPA3
@@ -52,6 +55,8 @@ USE YOMDIMV  , ONLY : YRDIMV
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -69,11 +74,11 @@ IF (LHOOK) CALL DR_HOOK('RD801',0,ZHOOK_HANDLE)
 
 IF (LTRREF) THEN
   WRITE(NULOUT,*) 'RD801:reading the ICMRF file into spa7 (LTRREF=.T.)'
-  CALL SUSPEC(SPA7,KFILE=2 )
+  CALL SUSPEC(YDGFL,YDGFL5,SPA7,KFILE=2 )
 ELSE
   WRITE(NULOUT,*) 'RD801:reading the ICMSHINIT file into spa5 (LTRREF=.T.)'
   WRITE(NULOUT,*) '      and adding spa5=spa5+spa3=forecast+perturb'
-  CALL SUSPEC(SPA5,KFILE=0)
+  CALL SUSPEC(YDGFL,YDGFL5,SPA5,KFILE=0)
   IF(L801TL) THEN
     CALL ADD3TO5
     CALL SUSPE0

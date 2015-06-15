@@ -1,4 +1,4 @@
-MODULE varbc_sfcobs
+MODULE VARBC_SFCOBS
 !-----------------------------------------------------------------------
 !   VARBC_SFCOBS - Module for variational bias correction of surface observations
 
@@ -17,98 +17,98 @@ MODULE varbc_sfcobs
 
 !------------------------------------------------------------------------
 
-USE parkind1  , ONLY : JPIM, JPRB
-USE yomhook   , ONLY : LHOOK, DR_HOOK
-USE yomlun    , ONLY : NULOUT, NULNAM
-USE yomancs   , ONLY : RMDI, NMDI
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMLUN    , ONLY : NULOUT, NULNAM
+USE YOMANCS   , ONLY : RMDI, NMDI
 USE YOMMKODB  , ONLY : NTBMAR, NTFMAR
-USE varbc_pred, ONLY : NPREDCS_SFCOBS, NQCPARMS
-USE varbc_table, ONLY: CSTART_ZERO
-USE yomdb
+USE VARBC_PRED, ONLY : NPREDCS_SFCOBS, NQCPARMS
+USE VARBC_TABLE, ONLY: CSTART_ZERO
+USE YOMDB
 
 IMPLICIT NONE
 
 SAVE
 
 PRIVATE
-PUBLIC lbc_sfcobs, lbc_sfcobs_ps, lbc_sfcobs_apd, lcoldstart_sfcobs
-PUBLIC varbc_sfcobs_config, varbc_sfcobs_groups
-PUBLIC varbc_sfcobs_varbcix, varbc_sfcobs_pred
-PUBLIC varbc_sfcobs_min, varbc_sfcobs_groupdescr
+PUBLIC LBC_SFCOBS, LBC_SFCOBS_PS, LBC_SFCOBS_APD, LCOLDSTART_SFCOBS
+PUBLIC VARBC_SFCOBS_CONFIG, VARBC_SFCOBS_GROUPS
+PUBLIC VARBC_SFCOBS_VARBCIX, VARBC_SFCOBS_PRED
+PUBLIC VARBC_SFCOBS_MIN, VARBC_SFCOBS_GROUPDESCR
 
-INTERFACE varbc_sfcobs_config
-  MODULE PROCEDURE config
-END INTERFACE varbc_sfcobs_config
+INTERFACE VARBC_SFCOBS_CONFIG
+  MODULE PROCEDURE CONFIG
+END INTERFACE VARBC_SFCOBS_CONFIG
 
-INTERFACE varbc_sfcobs_groups
-  MODULE PROCEDURE find_groups
-END INTERFACE varbc_sfcobs_groups
+INTERFACE VARBC_SFCOBS_GROUPS
+  MODULE PROCEDURE FIND_GROUPS
+END INTERFACE VARBC_SFCOBS_GROUPS
 
-INTERFACE varbc_sfcobs_groupdescr
-  MODULE PROCEDURE groupdescr
-END INTERFACE varbc_sfcobs_groupdescr
+INTERFACE VARBC_SFCOBS_GROUPDESCR
+  MODULE PROCEDURE GROUPDESCR
+END INTERFACE VARBC_SFCOBS_GROUPDESCR
 
-INTERFACE varbc_sfcobs_pred
-  MODULE PROCEDURE get_predictors
-END INTERFACE varbc_sfcobs_pred
+INTERFACE VARBC_SFCOBS_PRED
+  MODULE PROCEDURE GET_PREDICTORS
+END INTERFACE VARBC_SFCOBS_PRED
 
-INTERFACE varbc_sfcobs_varbcix
-  MODULE PROCEDURE set_varbcix
-END INTERFACE varbc_sfcobs_varbcix
+INTERFACE VARBC_SFCOBS_VARBCIX
+  MODULE PROCEDURE SET_VARBCIX
+END INTERFACE VARBC_SFCOBS_VARBCIX
 
-INTERFACE varbc_sfcobs_min
-  MODULE PROCEDURE get_min
-END INTERFACE varbc_sfcobs_min
+INTERFACE VARBC_SFCOBS_MIN
+  MODULE PROCEDURE GET_MIN
+END INTERFACE VARBC_SFCOBS_MIN
 
-CHARACTER(LEN=*), PARAMETER :: modname = 'VarBC_SFCOBS'
+CHARACTER(LEN=*), PARAMETER :: MODNAME = 'VarBC_SFCOBS'
 
 ! -------------------------------------------------
 
 
 ! Table for available statid/reportype/varno/ppcode/stalt
 ! -------------------------------------------------------
-INTEGER(KIND=JPIM), PARAMETER :: len_statid = 8   ! length of station id string in ODB
+INTEGER(KIND=JPIM), PARAMETER :: LEN_STATID = 8   ! length of station id string in ODB
 
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = SIZE(NPREDCS_SFCOBS) ! max number of parameters per group
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnqc = NQCPARMS ! max number of quality control parameters
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNP = SIZE(NPREDCS_SFCOBS) ! max number of parameters per group
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNQC = NQCPARMS ! max number of quality control parameters
 
 ! Table for settings, by varno only
 ! ---------------------------------
-TYPE type_config
-  CHARACTER(LEN=20)  :: name              ! configuration name
-  INTEGER(KIND=JPIM) :: nvarno            ! variable number
-  INTEGER(KIND=JPIM) :: nparam            ! number of parameters
-  INTEGER(KIND=JPIM) :: npredcs(jpmxnp)   ! list of predictors
-  LOGICAL            :: llconst(jpmxnp)   ! flags for constant parameters
-  REAL(KIND=JPRB)    :: zparams(jpmxnp)   ! a priori parameter values
-  REAL(KIND=JPRB)    :: dfgdep            ! histogram range, for estimating the mode
-  REAL(KIND=JPRB)    :: qcparms(jpmxnqc)  ! quality control parameters
-  INTEGER(KIND=JPIM) :: ncstart           ! cold start option
-  INTEGER(KIND=JPIM) :: nbgstdv_ndays     ! minimum #days for bkg constraint
-  INTEGER(KIND=JPIM) :: nbgstdv_min       ! minimum eqv #obs for bkg constraint
-  LOGICAL            :: lreset            ! flag to reset parameters
-  LOGICAL            :: llmode            ! flag for mode correction
-END TYPE type_config
+TYPE TYPE_CONFIG
+  CHARACTER(LEN=20)  :: NAME              ! configuration name
+  INTEGER(KIND=JPIM) :: NVARNO            ! variable number
+  INTEGER(KIND=JPIM) :: NPARAM            ! number of parameters
+  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNP)   ! list of predictors
+  LOGICAL            :: LLCONST(JPMXNP)   ! flags for constant parameters
+  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNP)   ! a priori parameter values
+  REAL(KIND=JPRB)    :: DFGDEP            ! histogram range, for estimating the mode
+  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQC)  ! quality control parameters
+  INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
+  INTEGER(KIND=JPIM) :: NBGSTDV_NDAYS     ! minimum #days for bkg constraint
+  INTEGER(KIND=JPIM) :: NBGSTDV_MIN       ! minimum eqv #obs for bkg constraint
+  LOGICAL            :: LRESET            ! flag to reset parameters
+  LOGICAL            :: LLMODE            ! flag for mode correction
+END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
 ! Namelist parameters
 !-----------------------------------------------------------------------
-TYPE(type_config)  :: yconfig(1:2)        ! PS and APD
-LOGICAL            :: lbc_sfcobs, &
-                    & lbc_sfcobs_ps,        lbc_sfcobs_apd, &
-                    & lcoldstart_sfcobs, &
-                    & lconst_ps,            lconst_apd, &
-                    & lmode_ps,             lmode_apd
-INTEGER(KIND=JPIM) :: nbg_sfcobs_min_ps,    nbg_sfcobs_min_apd, &
-                    & nbg_sfcobs_ndays_ps,  nbg_sfcobs_ndays_apd
+TYPE(TYPE_CONFIG)  :: YCONFIG(1:2)        ! PS and APD
+LOGICAL            :: LBC_SFCOBS, &
+                    & LBC_SFCOBS_PS,        LBC_SFCOBS_APD, &
+                    & LCOLDSTART_SFCOBS, &
+                    & LCONST_PS,            LCONST_APD, &
+                    & LMODE_PS,             LMODE_APD
+INTEGER(KIND=JPIM) :: NBG_SFCOBS_MIN_PS,    NBG_SFCOBS_MIN_APD, &
+                    & NBG_SFCOBS_NDAYS_PS,  NBG_SFCOBS_NDAYS_APD
 
-NAMELIST /NAMVARBC_SFCOBS/ yconfig, &
-                    & lbc_sfcobs_ps,        lbc_sfcobs_apd, &
-                    & lcoldstart_sfcobs, &
-                    & lconst_ps,            lconst_apd, &
-                    & lmode_ps,             lmode_apd, &
-                    & nbg_sfcobs_min_ps,    nbg_sfcobs_min_apd, &
-                    & nbg_sfcobs_ndays_ps,  nbg_sfcobs_ndays_apd
+NAMELIST /NAMVARBC_SFCOBS/ YCONFIG, &
+                    & LBC_SFCOBS_PS,        LBC_SFCOBS_APD, &
+                    & LCOLDSTART_SFCOBS, &
+                    & LCONST_PS,            LCONST_APD, &
+                    & LMODE_PS,             LMODE_APD, &
+                    & NBG_SFCOBS_MIN_PS,    NBG_SFCOBS_MIN_APD, &
+                    & NBG_SFCOBS_NDAYS_PS,  NBG_SFCOBS_NDAYS_APD
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -121,7 +121,7 @@ NAMELIST /NAMVARBC_SFCOBS/ yconfig, &
 CONTAINS
 ! ========
 
-SUBROUTINE config
+SUBROUTINE CONFIG
 
 !-----------------------------------------------------------------------
 !   config - Configure surface observations VarBC
@@ -142,179 +142,179 @@ SUBROUTINE config
 !   Poli   Remove subtypes, separate PS and APD 2014/03/24
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ic
+INTEGER(KIND=JPIM) :: IC
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (config)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (config)'
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:CONFIG',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(/,a)') myname//': Configuring surface observations VarBC'
 
-ic = 0
+IC = 0
 
-ic = ic + 1
-yconfig(ic)%name          = 'PS'
-yconfig(ic)%nvarno        = 110
-yconfig(ic)%nparam        = 1
-yconfig(ic)%npredcs(:)    = NPREDCS_SFCOBS   ! available predictors for surface observations
-yconfig(ic)%zparams(:)    = RMDI         ! a priori parameter estimates
-yconfig(ic)%dfgdep        = 3000._JPRB   ! histogram range +/- 15 hPa
-yconfig(ic)%qcparms       = (/99999.0_JPRB,3000.0_JPRB/)  ! quality control parameters
-yconfig(ic)%ncstart       = CSTART_ZERO  ! cold start option
-yconfig(ic)%lreset        = .false.      ! force reset
+IC = IC + 1
+YCONFIG(IC)%NAME          = 'PS'
+YCONFIG(IC)%NVARNO        = 110
+YCONFIG(IC)%NPARAM        = 1
+YCONFIG(IC)%NPREDCS(:)    = NPREDCS_SFCOBS   ! available predictors for surface observations
+YCONFIG(IC)%ZPARAMS(:)    = RMDI         ! a priori parameter estimates
+YCONFIG(IC)%DFGDEP        = 3000._JPRB   ! histogram range +/- 15 hPa
+YCONFIG(IC)%QCPARMS       = (/99999.0_JPRB,3000.0_JPRB/)  ! quality control parameters
+YCONFIG(IC)%NCSTART       = CSTART_ZERO  ! cold start option
+YCONFIG(IC)%LRESET        = .FALSE.      ! force reset
 
-ic = ic + 1
-yconfig(ic)%name          = 'APD'
-yconfig(ic)%nvarno        = 128
-yconfig(ic)%nparam        = 1
-yconfig(ic)%npredcs(:)    = NPREDCS_SFCOBS   ! available predictors for surface observations
-yconfig(ic)%zparams(:)    = RMDI         ! a priori parameter estimates
-yconfig(ic)%dfgdep        = 0.100_JPRB   ! histogram range +/- 0.5 m
-yconfig(ic)%qcparms       = (/99999.0_JPRB,0.100_JPRB/)  ! quality control parameters
-yconfig(ic)%ncstart       = CSTART_ZERO  ! cold start option
-yconfig(ic)%lreset        = .false.      ! force reset
+IC = IC + 1
+YCONFIG(IC)%NAME          = 'APD'
+YCONFIG(IC)%NVARNO        = 128
+YCONFIG(IC)%NPARAM        = 1
+YCONFIG(IC)%NPREDCS(:)    = NPREDCS_SFCOBS   ! available predictors for surface observations
+YCONFIG(IC)%ZPARAMS(:)    = RMDI         ! a priori parameter estimates
+YCONFIG(IC)%DFGDEP        = 0.100_JPRB   ! histogram range +/- 0.5 m
+YCONFIG(IC)%QCPARMS       = (/99999.0_JPRB,0.100_JPRB/)  ! quality control parameters
+YCONFIG(IC)%NCSTART       = CSTART_ZERO  ! cold start option
+YCONFIG(IC)%LRESET        = .FALSE.      ! force reset
 
 ! Force coldstart: (should only be activated occasionally, via namelist)
 !----------------
-lcoldstart_sfcobs = .false. ! If this is true, then force cold-start for all SFCOBS varnos (PS and APD)
+LCOLDSTART_SFCOBS = .FALSE. ! If this is true, then force cold-start for all SFCOBS varnos (PS and APD)
 
 ! Switches by variable number:
 ! ------------------
-lbc_sfcobs_ps  = .false. ! If this is false then no variational bias correction for PS
-lbc_sfcobs_apd = .false. ! If this is false then no variational bias correction for APD
+LBC_SFCOBS_PS  = .FALSE. ! If this is false then no variational bias correction for PS
+LBC_SFCOBS_APD = .FALSE. ! If this is false then no variational bias correction for APD
 
 ! All parameters constant:
 ! -----------------------
-lconst_ps  = .false.
-lconst_apd = .false.
+LCONST_PS  = .FALSE.
+LCONST_APD = .FALSE.
 
 ! Correct mode rather than mean:
 ! -----------------------------
-lmode_ps  = .false.
-lmode_apd = .false.
+LMODE_PS  = .FALSE.
+LMODE_APD = .FALSE.
 
 ! Equivalent number of obs for doing half the work
 ! ------------------------------------------------
-nbg_sfcobs_min_ps  = 6
-nbg_sfcobs_min_apd = 6
+NBG_SFCOBS_MIN_PS  = 6
+NBG_SFCOBS_MIN_APD = 6
 
 ! Or, minimum number of days
 ! --------------------------
-nbg_sfcobs_ndays_ps  = 10
-nbg_sfcobs_ndays_apd = 10
+NBG_SFCOBS_NDAYS_PS  = 10
+NBG_SFCOBS_NDAYS_APD = 10
 
 WRITE(NULOUT,'(a)') myname//': Reading namelist NAMVARBC_SFCOBS, first iteration'
-CALL posnam(NULNAM,'NAMVARBC_SFCOBS')
+CALL POSNAM(NULNAM,'NAMVARBC_SFCOBS')
 READ(NULNAM,NAMVARBC_SFCOBS)
       
 ! mapping between PS/APD and the various configurations
 !------------------------------------------------------
-ic = 0
-ic = ic + 1
-IF (.NOT. (lbc_sfcobs_ps))  yconfig(ic)%nparam = 0    
-yconfig(ic)%nbgstdv_ndays = nbg_sfcobs_ndays_ps
-yconfig(ic)%nbgstdv_min   = nbg_sfcobs_min_ps
-yconfig(ic)%llconst(:)    = lconst_ps
-yconfig(ic)%llmode        = lmode_ps
-ic = ic + 1
-IF (.NOT. (lbc_sfcobs_apd)) yconfig(ic)%nparam = 0
-yconfig(ic)%nbgstdv_ndays = nbg_sfcobs_ndays_apd
-yconfig(ic)%nbgstdv_min   = nbg_sfcobs_min_apd
-yconfig(ic)%llconst(:)    = lconst_apd
-yconfig(ic)%llmode        = lmode_apd
+IC = 0
+IC = IC + 1
+IF (.NOT. (LBC_SFCOBS_PS))  YCONFIG(IC)%NPARAM = 0    
+YCONFIG(IC)%NBGSTDV_NDAYS = NBG_SFCOBS_NDAYS_PS
+YCONFIG(IC)%NBGSTDV_MIN   = NBG_SFCOBS_MIN_PS
+YCONFIG(IC)%LLCONST(:)    = LCONST_PS
+YCONFIG(IC)%LLMODE        = LMODE_PS
+IC = IC + 1
+IF (.NOT. (LBC_SFCOBS_APD)) YCONFIG(IC)%NPARAM = 0
+YCONFIG(IC)%NBGSTDV_NDAYS = NBG_SFCOBS_NDAYS_APD
+YCONFIG(IC)%NBGSTDV_MIN   = NBG_SFCOBS_MIN_APD
+YCONFIG(IC)%LLCONST(:)    = LCONST_APD
+YCONFIG(IC)%LLMODE        = LMODE_APD
 
 ! Override settings for individual predictors: (yconfig)
 ! ---------------------------------------------------
 WRITE(NULOUT,'(a)') myname//': Reading namelist NAMVARBC_SFCOBS, second iteration'
-CALL posnam(NULNAM,'NAMVARBC_SFCOBS')
+CALL POSNAM(NULNAM,'NAMVARBC_SFCOBS')
 READ(NULNAM,NAMVARBC_SFCOBS)
 
 LBC_SFCOBS = LBC_SFCOBS_PS .OR. LBC_SFCOBS_APD
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:CONFIG',1,ZHOOK_HANDLE)
 
-END SUBROUTINE config
+END SUBROUTINE CONFIG
 !-----------------------------------------------------------------------------
 
-SUBROUTINE encode_groupkey (cdkey, &
-  & cdstatid, kreptype, kvarno, zppcode, zstalt)
+SUBROUTINE ENCODE_GROUPKEY (CDKEY, &
+  & CDSTATID, KREPTYPE, KVARNO, ZPPCODE, ZSTALT)
 
 !-----------------------------------------------------------------------
 ! Encodes group description
 
 ! cdkey:  encoded string defining a group of surface observations data
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*)  , INTENT(OUT) :: cdkey
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdstatid
-INTEGER(KIND=JPIM), INTENT(IN)  :: kreptype, kvarno
-REAL(KIND=JPRB)   , INTENT(IN)  :: zppcode, zstalt
+CHARACTER(LEN=*)  , INTENT(OUT) :: CDKEY
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDSTATID
+INTEGER(KIND=JPIM), INTENT(IN)  :: KREPTYPE, KVARNO
+REAL(KIND=JPRB)   , INTENT(IN)  :: ZPPCODE, ZSTALT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-CHARACTER(LEN=8)  :: cppcode
-CHARACTER(LEN=6)  :: cstalt
+CHARACTER(LEN=8)  :: CPPCODE
+CHARACTER(LEN=6)  :: CSTALT
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (encode_groupkey)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (encode_groupkey)'
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:ENCODE_GROUPKEY',0,ZHOOK_HANDLE)
 
-IF (zppcode/=NMDI.AND.kvarno==110) THEN
-  write(cppcode,'(i8)') NINT(zppcode)
+IF (ZPPCODE/=NMDI.AND.KVARNO==110) THEN
+  WRITE(CPPCODE,'(i8)') NINT(ZPPCODE)
 ELSE
-  cppcode="    NULL"
+  CPPCODE="    NULL"
 ENDIF
-IF (zstalt/=RMDI) THEN
-  write(cstalt,'(i6)') NINT(zstalt)
+IF (ZSTALT/=RMDI) THEN
+  WRITE(CSTALT,'(i6)') NINT(ZSTALT)
 ELSE
-  cstalt="  NULL"
+  CSTALT="  NULL"
 ENDIF
-WRITE(cdkey,'(a8,i6,i3,a8,a6)') cdstatid, kreptype, kvarno, cppcode, cstalt
+WRITE(CDKEY,'(a8,i6,i3,a8,a6)') CDSTATID, KREPTYPE, KVARNO, CPPCODE, CSTALT
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:ENCODE_GROUPKEY',1,ZHOOK_HANDLE)
 
-END SUBROUTINE encode_groupkey
+END SUBROUTINE ENCODE_GROUPKEY
 !-----------------------------------------------------------------------
 
-SUBROUTINE decode_groupkey (cdkey, &
-     & cdstatid, kreptype, kvarno, zppcode, zstalt)
+SUBROUTINE DECODE_GROUPKEY (CDKEY, &
+     & CDSTATID, KREPTYPE, KVARNO, ZPPCODE, ZSTALT)
 
 !-----------------------------------------------------------------------
 ! Decodes group description
 
 ! cdkey:  encoded string defining a group of surface observations data
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-CHARACTER(LEN=*)  , INTENT(OUT) :: cdstatid
-INTEGER(KIND=JPIM), INTENT(OUT) :: kreptype, kvarno
-REAL(KIND=JPRB)   , INTENT(OUT) :: zppcode, zstalt
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+CHARACTER(LEN=*)  , INTENT(OUT) :: CDSTATID
+INTEGER(KIND=JPIM), INTENT(OUT) :: KREPTYPE, KVARNO
+REAL(KIND=JPRB)   , INTENT(OUT) :: ZPPCODE, ZSTALT
 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-CHARACTER(LEN=8)  :: cppcode
-CHARACTER(LEN=6)  :: cstalt
+CHARACTER(LEN=8)  :: CPPCODE
+CHARACTER(LEN=6)  :: CSTALT
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (decode_groupkey)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (decode_groupkey)'
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:DECODE_GROUPKEY',0,ZHOOK_HANDLE)
 
-READ(cdkey,'(a8,i6,i3,a8,a6)') cdstatid, kreptype, kvarno, cppcode, cstalt
-IF (cppcode/="    NULL".AND.kvarno==110) THEN
-  read(cppcode,*) zppcode
+READ(CDKEY,'(a8,i6,i3,a8,a6)') CDSTATID, KREPTYPE, KVARNO, CPPCODE, CSTALT
+IF (CPPCODE/="    NULL".AND.KVARNO==110) THEN
+  READ(CPPCODE,*) ZPPCODE
 ELSE
-  zppcode=NMDI
+  ZPPCODE=NMDI
 ENDIF
-IF (cstalt/="  NULL") THEN
-  read(cstalt,*) zstalt
+IF (CSTALT/="  NULL") THEN
+  READ(CSTALT,*) ZSTALT
 ELSE
-  zstalt=RMDI
+  ZSTALT=RMDI
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:DECODE_GROUPKEY',1,ZHOOK_HANDLE)
 
-END SUBROUTINE decode_groupkey
+END SUBROUTINE DECODE_GROUPKEY
 !-----------------------------------------------------------------------
 
-SUBROUTINE groupdescr (cdkey, cdescr)
+SUBROUTINE GROUPDESCR (CDKEY, CDESCR)
 
 !-----------------------------------------------------------------------
 ! Returns group description
@@ -324,40 +324,40 @@ SUBROUTINE groupdescr (cdkey, cdescr)
 
 !-----------------------------------------------------------------------
 
-CHARACTER(LEN=*), INTENT(IN)  :: cdkey
-CHARACTER(LEN=*), INTENT(OUT) :: cdescr
+CHARACTER(LEN=*), INTENT(IN)  :: CDKEY
+CHARACTER(LEN=*), INTENT(OUT) :: CDESCR
 
-CHARACTER(LEN=80)  :: cldesc
-CHARACTER(LEN=len_statid)   :: clstatid
-INTEGER(KIND=JPIM) :: ireptype, ivarno, ilen
+CHARACTER(LEN=80)  :: CLDESC
+CHARACTER(LEN=LEN_STATID)   :: CLSTATID
+INTEGER(KIND=JPIM) :: IREPTYPE, IVARNO, ILEN
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
-CHARACTER(LEN=8)   :: cppcode
-CHARACTER(LEN=6)   :: cstalt
+CHARACTER(LEN=8)   :: CPPCODE
+CHARACTER(LEN=6)   :: CSTALT
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (groupdescr)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (groupdescr)'
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:GROUPDESCR',0,ZHOOK_HANDLE)
 
-READ(cdkey,'(a8,i6,i3,a8,a6)') clstatid, ireptype, ivarno, cppcode, cstalt
+READ(CDKEY,'(a8,i6,i3,a8,a6)') CLSTATID, IREPTYPE, IVARNO, CPPCODE, CSTALT
 
-cldesc(:) = ' '
+CLDESC(:) = ' '
 
-WRITE(cldesc,'(a,4x,3a,i6,a,i3,4a)') 'SFCOBS', &
-          & ' stat='  , clstatid, ' rprt=' , ireptype, &
-          & ' varn='  , ivarno  , ' ppcd=' , cppcode , &
-          & ' salt='  , cstalt
+WRITE(CLDESC,'(a,4x,3a,i6,a,i3,4a)') 'SFCOBS', &
+          & ' stat='  , CLSTATID, ' rprt=' , IREPTYPE, &
+          & ' varn='  , IVARNO  , ' ppcd=' , CPPCODE , &
+          & ' salt='  , CSTALT
 
-ilen = LEN(TRIM(cldesc))
-IF (LEN(cdescr)<ilen) CALL ABOR1(myname//': Increase string length')
+ILEN = LEN(TRIM(CLDESC))
+IF (LEN(CDESCR)<ILEN) CALL ABOR1(MYNAME//': Increase string length')
 
-cdescr(1:ilen) = cldesc
+CDESCR(1:ILEN) = CLDESC
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:GROUPDESCR',1,ZHOOK_HANDLE)
 
-END SUBROUTINE groupdescr
+END SUBROUTINE GROUPDESCR
 !-----------------------------------------------------------------------
 
-SUBROUTINE find_groups (cdkeys, kng)
+SUBROUTINE FIND_GROUPS (CDKEYS, KNG)
 
 !-----------------------------------------------------------------------
 !   find_groups - Find data groups present in ODB requiring VarBC
@@ -380,19 +380,19 @@ SUBROUTINE find_groups (cdkeys, kng)
 !   Poli   Remove subtypes, separate PS and APD 2014/03/24
 !-----------------------------------------------------------------------
 
-CHARACTER(LEN=*)  , INTENT(OUT) :: cdkeys(:)
-INTEGER(KIND=JPIM), INTENT(OUT) :: kng
+CHARACTER(LEN=*)  , INTENT(OUT) :: CDKEYS(:)
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNG
 
-CHARACTER(LEN=80)  :: ckey
-CHARACTER(LEN=len_statid)   :: clstatid
-INTEGER(KIND=JPIM) :: ireptype, ivarno
-REAL(KIND=JPRB)    :: zppcode, zstalt
-INTEGER(KIND=JPIM) :: is, js, ic, k, iret, info(1)
-LOGICAL            :: llf
-REAL(KIND=JPRB)    :: zinfo(0)
+CHARACTER(LEN=80)  :: CKEY
+CHARACTER(LEN=LEN_STATID)   :: CLSTATID
+INTEGER(KIND=JPIM) :: IREPTYPE, IVARNO
+REAL(KIND=JPRB)    :: ZPPCODE, ZSTALT
+INTEGER(KIND=JPIM) :: IS, JS, IC, K, IRET, INFO(1)
+LOGICAL            :: LLF
+REAL(KIND=JPRB)    :: ZINFO(0)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_groups)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_groups)'
 
 #include "openmp_obs.h"
 
@@ -404,53 +404,53 @@ IF (LBC_SFCOBS) THEN
 
   ! Find all station/subtype combinations
   ! --------------------------------------
-  CALL getdb('GETSFCOBSID', 0, iret, info, 0, zinfo, 0, &
+  CALL GETDB('GETSFCOBSID', 0, IRET, INFO, 0, ZINFO, 0, &
             & -1, -1, -1, -1, -1, -1)
 
-  ic = 0
-  DO js = 1, NROWS_ROBSU ! Loop through all entries
+  IC = 0
+  DO JS = 1, NROWS_ROBSU ! Loop through all entries
 
-    ivarno   = NINT(ROBSU(js,MDBVNM))
-    ireptype = NINT(ROBSU(js,MDB_REPORTYPE_AT_HDR))
-    clstatid(:) = ' '
-    clstatid = TRANSFER(ROBSU(js,MDBSID), clstatid)
-    zppcode  = ROBSU(js,MDB_PPCODE_AT_CONV_BODY)
-    zstalt   = ROBSU(js,MDBALT)
+    IVARNO   = NINT(ROBSU(JS,MDBVNM))
+    IREPTYPE = NINT(ROBSU(JS,MDB_REPORTYPE_AT_HDR))
+    CLSTATID(:) = ' '
+    CLSTATID = TRANSFER(ROBSU(JS,MDBSID), CLSTATID)
+    ZPPCODE  = ROBSU(JS,MDB_PPCODE_AT_CONV_BODY)
+    ZSTALT   = ROBSU(JS,MDBALT)
 
-    DO is = 1, size(yconfig) ! Find the right varno
+    DO IS = 1, SIZE(YCONFIG) ! Find the right varno
 
-      IF (ivarno/=yconfig(is)%nvarno) CYCLE  ! skip varno that does not apply
-      IF (yconfig(is)%nparam<=0) CYCLE       ! skip observations not to be VARBC'd
+      IF (IVARNO/=YCONFIG(IS)%NVARNO) CYCLE  ! skip varno that does not apply
+      IF (YCONFIG(IS)%NPARAM<=0) CYCLE       ! skip observations not to be VARBC'd
 
       ! Make a key
-      CALL encode_groupkey (ckey, clstatid, ireptype, ivarno, zppcode, zstalt)
+      CALL ENCODE_GROUPKEY (CKEY, CLSTATID, IREPTYPE, IVARNO, ZPPCODE, ZSTALT)
 
       ! Search earlier groups to see if key was already found
-      k=1
-      llf=.FALSE.
-      DO WHILE (k<=ic.AND.(.NOT.(llf)))
-        IF (trim(cdkeys(k))==trim(ckey)) llf=.TRUE.
-        k=k+1
+      K=1
+      LLF=.FALSE.
+      DO WHILE (K<=IC.AND.(.NOT.(LLF)))
+        IF (TRIM(CDKEYS(K))==TRIM(CKEY)) LLF=.TRUE.
+        K=K+1
       ENDDO
 
       ! The key was not found, so add it to the list
-      IF (.NOT.llf) THEN
-        ic = ic + 1
-        IF (ic>size(cdkeys)) THEN
+      IF (.NOT.LLF) THEN
+        IC = IC + 1
+        IF (IC>SIZE(CDKEYS)) THEN
           WRITE(NULOUT,'(" Insufficient allocation - increase jpmxngroup: ",i10)') size(cdkeys)
           CALL FLUSH(NULOUT)
-          CALL ABOR1(myname//': Insufficient allocation - increase jpmxngroup')
+          CALL ABOR1(MYNAME//': Insufficient allocation - increase jpmxngroup')
         ENDIF
-        cdkeys(ic)(:) = ' '
-        cdkeys(ic) = ckey
+        CDKEYS(IC)(:) = ' '
+        CDKEYS(IC) = CKEY
       ENDIF
 
     ENDDO
 
   ENDDO
-  kng = ic
+  KNG = IC
 
-  CALL putdb('GETSFCOBSID', 0, iret, info, 0, zinfo, 0)
+  CALL PUTDB('GETSFCOBSID', 0, IRET, INFO, 0, ZINFO, 0)
 
   WRITE(NULOUT,'(a,i6,a)') myname//': ', kng, ' surface observations data groups for VarBC'
 
@@ -458,58 +458,58 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:FIND_GROUPS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE find_groups
+END SUBROUTINE FIND_GROUPS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE get_predictors (cdkey, knparam, &
-                         & kpredcs, pparams, ldreset, kcstart, pdfgdep, pqcparms)
+SUBROUTINE GET_PREDICTORS (CDKEY, KNPARAM, &
+                         & KPREDCS, PPARAMS, LDRESET, KCSTART, PDFGDEP, PQCPARMS)
 
 ! Return list of predictors, a-priori parameter values, ..
  
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(OUT) :: knparam, kcstart
-LOGICAL           , INTENT(OUT) :: ldreset
-INTEGER(KIND=JPIM), INTENT(OUT) :: kpredcs(jpmxnp)
-REAL(KIND=JPRB)   , INTENT(OUT) :: pparams(jpmxnp)
-REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
-REAL(KIND=JPRB)   , INTENT(OUT) :: pqcparms(jpmxnqc)
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNPARAM, KCSTART
+LOGICAL           , INTENT(OUT) :: LDRESET
+INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNP)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNP)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
+REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQC)
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_predictors)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
 
-LOGICAL            :: llmatch
-CHARACTER(LEN=len_statid)   :: clstatid
-INTEGER(KIND=JPIM) :: ireptype, ivarno, js
-REAL(KIND=JPRB)    :: zppcode, zstalt
+LOGICAL            :: LLMATCH
+CHARACTER(LEN=LEN_STATID)   :: CLSTATID
+INTEGER(KIND=JPIM) :: IREPTYPE, IVARNO, JS
+REAL(KIND=JPRB)    :: ZPPCODE, ZSTALT
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:GET_PREDICTORS',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, &
-  & clstatid, ireptype, ivarno, zppcode, zstalt)
+CALL DECODE_GROUPKEY (CDKEY, &
+  & CLSTATID, IREPTYPE, IVARNO, ZPPCODE, ZSTALT)
 
-llmatch = .false.
-DO js = 1, size(yconfig)
-  IF (yconfig(js)%nvarno==ivarno) THEN
-    knparam            = yconfig(js)%nparam
-    kpredcs(1:knparam) = yconfig(js)%npredcs(1:knparam)
-    pparams(1:knparam) = yconfig(js)%zparams(1:knparam) 
-    kcstart            = yconfig(js)%ncstart
-    ldreset            = yconfig(js)%lreset
-    pdfgdep            = yconfig(js)%dfgdep
-    pqcparms(1:jpmxnqc)= yconfig(js)%qcparms(1:jpmxnqc)
-    llmatch            = .true.
+LLMATCH = .FALSE.
+DO JS = 1, SIZE(YCONFIG)
+  IF (YCONFIG(JS)%NVARNO==IVARNO) THEN
+    KNPARAM            = YCONFIG(JS)%NPARAM
+    KPREDCS(1:KNPARAM) = YCONFIG(JS)%NPREDCS(1:KNPARAM)
+    PPARAMS(1:KNPARAM) = YCONFIG(JS)%ZPARAMS(1:KNPARAM) 
+    KCSTART            = YCONFIG(JS)%NCSTART
+    LDRESET            = YCONFIG(JS)%LRESET
+    PDFGDEP            = YCONFIG(JS)%DFGDEP
+    PQCPARMS(1:JPMXNQC)= YCONFIG(JS)%QCPARMS(1:JPMXNQC)
+    LLMATCH            = .TRUE.
     EXIT   
   ENDIF
 ENDDO
 
-IF (.NOT. llmatch) CALL ABOR1(myname//': No match.')
+IF (.NOT. LLMATCH) CALL ABOR1(MYNAME//': No match.')
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:GET_PREDICTORS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE get_predictors
+END SUBROUTINE GET_PREDICTORS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE get_min ( cdkey, knparam, kcount, kbgstdv, pdfgdep )
+SUBROUTINE GET_MIN ( CDKEY, KNPARAM, KCOUNT, KBGSTDV, PDFGDEP )
 
 !-----------------------------------------------------------------------
 !   get_min - Return parameters used in the minimisation for a particular 
@@ -527,54 +527,54 @@ SUBROUTINE get_min ( cdkey, knparam, kcount, kbgstdv, pdfgdep )
 !   Poli   Remove subtypes, separate PS and APD 2014/03/24
 !-----------------------------------------------------------------------
 
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(IN)  :: knparam
-INTEGER(KIND=JPIM), INTENT(IN)  :: kcount
-INTEGER(KIND=JPIM), INTENT(OUT) :: kbgstdv
-REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(IN)  :: KNPARAM
+INTEGER(KIND=JPIM), INTENT(IN)  :: KCOUNT
+INTEGER(KIND=JPIM), INTENT(OUT) :: KBGSTDV
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
 
-INTEGER(KIND=JPIM) :: js, ireptype, ivarno, ibg_eqv_obs
-CHARACTER(LEN=len_statid) :: clstatid
+INTEGER(KIND=JPIM) :: JS, IREPTYPE, IVARNO, IBG_EQV_OBS
+CHARACTER(LEN=LEN_STATID) :: CLSTATID
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
-REAL(KIND=JPRB)    :: zppcode, zstalt, zcycles_per_day
-LOGICAL            :: llmatch
+REAL(KIND=JPRB)    :: ZPPCODE, ZSTALT, ZCYCLES_PER_DAY
+LOGICAL            :: LLMATCH
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_min)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_min)'
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:GET_MIN',0,ZHOOK_HANDLE)
 
 ! how many times the length of the 4dvar window in 24 hours
-zcycles_per_day = 1440._JPRB/(REAL(NTFMAR,JPRB)-REAL(NTBMAR,JPRB))
+ZCYCLES_PER_DAY = 1440._JPRB/(REAL(NTFMAR,JPRB)-REAL(NTBMAR,JPRB))
 
-CALL decode_groupkey (cdkey, &
-  & clstatid, ireptype, ivarno, zppcode, zstalt)
+CALL DECODE_GROUPKEY (CDKEY, &
+  & CLSTATID, IREPTYPE, IVARNO, ZPPCODE, ZSTALT)
 
-llmatch = .false.    
-DO js = 1, size(yconfig)
-  IF (yconfig(js)%nvarno==ivarno) THEN
+LLMATCH = .FALSE.    
+DO JS = 1, SIZE(YCONFIG)
+  IF (YCONFIG(JS)%NVARNO==IVARNO) THEN
     ! the equivalent number of obs is the number of days specified in yconfig
     ! multiplied by the number of analysis cycles per day
     ! multiplied by the number of observations per analysis cycle
-    ibg_eqv_obs = NINT(REAL(yconfig(js)%nbgstdv_ndays*kcount,JPRB) * &
-                   &  zcycles_per_day)
+    IBG_EQV_OBS = NINT(REAL(YCONFIG(JS)%NBGSTDV_NDAYS*KCOUNT,JPRB) * &
+                   &  ZCYCLES_PER_DAY)
     ! then we take the larger of the two #eqv obs:
     !  - specified in number of days
     !  - specified in number analysis cycles
-    kbgstdv = MAX( ibg_eqv_obs, yconfig(js)%nbgstdv_min )
-    pdfgdep = yconfig(js)%dfgdep
-    llmatch = .true.
+    KBGSTDV = MAX( IBG_EQV_OBS, YCONFIG(JS)%NBGSTDV_MIN )
+    PDFGDEP = YCONFIG(JS)%DFGDEP
+    LLMATCH = .TRUE.
     EXIT
   ENDIF
 ENDDO
 
-IF (.NOT. llmatch) CALL ABOR1(myname//': No match.')
+IF (.NOT. LLMATCH) CALL ABOR1(MYNAME//': No match.')
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:GET_MIN',1,ZHOOK_HANDLE)
 
-END SUBROUTINE get_min
+END SUBROUTINE GET_MIN
 !-----------------------------------------------------------------------------
 
-SUBROUTINE set_varbcix (cdkeys, kix, kng)
+SUBROUTINE SET_VARBCIX (CDKEYS, KIX, KNG)
 
 !-----------------------------------------------------------------------
 !   set_varbcix - Set VarBC group indices in ODB
@@ -591,18 +591,18 @@ SUBROUTINE set_varbcix (cdkeys, kix, kng)
 !   Poli   Remove subtypes, separate PS and APD 2014/03/24
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kng
-INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng)
-CHARACTER(LEN=*)  , INTENT(IN) :: cdkeys(kng)
+INTEGER(KIND=JPIM), INTENT(IN) :: KNG
+INTEGER(KIND=JPIM), INTENT(IN) :: KIX(KNG)
+CHARACTER(LEN=*)  , INTENT(IN) :: CDKEYS(KNG)
 
-CHARACTER(LEN=80)  :: ckey
-INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs, ibody
-INTEGER(KIND=JPIM) :: ireptype, ivarno
-CHARACTER (LEN=len_statid) :: clstatid
-REAL(KIND=JPRB)    :: zppcode, zstalt
-REAL(KIND=JPRB)    :: zinfo(0), ZHOOK_HANDLE
+CHARACTER(LEN=80)  :: CKEY
+INTEGER(KIND=JPIM) :: IRET, ILEN, JG, INFO(1), JOBS, IBODY
+INTEGER(KIND=JPIM) :: IREPTYPE, IVARNO
+CHARACTER (LEN=LEN_STATID) :: CLSTATID
+REAL(KIND=JPRB)    :: ZPPCODE, ZSTALT
+REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (set_varbcix)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (set_varbcix)'
 
 
 #include "openmp_obs.h"
@@ -613,22 +613,22 @@ WRITE (NULOUT,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in
 
 CALL GETDB('VARBC_SFCOBS',0,iret,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)  
 
-ilen = iret
+ILEN = IRET
 
-DO jg = 1, kng
-  DO jobs = 1, ilen
-    IF (MLNKH2B(jobs+1) > MLNKH2B(jobs)) THEN
-      DO ibody=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
-        IF (ROBODY(ibody,MDBVAR)/=RMDI) THEN
-          ivarno   = NINT(ROBODY(ibody,MDBVNM))
-          ireptype = NINT(ROBHDR(jobs,MDB_REPORTYPE_AT_HDR))
-          clstatid(:) = ' '
-          clstatid = TRANSFER(ROBHDR(jobs,MDBSID), clstatid)
-          zppcode  = ROBODY(ibody,MDB_PPCODE_AT_CONV_BODY)
-          zstalt   = ROBHDR(jobs,MDBALT)
-          CALL encode_groupkey (ckey, clstatid, ireptype, ivarno, zppcode, zstalt)
-          IF (trim(cdkeys(jg))==trim(ckey)) &
-           &  ROBODY(ibody,MDB_VARBC_IX_AT_BODY) = kix(jg)
+DO JG = 1, KNG
+  DO JOBS = 1, ILEN
+    IF (MLNKH2B(JOBS+1) > MLNKH2B(JOBS)) THEN
+      DO IBODY=MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+        IF (ROBODY(IBODY,MDBVAR)/=RMDI) THEN
+          IVARNO   = NINT(ROBODY(IBODY,MDBVNM))
+          IREPTYPE = NINT(ROBHDR(JOBS,MDB_REPORTYPE_AT_HDR))
+          CLSTATID(:) = ' '
+          CLSTATID = TRANSFER(ROBHDR(JOBS,MDBSID), CLSTATID)
+          ZPPCODE  = ROBODY(IBODY,MDB_PPCODE_AT_CONV_BODY)
+          ZSTALT   = ROBHDR(JOBS,MDBALT)
+          CALL ENCODE_GROUPKEY (CKEY, CLSTATID, IREPTYPE, IVARNO, ZPPCODE, ZSTALT)
+          IF (TRIM(CDKEYS(JG))==TRIM(CKEY)) &
+           &  ROBODY(IBODY,MDB_VARBC_IX_AT_BODY) = KIX(JG)
         ENDIF
       ENDDO
     ENDIF
@@ -641,7 +641,7 @@ IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:SET_VARBCIX',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE set_varbcix
+END SUBROUTINE SET_VARBCIX
 !-----------------------------------------------------------------------------
 
 END MODULE VARBC_SFCOBS

@@ -1,4 +1,4 @@
-subroutine smos_obsop_setup  
+SUBROUTINE SMOS_OBSOP_SETUP  
 
 !**** Set CMEM configuration options through namelist 
 
@@ -11,18 +11,18 @@ subroutine smos_obsop_setup
 !     Modifications:  Nov-2012 --> Introduced namelist to read configuration of observations used for monitoring/assimilation
 
 !**** Modules
-use yomlun  , only: nulout,  nulnam
+USE YOMLUN  , ONLY: NULOUT,  NULNAM
 
 !* kind     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook,   dr_hook
-use YOMCT0   ,only: lscreen
-use yomsmos , only: yd_smos_cmem, NANG_MAX, NSMOS_MAX, DELTA_ANG, NPOL_MAX, NSMOS_ANG
-use yomcmempar
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
+USE YOMCT0   ,ONLY: LSCREEN
+USE YOMSMOS , ONLY: YD_SMOS_CMEM, NANG_MAX, NSMOS_MAX, DELTA_ANG, NPOL_MAX, NSMOS_ANG
+USE YOMCMEMPAR
 
-implicit none      
+IMPLICIT NONE      
 
-real (kind=jprb)    :: zhook_handle
+REAL (KIND=JPRB)    :: ZHOOK_HANDLE
 CHARACTER*100                      :: CRQFILE='request_smos'
 REAL   (KIND=JPRB), DIMENSION(160) :: INCIDENCE_ANGLE
 INTEGER(KIND=JPIM)                 :: NO_ANGLES
@@ -40,7 +40,7 @@ NAMELIST/CONFIG_OBS_SMOS/ NO_ANGLES,DELTA,POLARISATION,INCIDENCE_ANGLE,WATER_FRA
 #include "namoptcmem.nam.h"
 #include "namradcmem.nam.h"
 
-if (lhook) call dr_hook ('SMOS_OBSOP_SETUP',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('SMOS_OBSOP_SETUP',0,ZHOOK_HANDLE)
 
 !----------------------------
 ! 1.0 Default *SETUP* parameters
@@ -87,7 +87,7 @@ WRITE(NULOUT,*) 'Parameterisation selected: :',CNAMEID
 !-----------------------------------
 ! 3.0 Default *SETUP* rad parameters
 !-----------------------------------
-fghz=1.4
+FGHZ=1.4
 
 ! ----------------
 ! 4.0 read namelist
@@ -108,7 +108,7 @@ IF(LSCREEN) THEN
   POLARISATION(:)=-999
   INCIDENCE_ANGLE(:)=-999.
 
-  OPEN(40,FILE=trim(CRQFILE),IOSTAT=IO_STATUS,STATUS='OLD')
+  OPEN(40,FILE=TRIM(CRQFILE),IOSTAT=IO_STATUS,STATUS='OLD')
   IF(IO_STATUS /= 0) THEN
     WRITE(NULOUT,*) 'OPEN ERROR ',IO_STATUS,' ON FILE ',CRQFILE
     CALL EXIT(2)
@@ -120,7 +120,7 @@ IF(LSCREEN) THEN
   NANG_MAX=NO_ANGLES
   NSMOS_MAX=NANG_MAX*NPOL_MAX
   ALLOCATE(NSMOS_ANG(COUNT(INCIDENCE_ANGLE>=0)))
-  NSMOS_ANG=INCIDENCE_ANGLE(1:size(NSMOS_ANG))
+  NSMOS_ANG=INCIDENCE_ANGLE(1:SIZE(NSMOS_ANG))
   DELTA_ANG=DELTA
 
   WRITE(NULOUT,*) 'Configuration of the SMOS obs in the IFS:' 
@@ -137,6 +137,6 @@ IF(LSCREEN) THEN
 
 ENDIF
 
-if (lhook) call dr_hook ('SMOS_OBSOP_SETUP',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('SMOS_OBSOP_SETUP',1,ZHOOK_HANDLE)
 
-end subroutine smos_obsop_setup 
+END SUBROUTINE SMOS_OBSOP_SETUP 

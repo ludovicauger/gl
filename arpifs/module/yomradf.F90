@@ -60,7 +60,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: RMOON(:,:)
 ! pointers to it may be passed to subroutines (specifically to
 ! RADHEATN) even if it is not associated with any data, which occurs
 ! if LApproxLwUpdate is set to .FALSE.
-REAL(KIND=JPRB),pointer      :: DerivativeLw(:,:,:)
+REAL(KIND=JPRB),POINTER      :: DERIVATIVELW(:,:,:)
 END TYPE TRADF
 
 TYPE(TRADF), POINTER :: YRRADF => NULL()

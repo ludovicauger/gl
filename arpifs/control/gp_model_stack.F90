@@ -1,4 +1,4 @@
-SUBROUTINE GP_MODEL_STACK(CDCONF,LD_DFISTEP,PTRAJEC)
+SUBROUTINE GP_MODEL_STACK(YDFIELDS,CDCONF,LD_DFISTEP,PTRAJEC)
 !****-------------------------------------------------------------------
 !**** *GP_MODEL_STACK* - Grid-point model
 !****-------------------------------------------------------------------
@@ -30,10 +30,12 @@ SUBROUTINE GP_MODEL_STACK(CDCONF,LD_DFISTEP,PTRAJEC)
 !        R. El Khatib *Meteo-France* 02-Oct-2014
 
 ! Modifications
+! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! -------------
 ! End Modifications
 !-------------------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
@@ -49,12 +51,11 @@ USE YOMTRAJ  , ONLY : TRAJ_TYPE
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 LOGICAL           ,INTENT(IN)    :: LD_DFISTEP
 TYPE(TRAJ_TYPE)   ,INTENT(INOUT) :: PTRAJEC
-
 !     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IL0 (YRDIM%NPROMA,YRDIMV%NFLEVG,0:3,YRDIM%NGPBLKS)    ! index for interp. grid.
 REAL(KIND=JPRB) :: ZLSCAW(YRDIM%NPROMA,YRDIMV%NFLEVG,YYTLSCAW%NDIM,YRDIM%NGPBLKS)
 REAL(KIND=JPRB) :: ZSLBUF1(YRSL%NASLB1,YRPTRSLB1%NFLDSLB1)
@@ -68,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GP_MODEL_STACK',0,ZHOOK_HANDLE)
 
-CALL GP_MODEL(CDCONF,LD_DFISTEP,PTRAJEC,IL0,ZLSCAW,ZSLBUF1,ZSLBUF2)
+CALL GP_MODEL(YDFIELDS,CDCONF,LD_DFISTEP,PTRAJEC,IL0,ZLSCAW,ZSLBUF1,ZSLBUF2)
 
 IF (LHOOK) CALL DR_HOOK('GP_MODEL_STACK',1,ZHOOK_HANDLE)
 

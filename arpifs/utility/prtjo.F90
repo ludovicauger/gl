@@ -49,7 +49,7 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB)    :: ZJOSUM,ZCOST,ZRMS_OBSERR,ZRMS_BGERR,ZJOTOT
 REAL(KIND=JPRB)    :: ZSTATUS(JPST), ZEVENT1(NODEV1)
-INTEGER(KIND=JPIM) :: JOTP, JCTP, JVAR, IJOSUM,ICOUNT,IJOTOT,jbin,ISTAT
+INTEGER(KIND=JPIM) :: JOTP, JCTP, JVAR, IJOSUM,ICOUNT,IJOTOT,JBIN,ISTAT
 INTEGER(KIND=JPIM) :: IEV(NODEV1), IULTMP
 CHARACTER(LEN=16) ::  CLJOB
 LOGICAL :: LLEMPTY
@@ -75,7 +75,7 @@ ELSE
 ENDIF
 
 IF (NPRTBINS>1) THEN
-  DO jbin=NPRTBINS,1,-1
+  DO JBIN=NPRTBINS,1,-1
     WRITE(NULOUT,'(/,A,I2,A,A,A,I4.4,3(A,I4))') &
      & ' Jo sub-table (sub-window ',jbin,'),',CLJOB,' T',NSMAX,&
      & ' NCONF= ',NCONF,' NSIM4D= ',NSIM4D,' NUPTRA= ',NUPTRA  
@@ -95,8 +95,8 @@ IF (NPRTBINS>1) THEN
       WRITE(NULOUT,'(8X,A)') &
        & '--------------------------------------------------'  
     
-      DO JCTP=1,JOT(JOTP)%size
-        IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,jbin) /= 0)) THEN
+      DO JCTP=1,JOT(JOTP)%SIZE
+        IF(ANY(JOT(JOTP)%JOST(JCTP)%COUNT(:,JBIN) /= 0)) THEN
           WRITE(NULOUT,'(12X,A,I5,A,A32)') &
            & 'Codetype ',JOT(JOTP)%jost(JCTP)%codetype,' === ',&
            & JOT(JOTP)%jost(JCTP)%sname  
@@ -105,10 +105,10 @@ IF (NPRTBINS>1) THEN
            & ,'         JO/n       ObsErr      BgErr'  
         ENDIF
         DO JVAR=1,JPXVAR
-          ICOUNT  =     JOT(JOTP)%jost(JCTP)%count(JVAR,jbin)
-          ZCOST   =     JOT(JOTP)%jost(JCTP)%cost(JVAR,jbin)
-          ZRMS_OBSERR = JOT(JOTP)%jost(JCTP)%obserr(JVAR)
-          IF(LGUESS) ZRMS_BGERR  = JOT(JOTP)%jost(JCTP)%bgerr(JVAR)
+          ICOUNT  =     JOT(JOTP)%JOST(JCTP)%COUNT(JVAR,JBIN)
+          ZCOST   =     JOT(JOTP)%JOST(JCTP)%COST(JVAR,JBIN)
+          ZRMS_OBSERR = JOT(JOTP)%JOST(JCTP)%OBSERR(JVAR)
+          IF(LGUESS) ZRMS_BGERR  = JOT(JOTP)%JOST(JCTP)%BGERR(JVAR)
           IF(ICOUNT /= 0) THEN
             IF(ZRMS_OBSERR /= 0) &
              & ZRMS_OBSERR = SQRT(ZRMS_OBSERR/ICOUNT)
@@ -172,8 +172,8 @@ DO JOTP=1,NMXOTP
   WRITE(NULOUT,'(6X,A)') &
    & '--------------------------------------------------'  
 
-  DO JCTP=1,JOT(JOTP)%size
-    IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,:) /= 0)) THEN
+  DO JCTP=1,JOT(JOTP)%SIZE
+    IF(ANY(JOT(JOTP)%JOST(JCTP)%COUNT(:,:) /= 0)) THEN
       WRITE(NULOUT,'(8X,A,I5,A,A32)') &
        & 'Codetype ',JOT(JOTP)%jost(JCTP)%codetype,' === ',&
        & JOT(JOTP)%jost(JCTP)%sname  
@@ -182,10 +182,10 @@ DO JOTP=1,NMXOTP
        & ,'         JO/n       ObsErr      BgErr'  
     ENDIF
     DO JVAR=1,JPXVAR
-      ICOUNT  = SUM(JOT(JOTP)%jost(JCTP)%count(JVAR,:))
-      ZCOST   = SUM(JOT(JOTP)%jost(JCTP)%cost(JVAR,:))
-      ZRMS_OBSERR = JOT(JOTP)%jost(JCTP)%obserr(JVAR)
-      IF(LGUESS) ZRMS_BGERR  = JOT(JOTP)%jost(JCTP)%bgerr(JVAR)
+      ICOUNT  = SUM(JOT(JOTP)%JOST(JCTP)%COUNT(JVAR,:))
+      ZCOST   = SUM(JOT(JOTP)%JOST(JCTP)%COST(JVAR,:))
+      ZRMS_OBSERR = JOT(JOTP)%JOST(JCTP)%OBSERR(JVAR)
+      IF(LGUESS) ZRMS_BGERR  = JOT(JOTP)%JOST(JCTP)%BGERR(JVAR)
       IF(ICOUNT /= 0) THEN
         IF(ZRMS_OBSERR /= 0) &
          & ZRMS_OBSERR = SQRT(ZRMS_OBSERR/ICOUNT)
@@ -248,8 +248,8 @@ IF (LSCREEN) THEN
   DO JOTP=1,NMXOTP
 
     LLEMPTY = .TRUE.
-    DO JCTP=1,JOT(JOTP)%size
-      IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,:) /= 0)) THEN
+    DO JCTP=1,JOT(JOTP)%SIZE
+      IF(ANY(JOT(JOTP)%JOST(JCTP)%COUNT(:,:) /= 0)) THEN
         LLEMPTY = .FALSE.
       ENDIF
     ENDDO
@@ -267,19 +267,19 @@ IF (LSCREEN) THEN
      & 'Codetype                         Variable      DataCount    Activ  Pass   Rej Black   ',&
      & IEV  
 
-    DO JCTP=1,JOT(JOTP)%size
-      IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,:) /= 0)) THEN
+    DO JCTP=1,JOT(JOTP)%SIZE
+      IF(ANY(JOT(JOTP)%JOST(JCTP)%COUNT(:,:) /= 0)) THEN
         WRITE(NULOUT,*)
       ENDIF
       DO JVAR=1,JPXVAR
-        ICOUNT  = SUM(JOT(JOTP)%jost(JCTP)%count(JVAR,:))
+        ICOUNT  = SUM(JOT(JOTP)%JOST(JCTP)%COUNT(JVAR,:))
         IF(ICOUNT /= 0) THEN
           DO ISTAT = 1, JPST
-            ZSTATUS(ISTAT) = 100.0_JPRB * REAL(JOT(JOTP)%jost(JCTP)%status(JVAR,ISTAT),JPRB) &
+            ZSTATUS(ISTAT) = 100.0_JPRB * REAL(JOT(JOTP)%JOST(JCTP)%STATUS(JVAR,ISTAT),JPRB) &
                          & / REAL(ICOUNT,JPRB)
           ENDDO
           DO ISTAT = 1, NODEV1
-            ZEVENT1(ISTAT) = 100.0_JPRB * REAL(JOT(JOTP)%jost(JCTP)%event1(JVAR,ISTAT),JPRB) &
+            ZEVENT1(ISTAT) = 100.0_JPRB * REAL(JOT(JOTP)%JOST(JCTP)%EVENT1(JVAR,ISTAT),JPRB) &
                          & / REAL(ICOUNT,JPRB)
           ENDDO
           WRITE(NULOUT,'(I4,X,A30,X,A10,I10,3X,4F6.1,3X,32I4)') &

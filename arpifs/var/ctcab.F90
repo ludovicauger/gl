@@ -73,7 +73,7 @@ YD_PV=YD_PU
 
 IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) CALL PRECOND(YD_PV,-2)
 
-YD_PV%data=YD_PV%data*SCALP_STRUCT%YRSCALPSQRT%data
+YD_PV%DATA=YD_PV%DATA*SCALP_STRUCT%YRSCALPSQRT%DATA
 
 !     --------------------------------------------------
 

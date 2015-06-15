@@ -1,4 +1,4 @@
-SUBROUTINE IOPACK(CDCONF, YDSPEC, PTRAJEC)
+SUBROUTINE IOPACK(YDFIELDS,YDGFL5,CDCONF, YDSPEC, PTRAJEC)
 
 !**** *IOPACK*  - input/output handling during integration
 
@@ -49,8 +49,11 @@ SUBROUTINE IOPACK(CDCONF, YDSPEC, PTRAJEC)
 !      P.Marguinaud Oct 2013 Move SURFEX IO after model IO
 !      F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE YOMGFL5    , ONLY : TGFL5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LARPEGEF, NCONF, LFDBOP, LELAM, LWRTCFOU, LGRBOP, LECFPOS
@@ -69,12 +72,12 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT) :: YDFIELDS
+TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
 CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 TYPE(TRAJ_TYPE),OPTIONAL,INTENT(IN) :: PTRAJEC
-
 !     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IOUTTYPE
 
 LOGICAL :: LL801, LLA, LLB, LLFDBOP, &
@@ -114,7 +117,7 @@ CALL GSTATS(11,0)
 ! 39r1 still unused letters: C,G,H,N,O,P,X
 ! 40r1 currently unused letters: C,E,G,H,K,M,N,O,P,U,X,Y,Z
 IF (.NOT. ANY(SPREAD(CDCONF,1,13)==(/'A','B','D','F','I','J','L','Q','R','S','T','V','W'/))) THEN
-  write(0,*) "IOPACK: CDCONF=",CDCONF
+  WRITE(0,*) "IOPACK: CDCONF=",CDCONF
   CALL ABOR1(' IOPACK: wrong value for CDCONF ')
 ENDIF
 
@@ -160,7 +163,7 @@ IF(LLB) THEN
       CALL COPTRA(CDCONF)
       IF (LELAM) CALL ECOPTRA(CDCONF)
     ELSE
-      CALL RD801
+      CALL RD801(YDFIELDS%YRGFL,YDGFL5)
     ENDIF
   ELSE
 !   COPTRA doing nothing
@@ -179,7 +182,7 @@ IF(LLV) THEN
         SPA3%SP2D(1:NFLEVL,1:2)=0.0_JPRB
       ENDIF
     ELSE
-      CALL RD801
+      CALL RD801(YDFIELDS%YRGFL,YDGFL5)
     ENDIF
   ENDIF
 ENDIF
@@ -190,7 +193,7 @@ ENDIF
 !              -------------------
 
 IF (LLR) THEN
-  CALL WRRESF
+  CALL WRRESF(YDFIELDS)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -199,7 +202,7 @@ ENDIF
 !              -----------------------
 
 IF (LLS) THEN
-   CALL ARO_SURF_DIAGH
+   CALL ARO_SURF_DIAGH(YDFIELDS%YRGFL,YDGFL5,YDFIELDS%YRSURF)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -209,9 +212,9 @@ ENDIF
 
 IF (LLA) THEN
   IF (LELAM) THEN
-    CALL WRMLPPA(CDCONF)  ! Should be also extended by PTRAJEC requred by Tv->T conversion
+    CALL WRMLPPA(YDFIELDS%YRGFL,YDGFL5,YDFIELDS%YRSURF,CDCONF)  ! Should be also extended by PTRAJEC requred by Tv->T conversion
   ELSE
-    CALL WRMLPP(CDCONF, YDSPEC, PTRAJEC)
+    CALL WRMLPP(YDFIELDS%YRGFL,YDGFL5,YDFIELDS%YRSURF,CDCONF, YDSPEC, PTRAJEC)
   ENDIF
 ENDIF
 
@@ -221,7 +224,7 @@ IF (LLL) THEN
 !     CALL WRMLFPL(CDCONF)
       CALL ABOR1('IOPACK : WRMLFPL NO LONGER SUPPORTED')
     ELSE
-      CALL WRMLPPLG
+      CALL WRMLPPLG(YDFIELDS%YRSURF)
     ENDIF
   ELSE
     CALL ABOR1('IOPACK : CONFIGURATION ''L'' NOT EXPECTED')

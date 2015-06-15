@@ -1,4 +1,4 @@
-program test
+PROGRAM TEST
 
 ! Author : ??
 ! Modified :
@@ -13,63 +13,63 @@ USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: I_NSMAX,I_NDGL,nproc,nprgpns,nprgpew,nprtrw,nprtrv
+INTEGER(KIND=JPIM) :: I_NSMAX,I_NDGL,NPROC,NPRGPNS,NPRGPEW,NPRTRW,NPRTRV
 INTEGER(KIND=JPIM) :: I_NDLON,I_NMSMAX
-INTEGER(KIND=JPIM) :: I_NOUT,I_MYPROC,I_NSPECG,I_NSPEC2G,ifgathg
+INTEGER(KIND=JPIM) :: I_NOUT,I_MYPROC,I_NSPECG,I_NSPEC2G,IFGATHG
 INTEGER(KIND=JPIM) :: I_NFLEV
-INTEGER(KIND=JPIM) :: jlev,ii,j,I_NFLEVG,jj,itag,ilen,ja,isnd
+INTEGER(KIND=JPIM) :: JLEV,II,J,I_NFLEVG,JJ,ITAG,ILEN,JA,ISND
 INTEGER(KIND=JPIM) :: I_NSPEC2,I_NGPTOTG,I_NGPTOT,I_NPROMA,I_NGPBLKS,I_MYSETV
-INTEGER(KIND=JPIM) ,allocatable :: I_NLOEN(:),ito(:)
+INTEGER(KIND=JPIM) ,ALLOCATABLE :: I_NLOEN(:),ITO(:)
 !rg
-INTEGER(KIND=JPIM) ,allocatable :: isnax(:),ismax(:),iilev(:)
+INTEGER(KIND=JPIM) ,ALLOCATABLE :: ISNAX(:),ISMAX(:),IILEV(:)
 INTEGER(KIND=JPIM) :: I_NDGUX
 REAL(KIND=JPRB) :: Z_EXWN,Z_EYWN
 !rg
-REAL(KIND=JPRB) , allocatable :: zspec(:,:),zvor(:,:),zdiv(:,:)
-REAL(KIND=JPRB) , allocatable :: zspecg(:,:),zspec2(:,:),znorm(:)
-REAL(KIND=JPRB) , allocatable :: znorm1t(:),znorm2t(:)
-REAL(KIND=JPRB) , allocatable :: znorm1d(:),znorm2d(:)
-REAL(KIND=JPRB) , allocatable :: znorm1v(:),znorm2v(:),zsend(:)
-REAL(KIND=JPRB) , allocatable :: zg(:,:,:),zgg(:,:),zvorg(:,:),zdivg(:,:)
-REAL(KIND=JPRB) , allocatable :: zmeanu(:),zmeanv(:),zmeanug(:),zmeanvg(:)
-REAL(KIND=JPRB) , allocatable :: zzmeanuvg(:,:),zzmeanuv(:)
-INTEGER(KIND=JPIM) :: ifrom(1000),ivset(1000),ibset
+REAL(KIND=JPRB) , ALLOCATABLE :: ZSPEC(:,:),ZVOR(:,:),ZDIV(:,:)
+REAL(KIND=JPRB) , ALLOCATABLE :: ZSPECG(:,:),ZSPEC2(:,:),ZNORM(:)
+REAL(KIND=JPRB) , ALLOCATABLE :: ZNORM1T(:),ZNORM2T(:)
+REAL(KIND=JPRB) , ALLOCATABLE :: ZNORM1D(:),ZNORM2D(:)
+REAL(KIND=JPRB) , ALLOCATABLE :: ZNORM1V(:),ZNORM2V(:),ZSEND(:)
+REAL(KIND=JPRB) , ALLOCATABLE :: ZG(:,:,:),ZGG(:,:),ZVORG(:,:),ZDIVG(:,:)
+REAL(KIND=JPRB) , ALLOCATABLE :: ZMEANU(:),ZMEANV(:),ZMEANUG(:),ZMEANVG(:)
+REAL(KIND=JPRB) , ALLOCATABLE :: ZZMEANUVG(:,:),ZZMEANUV(:)
+INTEGER(KIND=JPIM) :: IFROM(1000),IVSET(1000),IBSET
 
-CHARACTER (LEN = 6) ::  clname
-CHARACTER (LEN = 10) ::  clname1
+CHARACTER (LEN = 6) ::  CLNAME
+CHARACTER (LEN = 10) ::  CLNAME1
 
 CHARACTER(100):: CL_CFD
 INTEGER(KIND=JPIM) :: I_NUFD,I_NBI,IREP,I,IOFF
 LOGICAL :: LSPLIT , LMPOFF
 INTEGER(KIND=JPIM),PARAMETER :: I_NBRART=3
 INTEGER(KIND=JPIM),PARAMETER :: I_DIM1=512,I_DIM2=512
-INTEGER(KIND=JPIM),PARAMETER :: dim=I_DIM1*I_DIM2
+INTEGER(KIND=JPIM),PARAMETER :: DIM=I_DIM1*I_DIM2
 CHARACTER(16) :: CL_CNMCA
-CHARACTER(6),dimension(1:I_NBRART) :: CL_CPREF
+CHARACTER(6),DIMENSION(1:I_NBRART) :: CL_CPREF
 INTEGER(KIND=JPIM) :: ILEV
-CHARACTER(16),dimension(1:I_NBRART) :: CL_CVARFA
+CHARACTER(16),DIMENSION(1:I_NBRART) :: CL_CVARFA
 INTEGER(KIND=JPIM) :: ITYPTR,ITRUNC
 REAL(KIND=JPRB) :: ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,Z_VP00
-INTEGER(KIND=JPIM),allocatable :: INLOPA(:)
-INTEGER(KIND=JPIM),allocatable :: INZOPA(:)
-INTEGER(KIND=JPIM),allocatable :: I_ZGEOM(:)
-REAL(KIND=JPRB),allocatable ::Z_VALH(:),Z_VBH(:)
-REAL(KIND=JPRB),allocatable :: Z_DATA(:,:,:)
-REAL(KIND=JPRB),allocatable :: Z_DATAG(:)
+INTEGER(KIND=JPIM),ALLOCATABLE :: INLOPA(:)
+INTEGER(KIND=JPIM),ALLOCATABLE :: INZOPA(:)
+INTEGER(KIND=JPIM),ALLOCATABLE :: I_ZGEOM(:)
+REAL(KIND=JPRB),ALLOCATABLE ::Z_VALH(:),Z_VBH(:)
+REAL(KIND=JPRB),ALLOCATABLE :: Z_DATA(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: Z_DATAG(:)
 INTEGER(KIND=JPIM) :: JC
 LOGICAL :: LL_LDGARD
 INTEGER(KIND=JPIM) :: JM,JN,ISP,IFTM,ISP0,ISP1,ISP2,ISP3
-REAL(KIND=JPRB),allocatable :: Z_PSPFILE(:,:),Z_PSPBUF(:,:)
-REAL(KIND=JPRB),allocatable :: ZSPU(:,:),ZSPV(:,:)
-REAL(KIND=JPRB),allocatable :: ZSPDIV(:,:),ZSPVOR(:,:)
-INTEGER(KIND=JPIM) ,allocatable :: I_NDIM0G1(:)
+REAL(KIND=JPRB),ALLOCATABLE :: Z_PSPFILE(:,:),Z_PSPBUF(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSPU(:,:),ZSPV(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSPDIV(:,:),ZSPVOR(:,:)
+INTEGER(KIND=JPIM) ,ALLOCATABLE :: I_NDIM0G1(:)
 REAL(KIND=JPRB) :: ZN,ZM
 !REAL_B,ALLOCATABLE :: zbuf_data(:,:,:)
 !REAL_B,ALLOCATABLE :: zbuf_data(:)
 !REAL_B,ALLOCATABLE :: zbufr_data(:)
 !REAL_B,ALLOCATABLE :: zbufr_data(:)
-INTEGER(KIND=JPIM) :: jproc
-INTEGER(KIND=JPIM) ,allocatable :: I_NPRCIDS(:)
+INTEGER(KIND=JPIM) :: JPROC
+INTEGER(KIND=JPIM) ,ALLOCATABLE :: I_NPRCIDS(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: INBITS, ISTRON, IPUILA
 INTEGER(KIND=JPIM), ALLOCATABLE :: INGRIB(:,:)
@@ -91,44 +91,44 @@ NAMELIST/NAMTEST/NPRGPNS,NPRTRW,NPROC,NPRGPEW,NPRTRV,LSPLIT,LMPOFF
 
 !***********************************************************************
 IF (LHOOK) CALL DR_HOOK('TEST',0,ZHOOK_HANDLE)
-nprgpew=1
-nprtrv=1
-lsplit=.false.
+NPRGPEW=1
+NPRTRV=1
+LSPLIT=.FALSE.
 LMPOFF=.FALSE.
 READ(4,NAMTEST)
-if(nproc > 1 .or. .NOT.LMPOFF ) then
-  call mpl_init
-  I_MYPROC = mpl_myrank()
-  write(*,*) "i am on proc no ",I_MYPROC
+IF(NPROC > 1 .OR. .NOT.LMPOFF ) THEN
+  CALL MPL_INIT
+  I_MYPROC = MPL_MYRANK()
+  WRITE(*,*) "i am on proc no ",I_MYPROC
   I_NOUT = 20+I_MYPROC
-  write(clname,'(a,i2.2)') 'out.',I_MYPROC
-  open(I_NOUT,file=clname)
-  allocate(I_NPRCIDS(nproc))
-  do jproc=1,nproc
-    I_NPRCIDS(jproc)=jproc
-  enddo
-  call mpl_buffer_method(kmp_type=2,kmbx_size=800000,kprocids=I_NPRCIDS)
+  WRITE(CLNAME,'(a,i2.2)') 'out.',I_MYPROC
+  OPEN(I_NOUT,FILE=CLNAME)
+  ALLOCATE(I_NPRCIDS(NPROC))
+  DO JPROC=1,NPROC
+    I_NPRCIDS(JPROC)=JPROC
+  ENDDO
+  CALL MPL_BUFFER_METHOD(KMP_TYPE=2,KMBX_SIZE=800000,KPROCIDS=I_NPRCIDS)
 
-else
+ELSE
   I_NOUT = 6
-  write(I_NOUT,*)'voila le fichier de sortie'
+  WRITE(I_NOUT,*)'voila le fichier de sortie'
   I_MYPROC=1
-endif
-I_MYSETV=mod(I_MYPROC-1,nprtrv)+1
-write(I_NOUT,*) 'namelist finished'
+ENDIF
+I_MYSETV=MOD(I_MYPROC-1,NPRTRV)+1
+WRITE(I_NOUT,*) 'namelist finished'
 !***********************************************************************
 !**********************************
 I_NPROMA=8
-itag=1
+ITAG=1
 CL_CFD='inputfile'
 I_NUFD=97
 CL_CNMCA='CADRE.STANDARD0 '
 CALL FAITOU(IREP,I_NUFD,.TRUE.,CL_CFD,'OLD',.FALSE.,.FALSE.,1,0,I_NBI,CL_CNMCA)
-allocate(inlopa(I_DIM1))
-allocate(inzopa(I_DIM2))
-allocate(I_ZGEOM(I_DIM1))
-allocate(Z_VALH(I_DIM1))
-allocate(Z_VBH(I_DIM1))
+ALLOCATE(INLOPA(I_DIM1))
+ALLOCATE(INZOPA(I_DIM2))
+ALLOCATE(I_ZGEOM(I_DIM1))
+ALLOCATE(Z_VALH(I_DIM1))
+ALLOCATE(Z_VBH(I_DIM1))
 CALL FACIES(CL_CNMCA,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRUNC,&
  & I_NDGL,I_NDLON,INLOPA,INZOPA,I_ZGEOM,I_NFLEVG,Z_VP00,Z_VALH,Z_VBH,LL_LDGARD)
 I_NFLEVG=5
@@ -139,86 +139,86 @@ CL_CPREF(3)='S'
 CL_CVARFA(1)='WIND.U.PHYS     '
 CL_CVARFA(2)='WIND.V.PHYS     '
 CL_CVARFA(3)='TEMPERATURE     '
-allocate(Z_DATA(dim,I_NFLEVG,I_NBRART))
-allocate(Z_DATAG(dim))
+ALLOCATE(Z_DATA(DIM,I_NFLEVG,I_NBRART))
+ALLOCATE(Z_DATAG(DIM))
 ALLOCATE(INGRIB(I_NFLEVG,I_NBRART))
 Z_DATA=-9999.9999
-do ilev=1,I_NFLEVG
+DO ILEV=1,I_NFLEVG
   DO JC=1,I_NBRART
     CALL FANION(IREP,I_NUFD,CL_CPREF(JC),ILEV,CL_CVARFA(JC),LLEXIST,LLCOSP,&
-     & INGRIB(ilev,JC),INBITS,ISTRON,IPUILA)
+     & INGRIB(ILEV,JC),INBITS,ISTRON,IPUILA)
     CALL FACILE(IREP,I_NUFD,CL_CPREF(JC),ILEV,CL_CVARFA(JC),Z_DATAG,.TRUE.)
-    Z_DATA(:,ilev,JC)=Z_DATAG(:)
-    if ( irep==0. ) then
+    Z_DATA(:,ILEV,JC)=Z_DATAG(:)
+    IF ( IREP==0. ) THEN
       WRITE(I_NOUT,*) 'Variable ',CL_CVARFA(JC),' on the level ',&
        & ILEV,' with prefix ',CL_CPREF(JC),' has been read'
-    else
+    ELSE
       WRITE(I_NOUT,*) 'Variable ',CL_CVARFA(JC),' on the level ',&
        & ILEV,' with prefix ',CL_CPREF(JC),' not found'
     ENDIF
   ENDDO
 ENDDO
-deallocate(Z_DATAG)
+DEALLOCATE(Z_DATAG)
 CALL FAIRME(IREP,I_NUFD,'UNKNOWN')
-write(I_NOUT,*) 'reading file finished'
-deallocate(inlopa)
-deallocate(inzopa)
-deallocate(I_ZGEOM)
-deallocate(Z_VALH)
-deallocate(Z_VBH)
+WRITE(I_NOUT,*) 'reading file finished'
+DEALLOCATE(INLOPA)
+DEALLOCATE(INZOPA)
+DEALLOCATE(I_ZGEOM)
+DEALLOCATE(Z_VALH)
+DEALLOCATE(Z_VBH)
 !**********************************
-I_NSMAX=itrunc
-I_NMSMAX=abs(ITYPTR)
-write(I_NOUT,*) 'I_NSMAX=',I_NSMAX
-write(I_NOUT,*) 'I_NMSMAX=',I_NMSMAX
-allocate(isnax(0:I_NMSMAX))
-allocate(ismax(0:I_NSMAX))
-call ellips(I_NSMAX,I_NMSMAX,isnax,ismax)
-write(I_NOUT,*) 'definition of ellips:'
-write(I_NOUT,*) 'isnax:',isnax
-write(I_NOUT,*) 'ismax:',ismax
+I_NSMAX=ITRUNC
+I_NMSMAX=ABS(ITYPTR)
+WRITE(I_NOUT,*) 'I_NSMAX=',I_NSMAX
+WRITE(I_NOUT,*) 'I_NMSMAX=',I_NMSMAX
+ALLOCATE(ISNAX(0:I_NMSMAX))
+ALLOCATE(ISMAX(0:I_NSMAX))
+CALL ELLIPS(I_NSMAX,I_NMSMAX,ISNAX,ISMAX)
+WRITE(I_NOUT,*) 'definition of ellips:'
+WRITE(I_NOUT,*) 'isnax:',ISNAX
+WRITE(I_NOUT,*) 'ismax:',ISMAX
 !**********************************
 I_NSPECG=0
-do j=0,I_NMSMAX
-  I_NSPECG=I_NSPECG+2*(isnax(j)+1)
-enddo
-write(I_NOUT,*) 'I_NSPECG=',I_NSPECG
+DO J=0,I_NMSMAX
+  I_NSPECG=I_NSPECG+2*(ISNAX(J)+1)
+ENDDO
+WRITE(I_NOUT,*) 'I_NSPECG=',I_NSPECG
 I_NSPEC2G=I_NSPECG*2
-write(I_NOUT,*) 'I_NSPEC2G=',I_NSPEC2G
+WRITE(I_NOUT,*) 'I_NSPEC2G=',I_NSPEC2G
 !*************************************
-allocate(I_NLOEN(I_NDGL))
+ALLOCATE(I_NLOEN(I_NDGL))
 I_NLOEN(:) = I_NDLON
-call setup_trans0(kpromatr=4,kout=I_NOUT,kerr=0,kprintlev=2,kmax_resol=2,&
- & KPRGPNS=nprgpns,KPRGPEW=nprgpew,KPRTRW=nprtrw)
-write(I_NOUT,*) I_MYPROC,'after setup_trans0'
+CALL SETUP_TRANS0(KPROMATR=4,KOUT=I_NOUT,KERR=0,KPRINTLEV=2,KMAX_RESOL=2,&
+ & KPRGPNS=NPRGPNS,KPRGPEW=NPRGPEW,KPRTRW=NPRTRW)
+WRITE(I_NOUT,*) I_MYPROC,'after setup_trans0'
 
-Z_EXWN=0.3926377e-05
-Z_EYWN=0.5453301e-05
-call esetup_trans(KMSMAX=I_NMSMAX,KSMAX=I_NSMAX,KDGL=I_NDGL,KDGUX=I_NDGUX, &
- & KLOEN=I_NLOEN,LDSPLIT=lsplit,pexwn=Z_EXWN,peywn=Z_EYWN)
-write(0,*) I_MYPROC,'after esetup_trans'
-call etrans_inq(kspec2=I_NSPEC2,kgptot=I_NGPTOT,kgptotg=I_NGPTOTG)
-write(0,*) 'I_NGPTOTG=',I_NGPTOTG
+Z_EXWN=0.3926377E-05
+Z_EYWN=0.5453301E-05
+CALL ESETUP_TRANS(KMSMAX=I_NMSMAX,KSMAX=I_NSMAX,KDGL=I_NDGL,KDGUX=I_NDGUX, &
+ & KLOEN=I_NLOEN,LDSPLIT=LSPLIT,PEXWN=Z_EXWN,PEYWN=Z_EYWN)
+WRITE(0,*) I_MYPROC,'after esetup_trans'
+CALL ETRANS_INQ(KSPEC2=I_NSPEC2,KGPTOT=I_NGPTOT,KGPTOTG=I_NGPTOTG)
+WRITE(0,*) 'I_NGPTOTG=',I_NGPTOTG
 I_NGPBLKS= (I_NGPTOT-1)/I_NPROMA+1
-write(I_NOUT,*) 'I_NGPBLKS=',I_NGPBLKS
-write(I_NOUT,*) 'I_NSPEC2=',I_NSPEC2,' I_NGPTOT=',I_NGPTOT
-write(0,*) 'I_NSPEC2=',I_NSPEC2,' I_NGPTOT=',I_NGPTOT,'on proc ',I_MYPROC
-write(I_NOUT,*) 'setup finished'
-call flush(I_NOUT)
+WRITE(I_NOUT,*) 'I_NGPBLKS=',I_NGPBLKS
+WRITE(I_NOUT,*) 'I_NSPEC2=',I_NSPEC2,' I_NGPTOT=',I_NGPTOT
+WRITE(0,*) 'I_NSPEC2=',I_NSPEC2,' I_NGPTOT=',I_NGPTOT,'on proc ',I_MYPROC
+WRITE(I_NOUT,*) 'setup finished'
+CALL FLUSH(I_NOUT)
 !********************************************
 
 !****************************************
-allocate(ZSPU(I_NFLEVG,I_NSPEC2G))
-allocate(ZSPV(I_NFLEVG,I_NSPEC2G))
-allocate(ZSPDIV(I_NFLEVG,I_NSPEC2G))
-allocate(ZSPVOR(I_NFLEVG,I_NSPEC2G))
-DO jlev=1,I_NFLEVG
-  DO i=1,I_NSPEC2G
-    ZSPU(jlev,i)=Z_DATA(i,jlev,1)
-    ZSPV(jlev,i)=Z_DATA(i,jlev,2)
+ALLOCATE(ZSPU(I_NFLEVG,I_NSPEC2G))
+ALLOCATE(ZSPV(I_NFLEVG,I_NSPEC2G))
+ALLOCATE(ZSPDIV(I_NFLEVG,I_NSPEC2G))
+ALLOCATE(ZSPVOR(I_NFLEVG,I_NSPEC2G))
+DO JLEV=1,I_NFLEVG
+  DO I=1,I_NSPEC2G
+    ZSPU(JLEV,I)=Z_DATA(I,JLEV,1)
+    ZSPV(JLEV,I)=Z_DATA(I,JLEV,2)
   ENDDO
 ENDDO
-DO jlev=1,I_NFLEVG
+DO JLEV=1,I_NFLEVG
   II=0
   DO JN=0,I_NSMAX
     DO JM=0,ISMAX(JN)
@@ -229,50 +229,50 @@ DO jlev=1,I_NFLEVG
       ISP3=II+3
       ZN=REAL(JN)
       ZM=REAL(JM)
-      ZSPDIV(jlev,II)=-ZN*Z_EYWN*ZSPV(jlev,ISP1)-ZM*Z_EXWN*ZSPU(jlev,ISP2)
-      ZSPVOR(jlev,II)=ZN*Z_EYWN*ZSPU(jlev,ISP1)-ZM*Z_EXWN*ZSPV(jlev,ISP2)
+      ZSPDIV(JLEV,II)=-ZN*Z_EYWN*ZSPV(JLEV,ISP1)-ZM*Z_EXWN*ZSPU(JLEV,ISP2)
+      ZSPVOR(JLEV,II)=ZN*Z_EYWN*ZSPU(JLEV,ISP1)-ZM*Z_EXWN*ZSPV(JLEV,ISP2)
       II=II+1
-      ZSPDIV(jlev,II)=ZN*Z_EYWN*ZSPV(jlev,ISP0)-ZM*Z_EXWN*ZSPU(jlev,ISP3)
-      ZSPVOR(jlev,II)=-ZN*Z_EYWN*ZSPU(jlev,ISP0)-ZM*Z_EXWN*ZSPV(jlev,ISP3)
+      ZSPDIV(JLEV,II)=ZN*Z_EYWN*ZSPV(JLEV,ISP0)-ZM*Z_EXWN*ZSPU(JLEV,ISP3)
+      ZSPVOR(JLEV,II)=-ZN*Z_EYWN*ZSPU(JLEV,ISP0)-ZM*Z_EXWN*ZSPV(JLEV,ISP3)
       II=II+1
-      ZSPDIV(jlev,II)=-ZN*Z_EYWN*ZSPV(jlev,ISP3)+ZM*Z_EXWN*ZSPU(jlev,ISP0)
-      ZSPVOR(jlev,II)=ZN*Z_EYWN*ZSPU(jlev,ISP3)+ZM*Z_EXWN*ZSPV(jlev,ISP0)
+      ZSPDIV(JLEV,II)=-ZN*Z_EYWN*ZSPV(JLEV,ISP3)+ZM*Z_EXWN*ZSPU(JLEV,ISP0)
+      ZSPVOR(JLEV,II)=ZN*Z_EYWN*ZSPU(JLEV,ISP3)+ZM*Z_EXWN*ZSPV(JLEV,ISP0)
       II=II+1
-      ZSPDIV(jlev,II)=ZN*Z_EYWN*ZSPV(jlev,ISP2)+ZM*Z_EXWN*ZSPU(jlev,ISP1)
-      ZSPVOR(jlev,II)=-ZN*Z_EYWN*ZSPU(jlev,ISP2)+ZM*Z_EXWN*ZSPV(jlev,ISP1)
+      ZSPDIV(JLEV,II)=ZN*Z_EYWN*ZSPV(JLEV,ISP2)+ZM*Z_EXWN*ZSPU(JLEV,ISP1)
+      ZSPVOR(JLEV,II)=-ZN*Z_EYWN*ZSPU(JLEV,ISP2)+ZM*Z_EXWN*ZSPV(JLEV,ISP1)
     ENDDO
   ENDDO
 ENDDO
-write(I_NOUT,*) 'Computing of divergence and vorticity finished'
-DO jlev=1,I_NFLEVG
-  DO i=1,I_NSPEC2G
-    Z_DATA(i,jlev,1)=ZSPVOR(jlev,i)
-    Z_DATA(i,jlev,2)=ZSPDIV(jlev,i)
+WRITE(I_NOUT,*) 'Computing of divergence and vorticity finished'
+DO JLEV=1,I_NFLEVG
+  DO I=1,I_NSPEC2G
+    Z_DATA(I,JLEV,1)=ZSPVOR(JLEV,I)
+    Z_DATA(I,JLEV,2)=ZSPDIV(JLEV,I)
   ENDDO
 ENDDO
 !**************************************
-allocate(zmeanug(I_NFLEVG))
-allocate(zmeanvg(I_NFLEVG))
-zmeanug(1:I_NFLEVG)=ZSPU(1:I_NFLEVG,1)
-zmeanvg(1:I_NFLEVG)=ZSPV(1:I_NFLEVG,1)
+ALLOCATE(ZMEANUG(I_NFLEVG))
+ALLOCATE(ZMEANVG(I_NFLEVG))
+ZMEANUG(1:I_NFLEVG)=ZSPU(1:I_NFLEVG,1)
+ZMEANVG(1:I_NFLEVG)=ZSPV(1:I_NFLEVG,1)
 !**************************************
 
 !*******************************************
-allocate(I_NDIM0G1(0:I_NMSMAX))
-call etrans_inq(kdim0g=I_NDIM0G1)
-write(I_NOUT,*) 'I_NDIM0G1: ',I_NDIM0G1
+ALLOCATE(I_NDIM0G1(0:I_NMSMAX))
+CALL ETRANS_INQ(KDIM0G=I_NDIM0G1)
+WRITE(I_NOUT,*) 'I_NDIM0G1: ',I_NDIM0G1
 ! Rearrange spectral data structure (see espareord)
-allocate(Z_PSPFILE(I_NFLEVG,I_NSPEC2G))
-allocate(Z_PSPBUF(I_NFLEVG,I_NSPEC2G))
-if (I_MYPROC == 1) then
-  open(unit=17,file='avant.glob.nonreorg')
-  do j=1,I_NSPEC2G
-    write(17,*) Z_DATA(j,1,3)
-  enddo
-  close(17)
-endif
+ALLOCATE(Z_PSPFILE(I_NFLEVG,I_NSPEC2G))
+ALLOCATE(Z_PSPBUF(I_NFLEVG,I_NSPEC2G))
+IF (I_MYPROC == 1) THEN
+  OPEN(UNIT=17,FILE='avant.glob.nonreorg')
+  DO J=1,I_NSPEC2G
+    WRITE(17,*) Z_DATA(J,1,3)
+  ENDDO
+  CLOSE(17)
+ENDIF
 DO JC=1,3
-  DO jlev=1,I_NFLEVG
+  DO JLEV=1,I_NFLEVG
     IF (.NOT.(INGRIB(JLEV,JC)==-1 .OR. INGRIB(JLEV,JC)==3)) THEN
       II=0
       DO JN=0,I_NSMAX
@@ -308,262 +308,262 @@ ENDDO
 !     DATA(1:NSPEC2G,JLEV,JC)=PSPBUF(JLEV,1:NSPEC2G)
 !   ENDDO
 !ENDDO
-if (I_MYPROC == 1) then
-  open(unit=17,file='avant.glob')
-  do j=1,I_NSPEC2G
-    write(17,*) Z_DATA(j,1,3)
-  enddo
-  close(17)
-endif
-deallocate(Z_PSPFILE)
-deallocate(Z_PSPBUF)
-write(I_NOUT,*) 'reorganisation finished'
-call flush(I_NOUT)
-!*******************************************
-allocate(zspecg(I_NFLEVG,I_NSPEC2G))
-allocate(zvorg(I_NFLEVG,I_NSPEC2G))
-allocate(zdivg(I_NFLEVG,I_NSPEC2G))
-do j=1,I_NFLEVG
-  do i=1,I_NSPEC2G
-    zvorg(j,i)=Z_DATA(i,j,1)
-    zdivg(j,i)=Z_DATA(i,j,2)
-    zspecg(j,i)=Z_DATA(i,j,3)
+IF (I_MYPROC == 1) THEN
+  OPEN(UNIT=17,FILE='avant.glob')
+  DO J=1,I_NSPEC2G
+    WRITE(17,*) Z_DATA(J,1,3)
   ENDDO
-enddo
+  CLOSE(17)
+ENDIF
+DEALLOCATE(Z_PSPFILE)
+DEALLOCATE(Z_PSPBUF)
+WRITE(I_NOUT,*) 'reorganisation finished'
+CALL FLUSH(I_NOUT)
+!*******************************************
+ALLOCATE(ZSPECG(I_NFLEVG,I_NSPEC2G))
+ALLOCATE(ZVORG(I_NFLEVG,I_NSPEC2G))
+ALLOCATE(ZDIVG(I_NFLEVG,I_NSPEC2G))
+DO J=1,I_NFLEVG
+  DO I=1,I_NSPEC2G
+    ZVORG(J,I)=Z_DATA(I,J,1)
+    ZDIVG(J,I)=Z_DATA(I,J,2)
+    ZSPECG(J,I)=Z_DATA(I,J,3)
+  ENDDO
+ENDDO
 !*************************************
 I_NFLEV=0
-do j=1,I_NFLEVG
-  ivset(j)=mod(j,nprtrv)+1
-  if(ivset(j) == I_MYSETV) I_NFLEV=I_NFLEV+1
-enddo
-write(0,*) 'I_NFLEV on ',I_MYPROC,I_NFLEV
-write(I_NOUT,*)' I_NFLEV=',I_NFLEV
-allocate(zspec(I_NFLEV,I_NSPEC2))
-allocate(zspec2(I_NFLEV,I_NSPEC2))
-allocate(zvor(I_NFLEV,I_NSPEC2))
-allocate(zdiv(I_NFLEV,I_NSPEC2))
-ifrom(1:I_NFLEVG)=1
-zspec=300.0
-write(0,*) I_MYPROC,' before edist_spec'
-call edist_spec(pspecg=zspecg,kfdistg=I_NFLEVG,kfrom=ifrom,pspec=zspec,kvset=ivset)
-write(0,*) I_MYPROC,' after edist_spec 1'
-call edist_spec(pspecg=zvorg,kfdistg=I_NFLEVG,kfrom=ifrom,pspec=zvor,kvset=ivset)
-write(0,*) I_MYPROC,' after edist_spec 2'
-call edist_spec(pspecg=zdivg,kfdistg=I_NFLEVG,kfrom=ifrom,pspec=zdiv,kvset=ivset)
-write(I_NOUT,*) 'distr finished'
+DO J=1,I_NFLEVG
+  IVSET(J)=MOD(J,NPRTRV)+1
+  IF(IVSET(J) == I_MYSETV) I_NFLEV=I_NFLEV+1
+ENDDO
+WRITE(0,*) 'I_NFLEV on ',I_MYPROC,I_NFLEV
+WRITE(I_NOUT,*)' I_NFLEV=',I_NFLEV
+ALLOCATE(ZSPEC(I_NFLEV,I_NSPEC2))
+ALLOCATE(ZSPEC2(I_NFLEV,I_NSPEC2))
+ALLOCATE(ZVOR(I_NFLEV,I_NSPEC2))
+ALLOCATE(ZDIV(I_NFLEV,I_NSPEC2))
+IFROM(1:I_NFLEVG)=1
+ZSPEC=300.0
+WRITE(0,*) I_MYPROC,' before edist_spec'
+CALL EDIST_SPEC(PSPECG=ZSPECG,KFDISTG=I_NFLEVG,KFROM=IFROM,PSPEC=ZSPEC,KVSET=IVSET)
+WRITE(0,*) I_MYPROC,' after edist_spec 1'
+CALL EDIST_SPEC(PSPECG=ZVORG,KFDISTG=I_NFLEVG,KFROM=IFROM,PSPEC=ZVOR,KVSET=IVSET)
+WRITE(0,*) I_MYPROC,' after edist_spec 2'
+CALL EDIST_SPEC(PSPECG=ZDIVG,KFDISTG=I_NFLEVG,KFROM=IFROM,PSPEC=ZDIV,KVSET=IVSET)
+WRITE(I_NOUT,*) 'distr finished'
 ! distribution of mean wind along vertical
-allocate(zmeanu(I_NFLEV))
-allocate(zmeanv(I_NFLEV))
-if (nprtrv>1) then
-  allocate(zzmeanuvg(nproc,2*I_NFLEVG))
-  allocate(zzmeanuv(2*I_NFLEV))
-  allocate(iilev(nproc))
-  iilev(1:nproc)=0
-  do j=1,I_NFLEVG
-    ibset=ivset(j)
-    do ja=1,nprtrw
-      call set2pe(isnd,0,0,ja,ibset)
-      isnd=I_NPRCIDS(isnd)
-      iilev(isnd)=iilev(isnd)+1
-      zzmeanuvg(isnd,2*(iilev(isnd)-1)+1)=zmeanug(j)
-      zzmeanuvg(isnd,2*iilev(isnd))=zmeanvg(j)
-    enddo
-  enddo
-  if (I_MYPROC == 1) then
-    do jproc=1,nproc
-      do jlev=1,I_NFLEVG
-      enddo
-    enddo
-  endif
-  if (I_MYPROC == 1) then
+ALLOCATE(ZMEANU(I_NFLEV))
+ALLOCATE(ZMEANV(I_NFLEV))
+IF (NPRTRV>1) THEN
+  ALLOCATE(ZZMEANUVG(NPROC,2*I_NFLEVG))
+  ALLOCATE(ZZMEANUV(2*I_NFLEV))
+  ALLOCATE(IILEV(NPROC))
+  IILEV(1:NPROC)=0
+  DO J=1,I_NFLEVG
+    IBSET=IVSET(J)
+    DO JA=1,NPRTRW
+      CALL SET2PE(ISND,0,0,JA,IBSET)
+      ISND=I_NPRCIDS(ISND)
+      IILEV(ISND)=IILEV(ISND)+1
+      ZZMEANUVG(ISND,2*(IILEV(ISND)-1)+1)=ZMEANUG(J)
+      ZZMEANUVG(ISND,2*IILEV(ISND))=ZMEANVG(J)
+    ENDDO
+  ENDDO
+  IF (I_MYPROC == 1) THEN
+    DO JPROC=1,NPROC
+      DO JLEV=1,I_NFLEVG
+      ENDDO
+    ENDDO
+  ENDIF
+  IF (I_MYPROC == 1) THEN
 !     plain copy
-    if (I_NFLEV /= iilev(1)) call ABORT_TRANS('lengths are not the same on 1')
-    do j=1,I_NFLEV
-      zmeanu(j)=zzmeanuvg(1,2*(j-1)+1)
-      zmeanv(j)=zzmeanuvg(1,2*j)
-    enddo
-    allocate(zsend(2*I_NFLEVG))
-    do jproc=2,nproc
-      zsend(1:2*iilev(jproc))=zzmeanuvg(jproc,1:2*iilev(jproc))
-      itag=300000+I_NFLEVG*nproc+jproc
-      call mpl_send(zsend(1:2*iilev(jproc)),kdest=jproc,ktag=itag,cdstring='main:')
-    enddo
-  else
-    itag=300000+I_NFLEVG*nproc+I_MYPROC
-    call mpl_recv(zzmeanuv(1:2*I_NFLEV),ksource=1,ktag=itag,kount=ilen,cdstring='main:')
-    if (ilen /= 2*I_NFLEV) call ABORT_TRANS('main: RECV INVALID RECEIVE MESSAGE LENGTH')
-    do j=1,I_NFLEV
-      zmeanu(j)=zzmeanuv(2*(j-1)+1)
-      zmeanv(j)=zzmeanuv(2*j)
-    enddo
-  endif
+    IF (I_NFLEV /= IILEV(1)) CALL ABORT_TRANS('lengths are not the same on 1')
+    DO J=1,I_NFLEV
+      ZMEANU(J)=ZZMEANUVG(1,2*(J-1)+1)
+      ZMEANV(J)=ZZMEANUVG(1,2*J)
+    ENDDO
+    ALLOCATE(ZSEND(2*I_NFLEVG))
+    DO JPROC=2,NPROC
+      ZSEND(1:2*IILEV(JPROC))=ZZMEANUVG(JPROC,1:2*IILEV(JPROC))
+      ITAG=300000+I_NFLEVG*NPROC+JPROC
+      CALL MPL_SEND(ZSEND(1:2*IILEV(JPROC)),KDEST=JPROC,KTAG=ITAG,CDSTRING='main:')
+    ENDDO
+  ELSE
+    ITAG=300000+I_NFLEVG*NPROC+I_MYPROC
+    CALL MPL_RECV(ZZMEANUV(1:2*I_NFLEV),KSOURCE=1,KTAG=ITAG,KOUNT=ILEN,CDSTRING='main:')
+    IF (ILEN /= 2*I_NFLEV) CALL ABORT_TRANS('main: RECV INVALID RECEIVE MESSAGE LENGTH')
+    DO J=1,I_NFLEV
+      ZMEANU(J)=ZZMEANUV(2*(J-1)+1)
+      ZMEANV(J)=ZZMEANUV(2*J)
+    ENDDO
+  ENDIF
 
-else
-  zmeanu(:)=zmeanug(:)
-  zmeanv(:)=zmeanvg(:)
-endif
+ELSE
+  ZMEANU(:)=ZMEANUG(:)
+  ZMEANV(:)=ZMEANVG(:)
+ENDIF
 !*******************************************
-write(I_NOUT,*) 'ivset(1:I_NFLEVG)=',ivset(1:I_NFLEVG)
-write(0,*) I_MYPROC,' after edist_spec 3'
-call flush(I_NOUT)
+WRITE(I_NOUT,*) 'ivset(1:I_NFLEVG)=',IVSET(1:I_NFLEVG)
+WRITE(0,*) I_MYPROC,' after edist_spec 3'
+CALL FLUSH(I_NOUT)
 !*******************************************
-allocate(znorm(I_NFLEVG))
-allocate(znorm1t(I_NFLEVG))
-allocate(znorm1v(I_NFLEVG))
-allocate(znorm1d(I_NFLEVG))
-allocate(znorm2t(I_NFLEVG))
-allocate(znorm2v(I_NFLEVG))
-allocate(znorm2d(I_NFLEVG))
-write(0,*) I_MYPROC,' after znorm allocation'
-call especnorm(pspec=zspec,kvset=ivset(1:I_NFLEVG),pnorm=znorm)
-write(0,*) I_MYPROC,' after especnorm 1'
-write(I_NOUT,*) 'znorm_avant t '
-do j=1,I_NFLEVG
-  znorm1t(j)=znorm(j)
-  if (I_MYPROC == 1) write(I_NOUT,*) '           ',j,'   ',znorm(j)
-enddo
+ALLOCATE(ZNORM(I_NFLEVG))
+ALLOCATE(ZNORM1T(I_NFLEVG))
+ALLOCATE(ZNORM1V(I_NFLEVG))
+ALLOCATE(ZNORM1D(I_NFLEVG))
+ALLOCATE(ZNORM2T(I_NFLEVG))
+ALLOCATE(ZNORM2V(I_NFLEVG))
+ALLOCATE(ZNORM2D(I_NFLEVG))
+WRITE(0,*) I_MYPROC,' after znorm allocation'
+CALL ESPECNORM(PSPEC=ZSPEC,KVSET=IVSET(1:I_NFLEVG),PNORM=ZNORM)
+WRITE(0,*) I_MYPROC,' after especnorm 1'
+WRITE(I_NOUT,*) 'znorm_avant t '
+DO J=1,I_NFLEVG
+  ZNORM1T(J)=ZNORM(J)
+  IF (I_MYPROC == 1) WRITE(I_NOUT,*) '           ',J,'   ',ZNORM(J)
+ENDDO
 !***********************************************
-call especnorm(pspec=zvor,kvset=ivset(1:I_NFLEVG),pnorm=znorm)
-write(0,*) I_MYPROC,' after especnorm 2'
-write(I_NOUT,*) 'znorm_avant vor '
-do j=1,I_NFLEVG
-  znorm1v(j)=znorm(j)
-  if (I_MYPROC == 1) write(I_NOUT,*) '            ',j,'   ',znorm(j)
-enddo
+CALL ESPECNORM(PSPEC=ZVOR,KVSET=IVSET(1:I_NFLEVG),PNORM=ZNORM)
+WRITE(0,*) I_MYPROC,' after especnorm 2'
+WRITE(I_NOUT,*) 'znorm_avant vor '
+DO J=1,I_NFLEVG
+  ZNORM1V(J)=ZNORM(J)
+  IF (I_MYPROC == 1) WRITE(I_NOUT,*) '            ',J,'   ',ZNORM(J)
+ENDDO
 !***********************************************
-call especnorm(pspec=zdiv,kvset=ivset(1:I_NFLEVG),pnorm=znorm)
-write(0,*) I_MYPROC,' after especnorm 3'
-write(I_NOUT,*) 'znorm_avant div '
-do j=1,I_NFLEVG
-  znorm1d(j)=znorm(j)
-  if (I_MYPROC == 1) write(I_NOUT,*) '           ',j,'    ',znorm(j)
-enddo
+CALL ESPECNORM(PSPEC=ZDIV,KVSET=IVSET(1:I_NFLEVG),PNORM=ZNORM)
+WRITE(0,*) I_MYPROC,' after especnorm 3'
+WRITE(I_NOUT,*) 'znorm_avant div '
+DO J=1,I_NFLEVG
+  ZNORM1D(J)=ZNORM(J)
+  IF (I_MYPROC == 1) WRITE(I_NOUT,*) '           ',J,'    ',ZNORM(J)
+ENDDO
 !***********************************************
-call flush(I_NOUT)
-allocate(zg(I_NPROMA,3*I_NFLEVG,I_NGPBLKS))
-allocate(zgg(I_NGPTOTG,3*I_NFLEVG))
-allocate(ito(3*I_NFLEVG))
-zg=0.0
+CALL FLUSH(I_NOUT)
+ALLOCATE(ZG(I_NPROMA,3*I_NFLEVG,I_NGPBLKS))
+ALLOCATE(ZGG(I_NGPTOTG,3*I_NFLEVG))
+ALLOCATE(ITO(3*I_NFLEVG))
+ZG=0.0
 !write(nout,*) 'temperature avant dirtr'
 !write(nout,*) zspec(1,1:10)
 !write(nout,*) 'divergence avant dirtr'
 !write(nout,*) zdiv(1,1:10)
 !*****************************************************
 !**************************************************************
-if ( nproc>1 ) then
-  write(clname1,'(a,i2.2)') 'avant.',I_MYPROC
-else
-  clname1='avant.1'
-endif
-open(unit=97,file=clname1,form='formatted')
-do j=1,I_NSPEC2
-  write(97,fmt='(3(E20.8,2x))')zspec(1,j),zvor(1,j),zdiv(1,j)
-enddo
-close(97)
+IF ( NPROC>1 ) THEN
+  WRITE(CLNAME1,'(a,i2.2)') 'avant.',I_MYPROC
+ELSE
+  CLNAME1='avant.1'
+ENDIF
+OPEN(UNIT=97,FILE=CLNAME1,FORM='formatted')
+DO J=1,I_NSPEC2
+  WRITE(97,FMT='(3(E20.8,2x))')ZSPEC(1,J),ZVOR(1,J),ZDIV(1,J)
+ENDDO
+CLOSE(97)
 !**************************************************************
-call flush(I_NOUT)
-call einv_trans(pspvor=zvor,pspdiv=zdiv,pspscalar=zspec,pgp=zg,pmeanu=zmeanu,pmeanv=zmeanv,&
- & kproma=I_NPROMA,kvsetsc=ivset(1:I_NFLEVG), kvsetuv=ivset(1:I_NFLEVG))
-ito(:)=1
-ifgathg=3*I_NFLEVG
-call egath_grid(pgpg=zgg,kproma=I_NPROMA,kfgathg=ifgathg,kto=ito,pgp=zg)
+CALL FLUSH(I_NOUT)
+CALL EINV_TRANS(PSPVOR=ZVOR,PSPDIV=ZDIV,PSPSCALAR=ZSPEC,PGP=ZG,PMEANU=ZMEANU,PMEANV=ZMEANV,&
+ & KPROMA=I_NPROMA,KVSETSC=IVSET(1:I_NFLEVG), KVSETUV=IVSET(1:I_NFLEVG))
+ITO(:)=1
+IFGATHG=3*I_NFLEVG
+CALL EGATH_GRID(PGPG=ZGG,KPROMA=I_NPROMA,KFGATHG=IFGATHG,KTO=ITO,PGP=ZG)
 !**************************************************************
-if (I_MYPROC == 1) then
-  write(0,*) ' after einv_trans'
-  do j=1,3*I_NFLEVG
-    write(I_NOUT,*) (zgg(jj,j),jj=1,I_NGPTOTG,1000)
-    write(I_NOUT,*) '*************************************'
-    call flush(I_NOUT)
-  enddo
-  call flush(I_NOUT)
-endif
+IF (I_MYPROC == 1) THEN
+  WRITE(0,*) ' after einv_trans'
+  DO J=1,3*I_NFLEVG
+    WRITE(I_NOUT,*) (ZGG(JJ,J),JJ=1,I_NGPTOTG,1000)
+    WRITE(I_NOUT,*) '*************************************'
+    CALL FLUSH(I_NOUT)
+  ENDDO
+  CALL FLUSH(I_NOUT)
+ENDIF
 !************************************************************
-zspec=0.0
-zvor=0.0
-zdiv=0.0
-call edir_trans(pspvor=zvor,pspdiv=zdiv,pspscalar=zspec,pgp=zg,pmeanu=zmeanu,pmeanv=zmeanv,&
- & kproma=I_NPROMA,kvsetsc=ivset(1:I_NFLEVG), kvsetuv=ivset(1:I_NFLEVG))
+ZSPEC=0.0
+ZVOR=0.0
+ZDIV=0.0
+CALL EDIR_TRANS(PSPVOR=ZVOR,PSPDIV=ZDIV,PSPSCALAR=ZSPEC,PGP=ZG,PMEANU=ZMEANU,PMEANV=ZMEANV,&
+ & KPROMA=I_NPROMA,KVSETSC=IVSET(1:I_NFLEVG), KVSETUV=IVSET(1:I_NFLEVG))
 !**************************************************************
 
-write(I_NOUT,*) 'temperature after dirtr'
-write(I_NOUT,*) zspec(1,1:10)
+WRITE(I_NOUT,*) 'temperature after dirtr'
+WRITE(I_NOUT,*) ZSPEC(1,1:10)
 
 !**************************************************************
 !**************************************************************
-if ( nproc>1 ) then
-  write(clname1,'(a,i2.2)') 'apres.',I_MYPROC
-else
-  clname1='apres.1'
-endif
-open(unit=97,file=clname1,form='formatted')
-do j=1,I_NSPEC2
-  write(97,fmt='(3(E20.8,2x))')zspec(1,j),zvor(1,j),zdiv(1,j)
-enddo
-close(97)
+IF ( NPROC>1 ) THEN
+  WRITE(CLNAME1,'(a,i2.2)') 'apres.',I_MYPROC
+ELSE
+  CLNAME1='apres.1'
+ENDIF
+OPEN(UNIT=97,FILE=CLNAME1,FORM='formatted')
+DO J=1,I_NSPEC2
+  WRITE(97,FMT='(3(E20.8,2x))')ZSPEC(1,J),ZVOR(1,J),ZDIV(1,J)
+ENDDO
+CLOSE(97)
 !**************************************************************
 !*************************************************************
-call especnorm(pspec=zspec,kvset=ivset(1:I_NFLEVG),pnorm=znorm)
-write(I_NOUT,*) 'znorm_apres t'
-do j=1,I_NFLEVG
-  znorm2t(j)=znorm(j)
-  write(I_NOUT,*) '     ',j,'   ',znorm(j)
-enddo
-call flush(I_NOUT)
+CALL ESPECNORM(PSPEC=ZSPEC,KVSET=IVSET(1:I_NFLEVG),PNORM=ZNORM)
+WRITE(I_NOUT,*) 'znorm_apres t'
+DO J=1,I_NFLEVG
+  ZNORM2T(J)=ZNORM(J)
+  WRITE(I_NOUT,*) '     ',J,'   ',ZNORM(J)
+ENDDO
+CALL FLUSH(I_NOUT)
 !**************************************
-call especnorm(pspec=zvor,kvset=ivset(1:I_NFLEVG),pnorm=znorm)
-write(I_NOUT,*) 'znorm_apres vor'
-do j=1,I_NFLEVG
-  znorm2v(j)=znorm(j)
-  write(I_NOUT,*) '     ',j,'   ',znorm(j)
-enddo
+CALL ESPECNORM(PSPEC=ZVOR,KVSET=IVSET(1:I_NFLEVG),PNORM=ZNORM)
+WRITE(I_NOUT,*) 'znorm_apres vor'
+DO J=1,I_NFLEVG
+  ZNORM2V(J)=ZNORM(J)
+  WRITE(I_NOUT,*) '     ',J,'   ',ZNORM(J)
+ENDDO
 !**************************************
-call especnorm(pspec=zdiv,kvset=ivset(1:I_NFLEVG),pnorm=znorm)
-if(I_MYPROC == 1) then
-  write(I_NOUT,*) 'znorm_apres div'
-  do j=1,I_NFLEVG
-    znorm2d(j)=znorm(j)
-    write(I_NOUT,*) '       ',j,'   ',znorm(j)
-  enddo
-endif
-deallocate(znorm)
+CALL ESPECNORM(PSPEC=ZDIV,KVSET=IVSET(1:I_NFLEVG),PNORM=ZNORM)
+IF(I_MYPROC == 1) THEN
+  WRITE(I_NOUT,*) 'znorm_apres div'
+  DO J=1,I_NFLEVG
+    ZNORM2D(J)=ZNORM(J)
+    WRITE(I_NOUT,*) '       ',J,'   ',ZNORM(J)
+  ENDDO
+ENDIF
+DEALLOCATE(ZNORM)
 !**************************************************************
-if ( I_MYPROC==1 ) then
-  open(unit=97,file='fic_normt',form='formatted')
-  do j=1,I_NFLEVG
-    write(97,fmt='(2(E24.16)2x)')znorm1t(j),znorm2t(j)
-  enddo
-  close(97)
+IF ( I_MYPROC==1 ) THEN
+  OPEN(UNIT=97,FILE='fic_normt',FORM='formatted')
+  DO J=1,I_NFLEVG
+    WRITE(97,FMT='(2(E24.16)2x)')ZNORM1T(J),ZNORM2T(J)
+  ENDDO
+  CLOSE(97)
   !**************************************************************
-  open(unit=97,file='fic_normd',form='formatted')
-  do j=1,I_NFLEVG
-    write(97,fmt='(2(E24.16)2x)')znorm1d(j),znorm2d(j)
-  enddo
-  close(97)
+  OPEN(UNIT=97,FILE='fic_normd',FORM='formatted')
+  DO J=1,I_NFLEVG
+    WRITE(97,FMT='(2(E24.16)2x)')ZNORM1D(J),ZNORM2D(J)
+  ENDDO
+  CLOSE(97)
   !**************************************************************
-  open(unit=97,file='fic_normv',form='formatted')
-  do j=1,I_NFLEVG
-    write(97,fmt='(2(E24.16)2x)')znorm1v(j),znorm2v(j)
-  enddo
-  close(97)
+  OPEN(UNIT=97,FILE='fic_normv',FORM='formatted')
+  DO J=1,I_NFLEVG
+    WRITE(97,FMT='(2(E24.16)2x)')ZNORM1V(J),ZNORM2V(J)
+  ENDDO
+  CLOSE(97)
   !**************************************************************
 ENDIF
 
-deallocate(znorm1t)
-deallocate(znorm2t)
-deallocate(znorm1d)
-deallocate(znorm2d)
-deallocate(znorm1v)
-deallocate(znorm2v)
-deallocate(Z_DATA)
+DEALLOCATE(ZNORM1T)
+DEALLOCATE(ZNORM2T)
+DEALLOCATE(ZNORM1D)
+DEALLOCATE(ZNORM2D)
+DEALLOCATE(ZNORM1V)
+DEALLOCATE(ZNORM2V)
+DEALLOCATE(Z_DATA)
 DEALLOCATE(INGRIB)
 
 !!**************************************
-100 continue
-if(nproc > 1 .or. .NOT.LMPOFF ) then
-  call mpl_barrier()
-  call mpl_end
-endif
-call flush(I_NOUT)
+100 CONTINUE
+IF(NPROC > 1 .OR. .NOT.LMPOFF ) THEN
+  CALL MPL_BARRIER()
+  CALL MPL_END
+ENDIF
+CALL FLUSH(I_NOUT)
 IF (LHOOK) CALL DR_HOOK('TEST',1,ZHOOK_HANDLE)
 !**************************************************************
-end program test
+END PROGRAM TEST

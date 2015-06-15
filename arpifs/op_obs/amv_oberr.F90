@@ -1,6 +1,6 @@
-SUBROUTINE AMV_OBERR(kdlen,klen,kobstype,porog,presh5,presf5,   &
- & pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,pclwf5,pciwf5,pccf5,ptstar5,   &
- & pt05,plnpr5,palph5,plat,plon)  
+SUBROUTINE AMV_OBERR(KDLEN,KLEN,KOBSTYPE,POROG,PRESH5,PRESF5,   &
+ & PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,PCLWF5,PCIWF5,PCCF5,PTSTAR5,   &
+ & PT05,PLNPR5,PALPH5,PLAT,PLON)  
 
 !**** *AMV_OBERR - Specify observation error for AMVs, including
 !                  translating pressure uncertainty into a wind error
@@ -179,13 +179,13 @@ DO JOBS = 1,KLEN
   ZTRACKE = 2.5_JPRB   ! Default value for tracking error  
 
   DO I = 1, SIZE(AMV_ERROR_TABLE)
-    IF(      AMV_ERROR_TABLE(I)%satellite_identifier     == ISATID       &
-     & .AND. AMV_ERROR_TABLE(I)%comp_method              == ICOMP_METHOD &
-     & .AND. AMV_ERROR_TABLE(I)%height_assignment_method == IHAM         &
-     & .AND. AMV_ERROR_TABLE(I)%upper_p                  <= ZPRES(JOBS,1)&
-     & .AND. AMV_ERROR_TABLE(I)%lower_p                  >  ZPRES(JOBS,1))THEN
-      ZSIGMA = AMV_ERROR_TABLE(I)%p_error
-      ZTRACKE = AMV_ERROR_TABLE(I)%tracking_error
+    IF(      AMV_ERROR_TABLE(I)%SATELLITE_IDENTIFIER     == ISATID       &
+     & .AND. AMV_ERROR_TABLE(I)%COMP_METHOD              == ICOMP_METHOD &
+     & .AND. AMV_ERROR_TABLE(I)%HEIGHT_ASSIGNMENT_METHOD == IHAM         &
+     & .AND. AMV_ERROR_TABLE(I)%UPPER_P                  <= ZPRES(JOBS,1)&
+     & .AND. AMV_ERROR_TABLE(I)%LOWER_P                  >  ZPRES(JOBS,1))THEN
+      ZSIGMA = AMV_ERROR_TABLE(I)%P_ERROR
+      ZTRACKE = AMV_ERROR_TABLE(I)%TRACKING_ERROR
       EXIT
     ENDIF
   ENDDO

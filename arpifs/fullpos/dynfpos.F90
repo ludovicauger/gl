@@ -1,4 +1,4 @@
-SUBROUTINE DYNFPOS
+SUBROUTINE DYNFPOS(YDFIELDS)
 
 !**** *DYNFPOS*  - Full Post-Processing of dynamics
 
@@ -51,8 +51,10 @@ SUBROUTINE DYNFPOS
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     F. Vana  05-Mar-2015  Support for single precision
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
 USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -75,6 +77,7 @@ IMPLICIT NONE
 !     CLLFP : Configuration for lagged post-processing
 !     CLWFP : Configuration for I/Os
 
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
 CHARACTER (LEN = 1) ::  CLVFP,CLHFP,CLLFP,CLWFP
 CHARACTER(LEN=9) :: CLOPDIS ! config displayed for opdis
 
@@ -163,7 +166,7 @@ DO JSCAN=IST,IEN
       CALL OPDIS(CLOPDIS,'DYNFPOS   ',ZCT,ZVT,ZWT,RSTART,RTIMEF)
     ENDIF
 
-    CALL STEPO_FPOS(CLVFP,CLHFP,CLLFP,CLWFP)
+    CALL STEPO_FPOS(YDFIELDS,CLVFP,CLHFP,CLLFP,CLWFP)
 
   ENDIF ! NFPDYNB >0
 

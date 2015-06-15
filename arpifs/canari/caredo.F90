@@ -202,7 +202,7 @@ I_MKEY(1) = 2
 I_MKEY(2) = 3
 ISIZE = INGLSEA
 
-CALL KEYSORT(IRET, ZGLSEA, ISIZE, multikey=I_MKEY, transposed=.TRUE.)
+CALL KEYSORT(IRET, ZGLSEA, ISIZE, MULTIKEY=I_MKEY, TRANSPOSED=.TRUE.)
 
 !     ------------------------------------------------------------------
 !        5.       INITIALISE SEARCH
@@ -375,7 +375,7 @@ I_MKEY(1) = 2
 I_MKEY(2) = 3
 ISIZE = INGLSCD
 
-CALL KEYSORT(IRET, ZGLSCD, ISIZE, multikey=I_MKEY, transposed=.TRUE.)
+CALL KEYSORT(IRET, ZGLSCD, ISIZE, MULTIKEY=I_MKEY, TRANSPOSED=.TRUE.)
 
 !     ------------------------------------------------------------------
 !        5.       INITIALISE SEARCH

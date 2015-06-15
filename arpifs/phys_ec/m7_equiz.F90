@@ -1,7 +1,7 @@
-SUBROUTINE m7_equiz &
-  &  (kidia  , kfdia , klon , klev   , &
-  &   papp1  , pttn  , ptp1 , prelhum, &
-  &   pm6rp  , pm6dry, prhop, pww    , paernl  )
+SUBROUTINE M7_EQUIZ &
+  &  (KIDIA  , KFDIA , KLON , KLEV   , &
+  &   PAPP1  , PTTN  , PTP1 , PRELHUM, &
+  &   PM6RP  , PM6DRY, PRHOP, PWW    , PAERNL  )
   !
   !   *m7_equiz*   calculates the ambient radii of the sulphate particles
   !
@@ -51,14 +51,14 @@ SUBROUTINE m7_equiz &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YO_AERO_M7 ,ONLY : naermod, nmod,    nsol,           &
-  &                    ibcks,   iocks,   issas,   ibcas, &
-  &                    iocas,   iduas,   isscs,   ibccs, &
-  &                    ioccs,   iducs,                   &
-  &                    wvb,     gmb,     avo,     wh2so4,&
-  &                    ram2cmr, dh2so4,  dh2o
+USE YO_AERO_M7 ,ONLY : NAERMOD, NMOD,    NSOL,           &
+  &                    IBCKS,   IOCKS,   ISSAS,   IBCAS, &
+  &                    IOCAS,   IDUAS,   ISSCS,   IBCCS, &
+  &                    IOCCS,   IDUCS,                   &
+  &                    WVB,     GMB,     AVO,     WH2SO4,&
+  &                    RAM2CMR, DH2SO4,  DH2O
 
-USE YOMCST    ,ONLY : rpi
+USE YOMCST    ,ONLY : RPI
   !
   ! pttn      = average mass for single compound in each mode 
   !             [in molec. for sulphate and in ug for bc, oc, ss, and dust]
@@ -78,58 +78,58 @@ USE YOMCST    ,ONLY : rpi
 
   IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev
+INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
-REAL(KIND=JPRB),INTENT(IN) :: papp1(klon ,klev),        ptp1(klon ,klev),         &
-  &                           prelhum(klon ,klev),      pttn(klon ,klev,naermod), & 
-  &                           paernl(klon ,klev,nmod)
+REAL(KIND=JPRB),INTENT(IN) :: PAPP1(KLON ,KLEV),        PTP1(KLON ,KLEV),         &
+  &                           PRELHUM(KLON ,KLEV),      PTTN(KLON ,KLEV,NAERMOD), & 
+  &                           PAERNL(KLON ,KLEV,NMOD)
 
-REAL(KIND=JPRB),INTENT(OUT):: prhop(klon ,klev,nmod), &
-  &                           pm6dry(klon ,klev,nsol),  pm6rp(klon ,klev,nmod), &
-  &                           pww(klon ,klev,nmod)
+REAL(KIND=JPRB),INTENT(OUT):: PRHOP(KLON ,KLEV,NMOD), &
+  &                           PM6DRY(KLON ,KLEV,NSOL),  PM6RP(KLON ,KLEV,NMOD), &
+  &                           PWW(KLON ,KLEV,NMOD)
 
 
   !--- Local variables:
 
-INTEGER(KIND=JPIM) :: jk, jl, jmod
+INTEGER(KIND=JPIM) :: JK, JL, JMOD
 
-REAL(KIND=JPRB) :: zaerelse,                                        &
-  &                zwso4,       zvso4,       zmso4,                 &
-  &                zvso4h2o,    zmso4h2o,    zdso4h2o,              &
-  &                zapp1,       ztk,         zrh
+REAL(KIND=JPRB) :: ZAERELSE,                                        &
+  &                ZWSO4,       ZVSO4,       ZMSO4,                 &
+  &                ZVSO4H2O,    ZMSO4H2O,    ZDSO4H2O,              &
+  &                ZAPP1,       ZTK,         ZRH
 
-REAL(KIND=JPRB) :: ztk2,        zln3,        zln32,                 &
-  &                zlnm,        zss2,        zlnm2
+REAL(KIND=JPRB) :: ZTK2,        ZLN3,        ZLN32,                 &
+  &                ZLNM,        ZSS2,        ZLNM2
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EQUIZ',0,ZHOOK_HANDLE)
 
 !CDIR unroll=5
-  DO jmod=1,nsol
-     DO jk=1,klev
-        DO jl=kidia,kfdia
+  DO JMOD=1,NSOL
+     DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
 
            !--- 1) Determine mass of non sulfate compounds in a particle: ---------
 
-           SELECT CASE (jmod)
+           SELECT CASE (JMOD)
 
               CASE (1)
-                 zaerelse=0._JPRB
+                 ZAERELSE=0._JPRB
               CASE (2)
-                 zaerelse = pttn(jl,jk,ibcks)+pttn(jl,jk,iocks)
+                 ZAERELSE = PTTN(JL,JK,IBCKS)+PTTN(JL,JK,IOCKS)
               CASE (3)
-                 zaerelse = pttn(jl,jk,issas)+pttn(jl,jk,ibcas)+  &
-                   &        pttn(jl,jk,iocas)+pttn(jl,jk,iduas)
+                 ZAERELSE = PTTN(JL,JK,ISSAS)+PTTN(JL,JK,IBCAS)+  &
+                   &        PTTN(JL,JK,IOCAS)+PTTN(JL,JK,IDUAS)
               CASE (4)
-                 zaerelse = pttn(jl,jk,isscs)+pttn(jl,jk,ibccs)+  &
-                   &        pttn(jl,jk,ioccs)+pttn(jl,jk,iducs)
+                 ZAERELSE = PTTN(JL,JK,ISSCS)+PTTN(JL,JK,IBCCS)+  &
+                   &        PTTN(JL,JK,IOCCS)+PTTN(JL,JK,IDUCS)
            END SELECT
 
            !--- 2) Calculation of the particle properties in the absense of -------
            !       other compounds than sulfate:
 
-           IF (pttn(jl,jk,jmod) > 0.0_JPRB .AND. zaerelse < 1.E-15_JPRB) THEN
+           IF (PTTN(JL,JK,JMOD) > 0.0_JPRB .AND. ZAERELSE < 1.E-15_JPRB) THEN
 
               !
               !--- 2.1) Calculation of the ambient particle properties: -----------
@@ -138,81 +138,81 @@ IF (LHOOK) CALL DR_HOOK('M7_EQUIZ',0,ZHOOK_HANDLE)
               !    parametrisation of the liquid water content works:
               
               ! Temperature:
-              ztk = ptp1(jl,jk)
-              ztk = MAX(ztk , 240._JPRB)
+              ZTK = PTP1(JL,JK)
+              ZTK = MAX(ZTK , 240._JPRB)
 
               ! Relative Humidity:
-              zrh = prelhum(jl,jk)
-              zrh = MAX(zrh , 0.05_JPRB)
-              zrh = MIN(zrh , 0.90_JPRB)
+              ZRH = PRELHUM(JL,JK)
+              ZRH = MAX(ZRH , 0.05_JPRB)
+              ZRH = MIN(ZRH , 0.90_JPRB)
 
               !--- Assign auxiliary variables:
 
-              zapp1=papp1(jl,jk)
-              zlnm = LOG(pttn(jl,jk,jmod))
-              zlnm2 = zlnm*zlnm
-              zss2 = zrh**2
-              ztk2 = ztk*ztk
-              zln3 = zlnm/3.0_JPRB
-              zln32 = zln3*zln3
+              ZAPP1=PAPP1(JL,JK)
+              ZLNM = LOG(PTTN(JL,JK,JMOD))
+              ZLNM2 = ZLNM*ZLNM
+              ZSS2 = ZRH**2
+              ZTK2 = ZTK*ZTK
+              ZLN3 = ZLNM/3.0_JPRB
+              ZLN32 = ZLN3*ZLN3
               !
               !--- Percentage by weight of sulfate in the particle [%]:
               !    (Here we ignore any insoluble mass.)
               !
-              zwso4 = wvb(1) + wvb(2)*zlnm + wvb(3)*zrh*zlnm + wvb(4)*ztk*zlnm + &
-                &     wvb(5)*zrh/ztk + wvb(6)*zlnm2*zrh + wvb(7)*zlnm2*ztk +     &
-                &     wvb(8)*zlnm*zss2 + wvb(9)*zlnm*ztk2 + wvb(10)*zlnm2*zss2 + &
-                &     wvb(11)*zlnm2*ztk2 + wvb(12)*zss2/ztk2 + wvb(13)*zlnm2 +   &
-                &     wvb(14)*zlnm2*zlnm + wvb(15)*zlnm2*zlnm2 +                 &
-                &     wvb(16)*zss2*zrh/(ztk2*ztk) + wvb(17)*LOG(zrh*ztk/zapp1)
+              ZWSO4 = WVB(1) + WVB(2)*ZLNM + WVB(3)*ZRH*ZLNM + WVB(4)*ZTK*ZLNM + &
+                &     WVB(5)*ZRH/ZTK + WVB(6)*ZLNM2*ZRH + WVB(7)*ZLNM2*ZTK +     &
+                &     WVB(8)*ZLNM*ZSS2 + WVB(9)*ZLNM*ZTK2 + WVB(10)*ZLNM2*ZSS2 + &
+                &     WVB(11)*ZLNM2*ZTK2 + WVB(12)*ZSS2/ZTK2 + WVB(13)*ZLNM2 +   &
+                &     WVB(14)*ZLNM2*ZLNM + WVB(15)*ZLNM2*ZLNM2 +                 &
+                &     WVB(16)*ZSS2*ZRH/(ZTK2*ZTK) + WVB(17)*LOG(ZRH*ZTK/ZAPP1)
 
               !--- Dry mass of sulfate in an average particle [g]:
 
-              zmso4 = pttn(jl,jk,jmod)*wh2so4/avo
+              ZMSO4 = PTTN(JL,JK,JMOD)*WH2SO4/AVO
 
               !--- Dry volume of sulfate in an average particle [cm3]:
               !    Any temperature or pressure dependency of the 
               !    sulfate density is ingored.
 
-              zvso4 = zmso4/dh2so4
+              ZVSO4 = ZMSO4/DH2SO4
 
               !--- Mass of sulfate + water in an average particle [g]:
 
-              zmso4h2o = zmso4/(zwso4/100.0_JPRB)
+              ZMSO4H2O = ZMSO4/(ZWSO4/100.0_JPRB)
 
               !--- Density of the sulfate-water fraction of an average particle [g cm-3]:
               !@@@ Check: changed zwvso4 into zwso4 (now the mass!)
 
-              zdso4h2o = gmb(1) + gmb(2)*zwso4 + gmb(3)*zln3 + gmb(4)*zrh +        &
-                &        gmb(5)*ztk + gmb(6)*zln32 + gmb(7)*zln3/zrh +             &
-                &        gmb(8)*zln3/ztk + gmb(9)*ztk2
+              ZDSO4H2O = GMB(1) + GMB(2)*ZWSO4 + GMB(3)*ZLN3 + GMB(4)*ZRH +        &
+                &        GMB(5)*ZTK + GMB(6)*ZLN32 + GMB(7)*ZLN3/ZRH +             &
+                &        GMB(8)*ZLN3/ZTK + GMB(9)*ZTK2
          
               !--- Limits for zdso4h2o: H2O(0.99) and pure H2SO4 (1.841):
               !
-              zdso4h2o=MAX(zdso4h2o,dh2o)
-              zdso4h2o=MIN(zdso4h2o,dh2so4)
+              ZDSO4H2O=MAX(ZDSO4H2O,DH2O)
+              ZDSO4H2O=MIN(ZDSO4H2O,DH2SO4)
               
               !--- Volume of sulfate-water fraction of an average particle [cm3]:
 
-              zvso4h2o = zmso4h2o/zdso4h2o
+              ZVSO4H2O = ZMSO4H2O/ZDSO4H2O
 
               !--- 2.2) Calculatiion of the particle radii: ----------------------------
 
               !--- 2.2.1) Dry count mean radius [cm]:
  
-              pm6dry(jl,jk,jmod)=((zvso4)*0.75_JPRB/rpi)**(1._JPRB/3._JPRB)*ram2cmr(jmod)
+              PM6DRY(JL,JK,JMOD)=((ZVSO4)*0.75_JPRB/RPI)**(1._JPRB/3._JPRB)*RAM2CMR(JMOD)
 
               !--- 2.2.2) Equilibrium wet count mean radius [cm]:
              
-              pm6rp(jl,jk,jmod) =((zvso4h2o)*0.75_JPRB/rpi)**(1._JPRB/3._JPRB)*ram2cmr(jmod)
+              PM6RP(JL,JK,JMOD) =((ZVSO4H2O)*0.75_JPRB/RPI)**(1._JPRB/3._JPRB)*RAM2CMR(JMOD)
               
               !--- 2.3) Assignment of the particle density [g cm-3]: -------------------
  
-              prhop(jl,jk,jmod)=zdso4h2o
+              PRHOP(JL,JK,JMOD)=ZDSO4H2O
 
               !--- 2.4) Store aerosol water for each mode [kg(water) m-3(air)]:
 
-              pww(jl,jk,jmod)=(zmso4h2o-zmso4)*paernl(jl,jk,jmod)*1.E3_JPRB
+              PWW(JL,JK,JMOD)=(ZMSO4H2O-ZMSO4)*PAERNL(JL,JK,JMOD)*1.E3_JPRB
 
            ENDIF
         ENDDO
@@ -221,4 +221,4 @@ IF (LHOOK) CALL DR_HOOK('M7_EQUIZ',0,ZHOOK_HANDLE)
 
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EQUIZ',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_equiz
+END SUBROUTINE M7_EQUIZ

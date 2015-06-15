@@ -1,4 +1,4 @@
-SUBROUTINE rtl_screen(klen,ksensor,kmw)
+SUBROUTINE RTL_SCREEN(KLEN,KSENSOR,KMW)
 
 !**** *rtl_screen* - Microwindow, cloud and height screening for limb radiances
 
@@ -58,7 +58,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KMW
 
 ! local variables           
            
-TYPE(y_limb_chan_sel_t), Pointer :: YLMW
+TYPE(Y_LIMB_CHAN_SEL_T), POINTER :: YLMW
 
 INTEGER(KIND=JPIM) :: JBODY, JOBS, JTAN, JHGT            ! loops
 INTEGER(KIND=JPIM) :: INTAN, ITAN
@@ -92,7 +92,7 @@ IF (LHOOK) CALL DR_HOOK('RTL_SCREEN',0,ZHOOK_HANDLE)
 
 YLMW => Y_LIMB_CHAN_SEL(KMW)
 
-IF(YLMW%active)THEN
+IF(YLMW%ACTIVE)THEN
 
   DO JOBS = 1, KLEN
 
@@ -103,11 +103,11 @@ IF(YLMW%active)THEN
     IDX(:) = -1
     DO JTAN = 1, INTAN
       ZZTAN = SATHDR(JOBS, MDB_ZTAN_AT_LIMB(JTAN))
-      DO JHGT = YLMW%nheight, 1, -1
+      DO JHGT = YLMW%NHEIGHT, 1, -1
         IDX(JTAN) = JHGT
-        IF ( ZZTAN > YLMW%msk_heights(JHGT) ) EXIT
+        IF ( ZZTAN > YLMW%MSK_HEIGHTS(JHGT) ) EXIT
       ENDDO
-      IF ( ZZTAN <= YLMW%msk_heights(1) ) IDX(JTAN) = -1
+      IF ( ZZTAN <= YLMW%MSK_HEIGHTS(1) ) IDX(JTAN) = -1
     ENDDO
 
 !       1.2) Loop through body entries and select
@@ -122,14 +122,14 @@ IF(YLMW%active)THEN
       ZZTAN = SATHDR(JOBS, MDB_ZTAN_AT_LIMB(ITAN))
 
       ! Height outside MW boundaries
-      IF ( ZZTAN > YLMW%height_up(ICHAN) .OR. IDX(ITAN) < 1 ) THEN
+      IF ( ZZTAN > YLMW%HEIGHT_UP(ICHAN) .OR. IDX(ITAN) < 1 ) THEN
         ROBODY(JBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(JBODY,MDBDSTA))
         ROBODY(JBODY,MDBDEV1) = ZCHEV1( ROBODY(JBODY,MDBDEV1),ND1EVENT%LEVEL_SELECTION)
         CYCLE
       ENDIF
 
 !      ! Apply height mask
-      IF ( .NOT. YLMW%msk(ICHAN,IDX(ITAN)) ) THEN
+      IF ( .NOT. YLMW%MSK(ICHAN,IDX(ITAN)) ) THEN
         ROBODY(JBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(JBODY,MDBDSTA))
         ROBODY(JBODY,MDBDEV1) = ZCHEV1( ROBODY(JBODY,MDBDEV1),ND1EVENT%LEVEL_SELECTION)
       ENDIF
@@ -211,4 +211,4 @@ IF (LHOOK) CALL DR_HOOK('RTL_SCREEN',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE rtl_screen
+END SUBROUTINE RTL_SCREEN

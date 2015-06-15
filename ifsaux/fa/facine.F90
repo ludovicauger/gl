@@ -231,7 +231,7 @@ ELSE
     CALL FACSIM_MT64                                              &
 &                   (FA, KREP,KRANG,PCHAMP,ZCHAMP,IPUILA,ICPACK)
     IF (FA%LFAMOP) THEN
-      print *,'FACINE: puissance Dolby selectionnee ',IPUILA
+      PRINT *,'FACINE: puissance Dolby selectionnee ',IPUILA
     ENDIF
     IF (KREP.NE.0) GOTO 1001
     IF (LLMLAM) THEN

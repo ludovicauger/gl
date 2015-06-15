@@ -84,7 +84,7 @@ ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 ! fraction in lower atmosphere.
 
 ! P = 387. mb (Level 6)
-      Zrefrat_planck_a = chi_mls(1,6)/chi_mls(6,6)
+      ZREFRAT_PLANCK_A = CHI_MLS(1,6)/CHI_MLS(6,6)
 
 ! Compute the optical depth by interpolating in ln(pressure), 
 ! temperature,and appropriate species.  Below laytrop, the water

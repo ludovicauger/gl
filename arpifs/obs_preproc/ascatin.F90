@@ -134,7 +134,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ASCATIN',0,ZHOOK_HANDLE)
 
-LLRESORT = .true.
+LLRESORT = .TRUE.
 
 !*           REST      AMBIG U   AMBIG V    SIGMA0    ,1+1 SOIL MOISTURE
 JVAR     = (/NMDI     ,62       ,61        ,53        ,89        ,90        /)

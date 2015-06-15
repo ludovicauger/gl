@@ -1,151 +1,151 @@
-module allobs_error_mod
+MODULE ALLOBS_ERROR_MOD
 
-use obsvec_mod
+USE OBSVEC_MOD
 
-implicit none
-private
+IMPLICIT NONE
+PRIVATE
 
-public :: allobs_error, r_create, r_delete, r_linearize, &
-        & r_mult, r_invmult, r_mean, r_randomize
-
-! ------------------------------------------------------------------------------
-
-type :: allobs_error
-  type(type_obsvec) :: sigma
-  type(type_obsvec) :: rdiag
-  type(type_obsvec) :: rinvd  ! Could allocate only if used
-end type allobs_error
+PUBLIC :: ALLOBS_ERROR, R_CREATE, R_DELETE, R_LINEARIZE, &
+        & R_MULT, R_INVMULT, R_MEAN, R_RANDOMIZE
 
 ! ------------------------------------------------------------------------------
-contains
+
+TYPE :: ALLOBS_ERROR
+  TYPE(TYPE_OBSVEC) :: SIGMA
+  TYPE(TYPE_OBSVEC) :: RDIAG
+  TYPE(TYPE_OBSVEC) :: RINVD  ! Could allocate only if used
+END TYPE ALLOBS_ERROR
+
+! ------------------------------------------------------------------------------
+CONTAINS
 ! ------------------------------------------------------------------------------
 
-subroutine r_create(self)
-use obsvec_mod
-use parkind1, only : jprb
-use yomhook,  only : lhook, dr_hook
+SUBROUTINE R_CREATE(SELF)
+USE OBSVEC_MOD
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
-implicit none
-type(allobs_error), intent(inout) :: self
+IMPLICIT NONE
+TYPE(ALLOBS_ERROR), INTENT(INOUT) :: SELF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_CREATE',0,ZHOOK_HANDLE)
 
-call read_obsvec(self%sigma, 'obserro')
-call clone(self%sigma, self%rdiag)
-call mul(self%rdiag, self%sigma)
-call clone(self%rdiag, self%rinvd)
-call invert(self%rinvd)
+CALL READ_OBSVEC(SELF%SIGMA, 'obserro')
+CALL CLONE(SELF%SIGMA, SELF%RDIAG)
+CALL MUL(SELF%RDIAG, SELF%SIGMA)
+CALL CLONE(SELF%RDIAG, SELF%RINVD)
+CALL INVERT(SELF%RINVD)
   
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_CREATE',1,ZHOOK_HANDLE)
-end subroutine r_create
+END SUBROUTINE R_CREATE
 
 ! ------------------------------------------------------------------------------
 
-subroutine r_delete(self)
-use parkind1, only : jprb
-use yomhook,  only : lhook, dr_hook
+SUBROUTINE R_DELETE(SELF)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
-implicit none
-type(allobs_error), intent(inout) :: self
+IMPLICIT NONE
+TYPE(ALLOBS_ERROR), INTENT(INOUT) :: SELF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_DELETE',0,ZHOOK_HANDLE)
 
-call delete(self%sigma)
-call delete(self%rdiag)
-call delete(self%rinvd)
+CALL DELETE(SELF%SIGMA)
+CALL DELETE(SELF%RDIAG)
+CALL DELETE(SELF%RINVD)
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_DELETE',1,ZHOOK_HANDLE)
-end subroutine r_delete
+END SUBROUTINE R_DELETE
 
 ! ------------------------------------------------------------------------------
 
-subroutine r_linearize(self, yobs)
-use obsvec_mod
-use parkind1, only : jprb
-use yomhook,  only : lhook, dr_hook
+SUBROUTINE R_LINEARIZE(SELF, YOBS)
+USE OBSVEC_MOD
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
-implicit none
-type(allobs_error), intent(inout) :: self
-type(type_obsvec), intent(in) :: yobs
+IMPLICIT NONE
+TYPE(ALLOBS_ERROR), INTENT(INOUT) :: SELF
+TYPE(TYPE_OBSVEC), INTENT(IN) :: YOBS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_LINEARIZE',0,ZHOOK_HANDLE)
 ! Nothing yet...
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_LINEARIZE',1,ZHOOK_HANDLE)
-end subroutine r_linearize
+END SUBROUTINE R_LINEARIZE
 
 ! ------------------------------------------------------------------------------
 
-subroutine r_mult(self, dy1, dy2)
-use obsvec_mod
-use parkind1, only : jprb
-use yomhook,  only : lhook, dr_hook
+SUBROUTINE R_MULT(SELF, DY1, DY2)
+USE OBSVEC_MOD
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
-implicit none
-type(allobs_error), intent(in) :: self
-type(type_obsvec), intent(in)    :: dy1
-type(type_obsvec), intent(inout) :: dy2
+IMPLICIT NONE
+TYPE(ALLOBS_ERROR), INTENT(IN) :: SELF
+TYPE(TYPE_OBSVEC), INTENT(IN)    :: DY1
+TYPE(TYPE_OBSVEC), INTENT(INOUT) :: DY2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_MULT',0,ZHOOK_HANDLE)
-dy2 = dy1
-call mul(dy2, self%rdiag)
+DY2 = DY1
+CALL MUL(DY2, SELF%RDIAG)
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_MULT',1,ZHOOK_HANDLE)
-end subroutine r_mult
+END SUBROUTINE R_MULT
 
 ! ------------------------------------------------------------------------------
 
-subroutine r_invmult(self, dy1, dy2)
-use obsvec_mod
-use parkind1, only : jprb
-use yomhook,  only : lhook, dr_hook
+SUBROUTINE R_INVMULT(SELF, DY1, DY2)
+USE OBSVEC_MOD
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
-implicit none
-type(allobs_error), intent(in) :: self
-type(type_obsvec), intent(in)    :: dy1
-type(type_obsvec), intent(inout) :: dy2
+IMPLICIT NONE
+TYPE(ALLOBS_ERROR), INTENT(IN) :: SELF
+TYPE(TYPE_OBSVEC), INTENT(IN)    :: DY1
+TYPE(TYPE_OBSVEC), INTENT(INOUT) :: DY2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_INVMULT',0,ZHOOK_HANDLE)
-dy2 = dy1
-call mul(dy2, self%rinvd)
+DY2 = DY1
+CALL MUL(DY2, SELF%RINVD)
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_INVMULT',1,ZHOOK_HANDLE)
-end subroutine r_invmult
+END SUBROUTINE R_INVMULT
 
 ! ------------------------------------------------------------------------------
 
-function r_mean(self)
-use parkind1, only : jprb
-use yomhook,  only : lhook, dr_hook
-implicit none
-type(allobs_error), intent(in) :: self
-real(kind=jprb) :: r_mean
+FUNCTION R_MEAN(SELF)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
+IMPLICIT NONE
+TYPE(ALLOBS_ERROR), INTENT(IN) :: SELF
+REAL(KIND=JPRB) :: R_MEAN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_MEAN',0,ZHOOK_HANDLE)
-r_mean = meanval(self%sigma)
+R_MEAN = MEANVAL(SELF%SIGMA)
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_MEAN',1,ZHOOK_HANDLE)
-end function r_mean
+END FUNCTION R_MEAN
 
 ! ------------------------------------------------------------------------------
 
-subroutine r_randomize(self, yy)
-use obsvec_mod
-use parkind1, only : jprb
-use yomhook,  only : lhook, dr_hook
+SUBROUTINE R_RANDOMIZE(SELF, YY)
+USE OBSVEC_MOD
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
-implicit none
-type(allobs_error), intent(in) :: self
-type(type_obsvec), intent(inout) :: yy
+IMPLICIT NONE
+TYPE(ALLOBS_ERROR), INTENT(IN) :: SELF
+TYPE(TYPE_OBSVEC), INTENT(INOUT) :: YY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_RANDOMIZE',0,ZHOOK_HANDLE)
-call random(yy)
-call mul(yy, self%sigma)
+CALL RANDOM(YY)
+CALL MUL(YY, SELF%SIGMA)
 IF (LHOOK) CALL DR_HOOK('ALLOBS_ERROR_MOD:R_RANDOMIZE',1,ZHOOK_HANDLE)
-end subroutine r_randomize
+END SUBROUTINE R_RANDOMIZE
 
 ! ------------------------------------------------------------------------------
 
-end module allobs_error_mod
+END MODULE ALLOBS_ERROR_MOD

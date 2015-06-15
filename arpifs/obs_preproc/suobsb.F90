@@ -1,4 +1,4 @@
-SUBROUTINE SUOBSB
+SUBROUTINE SUOBSB(YDFIELDS,YDMTRAJ)
 
 !     ------------------------------------------------------------------
 
@@ -12,10 +12,13 @@ SUBROUTINE SUOBSB
 !      Original : 2014-10-13
 
 !     Modifications.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCMA   , ONLY : LECFIO
@@ -28,6 +31,8 @@ USE GOM_MOD  , ONLY : GOM, GOM5
 USE YOMDB
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "preppcm.intfb.h"
@@ -42,10 +47,10 @@ IF (LHOOK) CALL DR_HOOK('SUOBSB',0,ZHOOK_HANDLE)
 !*       2.6   Make the GOM arrays (model-to-observation space interpolation)
 IF (LECFIO) THEN
   IF (.NOT.LOBSTL) THEN
-    CALL SUGOMS(GOM,.FALSE.)    ! Direct (Traj) setup everything
+    CALL SUGOMS(YDFIELDS%YRSURF,GOM,.FALSE.)    ! Direct (Traj) setup everything
   ELSE
-    CALL SUGOMS(GOM5,.FALSE.)   ! TL (Min) setup everything
-    CALL SUGOMS(GOM,.TRUE.)     ! TL (Min) setup partial
+    CALL SUGOMS(YDFIELDS%YRSURF,GOM5,.FALSE.)   ! TL (Min) setup everything
+    CALL SUGOMS(YDFIELDS%YRSURF,GOM,.TRUE.)     ! TL (Min) setup partial
   ENDIF
 ENDIF
 
@@ -58,12 +63,12 @@ IF (LECFIO) CALL SETUP_TOVSCV
 NVCGLPC=0
 IF (LMPCGL) THEN
   WRITE(NULOUT,*) '---- Set up Preconditioner Matrix ---'
-  CALL PREPPCM
+  CALL PREPPCM(YDFIELDS%YRGFL,YDFIELDS%YRGMV,YDMTRAJ%YRGMV5)
 ENDIF
 
 !*       2.8      Set-up for observation error correlation
 
-IF (LOBSCOR .OR. LOBSCORDIAG) CALL SUOBSCOR
+IF (LOBSCOR .OR. LOBSCORDIAG) CALL SUOBSCOR(YDFIELDS,YDMTRAJ)
 
 IF (LHOOK) CALL DR_HOOK('SUOBSB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOBSB

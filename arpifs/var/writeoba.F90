@@ -46,17 +46,17 @@ USE YOMCMDDR
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: J
-INTEGER(KIND=JPIM) :: imxupd
-INTEGER(KIND=JPIM) ::   ienv
-INTEGER(KIND=JPIM) :: itslots, ileft_margin, iright_margin, ignore_tsl
-character(len=20) ::  clenv
+INTEGER(KIND=JPIM) :: IMXUPD
+INTEGER(KIND=JPIM) ::   IENV
+INTEGER(KIND=JPIM) :: ITSLOTS, ILEFT_MARGIN, IRIGHT_MARGIN, IGNORE_TSL
+CHARACTER(LEN=20) ::  CLENV
 CHARACTER(LEN=64) ::  CLNAME
-character(len=20) ::  CL_dbname
-logical, save :: LLflpcheck = .FALSE.
-logical, save :: LLfirst_time = .TRUE.
+CHARACTER(LEN=20) ::  CL_DBNAME
+LOGICAL, SAVE :: LLFLPCHECK = .FALSE.
+LOGICAL, SAVE :: LLFIRST_TIME = .TRUE.
 LOGICAL   :: LLSAVE, LLSWAPOUT, LLFULL
-INTEGER(KIND=JPIM) :: inproca, inprocb, iWTMETHOD, inpes_ccma
-logical :: LLWTINDEP, LLWTREMAP
+INTEGER(KIND=JPIM) :: INPROCA, INPROCB, IWTMETHOD, INPES_CCMA
+LOGICAL :: LLWTINDEP, LLWTREMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "getdb.h"
@@ -77,10 +77,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('WRITEOBA',0,ZHOOK_HANDLE)
 
-CALL get_environment_variable('ODB_CMA', CL_dbname)
-if (CL_dbname == ' ') then
+CALL GET_ENVIRONMENT_VARIABLE('ODB_CMA', CL_DBNAME)
+IF (CL_DBNAME == ' ') THEN
   CALL ABOR1('WRITEOBA: Undefined ODB_CMA')
-endif
+ENDIF
 
 !*          1.0   CLOSE OBS. FILE
 
@@ -91,67 +91,67 @@ LLFULL=.FALSE.
 !== fce-calc : do NOT update into the file <-- this is obsolete...
 ! if (LAVCGL .and. .NOT. (LANOBS)) LLSAVE = .FALSE.
 
-1000 format(i20) ! 20 is the length of the clenv
+1000 FORMAT(I20) ! 20 is the length of the clenv
 
-if (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) then
+IF (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) THEN
 !-- Create CCMA directly while in Screening & ECMA is still 
 !   (partially perhaps) in memory
 
-  CALL get_environment_variable('ODB_CCMA_CREATE_DIRECT', clenv)
-  ienv = 0
-  if (clenv /= ' ') read(clenv,1000) ienv
+  CALL GET_ENVIRONMENT_VARIABLE('ODB_CCMA_CREATE_DIRECT', CLENV)
+  IENV = 0
+  IF (CLENV /= ' ') READ(CLENV,1000) IENV
 
-  if (ienv == 1) then
+  IF (IENV == 1) THEN
 !--   Do create CCMA
 
-    CALL get_environment_variable('ODB_CCMA_TSLOTS', clenv)
-    itslots = 1
-    if (clenv /= ' ') read(clenv,1000) itslots
+    CALL GET_ENVIRONMENT_VARIABLE('ODB_CCMA_TSLOTS', CLENV)
+    ITSLOTS = 1
+    IF (CLENV /= ' ') READ(CLENV,1000) ITSLOTS
     
-    CALL get_environment_variable('ODB_CCMA_IGNORE_TSLOTS', clenv)
-    ignore_tsl = 0
-    if (clenv /= ' ') read(clenv,1000) ignore_tsl
-    if (ignore_tsl /= 0) itslots = -abs(itslots)
+    CALL GET_ENVIRONMENT_VARIABLE('ODB_CCMA_IGNORE_TSLOTS', CLENV)
+    IGNORE_TSL = 0
+    IF (CLENV /= ' ') READ(CLENV,1000) IGNORE_TSL
+    IF (IGNORE_TSL /= 0) ITSLOTS = -ABS(ITSLOTS)
     
-    CALL get_environment_variable('ODB_CCMA_LEFT_MARGIN', clenv)
-    ileft_margin = 0
-    if (clenv /= ' ') read(clenv,1000) ileft_margin
+    CALL GET_ENVIRONMENT_VARIABLE('ODB_CCMA_LEFT_MARGIN', CLENV)
+    ILEFT_MARGIN = 0
+    IF (CLENV /= ' ') READ(CLENV,1000) ILEFT_MARGIN
     
-    CALL get_environment_variable('ODB_CCMA_RIGHT_MARGIN', clenv)
-    iright_margin = 0
-    if (clenv /= ' ') read(clenv,1000) iright_margin
+    CALL GET_ENVIRONMENT_VARIABLE('ODB_CCMA_RIGHT_MARGIN', CLENV)
+    IRIGHT_MARGIN = 0
+    IF (CLENV /= ' ') READ(CLENV,1000) IRIGHT_MARGIN
 
-    CALL get_environment_variable('ODB_CCMA_WTMETHOD', clenv)
-    iwtmethod = 407 ! Changed from 107 for CY33R1/CY32R4 on 7/11/2007 by SS 
-    if (clenv /= ' ') read(clenv,1000) iwtmethod
+    CALL GET_ENVIRONMENT_VARIABLE('ODB_CCMA_WTMETHOD', CLENV)
+    IWTMETHOD = 407 ! Changed from 107 for CY33R1/CY32R4 on 7/11/2007 by SS 
+    IF (CLENV /= ' ') READ(CLENV,1000) IWTMETHOD
     
-    CALL get_environment_variable('ODB_CCMA_OBS_RANDOMIZE', clenv)
-    LLWTREMAP = (clenv == '1')
+    CALL GET_ENVIRONMENT_VARIABLE('ODB_CCMA_OBS_RANDOMIZE', CLENV)
+    LLWTREMAP = (CLENV == '1')
 
-    CALL get_environment_variable('TO_ODB_FULL', clenv)
-    LLFULL = (clenv == '1') ! Expected to be currently .FALSE.
+    CALL GET_ENVIRONMENT_VARIABLE('TO_ODB_FULL', CLENV)
+    LLFULL = (CLENV == '1') ! Expected to be currently .FALSE.
 
-    CALL get_environment_variable('NPES_CCMA', clenv)
-    inpes_ccma = 0
-    if (clenv /= ' ') read(clenv,1000) inpes_ccma
+    CALL GET_ENVIRONMENT_VARIABLE('NPES_CCMA', CLENV)
+    INPES_CCMA = 0
+    IF (CLENV /= ' ') READ(CLENV,1000) INPES_CCMA
 
     !-- When NPES_CCMA is set, then that number of pools will be created
     !   for CCMA.
     !   This allows to run traj0 will less MPI-tasks, and more OpenMP-threads 
     !   (say 2X less & more, respectively)
 
-    if (inpes_ccma > 0) then
-      inproca = inpes_ccma
-      inprocb = 1
-    else
-      CALL get_environment_variable('NPROCA', clenv)
-      inproca = NPROC
-      if (clenv /= ' ') read(clenv,1000) inproca
+    IF (INPES_CCMA > 0) THEN
+      INPROCA = INPES_CCMA
+      INPROCB = 1
+    ELSE
+      CALL GET_ENVIRONMENT_VARIABLE('NPROCA', CLENV)
+      INPROCA = NPROC
+      IF (CLENV /= ' ') READ(CLENV,1000) INPROCA
       
-      CALL get_environment_variable('NPROCB', clenv)
-      inprocb = 1
-      if (clenv /= ' ') read(clenv,1000) inprocb
-    endif
+      CALL GET_ENVIRONMENT_VARIABLE('NPROCB', CLENV)
+      INPROCB = 1
+      IF (CLENV /= ' ') READ(CLENV,1000) INPROCB
+    ENDIF
     
     CALL GSTATS(1792,0)
     CALL STOREDB(-1) ! Save ECMA (whatever was still in memory; all pools)
@@ -159,8 +159,8 @@ if (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) then
 
     LLSAVE    = .TRUE.
     LLSWAPOUT = .TRUE.
-    imxupd = NRESUPD
-    LLWTINDEP = (mod(iwtmethod,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
+    IMXUPD = NRESUPD
+    LLWTINDEP = (MOD(IWTMETHOD,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
 
     CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'CCMA', &
      & LLSAVE, LLSWAPOUT, &
@@ -171,21 +171,21 @@ if (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) then
      & iWTMETHOD, LLWTINDEP, LLWTREMAP, .TRUE., &
      & force_all=LLFULL) !*AF last argument is true because run from IFS
 
-  endif
-elseif (LECMWF .and. CL_dbname == 'ECMA') then ! must be in the last trajectory
+  ENDIF
+ELSEIF (LECMWF .AND. CL_DBNAME == 'ECMA') THEN ! must be in the last trajectory
 !*AF Add revmatchup in the last trajectory if ECMWF...
-   CALL get_environment_variable('ODB_REVMATCHUP_DIRECT', clenv)
-   ienv = 0
-   if (clenv /= ' ') read(clenv,*) ienv
+   CALL GET_ENVIRONMENT_VARIABLE('ODB_REVMATCHUP_DIRECT', CLENV)
+   IENV = 0
+   IF (CLENV /= ' ') READ(CLENV,*) IENV
 
-   if (ienv == 1) then ! perform incore revmatchup (update CCMA)
-     write(0,*) 'Last trajectory revmatchup' ! remove printouts after debug...
+   IF (IENV == 1) THEN ! perform incore revmatchup (update CCMA)
+     WRITE(0,*) 'Last trajectory revmatchup' ! remove printouts after debug...
      CALL GSTATS(1775,0)
-     CALL revmatchupdb(-1)
+     CALL REVMATCHUPDB(-1)
      CALL GSTATS(1775,1)
-   endif
+   ENDIF
 
-endif! if (LSCREEN) then ...
+ENDIF! if (LSCREEN) then ...
 
 IF (LENDA .AND. NUPTRA == MUPTRA) THEN
   ! Keep all the columns we need to keep (to be archived) in every enda table

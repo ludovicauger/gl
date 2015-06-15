@@ -1,5 +1,5 @@
-SUBROUTINE CHEMINI_LAYER( &
- &  KDIM,PAUX,state,PSURF,SURFL,GEMSL)
+SUBROUTINE CHEMINI_LAYER(YDSURF, &
+  & KDIM,PAUX,STATE,PSURF,SURFL,GEMSL)
 
 !**** *CHEMINI_LAYER* - Layer routine calling code to manipulate surface fluxes (injection height, diurnal cycel, deposition)
 !                   
@@ -46,29 +46,29 @@ SUBROUTINE CHEMINI_LAYER( &
 !      Original : 2014-1-03 ! copy of aerini_layer 
 
 !     MODIFICATIONS.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM , JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
-  &  SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE, GEMS_LOCAL_TYPE
+   & SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE, GEMS_LOCAL_TYPE
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (SURF_AND_MORE_LOCAL_TYPE), INTENT(INOUT) :: SURFL
 TYPE (GEMS_LOCAL_TYPE)         , INTENT(INOUT) :: GEMSL
-
 !-----------------------------------------------------------------------
-
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -82,14 +82,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CHEMINI_LAYER',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-  CALL CHEM_INITFLUX( KDIM%KIDIA, KDIM%KFDIA, KDIM%KLEV, KDIM%KLON, GEMSL%ITRAC, &
-     &  PSURF%PSD_VF, GEMSL%IAERO, GEMSL%ICHEM, & 
-     &  GEMSL%ZCEN, GEMSL%ZTENC, GEMSL%ZCFLX, GEMSL%ZSCAV,  &
-     &  GEMSL%ZCHEMDV, KDIM%KFLDX, KDIM%KLEVX, PAUX%PGELAM , state%T(:,KDIM%KLEV), PAUX%PRSF1(:,KDIM%KLEV), &
-     &  PEXTRA = PSURF%PSD_XA)
+  CALL CHEM_INITFLUX(YDSURF, KDIM%KIDIA, KDIM%KFDIA, KDIM%KLEV, KDIM%KLON, GEMSL%ITRAC, &
+      & PSURF%PSD_VF, GEMSL%IAERO, GEMSL%ICHEM, &
+      & GEMSL%ZCEN, GEMSL%ZTENC, GEMSL%ZCFLX, GEMSL%ZSCAV,  &
+      & GEMSL%ZCHEMDV, KDIM%KFLDX, KDIM%KLEVX, PAUX%PGELAM , STATE%T(:,KDIM%KLEV), PAUX%PRSF1(:,KDIM%KLEV), &
+      & PEXTRA = PSURF%PSD_XA)
 
  CALL LIFTEMIS (KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, GEMSL%ITRAC, GEMSL%ICHEM, KDIM%KSTGLO, &
-     &  PAUX%PDELP, PAUX%PAPHIF, GEMSL%ZCFLX, GEMSL%ZTENC, KDIM%KFLDX, KDIM%KLEVX, PSURF%PSD_XA)
+      & PAUX%PDELP, PAUX%PAPHIF, GEMSL%ZCFLX, GEMSL%ZTENC, KDIM%KFLDX, KDIM%KLEVX, PSURF%PSD_XA)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHEMINI_LAYER',1,ZHOOK_HANDLE)

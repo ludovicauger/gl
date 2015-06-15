@@ -52,7 +52,7 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: jn, im
+INTEGER(KIND=JPIM) :: JN, IM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------------
@@ -65,21 +65,21 @@ ASSOCIATE(NSMAX=>YRDIM%NSMAX, NUMP=>YRDIM%NUMP, &
 IF (MYSETW == NPROCM(0)) THEN
   IF (LELAM) THEN
     IF (NPSP==1) THEN
-      DO jn=1,2*(NSMAX+1)
-        SPA3%SP2D(YRLEP%NESPZERO(jn),:)=0.0_JPRB
+      DO JN=1,2*(NSMAX+1)
+        SPA3%SP2D(YRLEP%NESPZERO(JN),:)=0.0_JPRB
       ENDDO 
     ENDIF
-    DO jn=1,2*(NSMAX+1)
-      SPA3%SP3D(:,YRLEP%NESPZERO(jn),:)=0.0_JPRB
+    DO JN=1,2*(NSMAX+1)
+      SPA3%SP3D(:,YRLEP%NESPZERO(JN),:)=0.0_JPRB
     ENDDO 
   ELSE
     IF (NPSP==1) THEN
-      DO jn=0,NSMAX
-        SPA3%SP2D(NSPZERO(jn),:)=0.0_JPRB
+      DO JN=0,NSMAX
+        SPA3%SP2D(NSPZERO(JN),:)=0.0_JPRB
       ENDDO
     ENDIF
-    DO jn=0,NSMAX
-      SPA3%SP3D(:,NSPZERO(jn),:)=0.0_JPRB
+    DO JN=0,NSMAX
+      SPA3%SP3D(:,NSPZERO(JN),:)=0.0_JPRB
     ENDDO
   ENDIF
 ENDIF
@@ -87,16 +87,16 @@ ENDIF
 ! Set imaginary coef for n=0 to zero.
 IF (LELAM) THEN
   IF (NPSP==1) THEN
-    DO jn=1,NUMP
-      im=MYMS(jn)
-      SPA3%SP2D(YRLEP%NESM0(im)+1,:)=0.0_JPRB
-      SPA3%SP2D(YRLEP%NESM0(im)+3,:)=0.0_JPRB
+    DO JN=1,NUMP
+      IM=MYMS(JN)
+      SPA3%SP2D(YRLEP%NESM0(IM)+1,:)=0.0_JPRB
+      SPA3%SP2D(YRLEP%NESM0(IM)+3,:)=0.0_JPRB
     ENDDO
   ENDIF
-  DO jn=1,NUMP
-    im=MYMS(jn)
-    SPA3%SP3D(:,YRLEP%NESM0(im)+1,:)=0.0_JPRB
-    SPA3%SP3D(:,YRLEP%NESM0(im)+3,:)=0.0_JPRB
+  DO JN=1,NUMP
+    IM=MYMS(JN)
+    SPA3%SP3D(:,YRLEP%NESM0(IM)+1,:)=0.0_JPRB
+    SPA3%SP3D(:,YRLEP%NESM0(IM)+3,:)=0.0_JPRB
   ENDDO
 ENDIF
 

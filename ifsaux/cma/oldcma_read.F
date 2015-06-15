@@ -4,11 +4,11 @@
 !!!!/* Since T3D is an IEEE-machine */
 #endif
 #endif
-      SUBROUTINE oldCMA_READ(kunit, pbuf, kbufsize, kwhat, kret)
+      SUBROUTINE OLDCMA_READ(KUNIT, PBUF, KBUFSIZE, KWHAT, KRET)
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      implicit none
+      IMPLICIT NONE
 
 !
 !***  SUBROUTINE oldCMA_READ(kunit, pbuf, kbufsize, kwhat, kret)
@@ -37,18 +37,18 @@
 !     Coded in Fortran-90
 !
 !***  Input variables
-      INTEGER(KIND=JPIM), intent(in) :: kunit ! PBIO file pointer
-      INTEGER(KIND=JPIM), intent(in) :: kwhat ! Type of read:
+      INTEGER(KIND=JPIM), INTENT(IN) :: KUNIT ! PBIO file pointer
+      INTEGER(KIND=JPIM), INTENT(IN) :: KWHAT ! Type of read:
                                    ! 0 = Read all DDRs into the buffer
                                    ! 1 = Read the next report
                                    ! n = Read the 'n' next reports
                                    !-1 = Read all the remaining reports
                                    !     or up to kbufsize w/o checking
                                    !     how many reports actually read
-      INTEGER(KIND=JPIM), intent(in) :: kbufsize ! Length of the input pbuf-array
+      INTEGER(KIND=JPIM), INTENT(IN) :: KBUFSIZE ! Length of the input pbuf-array
 !***  Output variables
-      REAL(KIND=JPRB), intent(out):: pbuf(kbufsize)  ! Input array
-      INTEGER(KIND=JPIM), intent(out):: kret  ! Return code:
+      REAL(KIND=JPRB), INTENT(OUT):: PBUF(KBUFSIZE)  ! Input array
+      INTEGER(KIND=JPIM), INTENT(OUT):: KRET  ! Return code:
                                    !   >= 0 , # of dp-words read
                                    ! -1 = Error in reading data
                                    ! -2 = kbufsize was not large
@@ -57,13 +57,13 @@
 !-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
-      INTEGER(KIND=JPIM) :: iret_pbio
-      INTEGER(KIND=JPIM) :: ireports, ibufread
-      INTEGER(KIND=JPIM) :: iback_off
-      INTEGER(KIND=JPIM) :: ilen_block, inext_ddr_len, ipbuf
-      INTEGER(KIND=JPIM) :: icurrent_pos, inew_pos
-      INTEGER(KIND=JPIM) :: nobytes
-      REAL(KIND=JPRB) :: zitem
+      INTEGER(KIND=JPIM) :: IRET_PBIO
+      INTEGER(KIND=JPIM) :: IREPORTS, IBUFREAD
+      INTEGER(KIND=JPIM) :: IBACK_OFF
+      INTEGER(KIND=JPIM) :: ILEN_BLOCK, INEXT_DDR_LEN, IPBUF
+      INTEGER(KIND=JPIM) :: ICURRENT_POS, INEW_POS
+      INTEGER(KIND=JPIM) :: NOBYTES
+      REAL(KIND=JPRB) :: ZITEM
 
 !-----------------------------------------------------------------------
 !
@@ -77,7 +77,7 @@
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',0,ZHOOK_HANDLE)
-      if (kwhat ==  0) call oldCMA_REWIND(kunit, iret_pbio)
+      IF (KWHAT ==  0) CALL OLDCMA_REWIND(KUNIT, IRET_PBIO)
 
 !
 !     1.2 Perform the read up to kbufsize-words and check the validity
@@ -88,36 +88,36 @@
 !     Actual number of words read is stored in ibufread.
 !
 
-      inquire(iolength=nobytes) zitem
-      if (nobytes /= 8) then
-         kret = -3
+      INQUIRE(IOLENGTH=NOBYTES) ZITEM
+      IF (NOBYTES /= 8) THEN
+         KRET = -3
          IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
-         return
-      endif
+         RETURN
+      ENDIF
 
-      call PBREAD2(kunit, pbuf, nobytes * kbufsize, iret_pbio)
+      CALL PBREAD2(KUNIT, PBUF, NOBYTES * KBUFSIZE, IRET_PBIO)
 
-      if (  iret_pbio <  0 .or.                                         &
-     &     (iret_pbio >  0 .and. mod(iret_pbio, nobytes) /= 0) ) then
-         kret = -1
+      IF (  IRET_PBIO <  0 .OR.                                         &
+     &     (IRET_PBIO >  0 .AND. MOD(IRET_PBIO, NOBYTES) /= 0) ) THEN
+         KRET = -1
          IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
-         return
-      endif
+         RETURN
+      ENDIF
 
-      ibufread = iret_pbio/nobytes
+      IBUFREAD = IRET_PBIO/NOBYTES
 
 #ifdef CRAY
 !
 !     1.3 In case of Cray PVP, convert data from IEEE to CRAY-repr.
 !         Disable and reset floating point interrupts before & after.
 !
-      if (ibufread > 0) then
+      IF (IBUFREAD > 0) THEN
 #ifndef NO_IEEE
-         call CLEARFI()
-         call IEG2CRAY(8, ibufread, pbuf, 0, pbuf, 1)
-         call SETFI()
+         CALL CLEARFI()
+         CALL IEG2CRAY(8, IBUFREAD, PBUF, 0, PBUF, 1)
+         CALL SETFI()
 #endif
-      endif
+      ENDIF
 #endif
 
 !-----------------------------------------------------------------------
@@ -131,7 +131,7 @@
 !        - all required observational data is read in
 !
 
-      kret  = ibufread          ! Number of 8 bytes words read
+      KRET  = IBUFREAD          ! Number of 8 bytes words read
 
 !
 !     2.1 No checks are performed if data is read in a "one-shot"
@@ -140,15 +140,15 @@
 !         so that complete set of reports fits into the given array ***
 !
 
-      if (kwhat  < 0)  THEN
+      IF (KWHAT  < 0)  THEN
         IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 
-      ipbuf = 0                 ! Pointer to the beginning of array minus 1
-      iback_off = 0             ! Number of words to back off at the end
+      IPBUF = 0                 ! Pointer to the beginning of array minus 1
+      IBACK_OFF = 0             ! Number of words to back off at the end
 
-      if (kwhat == 0) then
+      IF (KWHAT == 0) THEN
 
 !
 !     2.2 Data contains DDR-block
@@ -156,40 +156,40 @@
 !         Return abnormally (kret < 0) if not enough data in pbuf.
 !
 
-         inext_ddr_len = ibufread  ! Guess the length of the next DDR-block
+         INEXT_DDR_LEN = IBUFREAD  ! Guess the length of the next DDR-block
 
-         do while (inext_ddr_len > 0)
-            if (ipbuf + 1 > ibufread) then
+         DO WHILE (INEXT_DDR_LEN > 0)
+            IF (IPBUF + 1 > IBUFREAD) THEN
 !***  Warning:        ^^^   may, but unlikely to change !!!
-               kret = -2
+               KRET = -2
                IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
-               return
-            endif
+               RETURN
+            ENDIF
 
-            ilen_block = pbuf(ipbuf + 1) ! Actual length of current DDR-block
+            ILEN_BLOCK = PBUF(IPBUF + 1) ! Actual length of current DDR-block
 !***  Warning:                      ^^^   may, but unlikely to change !!!
 
-            if (ipbuf + ilen_block > ibufread) then
-               kret = -2
+            IF (IPBUF + ILEN_BLOCK > IBUFREAD) THEN
+               KRET = -2
                IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
-               return
-            endif
+               RETURN
+            ENDIF
 
 
-            if (ipbuf + 8 > ibufread) then !
+            IF (IPBUF + 8 > IBUFREAD) THEN !
 !***  Warning:        ^^^   may change !!!
-               kret = -2
+               KRET = -2
                IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
-               return
-            endif
+               RETURN
+            ENDIF
 
-            inext_ddr_len = pbuf(ipbuf + 8) ! Length of the next DDR-block
+            INEXT_DDR_LEN = PBUF(IPBUF + 8) ! Length of the next DDR-block
 !***  Warning:                         ^^^   may change !!!
-            ipbuf = ipbuf + ilen_block
-         enddo
+            IPBUF = IPBUF + ILEN_BLOCK
+         ENDDO
 
 
-      else
+      ELSE
 
 !
 !     2.3 Data is pure observational/report data
@@ -197,33 +197,33 @@
 !         Return abnormally (kret < 0) if not enough data in pbuf.
 !
 
-         ireports = 0           ! Number of reports found so far
+         IREPORTS = 0           ! Number of reports found so far
 
-         do while (ireports < kwhat)
-            if (ipbuf + 1 > ibufread) then
+         DO WHILE (IREPORTS < KWHAT)
+            IF (IPBUF + 1 > IBUFREAD) THEN
 !***  Warning:        ^^^   may, but unlikely to change !!!
-               kret = -2
+               KRET = -2
                IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
-               return
-            endif
+               RETURN
+            ENDIF
 
-            ilen_block = pbuf(ipbuf + 1)
+            ILEN_BLOCK = PBUF(IPBUF + 1)
 !***  Warning:                      ^^^   may, but unlikely to change !!!
 
-            if (ipbuf + ilen_block > ibufread) then
+            IF (IPBUF + ILEN_BLOCK > IBUFREAD) THEN
 !***  Warning:        ^^^^^^^^^^^^   may, but unlikely to change !!!
-               kret = -2
+               KRET = -2
                IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
-               return
-            endif
+               RETURN
+            ENDIF
 
-            ipbuf = ipbuf + ilen_block
+            IPBUF = IPBUF + ILEN_BLOCK
 !***  Warning:            ^^^^^^^^^^^^   may, but unlikely to change !!!
 
-            ireports = ireports + 1
-         enddo
+            IREPORTS = IREPORTS + 1
+         ENDDO
 
-      endif
+      ENDIF
 
 !-----------------------------------------------------------------------
 !
@@ -231,20 +231,20 @@
 !        ---------------------------------------------------------------
 !
 
-      iback_off = ibufread - ipbuf ! Number of words to back off
+      IBACK_OFF = IBUFREAD - IPBUF ! Number of words to back off
 
-      if (iback_off > 0) then
-         call PBSEEK(kunit, 0, 1, iret_pbio) ! Get current position in bytes
-         icurrent_pos = iret_pbio/nobytes    ! ... and in words (modulo 8)
-         inew_pos     = icurrent_pos - iback_off
-         call PBSEEK(kunit, nobytes * inew_pos, 0, iret_pbio) ! Goto to new pos
-      endif
+      IF (IBACK_OFF > 0) THEN
+         CALL PBSEEK(KUNIT, 0, 1, IRET_PBIO) ! Get current position in bytes
+         ICURRENT_POS = IRET_PBIO/NOBYTES    ! ... and in words (modulo 8)
+         INEW_POS     = ICURRENT_POS - IBACK_OFF
+         CALL PBSEEK(KUNIT, NOBYTES * INEW_POS, 0, IRET_PBIO) ! Goto to new pos
+      ENDIF
 
 !
 !     3.1 The actual number words needed
 !
 
-      kret = ipbuf
+      KRET = IPBUF
 
       IF (LHOOK) CALL DR_HOOK('OLDCMA_READ',1,ZHOOK_HANDLE)
-      END SUBROUTINE oldCMA_READ
+      END SUBROUTINE OLDCMA_READ

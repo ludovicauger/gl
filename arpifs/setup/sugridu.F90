@@ -1,4 +1,4 @@
-SUBROUTINE SUGRIDU(KFILE)
+SUBROUTINE SUGRIDU(YDGFL,KFILE)
 
 !**** *SUGRIDU*  - Routine to initialize the upper air grid point
 !                  fields of the model.
@@ -37,8 +37,10 @@ SUBROUTINE SUGRIDU(KFILE)
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -46,6 +48,7 @@ USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -67,18 +70,18 @@ IF (LARPEGEF) THEN
 
 !*      1.1   INITIALIZE FIELDS FROM *FA* FILE.
 
-  CALL SUGRIDUA(KFILE)
+  CALL SUGRIDUA(YDGFL,KFILE)
 
 ELSE
 
 !*      1.2   INITIALIZE FIELDS FROM GRIB FILES OR ARTIFICIAL DATA
 
   IF ( N3DINI == 0 ) THEN
-    CALL SUGRIDUG(KFILE)
+    CALL SUGRIDUG(YDGFL,KFILE)
   ELSEIF( N3DINI == 1 ) THEN
-    CALL SUGRIDUG1
+    CALL SUGRIDUG1(YDGFL)
   ELSE
-    CALL SUGRIDUG2(N3DINI, KFILE)
+    CALL SUGRIDUG2(YDGFL,N3DINI, KFILE)
   ENDIF
 
 ENDIF

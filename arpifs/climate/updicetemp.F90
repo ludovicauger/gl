@@ -1,4 +1,4 @@
-SUBROUTINE UPDICETEMP
+SUBROUTINE UPDICETEMP(YDSURF)
 
 !**** *UPDCLIETEMP*
 
@@ -33,16 +33,17 @@ SUBROUTINE UPDICETEMP
 !     MODIFICATIONS.
 !     --------------
 !     F. Vana  05-Mar-2015  Support for single precision
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : YRGEM
 USE YOEPHY   , ONLY : YREPHY
 USE YOMDIM   , ONLY : YRDIM
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE YOMMCC   , ONLY : YRMCC
 
 !     ------------------------------------------------------------------
@@ -51,6 +52,7 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM) :: JROF, JSTGLO, IEND, IST, IBL
 REAL(KIND=JPRB) :: ZRCIMIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -68,8 +70,8 @@ ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
  & YSURF=>YREPHY%YSURF, &
  & NGPTOT=>YRGEM%NGPTOT, &
  & TEMPICE=>YRMCC%TEMPICE, &
- & SD_VF=>YRSURF%SD_VF, SP_SB=>YRSURF%SP_SB, YSD_VF=>YRSURF%YSD_VF, &
- & YSP_SB=>YRSURF%YSP_SB)
+ & SD_VF=>YDSURF%SD_VF, SP_SB=>YDSURF%SP_SB, YSD_VF=>YDSURF%YSD_VF, &
+ & YSP_SB=>YDSURF%YSP_SB)
 !     ------------------------------------------------------------------
 
 !*

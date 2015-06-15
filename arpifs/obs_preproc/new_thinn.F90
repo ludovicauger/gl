@@ -1220,7 +1220,7 @@ ENDDO TWO_SATEM_THINNING_BOXES
 
 10 CONTINUE
 IF(LL_REO3_THINNING) THEN
-  IF(n_reo3_thin_info <= 0) GO TO 11
+  IF(N_REO3_THIN_INFO <= 0) GO TO 11
 ! WRITE(NULOUT,'(''     THINN_8; THINNING OF REO3 DATA '')')
 ! WRITE(NULOUT,'(3X,I2,'' SENSORS '')') n_reo3_thin_info
 ! CALL FLUSH(NULOUT)
@@ -1230,10 +1230,10 @@ ENDIF
 
 !*          10.0       LOOP OVER REO3 SENSORS
 
-IL=n_reo3_thin_info
+IL=N_REO3_THIN_INFO
 REO3_SENSORS: DO J=1,IL
-  ISENSOR=o3thin_info(j)%sensor
-  IVARNO=o3thin_info(j)%varno
+  ISENSOR=O3THIN_INFO(J)%SENSOR
+  IVARNO=O3THIN_INFO(J)%VARNO
 ! WRITE(NULOUT,'(''     ----------------------- START REO3 SENSOR LOOP:'',I10,x,I3)') &
 !  & ISENSOR,IVARNO
 ! CALL FLUSH(NULOUT)
@@ -1243,9 +1243,9 @@ REO3_SENSORS: DO J=1,IL
   TWO_REO3_THINNING_BOXES: DO JBOX = 1 , 2
     IBOX  = JBOX
     IF(IBOX == 1) THEN
-      ZBOX = o3thin_info(j)%rmind
+      ZBOX = O3THIN_INFO(J)%RMIND
     ELSE
-      ZBOX = o3thin_info(j)%rfind
+      ZBOX = O3THIN_INFO(J)%RFIND
     ENDIF
 !   WRITE(NULOUT,'(''     ----------------------- START REO3 THINNING BOX:'',I3,1X,F10.2)') IBOX,ZBOX
 !   CALL FLUSH(NULOUT)

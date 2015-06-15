@@ -1,4 +1,4 @@
-SUBROUTINE WRSFP(CDCONF)
+SUBROUTINE WRSFP(YDSURF,CDCONF)
 
 !**** *WRSFP*  - WRITE OUT POST-PROCESSED DYNAMIC FIELDS TO ARPEGE/ALADIN FILE
 !                AS SPECTRAL COEFFICIENTS OR GRID-POINT FIELDS FOR THOSE WHICH 
@@ -57,8 +57,10 @@ SUBROUTINE WRSFP(CDCONF)
 !      P.Marguinaud: 10-Oct-2013 Use FACTX & WRGATHFLNM
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -77,6 +79,7 @@ USE YOMTAG, ONLY : MTAG_MFIO_WRSFP
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 !     ILEV    : field level to be written out on file
 !     IPTR    : pointer of each subdomain in the global overdimensionned
@@ -85,12 +88,10 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 !     ISIZPK  : overdimensionned value of ISIZEG for safety while packing
 !     IREC    : number of fields to be written out on file
 !     LLDYN   : .TRUE. if dynamic fields conf. ; else physical fields
-
 !     IFILE  : kind of file to open
 !     IDTIME : time indicator ;
 !              1 = date of the starting file + model forecast range
 !     INFG   : total number of spectral fields to write out
-
 !     INFL   : local number of spectral fields in packing distribution
 !              (NSTROUT)
 !     INFD   : number of spectral fields for each processor in packing
@@ -98,11 +99,9 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 !     IFLDOFF: fields offset after distribution among NSTROUT procs.
 !     IOPROC : processor number each field belongs
 !     IFLDA  : absolute field pointer to be extracted
-
 !     ZVALCO: field-distributed spectral array of packed data
 !     ZSPECG : gathered field-distributed spectral array
 !     ZAVEG  : global norms of the fields
-
 INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
 
 REAL(KIND=JPRB),     ALLOCATABLE :: ZAVEG(:)
@@ -153,7 +152,7 @@ CALL MFIOOPTS_GETOPTS (YLIOOPTS, IO_SERV_C001)
 ! IFPCT0 is here to say : we are in fullpos
 IFPCT0=1
 DO IDOM = 1, NFPDOM
-  CALL NEWFACTX (YLFACTX (IDOM), YLIOOPTS, KDOM=IDOM, KFPCT0=IFPCT0)
+  CALL NEWFACTX(YDSURF,YLFACTX (IDOM), YLIOOPTS, KDOM=IDOM, KFPCT0=IFPCT0)
 ENDDO
 
 IF (INFG > 0) THEN
@@ -219,7 +218,7 @@ IF (INFG > 0) THEN
   CALL PREPACKA (YLFACTX, 1, YLFLDSC (JFLDG1:JFLDG2), INFL, IMASK (JFLDG1:JFLDG2,:), &
                & YLCPDSC, IPTR, ISIZEG, PFIELD=ZSPECG, PVALCO=ZVALCO)
 
-  CALL WRGATHFLNM (1, INFL, ISIZPK(1), INFD, IFLDOFF, ZVALCO, YLCPDSC, KPTR=IPTR, &
+  CALL WRGATHFLNM(YDSURF,1, INFL, ISIZPK(1), INFD, IFLDOFF, ZVALCO, YLCPDSC, KPTR=IPTR, &
                  & KMASK=IMASK(JFLDG1:JFLDG2,:), YDFACTXS=YLFACTX, KTAG=MTAG_MFIO_WRSFP)
 
 
@@ -251,7 +250,7 @@ ENDIF
 !        -------------------------------------------
 
 IF (NDYNFPL > 0) THEN
-  CALL WRHFP (CDCONF, YDFACTX=YLFACTX)
+  CALL WRHFP(YDSURF,CDCONF, YDFACTX=YLFACTX)
 ENDIF
 
 DO IDOM = 1, NFPDOM

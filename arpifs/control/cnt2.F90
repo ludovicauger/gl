@@ -1,4 +1,4 @@
-SUBROUTINE CNT2
+SUBROUTINE CNT2(YDFIELDS,YDMTRAJ)
 
 !**** *CNT2*  -  Controls integration job at level 2.
 
@@ -39,8 +39,11 @@ SUBROUTINE CNT2
 !      Modified : 03-09-30 C. Fischer remove call to suellt
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LECMWF
@@ -48,6 +51,8 @@ USE YOMVAR   , ONLY : LMODERR
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 INTEGER (KIND=JPIM) :: ICNT3
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -76,7 +81,7 @@ IF (LMODERR) CALL SUINIMODERR
 
 IF (LECMWF) THEN
 
-  CALL CNT3
+  CALL CNT3(YDFIELDS,YDMTRAJ)
 
 ELSE
 
@@ -95,7 +100,7 @@ ELSE
 
     IF (ICNT3 < 0) EXIT
 
-    CALL CNT3
+    CALL CNT3(YDFIELDS,YDMTRAJ)
 
 ! Single iteration (usual case)
 

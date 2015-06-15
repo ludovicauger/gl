@@ -64,8 +64,8 @@ ASSOCIATE(NDGLG=>YRDIM%NDGLG, &
 
 ! -----------------------------------------------------------------------------------------
 
-call gstats(307,0)
-call flush(77)
+CALL GSTATS(307,0)
+CALL FLUSH(77)
 IACTIM=NACTIM_END(KMASK)-NACTIM_START(KMASK)+1
 LLPRES=PRESENT(PPRES)
 ZLON0E(:) = 0.0_JPRB
@@ -145,7 +145,7 @@ DO JSLOT = 1,IACTIM
     ENDIF
   ENDDO ! JOBS
 ENDDO ! JSLOT
-call gstats(307,1)
+CALL GSTATS(307,1)
 
 ! -----------------------------------------------------------------------------------------
 END ASSOCIATE

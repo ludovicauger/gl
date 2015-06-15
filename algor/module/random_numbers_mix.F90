@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS HOT(NOVECTOR) NOSTRICT
 #endif
-MODULE random_numbers_mix
+MODULE RANDOM_NUMBERS_MIX
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
@@ -111,38 +111,38 @@ IMPLICIT NONE
 SAVE
 
 PRIVATE
-PUBLIC randomNumberStream, &
-     & initialize_random_numbers, uniform_distribution, gaussian_distribution ,&
-     & random_number_restartfile, wr_rangen_state
+PUBLIC RANDOMNUMBERSTREAM, &
+     & INITIALIZE_RANDOM_NUMBERS, UNIFORM_DISTRIBUTION, GAUSSIAN_DISTRIBUTION ,&
+     & RANDOM_NUMBER_RESTARTFILE, WR_RANGEN_STATE
 
-INTEGER(KIND=JPIM), PARAMETER      :: jpp=273, jpq=607, jps=105
-INTEGER(KIND=JPIM), PARAMETER      :: jpmm=30
-INTEGER(KIND=JPIM), PARAMETER      :: jpm=2**jpmm
-INTEGER(KIND=JPIM), PARAMETER      :: jpnumsplit=(jpq-2)/(jpp-1)
-INTEGER(KIND=JPIM), PARAMETER      :: jplensplit=(jpq-jpp+jpnumsplit-1)/jpnumsplit
-INTEGER(KIND=JPIM), PARAMETER      :: initValue = 12345678
+INTEGER(KIND=JPIM), PARAMETER      :: JPP=273, JPQ=607, JPS=105
+INTEGER(KIND=JPIM), PARAMETER      :: JPMM=30
+INTEGER(KIND=JPIM), PARAMETER      :: JPM=2**JPMM
+INTEGER(KIND=JPIM), PARAMETER      :: JPNUMSPLIT=(JPQ-2)/(JPP-1)
+INTEGER(KIND=JPIM), PARAMETER      :: JPLENSPLIT=(JPQ-JPP+JPNUMSPLIT-1)/JPNUMSPLIT
+INTEGER(KIND=JPIM), PARAMETER      :: INITVALUE = 12345678
 
-type randomNumberStream
-  private
-  INTEGER(KIND=JPIM)                 :: iused
-  INTEGER(KIND=JPIM)                 :: initTest ! Should initialize to zero, but can't in F90
-  INTEGER(KIND=JPIM), dimension(jpq) :: ix 
-  REAL(KIND=JPRB)                    :: zrm
-end type randomNumberStream
+TYPE RANDOMNUMBERSTREAM
+  PRIVATE
+  INTEGER(KIND=JPIM)                 :: IUSED
+  INTEGER(KIND=JPIM)                 :: INITTEST ! Should initialize to zero, but can't in F90
+  INTEGER(KIND=JPIM), DIMENSION(JPQ) :: IX 
+  REAL(KIND=JPRB)                    :: ZRM
+END TYPE RANDOMNUMBERSTREAM
 
 CONTAINS
 !-------------------------------------------------------------------------------
-subroutine initialize_random_numbers (kseed, yd_stream) 
+SUBROUTINE INITIALIZE_RANDOM_NUMBERS (KSEED, YD_STREAM) 
   !-------------------------------------------------------------------------------
   ! Initialize fibgen
   !-------------------------------------------------------------------------------
-  INTEGER(KIND=JPIM),                INTENT(in   ) :: kseed
-  type(randomNumberStream), intent(inout) :: yd_stream
+  INTEGER(KIND=JPIM),                INTENT(IN   ) :: KSEED
+  TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT) :: YD_STREAM
   
-  INTEGER, PARAMETER :: jpmask=123459876
-  INTEGER(KIND=JPIM), PARAMETER     :: jpwarmup_shft=64, jpwarmup_lfg=999
-  INTEGER(KIND=JPIM)                :: idum,jk,jj,jbit
-  REAL(KIND=JPRB), DIMENSION(jpwarmup_lfg)   :: zwarmup
+  INTEGER, PARAMETER :: JPMASK=123459876
+  INTEGER(KIND=JPIM), PARAMETER     :: JPWARMUP_SHFT=64, JPWARMUP_LFG=999
+  INTEGER(KIND=JPIM)                :: IDUM,JK,JJ,JBIT
+  REAL(KIND=JPRB), DIMENSION(JPWARMUP_LFG)   :: ZWARMUP
 
   !-------------------------------------------------------------------------------
   ! Initialize the buffer using a binary shift register (Burns and Pryor, 1999).
@@ -158,56 +158,56 @@ subroutine initialize_random_numbers (kseed, yd_stream)
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:INITIALIZE_RANDOM_NUMBERS',0,ZHOOK_HANDLE)
-  idum = ABS(IEOR(kseed,jpmask))
-  if (idum==0) idum=jpmask
+  IDUM = ABS(IEOR(KSEED,JPMASK))
+  IF (IDUM==0) IDUM=JPMASK
 
-  do jj=1,jpwarmup_shft
-    if (btest(idum,31)) then
-      idum=ibset(ishft(ieor(idum,87),1),0)
-    else
-      idum=ibclr(ishft(idum,1),0)
-    endif
-  enddo
+  DO JJ=1,JPWARMUP_SHFT
+    IF (BTEST(IDUM,31)) THEN
+      IDUM=IBSET(ISHFT(IEOR(IDUM,87),1),0)
+    ELSE
+      IDUM=IBCLR(ISHFT(IDUM,1),0)
+    ENDIF
+  ENDDO
 
-  yd_stream%ix(1:jpq-1)= 0
-  yd_stream%ix(2)      = ISHFT(IBITS(idum,0,jpmm-1),1)
-  yd_stream%ix(jpq)    = IBITS(idum,jpmm-1,BIT_SIZE(idum)+1-jpmm)
+  YD_STREAM%IX(1:JPQ-1)= 0
+  YD_STREAM%IX(2)      = ISHFT(IBITS(IDUM,0,JPMM-1),1)
+  YD_STREAM%IX(JPQ)    = IBITS(IDUM,JPMM-1,BIT_SIZE(IDUM)+1-JPMM)
 
-  do jbit=1,jpmm-1
-    do jj=3,jpq-1
-      if (btest(idum,31)) then
-        idum=ibset(ishft(ieor(idum,87),1),0)
-        yd_stream%ix(jj)=ibset(yd_stream%ix(jj),jbit)
-      else
-        idum=ibclr(ishft(idum,1),0)
-      endif
-    enddo
-  enddo
+  DO JBIT=1,JPMM-1
+    DO JJ=3,JPQ-1
+      IF (BTEST(IDUM,31)) THEN
+        IDUM=IBSET(ISHFT(IEOR(IDUM,87),1),0)
+        YD_STREAM%IX(JJ)=IBSET(YD_STREAM%IX(JJ),JBIT)
+      ELSE
+        IDUM=IBCLR(ISHFT(IDUM,1),0)
+      ENDIF
+    ENDDO
+  ENDDO
 
-  yd_stream%ix(jpq-jps) = IBSET(yd_stream%ix(jpq-jps),0)
+  YD_STREAM%IX(JPQ-JPS) = IBSET(YD_STREAM%IX(JPQ-JPS),0)
   
   !-------------------------------------------------------------------------------
   ! Initialize some constants
   !-------------------------------------------------------------------------------
   
-  yd_stream%iused=jpq
-  yd_stream%zrm=1.0_JPRB/REAL(jpm,JPRB)
+  YD_STREAM%IUSED=JPQ
+  YD_STREAM%ZRM=1.0_JPRB/REAL(JPM,JPRB)
   
   !-------------------------------------------------------------------------------
   ! Check the calculation of jpnumsplit and jplensplit.
   !-------------------------------------------------------------------------------
   
-  IF (jpp+jpnumsplit*jplensplit < jpq) THEN
-    CALL abor1 ('initialize_random_numbers: upper limit of last loop < jpq')
+  IF (JPP+JPNUMSPLIT*JPLENSPLIT < JPQ) THEN
+    CALL ABOR1 ('initialize_random_numbers: upper limit of last loop < jpq')
   ENDIF
   
-  IF (jplensplit >=jpp) THEN
-    CALL abor1 ('initialize_random_numbers: loop length > jpp')
+  IF (JPLENSPLIT >=JPP) THEN
+    CALL ABOR1 ('initialize_random_numbers: loop length > jpp')
   ENDIF
   
-  IF (jpnumsplit>1) THEN
-    IF ((jpq-jpp+jpnumsplit-2)/(jpnumsplit-1) < jpp) THEN
-      CALL abor1 ('initialize_random_numbers: jpnumsplit is bigger than necessary')
+  IF (JPNUMSPLIT>1) THEN
+    IF ((JPQ-JPP+JPNUMSPLIT-2)/(JPNUMSPLIT-1) < JPP) THEN
+      CALL ABOR1 ('initialize_random_numbers: jpnumsplit is bigger than necessary')
     ENDIF
   ENDIF
 
@@ -215,51 +215,51 @@ subroutine initialize_random_numbers (kseed, yd_stream)
   ! Set initTest to show that the stream is initialized.
   !-------------------------------------------------------------------------------
 
-  yd_stream%initTest = initValue
+  YD_STREAM%INITTEST = INITVALUE
   
   !-------------------------------------------------------------------------------
   ! Warm up the generator.
   !-------------------------------------------------------------------------------
 
-  CALL uniform_distribution (zwarmup, yd_stream)
+  CALL UNIFORM_DISTRIBUTION (ZWARMUP, YD_STREAM)
 
 IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:INITIALIZE_RANDOM_NUMBERS',1,ZHOOK_HANDLE)
-END subroutine initialize_random_numbers
+END SUBROUTINE INITIALIZE_RANDOM_NUMBERS
 
 !@PROCESS HOT NOSTRICT
-SUBROUTINE uniform_distribution (px,yd_stream)
+SUBROUTINE UNIFORM_DISTRIBUTION (PX,YD_STREAM)
   !--------------------------------------------------------------------------------
   ! Generate uniformly distributed random numbers in the range 0.0<= px < 1.0
   !--------------------------------------------------------------------------------
-  INTEGER(KIND=JPIM), PARAMETER :: ivar=Z"3FFFFFFF"
-  type(randomNumberStream), intent(inout) :: yd_stream
-  REAL(KIND=JPRB), DIMENSION(:),     INTENT(  OUT) :: px
+  INTEGER(KIND=JPIM), PARAMETER :: IVAR=Z"3FFFFFFF"
+  TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT) :: YD_STREAM
+  REAL(KIND=JPRB), DIMENSION(:),     INTENT(  OUT) :: PX
 
-  INTEGER(KIND=JPIM)                :: jj, jk, in, ifilled
+  INTEGER(KIND=JPIM)                :: JJ, JK, IN, IFILLED
   
   ! This test is a little dirty but Fortran 90 doesn't allow for the initialization
   !   of components of derived types. 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! DR_HOOK removed to reduce overhead
 ! IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:UNIFORM_DISTRIBUTION',0,ZHOOK_HANDLE)
-  if(yd_stream%initTest /= initValue) &
-    & CALL abor1 ('uniform_distribution called before initialize_random_numbers')
+  IF(YD_STREAM%INITTEST /= INITVALUE) &
+    & CALL ABOR1 ('uniform_distribution called before initialize_random_numbers')
   
   !--------------------------------------------------------------------------------
   ! Copy numbers that were generated during the last call, but not used.
   !--------------------------------------------------------------------------------
   
-  in=SIZE(px)
-  ifilled=0
+  IN=SIZE(PX)
+  IFILLED=0
   
-  DO jj=yd_stream%iused+1,MIN(jpq,in+yd_stream%iused)
-    px(jj-yd_stream%iused) = yd_stream%ix(jj)*yd_stream%zrm
-    ifilled=ifilled+1
+  DO JJ=YD_STREAM%IUSED+1,MIN(JPQ,IN+YD_STREAM%IUSED)
+    PX(JJ-YD_STREAM%IUSED) = YD_STREAM%IX(JJ)*YD_STREAM%ZRM
+    IFILLED=IFILLED+1
   ENDDO
   
-  yd_stream%iused=yd_stream%iused+ifilled
+  YD_STREAM%IUSED=YD_STREAM%IUSED+IFILLED
   
-  IF (ifilled==in)  THEN 
+  IF (IFILLED==IN)  THEN 
 !   IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:UNIFORM_DISTRIBUTION',1,ZHOOK_HANDLE)
 ! DR_HOOK removed to reduce overhead
     RETURN
@@ -269,7 +269,7 @@ SUBROUTINE uniform_distribution (px,yd_stream)
   ! Generate batches of jpq numbers until px has been filled
   !--------------------------------------------------------------------------------
   
-  DO WHILE (ifilled<in)
+  DO WHILE (IFILLED<IN)
   
   !--------------------------------------------------------------------------------
   ! Generate jpq numbers in vectorizable loops. The first loop is length jpp. The
@@ -277,33 +277,33 @@ SUBROUTINE uniform_distribution (px,yd_stream)
   !--------------------------------------------------------------------------------
   
   !OCL NOVREC
-    DO jj=1,jpp
+    DO JJ=1,JPP
 !     yd_stream%ix(jj) = yd_stream%ix(jj) + yd_stream%ix(jj-jpp+jpq)
 !     if (yd_stream%ix(jj)>=jpm) yd_stream%ix(jj) = yd_stream%ix(jj)-jpm
-      yd_stream%ix(jj) = iand(ivar,yd_stream%ix(jj) + yd_stream%ix(jj-jpp+jpq))
+      YD_STREAM%IX(JJ) = IAND(IVAR,YD_STREAM%IX(JJ) + YD_STREAM%IX(JJ-JPP+JPQ))
     ENDDO
   
-    DO jk=1,jpnumsplit
+    DO JK=1,JPNUMSPLIT
   !OCL NOVREC
-      DO jj=1+jpp+(jk-1)*jplensplit,MIN(jpq,jpp+jk*jplensplit)
+      DO JJ=1+JPP+(JK-1)*JPLENSPLIT,MIN(JPQ,JPP+JK*JPLENSPLIT)
 !       yd_stream%ix(jj) = yd_stream%ix(jj) + yd_stream%ix(jj-jpp)
 !       if (yd_stream%ix(jj)>=jpm) yd_stream%ix(jj) = yd_stream%ix(jj)-jpm
-        yd_stream%ix(jj) = iand(ivar,yd_stream%ix(jj) + yd_stream%ix(jj-jpp))
+        YD_STREAM%IX(JJ) = IAND(IVAR,YD_STREAM%IX(JJ) + YD_STREAM%IX(JJ-JPP))
       ENDDO
     ENDDO
   
-    yd_stream%iused = MIN(jpq,in-ifilled)
-    px(ifilled+1:ifilled+yd_stream%iused) = yd_stream%ix(1:yd_stream%iused)*yd_stream%zrm
-    ifilled = ifilled+yd_stream%iused
+    YD_STREAM%IUSED = MIN(JPQ,IN-IFILLED)
+    PX(IFILLED+1:IFILLED+YD_STREAM%IUSED) = YD_STREAM%IX(1:YD_STREAM%IUSED)*YD_STREAM%ZRM
+    IFILLED = IFILLED+YD_STREAM%IUSED
   ENDDO
   
 !IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:UNIFORM_DISTRIBUTION',1,ZHOOK_HANDLE)
 ! DR_HOOK removed to reduce overhead
-END SUBROUTINE uniform_distribution
+END SUBROUTINE UNIFORM_DISTRIBUTION
 !-------------------------------------------------------------------------------
-SUBROUTINE gaussian_distribution (px, yd_stream)
-  type(randomNumberStream), intent(inout) :: yd_stream
-  REAL(KIND=JPRB),                   INTENT(  OUT) :: px(:)
+SUBROUTINE GAUSSIAN_DISTRIBUTION (PX, YD_STREAM)
+  TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT) :: YD_STREAM
+  REAL(KIND=JPRB),                   INTENT(  OUT) :: PX(:)
   !--------------------------------------------------------------------------------
   ! Generate normally-distributed random numbers using the Box-Muller method.
   !
@@ -314,9 +314,9 @@ SUBROUTINE gaussian_distribution (px, yd_stream)
   !     call gaussian_distribution (zx(1:n))
   !--------------------------------------------------------------------------------
   
-  INTEGER(KIND=JPIM) :: ilen, j
-  REAL(KIND=JPRB) :: zfac, ztwopi
-  REAL(KIND=JPRB) :: zx(SIZE(px)+1)
+  INTEGER(KIND=JPIM) :: ILEN, J
+  REAL(KIND=JPRB) :: ZFAC, ZTWOPI
+  REAL(KIND=JPRB) :: ZX(SIZE(PX)+1)
   
   !--------------------------------------------------------------------------------
   ! Generate uniform random points in the range [0,1)
@@ -324,85 +324,85 @@ SUBROUTINE gaussian_distribution (px, yd_stream)
 
     REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:GAUSSIAN_DISTRIBUTION',0,ZHOOK_HANDLE)
-    CALL uniform_distribution (zx, yd_stream)
+    CALL UNIFORM_DISTRIBUTION (ZX, YD_STREAM)
 
   !--------------------------------------------------------------------------------
   ! Generate gaussian deviates using Box-Muller method
   !--------------------------------------------------------------------------------
   
-  ztwopi = 8.0_JPRB*ATAN(1.0_JPRB)
-  ilen=SIZE(px)
+  ZTWOPI = 8.0_JPRB*ATAN(1.0_JPRB)
+  ILEN=SIZE(PX)
   
-  DO j=1,ilen-1,2
-    zfac = SQRT(-2.0_JPRB*LOG(1.0_JPRB-zx(j)))
-    px(j  ) = zfac*COS(ztwopi*zx(j+1))
-    px(j+1) = zfac*SIN(ztwopi*zx(j+1))
+  DO J=1,ILEN-1,2
+    ZFAC = SQRT(-2.0_JPRB*LOG(1.0_JPRB-ZX(J)))
+    PX(J  ) = ZFAC*COS(ZTWOPI*ZX(J+1))
+    PX(J+1) = ZFAC*SIN(ZTWOPI*ZX(J+1))
   ENDDO
   
   !--------------------------------------------------------------------------------
   ! Generate the last point if ilen is odd
   !--------------------------------------------------------------------------------
   
-  IF (MOD(ilen,2) /= 0) THEN
-    zfac = SQRT(-2.0_JPRB*LOG(1.0_JPRB-zx(ilen)))
-    px(ilen) = zfac*COS(ztwopi*zx(ilen+1))
+  IF (MOD(ILEN,2) /= 0) THEN
+    ZFAC = SQRT(-2.0_JPRB*LOG(1.0_JPRB-ZX(ILEN)))
+    PX(ILEN) = ZFAC*COS(ZTWOPI*ZX(ILEN+1))
   ENDIF
   
 IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:GAUSSIAN_DISTRIBUTION',1,ZHOOK_HANDLE)
-END SUBROUTINE gaussian_distribution
+END SUBROUTINE GAUSSIAN_DISTRIBUTION
 !-------------------------------------------------------------------------------
-SUBROUTINE random_number_restartfile( cdfname, cdaction,yd_stream )
+SUBROUTINE RANDOM_NUMBER_RESTARTFILE( CDFNAME, CDACTION,YD_STREAM )
 !--------------------------------------------------------------------------------
 !
 ! read (cdaction='r') or write (cdaction='w') restart file
 ! for random number generator
 !
 !--------------------------------------------------------------------------------
-CHARACTER (LEN=*),   INTENT(IN) :: cdfname
-CHARACTER (LEN=1  ), INTENT(IN) :: cdaction
-type(randomNumberStream), intent(inout) :: yd_stream
+CHARACTER (LEN=*),   INTENT(IN) :: CDFNAME
+CHARACTER (LEN=1  ), INTENT(IN) :: CDACTION
+TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT) :: YD_STREAM
   
-INTEGER(KIND=JPIM) :: iunit, iret, ibytes_in_jpim
+INTEGER(KIND=JPIM) :: IUNIT, IRET, IBYTES_IN_JPIM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:RANDOM_NUMBER_RESTARTFILE',0,ZHOOK_HANDLE)
-ibytes_in_jpim= ceiling(real(bit_size(yd_stream%iused))/8.0_JPRB - tiny(1.0_JPRB))
+IBYTES_IN_JPIM= CEILING(REAL(BIT_SIZE(YD_STREAM%IUSED))/8.0_JPRB - TINY(1.0_JPRB))
 
 IF (IBYTES_IN_JPIM /= 4) THEN
   CALL ABOR1('random_number_restartfile: number of bytes for JPIM is not 4 ')        
 ENDIF
 
-CALL PBOPEN(IUNIT, CDFNAME, cdaction, IRET)
+CALL PBOPEN(IUNIT, CDFNAME, CDACTION, IRET)
 IF (IRET /= 0) THEN
   CALL ABOR1('random_number_restartfile: PBOPEN FAILED opening '//CDFNAME)    
 ENDIF
 
 
-IF (cdaction=='r' .OR. cdaction=='R') THEN
-  CALL PBREAD(IUNIT, yd_stream%IX,    IBYTES_IN_JPIM*JPQ, IRET)
+IF (CDACTION=='r' .OR. CDACTION=='R') THEN
+  CALL PBREAD(IUNIT, YD_STREAM%IX,    IBYTES_IN_JPIM*JPQ, IRET)
   IF (IRET < 0) THEN
     CALL ABOR1('random_number_restartfile: PBREAD could not read ix from '//CDFNAME)    
   ENDIF
-  CALL PBREAD(IUNIT, yd_stream%IUSED, IBYTES_IN_JPIM    , IRET)
+  CALL PBREAD(IUNIT, YD_STREAM%IUSED, IBYTES_IN_JPIM    , IRET)
   IF (IRET < 0) THEN
     CALL ABOR1('random_number_restartfile: PBREAD could not read iused from '//CDFNAME)    
   ENDIF
 
 !  l_initialized = .TRUE.
-  yd_stream%initTest = initValue
-  yd_stream%zrm=1.0_JPRB/REAL(jpm,JPRB)
-ELSEIF(cdaction=='w' .OR. cdaction=='W') THEN
-  CALL PBWRITE(IUNIT, yd_stream%IX, ibytes_in_jpim*JPQ, IRET)
+  YD_STREAM%INITTEST = INITVALUE
+  YD_STREAM%ZRM=1.0_JPRB/REAL(JPM,JPRB)
+ELSEIF(CDACTION=='w' .OR. CDACTION=='W') THEN
+  CALL PBWRITE(IUNIT, YD_STREAM%IX, IBYTES_IN_JPIM*JPQ, IRET)
   IF (IRET < 0) THEN
     CALL ABOR1('random_number_restartfile: PBWRITE could not write ix on '//CDFNAME)    
   ENDIF
-  CALL PBWRITE(IUNIT, yd_stream%IUSED, ibytes_in_jpim , IRET)
+  CALL PBWRITE(IUNIT, YD_STREAM%IUSED, IBYTES_IN_JPIM , IRET)
   IF (IRET < 0) THEN
     CALL ABOR1('random_number_restartfile: PBWRITE could not write iused on '//CDFNAME)    
   ENDIF
 
 ELSE
-  CALL abor1 ('random_number_restartfile: cdaction = '//cdaction//' is undefined.')
+  CALL ABOR1 ('random_number_restartfile: cdaction = '//CDACTION//' is undefined.')
 ENDIF
 
 CALL PBCLOSE(IUNIT, IRET)
@@ -411,23 +411,23 @@ IF (IRET /= 0) THEN
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:RANDOM_NUMBER_RESTARTFILE',1,ZHOOK_HANDLE)
-END SUBROUTINE random_number_restartfile
+END SUBROUTINE RANDOM_NUMBER_RESTARTFILE
 
 
-SUBROUTINE wr_rangen_state( kunit, yd_stream )
+SUBROUTINE WR_RANGEN_STATE( KUNIT, YD_STREAM )
 !--------------------------------------------------------------------------------
 ! write state of random number generator to unit kunit
 !--------------------------------------------------------------------------------
-INTEGER(KIND=JPIM), INTENT(IN) :: kunit
-type(randomNumberStream), intent(in) :: yd_stream
+INTEGER(KIND=JPIM), INTENT(IN) :: KUNIT
+TYPE(RANDOMNUMBERSTREAM), INTENT(IN) :: YD_STREAM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:WR_RANGEN_STATE',0,ZHOOK_HANDLE)
-WRITE( kunit, * ) 'module random_numbers_mix, generator state is'
-WRITE( kunit, '(8I10)') yd_stream%ix
-WRITE( kunit, '(I10)')  yd_stream%iused
+WRITE( KUNIT, * ) 'module random_numbers_mix, generator state is'
+WRITE( KUNIT, '(8I10)') YD_STREAM%IX
+WRITE( KUNIT, '(I10)')  YD_STREAM%IUSED
 
 IF (LHOOK) CALL DR_HOOK('RANDOM_NUMBERS_MIX:WR_RANGEN_STATE',1,ZHOOK_HANDLE)
-END SUBROUTINE wr_rangen_state
+END SUBROUTINE WR_RANGEN_STATE
 
-END MODULE random_numbers_mix
+END MODULE RANDOM_NUMBERS_MIX

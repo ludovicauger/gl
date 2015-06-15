@@ -1,4 +1,4 @@
-module mw_clearsky_oberror_mod
+MODULE MW_CLEARSKY_OBERROR_MOD
 !
 ! Purpose.
 ! --------
@@ -16,281 +16,281 @@ module mw_clearsky_oberror_mod
 
 !----------------------------------------------------------------------------
 
-use parkind1 , only : jpim, jprb
-use yomhook  , only : lhook, dr_hook
-use rttov_const, only: inst_id_amsua, platform_name,  nplatforms 
-use yomancs  , only : rmdi
-use yomlun    , only: nulout
-use yomsats   , only: msensor_chancount
-use yomcosjo  , only: roerr_rad1c
-use yommp0    , only: myproc
-use mpl_module, only: mpl_broadcast
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE RTTOV_CONST, ONLY: INST_ID_AMSUA, PLATFORM_NAME,  NPLATFORMS 
+USE YOMANCS  , ONLY : RMDI
+USE YOMLUN    , ONLY: NULOUT
+USE YOMSATS   , ONLY: MSENSOR_CHANCOUNT
+USE YOMCOSJO  , ONLY: ROERR_RAD1C
+USE YOMMP0    , ONLY: MYPROC
+USE MPL_MODULE, ONLY: MPL_BROADCAST
 
-implicit none
+IMPLICIT NONE
 
-save
-private
+SAVE
+PRIVATE
 
-type t_amsua_oberr
-  integer (kind=jpim) :: iseries 
-  integer (kind=jpim) :: isatid
-  real    (kind=jprb),POINTER :: oberr(:) ! noise term for observation error
+TYPE T_AMSUA_OBERR
+  INTEGER (KIND=JPIM) :: ISERIES 
+  INTEGER (KIND=JPIM) :: ISATID
+  REAL    (KIND=JPRB),POINTER :: OBERR(:) ! noise term for observation error
 
-end type t_amsua_oberr
+END TYPE T_AMSUA_OBERR
 
-type (t_amsua_oberr), allocatable :: amsua_oberr (:)  ! Sensor Information Array
+TYPE (T_AMSUA_OBERR), ALLOCATABLE :: AMSUA_OBERR (:)  ! Sensor Information Array
 
 
-public mw_clearsky_oberror_init, mw_clearsky_oberror_calc
+PUBLIC MW_CLEARSKY_OBERROR_INIT, MW_CLEARSKY_OBERROR_CALC
 
-contains
+CONTAINS
 
 ! -------------------------------------------------------------
 ! Initialise satellite-dependent observation errors
 ! -------------------------------------------------------------
-subroutine mw_clearsky_oberror_init(kseries_amsua,krtid_amsua)
+SUBROUTINE MW_CLEARSKY_OBERROR_INIT(KSERIES_AMSUA,KRTID_AMSUA)
 
 ! Set default observation errors to values set in defrun
 ! Read AMSU-A observation error files and store observation error values to the amsua_oberr structure
 
 ! in/out variables
-integer(kind=jpim), intent(in) :: kseries_amsua(:) ! array of satellite series ids for all AMSU-A's 
+INTEGER(KIND=JPIM), INTENT(IN) :: KSERIES_AMSUA(:) ! array of satellite series ids for all AMSU-A's 
                                                    ! (=1 noaa, = 10 metop, =9 eos)
-integer(kind=jpim), intent(in) :: krtid_amsua(:) ! array of satellite numbers for all AMSU-A's (=15 for noaa-15 etc.)
+INTEGER(KIND=JPIM), INTENT(IN) :: KRTID_AMSUA(:) ! array of satellite numbers for all AMSU-A's (=15 for noaa-15 etc.)
 
 ! local variables
- integer(kind=jpim) :: inamsua ! number of AMSUA instruments
-integer (kind=jpim) :: inchan_amsua ! number of channels on AMSUA (= 15) 
-integer(kind=jpim) :: iseries ! satellite series id for a given instrument, used in a loop
-integer(kind=jpim) :: isatid  ! satellite number of a given instrument, used in a loop
-integer(kind=jpim) :: i, j ! loop variables
+ INTEGER(KIND=JPIM) :: INAMSUA ! number of AMSUA instruments
+INTEGER (KIND=JPIM) :: INCHAN_AMSUA ! number of channels on AMSUA (= 15) 
+INTEGER(KIND=JPIM) :: ISERIES ! satellite series id for a given instrument, used in a loop
+INTEGER(KIND=JPIM) :: ISATID  ! satellite number of a given instrument, used in a loop
+INTEGER(KIND=JPIM) :: I, J ! loop variables
 
 ! variables for constructing the filename
-Character (len=2)  :: cl_satid ! satellite number converted to a string
-Character (len=256):: cl_filename 
+CHARACTER (LEN=2)  :: CL_SATID ! satellite number converted to a string
+CHARACTER (LEN=256):: CL_FILENAME 
 
 ! variables for reading the files
-integer(kind=jpim) :: ioerr ! variable set to 1 if ob error file can not be read, 0 if it can
-Integer(Kind=jpim) :: ifileid ! integer allocated to the filename
-CHARACTER(LEN=120) :: clrecord 
-integer(kind=jpim) :: ios, itag
-Integer(Kind=jpim) :: ichan_amsua ! an AMSU-A channel number, read from the file
-real(kind=jprb)    :: zerr_noise ! corresponding noise value, read from the file
+INTEGER(KIND=JPIM) :: IOERR ! variable set to 1 if ob error file can not be read, 0 if it can
+INTEGER(KIND=JPIM) :: IFILEID ! integer allocated to the filename
+CHARACTER(LEN=120) :: CLRECORD 
+INTEGER(KIND=JPIM) :: IOS, ITAG
+INTEGER(KIND=JPIM) :: ICHAN_AMSUA ! an AMSU-A channel number, read from the file
+REAL(KIND=JPRB)    :: ZERR_NOISE ! corresponding noise value, read from the file
 
-real(kind=jprb)    :: zhook_handle
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 
-if (lhook) call dr_hook('MW_CLEARSKY_OBERROR_INIT',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('MW_CLEARSKY_OBERROR_INIT',0,ZHOOK_HANDLE)
 
-ifileid = 78
-inchan_amsua = msensor_chancount(inst_id_amsua) ! number of channels for AMSUA
-inamsua = size(kseries_amsua) ! number of AMSUA instruments
+IFILEID = 78
+INCHAN_AMSUA = MSENSOR_CHANCOUNT(INST_ID_AMSUA) ! number of channels for AMSUA
+INAMSUA = SIZE(KSERIES_AMSUA) ! number of AMSUA instruments
 
 ! Assign observation error defaults from values defined in defrun
 
-allocate(amsua_oberr(inamsua))
+ALLOCATE(AMSUA_OBERR(INAMSUA))
 
-do i = 1, inamsua ! loop over all amsu-a instruments
+DO I = 1, INAMSUA ! loop over all amsu-a instruments
 
-  iseries = kseries_amsua(i)
-  isatid = krtid_amsua(i)
+  ISERIES = KSERIES_AMSUA(I)
+  ISATID = KRTID_AMSUA(I)
 
    
-  amsua_oberr(i)%iseries = iseries
-  amsua_oberr(i)%isatid = isatid
-  allocate(amsua_oberr(i)%oberr(inchan_amsua))
-enddo
+  AMSUA_OBERR(I)%ISERIES = ISERIES
+  AMSUA_OBERR(I)%ISATID = ISATID
+  ALLOCATE(AMSUA_OBERR(I)%OBERR(INCHAN_AMSUA))
+ENDDO
 
 
 ! read observation error files on processor 1
 
-if(myproc.eq.1) then  
+IF(MYPROC.EQ.1) THEN  
 
-  write(nulout,'(A,i3,A)') 'Reading ', inamsua,' observation error files for AMSUA...'
+  WRITE(NULOUT,'(A,i3,A)') 'Reading ', INAMSUA,' observation error files for AMSUA...'
 
-  do i = 1, inamsua ! loop over all AMSU-A instruments
+  DO I = 1, INAMSUA ! loop over all AMSU-A instruments
 
-    iseries = kseries_amsua(i)
-    isatid = krtid_amsua(i)
-    amsua_oberr(i)%oberr(1:inchan_amsua) = roerr_rad1c(inst_id_amsua,1:inchan_amsua)
+    ISERIES = KSERIES_AMSUA(I)
+    ISATID = KRTID_AMSUA(I)
+    AMSUA_OBERR(I)%OBERR(1:INCHAN_AMSUA) = ROERR_RAD1C(INST_ID_AMSUA,1:INCHAN_AMSUA)
 
     ! construct filename for the given satellite
 
     ! Test isatid and convert to string 
-    if( isatid < 10 .And. isatid > 0 ) then
+    IF( ISATID < 10 .AND. ISATID > 0 ) THEN
       ! one digit
-      write(cl_satid,'(i1)') isatid
-    elseif( isatid >= 10 .And. isatid < 99 ) then
+      WRITE(CL_SATID,'(i1)') ISATID
+    ELSEIF( ISATID >= 10 .AND. ISATID < 99 ) THEN
       ! two digits
-      write(cl_satid,'(i2)') isatid
-    else
+      WRITE(CL_SATID,'(i2)') ISATID
+    ELSE
       ! ERROR and exit
-      write(nulout,"('invalid isatid: ', i4)") isatid
-      write (nulout,*) ' Error in constructing Satellite Error File Name! Using defaults'
-      cycle
-    endif
+      WRITE(NULOUT,"('invalid isatid: ', i4)") ISATID
+      WRITE (NULOUT,*) ' Error in constructing Satellite Error File Name! Using defaults'
+      CYCLE
+    ENDIF
 
     ! Test platform number
-    if( iseries <= 0 .Or. iseries > nplatforms ) then
+    IF( ISERIES <= 0 .OR. ISERIES > NPLATFORMS ) THEN
       ! ERROR and exit
-      write(nulout,"('invalid platform number: ', i4)") iseries
-      write (nulout,*) ' Error in constructing Satellite Error File Name! Using defaults'
-      cycle
-    endif
+      WRITE(NULOUT,"('invalid platform number: ', i4)") ISERIES
+      WRITE (NULOUT,*) ' Error in constructing Satellite Error File Name! Using defaults'
+      CYCLE
+    ENDIF
 
     ! if satid and series are ok create the file name "mw_clearsky_error_platformname_satellitenumber_amsua"
-    cl_filename = 'mw_clearsky_error_' // &
-          & Trim(platform_name(iseries)) // &
+    CL_FILENAME = 'mw_clearsky_error_' // &
+          & TRIM(PLATFORM_NAME(ISERIES)) // &
           & '_'                           // &
-          & Trim(cl_satid)         // &
+          & TRIM(CL_SATID)         // &
           & '_amsua'
 
     ! check the file exists   
-    open (ifileid, file = trim(cl_filename), status = 'old', iostat = ioerr)
+    OPEN (IFILEID, FILE = TRIM(CL_FILENAME), STATUS = 'old', IOSTAT = IOERR)
 
-    if (ioerr /= 0) then
-      write (nulout,*) ' No amsua observation error file ' // trim(cl_filename) // ' found! Using defaults'  
-      cycle
-    endif
+    IF (IOERR /= 0) THEN
+      WRITE (NULOUT,*) ' No amsua observation error file ' // TRIM(CL_FILENAME) // ' found! Using defaults'  
+      CYCLE
+    ENDIF
 
     ! if file exists, open file and read input values to the amsua_oberr structure
 
-    write(nulout,*) 'Reading AMSUA observation error file ', cl_filename
-    read (ifileid,*) ! read header line
-    ios=0
-    do while (ios == 0)
-      read(ifileid,'(a120)',iostat=ios) clrecord
-      if(ios == 0) then
-        read(clrecord,*,iostat=ios) ichan_amsua, zerr_noise
-        amsua_oberr(i)%oberr(ichan_amsua) = zerr_noise
-      endif
-    enddo
+    WRITE(NULOUT,*) 'Reading AMSUA observation error file ', CL_FILENAME
+    READ (IFILEID,*) ! read header line
+    IOS=0
+    DO WHILE (IOS == 0)
+      READ(IFILEID,'(a120)',IOSTAT=IOS) CLRECORD
+      IF(IOS == 0) THEN
+        READ(CLRECORD,*,IOSTAT=IOS) ICHAN_AMSUA, ZERR_NOISE
+        AMSUA_OBERR(I)%OBERR(ICHAN_AMSUA) = ZERR_NOISE
+      ENDIF
+    ENDDO
 
-    close(ifileid)
+    CLOSE(IFILEID)
 
-  enddo
+  ENDDO
 
-endif
+ENDIF
 
 ! broadcast new observation errors from processor 1 to other processors
-do i = 1, inamsua ! loop over all amsu-a instruments
-  itag = 34579 + i
-  call mpl_broadcast(amsua_oberr(i)%oberr(:), ktag=itag,cdstring="MW_CLEARSKY_OBERROR_MOD:MW_CLEARSKY_OBERROR_INIT:oberr")
-enddo
+DO I = 1, INAMSUA ! loop over all amsu-a instruments
+  ITAG = 34579 + I
+  CALL MPL_BROADCAST(AMSUA_OBERR(I)%OBERR(:), KTAG=ITAG,CDSTRING="MW_CLEARSKY_OBERROR_MOD:MW_CLEARSKY_OBERROR_INIT:oberr")
+ENDDO
 
 ! display observation error noise terms for each AMSU-A instrument in the output
 
-do i = 1, inamsua
+DO I = 1, INAMSUA
 
-  write(nulout,*) 'Chan Obs_error_noise_term'
-  do j = 1, inchan_amsua
-    write(nulout,'(i4,1x,f7.3)') j, amsua_oberr(i)%oberr(j)
-  enddo
-enddo
+  WRITE(NULOUT,*) 'Chan Obs_error_noise_term'
+  DO J = 1, INCHAN_AMSUA
+    WRITE(NULOUT,'(i4,1x,f7.3)') J, AMSUA_OBERR(I)%OBERR(J)
+  ENDDO
+ENDDO
 
-if (lhook) call dr_hook('MW_CLEARSKY_OBERROR_INIT',1,zhook_handle)
-end subroutine mw_clearsky_oberror_init
+IF (LHOOK) CALL DR_HOOK('MW_CLEARSKY_OBERROR_INIT',1,ZHOOK_HANDLE)
+END SUBROUTINE MW_CLEARSKY_OBERROR_INIT
 ! --------------------------------------------------------------
 
 ! -------------------------------------------------------------
 ! Compute the situation-dependent observation errors
 ! -------------------------------------------------------------
-subroutine mw_clearsky_oberror_calc(kchan, kamsua, pls5, pci5, pts5, plwp_obs, ptausfc, psnow_depth, perr_final, perr_sit)
+SUBROUTINE MW_CLEARSKY_OBERROR_CALC(KCHAN, KAMSUA, PLS5, PCI5, PTS5, PLWP_OBS, PTAUSFC, PSNOW_DEPTH, PERR_FINAL, PERR_SIT)
 
 ! calculate the situation-dependent terms of the observation errors for AMSU-A channels 5 - 8 and combine with noise terms
 
-integer(kind=jpim), intent(in) :: kchan ! AMSU-A channel number of the input observation
-integer(kind=jpim), intent(in) :: kamsua ! id for the AMSU-A instrument of the input observation (defined in surad.F90)
-real(kind=jprb), intent(in)    :: pls5 ! land fraction
-real(kind=jprb), intent(in)    :: pci5 ! sea-ice fraction
-real(kind=jprb), intent(in)    :: pts5 ! skin temperature
-real(kind=jprb), intent(in)    :: plwp_obs ! liquid water path
-real(kind=jprb), intent(in)    :: ptausfc ! surface-to-space transmittance
-real(kind=jprb), intent(in)    :: psnow_depth ! snow depth (cm)
-real(kind=jprb), intent(out)   :: perr_final ! final observation error
-real(kind=jprb), intent(out)   :: perr_sit ! situation-dependent observation error term including emissivity and cloud terms
+INTEGER(KIND=JPIM), INTENT(IN) :: KCHAN ! AMSU-A channel number of the input observation
+INTEGER(KIND=JPIM), INTENT(IN) :: KAMSUA ! id for the AMSU-A instrument of the input observation (defined in surad.F90)
+REAL(KIND=JPRB), INTENT(IN)    :: PLS5 ! land fraction
+REAL(KIND=JPRB), INTENT(IN)    :: PCI5 ! sea-ice fraction
+REAL(KIND=JPRB), INTENT(IN)    :: PTS5 ! skin temperature
+REAL(KIND=JPRB), INTENT(IN)    :: PLWP_OBS ! liquid water path
+REAL(KIND=JPRB), INTENT(IN)    :: PTAUSFC ! surface-to-space transmittance
+REAL(KIND=JPRB), INTENT(IN)    :: PSNOW_DEPTH ! snow depth (cm)
+REAL(KIND=JPRB), INTENT(OUT)   :: PERR_FINAL ! final observation error
+REAL(KIND=JPRB), INTENT(OUT)   :: PERR_SIT ! situation-dependent observation error term including emissivity and cloud terms
 
-real(kind=jprb)    :: zerr_surf, zerr_lwp ! emissivity and cloud liquid water path error terms
-real(kind=jprb)    :: zerr_noise ! instrument noise term of the observation error
-real(kind=jprb)    :: zhook_handle
+REAL(KIND=JPRB)    :: ZERR_SURF, ZERR_LWP ! emissivity and cloud liquid water path error terms
+REAL(KIND=JPRB)    :: ZERR_NOISE ! instrument noise term of the observation error
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-if (lhook) call dr_hook('MW_CLEARSKY_OBERROR_CALC',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('MW_CLEARSKY_OBERROR_CALC',0,ZHOOK_HANDLE)
 
 
-perr_sit = 0.0_jprb ! situation-dependent terms are set to zero for channels 1-4, 6 - 14
+PERR_SIT = 0.0_JPRB ! situation-dependent terms are set to zero for channels 1-4, 6 - 14
 
-zerr_noise = amsua_oberr(kamsua)%oberr(kchan)
+ZERR_NOISE = AMSUA_OBERR(KAMSUA)%OBERR(KCHAN)
 
 ! calculate situation-dependent observation error terms (emissivity and liquid water path errors) for channels 5 - 8
 ! see EUMETSAT fellowship report no. 34 for derivations
 
-if ( kchan>=5 .and. kchan<9 ) then
+IF ( KCHAN>=5 .AND. KCHAN<9 ) THEN
 
-  if( pls5 /= rmdi .and. pci5 /= rmdi ) then
+  IF( PLS5 /= RMDI .AND. PCI5 /= RMDI ) THEN
   ! lsm and seaice not null
 
     ! lwp and surface emissivity error terms
-    if(pls5 < 0.01_jprb .and. pci5 < 0.01_jprb) then
-      if(pts5 >= 271.45_jprb) then
+    IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB) THEN
+      IF(PTS5 >= 271.45_JPRB) THEN
           ! open sea with no seaice
 
-        zerr_surf = 0.015_jprb ! estimated uncertainty in emissivity for sea
+        ZERR_SURF = 0.015_JPRB ! estimated uncertainty in emissivity for sea
                                     
         ! calculate liquid water path error
         ! relationship determined empirically from standard deviation of first guess departures
-        if( plwp_obs /= rmdi .and. plwp_obs > 0.00_jprb ) then
-          if(kchan==5) then
-            zerr_lwp = 2.00_jprb*(plwp_obs**2) + 0.79_jprb*plwp_obs ! error due to undetected cloud/precipitation
-          elseif(kchan==6) then
-            zerr_lwp = 0.54_jprb*(plwp_obs**2) + 0.30_jprb*plwp_obs
-          elseif(kchan==7) then
-            zerr_lwp = 0.20_jprb*plwp_obs
-          else
-            zerr_lwp = 0.00_jprb
-          endif
-        else
-          zerr_lwp = 0.00_jprb
-        endif
+        IF( PLWP_OBS /= RMDI .AND. PLWP_OBS > 0.00_JPRB ) THEN
+          IF(KCHAN==5) THEN
+            ZERR_LWP = 2.00_JPRB*(PLWP_OBS**2) + 0.79_JPRB*PLWP_OBS ! error due to undetected cloud/precipitation
+          ELSEIF(KCHAN==6) THEN
+            ZERR_LWP = 0.54_JPRB*(PLWP_OBS**2) + 0.30_JPRB*PLWP_OBS
+          ELSEIF(KCHAN==7) THEN
+            ZERR_LWP = 0.20_JPRB*PLWP_OBS
+          ELSE
+            ZERR_LWP = 0.00_JPRB
+          ENDIF
+        ELSE
+          ZERR_LWP = 0.00_JPRB
+        ENDIF
 
-      else
+      ELSE
         ! open sea with possible undetected sea ice
-        zerr_lwp = 0.00_jprb
-        zerr_surf = 0.050_jprb ! estimated uncertainty in emissivity for seaice
-      endif
-    elseif(pci5 < 0.01_jprb .and. pls5 >= 0.01_jprb) then
+        ZERR_LWP = 0.00_JPRB
+        ZERR_SURF = 0.050_JPRB ! estimated uncertainty in emissivity for seaice
+      ENDIF
+    ELSEIF(PCI5 < 0.01_JPRB .AND. PLS5 >= 0.01_JPRB) THEN
       ! land and coast with no seaice
-      zerr_lwp = 0.00_jprb
-      if(psnow_depth /= rmdi .and. psnow_depth < 1.00_jprb) then
-        zerr_surf = 0.022_jprb ! estimated uncertainty in emissivity for snow-free land
-      else
-        zerr_surf = 0.050_jprb  ! estimated uncertainty in emissivity for snow-covered land
-      endif
-    else
+      ZERR_LWP = 0.00_JPRB
+      IF(PSNOW_DEPTH /= RMDI .AND. PSNOW_DEPTH < 1.00_JPRB) THEN
+        ZERR_SURF = 0.022_JPRB ! estimated uncertainty in emissivity for snow-free land
+      ELSE
+        ZERR_SURF = 0.050_JPRB  ! estimated uncertainty in emissivity for snow-covered land
+      ENDIF
+    ELSE
       ! seaice or seaice/sea mix or seaice/land mix
-      zerr_lwp = 0.00_jprb
-      zerr_surf = 0.05_jprb ! use estimated uncertainty in emissivity for seaice (highest value)
-    endif
+      ZERR_LWP = 0.00_JPRB
+      ZERR_SURF = 0.05_JPRB ! use estimated uncertainty in emissivity for seaice (highest value)
+    ENDIF
 
-  else ! lsm or tsfc not available
-    zerr_lwp = 0.00_jprb
-    zerr_surf = 0.05_jprb ! use estimated uncertainty in emissivity for seaice (highest value)
+  ELSE ! lsm or tsfc not available
+    ZERR_LWP = 0.00_JPRB
+    ZERR_SURF = 0.05_JPRB ! use estimated uncertainty in emissivity for seaice (highest value)
 
-  endif! lsm and tsfc not rmdi
+  ENDIF! lsm and tsfc not rmdi
 
   ! combine emissivity errors and lwp errors 
   ! emissivity error term derived from simplified radiative transfer equations eg see English et al IEEE TGRS 2008
-  perr_sit = sqrt((zerr_surf*pts5*(ptausfc**2))**2 + zerr_lwp**2)
+  PERR_SIT = SQRT((ZERR_SURF*PTS5*(PTAUSFC**2))**2 + ZERR_LWP**2)
 
-endif
+ENDIF
 
 ! combine noise and situation-dependent terms
 
-perr_final = sqrt(zerr_noise**2 + perr_sit**2)
+PERR_FINAL = SQRT(ZERR_NOISE**2 + PERR_SIT**2)
 
 
 
-if (lhook) call dr_hook('MW_CLEARSKY_OBERROR_CALC',1,zhook_handle)
-end subroutine mw_clearsky_oberror_calc
+IF (LHOOK) CALL DR_HOOK('MW_CLEARSKY_OBERROR_CALC',1,ZHOOK_HANDLE)
+END SUBROUTINE MW_CLEARSKY_OBERROR_CALC
 ! --------------------------------------------------------------
 
-end module mw_clearsky_oberror_mod
+END MODULE MW_CLEARSKY_OBERROR_MOD

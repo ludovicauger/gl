@@ -106,7 +106,7 @@ DO JLON = KIDIA, KFDIA
     Z_FP = 5._JPRB * (PREFLOG(K_JP(JLON,JLAY)) - Z_PLOG)
 ! bound Z_FP in case Z_PLOG is outside range of ref. pressure PREFLOG
 ! (in LVERTFE, pressure at last full level is known, but not in finite diff (NH)
-    Z_FP = max(-1._JPRB,min(1._JPRB,Z_FP))
+    Z_FP = MAX(-1._JPRB,MIN(1._JPRB,Z_FP))
 !        Determine, for each reference pressure (JP and JP1), which
 !        reference temperature (these are different for each  
 !        reference pressure) is nearest the layer temperature but does

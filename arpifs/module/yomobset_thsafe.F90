@@ -9,7 +9,7 @@ IMPLICIT NONE
 PUBLIC
 SAVE
 
-TYPE yomobset_thsafe_t
+TYPE YOMOBSET_THSAFE_T
 ! * (obs-type + 100*code type) of each SATEM set.
 INTEGER(KIND=JPIM),POINTER:: MTYPOB(:)
 ! * actual number of observations in each set.
@@ -20,10 +20,10 @@ INTEGER(KIND=JPIM),POINTER:: MMXBDY(:)
 INTEGER(KIND=JPIM),POINTER:: MTSLSET(:)
 ! * actual number of observation sets.
 INTEGER(KIND=JPIM) :: NSETOT
-END TYPE yomobset_thsafe_t
+END TYPE YOMOBSET_THSAFE_T
 
 ! * OBSET: observation sets array.
-TYPE(yomobset_thsafe_t), allocatable :: obset(:) ! Allocated per thread
+TYPE(YOMOBSET_THSAFE_T), ALLOCATABLE :: OBSET(:) ! Allocated per thread
 
 !     ------------------------------------------------------------------
 

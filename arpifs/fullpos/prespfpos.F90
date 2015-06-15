@@ -1,4 +1,4 @@
-SUBROUTINE PRESPFPOS(YDSPEC)
+SUBROUTINE PRESPFPOS(YDGFL,YDGFL5,YDSPEC)
 
 !**** *PRESPFPOS*  - Prepare before dynamic post-processing
 
@@ -56,8 +56,11 @@ SUBROUTINE PRESPFPOS(YDSPEC)
 !      R. El Khatib 16-Jul-2012 Fullpos move away from STEPO.
 !      R. El Khatib 31-Jul-2012 Split into PREDYNFPOS + PRESPFPOS
 !      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
+USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -71,8 +74,9 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
-
 REAL(KIND=JPRB) :: ZSPEC(YRDIM%NSPEC2,YRDIMV%NFLEVL*YRDIMF%NS3D+YRDIMF%NS2D)
 
 
@@ -98,7 +102,7 @@ ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
 !              ----------------------
 
 !   Convert spectral field before packing
-    CALL SPACONVERT(.TRUE.,YDSPEC)
+    CALL SPACONVERT(YDGFL,YDGFL5,.TRUE.,YDSPEC)
 
 !   Packing
     IFLD=0
@@ -143,7 +147,7 @@ ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
     ENDIF
 
 !   Revert conversion of spectral fields
-    CALL SPACONVERT(.FALSE.,YDSPEC)
+    CALL SPACONVERT(YDGFL,YDGFL5,.FALSE.,YDSPEC)
 
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PRESPFPOS',1,ZHOOK_HANDLE)

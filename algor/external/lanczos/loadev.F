@@ -39,8 +39,8 @@
 !     .. Local Scalars ..
       INTEGER(KIND=JPIM) :: I, K
       LOGICAL :: LDOBSC
-      CHARACTER(LEN=2) :: cev
-      CHARACTER(LEN=4) :: cproc
+      CHARACTER(LEN=2) :: CEV
+      CHARACTER(LEN=4) :: CPROC
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -49,13 +49,13 @@
 
       IF (LHOOK) CALL DR_HOOK('LOADEV',0,ZHOOK_HANDLE)
 
-      write(cev,'(i2.2)') ev
-      write(cproc,'(i4.4)') kproc
+      WRITE(CEV,'(i2.2)') EV
+      WRITE(CPROC,'(i4.4)') KPROC
       NRITZ = 0
       IF (LDOBSC) THEN
         OPEN (EV,FORM='UNFORMATTED',file='fort.'//cev//cproc)
-        write(0,*) 'LOADEV:'
-        write(0,*) 'fort.',cev,cproc,' has been opened for reading'
+        WRITE(0,*) 'LOADEV:'
+        WRITE(0,*) 'fort.',CEV,CPROC,' has been opened for reading'
       ENDIF
       REWIND (EV)
       READ (EV) N, J, KAPPA
@@ -66,6 +66,6 @@
    40 IERR = 0
       NRITZ = K - 1
    60 CONTINUE
-      IF (LDOBSC) close(ev)
+      IF (LDOBSC) CLOSE(EV)
       IF (LHOOK) CALL DR_HOOK('LOADEV',1,ZHOOK_HANDLE)
       ENDSUBROUTINE LOADEV

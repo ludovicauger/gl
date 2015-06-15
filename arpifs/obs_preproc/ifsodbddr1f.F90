@@ -104,7 +104,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KCMALEN
 
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: itime(8)
+INTEGER(KIND=JPIM) :: ITIME(8)
 
 INTEGER(KIND=JPIM) ::   JRES, JPR
 
@@ -161,7 +161,7 @@ KCMDDR1(NCD1NL )=  NLENCD2 ! (=3072)
 !*          1.9   CREATION TIME; LOOKS OK
 
 !--   Thanks to a hint provided by Jean-Francois Estrade (Wed, 24 Sep 97 16:24)
-CALL DATE_AND_TIME (values=ITIME)
+CALL DATE_AND_TIME (VALUES=ITIME)
 
 !*          1.13  NO. OF SEC. PER TIME UNIT; NOT GOOD (=0)
 

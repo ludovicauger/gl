@@ -213,7 +213,7 @@ ENDIF
 !     4. Printings.
 !     -------------
 
-LLP = NPRINTLEV >= 1.or. LALLOPR
+LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = KULOUT
 WRITE(IU,*) ''
 WRITE(IU,'('' ----- PRINTINGS IN SUMP0: '')')

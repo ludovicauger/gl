@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_compress(KLEV,PRES,PTEMP,PQ,PZCOMP_MIX,PZCOMP_DRY_INV, &
+SUBROUTINE GPSCALC_COMPRESS(KLEV,PRES,PTEMP,PQ,PZCOMP_MIX,PZCOMP_DRY_INV, &
 &PZCOMP_WET_INV)
 
 !**** *gpscalc_compress* - Operator routine for gps radio occultation observations.
@@ -41,7 +41,7 @@ SUBROUTINE gpscalc_compress(KLEV,PRES,PTEMP,PQ,PZCOMP_MIX,PZCOMP_DRY_INV, &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCST, ONLY : rmv, rmd   
+USE YOMCST, ONLY : RMV, RMD   
 
 IMPLICIT NONE
 
@@ -55,96 +55,96 @@ REAL(KIND=JPRB),INTENT(OUT) :: PZCOMP_WET_INV(KLEV)  ! inverse water vapour comp
 
 ! local variables
 
-INTEGER(KIND=JPIM) :: i
-REAL(KIND=JPRB) :: zcomp1(KLEV),zcomp2(KLEV),zcomp3(KLEV)
-REAL(KIND=JPRB) :: zpd,zpwet,ztc,zx,zpot
-REAL(KIND=JPRB) :: zterm1,zterm2,zterm3
-REAL(KIND=JPRB) :: z_eps
+INTEGER(KIND=JPIM) :: I
+REAL(KIND=JPRB) :: ZCOMP1(KLEV),ZCOMP2(KLEV),ZCOMP3(KLEV)
+REAL(KIND=JPRB) :: ZPD,ZPWET,ZTC,ZX,ZPOT
+REAL(KIND=JPRB) :: ZTERM1,ZTERM2,ZTERM3
+REAL(KIND=JPRB) :: Z_EPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! parameters from the Davis paper
 
-REAL(KIND=JPRB), PARAMETER :: za0=1.58123E-6_JPRB
-REAL(KIND=JPRB), PARAMETER :: za1=-2.91331E-8_JPRB
-REAL(KIND=JPRB), PARAMETER :: za2=1.1043E-10_JPRB
-REAL(KIND=JPRB), PARAMETER :: zb0=5.707E-6_JPRB
-REAL(KIND=JPRB), PARAMETER :: zb1=-2.051E-8_JPRB
-REAL(KIND=JPRB), PARAMETER :: zc0=1.9898E-4_JPRB
-REAL(KIND=JPRB), PARAMETER :: zc1=-2.376E-6_JPRB
-REAL(KIND=JPRB), PARAMETER :: zd=1.83E-11_JPRB
-REAL(KIND=JPRB), PARAMETER :: ze=-0.765E-8_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZA0=1.58123E-6_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZA1=-2.91331E-8_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZA2=1.1043E-10_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZB0=5.707E-6_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZB1=-2.051E-8_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZC0=1.9898E-4_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZC1=-2.376E-6_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZD=1.83E-11_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZE=-0.765E-8_JPRB
 
 
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_COMPRESS',0,ZHOOK_HANDLE)
 
-z_eps = rmv/rmd
+Z_EPS = RMV/RMD
 
-DO i = 1,KLEV
+DO I = 1,KLEV
 
 ! Temp in celcius
    
-   ztc = PTEMP(i) - 273.15_JPRB
+   ZTC = PTEMP(I) - 273.15_JPRB
 
 ! calculate the water vapour and dry pressure
 
-   zpwet = PRES(i) * PQ(i) / (z_eps + (1.0_JPRB - z_eps)*PQ(i))
+   ZPWET = PRES(I) * PQ(I) / (Z_EPS + (1.0_JPRB - Z_EPS)*PQ(I))
  
 ! dry pressure
 
-   zpd = PRES(i) - zpwet
+   ZPD = PRES(I) - ZPWET
 
-   zterm1 = za0+ztc*(za1+ztc*za2)
+   ZTERM1 = ZA0+ZTC*(ZA1+ZTC*ZA2)
 
-   zterm2 = zb0+zb1*ztc
+   ZTERM2 = ZB0+ZB1*ZTC
    
-   zterm3 = zc0+zc1*ztc
+   ZTERM3 = ZC0+ZC1*ZTC
    
 ! compressibility of moist air
   
-   zpot = PRES(i)/PTEMP(i)
+   ZPOT = PRES(I)/PTEMP(I)
   
-   zx = zpwet/PRES(i)
+   ZX = ZPWET/PRES(I)
  
-   zcomp1(i) = 1.0_JPRB - zpot*(zterm1 + zx*(zterm2 + zx*zterm3)) 
+   ZCOMP1(I) = 1.0_JPRB - ZPOT*(ZTERM1 + ZX*(ZTERM2 + ZX*ZTERM3)) 
    
-   zcomp1(i) = zcomp1(i) + zpot**2*(zd + zx**2*ze)
+   ZCOMP1(I) = ZCOMP1(I) + ZPOT**2*(ZD + ZX**2*ZE)
 
 ! compressibility for dry air
    
-   zpot = zpd/PTEMP(i)
+   ZPOT = ZPD/PTEMP(I)
    
-   zcomp2(i) = 1.0_JPRB - zpot*(zterm1 - zpot*zd)
+   ZCOMP2(I) = 1.0_JPRB - ZPOT*(ZTERM1 - ZPOT*ZD)
    
 ! compressibility of water vapour
 
-   zpot = zpwet/PTEMP(i)
+   ZPOT = ZPWET/PTEMP(I)
    
-   zcomp3(i) = 1.0_JPRB - zpot*(zterm1 + zterm2 + zterm3 - zpot*(zd+ze))
+   ZCOMP3(I) = 1.0_JPRB - ZPOT*(ZTERM1 + ZTERM2 + ZTERM3 - ZPOT*(ZD+ZE))
    
 ENDDO   
 
 ! 
     
-DO i = 1, KLEV
+DO I = 1, KLEV
 
-   IF (i == 1) THEN
+   IF (I == 1) THEN
    
-      PZCOMP_MIX(i) = zcomp1(i)
+      PZCOMP_MIX(I) = ZCOMP1(I)
    
    ELSE
   
 ! use the mean value of the i and (i-1) levels
    
-      PZCOMP_MIX(i) = 0.5_JPRB*(zcomp1(i)+zcomp1(i-1))
+      PZCOMP_MIX(I) = 0.5_JPRB*(ZCOMP1(I)+ZCOMP1(I-1))
       
    ENDIF    
    
 ! return the inverse of the compresibility for dry air + vapour   
    
-   PZCOMP_DRY_INV(i) = 1.0_JPRB/zcomp2(i)
+   PZCOMP_DRY_INV(I) = 1.0_JPRB/ZCOMP2(I)
    
-   PZCOMP_WET_INV(i) = 1.0_JPRB/zcomp3(i)
+   PZCOMP_WET_INV(I) = 1.0_JPRB/ZCOMP3(I)
 
 
 ENDDO   

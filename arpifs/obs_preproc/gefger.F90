@@ -295,11 +295,11 @@ IOBTYP = MOD(OBSET(ITID)%MTYPOB(JSET),100)
 IGRP =MOD(OBSET(ITID)%MTYPOB(JSET)/100,100)
 
 IF(IOBTYP == NSATEM .OR. IOBTYP == NALLSKY) THEN
-  ICDTYPE=SATGRP_TABLE(IGRP)%codetype
+  ICDTYPE=SATGRP_TABLE(IGRP)%CODETYPE
 ELSEIF(IOBTYP == NSATOB)THEN
-  ICDTYPE= SATOBGRP_TABLE(IGRP)%codetype
+  ICDTYPE= SATOBGRP_TABLE(IGRP)%CODETYPE
 ELSEIF(IOBTYP == NLIMB)THEN
-  ICDTYPE= Y_LIMBGRP_TABLE(IGRP)%codetype  ! For ODB
+  ICDTYPE= Y_LIMBGRP_TABLE(IGRP)%CODETYPE  ! For ODB
 ELSE
   ICDTYPE=-1
 ENDIF
@@ -451,7 +451,7 @@ ENDIF
               CASE(3)                                ! VISSR WV channel
                 ICMCH=12                             ! HIRS 12
               END SELECT
-            ElSEIF(ISENSOR == INST_ID_GOESIM) THEN
+            ELSEIF(ISENSOR == INST_ID_GOESIM) THEN
               IF(ICMCH == 1) ICMCH=19                ! Goes 3.9 like HIRS-19
               IF(ICMCH == 2) ICMCH=12                ! Goes WV like HIRS-12
               IF(ICMCH == 3) ICMCH=8                 ! Goes 10.7 like HIRS-8

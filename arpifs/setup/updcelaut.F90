@@ -100,7 +100,7 @@ DO I= 1,IC
       ELSEIF (LLCREATELIFE) THEN
         KCELL(I,J)=  ILIVES
       ELSE
-        KCELL(I,j)=  ICELLS(I,J)
+        KCELL(I,J)=  ICELLS(I,J)
       ENDIF
   ENDDO
 ENDDO

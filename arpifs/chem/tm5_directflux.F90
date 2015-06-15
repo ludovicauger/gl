@@ -71,12 +71,12 @@ REAL(KIND=JPRB),INTENT(IN)    :: PGPH_DAT(0:KLEV)
 REAL(KIND=JPRB),PARAMETER     :: A_CNST = 0.50572 
 REAL(KIND=JPRB),PARAMETER     :: B_CNST = 6.07995 
 REAL(KIND=JPRB),PARAMETER     :: C_CNST = 1.63640
-REAL(KIND=JPRB),PARAMETER     :: Z_AE  = 6.371e6     ! earth radius [m] - take from ECMWF...
+REAL(KIND=JPRB),PARAMETER     :: Z_AE  = 6.371E6     ! earth radius [m] - take from ECMWF...
 REAL(KIND=JPRB),PARAMETER     :: ZSM  = 1.0_JPRB
 REAL(KIND=JPRB)               :: ZGAMMA, ZU0, ZRE
 REAL(KIND=JPRB)               :: ZZE(0:KLEV)
-REAL(KIND=JPRB)               :: Zrpsinz,Zrj,Zrjp1,Zdiffj,Zheight1,Zheight2
-REAL(KIND=JPRB)               :: zenrad,Zdsj
+REAL(KIND=JPRB)               :: ZRPSINZ,ZRJ,ZRJP1,ZDIFFJ,ZHEIGHT1,ZHEIGHT2
+REAL(KIND=JPRB)               :: ZENRAD,ZDSJ
 REAL(KIND=JPRB)               :: ZV2S(0:KLEV),ZV3S(0:KLEV),ZDV2S(KLEV),ZDV3S(KLEV),ZT(0:KLEV)
 REAL(KIND=JPRB)               :: ZFDIR_TOP(MAXW),ZFDIR_BOT
 REAL(KIND=JPRB)               :: ZTA_O2, ZTA_O3
@@ -125,44 +125,44 @@ ENDDO
 !    define air mass factor in mu
 
 ZGAMMA = 90._JPRB - PANGLE   
-Zu0 = sin(Zgamma*RPI/180._JPRB) + A_CNST *(ZGAMMA+B_CNST)**(-c_CNST)     
-Zu0 = min(1._JPRB,Zu0)    
+ZU0 = SIN(ZGAMMA*RPI/180._JPRB) + A_CNST *(ZGAMMA+B_CNST)**(-C_CNST)     
+ZU0 = MIN(1._JPRB,ZU0)    
 
 IF(PANGLE <= 75._JPRB) THEN
-  ZDS = 1._JPRB/Zu0
-ELSEIF(PANGLE >75._JPRB .and. PANGLE <=SZA_LIMIT) THEN
+  ZDS = 1._JPRB/ZU0
+ELSEIF(PANGLE >75._JPRB .AND. PANGLE <=SZA_LIMIT) THEN
   !VH - no need for swap... PGPH_DAT(1:lm(region)+1)=PGPH_DAT(lm(region)+1:1:-1)
    
-  ZRE = (Z_AE+PGPH_DAT(KLEV))*1.e-3
+  ZRE = (Z_AE+PGPH_DAT(KLEV))*1.E-3
    
-  do JK=0,KLEV
-      ZZE(JK) = (PGPH_DAT(JK)-PGPH_DAT(KLEV))*1.e-3
-  enddo  
+  DO JK=0,KLEV
+      ZZE(JK) = (PGPH_DAT(JK)-PGPH_DAT(KLEV))*1.E-3
+  ENDDO  
     
-  zenrad=acos(Zu0)
+  ZENRAD=ACOS(ZU0)
 
   DO JK=0,KLEV
-    Zrpsinz = (ZRE+Zze(JK))*sin(zenrad)
+    ZRPSINZ = (ZRE+ZZE(JK))*SIN(ZENRAD)
     
     DO JN=1,JK
-      Zrj   = ZRE + Zze(JN-1)
-      Zrjp1 = ZRE + Zze(JN)
+      ZRJ   = ZRE + ZZE(JN-1)
+      ZRJP1 = ZRE + ZZE(JN)
     
-      Zdiffj = Zze(JN-1) - Zze(JN)
+      ZDIFFJ = ZZE(JN-1) - ZZE(JN)
       
-      Zheight1 = Zrj**2 - Zrpsinz**2
-      Zheight2 = Zrjp1**2 - Zrpsinz**2
+      ZHEIGHT1 = ZRJ**2 - ZRPSINZ**2
+      ZHEIGHT2 = ZRJP1**2 - ZRPSINZ**2
 
-      Zheight1=max(0.0_JPRB,Zheight1)
-      Zheight2=max(0.0_JPRB,Zheight2)
+      ZHEIGHT1=MAX(0.0_JPRB,ZHEIGHT1)
+      ZHEIGHT2=MAX(0.0_JPRB,ZHEIGHT2)
       
       !VH if(JK>k .and. n==JK) then
       !VH    dsj=sqrt(Zheight1)
       !VH else
-        Zdsj=sqrt(Zheight1)-ZSM*sqrt(Zheight2)
+        ZDSJ=SQRT(ZHEIGHT1)-ZSM*SQRT(ZHEIGHT2)
       !VH endif
         
-      ZDS(JK,JN) = Zdsj/Zdiffj
+      ZDS(JK,JN) = ZDSJ/ZDIFFJ
  
     ENDDO ! JN
   ENDDO !JK
@@ -183,7 +183,7 @@ IF(PANGLE <=75._JPRB) THEN
       ZV3S(JK1) = ZV3S(JK1) + ZDS(JK1,JK2)*PDV3_COL(JK2)    
     ENDDO          
   ENDDO
-ELSEIF(PANGLE>75._JPRB .and. PANGLE<=SZA_LIMIT) THEN
+ELSEIF(PANGLE>75._JPRB .AND. PANGLE<=SZA_LIMIT) THEN
   ZV2S(0) = ZDS(1,1)*PV2_COL(0)            
   ZV3S(0) = ZDS(1,1)*PV3_COL(0)
   DO JK1=0,KLEV
@@ -227,9 +227,9 @@ IF(PANGLE <= SZA_LIMIT) THEN
         ZTA_O2 = 0._JPRB
       ENDIF     
       ZTA_O3 = PCST_O3_COL(JK,JL)*ZDV3S(JK)
-      ZFDIR_BOT  = ZFDIR_TOP(JL) * exp(-ZTA_O2-ZTA_O3-PTAUA_CLD(JK)-PTAUA_AER(JK,JBANDNO,1_JPIM)) 
+      ZFDIR_BOT  = ZFDIR_TOP(JL) * EXP(-ZTA_O2-ZTA_O3-PTAUA_CLD(JK)-PTAUA_AER(JK,JBANDNO,1_JPIM)) 
       !VH - limit flux to a non-zero positive value
-      ZFDIR_BOT  = MAX(ZFDIR_BOT,1.e-10_JPRB)
+      ZFDIR_BOT  = MAX(ZFDIR_BOT,1.E-10_JPRB)
       PFDIR(JK,JL) = (ZFDIR_TOP(JL) + ZFDIR_BOT)/2._JPRB
       ZFDIR_TOP(JL) = ZFDIR_BOT
       IF(JL>LFIN(JBANDNO)) JBANDNO=JBANDNO+1_JPIM

@@ -263,7 +263,7 @@ CALL PPOBSAS(KDLEN,ILEN,1,'U10',ZINTHUV,IOBSTYPE,ICOUNT,NFLEVG,&
 
 
 ! Load arrays into odb
-CALL aeolus_getamd(ZTF5, &
+CALL AEOLUS_GETAMD(ZTF5, &
   &                ZPRESH5, ZGEOPH5, &
   &                ZPRESF5, ZGEOPF5, &
   &                ZUF5,    ZVF5   , &

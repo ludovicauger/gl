@@ -152,8 +152,8 @@ ZALB = MIN(PALB,0.7_JPRB)
 !    define air mass factor in mu
 
 ZGAMMA = 90._JPRB - PANGLE   
-ZU0 = sin(ZGAMMA*RPI/180._JPRB) + ZA_CNST *(ZGAMMA+ZB_CNST)**(-ZC_CNST)     
-ZU0 = min(1._JPRB,ZU0)    
+ZU0 = SIN(ZGAMMA*RPI/180._JPRB) + ZA_CNST *(ZGAMMA+ZB_CNST)**(-ZC_CNST)     
+ZU0 = MIN(1._JPRB,ZU0)    
 
 
 !---------------------------------------------------------------------     
@@ -173,18 +173,18 @@ ZTU1 = 0._JPRB
 ZTU2 = 0._JPRB
    
 ! determine phase functions
-   ZPRAY(0) = 1. ; ZPRAY(1) = 0. ; ZPRAY(2)=0.1 ; ZPRAY(3:nmom) = 0. 
+   ZPRAY(0) = 1. ; ZPRAY(1) = 0. ; ZPRAY(2)=0.1 ; ZPRAY(3:NMOM) = 0. 
 
 DO JL  = 1,NBANDS_TROP 
 
   IF (PANGLE <= 71.) THEN
     JNL = LMID(JL)
     IGRID = 1_JPIM
-    ZCS_O2 = 7.28e-24
-  ELSEIF (PANGLE > 71. .and. PANGLE<=SZA_LIMIT) THEN
+    ZCS_O2 = 7.28E-24
+  ELSEIF (PANGLE > 71. .AND. PANGLE<=SZA_LIMIT) THEN
     JNL = LMID_GRIDA(JL)
     IGRID = 2_JPIM
-    ZCS_O2 = 6.6e-24_JPRB
+    ZCS_O2 = 6.6E-24_JPRB
   ENDIF
    
   ! fill array for absorption and scattering components before performing
@@ -226,7 +226,7 @@ DO JL  = 1,NBANDS_TROP
        ZW0=0.
     ENDIF
 
-    ZW0 = MIN(ZW0,1.-1e-15_JPRB)
+    ZW0 = MIN(ZW0,1.-1E-15_JPRB)
 
 !   ZP1: first expansion coefficient of the phase function
 
@@ -307,7 +307,7 @@ DO JL  = 1,NBANDS_TROP
 ! corresponding value for lwc
  
 
-    IF(  PFRAC(JK) > 0.02 .and. ZTS_PI_CLD(JK,JL) > 1.e-5 ) THEN
+    IF(  PFRAC(JK) > 0.02 .AND. ZTS_PI_CLD(JK,JL) > 1.E-5 ) THEN
 
        ZTAUSCAT = ZTS_PI_CLR(JK,JL) + PTAUS_CLD_COL(JK)
        ZTAUTOT = ZTA_PI_CLR(JK,JL) + PTAUA_CLD_COL(JK)+ZTAUSCAT
@@ -319,7 +319,7 @@ DO JL  = 1,NBANDS_TROP
           ZW0=0.
        ENDIF
 
-       ZW0 = MIN(ZW0,1.-1e-15_JPRB)
+       ZW0 = MIN(ZW0,1.-1E-15_JPRB)
  
        ZP1=3.*ZG
        ZF=ZG**2
@@ -457,7 +457,7 @@ DO JL  = 1,NBANDS_TROP
 
   DO JK = 1,KLEV
     ZFACT_BOT = ZSD(JK+1,JL)/ZU0 + ZU_CNST * ZFD(JK+1,JL)   + ZU_CNST * ZFU(JK+1,JL)
-    PFACT(JK,JL) = max(0._JPRB ,(ZFACT_TOP + ZFACT_BOT)/2._JPRB)
+    PFACT(JK,JL) = MAX(0._JPRB ,(ZFACT_TOP + ZFACT_BOT)/2._JPRB)
     ZFACT_TOP = ZFACT_BOT 
   ENDDO ! JK
 

@@ -84,7 +84,7 @@ ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
 
 ! -------------------------------------------------------------------------
 
-IF(NTOZ3D > 0) then
+IF(NTOZ3D > 0) THEN
   CALL ABOR1('GPINIO3CH : NTOZ3D > 0 BROKEN WITH MESSAGE PASSING')
 ENDIF
 

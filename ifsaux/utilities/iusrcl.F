@@ -35,8 +35,8 @@
 !CM5    time = cmmd_node_timer_elapsed(0)
 !CM5    iusrcl = nint(time*1.0d3)
 !CM5    i = cmmd_node_timer_start(0)
-      REAL(KIND=JPRD),EXTERNAL :: util_walltime
-      REAL(KIND=JPRD),EXTERNAL :: util_cputime
+      REAL(KIND=JPRD),EXTERNAL :: UTIL_WALLTIME
+      REAL(KIND=JPRD),EXTERNAL :: UTIL_CPUTIME
       IUSRCL = 0
 !
 !------iPSC/2,  iPSC/860
@@ -53,7 +53,7 @@
 !cli  IUSRCL = 10 * MCLOCK()
 !     IUSRCL =      MCLOCK()
 #if defined(SGI) || defined(VPP)
-      IUSRCL = 1000 * util_walltime()
+      IUSRCL = 1000 * UTIL_WALLTIME()
 !      IUSRCL = 1000 * util_cputime()
 #endif
 !

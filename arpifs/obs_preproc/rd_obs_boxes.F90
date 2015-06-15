@@ -51,7 +51,7 @@ INTEGER(KIND=JPIM) :: ILROTYP,IUROTYP ! Obstype range
 INTEGER(KIND=JPIM) :: I
 INTEGER(KIND=JPIM) :: ITOTOBS,IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA
 INTEGER(KIND=JPIM) :: JROC,JTS,J
-INTEGER(KIND=JPIM) :: IDBINFO(size(IOBSTYP)), IRET
+INTEGER(KIND=JPIM) :: IDBINFO(SIZE(IOBSTYP)), IRET
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -115,32 +115,32 @@ LLOBSMASK(NSATEM) = .FALSE.
 LLOBSMASK(NALLSKY) = .FALSE.
 LLOBSMASK(NSCATT) = .FALSE.
 
-i = 0
-do j=1,NOOBST
-  do jts=1,NACTIM
-    do jroc=1,NPROC
-      i = i + 1
-      IOBSTYP(jroc,jts,j) = IDBINFO(i)
-    enddo
-  enddo
-enddo
+I = 0
+DO J=1,NOOBST
+  DO JTS=1,NACTIM
+    DO JROC=1,NPROC
+      I = I + 1
+      IOBSTYP(JROC,JTS,J) = IDBINFO(I)
+    ENDDO
+  ENDDO
+ENDDO
 
-IOBTOTGAT = sum(IDBINFO(:))
-do jts=1,NACTIM
-  do jroc=1,NPROC
-    ITSLTOB(jroc,jts) = sum(IOBSTYP(jroc,jts,:))
-    ITSLTPROF(jroc,jts) = sum(IOBSTYP(jroc,jts,:)*NOBSPROFS(:))
-  enddo
-enddo
+IOBTOTGAT = SUM(IDBINFO(:))
+DO JTS=1,NACTIM
+  DO JROC=1,NPROC
+    ITSLTOB(JROC,JTS) = SUM(IOBSTYP(JROC,JTS,:))
+    ITSLTPROF(JROC,JTS) = SUM(IOBSTYP(JROC,JTS,:)*NOBSPROFS(:))
+  ENDDO
+ENDDO
 NOBPROFG = SUM(ITSLTPROF(:,:))
-do jroc=1,NPROC
-  IOBTOTPAT(jroc) = sum(IOBSTYP(jroc,:,:))
-enddo
-do j=1,NOOBST
-  do jroc=1,NPROC
-    IOBSTYPAT(jroc,j) = sum(IOBSTYP(jroc,:,j))
-  enddo
-enddo
+DO JROC=1,NPROC
+  IOBTOTPAT(JROC) = SUM(IOBSTYP(JROC,:,:))
+ENDDO
+DO J=1,NOOBST
+  DO JROC=1,NPROC
+    IOBSTYPAT(JROC,J) = SUM(IOBSTYP(JROC,:,J))
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 !*       3.    SAVE INFORMATION.

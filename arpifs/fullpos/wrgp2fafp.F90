@@ -1,4 +1,4 @@
-SUBROUTINE WRGP2FAFP (PGPBUFL, YDFLDSC, YDFACTX, YDFACTXS, &
+SUBROUTINE WRGP2FAFP (YDSURF,PGPBUFL, YDFLDSC, YDFACTX, YDFACTXS, &
                     & KSIZPK, KSIZEG, KSIZEGS, KPTR, KMASK, KTAG)
 
 !**** *WRGP2FAFP*  - Compress and write a set of post-processed grid-point fields 
@@ -16,8 +16,10 @@ SUBROUTINE WRGP2FAFP (PGPBUFL, YDFLDSC, YDFACTX, YDFACTXS, &
 !     --------------
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-------------------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
@@ -38,6 +40,7 @@ USE FACTX_MOD, ONLY : FACTX
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 REAL (KIND=JPRB),    INTENT (IN)              :: PGPBUFL (:,:)
 TYPE (IOFLDDESC),    INTENT (IN)              :: YDFLDSC (:)
 TYPE (FACTX),        INTENT (INOUT), OPTIONAL :: YDFACTX
@@ -48,7 +51,6 @@ INTEGER (KIND=JPIM), INTENT (IN),    OPTIONAL :: KSIZEGS (:)
 INTEGER (KIND=JPIM), INTENT (IN),    OPTIONAL :: KPTR (:)
 INTEGER (KIND=JPIM), INTENT (IN),    OPTIONAL :: KMASK (:,:)
 INTEGER (KIND=JPIM), INTENT (IN),    OPTIONAL :: KTAG
-
 #include "wrgp2fa_remove_undef.intfb.h"
 #include "sumpioh.intfb.h"
 #include "prepacka.intfb.h"
@@ -184,7 +186,7 @@ JFLDG2 = IFLDOFF(MYPROC)+INFL
 CALL PREPACKA (YLFACTXS, NFPDOM, YDFLDSC(JFLDG1:JFLDG2), INFL, IMASK(JFLDG1:JFLDG2,1:NFPDOM), &
              & YLCPDSC, IPTR, ISIZEGS, PFIELD=ZGPBUFG, PVALCO=ZVALCO)
 
-CALL WRGATHFLNM (NFPDOM, INFL, IZVAL, INFD, IFLDOFF, ZVALCO, YLCPDSC,                &
+CALL WRGATHFLNM(YDSURF,NFPDOM, INFL, IZVAL, INFD, IFLDOFF, ZVALCO, YLCPDSC,                &
                & KPTR=IPTR, KMASK=IMASK(JFLDG1:JFLDG2,1:NFPDOM), LDNORM=.TRUE.,      &
                & YDFACTXS=YLFACTXS, CDNORMTITLE='FULL-POS GPNORMS', KTAG=KTAG, CDDOMNAMES=CFPDOM)
 

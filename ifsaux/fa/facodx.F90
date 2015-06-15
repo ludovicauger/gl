@@ -161,7 +161,7 @@ IF (LDCOSP .AND. LLMLAM) THEN
 !       ZPULAP=0.
 !       IPULAP=0
   IF (FA%LFAMOP) THEN
-    print *,'FACODX: puissance de laplacien selectionee ',ZPULAP, &
+    PRINT *,'FACODX: puissance de laplacien selectionee ',ZPULAP, &
 &          ' pour une sous-tronc de ',ICPACK
   ENDIF
   IF (KREP.NE.0) GOTO 1001

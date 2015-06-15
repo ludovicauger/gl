@@ -2,7 +2,7 @@
 ! compiler bug on RS6000
 @PROCESS NOOPTIMIZE
 #endif
-SUBROUTINE CANALI
+SUBROUTINE CANALI(YDSURF)
 !****-------------------------------------------------------------------
 !****  CANALI : Lecture et impression des NAMELIST utilisees dans
 !****  ------   l'analyse par interpolation optimale CANARI
@@ -16,8 +16,10 @@ SUBROUTINE CANALI
 !   O.Spaniel    : 03-04-15 cleaning-syntax expression
 !   E. Bazile    : 01-2007 Initialisation of RSNSA, RSNSB, RWPIA, RWPIB
 !   C. Soci      : 27-02-2012 Initialization for MESAN correlation fct.
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -30,7 +32,6 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,          &
  & NTEMP    ,NPILOT   ,NSATEM  
 USE YOMCT0   , ONLY : LELAM
-USE SURFACE_FIELDS_MIX  , ONLY : YRSURF
 USE YEMGEO   , ONLY : YREGEO
 USE YOMANCS  , ONLY : RDEGREES
 USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS   ,LCORRF   ,&
@@ -61,6 +62,7 @@ USE QALOLA   , ONLY : RLAB     ,RLOB
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 REAL(KIND=JPRB) :: ZLIM1, ZLIM2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -79,7 +81,7 @@ IF (LHOOK) CALL DR_HOOK('CANALI',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & ELAT1=>YREGEO%ELAT1, ELAT2=>YREGEO%ELAT2, ELON1=>YREGEO%ELON1, &
  & ELON2=>YREGEO%ELON2, &
- & YSP_CID=>YRSURF%YSP_CID)
+ & YSP_CID=>YDSURF%YSP_CID)
 WRITE (NULOUT,801)
 
 !--------------------------------------------------------------------

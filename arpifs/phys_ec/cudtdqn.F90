@@ -175,9 +175,9 @@ ENDDO
 !         MASS-FLUX APPROACH SWITCHED ON FOR DEEP CONVECTION ONLY
 !         IN THE TANGENT-LINEAR AND ADJOINT VERSIONS
 
-do jl=kidia,kfdia
-  if (ktype(jl) /= 1.and.lphylin) ldcum(jl)=.false.
-enddo
+DO JL=KIDIA,KFDIA
+  IF (KTYPE(JL) /= 1.AND.LPHYLIN) LDCUM(JL)=.FALSE.
+ENDDO
 
 ! zero detrained liquid water if diagnostic cloud scheme to be used
 
@@ -187,7 +187,7 @@ enddo
 
 LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
 
-IF (LLTEST) then
+IF (LLTEST) THEN
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       PLUDE(JL,JK)=0.0_JPRB

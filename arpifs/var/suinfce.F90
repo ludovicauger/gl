@@ -1,4 +1,4 @@
-SUBROUTINE SUINFCE (LDOOPS)
+SUBROUTINE SUINFCE (YDGMV,YDGMV5,YDSURF,LDOOPS)
 
 !**** *SUINFCE*  - Initializes the first guess error.
 !****            - ECMWF version.
@@ -45,8 +45,12 @@ SUBROUTINE SUINFCE (LDOOPS)
 !      P.Marguinaud (Nov 2012): Fix uninitialized variable
 !      A.Inness      24-Jan-2013 Add CHEM fields
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
+USE YOMGMV   , ONLY : TGMV
+USE YOMGMV5  , ONLY : TGMV5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXLE, JPMXGL
@@ -65,8 +69,6 @@ USE YOMGRIB  , ONLY : NGRBVO, NGRBU, NGRBQ, NGRBUCTP, NGRBUCLN, NGRBUCDV, &
  & NGRBO3, NGRBD, NGRBT, NGRBLNSP
 USE YOMSPJB  , ONLY : SPA7, GP7A3
 USE YOM_YGFL , ONLY : YGFL
-USE YOMGMV   , ONLY : YRGMV
-USE YOMGMV5  , ONLY : YRGMV5
 USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM, TYPE_IOREQUEST, IO_INQUIRE, CLOSE_IOREQUEST
 USE YOMFGER  , ONLY : JPMAXVAR
@@ -76,8 +78,10 @@ USE TRAJECTORY_MOD, ONLY: GET_TRAJ_GRID, LTRAJHR, LTRAJHR_ALTI
 
 IMPLICIT NONE
 
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
+TYPE(TGMV5), INTENT(INOUT) :: YDGMV5
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 LOGICAL, OPTIONAL, INTENT(IN) :: LDOOPS
-
 INTEGER(KIND=JPIM) :: INROWS, INVARS,  II,&
                     & IPTJBVO, IPTJBD, IPTJBTU, IPTJBO3, IPTJBPSU, &
                     & IPTJBGHG(YGFL%NGHG), IPTJBAERO(YGFL%NAERO),&
@@ -101,7 +105,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGFL7(:,:,:,:)
 
 REAL(KIND=JPRB) :: ZFCE(YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 
-real(kind=JPRB), allocatable :: zdae(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZDAE(:)
 
 CHARACTER (7) :: CLFILE='errgrib'
 
@@ -111,7 +115,7 @@ INTEGER(KIND=JPIM) :: IENDC, IFLDOFF, &
  & IFCEBTU, IFCEBQ, IFCEBO3, IFCEBSPU, &
  & IFCEBGHG(YGFL%NGHG), IFCEBAERO(YGFL%NAERO), &
  & IFCEBCHEM(YGFL%NCHEM_ASSIM), IVAR, JFIELD, IVARD, IVARTU, &
- & IVARQ, IVARO3, IVARSPU, & 
+ & IVARQ, IVARO3, IVARSPU, &
  & IVARGHG(YGFL%NGHG), IVARAERO(YGFL%NAERO), &
  & IVARCHEM(YGFL%NCHEM_ASSIM), ISTEP0, ICEND, IBL, IGHG, &
  & IAERO,ICHEM,IPTBG, ICHEM_ASSIM
@@ -158,8 +162,8 @@ ASSOCIATE(NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, NCHEM_ASSIM=>YGFL%NCHEM_ASSIM, &
  & NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NGPTOT=>YRGEM%NGPTOT, &
- & YT0=>YRGMV%YT0, &
- & YT5=>YRGMV5%YT5, &
+ & YT0=>YDGMV%YT0, &
+ & YT5=>YDGMV5%YT5, &
  & NBSETLEV=>YRMP%NBSETLEV)
 !     ------------------------------------------------------------------
 
@@ -225,8 +229,8 @@ IOMASTER=1
 CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFILE),CDMODE='r',&
  & KIOMASTER=IOMASTER)
 CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE., &
-                  &  LDINTONLY=.TRUE.,&
- &LDLATLONG=JB_STRUCT%CONFIG%LSBLATLONG,KCHUNKSIZE=1)
+& LDINTONLY=.TRUE.,&
+& LDLATLONG=JB_STRUCT%CONFIG%LSBLATLONG,KCHUNKSIZE=1)
 CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,&
  & KLATS=INROWS,KLONS=ILONE,PLATS=ZLATE,&
  & KNVARS=INVARS,KPARAMS=IFIELDS,KNLEVS=INLEVS,&
@@ -316,7 +320,7 @@ ALLOCATE (ZPRSHO(NPROMA,0:NFLEVG))
 
 ! For now, Jb trajectory handling does not exist in OOPS. We can only
 ! access the background in the non-oops world. This will be fixed.
-oops_block: IF (.NOT.LLOOPS) THEN
+OOPS_BLOCK: IF (.NOT.LLOOPS) THEN
 
 ALLOCATE (ZGMV7(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
 ALLOCATE (ZGMV7S(NPROMA,YT5%NDIMS,NGPBLKS))
@@ -324,7 +328,7 @@ ALLOCATE (ZGFL7(NPROMA,NFLEVG,NDIM5,NGPBLKS))
 
 IF (LTRAJHR.AND.LTRAJHR_ALTI) THEN
   ISTEP0=0
-  CALL GET_TRAJ_GRID(ZGMV7,ZGMV7S,ZGFL7,KSTEP=ISTEP0,LDBACKGR=.TRUE.)
+  CALL GET_TRAJ_GRID(YDGMV,YDGMV5,ZGMV7,ZGMV7S,ZGFL7,KSTEP=ISTEP0,LDBACKGR=.TRUE.)
 ELSE
   IF (LELAM) THEN
     CALL EINV_TRANS(PSPSCALAR=SPA7%T,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
@@ -360,7 +364,7 @@ ELSE
   ENDIF
 ENDIF
 
-ENDIF oops_block
+ENDIF OOPS_BLOCK
 
 !     3.7   Work out what is needed, and where to put it.
 
@@ -613,12 +617,12 @@ VARIABLE_LOOP : DO JVAR=1,INVARS
 !    Damping factor for the Aerosol Error at high latitudes:
 !    1 between 60N and 60S, decaying to 0 at the poles - commented out.
 !    Now step function.
-     allocate (zdae(IENDC))
+     ALLOCATE (ZDAE(IENDC))
 !     do jk = 1, size (ZLATM)
 !       write (*,*) jk, zlatm(j)
 !     enddo
 
-     zdae(:) = 1._JPRB
+     ZDAE(:) = 1._JPRB
 
 !     WRITE (*,*) "J.Kaiser: JKGLO, IENDC, NPROMA = ", JKGLO, IENDC, NPROMA
 
@@ -626,17 +630,17 @@ VARIABLE_LOOP : DO JVAR=1,INVARS
 
      IF(LLAER_POLE_CORR) THEN
 
-      do JK = ISTC, IENDC
+      DO JK = ISTC, IENDC
         J = JKGLO - 1 + JK
-        if (abs (ZLATM(J)) > 1.048_JPRB) then
+        IF (ABS (ZLATM(J)) > 1.048_JPRB) THEN
 ! linear damping
 !         zdae(JK) = (abs (ZLATM(J)) - 1.5708_JPRB) * 0.9_JPRB /  &
 !      &                         (1.0472_JPRB - 1.5708_JPRB) + 0.1_JPRB
 ! step-wise damping
-          zdae(jk) = 0.001_JPRB
-        endif
-        WRITE (*,*) "JK, J, ZLATM(J), zdae(JK)", JK, J, ZLATM(J), zdae(JK)
-      enddo
+          ZDAE(JK) = 0.001_JPRB
+        ENDIF
+        WRITE (*,*) "JK, J, ZLATM(J), zdae(JK)", JK, J, ZLATM(J), ZDAE(JK)
+      ENDDO
 
      ENDIF
 
@@ -661,10 +665,10 @@ ZAER_REL_ERR=0.2_JPRB ! 20% of aerosol background field
               IF(LLAER_REL_ERR) THEN
                ZAEROMAX = MAX(0.0_JPRB, ZAERO(JK,JLEV))
                ZFCE(JK,IFCEBAERO(IAERO)+JLEV) = ZAEROMAX *ZAER_REL_ERR * &
-                                              & zdae(JK)              
+                                              & ZDAE(JK)              
               ELSE
                ZFCE(JK,IFCEBAERO(IAERO)+JLEV) = &
-                 & JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBAERO(IAERO)) * zdae(JK)
+                 & JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBAERO(IAERO)) * ZDAE(JK)
               ENDIF
              ENDDO
            ENDDO
@@ -676,7 +680,7 @@ ZAER_REL_ERR=0.2_JPRB ! 20% of aerosol background field
        ENDIF
      ENDDO
 
-     deallocate (zdae)
+     DEALLOCATE (ZDAE)
 
 
 !*    7.    SAVE THE INTERPOLATED VALUES IN FCEBUF  (Message Passing)
@@ -726,7 +730,7 @@ IF (IFCEBQ/=HUGE(IVARQ)) THEN
   DO JKGLO=1,NGPTOT,NPROMA
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
-    CALL SUSHFCE (ICEND,JKGLO, &
+    CALL SUSHFCE(YDSURF,ICEND,JKGLO, &
                 & ZGMV7(1,1,YT0%MT,IBL),ZGFL7(1,1,YQ%MP,IBL),&
                 & ZGMV7S(1,YT0%MSP,IBL)) 
   ENDDO

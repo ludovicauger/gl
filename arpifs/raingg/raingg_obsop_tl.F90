@@ -1,4 +1,4 @@
-subroutine raingg_obsop_tl (kstart, kend, kproma, klev, &       ! in    : dimensions       
+SUBROUTINE RAINGG_OBSOP_TL (KSTART, KEND, KPROMA, KLEV, &       ! in    : dimensions       
                          & yd_raingg_phys_fw, yd_raingg_phys_tl, &
                          & yd_raingg_rr)                        ! in/out: 2d/3d fields, FW, TL
 
@@ -15,64 +15,64 @@ subroutine raingg_obsop_tl (kstart, kend, kproma, klev, &       ! in    : dimens
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook, dr_hook
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yomraingg, only: raingg_phys_type, raingg_rr_type, &
-                  & raingg_ok, repslog, nacclx, kaccl
+USE YOMRAINGG, ONLY: RAINGG_PHYS_TYPE, RAINGG_RR_TYPE, &
+                  & RAINGG_OK, REPSLOG, NACCLX, KACCL
 
-implicit none
+IMPLICIT NONE
           
 !* Common variables
-integer (kind=jpim), intent    (in)    :: kstart, kend, kproma, klev
+INTEGER (KIND=JPIM), INTENT    (IN)    :: KSTART, KEND, KPROMA, KLEV
 
-type (raingg_phys_type), intent (inout) :: yd_raingg_phys_fw (kproma)
-type (raingg_phys_type), intent (inout) :: yd_raingg_phys_tl (kproma)
-type (raingg_rr_type)  , intent (inout) :: yd_raingg_rr      (kproma)
+TYPE (RAINGG_PHYS_TYPE), INTENT (INOUT) :: YD_RAINGG_PHYS_FW (KPROMA)
+TYPE (RAINGG_PHYS_TYPE), INTENT (INOUT) :: YD_RAINGG_PHYS_TL (KPROMA)
+TYPE (RAINGG_RR_TYPE)  , INTENT (INOUT) :: YD_RAINGG_RR      (KPROMA)
 
 ! Local variables
-real    (kind=jprb) :: zconv, zprec_mmh_fw, zprec_mmh_tl
-integer (kind=jpim) :: iprof, inprof, i, iaccl
-integer (kind=jpim), dimension (kproma) :: jprof
+REAL    (KIND=JPRB) :: ZCONV, ZPREC_MMH_FW, ZPREC_MMH_TL
+INTEGER (KIND=JPIM) :: IPROF, INPROF, I, IACCL
+INTEGER (KIND=JPIM), DIMENSION (KPROMA) :: JPROF
 
 ! adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
 
-if (lhook) call dr_hook ('RAINGG_OBSOP_TL',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('RAINGG_OBSOP_TL',0,ZHOOK_HANDLE)
   
 ! Loop over possible accumulation lengths
-do iaccl = 1, nacclx
+DO IACCL = 1, NACCLX
 
   ! Conversion factor from mm over accumulation period to mm/h
-  zconv=1.0_jprb/float(kaccl(iaccl))
+  ZCONV=1.0_JPRB/FLOAT(KACCL(IACCL))
   
   !* Extract active profiles
-  inprof    = 0
-  jprof (:) = 0
-  do i = kstart, kend
-    if ( raingg_ok(yd_raingg_rr (i) % screen (iaccl)) ) then 
-      inprof = inprof + 1
-      jprof (inprof) = i
-    endif
-  enddo
+  INPROF    = 0
+  JPROF (:) = 0
+  DO I = KSTART, KEND
+    IF ( RAINGG_OK(YD_RAINGG_RR (I) % SCREEN (IACCL)) ) THEN 
+      INPROF = INPROF + 1
+      JPROF (INPROF) = I
+    ENDIF
+  ENDDO
   
   ! Define first-guess and TL perturbation of surface precipitation (log-space)
-  do iprof = 1, inprof
-    i = jprof (iprof) 
+  DO IPROF = 1, INPROF
+    I = JPROF (IPROF) 
   
-    zprec_mmh_fw = yd_raingg_phys_fw (i) % precs (iaccl) * zconv
-    zprec_mmh_tl = yd_raingg_phys_tl (i) % precs (iaccl) * zconv
+    ZPREC_MMH_FW = YD_RAINGG_PHYS_FW (I) % PRECS (IACCL) * ZCONV
+    ZPREC_MMH_TL = YD_RAINGG_PHYS_TL (I) % PRECS (IACCL) * ZCONV
   
-    yd_raingg_rr (i) % fw (iaccl) = log(zprec_mmh_fw + repslog)
-    yd_raingg_rr (i) % tl (iaccl) = zprec_mmh_tl / (zprec_mmh_fw + repslog)
+    YD_RAINGG_RR (I) % FW (IACCL) = LOG(ZPREC_MMH_FW + REPSLOG)
+    YD_RAINGG_RR (I) % TL (IACCL) = ZPREC_MMH_TL / (ZPREC_MMH_FW + REPSLOG)
   
-  enddo
+  ENDDO
 
 ! Loop over possible accumulation lengths
-enddo
+ENDDO
 
-if (lhook) call dr_hook ('RAINGG_OBSOP_TL',1,zhook_handle) 
+IF (LHOOK) CALL DR_HOOK ('RAINGG_OBSOP_TL',1,ZHOOK_HANDLE) 
 
-end subroutine raingg_obsop_tl
+END SUBROUTINE RAINGG_OBSOP_TL

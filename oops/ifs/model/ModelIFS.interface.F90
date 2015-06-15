@@ -14,9 +14,10 @@
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_setup_c(c_conf, c_geom, c_self) bind(c,name='ifs_setup_f90')
+subroutine ifs_setup_c(c_conf, c_geom, c_fields,c_self) bind(c,name='ifs_setup_f90')
 use iso_c_binding
 use model_mod
+use fields_mod, only : fields
 use geometry_mod
 use duration_mod
 use config_mod, only : config_get_string
@@ -26,9 +27,11 @@ use ostats_mod, only : ostats
 implicit none
 type(c_ptr), intent(in)    :: c_conf
 type(c_ptr), intent(in)    :: c_geom
+type(c_ptr), intent(inout) :: c_fields
 type(c_ptr), intent(inout) :: c_self
 type(model), pointer :: self
 type(geometry), pointer :: geom
+type(fields),   pointer :: ydfields
 character(len=20) :: ststep
 type(duration) :: dtstep
 real(kind=jprb) :: zdt
@@ -38,6 +41,7 @@ character(len=max_string_length) :: clnamelist, record
 call ostats(64,0,CC='ifs_setup_c')
 allocate(self)
 call c_f_pointer(c_geom, geom)
+call c_f_pointer(c_fields, ydfields)
 
 ststep = config_get_string(c_conf, len(ststep), "tstep")
 dtstep = trim(ststep)
@@ -48,7 +52,7 @@ clnamelist = config_get_string(c_conf, len(clnamelist), "namelist");
 write(record,*)'ifs_setup: namelists will be read from ',trim(clnamelist)
 call logger(log_info, record)
 
-call model_create(self, geom, zdt, clnamelist)
+call model_create(ydfields%yrsurf, self, geom, zdt, clnamelist)
 c_self = c_loc(self)
 call ostats(64,1)
 
@@ -96,20 +100,27 @@ end subroutine ifs_prepare_integration_c
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_propagate_c(c_self, c_xx) bind(c,name='ifs_propagate_f90')
+subroutine ifs_propagate_c(c_self, c_fields, c_mtraj, c_xx) bind(c,name='ifs_propagate_f90')
 use iso_c_binding
 use model_mod
 use fields_mod
+use mtraj_mod, only : mtraj
 implicit none
 type(c_ptr), intent(in)    :: c_self
+type(c_ptr), intent(inout) :: c_fields
+type(c_ptr), intent(inout) :: c_mtraj
 type(c_ptr), intent(inout) :: c_xx
 type(model), pointer       :: self
+type(fields), pointer      :: ydfields
+type(mtraj ), pointer      :: ydmtraj
 type(fields), pointer      :: xx
 
 call c_f_pointer(c_self, self)
+call c_f_pointer(c_fields, ydfields)
+call c_f_pointer(c_mtraj,  ydmtraj )
 call c_f_pointer(c_xx, xx)
 
-call model_step(self, xx)
+call model_step(ydfields, ydmtraj, self, xx)
 
 end subroutine ifs_propagate_c
 

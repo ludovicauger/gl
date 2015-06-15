@@ -179,21 +179,21 @@ DO IPT=1,KNPTS
   LLNG=.FALSE.
   IF (PRESENT(LDNG) ) LLNG=LDNG
   IF (LLNG) THEN
-    if (zdlat < 0.5_JPRB) then
-      zdlat=0._JPRB
-      if (zdlonn < 0.5_JPRB) then
-        zdlonn=0._JPRB
-      else
-        zdlonn=1._JPRB
-      endif
-    else
-      zdlat=1._JPRB
-      if (zdlons < 0.5_JPRB) then
-        zdlons=0._JPRB
-      else
-        zdlons=1._JPRB
-      endif
-    endif
+    IF (ZDLAT < 0.5_JPRB) THEN
+      ZDLAT=0._JPRB
+      IF (ZDLONN < 0.5_JPRB) THEN
+        ZDLONN=0._JPRB
+      ELSE
+        ZDLONN=1._JPRB
+      ENDIF
+    ELSE
+      ZDLAT=1._JPRB
+      IF (ZDLONS < 0.5_JPRB) THEN
+        ZDLONS=0._JPRB
+      ELSE
+        ZDLONS=1._JPRB
+      ENDIF
+    ENDIF
   ENDIF
 !--- INTERPOLATE
 

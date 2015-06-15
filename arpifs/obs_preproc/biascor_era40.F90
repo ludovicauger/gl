@@ -131,7 +131,7 @@ CHARACTER(LEN= 3) ,SAVE:: CL_F
 CHARACTER(LEN= 8)      :: CLPUINT
 CHARACTER(LEN=13)      :: CLR='BIASCOR_ERA40'
 
-LOGICAL ,SAVE:: LL_FILES_NOT_READ = .TRUE.,LL_DEBUG=.false.
+LOGICAL ,SAVE:: LL_FILES_NOT_READ = .TRUE.,LL_DEBUG=.FALSE.
 INTEGER(KIND=JPIM) ,SAVE:: I_NSOBC
       
 ! --- ARRAYS FOR STATION GROUP TABLE
@@ -158,7 +158,7 @@ CHARACTER(LEN=32), DIMENSION (I_NXCT) ,SAVE:: CL_CATG
 LOGICAL, PARAMETER :: LGRP = .TRUE.
 
 ! --- LEO VARIABLES
-INTEGER(KIND=JPIM) :: ierr,icsn
+INTEGER(KIND=JPIM) :: IERR,ICSN
 LOGICAL :: CLEO_FOUND = .FALSE.
 CHARACTER(LEN=120) :: CL_ZEILE
 INTEGER(KIND=JPIM), PARAMETER :: IPMAX    = 16
@@ -169,9 +169,9 @@ REAL(KIND=JPRB),ALLOCATABLE,SAVE :: Z_RASOCORRS(:,:,:)
 INTEGER(KIND=JPIM),SAVE :: IEWMONRS(IESTATMAX)
 INTEGER(KIND=JPIM),SAVE :: ISTAT,IB
 REAL(KIND=JPRB),SAVE    :: ZLEO_PLEV(IPMAX),ZIPLEVS(IPMAX),ZLEO_BIAS(IPMAX)
-real(kind=JPRB),SAVE    :: ZWMOLATS(IESTATMAX),ZWMOLONS(IESTATMAX)
-real(kind=JPRB)    :: ZHILF(IPMAX,IPARMAX),ZHILFOLD(IPMAX,IPARMAX)
-integer(KIND=JPIM),SAVE :: iyear,imonth,itime,iday,idatum,idatumold,i_datum,idum,ip,IIPMAX,istatmax
+REAL(KIND=JPRB),SAVE    :: ZWMOLATS(IESTATMAX),ZWMOLONS(IESTATMAX)
+REAL(KIND=JPRB)    :: ZHILF(IPMAX,IPARMAX),ZHILFOLD(IPMAX,IPARMAX)
+INTEGER(KIND=JPIM),SAVE :: IYEAR,IMONTH,ITIME,IDAY,IDATUM,IDATUMOLD,I_DATUM,IDUM,IP,IIPMAX,ISTATMAX
 
       
 ! --- MISCELLANEOUS DECLARATIONS
@@ -234,7 +234,7 @@ IF (LL_FILES_NOT_READ) THEN
 
   I=1
   IR=0
-  DO WHILE(I <= 2000 .and. IR /=10)
+  DO WHILE(I <= 2000 .AND. IR /=10)
     READ(I_MTBL,'(I4)') IR
     I=I+1
   ENDDO
@@ -332,7 +332,7 @@ IF (LL_FILES_NOT_READ) THEN
   IF (LGRP) THEN
     IR=0
     I=1
-    DO WHILE(I <=2000 .and. IR /=20)
+    DO WHILE(I <=2000 .AND. IR /=20)
       READ(I_MTBL,'(I4)') IR
       I=I+1
     ENDDO
@@ -407,7 +407,7 @@ NXDG:    DO I=1,I_NXDG
   I_NSOBC=0
   READ (I_MCOR,'(A)') CL_CDATE
 
-  IF(LDSOLAR .and. LDHOMOGEN) THEN
+  IF(LDSOLAR .AND. LDHOMOGEN) THEN
 
 !  write(*,*) 'reading biascor.t'
 ! If L. Haimbergers correction table is used, it has to be used with a special version of
@@ -480,59 +480,59 @@ NXDG:    DO I=1,I_NXDG
 ! -------------------------------------
    
  ZLEO_PLEV=(/10.,20.,30.,50.,70.,100.,150.,200.,250.,300.,400.,500.,700.,850.,925.,1000./)
- do ip=1,IPMAX
-    ilevbc(ip,1)=ZLEO_PLEV(IPMAX-ip+1)
- enddo
+ DO IP=1,IPMAX
+    ILEVBC(IP,1)=ZLEO_PLEV(IPMAX-IP+1)
+ ENDDO
 
       ZLEO_BIAS=0.
 
 ! read and print comment line(s) in header, if available
   CL_ZEILE='#'
-  do while(CL_ZEILE(1:1) == '#')
-    read(I_MLEO,'(A120)') CL_ZEILE
-    if(CL_ZEILE(1:1) == '#') write(*,*) CL_ZEILE
-  enddo
+  DO WHILE(CL_ZEILE(1:1) == '#')
+    READ(I_MLEO,'(A120)') CL_ZEILE
+    IF(CL_ZEILE(1:1) == '#') WRITE(*,*) CL_ZEILE
+  ENDDO
 
-  read(CL_ZEILE,'(A5,I5,I3)')  CL_VERSION,istatmax,IIPMAX
-  write(CL_CPMAX,'(I2.2)') IIPMAX
-  read(CL_ZEILE,'(A5,I5,I3,'//CL_CPMAX//'F6.0)') CL_VERSION,istatmax,IIPMAX,ZIPLEVS
+  READ(CL_ZEILE,'(A5,I5,I3)')  CL_VERSION,ISTATMAX,IIPMAX
+  WRITE(CL_CPMAX,'(I2.2)') IIPMAX
+  READ(CL_ZEILE,'(A5,I5,I3,'//CL_CPMAX//'F6.0)') CL_VERSION,ISTATMAX,IIPMAX,ZIPLEVS
 
-  if(IPMAX /= IIPMAX .or. any(ZLEO_PLEV /= ZIPLEVS) .or. istatmax /= IESTATMAX) then
-     write(6,*) CLR//': istatmax,IESTATMAX',istatmax,IESTATMAX
-     write(6,*) CLR//': IPMAX,IIPMAX',IPMAX,IIPMAX
-     write(6,*) CLR//': plevs',ZLEO_PLEV
-     write(6,*) CLR//': ZIPLEVS',ZIPLEVS
+  IF(IPMAX /= IIPMAX .OR. ANY(ZLEO_PLEV /= ZIPLEVS) .OR. ISTATMAX /= IESTATMAX) THEN
+     WRITE(6,*) CLR//': istatmax,IESTATMAX',ISTATMAX,IESTATMAX
+     WRITE(6,*) CLR//': IPMAX,IIPMAX',IPMAX,IIPMAX
+     WRITE(6,*) CLR//': plevs',ZLEO_PLEV
+     WRITE(6,*) CLR//': ZIPLEVS',ZIPLEVS
      CALL ABOR1(CLR//': WRONG DIMENSIONS OF BIASCOR.T')
-  endif
-  if(LDSOLAR .and. CL_VERSION /= CL_CDATE(54:58)) then
+  ENDIF
+  IF(LDSOLAR .AND. CL_VERSION /= CL_CDATE(54:58)) THEN
     CALL ABOR1(CLR//': table2 and table4 version mismatch:'//CL_VERSION//':'//CL_CDATE(54:58)//':')
-  endif
+  ENDIF
 
   I_DATUM=K_IY*1000000+K_IM*10000+K_ID*100
 
 
-  do istat=1,IESTATMAX
-    read(I_MLEO,'(I5,I6,2F9.2,1X,A1,I3)',ERR=968) idum,IEWMONRS(istat),ZWMOLATS(istat),ZWMOLONS(istat),CL_CCORR(istat),ib
+  DO ISTAT=1,IESTATMAX
+    READ(I_MLEO,'(I5,I6,2F9.2,1X,A1,I3)',ERR=968) IDUM,IEWMONRS(ISTAT),ZWMOLATS(ISTAT),ZWMOLONS(ISTAT),CL_CCORR(ISTAT),IB
 
-    if(CL_CCORR(istat) == "Y") then
+    IF(CL_CCORR(ISTAT) == "Y") THEN
       ZHILF=0.
-      idatum=1957010100
-      do i=1,ib
+      IDATUM=1957010100
+      DO I=1,IB
         ZHILFOLD=ZHILF
-        idatumold=idatum
-        read(I_MLEO,'(I4,3I2.2,'//CL_CPMAX//'F6.2)',ERR=968) iyear,imonth,iday,itime,ZHILF(:,1)
-        read(I_MLEO,'(I4,3I2.2,'//CL_CPMAX//'F6.2)',ERR=968) iyear,imonth,iday,itime,ZHILF(:,2)
-        idatum=iyear*1000000+imonth*10000+iday*100
-        if(idatum > i_datum .and. idatumold <= i_datum) then
-          do ip=1,IPMAX
-            Z_RASOCORRS(ip,:,istat)=ZHILFOLD(IPMAX-ip+1,:)
-          enddo
-        endif
-      enddo
+        IDATUMOLD=IDATUM
+        READ(I_MLEO,'(I4,3I2.2,'//CL_CPMAX//'F6.2)',ERR=968) IYEAR,IMONTH,IDAY,ITIME,ZHILF(:,1)
+        READ(I_MLEO,'(I4,3I2.2,'//CL_CPMAX//'F6.2)',ERR=968) IYEAR,IMONTH,IDAY,ITIME,ZHILF(:,2)
+        IDATUM=IYEAR*1000000+IMONTH*10000+IDAY*100
+        IF(IDATUM > I_DATUM .AND. IDATUMOLD <= I_DATUM) THEN
+          DO IP=1,IPMAX
+            Z_RASOCORRS(IP,:,ISTAT)=ZHILFOLD(IPMAX-IP+1,:)
+          ENDDO
+        ENDIF
+      ENDDO
 !     write(*,*) 'read ',IEWMONRS(istat),ZWMOLATS(istat),ZWMOLONS(istat),CL_CCORR(istat),ib,Z_RASOCORRS(5,:,istat)
-    endif
+    ENDIF
 
-  enddo
+  ENDDO
 
   CLOSE (I_MLEO)
 
@@ -739,26 +739,26 @@ IF(LDHOMOGEN) THEN
          READ(CL_CSNG2(I_MREP(I_KG))(1:5),'(I5)') ISNG
 !         WRITE(*,'(A31,I5.5,A2,3I6)') CLR//':    HOMOGENEITY ADJ ',ICSN,':',I_KG,I_KM,ISNG
          ICSN=ISNG
-         cleo_found=.false.
+         CLEO_FOUND=.FALSE.
          ZLEO_BIAS=0.
-         ISTAT_LOOP : do istat=1,IESTATMAX
-           if(ICSN == IEWMONRS(istat) .and. CL_CCORR(istat) == 'Y') then
+         ISTAT_LOOP : DO ISTAT=1,IESTATMAX
+           IF(ICSN == IEWMONRS(ISTAT) .AND. CL_CCORR(ISTAT) == 'Y') THEN
 !             WRITE(*,*)'Station found:',ICSN
-           if(K_IH < 3 .or. K_IH >= 21) then
-             ZLEO_BIAS=Z_RASOCORRS(:,1,istat)
-           endif
-           if(K_IH >= 9 .and. K_IH < 15) then
-             ZLEO_BIAS=Z_RASOCORRS(:,2,istat)
-           endif
-           if(K_IH >= 3 .and. K_IH < 9 .or. K_IH >= 15 .and. K_IH < 21) then
-             ZLEO_BIAS=0.5*(Z_RASOCORRS(:,1,istat)+Z_RASOCORRS(:,2,istat))
-           endif
-           cleo_found=.true.
-           exit istat_loop
-        endif
-     enddo ISTAT_LOOP
+           IF(K_IH < 3 .OR. K_IH >= 21) THEN
+             ZLEO_BIAS=Z_RASOCORRS(:,1,ISTAT)
+           ENDIF
+           IF(K_IH >= 9 .AND. K_IH < 15) THEN
+             ZLEO_BIAS=Z_RASOCORRS(:,2,ISTAT)
+           ENDIF
+           IF(K_IH >= 3 .AND. K_IH < 9 .OR. K_IH >= 15 .AND. K_IH < 21) THEN
+             ZLEO_BIAS=0.5*(Z_RASOCORRS(:,1,ISTAT)+Z_RASOCORRS(:,2,ISTAT))
+           ENDIF
+           CLEO_FOUND=.TRUE.
+           EXIT ISTAT_LOOP
+        ENDIF
+     ENDDO ISTAT_LOOP
 
-     IF(cleo_found) then
+     IF(CLEO_FOUND) THEN
        WRITE(*,'(A34,I5.5,A2,I2,'//CL_CPMAX//'F6.2)') CLR//': HOMOGENEITY TABLE: ',ICSN,'  ',K_IH,ZLEO_BIAS
      ELSE
        WRITE(*,'(A34,I5.5,A2,I2,A14)') CLR//': HOMOGENEITY TABLE: ',ICSN,'  ',K_IH,' NOT AVAILABLE'

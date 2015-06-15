@@ -1,4 +1,4 @@
-subroutine mwave_assign_emis_ssmis (ksat, kchan, ldsnowice, pemis_min, pdemis, kmap)
+SUBROUTINE MWAVE_ASSIGN_EMIS_SSMIS (KSAT, KCHAN, LDSNOWICE, PEMIS_MIN, PDEMIS, KMAP)
 
 !**** Assign emissivity over land for SSMI/S channels
 
@@ -13,99 +13,99 @@ subroutine mwave_assign_emis_ssmis (ksat, kchan, ldsnowice, pemis_min, pdemis, k
 !**** MODULES      
 
 !* KIND     
-use parkind1,   only: jpim, jprb
-use yomhook ,   only: lhook, dr_hook
+USE PARKIND1,   ONLY: JPIM, JPRB
+USE YOMHOOK ,   ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yommwave,   only: mwave_id
+USE YOMMWAVE,   ONLY: MWAVE_ID
 
-implicit none
+IMPLICIT NONE
           
 !* Common variables
-integer (kind=jpim),    intent (in)    :: ksat, kchan ! Satellite number in mwave_id; number of channels
-logical,                intent (in)    :: ldsnowice   ! Possible Sea ice / snow (true) or land (false)
-real (kind=jprb),       intent (out)   :: pemis_min(kchan) ! Minimum acceptable emissivity retrieval   
-real (kind=jprb),       intent (out)   :: pdemis(kchan) ! Maximum acceptable emissivity difference in atlas/retrieval mode
-integer(kind=jpim),     intent (out)   :: kmap(kchan) ! Channel to supply emissivity retrieval 
+INTEGER (KIND=JPIM),    INTENT (IN)    :: KSAT, KCHAN ! Satellite number in mwave_id; number of channels
+LOGICAL,                INTENT (IN)    :: LDSNOWICE   ! Possible Sea ice / snow (true) or land (false)
+REAL (KIND=JPRB),       INTENT (OUT)   :: PEMIS_MIN(KCHAN) ! Minimum acceptable emissivity retrieval   
+REAL (KIND=JPRB),       INTENT (OUT)   :: PDEMIS(KCHAN) ! Maximum acceptable emissivity difference in atlas/retrieval mode
+INTEGER(KIND=JPIM),     INTENT (OUT)   :: KMAP(KCHAN) ! Channel to supply emissivity retrieval 
 
-integer (kind=jpim) :: i50h, i50v, i150h, i183pm7, i183pm3, i183pm1,             &
-                    & i19h, i19v, i22v, i37h, i37v, i91v, i91h
+INTEGER (KIND=JPIM) :: I50H, I50V, I150H, I183PM7, I183PM3, I183PM1,             &
+                    & I19H, I19V, I22V, I37H, I37V, I91V, I91H
 
 ! adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
-if (lhook) call dr_hook ('MWAVE_ASSIGN_EMIS_SSMIS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('MWAVE_ASSIGN_EMIS_SSMIS',0,ZHOOK_HANDLE)
 
 ! For readability, put these indices into local variables
-i50v    = mwave_id(ksat)%i50v
-i50h    = mwave_id(ksat)%i50h
-i150h   = mwave_id(ksat)%i150h
-i183pm7 = mwave_id(ksat)%i183pm7
-i183pm3 = mwave_id(ksat)%i183pm3
-i183pm1 = mwave_id(ksat)%i183pm1
-i19h    = mwave_id(ksat)%i19h
-i19v    = mwave_id(ksat)%i19v
-i22v    = mwave_id(ksat)%i22v
-i37h    = mwave_id(ksat)%i37h
-i37v    = mwave_id(ksat)%i37v
-i91v    = mwave_id(ksat)%i91v
-i91h    = mwave_id(ksat)%i91h
+I50V    = MWAVE_ID(KSAT)%I50V
+I50H    = MWAVE_ID(KSAT)%I50H
+I150H   = MWAVE_ID(KSAT)%I150H
+I183PM7 = MWAVE_ID(KSAT)%I183PM7
+I183PM3 = MWAVE_ID(KSAT)%I183PM3
+I183PM1 = MWAVE_ID(KSAT)%I183PM1
+I19H    = MWAVE_ID(KSAT)%I19H
+I19V    = MWAVE_ID(KSAT)%I19V
+I22V    = MWAVE_ID(KSAT)%I22V
+I37H    = MWAVE_ID(KSAT)%I37H
+I37V    = MWAVE_ID(KSAT)%I37V
+I91V    = MWAVE_ID(KSAT)%I91V
+I91H    = MWAVE_ID(KSAT)%I91H
 
 ! EMIS RET LIMIT TO AVOID CLOUD CONTAMINATION
 ! EMIS RET threshold in case emis ret is the only source available
 
 ! Defaults
-pdemis(:) = 0.09_JPRB
-pemis_min(:) = 0.55_JPRB 
-kmap(:) = -1
+PDEMIS(:) = 0.09_JPRB
+PEMIS_MIN(:) = 0.55_JPRB 
+KMAP(:) = -1
 
 ! Refined
-pdemis(i19h) = 0.04_JPRB ! CHOOSE BETWEEN EMIS RET AND EMIS ATLAS according to ABS(EMISRET - EMISATLAS)
-pdemis(i19v) = 0.03_JPRB  
-pdemis(i37h) = 0.04_JPRB  
-pdemis(i37v) = 0.03_JPRB  
-if (i50h /= -1) then 
-  pdemis(i50h) = 0.06_JPRB  
-else
+PDEMIS(I19H) = 0.04_JPRB ! CHOOSE BETWEEN EMIS RET AND EMIS ATLAS according to ABS(EMISRET - EMISATLAS)
+PDEMIS(I19V) = 0.03_JPRB  
+PDEMIS(I37H) = 0.04_JPRB  
+PDEMIS(I37V) = 0.03_JPRB  
+IF (I50H /= -1) THEN 
+  PDEMIS(I50H) = 0.06_JPRB  
+ELSE
   ! F-16
-  pdemis(i50v) = 0.06_JPRB  
-endif
-pdemis(i91h) = 0.09_JPRB 
-pdemis(i91v) = 0.07_JPRB 
+  PDEMIS(I50V) = 0.06_JPRB  
+ENDIF
+PDEMIS(I91H) = 0.09_JPRB 
+PDEMIS(I91V) = 0.07_JPRB 
 
-if (ldsnowice) then
+IF (LDSNOWICE) THEN
 
   ! possible sea-ice or snow
-  pemis_min(i150h) = 0.65_JPRB
-  kmap(i183pm7) = i150h
-  kmap(i183pm3) = i150h
-  kmap(i183pm1) = i150h
+  PEMIS_MIN(I150H) = 0.65_JPRB
+  KMAP(I183PM7) = I150H
+  KMAP(I183PM3) = I150H
+  KMAP(I183PM1) = I150H
 
-else
+ELSE
 
   ! land
-  kmap(i183pm7) = i91h
-  kmap(i183pm3) = i91h
-  kmap(i183pm1) = i91h
+  KMAP(I183PM7) = I91H
+  KMAP(I183PM3) = I91H
+  KMAP(I183PM1) = I91H
 
-endif
+ENDIF
 
-kmap(i150h)    = i91h
-if (i50h /= -1) then
+KMAP(I150H)    = I91H
+IF (I50H /= -1) THEN
   ! F-17 onwards have the intended polarisation 
-  kmap(2:7)      = i50h    ! temperature soundings (2-7)
-  kmap(19:kchan) = i50h ! upper atmospheric channels (19-24)
-else
+  KMAP(2:7)      = I50H    ! temperature soundings (2-7)
+  KMAP(19:KCHAN) = I50H ! upper atmospheric channels (19-24)
+ELSE
   ! F16 is unique in having v-pol, not h-pol at 50 GHz
-  kmap(2:7)      = i50v
-  kmap(19:kchan) = i50v 
-endif
-kmap(i91h)     = i37h
-kmap(i91v)     = i37v
-kmap(i37h)     = i19h
-kmap(i37v)     = i19v
-kmap(i22v)     = i19v
+  KMAP(2:7)      = I50V
+  KMAP(19:KCHAN) = I50V 
+ENDIF
+KMAP(I91H)     = I37H
+KMAP(I91V)     = I37V
+KMAP(I37H)     = I19H
+KMAP(I37V)     = I19V
+KMAP(I22V)     = I19V
 
-if (lhook) call dr_hook ('MWAVE_ASSIGN_EMIS_SSMIS',1,zhook_handle) 
+IF (LHOOK) CALL DR_HOOK ('MWAVE_ASSIGN_EMIS_SSMIS',1,ZHOOK_HANDLE) 
 
-end subroutine mwave_assign_emis_ssmis
+END SUBROUTINE MWAVE_ASSIGN_EMIS_SSMIS

@@ -1,4 +1,4 @@
-SUBROUTINE CALINCW
+SUBROUTINE CALINCW(YDSURF)
 !****--------------------------------------------------------------------------
 !****   CALINCW : LECTURE DES INCREMENTS DE CONTENU EN EAU DU SOL
 !****   ---------   
@@ -21,8 +21,10 @@ SUBROUTINE CALINCW
 !   M.Hamrud      01-Jul-2006 Revised surface fields
 !   K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !   R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !--------------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -35,7 +37,6 @@ USE YOMDAG   , ONLY : NDATGU   ,NRESGU
 USE YOMMP0   , ONLY : MYPROC
 USE YOMTAG   , ONLY : MTAGGSUM
 USE QACVEG   , ONLY : NLISSEW
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 USE MPL_MODULE
 
@@ -43,6 +44,7 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM) :: IDATEF(11)
 CHARACTER :: CLNOMF*16,CLMESS(3)*40
 REAL(KIND=JPRB) :: ZREAL(YRDIM%NDLON*(YRDIM%NDGLG+2),5),ZGAUSS(YRDIM%NDGSAG:YRDIM%NDGENG)
@@ -72,7 +74,7 @@ ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG, &
  & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG, NHTYP=>YRGEM%NHTYP, &
  & NLOENG=>YRGEM%NLOENG, NMENG=>YRGEM%NMENG, NSTTYP=>YRGEM%NSTTYP, &
  & RLOCEN=>YRGEM%RLOCEN, RMUCEN=>YRGEM%RMUCEN, RSTRET=>YRGEM%RSTRET, &
- & SP_CI=>YRSURF%SP_CI, YSP_CI=>YRSURF%YSP_CI, YSP_CID=>YRSURF%YSP_CID)
+ & SP_CI=>YDSURF%SP_CI, YSP_CI=>YDSURF%YSP_CI, YSP_CID=>YDSURF%YSP_CID)
 !--------------------------------------------------------------------------
 
 !**----------------------------------------------------------------------------

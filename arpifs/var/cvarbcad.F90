@@ -1,4 +1,4 @@
-SUBROUTINE cvarbcad
+SUBROUTINE CVARBCAD
 !-----------------------------------------------------------------------
 !   CVARBCAD - Adjoint change-of-variable for variational bias parameters
 

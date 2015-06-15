@@ -1,4 +1,4 @@
-SUBROUTINE IOFPOS(CDW)
+SUBROUTINE IOFPOS(YDSURF,CDW)
 
 !**** *IOFPOS*  - Controls Fullpos I/Os
 
@@ -44,9 +44,11 @@ SUBROUTINE IOFPOS(CDW)
 !      the very specific case of the conf. 928 where a wind fields reduction is
 !      bypassed in the spectral transforms (second part).
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -60,8 +62,8 @@ USE MPL_MODULE, ONLY: MPL_BARRIER
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDW
-
 LOGICAL :: LLFDBOP
 INTEGER(KIND=JPIM) :: IOUTTYPE
 
@@ -90,9 +92,9 @@ IF (LARPEGEF) THEN
     IF (CFPFMT == 'MODEL' .AND. SIGN(1._JPRB,FPRPK) > 0._JPRB) THEN
       CALL ESPFP
     ENDIF
-    CALL WRSFP(CDW)
+    CALL WRSFP(YDSURF,CDW)
   ELSE
-    CALL WRHFP(CDW)
+    CALL WRHFP(YDSURF,CDW)
   ENDIF
 ELSE
   IF(NCONF/100 == 1) THEN
@@ -112,7 +114,7 @@ ELSE
   ELSEIF (CDW == 'K') THEN
     CALL ABOR1('IOFPOS : isothermic levels I/Os not written')
   ELSE
-    CALL WRMLFP(CDW,.FALSE.)
+    CALL WRMLFP(YDSURF,CDW,.FALSE.)
   ENDIF
   IF(NCONF/100 == 1) THEN
     LFDBOP=LLFDBOP

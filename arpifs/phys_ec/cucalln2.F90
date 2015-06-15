@@ -404,8 +404,8 @@ CALL CUMASTRN2 &
 
 CALL CUCCDIA &
  & (  KIDIA,    KFDIA,    KLON,   KLEV,&
- & NSTEP,    kcbot,    kctop,&
- & ldcum,    ZQU,      PLU,      PMFU,    ZRAIN,&
+ & NSTEP,    KCBOT,    KCTOP,&
+ & LDCUM,    ZQU,      PLU,      PMFU,    ZRAIN,&
  & PARPRC,   KTOPC,    KBASEC                   )  
 
 !----------------------------------------------------------------------

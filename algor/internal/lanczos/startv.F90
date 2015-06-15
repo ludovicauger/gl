@@ -5,7 +5,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 #ifndef SGI
 
-USE control_vectors
+USE CONTROL_VECTORS
 
 !     .... This routine delivers a starting vector in R and returns |R|;
 !     .... it returns ZERO if range is spanned or if no starting vector
@@ -36,7 +36,7 @@ LOGICAL :: LDOBSC
 !     .. Array Arguments ..
 REAL(KIND=JPRB) :: R(5*N)
 REAL(KIND=JPRB) :: WRK(N)
-TYPE (control_vector) :: ZVAZY,ZVAZH
+TYPE (CONTROL_VECTOR) :: ZVAZY,ZVAZH
 INTEGER(KIND=JPIM) :: NQ(4)
 !     .. Local Scalars ..
 REAL(KIND=JPRB) :: ONE, RNM2, T, ZERO

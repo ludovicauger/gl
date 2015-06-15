@@ -1,7 +1,7 @@
 MODULE YOMCFU
 
 USE PARKIND1,    ONLY : JPIM
-USE TYPE_FLUXES, ONLY : fluxes_descriptor
+USE TYPE_FLUXES, ONLY : FLUXES_DESCRIPTOR
 
 IMPLICIT NONE
 
@@ -21,7 +21,7 @@ INTEGER(KIND=JPIM) :: NFRCFU                  ! frequency of write up of flux di
 INTEGER(KIND=JPIM) :: NFDCFU                  ! total number of fields in buffer
 INTEGER(KIND=JPIM) :: NTYPCFU                 ! number of fluxes types in buffer
 
-TYPE(fluxes_descriptor) :: TYPE_CFU(JPMXCFU)  ! contains the fluxes descriptor for the CFU
+TYPE(FLUXES_DESCRIPTOR) :: TYPE_CFU(JPMXCFU)  ! contains the fluxes descriptor for the CFU
 
 LOGICAL :: LCUMFU                             ! controls switch on/off all CFU
 LOGICAL :: LREACFU                            ! read first input on historic file if .T.

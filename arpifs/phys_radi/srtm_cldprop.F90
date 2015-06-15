@@ -119,9 +119,9 @@ DO I_LAY = 1, I_NLAYERS
     K_ICLDATM = 1
 
     IF (I_NDBUG <= 2) THEN
-      print 9101,I_LAY,K_ICLDATM,P_CLDFRAC(I_LAY),P_CLDDAT1(I_LAY),P_CLDDAT2(I_LAY),P_CLDDAT3(I_LAY)&
+      PRINT 9101,I_LAY,K_ICLDATM,P_CLDFRAC(I_LAY),P_CLDDAT1(I_LAY),P_CLDDAT2(I_LAY),P_CLDDAT3(I_LAY)&
        & ,P_CLDDAT4(I_LAY),(P_CLDDATMOM(ISTR,I_LAY),ISTR=0,K_NSTR)  
-      9101  format(1x,'Cld :',2I3,f7.4,7E12.5)
+      9101  FORMAT(1X,'Cld :',2I3,F7.4,7E12.5)
     ENDIF
 
 !   Ice clouds and water clouds combined.
@@ -152,8 +152,8 @@ DO I_LAY = 1, I_NLAYERS
       Z_RADICE = P_CLDDAT3(I_LAY)
 
       IF (I_NDBUG <= 1) THEN
-        print 9102,I_LAY,Z_CWP,Z_FICE,Z_RADICE
-        9102     format(1x,'A',I3,3E13.6)
+        PRINT 9102,I_LAY,Z_CWP,Z_FICE,Z_RADICE
+        9102     FORMAT(1X,'A',I3,3E13.6)
       ENDIF
 
 !   Calculation of absorption coefficients due to ice clouds.
@@ -167,8 +167,8 @@ DO I_LAY = 1, I_NLAYERS
           FORWICE(IB)  = 0.0_JPRB
 
           IF (I_NDBUG <= 1) THEN
-            print 9103,I_LAY,Z_FICE,Z_CWP,Z_RADICE,IB,EXTCOICE(IB),SSACOICE(IB),GICE(IB),FORWICE(IB)
-            9103         format(1x,'B',I3,F6.3,2E13.6,I3,4E12.5)
+            PRINT 9103,I_LAY,Z_FICE,Z_CWP,Z_RADICE,IB,EXTCOICE(IB),SSACOICE(IB),GICE(IB),FORWICE(IB)
+            9103         FORMAT(1X,'B',I3,F6.3,2E13.6,I3,4E12.5)
           ENDIF
 
         ENDDO
@@ -191,21 +191,21 @@ DO I_LAY = 1, I_NLAYERS
            & (ASYICE3(INDEX+1,IB) - ASYICE3(INDEX,IB))  
           FDELTA(IB) = FDLICE3(INDEX,IB) + Z_FINT * &
            & (FDLICE3(INDEX+1,IB) - FDLICE3(INDEX,IB))  
-          if (fdelta(ib) < 0.0) STOP 'FDELTA LESS THAN 0.0'
-          if (fdelta(ib) > 1.0) STOP 'FDELTA GT THAN 1.0'                     
+          IF (FDELTA(IB) < 0.0) STOP 'FDELTA LESS THAN 0.0'
+          IF (FDELTA(IB) > 1.0) STOP 'FDELTA GT THAN 1.0'                     
           FORWICE(IB) = FDELTA(IB) + 0.5 / SSACOICE(IB)
 ! See Fu 1996 p. 2067 
           IF (FORWICE(IB) > GICE(IB)) FORWICE(IB) = GICE(IB)
 ! Check to ensure all calculated quantities are within physical limits.
-          if (extcoice(ib) < 0.0_JPRB) STOP 'ICE EXTINCTION LESS THAN 0.0'
-          if (ssacoice(ib) > 1.0_JPRB) STOP 'ICE SSA GRTR THAN 1.0'
-          if (ssacoice(ib) < 0.0_JPRB) STOP 'ICE SSA LESS THAN 0.0'
-          if (gice(ib) > 1.0_JPRB) STOP 'ICE ASYM GRTR THAN 1.0'
-          if (gice(ib) < 0.0_JPRB) STOP 'ICE ASYM LESS THAN 0.0'
+          IF (EXTCOICE(IB) < 0.0_JPRB) STOP 'ICE EXTINCTION LESS THAN 0.0'
+          IF (SSACOICE(IB) > 1.0_JPRB) STOP 'ICE SSA GRTR THAN 1.0'
+          IF (SSACOICE(IB) < 0.0_JPRB) STOP 'ICE SSA LESS THAN 0.0'
+          IF (GICE(IB) > 1.0_JPRB) STOP 'ICE ASYM GRTR THAN 1.0'
+          IF (GICE(IB) < 0.0_JPRB) STOP 'ICE ASYM LESS THAN 0.0'
 
           IF (I_NDBUG <= 1) THEN
-            print 9104,I_LAY,Z_FICE,Z_CWP,Z_RADICE,IB,EXTCOICE(IB),SSACOICE(IB),GICE(IB),FORWICE(IB),FDELTA(IB)
-            9104         format(1x,'C',I3,F5.3,2E13.6,I3,5E12.5)
+            PRINT 9104,I_LAY,Z_FICE,Z_CWP,Z_RADICE,IB,EXTCOICE(IB),SSACOICE(IB),GICE(IB),FORWICE(IB),FDELTA(IB)
+            9104         FORMAT(1X,'C',I3,F5.3,2E13.6,I3,5E12.5)
           ENDIF
 
         ENDDO
@@ -224,8 +224,8 @@ DO I_LAY = 1, I_NLAYERS
           FORWLIQ(IB) = 0.0
 
           IF (I_NDBUG <= 1) THEN
-            print 9105,I_LAY,Z_FLIQ,Z_CWP,IB,EXTCOLIQ(IB),SSACOLIQ(IB),GLIQ(IB),FORWLIQ(IB)
-            9105         format(1x,'D',I3,F5.3,1E13.6,I3,4E12.5)
+            PRINT 9105,I_LAY,Z_FLIQ,Z_CWP,IB,EXTCOLIQ(IB),SSACOLIQ(IB),GLIQ(IB),FORWLIQ(IB)
+            9105         FORMAT(1X,'D',I3,F5.3,1E13.6,I3,4E12.5)
           ENDIF
 
         ENDDO
@@ -249,15 +249,15 @@ DO I_LAY = 1, I_NLAYERS
            & (ASYLIQ1(INDEX+1,IB) - ASYLIQ1(INDEX,IB))  
           FORWLIQ(IB) = GLIQ(IB)**K_NSTR
 ! Check to ensure all calculated quantities are within physical limits.
-          if (extcoliq(ib) < 0.0_JPRB) STOP 'LIQUID EXTINCTION LESS THAN 0.0'
-          if (ssacoliq(ib) > 1.0_JPRB) STOP 'LIQUID SSA GRTR THAN 1.0'
-          if (ssacoliq(ib) < 0.0_JPRB) STOP 'LIQUID SSA LESS THAN 0.0'
-          if (gliq(ib) > 1.0_JPRB) STOP 'LIQUID ASYM GRTR THAN 1.0'
-          if (gliq(ib) < 0.0_JPRB) STOP 'LIQUID ASYM LESS THAN 0.0'
+          IF (EXTCOLIQ(IB) < 0.0_JPRB) STOP 'LIQUID EXTINCTION LESS THAN 0.0'
+          IF (SSACOLIQ(IB) > 1.0_JPRB) STOP 'LIQUID SSA GRTR THAN 1.0'
+          IF (SSACOLIQ(IB) < 0.0_JPRB) STOP 'LIQUID SSA LESS THAN 0.0'
+          IF (GLIQ(IB) > 1.0_JPRB) STOP 'LIQUID ASYM GRTR THAN 1.0'
+          IF (GLIQ(IB) < 0.0_JPRB) STOP 'LIQUID ASYM LESS THAN 0.0'
 
           IF (I_NDBUG <= 1) THEN
-            print 9106,I_LAY,Z_FLIQ,Z_CWP,Z_RADLIQ,IB,EXTCOLIQ(IB),SSACOLIQ(IB),GLIQ(IB),FORWLIQ(IB)
-            9106         format(1x,'E',I3,F5.3,2E13.6,I3,5E12.5)
+            PRINT 9106,I_LAY,Z_FLIQ,Z_CWP,Z_RADLIQ,IB,EXTCOLIQ(IB),SSACOLIQ(IB),GLIQ(IB),FORWLIQ(IB)
+            9106         FORMAT(1X,'E',I3,F5.3,2E13.6,I3,5E12.5)
           ENDIF
 
         ENDDO
@@ -274,10 +274,10 @@ DO I_LAY = 1, I_NLAYERS
         P_TAUCLDORIG(I_LAY,IB) = Z_TAULIQORIG + Z_TAUICEORIG
 
         IF (I_NDBUG <= 1) THEN
-          print 9107,IB,Z_TAULIQORIG,Z_TAUICEORIG,P_TAUCLDORIG(I_LAY,IB),Z_CWP &
+          PRINT 9107,IB,Z_TAULIQORIG,Z_TAUICEORIG,P_TAUCLDORIG(I_LAY,IB),Z_CWP &
            & ,EXTCOLIQ(IB),EXTCOICE(IB),SSACOLIQ(IB),SSACOICE(IB) &
            & ,FORWLIQ(IB),FORWICE(IB)  
-          9107       format(1x,'F',I3,10E12.5)
+          9107       FORMAT(1X,'F',I3,10E12.5)
         ENDIF
 
         Z_SSALIQ = SSACOLIQ(IB) * (1. - FORWLIQ(IB)) / &
@@ -296,8 +296,8 @@ DO I_LAY = 1, I_NLAYERS
         P_XMOM(0,I_LAY,IB) = 1.0
 
         IF (I_NDBUG <= 1) THEN
-          print 9108,IB,Z_TAULIQORIG,Z_TAUICEORIG,Z_SSALIQ,Z_TAULIQ,Z_SCATLIQ,Z_SSAICE,Z_TAUICE,Z_SCATICE
-          9108       format(1x,'G',I3,8E13.6)
+          PRINT 9108,IB,Z_TAULIQORIG,Z_TAUICEORIG,Z_SSALIQ,Z_TAULIQ,Z_SCATLIQ,Z_SSAICE,Z_TAUICE,Z_SCATICE
+          9108       FORMAT(1X,'G',I3,8E13.6)
         ENDIF
 
         DO ISTR = 1, K_NSTR
@@ -315,7 +315,7 @@ DO I_LAY = 1, I_NLAYERS
            & (Z_SCATLIQ*(GLIQ(IB)**ISTR - FORWLIQ(IB)) / &
            & (1. - FORWLIQ(IB)) &
            & + Z_SCATICE * &
-           & ((gice(ib)-forwice(ib))/(1.0-forwice(ib)))**ISTR)  
+           & ((GICE(IB)-FORWICE(IB))/(1.0-FORWICE(IB)))**ISTR)  
         ENDDO
       ENDDO
 

@@ -1,4 +1,4 @@
-SUBROUTINE PERTSEKF_V2
+SUBROUTINE PERTSEKF_V2(YDSURF)
 
 !**** *PERTSEKF*  - extracts soil moisture fields from working file
 
@@ -38,19 +38,21 @@ SUBROUTINE PERTSEKF_V2
 !                    (this only works with two pert. runs, which is
 !                     currently not implemented)
 !         2009-02-10 - P de Rosnay - coding standard
+!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY      : JPIM, JPRB
 USE YOMHOOK  , ONLY      : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY      : NULOUT
 USE YOMDIM   , ONLY      : YRDIM
 USE YOMGEM   , ONLY      : YRGEM
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE YOMSEKF  , ONLY      : N_SEKF_PT, VSM_PERT_INC, PERT_CHESS
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 REAL(KIND=JPRB)     ::  ZSM_PERT_INC
 REAL(KIND=JPRB)     ::  ZHOOK_HANDLE
 
@@ -65,7 +67,7 @@ INTEGER(KIND=JPIM)  ::  IZSIGN
 IF (LHOOK) CALL DR_HOOK('PERTSEKF_V2',0,ZHOOK_HANDLE)
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
  & NGPTOT=>YRGEM%NGPTOT, &
- & SP_SB=>YRSURF%SP_SB, YSP_SB=>YRSURF%YSP_SB)
+ & SP_SB=>YDSURF%SP_SB, YSP_SB=>YDSURF%YSP_SB)
 
 IF (N_SEKF_PT==0) THEN
   WRITE(NULOUT,*) 'No perturbations, reference run.'

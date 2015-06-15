@@ -4,7 +4,7 @@
  &  POD , PTAUSF1 ,&
  &  PTOTDFLUC,PTOTDFLUX,PTOTUFLUC,PTOTUFLUX,&
  &  PTAVEL,PTZ,PTBOUND,PFRAC,PSEMISS,PSEMISLW,&
- &  PLwDerivative) 
+ &  PLWDERIVATIVE) 
 
 
 !-* This program calculates the upward fluxes, downward fluxes,
@@ -61,7 +61,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTBOUND(KIDIA:KFDIA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRAC(KIDIA:KFDIA,JPGPT,YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSEMISS(KIDIA:KFDIA,JPBAND) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSEMISLW(KIDIA:KFDIA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLwDerivative(KIDIA:KFDIA,0:YRDIMV%NFLEVG) ! See below for definition
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLWDERIVATIVE(KIDIA:KFDIA,0:YRDIMV%NFLEVG) ! See below for definition
 ! ---------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: INDLAY(KIDIA:KFDIA,YRDIMV%NFLEVG),INDLEV(KIDIA:KFDIA,0:YRDIMV%NFLEVG)
@@ -84,7 +84,7 @@ REAL(KIND=JPRB) :: ZATOT1(KIDIA:KFDIA,JPGPT*YRDIMV%NFLEVG)
 
 REAL(KIND=JPRB) :: ZSURFEMIS(KIDIA:KFDIA,JPBAND),ZPLNKEMIT(KIDIA:KFDIA,JPBAND)
 
-INTEGER(KIND=JPIM) :: istcld(KIDIA:KFDIA,YRDIMV%NFLEVG+1),istcldd(KIDIA:KFDIA,0:YRDIMV%NFLEVG)
+INTEGER(KIND=JPIM) :: ISTCLD(KIDIA:KFDIA,YRDIMV%NFLEVG+1),ISTCLDD(KIDIA:KFDIA,0:YRDIMV%NFLEVG)
 !******
 
 !REAL_B :: ZPLVL(JPGPT+1,NFLEVG)  ,ZPLAY(JPGPT+1,NFLEVG)
@@ -97,13 +97,13 @@ REAL(KIND=JPRB) :: ZBBD, ZBBDTOT, ZBGLAY, ZDBDTLAY, ZDBDTLEV, &
  & ZGASSRC, ZODSM, ZPLANKBND, ZRADCLD(KIDIA:KFDIA), ZRADD, ZSUMPL(KIDIA:KFDIA), &
  & ZSUMPLEM(KIDIA:KFDIA), ZTBNDFRAC(KIDIA:KFDIA), ZURAD1(KIDIA:KFDIA), ZURADCL1(KIDIA:KFDIA), ZEXTAU  
 ! Partial derivative per g point
-REAL(KIND=JPRB) :: ZLwDerivativeGpoint(KIDIA:KFDIA,KCOLS)
+REAL(KIND=JPRB) :: ZLWDERIVATIVEGPOINT(KIDIA:KFDIA,KCOLS)
 ! Partial derivative of surface emitted flux in a band w.r.t. total flux
-REAL(KIND=JPRB) :: ZdBandFluxUp_dTotalFluxUp(KIDIA:KFDIA,JPBAND)
-REAL(KIND=JPRB) :: ZdTskin_dTotalPlanck(KIDIA:KFDIA) ! 4 * sigma * Tskin**3
+REAL(KIND=JPRB) :: ZDBANDFLUXUP_DTOTALFLUXUP(KIDIA:KFDIA,JPBAND)
+REAL(KIND=JPRB) :: ZDTSKIN_DTOTALPLANCK(KIDIA:KFDIA) ! 4 * sigma * Tskin**3
 REAL(KIND=JPRB) :: ZTMP1(JPGPT*(KFDIA-KIDIA+1)), ZTMP2(JPGPT*(KFDIA-KIDIA+1))
-REAL(KIND=JPRB) :: ZTransmissivity ! Combined transmissivity of gas and cloud
-REAL(KIND=JPRB) :: ZFluxFactor     ! factor to convert to flux
+REAL(KIND=JPRB) :: ZTRANSMISSIVITY ! Combined transmissivity of gas and cloud
+REAL(KIND=JPRB) :: ZFLUXFACTOR     ! factor to convert to flux
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------
@@ -234,11 +234,11 @@ ENDDO
 
 ! Compute reciprocal of partial derivative of total Planck function
 DO JL = KIDIA, KFDIA
-   ZdTskin_dTotalPlanck(JL) = 1.0_JPRB / (4.0_JPRB * RSIGMA * PTBOUND(JL)**3)
+   ZDTSKIN_DTOTALPLANCK(JL) = 1.0_JPRB / (4.0_JPRB * RSIGMA * PTBOUND(JL)**3)
 ENDDO
 
 ! Factor to convert to fluxes
-ZFluxFactor = 0.5_JPRB * (2.0_JPRB * asin(1.0_JPRB)) * 2.0e4_JPRB
+ZFLUXFACTOR = 0.5_JPRB * (2.0_JPRB * ASIN(1.0_JPRB)) * 2.0E4_JPRB
 
 !- Loop over frequency bands.
 
@@ -247,8 +247,8 @@ DO JBAND = KSTART, KEND
     ZDBDTLEV = TOTPLNK(INDBOUND(JL)+1,JBAND)-TOTPLNK(INDBOUND(JL),JBAND)
     ZPLANKBND = DELWAVE(JBAND) * (TOTPLNK(INDBOUND(JL),JBAND) + ZTBNDFRAC(JL) * ZDBDTLEV)
 
-    ZdBandFluxUp_dTotalFluxUp(JL,JBAND) = ZFluxFactor &
-         & * ZdTskin_dTotalPlanck(JL) * ZDBDTLEV * DELWAVE(JBAND)
+    ZDBANDFLUXUP_DTOTALFLUXUP(JL,JBAND) = ZFLUXFACTOR &
+         & * ZDTSKIN_DTOTALPLANCK(JL) * ZDBDTLEV * DELWAVE(JBAND)
 
     ZDBDTLEV = TOTPLNK(INDLEV(JL,0)+1,JBAND) -TOTPLNK(INDLEV(JL,0),JBAND)
 !  -- DS_000515
@@ -262,7 +262,7 @@ DO JBAND = KSTART, KEND
 !  --DS
 
 !    print 9880,JBAND,ZZPLVL(JBAND,0)
-9880 format(1x,'ZZPLVL(JL,',I3,')=',E13.6)
+9880 FORMAT(1X,'ZZPLVL(JL,',I3,')=',E13.6)
   ENDDO
 ENDDO
 !---
@@ -402,14 +402,14 @@ DO JLEV = KLEV, 1, -1
 !    if (JI == 1 .AND. Jlev <= 2) then
 !      print 9891,jlev,JI, ZBGLAY,ZDELBGUP,ZBBU1(INDEX),ZBGLEV(JI),&
 !      & PFRAC(JI,JLEV),ZPLVL(JI,JLEV-1),ZDELBGDN,ZBBD,PABSS1(INDEX),PTAUSF1(INDEX),ZRADCLRD1(JI)
-9891  format(1x,2I4,11E12.5)
+9891  FORMAT(1X,2I4,11E12.5)
 !    endif
 
     ENDDO
   ENDDO
 
 !  print 9902,JLEV,ZDRADCL1
-9902 format(1x,'ZDRADCL1(JL)=',I3,E13.6)
+9902 FORMAT(1X,'ZDRADCL1(JL)=',I3,E13.6)
 
   DO JL = KIDIA, KFDIA
     PTOTDFLUC(JL,JLEV-1) = ZDRADCL1(JL) * ZWTNUM(JL,1)
@@ -460,15 +460,15 @@ DO JI = 1, JPGPT
     !          = ZRADLU1(JL,JI) / ZURAD1(JL)
     ! More accurately we consider the reweighting of the bands as the
     ! shape of the Planck function changes
-     ZLwDerivativeGpoint(JL,JI) &
-          & = PFRAC(JL,JI,1) * ZdBandFluxUp_dTotalFluxUp(JL,INBI)
+     ZLWDERIVATIVEGPOINT(JL,JI) &
+          & = PFRAC(JL,JI,1) * ZDBANDFLUXUP_DTOTALFLUXUP(JL,INBI)
   ENDDO
 ENDDO
 
 ! The partial derivative of the surface flux with respect to the
 ! surface flux is one
 DO JL = KIDIA, KFDIA
-   PLwDerivative(JL,0) = 1.0_JPRB
+   PLWDERIVATIVE(JL,0) = 1.0_JPRB
 ENDDO
 
 !- Upward radiative transfer.
@@ -480,7 +480,7 @@ DO JLEV = 1, KLEV
     ZURAD1(JL)   = 0.0_JPRB
     ZURADCL1(JL) = 0.0_JPRB
     ! Initialize the partial derivatives to zero
-    PLwDerivative(JL,JLEV) = 0.0_JPRB
+    PLWDERIVATIVE(JL,JLEV) = 0.0_JPRB
   ENDDO
 
   DO JI = 1, JPGPT
@@ -496,18 +496,18 @@ DO JLEV = 1, KLEV
       ZGASSRC = ZBBU1(JL,INDEX) * PABSS1(JL,INDEX)
       ! The combined transmissivity of gas and cloud is
       ! (1-emissivity_cloud)*(1-emissivity_gas):
-      ZTransmissivity = (1._JPRB - ZEFCLFRNW(JL,JI,JLEV)) &
+      ZTRANSMISSIVITY = (1._JPRB - ZEFCLFRNW(JL,JI,JLEV)) &
            &           * (1._JPRB - PABSS1(JL,INDEX))
-      ZRADLU1(JL,JI) = ZRADLU1(JL,JI) * ZTransmissivity &
+      ZRADLU1(JL,JI) = ZRADLU1(JL,JI) * ZTRANSMISSIVITY &
         &          + ZGASSRC &
         &          + PCLDFRAC(JL,JI,JLEV)*(ZBBUTOT1(JL,INDEX)*ZATOT1(JL,INDEX) - ZGASSRC)
       ZURAD1(JL) = ZURAD1(JL) + ZRADLU1(JL,JI)
 
 ! Accumulate the partial derivatives
-      ZLwDerivativeGpoint(JL,JI) &
-        & = ZLwDerivativeGpoint(JL,JI) * ZTransmissivity
-      PLwDerivative(JL,JLEV) &
-        & = PLwDerivative(JL,JLEV) + ZLwDerivativeGpoint(JL,JI)
+      ZLWDERIVATIVEGPOINT(JL,JI) &
+        & = ZLWDERIVATIVEGPOINT(JL,JI) * ZTRANSMISSIVITY
+      PLWDERIVATIVE(JL,JLEV) &
+        & = PLWDERIVATIVE(JL,JLEV) + ZLWDERIVATIVEGPOINT(JL,JI)
     ENDDO
   ENDDO
 

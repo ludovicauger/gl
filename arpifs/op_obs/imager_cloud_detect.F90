@@ -1,11 +1,11 @@
 SUBROUTINE IMAGER_CLOUD_DETECT( &
-&    K__Sensor,                 &
-&    K__Nchans,                 &
-&    K__Nclust,                 &
-&    K__Cloud_Flag,             &
-&    P__Cl_Fraction,            &
-&    P__Cl_Mean,                &
-&    P__Ov_Stddev,              &
+&    K__SENSOR,                 &
+&    K__NCHANS,                 &
+&    K__NCLUST,                 &
+&    K__CLOUD_FLAG,             &
+&    P__CL_FRACTION,            &
+&    P__CL_MEAN,                &
+&    P__OV_STDDEV,              &
 &    P__FG_BT )
 
 !*** *IMAGER_CLOUD_DETECT* - Initial cloud flagging for advanced sounders
@@ -42,32 +42,32 @@ SUBROUTINE IMAGER_CLOUD_DETECT( &
 
 USE PARKIND1 ,ONLY : JPIM, JPRB
 USE YOMHOOK  ,ONLY : LHOOK, DR_HOOK
-USE YOMCLDDET,ONLY : S__Cloud_Detect_Setup
+USE YOMCLDDET,ONLY : S__CLOUD_DETECT_SETUP
 
 
 IMPLICIT NONE
 
 !* Global arrays
-INTEGER(KIND=JPIM),INTENT(IN)  :: K__Sensor            ! sensor id
-INTEGER(KIND=JPIM),INTENT(IN)  :: K__Nchans            ! no. of channels
-INTEGER(KIND=JPIM),INTENT(IN)  :: K__Nclust            ! no. of clusters
-INTEGER(KIND=JPIM),INTENT(OUT) :: K__Cloud_Flag        ! output cloud flag
-REAL(KIND=JPRB)   ,INTENT(IN)  :: P__Cl_Fraction(K__Nclust) ! cluster fractions
-REAL(KIND=JPRB)   ,INTENT(IN)  :: P__Cl_Mean(K__Nchans,K__Nclust) ! cluster-mean BTs
-REAL(KIND=JPRB)   ,INTENT(IN)  :: P__Ov_Stddev(K__Nchans)   ! overall BT st.devs.
-REAL(KIND=JPRB)   ,INTENT(IN)  :: P__FG_BT(K__Nchans)       ! First guess BT
+INTEGER(KIND=JPIM),INTENT(IN)  :: K__SENSOR            ! sensor id
+INTEGER(KIND=JPIM),INTENT(IN)  :: K__NCHANS            ! no. of channels
+INTEGER(KIND=JPIM),INTENT(IN)  :: K__NCLUST            ! no. of clusters
+INTEGER(KIND=JPIM),INTENT(OUT) :: K__CLOUD_FLAG        ! output cloud flag
+REAL(KIND=JPRB)   ,INTENT(IN)  :: P__CL_FRACTION(K__NCLUST) ! cluster fractions
+REAL(KIND=JPRB)   ,INTENT(IN)  :: P__CL_MEAN(K__NCHANS,K__NCLUST) ! cluster-mean BTs
+REAL(KIND=JPRB)   ,INTENT(IN)  :: P__OV_STDDEV(K__NCHANS)   ! overall BT st.devs.
+REAL(KIND=JPRB)   ,INTENT(IN)  :: P__FG_BT(K__NCHANS)       ! First guess BT
 
 !* Local variables - Setup of the imager cloud detection
-INTEGER(KIND=JPIM)          :: I__Num_Imager_Chans       ! Number of used imager channels
-INTEGER(KIND=JPIM), POINTER :: I__Imager_Chans(:)        ! List of used imager channels
-REAL(KIND=JPRB), POINTER    :: Z__Stddev_Threshold(:)    ! Homogeneity thresholds
-REAL(KIND=JPRB)             :: Z__Coverage_Threshold     ! Coverage threshold
-REAL(KIND=JPRB)             :: Z__FG_Departure_Threshold ! FG departure threshold
+INTEGER(KIND=JPIM)          :: I__NUM_IMAGER_CHANS       ! Number of used imager channels
+INTEGER(KIND=JPIM), POINTER :: I__IMAGER_CHANS(:)        ! List of used imager channels
+REAL(KIND=JPRB), POINTER    :: Z__STDDEV_THRESHOLD(:)    ! Homogeneity thresholds
+REAL(KIND=JPRB)             :: Z__COVERAGE_THRESHOLD     ! Coverage threshold
+REAL(KIND=JPRB)             :: Z__FG_DEPARTURE_THRESHOLD ! FG departure threshold
 
 !* Additional local variables
-INTEGER(KIND=JPIM) :: I, J, IK, I_Temp_Flag
-INTEGER(KIND=JPIM) :: I__Chan_Index(K__Nchans)
-REAL(KIND=JPRB) :: Z__Wsqdev, Z__Sqdev(K__Nclust), Z__Intercluster
+INTEGER(KIND=JPIM) :: I, J, IK, I_TEMP_FLAG
+INTEGER(KIND=JPIM) :: I__CHAN_INDEX(K__NCHANS)
+REAL(KIND=JPRB) :: Z__WSQDEV, Z__SQDEV(K__NCLUST), Z__INTERCLUSTER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -76,40 +76,40 @@ IF (LHOOK) CALL DR_HOOK('IMAGER_CLOUD_DETECT',0,ZHOOK_HANDLE)
 
 !* 1.0 Initialize cloud flags as clear
 
-K__Cloud_Flag=0
+K__CLOUD_FLAG=0
 
 
-IF (S__Cloud_Detect_Setup(K__Sensor) % L__Do_Imager_Cloud_Detection) THEN
+IF (S__CLOUD_DETECT_SETUP(K__SENSOR) % L__DO_IMAGER_CLOUD_DETECTION) THEN
 
 
 !* 1.1 Setup
 
-  I__Num_Imager_Chans       = &
-&     S__Cloud_Detect_Setup(K__Sensor) % N__Num_Imager_Chans
-  I__Imager_Chans           => &
-&     S__Cloud_Detect_Setup(K__Sensor) % N__Imager_Chans
-  Z__Stddev_Threshold       => &
-&     S__Cloud_Detect_Setup(K__Sensor) % R__Stddev_Threshold
-  Z__Coverage_Threshold     = &
-&     S__Cloud_Detect_Setup(K__Sensor) % R__Coverage_Threshold
-  Z__FG_Departure_Threshold = &
-&     S__Cloud_Detect_Setup(K__Sensor) % R__FG_Departure_Threshold
+  I__NUM_IMAGER_CHANS       = &
+&     S__CLOUD_DETECT_SETUP(K__SENSOR) % N__NUM_IMAGER_CHANS
+  I__IMAGER_CHANS           => &
+&     S__CLOUD_DETECT_SETUP(K__SENSOR) % N__IMAGER_CHANS
+  Z__STDDEV_THRESHOLD       => &
+&     S__CLOUD_DETECT_SETUP(K__SENSOR) % R__STDDEV_THRESHOLD
+  Z__COVERAGE_THRESHOLD     = &
+&     S__CLOUD_DETECT_SETUP(K__SENSOR) % R__COVERAGE_THRESHOLD
+  Z__FG_DEPARTURE_THRESHOLD = &
+&     S__CLOUD_DETECT_SETUP(K__SENSOR) % R__FG_DEPARTURE_THRESHOLD
 
 
 !* 1.2 Channel indexing
-  I__Chan_Index(:) = 0
-  DO I=1,I__Num_Imager_Chans
-    I__Chan_Index(I__Imager_Chans(I))=I
+  I__CHAN_INDEX(:) = 0
+  DO I=1,I__NUM_IMAGER_CHANS
+    I__CHAN_INDEX(I__IMAGER_CHANS(I))=I
   ENDDO
 
 
 !* 2.0 Compute squared first guess departures for each cluster
 
-  DO J=1,K__Nclust
-    Z__Sqdev(J) = 0.0_JPRB
-    DO I=1,K__Nchans
-      IF (I__Chan_Index(I)==0) CYCLE
-      Z__Sqdev(J) = Z__Sqdev(J) + (P__Cl_Mean(I,J)-P__FG_BT(I))**2
+  DO J=1,K__NCLUST
+    Z__SQDEV(J) = 0.0_JPRB
+    DO I=1,K__NCHANS
+      IF (I__CHAN_INDEX(I)==0) CYCLE
+      Z__SQDEV(J) = Z__SQDEV(J) + (P__CL_MEAN(I,J)-P__FG_BT(I))**2
     ENDDO
   ENDDO
 
@@ -118,42 +118,42 @@ IF (S__Cloud_Detect_Setup(K__Sensor) % L__Do_Imager_Cloud_Detection) THEN
 !      standard deviation falls below given threshold on at least one
 !      channel.
 
-  I_Temp_Flag=1
-  DO I=1,K__Nchans
-    IF (I__Chan_Index(I)==0) CYCLE
-    IF (P__Ov_Stddev(I)<Z__Stddev_Threshold(I__Chan_Index(I))) I_Temp_Flag=0
+  I_TEMP_FLAG=1
+  DO I=1,K__NCHANS
+    IF (I__CHAN_INDEX(I)==0) CYCLE
+    IF (P__OV_STDDEV(I)<Z__STDDEV_THRESHOLD(I__CHAN_INDEX(I))) I_TEMP_FLAG=0
   ENDDO
 
-  IF (I_Temp_Flag==1) K__Cloud_Flag=K__Cloud_Flag+4
+  IF (I_TEMP_FLAG==1) K__CLOUD_FLAG=K__CLOUD_FLAG+4
 
 
 !* 2.2 Consistency check: Do not diagnose presence of cloud if all
 !      major clusters are consistent with each other, i.e., they are
 !      closer to each other than to first guess.
 
-  Consistency_Check : DO J=2,K__Nclust
-    IF (P__Cl_Fraction(J)<Z__Coverage_Threshold) CYCLE Consistency_Check
+  CONSISTENCY_CHECK : DO J=2,K__NCLUST
+    IF (P__CL_FRACTION(J)<Z__COVERAGE_THRESHOLD) CYCLE CONSISTENCY_CHECK
     DO IK=1,J-1
-      IF (P__Cl_Fraction(IK)<Z__Coverage_Threshold) CYCLE
-      Z__Intercluster = 0.0_JPRB
-      DO I=1,K__Nchans
-        IF (I__Chan_Index(I)==0) CYCLE
-        Z__Intercluster = Z__Intercluster + (P__Cl_Mean(I,J)-P__Cl_Mean(I,IK))**2
+      IF (P__CL_FRACTION(IK)<Z__COVERAGE_THRESHOLD) CYCLE
+      Z__INTERCLUSTER = 0.0_JPRB
+      DO I=1,K__NCHANS
+        IF (I__CHAN_INDEX(I)==0) CYCLE
+        Z__INTERCLUSTER = Z__INTERCLUSTER + (P__CL_MEAN(I,J)-P__CL_MEAN(I,IK))**2
       ENDDO
-      IF (Z__Intercluster>Z__Sqdev(J) .OR. Z__Intercluster>Z__Sqdev(IK)) THEN
-        K__Cloud_Flag=K__Cloud_Flag+2
-        Exit Consistency_Check
+      IF (Z__INTERCLUSTER>Z__SQDEV(J) .OR. Z__INTERCLUSTER>Z__SQDEV(IK)) THEN
+        K__CLOUD_FLAG=K__CLOUD_FLAG+2
+        EXIT CONSISTENCY_CHECK
       ENDIF
     ENDDO
-  ENDDO Consistency_Check
+  ENDDO CONSISTENCY_CHECK
 
 
 !* 2.3 First guess departure check: Do not diagnose presence of cloud
 !      if fraction-weighted first guess departure falls below given
 !      threshold.
 
-  Z__Wsqdev = SUM(P__Cl_Fraction(:)*Z__Sqdev(:))
-  IF (Z__Wsqdev>=Z__FG_Departure_Threshold) K__Cloud_Flag=K__Cloud_Flag+1
+  Z__WSQDEV = SUM(P__CL_FRACTION(:)*Z__SQDEV(:))
+  IF (Z__WSQDEV>=Z__FG_DEPARTURE_THRESHOLD) K__CLOUD_FLAG=K__CLOUD_FLAG+1
 
 
 ENDIF   ! L__Do_Imager_Cloud_Detection

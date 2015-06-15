@@ -1,4 +1,4 @@
-SUBROUTINE cvarbc
+SUBROUTINE CVARBC
 !-----------------------------------------------------------------------
 !   CVARBC - Change-of-variable for variational bias parameters
 

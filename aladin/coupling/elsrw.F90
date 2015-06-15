@@ -1,4 +1,4 @@
-SUBROUTINE ELSRW(LDIFI, LDREADCOU)
+SUBROUTINE ELSRW(YDFIELDS,YDMTRAJ,LDIFI, LDREADCOU)
 
 !**** *ELSRW* - Control of time events for large scale fields
 
@@ -38,8 +38,11 @@ SUBROUTINE ELSRW(LDIFI, LDREADCOU)
 !      B. Bochenek (Oct 2013): EWB1, EWB2 removed, LLSWAP -> LLREADCOU
 !      P.Marguinaud(Oct 2014): Read coupling files from IO server
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !----------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -55,11 +58,11 @@ USE ELBC0B_MOD,ONLY : YRELBC0B
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)       :: YDMTRAJ
 LOGICAL           ,INTENT(IN)    :: LDIFI
 LOGICAL, OPTIONAL ,INTENT(OUT)   :: LDREADCOU
-
 !----------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IFILE
 
 LOGICAL :: LLREADCOU
@@ -71,6 +74,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSRW',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE( &
  & NSTOP=>YRRIP%NSTOP)
 !----------------------------------------------------------------------
@@ -87,8 +92,8 @@ ENDIF
 
 IF (LDFI.AND.NEDFI == 6) THEN
   LLREADCOU = (LDIFI.AND.(NSTEP == (YRELBC0B%NETLS1+YRELBC0B%NEFRCL)).AND.(NSTEP /= NSTOP))&
-   & .OR.((.NOT.LDIFI).AND.(NSTEP+NSTDFI == (YRELBC0B%NETLS1+YRELBC0B%NEFRCL)).AND.&
-   & (NSTEP /= NSTOP))
+   & .OR.((.NOT.LDIFI).AND.(NSTEP+NSTDFI == (YRELBC0B%NETLS1+YRELBC0B%NEFRCL)).AND.(&
+   & NSTEP /= NSTOP))
 ELSE
   LLREADCOU=((NSTEP == (YRELBC0B%NETLS1+YRELBC0B%NEFRCL)).AND.(NSTEP /= NSTOP))
 ENDIF
@@ -99,13 +104,14 @@ IF (LLREADCOU) THEN
   ELSE
     IFILE = ((YRELBC0B%NETLS1+YRELBC0B%NEFRCL)-NSTAR2)/YRELBC0B%NEFRCL + 1
   ENDIF
-  CALL ERLBC(IFILE)
+  CALL ERLBC(YDFIELDS,YDMTRAJ,IFILE)
 ENDIF
 
 IF (PRESENT (LDREADCOU)) LDREADCOU = LLREADCOU
 
 
 !----------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ELSRW',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSRW

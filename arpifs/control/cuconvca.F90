@@ -1,4 +1,4 @@
-SUBROUTINE CUCONVCA(KSTEP)
+SUBROUTINE CUCONVCA(YDGMV,KSTEP)
 
 !**** *CUCONVCA*  - Control Cellular Automaton for convective forcing
 
@@ -43,15 +43,16 @@ SUBROUTINE CUCONVCA(KSTEP)
 !                            NPROMA slicing, more OpenMP... 
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type SL_STRUCT
 !        L. Bengtsson (Aug 2014): Spin-up correction if LCA_GLOBAL, correction if GOL=TRUE
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMGEM   , ONLY : YRGEM
 USE RANDOM_NUMBERS_MIX, ONLY : UNIFORM_DISTRIBUTION
 USE YOE_CUCONVCA, ONLY : YRECUCONVCA, NIJH, INITIALIZE_CELLS, WRITE_FIELD, UPDCELAUT_RGG
-USE YOMGMV   , ONLY : YRGMV
 USE YOECUMF  , ONLY : YRECUMF
 USE STOPH_MIX, ONLY : YRSTOPH
 USE YOMMP0   , ONLY : MYPROC
@@ -62,10 +63,9 @@ USE EINT_MOD , ONLY : YRSL, SL_STRUCT
 
 IMPLICIT NONE
 
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 INTEGER(KIND=JPIM),INTENT(IN)   :: KSTEP ! model time step
-
 !     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM)              :: IT, ISPINUP
 INTEGER(KIND=JPIM)              :: JROF, JK
 
@@ -80,8 +80,8 @@ REAL(KIND=JPRB), ALLOCATABLE    :: ZRAND1DLSG(:),ZRAND1DSSG(:)
 
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM)              :: imainproc
-CHARACTER(LEN=25)               :: clfname, clfname3, clfname4
+INTEGER(KIND=JPIM)              :: IMAINPROC
+CHARACTER(LEN=25)               :: CLFNAME, CLFNAME3, CLFNAME4
 
 INTEGER(KIND=JPIM)              :: JSS, JLS, JLSG
 INTEGER(KIND=JPIM)              :: JI, ICEND, IBL, IOFF, IGP
@@ -118,7 +118,7 @@ ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
  & YD_RANDOM_STREAM_CA=>YRECUCONVCA%YD_RANDOM_STREAM_CA, &
  & NJKT4=>YRECUMF%NJKT4, NJKT5=>YRECUMF%NJKT5, &
  & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG, &
- & GMV=>YRGMV%GMV, YPH9=>YRGMV%YPH9, &
+ & GMV=>YDGMV%GMV, YPH9=>YDGMV%YPH9, &
  & NGLOBALINDEX=>YRMP%NGLOBALINDEX, &
  & LSTOPH_CASBS=>YRSTOPH%LSTOPH_CASBS, RSTOPHCA=>YRSTOPH%RSTOPHCA)
 !     ------------------------------------------------------------------
@@ -380,25 +380,25 @@ IF (LCA_EXTRACT) THEN
   ALLOCATE(ZELAMG(NGPTOTG,1),ZELATG(NGPTOTG,1))
   ALLOCATE(ZELAM(NGPTOT,1),ZELAT(NGPTOT,1))
 
-  imainproc=1
+  IMAINPROC=1
 
   ZCUCONVCA(:,1)=RCUCONVCA
 
 !get whole fields on 1 processor
 
-  CALL GATHERGPF(ZCUCONVCA(:,1),ZCUCONVCAG,1,imainproc)
-  CALL GATHERGPF(ZELAM(:,1),ZELAMG,1,imainproc)
-  CALL GATHERGPF(ZELAT(:,1),ZELATG,1,imainproc)
+  CALL GATHERGPF(ZCUCONVCA(:,1),ZCUCONVCAG,1,IMAINPROC)
+  CALL GATHERGPF(ZELAM(:,1),ZELAMG,1,IMAINPROC)
+  CALL GATHERGPF(ZELAT(:,1),ZELATG,1,IMAINPROC)
 
 !binary output of wind for debugging
-  IF (imainproc == MYPROC) THEN
-    write(clfname,'(A,I4.4,A)') 'CA',KSTEP,'.dat'
-    call write_field(clfname, REAL(ZCUCONVCAG(:,1),JPRB), NGPTOTG, 1)
+  IF (IMAINPROC == MYPROC) THEN
+    WRITE(CLFNAME,'(A,I4.4,A)') 'CA',KSTEP,'.dat'
+    CALL WRITE_FIELD(CLFNAME, REAL(ZCUCONVCAG(:,1),JPRB), NGPTOTG, 1)
     IF (KSTEP == 0) THEN
-      write(clfname3,'(A,I4.4,A)') 'LO',KSTEP,'.dat'
-      write(clfname4,'(A,I4.4,A)') 'LA',KSTEP,'.dat'
-      call write_field(clfname3, REAL(ZELAMG(:,1),JPRB), NGPTOTG, 1)
-      call write_field(clfname4, REAL(ZELATG(:,1),JPRB), NGPTOTG, 1)
+      WRITE(CLFNAME3,'(A,I4.4,A)') 'LO',KSTEP,'.dat'
+      WRITE(CLFNAME4,'(A,I4.4,A)') 'LA',KSTEP,'.dat'
+      CALL WRITE_FIELD(CLFNAME3, REAL(ZELAMG(:,1),JPRB), NGPTOTG, 1)
+      CALL WRITE_FIELD(CLFNAME4, REAL(ZELATG(:,1),JPRB), NGPTOTG, 1)
     ENDIF
   ENDIF
 

@@ -82,7 +82,7 @@ SELECT CASE (TRIM(CDMODE))
   CASE("mult")
 
     DO J =1, KN
-      PQ(j) = DOT_PRODUCT(ZG(J,1:J),PV(1:J))
+      PQ(J) = DOT_PRODUCT(ZG(J,1:J),PV(1:J))
     ENDDO
    
   ! 2.2 Use Cholesky matrix to solve for PQ in PU * PQ = PV

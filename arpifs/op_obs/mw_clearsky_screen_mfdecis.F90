@@ -63,7 +63,7 @@ INTEGER(KIND=JPIM), INTENT(OUT):: KREJECT(:)  ! Rejection flag (output)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB)     :: ZLWP_T1, ZLWP_T1b, ZLWP_T1c, ZLWP_T2, ZWIN1_T, ZWIN2_T
+REAL(KIND=JPRB)     :: ZLWP_T1, ZLWP_T1B, ZLWP_T1C, ZLWP_T2, ZWIN1_T, ZWIN2_T
 REAL(KIND=JPRB)     :: ZSCATT_SEA, ZSCATT_LAND
 INTEGER(KIND=JPIM)  :: IWIN1_CH, IWIN2_CH
 INTEGER(KIND=JPIM)  :: IREJECT(SIZE(KREJECT)), ISOFT(SIZE(KREJECT))
@@ -170,7 +170,7 @@ SELECT CASE (KSENSOR)
     ! Quality control: cloud/rain
 
     ZLWP_T1 = 0.12_JPRB  ! LWP Threshold for clouds (very-low peaking channels)
-    ZLWP_T1b = 0.15_JPRB ! LWP Threshold for clouds (     low peaking channels)
+    ZLWP_T1B = 0.15_JPRB ! LWP Threshold for clouds (     low peaking channels)
     ZLWP_T2 = 0.3_JPRB   ! LWP Threshold for rain
     IWIN1_CH = 5         ! Window channel number (temperature channels)
     ZWIN1_T = 0.7_JPRB   ! Window channel first guess threshold
@@ -192,7 +192,7 @@ SELECT CASE (KSENSOR)
     ! Reject if LWP is too large (over open sea)
     CALL FLAG_LWP(IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1, ZLWP_T2, &
                 & (/ 1, 2, 3, 4, 5, 6, 7, 16, 17, 18 /))
-    CALL FLAG_LWP(IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1b, ZLWP_T2, &
+    CALL FLAG_LWP(IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1B, ZLWP_T2, &
                 & (/ 8, 19, 20 /))
 
     ! Reject if scatter index is too large 
@@ -216,8 +216,8 @@ SELECT CASE (KSENSOR)
     ! Quality control: cloud/rain
 
     ZLWP_T1 = 0.015_JPRB  ! LWP Threshold for clouds (very-low peaking channels)
-    ZLWP_T1b = 0.12_JPRB  ! LWP Threshold for clouds (T    low peaking channels)
-    ZLWP_T1c = 0.10_JPRB  ! LWP Threshold for clouds (HU               channels)
+    ZLWP_T1B = 0.12_JPRB  ! LWP Threshold for clouds (T    low peaking channels)
+    ZLWP_T1C = 0.10_JPRB  ! LWP Threshold for clouds (HU               channels)
     ZLWP_T2 = 0.3_JPRB    ! LWP Threshold for rain
     IWIN1_CH = 2          ! Window channel number (temperature channels)
     ZWIN1_T = 0.7_JPRB    ! Window channel first guess threshold
@@ -238,9 +238,9 @@ SELECT CASE (KSENSOR)
     ENDIF
 
     ! Reject if LWP is too large (over open sea)
-    CALL FLAG_LWP(IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1b, ZLWP_T2, &
+    CALL FLAG_LWP(IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1B, ZLWP_T2, &
                 & (/ 1, 2, 3, 4, 5 /))
-    CALL FLAG_LWP(IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1c, ZLWP_T2, &
+    CALL FLAG_LWP(IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1C, ZLWP_T2, &
                 & (/ 8, 9, 10, 11 /))
     CALL FLAG_LWP(IREJECT, KOBS, PLS5, PCI5, PTS5, ZLWP_T1, ZLWP_T2, &
                 & (/ 12, 13, 14, 15, 16, 17, 18 /))

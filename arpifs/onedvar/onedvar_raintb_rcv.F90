@@ -14,8 +14,8 @@
 !        A. Geer       23-Oct-2006  Check M1QN3 failure codes, info to ODB
 !     ------------------------------------------------------------------
 
-SUBROUTINE ONEDVAR_RAINTB_RCV( kstart, kend, KCOPROC, KT, &
- &      kid_dv     , &   ! out: q/c indicator                         
+SUBROUTINE ONEDVAR_RAINTB_RCV( KSTART, KEND, KCOPROC, KT, &
+ &      KID_DV     , &   ! out: q/c indicator                         
  &      kit_dv     , &   ! out: no. of iterations  
  &      kis_dv     , &   ! out: no. of simulations 
  &      pepsg      , &   ! out: ratio of gradient norms = convergence test 
@@ -47,13 +47,13 @@ USE MPL_MODULE,ONLY : MPL_RECV
 
 IMPLICIT NONE
 
-integer (kind=jpim), intent (in) :: kstart, kend, KCOPROC, KT
-integer (kind=jpim), intent (inout), dimension (YRDIM%nproma)   :: kid_dv
-integer (kind=jpim), intent (  out), dimension (YRDIM%nproma)   :: kit_dv, kis_dv, kim_dv
-real (kind=jprb), intent (  out), dimension (YRDIM%nproma)   :: pepsg
+INTEGER (KIND=JPIM), INTENT (IN) :: KSTART, KEND, KCOPROC, KT
+INTEGER (KIND=JPIM), INTENT (INOUT), DIMENSION (YRDIM%NPROMA)   :: KID_DV
+INTEGER (KIND=JPIM), INTENT (  OUT), DIMENSION (YRDIM%NPROMA)   :: KIT_DV, KIS_DV, KIM_DV
+REAL (KIND=JPRB), INTENT (  OUT), DIMENSION (YRDIM%NPROMA)   :: PEPSG
 
-real (kind=jprb), intent (out), dimension (YRDIM%nproma) :: &
-    & pu_10m_an  , &    ! out: 2-d 10m u wind, AN
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YRDIM%NPROMA) :: &
+    & PU_10M_AN  , &    ! out: 2-d 10m u wind, AN
     & pv_10m_an  , &    ! out: 2-d 10m v wind, AN  
     & ptcwv_fg   , &    ! out: 2-d TCWV, FG
     & ptcwv_an   , &    ! out: 2-d TCWV, AN
@@ -65,14 +65,14 @@ real (kind=jprb), intent (out), dimension (YRDIM%nproma) :: &
     & prco_an    , &    ! out: 2-d conv.  precip. @ sfc, AN
     & pco               ! out: 2-d cost function ratio, Jo_1/Jo_n 
 
-real (kind=jprb), intent (out), dimension (YRDIM%nproma,NMAX_CHANNELS) :: &
-    & ptb_fg     , &    ! out: 3-d TB, FG
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YRDIM%NPROMA,NMAX_CHANNELS) :: &
+    & PTB_FG     , &    ! out: 3-d TB, FG
     & ptb_an     , &    ! out: 3-d TB, AN
     & ptb_er     , &    ! out: 3-d TB, Error
     & ptb_bi     , &    ! out: 3-d TB, Bias
     & ptb_fg_3d         ! out: 3-d TB, FG from 3D model clouds not 1D 
 
-real (kind=jprb), intent (out), dimension (YRDIM%nproma,MFLDS_1DDIAG) :: p1ddiag
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YRDIM%NPROMA,MFLDS_1DDIAG) :: P1DDIAG
 
 INTEGER(KIND=JPIM) :: ISTJ, IEND, ILEN, IOFF, ICH
 REAL(KIND=JPRB)    :: ZRBF(3+11*YRDIM%NPROMA+5*YRDIM%NPROMA*NMAX_CHANNELS), ZNBF(YRDIM%NPROMA), &
@@ -82,67 +82,67 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_RCV',0,ZHOOK_HANDLE)
 ASSOCIATE(NPROMA=>YRDIM%NPROMA)
-    ISTJ=kstart
-    IEND=kend
+    ISTJ=KSTART
+    IEND=KEND
     ILEN =IEND-ISTJ
     CALL MPL_RECV(IRBF,KTAG=KT+100,KSOURCE=KCOPROC,CDSTRING='ONEDVAR_RAINTB_RCV:')
     CALL MPL_RECV(ZRBF,KTAG=KT,KSOURCE=KCOPROC,CDSTRING='ONEDVAR_RAINTB_RCV:')
     CALL MPL_RECV(ZNBF,KTAG=KT+101,KSOURCE=KCOPROC,CDSTRING='ONEDVAR_RAINTB_RCV:')
     CALL MPL_RECV(ZDIAG,KTAG=KT+102,KSOURCE=KCOPROC,CDSTRING='ONEDVAR_RAINTB_RCV:')
 
-    pepsg(ISTJ:IEND)       = ZNBF(1:1+ILEN)
-    p1ddiag(ISTJ:IEND,:)   = ZDIAG(1:1+ILEN,:)
+    PEPSG(ISTJ:IEND)       = ZNBF(1:1+ILEN)
+    P1DDIAG(ISTJ:IEND,:)   = ZDIAG(1:1+ILEN,:)
 
     IOFF=1
-    kid_dv(ISTJ:IEND)          = IRBF(IOFF:IOFF+ILEN)
+    KID_DV(ISTJ:IEND)          = IRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    kit_dv(ISTJ:IEND)          = IRBF(IOFF:IOFF+ILEN)
+    KIT_DV(ISTJ:IEND)          = IRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    kis_dv(ISTJ:IEND)          = IRBF(IOFF:IOFF+ILEN)
+    KIS_DV(ISTJ:IEND)          = IRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    kim_dv(ISTJ:IEND)          = IRBF(IOFF:IOFF+ILEN)
+    KIM_DV(ISTJ:IEND)          = IRBF(IOFF:IOFF+ILEN)
 
     IOFF=4
-    pu_10m_an(ISTJ:IEND)       = ZRBF(IOFF:IOFF+ILEN)
+    PU_10M_AN(ISTJ:IEND)       = ZRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    pv_10m_an(ISTJ:IEND)       = ZRBF(IOFF:IOFF+ILEN)
+    PV_10M_AN(ISTJ:IEND)       = ZRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    prst_fg(ISTJ:IEND)         = ZRBF(IOFF:IOFF+ILEN)
+    PRST_FG(ISTJ:IEND)         = ZRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    prco_fg(ISTJ:IEND)         = ZRBF(IOFF:IOFF+ILEN)
+    PRCO_FG(ISTJ:IEND)         = ZRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    prst_an(ISTJ:IEND)         = ZRBF(IOFF:IOFF+ILEN)
+    PRST_AN(ISTJ:IEND)         = ZRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    prco_an(ISTJ:IEND)         = ZRBF(IOFF:IOFF+ILEN)
+    PRCO_AN(ISTJ:IEND)         = ZRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    ptcwv_fg(ISTJ:IEND)        = ZRBF(IOFF:IOFF+ILEN)
+    PTCWV_FG(ISTJ:IEND)        = ZRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    ptcwv_an(ISTJ:IEND)        = ZRBF(IOFF:IOFF+ILEN)
+    PTCWV_AN(ISTJ:IEND)        = ZRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    ptcwv_fg_er(ISTJ:IEND)     = ZRBF(IOFF:IOFF+ILEN)
+    PTCWV_FG_ER(ISTJ:IEND)     = ZRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    ptcwv_an_er(ISTJ:IEND)     = ZRBF(IOFF:IOFF+ILEN)
+    PTCWV_AN_ER(ISTJ:IEND)     = ZRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
-    pco(ISTJ:IEND)             = ZRBF(IOFF:IOFF+ILEN)
+    PCO(ISTJ:IEND)             = ZRBF(IOFF:IOFF+ILEN)
     IOFF=IOFF+NPROMA
     DO ICH=1,NMAX_CHANNELS
-      ptb_fg(ISTJ:IEND,ICH) = ZRBF(IOFF:IOFF+ILEN)
+      PTB_FG(ISTJ:IEND,ICH) = ZRBF(IOFF:IOFF+ILEN)
       IOFF=IOFF+NPROMA
     ENDDO
     DO ICH=1,NMAX_CHANNELS
-      ptb_an(ISTJ:IEND,ICH) = ZRBF(IOFF:IOFF+ILEN)
+      PTB_AN(ISTJ:IEND,ICH) = ZRBF(IOFF:IOFF+ILEN)
       IOFF=IOFF+NPROMA
     ENDDO
     DO ICH=1,NMAX_CHANNELS
-      ptb_er(ISTJ:IEND,ICH) = ZRBF(IOFF:IOFF+ILEN)
+      PTB_ER(ISTJ:IEND,ICH) = ZRBF(IOFF:IOFF+ILEN)
       IOFF=IOFF+NPROMA
     ENDDO
     DO ICH=1,NMAX_CHANNELS
-      ptb_bi(ISTJ:IEND,ICH) = ZRBF(IOFF:IOFF+ILEN)
+      PTB_BI(ISTJ:IEND,ICH) = ZRBF(IOFF:IOFF+ILEN)
       IOFF=IOFF+NPROMA
     ENDDO
     DO ICH=1,NMAX_CHANNELS
-      ptb_fg_3d(ISTJ:IEND,ICH) = ZRBF(IOFF:IOFF+ILEN)
+      PTB_FG_3D(ISTJ:IEND,ICH) = ZRBF(IOFF:IOFF+ILEN)
       IOFF=IOFF+NPROMA
     ENDDO
     

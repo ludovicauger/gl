@@ -1,4 +1,4 @@
-SUBROUTINE SUSPGPG(PFPDAT,KPARAM)
+SUBROUTINE SUSPGPG(YDGFL,PFPDAT,KPARAM)
 
 !**** *SUSPGPG*  - Initialize some upper air gridpoint fields from
 !                  spectral GRIB.
@@ -38,13 +38,14 @@ SUBROUTINE SUSPGPG(PFPDAT,KPARAM)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jan 2010): remove useless variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMGFL   , ONLY : YRGFL
 USE YOMMP    , ONLY : YRMP
 USE YOM_YGFL , ONLY : YGFL
 
@@ -52,11 +53,10 @@ USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
 REAL(KIND=JPRB),INTENT(IN)       :: PFPDAT(YRDIMV%NFLEVL,YRDIM%NSPEC2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPARAM 
-
 !     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) ::  IPT,JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -67,7 +67,7 @@ IF (LHOOK) CALL DR_HOOK('SUSPGPG',0,ZHOOK_HANDLE)
 ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
  & NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, NSPEC2=>YRDIM%NSPEC2, &
  & NFLEVL=>YRDIMV%NFLEVL, &
- & GFL=>YRGFL%GFL, &
+ & GFL=>YDGFL%GFL, &
  & NBSETLEV=>YRMP%NBSETLEV)
 !     ------------------------------------------------------------------
 

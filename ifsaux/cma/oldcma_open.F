@@ -1,9 +1,9 @@
-      SUBROUTINE oldCMA_OPEN(kunit, cdfilnam, cdmode,                   &
-     &                    kinfo, kinfo_len, kret)
+      SUBROUTINE OLDCMA_OPEN(KUNIT, CDFILNAM, CDMODE,                   &
+     &                    KINFO, KINFO_LEN, KRET)
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      implicit none
+      IMPLICIT NONE
 
 !
 !***  SUBROUTINE oldCMA_OPEN(kunit, cdfilnam, cdmode, kinfo, kinfo_len, kret)
@@ -28,19 +28,19 @@
 !     Coded in Fortran-90
 !
 !***  Input variables
-      CHARACTER(LEN=*), intent(in) :: cdfilnam ! Filename
-      CHARACTER(LEN=*), intent(in) :: cdmode   ! Open mode: 'r'=read,
+      CHARACTER(LEN=*), INTENT(IN) :: CDFILNAM ! Filename
+      CHARACTER(LEN=*), INTENT(IN) :: CDMODE   ! Open mode: 'r'=read,
                                             ! 'w'=write, 'a'=append
-      INTEGER(KIND=JPIM), intent(in)  :: kinfo_len     ! Length of the info vector
+      INTEGER(KIND=JPIM), INTENT(IN)  :: KINFO_LEN     ! Length of the info vector
 !***  Output variables
-      INTEGER(KIND=JPIM), intent(out) :: kunit         ! PBIO file pointer
-      INTEGER(KIND=JPIM), intent(out) :: kret          ! Return code
+      INTEGER(KIND=JPIM), INTENT(OUT) :: KUNIT         ! PBIO file pointer
+      INTEGER(KIND=JPIM), INTENT(OUT) :: KRET          ! Return code
                                             !  0 = OK
                                             ! -1 = Couldn't open file
                                             ! -2 = Invalid file name
                                             ! -3 = Invalid open mode
                                             ! -4 = Invalid file length
-      INTEGER(KIND=JPIM), intent(out) :: kinfo(kinfo_len)
+      INTEGER(KIND=JPIM), INTENT(OUT) :: KINFO(KINFO_LEN)
                                 ! Information vector (if mode='r')
                                 ! (1) = # of DDRs
                                 ! (2) = total length of DDRs in dp-words
@@ -51,13 +51,13 @@
 !-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
-      LOGICAL :: ll_open_read, ll_first_ddr, ll_file_exist
-      INTEGER(KIND=JPIM) :: iret_pbio, j, ichunk
-      INTEGER(KIND=JPIM) :: inext_ddr_len
-      INTEGER(KIND=JPIM) :: inum_ddrs, ilen_ddrs, ilen_cma, ilen_total
-      REAL(KIND=JPRB) :: zinfo(6), ztmp(64)
-      INTEGER(KIND=JPIM) :: nobytes
-      REAL(KIND=JPRB) :: zitem
+      LOGICAL :: LL_OPEN_READ, LL_FIRST_DDR, LL_FILE_EXIST
+      INTEGER(KIND=JPIM) :: IRET_PBIO, J, ICHUNK
+      INTEGER(KIND=JPIM) :: INEXT_DDR_LEN
+      INTEGER(KIND=JPIM) :: INUM_DDRS, ILEN_DDRS, ILEN_CMA, ILEN_TOTAL
+      REAL(KIND=JPRB) :: ZINFO(6), ZTMP(64)
+      INTEGER(KIND=JPIM) :: NOBYTES
+      REAL(KIND=JPRB) :: ZITEM
 
 !-----------------------------------------------------------------------
 !
@@ -66,21 +66,21 @@
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDCMA_OPEN',0,ZHOOK_HANDLE)
-      ll_open_read = (cdmode(1:1) == 'r' .or. cdmode(1:1)  == 'R')
+      LL_OPEN_READ = (CDMODE(1:1) == 'r' .OR. CDMODE(1:1)  == 'R')
 
-      if (ll_open_read .and. kinfo_len > 0)     kinfo(:) = 0
+      IF (LL_OPEN_READ .AND. KINFO_LEN > 0)     KINFO(:) = 0
 
-      if (ll_open_read) then
-         inquire(file=cdfilnam, exist=ll_file_exist)
-         if (.not. ll_file_exist) then
-            kret = -1
+      IF (LL_OPEN_READ) THEN
+         INQUIRE(FILE=CDFILNAM, EXIST=LL_FILE_EXIST)
+         IF (.NOT. LL_FILE_EXIST) THEN
+            KRET = -1
             IF (LHOOK) CALL DR_HOOK('OLDCMA_OPEN',1,ZHOOK_HANDLE)
-            return
-         endif
-      endif
+            RETURN
+         ENDIF
+      ENDIF
 
-      call PBOPEN(kunit, cdfilnam, cdmode(1:1), iret_pbio)
-      kret = iret_pbio
+      CALL PBOPEN(KUNIT, CDFILNAM, CDMODE(1:1), IRET_PBIO)
+      KRET = IRET_PBIO
 
 !-----------------------------------------------------------------------
 !
@@ -88,87 +88,87 @@
 !        ---------------------------------------------------------------------
 !
 
-      inquire(iolength=nobytes) zitem
-      if (nobytes /= 8) then
-         kret = -3
+      INQUIRE(IOLENGTH=NOBYTES) ZITEM
+      IF (NOBYTES /= 8) THEN
+         KRET = -3
          IF (LHOOK) CALL DR_HOOK('OLDCMA_OPEN',1,ZHOOK_HANDLE)
-         return
-      endif
+         RETURN
+      ENDIF
 
-      if (kret == 0 .and. ll_open_read .and. kinfo_len > 0) then
+      IF (KRET == 0 .AND. LL_OPEN_READ .AND. KINFO_LEN > 0) THEN
 
 !
 !     2.0 Get the length of the CMA-file in bytes
 !
 
-         call UTIL_STAT(kunit, ilen_total)
+         CALL UTIL_STAT(KUNIT, ILEN_TOTAL)
 
 !
 !     2.1 Loop over the all DDR-blocks found
 !
 
-         zinfo(:) = 0
-         ll_first_ddr = .true.
-         inum_ddrs = 0
-         ilen_ddrs = 0
-         ichunk = size(ztmp)
+         ZINFO(:) = 0
+         LL_FIRST_DDR = .TRUE.
+         INUM_DDRS = 0
+         ILEN_DDRS = 0
+         ICHUNK = SIZE(ZTMP)
 
-         LOOP : do
-            call oldCMA_READ(kunit, ztmp, ichunk, -1, iret_pbio)
+         LOOP : DO
+            CALL OLDCMA_READ(KUNIT, ZTMP, ICHUNK, -1, IRET_PBIO)
 
-            if (ll_first_ddr) then
-               zinfo(3) = ztmp(27) !  # of observations/reports
+            IF (LL_FIRST_DDR) THEN
+               ZINFO(3) = ZTMP(27) !  # of observations/reports
 !***  Warning:                 ^^  index is (very much) subject to change !!!
-               zinfo(4) = ztmp(51) !  total length of report data
+               ZINFO(4) = ZTMP(51) !  total length of report data
 !***  Warning:                 ^^  index is (very much) subject to change !!!
-               zinfo(5) = ztmp(22) !  max len of CMA-report
+               ZINFO(5) = ZTMP(22) !  max len of CMA-report
 !***  Warning:                 ^^  index is (very much) subject to change !!!
-               zinfo(6) = ztmp(26) !  max obstype
+               ZINFO(6) = ZTMP(26) !  max obstype
 !***  Warning:                 ^^  index is (very much) subject to change !!!
-               ll_first_ddr = .false.
-            endif
+               LL_FIRST_DDR = .FALSE.
+            ENDIF
 
-            inum_ddrs = inum_ddrs + 1       ! # of DDRs
-            ilen_ddrs = ilen_ddrs + ztmp(1) ! total length of DDRs
+            INUM_DDRS = INUM_DDRS + 1       ! # of DDRs
+            ILEN_DDRS = ILEN_DDRS + ZTMP(1) ! total length of DDRs
 !***  Warning:                    ^^^^^^^^^   may, but unlikely to change !!!
 
-            inext_ddr_len = ztmp(8)
+            INEXT_DDR_LEN = ZTMP(8)
 !***  Warning:                   ^  the index may change !!!
 
-            if (inext_ddr_len <= 0) exit LOOP
+            IF (INEXT_DDR_LEN <= 0) EXIT LOOP
 
-            call PBSEEK(kunit, nobytes * ilen_ddrs, 0, iret_pbio)
-            ichunk = 8
-         enddo LOOP
+            CALL PBSEEK(KUNIT, NOBYTES * ILEN_DDRS, 0, IRET_PBIO)
+            ICHUNK = 8
+         ENDDO LOOP
 
-         zinfo(1) = inum_ddrs
-         zinfo(2) = ilen_ddrs
+         ZINFO(1) = INUM_DDRS
+         ZINFO(2) = ILEN_DDRS
 
 !
 !     2.2 Check that file length agree with DDRs + CMA lengths
 !
 
-         ilen_cma = zinfo(4)
+         ILEN_CMA = ZINFO(4)
 
-         if (ilen_total /= nobytes*(ilen_ddrs + ilen_cma)) then
-            kret = -4           ! Error
-         endif
+         IF (ILEN_TOTAL /= NOBYTES*(ILEN_DDRS + ILEN_CMA)) THEN
+            KRET = -4           ! Error
+         ENDIF
 
 !
 !     2.3 Copy as much as possible from "zinfo" to "kinfo"
 !
 
-         do j=1,min(size(zinfo),kinfo_len)
-            kinfo(j) = zinfo(j)
-         enddo
+         DO J=1,MIN(SIZE(ZINFO),KINFO_LEN)
+            KINFO(J) = ZINFO(J)
+         ENDDO
 
 !
 !     2.4 Reposition the file to beginning as if nothing happened
 !
 
-         call oldCMA_REWIND(kunit, iret_pbio)
+         CALL OLDCMA_REWIND(KUNIT, IRET_PBIO)
 
-      endif
+      ENDIF
 
       IF (LHOOK) CALL DR_HOOK('OLDCMA_OPEN',1,ZHOOK_HANDLE)
-      END SUBROUTINE oldCMA_OPEN
+      END SUBROUTINE OLDCMA_OPEN

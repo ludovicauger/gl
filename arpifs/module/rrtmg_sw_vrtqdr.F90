@@ -3,7 +3,7 @@
 !     revision:  $Revision: 1.4 $
 !     created:   $Date: 2009/05/22 22:22:22 $
 !
-      module rrtmg_sw_vrtqdr
+      MODULE RRTMG_SW_VRTQDR
 
 !  --------------------------------------------------------------------------
 ! |                                                                          |
@@ -21,15 +21,15 @@
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !      use parrrsw, only: ngptsw
 
-      implicit none
+      IMPLICIT NONE
 
-      contains
+      CONTAINS
 
 ! --------------------------------------------------------------------------
-      subroutine vrtqdr_sw(klev, kw, &
-                           & pref, prefd, ptra, ptrad, &
-                           & pdbt, prdnd, prup, prupd, ptdbt, &
-                           & pfd, pfu)
+      SUBROUTINE VRTQDR_SW(KLEV, KW, &
+                           & PREF, PREFD, PTRA, PTRAD, &
+                           & PDBT, PRDND, PRUP, PRUPD, PTDBT, &
+                           & PFD, PFU)
 ! --------------------------------------------------------------------------
  
 ! Purpose: This routine performs the vertical quadrature integration
@@ -50,44 +50,44 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 ! Input
 
-      integer(kind=JPIM), intent (in) :: klev                   ! number of model layers
-      integer(kind=JPIM), intent (in) :: kw                     ! g-point index
+      INTEGER(KIND=JPIM), INTENT (IN) :: KLEV                   ! number of model layers
+      INTEGER(KIND=JPIM), INTENT (IN) :: KW                     ! g-point index
 
-      real(kind=JPRB), intent(in) :: pref(:)                    ! direct beam reflectivity
+      REAL(KIND=JPRB), INTENT(IN) :: PREF(:)                    ! direct beam reflectivity
                                                               !   Dimensions: (nlayers+1)
-      real(kind=JPRB), intent(in) :: prefd(:)                   ! diffuse beam reflectivity
+      REAL(KIND=JPRB), INTENT(IN) :: PREFD(:)                   ! diffuse beam reflectivity
                                                               !   Dimensions: (nlayers+1)
-      real(kind=JPRB), intent(in) :: ptra(:)                    ! direct beam transmissivity
+      REAL(KIND=JPRB), INTENT(IN) :: PTRA(:)                    ! direct beam transmissivity
                                                               !   Dimensions: (nlayers+1)
-      real(kind=JPRB), intent(in) :: ptrad(:)                   ! diffuse beam transmissivity
-                                                              !   Dimensions: (nlayers+1)
-
-      real(kind=JPRB), intent(in) :: pdbt(:)
-                                                              !   Dimensions: (nlayers+1)
-      real(kind=JPRB), intent(in) :: ptdbt(:)
+      REAL(KIND=JPRB), INTENT(IN) :: PTRAD(:)                   ! diffuse beam transmissivity
                                                               !   Dimensions: (nlayers+1)
 
-      real(kind=JPRB), intent(inout) :: prdnd(:)
+      REAL(KIND=JPRB), INTENT(IN) :: PDBT(:)
                                                               !   Dimensions: (nlayers+1)
-      real(kind=JPRB), intent(inout) :: prup(:)
+      REAL(KIND=JPRB), INTENT(IN) :: PTDBT(:)
                                                               !   Dimensions: (nlayers+1)
-      real(kind=JPRB), intent(inout) :: prupd(:)
+
+      REAL(KIND=JPRB), INTENT(INOUT) :: PRDND(:)
+                                                              !   Dimensions: (nlayers+1)
+      REAL(KIND=JPRB), INTENT(INOUT) :: PRUP(:)
+                                                              !   Dimensions: (nlayers+1)
+      REAL(KIND=JPRB), INTENT(INOUT) :: PRUPD(:)
                                                               !   Dimensions: (nlayers+1)
 
 ! Output
-      real(kind=JPRB), intent(out) :: pfd(:,:)                  ! downwelling flux (W/m2)
+      REAL(KIND=JPRB), INTENT(OUT) :: PFD(:,:)                  ! downwelling flux (W/m2)
                                                               !   Dimensions: (nlayers+1,ngptsw)
                                                               ! unadjusted for earth/sun distance or zenith angle
-      real(kind=JPRB), intent(out) :: pfu(:,:)                  ! upwelling flux (W/m2)
+      REAL(KIND=JPRB), INTENT(OUT) :: PFU(:,:)                  ! upwelling flux (W/m2)
                                                               !   Dimensions: (nlayers+1,ngptsw)
                                                               ! unadjusted for earth/sun distance or zenith angle
 
 ! Local
 
-      integer(kind=JPIM) :: ikp, ikx, jk
+      INTEGER(KIND=JPIM) :: IKP, IKX, JK
 
-      real(kind=JPRB) :: zreflect
-      real(kind=JPRB) :: ztdn(klev+1)  
+      REAL(KIND=JPRB) :: ZREFLECT
+      REAL(KIND=JPRB) :: ZTDN(KLEV+1)  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! Definitions
 !
@@ -104,55 +104,55 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! Link lowest layer with surface
 IF (LHOOK) CALL DR_HOOK('rrtmg_sw_vrtqdr',0,ZHOOK_HANDLE)
 
-      zreflect = 1._JPRB / (1._JPRB - prefd(klev+1) * prefd(klev))
-      prup(klev) = pref(klev) + (ptrad(klev) * &
-                 & ((ptra(klev) - pdbt(klev)) * prefd(klev+1) + &
-                 &  pdbt(klev) * pref(klev+1))) * zreflect
-      prupd(klev) = prefd(klev) + ptrad(klev) * ptrad(klev) * &
-                    & prefd(klev+1) * zreflect
+      ZREFLECT = 1._JPRB / (1._JPRB - PREFD(KLEV+1) * PREFD(KLEV))
+      PRUP(KLEV) = PREF(KLEV) + (PTRAD(KLEV) * &
+                 & ((PTRA(KLEV) - PDBT(KLEV)) * PREFD(KLEV+1) + &
+                 &  PDBT(KLEV) * PREF(KLEV+1))) * ZREFLECT
+      PRUPD(KLEV) = PREFD(KLEV) + PTRAD(KLEV) * PTRAD(KLEV) * &
+                    & PREFD(KLEV+1) * ZREFLECT
 
 ! Pass from bottom to top 
 
-      do jk = 1,klev-1
-         ikp = klev+1-jk                       
-         ikx = ikp-1
-         zreflect = 1._JPRB / (1._JPRB -prupd(ikp) * prefd(ikx))
-         prup(ikx) = pref(ikx) + (ptrad(ikx) * &
-                   & ((ptra(ikx) - pdbt(ikx)) * prupd(ikp) + &
-                   &  pdbt(ikx) * prup(ikp))) * zreflect
-         prupd(ikx) = prefd(ikx) + ptrad(ikx) * ptrad(ikx) * &
-                      & prupd(ikp) * zreflect
-      enddo
+      DO JK = 1,KLEV-1
+         IKP = KLEV+1-JK                       
+         IKX = IKP-1
+         ZREFLECT = 1._JPRB / (1._JPRB -PRUPD(IKP) * PREFD(IKX))
+         PRUP(IKX) = PREF(IKX) + (PTRAD(IKX) * &
+                   & ((PTRA(IKX) - PDBT(IKX)) * PRUPD(IKP) + &
+                   &  PDBT(IKX) * PRUP(IKP))) * ZREFLECT
+         PRUPD(IKX) = PREFD(IKX) + PTRAD(IKX) * PTRAD(IKX) * &
+                      & PRUPD(IKP) * ZREFLECT
+      ENDDO
     
 ! Upper boundary conditions
 
-      ztdn(1) = 1._JPRB
-      prdnd(1) = 0._JPRB
-      ztdn(2) = ptra(1)
-      prdnd(2) = prefd(1)
+      ZTDN(1) = 1._JPRB
+      PRDND(1) = 0._JPRB
+      ZTDN(2) = PTRA(1)
+      PRDND(2) = PREFD(1)
 
 ! Pass from top to bottom
 
-      do jk = 2,klev
-         ikp = jk+1
-         zreflect = 1._JPRB / (1._JPRB - prefd(jk) * prdnd(jk))
-         ztdn(ikp) = ptdbt(jk) * ptra(jk) + &
-                    & (ptrad(jk) * ((ztdn(jk) - ptdbt(jk)) + &
-                    & ptdbt(jk) * pref(jk) * prdnd(jk))) * zreflect
-         prdnd(ikp) = prefd(jk) + ptrad(jk) * ptrad(jk) * &
-                      & prdnd(jk) * zreflect
-      enddo
+      DO JK = 2,KLEV
+         IKP = JK+1
+         ZREFLECT = 1._JPRB / (1._JPRB - PREFD(JK) * PRDND(JK))
+         ZTDN(IKP) = PTDBT(JK) * PTRA(JK) + &
+                    & (PTRAD(JK) * ((ZTDN(JK) - PTDBT(JK)) + &
+                    & PTDBT(JK) * PREF(JK) * PRDND(JK))) * ZREFLECT
+         PRDND(IKP) = PREFD(JK) + PTRAD(JK) * PTRAD(JK) * &
+                      & PRDND(JK) * ZREFLECT
+      ENDDO
     
 ! Up and down-welling fluxes at levels
 
-      do jk = 1,klev+1
-         zreflect = 1._JPRB / (1._JPRB - prdnd(jk) * prupd(jk))
-         pfu(jk,kw) = (ptdbt(jk) * prup(jk) + &
-                      & (ztdn(jk) - ptdbt(jk)) * prupd(jk)) * zreflect
-         pfd(jk,kw) = ptdbt(jk) + (ztdn(jk) - ptdbt(jk)+ &
-                      & ptdbt(jk) * prup(jk) * prdnd(jk)) * zreflect
-      enddo
+      DO JK = 1,KLEV+1
+         ZREFLECT = 1._JPRB / (1._JPRB - PRDND(JK) * PRUPD(JK))
+         PFU(JK,KW) = (PTDBT(JK) * PRUP(JK) + &
+                      & (ZTDN(JK) - PTDBT(JK)) * PRUPD(JK)) * ZREFLECT
+         PFD(JK,KW) = PTDBT(JK) + (ZTDN(JK) - PTDBT(JK)+ &
+                      & PTDBT(JK) * PRUP(JK) * PRDND(JK)) * ZREFLECT
+      ENDDO
 IF (LHOOK) CALL DR_HOOK('rrtmg_sw_vrtqdr',1,ZHOOK_HANDLE)
-      end subroutine vrtqdr_sw
+      END SUBROUTINE VRTQDR_SW
 
-      end module rrtmg_sw_vrtqdr
+      END MODULE RRTMG_SW_VRTQDR

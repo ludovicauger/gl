@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_nr2dtl(KLEV,KHORIZ,&
+SUBROUTINE GPSCALC_NR2DTL(KLEV,KHORIZ,&
 &P_ROC,P_LAT,P_ZG,P_ZG_PRIME,P_REFRAC,P_REFRAC_PRIME, &
 &P_RAD,P_RAD_PRIME,PZ_COMP,PZ_COMP_PRIME,P_NR,P_NR_PRIME, &
 &P_REFRAC_INT,P_REFRAC_INT_PRIME)  
@@ -72,15 +72,15 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC_INT_PRIME(KLEV,KHORIZ)
 
 ! local variables
 
-INTEGER(KIND=JPIM) :: i,j,IKCEN,jj,jk
-REAL(KIND=JPRB) :: zed(KLEV)          ! geometric height
-REAL(KIND=JPRB) :: zed_prime(KLEV)    ! geometric height
+INTEGER(KIND=JPIM) :: I,J,IKCEN,JJ,JK
+REAL(KIND=JPRB) :: ZED(KLEV)          ! geometric height
+REAL(KIND=JPRB) :: ZED_PRIME(KLEV)    ! geometric height
 REAL(KIND=JPRB) :: ZG(KLEV)         ! geopotential including compress
 REAL(KIND=JPRB) :: ZG_PRIME(KLEV)   ! geopotential including compress
 REAL(KIND=JPRB) :: Z_GRAT             ! ratio of g(lat)/g0
 REAL(KIND=JPRB) :: Z_RADIUS           ! effective radius used by List
-REAL(KIND=JPRB) :: fcseradi           ! function to calculate effective radius
-REAL(KIND=JPRB) :: fcsglat            ! g varying with latitude
+REAL(KIND=JPRB) :: FCSERADI           ! function to calculate effective radius
+REAL(KIND=JPRB) :: FCSGLAT            ! g varying with latitude
 
 REAL(KIND=JPRB) :: Z_KVAL,Z_KVAL_PRIME
 REAL(KIND=JPRB) :: Z_RAD_BOT,Z_RAD(KLEV,KHORIZ)
@@ -97,8 +97,8 @@ IKCEN = KHORIZ/2+1
 ! calculate the radius and g values used in the geopotential/geometric height
 ! conversion.
 
-Z_GRAT   = fcsglat(P_LAT)/RG     ! RG is gravity value 9.80...   
-Z_RADIUS = fcseradi(P_LAT)
+Z_GRAT   = FCSGLAT(P_LAT)/RG     ! RG is gravity value 9.80...   
+Z_RADIUS = FCSERADI(P_LAT)
 
 ! calculate the geometric heights
 
@@ -106,8 +106,8 @@ P_RAD(:,:) = RMDI
 P_RAD_PRIME(:,:) = 0.0_JPRB
 P_NR(:,:)  = RMDI
 P_NR_PRIME(:,:)  = 0.0_JPRB 
-zed(:) = 0.0_JPRB
-zed_prime(:) = 0.0_JPRB
+ZED(:) = 0.0_JPRB
+ZED_PRIME(:) = 0.0_JPRB
 
 Z_RAD(:,:) = RMDI
 Z_RAD_PRIME(:,:) = 0.0_JPRB
@@ -118,68 +118,68 @@ P_REFRAC_INT_PRIME(:,:) = 0.0_JPRB
 ! calculate the geometric height of the model levels and interpolate
 
 
-DO j = 1,KHORIZ 
+DO J = 1,KHORIZ 
   
-  DO i=1,KLEV
+  DO I=1,KLEV
 
-    IF ( P_REFRAC(i,j) > 0.0_JPRB ) THEN
+    IF ( P_REFRAC(I,J) > 0.0_JPRB ) THEN
     
     
-     IF (i == 1) THEN
+     IF (I == 1) THEN
     
-       ZG(i) = PZ_COMP(i,j)*P_ZG(i,j)
+       ZG(I) = PZ_COMP(I,J)*P_ZG(I,J)
        
-       ZG_PRIME(i) = PZ_COMP(i,j)*P_ZG_PRIME(i,j) + &
-                   & P_ZG(i,j)*PZ_COMP_PRIME(i,j)        
+       ZG_PRIME(I) = PZ_COMP(I,J)*P_ZG_PRIME(I,J) + &
+                   & P_ZG(I,J)*PZ_COMP_PRIME(I,J)        
               
     ELSE 
     
-       IF (ZG(i-1) == RMDI) THEN 
+       IF (ZG(I-1) == RMDI) THEN 
        
-          ZG(i) = PZ_COMP(i,j)*P_ZG(i,j)
+          ZG(I) = PZ_COMP(I,J)*P_ZG(I,J)
 
-          ZG_PRIME(i) = PZ_COMP(i,j)*P_ZG_PRIME(i,j) + &
-                   & P_ZG(i,j)*PZ_COMP_PRIME(i,j)        
+          ZG_PRIME(I) = PZ_COMP(I,J)*P_ZG_PRIME(I,J) + &
+                   & P_ZG(I,J)*PZ_COMP_PRIME(I,J)        
        ELSE   
      
-          ZG(i) = ZG(i-1) + PZ_COMP(i,j)*(P_ZG(i,j)-P_ZG(i-1,j))   
+          ZG(I) = ZG(I-1) + PZ_COMP(I,J)*(P_ZG(I,J)-P_ZG(I-1,J))   
 
-          ZG_PRIME(i) = ZG_PRIME(i-1) + &
-                   & PZ_COMP(i,j)*(P_ZG_PRIME(i,j)-P_ZG_PRIME(i-1,j)) + &
-                   & (P_ZG(i,j)-P_ZG(i-1,j))*PZ_COMP_PRIME(i,j)            
+          ZG_PRIME(I) = ZG_PRIME(I-1) + &
+                   & PZ_COMP(I,J)*(P_ZG_PRIME(I,J)-P_ZG_PRIME(I-1,J)) + &
+                   & (P_ZG(I,J)-P_ZG(I-1,J))*PZ_COMP_PRIME(I,J)            
 
        ENDIF 
 
     ENDIF 
 
-    zed(i)=ZG(i)/(Z_GRAT - ZG(i)/Z_RADIUS)
+    ZED(I)=ZG(I)/(Z_GRAT - ZG(I)/Z_RADIUS)
       
-    zed_prime(i) = Z_GRAT/(Z_GRAT-ZG(i)/Z_RADIUS)**2 * ZG_PRIME(i)    
+    ZED_PRIME(I) = Z_GRAT/(Z_GRAT-ZG(I)/Z_RADIUS)**2 * ZG_PRIME(I)    
 
 ! calculate radius value
 
-    Z_RAD(i,j) = P_ROC + zed(i) 
+    Z_RAD(I,J) = P_ROC + ZED(I) 
 
-    Z_RAD_PRIME(i,j) = zed_prime(i) 
+    Z_RAD_PRIME(I,J) = ZED_PRIME(I) 
 
 ! calculate the radius times refractive index product.
 
 
-    IF (j == IKCEN) THEN
+    IF (J == IKCEN) THEN
 
-       P_RAD(i,j) = Z_RAD(i,j)
+       P_RAD(I,J) = Z_RAD(I,J)
        
-       P_RAD_PRIME(i,j) = Z_RAD_PRIME(i,j)
+       P_RAD_PRIME(I,J) = Z_RAD_PRIME(I,J)
        
-       P_REFRAC_INT(i,j) = P_REFRAC(i,j)
+       P_REFRAC_INT(I,J) = P_REFRAC(I,J)
        
-       P_REFRAC_INT_PRIME(i,j) = P_REFRAC_PRIME(i,j)
+       P_REFRAC_INT_PRIME(I,J) = P_REFRAC_PRIME(I,J)
        
        
-       P_NR(i,j) = P_RAD(i,j) * (1.0_JPRB+1.0E-6_JPRB*P_REFRAC(i,j))
+       P_NR(I,J) = P_RAD(I,J) * (1.0_JPRB+1.0E-6_JPRB*P_REFRAC(I,J))
 
-       P_NR_PRIME(i,j) = P_RAD_PRIME(i,j)*(1.0_JPRB+1.0E-6_JPRB*P_REFRAC(i,j))+&
-      &P_RAD(i,j)*1.0E-6_JPRB*P_REFRAC_PRIME(i,j)
+       P_NR_PRIME(I,J) = P_RAD_PRIME(I,J)*(1.0_JPRB+1.0E-6_JPRB*P_REFRAC(I,J))+&
+      &P_RAD(I,J)*1.0E-6_JPRB*P_REFRAC_PRIME(I,J)
                 
     ENDIF 
           
@@ -192,43 +192,43 @@ ENDDO
 
 ! now interpolate refractivity to the heights of the central values
 
-DO j = 1,KHORIZ 
+DO J = 1,KHORIZ 
   
-  Z_RAD_BOT = Z_RAD(1,j) - 10.0_JPRB ! allow extrapolation 10 m below surface
+  Z_RAD_BOT = Z_RAD(1,J) - 10.0_JPRB ! allow extrapolation 10 m below surface
  
-  IF (j == IKCEN) CYCLE
+  IF (J == IKCEN) CYCLE
    
-  DO i=1,KLEV
+  DO I=1,KLEV
     
-     jj = 1
+     JJ = 1
        
-     DO jk = 1, KLEV-2
+     DO JK = 1, KLEV-2
 
 ! identify the correct layers
      
-        IF (P_RAD(i,IKCEN) < Z_RAD(jj+1,j)) EXIT
+        IF (P_RAD(I,IKCEN) < Z_RAD(JJ+1,J)) EXIT
           
-        jj = jj + 1  
+        JJ = JJ + 1  
 
      ENDDO   
 
 ! calculate the exponential decay factor
             
-     Z_KVAL = LOG(P_REFRAC(jj,j)/P_REFRAC(jj+1,j))/ &
-&    MAX(1.0_JPRB,(Z_RAD(jj+1,j)-Z_RAD(jj,j)))
+     Z_KVAL = LOG(P_REFRAC(JJ,J)/P_REFRAC(JJ+1,J))/ &
+&    MAX(1.0_JPRB,(Z_RAD(JJ+1,J)-Z_RAD(JJ,J)))
      
      
-     IF (Z_RAD(jj+1,j)-Z_RAD(jj,j) > 1.0_JPRB) THEN
+     IF (Z_RAD(JJ+1,J)-Z_RAD(JJ,J) > 1.0_JPRB) THEN
      
-        Z_KVAL_PRIME = ((Z_KVAL * (Z_RAD_PRIME(jj,j)-Z_RAD_PRIME(jj+1,j))) + &
-        &  (P_REFRAC_PRIME(jj,j)/P_REFRAC(jj,j)-  &
-        &   P_REFRAC_PRIME(jj+1,j)/P_REFRAC(jj+1,j)))/ &
-        &   MAX(1.0_JPRB,(Z_RAD(jj+1,j)-Z_RAD(jj,j)))
+        Z_KVAL_PRIME = ((Z_KVAL * (Z_RAD_PRIME(JJ,J)-Z_RAD_PRIME(JJ+1,J))) + &
+        &  (P_REFRAC_PRIME(JJ,J)/P_REFRAC(JJ,J)-  &
+        &   P_REFRAC_PRIME(JJ+1,J)/P_REFRAC(JJ+1,J)))/ &
+        &   MAX(1.0_JPRB,(Z_RAD(JJ+1,J)-Z_RAD(JJ,J)))
 
      ELSE
      
-        Z_KVAL_PRIME = P_REFRAC_PRIME(jj,j)/P_REFRAC(jj,j)-  &
-        &   P_REFRAC_PRIME(jj+1,j)/P_REFRAC(jj+1,j)
+        Z_KVAL_PRIME = P_REFRAC_PRIME(JJ,J)/P_REFRAC(JJ,J)-  &
+        &   P_REFRAC_PRIME(JJ+1,J)/P_REFRAC(JJ+1,J)
         
      
      ENDIF 
@@ -237,40 +237,40 @@ DO j = 1,KHORIZ
 ! don't extrapolate below surface
 
     
-     IF (P_RAD(i,IKCEN) > Z_RAD_BOT) THEN  ! it has to be above the surface
+     IF (P_RAD(I,IKCEN) > Z_RAD_BOT) THEN  ! it has to be above the surface
           
-         P_REFRAC_INT(i,j) = P_REFRAC(jj,j)*EXP(-Z_KVAL*(P_RAD(i,IKCEN)-Z_RAD(jj,j)))
+         P_REFRAC_INT(I,J) = P_REFRAC(JJ,J)*EXP(-Z_KVAL*(P_RAD(I,IKCEN)-Z_RAD(JJ,J)))
  
-         P_REFRAC_INT_PRIME(i,j) = P_REFRAC_INT(i,j) * ( &
-        &P_REFRAC_PRIME(jj,j)/P_REFRAC(jj,j) - &
-        &Z_KVAL_PRIME*(P_RAD(i,IKCEN)-Z_RAD(jj,j)) - &
-        &Z_KVAL*(P_RAD_PRIME(i,IKCEN)-Z_RAD_PRIME(jj,j)))
+         P_REFRAC_INT_PRIME(I,J) = P_REFRAC_INT(I,J) * ( &
+        &P_REFRAC_PRIME(JJ,J)/P_REFRAC(JJ,J) - &
+        &Z_KVAL_PRIME*(P_RAD(I,IKCEN)-Z_RAD(JJ,J)) - &
+        &Z_KVAL*(P_RAD_PRIME(I,IKCEN)-Z_RAD_PRIME(JJ,J)))
 
 
-         P_RAD(i,j) = P_RAD(i,IKCEN)
+         P_RAD(I,J) = P_RAD(I,IKCEN)
 
-         P_RAD_PRIME(i,j) = P_RAD_PRIME(i,IKCEN)
+         P_RAD_PRIME(I,J) = P_RAD_PRIME(I,IKCEN)
  
-         P_NR(i,j) = P_RAD(i,j) * (1.0_JPRB+1.0E-6_JPRB*P_REFRAC_INT(i,j))  
+         P_NR(I,J) = P_RAD(I,J) * (1.0_JPRB+1.0E-6_JPRB*P_REFRAC_INT(I,J))  
        
-         P_NR_PRIME(i,j) = P_RAD_PRIME(i,j)* &
-        &(1.0_JPRB+1.0E-6_JPRB*P_REFRAC_INT(i,j)) + &
-        &P_RAD(i,j)*1.0E-6_JPRB*P_REFRAC_INT_PRIME(i,j)
+         P_NR_PRIME(I,J) = P_RAD_PRIME(I,J)* &
+        &(1.0_JPRB+1.0E-6_JPRB*P_REFRAC_INT(I,J)) + &
+        &P_RAD(I,J)*1.0E-6_JPRB*P_REFRAC_INT_PRIME(I,J)
        
        
      ELSE
 
 ! below the surfacac missing
          
-         P_REFRAC_INT(i,j) = RMDI
+         P_REFRAC_INT(I,J) = RMDI
  
-         P_REFRAC_INT_PRIME(i,j) = 0.0_JPRB
+         P_REFRAC_INT_PRIME(I,J) = 0.0_JPRB
 
-         P_RAD(i,j) = RMDI
-         P_RAD_PRIME(i,j) = 0.0_JPRB
+         P_RAD(I,J) = RMDI
+         P_RAD_PRIME(I,J) = 0.0_JPRB
 
-         P_NR(i,j) = RMDI
-         P_NR_PRIME(i,j) = 0.0_JPRB
+         P_NR(I,J) = RMDI
+         P_NR_PRIME(I,J) = 0.0_JPRB
 
 
      ENDIF
@@ -284,5 +284,5 @@ ENDDO
  
 IF (LHOOK) CALL DR_HOOK('GPSCALC_NR2DTL',1,ZHOOK_HANDLE)
 
-END SUBROUTINE gpscalc_nr2dtl
+END SUBROUTINE GPSCALC_NR2DTL
 

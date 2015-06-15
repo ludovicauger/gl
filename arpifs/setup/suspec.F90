@@ -1,4 +1,4 @@
-SUBROUTINE SUSPEC(YDSP,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LDSPOR)  
+SUBROUTINE SUSPEC(YDGFL,YDGFL5,YDSP,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LDSPOR)  
 
 !**** *SUSPEC*  - Routine to initialize the spectral fields of the model.
 
@@ -59,8 +59,11 @@ SUBROUTINE SUSPEC(YDSP,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LDSPOR)
 !      K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      P.Marguinaud  10-Oct-2014 Use SUSPECA_GP
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
+USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
@@ -75,15 +78,15 @@ USE SPECTRAL_FIELDS_MOD, ONLY: SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
 TYPE(SPECTRAL_FIELD), INTENT(INOUT)       :: YDSP
 CHARACTER(LEN=*)  ,OPTIONAL,INTENT(IN)    :: CDPATH
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KFILE 
 LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDRDGRIDSP
 LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDINOR 
 LOGICAL           ,OPTIONAL,INTENT(INOUT) :: LDSPOR 
-
 !     ------------------------------------------------------------------
-
 LOGICAL :: LLDATA,LLINOR,LLSPOR,LLRDGRIDSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -147,7 +150,7 @@ ELSE
 
     IF(LLRDGRIDSP) THEN
       ! fields are stored in grid-point on files.
-      CALL SUSPECA_GP(KFILE,LLDATA,&
+      CALL SUSPECA_GP(YDGFL,YDGFL5,KFILE,LLDATA,&
        & YDSP%VOR(:,:),YDSP%DIV(:,:),&
        & YDSP%T(:,:),YDSP%GFL(:,:,:),&
        & YDSP%SP(:),YDSP%OROG(:),&
@@ -159,7 +162,7 @@ ELSE
       ENDIF
     ELSE
       ! fields are stored in spectral on files.
-      CALL SUSPECA(KFILE,LLDATA,&
+      CALL SUSPECA(YDGFL,YDGFL5,KFILE,LLDATA,&
        & YDSP%VOR(:,:),YDSP%DIV(:,:),&
        & YDSP%T(:,:),YDSP%GFL(:,:,:),&
        & YDSP%SP(:),YDSP%OROG(:),&
@@ -180,7 +183,7 @@ ELSE
       CALL ABOR1('SUSPEC: option LLRDGRIDSP not yet implemented for GRIB')
       ! future CALL SUGRIDSPG.
     ELSE
-      CALL SUSPECG(YDSP%SP3D,YDSP%SP2D,CDPATH,KFILE,LLINOR,LLSPOR)  
+      CALL SUSPECG(YDGFL,YDSP%SP3D,YDSP%SP2D,CDPATH,KFILE,LLINOR,LLSPOR)  
     ENDIF
 
   ELSEIF( N3DINI == 1 ) THEN
@@ -203,7 +206,7 @@ ELSE
       CALL ABOR1('SUSPEC: option LLRDGRIDSP not yet implemented for GRIB')
       ! future CALL SUGRIDSPG2 ???
     ELSE  
-      CALL SUSPECG2(N3DINI,YDSP%SP3D,YDSP%SP2D,CDPATH,KFILE,LLINOR,LLSPOR)
+      CALL SUSPECG2(YDGFL,N3DINI,YDSP%SP3D,YDSP%SP2D,CDPATH,KFILE,LLINOR,LLSPOR)
     ENDIF
 
   ENDIF

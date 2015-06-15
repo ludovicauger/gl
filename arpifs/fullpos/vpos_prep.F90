@@ -1,4 +1,4 @@
-SUBROUTINE VPOS_PREP(YDIN_GFL,YDGFL,YDIN_GMV)
+SUBROUTINE VPOS_PREP(YDGMV,YDIN_GFL,YDGFL,YDIN_GMV)
 
 !****-------------------------------------------------------------------
 !**** *VPOS_PREP* - Preparation for VPOS
@@ -37,12 +37,13 @@ SUBROUTINE VPOS_PREP(YDIN_GFL,YDGFL,YDIN_GMV)
 ! Modifications
 ! -------------
 !  K. Yessad (Dec 2011): various contributions.
+!  O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------------
 
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOM_YGFL , ONLY : YGFL
-USE YOMGMV   , ONLY : YRGMV
 USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLDD,TYPE_LGFLFLDD
 USE TYPE_GMVS, ONLY: TYPE_T0
 
@@ -50,18 +51,17 @@ USE TYPE_GMVS, ONLY: TYPE_T0
 
 IMPLICIT NONE
 
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 TYPE(TYPE_IGFLFLDD),INTENT(OUT)  :: YDIN_GFL
 TYPE(TYPE_LGFLFLDD),INTENT(OUT)  :: YDGFL
 TYPE(TYPE_T0)      ,INTENT(OUT)  :: YDIN_GMV
-
 !     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('VPOS_PREP',0,ZHOOK_HANDLE)
-ASSOCIATE(NDIMGMV=>YRGMV%NDIMGMV, YT0=>YRGMV%YT0, &
+ASSOCIATE(NDIMGMV=>YDGMV%NDIMGMV, YT0=>YDGMV%YT0, &
  & YI=>YGFL%YI, YH=>YGFL%YH, YTRAC=>YGFL%YTRAC, YAERO=>YGFL%YAERO, &
  & YEZDIAG=>YGFL%YEZDIAG, YL=>YGFL%YL, YEXT=>YGFL%YEXT, YGHG=>YGFL%YGHG, &
  & YA=>YGFL%YA, YSRC=>YGFL%YSRC, YSPF=>YGFL%YSPF, YRKTQV=>YGFL%YRKTQV, &

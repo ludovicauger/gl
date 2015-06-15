@@ -1,4 +1,4 @@
-SUBROUTINE CHNORM(YD_PVIN,YD_PVOUT)
+SUBROUTINE CHNORM(YDGFL,YD_PVIN,YD_PVOUT)
 
 !**** *CHNORM*  - CHange-NORM Tangent (linear operator) for conf 601 (SVs)
 
@@ -37,8 +37,10 @@ SUBROUTINE CHNORM(YD_PVIN,YD_PVOUT)
 !      Y.Tremolet 02-08-09  Use control_vectors.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Fisher 15-Feb-2013 SCALP stuff is now in SCALP_STRUCT
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -57,9 +59,10 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 IMPLICIT NONE
 
 !     ------------------------------------------------------------
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVIN 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVOUT 
-TYPE(control_vector) :: YL_ZNEWSCALP
+TYPE(CONTROL_VECTOR) :: YL_ZNEWSCALP
 
 INTEGER(KIND=JPIM) :: ILEV, IM, INM, JIR, JLEV, JMLOC, JN
 
@@ -163,11 +166,11 @@ ENDDO
 !     -----------------------------------
 
 CALL ALLOCATE_CTLVEC(YL_ZNEWSCALP)
-CALL CAININ(YL_ZNEWSCALP)
+CALL CAININ(YDGFL,YL_ZNEWSCALP)
 
 !*    2.1 Check positivness.
 
-IF (MINVAL(SCALP_STRUCT%YSCALP%data)<0.0_JPRB) THEN
+IF (MINVAL(SCALP_STRUCT%YSCALP%DATA)<0.0_JPRB) THEN
   WRITE(UNIT=NULOUT,FMT='('' YSCALP NEGATIVE '')')
   CALL ABOR1('CHNORM')
 ENDIF
@@ -177,10 +180,10 @@ ENDIF
 !            PVOUT=E_NEW(-1/2)*E(1/2)*PVIN
 !        where E represents the SCALP weights.
 
-YL_ZNEWSCALP%data = SQRT(ABS(YL_ZNEWSCALP%data))
+YL_ZNEWSCALP%DATA = SQRT(ABS(YL_ZNEWSCALP%DATA))
 CALL INVERSE(YL_ZNEWSCALP)
 
-YD_PVOUT%data = SQRT(SCALP_STRUCT%YSCALP%data) * YL_ZNEWSCALP%data *YD_PVIN%data
+YD_PVOUT%DATA = SQRT(SCALP_STRUCT%YSCALP%DATA) * YL_ZNEWSCALP%DATA *YD_PVIN%DATA
 
 CALL DEALLOCATE_CTLVEC(YL_ZNEWSCALP)
 !     ------------------------------------------------------------

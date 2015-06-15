@@ -65,21 +65,21 @@ IF(LTRREF)THEN
 !              ------------------------
 
   IF(CDCONF == 'T')THEN
-    CALL abor1('COPTRA: SPAnT7 never allocated')
+    CALL ABOR1('COPTRA: SPAnT7 never allocated')
     SPA3T7(:,:,:,NSTEP) = SPA3%SP3D(:,:,:)
     SPA2T7(:,:,NSTEP) = SPA3%SP2D(:,:)
 
-    write(nulout,*)'COPTRA: conf=T, ltrref=T'
+    WRITE(NULOUT,*)'COPTRA: conf=T, ltrref=T'
 
 !*       4.    Read Reference IN CORE.
 !              -----------------------
 
   ELSEIF(CDCONF == 'B')THEN
-    CALL abor1('COPTRA: SPAnT7 never allocated')
+    CALL ABOR1('COPTRA: SPAnT7 never allocated')
     SPA7%SP3D(:,:,:) = SPA3T7(:,:,:,NSTEP)
     SPA7%SP2D(:,:) = SPA2T7(:,:,NSTEP)
 
-    write(nulout,*)'COPTRA: conf=B, ltrref=T'
+    WRITE(NULOUT,*)'COPTRA: conf=B, ltrref=T'
   ENDIF
 
 !     ------------------------------------------------------------------
@@ -87,7 +87,7 @@ IF(LTRREF)THEN
 ELSE
 
   IF(CDCONF == 'B')THEN
-    CALL abor1('COPTRA called with conf=B and LTRREF=F')
+    CALL ABOR1('COPTRA called with conf=B and LTRREF=F')
   ENDIF
 
 ENDIF

@@ -2,7 +2,7 @@ MODULE YOMXFU
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 
-USE TYPE_FLUXES, ONLY : fluxes_descriptor
+USE TYPE_FLUXES, ONLY : FLUXES_DESCRIPTOR
 
 IMPLICIT NONE
 
@@ -16,7 +16,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JPFUXT=240  ! maximum number of timesteps where
 INTEGER(KIND=JPIM), PARAMETER :: JPMXXFU=199 ! maximum number of XFU fields
 
 TYPE :: TXFU
-TYPE(fluxes_descriptor) :: TYPE_XFU(JPMXXFU) ! contains the fluxes descriptor for the XFU
+TYPE(FLUXES_DESCRIPTOR) :: TYPE_XFU(JPMXXFU) ! contains the fluxes descriptor for the XFU
 
 REAL(KIND=JPRB),ALLOCATABLE:: RMWINDCALC(:)  ! needed for mean wind calculation
 INTEGER(KIND=JPIM) :: MEANPERIOD             ! period (in seconds) for the mean calculation

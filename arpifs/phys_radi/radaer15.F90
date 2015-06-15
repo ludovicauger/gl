@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE RADAER15 ( KIDIA , KFDIA , KPROMA , KLEV,&
+SUBROUTINE RADAER15 (YDSURF, KIDIA , KFDIA , KPROMA , KLEV,&
  & PAPRS , PAPRSF, PT    , PTS,&
  & PAESEA, PAELAN, PAESOO, PAEDES, PAESUL , PAEVOL,&
  & PAER                                  )  
@@ -109,20 +109,22 @@ SUBROUTINE RADAER15 ( KIDIA , KFDIA , KPROMA , KLEV,&
 !                               RCVOBGA=cste
 !                               Use PAEVOL for stratospheric aerosols instead of using them for volcanic aerosols 
 !                               RCVOBGA=cste is then used for volcanic aerosols
+!                               O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMRAD15 , ONLY : LNEWAER15
 USE YOMAERD15, ONLY : YRAERD15
-USE SURFACE_FIELDS_MIX,ONLY : YRSURF
 USE YOMPHY, ONLY : YRPHY
 
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -139,10 +141,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAESUL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAEVOL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAER(KPROMA,KLEV,6) 
 !     -----------------------------------------------------------------
-
 !*       0.1   ARGUMENTS.
 !              ----------
-
 REAL(KIND=JPRB) ::Z_BURSUL(KPROMA)
 !     -----------------------------------------------------------------
 
@@ -180,7 +180,7 @@ ASSOCIATE(CVDAED15=>YRAERD15%CVDAED15, CVDAEF15=>YRAERD15%CVDAEF15, &
  & RCAEOPU15=>YRAERD15%RCAEOPU15, RCSTBGA15=>YRAERD15%RCSTBGA15, &
  & RCTRBGA15=>YRAERD15%RCTRBGA15, RCTRPT15=>YRAERD15%RCTRPT15, &
  & RCVOBGA15=>YRAERD15%RCVOBGA15, &
- & YSD_VAD=>YRSURF%YSD_VAD, LAEROVOL=>YRPHY%LAEROVOL)
+ & YSD_VAD=>YDSURF%YSD_VAD, LAEROVOL=>YRPHY%LAEROVOL)
 ZREPAER=1.E-12_JPRB
 IAER=5
 IF (YSD_VAD%NUMFLDS>4) THEN

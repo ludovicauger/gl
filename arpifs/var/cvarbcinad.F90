@@ -1,4 +1,4 @@
-SUBROUTINE cvarbcinad
+SUBROUTINE CVARBCINAD
 !-----------------------------------------------------------------------
 !   CVARBCINAD - Adjoint inverse change-of-variable for variational bias 
 !   parameters
@@ -32,30 +32,30 @@ SUBROUTINE cvarbcinad
 !   A. Geer        : 10-Sep-2010 Even more VarBC reproducibility rework
 !-----------------------------------------------------------------------
 
-USE parkind1, ONLY : JPIM, JPRB
-USE yomhook,  ONLY : lhook, dr_hook
-USE varbc_setup, ONLY : YVARBC, NOBGROUP, JPMXNPARAM
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
+USE VARBC_SETUP, ONLY : YVARBC, NOBGROUP, JPMXNPARAM
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: jg, jp, inp
-REAL(KIND=JPRB)    :: zp(JPMXNPARAM)
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: JG, JP, INP
+REAL(KIND=JPRB)    :: ZP(JPMXNPARAM)
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-IF (lhook) CALL DR_HOOK('CVARBCINAD',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('CVARBCINAD',0,ZHOOK_HANDLE)
 
 CALL GSTATS(1447,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jg,inp,jp,zp)
-DO jg = 1, NOBGROUP
-  inp = YVARBC(jg)%NPARAM
-  DO jp = 1, inp
-    zp(jp) = SUM(YVARBC(jg)%ACVARIN(jp,:) * YVARBC(jg)%APARAMS(1:inp))
+DO JG = 1, NOBGROUP
+  INP = YVARBC(JG)%NPARAM
+  DO JP = 1, INP
+    ZP(JP) = SUM(YVARBC(JG)%ACVARIN(JP,:) * YVARBC(JG)%APARAMS(1:INP))
   ENDDO
-  YVARBC(jg)%APARAMS = zp(1:inp)
+  YVARBC(JG)%APARAMS = ZP(1:INP)
 ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1447,1)
 
-IF (lhook) CALL DR_HOOK('CVARBCINAD',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('CVARBCINAD',1,ZHOOK_HANDLE)
 
-END SUBROUTINE cvarbcinad
+END SUBROUTINE CVARBCINAD

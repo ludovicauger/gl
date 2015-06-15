@@ -1,11 +1,11 @@
-SUBROUTINE CLOUD_LAYER( &
+SUBROUTINE CLOUD_LAYER(YDSURF, &
  ! Input quantities
- &  KDIM, LDSLPHY, LDMAINCALL, PAUX, state, tendency_cml, tendency_tmp, tendency_dyn, tendency_vdf, PRAD, &
- &  PSAVTENDSAT, PSURF, LLKEYS, &
+  & KDIM, LDSLPHY, LDMAINCALL, PAUX, STATE, TENDENCY_CML, TENDENCY_TMP, TENDENCY_DYN, TENDENCY_VDF, PRAD, &
+  & PSAVTENDSAT, PSURF, LLKEYS, &
  ! Input/Output quantities
- &  AUXL, FLUX, PDIAG, & 
+  & AUXL, FLUX, PDIAG, &
  ! Output tendencies
- &  tendency_loc)
+  & TENDENCY_LOC)
 
 !**** *CLOUD_LAYER* - Layer routine calling cloud scheme
 
@@ -61,33 +61,35 @@ SUBROUTINE CLOUD_LAYER( &
 !     MODIFICATIONS.
 !     --------------
 !      2015-01-10  R. Forbes  Precip type diags now here so called every timestp
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RTT
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
-  &  FLUX_TYPE, AUX_DIAG_LOCAL_TYPE, AUX_RAD_TYPE, KEYS_LOCAL_TYPE, &
-  &  SURF_AND_MORE_TYPE, AUX_DIAG_TYPE
+   & FLUX_TYPE, AUX_DIAG_LOCAL_TYPE, AUX_RAD_TYPE, KEYS_LOCAL_TYPE, &
+   & SURF_AND_MORE_TYPE, AUX_DIAG_TYPE
 USE YOMPHY2  , ONLY : YRPHY2
 USE YOECLDP  , ONLY : YRECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 LOGICAL                        , INTENT (IN)   :: LDSLPHY
 LOGICAL                        , INTENT (IN)   :: LDMAINCALL
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_cml
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_tmp
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_dyn
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_vdf
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
+TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY_CML
+TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY_TMP
+TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY_DYN
+TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY_VDF
 TYPE (AUX_RAD_TYPE)            , INTENT (IN)   :: PRAD
 REAL(KIND=JPRB)                , INTENT (IN)   :: PSAVTENDSAT(KDIM%KLON,KDIM%KLEV)
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
@@ -95,8 +97,7 @@ TYPE (KEYS_LOCAL_TYPE)         , INTENT (IN)   :: LLKEYS
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
 TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
-TYPE (STATE_TYPE)              , INTENT(INOUT) :: tendency_loc
-
+TYPE (STATE_TYPE)              , INTENT(INOUT) :: TENDENCY_LOC
 !-----------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: JL
 REAL(KIND=JPRB)    :: ZRAIN, ZSNOW, ZTOT, ZRAINFRAC_SFC
@@ -114,7 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CLOUD_LAYER',0,ZHOOK_HANDLE)
 ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
- & YSD_VF=>YRSURF%YSD_VF, YSD_VD=>YRSURF%YSD_VD)
+ & YSD_VF=>YDSURF%YSD_VF, YSD_VD=>YDSURF%YSD_VD)
 
 !     ------------------------------------------------------------------
 
@@ -124,16 +125,16 @@ ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
 CALL CLOUDSC &
   & (KDIM%KIDIA,    KDIM%KFDIA,    KDIM%KLON,    KDIM%KLEV,&
   & TSPHY,&
-  & state%T, state%q , tendency_cml, tendency_tmp,tendency_loc, &
-  & tendency_vdf%a, tendency_vdf%cld(:,:,NCLDQL),tendency_vdf%cld(:,:,NCLDQI), tendency_dyn%a, &
-  &     tendency_dyn%cld(:,:,NCLDQL), tendency_dyn%cld(:,:,NCLDQI),&
+  & STATE%T, STATE%Q , TENDENCY_CML, TENDENCY_TMP,TENDENCY_LOC, &
+  & TENDENCY_VDF%A, TENDENCY_VDF%CLD(:,:,NCLDQL),TENDENCY_VDF%CLD(:,:,NCLDQI), TENDENCY_DYN%A, &
+  &     TENDENCY_DYN%CLD(:,:,NCLDQL), TENDENCY_DYN%CLD(:,:,NCLDQI),&
   & PRAD%PHRSW,    PRAD%PHRLW,&
   & PAUX%PVERVEL,  PAUX%PRSF1,    PAUX%PRS1,&
   & PSURF%PSD_VF(:,YSD_VF%YLSM%MP),     LLKEYS%LLCUM,    PDIAG%ITYPE,&
   & PDIAG%ZLU,     PDIAG%ZLUDE,    PDIAG%ZSNDE,   PDIAG%PMFU,     PDIAG%PMFD,&
   & LDSLPHY,  LDMAINCALL,&
-  & state%a, &
-  & state%cld, &
+  & STATE%A, &
+  & STATE%CLD, &
   & PSAVTENDSAT,&
 !-- arrays for aerosol-cloud interactions
 !!-- aerosol climatology     & ZQAER, 6, &

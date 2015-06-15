@@ -1,4 +1,4 @@
-SUBROUTINE CNT1
+SUBROUTINE CNT1(YDFIELDS,YDMTRAJ)
 
 !**** *CNT1*  - Controls integration job at level 1.
 
@@ -52,8 +52,11 @@ SUBROUTINE CNT1
 !      Y.Tremolet    17-Nov-2008 Jc-DFI diagnostics in outer loop
 !      R. El Khatib: 09-08-28  Disable call to  deallocate subroutines  when NFPCT0>0  
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LOBS, LOBSC1, LSCREEN, L_SCREEN_CALL
@@ -64,6 +67,8 @@ USE VARBC_SETUP, ONLY : VARBC_SETUP_TRAJ, VARBC_STATS, VARBC_PRINT, VARBC_SAVE
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cnt2.intfb.h"
@@ -85,14 +90,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ------------------
 
 IF (LHOOK) CALL DR_HOOK('CNT1',0,ZHOOK_HANDLE)
-CALL SU1YOM
+CALL SU1YOM(YDFIELDS,YDMTRAJ)
 !      -----------------------------------------------------------------
 !*       2.    set up observations (LOBSC1)
 !              ----------------------------
 
 IF (LOBSC1 .AND. LOBS) THEN
   CALL SUOBS
-  CALL SUOBSB
+  CALL SUOBSB(YDFIELDS,YDMTRAJ)
 ENDIF
 
 IF (LJCDFI) THEN
@@ -113,8 +118,8 @@ ENDIF
 !*       3.    Call level 2 control routine.
 !              -----------------------------
 
-CALL CNT2
-CALL DEALXMO()
+CALL CNT2(YDFIELDS,YDMTRAJ)
+CALL DEALXMO(YDFIELDS%YRGFL,YDFIELDS%YRGMV)
 
 ! Free as much memory as possible
 IF (LSCREEN) THEN
@@ -159,7 +164,7 @@ ENDIF
 
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,0)
 
-IF (LJCDFI) CALL EVJCDFI(NULOUT,.true.)
+IF (LJCDFI) CALL EVJCDFI(NULOUT,.TRUE.)
 
 IF (LOBSC1) THEN
   CALL SACMAC1 

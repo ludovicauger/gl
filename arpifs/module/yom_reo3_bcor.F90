@@ -12,30 +12,30 @@ SAVE
 !  April 2003       Antje Dethof
 !======================================================================
 
-INTEGER(KIND=JPIM), PARAMETER     :: jpmax_nam_len=12     ! Length of predictor/inst names
-INTEGER(KIND=JPIM), PARAMETER     :: jpmax_regfile_len=128! Length of correction file names
-INTEGER(KIND=JPIM), PARAMETER     :: jpmax_npreds=1       ! Maximum number of predictors
+INTEGER(KIND=JPIM), PARAMETER     :: JPMAX_NAM_LEN=12     ! Length of predictor/inst names
+INTEGER(KIND=JPIM), PARAMETER     :: JPMAX_REGFILE_LEN=128! Length of correction file names
+INTEGER(KIND=JPIM), PARAMETER     :: JPMAX_NPREDS=1       ! Maximum number of predictors
 
-TYPE reo3_bc_info                 ! Structure for o3 bias correction info
-INTEGER(KIND=JPIM)                              :: sat_id    ! Satellite ID
-INTEGER(KIND=JPIM)                              :: sensor    ! Sensor ID
-INTEGER(KIND=JPIM)                              :: varno     ! Variable Number
-INTEGER(KIND=JPIM)                              :: npreds    ! Number of predictors
-CHARACTER(LEN=jpmax_nam_len), DIMENSION(jpmax_npreds) :: pred_name
-REAL(KIND=JPRB), DIMENSION(jpmax_npreds)        :: pred_min(jpmax_npreds)
+TYPE REO3_BC_INFO                 ! Structure for o3 bias correction info
+INTEGER(KIND=JPIM)                              :: SAT_ID    ! Satellite ID
+INTEGER(KIND=JPIM)                              :: SENSOR    ! Sensor ID
+INTEGER(KIND=JPIM)                              :: VARNO     ! Variable Number
+INTEGER(KIND=JPIM)                              :: NPREDS    ! Number of predictors
+CHARACTER(LEN=JPMAX_NAM_LEN), DIMENSION(JPMAX_NPREDS) :: PRED_NAME
+REAL(KIND=JPRB), DIMENSION(JPMAX_NPREDS)        :: PRED_MIN(JPMAX_NPREDS)
 !                                       ! min pred value to use
-REAL(KIND=JPRB), DIMENSION(jpmax_npreds)        :: pred_max(jpmax_npreds)
+REAL(KIND=JPRB), DIMENSION(JPMAX_NPREDS)        :: PRED_MAX(JPMAX_NPREDS)
 !                                       ! max pred value to use
-CHARACTER(LEN=jpmax_nam_len)         :: bcor_inst ! Name of instrument 
+CHARACTER(LEN=JPMAX_NAM_LEN)         :: BCOR_INST ! Name of instrument 
 !                                                     used for bcor
-REAL(KIND=JPRB), DIMENSION(0:jpmax_npreds)      :: coef      ! Coefficients
-END TYPE reo3_bc_info
+REAL(KIND=JPRB), DIMENSION(0:JPMAX_NPREDS)      :: COEF      ! Coefficients
+END TYPE REO3_BC_INFO
 
-TYPE(reo3_bc_info), ALLOCATABLE, DIMENSION(:)            :: o3bc_info
-TYPE(reo3_bc_info), ALLOCATABLE, DIMENSION(:)            :: ch4bc_info
+TYPE(REO3_BC_INFO), ALLOCATABLE, DIMENSION(:)            :: O3BC_INFO
+TYPE(REO3_BC_INFO), ALLOCATABLE, DIMENSION(:)            :: CH4BC_INFO
   ! Array containing the bcor info to be used
 
-INTEGER(KIND=JPIM)                :: nbc_info  ! Number of reassignment infos to be used
-INTEGER(KIND=JPIM)                :: nch4bc_info  ! Number of reassignment infos to be used
+INTEGER(KIND=JPIM)                :: NBC_INFO  ! Number of reassignment infos to be used
+INTEGER(KIND=JPIM)                :: NCH4BC_INFO  ! Number of reassignment infos to be used
 
 END MODULE YOM_REO3_BCOR

@@ -40,9 +40,9 @@ REAL(KIND=JPRB)   , INTENT(INOUT) :: PTRAJ_BUF(YRDIM%NPROMA,NGP5,YRDIM%NGPBLKS)
 !-----------------------------------------------------------------------
 
 CHARACTER(LEN=23) :: CLFILE
-INTEGER(KIND=JPIM) :: IDUM(1),isub,ipersub,istep
-LOGICAL :: llnew,llclose
-REAL(KIND=JPRB) :: zdummy(0,0,0,0)
+INTEGER(KIND=JPIM) :: IDUM(1),ISUB,IPERSUB,ISTEP
+LOGICAL :: LLNEW,LLCLOSE
+REAL(KIND=JPRB) :: ZDUMMY(0,0,0,0)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -50,36 +50,36 @@ IF (LHOOK) CALL DR_HOOK('READ_SURFGRID_TRAJ',0,ZHOOK_HANDLE)
 ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, &
  & CFNTRAJHRSURF=>YROPH%CFNTRAJHRSURF)
 
-llclose=LDLASTRAJ
+LLCLOSE=LDLASTRAJ
 IF (N_COUPLED_WINDOWS>0) THEN
-  ipersub=(NSTEPTRAJ-1)/N_COUPLED_WINDOWS
-  isub=N_COUPLED_WINDOWS-(kstep-1)/ipersub
-  istep=MOD(kstep-1,ipersub)+1
-  IF (kstep==NSTEPTRAJ) THEN
-    isub=1
-    istep=ipersub+1
+  IPERSUB=(NSTEPTRAJ-1)/N_COUPLED_WINDOWS
+  ISUB=N_COUPLED_WINDOWS-(KSTEP-1)/IPERSUB
+  ISTEP=MOD(KSTEP-1,IPERSUB)+1
+  IF (KSTEP==NSTEPTRAJ) THEN
+    ISUB=1
+    ISTEP=IPERSUB+1
   ENDIF
-  llnew=(istep==1)
-  IF (isub>1) llclose=(LDLASTRAJ.OR.(istep==ipersub))
-  write(nulout,*)'READ_SURFGRID_TRAJ: N_COUPLED_WINDOWS, NSTEPTRAJ=',N_COUPLED_WINDOWS, NSTEPTRAJ
-  write(nulout,*)'READ_SURFGRID_TRAJ: kstep,ipersub,isub,istep=',kstep,ipersub,isub,istep
-  write(nulout,*)'READ_SURFGRID_TRAJ: llnew,llclose=',llnew,llclose
-  IF (ipersub*N_COUPLED_WINDOWS/=NSTEPTRAJ-1) CALL ABOR1('READ_SURFGRID_TRAJ: Error ipersub')
-  IF (isub<1 .OR. isub>N_COUPLED_WINDOWS) CALL ABOR1('READ_SURFGRID_TRAJ: Error isub')
-  IF (istep<1 .OR. istep>ipersub+1) CALL ABOR1('READ_SURFGRID_TRAJ: Error istep')
-  clfile='TRAJHRXX_YY/trajsurf000'
-  write(clfile( 7: 8),'(I2.2)')nuptra
-  write(clfile(10:11),'(I2.2)')isub
+  LLNEW=(ISTEP==1)
+  IF (ISUB>1) LLCLOSE=(LDLASTRAJ.OR.(ISTEP==IPERSUB))
+  WRITE(NULOUT,*)'READ_SURFGRID_TRAJ: N_COUPLED_WINDOWS, NSTEPTRAJ=',N_COUPLED_WINDOWS, NSTEPTRAJ
+  WRITE(NULOUT,*)'READ_SURFGRID_TRAJ: kstep,ipersub,isub,istep=',KSTEP,IPERSUB,ISUB,ISTEP
+  WRITE(NULOUT,*)'READ_SURFGRID_TRAJ: llnew,llclose=',LLNEW,LLCLOSE
+  IF (IPERSUB*N_COUPLED_WINDOWS/=NSTEPTRAJ-1) CALL ABOR1('READ_SURFGRID_TRAJ: Error ipersub')
+  IF (ISUB<1 .OR. ISUB>N_COUPLED_WINDOWS) CALL ABOR1('READ_SURFGRID_TRAJ: Error isub')
+  IF (ISTEP<1 .OR. ISTEP>IPERSUB+1) CALL ABOR1('READ_SURFGRID_TRAJ: Error istep')
+  CLFILE='TRAJHRXX_YY/trajsurf000'
+  WRITE(CLFILE( 7: 8),'(I2.2)')NUPTRA
+  WRITE(CLFILE(10:11),'(I2.2)')ISUB
 ELSE
-  llnew=(kstep==1)               !!  Mats branch
-  clfile='                       '
+  LLNEW=(KSTEP==1)               !!  Mats branch
+  CLFILE='                       '
   CLFILE(1:20)=CFNTRAJHRSURF
-  write(CLFILE( 7: 8),'(I2.2)')nuptra
-  write(CLFILE(18:20),'(I3.3)')0   !!  Mats branch
+  WRITE(CLFILE( 7: 8),'(I2.2)')NUPTRA
+  WRITE(CLFILE(18:20),'(I3.3)')0   !!  Mats branch
 !  write(CLFILE(18:20),'(I3.3)')kstep
 ENDIF
-write(nulout,*)'GREPTRAJ Reading surface trajectory from ',CLFILE
-CALL READ_GRID_TRAJ(TRIM(CLFILE),IDUM,mtype_surf_traj,0,ngp5,zdummy,PTRAJ_BUF,llnew,LDCLOSE=LLCLOSE)
+WRITE(NULOUT,*)'GREPTRAJ Reading surface trajectory from ',CLFILE
+CALL READ_GRID_TRAJ(TRIM(CLFILE),IDUM,MTYPE_SURF_TRAJ,0,NGP5,ZDUMMY,PTRAJ_BUF,LLNEW,LDCLOSE=LLCLOSE)
 
 !-----------------------------------------------------------------------
 END ASSOCIATE

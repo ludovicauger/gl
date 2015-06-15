@@ -1,4 +1,4 @@
-SUBROUTINE LATTE_STDDIS(KST,KPROF,PDT,LDCOMADH,LDCOMADV,PGMV,PB2)
+SUBROUTINE LATTE_STDDIS(YDGMV,KST,KPROF,PDT,LDCOMADH,LDCOMADV,PGMV,PB2)
 
 !**** *LATTE_STDDIS* input for corrected SL scheme COMAD.
 !                    Computation of the stretching/shrinking functions
@@ -46,30 +46,30 @@ SUBROUTINE LATTE_STDDIS(KST,KPROF,PDT,LDCOMADH,LDCOMADV,PGMV,PB2)
 !        Original (S.Malardel): november 2013
 
 !     Modifications.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !     ------------------------------------------------------------------
 
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMGMV   , ONLY : YRGMV
 USE PTRSLB2  , ONLY : YRPTRSLB2
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 LOGICAL           ,INTENT(IN)    :: LDCOMADH,LDCOMADV
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(YRDIM%NPROMA,YRDIMV%NFLEVG,YRGMV%NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(YRDIM%NPROMA,YRDIMV%NFLEVG,YDGMV%NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(YRDIM%NPROMA,YRPTRSLB2%NFLDSLB2)
-
 !     -------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: JLEV
 
 ! stretching/shrinking deformation along zonal direction
@@ -89,7 +89,7 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LATTE_STDDIS',0,ZHOOK_HANDLE)
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
  & NFLEVG=>YRDIMV%NFLEVG, &
- & NDIMGMV=>YRGMV%NDIMGMV, YT0=>YRGMV%YT0, &
+ & NDIMGMV=>YDGMV%NDIMGMV, YT0=>YDGMV%YT0, &
  & MSLB2STDDISU=>YRPTRSLB2%MSLB2STDDISU, MSLB2STDDISV=>YRPTRSLB2%MSLB2STDDISV, &
  & MSLB2STDDISW=>YRPTRSLB2%MSLB2STDDISW, NFLDSLB2=>YRPTRSLB2%NFLDSLB2)
 !     -------------------------------------------------------

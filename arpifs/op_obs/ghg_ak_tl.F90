@@ -273,11 +273,11 @@ DO JGEMS=1,NGEMS
           ! If the first AK pressure level is the top of the model
           IF (( IAK == 1) .AND. (ZPRESO(JLEN,IAK) == 0.0_JPRB)) THEN
             ZDP=ZPRESO(JLEN,IAK+1)
-            ZCOL=ZGEMS_AK(jlen,IAK+1)
+            ZCOL=ZGEMS_AK(JLEN,IAK+1)
           ! If the first AK pressure level is not the top of the model
           ELSE 
             ZDP=ZPRESO(JLEN,IAK+1)-ZPRESO(JLEN,IAK)
-            ZCOL=ZGEMS_AK(jlen,IAK+1)-ZGEMS_AK(jlen,IAK)
+            ZCOL=ZGEMS_AK(JLEN,IAK+1)-ZGEMS_AK(JLEN,IAK)
           ENDIF
           ! Add the partial colunm
           ZDPSUM_AP = ZDPSUM_AP + ZDP * (1.0_JPRB-ZGEMS_QAK5(JLEN,IAK)) * ZRGI

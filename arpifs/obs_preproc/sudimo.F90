@@ -46,8 +46,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: imxlen
-character(len=20) ::  CL_ENV
+INTEGER(KIND=JPIM) :: IMXLEN
+CHARACTER(LEN=20) ::  CL_ENV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -159,13 +159,13 @@ ELSE
   CALL POSNAM(NULNAM,'NAMDIMO')
   READ(NULNAM,NAMDIMO)
 !-- Override from export NMXLEN=<value>
-  imxlen=0
-  call get_environment_variable('NMXLEN',CL_ENV)
-  if (CL_ENV /= ' ') then
-    read(CL_ENV,*,err=9999) imxlen
-    if (imxlen > 0) NMXLEN = imxlen
-  endif
-  9999 continue
+  IMXLEN=0
+  CALL GET_ENVIRONMENT_VARIABLE('NMXLEN',CL_ENV)
+  IF (CL_ENV /= ' ') THEN
+    READ(CL_ENV,*,ERR=9999) IMXLEN
+    IF (IMXLEN > 0) NMXLEN = IMXLEN
+  ENDIF
+  9999 CONTINUE
 !-- Keep within a sane interval [1..8191]
   NMXLEN = MIN(MAX(NMXLEN, 1), 8191)
   WRITE(KULOUT,'(1X,A,I6,A,L3)') &

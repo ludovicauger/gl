@@ -1,4 +1,4 @@
-SUBROUTINE SUSPECA_GP (KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
+SUBROUTINE SUSPECA_GP (YDGFL,YDGFL5,KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
                      & PSPOR, PSPSPD, PSPSVD, PSPUB, PSPVB, LDINOR)  
 
 !**** *SUSPECA_GP*  - Read dynamic fields in grid-point format
@@ -13,8 +13,11 @@ SUBROUTINE SUSPECA_GP (KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
 !      P. Marguinaud : 10-10-2013 : Cleaning
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      P. Marguinaud : 10-10-2014 : Use SUSPECA_FIXUP
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------
 
+USE YOMGFL  , ONLY : TGFL
+USE YOMGFL5 , ONLY : TGFL5
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE YOMGEM,  ONLY : YRGEM
@@ -43,6 +46,8 @@ USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
 LOGICAL           ,INTENT(OUT)   :: LDATA 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVOR(:,:) 
@@ -56,7 +61,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSVD(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPUB(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVB(:) 
 LOGICAL           ,INTENT(IN)    :: LDINOR 
-
 !------------------------------------------------------------------------
 #include "suspeca_fixup.intfb.h"
 #include "dir_trans.h"
@@ -101,7 +105,7 @@ CALL IOSPECA_COUNT (NSPECACT_READ_GP, IFLDSPG, LDINOR=LDINOR, K3DINI=N3DINI)
 
 IF (IFLDSPG > 0) THEN
 
-  CALL IOSPECA_START (NSPECACT_READ_GP, YLIOSP)
+  CALL IOSPECA_START(YDGFL,YDGFL5,NSPECACT_READ_GP, YLIOSP)
 
   ALLOCATE (YLFLDSC_SP (IFLDSPG), YLFLDSC_GP (IFLDSPG))
 

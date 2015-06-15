@@ -1,4 +1,4 @@
-SUBROUTINE ENDVPOS(CDCONF,PABUF,PGP)
+SUBROUTINE ENDVPOS(YDSURF,CDCONF,PABUF,PGP)
 
 !**** *ENDVPOS*  - END OF VERTICAL POST-PROCESSING
 
@@ -54,8 +54,10 @@ SUBROUTINE ENDVPOS(CDCONF,PABUF,PGP)
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 15-Mar-2013 Enable CUF post-processing in NFPOS=2
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
@@ -87,19 +89,15 @@ USE YOMMCUF  , ONLY : NCUFNR
 !     ------------------------------------------------------------------
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PABUF(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGP(:,:,:)
 !     ------------------------------------------------------------------
-
 !     ==== CONTROL VARIABLES ===
-
 !     IDFP    : pointer of GDFP (output data)
-
 ! NB : (.,0) = adress of non-requested fields
-
 !     ==== WORKING ARRAYS ===
-
 ! pre-processed surface pressure
 REAL(KIND=JPRB) :: ZPST2(NFPROMA)
 ! pre-processed half levels true vertical velocity
@@ -273,8 +271,8 @@ DO JBLOC=1,NFPBLOCS
     ENDDO
     IF (LWIDER_DOM) THEN
       DO JI=IST,IEND
-        ZPST2(JI)=RFPBUF(JI,MFPMASK,JBLOC)*ZPST2(JI)+ &
-         & (1._JPRB-RFPBUF(JI,MFPMASK,JBLOC))*ZPMSK
+        ZPST2(JI)=RFPBUF(JI,MFPMASK,JBLOC)*ZPST2(JI)+ (&
+         & 1._JPRB-RFPBUF(JI,MFPMASK,JBLOC))*ZPMSK
       ENDDO
     ENDIF
   ENDIF
@@ -319,7 +317,7 @@ DO JBLOC=1,NFPBLOCS
     ENDIF  
   ENDIF
   HFPBUF(:,:,JBLOC) = 0.0_JPRB
-  CALL ENDPOS(NFPROMA,IST,IEND,NFPAUXB,NXFPLEV,CDCONF,XFPLEV,YLIN_GFL, &
+  CALL ENDPOS(YDSURF,NFPROMA,IST,IEND,NFPAUXB,NXFPLEV,CDCONF,XFPLEV,YLIN_GFL, &
    & PABUF(:,:,JBLOC),IUT2,IVT2,ITT2,IPDE2,ZWHT2,IFIST2,IFPCUFNR, &
    & ICUFCOD(:),ICUFT2(:),IEDR,ZPST2,ZTS,GFPBUF(:,:,JBLOC), &
    & IATSI,IASD0,IATXI,IATNI,IASW0,IASF0,IAHV0,IASR0,IAT2M,IAQ2M,IATR0,IAHXI,IAHNI, &

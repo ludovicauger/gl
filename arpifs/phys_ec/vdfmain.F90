@@ -1458,7 +1458,7 @@ IF ( .FALSE. ) THEN
     ZBUOYNEG(JL) = SUM( ZSVFLUX(JL,IHPBLN(JL):KLEV)*ZDZH(JL,IHPBLN(JL):KLEV), &
      & MASK = ZSVFLUX(JL,IHPBLN(JL):KLEV) < 0.0_JPRB )  
     IF ( LLDNODECP(JL) ) THEN          ! test vdfmain to get decoupling criteria
-      ZBIR(JL)   = - ZBUOYNEG(JL) / MAX(ZBUOYPOS(JL), 1e-10_JPRB)
+      ZBIR(JL)   = - ZBUOYNEG(JL) / MAX(ZBUOYPOS(JL), 1E-10_JPRB)
       ZBIR(JL)   = MIN(ZBIR(JL), 10.0_JPRB)
     ENDIF
   ENDDO

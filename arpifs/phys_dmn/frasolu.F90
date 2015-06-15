@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-subroutine frasolu(kidia,kfdia,klon,pgelam,pgemu,&
+SUBROUTINE FRASOLU(KIDIA,KFDIA,KLON,PGELAM,PGEMU,&
  & P_ZLON_LU,P_ZLAT_LU,&
  & P_ZLON_CT,P_ZLAT_CT,&
  & P_ZFSO)  
@@ -46,17 +46,17 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZFSO(KLON)
 
 ! --------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: jlon
+INTEGER(KIND=JPIM) :: JLON
 
-REAL(KIND=JPRB) :: zcondr, zdco, zdist_lu, zdist_so, zlat_co,&
- & zlon_co, znorme, zprod_scal, zrayon_lunaire, &
- & zrayon_solaire, zrayon_terrestre, ztangente, &
- & zthetaco, zxvec_lu_co, zxvec_lu_ct, zxvec_unitaire_lu_co, &
- & zxvec_unitaire_lu_ct, zx_co, zx_ct, zx_lu, &
- & zyvec_lu_co, zyvec_lu_ct, zyvec_unitaire_lu_co, &
- & zyvec_unitaire_lu_ct, zy_co, zy_ct, zy_lu, &
- & zy_pc, zzvec_lu_co, zzvec_lu_ct, zzvec_unitaire_lu_co, &
- & zzvec_unitaire_lu_ct, zz_co, zz_ct, zz_lu  
+REAL(KIND=JPRB) :: ZCONDR, ZDCO, ZDIST_LU, ZDIST_SO, ZLAT_CO,&
+ & ZLON_CO, ZNORME, ZPROD_SCAL, ZRAYON_LUNAIRE, &
+ & ZRAYON_SOLAIRE, ZRAYON_TERRESTRE, ZTANGENTE, &
+ & ZTHETACO, ZXVEC_LU_CO, ZXVEC_LU_CT, ZXVEC_UNITAIRE_LU_CO, &
+ & ZXVEC_UNITAIRE_LU_CT, ZX_CO, ZX_CT, ZX_LU, &
+ & ZYVEC_LU_CO, ZYVEC_LU_CT, ZYVEC_UNITAIRE_LU_CO, &
+ & ZYVEC_UNITAIRE_LU_CT, ZY_CO, ZY_CT, ZY_LU, &
+ & ZY_PC, ZZVEC_LU_CO, ZZVEC_LU_CT, ZZVEC_UNITAIRE_LU_CO, &
+ & ZZVEC_UNITAIRE_LU_CT, ZZ_CO, ZZ_CT, ZZ_LU  
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -64,10 +64,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FRASOLU',0,ZHOOK_HANDLE)
 ! --------------------------------------------------------------
 
-zcondr=atan(1.0_JPRB)/45._JPRB
-do jlon=kidia,kfdia
-  zlon_co=pgelam(jlon)
-  zlat_co=asin(pgemu(jlon))
+ZCONDR=ATAN(1.0_JPRB)/45._JPRB
+DO JLON=KIDIA,KFDIA
+  ZLON_CO=PGELAM(JLON)
+  ZLAT_CO=ASIN(PGEMU(JLON))
 
   ! -------------------------------------------------
   ! Calcul de l'angle au centre de la Lune LU
@@ -77,61 +77,61 @@ do jlon=kidia,kfdia
   ! Calcul du vecteur unitaire allant de LU à CT.
   ! -------------------------------------------------
   ! Coordonnées rectangulaires de LU.
-  zdist_lu=3.84e8_JPRB ! distance Terre-Lune.
-  zx_lu=zdist_lu*cos(P_ZLAT_LU)*cos(P_ZLON_LU)
-  zy_lu=zdist_lu*cos(P_ZLAT_LU)*sin(P_ZLON_LU)
-  zz_lu=zdist_lu*sin(P_ZLAT_LU)
+  ZDIST_LU=3.84E8_JPRB ! distance Terre-Lune.
+  ZX_LU=ZDIST_LU*COS(P_ZLAT_LU)*COS(P_ZLON_LU)
+  ZY_LU=ZDIST_LU*COS(P_ZLAT_LU)*SIN(P_ZLON_LU)
+  ZZ_LU=ZDIST_LU*SIN(P_ZLAT_LU)
 
   ! Coordonnées rectangulaires de CT.
-  zrayon_terrestre=6371229._JPRB
-  zx_ct=zrayon_terrestre*cos(P_ZLAT_CT)*cos(P_ZLON_CT)
-  zy_ct=zrayon_terrestre*cos(P_ZLAT_CT)*sin(P_ZLON_CT)
-  zz_ct=zrayon_terrestre*sin(P_ZLAT_CT)
+  ZRAYON_TERRESTRE=6371229._JPRB
+  ZX_CT=ZRAYON_TERRESTRE*COS(P_ZLAT_CT)*COS(P_ZLON_CT)
+  ZY_CT=ZRAYON_TERRESTRE*COS(P_ZLAT_CT)*SIN(P_ZLON_CT)
+  ZZ_CT=ZRAYON_TERRESTRE*SIN(P_ZLAT_CT)
 
   ! Vecteur allant de LU à CT.
-  zxvec_lu_ct=zx_ct-zx_lu
-  zyvec_lu_ct=zy_ct-zy_lu
-  zzvec_lu_ct=zz_ct-zz_lu
+  ZXVEC_LU_CT=ZX_CT-ZX_LU
+  ZYVEC_LU_CT=ZY_CT-ZY_LU
+  ZZVEC_LU_CT=ZZ_CT-ZZ_LU
 
   ! Vecteur unitaire allant de LU à CT.
-  znorme=sqrt(zxvec_lu_ct*zxvec_lu_ct+zyvec_lu_ct*zyvec_lu_ct+zzvec_lu_ct* &
-   & zzvec_lu_ct)  
-  zxvec_unitaire_lu_ct=zxvec_lu_ct/znorme
-  zyvec_unitaire_lu_ct=zyvec_lu_ct/znorme
-  zzvec_unitaire_lu_ct=zzvec_lu_ct/znorme
+  ZNORME=SQRT(ZXVEC_LU_CT*ZXVEC_LU_CT+ZYVEC_LU_CT*ZYVEC_LU_CT+ZZVEC_LU_CT* &
+   & ZZVEC_LU_CT)  
+  ZXVEC_UNITAIRE_LU_CT=ZXVEC_LU_CT/ZNORME
+  ZYVEC_UNITAIRE_LU_CT=ZYVEC_LU_CT/ZNORME
+  ZZVEC_UNITAIRE_LU_CT=ZZVEC_LU_CT/ZNORME
 
   ! -------------------------------------------------
   ! Calcul du vecteur unitaire allant de LU à CO.
   ! -------------------------------------------------
   ! Coordonnées rectangulaires de CO.
-  zx_co=zrayon_terrestre*cos(zlat_co)*cos(zlon_co)
-  zy_co=zrayon_terrestre*cos(zlat_co)*sin(zlon_co)
-  zz_co=zrayon_terrestre*sin(zlat_co)
+  ZX_CO=ZRAYON_TERRESTRE*COS(ZLAT_CO)*COS(ZLON_CO)
+  ZY_CO=ZRAYON_TERRESTRE*COS(ZLAT_CO)*SIN(ZLON_CO)
+  ZZ_CO=ZRAYON_TERRESTRE*SIN(ZLAT_CO)
 
   ! Vecteur allant de LU à CO.
-  zxvec_lu_co=zx_co-zx_lu
-  zyvec_lu_co=zy_co-zy_lu
-  zzvec_lu_co=zz_co-zz_lu
+  ZXVEC_LU_CO=ZX_CO-ZX_LU
+  ZYVEC_LU_CO=ZY_CO-ZY_LU
+  ZZVEC_LU_CO=ZZ_CO-ZZ_LU
 
   ! Vecteur unitaire allant de LU à CO.
-  znorme=sqrt(zxvec_lu_co*zxvec_lu_co+zyvec_lu_co*zyvec_lu_co+zzvec_lu_co* &
-   & zzvec_lu_co)  
-  zdco=znorme
-  zxvec_unitaire_lu_co=zxvec_lu_co/znorme
-  zyvec_unitaire_lu_co=zyvec_lu_co/znorme
-  zzvec_unitaire_lu_co=zzvec_lu_co/znorme
+  ZNORME=SQRT(ZXVEC_LU_CO*ZXVEC_LU_CO+ZYVEC_LU_CO*ZYVEC_LU_CO+ZZVEC_LU_CO* &
+   & ZZVEC_LU_CO)  
+  ZDCO=ZNORME
+  ZXVEC_UNITAIRE_LU_CO=ZXVEC_LU_CO/ZNORME
+  ZYVEC_UNITAIRE_LU_CO=ZYVEC_LU_CO/ZNORME
+  ZZVEC_UNITAIRE_LU_CO=ZZVEC_LU_CO/ZNORME
 
   ! -------------------------------------------------
   ! Calcul de l'angle au centre, arccos du produit scalaire des deux vecteurs unitaires.
   ! -------------------------------------------------
-  zprod_scal=&
-   & zxvec_unitaire_lu_ct*zxvec_unitaire_lu_co &
-   & +zyvec_unitaire_lu_ct*zyvec_unitaire_lu_co &
-   & +zzvec_unitaire_lu_ct*zzvec_unitaire_lu_co  
+  ZPROD_SCAL=&
+   & ZXVEC_UNITAIRE_LU_CT*ZXVEC_UNITAIRE_LU_CO &
+   & +ZYVEC_UNITAIRE_LU_CT*ZYVEC_UNITAIRE_LU_CO &
+   & +ZZVEC_UNITAIRE_LU_CT*ZZVEC_UNITAIRE_LU_CO  
 
   ! Sécurité.
-  zprod_scal=min(1.0_JPRB,max(-1.0_JPRB,zprod_scal))
-  zthetaco=acos(zprod_scal)
+  ZPROD_SCAL=MIN(1.0_JPRB,MAX(-1.0_JPRB,ZPROD_SCAL))
+  ZTHETACO=ACOS(ZPROD_SCAL)
 
   ! -------------------------------------------------
   ! Connaissant l'angle au centre zthetaco
@@ -144,30 +144,30 @@ do jlon=kidia,kfdia
   ! ayant pour centre le centre de la Lune,
   ! et pour axe x la droite Soleil -> Lune.
   ! -------------------------------------------------
-  zx_co=zdco*cos(zthetaco)
-  zy_co=zdco*sin(zthetaco)
+  ZX_CO=ZDCO*COS(ZTHETACO)
+  ZY_CO=ZDCO*SIN(ZTHETACO)
 
   ! -------------------------------------------------
   ! Tangente de l'angle theta'co, angle entre CO et
   ! le bord d'attaque BA de la Lune.
   ! -------------------------------------------------
-  zrayon_lunaire=1.7374e6_JPRB
-  ztangente=(zy_co-zrayon_lunaire)/zx_co
+  ZRAYON_LUNAIRE=1.7374E6_JPRB
+  ZTANGENTE=(ZY_CO-ZRAYON_LUNAIRE)/ZX_CO
 
   ! -------------------------------------------------
   ! Ordonnée d'intersection de la droite (CO,BA) avec le disque solaire.
   ! -------------------------------------------------
-  zdist_so=1.495e11_JPRB ! distance moyenne Soleil-Terre.
-  zy_pc=-zdist_so*ztangente
+  ZDIST_SO=1.495E11_JPRB ! distance moyenne Soleil-Terre.
+  ZY_PC=-ZDIST_SO*ZTANGENTE
 
   ! -------------------------------------------------
   ! Fraction de Soleil vue.
   ! -------------------------------------------------
-  zrayon_solaire=6.943e8_JPRB
-  P_ZFSO(jlon)=max(0.0_JPRB,min(1.0_JPRB,(zrayon_solaire-zy_pc)/(2.0_JPRB* &
-   & zrayon_solaire)))  
-enddo
+  ZRAYON_SOLAIRE=6.943E8_JPRB
+  P_ZFSO(JLON)=MAX(0.0_JPRB,MIN(1.0_JPRB,(ZRAYON_SOLAIRE-ZY_PC)/(2.0_JPRB* &
+   & ZRAYON_SOLAIRE)))  
+ENDDO
 
 ! --------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FRASOLU',1,ZHOOK_HANDLE)
-end subroutine frasolu
+END SUBROUTINE FRASOLU

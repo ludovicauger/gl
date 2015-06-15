@@ -64,7 +64,7 @@ USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 
-TYPE(spectral_field), INTENT(IN)  :: YDSP
+TYPE(SPECTRAL_FIELD), INTENT(IN)  :: YDSP
 
 !     ------------------------------------------------------------------
 

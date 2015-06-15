@@ -1,4 +1,4 @@
-SUBROUTINE ETRANSINVHAD(CDCONF, YDSP)
+SUBROUTINE ETRANSINVHAD(YDGFL,YDGMV,CDCONF, YDSP)
 
 !**** *ETRANSINVHAD * - Inverse transforms - adjoint
 
@@ -31,24 +31,25 @@ SUBROUTINE ETRANSINVHAD(CDCONF, YDSP)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 phasing for AL29
 !        A.Bogatchev 15-04-2013 LADER => YOMDIMF
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMF   ,ONLY : YRDIMF
-USE YOMGMV    ,ONLY : YRGMV
-USE YOMGFL    ,ONLY : YRGFL
 USE SPECTRAL_FIELDS_MOD
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
-
 !     ------------------------------------------------------------------
-
 LOGICAL :: LLDERR,LLMODE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -60,7 +61,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSINVHAD',0,ZHOOK_HANDLE)
 ASSOCIATE( &
- & GMV=>YRGMV%GMV, GMVS=>YRGMV%GMVS, &
+ & GMV=>YDGMV%GMV, GMVS=>YDGMV%GMVS, &
  & LADER=>YRDIMF%LADER)
 !     ------------------------------------------------------------------
 
@@ -68,8 +69,8 @@ LLDERR = LLE(CDCONF(2:2),'F') .AND. LADER
 LLMODE = (CDCONF(2:3)=='AA').OR.(CDCONF(2:3)=='GB')
 
 IF(LLMODE) THEN
-  CALL ETRANSINV_MDLAD(PSPVOR=YDSP%VOR,PSPDIV=YDSP%DIV,PSPSP=YDSP%SP,PSPHV=YDSP%HV,&
-   & PSPGFL=YDSP%GFL,PGMV=GMV,PGMVS=GMVS,PGFL=YRGFL%GFL,&
+  CALL ETRANSINV_MDLAD(YDGMV,PSPVOR=YDSP%VOR,PSPDIV=YDSP%DIV,PSPSP=YDSP%SP,PSPHV=YDSP%HV,&
+   & PSPGFL=YDSP%GFL,PGMV=GMV,PGMVS=GMVS,PGFL=YDGFL%GFL,&
    & LDERR=LLDERR,PSPMEANU=YDSP%UB,PSPMEANV=YDSP%VB)  
 ELSE
   CALL ABOR1(' ETRANSINVHAD - CONFIGURATION NOT SUPPORTED ')

@@ -1,4 +1,4 @@
-SUBROUTINE SUGRIDUG2(K3DINI,KFILE)
+SUBROUTINE SUGRIDUG2(YDGFL,K3DINI,KFILE)
 
 !**** *SUGRIDUG*  - Initialize the upper air grid-point fields for LDYNCORE
 
@@ -36,8 +36,10 @@ SUBROUTINE SUGRIDUG2(K3DINI,KFILE)
 !     --------------
 !              adapted from sugridug.F90
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -46,7 +48,6 @@ USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMCT0   , ONLY : N3DINI
 USE YOMGEM   , ONLY : YRGEM
 USE YOMOPH   , ONLY : YROPH
-USE YOMGFL   , ONLY : YRGFL
 USE YOMVAR   , ONLY : LSPINT
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGRIB  , ONLY : NGRBQ
@@ -57,9 +58,9 @@ USE YOMDYNCORE,ONLY : LAQUA
 IMPLICIT NONE
 
 ! * INPUT:
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
 INTEGER(KIND=JPIM),INTENT(IN)       :: K3DINI
 INTEGER(KIND=JPIM),INTENT(IN)       :: KFILE 
-
 INTEGER(KIND=JPIM) :: IGRIB3D(YGFL%NUMFLDS)
 INTEGER(KIND=JPIM) :: ICL, JGFL, ILEN, JSTGLO, ICEND, ISTC, IBL, ICL2
 INTEGER(KIND=JPIM) :: JLEV, J, IQ
@@ -84,7 +85,7 @@ ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
  & NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NGPTOT=>YRGEM%NGPTOT, &
- & GFL=>YRGFL%GFL, &
+ & GFL=>YDGFL%GFL, &
  & CFNGGG=>YROPH%CFNGGG, CFNIGG=>YROPH%CFNIGG, CFNPL=>YROPH%CFNPL)
 
 LLINCR  = .FALSE.
@@ -109,7 +110,7 @@ IF( K3DINI /= 2 ) THEN
   ! set all gfl to 0.
   ZZGFL(:,:,1:ICL,:) = 0._JPRB
   WRITE (NULOUT,*) 'DYNAMICAL CORE, GFL is set to 0.',&
-   &' (subroutine sugridug2), '
+  & ' (subroutine sugridug2), '
 ELSE
   IF (ICL>0) THEN
     WRITE(UNIT=NULOUT,FMT='(A)')' READ UPPER AIR GRIDPOINT FIELDS FROM GRIB '
@@ -136,7 +137,7 @@ ELSE
         ZZGFL(1:NGPTOT,JLEV,IQ,1) = 0.0_JPRB
       ENDDO
       WRITE (NULOUT,*) 'DYNAMICAL CORE, Q set to 0.',&
-       &' (subroutine sugridug2), '
+      & ' (subroutine sugridug2), '
     ENDIF
   ENDIF
 ENDIF
@@ -308,7 +309,7 @@ IF( N3DINI == 3 .AND. LAQUA ) THEN
     ZZGFL(1:NGPTOT,JLEV,IQ,1) = ZQGATE(JLEV)
   ENDDO
   WRITE (NULOUT,*) 'DYNAMICAL CORE, Q set to GATE obs',&
-   &' (subroutine sugridug2), '
+  & ' (subroutine sugridug2), '
 ENDIF
 
 !*       ADD TO GFL GRIDPOINT
@@ -342,7 +343,7 @@ CALL GSTATS(1411,1)
 IF (ALLOCATED(ZZGFL)) DEALLOCATE (ZZGFL)
 
 WRITE(NULOUT,'(A)') ' SUGRIDUG : STATISTICS FOR ALL GFL FIELDS'
-CALL GPNORM_GFL
+CALL GPNORM_GFL(YDGFL)
 
 !     ------------------------------------------------------------------
 

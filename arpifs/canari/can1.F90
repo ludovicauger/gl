@@ -1,4 +1,4 @@
-SUBROUTINE CAN1
+SUBROUTINE CAN1(YDFIELDS,YDMTRAJ)
 !--------------------------------------------------------------------
 ! CAN1 : Controle au niveau 1 de l'analyse par interpolation optimale
 !--------------------------------------------------------------------
@@ -34,8 +34,11 @@ SUBROUTINE CAN1
 !  Modifications :
 !   P. Marguinaud : 11/12 Call CANAMI only when LOBS
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !--------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LOBS
@@ -52,6 +55,8 @@ USE YOMSP    , ONLY : SPA3
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 INTEGER(KIND=JPIM) :: IBUFR(4), IBUFS(4)
 
 INTEGER(KIND=JPIM) :: IKFILE, ITAG, JP
@@ -88,7 +93,7 @@ ENDIF
 
 !  - 2.1 -  initialisation des COMMON et var. de niveaux 1, 2 et 3
 
-CALL SU1YOM
+CALL SU1YOM(YDFIELDS,YDMTRAJ)
 CALL SU2YOM
 CALL SU3YOM
 
@@ -100,7 +105,7 @@ NSTEP = 0
 
 IF (LOBS) THEN
   CALL SUOBS
-  CALL SUOBSB
+  CALL SUOBSB(YDFIELDS,YDMTRAJ)
 ENDIF
 
 !-----------------------------------------------------------------------
@@ -108,17 +113,17 @@ ENDIF
 !         ---------------------------------------------------------
 
 IF (LOBS) CALL CANAMI
-CALL CANALI
+CALL CANALI(YDFIELDS%YRSURF)
 
 !-----------------------------------------------------------------------
 !  - 5 -  CHARGEMENT DE L'EBAUCHE
 !         -----------------------
 
 IF ( LELAM ) THEN
-  CALL ELSAC
+  CALL ELSAC(YDFIELDS,YDMTRAJ)
 ELSE
   IKFILE = 0
-  CALL SUINIF(IKFILE,SPA3)
+  CALL SUINIF(YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF,IKFILE,SPA3)
 ENDIF
 CALL SPNORM(SPA3)
 
@@ -126,6 +131,13 @@ CALL SPNORM(SPA3)
 IF ((RCLIMCA /= 0.0_JPRB .OR. RCLISST /= 0.0_JPRB).AND..NOT.LCLIM) THEN
   WRITE(NULOUT,'(/,'' INCOHERENCE POUR LA SURFACE: RAPPEL CLIM DEMANDE'',&
    & '' ET FICHIER ABSENT !'')')  
+!'')')  
+!'')')  
+!'')')  
+!'')')  
+!'')')  
+!'')')  
+!'')')  
   CALL ABOR1('CANARI : PB CLIM')
 ENDIF
 
@@ -155,9 +167,9 @@ ENDIF
 !  - 6 -  LANCEMENT DE L'ANALYSE
 !         ----------------------
 
-IF (LECFIO .OR. .NOT.LOBS) CALL CANARI
+IF (LECFIO .OR. .NOT.LOBS) CALL CANARI(YDFIELDS,YDMTRAJ)
 
-CALL CAPRSURF
+CALL CAPRSURF(YDFIELDS%YRSURF)
 CALL SPNORM(SPA3)
 
 WRITE (NULOUT,702) NCONF

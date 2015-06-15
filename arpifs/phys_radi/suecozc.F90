@@ -104,14 +104,14 @@ IF(LLFIRSTCALL) THEN
   IF( MYPROC==1 )THEN
     ALLOCATE(ZOZCL_D(19,34,12))
     IULTMP = RESERVE_LUN()
-    call getenv("DATA",CLZZZ)
-    if(CLZZZ /= " ") then
-      CLF1=Trim(CLZZZ)//"/ifsdata/ECOZC"
-      write(0,*)'Reading ',CLF1
+    CALL GETENV("DATA",CLZZZ)
+    IF(CLZZZ /= " ") THEN
+      CLF1=TRIM(CLZZZ)//"/ifsdata/ECOZC"
+      WRITE(0,*)'Reading ',CLF1
       OPEN(IULTMP,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
-    else
+    ELSE
       OPEN(IULTMP,FILE='ECOZC',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
-    endif
+    ENDIF
     READ(IULTMP,ERR=1001) ZOZCL_D
     CLOSE(IULTMP)
     CALL FREE_LUN(IULTMP)

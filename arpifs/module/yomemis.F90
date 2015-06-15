@@ -98,20 +98,20 @@
 
 ! Emissivity atlases grid description (regular lat_lon grid)
 TYPE ATLAS_GRIDDEF
-  INTEGER(KIND=JPIM)  :: n_cols ! Number of cols
-  INTEGER(KIND=JPIM)  :: n_rows ! Number of rows
-  INTEGER(KIND=JPIM)  :: n_lat  ! Number of latitude in the grid
-  INTEGER(KIND=JPIM)  :: n_lon  ! Number of longitude in the grid
-  REAL(KIND=JPRB)     :: d_lat  ! Grid resolution for latitude
-  REAL(KIND=JPRB)     :: d_lon  ! Grid resolution for longitude
-  REAL(KIND=JPRB)     :: f_lat  ! First latitude point of the grid
-  REAL(KIND=JPRB)     :: f_lon  ! First longitude point of the grid
-  REAL(KIND=JPRB)     :: f_lat_0! First latitude point of the grid as read in
+  INTEGER(KIND=JPIM)  :: N_COLS ! Number of cols
+  INTEGER(KIND=JPIM)  :: N_ROWS ! Number of rows
+  INTEGER(KIND=JPIM)  :: N_LAT  ! Number of latitude in the grid
+  INTEGER(KIND=JPIM)  :: N_LON  ! Number of longitude in the grid
+  REAL(KIND=JPRB)     :: D_LAT  ! Grid resolution for latitude
+  REAL(KIND=JPRB)     :: D_LON  ! Grid resolution for longitude
+  REAL(KIND=JPRB)     :: F_LAT  ! First latitude point of the grid
+  REAL(KIND=JPRB)     :: F_LON  ! First longitude point of the grid
+  REAL(KIND=JPRB)     :: F_LAT_0! First latitude point of the grid as read in
                                 ! the file
-  REAL(KIND=JPRB)     :: f_lon_0! First longitude point of the grid as read in
+  REAL(KIND=JPRB)     :: F_LON_0! First longitude point of the grid as read in
                                 ! the file
-  INTEGER(KIND=JPIM),POINTER  :: index(:,:) ! lat:lon
-  REAL(KIND=JPRB),POINTER     :: atlas(:,:)
+  INTEGER(KIND=JPIM),POINTER  :: INDEX(:,:) ! lat:lon
+  REAL(KIND=JPRB),POINTER     :: ATLAS(:,:)
 END TYPE ATLAS_GRIDDEF
 ! Threshold used for land/sea discrimination in the assignment of dy emissivity
  REAL(KIND=JPRB), PARAMETER  :: RLSTH_EMIS=0.01_JPRB

@@ -47,7 +47,7 @@ INTEGER(KIND=JPIM) :: NGPGMV     ! Number of grid-point GMV fields
 
 END TYPE TGMV
 
-TYPE(TGMV), POINTER :: YRGMV => NULL()
+!!TYPE(TGMV), POINTER :: YRGMV => NULL() !! now obsolete
 
 !-------------------------------------------------------------------------
 

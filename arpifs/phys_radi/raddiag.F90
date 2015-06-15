@@ -640,7 +640,7 @@ DO JGL=KGL1,KGL2
 
   1000 CONTINUE
 
-  1001 continue
+  1001 CONTINUE
 ENDDO
 
 !      print *,' Just before coming out of RADDIAG '

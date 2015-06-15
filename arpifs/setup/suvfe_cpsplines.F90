@@ -89,7 +89,7 @@ IKNOT = KBASIS + KORDER
 ZEPS = 100.0_JPRB*TINY(1.0_JPRB)
 
 ! set all polynomials to 0.0
-PSPLINE = 0.0d0
+PSPLINE = 0.0D0
 
 ! ZT = uniformly sampled local coordinate on interval <0,1>
 DO JI=1,KORDER

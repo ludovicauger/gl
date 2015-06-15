@@ -1,4 +1,4 @@
-SUBROUTINE TASKOBTL
+SUBROUTINE TASKOBTL(YDSURF)
 !****-------------------------------------------------------------------
 !**** *TASKOBTL* - Task treating the first set of non correlated obs
 !**** which is available and repeating the action until no set left.
@@ -28,8 +28,10 @@ SUBROUTINE TASKOBTL
 !     A. Geer       :  05-Jan-2012 New allsky obstype / remove hardcoded obstypes
 !        J Hague    :  02-May-2012 Updated for new_gom
 !      C. Lupu        :  19-Nov-2014 Updates to sensors and platform lists from rttov_consts
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : L_TASKOBTL_USE_SORTED_TIMES
@@ -49,6 +51,7 @@ USE GOM_MOD  , ONLY : GOM, GOM5
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IHORIZ,ISCAN
 INTEGER(KIND=JPIM) :: IGRP,ISENSOR,IMETHOD,ICODETYPE,ISATID,ITHRMAX
 INTEGER(KIND=JPIM) :: IRET
@@ -69,7 +72,7 @@ IF (LHOOK) CALL DR_HOOK('TASKOBTL',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
 ITHRMAX = OML_MAX_THREADS()
-IF (allocated(ZTIMER)) THEN
+IF (ALLOCATED(ZTIMER)) THEN
   IF (ITHRMAX > 1 .AND. L_TASKOBTL_USE_SORTED_TIMES) THEN
     CALL KEYSORT(IRET, ZTIMER, NSETOT, KEY=2) ! "2" := smallest time at the top
     IF(MYPROC==1)THEN
@@ -153,7 +156,7 @@ DO JSET=NSETOT,1,-1
 
 !*       1.3      CALL THE APPROPRIATE OBS OPERATOR
 
-  CALL HOPTL(IDLEN,IMXBDY,ICSET,IHORIZ,1,GOM,GOM5)
+  CALL HOPTL(YDSURF,IDLEN,IMXBDY,ICSET,IHORIZ,1,GOM,GOM5)
 
 !*       1.5      NEXT AVAILABLE SET
 
@@ -229,7 +232,7 @@ IF (ISCAN == 2) THEN
 
 !*       1.3      CALL THE APPROPRIATE OBS OPERATOR
 
-    CALL HOPTL(IDLEN,IMXBDY,ICSET,IHORIZ,2,GOM,GOM5)
+    CALL HOPTL(YDSURF,IDLEN,IMXBDY,ICSET,IHORIZ,2,GOM,GOM5)
 
 !*       1.5      NEXT AVAILABLE SET
 

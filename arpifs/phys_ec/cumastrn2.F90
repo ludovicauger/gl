@@ -915,10 +915,10 @@ IF ( LMFTRAC .AND. KTRAC > 0 ) THEN
         ZMFUUS(JL,JK)=PMFU(JL,JK)*ZMFS(JL)
         ZMFUDR(JL,JK)=PMFUDE_RATE(JL,JK)*ZMFS(JL)
         ZDMFUPC(JL,JK)=(PMFLXR(JL,JK)+PMFLXS(JL,JK))*ZMFS(JL)
-        ikb=kcbot(jl)
-        if (jk>ikb) then
-          zdmfupc(jl,jk)=zdmfupc(jl,ikb)
-        endif
+        IKB=KCBOT(JL)
+        IF (JK>IKB) THEN
+          ZDMFUPC(JL,JK)=ZDMFUPC(JL,IKB)
+        ENDIF
       ELSE
         ZMFUUS(JL,JK)=0.0_JPRB
         ZMFUDR(JL,JK)=0.0_JPRB

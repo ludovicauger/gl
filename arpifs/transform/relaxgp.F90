@@ -1,4 +1,4 @@
-SUBROUTINE RELAXGP(YDSPEC)
+SUBROUTINE RELAXGP(YDGFL,YDGMV,YDSPEC)
 
 !**** *RELAXGP * - Perform relaxation in grib point space
 
@@ -29,14 +29,15 @@ SUBROUTINE RELAXGP(YDSPEC)
 !        J. Flemming (Jan 2014) Relaxation for ozone and fix for surface pressure relaxation
 !     --------------
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
-USE YOMGMV   , ONLY : YRGMV
-USE YOMGFL   , ONLY : YRGFL
 USE YOM_YGFL , ONLY : YGFL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMRLX   , ONLY : LRLXG, NFRLXG, LRLXVO, LRLXDI, LRLXTE, LRLXQ, LRLXLP, &
@@ -56,8 +57,9 @@ USE YOMMP0   , ONLY : MYSETV
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: YDSPEC
-
 INTEGER(KIND=JPIM) :: JSTEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -92,8 +94,8 @@ ASSOCIATE(YA=>YGFL%YA, YI=>YGFL%YI, YL=>YGFL%YL, YO3=>YGFL%YO3, YQ=>YGFL%YQ, &
  & NSPEC2=>YRDIM%NSPEC2, &
  & NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, NFLSUR=>YRDIMV%NFLSUR, &
  & NGPTOT=>YRGEM%NGPTOT, &
- & GFL=>YRGFL%GFL, &
- & GMV=>YRGMV%GMV, GMVS=>YRGMV%GMVS, YT0=>YRGMV%YT0, &
+ & GFL=>YDGFL%GFL, &
+ & GMV=>YDGMV%GMV, GMVS=>YDGMV%GMVS, YT0=>YDGMV%YT0, &
  & NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP)
 
 !     ------------------------------------------------------------------
@@ -207,8 +209,8 @@ IF (LRLXG .AND. NSTEP > 1) THEN
        ENDIF
 
        ! the relaxation coefficient is changed by the mask
-       ZDELTA_MIN=float(JLEV-NRLXLMIN)
-       ZDELTA_MAX=float(NRLXLMAX-JLEV)
+       ZDELTA_MIN=FLOAT(JLEV-NRLXLMIN)
+       ZDELTA_MAX=FLOAT(NRLXLMAX-JLEV)
        IF (NRLXLMIN > 1.AND.NRLXLMAX < NFLEVG) THEN
          ZFAC1=1.0/(1.0+EXP(-1.0*ZAZ*ZDELTA_MIN))
          ZFAC2=1.0/(1.0+EXP(-1.0*ZAZ*ZDELTA_MAX))
@@ -223,8 +225,8 @@ IF (LRLXG .AND. NSTEP > 1) THEN
          ZFAC2=1.0
        ENDIF
 
-       ZDELTA_MINU=float(JLEV-NRLXLMINU)
-       ZDELTA_MAXU=float(NRLXLMAXU-JLEV)
+       ZDELTA_MINU=FLOAT(JLEV-NRLXLMINU)
+       ZDELTA_MAXU=FLOAT(NRLXLMAXU-JLEV)
        IF (NRLXLMINU > 1.AND.NRLXLMAXU < NFLEVG) THEN
          ZFAC1U=1.0/(1.0+EXP(-1.0*ZAZ*ZDELTA_MINU))
          ZFAC2U=1.0/(1.0+EXP(-1.0*ZAZ*ZDELTA_MAXU))

@@ -324,7 +324,7 @@ IF ( LLCOD_TM5 ) THEN
 ELSE
 !* Use New Photolysis scheme 
 !* new cloud optical depth routine
-  CALL TM5_slingo(KIDIA,KFDIA,KLON,KLEV,PIP,PLP,PAP,PGEOH,PRS1,PTP, &
+  CALL TM5_SLINGO(KIDIA,KFDIA,KLON,KLEV,PIP,PLP,PAP,PGEOH,PRS1,PTP, &
      & ZTAUA_CLD,ZTAUS_CLD,ZPMCLD,ZCLOUD_REFF)
 ENDIF
 
@@ -341,13 +341,13 @@ IF ( NACTAERO == 0_JPIM  .OR. ITAU_MACC==0_JPIM ) THEN
 ELSEIF ( NACTAERO > 0 .AND. ITAU_MACC==1_JPIM ) THEN
 ! * Interpolate/ extrapolate aerosol info
 ! * from MACC fields
-  CALL TM5_macc_aerosol(KIDIA,KFDIA,KLON,KLEV, &
+  CALL TM5_MACC_AEROSOL(KIDIA,KFDIA,KLON,KLEV, &
   &  PAERTAULT,PAERTAULB,PAERASYL, &
   &  ZTAUS_AER,ZTAUA_AER,ZPMAER)
 ELSEIF ( ITAU_MACC==2_JPIM ) THEN
 ! * calculate the aerosol scattering/absorption (Shettle and Fenn default)
 ! * from climatology
-  CALL TM5_aerosol_info(KIDIA,KFDIA,KLON,KLEV, &
+  CALL TM5_AEROSOL_INFO(KIDIA,KFDIA,KLON,KLEV, &
     &   PGEOH,PTP, PLSM,PRS1 ,PRSF1, PAP, PQP, PGELAT, &
     &   ZTAUS_AER,ZTAUA_AER, ZPMAER  )
 
@@ -437,11 +437,11 @@ DO JK=ILEVMIN,KLEV
 !*   ZAIRD(JL) = 7.24291e24_JPRB*PRSF1(JL,JK)/PTP(JL,JK)  * 1e-3_JPRB *1.0e-6_JPRB * 10.0_JPRB
 !*   ZAIRD(JL) = 7.24291e24_JPRB*PRSF1(JL,JK)/PTP(JL,JK)  * 1e-3_JPRB *1.0e-6_JPRB * 10.0_JPRB
 !*   mutiply with RMD (dry air molar mass) for efficiency  
-     ZAIRDM(JL) = (7.24291e16_JPRB*PRSF1(JL,JK)/PTP(JL,JK)) * RMD
+     ZAIRDM(JL) = (7.24291E16_JPRB*PRSF1(JL,JK)/PTP(JL,JK)) * RMD
 !*   fill some extra fields, required for budget calculations:
-     ZCVM(JL,iair)=ZAIRDM(JL) / RMD
-     ZCVM(JL,ih2o)=PQP(JL,JK)*ZAIRDM(JL)/xmh2o
-     ZCVM(JL,iacid)=0.
+     ZCVM(JL,IAIR)=ZAIRDM(JL) / RMD
+     ZCVM(JL,IH2O)=PQP(JL,JK)*ZAIRDM(JL)/XMH2O
+     ZCVM(JL,IACID)=0.
      DO JT=1,NCHEM
        IF (TRIM(YCHEM(JT)%CNAME) /= "PSC" ) THEN   
 !*       assure positivity for initial concentrations
@@ -540,25 +540,25 @@ DO JK=ILEVMIN,KLEV
    
       ! Calculate RH - relative humidity
       ZTR = 1._JPRB - 373.15/PTP(JL,JK)
-      ZWV=exp((((-.1299_JPRB*ZTR-.6445)*ZTR-1.976_JPRB)*ZTR+13.3185_JPRB)*ZTR)
+      ZWV=EXP((((-.1299_JPRB*ZTR-.6445)*ZTR-1.976_JPRB)*ZTR+13.3185_JPRB)*ZTR)
       ! use ZVM(JL,ih2o), but devide by RMD, as this was not done above!
-      ZRRH = ZCVM(JL,ih2o)/RMD*PTP(JL,JK)/(1013.25*ZWV*7.24e16)
-      ZRH = 0.01_JPRB*max(0.01_JPRB, min(ZRRH, 99.9_JPRB ) )   ! 0-0.999 scale!
+      ZRRH = ZCVM(JL,IH2O)/RMD*PTP(JL,JK)/(1013.25*ZWV*7.24E16)
+      ZRH = 0.01_JPRB*MAX(0.01_JPRB, MIN(ZRRH, 99.9_JPRB ) )   ! 0-0.999 scale!
       ! scale relative humidity to cloudfree part
       ! assuming 100% rh in the cloudy part, but never smaller than 0.75!
       IF (ZRH > 0.90) THEN 
          ZCCS = PAP(JL,JK)
-         IF((1._JPRB - ZCCS) > tiny(ZCCS)) ZRH = MAX(0.75_JPRB, (ZRH-ZCCS)/(1._JPRB - ZCCS)) 
+         IF((1._JPRB - ZCCS) > TINY(ZCCS)) ZRH = MAX(0.75_JPRB, (ZRH-ZCCS)/(1._JPRB - ZCCS)) 
       ENDIF
       
-      ZNH = (ZCVM(JL,INH3) + ZCVM(JL,INH4))/6.02e23_JPRB * 1e6_JPRB ! molec/cm3 -> mol/m3
-      ZNO3 = (ZCVM(JL,INO3_A) + ZCVM(JL,IHNO3))/6.02e23_JPRB * 1e6_JPRB ! molec/cm3 -> mol/m3
-      ZSO4 = ZCVM(JL,ISO4)/6.02e23_JPRB*1e6_JPRB ! molec/cm3 -> mol/m3 . SO4 is ony used in input
+      ZNH = (ZCVM(JL,INH3) + ZCVM(JL,INH4))/6.02E23_JPRB * 1E6_JPRB ! molec/cm3 -> mol/m3
+      ZNO3 = (ZCVM(JL,INO3_A) + ZCVM(JL,IHNO3))/6.02E23_JPRB * 1E6_JPRB ! molec/cm3 -> mol/m3
+      ZSO4 = ZCVM(JL,ISO4)/6.02E23_JPRB*1E6_JPRB ! molec/cm3 -> mol/m3 . SO4 is ony used in input
       CALL TM5_EQSAM(PTP(JL,JK),ZRH,ZNH,ZNO3,ZSO4,ZYEQ)
-      ZCVM(JL,IHNO3) = ZYEQ(1)*6.02e23*1e-6 !  mol/m3 -> molec/cm3 
-      ZCVM(JL,INH3)  = ZYEQ(2)*6.02e23*1e-6
-      ZCVM(JL,INH4)  = ZYEQ(3)*6.02e23*1e-6
-      ZCVM(JL,INO3_A)= ZYEQ(4)*6.02e23*1e-6
+      ZCVM(JL,IHNO3) = ZYEQ(1)*6.02E23*1E-6 !  mol/m3 -> molec/cm3 
+      ZCVM(JL,INH3)  = ZYEQ(2)*6.02E23*1E-6
+      ZCVM(JL,INH4)  = ZYEQ(3)*6.02E23*1E-6
+      ZCVM(JL,INO3_A)= ZYEQ(4)*6.02E23*1E-6
    ENDDO
 
 
@@ -681,7 +681,7 @@ IF (.NOT. LCHEM_ANACH4) THEN
 
 ! Only overwrite extra-tropical tendencies (90hPa in tropics is stil troposphere)
   DO JL=KIDIA,KFDIA
-    IF (abs(ZLAT(JL)) > 30._JPRB) THEN
+    IF (ABS(ZLAT(JL)) > 30._JPRB) THEN
       PTENC1(JL, JLEVBC(JL),ICH4) =  ZTENBC(JL)
       ! store this special UBC CH4 ibudget contribution into POUT(:,2,1) 
       POUT(JL,2,1) = PTSTEP * PTENC1(JL,JLEVBC(JL),ICH4)*PDELP(JL,JLEVBC(JL)) / RG 

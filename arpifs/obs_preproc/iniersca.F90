@@ -38,8 +38,8 @@ REAL(KIND=JPRB) :: ZVALTT(JPANT,JPCELL)
 INTEGER(KIND=JPIM) :: JSAT, JHEAD, JJSAT, JANT, JJANT, JCELL, JSPL
 INTEGER(KIND=JPIM) :: JJCELL, J, IUNIT, IBUFLIN, IBUFLOUT, IRET, ISPL
 
-character(len= 10) ::  CL_FORT_FILE
-character(len=  1) ::  CLMODE
+CHARACTER(LEN= 10) ::  CL_FORT_FILE
+CHARACTER(LEN=  1) ::  CLMODE
 CHARACTER(LEN= 80) ::  CLHEADER
 CHARACTER(LEN=  4) ::  CLSAT
 CHARACTER(LEN=  7) ::  CLASCAT
@@ -148,7 +148,7 @@ IF (L_SCAT_BIASSIG) THEN
 
 ! 4.2.1 ERS
 
-   if(myproc.eq.1) then
+   IF(MYPROC.EQ.1) THEN
 
      OPEN(NSCASIG,FORM='FORMATTED',FILE='ers_s0.cor',ERR=420)
 
@@ -165,13 +165,13 @@ IF (L_SCAT_BIASSIG) THEN
 
      CLOSE(NSCASIG)
 
-  endif
+  ENDIF
     
-     call mpl_broadcast(biasbm,ktag=34567,cdstring="INIERSCA:BIASBM")
+     CALL MPL_BROADCAST(BIASBM,KTAG=34567,CDSTRING="INIERSCA:BIASBM")
 
 ! 4.2.2 ASCAT
 
-   if(myproc.eq.1) then
+   IF(MYPROC.EQ.1) THEN
 
      OPEN(NSCASIG,FORM='FORMATTED',FILE='ascat_s0.cor',ERR=420)
    
@@ -195,14 +195,14 @@ IF (L_SCAT_BIASSIG) THEN
 
      CLOSE(NSCASIG)
 
-  endif
+  ENDIF
 
-  call mpl_broadcast(biasabm,ktag=34568,cdstring="INIERSCA:BIASABM")
+  CALL MPL_BROADCAST(BIASABM,KTAG=34568,CDSTRING="INIERSCA:BIASABM")
 
 ELSE
 
-   BIASBM(:,:,:) =1._jprb
-   BIASABM(:,:,:)=1._jprb
+   BIASBM(:,:,:) =1._JPRB
+   BIASABM(:,:,:)=1._JPRB
    WRITE(NULOUT,'(''NO SIGMA0 BIAS CORRECTION FOR ers AND ascat'')')
 
 ENDIF
@@ -233,28 +233,28 @@ CALL ABOR1('SUBROUTINE INIERSCA')
 
 ! 4.3.1 ERS
 
-if (kbiascor == 0) then
-        ASCAT_SPEED_BIASCOR(:,:,:)=0._jprb
+IF (KBIASCOR == 0) THEN
+        ASCAT_SPEED_BIASCOR(:,:,:)=0._JPRB
         WRITE(NULOUT,'(''NO WIND SPEED BIAS CORRECTION FOR ers AND ascat'')')
         GOTO 433
-endif
+ENDIF
 
 ! OPEN WIND SPEED BIAS CORRECTION FILE
         
 ! For kbiascor=3 only have the master task open and read the file
 ! For kbiascor=1 or 2 all tasks open and read
 
-if(kbiascor.ne.3.or.myproc.eq.1) then
+IF(KBIASCOR.NE.3.OR.MYPROC.EQ.1) THEN
 
   OPEN(NSCASPE,FORM='FORMATTED',FILE='ers_sp.cor',ERR=430)
 
-endif
+ENDIF
 
 ! READ THE FILE
 
 WRITE(NULOUT,'(''ERS SPEED BIAS CORRECTION METHOD='',I2)') KBIASCOR
 
-if (kbiascor == 1) then
+IF (KBIASCOR == 1) THEN
     READ(NSCASPE,'(10(F6.3,1X))',ERR=430,END=432)(VALSPL(JSPL),JSPL=1,JPSPL)
     DO JSAT=1,JPSAT
       READ(NSCASPE,'(3X,I1)',ERR=430,END=432)JJSAT
@@ -265,7 +265,7 @@ if (kbiascor == 1) then
       ENDDO
     ENDDO
 
-elseif (kbiascor == 2) then
+ELSEIF (KBIASCOR == 2) THEN
 
 !  Read in new Spline bias correction coefficients (CY21R3-)
 
@@ -302,10 +302,10 @@ elseif (kbiascor == 2) then
     ENDDO
   ENDDO
 
-elseif (kbiascor == 3) then
+ELSEIF (KBIASCOR == 3) THEN
 
 !  Bias correction used for ERA40 and since CY28R1
-  if(myproc.eq.1) then
+  IF(MYPROC.EQ.1) THEN
     DO JSAT=1,JPSAT
       DO JHEAD=1,JPHEAD
         READ(NSCASPE,'(A)') CLHEADER
@@ -331,23 +331,23 @@ elseif (kbiascor == 3) then
          & (ISPL,ERS_SPEED_BIASCOR(JSPL,JJCELL,JJSAT), JSPL=0,JPSPEEDMAX)  
       ENDDO
     ENDDO
-  endif
+  ENDIF
 
-  call mpl_broadcast(ERS_SPEED_BIASCOR,ktag=34569,cdstring="INIERSCA:ERS_SPEED_BIASCOR")
+  CALL MPL_BROADCAST(ERS_SPEED_BIASCOR,KTAG=34569,CDSTRING="INIERSCA:ERS_SPEED_BIASCOR")
 
-else
+ELSE
 
   WRITE(NULOUT,'(''0WRONG NBIASCOR SPECIFIED FOR ers BIAS CORRECTION'')')
   CALL ABOR1('SUBROUTINE INIERSCA')
 
-endif
+ENDIF
 
-if(kbiascor.ne.3.or.myproc.eq.1) CLOSE(NSCASPE)
+IF(KBIASCOR.NE.3.OR.MYPROC.EQ.1) CLOSE(NSCASPE)
 
 ! 4.3.2 ASCAT
 
 ! OPEN WIND SPEED BIAS CORRECTION FILE
-if(myproc.eq.1) then
+IF(MYPROC.EQ.1) THEN
   OPEN(NSCASPE,FORM='FORMATTED',FILE='ascat_sp.cor',ERR=430)
 
 ! READ THE FILE
@@ -383,9 +383,9 @@ if(myproc.eq.1) then
     ENDDO
   ENDDO
   CLOSE(NSCASPE)
-endif
+ENDIF
 
-call mpl_broadcast(ASCAT_SPEED_BIASCOR,ktag=34570,cdstring="INIERSCA:ASCAT_SPEED_BIASCOR")
+CALL MPL_BROADCAST(ASCAT_SPEED_BIASCOR,KTAG=34570,CDSTRING="INIERSCA:ASCAT_SPEED_BIASCOR")
 
 GOTO 433
 
@@ -464,10 +464,10 @@ TETA0=15._JPRB
 
 ! 6.3 IUNIT NUMBER FOR THE FILE WITH THE TABLE
 
-if(myproc.eq.1) then
+IF(MYPROC.EQ.1) THEN
   IUNIT= NSCATAB
 
-  write(CL_FORT_FILE,'(a,i2)') 'fort.',IUNIT
+  WRITE(CL_FORT_FILE,'(a,i2)') 'fort.',IUNIT
   WRITE(NULOUT,'(''0SUBROUTINE INIERSCA'')')
   IRET   = 0
   CLMODE = 'r'
@@ -493,7 +493,7 @@ if(myproc.eq.1) then
   IRET     = 0
   CALL PBREAD(IUNIT,TAB,IBUFLIN,IRET)
 #ifdef LITTLE
-     CALL swap8bytes(tab, IBUFLIN/NCMBYTES)
+     CALL SWAP8BYTES(TAB, IBUFLIN/NCMBYTES)
 #endif
   IF(IRET < -1)                      THEN
     WRITE(NULOUT,'(''0ERROR IN SUBROUTINE INIERSCA'')')
@@ -536,9 +536,9 @@ if(myproc.eq.1) then
     WRITE(NULOUT,'('' FILE NAME  : '',A)')   CL_FORT_FILE
   ENDIF
 
-endif
+ENDIF
 
-call mpl_broadcast(tab,ktag=34571,cdstring="INIERSCA:TAB")
+CALL MPL_BROADCAST(TAB,KTAG=34571,CDSTRING="INIERSCA:TAB")
 
 ! 7. Missing value
 RSCAMDI=RMDI

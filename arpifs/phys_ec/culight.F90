@@ -326,7 +326,7 @@ DO JL=KIDIA,KFDIA
               IF (LDLAND(JL)) THEN
                 PLIGH_TOT(JL)= 5.0_JPRB * 4.0E6 * PFPLCL(JL,KLEV) * 1.0E-9 * RDAYI 
               ELSE
-                PLIGH_TOT(JL)= 0.1_JPRB * (5.0_JPRB * 4.0E6 * PFPLCL(JL,KLEV) * 1.0e-9  * RDAYI) 
+                PLIGH_TOT(JL)= 0.1_JPRB * (5.0_JPRB * 4.0E6 * PFPLCL(JL,KLEV) * 1.0E-9  * RDAYI) 
               ENDIF
             ENDIF
          ENDIF 
@@ -335,9 +335,9 @@ DO JL=KIDIA,KFDIA
  !        flash rate in flashes / min        -> convert to /(day*km2)
             IF ( IFREEZ > 0 ) THEN
                IF (LDLAND(JL)) THEN
-                  PLIGH_TOT(JL)= 3.44e-5 * PCTOPH(JL)**4.9_JPRB * (24.0_JPRB * 60.0_JPRB / ZAREA(JL)) 
+                  PLIGH_TOT(JL)= 3.44E-5 * PCTOPH(JL)**4.9_JPRB * (24.0_JPRB * 60.0_JPRB / ZAREA(JL)) 
                  ELSE
-                   PLIGH_TOT(JL)= 6.4e-4 * PCTOPH(JL)**1.73_JPRB * (24.0_JPRB * 60.0_JPRB / ZAREA(JL))  
+                   PLIGH_TOT(JL)= 6.4E-4 * PCTOPH(JL)**1.73_JPRB * (24.0_JPRB * 60.0_JPRB / ZAREA(JL))  
                 ENDIF
             ENDIF  
          ENDIF 
@@ -360,17 +360,17 @@ DO JL=KIDIA,KFDIA
 !       NO emissions for TM5 scheme 
         IF (  PLIGH_CTG(JL) > 0.0_JPRB  ) THEN
 !         flash energy - intra cloud 6.7e8 J, cloud to ground 6.7e8 J J/km2/day 
-          ZEN_CG =   PLIGH_CTG(JL) * 6.7e8       
-          ZEN_IC =  (PLIGH_TOT(JL) - PLIGH_CTG(JL) )  * 6.7e8      
+          ZEN_CG =   PLIGH_CTG(JL) * 6.7E8       
+          ZEN_IC =  (PLIGH_TOT(JL) - PLIGH_CTG(JL) )  * 6.7E8      
 
 !         flash NO production is 10e16 molecules NO/J 
 !         #NO/km**2/day  
 !         is this factor correct ??, Meijer says 1.0e16
-          ZNO_CG = 1.0e17 * ZEN_CG 
-          ZNO_IC = 1.0e17 * ZEN_IC 
+          ZNO_CG = 1.0E17 * ZEN_CG 
+          ZNO_IC = 1.0E17 * ZEN_IC 
 !         convert to kg / m2 / s 
-          ZNO_CG = ZLI_SCAL* ( 0.0300061_JPRB  * ZNO_CG / RNAVO ) /( RDAYI * 1.0e6 ) 
-          ZNO_IC = ZLI_SCAL* ( 0.0300061_JPRB  * ZNO_IC / RNAVO ) /( RDAYI * 1.0e6 )
+          ZNO_CG = ZLI_SCAL* ( 0.0300061_JPRB  * ZNO_CG / RNAVO ) /( RDAYI * 1.0E6 ) 
+          ZNO_IC = ZLI_SCAL* ( 0.0300061_JPRB  * ZNO_IC / RNAVO ) /( RDAYI * 1.0E6 )
           PNOEMI2D(JL) = ZNO_IC +  ZNO_CG 
 !        distribute vertically    
 !        DISTRIBUTION of LNOx over the COLUMNi - according to TM5

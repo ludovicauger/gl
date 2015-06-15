@@ -67,7 +67,7 @@ USE YOM_YGFL , ONLY : YGFL, JPGHG, JPCHEM_ASSIM
 
 IMPLICIT NONE
 
-CHARACTER (16) :: climfile='stdev_of_climate'
+CHARACTER (16) :: CLIMFILE='stdev_of_climate'
 INTEGER(KIND=JPIM) :: INROWS, INVARS
 INTEGER(KIND=JPIM) :: ILONE(JPMXGL)
 INTEGER(KIND=JPIM) :: IFIELDS(JPMAXVAR), INLEVS(JPMAXVAR)
@@ -80,20 +80,20 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZEGRID(:,:,:), ZIGRID(:,:), ZPRSFI(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZVALH(:,:), ZVALM(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPRSHO(:,:), ZPRSFO(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZLATM(:), ZLONM(:)
-REAL(KIND=JPRB) :: zane(YRDIM%NPROMA,NOANEF), zfce(YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
+REAL(KIND=JPRB) :: ZANE(YRDIM%NPROMA,NOANEF), ZFCE(YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 REAL(KIND=JPRB) ,DIMENSION(10) ::ZXT=(/&
  & 0.667_JPRB,0.714_JPRB,0.833_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB,1.00_JPRB, &
  & 1.00_JPRB,1.00_JPRB,1.00_JPRB/)  
 INTEGER(KIND=JPIM), PARAMETER :: JPVARS=16+JPGHG+JPAEROCV+JPCHEM_ASSIM
-INTEGER(KIND=JPIM), DIMENSION(JPVARS) :: ioff_l
-INTEGER(KIND=JPIM), ALLOCATABLE :: icodes(:)
+INTEGER(KIND=JPIM), DIMENSION(JPVARS) :: IOFF_L
+INTEGER(KIND=JPIM), ALLOCATABLE :: ICODES(:)
 INTEGER(KIND=JPIM) :: IOMASTER,INPTE,INFLDS,IOFF,I,ILAT,IX,INPTM &
- & ,istc,iendc,ilevx,IFLDOFF,IVAR &
- & ,JVAR,JLEV,JLAT,JLON,J,jkglo,JJ,JK, JFIELD, IFCEBQ, IPTJBVO, IPTJBQ &
+ & ,ISTC,IENDC,ILEVX,IFLDOFF,IVAR &
+ & ,JVAR,JLEV,JLAT,JLON,J,JKGLO,JJ,JK, JFIELD, IFCEBQ, IPTJBVO, IPTJBQ &
  & ,IPTJBO3,IPTJBGHG(YGFL%NGHG),IPTJBCHEM(YGFL%NCHEM_ASSIM) &
  & ,IPTJBAERO(JB_STRUCT%JB_DATA%NAEROCV),II
-REAL(KIND=JPRB) :: zgrow,zdt,zlimfac,zlimfac_ghg,zmodfac &
- & ,ZLAT,Z10DEG,ZDX,ZFACHR,zsigmod,zsigmodV,zsiglim,zsd
+REAL(KIND=JPRB) :: ZGROW,ZDT,ZLIMFAC,ZLIMFAC_GHG,ZMODFAC &
+ & ,ZLAT,Z10DEG,ZDX,ZFACHR,ZSIGMOD,ZSIGMODV,ZSIGLIM,ZSD
 LOGICAL :: LLRAD,LLSLVAR,LLOBSV
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
@@ -130,33 +130,33 @@ IF(JB_STRUCT%JB_DATA%NAEROCV > 0) THEN
  ENDIF
 ENDIF
 
-zgrow     =  0.4_JPRB
-zdt       =  NFGFCLEN/24.0_JPRB
-zlimfac   = 10.0_JPRB
-zlimfac_ghg   = 3.0_JPRB
-zmodfac   =  0.1_JPRB
+ZGROW     =  0.4_JPRB
+ZDT       =  NFGFCLEN/24.0_JPRB
+ZLIMFAC   = 10.0_JPRB
+ZLIMFAC_GHG   = 3.0_JPRB
+ZMODFAC   =  0.1_JPRB
 
-ioff_l=(/NANEBSP,NANEBT,NANEBU,NANEBV,NANEBVO &
+IOFF_L=(/NANEBSP,NANEBT,NANEBU,NANEBV,NANEBVO &
  & ,NANEBZ,NANEBQ,NANEBR,NANEBO3,NANEBTO3,NANEBRAD,NANEBTCW &
  & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBGHG,NANEBAERO,NANEBCHEM/)
 
 IF(JPAEROCV == 2) THEN
 JPCODES=16+JPGHG+JPAEROCV+JPCHEM_ASSIM
-ALLOCATE(icodes(JPCODES))
-icodes=(/NGRBSP,NGRBT,NGRBU,NGRBU,NGRBVO &
+ALLOCATE(ICODES(JPCODES))
+ICODES=(/NGRBSP,NGRBT,NGRBU,NGRBU,NGRBVO &
  & ,NGRBGH,NGRBQ,NGRBR,NGRBO3,NGRBTCO3,NGRBBTMP,NGRBTCWV &
  & ,NGRBR,NGRB10U,NGRB10U,NGRB2T,NGRBGHG & 
  & ,NGRBAERLG, NGRBAERSM, NGRBCHEM/)
 ELSE
 JPCODES=16+JPGHG+JPAEROCV+JPCHEM_ASSIM
-ALLOCATE(icodes(JPCODES))
-icodes=(/NGRBSP,NGRBT,NGRBU,NGRBU,NGRBVO &
+ALLOCATE(ICODES(JPCODES))
+ICODES=(/NGRBSP,NGRBT,NGRBU,NGRBU,NGRBVO &
  & ,NGRBGH,NGRBQ,NGRBR,NGRBO3,NGRBTCO3,NGRBBTMP,NGRBTCWV &
  & ,NGRBR,NGRB10U,NGRB10U,NGRB2T,NGRBGHG &
  & ,NGRBAERLG,NGRBCHEM/)
 ENDIF
   
-icodes(1)=NGRBLNSP
+ICODES(1)=NGRBLNSP
 
 !--- look up varaibles in SPJB_VARS_INFO
 
@@ -315,67 +315,67 @@ ALLOCATE (ZPRSFO(NPROMA,NFLEVG))
 ALLOCATE (ZPRSHO(NPROMA,0:NFLEVG))
 
 CALL GSTATS(1995,0)
-MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
-  istc=1
-  iendc=min(NPROMA,NGPTOT-jkglo+1)
-  CALL SC2RDG(ANEBUF,jkglo,istc,iendc,zane)
+MESSP_LOOP : DO JKGLO=1,NGPTOT,NPROMA
+  ISTC=1
+  IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+  CALL SC2RDG(ANEBUF,JKGLO,ISTC,IENDC,ZANE)
 
 ! zfce needed only for the 'old' humidity analysis (q control variable).
   IF(.NOT. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
-    istc=1
-    iendc=min(NPROMA,NGPTOT-jkglo+1)
-    CALL SC2RDG(JB_STRUCT%JB_DATA%FCEBUF,jkglo,istc,iendc,zfce)
+    ISTC=1
+    IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+    CALL SC2RDG(JB_STRUCT%JB_DATA%FCEBUF,JKGLO,ISTC,IENDC,ZFCE)
   ENDIF
 
-  MESSP_VAR_LOOP : DO jvar=1,JPVARS
-    ioff = ioff_l(jvar)
+  MESSP_VAR_LOOP : DO JVAR=1,JPVARS
+    IOFF = IOFF_L(JVAR)
 !--- Not allocated variables are characterized by negative offset.
-    IF (ioff < 0) CYCLE MESSP_VAR_LOOP
+    IF (IOFF < 0) CYCLE MESSP_VAR_LOOP
 !--- If dynamic error growth, just VO needs adjusting.
-    IF (LBGM .and. ioff /= NANEBVO) CYCLE MESSP_VAR_LOOP
+    IF (LBGM .AND. IOFF /= NANEBVO) CYCLE MESSP_VAR_LOOP
 
 !--- Single level variables, ps, integrated columns, radiances
 !--- Add ozone and/or humidity for new control variable
-    LLSLVAR=ANY(ioff == (/NANEBSP,NANEBTCW,NANEBTO3 &
+    LLSLVAR=ANY(IOFF == (/NANEBSP,NANEBTCW,NANEBTO3 &
      & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))  
-    LLRAD=ioff == NANEBRAD
+    LLRAD=IOFF == NANEBRAD
 
     IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM .AND. &
       & JB_STRUCT%CONFIG%LJB_NONLINEAR_CVO3) THEN
-      LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
+      LLOBSV=ANY(IOFF == (/NANEBRAD,NANEBTCW,NANEBTO3 &
        & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBR,NANEBQ,NANEBO3/))  
     ELSEIF (JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM .AND. &
           & .NOT. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVO3) THEN
-      LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
+      LLOBSV=ANY(IOFF == (/NANEBRAD,NANEBTCW,NANEBTO3 &
        & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBR,NANEBQ/))  
     ELSEIF( .NOT. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM .AND. &
           & JB_STRUCT%CONFIG%LJB_NONLINEAR_CVO3) THEN
-      LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
+      LLOBSV=ANY(IOFF == (/NANEBRAD,NANEBTCW,NANEBTO3 &
        & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBR,NANEBO3/))  
     ELSE
-      LLOBSV=ANY(ioff == (/NANEBRAD,NANEBTCW,NANEBTO3 &
+      LLOBSV=ANY(IOFF == (/NANEBRAD,NANEBTCW,NANEBTO3 &
        & ,NANEBRH2,NANEBU10,NANEBV10,NANEBT2,NANEBR/))  
     ENDIF
 
 !--- Set number of levels/channels.
     IF (LLRAD) THEN
-      ilevx=NANERADS
+      ILEVX=NANERADS
     ELSEIF(LLSLVAR) THEN
-      ilevx=1
+      ILEVX=1
     ELSE
-      ilevx=NFLEVG
+      ILEVX=NFLEVG
     ENDIF
 
     IFLDOFF = -1
     DO JJ=1,INVARS
-      IF (IFIELDS(JJ) == icodes(jvar)) THEN
+      IF (IFIELDS(JJ) == ICODES(JVAR)) THEN
         IFLDOFF = SUM(INLEVS(1:JJ-1))
         IVAR    = JJ
         EXIT
       ENDIF
     ENDDO
 
-    ALLOCATE (ZVALM (NPROMA,ilevx))
+    ALLOCATE (ZVALM (NPROMA,ILEVX))
     ZVALM(:,:)=0.0_JPRB
 
 !--- if the field has been provided, interpolate it in the vertical
@@ -385,18 +385,18 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
 
 !--- Radiances and single lev fields without vertical interpolation.
       IF(LLRAD .OR. LLSLVAR) THEN
-        IF(INLEVS(ivar) /= ilevx) THEN
+        IF(INLEVS(IVAR) /= ILEVX) THEN
           WRITE(NULERR,*) ' ESTSIG: ioff,jvar,icodes(jvar)'&
            & ,ioff,jvar,icodes(jvar),INLEVS(ivar),ilevx  
           CALL ABOR1('ESTSIG: INLEVS(IVAR) /= ilevx')
         ENDIF
-        DO JLEV=1,ilevx
-          DO JK=istc,iendc
-            zvalm(JK,JLEV) = ZIGRID(JKGLO-1+JK,JLEV+IFLDOFF)
+        DO JLEV=1,ILEVX
+          DO JK=ISTC,IENDC
+            ZVALM(JK,JLEV) = ZIGRID(JKGLO-1+JK,JLEV+IFLDOFF)
           ENDDO
         ENDDO
       ELSE
-        DO JK=istc,iendc
+        DO JK=ISTC,IENDC
           ZPRSHO(JK,NFLEVG)= EXP(ZPFIELD(JKGLO-1+JK))
         ENDDO
 
@@ -406,25 +406,25 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
         ALLOCATE (ZVALH (NPROMA,0:INLEVS(IVAR)))
 
         DO JLEV=1,INLEVS(IVAR)
-          DO JK=istc,iendc
+          DO JK=ISTC,IENDC
             ZPRSFI(JK,JLEV) =  ZA(JLEV,IVAR)&
              & + ZPRSHO(JK,NFLEVG)*ZB(JLEV,IVAR)  
             ZVALH (JK,JLEV) = ZIGRID(JKGLO-1+JK,JLEV+IFLDOFF)
           ENDDO
         ENDDO
 
-        ZVALH(istc:iendc,0) = ZVALH(istc:iendc,1)
+        ZVALH(ISTC:IENDC,0) = ZVALH(ISTC:IENDC,1)
 
-        IF (istc /= 1) THEN
+        IF (ISTC /= 1) THEN
           WRITE (NULERR,*) 'ESTSIG calls SUVIFCE with istc<>1'
           CALL ABOR1 ('ESTSIG calls SUVIFCE with istc /= 1')
         ENDIF
 
-        CALL SUVIFCE (ZVALH,ZPRSFI,NPROMA,iendc-istc+1,&
+        CALL SUVIFCE (ZVALH,ZPRSFI,NPROMA,IENDC-ISTC+1,&
          & INLEVS(IVAR),ZVALM,ZPRSFO,NFLEVG)  
 
-        IF (icodes(jvar) == NGRBGH) THEN
-          zvalm(istc:iendc,:) = RG*zvalm(istc:iendc,:)
+        IF (ICODES(JVAR) == NGRBGH) THEN
+          ZVALM(ISTC:IENDC,:) = RG*ZVALM(ISTC:IENDC,:)
         ENDIF
 
         DEALLOCATE (ZPRSFI)
@@ -434,140 +434,140 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
 !--- if the field was not provided, use the default
 
     ELSE
-      DO jlev=1,ilevx
+      DO JLEV=1,ILEVX
         IF(LLOBSV) THEN
 !         The climate variance is not known for some fields.
 !         We then simply set it large compared to zane, i.e. no assymtote.
-          WHERE(zane(istc:iendc,jlev+ioff) <= 0.0_JPRB)
-            zvalm(istc:iendc,jlev)=100._JPRB
+          WHERE(ZANE(ISTC:IENDC,JLEV+IOFF) <= 0.0_JPRB)
+            ZVALM(ISTC:IENDC,JLEV)=100._JPRB
           ELSEWHERE
-            zvalm(istc:iendc,jlev)=&
-             & 100._JPRB*sqrt(zane(istc:iendc,jlev+ioff))  
+            ZVALM(ISTC:IENDC,JLEV)=&
+             & 100._JPRB*SQRT(ZANE(ISTC:IENDC,JLEV+IOFF))  
           ENDWHERE
-        ELSEIF(ioff == NANEBU .or. ioff == NANEBV) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*JB_STRUCT%FCEMN%U(jlev)
-        ELSEIF(ioff == NANEBZ) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*JB_STRUCT%FCEMN%Z(jlev)
-        ELSEIF(ioff == NANEBQ) THEN
+        ELSEIF(IOFF == NANEBU .OR. IOFF == NANEBV) THEN
+          ZVALM(ISTC:IENDC,JLEV) = ZLIMFAC*JB_STRUCT%FCEMN%U(JLEV)
+        ELSEIF(IOFF == NANEBZ) THEN
+          ZVALM(ISTC:IENDC,JLEV) = ZLIMFAC*JB_STRUCT%FCEMN%Z(JLEV)
+        ELSEIF(IOFF == NANEBQ) THEN
 !       If JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM, Q is done within LLOBSV, above
           IF (IFCEBQ/=HUGE(IFCEBQ)) THEN
-             zvalm(istc:iendc,jlev) = zlimfac*zfce(istc:iendc,jlev+IFCEBQ)
+             ZVALM(ISTC:IENDC,JLEV) = ZLIMFAC*ZFCE(ISTC:IENDC,JLEV+IFCEBQ)
           ELSE
             CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR Q NOT IN JB: 1')
           ENDIF
-        ELSEIF(ioff == NANEBT) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*JB_STRUCT%FCEMN%T(jlev)
-        ELSEIF(ioff == NANEBVO) THEN
+        ELSEIF(IOFF == NANEBT) THEN
+          ZVALM(ISTC:IENDC,JLEV) = ZLIMFAC*JB_STRUCT%FCEMN%T(JLEV)
+        ELSEIF(IOFF == NANEBVO) THEN
           IF (IPTJBVO/=HUGE(IPTJBVO)) THEN
-            zvalm(istc:iendc,jlev) = &
-                        & zlimfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbvo)
+            ZVALM(ISTC:IENDC,JLEV) = &
+                        & ZLIMFAC*JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBVO)
            ELSE
             CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR VORTICITY NOT IN JB: 1')
           ENDIF
-        ELSEIF(ioff == NANEBO3) THEN
+        ELSEIF(IOFF == NANEBO3) THEN
 !       If JB_STRUCT%CONFIG%LJB_NONLINEAR_CVO3, O3 is done within LLOBSV, above
           IF (IPTJBO3/=HUGE(IPTJBO3)) THEN
-            zvalm(istc:iendc,jlev) = &
-                        & zlimfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbo3)
+            ZVALM(ISTC:IENDC,JLEV) = &
+                        & ZLIMFAC*JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBO3)
            ELSE
             CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR O3 NOT IN JB: 1')
           ENDIF
 !stj
-        ELSEIF(ANY(ioff == NANEBGHG)) THEN
+        ELSEIF(ANY(IOFF == NANEBGHG)) THEN
            DO IGHG=1,NGHG
-            IF (ioff == NANEBGHG(IGHG)) THEN
+            IF (IOFF == NANEBGHG(IGHG)) THEN
               IF (IPTJBGHG(IGHG)/=HUGE(IPTJBGHG(IGHG))) THEN
-                zvalm(istc:iendc,jlev) = &
-                   & zlimfac_ghg*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbghg(ighg))
+                ZVALM(ISTC:IENDC,JLEV) = &
+                   & ZLIMFAC_GHG*JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBGHG(IGHG))
                ELSE
                 CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR GHG NOT IN JB: 1')
               ENDIF
             ENDIF
           ENDDO
-        ELSEIF(ANY(ioff == NANEBAERO)) THEN
+        ELSEIF(ANY(IOFF == NANEBAERO)) THEN
           DO IAERO=1,JB_STRUCT%JB_DATA%NAEROCV
-            IF (ioff == NANEBAERO(IAERO)) THEN
+            IF (IOFF == NANEBAERO(IAERO)) THEN
               IF (IPTJBAERO(IAERO)/=HUGE(IPTJBAERO(IAERO))) THEN
-                zvalm(istc:iendc,jlev) = &
-                   & zlimfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbaero(iaero))
+                ZVALM(ISTC:IENDC,JLEV) = &
+                   & ZLIMFAC*JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBAERO(IAERO))
                ELSE
                 CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR AEROSOL NOT IN JB: 1')
               ENDIF
             ENDIF
           ENDDO
-        ELSEIF(ANY(ioff == NANEBCHEM)) THEN
+        ELSEIF(ANY(IOFF == NANEBCHEM)) THEN
           DO ICHEM=1,NCHEM_ASSIM
-            IF (ioff == NANEBCHEM(ICHEM)) THEN
+            IF (IOFF == NANEBCHEM(ICHEM)) THEN
               IF (IPTJBCHEM(ICHEM)/=HUGE(IPTJBCHEM(ICHEM))) THEN
-                zvalm(istc:iendc,jlev) = &
-                   & zlimfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbchem(ichem))
+                ZVALM(ISTC:IENDC,JLEV) = &
+                   & ZLIMFAC*JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBCHEM(ICHEM))
                ELSE
                 CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR CHEM NOT IN JB: 1')
               ENDIF
             ENDIF
           ENDDO
 !stj
-        ELSEIF(ioff == NANEBSP) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*JB_STRUCT%FCEMN%PS
+        ELSEIF(IOFF == NANEBSP) THEN
+          ZVALM(ISTC:IENDC,JLEV) = ZLIMFAC*JB_STRUCT%FCEMN%PS
         ENDIF
       ENDDO
     ENDIF
 
-    DO jlev=1,ilevx
-      IF (ioff == NANEBU .or. ioff == NANEBV) THEN
-        zsigmodV = zmodfac * JB_STRUCT%FCEMN%U(jlev)
-      ELSEIF(ioff == NANEBZ) THEN
-        zsigmodV = zmodfac * JB_STRUCT%FCEMN%Z(jlev)
-      ELSEIF(ioff == NANEBQ) THEN
+    DO JLEV=1,ILEVX
+      IF (IOFF == NANEBU .OR. IOFF == NANEBV) THEN
+        ZSIGMODV = ZMODFAC * JB_STRUCT%FCEMN%U(JLEV)
+      ELSEIF(IOFF == NANEBZ) THEN
+        ZSIGMODV = ZMODFAC * JB_STRUCT%FCEMN%Z(JLEV)
+      ELSEIF(IOFF == NANEBQ) THEN
         IF (IPTJBQ/=HUGE(IPTJBQ)) THEN
-          zsigmodV = zmodfac * JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbq)
+          ZSIGMODV = ZMODFAC * JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBQ)
         ELSE
           CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR Q NOT IN JB: 2')
         ENDIF
-      ELSEIF(ioff == NANEBT) THEN
-        zsigmodV = zmodfac * JB_STRUCT%FCEMN%T(jlev)
-      ELSEIF(ioff == NANEBVO) THEN
+      ELSEIF(IOFF == NANEBT) THEN
+        ZSIGMODV = ZMODFAC * JB_STRUCT%FCEMN%T(JLEV)
+      ELSEIF(IOFF == NANEBVO) THEN
         IF (IPTJBVO/=HUGE(IPTJBVO)) THEN
-          zsigmodV = zmodfac * JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbvo)
+          ZSIGMODV = ZMODFAC * JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBVO)
         ELSE
           CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR VORTICITY NOT IN JB: 2')
         ENDIF
-      ELSEIF(ioff == NANEBO3) THEN
+      ELSEIF(IOFF == NANEBO3) THEN
         IF (IPTJBO3/=HUGE(IPTJBO3)) THEN
-          zsigmodV = zmodfac * JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbo3)
+          ZSIGMODV = ZMODFAC * JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBO3)
         ELSE
           CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR O3 NOT IN JB: 2')
         ENDIF
 
 
 !stj
-      ELSEIF(ANY(ioff == NANEBGHG)) THEN
+      ELSEIF(ANY(IOFF == NANEBGHG)) THEN
         DO IGHG=1,NGHG
-          IF (ioff == NANEBGHG(IGHG)) THEN
+          IF (IOFF == NANEBGHG(IGHG)) THEN
             IF (IPTJBGHG(IGHG)/=HUGE(IPTJBGHG(IGHG))) THEN
-              zsigmodV = zmodfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbghg(ighg))
+              ZSIGMODV = ZMODFAC*JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBGHG(IGHG))
             ELSE
               CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR GHG NOT IN JB: 2')
             ENDIF
           ENDIF
         ENDDO
 ! BEN
-      ELSEIF(ANY(ioff == NANEBAERO)) THEN
+      ELSEIF(ANY(IOFF == NANEBAERO)) THEN
         DO IAERO=1,JB_STRUCT%JB_DATA%NAEROCV
-          IF (ioff == NANEBAERO(IAERO)) THEN
+          IF (IOFF == NANEBAERO(IAERO)) THEN
             IF (IPTJBAERO(IAERO)/=HUGE(IPTJBAERO(IAERO))) THEN
-              zsigmodV = zmodfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbaero(iaero))
+              ZSIGMODV = ZMODFAC*JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBAERO(IAERO))
             ELSE
               CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR AERO NOT IN JB: 2')
             ENDIF
           ENDIF
         ENDDO
 !stj
-      ELSEIF(ANY(ioff == NANEBCHEM)) THEN
+      ELSEIF(ANY(IOFF == NANEBCHEM)) THEN
         DO ICHEM=1,NCHEM_ASSIM
-          IF (ioff == NANEBCHEM(ICHEM)) THEN
+          IF (IOFF == NANEBCHEM(ICHEM)) THEN
             IF (IPTJBCHEM(ICHEM)/=HUGE(IPTJBCHEM(ICHEM))) THEN
-              zsigmodV = zmodfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbchem(ichem))
+              ZSIGMODV = ZMODFAC*JB_STRUCT%JB_DATA%FCEMN3D(JLEV,IPTJBCHEM(ICHEM))
             ELSE
               CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR CHEM NOT IN JB: 2')
             ENDIF
@@ -576,39 +576,39 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
 
 
       ELSEIF(LLOBSV) THEN
-        zsigmodV = 0.0_JPRB
-      ELSEIF(ioff == NANEBSP) THEN
-        zsigmodV = zmodfac * JB_STRUCT%FCEMN%PS
+        ZSIGMODV = 0.0_JPRB
+      ELSEIF(IOFF == NANEBSP) THEN
+        ZSIGMODV = ZMODFAC * JB_STRUCT%FCEMN%PS
       ELSE
-        zsigmodV = 0.0_JPRB
+        ZSIGMODV = 0.0_JPRB
       ENDIF
 
-      DO jk=istc,iendc
-        zsiglim = zvalm(jk,jlev)
-        zsigmod = MIN (zsiglim/zdt,zsigmodV)
-        zsd = sqrt(max(0.0_JPRB,zane(jk,jlev+ioff)))
+      DO JK=ISTC,IENDC
+        ZSIGLIM = ZVALM(JK,JLEV)
+        ZSIGMOD = MIN (ZSIGLIM/ZDT,ZSIGMODV)
+        ZSD = SQRT(MAX(0.0_JPRB,ZANE(JK,JLEV+IOFF)))
         
         IF(LBGM) THEN
-          zsd=min(max(zsd,zsiglim*0.1_JPRB),zsiglim*0.9_JPRB)
+          ZSD=MIN(MAX(ZSD,ZSIGLIM*0.1_JPRB),ZSIGLIM*0.9_JPRB)
         ELSE
-          zsd =  zsiglim &
-           & - MAX(0.0_JPRB , (zsiglim  + zsigmod/zgrow)&
-           & /( 1.0_JPRB - (zsd + zsigmod/zgrow)&
-           & *exp((zgrow+zsigmod/zsiglim)*zdt)&
-           & /(zsd - zsiglim) ) )  
+          ZSD =  ZSIGLIM &
+           & - MAX(0.0_JPRB , (ZSIGLIM  + ZSIGMOD/ZGROW)&
+           & /( 1.0_JPRB - (ZSD + ZSIGMOD/ZGROW)&
+           & *EXP((ZGROW+ZSIGMOD/ZSIGLIM)*ZDT)&
+           & /(ZSD - ZSIGLIM) ) )  
         ENDIF
 
-        zane(jk,jlev+ioff) = zsd*zsd
+        ZANE(JK,JLEV+IOFF) = ZSD*ZSD
       ENDDO
     ENDDO
     DEALLOCATE (ZVALM)
   ENDDO MESSP_VAR_LOOP
 
-  CALL SC2WRG (ANEBUF,jkglo,istc,iendc,zane)
+  CALL SC2WRG (ANEBUF,JKGLO,ISTC,IENDC,ZANE)
 ENDDO MESSP_LOOP
 CALL GSTATS(1995,1)
 
-DEALLOCATE(icodes)
+DEALLOCATE(ICODES)
 DEALLOCATE (ZPRSFO)
 DEALLOCATE (ZPRSHO)
 

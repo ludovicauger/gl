@@ -1,6 +1,6 @@
 MODULE YOMGFUB
 
-USE GRIDPOINT_BUFFERS_MIX , ONLY : gridpoint_buffer
+USE GRIDPOINT_BUFFERS_MIX , ONLY : GRIDPOINT_BUFFER
 
 IMPLICIT NONE
 
@@ -12,7 +12,7 @@ SAVE
 
 ! GFUBUF                : buffer
 
-TYPE(gridpoint_buffer), POINTER :: GFUBUF => NULL()
+TYPE(GRIDPOINT_BUFFER), POINTER :: GFUBUF => NULL()
 
 !      containing pointers
 

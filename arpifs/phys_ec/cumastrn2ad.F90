@@ -1222,8 +1222,8 @@ IF ( LMFTRAC .AND. KTRAC > 0 ) THEN
         ZMFUUC5(JL,JK)=PMFU5(JL,JK)*ZMFS45(JL)
         ZMFUDR5(JL,JK)=ZMFUDE_RATE5(JL,JK)*ZMFS45(JL)
         ZDMFUPC5(JL,JK)=(PMFLXR5(JL,JK)+PMFLXS5(JL,JK))*ZMFS45(JL)
-        ikb=kcbot(jl)
-        if(jk>ikb) zdmfupc5(jl,jk)=zdmfupc5(jl,ikb)
+        IKB=KCBOT(JL)
+        IF(JK>IKB) ZDMFUPC5(JL,JK)=ZDMFUPC5(JL,IKB)
       ELSE
         ZMFUUC5(JL,JK)=0.0_JPRB
         ZMFUDR5(JL,JK)=0.0_JPRB
@@ -1348,11 +1348,11 @@ IF ( LMFTRAC .AND. KTRAC > 0 ) THEN
       ZMFDUC(JL,JK)=0.0_JPRB
 
       IF (LLDCUM(JL) .AND. JK >= KCTOP(JL)-1) THEN
-        ikb=kcbot(jl)
-        if (jk>ikb) then
-           zdmfupc(jl,ikb)=zdmfupc(jl,ikb)+zdmfupc(jl,jk)
-           zdmfupc(jl,jk)=0.0_jprb
-        endif
+        IKB=KCBOT(JL)
+        IF (JK>IKB) THEN
+           ZDMFUPC(JL,IKB)=ZDMFUPC(JL,IKB)+ZDMFUPC(JL,JK)
+           ZDMFUPC(JL,JK)=0.0_JPRB
+        ENDIF
         PMFLXR(JL,JK) = PMFLXR(JL,JK) + ZMFS45(JL)*ZDMFUPC(JL,JK)
         PMFLXS(JL,JK) = PMFLXS(JL,JK) + ZMFS45(JL)*ZDMFUPC(JL,JK)
         ZMFS(JL) = ZMFS(JL) + (PMFLXR5(JL,JK)+PMFLXS5(JL,JK))*ZDMFUPC(JL,JK) 

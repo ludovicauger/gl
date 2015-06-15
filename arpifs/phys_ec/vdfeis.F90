@@ -82,8 +82,8 @@ ENDIF
 !*    Estimated Inversion Strength (EIS) criteria from Wood & Bretherton (2006)
 
 DO JL=KIDIA,KFDIA
-    ZSTABIL(JL)    = PT(JL,NJKT6) * ( 1.0e5_JPRB/PAP(JL,NJKT6) ) ** ZRDOCP &
-             & - PT(JL,KLEV)  * ( 1.0e5_JPRB/PAP(JL,KLEV) )  ** ZRDOCP  
+    ZSTABIL(JL)    = PT(JL,NJKT6) * ( 1.0E5_JPRB/PAP(JL,NJKT6) ) ** ZRDOCP &
+             & - PT(JL,KLEV)  * ( 1.0E5_JPRB/PAP(JL,KLEV) )  ** ZRDOCP  
     ZT850      = 0.5 *( PT(JL,KLEV) + PT(JL,NJKT6) )
     JK         = NJKT4
 !     qsat (full level)

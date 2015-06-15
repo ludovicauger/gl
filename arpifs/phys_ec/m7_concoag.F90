@@ -1,8 +1,8 @@
-SUBROUTINE m7_concoag (kidia   , kfdia , klon  , klev, &
-  &                    paerml  , paernl, pm6rp , pa4delt, panli,  &
-  &                    pa4av1  , pa4av2, pbcav5, pocav5,  pduav6, &
-  &                    pduav7  , pso4_5, pso4_6, pso4_7,          &
-  &                    pbfract1, pbfract2                         )
+SUBROUTINE M7_CONCOAG (KIDIA   , KFDIA , KLON  , KLEV, &
+  &                    PAERML  , PAERNL, PM6RP , PA4DELT, PANLI,  &
+  &                    PA4AV1  , PA4AV2, PBCAV5, POCAV5,  PDUAV6, &
+  &                    PDUAV7  , PSO4_5, PSO4_6, PSO4_7,          &
+  &                    PBFRACT1, PBFRACT2                         )
   !
   !   *m7_concoag*
   !
@@ -36,11 +36,11 @@ SUBROUTINE m7_concoag (kidia   , kfdia , klon  , klev, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YO_AERO_M7,ONLY : nmod,    naermod,                  &
-  &                   ibcks,   ibcki,   iocks,  iocki,   &
-  &                   iduas,   iducs,   iduai,  iduci,   &
-  &                   iaiti,   iacci,   icoai,           &
-  &                   iaits,   iaccs,   icoas
+USE YO_AERO_M7,ONLY : NMOD,    NAERMOD,                  &
+  &                   IBCKS,   IBCKI,   IOCKS,  IOCKI,   &
+  &                   IDUAS,   IDUCS,   IDUAI,  IDUCI,   &
+  &                   IAITI,   IACCI,   ICOAI,           &
+  &                   IAITS,   IACCS,   ICOAS
 
   IMPLICIT NONE 
 
@@ -86,31 +86,31 @@ USE YO_AERO_M7,ONLY : nmod,    naermod,                  &
   ! zcrit_x  = total available number of particles in mode x that are moved from 
   !            insoluble mode x to the corresponding soluble mode.
 
-INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev
+INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
 REAL(KIND=JPRB),INTENT(IN) :: &
-  & panli(klon ,klev,nmod),      pm6rp(klon ,klev,nmod),               &
-  & pa4av1(klon ,klev),          pa4av2(klon ,klev),                   &
-  & pbcav5(klon ,klev),          pocav5(klon ,klev),                   &
-  & pbfract1(klon ,klev,nmod-1), pbfract2(klon ,klev,nmod-1),          &
-  & pduav6(klon ,klev),          pduav7(klon ,klev),                   &
-  & pso4_5(klon ,klev),          pso4_6(klon ,klev),                   &
-  & pso4_7(klon ,klev)
+  & PANLI(KLON ,KLEV,NMOD),      PM6RP(KLON ,KLEV,NMOD),               &
+  & PA4AV1(KLON ,KLEV),          PA4AV2(KLON ,KLEV),                   &
+  & PBCAV5(KLON ,KLEV),          POCAV5(KLON ,KLEV),                   &
+  & PBFRACT1(KLON ,KLEV,NMOD-1), PBFRACT2(KLON ,KLEV,NMOD-1),          &
+  & PDUAV6(KLON ,KLEV),          PDUAV7(KLON ,KLEV),                   &
+  & PSO4_5(KLON ,KLEV),          PSO4_6(KLON ,KLEV),                   &
+  & PSO4_7(KLON ,KLEV)
               
 REAL(KIND=JPRB),INTENT(INOUT) :: &
-  & paerml(klon ,klev,naermod),  paernl(klon ,klev,nmod),              &
-  & pa4delt(klon ,klev,naermod)
+  & PAERML(KLON ,KLEV,NAERMOD),  PAERNL(KLON ,KLEV,NMOD),              &
+  & PA4DELT(KLON ,KLEV,NAERMOD)
 
 
   ! Local variables:
 
-INTEGER(KIND=JPIM) :: jl,          jk,            jmod   
+INTEGER(KIND=JPIM) :: JL,          JK,            JMOD   
 
-REAL(KIND=JPRB) :: zcrit_5,     zcrit_6,       zcrit_7,                &
-  &                zso45,       zso46,         zso47,                  &
-  &                zeps
+REAL(KIND=JPRB) :: ZCRIT_5,     ZCRIT_6,       ZCRIT_7,                &
+  &                ZSO45,       ZSO46,         ZSO47,                  &
+  &                ZEPS
 
-REAL(KIND=JPRB) :: zm6rp(nmod), zcrtcst(nmod)
+REAL(KIND=JPRB) :: ZM6RP(NMOD), ZCRTCST(NMOD)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -122,26 +122,26 @@ IF (LHOOK) CALL DR_HOOK('M7_CONCOAG',0,ZHOOK_HANDLE)
 
 !!  zeps=EPSILON(1._JPRB)
 !  zeps=100._JPRB*TINY(1._JPRB)
-  zeps=1.E-32_JPRB
+  ZEPS=1.E-32_JPRB
 
 
   !--- 1) Redistribution of mass and numbers after nucleation, coagulation ----
   !       and coagulation calculated in the preceeding subroutines:
 
-  DO jk=1,klev
-     DO jl=kidia,kfdia
+  DO JK=1,KLEV
+     DO JL=KIDIA,KFDIA
 
         !--- 1.1) Sum mass of sulphate added to modes 5, 6, and 7 due to 
         !         coagulation with modes 1 and 2 (1st term) and the mass
         !         of sulfate condensed on the insoluble mode x (pso4_x):
         
-        zso45=panli(jl,jk,1)*pbfract1(jl,jk,4)*pa4av1(jl,jk)+pso4_5(jl,jk)
+        ZSO45=PANLI(JL,JK,1)*PBFRACT1(JL,JK,4)*PA4AV1(JL,JK)+PSO4_5(JL,JK)
 
-        zso46=panli(jl,jk,1)*pbfract1(jl,jk,5)*pa4av1(jl,jk)+                &
-          &   panli(jl,jk,2)*pbfract2(jl,jk,5)*pa4av2(jl,jk)+pso4_6(jl,jk)
+        ZSO46=PANLI(JL,JK,1)*PBFRACT1(JL,JK,5)*PA4AV1(JL,JK)+                &
+          &   PANLI(JL,JK,2)*PBFRACT2(JL,JK,5)*PA4AV2(JL,JK)+PSO4_6(JL,JK)
 
-        zso47=panli(jl,jk,1)*pbfract1(jl,jk,6)*pa4av1(jl,jk)+                &
-          &   panli(jl,jk,2)*pbfract2(jl,jk,6)*pa4av2(jl,jk)+pso4_7(jl,jk)
+        ZSO47=PANLI(JL,JK,1)*PBFRACT1(JL,JK,6)*PA4AV1(JL,JK)+                &
+          &   PANLI(JL,JK,2)*PBFRACT2(JL,JK,6)*PA4AV2(JL,JK)+PSO4_7(JL,JK)
 
         !--- 1.2) Determine number of particles that can be sufficiently coated
         !         by the available sulfate to be transfered to the soluble modes:
@@ -150,78 +150,78 @@ IF (LHOOK) CALL DR_HOOK('M7_CONCOAG',0,ZHOOK_HANDLE)
         !    subsequent vectorization.
 
 !CDIR UNROLL=7
-        DO jmod = 1, nmod
-          zm6rp(jmod) = pm6rp(jl,jk,jmod)
+        DO JMOD = 1, NMOD
+          ZM6RP(JMOD) = PM6RP(JL,JK,JMOD)
         ENDDO
 
-        CALL m7_coat(zm6rp,zcrtcst)
+        CALL M7_COAT(ZM6RP,ZCRTCST)
 
         !@@@ Changed security check to allow for inconsistent radii:
 
-        IF(paernl(jl,jk,iaiti) >= 1.E-5_JPRB .AND. zcrtcst(5)>zeps) THEN
-           zcrit_5=MIN(paernl(jl,jk,iaiti), zso45/zcrtcst(5))
+        IF(PAERNL(JL,JK,IAITI) >= 1.E-5_JPRB .AND. ZCRTCST(5)>ZEPS) THEN
+           ZCRIT_5=MIN(PAERNL(JL,JK,IAITI), ZSO45/ZCRTCST(5))
         ELSE
-           zcrit_5=0._JPRB
+           ZCRIT_5=0._JPRB
         ENDIF
-        IF(paernl(jl,jk,iacci) >= 1.E-5_JPRB .AND. zcrtcst(6)>zeps) THEN
-           zcrit_6=MIN(paernl(jl,jk,iacci), zso46/zcrtcst(6))
+        IF(PAERNL(JL,JK,IACCI) >= 1.E-5_JPRB .AND. ZCRTCST(6)>ZEPS) THEN
+           ZCRIT_6=MIN(PAERNL(JL,JK,IACCI), ZSO46/ZCRTCST(6))
         ELSE
-           zcrit_6=0._JPRB
+           ZCRIT_6=0._JPRB
         ENDIF
-        IF(paernl(jl,jk,icoai) >= 1.E-5_JPRB .AND. zcrtcst(7)>zeps) THEN
-           zcrit_7=MIN(paernl(jl,jk,icoai), zso47/zcrtcst(7))
+        IF(PAERNL(JL,JK,ICOAI) >= 1.E-5_JPRB .AND. ZCRTCST(7)>ZEPS) THEN
+           ZCRIT_7=MIN(PAERNL(JL,JK,ICOAI), ZSO47/ZCRTCST(7))
         ELSE
-           zcrit_7=0._JPRB
+           ZCRIT_7=0._JPRB
         ENDIF
 
         !--- 1.3) Number of particles moved from the mode 5 to 2 due to
         !         interaction with 1 and due to condensation:
         
-        paernl(jl,jk,iaits)=paernl(jl,jk,iaits)+zcrit_5
-        paernl(jl,jk,iaiti)=paernl(jl,jk,iaiti)-zcrit_5
+        PAERNL(JL,JK,IAITS)=PAERNL(JL,JK,IAITS)+ZCRIT_5
+        PAERNL(JL,JK,IAITI)=PAERNL(JL,JK,IAITI)-ZCRIT_5
         
         !--- 1.4) Mass moved from mode 5 to 2:
         
-        pa4delt(jl,jk,2)=pa4delt(jl,jk,2)+pso4_5(jl,jk)
-        pa4delt(jl,jk,ibcks)=pa4delt(jl,jk,ibcks)+zcrit_5*pbcav5(jl,jk)*1.e6_JPRB
-        pa4delt(jl,jk,iocks)=pa4delt(jl,jk,iocks)+zcrit_5*pocav5(jl,jk)*1.e6_JPRB
+        PA4DELT(JL,JK,2)=PA4DELT(JL,JK,2)+PSO4_5(JL,JK)
+        PA4DELT(JL,JK,IBCKS)=PA4DELT(JL,JK,IBCKS)+ZCRIT_5*PBCAV5(JL,JK)*1.E6_JPRB
+        PA4DELT(JL,JK,IOCKS)=PA4DELT(JL,JK,IOCKS)+ZCRIT_5*POCAV5(JL,JK)*1.E6_JPRB
 
         !--- 1.5) Mass remaining in mode 5:
         
-        paerml(jl,jk,ibcki)=paerml(jl,jk,ibcki)-zcrit_5*pbcav5(jl,jk)*1.e6_JPRB
-        paerml(jl,jk,iocki)=paerml(jl,jk,iocki)-zcrit_5*pocav5(jl,jk)*1.e6_JPRB
+        PAERML(JL,JK,IBCKI)=PAERML(JL,JK,IBCKI)-ZCRIT_5*PBCAV5(JL,JK)*1.E6_JPRB
+        PAERML(JL,JK,IOCKI)=PAERML(JL,JK,IOCKI)-ZCRIT_5*POCAV5(JL,JK)*1.E6_JPRB
 
         !--- 1.6) Number of particles moved from the mode 6 to 3:
         
-        paernl(jl,jk,iaccs)=paernl(jl,jk,iaccs)+zcrit_6
-        paernl(jl,jk,iacci)=paernl(jl,jk,iacci)-zcrit_6
+        PAERNL(JL,JK,IACCS)=PAERNL(JL,JK,IACCS)+ZCRIT_6
+        PAERNL(JL,JK,IACCI)=PAERNL(JL,JK,IACCI)-ZCRIT_6
         
         !--- 1.7) Mass moved from mode 6 to 3:
 
-        pa4delt(jl,jk,3)=pa4delt(jl,jk,3)+pso4_6(jl,jk)
-        pa4delt(jl,jk,iduas)=pa4delt(jl,jk,iduas)+zcrit_6*pduav6(jl,jk)*1.e6_JPRB
+        PA4DELT(JL,JK,3)=PA4DELT(JL,JK,3)+PSO4_6(JL,JK)
+        PA4DELT(JL,JK,IDUAS)=PA4DELT(JL,JK,IDUAS)+ZCRIT_6*PDUAV6(JL,JK)*1.E6_JPRB
 
         !--- 1.8) Mass remaining in mode 6:
 
-        paerml(jl,jk,iduai)=paerml(jl,jk,iduai)-zcrit_6*pduav6(jl,jk)*1.e6_JPRB
+        PAERML(JL,JK,IDUAI)=PAERML(JL,JK,IDUAI)-ZCRIT_6*PDUAV6(JL,JK)*1.E6_JPRB
         
         !--- 1.9) Number of particles moved from the mode 7 to 4:
 
-        paernl(jl,jk,icoas)=paernl(jl,jk,icoas)+zcrit_7
-        paernl(jl,jk,icoai)=paernl(jl,jk,icoai)-zcrit_7
+        PAERNL(JL,JK,ICOAS)=PAERNL(JL,JK,ICOAS)+ZCRIT_7
+        PAERNL(JL,JK,ICOAI)=PAERNL(JL,JK,ICOAI)-ZCRIT_7
 
         !--- 1.10) Mass moved from mode 7 to 4:
         
-        pa4delt(jl,jk,4)=pa4delt(jl,jk,4)+pso4_7(jl,jk)
-        pa4delt(jl,jk,iducs)=pa4delt(jl,jk,iducs)+zcrit_7*pduav7(jl,jk)*1.e6_JPRB
+        PA4DELT(JL,JK,4)=PA4DELT(JL,JK,4)+PSO4_7(JL,JK)
+        PA4DELT(JL,JK,IDUCS)=PA4DELT(JL,JK,IDUCS)+ZCRIT_7*PDUAV7(JL,JK)*1.E6_JPRB
 
         !--- 1.11) Mass remaining in mode 7:
 
-        paerml(jl,jk,iduci)=paerml(jl,jk,iduci)-zcrit_7*pduav7(jl,jk)*1.e6_JPRB
+        PAERML(JL,JK,IDUCI)=PAERML(JL,JK,IDUCI)-ZCRIT_7*PDUAV7(JL,JK)*1.E6_JPRB
 
      ENDDO
   ENDDO
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_CONCOAG',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_concoag
+END SUBROUTINE M7_CONCOAG

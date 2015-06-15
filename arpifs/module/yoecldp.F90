@@ -121,13 +121,13 @@ REAL(KIND=JPRB) :: RDEPLIQREFDEPTH
 !--------------------------------------------------------
 ! Autoconversion/accretion (Khairoutdinov and Kogan 2000)
 !--------------------------------------------------------
-REAL(KIND=JPRB) :: RCL_KKAac
-REAL(KIND=JPRB) :: RCL_KKBac
-REAL(KIND=JPRB) :: RCL_KKAau
-REAL(KIND=JPRB) :: RCL_KKBauq
-REAL(KIND=JPRB) :: RCL_KKBaun
-REAL(KIND=JPRB) :: RCL_KK_cloud_num_sea
-REAL(KIND=JPRB) :: RCL_KK_cloud_num_land
+REAL(KIND=JPRB) :: RCL_KKAAC
+REAL(KIND=JPRB) :: RCL_KKBAC
+REAL(KIND=JPRB) :: RCL_KKAAU
+REAL(KIND=JPRB) :: RCL_KKBAUQ
+REAL(KIND=JPRB) :: RCL_KKBAUN
+REAL(KIND=JPRB) :: RCL_KK_CLOUD_NUM_SEA
+REAL(KIND=JPRB) :: RCL_KK_CLOUD_NUM_LAND
 !--------------------------------------------------------
 ! Ice
 !--------------------------------------------------------

@@ -1,4 +1,4 @@
-SUBROUTINE WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)
+SUBROUTINE WVCOUPLE(YDSURF,PSTEP,KSTPW,LDSTOP,LDWRRE)
 
 !**** *WCOUPLE* - CALLS THE WAVE MODEL TO OBTAIN THE 
 !                 CHARNOCK "CONSTANT" FIELD
@@ -82,8 +82,10 @@ SUBROUTINE WVCOUPLE(PSTEP,KSTPW,LDSTOP,LDWRRE)
 !      G. Mozdzynski      14/01/05: Optimise coupling communications
 !      P. Bechtold        26/03/12: Add RPLRADI RPLRG for small planet
 !      J. Hague           16/10/12: Parallelised loop
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LFDBOP
@@ -94,20 +96,18 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMOPH   , ONLY : YROPH
 USE YOEWCOU  , ONLY : YREWCOU
 USE YOEPHY   , ONLY : YREPHY
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 USE YOMDYNCORE, ONLY : RPLRG, RPLRADI
 USE YOMVAR, ONLY : DATE_TIME_WINDOW_END
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTPW 
 LOGICAL           ,INTENT(INOUT) :: LDSTOP
 LOGICAL           ,INTENT(INOUT) :: LDWRRE
-
 !     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: I_NWVFIELDS ! NUMBER OF FIELDS RETURNED FROM WAM
 !                                   set with IVWV in SU_SURF_FLDS
 INTEGER(KIND=JPIM) :: I_NFIELDS   ! NUMBER OF FIELDS PASSED TO WAM
@@ -161,7 +161,7 @@ ASSOCIATE(NDGLG=>YRDIM%NDGLG, NPROMA=>YRDIM%NPROMA, &
  & RSOUTW=>YREWCOU%RSOUTW, &
  & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG, &
  & NFDBREF=>YROPH%NFDBREF, &
- & YSD_WSD=>YRSURF%YSD_WSD, YSD_WWD=>YRSURF%YSD_WWD)
+ & YSD_WSD=>YDSURF%YSD_WSD, YSD_WWD=>YDSURF%YSD_WWD)
 !     ------------------------------------------------------------------
 
 IGPTOTG=NGPTOTG
@@ -202,13 +202,13 @@ IF (LLFRST .OR. .NOT.ALLOCATED(YREWCOU%MASK_WAVE_OUT) ) THEN
   YREWCOU%MASK_WAVE_IN(:)=0
   YREWCOU%MASK_WAVE_OUT(:,:)=0
 ! Set flags to indicate mask and comms data structures are not initialised
-  LWVIN_MASK_NOT_SET=.true.
-  LWVOUT_MASK_NOT_SET=.true.
-  LWVIN_UNINITIALISED=.true.
+  LWVIN_MASK_NOT_SET=.TRUE.
+  LWVOUT_MASK_NOT_SET=.TRUE.
+  LWVIN_UNINITIALISED=.TRUE.
 ! Inactive until WV_W2IWGHT is defined.
   NWV_W2IWGHT=0
 ! Set default for producing global norms
-  LWCOUNORMS=.false.
+  LWCOUNORMS=.FALSE.
 
 ENDIF
 
@@ -223,7 +223,7 @@ IF (ALLOCATED (Z_FIELDS)) DEALLOCATE (Z_FIELDS)
 ALLOCATE (Z_FIELDS(IGPTOTG,I_NFIELDS))
 
 
-CALL WVXF2GB(I_NFIELDS, I_NC, I_NR,&
+CALL WVXF2GB(YDSURF,I_NFIELDS, I_NC, I_NR,&
  & KSTPW,&
  & LWCOUNORMS, Z_FIELDS, IGPTOT, IGPTOTG, IPROMA, IDGLG)
 
@@ -370,7 +370,7 @@ IF (LWCOU2W) THEN
         ENDIF
       ENDDO
     ENDDO
-    LWVOUT_MASK_NOT_SET=.false.
+    LWVOUT_MASK_NOT_SET=.FALSE.
   ENDIF
 
 !     ------------------------------------------------------------------
@@ -378,7 +378,7 @@ IF (LWCOU2W) THEN
 !*       6.    PUT THE FIELD IN THE SURFACE WORK FILE
 !              --- --- ----- -- --- ------- ---- ----
 
-  CALL WVRG2XF(Z_WVFLDRG,I_NWVFIELDS,I_WVFLDRG,IPROMA)
+  CALL WVRG2XF(YDSURF,Z_WVFLDRG,I_NWVFIELDS,I_WVFLDRG,IPROMA)
   
 ENDIF
 

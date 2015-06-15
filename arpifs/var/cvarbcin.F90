@@ -1,4 +1,4 @@
-SUBROUTINE cvarbcin
+SUBROUTINE CVARBCIN
 !-----------------------------------------------------------------------
 !   CVARBCIN - Inverse change-of-variable for variational bias parameters
 

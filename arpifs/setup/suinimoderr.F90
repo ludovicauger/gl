@@ -24,8 +24,8 @@ USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=)
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM) :: jj
-CHARACTER(LEN=14) :: clfile
+INTEGER(KIND=JPIM) :: JJ
+CHARACTER(LEN=14) :: CLFILE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "rdmoderr.intfb.h"
@@ -38,35 +38,35 @@ IF (LHOOK) CALL DR_HOOK('SUINIMODERR',0,ZHOOK_HANDLE)
 IF (NTYPE_MODERR/=2) CALL ABOR1('SUINIMODERR: Only forcing can be used')
 
 IF (LIFSTRAJ) THEN
-  DO jj=1,NDIM_MODERR
-    clfile(1:14)='spmoderrfgXXYY'
-    WRITE(clfile(11:12),'(I2.2)')NUPTRA
-    write(clfile(13:14),'(I2.2)')jj
-    write(nulout,*)'SUINIMODERR: Reading model error from ',clfile
-    CALL RDMODERR(clfile,SPMODERR(jj),GPMODERR(jj))
+  DO JJ=1,NDIM_MODERR
+    CLFILE(1:14)='spmoderrfgXXYY'
+    WRITE(CLFILE(11:12),'(I2.2)')NUPTRA
+    WRITE(CLFILE(13:14),'(I2.2)')JJ
+    WRITE(NULOUT,*)'SUINIMODERR: Reading model error from ',CLFILE
+    CALL RDMODERR(CLFILE,SPMODERR(JJ),GPMODERR(JJ))
   ENDDO
 
 ELSEIF (LIFSMIN) THEN
   IF (LFGMODERR) THEN
-    write(nulout,*)'SUINIMODERR: setting MODERR from FGMODERR'
-    DO jj=1,NDIM_MODERR
-      SPMODERR(jj)=SPFGMODERR(jj)
-      GPMODERR(jj)=GPFGMODERR(jj)
+    WRITE(NULOUT,*)'SUINIMODERR: setting MODERR from FGMODERR'
+    DO JJ=1,NDIM_MODERR
+      SPMODERR(JJ)=SPFGMODERR(JJ)
+      GPMODERR(JJ)=GPFGMODERR(JJ)
     ENDDO
   ELSE
-    write(nulout,*)'SUINIMODERR: setting MODERR to ZERO'
-    DO jj=1,NDIM_MODERR
-      SPMODERR(jj)=0.0_JPRB
-      GPMODERR(jj)=0.0_JPRB
+    WRITE(NULOUT,*)'SUINIMODERR: setting MODERR to ZERO'
+    DO JJ=1,NDIM_MODERR
+      SPMODERR(JJ)=0.0_JPRB
+      GPMODERR(JJ)=0.0_JPRB
     ENDDO
   ENDIF
 
 ELSE  ! Forecast
-  DO jj=1,NDIM_MODERR
-    clfile(1:14)='spmoderror_YYY'
-    write(clfile(12:14),'(I3.3)')jj
-    write(nulout,*)'SUINIMODERR: Reading model error from ',clfile
-    CALL RDMODERR(clfile,SPMODERR(jj),GPMODERR(jj))
+  DO JJ=1,NDIM_MODERR
+    CLFILE(1:14)='spmoderror_YYY'
+    WRITE(CLFILE(12:14),'(I3.3)')JJ
+    WRITE(NULOUT,*)'SUINIMODERR: Reading model error from ',CLFILE
+    CALL RDMODERR(CLFILE,SPMODERR(JJ),GPMODERR(JJ))
   ENDDO
 ENDIF
 

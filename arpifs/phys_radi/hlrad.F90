@@ -166,27 +166,27 @@ REAL(KIND=JPRB),INTENT(INOUT)    :: PTENDT(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB) :: zclq(KLON,KLEV) 
-REAL(KIND=JPRB) :: zcice(KLON,KLEV) 
-REAL(KIND=JPRB) :: zsalbcor(KLON)
-REAL(KIND=JPRB) :: zdtdt(KLON,KLEV)
-REAL(KIND=JPRB) :: zstrad(KLEV)
-REAL(KIND=JPRB) :: zstdrad(KLEV)
-REAL(KIND=JPRB) :: zstclo(KLEV)
-REAL(KIND=JPRB) :: zstdclo(KLEV)
-REAL(KIND=JPRB) :: zslwnet(KLON)
-REAL(KIND=JPRB) :: zsswnet(KLON)
-REAL(KIND=JPRB) :: ztlwnet(KLON)
-REAL(KIND=JPRB) :: ztswnet(KLON)
-REAL(KIND=JPRB) :: ztswdn(KLON)
-REAL(KIND=JPRB) :: ztotcov(KLON,KLEV)
+REAL(KIND=JPRB) :: ZCLQ(KLON,KLEV) 
+REAL(KIND=JPRB) :: ZCICE(KLON,KLEV) 
+REAL(KIND=JPRB) :: ZSALBCOR(KLON)
+REAL(KIND=JPRB) :: ZDTDT(KLON,KLEV)
+REAL(KIND=JPRB) :: ZSTRAD(KLEV)
+REAL(KIND=JPRB) :: ZSTDRAD(KLEV)
+REAL(KIND=JPRB) :: ZSTCLO(KLEV)
+REAL(KIND=JPRB) :: ZSTDCLO(KLEV)
+REAL(KIND=JPRB) :: ZSLWNET(KLON)
+REAL(KIND=JPRB) :: ZSSWNET(KLON)
+REAL(KIND=JPRB) :: ZTLWNET(KLON)
+REAL(KIND=JPRB) :: ZTSWNET(KLON)
+REAL(KIND=JPRB) :: ZTSWDN(KLON)
+REAL(KIND=JPRB) :: ZTOTCOV(KLON,KLEV)
 
 ! Dummy argument for HLCLDIAG
-REAL(KIND=JPRB) :: zcw(KLON,KLEV) 
+REAL(KIND=JPRB) :: ZCW(KLON,KLEV) 
 
-LOGICAL            :: llstat
+LOGICAL            :: LLSTAT
 
-INTEGER(KIND=JPIM) :: jl,jk
+INTEGER(KIND=JPIM) :: JL,JK
 
 #include "hlcldiag.intfb.h"
 #include "hlradia.intfb.h"
@@ -201,7 +201,7 @@ ASSOCIATE(RII0=>YRPHY3%RII0, &
 IF( KSTEP <= 2 ) THEN
 
   CALL HLCLDIAG( KLON   , KLEV   , KIDIA  , KFDIA, PT,     &
-       &         PQ     , zcw    , PAPRSF , PDELP, PVETAF, &
+       &         PQ     , ZCW    , PAPRSF , PDELP, PVETAF, &
        &         .FALSE., .FALSE., .FALSE.,                &
 !   -- IN-/OUTPUT --
        &         ztotcov, zcice  ,                         &
@@ -212,16 +212,16 @@ ELSE
 
   IF (.NOT.LCONDWT) THEN
     CALL HLCLDIAG( KLON   , KLEV   , KIDIA  , KFDIA, PT,     &
-     &             PQ     , zcw    , PAPRSF , PDELP, PVETAF, &
+     &             PQ     , ZCW    , PAPRSF , PDELP, PVETAF, &
      &             LCONDWT, LCONDWT, LCONDWT,                &
 !   -- IN-/OUTPUT --
      &             ztotcov, zcice  ,                         &
 !    -- OUTPUT -- 
      &             zclq)
   ELSE
-    DO jk=1,KLEV
-      DO jl=KIDIA,KFDIA
-        ztotcov(jl,jk) = PA(jl,jk)
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        ZTOTCOV(JL,JK) = PA(JL,JK)
       ENDDO
     ENDDO
   ENDIF
@@ -232,37 +232,37 @@ ENDIF
 ! ----------------------------------------------
 
 ! No statistics
-llstat=.FALSE.
+LLSTAT=.FALSE.
 
 ! Security check
 IF (.NOT.LCONDWT .OR. (KSTEP <= 2) ) THEN
-  DO jk=1,KLEV
-   DO jl=KIDIA,KFDIA
-      zclq(jl,jk) = MAX(zclq(jl,jk), 0.0_JPRB)
-      zcice(jl,jk) = MAX(zcice(jl,jk), 0.0_JPRB)
+  DO JK=1,KLEV
+   DO JL=KIDIA,KFDIA
+      ZCLQ(JL,JK) = MAX(ZCLQ(JL,JK), 0.0_JPRB)
+      ZCICE(JL,JK) = MAX(ZCICE(JL,JK), 0.0_JPRB)
    ENDDO
   ENDDO
 ELSE
-  DO jk=1,KLEV
-   DO jl=KIDIA,KFDIA
-      zclq(jl,jk) = MAX(PQL(jl,jk), 0.0_JPRB)
-      zcice(jl,jk) = MAX(PQI(jl,jk), 0.0_JPRB)
+  DO JK=1,KLEV
+   DO JL=KIDIA,KFDIA
+      ZCLQ(JL,JK) = MAX(PQL(JL,JK), 0.0_JPRB)
+      ZCICE(JL,JK) = MAX(PQI(JL,JK), 0.0_JPRB)
    ENDDO
   ENDDO
 ENDIF
 
 !     Solar angle correction to surface alb 
-DO jl = KIDIA,KFDIA
-  zsalbcor(jl)=0.2_JPRB/(1._JPRB+MAX(PMU0(jl),COSMIN)) - 0.12_JPRB
+DO JL = KIDIA,KFDIA
+  ZSALBCOR(JL)=0.2_JPRB/(1._JPRB+MAX(PMU0(JL),COSMIN)) - 0.12_JPRB
 ENDDO
 
 ! Call subroutine HLRADIA
 
 CALL HLRADIA(  KLON    , KLEV    , KIDIA   , KFDIA  , PVETAF  ,  &
      &         PVETAH  , RII0    , PMU0    , PALB   , PEMIS   ,  &
-     &         PLSM    , PTS     , PT      , PQ     , zclq    ,  &
-     &         zcice   , PAPRSF  , PAPRS   , PDELP  , ztotcov ,  &
-     &         llstat  , zsalbcor,                               &
+     &         PLSM    , PTS     , PT      , PQ     , ZCLQ    ,  &
+     &         ZCICE   , PAPRSF  , PAPRS   , PDELP  , ZTOTCOV ,  &
+     &         LLSTAT  , ZSALBCOR,                               &
 !    -- INPUT/OUTPUT --
      &         zstrad  , zstdrad , zstclo  , zstdclo, PFRTHDS ,  &
 !    -- OUTPUT --

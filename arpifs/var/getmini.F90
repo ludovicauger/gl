@@ -75,7 +75,7 @@ CHARACTER(LEN=*)  ,OPTIONAL,INTENT(IN)    :: CDFILE
 
 !     ------------------------------------------------------------------
 
-TYPE(control_vector) :: YL_ZVAZXD
+TYPE(CONTROL_VECTOR) :: YL_ZVAZXD
 
 CHARACTER :: CLTIME*8
 CHARACTER :: CLUPTRA*2

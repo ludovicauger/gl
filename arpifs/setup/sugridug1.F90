@@ -1,4 +1,4 @@
-SUBROUTINE SUGRIDUG1
+SUBROUTINE SUGRIDUG1(YDGFL)
 
 !**** *SUGRIDUG1*  - Initialize the upper air grid-point fields using
 !                    artificial data
@@ -37,20 +37,22 @@ SUBROUTINE SUGRIDUG1
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : YRGEM
-USE YOMGFL   , ONLY : YRGFL
 USE YOM_YGFL , ONLY : YGFL
 USE YOMLAP   , ONLY : YRLAP
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
 REAL(KIND=JPRB),ALLOCATABLE :: ZZQT0(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPQ(:)
 
@@ -72,7 +74,7 @@ ASSOCIATE(NDIM=>YGFL%NDIM, NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
  & NUMP=>YRDIM%NUMP, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NGPTOT=>YRGEM%NGPTOT, &
- & GFL=>YRGFL%GFL, &
+ & GFL=>YDGFL%GFL, &
  & MYMS=>YRLAP%MYMS, NASM0=>YRLAP%NASM0)
 !     ------------------------------------------------------------------
 

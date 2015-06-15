@@ -1,9 +1,13 @@
-      SUBROUTINE STPONE(N,LDOBSC,R,WRK,ALF,NQ,IERR,MSGLVL)
+      SUBROUTINE STPONE(YDFIELDS,YDMTRAJ,N,LDOBSC,R,WRK,ALF,NQ,IERR,    &
+     &    MSGLVL)
 !AUTOPROMOTE
+!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+      USE FIELDS_MOD , ONLY : FIELDS
+      USE MTRAJ_MOD  , ONLY : MTRAJ
       USE PARKIND1, ONLY : JPRD, JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      USE control_vectors
+      USE CONTROL_VECTORS
 !
 !    .... This routine performs the first step of the Lanczos algorithm.
 !     .... It performs a step of extended local re-orthogonalization.
@@ -22,13 +26,16 @@
 !
       IMPLICIT NONE
 !     .. Scalar Arguments ..
+      TYPE(FIELDS), INTENT(INOUT) :: YDFIELDS
+      TYPE(MTRAJ), INTENT(INOUT) :: YDMTRAJ
+      REAL(KIND=JPRB),EXTERNAL :: DDOT, STARTV, SDOT
       INTEGER(KIND=JPIM) :: IERR, MSGLVL, N
       LOGICAL :: LDOBSC
 !     .. Array Arguments ..
       REAL(KIND=JPRB) :: ALF(1)
       REAL(KIND=JPRB) :: R(5*N)
       REAL(KIND=JPRB) :: WRK(N)
-      TYPE (control_vector) :: ZVAZY,ZVAZH
+      TYPE (CONTROL_VECTOR) :: ZVAZY,ZVAZH
       INTEGER(KIND=JPIM) :: NQ(4)
       INTEGER(KIND=JPIM) :: NQN
 !     .. Scalars in Common ..
@@ -37,7 +44,6 @@
 !     .. Local Scalars ..
       REAL(KIND=JPRB) :: ONE, T, ZERO
 !     .. External Functions ..
-      REAL(KIND=JPRB),EXTERNAL :: DDOT, STARTV, SDOT
 !     .. Common blocks ..
       COMMON            /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN,&
      &                  REPS, EPS34
@@ -73,7 +79,7 @@
 
         NQN=NQ(3)+N-1
         ZVAZY = R(NQ(3):NQN)
-        CALL OPK(ZVAZY,ZVAZH)
+        CALL OPK(YDFIELDS,YDMTRAJ,ZVAZY,ZVAZH)
         CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH, N, R(1:N))
       ELSE
         CALL OPK_OBSCOR(N,R(NQ(3)),R)
@@ -98,7 +104,7 @@
       ALF(1) = ALF(1) + T
       IF (.NOT.LDOBSC) THEN
         ZVAZY = R(1:N)
-        CALL OPM(ZVAZY,ZVAZH)
+        CALL OPM(YDFIELDS,YDMTRAJ,ZVAZY,ZVAZH)
         NQN=NQ(4)+N-1
         CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH, N, R(NQ(4):NQN))
 

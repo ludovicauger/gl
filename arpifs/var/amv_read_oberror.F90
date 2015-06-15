@@ -26,8 +26,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
 USE YOM_AMV_OBERROR, ONLY : AMV_ERROR_TABLE
-USE YOMMP0    ,ONLY : myproc
-USE MPL_MODULE, ONLY : mpl_broadcast
+USE YOMMP0    ,ONLY : MYPROC
+USE MPL_MODULE, ONLY : MPL_BROADCAST
 
 IMPLICIT NONE
 
@@ -48,7 +48,7 @@ IF (LHOOK) CALL DR_HOOK('AMV_READ_OBERROR',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT, *) 'Reading pressure and tracking error file for AMVs'
 
-if(myproc == 1) then
+IF(MYPROC == 1) THEN
 
   OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
      & FILE=TRIM(CLAMV_ERROR_FILE))  
@@ -58,42 +58,42 @@ if(myproc == 1) then
 
  READ(IUTMP,*) IENTRIES
 
-endif
+ENDIF
 
-call mpl_broadcast(ientries,ktag=34572,cdstring="AMV_READ_OBERROR:IENTRIES")
+CALL MPL_BROADCAST(IENTRIES,KTAG=34572,CDSTRING="AMV_READ_OBERROR:IENTRIES")
 
 ALLOCATE(AMV_ERROR_TABLE(IENTRIES))
 
-if(myproc == 1) then
+IF(MYPROC == 1) THEN
 
   DO I = 1, IENTRIES
-    READ(IUTMP, *)   AMV_ERROR_TABLE(I)%satellite_identifier,  &
-     &               AMV_ERROR_TABLE(I)%comp_method,           &
-     &               AMV_ERROR_TABLE(I)%height_assignment_method,&
-     &               AMV_ERROR_TABLE(I)%upper_p,               &
-     &               AMV_ERROR_TABLE(I)%lower_p,               &
-     &               AMV_ERROR_TABLE(I)%p_error,               &
-     &               AMV_ERROR_TABLE(I)%tracking_error
+    READ(IUTMP, *)   AMV_ERROR_TABLE(I)%SATELLITE_IDENTIFIER,  &
+     &               AMV_ERROR_TABLE(I)%COMP_METHOD,           &
+     &               AMV_ERROR_TABLE(I)%HEIGHT_ASSIGNMENT_METHOD,&
+     &               AMV_ERROR_TABLE(I)%UPPER_P,               &
+     &               AMV_ERROR_TABLE(I)%LOWER_P,               &
+     &               AMV_ERROR_TABLE(I)%P_ERROR,               &
+     &               AMV_ERROR_TABLE(I)%TRACKING_ERROR
   ENDDO
 
   CLOSE(IUTMP)
 
-endif
+ENDIF
 
-call mpl_broadcast(AMV_ERROR_TABLE(:)%satellite_identifier,     &   
-                   & ktag=34573,cdstring="AMV_READ_OBERROR:satellite_identifier")
-call mpl_broadcast(AMV_ERROR_TABLE(:)%comp_method,              &
-                   & ktag=34574,cdstring="AMV_READ_OBERROR:comp_method")
-call mpl_broadcast(AMV_ERROR_TABLE(:)%height_assignment_method, &
-                   & ktag=34575,cdstring="AMV_READ_OBERROR:height_assignment_method")
-call mpl_broadcast(AMV_ERROR_TABLE(:)%upper_p,                  &
-                   & ktag=34576,cdstring="AMV_READ_OBERROR:upper_p")
-call mpl_broadcast(AMV_ERROR_TABLE(:)%lower_p,                  &
-                   & ktag=34577,cdstring="AMV_READ_OBERROR:lower_p")
-call mpl_broadcast(AMV_ERROR_TABLE(:)%p_error,                  &
-                   & ktag=34578,cdstring="AMV_READ_OBERROR:p_error")
-call mpl_broadcast(AMV_ERROR_TABLE(:)%tracking_error,           &
-                   & ktag=34579,cdstring="AMV_READ_OBERROR:tracking_error")
+CALL MPL_BROADCAST(AMV_ERROR_TABLE(:)%SATELLITE_IDENTIFIER,     &   
+                   & KTAG=34573,CDSTRING="AMV_READ_OBERROR:satellite_identifier")
+CALL MPL_BROADCAST(AMV_ERROR_TABLE(:)%COMP_METHOD,              &
+                   & KTAG=34574,CDSTRING="AMV_READ_OBERROR:comp_method")
+CALL MPL_BROADCAST(AMV_ERROR_TABLE(:)%HEIGHT_ASSIGNMENT_METHOD, &
+                   & KTAG=34575,CDSTRING="AMV_READ_OBERROR:height_assignment_method")
+CALL MPL_BROADCAST(AMV_ERROR_TABLE(:)%UPPER_P,                  &
+                   & KTAG=34576,CDSTRING="AMV_READ_OBERROR:upper_p")
+CALL MPL_BROADCAST(AMV_ERROR_TABLE(:)%LOWER_P,                  &
+                   & KTAG=34577,CDSTRING="AMV_READ_OBERROR:lower_p")
+CALL MPL_BROADCAST(AMV_ERROR_TABLE(:)%P_ERROR,                  &
+                   & KTAG=34578,CDSTRING="AMV_READ_OBERROR:p_error")
+CALL MPL_BROADCAST(AMV_ERROR_TABLE(:)%TRACKING_ERROR,           &
+                   & KTAG=34579,CDSTRING="AMV_READ_OBERROR:tracking_error")
 
 IF (LHOOK) CALL DR_HOOK('AMV_READ_OBERROR',1,ZHOOK_HANDLE)
 

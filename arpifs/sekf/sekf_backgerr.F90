@@ -86,7 +86,7 @@ REAL(KIND=JPRB)     ::  ZCANER(KVAR,KVAR)
 
 IF (LHOOK) CALL DR_HOOK('SEKF_BACKGERR',0,ZHOOK_HANDLE)
 
-ZEPS=100._JPRB*tiny(1._JPRB)
+ZEPS=100._JPRB*TINY(1._JPRB)
 
 !*    1.0 Set up state transition matrix M
 !     ------------------------------------

@@ -29,8 +29,8 @@ TYPE(CONTROL_VECTOR), INTENT(IN) :: YDCV
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDGREP
 
 TYPE(SPECTRAL_FIELD) :: YLSP
-INTEGER(KIND=JPIM) :: jj,ii,il
-REAL(KIND=JPRB) :: zz
+INTEGER(KIND=JPIM) :: JJ,II,IL
+REAL(KIND=JPRB) :: ZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
@@ -41,13 +41,13 @@ IF (PRESENT(CDGREP)) WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: Norms ',CDGREP
 
 ! Initial condition
 ! -----------------
-IF (YDCV%linitcv) THEN
-  IF (YDCV%lwaveletjb) THEN
+IF (YDCV%LINITCV) THEN
+  IF (YDCV%LWAVELETJB) THEN
     WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: No norm yet for wavelet control vector'
   ELSE
-    CALL ALLOCATE_SPEC(YLSP,YDCV%nsmax,YDCV%nmsmax, &
-                     & YDCV%ns3d,YDCV%ns2d,CVA_DATA%NGRBVAR)
-    YLSP=YDCV%initcv%data
+    CALL ALLOCATE_SPEC(YLSP,YDCV%NSMAX,YDCV%NMSMAX, &
+                     & YDCV%NS3D,YDCV%NS2D,CVA_DATA%NGRBVAR)
+    YLSP=YDCV%INITCV%DATA
     WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: Initial Condition in Control Space'
     CALL SPECTRAL_NORM_LEVS(YLSP,'Init')
     CALL DEALLOCATE_SPEC(YLSP)
@@ -56,13 +56,13 @@ ENDIF
 
 ! Model error
 ! -----------
-IF (YDCV%nmoderr>0) THEN
-  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%nve3d,YDCV%nve2d,NGRBMERRCTL)
-  ii=0
-  il=YLSP%nspsizel
-  DO jj=1,YDCV%nmoderr
-    YLSP=YDCV%MODERR(ii+1:ii+il)
-    ii=ii+il
+IF (YDCV%NMODERR>0) THEN
+  CALL ALLOCATE_SPEC(YLSP,YDCV%NSERR,0,YDCV%NVE3D,YDCV%NVE2D,NGRBMERRCTL)
+  II=0
+  IL=YLSP%NSPSIZEL
+  DO JJ=1,YDCV%NMODERR
+    YLSP=YDCV%MODERR(II+1:II+IL)
+    II=II+IL
     WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: Model Error in Control Space',jj
     CALL SPECTRAL_NORM_LEVS(YLSP,'MErr')
   ENDDO
@@ -72,29 +72,29 @@ ENDIF
 ! Parameter estimation
 ! --------------------
 IF (YDCV%NPARA>0) THEN
-  zz=0.0_JPRB
-  DO ii=1,YDCV%NPARA
-    zz=zz+YDCV%PARAMS(ii)*YDCV%PARAMS(ii)
+  ZZ=0.0_JPRB
+  DO II=1,YDCV%NPARA
+    ZZ=ZZ+YDCV%PARAMS(II)*YDCV%PARAMS(II)
   ENDDO
-  zz=SQRT(zz)
+  ZZ=SQRT(ZZ)
   WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: Norm Parameters in Control Space',zz
 ENDIF
 
 ! TOVS
 ! ----
-IF (YDCV%ltovscv) THEN
+IF (YDCV%LTOVSCV) THEN
   WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: No norm yet for TOVS control variable'
 ENDIF
 
 ! TS
 ! --
-IF (YDCV%ltscv) THEN
+IF (YDCV%LTSCV) THEN
   WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: No norm yet for TS control variable'
 ENDIF
 
 ! LAM MEAN WIND
 ! -------------
-IF (YDCV%lam1d) THEN
+IF (YDCV%LAM1D) THEN
   WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: No norm yet for LAM1D control variable'
 ENDIF
 

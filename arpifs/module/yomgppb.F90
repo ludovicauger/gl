@@ -1,6 +1,6 @@
 MODULE YOMGPPB
 
-USE GRIDPOINT_BUFFERS_MIX , ONLY : gridpoint_buffer
+USE GRIDPOINT_BUFFERS_MIX , ONLY : GRIDPOINT_BUFFER
 
 IMPLICIT NONE
 
@@ -11,7 +11,7 @@ SAVE
 
 ! GPARBUF               : buffer for AROME physics
 
-TYPE(gridpoint_buffer) :: GPARBUF
+TYPE(GRIDPOINT_BUFFER) :: GPARBUF
 
 !      containing pointers
 

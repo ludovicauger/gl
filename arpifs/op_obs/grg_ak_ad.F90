@@ -189,13 +189,13 @@ DO JGEMS=1,NGEMS
     ZGEMS_AK(:,:)=0.0_JPRB
     DO IAK=IMXKAK,1,-1
       DO JLEN=1,ILEN     ! loop over observations  (header entries)
-        ZCOL(jlen,IAK)= ZCOL(jlen,IAK) &
+        ZCOL(JLEN,IAK)= ZCOL(JLEN,IAK) &
          & + PWAK(JLEN,1,IAK)*PXGEMS(JLEN,1,INPP)
         IF (IAK == 1) THEN
-          ZGEMS_AK(jlen,IAK)=ZGEMS_AK(JLEN,IAK)+ZCOL(jlen,IAK)
+          ZGEMS_AK(JLEN,IAK)=ZGEMS_AK(JLEN,IAK)+ZCOL(JLEN,IAK)
         ELSE
-          ZGEMS_AK(jlen,IAK)=ZGEMS_AK(jlen,IAK)+ZCOL(jlen,IAK)
-          ZGEMS_AK(jlen,IAK-1)=ZGEMS_AK(jlen,IAK-1)-ZCOL(jlen,IAK)
+          ZGEMS_AK(JLEN,IAK)=ZGEMS_AK(JLEN,IAK)+ZCOL(JLEN,IAK)
+          ZGEMS_AK(JLEN,IAK-1)=ZGEMS_AK(JLEN,IAK-1)-ZCOL(JLEN,IAK)
         ENDIF
       ENDDO
     ENDDO

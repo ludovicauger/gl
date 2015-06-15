@@ -112,7 +112,7 @@ IF (YD_PCV%LINITCV) THEN
     DO JF=1,CVA_DATA%NVA2D
       DO JS=1,NSPEC2
         II=II+1
-        YD_PCV%initcv%data(II)=ZSPA2(JS,JF)
+        YD_PCV%INITCV%DATA(II)=ZSPA2(JS,JF)
       ENDDO
     ENDDO
   ENDIF
@@ -123,7 +123,7 @@ IF (YD_PCV%LINITCV) THEN
     DO JS=1,NSPEC2
       DO JL=1,NFLEVL
         II=II+1
-        YD_PCV%initcv%data(II)=ZSPA3(JL,JS,JF)
+        YD_PCV%INITCV%DATA(II)=ZSPA3(JL,JS,JF)
       ENDDO
     ENDDO
   ENDDO

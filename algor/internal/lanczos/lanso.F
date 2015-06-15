@@ -1,10 +1,14 @@
-      SUBROUTINE LANSO(N,LDOBSC,LANMAX,MAXPRS,ENDL,ENDR,J,NEIG,RITZ,    &
-     &                 BND,R,WRK,ALF,BET,ETA,OLDETA,NQ,IERR,MSGLVL)
+      SUBROUTINE LANSO(YDFIELDS,YDMTRAJ,N,LDOBSC,LANMAX,MAXPRS,ENDL,    &
+     &                  ENDR,J,NEIG,RITZ,    BND,R,WRK,ALF,BET,ETA,     &
+     &                  OLDETA,NQ,IERR,MSGLVL)
 !AUTOPROMOTE
+!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+      USE FIELDS_MOD , ONLY : FIELDS
+      USE MTRAJ_MOD  , ONLY : MTRAJ
       USE PARKIND1, ONLY : JPRD, JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      USE control_vectors
+      USE CONTROL_VECTORS
 !
 !     .... inputs
 !     .... N      dimension of the eigenproblem
@@ -39,6 +43,9 @@
 !
       IMPLICIT NONE
 !     .. Parameters ..
+      TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
+      TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
+      REAL(KIND=JPRB),EXTERNAL :: DDOT, STARTV, SDOT
       INTEGER(KIND=JPIM),PARAMETER :: STORQ=1
       INTEGER(KIND=JPIM),PARAMETER :: RETRQ=2
       INTEGER(KIND=JPIM),PARAMETER :: STORP=3
@@ -65,7 +72,7 @@
       REAL(KIND=JPRB) :: R(5*N)
       REAL(KIND=JPRB) :: RITZ(LANMAX)
       REAL(KIND=JPRB) :: WRK(N)
-      TYPE (control_vector) :: ZVAZY,ZVAZH
+      TYPE (CONTROL_VECTOR) :: ZVAZY,ZVAZH
       INTEGER(KIND=JPIM) :: NQ(4)
 !     .. Scalars in Common ..
       REAL(KIND=JPRB) :: ANORM, EPS, EPS1, EPS34, EPSN
@@ -75,7 +82,6 @@
       INTEGER(KIND=JPIM) :: FIRST, I, ID1, ID2, ID3, L, LAST, LL, MID
       LOGICAL :: ENOUGH, LLDOUBLE
 !     .. External Functions ..
-      REAL(KIND=JPRB),EXTERNAL :: DDOT, STARTV, SDOT
       INTEGER(KIND=JPIM) :: IDAMAX,NQN, ISAMAX
 !     .. Common blocks ..
       COMMON           /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN, &
@@ -87,7 +93,7 @@
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('LANSO',0,ZHOOK_HANDLE)
       LLDOUBLE = (JPRB == JPRD)
-      CALL STPONE(N,LDOBSC,R,WRK,ALF,NQ,IERR,MSGLVL)
+      CALL STPONE(YDFIELDS,YDMTRAJ,N,LDOBSC,R,WRK,ALF,NQ,IERR,MSGLVL)
       J = 1
       IF (N.EQ.1) THEN
          NEIG = 1
@@ -105,8 +111,8 @@
       LL = 0
 !     %bgn%
       IF (MSGLVL.GE.1) THEN
-         CALL PURGE(N,LDOBSC,LL,1,R,R(NQ(1)),R(NQ(4)),R(NQ(3)),         &
-     &    WRK,ETA,OLDETA,MSGLVL)
+         CALL PURGE(YDFIELDS,YDMTRAJ,N,LDOBSC,LL,1,R,R(NQ(1)),          &
+     &     R(NQ(4)),R(NQ(3)),         WRK,ETA,OLDETA,MSGLVL)
       END IF
 !     %end%
       FIRST = 2
@@ -153,7 +159,7 @@
 
               NQN=NQ(3)+N-1
               ZVAZY = R(NQ(3):NQN)
-              CALL OPK(ZVAZY,ZVAZH)
+              CALL OPK(YDFIELDS,YDMTRAJ,ZVAZY,ZVAZH)
               CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH, N, R(1:N))
             ELSE
               CALL OPK_OBSCOR(N,R(NQ(3)),R)
@@ -218,7 +224,7 @@
             ALF(J) = ALF(J) + T
             IF (.NOT.LDOBSC) THEN
               ZVAZY = R(1:N)
-              CALL OPM(ZVAZY,ZVAZH)
+              CALL OPM(YDFIELDS,YDMTRAJ,ZVAZY,ZVAZH)
               NQN=NQ(4)+N-1
               CALL ALLGATHER_CTLVEC_LANCZOS(ZVAZH, N, R(NQ(4):NQN))
               CALL DEALLOCATE_CTLVEC(ZVAZY)
@@ -241,8 +247,8 @@
 !           ....       restore the orthogonality state when needed
 !
 !           CALL PURGE(...,ETA,OLDETA,MSGLVL)
-            CALL PURGE(N,LDOBSC,LL,J,R,R(NQ(1)),R(NQ(4)),R(NQ(3)),      &
-     &                 WRK,ETA,OLDETA,MSGLVL)
+            CALL PURGE(YDFIELDS,YDMTRAJ,N,LDOBSC,LL,J,R,R(NQ(1)),       &
+     &                  R(NQ(4)),R(NQ(3)),      WRK,ETA,OLDETA,MSGLVL)
             IF (RNM.LE.TOL) RNM = ZERO
    40    CONTINUE
          J = LAST

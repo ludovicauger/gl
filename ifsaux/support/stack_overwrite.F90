@@ -1,4 +1,4 @@
-module stack_overwrite 
+MODULE STACK_OVERWRITE 
 !----------------------------------------------------------------------------------
 ! This module allows you to check whether an application thread is writing into 
 ! the stack of its neighbouring thread
@@ -17,29 +17,29 @@ module stack_overwrite
 !     Get "STACK_OWRITE_CHK: nt,ii,zstk=" if stack overwriten
 !----------------------------------------------------------------------------------
   USE PARKIND1 , ONLY : JPIM
-  save
-  integer*8 :: stack_owrite_beg(16)         ! Change if max threads > 16
+  SAVE
+  INTEGER*8 :: STACK_OWRITE_BEG(16)         ! Change if max threads > 16
   INTEGER(KIND=JPIM) N,NN
-  parameter(N=25*1000*1000,NN=5*1000*1000)
+  PARAMETER(N=25*1000*1000,NN=5*1000*1000)
 
-  contains
-  subroutine stack_owrite_set
-  implicit none
-  INTEGER(KIND=JPIM) N,NN,nt,mt,ier
-  INTEGER(KIND=JPIM) omp_get_thread_num,omp_get_max_threads
-  parameter(N=25*1000*1000)
-  parameter(NN=5*1000*1000)
-  include "mpif.h"
-  INTEGER(KIND=JPIM) zstk(N)
-  INTEGER(KIND=JPIM) ii,zoff,nnn
-  integer*8 ztmp
-  nt=omp_get_thread_num()
-  mt=omp_get_max_threads()
-  zstk(1:NN)=9999
-  if(nt>0) then
-    ztmp=loc(zstk(1))
-    stack_owrite_beg(nt)=ztmp
-    zoff=(stack_owrite_beg(nt)-ztmp)/4
+  CONTAINS
+  SUBROUTINE STACK_OWRITE_SET
+  IMPLICIT NONE
+  INTEGER(KIND=JPIM) N,NN,NT,MT,IER
+  INTEGER(KIND=JPIM) OMP_GET_THREAD_NUM,OMP_GET_MAX_THREADS
+  PARAMETER(N=25*1000*1000)
+  PARAMETER(NN=5*1000*1000)
+  INCLUDE "mpif.h"
+  INTEGER(KIND=JPIM) ZSTK(N)
+  INTEGER(KIND=JPIM) II,ZOFF,NNN
+  INTEGER*8 ZTMP
+  NT=OMP_GET_THREAD_NUM()
+  MT=OMP_GET_MAX_THREADS()
+  ZSTK(1:NN)=9999
+  IF(NT>0) THEN
+    ZTMP=LOC(ZSTK(1))
+    STACK_OWRITE_BEG(NT)=ZTMP
+    ZOFF=(STACK_OWRITE_BEG(NT)-ZTMP)/4
 !   write(0,*) "STACK_OWRITE_SET: nt,stack_owrite_beg,loc(zstk(1)),zoff=",nt,stack_owrite_beg(nt),loc(zstk(1)),zoff
 !   do ii=1,2
 !     if(zstk(zoff+ii).ne.9999) then
@@ -47,40 +47,40 @@ module stack_overwrite
 !     endif
 !   enddo
 !-----deliberate overwrite of neighbouring stack---------
-    nnn=N+NN/2
-    write(0,*) "mt,nnn=",mt,nnn
-    if(nt<mt-1) zstk(nnn)=0
+    NNN=N+NN/2
+    WRITE(0,*) "mt,nnn=",MT,NNN
+    IF(NT<MT-1) ZSTK(NNN)=0
 !-----------------------------------
-  endif
-  call stack_owrite_dum(zstk)
-  end subroutine stack_owrite_set
+  ENDIF
+  CALL STACK_OWRITE_DUM(ZSTK)
+  END SUBROUTINE STACK_OWRITE_SET
 
-  subroutine stack_owrite_chk
-  implicit none
-  INTEGER(KIND=JPIM) omp_get_thread_num
-  INTEGER(KIND=JPIM) N,NN,nt,ii
-  INTEGER(KIND=JPIM) zoff
-  parameter(N=25*1000*1000)
-  parameter(NN=5*1000*1000)
-  INTEGER(KIND=JPIM) zstk(N)
-  integer*8 ztmp
-  nt=omp_get_thread_num()
-  if(nt>0) then
-    ztmp=loc(zstk(1))
-    zoff=(stack_owrite_beg(nt)-ztmp)/4
+  SUBROUTINE STACK_OWRITE_CHK
+  IMPLICIT NONE
+  INTEGER(KIND=JPIM) OMP_GET_THREAD_NUM
+  INTEGER(KIND=JPIM) N,NN,NT,II
+  INTEGER(KIND=JPIM) ZOFF
+  PARAMETER(N=25*1000*1000)
+  PARAMETER(NN=5*1000*1000)
+  INTEGER(KIND=JPIM) ZSTK(N)
+  INTEGER*8 ZTMP
+  NT=OMP_GET_THREAD_NUM()
+  IF(NT>0) THEN
+    ZTMP=LOC(ZSTK(1))
+    ZOFF=(STACK_OWRITE_BEG(NT)-ZTMP)/4
 !   write(0,*) "STACK_OWRITE_CHK: nt,owrite_beg,loc(zstk(1)),zoff=",nt,stack_owrite_beg(nt),loc(zstk(1)),zoff
 !   write(0,*) "STACK_OWRITE_CHK: nt,1,zstk=",nt,1,zstk(zoff+1)
-    do ii=1,NN
-      if(zstk(zoff+ii).ne.9999) then
-        write(0,*) "STACK_OWRITE_CHK: nt,ii,zstk=",nt,ii,zstk(zoff+ii)
-      endif
-    enddo
+    DO II=1,NN
+      IF(ZSTK(ZOFF+II).NE.9999) THEN
+        WRITE(0,*) "STACK_OWRITE_CHK: nt,ii,zstk=",NT,II,ZSTK(ZOFF+II)
+      ENDIF
+    ENDDO
 !   write(0,*) "STACK_OWRITE_CHK: nt,NN,zstk=",nt,NN,zstk(zoff+NN)
-  endif
-  end subroutine stack_owrite_chk
+  ENDIF
+  END SUBROUTINE STACK_OWRITE_CHK
   
-  subroutine stack_owrite_dum(idum)
-  INTEGER(KIND=JPIM) idum(N)
-  end subroutine stack_owrite_dum
+  SUBROUTINE STACK_OWRITE_DUM(IDUM)
+  INTEGER(KIND=JPIM) IDUM(N)
+  END SUBROUTINE STACK_OWRITE_DUM
 
-end module stack_overwrite
+END MODULE STACK_OVERWRITE

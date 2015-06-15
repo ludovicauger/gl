@@ -3,7 +3,7 @@
 !     revision:  $Revision: 1.5 $
 !     created:   $Date: 2009/05/22 22:22:22 $
 
-      module rrtmg_sw_reftra
+      MODULE RRTMG_SW_REFTRA
 
 !  --------------------------------------------------------------------------
 ! |                                                                          |
@@ -20,13 +20,13 @@
       USE PARKIND1  ,ONLY : JPIM     , JPRB
       USE YOESRTAB , ONLY : BPADE, TRANS, RODLOW, RTBLINT
       USE YOERAD , ONLY : YRERAD
-      implicit none
+      IMPLICIT NONE
 
-      contains
+      CONTAINS
 
 ! --------------------------------------------------------------------
-      subroutine reftra_sw(klayers, ldrtchk, pgg, prmuz, ptau, pw, &
-                         &  pref, prefd, ptra, ptrad)
+      SUBROUTINE REFTRA_SW(KLAYERS, LDRTCHK, PGG, PRMUZ, PTAU, PW, &
+                         &  PREF, PREFD, PTRA, PTRAD)
 ! --------------------------------------------------------------------
   
 ! Purpose: computes the reflectivity and transmissivity of a clear or 
@@ -77,174 +77,174 @@
 
 ! ------- Input -------
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-      integer(kind=JPIM), intent(in) :: klayers
+      INTEGER(KIND=JPIM), INTENT(IN) :: KLAYERS
 
-      logical, intent(in) :: ldrtchk(:)                         ! Logical flag for reflectivity and
+      LOGICAL, INTENT(IN) :: LDRTCHK(:)                         ! Logical flag for reflectivity and
                                                                ! and transmissivity calculation; 
                                                                !   Dimensions: (klayers)
 
-      real(kind=JPRB), intent(in) :: pgg(:)                      ! asymmetry parameter
+      REAL(KIND=JPRB), INTENT(IN) :: PGG(:)                      ! asymmetry parameter
                                                                !   Dimensions: (klayers)
-      real(kind=JPRB), intent(in) :: ptau(:)                     ! optical depth
+      REAL(KIND=JPRB), INTENT(IN) :: PTAU(:)                     ! optical depth
                                                                !   Dimensions: (klayers)
-      real(kind=JPRB), intent(in) :: pw(:)                       ! single scattering albedo 
+      REAL(KIND=JPRB), INTENT(IN) :: PW(:)                       ! single scattering albedo 
                                                                !   Dimensions: (klayers)
-      real(kind=JPRB), intent(in) :: prmuz                       ! cosine of solar zenith angle
+      REAL(KIND=JPRB), INTENT(IN) :: PRMUZ                       ! cosine of solar zenith angle
 
 ! ------- Output -------
 
-      real(kind=JPRB), intent(inout) :: pref(:)                  ! direct beam reflectivity
+      REAL(KIND=JPRB), INTENT(INOUT) :: PREF(:)                  ! direct beam reflectivity
                                                                !   Dimensions: (klayers+1)
-      real(kind=JPRB), intent(inout) :: prefd(:)                 ! diffuse beam reflectivity
+      REAL(KIND=JPRB), INTENT(INOUT) :: PREFD(:)                 ! diffuse beam reflectivity
                                                                !   Dimensions: (klayers+1)
-      real(kind=JPRB), intent(inout) :: ptra(:)                  ! direct beam transmissivity
+      REAL(KIND=JPRB), INTENT(INOUT) :: PTRA(:)                  ! direct beam transmissivity
                                                                !   Dimensions: (klayers+1)
-      real(kind=JPRB), intent(inout) :: ptrad(:)                 ! diffuse beam transmissivity
+      REAL(KIND=JPRB), INTENT(INOUT) :: PTRAD(:)                 ! diffuse beam transmissivity
                                                                !   Dimensions: (klayers+1)
 
 ! ------- Local -------
 
-      integer(kind=JPIM) :: jk!, kmodts
-      integer(kind=JPIM) :: itind
+      INTEGER(KIND=JPIM) :: JK!, kmodts
+      INTEGER(KIND=JPIM) :: ITIND
 
-      real(kind=JPRB) :: ztblind
-      real(kind=JPRB) :: za, za1, za2
-      real(kind=JPRB) :: zbeta, zdend, zdenr, zdent
-      real(kind=JPRB) :: ze1, ze2, zem1, zem2, zemm, zep1, zep2
-      real(kind=JPRB) :: zg, zg3, zgamma1, zgamma2, zgamma3, zgamma4, zgt
-      real(kind=JPRB) :: zr1, zr2, zr3, zr4, zr5
-      real(kind=JPRB) :: zrk, zrk2, zrkg, zrm1, zrp, zrp1, zrpp
-      real(kind=JPRB) :: zsr3, zt1, zt2, zt3, zt4, zt5, zto1
-      real(kind=JPRB) :: zw, zwcrit, zwo
+      REAL(KIND=JPRB) :: ZTBLIND
+      REAL(KIND=JPRB) :: ZA, ZA1, ZA2
+      REAL(KIND=JPRB) :: ZBETA, ZDEND, ZDENR, ZDENT
+      REAL(KIND=JPRB) :: ZE1, ZE2, ZEM1, ZEM2, ZEMM, ZEP1, ZEP2
+      REAL(KIND=JPRB) :: ZG, ZG3, ZGAMMA1, ZGAMMA2, ZGAMMA3, ZGAMMA4, ZGT
+      REAL(KIND=JPRB) :: ZR1, ZR2, ZR3, ZR4, ZR5
+      REAL(KIND=JPRB) :: ZRK, ZRK2, ZRKG, ZRM1, ZRP, ZRP1, ZRPP
+      REAL(KIND=JPRB) :: ZSR3, ZT1, ZT2, ZT3, ZT4, ZT5, ZTO1
+      REAL(KIND=JPRB) :: ZW, ZWCRIT, ZWO
 
-      real(kind=JPRB), parameter :: eps = 1.e-08_JPRB
+      REAL(KIND=JPRB), PARAMETER :: EPS = 1.E-08_JPRB
 
 !for the exp lookup tables I use the arrays already available in IFS
 !a bit dirty, it needs cleanup in the final version
-      real(kind=JPRB) :: ztblint,zod_lo
-      real(kind=JPRB) , dimension(0:10000) :: zexp_tbl
+      REAL(KIND=JPRB) :: ZTBLINT,ZOD_LO
+      REAL(KIND=JPRB) , DIMENSION(0:10000) :: ZEXP_TBL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 ! Initialize
 IF (LHOOK) CALL DR_HOOK('rrtmg_sw_reftra:reftra_sw',0,ZHOOK_HANDLE)
-      zod_lo=RODLOW
-      ztblint=RTBLINT
-      zexp_tbl=TRANS
+      ZOD_LO=RODLOW
+      ZTBLINT=RTBLINT
+      ZEXP_TBL=TRANS
 
 
-      zsr3=sqrt(3._JPRB)
-      zwcrit=0.9999995_JPRB
+      ZSR3=SQRT(3._JPRB)
+      ZWCRIT=0.9999995_JPRB
       !kmodts=2 !AB passed through naerad
 
-      do jk=1, klayers
-         if (.not.ldrtchk(jk)) then
-            pref(jk) =0._JPRB
-            ptra(jk) =1._JPRB
-            prefd(jk)=0._JPRB
-            ptrad(jk)=1._JPRB
-         else
-            zto1=ptau(jk)
-            zw  =pw(jk)
-            zg  =pgg(jk)  
+      DO JK=1, KLAYERS
+         IF (.NOT.LDRTCHK(JK)) THEN
+            PREF(JK) =0._JPRB
+            PTRA(JK) =1._JPRB
+            PREFD(JK)=0._JPRB
+            PTRAD(JK)=1._JPRB
+         ELSE
+            ZTO1=PTAU(JK)
+            ZW  =PW(JK)
+            ZG  =PGG(JK)  
 
 ! General two-stream expressions
 
-            zg3= 3._JPRB * zg
-            if (YRERAD%kmodts == 1) then
-               zgamma1= (7._JPRB - zw * (4._JPRB + zg3)) * 0.25_JPRB
-               zgamma2=-(1._JPRB - zw * (4._JPRB - zg3)) * 0.25_JPRB
-               zgamma3= (2._JPRB - zg3 * prmuz ) * 0.25_JPRB
-            elseif (YRERAD%kmodts == 2) then  
-               zgamma1= (8._JPRB - zw * (5._JPRB + zg3)) * 0.25_JPRB
-               zgamma2=  3._JPRB *(zw * (1._JPRB - zg )) * 0.25_JPRB
-               zgamma3= (2._JPRB - zg3 * prmuz ) * 0.25_JPRB
-            elseif (YRERAD%kmodts == 3) then  
-               zgamma1= zsr3 * (2._JPRB - zw * (1._JPRB + zg)) * 0.5_JPRB
-               zgamma2= zsr3 * zw * (1._JPRB - zg ) * 0.5_JPRB
-               zgamma3= (1._JPRB - zsr3 * zg * prmuz ) * 0.5_JPRB
-            endif
-            zgamma4= 1._JPRB - zgamma3
+            ZG3= 3._JPRB * ZG
+            IF (YRERAD%KMODTS == 1) THEN
+               ZGAMMA1= (7._JPRB - ZW * (4._JPRB + ZG3)) * 0.25_JPRB
+               ZGAMMA2=-(1._JPRB - ZW * (4._JPRB - ZG3)) * 0.25_JPRB
+               ZGAMMA3= (2._JPRB - ZG3 * PRMUZ ) * 0.25_JPRB
+            ELSEIF (YRERAD%KMODTS == 2) THEN  
+               ZGAMMA1= (8._JPRB - ZW * (5._JPRB + ZG3)) * 0.25_JPRB
+               ZGAMMA2=  3._JPRB *(ZW * (1._JPRB - ZG )) * 0.25_JPRB
+               ZGAMMA3= (2._JPRB - ZG3 * PRMUZ ) * 0.25_JPRB
+            ELSEIF (YRERAD%KMODTS == 3) THEN  
+               ZGAMMA1= ZSR3 * (2._JPRB - ZW * (1._JPRB + ZG)) * 0.5_JPRB
+               ZGAMMA2= ZSR3 * ZW * (1._JPRB - ZG ) * 0.5_JPRB
+               ZGAMMA3= (1._JPRB - ZSR3 * ZG * PRMUZ ) * 0.5_JPRB
+            ENDIF
+            ZGAMMA4= 1._JPRB - ZGAMMA3
     
 ! Recompute original s.s.a. to test for conservative solution
 
-            zwo= zw / (1._JPRB - (1._JPRB - zw) * (zg / (1._JPRB - zg))**2)
+            ZWO= ZW / (1._JPRB - (1._JPRB - ZW) * (ZG / (1._JPRB - ZG))**2)
 
 
-            if (zwo >= zwcrit) then
+            IF (ZWO >= ZWCRIT) THEN
 ! Conservative scattering
 
-               za  = zgamma1 * prmuz 
-               za1 = za - zgamma3
-               zgt = zgamma1 * zto1
+               ZA  = ZGAMMA1 * PRMUZ 
+               ZA1 = ZA - ZGAMMA3
+               ZGT = ZGAMMA1 * ZTO1
         
 ! Homogeneous reflectance and transmittance,
 ! collimated beam
 
-               ze1 = min ( zto1 / prmuz , 500._JPRB)
+               ZE1 = MIN ( ZTO1 / PRMUZ , 500._JPRB)
 !               ze2 = exp( -ze1 )
 
 ! Use exponential lookup table for transmittance, or expansion of 
 ! exponential for low tau
-               if (ze1 <= zod_lo) then 
-                  ze2 = 1._JPRB - ze1 + 0.5_JPRB * ze1 * ze1
-               else
-                  ztblind = ze1 / (bpade + ze1)
-                  itind = ztblint * ztblind + 0.5_JPRB
-                  ze2 = zexp_tbl(itind)
-               endif
+               IF (ZE1 <= ZOD_LO) THEN 
+                  ZE2 = 1._JPRB - ZE1 + 0.5_JPRB * ZE1 * ZE1
+               ELSE
+                  ZTBLIND = ZE1 / (BPADE + ZE1)
+                  ITIND = ZTBLINT * ZTBLIND + 0.5_JPRB
+                  ZE2 = ZEXP_TBL(ITIND)
+               ENDIF
 !
 
-               pref(jk) = (zgt - za1 * (1._JPRB - ze2)) / (1._JPRB + zgt)
-               ptra(jk) = 1._JPRB - pref(jk)
+               PREF(JK) = (ZGT - ZA1 * (1._JPRB - ZE2)) / (1._JPRB + ZGT)
+               PTRA(JK) = 1._JPRB - PREF(JK)
 
 ! isotropic incidence
 
-               prefd(jk) = zgt / (1._JPRB + zgt)
-               ptrad(jk) = 1._JPRB - prefd(jk)        
+               PREFD(JK) = ZGT / (1._JPRB + ZGT)
+               PTRAD(JK) = 1._JPRB - PREFD(JK)        
 
 ! This is applied for consistency between total (delta-scaled) and direct (unscaled) 
 ! calculations at very low optical depths (tau < 1.e-4) when the exponential lookup
 ! table returns a transmittance of 1.0.
-               if (ze2 == 1.0_JPRB) then 
-                  pref(jk) = 0.0_JPRB
-                  ptra(jk) = 1.0_JPRB
-                  prefd(jk) = 0.0_JPRB
-                  ptrad(jk) = 1.0_JPRB
-               endif
+               IF (ZE2 == 1.0_JPRB) THEN 
+                  PREF(JK) = 0.0_JPRB
+                  PTRA(JK) = 1.0_JPRB
+                  PREFD(JK) = 0.0_JPRB
+                  PTRAD(JK) = 1.0_JPRB
+               ENDIF
 
-            else
+            ELSE
 ! Non-conservative scattering
 
-               za1 = zgamma1 * zgamma4 + zgamma2 * zgamma3
-               za2 = zgamma1 * zgamma3 + zgamma2 * zgamma4
-               zrk = sqrt ( zgamma1**2 - zgamma2**2)
-               zrp = zrk * prmuz               
-               zrp1 = 1._JPRB + zrp
-               zrm1 = 1._JPRB - zrp
-               zrk2 = 2._JPRB * zrk
-               zrpp = 1._JPRB - zrp*zrp
-               zrkg = zrk + zgamma1
-               zr1  = zrm1 * (za2 + zrk * zgamma3)
-               zr2  = zrp1 * (za2 - zrk * zgamma3)
-               zr3  = zrk2 * (zgamma3 - za2 * prmuz )
-               zr4  = zrpp * zrkg
-               zr5  = zrpp * (zrk - zgamma1)
-               zt1  = zrp1 * (za1 + zrk * zgamma4)
-               zt2  = zrm1 * (za1 - zrk * zgamma4)
-               zt3  = zrk2 * (zgamma4 + za1 * prmuz )
-               zt4  = zr4
-               zt5  = zr5
+               ZA1 = ZGAMMA1 * ZGAMMA4 + ZGAMMA2 * ZGAMMA3
+               ZA2 = ZGAMMA1 * ZGAMMA3 + ZGAMMA2 * ZGAMMA4
+               ZRK = SQRT ( ZGAMMA1**2 - ZGAMMA2**2)
+               ZRP = ZRK * PRMUZ               
+               ZRP1 = 1._JPRB + ZRP
+               ZRM1 = 1._JPRB - ZRP
+               ZRK2 = 2._JPRB * ZRK
+               ZRPP = 1._JPRB - ZRP*ZRP
+               ZRKG = ZRK + ZGAMMA1
+               ZR1  = ZRM1 * (ZA2 + ZRK * ZGAMMA3)
+               ZR2  = ZRP1 * (ZA2 - ZRK * ZGAMMA3)
+               ZR3  = ZRK2 * (ZGAMMA3 - ZA2 * PRMUZ )
+               ZR4  = ZRPP * ZRKG
+               ZR5  = ZRPP * (ZRK - ZGAMMA1)
+               ZT1  = ZRP1 * (ZA1 + ZRK * ZGAMMA4)
+               ZT2  = ZRM1 * (ZA1 - ZRK * ZGAMMA4)
+               ZT3  = ZRK2 * (ZGAMMA4 + ZA1 * PRMUZ )
+               ZT4  = ZR4
+               ZT5  = ZR5
 
 ! mji - reformulated code to avoid potential floating point exceptions
 !               zbeta = - zr5 / zr4
-               zbeta = (zgamma1 - zrk) / zrkg
+               ZBETA = (ZGAMMA1 - ZRK) / ZRKG
 !!
         
 ! Homogeneous reflectance and transmittance
 
-               ze1 = min ( zrk * zto1, 500._JPRB)
-               ze2 = min ( zto1 / prmuz , 500._JPRB)
+               ZE1 = MIN ( ZRK * ZTO1, 500._JPRB)
+               ZE2 = MIN ( ZTO1 / PRMUZ , 500._JPRB)
 !
 ! Original
 !              zep1 = exp( ze1 )
@@ -261,27 +261,27 @@ IF (LHOOK) CALL DR_HOOK('rrtmg_sw_reftra:reftra_sw',0,ZHOOK_HANDLE)
 
 ! Use exponential lookup table for transmittance, or expansion of 
 ! exponential for low tau
-               if (ze1 <= zod_lo) then 
-                  zem1 = 1._JPRB - ze1 + 0.5_JPRB * ze1 * ze1
-                  zep1 = 1._JPRB / zem1
-               else
-                  ztblind = ze1 / (bpade + ze1)
-                  itind = ztblint * ztblind + 0.5_JPRB
-                  zem1 = zexp_tbl(itind)
-                  zep1 = 1._JPRB / zem1
-               endif
+               IF (ZE1 <= ZOD_LO) THEN 
+                  ZEM1 = 1._JPRB - ZE1 + 0.5_JPRB * ZE1 * ZE1
+                  ZEP1 = 1._JPRB / ZEM1
+               ELSE
+                  ZTBLIND = ZE1 / (BPADE + ZE1)
+                  ITIND = ZTBLINT * ZTBLIND + 0.5_JPRB
+                  ZEM1 = ZEXP_TBL(ITIND)
+                  ZEP1 = 1._JPRB / ZEM1
+               ENDIF
 
 
 
-               if (ze2 <= zod_lo) then 
-                  zem2 = 1._JPRB - ze2 + 0.5_JPRB * ze2 * ze2
-                  zep2 = 1._JPRB / zem2
-               else
-                  ztblind = ze2 / (bpade + ze2)
-                  itind = ztblint * ztblind + 0.5_JPRB
-                  zem2 = zexp_tbl(itind)
-                  zep2 = 1._JPRB / zem2
-               endif
+               IF (ZE2 <= ZOD_LO) THEN 
+                  ZEM2 = 1._JPRB - ZE2 + 0.5_JPRB * ZE2 * ZE2
+                  ZEP2 = 1._JPRB / ZEM2
+               ELSE
+                  ZTBLIND = ZE2 / (BPADE + ZE2)
+                  ITIND = ZTBLINT * ZTBLIND + 0.5_JPRB
+                  ZEM2 = ZEXP_TBL(ITIND)
+                  ZEP2 = 1._JPRB / ZEM2
+               ENDIF
 
 
 
@@ -293,35 +293,35 @@ IF (LHOOK) CALL DR_HOOK('rrtmg_sw_reftra:reftra_sw',0,ZHOOK_HANDLE)
 !               zdent = zt4*zep1 + zt5*zem1
 !               ptra(jk) = zem2 - zem2 * zw * (zt1*zep1 - zt2*zem1 - zt3*zep2) / zdent
 
-               zdenr = zr4*zep1 + zr5*zem1
-               zdent = zt4*zep1 + zt5*zem1
-               if (zdenr >= -eps .and. zdenr <= eps) then
-                  pref(jk) = eps
-                  ptra(jk) = zem2
-               else 
-                  pref(jk) = zw * (zr1*zep1 - zr2*zem1 - zr3*zem2) / zdenr
-                  ptra(jk) = zem2 - zem2 * zw * (zt1*zep1 - zt2*zem1 - zt3*zep2) / zdent
-               endif
+               ZDENR = ZR4*ZEP1 + ZR5*ZEM1
+               ZDENT = ZT4*ZEP1 + ZT5*ZEM1
+               IF (ZDENR >= -EPS .AND. ZDENR <= EPS) THEN
+                  PREF(JK) = EPS
+                  PTRA(JK) = ZEM2
+               ELSE 
+                  PREF(JK) = ZW * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
+                  PTRA(JK) = ZEM2 - ZEM2 * ZW * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / ZDENT
+               ENDIF
 !!
 
 ! diffuse beam
 
-               zemm = zem1*zem1
-               zdend = 1._JPRB / ( (1._JPRB - zbeta*zemm ) * zrkg)
-               prefd(jk) =  zgamma2 * (1._JPRB - zemm) * zdend
-               ptrad(jk) =  zrk2*zem1*zdend
+               ZEMM = ZEM1*ZEM1
+               ZDEND = 1._JPRB / ( (1._JPRB - ZBETA*ZEMM ) * ZRKG)
+               PREFD(JK) =  ZGAMMA2 * (1._JPRB - ZEMM) * ZDEND
+               PTRAD(JK) =  ZRK2*ZEM1*ZDEND
 
-            endif
+            ENDIF
 
-         endif         
+         ENDIF         
 
 
 
-      enddo    
+      ENDDO    
 
 IF (LHOOK) CALL DR_HOOK('rrtmg_sw_reftra:reftra_sw',1,ZHOOK_HANDLE)
 
-      end subroutine reftra_sw
+      END SUBROUTINE REFTRA_SW
 
-      end module rrtmg_sw_reftra
+      END MODULE RRTMG_SW_REFTRA
 

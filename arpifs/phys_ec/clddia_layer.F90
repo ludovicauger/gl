@@ -1,5 +1,5 @@
-SUBROUTINE CLDDIA_LAYER( &
- &  KDIM,PAUX,state,AUXL,PDIAG, PSURF,PRAD)
+SUBROUTINE CLDDIA_LAYER(YDSURF, &
+  & KDIM,PAUX,STATE,AUXL,PDIAG, PSURF,PRAD)
 
 !**** *CLDDIA_LAYER* - Layer routine calling cloud computation for radiation when prognostics cloud scheme is on
 
@@ -42,31 +42,31 @@ SUBROUTINE CLDDIA_LAYER( &
 !      Original : 2012-12-04  F. VANA (c) ECMWF
 
 !     MODIFICATIONS.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_RAD_TYPE, AUX_TYPE, &
-  &  SURF_AND_MORE_TYPE, AUX_DIAG_LOCAL_TYPE, AUX_DIAG_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
+   & SURF_AND_MORE_TYPE, AUX_DIAG_LOCAL_TYPE, AUX_DIAG_TYPE
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT (IN)   :: AUXL
 TYPE (AUX_DIAG_TYPE)           , INTENT (IN)   :: PDIAG
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (AUX_RAD_TYPE)            , INTENT(INOUT) :: PRAD
-
 !-----------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -76,7 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CLDDIA_LAYER',0,ZHOOK_HANDLE)
-ASSOCIATE(YSD_VD=>YRSURF%YSD_VD, YSD_VN=>YRSURF%YSD_VN)
+ASSOCIATE(YSD_VD=>YDSURF%YSD_VD, YSD_VN=>YDSURF%YSD_VN)
 
 !     ------------------------------------------------------------------
 
@@ -86,7 +86,7 @@ CALL  CLOUD &
   & ( KDIM%KIDIA , KDIM%KFDIA , KDIM%KLON   , KDIM%KLEV,&
   & AUXL%IBASC , AUXL%ITOPC,&
   & PAUX%PAPRSF, PSURF%PSD_VN(:,YSD_VN%YACPR%MP),&
-  & state%q    , PDIAG%PQSAT , state%T     , PAUX%PVERVEL,&
+  & STATE%Q    , PDIAG%PQSAT , STATE%T     , PAUX%PVERVEL,&
   & PSURF%PSD_VD(:,YSD_VD%YCCC%MP)  , PSURF%PSD_VD(:,YSD_VD%YHCC%MP), &
   & PSURF%PSD_VD(:,YSD_VD%YLCC%MP)  , PSURF%PSD_VD(:,YSD_VD%YMCC%MP),&
   & PRAD%PNEB  , PSURF%PSD_VD(:,YSD_VD%YTCC%MP)  , PRAD%PQICE  , PRAD%PQLI   ) 

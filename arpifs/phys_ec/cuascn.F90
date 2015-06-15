@@ -6,7 +6,7 @@ SUBROUTINE CUASCN &
  & PTENH,    PQENH,    PUEN,     PVEN,&
  & PTEN,     PQEN,     PQSEN,    PLITOT,&
  & PGEO,     PGEOH,    PAP,      PAPH,&
- & PVERVEL,  pwubase,  &
+ & PVERVEL,  PWUBASE,  &
  & LDLAND,   LDCUM,    KTYPE,    KLAB,&
  & PTU,      PQU,      PLU,      PLRAIN,&
  & PMFU,     PMFUB,    PLGLAC,&
@@ -271,13 +271,13 @@ ENDDO
 ! preserved from cubase
 
 DO JL=KIDIA,KFDIA
-  LLKLAB(JL)=.false.
-  IF(.NOT.LDCUM(JL).OR.KTYPE(JL) == 3) LLKLAB(JL)=.true.
+  LLKLAB(JL)=.FALSE.
+  IF(.NOT.LDCUM(JL).OR.KTYPE(JL) == 3) LLKLAB(JL)=.TRUE.
 ENDDO
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    IF (JK /= KCBOT(JL)) then 
+    IF (JK /= KCBOT(JL)) THEN 
       PLU(JL,JK)=0.0_JPRB
     ENDIF
     PKINEU(JL,JK)=0.0_JPRB
@@ -314,7 +314,7 @@ ENDDO
 !                  -------------------------------------
 
 DO JL=KIDIA,KFDIA
-  KCTOP(JL)=kcbot(jl)
+  KCTOP(JL)=KCBOT(JL)
   IF(LDCUM(JL)) THEN
     IKB=KCBOT(JL)
     PKINEU(JL,IKB)=0.5*PWUBASE(JL)**2
@@ -358,7 +358,7 @@ DO JK=KLEV-1,3,-1
     IS=IS+KLAB(JL,JK+1)
     IF(KLAB(JL,JK+1) == 0) KLAB(JL,JK)=0
     IF((LDCUM(JL).AND.KLAB(JL,JK+1) == 2).OR.&
-       & (KTYPE(JL) == 3 .and. KLAB(JL,JK+1) == 1)) THEN  
+       & (KTYPE(JL) == 3 .AND. KLAB(JL,JK+1) == 1)) THEN  
       LLFLAG(JL)=.TRUE.
       JLM=JLM+1
       JLX(JLM)=JL

@@ -195,9 +195,9 @@ DO JGEMS=1,NGEMS
     DO IAK=1,IMXKAK
       DO JLEN=1,ILEN     ! loop over observations  (header entries)
         IF (IAK == 1) THEN
-          ZCOL=ZGEMS_AK(jlen,IAK)
+          ZCOL=ZGEMS_AK(JLEN,IAK)
         ELSE
-          ZCOL=ZGEMS_AK(jlen,IAK)-ZGEMS_AK(jlen,IAK-1)
+          ZCOL=ZGEMS_AK(JLEN,IAK)-ZGEMS_AK(JLEN,IAK-1)
         ENDIF
 
         PXGEMS(JLEN,1,INPP)=PXGEMS(JLEN,1,INPP) + &

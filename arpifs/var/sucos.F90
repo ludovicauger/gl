@@ -60,15 +60,15 @@ IF(.NOT.LSIMOB) THEN
   FJOS(:) = 0.0_JPRB
 
   DO JOTP=1,NMXOTP
-    DO JCTP=1,JOT(JOTP)%size
-      JOT(JOTP)%jost(JCTP)%cost(:,:)=0.0_JPRB
-      JOT(JOTP)%jost(JCTP)%count(:,:)=0
-      JOT(JOTP)%jost(JCTP)%countall(:,:)=0
-      JOT(JOTP)%jost(JCTP)%obserr(:)=0.0_JPRB
-      JOT(JOTP)%jost(JCTP)%bgerr(:)=0.0_JPRB
-      JOT(JOTP)%jost(JCTP)%obimpact(:,:)=0.0_JPRB
-      JOT(JOTP)%jost(JCTP)%status(:,:)=0
-      JOT(JOTP)%jost(JCTP)%event1(:,:)=0
+    DO JCTP=1,JOT(JOTP)%SIZE
+      JOT(JOTP)%JOST(JCTP)%COST(:,:)=0.0_JPRB
+      JOT(JOTP)%JOST(JCTP)%COUNT(:,:)=0
+      JOT(JOTP)%JOST(JCTP)%COUNTALL(:,:)=0
+      JOT(JOTP)%JOST(JCTP)%OBSERR(:)=0.0_JPRB
+      JOT(JOTP)%JOST(JCTP)%BGERR(:)=0.0_JPRB
+      JOT(JOTP)%JOST(JCTP)%OBIMPACT(:,:)=0.0_JPRB
+      JOT(JOTP)%JOST(JCTP)%STATUS(:,:)=0
+      JOT(JOTP)%JOST(JCTP)%EVENT1(:,:)=0
     ENDDO
   ENDDO
 

@@ -102,9 +102,9 @@ DO JT=1,KCHEM
 
      DO JL=KIDIA,KFDIA
         ZHGT= PGEOH(JL,KLEV-1) * ZRRG 
-         IF (PCHEMDV(JL,IDRYDEP) < 0.0_JPRB .OR. ZHGT < 0.0_JPRB ) then
+         IF (PCHEMDV(JL,IDRYDEP) < 0.0_JPRB .OR. ZHGT < 0.0_JPRB ) THEN
           WRITE (NULOUT,*) JL, JT, IDRYDEP,PCHEMDV(JL,IDRYDEP),ZHGT 
-          call abor1( " sign error drydep")
+          CALL ABOR1( " sign error drydep")
          ENDIF  
      ENDDO
     IF (CLNUM == 'FWD' ) THEN

@@ -6,7 +6,7 @@ SUBROUTINE RRTM_RRTM_140GP_MCICA &
  &  PQ    , PCO2  , PCH4 , PN2O, PNO2 , PC11, PC12, PC22, PCL4, POZN   ,&
  &  PCLDF , PTAUCLD, PCLFR,&
  &  PEMIT , PFLUX , PFLUC, &
- &  PLwDerivative)  
+ &  PLWDERIVATIVE)  
 
 ! *** This program is the driver for the McICA version of RRTM_LW, 
 !     the AER rapid model.  
@@ -78,7 +78,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUC(KLON,2,KLEV+1) ! LW clear sky flux (1=
 ! Partial derivative of total upward flux at each level with respect
 ! to upward flux at surface, used to correct heating rates at
 ! gridpoints/timesteps between calls to the full radiation scheme:
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLwDerivative(KLON,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLWDERIVATIVE(KLON,KLEV+1)
 
 !-- McICA ----------
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDF(KLON,KCOLS,KLEV)    ! Cloud fraction
@@ -182,7 +182,7 @@ REAL(KIND=JPRB) :: ZSEMISLW(KIDIA:KFDIA)
 INTEGER(KIND=JPIM) :: IREFLECT(KIDIA:KFDIA)
 
 ! Local variable required in case KFDIA /= KLON
-REAL(KIND=JPRB) :: ZLwDerivative(KIDIA:KFDIA,KLEV+1)
+REAL(KIND=JPRB) :: ZLWDERIVATIVE(KIDIA:KFDIA,KLEV+1)
 
 LOGICAL            :: LLPRINT
 
@@ -227,7 +227,7 @@ LLPRINT=.TRUE.
   CALL RRTM_ECRT_140GP_MCICA &
    &( KIDIA, KFDIA, KLON , KLEV, KCOLS , &
    &  PAER , PAPH , PAP , PAERTAUL, PAERASYL, PAEROMGL, &
-   &  pts  , PTH  , PT  , &
+   &  PTS  , PTH  , PT  , &
    &  PEMIS, PEMIW, &
    &  PQ   , PCO2 , PCH4, PN2O, PNO2, PC11, PC12, PC22, PCL4, POZN , PCLDF, PTAUCLD, &
    &  ZCLDFRAC, ZTAUCLD, ZCOLDRY, ZWBRODL,ZWKL, ZWX, &
@@ -273,7 +273,7 @@ LLPRINT=.TRUE.
    &  ZOD , ZTF1 , &
    &  ZTOTDFLUC, ZTOTDFLUX, ZTOTUFLUC, ZTOTUFLUX ,&
    &  ZTAVEL, ZTZ, ZTBOUND, ZPFRAC, ZSEMISS, ZSEMISLW ,&
-   &  ZLwDerivative )  
+   &  ZLWDERIVATIVE )  
 
 ! ***   Pass clear sky and total sky up and down flux profiles to ECRT
 !       output arrays (zflux, zfluc). Array indexing from bottom to top 
@@ -292,7 +292,7 @@ DO JL = KIDIA,KFDIA
 
   ! Copy to output array, noting that they may be dimensioned
   ! differently
-  PLwDerivative(JL,:) = ZLwDerivative(JL,:)
+  PLWDERIVATIVE(JL,:) = ZLWDERIVATIVE(JL,:)
 
 ENDDO
 

@@ -1,4 +1,4 @@
-SUBROUTINE DIGP(KDIR,KGPP,PGFLGP)
+SUBROUTINE DIGP(YDGFL,KDIR,KGPP,PGFLGP)
 
 !**** *DIGP*  - Save upper air grid point field
 
@@ -37,26 +37,26 @@ SUBROUTINE DIGP(KDIR,KGPP,PGFLGP)
 !     Modifications.
 !     --------------
 !        Original : 01-April-2006 Y. Bouteloup
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMGEM   , ONLY : YRGEM
 USE YOM_YGFL , ONLY : YGFL
-USE YOMGFL   , ONLY : YRGFL
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIR
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLGP(YRGEM%NGPTOT,KGPP)
-
 !------------------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: JGFL, IGFL, JLEV, IOFF, JKGLO, IBL, IST, IEND, JROF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -71,7 +71,7 @@ ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, YQ=>YGFL%YQ, &
  & NPROMA=>YRDIM%NPROMA, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NGPTOT=>YRGEM%NGPTOT, &
- & GFL=>YRGFL%GFL)
+ & GFL=>YDGFL%GFL)
 !------------------------------------------------------------------------------
 
 !        1.    Save GFL to buffer

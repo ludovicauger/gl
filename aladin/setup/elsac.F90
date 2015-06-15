@@ -1,4 +1,4 @@
-SUBROUTINE ELSAC
+SUBROUTINE ELSAC(YDFIELDS,YDMTRAJ)
 
 !**** *ELSAC* - LAM Initialization
 !     Purpose :  Read initial and lateral boundary data
@@ -37,8 +37,11 @@ SUBROUTINE ELSAC
 !      B. Bochenek (Oct 2013): cubic interpolation - read 3 LBC
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ----------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -65,6 +68,8 @@ USE YOMRIP   , ONLY : YRRIP
 IMPLICIT NONE
 
 
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 INTEGER(KIND=JPIM) :: IECLS, IEFLS, IFIC, ISTEP, JFIC, IDD01
 INTEGER(KIND=JPIM) :: IM, IN, ISP, IPAR, JLEV, INMAX, IKLS, IKHR, IKSTAR
 REAL(KIND=JPRB) :: ZWVER, ZWHOR, ZWWRK, ZWTOT
@@ -138,7 +143,7 @@ IDD01=0
 
 DO JFIC=1,IFIC,ISTEP
 
-  CALL SUEINIF(JFIC,LLFIRST,SPA3)
+  CALL SUEINIF(YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF,JFIC,LLFIRST,SPA3)
 
   IECLS=NEFLS+JFIC-1
 
@@ -146,7 +151,7 @@ DO JFIC=1,IFIC,ISTEP
   IF ((LQCPL.OR.LCCPL).AND.((IFIC == 2).OR.(IFIC == 3))) THEN
     IDD01=JFIC
   ENDIF
-  CALL ELSWA3(IDD01)
+  CALL ELSWA3(YDMTRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV,IDD01)
 
 ENDDO
 
@@ -171,10 +176,10 @@ LLREAD_INITIAL_DATA=(NCONF /= 501).OR.LEREADINI
 
 ! * read initial conditions:
 IF (LLREAD_INITIAL_DATA) THEN
-  CALL SUEINIF(1,LLFIRST, SPA3)
+  CALL SUEINIF(YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF,1,LLFIRST, SPA3)
   IF (NCONF == 501) LEREADINI=.FALSE.
 ENDIF
-IF (LOBSC1 .AND. .NOT. LSCREEN) CALL UPSPEC
+IF (LOBSC1 .AND. .NOT. LSCREEN) CALL UPSPEC(YDFIELDS,YDMTRAJ)
 
 !*        4.1 Blending initial state with waves from ALBC000 file
 !             This can only happen for conf 701 = Canari
@@ -201,8 +206,8 @@ IF( LSMIXBC ) THEN
     DO ISP=1,NSPEC2
       IM = YRLEP%MVALUE(ISP)
       IN = YRLAP%NVALUE(ISP)
-      ZWWRK = SQRT( (REAL(IN,JPRB)/REAL(NSMAX,JPRB))**2 + &
-       &            (REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2 )
+      ZWWRK = SQRT( (REAL(IN,JPRB)/REAL(NSMAX,JPRB))**2 + (&
+                  & REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2 )
       IKSTAR = NINT(REAL(INMAX,JPRB)*ZWWRK)
       IF (IKSTAR <= IKLS) THEN
         ZWHOR = 1.0_JPRB
@@ -214,14 +219,14 @@ IF( LSMIXBC ) THEN
       ZWTOT = ZWVER*ZWHOR
       ! Upper air fields: vor, div, T, q
       DO IPAR=1,NS3D
-        SPA3%SP3D(JLEV,ISP,IPAR) = ZWTOT*ZSPA3BC(JLEV,ISP,IPAR) + &
-         & (1.0_JPRB-ZWTOT)*SPA3%SP3D(JLEV,ISP,IPAR)
+        SPA3%SP3D(JLEV,ISP,IPAR) = ZWTOT*ZSPA3BC(JLEV,ISP,IPAR) + (&
+         & 1.0_JPRB-ZWTOT)*SPA3%SP3D(JLEV,ISP,IPAR)
       ENDDO
     ENDDO
     ! Mean wind
     DO IPAR=1,2
-      SPA3%SP1D(JLEV,IPAR) = ZWVER*ZSPA1BC(JLEV,IPAR) + &
-       & (1.0_JPRB-ZWVER)*SPA3%SP1D(JLEV,IPAR)
+      SPA3%SP1D(JLEV,IPAR) = ZWVER*ZSPA1BC(JLEV,IPAR) + (&
+       & 1.0_JPRB-ZWVER)*SPA3%SP1D(JLEV,IPAR)
     ENDDO
   ENDDO
   ! Surface pressure
@@ -229,8 +234,8 @@ IF( LSMIXBC ) THEN
     DO ISP=1,NSPEC2
       IM = YRLEP%MVALUE(ISP)
       IN = YRLAP%NVALUE(ISP)
-      ZWWRK = SQRT( (REAL(IN,JPRB)/REAL(NSMAX,JPRB))**2 + &
-       &            (REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2 )
+      ZWWRK = SQRT( (REAL(IN,JPRB)/REAL(NSMAX,JPRB))**2 + (&
+                  & REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2 )
       IKSTAR = NINT(REAL(INMAX,JPRB)*ZWWRK)
       IF (IKSTAR <= IKLS) THEN
         ZWTOT = 1.0_JPRB
@@ -240,8 +245,8 @@ IF( LSMIXBC ) THEN
         ZWTOT = REAL(IKHR-IKSTAR,JPRB)/REAL(IKHR-IKLS,JPRB)
       ENDIF
       IF (NPSP == 1) THEN
-        SPA3%SP2D(ISP,MSPTR_SP) = ZWTOT*ZSPA2BC(ISP,MSPTR_SP) + &
-         & (1.0_JPRB-ZWTOT)*SPA3%SP2D(ISP,MSPTR_SP)
+        SPA3%SP2D(ISP,MSPTR_SP) = ZWTOT*ZSPA2BC(ISP,MSPTR_SP) + (&
+         & 1.0_JPRB-ZWTOT)*SPA3%SP2D(ISP,MSPTR_SP)
       ENDIF
     ENDDO
   ENDIF
@@ -253,7 +258,7 @@ ENDIF ! LSMIXBC
 
 !*         4.2 Initialisation of initial conditions (DFI):
 
-IF (LDFI) CALL DFI
+IF (LDFI) CALL DFI(YDFIELDS,YDMTRAJ)
 
 !----------------------------------------------------------------------
 !*    5. Restore coupling values needed for classical temporal loop

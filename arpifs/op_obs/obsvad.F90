@@ -1,4 +1,4 @@
-SUBROUTINE OBSVAD
+SUBROUTINE OBSVAD(YDSURF)
 !-----------------------------------------------------------------------
 !**** *OBSVAD* - VERTICAL PART OF THE OBSERVATION OPERATORS(adjoint).
 !**
@@ -18,8 +18,10 @@ SUBROUTINE OBSVAD
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Kathib     28-Aug-2009 Optimizations.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
@@ -32,6 +34,7 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "taskobad.intfb.h"
@@ -65,7 +68,7 @@ ENDIF
 !     THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
 !     AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
 
-CALL TASKOBAD
+CALL TASKOBAD(YDSURF)
 
 !*    ------------------------------------------------------------------
 
@@ -84,8 +87,8 @@ CALL TASKOBAD
 !        ---------------------------------------------------------
 
 CALL GSTATS(42,1)
-IF(NCONF/100 == 1.AND. NDIAG /= 0.AND. &
-   & (NSIM4D == 0.OR. NSIM4D == NSIM4DL) ) THEN  
+IF(NCONF/100 == 1.AND. NDIAG /= 0.AND. (&
+   & NSIM4D == 0.OR. NSIM4D == NSIM4DL) ) THEN  
 
   WRITE(NULOUT,*) '------------------------------------------------------'
   WRITE(NULOUT,*) ' OBSERVATION POOL ADJOINT GOM ARRAYS, NSIM4D=',NSIM4D

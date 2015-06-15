@@ -1,6 +1,6 @@
-SUBROUTINE gpscalc_refracAD(K_NLEV,        &
- & pres,       &
- & pres_hat, &
+SUBROUTINE GPSCALC_REFRACAD(K_NLEV,        &
+ & PRES,       &
+ & PRES_HAT, &
  & P_TEMP,       &
  & P_TEMP_HAT,  &
  & P_Q,          &
@@ -55,8 +55,8 @@ SUBROUTINE gpscalc_refracAD(K_NLEV,        &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST, ONLY : rmv,   &
- & rmd       
+USE YOMCST, ONLY : RMV,   &
+ & RMD       
 
 IMPLICIT NONE
 
@@ -74,11 +74,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ_WET_HAT(K_NLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_REFRAC_HAT(K_NLEV)   ! Adjoint refracivity values on model levels
 ! local variables
 
-REAL(KIND=JPRB), PARAMETER :: z_aval = 0.77643_JPRB
-REAL(KIND=JPRB), PARAMETER :: z_bval = 3.75463E3_JPRB
-REAL(KIND=JPRB), PARAMETER :: z_cval = 0.712952_JPRB
+REAL(KIND=JPRB), PARAMETER :: Z_AVAL = 0.77643_JPRB
+REAL(KIND=JPRB), PARAMETER :: Z_BVAL = 3.75463E3_JPRB
+REAL(KIND=JPRB), PARAMETER :: Z_CVAL = 0.712952_JPRB
 
-INTEGER(KIND=JPIM) :: i                      ! counter
+INTEGER(KIND=JPIM) :: I                      ! counter
 REAL(KIND=JPRB)    :: Z_NDRY,Z_NWET          ! dry and wet refractivity
 REAL(KIND=JPRB)    :: Z_NDRY_HAT,Z_NWET_HAT  ! Adjoint "
 REAL(KIND=JPRB)    :: Z_PW                   ! water vapour pressure  
@@ -98,53 +98,53 @@ Z_PD_HAT   = 0.0_JPRB
 
 ! set the ratio of molecular weights (vapour/dry)
 
-Z_EPS = rmv/rmd
+Z_EPS = RMV/RMD
 
-DO i = K_NLEV,1,-1  
+DO I = K_NLEV,1,-1  
 
-  Z_PW = pres(i)*P_Q(i)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i))
+  Z_PW = PRES(I)*P_Q(I)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(I))
 
-  Z_PD = pres(i) - Z_PW 
+  Z_PD = PRES(I) - Z_PW 
  
 ! forward variables used in adjoint code 
 
-  Z_NDRY = z_aval*Z_PD/P_TEMP(i)
+  Z_NDRY = Z_AVAL*Z_PD/P_TEMP(I)
    
-  Z_NWET = Z_PW/P_TEMP(i)*(z_bval/P_TEMP(i)+ z_cval)  
+  Z_NWET = Z_PW/P_TEMP(I)*(Z_BVAL/P_TEMP(I)+ Z_CVAL)  
 
 ! adjoint code
             
-  Z_NDRY_HAT = Z_NDRY_HAT + PZ_DRY(i)*P_REFRAC_HAT(i)
-  Z_NWET_HAT = Z_NWET_HAT + PZ_WET(i)*P_REFRAC_HAT(i)
-  PZ_DRY_HAT(i) = PZ_DRY_HAT(i) + Z_NDRY*P_REFRAC_HAT(i)
-  PZ_WET_HAT(i) = PZ_WET_HAT(i) + Z_NWET*P_REFRAC_HAT(i)
-  P_REFRAC_HAT(i) = 0.0_JPRB
+  Z_NDRY_HAT = Z_NDRY_HAT + PZ_DRY(I)*P_REFRAC_HAT(I)
+  Z_NWET_HAT = Z_NWET_HAT + PZ_WET(I)*P_REFRAC_HAT(I)
+  PZ_DRY_HAT(I) = PZ_DRY_HAT(I) + Z_NDRY*P_REFRAC_HAT(I)
+  PZ_WET_HAT(I) = PZ_WET_HAT(I) + Z_NWET*P_REFRAC_HAT(I)
+  P_REFRAC_HAT(I) = 0.0_JPRB
 
 ! nwet bit
 
-  P_TEMP_HAT(i) = P_TEMP_HAT(i) - &
-  &Z_PW*(2.0_JPRB*z_bval/P_TEMP(i)+z_cval)/P_TEMP(i)**2*Z_NWET_HAT  
-  Z_PW_HAT = Z_PW_HAT + (z_bval/P_TEMP(i)+z_cval)/P_TEMP(i)*Z_NWET_HAT
+  P_TEMP_HAT(I) = P_TEMP_HAT(I) - &
+  &Z_PW*(2.0_JPRB*Z_BVAL/P_TEMP(I)+Z_CVAL)/P_TEMP(I)**2*Z_NWET_HAT  
+  Z_PW_HAT = Z_PW_HAT + (Z_BVAL/P_TEMP(I)+Z_CVAL)/P_TEMP(I)*Z_NWET_HAT
   Z_NWET_HAT = 0.0_JPRB
 
   
 ! ndry bit
   
   Z_PD_HAT = Z_PD_HAT + Z_NDRY/Z_PD * Z_NDRY_HAT
-  P_TEMP_HAT(i) = P_TEMP_HAT(i) - Z_NDRY/P_TEMP(i) * Z_NDRY_HAT
+  P_TEMP_HAT(I) = P_TEMP_HAT(I) - Z_NDRY/P_TEMP(I) * Z_NDRY_HAT
   Z_NDRY_HAT = 0.0_JPRB
 
 ! pd_prime = pres_prime - pw_prime
 
-  pres_hat(i) = pres_hat(i) + Z_PD_HAT
+  PRES_HAT(I) = PRES_HAT(I) + Z_PD_HAT
   Z_PW_HAT = Z_PW_HAT - Z_PD_HAT
   Z_PD_HAT = 0.0_JPRB
 
 
 ! pw bit
 
-  pres_hat(i) = pres_hat(i) + Z_PW/pres(i)*Z_PW_HAT   
-  P_Q_HAT(i) = P_Q_HAT(i) + Z_EPS*pres(i)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i))**2*Z_PW_HAT 
+  PRES_HAT(I) = PRES_HAT(I) + Z_PW/PRES(I)*Z_PW_HAT   
+  P_Q_HAT(I) = P_Q_HAT(I) + Z_EPS*PRES(I)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(I))**2*Z_PW_HAT 
   Z_PW_HAT = 0.0_JPRB 
 
                   
@@ -156,4 +156,4 @@ P_REFRAC_HAT(:) = 0.0_JPRB
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_REFRACAD',1,ZHOOK_HANDLE)
 
-END SUBROUTINE gpscalc_refracAD
+END SUBROUTINE GPSCALC_REFRACAD

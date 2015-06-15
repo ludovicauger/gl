@@ -1,4 +1,4 @@
-SUBROUTINE ADJOTEST
+SUBROUTINE ADJOTEST(YDFIELDS,YDMTRAJ)
 
 !     Purpose.
 !     --------
@@ -12,8 +12,11 @@ SUBROUTINE ADJOTEST
 !     --------------
 !        Original : 12-Feb-2009
 !        M.Fisher : 15-Feb-2013 Introduce SCALP_STRUCT
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY: JPIM     ,JPRB
 USE YOMHOOK  , ONLY: LHOOK,   DR_HOOK
 USE YOMVAR   , ONLY: LJCDFI, NSIM4D
@@ -31,10 +34,12 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE(control_vector) :: YLVAZX, YLVAZY
-INTEGER(KIND=JPIM) :: idum,isim4d,isim4d_save,iseed
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(CONTROL_VECTOR) :: YLVAZX, YLVAZY
+INTEGER(KIND=JPIM) :: IDUM,ISIM4D,ISIM4D_SAVE,ISEED
 LOGICAL :: LLA,LLB,LLC,LL1
-REAL(KIND=JPRB) :: zx,zy,zz,zf,zp
+REAL(KIND=JPRB) :: ZX,ZY,ZZ,ZF,ZP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sim4d.intfb.h"
@@ -45,64 +50,64 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ADJOTEST',0,ZHOOK_HANDLE)
 
-CALL allocate_ctlvec(YLVAZX)
-CALL allocate_ctlvec(YLVAZY)
+CALL ALLOCATE_CTLVEC(YLVAZX)
+CALL ALLOCATE_CTLVEC(YLVAZY)
 ALLOCATE(FJOADJ(NOBTOT))
 
 LLA=JB_STRUCT%JB_DATA%LSUBBG
 LLB=LGUESS
 LLC=LJCDFI
-JB_STRUCT%JB_DATA%LSUBBG=.false.
-LGUESS=.false.
-LJCDFI=.false.
+JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
+LGUESS=.FALSE.
+LJCDFI=.FALSE.
 
 ! ------------------------------------------------------------------
 
-LL1=.true.
+LL1=.TRUE.
 CALL SETRAN(97531,KOUTSEED=ISEED)
 CALL RANDOM_CTLVEC(YLVAZX,LL1,LL1,LL1,LL1,LL1,LL1,ISEED)
 
 ! Apply H and H^T
 ! ---------------
-isim4d=2 ! to keep sim4d quiet
-isim4d_save=nsim4d
+ISIM4D=2 ! to keep sim4d quiet
+ISIM4D_SAVE=NSIM4D
 NSIM4D=2
-zf=0.0_JPRB
+ZF=0.0_JPRB
 LTESTADJH=.TRUE.
 FJOADJ(:)=0.0_JPRB
 
-CALL SIM4D(idum,idum,YLVAZX,zf,YLVAZY,isim4d)
-NSIM4D=isim4d_save
+CALL SIM4D(YDFIELDS,YDMTRAJ,IDUM,IDUM,YLVAZX,ZF,YLVAZY,ISIM4D)
+NSIM4D=ISIM4D_SAVE
 LTESTADJH=.FALSE.
 
 ! Scalar product in control space
 ! -------------------------------
-zx=DOT_PRODUCT(YLVAZX,YLVAZY,SCALP_STRUCT%YSCALP)
+ZX=DOT_PRODUCT(YLVAZX,YLVAZY,SCALP_STRUCT%YSCALP)
 
 ! Scalar product in obs space
 ! ---------------------------
 IF (SIZE(FJOADJ)>0) THEN  ! For single obs case
-  zy = SUM(FJOADJ)
+  ZY = SUM(FJOADJ)
 ELSE
-  zy = 0.0_JPRB
+  ZY = 0.0_JPRB
 ENDIF
-CALL MPL_ALLREDUCE(zy,'SUM',LDREPROD=.TRUE.,CDSTRING='ADJOTEST:')
+CALL MPL_ALLREDUCE(ZY,'SUM',LDREPROD=.TRUE.,CDSTRING='ADJOTEST:')
 
 ! Print results
 ! -------------
-write(NULOUT,'(A)')'Adjoint test obs. operator    1.234567890123456789'
-write(NULOUT,'(A,ES25.18)')'Adjoint test H: <H.dx,dy>  = ',zy
-write(NULOUT,'(A,ES25.18)')'Adjoint test H: <dx,H^T.dy>= ',zx
-if ( abs(zx) > sqrt(tiny(zz)) ) then
-  zz=abs((zy-zx)/zx)
-  write(NULOUT,'(A,ES25.18)')'Adjoint test H: rel. error = ',zz
-else
-  zz=abs(zy-zx)
-  write(NULOUT,'(A,ES25.18)')'Adjoint test H: abs. error = ',zz
-endif
-zp=zz/epsilon(zz)
+WRITE(NULOUT,'(A)')'Adjoint test obs. operator    1.234567890123456789'
+WRITE(NULOUT,'(A,ES25.18)')'Adjoint test H: <H.dx,dy>  = ',ZY
+WRITE(NULOUT,'(A,ES25.18)')'Adjoint test H: <dx,H^T.dy>= ',ZX
+IF ( ABS(ZX) > SQRT(TINY(ZZ)) ) THEN
+  ZZ=ABS((ZY-ZX)/ZX)
+  WRITE(NULOUT,'(A,ES25.18)')'Adjoint test H: rel. error = ',ZZ
+ELSE
+  ZZ=ABS(ZY-ZX)
+  WRITE(NULOUT,'(A,ES25.18)')'Adjoint test H: abs. error = ',ZZ
+ENDIF
+ZP=ZZ/EPSILON(ZZ)
 WRITE(NULOUT,'(A,F8.1,A)')'Adjoint test H: the difference is ', &
- & zp,' times machine precision.'
+ & ZP,' times machine precision.'
 
 ! ------------------------------------------------------------------
 
@@ -111,8 +116,8 @@ LGUESS=LLB
 LJCDFI=LLC
 
 DEALLOCATE(FJOADJ)
-CALL deallocate_ctlvec(YLVAZX)
-CALL deallocate_ctlvec(YLVAZY)
+CALL DEALLOCATE_CTLVEC(YLVAZX)
+CALL DEALLOCATE_CTLVEC(YLVAZY)
 
 IF (LHOOK) CALL DR_HOOK('ADJOTEST',1,ZHOOK_HANDLE)
 END SUBROUTINE ADJOTEST

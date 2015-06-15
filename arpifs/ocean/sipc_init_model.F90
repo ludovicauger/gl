@@ -55,9 +55,9 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KINFO
 
 ! --------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ic, icumul, imrc
-CHARACTER(len=7) :: clmodnamr, clmodnamw
-LOGICAL :: lldummy
+INTEGER(KIND=JPIM) :: IC, ICUMUL, IMRC
+CHARACTER(LEN=7) :: CLMODNAMR, CLMODNAMW
+LOGICAL :: LLDUMMY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -76,39 +76,39 @@ WRITE (NULOUT,*) ' '
 
 !* Zeroes error codes
 
-icumul = 0
+ICUMUL = 0
 
 !*   2. IF dummy FILE 'DUMMY_file' exists, attach to the shared-memory pool 
 !       used to communicate initial infos between coupler and remote model
 !       ------------------------------------------------------------------
 
-kinfo = 0
-lldummy = .FALSE.
-ic = 0
-DO WHILE ( .not. lldummy )
+KINFO = 0
+LLDUMMY = .FALSE.
+IC = 0
+DO WHILE ( .NOT. LLDUMMY )
   INQUIRE(FILE='DUMMY_SIPC', EXIST=lldummy)
-  CALL sleep(2)
-  ic=ic+1
-  IF(ic == jptest) THEN
-    lldummy = .TRUE.
-    kinfo = -1
+  CALL SLEEP(2)
+  IC=IC+1
+  IF(IC == JPTEST) THEN
+    LLDUMMY = .TRUE.
+    KINFO = -1
   ENDIF
 ENDDO
 
-IF (kinfo == 0) THEN
+IF (KINFO == 0) THEN
 
 ! Attach to pool for infos written by the model, READ by oasis. 
 
-  imrc = 0
-  clmodnamr = cpmodnam//'R'
-  CALL svipc_open(mpoolinitr, clmodnamr, 0, imrc)
+  IMRC = 0
+  CLMODNAMR = CPMODNAM//'R'
+  CALL SVIPC_OPEN(MPOOLINITR, CLMODNAMR, 0, IMRC)
 
 !* Find error if any
 
-  IF (imrc < 0) THEN
+  IF (IMRC < 0) THEN
     WRITE (NULOUT,*) 'Problem in attaching to the pool',&
      & clmodnamr   
-    icumul = icumul + 1
+    ICUMUL = ICUMUL + 1
   ELSE
     WRITE (NULOUT,*) 'Pool for initial infos read by oasis'
     WRITE (NULOUT,*) 'is attached to ', cpmodnam
@@ -116,16 +116,16 @@ IF (kinfo == 0) THEN
 
 ! Attach to pool of one segment for infos READ by model, written by oasis
 
-  imrc = 0
-  clmodnamw = cpmodnam//'W'
-  CALL svipc_open(mpoolinitw, clmodnamw, 0, imrc)
+  IMRC = 0
+  CLMODNAMW = CPMODNAM//'W'
+  CALL SVIPC_OPEN(MPOOLINITW, CLMODNAMW, 0, IMRC)
 
 !* Find error if any
 
-  IF (imrc < 0) THEN
+  IF (IMRC < 0) THEN
     WRITE (NULOUT,*) 'Problem in attaching to the pool ',&
      & clmodnamw   
-    icumul = icumul + 1
+    ICUMUL = ICUMUL + 1
   ELSE
     WRITE (NULOUT,*) 'Pool for initial infos written by oasis'
     WRITE (NULOUT,*) 'is attached to ',  cpmodnam
@@ -135,8 +135,8 @@ ENDIF
 
 !* Change error status if any error occurs
 
-IF (icumul /= 0) kinfo = icumul
-IF (kinfo < 0) kinfo = 2
+IF (ICUMUL /= 0) KINFO = ICUMUL
+IF (KINFO < 0) KINFO = 2
 
 !*    4. End of routine
 !        --------------

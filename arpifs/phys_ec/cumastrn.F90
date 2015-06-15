@@ -367,7 +367,7 @@ CALL CUININ &
 ZKMFL(:)=0.0_JPRB
 
 CALL CUBASEN &
- & ( KIDIA,    KFDIA,    KLON,    KLEV,   NJKT1,  .true.,&
+ & ( KIDIA,    KFDIA,    KLON,    KLEV,   NJKT1,  .TRUE.,&
  & ZTENH,    ZQENH,    PGEOH,    PAPH,&
  & PQHFL,    PAHFS,    ZKMFL,&
  & PTEN,     PQEN,     PQSEN,    PGEO,&
@@ -524,7 +524,7 @@ CALL CUASCN &
  & ZTENH,    ZQENH,    PUEN,     PVEN,&
  & PTEN,     PQEN,     PQSEN,    PLITOT,&
  & PGEO,     PGEOH,    PAP,      PAPH,&
- & PVERVEL,  zwubase,  &
+ & PVERVEL,  ZWUBASE,  &
  & LDLAND,   LDCUM,    KTYPE,    ILAB,&
  & PTU,      PQU,      PLU,      ZLRAIN,&
  & PMFU,     ZMFUB,    ZLGLAC,&
@@ -747,7 +747,7 @@ DO JL=KIDIA,KFDIA
 
     IF(KTYPE(JL) == 3)THEN
    !  ZMFUB1(JL)=ZMFUB(JL)*(1.0_JPRB+ZEPS)
-      ZMFUB1(JL)=max(ZMFUB(JL),ZKHFL(JL)/PGEOH(JL,IKB))&
+      ZMFUB1(JL)=MAX(ZMFUB(JL),ZKHFL(JL)/PGEOH(JL,IKB))&
      &                    *(1.0_JPRB+ZEPS)
       ZMFUB1(JL)=MIN(ZMFUB1(JL),ZMFMAX)
     ENDIF
@@ -1255,7 +1255,7 @@ IF ( LMFTRAC .AND. KTRAC>0 ) THEN
 !DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     !IF( LDCUM(JL).AND.KTYPE(JL)/=3 ) THEN
-     IF( LDCUM(JL).AND.KTYPE(JL)/=3.and.kcbot(jl)-kctop(jl)>=1 ) THEN
+     IF( LDCUM(JL).AND.KTYPE(JL)/=3.AND.KCBOT(JL)-KCTOP(JL)>=1 ) THEN
          LLDCUM(JL)=.TRUE.
          LLDDRAF3(JL)=LLDDRAF(JL)
      ELSE
@@ -1286,10 +1286,10 @@ IF ( LMFTRAC .AND. KTRAC>0 ) THEN
         ZMFUUS(JL,JK)=PMFU(JL,JK)*ZMFS(JL)
         ZMFUDR(JL,JK)=PMFUDE_RATE(JL,JK)*ZMFS(JL)
         ZDMFUPC(JL,JK)=(PMFLXR(JL,JK)+PMFLXS(JL,JK))*ZMFS(JL)
-        ikb=kcbot(jl)
-        if (jk>ikb) then
-          zdmfupc(jl,jk)=zdmfupc(jl,ikb)
-        endif
+        IKB=KCBOT(JL)
+        IF (JK>IKB) THEN
+          ZDMFUPC(JL,JK)=ZDMFUPC(JL,IKB)
+        ENDIF
       ELSE
         ZMFUUS(JL,JK)=0._JPRB
         ZMFUDR(JL,JK)=0._JPRB

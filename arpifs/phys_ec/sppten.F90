@@ -146,7 +146,7 @@ DO JK=1,KLEV
     ZDZPQ(JL,JK)=PTENQ(JL,JK)-PTENQIN(JL,JK)
 
     ZPERT = PMULNOISE(JL,JK)
-    ZTAPER(JL,JK)=1._jprb
+    ZTAPER(JL,JK)=1._JPRB
     IF (LTAPER_BL0) THEN
       !
       !   taper perturbations to zero in the boundary layer
@@ -157,7 +157,7 @@ DO JK=1,KLEV
         !   below transition layer
         !
         ZPERT =0._JPRB
-        ZTAPER(JL,JK)=0._jprb
+        ZTAPER(JL,JK)=0._JPRB
       ELSE
         IF (ZSIG > XSIGMATOP) THEN
           !
@@ -178,7 +178,7 @@ DO JK=1,KLEV
         !   above transition layer
         !
         ZPERT =0._JPRB   
-        ZTAPER(JL,JK)=0._jprb
+        ZTAPER(JL,JK)=0._JPRB
       ELSE
         IF (ZPRESS < XPRESSBOT_ST0) THEN
           !
@@ -212,7 +212,7 @@ DO JK=1,KLEV
     
     LLDONTPERT=.FALSE.
     IF (LQPERTLIMIT2) THEN
-      LLDONTPERT=LLDONTPERT.OR.(ZQP1(JL,JK)< 0._jprb)
+      LLDONTPERT=LLDONTPERT.OR.(ZQP1(JL,JK)< 0._JPRB)
     ENDIF
     IF (NQSAT_SDT==0) THEN
       LLDONTPERT=LLDONTPERT.OR.(ZQP1(JL,JK)> ZQS)
@@ -256,7 +256,7 @@ DO JK=1,KLEV
         ZDELQP=ZQP1(JL,JK)-PQSL(JL,JK) ! pos. Q pert.
         ZDELTP=ZTP1(JL,JK)-PTSL(JL,JK) ! pos. T pert.
         ZDELQP2=ZDQSDTC*ZDELTP  ! change in sat. hum. due to T pert
-        ZDELQAMX=MAX(ABS(ZDELQP),ABS(ZDELQP2),1.e-9_JPRB)
+        ZDELQAMX=MAX(ABS(ZDELQP),ABS(ZDELQP2),1.E-9_JPRB)
         ZDQX=ZDELQP - ZDELQP2
         IF (ABS(ZDQX)>=0.001_JPRB*ZDELQAMX) THEN
           ZRED1 = (ZQSC - PQSL(JL,JK))/ZDQX

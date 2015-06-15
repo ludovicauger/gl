@@ -1,4 +1,4 @@
-SUBROUTINE SU0YOMA
+SUBROUTINE SU0YOMA(YDSURF)
 
 
 !**** *SU0YOMA*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 1)
@@ -64,8 +64,10 @@ SUBROUTINE SU0YOMA
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      W. Deconinck (Feb 2015): Introduce Atlas framework
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR, NULNAM
@@ -89,6 +91,7 @@ USE ATLAS_MODULE, ONLY : ATLAS_INIT, ATLAS_MPI_SET_COMM, ATLAS_LOG, &
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER (LEN = 35) ::  CLINE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -341,7 +344,7 @@ CALL SUGFL
 
 !*    Set up for surface grid-point fields
 WRITE(NULOUT,*) '---- Set up for surface grid-point fields ----',CLINE
-CALL SU_SURF_FLDS
+CALL SU_SURF_FLDS(YDSURF)
 
 !*    Initialize Arpege field names and descriptors
 WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE

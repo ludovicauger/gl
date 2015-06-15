@@ -294,11 +294,11 @@ DO JGEMS=1,NGEMS
            &    (1.0_JPRB+ZGEMS_FDRY(JLEN,IAK))
          ! If the first AK pressure level is the top of the model
           IF (( IAK == 1) .AND. (ZPRESO(JLEN,IAK) == 0.0_JPRB)) THEN
-            ZGEMS_AK(jlen,IAK+1)=ZGEMS_AK(jlen,IAK+1)+ZCOL
+            ZGEMS_AK(JLEN,IAK+1)=ZGEMS_AK(JLEN,IAK+1)+ZCOL
           ! If the first AK pressure level is not the top of the model
           ELSE 
-            ZGEMS_AK(jlen,IAK+1)=ZGEMS_AK(jlen,IAK+1)+ZCOL
-            ZGEMS_AK(jlen,IAK)=ZGEMS_AK(jlen,IAK)-ZCOL
+            ZGEMS_AK(JLEN,IAK+1)=ZGEMS_AK(JLEN,IAK+1)+ZCOL
+            ZGEMS_AK(JLEN,IAK)=ZGEMS_AK(JLEN,IAK)-ZCOL
           ENDIF
         ENDDO
       ENDDO

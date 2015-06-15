@@ -1,4 +1,4 @@
-subroutine writesd (cdfile,cdtype)
+SUBROUTINE WRITESD (CDFILE,CDTYPE)
 
 !*** *WRITESD*
 
@@ -128,7 +128,7 @@ ENDIF
 
 !--- set up FDB parameters or open output file
 
-if (LFDBERR) then
+IF (LFDBERR) THEN
   CALL GSTATS(1713,0)
   IRET = ISETVALFDBSUBS (NFDBREF,'TYPE',CTYPE)
   IRET = ISETVALFDBSUBS (NFDBREF,'REPR','gg')

@@ -1,4 +1,4 @@
-SUBROUTINE CVA1
+SUBROUTINE CVA1(YDFIELDS,YDMTRAJ)
 
 !     *CVA1*  - Controls variational assimilation job at level 1.
 
@@ -40,8 +40,11 @@ SUBROUTINE CVA1
 !      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !      O.Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : YRDIMV
@@ -61,7 +64,6 @@ USE YOMPHY2  , ONLY : YRPHY2
 USE YOMSIMPHL, ONLY : YRSIMPHL
 USE YOMCST   , ONLY : RV, RD
 USE YOERAD   , ONLY : YRERAD
-USE YOMGFL   , ONLY : YRGFL
 USE YOM_YGFL , ONLY : YGFL
 USE TRAJECTORY_MOD,ONLY : LTRAJSAVE, LPRTTRAJ
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
@@ -70,6 +72,8 @@ USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -88,11 +92,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(YA=>YGFL%YA, YI=>YGFL%YI, YL=>YGFL%YL, YR=>YGFL%YR, YS=>YGFL%YS, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & LAGPHY=>YREPHY%LAGPHY, LEPHYS=>YREPHY%LEPHYS, &
  & NSW=>YRERAD%NSW, NTSW=>YRERAD%NTSW, &
- & GFL=>YRGFL%GFL, &
+ & GFL=>YDGFL%GFL, &
  & LKEXP=>YRPHLC%LKEXP, LSDRLC=>YRPHLC%LSDRLC, LSPHLC=>YRPHLC%LSPHLC, &
  & LVDFLC=>YRPHLC%LVDFLC, LZMCON=>YRPHLC%LZMCON, &
  & LENCLD2=>YRPHNC%LENCLD2, LERADSW2=>YRPHNC%LERADSW2, LETRAJP=>YRPHNC%LETRAJP, &
@@ -132,14 +138,14 @@ ENDIF
 !        Initialise observation processing for Jo cost-function
 IF (LOBS) THEN
   CALL SUOBS
-  CALL SUOBSB
+  CALL SUOBSB(YDFIELDS,YDMTRAJ)
 ENDIF
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) '--- Variational job : setup initial fields ',&
  & '----------------------------'  
 
-CALL SU1YOM
+CALL SU1YOM(YDFIELDS,YDMTRAJ)
 
 !     ------------------------------------------------------------------
 
@@ -159,11 +165,11 @@ IF(NCONF == 131) THEN
   N1POS=0
   IF(.NOT.LECMWF) CALL SUCOS
 
-  LPRTTRAJ=.true.
-  CALL CNT2
-  LPRTTRAJ=.false.
+  LPRTTRAJ=.TRUE.
+  CALL CNT2(YDFIELDS,YDMTRAJ)
+  LPRTTRAJ=.FALSE.
 
-  LTRAJSAVE=.false.
+  LTRAJSAVE=.FALSE.
 
 !       switch off brake for adjoint whatever the setup is
 
@@ -260,12 +266,12 @@ ENDIF
 !          ----------
 
 IF (LAVCGL) THEN
-  CALL FORECAST_ERROR
+  CALL FORECAST_ERROR(YDFIELDS,YDMTRAJ)
 ELSEIF (LFCOBS) THEN
   WRITE(NULOUT,*) '--- CVA1 call cfcsens2obs 0.0-------------------'
-  CALL CFCSENS2OBS
+  CALL CFCSENS2OBS(YDFIELDS,YDMTRAJ)
 ELSE
-  CALL CVA2
+  CALL CVA2(YDFIELDS,YDMTRAJ)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -274,6 +280,7 @@ WRITE(NULOUT,*) '--- End of variational job.-------------------'
 CALL GSTATS(20,1)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CVA1',1,ZHOOK_HANDLE)
 END SUBROUTINE CVA1

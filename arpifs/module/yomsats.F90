@@ -139,20 +139,20 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANOFFL(0:NINST-1)= &
  &   0,0,0,0,0,0,0,0,0,0,0,0/)  
 
 ! Define channel counts by sensor (AIRS and IASI are channel subsets): 
-INTEGER(KIND=JPIM), PARAMETER :: M__NumAIRSChans = 324
-INTEGER(KIND=JPIM), PARAMETER :: M__MaxAIRSChans = 2378
-INTEGER(KIND=JPIM)  :: M__NumIASIChans = -999
-INTEGER(KIND=JPIM)  :: M__NumCRISChans = -999
-INTEGER(KIND=JPIM), PARAMETER :: M__MaxIASIChans = 8461
-INTEGER(KIND=JPIM), PARAMETER :: M__MaxCRISChans = 1305
+INTEGER(KIND=JPIM), PARAMETER :: M__NUMAIRSCHANS = 324
+INTEGER(KIND=JPIM), PARAMETER :: M__MAXAIRSCHANS = 2378
+INTEGER(KIND=JPIM)  :: M__NUMIASICHANS = -999
+INTEGER(KIND=JPIM)  :: M__NUMCRISCHANS = -999
+INTEGER(KIND=JPIM), PARAMETER :: M__MAXIASICHANS = 8461
+INTEGER(KIND=JPIM), PARAMETER :: M__MAXCRISCHANS = 1305
 INTEGER(KIND=JPIM)  :: MSENSOR_CHANCOUNT(0:NINST-1)= &
- & (/20,4,3,15,5,3,7,8,8,9,24,M__NumAIRSChans,0,0,0,5,-999, &
+ & (/20,4,3,15,5,3,7,8,8,9,24,M__NUMAIRSCHANS,0,0,0,5,-999, &
  &   12,18,22,2,8,4,0,4,4,0,-999,0,8,16, &
  &   0,0,0,6,0,0,0,0,0,4,5,20,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,14, &
  &   0,0,0,0,0,0,0,13,13,15,0,0/)
 
 ! Define usable AIRS channels
-INTEGER(KIND=JPIM), PARAMETER :: AIRSCHAN(1:M__NumAIRSChans) = &
+INTEGER(KIND=JPIM), PARAMETER :: AIRSCHAN(1:M__NUMAIRSCHANS) = &
  & (/1,6,7,10,11,15,16,17,20,21,22,24,27,28,30,36,39,40,42,51,52,54,55,56,&
  & 59,62,63,68,69,71,72,73,74,75,76,77,78,79,80,82,83,84,86,92,93,98,99,&
  & 101,104,105,108,110,111,113,116,117,123,124,128,129,138,139,144,145,&
@@ -175,19 +175,19 @@ INTEGER(KIND=JPIM), PARAMETER :: AIRSCHAN(1:M__NumAIRSChans) = &
  & 2153,2164,2189,2197,2209,2226,2234,2280,2318,2321,2325,2328,2333,2339,&
  & 2348,2353,2355,2357,2363,2370,2371,2377/)  
 
-INTEGER(KIND=JPIM) :: AIRSCHAN_BACK(M__MaxAIRSChans)
+INTEGER(KIND=JPIM) :: AIRSCHAN_BACK(M__MAXAIRSCHANS)
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: IASICHAN(:)
 
 LOGICAL, ALLOCATABLE :: LIASICHAN(:)
 
-INTEGER(KIND=JPIM) :: IASICHAN_BACK(M__MaxIASIChans)
+INTEGER(KIND=JPIM) :: IASICHAN_BACK(M__MAXIASICHANS)
 
-LOGICAL            :: LALLSKY_IASI_BACK(M__MaxIASIChans)
+LOGICAL            :: LALLSKY_IASI_BACK(M__MAXIASICHANS)
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: CRISCHAN(:)
 
-INTEGER(KIND=JPIM) :: CRISCHAN_BACK(M__MaxCRISChans)
+INTEGER(KIND=JPIM) :: CRISCHAN_BACK(M__MAXCRISCHANS)
 
 ! Background error for TOVS Ts sink control variable
 REAL(KIND=JPRB) :: TVTSBGE_LAND(0:NINST-1)
@@ -195,58 +195,58 @@ REAL(KIND=JPRB) :: TVTSBGE_SEA(0:NINST-1)
 REAL(KIND=JPRB) :: TVTSBGE_ICE(0:NINST-1)
 
 ! Define table for administration of sat-ID, sensor and codetype...
-TYPE satgrp_t
-INTEGER(KIND=JPIM)         :: bufrid                   ! BUFR Satellite Identifier
-INTEGER(KIND=JPIM)         :: codetype                 ! Obs codetype (as in ODB)
-INTEGER(KIND=JPIM)         :: sensor                   ! Sensor (as defined above)
-INTEGER(KIND=JPIM)         :: satgroup                 ! Satellite data group number
-INTEGER(KIND=JPIM)         :: retrtype                 ! Retrieval type
-INTEGER(KIND=JPIM)         :: rtid                     ! SatID used by RTTOV
-INTEGER(KIND=JPIM)         :: rtseries                 ! Series (as defined above)
-INTEGER(KIND=JPIM)         :: rtcoef_pos               ! Pointer to RT-coefficients
-LOGICAL                    :: cld_rtcalc_screen        ! Perform cloudy RT computations in screening
-LOGICAL                    :: cld_rtcalc_assim         ! Perform cloudy RT computations in the assimilation
-INTEGER(KIND=JPIM)         :: nrtchannels              ! No. of channels, this sensor
-INTEGER(KIND=JPIM),POINTER :: rtchan_list(:)           ! Chans that RTTOV can compute
-INTEGER(KIND=JPIM),POINTER :: varbc_ix(:)              ! Bias parameter table index
-INTEGER(KIND=JPIM)         :: ntoplevels               ! Number of RTTOV levels above IFS model top
-INTEGER(KIND=JPIM)         :: rtcoef_pos_colloc        ! RT coefficient index of a collocated sensor
-INTEGER(KIND=JPIM)         :: iobserr_ix               ! index for observation error definition 
-END TYPE satgrp_t
-TYPE(satgrp_t), ALLOCATABLE :: SATGRP_TABLE(:)         ! Sat data group admin table
+TYPE SATGRP_T
+INTEGER(KIND=JPIM)         :: BUFRID                   ! BUFR Satellite Identifier
+INTEGER(KIND=JPIM)         :: CODETYPE                 ! Obs codetype (as in ODB)
+INTEGER(KIND=JPIM)         :: SENSOR                   ! Sensor (as defined above)
+INTEGER(KIND=JPIM)         :: SATGROUP                 ! Satellite data group number
+INTEGER(KIND=JPIM)         :: RETRTYPE                 ! Retrieval type
+INTEGER(KIND=JPIM)         :: RTID                     ! SatID used by RTTOV
+INTEGER(KIND=JPIM)         :: RTSERIES                 ! Series (as defined above)
+INTEGER(KIND=JPIM)         :: RTCOEF_POS               ! Pointer to RT-coefficients
+LOGICAL                    :: CLD_RTCALC_SCREEN        ! Perform cloudy RT computations in screening
+LOGICAL                    :: CLD_RTCALC_ASSIM         ! Perform cloudy RT computations in the assimilation
+INTEGER(KIND=JPIM)         :: NRTCHANNELS              ! No. of channels, this sensor
+INTEGER(KIND=JPIM),POINTER :: RTCHAN_LIST(:)           ! Chans that RTTOV can compute
+INTEGER(KIND=JPIM),POINTER :: VARBC_IX(:)              ! Bias parameter table index
+INTEGER(KIND=JPIM)         :: NTOPLEVELS               ! Number of RTTOV levels above IFS model top
+INTEGER(KIND=JPIM)         :: RTCOEF_POS_COLLOC        ! RT coefficient index of a collocated sensor
+INTEGER(KIND=JPIM)         :: IOBSERR_IX               ! index for observation error definition 
+END TYPE SATGRP_T
+TYPE(SATGRP_T), ALLOCATABLE :: SATGRP_TABLE(:)         ! Sat data group admin table
 INTEGER(KIND=JPIM) :: NSATGRP                          ! Size of SATGRP_TABLE
 
 ! Define table for administration of SATOB sat-ID, codetype...
-TYPE satobgrp_t
-INTEGER(KIND=JPIM)         :: bufrid                   ! BUFR Satellite Identifier
-INTEGER(KIND=JPIM)         :: codetype                 ! Obs codetype (as in ODB)
-INTEGER(KIND=JPIM)         :: method                   ! Computational method
-INTEGER(KIND=JPIM)         :: satgroup                 ! Satellite data group number
-INTEGER(KIND=JPIM)         :: ipcor                    ! Index of correction model
-LOGICAL                    :: asym_fgcheck             ! Asymmetric FG-check on/off
-LOGICAL                    :: low_spd_check            ! Check to exclude low wind speeds on/off
-CHARACTER(LEN=32)          :: obs_oper                 ! Obs operator method 
-REAL(KIND=JPRB)            :: sigma                    ! Sigma used for obs operator [Pa]
-REAL(KIND=JPRB)            :: zrejmod_factor           ! Factor for fg check tuning
-REAL(KIND=JPRB)            :: oerr_factor              ! Factor for obs error tuning
+TYPE SATOBGRP_T
+INTEGER(KIND=JPIM)         :: BUFRID                   ! BUFR Satellite Identifier
+INTEGER(KIND=JPIM)         :: CODETYPE                 ! Obs codetype (as in ODB)
+INTEGER(KIND=JPIM)         :: METHOD                   ! Computational method
+INTEGER(KIND=JPIM)         :: SATGROUP                 ! Satellite data group number
+INTEGER(KIND=JPIM)         :: IPCOR                    ! Index of correction model
+LOGICAL                    :: ASYM_FGCHECK             ! Asymmetric FG-check on/off
+LOGICAL                    :: LOW_SPD_CHECK            ! Check to exclude low wind speeds on/off
+CHARACTER(LEN=32)          :: OBS_OPER                 ! Obs operator method 
+REAL(KIND=JPRB)            :: SIGMA                    ! Sigma used for obs operator [Pa]
+REAL(KIND=JPRB)            :: ZREJMOD_FACTOR           ! Factor for fg check tuning
+REAL(KIND=JPRB)            :: OERR_FACTOR              ! Factor for obs error tuning
 
-INTEGER(KIND=JPIM)         :: rtid                     ! SatID used by RTTOV
-INTEGER(KIND=JPIM)         :: rtseries                 ! Series (as defined above)
-INTEGER(KIND=JPIM)         :: rtcoef_pos               ! Pointer to RT-coefficients
-END TYPE satobgrp_t
-TYPE(satobgrp_t), ALLOCATABLE :: SATOBGRP_TABLE(:)     ! SATOB data group table
+INTEGER(KIND=JPIM)         :: RTID                     ! SatID used by RTTOV
+INTEGER(KIND=JPIM)         :: RTSERIES                 ! Series (as defined above)
+INTEGER(KIND=JPIM)         :: RTCOEF_POS               ! Pointer to RT-coefficients
+END TYPE SATOBGRP_T
+TYPE(SATOBGRP_T), ALLOCATABLE :: SATOBGRP_TABLE(:)     ! SATOB data group table
 INTEGER(KIND=JPIM) :: NSATOBGRP                        ! Size of SATGRP_TABLE
 
 ! Define table for administration of sat-ID, sensor and codetype...
-TYPE satreo3grp_t
-INTEGER(KIND=JPIM)         :: bufrid                   ! BUFR Satellite Identifier
-INTEGER(KIND=JPIM)         :: sensor                   ! Sensor (as defined above)
-INTEGER(KIND=JPIM)         :: varno                    ! Variable number
-INTEGER(KIND=JPIM)         :: satgroup                 ! Satellite data group number
-INTEGER(KIND=JPIM)         :: retrtype                 ! Retrieval type
-INTEGER(KIND=JPIM)         :: prodtype                 ! Product type
-END TYPE satreo3grp_t
-TYPE(satreo3grp_t), ALLOCATABLE :: SATREO3GRP_TABLE(:)         ! Sat data group admin table
+TYPE SATREO3GRP_T
+INTEGER(KIND=JPIM)         :: BUFRID                   ! BUFR Satellite Identifier
+INTEGER(KIND=JPIM)         :: SENSOR                   ! Sensor (as defined above)
+INTEGER(KIND=JPIM)         :: VARNO                    ! Variable number
+INTEGER(KIND=JPIM)         :: SATGROUP                 ! Satellite data group number
+INTEGER(KIND=JPIM)         :: RETRTYPE                 ! Retrieval type
+INTEGER(KIND=JPIM)         :: PRODTYPE                 ! Product type
+END TYPE SATREO3GRP_T
+TYPE(SATREO3GRP_T), ALLOCATABLE :: SATREO3GRP_TABLE(:)         ! Sat data group admin table
 INTEGER(KIND=JPIM) :: NSATREO3GRP                          ! Size of SATREO3GRP_TABLE
 
 ! Define a O3 climatological profil that will be used if no Ozone field is

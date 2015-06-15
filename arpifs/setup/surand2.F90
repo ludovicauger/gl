@@ -439,7 +439,7 @@ IF (LSTOPH_SPBS .AND. MOD(KSTEP,NFRSTOPH_SPBS_PAT) == 0) THEN
               ZRAND_NOS_IM_T=ZRAND_NOS_T(INDSP2G_IM_RAN)
             ENDIF
         ENDIF
-        IF (LSTOPH_UNIFORM.and.(.not.LSTOPH_RVP)) THEN  
+        IF (LSTOPH_UNIFORM.AND.(.NOT.LSTOPH_RVP)) THEN  
           ! it has to be verified if using LSTOPH_JBCOR is "compatible" with using LSTOPH_UNIFORM 
           ! i.e. if the current implementation is doing what is expected for both set to true
           ZRAND_NOS_RE=ZRAND_NOS_RE-0.5

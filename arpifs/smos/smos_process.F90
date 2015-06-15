@@ -46,7 +46,7 @@ SUBROUTINE SMOS_PROCESS(PSMOS_OBS_BUF,KSMOS_BUF,PSMOS_ANGLE,&
 
  REAL(KIND=JPRB)                   :: ZHOOK_HANDLE, ZINFO(0)
  REAL(KIND=JPRB)                   :: ZOBSANG
- INTEGER(KIND=JPIM)                :: i_count
+ INTEGER(KIND=JPIM)                :: I_COUNT
  INTEGER(KIND=JPIM)                :: ILEN, JOBS
  INTEGER(KIND=JPIM)                :: IPOL, IANG, JJ, IKK 
  INTEGER(KIND=JPIM)                :: JBODY, INFO(3), IRET, IBODY, JROF
@@ -110,7 +110,7 @@ SUBROUTINE SMOS_PROCESS(PSMOS_OBS_BUF,KSMOS_BUF,PSMOS_ANGLE,&
     IPOS_OBS(:) = -999 
     ZSEQNO  (:) = 999999999
     ZOBSANG     = 0.0_JPRB
-    i_count     = 0_JPIM
+    I_COUNT     = 0_JPIM
 
     ! Start loop per observation in a processor
     DO JOBS=1,ILEN
@@ -122,7 +122,7 @@ SUBROUTINE SMOS_PROCESS(PSMOS_OBS_BUF,KSMOS_BUF,PSMOS_ANGLE,&
       IF (ZOBSANG >= (NSMOS_ANG (IANG) - DELTA_ANG) .AND. &
         & ZOBSANG <= (NSMOS_ANG (IANG) + DELTA_ANG)) THEN 
        
-        i_count = i_count + 1 
+        I_COUNT = I_COUNT + 1 
         ! Grid point index and distance to gp
         JROF = ROBHDR(JOBS,MDB_GP_NUMBER)
 

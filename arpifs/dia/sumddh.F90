@@ -691,7 +691,7 @@ IF ( LHDDOP ) THEN
 !     ------------------------------------------------------------------
 
 !     FIN DU BALAYAGE DES PROPOSITIONS BRUTES
-    100 continue
+    100 CONTINUE
   ENDDO
 
 !     COMPARAISON DOMAINES OK ET DEMANDE INITIALE
@@ -913,11 +913,11 @@ IF ( LHDDOP ) THEN
 
 !     LE POINT EST DANS L INTERSECTION DES DEMI-PLANS
         NDDHPU(JLON+ISTAGP(JGL)-1,JMASK) = INDB(JMASK)
-        412 continue
+        412 CONTINUE
       ENDDO
     ENDDO
 
-    410 continue
+    410 CONTINUE
   ENDDO
 
 ENDIF
@@ -967,7 +967,7 @@ IF ( LHDDOP ) THEN
          & NDDHPU(ILON+ISTAGP(ILAT)-1,JMASK)  
       ENDIF
     ENDIF
-    500 continue
+    500 CONTINUE
   ENDDO
 !fw
 !fw

@@ -11,7 +11,7 @@ SUBROUTINE RADHEATN &
  & PSUDU  , PSDUR  , PDSRP,&
  & PUVDFI , PPARFI , PPARCFI, PTINCFI, PFDIRI, PCDIRI,& 
  & PUVDF  , PPARF  , PPARCF , PTINCF , PFDIR , PCDIR,  &
- & PLwDerivative)  
+ & PLWDERIVATIVE)  
 
 !**** *RADHEATN* - COMPUTES TEMPERATURE CHANGES DUE TO RADIATION.
 
@@ -146,7 +146,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR (KLON), PCDIR (KLON) ! Output surface 
 
 ! Partial derivatives of upwelling longwave to the surface value; note
 ! that original dimensioning was (KLON,0:KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLwDerivative(KLON,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLWDERIVATIVE(KLON,KLEV+1)
 !-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) ::&
@@ -161,14 +161,14 @@ REAL(KIND=JPRB) :: ZBUD, ZCONS1, ZCONS3, ZRII0, ZTMST
 
 ! Factor to convert from the flux difference across a layer to the
 ! rate of change of temperature
-REAL(KIND=JPRB) :: ZFluxToHeatingRate
+REAL(KIND=JPRB) :: ZFLUXTOHEATINGRATE
 
 ! Difference in surface upwelling and downwelling longwave fluxes
 ! between the current timestep/gridpoint and the one from the most
 ! recent call to the radiation scheme; these can be used to update the
 ! longwave net flux profile
-REAL(KIND=JPRB) :: ZLwUpSurfDiff(KLON)
-REAL(KIND=JPRB) :: ZLwDnSurfDiff(KLON)
+REAL(KIND=JPRB) :: ZLWUPSURFDIFF(KLON)
+REAL(KIND=JPRB) :: ZLWDNSURFDIFF(KLON)
 
 ! We assume that due to the coupling of the near-surface air
 ! temperature to the surface on a rapid timescale, and the opaqueness
@@ -176,30 +176,30 @@ REAL(KIND=JPRB) :: ZLwDnSurfDiff(KLON)
 ! longwave flux according to skin temperature, we need to change the
 ! downwelling flux in proportion but by a smaller amount: this
 ! constant is the proportion.
-REAL(KIND=JPRB), PARAMETER :: ZLwDnDiffRatio = 0.2
+REAL(KIND=JPRB), PARAMETER :: ZLWDNDIFFRATIO = 0.2
 
 ! The above implies that there will be a dependence of the change in
 ! downwelling flux at each height on the change in the surface
 ! downwelling flux
-REAL(KIND=JPRB) :: ZLwDnDerivative
+REAL(KIND=JPRB) :: ZLWDNDERIVATIVE
 
 ! Cosine of solar zenith angles accounting for earth curvature
-REAL(KIND=JPRB) :: ZMU0curv, ZMU0Mcurv
+REAL(KIND=JPRB) :: ZMU0CURV, ZMU0MCURV
 ! Ratio of the old cosine of the solar zenith angle to the new one
-REAL(KIND=JPRB) :: ZMU0ratio
+REAL(KIND=JPRB) :: ZMU0RATIO
 ! New downwelling direct shortwave transmissivity at the surface,
 ! accounting for the correction for path length associated with
 ! changed solar zenith angle
-REAL(KIND=JPRB) :: ZSwDirectTrans
+REAL(KIND=JPRB) :: ZSWDIRECTTRANS
 
 ! Change to net shortwave flux (W m-2) at all model levels due to
 ! correction for path length associated with changed solar zenith
 ! angle
-REAL(KIND=JPRB) :: ZSwNetDiff(KLON)
+REAL(KIND=JPRB) :: ZSWNETDIFF(KLON)
 ! Scaling to be applied to surface total (net or downward) and direct
 ! downwelling fluxes associated with correcting the path length due to
 ! the changed solar zenith angle
-REAL(KIND=JPRB) :: ZSwSurfScaling(KLON), ZSwDirectScaling(KLON)
+REAL(KIND=JPRB) :: ZSWSURFSCALING(KLON), ZSWDIRECTSCALING(KLON)
 
 ! Factor associated with Earth curvature correction
 REAL(KIND=JPRB) :: ZCRAE
@@ -280,12 +280,12 @@ IF (LAPPROXLWUPDATE) THEN
     ! LwUp_now = emissivity*sigma*T^4 + (1-emissivity)*LwDn_rad
     ! LwUp_rad = - LwNet_rad + LwDn_rad
     ! Substituting in we get the following:
-    ZLwUpSurfDiff(JL) = PEMTD(JL,KLEV+1) &
+    ZLWUPSURFDIFF(JL) = PEMTD(JL,KLEV+1) &
          & + PEMIS(JL)*(RSIGMA*PTSM1M(JL)**4 - PTRTHD(JL))
 
     ! Assume longwave downwelling responds in a fixed ratio to the
     ! change in longwave upwelling
-    ZLwDnSurfDiff(JL) = ZLwDnDiffRatio * ZLwUpSurfDiff(JL)
+    ZLWDNSURFDIFF(JL) = ZLWDNDIFFRATIO * ZLWUPSURFDIFF(JL)
   ENDDO
 
   ! Update net longwave flux at every half-level
@@ -296,12 +296,12 @@ IF (LAPPROXLWUPDATE) THEN
        ! downwelling longwave has the same shape as the equivalent
        ! upwelling partial derivative, but must go to zero at the top
        ! of atmosphere.
-       ZLwDnDerivative = (PLwDerivative(JL,JK) - PLwDerivative(JL,1)) &
-            &          / (1.0 - PLwDerivative(JL,1))
+       ZLWDNDERIVATIVE = (PLWDERIVATIVE(JL,JK) - PLWDERIVATIVE(JL,1)) &
+            &          / (1.0 - PLWDERIVATIVE(JL,1))
        ! Update net flux
        PFRTH(JL,JK) = PEMTD(JL,JK) &
-            & + ZLwDnSurfDiff(JL) * ZLwDnDerivative &
-            & - ZLwUpSurfDiff(JL) * PLwDerivative(JL,JK)
+            & + ZLWDNSURFDIFF(JL) * ZLWDNDERIVATIVE &
+            & - ZLWUPSURFDIFF(JL) * PLWDERIVATIVE(JL,JK)
 
        ! Alternatively we could assume net flux change is constant
        ! with height, so longwave atmospheric heating rate is
@@ -312,7 +312,7 @@ IF (LAPPROXLWUPDATE) THEN
   ENDDO
   ! Update surface longwave downwelling flux
   DO JL=KIDIA,KFDIA
-     PFRTHD(JL) = PTRTHD(JL) + ZLwDnSurfDiff(JL)
+     PFRTHD(JL) = PTRTHD(JL) + ZLWDNSURFDIFF(JL)
   ENDDO
 ELSE
    ! No approximate longwave update: use array-wise assignment to copy
@@ -340,44 +340,44 @@ IF (LAPPROXSWUPDATE) THEN
   DO JL=KIDIA,KFDIA
     ! Account for Earth curvature in same way as in RADINTG
     IF (PMU0(JL) >= 1.E-10_JPRB) THEN
-      ZMU0curv = RRAE / (SQRT(PMU0(JL)**2 + ZCRAE) - PMU0(JL))
+      ZMU0CURV = RRAE / (SQRT(PMU0(JL)**2 + ZCRAE) - PMU0(JL))
     ELSE
-      ZMU0curv = RRAE / SQRT(ZCRAE)
+      ZMU0CURV = RRAE / SQRT(ZCRAE)
     ENDIF
     IF (PMU0M(JL) >= 1.E-10_JPRB) THEN
-      ZMU0Mcurv = RRAE / (SQRT(PMU0M(JL)**2 + ZCRAE) - PMU0M(JL))
+      ZMU0MCURV = RRAE / (SQRT(PMU0M(JL)**2 + ZCRAE) - PMU0M(JL))
     ELSE
-      ZMU0Mcurv = RRAE / SQRT(ZCRAE)
+      ZMU0MCURV = RRAE / SQRT(ZCRAE)
     ENDIF
     ! MU0 is never zero so we don't need to test for this
-    ZMU0ratio = ZMU0Mcurv / ZMU0curv
+    ZMU0RATIO = ZMU0MCURV / ZMU0CURV
 
     ! PFDIRI is the input direct-beam transmissivity,
     ! i.e. exp(-opt_depth/MU0).
     IF (PMU0(JL) >= 1.E-10_JPRB .AND. PFDIRI(JL) >= 1.E-10_JPRB &
          & .AND. PTRSOD(JL) >= 1.0E-10_JPRB) THEN
-      ZSwDirectTrans = PFDIRI(JL)**ZMU0ratio
+      ZSWDIRECTTRANS = PFDIRI(JL)**ZMU0RATIO
 
       ! The first line provides the change to downwelling flux, while
       ! the second line then scales this with the ratio of net to
       ! downwelling (equal to 1 - albedo) to get the change to net
       ! flux
-      ZSwNetDiff(JL) = 0.5_JPRB * ZI0(JL) * (ZSwDirectTrans - PFDIRI(JL)) &
+      ZSWNETDIFF(JL) = 0.5_JPRB * ZI0(JL) * (ZSWDIRECTTRANS - PFDIRI(JL)) &
            & * PTRSOL(JL,KLEV+1) / PTRSOD(JL)
-      ZSwDirectScaling(JL) = ZSwDirectTrans / PFDIRI(JL)
-      ZSwSurfScaling(JL) = 1.0_JPRB &
-           & + 0.5_JPRB*(ZSwDirectTrans - PFDIRI(JL)) / PTRSOD(JL)
+      ZSWDIRECTSCALING(JL) = ZSWDIRECTTRANS / PFDIRI(JL)
+      ZSWSURFSCALING(JL) = 1.0_JPRB &
+           & + 0.5_JPRB*(ZSWDIRECTTRANS - PFDIRI(JL)) / PTRSOD(JL)
     ELSE
-      ZSwNetDiff(JL)        = 0.0_JPRB
-      ZSwDirectScaling(JL) = 1.0_JPRB
-      ZSwSurfScaling(JL)    = 1.0_JPRB
+      ZSWNETDIFF(JL)        = 0.0_JPRB
+      ZSWDIRECTSCALING(JL) = 1.0_JPRB
+      ZSWSURFSCALING(JL)    = 1.0_JPRB
     ENDIF
   ENDDO
 ELSE
   ! No correction for solar zenith angle is requested
-  ZSwNetDiff        = 0.0_JPRB
-  ZSwSurfScaling    = 1.0_JPRB
-  ZSwDirectScaling = 1.0_JPRB
+  ZSWNETDIFF        = 0.0_JPRB
+  ZSWSURFSCALING    = 1.0_JPRB
+  ZSWDIRECTSCALING = 1.0_JPRB
 ENDIF
 
 
@@ -386,12 +386,12 @@ ENDIF
 ! Copy inputs to outputs but multiplying by TOA incoming flux
 DO JK=1,KLEV+1
   DO JL=KIDIA,KFDIA
-    PFRSO(JL,JK) = ZI0(JL)*PTRSOL(JL,JK) + ZSwNetDiff(JL) ! Net flux at all levels
+    PFRSO(JL,JK) = ZI0(JL)*PTRSOL(JL,JK) + ZSWNETDIFF(JL) ! Net flux at all levels
   ENDDO
 ENDDO
 
 DO JL=KIDIA,KFDIA
-  PFRSOD(JL)   = ZI0(JL)*PTRSOD(JL)*ZSwSurfScaling(JL) ! Surface downwelling
+  PFRSOD(JL)   = ZI0(JL)*PTRSOD(JL)*ZSWSURFSCALING(JL) ! Surface downwelling
 ENDDO
 
 
@@ -430,18 +430,18 @@ DO JK=1,KLEV
     ZFSWB(JL) = ZFSO(JL)         ! Net shortwave flux at base of layer
     ZFLWB(JL) = ZFTE(JL)         ! Net longwave flux at base of layer
     ZFLB(JL)  = ZFSO(JL)+ZFTE(JL)! Net radiation (SW+LW) at base of layer
-    ZFluxToHeatingRate = -ZCONS3/((PAPHM1(JL,JK+1)&
+    ZFLUXTOHEATINGRATE = -ZCONS3/((PAPHM1(JL,JK+1)&
          & -PAPHM1(JL,JK))*(1.0_JPRB+RVTMP2*PQM1(JL,JK)))
     ! Increment temperature tendency:
-    PTE(JL,JK)   = PTE(JL,JK) + ZFluxToHeatingRate*(ZFLB(JL)-ZFLT(JL))
-    PHRSW(JL,JK) = ZFluxToHeatingRate*(ZFSWB(JL)-ZFSWT(JL)) ! SW heating rate
-    PHRLW(JL,JK) = ZFluxToHeatingRate*(ZFLWB(JL)-ZFLWT(JL)) ! LW heating rate
+    PTE(JL,JK)   = PTE(JL,JK) + ZFLUXTOHEATINGRATE*(ZFLB(JL)-ZFLT(JL))
+    PHRSW(JL,JK) = ZFLUXTOHEATINGRATE*(ZFSWB(JL)-ZFSWT(JL)) ! SW heating rate
+    PHRLW(JL,JK) = ZFLUXTOHEATINGRATE*(ZFLWB(JL)-ZFLWT(JL)) ! LW heating rate
 
 !-- clear-sky quantities           
     ZFSWBC(JL)   = ZI0(JL) * PTRSOC(JL,JK+1)
     ZFLWBC(JL)   = PEMTEC(JL,JK+1)
-    PHRSC(JL,JK) = ZFluxToHeatingRate * (ZFSWBC(JL)-ZFSWTC(JL))
-    PHRLC(JL,JK) = ZFluxToHeatingRate * (ZFLWBC(JL)-ZFLWTC(JL)) 
+    PHRSC(JL,JK) = ZFLUXTOHEATINGRATE * (ZFSWBC(JL)-ZFSWTC(JL))
+    PHRLC(JL,JK) = ZFLUXTOHEATINGRATE * (ZFLWBC(JL)-ZFLWTC(JL)) 
 
   ENDDO
 
@@ -469,11 +469,11 @@ ENDDO
 DO JL=KIDIA,KFDIA
   PFRSODC(JL)=ZI0(JL)*PTRSODC(JL)
   PFRTHDC(JL)=PTRTHDC(JL)        
-  PUVDF (JL)=ZI0(JL)*PUVDFI(JL)*ZSwSurfScaling(JL)
-  PPARF (JL)=ZI0(JL)*PPARFI(JL)*ZSwSurfScaling(JL)
+  PUVDF (JL)=ZI0(JL)*PUVDFI(JL)*ZSWSURFSCALING(JL)
+  PPARF (JL)=ZI0(JL)*PPARFI(JL)*ZSWSURFSCALING(JL)
   PPARCF(JL)=ZI0(JL)*PPARCFI(JL)
   PTINCF(JL)=ZI0(JL)*PTINCFI(JL)
-  PFDIR (JL)=ZI0(JL)*PFDIRI(JL)*ZSwDirectScaling(JL)
+  PFDIR (JL)=ZI0(JL)*PFDIRI(JL)*ZSWDIRECTSCALING(JL)
   PCDIR (JL)=ZI0(JL)*PCDIRI(JL)
 
   PDSRP(JL)=ZI0(JL)*PSUDU(JL)

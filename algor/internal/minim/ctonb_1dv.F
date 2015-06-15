@@ -1,23 +1,23 @@
-      subroutine ctonb_1dv (n,u,v)
+      SUBROUTINE CTONB_1DV (N,U,V)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      implicit none
+      IMPLICIT NONE
 
-      INTEGER(KIND=JPIM) :: n
-      REAL(KIND=JPRB) :: u(n)
-      REAL(KIND=JPRB) :: v(n)
+      INTEGER(KIND=JPIM) :: N
+      REAL(KIND=JPRB) :: U(N)
+      REAL(KIND=JPRB) :: V(N)
 !
-      INTEGER(KIND=JPIM) :: i
+      INTEGER(KIND=JPIM) :: I
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('CTONB_1DV',0,ZHOOK_HANDLE)
-      do 1 i=1,n
-          v(i)=u(i)
- 1    continue
+      DO 1 I=1,N
+          V(I)=U(I)
+ 1    CONTINUE
       IF (LHOOK) CALL DR_HOOK('CTONB_1DV',1,ZHOOK_HANDLE)
-      endsubroutine ctonb_1dv
+      ENDSUBROUTINE CTONB_1DV
 !
 !-----------------------------------------------------------------------
 !

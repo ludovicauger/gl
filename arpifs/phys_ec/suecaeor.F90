@@ -123,7 +123,7 @@ DO JM=1,12
   ENDDO
 ENDDO
 !PRINT 9000,ZMIN,ZMAX
-9000 FORMAT(1x,'ORGANIC AEROSOLS ',2E12.5)
+9000 FORMAT(1X,'ORGANIC AEROSOLS ',2E12.5)
 
 !     ------------------------------------------------------------------
 

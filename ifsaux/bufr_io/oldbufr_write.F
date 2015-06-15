@@ -1,10 +1,10 @@
-      SUBROUTINE oldBUFR_WRITE(kunit,                                   &
-     &                         kbuf, kbufsize,                          &
-     &                         kret)
+      SUBROUTINE OLDBUFR_WRITE(KUNIT,                                   &
+     &                         KBUF, KBUFSIZE,                          &
+     &                         KRET)
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      implicit none
+      IMPLICIT NONE
 
 !
 !***  SUBROUTINE BUFR_WRITE(kunit,
@@ -26,17 +26,17 @@
 !     Coded in Fortran-90
 !
 !***  Input variables
-      INTEGER(KIND=JPIM), intent(in) :: kunit           ! PBIO file pointer
-      INTEGER(KIND=JPIM), intent(in) :: kbufsize        ! Length of the input kbuf-array
-      INTEGER(KIND=JPIM), intent(in) :: kbuf(kbufsize)  ! Output array for BUFR-data
+      INTEGER(KIND=JPIM), INTENT(IN) :: KUNIT           ! PBIO file pointer
+      INTEGER(KIND=JPIM), INTENT(IN) :: KBUFSIZE        ! Length of the input kbuf-array
+      INTEGER(KIND=JPIM), INTENT(IN) :: KBUF(KBUFSIZE)  ! Output array for BUFR-data
 !***  Output variables
-      INTEGER(KIND=JPIM), intent(out):: kret  ! Return code:
+      INTEGER(KIND=JPIM), INTENT(OUT):: KRET  ! Return code:
                                    !   >= 0 , # of kbuf-words written
                                    ! -1 = Error in writing data
 !-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
-      INTEGER(KIND=JPIM) :: iret_pbio
-      INTEGER(KIND=JPIM) :: nobytes
+      INTEGER(KIND=JPIM) :: IRET_PBIO
+      INTEGER(KIND=JPIM) :: NOBYTES
 
 !-----------------------------------------------------------------------
 !
@@ -46,19 +46,19 @@
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDBUFR_WRITE',0,ZHOOK_HANDLE)
-      inquire(iolength=nobytes) kbufsize
+      INQUIRE(IOLENGTH=NOBYTES) KBUFSIZE
 
-      call PBWRITE(kunit, kbuf, nobytes * kbufsize, iret_pbio)
+      CALL PBWRITE(KUNIT, KBUF, NOBYTES * KBUFSIZE, IRET_PBIO)
 
-      if ( iret_pbio <  0 .or.                                          &
-     &     iret_pbio /= nobytes * kbufsize ) then
-         kret = -1
+      IF ( IRET_PBIO <  0 .OR.                                          &
+     &     IRET_PBIO /= NOBYTES * KBUFSIZE ) THEN
+         KRET = -1
          IF (LHOOK) CALL DR_HOOK('OLDBUFR_WRITE',1,ZHOOK_HANDLE)
-         return
-      endif
+         RETURN
+      ENDIF
 
-      kret = kbufsize
+      KRET = KBUFSIZE
 
       IF (LHOOK) CALL DR_HOOK('OLDBUFR_WRITE',1,ZHOOK_HANDLE)
-      END SUBROUTINE oldBUFR_WRITE
+      END SUBROUTINE OLDBUFR_WRITE
 

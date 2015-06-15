@@ -1,4 +1,4 @@
-subroutine SCALEDERAE (pscale)
+SUBROUTINE SCALEDERAE (PSCALE)
 !
 !*** *SCALEDERAE*
 !
@@ -40,9 +40,9 @@ USE YOMANEB  , ONLY : DERZANEBUF,DERMANEBUF,DERZMANEBUF
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCALE 
-REAL(KIND=JPRB) :: zane(YRDIM%NPROMA,NOANEF)
+REAL(KIND=JPRB) :: ZANE(YRDIM%NPROMA,NOANEF)
 
-INTEGER(KIND=JPIM) :: iendc, istc, jk, jkglo, jf
+INTEGER(KIND=JPIM) :: IENDC, ISTC, JK, JKGLO, JF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sc2rdg.intfb.h"
@@ -53,37 +53,37 @@ IF (LHOOK) CALL DR_HOOK('SCALEDERAE',0,ZHOOK_HANDLE)
 
 ASSOCIATE(NGPTOT=>YRGEM%NGPTOT, &
  & NPROMA=>YRDIM%NPROMA)
-do jkglo=1,NGPTOT,NPROMA
-  istc=1
-  iendc=min(NPROMA,NGPTOT-jkglo+1)
+DO JKGLO=1,NGPTOT,NPROMA
+  ISTC=1
+  IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
   ! Buffer 1
-  call SC2RDG (DERZANEBUF,jkglo,istc,iendc,zane)
-  do jf=1,NOANEF
-    do jk=istc,iendc
-      zane(jk,jf)=pscale*zane(jk,jf)
-    enddo
-  enddo
-  call SC2WRG (DERZANEBUF,jkglo,istc,iendc,zane)
+  CALL SC2RDG (DERZANEBUF,JKGLO,ISTC,IENDC,ZANE)
+  DO JF=1,NOANEF
+    DO JK=ISTC,IENDC
+      ZANE(JK,JF)=PSCALE*ZANE(JK,JF)
+    ENDDO
+  ENDDO
+  CALL SC2WRG (DERZANEBUF,JKGLO,ISTC,IENDC,ZANE)
   ! Buffer 2
-  call SC2RDG (DERMANEBUF,jkglo,istc,iendc,zane)
-  do jf=1,NOANEF
-    do jk=istc,iendc
-      zane(jk,jf)=pscale*zane(jk,jf)
-    enddo
-  enddo
-  call SC2WRG (DERMANEBUF,jkglo,istc,iendc,zane)
+  CALL SC2RDG (DERMANEBUF,JKGLO,ISTC,IENDC,ZANE)
+  DO JF=1,NOANEF
+    DO JK=ISTC,IENDC
+      ZANE(JK,JF)=PSCALE*ZANE(JK,JF)
+    ENDDO
+  ENDDO
+  CALL SC2WRG (DERMANEBUF,JKGLO,ISTC,IENDC,ZANE)
   ! Buffer 3
-  call SC2RDG (DERZMANEBUF,jkglo,istc,iendc,zane)
-  do jf=1,NOANEF
-    do jk=istc,iendc
-      zane(jk,jf)=pscale*zane(jk,jf)
-    enddo
-  enddo
-  call SC2WRG (DERZMANEBUF,jkglo,istc,iendc,zane)
+  CALL SC2RDG (DERZMANEBUF,JKGLO,ISTC,IENDC,ZANE)
+  DO JF=1,NOANEF
+    DO JK=ISTC,IENDC
+      ZANE(JK,JF)=PSCALE*ZANE(JK,JF)
+    ENDDO
+  ENDDO
+  CALL SC2WRG (DERZMANEBUF,JKGLO,ISTC,IENDC,ZANE)
 
-enddo
+ENDDO
 
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SCALEDERAE',1,ZHOOK_HANDLE)
 
-end subroutine SCALEDERAE
+END SUBROUTINE SCALEDERAE

@@ -95,7 +95,7 @@ USE YOMCOAPHY, ONLY : YRCOAPHY
 USE YOMDYNCORE,ONLY : RCORIOI, RPLRG
 USE YOMMCC    ,ONLY : YRMCC
 !J USE SURFACE_FIELDS_MIX, ONLY : YSP_SBD
-USE CRMDIMS  , ONLY : crm_nz
+USE CRMDIMS  , ONLY : CRM_NZ
 
 !     ------------------------------------------------------------------
 
@@ -410,7 +410,7 @@ IF (YREPHY%LSPCRM) THEN
   WRITE(KULOUT,'(1X,A,I3,A,I3,A)') &
    & ' The default upper bound is ',crm_nz,'  Tolerance is: ',ITOL, &
    & ' levels.'
-  IF (ABS(crm_nz-YRDIMV%NFLEVG+ILEV-1) > ITOL ) THEN
+  IF (ABS(CRM_NZ-YRDIMV%NFLEVG+ILEV-1) > ITOL ) THEN
     WRITE(KULOUT,'(1X,A,A)') ' The super-parametrization top ', &
    &  'is not consistent with model vertical geometry.'
     WRITE(KULOUT,'(1X,A,A)') ' Please change crm_nz in crmdims module!'

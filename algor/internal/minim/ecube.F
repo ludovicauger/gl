@@ -1,80 +1,80 @@
-      subroutine ecube(t,f,fp,ta,fa,fpa,tlower,tupper)
+      SUBROUTINE ECUBE(T,F,FP,TA,FA,FPA,TLOWER,TUPPER)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      implicit none
+      IMPLICIT NONE
 !
 ! --- arguments
 !
-      REAL(KIND=JPRB) :: t
-      REAL(KIND=JPRB) :: f
-      REAL(KIND=JPRB) :: fp
-      REAL(KIND=JPRB) :: ta
-      REAL(KIND=JPRB) :: fa
-      REAL(KIND=JPRB) :: fpa
-      REAL(KIND=JPRB) :: tlower
-      REAL(KIND=JPRB) :: tupper
+      REAL(KIND=JPRB) :: T
+      REAL(KIND=JPRB) :: F
+      REAL(KIND=JPRB) :: FP
+      REAL(KIND=JPRB) :: TA
+      REAL(KIND=JPRB) :: FA
+      REAL(KIND=JPRB) :: FPA
+      REAL(KIND=JPRB) :: TLOWER
+      REAL(KIND=JPRB) :: TUPPER
 !
 ! --- variables locales
 !
-      REAL(KIND=JPRB) :: sign,den,anum
-      REAL(KIND=JPRB) :: z1,b,discri
+      REAL(KIND=JPRB) :: SIGN,DEN,ANUM
+      REAL(KIND=JPRB) :: Z1,B,DISCRI
 !
 !           Using f and fp at t and ta, computes new t by cubic formula
 !           safeguarded inside [tlower,tupper].
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('ECUBE',0,ZHOOK_HANDLE)
-      z1=fp+fpa-3.0_JPRB*(fa-f)/(ta-t)
-      b=z1+fp
+      Z1=FP+FPA-3.0_JPRB*(FA-F)/(TA-T)
+      B=Z1+FP
 !
 !              first compute the discriminant (without overflow)
 !
-      if (abs(z1).le.1.0_JPRB) then
-          discri=z1*z1-fp*fpa
-        else
-          discri=fp/z1
-          discri=discri*fpa
-          discri=z1-discri
-          if (z1.ge.0.0_JPRB .and. discri.ge.0.0_JPRB) then
-              discri=sqrt(z1)*sqrt(discri)
-              go to 120
-          endif
-          if (z1.le.0.0_JPRB .and. discri.le.0.0_JPRB) then
-              discri=sqrt(-z1)*sqrt(-discri)
-              go to 120
-          endif
-          discri=-1.0_JPRB
-      endif
-      if (discri.lt.0.0_JPRB) then
-          if (fp.lt.0.0_JPRB) t=tupper
-          if (fp.ge.0.0_JPRB) t=tlower
-          go to 900
-      endif
+      IF (ABS(Z1).LE.1.0_JPRB) THEN
+          DISCRI=Z1*Z1-FP*FPA
+        ELSE
+          DISCRI=FP/Z1
+          DISCRI=DISCRI*FPA
+          DISCRI=Z1-DISCRI
+          IF (Z1.GE.0.0_JPRB .AND. DISCRI.GE.0.0_JPRB) THEN
+              DISCRI=SQRT(Z1)*SQRT(DISCRI)
+              GO TO 120
+          ENDIF
+          IF (Z1.LE.0.0_JPRB .AND. DISCRI.LE.0.0_JPRB) THEN
+              DISCRI=SQRT(-Z1)*SQRT(-DISCRI)
+              GO TO 120
+          ENDIF
+          DISCRI=-1.0_JPRB
+      ENDIF
+      IF (DISCRI.LT.0.0_JPRB) THEN
+          IF (FP.LT.0.0_JPRB) T=TUPPER
+          IF (FP.GE.0.0_JPRB) T=TLOWER
+          GO TO 900
+      ENDIF
 !
 !  discriminant nonnegative, compute solution (without overflow)
 !
-      discri=sqrt(discri)
- 120  continue
-      if (t-ta.lt.0.0_JPRB) discri=-discri
-      sign=(t-ta)/abs(t-ta)
-      if (b*sign.gt.0.0_JPRB) then
-          t=t+fp*(ta-t)/(b+discri)
-        else
-          den=z1+b+fpa
-          anum=b-discri
-          if (abs((t-ta)*anum).lt.(tupper-tlower)*abs(den)) then
-              t=t+anum*(ta-t)/den
-            else
-              t=tupper
-          endif
-      endif
-  900 continue
-      t=max(t,tlower)
-      t=min(t,tupper)
+      DISCRI=SQRT(DISCRI)
+ 120  CONTINUE
+      IF (T-TA.LT.0.0_JPRB) DISCRI=-DISCRI
+      SIGN=(T-TA)/ABS(T-TA)
+      IF (B*SIGN.GT.0.0_JPRB) THEN
+          T=T+FP*(TA-T)/(B+DISCRI)
+        ELSE
+          DEN=Z1+B+FPA
+          ANUM=B-DISCRI
+          IF (ABS((T-TA)*ANUM).LT.(TUPPER-TLOWER)*ABS(DEN)) THEN
+              T=T+ANUM*(TA-T)/DEN
+            ELSE
+              T=TUPPER
+          ENDIF
+      ENDIF
+  900 CONTINUE
+      T=MAX(T,TLOWER)
+      T=MIN(T,TUPPER)
       IF (LHOOK) CALL DR_HOOK('ECUBE',1,ZHOOK_HANDLE)
-      endsubroutine ecube
+      ENDSUBROUTINE ECUBE
 !
 !-----------------------------------------------------------------------
 !

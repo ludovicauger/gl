@@ -104,7 +104,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZREALG(:)
 REAL(KIND=8) :: ZCHMID(4),Z1,Z2,Z3,Z4
 REAL(KIND=4),ALLOCATABLE :: ZVALCO_COMPACT(:)
 INTEGER(KIND=8),ALLOCATABLE :: IVALCO_COMPACT(:)
-CHARACTER(len=32) :: clarg
+CHARACTER(LEN=32) :: CLARG
 
 !-----------------------------------------------------------------------------
 
@@ -137,15 +137,15 @@ ASSOCIATE( &
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-CALL GETARG(1,clarg)
-IF (clarg /= '') THEN
-READ(clarg,'(I4)') ICPLSIZE
+CALL GETARG(1,CLARG)
+IF (CLARG /= '') THEN
+READ(CLARG,'(I4)') ICPLSIZE
 ELSE
 ICPLSIZE=20
 ENDIF
-CALL GETARG(2,clarg)
-IF (clarg /= '') THEN
-READ(clarg,'(I4)') IBITCOMP
+CALL GETARG(2,CLARG)
+IF (CLARG /= '') THEN
+READ(CLARG,'(I4)') IBITCOMP
 ELSE
 IBITCOMP=14
 ENDIF

@@ -29,206 +29,206 @@ PUBLIC ASSIGNMENT(=), INVERSE
 ! ------------------------------------------------------------------
 
 INTERFACE ASSIGNMENT (=)
-MODULE PROCEDURE assign_jbcv_jbcv, assign_scalar_jbcv, assign_ar_jbcv, assign_jbcv_ar
+MODULE PROCEDURE ASSIGN_JBCV_JBCV, ASSIGN_SCALAR_JBCV, ASSIGN_AR_JBCV, ASSIGN_JBCV_AR
 END INTERFACE
 
 INTERFACE INVERSE
-MODULE PROCEDURE inverse_jbcv, inverse_jbcv_jbcv
+MODULE PROCEDURE INVERSE_JBCV, INVERSE_JBCV_JBCV
 END INTERFACE
 
 ! ------------------------------------------------------------------
 CONTAINS
 ! ------------------------------------------------------------------
 
-SUBROUTINE assign_jbcv_jbcv(ydcv1,ydcv2)
-TYPE(jb_control_vector), INTENT(INOUT) :: ydcv1
-TYPE(jb_control_vector), INTENT(IN)    :: ydcv2
-TYPE(spectral_field) :: ylsp1, ylsp2
-LOGICAL :: ll_same_init
-INTEGER(KIND=JPIM) :: ilen,i1,i2,il1,il2,jj,j
+SUBROUTINE ASSIGN_JBCV_JBCV(YDCV1,YDCV2)
+TYPE(JB_CONTROL_VECTOR), INTENT(INOUT) :: YDCV1
+TYPE(JB_CONTROL_VECTOR), INTENT(IN)    :: YDCV2
+TYPE(SPECTRAL_FIELD) :: YLSP1, YLSP2
+LOGICAL :: LL_SAME_INIT
+INTEGER(KIND=JPIM) :: ILEN,I1,I2,IL1,IL2,JJ,J
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_OPER_MOD:ASSIGN_JBCV_JBCV',0,ZHOOK_HANDLE)
-CALL check(ydcv1)
-CALL check(ydcv2)
-IF (ydcv1.NEQV.ydcv2) THEN
+CALL CHECK(YDCV1)
+CALL CHECK(YDCV2)
+IF (YDCV1.NEQV.YDCV2) THEN
   CALL ABOR1('Control vectors are incompatible')
 ENDIF
 
-ll_same_init = .true.
-IF (ydcv1%lwaveletjb) THEN
-  ll_same_init = ydcv1%nscales==ydcv2%nscales
+LL_SAME_INIT = .TRUE.
+IF (YDCV1%LWAVELETJB) THEN
+  LL_SAME_INIT = YDCV1%NSCALES==YDCV2%NSCALES
 ELSE
-  ll_same_init = ydcv1%nsmax==ydcv2%nsmax
+  LL_SAME_INIT = YDCV1%NSMAX==YDCV2%NSMAX
 ENDIF
 
-IF (ydcv1%LELAM) THEN
-  ll_same_init = ll_same_init .AND. (ydcv1%nmsmax==ydcv2%nmsmax)
+IF (YDCV1%LELAM) THEN
+  LL_SAME_INIT = LL_SAME_INIT .AND. (YDCV1%NMSMAX==YDCV2%NMSMAX)
 ENDIF
 
-IF (ll_same_init) THEN
+IF (LL_SAME_INIT) THEN
   CALL GSTATS(1460,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
-  DO j=1,SIZE(ydcv1%data)
-    ydcv1%data(j) = ydcv2%data(j)
+  DO J=1,SIZE(YDCV1%DATA)
+    YDCV1%DATA(J) = YDCV2%DATA(J)
   ENDDO
 !$OMP END PARALLEL DO
   CALL GSTATS(1460,1)
 ELSE
-  IF (ydcv1%lwaveletjb) THEN
-     IF (ydcv1%lelam) CALL  ABOR1('LELAM-wavelets not implemented here.')
+  IF (YDCV1%LWAVELETJB) THEN
+     IF (YDCV1%LELAM) CALL  ABOR1('LELAM-wavelets not implemented here.')
 !--- NB: The finest scale of the lower-resolution control vector (ydcv2)
 !    has a different grid than the corresponding scale of ydcv1. Ideally,
 !    we should use the spherical transform to re-grid this scale. But,
 !    for now we just zero it in ydcv1.
 
-    ilen=ydcv1%ibgn_scale(ydcv1%nscales-ydcv2%nscales+2)-1
-    ydcv1%data(1:ilen) = 0.0_JPRB
-    IF (  SIZE(ydcv1%data(ilen+1:)) &
-      & /=SIZE(ydcv2%data(ydcv2%ibgn_scale(2):))) THEN
-      write(0,*)'size mismatch: ',SIZE(ydcv1%data(ilen+1:)), &
-               &                  SIZE(ydcv2%data(ydcv2%ibgn_scale(2):))
-      write(0,*)'ydcv1%ibgn_scale=',ydcv1%ibgn_scale
-      write(0,*)'ydcv2%ibgn_scale=',ydcv2%ibgn_scale
+    ILEN=YDCV1%IBGN_SCALE(YDCV1%NSCALES-YDCV2%NSCALES+2)-1
+    YDCV1%DATA(1:ILEN) = 0.0_JPRB
+    IF (  SIZE(YDCV1%DATA(ILEN+1:)) &
+      & /=SIZE(YDCV2%DATA(YDCV2%IBGN_SCALE(2):))) THEN
+      WRITE(0,*)'size mismatch: ',SIZE(YDCV1%DATA(ILEN+1:)), &
+               &                  SIZE(YDCV2%DATA(YDCV2%IBGN_SCALE(2):))
+      WRITE(0,*)'ydcv1%ibgn_scale=',YDCV1%IBGN_SCALE
+      WRITE(0,*)'ydcv2%ibgn_scale=',YDCV2%IBGN_SCALE
       CALL ABOR1 ('size mismatch')
     ENDIF
-    ydcv1%data(ilen+1:) = ydcv2%data(ydcv2%ibgn_scale(2):)
+    YDCV1%DATA(ILEN+1:) = YDCV2%DATA(YDCV2%IBGN_SCALE(2):)
 
   ELSE
-    CALL allocate_spec(ylsp1,ydcv1%nsmax,ydcv1%nmsmax, &
-                     & ydcv1%ns3d,ydcv1%ns2d,ydcv1%struct%ngrb)
-    CALL allocate_spec(ylsp2,ydcv2%nsmax,ydcv2%nmsmax, &
-                     & ydcv2%ns3d,ydcv2%ns2d,ydcv1%struct%ngrb)
-    ylsp2=ydcv2%data(:)
-    ylsp1=ylsp2        ! spectral_field type does change of resolution
-    ydcv1%data(:)=ylsp1
-    CALL deallocate_spec(ylsp1)
-    CALL deallocate_spec(ylsp2)
+    CALL ALLOCATE_SPEC(YLSP1,YDCV1%NSMAX,YDCV1%NMSMAX, &
+                     & YDCV1%NS3D,YDCV1%NS2D,YDCV1%STRUCT%NGRB)
+    CALL ALLOCATE_SPEC(YLSP2,YDCV2%NSMAX,YDCV2%NMSMAX, &
+                     & YDCV2%NS3D,YDCV2%NS2D,YDCV1%STRUCT%NGRB)
+    YLSP2=YDCV2%DATA(:)
+    YLSP1=YLSP2        ! spectral_field type does change of resolution
+    YDCV1%DATA(:)=YLSP1
+    CALL DEALLOCATE_SPEC(YLSP1)
+    CALL DEALLOCATE_SPEC(YLSP2)
   ENDIF
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_OPER_MOD:ASSIGN_JBCV_JBCV',1,ZHOOK_HANDLE)
-END SUBROUTINE assign_jbcv_jbcv
+END SUBROUTINE ASSIGN_JBCV_JBCV
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE assign_scalar_jbcv(ydcv,pscalar)
-TYPE(jb_control_vector), INTENT(INOUT) :: ydcv
-REAL(KIND=JPRB), INTENT(IN) :: pscalar
+SUBROUTINE ASSIGN_SCALAR_JBCV(YDCV,PSCALAR)
+TYPE(JB_CONTROL_VECTOR), INTENT(INOUT) :: YDCV
+REAL(KIND=JPRB), INTENT(IN) :: PSCALAR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_OPER_MOD:ASSIGN_SCALAR_JBCV',0,ZHOOK_HANDLE)
-CALL check(ydcv)
-ydcv%data = pscalar
+CALL CHECK(YDCV)
+YDCV%DATA = PSCALAR
 
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_OPER_MOD:ASSIGN_SCALAR_JBCV',1,ZHOOK_HANDLE)
-END SUBROUTINE assign_scalar_jbcv
+END SUBROUTINE ASSIGN_SCALAR_JBCV
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE assign_ar_jbcv(ydcv,pvec)
-TYPE(jb_control_vector), INTENT(INOUT) :: ydcv
-REAL(KIND=JPRB), INTENT(IN) :: pvec(:)
-INTEGER(KIND=JPIM) :: ilen,ioff,jf,ii,jj,jl,il,ibgn,iend,igptotg,jscale,ja,jb
-TYPE(SPECTRAL_FIELD) :: ylsp
+SUBROUTINE ASSIGN_AR_JBCV(YDCV,PVEC)
+TYPE(JB_CONTROL_VECTOR), INTENT(INOUT) :: YDCV
+REAL(KIND=JPRB), INTENT(IN) :: PVEC(:)
+INTEGER(KIND=JPIM) :: ILEN,IOFF,JF,II,JJ,JL,IL,IBGN,IEND,IGPTOTG,JSCALE,JA,JB
+TYPE(SPECTRAL_FIELD) :: YLSP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_OPER_MOD:ASSIGN_AR_CV',0,ZHOOK_HANDLE)
-CALL check(ydcv)
+CALL CHECK(YDCV)
 
-IF (SIZE(pvec) == ydcv%nsizel) then
-  ydcv%data = pvec
-ELSEIF (SIZE(pvec) == ydcv%nsizeg) then
-  IF (.not.ydcv%lwaveletjb) THEN
-    CALL allocate_spec(ylsp,ydcv%nsmax,ydcv%nmsmax, &
-                     & ydcv%ns3d,ydcv%ns2d,ydcv%struct%ngrb)
-    ilen=ylsp%nspsizeg
-    ylsp=pvec(1:ilen)
-    ydcv%data(:)=ylsp
-    ioff=ilen
-    CALL deallocate_spec(ylsp)
+IF (SIZE(PVEC) == YDCV%NSIZEL) THEN
+  YDCV%DATA = PVEC
+ELSEIF (SIZE(PVEC) == YDCV%NSIZEG) THEN
+  IF (.NOT.YDCV%LWAVELETJB) THEN
+    CALL ALLOCATE_SPEC(YLSP,YDCV%NSMAX,YDCV%NMSMAX, &
+                     & YDCV%NS3D,YDCV%NS2D,YDCV%STRUCT%NGRB)
+    ILEN=YLSP%NSPSIZEG
+    YLSP=PVEC(1:ILEN)
+    YDCV%DATA(:)=YLSP
+    IOFF=ILEN
+    CALL DEALLOCATE_SPEC(YLSP)
   ELSE
-    igptotg=0
-    DO jscale=1,ydcv%nscales
-      DO ja=1,ydcv%struct%N_REGIONS_NS
-        DO jb=1,ydcv%struct%N_REGIONS(ja)
-          if (ja==ydcv%struct%my_region_ns .and. jb==ydcv%struct%my_region_ew) then
-            ibgn=ydcv%ibgn_scale(jscale)
-            ilen=ydcv%struct%nproma*(ydcv%struct%nflevg*ydcv%ns3d+ydcv%ns2d) &
-                     & *ydcv%struct%nblocksl(jscale+ydcv%struct%NSCALES-ydcv%nscales)
-            iend=ibgn+ilen-1
-            ydcv%data(ibgn:iend) = pvec(igptotg+1:igptotg+ilen)
-          endif
-          igptotg=igptotg+ydcv%struct%ngptotl(jscale+ydcv%struct%NSCALES-ydcv%nscales,ja,jb)
+    IGPTOTG=0
+    DO JSCALE=1,YDCV%NSCALES
+      DO JA=1,YDCV%STRUCT%N_REGIONS_NS
+        DO JB=1,YDCV%STRUCT%N_REGIONS(JA)
+          IF (JA==YDCV%STRUCT%MY_REGION_NS .AND. JB==YDCV%STRUCT%MY_REGION_EW) THEN
+            IBGN=YDCV%IBGN_SCALE(JSCALE)
+            ILEN=YDCV%STRUCT%NPROMA*(YDCV%STRUCT%NFLEVG*YDCV%NS3D+YDCV%NS2D) &
+                     & *YDCV%STRUCT%NBLOCKSL(JSCALE+YDCV%STRUCT%NSCALES-YDCV%NSCALES)
+            IEND=IBGN+ILEN-1
+            YDCV%DATA(IBGN:IEND) = PVEC(IGPTOTG+1:IGPTOTG+ILEN)
+          ENDIF
+          IGPTOTG=IGPTOTG+YDCV%STRUCT%NGPTOTL(JSCALE+YDCV%STRUCT%NSCALES-YDCV%NSCALES,JA,JB)
         ENDDO
       ENDDO
     ENDDO
-    if (igptotg /= sum(ydcv%struct%ngptotg(1+ydcv%struct%NSCALES-ydcv%nscales:))) &
+    IF (IGPTOTG /= SUM(YDCV%STRUCT%NGPTOTG(1+YDCV%STRUCT%NSCALES-YDCV%NSCALES:))) &
       & CALL ABOR1 ('assign_ar_jbcv: indexing problem')
-    ioff = igptotg
+    IOFF = IGPTOTG
   ENDIF
 ELSE 
   CALL ABOR1('Error: cannot assign array to control vector')
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_OPER_MOD:ASSIGN_AR_CV',1,ZHOOK_HANDLE)
-END SUBROUTINE assign_ar_jbcv
+END SUBROUTINE ASSIGN_AR_JBCV
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE assign_jbcv_ar(pvec,ydcv)
-REAL(KIND=JPRB), INTENT(OUT) :: pvec(:)
-TYPE(jb_control_vector), INTENT(IN) :: ydcv
+SUBROUTINE ASSIGN_JBCV_AR(PVEC,YDCV)
+REAL(KIND=JPRB), INTENT(OUT) :: PVEC(:)
+TYPE(JB_CONTROL_VECTOR), INTENT(IN) :: YDCV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_OPER_MOD:ASSIGN_JBCV_AR',0,ZHOOK_HANDLE)
-CALL check(ydcv)
-IF (SIZE(pvec) == ydcv%nsizel) then
-  pvec = ydcv%data
+CALL CHECK(YDCV)
+IF (SIZE(PVEC) == YDCV%NSIZEL) THEN
+  PVEC = YDCV%DATA
 ELSE 
   CALL ABOR1('Error: cannot assign control vector to array')
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_OPER_MOD:ASSIGN_JBCV_AR',1,ZHOOK_HANDLE)
-END SUBROUTINE assign_jbcv_ar
+END SUBROUTINE ASSIGN_JBCV_AR
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE inverse_jbcv(ydcv)
-TYPE(jb_control_vector), INTENT(INOUT) :: ydcv
+SUBROUTINE INVERSE_JBCV(YDCV)
+TYPE(JB_CONTROL_VECTOR), INTENT(INOUT) :: YDCV
 
 ! divide_cv fails on zero, inverse sets output to zero.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_OPER_MOD:INVERSE_JBCV',0,ZHOOK_HANDLE)
-CALL check(ydcv)
-WHERE (ydcv%data == 0.0_JPRB)
-  ydcv%data = 0.0_JPRB
+CALL CHECK(YDCV)
+WHERE (YDCV%DATA == 0.0_JPRB)
+  YDCV%DATA = 0.0_JPRB
 ELSEWHERE
-  ydcv%data = 1.0_JPRB/ydcv%data
+  YDCV%DATA = 1.0_JPRB/YDCV%DATA
 ENDWHERE
 
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_OPER_MOD:INVERSE_JBCV',1,ZHOOK_HANDLE)
-END SUBROUTINE inverse_jbcv
+END SUBROUTINE INVERSE_JBCV
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE inverse_jbcv_jbcv(ydin,ydout)
-TYPE(jb_control_vector), INTENT(IN)    :: ydin
-TYPE(jb_control_vector), INTENT(INOUT) :: ydout
+SUBROUTINE INVERSE_JBCV_JBCV(YDIN,YDOUT)
+TYPE(JB_CONTROL_VECTOR), INTENT(IN)    :: YDIN
+TYPE(JB_CONTROL_VECTOR), INTENT(INOUT) :: YDOUT
 
 ! divide_cv fails on zero, inverse sets output to zero.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_OPER_MOD:INVERSE_JBCV_JBCV',0,ZHOOK_HANDLE)
-CALL check(ydin,ydout)
+CALL CHECK(YDIN,YDOUT)
 
-WHERE (ydin%data == 0.0_JPRB)
-  ydout%data = 0.0_JPRB
+WHERE (YDIN%DATA == 0.0_JPRB)
+  YDOUT%DATA = 0.0_JPRB
 ELSEWHERE
-  ydout%data = 1.0_JPRB/ydin%data
+  YDOUT%DATA = 1.0_JPRB/YDIN%DATA
 ENDWHERE
 
 IF (LHOOK) CALL DR_HOOK('JB_CONTROL_VECTORS_OPER_MOD:INVERSE_JBCV_JBCV',1,ZHOOK_HANDLE)
-END SUBROUTINE inverse_jbcv_jbcv
+END SUBROUTINE INVERSE_JBCV_JBCV
 
 ! ------------------------------------------------------------------
 

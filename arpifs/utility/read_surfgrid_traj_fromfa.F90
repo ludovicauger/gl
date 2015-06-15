@@ -1,4 +1,4 @@
-SUBROUTINE READ_SURFGRID_TRAJ_FROMFA(KSTEP,PTRAJ_SRFC)
+SUBROUTINE READ_SURFGRID_TRAJ_FROMFA(YDSURF,KSTEP,PTRAJ_SRFC)
 
 !     ----------------------------------------------------------------------
 !     Purpose.
@@ -25,8 +25,10 @@ SUBROUTINE READ_SURFGRID_TRAJ_FROMFA(KSTEP,PTRAJ_SRFC)
 !       K. Yessad (04-Apr-2007): adapt to new data flux.
 !       R. El Khatib  26-Nov-2008  Cleaning
 !       K. Yessad (July 2014): Move some variables.
+!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF, GPOPER
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
@@ -36,17 +38,15 @@ USE YOMDIM   , ONLY : YRDIM
 USE YOMTRAJ  , ONLY : NGP5
 USE YOMGEM   , ONLY : YRGEM
 USE YOMOPH   , ONLY : YROPH
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF, GPOPER
 
 !     ----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRAJ_SRFC(YRDIM%NPROMA,NGP5,YRDIM%NGPBLKS) 
-
 !     ----------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IFILE
 INTEGER(KIND=JPIM) :: IBL, ICEND, JKGLO
 INTEGER(KIND=JPIM) :: IULTRAJHR
@@ -117,7 +117,7 @@ IF (KSTEP>0) THEN
   ! k.y.: for the time being, this call to SUGRIDA reads all the grid-point
   !       surface fields, but actually only those with attribute 
   !       Y[group]_[var]%Y[var]%ITRAJ equal to 1 are necessary.
-  CALL SUGRIDA(IFILE)
+  CALL SUGRIDA(YDSURF,IFILE)
 
   ! * Restore the initial content of CFNTRAJHR and NULTRAJHR
   CFNTRAJHR=CLFNTRAJHR_SAVE
@@ -133,7 +133,7 @@ IF (KSTEP>0) THEN
   DO JKGLO=1,NGPTOT,NPROMA
     IBL=(JKGLO-1)/NPROMA+1
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    CALL GPOPER('TRAJSTORE',YRSURF,KBL=IBL,PFIELD=ZTEMP)
+    CALL GPOPER('TRAJSTORE',YDSURF,KBL=IBL,PFIELD=ZTEMP)
     PTRAJ_SRFC(1:ICEND,1:NGP5,IBL)=ZTEMP(1:ICEND,1:NGP5)
   ENDDO
 

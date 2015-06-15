@@ -1,4 +1,4 @@
-SUBROUTINE TLTEST(YDINCR)
+SUBROUTINE TLTEST(YDFIELDS,YDMTRAJ,YDINCR)
 
 !     Purpose:
 !     --------
@@ -18,8 +18,11 @@ SUBROUTINE TLTEST(YDINCR)
 !      - adapt option LTRAJHR to METEO-FRANCE configurations.
 !      M.Fisher 15-Feb-2013 CVA_DATA
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMLUN  , ONLY: NULOUT, NULERR
@@ -45,21 +48,21 @@ USE YOERAD  , ONLY: YRERAD
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)       :: YDMTRAJ
 TYPE(CONTROL_VECTOR), INTENT(IN) :: YDINCR
-
 ! ----------------------------------------------------------------------
-
-INTEGER(KIND=JPIM), PARAMETER :: idia=5
-INTEGER(KIND=JPIM), PARAMETER :: itermax=8
-TYPE(control_vector) :: YLX
-TYPE(spectral_field) :: YLSPTLM, YLSPNL0, YLSPNL1, YLSPDIF, YLSPERR
-LOGICAL :: llsub, lldfi, lltra,lltra_alti,lltra_surf, llphy, llpli, lltrap, llobs
-INTEGER(KIND=JPIM) :: iter4d,isim4d,istop,iter,jter,jf,js,jl,jdia
-INTEGER(KIND=JPIM) :: incs,incl,il,is
-REAL(KIND=JPRB) :: za,zd,zeps
-REAL(KIND=JPRB) :: ztlm(CVA_DATA%NVA3D+CVA_DATA%NVA2D), zerr(CVA_DATA%NVA3D+CVA_DATA%NVA2D,itermax)
-REAL(KIND=JPRB) :: zdia(CVA_DATA%NVA3D,idia,itermax)
-INTEGER(KIND=JPIM) :: indx(idia),ilev(idia)
+INTEGER(KIND=JPIM), PARAMETER :: IDIA=5
+INTEGER(KIND=JPIM), PARAMETER :: ITERMAX=8
+TYPE(CONTROL_VECTOR) :: YLX
+TYPE(SPECTRAL_FIELD) :: YLSPTLM, YLSPNL0, YLSPNL1, YLSPDIF, YLSPERR
+LOGICAL :: LLSUB, LLDFI, LLTRA,LLTRA_ALTI,LLTRA_SURF, LLPHY, LLPLI, LLTRAP, LLOBS
+INTEGER(KIND=JPIM) :: ITER4D,ISIM4D,ISTOP,ITER,JTER,JF,JS,JL,JDIA
+INTEGER(KIND=JPIM) :: INCS,INCL,IL,IS
+REAL(KIND=JPRB) :: ZA,ZD,ZEPS
+REAL(KIND=JPRB) :: ZTLM(CVA_DATA%NVA3D+CVA_DATA%NVA2D), ZERR(CVA_DATA%NVA3D+CVA_DATA%NVA2D,ITERMAX)
+REAL(KIND=JPRB) :: ZDIA(CVA_DATA%NVA3D,IDIA,ITERMAX)
+INTEGER(KIND=JPIM) :: INDX(IDIA),ILEV(IDIA)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------
@@ -78,6 +81,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TLTEST',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & LPHYLIN=>YREPHLI%LPHYLIN, &
@@ -96,22 +101,22 @@ WRITE(NULOUT,*)'TLTEST ----------------------------------'
 
 ! Initialize
 ! -----------
-zeps=EPSILON(zeps)
-iter4d=NITER4D
-isim4d=NSIM4D
-llsub =JB_STRUCT%JB_DATA%LSUBBG
-lldfi =LJCDFI
-lltra =LTRAJHR
-lltra_alti =LTRAJHR_ALTI
-lltra_surf =LTRAJHR_SURF
-llphy =LEPHYS
-lltrap=LETRAJP
-llpli =LPHYLIN
-llobs=LOBS
+ZEPS=EPSILON(ZEPS)
+ITER4D=NITER4D
+ISIM4D=NSIM4D
+LLSUB =JB_STRUCT%JB_DATA%LSUBBG
+LLDFI =LJCDFI
+LLTRA =LTRAJHR
+LLTRA_ALTI =LTRAJHR_ALTI
+LLTRA_SURF =LTRAJHR_SURF
+LLPHY =LEPHYS
+LLTRAP=LETRAJP
+LLPLI =LPHYLIN
+LLOBS=LOBS
 NITER4D=1
 NSIM4D =1
-JB_STRUCT%JB_DATA%LSUBBG =.false.
-LJCDFI =.false.
+JB_STRUCT%JB_DATA%LSUBBG =.FALSE.
+LJCDFI =.FALSE.
 
 CALL ALLOCATE_CTLVEC(YLX)
 CALL ALLOCATE_SPEC(YLSPTLM,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
@@ -120,24 +125,24 @@ CALL ALLOCATE_SPEC(YLSPNL1,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%N
 CALL ALLOCATE_SPEC(YLSPDIF,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
 CALL ALLOCATE_SPEC(YLSPERR,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,CVA_DATA%NGRBVAR)
 
-incs=INT((YLSPTLM%NSPEC2*(idia-1))/idia)
-incl=INT(YLSPTLM%NFLEVL/idia)
-IF (incs<1) incs=1
-IF (incl<1) incl=1
-is=1
-il=1
-DO jdia=1,idia
-  is=is+incs
-  IF (is>YLSPTLM%NSPEC2) is=is-YLSPTLM%NSPEC2
-  indx(jdia)=is
-  il=il+incl
-  IF (il>YLSPTLM%NFLEVL) il=il-YLSPTLM%NFLEVL
-  ilev(jdia)=il
+INCS=INT((YLSPTLM%NSPEC2*(IDIA-1))/IDIA)
+INCL=INT(YLSPTLM%NFLEVL/IDIA)
+IF (INCS<1) INCS=1
+IF (INCL<1) INCL=1
+IS=1
+IL=1
+DO JDIA=1,IDIA
+  IS=IS+INCS
+  IF (IS>YLSPTLM%NSPEC2) IS=IS-YLSPTLM%NSPEC2
+  INDX(JDIA)=IS
+  IL=IL+INCL
+  IF (IL>YLSPTLM%NFLEVL) IL=IL-YLSPTLM%NFLEVL
+  ILEV(JDIA)=IL
 ENDDO
 SELECT CASE (NPHYS_TLTEST)
 CASE(0)
-  LEPHYS =.false.
-  LETRAJP=.false.
+  LEPHYS =.FALSE.
+  LETRAJP=.FALSE.
   WRITE(NULOUT,*)'TLTEST Running without physics'
 CASE(1)
   LEPHYS =LETRAJP
@@ -150,9 +155,9 @@ CASE DEFAULT
   CALL ABOR1('TLTEST: Error NPHYS_TLTEST')
 END SELECT
 IF (NSTOP_TLTEST>=0) THEN
-  istop = NSTOP
+  ISTOP = NSTOP
   NSTOP = NSTART + NSTOP_TLTEST - 1
-  IF (NSTOP>istop) CALL ABOR1('TLTEST: NSTOP_TLTEST is too large')
+  IF (NSTOP>ISTOP) CALL ABOR1('TLTEST: NSTOP_TLTEST is too large')
 ENDIF
 WRITE(NULOUT,*)'TLTEST Running for',NSTOP-NSTART+1,'time-steps.'
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
@@ -161,27 +166,27 @@ WRITE(NULOUT,*)'TLTEST LETRAJP,LEPHYS,LPHYLIN=',LETRAJP,LEPHYS,LPHYLIN
 
 ! Run nonlinear model and get trajectory
 ! --------------------------------------
-LTRAJHR   =.false.
-LTRAJHR_ALTI   =.false.
-LTRAJHR_SURF   =.false.
-LTRAJSAVE =.true.
-LTRAJRESET=.true.
-LOBS=.false.
+LTRAJHR   =.FALSE.
+LTRAJHR_ALTI   =.FALSE.
+LTRAJHR_SURF   =.FALSE.
+LTRAJSAVE =.TRUE.
+LTRAJRESET=.TRUE.
+LOBS=.FALSE.
 N1SDI=1
 
 WRITE(NULOUT,*)'TLTEST Calling nonlinear model 0'
-CALL RESTART_CNT3
+CALL RESTART_CNT3(YDFIELDS)
 
 YLX=0.0_JPRB
-CALL CHAVARIN(YLX)
-CALL ADDFGS
+CALL CHAVARIN(YDMTRAJ,YDGFL,YDGMV,YLX)
+CALL ADDFGS(YDGMV,YDGMV5)
 
-CALL CNT3
+CALL CNT3(YDFIELDS,YDMTRAJ)
 
-LTRAJSAVE =.false.
-LTRAJRESET=.false.
+LTRAJSAVE =.FALSE.
+LTRAJRESET=.FALSE.
 
-CALL STATE2SPEC(YLSPNL0)
+CALL STATE2SPEC(YDGFL,YLSPNL0)
 CALL SPECTRAL_NORM(YLSPNL0,'TLTEST NL 0')
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
 
@@ -190,43 +195,43 @@ WRITE(NULOUT,*)'TLTEST ----------------------------------'
 WRITE(NULOUT,*)'TLTEST Calling linear model'
 
 LTLINT=.TRUE.
-CALL RESTART_CNT3
+CALL RESTART_CNT3(YDFIELDS)
 
 YLX=YDINCR
-CALL CHAVARIN(YLX)
+CALL CHAVARIN(YDMTRAJ,YDGFL,YDGMV,YLX)
 
-CALL CNT3TL
+CALL CNT3TL(YDFIELDS,YDMTRAJ)
 LTLINT=.FALSE.
 
-CALL STATE2SPEC(YLSPTLM)
-CALL SPECTRAL_NORM(YLSPTLM,'TLTEST TL  ',ztlm)
+CALL STATE2SPEC(YDGFL,YLSPTLM)
+CALL SPECTRAL_NORM(YLSPTLM,'TLTEST TL  ',ZTLM)
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
 
 ! ---------------------------
 ! Loop over perturbation size
 ! ---------------------------
-IF (ANY(ztlm(:)<=zeps)) THEN
-  iter=1  ! Do only once if perturbation is zero.
+IF (ANY(ZTLM(:)<=ZEPS)) THEN
+  ITER=1  ! Do only once if perturbation is zero.
 ELSE
-  iter=itermax
+  ITER=ITERMAX
 ENDIF
 N1SDI=0
 
-za=1.0_JPRB
-DO jter=1,iter
+ZA=1.0_JPRB
+DO JTER=1,ITER
 
 ! Run nonlinear model from trajectory+increment
 ! ---------------------------------------------
-  WRITE(NULOUT,'(A,ES8.2)')' TLTEST Calling nonlinear model za=',za
-  CALL RESTART_CNT3
+  WRITE(NULOUT,'(A,ES8.2)')' TLTEST Calling nonlinear model za=',ZA
+  CALL RESTART_CNT3(YDFIELDS)
 
-  YLX%data(:)=za*YDINCR%data(:)
-  CALL CHAVARIN(YLX)
-  CALL ADDFGS
+  YLX%DATA(:)=ZA*YDINCR%DATA(:)
+  CALL CHAVARIN(YDMTRAJ,YDGFL,YDGMV,YLX)
+  CALL ADDFGS(YDGMV,YDGMV5)
 
-  CALL CNT3
+  CALL CNT3(YDFIELDS,YDMTRAJ)
 
-  CALL STATE2SPEC(YLSPNL1)
+  CALL STATE2SPEC(YDGFL,YLSPNL1)
 
 ! Calculate diagnostics
 ! ---------------------
@@ -234,65 +239,65 @@ DO jter=1,iter
   YLSPDIF%SP3D=YLSPNL1%SP3D-YLSPNL0%SP3D
   YLSPDIF%SP2D=YLSPNL1%SP2D-YLSPNL0%SP2D
 
-  zd=1.0_JPRB/za
-  YLSPDIF%SP3D=zd*YLSPDIF%SP3D
-  YLSPDIF%SP2D=zd*YLSPDIF%SP2D
+  ZD=1.0_JPRB/ZA
+  YLSPDIF%SP3D=ZD*YLSPDIF%SP3D
+  YLSPDIF%SP2D=ZD*YLSPDIF%SP2D
 
 ! Error norm
   YLSPERR%SP3D=YLSPDIF%SP3D-YLSPTLM%SP3D
   YLSPERR%SP2D=YLSPDIF%SP2D-YLSPTLM%SP2D
-  CALL SPECTRAL_NORM(YLSPERR,zerr(:,jter))
+  CALL SPECTRAL_NORM(YLSPERR,ZERR(:,JTER))
 
 ! Error coef
-  DO jdia=1,idia
-    jl=ilev(jdia)
-    js=indx(jdia)
-    DO jf=1,YLSPERR%NS3D
-      IF (YLSPTLM%SP3D(jl,js,jf)/=0.0_JPRB) THEN
-        zdia(jf,jdia,jter) = YLSPDIF%SP3D(jl,js,jf) / YLSPTLM%SP3D(jl,js,jf)
+  DO JDIA=1,IDIA
+    JL=ILEV(JDIA)
+    JS=INDX(JDIA)
+    DO JF=1,YLSPERR%NS3D
+      IF (YLSPTLM%SP3D(JL,JS,JF)/=0.0_JPRB) THEN
+        ZDIA(JF,JDIA,JTER) = YLSPDIF%SP3D(JL,JS,JF) / YLSPTLM%SP3D(JL,JS,JF)
       ELSE
-        zdia(jf,jdia,jter) = 123456789.0_JPRB
+        ZDIA(JF,JDIA,JTER) = 123456789.0_JPRB
       ENDIF
     ENDDO
   ENDDO
 
-  za=za/10.0_JPRB
+  ZA=ZA/10.0_JPRB
 ENDDO
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
 WRITE(NULOUT,*)'TLTEST End Loop'
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
 
-IF (ANY(ztlm(:)<=zeps)) THEN
+IF (ANY(ZTLM(:)<=ZEPS)) THEN
   WRITE(NULOUT,*)'TLTEST Perturbation too small'
 ELSE
   WRITE(NULOUT,*)'TLTEST               Vor        Div        ', &
    & 'Tem        Hum         O3       S.Pres'  
-  DO jter=1,iter
-    zerr(:,jter)=zerr(:,jter)/ztlm(:)
-    WRITE(NULOUT,'(A,6(2X,ES9.3))')' TLTEST Rel Error:',zerr(:,jter)
+  DO JTER=1,ITER
+    ZERR(:,JTER)=ZERR(:,JTER)/ZTLM(:)
+    WRITE(NULOUT,'(A,6(2X,ES9.3))')' TLTEST Rel Error:',ZERR(:,JTER)
   ENDDO
 ENDIF
 
-DO jdia=1,idia
+DO JDIA=1,IDIA
   WRITE(NULOUT,*)'TLTEST -----------------------------------------------'
-  WRITE(NULOUT,*)'TLTEST Convergence test, level=',ilev(jdia), &
-   & ' spectral index=',indx(jdia)  
+  WRITE(NULOUT,*)'TLTEST Convergence test, level=',ILEV(JDIA), &
+   & ' spectral index=',INDX(JDIA)  
   WRITE(NULOUT,*)'TLTEST       Vorticity    Divergence    Temperature  ', &
    & '  Humidity        Ozone'  
-  DO jter=1,iter
-    WRITE(NULOUT,'(A,5(2X,F12.10))')' TLTEST T1',zdia(:,jdia,jter)  
+  DO JTER=1,ITER
+    WRITE(NULOUT,'(A,5(2X,F12.10))')' TLTEST T1',ZDIA(:,JDIA,JTER)  
   ENDDO
 ENDDO
 
 ! ------------------------------------------------------------------
 ! Run nonlinear model to restore trajectory
 ! -----------------------------------------
-LTRAJHR=lltra
-LTRAJHR_ALTI=lltra_alti
-LTRAJHR_SURF=lltra_surf
-LEPHYS =llphy
-LPHYLIN=llpli
-LETRAJP=lltrap
+LTRAJHR=LLTRA
+LTRAJHR_ALTI=LLTRA_ALTI
+LTRAJHR_SURF=LLTRA_SURF
+LEPHYS =LLPHY
+LPHYLIN=LLPLI
+LETRAJP=LLTRAP
 !rg uncomment following lines
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
 WRITE(NULOUT,*)'TLTEST Restoring trajectory'
@@ -300,17 +305,17 @@ WRITE(NULOUT,*)'TLTEST Restoring trajectory'
 N1SDI=1
 NITER4D=0
 NSIM4D =0
-LPRTTRAJ  =.true.
-LTRAJSAVE =.true.
-LTRAJRESET=.true.
-CALL RESTART_CNT3
+LPRTTRAJ  =.TRUE.
+LTRAJSAVE =.TRUE.
+LTRAJRESET=.TRUE.
+CALL RESTART_CNT3(YDFIELDS)
 
-CALL CNT3
+CALL CNT3(YDFIELDS,YDMTRAJ)
 !rg uncomment finished
-LPRTTRAJ  =.false.
-LTRAJSAVE =.false.
-LTRAJRESET=.false.
-LOBS=llobs
+LPRTTRAJ  =.FALSE.
+LTRAJSAVE =.FALSE.
+LTRAJRESET=.FALSE.
+LOBS=LLOBS
 !reset  radiation setting like in cva1
 IF (LEPHYS.AND.LERADSW2) THEN
     IF (NSW > 2) NSW=2
@@ -326,17 +331,18 @@ CALL DEALLOCATE_SPEC(YLSPNL0)
 CALL DEALLOCATE_SPEC(YLSPNL1)
 CALL DEALLOCATE_SPEC(YLSPDIF)
 CALL DEALLOCATE_SPEC(YLSPERR)
-NITER4D=iter4d
-NSIM4D =isim4d
-JB_STRUCT%JB_DATA%LSUBBG =llsub
-LJCDFI =lldfi
-IF (NSTOP_TLTEST>0) NSTOP=istop
+NITER4D=ITER4D
+NSIM4D =ISIM4D
+JB_STRUCT%JB_DATA%LSUBBG =LLSUB
+LJCDFI =LLDFI
+IF (NSTOP_TLTEST>0) NSTOP=ISTOP
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
 WRITE(NULOUT,*)'TLTEST End Tangent Linear Test'
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
 
 ! ----------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TLTEST',1,ZHOOK_HANDLE)
 END SUBROUTINE TLTEST

@@ -1,5 +1,5 @@
-SUBROUTINE SURFBC_LAYER( KDIM, PAUX, &
- &  LLKEYS,PSURF,SURFL)
+SUBROUTINE SURFBC_LAYER(YDSURF, KDIM, PAUX, &
+  & LLKEYS,PSURF,SURFL)
 
 !**** *SURFBC_LAYER* - Layer routine calling SURFBC scheme
 
@@ -40,29 +40,29 @@ SUBROUTINE SURFBC_LAYER( KDIM, PAUX, &
 !      Original : 2012-11-29  F. VANA (c) ECMWF
 
 !     MODIFICATIONS.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  , ONLY : JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOEPHY    , ONLY : YREPHY
 USE YOMPHYDER , ONLY : DIMENSION_TYPE, AUX_TYPE, KEYS_LOCAL_TYPE, &
-  &  SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
+   & SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (KEYS_LOCAL_TYPE)         , INTENT(INOUT) :: LLKEYS
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (SURF_AND_MORE_LOCAL_TYPE), INTENT(INOUT) :: SURFL
-
 !-----------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -73,7 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SURFBC_LAYER',0,ZHOOK_HANDLE)
 ASSOCIATE(YSURF=>YREPHY%YSURF, &
- & YSD_VF=>YRSURF%YSD_VF, YSP_SL=>YRSURF%YSP_SL)
+ & YSD_VF=>YDSURF%YSD_VF, YSP_SL=>YDSURF%YSP_SL)
 
 !     ------------------------------------------------------------------
 

@@ -1,7 +1,7 @@
-SUBROUTINE m7_equil &
-  & (kidia  , kfdia , klon  , klev, &
-  &  prelhum, paerml, paernl, &
-  &  pm6rp  , pm6dry, phplus, pww , prhop  , ptp1  )
+SUBROUTINE M7_EQUIL &
+  & (KIDIA  , KFDIA , KLON  , KLEV, &
+  &  PRELHUM, PAERML, PAERNL, &
+  &  PM6RP  , PM6DRY, PHPLUS, PWW , PRHOP  , PTP1  )
   !
   !**** *m7_equil* calculates the ambient radii of accumulation 
   !                and coarse mode particles in presence of sea salt
@@ -53,11 +53,11 @@ SUBROUTINE m7_equil &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YO_AERO_M7 ,ONLY : naermod, nsol,    nss,     nmod,      &
-  &                    wnacl,   wna2so4, wnahso4, wh2so4,    &
-  &                    ddust,   dbc,     doc,     dnacl,     &
-  &                    dna2so4, dnahso4, dh2so4,  dh2o,      &
-  &                    ram2cmr, r_kcal,  crh,     avo
+USE YO_AERO_M7 ,ONLY : NAERMOD, NSOL,    NSS,     NMOD,      &
+  &                    WNACL,   WNA2SO4, WNAHSO4, WH2SO4,    &
+  &                    DDUST,   DBC,     DOC,     DNACL,     &
+  &                    DNA2SO4, DNAHSO4, DH2SO4,  DH2O,      &
+  &                    RAM2CMR, R_KCAL,  CRH,     AVO
 
 USE YOMCST    ,ONLY : RPI
 
@@ -91,36 +91,36 @@ USE YOMCST    ,ONLY : RPI
 
   !--- Parameters:
 
-INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev
+INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
-REAL(KIND=JPRB),INTENT(IN) :: prelhum(klon ,klev),        ptp1(klon ,klev)       , &
-  &                           paerml(klon ,klev,naermod), paernl(klon ,klev,nmod)
+REAL(KIND=JPRB),INTENT(IN) :: PRELHUM(KLON ,KLEV),        PTP1(KLON ,KLEV)       , &
+  &                           PAERML(KLON ,KLEV,NAERMOD), PAERNL(KLON ,KLEV,NMOD)
 
-REAL(KIND=JPRB),INTENT(OUT) :: pm6rp(klon ,klev,nmod),     pm6dry(klon ,klev,nsol), &
-  &                            prhop(klon ,klev,nmod),     pww(klon ,klev,nmod)
+REAL(KIND=JPRB),INTENT(OUT) :: PM6RP(KLON ,KLEV,NMOD),     PM6DRY(KLON ,KLEV,NSOL), &
+  &                            PRHOP(KLON ,KLEV,NMOD),     PWW(KLON ,KLEV,NMOD)
 
-REAL(KIND=JPRB),INTENT(INOUT) :: phplus(klon ,klev,nss)       
+REAL(KIND=JPRB),INTENT(INOUT) :: PHPLUS(KLON ,KLEV,NSS)       
 
   !--- Local variables:
 
-INTEGER(KIND=JPIM) :: i,           jl,            jk,           jmod
+INTEGER(KIND=JPIM) :: I,           JL,            JK,           JMOD
 
-REAL(KIND=JPRB) :: zaw,         zvolw,         zdryvol,      zdrymass,  &
-  &                zkw,         zdryvol_mean,  zambvol_mean
+REAL(KIND=JPRB) :: ZAW,         ZVOLW,         ZDRYVOL,      ZDRYMASS,  &
+  &                ZKW,         ZDRYVOL_MEAN,  ZAMBVOL_MEAN
 
-REAL(KIND=JPRB) :: zmm(5),      zmmr(5),       zmol(5),      zmo(4),    &
-  &                zmmt(4)
+REAL(KIND=JPRB) :: ZMM(5),      ZMMR(5),       ZMOL(5),      ZMO(4),    &
+  &                ZMMT(4)
   !   
   !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EQUIL',0,ZHOOK_HANDLE)
 
-  DO jmod=1,nss
-     DO jk=1,klev
-        DO jl=kidia,kfdia
+  DO JMOD=1,NSS
+     DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
 
-           IF ((paerml(jl,jk,jmod+12) > 1.E-15_JPRB) .AND. (paernl(jl,jk,jmod+2)>1.E-10_JPRB))  THEN
+           IF ((PAERML(JL,JK,JMOD+12) > 1.E-15_JPRB) .AND. (PAERNL(JL,JK,JMOD+2)>1.E-10_JPRB))  THEN
               !
               !--- 1) Dry Calculations: --------------------------------------------------
               !
@@ -128,18 +128,18 @@ IF (LHOOK) CALL DR_HOOK('M7_EQUIL',0,ZHOOK_HANDLE)
               !
               !--- Na, Cl:
               !
-              zmm(1)=paerml(jl,jk,jmod+12)*1.E-6_JPRB / wnacl       ! n(Na)    [mole m-3]
-              zmm(2)=paerml(jl,jk,jmod+12)*1.E-6_JPRB / wnacl       ! n(Cl)    [mole m-3]
+              ZMM(1)=PAERML(JL,JK,JMOD+12)*1.E-6_JPRB / WNACL       ! n(Na)    [mole m-3]
+              ZMM(2)=PAERML(JL,JK,JMOD+12)*1.E-6_JPRB / WNACL       ! n(Cl)    [mole m-3]
               !      [         g m-3           ] / [g mole-1]           = [mole m-3]
               !
               !--- SO4--:
               !
-              zmm(3)=paerml(jl,jk,jmod+2) *1.E+6_JPRB / avo         ! n(H2SO4) [mole m-3]
+              ZMM(3)=PAERML(JL,JK,JMOD+2) *1.E+6_JPRB / AVO         ! n(H2SO4) [mole m-3]
               !      [      m-3                ] / [mole-1]             = [mole m-3]
               !
               !--- HSO4-:
               !
-              zmm(4)=0._JPRB                                        ! n(HSO4)  [mole m-3]
+              ZMM(4)=0._JPRB                                        ! n(HSO4)  [mole m-3]
               !
               !--- 1.2) Calculation of the concentration of the different species:
               !         The ions are supposed to be arranged such that
@@ -147,48 +147,48 @@ IF (LHOOK) CALL DR_HOOK('M7_EQUIL',0,ZHOOK_HANDLE)
               !         Na2SO4, the remaining sodium is associated to Cl
               !         in form of NaCl.
               !
-              zmmt(1)=zmm(1)                        ! n(Na)  
-              zmmt(3)=zmm(3)                        ! n(SO4)    
+              ZMMT(1)=ZMM(1)                        ! n(Na)  
+              ZMMT(3)=ZMM(3)                        ! n(SO4)    
               !
-              zmmr(3)=MIN(zmmt(1)/2._JPRB , zmmt(3))     ! n(Na2SO4) 
-              zmmt(1)=zmmt(1)-2._JPRB*zmmr(3)             ! Remaining n(Na) after association
+              ZMMR(3)=MIN(ZMMT(1)/2._JPRB , ZMMT(3))     ! n(Na2SO4) 
+              ZMMT(1)=ZMMT(1)-2._JPRB*ZMMR(3)             ! Remaining n(Na) after association
                                                     ! with Na2SO4: n(Na)=n(Na)-2*n(Na2SO4)
               !
-              zmmr(1)=MIN(zmm(2),zmmt(1))           ! n(NaCl) 
+              ZMMR(1)=MIN(ZMM(2),ZMMT(1))           ! n(NaCl) 
               !
-              zmm(2)=zmmr(1)                        ! n(Cl) bound in NaCl, the rest is
+              ZMM(2)=ZMMR(1)                        ! n(Cl) bound in NaCl, the rest is
                                                     ! assumed to evaporate in presence of SO4
               !
-              zmmr(2)=0._JPRB                            ! n(NaHSO4)
+              ZMMR(2)=0._JPRB                            ! n(NaHSO4)
               !
-              zmmr(4)=zmm(3)-zmmr(2)-zmmr(3)        ! n(H2-SO4)(t)=n(H2SO4)(t0)-n(NaHSO4)-n(Na2SO4)
+              ZMMR(4)=ZMM(3)-ZMMR(2)-ZMMR(3)        ! n(H2-SO4)(t)=n(H2SO4)(t0)-n(NaHSO4)-n(Na2SO4)
               !                                     ! as n(H2SO4)(t0)=n(SO4--)(t0)
               !
               !--- 1.3) Total aerosol dry volume [cm3/m3]:
               !
-              zdryvol= zmmr(1)*wnacl/dnacl               + &
-                &      zmmr(2)*wnahso4/dnahso4           + &
-                &      zmmr(3)*wna2so4/dna2so4           + &
-                &      zmmr(4)*wh2so4/dh2so4             + &
-                &      paerml(jl,jk,jmod+14)*1.e-6_JPRB/ddust + &
-                &      paerml(jl,jk,jmod+5) *1.e-6_JPRB/dbc   + &
-                &      paerml(jl,jk,jmod+9) *1.e-6_JPRB/doc
+              ZDRYVOL= ZMMR(1)*WNACL/DNACL               + &
+                &      ZMMR(2)*WNAHSO4/DNAHSO4           + &
+                &      ZMMR(3)*WNA2SO4/DNA2SO4           + &
+                &      ZMMR(4)*WH2SO4/DH2SO4             + &
+                &      PAERML(JL,JK,JMOD+14)*1.E-6_JPRB/DDUST + &
+                &      PAERML(JL,JK,JMOD+5) *1.E-6_JPRB/DBC   + &
+                &      PAERML(JL,JK,JMOD+9) *1.E-6_JPRB/DOC
               !
               !--- 1.4) Mean aerosol dry volume [cm+3]:
-              zdryvol_mean = zdryvol    / (paernl(jl,jk,jmod+2)*1.E6_JPRB)
+              ZDRYVOL_MEAN = ZDRYVOL    / (PAERNL(JL,JK,JMOD+2)*1.E6_JPRB)
               ! [cm+3]     = [cm+3/m+3] /  [         m-3            ]
               !
               !--- 1.5) Dry radius [cm]:
               !
-              pm6dry(jl,jk,jmod+2)=((3._JPRB/(4._JPRB*rpi))*zdryvol_mean)**(1._JPRB/3._JPRB) * ram2cmr(jmod+2)
+              PM6DRY(JL,JK,JMOD+2)=((3._JPRB/(4._JPRB*RPI))*ZDRYVOL_MEAN)**(1._JPRB/3._JPRB) * RAM2CMR(JMOD+2)
               !
               !--- 1.6) Total aerosol dry mass [gr/m3]:
               !
-              zdrymass= zmmr(1)*wnacl                    + &
-                &       zmmr(2)*wnahso4                  + &
-                &       zmmr(3)*wna2so4                  + &
-                &       zmmr(4)*wh2so4                   + &
-                &       paerml(jl,jk,jmod+14)*1.e-6_JPRB      + & ! Dust
+              ZDRYMASS= ZMMR(1)*WNACL                    + &
+                &       ZMMR(2)*WNAHSO4                  + &
+                &       ZMMR(3)*WNA2SO4                  + &
+                &       ZMMR(4)*WH2SO4                   + &
+                &       PAERML(JL,JK,JMOD+14)*1.E-6_JPRB      + & ! Dust
                 &       paerml(jl,jk,jmod+5)*1.e-6_JPRB       + & ! Black Carbon
                 &       paerml(jl,jk,jmod+9)*1.e-6_JPRB           ! Organic Carbon
               !
@@ -199,15 +199,15 @@ IF (LHOOK) CALL DR_HOOK('M7_EQUIL',0,ZHOOK_HANDLE)
               !    If RH is smaller than the Critical Relative Humidity 
               !    (currently crh=0.45) the equilibrium radius is set to the dry radius:
 
-              IF (prelhum(jl,jk) < crh) THEN
+              IF (PRELHUM(JL,JK) < CRH) THEN
                  !
-                 phplus(jl,jk,jmod)  = 0._JPRB 
+                 PHPLUS(JL,JK,JMOD)  = 0._JPRB 
                  !
-                 pww(jl,jk,jmod+2)     = 0._JPRB
+                 PWW(JL,JK,JMOD+2)     = 0._JPRB
                  !
-                 pm6rp(jl,jk,jmod+2) = pm6dry(jl,jk,jmod+2)
+                 PM6RP(JL,JK,JMOD+2) = PM6DRY(JL,JK,JMOD+2)
                  !
-                 prhop(jl,jk,jmod+2) = zdrymass/zdryvol
+                 PRHOP(JL,JK,JMOD+2) = ZDRYMASS/ZDRYVOL
                  !
               ELSE
                  !
@@ -215,7 +215,7 @@ IF (LHOOK) CALL DR_HOOK('M7_EQUIL',0,ZHOOK_HANDLE)
                  !
                  !--- 2.1.1) Water activity:
                  !
-                 zaw=prelhum(jl,jk)
+                 ZAW=PRELHUM(JL,JK)
                  !
                  !--- 2.1.2) Molality as function of the water activity:
                  !           Currently sulfate is assumed to be fully dissociated,
@@ -225,40 +225,40 @@ IF (LHOOK) CALL DR_HOOK('M7_EQUIL',0,ZHOOK_HANDLE)
                  !
                  !--- NaCl:
                  
-                 zmo(1)=(-1.918004E2_JPRB+2.001540E3_JPRB*zaw-8.557205E3_JPRB*zaw**2           &
-                   &     +1.987670E4_JPRB*zaw**3-2.717192E4_JPRB*zaw**4+2.187103E4_JPRB*zaw**5 &
-                   &     -9.591577E3_JPRB*zaw**6+1.763672E3_JPRB*zaw**7                    )**2 
+                 ZMO(1)=(-1.918004E2_JPRB+2.001540E3_JPRB*ZAW-8.557205E3_JPRB*ZAW**2           &
+                   &     +1.987670E4_JPRB*ZAW**3-2.717192E4_JPRB*ZAW**4+2.187103E4_JPRB*ZAW**5 &
+                   &     -9.591577E3_JPRB*ZAW**6+1.763672E3_JPRB*ZAW**7                    )**2 
 
                  !--- NaHSO4:
 
-                 zmo(2)=(+4.662777E0_JPRB-1.128472E1_JPRB*zaw+7.049464E1_JPRB*zaw**2           &
-                   &     -2.788050E2_JPRB*zaw**3+6.103105E2_JPRB*zaw**4-7.409417E2_JPRB*zaw**5 & 
-                   &     +4.614577E2_JPRB*zaw**6-1.150735E2_JPRB*zaw**7                    )**2 
+                 ZMO(2)=(+4.662777E0_JPRB-1.128472E1_JPRB*ZAW+7.049464E1_JPRB*ZAW**2           &
+                   &     -2.788050E2_JPRB*ZAW**3+6.103105E2_JPRB*ZAW**4-7.409417E2_JPRB*ZAW**5 & 
+                   &     +4.614577E2_JPRB*ZAW**6-1.150735E2_JPRB*ZAW**7                    )**2 
 
                  !--- Na2SO4:
 
-                 zmo(3)=(-3.295311E3_JPRB+3.188349E4_JPRB*zaw-1.305168E5_JPRB*zaw**2           &
-                   &     +2.935608E5_JPRB*zaw**3-3.920423E5_JPRB*zaw**4+3.109519E5_JPRB*zaw**5 &
-                   &     -1.356439E5_JPRB*zaw**6+2.510249E4_JPRB*zaw**7                    )**2
+                 ZMO(3)=(-3.295311E3_JPRB+3.188349E4_JPRB*ZAW-1.305168E5_JPRB*ZAW**2           &
+                   &     +2.935608E5_JPRB*ZAW**3-3.920423E5_JPRB*ZAW**4+3.109519E5_JPRB*ZAW**5 &
+                   &     -1.356439E5_JPRB*ZAW**6+2.510249E4_JPRB*ZAW**7                    )**2
 
                  !--- H2-SO4:
                  
-                 zmo(4)=(+5.611895_JPRB-1.387446E1_JPRB*zaw+1.750682E1_JPRB*zaw**2             &
-                   &     +7.138146E1_JPRB*zaw**3-3.109173E2_JPRB*zaw**4+4.662288E2_JPRB*zaw**5 &
-                   &     -3.128612E2_JPRB*zaw**6+7.76097E1_JPRB*zaw**7                     )**2
+                 ZMO(4)=(+5.611895_JPRB-1.387446E1_JPRB*ZAW+1.750682E1_JPRB*ZAW**2             &
+                   &     +7.138146E1_JPRB*ZAW**3-3.109173E2_JPRB*ZAW**4+4.662288E2_JPRB*ZAW**5 &
+                   &     -3.128612E2_JPRB*ZAW**6+7.76097E1_JPRB*ZAW**7                     )**2
                  !
                  !
                  !--- 2.2) Calculation of the water content in kg water/m3 air:
                  !         (zmmr[mole/m3(air)]/zmo[mole/kg(water)] =zww[kg(water)/m3(air)]
                  !
-                 pww(jl,jk,jmod+2)=zmmr(1)/zmo(1)+zmmr(2)/zmo(2)+zmmr(3)/zmo(3)+zmmr(4)/zmo(4)
+                 PWW(JL,JK,JMOD+2)=ZMMR(1)/ZMO(1)+ZMMR(2)/ZMO(2)+ZMMR(3)/ZMO(3)+ZMMR(4)/ZMO(4)
                  !
                  !--- 2.3) Calculate the molality of the ions
                  !
                  !--- 2.3.1) For Na+, Cl-, SO4--, HSO4- :
                  !
-                 DO i=1,4
-                    zmol(i)=zmm(i)/pww(jl,jk,jmod+2)
+                 DO I=1,4
+                    ZMOL(I)=ZMM(I)/PWW(JL,JK,JMOD+2)
                  ENDDO
                  !
                  !--- 2.3.2) For h+ :
@@ -270,37 +270,37 @@ IF (LHOOK) CALL DR_HOOK('M7_EQUIL',0,ZHOOK_HANDLE)
                  !--- Calculate autodissociation constant (kw) for water:
                  !    (Seinfeld &Pandis (1998): Eq. (6.5) + Table 6.5)
 
-                 zkw=1.0E-14_JPRB*exp( (13.35_JPRB/r_kcal) * (1._JPRB/298._JPRB - 1._JPRB/ptp1(jl,jk)) )
+                 ZKW=1.0E-14_JPRB*EXP( (13.35_JPRB/R_KCAL) * (1._JPRB/298._JPRB - 1._JPRB/PTP1(JL,JK)) )
 
                  !--- Calculate molality of H+:
 
-                 zmol(5)=( (-zmol(1)+zmol(2)+2._JPRB*zmol(3)+zmol(4)) +                          &
-                   &      SQRT( (zmol(1)-zmol(2)-2._JPRB*zmol(3)-zmol(4))**2 + 4._JPRB*zkw ) ) / 2._JPRB
+                 ZMOL(5)=( (-ZMOL(1)+ZMOL(2)+2._JPRB*ZMOL(3)+ZMOL(4)) +                          &
+                   &      SQRT( (ZMOL(1)-ZMOL(2)-2._JPRB*ZMOL(3)-ZMOL(4))**2 + 4._JPRB*ZKW ) ) / 2._JPRB
                  !
                  !
-                 zmm(5)=zmol(5)*pww(jl,jk,jmod+2)
+                 ZMM(5)=ZMOL(5)*PWW(JL,JK,JMOD+2)
                  !
-                 phplus(jl,jk,jmod)=zmol(5)
+                 PHPLUS(JL,JK,JMOD)=ZMOL(5)
                  !
                  !
                  !--- 2.4) Calculation of the wet radius
                  !
                  !--- 2.4.1) Total water volume  [cm3/m3]:
                  !
-                 zvolw=pww(jl,jk,jmod+2)/(dh2o*1.E-3_JPRB)  ![cm3/m3]=[kg/m3]/([g/cm3]*[1.E-3 kg/g])
+                 ZVOLW=PWW(JL,JK,JMOD+2)/(DH2O*1.E-3_JPRB)  ![cm3/m3]=[kg/m3]/([g/cm3]*[1.E-3 kg/g])
                  !
                  !
                  !--- 2.4.2) Mean aerosol ambient volume:
-                 zambvol_mean = (zdryvol+zvolw) / (paernl(jl,jk,jmod+2)*1.E6_JPRB)
+                 ZAMBVOL_MEAN = (ZDRYVOL+ZVOLW) / (PAERNL(JL,JK,JMOD+2)*1.E6_JPRB)
                  ! [cm+3]     = [  cm+3/m+3   ] / [         m-3             ]                 
                  
                  !--- 2.4.3) Equilibrium wet count mean radius [cm]:
                  !
-                 pm6rp(jl,jk,jmod+2)=((3._JPRB/(4._JPRB*rpi))*zambvol_mean)**(1._JPRB/3._JPRB) * ram2cmr(jmod+2)
+                 PM6RP(JL,JK,JMOD+2)=((3._JPRB/(4._JPRB*RPI))*ZAMBVOL_MEAN)**(1._JPRB/3._JPRB) * RAM2CMR(JMOD+2)
                  !
                  !--- 2.4.4) Calculation of the particle density (g cm-3):
                  !
-                 prhop(jl,jk,jmod+2)=(zdrymass+zvolw*dh2o)/(zvolw+zdryvol)
+                 PRHOP(JL,JK,JMOD+2)=(ZDRYMASS+ZVOLW*DH2O)/(ZVOLW+ZDRYVOL)
                  !
 
               ENDIF !(prelhum(jl,jk) < crh)
@@ -313,4 +313,4 @@ IF (LHOOK) CALL DR_HOOK('M7_EQUIL',0,ZHOOK_HANDLE)
   !
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EQUIL',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_equil
+END SUBROUTINE M7_EQUIL

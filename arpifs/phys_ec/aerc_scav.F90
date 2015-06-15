@@ -107,7 +107,7 @@ REAL(KIND=JPRB),PARAMETER  :: ZDGHNO3 = 0.136      ! viscosity of HNO3 in [cm2/s
 REAL(KIND=JPRB),PARAMETER  :: ZDGAIR  = 0.133      ! viscosity of air in [cm2/s] 
 REAL(KIND=JPRB),PARAMETER  :: ZXMHNO3    =1.008_JPRB + 14.007_JPRB + 3*16.0_JPRB ! HNO3 tracer mass
 REAL(KIND=JPRB),PARAMETER :: ZRDRAD2 = (1E-5)**2  ! square of raindroplet radius (20 microns)
-REAL(KIND=JPRB),PARAMETER :: ZMAX_LWC   =2.e-3    ! kg/m3 
+REAL(KIND=JPRB),PARAMETER :: ZMAX_LWC   =2.E-3    ! kg/m3 
 REAL(KIND=JPRB),PARAMETER :: ZHPLUS =3.16227E-6_JPRB ! is rain water ph=5.5 H+ 
 REAL(KIND=JPRB)  :: ZRLWC,ZRDRAD, ZRU, ZNRE,ZNSC,ZNSH,  ZKG, ZTR, ZKSO2, ZKHSO3, ZFACTSO2
 REAL(KIND=JPRB)            :: ZRL      ! composite factor of Rgas and liquid water content of raining cloud
@@ -165,7 +165,7 @@ ZFALLSP = 5.0_JPRB
 !* ideal gas constant in atm M-1
 ZRD=1000.0_JPRB * RD * 9.8692_JPRB / 1000000.0_JPRB
 ZRD=0.082_JPRB
-ZRL=RG/1e2_JPRB*1e-6_JPRB 
+ZRL=RG/1E2_JPRB*1E-6_JPRB 
 
 !* initialisation    
 !* re-evaporation fraction to account for drop shrinking without releasing species
@@ -242,7 +242,7 @@ DO JK=1,KLEV
        LLWDAER=.TRUE. 
        IWETDEP=IWETDEP+1
        IF ( YAERO(JT)%CNAME == 'Sulphate_SO2'  ) THEN
-          LLWDAER = .false.
+          LLWDAER = .FALSE.
 !* Retention coefficient for mixed clouds
          IF (PTP(JL,JK) < 268.0_JPRB) THEN
             ZRET=0.02_JPRB   ! For others assume retention of 0.02

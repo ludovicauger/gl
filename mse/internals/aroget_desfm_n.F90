@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE AROGET_DESFM_n(HACTION,KLUDES)
+      SUBROUTINE AROGET_DESFM_N(HACTION,KLUDES)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -68,4 +68,4 @@ END IF
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('AROGET_DESFM_N',1,ZHOOK_HANDLE)
-END SUBROUTINE AROGET_DESFM_n
+END SUBROUTINE AROGET_DESFM_N

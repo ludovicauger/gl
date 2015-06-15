@@ -71,8 +71,8 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 REAL(KIND=JPRB)    :: ZLAT
 
 !* nudging coefs...
-REAL(KIND=JPRB),PARAMETER       ::  gnud_hilat = 2.9e-6   !  1 / (4   days)
-REAL(KIND=JPRB),PARAMETER       ::  gnud_trop  = 4.8e-6   !  1 / (2.5 days)
+REAL(KIND=JPRB),PARAMETER       ::  GNUD_HILAT = 2.9E-6   !  1 / (4   days)
+REAL(KIND=JPRB),PARAMETER       ::  GNUD_TROP  = 4.8E-6   !  1 / (2.5 days)
 REAL(KIND=JPRB)                 ::  ZNUD, ZCH4_CLIM,ZCH4_NEW
 
 ! * counters
@@ -89,9 +89,9 @@ IF (KMODE <= 2) THEN
   DO JL=KIDIA,KFDIA
     ZLAT=(180.0_JPRB/RPI)*PGELAT(JL)
     J_LAT = NINT(ZLAT + 91.0_JPRB )
-    J_LAT = max(1_JPIM,min(J_LAT,180_JPIM))
+    J_LAT = MAX(1_JPIM,MIN(J_LAT,180_JPIM))
     ZNUD=GNUD_HILAT
-    IF (abs(ZLAT) < 30._JPRB) ZNUD=GNUD_TROP
+    IF (ABS(ZLAT) < 30._JPRB) ZNUD=GNUD_TROP
 !*  climatological and updated concentrations [kg/kg]
     ZCH4_CLIM = HALOE_CH4(KMONTH,J_LAT,KMODE)*YCHEM(ICH4)%RMOLMASS/RMD
     ZCH4_NEW  = (PCH4(JL) + PTSTEP*ZNUD*ZCH4_CLIM)/(1._JPRB+PTSTEP*ZNUD)

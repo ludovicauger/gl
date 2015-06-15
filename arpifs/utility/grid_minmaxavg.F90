@@ -1,4 +1,4 @@
-SUBROUTINE GRID_MINMAXAVG(kfld,PGRID)
+SUBROUTINE GRID_MINMAXAVG(KFLD,PGRID)
 
 !    Purpose.
 !    --------
@@ -40,10 +40,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGRID(YRDIM%NPROMA,KFLD,YRDIM%NGPBLKS)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ii,jb,jj,jf,ioproc
-REAL(KIND=JPRB) :: zbuf(YRDIM%nproma*YRDIM%ngpblks)
-REAL(KIND=JPRB) :: zgrid(YRGEM%NGPTOTG)
-REAL(KIND=JPRB) :: zmin, zmax, zavg, zz
+INTEGER(KIND=JPIM) :: II,JB,JJ,JF,IOPROC
+REAL(KIND=JPRB) :: ZBUF(YRDIM%NPROMA*YRDIM%NGPBLKS)
+REAL(KIND=JPRB) :: ZGRID(YRGEM%NGPTOTG)
+REAL(KIND=JPRB) :: ZMIN, ZMAX, ZAVG, ZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -52,32 +52,32 @@ ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, &
  & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG)
 !     ------------------------------------------------------------------
 
-ioproc=1
-DO jf=1,kfld
-  ii=0
-  DO jb=1,ngpblks
-    DO jj=1,nproma
-      ii=ii+1
-      zbuf(ii)=pgrid(jj,jf,jb)
+IOPROC=1
+DO JF=1,KFLD
+  II=0
+  DO JB=1,NGPBLKS
+    DO JJ=1,NPROMA
+      II=II+1
+      ZBUF(II)=PGRID(JJ,JF,JB)
     ENDDO
   ENDDO
 
-  IF (MYPROC /= ioproc) THEN
+  IF (MYPROC /= IOPROC) THEN
     CALL DIWRGRID_SEND(IOPROC,1,ZBUF(1:NGPTOT),JF)
   ELSE
     CALL DIWRGRID_RECV(1,ZBUF(1:NGPTOT),JF,ZGRID)
 
-    zmin=zgrid(1)
-    zmax=zgrid(1)
-    zavg=zgrid(1)
-    DO ii=2,NGPTOTG
-      zz=zgrid(ii)
-      zmin=MIN(zz,zmin)
-      zmax=MAX(zz,zmax)
-      zavg=zavg+zz
+    ZMIN=ZGRID(1)
+    ZMAX=ZGRID(1)
+    ZAVG=ZGRID(1)
+    DO II=2,NGPTOTG
+      ZZ=ZGRID(II)
+      ZMIN=MIN(ZZ,ZMIN)
+      ZMAX=MAX(ZZ,ZMAX)
+      ZAVG=ZAVG+ZZ
     ENDDO
-    zavg=zavg/ii
-    write(nulerr,999)jf,zmin,zmax,zavg
+    ZAVG=ZAVG/II
+    WRITE(NULERR,999)JF,ZMIN,ZMAX,ZAVG
 
   ENDIF
 ENDDO

@@ -1,5 +1,5 @@
 !OPTION! -O nomove
-SUBROUTINE SUGRCLIA(LDINT,KLI)
+SUBROUTINE SUGRCLIA(YDSURF,LDINT,KLI)
 
 !**** *SUGRCLIA*  - Initialize the clim. gridpoint fields from *FA*
 
@@ -52,8 +52,10 @@ SUBROUTINE SUGRCLIA(LDINT,KLI)
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !        K. Yessad (July 2014): Move some variables.
 !        P. Marguinaud: 10-Oct-2014 Cleaning
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
@@ -75,11 +77,10 @@ USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 LOGICAL           ,INTENT(IN)    :: LDINT 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLI 
-
 !     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IREP, J
 INTEGER(KIND=JPIM) :: IDIM                      ! Number of files to read
 LOGICAL            :: LLFILE(2)                 ! .TRUE. if climatology file fits the model date
@@ -113,7 +114,7 @@ KLI = 0
 LCLIM = .FALSE.
 
 IFNUM = 0
-CALL IOGRCLIA_COUNT (NIOGRCLIACT_READ, IFNUM)
+CALL IOGRCLIA_COUNT(YDSURF,NIOGRCLIACT_READ, IFNUM)
 
 IF (IFNUM > 0) THEN
 
@@ -165,7 +166,7 @@ IF (IFNUM > 0) THEN
 
   ALLOCATE (YLFLDSC (IFNUM), ZGPBUFL (NGPTOT, IFNUM, IDIM))
 
-  CALL IOGRCLIA_SELECTD (NIOGRCLIACT_READ, YLFLDSC)
+  CALL IOGRCLIA_SELECTD(YDSURF,NIOGRCLIACT_READ, YLFLDSC)
 
 ! Read & distribute
   DO J = 1, IDIM
@@ -191,7 +192,7 @@ IF (IFNUM > 0) THEN
     LCLIM = .FALSE.
   ENDIF
 
-  CALL IOGRCLIA_SELECTF (NIOGRCLIACT_READ, ZGPBUFL12, YLFLDSC)
+  CALL IOGRCLIA_SELECTF(YDSURF,NIOGRCLIACT_READ, ZGPBUFL12, YLFLDSC)
 
   DEALLOCATE (YLFLDSC, ZGPBUFL)
 

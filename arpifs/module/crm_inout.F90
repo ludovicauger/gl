@@ -2,7 +2,7 @@
 !crm input/output data types module
 !Marat Khairoutdinov, 2011
 !-------------------------------------------------------------------------------
-module crm_inout
+MODULE CRM_INOUT
 
 !************* LICENSE START *****************
 !
@@ -14,14 +14,14 @@ module crm_inout
 !
 !************** LICENSE END ******************
 
-  use crmdims, only: crm_nz
+  USE CRMDIMS, ONLY: CRM_NZ
   USE PARKIND1  ,ONLY : JPRB
-  implicit none
+  IMPLICIT NONE
 
-  type crm_stat_out
+  TYPE CRM_STAT_OUT
 
-    real(KIND=JPRB) :: & 
-       & precc,                 &! convective precip rate (m/s)
+    REAL(KIND=JPRB) :: & 
+       & PRECC,                 &! convective precip rate (m/s)
        & precl,                 &! stratiform precip rate (m/s)
        & precsc,                &! convective snow rate (m/s)
        & precsl,                &! stratiform snow rate (m/s)
@@ -82,8 +82,8 @@ module crm_inout
        & timing_factor           ! crm cpu efficiency
 
 
-  end type crm_stat_out
+  END TYPE CRM_STAT_OUT
 
 
 
-end module crm_inout
+END MODULE CRM_INOUT

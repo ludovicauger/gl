@@ -1,5 +1,5 @@
-subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,pmineval,&
- & pv,YD_PLANCV,kngood,ptheta)  
+SUBROUTINE WREVECS (KNITS,KMAXIT,PEVALS,PBNDS,PBLIM,PMINEVAL,&
+ & PV,YD_PLANCV,KNGOOD,PTHETA)  
 
 !-----------------------------------------------------------------------
 !   WREVECS - Called from CONGRAD. Computes and saves eigenvectors.
@@ -66,99 +66,99 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KNGOOD
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTHETA(KMAXIT) 
 REAL(KIND=JPRB) :: Z_DLA
 
-INTEGER(KIND=JPIM) :: i, ij, jk, jm, jj, isize, iblock, ibeg, iend
+INTEGER(KIND=JPIM) :: I, IJ, JK, JM, JJ, ISIZE, IBLOCK, IBEG, IEND
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--- Count and collect converged eigenvalues
 
 IF (LHOOK) CALL DR_HOOK('WREVECS',0,ZHOOK_HANDLE)
-kngood = 0
-do jk=knits,1,-1
-  if (pbnds(jk) <= pblim .AND. pevals(jk) > pmineval) then
-    kngood=kngood+1
-    ptheta(kngood) = pevals(jk)
-  endif
+KNGOOD = 0
+DO JK=KNITS,1,-1
+  IF (PBNDS(JK) <= PBLIM .AND. PEVALS(JK) > PMINEVAL) THEN
+    KNGOOD=KNGOOD+1
+    PTHETA(KNGOOD) = PEVALS(JK)
+  ENDIF
 ENDDO
 
-write (NULOUT,'(/)')
-write (NULOUT,*)'Calculating eigenvectors for the following eigenvalues:'
-write (NULOUT,*) ptheta(1:kngood)
-write (NULOUT,'(/)')
+WRITE (NULOUT,'(/)')
+WRITE (NULOUT,*)'Calculating eigenvectors for the following eigenvalues:'
+WRITE (NULOUT,*) PTHETA(1:KNGOOD)
+WRITE (NULOUT,'(/)')
 
-if (ALLOCATED(RCGLEV)) DEALLOCATE(RCGLEV)
-ALLOCATE (RCGLEV(kngood))
+IF (ALLOCATED(RCGLEV)) DEALLOCATE(RCGLEV)
+ALLOCATE (RCGLEV(KNGOOD))
 WRITE(NULOUT,9990) 'RCGLEV   ',SIZE(RCGLEV),SHAPE(RCGLEV)
 
-RCGLEV(:) = ptheta(1:kngood)
+RCGLEV(:) = PTHETA(1:KNGOOD)
 
-NVCGLEV = kngood
+NVCGLEV = KNGOOD
 
-if (ALLOCATED(YVCGLEV)) THEN
-  DO i=1,SIZE(YVCGLEV)
-    CALL deallocate_ctlvec(YVCGLEV(i))
+IF (ALLOCATED(YVCGLEV)) THEN
+  DO I=1,SIZE(YVCGLEV)
+    CALL DEALLOCATE_CTLVEC(YVCGLEV(I))
   ENDDO
   DEALLOCATE(YVCGLEV)
-endif
+ENDIF
 
-ALLOCATE (YVCGLEV(kngood))
-DO i=1,kngood
-  CALL allocate_ctlvec(YVCGLEV(i))
+ALLOCATE (YVCGLEV(KNGOOD))
+DO I=1,KNGOOD
+  CALL ALLOCATE_CTLVEC(YVCGLEV(I))
 ENDDO
 
 !--- Calculate converged eigenvectors
 
-ij=0
-do jm=knits,1,-1
+IJ=0
+DO JM=KNITS,1,-1
 
-  if (pbnds(jm) <= pblim .AND. pevals(jm) > pmineval) then
-    ij = ij+1
-    call gstats(1239,0)
-    YVCGLEV(ij) = 0.0_JPRB
-    isize=size(YVCGLEV(ij)%data)
-    iblock=(isize-1)/oml_max_threads()+1
-    if(isize > 0)then
+  IF (PBNDS(JM) <= PBLIM .AND. PEVALS(JM) > PMINEVAL) THEN
+    IJ = IJ+1
+    CALL GSTATS(1239,0)
+    YVCGLEV(IJ) = 0.0_JPRB
+    ISIZE=SIZE(YVCGLEV(IJ)%DATA)
+    IBLOCK=(ISIZE-1)/OML_MAX_THREADS()+1
+    IF(ISIZE > 0)THEN
 !$OMP PARALLEL PRIVATE(ibeg,iend,jk)
-      ibeg=(oml_my_thread()-1)*iblock+1
-      iend=min(isize,oml_my_thread()*iblock)
-      do jk=1,knits-1,2
-        YVCGLEV(ij)%data(ibeg:iend) = YVCGLEV(ij)%data(ibeg:iend) &
-           & + YD_PLANCV(jk  )%data(ibeg:iend) * pv(jk  ,jm) &
-           & + YD_PLANCV(jk+1)%data(ibeg:iend) * pv(jk+1,jm)
-      enddo
-      if(mod(knits,2) /= 0) then
-        YVCGLEV(ij)%data(ibeg:iend) = YVCGLEV(ij)%data(ibeg:iend) &
-           & + YD_PLANCV(knits)%data(ibeg:iend) * pv(knits,jm) 
-      endif
+      IBEG=(OML_MY_THREAD()-1)*IBLOCK+1
+      IEND=MIN(ISIZE,OML_MY_THREAD()*IBLOCK)
+      DO JK=1,KNITS-1,2
+        YVCGLEV(IJ)%DATA(IBEG:IEND) = YVCGLEV(IJ)%DATA(IBEG:IEND) &
+           & + YD_PLANCV(JK  )%DATA(IBEG:IEND) * PV(JK  ,JM) &
+           & + YD_PLANCV(JK+1)%DATA(IBEG:IEND) * PV(JK+1,JM)
+      ENDDO
+      IF(MOD(KNITS,2) /= 0) THEN
+        YVCGLEV(IJ)%DATA(IBEG:IEND) = YVCGLEV(IJ)%DATA(IBEG:IEND) &
+           & + YD_PLANCV(KNITS)%DATA(IBEG:IEND) * PV(KNITS,JM) 
+      ENDIF
 !$OMP END PARALLEL
-    endif
-    call gstats(1239,1)
+    ENDIF
+    CALL GSTATS(1239,1)
 
-    do jk=1,ij-1
-      Z_DLA=DOT_PRODUCT (YVCGLEV(jk),YVCGLEV(ij))
-      call gstats(1239,0)
-      if(isize > 0)then
+    DO JK=1,IJ-1
+      Z_DLA=DOT_PRODUCT (YVCGLEV(JK),YVCGLEV(IJ))
+      CALL GSTATS(1239,0)
+      IF(ISIZE > 0)THEN
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
-        do jj = 1,isize
-          YVCGLEV(ij)%data(jj) = YVCGLEV(ij)%data(jj) - Z_DLA*YVCGLEV(jk)%data(jj)
-        enddo
+        DO JJ = 1,ISIZE
+          YVCGLEV(IJ)%DATA(JJ) = YVCGLEV(IJ)%DATA(JJ) - Z_DLA*YVCGLEV(JK)%DATA(JJ)
+        ENDDO
 !$OMP END PARALLEL DO
-      endif
-      call gstats(1239,1)
-    enddo
+      ENDIF
+      CALL GSTATS(1239,1)
+    ENDDO
 
-    Z_DLA=DOT_PRODUCT (YVCGLEV(ij),YVCGLEV(ij))
-    call gstats(1239,0)
-    if(isize > 0)then
+    Z_DLA=DOT_PRODUCT (YVCGLEV(IJ),YVCGLEV(IJ))
+    CALL GSTATS(1239,0)
+    IF(ISIZE > 0)THEN
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
-      do jj = 1,isize
-        YVCGLEV(ij)%data(jj) = YVCGLEV(ij)%data(jj) / sqrt(Z_DLA)
-      enddo
+      DO JJ = 1,ISIZE
+        YVCGLEV(IJ)%DATA(JJ) = YVCGLEV(IJ)%DATA(JJ) / SQRT(Z_DLA)
+      ENDDO
 !$OMP END PARALLEL DO
-    endif
-    call gstats(1239,1)
-  endif
+    ENDIF
+    CALL GSTATS(1239,1)
+  ENDIF
 ENDDO
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 IF (LHOOK) CALL DR_HOOK('WREVECS',1,ZHOOK_HANDLE)
-end subroutine wrevecs
+END SUBROUTINE WREVECS

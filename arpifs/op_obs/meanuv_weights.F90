@@ -60,7 +60,7 @@ SUBROUTINE MEANUV_WEIGHTS(KDLEN,KLEN,KDCOUNT,KLEV,CD_COBS_OPER,PTAU,PVPOBS,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE yomlun   , ONLY : NULERR
+USE YOMLUN   , ONLY : NULERR
 
 !-----------------------------------------------------------------------------
 
@@ -130,8 +130,8 @@ CASE ('Gauss average')
     IF(SUM(PW5(JOBS,:))> 0.0_JPRB)THEN
       PW5(JOBS,:) = PW5(JOBS,:) / SUM(PW5(JOBS,:))
     ELSE
-      WRITE(nulerr,*) 'WARNING meanuv_weigths: Detected zero weights.'
-      WRITE(nulerr,*) PW5(JOBS,:)
+      WRITE(NULERR,*) 'WARNING meanuv_weigths: Detected zero weights.'
+      WRITE(NULERR,*) PW5(JOBS,:)
     ENDIF   
   ENDDO
 
@@ -205,8 +205,8 @@ CASE ('Boxcar average')
       IF( ZPDELTA5 > 0.0_JPRB)THEN
         PW5(JOBS,:) = PW5(JOBS,:) / (2.0_JPRB * ZPDELTA5)
       ELSE
-        WRITE(nulerr,*) 'WARNING meanuv_weigths: Detected zero weights for box average.'
-        WRITE(nulerr,*) PW5(JOBS,:)
+        WRITE(NULERR,*) 'WARNING meanuv_weigths: Detected zero weights for box average.'
+        WRITE(NULERR,*) PW5(JOBS,:)
       ENDIF   
     ENDIF
   ENDDO
@@ -217,7 +217,7 @@ IF(ANY(PW5 < 0.0_JPRB))THEN
   WRITE(NULERR,*) 'MEANUV_WEIGHTS: Negative weight:'
   DO JOBS = 1,KLEN
     IF(ANY(PW5(JOBS,:) < 0.0_JPRB))THEN
-      WRITE(NULERR,*) jobs
+      WRITE(NULERR,*) JOBS
       WRITE(NULERR,*) 'weights',PW5(JOBS,:)
       WRITE(NULERR,*) 'pamv',PVPOBS(JOBS,1)
       WRITE(NULERR,*) 'pamv+50',PVPOBS(JOBS,1) + PSIGMA

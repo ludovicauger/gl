@@ -386,7 +386,7 @@ ENDDO
 ! 2. Weight reflectivities over the vertical (Gaussian)*
 !*******************************************************
 !2.1 
-write(NULOUT,*) shape(SATBODY),shape(SATHDR)
+WRITE(NULOUT,*) SHAPE(SATBODY),SHAPE(SATHDR)
 DO JPROF=1,KHORIZ
 DO JLEN=1,KLEN ! loop over model columns of observations
    DO JCOUNT=1,KCOUNT(JLEN) ! loop over each observation data

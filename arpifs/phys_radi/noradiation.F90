@@ -1,4 +1,4 @@
-SUBROUTINE NORADIATION(KDIM, &
+SUBROUTINE NORADIATION(YDSURF,KDIM, &
  ! Output quantities
  & PRAD, FLUX, AUXL, PSURF, SURFL) 
 
@@ -40,29 +40,29 @@ SUBROUTINE NORADIATION(KDIM, &
 !      Original : 2012-12-04  F. VANA (c) ECMWF
 
 !     MODIFICATIONS.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, FLUX_TYPE, AUX_RAD_TYPE, AUX_DIAG_LOCAL_TYPE, &
-  &  SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
+   & SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_RAD_TYPE)            , INTENT(INOUT) :: PRAD
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (SURF_AND_MORE_LOCAL_TYPE), INTENT(INOUT) :: SURFL
-
 !-----------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: JL, JK
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -70,7 +70,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('NORADIATION',0,ZHOOK_HANDLE)
-ASSOCIATE(YSD_VF=>YRSURF%YSD_VF, YSP_RR=>YRSURF%YSP_RR)
+ASSOCIATE(YSD_VF=>YDSURF%YSD_VF, YSP_RR=>YDSURF%YSP_RR)
 
 !     ------------------------------------------------------------------
 

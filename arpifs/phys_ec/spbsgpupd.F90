@@ -173,7 +173,7 @@ ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
 !          1    stochastic backscatter calculation
 !     -----------------------------------------------------------------
 !     -----------------------------------------------------------------
-  IF (LSTOPH_SPBS.or.LSTOPH_CASBS) THEN
+  IF (LSTOPH_SPBS.OR.LSTOPH_CASBS) THEN
 !     -----------------------------------------------------------------
 !*        Initialize local fields
 !     -----------------------------------------------------------------
@@ -237,12 +237,12 @@ ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
         DO JK=1,KLEV
           DO JL=KIDIA,KFDIA
             ZRHO= PAPRSF(JL,JK)/(RD*PT(JL,JK))
-            IF (KTYPE(JL) ==1) then  
-              ZDISSCONV_DEEP(JL,JK)     = TSPHY*MIN(pmfude_rate(JL,JK),RFLUX_DET_CLIP)/ &
-                 &(ZRHO**3)*pmfu(jl,jk)**2*ZALPHAINVDEEP2
-            ELSEIF (KTYPE(JL) ==2) then  !  correction *GJS* 2/1/08
-              ZDISSCONV_SHAL(JL,JK) = TSPHY*MIN(pmfude_rate(JL,JK),RFLUX_DET_CLIP)/  &
-                 &(ZRHO**3)*pmfu(jl,jk)**2*ZALPHAINVSHAL2
+            IF (KTYPE(JL) ==1) THEN  
+              ZDISSCONV_DEEP(JL,JK)     = TSPHY*MIN(PMFUDE_RATE(JL,JK),RFLUX_DET_CLIP)/ &
+                 &(ZRHO**3)*PMFU(JL,JK)**2*ZALPHAINVDEEP2
+            ELSEIF (KTYPE(JL) ==2) THEN  !  correction *GJS* 2/1/08
+              ZDISSCONV_SHAL(JL,JK) = TSPHY*MIN(PMFUDE_RATE(JL,JK),RFLUX_DET_CLIP)/  &
+                 &(ZRHO**3)*PMFU(JL,JK)**2*ZALPHAINVSHAL2
             ENDIF
           ENDDO
         ENDDO
@@ -251,9 +251,9 @@ ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
           DO JL=KIDIA,KFDIA
             ZRHO= RD*PTP(JL,JK)*(1.0_JPRB+RETV*PQP(JL,JK))/PRSF1(JL,JK) ! 1/rho 
             IF (KTYPE(JL)==1) THEN
-               ZDISSCONV_DEEP(JL,JK)=MIN(TSPHY*pmfude_rate(JL,JK)*ZRHO,1.00_JPRB)*MIN(PWMEAN(JL),17._JPRB)**2
+               ZDISSCONV_DEEP(JL,JK)=MIN(TSPHY*PMFUDE_RATE(JL,JK)*ZRHO,1.00_JPRB)*MIN(PWMEAN(JL),17._JPRB)**2
             ELSEIF (KTYPE(JL)==2) THEN
-               ZDISSCONV_SHAL(JL,JK)=TSPHY*MIN(pmfude_rate(JL,JK),RFLUX_DET_CLIP)*ZRHO*PWMEAN(JL)**2*ALPHA_SHAL_CONV
+               ZDISSCONV_SHAL(JL,JK)=TSPHY*MIN(PMFUDE_RATE(JL,JK),RFLUX_DET_CLIP)*ZRHO*PWMEAN(JL)**2*ALPHA_SHAL_CONV
             ENDIF
           ENDDO
         ENDDO

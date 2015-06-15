@@ -73,7 +73,7 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1),     INTENT(IN)    :: CDCONF 
 TYPE(TLAP),           INTENT(IN)    :: YDLAP
-TYPE(spectral_field), INTENT(INOUT) :: YDSP
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
 
 !     ------------------------------------------------------------------
 

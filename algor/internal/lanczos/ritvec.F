@@ -30,8 +30,8 @@
       REAL(KIND=JPRB) :: S(J,J)
       REAL(KIND=JPRB) :: WRK1(N)
       REAL(KIND=JPRB) :: WRK2(N)
-      CHARACTER(LEN=2) :: cev
-      CHARACTER(LEN=4) :: cproc
+      CHARACTER(LEN=2) :: CEV
+      CHARACTER(LEN=4) :: CPROC
 !     .. Scalars in Common ..
       REAL(KIND=JPRB) :: ANORM, DUMMY, EPS, EPS1, EPS34, EPSN
       REAL(KIND=JPRB) :: RCEPS1, REPS, TOL
@@ -48,8 +48,8 @@
       IF (LHOOK) CALL DR_HOOK('RITVEC',0,ZHOOK_HANDLE)
       LLDOUBLE = (JPRB == JPRD)
 
-      write(cev,'(i2.2)') ev
-      write(cproc,'(i4.4)') kproc
+      WRITE(CEV,'(i2.2)') EV
+      WRITE(CPROC,'(i4.4)') KPROC
       IF (LLDOUBLE) THEN
         CALL DSCAL(J*J,0.0_JPRB,S,1)
       ELSE

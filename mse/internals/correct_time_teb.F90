@@ -35,7 +35,7 @@ SUBROUTINE CORRECT_TIME_TEB(PTSTEP)
 !!      Original    08/2011
 !!------------------------------------------------------------------
 
-USE MODD_TEB_n,  ONLY : TTIME
+USE MODD_TEB_N,  ONLY : TTIME
 USE MODI_ADD_FORECAST_TO_DATE_SURF
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

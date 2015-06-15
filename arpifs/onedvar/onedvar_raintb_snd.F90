@@ -1,5 +1,5 @@
-SUBROUTINE ONEDVAR_RAINTB_SND( kstart, kend, kassim_mode, KCOPROC, KT, &
- &      pt         , &   ! in:  3-d temperature
+SUBROUTINE ONEDVAR_RAINTB_SND( KSTART, KEND, KASSIM_MODE, KCOPROC, KT, &
+ &      PT         , &   ! in:  3-d temperature
  &      pq         , &   ! in:  3-d spec. humidity
  &      pten_t     , &   ! in:  3-d temperature tendency 
  &      pten_q     , &   ! in:  3-d spec. humidity tendency         
@@ -39,36 +39,36 @@ USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
-integer (kind=jpim), intent (in) :: kstart, kend, kassim_mode, KCOPROC, KT
-real (kind=jprb), intent (in), dimension (YRDIM%nproma,YRDIMV%nflevg) ::    pt      , &
-                                                            &  pq      , &
-                                                            &  pten_t  , &
-                                                            &  pten_q  , &
-                                                            &  prain   , &
-                                                            &  psnow   , &
-                                                            &  pclfr   , &
-                                                            &  pcllw   , &
-                                                            &  pcliw
-real (kind=jprb), intent (in), dimension (YRDIM%nproma)       ::    pt_2m    , &
-                                                            & pq_2m    , &
-                                                            & ptd_2m   , &
-                                                            & pu_star  , &
-                                                            & pv_star  , &
-                                                            & pu_10m   , &
-                                                            & pv_10m   , &
-                                                            & psh_sfc  , &
-                                                            & plh_sfc  , &
-                                                            & psea_ice , &
-                                                            & pland_sea, &
-                                                            & p_sfc    , &
-                                                            & pt_sfc
-real (kind=jprb), intent (in), dimension (YRDIM%nproma,NMAX_CHANNELS) :: ptb_obs
-real (kind=jprb), intent (in), dimension (YRDIM%nproma)       ::    pslat_obs , &
-                                                            & pslon_obs , & 
-                                                            & pclon_obs , & 
-                                                            & pzen_obs 
+INTEGER (KIND=JPIM), INTENT (IN) :: KSTART, KEND, KASSIM_MODE, KCOPROC, KT
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YRDIM%NPROMA,YRDIMV%NFLEVG) ::    PT      , &
+                                                            &  PQ      , &
+                                                            &  PTEN_T  , &
+                                                            &  PTEN_Q  , &
+                                                            &  PRAIN   , &
+                                                            &  PSNOW   , &
+                                                            &  PCLFR   , &
+                                                            &  PCLLW   , &
+                                                            &  PCLIW
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YRDIM%NPROMA)       ::    PT_2M    , &
+                                                            & PQ_2M    , &
+                                                            & PTD_2M   , &
+                                                            & PU_STAR  , &
+                                                            & PV_STAR  , &
+                                                            & PU_10M   , &
+                                                            & PV_10M   , &
+                                                            & PSH_SFC  , &
+                                                            & PLH_SFC  , &
+                                                            & PSEA_ICE , &
+                                                            & PLAND_SEA, &
+                                                            & P_SFC    , &
+                                                            & PT_SFC
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YRDIM%NPROMA,NMAX_CHANNELS) :: PTB_OBS
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YRDIM%NPROMA)       ::    PSLAT_OBS , &
+                                                            & PSLON_OBS , & 
+                                                            & PCLON_OBS , & 
+                                                            & PZEN_OBS 
 
-integer (kind=jpim), intent (in), dimension (YRDIM%nproma) :: ksat_obs, kfov_obs
+INTEGER (KIND=JPIM), INTENT (IN), DIMENSION (YRDIM%NPROMA) :: KSAT_OBS, KFOV_OBS
 
 INTEGER (KIND=JPIM) :: ISTJ, IEND, ILEN, ILEV, IOFF, ICH
 REAL(KIND=JPRB)     :: ZSBF(4+9*YRDIM%NPROMA*YRDIMV%NFLEVG+19*YRDIM%NPROMA+YRDIM%NPROMA*NMAX_CHANNELS)
@@ -77,91 +77,91 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',0,ZHOOK_HANDLE)
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
  & NFLEVG=>YRDIMV%NFLEVG)
-    ISTJ=kstart
-    IEND=kend
+    ISTJ=KSTART
+    IEND=KEND
     ILEN =IEND-ISTJ
     ZSBF(1)=0.0_JPRB
     ZSBF(2)=ISTJ+0.1_JPRB
     ZSBF(3)=IEND+0.1_JPRB
-    ZSBF(4)=kassim_mode+0.1_JPRB
+    ZSBF(4)=KASSIM_MODE+0.1_JPRB
     IOFF=5
     DO ILEV=1,NFLEVG
-      ZSBF(IOFF:IOFF+ILEN)=pt(ISTJ:IEND,ILEV)  !TEMPERATURE
+      ZSBF(IOFF:IOFF+ILEN)=PT(ISTJ:IEND,ILEV)  !TEMPERATURE
       IOFF=IOFF+NPROMA
     ENDDO
     DO ILEV=1,NFLEVG
-      ZSBF(IOFF:IOFF+ILEN)=pq(ISTJ:IEND,ILEV)  !HUMIDITY
+      ZSBF(IOFF:IOFF+ILEN)=PQ(ISTJ:IEND,ILEV)  !HUMIDITY
       IOFF=IOFF+NPROMA
     ENDDO
     DO ILEV=1,NFLEVG
-      ZSBF(IOFF:IOFF+ILEN)=pten_t(ISTJ:IEND,ILEV)     !TENDENCY BEFORE CONVECTION
+      ZSBF(IOFF:IOFF+ILEN)=PTEN_T(ISTJ:IEND,ILEV)     !TENDENCY BEFORE CONVECTION
       IOFF=IOFF+NPROMA
     ENDDO
     DO ILEV=1,NFLEVG
-      ZSBF(IOFF:IOFF+ILEN)=pten_q(ISTJ:IEND,ILEV)     !TENDENCY BEFORE CONVECTION
+      ZSBF(IOFF:IOFF+ILEN)=PTEN_Q(ISTJ:IEND,ILEV)     !TENDENCY BEFORE CONVECTION
       IOFF=IOFF+NPROMA
     ENDDO
     DO ILEV=1,NFLEVG
-      ZSBF(IOFF:IOFF+ILEN)=prain(ISTJ:IEND,ILEV)  !PRECIPITATION AS RAIN ZFPLCL+ZFPLSL
+      ZSBF(IOFF:IOFF+ILEN)=PRAIN(ISTJ:IEND,ILEV)  !PRECIPITATION AS RAIN ZFPLCL+ZFPLSL
       IOFF=IOFF+NPROMA
     ENDDO
     DO ILEV=1,NFLEVG
-      ZSBF(IOFF:IOFF+ILEN)=psnow(ISTJ:IEND,ILEV)  !PRECIPITATION AS SNOW ZFPLCN+ZFPLSN
+      ZSBF(IOFF:IOFF+ILEN)=PSNOW(ISTJ:IEND,ILEV)  !PRECIPITATION AS SNOW ZFPLCN+ZFPLSN
       IOFF=IOFF+NPROMA
     ENDDO
     DO ILEV=1,NFLEVG
-      ZSBF(IOFF:IOFF+ILEN)=pclfr(ISTJ:IEND,ILEV)  !CLOUD FRACTION 
+      ZSBF(IOFF:IOFF+ILEN)=PCLFR(ISTJ:IEND,ILEV)  !CLOUD FRACTION 
       IOFF=IOFF+NPROMA
     ENDDO
     DO ILEV=1,NFLEVG
-      ZSBF(IOFF:IOFF+ILEN)=pcllw(ISTJ:IEND,ILEV)  !CLOUD WATER 
+      ZSBF(IOFF:IOFF+ILEN)=PCLLW(ISTJ:IEND,ILEV)  !CLOUD WATER 
       IOFF=IOFF+NPROMA
     ENDDO
     DO ILEV=1,NFLEVG
-      ZSBF(IOFF:IOFF+ILEN)=pcliw(ISTJ:IEND,ILEV)  !CLOUD ICE
+      ZSBF(IOFF:IOFF+ILEN)=PCLIW(ISTJ:IEND,ILEV)  !CLOUD ICE
       IOFF=IOFF+NPROMA
     ENDDO
-    ZSBF(IOFF:IOFF+ILEN)=pt_2m(ISTJ:IEND)     !TEMPERATURE AT 2 METERS
+    ZSBF(IOFF:IOFF+ILEN)=PT_2M(ISTJ:IEND)     !TEMPERATURE AT 2 METERS
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=pq_2m(ISTJ:IEND)         !SPECIFIC HUMIDITY AT 2 METERS
+    ZSBF(IOFF:IOFF+ILEN)=PQ_2M(ISTJ:IEND)         !SPECIFIC HUMIDITY AT 2 METERS
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=ptd_2m(ISTJ:IEND)     !DEW POINT TEMPERATURE AT 2 METERS
+    ZSBF(IOFF:IOFF+ILEN)=PTD_2M(ISTJ:IEND)     !DEW POINT TEMPERATURE AT 2 METERS
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=pu_star(ISTJ:IEND)        !GRAVITY WAVE DRAG SURFACE U-STRESS
+    ZSBF(IOFF:IOFF+ILEN)=PU_STAR(ISTJ:IEND)        !GRAVITY WAVE DRAG SURFACE U-STRESS
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=pv_star(ISTJ:IEND)        !GRAVITY WAVE DRAG SURFACE V-STRESS
+    ZSBF(IOFF:IOFF+ILEN)=PV_STAR(ISTJ:IEND)        !GRAVITY WAVE DRAG SURFACE V-STRESS
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=pu_10m(ISTJ:IEND) !U-COMPONENT OF WIND AT 10 METERSESS
+    ZSBF(IOFF:IOFF+ILEN)=PU_10M(ISTJ:IEND) !U-COMPONENT OF WIND AT 10 METERSESS
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=pv_10m(ISTJ:IEND)      !V-COMPONENT OF WIND AT 10 METERS
+    ZSBF(IOFF:IOFF+ILEN)=PV_10M(ISTJ:IEND)      !V-COMPONENT OF WIND AT 10 METERS
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=psh_sfc(ISTJ:IEND)     !SURFACE SENSIBLE HEAT FLUX
+    ZSBF(IOFF:IOFF+ILEN)=PSH_SFC(ISTJ:IEND)     !SURFACE SENSIBLE HEAT FLUX
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=plh_sfc(ISTJ:IEND)     !SURFACE MOISTC FLUX
+    ZSBF(IOFF:IOFF+ILEN)=PLH_SFC(ISTJ:IEND)     !SURFACE MOISTC FLUX
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=psea_ice(ISTJ:IEND)    !SEA-ICE MASK
+    ZSBF(IOFF:IOFF+ILEN)=PSEA_ICE(ISTJ:IEND)    !SEA-ICE MASK
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=pland_sea(ISTJ:IEND)   !LAND/SEA MASK
+    ZSBF(IOFF:IOFF+ILEN)=PLAND_SEA(ISTJ:IEND)   !LAND/SEA MASK
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=p_sfc(ISTJ:IEND)  !PRESSURE AT SURFACE
+    ZSBF(IOFF:IOFF+ILEN)=P_SFC(ISTJ:IEND)  !PRESSURE AT SURFACE
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=pt_sfc(ISTJ:IEND) !SKIN TEMPERATUREACE
+    ZSBF(IOFF:IOFF+ILEN)=PT_SFC(ISTJ:IEND) !SKIN TEMPERATUREACE
     IOFF=IOFF+NPROMA
     DO ICH=1,NMAX_CHANNELS
-      ZSBF(IOFF:IOFF+ILEN)=ptb_obs(ISTJ:IEND,ICH) !OBSERVATIONS
+      ZSBF(IOFF:IOFF+ILEN)=PTB_OBS(ISTJ:IEND,ICH) !OBSERVATIONS
       IOFF=IOFF+NPROMA
     ENDDO
-    ZSBF(IOFF:IOFF+ILEN)=pslat_obs(ISTJ:IEND)          !SINE OF LATITUDE
+    ZSBF(IOFF:IOFF+ILEN)=PSLAT_OBS(ISTJ:IEND)          !SINE OF LATITUDE
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=pclon_obs(ISTJ:IEND)         !COSINE OF LONGITUDE
+    ZSBF(IOFF:IOFF+ILEN)=PCLON_OBS(ISTJ:IEND)         !COSINE OF LONGITUDE
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=pslon_obs(ISTJ:IEND)         !SINE OF LONGITUDE
+    ZSBF(IOFF:IOFF+ILEN)=PSLON_OBS(ISTJ:IEND)         !SINE OF LONGITUDE
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=ksat_obs(ISTJ:IEND) 
+    ZSBF(IOFF:IOFF+ILEN)=KSAT_OBS(ISTJ:IEND) 
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=kfov_obs(ISTJ:IEND)
+    ZSBF(IOFF:IOFF+ILEN)=KFOV_OBS(ISTJ:IEND)
     IOFF=IOFF+NPROMA
-    ZSBF(IOFF:IOFF+ILEN)=pzen_obs(ISTJ:IEND)          !ZENITH ANGLE? 
+    ZSBF(IOFF:IOFF+ILEN)=PZEN_OBS(ISTJ:IEND)          !ZENITH ANGLE? 
     
     CALL MPL_SEND(ZSBF,KTAG=KT,KDEST=KCOPROC,&
       &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_SND:')

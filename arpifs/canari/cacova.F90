@@ -997,9 +997,9 @@ ELSE
             IAD = KOSELS(JIPRE,JSEL)
             IF ( JX == JPPXT2 ) THEN
               ZOBSV= ROBODY(IAD,MDBVAR)
-              IF (ZOBSV < 260.0_JPRB) then
+              IF (ZOBSV < 260.0_JPRB) THEN
                 ZOBSE=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)+0.15_JPRB*(260.0_JPRB-ZOBSV)
-              ELSEIF ((ZOBSV >= 260.0_JPRB) .and. (ZOBSV < 270.0_JPRB)) THEN
+              ELSEIF ((ZOBSV >= 260.0_JPRB) .AND. (ZOBSV < 270.0_JPRB)) THEN
                 ZOBSE=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)
               ELSE
                 ZOBSE=1.5_JPRB

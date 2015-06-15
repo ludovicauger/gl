@@ -267,15 +267,15 @@ ENDIF
     ENDDO
   
     IF (NSUBDFI>1) THEN
-      WRITE(kulout,*)'Jc-DFI Diagnostic Table ',JSUB
+      WRITE(KULOUT,*)'Jc-DFI Diagnostic Table ',JSUB
     ELSE
-      WRITE(kulout,*)'Jc-DFI Diagnostic Table'
+      WRITE(KULOUT,*)'Jc-DFI Diagnostic Table'
     ENDIF
     DO JK=1,NFLEVG
-      WRITE(kulout,999)JK,ZJC3(JK,:)
+      WRITE(KULOUT,999)JK,ZJC3(JK,:)
     ENDDO
-    WRITE(kulout,888)ZJC2(:)
-    WRITE(kulout,*)'Jc-DFI Diagnostic Table End'
+    WRITE(KULOUT,888)ZJC2(:)
+    WRITE(KULOUT,*)'Jc-DFI Diagnostic Table End'
     999 FORMAT(I4,9(2X,ES10.3))
     888 FORMAT('Surf',9(2X,ES10.3))
   ENDIF

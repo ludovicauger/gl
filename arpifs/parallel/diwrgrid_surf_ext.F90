@@ -168,7 +168,7 @@ ELSEIF (KIND == 1) THEN
       IRCV=NGPSET2PE(JA,JB)
       IGPTOT=IRECVCOUNTS(IRCV)
       
-      IF (.not.LL_GATHERV) THEN
+      IF (.NOT.LL_GATHERV) THEN
          IF (IRCV /= KIOPROC) THEN
             IF (IGPTOT > 0) THEN
                ITAG=MTAGDISTGP+KNUM

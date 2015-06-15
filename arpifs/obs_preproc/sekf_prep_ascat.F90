@@ -158,7 +158,7 @@ WRITE(NULOUT,*) 'START SEKF_PREP_ASCAT ODB ACCESS'
 !* LSCREEN temporarily has to be set to true, otherwise data can not be read
 !* will be set to false again, after closing ODB
 
-LSCREEN=.true.
+LSCREEN=.TRUE.
 ILEN = 0
 IKINFOLEN=2
 ALLOCATE(IKINFO(IKINFOLEN))
@@ -414,7 +414,7 @@ WRITE(NULOUT,*) 'ASCAT OBS PROCESSED (PROC/TOTOBS/VALID/TOTOBS after GPAVG): ', 
 
 IRET=0
 CALL PUTDB('ASCATSM',1,IRET,INFO,0,ZINFO,0)
-LSCREEN=.false.
+LSCREEN=.FALSE.
 
 
 !*    5.2 Deallocate arrays

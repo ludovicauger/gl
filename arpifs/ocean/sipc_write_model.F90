@@ -41,9 +41,9 @@ SUBROUTINE SIPC_WRITE_MODEL(KINDEX,KDIM,KINFOS,POUT_FIELD)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOM_OAS   , ONLY : cpmodinf, cpjobnam
-USE PAR_SIPC  , ONLY : jpbyteint, jpbyterea, jpbytecha
-USE YOM_INPC  , ONLY : mpoolwrit
+USE YOM_OAS   , ONLY : CPMODINF, CPJOBNAM
+USE PAR_SIPC  , ONLY : JPBYTEINT, JPBYTEREA, JPBYTECHA
+USE YOM_INPC  , ONLY : MPOOLWRIT
 USE YOMLUN    , ONLY : NULOUT
 
 ! --------------------------------------------------------------------
@@ -57,7 +57,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT_FIELD(KDIM)
 
 ! --------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: isizeout, imrc
+INTEGER(KIND=JPIM) :: ISIZEOUT, IMRC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -81,16 +81,16 @@ WRITE (NULOUT,*) ' '
 !        (experiment name, initial date, time since start, iteration number)
 !        -------------------------------------------------------------------
 
-IF(cpmodinf == 'YES') then
-  imrc = 0
-  isizeout = 3*jpbytecha
-  CALL SVIPC_write(mpoolwrit(kindex), cpjobnam, isizeout, imrc)
-  isizeout = 3*jpbyteint
-  CALL SVIPC_write(mpoolwrit(kindex), kinfos, isizeout, imrc)
+IF(CPMODINF == 'YES') THEN
+  IMRC = 0
+  ISIZEOUT = 3*JPBYTECHA
+  CALL SVIPC_WRITE(MPOOLWRIT(KINDEX), CPJOBNAM, ISIZEOUT, IMRC)
+  ISIZEOUT = 3*JPBYTEINT
+  CALL SVIPC_WRITE(MPOOLWRIT(KINDEX), KINFOS, ISIZEOUT, IMRC)
 
 !*        Find error if any
 
-  IF (imrc < 0) THEN
+  IF (IMRC < 0) THEN
     WRITE(NULOUT,*)&
      & 'Problem in writing encapsulated infos for field',&
      & kindex   
@@ -103,12 +103,12 @@ ENDIF
 
 !*    3. Write field in field-specific shared memory pool
 !        -----------------------------------------------
-isizeout = kdim*jpbyterea
-CALL SVIPC_write(mpoolwrit(kindex), pout_field, isizeout, imrc)
+ISIZEOUT = KDIM*JPBYTEREA
+CALL SVIPC_WRITE(MPOOLWRIT(KINDEX), POUT_FIELD, ISIZEOUT, IMRC)
 
 !*    Find error and STOP if any
 
-IF (imrc < 0) THEN
+IF (IMRC < 0) THEN
   WRITE(NULOUT,*) &
    & 'Problem in writing in the SHM pool for field',&
    & kindex   
@@ -116,7 +116,7 @@ IF (imrc < 0) THEN
 ENDIF
 
 WRITE(NULOUT,*) 'Write in the SHM pool for field :',kindex
-WRITE(NULOUT,*)  pout_field(1), pout_field(kdim)
+WRITE(NULOUT,*)  POUT_FIELD(1), POUT_FIELD(KDIM)
 
 !*    4. End of routine
 !        --------------

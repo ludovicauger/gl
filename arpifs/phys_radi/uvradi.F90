@@ -172,7 +172,7 @@ REAL(KIND=JPRB) :: ZASYMX, ZGI   , ZGL   , ZIWGKG, ZLWGKG,&
 REAL(KIND=JPRB) :: ZALND  , ZASEA  , ZD     , ZDEN  , ZNTOT, ZNUM  , ZRATIO, &
  & ZBETAI, ZOMGI , ZTCELS , ZFSR , ZAIWC , &
  & ZBIWC , &
- & ZDefRe, ZRefDe, ZALPHA1, &
+ & ZDEFRE, ZREFDE, ZALPHA1, &
  & ZCSTO , ZCSTR , ZDENB  , ZEFACT , ZFF    , ZGAR  , ZT250, ZTFACT
 
 !output arrays from rrtm-sw
@@ -278,7 +278,7 @@ DO JK = 1 , KLEV
   ENDDO
 !  JL=KIDIA
 !  IF(LUVDBG) print 8991,NOVLP,JK,ZCLEAR(JL),ZCLOUD(JL),ZC1J(JL,JK+1)
-8991 format(1x,2I3,3F8.4)
+8991 FORMAT(1X,2I3,3F8.4)
 ENDDO
 
 DO JL=KIDIA,KFDIA
@@ -325,7 +325,7 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 !print 8990,(PAPH(JL,KLEV+1),JL=KIDIA,KFDIA,5)
-8990 format(1x,'uvradi PAPH:',10E12.5)
+8990 FORMAT(1X,'uvradi PAPH:',10E12.5)
 
 !-- diagnostic aerosols from climatologies by default
 
@@ -414,7 +414,7 @@ ENDIF
 !  JL=KIDIA
 !  IF (LUVDBG) print 9000,JK,ZQOZ(JL,JK),(ZQAER(JL,JAER,JK),JAER=1,6)
   !print 9000,JK,ZQOZ(JL,JK),(ZQAER(JL,JAER,JK),JAER=1,6)
-9000 format(1x,'UVRAD_OZ AER:',I3,E13.6,1x,6E12.5)
+9000 FORMAT(1X,'UVRAD_OZ AER:',I3,E13.6,1X,6E12.5)
 !ENDDO
 
 
@@ -424,8 +424,8 @@ ENDIF
 !*         3.     RAYLEIGH, CLOUD AND AEROSOLS OPTICAL PROPERTIES 
 !                 -----------------------------------------------
 
-ZRefDe = 0.64952_JPRB
-ZDefRe = 1.0_JPRB / ZRefDe
+ZREFDE = 0.64952_JPRB
+ZDEFRE = 1.0_JPRB / ZREFDE
 
 DO JUV=1,KUV
   DO JK = 1 , KLEV+1
@@ -539,19 +539,19 @@ DO JK=1,KLEV
     IF (NRADIP == 0) THEN
 !-- fixed 40 micron effective radius
       ZRADIP(JL,JK)= 40.0_JPRB
-      ZDESR(JL,JK) = ZDefRe * ZRADIP(JL,JK)
+      ZDESR(JL,JK) = ZDEFRE * ZRADIP(JL,JK)
       
     ELSEIF (NRADIP == 1) THEN 
 
 !-- old formulation based on Liou & Ou (1994) temperature (40-130microns)    
       ZRADIP(JL,JK)=MAX(ZRADIP(JL,JK),40.0_JPRB)
-      ZDESR(JL,JK) = ZDefRe * ZRADIP(JL,JK)
+      ZDESR(JL,JK) = ZDEFRE * ZRADIP(JL,JK)
       
     ELSEIF (NRADIP == 2) THEN  
 !-- formulation following Jakob, Klein modifications to ice content    
       ZRADIP(JL,JK)=MAX(ZRADIP(JL,JK),30.0_JPRB)
       ZRADIP(JL,JK)=MIN(ZRADIP(JL,JK),60.0_JPRB)
-      ZDESR(JL,JK)= ZDefRe * ZRADIP(JL,JK)
+      ZDESR(JL,JK)= ZDEFRE * ZRADIP(JL,JK)
  
     ELSEIF (NRADIP == 3  ) THEN
  
@@ -566,17 +566,17 @@ DO JK=1,KLEV
         ZBIWC = 0.7957_JPRB * ZIWC(JL)**0.2535_JPRB
         ZDESR(JL,JK) = ZFSR * (ZAIWC + ZBIWC*ZTEMPC)
         ZDESR(JL,JK) = MIN ( MAX( ZDESR(JL,JK), 30.0_JPRB), 155.0_JPRB)
-        ZRADIP(JL,JK)= ZRefDe * ZDESR(JL,JK)
+        ZRADIP(JL,JK)= ZREFDE * ZDESR(JL,JK)
       ELSE
         ZDESR(JL,JK) = 92.5_JPRB
-        ZRADIP(JL,JK)= ZRefDe * ZDESR(JL,JK)
+        ZRADIP(JL,JK)= ZREFDE * ZDESR(JL,JK)
       ENDIF  
     ENDIF  
     
   ENDDO
 !  JL=KIDIA
 !  IF (LUVDBG) print 9001,JK,ZRADLP(JL,JK),ZRADIP(JL,JK),ZDESR(JL,JK),ZFLWP(JL,JK),ZFIWP(JL,JK)
-9001 format(1x,'UVRAD_ReDe',I3,3F10.4,2E15.6)
+9001 FORMAT(1X,'UVRAD_ReDe',I3,3F10.4,2E15.6)
 ENDDO
 !print *,'UVRAD_1 is finished'
 
@@ -588,7 +588,7 @@ ENDDO
 !  DO JUV=1,4
 !    DO JAER=1,6
 !      print 9002,JUV,JAER,RTAUVA(JUV,JAER),RPIUVA(JUV,JAER),RCGUVA(JUV,JAER)
-9002   format(1x,'Aerosols Coeff: ',2I3,3E15.7)
+9002   FORMAT(1X,'Aerosols Coeff: ',2I3,3E15.7)
 !    ENDDO
 !  ENDDO
 !ENDIF
@@ -617,7 +617,7 @@ DO JPUV=1,KUV
   ENDDO
 !  JL=KIDIA
 !  print 9003,JUV,JAEUV,JCLUV,JALUV,RAYUVB(JUV),ZRAYL(JL),ZCOZ(JL),ZFACT(JL)
-9003 format(1x,'RAD2:JUV,JAE,JCL,JAL:',2I3,2I2,' CRAY=',E9.3,' TCRAY=',E9.3,' TCO3=',E9.3,' TSI=',E9.3) 
+9003 FORMAT(1X,'RAD2:JUV,JAE,JCL,JAL:',2I3,2I2,' CRAY=',E9.3,' TCRAY=',E9.3,' TCO3=',E9.3,' TSI=',E9.3) 
 
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
@@ -646,7 +646,7 @@ DO JPUV=1,KUV
 !      IF (JUV == 1 .AND. JK == 1) THEN
 !        JL=KIDIA
 !        print 9101,JUV,JK,JAER,ZQAER(JL,JAER,JK),ZTAUAZ(JL,JK),ZPIZAZ(JL,JK),ZCGAZ(JL,JK)
-9101    format(1x,'dbg1:',3I3,4E13.6)
+9101    FORMAT(1X,'dbg1:',3I3,4E13.6)
 !      ENDIF
     ENDDO
     DO JL=KIDIA,KFDIA
@@ -683,7 +683,7 @@ DO JPUV=1,KUV
 !!    IF (JUV == 1 .AND. JK == KLEV) THEN
 !      JL=KIDIA
 !      print 9102,JUV,JK,KAER,ZRAYL(JL)*ZDSIG(JL,JK),ZTAUAZ(JL,JK),ZPIZAZ(JL,JK),ZCGAZ(JL,JK)
-9102  format(1x,'dbg2:',3I3,4E13.6)
+9102  FORMAT(1X,'dbg2:',3I3,4E13.6)
 !!    ENDIF
 
 
@@ -737,7 +737,7 @@ DO JPUV=1,KUV
 !    IF(LUVDBG .AND. JK > 30) print 9004,JUV,JK,ZCLEAR(JL),ZCLD(JL,JK),ZTAU(JL,JK),ZOMEGA(JL,JK),ZCG(JL,JK), &
 !      &   ZTAUAK(JL,JK),ZPIZAK(JL,JK),ZCGAK(JL,JK), &
 !      &   ZRAYL(JL)*ZDSIG(JL,JK),ZQOZ(JL,JK) 
-9004 format(1x,'UVRAD_3',2I3,9F8.5,E12.5)
+9004 FORMAT(1X,'UVRAD_3',2I3,9F8.5,E12.5)
   ENDDO
 !  print *,'about to call UVFLX'
 
@@ -817,7 +817,7 @@ ELSEIF (KMODTS > 0) THEN
 
   DO JL=KIDIA,KFDIA
    
-   CALL spcvrt_sw &
+   CALL SPCVRT_SW &
    &         (KLEV, 1, 1, 0, 1, &
    &            PAP(JL,:), PT(JL,:), PAPH(JL,:), ZTH(JL,:), PTL(JL), ZALBD(JL), ZALBP(JL), &
    &            ZCLD(JL,:), ZTAU(JL,:), ZCG(JL,:), ZOMEGA(JL,:), ZTAU(JL,:), &
@@ -852,7 +852,7 @@ ENDDO
 !IF (LUVDBG) THEN
 !  DO JK=1,KLEV+1
 !    PRINT 9011,JK,(ZFD(JL,JUV,JK),JUV=1,KUV)
-9011 format(1x,'ZFD',I3,25F6.3)
+9011 FORMAT(1X,'ZFD',I3,25F6.3)
 !  ENDDO
 !ENDIF
 
@@ -904,13 +904,13 @@ JL=KIDIA
 !DO JUV=1,KUV 
 !  ZRATIO=PUVT(JL,JUV)/PUVC(JL,JUV)
 !  print 9012,RUVLAM(JUV),RSUVB(JUV)*PMU0(JL),PUVC(JL,JUV),PUVT(JL,JUV),ZTCRAY(JL,JUV),ZTCO3(JL,JUV),ZTCAER(JL,JUV),ZRATIO
-9012 format(1x,f7.2,7F9.4)
+9012 FORMAT(1X,F7.2,7F9.4)
 !ENDDO
 !JL=KIDIA
 !IF (ZCLEAR(JL) > 0.99_JPRB .AND. ZUVTSI(JL) > 1.E-06_JPRB) THEN
 !  print 9013,ZCLEAR(JL),ZUVTSI(JL),PUVCTOT(JL),PUVTTOT(JL)
 !ENDIF
-9013 format(1x,'end UVRADI:',6x,4F9.4)
+9013 FORMAT(1X,'end UVRADI:',6X,4F9.4)
 
 !     ------------------------------------------------------------------
 

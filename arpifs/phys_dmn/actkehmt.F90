@@ -384,7 +384,7 @@ ZS_CTHIRD=1.0_JPRB/3.0_JPRB
 
 !   security constant
 ZEPS    = EPSILON(1.0_JPRB)*100.0_JPRB
-ZEPS8=1e-8_JPRB
+ZEPS8=1E-8_JPRB
 
 
 
@@ -619,7 +619,7 @@ IF (LLM123) THEN
     ZRITKE=PMRIPP(JLON,KLEV)
     ZSIG=SIGN(0.5_JPRB,ZRITKE)+0.5_JPRB
 
-    ZMRIFPP(JLON)=-(sqrt((ZETKE_R(JLON)*                            &
+    ZMRIFPP(JLON)=-(SQRT((ZETKE_R(JLON)*                            &
     & (ZRITKE*C3TKEFREE+ZETKE_P(JLON)))**2                          &
     & -4.0_JPRB*ZRITKE*C3TKEFREE*ZETKE_R(JLON)*ZETKE_P(JLON)**2)    &
     & -(ZRITKE*C3TKEFREE+ZETKE_P(JLON))*ZETKE_R(JLON))/             &
@@ -645,7 +645,7 @@ IF (ITTYPE == 4) THEN
     ZETKE_R(JLON)=ZSIG*Z_ETKE_R+(1.0_JPRB-ZSIG)*Z_ETKE_RU
     ZETKE_P(JLON)=ETKE_RIFC
 
-    ZMRIFPP(JLON)=-(sqrt((ZETKE_R(JLON)*                            &
+    ZMRIFPP(JLON)=-(SQRT((ZETKE_R(JLON)*                            &
     & (ZRITKE*C3TKEFREE+ZETKE_P(JLON)))**2                          &
     & -4.0_JPRB*ZRITKE*C3TKEFREE*ZETKE_R(JLON)*ZETKE_P(JLON)**2)    &
     & -(ZRITKE*C3TKEFREE+ZETKE_P(JLON))*ZETKE_R(JLON))/             &
@@ -710,7 +710,7 @@ IF (ITTYPE == 5) THEN
     ZETKE_P(JLON)=ZETKE_R(JLON)&
      & /(ETKE_OLAM*ZETKE_R(JLON)/(EFB_AZ0*C3TKEFREE)+1.0_JPRB)
 
-    ZMRIFPP(JLON)=-(sqrt((ZETKE_R(JLON)*                            &
+    ZMRIFPP(JLON)=-(SQRT((ZETKE_R(JLON)*                            &
     & (ZRITKE*C3TKEFREE+ZETKE_P(JLON)))**2                          &
     & -4.0_JPRB*ZRITKE*C3TKEFREE*ZETKE_R(JLON)*ZETKE_P(JLON)**2)    &
     & -(ZRITKE*C3TKEFREE+ZETKE_P(JLON))*ZETKE_R(JLON))/             &
@@ -745,7 +745,7 @@ IF (ITTYPE == 6) THEN
      &(ZRITKE*(PLOUIS_GS3*ZRITKE+PLOUIS_GS4)+1.0_JPRB)
     ZETKE_P(JLON)=ZSIG*Z_ETKE_P+(1.0_JPRB-ZSIG)*Z_ETKE_PU
 
-    ZMRIFPP(JLON)=-(sqrt((ZETKE_R(JLON)*                            &
+    ZMRIFPP(JLON)=-(SQRT((ZETKE_R(JLON)*                            &
     & (ZRITKE*C3TKEFREE+ZETKE_P(JLON)))**2                          &
     & -4.0_JPRB*ZRITKE*C3TKEFREE*ZETKE_R(JLON)*ZETKE_P(JLON)**2)    &
     & -(ZRITKE*C3TKEFREE+ZETKE_P(JLON))*ZETKE_R(JLON))/             &

@@ -1,4 +1,4 @@
-SUBROUTINE WRGP2FA (KFIELDS, PBUF, YDFLDSC, YDFACTX, KTAG)
+SUBROUTINE WRGP2FA (YDSURF,KFIELDS, PBUF, YDFLDSC, YDFACTX, KTAG)
 !  ndistio     : if set to 1, then fields with be written in separate files
 !                (1 file/nstrout proc).
 
@@ -65,8 +65,10 @@ SUBROUTINE WRGP2FA (KFIELDS, PBUF, YDFLDSC, YDFACTX, KTAG)
 !        P.Marguinaud 10-Oct-2013 Use YDFACTX, GATH_GRID & EGATH_GRID;
 !                                 remove various options
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY : LHOOK ,DR_HOOK
 
@@ -84,12 +86,12 @@ USE FACTX_MOD, ONLY : FACTX, COMPACTFLD
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER (KIND=JPIM), INTENT (IN)           :: KFIELDS
 REAL (KIND=JPRB),    INTENT (IN)           :: PBUF (YRGEM%NGPTOT,KFIELDS,1)
 TYPE (IOFLDDESC),    INTENT (IN)           :: YDFLDSC (KFIELDS) 
 TYPE (FACTX),        INTENT (INOUT)        :: YDFACTX
 INTEGER (KIND=JPIM), INTENT (IN), OPTIONAL :: KTAG
-
 #include "wrgathflnm.intfb.h"
 #include "sumpioh.intfb.h"
 #include "wrgp2fa_remove_undef.intfb.h"
@@ -161,7 +163,7 @@ IF (YDFACTX%YIOOPTS%LDOCP) THEN
 
   CALL COMPACTFLD (YDFACTX, YDFLDSC (IFLDG1:IFLDG2), ZGPG, YLCPDSC, ZGVALCO)
 
-  CALL WRGATHFLNM (1_JPIM, INFL, IDIMGVAL, INFD, IFLDOFF, ZGVALCO, YLCPDSC, &
+  CALL WRGATHFLNM(YDSURF,1_JPIM, INFL, IDIMGVAL, INFD, IFLDOFF, ZGVALCO, YLCPDSC, &
                  & LDNORM=.TRUE., YDFACTX=YDFACTX, KTAG=KTAG,               &
                  & CDNORMTITLE='GPNORMS OF FIELDS TO BE WRITTEN OUT ON FILE :')
 

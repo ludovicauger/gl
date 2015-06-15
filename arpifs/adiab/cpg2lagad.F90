@@ -1,4 +1,4 @@
-SUBROUTINE CPG2LAGAD(KNUMB,YDGSGEOM,PGMV,PGMVS,PUT1,PVT1)  
+SUBROUTINE CPG2LAGAD(YDGMV,KNUMB,YDGSGEOM,PGMV,PGMVS,PUT1,PVT1)  
 
 !**** *CPG2LAGAD* - Grid point calculations 2D lagged part .(ADJ.)
 
@@ -49,30 +49,30 @@ SUBROUTINE CPG2LAGAD(KNUMB,YDGSGEOM,PGMV,PGMVS,PUT1,PVT1)
 !      K. Yessad (Dec 2008): remove useless dummy arguments.
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMGMV   , ONLY : YRGMV
 USE YOMGSGEOM, ONLY : TGSGEOM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YRDIM%NPROMA,1,YRGMV%NDIMGMV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YRDIM%NPROMA,YRGMV%NDIMGMVS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YRDIM%NPROMA,1,YDGMV%NDIMGMV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YRDIM%NPROMA,YDGMV%NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(YRDIM%NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(YRDIM%NPROMA) 
-
 !------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IST, IEND, JROF
 LOGICAL ::  LLLSTEP
 REAL(KIND=JPRB) :: ZDUMARR(1,1,1)
@@ -85,8 +85,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',0,ZHOOK_HANDLE)
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
- & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT0=>YRGMV%YT0, &
- & YT9=>YRGMV%YT9)
+ & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, YT0=>YDGMV%YT0, &
+ & YT9=>YDGMV%YT9)
 !------------------------------------------------------------------
 
 !*       1.    PRELIMINARY COMPUTATIONS.
@@ -123,7 +123,7 @@ IF(LTWOTL) THEN
     PGMV(JROF,1,YT9%MV)=0.0_JPRB
   ENDDO
 ELSE
-  CALL GPTF1AD(IST,IEND,LLLSTEP,PGMV,PGMVS,ZDUMARR)
+  CALL GPTF1AD(YDGMV,IST,IEND,LLLSTEP,PGMV,PGMVS,ZDUMARR)
 ENDIF
 
 !------------------------------------------------------------------

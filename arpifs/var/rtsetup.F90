@@ -49,8 +49,8 @@ USE YOMCT0   , ONLY : LALLOPR, LSCREEN
 USE YOMDIMO  , ONLY : NMXTCH, NPNAV, NPTNAV, NMXTCHU      
 USE YOMLUN   , ONLY : NULERR, NULOUT, NULRAD
 USE YOMSATS  , ONLY : NVALCHAN, RADPRE, SATGRP_TABLE, &
- & M__NumAIRSChans, M__NumIASIChans, M__NumCRISChans, &
- & M__MaxIASIChans
+ & M__NUMAIRSCHANS, M__NUMIASICHANS, M__NUMCRISCHANS, &
+ & M__MAXIASICHANS
 USE RTTOV_CONST  , ONLY :INST_ID_AIRS, INST_ID_IASI, INST_ID_CRIS
 USE YOEPHY   , ONLY : YREPHY
 USE YOMMP0   , ONLY : NPROC, MYPROC, NPRINTLEV
@@ -94,12 +94,12 @@ IIU1=NULRAD
 
 ISATGRP_DIM=SIZE(SATGRP_TABLE(:))
 ALLOCATE(LLCLOUD(ISATGRP_DIM))
-LLCLOUD=.False.
+LLCLOUD=.FALSE.
 ALLOCATE(LLAEROSOL(ISATGRP_DIM))
-LLAEROSOL=.False.
+LLAEROSOL=.FALSE.
 
-IF ( ANY(SATGRP_TABLE(:)%cld_rtcalc_screen ) .OR. &
- &   ANY(SATGRP_TABLE(:)%cld_rtcalc_assim  )  ) Then
+IF ( ANY(SATGRP_TABLE(:)%CLD_RTCALC_SCREEN ) .OR. &
+ &   ANY(SATGRP_TABLE(:)%CLD_RTCALC_ASSIM  )  ) THEN
  NPNAV=8
 ELSE     
  NPNAV=4
@@ -116,7 +116,7 @@ ELSE
   NPTNAV=6   ! T,Q,O3,CICE,CLQD,CFRAC
 ENDIF
 
-LLOOPS = .false.
+LLOOPS = .FALSE.
 IF (PRESENT(LDOOPS)) LLOOPS = LDOOPS
 
 IF(.NOT.LLOOPS)THEN
@@ -130,28 +130,28 @@ ALLOCATE(INUMCHS(ISATGRP_DIM))
 INUMCHS(:)=0
 IF (.NOT. LPARTIAL_COEF_FILES) THEN
   DO I=1,ISATGRP_DIM
-    SELECT CASE (SATGRP_TABLE(I)%sensor)
+    SELECT CASE (SATGRP_TABLE(I)%SENSOR)
      CASE (INST_ID_AIRS)
-       INUMCHS(I) = M__NumAIRSChans
+       INUMCHS(I) = M__NUMAIRSCHANS
      CASE (INST_ID_IASI)
-       INUMCHS(I) = M__NumIASIChans
+       INUMCHS(I) = M__NUMIASICHANS
      CASE (INST_ID_CRIS)
-       INUMCHS(I) = M__NumCRISChans
+       INUMCHS(I) = M__NUMCRISCHANS
     END SELECT
   ENDDO
 ENDIF
 
 CALL RTTVI(NPROC,MYPROC,IERR,                                               &
  & ISATGRP_DIM,LRTTOV_INTERPOL,NLSAT,NMXTCH,                                & 
- & SATGRP_TABLE(:)%rtcoef_pos,SATGRP_TABLE(:)%rtseries,                     &
- & SATGRP_TABLE(:)%rtid,SATGRP_TABLE(:)%sensor, INUMCHS,                    &
- & NVALCHAN,ZIFS_MODEL_TOP,SATGRP_TABLE(:)%ntoplevels,                      &
+ & SATGRP_TABLE(:)%RTCOEF_POS,SATGRP_TABLE(:)%RTSERIES,                     &
+ & SATGRP_TABLE(:)%RTID,SATGRP_TABLE(:)%SENSOR, INUMCHS,                    &
+ & NVALCHAN,ZIFS_MODEL_TOP,SATGRP_TABLE(:)%NTOPLEVELS,                      &
  & ZLEVS,LLAEROSOL,                                                         &
- & (SATGRP_TABLE(:)%cld_rtcalc_screen .AND. LSCREEN)                        &
- &  .OR.SATGRP_TABLE(:)%cld_rtcalc_assim,                                   &
+ & (SATGRP_TABLE(:)%CLD_RTCALC_SCREEN .AND. LSCREEN)                        &
+ &  .OR.SATGRP_TABLE(:)%CLD_RTCALC_ASSIM,                                   &
  & LUSE_TELSEM)
 
-IPCH=MAX(M__MaxIASIChans,MAXVAL(INUMCHS(:)))
+IPCH=MAX(M__MAXIASICHANS,MAXVAL(INUMCHS(:)))
 NMXTCHU=IPCH 
 ! what is going on in the lines above ?
 

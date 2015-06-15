@@ -125,7 +125,7 @@ DO JM=1,12
   ENDDO
 ENDDO
 !PRINT 9000,ZMIN,ZMAX
-9000 FORMAT(1x,'SEA-SALT AEROSOLS ',2E12.5)
+9000 FORMAT(1X,'SEA-SALT AEROSOLS ',2E12.5)
 
 !     ------------------------------------------------------------------
 

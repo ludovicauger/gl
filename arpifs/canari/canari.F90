@@ -1,4 +1,4 @@
-SUBROUTINE CANARI
+SUBROUTINE CANARI(YDFIELDS,YDMTRAJ)
 !****-----------------------------------------------------------------------
 !****  CANARI : Controle de l'analyse par interpolation optimale
 !****           (called by CAN1).
@@ -37,8 +37,11 @@ SUBROUTINE CANARI
 !        J.Hague    i (Aub 2011): SUOBB moved to GOMS-MIX
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !        K. Yessad (July 2014): Rename some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !---------------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP
@@ -53,7 +56,6 @@ USE YOMMP0   , ONLY : MYPROC   ,NSTROUT
 USE YOMGEM   , ONLY : YRGEM
 USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMANCS  , ONLY : RDEGREES
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG   ,RZDOROG , RZDLSMG
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
 USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,&
@@ -76,6 +78,8 @@ USE YOMSP    , ONLY : SPA3
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 REAL(KIND=JPRB),ALLOCATABLE :: ZLON(:),ZLAT(:)
 
 REAL(KIND=JPRB) :: ZTLON, ZDLON
@@ -83,7 +87,7 @@ INTEGER(KIND=JPIM) :: IDLON, IREP, IREPN, IREPO
 INTEGER(KIND=JPIM) :: IBLK, IEND, IOFF, IPCT, IST, JSTGLO, JL
 LOGICAL :: LLANA, LLPR
 CHARACTER :: CLDAT*8, CLTIM*10, CLCONF*9
-CHARACTER(len=20) :: CL_dbname
+CHARACTER(LEN=20) :: CL_DBNAME
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------------
@@ -122,7 +126,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
-ASSOCIATE(SP_CI=>YRSURF%SP_CI, YSP_CI=>YRSURF%YSP_CI, &
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
+ASSOCIATE(SP_CI=>YDSURF%SP_CI, YSP_CI=>YDSURF%YSP_CI, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NPROMA=>YRDIM%NPROMA, &
  & NGPTOT=>YRGEM%NGPTOT, &
@@ -140,9 +146,9 @@ IF ( LAEINC ) THEN
    & ':',CLTIM(5:6),'         Debut maj ebauche '
 
   IF (LINFLAT) THEN
-    CALL INFLATION_PERT
+    CALL INFLATION_PERT(YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
   ELSE
-    CALL RDFPINC
+    CALL RDFPINC(YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
   ENDIF
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
@@ -181,8 +187,8 @@ IF (LOBS) THEN
 
   CALL CASINO
   CALL CAMELO
-  CALL get_environment_variable('ODB_CMA', CL_dbname)
-  IF (CL_dbname == 'ECMA') CALL CAREDO
+  CALL GET_ENVIRONMENT_VARIABLE('ODB_CMA', CL_DBNAME)
+  IF (CL_DBNAME == 'ECMA') CALL CAREDO
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':', &
@@ -208,13 +214,13 @@ CALL CA0DGU
 
 IF ( LAEICS ) THEN
   CALL CAVEGI
-  CALL UPDTIM (0,0.0_JPRB,0.0_JPRB,.FALSE.)
-  IF ( LISSEW ) CALL CALINCW
+  CALL UPDTIM(YDFIELDS%YRSURF,0,0.0_JPRB,0.0_JPRB,.FALSE.)
+  IF ( LISSEW ) CALL CALINCW(YDSURF)
 ENDIF
 
 !  - 4.3 -  Fabrication du champ de rappel climatologique de SST
 
-IF (RCLISST > 0.0_JPRB) CALL CACLSST
+IF (RCLISST > 0.0_JPRB) CALL CACLSST(YDSURF)
 
 !  - 4.4 -  Mise a jour du masque d'analyse
 
@@ -262,9 +268,9 @@ IF ( LAEOMF ) THEN
 
   ! GOMs must be remade each time LCASIG is modified.
   CALL GOM_DESTROY(GOM)
-  CALL SUGOMS(GOM,.FALSE.)
+  CALL SUGOMS(YDFIELDS%YRSURF,GOM,.FALSE.)
 
-  CALL CADAVR
+  CALL CADAVR(YDFIELDS,YDMTRAJ)
 
   IF ( NAEINC == 1 ) CALL CAIFC1
 
@@ -376,7 +382,7 @@ IF ( LLANA ) THEN
 
   CALL CANACO(1)
 
-  CALL STEPO('0M1101AA0', SPA3)
+  CALL STEPO(YDFIELDS,YDMTRAJ,'0M1101AA0', SPA3)
 
   WRITE(NULOUT,*) '     '
   CALL CAIDGU
@@ -386,6 +392,18 @@ IF ( LLANA ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A18)') CLTIM(1:2),':', &
    & CLTIM(3:4),':',CLTIM(5:6),' Fin analyses ! '
+! '
+! '
+! '
+! '
+! '
+! '
+! '
+! '
+! '
+! '
+! '
+! '
 
   IF ( LAVOAN ) THEN
     CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
@@ -417,16 +435,16 @@ IF (ALLOCATED(RZDLSMG)) DEALLOCATE(RZDLSMG)
 !  - 8 -  Smoothing of SWI changing of Wp
 !         -------------------------------
 
-IF (L_SM_WP) CALL CASMSWI
+IF (L_SM_WP) CALL CASMSWI(YDFIELDS%YRSURF)
 
 !---------------------------------------------------------------------------
 !  - 9 -  Ecriture du fichier analyse
 !         ---------------------------
 
 IF ( LAEWIO ) THEN
-  IF (LSOLV) CALL CARCLI
+  IF (LSOLV) CALL CARCLI(YDFIELDS%YRSURF)
   CLCONF(1:9) = 'A00000000'
-  CALL STEPO(CLCONF, SPA3)
+  CALL STEPO(YDFIELDS,YDMTRAJ,CLCONF, SPA3)
 ELSE
   CALL SPNORM(SPA3)
 ENDIF
@@ -446,7 +464,7 @@ ENDIF
 !  - 11 -  Gestion des increments de lissage des champs de surface
 !          -------------------------------------------------------
 
-IF ( LAEICS .AND. LISSEW ) CALL CAEINCW
+IF ( LAEICS .AND. LISSEW ) CALL CAEINCW(YDSURF)
 
 !---------------------------------------------------------------------------
 !  - 12 -  Second calcul des residus
@@ -463,9 +481,9 @@ IF ( LAEOMN ) THEN
 
   ! GOMs must be remade each time LCASIG is modified.
   CALL GOM_DESTROY(GOM)
-  CALL SUGOMS(GOM,.FALSE.)
+  CALL SUGOMS(YDFIELDS%YRSURF,GOM,.FALSE.)
 
-  CALL CADAVR
+  CALL CADAVR(YDFIELDS,YDMTRAJ)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':', &
@@ -494,11 +512,12 @@ CALL FLUSH(NULOUT)
 !  - 15-   Mise a jour des champs de surface par SURFEX
 !          --------------------------------------------
 
-IF (LAEICS_SX) CALL CANARI_SX_ICS
+IF (LAEICS_SX) CALL CANARI_SX_ICS(YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
 
 !---------------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CANARI',1,ZHOOK_HANDLE)
 

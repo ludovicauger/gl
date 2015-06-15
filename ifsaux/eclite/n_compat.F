@@ -76,38 +76,38 @@
 !*****************************************************************************
 !
 
-      FUNCTION NR_COMPAT_EC(value)
+      FUNCTION NR_COMPAT_EC(VALUE)
 
       IMPLICIT NONE
 
       INTEGER :: NR_COMPAT_EC
 
-      REAL(KIND=4) :: value(2)
-      REAL(KIND=4) :: val(2)
-      INTEGER :: n_precision,   nval,   nvalue
+      REAL(KIND=4) :: VALUE(2)
+      REAL(KIND=4) :: VAL(2)
+      INTEGER :: N_PRECISION,   NVAL,   NVALUE
 
-      val(1) = 1.0_4
-      val(2) = 1.0_4
+      VAL(1) = 1.0_4
+      VAL(2) = 1.0_4
 
-      nval   = n_precision(val)
-      nvalue = n_precision(value)
+      NVAL   = N_PRECISION(VAL)
+      NVALUE = N_PRECISION(VALUE)
 
-      IF (nval   .EQ. 0) THEN
+      IF (NVAL   .EQ. 0) THEN
          PRINT *, 'ROUTINE: ', 'NR_COMPAT_EC',                          &
      &            ': INTERNAL ERROR'
          NR_COMPAT_EC = 0
          RETURN
       ENDIF
 
-      IF (nvalue .EQ. 0) THEN
+      IF (NVALUE .EQ. 0) THEN
          PRINT *, 'ROUTINE: ', 'NR_COMPAT_EC',                          &
      &            ': CALLED WITH WRONG PARAMETER'
          NR_COMPAT_EC = 0
          RETURN
       ENDIF
 
-      IF (nvalue .EQ. nval) THEN
-         NR_COMPAT_EC = nvalue
+      IF (NVALUE .EQ. NVAL) THEN
+         NR_COMPAT_EC = NVALUE
          RETURN
       ENDIF
 
@@ -115,47 +115,47 @@
      &         ': INCOMPATIBLE SINGLE PRECISION (',                     &
      &         nvalue, 'Bytes, should be ', nval, ')'
 
-      NR_COMPAT_EC = -nval
+      NR_COMPAT_EC = -NVAL
       RETURN
 
       ENDFUNCTION NR_COMPAT_EC
 !
 !
-      FUNCTION ND_COMPAT_EC(value)
+      FUNCTION ND_COMPAT_EC(VALUE)
 
       IMPLICIT NONE
 
       INTEGER :: ND_COMPAT_EC
-      REAL(KIND=8) :: value(2)
-      REAL(KIND=8) :: val(2)
+      REAL(KIND=8) :: VALUE(2)
+      REAL(KIND=8) :: VAL(2)
 
 
 
 
-      INTEGER :: n_precision,   nval,   nvalue
+      INTEGER :: N_PRECISION,   NVAL,   NVALUE
 
-      val(1) = 1.0_8
-      val(2) = 1.0_8
+      VAL(1) = 1.0_8
+      VAL(2) = 1.0_8
 
-      nval   = n_precision(val)
-      nvalue = n_precision(value)
+      NVAL   = N_PRECISION(VAL)
+      NVALUE = N_PRECISION(VALUE)
 
-      IF (nval   .EQ. 0) THEN
+      IF (NVAL   .EQ. 0) THEN
          PRINT *, 'ROUTINE: ', 'ND_COMPAT_EC',                          &
      &            ': INTERNAL ERROR'
          ND_COMPAT_EC = 0
          RETURN
       ENDIF
 
-      IF (nvalue .EQ. 0) THEN
+      IF (NVALUE .EQ. 0) THEN
          PRINT *, 'ROUTINE: ', 'ND_COMPAT_EC',                          &
      &            ': CALLED WITH WRONG PARAMETER'
          ND_COMPAT_EC = 0
          RETURN
       ENDIF
 
-      IF (nvalue .EQ. nval) THEN
-         ND_COMPAT_EC = nvalue
+      IF (NVALUE .EQ. NVAL) THEN
+         ND_COMPAT_EC = NVALUE
          RETURN
       ENDIF
 
@@ -163,5 +163,5 @@
      &         ': INCOMPATIBLE DOUBLE PRECISION (',                     &
      &         nvalue, 'Bytes, should be ', nval, ')'
 
-      ND_COMPAT_EC = -nval
+      ND_COMPAT_EC = -NVAL
       ENDFUNCTION ND_COMPAT_EC

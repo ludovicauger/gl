@@ -1,4 +1,4 @@
-subroutine gbrad_setup
+SUBROUTINE GBRAD_SETUP
 
 !**** Set up constants for radar precipitation assimilation
 
@@ -12,40 +12,40 @@ subroutine gbrad_setup
 !**** Modules
 
 !* kind     
-use parkind1, only : jprb
+USE PARKIND1, ONLY : JPRB
 
 !* others
-use yomhook , only : lhook,   dr_hook
-use yomgbrad, only : rlimit_sd, rr_min, repslog
-use yomphy2 , only : YRPHY2
-use yoephy  , only : yrephy
-use yomlun  , only : nulout
+USE YOMHOOK , ONLY : LHOOK,   DR_HOOK
+USE YOMGBRAD, ONLY : RLIMIT_SD, RR_MIN, REPSLOG
+USE YOMPHY2 , ONLY : YRPHY2
+USE YOEPHY  , ONLY : YREPHY
+USE YOMLUN  , ONLY : NULOUT
 
-implicit none      
+IMPLICIT NONE      
 
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-if (lhook) call dr_hook ('GBRAD_SETUP',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('GBRAD_SETUP',0,ZHOOK_HANDLE)
 ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
 !* Set default constants
-rlimit_sd = 10000.0_JPRB  !  Grid point to obs maximum distance
-rr_min    = 0.001_JPRB    !  Precipitation minimum threshold for screening
-repslog   = 1.0_JPRB      !  Constant offset in precip logarithmic transform
+RLIMIT_SD = 10000.0_JPRB  !  Grid point to obs maximum distance
+RR_MIN    = 0.001_JPRB    !  Precipitation minimum threshold for screening
+REPSLOG   = 1.0_JPRB      !  Constant offset in precip logarithmic transform
 
 ! check accumulation length
-if (mod(yrephy%npraccl,nint(tsphy)) /= 0) then
-  call abor1('NPRACCL should be an exact multiple of physics time step TSPHY')
-endif
+IF (MOD(YREPHY%NPRACCL,NINT(TSPHY)) /= 0) THEN
+  CALL ABOR1('NPRACCL should be an exact multiple of physics time step TSPHY')
+ENDIF
  
-write (nulout,*) ' GBRAD set-up'
-write (nulout,*) ' Grid point-Obs. max. dist. [m]     :  ', rlimit_sd                   
-write (nulout,*) ' Precipitation Threshold [mm/h]     :  ', rr_min                     
-write (nulout,*) ' Offset in RR log transform         :  ', repslog                   
+WRITE (NULOUT,*) ' GBRAD set-up'
+WRITE (NULOUT,*) ' Grid point-Obs. max. dist. [m]     :  ', RLIMIT_SD                   
+WRITE (NULOUT,*) ' Precipitation Threshold [mm/h]     :  ', RR_MIN                     
+WRITE (NULOUT,*) ' Offset in RR log transform         :  ', REPSLOG                   
   
 END ASSOCIATE
-if (lhook) call dr_hook ('GBRAD_SETUP',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('GBRAD_SETUP',1,ZHOOK_HANDLE)
 
-end subroutine gbrad_setup
+END SUBROUTINE GBRAD_SETUP

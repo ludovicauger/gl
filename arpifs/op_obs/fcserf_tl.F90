@@ -1,4 +1,4 @@
-SUBROUTINE fcserf_tl(PX,PX_PRIME,PERF_PRIME)
+SUBROUTINE FCSERF_TL(PX,PX_PRIME,PERF_PRIME)
 
 !**** *fcserf_tl* - Operator routine for gps radio occultation observations.
 
@@ -85,4 +85,4 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('FCSERF_TL',1,ZHOOK_HANDLE)
 
       
-END SUBROUTINE fcserf_tl
+END SUBROUTINE FCSERF_TL

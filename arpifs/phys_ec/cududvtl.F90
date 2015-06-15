@@ -165,9 +165,9 @@ ALLOCATE(ZDVDT(KLON,KLEV))
 !         MASS-FLUX APPROACH SWITCHED ON FOR DEEP CONVECTION ONLY
 !         -------------------------------------------------------
 
-do jl=kidia,kfdia
-  if (ktype(jl) /= 1) ldcum(jl)=.false.
-enddo
+DO JL=KIDIA,KFDIA
+  IF (KTYPE(JL) /= 1) LDCUM(JL)=.FALSE.
+ENDDO
 
 ! Initialize Cumulus mask + setups
 

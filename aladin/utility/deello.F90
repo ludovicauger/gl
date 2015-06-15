@@ -1,4 +1,4 @@
-SUBROUTINE DEELLO
+SUBROUTINE DEELLO(YDGMV)
 
 !**** *DEELLO * - Routine to deallocate space for variables in Aladin
 
@@ -52,8 +52,10 @@ SUBROUTINE DEELLO
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      A. Mary (Mar 2013) : new architecture for YEMDIM,YEMMP,YEMLAP variables.
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGMV    , ONLY : TGMV
 USE PARKIND1,   ONLY : JPRB
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 
@@ -69,6 +71,7 @@ USE YOMJG,      ONLY : JB_STRUCT
 
 IMPLICIT NONE
 
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -98,8 +101,8 @@ IF (ALLOCATED(YREDYN%RDSVDE)) DEALLOCATE(YREDYN%RDSVDE)
 !               -------------------------------------
 
 IF (ASSOCIATED(CVA_STRUCT)) THEN
- IF (CVA_STRUCT%YVAZX%lalloc ) CALL DEALLOCATE_CTLVEC(CVA_STRUCT%YVAZX)
- IF (CVA_STRUCT%YVAZG%lalloc ) CALL DEALLOCATE_CTLVEC(CVA_STRUCT%YVAZG)
+ IF (CVA_STRUCT%YVAZX%LALLOC ) CALL DEALLOCATE_CTLVEC(CVA_STRUCT%YVAZX)
+ IF (CVA_STRUCT%YVAZG%LALLOC ) CALL DEALLOCATE_CTLVEC(CVA_STRUCT%YVAZG)
 ENDIF
 
 !*        3.    DEALLOCATE ADDITIONNAL VARIABLES FOR TRAJECTORY
@@ -202,8 +205,8 @@ ENDIF
 !*        6.    DEALLOCATE COUPLING ARRAYS
 !               --------------------------
 
-CALL DEALLOCATE_ELBC0B
-CALL DEALLOCATE_ELBC0C
+CALL DEALLOCATE_ELBC0B(YDGMV)
+CALL DEALLOCATE_ELBC0C(YDGMV)
 
 !     ------------------------------------------------------------------
 

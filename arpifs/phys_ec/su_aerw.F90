@@ -817,285 +817,285 @@ DO JL=1,NGPTOT
   ZLON=YRGSGEOM_NB%GELAM(JL)*ZDEGRAD
   ZLAT=ASIN(YRGSGEOM_NB%GEMU(JL))*ZDEGRAD
 
-  zbnda= 30._JPRB+(36._JPRB -zlat)*14._JPRB/24._JPRB
-  zbndb= 30._JPRB+(36._JPRB -zlat)*40._JPRB/16._JPRB
-  zbndc= 38._JPRB+(zlon-124._JPRB)*12._JPRB/29._JPRB
-  zbndd= 32._JPRB-(zlon-243._JPRB)* 6._JPRB/21._JPRB
+  ZBNDA= 30._JPRB+(36._JPRB -ZLAT)*14._JPRB/24._JPRB
+  ZBNDB= 30._JPRB+(36._JPRB -ZLAT)*40._JPRB/16._JPRB
+  ZBNDC= 38._JPRB+(ZLON-124._JPRB)*12._JPRB/29._JPRB
+  ZBNDD= 32._JPRB-(ZLON-243._JPRB)* 6._JPRB/21._JPRB
 
 !-- Eastern border Canada/USA
-  zbnde= 49._JPRB
-  if (zlon > 268._JPRB .and. zlon < 277._JPRB) then
-    zbnde= 49._JPRB-(zlon-268._JPRB)*7._JPRB/9._JPRB
-  elseif (zlon >= 277._JPRB .and. zlon < 285._JPRB) then
-    zbnde= 42._JPRB+(zlon-277._JPRB)*2._JPRB/8._JPRB
-  elseif (zlon >= 285._JPRB .and. zlon < 310._JPRB) then
-    zbnde= 44._JPRB+(zlon-285._JPRB)*3._JPRB/25._JPRB
-  endif
+  ZBNDE= 49._JPRB
+  IF (ZLON > 268._JPRB .AND. ZLON < 277._JPRB) THEN
+    ZBNDE= 49._JPRB-(ZLON-268._JPRB)*7._JPRB/9._JPRB
+  ELSEIF (ZLON >= 277._JPRB .AND. ZLON < 285._JPRB) THEN
+    ZBNDE= 42._JPRB+(ZLON-277._JPRB)*2._JPRB/8._JPRB
+  ELSEIF (ZLON >= 285._JPRB .AND. ZLON < 310._JPRB) THEN
+    ZBNDE= 44._JPRB+(ZLON-285._JPRB)*3._JPRB/25._JPRB
+  ENDIF
 
 !-- limits Britain
-  zlongb=-9999._JPRB
-  if (zlon > 354._JPRB .and. zlon < 360._JPRB) then
-    zlongb=zlon
-  elseif (zlon >= 0._JPRB .and. zlon < 3._JPRB) then
-    zlongb=zlon+360._JPRB
-  endif
-  zbndf= 47._JPRB+(zlongb-349._JPRB)*4.5_JPRB/14._JPRB
+  ZLONGB=-9999._JPRB
+  IF (ZLON > 354._JPRB .AND. ZLON < 360._JPRB) THEN
+    ZLONGB=ZLON
+  ELSEIF (ZLON >= 0._JPRB .AND. ZLON < 3._JPRB) THEN
+    ZLONGB=ZLON+360._JPRB
+  ENDIF
+  ZBNDF= 47._JPRB+(ZLONGB-349._JPRB)*4.5_JPRB/14._JPRB
 
 !-- limits Ireland
-  zbndg= 61._JPRB-(zlon-349._JPRB)*7._JPRB/6._JPRB
-  zbndh= 45._JPRB+(zlon-349._JPRB)*9._JPRB/6._JPRB
+  ZBNDG= 61._JPRB-(ZLON-349._JPRB)*7._JPRB/6._JPRB
+  ZBNDH= 45._JPRB+(ZLON-349._JPRB)*9._JPRB/6._JPRB
 
 !-- Western border Brazil
-  if (zlat <= 4._JPRB .and. zlat > 2._JPRB) then
-    zbndi= 296._JPRB
-  elseif (zlat <= 2._JPRB .and. zlat > -4._JPRB) then
-    zbndi= 290._JPRB
-  elseif (zlat <= -4._JPRB .and. zlat > -7._JPRB) then
-    zbndi= 290._JPRB-(-4._JPRB-zlat)*4._JPRB/3._JPRB
-  elseif (zlat <= -7._JPRB .and. zlat > -11._JPRB) then
-    zbndi= 286._JPRB+(-7._JPRB-zlat)*4._JPRB/4._JPRB
-  endif
+  IF (ZLAT <= 4._JPRB .AND. ZLAT > 2._JPRB) THEN
+    ZBNDI= 296._JPRB
+  ELSEIF (ZLAT <= 2._JPRB .AND. ZLAT > -4._JPRB) THEN
+    ZBNDI= 290._JPRB
+  ELSEIF (ZLAT <= -4._JPRB .AND. ZLAT > -7._JPRB) THEN
+    ZBNDI= 290._JPRB-(-4._JPRB-ZLAT)*4._JPRB/3._JPRB
+  ELSEIF (ZLAT <= -7._JPRB .AND. ZLAT > -11._JPRB) THEN
+    ZBNDI= 286._JPRB+(-7._JPRB-ZLAT)*4._JPRB/4._JPRB
+  ENDIF
 
-  if (zlat <= -11._JPRB .and. zlat > -18._JPRB) then
-    zbndj= 294._JPRB+(-11._JPRB-zlat)*8._JPRB/7._JPRB
-  elseif (zlat <= -18._JPRB .and. zlat > -27._JPRB) then
-    zbndj= 302._JPRB+(-18._JPRB-zlat)*4._JPRB/9._JPRB
-  elseif (zlat <= -27._JPRB .and. zlat > -30._JPRB) then
-    zbndj= 306._JPRB-(-27._JPRB-zlat)*3._JPRB/3._JPRB
-  elseif (zlat <= -30._JPRB .and. zlat >= -34._JPRB) then
-    zbndj= 303._JPRB+(-30._JPRB-zlat)*4._JPRB/4._JPRB
-  endif
+  IF (ZLAT <= -11._JPRB .AND. ZLAT > -18._JPRB) THEN
+    ZBNDJ= 294._JPRB+(-11._JPRB-ZLAT)*8._JPRB/7._JPRB
+  ELSEIF (ZLAT <= -18._JPRB .AND. ZLAT > -27._JPRB) THEN
+    ZBNDJ= 302._JPRB+(-18._JPRB-ZLAT)*4._JPRB/9._JPRB
+  ELSEIF (ZLAT <= -27._JPRB .AND. ZLAT > -30._JPRB) THEN
+    ZBNDJ= 306._JPRB-(-27._JPRB-ZLAT)*3._JPRB/3._JPRB
+  ELSEIF (ZLAT <= -30._JPRB .AND. ZLAT >= -34._JPRB) THEN
+    ZBNDJ= 303._JPRB+(-30._JPRB-ZLAT)*4._JPRB/4._JPRB
+  ENDIF
 
 !-- Northern border India
-  if (zlon > 70._JPRB .and. zlon <= 90._JPRB) then
-    zbndk= 35._JPRB-(zlon-70._JPRB)*0.5_JPRB
-  endif
+  IF (ZLON > 70._JPRB .AND. ZLON <= 90._JPRB) THEN
+    ZBNDK= 35._JPRB-(ZLON-70._JPRB)*0.5_JPRB
+  ENDIF
 
 !-- South border of Asian deserts
-  if (zlon > 90._JPRB .and. zlon <= 135._JPRB) then
-    zbndl= 25._JPRB+(zlon-90._JPRB)*15._JPRB/45._JPRB
-  endif
+  IF (ZLON > 90._JPRB .AND. ZLON <= 135._JPRB) THEN
+    ZBNDL= 25._JPRB+(ZLON-90._JPRB)*15._JPRB/45._JPRB
+  ENDIF
 
 !-- North limit of the Argentinian pampas
-  if (zlon > 285._JPRB .and. zlon <= 297._JPRB) then
-    zbndm= -42._JPRB+(zlon-285._JPRB)*6._JPRB/12._JPRB 
-  endif
+  IF (ZLON > 285._JPRB .AND. ZLON <= 297._JPRB) THEN
+    ZBNDM= -42._JPRB+(ZLON-285._JPRB)*6._JPRB/12._JPRB 
+  ENDIF
 
-  iff=0
+  IFF=0
  
 !-- North America
 !----- Canada
-  if ( zlat >= zbnde .and.                      &
-    &      (zlon > 190._JPRB .and. zlon < 330._JPRB) ) then
-    iff=1
+  IF ( ZLAT >= ZBNDE .AND.                      &
+    &      (ZLON > 190._JPRB .AND. ZLON < 330._JPRB) ) THEN
+    IFF=1
 !----- USA
-  elseif ( (zlat >= zbndd .and. zlat < zbnde ) &
-    &      .and. (zlon > 190._JPRB .and. zlon < 330._JPRB) ) then
-    iff=3
-  endif
+  ELSEIF ( (ZLAT >= ZBNDD .AND. ZLAT < ZBNDE ) &
+    &      .AND. (ZLON > 190._JPRB .AND. ZLON < 330._JPRB) ) THEN
+    IFF=3
+  ENDIF
 !-- Alaska
-  if ( (zlat < 72._JPRB .and. zlat > 52._JPRB) &
-    & .and. (zlon > 190._JPRB .and. zlon <= 219._JPRB) ) then
-    iff=2
-  endif
+  IF ( (ZLAT < 72._JPRB .AND. ZLAT > 52._JPRB) &
+    & .AND. (ZLON > 190._JPRB .AND. ZLON <= 219._JPRB) ) THEN
+    IFF=2
+  ENDIF
 
 !-- Central America
-  if (zlat < zbndd .and. &
-    & (zlon > 190._JPRB .and. zlon < 330._JPRB) ) then
-    iff=4
-  endif
+  IF (ZLAT < ZBNDD .AND. &
+    & (ZLON > 190._JPRB .AND. ZLON < 330._JPRB) ) THEN
+    IFF=4
+  ENDIF
 
 !-- South America
-  if ( zlat < 12._JPRB .and. &
-    & (zlon > 190._JPRB .and. zlon < 330._JPRB) ) then
-    iff=5
-  endif
+  IF ( ZLAT < 12._JPRB .AND. &
+    & (ZLON > 190._JPRB .AND. ZLON < 330._JPRB) ) THEN
+    IFF=5
+  ENDIF
 !-- Brazil
-  if ( (zlat <= 4._JPRB .and. zlat > 2._JPRB) &
-    & .and. (zlon >= 296._JPRB .and. zlon <= 300._JPRB) ) then
-    iff=6 
-  endif
-  if ( (zlat <= 2._JPRB .and. zlat > -11._JPRB) &
-    & .and. (zlon >= zbndi .and. zlon < 330._JPRB) ) then
-    iff=6
-  endif
-  if ( (zlat <= -11._JPRB .and. zlat >= -34._JPRB) &
-    & .and. (zlon >= zbndj .and. zlon < 330._JPRB) ) then
-    iff=6
-  endif
+  IF ( (ZLAT <= 4._JPRB .AND. ZLAT > 2._JPRB) &
+    & .AND. (ZLON >= 296._JPRB .AND. ZLON <= 300._JPRB) ) THEN
+    IFF=6 
+  ENDIF
+  IF ( (ZLAT <= 2._JPRB .AND. ZLAT > -11._JPRB) &
+    & .AND. (ZLON >= ZBNDI .AND. ZLON < 330._JPRB) ) THEN
+    IFF=6
+  ENDIF
+  IF ( (ZLAT <= -11._JPRB .AND. ZLAT >= -34._JPRB) &
+    & .AND. (ZLON >= ZBNDJ .AND. ZLON < 330._JPRB) ) THEN
+    IFF=6
+  ENDIF
 
 !-- Western Europe
-  if ( zlat > 36._JPRB .and. ( zlon >= 330._JPRB .or. zlon <= 30._JPRB) ) then
-    iff=10
-  endif
+  IF ( ZLAT > 36._JPRB .AND. ( ZLON >= 330._JPRB .OR. ZLON <= 30._JPRB) ) THEN
+    IFF=10
+  ENDIF
 
 !----- Iceland
-  if ( (zlat < 67._JPRB .and. zlat > 63._JPRB) &
-    & .and. ( zlon > 335._JPRB .and. zlon < 353._JPRB) ) then
-    iff=7
-  endif
+  IF ( (ZLAT < 67._JPRB .AND. ZLAT > 63._JPRB) &
+    & .AND. ( ZLON > 335._JPRB .AND. ZLON < 353._JPRB) ) THEN
+    IFF=7
+  ENDIF
 !----- Britain  
-  if ( (zlat < 63._JPRB .and. zlat > zbndf) &
-    & .and. ( zlon > 354._JPRB .or. zlon < 3._JPRB) ) then
-    iff=9
-  endif
+  IF ( (ZLAT < 63._JPRB .AND. ZLAT > ZBNDF) &
+    & .AND. ( ZLON > 354._JPRB .OR. ZLON < 3._JPRB) ) THEN
+    IFF=9
+  ENDIF
 !----- Ireland
-  if ( (zlat < zbndg .and. zlat > zbndh) &
-    & .and. ( zlon > 349._JPRB .and. zlon < 355._JPRB) ) then
-    iff=8
-  endif
+  IF ( (ZLAT < ZBNDG .AND. ZLAT > ZBNDH) &
+    & .AND. ( ZLON > 349._JPRB .AND. ZLON < 355._JPRB) ) THEN
+    IFF=8
+  ENDIF
 
 
 !-- Russia to Urals
-  if ( zlon > 30._JPRB .and. zlon <= 70._JPRB ) then
-    if ( zlat > 51._JPRB ) then
-      iff=11
-    elseif ( zlat > 36._JPRB ) then
-      iff=12
-    endif
-  endif
+  IF ( ZLON > 30._JPRB .AND. ZLON <= 70._JPRB ) THEN
+    IF ( ZLAT > 51._JPRB ) THEN
+      IFF=11
+    ELSEIF ( ZLAT > 36._JPRB ) THEN
+      IFF=12
+    ENDIF
+  ENDIF
 
 !-- Northern Sahara
 !  if ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
 !    & .and. ( zlon >= 330._JPRB .or. zlon <= zbnda) ) then
 !    iff=13
 !-- Northern Sahara (West)
-  if ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
-    & .and. ( zlon >= 330._JPRB .or. zlon < 2._JPRB) ) then
-    iff=36
+  IF ( ( ZLAT <= 36._JPRB .AND. ZLAT >= 21._JPRB) &
+    & .AND. ( ZLON >= 330._JPRB .OR. ZLON < 2._JPRB) ) THEN
+    IFF=36
 !-- Northern Sahara (East)
-  elseif ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
-    & .and. ( zlon >= 2._JPRB .or. zlon <= zbnda) ) then
-    iff=37
+  ELSEIF ( ( ZLAT <= 36._JPRB .AND. ZLAT >= 21._JPRB) &
+    & .AND. ( ZLON >= 2._JPRB .OR. ZLON <= ZBNDA) ) THEN
+    IFF=37
 !-- Southern Sahara (West)
-  elseif ( ( zlat < 21._JPRB .and. zlat >= 12._JPRB) &
-    & .and. ( zlon >= 330._JPRB .or. zlon < 8._JPRB) ) then
-    iff=34
+  ELSEIF ( ( ZLAT < 21._JPRB .AND. ZLAT >= 12._JPRB) &
+    & .AND. ( ZLON >= 330._JPRB .OR. ZLON < 8._JPRB) ) THEN
+    IFF=34
 !-- Southern Sahara (East)
-  elseif ( ( zlat < 21._JPRB .and. zlat >= 12._JPRB) &
-    & .and. ( zlon >= 8._JPRB .and. zlon <= zbnda) ) then
-    iff=35
+  ELSEIF ( ( ZLAT < 21._JPRB .AND. ZLAT >= 12._JPRB) &
+    & .AND. ( ZLON >= 8._JPRB .AND. ZLON <= ZBNDA) ) THEN
+    IFF=35
 !-- Central Africa
-  elseif ( (zlat < 12._JPRB .and. zlat >= -12._JPRB) &
-    & .and. ( zlon >= 330._JPRB .or. zlon <= 60._JPRB) ) then
-    iff=14
+  ELSEIF ( (ZLAT < 12._JPRB .AND. ZLAT >= -12._JPRB) &
+    & .AND. ( ZLON >= 330._JPRB .OR. ZLON <= 60._JPRB) ) THEN
+    IFF=14
 !-- Southern Africa
-  elseif ( zlat < -12._JPRB .and. zlat >= -60._JPRB &
-    & .and. ( zlon >= 330._JPRB .or. zlon <= 60._JPRB) ) then
-    iff=15
-  endif
+  ELSEIF ( ZLAT < -12._JPRB .AND. ZLAT >= -60._JPRB &
+    & .AND. ( ZLON >= 330._JPRB .OR. ZLON <= 60._JPRB) ) THEN
+    IFF=15
+  ENDIF
 
 
 !-- Australasia
-  if (zlon > 70._JPRB .and. zlon <= 190._JPRB) then
-    iff=26
+  IF (ZLON > 70._JPRB .AND. ZLON <= 190._JPRB) THEN
+    IFF=26
 
 !-- Siberia
-    if (zlat <= 90._JPRB .and. zlat > 51._JPRB) then
-      iff=16
+    IF (ZLAT <= 90._JPRB .AND. ZLAT > 51._JPRB) THEN
+      IFF=16
 
 !-- Australasia
 !---- Tropical Pacific Islands
-    elseif ( zlat > -10.5_JPRB) then
-      iff=27
+    ELSEIF ( ZLAT > -10.5_JPRB) THEN
+      IFF=27
 !---- Australia
-    elseif ( zlat <= -10.5_JPRB .and. zlat >= -60._JPRB) then
-      iff=28
-    endif
-  endif
+    ELSEIF ( ZLAT <= -10.5_JPRB .AND. ZLAT >= -60._JPRB) THEN
+      IFF=28
+    ENDIF
+  ENDIF
 
 !-- Asian deserts
-  if ((zlon > 90._JPRB .and. zlon <= 135._JPRB) &
-    & .and. (zlat <= 51._JPRB .and. zlat > zbndl)) then
-      iff=17
-  endif
+  IF ((ZLON > 90._JPRB .AND. ZLON <= 135._JPRB) &
+    & .AND. (ZLAT <= 51._JPRB .AND. ZLAT > ZBNDL)) THEN
+      IFF=17
+  ENDIF
 
 
 
 !-- Saudi Arabia
- if ((zlat <= 36._JPRB .and. zlat >= 12._JPRB) &
-    & .and.( zlon > zbnda .and. zlon < zbndb) ) then
-    iff=18
-  endif
+ IF ((ZLAT <= 36._JPRB .AND. ZLAT >= 12._JPRB) &
+    & .AND.( ZLON > ZBNDA .AND. ZLON < ZBNDB) ) THEN
+    IFF=18
+  ENDIF
 !-- Irak, Iran, Pakistan
-  if ((zlat <= 36._JPRB   .and. zlat >= 20._JPRB) &
-    & .and.( zlon > zbndb .and. zlon < 70._JPRB) ) then
-    iff=19
-  endif
+  IF ((ZLAT <= 36._JPRB   .AND. ZLAT >= 20._JPRB) &
+    & .AND.( ZLON > ZBNDB .AND. ZLON < 70._JPRB) ) THEN
+    IFF=19
+  ENDIF
 
 
 
 !-- Central Asia and India
-  if ( zlon > 70._JPRB .and. zlon <= 90._JPRB) then
+  IF ( ZLON > 70._JPRB .AND. ZLON <= 90._JPRB) THEN
 !----- Central Asia: Taklamakan
-    if (zlat <= 43._JPRB .and. zlat >= zbndk) then
-      iff=20
+    IF (ZLAT <= 43._JPRB .AND. ZLAT >= ZBNDK) THEN
+      IFF=20
 !----- India
-    elseif (zlat <= zbndk .and. zlat > 7._JPRB) then
-      iff=21
-    endif
-  endif
+    ELSEIF (ZLAT <= ZBNDK .AND. ZLAT > 7._JPRB) THEN
+      IFF=21
+    ENDIF
+  ENDIF
 !-- other Gobi(s) in South Mongolia and Central China
-  if ( zlat <= 49._JPRB .and. zlat > 35._JPRB) then
-    if (zlon > 90._JPRB .and. zlon <= 110._JPRB)  then
-      iff=22
-    elseif (zlon > 110._JPRB .and. zlon <= 125._JPRB) then
-      iff=23
-    endif
-  endif
+  IF ( ZLAT <= 49._JPRB .AND. ZLAT > 35._JPRB) THEN
+    IF (ZLON > 90._JPRB .AND. ZLON <= 110._JPRB)  THEN
+      IFF=22
+    ELSEIF (ZLON > 110._JPRB .AND. ZLON <= 125._JPRB) THEN
+      IFF=23
+    ENDIF
+  ENDIF
 
 !-- South China  
-  if ( (zlon > 90._JPRB .and. zlon <= 135._JPRB) .and. &
-    & (zlat <= zbndl .and. zlat > 7._JPRB) ) then
-      iff=24
-  endif
+  IF ( (ZLON > 90._JPRB .AND. ZLON <= 135._JPRB) .AND. &
+    & (ZLAT <= ZBNDL .AND. ZLAT > 7._JPRB) ) THEN
+      IFF=24
+  ENDIF
 
 
 
 !-- Japan and S.Korea
-  if ( (zlon > 124._JPRB .and. zlon < 153._JPRB) &
-    & .and. (zlat > 24._JPRB .and. zlat < zbndc) ) then
-    iff=25
-  endif
+  IF ( (ZLON > 124._JPRB .AND. ZLON < 153._JPRB) &
+    & .AND. (ZLAT > 24._JPRB .AND. ZLAT < ZBNDC) ) THEN
+    IFF=25
+  ENDIF
 
 !-- Greenland
-  if (zlat > 50._JPRB) then
-    zinclat=(90._JPRB-zlat)/40._JPRB*45._JPRB
-    zlonw=270._JPRB +zinclat
-    zlone=360._JPRB -zinclat
-    if ( zlon > zlonw .and. zlon <  zlone ) then
-      iff=29
-    endif
-  endif
+  IF (ZLAT > 50._JPRB) THEN
+    ZINCLAT=(90._JPRB-ZLAT)/40._JPRB*45._JPRB
+    ZLONW=270._JPRB +ZINCLAT
+    ZLONE=360._JPRB -ZINCLAT
+    IF ( ZLON > ZLONW .AND. ZLON <  ZLONE ) THEN
+      IFF=29
+    ENDIF
+  ENDIF
 
 !-- Antarctica
-  if (zlat < -60._JPRB) then
-    iff=30
-  endif
+  IF (ZLAT < -60._JPRB) THEN
+    IFF=30
+  ENDIF
 
 !-- awaiting a proper recoding, new areas are set between iff=31 and 35
 
-  if ( zlon > 285._JPRB .and. zlon < 295._JPRB) then
+  IF ( ZLON > 285._JPRB .AND. ZLON < 295._JPRB) THEN
 !- Atacama desert and Salar de Uyuni
-    if ( zlat < -16._JPRB  .and. zlat > -28._JPRB) then
-      iff=31
-    endif
+    IF ( ZLAT < -16._JPRB  .AND. ZLAT > -28._JPRB) THEN
+      IFF=31
+    ENDIF
 !- Salar de Pipanaco and other small ones
-    if ( zlat <= -28._JPRB .and. zlat >  zbndm) then
-      iff=32
-    endif
-  endif
+    IF ( ZLAT <= -28._JPRB .AND. ZLAT >  ZBNDM) THEN
+      IFF=32
+    ENDIF
+  ENDIF
 !- Argentianian pampas
-  if ( (zlon > 285._JPRB .and. zlon < 297._JPRB) &
-    & .and. zlat <= zbndm ) then
-    iff=33
-  endif
+  IF ( (ZLON > 285._JPRB .AND. ZLON < 297._JPRB) &
+    & .AND. ZLAT <= ZBNDM ) THEN
+    IFF=33
+  ENDIF
        
 !-- if area is recognized       
   IF (IFF /= 0) THEN
 !-- either use the default value
-    IF (RDDUAER(iff) == 0._JPRB) THEN
-      RDDUAER(iff) = ZDDUAER(iff)
+    IF (RDDUAER(IFF) == 0._JPRB) THEN
+      RDDUAER(IFF) = ZDDUAER(IFF)
     ELSE
 !-- or what is read in via the namelist is kept as such
   ENDIF

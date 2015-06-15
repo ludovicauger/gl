@@ -58,11 +58,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suvwrk.intfb.h"
 
 
-LHOOK=.true.
+LHOOK=.TRUE.
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
 
 CLINE='----------------------------------'
-LLOOPS=.true.
+LLOOPS=.TRUE.
 
 CUNMEXP = CDEXPV
 

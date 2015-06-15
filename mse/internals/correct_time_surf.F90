@@ -35,7 +35,7 @@ SUBROUTINE CORRECT_TIME_SURF(PTSTEP)
 !!      Original    08/2011
 !!------------------------------------------------------------------
 
-USE MODD_SURF_ATM_n,  ONLY : TTIME
+USE MODD_SURF_ATM_N,  ONLY : TTIME
 USE MODI_ADD_FORECAST_TO_DATE_SURF
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

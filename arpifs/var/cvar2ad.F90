@@ -1,4 +1,4 @@
-SUBROUTINE CVAR2AD (YDVAZG)
+SUBROUTINE CVAR2AD (YDGMV,YDGMV5,YDVAZG)
 
 !     CVAR2AD : Transformation of model fields, adjoint
 
@@ -26,8 +26,11 @@ SUBROUTINE CVAR2AD (YDVAZG)
 !                                  and scale by its mean wind std dev
 !      Elias Holm    08-10-20  Interface cvar3ad includes gridpoint fields.
 !      M.FIsher 15-Feb-2013 CVA_DATA
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGMV   , ONLY : TGMV
+USE YOMGMV5  , ONLY : TGMV5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCVA   , ONLY : CVA_DATA
@@ -50,9 +53,10 @@ USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=)
 
 IMPLICIT NONE
 
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
+TYPE(TGMV5), INTENT(INOUT) :: YDGMV5
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
-
-INTEGER(KIND=JPIM) :: ii,jj,jf,js,il,jg,ibeg,iend,INGPBLKS
+INTEGER(KIND=JPIM) :: II,JJ,JF,JS,IL,JG,IBEG,IEND,INGPBLKS
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP3(:,:,:), ZGP2(:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -84,7 +88,7 @@ IF (YDVAZG%LINITCV) THEN
   ALLOCATE (ZGP3(NPROMA,NFLEVG*CVA_DATA%NVA3D,INGPBLKS))
   ALLOCATE (ZGP2(NPROMA,CVA_DATA%NVA2D,INGPBLKS))
 
-  CALL CVAR3AD(YRLAP,YRLEP,JB_STRUCT%JB_DATA%SPJB,YDVAZG%initcv,ZGP3,ZGP2)
+  CALL CVAR3AD(YDGMV,YDGMV5,YRLAP,YRLEP,JB_STRUCT%JB_DATA%SPJB,YDVAZG%INITCV,ZGP3,ZGP2)
 
   DEALLOCATE (ZGP3)
   DEALLOCATE (ZGP2)
@@ -93,43 +97,43 @@ ELSE
 ENDIF
 
 ! Model Error
-IF (YDVAZG%nmoderr>0) THEN
-  il=SPCTLMODERR%nspsizel
-  DO jj=1,NDIM_MODERR
-    ii=(jj-1)*il
-    SPCTLMODERR=YDVAZG%MODERR(ii+1:ii+il)
+IF (YDVAZG%NMODERR>0) THEN
+  IL=SPCTLMODERR%NSPSIZEL
+  DO JJ=1,NDIM_MODERR
+    II=(JJ-1)*IL
+    SPCTLMODERR=YDVAZG%MODERR(II+1:II+IL)
     CALL SQRTQAD(SPCTLMODERR)
-    GPMODERR(jj)=0.0_JPRB
-    CALL SPEC_SPLIT(SPCTLMODERR,SPMODERR(jj),SPGPMODERR)
-    CALL GRID2SPECAD(GPMODERR(jj),SPGPMODERR)
+    GPMODERR(JJ)=0.0_JPRB
+    CALL SPEC_SPLIT(SPCTLMODERR,SPMODERR(JJ),SPGPMODERR)
+    CALL GRID2SPECAD(GPMODERR(JJ),SPGPMODERR)
   ENDDO
 ENDIF
 
 ! Parameters to be estimated
 IF (LVARBC) THEN ! Obs bias parameters
-  IF (NOBPARAM/=SIZE(YDVAZG%params)) &
+  IF (NOBPARAM/=SIZE(YDVAZG%PARAMS)) &
    & CALL ABOR1('CVAR2AD: Parameter section of control variable wrong length')
-  ibeg = 1
-  DO jg = 1, NOBGROUP
-    iend = ibeg + YVARBC(jg)%NPARAM - 1
-    YVARBC(jg)%APARAMS = YDVAZG%params(ibeg:iend)
-    ibeg = iend + 1
+  IBEG = 1
+  DO JG = 1, NOBGROUP
+    IEND = IBEG + YVARBC(JG)%NPARAM - 1
+    YVARBC(JG)%APARAMS = YDVAZG%PARAMS(IBEG:IEND)
+    IBEG = IEND + 1
   ENDDO
   CALL CVARBCAD
 ENDIF
 
 ! MEAN WIND (LAM)
 
-IF (YDVAZG%lam1d) THEN
-  ii=0
-  DO jf=1,CVA_DATA%NVA1D
-    DO js=1,NFLEVL
-      il=MYLEVS(js)
-      ii=ii+1
-      IF (JB_STRUCT%JB_DATA%TMEANUVER(il,jf)/=0.) THEN
-        JB_STRUCT%JB_DATA%SPJB%SP1D(js,jf)= &
-                        & JB_STRUCT%JB_DATA%SPJB%SP1D(js,jf) + &
-                        & YDVAZG%lamcv(ii)/JB_STRUCT%JB_DATA%TMEANUVER(il,jf)
+IF (YDVAZG%LAM1D) THEN
+  II=0
+  DO JF=1,CVA_DATA%NVA1D
+    DO JS=1,NFLEVL
+      IL=MYLEVS(JS)
+      II=II+1
+      IF (JB_STRUCT%JB_DATA%TMEANUVER(IL,JF)/=0.) THEN
+        JB_STRUCT%JB_DATA%SPJB%SP1D(JS,JF)= &
+                        & JB_STRUCT%JB_DATA%SPJB%SP1D(JS,JF) + &
+                        & YDVAZG%LAMCV(II)/JB_STRUCT%JB_DATA%TMEANUVER(IL,JF)
       ENDIF
     ENDDO
   ENDDO
@@ -137,13 +141,13 @@ ENDIF
 
 ! TOVS control variable
 
-IF (YDVAZG%ltovscv) THEN
-  ii=0
-  DO jf=1,CVA_DATA%NVATOVV
-    DO js=1,NVATOVLEN
-      ii=ii+1
-      IF (TOVSCVER(js,jf)/=RMDI) THEN
-        TOVSCVX(js,jf) = TOVSCVX(js,jf) + YDVAZG%tovscv(ii) / TOVSCVER(js,jf)
+IF (YDVAZG%LTOVSCV) THEN
+  II=0
+  DO JF=1,CVA_DATA%NVATOVV
+    DO JS=1,NVATOVLEN
+      II=II+1
+      IF (TOVSCVER(JS,JF)/=RMDI) THEN
+        TOVSCVX(JS,JF) = TOVSCVX(JS,JF) + YDVAZG%TOVSCV(II) / TOVSCVER(JS,JF)
       ENDIF
     ENDDO
   ENDDO
@@ -151,12 +155,12 @@ ENDIF
 
 ! TS control variable
 
-IF (YDVAZG%ltscv) THEN
-  ii=0
-    DO js=1,NOBNTV
-      ii=ii+1
+IF (YDVAZG%LTSCV) THEN
+  II=0
+    DO JS=1,NOBNTV
+      II=II+1
       IF (TSCVER/=RMDI) THEN
-        TSCVX(js) = TSCVX(js) + YDVAZG%tscv(ii) / TSCVER
+        TSCVX(JS) = TSCVX(JS) + YDVAZG%TSCV(II) / TSCVER
       ENDIF
     ENDDO
 ENDIF

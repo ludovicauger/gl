@@ -1,4 +1,4 @@
-SUBROUTINE GPTF2(&
+SUBROUTINE GPTF2(YDGMV,&
  ! --- INPUT ---------------------------------------------------------
  & KST,KEN,LDFSTEP,&
  ! --- INPUT-OUTPUT --------------------------------------------------
@@ -60,9 +60,11 @@ SUBROUTINE GPTF2(&
 !   Modified Nov 2007 N. Wedi: bug correction
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------
 
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LTWOTL, LNHDYN
@@ -72,21 +74,19 @@ USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYN   , ONLY : YRDYN
 USE YOMDYNA  , ONLY : NVDVAR
 USE YOM_YGFL , ONLY : YGFL
-USE YOMGMV   , ONLY : YRGMV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEN 
 LOGICAL           ,INTENT(IN)    :: LDFSTEP 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YRDIM%NPROMA,YRDIMV%NFLEVG,YRGMV%NDIMGMV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YRDIM%NPROMA,YRGMV%NDIMGMVS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YRDIM%NPROMA,YRDIMV%NFLEVG,YDGMV%NDIMGMV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YRDIM%NPROMA,YDGMV%NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(YRDIM%NPROMA,YRDIMV%NFLEVG,YGFL%NDIM) 
-
 !     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: JL,JGFL,JK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -98,8 +98,8 @@ ASSOCIATE(NDIM=>YGFL%NDIM, NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
  & NFTHER=>YRDIMF%NFTHER, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & REPS2=>YRDYN%REPS2, REPSM2=>YRDYN%REPSM2, &
- & NDIMGMV=>YRGMV%NDIMGMV, NDIMGMVS=>YRGMV%NDIMGMVS, YT0=>YRGMV%YT0, &
- & YT9=>YRGMV%YT9)
+ & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, YT0=>YDGMV%YT0, &
+ & YT9=>YDGMV%YT9)
 
 !     ------------------------------------------------------------------
 

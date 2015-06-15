@@ -1,11 +1,11 @@
-      SUBROUTINE oldBUFR_READ(kunit,                                    &
-     &                        kbuf, kbufsize,                           &
-     &                        kbuflen, kbuflensize,                     &
-     &                        kwhat, kret)
+      SUBROUTINE OLDBUFR_READ(KUNIT,                                    &
+     &                        KBUF, KBUFSIZE,                           &
+     &                        KBUFLEN, KBUFLENSIZE,                     &
+     &                        KWHAT, KRET)
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      implicit none
+      IMPLICIT NONE
 
 !
 !***  SUBROUTINE BUFR_READ(kunit,
@@ -28,17 +28,17 @@
 !     Coded in Fortran-90
 !
 !***  Input variables
-      INTEGER(KIND=JPIM), intent(in) :: kunit ! PBIO file pointer
-      INTEGER(KIND=JPIM), intent(in) :: kwhat ! Type of read:
+      INTEGER(KIND=JPIM), INTENT(IN) :: KUNIT ! PBIO file pointer
+      INTEGER(KIND=JPIM), INTENT(IN) :: KWHAT ! Type of read:
                                    ! 1 = Read the next report
                                    ! n = Read the 'n' next reports
                                    !-1 = Read all the remaining reports
-      INTEGER(KIND=JPIM), intent(in) :: kbufsize    ! Length of the input kbuf-array
-      INTEGER(KIND=JPIM), intent(in) :: kbuflensize ! Length of the BUFR-length array
+      INTEGER(KIND=JPIM), INTENT(IN) :: KBUFSIZE    ! Length of the input kbuf-array
+      INTEGER(KIND=JPIM), INTENT(IN) :: KBUFLENSIZE ! Length of the BUFR-length array
 !***  Output variables
-      INTEGER(KIND=JPIM), intent(out):: kbuf(kbufsize)       ! Input array for BUFR-data
-      INTEGER(KIND=JPIM), intent(out):: kbuflen(kbuflensize) ! BUFR-length array
-      INTEGER(KIND=JPIM), intent(out):: kret  ! Return code:
+      INTEGER(KIND=JPIM), INTENT(OUT):: KBUF(KBUFSIZE)       ! Input array for BUFR-data
+      INTEGER(KIND=JPIM), INTENT(OUT):: KBUFLEN(KBUFLENSIZE) ! BUFR-length array
+      INTEGER(KIND=JPIM), INTENT(OUT):: KRET  ! Return code:
                                    !   >= 0 , # of BUFR-reports read
                                    ! -1 = Error in reading data
                                    ! -2 = kbufsize was not large
@@ -48,11 +48,11 @@
 !-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
-      INTEGER(KIND=JPIM), PARAMETER :: jp_bignum = 2147483647
-      INTEGER(KIND=JPIM) :: iret_pbio
-      INTEGER(KIND=JPIM) :: i_reports, i_reports_read, i_report_len
-      INTEGER(KIND=JPIM) :: j, i_ptrbufr
-      INTEGER(KIND=JPIM) :: nobytes
+      INTEGER(KIND=JPIM), PARAMETER :: JP_BIGNUM = 2147483647
+      INTEGER(KIND=JPIM) :: IRET_PBIO
+      INTEGER(KIND=JPIM) :: I_REPORTS, I_REPORTS_READ, I_REPORT_LEN
+      INTEGER(KIND=JPIM) :: J, I_PTRBUFR
+      INTEGER(KIND=JPIM) :: NOBYTES
 
 !-----------------------------------------------------------------------
 !
@@ -62,55 +62,55 @@
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDBUFR_READ',0,ZHOOK_HANDLE)
-      inquire(iolength=nobytes) kbufsize
+      INQUIRE(IOLENGTH=NOBYTES) KBUFSIZE
 
-      if ( kwhat < 0 ) then
-         i_reports = jp_bignum
-      else
-         i_reports = kwhat
-      endif
+      IF ( KWHAT < 0 ) THEN
+         I_REPORTS = JP_BIGNUM
+      ELSE
+         I_REPORTS = KWHAT
+      ENDIF
 
-      i_reports_read = 0
-      i_ptrbufr = 0
+      I_REPORTS_READ = 0
+      I_PTRBUFR = 0
 
-      kbuf(:) = 0
+      KBUF(:) = 0
 
-      do j=1,i_reports
-         call PBBUFR(kunit,                                             &
-     &        kbuf(i_ptrbufr + 1), nobytes*(kbufsize - i_ptrbufr),      &
-     &        i_report_len, iret_pbio)
+      DO J=1,I_REPORTS
+         CALL PBBUFR(KUNIT,                                             &
+     &        KBUF(I_PTRBUFR + 1), NOBYTES*(KBUFSIZE - I_PTRBUFR),      &
+     &        I_REPORT_LEN, IRET_PBIO)
 
-         if (iret_pbio == -1) then
-            if (kwhat < 0) exit ! do j=1,i_reports
-         endif
+         IF (IRET_PBIO == -1) THEN
+            IF (KWHAT < 0) EXIT ! do j=1,i_reports
+         ENDIF
 
-         if (iret_pbio < 0) then
-            kret = -1
-            if (iret_pbio == -3) kret = -2
+         IF (IRET_PBIO < 0) THEN
+            KRET = -1
+            IF (IRET_PBIO == -3) KRET = -2
             IF (LHOOK) CALL DR_HOOK('OLDBUFR_READ',1,ZHOOK_HANDLE)
-            return
-         endif
+            RETURN
+         ENDIF
 
-         i_reports_read = i_reports_read + 1
-         if (i_reports_read > kbuflensize) then
-            kret = -3
+         I_REPORTS_READ = I_REPORTS_READ + 1
+         IF (I_REPORTS_READ > KBUFLENSIZE) THEN
+            KRET = -3
             IF (LHOOK) CALL DR_HOOK('OLDBUFR_READ',1,ZHOOK_HANDLE)
-            return
-         endif
+            RETURN
+         ENDIF
 
 !--         i_report_len = i_report_len/nobytes + 1
-         i_report_len = (i_report_len+nobytes-1)/nobytes
-         kbuflen(j) = i_report_len
-         i_ptrbufr = i_ptrbufr + i_report_len
+         I_REPORT_LEN = (I_REPORT_LEN+NOBYTES-1)/NOBYTES
+         KBUFLEN(J) = I_REPORT_LEN
+         I_PTRBUFR = I_PTRBUFR + I_REPORT_LEN
 
-         if (i_ptrbufr > kbufsize) then
-            kret = -2
+         IF (I_PTRBUFR > KBUFSIZE) THEN
+            KRET = -2
             IF (LHOOK) CALL DR_HOOK('OLDBUFR_READ',1,ZHOOK_HANDLE)
-            return
-         endif
-      enddo
+            RETURN
+         ENDIF
+      ENDDO
 
-      kret = i_reports_read
+      KRET = I_REPORTS_READ
 
       IF (LHOOK) CALL DR_HOOK('OLDBUFR_READ',1,ZHOOK_HANDLE)
-      END SUBROUTINE oldBUFR_READ
+      END SUBROUTINE OLDBUFR_READ

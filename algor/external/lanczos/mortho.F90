@@ -1,4 +1,4 @@
-SUBROUTINE MORTHO(OPK,OPM,K_MITER,K_ITS,KIO,YD_V,YD_AV,YD_BV,P_HES1)
+SUBROUTINE MORTHO(YDFIELDS,YDMTRAJ,OPK,OPM,K_MITER,K_ITS,KIO,YD_V,YD_AV,YD_BV,P_HES1)
 
 !**** *MORTHO*   - Routine to orthogonalize a vector 
 
@@ -50,8 +50,11 @@ SUBROUTINE MORTHO(OPK,OPM,K_MITER,K_ITS,KIO,YD_V,YD_AV,YD_BV,P_HES1)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet  02-08-08 : Use control_vectors.
 !        K. Yessad   08-09-08 : Merge MORTHODM (ARP) and MORTHO (XLA).
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -60,8 +63,8 @@ USE CONTROL_VECTORS
 !------------------------------------------------------------------------
 
 IMPLICIT NONE
-EXTERNAL                           :: OPK
-EXTERNAL                           :: OPM
+TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
 INTEGER(KIND=JPIM),INTENT(IN)      :: K_MITER 
 INTEGER(KIND=JPIM),INTENT(IN)      :: K_ITS 
 INTEGER(KIND=JPIM),INTENT(IN)      :: KIO
@@ -69,9 +72,9 @@ TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_V(K_MITER)
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_AV(K_MITER)
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_BV(K_MITER)
 REAL(KIND=JPRB),INTENT(OUT)        :: P_HES1(K_MITER,K_MITER) 
-
 !------------------------------------------------------------------------
-
+EXTERNAL                           :: OPM
+EXTERNAL                           :: OPK
 REAL(KIND=JPRB) :: Z_T
 INTEGER(KIND=JPIM) :: J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -89,11 +92,11 @@ IF (LHOOK) CALL DR_HOOK('MORTHO',0,ZHOOK_HANDLE)
 !...     Orthogonalize the new basis vector:
 DO J = 1, K_ITS-1
   Z_T = DOT_PRODUCT(YD_BV(J),YD_V(K_ITS))
-  YD_V(K_ITS)%data = YD_V(K_ITS)%data - Z_T*YD_V(J)%data
+  YD_V(K_ITS)%DATA = YD_V(K_ITS)%DATA - Z_T*YD_V(J)%DATA
 ENDDO
 
 !...     Normalize in B-norm:
-CALL OPM( YD_V(K_ITS), YD_BV(K_ITS) )
+CALL OPM(YDFIELDS,YDMTRAJ, YD_V(K_ITS), YD_BV(K_ITS) )
 Z_T = DOT_PRODUCT(YD_BV(K_ITS),YD_V(K_ITS))
 
 IF ( Z_T  <=  0.0_JPRB ) THEN
@@ -102,12 +105,12 @@ IF ( Z_T  <=  0.0_JPRB ) THEN
 ELSEIF ( Z_T  <=  1.D-12 ) THEN
   WRITE(KIO,*) ' NEARLY DEPENDENT BASIS-VECTORS '
   Z_T = 1.0_JPRB/SQRT( Z_T )
-  YD_V(K_ITS)%data = Z_T*YD_V(K_ITS)%data
+  YD_V(K_ITS)%DATA = Z_T*YD_V(K_ITS)%DATA
   DO J = 1, K_ITS-1
     Z_T = DOT_PRODUCT(YD_BV(J),YD_V(K_ITS))
-    YD_V(K_ITS)%data = YD_V(K_ITS)%data - Z_T*YD_V(J)%data
+    YD_V(K_ITS)%DATA = YD_V(K_ITS)%DATA - Z_T*YD_V(J)%DATA
   ENDDO
-  CALL OPM( YD_V(K_ITS), YD_BV(K_ITS) )
+  CALL OPM(YDFIELDS,YDMTRAJ, YD_V(K_ITS), YD_BV(K_ITS) )
   Z_T = DOT_PRODUCT(YD_BV(K_ITS),YD_V(K_ITS))
 ENDIF
 IF ( Z_T  <=  0.0_JPRB ) THEN
@@ -115,12 +118,12 @@ IF ( Z_T  <=  0.0_JPRB ) THEN
   CALL ABOR1(' DEPENDENT BASIS-VECTORS 2')
 ENDIF
 Z_T = 1.0_JPRB/SQRT( Z_T )
-YD_V (K_ITS)%data = Z_T*YD_V (K_ITS)%data
-YD_BV(K_ITS)%data = Z_T*YD_BV(K_ITS)%data
+YD_V (K_ITS)%DATA = Z_T*YD_V (K_ITS)%DATA
+YD_BV(K_ITS)%DATA = Z_T*YD_BV(K_ITS)%DATA
 
 !...     Compute Av
 
-CALL OPK( YD_V(K_ITS), YD_AV(K_ITS) )
+CALL OPK(YDFIELDS,YDMTRAJ, YD_V(K_ITS), YD_AV(K_ITS) )
 
 !...     Compute next row and column of projected matrix
 DO J = 1, K_ITS

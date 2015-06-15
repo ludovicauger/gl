@@ -27,7 +27,7 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, NLUOUT,                        &
                            & NPROC,NDGLG,NDGUXG,NDLON,RDISTR_E,   &
                            & L_GATHERV_WRGP,M_BARRINC_DIWRGRID,   &
                            & LFMWRIT, LFMREAD
-USE MODI_GET_FRAC_n
+USE MODI_GET_FRAC_N
 USE MODI_INI_CSTS
 !
 USE MODI_FMREAD

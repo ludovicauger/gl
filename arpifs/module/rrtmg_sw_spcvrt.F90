@@ -3,7 +3,7 @@
 !     revision:  $Revision: 1.5 $
 !     created:   $Date: 2009/05/22 22:22:22 $
 
-      module rrtmg_sw_spcvrt
+      MODULE RRTMG_SW_SPCVRT
 
 !  --------------------------------------------------------------------------
 ! |                                                                          |
@@ -19,21 +19,21 @@
       
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE YOESRTAB , ONLY : BPADE, TRANS, RODLOW, RTBLINT
-      use rrtmg_sw_reftra, only: reftra_sw
-      use rrtmg_sw_vrtqdr, only: vrtqdr_sw
+      USE RRTMG_SW_REFTRA, ONLY: REFTRA_SW
+      USE RRTMG_SW_VRTQDR, ONLY: VRTQDR_SW
 
-      implicit none
+      IMPLICIT NONE
 
-      contains
+      CONTAINS
 
 ! ---------------------------------------------------------------------------
-      subroutine spcvrt_sw &
-             & (klayers, kstart, kend, kcpr, kdelm, &
-             & pavel, ptavel, pz, ptz, ptbound, palbd, palbp, &
-             & pclfr, ptauc, pasyc, pomgc, ptaucorig, &
-             & ptaur, ptaua, pasya, pomga, prmu0, ptaug, padjflux, &
-             & pbbfd, pbbfu, pbbcd, pbbcu, &
-             & pbbfddir, pbbcddir)
+      SUBROUTINE SPCVRT_SW &
+             & (KLAYERS, KSTART, KEND, KCPR, KDELM, &
+             & PAVEL, PTAVEL, PZ, PTZ, PTBOUND, PALBD, PALBP, &
+             & PCLFR, PTAUC, PASYC, POMGC, PTAUCORIG, &
+             & PTAUR, PTAUA, PASYA, POMGA, PRMU0, PTAUG, PADJFLUX, &
+             & PBBFD, PBBFU, PBBCD, PBBCU, &
+             & PBBFDDIR, PBBCDDIR)
 ! ---------------------------------------------------------------------------
 !
 ! Purpose: Contains spectral loop to compute the shortwave radiative fluxes, 
@@ -70,72 +70,72 @@
 
 ! -------- Input -------
 
-      integer(kind=jpim), intent(in) :: klayers
-      integer(kind=jpim), intent(in) :: kstart
-      integer(kind=jpim), intent(in) :: kend
-      integer(kind=jpim), intent(in) :: kcpr
-      integer(kind=jpim), intent(in) :: kdelm   ! delta-m scaling flag
+      INTEGER(KIND=JPIM), INTENT(IN) :: KLAYERS
+      INTEGER(KIND=JPIM), INTENT(IN) :: KSTART
+      INTEGER(KIND=JPIM), INTENT(IN) :: KEND
+      INTEGER(KIND=JPIM), INTENT(IN) :: KCPR
+      INTEGER(KIND=JPIM), INTENT(IN) :: KDELM   ! delta-m scaling flag
                                               ! [0 = direct and diffuse fluxes are unscaled]
                                               ! [1 = direct and diffuse fluxes are scaled]
 
 
-      real(kind=jprb), intent(in) :: pavel(:)                    ! layer pressure (hPa, mb) 
+      REAL(KIND=JPRB), INTENT(IN) :: PAVEL(:)                    ! layer pressure (hPa, mb) 
                                                                !   Dimensions: (klayers)
-      real(kind=jprb), intent(in) :: ptavel(:)                    ! layer temperature (K)
+      REAL(KIND=JPRB), INTENT(IN) :: PTAVEL(:)                    ! layer temperature (K)
                                                                !   Dimensions: (klayers)
-      real(kind=jprb), intent(in) :: pz(0:)                      ! level (interface) pressure (hPa, mb)
+      REAL(KIND=JPRB), INTENT(IN) :: PZ(0:)                      ! level (interface) pressure (hPa, mb)
                                                                !   Dimensions: (0:klayers)
-      real(kind=jprb), intent(in) :: ptz(0:)                      ! level temperatures (hPa, mb)
+      REAL(KIND=JPRB), INTENT(IN) :: PTZ(0:)                      ! level temperatures (hPa, mb)
                                                                !   Dimensions: (0:klayers)
-      real(kind=jprb), intent(in) :: ptbound                      ! surface temperature (K)
+      REAL(KIND=JPRB), INTENT(IN) :: PTBOUND                      ! surface temperature (K)
                                                                !   Dimensions: (klayers)
-      real(kind=jprb), intent(in) :: padjflux                  ! Earth/Sun distance adjusted solar flux
+      REAL(KIND=JPRB), INTENT(IN) :: PADJFLUX                  ! Earth/Sun distance adjusted solar flux
                                                                   
 
-      real(kind=jprb), intent(in) :: palbd                    ! surface albedo (diffuse)
+      REAL(KIND=JPRB), INTENT(IN) :: PALBD                    ! surface albedo (diffuse)
                                                                !   Dimensions: (nbndsw)
-      real(kind=jprb), intent(in) :: palbp                    ! surface albedo (direct)
+      REAL(KIND=JPRB), INTENT(IN) :: PALBP                    ! surface albedo (direct)
                                                                !   Dimensions: (nbndsw)
-      real(kind=jprb), intent(in) :: prmu0                       ! cosine of solar zenith angle
-      real(kind=jprb), intent(in) :: pclfr(:)                    ! cloud fraction
+      REAL(KIND=JPRB), INTENT(IN) :: PRMU0                       ! cosine of solar zenith angle
+      REAL(KIND=JPRB), INTENT(IN) :: PCLFR(:)                    ! cloud fraction
                                                                !   Dimensions: (klayers)
-      real(kind=jprb), intent(in) :: ptauc(:)                  ! cloud optical depth
+      REAL(KIND=JPRB), INTENT(IN) :: PTAUC(:)                  ! cloud optical depth
                                                                !   Dimensions: (klayers,nbndsw)
-      real(kind=jprb), intent(in) :: pasyc(:)                  ! cloud asymmetry parameter
+      REAL(KIND=JPRB), INTENT(IN) :: PASYC(:)                  ! cloud asymmetry parameter
                                                                !   Dimensions: (klayers,nbndsw)
-      real(kind=jprb), intent(in) :: pomgc(:)                  ! cloud single scattering albedo
+      REAL(KIND=JPRB), INTENT(IN) :: POMGC(:)                  ! cloud single scattering albedo
                                                                !   Dimensions: (klayers,nbndsw)
-      real(kind=jprb), intent(in) :: ptaucorig(:)              ! cloud optical depth, non-delta scaled
+      REAL(KIND=JPRB), INTENT(IN) :: PTAUCORIG(:)              ! cloud optical depth, non-delta scaled
                                                                !   Dimensions: (klayers,nbndsw)
-      real(kind=jprb), intent(in) :: ptaua(:)                  ! aerosol optical depth
+      REAL(KIND=JPRB), INTENT(IN) :: PTAUA(:)                  ! aerosol optical depth
                                                                !   Dimensions: (klayers,nbndsw)
-      real(kind=jprb), intent(in) :: pasya(:)                  ! aerosol asymmetry parameter
+      REAL(KIND=JPRB), INTENT(IN) :: PASYA(:)                  ! aerosol asymmetry parameter
                                                                !   Dimensions: (klayers,nbndsw)
-      real(kind=jprb), intent(in) :: pomga(:)                  ! aerosol single scattering albedo
+      REAL(KIND=JPRB), INTENT(IN) :: POMGA(:)                  ! aerosol single scattering albedo
 
-      real(kind=jprb), intent(in) :: ptaur(:)                  !rayleigh optical depth
-      real(kind=jprb), intent(in) :: ptaug(:)                  !gas optical depth. Here O3 only! 
+      REAL(KIND=JPRB), INTENT(IN) :: PTAUR(:)                  !rayleigh optical depth
+      REAL(KIND=JPRB), INTENT(IN) :: PTAUG(:)                  !gas optical depth. Here O3 only! 
  
 ! ------- Output -------
                                                                !   All Dimensions: (klayers+1)
-      real(kind=jprb), intent(out) :: pbbcd(:)
-      real(kind=jprb), intent(out) :: pbbcu(:)
-      real(kind=jprb), intent(out) :: pbbfd(:)
-      real(kind=jprb), intent(out) :: pbbfu(:)
-      real(kind=jprb), intent(out) :: pbbfddir(:)
-      real(kind=jprb), intent(out) :: pbbcddir(:)
+      REAL(KIND=JPRB), INTENT(OUT) :: PBBCD(:)
+      REAL(KIND=JPRB), INTENT(OUT) :: PBBCU(:)
+      REAL(KIND=JPRB), INTENT(OUT) :: PBBFD(:)
+      REAL(KIND=JPRB), INTENT(OUT) :: PBBFU(:)
+      REAL(KIND=JPRB), INTENT(OUT) :: PBBFDDIR(:)
+      REAL(KIND=JPRB), INTENT(OUT) :: PBBCDDIR(:)
 
 
 !inactive output, reverted to local (got rid of the intent(out))
-      real(kind=jprb) :: zuvcd(klayers+1)
-      real(kind=jprb) :: zuvfd(klayers+1)
-      real(kind=jprb) :: zuvcddir(klayers+1)
-      real(kind=jprb) :: zuvfddir(klayers+1)
+      REAL(KIND=JPRB) :: ZUVCD(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZUVFD(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZUVCDDIR(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZUVFDDIR(KLAYERS+1)
 
-      real(kind=jprb) :: znicd(klayers+1)
-      real(kind=jprb) :: znifd(klayers+1)
-      real(kind=jprb) :: znicddir(klayers+1)
-      real(kind=jprb) :: znifddir(klayers+1)
+      REAL(KIND=JPRB) :: ZNICD(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZNIFD(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZNICDDIR(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZNIFDDIR(KLAYERS+1)
 
 ! Output - inactive                                            !   All Dimensions: (klayers+1)
 !      real(kind=jprb), intent(out) :: puvcu(:)
@@ -150,35 +150,35 @@
 
 ! ------- Local -------
 
-      logical :: llrtchkclr(klayers),llrtchkcld(klayers)
+      LOGICAL :: LLRTCHKCLR(KLAYERS),LLRTCHKCLD(KLAYERS)
 
-      integer(kind=jpim)  :: ilev
-      integer(kind=jpim) :: ib1, ib2, ibm, igt, ikl
-      integer(kind=jpim) :: iw, jb, jg, jk
+      INTEGER(KIND=JPIM)  :: ILEV
+      INTEGER(KIND=JPIM) :: IB1, IB2, IBM, IGT, IKL
+      INTEGER(KIND=JPIM) :: IW, JB, JG, JK
 !      integer(kind=jpim), parameter :: nuv = ?? 
-      integer(kind=jpim), parameter ::  igptsw=1 
-      integer(kind=jpim) :: itind
+      INTEGER(KIND=JPIM), PARAMETER ::  IGPTSW=1 
+      INTEGER(KIND=JPIM) :: ITIND
 
-      real(kind=jprb) :: ztblind, ze1
-      real(kind=jprb) :: zclear, zcloud
-      real(kind=jprb) :: zdbt(klayers+1), zdbt_nodel(klayers+1)
-      real(kind=jprb) :: zgcc(klayers), zgco(klayers)
-      real(kind=jprb) :: zomcc(klayers), zomco(klayers)
-      real(kind=jprb) :: zrdnd(klayers+1), zrdndc(klayers+1)
-      real(kind=jprb) :: zref(klayers+1), zrefc(klayers+1), zrefo(klayers+1)
-      real(kind=jprb) :: zrefd(klayers+1), zrefdc(klayers+1), zrefdo(klayers+1)
-      real(kind=jprb) :: zrup(klayers+1), zrupd(klayers+1)
-      real(kind=jprb) :: zrupc(klayers+1), zrupdc(klayers+1)
-      real(kind=jprb) :: ztauc(klayers), ztauo(klayers)
-      real(kind=jprb) :: ztdbt(klayers+1)
-      real(kind=jprb) :: ztra(klayers+1), ztrac(klayers+1), ztrao(klayers+1)
-      real(kind=jprb) :: ztrad(klayers+1), ztradc(klayers+1), ztrado(klayers+1)
-      real(kind=jprb) :: zdbtc(klayers+1), ztdbtc(klayers+1)
-      real(kind=jprb) :: zincflx, zdbtc_nodel(klayers+1) 
-      real(kind=jprb) :: ztdbt_nodel(klayers+1), ztdbtc_nodel(klayers+1)
+      REAL(KIND=JPRB) :: ZTBLIND, ZE1
+      REAL(KIND=JPRB) :: ZCLEAR, ZCLOUD
+      REAL(KIND=JPRB) :: ZDBT(KLAYERS+1), ZDBT_NODEL(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZGCC(KLAYERS), ZGCO(KLAYERS)
+      REAL(KIND=JPRB) :: ZOMCC(KLAYERS), ZOMCO(KLAYERS)
+      REAL(KIND=JPRB) :: ZRDND(KLAYERS+1), ZRDNDC(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZREF(KLAYERS+1), ZREFC(KLAYERS+1), ZREFO(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZREFD(KLAYERS+1), ZREFDC(KLAYERS+1), ZREFDO(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZRUP(KLAYERS+1), ZRUPD(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZRUPC(KLAYERS+1), ZRUPDC(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZTAUC(KLAYERS), ZTAUO(KLAYERS)
+      REAL(KIND=JPRB) :: ZTDBT(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZTRA(KLAYERS+1), ZTRAC(KLAYERS+1), ZTRAO(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZTRAD(KLAYERS+1), ZTRADC(KLAYERS+1), ZTRADO(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZDBTC(KLAYERS+1), ZTDBTC(KLAYERS+1)
+      REAL(KIND=JPRB) :: ZINCFLX, ZDBTC_NODEL(KLAYERS+1) 
+      REAL(KIND=JPRB) :: ZTDBT_NODEL(KLAYERS+1), ZTDBTC_NODEL(KLAYERS+1)
 
-      real(kind=jprb) :: zdbtmc, zdbtmo, zf
-      real(kind=jprb) :: zwf, ztauorig, zrepclc
+      REAL(KIND=JPRB) :: ZDBTMC, ZDBTMO, ZF
+      REAL(KIND=JPRB) :: ZWF, ZTAUORIG, ZREPCLC
 !     real(kind=jprb) :: zincflux                                   ! inactive
 
 ! Arrays from rrtmg_sw_taumoln routines
@@ -190,13 +190,13 @@
 
 ! Arrays from rrtmg_sw_vrtqdr routine
 
-      real(kind=jprb) :: zcd(klayers+1,igptsw), zcu(klayers+1,igptsw)
-      real(kind=jprb) :: zfd(klayers+1,igptsw), zfu(klayers+1,igptsw)
+      REAL(KIND=JPRB) :: ZCD(KLAYERS+1,IGPTSW), ZCU(KLAYERS+1,IGPTSW)
+      REAL(KIND=JPRB) :: ZFD(KLAYERS+1,IGPTSW), ZFU(KLAYERS+1,IGPTSW)
 
 !for the exp lookup tables I use the arrays already available in IFS
 !a bit dirty, it needs cleanup for final version
-      real(kind=jprb) :: ztblint,zod_lo
-      real(kind=jprb) , dimension(0:10000) :: zexp_tbl
+      REAL(KIND=JPRB) :: ZTBLINT,ZOD_LO
+      REAL(KIND=JPRB) , DIMENSION(0:10000) :: ZEXP_TBL
 
 ! Inactive arrays
 !     real(kind=jprb) :: zbbcd(klayers+1), zbbcu(klayers+1)
@@ -207,33 +207,33 @@
 
 ! Initializations
 
-      zod_lo=RODLOW
-      ztblint=RTBLINT
-      zexp_tbl=TRANS
+      ZOD_LO=RODLOW
+      ZTBLINT=RTBLINT
+      ZEXP_TBL=TRANS
 
-      ib1 = kstart
-      ib2 = kend
-      ilev = klayers
-      iw = 0
-      zrepclc = 1.e-12_jprb
+      IB1 = KSTART
+      IB2 = KEND
+      ILEV = KLAYERS
+      IW = 0
+      ZREPCLC = 1.E-12_JPRB
 !      zincflux = 0.0_jprb
 
-      do jk=1,ilev+1
-         pbbcd(jk)=0._jprb
-         pbbcu(jk)=0._jprb
-         pbbfd(jk)=0._jprb
-         pbbfu(jk)=0._jprb
-         pbbcddir(jk)=0._jprb
-         pbbfddir(jk)=0._jprb
-         zuvcd(jk)=0._jprb
-         zuvfd(jk)=0._jprb
-         zuvcddir(jk)=0._jprb
-         zuvfddir(jk)=0._jprb
-         znicd(jk)=0._jprb
-         znifd(jk)=0._jprb
-         znicddir(jk)=0._jprb
-         znifddir(jk)=0._jprb
-      enddo
+      DO JK=1,ILEV+1
+         PBBCD(JK)=0._JPRB
+         PBBCU(JK)=0._JPRB
+         PBBFD(JK)=0._JPRB
+         PBBFU(JK)=0._JPRB
+         PBBCDDIR(JK)=0._JPRB
+         PBBFDDIR(JK)=0._JPRB
+         ZUVCD(JK)=0._JPRB
+         ZUVFD(JK)=0._JPRB
+         ZUVCDDIR(JK)=0._JPRB
+         ZUVFDDIR(JK)=0._JPRB
+         ZNICD(JK)=0._JPRB
+         ZNIFD(JK)=0._JPRB
+         ZNICDDIR(JK)=0._JPRB
+         ZNIFDDIR(JK)=0._JPRB
+      ENDDO
 
 
 ! Calculate the optical depths for gaseous absorption and Rayleigh scattering
@@ -244,7 +244,7 @@
 !monochromatic wavelengths. Their number depends on the resolution chosen in UVRAD.F90
 !the call is done already in the spectral loop so no need here of any g-point loop
 
-      do jb = ib1, ib2
+      DO JB = IB1, IB2
 
 !        do jk=1,ilev+1
 !           zbbcd(jk)=0.0_jprb
@@ -254,13 +254,13 @@
 !        enddo
 
 ! Top of g-point interval loop within each band (iw is cumulative counter) 
-         do jg = 1,1 !igt
-            iw = iw+1
+         DO JG = 1,1 !igt
+            IW = IW+1
 
 ! Apply adjustments for correct Earth/Sun distance and zenith angle to incoming solar flux
 !            zincflx(iw) = padjflux(jb) * zsflxzen(iw) * prmu0
 !already provided adjusted flux in input, computed in UVRAD
-            zincflx = padjflux 
+            ZINCFLX = PADJFLUX 
 !             zincflux = zincflux + padjflux(jb) * zsflxzen(iw) * prmu0           ! inactive
 
 ! Compute layer reflectances and transmittances for direct and diffuse sources, 
@@ -287,53 +287,53 @@
 
 ! Clear-sky    
 !   TOA direct beam    
-            ztdbtc(1)=1.0_jprb
-            ztdbtc_nodel(1)=1.0_jprb
+            ZTDBTC(1)=1.0_JPRB
+            ZTDBTC_NODEL(1)=1.0_JPRB
 !   Surface values
-            zdbtc(ilev+1) =0.0_jprb
-            ztrac(ilev+1) =0.0_jprb
-            ztradc(ilev+1)=0.0_jprb
-            zrefc(ilev+1) =palbp
-            zrefdc(ilev+1)=palbd
-            zrupc(ilev+1) =palbp
-            zrupdc(ilev+1)=palbd
+            ZDBTC(ILEV+1) =0.0_JPRB
+            ZTRAC(ILEV+1) =0.0_JPRB
+            ZTRADC(ILEV+1)=0.0_JPRB
+            ZREFC(ILEV+1) =PALBP
+            ZREFDC(ILEV+1)=PALBD
+            ZRUPC(ILEV+1) =PALBP
+            ZRUPDC(ILEV+1)=PALBD
            
 ! Cloudy-sky    
 !   Surface values
-            ztrao(ilev+1) =0.0_jprb
-            ztrado(ilev+1)=0.0_jprb
-            zrefo(ilev+1) =palbp
-            zrefdo(ilev+1)=palbd
+            ZTRAO(ILEV+1) =0.0_JPRB
+            ZTRADO(ILEV+1)=0.0_JPRB
+            ZREFO(ILEV+1) =PALBP
+            ZREFDO(ILEV+1)=PALBD
            
 ! Total sky    
 !   TOA direct beam    
-            ztdbt(1)=1.0_jprb
-            ztdbt_nodel(1)=1.0_jprb
+            ZTDBT(1)=1.0_JPRB
+            ZTDBT_NODEL(1)=1.0_JPRB
 !   Surface values
-            zdbt(ilev+1) =0.0_jprb
-            ztra(ilev+1) =0.0_jprb
-            ztrad(ilev+1)=0.0_jprb
-            zref(ilev+1) =palbp
-            zrefd(ilev+1)=palbd
-            zrup(ilev+1) =palbp
-            zrupd(ilev+1)=palbd
+            ZDBT(ILEV+1) =0.0_JPRB
+            ZTRA(ILEV+1) =0.0_JPRB
+            ZTRAD(ILEV+1)=0.0_JPRB
+            ZREF(ILEV+1) =PALBP
+            ZREFD(ILEV+1)=PALBD
+            ZRUP(ILEV+1) =PALBP
+            ZRUPD(ILEV+1)=PALBD
     
 
 ! Top of layer loop
-            do jk=1,ilev
+            DO JK=1,ILEV
 
 ! Note: two-stream calculations proceed from top to bottom; 
 !   RRTMG_SW quantities are given bottom to top and are reversed here
 ! UV PROCESSOR: NO NEED TO REVERSE, INPUT ALREADY TOP-DOWN
-               ikl=jk !ilev+1-jk
+               IKL=JK !ilev+1-jk
 
 ! Set logical flag to do REFTRA calculation
 !   Do REFTRA for all clear layers
-               llrtchkclr(jk)=.true.
+               LLRTCHKCLR(JK)=.TRUE.
 
 !   Do REFTRA only for cloudy layers in profile, since already done for clear layers
-               llrtchkcld(jk)=.false.
-               llrtchkcld(jk)=(pclfr(ikl) > zrepclc)
+               LLRTCHKCLD(JK)=.FALSE.
+               LLRTCHKCLD(JK)=(PCLFR(IKL) > ZREPCLC)
 
 ! Clear-sky optical parameters - this section inactive     
 !   Original
@@ -348,116 +348,116 @@
 !               zomco(jk) = zomco(jk) / ztauo(jk)
 
 ! Clear-sky optical parameters including aerosols
-               ztauc(jk) = ptaur(ikl) + ptaug(ikl) + ptaua(ikl)
-               zomcc(jk) = ptaur(ikl) * 1.0_jprb + ptaua(ikl) * pomga(ikl)
-               zgcc(jk) = pasya(ikl) * pomga(ikl) * ptaua(ikl) / zomcc(jk)
-               zomcc(jk) = zomcc(jk) / ztauc(jk)
+               ZTAUC(JK) = PTAUR(IKL) + PTAUG(IKL) + PTAUA(IKL)
+               ZOMCC(JK) = PTAUR(IKL) * 1.0_JPRB + PTAUA(IKL) * POMGA(IKL)
+               ZGCC(JK) = PASYA(IKL) * POMGA(IKL) * PTAUA(IKL) / ZOMCC(JK)
+               ZOMCC(JK) = ZOMCC(JK) / ZTAUC(JK)
 
 ! Pre-delta-scaling clear and cloudy direct beam transmittance (must use 'orig', unscaled cloud OD)       
 !   \/\/\/ This block of code is only needed for unscaled direct beam calculation
-               if (kdelm == 0) then
+               IF (KDELM == 0) THEN
 !     
-                  zclear = 1.0_jprb - pclfr(ikl)
-                  zcloud = pclfr(ikl)
+                  ZCLEAR = 1.0_JPRB - PCLFR(IKL)
+                  ZCLOUD = PCLFR(IKL)
 
 ! Clear
 !                   zdbtmc = exp(-ztauc(jk) / prmu0)
  
 ! Use exponential lookup table for transmittance, or expansion of exponential for low tau
-                  ze1 = ztauc(jk) / prmu0
-                  if (ze1 <= zod_lo) then
-                     zdbtmc = 1._jprb - ze1 + 0.5_jprb * ze1 * ze1
-                  else 
-                     ztblind = ze1 / (bpade + ze1)
-                     itind = ztblint * ztblind + 0.5_jprb
-                     zdbtmc = zexp_tbl(itind)
-                  endif
+                  ZE1 = ZTAUC(JK) / PRMU0
+                  IF (ZE1 <= ZOD_LO) THEN
+                     ZDBTMC = 1._JPRB - ZE1 + 0.5_JPRB * ZE1 * ZE1
+                  ELSE 
+                     ZTBLIND = ZE1 / (BPADE + ZE1)
+                     ITIND = ZTBLINT * ZTBLIND + 0.5_JPRB
+                     ZDBTMC = ZEXP_TBL(ITIND)
+                  ENDIF
 
-                  zdbtc_nodel(jk) = zdbtmc
-                  ztdbtc_nodel(jk+1) = zdbtc_nodel(jk) * ztdbtc_nodel(jk)
+                  ZDBTC_NODEL(JK) = ZDBTMC
+                  ZTDBTC_NODEL(JK+1) = ZDBTC_NODEL(JK) * ZTDBTC_NODEL(JK)
 
 ! Clear + Cloud
-                  ztauorig = ztauc(jk) + ptaucorig(ikl)
+                  ZTAUORIG = ZTAUC(JK) + PTAUCORIG(IKL)
 !                   zdbtmo = exp(-ztauorig / prmu0)
 
 ! Use exponential lookup table for transmittance, or expansion of exponential for low tau
-                  ze1 = ztauorig / prmu0
-                  if (ze1 <= zod_lo) then
-                     zdbtmo = 1._jprb - ze1 + 0.5_jprb * ze1 * ze1
-                  else
-                     ztblind = ze1 / (bpade + ze1)
-                     itind = ztblint * ztblind + 0.5_jprb
-                     zdbtmo = zexp_tbl(itind)
-                  endif
+                  ZE1 = ZTAUORIG / PRMU0
+                  IF (ZE1 <= ZOD_LO) THEN
+                     ZDBTMO = 1._JPRB - ZE1 + 0.5_JPRB * ZE1 * ZE1
+                  ELSE
+                     ZTBLIND = ZE1 / (BPADE + ZE1)
+                     ITIND = ZTBLINT * ZTBLIND + 0.5_JPRB
+                     ZDBTMO = ZEXP_TBL(ITIND)
+                  ENDIF
 
-                  zdbt_nodel(jk) = zclear * zdbtmc + zcloud * zdbtmo
-                  ztdbt_nodel(jk+1) = zdbt_nodel(jk) * ztdbt_nodel(jk)
+                  ZDBT_NODEL(JK) = ZCLEAR * ZDBTMC + ZCLOUD * ZDBTMO
+                  ZTDBT_NODEL(JK+1) = ZDBT_NODEL(JK) * ZTDBT_NODEL(JK)
 
-               endif
+               ENDIF
 !   /\/\/\ Above code only needed for unscaled direct beam calculation
 
 
 ! Delta scaling - clear   
-               zf = zgcc(jk) * zgcc(jk)
-               zwf = zomcc(jk) * zf
-               ztauc(jk) = (1.0_jprb - zwf) * ztauc(jk)
-               zomcc(jk) = (zomcc(jk) - zwf) / (1.0_jprb - zwf)
-               zgcc (jk) = (zgcc(jk) - zf) / (1.0_jprb - zf)
+               ZF = ZGCC(JK) * ZGCC(JK)
+               ZWF = ZOMCC(JK) * ZF
+               ZTAUC(JK) = (1.0_JPRB - ZWF) * ZTAUC(JK)
+               ZOMCC(JK) = (ZOMCC(JK) - ZWF) / (1.0_JPRB - ZWF)
+               ZGCC (JK) = (ZGCC(JK) - ZF) / (1.0_JPRB - ZF)
 
 ! Total sky optical parameters (cloud properties already delta-scaled)
 !   Use this code if cloud properties are derived in rrtmg_sw_cldprop       
-               if (kcpr >= 1) then
-                  ztauo(jk) = ztauc(jk) + ptauc(ikl)
-                  zomco(jk) = ztauc(jk) * zomcc(jk) + ptauc(ikl) * pomgc(ikl) 
-                  zgco (jk) = (ptauc(ikl) * pomgc(ikl) * pasyc(ikl) + &
-                              & ztauc(jk) * zomcc(jk) * zgcc(jk)) / zomco(jk)
-                  zomco(jk) = zomco(jk) / ztauo(jk)
+               IF (KCPR >= 1) THEN
+                  ZTAUO(JK) = ZTAUC(JK) + PTAUC(IKL)
+                  ZOMCO(JK) = ZTAUC(JK) * ZOMCC(JK) + PTAUC(IKL) * POMGC(IKL) 
+                  ZGCO (JK) = (PTAUC(IKL) * POMGC(IKL) * PASYC(IKL) + &
+                              & ZTAUC(JK) * ZOMCC(JK) * ZGCC(JK)) / ZOMCO(JK)
+                  ZOMCO(JK) = ZOMCO(JK) / ZTAUO(JK)
 
 ! Total sky optical parameters (if cloud properties not delta scaled)
 !   Use this code if cloud properties are not derived in rrtmg_sw_cldprop       
-               elseif (kcpr == 0) then
-                  ztauo(jk) = ptaur(ikl) + ptaug(ikl) + ptaua(ikl) + ptauc(ikl)
-                  zomco(jk) = ptaua(ikl) * pomga(ikl) + ptauc(ikl) * pomgc(ikl) + &
-                              & ptaur(ikl) * 1.0_jprb
-                  zgco (jk) = (ptauc(ikl) * pomgc(ikl) * pasyc(ikl) + &
-                              & ptaua(ikl)*pomga(ikl)*pasya(ikl)) / zomco(jk)
-                  zomco(jk) = zomco(jk) / ztauo(jk)
+               ELSEIF (KCPR == 0) THEN
+                  ZTAUO(JK) = PTAUR(IKL) + PTAUG(IKL) + PTAUA(IKL) + PTAUC(IKL)
+                  ZOMCO(JK) = PTAUA(IKL) * POMGA(IKL) + PTAUC(IKL) * POMGC(IKL) + &
+                              & PTAUR(IKL) * 1.0_JPRB
+                  ZGCO (JK) = (PTAUC(IKL) * POMGC(IKL) * PASYC(IKL) + &
+                              & PTAUA(IKL)*POMGA(IKL)*PASYA(IKL)) / ZOMCO(JK)
+                  ZOMCO(JK) = ZOMCO(JK) / ZTAUO(JK)
 
 ! Delta scaling - clouds 
 !   Use only if subroutine rrtmg_sw_cldprop is not used to get cloud properties and to apply delta scaling
-                  zf = zgco(jk) * zgco(jk)
-                  zwf = zomco(jk) * zf
-                  ztauo(jk) = (1._jprb - zwf) * ztauo(jk)
-                  zomco(jk) = (zomco(jk) - zwf) / (1.0_jprb - zwf)
-                  zgco (jk) = (zgco(jk) - zf) / (1.0_jprb - zf)
-               endif 
+                  ZF = ZGCO(JK) * ZGCO(JK)
+                  ZWF = ZOMCO(JK) * ZF
+                  ZTAUO(JK) = (1._JPRB - ZWF) * ZTAUO(JK)
+                  ZOMCO(JK) = (ZOMCO(JK) - ZWF) / (1.0_JPRB - ZWF)
+                  ZGCO (JK) = (ZGCO(JK) - ZF) / (1.0_JPRB - ZF)
+               ENDIF 
 
 ! End of layer loop
-            enddo    
+            ENDDO    
 
 
 ! Clear sky reflectivities
-            call reftra_sw (ilev, &
-                            & llrtchkclr, zgcc, prmu0, ztauc, zomcc, &
-                            & zrefc, zrefdc, ztrac, ztradc)
+            CALL REFTRA_SW (ILEV, &
+                            & LLRTCHKCLR, ZGCC, PRMU0, ZTAUC, ZOMCC, &
+                            & ZREFC, ZREFDC, ZTRAC, ZTRADC)
 
 ! Total sky reflectivities      
-            call reftra_sw (ilev, &
-                            & llrtchkcld, zgco, prmu0, ztauo, zomco, &
-                            & zrefo, zrefdo, ztrao, ztrado)
+            CALL REFTRA_SW (ILEV, &
+                            & LLRTCHKCLD, ZGCO, PRMU0, ZTAUO, ZOMCO, &
+                            & ZREFO, ZREFDO, ZTRAO, ZTRADO)
 
 
-            do jk=1,ilev
+            DO JK=1,ILEV
 
 ! Combine clear and cloudy contributions for total sky
-               ikl = jk !ilev+1-jk again, no need to reverse cloud cover
-               zclear = 1.0_jprb - pclfr(ikl)
-               zcloud = pclfr(ikl)
+               IKL = JK !ilev+1-jk again, no need to reverse cloud cover
+               ZCLEAR = 1.0_JPRB - PCLFR(IKL)
+               ZCLOUD = PCLFR(IKL)
 
-               zref(jk) = zclear*zrefc(jk) + zcloud*zrefo(jk)
-               zrefd(jk)= zclear*zrefdc(jk) + zcloud*zrefdo(jk)
-               ztra(jk) = zclear*ztrac(jk) + zcloud*ztrao(jk)
-               ztrad(jk)= zclear*ztradc(jk) + zcloud*ztrado(jk)
+               ZREF(JK) = ZCLEAR*ZREFC(JK) + ZCLOUD*ZREFO(JK)
+               ZREFD(JK)= ZCLEAR*ZREFDC(JK) + ZCLOUD*ZREFDO(JK)
+               ZTRA(JK) = ZCLEAR*ZTRAC(JK) + ZCLOUD*ZTRAO(JK)
+               ZTRAD(JK)= ZCLEAR*ZTRADC(JK) + ZCLOUD*ZTRADO(JK)
 
 ! Direct beam transmittance        
 
@@ -466,57 +466,57 @@
 
 ! Use exponential lookup table for transmittance, or expansion of 
 ! exponential for low tau
-               ze1 = ztauc(jk) / prmu0
-               if (ze1 <= zod_lo) then
-                  zdbtmc = 1._jprb - ze1 + 0.5_jprb * ze1 * ze1
-               else
-                  ztblind = ze1 / (bpade + ze1)
-                  itind = ztblint * ztblind + 0.5_jprb
-                  zdbtmc = zexp_tbl(itind)
-               endif
+               ZE1 = ZTAUC(JK) / PRMU0
+               IF (ZE1 <= ZOD_LO) THEN
+                  ZDBTMC = 1._JPRB - ZE1 + 0.5_JPRB * ZE1 * ZE1
+               ELSE
+                  ZTBLIND = ZE1 / (BPADE + ZE1)
+                  ITIND = ZTBLINT * ZTBLIND + 0.5_JPRB
+                  ZDBTMC = ZEXP_TBL(ITIND)
+               ENDIF
 
-               zdbtc(jk) = zdbtmc
-               ztdbtc(jk+1) = zdbtc(jk)*ztdbtc(jk)
+               ZDBTC(JK) = ZDBTMC
+               ZTDBTC(JK+1) = ZDBTC(JK)*ZTDBTC(JK)
 
 ! Clear + Cloud
 !                zdbtmo = exp(-ztauo(jk) / prmu0)
 
 ! Use exponential lookup table for transmittance, or expansion of 
 ! exponential for low tau
-               ze1 = ztauo(jk) / prmu0
-               if (ze1 <= zod_lo) then
-                  zdbtmo = 1._jprb - ze1 + 0.5_jprb * ze1 * ze1
-               else
-                  ztblind = ze1 / (bpade + ze1)
-                  itind = ztblint * ztblind + 0.5_jprb
-                  zdbtmo = zexp_tbl(itind)
-               endif
+               ZE1 = ZTAUO(JK) / PRMU0
+               IF (ZE1 <= ZOD_LO) THEN
+                  ZDBTMO = 1._JPRB - ZE1 + 0.5_JPRB * ZE1 * ZE1
+               ELSE
+                  ZTBLIND = ZE1 / (BPADE + ZE1)
+                  ITIND = ZTBLINT * ZTBLIND + 0.5_JPRB
+                  ZDBTMO = ZEXP_TBL(ITIND)
+               ENDIF
 
-               zdbt(jk) = zclear*zdbtmc + zcloud*zdbtmo
-               ztdbt(jk+1) = zdbt(jk)*ztdbt(jk)
+               ZDBT(JK) = ZCLEAR*ZDBTMC + ZCLOUD*ZDBTMO
+               ZTDBT(JK+1) = ZDBT(JK)*ZTDBT(JK)
         
-            enddo           
+            ENDDO           
                  
 ! Vertical quadrature for clear-sky fluxes
 
-            call vrtqdr_sw (ilev, iw, &
-                            & zrefc, zrefdc, ztrac, ztradc, &
-                            & zdbtc, zrdndc, zrupc, zrupdc, ztdbtc, &
-                            & zcd, zcu)
+            CALL VRTQDR_SW (ILEV, IW, &
+                            & ZREFC, ZREFDC, ZTRAC, ZTRADC, &
+                            & ZDBTC, ZRDNDC, ZRUPC, ZRUPDC, ZTDBTC, &
+                            & ZCD, ZCU)
       
 ! Vertical quadrature for cloudy fluxes
 
-            call vrtqdr_sw (ilev, iw, &
-                            & zref, zrefd, ztra, ztrad, &
-                            & zdbt, zrdnd, zrup, zrupd, ztdbt, &
-                            & zfd, zfu)
+            CALL VRTQDR_SW (ILEV, IW, &
+                            & ZREF, ZREFD, ZTRA, ZTRAD, &
+                            & ZDBT, ZRDND, ZRUP, ZRUPD, ZTDBT, &
+                            & ZFD, ZFU)
 
 ! Upwelling and downwelling fluxes at levels
 !   Two-stream calculations go from top to bottom; 
 !   layer indexing is reversed to go bottom to top for output arrays
 
-            do jk=1,ilev+1
-               ikl=ilev+2-jk 
+            DO JK=1,ILEV+1
+               IKL=ILEV+2-JK 
 
 
 
@@ -529,52 +529,52 @@
 !               zbbcddir(ikl) = zbbcddir(ikl) + zincflx(iw)*ztdbtc_nodel(jk)
 
 ! Accumulate spectral fluxes over whole spectrum  
-               pbbfu(ikl) = pbbfu(ikl) + zincflx*zfu(jk,iw)
-               pbbfd(ikl) = pbbfd(ikl) + zincflx*zfd(jk,iw)
-               pbbcu(ikl) = pbbcu(ikl) + zincflx*zcu(jk,iw)
-               pbbcd(ikl) = pbbcd(ikl) + zincflx*zcd(jk,iw)
-               if (kdelm == 0) then 
-                  pbbfddir(ikl) = pbbfddir(ikl) + zincflx*ztdbt_nodel(jk)
-                  pbbcddir(ikl) = pbbcddir(ikl) + zincflx*ztdbtc_nodel(jk)
-               elseif (kdelm == 1) then
-                  pbbfddir(ikl) = pbbfddir(ikl) + zincflx*ztdbt(jk)
-                  pbbcddir(ikl) = pbbcddir(ikl) + zincflx*ztdbtc(jk)
-               endif
+               PBBFU(IKL) = PBBFU(IKL) + ZINCFLX*ZFU(JK,IW)
+               PBBFD(IKL) = PBBFD(IKL) + ZINCFLX*ZFD(JK,IW)
+               PBBCU(IKL) = PBBCU(IKL) + ZINCFLX*ZCU(JK,IW)
+               PBBCD(IKL) = PBBCD(IKL) + ZINCFLX*ZCD(JK,IW)
+               IF (KDELM == 0) THEN 
+                  PBBFDDIR(IKL) = PBBFDDIR(IKL) + ZINCFLX*ZTDBT_NODEL(JK)
+                  PBBCDDIR(IKL) = PBBCDDIR(IKL) + ZINCFLX*ZTDBTC_NODEL(JK)
+               ELSEIF (KDELM == 1) THEN
+                  PBBFDDIR(IKL) = PBBFDDIR(IKL) + ZINCFLX*ZTDBT(JK)
+                  PBBCDDIR(IKL) = PBBCDDIR(IKL) + ZINCFLX*ZTDBTC(JK)
+               ENDIF
 
 ! Accumulate direct fluxes for UV/visible bands
-               if (ibm >= 10 .and. ibm <= 13) then
-                  zuvcd(ikl) = zuvcd(ikl) + zincflx*zcd(jk,iw)
-                  zuvfd(ikl) = zuvfd(ikl) + zincflx*zfd(jk,iw)
-                  if (kdelm == 0) then 
-                     zuvfddir(ikl) = zuvfddir(ikl) + zincflx*ztdbt_nodel(jk)
-                     zuvcddir(ikl) = zuvcddir(ikl) + zincflx*ztdbtc_nodel(jk)
-                  elseif (kdelm == 1) then
-                     zuvfddir(ikl) = zuvfddir(ikl) + zincflx*ztdbt(jk)
-                     zuvcddir(ikl) = zuvcddir(ikl) + zincflx*ztdbtc(jk)
-                  endif
+               IF (IBM >= 10 .AND. IBM <= 13) THEN
+                  ZUVCD(IKL) = ZUVCD(IKL) + ZINCFLX*ZCD(JK,IW)
+                  ZUVFD(IKL) = ZUVFD(IKL) + ZINCFLX*ZFD(JK,IW)
+                  IF (KDELM == 0) THEN 
+                     ZUVFDDIR(IKL) = ZUVFDDIR(IKL) + ZINCFLX*ZTDBT_NODEL(JK)
+                     ZUVCDDIR(IKL) = ZUVCDDIR(IKL) + ZINCFLX*ZTDBTC_NODEL(JK)
+                  ELSEIF (KDELM == 1) THEN
+                     ZUVFDDIR(IKL) = ZUVFDDIR(IKL) + ZINCFLX*ZTDBT(JK)
+                     ZUVCDDIR(IKL) = ZUVCDDIR(IKL) + ZINCFLX*ZTDBTC(JK)
+                  ENDIF
 ! Accumulate direct fluxes for near-IR bands
-               elseif (ibm == 14 .or. ibm <= 9) then  
-                  znicd(ikl) = znicd(ikl) + zincflx*zcd(jk,iw)
-                  znifd(ikl) = znifd(ikl) + zincflx*zfd(jk,iw)
-                  if (kdelm == 0) then 
-                     znifddir(ikl) = znifddir(ikl) + zincflx*ztdbt_nodel(jk)
-                     znicddir(ikl) = znicddir(ikl) + zincflx*ztdbtc_nodel(jk)
-                  elseif (kdelm == 1) then
-                     znifddir(ikl) = znifddir(ikl) + zincflx*ztdbt(jk)
-                     znicddir(ikl) = znicddir(ikl) + zincflx*ztdbtc(jk)
-                  endif
-               endif
+               ELSEIF (IBM == 14 .OR. IBM <= 9) THEN  
+                  ZNICD(IKL) = ZNICD(IKL) + ZINCFLX*ZCD(JK,IW)
+                  ZNIFD(IKL) = ZNIFD(IKL) + ZINCFLX*ZFD(JK,IW)
+                  IF (KDELM == 0) THEN 
+                     ZNIFDDIR(IKL) = ZNIFDDIR(IKL) + ZINCFLX*ZTDBT_NODEL(JK)
+                     ZNICDDIR(IKL) = ZNICDDIR(IKL) + ZINCFLX*ZTDBTC_NODEL(JK)
+                  ELSEIF (KDELM == 1) THEN
+                     ZNIFDDIR(IKL) = ZNIFDDIR(IKL) + ZINCFLX*ZTDBT(JK)
+                     ZNICDDIR(IKL) = ZNICDDIR(IKL) + ZINCFLX*ZTDBTC(JK)
+                  ENDIF
+               ENDIF
 
-            enddo
+            ENDDO
 
 ! End loop on jg, g-point interval
-         enddo             
+         ENDDO             
 
 ! End loop on jb, spectral band
-      enddo                    
+      ENDDO                    
 
-      end subroutine spcvrt_sw
+      END SUBROUTINE SPCVRT_SW
 
-      end module rrtmg_sw_spcvrt
+      END MODULE RRTMG_SW_SPCVRT
 
 

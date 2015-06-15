@@ -26,7 +26,7 @@ SUBROUTINE MCICA_CLD_GENERATOR &
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-USE YOE_McICA,ONLY : YREMCICA
+USE YOE_MCICA,ONLY : YREMCICA
 
 !-- Mike's random number generator
 USE YOMCT3  , ONLY : NSTEP
@@ -138,7 +138,7 @@ REAL(KIND=JPRB) :: & ! Random number vectors
 
 LOGICAL :: LL_CLD(KLON)  ! Flag if cloudy subcolumn was generated
 
-TYPE(randomNumberStream) :: YL_RANDOM_STREAM(KLON)
+TYPE(RANDOMNUMBERSTREAM) :: YL_RANDOM_STREAM(KLON)
 INTEGER(KIND=JPIM) :: ISEED, ITIM, IDAY
 
 REAL(KIND=JPRB) :: ZTMP1, ZTMP2
@@ -215,7 +215,7 @@ DO IL = KIDIA, KFDIA
     ENDIF
 !    IF (ISTOP > 0) THEN
 !      PRINT 9002,ISTOP,IL,JK,ZTMP1,ZTMP2,PZF(IL,JK),PZF(IL,JK+1),PRLC_CF(IL,JK),PRLC_CW(IL,JK),ZALPHA(IL,JK),ZRCORR(IL,K)
-9002  FORMAT(1x,'CldGen:',3I4,10E12.5)
+9002  FORMAT(1X,'CldGen:',3I4,10E12.5)
 !    ENDIF
   ENDDO ! JK
 ENDDO ! IL
@@ -304,11 +304,11 @@ DO IL=KIDIA,KFDIA
 ! Take care that the definition of ZRIND2 is consistent with subroutine
 ! TABULATE_XCW
 
-          ZRIND1 = ZY(IL) * (NMcI1 - 1) + 1.0_JPRB
-          IND1  = MAX(1, MIN(INT(ZRIND1), NMcI1-1))
+          ZRIND1 = ZY(IL) * (NMCI1 - 1) + 1.0_JPRB
+          IND1  = MAX(1, MIN(INT(ZRIND1), NMCI1-1))
           ZRIND1 = ZRIND1 - IND1
           ZRIND2 = 40.0_JPRB * PSIGMA_QCW(IL,JK) - 3.0_JPRB
-          IND2  = MAX(1, MIN(INT(ZRIND2), NMcI2-1))
+          IND2  = MAX(1, MIN(INT(ZRIND2), NMCI2-1))
           ZRIND2 = ZRIND2 - IND2
 
           ZCW = (1.0-ZRIND1) * (1.0_JPRB - ZRIND2) * XCW(IND1,IND2) &
@@ -351,13 +351,13 @@ DO IL = KIDIA, KFDIA
 ENDDO ! IL
 
 !print 9701,KNX_LOC,(KNCLDY(IL),IL=KIDIA,KFDIA)
-9701 format(1x,'mcgen1 ',I6,1X,50I4)
+9701 FORMAT(1X,'mcgen1 ',I6,1X,50I4)
 !IL=KIDIA
 !do JK=I_TOP(IL),I_BASE(IL)
 !  print 9702,(PLIQWCIN_S(IL,JK,I),I=1,KNX_LOC,8)
 !  print 9703,(PICEWCIN_S(IL,JK,I),I=1,KNX_LOC,8)
-9702 format(1x,'mcgen2 ',20E12.4)
-9703 format(1x,'mcgen3 ',20E12.4)
+9702 FORMAT(1X,'mcgen2 ',20E12.4)
+9703 FORMAT(1X,'mcgen3 ',20E12.4)
 !enddo
 
 

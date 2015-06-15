@@ -1,4 +1,4 @@
-SUBROUTINE JBTOMODEL(YDSPJB,PGP3,PGP2)
+SUBROUTINE JBTOMODEL(YDGFL,YDGFL5,YDSPJB,PGP3,PGP2)
 
 !**** *JBTOMODEL * - Routine to transfer control variable spectral fields
 !                    to model state fields
@@ -41,8 +41,11 @@ SUBROUTINE JBTOMODEL(YDSPJB,PGP3,PGP2)
 !        E. Holm    15-07-2009   When L_IN_SPGFL and LJB_NONLINEAR_CVHUM/O3
 !                                then Jb q/o3 are in gridpoint space and need to 
 !                                be transformed to spectral space.
+!                                O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !                               
 
+USE YOMGFL   , ONLY : TGFL
+USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
@@ -50,8 +53,6 @@ USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMV  , ONLY : YRDIMV
 USE YOMSP    , ONLY : SPA3
 USE YOMGEM   , ONLY : YRGEM
-USE YOMGFL   , ONLY : YRGFL
-USE YOMGFL5  , ONLY : YRGFL5
 USE YOMMP    , ONLY : YRMP
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMCT0   , ONLY : LELAM
@@ -60,6 +61,8 @@ USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: YDSPJB
 REAL(KIND=JPRB), INTENT(IN) :: PGP3(:,:,:),PGP2(:,:,:)
 REAL(KIND=JPRB) :: ZSPOR(YRDIM%NSPEC2)
@@ -78,8 +81,8 @@ IF (LHOOK) CALL DR_HOOK('JBTOMODEL',0,ZHOOK_HANDLE)
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, NSPEC2=>YRDIM%NSPEC2, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & NGPTOT=>YRGEM%NGPTOT, &
- & GFL=>YRGFL%GFL, &
- & GFL5=>YRGFL5%GFL5, &
+ & GFL=>YDGFL%GFL, &
+ & GFL5=>YDGFL5%GFL5, &
  & NBSETLEV=>YRMP%NBSETLEV, NPSP=>YRMP%NPSP)
 
 !--- Zero all model-space increments

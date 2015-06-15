@@ -1,4 +1,4 @@
-SUBROUTINE SUJBCOV
+SUBROUTINE SUJBCOV(YDFIELDS,YDMTRAJ)
 
 !**** *SUJBCOV* - Setup of the background error constraint Jb
 
@@ -33,8 +33,11 @@ SUBROUTINE SUJBCOV
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      M.Fisher      15-Feb-2013 Move call to SUJBEST up a level
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -46,6 +49,8 @@ IMPLICIT NONE
 
 !       Type of Jb setup (use it to maintain self-consistent options !)
 !       Shall depend only on namelist variables
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 CHARACTER :: CLJBTYPE*10
 !       Covariance matrices for each parameter :
 REAL(KIND=JPRB),ALLOCATABLE :: ZCOVTPS(:,:,:)    ! (T,Ps) for diagnostics
@@ -65,6 +70,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJBCOV',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
  & NFLEVG=>YRDIMV%NFLEVG)
 CLINE='----------------------------------'
@@ -90,8 +97,8 @@ ENDIF
 
 !          1.2 Allocate work arrays
 
-IF ((CLJBTYPE == 'STABAL96').OR.&
-   & (CLJBTYPE == 'TOTENRGY')    ) THEN  
+IF ((CLJBTYPE == 'STABAL96').OR.(&
+   & CLJBTYPE == 'TOTENRGY')    ) THEN  
 !       covariances are function of total wavenumber n
   ALLOCATE (ZCOVTPS(NFLEVG+1,NFLEVG+1,0:NSMAX))
   ALLOCATE (ZCOVP  (NFLEVG,  NFLEVG,  0:NSMAX))
@@ -116,14 +123,14 @@ ENDIF
 CALL SUJBCOR(CLJBTYPE,JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD, &
  & ZCOVQ,ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 !     Set up standard error profiles
-CALL SUJBSTD(CLJBTYPE,JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
+CALL SUJBSTD(YDFIELDS,YDMTRAJ,CLJBTYPE,JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
  & ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 
 !        3. Postprocessing
 
 
-IF ((CLJBTYPE == 'STABAL96').OR.&
-   & (CLJBTYPE == 'TOTENRGY')    ) THEN  
+IF ((CLJBTYPE == 'STABAL96').OR.(&
+   & CLJBTYPE == 'TOTENRGY')    ) THEN  
   DEALLOCATE (ZCOVTPS)
   DEALLOCATE (ZCOVP)
   DEALLOCATE (ZCOVU)
@@ -135,6 +142,7 @@ ENDIF
 WRITE(NULOUT,*) 'Jb covariances have been set up now'
 WRITE(NULOUT,*) ' '
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUJBCOV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBCOV

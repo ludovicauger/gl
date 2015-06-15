@@ -176,8 +176,8 @@ IF (LHOOK) CALL DR_HOOK('VDFSTCUCRITHL',0,ZHOOK_HANDLE)
         I700(JL) = I700(JL)-1
       ENDIF
 
-      ZSTABILITY(JL) = PTM1(JL,I700(JL)) * ( 1.0e5_JPRB/PAPM1(JL,I700(JL)) ) ** (RD/RCPD) &
-                   & - PTM1(JL,KLEV)     * ( 1.0e5_JPRB/PAPM1(JL,KLEV) )     ** (RD/RCPD)  
+      ZSTABILITY(JL) = PTM1(JL,I700(JL)) * ( 1.0E5_JPRB/PAPM1(JL,I700(JL)) ) ** (RD/RCPD) &
+                   & - PTM1(JL,KLEV)     * ( 1.0E5_JPRB/PAPM1(JL,KLEV) )     ** (RD/RCPD)  
     ELSE
       ZSTABILITY(JL) = 0.0_JPRB
     ENDIF

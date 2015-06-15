@@ -1028,7 +1028,7 @@ IF ((LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP+1,NFRSTOPH_SPBS) == 0)) THEN
 
   !calc global mean diss and write to standard out
   IF (LSPBSDISS) THEN
-    CALL GMTOTDISS(ZSPTOTDISS,.false.)
+    CALL GMTOTDISS(ZSPTOTDISS,.FALSE.)
   ENDIF
 
   ! transform smoothed total dissipation field back to gridpoint space (for use in callpar.F90)

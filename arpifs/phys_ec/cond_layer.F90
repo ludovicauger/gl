@@ -67,10 +67,10 @@ IMPLICIT NONE
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (MASK_GFL_TYPE)           , INTENT (IN)   :: KEYMASK
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
+TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
-TYPE (STATE_TYPE)              , INTENT (OUT)  :: tendency_loc
+TYPE (STATE_TYPE)              , INTENT (OUT)  :: TENDENCY_LOC
 
 !-----------------------------------------------------------------------
 
@@ -92,16 +92,16 @@ ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 CALL COND &
  & ( KDIM%KIDIA , KDIM%KFDIA , KDIM%KLON  , KDIM%KLEV, &
  & TSPHY,&
- & state%T    , state%q    , PAUX%PRS1,   PAUX%PRSF1,&
- & tendency_loc%T, tendency%T, tendency_loc%q, tendency%q, &
+ & STATE%T    , STATE%Q    , PAUX%PRS1,   PAUX%PRSF1,&
+ & TENDENCY_LOC%T, TENDENCY%T, TENDENCY_LOC%Q, TENDENCY%Q, &
  & FLUX%PFHPSL, FLUX%PFHPSN, FLUX%PFPLSL, FLUX%PFPLSN          )  
 
 !  zero other tendencis of more sophisticated cloud schemes
-IF (KEYMASK%a ) tendency_loc%a(:,:)         =0.0_JPRB
-IF (KEYMASK%ql) tendency_loc%cld(:,:,NCLDQL)=0.0_JPRB
-IF (KEYMASK%qi) tendency_loc%cld(:,:,NCLDQI)=0.0_JPRB
-IF (KEYMASK%qr) tendency_loc%cld(:,:,NCLDQR)=0.0_JPRB
-IF (KEYMASK%qs) tendency_loc%cld(:,:,NCLDQS)=0.0_JPRB
+IF (KEYMASK%A ) TENDENCY_LOC%A(:,:)         =0.0_JPRB
+IF (KEYMASK%QL) TENDENCY_LOC%CLD(:,:,NCLDQL)=0.0_JPRB
+IF (KEYMASK%QI) TENDENCY_LOC%CLD(:,:,NCLDQI)=0.0_JPRB
+IF (KEYMASK%QR) TENDENCY_LOC%CLD(:,:,NCLDQR)=0.0_JPRB
+IF (KEYMASK%QS) TENDENCY_LOC%CLD(:,:,NCLDQS)=0.0_JPRB
 
 !     ------------------------------------------------------------------
 END ASSOCIATE

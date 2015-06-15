@@ -230,7 +230,7 @@ DO JAE6=1,6
   ENDDO
 ENDDO
 
-9002 format(1x,'just about to come out of AER_RAD')
+9002 FORMAT(1X,'just about to come out of AER_RAD')
 !-----------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_RAD',1,ZHOOK_HANDLE)

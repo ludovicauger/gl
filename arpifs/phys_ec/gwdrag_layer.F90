@@ -1,8 +1,8 @@
-SUBROUTINE GWDRAG_LAYER( &
+SUBROUTINE GWDRAG_LAYER(YDSURF, &
  ! Input quantities
- &  KDIM, PAUX, state, &
+  & KDIM, PAUX, STATE, &
  ! Input/Output quantities
- &  PSURF, AUXL)
+  & PSURF, AUXL)
 
 !**** *GWDRAG_LAYER* - Layer routine calling GWD 
 
@@ -41,29 +41,29 @@ SUBROUTINE GWDRAG_LAYER( &
 !      Original : 2012-11-26  F. VANA (c) ECMWF
 
 !     MODIFICATIONS.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
-  &  AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
+   & AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
-
 !-----------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -73,7 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GWDRAG_LAYER',0,ZHOOK_HANDLE)
-ASSOCIATE(YSD_VF=>YRSURF%YSD_VF)
+ASSOCIATE(YSD_VF=>YDSURF%YSD_VF)
 
 !     ------------------------------------------------------------------
 
@@ -82,7 +82,7 @@ ASSOCIATE(YSD_VF=>YRSURF%YSD_VF)
 CALL GWDRAG &
  & ( KDIM%KIDIA   , KDIM%KFDIA  , KDIM%KLON , KDIM%KLEV,&
  & PAUX%PAPRS   , PAUX%PAPRSF , PAUX%PGEOM1,&
- & state%T      , state%u     , state%v,&
+ & STATE%T      , STATE%U     , STATE%V,&
  & PSURF%PHSTD  , PSURF%PSD_VF(:,YSD_VF%YVRLAN%MP), PSURF%PSD_VF(:,YSD_VF%YVRLDI%MP), &
  & PSURF%PSD_VF(:,YSD_VF%YSIG%MP),&
  ! TENDENCY COEFFICIENTS (OUTPUT)

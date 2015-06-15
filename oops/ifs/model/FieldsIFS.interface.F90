@@ -14,19 +14,22 @@
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_field_create_c(c_self, c_geom, c_vars) bind(c,name='ifs_field_create_f90')
+subroutine ifs_field_create_c(c_self, c_geom, c_mtraj,  c_vars) bind(c,name='ifs_field_create_f90')
 use iso_c_binding
 use fields_mod
+use mtraj_mod, only : mtraj
 use geometry_mod
 use variables_mod
 use ostats_mod, only : ostats
 implicit none
 type(c_ptr), intent(inout) :: c_self
 type(c_ptr), intent(in)    :: c_geom !< Geometry
+type(c_ptr), intent(inout) :: c_mtraj
 type(c_ptr), intent(in)    :: c_vars !< List of variables
 
 type(fields), pointer :: self
 type(geometry), pointer :: geom
+type(mtraj),    pointer :: ydmtraj
 type(variables), pointer :: vars
 
 call c_f_pointer(c_geom,geom)
@@ -34,7 +37,7 @@ call c_f_pointer(c_vars,vars)
 allocate(self)
 
 call ostats(1,0,CC='ifs_field_create_c')
-call fields_create(self, geom, vars)
+call fields_create(self, geom, vars, ydmtraj%yrgmv5)
 call ostats(1,1)
 
 c_self = c_loc(self)
@@ -300,9 +303,10 @@ end subroutine ifs_field_change_resol_c
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_field_read_file_c(c_fld, c_conf, c_dt) bind(c,name='ifs_field_read_file_f90')
+subroutine ifs_field_read_file_c(c_fld, c_fields, c_mtraj, c_conf, c_dt) bind(c,name='ifs_field_read_file_f90')
 use iso_c_binding
 use fields_mod
+use mtraj_mod, only : mtraj
 use ostats_mod, only : ostats
 use fields_io_mod
 use config_mod
@@ -311,10 +315,14 @@ use logger_mod, only : logger, log_info
 
 implicit none
 type(c_ptr), intent(inout) :: c_fld  !< Fields
+type(c_ptr), intent(inout) :: c_fields
+type(c_ptr), intent(inout) :: c_mtraj
 type(c_ptr), intent(in)    :: c_conf !< Configuration
 type(c_ptr), intent(inout) :: c_dt   !< DateTime
 
 type(fields), pointer :: fld
+type(fields), pointer :: ydfields
+type(mtraj ), pointer :: ydmtraj
 type(datetime) :: fdate
 logical :: lexp
 integer :: ifile
@@ -324,6 +332,8 @@ character(len=4) :: sexp
 call ostats(14,0,'ifs_field_read_file_c')
 
 call c_f_pointer(c_fld,fld)
+call c_f_pointer(c_fields,ydfields)
+call c_f_pointer(c_mtraj , ydmtraj)
 call c_f_datetime(c_dt, fdate)
 
 ifile = config_get_int(c_conf, "ifile")
@@ -331,9 +341,9 @@ ifile = config_get_int(c_conf, "ifile")
 lexp = config_element_exists(c_conf, "expver")
 if (lexp) then
   sexp = config_get_string(c_conf, len(sexp), "expver")
-  call read_file(fld, ifile, sexp)
+  call read_file(ydfields, ydmtraj, fld, ifile, sexp)
 else
-  call read_file(fld, ifile)
+  call read_file(ydfields, ydmtraj, fld, ifile)
 endif
 
 ! Valid date should come from data inside file being read !
@@ -348,26 +358,33 @@ end subroutine ifs_field_read_file_c
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_field_write_file_c(c_fld, c_conf, c_dt) bind(c,name='ifs_field_write_file_f90')
+subroutine ifs_field_write_file_c(c_fld, c_fields, c_mtraj, c_conf, c_dt) bind(c,name='ifs_field_write_file_f90')
 use iso_c_binding
 use fields_mod
+use mtraj_mod, only : mtraj
 use fields_io_mod
 use ostats_mod, only : ostats
 use datetime_mod
 
 implicit none
 type(c_ptr), intent(in) :: c_fld  !< Fields
+type(c_ptr), intent(inout) :: c_fields
+type(c_ptr), intent(inout) :: c_mtraj
 type(c_ptr), intent(in) :: c_conf !< Configuration
 type(c_ptr), intent(in) :: c_dt   !< DateTime
 
 type(fields), pointer :: fld
+type(fields), pointer :: ydfields
+type(mtraj ), pointer :: ydmtraj
 type(datetime) :: fdate
 
 call c_f_pointer(c_fld,fld)
+call c_f_pointer(c_fields,ydfields)
+call c_f_pointer(c_mtraj , ydmtraj)
 call c_f_datetime(c_dt, fdate)
 
 call ostats(15,0,'ifs_field_write_file_c')
-call write_file(fld)
+call write_file(ydfields, ydmtraj%yrgfl5, fld)
 call ostats(15,1)
 
 end subroutine ifs_field_write_file_c
@@ -398,7 +415,7 @@ end subroutine ifs_field_gpnorm_c
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_field_interp_c(c_fld,c_locs,c_gom) bind(c,name='ifs_field_interp_f90')
+subroutine ifs_field_interp_c(c_fld, c_fields,c_locs,c_gom) bind(c,name='ifs_field_interp_f90')
 use iso_c_binding
 use fields_mod
 use fields_interp_mod
@@ -408,72 +425,89 @@ use ostats_mod, only : ostats
 implicit none
 real*8 tt,timef
 type(c_ptr), intent(in)    :: c_fld
+type(c_ptr), intent(inout) :: c_fields
 type(c_ptr), intent(in)    :: c_locs
 type(c_ptr), intent(inout) :: c_gom
 type(fields), pointer :: fld
+type(fields), pointer :: ydfields
 type(locations), pointer :: locs
 type(TYPE_GOM), pointer :: gom
 
 call c_f_pointer(c_fld,fld)
+call c_f_pointer(c_fields,ydfields)
 call c_f_pointer(c_locs,locs)
 call c_f_pointer(c_gom,gom)
 
 call ostats(17,0,'ifs_field_interp_c')
-call fields_interp(fld, locs, gom)
+call fields_interp(ydfields%yrgmv, ydfields%yrsurf, fld, locs, gom)
 call ostats(17,1)
 
 end subroutine ifs_field_interp_c
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_field_interp_tl_c(c_fld,c_locs,c_gom) bind(c,name='ifs_field_interp_tl_f90')
+subroutine ifs_field_interp_tl_c(c_fld, c_fields, c_mtraj,c_locs,c_gom) bind(c,name='ifs_field_interp_tl_f90')
 use iso_c_binding
 use fields_mod
+use mtraj_mod, only : mtraj
 use fields_interp_mod
 use locations_mod
 use GOM_MOD, ONLY : TYPE_GOM
 use ostats_mod, only : ostats
 implicit none
 type(c_ptr), intent(in)    :: c_fld
+type(c_ptr), intent(inout) :: c_fields
+type(c_ptr), intent(inout) :: c_mtraj
 type(c_ptr), intent(in)    :: c_locs
 type(c_ptr), intent(inout) :: c_gom
 type(fields), pointer :: fld
+type(fields), pointer :: ydfields
+type(mtraj ), pointer :: ydmtraj
 type(locations), pointer :: locs
 type(TYPE_GOM), pointer :: gom
 
 call c_f_pointer(c_fld,fld)
+call c_f_pointer(c_fields,ydfields)
+call c_f_pointer(c_mtraj ,ydmtraj )
 call c_f_pointer(c_locs,locs)
 call c_f_pointer(c_gom,gom)
 
 call ostats(18,0,'ifs_field_interp_tl_c')
-call fields_interp_tl(fld, locs, gom)
+call fields_interp_tl(ydmtraj, ydfields%yrgmv, ydfields%yrsurf, fld, locs, gom)
 call ostats(18,1)
 
 end subroutine ifs_field_interp_tl_c
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_field_interp_ad_c(c_fld,c_locs,c_gom) bind(c,name='ifs_field_interp_ad_f90')
+subroutine ifs_field_interp_ad_c(c_fld, c_fields, c_mtraj,c_locs,c_gom) bind(c,name='ifs_field_interp_ad_f90')
 use iso_c_binding
 use fields_mod
+use mtraj_mod, only : mtraj
 use fields_interp_mod
 use locations_mod
 use GOM_MOD, ONLY : TYPE_GOM
 use ostats_mod, only : ostats
 implicit none
 type(c_ptr), intent(inout) :: c_fld
+type(c_ptr), intent(inout) :: c_fields
+type(c_ptr), intent(inout) :: c_mtraj
 type(c_ptr), intent(in)    :: c_locs
 type(c_ptr), intent(in)    :: c_gom
 type(fields), pointer :: fld
+type(fields), pointer :: ydfields
+type(mtraj ), pointer :: ydmtraj
 type(locations), pointer :: locs
 type(TYPE_GOM), pointer :: gom
 
 call c_f_pointer(c_fld,fld)
+call c_f_pointer(c_fields,ydfields)
+call c_f_pointer(c_mtraj ,ydmtraj )
 call c_f_pointer(c_locs,locs)
 call c_f_pointer(c_gom,gom)
 
 call ostats(19,0,'ifs_field_interp_ad_c')
-call fields_interp_ad(fld, locs, gom)
+call fields_interp_ad(ydmtraj, ydfields%yrgmv, ydfields%yrsurf, fld, locs, gom)
 call ostats(19,1)
 
 end subroutine ifs_field_interp_ad_c

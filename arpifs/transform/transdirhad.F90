@@ -1,4 +1,4 @@
-SUBROUTINE TRANSDIRHAD(CDCONF, YDSP)
+SUBROUTINE TRANSDIRHAD(YDGFL,YDGMV,CDCONF, YDSP)
 
 !**** *TRANSDIRHAD * - Direct transforms adjoint
 
@@ -27,13 +27,18 @@ SUBROUTINE TRANSDIRHAD(CDCONF, YDSP)
 !        Original : 00-10-25
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 CHARACTER(LEN=1),INTENT(IN)  :: CDCONF
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -43,7 +48,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRANSDIRHAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-CALL TRANSDIR_MDLAD(CDCONF, YDSP)
+CALL TRANSDIR_MDLAD(YDGFL,YDGMV,CDCONF, YDSP)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRANSDIRHAD',1,ZHOOK_HANDLE)

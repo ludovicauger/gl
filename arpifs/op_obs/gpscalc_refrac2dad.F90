@@ -1,7 +1,7 @@
-SUBROUTINE gpscalc_refrac2dAD(KLEV,        &
+SUBROUTINE GPSCALC_REFRAC2DAD(KLEV,        &
  & KHORIZ,     &
- & pres,       &
- & pres_hat, &
+ & PRES,       &
+ & PRES_HAT, &
  & P_TEMP,       &
  & P_TEMP_HAT,  &
  & P_Q,          &
@@ -53,8 +53,8 @@ SUBROUTINE gpscalc_refrac2dAD(KLEV,        &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST, ONLY : rmv,   &
- & rmd       
+USE YOMCST, ONLY : RMV,   &
+ & RMD       
 
 IMPLICIT NONE
 
@@ -75,11 +75,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_REFRAC_HAT(KLEV,KHORIZ)   ! Adjoint refrac
 ! local variables
 
 
-REAL(KIND=JPRB), PARAMETER :: z_aval = 0.77643_JPRB
-REAL(KIND=JPRB), PARAMETER :: z_bval = 3.75463E3_JPRB
-REAL(KIND=JPRB), PARAMETER :: z_cval = 0.712952_JPRB
+REAL(KIND=JPRB), PARAMETER :: Z_AVAL = 0.77643_JPRB
+REAL(KIND=JPRB), PARAMETER :: Z_BVAL = 3.75463E3_JPRB
+REAL(KIND=JPRB), PARAMETER :: Z_CVAL = 0.712952_JPRB
 
-INTEGER(KIND=JPIM) :: i,j                    ! counters
+INTEGER(KIND=JPIM) :: I,J                    ! counters
 REAL(KIND=JPRB)    :: Z_NDRY,Z_NWET          ! dry and wet refractivity
 REAL(KIND=JPRB)    :: Z_NDRY_HAT,Z_NWET_HAT  ! Adjoint "
 REAL(KIND=JPRB)    :: Z_EPS                  ! ratio of vapour/dry molecular weights   
@@ -97,60 +97,60 @@ IF (LHOOK) CALL DR_HOOK('GPSCALC_REFRAC2DAD',0,ZHOOK_HANDLE)
 
 ! set the ratio of molecular weights (vapour/dry)
 
-Z_EPS = rmv/rmd
+Z_EPS = RMV/RMD
 
 Z_NDRY_HAT = 0.0_JPRB
 Z_NWET_HAT = 0.0_JPRB
 Z_PW_HAT   = 0.0_JPRB
 Z_PD_HAT   = 0.0_JPRB
 
-DO j = KHORIZ,1,-1
+DO J = KHORIZ,1,-1
 
-   DO i = KLEV,1,-1  
+   DO I = KLEV,1,-1  
 
 ! forward variables used in adjoint code 
 
-     Z_PW = pres(i,j)*P_Q(i,j)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i,j))
+     Z_PW = PRES(I,J)*P_Q(I,J)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(I,J))
 
-     Z_PD = pres(i,j) - Z_PW
+     Z_PD = PRES(I,J) - Z_PW
   
-     Z_NDRY = z_aval*Z_PD/P_TEMP(i,j)
+     Z_NDRY = Z_AVAL*Z_PD/P_TEMP(I,J)
    
-     Z_NWET = Z_PW/P_TEMP(i,j)*(z_bval/P_TEMP(i,j)+ z_cval)  
+     Z_NWET = Z_PW/P_TEMP(I,J)*(Z_BVAL/P_TEMP(I,J)+ Z_CVAL)  
 
 ! adjoint code
             
-     Z_NDRY_HAT = Z_NDRY_HAT + PZ_DRY(i,j)*P_REFRAC_HAT(i,j)
-     Z_NWET_HAT = Z_NWET_HAT + PZ_WET(i,j)*P_REFRAC_HAT(i,j)
-     PZ_DRY_HAT(i,j) = PZ_DRY_HAT(i,j) + Z_NDRY*P_REFRAC_HAT(i,j)
-     PZ_WET_HAT(i,j) = PZ_WET_HAT(i,j) + Z_NWET*P_REFRAC_HAT(i,j)
-     P_REFRAC_HAT(i,j) = 0.0_JPRB
+     Z_NDRY_HAT = Z_NDRY_HAT + PZ_DRY(I,J)*P_REFRAC_HAT(I,J)
+     Z_NWET_HAT = Z_NWET_HAT + PZ_WET(I,J)*P_REFRAC_HAT(I,J)
+     PZ_DRY_HAT(I,J) = PZ_DRY_HAT(I,J) + Z_NDRY*P_REFRAC_HAT(I,J)
+     PZ_WET_HAT(I,J) = PZ_WET_HAT(I,J) + Z_NWET*P_REFRAC_HAT(I,J)
+     P_REFRAC_HAT(I,J) = 0.0_JPRB
      
      
  ! nwet bit
 
-     P_TEMP_HAT(i,j) = P_TEMP_HAT(i,j) - &
-  &  Z_PW*(2.0_JPRB*z_bval/P_TEMP(i,j)+z_cval)/P_TEMP(i,j)**2*Z_NWET_HAT  
-     Z_PW_HAT = Z_PW_HAT + (z_bval/P_TEMP(i,j)+z_cval)/P_TEMP(i,j)*Z_NWET_HAT
+     P_TEMP_HAT(I,J) = P_TEMP_HAT(I,J) - &
+  &  Z_PW*(2.0_JPRB*Z_BVAL/P_TEMP(I,J)+Z_CVAL)/P_TEMP(I,J)**2*Z_NWET_HAT  
+     Z_PW_HAT = Z_PW_HAT + (Z_BVAL/P_TEMP(I,J)+Z_CVAL)/P_TEMP(I,J)*Z_NWET_HAT
      Z_NWET_HAT = 0.0_JPRB
 
   
 ! ndry bit
   
      Z_PD_HAT = Z_PD_HAT + Z_NDRY/Z_PD * Z_NDRY_HAT
-     P_TEMP_HAT(i,j) = P_TEMP_HAT(i,j) - Z_NDRY/P_TEMP(i,j) * Z_NDRY_HAT
+     P_TEMP_HAT(I,J) = P_TEMP_HAT(I,J) - Z_NDRY/P_TEMP(I,J) * Z_NDRY_HAT
      Z_NDRY_HAT = 0.0_JPRB
     
 ! pd_prime = pres_prime - pw_prime
 
-     pres_hat(i,j) = pres_hat(i,j) + Z_PD_HAT
+     PRES_HAT(I,J) = PRES_HAT(I,J) + Z_PD_HAT
      Z_PW_HAT = Z_PW_HAT - Z_PD_HAT
      Z_PD_HAT = 0.0_JPRB
      
 ! pw bit
 
-     pres_hat(i,j) = pres_hat(i,j) + Z_PW/pres(i,j)*Z_PW_HAT   
-     P_Q_HAT(i,j) = P_Q_HAT(i,j) + Z_EPS*pres(i,j)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i,j))**2*Z_PW_HAT 
+     PRES_HAT(I,J) = PRES_HAT(I,J) + Z_PW/PRES(I,J)*Z_PW_HAT   
+     P_Q_HAT(I,J) = P_Q_HAT(I,J) + Z_EPS*PRES(I,J)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(I,J))**2*Z_PW_HAT 
      Z_PW_HAT = 0.0_JPRB 
           
                   
@@ -164,4 +164,4 @@ P_REFRAC_HAT(:,:) = 0.0_JPRB
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_REFRAC2DAD',1,ZHOOK_HANDLE)
 
-END SUBROUTINE gpscalc_refrac2dad
+END SUBROUTINE GPSCALC_REFRAC2DAD

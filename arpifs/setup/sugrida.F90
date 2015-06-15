@@ -1,4 +1,4 @@
-SUBROUTINE SUGRIDA(KFILE)
+SUBROUTINE SUGRIDA(YDSURF,KFILE)
 
 !**** *SUGRIDA*  - Initialize the gridpoint fields from *FA*
 
@@ -52,8 +52,10 @@ SUBROUTINE SUGRIDA(KFILE)
 !                                 and SUGRIDA_FIX_TOZ
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      P. Marguinaud: 10-Oct-2014 : Use SUGRIDA_FIXUP
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK, ONLY: LHOOK, DR_HOOK
 USE YOMLUN, ONLY: NULOUT
@@ -72,8 +74,8 @@ USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM), INTENT(IN) :: KFILE 
-
 !     ------------------------------------------------------------------
 #include "rdfa2gp.intfb.h"
 #include "sugrida_fixup.intfb.h"
@@ -90,13 +92,13 @@ ASSOCIATE(NGPTOT=>YRGEM%NGPTOT)
 !     ------------------------------------------------------------------
 
 IFNUM = 0
-CALL IOGRIDA_COUNT (NIOGRIDACT_READ, IFNUM)
+CALL IOGRIDA_COUNT(YDSURF,NIOGRIDACT_READ, IFNUM)
 
 IF (IFNUM > 0) THEN
 
   ALLOCATE (YLFLDSC (IFNUM), ZBUFL (NGPTOT, IFNUM))
 
-  CALL IOGRIDA_SELECTD (NIOGRIDACT_READ, YLFLDSC)
+  CALL IOGRIDA_SELECTD(YDSURF,NIOGRIDACT_READ, YLFLDSC)
 
   IF (NCONF == 701) CALL SUGRIDA_CHECK_C701
   
@@ -104,11 +106,11 @@ IF (IFNUM > 0) THEN
   CALL RDFA2GP (IFNUM, ZBUFL, YLFLDSC, KFILE=KFILE)
 
 ! fill model variables
-  CALL IOGRIDA_SELECTF (NIOGRIDACT_READ, ZBUFL, YLFLDSC)
+  CALL IOGRIDA_SELECTF(YDSURF,NIOGRIDACT_READ, ZBUFL, YLFLDSC)
   
 ! fix irregular fields
 
-  CALL SUGRIDA_FIXUP (IFNUM, ZBUFL, YLFLDSC)
+  CALL SUGRIDA_FIXUP(YDSURF,IFNUM, ZBUFL, YLFLDSC)
 
   DEALLOCATE (YLFLDSC, ZBUFL)
 

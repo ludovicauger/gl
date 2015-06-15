@@ -1,5 +1,5 @@
 !     ######################################################################
-SUBROUTINE ARO_SURF_DIAGH     
+SUBROUTINE ARO_SURF_DIAGH(YDGFL,YDGFL5,YDSURF)
 !     #######################################################################
 
 !!****  *ARO_SURF_DIAGH*  
@@ -37,8 +37,12 @@ SUBROUTINE ARO_SURF_DIAGH
 !       Nov 2009 A.Alias : adding arguments to ARO_SURF_DIAG
 !       Jul 2011 P.Marguinaud : SURFEX fields IO with WRMLPPA
 !       Jun 2012 P.Marguinaud : Select PDG/Historic fields using LPGDFWR, LHISFWR
+!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-------------------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
+USE YOMGFL   , ONLY : TGFL
+USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -65,6 +69,9 @@ IMPLICIT NONE
 
 !* Array dimensions
 !  ----------------
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 REAL(KIND=JPRB) :: ZGPAR (YRGEM%NGPTOT,YRPARAR%NGPAR)
 REAL(KIND=JPRB) :: ZGPAR2 (YRDIM%NPROMA,YRPARAR%NGPAR)
 REAL(KIND=JPRB) :: ZINRAIN (YRGEM%NGPTOT), ZINSNOW (YRGEM%NGPTOT)
@@ -134,7 +141,7 @@ IF (LFMWRIT) THEN
     & CALL ARO_SURF_DIAG(LMPA,LPGDFWR,LHISFWR,NSTOP,NSTEP,INC,MYPROC,NGPTOT,ZINRAIN,ZINSNOW)
 ELSE
   CALL ARO_SURF_DIAG(LMPA,LPGDFWR,LHISFWR,NSTOP,NSTEP,INC,MYPROC,NGPTOT,ZINRAIN,ZINSNOW)
-  CALL WRMLPPA ('x')
+  CALL WRMLPPA(YDGFL,YDGFL5,YDSURF,'x')
   CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_OUT)
 ENDIF
 

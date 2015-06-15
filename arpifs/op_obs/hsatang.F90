@@ -61,8 +61,8 @@ USE RTTOV_CONST, ONLY :INST_ID_HIRS, INST_ID_MSU, INST_ID_SSU, &
  & INST_ID_VTPR1, INST_ID_VTPR2, INST_ID_AIRS, INST_ID_AMSRE, INST_ID_AMSR2, INST_ID_SSMIS, &
  & INST_ID_SSMI, INST_ID_TMI, INST_ID_GMI, INST_ID_IASI, INST_ID_CRIS, &
  & INST_ID_WINDSAT, INST_ID_MWTS2, INST_ID_MWHS2, NINST, &
- & platform_id_trmm, platform_id_noaa, platform_id_dmsp, platform_id_eos, platform_id_fy3, &
- & platform_id_jpss, platform_id_metop, platform_id_coriolis, platform_id_gcomw, platform_id_meghatr, platform_id_gpm
+ & PLATFORM_ID_TRMM, PLATFORM_ID_NOAA, PLATFORM_ID_DMSP, PLATFORM_ID_EOS, PLATFORM_ID_FY3, &
+ & PLATFORM_ID_JPSS, PLATFORM_ID_METOP, PLATFORM_ID_CORIOLIS, PLATFORM_ID_GCOMW, PLATFORM_ID_MEGHATR, PLATFORM_ID_GPM
 USE YOMDB
 
 !     ------------------------------------------------------------------
@@ -122,7 +122,7 @@ ELSE
     ENDIF
   ENDIF
 
-  ISENSOR=SATGRP_TABLE(KSATGRP)%sensor
+  ISENSOR=SATGRP_TABLE(KSATGRP)%SENSOR
 
   ! Microwave imager zenith angles (where not available in BUFR data)
   SELECT CASE(ISENSOR)
@@ -136,8 +136,8 @@ ELSE
 
   ! Compute instrument viewing angle
   SELECT CASE(KSERIES)
-  CASE(platform_id_noaa,platform_id_dmsp,platform_id_eos,platform_id_metop,platform_id_trmm,&
-    &  platform_id_coriolis,platform_id_fy3,platform_id_jpss, platform_id_meghatr, platform_id_gcomw, platform_id_gpm)
+  CASE(PLATFORM_ID_NOAA,PLATFORM_ID_DMSP,PLATFORM_ID_EOS,PLATFORM_ID_METOP,PLATFORM_ID_TRMM,&
+    &  PLATFORM_ID_CORIOLIS,PLATFORM_ID_FY3,PLATFORM_ID_JPSS, PLATFORM_ID_MEGHATR, PLATFORM_ID_GCOMW, PLATFORM_ID_GPM)
 
     IF(KCDTYP == NGTHRB .OR. KCDTYP == NSSMI) THEN
 
@@ -236,8 +236,8 @@ ELSE
        & .AND. ISENSOR /= INST_ID_CRIS) THEN
 
         ! Fix for HIRS (by elimination ..?) that computes zenith angle from viewing angle 
-        IF( (KSERIES == platform_id_noaa .AND. SATGRP_TABLE(KSATGRP)%rtid < 16) .OR. &
-            &  KSERIES == platform_id_metop .OR. KSERIES == platform_id_meghatr) THEN  
+        IF( (KSERIES == PLATFORM_ID_NOAA .AND. SATGRP_TABLE(KSATGRP)%RTID < 16) .OR. &
+            &  KSERIES == PLATFORM_ID_METOP .OR. KSERIES == PLATFORM_ID_MEGHATR) THEN  
           DO JOBS = 1,KLEN
             PZEANG(JOBS) = ABS(ASIN(SIN(PNVANG(JOBS)*RADIANS)*ZRATOE))*RDEGREES
           ENDDO
@@ -245,7 +245,7 @@ ELSE
 
         ! This possibility was present in the previous code but probably never used. This
         ! if block can be deleted at cycle 38 if it never gets called.
-        IF( KSERIES == platform_id_eos .AND. ISENSOR /= INST_ID_AIRS .AND. ISENSOR /= INST_ID_AMSRE .AND. ISENSOR /= INST_ID_AMSR2) THEN  
+        IF( KSERIES == PLATFORM_ID_EOS .AND. ISENSOR /= INST_ID_AIRS .AND. ISENSOR /= INST_ID_AMSRE .AND. ISENSOR /= INST_ID_AMSR2) THEN  
           CALL ABOR1('This HSATANG code should never be called. Contact A. Geer for more info.')
         ENDIF
 

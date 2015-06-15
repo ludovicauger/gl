@@ -254,7 +254,7 @@ IF (LNEWAER) THEN
 !  print *,' inputs        SINLAT            LONGITUDE'
 !  DO JL=KIDIA,KFDIA
 !    print 9001,JL,PSIN(JL),ZGELAM(JL)
-  9001    format(1x,'AER_CLIMG',1x,I5,1x,2E15.8)
+  9001    FORMAT(1X,'AER_CLIMG',1X,I5,1X,2E15.8)
 !  ENDDO         
 
 !-- latitude       
@@ -272,9 +272,9 @@ IF (LNEWAER) THEN
 
 !  print *,'Reference grid for Tegen climatology'        
 !  print 9121,(ZSINR(JLR),JLR=1,NLATR)
-  9121     format(1x,'ZSINR ',8E15.7)
+  9121     FORMAT(1X,'ZSINR ',8E15.7)
 !  print 9122,(ZLONR(JLR),JLR=1,NLONR)
-  9122     format(1x,'ZLONR ',8E15.7)
+  9122     FORMAT(1X,'ZLONR ',8E15.7)
            
     DO JL=KIDIA,KFDIA         
     IINLA1(JL)=0
@@ -299,7 +299,7 @@ IF (LNEWAER) THEN
       CALL ABOR1(' Problem with lat. interpolation in radact!')
     ENDIF
 !    print 9123,JL,PSIN(JL),INLA,ZSINR(INLA),ZSILAT(JL)
-    9123     format(1x,'Interp.Latit.',I4,F10.7,I4,2F10.7)          
+    9123     FORMAT(1X,'Interp.Latit.',I4,F10.7,I4,2F10.7)          
   ENDDO  
 
 !-- longitude
@@ -324,7 +324,7 @@ IF (LNEWAER) THEN
       ZNLO2(JL)=ZLONR(72)+ZDLONR
     ENDIF
 !    print 9124,JL,ZGELAM(JL),IINLO1(JL),IINLO2(JL),ZNLO1(JL),ZNLO2(JL)
-    9124     format(1x,'Interp.Longit0.',I4,F10.7,2I5,2F10.7)          
+    9124     FORMAT(1X,'Interp.Longit0.',I4,F10.7,2I5,2F10.7)          
   ENDDO  
  
   DO JL=KIDIA,KFDIA       
@@ -585,7 +585,7 @@ DO JK=1,KLEV
       PAERCLIM(JL,JK,IAER)=MAX(ZEPSAER, ZAER2(JL,JK))
     ENDDO
 ! BEN - set to zero sea-salt concentration above level 10
-      IF(JK < 10) then
+      IF(JK < 10) THEN
        PAERCLIM(JL,JK,IAER)=0.0_JPRB
       ENDIF
   ENDIF

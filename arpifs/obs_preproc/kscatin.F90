@@ -135,7 +135,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('KSCATIN',0,ZHOOK_HANDLE)
 
-LLRESORT = .true.
+LLRESORT = .TRUE.
 
 !*           REST   AMBIG U ,AMBIG V ,DD      ,FF
 JVAR     = (/NMDI  ,62      ,61      ,48      ,49      /)

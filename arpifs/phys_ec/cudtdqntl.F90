@@ -194,9 +194,9 @@ ASSOCIATE(RMFSOLTQ=>YRECUMF%RMFSOLTQ, &
  & LEPCLD=>YREPHY%LEPCLD, &
  & LENCLD2=>YRPHNC%LENCLD2)
 
-do jl=kidia,kfdia
-  if (ktype(jl) /= 1) ldcum(jl)=.false.
-enddo
+DO JL=KIDIA,KFDIA
+  IF (KTYPE(JL) /= 1) LDCUM(JL)=.FALSE.
+ENDDO
 
 !*    1.0          SETUP AND INITIALIZATIONS
 !                  -------------------------
@@ -230,7 +230,7 @@ ENDDO
 
 LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
 
-IF (LLTEST) then
+IF (LLTEST) THEN
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       PLUDE5(JL,JK)=0.0_JPRB

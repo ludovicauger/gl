@@ -14,7 +14,7 @@ SUBROUTINE RADINTG  ( KLEV  , KMODE,&
  & PEMTD , PEMTU , PTRSO , PTRSC , PEMTC , PNTOP , PNBAS,&
  & PEMIT , PTH   , PFRTED, PTRSOD, PTRSODC, PEMTDC,&
  & PSUDU , PUVDF , PPARF , PPARCF, PTINCF, &
- & PFDIR , PCDIR , PLwDerivative)  
+ & PFDIR , PCDIR , PLWDERIVATIVE)  
 
 !**** *RADINTG* - RADIATION INTERFACE TO ACTUAL RADIATION SCHEME
 
@@ -235,7 +235,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(YRGEM%NGPTOT)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(YRGEM%NGPTOT) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARCF(YRGEM%NGPTOT),PTINCF(YRGEM%NGPTOT)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR(YRGEM%NGPTOT) ,PCDIR(YRGEM%NGPTOT)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLwDerivative(YRGEM%NGPTOT,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLWDERIVATIVE(YRGEM%NGPTOT,KLEV+1)
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZAMU0  (YRGEM%NGPTOT)
@@ -255,7 +255,7 @@ REAL(KIND=JPRB) :: ZLWFC  (YRERAD%NRPROMA,KLEV+1)
 REAL(KIND=JPRB) :: ZSWFC  (YRERAD%NRPROMA,KLEV+1)
 REAL(KIND=JPRB) :: ZFRTH  (YRERAD%NRPROMA,KLEV+1)
 REAL(KIND=JPRB) :: ZFRSO  (YRERAD%NRPROMA,KLEV+1)
-REAL(KIND=JPRB) :: ZLwDerivative(YRERAD%NRPROMA,KLEV+1)
+REAL(KIND=JPRB) :: ZLWDERIVATIVE(YRERAD%NRPROMA,KLEV+1)
 REAL(KIND=JPRB) :: ZFRSOD (YRERAD%NRPROMA)
 REAL(KIND=JPRB) :: ZFRTED (YRERAD%NRPROMA) ! Surface LW downwelling flux
 REAL(KIND=JPRB) :: ZFRSODC(YRERAD%NRPROMA)
@@ -333,7 +333,7 @@ INTEGER(KIND=JPIM) :: IFIXRADFLD(2)
 INTEGER(KIND=JPIM) :: IMU0,IAMU0,IALTE,IALTW,ITS,ISLM,IBAS,ITOP,&
  & IFRSOD,IFRTED,IFRSODC,IFRTEDC,IEMIT,&
  & ISUDU,IUVDF,IPARF,IPARCF,ITINCF,IFDIR,ICDIR,&
- & ILwDerivative,ISwDirectBand,ISwDiffuseBand,&
+ & ILWDERIVATIVE,ISWDIRECTBAND,ISWDIFFUSEBAND,&
  & IALD,IALP,ITI,IPR,IQS,IWV,ICLC,ILWA,IIWA,ISWA,IRWA,&
  & IRRA,IDP,IOZ,IHTI,IHPR,IFRSO,ISWFC,IFRTH,ILWFC,IAE,IAER,IAERO,&
  & IAPRS,IGELAM,IGEMU,ICLON,ISLON,IECPO3,ICCNL,ICCNO,&
@@ -352,29 +352,29 @@ REAL(KIND=JPRB) :: ZPERTAER,ZPERTOZ
 
 ! Diffuse and direct downwelling surface fluxes in each band of the
 ! shortwave spectrum (W m-2)
-REAL(KIND=JPRB) :: ZSwDirectBand(YRERAD%NRPROMA, 1:YRERAD%NSW)
-REAL(KIND=JPRB) :: ZSwDiffuseBand(YRERAD%NRPROMA, 1:YRERAD%NSW)
+REAL(KIND=JPRB) :: ZSWDIRECTBAND(YRERAD%NRPROMA, 1:YRERAD%NSW)
+REAL(KIND=JPRB) :: ZSWDIFFUSEBAND(YRERAD%NRPROMA, 1:YRERAD%NSW)
 
 ! Upwelling and downwelling fluxes at surface and top-of-atmosphere
 ! (TOA; W m-2), plus the "effective" top-of-atmosphere downwelling,
 ! which is scaled by ZSwTopScalingFactor
-REAL(KIND=JPRB) :: ZSwDnTop, ZSwUpTop, ZSwDnSurf, ZSwUpSurf, ZSwDnTopEff
+REAL(KIND=JPRB) :: ZSWDNTOP, ZSWUPTOP, ZSWDNSURF, ZSWUPSURF, ZSWDNTOPEFF
 
 ! Approximate shortwave transmittance and reflectance for the entire
 ! atmosphere
-REAL(KIND=JPRB) :: ZSwTransmittance
-REAL(KIND=JPRB) :: ZSwReflectance
+REAL(KIND=JPRB) :: ZSWTRANSMITTANCE
+REAL(KIND=JPRB) :: ZSWREFLECTANCE
 
 ! Broadband shortwave surface albedo
-REAL(KIND=JPRB) :: ZBroadbandAlbedo
+REAL(KIND=JPRB) :: ZBROADBANDALBEDO
 
 ! New net surface flux (W m-2) after updating for the local albedo,
 ! normalized by the TOA downwelling flux
-REAL(KIND=JPRB) :: ZNewSwNetSurf
+REAL(KIND=JPRB) :: ZNEWSWNETSURF
 
 ! The change required to the net shortwave at all levels and the
 ! downwelling at the surface only (W m-2)
-REAL(KIND=JPRB) :: ZSwNetChange(YRERAD%NRPROMA)
+REAL(KIND=JPRB) :: ZSWNETCHANGE(YRERAD%NRPROMA)
 
 ! In computing the approximate transmittance and reflectance, the TOA
 ! downwelling is first multiplied by this value, representing the
@@ -383,8 +383,8 @@ REAL(KIND=JPRB) :: ZSwNetChange(YRERAD%NRPROMA)
 ! transmittance and reflectance.  The most recent offline calculations
 ! suggest no scaling is required (so the value is 1.0), but the
 ! capability to scale is retained.
-REAL(KIND=JPRB), PARAMETER :: ZSwTopScalingDefault = 1.0_JPRB
-REAL(KIND=JPRB)            :: ZSwTopScaling
+REAL(KIND=JPRB), PARAMETER :: ZSWTOPSCALINGDEFAULT = 1.0_JPRB
+REAL(KIND=JPRB)            :: ZSWTOPSCALING
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -447,7 +447,7 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NAERO=>YGFL%NAERO, YO3=>YGFL%YO3, &
 
 !initialize to zero quantities only needed for extra
 !diagnostics for MACC aerosol climatology
-IF (.NOT.LDIAGFORCING) then
+IF (.NOT.LDIAGFORCING) THEN
 
 ZAERTAUL=0._JPRB
 ZAERTAULJ=0._JPRB
@@ -461,7 +461,7 @@ ZAERMACCM=0._JPRB
 ZRHCL=0._JPRB
 ZQSAT=0._JPRB
 ZDP=0.0_JPRB
-ZTAUAER=0.0_jprb
+ZTAUAER=0.0_JPRB
 IFLAG=0
 
 ENDIF
@@ -589,9 +589,9 @@ IPARCF =INDRAD(1,.TRUE.)
 ITINCF =INDRAD(1,.TRUE.)
 IFDIR  =INDRAD(1,.TRUE.)
 ICDIR  =INDRAD(1,.TRUE.)
-ILwDerivative =INDRAD(KLEV+1, LAPPROXLWUPDATE)
-ISwDirectBand =INDRAD(NSW,LAPPROXSWUPDATE)
-ISwDiffuseBand=INDRAD(NSW,LAPPROXSWUPDATE)
+ILWDERIVATIVE =INDRAD(KLEV+1, LAPPROXLWUPDATE)
+ISWDIRECTBAND =INDRAD(NSW,LAPPROXSWUPDATE)
+ISWDIFFUSEBAND=INDRAD(NSW,LAPPROXSWUPDATE)
 IFRSO  =INDRAD(KLEV+1,.TRUE.)
 ISWFC  =INDRAD(KLEV+1,.TRUE.)
 IFRTH  =INDRAD(KLEV+1,.TRUE.)
@@ -1314,7 +1314,7 @@ DO JSTGLO=1,RADGRID%NGPTOT,NRPROMA
       ZRGP(1:IL,IAERO+IAE:IAERO+IAE+KLEV-1,IB) =ZQAERO(1:IL,1:KLEV,JAERO)
     ENDDO
 
-  ELSEIF (NAERMACC==0.AND.NACTAERO==0 ) then
+  ELSEIF (NAERMACC==0.AND.NACTAERO==0 ) THEN
     DO JAERO=1,IRADAER
       IAE=(JAERO-1)*KLEV
       ZRGP(1:IL,IAERO+IAE:IAERO+IAE+KLEV-1,IB) =0._JPRB
@@ -1611,12 +1611,12 @@ IF( NRADRES /= NSMAX )THEN
   IFDIR =IFDIR -IOUTBEG+1
   ICDIR =ICDIR -IOUTBEG+1
   IF (LAPPROXLWUPDATE) THEN
-    ILwDerivative = ILwDerivative - IOUTBEG + 1
+    ILWDERIVATIVE = ILWDERIVATIVE - IOUTBEG + 1
   ENDIF
 
   IF (LAPPROXSWUPDATE) THEN
-    ISwDiffuseBand = ISwDiffuseBand - IOUTBEG + 1
-    ISwDirectBand  = ISwDirectBand  - IOUTBEG + 1
+    ISWDIFFUSEBAND = ISWDIFFUSEBAND - IOUTBEG + 1
+    ISWDIRECTBAND  = ISWDIRECTBAND  - IOUTBEG + 1
  ENDIF
 
   IFRSO =IFRSO -IOUTBEG+1
@@ -1744,18 +1744,18 @@ DO JSTGLO=1,NGPTOT,NRPROMA
   ZLWFC  (1:IL,1:KLEV+1) = ZRGP(1:IL,ILWFC:ILWFC+KLEV,IB)
 
   IF (LAPPROXLWUPDATE) THEN
-    ZLwDerivative(1:IL,1:KLEV+1) &
-         & = ZRGP(1:IL,ILwDerivative:ILwDerivative+KLEV,IB)
+    ZLWDERIVATIVE(1:IL,1:KLEV+1) &
+         & = ZRGP(1:IL,ILWDERIVATIVE:ILWDERIVATIVE+KLEV,IB)
   ENDIF   
 
   ! We make an approximate update to the shortwave net flux that
   ! accounts for the different albedo to that seen by the radiation
   ! scheme
   IF (LAPPROXSWUPDATE) THEN
-    ZSwDirectBand(1:IL,1:NSW) &
-         & = ZRGP(1:IL,ISwDirectBand:ISwDirectBand+NSW-1,IB)
-    ZSwDiffuseBand(1:IL,1:NSW) &
-         & = ZRGP(1:IL,ISwDiffuseBand:ISwDiffuseBand+NSW-1,IB)
+    ZSWDIRECTBAND(1:IL,1:NSW) &
+         & = ZRGP(1:IL,ISWDIRECTBAND:ISWDIRECTBAND+NSW-1,IB)
+    ZSWDIFFUSEBAND(1:IL,1:NSW) &
+         & = ZRGP(1:IL,ISWDIFFUSEBAND:ISWDIFFUSEBAND+NSW-1,IB)
 
     ! Check that broadband diffuse and direct fluxes match the sum of
     ! the contributions from the bands
@@ -1763,49 +1763,49 @@ DO JSTGLO=1,NGPTOT,NRPROMA
       ! The broadband albedo is the weighted average of the spectral
       ! diffuse and direct albedos, where the weighting is by the
       ! components of the diffuse and direct fluxes from each band
-      ZBroadbandAlbedo = ( SUM(ZSwDirectBand(JL,:) *PALBP(IBEG+JL-1,:)) &
-           &             + SUM(ZSwDiffuseBand(JL,:)*PALBD(IBEG+JL-1,:)) ) &
+      ZBROADBANDALBEDO = ( SUM(ZSWDIRECTBAND(JL,:) *PALBP(IBEG+JL-1,:)) &
+           &             + SUM(ZSWDIFFUSEBAND(JL,:)*PALBD(IBEG+JL-1,:)) ) &
            &           / ZFRSOD(JL)
       ! Local values of up and down surface and TOA fluxes
-      ZSwDnTop  = ZRII0 * ZAMU0(IBEG+JL-1)
-      ZSwUpTop  = ZSwDnTop - ZFRSO(JL,1)
-      ZSwDnSurf = ZFRSOD(JL)
-      ZSwUpSurf = ZSwDnSurf - ZFRSO(JL,KLEV+1)
+      ZSWDNTOP  = ZRII0 * ZAMU0(IBEG+JL-1)
+      ZSWUPTOP  = ZSWDNTOP - ZFRSO(JL,1)
+      ZSWDNSURF = ZFRSOD(JL)
+      ZSWUPSURF = ZSWDNSURF - ZFRSO(JL,KLEV+1)
 
       ! Normally the TOA scaling factor is equal to the default value
       ! of ZSwTopScalingDefault, but if the total absorption of
       ! the atmosphere is less than 1-ZSwTopScalingDefault then
       ! this would lead to unphysical transmittance and absorption, in
       ! which case we set it to one minus the total absorption.
-      ZSwTopScaling = (ZSwUpTop + ZSwDnSurf - ZSwUpSurf) / ZSwDnTop
-      IF (ZSwTopScaling < ZSwTopScalingDefault) THEN
-        ZSwTopScaling = ZSwTopScalingDefault
+      ZSWTOPSCALING = (ZSWUPTOP + ZSWDNSURF - ZSWUPSURF) / ZSWDNTOP
+      IF (ZSWTOPSCALING < ZSWTOPSCALINGDEFAULT) THEN
+        ZSWTOPSCALING = ZSWTOPSCALINGDEFAULT
       ENDIF
       ! Scale the TOA incoming radiation to get an effective value,
       ! approximately accounting for the fact that some is quickly
       ! absorbed
-      ZSwDnTopEff = ZSwDnTop * ZSwTopScaling
+      ZSWDNTOPEFF = ZSWDNTOP * ZSWTOPSCALING
 
       ! Compute approximate transmittance and reflectance of entire
       ! atmosphere
-      ZSwTransmittance &
-           & = (ZSwDnTopEff*ZSwDnSurf   - ZSwUpSurf*ZSwUpTop) &
-           & / (ZSwDnTopEff*ZSwDnTopEff - ZSwUpSurf*ZSwUpSurf)
-      ZSwReflectance & 
-           & = (ZSwDnTopEff*ZSwUpTop    - ZSwUpSurf*ZSwDnSurf) &
-           & / (ZSwDnTopEff*ZSwDnTopEff - ZSwUpSurf*ZSwUpSurf)
+      ZSWTRANSMITTANCE &
+           & = (ZSWDNTOPEFF*ZSWDNSURF   - ZSWUPSURF*ZSWUPTOP) &
+           & / (ZSWDNTOPEFF*ZSWDNTOPEFF - ZSWUPSURF*ZSWUPSURF)
+      ZSWREFLECTANCE & 
+           & = (ZSWDNTOPEFF*ZSWUPTOP    - ZSWUPSURF*ZSWDNSURF) &
+           & / (ZSWDNTOPEFF*ZSWDNTOPEFF - ZSWUPSURF*ZSWUPSURF)
 
       ! New net surface flux according to local broadband albedo
-      ZNewSwNetSurf = ZSwDnTopEff * ZSwTransmittance &
-           &        * (1.0_JPRB - ZBroadbandAlbedo) &
-           &        / (1.0_JPRB - ZBroadbandAlbedo*ZSwReflectance)
+      ZNEWSWNETSURF = ZSWDNTOPEFF * ZSWTRANSMITTANCE &
+           &        * (1.0_JPRB - ZBROADBANDALBEDO) &
+           &        / (1.0_JPRB - ZBROADBANDALBEDO*ZSWREFLECTANCE)
 
       ! Changes required to net flux at all levels
-      ZSwNetChange(JL) = ZNewSwNetSurf - ZFRSO(JL, KLEV+1)
+      ZSWNETCHANGE(JL) = ZNEWSWNETSURF - ZFRSO(JL, KLEV+1)
 
       ! Update the downwelling flux since some of the changed
       ! upwelling gets reflected back down
-      ZFRSOD(JL) = ZNewSwNetSurf / (1.0_JPRB - ZBroadbandAlbedo)
+      ZFRSOD(JL) = ZNEWSWNETSURF / (1.0_JPRB - ZBROADBANDALBEDO)
     ENDDO
 
     ! Modify net flux by the same amount at all heights. Note that
@@ -1816,7 +1816,7 @@ DO JSTGLO=1,NGPTOT,NRPROMA
     ! heating rate profile.
     DO JK=1,KLEV+1
       DO JL=1,IL
-         ZFRSO(JL,JK) = ZFRSO(JL,JK) + ZSwNetChange(JL)
+         ZFRSO(JL,JK) = ZFRSO(JL,JK) + ZSWNETCHANGE(JL)
       ENDDO
     ENDDO
 
@@ -1874,7 +1874,7 @@ DO JSTGLO=1,NGPTOT,NRPROMA
       ! each half-level with respect to surface value (for a constant
       ! atmosphere), and should be between 0 and 1.  Interpolation
       ! back from the radiation grid can cause small negative values.
-      PLwDerivative(IBEG:IEND,JK) = MAX(0.0_JPRB,MIN(1.0_JPRB,ZLwDerivative(1:IL,JK)))
+      PLWDERIVATIVE(IBEG:IEND,JK) = MAX(0.0_JPRB,MIN(1.0_JPRB,ZLWDERIVATIVE(1:IL,JK)))
     ENDIF
   ENDDO
 
@@ -1985,7 +1985,7 @@ DO JSTGLO=1,NGPTOT,NRPROMA
  
     DO JK=1,KLEV
     ZRHCL(1:IL,JK)=PQ(IBEG:IEND,JK)/ZQSAT(1:IL,JK)
-    enddo
+    ENDDO
 
     CALL AER_RRTM &
     & ( 1   , IL   , IL    , KLEV    , 12, NSTART  , NSTEP , 1, &
@@ -1993,11 +1993,11 @@ DO JSTGLO=1,NGPTOT,NRPROMA
     &   ZAERTAUL, ZAERASYL, ZAEROMGL, ZAERTAUS, ZAERASYS, ZAEROMGS, &
     &   ZAERTAULJ,ZAERTAUSJ)
 
-    PAERMACCS(IBEG:IEND,:)=sum(ZAERTAUS(1:IL,:,:),2)
-    PAERMACCL(IBEG:IEND,:)=sum(ZAERTAUL(1:IL,:,:),2)
+    PAERMACCS(IBEG:IEND,:)=SUM(ZAERTAUS(1:IL,:,:),2)
+    PAERMACCL(IBEG:IEND,:)=SUM(ZAERTAUL(1:IL,:,:),2)
 !    SINGLE SPECIES/MODE tau at 0.5 and 11 um
-    PAERMACCSJ(IBEG:IEND,:)=sum(ZAERTAUSJ(1:IL,:,:),2)
-    PAERMACCLJ(IBEG:IEND,:)=sum(ZAERTAULJ(1:IL,:,:),2)
+    PAERMACCSJ(IBEG:IEND,:)=SUM(ZAERTAUSJ(1:IL,:,:),2)
+    PAERMACCLJ(IBEG:IEND,:)=SUM(ZAERTAULJ(1:IL,:,:),2)
   ENDIF
 
 ENDDO

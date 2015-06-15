@@ -1,4 +1,4 @@
- SUBROUTINE gpsro_op(kdlen,kdbdy,K_IMXCOUNT,klen,K_IVNMRQ,presf5,   &
+ SUBROUTINE GPSRO_OP(KDLEN,KDBDY,K_IMXCOUNT,KLEN,K_IVNMRQ,PRESF5,   &
                   & P_TF5,P_QF5,P_GEOPF5,P_ZXPP, &
                   & P_ZXPP_N,P_ZXPP_DNDZ,P_ZXPP_D2NDZ2,P_ZXPP_T,K_LEVM, &
                   & LD_QC_DNDZ,LD_QC_D2NDZ2)
@@ -97,17 +97,17 @@ LOGICAL(KIND=JPIM),INTENT(OUT), OPTIONAL :: LD_QC_D2NDZ2(KDLEN,K_IMXCOUNT) ! qua
 
 ! local variables           
            
-INTEGER(KIND=JPIM) :: i,j,I_K,I_L,I_N,ilevg,ibot ! loops
+INTEGER(KIND=JPIM) :: I,J,I_K,I_L,I_N,ILEVG,IBOT ! loops
 REAL(KIND=JPRB) :: Z_LAT              ! latitude 
 REAL(KIND=JPRB) :: Z_ROC              ! radius of curvature
-REAL(KIND=JPRB) :: Z_PRES(YRDIMV%nflevg)     ! pressure values
-REAL(KIND=JPRB) :: Z_TEMP(YRDIMV%nflevg)     ! temperature values
-REAL(KIND=JPRB) :: Z_Q(YRDIMV%nflevg)        ! specific humidity values
-REAL(KIND=JPRB) :: zg(YRDIMV%nflevg)         ! geopotential heights
-REAL(KIND=JPRB) :: Z_DTDZG(YRDIMV%nflevg)    ! temperature lapse rate w.r.t. geop hght
-REAL(KIND=JPRB) :: Z_REFRAC(YRDIMV%nflevg)   ! refractivity values
-REAL(KIND=JPRB) :: Z_NR(YRDIMV%nflevg)       ! radius - refractive index product  
-REAL(KIND=JPRB) :: Z_Z(YRDIMV%nflevg)        ! geometric heights
+REAL(KIND=JPRB) :: Z_PRES(YRDIMV%NFLEVG)     ! pressure values
+REAL(KIND=JPRB) :: Z_TEMP(YRDIMV%NFLEVG)     ! temperature values
+REAL(KIND=JPRB) :: Z_Q(YRDIMV%NFLEVG)        ! specific humidity values
+REAL(KIND=JPRB) :: ZG(YRDIMV%NFLEVG)         ! geopotential heights
+REAL(KIND=JPRB) :: Z_DTDZG(YRDIMV%NFLEVG)    ! temperature lapse rate w.r.t. geop hght
+REAL(KIND=JPRB) :: Z_REFRAC(YRDIMV%NFLEVG)   ! refractivity values
+REAL(KIND=JPRB) :: Z_NR(YRDIMV%NFLEVG)       ! radius - refractive index product  
+REAL(KIND=JPRB) :: Z_Z(YRDIMV%NFLEVG)        ! geometric heights
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)    ! impact parameter values
 REAL(KIND=JPRB) :: Z_ALPHA(K_IMXCOUNT)! bending angles
 REAL(KIND=JPRB) :: Z_N(K_IMXCOUNT)    ! refractivity at obs level
@@ -122,9 +122,9 @@ REAL(KIND=JPRB) :: Z_PRES_AT_OB
 
 ! new compressibility factors
 
-REAL(KIND=JPRB) :: ZCOMP_MIX(YRDIMV%nflevg)            ! compressibility of moist air 
-REAL(KIND=JPRB) :: ZCOMP_DRY_INV(YRDIMV%nflevg)        ! inverse of comp. of dry air
-REAL(KIND=JPRB) :: ZCOMP_WET_INV(YRDIMV%nflevg)        ! inverse of comp. of water vap.
+REAL(KIND=JPRB) :: ZCOMP_MIX(YRDIMV%NFLEVG)            ! compressibility of moist air 
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV(YRDIMV%NFLEVG)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_WET_INV(YRDIMV%NFLEVG)        ! inverse of comp. of water vap.
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -143,68 +143,68 @@ P_ZXPP(:,:) = RMDI
 
 ! loop through each ob
 
-DO i = 1, klen
+DO I = 1, KLEN
 
 ! set default values for optional outputs
-  IF (present(P_ZXPP_N)) P_ZXPP_N(i,1:K_IMXCOUNT) = 0._JPRB
-  IF (present(P_ZXPP_DNDZ)) P_ZXPP_DNDZ(i,1:K_IMXCOUNT) = 0._JPRB
-  IF (present(P_ZXPP_D2NDZ2)) P_ZXPP_D2NDZ2(i,1:K_IMXCOUNT) = 0._JPRB
-  IF (present(K_LEVM)) K_LEVM(i,1:K_IMXCOUNT) = 0
-  IF (present(LD_QC_DNDZ)) LD_QC_DNDZ(i,1:K_IMXCOUNT) = .TRUE.
-  IF (present(LD_QC_D2NDZ2)) LD_QC_D2NDZ2(i,1:K_IMXCOUNT) = .TRUE.
+  IF (PRESENT(P_ZXPP_N)) P_ZXPP_N(I,1:K_IMXCOUNT) = 0._JPRB
+  IF (PRESENT(P_ZXPP_DNDZ)) P_ZXPP_DNDZ(I,1:K_IMXCOUNT) = 0._JPRB
+  IF (PRESENT(P_ZXPP_D2NDZ2)) P_ZXPP_D2NDZ2(I,1:K_IMXCOUNT) = 0._JPRB
+  IF (PRESENT(K_LEVM)) K_LEVM(I,1:K_IMXCOUNT) = 0
+  IF (PRESENT(LD_QC_DNDZ)) LD_QC_DNDZ(I,1:K_IMXCOUNT) = .TRUE.
+  IF (PRESENT(LD_QC_D2NDZ2)) LD_QC_D2NDZ2(I,1:K_IMXCOUNT) = .TRUE.
 
 ! lat and radius of curvature at each location
 
-  Z_LAT = ROBHDR(i,MDBLAT)*rdegrees
+  Z_LAT = ROBHDR(I,MDBLAT)*RDEGREES
   
-  Z_ROC = SATHDR(i,MDB_RADCURV) + SATHDR(i,MDB_UNDULATION)
+  Z_ROC = SATHDR(I,MDB_RADCURV) + SATHDR(I,MDB_UNDULATION)
 
 !  
 ! Simple check for physically reasonable RoC and undulation
 ! The H(x) have been initialised to missing.  
 !
     
-  IF (SATHDR(i,MDB_RADCURV) > ROC_MAX .OR. SATHDR(i,MDB_RADCURV) < ROC_MIN ) CYCLE  
+  IF (SATHDR(I,MDB_RADCURV) > ROC_MAX .OR. SATHDR(I,MDB_RADCURV) < ROC_MIN ) CYCLE  
 
-  IF (ABS(SATHDR(i,MDB_UNDULATION)) > RUNDUL_MAX) CYCLE
+  IF (ABS(SATHDR(I,MDB_UNDULATION)) > RUNDUL_MAX) CYCLE
  
 
 ! extract the impact parameters from ROBODY
 
   Z_A(:) = RMDI
    
-  j=1
+  J=1
   I_L=1
        
-  DO I_K = MLNKH2B(i),MLNKH2B(i+1) - 1
+  DO I_K = MLNKH2B(I),MLNKH2B(I+1) - 1
      
-    IF (K_IVNMRQ(i,I_L) == nvnumb(76)) THEN
+    IF (K_IVNMRQ(I,I_L) == NVNUMB(76)) THEN
 
 ! copy the impact parameter value
       
-      Z_A(j) = ROBODY(I_K,MDBPPP) 
+      Z_A(J) = ROBODY(I_K,MDBPPP) 
 
-      j=j+1
+      J=J+1
 
     ENDIF 
       
     I_L = I_L + 1
       
-    IF (j > K_IMXCOUNT) EXIT
+    IF (J > K_IMXCOUNT) EXIT
             
   ENDDO
   
 ! copy pressure, temp, humidity and geopotential height in temporary arrays 
 ! and reverse ordering
 
-  I_K = nflevg
+  I_K = NFLEVG
    
-  DO j = 1,nflevg
+  DO J = 1,NFLEVG
    
-    Z_PRES(I_K) = presf5(i,j)
-    Z_TEMP(I_K) = P_TF5(i,j) 
-    Z_Q(I_K)    = P_QF5(i,j)
-    zg(I_K)   = P_GEOPF5(i,j)/RG       ! geopotential height in m 
+    Z_PRES(I_K) = PRESF5(I,J)
+    Z_TEMP(I_K) = P_TF5(I,J) 
+    Z_Q(I_K)    = P_QF5(I,J)
+    ZG(I_K)   = P_GEOPF5(I,J)/RG       ! geopotential height in m 
       
     I_K = I_K-1
       
@@ -212,7 +212,7 @@ DO i = 1, klen
  
 ! calculate the compressibility factors 
  
-  CALL gpscalc_compress(nflevg, &
+  CALL GPSCALC_COMPRESS(NFLEVG, &
    & Z_PRES, &
    & Z_TEMP, &
    & Z_Q,     &
@@ -223,7 +223,7 @@ DO i = 1, klen
  
 ! calculate the refractivity on model levels
 
-  CALL gpscalc_refrac(nflevg, &
+  CALL GPSCALC_REFRAC(NFLEVG, &
    & Z_PRES, &
    & Z_TEMP, &
    & Z_Q, & 
@@ -233,10 +233,10 @@ DO i = 1, klen
 
 ! calculate the nr product and geometric heights
    
-  CALL gpscalc_nr(nflevg, &
+  CALL GPSCALC_NR(NFLEVG, &
    & Z_ROC,     &
    & Z_LAT,     &
-   & zg,      &
+   & ZG,      &
    & Z_REFRAC,  &
    & ZCOMP_MIX, &   
    & Z_NR,      &
@@ -245,8 +245,8 @@ DO i = 1, klen
 ! calculate the bending angles, refractivity and refractivity vertical gradient
 ! at observation level
 
-  CALL gpscalc_alpha(K_IMXCOUNT, &
-   & nflevg,   &
+  CALL GPSCALC_ALPHA(K_IMXCOUNT, &
+   & NFLEVG,   &
    & Z_ROC,     &  ! radius of curvature
    & Z_A,        &
    & Z_REFRAC,   &
@@ -264,25 +264,25 @@ DO i = 1, klen
 
 ! Now store the bending angles
 
-  P_ZXPP(i,1:K_IMXCOUNT) = Z_ALPHA(1:K_IMXCOUNT)           
+  P_ZXPP(I,1:K_IMXCOUNT) = Z_ALPHA(1:K_IMXCOUNT)           
 
 ! Now estimate pressure at the ob. and store
 
-  j=1
+  J=1
   I_L=1
        
-  DO I_K = MLNKH2B(i),MLNKH2B(i+1) - 1
+  DO I_K = MLNKH2B(I),MLNKH2B(I+1) - 1
      
-    IF (K_IVNMRQ(i,I_L) == nvnumb(76)) THEN
+    IF (K_IVNMRQ(I,I_L) == NVNUMB(76)) THEN
 
-       IF (Z_ALPHA(j) == RMDI .OR. Z_PWT(j) == RMDI) THEN
+       IF (Z_ALPHA(J) == RMDI .OR. Z_PWT(J) == RMDI) THEN
        
            ROBODY(I_K,MDB_JACOBIAN_PEAK) = RMDI
        ELSE   
 
 ! interpolate pressure between model levels to ob.
            Z_PRES_AT_OB = & 
-          &Z_PWT(j)*LOG(Z_PRES(I_LEVM(j))) + (1.0_JPRB- Z_PWT(j))*LOG(Z_PRES(I_LEVM(j)+1))    
+          &Z_PWT(J)*LOG(Z_PRES(I_LEVM(J))) + (1.0_JPRB- Z_PWT(J))*LOG(Z_PRES(I_LEVM(J)+1))    
 
            Z_PRES_AT_OB = EXP(Z_PRES_AT_OB)
 ! store value in body
@@ -290,58 +290,58 @@ DO i = 1, klen
 
        ENDIF  
 
-      j=j+1
+      J=J+1
 
     ENDIF 
       
     I_L = I_L + 1
       
-    IF (j > K_IMXCOUNT) EXIT
+    IF (J > K_IMXCOUNT) EXIT
             
   ENDDO
 
 
 ! Store refractivity and refractivity vertical gradient, if required
 
-  IF (present(P_ZXPP_N)) &
-    & P_ZXPP_N(i,1:K_IMXCOUNT) = Z_N(1:K_IMXCOUNT)
-  IF (present(P_ZXPP_DNDZ)) &
-    & P_ZXPP_DNDZ(i,1:K_IMXCOUNT) = Z_DNDZ(1:K_IMXCOUNT)
-  IF (present(P_ZXPP_D2NDZ2))  &
-    & P_ZXPP_D2NDZ2(i,1:K_IMXCOUNT) = Z_D2NDZ2(1:K_IMXCOUNT)
-  IF (present(K_LEVM)) &
-    & K_LEVM(i,1:K_IMXCOUNT) = I_LEVM(1:K_IMXCOUNT)
-  IF (present(LD_QC_DNDZ)) &
-    & LD_QC_DNDZ(i,1:K_IMXCOUNT) = LLD_QC1(1:K_IMXCOUNT)
-  IF (present(LD_QC_D2NDZ2)) &
-    & LD_QC_D2NDZ2(i,1:K_IMXCOUNT) = LLD_QC2(1:K_IMXCOUNT)
+  IF (PRESENT(P_ZXPP_N)) &
+    & P_ZXPP_N(I,1:K_IMXCOUNT) = Z_N(1:K_IMXCOUNT)
+  IF (PRESENT(P_ZXPP_DNDZ)) &
+    & P_ZXPP_DNDZ(I,1:K_IMXCOUNT) = Z_DNDZ(1:K_IMXCOUNT)
+  IF (PRESENT(P_ZXPP_D2NDZ2))  &
+    & P_ZXPP_D2NDZ2(I,1:K_IMXCOUNT) = Z_D2NDZ2(1:K_IMXCOUNT)
+  IF (PRESENT(K_LEVM)) &
+    & K_LEVM(I,1:K_IMXCOUNT) = I_LEVM(1:K_IMXCOUNT)
+  IF (PRESENT(LD_QC_DNDZ)) &
+    & LD_QC_DNDZ(I,1:K_IMXCOUNT) = LLD_QC1(1:K_IMXCOUNT)
+  IF (PRESENT(LD_QC_D2NDZ2)) &
+    & LD_QC_D2NDZ2(I,1:K_IMXCOUNT) = LLD_QC2(1:K_IMXCOUNT)
 
 ! Calculate temperature at obs geopotential height, if required
 
-  IF (present(P_ZXPP_T)) THEN
+  IF (PRESENT(P_ZXPP_T)) THEN
 
      ! extract geopotential heights from ROBODY
 
      Z_ZGT(:) = RMDI
-     j=1
+     J=1
      I_L=1
-     DO I_K = MLNKH2B(i),MLNKH2B(i+1) - 1
-       IF (K_IVNMRQ(i,I_L) == nvnumb(76)) THEN
+     DO I_K = MLNKH2B(I),MLNKH2B(I+1) - 1
+       IF (K_IVNMRQ(I,I_L) == NVNUMB(76)) THEN
          ! copy the geopotential height value and QC check
-         Z_ZGT(j) = SATBODY(I_K,MDB_OBS_ZVALUE_AT_ROBODY)
-         IF (Z_ZGT(j) < -1.e3 .or. Z_ZGT(j) > 8.e4) Z_ZGT(j) = RMDI
-         j=j+1
+         Z_ZGT(J) = SATBODY(I_K,MDB_OBS_ZVALUE_AT_ROBODY)
+         IF (Z_ZGT(J) < -1.E3 .OR. Z_ZGT(J) > 8.E4) Z_ZGT(J) = RMDI
+         J=J+1
        ENDIF
        I_L = I_L + 1
-       IF (j > K_IMXCOUNT) EXIT
+       IF (J > K_IMXCOUNT) EXIT
      ENDDO
 
      ! calculate temperature lapse rate w.r.t. geopot. height
 
      Z_DTDZG(:) = RMDI
-     DO ilevg=1,nflevg-1
-        Z_DTDZG(ilevg) = (Z_TEMP(ilevg+1)-Z_TEMP(ilevg)) / &
-         & MAX(1.0_JPRB,(zg(ilevg+1)-zg(ilevg)))
+     DO ILEVG=1,NFLEVG-1
+        Z_DTDZG(ILEVG) = (Z_TEMP(ILEVG+1)-Z_TEMP(ILEVG)) / &
+         & MAX(1.0_JPRB,(ZG(ILEVG+1)-ZG(ILEVG)))
      ENDDO
 
      ! calculate temperature at obs geopotential height
@@ -351,21 +351,21 @@ DO i = 1, klen
 
         ! search for model layer
 
-        ibot = 0
-        DO ilevg = 1, nflevg-1
-           IF (Z_ZGT(I_N) >= zg(ilevg) .and. Z_ZGT(I_N) < zg(ilevg+1)) &
-            & ibot=ilevg
+        IBOT = 0
+        DO ILEVG = 1, NFLEVG-1
+           IF (Z_ZGT(I_N) >= ZG(ILEVG) .AND. Z_ZGT(I_N) < ZG(ILEVG+1)) &
+            & IBOT=ILEVG
         ENDDO
 
         ! calculate temperature within the layer, if found
 
-        IF (ibot /= 0) Z_TEMPATOBSL(I_N) = Z_TEMP(ibot) + &
-         & Z_DTDZG(ibot) * (Z_ZGT(I_N)-zg(ibot))
+        IF (IBOT /= 0) Z_TEMPATOBSL(I_N) = Z_TEMP(IBOT) + &
+         & Z_DTDZG(IBOT) * (Z_ZGT(I_N)-ZG(IBOT))
      ENDDO
 
      ! save results
 
-     P_ZXPP_T(i,1:K_IMXCOUNT) = Z_TEMPATOBSL(1:K_IMXCOUNT)
+     P_ZXPP_T(I,1:K_IMXCOUNT) = Z_TEMPATOBSL(1:K_IMXCOUNT)
 
   ENDIF
 
@@ -376,4 +376,4 @@ IF (LHOOK) CALL DR_HOOK('GPSRO_OP',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE gpsro_op
+END SUBROUTINE GPSRO_OP

@@ -32,9 +32,9 @@ USE YOMLUN    , ONLY : NULERR
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMDIMO   , ONLY : NMXTCHU, NPTNAV
-USE YOMSATS   , ONLY : NJPPF, AIRSCHAN, M__NumAIRSChans,&
- & IASICHAN, M__NumIASIChans 
-USE RTTOV_CONST, ONLY : inst_id_airs, inst_id_iasi
+USE YOMSATS   , ONLY : NJPPF, AIRSCHAN, M__NUMAIRSCHANS,&
+ & IASICHAN, M__NUMIASICHANS 
+USE RTTOV_CONST, ONLY : INST_ID_AIRS, INST_ID_IASI
 USE SATS_MIX  , ONLY : NLSAT
 USE RTTOV_EC_MOD, ONLY : RTTOV_EC_OPTS
 USE RTTOV_CONST, ONLY : ERRORSTATUS_FATAL
@@ -147,7 +147,7 @@ REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
   ! ---------------
 
   SELECT CASE (KSENSOR)
-     CASE(inst_id_airs)
+     CASE(INST_ID_AIRS)
         INBCAN=120
         ALLOCATE(ISETCAN(INBCAN))
         ISETCAN = (/   &
@@ -162,7 +162,7 @@ REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
              & 321,333,338,355,362,375,475,484,497,528,787/)         ! chan 110 -> 120
         ZNMSEUIL=0.3
         ZSEUILDIFFRAD=0.
-     CASE(inst_id_iasi)
+     CASE(INST_ID_IASI)
         INBCAN=36
         ALLOCATE(ISETCAN(INBCAN))
         ISETCAN = (/   &
@@ -221,15 +221,15 @@ PACKET_LOOP0: DO I=1,KEND
   INCH(I)=INBCAN
   DO J=1,INBCAN
     SELECT CASE (KSENSOR)
-    CASE(inst_id_airs)
-      DO IC=1, M__NumAIRSChans
+    CASE(INST_ID_AIRS)
+      DO IC=1, M__NUMAIRSCHANS
         IF (AIRSCHAN(IC) == ISETCAN(J)) THEN
           ICHAN=IC
           EXIT
         ENDIF
      ENDDO
-    CASE(inst_id_iasi)
-      DO IC=1, M__NumIASIChans
+    CASE(INST_ID_IASI)
+      DO IC=1, M__NUMIASICHANS
         IF (IASICHAN(IC) == ISETCAN(J)) THEN
           ICHAN=IC
           EXIT
@@ -320,9 +320,9 @@ PACKET_LOOP1: DO I=1,KEND
      IF ( ZALT(J) > -9000. ) THEN
         ! Les deux lignes suivantes seulement pour IASI, pourquoi ?
         SELECT CASE (KSENSOR)
-        CASE(inst_id_airs)
+        CASE(INST_ID_AIRS)
           ZCLDEMS = 1.0
-        CASE(inst_id_iasi)
+        CASE(INST_ID_IASI)
           ZCLDEMS=(ZPRADCLR(J+(I-1)*INBCAN)-ZRADOBS(J+(I-1)*INBCAN))/(ZFC(J+(I-1)*INBCAN,JL_PN(J)))
         END SELECT
         IF ((ZCLDEMS>-0.1).AND.(ZCLDEMS<1.1)) THEN

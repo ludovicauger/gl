@@ -1,4 +1,4 @@
-SUBROUTINE OBSV(CDOBJOB)
+SUBROUTINE OBSV(YDSURF,CDOBJOB)
 !----------------------------------------------------------------------------
 !**** *OBSV* - VERTICAL PART OF THE OBSERVATION OPERATORS.
 !**
@@ -25,8 +25,10 @@ SUBROUTINE OBSV(CDOBJOB)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Kathib  :  28-Aug-2009 Optimization.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !----------------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NACTIM, NOBTOT
@@ -50,6 +52,7 @@ IMPLICIT NONE
 #include "ecset.intfb.h"
 #include "taskob.intfb.h"
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER(LEN=2)  ,INTENT(IN)    :: CDOBJOB 
 INTEGER(KIND=JPIM) :: IOBTOT,IOFFTOT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -86,7 +89,7 @@ WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
 !       THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
 !       AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
 
-CALL TASKOB(CDOBJOB)
+CALL TASKOB(YDSURF,CDOBJOB)
 
 CALL GSTATS(40,1)
 
@@ -117,8 +120,8 @@ ENDIF
 !!mf  IF(MOD(NSIM4D,10).EQ.0) WRITE(NULERR,*) ' OBSV TIMING: '
 !!mf &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
 
-IF((NCONF/100 == 1 .OR. LSCREEN) .AND. NDIAG /= 0 .AND. &
-   & (NSIM4D == 0 .OR. NSIM4D == NSIM4DL) ) THEN  
+IF((NCONF/100 == 1 .OR. LSCREEN) .AND. NDIAG /= 0 .AND. (&
+   & NSIM4D == 0 .OR. NSIM4D == NSIM4DL) ) THEN  
   IF(LECMWF.OR.NPRINTLEV/= 0) THEN
 
     WRITE(NULOUT,*) '------------------------------------------------------'

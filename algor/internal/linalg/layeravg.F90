@@ -97,10 +97,10 @@
 !     
 ! --- Subroutine arguments
 
-      LOGICAL, INTENT(in) :: LDGRADPS                  
-      INTEGER(KIND=JPIM), INTENT(in) :: KN1,KN2,KI
-      REAL(KIND=JPRB), INTENT(in)    :: PX1(KN1),PX2(KN2),PY2(KN2),PZS(KN2)
-      REAL(KIND=JPRB), INTENT(inout) :: PZ(KN2),PZPS
+      LOGICAL, INTENT(IN) :: LDGRADPS                  
+      INTEGER(KIND=JPIM), INTENT(IN) :: KN1,KN2,KI
+      REAL(KIND=JPRB), INTENT(IN)    :: PX1(KN1),PX2(KN2),PY2(KN2),PZS(KN2)
+      REAL(KIND=JPRB), INTENT(INOUT) :: PZ(KN2),PZPS
       REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 !                  
 ! --- Local scalars and arrays
@@ -115,66 +115,66 @@
 
 ! --- Identify boundary points
 
-      z2=px1(ki)
+      Z2=PX1(KI)
 
-      if (ki == 1) then 
-         z1=2.0*z2-px1(ki+1)
-      else
-         z1=px1(ki-1)
-      endif   
+      IF (KI == 1) THEN 
+         Z1=2.0*Z2-PX1(KI+1)
+      ELSE
+         Z1=PX1(KI-1)
+      ENDIF   
 
-      if (ki == kn1) then
-         z3=2.0*z2-z1
-      else   
-         z3=px1(ki+1)
-      endif
-      if (z3 > px2(kn2)) z3=px2(kn2)
+      IF (KI == KN1) THEN
+         Z3=2.0*Z2-Z1
+      ELSE   
+         Z3=PX1(KI+1)
+      ENDIF
+      IF (Z3 > PX2(KN2)) Z3=PX2(KN2)
 
-      iskip=0
-      if (z2 >= px2(kn2)) then
-         z3=px2(kn2)
-         z2=px2(kn2)
-         iskip=1
-      endif
+      ISKIP=0
+      IF (Z2 >= PX2(KN2)) THEN
+         Z3=PX2(KN2)
+         Z2=PX2(KN2)
+         ISKIP=1
+      ENDIF
 
 ! --- Determine forward interpolator (kflag=0) or TLM (kflag>0)
 
-      pzps=0.0
-      pz(1:kn2)=0.0
-      ic=0
-      do j=1,kn2-1
-         if (px2(j) >= z3) go to 1000
+      PZPS=0.0
+      PZ(1:KN2)=0.0
+      IC=0
+      DO J=1,KN2-1
+         IF (PX2(J) >= Z3) GO TO 1000
 
-         if (px2(j) <= z2.and.px2(j+1) > z1) then 
+         IF (PX2(J) <= Z2.AND.PX2(J+1) > Z1) THEN 
 
-            call sublayer(z1,z2,z3,px2(j),px2(j+1),ldgradps, &
-                      &    py2(j),py2(j+1),zw1,zw2,          &
-                      &    pzs(j),pzs(j+1),pzps)
-            pz(j)=pz(j)+zw1
-            pz(j+1)=pz(j+1)+zw2
-            ic=1
-         endif
+            CALL SUBLAYER(Z1,Z2,Z3,PX2(J),PX2(J+1),LDGRADPS, &
+                      &    PY2(J),PY2(J+1),ZW1,ZW2,          &
+                      &    PZS(J),PZS(J+1),PZPS)
+            PZ(J)=PZ(J)+ZW1
+            PZ(J+1)=PZ(J+1)+ZW2
+            IC=1
+         ENDIF
 
-         if (px2(j) < z3.and.px2(j+1) >= z2.and.iskip == 0) then
+         IF (PX2(J) < Z3.AND.PX2(J+1) >= Z2.AND.ISKIP == 0) THEN
 
-            call sublayer(z3,z2,z1,px2(j),px2(j+1),ldgradps, &
-                      &    py2(j),py2(j+1),zw1,zw2,          &
-                      &    pzs(j),pzs(j+1),pzps)
-            pz(j)=pz(j)+zw1
-            pz(j+1)=pz(j+1)+zw2
-            ic=1
-         endif
-      enddo
-      j=kn2
- 1000 continue
-      if (ic == 0) pz(j)=1.0
+            CALL SUBLAYER(Z3,Z2,Z1,PX2(J),PX2(J+1),LDGRADPS, &
+                      &    PY2(J),PY2(J+1),ZW1,ZW2,          &
+                      &    PZS(J),PZS(J+1),PZPS)
+            PZ(J)=PZ(J)+ZW1
+            PZ(J+1)=PZ(J+1)+ZW2
+            IC=1
+         ENDIF
+      ENDDO
+      J=KN2
+ 1000 CONTINUE
+      IF (IC == 0) PZ(J)=1.0
 
 !     Normalize sum to unity (instead of calculating and dividing by
 !     weighting denominator)
 
-      zsum=sum(pz(1:kn2))
-      pz(1:kn2)=pz(1:kn2)/zsum
-      if (ic /= 0) pzps=pzps/zsum
+      ZSUM=SUM(PZ(1:KN2))
+      PZ(1:KN2)=PZ(1:KN2)/ZSUM
+      IF (IC /= 0) PZPS=PZPS/ZSUM
 
    IF (LHOOK) CALL DR_HOOK('LAYERAVG',1,ZHOOK_HANDLE)
    END SUBROUTINE LAYERAVG

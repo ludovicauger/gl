@@ -95,34 +95,34 @@ CALL SRTM_KGB29
 
 IGCSM = 0
 !WRITE(NULOUT,9001) JPSW,JPG
-9001 format(1x,'srtm_init JPSW=',I3,' JPG=',I3)
+9001 FORMAT(1X,'srtm_init JPSW=',I3,' JPG=',I3)
 DO IBND = 1,JPSW
   IPRSM = 0
 !  WRITE(NULOUT,9002) IBND,NGC(IBND)
-9002 format(1x,'srtm_init NGC(',I3,')=',I3)
+9002 FORMAT(1X,'srtm_init NGC(',I3,')=',I3)
   IF (NGC(IBND) < JPG) THEN
     DO IGC = 1,NGC(IBND)
       IGCSM = IGCSM + 1
       ZWTSUM = 0.
 !      WRITE(NULOUT,9003) IGC,IGCSM,NGN(IGCSM)
-9003  format(1x,'srtm_init IGC=',I3,' NGN(',I3,')=',I3)
+9003  FORMAT(1X,'srtm_init IGC=',I3,' NGN(',I3,')=',I3)
       DO IPR = 1, NGN(IGCSM)
         IPRSM = IPRSM + 1
 !        WRITE(NULOUT,9004) IPR,IPRSM,WT(IPRSM)
-9004    format(1x,'srtm_init IPR=',I3,' WT(',I3,')=',E14.7)
+9004    FORMAT(1X,'srtm_init IPR=',I3,' WT(',I3,')=',E14.7)
         ZWTSUM = ZWTSUM + WT(IPRSM)
       ENDDO
 !      WRITE(NULOUT,9005) IGC,ZWTSUM
-9005  format(1x,'srtm_init WTSM(',I3,')=',E14.7)
+9005  FORMAT(1X,'srtm_init WTSM(',I3,')=',E14.7)
       WTSM(IGC) = ZWTSUM
     ENDDO
 
 !    WRITE(NULOUT,9006) IBND+15,NG(IBND+15)
-9006 format(1x,'srtm_init NG(',I3,')=',I3)
+9006 FORMAT(1X,'srtm_init NG(',I3,')=',I3)
     DO IG = 1,NG(IBND+15)
       IND = (IBND-1)*JPG + IG
 !!      WRITE(NULOUT,9007) IND,NGM(IND), IG,WT(IG), WTSM(NGM(IND)), IND,RWGT(IND)
-9007 format(1x,'srtm_init NGM(',I3,')=',I3,' WT(',I3,')=',E13.7,' WTSM=',E13.7,' RWGT(',I3,')=',E13.7)
+9007 FORMAT(1X,'srtm_init NGM(',I3,')=',I3,' WT(',I3,')=',E13.7,' WTSM=',E13.7,' RWGT(',I3,')=',E13.7)
       RWGT(IND) = WT(IG)/WTSM(NGM(IND))
 !      WRITE(NULOUT,9007) IND,NGM(IND),IG,WT(IG),WTSM(NGM(IND)),IND,RWGT(IND)
     ENDDO

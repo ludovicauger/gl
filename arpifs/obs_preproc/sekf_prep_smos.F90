@@ -77,7 +77,7 @@ REAL(KIND=JPRB)                 :: ZOBS_LAT, ZOBS_LON
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 REAL(KIND=JPRB)                 :: ZINFO(1)
 REAL(KIND=JPRB)                 :: ZOBSBC
-REAL(KIND=JPRB)                 :: kang_min, kang_max
+REAL(KIND=JPRB)                 :: KANG_MIN, KANG_MAX
 !REAL(KIND=JPRB)                 :: smos_min_ang, smos_max_ang
 
 !     ------------------------------------------------------------------
@@ -116,10 +116,10 @@ WRITE(NULOUT,*) 'START SEKF_PREP_SMOS'
 
     !h=getactivedb()
 
-    kang_min = minval(NSMOS_ANG) - DELTA_ANG
+    KANG_MIN = MINVAL(NSMOS_ANG) - DELTA_ANG
     WRITE(NULOUT,*) "*****min angle for assimilation is=",kang_min
     !old_smos_min = ODB_setval(h,'$smos_min_ang',smos_min_ang,viewname='robody_smos_sekf')
-    kang_max = maxval(NSMOS_ANG) + DELTA_ANG
+    KANG_MAX = MAXVAL(NSMOS_ANG) + DELTA_ANG
     WRITE(NULOUT,*) "*****max angle for assimilation is=",kang_max
     !old_smos_max = ODB_setval(h,'$smos_max_ang',smos_max_ang,viewname='robody_smos_sekf')
     

@@ -23,7 +23,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: GFL_DEPART (:,:,:,:)
 
 END TYPE TGFL5
 
-TYPE(TGFL5), POINTER :: YRGFL5 => NULL()
+!!TYPE(TGFL5), POINTER :: YRGFL5 => NULL() !! now obsolete
 
 !     -------------------------------------------------------------------------
 

@@ -1,4 +1,4 @@
-SUBROUTINE SUFPMOVE(PMUCEN,PLOCEN,PGELAM,PGELAT,KDLUX,KDGUX)
+SUBROUTINE SUFPMOVE(YDGFL,YDGFL5,PMUCEN,PLOCEN,PGELAM,PGELAT,KDLUX,KDGUX)
 
 !**** *SUFPMOVE*  - Setup post-processing horizontal translation
 
@@ -57,8 +57,11 @@ SUBROUTINE SUFPMOVE(PMUCEN,PLOCEN,PGELAM,PGELAT,KDLUX,KDGUX)
 !      P. Marguinaud: 18-Jun-2012 fix array bounds
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed functions 
+!                              O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ----------------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
+USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -78,15 +81,15 @@ USE MPL_MODULE , ONLY : MPL_BROADCAST
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGELAM(KDLUX,KDGUX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGELAT(KDLUX,KDGUX) 
-
 !     ----------------------------------------------------------------------------
-
 ! IFILE  : Kind of file to open
 ! IOMASTER : Processor in charge of localization of the cyclone
 ! LLINOR : .TRUE. to read orography
@@ -103,7 +106,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGELAT(KDLUX,KDGUX)
 ! ZGELOC : ZGELOC(0,.) = value of extrema
 ! ZGELOC : ZGELOC(1,.) = longitude of extrema
 ! ZGELOC : ZGELOC(2,.) = latitude of extrema
-
 INTEGER(KIND=JPIM) :: IFILE, IOMASTER, JF, ITAG, JLON, JGLG, IGP, IDIM, ILON, JJ
 INTEGER(KIND=JPIM) :: IGLG, IPUICOS, ILVGUESS 
 INTEGER(KIND=JPIM) :: ILOC0(2), ILOC(2,0:YRDIMV%NFLEVG), IILOC(2*(YRDIMV%NFLEVG+1))
@@ -171,7 +173,7 @@ ZGELOC(:,:)=-999999._JPRB
 
 IFILE=0
 LLINOR=.FALSE.
-CALL SUSPECA(IFILE,LLDATA,ZSPVOR,ZDUM,ZDUM,ZDUMGFL,ZSPSP,ZOROG, &
+CALL SUSPECA(YDGFL,YDGFL5,IFILE,LLDATA,ZSPVOR,ZDUM,ZDUM,ZDUMGFL,ZSPSP,ZOROG, &
  & ZDUM,ZDUM,ZUB,ZVB,LLINOR)  
 
 !*       1.2 CONVERT SPECTRAL PS & VOR TO GLOBAL GRIDPOINT FIELDS

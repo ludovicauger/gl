@@ -1,7 +1,7 @@
-SUBROUTINE GEMS_INIT( KIDIA, KFDIA, KLEV, KLON, KTRAC, &
-   &  PSD_VF, KTRACER, KAERO, KCHEM, PLRCH4, &
-   &  PGFL, PTENGFL, PCEN, PTENC, PTENC_SKF, PCFLX, PSCAV, &
-   &  PCHEMDV)
+SUBROUTINE GEMS_INIT(YDSURF, KIDIA, KFDIA, KLEV, KLON, KTRAC, &
+    & PSD_VF, KTRACER, KAERO, KCHEM, PLRCH4, &
+    & PGFL, PTENGFL, PCEN, PTENC, PTENC_SKF, PCFLX, PSCAV, &
+    & PCHEMDV)
 
 !**   INTERFACE.
 !     ----------
@@ -31,9 +31,11 @@ SUBROUTINE GEMS_INIT( KIDIA, KFDIA, KLEV, KLON, KTRAC, &
 !         2011-11-11  J. Flemming, chemistry fluxes and dry deposition and diagnostics added
 !         K. Yessad (July 2014): Move some variables.
 !         2014-04-01  J. Flemming, setting values of chemistry fluxes moved to chem_initflux.F90
+!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCHEM  , ONLY : YRCHEM
@@ -41,33 +43,28 @@ USE YOM_YGFL , ONLY : YGFL
 USE YOMGRIB  , ONLY : NGRBGHG
 USE YOMPHY2  , ONLY : YRPHY2
 USE YOEPHY   , ONLY : YREPHY
-USE SURFACE_FIELDS_MIX  , ONLY : YRSURF
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
-
 ! General array of 2D flux fields
-REAL(KIND=JPRB)   ,INTENT(IN), TARGET :: PSD_VF(KLON,YRSURF%YSD_VFD%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN), TARGET :: PSD_VF(KLON,YDSURF%YSD_VFD%NDIM)
 REAL(KIND=JPRB), INTENT(IN)      :: PGFL(KLON,KLEV,YGFL%NDIM), PTENGFL(KLON,KLEV,YGFL%NDIM1)
 REAL(KIND=JPRB), INTENT(INOUT)      :: PLRCH4(KLON,KLEV)
-
-
 ! In the declaration below the INTENT attribute has been removed to comply 
 ! strict f95 standards. The attribute INTENT(INOUT) should be put back after all 
 ! compiler (especially NEC) support this extension. - R. El Khatib 04-Jun-2009
-REAL(KIND=JPRB), POINTER, INTENT(INOUT) :: PCEN(:,:,:),PTENC(:,:,:),PCFLX(:,:) & 
-        &, PSCAV(:), PTENC_SKF(:,:,:), PCHEMDV(:,:)
+REAL(KIND=JPRB), POINTER, INTENT(INOUT) :: PCEN(:,:,:),PTENC(:,:,:),PCFLX(:,:) &
+       & , PSCAV(:), PTENC_SKF(:,:,:), PCHEMDV(:,:)
 INTEGER(KIND=JPIM), INTENT(INOUT) :: KTRAC
 INTEGER(KIND=JPIM), INTENT(OUT) :: KAERO(YGFL%NAERO), KTRACER(YGFL%NTRAC), KCHEM(YGFL%NCHEM)
-
 !-----------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: ITRC, ICO2, ICH4
 INTEGER(KIND=JPIM) :: JL, JEXT
 
@@ -76,7 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! Pointers to various sections of PSD_VF
 REAL(KIND=JPRB), POINTER :: ZCO2O(:),ZCO2B(:),ZCO2A(:),ZCO2F(:),ZCH4(:),ZCH4F(:),&
-   &  ZGFLFLX(:)
+    & ZGFLFLX(:)
 
 
 !-----------------------------------------------------------------------
@@ -88,7 +85,7 @@ ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
  & NCHEM=>YGFL%NCHEM, YLRCH4=>YGFL%YLRCH4, &
  & NGHG=>YGFL%NGHG, NTRAC=>YGFL%NTRAC, NAERO=>YGFL%NAERO, &
  & NACTAERO=>YGFL%NACTAERO, NCHEM_DV=>YGFL%NCHEM_DV, YCHEM=>YGFL%YCHEM, &
- & YSD_VFD=>YRSURF%YSD_VFD, YSD_VF=>YRSURF%YSD_VF, &
+ & YSD_VFD=>YDSURF%YSD_VFD, YSD_VF=>YDSURF%YSD_VF, &
  & NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, &
  & LNEEONLINE=>YREPHY%LNEEONLINE)
 

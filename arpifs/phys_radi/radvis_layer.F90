@@ -1,4 +1,4 @@
-SUBROUTINE RADVIS_LAYER( KDIM, PAUX, state, GEMSL, PDIAG)
+SUBROUTINE RADVIS_LAYER( KDIM, PAUX, STATE, GEMSL, PDIAG)
 
 !**** *RADVIS_LAYER* - Layer routine calling visibility diagnostics
 
@@ -57,7 +57,7 @@ IMPLICIT NONE
 
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (GEMS_LOCAL_TYPE)         , INTENT(INOUT) :: GEMSL
 TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
 
@@ -95,8 +95,8 @@ ELSE
   ZVISCLD=0.0_JPRB
 
   CALL RADVIS ( KDIM%KIDIA  , KDIM%KFDIA  , KDIM%KLON   , KDIM%KLEV , &
-    &  PAUX%PRSF1  , state%a    , state%cld(:,:,NCLDQL), state%cld(:,:,NCLDQI), &
-    &  state%cld(:,:,NCLDQR), state%cld(:,:,NCLDQS)   , state%T    , TSPHY, &
+    &  PAUX%PRSF1  , STATE%A    , STATE%CLD(:,:,NCLDQL), STATE%CLD(:,:,NCLDQI), &
+    &  STATE%CLD(:,:,NCLDQR), STATE%CLD(:,:,NCLDQS)   , STATE%T    , TSPHY, &
     &  GEMSL%ZCLAERS, GEMSL%ZPRAERS, &
     &  GEMSL%ZVISICL, ZVISIPR, ZVISCAE, ZVISPAE, ZVISCLD )
 

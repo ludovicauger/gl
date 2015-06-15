@@ -1,4 +1,4 @@
-SUBROUTINE SPACONVERT(LDMODEL_TO_FILE, YDSPEC)
+SUBROUTINE SPACONVERT(YDGFL,YDGFL5,LDMODEL_TO_FILE, YDSPEC)
 
 !**** *SPACONVERT*  - Spectral array conversion
 
@@ -46,8 +46,11 @@ SUBROUTINE SPACONVERT(LDMODEL_TO_FILE, YDSPEC)
 !   R. El Khatib   08-Dec-2004 upgrade NH fields conversion
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   R. El Khatib   04-Sep-2008 T-RT conversion
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
+USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1  ,ONLY : JPRB     ,JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LELAM    ,LNHDYN   ,LSPRT
@@ -56,11 +59,11 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
 LOGICAL,INTENT(IN)    :: LDMODEL_TO_FILE 
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
-
 !     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -83,7 +86,7 @@ IF (LDMODEL_TO_FILE) THEN
   IF (LELAM) THEN
 !   Convert RT to T if relevent
     IF (LSPRT) THEN
-      CALL ESPECRT(1)
+      CALL ESPECRT(YDGFL,YDGFL5,1)
     ENDIF
 !   Scale NH variable AFTER RT->T conversion because it uses T not RT
     IF (LNHDYN) THEN
@@ -95,7 +98,7 @@ IF (LDMODEL_TO_FILE) THEN
   ELSE
 !   Convert RT to T if relevent
     IF (LSPRT) THEN
-      CALL SPECRT(1,YDSPEC)
+      CALL SPECRT(YDGFL,YDGFL5,1,YDSPEC)
     ENDIF
 !   Scale NH variable AFTER RT->T conversion because it uses T not RT
     IF (LNHDYN) THEN
@@ -118,7 +121,7 @@ ELSE
     ENDIF
 !   Convert T to RT if relevent
     IF (LSPRT) THEN
-      CALL ESPECRT(0)
+      CALL ESPECRT(YDGFL,YDGFL5,0)
     ENDIF
   ELSE
 !   Convert (psi,khi) to (vor,div) first
@@ -130,7 +133,7 @@ ELSE
     ENDIF
 !   Convert T to RT if relevent
     IF (LSPRT) THEN
-      CALL SPECRT(0,YDSPEC)
+      CALL SPECRT(YDGFL,YDGFL5,0,YDSPEC)
     ENDIF
   ENDIF
 ENDIF

@@ -22,7 +22,7 @@ SAVE
 !     ------------------------------------------------------------------
 
 
-REAL(KIND=JPRB), allocatable :: A(:), B(:)
+REAL(KIND=JPRB), ALLOCATABLE :: A(:), B(:)
 
 INTEGER(KIND=JPIM)           :: INROWS
 INTEGER(KIND=JPIM)           :: ILONE(JPMXGL)

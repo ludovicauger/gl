@@ -101,10 +101,10 @@ ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 ! fraction in lower atmosphere.
 
 ! P = 706.2620 mb
-      Zrefrat_planck_a = chi_mls(1,3)/chi_mls(3,3)
+      ZREFRAT_PLANCK_A = CHI_MLS(1,3)/CHI_MLS(3,3)
 
 ! P = 706.2720 mb
-      Zrefrat_m_a = chi_mls(1,3)/chi_mls(3,3)
+      ZREFRAT_M_A = CHI_MLS(1,3)/CHI_MLS(3,3)
 
 ! Compute the optical depth by interpolating in ln(pressure), 
 ! temperature, and appropriate species.  Below laytrop, the water
@@ -336,12 +336,12 @@ DO JLAY = 1, KLEV
 ! Empirical modification to code to improve stratospheric cooling rates
 ! for o3.  Revised to apply weighting for g-point reduction in this band.
 
-         P_TAU(JLON,ngs6+6,JLAY)=P_TAU(JLON,ngs6+6,JLAY)*0.92_JPRB
-         P_TAU(JLON,ngs6+7,JLAY)=P_TAU(JLON,ngs6+7,JLAY)*0.88_JPRB
-         P_TAU(JLON,ngs6+8,JLAY)=P_TAU(JLON,ngs6+8,JLAY)*1.07_JPRB
-         P_TAU(JLON,ngs6+9,JLAY)=P_TAU(JLON,ngs6+9,JLAY)*1.1_JPRB
-         P_TAU(JLON,ngs6+10,JLAY)=P_TAU(JLON,ngs6+10,JLAY)*0.99_JPRB
-         P_TAU(JLON,ngs6+11,JLAY)=P_TAU(JLON,ngs6+11,JLAY)*0.855_JPRB
+         P_TAU(JLON,NGS6+6,JLAY)=P_TAU(JLON,NGS6+6,JLAY)*0.92_JPRB
+         P_TAU(JLON,NGS6+7,JLAY)=P_TAU(JLON,NGS6+7,JLAY)*0.88_JPRB
+         P_TAU(JLON,NGS6+8,JLAY)=P_TAU(JLON,NGS6+8,JLAY)*1.07_JPRB
+         P_TAU(JLON,NGS6+9,JLAY)=P_TAU(JLON,NGS6+9,JLAY)*1.1_JPRB
+         P_TAU(JLON,NGS6+10,JLAY)=P_TAU(JLON,NGS6+10,JLAY)*0.99_JPRB
+         P_TAU(JLON,NGS6+11,JLAY)=P_TAU(JLON,NGS6+11,JLAY)*0.855_JPRB
 
 
 

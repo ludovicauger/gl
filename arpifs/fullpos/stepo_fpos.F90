@@ -1,4 +1,4 @@
-SUBROUTINE STEPO_FPOS(CDV,CDH,CDL,CDW)
+SUBROUTINE STEPO_FPOS(YDFIELDS,CDV,CDH,CDL,CDW)
 
 !**** *STEPO_FPOS*  - Controls Fullpos job at lowest level
 
@@ -43,9 +43,11 @@ SUBROUTINE STEPO_FPOS(CDV,CDH,CDL,CDW)
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !      R. El Khatib & D. Salmond 03-Jun-2014 Fix deallocate issues
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
@@ -66,11 +68,11 @@ USE EINT_MOD , ONLY : YRFP
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDV
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDH
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDL
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDW
-
 CHARACTER(LEN=1) :: CLBIP   ! config for biperiodicization
 ! CLCONF(character*9) :
 ! configuration of post-processing computation built from dimensionning and arguments
@@ -126,6 +128,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('STEPO_FPOS',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA)
 
 !      -----------------------------------------------------------
@@ -157,7 +160,7 @@ IF (NFPGT1 > 0 .OR. CDH == '0') THEN
     WRITE(NULOUT,CLFMT1) 'HFPBUF    ',SIZE(HFPBUF),SHAPE(HFPBUF)
   ENDIF
 
-  CALL SCAN2M_VPOS(CDV)
+  CALL SCAN2M_VPOS(YDFIELDS,CDV)
 
 ENDIF
 
@@ -270,13 +273,13 @@ IF ((CDH == 'A').OR.(CDH == 'I')) THEN
 
   ALLOCATE(ZFPBUF1(YRFP%NASLB1,NFPBFIN))
   IF (NFPGT1 > 0) THEN
-    CALL SCAN2M_HPOS(CDH,ZFPBUF1)
+    CALL SCAN2M_HPOS(YDSURF,CDH,ZFPBUF1)
     DEALLOCATE(HFPBUF)
     IF (LALLOFP) THEN
       WRITE(NULOUT,CLFMT0) 'HFPBUF   '
     ENDIF
   ELSE
-    CALL SCAN2M_MPOS(CDV,CDH,ZFPBUF1)
+    CALL SCAN2M_MPOS(YDFIELDS,CDV,CDH,ZFPBUF1)
   ENDIF
   DEALLOCATE(GPP)
   IF (LALLOFP) WRITE(NULOUT,CLFMT0) 'GPP '
@@ -416,7 +419,7 @@ IF ((CDL == 'Z').OR.(CDL == 'E').OR.(CDL == 'L').OR.(CDL == 'D')) THEN
     CALL FPSPECFITG(ZABUF)
   ENDIF
 
-  CALL ENDVPOS(CDL,ZABUF,GPP)
+  CALL ENDVPOS(YDSURF,CDL,ZABUF,GPP)
   IF (NFPDISTRIB > 0) THEN
     DEALLOCATE(ZABUF)
     NULLIFY(ZABUF)
@@ -543,7 +546,7 @@ ENDIF
 ! Allocate and initialize descriptors
 CALL SUVFPOSL(.TRUE.)
 ! Physical I/O
-CALL IOFPOS(CDW)
+CALL IOFPOS(YDSURF,CDW)
 ! Deallocate descriptors
 CALL SUVFPOSL(.FALSE.)
   
@@ -593,6 +596,7 @@ IF(ASSOCIATED(ZABUF)) THEN
 ENDIF
 IF(ALLOCATED(HFPBUF_DEP))DEALLOCATE(HFPBUF_DEP)
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('STEPO_FPOS',1,ZHOOK_HANDLE)
 

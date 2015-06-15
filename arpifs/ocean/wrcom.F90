@@ -1,4 +1,4 @@
-SUBROUTINE WRCOM
+SUBROUTINE WRCOM(YDSURF)
 
 !**** * WRCOM  * - ROUTINE TO WRITE THE COUPLED FIELDS FOR THE COM METHOD 
 
@@ -41,8 +41,10 @@ SUBROUTINE WRCOM
 !        R. El Khatib : 23-Oct-2008 use suofname
 !        R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !        K. Yessad (July 2014): Move some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -54,13 +56,13 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMGEM   , ONLY : YRGEM
 USE YOMMP0   , ONLY : MYPROC
 USE YOMCOM   , ONLY : YRCOM
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER(LEN=16) :: CLFNSH
 
 INTEGER(KIND=JPIM) :: JPNCHP
@@ -89,7 +91,7 @@ ASSOCIATE(GTTLIN=>YRCOM%GTTLIN, OMLDTH=>YRCOM%OMLDTH, &
  & NGPTOT=>YRGEM%NGPTOT, &
  & CNMCA=>YROPH%CNMCA, &
  & TSTEP=>YRRIP%TSTEP, &
- & SP_RR=>YRSURF%SP_RR, YSP_RR=>YRSURF%YSP_RR)
+ & SP_RR=>YDSURF%SP_RR, YSP_RR=>YDSURF%YSP_RR)
 !-----------------------------------------------------------------------
 
 !*       1.    PREPARATIONS.

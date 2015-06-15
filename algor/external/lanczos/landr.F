@@ -1,6 +1,10 @@
-      SUBROUTINE LANDR(N,LDOBSC,LANMAX,MAXPRS,CONDM,ENDL,ENDR,EV,KAPPA, &
-     &                 J,NEIG,RITZ,BND,W,NW,IERR,MSGLVL,KPROC)
+      SUBROUTINE LANDR(YDFIELDS,YDMTRAJ,N,LDOBSC,LANMAX,MAXPRS,CONDM,   &
+     &                  ENDL,ENDR,EV,KAPPA, J,NEIG,RITZ,BND,W,NW,       &
+     &                  IERR,MSGLVL,KPROC)
 !AUTOPROMOTE
+!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+      USE FIELDS_MOD , ONLY : FIELDS
+      USE MTRAJ_MOD  , ONLY : MTRAJ
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
@@ -52,6 +56,8 @@
 !     .. Scalar Arguments ..
       IMPLICIT NONE
 !
+      TYPE(FIELDS), INTENT(INOUT) :: YDFIELDS
+      TYPE(MTRAJ), INTENT(INOUT) :: YDMTRAJ
       REAL(KIND=JPRB) :: CONDM
       REAL(KIND=JPRB) :: ENDL
       REAL(KIND=JPRB) :: ENDR
@@ -148,8 +154,9 @@
       L4 = 1 + LANMAX + L3
       L5 = LANMAX + L4
 !     CALL LANSO(...,W,W(N1),W(L2),W(L3),W(L4),W(L5),NQ,IERR,MSGLVL)
-      CALL LANSO(N,LDOBSC,LANMAX,MAXPRS,ENDL,ENDR,J,NEIG,RITZ,BND,      &
-     &          W,W(N1),W(L2),W(L3),W(L4),W(L5),NQ,IERR,MSGLVL)
+      CALL LANSO(YDFIELDS,YDMTRAJ,N,LDOBSC,LANMAX,MAXPRS,ENDL,ENDR,J,   &
+     &           NEIG,RITZ,BND,      W,W(N1),W(L2),W(L3),W(L4),W(L5),   &
+     &           NQ,IERR,MSGLVL)
 !
 !     .... compute eigenvectors
 !

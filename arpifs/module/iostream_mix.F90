@@ -4507,7 +4507,7 @@ IF(PRESENT(KLATS) .OR. PRESENT(KLONS) .OR. PRESENT(PLATS) .OR. &
         ZDLAT = ZDTOR*(ZSP-ZNP) / REAL(ILATS-1,JPRB)
         IF(PRESENT(KLONS)) THEN
           CALL IGRIB_GET_VALUE(KGRIB_HANDLE,'PLPresent',IPLPresent)
-          IF (IPLPresent == 0) THEN
+          IF (IPLPRESENT == 0) THEN
             CALL IGRIB_GET_VALUE(KGRIB_HANDLE,'numberOfPointsAlongAParallel',ILONS)
             KLONS(:) = ILONS
             ELSE
@@ -4516,7 +4516,7 @@ IF(PRESENT(KLATS) .OR. PRESENT(KLONS) .OR. PRESENT(PLATS) .OR. &
         ENDIF
         IF(PRESENT(KPTS)) THEN
           CALL IGRIB_GET_VALUE(KGRIB_HANDLE,'PLPresent',IPLPresent)
-          IF (IPLPresent == 0) THEN
+          IF (IPLPRESENT == 0) THEN
             CALL IGRIB_GET_VALUE(KGRIB_HANDLE,'numberOfPointsAlongAParallel',ILONS)
             KPTS = ILONS*ILATS
             ELSE
@@ -4549,7 +4549,7 @@ IF(PRESENT(PA) .AND. PRESENT(PB)) THEN
     PA = 1.0_JPRB
     PB = 0.0_JPRB
   ELSEIF (TRIM(CLVAL) == 'isobaricInhPa') THEN  ! Pressure level
-    call abor1('IOSTREAM_MIX:INQUIRE_GRIB - Pressure level')
+    CALL ABOR1('IOSTREAM_MIX:INQUIRE_GRIB - Pressure level')
   ELSEIF (TRIM(CLVAL) == 'hybrid') THEN         ! Model level
     CALL IGRIB_GET_VALUE(KGRIB_HANDLE,'numberOfVerticalCoordinateValues',IVAL)
     CALL IGRIB_GET_VALUE(KGRIB_HANDLE,'level',ILEV)

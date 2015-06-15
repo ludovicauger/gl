@@ -181,7 +181,7 @@ ASSOCIATE(GCISMIN=>YRPHY0%GCISMIN, VKARMN=>YRPHY0%VKARMN, &
 !         COMPUTATION OF DERIVED PARAMETERS AND SECURITY CONSTANTS (FOR
 !     THE SQUARE OF THE WIND SHEAR).
 
-ZEPS8=1e-8_JPRB
+ZEPS8=1E-8_JPRB
 ZTY=2362.0_JPRB
 ZCPDTY=ZTY*RCPD
 ZCPVMD=RCPV-RCPD
@@ -295,7 +295,7 @@ IF (LCVPP .AND. LCOEFK_THS1) THEN  ! THS1 version
       ZIT=2.0_JPRB/(PT(JLON,JLEV)+PT(JLON,JLEV+1))
       ZRITKE=ZIT*((ZTH-ZTHI)+ZDPHIA(JLON,JLEV)/RCPD)/ZCISA(JLON,JLEV)
 
-      ZRIFTKE=-(sqrt((ZRITKE*ZDELTH_C3+ETKE_RIFC_MAF)**2  &
+      ZRIFTKE=-(SQRT((ZRITKE*ZDELTH_C3+ETKE_RIFC_MAF)**2  &
        &       -4.0_JPRB*ZRITKE*ZDELTH_C3*ETKE_RIFC_MAF**2) &
        &       -(ZRITKE*ZDELTH_C3+ETKE_RIFC_MAF))           &
        &        /(2.0_JPRB*ETKE_RIFC_MAF)
@@ -517,7 +517,7 @@ IF (LLAFAD) THEN
 
       ZRITKE=ZRITKEDA(JLON,JLEV)
    
-      ZRIFTKE=-(sqrt((Z_ETKE_R(JLON,JLEV)*(ZRITKE*C3TKEFREE+&
+      ZRIFTKE=-(SQRT((Z_ETKE_R(JLON,JLEV)*(ZRITKE*C3TKEFREE+&
        & Z_ETKE_P(JLON,JLEV)))**2-4.0_JPRB*ZRITKE*C3TKEFREE*&
        & Z_ETKE_R(JLON,JLEV)*Z_ETKE_P(JLON,JLEV)**2)-       &
        & (ZRITKE*C3TKEFREE+Z_ETKE_P(JLON,JLEV))*            &
@@ -528,7 +528,7 @@ IF (LLAFAD) THEN
       ZCHI3TKE=(1.0_JPRB-ZRIFTKE/Z_ETKE_R(JLON,JLEV))/(1.0_JPRB-ZRIFTKE)
       ZPHI3TKE=(1.0_JPRB-ZRIFTKE/Z_ETKE_P(JLON,JLEV))/(1.0_JPRB-ZRIFTKE)
 
-      ZFMTKE=sqrt(MAX(ZCHI3TKE**3-ZRITKE*ZC3TKE(JLON,JLEV)*&
+      ZFMTKE=SQRT(MAX(ZCHI3TKE**3-ZRITKE*ZC3TKE(JLON,JLEV)*&
       & ZPHI3TKE*ZCHI3TKE**2,0.0_JPRB))
       ZFTTKE_D(JLON,JLEV)=ZFMTKE*ZPHI3TKE/ZCHI3TKE
    ENDDO
@@ -649,7 +649,7 @@ IF (LLAFAD) THEN
 
       ZRITKE=ZRITKEA(JLON,JLEV)
    
-      ZRIFTKE=-(sqrt((Z_ETKE_R(JLON,JLEV)*(ZRITKE*C3TKEFREE+&
+      ZRIFTKE=-(SQRT((Z_ETKE_R(JLON,JLEV)*(ZRITKE*C3TKEFREE+&
        & Z_ETKE_P(JLON,JLEV)))**2-4.0_JPRB*ZRITKE*C3TKEFREE*&
        & Z_ETKE_R(JLON,JLEV)*Z_ETKE_P(JLON,JLEV)**2)-       &
        & (ZRITKE*C3TKEFREE+Z_ETKE_P(JLON,JLEV))*            &
@@ -660,7 +660,7 @@ IF (LLAFAD) THEN
       ZCHI3TKE=(1.0_JPRB-ZRIFTKE/Z_ETKE_R(JLON,JLEV))/(1.0_JPRB-ZRIFTKE)
       ZPHI3TKE=(1.0_JPRB-ZRIFTKE/Z_ETKE_P(JLON,JLEV))/(1.0_JPRB-ZRIFTKE)
 
-      ZFMTKE=sqrt(MAX(ZCHI3TKE**3-ZRITKE*ZC3TKE(JLON,JLEV)*&
+      ZFMTKE=SQRT(MAX(ZCHI3TKE**3-ZRITKE*ZC3TKE(JLON,JLEV)*&
       & ZPHI3TKE*ZCHI3TKE**2,0.0_JPRB))
       ZFTTKE_S(JLON,JLEV)=ZFMTKE*ZPHI3TKE/ZCHI3TKE
    ENDDO
@@ -741,7 +741,7 @@ IF (LLAFAD) THEN
 !       if (ZS_XL2.lt.0.0_JPRB) then
 !         'Sorry, no solution'
 !       endif
-        ZS_XL  = sqrt(ZS_XL2)
+        ZS_XL  = SQRT(ZS_XL2)
       ELSE
         ZS_XL = ZS_Q/(2.0_JPRB * ZS_XK)
       ENDIF
@@ -751,21 +751,21 @@ IF (LLAFAD) THEN
   
       ZS_CPOM= ZS_B/(4.0_JPRB*ZS_A)
   
-      ZS_FTDIFF=1.e+10
-      ZS_FTDIFF2=1.e+10
+      ZS_FTDIFF=1.E+10
+      ZS_FTDIFF2=1.E+10
       ZS_RITKE=0.0_JPRB
       !we have to choose correct root (out of 4)
       ! Note: It is manually unrolled here to ease vectorization
 
       ! first root 
-      ZS_SOL = 0.5_JPRB*( ZS_XK + sqrt(abs(ZS_SQP))) - ZS_CPOM
+      ZS_SOL = 0.5_JPRB*( ZS_XK + SQRT(ABS(ZS_SQP))) - ZS_CPOM
       ZS_SOL =MIN(1.0_JPRB-ZEPS2,ZS_SOL) !security
       ZRITKE=ZS_SOL*Z_ETKE_P(JLON,JLEV)**2/               &
        &(Z_ETKE_R(JLON,JLEV)*C3TKEFREE)*                  &
        & (ZS_SOL-Z_ETKE_R(JLON,JLEV)/Z_ETKE_P(JLON,JLEV))/&
        & (ZS_SOL-1.0_JPRB)
       ! computation of FH
-      ZRIFTKE=-(sqrt(MAX((Z_ETKE_R(JLON,JLEV)*(ZRITKE*C3TKEFREE+&
+      ZRIFTKE=-(SQRT(MAX((Z_ETKE_R(JLON,JLEV)*(ZRITKE*C3TKEFREE+&
        & Z_ETKE_P(JLON,JLEV)))**2                               &
        & -4.0_JPRB*ZRITKE*C3TKEFREE*Z_ETKE_R(JLON,JLEV)*        &
        & Z_ETKE_P(JLON,JLEV)**2,0.0_JPRB))                      &
@@ -785,14 +785,14 @@ IF (LLAFAD) THEN
       ZS_FTDIFF=ZS_FTDIFF2
 
       ! second root
-      ZS_SOL = 0.5_JPRB*( ZS_XK - sqrt(abs(ZS_SQP))) - ZS_CPOM
+      ZS_SOL = 0.5_JPRB*( ZS_XK - SQRT(ABS(ZS_SQP))) - ZS_CPOM
       ZS_SOL =MIN(1.0_JPRB-ZEPS2,ZS_SOL) !security
       ZRITKE=ZS_SOL*Z_ETKE_P(JLON,JLEV)**2/               &
        &(Z_ETKE_R(JLON,JLEV)*C3TKEFREE)*                  &
        & (ZS_SOL-Z_ETKE_R(JLON,JLEV)/Z_ETKE_P(JLON,JLEV))/&
        & (ZS_SOL-1.0_JPRB)
       ! computation of FH
-      ZRIFTKE=-(sqrt(MAX((Z_ETKE_R(JLON,JLEV)*(ZRITKE*C3TKEFREE+&
+      ZRIFTKE=-(SQRT(MAX((Z_ETKE_R(JLON,JLEV)*(ZRITKE*C3TKEFREE+&
        & Z_ETKE_P(JLON,JLEV)))**2                               &
        & -4.0_JPRB*ZRITKE*C3TKEFREE*Z_ETKE_R(JLON,JLEV)*        &
        & Z_ETKE_P(JLON,JLEV)**2,0.0_JPRB))                      &
@@ -808,19 +808,19 @@ IF (LLAFAD) THEN
       
       ZS_FTDIFF2=MIN(ABS(ZFTTKE_C-ZFTTKE),ZS_FTDIFF)
   
-      ZS_RITKE=((1.0_JPRB-sign(1.0_JPRB,ZS_FTDIFF2-ZS_FTDIFF))*ZRITKE+ &
-              & (1.0_JPRB+sign(1.0_JPRB,ZS_FTDIFF2-ZS_FTDIFF))*ZS_RITKE)/2.0_JPRB
+      ZS_RITKE=((1.0_JPRB-SIGN(1.0_JPRB,ZS_FTDIFF2-ZS_FTDIFF))*ZRITKE+ &
+              & (1.0_JPRB+SIGN(1.0_JPRB,ZS_FTDIFF2-ZS_FTDIFF))*ZS_RITKE)/2.0_JPRB
       ZS_FTDIFF=ZS_FTDIFF2
 
       ! third root
-      ZS_SOL = 0.5_JPRB*(-ZS_XK + sqrt(abs(ZS_SQM))) - ZS_CPOM
+      ZS_SOL = 0.5_JPRB*(-ZS_XK + SQRT(ABS(ZS_SQM))) - ZS_CPOM
       ZS_SOL =MIN(1.0_JPRB-ZEPS2,ZS_SOL) !security
       ZRITKE=ZS_SOL*Z_ETKE_P(JLON,JLEV)**2/               &
        &(Z_ETKE_R(JLON,JLEV)*C3TKEFREE)*                  &
        & (ZS_SOL-Z_ETKE_R(JLON,JLEV)/Z_ETKE_P(JLON,JLEV))/&
        & (ZS_SOL-1.0_JPRB)
       ! computation of FH
-      ZRIFTKE=-(sqrt(MAX((Z_ETKE_R(JLON,JLEV)*(ZRITKE*C3TKEFREE+&
+      ZRIFTKE=-(SQRT(MAX((Z_ETKE_R(JLON,JLEV)*(ZRITKE*C3TKEFREE+&
        & Z_ETKE_P(JLON,JLEV)))**2                               &
        & -4.0_JPRB*ZRITKE*C3TKEFREE*Z_ETKE_R(JLON,JLEV)*        &
        & Z_ETKE_P(JLON,JLEV)**2,0.0_JPRB))                      &
@@ -835,19 +835,19 @@ IF (LLAFAD) THEN
       ZFTTKE=ZFMTKE*ZPHI3TKE/ZCHI3TKE
 
       ZS_FTDIFF2=MIN(ABS(ZFTTKE_C-ZFTTKE),ZS_FTDIFF)
-      ZS_RITKE=((1.0_JPRB-sign(1.0_JPRB,ZS_FTDIFF2-ZS_FTDIFF))*ZRITKE+ &
-              & (1.0_JPRB+sign(1.0_JPRB,ZS_FTDIFF2-ZS_FTDIFF))*ZS_RITKE)/2.0_JPRB
+      ZS_RITKE=((1.0_JPRB-SIGN(1.0_JPRB,ZS_FTDIFF2-ZS_FTDIFF))*ZRITKE+ &
+              & (1.0_JPRB+SIGN(1.0_JPRB,ZS_FTDIFF2-ZS_FTDIFF))*ZS_RITKE)/2.0_JPRB
       ZS_FTDIFF=ZS_FTDIFF2
   
     ! fourth (and last) root
-      ZS_SOL = 0.5_JPRB*(-ZS_XK - sqrt(abs(ZS_SQM))) - ZS_CPOM
+      ZS_SOL = 0.5_JPRB*(-ZS_XK - SQRT(ABS(ZS_SQM))) - ZS_CPOM
       ZS_SOL =MIN(1.0_JPRB-ZEPS2,ZS_SOL) !security
       ZRITKE=ZS_SOL*Z_ETKE_P(JLON,JLEV)**2/               &
        &(Z_ETKE_R(JLON,JLEV)*C3TKEFREE)*                  &
        & (ZS_SOL-Z_ETKE_R(JLON,JLEV)/Z_ETKE_P(JLON,JLEV))/&
        & (ZS_SOL-1.0_JPRB)
       ! computation of FH
-      ZRIFTKE=-(sqrt(MAX((Z_ETKE_R(JLON,JLEV)*(ZRITKE*C3TKEFREE+&
+      ZRIFTKE=-(SQRT(MAX((Z_ETKE_R(JLON,JLEV)*(ZRITKE*C3TKEFREE+&
        & Z_ETKE_P(JLON,JLEV)))**2                               &
        & -4.0_JPRB*ZRITKE*C3TKEFREE*Z_ETKE_R(JLON,JLEV)*        &
        & Z_ETKE_P(JLON,JLEV)**2,0.0_JPRB))                      &
@@ -862,8 +862,8 @@ IF (LLAFAD) THEN
       ZFTTKE=ZFMTKE*ZPHI3TKE/ZCHI3TKE
 
       ZS_FTDIFF2=MIN(ABS(ZFTTKE_C-ZFTTKE),ZS_FTDIFF)
-      ZRITKE=((1.0_JPRB-sign(1.0_JPRB,ZS_FTDIFF2-ZS_FTDIFF))*ZRITKE+ &
-            & (1.0_JPRB+sign(1.0_JPRB,ZS_FTDIFF2-ZS_FTDIFF))*ZS_RITKE)/2.0_JPRB
+      ZRITKE=((1.0_JPRB-SIGN(1.0_JPRB,ZS_FTDIFF2-ZS_FTDIFF))*ZRITKE+ &
+            & (1.0_JPRB+SIGN(1.0_JPRB,ZS_FTDIFF2-ZS_FTDIFF))*ZS_RITKE)/2.0_JPRB
 
       PMRIPP(JLON,JLEV)=ZRITKE
     ENDDO

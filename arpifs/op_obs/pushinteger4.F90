@@ -10,7 +10,7 @@
 !     DATA adi4inlbuf/.FALSE./
 !     END
 
-     SUBROUTINE PUSHINTEGER4(km)
+     SUBROUTINE PUSHINTEGER4(KM)
 
       USE PARKIND1  ,ONLY : JPIM, JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -19,26 +19,26 @@
 
       IMPLICIT NONE
 
-      INTEGER(KIND=JPIM), INTENT(IN) :: km
+      INTEGER(KIND=JPIM), INTENT(IN) :: KM
 
-      INTEGER(KIND=JPIM) :: i_adi4ilbuf
-      LOGICAL :: ll_adi4inlbuf
+      INTEGER(KIND=JPIM) :: I_ADI4ILBUF
+      LOGICAL :: LL_ADI4INLBUF
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
       IF (LHOOK) CALL DR_HOOK('PUSHINTEGER4',0,ZHOOK_HANDLE)
 
-      IF (i_adi4ilbuf /= -1) THEN
-         i_adi4ilbuf = -1
-         ll_adi4inlbuf = .FALSE.
+      IF (I_ADI4ILBUF /= -1) THEN
+         I_ADI4ILBUF = -1
+         LL_ADI4INLBUF = .FALSE.
       ENDIF
-      IF (adi4ibuf >= 512) THEN
-         adi4buf(512) = km
-         CALL PUSHINTEGER4ARRAY(adi4buf, 512)
-         adi4ibuf = 1
+      IF (ADI4IBUF >= 512) THEN
+         ADI4BUF(512) = KM
+         CALL PUSHINTEGER4ARRAY(ADI4BUF, 512)
+         ADI4IBUF = 1
       ELSE
-         adi4buf(adi4ibuf) = km
-         adi4ibuf = adi4ibuf+1
+         ADI4BUF(ADI4IBUF) = KM
+         ADI4IBUF = ADI4IBUF+1
       ENDIF
 
       IF (LHOOK) CALL DR_HOOK('PUSHINTEGER4',1,ZHOOK_HANDLE)

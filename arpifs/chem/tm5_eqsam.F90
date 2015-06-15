@@ -165,7 +165,7 @@ REAL(KIND=JPRB),INTENT(OUT)   :: PYEQ(4)    ! final concentrations
 
 ! * LOCAL 
 
-REAL(KIND=JPRB),PARAMETER    :: ZT0=298.15,ZR=82.0567e-6 ! in cu.m*atm/deg/mole
+REAL(KIND=JPRB),PARAMETER    :: ZT0=298.15,ZR=82.0567E-6 ! in cu.m*atm/deg/mole
 REAL(KIND=JPRB),PARAMETER    :: ZMWH20=55.51*18.01, ZERO=0.0_JPRB
 REAL(KIND=JPRB),PARAMETER    :: ZGF1=0.25,ZK=2.    ! exponents of AC-RH functions
 !
@@ -208,7 +208,7 @@ IF(PNH > PSO4) ZFLAG=2._JPRB
 
 ! CALCULATE TEMPERATURE DEPENDENCY FOR SOME RHDs
 
-ZRHDZ(:)=ZRHDA(:)*exp(ZRHDE(:)*(1._JPRB/PT-1._JPRB/ZT0))
+ZRHDZ(:)=ZRHDA(:)*EXP(ZRHDE(:)*(1._JPRB/PT-1._JPRB/ZT0))
 
 ! ACCOUNT FOR VARIOUS AMMOMIUM/SODIUM SULFATE SALTS ACCORDING TO MEAN VALUE AS OF ISORROPIA
 
@@ -238,13 +238,13 @@ ZCOEF=1.0+LOG(ZT0T)-ZT0T
 
 ! EQUILIBRIUM CONSTANT NH4NO3(s) <==> NH3(g) + HNO3(g) [atm^2] (ISORROPIA)
 
-ZXK10= 5.746e-17_JPRB * EXP(-74.38*(ZT0T-1.0_JPRB) + 6.120_JPRB*ZCOEF)
+ZXK10= 5.746E-17_JPRB * EXP(-74.38*(ZT0T-1.0_JPRB) + 6.120_JPRB*ZCOEF)
 ZKAN = ZXK10/(ZR*PT)/(ZR*PT)
 
 ! EQUILIBRIUM CONSTANT  NH4CL(s) <==> NH3(g) + HCL(g) [atm^2] (ISORROPIA)
 
 !ZXK6  = 1.086e-16
-ZXK6 = 1.086e-16_JPRB * EXP(-71.00_JPRB*(ZT0T-1.0_JPRB) + 2.400_JPRB*ZCOEF)
+ZXK6 = 1.086E-16_JPRB * EXP(-71.00_JPRB*(ZT0T-1.0_JPRB) + 2.400_JPRB*ZCOEF)
 
 ! GET MEAN MOLAL IONIC ACTIVITY COEFF ACCORDING TO METZGER, 2002.
 
@@ -256,7 +256,7 @@ ZGF=ZGFN*ZGF1       ! = GFN[=Nw=4] * ZGF1[=(1*1^1+1*1^1)/2/Nw=1/4] = 1
 ! ONLY ZGAMA TYPE OF NH4NO3, NH4Cl, etc. needed so far
 
 ZGAMA=PRH**ZGF/((ZGFN*ZMWH20*(1._JPRB/PRH-1._JPRB)))**ZGF1
-ZGAMA = min(max(0._JPRB,ZGAMA),1.0_JPRB)     ! FOCUS ON 0-1 SCALE
+ZGAMA = MIN(MAX(0._JPRB,ZGAMA),1.0_JPRB)     ! FOCUS ON 0-1 SCALE
 ZGAMA = (1._JPRB-ZGAMA)**ZK      ! transplate into aqueous phase equillibrium and account for 
 ! enhanced uptake of aerosol precursor gases with increasing RH
 ! (to match the results of ISORROPIA)
@@ -289,7 +289,7 @@ ZGNO3=MAX(0._JPRB,MIN(ZGNO3,PNO3))
 
 ! total particulate matter (neutralized)
 ZPNH4=PNH-ZGNH3                    ! particulate ammonium [mol/m^3]
-ZPNO3=max(0._JPRB,PNO3-ZGNO3)           ! particulate nitrate    [mol/m^3]
+ZPNO3=MAX(0._JPRB,PNO3-ZGNO3)           ! particulate nitrate    [mol/m^3]
 
 ! solid matter - not needed in output, so not calculated. Note that of SNH4/SNO3 is positive
 !this means a loss term in the concentrations!!!

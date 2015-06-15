@@ -1,9 +1,9 @@
-      SUBROUTINE oldBUFR_OPEN(kunit, cdfilnam, cdmode,                  &
-     &                        kinfo, kinfo_len, kret)
+      SUBROUTINE OLDBUFR_OPEN(KUNIT, CDFILNAM, CDMODE,                  &
+     &                        KINFO, KINFO_LEN, KRET)
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      implicit none
+      IMPLICIT NONE
 
 !
 !***  SUBROUTINE BUFR_OPEN(kunit, cdfilnam, cdmode, kinfo, kinfo_len, kret)
@@ -24,28 +24,28 @@
 !     Coded in Fortran-90
 !
 !***  Input variables
-      CHARACTER(LEN=*), intent(in) :: cdfilnam ! Filename
-      CHARACTER(LEN=*), intent(in) :: cdmode   ! Open mode: 'r'=read,
+      CHARACTER(LEN=*), INTENT(IN) :: CDFILNAM ! Filename
+      CHARACTER(LEN=*), INTENT(IN) :: CDMODE   ! Open mode: 'r'=read,
                                             ! 'w'=write, 'a'=append
-      INTEGER(KIND=JPIM), intent(in)  :: kinfo_len     ! Length of the info vector
+      INTEGER(KIND=JPIM), INTENT(IN)  :: KINFO_LEN     ! Length of the info vector
 !***  Output variables
-      INTEGER(KIND=JPIM), intent(out) :: kunit         ! PBIO file pointer
-      INTEGER(KIND=JPIM), intent(out) :: kret          ! Return code
+      INTEGER(KIND=JPIM), INTENT(OUT) :: KUNIT         ! PBIO file pointer
+      INTEGER(KIND=JPIM), INTENT(OUT) :: KRET          ! Return code
                                             !  0 = OK
                                             ! -1 = Couldn't open file
                                             ! -2 = Invalid file name
                                             ! -3 = Invalid open mode
                                             ! -4 = Invalid BUFR-file
-      INTEGER(KIND=JPIM), intent(out) :: kinfo(kinfo_len)
+      INTEGER(KIND=JPIM), INTENT(OUT) :: KINFO(KINFO_LEN)
                                 ! Information vector (if mode='r')
                                 ! (1) = BUFR-file length in bytes
 !-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
-      LOGICAL :: ll_open_read, ll_buffer_data, ll_file_exist
-      INTEGER(KIND=JPIM) :: j ,iret_pbio
-      INTEGER(KIND=JPIM) :: ifile_size, iedition
-      INTEGER(KIND=JPIM) :: i_info(2), i_tmp(8)
+      LOGICAL :: LL_OPEN_READ, LL_BUFFER_DATA, LL_FILE_EXIST
+      INTEGER(KIND=JPIM) :: J ,IRET_PBIO
+      INTEGER(KIND=JPIM) :: IFILE_SIZE, IEDITION
+      INTEGER(KIND=JPIM) :: I_INFO(2), I_TMP(8)
 
 !-----------------------------------------------------------------------
 !
@@ -54,40 +54,40 @@
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDBUFR_OPEN',0,ZHOOK_HANDLE)
-      ll_open_read = (cdmode(1:1) == 'r' .or. cdmode(1:1) == 'R')
+      LL_OPEN_READ = (CDMODE(1:1) == 'r' .OR. CDMODE(1:1) == 'R')
 
-      if (ll_open_read .and. kinfo_len > 0)     kinfo(:) = 0
+      IF (LL_OPEN_READ .AND. KINFO_LEN > 0)     KINFO(:) = 0
 
-      if (ll_open_read) then
-         inquire(file=cdfilnam, exist=ll_file_exist)
-         if (.not. ll_file_exist) then
-            kret = -1
+      IF (LL_OPEN_READ) THEN
+         INQUIRE(FILE=CDFILNAM, EXIST=LL_FILE_EXIST)
+         IF (.NOT. LL_FILE_EXIST) THEN
+            KRET = -1
             IF (LHOOK) CALL DR_HOOK('OLDBUFR_OPEN',1,ZHOOK_HANDLE)
-            return
-         endif
-      endif
+            RETURN
+         ENDIF
+      ENDIF
 
-      call PBOPEN(kunit, cdfilnam, cdmode(1:1), iret_pbio)
-      kret = iret_pbio
+      CALL PBOPEN(KUNIT, CDFILNAM, CDMODE(1:1), IRET_PBIO)
+      KRET = IRET_PBIO
 
-      if (len_trim(cdmode) > 1) then
+      IF (LEN_TRIM(CDMODE) > 1) THEN
 #if defined(NECSX)
-         ll_buffer_data = .FALSE.
+         LL_BUFFER_DATA = .FALSE.
 #else
-         ll_buffer_data = (cdmode(2:2) == 'B')
+         LL_BUFFER_DATA = (CDMODE(2:2) == 'B')
 #endif
-         if (ll_buffer_data) then
-            if (ll_open_read) then
-               call UTIL_STAT(kunit, ifile_size)
-               call UTIL_ALLOC_IOBUF(kunit, ifile_size, iret_pbio)
-            else
-               call UTIL_ALLOC_IOBUF(kunit, -1, iret_pbio)
-            endif
-            kret = iret_pbio
-         endif
-      else
-         ll_buffer_data = .FALSE.
-      endif
+         IF (LL_BUFFER_DATA) THEN
+            IF (LL_OPEN_READ) THEN
+               CALL UTIL_STAT(KUNIT, IFILE_SIZE)
+               CALL UTIL_ALLOC_IOBUF(KUNIT, IFILE_SIZE, IRET_PBIO)
+            ELSE
+               CALL UTIL_ALLOC_IOBUF(KUNIT, -1, IRET_PBIO)
+            ENDIF
+            KRET = IRET_PBIO
+         ENDIF
+      ELSE
+         LL_BUFFER_DATA = .FALSE.
+      ENDIF
 
 !-----------------------------------------------------------------------
 !
@@ -95,16 +95,16 @@
 !        ------------------------------------------------------------
 !
 
-      if (kret == 0 .and. ll_open_read .and. kinfo_len > 0) then
+      IF (KRET == 0 .AND. LL_OPEN_READ .AND. KINFO_LEN > 0) THEN
 
 !
 !     2.1 Get file size in bytes
 !
 
-         ifile_size = 0
-         iedition   = 0
+         IFILE_SIZE = 0
+         IEDITION   = 0
 
-         call UTIL_STAT(kunit, ifile_size)
+         CALL UTIL_STAT(KUNIT, IFILE_SIZE)
 
 !         if (ifile_size >= 8) then
 !            call PBREAD2(kunit, i_tmp, size(tmp), iret_pbio)
@@ -112,19 +112,19 @@
 !            call PBSEEK(kunit, 0, 0, iret_pbio)
 !         endif
 
-         i_info(1) = ifile_size
+         I_INFO(1) = IFILE_SIZE
 !         i_info(2) = iedition
-         i_info(2) = 2
+         I_INFO(2) = 2
 
-         do j=1,min(size(i_info),kinfo_len)
-            kinfo(j) = i_info(j)
-         enddo
+         DO J=1,MIN(SIZE(I_INFO),KINFO_LEN)
+            KINFO(J) = I_INFO(J)
+         ENDDO
 
-         if (mod(ifile_size,2) /= 0) then
-            kret = -4
-         endif
+         IF (MOD(IFILE_SIZE,2) /= 0) THEN
+            KRET = -4
+         ENDIF
 
-      endif
+      ENDIF
 
       IF (LHOOK) CALL DR_HOOK('OLDBUFR_OPEN',1,ZHOOK_HANDLE)
-      END SUBROUTINE oldBUFR_OPEN
+      END SUBROUTINE OLDBUFR_OPEN

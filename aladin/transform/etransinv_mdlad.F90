@@ -1,4 +1,4 @@
-SUBROUTINE ETRANSINV_MDLAD(PSPVOR,PSPDIV,PSPSP,PSPHV,PSPGFL,&
+SUBROUTINE ETRANSINV_MDLAD(YDGMV,PSPVOR,PSPDIV,PSPSP,PSPHV,PSPGFL,&
  & PGMV,PGMVS,PGFL,LDERR,PSPMEANU,PSPMEANV)  
 
 !**** *TRANSINV_MDLAD * - Inverse transforms for model (adjoint)
@@ -44,8 +44,10 @@ SUBROUTINE ETRANSINV_MDLAD(PSPVOR,PSPDIV,PSPSP,PSPHV,PSPGFL,&
 !        O.Spaniel     Oct-2004 phasing for AL29
 !        A,Bogatchev 14-04-2013 coherence with modified modules
 !        B. Bochenek (Apr 2015): Phasing: update
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -54,12 +56,12 @@ USE YOMDIMF  , ONLY : YRDIMF
 USE YOMMP    , ONLY : YRMP
 USE YOMMP0   , ONLY : MYSETV
 USE YOM_YGFL , ONLY : YGFL
-USE YOMGMV   , ONLY : YRGMV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 REAL(KIND=JPRB),INTENT(OUT)   :: PSPVOR(:,:)
 REAL(KIND=JPRB),INTENT(OUT)   :: PSPDIV(:,:)
 REAL(KIND=JPRB),INTENT(INOUT) :: PSPSP(:) 
@@ -71,9 +73,7 @@ REAL(KIND=JPRB),INTENT(IN)    :: PGFL(:,:,:,:)
 LOGICAL        ,INTENT(IN)    :: LDERR 
 REAL(KIND=JPRB),INTENT(OUT)   :: PSPMEANU(:)
 REAL(KIND=JPRB),INTENT(OUT)   :: PSPMEANV(:)
-
 !     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZSP(1,YRDIM%NSPEC2)
 INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3,ISTGMV,IENGMV,IDIMGMVS,ISTUV,IENUV
 INTEGER(KIND=JPIM) :: IVSETSC(1)
@@ -87,7 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_MDLAD',0,ZHOOK_HANDLE)
 ASSOCIATE( &
- & YT0=>YRGMV%YT0, NRESOL=>YRDIM%NRESOL, &
+ & YT0=>YDGMV%YT0, NRESOL=>YRDIM%NRESOL, &
  & LVOR=>YRDIMF%LVOR, LUVDER=>YRDIMF%LUVDER, &
  & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
  & NBSETLEV=>YRMP%NBSETLEV, NBSETSP=>YRMP%NBSETSP)

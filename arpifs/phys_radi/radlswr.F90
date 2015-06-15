@@ -9,7 +9,7 @@ SUBROUTINE RADLSWR &
  &  PTH  , PT    , PTS  ,&
  &  PEMIT, PFCT  , PFLT , PFCS , PFLS  , PFRSOD, PFRTED, PFRSODC, PFRTEDC ,&
  &  PSUDU, PUVDF , PPARF, PPARCF, PTINCF, &
- &  PFDIR, PCDIR , PLwDerivative, PSwDiffuseBand, PSwDirectBand)
+ &  PFDIR, PCDIR , PLWDERIVATIVE, PSWDIFFUSEBAND, PSWDIRECTBAND)
 
 !**** *RADLSWR* - INTERFACE TO ECMWF McICA LW AND SW RADIATION SCHEMES 
 
@@ -217,13 +217,13 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR(KLON) , PCDIR(KLON)
 ! scheme.  Note that this version uses the convention of level index
 ! increasing downwards, unlike the local variable ZLwDerivative
 ! that is returned from the LW radiation scheme.
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLwDerivative(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLWDERIVATIVE(KLON,KLEV+1) 
 
 ! Surface diffuse and direct downwelling shortwave flux in each
 ! shortwave albedo band, used in RADINTG to update the surface fluxes
 ! accounting for high-resolution albedo information
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSwDiffuseBand(KLON,YRERAD%NSW)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSwDirectBand(KLON,YRERAD%NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIFFUSEBAND(KLON,YRERAD%NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIRECTBAND(KLON,YRERAD%NSW)
 
 !     -----------------------------------------------------------------
 
@@ -262,7 +262,7 @@ INTEGER(KIND=JPIM) :: ICLIM
 ! convention of level index increasing upwards; PLwDerivative is
 ! the version passed back to the caller of this function that uses the
 ! model convention of level index increasing downwards.
-REAL(KIND=JPRB) :: ZLwDerivative(KLON,KLEV+1) 
+REAL(KIND=JPRB) :: ZLWDERIVATIVE(KLON,KLEV+1) 
 
 INTEGER(KIND=JPIM) :: IFLAG, IK, ILW16, ISW, ISW14
 INTEGER(KIND=JPIM) :: JK, JKL, JKLP1, JKP1, JL, JRTM, JSW
@@ -275,7 +275,7 @@ REAL(KIND=JPRB) :: ZIWGKG, ZSWGKG, ZLWGKG, ZRWGKG,&
  & ZTOI, ZTOL, ZTOR, ZDPOG, ZPODT  
 REAL(KIND=JPRB) :: ZALND, ZASEA, ZDEN, ZNTOT, ZNUM, Z1RADI, Z1RADL,&
  & ZBETAI, ZOMGI, ZOMGP, ZFDEL, ZTCELS, ZFSR, ZAIWC, ZBIWC, ZEXPN, ZRELVNT,&
- & ZDefRe, ZRefDe, ZEXTCF, Z1MOMG, ZRSAIA, ZRSAID, ZRSAIE, ZRSAIF, ZRSAIG, ZRSALD, ZRSAIO
+ & ZDEFRE, ZREFDE, ZEXTCF, Z1MOMG, ZRSAIA, ZRSAID, ZRSAIE, ZRSAIF, ZRSAIG, ZRSALD, ZRSAIO
 
 REAL(KIND=JPRB) :: ZSALBD(KLON,14)     , ZSALBP(KLON,14)
 REAL(KIND=JPRB) :: ZSTAUC(KLON,14,KLEV), ZSASYC(KLON,14,KLEV), ZSOMGC(KLON,14,KLEV)
@@ -611,7 +611,7 @@ IF ( IACTAERO >= 12 .AND. NAERCLD > 0 ) THEN
       IF ( ZRELVNT > 0._JPRB ) THEN
         ZCCN(JL,JK) = MIN( 1743._JPRB, MAX( 32._JPRB, ZCCN0(JL) ))
 !-- ZRE_LIQ for subsequent radiative computations (in um once multiplied by 1.E+06)
-        ZRE_LIQ(JL,JK) = 1.E+06_JPRB*(2.387e-10_JPRB*ZRHO(JL,JK)*ZQLWP(JL,JK)/ZCCN(JL,JK))**0.333_JPRB
+        ZRE_LIQ(JL,JK) = 1.E+06_JPRB*(2.387E-10_JPRB*ZRHO(JL,JK)*ZQLWP(JL,JK)/ZCCN(JL,JK))**0.333_JPRB
       ENDIF
     ENDDO
   ENDDO
@@ -680,8 +680,8 @@ ENDIF
 !*         1.3    EFFECTIVE RADII AND PARTICLE SIZE
 !                 ---------------------------------
 
-ZRefDe = RRe2De 
-ZDefRe = 1.0_JPRB / ZRefDe
+ZREFDE = RRE2DE 
+ZDEFRE = 1.0_JPRB / ZREFDE
 
 DO JL=KIDIA,KFDIA
   IF (NMINICE == 0) THEN
@@ -811,19 +811,19 @@ DO JK=1,KLEV
     IF (NRADIP == 0) THEN
 !-- fixed 40 micron effective radius
       ZRADIP(JL)= 40.0_JPRB
-      ZDESR(JL)= ZdefRe * ZRADIP(JL)
+      ZDESR(JL)= ZDEFRE * ZRADIP(JL)
       
     ELSEIF (NRADIP == 1) THEN 
 !-- old formulation based on Liou & Ou (1994) temperature (40-130microns)    
       ZRADIP(JL)=MAX(ZRADIP(JL), 40.0_JPRB)
       ZRADIP(JL)=MIN(ZRADIP(JL),130.0_JPRB)
-      ZDESR(JL)= ZdefRe * ZRADIP(JL)
+      ZDESR(JL)= ZDEFRE * ZRADIP(JL)
       
     ELSEIF (NRADIP == 2) THEN  
 !-- formulation following Jakob, Klein modifications to ice content    
       ZRADIP(JL)=MAX(ZRADIP(JL),30.0_JPRB)
       ZRADIP(JL)=MIN(ZRADIP(JL),60.0_JPRB)
-      ZDESR(JL)= ZDefRe * ZRADIP(JL)
+      ZDESR(JL)= ZDEFRE * ZRADIP(JL)
  
     ELSEIF (NRADIP == 3  ) THEN
 !- ice particle effective radius =f(T,IWC) from Sun and Rikus (1999)
@@ -837,10 +837,10 @@ DO JK=1,KLEV
         ZBIWC = 0.7957_JPRB * (ZIWC(JL,JK)+ZSWC(JL,JK))**0.2535_JPRB
         ZDESR(JL) = ZFSR * (ZAIWC + ZBIWC*ZTEMPC)
         ZDESR(JL) = MIN ( MAX( ZDESR(JL), ZMINICE(JL)), 155.0_JPRB)
-        ZRADIP(JL)= ZRefDe * ZDESR(JL)
+        ZRADIP(JL)= ZREFDE * ZDESR(JL)
       ELSE
         ZDESR(JL) = 80.0_JPRB
-        ZRADIP(JL)= ZRefDe * ZDESR(JL)
+        ZRADIP(JL)= ZREFDE * ZDESR(JL)
       ENDIF  
     ENDIF  
     
@@ -870,7 +870,7 @@ ENDDO
 ! ZASSW(:,:,:)=0._JPRB
 ! ZOMSW(:,:,:)=0._JPRB
 
-IF (NMcICA /= 0) THEN 
+IF (NMCICA /= 0) THEN 
   DO JL=KIDIA,KFDIA  ! Already defined above
     ZGLON(JL)=PGELAM(JL)*180._JPRB*ZRPI
   ENDDO
@@ -880,13 +880,13 @@ IF (NMcICA /= 0) THEN
 !*         2.1    SPECIFYING THE McICA CONFIGURATION
 !                 ----------------------------------
 
-  IF (NMcICA == 1) THEN
+  IF (NMCICA == 1) THEN
 
 !-- equivalent PPH_MAXRAN
 
-    LLCONST_RE= .true.
-    LLMAXRAN  = .true.
-    LLPPH     = .true.
+    LLCONST_RE= .TRUE.
+    LLMAXRAN  = .TRUE.
+    LLPPH     = .TRUE.
 
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA  
@@ -900,13 +900,13 @@ IF (NMcICA /= 0) THEN
       ENDDO
     ENDDO
 
-  ELSEIF (NMcICA == 2) THEN
+  ELSEIF (NMCICA == 2) THEN
 
 !-- equivalent GWTSA with Nu=1
 
-    LLCONST_RE= .true.
-    LLMAXRAN  = .false.
-    LLPPH     = .false.
+    LLCONST_RE= .TRUE.
+    LLMAXRAN  = .FALSE.
+    LLPPH     = .FALSE.
 
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
@@ -935,7 +935,7 @@ IF (NMcICA /= 0) THEN
 !   outputs are ZQL_SL, ZQI_SL, and ICLDLW an index 0 or 1 for each layer and each g-point
 
 !-- call cloud generator to create ICOLS=JPGLW for LW computations
-  CALL McICA_CLD_GEN &
+  CALL MCICA_CLD_GEN &
     &( ZCLFR  , ZQLWP, ZQIWP, ZQSWP, ZLC_CF, ZLC_CW, ZGLAT , ZGLON, &
     & ZSIGQCW, PT   , PAP , KLON  , KIDIA , KFDIA, KLEV, JPGLW, &
     & LLPPH   , LLMAXRAN, &
@@ -979,7 +979,7 @@ IF (NMcICA /= 0) THEN
   ENDDO
 
 !-- call cloud generator to create ICOLS=JPGSW for SW computations
-  CALL McICA_CLD_GEN &
+  CALL MCICA_CLD_GEN &
     &( ZCLFR  , ZQLWP, ZQIWP, ZQSWP, ZLC_CF, ZLC_CW, ZGLAT , ZGLON, &
     & ZSIGQCW, PT   , PAP , KLON  , KIDIA , KFDIA, KLEV, JPGSW, &
     & LLPPH   , LLMAXRAN, &
@@ -1646,7 +1646,7 @@ IF (.NOT.LPHYLIN) THEN
 
       ICOLS=JPGLW
 
-      CALL RRTM_RRTM_140GP_McICA &
+      CALL RRTM_RRTM_140GP_MCICA &
        &( KIDIA, KFDIA, KLON , KLEV, ICOLS, ICLDLW ,&
        &  ZAER , PAPH , PAP  , ZAERTAUL, ZAERASYL, ZAEROMGL, &
        &  PTS  , PTH  , PT   , &
@@ -1654,7 +1654,7 @@ IF (.NOT.LPHYLIN) THEN
        &  PQ   , PCO2 , PCH4 , PN2O, PNO2 , PC11, PC12, PC22, PCL4, &
        &  ZOZN , ZLWFC , ZTOLW , ZCLDLW, &
        &  ZEMIT, ZFLUX, ZFLUC, &
-       &  ZLwDerivative)  
+       &  ZLWDERIVATIVE)  
 
     ENDIF
 
@@ -1671,9 +1671,9 @@ IF (.NOT.LPHYLIN) THEN
 ! If the partial derivatives are not required then we should not write
 ! to PLwDerivative since it may not have been allocated in
 ! RADINTG
-    IF (LApproxLwUpdate) THEN
+    IF (LAPPROXLWUPDATE) THEN
        DO JL=KIDIA,KFDIA
-          PLwDerivative(JL,JK) = ZLwDerivative(JL,IK)
+          PLWDERIVATIVE(JL,JK) = ZLWDERIVATIVE(JL,IK)
        ENDDO
     ENDIF
   ENDDO
@@ -1739,14 +1739,14 @@ ELSE
     WRITE(NULOUT,FMT='("MU0 ",20F7.1)') (ZMU0(JL),JL=KIDIA,KFDIA)
   ENDIF
 
-  CALL SRTM_SRTM_224GP_McICA &
+  CALL SRTM_SRTM_224GP_MCICA &
    & ( KIDIA , KFDIA , KLON  , KLEV , ISW , ICOLS , ICLDSW ,&
    &   ZAER  , ZSALBD, ZSALBP, PAPH , PAP , ZAERTAUS, ZAERASYS, ZAEROMGS, &
    &   PTS   , PTH   , PT    , &
    &   PQ    , PCO2  , PCH4  , PN2O , PNO2, ZOZN  , ZMU0  ,&
    &   ZSWFC , ZTOSW , ZASSW , ZOMSW,&
    &   ZFSUX , ZFSUC , ZFUVF , ZFUVC,ZPARF, ZPARCF, ZSUDU ,&
-   &   ZFDIR , ZCDIR , ZFDIF , ZCDIF, PSwDiffuseBand, PSwDirectBand )  
+   &   ZFDIR , ZCDIR , ZFDIF , ZCDIF, PSWDIFFUSEBAND, PSWDIRECTBAND )  
 
 ENDIF
  

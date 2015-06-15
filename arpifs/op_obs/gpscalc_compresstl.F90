@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_compresstl(KLEV,PRES,PRES_PRIME,PTEMP,PTEMP_PRIME,PQ,PQ_PRIME,&
+SUBROUTINE GPSCALC_COMPRESSTL(KLEV,PRES,PRES_PRIME,PTEMP,PTEMP_PRIME,PQ,PQ_PRIME,&
 &PZCOMP_MIX,PZCOMP_MIX_PRIME,PZCOMP_DRY_INV,PZCOMP_DRY_INV_PRIME, &
 &PZCOMP_WET_INV,PZCOMP_WET_INV_PRIME)
 
@@ -42,7 +42,7 @@ SUBROUTINE gpscalc_compresstl(KLEV,PRES,PRES_PRIME,PTEMP,PTEMP_PRIME,PQ,PQ_PRIME
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCST, ONLY : rmv, rmd   
+USE YOMCST, ONLY : RMV, RMD   
 
 IMPLICIT NONE
 
@@ -62,143 +62,143 @@ REAL(KIND=JPRB),INTENT(OUT) :: PZCOMP_WET_INV_PRIME(KLEV)  ! inverse water vapou
 
 ! local variables
 
-INTEGER(KIND=JPIM) :: i
-REAL(KIND=JPRB) :: zcomp1(KLEV),zcomp2(KLEV),zcomp3(KLEV)
-REAL(KIND=JPRB) :: zcomp1_prime(KLEV),zcomp2_prime(KLEV),zcomp3_prime(KLEV)
-REAL(KIND=JPRB) :: zpd,zpwet,ztc,zx,zpot
-REAL(KIND=JPRB) :: zpd_prime,zpwet_prime,ztc_prime,zx_prime,zpot_prime
-REAL(KIND=JPRB) :: zterm1,zterm2,zterm3
-REAL(KIND=JPRB) :: zterm1_prime,zterm2_prime,zterm3_prime
-REAL(KIND=JPRB) :: z_eps
+INTEGER(KIND=JPIM) :: I
+REAL(KIND=JPRB) :: ZCOMP1(KLEV),ZCOMP2(KLEV),ZCOMP3(KLEV)
+REAL(KIND=JPRB) :: ZCOMP1_PRIME(KLEV),ZCOMP2_PRIME(KLEV),ZCOMP3_PRIME(KLEV)
+REAL(KIND=JPRB) :: ZPD,ZPWET,ZTC,ZX,ZPOT
+REAL(KIND=JPRB) :: ZPD_PRIME,ZPWET_PRIME,ZTC_PRIME,ZX_PRIME,ZPOT_PRIME
+REAL(KIND=JPRB) :: ZTERM1,ZTERM2,ZTERM3
+REAL(KIND=JPRB) :: ZTERM1_PRIME,ZTERM2_PRIME,ZTERM3_PRIME
+REAL(KIND=JPRB) :: Z_EPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! parameters from the Davis paper
 
-REAL(KIND=JPRB), PARAMETER :: za0=1.58123E-6_JPRB
-REAL(KIND=JPRB), PARAMETER :: za1=-2.91331E-8_JPRB
-REAL(KIND=JPRB), PARAMETER :: za2=1.1043E-10_JPRB
-REAL(KIND=JPRB), PARAMETER :: zb0=5.707E-6_JPRB
-REAL(KIND=JPRB), PARAMETER :: zb1=-2.051E-8_JPRB
-REAL(KIND=JPRB), PARAMETER :: zc0=1.9898E-4_JPRB
-REAL(KIND=JPRB), PARAMETER :: zc1=-2.376E-6_JPRB
-REAL(KIND=JPRB), PARAMETER :: zd=1.83E-11_JPRB
-REAL(KIND=JPRB), PARAMETER :: ze=-0.765E-8_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZA0=1.58123E-6_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZA1=-2.91331E-8_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZA2=1.1043E-10_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZB0=5.707E-6_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZB1=-2.051E-8_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZC0=1.9898E-4_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZC1=-2.376E-6_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZD=1.83E-11_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZE=-0.765E-8_JPRB
 
 
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_COMPRESSTL',0,ZHOOK_HANDLE)
 
-z_eps = rmv/rmd
+Z_EPS = RMV/RMD
 
-DO i = 1,KLEV
+DO I = 1,KLEV
 
 ! Temp in celcius
    
-   ztc = PTEMP(i) - 273.15_JPRB
+   ZTC = PTEMP(I) - 273.15_JPRB
    
-   ztc_prime = PTEMP_PRIME(i)
+   ZTC_PRIME = PTEMP_PRIME(I)
    
 
 ! calculate the water vapour and dry pressure
 
-   zpwet = PRES(i) * PQ(i) / (z_eps + (1.0_JPRB - z_eps)*PQ(i))
+   ZPWET = PRES(I) * PQ(I) / (Z_EPS + (1.0_JPRB - Z_EPS)*PQ(I))
 
-   zpwet_prime = zpwet/PRES(i)*PRES_PRIME(i) &
-             & + PRES(i)*z_eps/(z_eps + (1.0_JPRB - z_eps)*PQ(i))**2*PQ_PRIME(i)   
+   ZPWET_PRIME = ZPWET/PRES(I)*PRES_PRIME(I) &
+             & + PRES(I)*Z_EPS/(Z_EPS + (1.0_JPRB - Z_EPS)*PQ(I))**2*PQ_PRIME(I)   
 
 ! dry pressure
 
-   zpd = PRES(i) - zpwet
+   ZPD = PRES(I) - ZPWET
 
-   zpd_prime = PRES_PRIME(i) - zpwet_prime 
+   ZPD_PRIME = PRES_PRIME(I) - ZPWET_PRIME 
 
-   zterm1 = za0+ztc*(za1+ztc*za2)
+   ZTERM1 = ZA0+ZTC*(ZA1+ZTC*ZA2)
 
-   zterm1_prime = (za1+2.0_JPRB*ztc*za2)*ztc_prime
+   ZTERM1_PRIME = (ZA1+2.0_JPRB*ZTC*ZA2)*ZTC_PRIME
 
-   zterm2 = zb0+zb1*ztc
+   ZTERM2 = ZB0+ZB1*ZTC
    
-   zterm2_prime = zb1*ztc_prime
+   ZTERM2_PRIME = ZB1*ZTC_PRIME
    
-   zterm3 = zc0+zc1*ztc
+   ZTERM3 = ZC0+ZC1*ZTC
    
-   zterm3_prime = zc1*ztc_prime
+   ZTERM3_PRIME = ZC1*ZTC_PRIME
    
 ! compressibility of moist air
   
-   zpot = PRES(i)/PTEMP(i)
+   ZPOT = PRES(I)/PTEMP(I)
   
-   zpot_prime = zpot/PRES(i)*PRES_PRIME(i) - zpot/PTEMP(i)*PTEMP_PRIME(i)
+   ZPOT_PRIME = ZPOT/PRES(I)*PRES_PRIME(I) - ZPOT/PTEMP(I)*PTEMP_PRIME(I)
   
-   zx = zpwet/PRES(i)
+   ZX = ZPWET/PRES(I)
  
-   zx_prime = 1.0_JPRB/PRES(i)*zpwet_prime - zx/PRES(i)*PRES_PRIME(i) 
+   ZX_PRIME = 1.0_JPRB/PRES(I)*ZPWET_PRIME - ZX/PRES(I)*PRES_PRIME(I) 
  
-   zcomp1(i) = 1.0_JPRB - zpot*(zterm1 + zx*(zterm2 + zx*zterm3)) 
+   ZCOMP1(I) = 1.0_JPRB - ZPOT*(ZTERM1 + ZX*(ZTERM2 + ZX*ZTERM3)) 
    
-   zcomp1_prime(i) = -(zterm1 + zx*(zterm2 + zx*zterm3))*zpot_prime  &
-                &   -zpot*(zterm1_prime + (zterm2 + 2.0_JPRB*zx*zterm3)*zx_prime  &
-                &   +zx*(zterm2_prime + zx*zterm3_prime))   
+   ZCOMP1_PRIME(I) = -(ZTERM1 + ZX*(ZTERM2 + ZX*ZTERM3))*ZPOT_PRIME  &
+                &   -ZPOT*(ZTERM1_PRIME + (ZTERM2 + 2.0_JPRB*ZX*ZTERM3)*ZX_PRIME  &
+                &   +ZX*(ZTERM2_PRIME + ZX*ZTERM3_PRIME))   
    
-   zcomp1(i) = zcomp1(i) + zpot**2*(zd + zx**2*ze)
+   ZCOMP1(I) = ZCOMP1(I) + ZPOT**2*(ZD + ZX**2*ZE)
    
-   zcomp1_prime(i) = zcomp1_prime(i) + 2.0_JPRB*zpot*(zd + zx**2*ze)*zpot_prime + &
-                   & 2.0_JPRB*zpot**2*zx*ze*zx_prime   
+   ZCOMP1_PRIME(I) = ZCOMP1_PRIME(I) + 2.0_JPRB*ZPOT*(ZD + ZX**2*ZE)*ZPOT_PRIME + &
+                   & 2.0_JPRB*ZPOT**2*ZX*ZE*ZX_PRIME   
    
         
 ! compressibility for dry air
    
-   zpot = zpd/PTEMP(i)
+   ZPOT = ZPD/PTEMP(I)
    
-   zpot_prime = zpot/zpd*zpd_prime - zpot/PTEMP(i)*PTEMP_PRIME(i)
+   ZPOT_PRIME = ZPOT/ZPD*ZPD_PRIME - ZPOT/PTEMP(I)*PTEMP_PRIME(I)
     
-   zcomp2(i) = 1.0_JPRB - zpot*(zterm1 - zpot*zd)
+   ZCOMP2(I) = 1.0_JPRB - ZPOT*(ZTERM1 - ZPOT*ZD)
    
-   zcomp2_prime(i) = - (zterm1 - 2.0_JPRB*zpot*zd)*zpot_prime  & 
-                   & - zpot*zterm1_prime     
+   ZCOMP2_PRIME(I) = - (ZTERM1 - 2.0_JPRB*ZPOT*ZD)*ZPOT_PRIME  & 
+                   & - ZPOT*ZTERM1_PRIME     
    
 ! compressibility of water vapour
 
-   zpot = zpwet/PTEMP(i)
+   ZPOT = ZPWET/PTEMP(I)
    
-   zpot_prime = zpwet_prime/PTEMP(i) - zpot/PTEMP(i)*PTEMP_PRIME(i)
+   ZPOT_PRIME = ZPWET_PRIME/PTEMP(I) - ZPOT/PTEMP(I)*PTEMP_PRIME(I)
    
-   zcomp3(i) = 1.0_JPRB - zpot*(zterm1 + zterm2 + zterm3 - zpot*(zd+ze))
+   ZCOMP3(I) = 1.0_JPRB - ZPOT*(ZTERM1 + ZTERM2 + ZTERM3 - ZPOT*(ZD+ZE))
    
-   zcomp3_prime(i) = -(zterm1 + zterm2 + zterm3 - 2.0_JPRB*zpot*(zd+ze))*zpot_prime &
-                   & -zpot*(zterm1_prime + zterm2_prime + zterm3_prime)     
+   ZCOMP3_PRIME(I) = -(ZTERM1 + ZTERM2 + ZTERM3 - 2.0_JPRB*ZPOT*(ZD+ZE))*ZPOT_PRIME &
+                   & -ZPOT*(ZTERM1_PRIME + ZTERM2_PRIME + ZTERM3_PRIME)     
    
 ENDDO   
 
 ! 
     
-DO i = 1, KLEV
+DO I = 1, KLEV
 
-   IF (i == 1) THEN
+   IF (I == 1) THEN
    
-      PZCOMP_MIX(i) = zcomp1(i)
+      PZCOMP_MIX(I) = ZCOMP1(I)
       
-      PZCOMP_MIX_PRIME(i) = zcomp1_prime(i)
+      PZCOMP_MIX_PRIME(I) = ZCOMP1_PRIME(I)
          
    ELSE
   
 ! use the mean value of the i and (i-1) levels
    
-      PZCOMP_MIX(i) = 0.5_JPRB*(zcomp1(i)+zcomp1(i-1))
+      PZCOMP_MIX(I) = 0.5_JPRB*(ZCOMP1(I)+ZCOMP1(I-1))
       
-      PZCOMP_MIX_PRIME(i) = 0.5_JPRB*(zcomp1_prime(i)+zcomp1_prime(i-1))
+      PZCOMP_MIX_PRIME(I) = 0.5_JPRB*(ZCOMP1_PRIME(I)+ZCOMP1_PRIME(I-1))
       
    ENDIF    
    
 ! return the inverse of the compresibility for dry air + vapour   
    
-   PZCOMP_DRY_INV(i) = 1.0_JPRB/zcomp2(i)
+   PZCOMP_DRY_INV(I) = 1.0_JPRB/ZCOMP2(I)
    
-   PZCOMP_DRY_INV_PRIME(i) = - 1.0_JPRB/zcomp2(i)**2*zcomp2_prime(i)
+   PZCOMP_DRY_INV_PRIME(I) = - 1.0_JPRB/ZCOMP2(I)**2*ZCOMP2_PRIME(I)
    
-   PZCOMP_WET_INV(i) = 1.0_JPRB/zcomp3(i)
+   PZCOMP_WET_INV(I) = 1.0_JPRB/ZCOMP3(I)
 
-   PZCOMP_WET_INV_PRIME(i) = -1.0_JPRB/zcomp3(i)**2*zcomp3_prime(i)
+   PZCOMP_WET_INV_PRIME(I) = -1.0_JPRB/ZCOMP3(I)**2*ZCOMP3_PRIME(I)
 
 !!   PZCOMP_DRY_INV(i) = 1.0_JPRB
    

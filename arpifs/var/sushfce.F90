@@ -1,4 +1,4 @@
-SUBROUTINE SUSHFCE(KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
+SUBROUTINE SUSHFCE(YDSURF,KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
 
 !**** *SUSHFCE*  - ROUTINE FOR GENERATING BACKGROUND ERRORS OF
 !****              HUMIDITY.
@@ -47,8 +47,10 @@ SUBROUTINE SUSHFCE(KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
 !      L.Berre       01-Jun-2010 If LRDQERR.AND.LREDNMCQ, then inflation and
 !                                set low stratospheric values
 !      K. Yessad (Nov 2012): call GPHPRE.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -61,20 +63,18 @@ USE YOMCT0   , ONLY : LECMWF
 USE YOMVERT  , ONLY : YRVAB
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMGRIB  , ONLY : NGRBQ
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(YRDIM%NPROMA,YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0(YRDIM%NPROMA,YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(YRDIM%NPROMA) 
-
 !     ------------------------------------------------------------------
-
 REAL(KIND=JPRB),TARGET  :: ZFCE   (YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 REAL(KIND=JPRB),POINTER :: ZFCEQ  (:,:)
 
@@ -105,7 +105,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUSHFCE',0,ZHOOK_HANDLE)
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
  & NFLEVG=>YRDIMV%NFLEVG, &
- & SD_VF=>YRSURF%SD_VF, YSD_VF=>YRSURF%YSD_VF)
+ & SD_VF=>YDSURF%SD_VF, YSD_VF=>YDSURF%YSD_VF)
 !     ------------------------------------------------------------------
 
 !*    0.1   SET-UP

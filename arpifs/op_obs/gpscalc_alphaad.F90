@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_alphaAD(K_NOBS,K_NLEV,P_ROC,P_A,P_REFRAC,P_REFRAC_HAT, &
+SUBROUTINE GPSCALC_ALPHAAD(K_NOBS,K_NLEV,P_ROC,P_A,P_REFRAC,P_REFRAC_HAT, &
                          & P_NR,P_NR_HAT,P_TEMP,P_TEMP_HAT,P_ALPHA_HAT)
 
 
@@ -71,7 +71,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_TEMP_HAT(K_NLEV) ! temp on model levs
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_ALPHA_HAT(K_NOBS) ! bending angle
 ! local variables
 
-INTEGER(KIND=JPIM) :: i,I_N,ibot,jbot,I_KBOT  ! counters
+INTEGER(KIND=JPIM) :: I,I_N,IBOT,JBOT,I_KBOT  ! counters
 REAL(KIND=JPRB) :: Z_KVAL(K_NLEV-1)           ! refractivity decay rates
 REAL(KIND=JPRB) :: Z_KVAL_SAVE(K_NLEV-1)      ! refractivity decay rates
 REAL(KIND=JPRB) :: Z_KVAL_HAT(K_NLEV-1)       ! Adjoint "
@@ -145,13 +145,13 @@ ZED(:) = P_NR(:) - P_ROC
 
 ! calculate the exponential decay rate between levels
 
-jbot = 1
+JBOT = 1
 
 DO
 
-  IF (P_REFRAC(jbot) > 0.0_JPRB .AND. P_NR(jbot) > 0.0_JPRB) EXIT
+  IF (P_REFRAC(JBOT) > 0.0_JPRB .AND. P_NR(JBOT) > 0.0_JPRB) EXIT
 
-  jbot = jbot + 1
+  JBOT = JBOT + 1
 
 ENDDO
 
@@ -159,7 +159,7 @@ ENDDO
 
 I_KBOT = K_NLEV
 
-DO i=K_NLEV,jbot+1,-1
+DO I=K_NLEV,JBOT+1,-1
 
   IF ((P_NR(I_KBOT) - P_NR(I_KBOT-1)) < 10.0_JPRB) EXIT
 
@@ -167,35 +167,35 @@ DO i=K_NLEV,jbot+1,-1
 
 ENDDO
 
-jbot = MAX(jbot,I_KBOT)
+JBOT = MAX(JBOT,I_KBOT)
 
 ! calculate the exponential decay rate between levels
 
-DO i=jbot,K_NLEV-1
+DO I=JBOT,K_NLEV-1
 
-  Z_KVAL(i) = LOG(P_REFRAC(i)/P_REFRAC(i+1)) / &
-   & MAX(1.0_JPRB,(P_NR(i+1)-P_NR(i)))
+  Z_KVAL(I) = LOG(P_REFRAC(I)/P_REFRAC(I+1)) / &
+   & MAX(1.0_JPRB,(P_NR(I+1)-P_NR(I)))
 
 ! store this value for "IF" statement in adjoint code
 
-  Z_KVAL_SAVE(i) = Z_KVAL(i)
+  Z_KVAL_SAVE(I) = Z_KVAL(I)
 
-  Z_KVAL(i) = MAX(1.0E-6_JPRB,Z_KVAL(i))
+  Z_KVAL(I) = MAX(1.0E-6_JPRB,Z_KVAL(I))
 
 ! introduce maximum refractivity gradient SBH
 
-  Z_KVAL(i) = MIN(Z_KVAL(i), (0.157_JPRB/P_REFRAC(i)))
+  Z_KVAL(I) = MIN(Z_KVAL(I), (0.157_JPRB/P_REFRAC(I)))
 
 ! for new refractivity terms
 
-  Z_NR_MID(i)   = 0.5_JPRB*(P_NR(i) + P_NR(i+1))
+  Z_NR_MID(I)   = 0.5_JPRB*(P_NR(I) + P_NR(I+1))
 
-  Z_TEMP_MID(i) = 0.5_JPRB*(P_TEMP(i) + P_TEMP(i+1))
+  Z_TEMP_MID(I) = 0.5_JPRB*(P_TEMP(I) + P_TEMP(I+1))
 
-  Z_BETA(i)     = (P_TEMP(i+1) - P_TEMP(i))/ &
-  & MAX(1.0_JPRB,((P_NR(i+1) - P_NR(i))))
+  Z_BETA(I)     = (P_TEMP(I+1) - P_TEMP(I))/ &
+  & MAX(1.0_JPRB,((P_NR(I+1) - P_NR(I))))
 
-  Z_DVAL(i) = (P_NR(i) -Z_NR_MID(i))**2
+  Z_DVAL(I) = (P_NR(I) -Z_NR_MID(I))**2
 
 
 ENDDO
@@ -206,46 +206,46 @@ Z_ROOT_PI  = SQRT(RPI)
 
 DO I_N=K_NOBS,1,-1
 
-  IF (P_A(I_N) < P_NR(jbot) .OR. P_A(I_N) > P_NR(K_NLEV) .OR. P_A(I_N) == RMDI) CYCLE
+  IF (P_A(I_N) < P_NR(JBOT) .OR. P_A(I_N) > P_NR(K_NLEV) .OR. P_A(I_N) == RMDI) CYCLE
 
   Z_ROOT_2A = SQRT(2.0_JPRB*P_A(I_N))
 
-  ibot = jbot
+  IBOT = JBOT
 
   DO
 
-    IF ((P_NR(ibot+1) - P_A(I_N)) > 1.0_JPRB .OR. ibot == K_NLEV-1) EXIT
+    IF ((P_NR(IBOT+1) - P_A(I_N)) > 1.0_JPRB .OR. IBOT == K_NLEV-1) EXIT
 
-    ibot=ibot+1
+    IBOT=IBOT+1
 
   ENDDO
 
 !  set bending angle value
 
-  DO i = K_NLEV-1,ibot,-1
+  DO I = K_NLEV-1,IBOT,-1
 
 
-    Z_REF_LOW = P_REFRAC(i)
+    Z_REF_LOW = P_REFRAC(I)
 
-    Z_NR_LOW  = P_NR(i)
+    Z_NR_LOW  = P_NR(I)
 
 
 ! limits used in the error function
 
-    IF ((P_REFRAC(i+1)-P_REFRAC(i)) > -1.0E-10_JPRB) THEN
+    IF ((P_REFRAC(I+1)-P_REFRAC(I)) > -1.0E-10_JPRB) THEN
 !
 ! Allow the refractivity to increase with height when calculating bending angle
 ! Occurs in ~ 8% of cases.
 
 ! Assume a constant gradient
 
-       ZDN_DX = (P_REFRAC(i+1)-P_REFRAC(i))/(P_NR(i+1)-P_NR(i))
+       ZDN_DX = (P_REFRAC(I+1)-P_REFRAC(I))/(P_NR(I+1)-P_NR(I))
 
-       Z_TUP = SQRT( P_NR(i+1)-P_A(I_N))
+       Z_TUP = SQRT( P_NR(I+1)-P_A(I_N))
 
        Z_TLOW = 0.0_JPRB
 
-       IF (i > ibot)  Z_TLOW = SQRT( P_NR(i)-P_A(I_N))
+       IF (I > IBOT)  Z_TLOW = SQRT( P_NR(I)-P_A(I_N))
 
        Z_DALPHA  = - 2.0E-6_JPRB*SQRT(2.0_JPRB*P_A(I_N))* ZDN_DX*(Z_TUP-Z_TLOW)
 
@@ -253,41 +253,41 @@ DO I_N=K_NOBS,1,-1
 
 ! normal calculation
 
-       Z_TUP = SQRT(Z_KVAL(i)*(P_NR(i+1)-P_A(I_N)))
+       Z_TUP = SQRT(Z_KVAL(I)*(P_NR(I+1)-P_A(I_N)))
 
        Z_TLOW = 0.0_JPRB
 
-       IF (i > ibot) Z_TLOW = SQRT(Z_KVAL(i)*(P_NR(i)  -P_A(I_N)))
+       IF (I > IBOT) Z_TLOW = SQRT(Z_KVAL(I)*(P_NR(I)  -P_A(I_N)))
 
 ! re-written to remove error function calls.
 
-       IF (i == ibot) THEN
+       IF (I == IBOT) THEN
 
           ZERF_LOW = 0.0_JPRB
 
-          zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+          ZT = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
 
           ZERF_UP= &
-        & 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))
+        & 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ZT)*ZT)*ZT*EXP(-(Z_TUP*Z_TUP))
 
 
 
-       ELSEIF (i > ibot .AND. i < K_NLEV-1) THEN
+       ELSEIF (I > IBOT .AND. I < K_NLEV-1) THEN
 
 
 ! lower
 
-          zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW)
+          ZT = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW)
 
           ZERF_LOW = &
-        & 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW))
+        & 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ZT)*ZT)*ZT*EXP(-(Z_TLOW*Z_TLOW))
 
 ! upper
 
-          zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+          ZT = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
 
           ZERF_UP  = &
-        & 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))
+        & 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ZT)*ZT)*ZT*EXP(-(Z_TUP*Z_TUP))
 
        ELSE
 
@@ -295,62 +295,62 @@ DO I_N=K_NOBS,1,-1
 
           ZERF_UP = 1.0_JPRB
 
-          zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW)
+          ZT = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW)
 
           ZERF_LOW = &
-        & 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW))
+        & 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ZT)*ZT)*ZT*EXP(-(Z_TLOW*Z_TLOW))
 
        ENDIF
 
 ! new terms. If Z_BETA = 0.0, this should produce old result.
 
-       ZP1 = Z_KVAL(i)
+       ZP1 = Z_KVAL(I)
        ZP2 = 0.0_JPRB
        ZP3 = 0.0_JPRB
 
-       IF ( i < K_NLEV-1 .AND. ZED(i) > RINT_HEIGHT) THEN
+       IF ( I < K_NLEV-1 .AND. ZED(I) > RINT_HEIGHT) THEN
 
 ! below the model top
 
 
-          ZP1 = Z_KVAL(i)*(1.0_JPRB + Z_BETA(i)/Z_TEMP_MID(i)* &
-      & (0.5_JPRB*Z_KVAL(i)*((P_A(I_N)-Z_NR_MID(i))**2 - Z_DVAL(i)) -(P_A(I_N)-Z_NR_MID(i))))
+          ZP1 = Z_KVAL(I)*(1.0_JPRB + Z_BETA(I)/Z_TEMP_MID(I)* &
+      & (0.5_JPRB*Z_KVAL(I)*((P_A(I_N)-Z_NR_MID(I))**2 - Z_DVAL(I)) -(P_A(I_N)-Z_NR_MID(I))))
 
 
           ZP2 = &
-      & Z_KVAL(i)*Z_BETA(i)/Z_TEMP_MID(i)*(Z_KVAL(i)*(P_A(I_N)-Z_NR_MID(i))-1.0_JPRB)
+      & Z_KVAL(I)*Z_BETA(I)/Z_TEMP_MID(I)*(Z_KVAL(I)*(P_A(I_N)-Z_NR_MID(I))-1.0_JPRB)
 
 
           ZP3 =  &
-      &   0.5_JPRB*Z_KVAL(i)**2*Z_BETA(i)/Z_TEMP_MID(i)
+      &   0.5_JPRB*Z_KVAL(I)**2*Z_BETA(I)/Z_TEMP_MID(I)
 
        ENDIF
 
 ! upper limit of integral
 
 
-       ZINT_UP = Z_ROOT_PI/SQRT(Z_KVAL(i))* &
-    & (ZP1 + 0.5_JPRB/Z_KVAL(i)*(ZP2+1.5_JPRB*ZP3/Z_KVAL(i)))*ZERF_UP
+       ZINT_UP = Z_ROOT_PI/SQRT(Z_KVAL(I))* &
+    & (ZP1 + 0.5_JPRB/Z_KVAL(I)*(ZP2+1.5_JPRB*ZP3/Z_KVAL(I)))*ZERF_UP
 
 
-       ZINT_UP = ZINT_UP - EXP(-Z_KVAL(i)*(P_NR(i+1)-P_A(I_N)))* &
-    &         SQRT(P_NR(i+1)-P_A(I_N))/Z_KVAL(i)*(ZP2 + ZP3* ( &
-    &         (P_NR(i+1)-P_A(I_N))+1.5_JPRB/Z_KVAL(i)))
+       ZINT_UP = ZINT_UP - EXP(-Z_KVAL(I)*(P_NR(I+1)-P_A(I_N)))* &
+    &         SQRT(P_NR(I+1)-P_A(I_N))/Z_KVAL(I)*(ZP2 + ZP3* ( &
+    &         (P_NR(I+1)-P_A(I_N))+1.5_JPRB/Z_KVAL(I)))
 
 
 ! lower limit of integral
 
        ZINT_LOW = 0.0_JPRB
 
-       IF (i > ibot) THEN
+       IF (I > IBOT) THEN
 
-          ZINT_LOW = Z_ROOT_PI/SQRT(Z_KVAL(i))* &
-    &    (ZP1 + 0.5_JPRB/Z_KVAL(i)*(ZP2+ 1.5_JPRB*ZP3/Z_KVAL(i)))*ZERF_LOW
+          ZINT_LOW = Z_ROOT_PI/SQRT(Z_KVAL(I))* &
+    &    (ZP1 + 0.5_JPRB/Z_KVAL(I)*(ZP2+ 1.5_JPRB*ZP3/Z_KVAL(I)))*ZERF_LOW
 
 
-          ZINT_LOW = ZINT_LOW - EXP(-Z_KVAL(i)*(P_NR(i)-P_A(I_N)))* &
-    &         SQRT(P_NR(i)-P_A(I_N))/Z_KVAL(i)*(ZP2 + ZP3* ( &
-    &         (P_NR(i)-P_A(I_N))+1.5_JPRB/Z_KVAL(i)))
+          ZINT_LOW = ZINT_LOW - EXP(-Z_KVAL(I)*(P_NR(I)-P_A(I_N)))* &
+    &         SQRT(P_NR(I)-P_A(I_N))/Z_KVAL(I)*(ZP2 + ZP3* ( &
+    &         (P_NR(I)-P_A(I_N))+1.5_JPRB/Z_KVAL(I)))
 
 
 
@@ -360,7 +360,7 @@ DO I_N=K_NOBS,1,-1
 
        Z_DALPHA    =  &
      &   1.0E-6_JPRB * Z_ROOT_2A *  &
-     &   Z_REF_LOW*EXP(Z_KVAL(i)*(Z_NR_LOW-P_A(I_N)))*ZDIFF_INT
+     &   Z_REF_LOW*EXP(Z_KVAL(I)*(Z_NR_LOW-P_A(I_N)))*ZDIFF_INT
 
 ! add to total.
 
@@ -370,18 +370,18 @@ DO I_N=K_NOBS,1,-1
 ! adjoint bit
 
 
-    IF ((P_REFRAC(i+1)-P_REFRAC(i)) > -1.0E-10_JPRB) THEN
+    IF ((P_REFRAC(I+1)-P_REFRAC(I)) > -1.0E-10_JPRB) THEN
 !
 ! Allow the refractivity to increase with height when calculating bending angle
 ! Occurs in ~ 8% of cases.
 
-       ZDN_DX = (P_REFRAC(i+1)-P_REFRAC(i))/(P_NR(i+1)-P_NR(i))
+       ZDN_DX = (P_REFRAC(I+1)-P_REFRAC(I))/(P_NR(I+1)-P_NR(I))
 
-       Z_TUP = SQRT( P_NR(i+1)-P_A(I_N))
+       Z_TUP = SQRT( P_NR(I+1)-P_A(I_N))
 
        Z_TLOW = 0.0_JPRB
 
-       IF (i > ibot)  Z_TLOW = SQRT( P_NR(i)-P_A(I_N))
+       IF (I > IBOT)  Z_TLOW = SQRT( P_NR(I)-P_A(I_N))
 
        Z_DALPHA_HAT = Z_DALPHA_HAT + P_ALPHA_HAT(I_N)
        P_ALPHA_HAT(I_N) = P_ALPHA_HAT(I_N)
@@ -397,22 +397,22 @@ DO I_N=K_NOBS,1,-1
 
        Z_DALPHA_HAT = 0.0_JPRB
 
-       IF (i > ibot)  THEN
+       IF (I > IBOT)  THEN
 
-          P_NR_HAT(i) = P_NR_HAT(i) + 0.5_JPRB/SQRT( P_NR(i)-P_A(I_N))*Z_TLOW_HAT
+          P_NR_HAT(I) = P_NR_HAT(I) + 0.5_JPRB/SQRT( P_NR(I)-P_A(I_N))*Z_TLOW_HAT
           Z_TLOW_HAT = 0.0_JPRB
        ENDIF
 
        Z_TLOW_HAT = 0.0_JPRB
 
-       P_NR_HAT(i+1) = P_NR_HAT(i+1) +0.5_JPRB/SQRT( P_NR(i+1)-P_A(I_N))*Z_TUP_HAT
+       P_NR_HAT(I+1) = P_NR_HAT(I+1) +0.5_JPRB/SQRT( P_NR(I+1)-P_A(I_N))*Z_TUP_HAT
        Z_TUP_HAT = 0.0_JPRB
 
-       P_REFRAC_HAT(i+1) = P_REFRAC_HAT(i+1) + ZDN_DX_HAT/(P_NR(i+1)-P_NR(i))
-       P_REFRAC_HAT(i  ) = P_REFRAC_HAT(i  ) - ZDN_DX_HAT/(P_NR(i+1)-P_NR(i))
+       P_REFRAC_HAT(I+1) = P_REFRAC_HAT(I+1) + ZDN_DX_HAT/(P_NR(I+1)-P_NR(I))
+       P_REFRAC_HAT(I  ) = P_REFRAC_HAT(I  ) - ZDN_DX_HAT/(P_NR(I+1)-P_NR(I))
 
-       P_NR_HAT(i+1) = P_NR_HAT(i+1) - ZDN_DX/(P_NR(i+1)-P_NR(i))*ZDN_DX_HAT
-       P_NR_HAT(i  ) = P_NR_HAT(i  ) + ZDN_DX/(P_NR(i+1)-P_NR(i))*ZDN_DX_HAT
+       P_NR_HAT(I+1) = P_NR_HAT(I+1) - ZDN_DX/(P_NR(I+1)-P_NR(I))*ZDN_DX_HAT
+       P_NR_HAT(I  ) = P_NR_HAT(I  ) + ZDN_DX/(P_NR(I+1)-P_NR(I))*ZDN_DX_HAT
        ZDN_DX_HAT = 0.0_JPRB
 
 
@@ -431,10 +431,10 @@ DO I_N=K_NOBS,1,-1
      & ZDIFF_INT_HAT + Z_DALPHA/MAX(1.0E-10_JPRB,ZDIFF_INT)*Z_DALPHA_HAT
 
        Z_NR_LOW_HAT = &
-     & Z_NR_LOW_HAT + Z_DALPHA*Z_KVAL(i)*Z_DALPHA_HAT
+     & Z_NR_LOW_HAT + Z_DALPHA*Z_KVAL(I)*Z_DALPHA_HAT
 
-       Z_KVAL_HAT(i) = &
-     & Z_KVAL_HAT(i) + Z_DALPHA*(Z_NR_LOW-P_A(I_N))*Z_DALPHA_HAT
+       Z_KVAL_HAT(I) = &
+     & Z_KVAL_HAT(I) + Z_DALPHA*(Z_NR_LOW-P_A(I_N))*Z_DALPHA_HAT
 
        Z_DALPHA_HAT = 0.0_JPRB
 
@@ -442,11 +442,11 @@ DO I_N=K_NOBS,1,-1
        ZINT_LOW_HAT = ZINT_LOW_HAT - ZDIFF_INT_HAT
        ZDIFF_INT_HAT = 0.0_JPRB
 
-       IF (i > ibot) THEN
+       IF (I > IBOT) THEN
 
-          ZPART1 = EXP(-Z_KVAL(i)*(P_NR(i)-P_A(I_N)))
-          ZPART2 = SQRT(P_NR(i)-P_A(I_N))/Z_KVAL(i)
-          ZPART3 = ZP2 + ZP3* (P_NR(i)-P_A(I_N)+1.5_JPRB/Z_KVAL(i))
+          ZPART1 = EXP(-Z_KVAL(I)*(P_NR(I)-P_A(I_N)))
+          ZPART2 = SQRT(P_NR(I)-P_A(I_N))/Z_KVAL(I)
+          ZPART3 = ZP2 + ZP3* (P_NR(I)-P_A(I_N)+1.5_JPRB/Z_KVAL(I))
 
           ZPART1_HAT = ZPART1_HAT - ZPART2*ZPART3*ZINT_LOW_HAT
           ZPART2_HAT = ZPART2_HAT - ZPART1*ZPART3*ZINT_LOW_HAT
@@ -454,22 +454,22 @@ DO I_N=K_NOBS,1,-1
           ZINT_LOW_HAT = ZINT_LOW_HAT
 
           ZP2_HAT = ZP2_HAT + ZPART3_HAT
-          ZP3_HAT = ZP3_HAT + (P_NR(i)-P_A(I_N)+1.5_JPRB/Z_KVAL(i))*ZPART3_HAT
-          P_NR_HAT(i) = P_NR_HAT(i) + ZP3*ZPART3_HAT
-          Z_KVAL_HAT(i) = Z_KVAL_HAT(i) - ZP3*1.5_JPRB/Z_KVAL(i)**2*ZPART3_HAT
+          ZP3_HAT = ZP3_HAT + (P_NR(I)-P_A(I_N)+1.5_JPRB/Z_KVAL(I))*ZPART3_HAT
+          P_NR_HAT(I) = P_NR_HAT(I) + ZP3*ZPART3_HAT
+          Z_KVAL_HAT(I) = Z_KVAL_HAT(I) - ZP3*1.5_JPRB/Z_KVAL(I)**2*ZPART3_HAT
           ZPART3_HAT = 0.0_JPRB
 
-          Z_KVAL_HAT(i) = Z_KVAL_HAT(i) -ZPART2/Z_KVAL(i)*ZPART2_HAT
-          P_NR_HAT(i) = P_NR_HAT(i) + 0.5_JPRB*ZPART2/(P_NR(i)-P_A(I_N))*ZPART2_HAT
+          Z_KVAL_HAT(I) = Z_KVAL_HAT(I) -ZPART2/Z_KVAL(I)*ZPART2_HAT
+          P_NR_HAT(I) = P_NR_HAT(I) + 0.5_JPRB*ZPART2/(P_NR(I)-P_A(I_N))*ZPART2_HAT
           ZPART2_HAT = 0.0_JPRB
 
-          Z_KVAL_HAT(i) = Z_KVAL_HAT(i) - ZPART1*(P_NR(i)-P_A(I_N))*ZPART1_HAT
-          P_NR_HAT(i) = P_NR_HAT(i) - ZPART1*Z_KVAL(i)*ZPART1_HAT
+          Z_KVAL_HAT(I) = Z_KVAL_HAT(I) - ZPART1*(P_NR(I)-P_A(I_N))*ZPART1_HAT
+          P_NR_HAT(I) = P_NR_HAT(I) - ZPART1*Z_KVAL(I)*ZPART1_HAT
           ZPART1_HAT = 0.0_JPRB
 
 
-          ZPART1 = Z_ROOT_PI/SQRT(Z_KVAL(i))
-          ZPART2 = ZP1 + 0.5_JPRB/Z_KVAL(i)*(ZP2+1.5_JPRB*ZP3/Z_KVAL(i))
+          ZPART1 = Z_ROOT_PI/SQRT(Z_KVAL(I))
+          ZPART2 = ZP1 + 0.5_JPRB/Z_KVAL(I)*(ZP2+1.5_JPRB*ZP3/Z_KVAL(I))
           ZPART3 = ZERF_LOW
 
           ZPART1_HAT = ZPART1_HAT + ZPART2*ZPART3*ZINT_LOW_HAT
@@ -483,14 +483,14 @@ DO I_N=K_NOBS,1,-1
       ! check
 
           ZP1_HAT = ZP1_HAT + ZPART2_HAT
-          Z_KVAL_HAT(i) = Z_KVAL_HAT(i) -0.5_JPRB/Z_KVAL(i)**2*(ZP2+1.5_JPRB*ZP3/Z_KVAL(i))*ZPART2_HAT
-          ZP2_HAT = ZP2_HAT + 0.5_JPRB/Z_KVAL(i)*ZPART2_HAT
-          ZP3_HAT = ZP3_HAT + 0.75_JPRB/Z_KVAL(i)**2*ZPART2_HAT
-          Z_KVAL_HAT(i) = Z_KVAL_HAT(i) - 0.75_JPRB*ZP3/Z_KVAL(i)**3*ZPART2_HAT
+          Z_KVAL_HAT(I) = Z_KVAL_HAT(I) -0.5_JPRB/Z_KVAL(I)**2*(ZP2+1.5_JPRB*ZP3/Z_KVAL(I))*ZPART2_HAT
+          ZP2_HAT = ZP2_HAT + 0.5_JPRB/Z_KVAL(I)*ZPART2_HAT
+          ZP3_HAT = ZP3_HAT + 0.75_JPRB/Z_KVAL(I)**2*ZPART2_HAT
+          Z_KVAL_HAT(I) = Z_KVAL_HAT(I) - 0.75_JPRB*ZP3/Z_KVAL(I)**3*ZPART2_HAT
           ZPART2_HAT = 0.0_JPRB
 
 
-          Z_KVAL_HAT(i) = Z_KVAL_HAT(i) - 0.5_JPRB*ZPART1/Z_KVAL(i)*ZPART1_HAT
+          Z_KVAL_HAT(I) = Z_KVAL_HAT(I) - 0.5_JPRB*ZPART1/Z_KVAL(I)*ZPART1_HAT
           ZPART1_HAT = 0.0_JPRB
 
 
@@ -498,9 +498,9 @@ DO I_N=K_NOBS,1,-1
 
        ZINT_LOW_HAT = 0.0_JPRB
 
-       ZPART1 = EXP(-Z_KVAL(i)*(P_NR(i+1)-P_A(I_N)))
-       ZPART2 = SQRT(P_NR(i+1)-P_A(I_N))/Z_KVAL(i)
-       ZPART3 = ZP2 + ZP3* (P_NR(i+1)-P_A(I_N)+1.5_JPRB/Z_KVAL(i))
+       ZPART1 = EXP(-Z_KVAL(I)*(P_NR(I+1)-P_A(I_N)))
+       ZPART2 = SQRT(P_NR(I+1)-P_A(I_N))/Z_KVAL(I)
+       ZPART3 = ZP2 + ZP3* (P_NR(I+1)-P_A(I_N)+1.5_JPRB/Z_KVAL(I))
 
        ZPART1_HAT = ZPART1_HAT - ZPART2*ZPART3*ZINT_UP_HAT
        ZPART2_HAT = ZPART2_HAT - ZPART1*ZPART3*ZINT_UP_HAT
@@ -508,23 +508,23 @@ DO I_N=K_NOBS,1,-1
        ZINT_UP_HAT = ZINT_UP_HAT
 
        ZP2_HAT = ZP2_HAT + ZPART3_HAT
-       ZP3_HAT = ZP3_HAT + (P_NR(i+1)-P_A(I_N)+1.5_JPRB/Z_KVAL(i))*ZPART3_HAT
-       P_NR_HAT(i+1) = P_NR_HAT(i+1) + ZP3*ZPART3_HAT
-       Z_KVAL_HAT(i) = Z_KVAL_HAT(i) - ZP3*1.5_JPRB/Z_KVAL(i)**2*ZPART3_HAT
+       ZP3_HAT = ZP3_HAT + (P_NR(I+1)-P_A(I_N)+1.5_JPRB/Z_KVAL(I))*ZPART3_HAT
+       P_NR_HAT(I+1) = P_NR_HAT(I+1) + ZP3*ZPART3_HAT
+       Z_KVAL_HAT(I) = Z_KVAL_HAT(I) - ZP3*1.5_JPRB/Z_KVAL(I)**2*ZPART3_HAT
        ZPART3_HAT = 0.0_JPRB
 
-       Z_KVAL_HAT(i) = Z_KVAL_HAT(i) -ZPART2/Z_KVAL(i)*ZPART2_HAT
-       P_NR_HAT(i+1) = P_NR_HAT(i+1) + 0.5_JPRB*ZPART2/(P_NR(i+1)-P_A(I_N))*ZPART2_HAT
+       Z_KVAL_HAT(I) = Z_KVAL_HAT(I) -ZPART2/Z_KVAL(I)*ZPART2_HAT
+       P_NR_HAT(I+1) = P_NR_HAT(I+1) + 0.5_JPRB*ZPART2/(P_NR(I+1)-P_A(I_N))*ZPART2_HAT
        ZPART2_HAT = 0.0_JPRB
 
 
-       Z_KVAL_HAT(i) = Z_KVAL_HAT(i) - ZPART1*(P_NR(i+1)-P_A(I_N))*ZPART1_HAT
-       P_NR_HAT(i+1) = P_NR_HAT(i+1) - ZPART1*Z_KVAL(i)*ZPART1_HAT
+       Z_KVAL_HAT(I) = Z_KVAL_HAT(I) - ZPART1*(P_NR(I+1)-P_A(I_N))*ZPART1_HAT
+       P_NR_HAT(I+1) = P_NR_HAT(I+1) - ZPART1*Z_KVAL(I)*ZPART1_HAT
        ZPART1_HAT = 0.0_JPRB
 
 
-       ZPART1 = Z_ROOT_PI/SQRT(Z_KVAL(i))
-       ZPART2 = ZP1 + 0.5_JPRB/Z_KVAL(i)*(ZP2+1.5_JPRB*ZP3/Z_KVAL(i))
+       ZPART1 = Z_ROOT_PI/SQRT(Z_KVAL(I))
+       ZPART2 = ZP1 + 0.5_JPRB/Z_KVAL(I)*(ZP2+1.5_JPRB*ZP3/Z_KVAL(I))
        ZPART3 = ZERF_UP
 
        ZPART1_HAT = ZPART1_HAT + ZPART2*ZPART3*ZINT_UP_HAT
@@ -540,75 +540,75 @@ DO I_N=K_NOBS,1,-1
       ! check
 
        ZP1_HAT = ZP1_HAT + ZPART2_HAT
-       Z_KVAL_HAT(i) = Z_KVAL_HAT(i) -0.5_JPRB/Z_KVAL(i)**2*(ZP2+1.5_JPRB*ZP3/Z_KVAL(i))*ZPART2_HAT
-       ZP2_HAT = ZP2_HAT + 0.5_JPRB/Z_KVAL(i)*ZPART2_HAT
-       ZP3_HAT = ZP3_HAT + 0.75_JPRB/Z_KVAL(i)**2*ZPART2_HAT
-       Z_KVAL_HAT(i) = Z_KVAL_HAT(i) - 0.75_JPRB*ZP3/Z_KVAL(i)**3*ZPART2_HAT
+       Z_KVAL_HAT(I) = Z_KVAL_HAT(I) -0.5_JPRB/Z_KVAL(I)**2*(ZP2+1.5_JPRB*ZP3/Z_KVAL(I))*ZPART2_HAT
+       ZP2_HAT = ZP2_HAT + 0.5_JPRB/Z_KVAL(I)*ZPART2_HAT
+       ZP3_HAT = ZP3_HAT + 0.75_JPRB/Z_KVAL(I)**2*ZPART2_HAT
+       Z_KVAL_HAT(I) = Z_KVAL_HAT(I) - 0.75_JPRB*ZP3/Z_KVAL(I)**3*ZPART2_HAT
        ZPART2_HAT = 0.0_JPRB
 
-       Z_KVAL_HAT(i) = Z_KVAL_HAT(i) - 0.5_JPRB*ZPART1/Z_KVAL(i)*ZPART1_HAT
+       Z_KVAL_HAT(I) = Z_KVAL_HAT(I) - 0.5_JPRB*ZPART1/Z_KVAL(I)*ZPART1_HAT
        ZPART1_HAT = 0.0_JPRB
 
 
 ! calculation on zp1,zp2,zp3
 
 
-       IF ( i < K_NLEV-1 .AND. ZED(i) > RINT_HEIGHT) THEN
+       IF ( I < K_NLEV-1 .AND. ZED(I) > RINT_HEIGHT) THEN
 
 ! calculate ZP3
 
-          ZUVAL =  Z_BETA(i)/Z_TEMP_MID(i) ! convenient variable for layer.
+          ZUVAL =  Z_BETA(I)/Z_TEMP_MID(I) ! convenient variable for layer.
 
-          ZUVAL_HAT = ZUVAL_HAT + 0.5_JPRB*Z_KVAL(i)**2*ZP3_HAT
-          Z_KVAL_HAT(i) = Z_KVAL_HAT(i) + ZUVAL*Z_KVAL(i)*ZP3_HAT
+          ZUVAL_HAT = ZUVAL_HAT + 0.5_JPRB*Z_KVAL(I)**2*ZP3_HAT
+          Z_KVAL_HAT(I) = Z_KVAL_HAT(I) + ZUVAL*Z_KVAL(I)*ZP3_HAT
           ZP3_HAT = 0.0_JPRB
 
 ! calculate ZP2
 
-          ZPART1 = Z_KVAL(i)*ZUVAL
-          ZPART2 = Z_KVAL(i)*(P_A(I_N)-Z_NR_MID(i))-1.0_JPRB
+          ZPART1 = Z_KVAL(I)*ZUVAL
+          ZPART2 = Z_KVAL(I)*(P_A(I_N)-Z_NR_MID(I))-1.0_JPRB
 
           ZPART1_HAT = ZPART1_HAT + ZPART2*ZP2_HAT
           ZPART2_HAT = ZPART2_HAT + ZPART1*ZP2_HAT
           ZP2_HAT = 0.0_JPRB
 
-          Z_KVAL_HAT(i) = Z_KVAL_HAT(i) +(P_A(I_N)-Z_NR_MID(i))*ZPART2_HAT
-          Z_NR_MID_HAT(i) = Z_NR_MID_HAT(i) -Z_KVAL(i)*ZPART2_HAT
+          Z_KVAL_HAT(I) = Z_KVAL_HAT(I) +(P_A(I_N)-Z_NR_MID(I))*ZPART2_HAT
+          Z_NR_MID_HAT(I) = Z_NR_MID_HAT(I) -Z_KVAL(I)*ZPART2_HAT
           ZPART2_HAT = 0.0_JPRB
 
-          Z_KVAL_HAT(i) = Z_KVAL_HAT(i) +ZUVAL*ZPART1_HAT
-          ZUVAL_HAT = ZUVAL_HAT + Z_KVAL(i)*ZPART1_HAT
+          Z_KVAL_HAT(I) = Z_KVAL_HAT(I) +ZUVAL*ZPART1_HAT
+          ZUVAL_HAT = ZUVAL_HAT + Z_KVAL(I)*ZPART1_HAT
           ZPART1_HAT = 0.0_JPRB
 
 ! calculate ZP1
 
           ZPART1 = ZUVAL
-          ZPART2 = 0.5_JPRB*Z_KVAL(i)*((P_A(I_N)-Z_NR_MID(i))**2 - Z_DVAL(i)) -(P_A(I_N)-Z_NR_MID(i))
+          ZPART2 = 0.5_JPRB*Z_KVAL(I)*((P_A(I_N)-Z_NR_MID(I))**2 - Z_DVAL(I)) -(P_A(I_N)-Z_NR_MID(I))
 
-          Z_KVAL_HAT(i) = Z_KVAL_HAT(i) + (1.0_JPRB + ZPART1*ZPART2)*ZP1_HAT
-          ZPART1_HAT = ZPART1_HAT + Z_KVAL(i)*ZPART2*ZP1_HAT
-          ZPART2_HAT = ZPART2_HAT + Z_KVAL(i)*ZPART1*ZP1_HAT
+          Z_KVAL_HAT(I) = Z_KVAL_HAT(I) + (1.0_JPRB + ZPART1*ZPART2)*ZP1_HAT
+          ZPART1_HAT = ZPART1_HAT + Z_KVAL(I)*ZPART2*ZP1_HAT
+          ZPART2_HAT = ZPART2_HAT + Z_KVAL(I)*ZPART1*ZP1_HAT
           ZP1_HAT = 0.0_JPRB
 
-          Z_KVAL_HAT(i) = Z_KVAL_HAT(i) + &
-        & 0.5_JPRB*((P_A(I_N)-Z_NR_MID(i))**2 - Z_DVAL(i))*ZPART2_HAT
-          Z_NR_MID_HAT(i) = Z_NR_MID_HAT(i) - &
-        & Z_KVAL(i)*(P_A(I_N)-Z_NR_MID(i))*ZPART2_HAT
-          Z_DVAL_HAT(i) = Z_DVAL_HAT(i) - 0.5_JPRB*Z_KVAL(i)*ZPART2_HAT
-          Z_NR_MID_HAT(i) = Z_NR_MID_HAT(i)+ZPART2_HAT
+          Z_KVAL_HAT(I) = Z_KVAL_HAT(I) + &
+        & 0.5_JPRB*((P_A(I_N)-Z_NR_MID(I))**2 - Z_DVAL(I))*ZPART2_HAT
+          Z_NR_MID_HAT(I) = Z_NR_MID_HAT(I) - &
+        & Z_KVAL(I)*(P_A(I_N)-Z_NR_MID(I))*ZPART2_HAT
+          Z_DVAL_HAT(I) = Z_DVAL_HAT(I) - 0.5_JPRB*Z_KVAL(I)*ZPART2_HAT
+          Z_NR_MID_HAT(I) = Z_NR_MID_HAT(I)+ZPART2_HAT
           ZPART2_HAT = 0.0_JPRB
 
           ZUVAL_HAT = ZUVAL_HAT + ZPART1_HAT
           ZPART1_HAT = 0.0_JPRB
 
-          Z_BETA_HAT(i) = Z_BETA_HAT(i) + ZUVAL_HAT/Z_TEMP_MID(i)
-          Z_TEMP_MID_HAT(i) = Z_TEMP_MID_HAT(i) - ZUVAL/Z_TEMP_MID(i)*ZUVAL_HAT
+          Z_BETA_HAT(I) = Z_BETA_HAT(I) + ZUVAL_HAT/Z_TEMP_MID(I)
+          Z_TEMP_MID_HAT(I) = Z_TEMP_MID_HAT(I) - ZUVAL/Z_TEMP_MID(I)*ZUVAL_HAT
           ZUVAL_HAT = 0.0_JPRB
 
 
        ENDIF
 
-       Z_KVAL_HAT(i) = Z_KVAL_HAT(i) + ZP1_HAT
+       Z_KVAL_HAT(I) = Z_KVAL_HAT(I) + ZP1_HAT
        ZP1_HAT = 0.0_JPRB
        ZP2_HAT = 0.0_JPRB
        ZP3_HAT = 0.0_JPRB
@@ -617,61 +617,61 @@ DO I_N=K_NOBS,1,-1
 ! ajoint of erfs
 
 
-       IF (i == ibot) THEN
+       IF (I == IBOT) THEN
 
-       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+       ZT = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
 
        Z_TUP_HAT = Z_TUP_HAT + &
-    & (0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*  &
+    & (0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ZT)*ZT)*ZT*  &
    &   EXP(-(Z_TUP*Z_TUP))*2.0_JPRB*Z_TUP*ZERF_UP_HAT
 
        ZT_HAT = ZT_HAT - &
-     & (0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*zt)*zt)*   &
+     & (0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*ZT)*ZT)*   &
      & EXP(-(Z_TUP*Z_TUP))*ZERF_UP_HAT
 
        ZERF_UP_HAT = 0.0_JPRB
 
-       Z_TUP_HAT = Z_TUP_HAT - zt/(1.0_JPRB+0.47047_JPRB*Z_TUP)*0.47047_JPRB*ZT_HAT
+       Z_TUP_HAT = Z_TUP_HAT - ZT/(1.0_JPRB+0.47047_JPRB*Z_TUP)*0.47047_JPRB*ZT_HAT
        ZT_HAT = 0.0_JPRB
 
 
        ZERF_LOW_HAT = 0.0_JPRB
 
 
-       ELSEIF (i > ibot .AND. i < K_NLEV-1) THEN
+       ELSEIF (I > IBOT .AND. I < K_NLEV-1) THEN
 
 ! upper
 
-       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+       ZT = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
 
        Z_TUP_HAT = Z_TUP_HAT + &
-      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*  &
+      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ZT)*ZT)*ZT*  &
       &EXP(-(Z_TUP*Z_TUP))*2.0_JPRB*Z_TUP*ZERF_UP_HAT
 
        ZT_HAT = ZT_HAT - &
-      &(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*zt)*zt)*   &
+      &(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*ZT)*ZT)*   &
       &EXP(-(Z_TUP*Z_TUP))*ZERF_UP_HAT
 
        ZERF_UP_HAT = 0.0_JPRB
 
-       Z_TUP_HAT = Z_TUP_HAT - zt/(1.0_JPRB+0.47047_JPRB*Z_TUP)*0.47047_JPRB*ZT_HAT
+       Z_TUP_HAT = Z_TUP_HAT - ZT/(1.0_JPRB+0.47047_JPRB*Z_TUP)*0.47047_JPRB*ZT_HAT
        ZT_HAT = 0.0_JPRB
 
 ! lower
 
-       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW)
+       ZT = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW)
 
        Z_TLOW_HAT = Z_TLOW_HAT + &
-      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*  &
+      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ZT)*ZT)*ZT*  &
       &EXP(-(Z_TLOW*Z_TLOW))*2.0_JPRB*Z_TLOW*ZERF_LOW_HAT
 
        ZT_HAT = ZT_HAT - &
-      &(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*zt)*zt)* &
+      &(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*ZT)*ZT)* &
       &EXP(-(Z_TLOW*Z_TLOW))*ZERF_LOW_HAT
 
       ZERF_LOW_HAT = 0.0_JPRB
 
-      Z_TLOW_HAT = Z_TLOW_HAT - zt/(1.0_JPRB+0.47047_JPRB*Z_TLOW)*0.47047_JPRB*ZT_HAT
+      Z_TLOW_HAT = Z_TLOW_HAT - ZT/(1.0_JPRB+0.47047_JPRB*Z_TLOW)*0.47047_JPRB*ZT_HAT
       ZT_HAT = 0.0_JPRB
 
 
@@ -679,19 +679,19 @@ DO I_N=K_NOBS,1,-1
 
 ! includes extrapolation
 
-      zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW)
+      ZT = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW)
 
        Z_TLOW_HAT = Z_TLOW_HAT + &
-      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*  &
+      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*ZT)*ZT)*ZT*  &
       &EXP(-(Z_TLOW*Z_TLOW))*2.0_JPRB*Z_TLOW*ZERF_LOW_HAT
 
        ZT_HAT = ZT_HAT - &
-      &(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*zt)*zt)* &
+      &(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*ZT)*ZT)* &
       &EXP(-(Z_TLOW*Z_TLOW))*ZERF_LOW_HAT
 
       ZERF_LOW_HAT = 0.0_JPRB
 
-      Z_TLOW_HAT = Z_TLOW_HAT - zt/(1.0_JPRB+0.47047_JPRB*Z_TLOW)*0.47047_JPRB*ZT_HAT
+      Z_TLOW_HAT = Z_TLOW_HAT - ZT/(1.0_JPRB+0.47047_JPRB*Z_TLOW)*0.47047_JPRB*ZT_HAT
       ZT_HAT = 0.0_JPRB
 
 
@@ -701,13 +701,13 @@ DO I_N=K_NOBS,1,-1
       ENDIF
 
 
-      IF (i > ibot) THEN
+      IF (I > IBOT) THEN
 
-      Z_KVAL_HAT(i) = &
-       & Z_KVAL_HAT(i) + 0.5_JPRB*(P_NR(i)-P_A(I_N))/Z_TLOW*Z_TLOW_HAT
+      Z_KVAL_HAT(I) = &
+       & Z_KVAL_HAT(I) + 0.5_JPRB*(P_NR(I)-P_A(I_N))/Z_TLOW*Z_TLOW_HAT
 
-      P_NR_HAT(i) = &
-       & P_NR_HAT(i) + 0.5_JPRB*Z_KVAL(i)/Z_TLOW*Z_TLOW_HAT
+      P_NR_HAT(I) = &
+       & P_NR_HAT(I) + 0.5_JPRB*Z_KVAL(I)/Z_TLOW*Z_TLOW_HAT
 
       Z_TLOW_HAT = 0.0_JPRB
 
@@ -717,21 +717,21 @@ DO I_N=K_NOBS,1,-1
 
 ! limits used in the error function
 
-      Z_KVAL_HAT(i) = &
-    & Z_KVAL_HAT(i) + 0.5_JPRB*(P_NR(i+1)-P_A(I_N))/Z_TUP*Z_TUP_HAT
+      Z_KVAL_HAT(I) = &
+    & Z_KVAL_HAT(I) + 0.5_JPRB*(P_NR(I+1)-P_A(I_N))/Z_TUP*Z_TUP_HAT
 
-      P_NR_HAT(i+1) = &
-    & P_NR_HAT(i+1) + 0.5_JPRB*Z_KVAL(i)/Z_TUP*Z_TUP_HAT
+      P_NR_HAT(I+1) = &
+    & P_NR_HAT(I+1) + 0.5_JPRB*Z_KVAL(I)/Z_TUP*Z_TUP_HAT
 
       Z_TUP_HAT = 0.0_JPRB
 
     ENDIF
 
-    P_REFRAC_HAT(i) = P_REFRAC_HAT(i) + Z_REF_LOW_HAT
+    P_REFRAC_HAT(I) = P_REFRAC_HAT(I) + Z_REF_LOW_HAT
 
     Z_REF_LOW_HAT = 0.0_JPRB
 
-    P_NR_HAT(i) = P_NR_HAT(i) + Z_NR_LOW_HAT
+    P_NR_HAT(I) = P_NR_HAT(I) + Z_NR_LOW_HAT
 
     Z_NR_LOW_HAT = 0.0_JPRB
 
@@ -744,72 +744,72 @@ ENDDO
 
 ! Adjoint of K values
 
-DO i=K_NLEV-1,jbot,-1
+DO I=K_NLEV-1,JBOT,-1
 
 
 ! new maximum kval
 
-  IF (Z_KVAL_SAVE(i) > (0.157_JPRB/P_REFRAC(i))) THEN
+  IF (Z_KVAL_SAVE(I) > (0.157_JPRB/P_REFRAC(I))) THEN
 
 ! maximum size of kval
 
-     P_REFRAC_HAT(i) = P_REFRAC_HAT(i) - 0.157_JPRB/P_REFRAC(i)**2*Z_KVAL_HAT(i)
+     P_REFRAC_HAT(I) = P_REFRAC_HAT(I) - 0.157_JPRB/P_REFRAC(I)**2*Z_KVAL_HAT(I)
 
-     Z_KVAL_HAT(i) = 0.0_JPRB
+     Z_KVAL_HAT(I) = 0.0_JPRB
 
   ENDIF
 
 ! new dval bit
 
-  P_NR_HAT(i) = P_NR_HAT(i) +2.0_JPRB*(P_NR(i) -Z_NR_MID(i))*Z_DVAL_HAT(i)
-  Z_NR_MID_HAT(i) = Z_NR_MID_HAT(i) - 2.0_JPRB*(P_NR(i) -Z_NR_MID(i))*Z_DVAL_HAT(i)
-  Z_DVAL_HAT(i) = 0.0_JPRB
+  P_NR_HAT(I) = P_NR_HAT(I) +2.0_JPRB*(P_NR(I) -Z_NR_MID(I))*Z_DVAL_HAT(I)
+  Z_NR_MID_HAT(I) = Z_NR_MID_HAT(I) - 2.0_JPRB*(P_NR(I) -Z_NR_MID(I))*Z_DVAL_HAT(I)
+  Z_DVAL_HAT(I) = 0.0_JPRB
 
 ! temp gradient
 
-  IF ((P_NR(i+1) - P_NR(i)) > 1.0_JPRB) THEN
+  IF ((P_NR(I+1) - P_NR(I)) > 1.0_JPRB) THEN
 
-     P_TEMP_HAT(i+1) = P_TEMP_HAT(i+1) + Z_BETA_HAT(i)/(P_NR(i+1) - P_NR(i))
-     P_TEMP_HAT(i  ) = P_TEMP_HAT(i  ) - Z_BETA_HAT(i)/(P_NR(i+1) - P_NR(i))
+     P_TEMP_HAT(I+1) = P_TEMP_HAT(I+1) + Z_BETA_HAT(I)/(P_NR(I+1) - P_NR(I))
+     P_TEMP_HAT(I  ) = P_TEMP_HAT(I  ) - Z_BETA_HAT(I)/(P_NR(I+1) - P_NR(I))
 
-     P_NR_HAT(i+1) = P_NR_HAT(i+1) - Z_BETA(i)/(P_NR(i+1) - P_NR(i))*Z_BETA_HAT(i)
-     P_NR_HAT(i  ) = P_NR_HAT(i  ) + Z_BETA(i)/(P_NR(i+1) - P_NR(i))*Z_BETA_HAT(i)
-     Z_BETA_HAT(i) = 0.0_JPRB
+     P_NR_HAT(I+1) = P_NR_HAT(I+1) - Z_BETA(I)/(P_NR(I+1) - P_NR(I))*Z_BETA_HAT(I)
+     P_NR_HAT(I  ) = P_NR_HAT(I  ) + Z_BETA(I)/(P_NR(I+1) - P_NR(I))*Z_BETA_HAT(I)
+     Z_BETA_HAT(I) = 0.0_JPRB
 
   ELSE
 
-     P_TEMP_HAT(i+1) = P_TEMP_HAT(i+1) + Z_BETA_HAT(i)
-     P_TEMP_HAT(i  ) = P_TEMP_HAT(i  ) - Z_BETA_HAT(i)
-     Z_BETA_HAT(i) = 0.0_JPRB
+     P_TEMP_HAT(I+1) = P_TEMP_HAT(I+1) + Z_BETA_HAT(I)
+     P_TEMP_HAT(I  ) = P_TEMP_HAT(I  ) - Z_BETA_HAT(I)
+     Z_BETA_HAT(I) = 0.0_JPRB
 
   ENDIF
 
-  P_TEMP_HAT(i)   = P_TEMP_HAT(i) + 0.5_JPRB*Z_TEMP_MID_HAT(i)
-  P_TEMP_HAT(i+1) = P_TEMP_HAT(i+1) + 0.5_JPRB*Z_TEMP_MID_HAT(i)
-  Z_TEMP_MID_HAT(i) = 0.0_JPRB
+  P_TEMP_HAT(I)   = P_TEMP_HAT(I) + 0.5_JPRB*Z_TEMP_MID_HAT(I)
+  P_TEMP_HAT(I+1) = P_TEMP_HAT(I+1) + 0.5_JPRB*Z_TEMP_MID_HAT(I)
+  Z_TEMP_MID_HAT(I) = 0.0_JPRB
 
-  P_NR_HAT(i)   = P_NR_HAT(i)   + 0.5_JPRB*Z_NR_MID_HAT(i)
-  P_NR_HAT(i+1) = P_NR_HAT(i+1) + 0.5_JPRB*Z_NR_MID_HAT(i)
-  Z_NR_MID_HAT(i) = 0.0_JPRB
+  P_NR_HAT(I)   = P_NR_HAT(I)   + 0.5_JPRB*Z_NR_MID_HAT(I)
+  P_NR_HAT(I+1) = P_NR_HAT(I+1) + 0.5_JPRB*Z_NR_MID_HAT(I)
+  Z_NR_MID_HAT(I) = 0.0_JPRB
 
 
-  IF (Z_KVAL_SAVE(i) > 1.0E-6_JPRB) THEN
+  IF (Z_KVAL_SAVE(I) > 1.0E-6_JPRB) THEN
 
-    P_NR_HAT(i) = P_NR_HAT(i) + &
-     & Z_KVAL(i)/MAX(1.0_JPRB,(P_NR(i+1)-P_NR(i)))*Z_KVAL_HAT(i)
+    P_NR_HAT(I) = P_NR_HAT(I) + &
+     & Z_KVAL(I)/MAX(1.0_JPRB,(P_NR(I+1)-P_NR(I)))*Z_KVAL_HAT(I)
 
-    P_NR_HAT(i+1) = P_NR_HAT(i+1) - &
-     & Z_KVAL(i)/MAX(1.0_JPRB,(P_NR(i+1)-P_NR(i)))*Z_KVAL_HAT(i)
+    P_NR_HAT(I+1) = P_NR_HAT(I+1) - &
+     & Z_KVAL(I)/MAX(1.0_JPRB,(P_NR(I+1)-P_NR(I)))*Z_KVAL_HAT(I)
 
-    P_REFRAC_HAT(i) = P_REFRAC_HAT(i) + &
-     & Z_KVAL_HAT(i)/(P_REFRAC(i)*MAX(1.0_JPRB,(P_NR(i+1)-P_NR(i))))
+    P_REFRAC_HAT(I) = P_REFRAC_HAT(I) + &
+     & Z_KVAL_HAT(I)/(P_REFRAC(I)*MAX(1.0_JPRB,(P_NR(I+1)-P_NR(I))))
 
-    P_REFRAC_HAT(i+1) = P_REFRAC_HAT(i+1) - &
-     & Z_KVAL_HAT(i)/(P_REFRAC(i+1)*MAX(1.0_JPRB,(P_NR(i+1)-P_NR(i))))
+    P_REFRAC_HAT(I+1) = P_REFRAC_HAT(I+1) - &
+     & Z_KVAL_HAT(I)/(P_REFRAC(I+1)*MAX(1.0_JPRB,(P_NR(I+1)-P_NR(I))))
 
   ENDIF
 
-  Z_KVAL_HAT(i) = 0.0_JPRB
+  Z_KVAL_HAT(I) = 0.0_JPRB
 
 ENDDO
 
@@ -818,4 +818,4 @@ Z_KVAL_HAT(:)  = 0.0_JPRB
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHAAD',1,ZHOOK_HANDLE)
 
-END SUBROUTINE gpscalc_alphaAD
+END SUBROUTINE GPSCALC_ALPHAAD

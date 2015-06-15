@@ -1,10 +1,10 @@
-SUBROUTINE TURBULENCE_LAYER( &
+SUBROUTINE TURBULENCE_LAYER(YDSURF, &
  ! Input quantities
- & KDIM, PAUX, state, tendency, PRAD, &
+  & KDIM, PAUX, STATE, TENDENCY, PRAD, &
  ! Input/Output quantities
- &  AUXL, GEMSL, PSURF, SURFL, FLUX, PDIAG, PERTL, LLKEYS, PDDHS,  & 
+  & AUXL, GEMSL, PSURF, SURFL, FLUX, PDIAG, PERTL, LLKEYS, PDDHS,  &
  ! Output tendencies
- &  tendency_loc)
+  & TENDENCY_LOC)
 
 !**** *TURBULENCE_LAYER* - Layer routine calling turbulence scheme
 
@@ -56,17 +56,18 @@ SUBROUTINE TURBULENCE_LAYER( &
 !      Original : 2012-11-26  F. VANA (c) ECMWF
 
 !     MODIFICATIONS.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMPHYDER, ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
-  &  AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE, &
-  &  FLUX_TYPE, GEMS_LOCAL_TYPE, AUX_DIAG_TYPE,PERTURB_LOCAL_TYPE, &
-  &  KEYS_LOCAL_TYPE, DDH_SURF_TYPE, AUX_RAD_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
+   & AUX_DIAG_LOCAL_TYPE, SURF_AND_MORE_TYPE, SURF_AND_MORE_LOCAL_TYPE, &
+   & FLUX_TYPE, GEMS_LOCAL_TYPE, AUX_DIAG_TYPE,PERTURB_LOCAL_TYPE, &
+   & KEYS_LOCAL_TYPE, DDH_SURF_TYPE, AUX_RAD_TYPE
 USE YOMPHY2  , ONLY : YRPHY2
 USE YOECLDP  , ONLY : YRECLDP, NCLDQI, NCLDQL
 USE YOMCTESSELDIM, ONLY: IKVTYPES,IKDHVCO2S,IKDHFCO2S,IKDHVVEGS,IKDHFVEGS
@@ -78,10 +79,11 @@ USE YOMMCC   , ONLY : YRMCC
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
+TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY
 TYPE (AUX_RAD_TYPE)            , INTENT (IN)   :: PRAD
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (GEMS_LOCAL_TYPE)         , INTENT(INOUT) :: GEMSL
@@ -92,10 +94,8 @@ TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
 TYPE (PERTURB_LOCAL_TYPE)      , INTENT(INOUT) :: PERTL
 TYPE (KEYS_LOCAL_TYPE)         , INTENT(INOUT) :: LLKEYS
 TYPE (DDH_SURF_TYPE)           , INTENT(INOUT) :: PDDHS
-TYPE (STATE_TYPE)              , INTENT(INOUT) :: tendency_loc
-
+TYPE (STATE_TYPE)              , INTENT(INOUT) :: TENDENCY_LOC
 !-----------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IDUMVDF, JL
 CHARACTER(LEN=1)  :: CLCONF
 REAL(KIND=JPRB) :: ZRCPD
@@ -116,9 +116,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TURBULENCE_LAYER',0,ZHOOK_HANDLE)
 ASSOCIATE(LBFASCO2=>YREPHY%LBFASCO2, LBUD23=>YREPHY%LBUD23, &
  & LNEMOLIMTHK=>YRMCC%LNEMOLIMTHK, &
- & YSD_VD=>YRSURF%YSD_VD, YSD_VF=>YRSURF%YSD_VF, YSD_WS=>YRSURF%YSD_WS, &
- & YSP_RR=>YRSURF%YSP_RR, YSP_SB=>YRSURF%YSP_SB, YSP_SG=>YRSURF%YSP_SG, &
- & YSP_SL=>YRSURF%YSP_SL, TSPHY=>YRPHY2%TSPHY)
+ & YSD_VD=>YDSURF%YSD_VD, YSD_VF=>YDSURF%YSD_VF, YSD_WS=>YDSURF%YSD_WS, &
+ & YSP_RR=>YDSURF%YSP_RR, YSP_SB=>YDSURF%YSP_SB, YSP_SG=>YDSURF%YSP_SG, &
+ & YSP_SL=>YDSURF%YSP_SL, TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 
@@ -140,8 +140,8 @@ IF ( .NOT. LBFASCO2 ) THEN
     & TSPHY  , PSURF%ITVL   , PSURF%ITVH   , IDUMVDF, PSURF%PCVL   , PSURF%PCVH   , &
     & PSURF%PLAIL  , PSURF%PLAIH  , PSURF%PSP_SG(:,YSP_SG%YF%MP9),PSURF%PSP_SG(:,YSP_SG%YR%MP9), PAUX%PMU0 , SURFL%ZHSDFOR, &
     !  & ZR0VT  , &
-    & state%u     , state%v     , state%T     , state%q     , &
-    & state%cld(:,:,NCLDQL) , state%cld(:,:,NCLDQI) , state%a , GEMSL%ZCEN   , &
+    & STATE%U     , STATE%U     , STATE%T     , STATE%Q     , &
+    & STATE%CLD(:,:,NCLDQL) , STATE%CLD(:,:,NCLDQI) , STATE%A , GEMSL%ZCEN   , &
     & PAUX%PAPRS  , PAUX%PAPRSF , PAUX%PGEOM1 , PAUX%PGEOMH , PAUX%PGELAT , PSURF%PSP_RR(:,YSP_RR%YT%MP9) , &
     & PSURF%PSP_SB(:,:,YSP_SB%YT%MP9) , PSURF%PSP_SB(:,:,YSP_SB%YQ%MP9)   , &
     & FLUX%PFRSO(:,KDIM%KLEV)   , FLUX%PFRTH(:,KDIM%KLEV)   , PSURF%PEMIS  , PRAD%PHRLW  , PRAD%PHRSW  , &
@@ -162,11 +162,11 @@ IF ( .NOT. LBFASCO2 ) THEN
     & PSURF%PSD_VD(:,YSD_VD%Y10NU%MP) , PSURF%PSD_VD(:,YSD_VD%Y10NV%MP) , PSURF%PSD_VD(:,YSD_VD%YZUST%MP) , &
     & SURFL%ZFRSOTI, SURFL%ZEVAPSNW , ZEVAPMU , PDIAG%PI10FG  , PDIAG%IPBLTYPE, &
     ! Input tendencies
-    & tendency%T, tendency%q, tendency%cld(:,:,NCLDQL), tendency%cld(:,:,NCLDQI), &
-    & tendency%a, tendency%u, tendency%v, &
+    & TENDENCY%T, TENDENCY%Q, TENDENCY%CLD(:,:,NCLDQL), TENDENCY%CLD(:,:,NCLDQI), &
+    & TENDENCY%A, TENDENCY%U, TENDENCY%V, &
     ! OUTPUT TENDENDCIES
-    & tendency_loc%T, tendency_loc%q, tendency_loc%cld(:,:,NCLDQL), tendency_loc%cld(:,:,NCLDQI), &
-    &   tendency_loc%a, tendency_loc%u, tendency_loc%v, &
+    & TENDENCY_LOC%T, TENDENCY_LOC%Q, TENDENCY_LOC%CLD(:,:,NCLDQL), TENDENCY_LOC%CLD(:,:,NCLDQI), &
+    &   TENDENCY_LOC%A, TENDENCY_LOC%U, TENDENCY_LOC%V, &
     & GEMSL%ZTENC  , PSURF%PTLE1  , &
     ! UPDATED FIELDS FOR TILES
     & PSURF%PUSTRTI, PSURF%PVSTRTI, PSURF%PAHFSTI, PSURF%PEVAPTI, PSURF%PTSKTI , &
@@ -190,8 +190,8 @@ ELSE
     & TSPHY  , PSURF%ITVL   , PSURF%ITVH   , IDUMVDF, PSURF%PCVL   , PSURF%PCVH   , &
     & PSURF%PLAIL  , PSURF%PLAIH  , PSURF%PSP_SG(:,YSP_SG%YF%MP9),PSURF%PSP_SG(:,YSP_SG%YR%MP9), PAUX%PMU0 , SURFL%ZHSDFOR, &
     !  & ZR0VT  , &
-    & state%u     , state%v     , state%T     , state%q     , &
-    & state%cld(:,:,NCLDQL) , state%cld(:,:,NCLDQI) , state%a , GEMSL%ZCEN   , &
+    & STATE%U     , STATE%V     , STATE%T     , STATE%Q     , &
+    & STATE%CLD(:,:,NCLDQL) , STATE%CLD(:,:,NCLDQI) , STATE%A , GEMSL%ZCEN   , &
     & PAUX%PAPRS  , PAUX%PAPRSF , PAUX%PGEOM1 , PAUX%PGEOMH , PAUX%PGELAT , PSURF%PSP_RR(:,YSP_RR%YT%MP9) , &
     & PSURF%PSP_SB(:,:,YSP_SB%YT%MP9) , PSURF%PSP_SB(:,:,YSP_SB%YQ%MP9)   , &
     & FLUX%PFRSO(:,KDIM%KLEV)   , FLUX%PFRTH(:,KDIM%KLEV)   , PSURF%PEMIS  , PRAD%PHRLW  , PRAD%PHRSW  , &
@@ -212,11 +212,11 @@ ELSE
     & PSURF%PSD_VD(:,YSD_VD%Y10NU%MP) , PSURF%PSD_VD(:,YSD_VD%Y10NV%MP) , PSURF%PSD_VD(:,YSD_VD%YZUST%MP) , &
     & SURFL%ZFRSOTI, SURFL%ZEVAPSNW , ZEVAPMU , PDIAG%PI10FG  , PDIAG%IPBLTYPE, &
     ! Input tendencies
-    & tendency%T, tendency%q, tendency%cld(:,:,NCLDQL), tendency%cld(:,:,NCLDQI), &
-    & tendency%a, tendency%u, tendency%v, &
+    & TENDENCY%T, TENDENCY%Q, TENDENCY%CLD(:,:,NCLDQL), TENDENCY%CLD(:,:,NCLDQI), &
+    & TENDENCY%A, TENDENCY%U, TENDENCY%V, &
     ! OUTPUT TENDENDCIES
-    & tendency_loc%T, tendency_loc%q, tendency_loc%cld(:,:,NCLDQL), tendency_loc%cld(:,:,NCLDQI), &
-    &   tendency_loc%a, tendency_loc%u, tendency_loc%v, &
+    & TENDENCY_LOC%T, TENDENCY_LOC%Q, TENDENCY_LOC%CLD(:,:,NCLDQL), TENDENCY_LOC%cld(:,:,NCLDQI), &
+    & TENDENCY_LOC%A, TENDENCY_LOC%U, TENDENCY_LOC%V, &
     & GEMSL%ZTENC  , PSURF%PTLE1  , &
     ! UPDATED FIELDS FOR TILES
     & PSURF%PUSTRTI, PSURF%PVSTRTI, PSURF%PAHFSTI, PSURF%PEVAPTI, PSURF%PTSKTI , &

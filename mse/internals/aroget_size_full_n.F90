@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE AROGET_SIZE_FULL_n(HPROGRAM,KDIM_FULL,KSIZE_FULL)
+      SUBROUTINE AROGET_SIZE_FULL_N(HPROGRAM,KDIM_FULL,KSIZE_FULL)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -61,4 +61,4 @@ KSIZE_FULL = NKPROMA
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('AROGET_SIZE_FULL_N',1,ZHOOK_HANDLE)
-END SUBROUTINE AROGET_SIZE_FULL_n
+END SUBROUTINE AROGET_SIZE_FULL_N

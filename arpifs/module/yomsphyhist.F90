@@ -13,10 +13,10 @@ SAVE
 
 
 TYPE SPHYS_HIST_TYPE
-  REAL (KIND=JPRB), dimension (:,:), pointer :: YA5, YL5, YI5 ! cloud variables for trajectory in TL
-  REAL (KIND=JPRB), dimension (:,:), pointer :: RADLWM, RADLWM5 ! downward longvave emmissivity (0:KLEV)
-  REAL (KIND=JPRB), dimension (:,:), pointer :: TGWDWMSU, TGWDWMSU5 ! u-tendencies from non-orographic GWD
-  REAL (KIND=JPRB), dimension (:,:), pointer :: TGWDWMSV, TGWDWMSV5 ! v-tendencies from non-orographic GWD
+  REAL (KIND=JPRB), DIMENSION (:,:), POINTER :: YA5, YL5, YI5 ! cloud variables for trajectory in TL
+  REAL (KIND=JPRB), DIMENSION (:,:), POINTER :: RADLWM, RADLWM5 ! downward longvave emmissivity (0:KLEV)
+  REAL (KIND=JPRB), DIMENSION (:,:), POINTER :: TGWDWMSU, TGWDWMSU5 ! u-tendencies from non-orographic GWD
+  REAL (KIND=JPRB), DIMENSION (:,:), POINTER :: TGWDWMSV, TGWDWMSV5 ! v-tendencies from non-orographic GWD
 END TYPE SPHYS_HIST_TYPE
 
 TYPE(SPHYS_HIST_TYPE), POINTER :: GPHIST(:) => NULL()

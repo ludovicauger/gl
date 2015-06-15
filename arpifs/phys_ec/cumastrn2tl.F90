@@ -1297,11 +1297,11 @@ IF ( LMFTRAC .AND. KTRAC > 0 ) THEN
         ZDMFUPC5(JL,JK)=(PMFLXR5(JL,JK)+PMFLXS5(JL,JK))*ZMFS5(JL)
         ZDMFUPC (JL,JK)=(PMFLXR5(JL,JK)+PMFLXS5(JL,JK))*ZMFS (JL)+&
                        &(PMFLXR (JL,JK)+PMFLXS (JL,JK))*ZMFS5(JL)
-        ikb=kcbot(jl)
-        if (jk>ikb) then
-          zdmfupc5(jl,jk)=zdmfupc5(jl,ikb)
-          zdmfupc (jl,jk)=zdmfupc (jl,ikb)
-        endif
+        IKB=KCBOT(JL)
+        IF (JK>IKB) THEN
+          ZDMFUPC5(JL,JK)=ZDMFUPC5(JL,IKB)
+          ZDMFUPC (JL,JK)=ZDMFUPC (JL,IKB)
+        ENDIF
 
       ELSE
         ZMFUUC5(JL,JK)=0.0_JPRB

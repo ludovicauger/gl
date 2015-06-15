@@ -16,11 +16,11 @@ MODULE YOM_CPL
 
 !     -------------------------------------------------------------------
 
-USE PAR_COU   , ONLY : jpmaxfld
+USE PAR_COU   , ONLY : JPMAXFLD
 
 IMPLICIT NONE
 SAVE
-CHARACTER(len=8), DIMENSION(jpmaxfld) :: cl_writ, cl_read
-CHARACTER(len=8), DIMENSION(jpmaxfld) :: cl_f_writ, cl_f_read
+CHARACTER(LEN=8), DIMENSION(JPMAXFLD) :: CL_WRIT, CL_READ
+CHARACTER(LEN=8), DIMENSION(JPMAXFLD) :: CL_F_WRIT, CL_F_READ
 !     -------------------------------------------------------------------
 END MODULE YOM_CPL

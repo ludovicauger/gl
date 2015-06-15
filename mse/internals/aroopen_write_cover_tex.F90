@@ -72,8 +72,8 @@ END IF
 YTEX='class_cover_data.tex'
 CALL FMATTR(YTEX,COUT,KTEX,IRESP)
 
-OPEN(unit=KTEX,file=YTEX,iostat=IRESP,action='WRITE', &
-             form='FORMATTED',position="REWIND")
+OPEN(UNIT=KTEX,FILE=YTEX,IOSTAT=IRESP,ACTION='WRITE', &
+             FORM='FORMATTED',POSITION="REWIND")
 !
 !-------------------------------------------------------------------------------
 !

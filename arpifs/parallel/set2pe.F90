@@ -123,9 +123,9 @@ ELSE
       KPE = MPL_CART_RANK(KPRTRW,KPRTRV)
 
 !       Just checking for now...
-      ipe=(KPRTRW-1)*NPRTRV + KPRTRV
-      IF (ipe/=kpe) THEN
-        write(nulerr,*)'SET2PE kpe, ipe=',kpe,ipe
+      IPE=(KPRTRW-1)*NPRTRV + KPRTRV
+      IF (IPE/=KPE) THEN
+        WRITE(NULERR,*)'SET2PE kpe, ipe=',KPE,IPE
         CALL ABOR1('SET2PE wrong group values')
       ENDIF
     END SELECT

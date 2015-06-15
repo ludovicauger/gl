@@ -1,4 +1,4 @@
-SUBROUTINE EWREINI(SIMUL,YD_PX,YD_PG,PDX)
+SUBROUTINE EWREINI(YDFIELDS,YDMTRAJ,SIMUL,YD_PX,YD_PG,PDX)
 
 !********  EWREINI
 
@@ -25,8 +25,11 @@ SUBROUTINE EWREINI(SIMUL,YD_PX,YD_PG,PDX)
 !          Modified 02-03-13 by C. Fischer: merge ecain* into cain*
 !          C. Fischer 03-04-07: implement control_vector type
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -39,15 +42,15 @@ USE YOMSP    , ONLY : SPA3
 
 IMPLICIT NONE
 
-EXTERNAL SIMUL
+TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PX 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PG 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDX 
-
 !     ------------------------------------------------------------------
-
-TYPE(control_vector) :: YL_ZX
-TYPE(control_vector) :: YL_ZG
+EXTERNAL SIMUL
+TYPE(CONTROL_VECTOR) :: YL_ZX
+TYPE(CONTROL_VECTOR) :: YL_ZG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -66,8 +69,8 @@ CALL ALLOCATE_CTLVEC(YL_ZG)
 
 !        2. Compute f at the new point X=Xini-alpha.Grad(J)
 
-YL_ZG%data(:)=-YD_PG%data(:)
-YL_ZX%data(:)=YD_PX%data(:)+PDX*YL_ZG%data(:)
+YL_ZG%DATA(:)=-YD_PG%DATA(:)
+YL_ZX%DATA(:)=YD_PX%DATA(:)+PDX*YL_ZG%DATA(:)
 
 !        3. Write perturbed initial file
 
@@ -75,8 +78,8 @@ LTWGRA=.FALSE.
 LGRASCAL=.FALSE.
 NSTEP=0
 
-CALL CAIN(YL_ZX)
-CALL STEPO('A00000000', SPA3)
+CALL CAIN(YDFIELDS%YRGFL,YL_ZX)
+CALL STEPO(YDFIELDS,YDMTRAJ,'A00000000', SPA3)
 
 !        4. Deallocate
 

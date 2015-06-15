@@ -133,7 +133,7 @@ DO JM=1,12
   ENDDO
 ENDDO
 !PRINT 9000,ZMIN,ZMAX
-9000 FORMAT(1x,'SULPHATE AEROSOLS ',2E12.5)
+9000 FORMAT(1X,'SULPHATE AEROSOLS ',2E12.5)
 
 !     ------------------------------------------------------------------
 

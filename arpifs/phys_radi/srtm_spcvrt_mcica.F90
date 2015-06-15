@@ -133,8 +133,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBBCDIR(KIDIA:KFDIA,YRDIMV%NFLEVG+1)
 ! Surface diffuse and direct downwelling shortwave flux in each
 ! shortwave albedo band, used in RADINTG to update the surface fluxes
 ! accounting for high-resolution albedo information
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSwDiffuseBand(KIDIA:KFDIA,YRERAD%NSW)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSwDirectBand(KIDIA:KFDIA,YRERAD%NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIFFUSEBAND(KIDIA:KFDIA,YRERAD%NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIRECTBAND(KIDIA:KFDIA,YRERAD%NSW)
 
 !     ------------------------------------------------------------------
 
@@ -252,8 +252,8 @@ ENDIF
 IF (LAPPROXSWUPDATE) THEN
   DO JB_ALBEDO = 1,NSW
     DO JL = KIDIA, KFDIA
-      PSwDiffuseBand(JL,JB_ALBEDO) = 0.0_JPRB
-      PSwDirectBand (JL,JB_ALBEDO) = 0.0_JPRB
+      PSWDIFFUSEBAND(JL,JB_ALBEDO) = 0.0_JPRB
+      PSWDIRECTBAND (JL,JB_ALBEDO) = 0.0_JPRB
     ENDDO
   ENDDO
 ENDIF
@@ -692,9 +692,9 @@ DO JB = IB1, IB2
       JB_ALBEDO = NMPSRTM(JB-IB1+1)
       DO IC = 1,ICOUNT
         JL = INDEX(IC)
-        PSwDiffuseBand(JL,JB_ALBEDO)= PSwDiffuseBand(JL,JB_ALBEDO) &
+        PSWDIFFUSEBAND(JL,JB_ALBEDO)= PSWDIFFUSEBAND(JL,JB_ALBEDO) &
              & + ZINCFLX(JL,IW(JL)) * (ZFD(JL, KLEV+1, IW(JL))-ZTDBT(JL,KLEV+1))
-        PSwDirectBand(JL,JB_ALBEDO) = PSwDirectBand(JL,JB_ALBEDO) &
+        PSWDIRECTBAND(JL,JB_ALBEDO) = PSWDIRECTBAND(JL,JB_ALBEDO) &
              & + ZINCFLX(JL,IW(JL)) * ZTDBT(JL,KLEV+1)
       ENDDO
     ENDIF

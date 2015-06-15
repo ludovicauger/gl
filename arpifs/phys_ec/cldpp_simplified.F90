@@ -151,7 +151,7 @@ INTEGER(KIND=JPIM) :: I_LOCM(KLON)   ! Indicator for medium cloud cover
 INTEGER(KIND=JPIM) :: I_LOCL(KLON)   ! Indicator for low cloud cover
 INTEGER(KIND=JPIM) :: I_TOP(KLON)    ! Index of top most cloud layer
 INTEGER(KIND=JPIM) :: I_BASE(KLON)   ! Index of lowest cloud layer
-INTEGER(KIND=JPIM) :: I_NMcICA   ! Index of lowest cloud layer
+INTEGER(KIND=JPIM) :: I_NMCICA   ! Index of lowest cloud layer
 INTEGER(KIND=JPIM) :: ISEED, ITIM, IDAY  ! Random number seed variables
 
 LOGICAL :: LLMAXRAN        ! .T. = Used Maximum-Random overlap assumption 
@@ -185,7 +185,7 @@ REAL(KIND=JPRB) :: ZZX (KLEV)
 REAL(KIND=JPRB) :: ZZX1(KLEV)
 REAL(KIND=JPRB) :: ZZX2(KLEV)
 
-TYPE(randomNumberStream) :: YL_RANDOM_STREAM
+TYPE(RANDOMNUMBERSTREAM) :: YL_RANDOM_STREAM
 
 ! Parameters
 INTEGER(KIND=JPIM), PARAMETER :: JPX_LOC=100      ! Number of sub-columns
@@ -210,10 +210,10 @@ ASSOCIATE(RDECORR_CF=>YRECLD%RDECORR_CF, REPSEC=>YRECLD%REPSEC, &
 ! I_NMcICA == 2   MCICA cloud generator with generalised overlap 
 
 !BEN
-I_NMcICA = 0
+I_NMCICA = 0
 IF (LDCLDCOVER) THEN
 
-  IF (I_NMcICA == 0) THEN
+  IF (I_NMCICA == 0) THEN
 
 !-----------------------------------------------------------------------
 
@@ -271,7 +271,7 @@ IF (LDCLDCOVER) THEN
       PCL(JL) = 1.0_JPRB-PCL(JL)
     ENDDO
   
-  ELSEIF (I_NMcICA == 1 .OR. I_NMcICA == 2) THEN
+  ELSEIF (I_NMCICA == 1 .OR. I_NMCICA == 2) THEN
   
 !-----------------------------------------------------------------------
 
@@ -281,8 +281,8 @@ IF (LDCLDCOVER) THEN
 ! Function of maximum overlap and random overlap
 ! Maximum-random is a special case of the generalised overlap
 
-    IF (I_NMcICA == 1) LLMAXRAN = .True.   ! Maximum-random overlap
-    IF (I_NMcICA == 2) LLMAXRAN = .False.  ! Generalised overlap
+    IF (I_NMCICA == 1) LLMAXRAN = .TRUE.   ! Maximum-random overlap
+    IF (I_NMCICA == 2) LLMAXRAN = .FALSE.  ! Generalised overlap
   
     ! ---------------------------------------------------------------
     ! Initialize cloud indicator arrays

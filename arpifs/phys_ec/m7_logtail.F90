@@ -1,5 +1,5 @@
-SUBROUTINE m7_logtail ( kidia, kfdia , klon   , klev , &
-                      & prdry, pr    , pfracn , pfracm )
+SUBROUTINE M7_LOGTAIL ( KIDIA, KFDIA , KLON   , KLEV , &
+                      & PRDRY, PR    , PFRACN , PFRACM )
 
     ! *aero_logtail* calculates mass- and number-fraction larger than
     !                the radius pr for each mode of a superposition 
@@ -48,7 +48,7 @@ SUBROUTINE m7_logtail ( kidia, kfdia , klon   , klev , &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YO_AERO_M7 ,ONLY : nmod, cmedr2mmedr, sigmaln
+USE YO_AERO_M7 ,ONLY : NMOD, CMEDR2MMEDR, SIGMALN
 
 !    USE mo_aero_mem, ONLY: rdry
 
@@ -58,17 +58,17 @@ USE YO_AERO_M7 ,ONLY : nmod, cmedr2mmedr, sigmaln
 
     !--- Subroutine parameters:
 
-INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev
+INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
-REAL(KIND=JPRB),INTENT(IN)  :: pr(klon ,klev,nmod), prdry(klon,klev,nmod)
+REAL(KIND=JPRB),INTENT(IN)  :: PR(KLON ,KLEV,NMOD), PRDRY(KLON,KLEV,NMOD)
 
-REAL(KIND=JPRB),INTENT(OUT) :: pfracn(klon ,klev,nmod), pfracm(klon ,klev,nmod)
+REAL(KIND=JPRB),INTENT(OUT) :: PFRACN(KLON ,KLEV,NMOD), PFRACM(KLON ,KLEV,NMOD)
 
     !--- Local variables:
 
-INTEGER(KIND=JPIM) :: jl, jk, jmod
+INTEGER(KIND=JPIM) :: JL, JK, JMOD
 
-REAL(KIND=JPRB)    :: ztn, ztm, zdummy, zeps
+REAL(KIND=JPRB)    :: ZTN, ZTM, ZDUMMY, ZEPS
 
 
 #include "m7_cumnor.intfb.h"
@@ -81,45 +81,45 @@ IF (LHOOK) CALL DR_HOOK('M7_LOGTAIL',0,ZHOOK_HANDLE)
 
 !!    zeps=EPSILON(1.0_JPRB)
 !    zeps=TINY(1.0_JPRB)
-    zeps=1.E-32_JPRB
+    ZEPS=1.E-32_JPRB
 
     !--- 1) 
 
-    DO jmod=1, nmod
+    DO JMOD=1, NMOD
 
 !       rdry_p => rdry(jmod)%ptr
 ! rdry_p(krow) was changed top prdry(jmod)
 
-       DO jk=1, klev
-          DO jl=kidia,kfdia
+       DO JK=1, KLEV
+          DO JL=KIDIA,KFDIA
 
-             IF (pr(jl,jk,jmod) > zeps .AND. prdry(jl,jk,jmod) > zeps) THEN
+             IF (PR(JL,JK,JMOD) > ZEPS .AND. PRDRY(JL,JK,JMOD) > ZEPS) THEN
 
                 !--- Transform number distribution to error function:
 
-                ztn=(LOG(pr(jl,jk,jmod))-LOG(prdry(jl,jk,jmod)))/sigmaln(jmod)
+                ZTN=(LOG(PR(JL,JK,JMOD))-LOG(PRDRY(JL,JK,JMOD)))/SIGMALN(JMOD)
 
                 !--- Transform mass distribution to error function:
 
-                ztm=(LOG(pr(jl,jk,jmod))-LOG(prdry(jl,jk,jmod)*cmedr2mmedr(jmod)))/sigmaln(jmod)
+                ZTM=(LOG(PR(JL,JK,JMOD))-LOG(PRDRY(JL,JK,JMOD)*CMEDR2MMEDR(JMOD)))/SIGMALN(JMOD)
 
                 !--- Calculate the cumulative of the log-normal number distribution:
 
-                CALL m7_cumnor(ztn,zdummy,pfracn(jl,jk,jmod))
+                CALL M7_CUMNOR(ZTN,ZDUMMY,PFRACN(JL,JK,JMOD))
 
                 !--- Calculate the cumulative of the log-normal mass distribution:
 
-                CALL m7_cumnor(ztm,zdummy,pfracm(jl,jk,jmod))
+                CALL M7_CUMNOR(ZTM,ZDUMMY,PFRACM(JL,JK,JMOD))
 
-             ELSEIF (pr(jl,jk,jmod) < zeps .AND. prdry(jl,jk,jmod) > zeps) THEN
+             ELSEIF (PR(JL,JK,JMOD) < ZEPS .AND. PRDRY(JL,JK,JMOD) > ZEPS) THEN
 
-                pfracn(jl,jk,jmod)=1.0_JPRB
-                pfracm(jl,jk,jmod)=1.0_JPRB
+                PFRACN(JL,JK,JMOD)=1.0_JPRB
+                PFRACM(JL,JK,JMOD)=1.0_JPRB
 
              ELSE
 
-                pfracn(jl,jk,jmod)=0.0_JPRB
-                pfracm(jl,jk,jmod)=0.0_JPRB
+                PFRACN(JL,JK,JMOD)=0.0_JPRB
+                PFRACM(JL,JK,JMOD)=0.0_JPRB
 
              ENDIF
 
@@ -129,4 +129,4 @@ IF (LHOOK) CALL DR_HOOK('M7_LOGTAIL',0,ZHOOK_HANDLE)
 
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_LOGTAIL',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_logtail
+END SUBROUTINE M7_LOGTAIL

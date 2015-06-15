@@ -1,4 +1,4 @@
-SUBROUTINE SULCZ(LD_ALLOC_RLANBUF,KSIZEG)
+SUBROUTINE SULCZ(YDFIELDS,YDMTRAJ,LD_ALLOC_RLANBUF,KSIZEG)
 
 !**** *SULCZ*   - Routine to initialize Lanczos common variables
 
@@ -43,8 +43,11 @@ SUBROUTINE SULCZ(LD_ALLOC_RLANBUF,KSIZEG)
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed namelist
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -----------------------------------------------------------------
 
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -79,11 +82,11 @@ USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_SH, NGRIB_HANDLE_SH_ML, NGRIB_HANDLE_GG,&
 
 IMPLICIT NONE
 
+TYPE(FIELDS), INTENT(INOUT)    :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)     :: YDMTRAJ
 LOGICAL           , INTENT(IN) :: LD_ALLOC_RLANBUF
 INTEGER(KIND=JPIM), INTENT(IN) :: KSIZEG
-
 !     -----------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: J,JTEMP,IMULF,IMDEG,IGRIB_HANDLE,IGRIB_HANDLES(4)
 
 LOGICAL :: LLBEAST, LLBNORTH, LLBSOUTH, LLBWEST
@@ -101,6 +104,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SULCZ',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF)
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, NSMAX=>YRDIM%NSMAX, &
  & NFLEVG=>YRDIMV%NFLEVG, &
  & ELAT1=>YREGEO%ELAT1, ELAT2=>YREGEO%ELAT2, ELON1=>YREGEO%ELON1, &
@@ -248,8 +253,8 @@ IF (LECMWF .AND..NOT.(L_USE_CONGRAD.OR.L_BALANCED_REDUCTION)) THEN
 ENDIF
 
 !       Check LBACKG in YOMCT0 (F Bouttier 96-02-06)
-IF ((.NOT.LBACKG).AND.(ABS(NCONF)/100 == 6).AND. &
-   & (NLANTYPE>1 .AND. NLANTYPE/=10 .AND.NLANTYPE/=11)) THEN
+IF ((.NOT.LBACKG).AND.(ABS(NCONF)/100 == 6).AND. (&
+   & NLANTYPE>1 .AND. NLANTYPE/=10 .AND.NLANTYPE/=11)) THEN
   WRITE(NULOUT,*) 'WARNING:LBACKG inconsistent, set to .T.'
   LBACKG=.TRUE.
 ENDIF
@@ -434,7 +439,7 @@ ENDIF
 ! tendency perturbations
 
 IF(LFORCE) THEN
-  CALL SUFORCE
+  CALL SUFORCE(YDFIELDS,YDMTRAJ)
 ENDIF
 
 !     5. Redine some parameter of GRIB sector 1 for write SVs in
@@ -491,6 +496,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SULCZ',1,ZHOOK_HANDLE)
 END SUBROUTINE SULCZ

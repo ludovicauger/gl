@@ -1,4 +1,4 @@
-SUBROUTINE CAEINCW
+SUBROUTINE CAEINCW(YDSURF)
 !****--------------------------------------------------------------------------
 !****  CAEINCW : ECRITURE DES INCREMENTS DE CONTENU EN EAU DU SOL
 !****  --------- 
@@ -30,8 +30,10 @@ SUBROUTINE CAEINCW
 !   M.Hamrud      01-Jul-2006 Revised surface fields
 !   R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !   K. Yessad (July 2014): Move some variables.
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !--------------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : YRDIM
@@ -42,13 +44,13 @@ USE YOMRIP0  , ONLY : NINDAT, NSSSSS
 USE YOMCT0   , ONLY : CNMEXP
 USE YOMOPH   , ONLY : YROPH
 USE QACVEG   , ONLY : NLISSEW
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
 !--------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM) :: IDATEF(11)
 CHARACTER :: CLNOMF*16,CLMESS(3)*40
 REAL(KIND=JPRB) :: ZREAL(YRGEM%NGPTOTG,5),ZFIELD(YRGEM%NGPTOT,5)
@@ -69,7 +71,7 @@ IF (LHOOK) CALL DR_HOOK('CAEINCW',0,ZHOOK_HANDLE)
 ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
  & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG, &
  & CNMCA=>YROPH%CNMCA, &
- & SP_CI=>YRSURF%SP_CI, YSP_CI=>YRSURF%YSP_CI, YSP_CID=>YRSURF%YSP_CID)
+ & SP_CI=>YDSURF%SP_CI, YSP_CI=>YDSURF%YSP_CI, YSP_CID=>YDSURF%YSP_CID)
 !--------------------------------------------------------------------------
 
 !**----------------------------------------------------------------------------

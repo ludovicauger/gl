@@ -1,4 +1,4 @@
-SUBROUTINE FPACHMT(KPROMA,KSTART,KPROF,KFLEV,&
+SUBROUTINE FPACHMT(YDSURF,KPROMA,KSTART,KPROF,KFLEV,&
  & PTT0,PQT0,PUT0,PVT0,&
  & PRESH,PRESF,PCP0,PR0,PGEOPH,PGEOPF,&
  & PLSM,PTS,PGZ0F,PGZ0H,PVEG0,PARG,PD2,PIVEG,&
@@ -94,20 +94,22 @@ SUBROUTINE FPACHMT(KPROMA,KSTART,KPROF,KFLEV,&
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      K. Yessad (Aug 2009): move GP.. calculations in caller.
 !      R. El Khatib 13-Dec-2012 Fix intent attribute
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
 USE YOMPHY   , ONLY : YRPHY
 USE YOMPHY2  , ONLY : YRPHY2
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
@@ -145,9 +147,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUGST(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVGST(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFGST(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRPCLS(KPROMA) 
-
 !-----------------------------------------------------------------------
-
 ! (ZPUCLN,ZPVCLN) : (U,V)-component of neutral wind at 10m
 REAL(KIND=JPRB) :: ZPUCLN(KPROMA),ZPVCLN(KPROMA) 
 
@@ -180,7 +180,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('FPACHMT',0,ZHOOK_HANDLE)
 ASSOCIATE(HVCLS=>YRPHY2%HVCLS, HTCLS=>YRPHY2%HTCLS, LRAFTUR=>YRPHY2%LRAFTUR, &
- & YSD_VVD=>YRSURF%YSD_VVD, &
+ & YSD_VVD=>YDSURF%YSD_VVD, &
  & LSNV=>YRPHY%LSNV, LCOEFKSURF=>YRPHY%LCOEFKSURF, LSOLV=>YRPHY%LSOLV)
 
 !-----------------------------------------------------------------------

@@ -1,4 +1,4 @@
-subroutine onedvar_find_satsens( kbufr_id, ksatsens_id, kstream1d)
+SUBROUTINE ONEDVAR_FIND_SATSENS( KBUFR_ID, KSATSENS_ID, KSTREAM1D)
 
 !**** 1D-Var in clouds/precipitation for SSM/I radiances
 
@@ -11,32 +11,32 @@ subroutine onedvar_find_satsens( kbufr_id, ksatsens_id, kstream1d)
 ! 01-Mar-2007  A.Geer      : First implementation
 ! 06-Nov-2007  S.Saarinen  : Exit search loop when the 1st occurence found
 
-use parkind1, only: jpim, jprb
-use yomhook, only: lhook, dr_hook
-use yomonedvar, only: onedvar_id, n_satsens
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK, ONLY: LHOOK, DR_HOOK
+USE YOMONEDVAR, ONLY: ONEDVAR_ID, N_SATSENS
 
-implicit none                         
+IMPLICIT NONE                         
 
-integer (kind=jpim), intent (in) :: kbufr_id     ! BUFR ID
-integer (kind=jpim), intent (out) :: ksatsens_id ! Index to onedvar table
-integer (kind=jpim), intent (out), optional :: kstream1d ! 1DVar Stream
+INTEGER (KIND=JPIM), INTENT (IN) :: KBUFR_ID     ! BUFR ID
+INTEGER (KIND=JPIM), INTENT (OUT) :: KSATSENS_ID ! Index to onedvar table
+INTEGER (KIND=JPIM), INTENT (OUT), OPTIONAL :: KSTREAM1D ! 1DVar Stream
 
-integer (kind=jpim) :: jsat
-real (kind=jprb) :: zhook_handle
+INTEGER (KIND=JPIM) :: JSAT
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
-if (lhook) call dr_hook ('ONEDVAR_FIND_SATSENS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_FIND_SATSENS',0,ZHOOK_HANDLE)
       
-ksatsens_id=0
-LOOP: do jsat= 1, n_satsens
-  if (onedvar_id(jsat)%bufr_id == kbufr_id) then
-    ksatsens_id=jsat
-    if (present(kstream1d)) then 
-      kstream1d = onedvar_id(ksatsens_id)%stream1d
-    endif
-    exit LOOP
-  endif
-enddo LOOP
+KSATSENS_ID=0
+LOOP: DO JSAT= 1, N_SATSENS
+  IF (ONEDVAR_ID(JSAT)%BUFR_ID == KBUFR_ID) THEN
+    KSATSENS_ID=JSAT
+    IF (PRESENT(KSTREAM1D)) THEN 
+      KSTREAM1D = ONEDVAR_ID(KSATSENS_ID)%STREAM1D
+    ENDIF
+    EXIT LOOP
+  ENDIF
+ENDDO LOOP
 
-if (lhook) call dr_hook('ONEDVAR_FIND_SATSENS',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('ONEDVAR_FIND_SATSENS',1,ZHOOK_HANDLE)
 
-end subroutine onedvar_find_satsens
+END SUBROUTINE ONEDVAR_FIND_SATSENS

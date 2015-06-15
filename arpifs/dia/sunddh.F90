@@ -1,4 +1,4 @@
-SUBROUTINE SUNDDH
+SUBROUTINE SUNDDH(YDSURF)
 !****
 !     ------------------------------------------------------------------
 
@@ -71,8 +71,10 @@ SUBROUTINE SUNDDH
 !     26-10-11, L. Jones: MACC: Bug fix and removal of duplicate logic.
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     M. Ahlgrimm Apr 2014: Add lake variables and precip fraction to DDH output
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR 
@@ -83,7 +85,6 @@ USE YOEPHY   , ONLY : YREPHY
 USE YOMCT0   , ONLY : LNHDYN   ,LECMWF
 USE YOMDYNA  , ONLY : LNHX
 USE YOMDPHY  , ONLY : YRDPHY
-USE SURFACE_FIELDS_MIX  , ONLY : YRSURF
 USE YOMPHY   , ONLY : YRPHY, JPHYMF, JPHYARO
 USE YOM_YGFL , ONLY : YGFL
 USE YOMARPHY , ONLY : YRARPHY
@@ -97,6 +98,7 @@ USE YOMMP    , ONLY : YRMP
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM) :: IMASK, JBOX, JJ, JMASK
 INTEGER(KIND=JPIM) :: IPT
 LOGICAL :: LLCUMUL, LLERR
@@ -175,7 +177,7 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NGHG=>YGFL%NGHG, NTRAC=>YGFL%NTRAC, &
  & NHDQLNFD=>YRSDDH%NHDQLNFD, NHDQLNFP=>YRSDDH%NHDQLNFP, &
  & NHDQLNTD=>YRSDDH%NHDQLNTD, NHDQLNTP=>YRSDDH%NHDQLNTP, &
  & NHDQLNVA=>YRSDDH%NHDQLNVA, &
- & YSD_VF=>YRSURF%YSD_VF, YSP_SL=>YRSURF%YSP_SL, &
+ & YSD_VF=>YDSURF%YSD_VF, YSP_SL=>YDSURF%YSP_SL, &
  & LBUFLUX=>YRARPHY%LBUFLUX, &
  & LMPA=>YRARPHY%LMPA, L3MT=>YRPHY%L3MT, LCONDWT=>YRPHY%LCONDWT, &
  & LPROCLD=>YRPHY%LPROCLD, LSTRAPRO=>YRPHY%LSTRAPRO, NDPSFI=>YRPHY%NDPSFI, &
@@ -506,9 +508,9 @@ IF (LECMWF) THEN
 
 !      total number of soil variables
 
-  NDHVS =  NDHVTLS*NTILES+&
-   & (NDHVTSS+NDHVSSS)*NCSNEC+&
-   & (NDHVTTS+NDHVWLS)*NCSS+&
+  NDHVS =  NDHVTLS*NTILES+(&
+   & NDHVTSS+NDHVSSS)*NCSNEC+(&
+   & NDHVTTS+NDHVWLS)*NCSS+&
    & NDHVTIS*NCSI+NDHVIIS  
   
 !      number of free-style variables
@@ -542,9 +544,9 @@ IF (LECMWF) THEN
 
 !      total number of soil fluxes
 
-  NDHFSP =  NDHFTLS*NTILES+&
-   & (NDHFTSS+NDHFSSS)*NCSNEC+&
-   & (NDHFTTS+NDHFWLS)*NCSS+&
+  NDHFSP =  NDHFTLS*NTILES+(&
+   & NDHFTSS+NDHFSSS)*NCSNEC+(&
+   & NDHFTTS+NDHFWLS)*NCSS+&
    & NDHFTIS*NCSI+NDHFIIS  
   
 !      number of free-style fluxes
@@ -995,7 +997,7 @@ WRITE (NULOUT,*) ' ---------------------------------- DDH -'
 WRITE (NULOUT,*) ' '
 
 IF (LECMWF) THEN
-  CALL SUCDDH
+  CALL SUCDDH(YDSURF)
 ENDIF
 
 !     ------------------------------------------------------------------

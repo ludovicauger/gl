@@ -1,4 +1,4 @@
-subroutine vec2gpfe (knumb,kstglo,pgp3jb,pgp2jb)
+SUBROUTINE VEC2GPFE (KNUMB,KSTGLO,PGP3JB,PGP2JB)
 
 !*** *VEC2GPFE*
 
@@ -58,9 +58,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP3JB(YRDIM%NPROMA,YRDIMV%NFLEVG,CVA_DATA%N
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2JB(YRDIM%NPROMA,CVA_DATA%NVA2D) 
 !--- locals
 
-REAL(KIND=JPRB) :: zfce   (YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
+REAL(KIND=JPRB) :: ZFCE   (YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 
-INTEGER(KIND=JPIM) :: ist, iend, istc, iendc, jlev, jrof, &
+INTEGER(KIND=JPIM) :: IST, IEND, ISTC, IENDC, JLEV, JROF, &
                     & IPTJB, JFIELD, IOFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -74,12 +74,12 @@ ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
 
 !--- read buffer
 
-ist   = 1
-iend  = knumb
-istc  = 1
-iendc = knumb
+IST   = 1
+IEND  = KNUMB
+ISTC  = 1
+IENDC = KNUMB
 
-call SC2RDG (JB_STRUCT%JB_DATA%FCEBUF,kstglo,istc,iendc,zfce)
+CALL SC2RDG (JB_STRUCT%JB_DATA%FCEBUF,KSTGLO,ISTC,IENDC,ZFCE)
 
 !--- accumulate
 
@@ -89,25 +89,25 @@ DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
 
   IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
 !OCL NOVREC
-    do jrof=ist,iend
-      zfce(jrof,1+IOFF) = zfce(jrof,1+IOFF) + PGP2JB(jrof,IPTJB)**2
-    enddo
+    DO JROF=IST,IEND
+      ZFCE(JROF,1+IOFF) = ZFCE(JROF,1+IOFF) + PGP2JB(JROF,IPTJB)**2
+    ENDDO
   ELSE
-    do jlev=1,NFLEVG
+    DO JLEV=1,NFLEVG
 !OCL NOVREC
-      do jrof=ist,iend
-        zfce(jrof,jlev+IOFF) = &
-             & zfce(jrof,jlev+IOFF) + PGP3JB(jrof,jlev,IPTJB)**2
-      enddo
-    enddo
+      DO JROF=IST,IEND
+        ZFCE(JROF,JLEV+IOFF) = &
+             & ZFCE(JROF,JLEV+IOFF) + PGP3JB(JROF,JLEV,IPTJB)**2
+      ENDDO
+    ENDDO
   ENDIF
 ENDDO
 
 
 !--- write buffer
 
-call SC2WRG (JB_STRUCT%JB_DATA%FCEBUF,kstglo,istc,iendc,zfce)
+CALL SC2WRG (JB_STRUCT%JB_DATA%FCEBUF,KSTGLO,ISTC,IENDC,ZFCE)
 
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('VEC2GPFE',1,ZHOOK_HANDLE)
-end subroutine vec2gpfe
+END SUBROUTINE VEC2GPFE

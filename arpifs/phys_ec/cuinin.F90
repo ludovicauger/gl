@@ -118,7 +118,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLU(KLON,KLEV)
 REAL(KIND=JPRB) ::     ZPH(KLON)
 LOGICAL ::  LLFLAG(KLON)
 
-INTEGER(KIND=JPIM) :: icall, IK, JK, JL
+INTEGER(KIND=JPIM) :: ICALL, IK, JK, JL
 
 REAL(KIND=JPRB) :: ZALFA, ZZS, ZORCPD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -151,12 +151,12 @@ DO JK=2,KLEV
 !orig   IF(JK.GE.KLEV-1) GO TO 130
   IF(JK >= KLEV-1 .OR. JK<NJKT2) CYCLE
   IK=JK
-  if(lphylin)then
-    icall=0
+  IF(LPHYLIN)THEN
+    ICALL=0
     CALL CUADJTQS &
      & ( KIDIA,    KFDIA,    KLON,    KLEV,     IK,&
      &   ZPH,      PTENH,    PQSENH,  LLFLAG,   ICALL)  
-  else
+  ELSE
     ICALL=3
     CALL CUADJTQ &
      & ( KIDIA,    KFDIA,    KLON,    KLEV,     IK,&

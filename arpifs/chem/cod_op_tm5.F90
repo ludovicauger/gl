@@ -96,9 +96,9 @@ REAL(KIND=JPRB) :: ZRADIP(KLON), ZRADLP(KLON)
 REAL(KIND=JPRB) :: ZNTOT, ZDEN(KLON)
 !REAL(KIND=JPRB) :: ZTAUC(KLON,NFLEVG)
 
-REAL(KIND=JPRB) :: Z1RADI, ZBETAI, ZDefRe, &
+REAL(KIND=JPRB) :: Z1RADI, ZBETAI, ZDEFRE, &
                   & ZDPOG, ZNUM,  &
-                  & ZPODT, ZQIP, ZQLP, ZRefDe, ZTEMPC, ZTOI, ZTOLT,ZTOLA,ZTOLS
+                  & ZPODT, ZQIP, ZQLP, ZREFDE, ZTEMPC, ZTOI, ZTOLT,ZTOLA,ZTOLS
 REAL(KIND=JPRB) :: ZRGI, ZRDI
 REAL(KIND=JPRB) :: ZTCELS, ZAIWC, ZBIWC, ZFSR 
 
@@ -112,7 +112,7 @@ REAL(KIND=JPRB),PARAMETER :: ZCCNSEA=40.
 ! Slingo E and F coefficients for asymmetry parameter for first wavelength band
 REAL(KIND=JPRB) :: ZGC
 REAL(KIND=JPRB),PARAMETER :: RSE1=0.829
-REAL(KIND=JPRB),PARAMETER :: RSF1=2.482e-03
+REAL(KIND=JPRB),PARAMETER :: RSF1=2.482E-03
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -134,8 +134,8 @@ IRADLP = 3_JPIM
 ! PLWCF  is the liquid water mass mixing ratio      kg kg-1
 ! PIWCF  is the ice water ,ass mixing ratio         kg kg-1
 
-ZRefDe = RRe2De
-ZDefRe = 1.0_JPRB / ZRefDe
+ZREFDE = RRE2DE
+ZDEFRE = 1.0_JPRB / ZREFDE
 ZRGI = 1.0_JPRB/RG
 ZRDI = 1.0_JPRB/RD
 
@@ -340,7 +340,7 @@ DO JJ=1,KMXCOUNT
        & 0.0012_JPRB))
       ZRADIP(JL)=MAX(ZRADIP(JL),30.0_JPRB)
       ZRADIP(JL)=MIN(ZRADIP(JL),60.0_JPRB)
-      ZDESR(JL)= ZDefRe * ZRADIP(JL)
+      ZDESR(JL)= ZDEFRE * ZRADIP(JL)
 
 !- default formulation NRADIP=3
       ZTEMPC=PTF(JL,JK)-83.15_JPRB

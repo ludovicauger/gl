@@ -1,10 +1,10 @@
-subroutine dbfgsl (K_N,YD_D,K_M,K_NYS,K_JMIN,K_JMAX,YD_YBAR,YD_SBAR,P_RHO,P_SIZE)
+SUBROUTINE DBFGSL (K_N,YD_D,K_M,K_NYS,K_JMIN,K_JMAX,YD_YBAR,YD_SBAR,P_RHO,P_SIZE)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND2  ,ONLY : JPRH
 
-use CONTROL_VECTORS
+USE CONTROL_VECTORS
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_M 
@@ -37,7 +37,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_SIZE
 
 ! --- local variables
 
-INTEGER(KIND=JPIM) :: j,jfin,jp
+INTEGER(KIND=JPIM) :: J,JFIN,JP
 REAL(KIND=JPRB) :: Z_R
 REAL(KIND=JPRH) :: Z_S
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -47,37 +47,37 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! --- return if there is no pair (y,s) in ybar and sbar
 
 IF (LHOOK) CALL DR_HOOK('DBFGSL',0,ZHOOK_HANDLE)
-if (K_NYS == 0 .AND. LHOOK) CALL DR_HOOK('DBFGSL',1,ZHOOK_HANDLE)
-if (K_NYS == 0) return
+IF (K_NYS == 0 .AND. LHOOK) CALL DR_HOOK('DBFGSL',1,ZHOOK_HANDLE)
+IF (K_NYS == 0) RETURN
 
 ! --- set jfin
 
-jfin=K_JMAX
-if (jfin < K_JMIN) jfin=K_JMAX+K_M
+JFIN=K_JMAX
+IF (JFIN < K_JMIN) JFIN=K_JMAX+K_M
 
 ! --- backward sweep
 
-do j=jfin,K_JMIN,-1
-  jp=j
-  if (jp > K_M) jp=jp-K_M
-  call dpseuclid (K_N,YD_D,YD_SBAR(jp),Z_S)
-  P_RHO(jp)=Z_S
-  YD_D%data = YD_D%data - Z_S*YD_YBAR(jp)%data
-enddo
+DO J=JFIN,K_JMIN,-1
+  JP=J
+  IF (JP > K_M) JP=JP-K_M
+  CALL DPSEUCLID (K_N,YD_D,YD_SBAR(JP),Z_S)
+  P_RHO(JP)=Z_S
+  YD_D%DATA = YD_D%DATA - Z_S*YD_YBAR(JP)%DATA
+ENDDO
 
 ! --  preconditioning
 
 Z_R=P_SIZE
-YD_D%data = YD_D%data*Z_R
+YD_D%DATA = YD_D%DATA*Z_R
 
 ! --- forward sweep
 
-do j=K_JMIN,jfin
-  jp=j
-  if (jp > K_M) jp=jp-K_M
-  call dpseuclid (K_N,YD_D,YD_YBAR(jp),Z_S)
-  Z_R=P_RHO(jp)-Z_S
-  YD_D%data = YD_D%data + Z_R*YD_SBAR(jp)%data
-enddo
+DO J=K_JMIN,JFIN
+  JP=J
+  IF (JP > K_M) JP=JP-K_M
+  CALL DPSEUCLID (K_N,YD_D,YD_YBAR(JP),Z_S)
+  Z_R=P_RHO(JP)-Z_S
+  YD_D%DATA = YD_D%DATA + Z_R*YD_SBAR(JP)%DATA
+ENDDO
 IF (LHOOK) CALL DR_HOOK('DBFGSL',1,ZHOOK_HANDLE)
-end subroutine dbfgsl
+END SUBROUTINE DBFGSL

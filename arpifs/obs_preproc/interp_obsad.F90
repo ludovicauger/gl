@@ -64,7 +64,7 @@ ASSOCIATE(NDGLG=>YRDIM%NDGLG, &
 
 ! -----------------------------------------------------------------------------------------
 
-call gstats(301,0)
+CALL GSTATS(301,0)
 IACTIM=NACTIM_END(KMASK)-NACTIM_START(KMASK)+1
 LLPRES=PRESENT(PPRES)
 ZLON0E(:) = 0.0_JPRB
@@ -119,7 +119,7 @@ DO JSLOT = IACTIM,1,-1
       DO JOBS=1,KNOBS
         IF ( NACTIM_START(KMASK) + JSLOT - 1 == NINT(PSLOT(JOBS)) ) IMYOBS(JOBS)=1
       ENDDO 
-      call gstats(302,0)
+      CALL GSTATS(302,0)
       CALL SUHIFCEAD(ZLON0E(1),ZDLONE(1),ZLATE(1),OBSCOR_GRID_DEF%NDGLG, &
       & ILOENG(1),PLON,PLAT,KNOBS,&
       & OBSCOR_GRID_DEF%NGPTOTG,KNLEVS,ZGRIDG(1,1,1),ZIGRID(1:KNOBS,1:KNLEVS),LDNG=.FALSE.,KMASK=IMYOBS)
@@ -128,7 +128,7 @@ DO JSLOT = IACTIM,1,-1
         & ILOENG(1),PLON,PLAT,KNOBS,&
         & OBSCOR_GRID_DEF%NGPTOTG,KNLEVS,ZGRIDG(1,1,2),ZIGRID(1:KNOBS,KNLEVS+1:2*KNLEVS),LDNG=.FALSE.,KMASK=IMYOBS)
       ENDIF
-      call gstats(302,1)
+      CALL GSTATS(302,1)
 !   Account for time correlation using a lag-one Markov process.
       Z_TSLOT_LEN = REAL(NSTOP-NSTART,JPRB)*TSTEP/REAL(NACTIM-1,JPRB)
       IF (JSLOT == 1) THEN
@@ -148,7 +148,7 @@ DO JSLOT = IACTIM,1,-1
         ENDIF
       ENDDO
 ENDDO ! JSLOT  
-call gstats(301,1)
+CALL GSTATS(301,1)
 
 ! -----------------------------------------------------------------------------------------
 END ASSOCIATE

@@ -24,7 +24,7 @@ TYPE(TYPE_T0)  :: YT5  ! Pointers to trajectory quantities
 
 END TYPE TGMV5
 
-TYPE(TGMV5), POINTER :: YRGMV5 => NULL()
+!!TYPE(TGMV5), POINTER :: YRGMV5 => NULL() !! now obsolete
 
 END MODULE YOMGMV5
 

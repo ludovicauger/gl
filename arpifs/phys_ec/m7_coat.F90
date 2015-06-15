@@ -1,4 +1,4 @@
-SUBROUTINE m7_coat (pm6rp_lon_lev, pcrtcst)
+SUBROUTINE M7_COAT (PM6RP_LON_LEV, PCRTCST)
         
   ! Purpose:
   ! ---------
@@ -22,59 +22,59 @@ SUBROUTINE m7_coat (pm6rp_lon_lev, pcrtcst)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YO_AERO_M7,ONLY : nmod     ,cLayerThickness      ,cmr2ras
+USE YO_AERO_M7,ONLY : NMOD     ,CLAYERTHICKNESS      ,CMR2RAS
 USE YOMCST    ,ONLY : RPI
 
 IMPLICIT NONE
 
 !- Inputs
 !  ------
-REAL(KIND=JPRB),INTENT(IN) :: pm6rp_lon_lev(nmod)    ! Ambient radii for current
+REAL(KIND=JPRB),INTENT(IN) :: PM6RP_LON_LEV(NMOD)    ! Ambient radii for current
 !                                                    ! longitude and level [cm]
 !- Outputs
 !  -------
-REAL(KIND=JPRB),INTENT(OUT):: pcrtcst(nmod)          ! Critical constant, i.e. number of
+REAL(KIND=JPRB),INTENT(OUT):: PCRTCST(NMOD)          ! Critical constant, i.e. number of
 !                                                    ! sulfate to cover an average particle
 !                                                    ! of the mode with a layer of the 
 !                                                    ! thickness determined by cLayerThickness.
 
 !- Local arrays
-INTEGER(KIND=JPIM) :: jmod 
+INTEGER(KIND=JPIM) :: JMOD 
 
-REAL(KIND=JPRB)    :: zras(nmod)             ! Radius of average surface 
+REAL(KIND=JPRB)    :: ZRAS(NMOD)             ! Radius of average surface 
 !                                            ! for a single particle [cm]
-REAL(KIND=JPRB)    :: zas(nmod)              ! Average surface 
+REAL(KIND=JPRB)    :: ZAS(NMOD)              ! Average surface 
 !                                            ! for single particle [cm+2]
         
-REAL(KIND=JPRB)    :: zsurf_molec  
+REAL(KIND=JPRB)    :: ZSURF_MOLEC  
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_COAT',0,ZHOOK_HANDLE)
 
-zsurf_molec = 2.39E-15_JPRB ! Average cross-section 
+ZSURF_MOLEC = 2.39E-15_JPRB ! Average cross-section 
 !                           ! of a single H2SO4 molecule [cm+2]
 
 !--- 1) Calculate the radii of average surface for modes 5-7:
 
-zras(5) = pm6rp_lon_lev(5) * cmr2ras(5)
-zras(6) = pm6rp_lon_lev(6) * cmr2ras(6)
-zras(7) = pm6rp_lon_lev(7) * cmr2ras(7)
+ZRAS(5) = PM6RP_LON_LEV(5) * CMR2RAS(5)
+ZRAS(6) = PM6RP_LON_LEV(6) * CMR2RAS(6)
+ZRAS(7) = PM6RP_LON_LEV(7) * CMR2RAS(7)
 
-DO jmod=5, 7
+DO JMOD=5, 7
            
 !--- 2) Calculate the average surface of an particle for modes 5-7:
 
-  zas(jmod)    = 4._JPRB * zras(jmod)**2 * RPI
+  ZAS(JMOD)    = 4._JPRB * ZRAS(JMOD)**2 * RPI
 
 !--- 3) Determine the number of sulfate molecules needed to form
 !       a cLayerThickness thick layer of sulfate on the particles
 !       in modes 5-7:
            
-  pcrtcst(jmod) = (zas(jmod) / zsurf_molec) * cLayerThickness
+  PCRTCST(JMOD) = (ZAS(JMOD) / ZSURF_MOLEC) * CLAYERTHICKNESS
 
 ENDDO
 
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_COAT',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_coat
+END SUBROUTINE M7_COAT

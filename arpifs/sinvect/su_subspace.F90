@@ -58,7 +58,7 @@ USE CONTROL_VECTORS
 IMPLICIT NONE
 
 
-TYPE(control_vector) :: YL_ZVEC
+TYPE(CONTROL_VECTOR) :: YL_ZVEC
 TYPE(TYPE_IOSTREAM)  :: YL_IOSTR_SUBSP
 
 INTEGER(KIND=JPIM) :: J, IOMASTER
@@ -85,7 +85,7 @@ DO J=1, N_DIM_SUBSPACE
   ! from IFS-variables to pseudo-variables 
   !   the initial time metric is the Euclidean metric.
   !   
-  YL_ZVEC%data = YL_ZVEC%data * SCALP_STRUCT%YSCALPSQRT%data
+  YL_ZVEC%DATA = YL_ZVEC%DATA * SCALP_STRUCT%YSCALPSQRT%DATA
   YV_SUBSPACE(J) = YL_ZVEC
 ENDDO
 

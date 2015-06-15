@@ -1,8 +1,8 @@
-SUBROUTINE ACCNEMOFLUX_LAYER( &
+SUBROUTINE ACCNEMOFLUX_LAYER(YDSURF, &
  ! Input quantities
- &  KDIM, SURFL, &
+  & KDIM, SURFL, &
  ! Input/Output quantities
- &  PSURF, FLUX)
+  & PSURF, FLUX)
 
 !**** *ACCNEMOFLUX_LAYER* - Layer routine for flouxes to be coupled with OPA/LIM
 
@@ -41,29 +41,29 @@ SUBROUTINE ACCNEMOFLUX_LAYER( &
 !      Original : 10-Apr-2013 F. VANA (c) ECMWF
 
 !     MODIFICATIONS.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM,    JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, SURF_AND_MORE_TYPE, FLUX_TYPE,  &
-  &  SURF_AND_MORE_LOCAL_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
+   & SURF_AND_MORE_LOCAL_TYPE
 USE YOMCST   , ONLY : RLVTT    ,RLSTT, RSIGMA, RCPD
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (SURF_AND_MORE_LOCAL_TYPE), INTENT (IN)   :: SURFL
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
-
 !-----------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZAHFLTI(KDIM%KLON,2)
 REAL(KIND=JPRB) :: ZTS2(KDIM%KLON), ZTS3(KDIM%KLON)
 REAL(KIND=JPRB) :: ZU10(KDIM%KLON), ZDQDTTI(KDIM%KLON)
@@ -81,7 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ACCNEMOFLUX_LAYER',0,ZHOOK_HANDLE)
-ASSOCIATE(YSD_VD=>YRSURF%YSD_VD)
+ASSOCIATE(YSD_VD=>YDSURF%YSD_VD)
 
 !     ------------------------------------------------------------------
 
@@ -100,8 +100,8 @@ ZU10(KDIM%KIDIA:KDIM%KFDIA)=SQRT( &
 ! from NEMO core bulk formulae
 ! pay attention to the signs from the various contributions 
 ZDQDTTI(KDIM%KIDIA:KDIM%KFDIA)=  -4.*0.95*RSIGMA*ZTS3(KDIM%KIDIA:KDIM%KFDIA) &
-  & - 1.22*RCPD*1.63e-3*ZU10(KDIM%KIDIA:KDIM%KFDIA) &
-  & + RLSTT*1.63e-3*11637800.*(-5897.8) &
+  & - 1.22*RCPD*1.63E-3*ZU10(KDIM%KIDIA:KDIM%KFDIA) &
+  & + RLSTT*1.63E-3*11637800.*(-5897.8) &
   & *ZU10(KDIM%KIDIA:KDIM%KFDIA)/ZTS2(KDIM%KIDIA:KDIM%KFDIA) &
   & *EXP(-5897.8/PSURF%PTSKTI(KDIM%KIDIA:KDIM%KFDIA,2))
 ! change sign in evaporation

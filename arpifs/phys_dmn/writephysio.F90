@@ -1,5 +1,5 @@
-SUBROUTINE WRITEPHYSIO &
- & (KEND, KST, KGL1, KGL2, KSTGLO, &
+SUBROUTINE WRITEPHYSIO (YDSURF,&
+ & KEND, KST, KGL1, KGL2, KSTGLO, &
  & KSTEP  , KSGST  , KCSS   , PGELAM, PGEMU, &
  & PGM, PMU0, POROG, POROGL, POROGM, PRCORI, PRATATH, PRATATX, &
  & PAPHI  , PAPRS  , PAPHIF , PAPRSF , PALPH, PDELP, PLNPR, PRDELP, &
@@ -49,8 +49,10 @@ SUBROUTINE WRITEPHYSIO &
 !   2011-08, E. Bazile : add fields for WRITEMUSC (old recopie).
 !   2013-11, Y. Bouteloup : EFB fields
 !   K. Yessad (July 2014): Move some variables.
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! --------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
@@ -68,6 +70,7 @@ USE YOMLSFORC, ONLY : LMUSCLFA
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL1
@@ -258,9 +261,7 @@ REAL(KIND=JPRB),INTENT(IN)    :: PTCCH(YRDIM%NPROMA)
 REAL(KIND=JPRB),INTENT(IN)    :: PSCCH(YRDIM%NPROMA)
 REAL(KIND=JPRB),INTENT(IN)    :: PBCCH(YRDIM%NPROMA)
 REAL(KIND=JPRB),INTENT(IN)    :: PBLH(YRDIM%NPROMA)
-
 ! --------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: JSTEP,JLON
 LOGICAL :: LLOK, LLTIME_OK
 REAL(KIND=JPRB) :: ZLAT_MODELE,ZLON_MODELE,ZD,ZHOUR,ZRR,ZPI,ZREQUIRED
@@ -395,8 +396,8 @@ IF (LLTIME_OK) THEN
       ! The grid-point is a desired profile.
       ! -------------------------------------------------
       !
-      CALL WRITEPROFILE &
-       & ('Profile.', &
+      CALL WRITEPROFILE(YDSURF,&
+       & 'Profile.', &
        & JLON, ZLAT_MODELE, ZLON_MODELE, ZD, PGELAM, PGEMU, &
        & PGM, PMU0, POROG, POROGL, POROGM, PRCORI, PRATATH, PRATATX, &
        & PLSM, PARG,  PSAB, PALBF, PALBSF, PEMISF, PD2, PIVEG, PLAI, PCT, &
@@ -424,22 +425,22 @@ ENDIF ! (LGSCM)
 
 IF (LMUSCLFA) THEN
    CALL WRITEMUSC( KST  , KEND  , NPROMA   ,&
-  &1  , NFLEVG   , KGL1   , KGL2   , &
-  &KSTEP  , KSGST  , KCSS   , &
-  &PAPHI  , PAPRS  , PAPHIF , PAPRSF , PALPH  , PARG   , PD2    ,&
-  &PDELP  , PIVEG  , PLAI   , PLNPR  , PRDELP , PRSMIN , PSAB   ,&
-  &PGZ0HF , &
-  &PUT0   , PVT0   , PTT0   , PQT0   , PQI     , PQL   , &
-  &PQSN   , PQR    , PQG    , PECT   , PEFB1   , PEFB2 , PEFB3 ,&
-  &PCP    , PCVGQ   , PR    , &
-  &PBLH  ,&
-  &PSNS0  , PALBNS , PRHONS ,&
-  &PTP0   , PTS0   , PWL0   , PWP0   , PWPI0   , PWS0  , PWSI0  ,&
-  &PHV    , PVERVEL, &
-  &PEMTD  , PEMTU  , PTRSO  , PCLON  , PSLON  ,&
-  &PALV   , PALBF  , PALBSF , PEMISF , PGETRL , PLSM   , PVEG0  ,&
-  &PGZ0F  , PGZ0RLF, PVRLAN ,&
-  &PVRLDI , PMU0   , PGELAM , PGEMU  , PGM    , POROG  ,&
+ & 1  , NFLEVG   , KGL1   , KGL2   , &
+ & KSTEP  , KSGST  , KCSS   , &
+ & PAPHI  , PAPRS  , PAPHIF , PAPRSF , PALPH  , PARG   , PD2    ,&
+ & PDELP  , PIVEG  , PLAI   , PLNPR  , PRDELP , PRSMIN , PSAB   ,&
+ & PGZ0HF , &
+ & PUT0   , PVT0   , PTT0   , PQT0   , PQI     , PQL   , &
+ & PQSN   , PQR    , PQG    , PECT   , PEFB1   , PEFB2 , PEFB3 ,&
+ & PCP    , PCVGQ   , PR    , &
+ & PBLH  ,&
+ & PSNS0  , PALBNS , PRHONS ,&
+ & PTP0   , PTS0   , PWL0   , PWP0   , PWPI0   , PWS0  , PWSI0  ,&
+ & PHV    , PVERVEL, &
+ & PEMTD  , PEMTU  , PTRSO  , PCLON  , PSLON  ,&
+ & PALV   , PALBF  , PALBSF , PEMISF , PGETRL , PLSM   , PVEG0  ,&
+ & PGZ0F  , PGZ0RLF, PVRLAN ,&
+ & PVRLDI , PMU0   , PGELAM , PGEMU  , PGM    , POROG  ,&
  & PDIFCQ , PDIFCQI, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQI, PDIFTQL,&
  & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQNG, PFCQING,&
  & PFCQLNG, PFCQRNG, PFCQSNG, PFPLCL , PFPLCN , PFPLSL , PFPLSN ,&

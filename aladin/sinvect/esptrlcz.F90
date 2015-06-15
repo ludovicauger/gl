@@ -63,8 +63,8 @@ INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMAX
 
 !     ------------------------------------------------------------------
 
-TYPE(spectral_field) :: YL_ZSPEC
-INTEGER(KIND=JPIM) :: jf, im, jnm, in, ikstar
+TYPE(SPECTRAL_FIELD) :: YL_ZSPEC
+INTEGER(KIND=JPIM) :: JF, IM, JNM, IN, IKSTAR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -73,40 +73,40 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ESPTRLCZ',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,CVA_DATA%NGRBVAR)
-YL_ZSPEC=YD_PVIN%initcv%data(:)
+CALL ALLOCATE_SPEC(YL_ZSPEC,YD_PVIN%NSMAX,YD_PVIN%NMSMAX,YD_PVIN%NS3D,YD_PVIN%NS2D,CVA_DATA%NGRBVAR)
+YL_ZSPEC=YD_PVIN%INITCV%DATA(:)
 
 !     ------------------------------------------------------------------
 
-DO jf=1,YL_ZSPEC%ns3d
-  DO jnm=1,YL_ZSPEC%nspec2
-    im=YRLEP%MVALUE(jnm)
-    in=YRLAP%NVALUE(jnm)
-    ikstar=FKSTAR(in,im,YL_ZSPEC%nsmax,YL_ZSPEC%nmsmax)
-    IF (ikstar>=KWTRMIN .AND. ikstar<=KWTRMAX) THEN
-      YL_ZSPEC%sp3d(:,jnm,jf) = 0.0_JPRB
+DO JF=1,YL_ZSPEC%NS3D
+  DO JNM=1,YL_ZSPEC%NSPEC2
+    IM=YRLEP%MVALUE(JNM)
+    IN=YRLAP%NVALUE(JNM)
+    IKSTAR=FKSTAR(IN,IM,YL_ZSPEC%NSMAX,YL_ZSPEC%NMSMAX)
+    IF (IKSTAR>=KWTRMIN .AND. IKSTAR<=KWTRMAX) THEN
+      YL_ZSPEC%SP3D(:,JNM,JF) = 0.0_JPRB
     ENDIF
   ENDDO
 ENDDO
 
-DO jf=1,YL_ZSPEC%ns2d
-  DO jnm=1,YL_ZSPEC%nspec2
-    im=YRLEP%MVALUE(jnm)
-    in=YRLAP%NVALUE(jnm)
-    ikstar=FKSTAR(in,im,YL_ZSPEC%nsmax,YL_ZSPEC%nmsmax)
-    IF (ikstar>=KWTRMIN .AND. ikstar<=KWTRMAX) THEN
-      YL_ZSPEC%sp2d(jnm,jf) = 0.0_JPRB
+DO JF=1,YL_ZSPEC%NS2D
+  DO JNM=1,YL_ZSPEC%NSPEC2
+    IM=YRLEP%MVALUE(JNM)
+    IN=YRLAP%NVALUE(JNM)
+    IKSTAR=FKSTAR(IN,IM,YL_ZSPEC%NSMAX,YL_ZSPEC%NMSMAX)
+    IF (IKSTAR>=KWTRMIN .AND. IKSTAR<=KWTRMAX) THEN
+      YL_ZSPEC%SP2D(JNM,JF) = 0.0_JPRB
     ENDIF
   ENDDO
 ENDDO
 
-YD_PVIN%initcv%data(:)=YL_ZSPEC
+YD_PVIN%INITCV%DATA(:)=YL_ZSPEC
 
 IF (KWTRMIN > 0) THEN
-  DO jf=1,YL_ZSPEC%ns1d
-    YL_ZSPEC%sp1d(:,jf) = 0.0_JPRB
+  DO JF=1,YL_ZSPEC%NS1D
+    YL_ZSPEC%SP1D(:,JF) = 0.0_JPRB
   ENDDO
-  IF (YD_PVIN%lam1d) YD_PVIN%lamcv(:) = 0.0_JPRB
+  IF (YD_PVIN%LAM1D) YD_PVIN%LAMCV(:) = 0.0_JPRB
 ENDIF
 
 CALL DEALLOCATE_SPEC(YL_ZSPEC)

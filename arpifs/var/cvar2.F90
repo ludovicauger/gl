@@ -1,4 +1,4 @@
-SUBROUTINE CVAR2 (YDVAZX)
+SUBROUTINE CVAR2 (YDGMV,YDGMV5,YDVAZX)
 
 !     CVAR2 : Transformation of model fields
 
@@ -26,8 +26,11 @@ SUBROUTINE CVAR2 (YDVAZX)
 !                                scale by its mean wind std dev
 !      Elias Holm    08-10-20   Interface cvar3 includes gridpoint fields.
 !      M.Fisher 15-Feb-2013 CVA_DATA
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGMV   , ONLY : TGMV
+USE YOMGMV5  , ONLY : TGMV5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMJG    , ONLY : JB_STRUCT
@@ -49,9 +52,10 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
+TYPE(TGMV5), INTENT(INOUT) :: YDGMV5
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
-
-INTEGER(KIND=JPIM) :: ii,jj,jf,js,il,jg,ibeg,iend,INGPBLKS
+INTEGER(KIND=JPIM) :: II,JJ,JF,JS,IL,JG,IBEG,IEND,INGPBLKS
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP3(:,:,:), ZGP2(:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
@@ -80,30 +84,30 @@ IF (JB_STRUCT%JB_DATA%LSUBBG) CALL SBSBGS
 ! Parameters to be estimated
 
 IF (LVARBC) THEN ! Obs bias parameters
-  IF (NOBPARAM/=SIZE(YDVAZX%params)) &
+  IF (NOBPARAM/=SIZE(YDVAZX%PARAMS)) &
    & CALL ABOR1('CVAR2: Parameter section of control variable wrong length')
   CALL CVARBC
-  ibeg = 1
-  DO jg = 1, NOBGROUP
-    iend = ibeg + YVARBC(jg)%NPARAM - 1
-    YDVAZX%params(ibeg:iend) = YVARBC(jg)%APARAMS
-    ibeg = iend + 1
+  IBEG = 1
+  DO JG = 1, NOBGROUP
+    IEND = IBEG + YVARBC(JG)%NPARAM - 1
+    YDVAZX%PARAMS(IBEG:IEND) = YVARBC(JG)%APARAMS
+    IBEG = IEND + 1
   ENDDO
 ENDIF
 
 ! MEAN WIND (LAM)
 
-IF (YDVAZX%lam1d) THEN
-  ii=0
-  DO jf=1,CVA_DATA%NVA1D
-    DO js=1,NFLEVL
-      il=MYLEVS(js)
-      ii=ii+1
-      IF (JB_STRUCT%JB_DATA%TMEANUVER(il,jf)/=0.) THEN
-        YDVAZX%lamcv(ii) = JB_STRUCT%JB_DATA%SPJB%SP1D(js,jf) &
-                        & /JB_STRUCT%JB_DATA%TMEANUVER(il,jf)
+IF (YDVAZX%LAM1D) THEN
+  II=0
+  DO JF=1,CVA_DATA%NVA1D
+    DO JS=1,NFLEVL
+      IL=MYLEVS(JS)
+      II=II+1
+      IF (JB_STRUCT%JB_DATA%TMEANUVER(IL,JF)/=0.) THEN
+        YDVAZX%LAMCV(II) = JB_STRUCT%JB_DATA%SPJB%SP1D(JS,JF) /&
+                        & JB_STRUCT%JB_DATA%TMEANUVER(IL,JF)
       ELSE
-        YDVAZX%lamcv(ii) = 0.0_JPRB
+        YDVAZX%LAMCV(II) = 0.0_JPRB
       ENDIF
     ENDDO
   ENDDO
@@ -111,43 +115,43 @@ ENDIF
 
 ! TOVS control variable
 
-IF (YDVAZX%ltovscv) THEN
-  ii=0
-  DO jf=1,CVA_DATA%NVATOVV
-    DO js=1,NVATOVLEN
-      ii=ii+1
-      IF (TOVSCVER(js,jf)/=RMDI) THEN
-        YDVAZX%tovscv(ii) = TOVSCVX(js,jf) / TOVSCVER(js,jf)
+IF (YDVAZX%LTOVSCV) THEN
+  II=0
+  DO JF=1,CVA_DATA%NVATOVV
+    DO JS=1,NVATOVLEN
+      II=II+1
+      IF (TOVSCVER(JS,JF)/=RMDI) THEN
+        YDVAZX%TOVSCV(II) = TOVSCVX(JS,JF) / TOVSCVER(JS,JF)
       ELSE
-        YDVAZX%tovscv(ii) = 0.0_JPRB
+        YDVAZX%TOVSCV(II) = 0.0_JPRB
       ENDIF
     ENDDO
   ENDDO
 ENDIF
 ! TS control variable
 
-IF (YDVAZX%ltscv) THEN
-  ii=0
-    DO js=1,NOBNTV
-      ii=ii+1
+IF (YDVAZX%LTSCV) THEN
+  II=0
+    DO JS=1,NOBNTV
+      II=II+1
       IF (TSCVER/=RMDI) THEN
-        YDVAZX%tscv(ii) = TSCVX(js) / TSCVER
+        YDVAZX%TSCV(II) = TSCVX(JS) / TSCVER
       ELSE
-        YDVAZX%tscv(ii) = 0.0_JPRB
+        YDVAZX%TSCV(II) = 0.0_JPRB
       ENDIF
   ENDDO
 ENDIF
 
 ! Model Error
 
-IF (YDVAZX%nmoderr>0) THEN
-  il=SPCTLMODERR%nspsizel
-  DO jj=1,NDIM_MODERR
-    CALL GRID2SPEC(GPMODERR(jj),SPGPMODERR)
-    CALL SPEC_CONCAT(SPMODERR(jj),SPGPMODERR,SPCTLMODERR)
+IF (YDVAZX%NMODERR>0) THEN
+  IL=SPCTLMODERR%NSPSIZEL
+  DO JJ=1,NDIM_MODERR
+    CALL GRID2SPEC(GPMODERR(JJ),SPGPMODERR)
+    CALL SPEC_CONCAT(SPMODERR(JJ),SPGPMODERR,SPCTLMODERR)
     CALL SQRTQ(SPCTLMODERR)
-    ii=(jj-1)*il
-    YDVAZX%MODERR(ii+1:ii+il)=SPCTLMODERR
+    II=(JJ-1)*IL
+    YDVAZX%MODERR(II+1:II+IL)=SPCTLMODERR
   ENDDO
 ENDIF
 
@@ -160,7 +164,7 @@ IF (YDVAZX%LINITCV) THEN
   ZGP3(:,:,:)=0.0_JPRB
   ZGP2(:,:,:)=0.0_JPRB
 
-  CALL CVAR3(YRLAP,YRLEP,JB_STRUCT%JB_DATA%SPJB,YDVAZX%initcv,ZGP3,ZGP2)
+  CALL CVAR3(YDGMV,YDGMV5,YRLAP,YRLEP,JB_STRUCT%JB_DATA%SPJB,YDVAZX%INITCV,ZGP3,ZGP2)
 
   DEALLOCATE (ZGP3)
   DEALLOCATE (ZGP2)

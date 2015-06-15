@@ -1,7 +1,9 @@
-SUBROUTINE CRM_LAYER(KDIM, PAUX, PSURF, state_t0, state_tmp, &
- &  PGFL, FLUX, tendency_loc)
+SUBROUTINE CRM_LAYER(YDSURF,KDIM, PAUX, PSURF, STATE_T0, STATE_TMP, &
+  & PGFL, FLUX, TENDENCY_LOC)
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -10,11 +12,10 @@ USE YOMPHY2  , ONLY : YRPHY2
 USE YOMRIP   , ONLY : YRRIP
 USE YOM_YGFL , ONLY : YGFL
 USE YOECLDP  , ONLY : NCLDQL, NCLDQI
-USE SURFACE_FIELDS_MIX , ONLY : YRSURF
 USE CRMDIMS  , ONLY : CRM_NX, CRM_NY, CRM_NZ, CRMVARS, RADVARS
 USE CRM_INOUT, ONLY : CRM_STAT_OUT
 USE YOMPHYDER  , ONLY :  STATE_TYPE, DIMENSION_TYPE, AUX_TYPE, SURF_AND_MORE_TYPE, &
-   &   FLUX_TYPE
+     & FLUX_TYPE
 
 !     ------------------------------------------------------------------
 !**** *CRM_LAYER * - LAYER ROUTINE TO CALL SUPER-PARAMETRIZATION
@@ -35,21 +36,20 @@ USE YOMPHYDER  , ONLY :  STATE_TYPE, DIMENSION_TYPE, AUX_TYPE, SURF_AND_MORE_TYP
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE) ,INTENT(IN)        :: KDIM 
 TYPE (AUX_TYPE)       ,INTENT(IN)        :: PAUX
 TYPE (SURF_AND_MORE_TYPE), INTENT (IN)   :: PSURF
-TYPE (STATE_TYPE) ,INTENT(IN)            :: state_t0 
-TYPE (STATE_TYPE) ,INTENT(IN)            :: state_tmp
+TYPE (STATE_TYPE) ,INTENT(IN)            :: STATE_T0 
+TYPE (STATE_TYPE) ,INTENT(IN)            :: STATE_TMP
 REAL(KIND=JPRB)   ,INTENT(INOUT)         :: PGFL(KDIM%KLON,KDIM%KLEV,YGFL%NDIM)
 TYPE (FLUX_TYPE)  ,INTENT(INOUT)         :: FLUX
-TYPE (STATE_TYPE) ,INTENT(OUT)           :: tendency_loc
-
-
+TYPE (STATE_TYPE) ,INTENT(OUT)           :: TENDENCY_LOC
 ! Local variables
 INTEGER(KIND=JPIM) :: J1,J2,J3,IM
-type(crm_stat_out) :: zstout(KDIM%KLON)
-REAL(KIND=JPRB)    :: zcrm_buffer(KDIM%KLON,crm_nx,crm_ny,KDIM%KLEV,crmvars)
-REAL(KIND=JPRB)    :: zfactor_init
+TYPE(CRM_STAT_OUT) :: ZSTOUT(KDIM%KLON)
+REAL(KIND=JPRB)    :: ZCRM_BUFFER(KDIM%KLON,CRM_NX,CRM_NY,KDIM%KLEV,CRMVARS)
+REAL(KIND=JPRB)    :: ZFACTOR_INIT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -60,39 +60,39 @@ IF (LHOOK) CALL DR_HOOK('CRM_LAYER',0,ZHOOK_HANDLE)
 
 !* make the first timestep longer to spinup crm if needed
 IF (NSTEP == YRRIP%NSTART) THEN
-  zfactor_init = 1._JPRB 
+  ZFACTOR_INIT = 1._JPRB 
 ELSE
-  zfactor_init = 1._JPRB
+  ZFACTOR_INIT = 1._JPRB
 ENDIF
-zfactor_init = zfactor_init * YRPHY2%TSPHY
+ZFACTOR_INIT = ZFACTOR_INIT * YRPHY2%TSPHY
 
 !*  Initialize crm's fields
 IF (NSTEP == YRRIP%NSTART) THEN
 
-  do J2=1,crm_ny
-    do J1=1,crm_nx
-      IM = J1+(J2-1)*crm_nx
+  DO J2=1,CRM_NY
+    DO J1=1,CRM_NX
+      IM = J1+(J2-1)*CRM_NX
       PGFL(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV:1:-1,YGFL%YCRM(IM)%MP) = &
-        & state_t0%u(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV)
-      IM = IM + crm_nx*crm_ny
+        & STATE_T0%U(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV)
+      IM = IM + CRM_NX*CRM_NY
       PGFL(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV:1:-1,YGFL%YCRM(IM)%MP) = &
-        & state_t0%v(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV)
-      IM = IM + crm_nx*crm_ny
+        & STATE_T0%V(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV)
+      IM = IM + CRM_NX*CRM_NY
       PGFL(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV:1:-1,YGFL%YCRM(IM)%MP) = 0._JPRB
-      IM = IM + crm_nx*crm_ny
+      IM = IM + CRM_NX*CRM_NY
       PGFL(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV:1:-1,YGFL%YCRM(IM)%MP) = &
-        & state_t0%T(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV)
-      IM = IM + crm_nx*crm_ny
+        & STATE_T0%T(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV)
+      IM = IM + CRM_NX*CRM_NY
       PGFL(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV:1:-1,YGFL%YCRM(IM)%MP) = &
-        & state_t0%q(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV)
-      IM = IM + crm_nx*crm_ny
+        & STATE_T0%Q(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV)
+      IM = IM + CRM_NX*CRM_NY
       PGFL(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV:1:-1,YGFL%YCRM(IM)%MP) = 0._JPRB
-      IM = IM + crm_nx*crm_ny
+      IM = IM + CRM_NX*CRM_NY
       PGFL(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV:1:-1,YGFL%YCRM(IM)%MP) = 0._JPRB
-    enddo
-  enddo
-  IM = crm_nx*crm_ny*crmvars
-  PGFL(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,YGFL%YCRM(IM+1:IM+radvars)%MP) = 0._JPRB
+    ENDDO
+  ENDDO
+  IM = CRM_NX*CRM_NY*CRMVARS
+  PGFL(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,YGFL%YCRM(IM+1:IM+RADVARS)%MP) = 0._JPRB
 ENDIF
 
 !-------------------------------------------------------------
@@ -100,83 +100,83 @@ ENDIF
 
 !* IFS -> CRM fields conversion
 ! fill-in prognostic array buffer
-do J3=1,crmvars
-  do J2=1,crm_ny
-    do J1=1,crm_nx
-      IM = J1+(J2-1)*crm_nx+(J3-1)*crm_nx*crm_ny
-      zcrm_buffer(KDIM%KIDIA:KDIM%KFDIA,J1,J2,1:KDIM%KLEV,J3) = &
+DO J3=1,CRMVARS
+  DO J2=1,CRM_NY
+    DO J1=1,CRM_NX
+      IM = J1+(J2-1)*CRM_NX+(J3-1)*CRM_NX*CRM_NY
+      ZCRM_BUFFER(KDIM%KIDIA:KDIM%KFDIA,J1,J2,1:KDIM%KLEV,J3) = &
        & PGFL(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,YGFL%YCRM(IM)%MP)
-    enddo
-  enddo
-enddo
+    ENDDO
+  ENDDO
+ENDDO
 
 
 !* Call CRM
-do J1=KDIM%KIDIA,KDIM%KFDIA
+DO J1=KDIM%KIDIA,KDIM%KFDIA
   ! For (much) better performance the NPROMA variable should be promoted making
   !    this call to be done at once. The array reshuffeling should be also
   !    avoided by using -1 loops incide the CRM.
-  call crm (J1, KDIM%KLEV, state_tmp%T(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1),  &
-   &     state_tmp%q(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1),          &
-   &     state_tmp%cld(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1,NCLDQL), &
-   &     state_tmp%cld(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1,NCLDQI), &
-   &     state_tmp%a(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1),          &
-   &     state_tmp%v(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1),          &
-   &     state_tmp%u(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1),          &
+  CALL CRM (J1, KDIM%KLEV, STATE_TMP%T(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1),  &
+       & STATE_TMP%Q(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1),          &
+       & STATE_TMP%CLD(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1,NCLDQL), &
+       & STATE_TMP%CLD(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1,NCLDQI), &
+       & STATE_TMP%A(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1),          &
+       & STATE_TMP%V(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1),          &
+       & STATE_TMP%U(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1),          &
  ! &     state_tmp%u(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1),          &
  ! &     state_tmp%v(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1),          &
-   &     PAUX%PAPRSF(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1),          &
-   &     PAUX%PAPRS(J1,KDIM%KLEV:KDIM%KLEV-crm_nz:-1),             &
-   &     PAUX%PDELP(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1),           &
-   &     PAUX%PAPHIF(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1),          &
-   &     PAUX%PAPHI(J1,KDIM%KLEV:KDIM%KLEV-crm_nz:-1),             &
-   &     zfactor_init, zcrm_buffer(J1,:,:,:,:),                    &
-   &     PSURF%PSD_VF(J1,YRSURF%YSD_VF%YLSM%MP), zstout(J1))
-enddo
+       & PAUX%PAPRSF(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1),          &
+       & PAUX%PAPRS(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ:-1),             &
+       & PAUX%PDELP(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1),           &
+       & PAUX%PAPHIF(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1),          &
+       & PAUX%PAPHI(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ:-1),             &
+       & ZFACTOR_INIT, ZCRM_BUFFER(J1,:,:,:,:),                    &
+       & PSURF%PSD_VF(J1,YDSURF%YSD_VF%YLSM%MP), ZSTOUT(J1))
+ENDDO
   
 
 !* CRM -> IFS fields conversion
 ! Store prognostic arrays back in GFL buffer:
-do J3=1,crmvars
-  do J2=1,crm_ny
-    do J1=1,crm_nx
-      IM = J1+(J2-1)*crm_nx+(J3-1)*crm_nx*crm_ny
+DO J3=1,CRMVARS
+  DO J2=1,CRM_NY
+    DO J1=1,CRM_NX
+      IM = J1+(J2-1)*CRM_NX+(J3-1)*CRM_NX*CRM_NY
       PGFL(KDIM%KIDIA:KDIM%KFDIA,1:KDIM%KLEV,YGFL%YCRM(IM)%MP) = &
-       &  zcrm_buffer(KDIM%KIDIA:KDIM%KFDIA,J1,J2,1:KDIM%KLEV,J3)
-    enddo
-  enddo
-enddo
+       &  ZCRM_BUFFER(KDIM%KIDIA:KDIM%KFDIA,J1,J2,1:KDIM%KLEV,J3)
+    ENDDO
+  ENDDO
+ENDDO
 
 ! Plus cloud fields for radiation 
-IM = crm_nx*crm_ny*crmvars
-do J1=KDIM%KIDIA,KDIM%KFDIA
-  PGFL(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1,YGFL%YCRM(IM+1)%MP) = zstout(J1)%cld(1:crm_nz)
-  PGFL(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1,YGFL%YCRM(IM+2)%MP) = zstout(J1)%rad_qc(1:crm_nz)
-  PGFL(J1,KDIM%KLEV:KDIM%KLEV-crm_nz+1:-1,YGFL%YCRM(IM+3)%MP) = zstout(J1)%rad_qi(1:crm_nz)
-enddo
+IM = CRM_NX*CRM_NY*CRMVARS
+DO J1=KDIM%KIDIA,KDIM%KFDIA
+  PGFL(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1,YGFL%YCRM(IM+1)%MP) = ZSTOUT(J1)%CLD(1:CRM_NZ)
+  PGFL(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1,YGFL%YCRM(IM+2)%MP) = ZSTOUT(J1)%RAD_QC(1:CRM_NZ)
+  PGFL(J1,KDIM%KLEV:KDIM%KLEV-CRM_NZ+1:-1,YGFL%YCRM(IM+3)%MP) = ZSTOUT(J1)%RAD_QI(1:CRM_NZ)
+ENDDO
 
 ! -------------------------------------------------------------------------------------
 !* CONVERT CRM PRODUCTS TO IFS FLUXES AND TENDENCIES
 
 !* Precipitations
-FLUX%PFPLCL(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV)=(zstout(KDIM%KIDIA:KDIM%KFDIA)%precc &
- &   - zstout(KDIM%KIDIA:KDIM%KFDIA)%precsc)*1000._JPRB
-FLUX%PFPLCN(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV)=zstout(KDIM%KIDIA:KDIM%KFDIA)%precsc*1000._JPRB
-FLUX%PFPLSL(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV)=(zstout(KDIM%KIDIA:KDIM%KFDIA)%precl &
- &   - zstout(KDIM%KIDIA:KDIM%KFDIA)%precsl)*1000._JPRB
-FLUX%PFPLSN(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV)=zstout(KDIM%KIDIA:KDIM%KFDIA)%precsl*1000._JPRB
+FLUX%PFPLCL(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV)=(ZSTOUT(KDIM%KIDIA:KDIM%KFDIA)%PRECC &
+ &   - ZSTOUT(KDIM%KIDIA:KDIM%KFDIA)%PRECSC)*1000._JPRB
+FLUX%PFPLCN(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV)=ZSTOUT(KDIM%KIDIA:KDIM%KFDIA)%PRECSC*1000._JPRB
+FLUX%PFPLSL(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV)=(ZSTOUT(KDIM%KIDIA:KDIM%KFDIA)%PRECL &
+ &   - ZSTOUT(KDIM%KIDIA:KDIM%KFDIA)%PRECSL)*1000._JPRB
+FLUX%PFPLSN(KDIM%KIDIA:KDIM%KFDIA,KDIM%KLEV)=ZSTOUT(KDIM%KIDIA:KDIM%KFDIA)%PRECSL*1000._JPRB
 ! Only convective precip for the old CLOUD scheme
-PSURF%PSD_VN(KDIM%KIDIA:KDIM%KFDIA,YRSURF%YSD_VN%YACPR%MP)=zstout(KDIM%KIDIA:KDIM%KFDIA)%precc*1000._JPRB
+PSURF%PSD_VN(KDIM%KIDIA:KDIM%KFDIA,YDSURF%YSD_VN%YACPR%MP)=ZSTOUT(KDIM%KIDIA:KDIM%KFDIA)%PRECC*1000._JPRB
 
 !* Process tendencies 
 DO J3=1,CRM_NZ
   J2=KDIM%KLEV-J3+1
   DO J1=KDIM%KIDIA,KDIM%KFDIA
-    tendency_loc%T(J1,J2)  =  zstout(J1)%tltend(J3)
-    tendency_loc%q(J1,J2)  =  zstout(J1)%qltend(J3)
-    tendency_loc%cld(J1,J2,NCLDQL) =  zstout(J1)%qlltend(J3)
-    tendency_loc%cld(J1,J2,NCLDQI) =  zstout(J1)%qiltend(J3)
-    tendency_loc%a(J1,J2)  =  (zstout(J1)%cldl(J3) - state_tmp%a(J1,J2))/YRPHY2%TSPHY
+    TENDENCY_LOC%T(J1,J2)  =  ZSTOUT(J1)%TLTEND(J3)
+    TENDENCY_LOC%Q(J1,J2)  =  ZSTOUT(J1)%QLTEND(J3)
+    TENDENCY_LOC%CLD(J1,J2,NCLDQL) =  ZSTOUT(J1)%QLLTEND(J3)
+    TENDENCY_LOC%CLD(J1,J2,NCLDQI) =  ZSTOUT(J1)%QILTEND(J3)
+    TENDENCY_LOC%A(J1,J2)  =  (ZSTOUT(J1)%CLDL(J3) - STATE_TMP%A(J1,J2))/YRPHY2%TSPHY
   ENDDO
 ENDDO
 

@@ -1,6 +1,6 @@
-SUBROUTINE AMV_GET_PREDS(kdlen,klen,kobstype, porog, &
- & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,pclwf5,pciwf5,pccf5, &
- & ptstar5,pt05,plnpr5,palph5,plat,plon,pu,pv,pdp)
+SUBROUTINE AMV_GET_PREDS(KDLEN,KLEN,KOBSTYPE, POROG, &
+ & PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,PCLWF5,PCIWF5,PCCF5, &
+ & PTSTAR5,PT05,PLNPR5,PALPH5,PLAT,PLON,PU,PV,PDP)
 
 !**** *AMV_GET_PREDS - Calculate predictors for AMV/SATOBs 
 !                      pressure reassignment
@@ -97,26 +97,26 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KDLEN) ! Assigned pressure of obs [Pa]
 
 !----------------------------------------------------------------------
 
-REAL(KIND=JPRB), PARAMETER                     :: zdeltap = 5000._JPRB  ! [Pa]
+REAL(KIND=JPRB), PARAMETER                     :: ZDELTAP = 5000._JPRB  ! [Pa]
 
 !REAL(KIND=JPRB), DIMENSION(kdlen)              :: za, zb    ! Used for zenith angle 
-REAL(KIND=JPRB), DIMENSION(kdlen)              :: zff, zdd  ! Speed/direction of AMV
-REAL(KIND=JPRB), DIMENSION(KDLEN)              :: zp        ! Pressure [Pa] of AMV
-REAL(KIND=JPRB), DIMENSION(kdlen,yrdimv%nflevg)       :: zvdf5     ! Vector difference (AMV-FG)
-REAL(KIND=JPRB), DIMENSION(kdlen,0:yrdimv%nflevg)     :: zfff5,zddf5 ! FG speed /dir
-REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:)   :: zpres
-REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:,:) :: zresult
-REAL(KIND=JPRB)                                :: zx1, zx2, zx3, zy1, zy2, zy3
-INTEGER(KIND=JPIM), DIMENSION(kdlen)           :: iabove
-INTEGER(KIND=JPIM), DIMENSION(kdlen)           :: ibest
-INTEGER(KIND=JPIM), DIMENSION(kdlen)           :: i80
-INTEGER(KIND=JPIM), DIMENSION(kdlen)           :: icount
-INTEGER(KIND=JPIM)                             :: imxcount
+REAL(KIND=JPRB), DIMENSION(KDLEN)              :: ZFF, ZDD  ! Speed/direction of AMV
+REAL(KIND=JPRB), DIMENSION(KDLEN)              :: ZP        ! Pressure [Pa] of AMV
+REAL(KIND=JPRB), DIMENSION(KDLEN,YRDIMV%NFLEVG)       :: ZVDF5     ! Vector difference (AMV-FG)
+REAL(KIND=JPRB), DIMENSION(KDLEN,0:YRDIMV%NFLEVG)     :: ZFFF5,ZDDF5 ! FG speed /dir
+REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:)   :: ZPRES
+REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:,:) :: ZRESULT
+REAL(KIND=JPRB)                                :: ZX1, ZX2, ZX3, ZY1, ZY2, ZY3
+INTEGER(KIND=JPIM), DIMENSION(KDLEN)           :: IABOVE
+INTEGER(KIND=JPIM), DIMENSION(KDLEN)           :: IBEST
+INTEGER(KIND=JPIM), DIMENSION(KDLEN)           :: I80
+INTEGER(KIND=JPIM), DIMENSION(KDLEN)           :: ICOUNT
+INTEGER(KIND=JPIM)                             :: IMXCOUNT
 
-INTEGER(KIND=JPIM)                             :: jobs
+INTEGER(KIND=JPIM)                             :: JOBS
 
-LOGICAL, DIMENSION(yrdimv%nflevg-2)          :: llmin_mask
-LOGICAL, DIMENSION(KDLEN)                    :: llpmissing
+LOGICAL, DIMENSION(YRDIMV%NFLEVG-2)          :: LLMIN_MASK
+LOGICAL, DIMENSION(KDLEN)                    :: LLPMISSING
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
@@ -136,238 +136,238 @@ IF (LHOOK) CALL DR_HOOK('AMV_GET_PREDS',0,ZHOOK_HANDLE)
 
 !   1.1 Calculate speed and direction for obs and model
 
-zff(1:klen) = SQRT( pu(1:klen)**2 + pv(1:klen)**2)
-WHERE(pu(1:klen) == 0.0_JPRB)
-  zdd(1:klen) = rpi/2._JPRB + SIGN(1._JPRB,pv(1:klen))*rpi/2._JPRB
+ZFF(1:KLEN) = SQRT( PU(1:KLEN)**2 + PV(1:KLEN)**2)
+WHERE(PU(1:KLEN) == 0.0_JPRB)
+  ZDD(1:KLEN) = RPI/2._JPRB + SIGN(1._JPRB,PV(1:KLEN))*RPI/2._JPRB
 ELSEWHERE
-  zdd(1:klen) = rpi - ATAN(pv(1:klen)/pu(1:klen))    &
-   & + SIGN(1._JPRB,pu(1:klen))*rpi/2._JPRB  
+  ZDD(1:KLEN) = RPI - ATAN(PV(1:KLEN)/PU(1:KLEN))    &
+   & + SIGN(1._JPRB,PU(1:KLEN))*RPI/2._JPRB  
 ENDWHERE
-zdd(1:klen) = zdd(1:klen) * 180._JPRB / rpi
+ZDD(1:KLEN) = ZDD(1:KLEN) * 180._JPRB / RPI
 
-zfff5(1:klen,1:yrdimv%nflevg)=SQRT(puf5(1:klen,1:yrdimv%nflevg)**2+pvf5(1:klen,1:yrdimv%nflevg)**2)
-WHERE(puf5(1:klen,1:yrdimv%nflevg) == 0.0_JPRB)
-  zddf5(1:klen,1:yrdimv%nflevg) = rpi/2._JPRB +    &
-   & SIGN(1._JPRB,pvf5(1:klen,1:yrdimv%nflevg))*rpi/2._JPRB  
+ZFFF5(1:KLEN,1:YRDIMV%NFLEVG)=SQRT(PUF5(1:KLEN,1:YRDIMV%NFLEVG)**2+PVF5(1:KLEN,1:YRDIMV%NFLEVG)**2)
+WHERE(PUF5(1:KLEN,1:YRDIMV%NFLEVG) == 0.0_JPRB)
+  ZDDF5(1:KLEN,1:YRDIMV%NFLEVG) = RPI/2._JPRB +    &
+   & SIGN(1._JPRB,PVF5(1:KLEN,1:YRDIMV%NFLEVG))*RPI/2._JPRB  
 ELSEWHERE
-  zddf5(1:klen,1:yrdimv%nflevg) = rpi -            &
-   & ATAN(pvf5(1:klen,1:yrdimv%nflevg)/puf5(1:klen,1:yrdimv%nflevg)) &
-   & + SIGN(1._JPRB,puf5(1:klen,1:yrdimv%nflevg))*rpi/2._JPRB  
+  ZDDF5(1:KLEN,1:YRDIMV%NFLEVG) = RPI -            &
+   & ATAN(PVF5(1:KLEN,1:YRDIMV%NFLEVG)/PUF5(1:KLEN,1:YRDIMV%NFLEVG)) &
+   & + SIGN(1._JPRB,PUF5(1:KLEN,1:YRDIMV%NFLEVG))*RPI/2._JPRB  
 ENDWHERE
-zddf5(1:klen,1:yrdimv%nflevg) = zddf5(1:klen,1:yrdimv%nflevg) * 180._JPRB / rpi
+ZDDF5(1:KLEN,1:YRDIMV%NFLEVG) = ZDDF5(1:KLEN,1:YRDIMV%NFLEVG) * 180._JPRB / RPI
 
 !  1.2 Check that values are reasonable
 
-IF(ANY(zdd(1:klen) > 370.0_JPRB .OR. zdd(1:klen) < -370.0_JPRB))THEN
-  WRITE(nulout,*) 'WARNING amv_get_preds: some zdd unreasonable.'
+IF(ANY(ZDD(1:KLEN) > 370.0_JPRB .OR. ZDD(1:KLEN) < -370.0_JPRB))THEN
+  WRITE(NULOUT,*) 'WARNING amv_get_preds: some zdd unreasonable.'
 ENDIF
-IF(ANY(zff(1:klen) > 200._JPRB .OR. zff(1:klen) < 0._JPRB))THEN
-  WRITE(nulout,*) 'WARNING amv_get_preds: some zff unreasonable.'
+IF(ANY(ZFF(1:KLEN) > 200._JPRB .OR. ZFF(1:KLEN) < 0._JPRB))THEN
+  WRITE(NULOUT,*) 'WARNING amv_get_preds: some zff unreasonable.'
 ENDIF
-IF(ANY(zddf5(1:klen,1:yrdimv%nflevg) > 370._JPRB    &
-   & .OR. zddf5(1:klen,1:yrdimv%nflevg) < -370._JPRB))THEN  
-  WRITE(nulout,*) 'WARNING amv_get_preds: some zddf5 unreasonable.'
+IF(ANY(ZDDF5(1:KLEN,1:YRDIMV%NFLEVG) > 370._JPRB    &
+   & .OR. ZDDF5(1:KLEN,1:YRDIMV%NFLEVG) < -370._JPRB))THEN  
+  WRITE(NULOUT,*) 'WARNING amv_get_preds: some zddf5 unreasonable.'
 ENDIF
-IF(ANY(zfff5(1:klen,1:yrdimv%nflevg) > 200._JPRB    &
-   & .OR. zfff5(1:klen,1:yrdimv%nflevg) < 0._JPRB))THEN  
-  WRITE(nulout,*) 'WARNING amv_get_preds: some zfff5 unreasonable.'
+IF(ANY(ZFFF5(1:KLEN,1:YRDIMV%NFLEVG) > 200._JPRB    &
+   & .OR. ZFFF5(1:KLEN,1:YRDIMV%NFLEVG) < 0._JPRB))THEN  
+  WRITE(NULOUT,*) 'WARNING amv_get_preds: some zfff5 unreasonable.'
 ENDIF
-IF(ANY(pdp(1:klen) < 10000._JPRB .OR. pdp(1:klen) > 110000._JPRB))THEN
-  WRITE(nulerr,*) 'WARNING amv_get_preds: some pdp unreasonable.'
+IF(ANY(PDP(1:KLEN) < 10000._JPRB .OR. PDP(1:KLEN) > 110000._JPRB))THEN
+  WRITE(NULERR,*) 'WARNING amv_get_preds: some pdp unreasonable.'
 ENDIF
 
 ! 1.3 Avoid missing pressure levels
-llpmissing = .FALSE.
-WHERE(pdp(1:klen) == RMDI) 
-  llpmissing(1:klen) = .TRUE.
+LLPMISSING = .FALSE.
+WHERE(PDP(1:KLEN) == RMDI) 
+  LLPMISSING(1:KLEN) = .TRUE.
 ENDWHERE
-zp(1:klen) = pdp(1:klen)
-WHERE(llpmissing(1:klen)) 
-  zp(1:klen) = 50000.0_JPRB
+ZP(1:KLEN) = PDP(1:KLEN)
+WHERE(LLPMISSING(1:KLEN)) 
+  ZP(1:KLEN) = 50000.0_JPRB
 ENDWHERE
 
 !*  2   Calculate predictors
 !       --------------------
 
 !   2.1 Local temperature [K]
-imxcount = 1
-icount = 1
-ALLOCATE(zpres(kdlen,imxcount))
-zpres(1:klen,1) = zp(1:klen)
-ALLOCATE(zresult(kdlen,1,1))
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm,zpres,porog,&
- & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
- & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 1,zresult)  
-SATHDR(1:klen,MDB_T_AT_SATOB) = zresult(1:klen,1,1)
-WHERE(llpmissing(1:klen)) 
-  SATHDR(1:klen,MDB_T_AT_SATOB) = RMDI
+IMXCOUNT = 1
+ICOUNT = 1
+ALLOCATE(ZPRES(KDLEN,IMXCOUNT))
+ZPRES(1:KLEN,1) = ZP(1:KLEN)
+ALLOCATE(ZRESULT(KDLEN,1,1))
+CALL PPOBSA(KDLEN,KLEN,IMXCOUNT,'T',KOBSTYPE,ICOUNT,YRDIMV%NFLEVG,YRDIMF%NPPM,ZPRES,POROG,&
+ & PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,&
+ & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,&
+ & 1,ZRESULT)  
+SATHDR(1:KLEN,MDB_T_AT_SATOB) = ZRESULT(1:KLEN,1,1)
+WHERE(LLPMISSING(1:KLEN)) 
+  SATHDR(1:KLEN,MDB_T_AT_SATOB) = RMDI
 ENDWHERE
 
-IF(ANY(SATHDR(1:klen,MDB_T_AT_SATOB) >  1000._JPRB &
-   & .OR. SATHDR(1:klen,MDB_T_AT_SATOB) < -1000._JPRB))THEN  
-  WRITE(nulout,*) 'WARNING amv_get_preds: some t unreasonable.'
+IF(ANY(SATHDR(1:KLEN,MDB_T_AT_SATOB) >  1000._JPRB &
+   & .OR. SATHDR(1:KLEN,MDB_T_AT_SATOB) < -1000._JPRB))THEN  
+  WRITE(NULOUT,*) 'WARNING amv_get_preds: some t unreasonable.'
 ENDIF
 
 !   2.2 Temperature at 200 hPa [K]          
-zpres(1:klen,1) = 20000._JPRB
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
- & zpres,porog,&
- & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
- & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 1,zresult)  
-SATHDR(1:klen,MDB_T200_AT_SATOB) = zresult(1:klen,1,1)
-WHERE(llpmissing(1:klen)) 
-  SATHDR(1:klen,MDB_T200_AT_SATOB) = RMDI
+ZPRES(1:KLEN,1) = 20000._JPRB
+CALL PPOBSA(KDLEN,KLEN,IMXCOUNT,'T',KOBSTYPE,ICOUNT,YRDIMV%NFLEVG,YRDIMF%NPPM, &
+ & ZPRES,POROG,&
+ & PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,&
+ & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,&
+ & 1,ZRESULT)  
+SATHDR(1:KLEN,MDB_T200_AT_SATOB) = ZRESULT(1:KLEN,1,1)
+WHERE(LLPMISSING(1:KLEN)) 
+  SATHDR(1:KLEN,MDB_T200_AT_SATOB) = RMDI
 ENDWHERE
 
 !   2.3 Temperature at 500 hPa [K]                          
-zpres(1:klen,1) = 50000._JPRB
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
- & zpres,porog,&
- & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
- & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 1,zresult)  
-SATHDR(1:klen,MDB_T500_AT_SATOB) = zresult(1:klen,1,1) 
-WHERE(llpmissing(1:klen)) 
-  SATHDR(1:klen,MDB_T500_AT_SATOB) = RMDI
+ZPRES(1:KLEN,1) = 50000._JPRB
+CALL PPOBSA(KDLEN,KLEN,IMXCOUNT,'T',KOBSTYPE,ICOUNT,YRDIMV%NFLEVG,YRDIMF%NPPM, &
+ & ZPRES,POROG,&
+ & PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,&
+ & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,&
+ & 1,ZRESULT)  
+SATHDR(1:KLEN,MDB_T500_AT_SATOB) = ZRESULT(1:KLEN,1,1) 
+WHERE(LLPMISSING(1:KLEN)) 
+  SATHDR(1:KLEN,MDB_T500_AT_SATOB) = RMDI
 ENDWHERE
 
 !   2.4 Integrated water vapour above p (currently not SI units)   
-zpres(1:klen,1) = zp(1:klen)
-CALL ppobsa(kdlen,klen,imxcount,'Q',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
- & zpres,porog,&
- & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
- & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 1,zresult)  
-DO jobs = 1, klen
-  iabove(jobs:jobs) = MAXLOC(presf5(jobs,1:yrdimv%nflevg-1),    &
-   & MASK = presf5(jobs,1:yrdimv%nflevg-1) <= zp(jobs)         &
-   & .AND. presf5(jobs,1:yrdimv%nflevg-1) >= presf5(jobs,2))  
-  IF(iabove(jobs) >= 2)THEN
-    SATHDR(jobs,MDB_TOP_WV_AT_SATOB) = SUM(      &
-     & (presf5(jobs,2:iabove(jobs)) - presf5(jobs,1:iabove(jobs)-1))&
-     & * (pqf5(jobs,2:iabove(jobs)) + pqf5(  jobs,1:iabove(jobs)-1)) )&
-     & / (0.2_JPRB * rg)                               &
-     & + (zp(jobs) - presf5(jobs,iabove(jobs)))       &
-     & * ( zresult(jobs,1,1) + pqf5(  jobs,iabove(jobs))) &
-     & / (0.2_JPRB * rg)                                
+ZPRES(1:KLEN,1) = ZP(1:KLEN)
+CALL PPOBSA(KDLEN,KLEN,IMXCOUNT,'Q',KOBSTYPE,ICOUNT,YRDIMV%NFLEVG,YRDIMF%NPPM, &
+ & ZPRES,POROG,&
+ & PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,&
+ & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,&
+ & 1,ZRESULT)  
+DO JOBS = 1, KLEN
+  IABOVE(JOBS:JOBS) = MAXLOC(PRESF5(JOBS,1:YRDIMV%NFLEVG-1),    &
+   & MASK = PRESF5(JOBS,1:YRDIMV%NFLEVG-1) <= ZP(JOBS)         &
+   & .AND. PRESF5(JOBS,1:YRDIMV%NFLEVG-1) >= PRESF5(JOBS,2))  
+  IF(IABOVE(JOBS) >= 2)THEN
+    SATHDR(JOBS,MDB_TOP_WV_AT_SATOB) = SUM(      &
+     & (PRESF5(JOBS,2:IABOVE(JOBS)) - PRESF5(JOBS,1:IABOVE(JOBS)-1))&
+     & * (PQF5(JOBS,2:IABOVE(JOBS)) + PQF5(  JOBS,1:IABOVE(JOBS)-1)) )&
+     & / (0.2_JPRB * RG)                               &
+     & + (ZP(JOBS) - PRESF5(JOBS,IABOVE(JOBS)))       &
+     & * ( ZRESULT(JOBS,1,1) + PQF5(  JOBS,IABOVE(JOBS))) &
+     & / (0.2_JPRB * RG)                                
   ELSE
-    SATHDR(jobs,MDB_TOP_WV_AT_SATOB) = 0.0_JPRB
+    SATHDR(JOBS,MDB_TOP_WV_AT_SATOB) = 0.0_JPRB
   ENDIF 
 ENDDO
-DEALLOCATE(zpres,zresult)
-WHERE(llpmissing(1:klen))
-   SATHDR(1:klen,MDB_TOP_WV_AT_SATOB) = RMDI
+DEALLOCATE(ZPRES,ZRESULT)
+WHERE(LLPMISSING(1:KLEN))
+   SATHDR(1:KLEN,MDB_TOP_WV_AT_SATOB) = RMDI
 ENDWHERE
 
 !   2.5 Mean T [K] between 80 hPa and p    
-imxcount = 2
-icount = 2
-ALLOCATE(zpres(kdlen,imxcount))
-zpres(1:klen,1) = zp(1:klen) 
-zpres(1:klen,2) = 8000._JPRB
-ALLOCATE(zresult(kdlen,imxcount,1))
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
- & zpres,porog,&
- & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
- & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 1,zresult)  
-DO jobs = 1, klen
-  i80(jobs:jobs) = MINLOC(presf5(jobs,:),    &
-   & MASK = presf5(jobs,:) >= 8000._JPRB)  
-  IF(iabove(jobs) >= i80(jobs))THEN
-    SATHDR(jobs,MDB_TOP_MEAN_T_AT_SATOB) = ( SUM(            &
-     & (  LOG(presf5(jobs,i80(jobs)+1:iabove(jobs)  ))         &
-     & - LOG(presf5(jobs,i80(jobs)  :iabove(jobs)-1)) )       &
-     & * (      ptf5(  jobs,i80(jobs)+1:iabove(jobs)  )          &
-     & +     ptf5(  jobs,i80(jobs)  :iabove(jobs)-1)  ) / 2. )&
-     & +   (  LOG(presf5(jobs,i80(jobs))) - LOG(8000._JPRB))       &
-     & * (      ptf5(  jobs,i80(jobs))  + zresult(jobs,2,1)) / 2.&
-     & +   (  LOG(zp(jobs)) - LOG(presf5(jobs,iabove(jobs))) )    &
-     & * (  zresult(jobs,1,1) + ptf5(jobs,iabove(jobs)) ) / 2.  )&
-     & / (  LOG(zp(jobs)) - LOG(8000._JPRB) )  
+IMXCOUNT = 2
+ICOUNT = 2
+ALLOCATE(ZPRES(KDLEN,IMXCOUNT))
+ZPRES(1:KLEN,1) = ZP(1:KLEN) 
+ZPRES(1:KLEN,2) = 8000._JPRB
+ALLOCATE(ZRESULT(KDLEN,IMXCOUNT,1))
+CALL PPOBSA(KDLEN,KLEN,IMXCOUNT,'T',KOBSTYPE,ICOUNT,YRDIMV%NFLEVG,YRDIMF%NPPM, &
+ & ZPRES,POROG,&
+ & PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,&
+ & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,&
+ & 1,ZRESULT)  
+DO JOBS = 1, KLEN
+  I80(JOBS:JOBS) = MINLOC(PRESF5(JOBS,:),    &
+   & MASK = PRESF5(JOBS,:) >= 8000._JPRB)  
+  IF(IABOVE(JOBS) >= I80(JOBS))THEN
+    SATHDR(JOBS,MDB_TOP_MEAN_T_AT_SATOB) = ( SUM(            &
+     & (  LOG(PRESF5(JOBS,I80(JOBS)+1:IABOVE(JOBS)  ))         &
+     & - LOG(PRESF5(JOBS,I80(JOBS)  :IABOVE(JOBS)-1)) )       &
+     & * (      PTF5(  JOBS,I80(JOBS)+1:IABOVE(JOBS)  )          &
+     & +     PTF5(  JOBS,I80(JOBS)  :IABOVE(JOBS)-1)  ) / 2. )&
+     & +   (  LOG(PRESF5(JOBS,I80(JOBS))) - LOG(8000._JPRB))       &
+     & * (      PTF5(  JOBS,I80(JOBS))  + ZRESULT(JOBS,2,1)) / 2.&
+     & +   (  LOG(ZP(JOBS)) - LOG(PRESF5(JOBS,IABOVE(JOBS))) )    &
+     & * (  ZRESULT(JOBS,1,1) + PTF5(JOBS,IABOVE(JOBS)) ) / 2.  )&
+     & / (  LOG(ZP(JOBS)) - LOG(8000._JPRB) )  
   ELSE
-    SATHDR(jobs,MDB_TOP_MEAN_T_AT_SATOB) = zresult(jobs,2,1)
+    SATHDR(JOBS,MDB_TOP_MEAN_T_AT_SATOB) = ZRESULT(JOBS,2,1)
   ENDIF
 ENDDO
-WHERE(llpmissing(1:klen)) 
-  SATHDR(1:klen,MDB_TOP_MEAN_T_AT_SATOB) = RMDI
+WHERE(LLPMISSING(1:KLEN)) 
+  SATHDR(1:KLEN,MDB_TOP_MEAN_T_AT_SATOB) = RMDI
 ENDWHERE
 
 !   2.6 Temperature difference "-zdeltap Pa"-"+zdeltap Pa" [K / (2*zdeltap)] 
-imxcount = 2
-icount = 2
-zpres(1:klen,1) = zp(1:klen) + zdeltap
-zpres(1:klen,2) = zp(1:klen) - zdeltap
-WHERE ( zpres(1:klen,1) > presf5(1:klen,yrdimv%nflevg) ) 
-  zpres(1:klen,1) = presf5(1:klen,yrdimv%nflevg)
+IMXCOUNT = 2
+ICOUNT = 2
+ZPRES(1:KLEN,1) = ZP(1:KLEN) + ZDELTAP
+ZPRES(1:KLEN,2) = ZP(1:KLEN) - ZDELTAP
+WHERE ( ZPRES(1:KLEN,1) > PRESF5(1:KLEN,YRDIMV%NFLEVG) ) 
+  ZPRES(1:KLEN,1) = PRESF5(1:KLEN,YRDIMV%NFLEVG)
 ENDWHERE
-WHERE ( zpres(1:klen,2) < 5000.0_JPRB ) zpres(1:klen,2) = 5000.0_JPRB
-CALL ppobsa(kdlen,klen,imxcount,'T',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
- & zpres,porog,&
- & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
- & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 1,zresult)  
-SATHDR(1:klen,MDB_DT_BY_DP_AT_SATOB) =     &
- & zresult(1:klen,2,1) - zresult(1:klen,1,1)  
-DEALLOCATE(zresult)
-WHERE(llpmissing(1:klen)) 
-  SATHDR(1:klen,MDB_DT_BY_DP_AT_SATOB) = RMDI
+WHERE ( ZPRES(1:KLEN,2) < 5000.0_JPRB ) ZPRES(1:KLEN,2) = 5000.0_JPRB
+CALL PPOBSA(KDLEN,KLEN,IMXCOUNT,'T',KOBSTYPE,ICOUNT,YRDIMV%NFLEVG,YRDIMF%NPPM, &
+ & ZPRES,POROG,&
+ & PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,&
+ & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,&
+ & 1,ZRESULT)  
+SATHDR(1:KLEN,MDB_DT_BY_DP_AT_SATOB) =     &
+ & ZRESULT(1:KLEN,2,1) - ZRESULT(1:KLEN,1,1)  
+DEALLOCATE(ZRESULT)
+WHERE(LLPMISSING(1:KLEN)) 
+  SATHDR(1:KLEN,MDB_DT_BY_DP_AT_SATOB) = RMDI
 ENDWHERE
 
 !   2.7 Speed difference "-zdeltap Pa"-"+zdeltap Pa" [m/s / (2*zdeltap)] 
-imxcount = 2
-icount = 2
-ALLOCATE(zresult(kdlen,imxcount,2))
-CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
- & zpres,porog,&
- & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
- & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 2,zresult)  
-SATHDR(1:klen,MDB_SHEAR_AT_SATOB) =     &
- & SQRT(zresult(1:klen,2,1)*zresult(1:klen,2,1)   &
- & + zresult(1:klen,2,2)*zresult(1:klen,2,2))  &
- & - SQRT(zresult(1:klen,1,1)*zresult(1:klen,1,1)   &
- & + zresult(1:klen,1,2)*zresult(1:klen,1,2))  
-DEALLOCATE(zpres,zresult)
-WHERE(llpmissing(1:klen))
-  SATHDR(1:klen,MDB_SHEAR_AT_SATOB) = RMDI
+IMXCOUNT = 2
+ICOUNT = 2
+ALLOCATE(ZRESULT(KDLEN,IMXCOUNT,2))
+CALL PPOBSA(KDLEN,KLEN,IMXCOUNT,'U',KOBSTYPE,ICOUNT,YRDIMV%NFLEVG,YRDIMF%NPPM, &
+ & ZPRES,POROG,&
+ & PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,&
+ & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,&
+ & 2,ZRESULT)  
+SATHDR(1:KLEN,MDB_SHEAR_AT_SATOB) =     &
+ & SQRT(ZRESULT(1:KLEN,2,1)*ZRESULT(1:KLEN,2,1)   &
+ & + ZRESULT(1:KLEN,2,2)*ZRESULT(1:KLEN,2,2))  &
+ & - SQRT(ZRESULT(1:KLEN,1,1)*ZRESULT(1:KLEN,1,1)   &
+ & + ZRESULT(1:KLEN,1,2)*ZRESULT(1:KLEN,1,2))  
+DEALLOCATE(ZPRES,ZRESULT)
+WHERE(LLPMISSING(1:KLEN))
+  SATHDR(1:KLEN,MDB_SHEAR_AT_SATOB) = RMDI
 ENDWHERE
 
 
 !   2.9 Best fit pressure [Pa]
-DO jobs = 1, klen
+DO JOBS = 1, KLEN
 
   ! Calculate profile of vector difference
 
-  zvdf5(jobs,:) = SQRT(   (pu(jobs) - puf5(jobs,1:yrdimv%nflevg))**2       &
-   & + (pv(jobs) - pvf5(jobs,1:yrdimv%nflevg))**2)    
+  ZVDF5(JOBS,:) = SQRT(   (PU(JOBS) - PUF5(JOBS,1:YRDIMV%NFLEVG))**2       &
+   & + (PV(JOBS) - PVF5(JOBS,1:YRDIMV%NFLEVG))**2)    
 
   ! Mask of all local minima with a vector difference of less than 4 m/s
 
-  llmin_mask = zvdf5(jobs,2:yrdimv%nflevg-1) - zvdf5(jobs,3:yrdimv%nflevg) <= 0.0_JPRB &
-     & .AND. zvdf5(jobs,1:yrdimv%nflevg-2) - zvdf5(jobs,2:yrdimv%nflevg-1) >= 0.0_JPRB &
-     & .AND. presf5(jobs,2:yrdimv%nflevg-1) >= 10000.0_JPRB                 &
-     & .AND. zvdf5(jobs,2:yrdimv%nflevg-1) <= 4.0_JPRB
-  llmin_mask(yrdimv%nflevg-2) = zvdf5(jobs,yrdimv%nflevg-1) < zvdf5(jobs,yrdimv%nflevg-2) &
-     & .AND. zvdf5(jobs,yrdimv%nflevg-2) <= 4.0_JPRB
+  LLMIN_MASK = ZVDF5(JOBS,2:YRDIMV%NFLEVG-1) - ZVDF5(JOBS,3:YRDIMV%NFLEVG) <= 0.0_JPRB &
+     & .AND. ZVDF5(JOBS,1:YRDIMV%NFLEVG-2) - ZVDF5(JOBS,2:YRDIMV%NFLEVG-1) >= 0.0_JPRB &
+     & .AND. PRESF5(JOBS,2:YRDIMV%NFLEVG-1) >= 10000.0_JPRB                 &
+     & .AND. ZVDF5(JOBS,2:YRDIMV%NFLEVG-1) <= 4.0_JPRB
+  LLMIN_MASK(YRDIMV%NFLEVG-2) = ZVDF5(JOBS,YRDIMV%NFLEVG-1) < ZVDF5(JOBS,YRDIMV%NFLEVG-2) &
+     & .AND. ZVDF5(JOBS,YRDIMV%NFLEVG-2) <= 4.0_JPRB
 
   ! Of the above minima, select the one closest to the originally assigned
   ! pressure that also looks like a deep minimum
 
-  IF(ANY(llmin_mask)) THEN
+  IF(ANY(LLMIN_MASK)) THEN
     DO
-      ibest(jobs:jobs) = MINLOC(ABS(presf5(jobs,2:yrdimv%nflevg-1) - zp(jobs)),   &
-        & MASK = llmin_mask) + 1            ! "+1" because of "2:yrdimv%nflevg-1"  
+      IBEST(JOBS:JOBS) = MINLOC(ABS(PRESF5(JOBS,2:YRDIMV%NFLEVG-1) - ZP(JOBS)),   &
+        & MASK = LLMIN_MASK) + 1            ! "+1" because of "2:yrdimv%nflevg-1"  
 
-      IF(MINVAL(zvdf5(jobs,:), DIM = 1, MASK = ABS(presf5(jobs,:)&
-          &  - presf5(jobs,ibest(jobs))) >= 10000.0_JPRB) &
-          &  < zvdf5(jobs,ibest(jobs)) + 2.0_JPRB) THEN
-        llmin_mask(ibest(jobs) - 1) = .False.
-        ibest(jobs) = -1
-        IF(.NOT.ANY(llmin_mask)) THEN
-          SATHDR(jobs,MDB_P_BEST_AT_SATOB) = -2.0_JPRB
+      IF(MINVAL(ZVDF5(JOBS,:), DIM = 1, MASK = ABS(PRESF5(JOBS,:)&
+          &  - PRESF5(JOBS,IBEST(JOBS))) >= 10000.0_JPRB) &
+          &  < ZVDF5(JOBS,IBEST(JOBS)) + 2.0_JPRB) THEN
+        LLMIN_MASK(IBEST(JOBS) - 1) = .FALSE.
+        IBEST(JOBS) = -1
+        IF(.NOT.ANY(LLMIN_MASK)) THEN
+          SATHDR(JOBS,MDB_P_BEST_AT_SATOB) = -2.0_JPRB
           EXIT
         ENDIF
       ELSE
@@ -375,69 +375,69 @@ DO jobs = 1, klen
       ENDIF
     ENDDO
 
-    IF(ibest(jobs) > 0)THEN
+    IF(IBEST(JOBS) > 0)THEN
 
       ! Determine best fit through parabolic fit (see notes 31 Oct 2000)
-      zx1 = presf5(jobs,ibest(jobs)-1)
-      zx2 = presf5(jobs,ibest(jobs))
-      zx3 = presf5(jobs,ibest(jobs)+1)
-      zy1 = zvdf5(jobs,ibest(jobs)-1)
-      zy2 = zvdf5(jobs,ibest(jobs))
-      zy3 = zvdf5(jobs,ibest(jobs)+1)
-      IF(zy2 < zy1 .AND. zy2 < zy3 .AND. zy1 /= zy3)THEN
-        SATHDR(jobs,MDB_P_BEST_AT_SATOB) =                &
-         & (   (zx1*zx1 - zx3*zx3) * (zy1 - zy2)   &
-         & - (zx1*zx1 - zx2*zx2) * (zy1 - zy3) ) &
-         & / (2. * (   (zx2 - zx1) * (zy1 - zy3)     &
-         & - (zx3 - zx1) * (zy1 - zy2) ) )  
-      ELSEIF(zy1 == zy2)THEN
-        SATHDR(jobs,MDB_P_BEST_AT_SATOB) = (zx1 + zx2)/2.
-      ELSEIF(zy1 == zy3)THEN
-        SATHDR(jobs,MDB_P_BEST_AT_SATOB) = (zx1 + zx3)/2.
-      ELSEIF(zy2 == zy3)THEN
-        SATHDR(jobs,MDB_P_BEST_AT_SATOB) = (zx2 + zx3)/2.
+      ZX1 = PRESF5(JOBS,IBEST(JOBS)-1)
+      ZX2 = PRESF5(JOBS,IBEST(JOBS))
+      ZX3 = PRESF5(JOBS,IBEST(JOBS)+1)
+      ZY1 = ZVDF5(JOBS,IBEST(JOBS)-1)
+      ZY2 = ZVDF5(JOBS,IBEST(JOBS))
+      ZY3 = ZVDF5(JOBS,IBEST(JOBS)+1)
+      IF(ZY2 < ZY1 .AND. ZY2 < ZY3 .AND. ZY1 /= ZY3)THEN
+        SATHDR(JOBS,MDB_P_BEST_AT_SATOB) =                &
+         & (   (ZX1*ZX1 - ZX3*ZX3) * (ZY1 - ZY2)   &
+         & - (ZX1*ZX1 - ZX2*ZX2) * (ZY1 - ZY3) ) &
+         & / (2. * (   (ZX2 - ZX1) * (ZY1 - ZY3)     &
+         & - (ZX3 - ZX1) * (ZY1 - ZY2) ) )  
+      ELSEIF(ZY1 == ZY2)THEN
+        SATHDR(JOBS,MDB_P_BEST_AT_SATOB) = (ZX1 + ZX2)/2.
+      ELSEIF(ZY1 == ZY3)THEN
+        SATHDR(JOBS,MDB_P_BEST_AT_SATOB) = (ZX1 + ZX3)/2.
+      ELSEIF(ZY2 == ZY3)THEN
+        SATHDR(JOBS,MDB_P_BEST_AT_SATOB) = (ZX2 + ZX3)/2.
       ELSE
-        IF(zy1 > zy3)THEN
-          SATHDR(jobs,MDB_P_BEST_AT_SATOB) = zx3
+        IF(ZY1 > ZY3)THEN
+          SATHDR(JOBS,MDB_P_BEST_AT_SATOB) = ZX3
         ELSE
-          SATHDR(jobs,MDB_P_BEST_AT_SATOB) = zx1
+          SATHDR(JOBS,MDB_P_BEST_AT_SATOB) = ZX1
         ENDIF
       ENDIF
     ENDIF
   ELSE
-    SATHDR(jobs,MDB_P_BEST_AT_SATOB) = -1.0_JPRB
+    SATHDR(JOBS,MDB_P_BEST_AT_SATOB) = -1.0_JPRB
   ENDIF
 ENDDO
-WHERE(llpmissing(1:klen)) 
-  SATHDR(1:klen,MDB_P_BEST_AT_SATOB) = RMDI
+WHERE(LLPMISSING(1:KLEN)) 
+  SATHDR(1:KLEN,MDB_P_BEST_AT_SATOB) = RMDI
 ENDWHERE
 
 !   2.10 Best fit u & v [m/s]
-imxcount = 1
-icount = 1
-ALLOCATE(zpres(kdlen,imxcount))
-zpres(1:klen,1) = SATHDR(1:klen,MDB_P_BEST_AT_SATOB)
-WHERE(     SATHDR(1:klen,MDB_P_BEST_AT_SATOB) == RMDI &
- &    .OR. SATHDR(1:klen,MDB_P_BEST_AT_SATOB) <= 0.0_JPRB) 
-  zpres(1:klen,1) = 50000.0_JPRB    ! Result ignored anyway
+IMXCOUNT = 1
+ICOUNT = 1
+ALLOCATE(ZPRES(KDLEN,IMXCOUNT))
+ZPRES(1:KLEN,1) = SATHDR(1:KLEN,MDB_P_BEST_AT_SATOB)
+WHERE(     SATHDR(1:KLEN,MDB_P_BEST_AT_SATOB) == RMDI &
+ &    .OR. SATHDR(1:KLEN,MDB_P_BEST_AT_SATOB) <= 0.0_JPRB) 
+  ZPRES(1:KLEN,1) = 50000.0_JPRB    ! Result ignored anyway
 ENDWHERE
-ALLOCATE(zresult(kdlen,1,2))
-CALL ppobsa(kdlen,klen,imxcount,'U',kobstype,icount,yrdimv%nflevg,yrdimf%nppm, &
- & zpres,porog,&
- & presh5,presf5,pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,&
- & pclwf5,pciwf5,pccf5,ptstar5,pt05,plnpr5,palph5,&
- & 2,zresult)  
-WHERE(     SATHDR(1:klen,MDB_P_BEST_AT_SATOB) == RMDI &
- &    .OR. SATHDR(1:klen,MDB_P_BEST_AT_SATOB) <= 0.0_JPRB)
-  SATHDR(1:klen,MDB_U_BEST_AT_SATOB) = RMDI
-  SATHDR(1:klen,MDB_V_BEST_AT_SATOB) = RMDI
+ALLOCATE(ZRESULT(KDLEN,1,2))
+CALL PPOBSA(KDLEN,KLEN,IMXCOUNT,'U',KOBSTYPE,ICOUNT,YRDIMV%NFLEVG,YRDIMF%NPPM, &
+ & ZPRES,POROG,&
+ & PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,&
+ & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,&
+ & 2,ZRESULT)  
+WHERE(     SATHDR(1:KLEN,MDB_P_BEST_AT_SATOB) == RMDI &
+ &    .OR. SATHDR(1:KLEN,MDB_P_BEST_AT_SATOB) <= 0.0_JPRB)
+  SATHDR(1:KLEN,MDB_U_BEST_AT_SATOB) = RMDI
+  SATHDR(1:KLEN,MDB_V_BEST_AT_SATOB) = RMDI
 ELSEWHERE
-  SATHDR(1:klen,MDB_U_BEST_AT_SATOB) = zresult(1:klen,1,1)
-  SATHDR(1:klen,MDB_V_BEST_AT_SATOB) = zresult(1:klen,1,2)
+  SATHDR(1:KLEN,MDB_U_BEST_AT_SATOB) = ZRESULT(1:KLEN,1,1)
+  SATHDR(1:KLEN,MDB_V_BEST_AT_SATOB) = ZRESULT(1:KLEN,1,2)
 ENDWHERE
-WHERE(llpmissing(1:klen)) 
-  SATHDR(1:klen,MDB_U_BEST_AT_SATOB) = RMDI
-  SATHDR(1:klen,MDB_V_BEST_AT_SATOB) = RMDI
+WHERE(LLPMISSING(1:KLEN)) 
+  SATHDR(1:KLEN,MDB_U_BEST_AT_SATOB) = RMDI
+  SATHDR(1:KLEN,MDB_V_BEST_AT_SATOB) = RMDI
 ENDWHERE
 
 !   2.11 Store old values before reassignment
@@ -450,11 +450,11 @@ ENDWHERE
 ! & 2,zresult)  
 !SATHDR(1:klen,MDB_U_OLD_AT_SATOB) = zresult(1:klen,1,1)
 !SATHDR(1:klen,MDB_V_OLD_AT_SATOB) = zresult(1:klen,1,2)
-DEALLOCATE(zpres,zresult)
+DEALLOCATE(ZPRES,ZRESULT)
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AMV_GET_PREDS',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE amv_get_preds
+END SUBROUTINE AMV_GET_PREDS

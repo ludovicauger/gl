@@ -103,15 +103,15 @@ REAL(KIND=JPRB) :: Z_AMM(KIDIA:KFDIA)
 
 ! Atomic weights for conversion from mass to volume mixing ratios; these
 !  are the same values used in ECRT to assure accurate conversion to vmr
-data Z_AMD   /  28.970_JPRB    /
-data Z_AMW   /  18.0154_JPRB   /
-data Z_AMCO2 /  44.011_JPRB    /
-data Z_AMO   /  47.9982_JPRB   /
-data Z_AMCH4 /  16.043_JPRB    /
-data Z_AMN2O /  44.013_JPRB    /
-data Z_AMC11 / 137.3686_JPRB   /
-data Z_AMC12 / 120.9140_JPRB   /
-data Z_AVGDRO/ 6.02214E23_JPRB /
+DATA Z_AMD   /  28.970_JPRB    /
+DATA Z_AMW   /  18.0154_JPRB   /
+DATA Z_AMCO2 /  44.011_JPRB    /
+DATA Z_AMO   /  47.9982_JPRB   /
+DATA Z_AMCH4 /  16.043_JPRB    /
+DATA Z_AMN2O /  44.013_JPRB    /
+DATA Z_AMC11 / 137.3686_JPRB   /
+DATA Z_AMC12 / 120.9140_JPRB   /
+DATA Z_AVGDRO/ 6.02214E23_JPRB /
 
 REAL(KIND=JPRB) :: ZCLEAR(KIDIA:KFDIA), ZCLOUD(KIDIA:KFDIA), ZEPSEC, ZTOTCC(KIDIA:KFDIA)
 
@@ -183,7 +183,7 @@ ENDDO
 
 DO JL = KIDIA, KFDIA
   IF (PRMU0(JL) > 0.0_JPRB) THEN
-    Z_PZ(JL,0) = paph(JL,klev+1)*0.01_JPRB
+    Z_PZ(JL,0) = PAPH(JL,KLEV+1)*0.01_JPRB
     ZCLEAR(JL)=1.0_JPRB
     ZCLOUD(JL)=0.0_JPRB
     ZTOTCC(JL)=0.0_JPRB
@@ -193,9 +193,9 @@ ENDDO
 DO JK = 1, KLEV
   DO JL = KIDIA, KFDIA
     IF (PRMU0(JL) > 0.0_JPRB) THEN
-      Z_PAVEL(JL,JK) = pap(JL,KLEV-JK+1)*0.01_JPRB
-      Z_TAVEL(JL,JK) = pt (JL,KLEV-JK+1)
-      Z_PZ(JL,JK)    = paph(JL,KLEV-JK+1)*0.01_JPRB
+      Z_PAVEL(JL,JK) = PAP(JL,KLEV-JK+1)*0.01_JPRB
+      Z_TAVEL(JL,JK) = PT (JL,KLEV-JK+1)
+      Z_PZ(JL,JK)    = PAPH(JL,KLEV-JK+1)*0.01_JPRB
       Z_WKL(JL,1,JK) = PQ(JL,KLEV-JK+1)  *Z_AMD/Z_AMW
       Z_WKL(JL,2,JK) = PCO2(JL,KLEV-JK+1)*Z_AMD/Z_AMCO2
       Z_WKL(JL,3,JK) = POZN(JL,KLEV-JK+1)*Z_AMD/Z_AMO

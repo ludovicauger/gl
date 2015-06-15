@@ -28,7 +28,7 @@ DO JLEN=1,KLEN
    ZOUT(JLEN)=PIN(1,JLEN)
 ENDDO
 
-call lfaecrr(KUNIT,CDNOM,ZOUT,KLEN)
+CALL LFAECRR(KUNIT,CDNOM,ZOUT,KLEN)
 IF (LHOOK) CALL DR_HOOK('WRSCMR',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 END SUBROUTINE WRSCMR

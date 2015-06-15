@@ -196,7 +196,7 @@ DO JK = KLEV-1,1,-1
     DO JL = KIDIA,KFDIA
       IJL = JL - ILOOP
 
-      PZZA1(IJL,JA,JK) = SQRT(PABCU(JL,JA,IKN)-PABCU(JL,JA,IKD1)+1.d-25)
+      PZZA1(IJL,JA,JK) = SQRT(PABCU(JL,JA,IKN)-PABCU(JL,JA,IKD1)+1.D-25)
       ZXD = PGB( JL,JA,1,JK) &
        & + PZZA1(IJL,JA,JK)* (PGB( JL,JA,2,JK) + PZZA1(IJL,JA,JK) )
       PXNA1(IJL,JA,JK) = PGA( JL,JA,1,JK) &
@@ -266,7 +266,7 @@ DO JK = KLEV-1,1,-1
         IJA = (JA-1)*KLEV+JKJ
         DO JL = KIDIA,KFDIA
             IJL = JL - ILOOP
-            PZZA(IJL,JA,JKJ,JK) = SQRT(PABCU(JL,JA,IKN)-PABCU(JL,JA,IKD2)+1.d-25)
+            PZZA(IJL,JA,JKJ,JK) = SQRT(PABCU(JL,JA,IKN)-PABCU(JL,JA,IKD2)+1.D-25)
             ZXD = PGB( JL,JA,1,JKJ) &
              &+ PZZA(IJL,JA,JKJ,JK)* (PGB( JL,JA,2,JKJ) + PZZA(IJL,JA,JKJ,JK) )
             PXNA(IJL,JA,JKJ,JK) = PGA( JL,JA,1,JKJ) &
@@ -321,7 +321,7 @@ DO JK = KLEV-1,1,-1
         DO JL = KIDIA,KFDIA
           IF (LL_DO(JL)) THEN
             IJL = JL - ILOOP
-            PZZA(IJL,JA,JKJ,JK) = SQRT(PABCU(JL,JA,IKN)-PABCU(JL,JA,IKD2)+1.d-25)
+            PZZA(IJL,JA,JKJ,JK) = SQRT(PABCU(JL,JA,IKN)-PABCU(JL,JA,IKD2)+1.D-25)
             ZXD = PGB( JL,JA,1,JKJ) &
              &+ PZZA(IJL,JA,JKJ,JK)* (PGB( JL,JA,2,JKJ) + PZZA(IJL,JA,JKJ,JK) )
             PXNA(IJL,JA,JKJ,JK) = PGA( JL,JA,1,JKJ) &
@@ -397,7 +397,7 @@ DO JK=3,KLEV+1
     DO JL = KIDIA,KFDIA
       IJL = JL - ILOOP
 
-      PZZB1(IJL,JA,JK) = SQRT(PABCU(JL,JA,IKU1)-PABCU(JL,JA,IKN)+1.d-25)
+      PZZB1(IJL,JA,JK) = SQRT(PABCU(JL,JA,IKU1)-PABCU(JL,JA,IKN)+1.D-25)
       ZXD = PGB( JL,JA,1,IKJ) &
        & + PZZB1(IJL,JA,JK)* (PGB( JL,JA,2,IKJ) + PZZB1(IJL,JA,JK) )
       PXNB1(IJL,JA,JK) = PGA( JL,JA,1,IKJ) &
@@ -467,7 +467,7 @@ DO JK=3,KLEV+1
         IJA = (JA-1)*KLEV+JLK
         DO JL = KIDIA,KFDIA
             IJL = JL - ILOOP
-            PZZB(IJL,JA,JLK,JK) = SQRT(PABCU(JL,JA,IKU2)-PABCU(JL,JA,IKN)+1.d-25)
+            PZZB(IJL,JA,JLK,JK) = SQRT(PABCU(JL,JA,IKU2)-PABCU(JL,JA,IKN)+1.D-25)
             ZXD = PGB( JL,JA,1,IJKL) &
              & + PZZB(IJL,JA,JLK,JK)*(PGB( JL,JA,2,IJKL) + PZZB(IJL,JA,JLK,JK) )
             PXNB(IJL,JA,JLK,JK) = PGA( JL,JA,1,IJKL) &
@@ -514,7 +514,7 @@ DO JK=3,KLEV+1
           IF (LL_DO(JL)) THEN
             IJL = JL - ILOOP
 
-            PZZB(IJL,JA,JLK,JK) = SQRT(PABCU(JL,JA,IKU2)-PABCU(JL,JA,IKN)+1.d-25)
+            PZZB(IJL,JA,JLK,JK) = SQRT(PABCU(JL,JA,IKU2)-PABCU(JL,JA,IKN)+1.D-25)
             ZXD = PGB( JL,JA,1,IJKL) &
              & + PZZB(IJL,JA,JLK,JK)*(PGB( JL,JA,2,IJKL) + PZZB(IJL,JA,JLK,JK) )
             PXNB(IJL,JA,JLK,JK) = PGA( JL,JA,1,IJKL) &

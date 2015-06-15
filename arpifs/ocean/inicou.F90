@@ -110,7 +110,7 @@ IF(MYPROC == 1) THEN
     ICOUNT = 0
     DO WHILE (.NOT.LLFILE )
       INQUIRE(FILE='DUMMY_SIPC',EXIST=LLFILE)
-      CALL sleep(2)
+      CALL SLEEP(2)
       ICOUNT=ICOUNT+1
       IF(ICOUNT  ==  120) THEN
         WRITE(NULOUT,*) 'DUMMY_SIPC file not found'

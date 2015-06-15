@@ -186,7 +186,7 @@ REAL(KIND=JPRB) :: ZQBLACK
 REAL(KIND=JPRB) :: ZEPS, ZLMAX,ZEPSLML
 
 
-REAL(KIND=JPRB) :: zlwork1_, zlwork2_, zpote_
+REAL(KIND=JPRB) :: ZLWORK1_, ZLWORK2_, ZPOTE_
 
 REAL(KIND=JPRB) :: ZDELTVPT(KLON)
 REAL(KIND=JPRB) :: ZHLVPT(KLON)
@@ -302,7 +302,7 @@ DO JLEV=KTDIA,KLEV-1
 ENDDO
 
 ! Lower boundary (only required by BL89 computation)
-IF ((KMLTYPE == 1).or.(KMLTYPE == 2).or.(KMLTYPE == 5)) THEN
+IF ((KMLTYPE == 1).OR.(KMLTYPE == 2).OR.(KMLTYPE == 5)) THEN
   ZVPT(KIDIA:KFDIA)= PT(KIDIA:KFDIA,KLEV)* &
     &  (RATM/PAPRSF(KIDIA:KFDIA,KLEV))**(RKAPPA) * ZMOIST(KIDIA:KFDIA,KLEV)
   ! For surface the moist part is taken from full level above
@@ -358,7 +358,7 @@ ELSE
 
   ! 1.1  Computation of the BL89 mixing length (on full levels) 
 
-  IF ((KMLTYPE == 1).or.(KMLTYPE == 2).or.(KMLTYPE == 5)) THEN
+  IF ((KMLTYPE == 1).OR.(KMLTYPE == 2).OR.(KMLTYPE == 5)) THEN
 
     ! 1.1.0  Main loop on model levels
 
@@ -375,13 +375,13 @@ ELSE
           DO JLON=KIDIA,KFDIA
             ZTEST0=0.5_JPRB+SIGN(0.5_JPRB,ZINTE(JLON))
             ZTESTM=ZTESTM+ZTEST0
-            zlwork1_= ZDZZ(JLON,JJLEV)
-            zpote_ = ZTEST0*ZBVMO(JLON,JJLEV)*ZDZZ2(JLON,JJLEV)
-            ZTEST =0.5_JPRB+SIGN(0.5_JPRB,ZINTE(JLON)-zpote_)
-            zlwork2_= SQRT(ABS(ZINTE(JLON)/ZBVMO(JLON,JJLEV)))
-            ZLWORK(JLON)=ZLWORK(JLON)+ZTEST0*(ZTEST*zlwork1_+       &
-             &     (1._JPRB-ZTEST)*zlwork2_)
-            ZINTE(JLON) = ZINTE(JLON) - zpote_
+            ZLWORK1_= ZDZZ(JLON,JJLEV)
+            ZPOTE_ = ZTEST0*ZBVMO(JLON,JJLEV)*ZDZZ2(JLON,JJLEV)
+            ZTEST =0.5_JPRB+SIGN(0.5_JPRB,ZINTE(JLON)-ZPOTE_)
+            ZLWORK2_= SQRT(ABS(ZINTE(JLON)/ZBVMO(JLON,JJLEV)))
+            ZLWORK(JLON)=ZLWORK(JLON)+ZTEST0*(ZTEST*ZLWORK1_+       &
+             &     (1._JPRB-ZTEST)*ZLWORK2_)
+            ZINTE(JLON) = ZINTE(JLON) - ZPOTE_
           ENDDO
         ELSE
           EXIT
@@ -407,13 +407,13 @@ ELSE
           DO JLON=KIDIA,KFDIA
             ZTEST0=0.5_JPRB+SIGN(0.5_JPRB,ZINTE(JLON))
             ZTESTM=ZTESTM+ZTEST0
-            zlwork1_=ZDZZ(JLON,JJLEV)
-            zpote_ = ZTEST0*ZBVMO(JLON,JJLEV)*ZDZZ2(JLON,JJLEV)
-            ZTEST =0.5_JPRB+SIGN(0.5_JPRB,ZINTE(JLON)-zpote_)
-            zlwork2_= SQRT(ABS(ZINTE(JLON)/ZBVMO(JLON,JJLEV)))
-            ZLWORK(JLON)=ZLWORK(JLON)+ZTEST0*(ZTEST*zlwork1_+  &
-             &          (1._JPRB-ZTEST)*zlwork2_)
-            ZINTE(JLON) = ZINTE(JLON) - zpote_
+            ZLWORK1_=ZDZZ(JLON,JJLEV)
+            ZPOTE_ = ZTEST0*ZBVMO(JLON,JJLEV)*ZDZZ2(JLON,JJLEV)
+            ZTEST =0.5_JPRB+SIGN(0.5_JPRB,ZINTE(JLON)-ZPOTE_)
+            ZLWORK2_= SQRT(ABS(ZINTE(JLON)/ZBVMO(JLON,JJLEV)))
+            ZLWORK(JLON)=ZLWORK(JLON)+ZTEST0*(ZTEST*ZLWORK1_+  &
+             &          (1._JPRB-ZTEST)*ZLWORK2_)
+            ZINTE(JLON) = ZINTE(JLON) - ZPOTE_
           ENDDO
         ELSE
           EXIT
@@ -426,12 +426,12 @@ ELSE
       ! ZLM(:,:)= ( 0.5 * (ZLM(:,:)**(-4/5) + ZLWORK(:)**(-4/5)) )**(-5/4)
       ! Note that this differs from the original BL89 formulation.
       DO JLON=KIDIA,KFDIA
-         zlwork1_=MAX(ZLM(JLON,JLEV),ZEPS)
-         zlwork2_=MAX(ZLWORK(JLON)  ,ZEPS)
-         zpote_  = zlwork1_ / zlwork2_
-         zlwork2_=(1._JPRB + (zpote_)**(0.8_JPRB))
-         ZLM(JLON,JLEV) = ZPOWERED2 * zlwork1_/ &
-          &               (zlwork2_*SQRT(SQRT(zlwork2_)))
+         ZLWORK1_=MAX(ZLM(JLON,JLEV),ZEPS)
+         ZLWORK2_=MAX(ZLWORK(JLON)  ,ZEPS)
+         ZPOTE_  = ZLWORK1_ / ZLWORK2_
+         ZLWORK2_=(1._JPRB + (ZPOTE_)**(0.8_JPRB))
+         ZLM(JLON,JLEV) = ZPOWERED2 * ZLWORK1_/ &
+          &               (ZLWORK2_*SQRT(SQRT(ZLWORK2_)))
       ENDDO
 
     ! end of the loop on the vertical levels
@@ -453,7 +453,7 @@ ELSE
   !      converted to Prandtl type (the unstable regions are prolongated
   !      by pure l_m mixing length)
   !
-  IF ((KMLTYPE == 3).or.(KMLTYPE == 4).or.(KMLTYPE == 5)) THEN
+  IF ((KMLTYPE == 3).OR.(KMLTYPE == 4).OR.(KMLTYPE == 5)) THEN
     DO JLEV=KTDIA,KLEV-1
       DO JLON=KIDIA,KFDIA
         IF (ZBVMO(JLON,JLEV) > 0.0_JPRB) THEN
@@ -498,9 +498,9 @@ ELSE
       DO JLEV=KTDIA,KLEV-1
         DO JLON=KIDIA,KFDIA
           IF (ZBVMO(JLON,JLEV) > 0.0_JPRB) THEN
-            zlwork1_= PLMU(JLON,JLEV)
-            ZLMU(JLON,JLEV)= ZLMD(JLON,JLEV)*zlwork1_ / &
-             & SQRT(ZLMD(JLON,JLEV)*ZLMD(JLON,JLEV)+zlwork1_*zlwork1_)
+            ZLWORK1_= PLMU(JLON,JLEV)
+            ZLMU(JLON,JLEV)= ZLMD(JLON,JLEV)*ZLWORK1_ / &
+             & SQRT(ZLMD(JLON,JLEV)*ZLMD(JLON,JLEV)+ZLWORK1_*ZLWORK1_)
           ELSE
             ZLMU(JLON,JLEV)=ZLMD(JLON,JLEV)
           ENDIF

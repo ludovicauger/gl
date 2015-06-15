@@ -1,4 +1,4 @@
-subroutine setran (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
+SUBROUTINE SETRAN (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
 
 !*** *SETRAN* - Sets the seed for a random number stream
 
@@ -59,14 +59,14 @@ USE RANDOM_NUMBERS_MIX
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCONSEED 
-TYPE(randomNumberStream), INTENT(INOUT), OPTIONAL :: YD_RANDOM_STREAM
+TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT), OPTIONAL :: YD_RANDOM_STREAM
 INTEGER(KIND=JPIM),INTENT(OUT), OPTIONAL :: KOUTSEED
 
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: idigits, iradix, is, jdigit, iscale, iseed
+INTEGER(KIND=JPIM) :: IDIGITS, IRADIX, IS, JDIGIT, ISCALE, ISEED
 
-REAL(KIND=JPRB) :: zirr1, zs, zt, ztim
+REAL(KIND=JPRB) :: ZIRR1, ZS, ZT, ZTIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -77,38 +77,38 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SETRAN',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
-iradix  = RADIX(ztim)
-idigits = DIGITS(ztim)
-zirr1 = 0.5_JPRB*(SQRT(5._JPRB)-1.0_JPRB)
+IRADIX  = RADIX(ZTIM)
+IDIGITS = DIGITS(ZTIM)
+ZIRR1 = 0.5_JPRB*(SQRT(5._JPRB)-1.0_JPRB)
 
 !--- generate a unique number from the date and the input KCONSEED
 
-ztim = RJUDAT(NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT))&
- & -1720994.5_JPRB + real(NSSSSS,JPRB)/RDAY &
+ZTIM = RJUDAT(NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT))&
+ & -1720994.5_JPRB + REAL(NSSSSS,JPRB)/RDAY &
  & -2581470.3_JPRB*KCONSEED  
 
 !--- multiply by an irrational number to randomize the bits and scale
 !--- to between 0 and 1.
 
-ztim = FRACTION(zirr1*ABS(ztim))
+ZTIM = FRACTION(ZIRR1*ABS(ZTIM))
 
 !--- reverse the bits
 
-zs = 0.0_JPRB
-zt = ztim
-DO jdigit=1,idigits
-  zt = zt*iradix
-  is = int(zt)
-  zt = zt-is
-  zs = (zs+is)/iradix
+ZS = 0.0_JPRB
+ZT = ZTIM
+DO JDIGIT=1,IDIGITS
+  ZT = ZT*IRADIX
+  IS = INT(ZT)
+  ZT = ZT-IS
+  ZS = (ZS+IS)/IRADIX
 ENDDO
 
 !--- Scale to an odd number between 0 and HUGE-100000000
 !--- (Allow some headroom because some routines use setran to set an initial seed, 
 !---  and then generate new seeds by incrementing.)
 
-iscale=(HUGE(iseed)-100000000)/2
-iseed = 1 + 2*INT( iscale*zs )
+ISCALE=(HUGE(ISEED)-100000000)/2
+ISEED = 1 + 2*INT( ISCALE*ZS )
 
 !--- set/output the seed
 
@@ -116,10 +116,10 @@ IF (PRESENT(KOUTSEED)) THEN
   KOUTSEED=ISEED
 ENDIF
 
-IF (PRESENT(yd_random_stream)) THEN
-  call initialize_random_numbers (iseed,yd_random_stream)
+IF (PRESENT(YD_RANDOM_STREAM)) THEN
+  CALL INITIALIZE_RANDOM_NUMBERS (ISEED,YD_RANDOM_STREAM)
 ENDIF
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SETRAN',1,ZHOOK_HANDLE)
-end subroutine setran
+END SUBROUTINE SETRAN

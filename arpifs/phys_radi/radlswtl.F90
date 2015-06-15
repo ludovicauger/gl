@@ -274,7 +274,7 @@ REAL(KIND=JPRB) :: ZADDPLK
 
 REAL(KIND=JPRB) :: ZEXPRS , ZTBLAY(KLON) , ZPLANCK , ZMABSD
 REAL(KIND=JPRB) :: ZEXPRS5, ZTBLAY5(KLON), ZPLANCK5, ZMABSD5
-REAL(KIND=JPRB) :: ZEXTCF , Z1MOMG  , ZDefRe, ZRefDe
+REAL(KIND=JPRB) :: ZEXTCF , Z1MOMG  , ZDEFRE, ZREFDE
 REAL(KIND=JPRB) :: ZEXTCF5, Z1MOMG5
 REAL(KIND=JPRB) :: ZRSAIE , ZRSAIA , ZRSAIG , ZRSAIF
 REAL(KIND=JPRB) :: ZRSAIE5, ZRSAIA5, ZRSAIG5, ZRSAIF5
@@ -310,8 +310,8 @@ ASSOCIATE(LWLCLHR=>YRELWRAD%LWLCLHR, NLEVLWC=>YRELWRAD%NLEVLWC, &
 !*         1.     SET-UP INPUT QUANTITIES FOR RADIATION
 !                 -------------------------------------
 
-ZRefDe = RRe2De
-ZDefRe = 1.0_JPRB / ZRefDe
+ZREFDE = RRE2DE
+ZDEFRE = 1.0_JPRB / ZREFDE
 
 ZRII0 = 0.0_JPRB
 
@@ -607,9 +607,9 @@ DO JK = 1 , KLEV
     IF (NRADIP == 0) THEN
 !-- fixed 40 micron effective radius
       ZRADIP(JL)= 0.0_JPRB
-      ZDESR(JL) = ZDefRe * ZRADIP(JL)
+      ZDESR(JL) = ZDEFRE * ZRADIP(JL)
       ZRADIP5(JL)= 40.0_JPRB
-      ZDESR5(JL)= ZDefRe * ZRADIP5(JL)
+      ZDESR5(JL)= ZDEFRE * ZRADIP5(JL)
       
     ELSEIF (NRADIP == 1) THEN 
 !-- old formulation based on Liou & Ou (1994) temperature (40-130microns)
@@ -617,8 +617,8 @@ DO JK = 1 , KLEV
         ZRADIP (JL)=0.0_JPRB
         ZRADIP5(JL)=40.0_JPRB
       ENDIF
-      ZDESR(JL) = ZDefRe * ZRADIP(JL)
-      ZDESR5(JL)= ZDefRe * ZRADIP5(JL)
+      ZDESR(JL) = ZDEFRE * ZRADIP(JL)
+      ZDESR5(JL)= ZDEFRE * ZRADIP5(JL)
       
     ELSEIF (NRADIP == 2) THEN  
 !-- formulation following Jakob, Klein modifications to ice content    
@@ -630,8 +630,8 @@ DO JK = 1 , KLEV
         ZRADIP (JL)=0.0_JPRB
         ZRADIP5(JL)=60.0_JPRB
       ENDIF
-      ZDESR(JL) = ZDefRe * ZRADIP(JL)
-      ZDESR5(JL)= ZDefRe * ZRADIP5(JL)
+      ZDESR(JL) = ZDEFRE * ZRADIP(JL)
+      ZDESR5(JL)= ZDEFRE * ZRADIP5(JL)
       
     ELSEIF (NRADIP == 3 ) THEN
       IF (ZIWC5(JL) > 0.0_JPRB ) THEN
@@ -659,13 +659,13 @@ DO JK = 1 , KLEV
           ZDESR(JL) = 0.0_JPRB
           ZDESR5(JL)= 155.0_JPRB
         ENDIF
-        ZRADIP(JL) = ZRefDe * ZDESR(JL)
-        ZRADIP5(JL)= ZRefDe * ZDESR5(JL)
+        ZRADIP(JL) = ZREFDE * ZDESR(JL)
+        ZRADIP5(JL)= ZREFDE * ZDESR5(JL)
       ELSE
         ZDESR(JL) = 0.0_JPRB
-        ZRADIP(JL)= ZRefDe * ZDESR(JL)
+        ZRADIP(JL)= ZREFDE * ZDESR(JL)
         ZDESR5(JL) = 80.0_JPRB
-        ZRADIP5(JL)= ZRefDe * ZDESR5(JL)
+        ZRADIP5(JL)= ZREFDE * ZDESR5(JL)
       ENDIF
     ENDIF
     

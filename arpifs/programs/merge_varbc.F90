@@ -46,10 +46,10 @@ USE VARBC_PRED,  ONLY : MPREDXCNT, APREDMEAN, APREDXCOV
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: iloop1, iloop2, igroupid, inbaddgrp, inbaddparam
+INTEGER(KIND=JPIM) :: ILOOP1, ILOOP2, IGROUPID, INBADDGRP, INBADDPARAM
 INTEGER(KIND=JPIM) :: INOBGROUP2
-REAL(KIND=JPRB)    :: zhook_handle
-TYPE(type_varbc), ALLOCATABLE :: YLVARBC2(:)
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+TYPE(TYPE_VARBC), ALLOCATABLE :: YLVARBC2(:)
 
 !-----------------------------------------------------------------------
 
@@ -57,7 +57,7 @@ TYPE(type_varbc), ALLOCATABLE :: YLVARBC2(:)
 #include "sulun.intfb.h"
 
 !-----------------------------------------------------------------------
-IF (lhook) CALL dr_hook('MERGE_VARBC',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('MERGE_VARBC',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
 LSCMEC=.FALSE.
@@ -76,49 +76,49 @@ CALL SUANCT
 
 ! Read VARBC.cycle2
 WRITE(NULERR,'(/,a)') 'READ VARBC.cycle2'
-CALL varbc_setup_traj("VARBC.cycle2")
+CALL VARBC_SETUP_TRAJ("VARBC.cycle2")
 WRITE(NULERR,'(/,a)') 'ALLOCATE(YLVARBC2)'
 ALLOCATE(YLVARBC2(SIZE(YVARBC)))
 WRITE(NULERR,'(/,a)') 'varbc_copy_table'
-CALL varbc_copy_table(YLVARBC2)
+CALL VARBC_COPY_TABLE(YLVARBC2)
 INOBGROUP2=NOBGROUP
-DEALLOCATE(MPREDXCNT,apredmean,apredxcov)
+DEALLOCATE(MPREDXCNT,APREDMEAN,APREDXCOV)
 ! Read VARBC.cycle
 WRITE(NULERR,'(/,a)') 'READ VARBC.cycle'
-CALL varbc_setup_traj("VARBC.cycle")
+CALL VARBC_SETUP_TRAJ("VARBC.cycle")
 
 ! Find new groups
-inbaddparam=0
-inbaddgrp=0
-DO iloop2=1, INOBGROUP2
-  igroupid = NMDI
-  DO iloop1=1, NOBGROUP
-    IF (YVARBC(iloop1)%groupkey == YLVARBC2(iloop2)%groupkey) igroupid = iloop1
+INBADDPARAM=0
+INBADDGRP=0
+DO ILOOP2=1, INOBGROUP2
+  IGROUPID = NMDI
+  DO ILOOP1=1, NOBGROUP
+    IF (YVARBC(ILOOP1)%GROUPKEY == YLVARBC2(ILOOP2)%GROUPKEY) IGROUPID = ILOOP1
   ENDDO
-  IF (igroupid == NMDI) THEN
+  IF (IGROUPID == NMDI) THEN
     WRITE(NULERR,*) 'new entry found: ',YLVARBC2(iloop2)%groupkey
-    inbaddgrp   = inbaddgrp+1
-    inbaddparam = inbaddparam + YLVARBC2(iloop2)%NPARAM
-    YVARBC(NOBGROUP+inbaddgrp)=YLVARBC2(iloop2)
+    INBADDGRP   = INBADDGRP+1
+    INBADDPARAM = INBADDPARAM + YLVARBC2(ILOOP2)%NPARAM
+    YVARBC(NOBGROUP+INBADDGRP)=YLVARBC2(ILOOP2)
   ENDIF
 ENDDO
 WRITE(NULERR,*)
 WRITE(NULERR,*) 'new groups found: ',inbaddgrp
 WRITE(NULERR,*) 'new params found: ',inbaddparam
-NOBGROUP=NOBGROUP+inbaddgrp
-NOBPARAM=NOBPARAM+inbaddparam
+NOBGROUP=NOBGROUP+INBADDGRP
+NOBPARAM=NOBPARAM+INBADDPARAM
 
 ! Various initialisations
 CNMEXP(1:4)='MRGE'
 NANDAT=19790709
 NANTIM=224500
 ! Write merged output file
-CALL varbc_save("VARBC.cycle_out")
+CALL VARBC_SAVE("VARBC.cycle_out")
 
 DEALLOCATE(YLVARBC2)
 
 WRITE(NULERR,'(/,a)') 'END OF MERGE_VARBC'
 
 !-----------------------------------------------------------------------
-IF (lhook) CALL dr_hook('MERGE_VARBC',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('MERGE_VARBC',1,ZHOOK_HANDLE)
 END PROGRAM MERGE_VARBC

@@ -118,7 +118,7 @@ IF (JB_STRUCT%WJBCONF%LJBWAVELET .AND. JB_STRUCT%CONFIG%NGEOCOR == 1) THEN
 !           -------------------------------------------------
 
 ELSEIF(JB_STRUCT%CONFIG%NGEOCOR == 1)THEN
-  YDSPEC=YDCV%data
+  YDSPEC=YDCV%DATA
 
   IF (LELAM .AND. NCONF/100 == 1) YDSPEC%SP1D(:,:) = 0.0_JPRB
 

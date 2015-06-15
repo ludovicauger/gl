@@ -228,7 +228,7 @@ DO JSP=1,NSPEC2V
     ELSEIF (JPRB == N_DOUBLE_KIND) THEN
       CALL DGTSV (NFLEVG,1,ZAWORK,ZDWORK,ZBWORK,ZWORK,NFLEVG,INFO)
     ELSE
-      call ABOR1('REAL(KIND=JPRB) is neither default real nor double precision')
+      CALL ABOR1('REAL(KIND=JPRB) is neither default real nor double precision')
     ENDIF
 
     IF (INFO /= 0) THEN

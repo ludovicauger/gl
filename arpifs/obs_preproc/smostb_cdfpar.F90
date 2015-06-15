@@ -121,16 +121,16 @@ CALL FLUSH(NULOUT)
 
         !*      3. resort arrays and use IFS missing value
 
-       do II = 1, INPTE
-         if ((ZCDF(II,1,1) == -9999.).OR.(ZCDF(II,2,1) == -9999.)) then
+       DO II = 1, INPTE
+         IF ((ZCDF(II,1,1) == -9999.).OR.(ZCDF(II,2,1) == -9999.)) THEN
              ASMOS(II,IPOL,IANG)=RMDI
              BSMOS(II,IPOL,IANG)=RMDI
-          else
+          ELSE
              ASMOS(II,IPOL,IANG)=ZCDF(II,1,1)
              BSMOS(II,IPOL,IANG)=ZCDF(II,2,1)
              !WRITE(NULOUT,*) 'CDF PAR : ',ASMOS(II,IPOL,IANG),BSMOS(II,IPOL,IANG)
-         endif
-       enddo
+         ENDIF
+       ENDDO
 
  
      !*      4. calculate parameters necesary for nearest neighbour indexing
@@ -147,7 +147,7 @@ CALL FLUSH(NULOUT)
 
    !*      5. cleanup
 
-  if (allocated(ZCDF)) deallocate(ZCDF)
+  IF (ALLOCATED(ZCDF)) DEALLOCATE(ZCDF)
 
 
 CALL FLUSH(NULOUT)

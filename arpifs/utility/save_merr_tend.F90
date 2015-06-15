@@ -1,4 +1,4 @@
-SUBROUTINE SAVE_MERR_TEND(kstep)
+SUBROUTINE SAVE_MERR_TEND(YDGFL,KSTEP)
 
 !     Purpose.
 !     --------
@@ -12,8 +12,10 @@ SUBROUTINE SAVE_MERR_TEND(kstep)
 !     Modifications.
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMRIP   , ONLY : YRRIP
@@ -27,15 +29,14 @@ USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, &
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kstep
-
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+INTEGER(KIND=JPIM), INTENT(IN) :: KSTEP
 !     ------------------------------------------------------------------
-
 TYPE(SPECTRAL_FIELD) , SAVE :: YLSP0
 TYPE(SPECTRAL_FIELD) :: YLSP1
-INTEGER(KIND=JPIM) :: istep,ifreq,ifrst,idelta,jf,js,jl
-CHARACTER(LEN=12) :: clfile
-REAL(KIND=JPRB) :: zz,zt
+INTEGER(KIND=JPIM) :: ISTEP,IFREQ,IFRST,IDELTA,JF,JS,JL
+CHARACTER(LEN=12) :: CLFILE
+REAL(KIND=JPRB) :: ZZ,ZT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -51,60 +52,60 @@ ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
 !     ------------------------------------------------------------------
 
 ! Output every 6 hours
-zt=6.0_JPRB*3600.0_JPRB/TSTEP   ! number of steps in 6 hours
-ifreq=NINT(zt)
-IF (ifreq<2) CALL ABOR1('SAVE_MERR_TEND: at least 2 steps between outputs')
+ZT=6.0_JPRB*3600.0_JPRB/TSTEP   ! number of steps in 6 hours
+IFREQ=NINT(ZT)
+IF (IFREQ<2) CALL ABOR1('SAVE_MERR_TEND: at least 2 steps between outputs')
 
 ! First output after 12 hours
-zt=12.0_JPRB*3600.0_JPRB/TSTEP  ! number of steps in 12 hours
-ifrst=NINT(zt)
+ZT=12.0_JPRB*3600.0_JPRB/TSTEP  ! number of steps in 12 hours
+IFRST=NINT(ZT)
 
 ! Interval for finite difference
 IF (TSTEP_ERR/=0.0_JPRB) THEN
-  idelta = NINT(TSTEP_ERR/TSTEP) ! number of steps in TSTEP_ERR
-  zz = 3600.0_JPRB/TSTEP_ERR
+  IDELTA = NINT(TSTEP_ERR/TSTEP) ! number of steps in TSTEP_ERR
+  ZZ = 3600.0_JPRB/TSTEP_ERR
 ELSE
-  idelta = 1
-  zz = 3600.0_JPRB/TSTEP
+  IDELTA = 1
+  ZZ = 3600.0_JPRB/TSTEP
 ENDIF
 
-istep=MOD(kstep,ifreq)
-IF (kstep<ifrst) istep=-1
+ISTEP=MOD(KSTEP,IFREQ)
+IF (KSTEP<IFRST) ISTEP=-1
 
-IF (kstep<=1) WRITE(NULOUT,*)'SAVE_MERR_TEND: ifreq=',ifreq,' ifrst=',ifrst
+IF (KSTEP<=1) WRITE(NULOUT,*)'SAVE_MERR_TEND: ifreq=',IFREQ,' ifrst=',IFRST
 
-IF (istep==0) THEN
-  write(NULOUT,*)'SAVE_MERR_TEND 0: kstep,istep=',kstep,istep
+IF (ISTEP==0) THEN
+  WRITE(NULOUT,*)'SAVE_MERR_TEND 0: kstep,istep=',KSTEP,ISTEP
   CALL ALLOCATE_SPEC(YLSP0,NSMAX,0,NVE3D,NVE2D,NGRBMERRCTL)
-  CALL state2spec(YLSP0)
+  CALL STATE2SPEC(YDGFL,YLSP0)
 
-ELSEIF (istep==idelta) THEN
-  write(NULOUT,*)'SAVE_MERR_TEND 1: kstep,istep=',kstep,istep
+ELSEIF (ISTEP==IDELTA) THEN
+  WRITE(NULOUT,*)'SAVE_MERR_TEND 1: kstep,istep=',KSTEP,ISTEP
   CALL ALLOCATE_SPEC(YLSP1,NSMAX,0,NVE3D,NVE2D,NGRBMERRCTL)
-  CALL state2spec(YLSP1)
+  CALL STATE2SPEC(YDGFL,YLSP1)
 
-  DO jf=1,YLSP1%NS2D
-  DO js=1,YLSP1%NSPEC2
-    YLSP1%SP2D(js,jf)=YLSP1%SP2D(js,jf)-YLSP0%SP2D(js,jf)
+  DO JF=1,YLSP1%NS2D
+  DO JS=1,YLSP1%NSPEC2
+    YLSP1%SP2D(JS,JF)=YLSP1%SP2D(JS,JF)-YLSP0%SP2D(JS,JF)
   ENDDO
   ENDDO
-  DO jf=1,YLSP1%NS3D
-  DO js=1,YLSP1%NSPEC2
-  DO jl=1,YLSP1%NFLEVL
-    YLSP1%SP3D(jl,js,jf)=YLSP1%SP3D(jl,js,jf)-YLSP0%SP3D(jl,js,jf)
+  DO JF=1,YLSP1%NS3D
+  DO JS=1,YLSP1%NSPEC2
+  DO JL=1,YLSP1%NFLEVL
+    YLSP1%SP3D(JL,JS,JF)=YLSP1%SP3D(JL,JS,JF)-YLSP0%SP3D(JL,JS,JF)
   ENDDO
   ENDDO
   ENDDO
 
   IF (LSCALERR) THEN
-    write(NULOUT,*)'SAVE_MERR_TEND: Scaling=',zz
-    CALL SELF_MUL(YLSP1,zz)
+    WRITE(NULOUT,*)'SAVE_MERR_TEND: Scaling=',ZZ
+    CALL SELF_MUL(YLSP1,ZZ)
   ENDIF
 
-  clfile(1:12)='merrtendYYYh'
-  WRITE(clfile(9:11),'(I3.3)')NINT((kstep-1)*TSTEP/3600.)
-  write(NULOUT,*)'SAVE_MERR_TEND: writing to ',clfile
-  CALL WRITE_SPEC_GRIB(clfile,YLSP1)
+  CLFILE(1:12)='merrtendYYYh'
+  WRITE(CLFILE(9:11),'(I3.3)')NINT((KSTEP-1)*TSTEP/3600.)
+  WRITE(NULOUT,*)'SAVE_MERR_TEND: writing to ',CLFILE
+  CALL WRITE_SPEC_GRIB(CLFILE,YLSP1)
 
   CALL SPECTRAL_NORM_LEVS(YLSP1,'MERR_TEND')
 

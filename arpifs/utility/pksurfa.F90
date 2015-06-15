@@ -1,4 +1,4 @@
-SUBROUTINE PKSURFA (CDNAME,PGP,LD2)
+SUBROUTINE PKSURFA (YDSURF,CDNAME,PGP,LD2)
 
 !     *PKSURFA*  - PACK SURFACE DATA THROUGH ARPEGE FILE
 
@@ -46,22 +46,23 @@ SUBROUTINE PKSURFA (CDNAME,PGP,LD2)
 !    P.Marguinaud : Initialize INBARI (avoid valgrind warning)
 !    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !    R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
+!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NSCRTCH, NULOUT
 USE YOMOPH   , ONLY : YROPH
 USE YOMCT0   , ONLY : LELAM
 USE YOMMP0   , ONLY : NPROC, MYPROC
-USE SURFACE_FIELDS_MIX, ONLY : YRSURF
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER(LEN=*)  , INTENT(IN) :: CDNAME(:)
 REAL(KIND=JPRB)   , INTENT(INOUT) :: PGP(:,:,:)
 LOGICAL,INTENT(IN), OPTIONAL :: LD2(:)
-
 INTEGER(KIND=JPIM), PARAMETER :: JPFAOVRSZ=2
 !     IASPIO(j): Processor number which packs fields #j
 !     IFIELDS  : Number of fields packed by MYPROC
@@ -150,9 +151,9 @@ DO JF=1,IFIELDS
   IG=IFLDOFF(MYPROC)+JF
   LLPACKING=.TRUE.
   IF (LD2(IG)) THEN
-    LLPACKING=(CDNAME(IG)(1:16)/=YRSURF%YSD_VF%YZ0F%CNAME(1:16) .AND. &
-     &         CDNAME(IG)(1:16)/=YRSURF%YSD_VF%YZ0RLF%CNAME(1:16) .AND. &
-     &         CDNAME(IG)(1:16)/=YRSURF%YSD_VV%YZ0H%CNAME(1:16))
+    LLPACKING=(CDNAME(IG)(1:16)/=YDSURF%YSD_VF%YZ0F%CNAME(1:16) .AND. &
+             & CDNAME(IG)(1:16)/=YDSURF%YSD_VF%YZ0RLF%CNAME(1:16) .AND. &
+             & CDNAME(IG)(1:16)/=YDSURF%YSD_VV%YZ0H%CNAME(1:16))
     IF (CDNAME(IG)(1:3)=='CLS' .OR. CDNAME(IG)(1:3)=='CLP') THEN
       CLPREFIX=CDNAME(IG)(1:3)
       CLSUFFIX=CDNAME(IG)(4:MIN(16,LEN(TRIM(CDNAME(IG)))))
