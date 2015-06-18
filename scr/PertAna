@@ -16,7 +16,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 #| ENSINIPERT. This script implements ENSINIPERT=bnd
 #|
 #| bnd: boundary data mode
-#|      an($ENSMBR) = an(cntrl) + bnd1($ENSMBR) - bnd1(cntrl)
+#|      an(mbr) = an(mbr) + bd1(mbr) - bd1(ensctl)
 #|           where bnd1 denotes the first boundary file
 #|
 #| Because of the way the program BLEND works, we go through 2 steps:
@@ -87,8 +87,12 @@ $BINDIR/BLEND || exit 1
 rm FILE1 FILE2   #symbolic links
 
 
-## Step 2: add perturbations to control analysis
+## Step 2: add perturbations to analysis
 
+## If we have performed analysis ourselves, we don't want to loose it
+if [ "$ANAATMO" != "none" -o "$PERTATMO" != "none" ]; then
+   eee=$( perl -e 'printf("%03d",shift)' $ENSMBR )
+fi
 mv FILE3 FILE1
 ln -s $WRK/../mbr$eee/fc_start FILE2
 cp FILE2 FILE3

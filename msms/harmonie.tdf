@@ -346,15 +346,19 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if ( '@EEE@' ne '-1' )
          family Perturbations
             task PertAna
+      if ( $ENV{ENSINIPERT} eq 'bnd' )
                complete ( &Env('ENSCTL','@EEE@') == @EEE@ )
                trigger ( ../../Mbr&Env('ENSCTL','@EEE@')/Analysis == complete and \
                          ../Analysis == complete )
+      else
+               complete 1
+      endif
          endfamily # Perturbations
     endif
 
          family Forecasting
     if ( '@EEE@' ne '-1' )
-               trigger ( ( StartData == complete and Perturbations == complete ) and \
+               trigger ( ( StartData == complete and Analysis == complete and Perturbations == complete ) and \
                          ( ( ../../../../MakeCycleInput == complete ) or \
                            ( ../../../../MakeCycleInput:YMD gt ../../../../Date:YMD ) or \
                          ( ( ../../../../MakeCycleInput:YMD == ../../../../Date:YMD ) and \

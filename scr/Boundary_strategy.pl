@@ -67,6 +67,7 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
       FC => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       AN => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       EXT_ACCESS => 'MARS_umbrella',
+## if boundaries in ecfs:      EXT_ACCESS => 'ECFS_bd',
       EXT_BDDIR =>'',
       FC_SFX    =>  'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       AN_SFX    => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
