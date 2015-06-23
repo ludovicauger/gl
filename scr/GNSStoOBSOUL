@@ -1,7 +1,7 @@
-#!/bin/sh
+#!/bin/bash
 
 #
-# GPStoOBSOUL: awk program to create OBSOUL.gbgps files from ASCII files 
+# GNSStoOBSOUL: awk program to create OBSOUL.gbgps files from ASCII files 
 # 
 
 . header.sh
@@ -26,7 +26,7 @@ YYYY=`echo $DTG | awk '{print substr($1,1,4)}'`
 DD=`echo $DTG | awk '{print substr($1,7,2)}'`
 HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 
-DATAPATH=$OBDIR
+DATAPATH=${GNSSPATH:-$OBDIR}
 
 INFILE=GPS${YYYY}${MM}${DD}${HH}
 OUTFILE=OBSOUL.gnss
