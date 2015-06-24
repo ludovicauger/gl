@@ -143,8 +143,8 @@ Access_lpfs -to odb_stuff.tar $EARK/odb_stuff.tar
 # chunks before moving them to ECFS
 #
 
-PARCH=$PERM/HARMONIE/archive/$EXP/archive/extract
-$MKDIR $PARCH
+PARCH=$PARCH/archive/extract
+$MKDIR $PARCH || exit 
 
 if [ -s $EXTRARCH/vfld${VFLDEXP}${DTG}.tar.gz ] ; then
    cp $EXTRARCH/vfld${VFLDEXP}${DTG}.tar.gz $PARCH/.

@@ -6,6 +6,11 @@
 # -rm recursively removes files and/or directories src-file
 # -ls list files
 
+# Set default environment variabels
+ECFSLOC=${ECFSLOC-ectmp}
+ECFSGROUP=${ECFSGROUP-default}
+COMPCENTRE=${COMPCENTRE-noset}
+
 # which direction to copy
 case $1
 in
@@ -19,122 +24,82 @@ esac
 
 [ "$dest" ] || { echo usage $0 '{-to,-from,-mkdir,-rm} src-file dest-file'; exit 1; }
 
-if [ "$COMPCENTRE" = ECMWF ]
-then
-# check access to ECFS: explicit specifications override ECFSLOC
+if [ "$COMPCENTRE" = ECMWF ] ; then
+  # Check access to ECFS: explicit specifications override ECFSLOC
   case $action
   in
-     to) [ `echo $dest | egrep -c '^ec:|^ectmp:'` -gt 0 ] && host2="" || host2=$ECFSLOC: ;;
-     fr) [ `echo $org | egrep -c '^ec:|^ectmp:'` -gt 0 ] && host1="" || host1=$ECFSLOC: ;;
-     *)  [ `echo $dest | egrep -c '^ec:|^ectmp:'` -gt 0 ] && host1="" || host1=$ECFSLOC: ;;
+    to) [ `echo $dest | egrep -c '^ec:|^ectmp:'` -gt 0 ] && host2="" || host2=$ECFSLOC: ;;
+    fr) [ `echo $org | egrep -c '^ec:|^ectmp:'` -gt 0 ] && host1="" || host1=$ECFSLOC: ;;
+    *)  [ `echo $dest | egrep -c '^ec:|^ectmp:'` -gt 0 ] && host1="" || host1=$ECFSLOC: ;;
   esac
-# to remove, we need a recursive (Perl) script:
-   trap "rm -f p$$" 0
-   if [ $action = rm -o $action = ls ]; then cat << \EOP > p$$
-         $ep = $ENV{ECFS_SYS_PATH };
-         $action = shift;
-         descend( $ARGV[0] );
-         sub descend {
-		local $d=shift;
-		local @l; local $adir = 0;
-		open( D, "$ep/els.p $d |" ) or die "cannot open els $d: $!\n";
-		while (<D>){
-		   my ( $m, $f ) = (split)[0,8];
-		   next unless $f;
-		   ( $adir = 1, next) if $f =~ m~^[\s\.]*$~;	# skip . and ..
-		   if ( $m =~ m~^drw~ ) { push @l, "$d/$f" }	# directory: descend
-		   else { my $f = $adir == 1 ? "$d/$f" : $d; system "$ep/e$action.p $f" } # file: remove/print
-		}
-		close D;
-		foreach ( @l ) { descend( $_ ) }
- 		if ( $adir && $action eq 'rm' ) { system "$ep/ermdir.p $d"  }
-        }
-EOP
-   fi
-#  run ecp from a Korn shell
-#  RMCG: on hpca, firing up ksh locally will not invoke the initialisation
-#        file for defining ecfs commands. Add ~/.kshrc (or use
-#        /usr/local/ecfs/prodn/.ecfs_k_env - faster)
-
-   /bin/ksh << EOD
-   . /usr/local/apps/ecfs/2.0.13rc2/.ecfs_k_env     # define ecfs
-# copy
-   if [ $action = to -o $action = fr ]; then
+  case $action
+  in 
+    ls)
+      # Flat list
+      els $dest
+      ;;
+    rm)
+      # Remove ( recursive )
+      erm -R $dest 
+      ;;
+    to|fr)
+      # Copy to or from
       ecp -o $host1$org $host2$dest || exit 1
       [ "$SMSTRYNO" -gt 1 ] && sleep 5
       if [ $action = to ]; then
         if [ "$ECFSGROUP" != "default" ]; then
-          sleep 5; echgrp \$ECFSGROUP $host2$dest
+          sleep 5; echgrp $ECFSGROUP $host2$dest
         fi
         sleep 5; echmod 640 $host2$dest
       fi
-# mkdir
-   elif [ $action = mk ]; then
+      ;;
+    mk)
       edepth () {
         depth=1
-        pth=\$1
-        while [ \`echo \$pth | grep -c /\` -gt 0 ] || [ \$depth -eq 1 ]; do
-          els \$pth 1>/dev/null 2>/dev/null && break
-          pth=\`dirname \$pth\`
-          depth=\`expr \$depth - 1\`
+        pth=$1
+        while [ `echo $pth | grep -c /` -gt 0 ] || [ $depth -eq 1 ]; do
+          els $pth 1>/dev/null 2>/dev/null && break
+          pth=`dirname $pth`
+          depth=`expr $depth - 1`
         done
       }
       echange () {
-        pth=\$1
-        until [ \$depth -gt 0 ]; do
-          if [ "\$ECFSGROUP" != "default" ]; then
-            sleep 5; echgrp \$ECFSGROUP \$pth
+        pth=$1
+        until [ $depth -gt 0 ]; do
+          if [ "$ECFSGROUP" != "default" ]; then
+            echgrp $ECFSGROUP $pth
           fi
-          echmod 750 \$pth
-          pth=\`dirname \$pth\`
-          depth=\`expr \$depth + 1\`
+          echmod 750 $pth
+          pth=`dirname $pth`
+          depth=`expr $depth + 1`
         done
       }
       edepth $host1$dest
-      if [ \$depth -lt 1 ]; then
+      if [ $depth -lt 1 ]; then
         emkdir -p $host1$dest || exit 1
       fi
       echange $host1$dest
-# rm -rf
-   elif [ $action = rm -o $action = ls ]; then	# recursive action needed
-      perl p$$ $action $host1$dest
-      rm p$$
-   fi
-EOD
+      ;;
+   esac
 else
-# copy
-   if [ $action = to -o $action = fr ]; then
+  # The non ECMWF (ECFS)  case
+  case $action
+  in 
+    to|fr)
+      # Copy to or from
       cp $host1$org $host2$dest
-# mkdir
-   elif [ $action = mk ]; then
+      ;;
+    mk)
+      # mkdir
       $MKDIR $dest
-# rm -rf
-   elif [ $action = rm ]; then
+      ;;
+    ls)
+      # Flat list
+      ls -l $dest
+      ;;
+    rm)
+      # Remove ( recursive )
       rm -rf $dest
-   elif [ $action = ls ]; then
-      ls -l $dest	# should be recursive
-   fi
+      ;;
+  esac
 fi
-
-# ----------------------------------------------------rcs stuff
-# $Revision: 5232 $, checked in by $Author: xiaohua $ at $Date: 2007-08-01 15:48:21 +0200 (Wed, 01 Aug 2007) $
-# $Log$
-# Revision 1.6  2004/11/08 07:35:38  GerardCats
-# (HIRLAM version 6.3.5)
-# Better remove tempoerary file
-#
-# Revision 1.5  2004/09/20 07:08:23  GerardCats
-# (HIRLAM version 6.3.4)
-# Add options to make directories and remove files and directories
-#
-# Revision 1.4  2003/04/03 07:56:44  RayMcGrath
-# (HIRLAM version 6.1.0)
-# source for ecfs
-#
-# Revision 1.3  2002/03/11 07:49:10  GerardCats
-# (HIRLAM version 5.1.4)
-# Do not set HOST
-#
-# Revision 1.2  1999/06/08 06:46:47  GerardCats
-# Add rcs stuff
-#
