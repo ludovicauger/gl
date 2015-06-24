@@ -140,7 +140,9 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
     IF ( .NOT. readkey(j)%lwrite ) CYCLE
 
-    IF ( readkey(j)%levtype == 'hybrid' .AND. readkey(j)%level > outgeo%nlev ) THEN
+    IF ( ( readkey(j)%levtype == 'hybrid' .OR. & 
+           readkey(j)%levtype == 'isobaricInhPa' ) &
+         .AND. readkey(j)%level > outgeo%nlev ) THEN
        WRITE(6,*)'Skip:',TRIM(readkey(j)%faname)
        CYCLE
     ENDIF

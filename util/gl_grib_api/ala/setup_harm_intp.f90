@@ -22,7 +22,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
                               luse_any_sfc_time,       &
                               printlev, input_source,  &
                               ldemand_all_levels,      &
-                              outkey
+                              outkey,nplev
 
  USE grib_api_list, ONLY : glist,soft_check_key
  USE fa_and_grib, ONLY : find_grb
@@ -45,7 +45,9 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
                        ii_geo,ii_ps,nnnq
 
  CHARACTER(LEN=03) :: ci = ''
-
+ CHARACTER(LEN=20) :: clevtype = ''
+ 
+ TYPE(grib_api_key) :: alt_ps,alt_geo
  !--------------------------------------------------------------------------------
 
 
@@ -312,6 +314,12 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
     readkey(iis:iie)%shortname = (/'lnsp','z   '/)
     readkey(iis:iie)%level     = 1
     readkey(iis:iie)%levtype   = 'hybrid'
+    ! Define alternative ps and oro
+    alt_ps%shortname = 'sp'
+    alt_ps%level     = 0
+    alt_ps%levtype   = 'surface'
+    alt_geo%level    = 0
+    alt_geo%levtype  = 'surface'
   CASE('hir','racmo')
     readkey(iis:iie)%shortname = (/'pres','z   '/)
     readkey(iis:iie)%level     = 0
@@ -329,6 +337,40 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  !
  ii_ps  = iis
  ii_geo = iie
+
+ !
+ ! Copy date and time from the surface pressure field
+ ! and fill the fa names
+ !
+
+ DO i=1,4
+
+  CALL soft_check_key(readkey(ii_ps),glist(gid)%key,glist(gid)%nkey)
+  IF ( readkey(ii_ps)%pos /= -1 ) EXIT
+
+  SELECT CASE(i)
+  CASE(1)
+   readkey(ii_ps)%tri = 1
+  CASE(2)
+   readkey(ii_ps)%shortname = alt_ps%shortname
+   readkey(ii_ps)%level     = alt_ps%level
+   readkey(ii_ps)%levtype   = alt_ps%levtype
+  CASE(3)
+   readkey(ii_ps)%tri = 0
+  END SELECT
+
+ ENDDO
+
+ IF ( readkey(ii_ps)%pos == -1 ) THEN
+   WRITE(6,*)'Surface pressure not found in input file'
+   CALL abort
+ ENDIF
+
+
+ ! Set output date and time information if not set
+ ! in the namelist
+ IF ( outkey%date ==-1 ) outkey = readkey(ii_ps)
+
 
  ! External boundary conditions
 
@@ -425,8 +467,16 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  ! outgeo%nlev < ingeo%nlev
  !
 
+ IF ( nplev > 0 ) THEN
+    nlev=MAX(outgeo%nlev,nplev)
+    clevtype = 'isobaricInhPa'
+ ELSE
+    nlev=MAX(outgeo%nlev,glist(gid)%geo%nlev)
+    clevtype = 'hybrid'
+ ENDIF
+
  DO j = 1,npar_mlev
-    DO i=1,MAX(outgeo%nlev,glist(gid)%geo%nlev)
+    DO i=1,nlev
 
        iis = iie + 1
        iie = iis
@@ -434,8 +484,9 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
        readkey(iis)%pid       = mlevkey(j)%pid      
        readkey(iis)%nnn       = mlevkey(j)%nnn
        readkey(iis)%level     = i
-       readkey(iis)%levtype   = 'hybrid'
+       readkey(iis)%levtype   = TRIM(clevtype)
        readkey(iis)%loptional = mlevkey(j)%loptional
+       readkey(iis)%tri       = readkey(ii_ps)%tri
 
        ! Set name if given by user
        IF (mlevkey(j)%faname /= '#') THEN
@@ -461,18 +512,6 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
 
  outgeo%arakawa    = 'A'
 
- !
- ! Copy date and time from the surface pressure field
- ! and fill the fa names
- !
-
- CALL soft_check_key(readkey(ii_ps),glist(gid)%key,glist(gid)%nkey)
-
- IF ( readkey(ii_ps)%pos == -1 ) THEN
-   WRITE(6,*)'Surface pressure not found in input file'
-   CALL abort
- ENDIF
-
  ! Set output date and time information if not set
  ! in the namelist
  IF ( outkey%date ==-1 ) outkey = readkey(ii_ps)
@@ -495,25 +534,30 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
 
  !
  ! ECMWF orography may have any timestamp
- ! and a several names... Search and 
+ ! and several names... Search and 
  ! copy the time information from the file
  !
 
- CALL soft_check_key(readkey(ii_geo),glist(gid)%key,glist(gid)%nkey,.FALSE.)
- IF ( readkey(ii_geo)%pos == -1 ) THEN
-   readkey(ii_geo)%tri = ( readkey(ii_geo)%tri == 0 )
-   CALL soft_check_key(readkey(ii_geo),glist(gid)%key,glist(gid)%nkey,.FALSE.)
- ENDIF
+ DO i=1,4
+
+  CALL soft_check_key(readkey(ii_geo),glist(gid)%key,glist(gid)%nkey)
+  IF ( readkey(ii_geo)%pos /= -1 ) EXIT
+
+  SELECT CASE(i)
+  CASE(1)
+   readkey(ii_geo)%tri = 1
+  CASE(2)
+   readkey(ii_geo)%level     = alt_geo%level
+   readkey(ii_geo)%levtype   = alt_geo%levtype
+  CASE(3)
+   readkey(ii_geo)%tri = 0
+  END SELECT
+
+ ENDDO
 
  IF ( readkey(ii_geo)%pos == -1 ) THEN
-  readkey(ii_geo)%levtype   = 'surface'
-  readkey(ii_geo)%level     = 0
-  CALL soft_check_key(readkey(ii_geo),glist(gid)%key,glist(gid)%nkey,.FALSE.)
- ENDIF
-
- IF ( readkey(ii_geo)%pos == -1 ) THEN
-   readkey(ii_geo)%tri = ( readkey(ii_geo)%tri == 0 )
-   CALL soft_check_key(readkey(ii_geo),glist(gid)%key,glist(gid)%nkey,.TRUE.)
+   WRITE(6,*)'Orography not found in input file'
+   CALL abort
  ENDIF
 
  IF ( luse_any_sfc_time ) THEN

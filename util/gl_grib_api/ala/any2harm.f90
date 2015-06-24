@@ -26,7 +26,7 @@ SUBROUTINE any2harm(infile,outfile)
                               max_atmkey,atmkey,mlevkey,outkey,         &
                               maxkey,                                   &
                               lswiconv,lskip_surface,ldemand_inside,    &
-                              input_source,lpert
+                              input_source,lpert,nplev,plev
 
  IMPLICIT NONE
 
@@ -44,7 +44,7 @@ SUBROUTINE any2harm(infile,outfile)
             npar_surf,                     &
             npar_surf_clim,                &
             npar_mlev,                     &
-            order_sfc,pid
+            order_sfc,pid,ii_ps
 
  REAL(KIND=jprb)   :: wx,wy
 
@@ -61,7 +61,7 @@ SUBROUTINE any2harm(infile,outfile)
                             lwrap = .FALSE.,                     &
                            lfound = .FALSE.
 
- TYPE (grib_api_key)  :: surfkey,climkey
+ TYPE (grib_api_key) :: surfkey,climkey,rkey
  TYPE (geometry) :: ingeo,climgeo,filegeo,intpgeo
  TYPE (levels)   :: inlev
 
@@ -97,8 +97,6 @@ SUBROUTINE any2harm(infile,outfile)
     CALL print_geo(climgeo)
  ENDIF
 
-
-
  !
  ! Open infile in order to get geometry and fill file index
  !
@@ -111,6 +109,11 @@ SUBROUTINE any2harm(infile,outfile)
 
  ! Copy geometric information
  ingeo   = glist(gid)%geo
+
+ CALL find_plev(gid)
+ ! Use pressure level size if requested
+ IF ( nplev > 0 ) ingeo%nlev = nplev
+
  filegeo = glist(gid)%geo
 
  IF ( ingeo%gridtype == 'regular_ll' ) THEN
@@ -166,7 +169,10 @@ SUBROUTINE any2harm(infile,outfile)
 
  ALLOCATE(inlev%af(ingeo%nlev),inlev%bf(ingeo%nlev))
 
- IF (ASSOCIATED(glist(gid)%afull)) THEN
+ IF ( nplev > 0 ) THEN
+    inlev%af(:) = FLOAT(plev(1:nplev))*100._jprb
+    inlev%bf(:) = 0.0_jprb
+ ELSEIF (ASSOCIATED(glist(gid)%afull)) THEN
     inlev%af = glist(gid)%afull
     inlev%bf = glist(gid)%bfull
  ELSE
@@ -291,25 +297,32 @@ SUBROUTINE any2harm(infile,outfile)
 
  surfkey%faname = 'SURFPRESSION'
  CALL soft_check_key_name(surfkey,readkey,nreadkey)
- jj = surfkey%pos
+ ii_ps = surfkey%pos
 
  !
  ! Loop over all fields in the infile 
  ! read and interpolate them
  !
 
- DO j=jj,nreadkey
+ DO j=ii_ps,nreadkey
 
     ! Skip non existing levels
-    IF (readkey(j)%levtype == 'hybrid' .AND. readkey(j)%level > ingeo%nlev ) CYCLE
+    IF ((readkey(j)%levtype == 'hybrid' .AND. &
+         readkey(j)%level > ingeo%nlev )   .OR.   &
+        (readkey(j)%levtype == 'isobaricInhPa' .AND. &
+         readkey(j)%level > nplev ) ) CYCLE
 
-    CALL gread(gid,filegeo%nlon,filegeo%nlat,readkey(j), &
+    rkey = readkey(j)
+    IF ( nplev > 0 .AND. rkey%levtype == 'isobaricInhPa' ) &
+    rkey%level = plev(rkey%level )
+
+    CALL gread(gid,filegeo%nlon,filegeo%nlat,rkey, &
                fullfld(1:filegeo%nlon,1:filegeo%nlat))
 
-    lfound = ( readkey(j)%pos /= -1 .AND. readkey(j)%pos /= -99 )
+    lfound = ( rkey%pos /= -1 .AND. rkey%pos /= -99 )
 
-    IF ( .NOT. lfound .AND. .NOT. readkey(j)%loptional ) THEN
-      CALL print_grib_api_key('Missing:',readkey(j))
+    IF ( .NOT. lfound .AND. .NOT. rkey%loptional ) THEN
+      CALL print_grib_api_key('Missing:',rkey)
       CALL abort
     ENDIF
 
@@ -318,17 +331,21 @@ SUBROUTINE any2harm(infile,outfile)
      CALL soft_check_key(surfkey,glist(pid)%key,glist(pid)%nkey)
      IF ( surfkey%pos /= -1 ) THEN
 
+       IF (printlev > 0) &
        CALL print_grib_api_key('Perturb:',readkey(j))
-       WRITE(6,*)' Org field (min/ave/max):',&
+
+       IF (printlev > 1) THEN
+        WRITE(6,*)' Org field (min/ave/max):',&
         MINVAL(fullfld(1:filegeo%nlon,1:filegeo%nlat)),&
         SUM(fullfld(1:filegeo%nlon,1:filegeo%nlat))/ &
         FLOAT(filegeo%nlon*filegeo%nlat),&
         MAXVAL(fullfld(1:filegeo%nlon,1:filegeo%nlat))
-       WRITE(6,*)'Pert field (min/ave/max):',&
+        WRITE(6,*)'Pert field (min/ave/max):',&
         MINVAL(glist(pid)%fld(:,:,surfkey%pos)), &
         SUM(glist(pid)%fld(:,:,surfkey%pos))/ &
         FLOAT(SIZE(glist(pid)%fld(:,:,surfkey%pos))),&
         MAXVAL(glist(pid)%fld(:,:,surfkey%pos))
+       ENDIF
 
        fullfld(1:filegeo%nlon,1:filegeo%nlat) = &
        fullfld(1:filegeo%nlon,1:filegeo%nlat) + &
@@ -405,8 +422,10 @@ SUBROUTINE any2harm(infile,outfile)
                     allfld(:,:, j) = uout
                     allfld(:,:,jj) = vout
 
-                    IF (printlev > 1 ) CALL print_grib_api_key('Rotate:',readkey( j))
-                    IF (printlev > 1 ) CALL print_grib_api_key('Rotate:',readkey(jj))
+                    IF (printlev > 1) THEN
+                     CALL print_grib_api_key('Rotate:',readkey( j))
+                     CALL print_grib_api_key('Rotate:',readkey(jj))
+                    ENDIF
 
                     CYCLE J_LOOP
 
@@ -431,14 +450,19 @@ SUBROUTINE any2harm(infile,outfile)
 
  DO jj=5,npar_mlev
 
-    surfkey%shortname = mlevkey(jj)%shortname
-    surfkey%pid       = mlevkey(jj)%pid
-    surfkey%level     = 001
-    surfkey%levtype   = 'hybrid'
-    CALL soft_check_key(surfkey,readkey,nreadkey)
+   surfkey%shortname = mlevkey(jj)%shortname
+   surfkey%pid       = mlevkey(jj)%pid
+   surfkey%level     = 001
+   IF ( nplev > 0 ) THEN
+     surfkey%levtype   = 'isobaricInhPa'
+   ELSE
+     surfkey%levtype   = 'hybrid'
+   ENDIF
+   surfkey%tri       = readkey(ii_ps)%tri
+   CALL soft_check_key(surfkey,readkey,nreadkey)
 
-    IF ( readkey(surfkey%pos)%pos /= -1 ) CYCLE
-    mlevkey(jj)%intpm = -1
+   IF ( readkey(surfkey%pos)%pos /= -1 ) CYCLE
+   mlevkey(jj)%intpm = -1
 
  ENDDO
 

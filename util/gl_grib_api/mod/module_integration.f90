@@ -80,9 +80,9 @@ MODULE integration
 !
       ahec(nlev_in+1) = 0._jprb
       bhec(nlev_in+1) = 1._jprb
-      do jlev=nlev_in,1,-1
-         ahec(jlev) = 2._jprb*afec(jlev) - ahec(jlev+1)
-         bhec(jlev) = 2._jprb*bfec(jlev) - bhec(jlev+1)
+      do jlev=nlev_in,2,-1
+         ahec(jlev) = 0.5_jprb*(afec(jlev) + afec(jlev-1))
+         bhec(jlev) = 0.5_jprb*(bfec(jlev) + bfec(jlev-1))
       end do
 !
       ahec(1) = afec(1)/sqrt(2._jprb)

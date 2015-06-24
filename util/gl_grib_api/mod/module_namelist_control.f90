@@ -11,6 +11,7 @@ MODULE namelist_control
  INTEGER(KIND=jpim), PARAMETER :: maxekey    = 100    ! Maximum number of fields in exclkey
  INTEGER(KIND=jpim), PARAMETER :: maxxkey    = 10     ! Maximum number extra fields in xtool
  INTEGER(KIND=jpim), PARAMETER :: maxl       = 200    ! Maximum number of levels to be read from namelist
+ INTEGER(KIND=jpim), PARAMETER :: maxplev    = 100    ! Maximum number of pressure levels to be read from namelist
  INTEGER(KIND=jpim), PARAMETER :: maxp       = 10000  ! Maximum number of points to be read from namelist
  INTEGER(KIND=jpim), PARAMETER :: max_atmkey = 15     ! Maximum number of extra fields in the
                                                       ! atmosphere
@@ -76,6 +77,9 @@ MODULE namelist_control
  INTEGER(KIND=jpim) :: fstart(0:256) = -1  ! Start forecast length for accumulated or max/min values
 
  INTEGER(jpim)     :: maxfl = 0            ! Maximum number of field lines
+
+ INTEGER(KIND=jpim) :: plev(maxplev),nplev ! Input pressure levels to be used for 
+                                           ! interpolation to model levels
 
  LOGICAL :: lpp_2d        = .FALSE.        ! Postprocess 2D academic fields
  LOGICAL :: lwrite_pponly = .FALSE.        ! Write only fields from pppkey
@@ -178,7 +182,8 @@ MODULE namelist_control
            mlevlist,forc_interv,forc_tstep,        &
            yforcing_filetype,fstart,maxfl,         &
            force,iforce,                           &
-           infile,outfile
+           infile,outfile,                         &
+           plev,nplev
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -287,6 +292,10 @@ MODULE namelist_control
 
   ! SLAF
   slafk = 1.0
+
+  ! Pressure level interpolation
+  plev(:) = -1 
+  nplev = 0
 
   RETURN
 

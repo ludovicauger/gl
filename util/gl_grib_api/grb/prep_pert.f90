@@ -15,7 +15,8 @@ SUBROUTINE prep_pert(gid,pid)
                             soft_check_key
                        
  USE grib_api
- USE namelist_control, ONLY : maxkey,readkey,mlevkey,slafk
+ USE namelist_control, ONLY : maxkey,readkey,mlevkey,slafk, &
+                              printlev
 
  IMPLICIT NONE
 
@@ -61,11 +62,11 @@ SUBROUTINE prep_pert(gid,pid)
  ! Get the orography from the output file
  ! to be used for interpolation
  ! 
+
  key = readkey(1)
  CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
  CALL gread(gid,glist(gid)%geo%nlon,glist(gid)%geo%nlat, &
             key,oro)
-
 
  !
  ! Loop over the two input files
@@ -156,13 +157,14 @@ SUBROUTINE prep_pert(gid,pid)
  ! Calculate the difference
  !
 
+ IF ( printlev > 0 ) &
  WRITE(6,*)'Perturbation scaling factor:',slafk
 
  DO j=1,nreadkey-1
    glist(pid)%fld(:,:,j) = &
    slafk * (field(:,:,j+1,1) - field(:,:,j+1,2))
    glist(pid)%key(j) = readkey(j+1)
-   CALL print_grib_api_key('STORE:',readkey(j+1))
+   IF (printlev > 0 ) CALL print_grib_api_key('STORE:',readkey(j+1))
  ENDDO
 
  glist(pid)%nkey = nreadkey-1

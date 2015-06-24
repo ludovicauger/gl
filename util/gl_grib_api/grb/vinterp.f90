@@ -11,7 +11,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
 
  USE glkind, ONLY: jpim,jprb
  USE typez, ONLY : grib_api_key,geometry
- USE namelist_control, ONLY : mlevkey,printlev
+ USE namelist_control, ONLY : mlevkey,printlev,nplev,plev
  USE grib_api_list,    ONLY : soft_check_key,soft_check_key_name
  USE konstants,        ONLY : refpres
 
@@ -53,6 +53,8 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
 
  TYPE(grib_api_key)  :: key,fikey
 
+ CHARACTER(LEN=20) :: clevtype
+
  ! ---------------------------------------------------------------------------
 
  ALLOCATE(                                              &
@@ -69,19 +71,25 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
     CALL abort
  ENDIF
 
+ IF ( nplev > 0 ) THEN
+   clevtype = 'isobaricInhPa'
+ ELSE
+   clevtype = 'hybrid'
+ ENDIF
+
  !
- ! Set pointer to model level fields
+ ! Set pointer to the multi level fields
  !
 
  key=readkey(1)
 
- key%levtype = 'hybrid'
+ key%levtype = TRIM(clevtype)
  key%level   = 1
 
  key%shortname = 't'
  CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  tin => allfld(:,:,key%pos:key%pos+nlevin-1)
-   
+
  key%shortname = 'u'
  CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  uin => allfld(:,:,key%pos:key%pos+nlevin-1)
@@ -118,7 +126,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
        key%shortname = mlevkey(ii)%shortname
        key%pid       = mlevkey(ii)%pid
        key%level     = 1
-       key%levtype   = 'hybrid'
+       key%levtype   = TRIM(clevtype)
        CALL soft_check_key(key,readkey,nreadkey)
        IF (key%pos == -1 ) CALL ABORT
 
@@ -198,8 +206,9 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
  ! main array
  !
 
- key%levtype = 'hybrid'
- key%level = 1
+ key%levtype = TRIM(clevtype)
+ key%level   = 1
+ key%tri     = readkey(ii_ps)%tri
 
  key%shortname = 't'
  CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
@@ -229,7 +238,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
        key%shortname = mlevkey(ii)%shortname
        key%pid       = mlevkey(ii)%pid
        key%level     = 1
-       key%levtype   = 'hybrid'
+       key%levtype   = TRIM(clevtype)
        CALL soft_check_key(key,readkey,nreadkey)
        IF (key%pos == -1 ) CALL ABORT
 
