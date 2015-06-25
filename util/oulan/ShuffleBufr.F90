@@ -33,6 +33,7 @@
 !     EUROPR(land/ship)      -> europ
 !     BUOY  (dribu)          -> buoy
 !     AIREP                  -> airep
+!     WIGOS AIREP            -> airep
 !     AMDAR                  -> amdar
 !     ACARS                  -> acars
 !     SATOB/AMV              -> satob2,3,4,5,6,7  
@@ -76,9 +77,10 @@
       INTEGER :: NSYN,NSYNLAND,NSYNLANDB,NSYNLANDB2,NSYNLANDBR6,&
     & NSYNLANDB1H,NSYNAUTO,NSYNREC,NSYNAUREC,NMETAR,NTEM,NTELAND,&
     & NTESHIP,NTEDROP,NTEMOBI,NTELANDB,NTESHIPB,NTEDROPB,NTEMOBIB,&
-    & NPIL,NPILAND,NPISHIP,NBUOY,NDRIBU,&
+    & NPIL,NPILAND,NPISHIP,NPILANDB,NPISHIPB,NBUOY,NBUOYB,NDRIBU,&
     & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NSB,&
     & NOCEAN,NOTHER,NUOTHER,NAIR,NAMD,NACAR,NAIRCRAFT,&
+    & NCODAR,NAIRC,NWAMD,&
     & NUSP,NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
     & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI,NGPSSOL,NASCAT,NQSCAT,&
     & NCRIS,NATMS,NGPSRO
@@ -119,8 +121,11 @@
       NTEMOBIB=0 
       NPIL=0 
       NPILAND=0 
+      NPILANDB=0 
       NPISHIP=0 
+      NPISHIPB=0 
       NBUOY=0 
+      NBUOYB=0 
       NDRIBU=0
       NSHIP=0 
       NSA=0 
@@ -141,6 +146,9 @@
       NAIR=0
       NEUROP=0
       NAMD=0
+      NWAMD=0
+      NCODAR=0
+      NAIRC=0
       NACAR=0
 
       NSATOB=0
@@ -351,6 +359,13 @@
          NTYPE=KSEC1(6)
          IF((KSEC1(7).EQ.0.OR.KSEC1(7).EQ.255).AND.KSEC1(17).GT.0)THEN
            NSUBTYPE=KSEC1(17)
+! BJA:
+! at DMI WIGOS AMDAR has KSEC1(7).eq.255 and ksec1(17).eq.0 so not really useful
+! so next 4 lines might be useful
+!         ELSEIF(NTYPE.EQ.4.AND.KSEC1(7).EQ.255) THEN
+!           NSUBTYPE=146
+!!or ??
+!           NSUBTYPE=144
          ELSE
            NSUBTYPE=KSEC1(7)
          ENDIF
@@ -519,11 +534,35 @@
             NTEM=NTEM+1
             KTYPE=9
 
+           CASE(2112)    !--- BUFR PILOT LAND
+
+            NOTHER = NOTHER + 1
+            NPILANDB = NPILANDB + 1
+            SKIPTHISMES=.TRUE.
+
+           CASE(2113)    !--- BUFR PILOT SHIP
+
+            NOTHER = NOTHER + 1
+            NPISHIPB = NPISHIPB + 1
+            SKIPTHISMES=.TRUE.
+
+           CASE(4141)    !--- CODAR
+
+            NOTHER = NOTHER + 1
+            NCODAR = NCODAR + 1
+            SKIPTHISMES=.TRUE.
+
             CASE(4142)   !--- AIREP
 
             NAIRCRAFT=NAIRCRAFT+1
             NAIR=NAIR+1
             KTYPE=5
+
+            CASE(4143)   !--- AIREP COLBA
+
+            NOTHER = NOTHER + 1
+            NAIRC=NAIRC+1
+            SKIPTHISMES=.TRUE.
 
             CASE(4144)   !--- AMDAR
 
@@ -536,6 +575,12 @@
             NAIRCRAFT=NAIRCRAFT+1
             NACAR=NACAR + 1
             KTYPE=7
+
+            CASE(4146)   !--- WIGOS AMDAR
+
+            NAIRCRAFT=NAIRCRAFT+1
+            NWAMD = NWAMD+ 1
+            KTYPE=6
 
  
             CASE(1009)     !--- SYNOP SHIP ABBREV.
@@ -627,6 +672,12 @@
 
             NGPSSOL=NGPSSOL+1
             KTYPE=20
+
+            CASE(27)    !--- BUFR BUOY ???
+
+            NBUOYB=NBUOYB+1
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
 
             CASE(1110)    !--- ZTD from GPS (ECMWF)
 
@@ -936,6 +987,7 @@
       WRITE(*,*) 'AIRCR: ', NAIRCRAFT, ' reports:'
       WRITE(*,*) '      AIREP                   :',  NAIR
       WRITE(*,*) '      AMDAR                   :',  NAMD
+      WRITE(*,*) '      WIGOS AMDAR             :',  NWAMD
       WRITE(*,*) '      ACAR                    :',  NACAR
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
@@ -1022,8 +1074,13 @@
       WRITE(*,*) ' '
       WRITE(*,*) 'OTHER TYPES:', NOTHER, 'reports not extracted:'
       WRITE(*,*) '      METAR                   :',  NMETAR
+      WRITE(*,*) '      BUFR BUOY???            :',  NBUOYB
       WRITE(*,*) '      US PROFILER             :',  NUSP
+      WRITE(*,*) '      BUFR PILOT LAND         :',  NPILANDB
+      WRITE(*,*) '      BUFR PILOT SHIP         :',  NPISHIPB
       WRITE(*,*) '      OCEAN                   :',  NOCEAN 
+      WRITE(*,*) '      CODAR                   :',  NCODAR 
+      WRITE(*,*) '      AIREP COLBA             :',  NAIRC
       WRITE(*,*) '      UNKNOWN                 :',  NUOTHER
       WRITE(*,*) ' '
       WRITE(*,*) '=================================================='
