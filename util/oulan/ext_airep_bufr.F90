@@ -52,7 +52,7 @@
       INTEGER :: IERROR, ITOTNUM
       CHARACTER(len=*) :: CBUFR
 
-      LOGICAL VALID_CSTNR
+      LOGICAL, EXTERNAL :: VALID_CSTNR
 
 !-----------------------------------------------------------------------
 
@@ -61,11 +61,11 @@
       INTEGER :: YEAR,MONTH,DAY,HOUR
       CHARACTER(len=10) :: CLDATE
 
-      INTEGER :: STNR,NBAIREP,N_MESS,NBAMDAR,NACAR
+      INTEGER :: STNR,NBAIREP,N_MESS,NBAMDAR,NBEAMDAR,NACAR
 
       CHARACTER(len=1) :: CMODE
 
-      INTEGER :: IPOINT,II
+      INTEGER :: IPOINT,II,ISELKDT
 
       LOGICAL :: LREADNEXT,LVERBOSE
 
@@ -85,8 +85,8 @@
 
 
 !--- BUFR VALUES ARE 8-BITS REAL
-      REAL*8 :: VALUES(KVALS)
-      REAL*8 :: DD,FF,TT,ZZ
+      REAL*8 :: VALUES(KVALS),VALJ
+      REAL*8 :: DD,FF,TT,ZZ,ZHGT,ZZHGT,PHGT,MIXRATIO
 !--- 
      
       CHARACTER(len=64) :: CNAMES(KELEM)
@@ -103,9 +103,9 @@
 
       INTEGER :: J,J_STN,J_L,IERR,JLEV,NLEV_OBS
 
-      LOGICAL :: LAIREP,LAMDAR,FOUND_ANY,LBUFRVERBOSE,LACAR
+      LOGICAL :: LAIREP,LAMDAR,LEAMDAR,FOUND_ANY,LBUFRVERBOSE,LACAR
 
-      REAL :: ZALAT,ZALON,ZHEIGHT
+      REAL :: ZALAT,ZALON,ZALATC,ZALONC,ZHEIGHT
 
       INTEGER :: AYEAR,AMONTH,ADAY,AHOUR,AMIN
       INTEGER :: VERTVAL
@@ -138,6 +138,7 @@
       J_STN   = 0
       NBAIREP = 0
       NBAMDAR = 0
+      NBEAMDAR = 0
       NBACAR  = 0
       N_MESS  = 0
 
@@ -227,9 +228,12 @@ END DO
       ELSE IF ( trim(CBUFR) .eq. 'acars') then
          NCONFIG=3
          VERTVAL=7004
+      ELSE IF ( trim(CBUFR) .eq. 'eamda') then
+         NCONFIG=4
+         VERTVAL=7010
       ELSE
          WRITE(NULOUT,*) 'NCONFIG: ',NCONFIG
-         STOP 'ERROR IN EXT_SYNOP_BUFR: NCONFIG'
+         STOP 'ERROR IN EXT_AIREP_BUFR: NCONFIG'
       ENDIF
          
          
@@ -255,8 +259,9 @@ END DO
 
 ! READ BUFR RECORD, RETURN IF END OF FILE OR READING ERROR
 
-         LAIREP = .FALSE.
-         LAMDAR = .FALSE.
+         LAIREP  = .FALSE.
+         LAMDAR  = .FALSE.
+         LEAMDAR = .FALSE.
          LACAR = .FALSE.
 
          CALL PBBUFR(IPOINT,IBUF,IDIMC,ILEN,IERR)
@@ -269,8 +274,8 @@ END DO
             END IF
 
             ITOTNUM = J_STN
-            CALL AIREP_REPORT(N_MESS,NBAIREP,NBAMDAR,NBACAR,ITOTNUM,NSKIPPED,&
-          & NULOUT,CBUFR,NCONFIG,IPH_COUNT)
+            CALL AIREP_REPORT(N_MESS,NBAIREP,NBAMDAR,NBEAMDAR,NBACAR,   &
+          & ITOTNUM,NSKIPPED,NULOUT,CBUFR,NCONFIG,IPH_COUNT)
             RETURN
 
          ELSE IF( IERR.NE.0 ) THEN
@@ -300,6 +305,10 @@ END DO
             LAIREP  = .TRUE.
          ELSE IF( KSEC1(6).EQ.4 .AND. KSEC1(7) .EQ. 144) THEN
             LAMDAR  = .TRUE.
+!for use at DMI         ELSE IF( KSEC1(6).EQ.4 .AND. KSEC1(7) .EQ. 255) THEN ! WIGOS AMDAR
+!for use at DMI            LEAMDAR  = .TRUE.
+         ELSE IF( KSEC1(6).EQ.4 .AND. KSEC1(7) .EQ. 146) THEN ! WIGOS AMDAR
+            LEAMDAR  = .TRUE.
          ELSE IF( KSEC1(6).EQ.4 .AND. KSEC1(7) .EQ. 145) THEN
             LACAR   = .TRUE.
          END IF
@@ -323,6 +332,13 @@ END DO
            NSKIPPED(2) = NSKIPPED(2) + 1
          ELSE
            NBACAR =NBACAR  +1
+         END  IF
+
+         IF (.NOT.LEAMDAR .AND. NCONFIG .EQ. 4) THEN
+           SKIPTHIS = .TRUE.
+           NSKIPPED(2) = NSKIPPED(2) + 1
+         ELSE
+           NBEAMDAR=NBEAMDAR +1
          END  IF
 
 !--------------------------------------------------------------------------
@@ -385,26 +401,16 @@ END DO
 
 
 !--------------------------------------------------------------------------
+! check if valid id:
 
-! CHECK TIME
-
-     IF (.NOT.SKIPTHIS) THEN
-         DO J=1,21
-
-              IF( VALUES(J).LT.1.E+38 ) THEN
-                          IF( NTDEXP(J).EQ.4001) AYEAR=NINT(VALUES(J))
-                          IF( NTDEXP(J).EQ.4002) AMONTH=NINT(VALUES(J))
-                          IF( NTDEXP(J).EQ.4003) ADAY=NINT(VALUES(J))
-                          IF( NTDEXP(J).EQ.4004) AHOUR=NINT(VALUES(J))
-                          IF( NTDEXP(J).EQ.4005) AMIN=NINT(VALUES(J))
-              END IF
-          END DO
-
-      END IF
-
+          IF (.NOT. VALID_CSTNR(TRIM(CVALS(1)))) THEN
+             WRITE(NULOUT,*) '--------------------- BAD STID: ',CVALS(1)
+             SKIPTHIS=.TRUE.
+             NSKIPPED(10) = NSKIPPED(10) + 1
+          END IF
 !-------------------------------------------------------------------------
 
-! CHECK IF SYNOP REPORT FROM BUFR FEEDBACK 3DVAR FILE
+! CHECK IF AIREP REPORT FROM BUFR FEEDBACK 3DVAR FILE
 
           IF( .NOT.SKIPTHIS ) THEN
 
@@ -419,25 +425,53 @@ END DO
 
 !-------------------------------------------------------------------------
 
+! CHECK TIME and POSITION
+
+     ZALATC=-999.9
+     ZALONC=-999.9
+     ZALAT=-999.9
+     ZALON=-999.9
+     IF (.NOT.SKIPTHIS) THEN
+        DO J=1,23
+          IF( VALUES(J).LT.1.E+38 ) THEN
+            ISELKDT=NTDEXP(J)
+            SELECT CASE (ISELKDT)
+
+  CASE(4001)
+              AYEAR=NINT(VALUES(J))
+  CASE(4002)
+              AMONTH=NINT(VALUES(J))
+  CASE(4003)
+              ADAY=NINT(VALUES(J))
+  CASE(4004)
+              AHOUR=NINT(VALUES(J))
+  CASE(4005)
+              AMIN=NINT(VALUES(J))
+  CASE(5002)
+              ZALATC=VALUES(J)     ! coarse accuracy
+  CASE(6002)
+              ZALONC=VALUES(J)     ! coarse accuracy
+  CASE(5001)
+              ZALAT=VALUES(J)      ! high accuracy and preferred
+  CASE(6001)
+              ZALON=VALUES(J)      ! high accuracy and preferred
+
+            END SELECT
+          END IF
+        END DO
+
+        IF (ZALAT < -999.0 .OR. ZALON < -999.0) THEN
+          ZALAT=ZALATC
+          ZALON=ZALONC
+        END IF
+      END IF
+
+!-------------------------------------------------------------------------
+
 ! RUDE DOMAIN CHECK
 
 IF(LDOMAINCHECK) THEN
      IF (.NOT.SKIPTHIS) THEN
-
-    !--- First, look for Coarse accuracy coordinates
-          DO J=1,21
-              IF( VALUES(J).LT.1.E+38 ) THEN
-                          IF( NTDEXP(J).EQ.5002) ZALAT=VALUES(J)
-                          IF( NTDEXP(J).EQ.6002) ZALON=VALUES(J)
-              END IF
-          END DO
-    !--- But we prefer High accuracy coordinates ;-)
-          DO J=1,21
-              IF( VALUES(J).LT.1.E+38 ) THEN
-                          IF( NTDEXP(J).EQ.5001) ZALAT=VALUES(J)
-                          IF( NTDEXP(J).EQ.6001) ZALON=VALUES(J)
-              END IF
-          END DO
 
 IF ( (ZALAT .LT. ZLATS) .OR. (ZALAT .GT.ZLATN) .OR. &
   & (ZALON .LT. ZLONW) .OR. (ZALON .GT. ZLONE) ) THEN
@@ -450,54 +484,86 @@ END IF
 
 !-------------------------------------------------------------------------
 
-! EXTRACT REPORTED VALUES FROM SYNOP REPORT
+!--- Aircraft phase, bufr table 8004
+
+! 008004 0005 0003 01 LEVEL FLIGHT, ROUTINE OBSERVATION (LVR)
+!             0004 01 LEVEL FLIGHT, HIGHEST WIND ENCOUNTERED (LVW)
+!             0005 01 ASCENDING (ASC)
+!             0006 01 DESCENDING(DES)
+!             0007 01 MISSING VALUE
+
+! EXTRACT REPORTED VALUES FROM AIREP REPORT
 
 	 IF( .NOT.SKIPTHIS ) THEN
 
-		DD=ZVERR     ! WIND DIRECTION
-		FF=ZVERR     ! WIND SPEED
-		TT=ZVERR     ! TEMP/DEWPOINT
-		ZZ=ZVERR     ! HEIGHT/PRESSURE
+             DD=ZVERR     ! WIND DIRECTION
+             FF=ZVERR     ! WIND SPEED
+             TT=ZVERR     ! TEMP/DEWPOINT
+             ZZ=ZVERR     ! HEIGHT/PRESSURE
+             ZHGT=ZVERR   ! HEIGHT
+             ZZHGT=ZVERR  ! additional HEIGHT for ACARS in newer bufr format
+             PHGT=ZVERR   ! PRESSURE
+!OV: IPHASE and ISIST may be undefined after the loop, set them to zero (??)
+!BJA: set isist to -1 so that it is given default value later
+            IPHASE = 0
+            ISIST = -1
 
-		FOUND_ANY = .FALSE.
-		DO J=11,KSUP(5)
+            FOUND_ANY = .FALSE.
+            DO J=10,KSUP(5)
+              VALJ=VALUES(J)
+              IF (VALJ < 1.E+36) THEN
+                 ISELKDT=NTDEXP(J)
+                 SELECT CASE (ISELKDT)
 
-		   IF( VALUES(J).LT.1.E+36 ) THEN
+  CASE(11001)
+                  IF (VALJ >= 0.0) DD=VALJ
+  CASE(11002)
+                  IF (VALJ >= 0.0) THEN
+                   FF=VALJ
+                   FOUND_ANY = .TRUE.
+                  ENDIF
+  CASE(12001)
+                  IF (VALJ >= 100.0) THEN
+                   TT=VALJ - 273.16
+                   FOUND_ANY = .TRUE.
+                  ENDIF
+  CASE(12101)
+                  IF (VALJ >= 100.0) THEN
+                   TT=VALJ - 273.16
+                   FOUND_ANY = .TRUE.
+                  ENDIF
+  CASE(13002) ! mixing ration (not used)
+                  MIXRATIO=VALJ
+! ZQ can be derived from mixing ration:    ZQ=MIXRATIO/(1.0+MIXRATIO)
+  CASE(8004)  ! phase of aircraft flight
+                  IPHASE=NINT(VALJ)
+  CASE(8009)  ! for WIGOS AMDAR (detailed phase of flight)
+                  IPHASE=NINT(VALJ)
+  CASE(2061)  ! AIRCRAFT NAVIGATIONAL SYSTEM
+                  ISIST=NINT(VALJ)
+  CASE(7004)  !flight level in pressure
+                  PHGT=VALJ
+  CASE(7002)  !flight level in m
+                  ZHGT=VALJ
+  CASE(7010)  !flight level in m
+                  ZHGT=VALJ
+  CASE(10070) !indicated aircraft altitude in m (not used)
+                  ZZHGT=VALJ
 
-			  IF( NTDEXP(J).EQ.11001 .AND. VALUES(J).LT. 1.0E+36 &
-                            & .AND. VALUES(J).GE.0.0E+00) THEN
-				 FOUND_ANY = .TRUE.
-				 DD = VALUES(J)
-			  ENDIF
+                 END SELECT
+              END IF
 
-			  IF( NTDEXP(J).EQ.11002  .AND. VALUES(J).LT. 1.0E+36 &
-                            & .AND. VALUES(J).GE.0.0E+00) THEN
-				 FOUND_ANY = .TRUE.
-				 FF = VALUES(J)
-			  ENDIF
+            END DO
+            IF (NCONFIG < 3 .OR. NCONFIG == 4) THEN
+              ZZ=ZHGT
+            ELSE
+              ZZ=PHGT
+            ENDIF
 
-			  IF( NTDEXP(J).EQ.12001  .AND. VALUES(J).LT. 1.0E+36 &
-                            & .AND. VALUES(J).GT.0.0E+00 )THEN
-				 FOUND_ANY = .TRUE.
-				 TT = VALUES(J) - 273.16
-			  ENDIF
+            IF ( FOUND_ANY .AND. VALID_CSTNR(TRIM(CVALS(1))) ) THEN
 
-			  IF( NTDEXP(J).EQ.VERTVAL .AND. VALUES(J).LT. 1.0E+36 &
-                            & .AND. VALUES(J).GT.0.0E+00 ) THEN
-				 FOUND_ANY = .TRUE.
-				 ZZ = VALUES(J)
-			  ENDIF
-
-		   END IF
-
-		END DO
-
-            FOUND_ANY = ( FOUND_ANY .AND. VALID_CSTNR(TRIM(CVALS(1))) )
-
-            IF ( FOUND_ANY ) THEN
-                
                 J_STN=J_STN+1
-                 
+
                 I_BL = NINT(VALUES(1))
 
                 CSTNR_S(J_STN) = CVALS(1)
@@ -510,26 +576,9 @@ END IF
                 TT_S(J_STN) = TT
                 ZZ_S(J_STN) = ZZ
 
-!--- Aircraft phase, bufr table 8004
-
-! 008004 0005 0003 01 LEVEL FLIGHT, ROUTINE OBSERVATION (LVR)
-!             0004 01 LEVEL FLIGHT, HIGHEST WIND ENCOUNTERED (LVW)
-!             0005 01 ASCENDING (ASC)
-!             0006 01 DESCENDING(DES)
-!             0007 01 MISSING VALUE
-
-!OV: IPHASE and ISIST may be undefined after the loop, set them to zero (??)
-                IPHASE = 0
-                ISIST = 0
-                DO J=1,21
-                  IF( VALUES(J).LT.1.E+38 ) THEN
-                          IF( NTDEXP(J).EQ.8004) IPHASE=NINT(VALUES(J))
-                          IF( NTDEXP(J).EQ.2061) ISIST=NINT(VALUES(J))
-                  END IF
-                END DO
 
 
-                IF ( IPHASE .GE. 3 .AND. IPHASE .LE. 7) THEN
+                IF ( IPHASE >= 3 .AND. IPHASE <= 7) THEN
                    IPHASE_S(J_STN) = IPHASE
                 ELSE
                    IPHASE_S(J_STN) = 7
@@ -537,19 +586,19 @@ END IF
 
                 IPH_COUNT(IPHASE_S(J_STN)-2) = IPH_COUNT(IPHASE_S(J_STN)-2) + 1
 
-            IF (NCONFIG .LT. 3) THEN
-                IF ( ISIST .GE. 0 .AND. ISIST .LE. 7) THEN
-                   ISIST_S(J_STN) = ISIST
-                ELSE
-                   ISIST_S(J_STN) = 7
+                IF (NCONFIG < 3 .OR. NCONFIG == 4) THEN
+                  IF ( ISIST >= 0 .AND. ISIST <= 7) THEN
+                     ISIST_S(J_STN) = ISIST
+                  ELSE
+                     ISIST_S(J_STN) = 7
+                  END IF
+                ELSE IF (NCONFIG == 3 .OR. NCONFIG == 5) THEN
+                  IF ( ISIST >= 0 .AND. ISIST <= 15) THEN
+                     ISIST_S(J_STN) = ISIST
+                  ELSE
+                     ISIST_S(J_STN) = 15
+                  END IF
                 END IF
-            ELSE IF (NCONFIG .EQ. 3) THEN
-                IF ( ISIST .GE. 0 .AND. ISIST .LE. 15) THEN
-                   ISIST_S(J_STN) = ISIST
-                ELSE
-                   ISIST_S(J_STN) = 15
-                END IF
-            END IF
 
 
                 IDATE(J_STN,1) = AYEAR
@@ -595,13 +644,13 @@ END IF
 
 !===========================================
 
-      SUBROUTINE AIREP_REPORT(NTOT,NAIR,NAMD,NAC,NVAL,NSKIP,&
+      SUBROUTINE AIREP_REPORT(NTOT,NAIR,NAMD,NEAMD,NAC,NVAL,NSKIP,&
       & NOUT,CSYNOP,NCONF,IPC)
 
 ! REPORT NUMBER OF MESSAGES
 
            IMPLICIT NONE
-           INTEGER :: NTOT,NAIR,NAMD,NOUT,NSKIP(10)
+           INTEGER :: NTOT,NAIR,NAMD,NEAMD,NOUT,NSKIP(10)
            INTEGER :: NCONF,NVAL,IPC(5),NAC
            CHARACTER(len=*) :: CSYNOP
 
@@ -619,13 +668,16 @@ END IF
            WRITE (NOUT,*) 'BUFR FILE: ',csynop
            WRITE (NOUT,*) ' '
            WRITE (NOUT,*)  'NUMBER OF TOTAL MESSAGES      : ', NTOT
-           IF (NCONF.EQ.1) THEN
+           IF (NCONF == 1) THEN
             WRITE (NOUT,*) 'NUMBER OF TOTAL AIREP         : ', NAIR
             WRITE (NOUT,*) 'NUMBER OF VALID AIREP         : ', NVAL
-           ELSE IF (NCONF.eq.2) THEN
+           ELSE IF (NCONF == 2) THEN
             WRITE (NOUT,*) 'NUMBER OF TOTAL AMDAR         : ', NAMD
             WRITE (NOUT,*) 'NUMBER OF VALID AMDAR         : ', NVAL
-           ELSE IF (NCONF.eq.3) THEN
+           ELSE IF (NCONF == 4) THEN
+            WRITE (NOUT,*) 'NUMBER OF TOTAL EAMDAR        : ', NEAMD
+            WRITE (NOUT,*) 'NUMBER OF VALID EAMDAR        : ', NVAL
+           ELSE IF (NCONF == 3) THEN
             WRITE (NOUT,*) 'NUMBER OF TOTAL ACAR          : ', NAC
             WRITE (NOUT,*) 'NUMBER OF VALID ACAR          : ', NVAL
            END IF
@@ -653,6 +705,7 @@ END IF
            WRITE (NOUT,*) '3DVAR FEEDBACK    = ', NSKIP(7)
            WRITE (NOUT,*) 'DOMAIN CHECK      = ', NSKIP(8)
            WRITE (NOUT,*) 'NO VALID DATA     = ', NSKIP(9)
+           WRITE (NOUT,*) 'BAD STATION ID    = ', NSKIP(10)
            WRITE (NOUT,*) '--------------------------------- '
            WRITE (NOUT,*) 'TOTAL SKIPPED     = ', SKIPTOT
            WRITE (NOUT,*) ' '

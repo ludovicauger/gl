@@ -367,7 +367,7 @@
             ENDIF
 
 
-!  Extraction des AMDAR
+!  Extraction of AMDAR
 
             IF ( LAMDAR .AND. NBAMDAR.GT.0 ) THEN
                IF ( NINIT.EQ.0 )
@@ -383,6 +383,25 @@
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
               else
                 CALL OULANNOBUFR('AMDAR','amdar')
+              end if
+           ENDIF
+
+!  Extraction of WIGOS E-AMDAR
+
+            IF ( LAMDAR .AND. NBAMDAR.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'AMDAR     '
+              lfile2=.FALSE.
+              INQUIRE(FILE='eamda',EXIST=lfile2)
+              if (lfile2) then
+               CALL EXT_LAM_AIREP(NBAMDAR,INBAMDAR,CLTYPM,INBWAG,
+     &                        ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(8),'eamda')
+               IF ( INBAMDAR.GT.0 ) INBOBS = INBOBS + INBAMDAR
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+              else
+                CALL OULANNOBUFR('EAMDAR','eamda')
               end if
            ENDIF
 

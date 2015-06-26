@@ -9,7 +9,7 @@ C-----------------------------------------------------------------------
 #include "oulan_yomnbob.h"
 #include "oulan_yomdate.h"
 #include "oulan_yomcsts.h"
-#include "oulan_nadirs.h"
+! #include "oulan_nadirs.h"
 
 
       PARAMETER ( JP_NBX_PAR = 5      )
@@ -37,12 +37,12 @@ C=========================================================
       character*10 CLDATE
       INTEGER      NUM(KNBMESS),IDATE(KNBMESS,6)
       INTEGER      IDO1(KNBMESS),IDO2(KNBMESS)
+      INTEGER      IPHASE(KNBMESS),ISYST(KNBMESS)
       INTEGER      errStatus
       CHARACTER*6  TID(KNBMESS)
       REAL         RLAT(KNBMESS),RLON(KNBMESS),RALT(KNBMESS),
      S             RTEMP(KNBMESS),
-     S             RWDIR(KNBMESS),RSPEED(KNBMESS),RPHASE(KNBMESS),
-     S             RSYST(KNBMESS)
+     S             RWDIR(KNBMESS),RSPEED(KNBMESS)
 C=========================================================
 
 #include "oulan_yombitu.h"
@@ -92,9 +92,9 @@ C=========================================================
 
       DO J2=1,KNBMESS
         NUM(J2)   = NABSI
+        IPHASE(J2)= NABSI
         RLAT(J2)  = RABSI
         RLON(J2)  = RABSI
-        RPHASE(J2)= RABSI
         RALT(J2)  = RABSI
         RTEMP(J2) = RABSI
         RWDIR(J2) = RABSI
@@ -125,11 +125,11 @@ C=========================================================
 !      I_NB_MESS = 0
 !      DO IO=1,KNBMESS
 !       READ(30,161,END=999) NUM(IO),TID(IO),IDO1(IO),IDO2(IO),RLAT(IO),
-!     &              RLON(IO),RPHASE(IO),RALT(IO),   
+!     &              RLON(IO),IPHASE(IO),RALT(IO),   
 !     &              RTEMP(IO),RWDIR(IO),RSPEED(IO)  
 !       I_NB_MESS = I_NB_MESS + 1
 !       write(*,*) NUM(IO),TID(IO),IDO1(IO),IDO2(IO),RLAT(IO),RLON(IO),
-!     &             RPHASE(IO),RALT(IO),
+!     &             IPHASE(IO),RALT(IO),
 !     &              RTEMP(IO),RWDIR(IO),RSPEED(IO)
 !
 !      END DO
@@ -137,7 +137,7 @@ C=========================================================
 
       WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRESO
 
-      CALL EXT_AIREP_BUFR(KNBMESS,RLAT,RLON,TID,RPHASE,RSYST,
+      CALL EXT_AIREP_BUFR(KNBMESS,RLAT,RLON,TID,IPHASE,ISYST,
      &               RTEMP,RWDIR,RSPEED,RALT,I_NB_MESS,IDATE,
      &               INPUT,I_CODE_RETOUR_EXT,CLDATE, 
      &               PLATN,PLATS,PLONO,PLONE)
@@ -208,29 +208,30 @@ C=========================================================
         IZERO   = 0
         IPHVOL  = 7
         
- !        IF( RPHASE(JO) .EQ. 1) THEN
+ !        IF( IPHASE(JO) .EQ. 1) THEN
  !           IPHVOL  = 5
- !       ELSEIF( RPHASE(JO) .EQ. 2) THEN
+ !       ELSEIF( IPHASE(JO) .EQ. 2) THEN
  !          IPHVOL  = 6
  !       ELSE
  !          IPHVOL  = 3
  !       END IF
 
-         IF ( RPHASE(JO) .GE.3 .AND. RPHASE(JO) .LE. 7)
-     &        IPHVOL  = RPHASE(JO)
+         IF ( IPHASE(JO) .GE. 3 .AND. IPHASE(JO) .LE. 7)
+     &        IPHVOL  = IPHASE(JO)
 
-        IF ( input .eq. 'airep' .or. input .eq. 'amdar') then
+        IF ( input .eq. 'airep' .or. input .eq. 'amdar' .or.
+     &       input .eq. 'eamda') then
            ISYSNAV = 7 
            IPOCV   = 13   ! AIREP/AMDAR : METERS
-         IF ( RSYST(JO) .EQ. 0 .OR. 
-     &        RSYST(JO) .EQ. 1 .OR. 
-     &        RSYST(JO) .EQ. 7)
-     &        ISYSNAV = RSYST(JO) 
+         IF ( ISYST(JO) .EQ. 0 .OR. 
+     &        ISYST(JO) .EQ. 1 .OR. 
+     &        ISYST(JO) .EQ. 7)
+     &        ISYSNAV = ISYST(JO) 
         ELSE IF ( input .eq. 'acars' )  then
            ISYSNAV = 15
            IPOCV   = 12   ! ACARS: PASCAL
-         IF ( RSYST(JO) .GE. 0 .AND. RSYST(JO) .LE. 15 )
-     &        ISYSNAV = RSYST(JO)
+         IF ( ISYST(JO) .GE. 0 .AND. ISYST(JO) .LE. 15 )
+     &        ISYSNAV = ISYST(JO)
         ELSE
            ISYSNAV = 7
            IPOCV   = 13 

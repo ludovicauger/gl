@@ -22,6 +22,7 @@
 !     23.05.08 -- A.Storto: Support to Scatterometers data
 !     22.09.08 -- A.Storto: Better handling of TEMP subtypes
 !     25.09.12 -- E.Whelan: Better handling of BUFR types/subtypes 
+!     19.06.15 -- B.Amstrup: adding WIGOS AMDAR/E-AMDAR
 !
 !
 !     SYNOP (land/auto)      -> synop
@@ -33,8 +34,8 @@
 !     EUROPR(land/ship)      -> europ
 !     BUOY  (dribu)          -> buoy
 !     AIREP                  -> airep
-!     WIGOS AIREP            -> airep
 !     AMDAR                  -> amdar
+!     E-AMDAR (WIGOS)        -> eamda
 !     ACARS                  -> acars
 !     SATOB/AMV              -> satob2,3,4,5,6,7  
 !     ATOVS                  -> amsua, amsub, mhs, atms
@@ -50,7 +51,7 @@
 
       INTEGER,PARAMETER :: IBLEN=300000
       INTEGER :: IRET, ILEN, IBUFF(IBLEN), ILOOP, NUMTOTAL
-      INTEGER,PARAMETER :: IBFLEN=4*IBLEN, MAXT=27
+      INTEGER,PARAMETER :: IBFLEN=4*IBLEN, MAXT=28
       INTEGER :: NINPUT, IUNIT1,NMESSIN,NMESSOUT
       INTEGER :: II,NTOTARGS,JJ,NTOTF,NSOPT,IUNIT2(MAXT)
       CHARACTER(len=200) :: CNINPUT, YARG, YARG2
@@ -79,8 +80,8 @@
     & NTESHIP,NTEDROP,NTEMOBI,NTELANDB,NTESHIPB,NTEDROPB,NTEMOBIB,&
     & NPIL,NPILAND,NPISHIP,NPILANDB,NPISHIPB,NBUOY,NBUOYB,NDRIBU,&
     & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NSB,&
-    & NOCEAN,NOTHER,NUOTHER,NAIR,NAMD,NACAR,NAIRCRAFT,&
-    & NCODAR,NAIRC,NWAMD,&
+    & NOCEAN,NOTHER,NUOTHER,NAIR,NAMD,NEAMD,NACAR,NAIRCRAFT,&
+    & NCODAR,NAIRC,&
     & NUSP,NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
     & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI,NGPSSOL,NASCAT,NQSCAT,&
     & NCRIS,NATMS,NGPSRO
@@ -146,7 +147,7 @@
       NAIR=0
       NEUROP=0
       NAMD=0
-      NWAMD=0
+      NEAMD=0
       NCODAR=0
       NAIRC=0
       NACAR=0
@@ -261,7 +262,7 @@
 !---- DEFINE AND OPEN OUTPUT FILES
 !---- NTOTF is the actual number of output files
 
-      NTOTF=26
+      NTOTF=27
       COUTFILE(1)='synop'
       COUTFILE(2)='pilo'
       COUTFILE(3)='temp'
@@ -288,6 +289,7 @@
       COUTFILE(24)='gpsro'
       COUTFILE(25)='atms'
       COUTFILE(26)='cris'
+      COUTFILE(27)='eamda'
 
     IF(LSHIP) THEN
       IF (NSOPT.EQ.3) THEN
@@ -361,11 +363,10 @@
            NSUBTYPE=KSEC1(17)
 ! BJA:
 ! at DMI WIGOS AMDAR has KSEC1(7).eq.255 and ksec1(17).eq.0 so not really useful
-! so next 4 lines might be useful
+! so next 2 lines might be useful some places. At DMI WIGOS AMDAR is already
+! in a separate file.
 !         ELSEIF(NTYPE.EQ.4.AND.KSEC1(7).EQ.255) THEN
 !           NSUBTYPE=146
-!!or ??
-!           NSUBTYPE=144
          ELSE
            NSUBTYPE=KSEC1(7)
          ENDIF
@@ -576,12 +577,13 @@
             NACAR=NACAR + 1
             KTYPE=7
 
-            CASE(4146)   !--- WIGOS AMDAR
+            CASE(4146)   !--- WIGOS AMDAR (or E-AMDAR)
 
             NAIRCRAFT=NAIRCRAFT+1
-            NWAMD = NWAMD+ 1
-            KTYPE=6
-
+            NEAMD=NEAMD+1
+            KTYPE=27
+! BJA:
+! KTYPE=6 should also work I think (bja)
  
             CASE(1009)     !--- SYNOP SHIP ABBREV.
              
@@ -987,7 +989,7 @@
       WRITE(*,*) 'AIRCR: ', NAIRCRAFT, ' reports:'
       WRITE(*,*) '      AIREP                   :',  NAIR
       WRITE(*,*) '      AMDAR                   :',  NAMD
-      WRITE(*,*) '      WIGOS AMDAR             :',  NWAMD
+      WRITE(*,*) '      E-AMDAR (WIGOS AMDAR)   :',  NEAMD
       WRITE(*,*) '      ACAR                    :',  NACAR
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
