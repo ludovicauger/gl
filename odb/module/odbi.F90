@@ -83,6 +83,67 @@ module odbi
   end type dbinfo
 
 contains
+
+subroutine ODB_init_table(h, table_name, table_data)
+  USE PARKIND1, ONLY : JPIM, JPRB
+  USE odb_module
+  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+
+  implicit none
+
+  integer(kind=JPIM), intent(in) :: h
+  character(len=*), intent(in) :: table_name
+  real(kind=JPRB), intent(out) :: table_data(1:,0:)
+  integer(kind=JPIM) :: i, rc, ncols, nrows, pool
+  real(kind=JPRB), allocatable :: default_values(:)
+  character(len=maxvarlen), allocatable :: coltypes(:)
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('ODB_INIT_TABLE',0,ZHOOK_HANDLE)
+
+  ncols = ODB_getnames(h, table_name, 'name')
+
+  if (size(table_data, 2) /= ncols + 1) then
+    call ODB_abort("odb_init_table", "Number of columns mismatch")
+  end if
+
+  allocate(default_values(0:ncols))
+  allocate(coltypes(ncols))
+
+  rc = ODB_getnames(h, table_name, "type", coltypes)
+
+  default_values(0) = 0
+
+  do i = 1, ncols
+    if (coltypes(i)(4:7) == "real") then
+      default_values(i) = ODB_RMDI
+    else if (coltypes(i)(4:6) == "int") then
+      default_values(i) = ODB_NMDI
+    else if (coltypes(i) == "yyyymmdd") then
+      default_values(i) = ODB_NMDI
+    else if (coltypes(i) == "hhmmss") then
+      default_values(i) = ODB_NMDI
+    else if (index(coltypes(i), "Bitfield") > 0) then
+      default_values(i) = 0
+    else if (coltypes(i) == "string") then
+      default_values(i) = 0
+    else if (coltypes(i)(1:4) == "link") then
+      default_values(i) = 0
+    else
+      default_values(i) = 0
+    end if
+  end do
+
+  nrows = size(table_data, 1)
+  table_data(1:nrows,0:ncols) = spread(default_values, 1, nrows)
+
+  deallocate(default_values)
+  deallocate(coltypes)
+
+  IF (LHOOK) CALL DR_HOOK('ODB_INIT_TABLE',1,ZHOOK_HANDLE)
+
+end subroutine
+
 function get_coltype(khandle, colnames, types, ftntypes, one_colname, itype) RESULT(idx_col)
   implicit none
   INTEGER(KIND=JPIM), intent(in)         :: khandle

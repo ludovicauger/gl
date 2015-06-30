@@ -34,8 +34,6 @@ SUBROUTINE PRLMCHK(KOBTYP,KCDTYP,PLAT,PLON,KOBDATE,KOBTIME,KREPST,PTIMDIF,&
 !     EXTERNALS
 !     ---------
 
-!        REPSEL   - REPORT SELECTION
-
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -72,7 +70,6 @@ LOGICAL           ,INTENT(INOUT) :: LDREMOVE
 REAL(KIND=JPRB) :: ZTIMDIF, ZLEFTTM, ZRIGHTM   
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "repsel.intfb.h"
 #include "timdif.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -130,14 +127,6 @@ IF(PLON < RWLONLIM.OR.PLON > RELONLIM    )               THEN
   KREPST   = ICHSTAT_REJECT( KREPST )
   LDMESAGE = .TRUE.
   GO TO 6
-ENDIF
-
-!*          3.2         IS OBS. WANTED
-
-CALL REPSEL(LDREMOVE,KOBTYP,KCDTYP,PLAT,PLON)
-IF(LDREMOVE)   THEN
-  KREPST = ICHSTAT_REJECT( KREPST )
-! GO TO 6
 ENDIF
 
 !*          3.3         IS DATE/TIME PRESENT

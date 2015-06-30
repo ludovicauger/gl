@@ -40,11 +40,12 @@ SUBROUTINE RTSETUP(LDOOPS)
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     K. Yessad (July 2014): Move some variables.
 !     C. Lupu   (Nov 2014)   Updates to sensors and platform lists from rttov_consts
+!     A. Geer     14-May-2015 - Pre-OOPS cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE SATS_MIX , ONLY : LRTTOV_INTERPOL, NLSAT, LPARTIAL_COEF_FILES
+USE SATS_MIX , ONLY : NLSAT, LPARTIAL_COEF_FILES
 USE YOMCT0   , ONLY : LALLOPR, LSCREEN
 USE YOMDIMO  , ONLY : NMXTCH, NPNAV, NPTNAV, NMXTCHU      
 USE YOMLUN   , ONLY : NULERR, NULOUT, NULRAD
@@ -142,7 +143,7 @@ IF (.NOT. LPARTIAL_COEF_FILES) THEN
 ENDIF
 
 CALL RTTVI(NPROC,MYPROC,IERR,                                               &
- & ISATGRP_DIM,LRTTOV_INTERPOL,NLSAT,NMXTCH,                                & 
+ & ISATGRP_DIM,NLSAT,NMXTCH,                                & 
  & SATGRP_TABLE(:)%RTCOEF_POS,SATGRP_TABLE(:)%RTSERIES,                     &
  & SATGRP_TABLE(:)%RTID,SATGRP_TABLE(:)%SENSOR, INUMCHS,                    &
  & NVALCHAN,ZIFS_MODEL_TOP,SATGRP_TABLE(:)%NTOPLEVELS,                      &

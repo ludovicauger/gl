@@ -11,6 +11,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE FCQODB_MODULE
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMVNMB, ONLY   : NVNUMB
 
 implicit none
@@ -98,11 +99,11 @@ boucle_data : do jdata=1,6
       else 
         iflg = ROBODY(jw,MDBFLG)
         icln = 1 ; icql = 1 ; icu  = 0
-        if (ivnm == NVNUMB(7)) then   ! HU 2m
+        if (ivnm == VARNO%RH2M) then   ! HU 2m
           idecod = NCUH2M
-        ELSEIF ( ivnm == NVNUMB(10) ) then   ! T 2m
+        ELSEIF ( ivnm == VARNO%T2M ) then   ! T 2m
           idecod = NCUT2M
-        ELSEIF ( ivnm == NVNUMB(12) ) then   ! Ts
+        ELSEIF ( ivnm == VARNO%TS ) then   ! Ts
           idecod = NCUSST
         else
           idecod = 0
@@ -139,7 +140,7 @@ boucle_data : do jdata=1,6
       if (ivnm == 1 .and. SiteDep == 0) Press = NINT(ROBODY(jw,MDBPPP))
 
 ! varno=88 - ip=11   ip /= 20  -> ilela(12) ==0 dans tous les cas
-      if ((ivnm == NVNUMB(34)).and.(ilela(14) == 0)) then  ! if (ivnm == NVNUMB(34)) 
+      if ((ivnm == VARNO%RR).and.(ilela(14) == 0)) then  ! if (ivnm == VARNO%RR) 
         icq(13)   = nint(ROBODY(jw,MDBPRL)) / 3600
         ilela(13) = 0
 ! duree de pluie supéreure à 24 rejetee

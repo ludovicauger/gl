@@ -14,6 +14,7 @@
 # J. de Kloe   02-Apr-2014 add L2B_ee2bufr converter and new BUFR tables
 #                          and update RBC file handling
 # J. de Kloe   15-Apr-2014 added Scripts/run_L2B_ee2bufr.sc
+# J. de Kloe   27-Feb-2015 rename the AUX_PAR_2B and delete the AUX_CFG file
 #
 ##############################################################################
 
@@ -268,8 +269,7 @@ foreach TEST_FILE ( \
   ${AUXCLMDIR}/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.DBL \
   ${AUXCALDIR}/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.DBL \
   ${AUXCALDIR}/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.HDR \
-  ThinLayer/AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000.EEF \
-  ThinLayer/AE_TEST_AUX_CFG_2B_20050331T000000_20111231T000000_0000.EEF \
+  ThinLayer/AE_TEST_AUX_PAR_2B_20050101T000000_99991231T235999_0000.EEF \
   ThinLayer/order.5.xml                      \
   ThinLayer/JobOrder.90001.xml               \
   ThinLayer/TaskTable.AE_L1B_L2B_WIND.xml    \

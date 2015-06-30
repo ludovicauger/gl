@@ -154,14 +154,14 @@ if (LLmkcmarpl) then
   icodetype = NGTHRB
   ipoolno = 1
   CALL GETDB('MATCHUP_SENSORLIST', 0, iret, info, 0, ZINFO, 0, &
-   & MDIDB, -1, ipoolno, iobstype, icodetype, MDIDB) 
+   & MDIDB, -1, -1, iobstype, icodetype, MDIDB) 
 
   if (iret > 0) then
     itsl_sensor_len = iret
     allocate(itsl_sensor(itsl_sensor_len, 2))
     do jj=1,itsl_sensor_len
-      itsl_sensor(jj, jploc_tsl)    = ROBSU(jj, MDB_TSLOT_AT_POOLMASK)
-      itsl_sensor(jj, jploc_sensor) = ROBSU(jj, MDB_SENSOR_AT_POOLMASK)
+      itsl_sensor(jj, jploc_tsl)    = ROBSU(jj, MDB_TSLOT_AT_INDEX)
+      itsl_sensor(jj, jploc_sensor) = ROBSU(jj, MDBSSIA)
     enddo
   endif
 

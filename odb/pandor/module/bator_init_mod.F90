@@ -34,6 +34,7 @@ USE YOMERSCA, ONLY     : ASCAT_XYGRID
 USE YOMOBS, ONLY       : LMKCMARPL
 USE YOMVNMB, ONLY      : NVNUMB
 USE YOMCST, ONLY       : RPI, RD, RG
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMLUN, ONLY       : NULNAM, NULOUT
                          
 IMPLICIT NONE
@@ -116,10 +117,10 @@ SUBROUTINE bator_initloc
 !--------PASSIF/ACTIF-------------------------------
   IPACTIF(:) = 0 
   IPPASSIF(:) = 0
-  IPPASSIF(NVNUMB( 6)) = 1   ! eau precipitable
-  IPPASSIF(NVNUMB(34)) = 1   ! RR
-  IPPASSIF(NVNUMB(45)) = 1   ! nebulosite totale
-  IPPASSIF(NVNUMB(46)) = 1   ! quantite de neige
+  IPPASSIF(VARNO%PWC) = 1   ! eau precipitable
+  IPPASSIF(VARNO%RR) = 1   ! RR
+  IPPASSIF(VARNO%N) = 1   ! nebulosite totale
+  IPPASSIF(VARNO%SFALL) = 1   ! quantite de neige
 
 ! valeurs manquantes
   NABSI    = 999999           !  input
@@ -861,8 +862,8 @@ SUBROUTINE bator_initgene
     DO jw=1,inlv
       iovnm = INT(ZWAGON(jwagon+jw,NCIVNM))
       IF ( icodmes /= NGTHRB ) THEN  
-        IF ( iovnm == NVNUMB( 1) .OR. iovnm == NVNUMB( 2) .OR. &
-         &  (iovnm == NVNUMB(56) .AND. iotp /= NSCATT) ) &
+        IF ( iovnm == VARNO%U .OR. iovnm == VARNO%V .OR. &
+         &  (iovnm == VARNO%U10M .AND. iotp /= NSCATT) ) &
          & inws = inws + 1  
       ENDIF
     ENDDO
@@ -881,7 +882,7 @@ SUBROUTINE bator_initgene
     IF ((icodmes == NSRSCD).OR.(icodmes == NATSCD).OR. &
       & ((iotp == NTEMP).AND.(icodmes /= NSHTCD).AND.(icodmes /= NROCSH))) THEN
       DO jw=1,inlv
-        IF (INT(ZWAGON(jwagon+jw,NCIVNM)) == NVNUMB(12)) isst=1
+        IF (INT(ZWAGON(jwagon+jw,NCIVNM)) == VARNO%TS) isst=1
       ENDDO 
     ENDIF    
     ZDATALOC(jobs,8) = isst

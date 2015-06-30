@@ -92,6 +92,7 @@ module WriteL2BCdata
   ! 27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
   ! 28-Feb-2014 J. de Kloe apply directbinaryio fileunits to allow buffering
   !                        (and remove inquire statements as a bonus)
+  ! 02-Dec-2014 J. de Kloe split schema namespace and version (AE-IPF-191)
   !
   !  #]
   !  #[ Modules used:
@@ -163,7 +164,7 @@ module WriteL2BCdata
   USE XML_module, only: xml_node_type, &
        Init_XML, xml_tree_print, xml_tree_write, create_xml_tree, &
        xml_tree_create_header, delete_xml_tree, ee_h_name, &
-       xml_tree_set_namespace, uri_ns_header
+       xml_tree_set_namespace, uri_ns_header, xml_tree_set_schema_version
 
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, OpenDirectBinaryFile, &
@@ -251,6 +252,7 @@ contains
     character(len=256) :: L2Bfilename_local     ! only needed for L2C products
     character(len=256) :: Param2Cfilename_local ! only needed for L2C products
     character(len=256) :: xml_namespace_L2BC
+    character(len=256) :: schemaversion
 
     ! general xml items
     TYPE(xml_node_type), pointer :: xml_tree
@@ -331,12 +333,16 @@ contains
     !file_type_L2B_N  ! defined in FixedHeader
     !iodd_version_L2B ! defined in AeolusConstants
     IF (L2C_flag_local) THEN
-       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2C_N)//&
-                            "_"//trim(iodd_version_L2C_N)
+       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2C_N)
+       schemaversion = iodd_version_L2C_N
     ELSE
-       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2B_N)//&
-                            "_"//trim(iodd_version_L2B_N)
+       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2B_N)
+       schemaversion = iodd_version_L2B_N
     END IF
+
+    ! add the namespace schemaversion attribute/tag
+    call xml_tree_set_schema_version(xml_tree, schemaversion, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! set the namespace tag
     call xml_tree_set_namespace(xml_tree,xml_namespace_L2BC,error_flag)

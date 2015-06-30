@@ -35,7 +35,7 @@ subroutine b2o_log_via_handle(handle, level, text)
 
     if (level >= context%log_level) then
         write(extended_text, "(a,' [',a,':',i0,'.',i0,']')") &
-           & trim(text), trim(handle%filename), handle%message_number, max(handle%subset_number-1, 0) ! FIXME
+           & trim(text), trim(handle%filename), handle%message_number, max(handle%subset_number-1, 1) ! FIXME
         call b2o_log(context, level, extended_text)
     end if
 

@@ -236,7 +236,6 @@ IF ( NCONF/100  ==  7 ) THEN
   ! ky: no longer used in the obs interpolator;
   !     the former value "3" can probably be now replaced by 0.
   YRSL%NSLWIDE = 3
-  ISLWIDE=YRSL%NSLWIDE
 
 ELSE
 
@@ -255,7 +254,6 @@ ELSE
         ISLWM2=INT(ZLTRAJ*VMAX2*TSTEP*RSTRET/MIN(EDELX,EDELY))
         YRSL%NSLWIDE = ISLWM2 + 2
       ENDIF
-      ISLWIDE=YRSL%NSLWIDE
     ELSE
       ZDL=ZLTRAJ*VMAX2*TSTEP*RSTRET/RA
       IF (ZDL > (0.5_JPRB*RPI)) THEN
@@ -265,7 +263,6 @@ ELSE
       ZISLWM2 = ZDL * (REAL(NDGLG,JPRB) + 0.5_JPRB)/RPI
       ISLWM2 = CEILING(ZISLWM2)
       YRSL%NSLWIDE = ISLWM2 + NDGSUR
-      ISLWIDE=YRSL%NSLWIDE
       ! ----------------------------------------------------------
       ! recompute VMAX1, VMAX2 to take full advantage of YRSL%NSLWIDE:
       ZRAPVMAX=VMAX1/VMAX2
@@ -288,11 +285,12 @@ ELSE
     ELSE
       YRSL%NSLWIDE = 0
     ENDIF
-    ISLWIDE=YRSL%NSLWIDE
 
   ENDIF
 
 ENDIF
+
+ISLWIDE=YRSL%NSLWIDE
 
 !         2.2.3 Allocate arrays based on YR[OB,SL,AD]%NSLWIDE and initialised 
 !               in SLCSET, call SLCSET.
@@ -319,8 +317,8 @@ IF (LSLAG.OR.LOBS.OR.NCONF/100 == 7) THEN  ! WHAT ABOUT LOBSC1 ???
     YROA%CVER='OA'
     ! NSLWIDE=4 i.e. double required for slintad interpolations
     ! note only the basic slcset initialisation is required
-    YROA%NSLWIDE=YROB%NSLWIDE*4
-
+!   YROA%NSLWIDE=YROB%NSLWIDE*2
+    YROA%NSLWIDE=YROB%NSLWIDE*3
     IDGSAH = MAX(NDGSAG,NDGSAL+NFRSTLOFF-YROA%NSLWIDE)-NFRSTLOFF
     IDGENH = MIN(NDGENG,NDGENL+NFRSTLOFF+YROA%NSLWIDE)-NFRSTLOFF
     CALL SLCSET(YROA,MY_REGION_NS,MY_REGION_EW,&
@@ -331,8 +329,10 @@ IF (LSLAG.OR.LOBS.OR.NCONF/100 == 7) THEN  ! WHAT ABOUT LOBSC1 ???
      & NSTA,NONL,NLOENG,NPTRFRSTLAT,NFRSTLAT,NLSTLAT,&
      & YRCSGLEG%RMU,YRCSGLEG%RSQM2,LDCSETONLY=.TRUE.)
 
-    YRSL%NSLWIDE=MAX(YROB%NSLWIDE,YRSL%NSLWIDE) ! ky: is it still useful?
-    YRSL%NSLWIDE=MAX(YROA%NSLWIDE,YRSL%NSLWIDE) ! ky: is it still useful?
+    ! GM this is still useful, needed for the later check that we have not exceeded JPSLWIDE
+    ! The issue arises because of a halo size dependency in sugem3 which is called earlier
+    YRSL%NSLWIDE=MAX(YROB%NSLWIDE,YRSL%NSLWIDE)
+    YRSL%NSLWIDE=MAX(YROA%NSLWIDE,YRSL%NSLWIDE)
 
   ENDIF
 

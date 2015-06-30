@@ -118,13 +118,14 @@ function b2o_has_group(handle, id) result(success)
     logical :: success
 end function
 
-function b2o_find_group(handle, operator, index, value) result(group)
+function b2o_find_group(handle, operator, index, value, last) result(group)
     use b2o_common
     implicit none
     type(b2o_handle_t), intent(in) :: handle
     integer(kind=b2o_int), intent(in) :: operator
     integer(kind=b2o_int), intent(in), optional :: index
     integer(kind=b2o_int), intent(in), optional :: value
+    logical, intent(in), optional :: last
     integer(kind=b2o_int) :: group
 end function
 
@@ -320,12 +321,13 @@ subroutine b2o_handle_finalize(handle)
     type(b2o_handle_t), intent(inout) :: handle
 end subroutine
 
-subroutine b2o_handle_add_table(handle, name, column_names)
+subroutine b2o_handle_add_table(handle, name, column_names, column_types)
     use b2o_common
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
     character(len=*), intent(in) :: name
-    character(len=64), dimension(:), intent(in) :: column_names 
+    character(len=*), dimension(:), intent(in) :: column_names
+    character(len=*), dimension(:), intent(in) :: column_types
 end subroutine
 
 function b2o_use_table(handle, name, table_ptr) result(data)
@@ -355,6 +357,13 @@ subroutine b2o_set_all_sky(options, onoff)
 end subroutine
 
 subroutine b2o_set_code_mappings_file(options, path)
+    use b2o_common
+    implicit none
+    type(b2o_options_t), intent(inout) :: options
+    character(len=*), intent(in) :: path
+end subroutine
+
+subroutine b2o_set_schema_file(options, path)
     use b2o_common
     implicit none
     type(b2o_options_t), intent(inout) :: options
@@ -391,14 +400,22 @@ end subroutine
 
 ! b2o_table
 
-function b2o_table_new(tables, name, column_names) result(new_table)
+function b2o_table_new(context, tables, name, column_names, column_types) result(new_table)
+    use b2o_common
+    implicit none
+    type(b2o_context_t), intent(in) :: context
+    type(b2o_table_t), pointer :: tables
+    character(len=*), intent(in):: name
+    character(len=*), dimension(:), intent(in) :: column_names
+    character(len=*), dimension(:), intent(in) :: column_types
+    type(b2o_table_t), pointer :: new_table
+end function
+
+subroutine b2o_table_finalize(tables)
     use b2o_common
     implicit none
     type(b2o_table_t), pointer :: tables
-    character(len=*), intent(in):: name
-    character(len=64), dimension(:), intent(in) :: column_names 
-    type(b2o_table_t), pointer :: new_table
-end function
+end subroutine
 
 subroutine b2o_table_init(table)
     use b2o_common
@@ -499,11 +516,17 @@ function b2o_f008042(pressure, flag)
     integer(kind=b2o_int) :: b2o_f008042
 end function
 
-function b2o_nint(r)
+function b2o_nint(r) result(n)
     use b2o_common
     implicit none
     real(kind=b2o_double), intent(in) :: r
-    integer(kind=b2o_int) :: b2o_nint
+    integer(kind=b2o_int) :: n
+end function
+
+function b2o_find_free_unit() result(unit)
+    use b2o_common
+    implicit none
+    integer(kind=b2o_int) :: unit
 end function
 
 subroutine b2o_redirect_bufrex_standard_output(unit)
@@ -546,13 +569,13 @@ subroutine c_f_string(c_string, f_string)
     character(len=*), intent(out) :: f_string
 end subroutine
 
-subroutine f_c_string(f_string, c_string, length)
+subroutine f_c_string(f_string, c_string, c_length)
     use, intrinsic :: iso_c_binding
     use b2o_common
     implicit none
     character(len=*), intent(in) :: f_string
     character(kind=c_char), dimension(*), intent(out) :: c_string
-    integer(kind=b2o_int), intent(in) :: length
+    integer(kind=b2o_int), intent(in) :: c_length
 end subroutine
 
 ! b2o_log
@@ -760,42 +783,108 @@ end subroutine
 
 #endif
 
-subroutine b2o_load_schema(odb_handle_, handle, pool_number)
+#ifdef B2O_STANDALONE
+
+subroutine b2o_load_schema(h, handle, pool_number)
 
     implicit none
-    integer(kind=b2o_int), intent(in) :: odb_handle_
-    type(b2o_handle_t), intent(inout) :: handle
+    integer(kind=b2o_int), intent(in) :: h
+    type(b2o_handle_t), intent(inout), target :: handle
     integer(kind=b2o_int), intent(in) :: pool_number
-    type(b2o_table_t), pointer :: table, parent_table, child_table
-    type(b2o_link_t), pointer :: link, new_link
-    character(len=64), dimension(:), allocatable :: table_names, column_names
-    character(len=64) :: name, child_name, column_name
-    integer(kind=b2o_int) :: i, j, n, status, kind, total_rows
-
+    character(len=64) :: name
+    integer(kind=b2o_int) :: i, status
+    type(b2o_options_t), pointer :: options
+    type(b2o_context_t), pointer :: context
+    integer(kind=b2o_int) :: unit, count
     real(kind=b2o_double) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_load_schema"
 
-    if (lhook) then
-        call dr_hook(hook_label, 0, hook_handle)
+    if (lhook) call dr_hook(hook_label, 0, hook_handle)
+
+    options => handle%options
+    context => handle%context
+
+    call b2o_assert(len_trim(options%schema_file) > 0)
+    call b2o_log(context, B2O_INFO, "Using schema file: " // trim(options%schema_file))
+
+    unit = b2o_find_free_unit()
+    open(unit=unit, file=options%schema_file, status="old", iostat=status)
+    if (status /= 0) then
+        call b2o_log(context, B2O_ERROR, "Could not open schema file")
+        call b2o_exit(B2O_IO_ERROR)
     end if
 
-    call get_varindex(handle, odb_handle_)
+    ! Get the number of rows in schema file
+    count = 0
+    rewind(unit)
+    do while (.true.)
+        read(unit, fmt=*, iostat=status)
+        if (status == 0) then
+            count = count + 1
+        else
+            exit
+        end if
+    end do
+    rewind(unit)
 
-#ifndef B2O_STANDALONE
-    n = odb_getnames(odb_handle_, "*", "table")
+    call b2o_assert(.not.associated(handle%schema))
+    allocate(handle%schema(count))
+
+    do i = 1, count
+        read(unit, fmt="(a)", iostat=status) handle%schema(i)
+        if (status /= 0) then
+            call b2o_log(context, B2O_ERROR, "Error while reading schema file")
+            call b2o_exit(B2O_IO_ERROR)
+        end if
+    end do
+    close(unit)
+
+    call get_varindex(handle, h)
+
+    call b2o_assert(associated(handle%schema))
+    deallocate(handle%schema)
+
+    if (lhook) call dr_hook(hook_label, 1, hook_handle)
+    
+end subroutine
+
+#else
+
+subroutine b2o_load_schema(h, handle, pool_number)
+
+    implicit none
+    integer(kind=b2o_int), intent(in) :: h
+    type(b2o_handle_t), intent(inout), target :: handle
+    integer(kind=b2o_int), intent(in) :: pool_number
+    type(b2o_table_t), pointer :: table, parent_table, child_table
+    type(b2o_link_t), pointer :: link, new_link
+    character(len=64), dimension(:), allocatable :: table_names, column_names, column_types
+    character(len=64) :: name, child_name, column_name
+    integer(kind=b2o_int) :: i, j, n
+    real(kind=b2o_double) :: hook_handle
+    character(len=*), parameter :: hook_label = "b2o_load_schema"
+
+    if (lhook) call dr_hook(hook_label, 0, hook_handle)
+
+    call get_varindex(handle, h)
+
+    n = odb_getnames(h, "*", "table")
     allocate(table_names(n))
-    n = odb_getnames(odb_handle_, "*", "table", table_names)
+    n = odb_getnames(h, "*", "table", table_names)
 
     do i = 1, size(table_names)
 
-        n = odb_getnames(odb_handle_, table_names(i), "name")
+        n = odb_getnames(h, table_names(i), "name")
         name = table_names(i)(2:) ! ignore '@' prefix
 
         if (n > 0 .and. b2o_table_kind(name) /= B2O_KIND_UNKNOWN) then
             allocate(column_names(n))
-            n = odb_getnames(odb_handle_, table_names(i), "name", column_names)
-            table => b2o_table_new(handle%tables, name, column_names)
+            allocate(column_types(n))
+            n = odb_getnames(h, table_names(i), "name", column_names)
+            n = odb_getnames(h, table_names(i), "type", column_types)
+            table => b2o_table_new(handle%context, handle%tables, name, column_names, column_types)
             deallocate(column_names)
+            deallocate(column_types)
         end if
 
     end do
@@ -807,10 +896,10 @@ subroutine b2o_load_schema(odb_handle_, handle, pool_number)
 
     do while (associated(parent_table))
 
-        n = odb_getnames(odb_handle_, "@"//trim(parent_table%name), "name")
+        n = odb_getnames(h, "@"//trim(parent_table%name), "name")
         if (n == 0) exit ! TODO: shouldn't it be cycle?
         allocate(column_names(n))
-        n = odb_getnames(odb_handle_, "@"//trim(parent_table%name), "name", column_names)
+        n = odb_getnames(h, "@"//trim(parent_table%name), "name", column_names)
 
         do j = 1, size(column_names)
             column_name = column_names(j)
@@ -837,51 +926,115 @@ subroutine b2o_load_schema(odb_handle_, handle, pool_number)
         parent_table => parent_table%next
 
     end do
-#endif
 
-    if (lhook) then
-        call dr_hook(hook_label, 1, hook_handle)
-    end if
-    
+    if (lhook) call dr_hook(hook_label, 1, hook_handle)
+
 end subroutine
 
-subroutine b2o_varindex(handle, odb_handle_, table_name, column_names, column_indices)
+#endif
+
+#ifdef B2O_STANDALONE
+
+subroutine b2o_varindex(handle, h, table_name, column_names, column_indices)
 
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(in) :: odb_handle_
+    integer(kind=b2o_int), intent(in) :: h
     character(len=*), intent(in) :: table_name
-    character(len=64), dimension(:), intent(in) :: column_names
+    character(len=*), dimension(:), intent(in) :: column_names
     integer(kind=b2o_int), dimension(:), intent(out) :: column_indices
-    integer(kind=b2o_int) :: i, status
+    integer(kind=b2o_int) :: i, j, k, m, n, p, status
+    character(len=64), dimension(size(column_names)) :: column_types
+    character(len=64) :: row
+    real(kind=b2o_double) :: hook_handle
+    character(len=*), parameter :: hook_label = "b2o_varindex"
+
+    if (lhook) call dr_hook(hook_label, 0, hook_handle)
+
+    call b2o_assert(size(column_names) == size(column_indices))
+    call b2o_assert(associated(handle%schema))
+
+    j = 0
+    do i = 1, size(handle%schema)
+        if (index(handle%schema(i), "TABLE " // trim(table_name(2:))) > 0) then
+            j = i
+            exit
+        end if
+    end do
+
+    if (j == 0) then
+        call b2o_log(handle%context, B2O_ERROR, "Table definition not found: " // table_name(2:))
+        call b2o_exit(B2O_INTERNAL_ERROR)
+    end if
+
+    column_types(:) = ""
+
+    do i = 1, size(column_types)
+
+        ! Special treatment of link offset/length columns
+        if (column_names(i)(1:10) == "linkoffset") then
+            column_types(i) = "linkoffset_t"
+            continue
+        end if
+
+        ! Find column type in table definition
+        do k = j + 1, size(handle%schema)
+            row = trim(handle%schema(k))
+            m = index(row, trim(column_names(i)))
+            if (m > 0) then
+                row = row(m:)
+                n = index(row, " ")
+                p = index(row, ",")
+                column_types(i) = trim(row(n+1:p-1))
+                exit
+            end if
+        end do
+
+        if (len_trim(column_types(i)) == 0) then
+            call b2o_log(handle%context, B2O_ERROR, "Column definition not found: " &
+                    & // trim(column_names(i)))
+            call b2o_exit(B2O_INTERNAL_ERROR)
+        end if
+    end do
+
+    call b2o_handle_add_table(handle, table_name(2:), column_names, column_types) ! skip '@' prefix
+    do i = 1, size(column_indices)
+        column_indices(i) = i
+    end do
+
+    if (lhook) call dr_hook(hook_label, 1, hook_handle)
+
+end subroutine
+
+#else
+
+subroutine b2o_varindex(h, handle, table_name, column_names, column_indices)
+
+    implicit none
+    type(b2o_handle_t), intent(inout) :: h
+    integer(kind=b2o_int), intent(in) :: handle
+    character(len=*), intent(in) :: table_name
+    character(len=*), dimension(:), intent(in) :: column_names
+    integer(kind=b2o_int), dimension(:), intent(out) :: column_indices
+    integer(kind=b2o_int) :: status
     character(len=128) :: message
     real(kind=b2o_double) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_varindex"
 
-    if (lhook) then
-        call dr_hook(hook_label, 0, hook_handle)
-    end if
+    if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
-    call b2o_assert(size(column_names) == size(column_indices))
+    status = odb_varindex(handle, table_name, column_names, column_indices)
 
-#ifdef B2O_STANDALONE
-    call b2o_handle_add_table(handle, table_name(2:), column_names) ! skip '@' prefix
-    do i = 1, size(column_indices)
-        column_indices(i) = i
-    end do
-#else
-    status = odb_varindex(odb_handle_, table_name, column_names, column_indices)
     if (status < 0) then
         write(message, "(a, i0)") "Call to odb_varindex() failed: ", status
-        call b2o_log(handle%context, B2O_ERROR, message)
+        call b2o_log(h%context, B2O_ERROR, message)
         call b2o_exit(-99)
     end if
-#endif
 
-    if (lhook) then
-        call dr_hook(hook_label, 1, hook_handle)
-    end if
+    if (lhook) call dr_hook(hook_label, 1, hook_handle)
 
 end subroutine
+
+#endif
 
 end module b2o_internal

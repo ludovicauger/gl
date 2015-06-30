@@ -38,6 +38,8 @@ module L1B_Cal_ADS
   !  20-Jun-2012 J. de Kloe make freq. step results more flexible
   !  15-Jan-2014 J. de Kloe adapted to L1B v6.02
   !  06-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !  23-Feb-2015 M. Rennie  apdated to L1B v6.04
+  !  02-Mar-2015 J. de Kloe fix usage of REALACC commands
   !
   !  #]
   !  #[ Modules used
@@ -287,11 +289,20 @@ module L1B_Cal_ADS
   ! than 1024 elements
   integer, parameter :: max_nr_of_harmonic_bias_coeff = 1024
 
-  TYPE Sat_Char_Data_type ! see L1B IODD v4.02, sec. 6.3.6, table 6-29
+  TYPE Sat_Char_Data_type ! see L1B IODD v4.04, sec. 6.3.6, table 6-45
      !  #[
      real(FAdoxy)                    :: Laser_Wavelength ! [nm]
      type(Err_Quant_type)            :: Err_Quant ! see table 6-30
      real(FAdoxy), dimension(1:16)   :: Tripod_Obscur_Corr ! see table 6-31
+     real(FAdoxy)                    :: Radiometric_Gain_Mie ! [LSB/electron]
+     real(FAdoxy)                    :: Radiometric_Gain_Rayleigh ! [LSB/electron]
+     real(FAdoxy)                    :: Mie_Time_In_Memory_Zone ! [s]
+     real(FAdoxy)                    :: Rayleigh_Time_In_Memory_Zone ! [s]
+  END TYPE Sat_Char_Data_type
+     !  #]
+
+  TYPE HBE_Char_Data_type ! see L1B IODD v4.04, sec. 6.3.6, table 6-46
+     !  #[
      integer(IntAul)                 :: NF_Order
      real(FAdoxy), dimension(:), &
           pointer :: Mie_harmonic_bias_coeff_A  ! see table 6-32
@@ -301,14 +312,27 @@ module L1B_Cal_ADS
           pointer :: Rayl_harmonic_bias_coeff_A ! see table 6-32
      real(FAdoxy), dimension(:), &
           pointer :: Rayl_harmonic_bias_coeff_B ! see table 6-33
-  END TYPE Sat_Char_Data_type
+  END TYPE HBE_Char_Data_type
      !  #]
 
-  TYPE L1B_Char_Data_type ! see L1B IODD v4.02, sec. 6.3.6, table 6-28
+  TYPE RDB_Char_Data_type ! see L1B IODD v4.04, sec. 6.3.6, table 6-47
      !  #[
-     type(Sat_Char_Data_type)        :: Sat_Char_Data        ! see table 6-29
-     type(Mie_Resp_Calib_Data_type)  :: Mie_Resp_Calib_Data  ! see table 6-34
-     type(Rayl_Resp_Calib_Data_type) :: Rayl_Resp_Calib_Data ! see table 6-35
+     real(FAdoxy)                    :: Rayleigh_Slope_OffNadir ! [MHz/km]
+     real(FAdoxy)                    :: Mie_Slope_OffNadir      ! [MHz/km] 
+     real(FAdoxy)                    :: Rayleigh_Slope_Nadir    ! [MHz/km]
+     real(FAdoxy)                    :: Mie_Slope_Nadir         ! [MHz/km]
+     real(FAdoxy)                    :: Zero_Reference_Range_OffNadir ! [km]
+     real(FAdoxy)                    :: Zero_Reference_Range_Nadir    ! [km]
+  END TYPE RDB_Char_Data_type
+     !  #]
+
+  TYPE L1B_Char_Data_type ! see L1B IODD v4.04, sec. 6.3.6, table 6-44
+     !  #[
+     type(Sat_Char_Data_type)        :: Sat_Char_Data        ! see table 6-45
+     type(HBE_Char_Data_type)        :: HBE_Char_Data        ! see table 6-46
+     type(RDB_Char_Data_type)        :: RDB_Char_Data        ! see table 6-47
+     type(Mie_Resp_Calib_Data_type)  :: Mie_Resp_Calib_Data  ! see table 6-??
+     type(Rayl_Resp_Calib_Data_type) :: Rayl_Resp_Calib_Data ! see table 6-??
   END TYPE L1B_Char_Data_type
      !  #]
 
@@ -3618,85 +3642,24 @@ contains
   end function GetByteSize_Err_Quant
     !  #]
   !---------------------------------
-  subroutine Init_Sat_Char_Data(Sat_Char_Data,NF_Order,error_flag)
+  subroutine Init_Sat_Char_Data(Sat_Char_Data,error_flag)
     !  #[
     TYPE(Sat_Char_Data_type), intent(out) :: Sat_Char_Data
-    integer(IntAul),          intent(in)  :: NF_Order
     integer,                  intent(out) :: error_flag
-
-    ! local variables
-    integer :: AllocStat, size
-    character(len=30) :: txt1, txt2
 
     error_flag = no_error
 
     Sat_Char_Data%Laser_Wavelength = missing_indicator_FAdoxy
     call Init_Err_Quant(Sat_Char_Data%Err_Quant)
     Sat_Char_Data%Tripod_Obscur_Corr(:) = missing_indicator_FAdoxy
-    Sat_Char_Data%NF_Order = missing_indicator_IntAul
-
-    if (NF_Order+1 .gt. max_nr_of_harmonic_bias_coeff) then
-       write(txt1,*,err=998) max_nr_of_harmonic_bias_coeff-1
-       write(txt2,*,err=999) NF_Order
-       call logmsg(log_error,"ERROR in Init_Sat_Char_Data: "//&
-            "value of NF_Order should never be larger than: "//&
-            trim(adjustl(txt1))//" but it seems to be: "//trim(adjustl(txt2)))
-       error_flag = error_programming
-       return
-    end if
-
-    if (NF_Order .gt. 0 ) then
-       size = int(NF_Order+1_IntAul)
-       allocate(Sat_Char_Data%Mie_harmonic_bias_coeff_A( size),&
-                Sat_Char_Data%Mie_harmonic_bias_coeff_B( size),&
-                Sat_Char_Data%Rayl_harmonic_bias_coeff_A(size),&
-                Sat_Char_Data%Rayl_harmonic_bias_coeff_B(size),&
-                stat=AllocStat)
-       if (AllocStat .ne. 0) then
-          call logmsg(log_error,"Allocation error in Init_Sat_Char_Data")
-          error_flag = error_allocate
-          return
-       end if
-
-       Sat_Char_Data%Mie_harmonic_bias_coeff_A(:)  = missing_indicator_FAdoxy
-       Sat_Char_Data%Mie_harmonic_bias_coeff_B(:)  = missing_indicator_FAdoxy
-       Sat_Char_Data%Rayl_harmonic_bias_coeff_A(:) = missing_indicator_FAdoxy
-       Sat_Char_Data%Rayl_harmonic_bias_coeff_B(:) = missing_indicator_FAdoxy
-    else
-       nullify(Sat_Char_Data%Mie_harmonic_bias_coeff_A, &
-               Sat_Char_Data%Mie_harmonic_bias_coeff_B, &
-               Sat_Char_Data%Rayl_harmonic_bias_coeff_A, &
-               Sat_Char_Data%Rayl_harmonic_bias_coeff_B)
-    end if
-    
-    return
-
-998 call logmsg(log_error,"ERROR in Init_Sat_Char_Data: could not convert "//&
-         "the integer 'max_nr_of_harmonic_bias_coeff-1' to string.")
-    error_flag = error_programming
-    return
-
-999 call logmsg(log_error,"ERROR in Init_Sat_Char_Data: could not convert "//&
-         "the integer NF_Order to string.")
-    error_flag = error_programming
+    Sat_Char_Data%Radiometric_Gain_Mie = missing_indicator_FAdoxy
+    Sat_Char_Data%Radiometric_Gain_Rayleigh = missing_indicator_FAdoxy
+    Sat_Char_Data%Mie_Time_In_Memory_Zone = missing_indicator_FAdoxy
+    Sat_Char_Data%Rayleigh_Time_In_Memory_Zone = missing_indicator_FAdoxy
+        
     return
 
   end subroutine Init_Sat_Char_Data
-    !  #]
-  subroutine Delete_Sat_Char_Data(Sat_Char_Data)
-    !  #[
-    TYPE(Sat_Char_Data_type), intent(inout) :: Sat_Char_Data
-
-    if (associated(Sat_Char_Data%Mie_harmonic_bias_coeff_A)) &
-         deallocate(Sat_Char_Data%Mie_harmonic_bias_coeff_A)
-    if (associated(Sat_Char_Data%Mie_harmonic_bias_coeff_B)) &
-         deallocate(Sat_Char_Data%Mie_harmonic_bias_coeff_B)
-    if (associated(Sat_Char_Data%Rayl_harmonic_bias_coeff_A)) &
-         deallocate(Sat_Char_Data%Rayl_harmonic_bias_coeff_A)
-    if (associated(Sat_Char_Data%Rayl_harmonic_bias_coeff_B)) &
-         deallocate(Sat_Char_Data%Rayl_harmonic_bias_coeff_B)
-
-  end subroutine Delete_Sat_Char_Data
     !  #]
   subroutine Print_Sat_Char_Data(Sat_Char_Data, prefix, PrintAll, error_flag)
     !  #[
@@ -3722,9 +3685,7 @@ contains
     ! local variables
     integer                           :: i,s,step
     character(len=maxlen_Fadoxy_full) :: str_FAdoxy
-    character(len=maxlen_IntAul)      :: str_IntAul
     character(len=2)                  :: str_cntr2
-    character(len=4)                  :: str_cntr4
 
     error_flag = no_error
 
@@ -3761,96 +3722,32 @@ contains
             trim(str_cntr2)//") = "//trim(str_FAdoxy)
     enddo
 
-    write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    call SetIntAul_or_Missing(Sat_Char_Data%NF_Order, &
-                              str_IntAul,error_flag)
+    call SetFAdoFull_or_Missing(Sat_Char_Data%Radiometric_Gain_Mie, &
+                                str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%NF_Order         = "//trim(str_IntAul)
+         trim(prefix)//"%Radiometric_Gain_Mie = "//trim(str_FAdoxy)//" [LSB/electron]"
 
-    ! the safety check, to ensure the amount of fourier oders
-    ! never exceeds a value of max_nr_of_harmonic_bias_coeff=1024
-    ! has been moved to Init_Sat_Char_Data
+    call SetFAdoFull_or_Missing(Sat_Char_Data%Radiometric_Gain_Rayleigh, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Radiometric_Gain_Rayleigh = "//trim(str_FAdoxy)//" [LSB/electron]"
 
-    write(fileunit,"(a)",err=999) "REALACC(12)"
+    call SetFAdoFull_or_Missing(Sat_Char_Data%Mie_Time_In_Memory_Zone, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Time_In_Memory_Zone = "//trim(str_FAdoxy)//" [s]"
 
-    !  #[ asciiwrite Mie_harmonic_bias_coeff_A
-    s = size(Sat_Char_Data%Mie_harmonic_bias_coeff_A)
-    IF (PrintAll .or. (s .le. 1) ) THEN
-       step = 1
-    ELSE
-       step = s-1
-    END IF
-    do i=1,s,step
-       write(str_cntr4,"(i4.4)",err=997) i
-       call SetFAdoFull_or_Missing(Sat_Char_Data%Mie_harmonic_bias_coeff_A(i), &
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Mie_harmonic_bias_coeff_A("//&
-            trim(str_cntr4)//") = "//trim(str_FAdoxy)
-    enddo
-    !  #]
-    !  #[ asciiwrite Mie_harmonic_bias_coeff_B
-    s = size(Sat_Char_Data%Mie_harmonic_bias_coeff_B)
-    IF (PrintAll .or. (s .le. 1) ) THEN
-       step = 1
-    ELSE
-       step = s-1
-    END IF
-    do i=1,s,step
-       write(str_cntr4,"(i4.4)",err=997) i
-       call SetFAdoFull_or_Missing(Sat_Char_Data%Mie_harmonic_bias_coeff_B(i), &
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Mie_harmonic_bias_coeff_B("//&
-            trim(str_cntr4)//") = "//trim(str_FAdoxy)
-    enddo
-    !  #]
-    !  #[ asciiwrite Rayl_harmonic_bias_coeff_A
-    s = size(Sat_Char_Data%Rayl_harmonic_bias_coeff_A)
-    IF (PrintAll .or. (s .le. 1) ) THEN
-       step = 1
-    ELSE
-       step = s-1
-    END IF
-    do i=1,s,step
-       write(str_cntr4,"(i4.4)",err=997) i
-       call SetFAdoFull_or_Missing(Sat_Char_Data%Rayl_harmonic_bias_coeff_A(i), &
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Rayl_harmonic_bias_coeff_A("//&
-            trim(str_cntr4)//") = "//trim(str_FAdoxy)
-    enddo
-    !  #]
-    !  #[ asciiwrite Rayl_harmonic_bias_coeff_B
-    s = size(Sat_Char_Data%Rayl_harmonic_bias_coeff_B)
-    IF (PrintAll .or. (s .le. 1) ) THEN
-       step = 1
-    ELSE
-       step = s-1
-    END IF
-    do i=1,s,step
-       write(str_cntr4,"(i4.4)",err=997) i
-       call SetFAdoFull_or_Missing(Sat_Char_Data%Rayl_harmonic_bias_coeff_B(i), &
-                                   str_FAdoxy,error_flag)
-       if (error_flag .ne. no_error) return
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Rayl_harmonic_bias_coeff_B("//&
-            trim(str_cntr4)//") = "//trim(str_FAdoxy)
-    enddo
-    !  #]
+    call SetFAdoFull_or_Missing(Sat_Char_Data%Rayleigh_Time_In_Memory_Zone, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayleigh_Time_In_Memory_Zone = "//trim(str_FAdoxy)//" [s]"
 
-    write(fileunit,"(a)",err=999) "ENDREALACC"
-
-    return
-
-997 call logmsg(log_error,"conversion error in AsciiWrite_Sat_Char_Data: "//&
-                "could not convert the counter i to a 4 char string ..")
-    error_flag = error_writing_file
+    write(fileunit,"(a)",err=999) "ENDREALACC"    
+    
     return
 
 998 call logmsg(log_error,"conversion error in AsciiWrite_Sat_Char_Data: "//&
@@ -3865,20 +3762,17 @@ contains
 
   end subroutine AsciiWrite_Sat_Char_Data
     !  #]
-  subroutine Read_Sat_Char_Data(Sat_Char_Data,fileunit,NF_Order_Max,error_flag)
+  subroutine Read_Sat_Char_Data(Sat_Char_Data,fileunit,error_flag)
     !  #[
     TYPE(Sat_Char_Data_type), &
                      intent(out) :: Sat_Char_Data ! result
     !integer,         intent(in)  :: fileunit      ! input
     TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
-    integer(IntAul), intent(in)  :: NF_Order_Max  ! input (found in SPH)
     integer,         intent(out) :: error_flag    ! result
 
     ! local variables
-    integer(IntAul)   :: value_IntAul
     integer           :: i,s
     real(FAdoxy)      :: value_FAdoxy
-    character(len=30) :: txt1, txt2
 
     error_flag = no_error
 
@@ -3899,75 +3793,26 @@ contains
       Sat_Char_Data%Tripod_Obscur_Corr(i) = value_FAdoxy
     enddo
 
-    call read_IntAul_from_bin_file(fileunit, value_IntAul, error_flag)
+    ! Radiometric_Gain_Mie
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
     IF (error_flag .ne. no_error) return
-    Sat_Char_Data%NF_Order = value_IntAul
-    IF (Sat_Char_Data%NF_Order .ne. NF_Order_Max) THEN
-       write(txt1,*,err=996) Sat_Char_Data%NF_Order
-       write(txt2,*,err=997) NF_Order_Max
-       call logmsg(log_error,"ERROR in Read_Sat_Char_Data: "//&
-            "NF_Order found in Sat_Char_Data differs from SPH "//&
-            "Sat_Char_Data%NF_Order = "//trim(adjustl(txt1))//&
-            " SPH%NF_Order_Max       = "//trim(adjustl(txt2)))
-       error_flag = error_reading_file
-       return
-    END IF
+    Sat_Char_Data%Radiometric_Gain_Mie = value_FAdoxy
+    
+    ! Radiometric_Gain_Rayleigh
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Sat_Char_Data%Radiometric_Gain_Rayleigh = value_FAdoxy
+    
+    ! Mie_Time_In_Memory_Zone    
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Sat_Char_Data%Mie_Time_In_Memory_Zone = value_FAdoxy
+    
+    ! Rayleigh_Time_In_Memory_Zone    
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    Sat_Char_Data%Rayleigh_Time_In_Memory_Zone = value_FAdoxy    
 
-    ! this is required because the structure found in the file cannot hold more
-    ! than 1024 elements
-    if (Sat_Char_Data%NF_Order .gt. max_nr_of_harmonic_bias_coeff) then
-       write(txt1,*,err=998) max_nr_of_harmonic_bias_coeff
-       write(txt2,*,err=999) Sat_Char_Data%NF_Order
-       call logmsg(log_error,"ERROR in Read_Sat_Char_Data: "//&
-            "NF_Order may never exceed max_nr_of_harmonic_bias_coeff = "//&
-            trim(adjustl(txt1))//&
-            "but the current value seems to be: "//trim(adjustl(txt2)))
-       error_flag = error_reading_file
-       return
-    end if
-
-    s = int(NF_Order_Max+1_IntAul)
-    do i = 1, s
-      call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-      IF (error_flag .ne. no_error) return
-      Sat_Char_Data%Mie_harmonic_bias_coeff_A(i) = value_FAdoxy
-    enddo
-    do i = 1, s
-      call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-      IF (error_flag .ne. no_error) return
-      Sat_Char_Data%Mie_harmonic_bias_coeff_B(i) = value_FAdoxy
-    enddo
-    do i = 1, s
-      call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-      IF (error_flag .ne. no_error) return
-      Sat_Char_Data%Rayl_harmonic_bias_coeff_A(i) = value_FAdoxy
-    enddo
-    do i = 1, s
-      call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
-      IF (error_flag .ne. no_error) return
-      Sat_Char_Data%Rayl_harmonic_bias_coeff_B(i) = value_FAdoxy
-    enddo
-
-    return
-
-996 call logmsg(log_error,"ERROR in Read_Sat_Char_Data: could not convert "//&
-         "the integer Sat_Char_Data%NF_Order to string.")
-    error_flag = error_programming
-    return
-
-997 call logmsg(log_error,"ERROR in Read_Sat_Char_Data: could not convert "//&
-         "the integer NF_Order_Max to string.")
-    error_flag = error_programming
-    return
-
-998 call logmsg(log_error,"ERROR in Read_Sat_Char_Data: could not convert "//&
-         "the integer Sat_Char_Data%NF_Order to string.")
-    error_flag = error_programming
-    return
-
-999 call logmsg(log_error,"ERROR in Read_Sat_Char_Data: could not convert "//&
-         "the integer Sat_Char_Data%NF_Order to string.")
-    error_flag = error_programming
     return
 
   end subroutine Read_Sat_Char_Data
@@ -4002,32 +3847,26 @@ contains
       IF (error_flag .ne. no_error) return
     enddo
 
-    call write_IntAul_to_bin_file(fileunit, &
-              Sat_Char_Data%NF_Order, error_flag)
+    ! Radiometric_Gain_Mie
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Sat_Char_Data%Radiometric_Gain_Mie, error_flag)
     IF (error_flag .ne. no_error) return
-
-    s = size(Sat_Char_Data%Mie_harmonic_bias_coeff_A)
-    do i = 1, s
-      call write_FAdoxy_to_bin_file(fileunit, &
-                Sat_Char_Data%Mie_harmonic_bias_coeff_A(i), error_flag)
-      IF (error_flag .ne. no_error) return
-    enddo
-    do i = 1, s
-      call write_FAdoxy_to_bin_file(fileunit, &
-                Sat_Char_Data%Mie_harmonic_bias_coeff_B(i), error_flag)
-      IF (error_flag .ne. no_error) return
-    enddo
-    do i = 1, s
-      call write_FAdoxy_to_bin_file(fileunit, &
-                Sat_Char_Data%Rayl_harmonic_bias_coeff_A(i), error_flag)
-      IF (error_flag .ne. no_error) return
-    enddo
-    do i = 1, s
-      call write_FAdoxy_to_bin_file(fileunit, &
-                Sat_Char_Data%Rayl_harmonic_bias_coeff_B(i), error_flag)
-      IF (error_flag .ne. no_error) return
-    enddo
-
+    
+    ! Radiometric_Gain_Rayleigh
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Sat_Char_Data%Radiometric_Gain_Rayleigh, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Mie_Time_In_Memory_Zone
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Sat_Char_Data%Mie_Time_In_Memory_Zone, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Rayleigh_Time_In_Memory_Zone
+    call write_FAdoxy_to_bin_file(fileunit, &
+              Sat_Char_Data%Rayleigh_Time_In_Memory_Zone, error_flag)
+    IF (error_flag .ne. no_error) return
+        
   end subroutine Write_Sat_Char_Data
     !  #]
   function GetByteSize_Sat_Char_Data(Sat_Char_Data) result(c_bytesize)
@@ -4039,21 +3878,559 @@ contains
                  GetByteSize_Err_Quant() + &                           ! 56 (56)
                  c_bytelen_FAdoxy*&                                    !  8*
                     size(Sat_Char_Data%Tripod_Obscur_Corr) + &         ! 16
-                 c_bytelen_IntAul + &                                  !  4 (8)
-                 c_bytelen_FAdoxy*&                                    !  8*
-                    size(Sat_Char_Data%Mie_harmonic_bias_coeff_A) + &  !  1024
-                 c_bytelen_FAdoxy*&                                    !  8*
-                    size(Sat_Char_Data%Mie_harmonic_bias_coeff_B) + &  !  1024
-                 c_bytelen_FAdoxy*&                                    !  8*
-                    size(Sat_Char_Data%Rayl_harmonic_bias_coeff_A) + & !  1024
-                 c_bytelen_FAdoxy*&                                    !  8*
-                    size(Sat_Char_Data%Rayl_harmonic_bias_coeff_B)     !  1024
+                 c_bytelen_FAdoxy*4                                    ! 32
 
     ! typical sizes
-    ! memory size = 8+56+8*16+8+4*8*1024 = 32968 bytes
-    ! file   size = 8+56+8*16+4+4*8*1024 = 32964 bytes
+    ! memory size = 8+56+8*16+8*4 = 224 bytes
+    ! file   size = 8+56+8*16+8*4 = 224 bytes
     
   end function GetByteSize_Sat_Char_Data
+    !  #]
+  !---------------------------------
+  subroutine Init_HBE_Char_Data(HBE_Char_Data,NF_Order,error_flag)
+    !  #[
+    TYPE(HBE_Char_Data_type), intent(out) :: HBE_Char_Data
+    integer(IntAul),          intent(in)  :: NF_Order
+    integer,                  intent(out) :: error_flag
+
+    ! local variables
+    integer :: AllocStat, size
+    character(len=30) :: txt1, txt2
+
+    error_flag = no_error
+
+    HBE_Char_Data%NF_Order = missing_indicator_IntAul
+
+    if (NF_Order+1 .gt. max_nr_of_harmonic_bias_coeff) then
+       write(txt1,*,err=998) max_nr_of_harmonic_bias_coeff-1
+       write(txt2,*,err=999) NF_Order
+       call logmsg(log_error,"ERROR in Init_HBE_Char_Data: "//&
+            "value of NF_Order should never be larger than: "//&
+            trim(adjustl(txt1))//" but it seems to be: "//trim(adjustl(txt2)))
+       error_flag = error_programming
+       return
+    end if
+
+    if (NF_Order .gt. 0 ) then
+       size = int(NF_Order+1_IntAul)
+       allocate(HBE_Char_Data%Mie_harmonic_bias_coeff_A( size),&
+                HBE_Char_Data%Mie_harmonic_bias_coeff_B( size),&
+                HBE_Char_Data%Rayl_harmonic_bias_coeff_A(size),&
+                HBE_Char_Data%Rayl_harmonic_bias_coeff_B(size),&
+                stat=AllocStat)
+       if (AllocStat .ne. 0) then
+          call logmsg(log_error,"Allocation error in Init_HBE_Char_Data")
+          error_flag = error_allocate
+          return
+       end if
+
+       HBE_Char_Data%Mie_harmonic_bias_coeff_A(:)  = missing_indicator_FAdoxy
+       HBE_Char_Data%Mie_harmonic_bias_coeff_B(:)  = missing_indicator_FAdoxy
+       HBE_Char_Data%Rayl_harmonic_bias_coeff_A(:) = missing_indicator_FAdoxy
+       HBE_Char_Data%Rayl_harmonic_bias_coeff_B(:) = missing_indicator_FAdoxy
+    else
+       nullify(HBE_Char_Data%Mie_harmonic_bias_coeff_A, &
+               HBE_Char_Data%Mie_harmonic_bias_coeff_B, &
+               HBE_Char_Data%Rayl_harmonic_bias_coeff_A, &
+               HBE_Char_Data%Rayl_harmonic_bias_coeff_B)
+    end if
+    
+    return
+
+998 call logmsg(log_error,"ERROR in Init_HBE_Char_Data: could not convert "//&
+         "the integer 'max_nr_of_harmonic_bias_coeff-1' to string.")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in Init_HBE_Char_Data: could not convert "//&
+         "the integer NF_Order to string.")
+    error_flag = error_programming
+    return
+
+  end subroutine Init_HBE_Char_Data
+    !  #]
+  subroutine Delete_HBE_Char_Data(HBE_Char_Data)
+    !  #[
+    TYPE(HBE_Char_Data_type), intent(inout) :: HBE_Char_Data
+
+    if (associated(HBE_Char_Data%Mie_harmonic_bias_coeff_A)) &
+         deallocate(HBE_Char_Data%Mie_harmonic_bias_coeff_A)
+    if (associated(HBE_Char_Data%Mie_harmonic_bias_coeff_B)) &
+         deallocate(HBE_Char_Data%Mie_harmonic_bias_coeff_B)
+    if (associated(HBE_Char_Data%Rayl_harmonic_bias_coeff_A)) &
+         deallocate(HBE_Char_Data%Rayl_harmonic_bias_coeff_A)
+    if (associated(HBE_Char_Data%Rayl_harmonic_bias_coeff_B)) &
+         deallocate(HBE_Char_Data%Rayl_harmonic_bias_coeff_B)
+
+  end subroutine Delete_HBE_Char_Data
+    !  #]
+  subroutine Print_HBE_Char_Data(HBE_Char_Data, prefix, PrintAll, error_flag)
+    !  #[
+    TYPE(HBE_Char_Data_type), intent(in)  :: HBE_Char_Data ! input
+    character(len=*),         intent(in)  :: prefix        ! input
+    logical,                  intent(in)  :: PrintAll      ! input
+    integer,                  intent(out) :: error_flag    ! output
+
+    call AsciiWrite_HBE_Char_Data(HBE_Char_Data, fileunit_stdout, &
+                                  prefix, PrintAll, error_flag)
+
+  end subroutine Print_HBE_Char_Data
+    !  #]
+  subroutine AsciiWrite_HBE_Char_Data(HBE_Char_Data, fileunit, &
+                                      prefix, PrintAll, error_flag)
+    !  #[
+    TYPE(HBE_Char_Data_type), intent(in)  :: HBE_Char_Data ! input
+    integer,                  intent(in)  :: fileunit      ! input
+    character(len=*),         intent(in)  :: prefix        ! input
+    logical,                  intent(in)  :: PrintAll      ! input
+    integer,                  intent(out) :: error_flag    ! output
+
+    ! local variables
+    integer                           :: i,s,step
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+    character(len=maxlen_IntAul)      :: str_IntAul
+    character(len=4)                  :: str_cntr4
+
+    error_flag = no_error
+
+    call SetIntAul_or_Missing(HBE_Char_Data%NF_Order, &
+                              str_IntAul,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%NF_Order         = "//trim(str_IntAul)
+
+    ! the safety check, to ensure the amount of fourier oders
+    ! never exceeds a value of max_nr_of_harmonic_bias_coeff=1024
+    ! has been moved to Init_HBE_Char_Data
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    !  #[ asciiwrite Mie_harmonic_bias_coeff_A
+    s = size(HBE_Char_Data%Mie_harmonic_bias_coeff_A)
+    IF (PrintAll .or. (s .le. 1) ) THEN
+       step = 1
+    ELSE
+       step = s-1
+    END IF
+    do i=1,s,step
+       write(str_cntr4,"(i4.4)",err=997) i
+       call SetFAdoFull_or_Missing(HBE_Char_Data%Mie_harmonic_bias_coeff_A(i), &
+                                   str_FAdoxy,error_flag)
+       if (error_flag .ne. no_error) return
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Mie_harmonic_bias_coeff_A("//&
+            trim(str_cntr4)//") = "//trim(str_FAdoxy)
+    enddo
+    !  #]
+    !  #[ asciiwrite Mie_harmonic_bias_coeff_B
+    s = size(HBE_Char_Data%Mie_harmonic_bias_coeff_B)
+    IF (PrintAll .or. (s .le. 1) ) THEN
+       step = 1
+    ELSE
+       step = s-1
+    END IF
+    do i=1,s,step
+       write(str_cntr4,"(i4.4)",err=997) i
+       call SetFAdoFull_or_Missing(HBE_Char_Data%Mie_harmonic_bias_coeff_B(i), &
+                                   str_FAdoxy,error_flag)
+       if (error_flag .ne. no_error) return
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Mie_harmonic_bias_coeff_B("//&
+            trim(str_cntr4)//") = "//trim(str_FAdoxy)
+    enddo
+    !  #]
+    !  #[ asciiwrite Rayl_harmonic_bias_coeff_A
+    s = size(HBE_Char_Data%Rayl_harmonic_bias_coeff_A)
+    IF (PrintAll .or. (s .le. 1) ) THEN
+       step = 1
+    ELSE
+       step = s-1
+    END IF
+    do i=1,s,step
+       write(str_cntr4,"(i4.4)",err=997) i
+       call SetFAdoFull_or_Missing(HBE_Char_Data%Rayl_harmonic_bias_coeff_A(i), &
+                                   str_FAdoxy,error_flag)
+       if (error_flag .ne. no_error) return
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Rayl_harmonic_bias_coeff_A("//&
+            trim(str_cntr4)//") = "//trim(str_FAdoxy)
+    enddo
+    !  #]
+    !  #[ asciiwrite Rayl_harmonic_bias_coeff_B
+    s = size(HBE_Char_Data%Rayl_harmonic_bias_coeff_B)
+    IF (PrintAll .or. (s .le. 1) ) THEN
+       step = 1
+    ELSE
+       step = s-1
+    END IF
+    do i=1,s,step
+       write(str_cntr4,"(i4.4)",err=997) i
+       call SetFAdoFull_or_Missing(HBE_Char_Data%Rayl_harmonic_bias_coeff_B(i), &
+                                   str_FAdoxy,error_flag)
+       if (error_flag .ne. no_error) return
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Rayl_harmonic_bias_coeff_B("//&
+            trim(str_cntr4)//") = "//trim(str_FAdoxy)
+    enddo
+    !  #]
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
+
+997 call logmsg(log_error,"conversion error in AsciiWrite_HBE_Char_Data: "//&
+                "could not convert the counter i to a 4 char string ..")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_HBE_Char_Data: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_HBE_Char_Data
+    !  #]
+  subroutine Read_HBE_Char_Data(HBE_Char_Data,fileunit,NF_Order_Max,error_flag)
+    !  #[
+    TYPE(HBE_Char_Data_type), &
+                     intent(out) :: HBE_Char_Data ! result
+    !integer,         intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
+    integer(IntAul), intent(in)  :: NF_Order_Max  ! input (found in SPH)
+    integer,         intent(out) :: error_flag    ! result
+
+    ! local variables
+    integer(IntAul)   :: value_IntAul
+    integer           :: i,s
+    real(FAdoxy)      :: value_FAdoxy
+    character(len=30) :: txt1, txt2
+
+    error_flag = no_error
+
+    call read_IntAul_from_bin_file(fileunit, value_IntAul, error_flag)
+    IF (error_flag .ne. no_error) return
+    HBE_Char_Data%NF_Order = value_IntAul
+    IF (HBE_Char_Data%NF_Order .ne. NF_Order_Max) THEN
+       write(txt1,*,err=996) HBE_Char_Data%NF_Order
+       write(txt2,*,err=997) NF_Order_Max
+       call logmsg(log_error,"ERROR in Read_HBE_Char_Data: "//&
+            "NF_Order found in HBE_Char_Data differs from SPH "//&
+            "HBE_Char_Data%NF_Order = "//trim(adjustl(txt1))//&
+            " SPH%NF_Order_Max       = "//trim(adjustl(txt2)))
+       error_flag = error_reading_file
+       return
+    END IF
+
+    ! this is required because the structure found in the file cannot hold more
+    ! than 1024 elements
+    if (HBE_Char_Data%NF_Order .gt. max_nr_of_harmonic_bias_coeff) then
+       write(txt1,*,err=998) max_nr_of_harmonic_bias_coeff
+       write(txt2,*,err=999) HBE_Char_Data%NF_Order
+       call logmsg(log_error,"ERROR in HBE_Sat_Char_Data: "//&
+            "NF_Order may never exceed max_nr_of_harmonic_bias_coeff = "//&
+            trim(adjustl(txt1))//&
+            "but the current value seems to be: "//trim(adjustl(txt2)))
+       error_flag = error_reading_file
+       return
+    end if
+
+    s = int(NF_Order_Max+1_IntAul)
+    do i = 1, s
+      call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+      IF (error_flag .ne. no_error) return
+      HBE_Char_Data%Mie_harmonic_bias_coeff_A(i) = value_FAdoxy
+    enddo
+    do i = 1, s
+      call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+      IF (error_flag .ne. no_error) return
+      HBE_Char_Data%Mie_harmonic_bias_coeff_B(i) = value_FAdoxy
+    enddo
+    do i = 1, s
+      call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+      IF (error_flag .ne. no_error) return
+      HBE_Char_Data%Rayl_harmonic_bias_coeff_A(i) = value_FAdoxy
+    enddo
+    do i = 1, s
+      call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+      IF (error_flag .ne. no_error) return
+      HBE_Char_Data%Rayl_harmonic_bias_coeff_B(i) = value_FAdoxy
+    enddo
+
+    return
+
+996 call logmsg(log_error,"ERROR in Read_HBE_Char_Data: could not convert "//&
+         "the integer HBE_Char_Data%NF_Order to string.")
+    error_flag = error_programming
+    return
+
+997 call logmsg(log_error,"ERROR in Read_HBE_Char_Data: could not convert "//&
+         "the integer NF_Order_Max to string.")
+    error_flag = error_programming
+    return
+
+998 call logmsg(log_error,"ERROR in Read_HBE_Char_Data: could not convert "//&
+         "the integer HBE_Char_Data%NF_Order to string.")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in Read_HBE_Char_Data: could not convert "//&
+         "the integer HBE_Char_Data%NF_Order to string.")
+    error_flag = error_programming
+    return
+
+  end subroutine Read_HBE_Char_Data 
+    !  #]
+  subroutine Write_HBE_Char_Data(HBE_Char_Data,fileunit,error_flag)
+    !  #[
+    TYPE(HBE_Char_Data_type), &
+                     intent(in)  :: HBE_Char_Data ! input
+    !integer,         intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
+    integer,         intent(out) :: error_flag    ! result
+
+    ! local variables
+    integer         :: i,s
+
+    error_flag = no_error
+
+    call write_IntAul_to_bin_file(fileunit, &
+              HBE_Char_Data%NF_Order, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    s = size(HBE_Char_Data%Mie_harmonic_bias_coeff_A)
+    do i = 1, s
+      call write_FAdoxy_to_bin_file(fileunit, &
+                HBE_Char_Data%Mie_harmonic_bias_coeff_A(i), error_flag)
+      IF (error_flag .ne. no_error) return
+    enddo
+    do i = 1, s
+      call write_FAdoxy_to_bin_file(fileunit, &
+                HBE_Char_Data%Mie_harmonic_bias_coeff_B(i), error_flag)
+      IF (error_flag .ne. no_error) return
+    enddo
+    do i = 1, s
+      call write_FAdoxy_to_bin_file(fileunit, &
+                HBE_Char_Data%Rayl_harmonic_bias_coeff_A(i), error_flag)
+      IF (error_flag .ne. no_error) return
+    enddo
+    do i = 1, s
+      call write_FAdoxy_to_bin_file(fileunit, &
+                HBE_Char_Data%Rayl_harmonic_bias_coeff_B(i), error_flag)
+      IF (error_flag .ne. no_error) return
+    enddo
+
+  end subroutine Write_HBE_Char_Data
+    !  #]
+  function GetByteSize_HBE_Char_Data(HBE_Char_Data) result(c_bytesize)
+    !  #[
+    TYPE(HBE_Char_Data_type), intent(in) :: HBE_Char_Data ! result
+    integer :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_IntAul + &                                  !  4 (8)
+                 c_bytelen_FAdoxy*&                                    !  8*
+                    size(HBE_Char_Data%Mie_harmonic_bias_coeff_A) + &  !  1024
+                 c_bytelen_FAdoxy*&                                    !  8*
+                    size(HBE_Char_Data%Mie_harmonic_bias_coeff_B) + &  !  1024
+                 c_bytelen_FAdoxy*&                                    !  8*
+                    size(HBE_Char_Data%Rayl_harmonic_bias_coeff_A) + & !  1024
+                 c_bytelen_FAdoxy*&                                    !  8*
+                    size(HBE_Char_Data%Rayl_harmonic_bias_coeff_B)     !  1024
+
+    ! typical sizes
+    ! memory size = 8+4*8*1024 = 32776 bytes
+    ! file   size = 4+4*8*1024 = 32772 bytes
+    
+  end function GetByteSize_HBE_Char_Data    
+    !  #]
+  !---------------------------------
+  subroutine Init_RDB_Char_Data(RDB_Char_Data)
+    !  #[
+    TYPE(RDB_Char_Data_type), intent(out) :: RDB_Char_Data
+
+    RDB_Char_Data%Rayleigh_Slope_OffNadir = missing_indicator_FAdoxy
+    RDB_Char_Data%Mie_Slope_OffNadir = missing_indicator_FAdoxy 
+    RDB_Char_Data%Rayleigh_Slope_Nadir = missing_indicator_FAdoxy
+    RDB_Char_Data%Mie_Slope_Nadir = missing_indicator_FAdoxy
+    RDB_Char_Data%Zero_Reference_Range_OffNadir = missing_indicator_FAdoxy
+    RDB_Char_Data%Zero_Reference_Range_Nadir = missing_indicator_FAdoxy   
+        
+    return
+
+  end subroutine Init_RDB_Char_Data  
+    !  #]
+  subroutine Print_RDB_Char_Data(RDB_Char_Data, prefix, error_flag)
+    !  #[
+    TYPE(RDB_Char_Data_type), intent(in)  :: RDB_Char_Data ! input
+    character(len=*),         intent(in)  :: prefix        ! input
+    integer,                  intent(out) :: error_flag    ! output
+
+    call AsciiWrite_RDB_Char_Data(RDB_Char_Data, fileunit_stdout, &
+                                  prefix, error_flag)
+
+  end subroutine Print_RDB_Char_Data
+    !  #]
+  subroutine AsciiWrite_RDB_Char_Data(RDB_Char_Data, fileunit, &
+                                      prefix, error_flag)
+    !  #[
+    TYPE(RDB_Char_Data_type), intent(in)  :: RDB_Char_Data ! input
+    integer,                  intent(in)  :: fileunit      ! input
+    character(len=*),         intent(in)  :: prefix        ! input
+    integer,                  intent(out) :: error_flag    ! output
+
+    ! local variables
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+
+    error_flag = no_error
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(RDB_Char_Data%Rayleigh_Slope_OffNadir, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayleigh_Slope_OffNadir = "//trim(str_FAdoxy)//" [MHz/km]"
+
+    call SetFAdoFull_or_Missing(RDB_Char_Data%Mie_Slope_OffNadir, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Slope_OffNadir = "//trim(str_FAdoxy)//" [MHz/km]"
+
+    call SetFAdoFull_or_Missing(RDB_Char_Data%Rayleigh_Slope_Nadir, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayleigh_Slope_Nadir = "//trim(str_FAdoxy)//" [MHz/km]"
+
+    call SetFAdoFull_or_Missing(RDB_Char_Data%Mie_Slope_Nadir, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Slope_Nadir = "//trim(str_FAdoxy)//" [MHz/km]"
+
+    call SetFAdoFull_or_Missing(RDB_Char_Data%Zero_Reference_Range_OffNadir, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Zero_Reference_Range_OffNadir = "//trim(str_FAdoxy)//" [km]"
+
+    call SetFAdoFull_or_Missing(RDB_Char_Data%Zero_Reference_Range_Nadir, &
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Zero_Reference_Range_Nadir = "//trim(str_FAdoxy)//" [km]"
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"   
+    
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Sat_Char_Data: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_RDB_Char_Data 
+    !  #]
+  subroutine Read_RDB_Char_Data(RDB_Char_Data,fileunit,error_flag)
+    !  #[
+    TYPE(RDB_Char_Data_type), &
+                     intent(out) :: RDB_Char_Data ! result
+    !integer,         intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
+    integer,         intent(out) :: error_flag    ! result
+
+    ! local variables
+    real(FAdoxy)      :: value_FAdoxy
+
+    error_flag = no_error
+    
+    ! Rayleigh_Slope_OffNadir
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    RDB_Char_Data%Rayleigh_Slope_OffNadir = value_FAdoxy
+    
+    ! Mie_Slope_OffNadir
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    RDB_Char_Data%Mie_Slope_OffNadir = value_FAdoxy  
+    
+    ! Rayleigh_Slope_Nadir
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    RDB_Char_Data%Rayleigh_Slope_Nadir = value_FAdoxy
+    
+    ! Mie_Slope_Nadir
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    RDB_Char_Data%Mie_Slope_Nadir = value_FAdoxy
+    
+     ! Zero_Reference_Range_OffNadir
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    RDB_Char_Data%Zero_Reference_Range_OffNadir = value_FAdoxy     
+    
+    ! Zero_Reference_Range_Nadir
+    call read_FAdoxy_from_bin_file(fileunit, value_FAdoxy, error_flag)
+    IF (error_flag .ne. no_error) return
+    RDB_Char_Data%Zero_Reference_Range_Nadir = value_FAdoxy  
+
+    return
+
+  end subroutine Read_RDB_Char_Data 
+    !  #]
+  subroutine Write_RDB_Char_Data(RDB_Char_Data,fileunit,error_flag)
+    !  #[
+    TYPE(RDB_Char_Data_type), &
+                     intent(in)  :: RDB_Char_Data ! input
+    !integer,         intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
+    integer,         intent(out) :: error_flag    ! result
+
+    error_flag = no_error
+    
+    ! Rayleigh_Slope_OffNadir
+    call write_FAdoxy_to_bin_file(fileunit, &
+              RDB_Char_Data%Rayleigh_Slope_OffNadir, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Mie_Slope_OffNadir
+    call write_FAdoxy_to_bin_file(fileunit, &
+              RDB_Char_Data%Mie_Slope_OffNadir, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Rayleigh_Slope_Nadir
+    call write_FAdoxy_to_bin_file(fileunit, &
+              RDB_Char_Data%Rayleigh_Slope_Nadir, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Mie_Slope_Nadir
+    call write_FAdoxy_to_bin_file(fileunit, &
+              RDB_Char_Data%Mie_Slope_Nadir, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    ! Zero_Reference_Range_OffNadir
+    call write_FAdoxy_to_bin_file(fileunit, &
+              RDB_Char_Data%Zero_Reference_Range_OffNadir, error_flag)
+    IF (error_flag .ne. no_error) return 
+    
+    ! Zero_Reference_Range_Nadir
+    call write_FAdoxy_to_bin_file(fileunit, &
+              RDB_Char_Data%Zero_Reference_Range_Nadir, error_flag)
+    IF (error_flag .ne. no_error) return    
+
+  end subroutine Write_RDB_Char_Data
+    !  #]
+  function GetByteSize_RDB_Char_Data() result(c_bytesize)
+    !  #[
+    integer :: c_bytesize ! result
+
+    c_bytesize = c_bytelen_FAdoxy*6 !  6 items in total
+
+    ! typical sizes
+    ! memory size = 6*8 = 48 bytes
+    ! file   size = 6*8 = 48 bytes
+    
+  end function GetByteSize_RDB_Char_Data
     !  #]
   !---------------------------------
   subroutine Init_L1B_Char_Data(L1B_Char_Data,NF_Order,error_flag)
@@ -4062,9 +4439,14 @@ contains
     integer(IntAul),          intent(in)  :: NF_Order
     integer,                  intent(out) :: error_flag
 
-    call Init_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data,NF_Order,error_flag)
+    call Init_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data,error_flag)
+    if (error_flag .ne. no_error) return
+    
+    call Init_HBE_Char_Data(L1B_Char_Data%HBE_Char_Data,NF_Order,error_flag)
     if (error_flag .ne. no_error) return
 
+    call Init_RDB_Char_Data(L1B_Char_Data%RDB_Char_Data)
+    
     call Init_Mie_Resp_Calib_Data(L1B_Char_Data%Mie_Resp_Calib_Data)
     call Init_Rayl_Resp_Calib_Data(L1B_Char_Data%Rayl_Resp_Calib_Data)
 
@@ -4094,7 +4476,7 @@ contains
     !  #[
     TYPE(L1B_Char_Data_type), intent(inout) :: L1B_Char_Data
 
-    call Delete_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data)
+    call Delete_HBE_Char_Data(L1B_Char_Data%HBE_Char_Data)
     call Delete_Mie_Resp_Calib_Data(L1B_Char_Data%Mie_Resp_Calib_Data)
     call Delete_Rayl_Resp_Calib_Data(L1B_Char_Data%Rayl_Resp_Calib_Data)
 
@@ -4125,6 +4507,14 @@ contains
     call AsciiWrite_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data, fileunit, &
               trim(prefix)//"%Sat_Char_Data", PrintAll, error_flag)
     if (error_flag .ne. no_error) return
+    
+    call AsciiWrite_HBE_Char_Data(L1B_Char_Data%HBE_Char_Data, fileunit, &
+              trim(prefix)//"%HBE_Char_Data", PrintAll, error_flag)
+    if (error_flag .ne. no_error) return
+    
+    call AsciiWrite_RDB_Char_Data(L1B_Char_Data%RDB_Char_Data, fileunit, &
+              trim(prefix)//"%RDB_Char_Data", error_flag)
+    if (error_flag .ne. no_error) return    
 
     call AsciiWrite_Mie_Resp_Calib_Data(L1B_Char_Data%Mie_Resp_Calib_Data,&
               fileunit, trim(prefix)//"%Mie_Resp_Calib_Data", PrintAll, error_flag)
@@ -4147,8 +4537,16 @@ contains
 
     error_flag = no_error
     call Read_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data, &
-                            fileunit,NF_Order_Max,error_flag)
+                            fileunit,error_flag)
     IF (error_flag .ne. no_error) return
+    
+    call Read_HBE_Char_Data(L1B_Char_Data%HBE_Char_Data, &
+                            fileunit,NF_Order_Max,error_flag)
+    IF (error_flag .ne. no_error) return 
+    
+    call Read_RDB_Char_Data(L1B_Char_Data%RDB_Char_Data, &
+                            fileunit,error_flag)
+    IF (error_flag .ne. no_error) return    
 
     call Read_Mie_Resp_Calib_Data(L1B_Char_Data%Mie_Resp_Calib_Data, &
                                   fileunit,error_flag)
@@ -4172,6 +4570,14 @@ contains
     call Write_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data, &
                              fileunit,error_flag)
     IF (error_flag .ne. no_error) return
+    
+    call Write_HBE_Char_Data(L1B_Char_Data%HBE_Char_Data, &
+                             fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    call Write_RDB_Char_Data(L1B_Char_Data%RDB_Char_Data, &
+                             fileunit,error_flag)
+    IF (error_flag .ne. no_error) return  
 
     call Write_Mie_Resp_Calib_Data(L1B_Char_Data%Mie_Resp_Calib_Data, &
                                    fileunit,error_flag)
@@ -4190,15 +4596,18 @@ contains
 
     c_bytesize = &
          GetByteSize_Sat_Char_Data(&
-                     L1B_Char_Data%Sat_Char_Data) + &       ! 32964 (32968)
+                     L1B_Char_Data%Sat_Char_Data) + &       ! 224 (224)
+         GetByteSize_HBE_Char_Data(&
+                     L1B_Char_Data%HBE_Char_Data) + &       ! 32772 (32776)                     
+         GetByteSize_RDB_Char_Data() + &                    !    48 (48)                     
          GetByteSize_Mie_Resp_Cal_Data(&
                      L1B_Char_Data%Mie_Resp_Calib_Data) + & !  3075 (3464)
          GetByteSize_Rayl_Resp_Cal_Data(&
                      L1B_Char_Data%Rayl_Resp_Calib_Data)    !  4140 (4788)
 
     ! typical sizes
-    ! memory size = 32968 + 3464 + 4788 = 41220
-    ! file   size = 32964 + 3075 + 4140 = 40179
+    ! memory size = 224 + 32776 + 48 +3464 + 4788 = 41300
+    ! file   size = 224 + 32772 + 48+ 3075 + 4140 = 40259
     
   end function GetByteSize_L1B_Char_Data
     !  #]

@@ -12,6 +12,7 @@ module AuxCal_DataStructure
   !  18-Jul-2011 J. de Kloe  make str_cntr string variable a bit larger
   !  23-Feb-2012 J. de Kloe  adapt to small interface adjustment
   !  04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !  19-Nov-2014 J. de Kloe  case change in variables that contain 'fd'
   !
   !  #]
   !  #[ modules used
@@ -54,26 +55,26 @@ module AuxCal_DataStructure
   implicit none
 
   ! see L2A IODD v2.4, sec. 4.2.3, table 42
-  TYPE Cal_Coeff_Mie_fd_type
+  TYPE Cal_Coeff_Mie_Fd_type
      real(FAdoxy) :: C2
      real(FAdoxy) :: C3
-  END TYPE Cal_Coeff_Mie_fd_type
+  END TYPE Cal_Coeff_Mie_Fd_type
 
   ! see L2A IODD v2.4, sec. 4.2.3, table 41
   TYPE Cal_Coeff_Mie_type
      real(FAdoxy) :: K_mie
-     TYPE(Cal_Coeff_Mie_fd_type), dimension(:), pointer :: Cal_Coeff_Mie_fd
+     TYPE(Cal_Coeff_Mie_Fd_type), dimension(:), pointer :: Cal_Coeff_Mie_Fd
   END TYPE Cal_Coeff_Mie_type
 
   ! see L2A IODD v2.4, sec. 4.2.3, table 40
-  TYPE Cal_Coeff_Ray_PTfd_type
+  TYPE Cal_Coeff_Ray_PTFd_type
      real(FAdoxy) :: C1
      real(FAdoxy) :: C4
-  END TYPE Cal_Coeff_Ray_PTfd_type
+  END TYPE Cal_Coeff_Ray_PTFd_type
 
   ! see L2A IODD v2.4, sec. 4.2.3, table 39
   TYPE Cal_Coeff_Ray_PT_type
-     TYPE(Cal_Coeff_Ray_PTfd_type), dimension(:), pointer :: Cal_Coeff_Ray_PTfd
+     TYPE(Cal_Coeff_Ray_PTFd_type), dimension(:), pointer :: Cal_Coeff_Ray_PTFd
   END TYPE Cal_Coeff_Ray_PT_type
 
   ! see L2A IODD v2.4, sec. 4.2.3, table 38
@@ -91,8 +92,8 @@ module AuxCal_DataStructure
   TYPE CAL_DS_Type
      integer(IntAul),          dimension(:), pointer :: P_Grid  ! [Pa]
      integer(IntAus),          dimension(:), pointer :: T_Grid  ! [10-2K]
-     integer(IntAd),           dimension(:), pointer :: fd_Grid ! [Hz]
-     integer(IntAd),           dimension(:), pointer :: F_FP    ! [Hz]
+     integer(IntAd),           dimension(:), pointer :: Fd_Grid ! [MHz]
+     integer(IntAd),           dimension(:), pointer :: F_FP    ! [MHz]
      real(FAdoxy),             dimension(:), pointer :: TA_FP   ! no unit
      real(FAdoxy),             dimension(:), pointer :: TB_FP   ! no unit
      real(FAdoxy),             dimension(:), pointer :: Tmie_FP ! no unit
@@ -126,10 +127,10 @@ module AuxCal_DataStructure
   !  #]
 contains
   !---------------------------------------------
-  subroutine Init_Cal_Coeff_Mie(Cal_Coeff_Mie, Num_fd, error_flag)
+  subroutine Init_Cal_Coeff_Mie(Cal_Coeff_Mie, Num_Fd, error_flag)
     !  #[
     TYPE(Cal_Coeff_Mie_type), intent(out) :: Cal_Coeff_Mie ! result
-    integer(IntAus),          intent(in)  :: Num_fd
+    integer(IntAus),          intent(in)  :: Num_Fd
     integer,                  intent(out) :: error_flag
 
     ! local variable
@@ -139,19 +140,19 @@ contains
 
     Cal_Coeff_Mie%K_mie = missing_indicator_FAdoxy
 
-    IF (Num_fd .eq. 0) THEN
+    IF (Num_Fd .eq. 0) THEN
        ! init the struct to hold no data
-       nullify(Cal_Coeff_Mie%Cal_Coeff_Mie_fd)
+       nullify(Cal_Coeff_Mie%Cal_Coeff_Mie_Fd)
     ELSE
-       allocate(Cal_Coeff_Mie%Cal_Coeff_Mie_fd(1:Num_fd),STAT=AllocStatus)
+       allocate(Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(1:Num_Fd),STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"Allocation failure in subroutine Init_Cal_Coeff_Mie()"
           error_flag = error_allocate
           return
        END IF
-       DO i=1,Num_fd
-          Cal_Coeff_Mie%Cal_Coeff_Mie_fd(i)%C2 = missing_indicator_FAdoxy
-          Cal_Coeff_Mie%Cal_Coeff_Mie_fd(i)%C3 = missing_indicator_FAdoxy
+       DO i=1,Num_Fd
+          Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(i)%C2 = missing_indicator_FAdoxy
+          Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(i)%C3 = missing_indicator_FAdoxy
        END DO
     END IF
 
@@ -161,8 +162,8 @@ contains
     !  #[
     TYPE(Cal_Coeff_Mie_type), intent(inout) :: Cal_Coeff_Mie
 
-    IF (associated(Cal_Coeff_Mie%Cal_Coeff_Mie_fd)) &
-         deallocate(Cal_Coeff_Mie%Cal_Coeff_Mie_fd)
+    IF (associated(Cal_Coeff_Mie%Cal_Coeff_Mie_Fd)) &
+         deallocate(Cal_Coeff_Mie%Cal_Coeff_Mie_Fd)
     
   end subroutine Delete_Cal_Coeff_Mie
     !  #]
@@ -200,10 +201,10 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) trim(prefix)//"%K_mie = "//trim(str_FAdoxy)
 
-    name = "%Cal_Coeff_Mie_fd"
-    IF (associated(Cal_Coeff_Mie%Cal_Coeff_Mie_fd)) THEN
+    name = "%Cal_Coeff_Mie_Fd"
+    IF (associated(Cal_Coeff_Mie%Cal_Coeff_Mie_Fd)) THEN
        ! get the size of the array
-       s = size(Cal_Coeff_Mie%Cal_Coeff_Mie_fd)
+       s = size(Cal_Coeff_Mie%Cal_Coeff_Mie_Fd)
        IF (PrintAll) THEN
           step = 1
        ELSE
@@ -213,13 +214,13 @@ contains
           write(str_cntr,*,err=998) i
 
           call SetFAdoFull_or_Missing(Cal_Coeff_Mie%&
-                        Cal_Coeff_Mie_fd(i)%C2,str_FAdoxy,error_flag)
+                        Cal_Coeff_Mie_Fd(i)%C2,str_FAdoxy,error_flag)
           if (error_flag .ne. no_error) return
           write(fileunit,"(a)",err=999) trim(prefix)//trim(name)//"("//&
                trim(adjustl(str_cntr))//")%C2"//trim(str_FAdoxy)
 
           call SetFAdoFull_or_Missing(Cal_Coeff_Mie%&
-                        Cal_Coeff_Mie_fd(i)%C3,str_FAdoxy,error_flag)
+                        Cal_Coeff_Mie_Fd(i)%C3,str_FAdoxy,error_flag)
           if (error_flag .ne. no_error) return
           write(fileunit,"(a)",err=999) trim(prefix)//trim(name)//"("//&
                trim(adjustl(str_cntr))//")%C3"//trim(str_FAdoxy)
@@ -250,13 +251,13 @@ contains
     integer                              :: c_bytesize ! result
 
     c_bytesize = c_bytelen_FAdoxy
-    IF (associated(Cal_Coeff_Mie%Cal_Coeff_Mie_fd)) THEN
+    IF (associated(Cal_Coeff_Mie%Cal_Coeff_Mie_Fd)) THEN
        c_bytesize = c_bytesize + &
-            int(size(Cal_Coeff_Mie%Cal_Coeff_Mie_fd)*2,IntAl) * &
+            int(size(Cal_Coeff_Mie%Cal_Coeff_Mie_Fd)*2,IntAl) * &
             c_bytelen_FAdoxy
     ELSE
        print *,"WARNING in GetByteSize_Cal_Coeff_Mie():"
-       print *,"Cal_Coeff_Mie%Cal_Coeff_Mie_fd [seems not associated]"
+       print *,"Cal_Coeff_Mie%Cal_Coeff_Mie_Fd [seems not associated]"
        print *,"determining the size of this datatruct is not possible !!"
     END IF
 
@@ -278,15 +279,15 @@ contains
     call write_FAdoxy_to_bin_file(fileunit,Cal_Coeff_Mie%K_mie,error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! write the Cal_Coeff_Mie_fd array
-    s = size(Cal_Coeff_Mie%Cal_Coeff_Mie_fd)
+    ! write the Cal_Coeff_Mie_Fd array
+    s = size(Cal_Coeff_Mie%Cal_Coeff_Mie_Fd)
     DO i=1,s
        call write_FAdoxy_to_bin_file(fileunit,&
-            Cal_Coeff_Mie%Cal_Coeff_Mie_fd(i)%C2,error_flag)
+            Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(i)%C2,error_flag)
        IF (error_flag .ne. no_error) return
 
        call write_FAdoxy_to_bin_file(fileunit,&
-            Cal_Coeff_Mie%Cal_Coeff_Mie_fd(i)%C3,error_flag)
+            Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(i)%C3,error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
@@ -308,16 +309,16 @@ contains
     call read_FAdoxy_from_bin_file(fileunit,Cal_Coeff_Mie%K_mie,error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! read the Cal_Coeff_Mie_fd array
-    s = size(Cal_Coeff_Mie%Cal_Coeff_Mie_fd)
+    ! read the Cal_Coeff_Mie_Fd array
+    s = size(Cal_Coeff_Mie%Cal_Coeff_Mie_Fd)
     DO i=1,s
 
        call read_FAdoxy_from_bin_file(fileunit,&
-            Cal_Coeff_Mie%Cal_Coeff_Mie_fd(i)%C2,error_flag)
+            Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(i)%C2,error_flag)
        IF (error_flag .ne. no_error) return
 
        call read_FAdoxy_from_bin_file(fileunit,&
-            Cal_Coeff_Mie%Cal_Coeff_Mie_fd(i)%C3,error_flag)
+            Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(i)%C3,error_flag)
        IF (error_flag .ne. no_error) return
 
     END DO
@@ -340,26 +341,26 @@ contains
                                        error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! read the Cal_Coeff_Mie_fd array
-    s = size(Cal_Coeff_Mie%Cal_Coeff_Mie_fd)
+    ! read the Cal_Coeff_Mie_Fd array
+    s = size(Cal_Coeff_Mie%Cal_Coeff_Mie_Fd)
     DO i=1,s
 
        call read_FAdoxy_from_buffbin_file(BufferedFile,&
-            Cal_Coeff_Mie%Cal_Coeff_Mie_fd(i)%C2,error_flag)
+            Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(i)%C2,error_flag)
        IF (error_flag .ne. no_error) return
 
        call read_FAdoxy_from_buffbin_file(BufferedFile,&
-            Cal_Coeff_Mie%Cal_Coeff_Mie_fd(i)%C3,error_flag)
+            Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(i)%C3,error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
   end subroutine read_CalCoeffMie_fr_buffbinfile
     !  #]
   !---------------------------------------------
-  subroutine Init_Cal_Coeff_Ray_PT(Cal_Coeff_Ray_PT, Num_fd, error_flag)
+  subroutine Init_Cal_Coeff_Ray_PT(Cal_Coeff_Ray_PT, Num_Fd, error_flag)
     !  #[
     TYPE(Cal_Coeff_Ray_PT_type), intent(out) :: Cal_Coeff_Ray_PT ! result
-    integer(IntAus),             intent(in)  :: Num_fd
+    integer(IntAus),             intent(in)  :: Num_Fd
     integer,                     intent(out) :: error_flag
 
     ! local variable
@@ -367,19 +368,19 @@ contains
 
     error_flag = no_error
 
-    IF (Num_fd .eq. 0) THEN
+    IF (Num_Fd .eq. 0) THEN
        ! init the struct to hold no data
-       nullify(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd)
+       nullify(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd)
     ELSE
-       allocate(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd(1:Num_fd),STAT=AllocStatus)
+       allocate(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd(1:Num_Fd),STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"Allocation failure in subroutine Init_Cal_Coeff_Ray_PT()"
           error_flag = error_allocate
           return
        END IF
-       DO i=1,Num_fd
-          Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd(i)%C1 = missing_indicator_FAdoxy
-          Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd(i)%C4 = missing_indicator_FAdoxy
+       DO i=1,Num_Fd
+          Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd(i)%C1 = missing_indicator_FAdoxy
+          Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd(i)%C4 = missing_indicator_FAdoxy
        END DO
     END IF
 
@@ -389,8 +390,8 @@ contains
     !  #[
     TYPE(Cal_Coeff_Ray_PT_type), intent(inout) :: Cal_Coeff_Ray_PT
 
-    IF (associated(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd)) &
-         deallocate(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd)
+    IF (associated(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd)) &
+         deallocate(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd)
     
   end subroutine Delete_Cal_Coeff_Ray_PT
     !  #]
@@ -424,10 +425,10 @@ contains
 
     error_flag = no_error
 
-    name = "%Cal_Coeff_Ray_PTfd"
-    IF (associated(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd)) THEN
+    name = "%Cal_Coeff_Ray_PTFd"
+    IF (associated(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd)) THEN
        ! get the size of the array
-       s = size(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd)
+       s = size(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd)
        IF (PrintAll) THEN
           step = 1
        ELSE
@@ -437,13 +438,13 @@ contains
           write(str_cntr,*,err=998) i
 
           call SetFAdoFull_or_Missing(Cal_Coeff_Ray_PT%&
-                        Cal_Coeff_Ray_PTfd(i)%C1,str_FAdoxy,error_flag)
+                        Cal_Coeff_Ray_PTFd(i)%C1,str_FAdoxy,error_flag)
           if (error_flag .ne. no_error) return
           write(fileunit,"(a)",err=999) trim(prefix)//trim(name)//"("//&
                trim(adjustl(str_cntr))//")%C1"//trim(str_FAdoxy)
 
           call SetFAdoFull_or_Missing(Cal_Coeff_Ray_PT%&
-                        Cal_Coeff_Ray_PTfd(i)%C4,str_FAdoxy,error_flag)
+                        Cal_Coeff_Ray_PTFd(i)%C4,str_FAdoxy,error_flag)
           if (error_flag .ne. no_error) return
           write(fileunit,"(a)",err=999) trim(prefix)//trim(name)//"("//&
                trim(adjustl(str_cntr))//")%C4"//trim(str_FAdoxy)
@@ -474,13 +475,13 @@ contains
     integer                                 :: c_bytesize ! result
 
     c_bytesize = 0
-    IF (associated(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd)) THEN
+    IF (associated(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd)) THEN
        c_bytesize = c_bytesize + &
-            int(size(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd)*2,IntAl) * &
+            int(size(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd)*2,IntAl) * &
             c_bytelen_FAdoxy
     ELSE
        print *,"WARNING in GetByteSize_Cal_Coeff_Ray_PT():"
-       print *,"Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd [seems not associated]"
+       print *,"Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd [seems not associated]"
        print *,"determining the size of this datatruct is not possible !!"
     END IF
 
@@ -500,14 +501,14 @@ contains
     error_flag = no_error
 
     ! write the Cal_Coeff_Ray_P array of structs
-    s = size(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd)
+    s = size(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd)
     DO i=1,s
        call write_FAdoxy_to_bin_file(fileunit,&
-            Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd(i)%C1,error_flag)
+            Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd(i)%C1,error_flag)
        IF (error_flag .ne. no_error) return
 
        call write_FAdoxy_to_bin_file(fileunit,&
-            Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd(i)%C4,error_flag)
+            Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd(i)%C4,error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
@@ -527,15 +528,15 @@ contains
     error_flag = no_error
 
     ! read the Cal_Coeff_Ray_PT array of structs
-    s = size(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd)
+    s = size(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd)
     DO i=1,s
 
        call read_FAdoxy_from_bin_file(fileunit,&
-            Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd(i)%C1,error_flag)
+            Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd(i)%C1,error_flag)
        IF (error_flag .ne. no_error) return
 
        call read_FAdoxy_from_bin_file(fileunit,&
-            Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd(i)%C4,error_flag)
+            Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd(i)%C4,error_flag)
        IF (error_flag .ne. no_error) return
 
     END DO
@@ -556,25 +557,25 @@ contains
     error_flag = no_error
 
     ! read the Cal_Coeff_Ray_PT array of structs
-    s = size(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd)
+    s = size(Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd)
     DO i=1,s
 
        call read_FAdoxy_from_buffbin_file(BufferedFile,&
-            Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd(i)%C1,error_flag)
+            Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd(i)%C1,error_flag)
        IF (error_flag .ne. no_error) return
 
        call read_FAdoxy_from_buffbin_file(BufferedFile,&
-            Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTfd(i)%C4,error_flag)
+            Cal_Coeff_Ray_PT%Cal_Coeff_Ray_PTFd(i)%C4,error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
   end subroutine read_CalCoeff_RayPT_buffbinfile
     !  #]
   !---------------------------------------------
-  subroutine Init_Cal_Coeff_Ray_P(Cal_Coeff_Ray_P, Num_T, Num_fd, error_flag)
+  subroutine Init_Cal_Coeff_Ray_P(Cal_Coeff_Ray_P, Num_T, Num_Fd, error_flag)
     !  #[
     TYPE(Cal_Coeff_Ray_P_type), intent(out) :: Cal_Coeff_Ray_P ! result
-    integer(IntAus),            intent(in)  :: Num_T, Num_fd
+    integer(IntAus),            intent(in)  :: Num_T, Num_Fd
     integer,                    intent(out) :: error_flag
 
     ! local variable
@@ -594,7 +595,7 @@ contains
        END IF
        DO i=1,Num_T
           call Init_Cal_Coeff_Ray_PT(Cal_Coeff_Ray_P%Cal_Coeff_Ray_PT(i),&
-                                     Num_fd, error_flag)
+                                     Num_Fd, error_flag)
           IF (error_flag .ne. no_error) return
        END DO
     END IF
@@ -769,10 +770,10 @@ contains
   end subroutine read_CalCoeff_Ray_P_buffbinfile
     !  #]
   !---------------------------------------------
-  subroutine Init_Cal_Coeff_Ray(Cal_Coeff_Ray, Num_P, Num_T, Num_fd, error_flag)
+  subroutine Init_Cal_Coeff_Ray(Cal_Coeff_Ray, Num_P, Num_T, Num_Fd, error_flag)
     !  #[
     TYPE(Cal_Coeff_Ray_type), intent(out) :: Cal_Coeff_Ray ! result
-    integer(IntAus),          intent(in)  :: Num_P, Num_T, Num_fd
+    integer(IntAus),          intent(in)  :: Num_P, Num_T, Num_Fd
     integer,                  intent(out) :: error_flag
 
     ! local variable
@@ -793,7 +794,7 @@ contains
        END IF
        DO i=1,Num_P
           call Init_Cal_Coeff_Ray_P(Cal_Coeff_Ray%Cal_Coeff_Ray_P(i),&
-                                    Num_T, Num_fd, error_flag)
+                                    Num_T, Num_Fd, error_flag)
           IF (error_flag .ne. no_error) return
        END DO
     END IF
@@ -980,10 +981,10 @@ contains
   end subroutine read_CalCoeffRay_fr_buffbinfile
     !  #]
   !---------------------------------------------
-  subroutine Init_CAL_DS(CAL_DS, Num_P, Num_T, Num_fd, Num_FP, error_flag)
+  subroutine Init_CAL_DS(CAL_DS, Num_P, Num_T, Num_Fd, Num_FP, error_flag)
     !  #[
     TYPE(CAL_DS_type), intent(out) :: CAL_DS ! result
-    integer(IntAus),   intent(in)  :: Num_P, Num_T, Num_fd, Num_FP
+    integer(IntAus),   intent(in)  :: Num_P, Num_T, Num_Fd, Num_FP
     integer,           intent(out) :: error_flag
 
     ! local variable
@@ -1019,18 +1020,18 @@ contains
        CAL_DS%T_Grid(:) = missing_indicator_IntAus
     END IF
     !  #]
-    !  #[ init the fd_Grid array
-    IF (Num_fd .eq. 0) THEN
+    !  #[ init the Fd_Grid array
+    IF (Num_Fd .eq. 0) THEN
        ! init the struct to hold no data
-       nullify(CAL_DS%fd_Grid)
+       nullify(CAL_DS%Fd_Grid)
     ELSE
-       allocate(CAL_DS%fd_Grid(1:Num_fd),STAT=AllocStatus)
+       allocate(CAL_DS%Fd_Grid(1:Num_Fd),STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"Allocation failure in subroutine Init_CAL_DS()"
           error_flag = error_allocate
           return
        END IF
-       CAL_DS%fd_Grid(:) = missing_indicator_IntAd
+       CAL_DS%Fd_Grid(:) = missing_indicator_IntAd
     END IF
     !  #]
     !  #[ init the F_FP, TA_FP, TB_FP, Tmie_FParrays
@@ -1055,10 +1056,10 @@ contains
     END IF
     !  #]
     !  #[ init the Cal_Coeff_Ray and Cal_Coeff_Ray structs
-    call Init_Cal_Coeff_Ray(CAL_DS%Cal_Coeff_Ray, Num_P, Num_T, Num_fd, &
+    call Init_Cal_Coeff_Ray(CAL_DS%Cal_Coeff_Ray, Num_P, Num_T, Num_Fd, &
                             error_flag)
     IF (error_flag .ne. no_error) return
-    call Init_Cal_Coeff_Mie(CAL_DS%Cal_Coeff_Mie, Num_fd, error_flag)
+    call Init_Cal_Coeff_Mie(CAL_DS%Cal_Coeff_Mie, Num_Fd, error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
 
@@ -1070,7 +1071,7 @@ contains
 
     IF (associated(CAL_DS%P_Grid))  deallocate(CAL_DS%P_Grid)
     IF (associated(CAL_DS%T_Grid))  deallocate(CAL_DS%T_Grid)
-    IF (associated(CAL_DS%fd_Grid)) deallocate(CAL_DS%fd_Grid)
+    IF (associated(CAL_DS%Fd_Grid)) deallocate(CAL_DS%Fd_Grid)
     IF (associated(CAL_DS%F_FP))    deallocate(CAL_DS%F_FP)
     IF (associated(CAL_DS%TA_FP))   deallocate(CAL_DS%TA_FP)
     IF (associated(CAL_DS%TB_FP))   deallocate(CAL_DS%TB_FP)
@@ -1159,11 +1160,11 @@ contains
             trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
-    !  #[ fd_Grid
-    name = "%fd_Grid"
-    IF (associated(CAL_DS%fd_Grid)) THEN
+    !  #[ Fd_Grid
+    name = "%Fd_Grid"
+    IF (associated(CAL_DS%Fd_Grid)) THEN
        ! get the size of the array
-       s = size(CAL_DS%fd_Grid)
+       s = size(CAL_DS%Fd_Grid)
        IF (PrintAll) THEN
           step = 1
        ELSE
@@ -1171,7 +1172,7 @@ contains
        END IF
        DO i=1,s,step
           write(str_cntr,*,err=998) i
-          call SetIntAd_or_Missing(CAL_DS%fd_Grid(i),str_IntAd,error_flag)
+          call SetIntAd_or_Missing(CAL_DS%Fd_Grid(i),str_IntAd,error_flag)
           if (error_flag .ne. no_error) return
           write(fileunit,"(a)",err=999) &
                trim(prefix)//trim(name)//"("//&
@@ -1332,12 +1333,12 @@ contains
        print *,"determining the size of this datatruct is not possible !!"
     END IF
 
-    IF (associated(CAL_DS%fd_Grid)) THEN
+    IF (associated(CAL_DS%Fd_Grid)) THEN
        c_bytesize = c_bytesize + &
-                    int(size(CAL_DS%fd_Grid) * c_bytelen_IntAd,IntAl)
+                    int(size(CAL_DS%Fd_Grid) * c_bytelen_IntAd,IntAl)
     ELSE
        print *,"WARNING in GetByteSize_CAL_DS():"
-       print *,"CAL_DS%fd_Grid [seems not associated]"
+       print *,"CAL_DS%Fd_Grid [seems not associated]"
        print *,"determining the size of this datatruct is not possible !!"
     END IF
 
@@ -1409,10 +1410,10 @@ contains
        IF (error_flag .ne. no_error) return
     END DO
 
-    ! write the fd_Grid array
-    s = size(CAL_DS%fd_Grid)
+    ! write the Fd_Grid array
+    s = size(CAL_DS%Fd_Grid)
     DO i=1,s
-       call write_IntAd_to_bin_file(fileunit,CAL_DS%fd_Grid(i),error_flag)
+       call write_IntAd_to_bin_file(fileunit,CAL_DS%Fd_Grid(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
@@ -1490,15 +1491,15 @@ contains
        print *,"CAL_DS%T_Grid(:) = ",CAL_DS%T_Grid(:)
     END IF
 
-    ! read the fd array
-    s = size(CAL_DS%fd_Grid)
+    ! read the Fd_grid array
+    s = size(CAL_DS%Fd_Grid)
     DO i=1,s
-       call read_IntAd_from_bin_file(fileunit,CAL_DS%fd_Grid(i),error_flag)
+       call read_IntAd_from_bin_file(fileunit,CAL_DS%Fd_Grid(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
     IF (debug) THEN
-       print *,"fd_Grid succesfully read, s=",s
-       print *,"CAL_DS%fd_Grid(:) = ",CAL_DS%fd_Grid(:)
+       print *,"Fd_Grid succesfully read, s=",s
+       print *,"CAL_DS%Fd_Grid(:) = ",CAL_DS%Fd_Grid(:)
     END IF
 
     ! read the F_FP array
@@ -1602,16 +1603,16 @@ contains
        print *,"CAL_DS%T_Grid(:) = ",CAL_DS%T_Grid(:)
     END IF
 
-    ! read the fd_Grid array
-    s = size(CAL_DS%fd_Grid)
+    ! read the Fd_Grid array
+    s = size(CAL_DS%Fd_Grid)
     DO i=1,s
-       call read_IntAd_from_buffbin_file(BufferedFile,CAL_DS%fd_Grid(i),&
+       call read_IntAd_from_buffbin_file(BufferedFile,CAL_DS%Fd_Grid(i),&
                                          error_flag)
        IF (error_flag .ne. no_error) return
     END DO
     IF (debug) THEN
-       print *,"fd_Grid succesfully read, s=",s
-       print *,"CAL_DS%fd_Grid(:) = ",CAL_DS%fd_Grid(:)
+       print *,"Fd_Grid succesfully read, s=",s
+       print *,"CAL_DS%Fd_Grid(:) = ",CAL_DS%Fd_Grid(:)
     END IF
 
     ! read the F_FP array
@@ -1702,9 +1703,9 @@ contains
     DO i=1,si
        CAL_DS%T_Grid(i) = int(i,IntAus)
     END DO
-    si = size(CAL_DS%fd_Grid)
+    si = size(CAL_DS%Fd_Grid)
     DO i=1,si
-       CAL_DS%fd_Grid(i)=i
+       CAL_DS%Fd_Grid(i)=i
     END DO
     si = size(CAL_DS%F_FP)
     DO i=1,si
@@ -1730,26 +1731,26 @@ contains
        sj=size(CAL_DS%Cal_Coeff_Ray%Cal_Coeff_Ray_P(1)%Cal_Coeff_Ray_PT)
        DO j=1,sj
           sk=size(CAL_DS%Cal_Coeff_Ray%Cal_Coeff_Ray_P(1)%&
-                         Cal_Coeff_Ray_PT(1)%Cal_Coeff_Ray_PTfd)
+                         Cal_Coeff_Ray_PT(1)%Cal_Coeff_Ray_PTFd)
           DO k=1,sk
              c=c+1
              CAL_DS%Cal_Coeff_Ray%Cal_Coeff_Ray_P(i)%&
-                  Cal_Coeff_Ray_PT(j)%Cal_Coeff_Ray_PTfd(k)%C1 = real(c,FAdoxy)
+                  Cal_Coeff_Ray_PT(j)%Cal_Coeff_Ray_PTFd(k)%C1 = real(c,FAdoxy)
              c=c+1
              CAL_DS%Cal_Coeff_Ray%Cal_Coeff_Ray_P(i)%&
-                  Cal_Coeff_Ray_PT(j)%Cal_Coeff_Ray_PTfd(k)%C4 = real(c,FAdoxy)
+                  Cal_Coeff_Ray_PT(j)%Cal_Coeff_Ray_PTFd(k)%C4 = real(c,FAdoxy)
           END DO
        END DO
     END DO
 
     c=0
     CAL_DS%Cal_Coeff_Mie%K_mie = real(c,FAdoxy)
-    si = size(CAL_DS%Cal_Coeff_Mie%Cal_Coeff_Mie_fd)
+    si = size(CAL_DS%Cal_Coeff_Mie%Cal_Coeff_Mie_Fd)
     DO i=1,si
        c=c+1
-       CAL_DS%Cal_Coeff_Mie%Cal_Coeff_Mie_fd(i)%C2 = real(c,FAdoxy)
+       CAL_DS%Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(i)%C2 = real(c,FAdoxy)
        c=c+1
-       CAL_DS%Cal_Coeff_Mie%Cal_Coeff_Mie_fd(i)%C3 = real(c,FAdoxy)
+       CAL_DS%Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(i)%C3 = real(c,FAdoxy)
     END DO
 
   end subroutine Fill_CAL_DS_with_Dummy_data
@@ -1773,9 +1774,9 @@ contains
     DO i=1,si
        IF (CAL_DS%T_Grid(i) .ne. i) error_flag = error_programming
     END DO
-    si = size(CAL_DS%fd_Grid)
+    si = size(CAL_DS%Fd_Grid)
     DO i=1,si
-       IF (CAL_DS%fd_Grid(i) .ne. i) error_flag = error_programming
+       IF (CAL_DS%Fd_Grid(i) .ne. i) error_flag = error_programming
     END DO
     si = size(CAL_DS%F_FP)
     DO i=1,si
@@ -1806,15 +1807,15 @@ contains
        sj=size(CAL_DS%Cal_Coeff_Ray%Cal_Coeff_Ray_P(1)%Cal_Coeff_Ray_PT)
        DO j=1,sj
           sk=size(CAL_DS%Cal_Coeff_Ray%Cal_Coeff_Ray_P(1)%&
-                         Cal_Coeff_Ray_PT(1)%Cal_Coeff_Ray_PTfd)
+                         Cal_Coeff_Ray_PT(1)%Cal_Coeff_Ray_PTFd)
           DO k=1,sk
              c=c+1
              diff = CAL_DS%Cal_Coeff_Ray%Cal_Coeff_Ray_P(i)%&
-                           Cal_Coeff_Ray_PT(j)%Cal_Coeff_Ray_PTfd(k)%C1 - c
+                           Cal_Coeff_Ray_PT(j)%Cal_Coeff_Ray_PTFd(k)%C1 - c
              if (abs(diff) .gt. eps) error_flag = error_programming
              c=c+1
              diff = CAL_DS%Cal_Coeff_Ray%Cal_Coeff_Ray_P(i)%&
-                           Cal_Coeff_Ray_PT(j)%Cal_Coeff_Ray_PTfd(k)%C4 - c
+                           Cal_Coeff_Ray_PT(j)%Cal_Coeff_Ray_PTFd(k)%C4 - c
              if (abs(diff) .gt. eps) error_flag = error_programming
           END DO
        END DO
@@ -1824,13 +1825,13 @@ contains
     diff = CAL_DS%Cal_Coeff_Mie%K_mie - c
     if (abs(diff) .gt. eps) error_flag = error_programming
 
-    si = size(CAL_DS%Cal_Coeff_Mie%Cal_Coeff_Mie_fd)
+    si = size(CAL_DS%Cal_Coeff_Mie%Cal_Coeff_Mie_Fd)
     DO i=1,si
        c=c+1
-       diff = CAL_DS%Cal_Coeff_Mie%Cal_Coeff_Mie_fd(i)%C2 - c
+       diff = CAL_DS%Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(i)%C2 - c
        if (abs(diff) .gt. eps) error_flag = error_programming
        c=c+1
-       diff = CAL_DS%Cal_Coeff_Mie%Cal_Coeff_Mie_fd(i)%C3 - c
+       diff = CAL_DS%Cal_Coeff_Mie%Cal_Coeff_Mie_Fd(i)%C3 - c
        if (abs(diff) .gt. eps) error_flag = error_programming
     END DO
 

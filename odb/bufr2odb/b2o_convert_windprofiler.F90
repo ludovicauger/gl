@@ -23,6 +23,7 @@ integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: variables
 integer(kind=b2o_int) :: iobs, jobs, k
 integer(kind=b2o_int) :: levels
+integer(kind=b2o_int) :: d_levels, d_height
 character(len=16) :: statid
 real(kind=b2o_double) :: height
 
@@ -38,7 +39,13 @@ case (95)
     levels = 43
 case (96)
     variables = 4
-    levels = b2o_get_int(handle, 031001)
+    if (.not.b2o_which_present(handle, (/031001, 031002/), d_levels)) then
+        call b2o_log(handle, B2O_WARNING, "Number of levels descriptor not found")
+        status = B2O_SKIP_MESSAGE
+        if (lhook) call dr_hook('b2o_convert_windprofiler',1,zhook_handle)
+        return
+    end if
+    levels = b2o_get_int(handle, d_levels)
 end select
 
 if (levels <= 0 .or. levels == ODB_MISSING_INT) then
@@ -115,9 +122,16 @@ subset_loop: do while (b2o_next_subset(handle))
 
   case (96)
 
+  if (.not.b2o_which_present(handle, (/007007, 010007/), d_height)) then
+    call b2o_log(handle, B2O_WARNING, "Height descriptor not found")
+    status = B2O_SKIP_MESSAGE
+    if (lhook) call dr_hook('b2o_convert_windprofiler',1,zhook_handle)
+    return
+  end if
+
   level_loop2: do k = 1, levels
 
-    height = b2o_get_real(handle, 007007, rank=k)
+    height = b2o_get_real(handle, d_height, rank=k)
 
     call convert(handle, 011001, g_dd)
     call convert(handle, 011002, g_ff)
@@ -162,7 +176,6 @@ subroutine convert(handle, descriptor, varno)
     body(jobs,j_varno) = varno
     body(jobs,j_vertco_type) = g_gpheight
     body(jobs,j_press) = height
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = obsvalue
     conv_body(jobs,idx_conv_body%n_datum_qcflag) = datum_qcflag
 

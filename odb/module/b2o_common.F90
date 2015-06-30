@@ -47,6 +47,7 @@ integer(kind=b2o_int), parameter :: B2O_ASSERTION_ERROR = -5
 integer(kind=b2o_int), parameter :: B2O_DECODING_ERROR = -6
 integer(kind=b2o_int), parameter :: B2O_UNRECOGNIZED_TABLE = -7
 integer(kind=b2o_int), parameter :: B2O_INTERNAL_ERROR = -8
+integer(kind=b2o_int), parameter :: B2O_VALUE_ERROR = -9
 
 integer(kind=b2o_int), parameter :: B2O_KIND_UNKNOWN = 0
 integer(kind=b2o_int), parameter :: B2O_KIND_HEADER = 1
@@ -59,12 +60,10 @@ integer(kind=b2o_int), parameter :: jsec2 =16384
 integer(kind=b2o_int), parameter :: jsec3 = 4
 integer(kind=b2o_int), parameter :: jsec4 = 2
 integer(kind=b2o_int), parameter :: jkey = 46
-integer(kind=b2o_int), parameter :: jbyte = 400000
 integer(kind=b2o_int), parameter :: B2O_BYTES_PER_WORD = 4
 integer(kind=b2o_int), parameter :: kelem = 160000 ! expected number of elements
 integer(kind=b2o_int), parameter :: jwork = 4096000
 integer(kind=b2o_int), parameter :: kvals = 4096000
-integer(kind=b2o_int), parameter :: jbufl = 5000000
 
 interface
 
@@ -104,13 +103,15 @@ type b2o_options_t
     real(kind=b2o_double) :: height_error_tolerance = 5.d0
     logical :: allsky = .false.
     logical :: verbose = .false.
-    character(len=512) :: code_mappings_file
+    character(len=512) :: code_mappings_file = ""
+    character(len=512) :: schema_file = ""
 end type
 
 type b2o_table_t
     character(len=64) :: name = ""
-    real(kind=b2o_double), dimension(:,:), pointer :: data => null()
     character(len=64), dimension(:), pointer :: column_names => null()
+    real(kind=b2o_double), dimension(:,:), pointer :: data => null()
+    real(kind=b2o_double), dimension(:), pointer :: default_values => null()
     integer(kind=b2o_int) :: rows = 0
     integer(kind=b2o_int) :: columns = 0
     integer(kind=b2o_int) :: max_rows = 0
@@ -130,9 +131,11 @@ end type
 
 type b2o_handle_t
     type(b2o_options_t) :: options
-    integer(kind=b2o_int) :: unit
-    character(len=256) :: filename
+    integer(kind=b2o_int) :: unit = 0
+    character(len=256) :: filename = ""
     logical :: is_inited = .false.
+    character(len=64), pointer :: schema(:) => null()
+
     integer(kind=b2o_int) :: subtype
     integer(kind=b2o_int) :: subsets ! number of subsets
     integer(kind=b2o_int) :: levels ! number of levels per subset
@@ -143,9 +146,11 @@ type b2o_handle_t
     integer(kind=b2o_int) :: seqno = 1
     integer(kind=b2o_int) :: message_number = 0
     integer(kind=b2o_int) :: subset_number = 0
+
     type(b2o_context_t), pointer :: context => null()
     type(b2o_table_t), pointer :: tables => null()
     type(b2o_link_t), pointer :: links => null()
+
     logical :: allsky = .false.
     logical :: is_prepared = .false.
     logical :: is_first_message = .false.
@@ -156,7 +161,8 @@ type b2o_handle_t
     integer(kind=b2o_int) :: ktdexl ! size of expanded descriptors
     integer(kind=b2o_int), pointer :: ktdlst(:) ! section 3 descriptors
 
-    integer(kind=b2o_int) :: buffer_size ! in bytes
+    integer(kind=b2o_int) :: buffer_capacity = 256 ! in bytes
+    integer(kind=b2o_int) :: buffer_size = 0 ! in bytes
     integer(kind=b2o_int), pointer :: buffer(:) ! message buffer
 
     integer(kind=b2o_int), dimension(JSUP)  :: suplementary_info

@@ -165,7 +165,7 @@ CALL pcma_get_mdis(nmdi, rmdi)
            rc = ODB_getsize(h, curlist_tables%tablename, nrows_hdr, ncols_hdr,poolno=current_poolno)
            nrows_hdr = 1
            allocate(hdr(nrows_hdr, 0:ncols_hdr))
-           hdr=rmdi
+           call ODB_init_table(h, curlist_tables%tablename, hdr)
            do kk=1, size(curlist_tables%ODB1index)
              if (curlist_tables%ODB1index(kk) > 0) then
                hdr(nrows_hdr,curlist_tables%ODB1index(kk)) = one_row(kk)
@@ -183,7 +183,7 @@ CALL pcma_get_mdis(nmdi, rmdi)
            rc = ODB_getsize(h, curlist_tables%tablename, nrows_body, ncols_body,poolno=current_poolno)
            nrows_body=1
            allocate(body(1, 0:ncols_body))
-           body=0
+           call ODB_init_table(h, curlist_tables%tablename, body)
            do kk=1, size(curlist_tables%ODB1index)
              if (curlist_tables%ODB1index(kk) > 0) then
                body(1, curlist_tables%ODB1index(kk)) = one_row(kk)
@@ -237,6 +237,7 @@ CALL pcma_get_mdis(nmdi, rmdi)
   IF (LHOOK) CALL DR_HOOK('ODB2ODB1_RALT',1,ZHOOK_HANDLE)
 
 contains
+
 function is_body_table(tblname) RESULT(rc)
  USE PARKIND1  ,ONLY : JPIM, JPRB
  USE odb_module

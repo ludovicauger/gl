@@ -83,7 +83,6 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_press) = 0.0_JPRB
   end if
 
-  body(jobs,j_press_rl) = -nvind
   body(jobs,j_obsvalue) = b2o_get_real(handle, 021036)
 
 ! Add ln (RR(mm/h) + repslog) ; repslog = 1.0 
@@ -100,12 +99,9 @@ subset_loop: do while (b2o_next_subset(handle))
   end if
 
   body(jobs,j_rdbflag) = 0
-  body(jobs,j_press_rl) = -nvind
 
   if (.not.b2o_is_missing(handle, 021036)) then
      body(jobs,j_obsvalue) = DLOG(b2o_get_real(handle, 021036) * 3.6_JPRB * 1.0e6_JPRB + 1.0_JPRB)
-  else
-     body(jobs,j_obsvalue) = -nvind
   end if
      
 !   Rain gauge wind-induced bias correction (in RR space).

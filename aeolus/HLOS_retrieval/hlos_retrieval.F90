@@ -179,6 +179,9 @@ module HLOS_retrieval
   ! 24-Oct-2014 M. Rennie   Ensure skip_Mie_nonlin_correction is from AUX_PAR_2B
   !                         not hardcoded.
   ! 19-Dec-2014 M. Rennie   Allow calculation of LOS wind
+  ! 06-Feb-2015 M. Rennie   Pass freq_to_wind_factor to Rayleigh processing
+  ! 17-Mar-2015 M. Rennie   Set hlos_error estimate > max_hlos_error to missing
+  ! 13-May=2015 M. Rennie   Include radiometric gain in Mie error estimates
   !
   !  #]
   !  #[ Modules used:
@@ -867,7 +870,7 @@ contains
     real(r8_) :: hlos_error ! output
 
     ! local variables
-    real(r8_) :: frequency_to_wind_factor
+    real(r8_) :: frequency_to_wind_factor, r_gain
     real(r8_), dimension(1:numUsefulACCDCols)  :: p_grid
     real(r8_), dimension(4,1:numUsefulACCDCols)  :: H_matrix
     real(r8_), dimension(1:numUsefulACCDCols,1:numUsefulACCDCols) :: O_matrix_inv, O_matrix
@@ -923,6 +926,8 @@ contains
         H_matrix(:,i)=forward_model_gradient(x,p_grid(i)-0.5_r8_,p_grid(i)+0.5_r8_,tobs(i))    
       END DO
       
+      ! Radiometric gain Mie is needed in standard error estimates of ACCD counts
+      r_gain=WorkingData%L1B_File_Level_Data%Mie_Radiometric_Gain
 
       IF (weighted_fit) THEN
         !set-up the inverse covariance matrix of the observation errors (i.e. ACCD counts)
@@ -931,8 +936,9 @@ contains
           DO j=1,numUsefulACCDCols
             IF(i .eq. j) THEN
               !diagonal elements only i.e. assume errors on ACCD counts are independent
-              !assuming Poisson noise on the ACCD count
-              O_matrix_inv(i,j)=1.0_r8_/accd(i+spectrometer_index_offset)         
+              !assuming Poisson noise on the ACCD count, taking account radiometric gain
+              ! see ATBD eq. 96
+              O_matrix_inv(i,j)=1.0_r8_/(r_gain*accd(i+spectrometer_index_offset))         
             ENDIF
           END DO
         END DO
@@ -945,7 +951,8 @@ contains
             IF(i .eq. j) THEN
               !diagonal elements only i.e. assume errors on ACCD counts are independent
               !assuming Poisson noise on the ACCD count
-              O_matrix(i,j)=accd(i+spectrometer_index_offset)
+              ! see ATBD eq. 96
+              O_matrix(i,j)=r_gain*accd(i+spectrometer_index_offset)
             ENDIF
           END DO
         END DO
@@ -953,6 +960,7 @@ contains
        
       IF (weighted_fit) THEN  
         !calculate weighted linear least squares fit solution error covariance matrix (H^TO^-1H)^-1
+        ! see ATBD eq 87
         tmp=MATMUL(H_matrix,MATMUL(O_matrix_inv,transpose(H_matrix)))
         !print *, 'matrix to be inverted:'
         !print *, tmp
@@ -971,7 +979,7 @@ contains
         ENDIF
       ELSE
         !calculate non-weighted linear least squares fit solution error covariance matrix
-        !(HTH)^-1 H^TOH (HTH)^-1
+        !(HTH)^-1 H^TOH (HTH)^-1, see ATBD eq. 86
         tmp=MATMUL(H_matrix,transpose(H_matrix))
         !print *, 'matrix to be inverted HH^T:'
         !print *, tmp
@@ -1013,19 +1021,19 @@ contains
     !  H(x)=tobs*integral(Lorentzian + offset)d(pixel)
     
     !gradient of integrated Lorentzian is a Lorentzian!
-    !dH/df0
+    !dH/df0, ATBD eq. 91
     FM_val_grad(1)= tobs*(x(3)*x(2)**2.0_r8_*(1.0_r8_/(4.0_r8_*(x(1)-lower_f)**2.0_r8_ + &
                     x(2)**2.0_r8_) - 1.0_r8_/(4.0_r8_*(x(1)-upper_f)**2.0_r8_ + x(2)**2.0_r8_)))
 
-    !dH/fw
+    !dH/fw, ATBD eq. 92
     FM_val_grad(2)=tobs*(-0.5_r8_*x(3)*(atan((2.0_r8_/x(2))*(x(1)-upper_f)) - atan((2.0_r8_/x(2))*(x(1)-lower_f))) + &
                   x(3)*((x(1)-upper_f)/((4.0_r8_/x(2))*(x(1)-upper_f)**2.0_r8_ +x(2)) + &
                   (x(1)-lower_f)/((4.0_r8_/x(2))*(x(1)-lower_f)**2.0_r8_ +x(2))))
 
-    !dH/da
+    !dH/da, ATBD eq. 93
     FM_val_grad(3)=tobs*(-0.5_r8_*x(2)*(atan((2.0_r8_/x(2))*(x(1)-upper_f)) - atan((2.0_r8_/x(2))*(x(1)-lower_f))))
 
-    !dH/db
+    !dH/db, ATBD eq. 94
     FM_val_grad(4)=tobs*(upper_f-lower_f)
     
     
@@ -1451,6 +1459,7 @@ contains
     real(r8_) :: spacecraft_los_velocity
     real(r8_) :: internal_reference_los_velocity
     real(r8_) :: corrected_los_velocity
+    real(r8_) :: freq_to_wind_fac
 
     ! variables needed to use the Rayleigh-Brillouin processing
     real(r8_) :: Pmod,Tmod,RRmes,rho
@@ -1962,10 +1971,14 @@ contains
                      !print *,"ENDREALACC"
                    END IF
 
+                   ! The Rayleigh processing should use the L1B provided 
+                   ! laser wavelength
+                   freq_to_wind_fac = WorkingData%L1B_File_Level_Data%Frequency_to_Wind_Factor
+                   
                    call Rayl_Brill_Proc_Single(&
                             RBC, &                        ! input/output
                             RR_RefPulse_weighted, &       ! input
-                            Pmod,Tmod,RRmes,rho,&         ! inputs
+                            Pmod,Tmod,RRmes,rho, freq_to_wind_fac, &! inputs
                             corr0_RefPulse,&              ! output
                             corr0, corr0dR, corr0dR_RefPulse, & !outputs
                             corr0dT,&       ! outputs
@@ -2603,6 +2616,7 @@ contains
     real(r8_) :: spacecraft_los_velocity
     real(r8_) :: internal_reference_los_velocity
     real(r8_) :: corrected_los_velocity
+    real(r8_), parameter:: max_hlos_error = 1000._r8_  ! m/s
 
     ! Variables need for Geoloc(ation)
     integer   :: meas_index_start, meas_index_stop
@@ -3330,7 +3344,16 @@ contains
                   hlos_error= missing_indicator_real_r8
                   ValFlag_Mie=.FALSE.  !i.e. invalid if error estimate is missing
                 else
-                  hlos_error=sqrt(hlos_error_meas*hlos_error_meas + hlos_error_ref*hlos_error_ref)                
+                  hlos_error=sqrt(hlos_error_meas*hlos_error_meas + hlos_error_ref*hlos_error_ref)
+                  
+                  ! include a check for the extreme Mie hlos_error values, there are inconsistencies
+                  ! between compilers for the extreme error estimate values due bit-reproducibility 
+                  ! issues in the matrix inversion
+                  if (hlos_error .gt. max_hlos_error) then
+                    hlos_error= missing_indicator_real_r8
+                    ValFlag_Mie=.FALSE.  !i.e. invalid if error estimate is missing$
+                  end if
+                  
                 endif
 
                 WD_MieWindResult%hlos_error = hlos_error ! [m/s]                

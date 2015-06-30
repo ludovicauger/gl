@@ -533,7 +533,6 @@ if (ODBMP_myproc < 1 .or. ODBMP_nproc < 1) then
   return
 endif
 
-CALL cODB_init_omp_locks()
 
 CALL codb_putenv('IOASSIGN_INCORE=0')
 if (ODBMP_nproc > 1) then
@@ -560,6 +559,8 @@ if (ODBMP_nproc > 1) then
     CALL codb_putenv('IOASSIGN_INCORE=1')
   endif
 endif
+
+CALL cODB_init_omp_locks()
 
 trace_on = 0
 CALL cODB_trace_init(trace_on)

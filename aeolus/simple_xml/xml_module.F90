@@ -70,6 +70,7 @@ module XML_module
   !                             (it is not allowed according to F90 standard)
   !     17-Mar-2014 J. de Kloe  phase out verbosity module
   !     20-Mar-2014 J. de Kloe  add some logmsg calls
+  !     02-Dec-2014 J. de Kloe  implement xml_tree_set_schema_version
   !
   !  #]
   !  #[ Known problems/limitations:
@@ -228,20 +229,20 @@ contains
     ! routine compatible with the one in the ee_cfi_wrapper module
     error_flag = no_error
 
-    IF (present(debugoutput)) debug = debugoutput
+    if (present(debugoutput)) debug = debugoutput
 
-    IF (present(CaseSensitiveTagNames)) &
+    if (present(CaseSensitiveTagNames)) &
          TagNamesCaseSensitive = CaseSensitiveTagNames
 
     ! should empty tags <tag/> be used or not ?
     ! (using a tag pair with empty content like: <tag></tag>)
     ! ee_cfi file convention is not to use empty tags
-    IF (present(UseEmptyTags)) DoUseEmptyTags = UseEmptyTags
+    if (present(UseEmptyTags)) DoUseEmptyTags = UseEmptyTags
 
     ! allow xml-namespace attributes containing a colonm ':'
-    IF (present(Allow_xmlns_Attr)) Do_Allow_xmlns_Attr = Allow_xmlns_Attr
+    if (present(Allow_xmlns_Attr)) Do_Allow_xmlns_Attr = Allow_xmlns_Attr
 
-    IF (debug) print *,"SimpleXML module has been initialised"
+    if (debug) print *,"SimpleXML module has been initialised"
 
     ! this was default, but since the ee_cfi library seems not to
     ! to this, set it to false for now.
@@ -255,11 +256,11 @@ contains
   subroutine Close_XML
     !  #[
 
-    IF (.not. module_is_initialised) THEN
-       IF (debug) print *,"Module was not initialised, nothing to do"
-    END IF
+    if (.not. module_is_initialised) then
+       if (debug) print *,"Module was not initialised, nothing to do"
+    end if
 
-    IF (debug) print *,"closing SimpleXML module"
+    if (debug) print *,"closing SimpleXML module"
     module_is_initialised = .false.
 
   end subroutine Close_XML
@@ -273,23 +274,23 @@ contains
 
     error_flag = no_error
 
-    IF (.not. associated(xml_tree) ) THEN
+    if (.not. associated(xml_tree) ) then
        print *,"problem: tree seems not associated ..."
        error_flag=error_programming
        return
-    END IF
+    end if
 
-    IF (.not. xml_tree%is_root_node) THEN
+    if (.not. xml_tree%is_root_node) then
        print *,"problem: this node is not the root of the tree !!!"
        error_flag=error_programming
        return
-    END IF
+    end if
 
-    IF (debug) print *,"deleting xml_tree"
+    if (debug) print *,"deleting xml_tree"
     call DeleteNode(xml_tree,error_flag)
     if (error_flag .ne. no_error) return
     deallocate(xml_tree)
-    IF (debug) print *,"xml_tree has been deleted"
+    if (debug) print *,"xml_tree has been deleted"
 
   end subroutine Delete_xml_tree
     !  #]
@@ -303,7 +304,7 @@ contains
 
     error_flag = no_error
 
-    IF (debug) print *,"creating xml_tree"
+    if (debug) print *,"creating xml_tree"
 
     allocate(xml_tree, STAT=status)
     if (status .ne. 0) then
@@ -314,10 +315,10 @@ contains
     end if
 
     call InitNode(xml_tree, error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     xml_tree%is_root_node = .true.
-    IF (debug) print *,"done creating xml_tree"
+    if (debug) print *,"done creating xml_tree"
 
     ! we have a tree now with only one element,
     ! so let the last_visited pointer point to this root node
@@ -342,16 +343,16 @@ contains
 
     error_flag = no_error
 
-    IF (debug) THEN
+    if (debug) then
        print *,"adding child:"
        print *,"path = ",trim(path)
        print *,"name = ",trim(name)
-    END IF
+    end if
 
-    IF (.not. associated(xml_tree)) THEN
+    if (.not. associated(xml_tree)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     xml_node => get_xml_node(xml_tree, path)
     call add_child_to_node(xml_node,name,error_flag)
@@ -373,26 +374,26 @@ contains
 
     error_flag = no_error
 
-    IF (debug) THEN
+    if (debug) then
        print *,"setting node text:"
        print *,"path = [",trim(path),"]"
        print *,"text = [",trim(text),"]"
-    END IF
+    end if
 
-    IF (.not. associated(xml_tree)) THEN
+    if (.not. associated(xml_tree)) then
        print *,"ERROR in xml_tree_set_string_node_value():"
        print *,"the xml_tree pointer seems not associated..."
        error_flag = error_programming
        return
-    END IF
+    end if
 
     xml_node => get_xml_node(xml_tree, path)
-    IF (.not. associated(xml_node)) THEN
+    if (.not. associated(xml_node)) then
        print *,"ERROR in xml_tree_set_string_node_value():"
        print *,"the xml_node pointer seems not associated..."
        error_flag = error_programming
        return
-    END IF
+    end if
 
     ! for now, check the rule that a node with children can
     ! not have a text value
@@ -403,31 +404,31 @@ contains
        text_found = .false.
        testtextloop: DO j=1,len_trim(text)
           ! take anything except space, tab, cr and newline to be text
-          IF ( (text(j:j) .ne. space)   .and. &
+          if ( (text(j:j) .ne. space)   .and. &
                (text(j:j) .ne. tabchar) .and. &
                (text(j:j) .ne. retchar) .and. &
-               (text(j:j) .ne. newline)      ) THEN
+               (text(j:j) .ne. newline)      ) then
              text_found = .true.
              exit testtextloop
-          END IF
+          end if
        END DO testtextloop
 
-       IF (text_found) THEN
+       if (text_found) then
           print *,"ERROR in xml_tree_set_string_node_value: double contents !!"
           print *,"for now, the rule is that a node with children can"
           print *,"not have a text value..."
           error_flag = error_programming
           return
-       END IF
+       end if
 
        return
     end if
     
     ! deallocate the name in case it should be reset
-    IF (associated(xml_node%value)) THEN
+    if (associated(xml_node%value)) then
        deallocate(xml_node%value)
        nullify(xml_node%value)
-    END IF
+    end if
 
     n = len_trim(text)
 
@@ -435,24 +436,24 @@ contains
 
     ! zero length is allowed, but the node should just remain empty
     ! in this case, so nothing more to do
-    IF (n .eq. 0) return
+    if (n .eq. 0) return
 
     ! check for the ee_cfi imposed maximum
-    IF (n .gt. max_node_val_len) THEN
+    if (n .gt. max_node_val_len) then
        print *,"Error in xml_tree_set_string_node_value:"
        print *,"node content string should not be larger than ",&
             max_node_val_len
        print *,"characters (this is an ee_cfi constraint!)"
        error_flag = error_xml
        return
-    END IF
+    end if
 
     ! allocate space for the text string
     allocate(xml_node%value(n), STAT=status)
-    IF (status .ne. 0) THEN
+    if (status .ne. 0) then
        error_flag = error_allocate
        return
-    END IF
+    end if
 
     ! copy the name from the string to the char array
     xml_node%value(1:n) = string2chararray(text)
@@ -478,26 +479,26 @@ contains
 
     error_flag = no_error
 
-    IF (debug) THEN
+    if (debug) then
        print *,"setting node attribute:"
        print *,"path = ",trim(path)
        print *,"attribute name  = [",trim(attr_name),"]"
        print *,"attribute value = [",trim(attr_value),"]"
-    END IF
+    end if
 
-    IF (.not. associated(xml_tree)) THEN
+    if (.not. associated(xml_tree)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     xml_node => get_xml_node(xml_tree, path)
-    IF (.not. associated(xml_node)) THEN
+    if (.not. associated(xml_node)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     call check_xml_attr_name(attr_name, error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     call add_attr_to_node(xml_node,attr_name,attr_value,error_flag,at_end)
 
@@ -523,28 +524,28 @@ contains
 
     error_flag = no_error
 
-    IF (debug) THEN
+    if (debug) then
        print *,"reading node attribute string:"
        print *,"path = ",trim(path)
        print *,"attribute name  = [",trim(attr_name),"]"
 !       print *,"attribute value = [",trim(attr_value),"]"
-    END IF
+    end if
 
-    IF (.not. associated(xml_tree)) THEN
+    if (.not. associated(xml_tree)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     xml_node => get_xml_node(xml_tree, path)
-    IF (.not. associated(xml_node)) THEN
+    if (.not. associated(xml_node)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     call get_attr_value_from_node(xml_node,attr_name,attr_value,error_flag,&
                                   silent)
 
-    IF (debug) print *,"attribute value = [",trim(attr_value),"]"
+    if (debug) print *,"attribute value = [",trim(attr_value),"]"
 
   end subroutine xml_tree_read_string_attribute
     !  #]
@@ -563,26 +564,26 @@ contains
     
     error_flag = no_error
 
-    IF (debug) THEN
+    if (debug) then
        print *,"getting xml element:"
        print *,"path = ",trim(path)
-    END IF
+    end if
     
-    IF (.not. associated(xml_tree)) THEN
+    if (.not. associated(xml_tree)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     xml_node => get_xml_node(xml_tree, path)
-    IF (.not. associated(xml_node)) THEN
+    if (.not. associated(xml_node)) then
        error_flag = error_programming
        return
-    END IF
+    end if
     
     node_value(:) = ' '
-    IF (associated(xml_node%value)) THEN
+    if (associated(xml_node%value)) then
        ! check whether the string fits in the available output string
-       IF (size(xml_node%value) .gt. len(node_value)) THEN
+       if (size(xml_node%value) .gt. len(node_value)) then
           print *,"ERROR in xml_get_node_string:"
           print *,"==>The value of this node does not fit in the"
           print *,"==>provided output string !!!"
@@ -592,13 +593,13 @@ contains
           print *,"trim(xml_node%value) = ",trim(chararray2string(xml_node%value))
           error_flag = error_reading_file
           return
-       END IF
+       end if
        node_value = chararray2string(xml_node%value)
     ELSE
        ! in this case the result is an empty string, which is a VALID result
-    END IF
+    end if
 
-    IF (debug) print *,"trim(node_value) = ",trim(node_value)
+    if (debug) print *,"trim(node_value) = ",trim(node_value)
 
   end subroutine xml_node_get_string
     !  #]
@@ -613,20 +614,20 @@ contains
     ! local variables
     type(xml_node_type), pointer :: xml_node
 
-    IF (debug) THEN
+    if (debug) then
        print *,"getting xml element:"
        print *,"path = ",trim(path)
-    END IF
+    end if
     
-    IF (.not. associated(xml_tree)) THEN
+    if (.not. associated(xml_tree)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     exists = .true.
 
     xml_node => get_xml_node(xml_tree, path, fail_silently=.true.)
-    IF (.not. associated(xml_node)) exists = .false.
+    if (.not. associated(xml_node)) exists = .false.
 
   end subroutine xml_check_node_exists
     !  #]
@@ -653,11 +654,11 @@ contains
     integer :: fileunit
 
     fileunit = get_lun()
-    IF (fileunit .lt. 0) THEN
+    if (fileunit .lt. 0) then
        ! no fileunits available, so report an error
        error_flag = error_opening_file
        return
-    END IF
+    end if
 
     ! open the output file
     open(UNIT=fileunit, FILE=file_name, FORM='formatted', &
@@ -705,46 +706,46 @@ contains
 
     ! read the full xml file in a text buffer for easier parsing
     filesize = get_filesize(filename)
-    IF (filesize .le. 0) THEN
+    if (filesize .le. 0) then
        write(txt_filesize,*,err=997) filesize
        call logmsg(log_error,"could not open the file: "//trim(filename)//&
             " to retrieve its size (or size equals zero). "//&
             " Reported filesize = "//trim(adjustl(txt_filesize)))
        error_flag = error_reading_file       
        return
-    END IF
+    end if
     allocate(buffer(filesize),STAT=status)
-    IF (status .ne. 0) THEN
+    if (status .ne. 0) then
        print *,"allocating problem in read_xml_file():"
        print *,"could not get memory to store the comple file"
        print *,"if this file is very big, increase the limit settings ..."
        error_flag = error_allocate
        return
-    END IF
+    end if
 
-    IF (debug) print *,"opening xml file: ",trim(filename)
+    if (debug) print *,"opening xml file: ",trim(filename)
     fileunit = get_lun()
-    IF (fileunit .lt. 0) THEN
+    if (fileunit .lt. 0) then
        print *,"ERROR in read_xml_file():"
        print *,"no more free fileunits seem available ..."
        deallocate(buffer)
        error_flag = error_reading_file
        return ! return if no fileunits available 
-    END IF
+    end if
 
     open(unit=fileunit,file=filename,status="old",&
          action="read",access="direct",form="unformatted",&
          recl=filesize,ERR=999)
     read(fileunit,rec=1, iostat=ios) buffer
-    IF (ios .ne. 0) goto 998 
+    if (ios .ne. 0) goto 998 
     close(unit=fileunit)
     call free_lun(fileunit)
 
-    IF (debug) THEN
+    if (debug) then
        print *,"successfully read ",filesize," bytes into memory"
        !print *,"BUFFER = "
        !print "(a)",chararray2string(buffer)
-    END IF
+    end if
 
     ! parse the file
     bufferpos = 1 ! start at the beginning of the buffer
@@ -752,17 +753,17 @@ contains
     readloop: DO
        call read_next_element(buffer, filesize, bufferpos, text, type, &
                               error_flag)
-       IF (error_flag .ne. no_error) THEN
+       if (error_flag .ne. no_error) then
           print *,"parsing error !! returning with partial result..."
           deallocate(buffer)
           return
-       END IF
+       end if
 
-       IF (debug) THEN
+       if (debug) then
           print *,"inside readloop: type = ",type,&
                " trim(text) = ",trim(text),&
                " bufferpos = ",bufferpos
-       END IF
+       end if
 
        select case (type)
        case(elem_is_undefined)
@@ -774,20 +775,20 @@ contains
           !  #]
        case(elem_is_xml_def)
           !  #[
-          IF (debug) print *,"xml_def:    ",trim(text)
+          if (debug) print *,"xml_def:    ",trim(text)
           !  #]
        case(elem_is_node_start)
           !  #[
-          IF (debug) print *,"node_start: ",trim(text)
-          IF (first_node) THEN
+          if (debug) print *,"node_start: ",trim(text)
+          if (first_node) then
              first_node = .false.
              ! this is by definition the root node
              call create_xml_tree(xml_tree, error_flag)             
-             IF ( (.not. associated(xml_tree) ) .or. &
-                  ( error_flag .ne. no_error  )      ) THEN 
+             if ( (.not. associated(xml_tree) ) .or. &
+                  ( error_flag .ne. no_error  )      ) then 
                 deallocate(buffer)
                 return
-             END IF
+             end if
 
              ! also the root may have attributes
              ! (for example xmlns:xsi !) so split it as well
@@ -795,7 +796,7 @@ contains
 
              call set_node_name(xml_tree, name=trim(node_text), &
                                 error_flag=error_flag)
-             IF (error_flag .ne. no_error) return
+             if (error_flag .ne. no_error) return
 
           ELSE
              call split_node_text(text, node_text, remaining_text)
@@ -803,17 +804,17 @@ contains
              ! this is a normal node, so add "./"
              path = "./"
              call xml_tree_add_child(xml_tree,path,trim(node_text),error_flag)
-             IF (error_flag .ne. no_error) THEN
+             if (error_flag .ne. no_error) then
                 deallocate(buffer)
                 return
-             END IF
-          END IF
+             end if
+          end if
 
-          IF (len_trim(remaining_text) .ne. 0) THEN
-             IF (debug) THEN
+          if (len_trim(remaining_text) .ne. 0) then
+             if (debug) then
                 print *,"some attributes seem to be present"
                 print *,"remaining_text = ",trim(remaining_text)
-             END IF
+             end if
              attr_loop: DO
                 text = remaining_text
                 call split_attr_text(text, attr_name, attr_value, &
@@ -826,14 +827,14 @@ contains
                 ! that may be present in the root node
                 call xml_tree_add_and_set_attribute(xml_tree,path,&
                      attr_name,attr_value,error_flag,at_end=.true.)
-                IF (error_flag .ne. no_error) THEN
+                if (error_flag .ne. no_error) then
                    deallocate(buffer)
                    return
-                END IF
+                end if
 
-                IF (len_trim(remaining_text) .eq. 0) exit attr_loop
+                if (len_trim(remaining_text) .eq. 0) exit attr_loop
              END DO attr_loop
-          END IF
+          end if
 
           ! any text that is now stored, probably contains only 
           ! formatting spaces, so delete the save variable
@@ -842,11 +843,11 @@ contains
           !  #]
        case(elem_is_node_end)
           !  #[
-          IF (debug) print *,"node_end:   ",trim(text)
+          if (debug) print *,"node_end:   ",trim(text)
 
           ! check if the name of the closing tag corresponds to the opening tag
-          IF ( trim(text(2:)) .ne. &
-               trim(get_node_name(xml_tree%last_visited_node))) THEN
+          if ( trim(text(2:)) .ne. &
+               trim(get_node_name(xml_tree%last_visited_node))) then
              print *,"ERROR while parsing XML file:"
              print *,"closing TAG               : ",trim(text)
              print *,"does not match opening TAG: ",&
@@ -854,30 +855,30 @@ contains
              deallocate(buffer)
              error_flag = error_xml
              return
-          END IF
+          end if
 
           ! if there are no children, see if we have to add some text
           path = "./"
           call xml_tree_set_string_node_value(xml_tree,path,&
                              trim(save_text),error_flag)
-          IF (error_flag .ne. no_error) THEN
+          if (error_flag .ne. no_error) then
              deallocate(buffer)
              return
-          END IF
+          end if
 
           ! the text is now stored, so delete the save variable
           save_text(:) = ' '
 
           ! step 1 level up to the parent
           call step_to_parent(xml_tree, error_flag)
-          IF (error_flag .ne. no_error) THEN
+          if (error_flag .ne. no_error) then
              deallocate(buffer)
              return
-          END IF
+          end if
           !  #]
        case(elem_is_empty_node)
           !  #[
-          IF (debug) print *,"empty_node: ",trim(text)
+          if (debug) print *,"empty_node: ",trim(text)
           ! an empty node still can have attributes, so split it
           call split_node_text(text, node_text, remaining_text)
           ! remind that the trailing / already is removed by the
@@ -887,16 +888,16 @@ contains
           path = "./"
           call xml_tree_add_child(xml_tree,path,&
                        node_text(1:len_trim(node_text)-1),error_flag)
-          IF (error_flag .ne. no_error) THEN
+          if (error_flag .ne. no_error) then
              deallocate(buffer)
              return
-          END IF
+          end if
 
-          IF (len_trim(remaining_text) .ne. 0) THEN
-             IF (debug) THEN
+          if (len_trim(remaining_text) .ne. 0) then
+             if (debug) then
                 print *,"some attributes seem to be present"
                 print *,"remaining_text = ",trim(remaining_text)
-             END IF
+             end if
              attr_loop2: DO
                 text = remaining_text
                 call split_attr_text(text, attr_name, attr_value, &
@@ -904,25 +905,25 @@ contains
                 path = "./"
                 call xml_tree_add_and_set_attribute(xml_tree,path,&
                      attr_name,attr_value,error_flag)
-                IF (error_flag .ne. no_error) THEN
+                if (error_flag .ne. no_error) then
                    deallocate(buffer)
                    return
-                END IF
+                end if
 
-                IF (len_trim(remaining_text) .eq. 0) exit attr_loop2
+                if (len_trim(remaining_text) .eq. 0) exit attr_loop2
              END DO attr_loop2
-          END IF
+          end if
 
           ! step 1 level up to the parent
           call step_to_parent(xml_tree, error_flag)
-          IF (error_flag .ne. no_error) THEN
+          if (error_flag .ne. no_error) then
              deallocate(buffer)
              return
-          END IF
+          end if
           !  #]
        case(elem_is_node_text)
           !  #[
-          IF (debug) &
+          if (debug) &
                print *,"node_text:  [",trim(text),"]"
           ! save the text, and only add it to the node when we found
           ! the closing tag. In this way we can be sure whether there are
@@ -934,14 +935,14 @@ contains
 !          path = "./"
 !          call xml_tree_set_string_node_value(xml_tree,path,trim(text),error_flag)
 !
-!          IF (error_flag .ne. no_error) THEN
+!          if (error_flag .ne. no_error) then
 !             deallocate(buffer)
 !             return
-!          END IF
+!          end if
           !  #]
        case(elem_is_comment)
           !  #[
-          IF (debug) print *,"comment_text:  [",trim(text),"]"
+          if (debug) print *,"comment_text:  [",trim(text),"]"
           ! just ignore comments
           ! (or should we store them and write them when the xml_tree is
           !  written to file?? Remind that the ee_cfi xml file handling
@@ -950,7 +951,7 @@ contains
           !  #]
        case(eof_reached)
           !  #[
-          IF (debug) print *,"EOF reached, done parsing ..."
+          if (debug) print *,"EOF reached, done parsing ..."
           exit readloop
           !  #]
        case default
@@ -960,14 +961,14 @@ contains
           return
        end select
 
-       IF (debug) THEN
-          IF (associated(xml_tree)) THEN
+       if (debug) then
+          if (associated(xml_tree)) then
              print *,"last visited = ",&
                   trim(get_node_name(xml_tree%last_visited_node))
           ELSE
              print *,"xml_tree is not yet defined"
-          END IF
-       END IF
+          end if
+       end if
     END DO readloop
 
     deallocate(buffer)
@@ -998,10 +999,10 @@ contains
     error_flag = no_error
 
     call create_xml_tree(xml_tree, error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     call set_node_name(xml_tree,name=ee_root_name,error_flag=error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
   end subroutine create_ee_xml_tree
     !  #]
@@ -1039,31 +1040,31 @@ contains
 
     name = "File_Name"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "File_Description"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "Notes"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "Mission"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "File_Class"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "File_Type"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "Validity_Period"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "File_Version"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "Source"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     
     ! level 5
     path = trim(path_in)//"/Validity_Period"
@@ -1071,68 +1072,68 @@ contains
 
     name = "Validity_Start"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "Validity_Stop"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     
     ! level 5
     path = trim(path_in)//"/Source"
     name = "System"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "Creator"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "Creator_Version"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "Creation_Date"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     ! set the values of all these fixed header items
     path = trim(path_in)//"/File_Name"
     call xml_tree_set_string_node_value(xml_tree,path,file_name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     path = trim(path_in)//"/File_Description"
     call xml_tree_set_string_node_value(xml_tree,path,file_description,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     path = trim(path_in)//"/Notes"
     call xml_tree_set_string_node_value(xml_tree,path,notes,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     path = trim(path_in)//"/Mission"
     call xml_tree_set_string_node_value(xml_tree,path,mission,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     path = trim(path_in)//"/File_Class"
     call xml_tree_set_string_node_value(xml_tree,path,file_class,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     path = trim(path_in)//"/File_Type"
     call xml_tree_set_string_node_value(xml_tree,path,file_type,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     path = trim(path_in)//"/Validity_Period/Validity_Start"
     call xml_tree_set_string_node_value(xml_tree,path,validity_start,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     path = trim(path_in)//"/Validity_Period/Validity_Stop"
     call xml_tree_set_string_node_value(xml_tree,path,validity_stop,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     write(file_version_string,"(i4.4)") file_version
     path = trim(path_in)//"/File_Version"
     call xml_tree_set_string_node_value(xml_tree,path,file_version_string,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     path = trim(path_in)//"/Source/System"
     call xml_tree_set_string_node_value(xml_tree,path,system,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     path = trim(path_in)//"/Source/Creator"
     call xml_tree_set_string_node_value(xml_tree,path,creator,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     path = trim(path_in)//"/Source/Creator_Version"
     call xml_tree_set_string_node_value(xml_tree,path,creator_version,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     path = trim(path_in)//"/Source/Creation_Date"
     call xml_tree_set_string_node_value(xml_tree,path,creation_date,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     
 
   end subroutine xml_set_fixed_header
@@ -1198,7 +1199,7 @@ contains
     ! so first add the one that needs to be printed last....
     call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
          attr_name,xml_namespace_uri,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
   end subroutine xml_tree_set_namespace
     !  #]
@@ -1240,16 +1241,10 @@ contains
        attr_name = "xmlns"
     end if
 
-    ! the namespace attribute may be absent (i.e. for L1B v.1.04 files)
-    ! this should just return with an empty namespace string without
-    ! printing any error or warning messages.
-    ! Reporting this problem is done at a higher level.
-    ! NOTE: this is a workaround!
-    ! TODO: remove when these old files have been phased out
     call xml_tree_read_string_attribute(xml_tree,xml_root_name,attr_name,&
                                         xml_namespace_uri,error_flag,&
                                         silent=.true.)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     if (len_trim(xml_namespace_uri) .eq. 0) then
        ! no xmlns tag seems present, so return an error
@@ -1304,7 +1299,7 @@ contains
 
     call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
          attr_name,xml_schema_uri,error_flag,at_end=.true.)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
   end subroutine xml_tree_set_schemalocation
     !  #]
@@ -1340,10 +1335,108 @@ contains
 
     call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
          attr_name,xml_schema_uri,error_flag,at_end=.true.)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
   end subroutine xml_tree_set_no_ns_schemaloc
     !  #]
+
+  subroutine xml_tree_set_schema_version(xml_tree, schemaversion, error_flag,&
+                                         xml_scope_name)
+    !  #[ ! set the schemaversion attribute in the root element
+    type(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: schemaversion
+    integer,             intent(out) :: error_flag
+    character(len=*),    intent(in), optional :: xml_scope_name
+
+    ! the scope may be missing, in which case the global
+    ! namespace xmlns="" will be set,
+    ! if present it should be for example a string like "xsi"
+    ! and the namespace xmlns:xsi="" will be set
+
+    ! local variables
+    character(len=max_str_len) :: xml_root_name
+    character(len=max_str_len) :: attr_name
+
+    ! init 
+    error_flag = no_error
+
+    ! get the name of the root-tag
+    xml_root_name = get_node_name(xml_tree)
+
+    if (len_trim(schemaversion) .eq. 0) then
+       print *,"ERROR in xml_tree_set_schema_version: "
+       print *,"schema_version seems empty!"
+       print *,"this is not allowed."
+       error_flag = error_xml
+       return
+    end if
+
+    if (present(xml_scope_name))then
+       if (len_trim(xml_scope_name) .eq. 0) then
+          print *,"ERROR in xml_tree_set_schema_version: "
+          print *,"xml_scope_name is present but seems empty!"
+          print *,"this is not allowed."
+          error_flag = error_xml
+          return
+       end if
+       attr_name = trim(xml_scope_name)//":schemaversion"
+    else
+       attr_name = "schemaversion"
+    end if
+    
+    call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
+         attr_name,schemaversion,error_flag)
+    if (error_flag .ne. no_error) return
+
+  end subroutine xml_tree_set_schema_version
+    !  #]
+  subroutine xml_tree_get_schema_version(xml_tree, schemaversion, error_flag,&
+                                         xml_scope_name)
+    !  #[ ! return the schemaversion attribute from the root element
+    type(xml_node_type), pointer     :: xml_tree          ! input
+    character(len=*),    intent(out) :: schemaversion     ! result
+    integer,             intent(out) :: error_flag        ! output
+    character(len=*),    intent(in), optional :: xml_scope_name    ! input 
+
+    ! local variables
+    character(len=max_str_len) :: xml_root_name
+    character(len=max_str_len) :: attr_name
+
+    ! init
+    error_flag = no_error
+    schemaversion(:) = ' '
+
+    ! get the name of the root-tag
+    xml_root_name = get_node_name(xml_tree)
+    xml_root_name = "/"//xml_root_name(1:max_str_len-1)
+
+    if (present(xml_scope_name))then
+       if (len_trim(xml_scope_name) .eq. 0) then
+          print *,"ERROR in xml_tree_set_namespace: "
+          print *,"xml_scope_name is present but seems empty!"
+          print *,"this is not allowed."
+           error_flag = error_xml
+           return
+       end if
+       attr_name = trim(xml_scope_name)//":schemaversion"
+    else
+       attr_name = "schemaversion"
+    end if
+
+    call xml_tree_read_string_attribute(xml_tree, xml_root_name, attr_name,&
+                                        schemaversion, error_flag,&
+                                        silent=.true.)
+    if (error_flag .ne. no_error) return
+
+    if (len_trim(schemaversion) .eq. 0) then
+       ! no schemaversion tag seems present, so return an error
+       error_flag = error_reading_file
+       return
+    end if
+    
+  end subroutine xml_tree_get_schema_version
+    !  #]
+
   subroutine xml_tree_create_header(xml_tree, xml_root, error_flag)
     !  #[
     type(xml_node_type), pointer     :: xml_tree
@@ -1357,8 +1450,8 @@ contains
     !       or just start with the file <Earth_Explorer_Header>
     !       depending on whether we are generating a .EEF or a .HDR file
 
-    IF ( (trim(xml_root) .ne. ee_h_name)    .and. &
-         (trim(xml_root) .ne. ee_root_name)       )THEN
+    if ( (trim(xml_root) .ne. ee_h_name)    .and. &
+         (trim(xml_root) .ne. ee_root_name)       )then
        print *,"ERROR in xml_tree_create_header():"
        print *,"expected the xml_root to be: ",ee_root_name
        print *,"or:                          ",ee_h_name
@@ -1367,29 +1460,29 @@ contains
        print *,"the ee_cfi xml format only !"
        error_flag = error_programming
        return
-    END IF
+    end if
 
     ! level 1
     call set_node_name(xml_tree,name=xml_root,error_flag=error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
-    IF (trim(xml_root) .eq. ee_root_name) THEN
+    if (trim(xml_root) .eq. ee_root_name) then
        ! level 2
        path = "/"//ee_root_name
        call xml_tree_add_child(xml_tree,path,ee_h_name,error_flag)
-       IF (error_flag .ne. no_error) return
+       if (error_flag .ne. no_error) return
        path = "/"//ee_root_name//"/"//ee_h_name
     ELSE
        path = "/"//ee_h_name
-    END IF
+    end if
     
     ! level 2 or 3
     call xml_tree_add_child(xml_tree,path,ee_fh_name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     ! level 2 or 3
     call xml_tree_add_child(xml_tree,path,ee_vh_name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     
   end subroutine xml_tree_create_header
     !  #]
@@ -1410,12 +1503,12 @@ contains
 
     path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name
     call xml_tree_add_child(xml_tree,path,item_name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     path = trim(path)//"/"//trim(item_name)
     call xml_tree_set_string_node_value(xml_tree,path,trim(adjustl(item)),&
                                         error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     if (present(phys_unit)) then
        call xml_tree_add_and_set_attribute(xml_tree,path,&
@@ -1459,29 +1552,29 @@ contains
     ! count how many orbit changes there are already for this path
     name = "Orbit_Change"
     n = get_nr_of_nodes(xml_tree, path, name)
-    IF (debug) print *,"nr of similar nodes = ",n
-    IF (n .lt. 0) THEN
+    if (debug) print *,"nr of similar nodes = ",n
+    if (n .lt. 0) then
        error_flag = error_programming
        return
-    END IF
+    end if
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     tmp_path = trim(path)//"/Orbit_Change"
-    IF (n .gt. 0) THEN
+    if (n .gt. 0) then
        write(count_str,"(i6)") n+1
        tmp_path = trim(path)//'/Orbit_Change['//trim(adjustl(count_str))//']'
-    END IF
+    end if
 
     call add_ee_orbit(xml_tree, tmp_path, &
          abs_orbit, rel_orbit, cycl_number, phase_number, error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     call add_ee_cycle(xml_tree, tmp_path, &
          rep_cycle, cycl_length, anx_longitude, mlst, mlst_drift, error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     call add_ee_time_of_anx(xml_tree, tmp_path, &
          tai_of_anx, utc_of_anx, ut1_of_anx, error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     
   end subroutine add_ee_orbit_change
     !  #]
@@ -1503,7 +1596,7 @@ contains
     character(len=*),           intent(in)  :: subr_name
     character(len=maxlen_text)              :: text_out    ! result
     
-    IF (len_trim(text_in) .gt. maxlen_text) THEN
+    if (len_trim(text_in) .gt. maxlen_text) then
        print *,"WARNING in ",trim(subr_name),":"
        print *,"available room for this element: ",maxlen_text
        print *,"but the xml node named: ",trim(path)
@@ -1512,7 +1605,7 @@ contains
        text_out = text_in(1:maxlen_text)
     ELSE
        text_out = trim(text_in)
-    END IF
+    end if
 
   end function check_length_xml_item
     !  #]
@@ -1523,12 +1616,12 @@ contains
     integer,                    intent(in)  :: maxlen_text
     character(len=*),           intent(in)  :: subr_name
     
-    IF (len_trim(text) .gt. maxlen_text) THEN
+    if (len_trim(text) .gt. maxlen_text) then
        print *,"WARNING in ",trim(subr_name),":"
        print *,"available room for this element: ",maxlen_text
        print *,"but the element named: ",trim(element_name)
        print *,"seems to contain ",len_trim(text)," characters !!!"
-    END IF
+    end if
 
   end subroutine check_string_length
     !  #]
@@ -1553,35 +1646,35 @@ contains
 
     name = "Orbit"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     tmp_path = trim(path)//"/Orbit"
     name = "Absolute_Orbit"
     call xml_tree_add_child(xml_tree,tmp_path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "Relative_Orbit"
     call xml_tree_add_child(xml_tree,tmp_path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "Cycle_Number"
     call xml_tree_add_child(xml_tree,tmp_path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "Phase_Number"
     call xml_tree_add_child(xml_tree,tmp_path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     ! set the values of all these orbit items
     tmp_path = trim(path)//"/Orbit/Absolute_Orbit"
     call xml_tree_set_string_node_value(xml_tree,tmp_path,abs_orbit,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     tmp_path = trim(path)//"/Orbit/Relative_Orbit"
     call xml_tree_set_string_node_value(xml_tree,tmp_path,rel_orbit,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     tmp_path = trim(path)//"/Orbit/Cycle_Number"
     call xml_tree_set_string_node_value(xml_tree,tmp_path,cycl_number,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     tmp_path = trim(path)//"/Orbit/Phase_Number"
     call xml_tree_set_string_node_value(xml_tree,tmp_path,phase_number,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
   end subroutine add_ee_orbit
     !  #]
@@ -1607,24 +1700,24 @@ contains
 
     name = "Cycle"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     tmp_path = trim(path)//"/Cycle"
     name = "Repeat_Cycle"
     call xml_tree_add_child(xml_tree,tmp_path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "Cycle_Length"
     call xml_tree_add_child(xml_tree,tmp_path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "ANX_Longitude"
     call xml_tree_add_child(xml_tree,tmp_path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "MLST"
     call xml_tree_add_child(xml_tree,tmp_path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "MLST_Drift"
     call xml_tree_add_child(xml_tree,tmp_path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     ! set the needed attributes
     tmp_path =  trim(path)//"/Cycle/Repeat_Cycle"
@@ -1632,48 +1725,48 @@ contains
     attr_value = "day"
     call xml_tree_add_and_set_attribute(xml_tree,tmp_path,&
                                         attr_name,attr_value,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     tmp_path =  trim(path)//"/Cycle/Cycle_Length"
     attr_name  = "unit"
     attr_value = "orbit"
     call xml_tree_add_and_set_attribute(xml_tree,tmp_path,&
                                         attr_name,attr_value,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     tmp_path =  trim(path)//"/Cycle/ANX_Longitude"
     attr_name  = "unit"
     attr_value = "deg"
     call xml_tree_add_and_set_attribute(xml_tree,tmp_path,&
                                         attr_name,attr_value,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     tmp_path =  trim(path)//"/Cycle/MLST_Drift"
     attr_name  = "unit"
     attr_value = "s/day"
     call xml_tree_add_and_set_attribute(xml_tree,tmp_path,&
                                         attr_name,attr_value,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     ! set the values of all these orbit items
     tmp_path = trim(path)//"/Cycle/Repeat_Cycle"
     call xml_tree_set_string_node_value(xml_tree,tmp_path,rep_cycle,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     tmp_path = trim(path)//"/Cycle/Cycle_Length"
     call xml_tree_set_string_node_value(xml_tree,tmp_path,cycl_length,&
                                         error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     tmp_path = trim(path)//"/Cycle/ANX_Longitude"
     call xml_tree_set_string_node_value(xml_tree,tmp_path,anx_longitude,&
                                         error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     tmp_path = trim(path)//"/Cycle/MLST"
     call xml_tree_set_string_node_value(xml_tree,tmp_path,mlst,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     tmp_path = trim(path)//"/Cycle/MLST_Drift"
     call xml_tree_set_string_node_value(xml_tree,tmp_path,mlst_drift,&
                                         error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     
   end subroutine add_ee_cycle
     !  #]
@@ -1695,29 +1788,29 @@ contains
 
     name = "Time_of_ANX"
     call xml_tree_add_child(xml_tree,path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     tmp_path = trim(path)//"/Time_of_ANX"
     name = "TAI_of_ANX"
     call xml_tree_add_child(xml_tree,tmp_path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "UTC_of_ANX"
     call xml_tree_add_child(xml_tree,tmp_path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     name = "UT1_of_ANX"
     call xml_tree_add_child(xml_tree,tmp_path,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     ! set the values of all these orbit items
     tmp_path = trim(path)//"/Time_of_ANX/TAI_of_ANX"
     call xml_tree_set_string_node_value(xml_tree,tmp_path,tai_of_anx,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     tmp_path = trim(path)//"/Time_of_ANX/UTC_of_ANX"
     call xml_tree_set_string_node_value(xml_tree,tmp_path,utc_of_anx,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     tmp_path = trim(path)//"/Time_of_ANX/UT1_of_ANX"
     call xml_tree_set_string_node_value(xml_tree,tmp_path,ut1_of_anx,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
     
   end subroutine add_ee_time_of_anx
     !  #]
@@ -1751,10 +1844,10 @@ contains
     ! scan the file until a < or > character is found
     i = bufferpos
     scanloop: DO
-       IF (i .gt. buffersize) THEN
+       if (i .gt. buffersize) then
           element_type = eof_reached
           return
-       END IF
+       end if
 
        inp_char = buffer(i)
        if ( (inp_char .eq. '>') .or. &
@@ -1770,26 +1863,26 @@ contains
     case('<')
        ! see if we have scanned over some text in the above loop
        text_found = .false.
-       IF (suppress_empty_tag_strings) THEN
+       if (suppress_empty_tag_strings) then
           testtextloop: DO j=bufferpos,i-1
              ! take anything except space, tab, cr and newline to be text
-             IF ( (buffer(j) .ne. space)   .and. &
+             if ( (buffer(j) .ne. space)   .and. &
                   (buffer(j) .ne. tabchar) .and. &
                   (buffer(j) .ne. retchar) .and. &
-                  (buffer(j) .ne. newline)      ) THEN
+                  (buffer(j) .ne. newline)      ) then
                 text_found = .true.
                 !print *,"char ",buffer(j)," has code: ",ichar(buffer(j))
                 exit testtextloop
-             END IF
+             end if
           END DO testtextloop
        ELSE 
           ! just threat anything as text, even spaces, newlines etc.
           ! however, if the first remaining character is < or >
           ! we have no text
-          IF (i .gt.  bufferpos) text_found = .true.
-       END IF
+          if (i .gt.  bufferpos) text_found = .true.
+       end if
 
-       IF (text_found) THEN
+       if (text_found) then
           startpos = bufferpos
           endpos   = i-1
           !print *,"a piece of node text was found"
@@ -1804,18 +1897,18 @@ contains
           ! and return all text in between them, which should
           ! define the node name, and all attributes belonging to it
           scanloop2: DO
-             IF (i .gt. buffersize) THEN
+             if (i .gt. buffersize) then
                 print *,"parsing problem"
                 error_flag = error_reading_file
                 return
-             END IF
+             end if
              
              inp_char = buffer(i)
              if (inp_char .eq. '>') exit scanloop2
              i = i + 1
           END DO scanloop2
           endpos = i-1
-       END IF
+       end if
        
     case default
        print *,"this should never be reached"
@@ -1828,7 +1921,7 @@ contains
     !print *,"startpos, endpos = ",startpos, endpos
     text_len = endpos-startpos+1
 
-    IF (text_len .gt. len(text)) THEN
+    if (text_len .gt. len(text)) then
        print *,"parsing problem"
        print *,"this text/tag section is larger than the text variable"
        print *,"used by the SimpleXML module (in subroutine read_next_element)"
@@ -1839,44 +1932,44 @@ contains
             chararray2string(buffer(startpos:endpos))//"]"
        error_flag = error_xml
        return
-    END IF
+    end if
 
     text = chararray2string(buffer(startpos:endpos))
     !print *,"text = ",trim(text)       
 
     ! see what type this is
-    IF (text_found) THEN
+    if (text_found) then
        element_type = elem_is_node_text 
        ! report the position where we stopped scanning
        bufferpos = endpos+1
     ELSE
-       IF (text(1:1) .eq. '?') THEN
+       if (text(1:1) .eq. '?') then
           element_type = elem_is_xml_def
-       ELSEIF (text(1:1) .eq. '/') THEN
+       ELSEif (text(1:1) .eq. '/') then
           element_type = elem_is_node_end
-       ELSEIF ((text_len .ge. 5) .and. (text(1:3) .eq. '!--') ) THEN
+       ELSEif ((text_len .ge. 5) .and. (text(1:3) .eq. '!--') ) then
           ! handle the comment tags <!-- -->
           element_type = elem_is_comment
           ! double check
-          IF (text(text_len-1:text_len) .ne. '--') THEN
+          if (text(text_len-1:text_len) .ne. '--') then
              print *,"parsing problem: xml comment starting with '<!--' found"
              print *,"but it seems not closed with a proper '-->' "
              print *,"trim(text) = [",trim(text),"]"
              error_flag = error_reading_file
              return
-          END IF
+          end if
        ELSE
           n = len_trim(text)
-          IF (text(n:n) .eq. '/') THEN
+          if (text(n:n) .eq. '/') then
              element_type = elem_is_empty_node
           ELSE
              element_type = elem_is_node_start
-          END IF
-       END IF
+          end if
+       end if
 
        ! report the position where we stopped scanning
        bufferpos = endpos+2
-    END IF
+    end if
 
     return
 
@@ -1893,16 +1986,16 @@ contains
 
     ! find any spaces
     space_finding_loop: DO i=1,len_trim(text)
-       IF (text(i:i) .eq. ' ') exit space_finding_loop
+       if (text(i:i) .eq. ' ') exit space_finding_loop
     END DO space_finding_loop
     
-    IF (i .le. len_trim(text)) THEN
+    if (i .le. len_trim(text)) then
        node_text = text(1:i-1)
        remaining_text = adjustl(text(i+1:len_trim(text)))
     ELSE
        node_text = text
        remaining_text(:) = ' '
-    END IF
+    end if
 
   end subroutine split_node_text
     !  #]
@@ -1925,60 +2018,60 @@ contains
     pos_equal = -1
     remaining_text(:) = ' '
     space_finding_loop: DO i=1,len_trim(text)
-       IF (text(i:i) .eq. "'") THEN
-          IF (inside_string) THEN
+       if (text(i:i) .eq. "'") then
+          if (inside_string) then
              ! only terminate the string if the right quote is found
-             IF (text(i:i) .eq. last_found_quote) inside_string = .false.
+             if (text(i:i) .eq. last_found_quote) inside_string = .false.
           ELSE
              inside_string = .true.
              last_found_quote = text(i:i)
-          END IF
-       END IF
-       IF (text(i:i) .eq. '"') THEN
-          IF (inside_string) THEN
+          end if
+       end if
+       if (text(i:i) .eq. '"') then
+          if (inside_string) then
              ! only terminate the string if the right quote is found
-             IF (text(i:i) .eq. last_found_quote) inside_string = .false.
+             if (text(i:i) .eq. last_found_quote) inside_string = .false.
           ELSE
              inside_string = .true.
              last_found_quote = text(i:i)
-          END IF
-       END IF
+          end if
+       end if
 
-       IF (.not. inside_string) THEN
-          IF (text(i:i) .eq. '=') pos_equal = i
-          IF (text(i:i) .eq. ' ') exit space_finding_loop
-       END IF
+       if (.not. inside_string) then
+          if (text(i:i) .eq. '=') pos_equal = i
+          if (text(i:i) .eq. ' ') exit space_finding_loop
+       end if
     END DO space_finding_loop
 
     pos_space = i
     
-    IF (pos_equal .eq. -1) THEN
+    if (pos_equal .eq. -1) then
        print *,"ERROR: an attribute should contain a = sign"
        print *,"followed by its value, but this seems not the case here..."
        print *,"attr = ",trim(text)
-    END IF
+    end if
 
-    IF (pos_space .le. len_trim(text)) THEN
+    if (pos_space .le. len_trim(text)) then
        attr_name  = text(1:pos_equal-1)
-       IF ( (text(pos_equal+1:pos_equal+1) .eq. "'") .or. &
-            (text(pos_equal+1:pos_equal+1) .eq. '"')      ) THEN
+       if ( (text(pos_equal+1:pos_equal+1) .eq. "'") .or. &
+            (text(pos_equal+1:pos_equal+1) .eq. '"')      ) then
           ! remove the quotes
           attr_value = text(pos_equal+2:pos_space-2)
        ELSE
           attr_value = text(pos_equal+1:pos_space-1)
-       END IF
+       end if
        remaining_text = adjustl(text(pos_space+1:len_trim(text)))
     ELSE
        attr_name  = text(1:pos_equal-1)
-       IF ( (text(pos_equal+1:pos_equal+1) .eq. "'") .or. &
-            (text(pos_equal+1:pos_equal+1) .eq. '"')      ) THEN
+       if ( (text(pos_equal+1:pos_equal+1) .eq. "'") .or. &
+            (text(pos_equal+1:pos_equal+1) .eq. '"')      ) then
           ! remove the quotes
           attr_value = text(pos_equal+2:pos_space-2)
        ELSE
           attr_value = text(pos_equal+1:pos_space-1)
-       END IF
+       end if
        remaining_text(:) = ' '
-    END IF
+    end if
 
   end subroutine split_attr_text
     !  #]
@@ -1993,45 +2086,45 @@ contains
     type(xml_node_type), pointer :: parent_node
     type(xml_node_type), pointer :: this_node
 
-    IF (debug) THEN
+    if (debug) then
        print *,"counting nodes:"
        print *,"path = ",trim(path)
        print *,"name = ",trim(name)
-    END IF
+    end if
 
-    IF (.not. associated(xml_tree)) THEN
+    if (.not. associated(xml_tree)) then
        count = -1
        return
-    END IF
+    end if
 
     parent_node => get_xml_node(xml_tree, path)
-    IF (.not. associated(parent_node)) THEN
+    if (.not. associated(parent_node)) then
        count = -1
        return
-    END IF
+    end if
     
     ! walk through the list of siblings
     count = 0
-    IF (.not. associated(parent_node%first_child)) THEN
+    if (.not. associated(parent_node%first_child)) then
        ! if the parent has no child yet, the count is 0
        count = 0
-       IF (debug) print *,"found nr of nodes = ",count
+       if (debug) print *,"found nr of nodes = ",count
        return
     ELSE ! 
        ! add the new node in the list of siblings for this level
        this_node => parent_node%first_child
-       IF (trim(name) .eq. trim(get_node_name(this_node)) ) & 
+       if (trim(name) .eq. trim(get_node_name(this_node)) ) & 
             count = count + 1
        siblingloop: DO
-          IF (.not. associated(this_node%next_sibling)) exit siblingloop
+          if (.not. associated(this_node%next_sibling)) exit siblingloop
           ! step to the next sibling
           this_node => this_node%next_sibling
-          IF (trim(name) .eq. trim(get_node_name(this_node)) ) & 
+          if (trim(name) .eq. trim(get_node_name(this_node)) ) & 
                count = count + 1
        END DO siblingloop
-    END IF
+    end if
 
-    IF (debug) print *,"found nr of nodes = ",count
+    if (debug) print *,"found nr of nodes = ",count
 
   end function get_nr_of_nodes
     !  #]
@@ -2048,40 +2141,40 @@ contains
 
     error_flag = no_error
 
-    IF (.not. associated(xml_node)) THEN
+    if (.not. associated(xml_node)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     ! get memory for the new node
     allocate(new_node,STAT=status)
-    IF (status .ne. 0) THEN
+    if (status .ne. 0) then
        error_flag = error_allocate
        return
-    END IF
+    end if
 
     ! fill the node fields
     call InitNode(new_node,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     call set_node_name(new_node,name,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     ! link the node to its parent
     new_node%parent => xml_node
-    IF (.not. associated(xml_node%first_child)) THEN
+    if (.not. associated(xml_node%first_child)) then
        ! if the parent has no child yet, this is the one
        xml_node%first_child => new_node
     ELSE ! 
        ! add the new node in the list of siblings for this level
        this_node => xml_node%first_child
        siblingloop: DO
-          IF (.not. associated(this_node%next_sibling)) exit siblingloop
+          if (.not. associated(this_node%next_sibling)) exit siblingloop
           ! step to the next sibling
           this_node => this_node%next_sibling
        END DO siblingloop
        this_node%next_sibling => new_node
-    END IF
+    end if
 
     ! set the pointer to the root_node
     new_node%root_node => xml_node%root_node
@@ -2098,12 +2191,12 @@ contains
 
     error_flag = no_error
 
-    IF (.not. associated(node)) THEN
+    if (.not. associated(node)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
-    IF (debug) print *,"initialising node"
+    if (debug) print *,"initialising node"
     nullify(node%name)
     nullify(node%value)
     nullify(node%first_attr)
@@ -2114,7 +2207,7 @@ contains
     nullify(node%root_node)
     node%is_root_node = .false.
     nullify(node%last_visited_node)
-    IF (debug) print *,"node has been initialised"
+    if (debug) print *,"node has been initialised"
 
   end subroutine InitNode
     !  #]
@@ -2126,44 +2219,44 @@ contains
 
     error_flag = no_error
 
-    IF (.not. associated(node)) THEN
+    if (.not. associated(node)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
-    IF (debug) print *,"deleting node: ",trim(get_node_name(node))
+    if (debug) print *,"deleting node: ",trim(get_node_name(node))
 
-    IF (associated(node%name)) deallocate(node%name)
+    if (associated(node%name)) deallocate(node%name)
     nullify(node%name)
 
-    IF (associated(node%value)) deallocate(node%value)
+    if (associated(node%value)) deallocate(node%value)
 
-    IF (associated(node%first_attr)) THEN
-       IF (debug) print *,"attributes will be deleted"
+    if (associated(node%first_attr)) then
+       if (debug) print *,"attributes will be deleted"
        call delete_attr(node%first_attr, error_flag)
     ELSE
-       IF (debug) print *,"no attributes to delete"
-    END IF
+       if (debug) print *,"no attributes to delete"
+    end if
 
-    IF (associated(node%first_child)) THEN
-       IF (debug) print *,"child will be deleted first"
+    if (associated(node%first_child)) then
+       if (debug) print *,"child will be deleted first"
        call DeleteNode(node%first_child, error_flag)
        if (error_flag .ne. no_error) return
        deallocate(node%first_child)
     ELSE
-       IF (debug) print *,"no children to delete"
-    END IF
+       if (debug) print *,"no children to delete"
+    end if
 
-    IF (associated(node%next_sibling)) THEN
-       IF (debug) print *,"sibling will be deleted first"
+    if (associated(node%next_sibling)) then
+       if (debug) print *,"sibling will be deleted first"
        call DeleteNode(node%next_sibling,error_flag)
        if (error_flag .ne. no_error) return
        deallocate(node%next_sibling)
     ELSE
-       IF (debug) print *,"no sibling to delete"
-    END IF
+       if (debug) print *,"no sibling to delete"
+    end if
 
-    IF (debug) print *,"node was deleted"
+    if (debug) print *,"node was deleted"
 
   end subroutine DeleteNode
     !  #]
@@ -2173,15 +2266,15 @@ contains
     type(xml_node_type), pointer :: node ! input
     character(len=max_str_len)   :: name ! result
 
-    IF (.not. associated(node)) THEN
+    if (.not. associated(node)) then
        name = "[ERROR: node pointer was not associated]"
        return
-    END IF
+    end if
 
-    IF (.not. associated(node%name)) THEN
+    if (.not. associated(node%name)) then
        name = "[node name is not yet undefined]"
        return
-    END IF
+    end if
 
     name(:) = ' ' ! init to an empty string first because chararray2string
                   ! only fills the string upto the length of node%name !!!!!
@@ -2200,13 +2293,13 @@ contains
 
     error_flag = no_error
 
-    IF (.not. associated(node)) THEN
+    if (.not. associated(node)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     ! check for the ee_cfi imposed maximum
-    IF (len_trim(name) .gt. max_node_name_len) THEN
+    if (len_trim(name) .gt. max_node_name_len) then
        print *,"Error in set_node_name:"
        print *,"node name string should not be larger than ",&
             max_node_name_len
@@ -2214,15 +2307,15 @@ contains
        print *,"name = ["//trim(name)//"]"
        error_flag = error_xml
        return
-    END IF
+    end if
 
     ! check the validity of the name to see if any
     ! illegal characters (like slashes, spaces etc.) are present
     call check_xml_node_name(name, error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) return
 
     ! deallocate the name in case it should be reset
-    IF (associated(node%name)) deallocate(node%name)
+    if (associated(node%name)) deallocate(node%name)
 
     ! allocate space for this string
     allocate(node%name(len_trim(name)),STAT=status)
@@ -2270,16 +2363,16 @@ contains
     character(len=256), save :: allowed_char_string
     logical,            save :: first_call = .true.
 
-    IF (first_call) THEN
+    if (first_call) then
        ! this needs just to be converted once
        allowed_char_string = chararray2string(allowed_chars)
        first_call = .false.
-    END IF
+    end if
 
     error_flag = no_error
 
     pos = verify(trim(name),trim(allowed_char_string))
-    IF (pos .ne. 0) THEN
+    if (pos .ne. 0) then
        ! some illegal character appears to be present !!!
        print *,"ERROR in check_xml_node_name: an illegal character seems to"
        print *,"be present in this name:"
@@ -2288,7 +2381,7 @@ contains
        print *,"allowed_chars = ",allowed_chars
        error_flag = error_programming
        return
-    END IF
+    end if
 
   end subroutine check_xml_node_name
     !  #]
@@ -2309,29 +2402,29 @@ contains
     character(len=256), save :: allowed_char_string
     logical,            save :: first_call = .true.
 
-    IF (first_call) THEN
+    if (first_call) then
        ! this needs just to be converted once
        allowed_char_string = chararray2string(allowed_chars)
        first_call = .false.
-    END IF
+    end if
 
     error_flag = no_error
 
-    IF (Do_Allow_xmlns_Attr) THEN
+    if (Do_Allow_xmlns_Attr) then
        ! allow 2 namespace related attributes
-       IF (len(attr_name) .ge. 6) THEN
-          IF (attr_name(1:6) .eq. "xmlns:") return
-       END IF
-       IF (len(attr_name) .ge. 4) THEN
-          IF (attr_name(1:4) .eq. "xsi:") return
-       END IF
+       if (len(attr_name) .ge. 6) then
+          if (attr_name(1:6) .eq. "xmlns:") return
+       end if
+       if (len(attr_name) .ge. 4) then
+          if (attr_name(1:4) .eq. "xsi:") return
+       end if
        ! exceptions needed to allow defining namespaces
-       IF (trim(attr_name) .eq. "schemaLocation") return
-       IF (trim(attr_name) .eq. "noNamespaceSchemaLocation") return
-    END IF
+       if (trim(attr_name) .eq. "schemaLocation") return
+       if (trim(attr_name) .eq. "noNamespaceSchemaLocation") return
+    end if
 
     pos = verify(trim(attr_name),trim(allowed_char_string))
-    IF (pos .ne. 0) THEN
+    if (pos .ne. 0) then
        ! some illegal character appears to be present !!!
        print *,"ERROR in check_xml_attr_name: an illegal character seems to"
        print *,"be present in this attribute name:"
@@ -2342,7 +2435,7 @@ contains
        print *,"lowercase letters in attribute names ..."
        error_flag = error_programming
        return
-    END IF
+    end if
 
   end subroutine check_xml_attr_name
     !  #]
@@ -2370,7 +2463,7 @@ contains
     integer :: n, i
 
     n = len_trim(text)
-    IF (n .gt. max_str_len) n = max_str_len
+    if (n .gt. max_str_len) n = max_str_len
 
     ! copy the text from the string to the char array
     ! dont use transfer here, since then the type will be converted
@@ -2393,15 +2486,15 @@ contains
 
     txt_out(:) = ' '
     n = len_trim(txt_in)
-    IF (n .gt. 0) THEN
+    if (n .gt. 0) then
        DO i=1,n
           c = txt_in(i:i)
-          IF ( (c .ge. 'a') .and. (c .le. 'z')) THEN
+          if ( (c .ge. 'a') .and. (c .le. 'z')) then
              c = achar(ichar(c)+ichar('A')-ichar('a'))
-          END IF
+          end if
           txt_out(i:i) = c
        END DO
-    END IF
+    end if
 
   end function to_uppercase
     !  #]
@@ -2414,25 +2507,25 @@ contains
     type(xml_node_type), pointer :: this_node ! input/output
 
     error_flag = no_error
-    IF (.not. associated(xml_tree)) THEN
+    if (.not. associated(xml_tree)) then
        error_flag = error_programming
        return
-    END IF
+    end if
     
-    IF (.not. xml_tree%is_root_node) THEN
+    if (.not. xml_tree%is_root_node) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     this_node => xml_tree%last_visited_node
     
-    IF (associated(this_node)) THEN
+    if (associated(this_node)) then
        xml_tree%last_visited_node => this_node%parent
     ELSE
        print *,"ERROR: last_vsited_node was not set !!!"
        error_flag = error_programming
        return       
-    END IF
+    end if
     
   end subroutine step_to_parent
     !  #]
@@ -2456,14 +2549,14 @@ contains
     do_fail_silently = .false.
     if (present(fail_silently)) do_fail_silently = fail_silently
 
-    IF (.not. associated(xml_node)) THEN
+    if (.not. associated(xml_node)) then
        print *,"ERROR in get_xml_node: input node seems not associated !!!"
        nullify(found_xml_node)
        return
-    END IF
+    end if
 
     ! check for the ee_cfi imposed maximum
-    IF (len_trim(path) .gt. max_path_len) THEN
+    if (len_trim(path) .gt. max_path_len) then
        print *,"Error in get_xml_node:"
        print *,"path names should not be larger than ",max_path_len
        print *,"characters (this is an ee_cfi constraint!)"
@@ -2471,7 +2564,7 @@ contains
        print *,"and seems to have ",len_trim(path)," characters ..."
        nullify(found_xml_node)
        return
-    END IF
+    end if
 
     ! go to the root of the tree
     root_node => xml_node%root_node
@@ -2479,26 +2572,26 @@ contains
     ! if first char of the path is a slash, check if it is the root
     n1 = 1
     if (path(1:1) .eq. '/') then
-       IF (debug) print *,"path seems to start with a slash !"
+       if (debug) print *,"path seems to start with a slash !"
        n1 = 2
-       IF (.not. xml_node%is_root_node) THEN
+       if (.not. xml_node%is_root_node) then
           print *,"ERROR in get_xml_node: path starts with a slash"
           print *,"buth the given xml_node is not root !!!"
           nullify(found_xml_node)
           return
-       END IF
+       end if
     end if
 
     ! if the first 2 chars of the path are "./" then dont use the given
     ! xml_node, but get the last used node, and work relative from it
-    IF (path(1:2) .eq. "./" ) n1 = 3
+    if (path(1:2) .eq. "./" ) n1 = 3
 
     ! if the first 3 chars of the path are "../" then dont use the given
     ! xml_node, but get the last used node, and go to its parent node,
     ! and work relative from it.
     ! (this is done below just before the sibling_loop)
     ! before entering the recursion
-    IF (path(1:3) .eq. "../") n1 = 4
+    if (path(1:3) .eq. "../") n1 = 4
 
     ! find the next slash in the path name
     n2 = -1
@@ -2509,34 +2602,34 @@ contains
        end if
     END DO searchloop
 
-    IF (debug) print *,"n1=",n1," n2=",n2
+    if (debug) print *,"n1=",n1," n2=",n2
     
     final_tag = .false.
     if (n2 .eq. -1) then
        ! no ending slash found, so the whole rest of the string 
        ! belongs to this tag
-       IF (debug) print *,"no ending slash found"
+       if (debug) print *,"no ending slash found"
        n2 = len_trim(path)
        final_tag = .true.
     end if
 
-    IF (n2 .le. n1) THEN 
+    if (n2 .le. n1) then 
        ! ok, we are done
-       IF (path(1:3) .eq. "../") THEN
-          IF (debug) &
+       if (path(1:3) .eq. "../") then
+          if (debug) &
                print *,"using parent of last used node [1], n1=",n1," n2=",n2
           this_node => root_node%last_visited_node
-          IF (debug) &
+          if (debug) &
                print *,"last visited node [1] = ", &
                         trim(get_node_name(this_node))
-          IF (.not. associated(this_node)) THEN
+          if (.not. associated(this_node)) then
              print *,"ERROR in get_xml_node() !!!"
              print *,"root_node%last_visited_node was not yet defined !!!"
              nullify(found_xml_node)
              return
-          END IF
+          end if
           this_node => this_node%parent
-          IF (debug) &
+          if (debug) &
                print *,"parent of last visited node [1] = ", &
                         trim(get_node_name(this_node))
           found_xml_node => this_node
@@ -2545,11 +2638,11 @@ contains
           root_node%last_visited_node => found_xml_node
           return
        ELSE
-          IF (path(1:2) .eq. "./") THEN
-             IF (debug) &
+          if (path(1:2) .eq. "./") then
+             if (debug) &
                   print *,"using last used node [2], n1=",n1," n2=",n2
              this_node => root_node%last_visited_node
-             IF (debug) &
+             if (debug) &
                   print *,"last visited node [2] = ", &
                           trim(get_node_name(this_node))
              found_xml_node => this_node
@@ -2558,57 +2651,57 @@ contains
              print *,"ERROR, this code should never be reached ..."
              nullify(found_xml_node)
              return
-          END IF
-       END IF
-    END IF
+          end if
+       end if
+    end if
 
     tag = path(n1:n2)
-    IF (debug) print *,"tag=",trim(tag)
+    if (debug) print *,"tag=",trim(tag)
 
     ! see if a count was present at the end of the tag
     count = 1 ! by default, take the first occurrence
     n = len_trim(tag)
-    IF (tag(n:n) .eq. ']') THEN
-       IF (debug) print *,"a count is present !!!"
+    if (tag(n:n) .eq. ']') then
+       if (debug) print *,"a count is present !!!"
        ! find the starting bracket for this count
        bracketloop: DO i=n,1,-1
-          IF (tag(i:i) .eq. '[') exit bracketloop
+          if (tag(i:i) .eq. '[') exit bracketloop
        END DO bracketloop
-       IF (debug) THEN
+       if (debug) then
           print *,"[count] = ",tag(i:n)
           print *,"count = ",tag(i+1:n-1)
           print *,"tag = ",tag(1:n)
-       END IF
+       end if
 
        read(tag(i+1:n-1),"(i6)",iostat=ios) count 
-       IF (ios .ne. 0) goto 999
-       IF (debug) print *,"int count = ",count
+       if (ios .ne. 0) goto 999
+       if (debug) print *,"int count = ",count
 
        ! we have the count now, so we can strip it from the tag string
        tag(i:n) = ' '
     ELSE
-       IF (debug) print *,"no count present !!!"
-    END IF
+       if (debug) print *,"no count present !!!"
+    end if
 
     ! find the wanted tag in this node or one of its siblings
 
     ! if the first 3 chars of the path are "../" then go to the parent node
     ! before entering the recursion
-    IF (path(1:3) .eq. "../") THEN
-       IF (debug) &
+    if (path(1:3) .eq. "../") then
+       if (debug) &
             print *,"using parent of last used node [3], n1=",n1," n2=",n2
        this_node => root_node%last_visited_node
-       IF (debug) &
+       if (debug) &
             print *,"last visited node [3] = ", &
                     trim(get_node_name(this_node))
-       IF (.not. associated(this_node)) THEN
+       if (.not. associated(this_node)) then
           print *,"ERROR in get_xml_node() !!!"
           print *,"root_node%last_visited_node was not yet defined !!!"
           nullify(found_xml_node)
           return
-       END IF
+       end if
        this_node => this_node%parent
-       IF (debug) &
+       if (debug) &
             print *,"parent of last visited node [3] = ", &
                     trim(get_node_name(this_node))
 
@@ -2618,19 +2711,19 @@ contains
                                       path(4:len_trim(path)))
        return
     ELSE
-       IF (path(1:2) .eq. "./") THEN
-          IF (debug) &
+       if (path(1:2) .eq. "./") then
+          if (debug) &
                print *,"using last used node [4], n1=",n1," n2=",n2
           this_node => root_node%last_visited_node
-          IF (debug) &
+          if (debug) &
                print *,"last visited node [4] = ", &
                        trim(get_node_name(this_node))
-          IF (.not. associated(this_node)) THEN
+          if (.not. associated(this_node)) then
              print *,"ERROR in get_xml_node() !!!"
              print *,"root_node%last_visited_node was not yet defined !!!"
              nullify(found_xml_node)
              return
-          END IF
+          end if
 
           ! pass the remainder of the path (without the leading ./)
           ! on in the recursive call to this subroutine
@@ -2639,51 +2732,51 @@ contains
           return
        ELSE
           this_node => xml_node
-       END IF
-    END IF
+       end if
+    end if
 
-    IF (debug) THEN
+    if (debug) then
        print *,"entering sibling loop"
        print *,"trim(tag): ",trim(tag)
 
-       IF (TagNamesCaseSensitive) THEN
+       if (TagNamesCaseSensitive) then
           print *,"trim(tag): ",trim(tag)
        ELSE
           print *,"to_uppercase(trim(tag)): ",to_uppercase(trim(tag))
-       END IF
+       end if
 
        print *,"trim(get_node_name(this_node)): ",&
             trim(get_node_name(this_node))
 
-       IF (TagNamesCaseSensitive) THEN
+       if (TagNamesCaseSensitive) then
           print *,"node_name: ",trim(get_node_name(this_node))
        ELSE
           print *,"node_name: ",to_uppercase(trim(get_node_name(this_node)))
-       END IF
-    END IF
+       end if
+    end if
 
     num_matching_tags = 0
     sibling_loop: do
-       IF (debug) THEN
-          IF (TagNamesCaseSensitive) THEN
+       if (debug) then
+          if (TagNamesCaseSensitive) then
              print *,"tag: ",trim(tag)
              print *,"node_name: ",trim(get_node_name(this_node))
           ELSE
              print *,"tag: ",to_uppercase(trim(tag))
              print *,"node_name: ",to_uppercase(trim(get_node_name(this_node)))
-          END IF
-       END IF
+          end if
+       end if
 
-       IF (TagNamesCaseSensitive) THEN
-          IF ( trim(tag) .eq. trim(get_node_name(this_node))) THEN
+       if (TagNamesCaseSensitive) then
+          if ( trim(tag) .eq. trim(get_node_name(this_node))) then
              num_matching_tags = num_matching_tags + 1
-          END IF
+          end if
        ELSE
-          IF ( to_uppercase(trim(tag)) .eq. &
-               to_uppercase(trim(get_node_name(this_node)))) THEN
+          if ( to_uppercase(trim(tag)) .eq. &
+               to_uppercase(trim(get_node_name(this_node)))) then
              num_matching_tags = num_matching_tags + 1
-          END IF
-       END IF
+          end if
+       end if
 
        if (count .eq. num_matching_tags) exit sibling_loop
 
@@ -2746,10 +2839,10 @@ contains
 
     error_flag = no_error
 
-    IF (.not. associated(xml_node)) THEN
+    if (.not. associated(xml_node)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     recursion_level = 1
     if (present(recursion_level_in)) &
@@ -2780,7 +2873,7 @@ contains
                  "</"//trim(name)//">"
           call write_indented(fileunit, text,recursion_level)
        else
-          IF (DoUseEmptyTags) THEN
+          if (DoUseEmptyTags) then
              ! print an empty tag
              text = "<"//trim(name)//&
                   trim(get_attributes(xml_node%first_attr))//"/>"
@@ -2793,7 +2886,7 @@ contains
                   trim(get_attributes(xml_node%first_attr))//">"//&
                  "</"//trim(name)//">"
              call write_indented(fileunit, text,recursion_level)
-          END IF
+          end if
        end if
     end if
 
@@ -2801,7 +2894,7 @@ contains
     if (child_present) then
        call write_node(fileunit, xml_node%first_child, error_flag, &
                        recursion_level_in = recursion_level+1)
-       IF (error_flag .ne. no_error) return
+       if (error_flag .ne. no_error) return
     end if
 
     ! print the closing tag
@@ -2814,7 +2907,7 @@ contains
     if (sibling_present) then
        call write_node(fileunit, xml_node%next_sibling, error_flag, &
                        recursion_level_in = recursion_level)
-       IF (error_flag .ne. no_error) return
+       if (error_flag .ne. no_error) return
     end if
 
   end subroutine write_node
@@ -2859,10 +2952,10 @@ contains
 
     error_flag = no_error
 
-    IF (.not. associated(xml_node)) THEN
+    if (.not. associated(xml_node)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     ! the xmlns:xsi attr must allways be defined before the xsi:schemaLocation
     ! and xsi:NoNamespaceSchemaLocation tags.
@@ -2878,36 +2971,36 @@ contains
     ! (is that forbidden or not ?? it seems to me it should not be possible)
 
     ! check for the ee_cfi imposed maximum
-    IF (len_trim(attr_name) .gt. max_attr_name_len) THEN
+    if (len_trim(attr_name) .gt. max_attr_name_len) then
        print *,"Warning in add_attr_to_node:"
        print *,"attribute name string should not be larger than ",&
             max_attr_name_len
        print *,"characters (this is an ee_cfi constraint!)"
        error_flag = error_xml
        return
-    END IF
+    end if
 
     ! check for the ee_cfi imposed maximum
-    IF (len_trim(attr_value) .gt. max_attr_val_len) THEN
+    if (len_trim(attr_value) .gt. max_attr_val_len) then
        print *,"Warning in add_attr_to_node:"
        print *,"attribute value string should not be larger than ",&
             max_attr_val_len
        print *,"characters (this is an ee_cfi constraint!)"
        error_flag = error_xml
        return
-    END IF
+    end if
 
     this_attr => xml_node%first_attr
     attr_loop: DO
-       IF (.not. associated(this_attr)) exit attr_loop
+       if (.not. associated(this_attr)) exit attr_loop
 
-       IF (debug) THEN
+       if (debug) then
           print *,"already defined attr: "
           print *,"name=",trim(chararray2string(this_attr%name)),&
                " value=",trim(chararray2string(this_attr%value))
-       END IF
+       end if
 
-       IF (trim(attr_name) .eq. trim(chararray2string(this_attr%name))) THEN
+       if (trim(attr_name) .eq. trim(chararray2string(this_attr%name))) then
           print *,"ERROR in add_attr_to_node: a node cannot have two"
           print *,"attributes with identical name ..."
           print *,"node name: ",trim(chararray2string(xml_node%name))
@@ -2930,7 +3023,7 @@ contains
                trim(chararray2string(this_attr%value))
           error_flag = error_programming
           return
-       END IF
+       end if
 
        ! try the next attribute in the list
        this_attr => this_attr%next_attr
@@ -2938,10 +3031,10 @@ contains
 
     ! get memory for the new attribute
     allocate(new_attr,STAT=status)
-    IF (status .ne. 0) THEN
+    if (status .ne. 0) then
        error_flag = error_allocate
        return
-    END IF    
+    end if    
     allocate(new_attr%name(len_trim(attr_name)),STAT=status)
     if (status .ne. 0) then
        error_flag = error_allocate
@@ -2979,7 +3072,7 @@ contains
     end if
 
     ! done
-    IF (debug) print *,"attribute successfully added"
+    if (debug) print *,"attribute successfully added"
 
   end subroutine add_attr_to_node
     !  #]
@@ -2999,35 +3092,35 @@ contains
 
     error_flag = no_error
 
-    IF (.not. associated(xml_node)) THEN
+    if (.not. associated(xml_node)) then
        error_flag = error_programming
        return
-    END IF
+    end if
 
     attr_found = .false.
     attr_value(:) = ' '
 
     this_attr => xml_node%first_attr
     attr_loop: DO
-       IF (.not. associated(this_attr)) exit attr_loop
+       if (.not. associated(this_attr)) exit attr_loop
 
-       IF (debug) THEN
+       if (debug) then
           print *,"checking attr: "
           print *,"name=",trim(chararray2string(this_attr%name)),&
                " value=",trim(chararray2string(this_attr%value))
-       END IF
+       end if
 
-       IF (trim(attr_name) .eq. trim(chararray2string(this_attr%name))) THEN
+       if (trim(attr_name) .eq. trim(chararray2string(this_attr%name))) then
           attr_found = .true.
           attr_value = chararray2string(this_attr%value)
           exit attr_loop
-       END IF
+       end if
 
        ! try the next attribute in the list
        this_attr => this_attr%next_attr
     END DO attr_loop
 
-    IF (.not. attr_found) THEN
+    if (.not. attr_found) then
        if (present(silent)) then
           if (silent) then
              error_flag = error_reading_file
@@ -3040,16 +3133,16 @@ contains
        print *,"trim(xml_node%name) = ",trim(chararray2string(xml_node%name))
        error_flag = error_reading_file
        return
-    END IF
+    end if
 
     ! done
-    IF (debug) THEN
+    if (debug) then
        print *,"attribute successfully read: "
        print *,"==> this_attr%name = [", &
             trim(chararray2string(this_attr%name)),"]"
        print *,"==> this_attr%value = [", &
             trim(chararray2string(this_attr%value)),"]"
-    END IF
+    end if
 
   end subroutine get_attr_value_from_node
     !  #]
@@ -3061,16 +3154,16 @@ contains
     error_flag = no_error
 
     ! if more attributes are present, delete them first
-    IF (associated(xml_attr%next_attr)) THEN
+    if (associated(xml_attr%next_attr)) then
        call delete_attr(xml_attr%next_attr, error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
+       if (error_flag .ne. no_error) return
+    end if
 
-    IF (debug) THEN
+    if (debug) then
           print *,"deleting attribute:",&
                " name=",trim(chararray2string(xml_attr%name)),&
                " value=",trim(chararray2string(xml_attr%value))
-    END IF
+    end if
 
     deallocate(xml_attr%name)
     deallocate(xml_attr%value)
@@ -3084,11 +3177,11 @@ contains
     character(len=max_str_len) :: attr_text
 
     attr_text(:) = ' '
-    IF (associated(xml_attr)) THEN
+    if (associated(xml_attr)) then
        attr_text = " "//trim(chararray2string(xml_attr%name))//&
                    '="'//trim(chararray2string(xml_attr%value))//&
                    '"'//trim(get_attributes(xml_attr%next_attr))
-    END IF
+    end if
 
   end function get_attributes
     !  #]

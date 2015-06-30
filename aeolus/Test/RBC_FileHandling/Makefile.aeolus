@@ -4,7 +4,7 @@
 #                                                       #
 #    Written by:  Jos de Kloe/David Tan                 #
 #    created:     22-Feb-2006                           #
-#    last change: 05-Sep-2011                           #
+#    last change: 10-Mar-2015                           #
 #-------------------------------------------------------#
 
 # implemented tests:
@@ -13,6 +13,7 @@
 # run the GenerateRBCdata tool to produce this data
 # TODO: move the testing of this tool into 
 #       Test/RayleighBrillouinProcessing where it belongs
+# run the TestReadRBCdata on the sample file in ../../input_data/aux_rbc
 
 # remark: the @ makes the commands silent
 #         the - makes the makefile continue, also in case of errors
@@ -74,6 +75,14 @@ DATAFILE1GAUSS    = GAUSS_SPECTRUM.dat
 DATAFILE2GAUSS    = CALIB_GRID_Gauss.dat
 DATAFILE3GAUSS    = TransFPinterp_Gauss.dat
 
+DATADIR11      = ../../input_data/aux_rbc
+DATAFILE11     = AE_TEST_AUX_RBC_L2_20071002T000000_20171002T000000_0001
+DATAFILE11_HDR = $(DATAFILE11).HDR
+DATAFILE11_DBL = $(DATAFILE11).DBL
+
+TESTOUTPUT11         = testoutput11.$(EXECUTABLE2)
+EXPECTEDTESTOUTPUT11 = $(TESTOUTPUT11).expected
+
 TEST1 = test1.done
 TEST2 = test2.done
 TEST3 = test3.done
@@ -84,9 +93,10 @@ TEST7 = test7.done
 TEST8 = test8.done
 TEST9 = test9.done
 TEST10 = test10.done
+TEST11 = test11.done
 
 all: $(TEST1) $(TEST2) $(TEST3) $(TEST4) $(TEST5) $(TEST6) \
-     $(TEST7) $(TEST8) $(TEST9) $(TEST10)
+     $(TEST7) $(TEST8) $(TEST9) $(TEST10) $(TEST11)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
@@ -180,6 +190,10 @@ $(TEST10): $(OUTPUTFILE8DBL) $(EXPECTEDOUTPUTFILE8DBL)
 	@../compare_result_hexdump $(OUTPUTFILE8DBL) \
             $(EXPECTEDOUTPUTFILE8DBL) 10 14 18 10000; touch $(TEST10)
 
+$(TEST11): $(TESTOUTPUT11) $(EXPECTEDTESTOUTPUT11)
+	@..//compare_result_reals $(TESTOUTPUT11) \
+            $(EXPECTEDTESTOUTPUT11) 11; touch $(TEST11)
+
 #--------------------------------------------------------------------
 # execute the executables to be tested
 #--------------------------------------------------------------------
@@ -202,6 +216,11 @@ $(TESTOUTPUT8) $(OUTPUTFILE8HDR) $(OUTPUTFILE8DBL): \
         $(EXECUTABLE5) $(DATAFILE1GAUSS) $(DATAFILE2GAUSS) $(DATAFILE3GAUSS)
 	@-./$(EXECUTABLE5) $(FLAGS8) > $(TESTOUTPUT8).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT8).tmp $(TESTOUTPUT8)
+
+# this one reads the file, so produces no outputs
+$(TESTOUTPUT11): $(EXECUTABLE2) 
+	@-./$(EXECUTABLE2) $(DATADIR11)/$(DATAFILE11) > $(TESTOUTPUT11).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT11).tmp $(TESTOUTPUT11)
 
 #--------------------------------------------------------------------
 # make symlinks to the executables
@@ -281,12 +300,12 @@ $(EXPECTEDOUTPUTFILE8DBL):
 .PHONY : clean
 clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT5) $(TESTOUTPUT8)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT5) $(TESTOUTPUT8) $(TESTOUTPUT11)
 	@$(RM) $(RMFLAGS) $(OUTPUTFILE1).HDR $(OUTPUTFILE5).HDR $(OUTPUTFILE8).HDR
 	@$(RM) $(RMFLAGS) $(OUTPUTFILE1).DBL $(OUTPUTFILE5).DBL $(OUTPUTFILE8).DBL
 #	@$(RM) $(RMFLAGS) $(OUTPUTFILE1)*.DBLTEST
 	@$(RM) $(RMFLAGS) $(TEST1) $(TEST2) $(TEST3) $(TEST4) $(TEST5) 
-	@$(RM) $(RMFLAGS) $(TEST6) $(TEST7) $(TEST8) $(TEST9) $(TEST10)
+	@$(RM) $(RMFLAGS) $(TEST6) $(TEST7) $(TEST8) $(TEST9) $(TEST10) $(TEST11)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE5)
 	@$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2) $(DATAFILE3)
 	@$(RM) $(RMFLAGS) $(DATAFILE1GAUSS) $(DATAFILE2GAUSS) $(DATAFILE3GAUSS)

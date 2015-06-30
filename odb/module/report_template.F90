@@ -42,7 +42,7 @@ contains
    if (associated(t%ppcod )) deallocate(t%ppcod )
    select case (ireportype)
 
-     case (5018,5006,5007,5008,5009,5010,5011,5012) ! RESAT
+     case (5018,5006,5007,5008,5009,5010,5011,5012,5070,5022,5023) ! RESAT
        nrow= 1 ; allocate(t%varno(nrow),t%ppcod(nrow))
        lmlev=.true.
        t%ppcod( :)=   0

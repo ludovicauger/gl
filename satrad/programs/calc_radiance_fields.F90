@@ -35,7 +35,6 @@ Use grib_api
 
 Use parkind1, Only : jpim, jprb
 Use rttov_const,  Only : inst_name, platform_name
-Use sats_mix, Only : lrttov_interpol
 Use yomancs,  Only : rmdi
 USE yomlun,   Only : nulnam
 Use yomhook,  Only : lhook, dr_hook
@@ -417,7 +416,7 @@ req(1:ninst)%ntotchan = 0  ! Read coefs for all channels and return number
                            ! of channels
 
 Call rttvi(nproc,myproc,ierr,                                          &
- & ninst,lrttov_interpol,nrtlev,maxchans,                              &
+ & ninst,nrtlev,maxchans,                              &
  & req(1:ninst)%rtidx,                                                 &
  & req(1:ninst)%platformid,req(1:ninst)%satno,req(1:ninst)%sensor,     &
  & req(1:ninst)%ntotchan, valchans,                                    &
@@ -558,7 +557,7 @@ Do iinst = 1, ninst
   zorog = 0.0_JPRB      ! Only needed if refraction considered
 
   ec_opts%lcloud  = req(iinst)%lcloud
-  ec_opts%linterp = lrttov_interpol
+  ec_opts%linterp = .true.
   ec_opts%ltracer = ltracer
 !$OMP PARALLEL PRIVATE(ierr,tbtot,tbclr,radtot,radclr,radcld,tausfc, & 
 !$OMP& radcldlev,tau,varout,emissivity,ipack,idone,nprof,iprof,igprof, &

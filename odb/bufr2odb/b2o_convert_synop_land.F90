@@ -25,7 +25,7 @@ real(kind=b2o_double) :: z, p
 integer(kind=b2o_int) :: iz
 integer(kind=b2o_int) :: statid_aux, ios
 integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: i_bias
+integer(kind=b2o_int) :: g_bias
 integer(kind=b2o_int) :: descriptor
 integer(kind=b2o_int) :: d_stalt, d_z, d_t2m, d_td2m, d_dd, d_ff
 integer(kind=b2o_int) :: varno
@@ -75,9 +75,10 @@ subset_loop: do while (b2o_next_subset(handle))
 
   if (b2o_is_present(handle, 007030)) then ! new (BUFR) template
 
-    d_stalt = 007030
+    d_stalt = 007030 ! station ground height
+    if (.not.b2o_is_missing(handle, 007031)) d_stalt = 007031 ! barometer height
 
-    stalt  = b2o_get_real(handle, 007030)
+    stalt  = b2o_get_real(handle, d_stalt)
     stalt2 = b2o_get_real(handle, 007001)
 
     if (stalt == ODB_MISSING_REAL .and. stalt2 /= ODB_MISSING_REAL) then
@@ -132,7 +133,7 @@ subset_loop: do while (b2o_next_subset(handle))
 
   ! Find index to bias column
 
-  i_bias = b2o_find_group(handle, 225000, index=4, value=40)
+  g_bias = b2o_find_group(handle, 225000, index=4, value=40, last=.true.)
 
   statid = ' '
   if (b2o_any_missing(handle, (/001001, 001002/))) then
@@ -195,7 +196,6 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_stalt) = b2o_get_real(handle, d_stalt)
   hdr(iobs,i_report_event1) = report_event1
 
-  conv(iobs,idx_conv%n_anemoht) = -nvind
   conv(iobs,idx_conv%n_baroht) = b2o_get_real(handle, 007031)
   conv(iobs,idx_conv%n_station_type) = b2o_get_real(handle, 002001)
 
@@ -414,17 +414,14 @@ subroutine set_variable(handle, descriptor, varno, obsvalue, vertco, press, ppco
     body(jobs,j_vertco_type) = vertco_
     body(jobs,j_press) = press_
     body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = obsvalue_
     conv_body(jobs,idx_conv_body%n_ppcode) = ppcode_
 
     ! Bias correction
 
     if (present(has_bias)) then
-        if (has_bias .and. i_bias /= 0) then
-            body(jobs,j_biascorr) = b2o_get_real(handle, descriptor, group=i_bias)
-        else
-            body(jobs,j_biascorr) = -nvind
+        if (has_bias) then
+            body(jobs,j_biascorr) = b2o_get_real(handle, descriptor, group=g_bias)
         end if
     end if
 

@@ -231,6 +231,7 @@ subroutine odb2_get(o2,ncol,cname,status)
         select case (o2%itype(j))
           case (ODB_INTEGER ) ; ctype="pk1int"
           case (ODB_REAL    ) ; ctype="pk9real"
+          case (ODB_DOUBLE  ) ; ctype="pk9double"
           case (ODB_STRING  ) ; ctype="string"
           case (ODB_BITFIELD) ; call odb_find_ctype(o2%cname(j),ctype)
         end select
@@ -265,55 +266,60 @@ subroutine odb2_set_columns(o2,ncol,cname)
   odb_it=o2%it
   cerr = odb_write_set_no_of_columns(odb_it,c_ncol)
 
+  if (o2%ncol==0) then
+     o2%ncol=ncol
+     if (.not.associated(o2%cname)) allocate(o2%cname(ncol))
+     if (.not.associated(o2%itype)) allocate(o2%itype(ncol))
+  endif
+
   do ic=1,ncol
      i=index(cname(ic),":")
      call lower_case(cname(ic)(i+1:))
      c_cname=cstr(cname(ic)(i+1:))
      ctype  =     cname(ic)(1:i-1)
   
-     if (trim(ctype)=="pk1int" ) then
+     if     (trim(ctype)=="pk1int"    ) then
         itype=ODB_INTEGER
         cerr=odb_write_set_column(odb_it,ic-1,itype,c_cname)
         cerr=odb_write_set_missing_value(odb_it,ic-1,iundef)
-        cycle
-     endif
 
-     if (trim(ctype)=="pk9real" ) then
+     elseif (trim(ctype)=="pk9real"   ) then
         itype=ODB_REAL
         cerr=odb_write_set_column(odb_it,ic-1,itype,c_cname)
         cerr=odb_write_set_missing_value(odb_it,ic-1,rundef)
-        cycle
-     endif
 
-     if (trim(ctype)=="string" ) then
+     elseif (trim(ctype)=="pk9double" ) then
+        itype=ODB_DOUBLE
+        cerr=odb_write_set_column(odb_it,ic-1,itype,c_cname)
+        cerr=odb_write_set_missing_value(odb_it,ic-1,rundef)
+
+     elseif (trim(ctype)=="string"    ) then
         itype=ODB_STRING
         cerr=odb_write_set_column(odb_it,ic-1,itype,c_cname)
         cerr=odb_write_set_missing_value(odb_it,ic-1,cundef)
-        cycle
-     endif
- 
-     if (trim(ctype)=="datum_event2_t" .or. trim(ctype)=="report_event2_t" ) then
+
+     elseif (trim(ctype)=="datum_event2_t" .or. trim(ctype)=="report_event2_t" ) then
         itype=ODB_INTEGER
         cerr=odb_write_set_column(odb_it,ic-1,itype,c_cname)
         cerr=odb_write_set_missing_value(odb_it,ic-1,iundef)
-        cycle
+
+     else ! assume bit field
+        itype=ODB_BITFIELD
+        call get_odb_flags(ctype,bdef,bits)
+           if(trim(bdef)=="") call abort()
+           cbdef=cstr(trim(bdef))
+           cbits=cstr(trim(bits))
+           cerr=odb_write_set_bitfield(odb_it,ic-1,itype,c_cname,cbdef,cbits)
+           cerr=odb_write_set_missing_value(odb_it,ic-1,iundef)
      endif
 
-   !- Else assume bit field
-     itype=ODB_BITFIELD
-     call get_odb_flags(ctype,bdef,bits)
-        if(trim(bdef)=="") call abort()
-        cbdef=cstr(trim(bdef))
-        cbits=cstr(trim(bits))
-        cerr=odb_write_set_bitfield(odb_it,ic-1,itype,c_cname,cbdef,cbits)
-        cerr=odb_write_set_missing_value(odb_it,ic-1,iundef)
-        cycle
+   !-Fill arrays in o2
+     i=index(cname(ic),":")
+     o2%cname(ic)=trim(cname(ic)(i+1:))
+     o2%itype(ic)=itype
 
   enddo
   cerr = odb_write_header(odb_it)
-
-! Let's find out what we really defined
-  call odb2_get(o2,ncol,cname=cname)
 
 end subroutine odb2_set_columns
 
@@ -429,6 +435,7 @@ subroutine odb2_set_undefined(o2,xrow,ncol,nrow)
         case (ODB_REAL    ) ; xrow(icol,1:nrow)=rundef
         case (ODB_STRING  ) ; xrow(icol,1:nrow)=cundef
         case (ODB_BITFIELD) ; xrow(icol,1:nrow)=iundef
+        case (ODB_DOUBLE  ) ; xrow(icol,1:nrow)=rundef
         case default        ; call abort()
      end select
   enddo

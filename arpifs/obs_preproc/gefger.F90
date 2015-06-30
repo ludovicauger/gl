@@ -104,6 +104,7 @@ USE GOM_MOD  , ONLY : GOM, GOM_GET, GID
 USE YOMMWAVE, ONLY : MWAVE_ID, MWAVE_ERROR_MODEL, MWAVE_GETSAT, MWAVE_LAND 
 USE MPL_MODULE
 USE OML_MOD  , ONLY : OML_MY_THREAD
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMLIMB  , ONLY : Y_LIMBGRP_TABLE
 
 !-----------------------------------------------------------------------
@@ -398,15 +399,15 @@ ENDIF
 !                 2.13.2.1  SFC PRESSURE OR SSMI WIND SPEED.
 !                           USE MODEL SFC PRESSURE.
 
-        IF(ICMVNM == NVNUMB(47) .OR. &
-           & (IOBTYP == NSATEM .AND. ICMVNM == NVNUMB(49))) THEN  
+        IF(ICMVNM == VARNO%PS .OR. &
+           & (IOBTYP == NSATEM .AND. ICMVNM == VARNO%FF)) THEN  
           ZCMPPP(1,1) = ZMODPS
           ICMVCO = 1
         ENDIF
 
 !                 2.13.2.2  GPSRO observations
 
-        IF((ICMVNM == NVNUMB(76)).AND.(.NOT.LECMWF)) THEN
+        IF((ICMVNM == VARNO%BEND_ANGLE).AND.(.NOT.LECMWF)) THEN
           ICMVCO = 1
         ENDIF
 
@@ -416,7 +417,7 @@ ENDIF
 
 !                 2.13.3.1  NO VERTICAL INTERPOLATION WILL BE REQUIRED
 
-        IF(ICMVNM == NVNUMB(50)) THEN
+        IF(ICMVNM == VARNO%RAWBT) THEN
           ICMCH  = NINT(ZCMPPP(1,1))
           IF(LLRAD1C) THEN
             IF(ISENSOR == INST_ID_MVIRI) THEN
@@ -567,7 +568,7 @@ ENDIF
 
 !                 2.13.4.1  SCATT WINDS. USE MODEL SFC PRESSURE.
 
-        IF(ICMVNM == NVNUMB(61) .OR. ICMVNM == NVNUMB(62)) THEN
+        IF(ICMVNM == VARNO%SCATDD .OR. ICMVNM == VARNO%SCATFF) THEN
           ZCMPPP(1,1) = ZMODPS
           ICMVCO = 1
         ENDIF
@@ -583,8 +584,8 @@ ENDIF
           CYCLE DAT_LOOP
         ELSE
 !         DO NOT PRINT FOR DD AND FF (TOO BIG), AND THE REST
-!         IF(ICMVNM == NVNUMB( 48) .OR.&
-!           &ICMVNM == NVNUMB( 49)      ) CYCLE DAT_LOOP
+!         IF(ICMVNM == VARNO%DD .OR.&
+!           &ICMVNM == VARNO%FF      ) CYCLE DAT_LOOP
 !         WRITE(NULOUT,'('' *** UNEXPECTED VERTICAL COORDINATE'',&
 !          &'' IN  GEFGER: '')')
 !         WRITE(NULOUT,'('' '',2(F9.2,1X),3(I3,1X),F9.2,1x,2(i2,1x))')&
@@ -602,116 +603,116 @@ ENDIF
 !           2.14  SELECT VARIABLE TO BE INTERPOLATED
 
 !              2.14.1 TEMPERATURE
-      IF((ICMVNM == NVNUMB( 8) .OR. ICMVNM == NVNUMB(10) .OR.&
-         & ICMVNM == NVNUMB(12)) .AND. LLT) THEN  
+      IF((ICMVNM == VARNO%T .OR. ICMVNM == VARNO%T2M .OR.&
+         & ICMVNM == VARNO%TS) .AND. LLT) THEN  
         IVAR = IVT
         LLVINT = .TRUE.
         ZFGEMIN=0.01_JPRB
 
 !              2.14.2 U-COMPONENT
-      ELSEIF((ICMVNM == NVNUMB( 1) .OR. ICMVNM == NVNUMB(56) .OR.&
-         & ICMVNM == NVNUMB(62)) .AND. LLU) THEN  
+      ELSEIF((ICMVNM == VARNO%U .OR. ICMVNM == VARNO%U10M .OR.&
+         & ICMVNM == VARNO%SCATFF) .AND. LLU) THEN  
         IVAR = IVU
         LLVINT = .TRUE.
         ZFGEMIN=0.01_JPRB
 
 !              2.14.3 V-COMPONENT
-      ELSEIF((ICMVNM == NVNUMB( 2) .OR. ICMVNM == NVNUMB(57) .OR.&
-         & ICMVNM == NVNUMB(61)) .AND. LLV) THEN  
+      ELSEIF((ICMVNM == VARNO%V .OR. ICMVNM == VARNO%V10M .OR.&
+         & ICMVNM == VARNO%SCATDD) .AND. LLV) THEN  
         IVAR = IVV
         LLVINT = .TRUE.
         ZFGEMIN=0.01_JPRB
 
 !              2.14.4 SPECIFIC HUMIDITY
-      ELSEIF(ICMVNM == NVNUMB(63) .AND. LLQ) THEN
+      ELSEIF(ICMVNM == VARNO%Q .AND. LLQ) THEN
         IVAR = IVQ
         LLVINT = .TRUE.
 
 !              2.14.4b RELATIVE HUMIDITY
-      ELSEIF(ICMVNM == NVNUMB(5) .AND. LLR) THEN
+      ELSEIF(ICMVNM == VARNO%RH .AND. LLR) THEN
         IVAR = IVR
         LLVINT = .TRUE.
 
 !              2.14.5 SURFACE PRESSURE, OR CONVERT FROM HEIGHT
-      ELSEIF(ICMVNM == NVNUMB(47) .AND. LLLNSP) THEN
+      ELSEIF(ICMVNM == VARNO%PS .AND. LLLNSP) THEN
         IVAR = IVLNSP
         LLVINT = .FALSE.
         ZFGEMIN=0.1_JPRB
-      ELSEIF(ICMVNM == NVNUMB(47) .AND. LLGH) THEN
+      ELSEIF(ICMVNM == VARNO%PS .AND. LLGH) THEN
         IVAR = IVGH
         LLVINT = .TRUE.
         ZFGEMIN=0.1_JPRB
 
 !              2.14.6 TOTAL COLUMN OZONE
-      ELSEIF(ICMVNM == NVNUMB(68) .AND. LLTCO3) THEN
+      ELSEIF(ICMVNM == VARNO%O3LAY .AND. LLTCO3) THEN
         IVAR = IVTCO3
         LLVINT = .FALSE.
 
 !              2.14.7 TOTAL COLUMN WATER VAPOUR
-      ELSEIF(ICMVNM == NVNUMB(6) .AND. LLTCWV) THEN
+      ELSEIF(ICMVNM == VARNO%PWC .AND. LLTCWV) THEN
         IVAR = IVTCWV
         LLVINT = .FALSE.
 
 !              2.14.8 GEOPOTENTIAL HEIGHT
 
-      ELSEIF(ICMVNM == NVNUMB( 3) .AND. LLGH) THEN
+      ELSEIF(ICMVNM == VARNO%Z .AND. LLGH) THEN
         IVAR = IVGH
         LLVINT = .TRUE.
 
 !              2.14.9 THICKNESS
 
-      ELSEIF(ICMVNM == NVNUMB( 4) .AND. LLGH) THEN
+      ELSEIF(ICMVNM == VARNO%DZ .AND. LLGH) THEN
         IVAR = IVGH
         LLVINT = .TRUE.
         INLEVM = 2
 
 !              2.14.10 TOVS RADIANCES
 
-      ELSEIF(ICMVNM == NVNUMB(50) .AND. LLTBT) THEN
+      ELSEIF(ICMVNM == VARNO%RAWBT .AND. LLTBT) THEN
         IVAR = IVTBT
         LLVINT = .FALSE.
         ZFGEMIN=0.01_JPRB
 
 !              2.14.11 AEROSOL OPTICAL DEPTH 
-      ELSEIF(ICMVNM == NVNUMB(78)) THEN
+      ELSEIF(ICMVNM == VARNO%AEROD) THEN
         IVAR = 0 
         LLVINT = .FALSE.
         ZFGEMIN=0.01_JPRB
 
 !              2.14.12 CLOUD OPTICAL DEPTH
-      ELSEIF(ICMVNM == NVNUMB(85)) THEN
+      ELSEIF(ICMVNM == VARNO%COD) THEN
         IVAR = 0
         LLVINT = .FALSE.
         ZFGEMIN=0.01_JPRB
 
 !              2.14.13 RATIO OF FINE MODE TO TOTAL OPTICAL DEPTH
-      ELSEIF(ICMVNM == NVNUMB(86)) THEN
+      ELSEIF(ICMVNM == VARNO%RAO) THEN
         IVAR = 0
         LLVINT = .FALSE.
         ZFGEMIN=0.01_JPRB
 
 !              2.14.14 AEROSOL OPTICAL DEPTH (MULTI-CHANNEL)
-      ELSEIF(ICMVNM == NVNUMB(87)) THEN
+      ELSEIF(ICMVNM == VARNO%OD) THEN
         IVAR = 0
         LLVINT = .FALSE.
         ZFGEMIN=0.01_JPRB
 
 !              2.14.15 AEROSOL REFLECTANCE 
-      ELSEIF(ICMVNM == NVNUMB(88)) THEN
+      ELSEIF(ICMVNM == VARNO%RFLTNC) THEN
         IVAR = 0
         LLVINT = .FALSE.
         ZFGEMIN=0.01_JPRB
 
 !              2.14.12a HLoS WIND COMPONENT - same sigma_b as U-WIND
 
-      ELSEIF(ICMVNM == NVNUMB(77) .AND. LLU) THEN
+      ELSEIF(ICMVNM == VARNO%LOS .AND. LLU) THEN
         IVAR = IVU
         LLVINT = .TRUE.
         ZFGEMIN=0.01_JPRB
 
 !              2.14.12b HLoS WIND COMPONENT - try V-WIND if U-WIND absent
 
-      ELSEIF(ICMVNM == NVNUMB(77) .AND. LLV) THEN
+      ELSEIF(ICMVNM == VARNO%LOS .AND. LLV) THEN
         IVAR = IVV
         LLVINT = .TRUE.
         ZFGEMIN=0.01_JPRB
@@ -773,7 +774,7 @@ ENDIF
 
 !              2.18.1 SPECIFIC HUMIDITY WITH AID OF MODEL TEMPERATURE
 
-        IF(ICMVNM == NVNUMB(63) .AND. .NOT.LLQ) THEN
+        IF(ICMVNM == VARNO%Q .AND. .NOT.LLQ) THEN
           IF(ZCMPPP(1,1) /= RMDI) THEN
 
 !                 2.18.1.1   CALCULATE PRESSURE ON MODELS LEVELS
@@ -808,9 +809,9 @@ ENDIF
 
 !              2.18.2 RELATIVE HUMIDITY ERROR IS JUST A SIMPLE CONSTANT
 !                     If not RH found on file
-!                     RH_2m = NVNUMB(7) is always set here.
+!                     RH_2m = VARNO%RH2M is always set here.
 
-        ELSEIF(ICMVNM == NVNUMB(5) .OR. ICMVNM == NVNUMB(7)) THEN
+        ELSEIF(ICMVNM == VARNO%RH .OR. ICMVNM == VARNO%RH2M) THEN
           IF(ABS(ZOBLAT(1)*RDEGREES)  >=  30.0_JPRB) THEN
             ZVALM(1) = 0.10_JPRB
           ELSE
@@ -820,7 +821,7 @@ ENDIF
 !              2.18.3 TOVS BRIGHTNESS TEMPERATURE
 !                     CHECK THAT THE CHANNEL NUMBER IS THERE
 
-        ELSEIF(ICMVNM == NVNUMB(50)) THEN
+        ELSEIF(ICMVNM == VARNO%RAWBT) THEN
 
           ! Map into the set of channels for which an HBHT estimate is generated
           ITLEV=0
@@ -874,27 +875,27 @@ ENDIF
           IF(ITLEV /= 0 .AND. LL_ES_INFO) ZVALM_ES(1)=ZIGRID_ES(1,ITLEV+IFLDOFF(IVAR))
 
 !              2.18.4 SSMI TCWV. There IS now FGE for total PWC.
-        ELSEIF(ICMVNM == NVNUMB(6) .AND. LLTCWV) THEN
+        ELSEIF(ICMVNM == VARNO%PWC .AND. LLTCWV) THEN
           IF(ICDTYPE == NTCWC) THEN
             ZVALM(1) = ZIGRID(1,1+IFLDOFF(IVAR))
             IF(LL_ES_INFO) ZVALM_ES(1) = ZIGRID_ES(1,1+IFLDOFF(IVAR))
           ENDIF
 
 !              2.18.5 TOTAL COLUMN OZONE (No FGE for ozone layers, yet)
-        ELSEIF(ICMVNM == NVNUMB(68) .AND. LLTCO3) THEN
+        ELSEIF(ICMVNM == VARNO%O3LAY .AND. LLTCO3) THEN
           ZVALM(1) = ZIGRID(1,1+IFLDOFF(IVAR))
           IF(LL_ES_INFO) ZVALM_ES(1) = ZIGRID_ES(1,1+IFLDOFF(IVAR))
 
 !              2.18.6 AEROSOL OPTICAL DEPTH
-        ELSEIF(ICMVNM == NVNUMB(78)) THEN
+        ELSEIF(ICMVNM == VARNO%AEROD) THEN
           ZVALM(1)=3._JPRB 
 
 !              2.18.7 GROUND-BASED GPS
-        ELSEIF(ICMVNM == NVNUMB(75)) THEN
+        ELSEIF(ICMVNM == VARNO%APDSS) THEN
           ZVALM(1) = 0.0124_JPRB
 
 !              2.18.7 GPS RO
-        ELSEIF ((ICMVNM == NVNUMB(76)).AND.(.NOT.LECMWF)) THEN
+        ELSEIF ((ICMVNM == VARNO%BEND_ANGLE).AND.(.NOT.LECMWF)) THEN
           ZOBER = ROBODY(ILEV,MDBFOE)
           IF (ZOBER == RMDI) THEN
             ZVALM(1) = RMDI
@@ -903,8 +904,8 @@ ENDIF
           ENDIF
 
 !              2.18.7  RADAR REFLECTIVITY
-        ELSEIF(ICMVNM == NVNUMB(74)) THEN
-        WRITE(NULOUT,*) 'ICMVNM',ICMVNM,'NVNUMB(74)',NVNUMB(74)
+        ELSEIF(ICMVNM == VARNO%REFL) THEN
+        WRITE(NULOUT,*) 'ICMVNM',ICMVNM,'VARNO%REFL',VARNO%REFL
            ZVALM(1) = 3.0_JPRB
            WRITE(NULOUT,*) 'radar reflectivity: SETTING FG ERROR TO 3'
          ENDIF
@@ -913,12 +914,12 @@ ENDIF
 !*          2.19  CONVERT THE UNITS OF FORECAST ERROR
 
 !*             2.19.1 HEIGHT TO GEOPOTENTIAL
-      IF(ICMVNM == NVNUMB( 3) .OR. ICMVNM == NVNUMB( 4)) THEN
+      IF(ICMVNM == VARNO%Z .OR. ICMVNM == VARNO%DZ) THEN
         IF(ZVALM(1) /= RMDI)ZVALM(1) = ZVALM(1)*RG
         IF(INLEVM == 2.AND. ZVALM(2) /= RMDI)ZVALM(2) = ZVALM(2)*RG
 
 !              2.19.2 SURFACE PRESSURE
-      ELSEIF(ICMVNM == NVNUMB(47)) THEN
+      ELSEIF(ICMVNM == VARNO%PS) THEN
         IF(LLLNSP) THEN
           ZVALM(1) = ZMODPS*ZIGRID(1,1+IFLDOFF(IVAR))
           IF(LL_ES_INFO) ZVALM_ES(1) = ZMODPS*ZIGRID_ES(1,1+IFLDOFF(IVAR))
@@ -929,7 +930,7 @@ ENDIF
       ENDIF
 
 !           2.20  THICKNESS Approximate formula
-      IF(ICMVNM == NVNUMB( 4) .AND. LLGH) THEN
+      IF(ICMVNM == VARNO%DZ .AND. LLGH) THEN
         ZEXP = ((LOG(ZCMPPP(1,1))-LOG(ZCMPRL))/LOG(2.0_JPRB))**2
         ZFGER = ZVALM(1)*ZVALM(1) + ZVALM(2)*ZVALM(2)&
          & - 2*EXP(-ZEXP/2.0_JPRB)*ZVALM(1)*ZVALM(2)  
@@ -947,7 +948,7 @@ ENDIF
       IF(ZVALM(1) == RMDI) THEN
         ROBODY(ILEV,MDBFGE) = RMDI
       ELSE
-        IF(ICMVNM == NVNUMB(50)) THEN
+        IF(ICMVNM == VARNO%RAWBT) THEN
           ROBODY(ILEV,MDBFGE) = MAX(ZVALM(1),ZFGEMIN)
         ELSE
           ROBODY(ILEV,MDBFGE) = MAX(ZVALM(1)*JB_STRUCT%CONFIG%REDNMC,ZFGEMIN)

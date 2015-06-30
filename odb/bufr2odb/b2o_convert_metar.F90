@@ -18,7 +18,7 @@ real(kind=b2o_double) :: lat, lon
 
 integer(kind=b2o_int) :: satid
 integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: i_bias
+integer(kind=b2o_int) :: g_bias
 integer(kind=b2o_int), parameter :: n_variables = 8
 integer(kind=b2o_int) :: rdbflag
 integer(kind=b2o_int) :: iobs, jobs
@@ -48,8 +48,6 @@ subset_loop: do while(b2o_next_subset(handle))
 
   iobs = iobs + 1
 
-  i_bias = b2o_find_group(handle, 225000, index=4, value=40)
-
   call b2o_get_string(handle, 001063, statid)
 
   rdbflag = 0
@@ -74,8 +72,7 @@ subset_loop: do while(b2o_next_subset(handle))
     hdr(iobs,i_stalt) = 0.0_b2o_double
   end if
 
-  conv(iobs,idx_conv%n_anemoht) = -nvind
-  conv(iobs,idx_conv%n_station_type) = b2o_get_real(handle, 002001) ! type of station
+  conv(iobs,idx_conv%n_station_type) = b2o_get_real(handle, 002001)
 
   ! Station level pressure
 
@@ -94,15 +91,11 @@ subset_loop: do while(b2o_next_subset(handle))
   body(jobs,j_varno) = g_ps
   body(jobs,j_vertco_type) = g_gpheight
   body(jobs,j_rdbflag) = rdbflag
-  body(jobs,j_press_rl) = -nvind
   body(jobs,j_obsvalue) = b2o_get_real(handle, 010004)
   conv_body(jobs,idx_conv_body%n_ppcode) = 1
 
-  if (i_bias /= 0) then
-     body(jobs,j_biascorr) = b2o_get_real(handle, 010004, group=i_bias) ! add bias correction
-  else
-     body(jobs,j_biascorr) = -nvind
-  end if
+  g_bias = b2o_find_group(handle, 225000, index=4, value=40, last=.true.)
+  body(jobs,j_biascorr) = b2o_get_real(handle, 010004, group=g_bias)
 
   ! Temperature, dew point and (reserved) relative humidity at 2m
 
@@ -159,7 +152,6 @@ subroutine set_variable(handle, descriptor, varno)
     body(jobs,j_vertco_type) = g_gpheight
     body(jobs,j_press) = press
     body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = obsvalue
     conv_body(jobs,idx_conv_body%n_ppcode) = ppcode
 

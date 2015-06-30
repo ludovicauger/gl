@@ -308,6 +308,7 @@ subroutine out_columns(cname,nhead,nout)
   ih=ih+1 ; cname(ih)="pk1int:numlev@hdr"
   ih=ih+1 ; cname(ih)="pk1int:areatype@hdr"
   ih=ih+1 ; cname(ih)="pk1int:sensor@hdr"
+  ih=ih+1 ; cname(ih)="pk1int:retrtype@hdr"
 
   !-Conventional specific
   ih=ih+1 ; cname(ih)="pk1int:timeseries_index@conv"
@@ -317,7 +318,8 @@ subroutine out_columns(cname,nhead,nout)
   ih=ih+1 ; cname(ih)="pk9real:baroht@conv"
   ih=ih+1 ; cname(ih)="pk1int:station_type@conv"
   ih=ih+1 ; cname(ih)="pk1int:sonde_type@conv"
-  ih=ih+1 ; cname(ih)="pk1int:retrtype@conv"
+!   retrtype@conv does not exist, this is in the hdr table (R.D.)
+!  ih=ih+1 ; cname(ih)="pk1int:retrtype@conv"
 
   !-Satob specific
   ih=ih+1 ; cname(ih)="pk1int:satellite_identifier@sat"
@@ -330,10 +332,13 @@ subroutine out_columns(cname,nhead,nout)
   ih=ih+1 ; cname(ih)="pk9real:chan_freq@satob"
   ih=ih+1 ; cname(ih)="pk9real:zenith@sat"
   ih=ih+1 ; cname(ih)="pk9real:solar_zenith@sat"
+  ih=ih+1 ; cname(ih)="pk1int:satellite_instrument@sat"
 
   !-Resat specific
   ih=ih+1 ; cname(ih)="pk1int:product_type@resat"
   ih=ih+1 ; cname(ih)="pk1int:quality_retrieval@resat"
+  ih=ih+1 ; cname(ih)="pk1int:instrument_type@resat"
+  ih=ih+1 ; cname(ih)="pk1int:solar_elevation@resat"
 
  !-Body level; here one needs to specify all columns that are on the 'body' level,
  !-like sat_body, conv_body, scatt_body, errstat, etc.

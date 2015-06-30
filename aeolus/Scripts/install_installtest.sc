@@ -5,12 +5,16 @@
 #   31-Oct-2012 initial version (based on install_binary_datapack.sc)
 #   15-Jan-2014 updated to L1B v6.02 file format
 #   16-Jan-2014 change Software_version to 02.10
+#   05-Nov-2014 new datapack that includes baseline change
+#   17-Feb-2015 new datapack that includes schemaversion split
+#   27-Feb-2015 update datapack to new L1B v6.04
+#   09-Mar-2015 update expected outputs
 
 # it is assumed that this script is called from within the
 # L2BP software root, so no cd .. will be done here.
 
-installtestname=L2BP_Release_2_10_installtest_20140623.tar.gz
-#old:           L2BP_Release_2_10_installtest_20140617.tar.gz
+installtestname=L2BP_Release_2_20_installtest_20150309.tar.gz
+#old:           L2BP_Release_2_20_installtest_20150227.tar.gz
 
 # include Systemsettings that have access to the PYTHON_AVAILABLE variable
 . ./Systemsettings

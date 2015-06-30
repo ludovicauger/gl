@@ -90,7 +90,6 @@ TYPE TYPE_CONFIG
   INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
   INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
   LOGICAL            :: LRESET            ! flag to reset parameters
-  LOGICAL            :: LLMODE            ! flag for mode correction
 END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
@@ -101,7 +100,6 @@ LOGICAL            :: LBC_TCWV, LCOLDSTART_TCWV
 LOGICAL            :: LBC_MERIS
 INTEGER(KIND=JPIM) :: NBG_MERIS
 LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
-LOGICAL            :: LMODE              ! Correct pdf mode rather than mean
 INTEGER(KIND=JPIM) :: NCSTART_TCWV       ! Global cold start configuration
 
 NAMELIST /NAMVARBC_TCWV/ YCONFIG, &
@@ -109,7 +107,7 @@ NAMELIST /NAMVARBC_TCWV/ YCONFIG, &
                       & LCOLDSTART_TCWV, &
                       & LBC_MERIS, &
                       & NBG_MERIS, &
-                      & LCONST, LMODE, NCSTART_TCWV
+                      & LCONST, NCSTART_TCWV
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -156,7 +154,6 @@ DO IS = 1, SIZE(YCONFIG,1)
   YCONFIG(IS)%LLCONST(:)   = .FALSE.      ! keep this parameter fixed
   YCONFIG(IS)%QCPARMS      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
   YCONFIG(IS)%NBGSTDV      = 0            ! background constraint
-  YCONFIG(IS)%LLMODE       = .FALSE.      ! correct mode of pdf, rather than mean
 ENDDO
 
 YCONFIG(1)%NAME    = 'MERIS'
@@ -185,10 +182,6 @@ LCOLDSTART_TCWV = .FALSE. ! If this is true, then force cold-start
 ! -----------------------
 LCONST = .FALSE.
 
-! Correct mode rather than mean:
-! -----------------------------
-LMODE = .FALSE.
-
 ! Cold start option:
 ! ------------------
 NCSTART_TCWV = CSTART_ZERO
@@ -203,7 +196,6 @@ YCONFIG(1)%NBGSTDV = NBG_MERIS
 
 DO IS = 1, SIZE(YCONFIG,1)
   YCONFIG(IS)%LLCONST(:) = LCONST
-  YCONFIG(IS)%LLMODE     = LMODE
   YCONFIG(IS)%NCSTART    = NCSTART_TCWV
 ENDDO
 

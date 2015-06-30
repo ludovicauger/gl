@@ -14,6 +14,7 @@ program TestReadAndWriteL1Bdata
   !  03-Nov-2011 J. de Kloe  remove workarounds
   !  02-Nov-2012 J. de Kloe  remove unused use imports
   !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  !  03-Mar-2015 J. de Kloe  adapt to changed DSD list in L1B v6.04
   !
   !  #]
   !  #[ Modules used
@@ -62,6 +63,9 @@ program TestReadAndWriteL1Bdata
   character(len=maxlen_file_name) :: OrbitScenfilename
   character(len=maxlen_file_name) :: DEMfilename
   character(len=maxlen_file_name) :: GeoidModelfilename
+  character(len=maxlen_file_name) :: HBEfilename
+  character(len=maxlen_file_name) :: RDBfilename
+  character(len=maxlen_file_name) :: DCMZfilename
   ! for debugging only
   !character(len=25) :: prefix
   !  #]
@@ -183,7 +187,9 @@ program TestReadAndWriteL1Bdata
   OrbitScenfilename  = L1B_Headers%SPH%Orbit_Scenario_File_DSD%Filename
   DEMfilename        = L1B_Headers%SPH%Digital_Elevation_Model_DSD%Filename
   GeoidModelfilename = L1B_Headers%SPH%Geoid_Model_DSD%Filename
-
+  HBEfilename        = L1B_Headers%SPH%HBE_DSD%Filename
+  RDBfilename        = L1B_Headers%SPH%RDB_DSD%Filename
+  DCMZfilename       = L1B_Headers%SPH%DCMZ_DSD%Filename
   print *,'TestWriteL1Bdata: calling WriteL1Bfile'
   call WriteL1Bfile(Num_BRC, L1B_Headers, L1B, &
        L1Bresultdir       = "./", &
@@ -196,6 +202,9 @@ program TestReadAndWriteL1Bdata
        OrbitScenfilename  = OrbitScenfilename, &
        DEMfilename        = DEMfilename, &
        GeoidModelfilename = GeoidModelfilename, &
+       HBEfilename        = HBEfilename, &
+       RDBfilename        = RDBfilename, &
+       DCMZfilename       = DCMZfilename, &
        error_flag         = error_flag)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"WriteL1Bfile")
 

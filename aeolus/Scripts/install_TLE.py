@@ -4,12 +4,13 @@ import sys, os, string, shutil, glob
 
 #  #[ settings
 TLE_package_name = 'RHEL4.X'
-branchname = 'nl8_CY40R1_Apr11_test'
+branchname = 'nl8_CY40R3_Nov03_test'
+#branchname = 'release_2.20'
 L2B_source_dir = '/nobackup/users/kloedej/temp_ectrans/'+\
                  branchname+'/aeolus/'
 L2B_install_dir = '/nobackup/users/kloedej/temp_ectrans/'+\
                   branchname+'/install/'
-L2B_rundir = 'Test_L2BP_V02.00'
+L2B_rundir = 'Test_L2BP_V02.20'
 TLE_testfiles_dir = os.path.join(L2B_install_dir,'TLE_testfiles')
 hostname = 'bhw412.knmi.nl'
 #  #]

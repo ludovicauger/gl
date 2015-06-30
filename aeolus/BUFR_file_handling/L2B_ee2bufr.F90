@@ -18,6 +18,8 @@ program L2B_ee2bufr
   ! 14-May-2014 J. de Kloe  add extended delayed replication for wind results
   !                         to ensure we can pack upto 65535 winds
   !                         in one BUFR message
+  ! 26-Feb-2015 J. de Kloe  add conversion functions to FAdoxy (real*8)
+  !                         that take missing into account
   !
   !  #]
   !  #[ modules used
@@ -65,8 +67,11 @@ program L2B_ee2bufr
 
   use EE_CFI_Datatypes, only: IntAus, IntAul, &
        Get_Date_from_DateTime, Get_Time_from_DateTime, DateTimeType, &
-       get_time_difference ! IntAuc, IntAs, GetIntAus
-
+       get_time_difference, & ! IntAuc, IntAs, GetIntAus
+       IntAuc_to_FAdoxy, IntAl_to_FAdoxy, IntAul_to_FAdoxy, &
+       IntAs_to_FAdoxy, IntAus_to_FAdoxy, &
+       missing_indicator_FAdoxy
+  
   use DateTimeMod,  only: date_type, time_type!, string2date 
   !use StringTools, only: Split_path_and_filename
   use ErrorHandler, only: no_error, error_cmdline_options, &
@@ -77,7 +82,7 @@ program L2B_ee2bufr
   use Compiler_Features, only: iargc_aeolus,getarg_aeolus
 !  use Logging, only: Init_Logging
   use Numerics, only : r8_, missing_indicator_real_r8, &
-                       i4_, missing_indicator_integer_i4_
+                       i4_
   use aeolusconstants, only: N_range_gates, software_TaskName_L2B_EE2BUFR
   USE StringTools, only: Join_path_and_filename, Split_path_and_filename
   USE LunManager, only: get_lun, free_lun
@@ -812,7 +817,7 @@ contains
     ! wind template: '301193',
     
     ! 48001 wind result id
-    val = L2B%Mie_Wind_MDS(iwind)%wind_result_id
+    val = IntAul_to_FAdoxy(L2B%Mie_Wind_MDS(iwind)%wind_result_id)
     call fill_one_element(BufrMsg, val, ADM_L2B_WIND_ID, &
                           "wind id number", error_flag, &
                           int_encode=.true.)
@@ -826,68 +831,77 @@ contains
     if (error_flag .ne. no_error) return
     
     ! 17003 bin,     # range bin number (1 is upper most bin)
-    val = L2B%Mie_Wind_MDS(iwind)%WindResult%which_range_bin
+    val = IntAuc_to_FAdoxy(L2B%Mie_Wind_MDS(iwind)%WindResult%which_range_bin)
     call fill_one_element(BufrMsg, val, ADM_height_bin_index, &
                           "which range bin", error_flag, &
                           int_encode=.true.)
     if (error_flag .ne. no_error) return
     
     ! 5001 lat,     # Latitude Start
-    val = L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_Start
-    val = val*1.e-6_r8_ ! convert microdeg to deg
+    val = IntAl_to_FAdoxy( &
+             L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_Start,&
+             scale=1.e-6_r8_) ! convert microdeg to deg
     call fill_one_element(BufrMsg, val, DD_latitude_high_accuracy, &
                           "Latitude Start", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 5001 lat,     # Latitude Stop
-    val = L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_Stop
-    val = val*1.e-6_r8_ ! convert microdeg to deg
+    val = IntAl_to_FAdoxy( &
+             L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_Stop,&
+             scale=1.e-6_r8_) ! convert microdeg to deg
     call fill_one_element(BufrMsg, val, DD_latitude_high_accuracy, &
                           "Latitude Stop", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 5001 lat,     # Latitude CoG
-    val = L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_COG
-    val = val*1.e-6_r8_ ! convert microdeg to deg
+    val = IntAl_to_FAdoxy( &
+             L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_COG,&
+             scale=1.e-6_r8_) ! convert microdeg to deg
     call fill_one_element(BufrMsg, val, DD_latitude_high_accuracy, &
                           "Latitude COG", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 6001 lon,     # Longitude Start
-    val = L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_Start
-    val = val*1.e-6_r8_ ! convert microdeg to deg
+    val = IntAl_to_FAdoxy( &
+             L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_Start,&
+             scale=1.e-6_r8_) ! convert microdeg to deg
     call fill_one_element(BufrMsg, val, DD_longitude_high_accuracy, &
                           "Longitude Start", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 6001 lon,     # Longitude Stop
-    val = L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_Stop
-    val = val*1.e-6_r8_ ! convert microdeg to deg
+    val = IntAl_to_FAdoxy( &
+             L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_Stop,&
+             scale=1.e-6_r8_) ! convert microdeg to deg
     call fill_one_element(BufrMsg, val, DD_longitude_high_accuracy, &
                           "Longitude Stop", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 6001 lon,     # Longitude CoG
-    val = L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_COG
-    val = val*1.e-6_r8_ ! convert microdeg to deg
+    val = IntAl_to_FAdoxy( &
+             L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_COG,&
+             scale=1.e-6_r8_) ! convert microdeg to deg
     call fill_one_element(BufrMsg, val, DD_longitude_high_accuracy, &
                           "Longitude COG", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17010 alt,     # Altitude Bottom
-    val = L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Altitude_Bottom
+    val = IntAl_to_FAdoxy( &
+             L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Altitude_Bottom)
     call fill_one_element(BufrMsg, val, ADM_height_bin_altitude, &
                           "Altitude Bottom", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17010 alt,     # Altitude Top
-    val = L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Altitude_Top
+    val = IntAl_to_FAdoxy( &
+             L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Altitude_Top)
     call fill_one_element(BufrMsg, val, ADM_height_bin_altitude, &
                           "Altitude Top", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17010 alt,     # Altitude VCoG
-    val = L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Altitude_VCOG
+    val = IntAl_to_FAdoxy( &
+            L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%Altitude_VCOG)
     call fill_one_element(BufrMsg, val, ADM_height_bin_altitude, &
                           "Altitude VCOG", error_flag)
     if (error_flag .ne. no_error) return
@@ -917,19 +931,22 @@ contains
     if (error_flag .ne. no_error) return
     
     ! 17228 satrange,# Satellite_Range_of_Height_Bin (at range bin bottom)
-    val = L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%SatRange_Bottom
+    val = IntAul_to_FAdoxy( &
+            L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%SatRange_Bottom)
     call fill_one_element(BufrMsg, val, ADM_sat_range_of_height_bin, &
                           "ADM sat. range of height bin bottom", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17228 satrange,# Satellite_Range_of_Height_Bin (at range bin top)
-    val = L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%SatRange_Top
+    val = IntAul_to_FAdoxy( &
+            L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%SatRange_Top)
     call fill_one_element(BufrMsg, val, ADM_sat_range_of_height_bin, &
                           "ADM sat. range of height bin top", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17228 satrange,# Satellite_Range_of_Height_Bin (at range bin vcog)
-    val = L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%SatRange_VCOG
+    val = IntAul_to_FAdoxy( &
+            L2B%Mie_Geoloc_ADS(iwind)%WindResult_Geolocation%SatRange_VCOG)
     call fill_one_element(BufrMsg, val, ADM_sat_range_of_height_bin, &
                           "ADM sat. range of height bin vcog", error_flag)
     if (error_flag .ne. no_error) return
@@ -962,13 +979,13 @@ contains
     obs_type = L2B%Mie_Wind_MDS(iwind)%WindResult%observation_type
     select case(obs_type)
     case(Obs_Type_undefined)
-       val = missing_indicator_integer_i4_
+       val = missing_indicator_FAdoxy
     case(Obs_Type_clear_returns) 
        val = 0
     case(Obs_Type_cloudy_returns)
        val = 1
     case default
-       val = missing_indicator_integer_i4_
+       val = missing_indicator_FAdoxy
     end select
     
     call fill_one_element(BufrMsg, val, ADM_L2B_bin_classification_flag, &
@@ -983,8 +1000,9 @@ contains
     if (error_flag .ne. no_error) return
     
     ! 17062 HLOS_vel,       # HLOS Wind_Velocity
-    val =  L2B%Mie_Wind_MDS(iwind)%WindResult%Mie_Wind_Velocity
-    val = val*1.e-2_r8_ ! convert cm/s to m/s
+    val = IntAs_to_FAdoxy( &
+            L2B%Mie_Wind_MDS(iwind)%WindResult%Mie_Wind_Velocity,&
+            scale=1.e-2_r8_) ! convert cm/s to m/s
     call fill_one_element(BufrMsg, val, ADM_los_velocity, &
                           "Mie Wind Velocity", error_flag)
     if (error_flag .ne. no_error) return
@@ -997,7 +1015,8 @@ contains
     if (error_flag .ne. no_error) return
     
     ! 17042 int_length,     # Integration_Length
-    val =  L2B%Mie_Wind_MDS(iwind)%WindResult%Integration_Length
+    val = IntAul_to_FAdoxy( &
+            L2B%Mie_Wind_MDS(iwind)%WindResult%Integration_Length)
     call fill_one_element(BufrMsg, val, ADM_bin_integration_length, &
                           "Integration Length", error_flag)
     if (error_flag .ne. no_error) return
@@ -1069,7 +1088,7 @@ contains
     ! wind template: '301193',
     
     ! 48001 wind result id
-    val = L2B%Rayleigh_Wind_MDS(iwind)%wind_result_id
+    val = IntAul_to_FAdoxy(L2B%Rayleigh_Wind_MDS(iwind)%wind_result_id)
     call fill_one_element(BufrMsg, val, ADM_L2B_WIND_ID, &
                           "wind id number", error_flag, &
                           int_encode=.true.)
@@ -1083,68 +1102,78 @@ contains
     if (error_flag .ne. no_error) return
     
     ! 17003 bin,     # range bin number (1 is upper most bin)
-    val = L2B%Rayleigh_Wind_MDS(iwind)%WindResult%which_range_bin
+    val = IntAuc_to_FAdoxy( &
+            L2B%Rayleigh_Wind_MDS(iwind)%WindResult%which_range_bin)
     call fill_one_element(BufrMsg, val, ADM_height_bin_index, &
                           "which range bin", error_flag, &
                           int_encode=.true.)
     if (error_flag .ne. no_error) return
     
     ! 5001 lat,     # Latitude Start
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_Start
-    val = val*1.e-6_r8_ ! convert microdeg to deg
+    val = IntAl_to_FAdoxy( &
+         L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_Start,&
+         scale=1.e-6_r8_) ! convert microdeg to deg
     call fill_one_element(BufrMsg, val, DD_latitude_high_accuracy, &
                           "Latitude Start", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 5001 lat,     # Latitude Stop
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_Stop
-    val = val*1.e-6_r8_ ! convert microdeg to deg
+    val = IntAl_to_FAdoxy( &
+         L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_Stop,&
+         scale=1.e-6_r8_) ! convert microdeg to deg
     call fill_one_element(BufrMsg, val, DD_latitude_high_accuracy, &
                           "Latitude Stop", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 5001 lat,     # Latitude CoG
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_COG
-    val = val*1.e-6_r8_ ! convert microdeg to deg
+    val = IntAl_to_FAdoxy( &
+         L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Latitude_COG,&
+         scale=1.e-6_r8_) ! convert microdeg to deg
     call fill_one_element(BufrMsg, val, DD_latitude_high_accuracy, &
                           "Latitude COG", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 6001 lon,     # Longitude Start
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_Start
-    val = val*1.e-6_r8_ ! convert microdeg to deg
+    val = IntAl_to_FAdoxy( &
+         L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_Start,&
+         scale=1.e-6_r8_) ! convert microdeg to deg
     call fill_one_element(BufrMsg, val, DD_longitude_high_accuracy, &
                           "Longitude Start", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 6001 lon,     # Longitude Stop
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_Stop
-    val = val*1.e-6_r8_ ! convert microdeg to deg
+    val = IntAl_to_FAdoxy( &
+         L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_Stop,&
+         scale=1.e-6_r8_) ! convert microdeg to deg
     call fill_one_element(BufrMsg, val, DD_longitude_high_accuracy, &
                           "Longitude Stop", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 6001 lon,     # Longitude CoG
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_COG
-    val = val*1.e-6_r8_ ! convert microdeg to deg
+    val = IntAl_to_FAdoxy( &
+         L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Longitude_COG,&
+         scale=1.e-6_r8_) ! convert microdeg to deg
     call fill_one_element(BufrMsg, val, DD_longitude_high_accuracy, &
                           "Longitude COG", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17010 alt,     # Altitude Bottom
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Altitude_Bottom
+    val = IntAl_to_FAdoxy( &
+         L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Altitude_Bottom)
     call fill_one_element(BufrMsg, val, ADM_height_bin_altitude, &
                           "Altitude Bottom", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17010 alt,     # Altitude Top
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Altitude_Top
+    val = IntAl_to_FAdoxy( &
+         L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Altitude_Top)
     call fill_one_element(BufrMsg, val, ADM_height_bin_altitude, &
                           "Altitude Top", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17010 alt,     # Altitude VCoG
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Altitude_VCOG
+    val = IntAl_to_FAdoxy( &
+         L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%Altitude_VCOG)
     call fill_one_element(BufrMsg, val, ADM_height_bin_altitude, &
                           "Altitude VCOG", error_flag)
     if (error_flag .ne. no_error) return
@@ -1156,37 +1185,43 @@ contains
     if (error_flag .ne. no_error) return
     
     ! 7021 elev,    # LOS_Elevation_of_Height_bin Bottom
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%LOS_Elevation_Bottom
+    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%&
+              LOS_Elevation_Bottom
     call fill_one_element(BufrMsg, val, DD_elevation, &
                           "LOS Elevation Bottom", error_flag)
     if (error_flag .ne. no_error) return
 
     ! 7021 elev,    # LOS_Elevation_of_Height_bin Top
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%LOS_Elevation_Top
+    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%&
+              LOS_Elevation_Top
     call fill_one_element(BufrMsg, val, DD_elevation, &
                           "LOS Elevation Top", error_flag)
     if (error_flag .ne. no_error) return
 
     ! 7021 elev,    # LOS_Elevation_of_Height_bin VCoG
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%LOS_Elevation_VCOG
+    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%&
+              LOS_Elevation_VCOG
     call fill_one_element(BufrMsg, val, DD_elevation, &
                           "LOS Elevation VCOG", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17228 satrange,# Satellite_Range_of_Height_Bin (at range bin bottom)
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%SatRange_Bottom
+    val = IntAul_to_FAdoxy( &
+         L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%SatRange_Bottom)
     call fill_one_element(BufrMsg, val, ADM_sat_range_of_height_bin, &
                           "ADM sat. range of height bin bottom", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17228 satrange,# Satellite_Range_of_Height_Bin (at range bin top)
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%SatRange_Top
+    val = IntAul_to_FAdoxy( &
+         L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%SatRange_Top)
     call fill_one_element(BufrMsg, val, ADM_sat_range_of_height_bin, &
                           "ADM sat. range of height bin top", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17228 satrange,# Satellite_Range_of_Height_Bin (at range bin vcog)
-    val = L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%SatRange_VCOG
+    val = IntAul_to_FAdoxy( &
+         L2B%Rayleigh_Geoloc_ADS(iwind)%WindResult_Geolocation%SatRange_VCOG)
     call fill_one_element(BufrMsg, val, ADM_sat_range_of_height_bin, &
                           "ADM sat. range of height bin vcog", error_flag)
     if (error_flag .ne. no_error) return
@@ -1220,13 +1255,13 @@ contains
     obs_type = L2B%Rayleigh_Wind_MDS(iwind)%WindResult%observation_type
     select case(obs_type)
     case(Obs_Type_undefined)
-       val = missing_indicator_integer_i4_
+       val = missing_indicator_FAdoxy
     case(Obs_Type_clear_returns) 
        val = 0
     case(Obs_Type_cloudy_returns)
        val = 1
     case default
-       val = missing_indicator_integer_i4_
+       val = missing_indicator_FAdoxy
     end select
     
     call fill_one_element(BufrMsg, val, ADM_L2B_bin_classification_flag, &
@@ -1241,8 +1276,9 @@ contains
     if (error_flag .ne. no_error) return
     
     ! 17062 HLOS_vel,       # HLOS Wind_Velocity
-    val = L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Rayleigh_Wind_Velocity
-    val = val*1.e-2_r8_ ! convert cm/s to m/s
+    val = IntAs_to_FAdoxy( &
+            L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Rayleigh_Wind_Velocity,&
+            scale=1.e-2_r8_) ! convert cm/s to m/s
     call fill_one_element(BufrMsg, val, ADM_los_velocity, &
                           "Rayleigh Wind Velocity", error_flag)
     if (error_flag .ne. no_error) return
@@ -1255,48 +1291,55 @@ contains
     if (error_flag .ne. no_error) return
     
     ! 17042 int_length,     # Integration_Length
-    val = L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Integration_Length
+    val = IntAul_to_FAdoxy( &
+            L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Integration_Length)
     call fill_one_element(BufrMsg, val, ADM_bin_integration_length, &
                           "Integration Length", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17130 dhlos_dP,       # Rayleigh_Wind_to_Pressure
-    val = L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Rayleigh_Wind_to_Pressure
-    val = val*1.e-6_r8_ ! convert [10^-6 m/s/Pa] to [m/s/Pa]
+    val = IntAs_to_FAdoxy( &
+            L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Rayleigh_Wind_to_Pressure,&
+            scale=1.e-6_r8_) ! convert [10^-6 m/s/Pa] to [m/s/Pa]
     call fill_one_element(BufrMsg, val, ADM_deriv_wind_to_pressure, &
                           "ADM deriv wind to pressure", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17131 dhlos_dT,       # Rayleigh_Wind_to_Temperature
-    val = L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Rayleigh_Wind_to_Temperature
-    val = val*1.e-2_r8_ ! convert [cm/s/K] to m/s/K
+    val = IntAs_to_FAdoxy( &
+         L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Rayleigh_Wind_to_Temperature, &
+         scale=1.e-2_r8_) ! convert [cm/s/K] to m/s/K
     call fill_one_element(BufrMsg, val, ADM_deriv_wind_to_temperature, &
                           "ADM deriv wind to temperature", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17132 dhlos_drho,     # Rayleigh_Wind_to_Backscatter_ratio
-    val =  L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Rayleigh_Wind_to_Backscat_Ratio
-    val = val*1.e-2_r8_ ! convert [cm/s] to m/s
+    val = IntAs_to_FAdoxy( L2B%Rayleigh_Wind_MDS(iwind)%WindResult%&
+                           Rayleigh_Wind_to_Backscat_Ratio, &
+                           scale=1.e-2_r8_) ! convert [cm/s] to m/s
     call fill_one_element(BufrMsg, val, ADM_deriv_wind_to_backscatter, &
                           "ADM deriv wind to backscatter", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 7004 P,       # Reference_Pressure
-    val =  L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Reference_Pressure
+    val = IntAul_to_FAdoxy( &
+             L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Reference_Pressure)
     call fill_one_element(BufrMsg, val, DD_pressure, &
                           "Reference Pressure", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 12001 T,       # Reference_Temperature
-    val =  L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Reference_Temperature
-    val = val*1.e-2_r8_ ! convert [10^-2 K] to [K]
+    val = IntAus_to_FAdoxy( &
+         L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Reference_Temperature, &
+         scale=1.e-2_r8_) ! convert [10^-2 K] to [K]
     call fill_one_element(BufrMsg, val, DD_temperature, &
                           "Reference Temperature", error_flag)
     if (error_flag .ne. no_error) return
     
     ! 17020 rho,     # Reference_Backscatter_Ratio
-    val =  L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Reference_Backscatter_Ratio
-    val = val*1.e-6_r8_ ! convert [10^-6] to [1]
+    val = IntAul_to_FAdoxy( &
+         L2B%Rayleigh_Wind_MDS(iwind)%WindResult%Reference_Backscatter_Ratio,&
+         scale=1.e-6_r8_) ! convert [10^-6] to [1]
     call fill_one_element(BufrMsg, val, ADM_backscatter_high_accuracy, &
                           "Reference Backscatter Ratio", error_flag)
     if (error_flag .ne. no_error) return
@@ -1333,13 +1376,13 @@ contains
     obs_type = L2B%Mie_Wind_Profile_MDS(iprofile)%L2B_Wind_Profile%Obs_Type
     select case(obs_type)
     case(Obs_Type_undefined)
-       val = missing_indicator_integer_i4_
+       val = missing_indicator_FAdoxy
     case(Obs_Type_clear_returns) 
        val = 0
     case(Obs_Type_cloudy_returns)
        val = 1
     case default
-       val = missing_indicator_integer_i4_
+       val = missing_indicator_FAdoxy
     end select
     
     call fill_one_element(BufrMsg, val, ADM_L2B_bin_classification_flag, &
@@ -1348,8 +1391,8 @@ contains
     if (error_flag .ne. no_error) return
     
     ! 48003 number of winds in profile
-    val = L2B%Mie_Wind_Profile_MDS(iprofile)%&
-              L2B_Wind_Profile%num_winds_in_profile
+    val = IntAuc_to_FAdoxy( L2B%Mie_Wind_Profile_MDS(iprofile)%&
+                                L2B_Wind_Profile%num_winds_in_profile)
     call fill_one_element(BufrMsg, val, ADM_NUM_L2B_WINDS, &
                           "ADM num L2B winds in Profile", error_flag, &
                           int_encode=.true.)
@@ -1359,8 +1402,8 @@ contains
     ! 24x 48001 wind id number
 
     do ibin = 1, N_range_gates ! 24
-       val = L2B%Mie_Wind_Profile_MDS(iprofile)%&
-              L2B_Wind_Profile%wind_result_id_number(ibin)
+       val = IntAul_to_FAdoxy( L2B%Mie_Wind_Profile_MDS(iprofile)%&
+                                   L2B_Wind_Profile%wind_result_id_number(ibin))
        call fill_one_element(BufrMsg, val, ADM_L2B_WIND_ID, &
                              "wind id number", error_flag, &
                              int_encode=.true.)
@@ -1404,13 +1447,13 @@ contains
     obs_type = L2B%Rayleigh_Wind_Profile_MDS(iprofile)%L2B_Wind_Profile%Obs_Type
     select case(obs_type)
     case(Obs_Type_undefined)
-       val = missing_indicator_integer_i4_
+       val = missing_indicator_FAdoxy
     case(Obs_Type_clear_returns) 
        val = 0
     case(Obs_Type_cloudy_returns)
        val = 1
     case default
-       val = missing_indicator_integer_i4_
+       val = missing_indicator_FAdoxy
     end select
     
     call fill_one_element(BufrMsg, val, ADM_L2B_bin_classification_flag, &
@@ -1419,8 +1462,8 @@ contains
     if (error_flag .ne. no_error) return
     
     ! 48003 number of winds in profile
-    val = L2B%Rayleigh_Wind_Profile_MDS(iprofile)%&
-              L2B_Wind_Profile%num_winds_in_profile
+    val = IntAuc_to_FAdoxy(L2B%Rayleigh_Wind_Profile_MDS(iprofile)%&
+                               L2B_Wind_Profile%num_winds_in_profile)
     call fill_one_element(BufrMsg, val, ADM_NUM_L2B_WINDS, &
                           "ADM num L2B winds in Profile", error_flag, &
                           int_encode=.true.)
@@ -1430,8 +1473,8 @@ contains
     ! 24x 48001 wind id number
 
     do ibin = 1, N_range_gates ! 24
-       val = L2B%Rayleigh_Wind_Profile_MDS(iprofile)%&
-              L2B_Wind_Profile%wind_result_id_number(ibin)
+       val = IntAul_to_FAdoxy(L2B%Rayleigh_Wind_Profile_MDS(iprofile)%&
+                                  L2B_Wind_Profile%wind_result_id_number(ibin))
        call fill_one_element(BufrMsg, val, ADM_L2B_WIND_ID, &
                              "wind id number", error_flag, &
                              int_encode=.true.)

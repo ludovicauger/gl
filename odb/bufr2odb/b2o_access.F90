@@ -316,7 +316,7 @@ function b2o_has_group(handle, id) result(has_group)
 
 end function
 
-function b2o_find_group(handle, operator, index, value) result(group)
+function b2o_find_group(handle, operator, index, value, last) result(group)
 
     use b2o_common
 
@@ -325,6 +325,7 @@ function b2o_find_group(handle, operator, index, value) result(group)
     integer(kind=b2o_int), intent(in) :: operator
     integer(kind=b2o_int), intent(in), optional :: index
     integer(kind=b2o_int), intent(in), optional :: value
+    logical, intent(in), optional :: last
     integer(kind=b2o_int) :: group
     integer(kind=b2o_int) :: i, j, k
 
@@ -337,12 +338,14 @@ function b2o_find_group(handle, operator, index, value) result(group)
                 k = (i-1) * handle%klen + index
                 if (nint(handle%unboxed_values(k)) == value) then
                     group = i
-                    exit
                 end if
             else
                 group = i
-                exit
             end if
+        end if
+        if (group > 0) then
+            if (.not.present(last)) exit
+            if (.not.last) exit
         end if
     end do
 
@@ -434,7 +437,7 @@ function b2o_get_location(handle, lat, lon, rdbflag, rank) result(success)
     else if (b2o_all_present(handle, (/005001, 006001/), rank=r)) then
         d_lat = 005001; d_lon = 006001
     else
-        call b2o_log(handle, B2O_DEBUG, "Latitude/longitude descriptors not found")
+        ! call b2o_log(handle, B2O_DEBUG, "Latitude/longitude descriptors not found")
         success = .false.
         if (lhook) call dr_hook(hook_label, 1, hook_handle)
         return
@@ -544,7 +547,7 @@ function b2o_search(handle, descriptor, rank, offset, group) result(index)
     r = 0
     index = 0
 
-    if (group > handle%kapp) return
+    if (group > handle%kapp .or. group < 1) return
 
     do i = 1, handle%kbox
         if (handle%unboxed_descriptors(i) == descriptor) then

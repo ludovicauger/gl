@@ -226,8 +226,6 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_varno) = g_rawbt ! Changed to BT as we are converting
     body(jobs,j_vertco_type) = g_cha_number
     body(jobs,j_press) = channel
-    body(jobs,j_press_rl) = -nvind
-    body(jobs,j_obsvalue) = -nvind
 
     do iy=1,size_of_csf
        if (channel /= ODB_MISSING_INT) then
@@ -248,7 +246,7 @@ subset_loop: do while (b2o_next_subset(handle))
 
 found_imager = (b2o_get_int(handle, 002019, rank=2) == 591)
 
-collocated_imager_info(iobs,idx_collocated_imager_info%l_provider_qc) = b2o_get_real(handle, 033060)
+collocated_imager_info(iobs,idx_collocated_imager_info%l_provider_qc) = b2o_get_int(handle, 033060)
 
 if (found_imager) then
 
@@ -445,6 +443,10 @@ if (found_imager) then
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_frac_cl7) = &
 &       cluster_fraction(7)
 
+      where (abs(collocated_imager_info(iobs,:) - rvind) / rvind < 1.d-03)
+        collocated_imager_info(iobs,:) = -nvind
+      end where
+
    END IF
 
 end if
@@ -456,11 +458,8 @@ end if
   sat(iobs,k_solar_zenith) = b2o_get_real(handle, 007025)
   sat(iobs,k_solar_azimuth) = b2o_get_real(handle, 005022)
 
-  rad(iobs,idx_rad%r_scanline) = b2o_get_real(handle, 005041)
-  rad(iobs,idx_rad%r_scanpos) = b2o_get_real(handle, 005043)
-  rad(iobs,idx_rad%r_orbit) = nvind
-  rad(iobs,idx_rad%r_typesurf) = nvind
-  rad(iobs,idx_rad%r_cldcover) = -nvind
+  rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
+  rad(iobs,idx_rad%r_scanpos) = b2o_get_int(handle, 005043)
 
 end do subset_loop
 

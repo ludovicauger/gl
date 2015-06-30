@@ -19,8 +19,8 @@ real(kind=b2o_double) :: lat, lon
 integer(kind=b2o_int) :: satid
 integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: iobs, jobs, k
-integer(kind=b2o_int), parameter :: variables = 11
-integer(kind=b2o_int), parameter :: beams = 3
+integer(kind=b2o_int), parameter :: n_variables = 11
+integer(kind=b2o_int), parameter :: n_beams = 3
 character(len=16) :: statid
 
 real(kind=b2o_double) :: ZHOOK_HANDLE
@@ -29,7 +29,7 @@ real(kind=b2o_double) :: ZHOOK_HANDLE
 
 if (lhook) call dr_hook('b2o_convert_scat',0,zhook_handle)
 
-call b2o_reserve(handle, variables)
+call b2o_reserve(handle, n_variables)
 
 hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
@@ -62,18 +62,16 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_statid) = transfer(statid,to_double)
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = -nvind
-  hdr(iobs,i_numlev) = beams
+  hdr(iobs,i_numlev) = n_beams
   hdr(iobs,i_sensor) = 150
 
-  beam_loop: do k = 1, beams
+  beam_loop: do k = 1, n_beams
 
     jobs = jobs + 1
 
     body(jobs,j_varno) = g_scatss
     body(jobs,j_vertco_type) = g_scat_cha
     body(jobs,j_press) = k
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = b2o_get_real(handle, 021192, rank=k)
 
     scatt_body(jobs,idx_scatt_body%m_azimuth) = b2o_get_real(handle, 002112, rank=k)
@@ -94,12 +92,7 @@ subset_loop: do while (b2o_next_subset(handle))
 
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = 142  ! AMI/Scatterometer ESA ERS 2 satellite
-  sat(iobs,k_zenith) = -nvind
-  sat(iobs,k_azimuth) = -nvind
-  sat(iobs,k_solar_zenith) = -nvind
-  sat(iobs,k_solar_azimuth) = -nvind
 
-  scatt(iobs,idx_scatt%l_cellno) = -nvind
   scatt(iobs,idx_scatt%l_wvc_qf) = b2o_get_real(handle, 021197)
 
 end do subset_loop
@@ -129,13 +122,7 @@ subroutine convert(handle, descriptor, varno)
 
     body(jobs,j_varno) = varno
     body(jobs,j_vertco_type) = g_scat_cha
-    body(jobs,j_press) = -nvind
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = obsvalue
-
-    scatt_body(jobs,idx_scatt_body%m_azimuth) = -nvind
-    scatt_body(jobs,idx_scatt_body%m_incidence) = -nvind
-    scatt_body(jobs,idx_scatt_body%m_kp) = -nvind
 
     if (lhook) call dr_hook("b2o_convert_scat:convert", 1, hook_handle)
 

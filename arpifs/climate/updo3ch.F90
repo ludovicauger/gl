@@ -212,16 +212,22 @@ ELSE
   ENDIF
 ENDIF
 
+! all this should be cleaned up but will work for the moment
 LLGRID=NSMAX > (NDLON+3)/3
 IF(LLGRID) THEN
   CLPREF='l_2'
 ELSEIF(NDLON == NLOENG(1)) THEN
   CLPREF='_full'
 ELSEIF(NDGLG == 2*(NSMAX+1)) THEN
-  CLPREF='_3'
+  IF( NLOENG(NDGLG/2) == 2*NDGLG ) THEN
+    CLPREF='_3'
+  ELSE
+    CLPREF='_4'
+  ENDIF
 ELSE
   CLPREF='_2'
 ENDIF
+
 IF(NPHYINT == 0) THEN
  ISMAX=NSMAX
  IDGLG=NDGLG

@@ -45,6 +45,7 @@ USE YOMCOSJO , ONLY : ROERR_RAD1C
 USE YOMANCS  , ONLY : RMDI
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMDB
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMVAR   , ONLY : LMONITOR_OBSTATFC
 
 !-----------------------------------------------------------------------------
@@ -70,7 +71,7 @@ IF (LHOOK) CALL DR_HOOK('RAD1COBE',0,ZHOOK_HANDLE)
 ! Load obs err. into ODB
 ! ---------------------------------
 DO JBODY= MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1      ! loop body entries (20ir/4mw)
-  IF(ROBODY(JBODY,MDBVNM) == NVNUMB(50)) THEN  ! Found radiance datum
+  IF(ROBODY(JBODY,MDBVNM) == VARNO%RAWBT) THEN  ! Found radiance datum
     ICHAN = NINT(ROBODY(JBODY,MDBPPP))         ! Chan number from body
     ROBODY(JBODY,MDBOER) = ROERR_RAD1C(KSENSOR,ICHAN)  ! Obs error
     ROBODY(JBODY,MDBFOE) = ROERR_RAD1C(KSENSOR,ICHAN)  ! Final error

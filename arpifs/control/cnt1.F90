@@ -151,7 +151,6 @@ ENDIF
 !              ----------------------------------
 
 IF (LOBS .AND. LVARBC) THEN
-!  IF (LSCREEN) CALL VARBC_MODE_HISTOGRAM()
   CALL VARBC_STATS()
   CALL VARBC_SAVE()
   CALL VARBC_PRINT(1)

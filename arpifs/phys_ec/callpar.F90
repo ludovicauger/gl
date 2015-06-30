@@ -361,6 +361,7 @@ TYPE (MASK_GFL_TYPE)   :: KEYMASK
 #include "update_fields.intfb.h"
 #include "gpino3ch.intfb.h"
 #include "accnemoflux_layer.intfb.h"
+#include "nemoaddflds_layer.intfb.h"
 #include "icestatenemo.intfb.h"
 #include "crm_layer.intfb.h"
 
@@ -402,6 +403,7 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NAERO=>YGFL%NAERO, NCHEM=>YGFL%NCHEM, &
  & LUVPROC=>YREUVRAD%LUVPROC, NRADUV=>YREUVRAD%NRADUV, &
  & YT1=>YDGMV%YT1, &
  & LNEMOLIMPUT=>YRMCC%LNEMOLIMPUT, LNEMOLIMTHK=>YRMCC%LNEMOLIMTHK, &
+ & LNEMOATMFLDS=>YRMCC%LNEMOATMFLDS, &
  & LNCLIN=>YRNCL%LNCLIN, &
  & LENCLD2=>YRPHNC%LENCLD2, &
  & NSTART=>YRRIP%NSTART, &
@@ -500,6 +502,7 @@ IF (NSTEP == NSTART) THEN
     PSURF%PSD_VN(JL,YSD_VN%YBAS%MP)=1.0_JPRB
     PSURF%PSD_VN(JL,YSD_VN%YACPR%MP)=0.0_JPRB
     PSURF%PSD_VN(JL,YSD_VN%YACCPR%MP)=0.0_JPRB
+    PSURF%PSD_VD(JL,YSD_VD%Y10FGCV%MP)=0.0_JPRB
     PSURF%PSD_VD(JL,YSD_VD%YZ0F%MP)=PSURF%PSD_VF(JL,YSD_VF%YZ0F%MP)
     PSURF%PSD_VD(JL,YSD_VD%YLZ0H%MP)=PSURF%PSD_VF(JL,YSD_VF%YLZ0H%MP)
   ENDDO
@@ -984,16 +987,17 @@ IF (LECUMF.AND.(.NOT. YREPHY%LSPCRM)) THEN
        & TENDENCY_LOC)
   ENDIF
 
-  ! Add convective contribution to wind gusts (has to be between convection and CUANCAPE2 
-  ! for time step consistency).
+  ! Add convective contribution to wind gusts
   ! Note also that state_tmp%u,v is not updated by convection (it only contains explicit 
   ! dynamics and VDF contributions). 
   DO JL=KDIM%KIDIA,KDIM%KFDIA
+    PSURF%PSD_VD(JL,YSD_VD%Y10FGCV%MP)=0.0_JPRB
     IF(PDIAG%PCAPE(JL)>50._JPRB.AND.PDIAG%ITYPE(JL)==1) THEN
-      PDIAG%PI10FG(JL)=PDIAG%PI10FG(JL)+0.6_JPRB* &
+      PSURF%PSD_VD(JL,YSD_VD%Y10FGCV%MP) = &
                       & MAX(0.0_JPRB,(SQRT(STATE_TMP%U(JL,NJKT4)**2+STATE_TMP%V(JL,NJKT4)**2) &
                       & -SQRT(STATE_TMP%U(JL,NJKT3)**2+STATE_TMP%V(JL,NJKT3)**2)))
-     ENDIF
+      PDIAG%PI10FG(JL)=PDIAG%PI10FG(JL)+ PSURF%PSD_VD(JL,YSD_VD%Y10FGCV%MP)
+    ENDIF
   ENDDO
 ENDIF
 
@@ -1448,6 +1452,7 @@ ENDIF
 !                      -----------------------------------------------------
 
 IF (LNEMOLIMPUT) CALL ACCNEMOFLUX_LAYER(YDSURF,KDIM, SURFL, PSURF, FLUX)
+IF (LNEMOATMFLDS) CALL NEMOADDFLDS_LAYER(YDSURF,KDIM, SURFL, PSURF)
 
 
 !     ------------------------------------------------------------------

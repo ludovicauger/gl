@@ -1,0 +1,322 @@
+SUBROUTINE OBSOP_RAD(YDGP5,LDSCREEN,LDFINAL,KDBDY,KOBSTYPE,KGRP,LD_VARBC_PRED_DONE,PHOFX)
+
+! Observation operator for radiances.
+
+! AJGDB this is a prototype/template "new" observation operator for OOPS. To start 
+! this will be a bit of a mess but as the gom_plus is carried down into lower-level 
+! obsops, zxpp is eliminated and the new ODB interface is implemented, things will 
+! start to look much cleaner.
+
+! MODIFICATIONS
+! -------------
+
+! A. Geer      27 May 2015  FIRST VERSION: code moved out of old "hop"
+
+! -------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
+USE YOMCOCTP , ONLY : NSSMI, NGTHRB
+USE YOMVNMB  , ONLY : NVNUMB
+USE YOMANCS  , ONLY : RMDI, RDEGREES
+USE YOMMWAVE , ONLY : MWAVE_OK, MWAVE_SERIOUS
+USE RTTOV_CONST, ONLY : INST_ID_AIRS, INST_ID_IASI, INST_ID_AMSUA, INST_ID_HIRS
+USE SATS_MIX , ONLY : LCO2_DIAG_AIRS, LCO2_DIAG_IASI
+USE YOMSATS,   ONLY : MSENSOR_CHANCOUNT, SATGRP_TABLE
+USE YOMCT0   , ONLY : LECMWF
+USE YOMNMEV  , ONLY : ND1EVENT
+USE TYPE_GEMS_PROFILES, ONLY : TYPE_GEMSPROF
+USE MW_CLEARSKY_OBERROR_MOD,ONLY: MW_CLEARSKY_OBERROR_CALC
+
+USE VARNO_MODULE, ONLY : VARNO
+USE YOMDB
+
+IMPLICIT NONE
+
+TYPE(TYPE_GOM_PLUS), INTENT(IN) :: YDGP5     ! Model variables at observation locations
+LOGICAL,             INTENT(IN) :: LDSCREEN  ! Indicates that one-off screening and other preparations should be done
+LOGICAL,             INTENT(IN) :: LDFINAL   ! Indicates a final analysis traj AJGDB - maybe remove this possibility?
+INTEGER(KIND=JPIM),  INTENT(IN) :: KDBDY
+INTEGER(KIND=JPIM),  INTENT(IN) :: KOBSTYPE     
+INTEGER(KIND=JPIM),  INTENT(IN) :: KGRP      ! Index into the satgrp table
+LOGICAL,          INTENT(INOUT) :: LD_VARBC_PRED_DONE ! To be tidied (AJGDB)
+REAL(KIND=JPRB),  INTENT(INOUT) :: PHOFX(YDGP5%NDLEN,KDBDY)
+
+INTEGER(KIND=JPIM) :: JNLV, JOBS, IBDY, IBODY, JBODY, ICOEF, ICHAN, IFLEVG
+INTEGER(KIND=JPIM) :: IDLEN
+INTEGER(KIND=JPIM) :: IVNMRQ(YDGP5%NDLEN,KDBDY), IPNLV(YDGP5%NDLEN,KDBDY)
+INTEGER(KIND=JPIM) :: ICOUNT(YDGP5%NDLEN), IMXCOUNT
+INTEGER(KIND=JPIM) :: ICDTYP_TOVS  ! Codetype from ODB
+INTEGER(KIND=JPIM) :: ISENSOR      ! Sensor ID (RTTOV)
+REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:),ZPS5(:),ZT2M5(:),ZQ2M5(:),ZCTOP5(:),ZCAMT5(:),ZTS5_UPDATED(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZTBTOT(:,:)  ! Model total brightness temps
+REAL(KIND=JPRB), ALLOCATABLE :: ZTAUSFC(:,:)
+REAL(KIND=JPRB), DIMENSION(YDGP5%NDLEN,0:YDGP5%NFLEVG) :: ZQN, ZO3N
+REAL(KIND=JPRB), ALLOCATABLE :: ZTAU(:,:,:),ZRADCLDLEV(:,:,:)
+REAL(KIND=JPRB), DIMENSION(YDGP5%NDLEN) :: ZLAT,ZLON
+REAL(KIND=JPRB), DIMENSION(YDGP5%NDLEN) :: ZNVANG,ZZEANG,ZAZIANG
+REAL(KIND=JPRB), DIMENSION(YDGP5%NDLEN) :: ZSOLZENANG,ZSOLAZIANG
+REAL(KIND=JPRB), ALLOCATABLE :: ZXPP(:,:),ZVPOBS(:,:)
+REAL(KIND=JPRB) :: ZMWAVE_LWP, ZERR_FINAL, ZERR_SIT
+REAL(KIND=JPRB), ALLOCATABLE  :: ZOBS_VEC(:)
+TYPE (TYPE_GEMSPROF), ALLOCATABLE :: YLGEMSPROF5(:,:)
+
+REAL(KIND=JPRB), EXTERNAL :: MWAVE_LWP !  Function to compute LWP
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "qneglim.intfb.h"
+#include "mwave_wrapper.intfb.h"
+#include "hradp_ml.intfb.h"
+#include "radtr_ml.intfb.h"
+#include "obsop_varno_subset.intfb.h"
+#include "abor1.intfb.h"
+#include "gems_profs.intfb.h"
+#include "gems_profs_dealloc.intfb.h"
+#include "fcobs.func.h"
+#include "openmp_obs.h"
+
+IF (LHOOK) CALL DR_HOOK('OBSOP_RAD',0,ZHOOK_HANDLE)
+
+IDLEN  = YDGP5%NDLEN
+IFLEVG = YDGP5%NFLEVG 
+
+ICDTYP_TOVS=SATGRP_TABLE(KGRP)%CODETYPE
+ISENSOR    =SATGRP_TABLE(KGRP)%SENSOR
+
+! AJGDB ultimately we will remove the gemsprofs but for now, this translates out of gom_plus
+CALL GEMS_PROFS(IDLEN,YDGP5%NHORIZ,YDGP5,YLGEMSPROF5)
+
+! Find the radiance observations, possibly a subset
+! AJGDB this next code should be improved by new ODB interface:
+IVNMRQ(:,:)=0
+DO JBODY=1,KDBDY
+  DO JOBS = 1,IDLEN
+    IF(JBODY > MLNKH2B(JOBS+1)-MLNKH2B(JOBS)) CYCLE 
+    IBODY = MLNKH2B(JOBS)+(JBODY-1)
+    IF(ROBODY(IBODY,MDBVAR) /= RMDI) &
+     & IVNMRQ(JOBS,JBODY) = ROBODY(IBODY,MDBVNM) 
+    ! And this is horrible - there must be a better way:
+    ! Discard HIRS channel 20 (no RT coefficients available)
+    IF (ISENSOR == INST_ID_HIRS .AND. NINT(ROBODY(IBODY,MDBPPP)) == 20) THEN
+      IVNMRQ(JOBS,JBODY)=0
+    ENDIF
+  ENDDO 
+ENDDO 
+CALL OBSOP_VARNO_SUBSET(IVNMRQ,IDLEN,KDBDY,VARNO%RAWBT,ICOUNT,IMXCOUNT,IPNLV)
+
+IF(ICDTYP_TOVS == NSSMI) THEN
+
+  ! All-sky radiances
+  CALL MWAVE_WRAPPER(YDGP5, LDSCREEN=LDSCREEN)
+
+  LD_VARBC_PRED_DONE = .TRUE. ! AJGDB varbc will need to be dealt with
+
+  DO JNLV=1,IMXCOUNT
+    DO JOBS=1,IDLEN
+      IF (JNLV>ICOUNT(JOBS)) CYCLE
+      IBDY=IPNLV(JOBS,JNLV)
+      IBODY = MLNKH2B(JOBS)+IPNLV(JOBS,JNLV)-1
+
+      ! TB already computed for all-sky observations in mwave_obsop.F90
+      ! If observation is OK, and also, in screening or final traj, 
+      ! just if no serious errors, calculate a departure.
+      IF( ((LDSCREEN .OR. LDFINAL) .AND. .NOT. MWAVE_SERIOUS(INT(SATBODY(IBODY,MDB_DATUM_TBFLAG),JPIM))) &
+        & .OR. MWAVE_OK(INT(SATBODY(IBODY,MDB_DATUM_TBFLAG),JPIM)))THEN
+        PHOFX(JOBS,IBDY)=SATBODY(IBODY,MDB_TBVALUE)
+      ENDIF
+    ENDDO
+  ENDDO
+
+ELSEIF(ICDTYP_TOVS == NGTHRB) THEN
+
+  ! Normal radiances
+
+  ! Allocates and fill lat/lon, angles
+  ALLOCATE(ZPS5(IDLEN))
+  ALLOCATE(ZT2M5(IDLEN))
+  ALLOCATE(ZQ2M5(IDLEN))
+  ALLOCATE(ZCTOP5(IDLEN))
+  ALLOCATE(ZCAMT5(IDLEN))
+  ALLOCATE(ZTS5_UPDATED(IDLEN))
+  ALLOCATE(ZTBTOT(IDLEN,IMXCOUNT))
+  ALLOCATE(ZTAUSFC(IDLEN,IMXCOUNT))
+  ALLOCATE(ZEM5(IDLEN,IMXCOUNT))
+  ! AJGDB we need to find a way of improving the way we work on these varno subsets, 
+  ! which may not be subsets at all in practice - if we can guarantee that a whole
+  ! layer of code can be removed.
+  ALLOCATE(ZXPP(IDLEN,IMXCOUNT))
+  ALLOCATE(ZVPOBS(IDLEN,IMXCOUNT))
+  ZVPOBS(:,:)=RMDI
+  DO JNLV=1,IMXCOUNT
+    DO JOBS=1,IDLEN
+      IF(JNLV <= ICOUNT(JOBS)) THEN
+        IBODY=MLNKH2B(JOBS)+IPNLV(JOBS,JNLV)-1
+        ZVPOBS(JOBS,JNLV)=ROBODY(IBODY,MDBPPP)
+      ENDIF
+    ENDDO
+  ENDDO
+
+  ZEM5=1.0_JPRB
+
+  DO JNLV=1,IMXCOUNT
+    DO JOBS = 1, IDLEN
+      IF( JNLV <= ICOUNT(JOBS) )THEN
+        IBODY = MLNKH2B(JOBS)+IPNLV(JOBS,JNLV)-1
+        ZEM5(JOBS,JNLV)=SATBODY(IBODY,MDB_EMIS_RTIN)
+        !* to avoid mismatch between preset emissivities and land/sea flag
+        IF( ZEM5(JOBS,JNLV) >  1.00_JPRB .AND. &
+          &  YDGP5%LS(JOBS,IH)      >= 0.01_JPRB         )THEN
+          ZEM5(JOBS,JNLV)  =   1.00_JPRB
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
+
+  ! Eliminate negative humidities
+  ZQN=YDGP5%QF(:,:,IH)
+  CALL QNEGLIM(ZQN(:,1:IFLEVG),1,IDLEN,1,IFLEVG,1,IDLEN,1,IFLEVG)
+
+  ZTS5_UPDATED(:)=YDGP5%TS(:,IH)
+
+  DO JOBS = 1,IDLEN
+    ZLAT(JOBS) = ROBHDR(JOBS,MDBLAT) * RDEGREES 
+    ZLON(JOBS) = ROBHDR(JOBS,MDBLON) * RDEGREES
+    IF (ZLON(JOBS)< 0.0_JPRB) ZLON(JOBS) =ZLON(JOBS) + 360.0_JPRB
+    ZAZIANG(JOBS)    = SATHDR(JOBS,MDB_AZIMUTH_AT_SAT)
+    ZSOLZENANG(JOBS) = SATHDR(JOBS,MDB_SOLAR_ZENITH_AT_SAT)
+    ZSOLAZIANG(JOBS) = SATHDR(JOBS,MDB_SOLAR_AZIMUTH_AT_SAT)
+  ENDDO
+
+  !*          4.5.5b Preparations if RTTOV-internal interpolation is used
+  ZO3N = YDGP5%O3F(:,:,IH)
+  CALL HRADP_ML(2,IDLEN,KOBSTYPE,KGRP,ZNVANG,ZZEANG,ICOEF,&
+    & YDGP5%PRESF(:,:,IH),YDGP5%PRESH(:,:,IH),YDGP5%TF(:,:,IH),ZQN,&
+    & YDGP5%LS(:,IH),YDGP5%CI(:,IH),ZPS5,ZTS5_UPDATED,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5,ZO3N)  
+  ALLOCATE(ZTAU(IDLEN,IMXCOUNT,IFLEVG+1))
+  ALLOCATE(ZRADCLDLEV(IDLEN,IMXCOUNT,IFLEVG+1))
+
+  IF (((ISENSOR == INST_ID_AIRS).AND.LCO2_DIAG_AIRS).OR.&
+      &((ISENSOR == INST_ID_IASI).AND.LCO2_DIAG_IASI)) THEN
+    ZCTOP5(:)=500.0_JPRB
+    ZCAMT5(:)=0.0_JPRB
+    DO JOBS=1, IDLEN
+      ZCTOP5(JOBS)=SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)
+      ZCAMT5(JOBS)=SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)
+    ENDDO
+  ENDIF
+
+  !*          4.5.5d Call radiative transfer model, RTTOV
+  ZTBTOT=RMDI
+  CALL RADTR_ML(ICOEF,ISENSOR,IDLEN,IMXCOUNT,ICOUNT,&
+      & SATGRP_TABLE(KGRP)%NTOPLEVELS,ZVPOBS,&
+      & SATGRP_TABLE(KGRP)%CLD_RTCALC_ASSIM,&
+      & ZZEANG,ZAZIANG,ZSOLZENANG,ZSOLAZIANG,ZLAT,ZLON,YDGP5%OROG(:,IH),&
+      & YDGP5%PRESF(:,:,IH),YDGP5%TF(:,:,IH),ZQN,ZO3N,YDGP5%CLWF(:,:,IH),YDGP5%CIWF(:,:,IH),YDGP5%CCF(:,:,IH),&
+      & ZPS5,ZTS5_UPDATED,YDGP5%LS(:,IH),ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5 ,&
+      & YDGP5%UF(:,IFLEVG,IH),YDGP5%VF(:,IFLEVG,IH),ZEM5,&
+      & ZXPP, ZTBTOT, ZTAU,ZRADCLDLEV, &
+      & PTAUSFC=ZTAUSFC, YDGEMSPROF=YLGEMSPROF5 )
+  IF (LECMWF .OR. &
+    & ((ISENSOR == INST_ID_AIRS).AND.LCO2_DIAG_AIRS) .OR. &
+    & ((ISENSOR == INST_ID_IASI).AND.LCO2_DIAG_IASI)) THEN
+    ZXPP = ZTBTOT
+  ENDIF
+
+  IF(LDSCREEN)THEN
+    DO JNLV = 1,IMXCOUNT
+      DO JOBS = 1,IDLEN
+        IF (JNLV>ICOUNT(JOBS)) CYCLE
+        IBODY = MLNKH2B(JOBS) + (IPNLV(JOBS,JNLV)-1)
+        SATBODY(IBODY,MDB_TAUSFC) = ZTAUSFC(JOBS,JNLV)
+        SATBODY(IBODY,MDB_EMIS_FG) = ZEM5(JOBS,JNLV)
+      ENDDO
+    ENDDO
+  ENDIF
+
+  ! AJGDB these blocks may seem repetitive now, but ultimately we should be filling
+  ! PHOFX in the lower-level obsop, not ZXPP.
+  DO JNLV=1,IMXCOUNT
+    DO JOBS=1,IDLEN
+      IF (JNLV > ICOUNT(JOBS)) CYCLE
+      IBDY=IPNLV(JOBS,JNLV)
+      PHOFX(JOBS,IBDY)=ZXPP(JOBS,JNLV)
+    ENDDO
+  ENDDO
+
+  !*          4.5.5h Deallocate radiance arrays
+  DEALLOCATE(ZPS5,ZT2M5,ZQ2M5,ZCTOP5,ZCAMT5,ZTAU,ZRADCLDLEV,ZTBTOT ,ZTAUSFC)
+  DEALLOCATE(ZEM5)
+
+  ! 4.9 Calculate situation-dependent observation errors for AMSU-A channels 5 - 8
+  !     and screen for high observation errors over land
+  IF(LECMWF .AND. LDSCREEN .AND. ISENSOR == INST_ID_AMSUA)THEN
+    ALLOCATE(ZOBS_VEC(KDBDY))
+    DO JOBS = 1,IDLEN
+
+      ZOBS_VEC(:) = RMDI
+
+      DO JBODY=1,KDBDY
+        IF (JBODY>MLNKH2B(JOBS+1)-MLNKH2B(JOBS)) CYCLE
+        IBODY = MLNKH2B(JOBS)+(JBODY-1)
+        IF(ROBODY(IBODY,MDBVNM) /= VARNO%RAWBT) CYCLE
+        ICHAN=NINT(ROBODY(IBODY,MDBPPP))  ! Channel number
+        IF (ICHAN <= KDBDY) ZOBS_VEC(ICHAN) = ROBODY(IBODY,MDBVAR)
+      ENDDO
+
+      IF(YDGP5%LS(JOBS,IH) < 0.01_JPRB .AND. YDGP5%CI(JOBS,IH) < 0.01_JPRB .AND. &
+      & MSENSOR_CHANCOUNT(ISENSOR) <= KDBDY)THEN
+        ZMWAVE_LWP = MWAVE_LWP(MSENSOR_CHANCOUNT(ISENSOR), &
+          & ZOBS_VEC(1:MSENSOR_CHANCOUNT(ISENSOR)), ZZEANG(JOBS), ISENSOR, .FALSE., .FALSE.)
+      ELSE
+        ZMWAVE_LWP = RMDI
+      ENDIF
+
+      DO JBODY=1,KDBDY
+        IF (JBODY>MLNKH2B(JOBS+1)-MLNKH2B(JOBS)) CYCLE
+        IBODY = MLNKH2B(JOBS)+(JBODY-1)
+        IF(ROBODY(IBODY,MDBVNM) /= VARNO%RAWBT) CYCLE
+        ICHAN=NINT(ROBODY(IBODY,MDBPPP))  ! Channel number
+
+        ! calculate situation-dependent observation error terms for channels 5 - 8 and combine with noise terms
+          ! noise terms have been read from files for channels 5 - 13 in surad.F90 
+        CALL MW_CLEARSKY_OBERROR_CALC(ICHAN, SATGRP_TABLE(KGRP)%IOBSERR_IX, &
+          & YDGP5%LS(JOBS,IH),YDGP5%CI(JOBS,IH),ZTS5_UPDATED(JOBS),ZMWAVE_LWP, SATBODY(IBODY,MDB_TAUSFC), ROBHDR(JOBS,MDB_SNOW_DEPTH), &
+          & ZERR_FINAL,ZERR_SIT)
+
+        ROBODY(IBODY,MDBOER) = ZERR_FINAL
+        ROBODY(IBODY,MDBFOE) = ROBODY(IBODY,MDBOER)
+
+        ! screen for high observation errors over land (as a pseudo orography screen)
+        ! if the situation-dependent term is large then do not use
+        IF(YDGP5%CI(JOBS,IH) < 0.01_JPRB .AND.YDGP5%LS(JOBS,IH)  >= 0.01_JPRB) THEN
+          IF(ICHAN == 5 .AND. ZERR_SIT /= RMDI .AND. ZERR_SIT >= 0.25_JPRB) THEN           
+            ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
+            ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT%OBS_ERROR2BIG)
+          ELSEIF(ICHAN == 6 .AND. ZERR_SIT /= RMDI .AND. ZERR_SIT >= 0.20_JPRB) THEN
+            ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
+            ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT%OBS_ERROR2BIG)
+          ENDIF
+        ENDIF
+      ENDDO
+
+    ENDDO
+    DEALLOCATE(ZOBS_VEC)
+
+    DEALLOCATE(ZTS5_UPDATED)
+
+  ENDIF
+ELSE
+
+  CALL ABOR1('OBSOP_RAD: unrecognised codetype')
+
+ENDIF
+
+CALL GEMS_PROFS_DEALLOC(YLGEMSPROF5)
+
+IF (LHOOK) CALL DR_HOOK('OBSOP_RAD',1,ZHOOK_HANDLE)
+
+#include "openmp_obs_undef.h"
+
+END SUBROUTINE OBSOP_RAD

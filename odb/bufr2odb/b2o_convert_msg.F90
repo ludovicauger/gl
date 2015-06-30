@@ -99,7 +99,6 @@ subset_loop: do while(b2o_next_subset(handle))
     body(jobs,j_varno) = g_rawbt
     body(jobs,j_vertco_type) = g_tovs_cha
     body(jobs,j_press) = k
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=k)
 
     if (i_std /= 0) then
@@ -113,17 +112,11 @@ subset_loop: do while(b2o_next_subset(handle))
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = isatinst
   sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
-  sat(iobs,k_azimuth) = -nvind
 
   call b2o_solar_zenith(hdr(iobs,i_date), hdr(iobs,i_time), &
        & hdr(iobs,i_lat), hdr(iobs,i_lon), sat(iobs,k_solar_zenith))
   call b2o_solar_azimuth(hdr(iobs,i_date), hdr(iobs,i_time), &
        & hdr(iobs,i_lat), hdr(iobs,i_lon), sat(iobs,k_solar_azimuth))
-
-  rad(iobs,idx_rad%r_scanline) = nvind
-  rad(iobs,idx_rad%r_scanpos) = nvind
-  rad(iobs,idx_rad%r_orbit) = nvind
-  rad(iobs,idx_rad%r_typesurf) = nvind
 
 end do subset_loop
 

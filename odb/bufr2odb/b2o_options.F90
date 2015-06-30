@@ -96,6 +96,37 @@ subroutine c_b2o_set_code_mappings_file(c_options, c_path) &
 
 end subroutine
 
+subroutine b2o_set_schema_file(options, path)
+
+    use b2o_common
+
+    implicit none
+    type(b2o_options_t), intent(inout) :: options
+    character(len=*), intent(in) :: path
+
+    options%schema_file = path
+
+end subroutine
+
+subroutine c_b2o_set_schema_file(c_options, c_path) &
+        & bind(c, name="c_b2o_set_schema_file")
+
+    use iso_c_binding
+    use b2o_common
+
+    implicit none
+    type(c_ptr) :: c_options
+    character(kind=c_char), dimension(*) :: c_path
+    type(b2o_options_t), pointer :: options
+    character(len=512) :: path
+
+    call b2o_assert(c_associated(c_options))
+    call c_f_pointer(c_options, options)
+    call c_f_string(c_path, path)
+    options%schema_file = path
+
+end subroutine
+
 subroutine b2o_set_height_error_tolerance(options, meters)
 
     use b2o_common

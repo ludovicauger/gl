@@ -423,11 +423,13 @@ subroutine odb_fill_c(handle, filename, odb_hdr_array, odb_body_array, flaglist,
       rc = ODB_getnames(f90_handle,cltable,'name', outnames=odbtables(j)%colnames)
 !*AF      write(0,*) trim(cltable), 'f90_ncols = ', f90_ncols
       if (odbtables(j)%table_kind  == ODB_HDR_ALIGNED) then
-        allocate(odbtables(j)%data(int(odb_hdr_array%len),0:f90_ncols))
+        f90_nrows = int(odb_hdr_array%len)
+        allocate(odbtables(j)%data(f90_nrows,0:f90_ncols))
       else
-        allocate(odbtables(j)%data(int(odb_body_array%len),0:f90_ncols))
+        f90_nrows = int(odb_body_array%len)
+        allocate(odbtables(j)%data(f90_nrows,0:f90_ncols))
       endif
-      odbtables(j)%data(:,:) = 0.0
+      call ODB_init_table(f90_handle, cltable, odbtables(j)%data)
     endif
   enddo
 

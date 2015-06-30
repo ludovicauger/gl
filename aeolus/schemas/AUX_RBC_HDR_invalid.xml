@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
-<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_RBC_L2_02.00">
+<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_RBC_L2"
+		       schemaversion="02.30">
   <Fixed_Header>
     <File_Name>AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001</File_Name>
     <File_Description>RBC look-up table file</File_Description>
@@ -31,8 +32,7 @@ additional remarks</Notes>
       <Proc_Center>LOCAL</Proc_Center>
       <Proc_Time>UTC=2012-11-28T09:12:58.699000</Proc_Time>
       <Software_Ver>02.00</Software_Ver>
-      <Spare_2>
-</Spare_2>
+      <Baseline>0001</Baseline>
       <Sensing_Start>UTC=2001-03-12T12:34:56.000000</Sensing_Start>
       <Sensing_Stop>UTC=2002-03-12T12:34:55.999000</Sensing_Stop>
       <Spare_3>

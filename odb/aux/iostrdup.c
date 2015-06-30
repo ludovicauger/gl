@@ -81,6 +81,20 @@ IOstrdup_fmt2(const char *fmt, int nproc, char *table_name)
 }
 
 
+char *
+IOstrdup_fmt3(const char *fmt, char *table_name)
+{
+  // TODO: deal with case where table_name comes before nproc in format string
+  char *p = NULL;
+  size_t len = strlen(fmt) + 100; // table names can be large
+
+  ALLOC(p, len);
+  snprintf(p, len, fmt, table_name);
+
+  return p;
+}
+
+
 int count_format_specifiers_in_string(char *mystring){
    // count how many format specifiers
     int count=0;
@@ -233,7 +247,7 @@ int IOstrequ(const char *fmt,
             }
             else if (is_percent_s && !is_percent_d) {
                 nelem = sscanf(b,a,table_name);
-                if (nelem ==1) match = true;
+                if (nelem ==1) match = 1;
             }
         }   // if probable match
         FREE(a);

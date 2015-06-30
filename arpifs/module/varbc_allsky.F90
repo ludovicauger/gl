@@ -107,7 +107,6 @@ TYPE TYPE_CONFIG
   INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
   INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
   LOGICAL            :: LRESET            ! flag to reset parameters
-  LOGICAL            :: LLMODE            ! flag for mode correction
   LOGICAL            :: LLMASKRS          ! flag for radiosonde masking
 END TYPE TYPE_CONFIG
 
@@ -125,7 +124,6 @@ INTEGER(KIND=JPIM) :: NBG_MSU,  NBG_AMSUA, NBG_AMSUB, NBG_SSMI,  &
                     & NBG_MHS,  NBG_SSMIS, NBG_AMSRE, NBG_TMI,   &
                     & NBG_WINDSAT, NBG_AMSR2, NBG_GMI
 LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
-LOGICAL            :: LMODE              ! Correct pdf mode rather than mean
 LOGICAL            :: LMASKRS            ! Radiosonde vicinity masking
 INTEGER(KIND=JPIM) :: NCSTART_ALLSKY     ! Global cold start configuration
 
@@ -139,7 +137,7 @@ NAMELIST /NAMVARBC_ALLSKY/ YCONFIG, &
                       & NBG_MSU,  NBG_AMSUA, NBG_AMSUB, NBG_SSMI,  & 
                       & NBG_MHS,  NBG_SSMIS, NBG_AMSRE, NBG_TMI,   & 
                       & NBG_WINDSAT, NBG_AMSR2, NBG_MWHS2, NBG_ATMS, & 
-                      & NBG_GMI, LCONST, LMODE, LMASKRS, NCSTART_ALLSKY 
+                      & NBG_GMI, LCONST, LMASKRS, NCSTART_ALLSKY 
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -193,7 +191,6 @@ DO IS = 0, NINST-1
     YCONFIG(IS,IC)%DFGDEP     = 50.0_JPRB
     YCONFIG(IS,IC)%QCPARMS    = (/999.0_JPRB,30.0_JPRB/)  ! quality control parameters
     YCONFIG(IS,IC)%NBGSTDV    = 0
-    YCONFIG(IS,IC)%LLMODE     = .FALSE. 
     YCONFIG(IS,IC)%LLMASKRS   = .FALSE. 
   ENDDO
 ENDDO
@@ -414,10 +411,6 @@ LCOLDSTART_ALLSKY = .FALSE. ! If this is true, then force cold-start
 ! -----------------------
 LCONST = .FALSE.
 
-! Correct mode rather than mean:
-! -----------------------------
-LMODE = .FALSE.
-
 ! Radiosonde vicinity masking:
 ! ---------------------------
 LMASKRS = .FALSE.
@@ -467,7 +460,6 @@ YCONFIG(INST_ID_WINDSAT  ,:)%NBGSTDV = NBG_WINDSAT
 DO IS = 0, NINST-1
   DO IC = 1, JPMXCH_VARBC_ALLSKY
     YCONFIG(IS,IC)%LLCONST(:) = LCONST
-    YCONFIG(IS,IC)%LLMODE     = LMODE     
     YCONFIG(IS,IC)%LLMASKRS   = LMASKRS  
     YCONFIG(IS,IC)%NCSTART    = NCSTART_ALLSKY
   ENDDO
@@ -651,7 +643,7 @@ END SUBROUTINE FIND_GROUPS
 !-----------------------------------------------------------------------------
 
 SUBROUTINE GET_MIN ( CDKEY, KNPARAM, &
-                   & LDCONST, KBGSTDV, LDMASKRS, LDMODE, PDFGDEP )
+                   & LDCONST, KBGSTDV, LDMASKRS, PDFGDEP )
 
 !-----------------------------------------------------------------------
 !   get_min - Return parameters used in the minimisation for a particular 
@@ -669,7 +661,7 @@ SUBROUTINE GET_MIN ( CDKEY, KNPARAM, &
 CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
 INTEGER(KIND=JPIM), INTENT(IN)  :: KNPARAM
 INTEGER(KIND=JPIM), INTENT(OUT) :: KBGSTDV
-LOGICAL           , INTENT(OUT) :: LDCONST(KNPARAM), LDMASKRS, LDMODE
+LOGICAL           , INTENT(OUT) :: LDCONST(KNPARAM), LDMASKRS
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
 
 INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, ICHANNL
@@ -696,7 +688,6 @@ ENDIF
 
 LDCONST(:) = YCONFIG(ISENSOR,ICHANNL)%LLCONST(1:KNPARAM)
 KBGSTDV    = YCONFIG(ISENSOR,ICHANNL)%NBGSTDV
-LDMODE     = YCONFIG(ISENSOR,ICHANNL)%LLMODE
 PDFGDEP    = YCONFIG(ISENSOR,ICHANNL)%DFGDEP
 LDMASKRS   = YCONFIG(ISENSOR,ICHANNL)%LLMASKRS
 

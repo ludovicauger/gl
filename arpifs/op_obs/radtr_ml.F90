@@ -1,4 +1,4 @@
-SUBROUTINE RADTR_ML(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,KTOPLEVELS, &
+SUBROUTINE RADTR_ML(KSAT,KSENSOR,KDPROF,KMXCH,KNCH,KTOPLEVELS, &
  & PRCH,LDCLOUD,&
  & PZENANG,PAZIANG,PSOLZENANG,PSOLAZIANG,PLAT,PLON,POROG,&
  & PPRESF5,PTF5,PQF5,PO3F5,PCLWF5,PCIWF5,PCCF5,&
@@ -28,7 +28,6 @@ SUBROUTINE RADTR_ML(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,KTOPLEVELS, &
 !           KNCH   : Number of channels to be computed
 !           PRCH   : List of channels to be computed
 !           KDPROF : First dimension of arrays
-!           KPROF  : Actual number of TOVS points
 !           PLSSAT : MODEL SURFACE TYPE
 !           PEMIS  : Surface emissivity for each channel
 !           PTBCLR : Clear brightness temperatures  (output)
@@ -85,7 +84,6 @@ USE YOMLUN, ONLY : NULERR
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSAT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSENSOR
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCH 
@@ -205,8 +203,8 @@ EC_OPTS%LCLOUD         = LDCLOUD
 !*    1.0  Number of packets
 !*    ------------------------------------------------------------------
 
-IPACK=KPROF/NJPPF+1
-IFIN=MOD(KPROF,NJPPF)
+IPACK=KDPROF/NJPPF+1
+IFIN=MOD(KDPROF,NJPPF)
 IF(IFIN == 0) THEN
   IPACK=IPACK-1
   IFIN=NJPPF

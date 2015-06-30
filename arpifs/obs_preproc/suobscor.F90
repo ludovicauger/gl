@@ -54,6 +54,7 @@ USE RTTOV_CONST  , ONLY : INST_ID_AMSUA
 USE MPL_MODULE,ONLY : MPL_ALLREDUCE, MPL_ALLGATHERV, MPL_BROADCAST
 USE YOMDB
 USE ECSORT_MIX,ONLY : KEYSORT
+USE VARNO_MODULE, ONLY : VARNO
 USE RANDOM_NUMBERS_MIX, ONLY : GAUSSIAN_DISTRIBUTION, RANDOMNUMBERSTREAM 
 
 !-----------------------------------------------------------------------------
@@ -208,8 +209,8 @@ IF (NUPTRA == 0) THEN
             OBSCOR_P_LOWER(NBCORBLK)=ZP_LOWER(JLAYERS)
           ENDIF
           IF (ROBHDR(JOBS,MDBOTP) == NSATOB .AND. JGRP == ROBHDR(JOBS,MDB_AREATYPE_AT_HDR) .AND. (&
-          & ROBODY(IBODY,MDBVNM) == NVNUMB(1) &
-          & .OR.ROBODY(IBODY,MDBVNM) == NVNUMB(2))  .AND. .NOT.LLSKIP_SATOB) THEN 
+          & ROBODY(IBODY,MDBVNM) == VARNO%U &
+          & .OR.ROBODY(IBODY,MDBVNM) == VARNO%V)  .AND. .NOT.LLSKIP_SATOB) THEN 
              LL_THIS_SPLIT=.TRUE.
              LL_THIS_SPLIT=LL_THIS_SPLIT .AND. &
            & ROBHDR(JOBS,MDB_TIMESLOT_AT_TIMESLOT_INDEX) >= NACTIM_START(NBCORBLK) .AND. &
@@ -452,11 +453,11 @@ IF (NUPTRA == 0) THEN
 !   check if U set matches V set: 
     IF (LUV_OBSCOR(JMASK)) THEN
       DO J1=1,IDIMGL/2
-        IF ( ZO_ARR_GL2(J1,IND_U_OR_V) /= NVNUMB(1)) THEN
+        IF ( ZO_ARR_GL2(J1,IND_U_OR_V) /= VARNO%U) THEN
           WRITE(NULERR,*) 'index<=idimgl/2 wind U is not U'
           CALL ABOR1('index<=idimgl/2 wind U is not U')      
         ENDIF
-        IF ( ZO_ARR_GL2(IDIMGL/2+J1,IND_U_OR_V) /= NVNUMB(2)) THEN
+        IF ( ZO_ARR_GL2(IDIMGL/2+J1,IND_U_OR_V) /= VARNO%V) THEN
           WRITE(NULERR,*) 'index>idimgl/2 wind-V is not V'
           CALL ABOR1('index>idimgl/2 wind-V is not V')      
         ENDIF

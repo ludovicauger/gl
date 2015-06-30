@@ -31,9 +31,9 @@ integer(kind=b2o_int), parameter :: MAX_AK_LEVELS = 50  ! This should be consist
 integer(kind=b2o_int) :: varno
 integer(kind=b2o_int) :: iobs, jobs
 integer(kind=b2o_int) :: n_levels
-integer(kind=b2o_int) :: number_of_ak_levels
-integer(kind=b2o_int) :: start,step
-integer(kind=b2o_int) :: iak
+integer(kind=b2o_int) :: n_ak_levels
+integer(kind=b2o_int) :: n_fixed_ak_levels
+integer(kind=b2o_int) :: iak, irank_ak
 integer(kind=b2o_int) :: species
 
 character(len=8) :: s_ak_levels
@@ -47,7 +47,7 @@ real(kind=b2o_double) :: ZHOOK_HANDLE
 
 if (lhook) call dr_hook('b2o_convert_gch5',0,zhook_handle)
 
-n_levels=b2o_get_real(handle, 010040)
+n_levels = b2o_get_int(handle, 010040)
 
 call b2o_reserve(handle, n_levels)
 
@@ -77,20 +77,20 @@ subset_loop: do while (b2o_next_subset(handle))
     exit subset_loop
   end if
 
-  hdr(iobs, i_retrtype) = 1             ! averaging kernels
+  hdr(iobs,i_retrtype) = 1             ! averaging kernels
   hdr(iobs,i_date) = date
   hdr(iobs,i_time) = time
   hdr(iobs,i_statid) = transfer(statid,to_double)
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = -nvind
   hdr(iobs,i_numlev) = n_levels
   hdr(iobs,i_sensor) = b2o_get_real(handle, 002019)
 
-  number_of_ak_levels = b2o_get_real(handle, 015043)
+  n_ak_levels = b2o_get_int(handle, 015043)
+  n_fixed_ak_levels = b2o_get_int(handle, 015043, offset=1) ! Delayed replication factor for AKs
 
-  if (number_of_ak_levels .gt. MAX_AK_LEVELS) then
-     write(s_ak_levels, "(i2.2)") number_of_ak_levels
+  if (n_ak_levels .gt. MAX_AK_LEVELS) then
+     write(s_ak_levels, "(i2.2)") n_ak_levels
      write(s_max_ak_levels, "(i2.2)") MAX_AK_LEVELS
      call b2o_log(handle, B2O_ERROR, &
          & "Number of averaging kernel levels (" // trim(s_ak_levels) // &
@@ -100,7 +100,7 @@ subset_loop: do while (b2o_next_subset(handle))
   end if
 
   ! Set varno depending on chemical species
-  species = b2o_get_real(handle, 008043)
+  species = b2o_get_int(handle, 008043)
   select case (species)
   case(5) ; varno = g_chem1 ! Nitrogen dioxide
   case(8) ; varno = g_chem2 ! Sulphur dioxide
@@ -133,18 +133,20 @@ subset_loop: do while (b2o_next_subset(handle))
     errstat(jobs, m_obs_ak_error) = b2o_get_real(handle, 015021, rank=k, group=3) &
       & * (10.0_JPRB**b2o_get_real(handle, 015021, offset=-1, rank=k, group=3))
 
-    if (number_of_ak_levels .ne. b2o_get_real(handle, 015043)) then
+    if (n_ak_levels /= b2o_get_int(handle, 015043)) then
        call b2o_log(handle, B2O_WARNING, &
            & "Number of averaging kernel levels differs between atmospheric layers")
        status = B2O_SKIP_MESSAGE
     end if
 
-    resat_ak(jobs,idx_resat_ak%m_nak) = number_of_ak_levels
+    resat_ak(jobs,idx_resat_ak%m_nak) = n_ak_levels
 
     ! Loop over averaging kernel levels
-    do iak = 1, number_of_ak_levels
-      ak_value = b2o_get_real(handle, 015044, rank=iak)
-      ak_pressure = b2o_get_real(handle, 015044, rank=iak, offset=-1)
+    do iak = 1, n_ak_levels
+      irank_ak = ((k-1) * n_fixed_ak_levels) + iak
+      ak_value = b2o_get_real(handle, 015044, rank=irank_ak)
+      ak_pressure = b2o_get_real(handle, 015044, rank=irank_ak, offset=-1)
+
       ap_ak_value = b2o_get_real(handle, 015008, rank=iak)
       ap_ak_scale = b2o_get_real(handle, 015008, rank=iak, offset=-1)
 
@@ -155,9 +157,9 @@ subset_loop: do while (b2o_next_subset(handle))
 
   end do level_loop
 
-  resat(iobs,idx_resat%l_retrsource) = b2o_get_real(handle, 001211)
-  resat(iobs,idx_resat%l_instrument_type) = b2o_get_real(handle, 002019)
-  resat(iobs,idx_resat%l_product_type) = b2o_get_real(handle, 002172)
+  resat(iobs,idx_resat%l_retrsource) = b2o_get_int(handle, 001211)
+  resat(iobs,idx_resat%l_instrument_type) = b2o_get_int(handle, 002019)
+  resat(iobs,idx_resat%l_product_type) = b2o_get_int(handle, 002172)
   resat(iobs,idx_resat%l_lat_fovcorner_1) = b2o_get_real(handle, 027001, rank=1)
   resat(iobs,idx_resat%l_lat_fovcorner_2) = b2o_get_real(handle, 027001, rank=2)
   resat(iobs,idx_resat%l_lat_fovcorner_3) = b2o_get_real(handle, 027001, rank=3)
@@ -170,20 +172,13 @@ subset_loop: do while (b2o_next_subset(handle))
   resat(iobs,idx_resat%l_fov) = b2o_get_real(handle, 005043)
   resat(iobs,idx_resat%l_cloud_cover) = b2o_get_real(handle, 020010)
   resat(iobs,idx_resat%l_cloud_top_press) = b2o_get_real(handle, 020016)
-  resat(iobs,idx_resat%l_quality_retrieval) = b2o_get_real(handle, 033054)
-  resat(iobs,idx_resat%l_number_layers) = b2o_get_real(handle, 010040)
-  resat(iobs,idx_resat%l_resat_ak) = -nvind
-  resat(iobs,idx_resat%l_snow_ice_indicator) = -nvind
-  resat(iobs,idx_resat%l_surface_type_indicator) = b2o_get_real(handle, 013040)
-  resat(iobs,idx_resat%l_methane_correction) = -nvind
+  resat(iobs,idx_resat%l_quality_retrieval) = b2o_get_int(handle, 033054)
+  resat(iobs,idx_resat%l_number_layers) = b2o_get_int(handle, 010040)
+  resat(iobs,idx_resat%l_surface_type_indicator) = b2o_get_int(handle, 013040)
   resat(iobs,idx_resat%l_surface_height) = b2o_get_real(handle, 010001)
 
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = b2o_get_real(handle, 002019)
-  sat(iobs,k_solar_zenith) = -nvind
-  sat(iobs,k_solar_azimuth) = -nvind
-  sat(iobs,k_zenith) = -nvind
-  sat(iobs,k_azimuth) = -nvind
 
 end do subset_loop
 

@@ -19,6 +19,7 @@ program ConvertKnmiAscToAMD
   !  03-Aug-2009  J. de Kloe  implemented profilelist/pl option
   !  23-Feb-2012  J. de Kloe  adapt to interface changes
   !  27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
+  !  04-Nov-2014  J. de Kloe  adapt to new baseline field in mph
   !
   !  #]
   !  #[ Modules used
@@ -43,6 +44,7 @@ program ConvertKnmiAscToAMD
   USE AMD_Geoloc_ADS,   only: Init_AMD_Geoloc_ADS
   USE AMD_Met_MDS,      only: Init_AMD_Met_MDS
   USE WriteAMDdata,     only: InitWriteAMDfileModule, WriteAMDfile
+  USE MainProductHeader, only: maxlen_Baseline
 
   ! support modules
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -75,6 +77,7 @@ program ConvertKnmiAscToAMD
   logical            :: ForceTemperature
   logical            :: UseProfileList
   real(FAdoxy)       :: Temperature
+  character(len=maxlen_Baseline) :: Baseline
   !  #]
   !  #[ program code
 
@@ -89,6 +92,7 @@ program ConvertKnmiAscToAMD
   ForceTemperature = .false.
   Temperature      = 0._FAdoxy ! [K]
   UseProfileList   = .false.
+  Baseline         = '0001'
 
   call InitWriteAMDfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
@@ -407,6 +411,7 @@ program ConvertKnmiAscToAMD
   call Handle_AMDHeaders(AMD_Headers, &
 !       AMD(1), &
        error_flag, &
+       Baseline, &
        int(profiles(1)%nlevels,IntAus),    & ! Num_of_Model_Layers
        int(num_profiles_offnadir,IntAl),   & ! Num_Records_in_DS1 (offnadir)
        int(num_profiles_nadir,IntAl),      & ! Num_Records_in_DS2 (nadir)

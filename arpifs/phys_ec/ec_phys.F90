@@ -120,6 +120,7 @@ SUBROUTINE EC_PHYS(YDGMV,YDSURF,CDCONF,DIMS,&
 !        F. Vana       28-Nov-2013 : Redesigned trajectory handling
 !        K. Yessad (July 2014): Move some variables.
 !        J. Munoz-Sabater Nov-2014 : Mixed-layer lake temperature introduced in SMOS forward operator
+!        R. Hogan      24-Apr-2015: Solar zenith angle computed in cos_sza
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !     -----------------------------------------------------------------------------
@@ -320,6 +321,7 @@ TYPE (AUX_DIAG_TYPE) :: ZDIAG
 #include "gbrad_obsop.intfb.h"
 #include "raingg_screen.intfb.h"
 #include "raingg_obsop.intfb.h"
+#include "cos_sza.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -496,17 +498,16 @@ ENDDO
 
 !*      3.6   Astronomy.
 
-DO JROF=DIMS%KIDIA,DIMS%KFDIA
-  PAUX%PMU0(JROF)=MAX( RSIDEC*PAUX%PGEMU(JROF)&
-   & -RCODEC*RCOVSR*SQRT(1.0_JPRB-PAUX%PGEMU(JROF)**2)*COS(PAUX%PGELAM(JROF))&
-   & +RCODEC*RSIVSR*SQRT(1.0_JPRB-PAUX%PGEMU(JROF)**2)*SIN(PAUX%PGELAM(JROF))&
-   & ,0.0_JPRB)  
-  
-  PAUX%PMU0M(JROF)=MAX( RSIDECM*PAUX%PGEMU(JROF)&
-   & -RCODECM*RCOVSRM*SQRT(1.0_JPRB-PAUX%PGEMU(JROF)**2)*COS(PAUX%PGELAM(JROF))&
-   & +RCODECM*RSIVSRM*SQRT(1.0_JPRB-PAUX%PGEMU(JROF)**2)*SIN(PAUX%PGELAM(JROF))&
-   & ,0.0_JPRB)  
-ENDDO
+! Solar zenith angle used each model timestep
+CALL COS_SZA(DIMS%KIDIA, DIMS%KFDIA, YRDIM%NPROMA, PAUX%PGEMU, &
+           & PAUX%PGELAM, .FALSE., PAUX%PMU0)
+
+! Solar zenith angle used by the radiation scheme each radiation
+! timestep - strictly this shouldn't be recalculated every model
+! timestep
+CALL COS_SZA(DIMS%KIDIA, DIMS%KFDIA, YRDIM%NPROMA, PAUX%PGEMU, &
+           & PAUX%PGELAM, .TRUE., PAUX%PMU0M)
+
 
 !*       3.7  ADIABATIC TENDENCIES AS INPUT FOR PHYSICS
 

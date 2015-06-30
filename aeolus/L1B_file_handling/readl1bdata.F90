@@ -85,6 +85,11 @@ module ReadL1Bdata
   !   27-Nov-2012 J. de Kloe   remove no longer needed init_KVT_module routine
   !   27-Feb-2014 J. de Kloe   adapt to changes in DirectBinary module
   !   06-Mar-2014 J. de Kloe   move to buffering file IO for binary files
+  !   04-Nov-2014 J. de Kloe   add workaround for new baseline field in MPH
+  !   04-Dec-2014 J. de Kloe   split schema namespace and version
+  !                            as required by AE-IPF-191
+  !   23-Feb-2015 M. Rennie    set workaround_no_baseline to false
+  !   05-Mar-2015 J. de Kloe   bug fix in error_flag handling
   !
   !  #]
   !  #[ Modules used:
@@ -122,7 +127,8 @@ module ReadL1Bdata
   USE XML_module, only: Init_XML, xml_load_file, delete_xml_tree, &
                         xml_tree_print, xml_node_type, xml_node_get_string, &
                         xml_check_node_exists, ee_h_name, &
-                        xml_tree_get_namespace, uri_ns_header
+                        xml_tree_get_namespace, uri_ns_header, &
+                        xml_tree_get_schema_version
   USE KVT_module, only: max_str_len, read_kvt_string, read_spare_kvt_string
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
@@ -292,6 +298,8 @@ contains
     type(xml_node_type), pointer :: xml_tree
     character(len=256)           :: xml_namespace_L1B
     character(len=256)           :: xml_namespace_uri
+    character(len=256)           :: schemaversion
+    character(len=256)           :: exp_schemaversion
 
     ! init
     error_flag = no_error
@@ -316,9 +324,9 @@ contains
     !iodd_version_L2B ! defined in AeolusConstants
 
     ! assume the current xmlns string
-    xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
-                        "_"//trim(iodd_version_L1B_N)
-
+    xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)
+    exp_schemaversion = iodd_version_L1B_N
+    
     ! retrieve the xml namespace string
     xml_namespace_uri(:) = ' '
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
@@ -331,14 +339,35 @@ contains
 
     ! check whether this namespace is what we expect
     if (trim(xml_namespace_L1B) .ne. trim(xml_namespace_uri)) then
-       call logmsg(log_warn,"WARNING in ReadL1Bfile_HDR: "//&
+       error_flag = error_reading_file
+       call logmsg(log_error,"ERROR in ReadL1Bfile_HDR: "//&
             "expected an xmlns attribute with content: "//&
             trim(xml_namespace_L1B)//", but found an "//&
             "xmlns attribute with content: "//&
-            trim(xml_namespace_uri)//". This input file may "//&
-            "not be compatible with the current software!")
+            trim(xml_namespace_uri)//". This input file is "//&
+            "not compatible with the current software!")
+       return
     end if
 
+    ! retrieve the schemaversion attribute
+    call xml_tree_get_schema_version(xml_tree, schemaversion, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error,"ERROR in ReadL1Bfile_HDR: "//&
+                   "could not find schemaversion attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+       return
+    end if
+
+    ! check whether the schemaversion is what we expect
+    if (trim(schemaversion) .ne. trim(exp_schemaversion)) then
+       call logmsg(log_warn,"WARNING in ReadL1Bfile_HDR: "//&
+                   "expected a schemaversion attribute with content: "//&
+                   trim(exp_schemaversion)//", but found a "//&
+                   "schemaversion attribute with content: "//&
+                   trim(schemaversion)//". This input file may "//&
+                   "not be compatible with the current software!")
+    end if
+    
     call logmsg(log_debug,"ReadL1Bfile_HDR: the xml file was "//&
                           "successfully read")
     
@@ -370,7 +399,8 @@ contains
        return
     ENDIF
 
-    call Get_MPH_from_xml_tree(xml_tree, path, L1B_Headers%MPH, error_flag)
+    call Get_MPH_from_xml_tree(xml_tree, path, L1B_Headers%MPH, error_flag,&
+                               workaround_no_baseline=.false.)
     IF (error_flag .ne. no_error) return
 
     !------------------------------
@@ -428,7 +458,7 @@ contains
     logical,     optional, intent(in)    :: ReadWV
 
     ! local variables
-    integer            :: AllocStatus
+    integer            :: AllocStatus, error_flag2
     !integer            :: fileunit
     TYPE(DirectBinaryIO_fileunit_type) :: fileunit
     integer            :: N_Meas_Max, NF_Order_Max
@@ -551,7 +581,8 @@ contains
        ! read the KVT values anyway, and compare them to what was
        ! read from the XML file, then replace the values from XML
        call Read_MPH_from_KVT(L1B_Headers%MPH, fileunit, error_flag, &
-                              compare=.true.)
+                              compare=.true., &
+                              workaround_no_baseline=.false.)
        IF (error_flag .ne. no_error) return
        
        ! an extra consistency check
@@ -1156,7 +1187,12 @@ contains
          "Which_DSR integer into a string")
 
 999 call logmsg(log_error,"ABORTING subroutine ReadL1Bfile_DBL")
-    call CloseDirectBinaryFile(fileunit, error_flag)
+
+    ! note that we already have an error here that should be reported!
+    ! calling CloseDirectBinaryFile may actually yield no_error
+    ! and thus mask the error to be reported. Therefore a different
+    ! error_flag variable is used in this next call.
+    call CloseDirectBinaryFile(fileunit, error_flag2)
     return
 
   end subroutine ReadL1Bfile_DBL

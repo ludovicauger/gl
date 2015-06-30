@@ -77,6 +77,8 @@ SUBROUTINE UPDTIM(YDSURF,KSTEP,PTDT,PTSTEP,LDCLUPD)
 !        JJMorcrette 20130805  MACC-derived aerosol climatology
 !        J. Flemming update of emission and dry dep fluxes for composition : call to updclie_compo 
 !        R Hogan (Oct 2014) Update solar time for radiation scheme only at radiation timesteps
+!        R Hogan (Apr 2015) Solar time for radiation scheme controlled by LMannersSwUpdate
+!        R Hogan (Apr 2015) Save solar time for radiation scheme
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
@@ -135,8 +137,8 @@ INTEGER(KIND=JPIM) :: ISEC, ICNT, ISTEP, IUPGHG
 LOGICAL :: LLCPL
 
 REAL(KIND=JPRB) :: ZANGOZC, ZDEASOM, ZDECLIM, ZDEL,&
- & ZEQTIMM, ZHGMT, ZI0, ZSOVRM, ZSTATI, &
- & ZTETA, ZTHETOZ, ZTIMTR, ZWSOVRM, ZSEASON,     &
+ & ZEQTIMM, ZHGMT, ZI0, ZSOVRF, ZSOVRM15, ZSTATI, &
+ & ZTETA, ZTHETOZ, ZTIMTR, ZWSOVRF, ZWSOVRM15, ZSEASON,     &
  & ZSTATIN, ZHGMTN, ZTIMTRN, ZTETAN, ZEQTIMN, ZSOVRN,       &
  & ZWSOVRN, ZDECLIN, ZTI, ZTIN, ZTETAR
 ! The following variables are not used so have been commented out
@@ -212,7 +214,7 @@ ASSOCIATE(NAERO=>YGFL%NAERO, &
  & LPHYLIN=>YREPHLI%LPHYLIN, &
  & LECO2DIU=>YREPHY%LECO2DIU, LEO3CH=>YREPHY%LEO3CH, LEOCML=>YREPHY%LEOCML, &
  & LEPHYS=>YREPHY%LEPHYS, LNEEONLINE=>YREPHY%LNEEONLINE, &
- & LAPPROXSWUPDATE=>YRERAD%LAPPROXSWUPDATE, &
+ & LMANNERSSWUPDATE=>YRERAD%LMANNERSSWUPDATE, &
  & LCENTREDTIMESZA=>YRERAD%LCENTREDTIMESZA, LECO2VAR=>YRERAD%LECO2VAR, &
  & LERAD1H=>YRERAD%LERAD1H, LESO4HIS=>YRERAD%LESO4HIS, LHGHG=>YRERAD%LHGHG, &
  & LHVOLCA=>YRERAD%LHVOLCA, LNEWAER=>YRERAD%LNEWAER, LPERPET=>YRERAD%LPERPET, &
@@ -231,6 +233,8 @@ ASSOCIATE(NAERO=>YGFL%NAERO, &
  & NPCO2_2=>YRMCC%NPCO2_2, &
  & RCODECM=>YRERIP%RCODECM, RSIDECM=>YRERIP%RSIDECM, RCOVSRM=>YRERIP%RCOVSRM, &
  & RSIVSRM=>YRERIP%RSIVSRM, &
+ & RSOVRM=>YRERIP%RSOVRM, &
+ & RWSOVRM=>YRERIP%RWSOVRM, &
  & NSTADD=>YRRIP%NSTADD, NSTASS=>YRRIP%NSTASS, RCODEC=>YRRIP%RCODEC, &
  & RCODECF=>YRRIP%RCODECF, RCODECLU=>YRRIP%RCODECLU, RCODECN=>YRRIP%RCODECN, &
  & RCOVSR=>YRRIP%RCOVSR, RCOVSRF=>YRRIP%RCOVSRF, RCOVSRLU=>YRRIP%RCOVSRLU, &
@@ -643,8 +647,6 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
     ZDECLIM=RDS(ZTETA)
     ZEQTIMM=RET(ZTETA)
   ENDIF
-  ZSOVRM =ZEQTIMM+ZHGMT
-  ZWSOVRM=ZSOVRM*2.0_JPRB*RPI/RDAY
   ! Unused so commented out
   !  IF (NHINCSOL /= 0) THEN
   !    ZI0=RSOLINC
@@ -657,7 +659,7 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
     ! angle for use by the shortwave radiation scheme.  Since the
     ! transmissivities from the SW scheme are treated as constant for
     ! NRADFR timesteps, the time used to compute these variables is
-    ! actually NRADFR/2 into the future. If LApproxSwUpdate is true
+    ! actually NRADFR/2 into the future. If LMannersSwUpdate is true
     ! then at every timestep, the subroutine RADHEATN makes an
     ! approximate correction for the change in path length with solar
     ! zenith angle.  To do this it needs to know the cosine of the
@@ -665,21 +667,25 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
     ! Since this variable is recomputed every timestep in EC_PHYS, it
     ! is important to modify the following variables only if we are at
     ! a radiation time step.
-    IF ( (.NOT.LAPPROXSWUPDATE) .OR. MOD(KSTEP,NRADFR) == 0) THEN
+    IF ( (.NOT.LMANNERSSWUPDATE) .OR. MOD(KSTEP,NRADFR) == 0) THEN
+      RSOVRM =ZEQTIMM+ZHGMT
+      RWSOVRM=RSOVRM*2.0_JPRB*RPI/RDAY
       RCODECM=COS(ZDECLIM)
       RSIDECM=SIN(ZDECLIM)
-      RCOVSRM=COS(ZWSOVRM)
-      RSIVSRM=SIN(ZWSOVRM)
+      RCOVSRM=COS(RWSOVRM)
+      RSIVSRM=SIN(RWSOVRM)
     ENDIF
   ELSE
     ! For the adjoint test to be passed, the simplified physics
     ! requires these variables to be updated every model timestep,
     ! even though that means they won't correctly indicate the values
     ! used in the most recent call to the radiation scheme
+    RSOVRM =ZEQTIMM+ZHGMT
+    RWSOVRM=RSOVRM*2.0_JPRB*RPI/RDAY
     RCODECM=COS(ZDECLIM)
     RSIDECM=SIN(ZDECLIM)
-    RCOVSRM=COS(ZWSOVRM)
-    RSIVSRM=SIN(ZWSOVRM)
+    RCOVSRM=COS(RWSOVRM)
+    RSIVSRM=SIN(RWSOVRM)
   ENDIF
 
   ZTHETOZ=ZTETAR
@@ -769,14 +775,14 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
        ZDECLIM=RDS(ZTETA)
        ZEQTIMM=RET(ZTETA)
      ENDIF
-     ZSOVRM =ZEQTIMM+ZHGMT
-     ZWSOVRM=ZSOVRM*2.0_JPRB*RPI/RDAY
+     ZSOVRF =ZEQTIMM+ZHGMT
+     ZWSOVRF=ZSOVRF*2.0_JPRB*RPI/RDAY
   
      RCODECF=COS(ZDECLIM)
      RSIDECF=SIN(ZDECLIM)
  
-     RCOVSRF=COS(ZWSOVRM)
-     RSIVSRF=SIN(ZWSOVRM)
+     RCOVSRF=COS(ZWSOVRF)
+     RSIVSRF=SIN(ZWSOVRF)
   ENDIF
 
 ELSEIF (LRAYFM15) THEN
@@ -821,14 +827,14 @@ ELSEIF (LRAYFM15) THEN
     ZDECLIM=RDS(ZTETA)
     ZEQTIMM=RET(ZTETA)
   ENDIF
-  ZSOVRM =ZEQTIMM+ZHGMT
-  ZWSOVRM=ZSOVRM*2.0_JPRB*RPI/RDAY
+  ZSOVRM15 =ZEQTIMM+ZHGMT
+  ZWSOVRM15=ZSOVRM15*2.0_JPRB*RPI/RDAY
   
   RCODECM15=COS(ZDECLIM)
   RSIDECM15=SIN(ZDECLIM)
 
-  RCOVSRM15=COS(ZWSOVRM)
-  RSIVSRM15=SIN(ZWSOVRM)
+  RCOVSRM15=COS(ZWSOVRM15)
+  RSIVSRM15=SIN(ZWSOVRM15)
   ZTHETOZ=ZTETAR
   ZANGOZC=REL(ZTHETOZ)-1.7535_JPRB
   ! Unused so commented out

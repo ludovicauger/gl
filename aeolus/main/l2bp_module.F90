@@ -217,7 +217,10 @@ module L2BP_module
   ! 29-Apr-2014 J. de Kloe  rename IncAngle to IncAngle_bottom/vcog/top
   ! 13-May-2014 J. de Kloe  use Ref_Doc_L2BC, software_version from 
   !                         support/aeolusconstants.F90
+  ! 04-Nov-2014 J. de Kloe  adapt to new baseline field in mph
   ! 13-Nov-2014 M. Rennie   Some updates for AMD screening
+  ! 06-Feb-2015 M. Rennie   Use L1B laser wavelength since now reliable
+  ! 13-May-2015 M. Rennie   Add radiometric gains to Working_Data
   !
   !  #]
   !  #[ modules used
@@ -1431,9 +1434,10 @@ contains
     integer :: Num_Valid_Cloud_Winds_L2B_Mie, Num_Valid_Cloud_Winds_L2B_Ray
     integer :: Num_Invalid_Clear_Winds_L2B_Mie, Num_Invalid_Clear_Winds_L2B_Ray
     integer :: Num_Invalid_Cloud_Winds_L2B_Mie, Num_Invalid_Cloud_Winds_L2B_Ray
-
+    character(len=4) :: baseline
+    
     error_flag = no_error
-
+    
     ! initialise the L2B_Headers datastructure (FH,MPH,SPH)
     call Init_L2BC_HDR_DataStructure (L2B_Headers, error_flag)
     IF (error_flag .ne. no_error) THEN
@@ -1479,6 +1483,10 @@ contains
        return
     END IF
 
+    ! this one is copied from the JobOrder file and stored in
+    ! the settings script.
+    baseline = L2BP_Settings%Baseline(1:4)
+    
     ! this routine fills the MPH items that have not yet been copied
     ! from the L1B MPH (by subroutine Fill_L2B_MPH_From_L1B_MPH)
     ! Note the L2BC_Headers%FH is an input for Fill_Remaining_L2BC_MPH_Items
@@ -1491,7 +1499,7 @@ contains
          L2BP_Settings%System,&
          Ref_Doc_L2BC,&
          !L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc, &
-         software_version, &
+         software_version, baseline, &
          !L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Software_Ver, &
          DateTimeStart, DateTimeStop, &
          error_flag)
@@ -2046,13 +2054,15 @@ contains
 
     error_flag = no_error
 
-    WorkingData%L1B_File_Level_Data%Frequency_to_Wind_Factor = &
-         (-0.5_FAdoxy) * 355e-9_FAdoxy
-    ! lambda from aeolusconstants, placeholder
-
-! TODO: replace when the following value is meaningful
-!       1.e-9_FAdoxy*L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Laser_Wavelength
-!       Note conversion from [nm] to [m]
+    if (missing_real(L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Laser_Wavelength)) then
+      WorkingData%L1B_File_Level_Data%Frequency_to_Wind_Factor = &
+           missing_indicator_FAdoxy
+    else
+      ! Note conversion of wavelength from nm to m
+      WorkingData%L1B_File_Level_Data%Frequency_to_Wind_Factor = &
+           (-0.5_FAdoxy) * &
+           L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Laser_Wavelength*1.e-9_FAdoxy
+    end if
 
     allocate(WorkingData%L1B_File_Level_Data%mie_meas_nonlin_correct_data,&
              WorkingData%L1B_File_Level_Data%mie_intref_nonlin_correct_data,&
@@ -2138,6 +2148,15 @@ contains
          L1B%Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%&
          Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity * &
          1.e-9_FAdoxy
+
+    ! copy the radiometric gains
+    WorkingData%L1B_File_Level_Data%Mie_Radiometric_Gain = &
+         L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
+         Radiometric_Gain_Mie
+
+    WorkingData%L1B_File_Level_Data%Ray_Radiometric_Gain = &
+         L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
+         Radiometric_Gain_Rayleigh
 
     ! use a pointer for sake of shorter notation
     mcpars => WorkingData%L1B_File_Level_Data%Mie_Core_Pars_To_Use

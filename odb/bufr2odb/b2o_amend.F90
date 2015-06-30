@@ -11,6 +11,9 @@ subroutine b2o_amend_odb_codes(handle)
     integer(kind=b2o_int) :: j, rows
     integer(kind=b2o_int) :: bufrtype
     integer(kind=b2o_int) :: subtype
+#ifdef WMONUMB
+    integer(kind=b2o_int) :: subtype1,subtype2
+#endif
     integer(kind=b2o_int) :: obstype
     integer(kind=b2o_int) :: codetype
     integer(kind=b2o_int) :: sensor
@@ -50,15 +53,51 @@ subroutine b2o_amend_odb_codes(handle)
         groupid = hdr(j,i_groupid)
         reportype = hdr(j,i_reportype)
 
-        ! Only set bufrtype and subtype if not overwriten in converter
-        if (bufrtype == 0) bufrtype = handle%ksec1(6)
-        if (subtype == 0) subtype = handle%ksec1(7)
+        if (bufrtype == ODB_MISSING_INT) bufrtype = handle%ksec1(6)
+        if (subtype == ODB_MISSING_INT) subtype = handle%ksec1(7)
+#ifdef WMONUMB
+        subtype1=subtype
+        subtype2=handle%ksec1(17)
+        if (bufrtype == 0 .and. subtype1 >= 0 .and. subtype1 <= 2)    subtype=170
+        if (bufrtype == 0 .and. subtype1 == 150 .and. subtype2 == 6)  subtype=170  ! err. French SYNOPs
+        if (bufrtype == 0 .and. subtype1 == 151 .and. subtype2 == 6)  subtype=170  ! err. French SYNOPs
+        if (bufrtype == 0 .and. subtype1 == 180 .and. subtype2 == 6)  subtype=170  ! err. French SYNOPs
+        if (bufrtype == 0 .and. subtype1 == 181 .and. subtype2 == 6)  subtype=170  ! err. French SYNOPs
+        if (bufrtype == 0 .and. subtype1 == 242 .and. subtype2 == 6)  subtype=170  ! err. French SYNOPs
+        if (bufrtype == 0 .and. subtype1 == 255 .and. subtype2 >= 0 .and. subtype2 <= 2) then
+            subtype=170
+        endif
+        if (bufrtype == 1 .and. subtype1 == 255)   subtype=subtype2
+        if (bufrtype == 1 .and. subtype == 0)      subtype=11
+        if (bufrtype == 1 .and. subtype1 == 255 .and. subtype2 == 0) subtype=11
+        if (bufrtype == 1 .and. subtype1 == 25)    subtype=21
+        if (bufrtype == 31 .and. subtype1 == 3)    subtype=21
+        if (bufrtype == 2 .and. subtype1 == 255) then
+          if (subtype2 == 1)  subtype=112  ! BUFR land pilot
+          if (subtype2 == 2)  subtype=113  ! BUFR ship pilot
+          if (subtype2 == 4)  subtype=109
+          if (subtype2 == 5)  subtype=111
+          if (subtype2 == 6)  subtype=111
+        endif
+        if (bufrtype == 2 .and. subtype1 == 1)  subtype=112 ! BUFR land pilot
+        if (bufrtype == 2 .and. subtype1 == 2)  subtype=113 ! BUFR ship pilot
+        if (bufrtype == 2 .and. subtype1 == 4)  subtype=109 !may be problematic if TAC-BUFR ?
+        if (bufrtype == 2 .and. subtype1 == 5)  subtype=111 ! TEMP SHIP
+        if (bufrtype == 2 .and. subtype1 == 6)  subtype=111 ! MOBILE TEMP
+        if (bufrtype == 2 .and. subtype1 == 0) then
+          if (subtype2 == 1) subtype=112 ! BUFR land pilot
+          if (subtype2 == 2) subtype=113 ! BUFR ship pilot
+          if (subtype2 == 4) subtype=109 !may be problematic if TAC-BUFR ?
+          if (subtype2 == 5) subtype=111 ! TEMP SHIP
+        endif
+        if (bufrtype == 4 .and. subtype1 == 255) subtype=146 ! Wigos-AMDAR code (at least at DMI)
+        if (bufrtype == 4 .and. subtype1 == 4)   subtype=149
+        if (bufrtype == 5 .and. subtype1 == 10)  subtype=87  ! Meteosat-10 AMV 
+        if (bufrtype == 21.and. subtype1 == 61)  subtype=201 ! NPP ATMS (preprocessed by AAPP)
+#endif
 
-        if (obstype == 0 .and. codetype == 0) then
-            obstype  = ODB_MISSING_REAL
-            codetype = ODB_MISSING_REAL
-            call find_obstype_codetype(bufrtype, subtype, obstype, codetype, &
-                & handle%allsky)
+        if (obstype == ODB_MISSING_INT .and. codetype == ODB_MISSING_INT) then
+            call find_obstype_codetype(bufrtype, subtype, obstype, codetype, handle%allsky)
         end if
 
         if (has_sat_table) then
@@ -69,11 +108,9 @@ subroutine b2o_amend_odb_codes(handle)
             satid = ODB_MISSING_INT
         end if
 
-        if (groupid == 0 .and. reportype == 0) then
+        if (groupid == ODB_MISSING_INT .and. reportype == ODB_MISSING_INT) then
 
-            reportype = ODB_MISSING_REAL
-            groupid = ODB_MISSING_REAL
-            satinst = ODB_MISSING_REAL
+            satinst = ODB_MISSING_INT
             length = ODB_MISSING_INT
 
             ! Take into account accumulation length (for rain gauges).
@@ -94,7 +131,7 @@ subroutine b2o_amend_odb_codes(handle)
         hdr(j,i_groupid) = groupid
 
         if (has_sat_table) then
-            if (sat(j,k_satinst) == 0) then
+            if (sat(j,k_satinst) == ODB_MISSING_INT .and. satinst /= -1) then
                 sat(j,k_satinst) = satinst
             end if
         end if
@@ -155,7 +192,7 @@ subroutine b2o_amend_sequence_number(handle)
 
     context => handle%context
 
-    if (table%data(1,i_seqno) == 0) then
+    if (table%data(1,i_seqno) == ODB_MISSING_INT) then
 
         seqno_offset = 0
         if (associated(context%subsets_per_pool)) then
@@ -198,7 +235,7 @@ subroutine b2o_amend_entry_number(handle)
     table => b2o_table_lookup(handle%tables, "body", used_only=.true.)
     call b2o_assert(associated(table))
 
-    if (table%data(1,j_entryno) == 0) then
+    if (table%data(1,j_entryno) == ODB_MISSING_INT) then
         k = 1
         do i = 1, handle%subsets
             entryno = 1
@@ -236,7 +273,7 @@ subroutine b2o_amend_subset_number(handle)
     ! in the current message. Be careful not to override subset numbers
     ! that were set explicitly in the corverter (e.g. IMS thinning).
 
-    already_set = any(table%data(1:handle%subsets,i_subsetno) /= 0)
+    already_set = any(table%data(1:handle%subsets,i_subsetno) /= ODB_MISSING_INT)
 
     if (handle%ksec3(3) > 1 .and..not.already_set) then
         do i = 1, handle%subsets

@@ -112,7 +112,6 @@ TYPE TYPE_CONFIG
   INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
   INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
   LOGICAL            :: LRESET            ! flag to reset parameters
-  LOGICAL            :: LLMODE            ! flag for mode correction
 END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
@@ -157,7 +156,6 @@ LOGICAL            :: LBC_LBS_CALIPSO
 INTEGER(KIND=JPIM) :: NBG_LBS_CALIPSO
 
 LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
-LOGICAL            :: LMODE              ! Correct pdf mode rather than mean
 INTEGER(KIND=JPIM) :: NCSTART_TO3        ! Global cold start configuration
 ! GHG
 LOGICAL            :: LBC_CH4_SCIAMACHY, LBC_CH4_TANSO, &
@@ -172,7 +170,7 @@ NAMELIST /NAMVARBC_TO3/ YCONFIG, &
                       & LBC_MIPAS, LBC_SEVIRI, LBC_OMI, LBC_MLS, LBC_GOME2, LBC_WV_MIPAS, LBC_G2O3P, &
                       & NBG_TOMS, NBG_SBUV, NBG_GOME, NBG_SCIAMACHY, NBG_GOMOS, NBG_OMPS,&
                       & NBG_MIPAS, NBG_SEVIRI, NBG_OMI, NBG_MLS, NBG_GOME2, NBG_G2O3P,  &
-                      & LCONST, LMODE, NCSTART_TO3, &
+                      & LCONST, NCSTART_TO3, &
                       & LBC_GO3_TOMS, LBC_GO3_SBUV, LBC_GO3_GOME, &
                       & LBC_GO3_SCIAMACHY, LBC_GO3_GOMOS, LBC_GO3_MIPAS, &
                       & LBC_GO3_SEVIRI, LBC_GO3_OMI, LBC_GO3_MLS, &
@@ -264,7 +262,6 @@ DO IS = 1, SIZE(YCONFIG_OPER,1)
   YCONFIG_OPER(IS)%LLCONST(:)   = .FALSE.      ! keep this parameter fixed
   YCONFIG_OPER(IS)%QCPARMS      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
   YCONFIG_OPER(IS)%NBGSTDV      = 0            ! background error std dev parameter
-  YCONFIG_OPER(IS)%LLMODE       = .FALSE.      ! correct mode of pdf, rather than mean
 ENDDO
 
 DO IS = 1, SIZE(YCONFIG_MACC,1)
@@ -275,7 +272,6 @@ DO IS = 1, SIZE(YCONFIG_MACC,1)
   YCONFIG_MACC(IS)%LLCONST(:)   = .FALSE.      ! keep this parameter fixed
   YCONFIG_MACC(IS)%QCPARMS      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
   YCONFIG_MACC(IS)%NBGSTDV      = 0            ! background error std dev parameter
-  YCONFIG_MACC(IS)%LLMODE       = .FALSE.      ! correct mode of pdf, rather than mean
 ENDDO
 
 ! List of sensors for operational ozone
@@ -976,10 +972,6 @@ LCOLDSTART_TO3 = .FALSE. ! If this is true, then force cold-start
 ! -----------------------
 LCONST = .FALSE.
 
-! Correct mode rather than mean:
-! -----------------------------
-LMODE = .FALSE.
-
 ! Cold start option:
 ! ------------------
 NCSTART_TO3 = CSTART_MODE
@@ -1105,7 +1097,6 @@ YCONFIG(JCONFIG_OPER+1:JCONFIG) = YCONFIG_MACC(1:JCONFIG_MACC)
 
 DO IS = 1, SIZE(YCONFIG,1)
   YCONFIG(IS)%LLCONST(:) = LCONST
-  YCONFIG(IS)%LLMODE     = LMODE
   YCONFIG(IS)%NCSTART    = NCSTART_TO3
 ENDDO
 

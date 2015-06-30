@@ -55,6 +55,7 @@ USE YOMDB
 USE YOMOBS
 USE YOMVNMB  , ONLY : NVNUMB
 USE ECSORT_MIX   , ONLY : KEYSORT
+USE VARNO_MODULE, ONLY : VARNO
 USE RANDOM_NUMBERS_MIX
 
 !     ------------------------------------------------------------------
@@ -169,9 +170,9 @@ OBS_LOOP: DO JOBS = 1, ILEN
       DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
          ILEV = JNLV
          ICMVNM = ROBODY(ILEV,MDBVNM)
-         IF(ICMVNM == NVNUMB( 1) )THEN
+         IF(ICMVNM == VARNO%U )THEN
             ZU    = ROBODY(ILEV,MDBVAR)
-         ELSEIF(ICMVNM == NVNUMB( 2) )THEN
+         ELSEIF(ICMVNM == VARNO%V )THEN
             ZV    = ROBODY(ILEV,MDBVAR)
          ENDIF
       ENDDO

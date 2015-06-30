@@ -249,6 +249,9 @@ ENDDO
 !  or alternatively if MACC-aerosol climatology is to be used, 
 !  fill the RRTM aerosol arrays without or with stratospheric 
 !  aerosol contributions.
+!  AB added multiplication by (1-omega) to PAERTAUL 
+!  to compute the absorption optical thickness
+!  (otherwise the extinction is used)
 
 IF (LAERRRTM .OR. LAERADCLI) THEN
   IF (LAERCSTR) THEN
@@ -256,7 +259,7 @@ IF (LAERRRTM .OR. LAERADCLI) THEN
       DO JK=1,KLEV
         IKL=KLEV-JK+1
           DO JL=KIDIA,KFDIA
-            PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)
+            PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)*(1.0_JPRB-PAEROMGL(JL,IKL,JLW))
           ENDDO
       ENDDO
     ENDDO
@@ -266,7 +269,14 @@ IF (LAERRRTM .OR. LAERADCLI) THEN
       DO JK=1,KLEV
         IKL=KLEV-JK+1
         DO JL=KIDIA,KFDIA
-          PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)+RAER(NSPMAPL(JLW),6)*PAER(JL,6,IKL)
+          PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)*(1.0_JPRB-PAEROMGL(JL,IKL,JLW)) &
+ &                           +RAER(NSPMAPL(JLW),6)*PAER(JL,6,IKL) &
+ &                           +RAER(NSPMAPL(JLW),1)*PAER(JL,1,IKL) !tropospheric background
+!here for the BC climatology Tegen is used
+!          PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)*(1.0_JPRB-PAEROMGL(JL,IKL,JLW)) &
+! &                           +RAER(NSPMAPL(JLW),6)*PAER(JL,6,IKL) &
+! &                           +RAER(NSPMAPL(JLW),1)*PAER(JL,1,IKL) & !tropospheric background
+! &                           +RAER(NSPMAPL(JLW),4)*PAER(JL,4,IKL) !BC
         ENDDO
       ENDDO
     ENDDO

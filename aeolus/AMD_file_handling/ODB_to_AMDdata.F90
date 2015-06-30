@@ -6,14 +6,15 @@ program ODB_to_AMDdata
   !     written by: Michael Rennie (ECMWF)
   !     created:    13-Jan-2012
   !
-  !     Modifications:
-  !     13-Jan-2012  M. Rennie   Original version.  Based on TestWriteAMDadata
-  !     11-May-2012  M. Rennie   Adapt to interface changes
-  !     31-May-2012  M. Rennie   Use odb2 wrapper module
-  !     02-Nov-2012  J. de Kloe  remove unused use imports
-  !     17-Feb-2014  M. Rennie   Speed up by reducing std. output
-  !     25-Feb-2014  J. de Kloe  some clean-ups
-  !     27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
+  ! Modifications:
+  ! 13-Jan-2012  M. Rennie   Original version.  Based on TestWriteAMDadata
+  ! 11-May-2012  M. Rennie   Adapt to interface changes
+  ! 31-May-2012  M. Rennie   Use odb2 wrapper module
+  ! 02-Nov-2012  J. de Kloe  remove unused use imports
+  ! 17-Feb-2014  M. Rennie   Speed up by reducing std. output
+  ! 25-Feb-2014  J. de Kloe  some clean-ups
+  ! 27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
+  ! 04-Nov-2014  J. de Kloe  adapt to new baseline field in mph
   !     19-Dec-2014  M. Rennie   Add model resolution and timestep as arguments
   !  #]
   !  #[ Modules used
@@ -42,6 +43,7 @@ program ODB_to_AMDdata
                               Get_Date_from_DateTime, IncrementDateTime, &
                               DateTime2String
   USE FixedHeader, only: maxlen_System, systemstr_LOCAL_MET_INST
+  USE MainProductHeader, only: maxlen_Baseline
   USE DataSetDescriptor, only: maxlen_dsd_filename=>maxlen_filename
 
   ! define a module to hold the AMD_DataStructure
@@ -78,6 +80,8 @@ program ODB_to_AMDdata
   TYPE(time_type)     :: time_point, time_real_an
   TYPE(DateTimeType)  :: datetime_point, fake_an_datetime, real_an_datetime
   real(r8_)   :: time_change
+
+  character(len=maxlen_Baseline)      :: Baseline
 
   TYPE(DateTimeType)                  :: ForceDateTimeStart ! struct(YYYY,MM,DD)
   TYPE(DateTimeType)                  :: ForceDateTimeStop  ! struct(YYYY,MM,DD)
@@ -147,6 +151,8 @@ program ODB_to_AMDdata
     input_dsd_filenames(input_dsd_counter)="[Undefined]"
   END DO
   count_input_dsd_filenames = 0
+
+  Baseline         = '0001'
 
   ! init to missing
   call InitDateTime(FakeAnDate)
@@ -752,6 +758,7 @@ program ODB_to_AMDdata
      call Handle_AMDHeaders(AMD_Headers, &
 !          AMD(1), &
           error_flag, &
+          Baseline, &
           int(profiles(1)%nlevels,IntAus), &
           int(num_DSR1,IntAl), &
           int(num_DSR2,IntAl), &

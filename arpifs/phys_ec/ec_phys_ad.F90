@@ -74,6 +74,7 @@ SUBROUTINE EC_PHYS_AD (YDGMV,YDSURF,KBL,KNUMB,KSTGLO,KNUMBE,KSMAX,PB2,&
 !        M. Janiskova  02-May-2013 Perturbation of top layer surface fields if LESURF2
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !        K. Yessad (July 2014): Move some variables.
+!        R. Hogan      24-Apr-2015: Solar zenith angle computed in cos_sza
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
@@ -281,6 +282,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gprcp.intfb.h"
 #include "gprcpad.intfb.h"
 #include "get_traj_phys.intfb.h"
+#include "cos_sza.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EC_PHYS_AD',0,ZHOOK_HANDLE)
@@ -401,18 +403,18 @@ IF (LPRTTRAJ.AND.PTRAJ_SRFC%LASTCHUNK) WRITE(NULOUT,*)'GREPTRAJ READ TRAJ_CST an
 
   DO JROF=IST,IEND
     ZGAW(JROF)=YDGSGEOM%GAW(JROF)
-    ZMU0(JROF)=MAX( RSIDEC*YDGSGEOM%GEMU(JROF)&
-     & -RCODEC*RCOVSR*SQRT(1.0_JPRB-YDGSGEOM%GEMU(JROF)**2)*COS(YDGSGEOM%GELAM(JROF))&
-     & +RCODEC*RSIVSR*SQRT(1.0_JPRB-YDGSGEOM%GEMU(JROF)**2)*SIN(YDGSGEOM%GELAM(JROF))&
-     & ,0.0_JPRB)  
   ENDDO
 
-  DO JROF=IST,IEND
-    ZMU0M(JROF)=MAX( RSIDECM*YDGSGEOM%GEMU(JROF)&
-     & -RCODECM*RCOVSRM*SQRT(1.0_JPRB-YDGSGEOM%GEMU(JROF)**2)*COS(YDGSGEOM%GELAM(JROF))&
-     & +RCODECM*RSIVSRM*SQRT(1.0_JPRB-YDGSGEOM%GEMU(JROF)**2)*SIN(YDGSGEOM%GELAM(JROF))&
-     & ,0.0_JPRB)  
-  ENDDO
+  ! Solar zenith angle used each model timestep
+  CALL COS_SZA(IST, IEND, NPROMA, YDGSGEOM%GEMU, &
+             & YDGSGEOM%GELAM, .FALSE., ZMU0)
+
+  ! Solar zenith angle used by the radiation scheme each radiation
+  ! timestep - strictly this shouldn't be recalculated every model
+  ! timestep
+  CALL COS_SZA(IST, IEND, NPROMA, YDGSGEOM%GEMU, &
+             & YDGSGEOM%GELAM, .TRUE., ZMU0M)
+
 
 !       3.6   Provisional pressure at t+dt
 

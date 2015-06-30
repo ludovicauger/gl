@@ -28,7 +28,7 @@ character(len=16) :: statid
 integer(kind=b2o_int) :: ID_FREQ
 integer(kind=b2o_int) :: idataproc
 real(kind=b2o_double) :: ZHOOK_HANDLE
-real(kind=b2o_double),parameter       :: epsilon=0.00001D+15 ! Hz
+real(kind=b2o_double) , parameter :: epsilon = 0.00001D+15 ! Hz
 
 ! External function
 
@@ -137,16 +137,11 @@ end do
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = isatinst
   sat(iobs,k_zenith) = b2o_get_real(handle, 007024)
-  sat(iobs,k_azimuth) = -nvind
-  sat(iobs,k_solar_zenith) = -nvind
-  sat(iobs,k_solar_azimuth) = -nvind
 
   if (b2o_is_present(handle, 001031)) then
     sat(iobs,k_gen_centre) = b2o_get_real(handle, 001031)
     sat(iobs,k_gen_subcentre) = handle%ksec1(16)
   else
-    sat(iobs,k_gen_centre) = nvind
-    sat(iobs,k_gen_subcentre) = nvind
   end if
 
   bufrtype = handle%ksec1(6)
@@ -197,18 +192,12 @@ end do
       satob(iobs,idx_satob%l_comp_method) = satob(iobs,idx_satob%l_comp_method)+ &
       ID_FREQ*100
     end if
-  else
-    satob(iobs,idx_satob%l_comp_method) = nvind
   end if
+
 ! make computation method also available in the header 
   hdr(iobs,i_sensor) = satob(iobs,idx_satob%l_comp_method)
 
-  if (b2o_is_present(handle, 002252)) then
-    satob(iobs,idx_satob%l_instdata) = b2o_get_real(handle, 002252)
-  else
-    satob(iobs,idx_satob%l_instdata) = nvind
-  end if
-      
+  satob(iobs,idx_satob%l_instdata) = b2o_get_int(handle, 002252)
 
   if (handle%subtype == 87) then
       satob(iobs,idx_satob%l_dataproc) = idataproc ! Identification of originating/generating centre
@@ -216,70 +205,33 @@ end do
 ! QI_fc: Forecast-dependent EUMETSAT QI
 ! RFF: Recursive Filter Flag
 ! QI_nofc: Forecast-independent EUMETSAT QI
-! if not available set to nvind
-      satob(iobs,idx_satob%l_QI_fc) = nvind
-      satob(iobs,idx_satob%l_RFF) = nvind
-      satob(iobs,idx_satob%l_QI_nofc) = nvind
-      satob(iobs,idx_satob%l_EE) = nvind
 
       select case (nint(satob(iobs,idx_satob%l_dataproc)))
-      case (254) ! EUMETSAT 
-         satob(iobs,idx_satob%l_QI_fc) = b2o_get_real(handle, 011001, group=2)
-         satob(iobs,idx_satob%l_RFF) = nvind
-         satob(iobs,idx_satob%l_QI_nofc) = b2o_get_real(handle, 011001, group=5)
+      case (254,34,39,40) ! EUMETSAT, JMA, CMA, KMA
+         satob(iobs,idx_satob%l_QI_fc) = b2o_get_int(handle, 011001, group=2)
+         satob(iobs,idx_satob%l_QI_nofc) = b2o_get_int(handle, 011001, group=5)
       case (160) ! NOAA/NESDIS
-         satob(iobs,idx_satob%l_QI_fc) = b2o_get_real(handle, 011001, group=4)
-         satob(iobs,idx_satob%l_RFF) = b2o_get_real(handle, 011001, group=3)
-         satob(iobs,idx_satob%l_QI_nofc) = b2o_get_real(handle, 011001, group=2)
+         satob(iobs,idx_satob%l_QI_fc) = b2o_get_int(handle, 011001, group=4)
+         satob(iobs,idx_satob%l_RFF) = b2o_get_int(handle, 011001, group=3)
+         satob(iobs,idx_satob%l_QI_nofc) = b2o_get_int(handle, 011001, group=2)
          if (b2o_has_group(handle, 5)) then                  ! 5th application present - "Expected Error"
            satob(iobs,idx_satob%l_EE) = &
             &    (100.0_b2o_double - b2o_get_real(handle, 011001, group=5)) / 10.0_b2o_double
          end if
-      case (98) ! CIMSS/WISCONSIN BUFRised at ECMWF
-         satob(iobs,idx_satob%l_QI_fc) = b2o_get_real(handle, 011001, group=2)
-         satob(iobs,idx_satob%l_RFF) = b2o_get_real(handle, 011001, group=3)
-         satob(iobs,idx_satob%l_QI_nofc) = nvind
-      case (173,176) ! CIMSS/WISCONSIN
-         satob(iobs,idx_satob%l_QI_fc) = b2o_get_real(handle, 011001, group=2)
-         satob(iobs,idx_satob%l_RFF) = b2o_get_real(handle, 011001, group=3)
-         satob(iobs,idx_satob%l_QI_nofc) = nvind
-      case (34) ! JMA
-         satob(iobs,idx_satob%l_QI_fc) = b2o_get_real(handle, 011001, group=2)
-         satob(iobs,idx_satob%l_RFF) = nvind
-         satob(iobs,idx_satob%l_QI_nofc) = b2o_get_real(handle, 011001, group=5)
-      case (39) ! CMA
-         satob(iobs,idx_satob%l_QI_fc) = b2o_get_real(handle, 011001, group=2)
-         satob(iobs,idx_satob%l_RFF) = nvind
-         satob(iobs,idx_satob%l_QI_nofc) = b2o_get_real(handle, 011001, group=5)
-      case (40) ! KMA
-         satob(iobs,idx_satob%l_QI_fc) = b2o_get_real(handle, 011001, +1*handle%klen)
-         satob(iobs,idx_satob%l_RFF) = nvind
-         satob(iobs,idx_satob%l_QI_nofc) = b2o_get_real(handle, 011001, +4*handle%klen)
-       case (28) ! IMD
-         satob(iobs,idx_satob%l_QI_fc) = nvind
-         satob(iobs,idx_satob%l_RFF) = nvind
-         satob(iobs,idx_satob%l_QI_nofc) = b2o_get_real(handle, 011001, +1*handle%klen)
-     end select
+      case (98,173,176) ! CIMSS/WISCONSIN BUFRised at ECMWF
+         satob(iobs,idx_satob%l_QI_fc) = b2o_get_int(handle, 011001, group=2)
+         satob(iobs,idx_satob%l_RFF) = b2o_get_int(handle, 011001, group=3)
+      case (28) ! IMD
+         satob(iobs,idx_satob%l_QI_nofc) = b2o_get_int(handle, 011001, group=2)
+      end select
 
       satob(iobs,idx_satob%l_segment_size_x) = b2o_get_real(handle, 002221)
       satob(iobs,idx_satob%l_segment_size_y) = b2o_get_real(handle, 002222)
       satob(iobs,idx_satob%l_tb) = b2o_get_real(handle, 012193)
       satob(iobs,idx_satob%l_chan_freq) = b2o_get_real(handle, 002197)
-      satob(iobs,idx_satob%l_ham) = b2o_get_real(handle, 002231)
-      satob(iobs,idx_satob%l_tcm) = b2o_get_real(handle, 002232)
-      satob(iobs,idx_satob%l_ls) = b2o_get_real(handle, 008012)
-  else
-      satob(iobs,idx_satob%l_dataproc) = nvind
-      satob(iobs,idx_satob%l_QI_fc) = nvind
-      satob(iobs,idx_satob%l_RFF) = nvind
-      satob(iobs,idx_satob%l_QI_nofc) = nvind
-      satob(iobs,idx_satob%l_segment_size_x) = -nvind
-      satob(iobs,idx_satob%l_segment_size_y) = -nvind
-      satob(iobs,idx_satob%l_tb) = -nvind
-      satob(iobs,idx_satob%l_chan_freq) = -nvind
-      satob(iobs,idx_satob%l_ham) = nvind
-      satob(iobs,idx_satob%l_tcm) = nvind
-      satob(iobs,idx_satob%l_ls) = nvind
+      satob(iobs,idx_satob%l_ham) = b2o_get_int(handle, 002231)
+      satob(iobs,idx_satob%l_tcm) = b2o_get_int(handle, 002232)
+      satob(iobs,idx_satob%l_ls) = b2o_get_int(handle, 008012)
   end if
      
 end do subset_loop
@@ -339,7 +291,6 @@ subroutine set_variable(handle, descriptor, varno, obsvalue)
     body(jobs,j_vertco_type) = vertco_type
     body(jobs,j_press) = b2o_get_real(handle, vertco_desc)
     body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = obsvalue_
 
     if (lhook) call dr_hook("b2o_convert_satob:set_variable", 1, hook_handle)

@@ -258,6 +258,10 @@ ihits_item=nindef
 ihits=nindef
 icorn_item=nindef
 icorn=nindef
+iobp37=nindef
+iobp37_item=nindef
+ifgp37=nindef
+ifgp37_item=nindef
 
 
 luser=(cobsformat=='USER' .and. .not.lplot .and. .not.lmerge .and. .not.lfilter)
@@ -1853,6 +1857,74 @@ endif
     isqlloc(iloc)=iazim_item
     nbfbk_real=nbfbk_real+1
   endif
+
+  ! iobp37 
+  if (lodb) then
+    if ( (TRIM(colname(isql)) == 'ob_p37@allsky' .or. &
+      & TRIM(colname(isql)) == 'ob_p37') .and. iobp37_item==nindef ) then
+      iobp37_item=67
+      iloc=isql
+      iobp37=iloc
+      cobit(iobp37_item)='ob_p37@allsky'
+      ifbkloc(iobp37_item)=iloc
+      isqlloc(iloc)=iobp37_item
+      nbfbk_real=nbfbk_real+1
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),iobp37_item,iloc,trim(cobit(iobp37_item))
+    endif
+  elseif (luser) then
+    if ( TRIM(colname(isql)) == 'ob_p37' .and. iobp37_item==nindef .and. colnum(isql) /= 0 ) then
+      iobp37_item=67
+      iloc=colnum(isql)
+      iobp37=iloc
+      cobit(iobp37_item)='ob_p37@allsky'
+      ifbkloc(iobp37_item)=iloc
+      isqlloc(iloc)=iobp37_item
+      nbfbk_real=nbfbk_real+1
+    endif
+  else
+    iobp37_item=67
+    iloc=iloc+1
+    iobp37=iloc
+    cobit(iobp37_item)='ob_p37@allsky'
+    ifbkloc(iobp37_item)=iloc
+    isqlloc(iloc)=iobp37_item
+    nbfbk_real=nbfbk_real+1
+  endif
+
+  ! ifgp37 
+  if (lodb) then
+    if ( (TRIM(colname(isql)) == 'fg_p37@allsky' .or. &
+      & TRIM(colname(isql)) == 'fg_p37') .and. ifgp37_item==nindef ) then
+      ifgp37_item=68
+      iloc=isql
+      ifgp37=iloc
+      cobit(ifgp37_item)='fg_p37@allsky'
+      ifbkloc(ifgp37_item)=iloc
+      isqlloc(iloc)=ifgp37_item
+      nbfbk_real=nbfbk_real+1
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ifgp37_item,iloc,trim(cobit(ifgp37_item))
+    endif
+  elseif (luser) then
+    if ( TRIM(colname(isql)) == 'fg_p37' .and. ifgp37_item==nindef .and. colnum(isql) /= 0 ) then
+      ifgp37_item=68
+      iloc=colnum(isql)
+      ifgp37=iloc
+      cobit(ifgp37_item)='fg_p37@allsky'
+      ifbkloc(ifgp37_item)=iloc
+      isqlloc(iloc)=ifgp37_item
+      nbfbk_real=nbfbk_real+1
+    endif
+  else
+    ifgp37_item=68
+    iloc=iloc+1
+    ifgp37=iloc
+    cobit(ifgp37_item)='fg_p37@allsky'
+    ifbkloc(ifgp37_item)=iloc
+    isqlloc(iloc)=ifgp37_item
+    nbfbk_real=nbfbk_real+1
+  endif
+
+
 
 ! Averaged kernels
 if (lodb) then

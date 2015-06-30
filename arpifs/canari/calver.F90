@@ -29,6 +29,7 @@ USE YOMDB
 USE QALBAR   , ONLY : LRESCPL
 USE QALORI   , ONLY : QCAOBS   ,QCAOBSET
 USE QACOST   , ONLY : TYPE_QACOST
+USE VARNO_MODULE, ONLY : VARNO
 USE GOM_MOD  , ONLY : TYPE_GOM, GOM_GET, GID
 
 !-----------------------------------------------------------------------
@@ -136,12 +137,12 @@ DO JOBS = 1 , MLNSET(KSET)
 
 !   on ne veut pas de Q et de pwc pour le moment
 
-    IF ( INUMB == NVNUMB( 6)   .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
-    IF ( INUMB == NVNUMB( 6)  ) RETURN
-    IF ( INUMB == NVNUMB( 63)  .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
-    IF ( INUMB == NVNUMB( 63) ) RETURN
+    IF ( INUMB == VARNO%PWC   .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
+    IF ( INUMB == VARNO%PWC  ) RETURN
+    IF ( INUMB == VARNO%Q  .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
+    IF ( INUMB == VARNO%Q ) RETURN
 
-    IF ( INUMB == NVNUMB( 5) ) THEN
+    IF ( INUMB == VARNO%RH ) THEN
 
 !  interpolation du champ d'humidite
 !  ----------------------------------
@@ -160,9 +161,9 @@ DO JOBS = 1 , MLNSET(KSET)
         ZQVAL = ZA*LOG(PRES(JOBS,JWAG)) + ZB
       ENDIF
 
-    ELSEIF ( INUMB == NVNUMB(1) .OR. INUMB == NVNUMB(2) .OR.&
-       & INUMB == NVNUMB(3) .OR. INUMB == NVNUMB(4) .OR.&
-       & INUMB == NVNUMB(8)                         ) THEN
+    ELSEIF ( INUMB == VARNO%U .OR. INUMB == VARNO%V .OR.&
+       & INUMB == VARNO%Z .OR. INUMB == VARNO%DZ .OR.&
+       & INUMB == VARNO%T                         ) THEN
 
 !  interpolation du champ de geopotentiel
 !  ---------------------------------------
@@ -185,28 +186,28 @@ DO JOBS = 1 , MLNSET(KSET)
 
 !  calcul et saisie de la valeur finale dans ROBODY
 !  ------------------------------------------------
-    IF ( INUMB == NVNUMB( 5) ) THEN
+    IF ( INUMB == VARNO%RH ) THEN
       ROBODY(IBODY,ICMXXX) = ZQVAL
-    ELSEIF ( INUMB == NVNUMB( 1)) THEN
+    ELSEIF ( INUMB == VARNO%U) THEN
       ROBODY(IBODY,ICMXXX) = FSIGU(ZQVAL/ZRCORI(1),ZA2,ZNU2)
       ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
-    ELSEIF ( INUMB == NVNUMB(3) .OR. INUMB == NVNUMB(4)  ) THEN
+    ELSEIF ( INUMB == VARNO%Z .OR. INUMB == VARNO%DZ  ) THEN
       ROBODY(IBODY,ICMXXX) = ZQVAL
-    ELSEIF ( INUMB == NVNUMB( 8)) THEN
+    ELSEIF ( INUMB == VARNO%T) THEN
       ROBODY(IBODY,ICMXXX) = FSIGT(ZQVAL/RD,ZKZ)
-    ELSEIF ( INUMB == NVNUMB(12)) THEN
+    ELSEIF ( INUMB == VARNO%TS) THEN
       ROBODY(IBODY,ICMXXX) = ZSST(1)
-    ELSEIF ( INUMB == NVNUMB(25) .OR. INUMB == NVNUMB(34) .OR.&
-       & INUMB == NVNUMB(46)                          ) THEN
+    ELSEIF ( INUMB == VARNO%SDEPTH .OR. INUMB == VARNO%RR .OR.&
+       & INUMB == VARNO%SFALL                          ) THEN
       ROBODY(IBODY,ICMXXX) = ZSN(1)
-    ELSEIF ( INUMB == NVNUMB( 7)) THEN
+    ELSEIF ( INUMB == VARNO%RH2M) THEN
       ROBODY(IBODY,ICMXXX) = ZH2(1)
-    ELSEIF ( INUMB == NVNUMB(10)) THEN
+    ELSEIF ( INUMB == VARNO%T2M) THEN
       ROBODY(IBODY,ICMXXX) = ZT2(1)
-    ELSEIF ( INUMB == NVNUMB(56)) THEN
+    ELSEIF ( INUMB == VARNO%U10M) THEN
       ROBODY(IBODY,ICMXXX) = ZV1(1)
       ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
-    ELSEIF ( INUMB == NVNUMB(62)) THEN
+    ELSEIF ( INUMB == VARNO%SCATFF) THEN
       ROBODY(IBODY,ICMXXX) = ZV1(1)
       ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
     ELSE

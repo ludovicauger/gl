@@ -18,7 +18,6 @@ real(kind=b2o_double) :: lat, lon
 
 integer(kind=b2o_int) :: statid_aux, ios
 integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: last
 integer(kind=b2o_int), parameter :: variables = 9
 integer(kind=b2o_int) :: rdbflag
 integer(kind=b2o_int) :: iobs, jobs, k, g
@@ -100,8 +99,6 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_stalt) = b2o_get_real(handle, 007001)
   hdr(iobs,i_numlev) = levels
 
-  conv(iobs,idx_conv%n_anemoht) = ODB_MISSING_REAL
-  conv(iobs,idx_conv%n_baroht) = ODB_MISSING_REAL
   conv(iobs,idx_conv%n_sonde_type) = b2o_get_real(handle, 002011)
 
   level_loop: do k = 1, levels
@@ -178,7 +175,6 @@ subroutine convert(handle, descriptor, varno, obsvalue)
 
     body(jobs,j_varno) = varno
     body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_press_rl) = ODB_MISSING_REAL
     body(jobs,j_obsvalue) = obsvalue_
     conv_body(jobs,idx_conv_body%n_level) = level_flags ! from outer scope
 

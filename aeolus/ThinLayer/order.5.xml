@@ -57,7 +57,7 @@
     <_creationDateSet>true</_creationDateSet>
     <_priority label="Priority">0</_priority>
     <_prioritySet>true</_prioritySet>
-    <_processorVersion label="Processor Version">02.10</_processorVersion>
+    <_processorVersion label="Processor Version">02.20</_processorVersion>
     <_processorVersionSet>true</_processorVersionSet>
     <_processorConfiguration label="Processor Configuration">&lt;null&gt;</_processorConfiguration>
     <_processorConfigurationSet>false</_processorConfigurationSet>
@@ -86,7 +86,7 @@
       <File_Type>AUX_PAR_2B</File_Type>
       <List_Of_Files count="1">
         <File>
-          <File_Name>/TlStandAloneWorkArea/L2BP/InputDataSet/AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000.EEF</File_Name>
+          <File_Name>/TlStandAloneWorkArea/L2BP/InputDataSet/AE_TEST_AUX_PAR_2B_20150219T000000_99999999T999999_0000.EEF</File_Name>
           <Time_Interval>
             <Start>2005-03-31T00:00:00.000000</Start>
             <Stop>2017-12-31T00:00:00.000000</Stop>

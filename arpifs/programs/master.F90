@@ -22,7 +22,8 @@ LOGICAL :: LLHOOK_SAVE
 #ifdef RS6K
 INTEGER(KIND=JPIB) :: IRTC,JI
 #endif
-LOGICAL :: LLNEMOIOSERVER 
+LOGICAL :: LLNEMOIO, LLNEMOIOSERVER
+INTEGER(KIND=JPIM) :: INEMOCOMM
 
 #include "cnt0.intfb.h"
 !#include "couplo4_inimpi.intfb.h"
@@ -31,23 +32,13 @@ LOGICAL :: LLNEMOIOSERVER
 #include "io_serv_exit.intfb.h"
 #include "io_serv_run.intfb.h"
 #include "ininemoio.intfb.h"
+#include "ininemoio2.intfb.h"
 #include "endnemoio.intfb.h"
-
-! IO_SERV has to be initialized before any DR_HOOK call.
-CALL IO_SERV_INIT (IO_SERV_C001)
 
 LLHOOK_SAVE = LHOOK
 LHOOK = .FALSE.
 LLNEMOIOSERVER = .FALSE.
-
-#ifdef RS6K
-! Must be first for signal handlers
-!$OMP PARALLEL DO PRIVATE(JI),SCHEDULE(STATIC,1)
-DO JI=1,OML_MAX_THREADS()
-  CALL SET_ERR_TRAP
-ENDDO
-!$OMP END PARALLEL DO 
-#endif
+LLNEMOIO = .FALSE.
 
 ! OASIS3 or OASIS4 interface must be initialized before any DR_HOOK call.
 !CALL COUPLO4_INIMPI
@@ -57,7 +48,25 @@ CALL INIOASIS3
 #endif
 
 #ifdef WITH_NEMO
-CALL ININEMOIO(LLNEMOIOSERVER)
+CALL ININEMOIO(LLNEMOIO,LLNEMOIOSERVER)
+#endif
+
+! IO_SERV has to be initialized before any DR_HOOK call.
+CALL IO_SERV_INIT (IO_SERV_C001,LLNEMOIOSERVER,INEMOCOMM)
+
+#ifdef WITH_NEMO
+IF (.NOT.IO_SERV_C001%LIO_SERV.AND.LLNEMOIO) THEN
+   CALL ININEMOIO2(INEMOCOMM)
+ENDIF
+#endif
+
+#ifdef RS6K
+! Must be first for signal handlers
+!$OMP PARALLEL DO PRIVATE(JI),SCHEDULE(STATIC,1)
+DO JI=1,OML_MAX_THREADS()
+  CALL SET_ERR_TRAP
+ENDDO
+!$OMP END PARALLEL DO 
 #endif
 
 LHOOK = LLHOOK_SAVE
@@ -96,17 +105,17 @@ ENDIF
 
 IF (.NOT.LLNEMOIOSERVER) THEN
 
+  CALL IO_SERV_EXIT (IO_SERV_C001)
+
+#ifdef WITH_NEMO
+  IF(IO_SERV_C001%NPROC_IO==0) CALL ENDNEMOIO
+#endif
+
 #ifdef WITH_OASIS
   CALL ENDOASIS3
 #endif
 
 !  CALL COUPLO4_ENDMPI
-
-#ifdef WITH_NEMO
-  CALL ENDNEMOIO
-#endif
-
-  CALL IO_SERV_EXIT (IO_SERV_C001)
 
 ENDIF
 

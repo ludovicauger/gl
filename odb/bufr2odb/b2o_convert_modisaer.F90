@@ -31,7 +31,7 @@ real(kind=b2o_double) :: ZHOOK_HANDLE
 
 if (lhook) call dr_hook('b2o_convert_modisaer',0,zhook_handle)
 
-variables=2  ! Optical depth and reflectance (inside wavelength loop) 
+variables=2  ! Optical depth and reflectance (inside wavelength loop)
 
 channels = b2o_get_int(handle, 022094)
 
@@ -68,7 +68,6 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_statid) = transfer(statid,to_double)
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = -nvind
   hdr(iobs,i_numlev) = channels
   hdr(iobs,i_sensor) = b2o_get_int(handle, 002019)
 
@@ -82,7 +81,7 @@ subset_loop: do while (b2o_next_subset(handle))
 
   call convert(handle, 015024, g_rao, 2)
 
-  ! Set up looping over levels (channels)
+  ! Optical depth and reflectance
 
   channel_loop: do k = 1, channels
 
@@ -93,24 +92,11 @@ subset_loop: do while (b2o_next_subset(handle))
 
   end do channel_loop
 
-  resat(iobs,idx_resat%l_instrument_type) = b2o_get_real(handle, 002019)
-  resat(iobs,idx_resat%l_product_type) = b2o_get_real(handle, 002172)
-  resat(iobs,idx_resat%l_lat_fovcorner_1) = -nvind
-  resat(iobs,idx_resat%l_lat_fovcorner_2) = -nvind
-  resat(iobs,idx_resat%l_lat_fovcorner_3) = -nvind
-  resat(iobs,idx_resat%l_lat_fovcorner_4) = -nvind
-  resat(iobs,idx_resat%l_lon_fovcorner_1) = -nvind
-  resat(iobs,idx_resat%l_lon_fovcorner_2) = -nvind
-  resat(iobs,idx_resat%l_lon_fovcorner_3) = -nvind
-  resat(iobs,idx_resat%l_lon_fovcorner_4) = -nvind
-  resat(iobs,idx_resat%l_solar_elevation) = -nvind
-  resat(iobs,idx_resat%l_fov) = -nvind
+  resat(iobs,idx_resat%l_instrument_type) = b2o_get_int(handle, 002019)
+  resat(iobs,idx_resat%l_product_type) = b2o_get_int(handle, 002172)
   resat(iobs,idx_resat%l_cloud_cover) = b2o_get_real(handle, 020010)
-  resat(iobs,idx_resat%l_cloud_top_press) = -nvind
-  resat(iobs,idx_resat%l_quality_retrieval) = -nvind
-  resat(iobs,idx_resat%l_number_layers) = -nvind
-  resat(iobs,idx_resat%l_snow_ice_indicator) = b2o_get_real(handle, 020079)
-  resat(iobs,idx_resat%l_surface_type_indicator) = b2o_get_real(handle, 013040)
+  resat(iobs,idx_resat%l_snow_ice_indicator) = b2o_get_int(handle, 020079)
+  resat(iobs,idx_resat%l_surface_type_indicator) = b2o_get_int(handle, 013040)
 
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = b2o_get_real(handle, 002019)
@@ -137,8 +123,7 @@ subroutine convert(handle, descriptor, varno, k)
 
     body(jobs,j_varno) = varno
     body(jobs,j_vertco_type) = g_cha_wavelength
-    body(jobs,j_press) = wavelength
-    body(jobs,j_press_rl) = -nvind
+    body(jobs,j_press) = wavelength ! from outer scope
     body(jobs,j_obsvalue) = b2o_get_real(handle, descriptor, rank=k)
     errstat(jobs,m_obs_error) = b2o_get_real(handle, descriptor, rank=k, group=2)
 

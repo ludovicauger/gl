@@ -43,6 +43,9 @@ module WriteAMDdata
   !   27-Nov-2012 J. de Kloe remove no longer needed init_KVT_module routine
   !   27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
   !   04-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !   02-Dec-2014 J. de Kloe split schema namespace and version
+  !                          as required by AE-IPF-191
+  !   05-Mar-2015 J. de Kloe bug fix in error_flag handling
   !
   !  #]
   !  #[ Modules used:
@@ -74,7 +77,7 @@ module WriteAMDdata
   USE XML_module, only: xml_node_type, &
        Init_XML, xml_tree_print, xml_tree_write, create_xml_tree, &
        xml_tree_create_header, delete_xml_tree, ee_h_name, &
-       xml_tree_set_namespace, uri_ns_header
+       xml_tree_set_namespace, uri_ns_header, xml_tree_set_schema_version
 
   USE EE_CFI_Datatypes, only: IntAd, IntAul, IntAl, maxlen_IntAd, &
                               SetIntAd, GetIntAl
@@ -148,6 +151,7 @@ contains
     character(len=12)  :: filesize_string
     character(len=256) :: path
     character(len=256) :: xml_namespace_AMD
+    character(len=256) :: schemaversion
 
     ! general xml items
     TYPE(xml_node_type), pointer :: xml_tree
@@ -190,8 +194,12 @@ contains
     !uri_ns_header    ! defined in xml_module
     !file_type_AMD    ! defined in fixedheader
     !iodd_version_AMD ! defined in AeolusConstants
-    xml_namespace_AMD = trim(uri_ns_header)//trim(file_type_AMD)//&
-                        "_"//trim(iodd_version_AuxMet)
+    xml_namespace_AMD = trim(uri_ns_header)//trim(file_type_AMD)
+    schemaversion = iodd_version_AuxMet
+    
+    ! add the namespace schemaversion attribute/tag
+    call xml_tree_set_schema_version(xml_tree, schemaversion, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! define which xml namespace should be used
     call xml_tree_set_namespace(xml_tree,xml_namespace_AMD,error_flag)
@@ -251,7 +259,7 @@ contains
 !                                                               Paramfilename
 
     ! local variables
-    integer            :: AllocStatus
+    integer            :: AllocStatus, error_flag2
     !integer            :: fileunit
     TYPE(DirectBinaryIO_fileunit_type) :: fileunit
     integer            :: iBRC
@@ -644,7 +652,12 @@ contains
     return
 
 998 call logmsg(log_error,"ABORTING subroutine WriteAMDtoBinaryFile")
-    call CloseDirectBinaryFile(fileunit, error_flag)
+    
+    ! note that we already have an error here that should be reported!
+    ! calling CloseDirectBinaryFile may actually yield no_error
+    ! and thus mask the error to be reported. Therefore a different
+    ! error_flag variable is used in this next call.
+    call CloseDirectBinaryFile(fileunit, error_flag2)
     return
 
 999 call logmsg(log_error,"ERROR could not open outputfile: "//&

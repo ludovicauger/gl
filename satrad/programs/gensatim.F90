@@ -546,7 +546,7 @@ pifs_top = 0.5*(aam(1)+aam(2))
 laerosol = .false.
 ltelsem = .false.
 CALL rttvi(inproc,imyproc,ierr,                         &
-  nrttovid,linterp,nlev,SimChan,                        &
+  nrttovid,nlev,SimChan,                        &
   satcoef,platform,satellite,instrument,numchans,       &
   ivch, pifs_top,jtoplevels,                             &
   zxpres, laerosol, lcloud, ltelsem)

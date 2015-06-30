@@ -47,6 +47,7 @@ module gom_mod
 ! 10-Jun-2012  John Hague        Optimisation
 ! 08-Jan-2013  Antje Inness      Add chemistry fields (chem_assim)
 ! T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+! 06-May-2015  Alan Geer         Transfer grib codes through the GOM, for OOPS
 !----------------------------------------------------------------------------
 
 use parkind1 , only : jpim, jprb
@@ -98,7 +99,9 @@ public gom_initialise, gom_destroy, &
   & gom_pre_interp_access, gom_pre_on, &
   & gom_sendobs_number, gom_sendobs_details, & 
   & gom_sendobs_number_ad, gom_sendobs_details_ad, &
-  & gom_create_glob, gom_destroy_glob 
+  & gom_create_glob, gom_destroy_glob, &
+  & gom_subvar_codes_set, gom_subvar_codes_get, &
+  & gom_subvar_number, gom_nflevg, gom_nhoriz
 
 ! Interpolation strategy 
 type type_gom_interp
@@ -195,6 +198,9 @@ type type_gom
   integer(kind=jpim) :: inlevels           ! Number of vertical levels
   integer(kind=jpim) :: ivar_nlev(ngomvar) ! =1 if it's a surface variable, else =inlevels                                     
   integer(kind=jpim) :: insubvar(ngomvar)  ! Normally 1 but not for GHG, PHYS etc.
+
+  ! GRIB codes of each sub-variable (only used for GEMS variables so far)
+  integer(kind=jpim),pointer :: isubvar_code(:,:)
 
   ! Mapping of the message passing (set up by mkglobstab)
   type(tglobs), pointer :: glob => null()
@@ -396,6 +402,10 @@ do id=1,ngomvar
   endif    
 enddo
 
+! Space for the GRIB codes associated with chemistry sub-variables
+allocate(g%isubvar_code(maxval(g%insubvar),ngomvar))
+g%isubvar_code = -1
+
 if (lhook) call dr_hook('GOM_MOD:GOM_INITIALISE',1,zhook_handle)
 end subroutine gom_initialise
 
@@ -419,6 +429,8 @@ if (    associated(g%post%storage) .or. associated(g%post%index) &
   ! Why? because the pre and post interpolation storage is meant to be temporary
   ! so whenever there is a "gom_make_pre/post.." there should be a matching "gom_finish_.."
 endif
+
+deallocate(g%isubvar_code)
 
 if (lhook) call dr_hook('GOM_MOD:GOM_DESTROY',1,zhook_handle)
 end subroutine gom_destroy
@@ -2004,10 +2016,80 @@ gom_pre_on = g%pre%on(kid)
 
 end function gom_pre_on
 
+! -------------------------------------------------------------
+! Set codes corresponding to sub variables that can be read 
+! later in the observation world. 
+! -------------------------------------------------------------
+subroutine gom_subvar_codes_set(g, kid, ksubvar_code)
+
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
+integer(kind=jpim),   intent(in) :: ksubvar_code(:)  ! GRIB codes
+
+if( size(g%isubvar_code(1:g%insubvar(kid),kid)) == size(ksubvar_code) ) then
+  g%isubvar_code(1:g%insubvar(kid),kid) = ksubvar_code
+else
+  call abor1('GOM_SUBVAR_CODES_SET: Unexpected number of subvar codes')
+endif
+
+end subroutine
+
+! -------------------------------------------------------------
+! Get subvar codes - used for distinguishing sub-fields (chem, ghg, aero) 
+! -------------------------------------------------------------
+subroutine gom_subvar_codes_get(g, kid, ksubvar_code)
+
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
+integer(kind=jpim),   intent(out) :: ksubvar_code(:)  ! GRIB codes
+
+if( size(g%isubvar_code(1:g%insubvar(kid),kid)) == size(ksubvar_code) ) then
+  ksubvar_code = g%isubvar_code(1:g%insubvar(kid),kid) 
+else
+  call abor1('GOM_SUBVAR_CODES_GET: Unexpected number of grib codes')
+endif
+
+end subroutine
+
+! ------------------------------------
+! Find size of the sub-variable dimension
+! ------------------------------------
+integer(kind=jpim) function gom_subvar_number(g, kid)
+
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
+
+gom_subvar_number = g%insubvar(kid) 
+
+end function
+
+! ------------------------------------
+! Find number of vertical levels
+! ------------------------------------
+integer(kind=jpim) function gom_nflevg(g)
+
+type(type_gom),       intent(in) :: g    ! GOM structure
+
+gom_nflevg = g%inlevels 
+
+end function
+
+! ------------------------------------
+! Find number of horizontal points ("2D" GOMS)
+! ------------------------------------
+integer(kind=jpim) function gom_nhoriz(g, kobs)
+
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kobs ! Observation number within the GOM structure
+
+gom_nhoriz = g%pool%index(kobs)%inprofiles
+
+end function
+
 ! --------------------------------------------------------------
 ! Number of observations to be sent in a particular timeslot
 ! --------------------------------------------------------------
-integer function gom_sendobs_number(g,kts)
+integer(kind=jpim) function gom_sendobs_number(g,kts)
 
 type(type_gom),       intent(in) :: g    ! GOM structure
 integer(kind=jpim),   intent(in) :: kts  ! Timeslot number

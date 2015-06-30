@@ -52,6 +52,7 @@ USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RPI
 USE YOMECTAB , ONLY : NTSLTOB, NTSLTOBOFF
 USE YOMDB
+USE VARNO_MODULE, ONLY : VARNO
 USE RANDOM_NUMBERS_MIX
 
 !     ------------------------------------------------------------------
@@ -199,7 +200,8 @@ DO JGRP=1,NSATOBGRP
 
     ALLOCATE(ZGRIDL(NGPTOT,(3-ISTSLOT)*INLEVS*2,1))
 
-    CALL GEN_CORR_PERT (ZGRIDL,Z_LENGTH_SCALE,'ROTUV',YDSTREAM=YL_RanNumStream(1))
+!   CALL GEN_CORR_PERT (ZGRIDL,Z_LENGTH_SCALE,'ROTUV',YDSTREAM=YL_RanNumStream(1),LD_USE_REDUCED_RESOL=.TRUE.)
+   CALL GEN_CORR_PERT (ZGRIDL,Z_LENGTH_SCALE,'ROTUV',YDSTREAM=YL_RanNumStream(1))
 
     DO JT=ISTSLOT,2
       DO JLEV=1,INLEVS
@@ -242,7 +244,7 @@ DO JGRP=1,NSATOBGRP
           IF(ROBODY(JBODY,MDBFOE)     == RMDI) CYCLE BODY_LOOP
 
 !      Interpolate the perturbation to the observation location
-          IF (ROBODY(JBODY,MDBVNM) == NVNUMB(1))THEN
+          IF (ROBODY(JBODY,MDBVNM) == VARNO%U)THEN
             ZP=ROBODY(JBODY,MDBPPP)       ! pressure of observation (Pa)
             ZOBLAT(1)=ROBHDR(JOBS,MDBLAT) ! latitude of observation (radians)
             ZOBLON(1)=ROBHDR(JOBS,MDBLON) ! longitiude of observation (radians)
@@ -255,7 +257,7 @@ DO JGRP=1,NSATOBGRP
             ZNORM = 1.0_JPRB/SQRT(ZALPHA**2 + (1.0_JPRB-ZALPHA)**2)
             ZPERT=            ZALPHA*ZNORM*ZSIGO_LOWER*ZIGRID(1,1) &
                 & +(1.0_JPRB-ZALPHA)*ZNORM*ZSIGO_UPPER*ZIGRID(1,2)
-          ELSEIF (ROBODY(JBODY,MDBVNM) == NVNUMB(2)) THEN
+          ELSEIF (ROBODY(JBODY,MDBVNM) == VARNO%V) THEN
             ZPERT=            ZALPHA*ZNORM*ZSIGO_LOWER*ZIGRID(1,INLEVS+1) &
                 & +(1.0_JPRB-ZALPHA)*ZNORM*ZSIGO_UPPER*ZIGRID(1,INLEVS+2)
           ENDIF

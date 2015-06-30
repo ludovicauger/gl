@@ -101,7 +101,8 @@ CREATE TYPE report_event1_t AS (
   stalt_corrected bit1,                 // station altitude corrected using station database value
 );
 
-CREATE TYPE report_event2_t = pk1int;
+CREATE TYPE report_event2_t AS (        // bits are obstype dependent
+);
 
 CREATE TYPE report_blacklist_t AS (
   obstype bit1,  
@@ -168,7 +169,8 @@ CREATE TYPE datum_event1_t AS (
   model_cld_flag bit1,               // model cloud		       
 );
 
-CREATE TYPE datum_event2_t = pk1int;
+CREATE TYPE datum_event2_t AS (      // bits are obstype dependent
+);
 
 CREATE TYPE datum_sfc_event_t AS (
   statid bit1,                       // bad statid (blacklisted, etc.)

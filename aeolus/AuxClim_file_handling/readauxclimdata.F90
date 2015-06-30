@@ -13,6 +13,8 @@ module ReadAuxClimData
   ! 27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   ! 04-Mar-2014 J. de Kloe  buffering is now default, so remove explicit
   !                         buffering switches
+  ! 04-Dec-2014 J. de Kloe  split schema namespace and version
+  !                         as required by AE-IPF-191
   !
   !  #]
   !  #[ Modules used:
@@ -26,7 +28,8 @@ module ReadAuxClimData
   USE MainProductHeader, only: Init_MPH, Get_MPH_from_xml_tree
   USE AuxClim_SPH, only: Get_AuxClim_SPH_from_xml_tree, Init_AuxClim_SPH
  
-  USE XML_module, only: xml_node_type, Init_XML, xml_load_file, delete_xml_tree, &
+  USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
+                        delete_xml_tree, xml_tree_get_schema_version, &
                         xml_tree_get_namespace, uri_ns_header, ee_h_name
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
@@ -36,7 +39,8 @@ module ReadAuxClimData
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
-                          error_allocate, error_writing_file 
+                          error_allocate, error_writing_file , &
+                          error_reading_file
   USE LunManager, only: get_lun, free_lun
   USE Compiler_Features, only: newline
   USE EE_CFI_Datatypes, only: FAdoxy, IntAd, IntAl, DateTimeType
@@ -87,8 +91,11 @@ contains
     character(len=256) :: filename_dbl
     character(len=256) :: path
     character(len=256) :: xml_namespace_CLM
+    character(len=256) :: xml_namespace_uri
     integer            :: AllocStatus
-
+    character(len=256) :: schemaversion
+    character(len=256) :: exp_schemaversion
+    
     ! general xml items
     TYPE(xml_node_type), pointer :: xml_tree
 
@@ -150,17 +157,49 @@ contains
     !uri_ns_header       ! defined in xml_module
     !file_type_AuxClim   ! defined in FixedHeader
     !iodd_version_AuxCLM ! defined in AeolusConstants
-    xml_namespace_CLM = trim(uri_ns_header)//trim(file_type_AuxClim)//&
-                        "_"//trim(iodd_version_AuxClim)
+    xml_namespace_CLM = trim(uri_ns_header)//trim(file_type_AuxClim)
+    exp_schemaversion = iodd_version_AuxClim
 
-    ! check whether this namespace is really present in the input file
-    call xml_tree_get_namespace(xml_tree,xml_namespace_CLM,error_flag)
+    ! retrieve the namespace attribute
+    call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
     if (error_flag .ne. no_error) then
        call logmsg(log_error,"ERROR in ReadAuxClimFile: "//&
                    "could not find xmlns attribute in the root tag "//&
                    "of file: "//trim(filename_hdr))
        return
     end if
+
+    ! check whether this namespace is what we expect
+    if (trim(xml_namespace_CLM) .ne. trim(xml_namespace_uri)) then
+       error_flag = error_reading_file
+       call logmsg(log_error,"ERROR in ReadAuxClimFile: "//&
+                   "expected an xmlns attribute with content: "//&
+                   trim(xml_namespace_CLM)//", but found an "//&
+                   "xmlns attribute with content: "//&
+                   trim(xml_namespace_uri)//". This input file is "//&
+                   "not compatible with the current software!")
+       return
+    end if
+
+    ! retrieve the schemaversion attribute
+    call xml_tree_get_schema_version(xml_tree, schemaversion, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_warn,"ERROR in ReadAuxClimFile: "//&
+                   "could not find schemaversion attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+       return
+    end if
+    
+    ! check whether the schemaversion is what we expect
+    if (trim(schemaversion) .ne. trim(exp_schemaversion)) then
+       call logmsg(log_warn,"WARNING in ReadAuxClimFile: "//&
+                   "expected a schemaversion attribute with content: "//&
+                   trim(exp_schemaversion)//", but found a "//&
+                   "schemaversion attribute with content: "//&
+                   trim(schemaversion)//". This input file may "//&
+                   "not be compatible with the current software!")
+    end if
+    
 
     call logmsg(log_debug,"ReadAuxClimFile: the xml file was "//&
                           "successfully read")

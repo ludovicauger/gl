@@ -31,6 +31,11 @@ module ReadRBCdata
   !     27-Nov-2012 J. de Kloe   remove no longer needed init_KVT_module routine
   !     27-Feb-2014 J. de Kloe   adapt to changes in buffering module
   !     04-Mar-2014 J. de Kloe   move to buffering file IO for binary files
+  !     04-Nov-2014 J. de Kloe   adapt to new baseline field in mph
+  !     02-Dec-2014 J. de Kloe   split schema namespace and version
+  !                              as required by AE-IPF-191
+  !     23-Feb-2015 M. Rennie    workaround_no_baseline set to .false.
+  !     27-Feb-2015 J. de Kloe   small bugfix in error handling
   !
   !  #]
   !  #[ Modules used:
@@ -46,7 +51,8 @@ module ReadRBCdata
   USE EE_CFI_DataTypes, only: IntAs, GetIntAs, IntAd
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree, ee_h_name,&
-                        xml_tree_get_namespace, uri_ns_header
+                        xml_tree_get_namespace, uri_ns_header, &
+                        xml_tree_get_schema_version
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, BigEndian , &
                             OpenDirectBinaryFile,CloseDirectBinaryFile, &
@@ -147,6 +153,8 @@ contains
     character(len=256)           :: path
     character(len=256)           :: xml_namespace_RBC
     character(len=256)           :: xml_namespace_uri
+    character(len=256)           :: schemaversion
+    character(len=256)           :: exp_schemaversion
 
     ! init
     error_flag = no_error
@@ -164,19 +172,46 @@ contains
     !uri_ns_header    ! defined in xml_module
     !file_type_L2B_N  ! defined in FixedHeader
     !iodd_version_L2B ! defined in AeolusConstants
-    xml_namespace_RBC = trim(uri_ns_header)//trim(file_type_AuxRBC)//&
-                        "_"//trim(iodd_version_AuxRBC)
+    xml_namespace_RBC = trim(uri_ns_header)//trim(file_type_AuxRBC)
+    exp_schemaversion = iodd_version_AuxRBC
 
-    ! check whether this namespace is really present in the input file
+    ! retrieve the namespace attribute
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
-    IF (error_flag .ne. no_error) return
+     if (error_flag .ne. no_error) then
+       call logmsg(log_error,"ERROR in ReadRBCfile_HDR: "//&
+                   "could not find xmlns attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+       return
+    end if
 
+    ! check whether this namespace is what we expect
     if (trim(xml_namespace_RBC) .ne. trim(xml_namespace_uri)) then
-       call logmsg(log_warn,"WARNING in ReadRBCfile_HDR: "//&
+       call logmsg(log_error,"ERROR in ReadRBCfile_HDR: "//&
                    "expected an xmlns attribute with content: "//&
                    trim(xml_namespace_RBC)//", but found an "//&
                    "xmlns attribute with content: "//&
-                   trim(xml_namespace_uri)//". This input file may "//&
+                   trim(xml_namespace_uri)//". This input file is "//&
+                   "not compatible with the current software!")
+       error_flag = error_reading_file
+       return
+    end if
+
+    ! retrieve the schemaversion attribute
+    call xml_tree_get_schema_version(xml_tree, schemaversion, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error,"ERROR in ReadRBCfile_HDR: "//&
+                   "could not find schemaversion attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+       return
+    end if
+
+    ! check whether the schemaversion is what we expect
+    if (trim(schemaversion) .ne. trim(exp_schemaversion)) then
+       call logmsg(log_warn,"WARNING in ReadRBCfile_HDR: "//&
+                   "expected a schemaversion attribute with content: "//&
+                   trim(exp_schemaversion)//", but found a "//&
+                   "schemaversion attribute with content: "//&
+                   trim(schemaversion)//". This input file may "//&
                    "not be compatible with the current software!")
        !error_flag = error_reading_file
        !return
@@ -265,7 +300,7 @@ contains
     TYPE(DirectBinaryIO_fileunit_type) :: fileunit
     integer(IntAs) :: Num_P, Num_T, Num_F, Num_FP, Num_fd, Num_RR
     integer(IntAd) :: pos_start, pos_end
-    integer        :: nbytes_read, nbytes_expected
+    integer        :: nbytes_read, nbytes_expected, error_flag2
 
     ! on my laptop at home, runtime of TestReadRBCdata:
     ! without buffering: 170 s
@@ -294,12 +329,14 @@ contains
        call Init_MPH(RBC%MPH,error_flag)
        IF (error_flag .ne. no_error) goto 999
 
-       call Read_MPH_from_KVT(RBC%MPH, fileunit, error_flag)
+       call Read_MPH_from_KVT(RBC%MPH, fileunit, error_flag, &
+                              workaround_no_baseline=.false.)
        IF (error_flag .ne. no_error) goto 999
     ELSE
        ! read the KVT values anyway, and compare them to what was
        ! read from the XML file, then replace the values from XML
-        call Read_MPH_from_KVT(RBC%MPH, fileunit, error_flag,Compare=.true.)
+        call Read_MPH_from_KVT(RBC%MPH, fileunit, error_flag,Compare=.true., &
+                               workaround_no_baseline=.false.)
        IF (error_flag .ne. no_error) goto 999
 
     END IF
@@ -392,7 +429,12 @@ contains
     return
 
 999 call logmsg(log_error,"ABORTING subroutine ReadRBCfile_DBL")
-    call CloseDirectBinaryFile(fileunit, error_flag)
+
+    ! note that we already have an error here that should be reported!
+    ! calling CloseDirectBinaryFile may actually yield no_error
+    ! and thus mask the error to be reported. Therefore a different
+    ! error_flag variable is used in this next call.
+    call CloseDirectBinaryFile(fileunit, error_flag2)
     return
 
   end subroutine ReadRBCfile_DBL

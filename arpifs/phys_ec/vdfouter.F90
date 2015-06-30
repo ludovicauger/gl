@@ -20,7 +20,7 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
  & PVDIS  , PVDISG , PDISGW3D, PAHFLEV, PAHFLSB, PFWSB  , PVAR, &
  & PU10M  , PV10M  , PT2M   , PD2M   , PQ2M   , PZINV  , PBLH   , &
  & P10NU  , P10NV  , PUST   , &
- & PSSRFLTI,PEVAPSNW,PEVAPMU,PGUST  , KPBLTYPE,&
+ & PSSRFLTI,PEVAPSNW,PEVAPMU,PGUST  , PI10FGCV, KPBLTYPE,&
  ! Input tendencies
  & PTE0   , PQE0   , PLE0   , PIE0   , PAE0   , PVOM0  , PVOL0  , &
  ! OUTPUT TENDENCIES
@@ -38,7 +38,7 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
  ! DDH OUTPUTS
  & PDHTLS , PDHTSS , PDHTTS , PDHTIS, &
  & PDHCO2S, PDHVEGS, & 
- ! OPTIONAL
+ ! CO2 VEGETATION FLUX ADJUSTMENT COEFFICIENTS FROM BFAS 
  & PCGPP  , PCREC )
 
 !----compiled for Cray with -Oloop_info loop_trips=small----
@@ -222,6 +222,7 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 !    *PD2M*         DEW POINT TEMPERATURE AT 2M                   K
 !    *PQ2M*         SPECIFIC HUMIDITY AT 2M                       KG/KG
 !    *PGUST*        GUST AT 10 M                                  M/S
+!    *PI10FGCV*     GUST AT 10 M DUE TO DEEP CONVECTION           M/S
 !    *PBLH*         PBL HEIGHT (dry diagnostic based on Ri#)      M
 !    *PZINV*        PBL HEIGHT (moist parcel, not for stable PBL) M
 !    *PSSRFLTI*     NET SHORTWAVE RADIATION FLUX AT SURFACE, FOR
@@ -337,6 +338,7 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 !      A.Beljaars       Jan 2014   Add substep in module and control by LWDS
 !      A.Beljaars       26/02/2014 Add unstressed low vegetation for Pot Evap
 !      A. Agusti-Panareda 31/10/2013 GPP/REC flux adjustment coefficients
+!      A. Agusti-Panareda 10/06/2015 cleaning (GPP/REC flux adjustment coefficients)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -449,6 +451,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSSRFLTI(KLON,KTILES)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPMU(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGUST(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PI10FGCV(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KPBLTYPE(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PTE0(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PQE0(KLON,KLEV) 
@@ -497,8 +500,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(KLON,KLEVS,KDHVTTS+KDHFTTS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(KLON,KLEVI,KDHVTIS+KDHFTIS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHVEGS(KLON,KVTYPES,KDHVVEGS+KDHFVEGS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHCO2S(KLON,KVTYPES,KDHVCO2S+KDHFCO2S)
-REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL    :: PCGPP(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL    :: PCREC(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCGPP(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCREC(KLON)
 
 REAL(KIND=JPRB) ::    ZUSTRTI(KLON,KTILES),ZVSTRTI(KLON,KTILES),&
  & ZAHFSTI(KLON,KTILES),ZEVAPTI(KLON,KTILES),&
@@ -551,7 +554,7 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('VDFOUTER',0,ZHOOK_HANDLE)
-ASSOCIATE(LBFASCO2=>YREPHY%LBFASCO2, LVDFTRAC=>YREPHY%LVDFTRAC)
+ASSOCIATE(LVDFTRAC=>YREPHY%LVDFTRAC)
 
 !     ------------------------------------------------------------------
 
@@ -722,7 +725,6 @@ INNER_TIME_LOOP: DO JCNT=1,INVDF
 !*         2.2    CALL VDFMAIN EACH SMALL TIME STEP
 !                 ---------------------------------
 
-  IF (.NOT. LBFASCO2) THEN 
     CALL VDFMAIN ( CDCONF, &
      & KIDIA  , KFDIA  , KLON   , KLEV   , KLEVS  , NSTEP  , KTILES , KVTYPES, &
      & KTRAC  , KLEVSN , KLEVI  , KDHVTLS, KDHFTLS, KDHVTSS, KDHFTSS, &
@@ -746,48 +748,7 @@ INNER_TIME_LOOP: DO JCNT=1,INVDF
      & ZVDIS  , ZVDISG , PDISGW3D, ZAHFLEV, ZAHFLSB, ZFWSB  ,  PVAR,&
      & ZU10M  , ZV10M  , ZT2M   , ZD2M   , ZQ2M   , PZINV  , ZBLH   , &
      & Z10NU  , Z10NV  , ZUST   , &
-     & PSSRFLTI,ZEVAPSNW,ZEVAPMU,ZGUST  , KPBLTYPE,&
-     ! OUTPUT TENDENDCIES
-     & ZTE(1,1,J1)     , ZQE(1,1,J1)     , ZLE(1,1,J1)     , ZIE(1,1,J1)     , &
-     & ZAE(1,1,J1)     , ZVOM(1,1,J1)    , ZVOL(1,1,J1)    , ZTENC(1,1,1,J1) , &
-     & ZTSKE1 , &
-     ! UPDATED FIELDS FOR TILES
-     & ZUSTRTI, ZVSTRTI, ZAHFSTI, ZEVAPTI, ZTSKTI , &
-     & ZAHFTRTI, &
-      !-UPDATED FIELDS FOR VEGETATION TYPES
-     & ZANDAYVT,ZANFMVT,&
-     ! FLUX OUTPUTS
-     & ZDIFTS , ZDIFTQ , ZDIFTL , ZDIFTI , ZSTRTU , ZSTRTV , PTOFDU , PTOFDV ,&
-     & ZSTRSOU, ZSTRSOV,   ZKH  , &
-     & ZAN    , ZAG    , ZRD    , ZRSOIL_STR,ZRECO, ZCO2FLUX, & 
-     ! DDH OUTPUTS
-     & ZDHTLS , ZDHTSS , ZDHTTS , ZDHTIS, &
-     & ZDHCO2S, ZDHVEGS)
-  ELSE 
-    CALL VDFMAIN ( CDCONF, &
-     & KIDIA  , KFDIA  , KLON   , KLEV   , KLEVS  , NSTEP  , KTILES , KVTYPES, &
-     & KTRAC  , KLEVSN , KLEVI  , KDHVTLS, KDHFTLS, KDHVTSS, KDHFTSS, &
-     & KDHVTTS, KDHFTTS, KDHVTIS, KDHFTIS, &
-     & KDHVCO2S,KDHFCO2S,KDHVVEGS,KDHFVEGS,&
-     & ZTSPHY , KTVL   , KTVH   , KCNT   , PCVL   , PCVH,&
-     & PLAIL  , PLAIH  , PSNS   , PRSN   , PMU0   , PSIGFLT,&
-     & ZUM1   , ZVM1   , ZTM1   , ZQM1   , ZLM1   , ZIM1   , ZAM1   , ZCM1   , &
-     & PAPHM1 , PAPM1  , PGEOM1 , PGEOH  , PGELAT , ZTSKM1M, PTSAM1M, PWSAM1M, &
-     & PSSRFL , PSLRFL , PEMIS  , PHRLW  , PHRSW  , &
-     & PTSNOW , PTICE  , &
-     & PHLICE , PTLICE , PTLWML , &
-     & PSST   , KSOTY  , PFRTI  , PALBTI , PWLMX  , &
-     & PCHAR  , PUCURR , PVCURR ,PUSTOKES,PVSTOKES, &
-     & PTSKRAD, PCFLX  , &
-     & PSOTEU , PSOTEV , PSOBETA,&
-     & PTHKICE, PSNTICE, &
-     & LDNEMOLIMTHK, &
-     ! OUTPUT
-     & PZ0M   , PZ0H   , &
-     & ZVDIS  , ZVDISG , PDISGW3D, ZAHFLEV, ZAHFLSB, ZFWSB  ,  PVAR,&
-     & ZU10M  , ZV10M  , ZT2M   , ZD2M   , ZQ2M   , PZINV  , ZBLH   , &
-     & Z10NU  , Z10NV  , ZUST   , &
-     & PSSRFLTI,ZEVAPSNW,ZEVAPMU,ZGUST  , KPBLTYPE,&
+     & PSSRFLTI,ZEVAPSNW,ZEVAPMU,ZGUST   , PI10FGCV ,KPBLTYPE,&
      ! OUTPUT TENDENDCIES
      & ZTE(1,1,J1)     , ZQE(1,1,J1)     , ZLE(1,1,J1)     , ZIE(1,1,J1)     , &
      & ZAE(1,1,J1)     , ZVOM(1,1,J1)    , ZVOL(1,1,J1)    , ZTENC(1,1,1,J1) , &
@@ -804,8 +765,9 @@ INNER_TIME_LOOP: DO JCNT=1,INVDF
      ! DDH OUTPUTS
      & ZDHTLS , ZDHTSS , ZDHTTS , ZDHTIS, &
      & ZDHCO2S, ZDHVEGS, &
+     ! CO2 VEGETATION FLUX ADJUSTMENT COEFFICIENTS FROM BFAS
      & PCGPP=PCGPP  , PCREC=PCREC)
-  ENDIF
+
 !*         3.0    UPDATE STATE VARIABLES
 !                 ----------------------
 

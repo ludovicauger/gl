@@ -72,9 +72,7 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_statid) = transfer(statid,to_double)
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = -nvind   ! b2o_get_real(handle, 007001)
   hdr(iobs,i_numlev) = n_levels
-  hdr(iobs,i_sensor) = nvind
   hdr(iobs,i_retrtype) = b2o_get_int(handle, 033039)
 
   level_loop: do k=1,n_levels
@@ -90,7 +88,6 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_varno) = g_bend_angle
     body(jobs,j_vertco_type) = g_imp_param
     body(jobs,j_press) = b2o_get_real(handle, 007040, rank=k)
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = b2o_get_real(handle, 015037, rank=k)
 
   end do level_loop

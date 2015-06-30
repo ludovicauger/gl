@@ -34,7 +34,10 @@
 #   24-Jan-2014 C. Payan    add notes on mpifort settings on MF BULL machine
 #   19-Feb-2014 J. de Kloe  add -ansi flag for gcc
 #   09-Apr-2014 J. de Kloe  add AEOLUS2B_USEDEBUGFLAGS env setting
-#
+#   24-Feb-2015 J. de Kloe  replace -ansi by -std=c99 to enable compilation
+#                           of ee-cfi v4.7 header files
+#   05-Mar-2015 J. de Kloe  use -std=gnu99
+#   
 ##############################################################
 
 ##############################################################
@@ -286,7 +289,13 @@ case "LINUX":
 
   # settings specific for the gcc compiler
   if ( ${CC} == "gcc") then
-     set CFLAGS   = "${CFLAGS} -ansi"
+     # set CFLAGS   = "${CFLAGS} -std=c99"
+     set CFLAGS   = "${CFLAGS} -std=gnu99"
+     # std=c99 generates a warning on the gethostname() function in c
+     # since that strictly is not part of the c99 standard. To suppress
+     # this use -std=gnu99.
+     # See this discussion for details:
+     # http://stackoverflow.com/questions/3355298/unistd-h-and-c99-on-linux
   endif
 
   # settings specific for the pgf90 compiler

@@ -73,6 +73,7 @@ USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMLIMB,  ONLY : ROC_MAX, ROC_MIN, RUNDUL_MAX
 
 IMPLICIT NONE
@@ -178,7 +179,7 @@ DO I = 1, KLEN
        
   DO I_K = MLNKH2B(I),MLNKH2B(I+1) - 1
      
-    IF (K_IVNMRQ(I,I_L) == NVNUMB(76)) THEN
+    IF (K_IVNMRQ(I,I_L) == VARNO%BEND_ANGLE) THEN
 
 ! copy the impact parameter value
       
@@ -273,7 +274,7 @@ DO I = 1, KLEN
        
   DO I_K = MLNKH2B(I),MLNKH2B(I+1) - 1
      
-    IF (K_IVNMRQ(I,I_L) == NVNUMB(76)) THEN
+    IF (K_IVNMRQ(I,I_L) == VARNO%BEND_ANGLE) THEN
 
        IF (Z_ALPHA(J) == RMDI .OR. Z_PWT(J) == RMDI) THEN
        
@@ -326,7 +327,7 @@ DO I = 1, KLEN
      J=1
      I_L=1
      DO I_K = MLNKH2B(I),MLNKH2B(I+1) - 1
-       IF (K_IVNMRQ(I,I_L) == NVNUMB(76)) THEN
+       IF (K_IVNMRQ(I,I_L) == VARNO%BEND_ANGLE) THEN
          ! copy the geopotential height value and QC check
          Z_ZGT(J) = SATBODY(I_K,MDB_OBS_ZVALUE_AT_ROBODY)
          IF (Z_ZGT(J) < -1.E3 .OR. Z_ZGT(J) > 8.E4) Z_ZGT(J) = RMDI

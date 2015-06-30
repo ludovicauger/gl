@@ -1,7 +1,7 @@
 Interface
   Subroutine RTTVI(                                                           &
      & knproc,kmyproc, kerr,                                                  &
-     & nrttovid, linterp, nlev, nmxchan,                                      &
+     & nrttovid, nlev, nmxchan,                                      &
      & satcoef, platform, satellite, instrument,                              &
      & numchans, ivch,                                                        &
      & pifs_top, ntoplevels,                                                  &
@@ -14,7 +14,6 @@ Interface
   ! Subroutine arguments
   ! scalar arguments with intent(in):
   Integer(Kind=jpim), Intent(in) :: nrttovid ! number of RTTOV ids  requested
-  Logical, Intent(in) :: linterp  ! T - RTTOV-internal interpolation used
   Integer(Kind=jpim), Intent(in) :: nlev   ! number of RTTOV levels catered for
   Integer(Kind=jpim), Intent(in) :: nmxchan  ! Maximum number of channels requested
   ! RTTOV id is defined by 3 numbers:

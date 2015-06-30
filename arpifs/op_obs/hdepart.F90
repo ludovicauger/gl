@@ -1,4 +1,4 @@
-SUBROUTINE HDEPART(KDOBS,KLEN,KDBDY,KMXBDY,KTYPE,&
+SUBROUTINE HDEPART(KDOBS,KDBDY,KMXBDY,KTYPE,&
  & KCMBDY,KVNM,PHOFX)  
 
 !**** *HDEPART* - Compute and save departures
@@ -12,10 +12,9 @@ SUBROUTINE HDEPART(KDOBS,KLEN,KDBDY,KMXBDY,KTYPE,&
 
 !**   INTERFACE
 !     ---------
-!     *CALL* *HDEPART(KDOBS,KLEN,KDBDY,KTYPE,
+!     *CALL* *HDEPART(KDOBS,KDBDY,KTYPE,
 !                     KCMBDY,KVNM,PHOFX)*
-!     WHERE KDOBS = First dimension, observations
-!           KLEN  = Actual number of observations
+!     WHERE KDOBS = Number of observations
 !           KDBDY = Second dimension, data
 !           KMXBDY= Actual maximum number of data.
 !           KTYPE = Code type for TOVS, AIREP type
@@ -64,13 +63,13 @@ USE YOMLUN   , ONLY : NULERR
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMCOSJO , ONLY : LADJOBS
 USE TESTVAR_MIX, ONLY: LTWINTRUTH, TWINDEPART, LTESTADJH
+USE VARNO_MODULE, ONLY : VARNO
 USE QALORI   , ONLY : LVARSIGO
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDOBS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXBDY 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCMBDY(KDOBS) 
@@ -109,7 +108,7 @@ ENDIF
 !*                THIS LOOP VECTORIZES (on Fujitsu)
 
 
-DO IBODY=1,MLNKH2B(KLEN+1)-1
+DO IBODY=1,MLNKH2B(KDOBS+1)-1
 
 !*          1.2   The observations
   JOBS = MBODYJOBS(IBODY)
@@ -117,7 +116,7 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
 
     IIVNM=KVNM(JOBS,JBODY)
     IF(IIVNM <= 0) CYCLE   ! iivnm=-iivnm is no absorbing as iivnm=0, useful for scat wind bodies
-    IF(IIVNM == NVNUMB(97)) CYCLE      ! SMOS brightness temp
+    IF(IIVNM == VARNO%BT_REAL) CYCLE      ! SMOS brightness temp
 
 !*          1.2.1 Pick up observed value, bias and obs error
 !                 As well as VarQC parameters
@@ -136,44 +135,44 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
     ENDIF
     IF(LOBSTL) THEN
       ZBIAS=0.0_JPRB
-    ELSEIF(IIVNM == NVNUMB(50)      ) THEN   ! brightness temp.
+    ELSEIF(IIVNM == VARNO%RAWBT      ) THEN   ! brightness temp.
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(68)) THEN   ! reo3 O3
+    ELSEIF(IIVNM == VARNO%O3LAY) THEN   ! reo3 O3
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(80)) THEN   ! reo3 NOx
+    ELSEIF(IIVNM == VARNO%CHEM1) THEN   ! reo3 NOx
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(81)) THEN   ! reo3 SO2
+    ELSEIF(IIVNM == VARNO%CHEM2) THEN   ! reo3 SO2
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(82)) THEN   ! reo3 CO
+    ELSEIF(IIVNM == VARNO%CHEM3) THEN   ! reo3 CO
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(83)) THEN   ! reo3 For
+    ELSEIF(IIVNM == VARNO%CHEM4) THEN   ! reo3 For
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(84)) THEN   ! reo3 GO3
+    ELSEIF(IIVNM == VARNO%CHEM5) THEN   ! reo3 GO3
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(94)) THEN   ! reo3 co2
+    ELSEIF(IIVNM == VARNO%GHG1) THEN   ! reo3 co2
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(95)) THEN   ! reo3 ch4
+    ELSEIF(IIVNM == VARNO%GHG2) THEN   ! reo3 ch4
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(79)      ) THEN   ! limb radiances
+    ELSEIF(IIVNM == VARNO%LIMB_RADIANCE      ) THEN   ! limb radiances
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB( 6)      ) THEN   ! TCWV observations
+    ELSEIF(IIVNM == VARNO%PWC      ) THEN   ! TCWV observations
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB( 8).AND.&
+    ELSEIF(IIVNM == VARNO%T.AND.&
    &       KTYPE == NAIREP          ) THEN   ! AIREP T observations
       IF(LBC_AIREP)                     THEN
         ZBIAS=ROBODY(IBODY,MDBTORB)
       ELSE
         ZBIAS=0.0_JPRB
       ENDIF
-    ELSEIF(IIVNM == NVNUMB(78)) THEN   ! aerosol optical depth (AOD)
+    ELSEIF(IIVNM == VARNO%AEROD) THEN   ! aerosol optical depth (AOD)
        ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(100)) THEN   ! ln(RR+eps) observations
+    ELSEIF(IIVNM == VARNO%LNPRC) THEN   ! ln(RR+eps) observations
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(47) .AND. LBC_SFCOBS_PS) THEN   ! surface pressure observations
+    ELSEIF(IIVNM == VARNO%PS .AND. LBC_SFCOBS_PS) THEN   ! surface pressure observations
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(75) .AND. LBC_SFCOBS_APD) THEN   ! GPS APD (or ZTD)
+    ELSEIF(IIVNM == VARNO%APDSS .AND. LBC_SFCOBS_APD) THEN   ! GPS APD (or ZTD)
       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == NVNUMB(86)) THEN   ! fine mode aerosol optical depth (RAO)
+    ELSEIF(IIVNM == VARNO%RAO) THEN   ! fine mode aerosol optical depth (RAO)
        ZBIAS=ROBODY(IBODY,MDBTORB)
     ELSE
       ZBIAS=0.0_JPRB
@@ -204,7 +203,7 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
       IF(NCONF == 131 .AND. .NOT.LOBSREF.AND.ZDEP /= RMDI .AND. LOBSTL) THEN
 
         ! set the departure to ZERO for GPSRO when hi-res dep. missing
-        IF (IIVNM == NVNUMB(76) .AND. ROBODY(IBODY,MDBIFC1(NUPTRA+1)) == RMDI) THEN 
+        IF (IIVNM == VARNO%BEND_ANGLE .AND. ROBODY(IBODY,MDBIFC1(NUPTRA+1)) == RMDI) THEN 
            ZDEP = 0.0_JPRB
         ELSE
            ZDEP = ZDEP-ZOBSV+ROBODY(IBODY,MDBIFC1(NUPTRA+1))
@@ -219,7 +218,7 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
 ! add zdep in mdb_q2_at_radar_body for screening
     IF (LSCREEN.AND..NOT.LECMWF) THEN
       ICDTYP(JOBS) = ROBHDR(JOBS, MDBOTP)
-      IF (IIVNM == NVNUMB(5) .AND. ICDTYP(JOBS) == NRADAR) THEN
+      IF (IIVNM == VARNO%RH .AND. ICDTYP(JOBS) == NRADAR) THEN
         SATBODY(IBODY-1, MDB_Q2_AT_RADAR_BODY)=ZDEP
       ENDIF
     ENDIF

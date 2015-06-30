@@ -105,6 +105,10 @@ module L2BC_DataStructure
   !  06-Dec-2012 J. de Kloe fix 2 typos in AsciiWrite_L2BC_BRC_DataStruct
   !  25-Feb-2014 J. de Kloe remove unused variable and add explicit int()
   !  13-May-2014 J. de Kloe ensure input string length is variable
+  !  04-Nov-2014 J. de Kloe add baseline field (see AE-IPF-178)
+  !  05-Mar-2015 J. de Kloe some extra safety checks on dsr index inputs
+  !  12-Mar-2015 J. de Kloe adjust the new safety checks to allow for empty
+  !                         datasets (this is a valid condition)
   !
   !  #]
   !  #[ modules used
@@ -196,7 +200,7 @@ module L2BC_DataStructure
                               maxlen_IntAs, SetIntAs_or_missing
   USE numerics, only: r8_, missing_indicator_real
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
-                          error_reading_file
+                          error_reading_file, error_program_usage
   USE Compiler_Features, only: newline
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE AeolusConstants, only: N_range_gates
@@ -858,6 +862,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteMeasMap: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteMeasMap: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+       
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -888,6 +913,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteMieGrouping: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteMieGrouping: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+       
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -917,6 +963,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteRayleighGrouping: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteRayleighGrouping: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -947,6 +1014,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteMieGeoloc: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteMieGeoloc: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+       
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -976,6 +1064,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteRayleighGeoloc: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteRayleighGeoloc: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+          
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -1006,6 +1115,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteAMDPCD: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteAMDPCD: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+       
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -1035,6 +1165,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteMeasPCD: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteMeasPCD: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -1065,6 +1216,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteMieWindPCD: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteMieWindPCD: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -1094,6 +1266,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index WriteRayleighWindPCD: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteRayleighWindPCD: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+       
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -1126,6 +1319,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteMieWinds: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteMieWinds: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+       
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -1155,6 +1369,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteRayleighWinds: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteRayleighWinds: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+       
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -1184,6 +1419,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteMieProfiles: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteMieProfiles: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+       
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -1215,6 +1471,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteRayleighProfiles: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteRayleighProfiles: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -1248,6 +1525,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteMieAssimPCD: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteMieAssimPCD: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+       
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -1278,6 +1576,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteRayleighAssimPCD: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteRayleighAssimPCD: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -1308,6 +1627,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteMieVecWind: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteMieVecWind: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -1337,6 +1677,27 @@ contains
           dsr1 = 1
           dsr2 = s
        end if
+
+       ! safety checks
+       if (s .gt. 0) then
+          if ( (dsr1 .lt. 1) .or. (dsr1 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr1
+             call logmsg(log_error, &
+                         'invalid dsr1 index for WriteRayleighVecWind: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+          if ( (dsr2 .lt. 1) .or. (dsr2 .gt. s) ) then
+             write(text_dsr,*,err=999) dsr2
+             call logmsg(log_error, &
+                         'invalid dsr2 index for WriteRayleighVecWind: '//&
+                         trim(adjustl(text_dsr)))
+             error_flag = error_program_usage
+             return
+          end if
+       end if
+
        do dsr=dsr1,dsr2
           write(text_dsr,*,err=999) dsr
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
@@ -2133,6 +2494,7 @@ contains
   !  #]
   subroutine Fill_Remaining_L2BC_MPH_Items(MPH, FH, System, &
                                            Ref_Doc, Software_Ver, &
+                                           Baseline, &
                                            DateTimeStart, DateTimeStop, &
                                            error_flag, L2C_flag)
   !  #[
@@ -2142,6 +2504,7 @@ contains
     character(len=*),   intent(in) :: System     ! maxlen=19
     character(len=*),   intent(in) :: Ref_Doc ! maxlen=23
     character(len=*),   intent(in) :: Software_Ver ! maxlen=14
+    character(len=*),   intent(in) :: Baseline ! maxlen=4
     TYPE(DateTimeType), intent(in) :: DateTimeStart ! struct(YYYY,MM,DD)
     TYPE(DateTimeType), intent(in) :: DateTimeStop  ! struct(YYYY,MM,DD)
     integer,            intent(out) :: error_flag 
@@ -2181,8 +2544,9 @@ contains
     proc_center             = System(1:maxlen_Proc_Center)
     ! Proc_Time ! is filled using computer clock
     software_version_auxpar = Software_Ver
-    ! Spare 2
 
+    ! Spare 2 is replaced by baseline which is an input for this routine
+    
     ! Sensing_Start/Stop are copied from the L1B values
     ! but we need to redefine this in case only a selection
     ! of the L1B BRC's is processed.
@@ -2223,11 +2587,11 @@ contains
     end if
 
     call Fill_MPH_items(MPH, product, proc_stage, ref_doc, proc_center, &
-                        software_version_L2BP, product_err, &
+                        software_version_L2BP, Baseline, product_err, &
                         tot_size, sph_size, num_DSD, num_data_sets, &
                         DateTimeStart, DateTimeStop, error_flag)
     IF (error_flag .ne. no_error) return
-    call logmsg(log_debug,'Fill_L2BC_Headers: Filled MPH')
+    print *,'Fill_L2BC_Headers: Filled MPH'
 
   end subroutine Fill_Remaining_L2BC_MPH_Items
 
@@ -2334,7 +2698,7 @@ contains
          error_flag)
 
     IF (error_flag .ne. no_error) return
-    call logmsg(log_debug,'Fill_L2B_Headers: Filled L2B items in L2BC_SPH')
+    print *,"Fill_L2B_Headers: Filled L2B items in L2BC_SPH"
 
   end subroutine Fill_L2B_SPH
     !  #]
@@ -2380,7 +2744,7 @@ contains
          int(Num_Invalid_Cloud_Winds_L2C_Ray,IntAul), &
          error_flag)
     IF (error_flag .ne. no_error) return
-    call logmsg(log_debug,'Fill_L2B_Headers: Filled L2C items in L2BC_SPH')
+    print *,"Fill_L2B_Headers: Filled L2C items in L2BC_SPH"
 
   end subroutine Fill_L2C_SPH
   !  #]

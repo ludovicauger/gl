@@ -95,6 +95,9 @@ module EE_CFI_Datatypes
   !  10-Feb-2012 J. de Kloe adapt interface statements to F90 standard
   !  28-Feb-2014 J. de Kloe adapt to rename in directbinaryio
   !  08-Apr-2014 J. de Kloe adapt to rename in directbinaryio
+  !  11-Mar-2015 J. de Kloe update end-of-mission xml datetime constant
+  !                         and add exception for start-of-mission xml
+  !                         datetime constant.
   !
   !  #]
   !  #[ Modules used
@@ -328,7 +331,7 @@ module EE_CFI_Datatypes
   character(len=*), parameter :: DateTime_StartOfMission_XML = &
                                  "UTC=0000-00-00T00:00:00"
   character(len=*), parameter :: DateTime_EndOfMission_XML = &
-                                 "UTC=9999-99-99T99:99:99"
+                                 "UTC=9999-12-31T23:59:59"
 
   integer, parameter :: c_bytelen_DateTime = &
        c_bytelen_IntAl + 2*c_bytelen_IntAul ! = 3*4=12
@@ -3219,11 +3222,11 @@ contains
     call init_time(time)
 
     ! return when datetime is missing
-    ! note that the xml missing indicator currently is just an empty
-    ! string, so having the old or the new format does not make
-    ! any difference here.
-    IF (trim(DateTime_XML) .eq. trim(missing_DateTime_XML)) return
+    if (trim(DateTime_XML) .eq. trim(missing_DateTime_XML)) return
 
+    ! return on StartOfMission code
+    if (trim(DateTime_XML) .eq. trim(DateTime_StartOfMission_XML)) return
+    
     ! allow empty DateTime fields (which need no conversion!)
     ! this will happen a lot during development of the L2BP
     !IF (len_trim(DateTime_XML) .eq. 0) return

@@ -89,7 +89,6 @@ TYPE TYPE_CONFIG
   INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
   INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
   LOGICAL            :: LRESET            ! flag to reset parameters
-  LOGICAL            :: LLMODE            ! flag for mode correction
 END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
@@ -102,7 +101,6 @@ LOGICAL            :: LBC_AIRCT, LBC_CODAR, LBC_COLBA, LBC_AMDAR, LBC_ACARS, &
 INTEGER(KIND=JPIM) :: NBG_AIRCT, NBG_CODAR, NBG_COLBA, NBG_AMDAR, NBG_ACARS, &
                     & NBG_TAMDR
 LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
-LOGICAL            :: LMODE              ! Correct pdf mode rather than mean
 INTEGER(KIND=JPIM) :: NCSTART_AIREP      ! Global cold start configuration
 
 NAMELIST /NAMVARBC_AIREP/ YCONFIG, &
@@ -111,7 +109,7 @@ NAMELIST /NAMVARBC_AIREP/ YCONFIG, &
                       & LBC_AIRCT, LBC_CODAR, LBC_COLBA, LBC_AMDAR, LBC_ACARS, &
                       & NBG_AIRCT, NBG_CODAR, NBG_COLBA, NBG_AMDAR, NBG_ACARS, &
                       & LBC_TAMDR, NBG_TAMDR, &
-                      & LCONST, LMODE, NCSTART_AIREP
+                      & LCONST, NCSTART_AIREP
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -158,7 +156,6 @@ DO IS = 1, SIZE(YCONFIG,1)
   YCONFIG(IS)%LLCONST(:)   = .FALSE.       ! keep this parameter fixed
   YCONFIG(IS)%QCPARMS      = (/999.0_JPRB,30.0_JPRB/)  ! quality control parameters
   YCONFIG(IS)%NBGSTDV      = 0             ! background constraint
-  YCONFIG(IS)%LLMODE       = .FALSE.       ! correct mode of pdf, rather than mean
 ENDDO
 
 YCONFIG(1)%NAME    = 'AIRCT'
@@ -216,10 +213,6 @@ LCOLDSTART_AIREP = .FALSE. ! If this is true, then force cold-start
 ! -----------------------
 LCONST = .FALSE.
 
-! Correct mode rather than mean:
-! -----------------------------
-LMODE = .FALSE.
-
 ! Cold start option:
 ! ------------------
 NCSTART_AIREP = CSTART_ZERO
@@ -244,7 +237,6 @@ YCONFIG(6)%NBGSTDV = NBG_TAMDR
 
 DO IS = 1, SIZE(YCONFIG,1)
   YCONFIG(IS)%LLCONST(:) = LCONST
-  YCONFIG(IS)%LLMODE     = LMODE
   YCONFIG(IS)%NCSTART    = NCSTART_AIREP
 ENDDO
 

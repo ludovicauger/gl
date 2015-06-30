@@ -87,7 +87,6 @@ TYPE TYPE_CONFIG
   INTEGER(KIND=JPIM) :: NBGSTDV_NDAYS     ! minimum #days for bkg constraint
   INTEGER(KIND=JPIM) :: NBGSTDV_MIN       ! minimum eqv #obs for bkg constraint
   LOGICAL            :: LRESET            ! flag to reset parameters
-  LOGICAL            :: LLMODE            ! flag for mode correction
 END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
@@ -97,8 +96,7 @@ TYPE(TYPE_CONFIG)  :: YCONFIG(1:2)        ! PS and APD
 LOGICAL            :: LBC_SFCOBS, &
                     & LBC_SFCOBS_PS,        LBC_SFCOBS_APD, &
                     & LCOLDSTART_SFCOBS, &
-                    & LCONST_PS,            LCONST_APD, &
-                    & LMODE_PS,             LMODE_APD
+                    & LCONST_PS,            LCONST_APD
 INTEGER(KIND=JPIM) :: NBG_SFCOBS_MIN_PS,    NBG_SFCOBS_MIN_APD, &
                     & NBG_SFCOBS_NDAYS_PS,  NBG_SFCOBS_NDAYS_APD
 
@@ -106,7 +104,6 @@ NAMELIST /NAMVARBC_SFCOBS/ YCONFIG, &
                     & LBC_SFCOBS_PS,        LBC_SFCOBS_APD, &
                     & LCOLDSTART_SFCOBS, &
                     & LCONST_PS,            LCONST_APD, &
-                    & LMODE_PS,             LMODE_APD, &
                     & NBG_SFCOBS_MIN_PS,    NBG_SFCOBS_MIN_APD, &
                     & NBG_SFCOBS_NDAYS_PS,  NBG_SFCOBS_NDAYS_APD
 !-----------------------------------------------------------------------
@@ -189,11 +186,6 @@ LBC_SFCOBS_APD = .FALSE. ! If this is false then no variational bias correction 
 LCONST_PS  = .FALSE.
 LCONST_APD = .FALSE.
 
-! Correct mode rather than mean:
-! -----------------------------
-LMODE_PS  = .FALSE.
-LMODE_APD = .FALSE.
-
 ! Equivalent number of obs for doing half the work
 ! ------------------------------------------------
 NBG_SFCOBS_MIN_PS  = 6
@@ -216,13 +208,11 @@ IF (.NOT. (LBC_SFCOBS_PS))  YCONFIG(IC)%NPARAM = 0
 YCONFIG(IC)%NBGSTDV_NDAYS = NBG_SFCOBS_NDAYS_PS
 YCONFIG(IC)%NBGSTDV_MIN   = NBG_SFCOBS_MIN_PS
 YCONFIG(IC)%LLCONST(:)    = LCONST_PS
-YCONFIG(IC)%LLMODE        = LMODE_PS
 IC = IC + 1
 IF (.NOT. (LBC_SFCOBS_APD)) YCONFIG(IC)%NPARAM = 0
 YCONFIG(IC)%NBGSTDV_NDAYS = NBG_SFCOBS_NDAYS_APD
 YCONFIG(IC)%NBGSTDV_MIN   = NBG_SFCOBS_MIN_APD
 YCONFIG(IC)%LLCONST(:)    = LCONST_APD
-YCONFIG(IC)%LLMODE        = LMODE_APD
 
 ! Override settings for individual predictors: (yconfig)
 ! ---------------------------------------------------

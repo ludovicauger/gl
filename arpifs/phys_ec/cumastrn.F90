@@ -371,8 +371,7 @@ CALL CUBASEN &
  & ZTENH,    ZQENH,    PGEOH,    PAPH,&
  & PQHFL,    PAHFS,    ZKMFL,&
  & PTEN,     PQEN,     PQSEN,    PGEO,&
- & PUEN,     PVEN,&
- & PTU,      PQU,      PLU,      ZUU,      ZVU,    ZKINEU,   ZWUBASE,&
+ & PTU,      PQU,      PLU,      ZKINEU,   ZWUBASE,&
  & ILAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC,&
  & ICTOP0,   IDPL,     PCAPE )   
 
@@ -590,10 +589,9 @@ IF(LMFDD) THEN
   CALL CUDLFSN &
    & ( KIDIA,    KFDIA,    KLON,    KLEV,&
    & KCBOT,    KCTOP,    LDCUM,&
-   & ZTENH,    ZQENH,    PUEN,     PVEN,&
-   & PTEN,     PQSEN,    PGEO,&
+   & ZTENH,    ZQENH,    PTEN,     PQSEN,    PGEO,&
    & PGEOH,    PAPH,     PTU,      PQU,&
-   & ZUU,      ZVU,      ZMFUB,    ZRFL,&
+   & ZMFUB,    ZRFL,&
    & ZTD,      ZQD,&
    & PMFD,     ZMFDS,    ZMFDQ,    ZDMFDP,&
    & IDTOP,    LLDDRAF )  

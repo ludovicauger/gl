@@ -43,6 +43,9 @@ module JobOrder_DataStructure
   ! 15-Apr-2014 J. de Kloe  add Regexp based filename matching
   ! 01-May-2014 J. de Kloe  ensure dir listing is sorted in
   !                         jo_get_input_path_and_filename
+  ! 03-Nov-2014 J. de Kloe  implement new baseline, as required by AE-IPF-178
+  ! 02-Dec-2014 J. de Kloe  ensure baseline field can hold upto 29 characters
+  !                         as is added as changed requirement to AE-IPF-178
   !
   !  #]
   !  #[ Modules used:
@@ -101,6 +104,9 @@ module JobOrder_DataStructure
   integer, parameter :: maxlen_jobdatetime  = 21
   ! format "YYYYMMDD_HHMMSSSSSSSS"
   ! (remark: this differs from the XML and the KVT datetime definition ...)
+  integer, parameter :: maxlen_baseline     =  29
+  ! 29 is the max. length allowed by the KVT field in all the MPH sections
+  ! See AR: AE-IPF-178
 
   TYPE Global_Configuration_type
      character(len=maxlen_proc_name)    :: Processor_Name
@@ -116,6 +122,8 @@ module JobOrder_DataStructure
      ! Config_Files: since we don't intent to use multiple config spaces
      character(len=maxlen_jobdatetime)  :: Sensing_Time_Start
      character(len=maxlen_jobdatetime)  :: Sensing_Time_Stop
+     ! new baseline as required by AE-IPF-178
+     character(len=maxlen_baseline)     :: Baseline
   END TYPE Global_Configuration_type
   !  #]
   !  #[ declarations needed for Proc_Instructions
@@ -240,7 +248,8 @@ contains
     Global_Configuration%Processing_Station(:)  = ' '
     Global_Configuration%Sensing_Time_Start(:)  = ' '
     Global_Configuration%Sensing_Time_Stop(:)   = ' '
-    
+    Global_Configuration%Baseline(:)            = ' '
+
   end subroutine Init_Global_Configuration
 
     !  #]
@@ -315,6 +324,11 @@ contains
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Sensing_Time_Stop   = "//trim(txt)
+
+    txt = Global_Configuration%Baseline
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Baseline            = "//trim(txt)
 
     return
 
@@ -418,6 +432,25 @@ contains
     text = check_length_xml_item(text,path,&
                       maxlen_jobdatetime,"Get_Global_Config_from_xml_tree")
     Global_Configuration%Sensing_Time_Stop = text(1:maxlen_jobdatetime)
+
+    path = trim(xml_path)//&
+         "/Dynamic_Processing_Parameters/Processing_Parameter/Name"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    text = check_length_xml_item(text,path,&
+                      len("Baseline"),"Get_Global_Config_from_xml_tree")
+    if (trim(text) .ne. "Baseline") then
+       error_flag = error_xml
+       return
+    end if
+
+    path = trim(xml_path)//&
+         "/Dynamic_Processing_Parameters/Processing_Parameter/Value"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    text = check_length_xml_item(text,path,&
+                      maxlen_baseline,"Get_Global_Config_from_xml_tree")
+    Global_Configuration%Baseline = text(1:maxlen_baseline)
 
   end subroutine Get_Global_Config_from_xml_tree
     !  #]
@@ -579,6 +612,8 @@ contains
                                  problem_found)
 
 !    IF (problem_found) error_flag = error_reading_file
+
+    ! how to check the baseline value?
 
   end subroutine Check_Global_Configuration
     !  #]

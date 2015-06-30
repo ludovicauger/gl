@@ -88,6 +88,8 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        R J Hogan (June 2014) Added approx LW and SW updates
 !        R J Hogan (Nov  2014) Added centred-time solar zenith angle
 !        A. Bozzo (Oct 2014) new switch for the revised version of the UV processor
+!        R J Hogan (15 Apr 2015) Added LMannersSwUpdate
+!        R J Hogan (24 Apr 2015) Added LAverageSZA
 !        R. El Khatib 27-Apr-2015 dummy init. if NWS==1
 ! End Modifications
 !-------------------------------------------------------------------------------
@@ -228,8 +230,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL, POINTER :: LERAD1H, LEPO3RA, LONEWSW, LCCNL, LCCNO, LRAYL, LRRTM, &
  & LSRTM, LHVOLCA, LNEWAER, LDIFFC, LEMODAL, LNOTROAER, LETRACGMS, LAERCLIM, &
  & LAERVISI, LAERADJDU, LAERADCLI, LPERPET, LVOLCSPEC, LVOLCDAMP, LECO2VAR, &
- & LHGHG, LUVPROC, LUVTDEP, LUVDBG, LEDBUG, LESO4HIS, LDIAGFORCING, LUVAERP, &
- & LAPPROXLWUPDATE, LAPPROXSWUPDATE, LCENTREDTIMESZA, LECSRAD, LECOMPGRID
+ & LHGHG, LUVPROC, LUVTDEP, LUVDBG, LEDBUG, LESO4HIS, &
+ & LDIAGFORCING, LUVAERP, LAPPROXLWUPDATE, LAPPROXSWUPDATE, &
+ & LCENTREDTIMESZA, LMANNERSSWUPDATE, LAVERAGESZA, LECSRAD, LECOMPGRID
 
 INTEGER(KIND=JPIM), POINTER :: NICEOPT, NLIQOPT, NSWICEOPT, NLWICEOPT, NSWLIQOPT, &
  & NLWLIQOPT,  NMCICA, NRADIP, NRADLP, &
@@ -240,7 +243,7 @@ INTEGER(KIND=JPIM), POINTER :: NICEOPT, NLIQOPT, NSWICEOPT, NLWICEOPT, NSWLIQOPT
 
 REAL(KIND=JPRB), POINTER :: RVOLCSPEC(:), RCCNSEA, RCCNLND, RPERTOZ, RLWINHF, &
  & RSWINHF, RRE2DE, RMINICE, RUVLAM(:), RMUZUV, RCCO2, RCCH4, RCN2O, RCCFC11, RCCFC12, &
- & RAESHSS, RAESHDU, RAESHOM, RAESHBC, RAESHSU
+ & RAESHSS, RAESHDU, RAESHOM, RAESHBC, RAESHSU, LTRBKG
 
 #include "naerad.nam.h"
 #include "naercli.nam.h"
@@ -383,6 +386,10 @@ LECSRAD         => YRERAD%LECSRAD
 LAPPROXLWUPDATE => YRERAD%LAPPROXLWUPDATE
 LAPPROXSWUPDATE => YRERAD%LAPPROXSWUPDATE
 LCENTREDTIMESZA => YRERAD%LCENTREDTIMESZA
+LMANNERSSWUPDATE=> YRERAD%LMANNERSSWUPDATE
+LAVERAGESZA     => YRERAD%LAVERAGESZA
+
+LTRBKG          => YRERAD%LTRBKG
 NSWICEOPT       => YRERAD%NSWICEOPT
 NSWLIQOPT       => YRERAD%NSWLIQOPT
 NLWICEOPT       => YRERAD%NLWICEOPT
@@ -437,11 +444,13 @@ LAPPROXLWUPDATE = .TRUE.
 ! If TRUE, at each gridpoint/timestep correct the shortwave net flux
 ! profile according to the local value of surface albedo, which at
 ! coasts can be different from the value used in the radiation scheme
-! at coarser resolution.  Also implement the Manners et al. (2009)
-! correction for the change in direct-beam path length through the
-! atmosphere due to change in solar position with time between
-! radiation calls.
+! at coarser resolution. 
 LAPPROXSWUPDATE = .TRUE.
+
+! Implement the Manners et al. (2009) correction for the change in
+! direct-beam path length through the atmosphere due to change in
+! solar position with time between radiation calls.
+LMANNERSSWUPDATE = .TRUE.
 
 ! The solar zenith angle "PMU0" used to compute incoming solar
 ! radiation is computed at timestep n+1/2, to most accurately evolve
@@ -454,6 +463,17 @@ LAPPROXSWUPDATE = .TRUE.
 ! the next timestep and is not equal to PMU0. Setting the following to
 ! TRUE corrects this behaviour.
 LCENTREDTIMESZA = .TRUE.
+
+! The solar zenith angle is computed as an average over the time
+! interval in which it is used.  Thus PMU0 is computed as an average
+! over model timestep n to n+1, which minimizes the variations in
+! incoming solar radiation that can occur if a discrete time
+! (typically n+1/2) is used. Similarly, PMU0M is computed as an
+! average over the radiation timestep, which minimizes the variations
+! of atmospheric solar absorption and fluxes that can occur if a
+! discrete time is used.  Note that if this flag is TRUE then
+! LCentredTimeSZA must also be TRUE.
+LAVERAGESZA = .TRUE.
 
 !- Use variable ozone instead of climatology (for CMIP5 runs)
 LEO3VAR=.FALSE.
@@ -580,6 +600,9 @@ RAESHDU=1000._JPRB
 RAESHOM=1000._JPRB
 RAESHBC=1000._JPRB
 RAESHSU=1000._JPRB
+!-- factor to define the tropospheric background. Default (as in the Tegen clim 0.03)
+LTRBKG=0.03_JPRB
+
 !-- spectral map for aerosol properties
 NSPMAPL = (/ 1, 1, 2, 2, 2, 3, 4, 3, 3, 5, 5, 5, 5, 5, 5, 5 /)
 NSPMAPS = (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 /)
@@ -1949,10 +1972,12 @@ IF (LOUTPUT) THEN
       WRITE(UNIT=KULOUT,FMT='('' READ GISS DATA FROM CVOLCDATA: '',A)') TRIM(CVOLCDATA)
     ENDIF
   ENDIF
-  WRITE(UNIT=KULOUT,FMT='('' LDIAGFORCING = '',L5)')LDIAGFORCING
-  WRITE(UNIT=KULOUT,FMT=*) 'LApproxLwUpdate =', LApproxLwUpdate
-  WRITE(UNIT=KULOUT,FMT=*) 'LApproxSwUpdate =', LApproxSwUpdate
-  WRITE(UNIT=KULOUT,FMT=*) 'LCentredTimeSZA =', LCentredTimeSZA
+  WRITE(UNIT=KULOUT,FMT='('' LDIAGFORCING =    '',L5)') LDIAGFORCING
+  WRITE(UNIT=KULOUT,FMT='('' LApproxLwUpdate = '',L5)') LApproxLwUpdate
+  WRITE(UNIT=KULOUT,FMT='('' LApproxSwUpdate = '',L5)') LApproxSwUpdate
+  WRITE(UNIT=KULOUT,FMT='('' LMannersSwUpdate= '',L5)') LMannersSwUpdate
+  WRITE(UNIT=KULOUT,FMT='('' LCentredTimeSZA = '',L5)') LCentredTimeSZA
+  WRITE(UNIT=KULOUT,FMT='('' LAverageSZA     = '',L5)') LAverageSZA
 
   WRITE(UNIT=KULOUT,FMT='('' LONEWSW= '',L5 &
    & ,'' NRADIP = '',I1 &

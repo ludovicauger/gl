@@ -46,6 +46,8 @@ module ReadAMDdata
   ! 06-Feb-2014 M. Rennie   Attempt to tidy up prints into logmsgs
   ! 27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   ! 04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  ! 02-Dec-2014 J. de Kloe  split schema namespace and version
+  !                         as required by AE-IPF-191
   !
   !  #]
   !  #[ Modules used:
@@ -76,7 +78,8 @@ module ReadAMDdata
        Read_DSD_from_KVT, get_nr_of_dataset_records
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree, ee_h_name, &
-                        xml_tree_get_namespace, uri_ns_header
+                        xml_tree_get_namespace, uri_ns_header, &
+                        xml_tree_get_schema_version
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
                             DirectBinaryIO_fileunit_type, BigEndian, &
                             OpenDirectBinaryFile, CloseDirectBinaryFile
@@ -208,6 +211,8 @@ contains
     character(len=256)           :: path
     character(len=256)           :: xml_namespace_AMD
     character(len=256)           :: xml_namespace_uri
+    character(len=256)           :: schemaversion
+    character(len=256)           :: exp_schemaversion
 
     ! init
     error_flag = no_error
@@ -228,33 +233,53 @@ contains
     IF (error_flag .ne. no_error) return
 
     ! define which xml namespace should be present
-    !example: xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2B_01.01"
+    !example: xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2B"
+    !         schemaversion="01.01"
     !uri_ns_header    ! defined in xml_module
     !file_type_L2B_N  ! defined in FixedHeader
     !iodd_version_L2B ! defined in AeolusConstants
-    xml_namespace_AMD = trim(uri_ns_header)//trim(file_type_AMD)//&
-                        "_"//trim(iodd_version_AuxMet)
-
-    ! check whether this namespace is really present in the input file
+    xml_namespace_AMD = trim(uri_ns_header)//trim(file_type_AMD)
+    exp_schemaversion = iodd_version_AuxMet
+    
+    ! retrieve the namespace attribute
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
     if (error_flag .ne. no_error) then
-       ! allow this attribute to be missing for now, to allow use
-       ! of outdated files.
-       ! TODO: remove this exception
-       error_flag = no_error
-       call logmsg(log_warn,"WARNING in ReadAMDfile_HDR: "//&
+       call logmsg(log_error,"ERROR in ReadAMDfile_HDR: "//&
                    "could not find xmlns attribute in the root tag "//&
                    "of file: "//trim(filename_hdr))
-    else
-       if (trim(xml_namespace_AMD) .ne. trim(xml_namespace_uri)) &
-            call logmsg(log_warn,"WARNING in ReadAMDfile_HDR: "//&
-                        "expected an xmlns attribute with content: "//&
-                        trim(xml_namespace_AMD)//", but found an "//&
-                        "xmlns attribute with content: "//&
-                        trim(xml_namespace_uri)//". This input file may "//&
-                        "not be compatible with the current software!")
+       return
+    end if
+    
+    ! check whether this namespace is what we expect
+    if (trim(xml_namespace_AMD) .ne. trim(xml_namespace_uri)) then
+       error_flag = error_reading_file
+       call logmsg(log_error,"ERROR in ReadAMDfile_HDR: "//&
+                   "expected an xmlns attribute with content: "//&
+                   trim(xml_namespace_AMD)//", but found an "//&
+                   "xmlns attribute with content: "//&
+                   trim(xml_namespace_uri)//". This input file is "//&
+                   "not compatible with the current software!")
+       return
     end if
 
+    ! retrieve the schemaversion attribute
+    call xml_tree_get_schema_version(xml_tree, schemaversion, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error,"ERROR in ReadAMDfile_HDR: "//&
+                   "could not find schemaversion attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+       return
+    end if
+
+    ! check whether the schemaversion is what we expect
+    if (trim(schemaversion) .ne. trim(exp_schemaversion)) then
+       call logmsg(log_warn,"WARNING in ReadAMDfile_HDR: "//&
+                   "expected a schemaversion attribute with content: "//&
+                   trim(exp_schemaversion)//", but found a "//&
+                   "schemaversion attribute with content: "//&
+                   trim(schemaversion)//". This input file may "//&
+                   "not be compatible with the current software!")
+    end if
 
     call logmsg(log_debug,"ReadAMDfile_HDR: the xml file was "//&
                           "successfully read")

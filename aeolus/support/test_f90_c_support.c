@@ -5,6 +5,7 @@
    ---------------------------------------------
    Modifications:
    11-Apr-2014 J. de Kloe  initial version
+   11-Mar-2015 J. de Kloe  include f90_c_support.h
 */    
 
 #include <stdio.h>
@@ -13,6 +14,8 @@
 #include <glob.h>
 #include <sys/types.h>
 #include <regex.h>
+
+#include "f90_c_support.h"
 
 int main()
 {

@@ -20,6 +20,7 @@ program TestSimpleXML
   !     16-Jan-2008  J. de Kloe phase out integer kind i_
   !     17-Mar-2014  J. de Kloe phase out verbosity module
   !     09-Apr-2014  J. de Kloe add missing use for xml_tree_print
+  !     02-Dec-2014  J. de Kloe add test for xml_tree_set_schema_version
   !
   !  #]
   !  #[ modules used
@@ -30,7 +31,7 @@ program TestSimpleXML
        create_ee_xml_tree, xml_tree_set_namespace, xml_tree_set_schemalocation,&
        xml_tree_set_no_ns_schemaloc, xml_set_fixed_header, xml_tree_add_child, &
        xml_tree_add_and_set_attribute, add_ee_orbit_change, close_xml, &
-       xml_tree_print
+       xml_tree_print, xml_tree_set_schema_version
   USE ErrorHandler, only: no_error, error_reading_file, error_allocate
   USE logging, only: program_abort
   !  #]
@@ -48,8 +49,9 @@ program TestSimpleXML
   character(len=max_str_len) :: xml_namespace_uri
   character(len=max_str_len) :: xml_scope_name
   character(len=max_str_len) :: xml_schema_uri
+  character(len=max_str_len) :: schema_version
   integer                    :: error_flag
-
+  
   ! fixed header input variables
   character(len=max_str_len) :: file_name
   character(len=max_str_len) :: file_description
@@ -149,29 +151,41 @@ program TestSimpleXML
 !  xml_schema_ref = "Dummy_Schema.xsd"
 !  call xml_tree_set_schema(xml_tree,xml_schema_ref,error_flag)
 
+  ! note: the first added attribute will be last in the list
+  schema_version = "01.01"
+  call xml_tree_set_schema_version(xml_tree, schema_version, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_set_schema_version")
+  
   xml_namespace_uri = "http://www.w3.org/2001/XMLSchema-instance"
   call xml_tree_set_namespace(xml_tree,xml_namespace_uri, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_set_namespace")
 
-  xml_namespace_uri = "http://www.esa.int/schemas/ae/ALD_U_T_2B_01.01"
+  xml_namespace_uri = "http://www.esa.int/schemas/ae/ALD_U_T_2B"
   xml_scope_name    = "xsi"
-  call xml_tree_set_namespace(xml_tree,xml_namespace_uri, error_flag,&
+  call xml_tree_set_namespace(xml_tree,xml_namespace_uri, error_flag, &
                               xml_scope_name)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_set_namespace")
+
+  schema_version = "12.345"
+  call xml_tree_set_schema_version(xml_tree, schema_version, error_flag, &
+                                   xml_scope_name)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_set_schema_version")
 
   xml_schema_uri="DummySchema.xsd"
   call xml_tree_set_schemalocation(xml_tree,xml_schema_uri, error_flag, &
                                    xml_scope_name)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_set_schemalocation")
-
+  
   xml_schema_uri="AnotherDummySchema.xsd"
   call xml_tree_set_schemalocation(xml_tree,xml_schema_uri, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_set_schemalocation")
-
+  
   xml_schema_uri="DummyNoNamespaceSchema.xsd"
   call xml_tree_set_no_ns_schemaloc(xml_tree,xml_schema_uri, error_flag)
   IF (error_flag .ne. no_error) &

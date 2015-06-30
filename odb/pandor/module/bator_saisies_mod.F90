@@ -14,6 +14,7 @@ USE PARCMA, ONLY   : JPXSATS
 USE YOMVNMB, ONLY  : NVNUMB
 USE YOMDB
 USE BATOR_MODULE
+USE VARNO_MODULE, ONLY : VARNO
 USE BATOR_IMPR_MOD
 
 IMPLICIT NONE
@@ -385,24 +386,24 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,kformat,klndiap)
         & ((kcodmes == LN_DIAP(jst)%icodmes).OR.(icmd == LN_DIAP(jst)%icodmes))) THEN  
         klndiap( LN_DIAP(jst)%ivarno ) = ival
         IF (kotp == NSYNOP) THEN     !------- SYNOP -------------
-          IF (LN_DIAP(jst)%ivarno == NVNUMB(10)) THEN      ! temp 2m
-            klndiap(NVNUMB( 7)) = ival    ! hum 2m
-            klndiap(NVNUMB(63)) = ival    ! hum spec.
-          ELSEIF (LN_DIAP(jst)%ivarno == NVNUMB(7)) THEN  ! hum 2m
-            klndiap(NVNUMB(63)) = ival
+          IF (LN_DIAP(jst)%ivarno == VARNO%T2M) THEN      ! temp 2m
+            klndiap(VARNO%RH2M) = ival    ! hum 2m
+            klndiap(VARNO%Q) = ival    ! hum spec.
+          ELSEIF (LN_DIAP(jst)%ivarno == VARNO%RH2M) THEN  ! hum 2m
+            klndiap(VARNO%Q) = ival
           ENDIF
         ELSEIF (kotp == NTEMP) THEN !------- NTEMP -------------
-          IF (LN_DIAP(jst)%ivarno == NVNUMB(3)) THEN       ! geop.
-            klndiap(NVNUMB( 5)) = ival    ! hum
-            klndiap(NVNUMB( 8)) = ival    ! temp
-            klndiap(NVNUMB( 9)) = ival    ! temp pt de rosee
-            klndiap(NVNUMB(58)) = ival    ! hum. de couche
-            klndiap(NVNUMB(63)) = ival    ! hum spec.
-          ELSEIF (LN_DIAP(jst)%ivarno == NVNUMB(8)) THEN  ! temp
-            klndiap(NVNUMB( 5)) = ival
-            klndiap(NVNUMB(63)) = ival
-          ELSEIF (LN_DIAP(jst)%ivarno == NVNUMB(5)) THEN  ! hum
-            klndiap(NVNUMB(63)) = ival
+          IF (LN_DIAP(jst)%ivarno == VARNO%Z) THEN       ! geop.
+            klndiap(VARNO%RH) = ival    ! hum
+            klndiap(VARNO%T) = ival    ! temp
+            klndiap(VARNO%TD) = ival    ! temp pt de rosee
+            klndiap(VARNO%RHLAY) = ival    ! hum. de couche
+            klndiap(VARNO%Q) = ival    ! hum spec.
+          ELSEIF (LN_DIAP(jst)%ivarno == VARNO%T) THEN  ! temp
+            klndiap(VARNO%RH) = ival
+            klndiap(VARNO%Q) = ival
+          ELSEIF (LN_DIAP(jst)%ivarno == VARNO%RH) THEN  ! hum
+            klndiap(VARNO%Q) = ival
           ENDIF
         ENDIF
       ENDIF

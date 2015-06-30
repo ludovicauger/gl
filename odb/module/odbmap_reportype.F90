@@ -122,7 +122,7 @@ subroutine find_obstype_codetype(bufrtype, subtype, obstype, codetype, lallsky)
 
     ! Exit with error if no matches, or if more than one match
     if (n_matches == 0) then
-        write(0, "(2(a,i0),a,l1)") 'Error: No obstype/codetype mapping for buftype=', &
+        write(0, "(2(a,i0),a,l1)") 'Error: No obstype/codetype mapping for bufrtype=', &
             & bufrtype, ", subtype=", subtype, ", all-sky=", lallsky
         call abor1("find_obstype_codetype")
     end if 
@@ -353,7 +353,7 @@ subroutine find_reportype(groupid, satid, bufrtype,subtype,obstype,&
         end if
 
         write(0, "(a,10(a,i0))") trim(reason), " reportype=", reportype, &
-            & ", groupid=", groupid, ", burtype=", bufrtype, ", subtype=", subtype, &
+            & ", groupid=", groupid, ", bufrtype=", bufrtype, ", subtype=", subtype, &
             & ", obstype=", obstype, ", codetype=", codetype, ", sensor=", sensor, &
             & ", satinst=", satinst, ", satid=", satid, ", accumulation_length=", &
             & accumulation_length

@@ -60,6 +60,7 @@ USE YOM_PTR_SSMI  ,ONLY : MFLDS_1D,&
  &      M_RWP_AN,M_SWP_AN,M_CWP_AN,M_IWP_AN,&
  &      MFLDS_2DCHAN, &
  &      M_TB_OB,M_TB_ER,M_TB_FG,M_TB_AN,M_TB_BI,M_TB_3D
+USE VARNO_MODULE, ONLY : VARNO
 USE MPL_MODULE, ONLY: MPL_SEND, MPL_RECV
 
 IMPLICIT NONE
@@ -204,7 +205,7 @@ IF (NUPTRA == 0) THEN
         IVNM  = ROBODY(IBODY,MDBVNM)
 
         ! SFC & TCWV        
-        IF(IVNM == NVNUMB( 6)) THEN   
+        IF(IVNM == VARNO%PWC) THEN   
 
           ROBHDR (JOBS,MDB1DNIT) = IIT_OBS (JOBS)  ! No. of iterations
           ROBHDR (JOBS,MDB1DNIS) = IIS_OBS (JOBS)  ! No. of simulations
@@ -271,7 +272,7 @@ IF (NUPTRA == 0) THEN
           ROBODY (IBODY,MDB1DREP) = ZRAIN_1D_OBS(JOBS,M_ER_FG)         
 
         ! Brightness temperatures
-        ELSEIF(IVNM == NVNUMB(50)) THEN
+        ELSEIF(IVNM == VARNO%RAWBT) THEN
           ICHAN=ROBODY(IBODY,MDBPPP)
           DO ICH=1,NMAX_CHANNELS
             IF(ICHAN == ICH)THEN
@@ -337,7 +338,7 @@ ELSEIF(NUPTRA == MUPTRA) THEN
           IBODY = MLNKH2B(JOBS)+(JBODY-1)
           IVNM  = ROBODY(IBODY,MDBVNM)
 
-          IF(IVNM == NVNUMB( 6)) THEN   
+          IF(IVNM == VARNO%PWC) THEN   
 
             ! 3D rain and snow at surface
             ROBHDR (JOBS,MDB1D_SFC_RAIN_3D_AN) = ZRAIN_1DDIAG_OBS(JOBS,M_RA_3D)         
@@ -350,7 +351,7 @@ ELSEIF(NUPTRA == MUPTRA) THEN
             ROBHDR (JOBS,MDB1D_IWP (4)) = ZRAIN_1DDIAG_OBS(JOBS,M_IWP_3D)   
 
           ! Brightness temperatures
-          ELSEIF(IVNM == NVNUMB(50)) THEN
+          ELSEIF(IVNM == VARNO%RAWBT) THEN
             ICHAN=ROBODY(IBODY,MDBPPP)
             DO ICH=1,NMAX_CHANNELS
               IF(ICHAN == ICH)THEN

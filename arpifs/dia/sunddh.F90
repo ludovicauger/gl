@@ -516,7 +516,7 @@ IF (LECMWF) THEN
 !      number of free-style variables
 ! GHG fields included in DDH if present (if NGHG/=0)
 
-  NDHVFS = 24 + NGHG + NACTAERO + NTRAC
+  NDHVFS = 25 + NGHG + NACTAERO + NTRAC
 
 ELSE
 

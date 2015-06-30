@@ -48,6 +48,7 @@ program TestWriteAMDdata
   !  23-Feb-2012  J. de Kloe   adapt to interface changes
   !  02-Nov-2012  J. de Kloe   remove unused use imports
   !  27-Feb-2014  J. de Kloe   adapt to changes in DirectBinary module
+  !  04-Nov-2014  J. de Kloe   adapt to new baseline field in mph
   !
   !  #]
   !  #[ Modules used
@@ -72,6 +73,7 @@ program TestWriteAMDdata
                               Convert_XML_to_Num_DateTime, &
                               InitDateTime, DateTimeMissing
   USE FixedHeader, only: maxlen_System, systemstr_LOCAL_MET_INST
+  USE MainProductHeader, only: maxlen_Baseline
   USE DataSetDescriptor, only: maxlen_dsd_filename=>maxlen_filename
 
   ! define a module to hold the AMD_DataStructure
@@ -134,6 +136,8 @@ program TestWriteAMDdata
   character(maxlen_dsd_filename), dimension(10) :: input_dsd_filenames
   !TODO: generalize 10 to max_amd_input_dsds
 
+  character(len=maxlen_Baseline)      :: Baseline
+
   ! Variables related to output EE file
 
   integer            :: error_flag, AllocStatus
@@ -163,6 +167,8 @@ program TestWriteAMDdata
     input_dsd_filenames(input_dsd_counter)="[Undefined]"
   END DO
   count_input_dsd_filenames = 0
+
+  Baseline         = '0001'
 
   ! init to missing
   call InitDateTime(FakeAnDate)
@@ -641,6 +647,7 @@ program TestWriteAMDdata
      call Handle_AMDHeaders(AMD_Headers, &
 !          AMD(1), &
           error_flag, &
+          Baseline, &
           int(profiles(1)%nlevels,IntAus), &
           int(num_DSR1,IntAl), &
           int(num_DSR2,IntAl), &

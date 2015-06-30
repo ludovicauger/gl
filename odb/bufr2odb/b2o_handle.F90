@@ -166,7 +166,7 @@ subroutine b2o_handle_init(handle, options)
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
-    allocate(handle%buffer(jbufl))
+    allocate(handle%buffer(handle%buffer_capacity))
     allocate(handle%expanded_values(kvals))
     allocate(handle%unboxed_values(kvals))
     allocate(handle%unboxed_descriptors(kvals))
@@ -225,14 +225,7 @@ subroutine b2o_handle_finalize(handle)
 
     handle%seqno = 1
 
-    table => handle%tables
-    do while (associated(table))
-        next_table => table%next
-        if (associated(table%data)) deallocate(table%data)
-        if (associated(table%column_names)) deallocate(table%column_names)
-        deallocate(table)
-        table => next_table
-    end do
+    call b2o_table_finalize(handle%tables)
 
     link => handle%links
     do while (associated(link))
@@ -302,7 +295,7 @@ subroutine b2o_reserve(handle, entries, subsets)
     call b2o_assert(entries > 0)
 
     if (present(subsets)) then
-        ! Override the number of subsets (e.g. for thinning).
+        ! Override the number of subsets (e.g. in case of thinning).
         handle%subsets = subsets
     end if
 
@@ -342,7 +335,7 @@ function b2o_use_table(handle, name, table_ptr) result(data)
     table => b2o_table_lookup(handle%tables, name)
     if (.not.associated(table)) then
         call b2o_log(handle%context, B2O_ERROR, "Table not found: " // trim(name))
-        call b2o_exit(-99)
+        call b2o_exit(B2O_INTERNAL_ERROR)
     end if
 
     select case (table%kind)
@@ -352,10 +345,10 @@ function b2o_use_table(handle, name, table_ptr) result(data)
         rows = handle%subsets * handle%entries
     case default
         call b2o_log(handle%context, B2O_ERROR, "Unsupported table: " // trim(name))
-        call b2o_exit(-99)
+        call b2o_exit(B2O_INTERNAL_ERROR)
     end select
 
-    call b2o_table_resize(table, rows, init=.true.)
+    call b2o_table_resize(table, rows)
 
     data => table%data
     table%is_used = .true.
@@ -365,27 +358,28 @@ function b2o_use_table(handle, name, table_ptr) result(data)
 
 end function
 
-subroutine b2o_handle_add_table(handle, name, column_names)
+subroutine b2o_handle_add_table(handle, table_name, column_names, column_types)
 
     use b2o_internal, ignore => b2o_handle_add_table
 
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
-    character(len=*), intent(in) :: name
-    character(len=64), dimension(:), intent(in) :: column_names 
+    character(len=*), intent(in) :: table_name
+    character(len=*), dimension(:), intent(in) :: column_names
+    character(len=*), dimension(:), intent(in) :: column_types
     type(b2o_table_t), pointer :: table, new_table
     real(kind=b2o_double) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_handle_add_table"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
-    table => b2o_table_lookup(handle%tables, name)
+    table => b2o_table_lookup(handle%tables, table_name)
     if (associated(table)) then
-        call b2o_log(handle%context, B2O_ERROR, "Found duplicate table: " // trim(name))
+        call b2o_log(handle%context, B2O_ERROR, "Found duplicate table: " // trim(table_name))
         call b2o_exit(B2O_INTERNAL_ERROR)
     end if
 
-    new_table => b2o_table_new(handle%tables, name, column_names)
+    new_table => b2o_table_new(handle%context, handle%tables, table_name, column_names, column_types)
 
     if (lhook) call dr_hook(hook_label, 1, hook_handle)
     

@@ -86,6 +86,7 @@ module L2B_Proc_Settings
   !    28-Nov-2012 J. de Kloe remove unused iodd_version_L2S_N parameter
   !    06-Feb-2014 M. Rennie  Add scientific_debug logical
   !    20-Mar-2014 J. de Kloe introduce some logmsg calls
+  !    04-Nov-2014 J. de Kloe adapt to new baseline field in mph
   !
   !  #] 
   !  #[ Modules used
@@ -103,6 +104,7 @@ module L2B_Proc_Settings
                          maxlen_creator_version, maxlen_notes, &
                          maxlen_file_class, systemstr_ECMWF_IFS, &
                          systemstr_ESRIN_REPR, systemstr_LOCAL_MET_INST
+  USE MainProductHeader, only: maxlen_Baseline
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE EE_CFI_Datatypes, only: FAdoxy, SetFAdoFull_or_Missing, DateTimeType,&
                               Convert_JobOrd_to_Num_DateTime, &
@@ -169,6 +171,8 @@ module L2B_Proc_Settings
      character(len=maxlen_log_level) :: Stderr_Log_Level
      ! output filename for the optional logfile
      character(len=maxlen_file_name) :: LogFilename
+     ! Baseline
+     character(len=maxlen_baseline) :: Baseline
 
      ! input file information
      type(FileProperties) :: L1Bfile
@@ -299,6 +303,7 @@ contains
     L2BP_Settings%Stdout_Log_Level(:) = 'DEBUG'
     L2BP_Settings%Stderr_Log_Level(:) = 'NOOP'
     L2BP_Settings%LogFilename         = "[undefined]"
+    L2BP_Settings%Baseline            = "[undefined]"
     call InitFileProperties(L2BP_Settings%L1Bfile)
     L2BP_Settings%L2Bresultdir        = "[undefined]"
     call InitFileProperties(L2BP_Settings%RBCfile)
@@ -612,6 +617,8 @@ contains
          trim(L2BP_Settings%Stderr_Log_Level)
     write(fileunit,"(a)",err=999) trim(prefix)//"%LogFilename        = "//&
          trim(L2BP_Settings%LogFilename)
+    write(fileunit,"(a)",err=999) trim(prefix)//"%Baseline           = "//&
+         trim(L2BP_Settings%Baseline)
 
     call AsciiWriteFileProperties(L2BP_Settings%L1Bfile,fileunit,&
          prefix=trim(prefix)//"%L1Bfile",error_flag=error_flag)
@@ -856,6 +863,9 @@ contains
          JobOrderData%Global_Configuration%Stdout_Log_Level
     L2BP_Settings%Stderr_Log_Level = &
          JobOrderData%Global_Configuration%Stderr_Log_Level
+
+    L2BP_Settings%Baseline = &
+         JobOrderData%Global_Configuration%Baseline
 
     ! these switches are used to make sure each file/dirname is only set once
     ! (a user might try for example to input multiple L1B files using 

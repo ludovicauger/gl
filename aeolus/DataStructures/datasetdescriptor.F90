@@ -56,6 +56,7 @@ module DataSetDescriptor
   !    03-Nov-2011  J. de Kloe remove workarounds
   !    23-Feb-2012  J. de Kloe added subroutine do_ds_distance_check
   !    03-Feb-2014  J. de Kloe make seek_dataset more generic
+  !    19-Nov-2014  J. de Kloe introduce WarnOnly switch (for debugging)
   !
   !  #]
   !  #[ Modules used
@@ -1191,7 +1192,7 @@ contains
   end subroutine Write_DSD_to_KVT_buff
     !  #]
   subroutine Read_DSD_from_KVT_gen(DSD, fileunit, exp_ds_name, exp_ds_type, &
-                                   error_flag, Compare)
+                                   error_flag, Compare, WarnOnly)
     !  #[
     ! Reads a DataSetDescriptor (KVT values).
     ! and compares with the already loaded values from the xml header
@@ -1202,6 +1203,7 @@ contains
     character(len=*),  intent(in)  :: exp_ds_type
     integer,           intent(out) :: error_flag
     logical, optional, intent(in)  :: Compare
+    logical, optional, intent(in)  :: WarnOnly
 
     ! local variables
     character(len=max_str_len) :: exp_name
@@ -1251,7 +1253,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%DS_Name, kvt_value, &
-                                         "DSD%DS_Name",error_flag)
+                                         "DSD%DS_Name",error_flag, &
+                                         WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%DS_Name = kvt_value(1:maxlen_DS_Name)
@@ -1275,7 +1278,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%DS_Type, kvt_value, &
-                                         "DSD%DS_Type",error_flag)
+                                         "DSD%DS_Type",error_flag, &
+                                         WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%DS_Type = kvt_value(1:maxlen_DS_Type)
@@ -1309,7 +1313,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%Filename, kvt_value, &
-                                         "DSD%Filename",error_flag)
+                                         "DSD%Filename",error_flag, &
+                                         WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%Filename = kvt_value(1:maxlen_Filename)
@@ -1362,7 +1367,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%DS_Offset, kvt_value, &
-            "DSD%DS_Offset",error_flag,CompareAsInteger=.true.)
+            "DSD%DS_Offset",error_flag,CompareAsInteger=.true., &
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%DS_Offset = kvt_value(1:maxlen_IntAd)
@@ -1379,7 +1385,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%DS_Size, kvt_value, &
-            "DSD%DS_Size",error_flag,CompareAsInteger=.true.)
+            "DSD%DS_Size",error_flag,CompareAsInteger=.true., &
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%DS_Size = kvt_value(1:maxlen_IntAl)
@@ -1394,7 +1401,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%NUM_DSR, kvt_value, &
-            "DSD%NUM_DSR",error_flag,CompareAsInteger=.true.)
+            "DSD%NUM_DSR",error_flag,CompareAsInteger=.true., &
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%NUM_DSR = kvt_value(1:maxlen_IntAl)
@@ -1411,7 +1419,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%DSR_Size, kvt_value, &
-            "DSD%DSR_Size",error_flag,CompareAsInteger=.true.)
+            "DSD%DSR_Size",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%DSR_Size = kvt_value(1:maxlen_IntAl)
@@ -1427,7 +1436,7 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%BYTE_ORDER, kvt_value, &
-            "DSD%BYTE_ORDER",error_flag)
+            "DSD%BYTE_ORDER",error_flag,WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%BYTE_ORDER = kvt_value(1:maxlen_Byte_Order)

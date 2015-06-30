@@ -125,11 +125,11 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_press_rl) = b2o_get_real(handle, 020082)
     body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=r+1)
 
-    rad(iobs,idx_rad%r_asr_pclear) = b2o_get_real(handle, 020082)                 ! amount segment cloud free
-    rad(iobs,idx_rad%r_asr_pcloudy) = b2o_get_real(handle, 020081, rank=1)        ! cloud amount in segment
-    rad(iobs,idx_rad%r_asr_pcloudy_low) = b2o_get_real(handle, 020081, rank=2)    ! cloud amount in segment low clouds
-    rad(iobs,idx_rad%r_asr_pcloudy_middle) = b2o_get_real(handle, 020081, rank=3) ! cloud amount in segment middle clouds
-    rad(iobs,idx_rad%r_asr_pcloudy_high) = b2o_get_real(handle, 020081, rank=4)   ! cloud amount in segment high clouds
+    rad(iobs,idx_rad%r_asr_pclear) = b2o_get_int(handle, 020082)                 ! amount segment cloud free
+    rad(iobs,idx_rad%r_asr_pcloudy) = b2o_get_int(handle, 020081, rank=1)        ! cloud amount in segment
+    rad(iobs,idx_rad%r_asr_pcloudy_low) = b2o_get_int(handle, 020081, rank=2)    ! cloud amount in segment low clouds
+    rad(iobs,idx_rad%r_asr_pcloudy_middle) = b2o_get_int(handle, 020081, rank=3) ! cloud amount in segment middle clouds
+    rad(iobs,idx_rad%r_asr_pcloudy_high) = b2o_get_int(handle, 020081, rank=4)   ! cloud amount in segment high clouds
        
     if (i_std /= 0) then
        errstat(jobs, m_repres_error) = b2o_get_real(handle, 012063, rank=r+1, group=i_std)
@@ -143,7 +143,6 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_vertco_type) = g_tovs_cha
     body(jobs,j_rdbflag) = 0
     body(jobs,j_press) = k
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=r+2)
 
     if (i_std /= 0) then
@@ -159,7 +158,6 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_vertco_type) = g_tovs_cha
     body(jobs,j_rdbflag) = 0
     body(jobs,j_press) = k
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=r+3)
 
     if (i_std /= 0) then
@@ -171,17 +169,11 @@ subset_loop: do while (b2o_next_subset(handle))
 
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = 207
-  sat(iobs,k_azimuth) = -nvind
 
   call b2o_solar_zenith(hdr(iobs,i_date), hdr(iobs,i_time), &
        & hdr(iobs,i_lat), hdr(iobs,i_lon), sat(iobs,k_solar_zenith))
   call b2o_solar_azimuth(hdr(iobs,i_date), hdr(iobs,i_time), &
        & hdr(iobs,i_lat), hdr(iobs,i_lon), sat(iobs,k_solar_azimuth))
-
-  rad(iobs,idx_rad%r_scanline) = nvind
-  rad(iobs,idx_rad%r_scanpos) = nvind
-  rad(iobs,idx_rad%r_orbit) = nvind
-  rad(iobs,idx_rad%r_typesurf) = nvind
 
 end do subset_loop
 

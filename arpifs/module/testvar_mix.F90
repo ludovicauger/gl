@@ -110,7 +110,7 @@ LTESTINC=.FALSE.
 TSTEP_TESTINC=0.0_JPRB
 TSTEP_TESTBGN=0.0_JPRB
 TSTOP_TESTBGN=0.0_JPRB
-INTERP_TEST=2          ! 3 for conserving interpolation
+INTERP_TEST=1          ! 3 for conserving interpolation
 LTESTSPPA=.TRUE.
 
 ! Identical twin experiments

@@ -20,9 +20,8 @@ real(kind=b2o_double) :: lat, lon
 
 integer(kind=b2o_int) :: satid
 integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: variables
 integer(kind=b2o_int) :: iobs, jobs, k
-integer(kind=b2o_int) :: channels
+integer(kind=b2o_int), parameter :: channels = 24
 character(len=16) :: statid
 
 real(kind=b2o_double) :: ZHOOK_HANDLE
@@ -31,10 +30,7 @@ real(kind=b2o_double) :: ZHOOK_HANDLE
 
 if (lhook) call dr_hook('b2o_convert_ssmis_1d',0,zhook_handle)
 
-variables=1
-channels=24
-
-call b2o_reserve(handle, variables * channels)
+call b2o_reserve(handle, channels)
 
 hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
@@ -67,7 +63,6 @@ subset_loop: do while(b2o_next_subset(handle))
   hdr(iobs,i_statid) = transfer(statid,to_double)
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = -nvind ! b2o_get_real(handle, 007001)
   hdr(iobs,i_numlev) = channels
   hdr(iobs,i_sensor) = 10
 
@@ -78,22 +73,18 @@ subset_loop: do while(b2o_next_subset(handle))
     body(jobs,j_varno) = g_rawbt
     body(jobs,j_vertco_type) = g_tovs_cha
     body(jobs,j_press) = b2o_get_real(handle, 005042, rank=k)
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = b2o_get_real(handle, 012163, rank=k)
 
   end do channel_loop
 
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = 908
-  sat(iobs,k_zenith) = -nvind
   sat(iobs,k_azimuth) = b2o_get_real(handle, 005021, rank=2)
-  sat(iobs,k_solar_zenith) = -nvind
-  sat(iobs,k_solar_azimuth) = -nvind
 
-  rad(iobs,idx_rad%r_scanline) = b2o_get_real(handle, 005041)
-  rad(iobs,idx_rad%r_scanpos) = b2o_get_real(handle, 005043)        
-  rad(iobs,idx_rad%r_orbit) = b2o_get_real(handle, 005040)
-  rad(iobs,idx_rad%r_typesurf) = b2o_get_real(handle, 013040)
+  rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
+  rad(iobs,idx_rad%r_scanpos) = b2o_get_int(handle, 005043)
+  rad(iobs,idx_rad%r_orbit) = b2o_get_int(handle, 005040)
+  rad(iobs,idx_rad%r_typesurf) = b2o_get_int(handle, 013040)
 
 end do subset_loop
 

@@ -44,6 +44,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMDB
 
 IMPLICIT NONE
@@ -89,8 +90,8 @@ REPORT_LOOP: DO J= MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1
 
 !*             1.2.1  SET COUNTERS/POINTERS
 
-! BEN - only do this for aerosol lidar backscattering (NVNUMB(101), varno@body=222 )
-   IF(IVNM == NVNUMB(101)) THEN 
+! BEN - only do this for aerosol lidar backscattering (VARNO%LIBKSC, varno@body=222 )
+   IF(IVNM == VARNO%LIBKSC) THEN 
         KCOUNT(KOBS)=KCOUNT(KOBS)+1
         IF(LDGETDB) THEN
           PHEIGH(KOBS,KCOUNT(KOBS)) = ROBODY(J,MDBPPP) * ZORPHI

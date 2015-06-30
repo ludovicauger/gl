@@ -14,7 +14,7 @@ SUBROUTINE SURFEXCDRIVER_CTL(CDCONF &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
  & , PHLICE,PTLICE,PTLWML &   
  & , PTHKICE, PSNTICE &
- & , PWLMX, PUCURR, PVCURR &
+ & , PWLMX, PUCURR, PVCURR, PI10FGCV &
 ! input data, soil
  & , PTSAM1M, PWSAM1M, KSOTY &
 ! input data, tiled
@@ -171,6 +171,7 @@ USE VSFLX_MOD
 !      PWLMX    :    Maximum interception layer capacity              kg/m**2
 !      PUCURR   :    u component of ocean surface current             m/s
 !      PVCURR   :    v component of ocean surface current             m/s
+!      PI10FGCV :    gust velocity from deep convcetion               m/s
 
 !    Reals with tile index (In/Out):
 !      PUSTRTI  :    SURFACE U-STRESS                                 N/m2 
@@ -313,6 +314,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLMX(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PI10FGCV(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSAM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWSAM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:) 
@@ -707,7 +709,7 @@ DO JTILE=1,KTILES
    & PCPTSTI(:,JTILE),ZQSATI(:,JTILE),&
    & ZZ0MTI(:,JTILE),ZZ0HTI(:,JTILE),&
    & ZZ0QTI(:,JTILE),ZZDLTI(:,JTILE),ZBUOMTI(:,JTILE),&
-   & PUCURR,PVCURR,&
+   & PUCURR,PVCURR,PI10FGCV,&
    & YDCST,YDEXC,&
    & ZCFMTI(:,JTILE),PCFHTI(:,JTILE),&
    & PCFQTI(:,JTILE),ZKHLEV)

@@ -148,6 +148,7 @@ extern char *IOstrdup(const char *str, const int *len_str);
 extern char *IOstrdup_int(const char *str, int binno);
 extern char *IOstrdup_fmt(const char *fmt, int nproc);
 extern char *IOstrdup_fmt2(const char *fmt, int nproc, char *table_name);
+extern char *IOstrdup_fmt3(const char *fmt, char *table_name);
 extern int  IOstrequ(const char *fmt, const char *str, int *nproc, char *table_name, int fromproc, int toproc);
 extern char *IOresolve_env(const char *str);
 extern void IOrcopy(real8 out[], const real8 in[], int len);

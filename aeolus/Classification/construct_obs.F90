@@ -46,6 +46,7 @@ module Construct_Obs
   !   15-Mar-2012 J. de Kloe fix a bug in handling of measurements
   !                          during obs construction
   !   20-Mar-2012 J. de Kloe fix a stupid measurement indexing bug
+  !   26-Feb-2015 J. de Kloe add some safety checks for the id counters
   !
   !  #]
   !  #[ Modules used:
@@ -62,12 +63,12 @@ module Construct_Obs
        RayleighProfileType, RayleighWindResultType, &
        AddMieProfileToGroup, AddMieWindResultToGroup, &
        AddRaylProfileToGroup, AddRaylWindResultToGroup
-  USE EE_CFI_Datatypes,  only: IntAuc,IntAc,IntAus, &
+  USE EE_CFI_Datatypes,  only: IntAuc,IntAc,IntAus, maxval_IntAul, &
                                missing_indicator_IntAus
 
   !support modules
   USE Numerics, only: r8_, missing_real
-  USE ErrorHandler, only: no_error, error_programming
+  USE ErrorHandler, only: no_error, error_programming, error_program_usage
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE AeolusConstants, only: N_range_gates
 
@@ -137,6 +138,21 @@ contains
           IF (error_flag .ne. no_error) return
 
           ! assign a unique id to this profile
+          if ( WorkingData%last_used_rayl_profile_id .ge. &
+               maxval_IntAul) then
+             call logmsg(log_error,"too many Rayleigh profiles have been "//&
+                  "generated! The profile_id field can no longer "//&
+                  "be updated, and not all results can be stored in "//&
+                  "the output product. Probably you are feeding the "//&
+                  "processor to much data at once, or you try to use "//&
+                  "too small accumulation length. Please select part "//&
+                  "of the input data using the timewindow settings "//&
+                  "in the joborder file or adjust grouping or other "//&
+                  "settings to generate larger accumulations and try "//&
+                  "again.")
+             error_flag = error_program_usage
+             return
+          end if
           id = WorkingData%last_used_rayl_profile_id+1
           new_RayleighProfile%profile_id = id
           WorkingData%last_used_rayl_profile_id = id
@@ -179,6 +195,21 @@ contains
                 !new_RayleighProfile%wrp(r)%wind_result%observation_type = class
 
                 ! assign a unique id to this bin observation
+                if ( WorkingData%last_used_rayl_wind_result_id .ge. &
+                     maxval_IntAul) then
+                   call logmsg(log_error,"too many Rayleigh winds have been "//&
+                        "generated! The wind_result_id field can no longer "//&
+                        "be updated, and not all results can be stored in "//&
+                        "the output product. Probably you are feeding the "//&
+                        "processor to much data at once, or you try to use "//&
+                        "too small accumulation length. Please select part "//&
+                        "of the input data using the timewindow settings "//&
+                        "in the joborder file or adjust grouping or other "//&
+                        "settings to generate larger accumulations and try "//&
+                        "again.")
+                   error_flag = error_program_usage
+                   return
+                end if
                 id = WorkingData%last_used_rayl_wind_result_id+1
                 new_wind_result%wind_result_id = id
                 WorkingData%last_used_rayl_wind_result_id = id
@@ -292,6 +323,21 @@ contains
           IF (error_flag .ne. no_error) return
 
           ! assign a unique id to this profile
+          if ( WorkingData%last_used_mie_profile_id .ge. &
+               maxval_IntAul) then
+             call logmsg(log_error,"too many Mie profiles have been "//&
+                  "generated! The profile_id field can no longer "//&
+                  "be updated, and not all results can be stored in "//&
+                  "the output product. Probably you are feeding the "//&
+                  "processor to much data at once, or you try to use "//&
+                  "too small accumulation length. Please select part "//&
+                  "of the input data using the timewindow settings "//&
+                  "in the joborder file or adjust grouping or other "//&
+                  "settings to generate larger accumulations and try "//&
+                  "again.")
+             error_flag = error_program_usage
+             return
+          end if
           id = WorkingData%last_used_mie_profile_id+1
           new_MieProfile%profile_id = id
           WorkingData%last_used_mie_profile_id = id
@@ -334,6 +380,21 @@ contains
                 !new_MieProfile%wrp(r)%wind_result%observation_type = class
 
                 ! assign a unique id to this bin observation
+                if ( WorkingData%last_used_mie_wind_result_id .ge. &
+                     maxval_IntAul) then
+                   call logmsg(log_error,"too many Mie winds have been "//&
+                        "generated! The wind_result_id field can no longer "//&
+                        "be updated, and not all results can be stored in "//&
+                        "the output product. Probably you are feeding the "//&
+                        "processor to much data at once, or you try to use "//&
+                        "too small accumulation length. Please select part "//&
+                        "of the input data using the timewindow settings "//&
+                        "in the joborder file or adjust grouping or other "//&
+                        "settings to generate larger accumulations and try "//&
+                        "again.")
+                   error_flag = error_program_usage
+                   return
+                end if
                 id = WorkingData%last_used_mie_wind_result_id+1
                 new_wind_result%wind_result_id = id
                 WorkingData%last_used_mie_wind_result_id = id

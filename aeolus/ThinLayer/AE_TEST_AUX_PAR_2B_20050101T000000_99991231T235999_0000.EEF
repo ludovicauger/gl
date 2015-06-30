@@ -24,41 +24,43 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
 J. de Kloe         22-Sep-2011   added BRC_Grouping_Params
 J. de Kloe         28-Nov-2012   Increase xmlns and ref_doc to 02.00
 J. de Kloe         18-Jun-2014   Increase version to 02.10
+M. Rennie          19-Feb-2015   Increase version to 02.20, modify schemaversion
+                                 and modify validity times
 =========================================================================-->
-<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_02.00">
+<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B" schemaversion="02.20">
   <Earth_Explorer_Header>
     <Fixed_Header>
-      <File_Name>AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000</File_Name>
+      <File_Name>AE_TEST_AUX_PAR_2B_20050101T000000_99991231T235999_0000</File_Name>
       <File_Description>L2B Processing Parameters file</File_Description>
       <Notes>File used for L2B testing</Notes>
       <Mission>Aeolus</Mission>
       <File_Class>TEST</File_Class>
       <File_Type>AUX_PAR_2B</File_Type>
       <Validity_Period>
-        <Validity_Start>UTC=2005-03-31T00:00:00</Validity_Start>
-        <Validity_Stop>UTC=2011-12-31T00:00:00</Validity_Stop>
+        <Validity_Start>UTC=2005-01-01T00:00:00</Validity_Start>
+        <Validity_Stop>UTC=9999-12-31T23:59:99</Validity_Stop>
       </Validity_Period>
       <File_Version>0001</File_Version>
       <Source>
         <System>LOCAL</System>
         <Creator>Aeolus L2BP</Creator>
-        <Creator_Version>02.10</Creator_Version>
-        <Creation_Date>UTC=2005-03-25T11:15:00</Creation_Date>
+        <Creator_Version>02.20</Creator_Version>
+        <Creation_Date>UTC=2015-02-19T13:45:00</Creation_Date>
       </Source>
     </Fixed_Header>
     <Variable_Header>
       <Main_Product_Header>
-        <Product>AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000</Product>
+        <Product>AE_TEST_AUX_PAR_2B_20050101T000000_99991231T235999_0000</Product>
         <Proc_Stage>N</Proc_Stage>
-        <Ref_Doc>L2B/L2C IODD Iss. 02.00</Ref_Doc>
+        <Ref_Doc>L2B/L2C IODD Iss. 02.20</Ref_Doc>
         <Spare_1></Spare_1>
         <Acquisition_Station></Acquisition_Station>
         <Proc_Center>LOCAL</Proc_Center>
-        <Proc_Time>UTC=2007-10-09T11:39:53.000000</Proc_Time>
-        <Software_Ver>02.10</Software_Ver>
-        <Spare_2></Spare_2>
-        <Sensing_Start></Sensing_Start>
-        <Sensing_Stop></Sensing_Stop>
+        <Proc_Time>UTC=2015-02-19T13:45:00.000000</Proc_Time>
+        <Software_Ver>02.20</Software_Ver>
+        <Baseline>0001</Baseline>
+        <Sensing_Start>UTC=0000-00-00T00:00:00</Sensing_Start>
+        <Sensing_Stop>UTC=0000-00-00T00:00:00</Sensing_Stop>
         <Spare_3></Spare_3>
         <Phase>X</Phase>
         <Cycle>+000</Cycle>
@@ -136,28 +138,28 @@ J. de Kloe         18-Jun-2014   Increase version to 02.10
         <File_Type>ALD_U_N_2B</File_Type>
         <Sph_Descriptor>AEOLUS_WVM_SPECIFIC_HEADER</Sph_Descriptor>
         <Rangebin_Mismatch_Tolerance unit="m">1.0</Rangebin_Mismatch_Tolerance>
-        <Line_of_Sight_Wind_Flag>true</Line_of_Sight_Wind_Flag>
+        <Line_of_Sight_Wind_Flag>false</Line_of_Sight_Wind_Flag>
         <N_Obs_Mie_Max>5</N_Obs_Mie_Max>
         <N_Obs_Rayleigh_Max>5</N_Obs_Rayleigh_Max>
         <BRC_Grouping_Params>
-	  <Grouping_Method>classic</Grouping_Method>
+	  <Grouping_Method>advanced</Grouping_Method>
 	  <Max_Vertical_Rangebin_Misalignment_Mie unit="m">10.0</Max_Vertical_Rangebin_Misalignment_Mie>
 	  <Max_Vertical_Rangebin_Misalignment_Rayleigh unit="m">10.0</Max_Vertical_Rangebin_Misalignment_Rayleigh>
-	  <Max_Horizontal_Accumulation_Length_Mie unit="km">221.0</Max_Horizontal_Accumulation_Length_Mie>
-	  <Max_Horizontal_Accumulation_Length_Rayleigh unit="km">450.0</Max_Horizontal_Accumulation_Length_Rayleigh>
+	  <Max_Horizontal_Accumulation_Length_Mie unit="km">40.0</Max_Horizontal_Accumulation_Length_Mie>
+	  <Max_Horizontal_Accumulation_Length_Rayleigh unit="km">70.0</Max_Horizontal_Accumulation_Length_Rayleigh>
 	  <Max_Allowed_Gap_Between_Mie_Measurements unit="km">160.0</Max_Allowed_Gap_Between_Mie_Measurements>
 	  <Max_Allowed_Gap_Between_Rayleigh_Measurements unit="km">160.0</Max_Allowed_Gap_Between_Rayleigh_Measurements>
         </BRC_Grouping_Params>
         <Classification_Params>
-          <Classification_Type_Mie>Class_No_Clouds</Classification_Type_Mie>
-          <Classification_Type_Rayleigh>Class_No_Clouds</Classification_Type_Rayleigh>
+          <Classification_Type_Mie>Class_Backscat_Ratio</Classification_Type_Mie>
+          <Classification_Type_Rayleigh>Class_Backscat_Ratio</Classification_Type_Rayleigh>
           <List_of_BackscatterRatio_Thresholds count="2">
             <BackscatterRatio_Threshold>
-              <Threshold_Value>2.0</Threshold_Value>
+              <Threshold_Value>1.15</Threshold_Value>
               <Altitude unit="km">0.0</Altitude>
             </BackscatterRatio_Threshold>
             <BackscatterRatio_Threshold>
-              <Threshold_Value>3.0</Threshold_Value>
+              <Threshold_Value>1.15</Threshold_Value>
               <Altitude unit="km">30.0</Altitude>
             </BackscatterRatio_Threshold>
           </List_of_BackscatterRatio_Thresholds>
@@ -173,8 +175,8 @@ J. de Kloe         18-Jun-2014   Increase version to 02.10
           </List_of_Extinction_Thresholds>
         </Classification_Params>
         <Optical_Properties_Params>
-          <ScatRatio_Method>Scat_Ratio_from_L1B</ScatRatio_Method>
-          <ScatRatio_Method2>Scat_Ratio_Dont_Use</ScatRatio_Method2>
+          <ScatRatio_Method>Scat_Ratio_from_L1B_refined</ScatRatio_Method>
+          <ScatRatio_Method2>Scat_Ratio_One_If_No_Mie</ScatRatio_Method2>
           <PartExt_Method>PartExt_Method_Old</PartExt_Method>
           <MolExt_Method>MolExt_Method_Proper</MolExt_Method>
           <Minimum_Altitude_for_Assuming_Rho_1 unit="km">10.0</Minimum_Altitude_for_Assuming_Rho_1>
@@ -200,7 +202,7 @@ J. de Kloe         18-Jun-2014   Increase version to 02.10
             <Start_FWHM unit="ACCD pixel">5.1</Start_FWHM>
             <Residual_Error_Threshold unit="A.U.">0.001</Residual_Error_Threshold>
             <Max_Iterations_Lorentz_Fit>30</Max_Iterations_Lorentz_Fit>
-            <FWHM_Upper_Threshold unit="ACCD pixel">2.0</FWHM_Upper_Threshold>
+            <FWHM_Upper_Threshold unit="ACCD pixel">2.3</FWHM_Upper_Threshold>
             <FWHM_Lower_Threshold unit="ACCD pixel">1.7</FWHM_Lower_Threshold>
             <Peak_Height_Upper_Threshold unit="ACCD counts">1.6</Peak_Height_Upper_Threshold>
             <Peak_Height_Lower_Threshold unit="ACCD counts">0.9</Peak_Height_Lower_Threshold>
@@ -220,8 +222,8 @@ J. de Kloe         18-Jun-2014   Increase version to 02.10
           <Mie_Height_Weight_Upper>0.5</Mie_Height_Weight_Upper>
           <Skip_Mie_Non_Linearity_Correction>False</Skip_Mie_Non_Linearity_Correction>
           <Extrapolate_Mie_Calibration_Data>False</Extrapolate_Mie_Calibration_Data>
-          <Use_Ref_Pulse_Zero_Freq>False</Use_Ref_Pulse_Zero_Freq>
-          <Use_Meas_Zero_Freq>False</Use_Meas_Zero_Freq>
+          <Use_Ref_Pulse_Zero_Freq>True</Use_Ref_Pulse_Zero_Freq>
+          <Use_Meas_Zero_Freq>True</Use_Meas_Zero_Freq>
           <Offset_Subtraction_Col20_Weight>1.0</Offset_Subtraction_Col20_Weight>
           <List_of_SNR_Thresholds count="3">
             <SNR_Threshold>
@@ -248,13 +250,13 @@ J. de Kloe         18-Jun-2014   Increase version to 02.10
         </Mie_Algorithm_Params>
         <RBC_Algorithm_Params>
           <Rayleigh_Height_Assignment_Method>use_fixed_weight</Rayleigh_Height_Assignment_Method>
-          <Rayleigh_Height_Weight_Upper>0.49</Rayleigh_Height_Weight_Upper>
+          <Rayleigh_Height_Weight_Upper>0.45</Rayleigh_Height_Weight_Upper>
           <Do_Mie_Decontamination>True</Do_Mie_Decontamination>
         </RBC_Algorithm_Params>
         <AMD_Matchup_Params>
           <Matchup_Method>Nearest_Neighbour</Matchup_Method>
-          <Max_Allowed_Time_Diff unit="s">315360000</Max_Allowed_Time_Diff>
-          <Max_Allowed_Distance unit="km">40000</Max_Allowed_Distance>
+          <Max_Allowed_Time_Diff unit="s">6</Max_Allowed_Time_Diff>
+          <Max_Allowed_Distance unit="km">200</Max_Allowed_Distance>
         </AMD_Matchup_Params>
         <CLM_Matchup_Params>
           <Matchup_Method>Nearest_Neighbour</Matchup_Method>
@@ -276,8 +278,8 @@ J. de Kloe         18-Jun-2014   Increase version to 02.10
           <L1B_Geolocation_Screening_Params>
             <Latitude_Min unit="degrees">-90.0</Latitude_Min>
             <Latitude_Max unit="degrees">90.0</Latitude_Max>
-            <Longitude_Min unit="degrees">-180.</Longitude_Min>
-            <Longitude_Max unit="degrees">180.</Longitude_Max>
+            <Longitude_Min unit="degrees">-180.0</Longitude_Min>
+            <Longitude_Max unit="degrees">180.0</Longitude_Max>
             <Altitude_Min unit="km">-1.0</Altitude_Min>
             <Altitude_Max unit="km">40.0</Altitude_Max>
             <Altitude_DEM_Min unit="km">-1.0</Altitude_DEM_Min>
@@ -329,13 +331,13 @@ J. de Kloe         18-Jun-2014   Increase version to 02.10
             <L1B_Mie_Emitted_Freq_Stdev_Threshold unit="GHz">0.0</L1B_Mie_Emitted_Freq_Stdev_Threshold>
             <L1B_Meas_Reference_Pulse_FWHM_Min unit="PixelIndex">0.0</L1B_Meas_Reference_Pulse_FWHM_Min>
             <L1B_Meas_Reference_Pulse_FWHM_Max unit="PixelIndex">16.0</L1B_Meas_Reference_Pulse_FWHM_Max>
-            <L1B_Scattering_Ratio_Min>1.0</L1B_Scattering_Ratio_Min>
-            <L1B_Scattering_Ratio_Max>100.0</L1B_Scattering_Ratio_Max>
+            <L1B_Scattering_Ratio_Min>0.8</L1B_Scattering_Ratio_Min>
+            <L1B_Scattering_Ratio_Max>1000.0</L1B_Scattering_Ratio_Max>
             <L1B_Mie_SNR_Threshold>0.0</L1B_Mie_SNR_Threshold>
             <Mie_Ground_Bin_Thickness_Threshold unit="m">0.0</Mie_Ground_Bin_Thickness_Threshold>
             <Max_Signal_Derivative unit="PixelLevel">0</Max_Signal_Derivative>
             <Pixel_Saturation_Threshold unit="PixelLevel">0</Pixel_Saturation_Threshold>
-            <Ignore_Mie_Meas_Invalid_Switch>False</Ignore_Mie_Meas_Invalid_Switch>
+            <Ignore_Mie_Meas_Invalid_Switch>True</Ignore_Mie_Meas_Invalid_Switch>
           </L1B_Mie_Meas_Screening_Params>
           <L1B_Rayleigh_Meas_Screening_Params>
             <L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>0</L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>
@@ -354,7 +356,7 @@ J. de Kloe         18-Jun-2014   Increase version to 02.10
             <L1B_Rayleigh_SNR_Max>400.0</L1B_Rayleigh_SNR_Max>
             <Rayleigh_Ground_Bin_Thickness_Threshold unit="m">0.0</Rayleigh_Ground_Bin_Thickness_Threshold>
             <Pixel_Saturation_Threshold unit="PixelLevel">0</Pixel_Saturation_Threshold>
-            <Ignore_Rayleigh_Meas_Invalid_Switch>False</Ignore_Rayleigh_Meas_Invalid_Switch>
+            <Ignore_Rayleigh_Meas_Invalid_Switch>True</Ignore_Rayleigh_Meas_Invalid_Switch>
           </L1B_Rayleigh_Meas_Screening_Params>
           <L1B_Cal_Char_Data_Screening_Params>
             <Sat_Char_Data_Screening_Params>
@@ -385,8 +387,8 @@ J. de Kloe         18-Jun-2014   Increase version to 02.10
             <Zero_Wind_Corr_Max unit="m/s">150.0</Zero_Wind_Corr_Max>
             <Zero_Wind_Corr_Weight_Factor_Min>0.0</Zero_Wind_Corr_Weight_Factor_Min>
             <Zero_Wind_Corr_Weight_Factor_Max>1.0</Zero_Wind_Corr_Weight_Factor_Max>
-            <Mie_Rayl_Correction_Offset_Min unit="m/s">-10.</Mie_Rayl_Correction_Offset_Min>
-            <Mie_Rayl_Correction_Offset_Max unit="m/s">10.</Mie_Rayl_Correction_Offset_Max>
+            <Mie_Rayl_Correction_Offset_Min unit="m/s">-10.0</Mie_Rayl_Correction_Offset_Min>
+            <Mie_Rayl_Correction_Offset_Max unit="m/s">10.0</Mie_Rayl_Correction_Offset_Max>
           </L1B_GWD_ADS_Screening_Params>
         </L1B_Screening_Params>
         <L2B_AMD_Screening_Params>

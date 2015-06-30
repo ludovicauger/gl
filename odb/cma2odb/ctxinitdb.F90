@@ -681,6 +681,14 @@ if (LLdbifs) then
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
+  CALL next_context('GETRSONDEID')
+  do it=1,inumt_actual
+    ctx(idctx,it)%replicate_PE = -1
+    ctx(idctx,it)%view(1)%name = 'getrsondeid'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo
+
   CALL next_context('GETSFCOBSID')
   do it=1,inumt_actual
     ctx(idctx,it)%replicate_PE = -1
@@ -2350,6 +2358,19 @@ else if (cdretr == 'VARBC_GBRAD') then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = -2
     ctx(idctx,it)%view(2)%name = 'varbc_gbrad_robody'
+    ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+  enddo ! do it=1,inumt_actual
+
+else if (cdretr == 'VARBC_RSONDE') then
+
+!== Retrievals for "VARBC_RSONDE"
+
+  CALL next_context('VARBC_RSONDE', nviews=2)
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'varbc_rsonde_robhdr'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    ctx(idctx,it)%view(1)%mlnkh2b = -2
+    ctx(idctx,it)%view(2)%name = 'varbc_rsonde_robody'
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo ! do it=1,inumt_actual
 

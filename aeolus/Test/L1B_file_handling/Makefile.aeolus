@@ -13,6 +13,7 @@
 #    10-Nov-2011 J. de Kloe  adapted to new L1B filenames             #
 #    24-Aug-2012 J. de Kloe  adapted to new L1B filename for test C   #
 #    15-Jan-2014 J. de Kloe  adapted to new L1B filenames             #
+#    03-Mar-2015 J. de Kloe  adapted to new L1B filenames             #
 #                                                                     #
 #---------------------------------------------------------------------#
 
@@ -67,7 +68,7 @@ DATAFILE_B_HDR = $(DATAFILE_B).HDR
 
 # N=30, NumBRC=104, taken from the L1B installtest dataset
 DATADIR_C  = ../../input_data/l1b_current_install_test_file/
-DATAFILE_C = AE_TEST_ALD_U_N_1B_20071002T002412059_003360000_000005_0001
+DATAFILE_C = AE_OPER_ALD_U_N_1B_20141002T002412059_003384000_039821_0001
 DATAFILE_C_DBL = $(DATAFILE_C).DBL
 DATAFILE_C_HDR = $(DATAFILE_C).HDR
 

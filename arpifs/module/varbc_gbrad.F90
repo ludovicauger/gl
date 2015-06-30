@@ -82,7 +82,6 @@ TYPE TYPE_CONFIG
   INTEGER(KIND=JPIM) :: NBUFRID           ! bufr type of given radar composite
   CHARACTER(LEN=8)   :: COMPOID           ! radar composite name
   LOGICAL            :: LRESET            ! flag to reset parameters
-  LOGICAL            :: LLMODE            ! flag for mode correction
 END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
@@ -94,7 +93,6 @@ LOGICAL            :: LBC_NEXRAD, LBC_OPERA
 INTEGER(KIND=JPIM) :: NBG_NEXRAD, NBG_OPERA
 INTEGER(KIND=JPIM) :: NBG_NEXRAD_MIN, NBG_OPERA_MIN  ! Minimum eqv #obs for background constraint
 LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
-LOGICAL            :: LMODE              ! Correct pdf mode rather than mean
 INTEGER(KIND=JPIM) :: NHRESOL            ! resolution of 4D-Var trajectories
 INTEGER(KIND=JPIM) :: NCSTART_GBRAD     ! Global cold start configuration
 
@@ -104,7 +102,7 @@ NAMELIST /NAMVARBC_GBRAD/ YCONFIG, &
                       & LBC_NEXRAD, LBC_OPERA, &
                       & NBG_NEXRAD, NBG_OPERA, &
                       & NBG_NEXRAD_MIN, NBG_OPERA_MIN, &
-                      & LCONST, LMODE, NHRESOL ,&
+                      & LCONST, NHRESOL ,&
                       & NCSTART_GBRAD 
 !-----------------------------------------------------------------------
 
@@ -160,7 +158,6 @@ DO IS = 1, SIZE(YCONFIG,1)
   YCONFIG(IS)%DFGDEP     = 5.0_JPRB
   YCONFIG(IS)%QCPARMS    = (/999.0_JPRB,30.0_JPRB/)  ! quality control parameters
   YCONFIG(IS)%NBGSTDV    = 0
-  YCONFIG(IS)%LLMODE     = .FALSE. 
 ENDDO
 
 ! Default resolution used in 4D-Var trajectories (to be overwritten from namelist)
@@ -211,10 +208,6 @@ LCOLDSTART_GBRAD = .FALSE. ! If this is true, then force cold-start
 ! -----------------------
 LCONST = .FALSE.
 
-! Correct mode rather than mean:
-! -----------------------------
-LMODE = .FALSE.
-
 ! Cold start option:
 ! ------------------
 NCSTART_GBRAD = CSTART_ZERO
@@ -243,7 +236,6 @@ YCONFIG(IC)%NBGSTDV = MAX(NINT(REAL(NBG_OPERA,JPRB)*(REAL(NHRESOL,JPRB)/REAL(127
 
 DO IS = 1, SIZE(YCONFIG,1)
   YCONFIG(IS)%LLCONST(:) = LCONST  
-  YCONFIG(IS)%LLMODE     = LMODE  
   YCONFIG(IS)%NCSTART    = NCSTART_GBRAD 
 ENDDO
 
@@ -452,7 +444,7 @@ END SUBROUTINE FIND_GROUPS
 !-----------------------------------------------------------------------------
 
 SUBROUTINE GET_MIN ( CDKEY, KNPARAM, &
-                   & LDCONST, KBGSTDV, LDMODE, PDFGDEP )
+                   & LDCONST, KBGSTDV, PDFGDEP )
 
 !-----------------------------------------------------------------------
 !   get_min - Return parameters used in the minimisation for a particular 
@@ -472,7 +464,7 @@ SUBROUTINE GET_MIN ( CDKEY, KNPARAM, &
 CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
 INTEGER(KIND=JPIM), INTENT(IN)  :: KNPARAM
 INTEGER(KIND=JPIM), INTENT(OUT) :: KBGSTDV
-LOGICAL           , INTENT(OUT) :: LDCONST(KNPARAM), LDMODE
+LOGICAL           , INTENT(OUT) :: LDCONST(KNPARAM)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
 
 INTEGER(KIND=JPIM) :: JS, IBUFRID
@@ -503,7 +495,6 @@ DO JS = 1, SIZE(YCONFIG)
   IF (YCONFIG(JS)%NBUFRID == IBUFRID .AND. YCONFIG(JS)%COMPOID == CLCOMPOID) THEN
     LDCONST(:) = YCONFIG(JS)%LLCONST(1:KNPARAM)
     KBGSTDV    = YCONFIG(JS)%NBGSTDV
-    LDMODE     = YCONFIG(JS)%LLMODE
     PDFGDEP    = YCONFIG(JS)%DFGDEP
     LLMATCH = .TRUE.
     EXIT

@@ -1,0 +1,121 @@
+<?xml version="1.0"?>
+
+<Specific_Product_Header xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:noNamespaceSchemaLocation="AUX_CAL_SpecificProductHeader.xsd">
+      <Sph_Descriptor>AuxCal look-up table file</Sph_Descriptor>
+      <Spare_1>
+</Spare_1>
+      <Ref_CAL_Suite>Test AuxCal suite</Ref_CAL_Suite>
+      <Num_P>104</Num_P>
+      <Num_T>201</Num_T>
+      <Num_Fd>61</Num_Fd>
+      <Num_Fp>1201</Num_Fp>
+      <Spare_2>
+</Spare_2>
+      <P_Min>1013</P_Min>
+      <P_Max>1013</P_Max>
+      <T_Min>27300</T_Min>
+      <T_Max>27300</T_Max>
+      <Fd_Min>0</Fd_Min>
+      <Fd_Max>0</Fd_Max>
+      <Spare_3>
+</Spare_3>
+      <List_of_Dsds count="8">
+        <Dsd>
+          <Ds_Name>CAL_ADS</Ds_Name>
+          <Ds_Type>A</Ds_Type>
+          <Filename></Filename>
+          <Ds_Offset unit="bytes">+00000000000000003933</Ds_Offset>
+          <Ds_Size unit="bytes">+0020443034</Ds_Size>
+          <Num_Dsr>+0000000001</Num_Dsr>
+          <Dsr_Size unit="bytes">+0020443034</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name>PAR_ADS</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>PAR_file</Filename>
+          <Ds_Offset unit="bytes">+00000000000020446967</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Num_Dsr>+0000000001</Num_Dsr>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name>CSR_ADS</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>CSR_file</Filename>
+          <Ds_Offset unit="bytes">+00000000000020446967</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Num_Dsr>+0000000001</Num_Dsr>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name>ISR_ADS</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>ISR_file</Filename>
+          <Ds_Offset unit="bytes">+00000000000020446967</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Num_Dsr>+0000000001</Num_Dsr>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name>MRC_ADS</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>MRC_file</Filename>
+          <Ds_Offset unit="bytes">+00000000000020446967</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Num_Dsr>+0000000001</Num_Dsr>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name>RRC_ADS</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>RRC_file</Filename>
+          <Ds_Offset unit="bytes">+00000000000020446967</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Num_Dsr>+0000000001</Num_Dsr>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name>MT1_ADS</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>MT1_file</Filename>
+          <Ds_Offset unit="bytes">+00000000000020446967</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Num_Dsr>+0000000001</Num_Dsr>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name>MT2_ADS</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>MT2_file</Filename>
+          <Ds_Offset unit="bytes">+00000000000020446967</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Num_Dsr>+0000000001</Num_Dsr>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+      </List_of_Dsds>
+    </Specific_Product_Header>

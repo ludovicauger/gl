@@ -2,7 +2,7 @@
 !
 Subroutine RTTVI(                                                             &
      & knproc,kmyproc, kerr,                                                  &
-     & nrttovid, linterp, nlev, nmxchan,                                      &
+     & nrttovid, nlev, nmxchan,                                      &
      & satcoef, platform, satellite, instrument,                              &
      & numchans, ivch,                                                        &
      & pifs_top, ntoplevels,                                                  &
@@ -74,6 +74,7 @@ Subroutine RTTVI(                                                             &
   !        14/03/2014  A. Geer      - RTTOV-11 dangling pointers break rttov_distribute*
   !        26/01/2015  LF. Meunier  - Conditional switch for TELSEM emissivity atlas
   !        26/01/2015  LF. Meunier  - Break the loop on instruments in order to read coef files in parallel
+  !        14/05/2015  A. Geer      - Pre-OOPS cleaning: remove route that avoids RTTOV internal interpolation
   !
   ! Code Description:
   !   Language:          Fortran 90.
@@ -143,7 +144,6 @@ use rttov_options_default_mod
   ! Subroutine arguments
   ! scalar arguments with intent(in):
   Integer(Kind=jpim), Intent(in) :: nrttovid ! number of RTTOV ids  requested
-  Logical, Intent(in) :: linterp  ! T - RTTOV-internal interpolation used
   Integer(Kind=jpim), Intent(in) :: nlev   ! number of RTTOV levels catered for
   Integer(Kind=jpim), Intent(in) :: nmxchan  ! Maximum number of channels requested
   ! RTTOV id is defined by 3 numbers:
@@ -351,18 +351,6 @@ use rttov_options_default_mod
            Endif
         Enddo
 
-     Endif
-
-     If( .Not. linterp .And. nlev /= coef(msat) % coef % nlevels ) Then
-        WRITE(NULERR, *) 'ERROR in RTTVI: Cannot handle RTTOV-coefficients'
-        WRITE(NULERR, *) ' with a level number other than ',nlev
-        WRITE(NULERR, *) ' if the IFS-interpolation is used.'
-        WRITE(NULERR, *) ' coef % nlevels =',coef(msat) % coef % nlevels
-        WRITE(NULERR, *) ' coef % id_platform',coef(msat) % coef % id_platform
-        WRITE(NULERR, *) ' coef % id_sat',coef(msat) % coef % id_sat
-        WRITE(NULERR, *) ' coef % id_inst',coef(msat) % coef % id_inst
-        kerr(msat) = -3
-        THROW(.true.)
      Endif
 
      If( kmyproc == ioproc(msat))Then

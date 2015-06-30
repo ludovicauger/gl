@@ -292,15 +292,32 @@ function b2o_f008042(pressure, flag)
 
 end function
 
-function b2o_nint(r)
+function b2o_nint(r) result(n)
 
     use b2o_common
 
     implicit none
     real(kind=b2o_double), intent(in) :: r
-    integer(kind=b2o_int) :: b2o_nint
+    integer(kind=b2o_int) :: n
 
-    b2o_nint = nint(min(r, real(ODB_MISSING_INT, kind=B2O_DOUBLE)))
+    n = nint(min(r, real(ODB_MISSING_INT, kind=B2O_DOUBLE)))
+
+end function
+
+function b2o_find_free_unit() result(unit)
+
+    use b2o_internal, ignore => b2o_find_free_unit
+
+    implicit none
+    integer(kind=b2o_int) :: unit
+    logical :: exist, opened
+
+    do unit = 99, 7, -1
+        inquire(unit=unit, exist=exist, opened=opened)
+        if (exist.and..not.opened) return
+    end do
+
+    unit = -1
 
 end function
 
@@ -311,8 +328,7 @@ subroutine b2o_redirect_bufrex_standard_output(unit_)
 
     implicit none
     integer(kind=b2o_int), optional, intent(in) :: unit_
-    logical :: exist, opened
-    integer(kind=b2o_int) :: i, unit
+    integer(kind=b2o_int) :: unit
     character(len=8) :: f_unit
     real(kind=b2o_double) :: hook_handle
     character(len=64), parameter :: hook_label = &
@@ -322,17 +338,10 @@ subroutine b2o_redirect_bufrex_standard_output(unit_)
 
     if (.not.present(unit_)) then
 
-        ! Lookup free logical unit.
-        unit = -1
-        do i = 99, 7, -1
-            inquire(unit=i, exist=exist, opened=opened)
-            if (exist.and..not.opened) then
-                unit = i; exit
-            end if
-        end do
+        unit = b2o_find_free_unit()
 
         ! No unit found? Very unlikely, just bail out.
-        if (unit == -1) then
+        if (unit < 0) then
             if (lhook) call dr_hook(hook_label, 1, hook_handle)
             return
         end if
@@ -356,6 +365,7 @@ end subroutine
 subroutine b2o_setenv(name, value)
 
     use, intrinsic :: iso_c_binding
+    use b2o_internal, ignore => b2o_setenv
 
     implicit none
     character(len=*), intent(in) :: name
@@ -396,7 +406,7 @@ subroutine c_f_string(c_string, f_string)
     
 end subroutine
 
-subroutine f_c_string(f_string, c_string, length)
+subroutine f_c_string(f_string, c_string, c_length)
 
     use, intrinsic :: iso_c_binding
     use b2o_common
@@ -404,10 +414,10 @@ subroutine f_c_string(f_string, c_string, length)
     implicit none
     character(len=*), intent(in) :: f_string
     character(kind=c_char), dimension(*), intent(out) :: c_string
-    integer(kind=b2o_int), intent(in) :: length
+    integer(kind=b2o_int), intent(in) :: c_length
     integer :: i, last
 
-    last = min(len_trim(f_string), length-1)
+    last = min(len_trim(f_string), c_length-1)
     do i = 1, last
         c_string(i) = f_string(i:i)
     end do

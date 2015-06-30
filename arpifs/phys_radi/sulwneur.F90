@@ -39,7 +39,8 @@ SUBROUTINE SULWNEUR(KLEV)
 !                         network at a vertical resolution (KLEV_NN)
 !                         different from model resolution (KLEV)
 !                         (using F. Chevallier's interpolation in LWNEUR)
-!      F. Vana  05-Mar-2015  Support for single precision
+!        F. Vana  05-Mar-2015  Support for single precision
+!        M Janiskova & F. Vana 04-Jun-2015 Small fix in logicals.
 
 !     ------------------------------------------------------------------
 
@@ -68,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SULWNEUR',0,ZHOOK_HANDLE)
-ASSOCIATE(LERADLW2=>YRPHNC%LERADLW2, LERADFL2=>YRPHNC%LERADFL2, &
+ASSOCIATE(LERADLW2=>YRPHNC%LERADLW2, LERADFL2=>YRPHNC%LERADFL2, LERADN2=>YRPHNC%LERADN2, &
  & KLEV_NN=>YRENEUR%KLEV_NN, NBNEURMAX=>YRENEUR%NBNEURMAX, NBR=>YRENEUR%NBR, &
  & NCOU=>YRENEUR%NCOU)
 
@@ -266,7 +267,7 @@ IF (LERADFL2) THEN
   CLOSE(IUNIT)
 ENDIF
 
-IF(.NOT.LERADLW2)THEN
+IF(.NOT.LERADLW2.AND.LERADN2)THEN
   ALLOCATE (ZDFSDX(2*KLEV+2,2,KLEV+1,KLEV+1))
   ALLOCATE (ZDFSDX_D(2*KLEV+2,2,KLEV+1,KLEV+1))
   ALLOCATE (YRENEUR%PDFSDX(2*KLEV+2,KLEV+1,KLEV+1,2))

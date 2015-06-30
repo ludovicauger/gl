@@ -51,6 +51,7 @@ module BufrWrapper
   !   07-Sep-2011 J. de Kloe   a few corrections needed for 64-bit gfortran
   !   20-Mar-2014 J. de Kloe   add a logmsg call
   !   15-Apr-2014 J. de Kloe   adapt to use inside ThinLayer
+  !   16-Mar-2015 M. Rennie    Change to REALACC(9) on a couple of checks
   !
   !  #]
 
@@ -3239,7 +3240,7 @@ contains
        ! take the optional conversion to dB into account
        if ( (temp_value .lt. min_allowed_value) .or. &
             (temp_value .gt. max_allowed_value)      ) then
-          print *,"REALACC(12)"
+          print *,"REALACC(9)"
           print *,"WARNING: value seems out of valid range for "//&
                   "this descriptor !!!! value=",temp_value
           print *,"name_string ["//name_string//"] unit_string:["//unit_string//"]"
@@ -3508,7 +3509,7 @@ contains
        ! take the optional conversion to dB into account
        if ( (temp_value .lt. min_allowed_value) .or. &
             (temp_value .gt. max_allowed_value)      ) then
-          print *,"REALACC(12)"
+          print *,"REALACC(9)"
           print *,"WARNING: value seems out of valid range for "//&
                   "this descriptor !!!! value=",temp_value
           print *,"name_string ["//name_string//"] unit_string:["//unit_string//"]"

@@ -16,6 +16,7 @@ module screening_rbc_data
   !                         new AUX_RBC file
   ! 10-Feb-2014 J. de Kloe  adapt floor/ceiling statements to F90 standard
   ! 30-Apr-2014 J. de Kloe  prevent comparing 2 reals
+  ! 27-Jun-2014 J. de Kloe  add several realacc_precision switches
   !
   !  #]
   !  #[ Modules used:
@@ -103,7 +104,8 @@ contains
                "actual content of data array P_Grid! "//&
                "P_min= "//trim(adjustl(RBC_SPH%P_min))//" [Pa] "//&
                "P_max= "//trim(adjustl(RBC_SPH%P_max))//" [Pa] "//&
-               "but P_grid(i)= "//trim(adjustl(txtval_P_grid))//" [Pa]")
+               "but P_grid(i)= "//trim(adjustl(txtval_P_grid))//" [Pa]", &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -116,7 +118,8 @@ contains
        call logmsg(log_warn,"RBC_SPH%P_min inconsistent with actual "//&
             "content of data array P_Grid!"//&
             " P_min= "//trim(adjustl(RBC_SPH%P_min))//&
-            " [Pa] but P_grid(1)= "//trim(adjustl(txtval_P_grid))//" [Pa]")
+            " [Pa] but P_grid(1)= "//trim(adjustl(txtval_P_grid))//" [Pa]", &
+            realacc_precision=5)
     end if
 
     ! check last element with max value given in SPH 
@@ -126,7 +129,8 @@ contains
        call logmsg(log_warn,"RBC_SPH%P_max inconsistent with actual "//&
             "content of data array P_Grid!"//&
             " P_max= "//trim(adjustl(RBC_SPH%P_max))//&
-            " [Pa] but P_grid(num_P)= "//trim(adjustl(txtval_P_grid))//" [Pa]")
+            " [Pa] but P_grid(num_P)= "//trim(adjustl(txtval_P_grid))//&
+            " [Pa]", realacc_precision=5)
     end if
 
     ! check stepping to be non-zero and all negative or all positive
@@ -158,7 +162,8 @@ contains
           call logmsg(log_error,"stepping in array P_grid is inconsistent! "//&
                "positive/negative steps are mixed or a zero step did "//&
                "occur. step= "//trim(adjustl(txtval_step))//&
-               " prev_Step= "//trim(adjustl(txtval_prev_step)))
+               " prev_Step= "//trim(adjustl(txtval_prev_step)), &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -218,7 +223,8 @@ contains
                "actual content of data array T_Grid! "//&
                "T_min= "//trim(adjustl(RBC_SPH%T_min))//" [10-2K] "//&
                "T_max= "//trim(adjustl(RBC_SPH%T_max))//" [10-2K] "//&
-               "but T_grid(i)= "//trim(adjustl(txtval_T_grid))//" [10-2K]")
+               "but T_grid(i)= "//trim(adjustl(txtval_T_grid))//" [10-2K]", &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -232,7 +238,8 @@ contains
             "content of data array T_Grid!"//&
             " T_min= "//trim(adjustl(RBC_SPH%T_min))//&
             " [10-2K] but T_grid(1)= "//&
-            trim(adjustl(txtval_T_grid))//" [10-2K]")
+            trim(adjustl(txtval_T_grid))//" [10-2K]", &
+            realacc_precision=5)
     end if
 
     ! check last element with max value given in SPH 
@@ -243,7 +250,8 @@ contains
             "content of data array T_Grid!"//&
             " T_max= "//trim(adjustl(RBC_SPH%T_max))//&
             " [10-2K] but T_grid(num_T)= "//&
-            trim(adjustl(txtval_T_grid))//" [10-2K]")
+            trim(adjustl(txtval_T_grid))//" [10-2K]", &
+            realacc_precision=5)
     end if
 
     ! check stepping to be non-zero and all negative or all positive
@@ -275,7 +283,8 @@ contains
           call logmsg(log_error,"stepping in array T_grid is inconsistent! "//&
                "positive/negative steps are mixed or a zero step did "//&
                "occur. step= "//trim(adjustl(txtval_step))//&
-               " prev_Step= "//trim(adjustl(txtval_prev_step)))
+               " prev_Step= "//trim(adjustl(txtval_prev_step)), &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -347,7 +356,8 @@ contains
                "actual content of data array F_Grid! "//&
                "F_min= "//trim(adjustl(txtval_F_min))//" [Hz] "//&
                "F_max= "//trim(adjustl(txtval_F_max))//" [Hz] "//&
-               "but F_Gridtmp(i)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
+               "but F_Gridtmp(i)= "//trim(adjustl(txtval_F_grid))//" [Hz]", &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -363,7 +373,8 @@ contains
        call logmsg(log_warn,"F_min inconsistent with actual "//&
             "content of data array F_Grid!"//&
             " F_min= "//trim(adjustl(txtval_F_min))//&
-            " [Hz] but F_Gridtmp(1)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
+            " [Hz] but F_Gridtmp(1)= "//trim(adjustl(txtval_F_grid))//&
+            " [Hz]", realacc_precision=5)
     end if
 
     ! check last element with max value given in SPH 
@@ -376,7 +387,8 @@ contains
        call logmsg(log_warn,"F_max inconsistent with actual "//&
             "content of data array F_Grid!"//&
             " F_max= "//trim(adjustl(txtval_F_max))//&
-            " [Hz] but F_Gridtmp(num_F)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
+            " [Hz] but F_Gridtmp(num_F)= "//trim(adjustl(txtval_F_grid))//&
+            " [Hz]", realacc_precision=5)
     end if
 
     ! check stepping to be non-zero and all negative or all positive
@@ -408,7 +420,8 @@ contains
           call logmsg(log_error,"stepping in array F_grid is inconsistent! "//&
                "positive/negative steps are mixed or a zero step did "//&
                "occur. step= "//trim(adjustl(txtval_step))//&
-               " prev_Step= "//trim(adjustl(txtval_prev_step)))
+               " prev_Step= "//trim(adjustl(txtval_prev_step)), &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -604,7 +617,7 @@ contains
           if (gsov_workaround) then
              if (error_count .eq. 1) call logmsg(log_warn,msg)
           else
-             call logmsg(log_error,msg)
+             call logmsg(log_error,msg, realacc_precision=5)
              error_flag = error_reading_file
              return
           end if
@@ -631,7 +644,8 @@ contains
        call logmsg(log_warn,"F_FP_min inconsistent with actual "//&
             "content of data array F_FP! F_FP_min="//&
             trim(adjustl(txtval_F_FP_min))//&
-            " [Hz] but F_FP(1)="//trim(adjustl(txtval_F_FP))//" [Hz]")
+            " [Hz] but F_FP(1)="//trim(adjustl(txtval_F_FP))//" [Hz]", &
+            realacc_precision=5)
     end if
 
     ! check last element with max value given in SPH 
@@ -644,7 +658,8 @@ contains
        call logmsg(log_warn,"F_FP_max inconsistent with actual "//&
             "content of data array F_FP!"//&
             " F_FP_max= "//trim(adjustl(txtval_F_FP_max))//&
-            " [Hz] but F_FP(num_FP)= "//trim(adjustl(txtval_F_FP))//" [Hz]")
+            " [Hz] but F_FP(num_FP)= "//trim(adjustl(txtval_F_FP))//" [Hz]", &
+            realacc_precision=5)
     end if
 
     ! check stepping to be non-zero and all negative or all positive
@@ -681,9 +696,10 @@ contains
                 "occur. step= "//trim(adjustl(txtval_step))//&
                 " prev_Step= "//trim(adjustl(txtval_prev_step))
           if (gsov_workaround) then
-             if (error_count .eq. 1) call logmsg(log_warn,msg)
+             if (error_count .eq. 1) &
+                  call logmsg(log_warn,msg, realacc_precision=5)
           else
-             call logmsg(log_error,msg)
+             call logmsg(log_error,msg, realacc_precision=5)
              error_flag = error_reading_file
              return
           end if
@@ -897,7 +913,8 @@ contains
                "actual content of data array Fd! "//&
                "Fd_min= "//trim(adjustl(txtval_Fd_min))//" [Hz] "//&
                "Fd_max= "//trim(adjustl(txtval_Fd_max))//" [Hz] "//&
-               "but Fd(i)= "//trim(adjustl(txtval_Fd))//" [Hz]")
+               "but Fd(i)= "//trim(adjustl(txtval_Fd))//" [Hz]", &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -913,7 +930,8 @@ contains
        call logmsg(log_warn,"Fd_min inconsistent with actual "//&
             "content of data array Fd!"//&
             " Fd_min= "//trim(adjustl(txtval_Fd_min))//&
-            " [Hz] but Fd(1)= "//trim(adjustl(txtval_Fd))//" [Hz]")
+            " [Hz] but Fd(1)= "//trim(adjustl(txtval_Fd))//" [Hz]", &
+            realacc_precision=5)
     end if
 
     ! check last element with max value given in SPH 
@@ -926,7 +944,8 @@ contains
        call logmsg(log_warn,"Fd_max inconsistent with actual "//&
             "content of data array Fd!"//&
             " Fd_max= "//trim(adjustl(txtval_Fd_max))//&
-            " [Hz] but Fd(num_Fd)= "//trim(adjustl(txtval_Fd))//" [Hz]")
+            " [Hz] but Fd(num_Fd)= "//trim(adjustl(txtval_Fd))//" [Hz]", &
+            realacc_precision=5)
     end if
 
     ! check stepping to be non-zero and all negative or all positive
@@ -958,7 +977,8 @@ contains
           call logmsg(log_error,"stepping in array F_Fd is inconsistent! "//&
                "positive/negative steps are mixed or a zero step did "//&
                "occur. step= "//trim(adjustl(txtval_step))//&
-               " prev_Step= "//trim(adjustl(txtval_prev_step)))
+               " prev_Step= "//trim(adjustl(txtval_prev_step)), &
+               realacc_precision=5)
           !print *,"TESTJOS: Fd(:) = ",1.e-6_r8_*Fd(:)
           error_flag = error_reading_file
           return
@@ -1447,7 +1467,8 @@ contains
           !call logmsg(log_error,"stepping in array Fint_R is inconsistent!"//&
                " positive/negative steps are mixed or a zero step did"//&
                " occur. step= "//trim(adjustl(txtval_step))//&
-               " prev_Step= "//trim(adjustl(txtval_prev_step)))
+               " prev_Step= "//trim(adjustl(txtval_prev_step)), &
+               realacc_precision=5)
           !error_flag = error_reading_file
           !return
           end if

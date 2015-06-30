@@ -9,9 +9,9 @@ integer(kind=b2o_int), intent(inout) :: status
 real(kind=b2o_double) :: to_double
 
 real(kind=b2o_double), pointer :: hdr(:,:)
+real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: body(:,:)
 real(kind=b2o_double), pointer :: errstat(:,:)
-real(kind=b2o_double), pointer :: sat(:,:)
 
 real(kind=b2o_double) :: lat, lon
 
@@ -59,7 +59,6 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_statid) = transfer(statid,to_double)
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = nvind
   hdr(iobs,i_numlev) = 1
   hdr(iobs,i_sensor) = b2o_get_int(handle, 002019)
 
@@ -83,7 +82,6 @@ subset_loop: do while (b2o_next_subset(handle))
   body(jobs,j_varno) = g_cod
   body(jobs,j_vertco_type) = g_pressure
   body(jobs,j_press) = b2o_get_real(handle, 007004)
-  body(jobs,j_press_rl) = -nvind
   body(jobs,j_obsvalue) = b2o_get_real(handle, 013093)
      
   ! Total column water vapour

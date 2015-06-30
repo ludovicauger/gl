@@ -21,7 +21,7 @@ MODULE VARBC_EVAL
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-USE YOMANCS , ONLY : RMDI
+USE YOMANCS , ONLY : RMDI, NMDI
 USE YOMDIMO , ONLY : NOBTOT
 USE YOMLUN  , ONLY : NULERR !, nulout
 USE YOMVAR  , ONLY : LREPRO4DVAR
@@ -30,7 +30,8 @@ USE ORDER_INDEPENDENT_SUMMATION_MOD, ONLY : ORDER_INDEP_GLOBAL_SUM2
 USE MPL_MODULE, ONLY: MPL_ALLREDUCE
 USE YOMDB
 
-USE VARBC_SETUP, ONLY : YVARBC, NHSTBINS, NHSTFGDEP_COMP, &
+USE VARBC_TABLE, ONLY : YVARBC
+USE VARBC_SETUP, ONLY : NHSTBINS, NHSTFGDEP_COMP, &
                       & IMASKRS, NOBGROUP, JPMXNPARAM, NOBPARAM
 USE VARBC_RAD  , ONLY : NCLD_AIRS                   
 !------------------------------------------------------------------------
@@ -146,27 +147,16 @@ WHERE (ZPRED(:,:)==RMDI) ZPRED = 0.0_JPRB
 ! --------------------------------------------------------------
 DO IBD = 1, KMXCOUNT  
   DO IPF = 1, KLEN
-!   write(nulout,'('' ibd, ipf= '',3(i10,x))') ibd, ipf, kcount(ipf)
-!   call flush(nulout)
     IF (IBD>KCOUNT(IPF)) CYCLE
     IX = KXVARBC(IPF,IBD)            
-    IF (IX==0) CYCLE
+    IF (IX==0.OR.IX==NMDI) CYCLE
 
     ! Bias prediction
     !----------------
-!   write(nulout,'('' ix= '',i10)') ix
-!   call flush(nulout)
     IF (ANY(YVARBC(IX)%APARAMS==RMDI)) THEN
-!     write(nulout,'('' pbias set to RMDI'')')
-!     call flush(nulout)
       PBIAS(IPF,IBD) = RMDI
     ELSE  
-!     write(nulout,'('' pbias not set to RMDI'',i10)') YVARBC(ix)%NPARAM
-!     call flush(nulout)
       DO IP = 1, YVARBC(IX)%NPARAM
-!       write(nulout,'('' ip= '',i10,x,f15.4,x,i10,x,f15.4)') ip,YVARBC(ix)%APARAMS(ip),&
-!                                     & YVARBC(ix)%NPREDCS(ip),ppred(YVARBC(ix)%NPREDCS(ip),ipf) 
-!       call flush(nulout)
         PBIAS(IPF,IBD) = PBIAS(IPF,IBD) &
                      & + YVARBC(IX)%APARAMS(IP) * ZPRED(YVARBC(IX)%NPREDCS(IP),IPF)
       ENDDO
@@ -229,11 +219,11 @@ DO IBD = 1, KMXCOUNT
   DO IPF = 1, KLEN
     IF (IBD>KCOUNT(IPF)) CYCLE
     IX = KXVARBC(IPF,IBD)            
-    IF (IX==0) CYCLE
+    IF (IX==0.OR.IX==NMDI) CYCLE
 
     ! Accumulate statistics for histogram (to be finalized in varbc_setup)
     ! --------------------------------------------------------------------
-    IF (POMF(IPF,IBD)/=RMDI .AND. .NOT. YVARBC(IX)%LLMODE) THEN
+    IF (POMF(IPF,IBD)/=RMDI) THEN
       IF ( ABS(YVARBC(IX)%DFGDEP) < 0.0000000001_JPRB ) THEN
          IB=0
       ELSE 
@@ -325,14 +315,13 @@ DO IBD = 1, KMXCOUNT
   DO IPF = 1, KLEN
     IF (IBD>KCOUNT(IPF)) CYCLE
     IX = KXVARBC(IPF,IBD)            
-    IF (IX==0) CYCLE
+    IF (IX==0.OR.IX==NMDI) CYCLE
 
     ! Masking
     ! -------
     IF(PRESENT(PCLD))THEN
       IF ((YVARBC(IX)%LLMASKCLD) .AND. & 
-!    !     & (kvisnir(ipf) > NCLD_AIRS)) CYCLE  !! AIRS VISNIR cloud cover
-          & (pcld(ipf,ibd) > 0 )) CYCLE 
+          & (PCLD(IPF,IBD) > 0 )) CYCLE 
     ENDIF
 
     IF ((YVARBC(IX)%LLMASKRS) .AND. & 
@@ -430,12 +419,11 @@ DO IBD = 1, KMXCOUNT
   DO IPF = 1, KLEN
     IF (IBD>KCOUNT(IPF)) CYCLE
     IX = KXVARBC(IPF,IBD)            
-    IF (IX==0) CYCLE
+    IF (IX==0.OR.IX==NMDI) CYCLE
 
     IF(PRESENT(PCLD))THEN 
       IF ((YVARBC(IX)%LLMASKCLD) .AND. & 
-!         & (kvisnir(ipf) > NCLD_AIRS)) CYCLE  !! AIRS VISNIR cloud cover
-         & (pcld(ipf,ibd) > 0)) CYCLE
+         & (PCLD(IPF,IBD) > 0)) CYCLE
     ENDIF
     IF ((YVARBC(IX)%LLMASKRS) .AND. & 
          & (IMASKRS(MOD(NINT(PLON(IPF)),360)+1,NINT(90.0-PLAT(IPF))+1) == 0)) &

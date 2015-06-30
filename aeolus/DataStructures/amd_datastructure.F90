@@ -68,6 +68,7 @@ module AMD_DataStructure
   !  12-Apr-2011 J. de Kloe adapt to changed interface of Fill_FH_Items
   !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
   !  23-Feb-2012 J. de kloe remove an unused subroutine argument
+  !  04-Nov-2014 J. de Kloe add baseline field (see AE-IPF-178)
   !
   !  #]
   !  #[ modules used
@@ -483,6 +484,7 @@ contains
 !             Num_BRC, &
              error_flag, &
 !             POfilename, &
+             Baseline, &
              Num_of_Model_Layers, &
              Num_Records_in_DS1, Num_Records_in_DS2, &
              Num_Avail_L1B_Obs, Num_Missing_L1B_Obs, &
@@ -507,6 +509,7 @@ contains
 !  integer,               intent(in)   :: Num_BRC
   integer,                intent(out)  :: error_flag
 !  character(len=*),  optional,intent(in)   :: POfilename
+  character(len=*),           intent(in) :: Baseline ! maxlen=4
   integer(IntAus),            intent(in)   :: Num_of_Model_Layers
   integer(IntAl),             intent(in)   :: Num_Records_in_DS1, Num_Records_in_DS2, &
                                               Num_Avail_L1B_Obs, Num_Missing_L1B_Obs, &
@@ -691,7 +694,8 @@ contains
 
      ! proc_stage might be: N (near-real-time), R (reprocessing) or T (test)
      call Fill_MPH_items(AMD_Header%MPH, product, proc_stage, ref_doc, &
-                         proc_center, software_version, product_err, tot_size,&
+                         proc_center, software_version, Baseline, &
+                         product_err, tot_size,&
                          sph_size, num_DSD, num_data_sets, &
                          DateTimeStart, DateTimeStop,&
                          error_flag)
@@ -708,8 +712,6 @@ contains
         return
      END IF
 
-
-  !todo: remove hardcoded inputs to AMD SPH e.g. Model timestep
      call Fill_L2B_AMD_SPH_items(AMD_Header%SPH, &
              error_flag, &
              SPH_Descriptor="AEOLUS_AMD_SPECIFIC_HEADER", &
