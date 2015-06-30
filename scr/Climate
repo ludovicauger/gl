@@ -163,19 +163,69 @@ fi
 ###############################################
 # Redefining the truncation and C+I zone
 # if not given by user
+echo ' LNSMAX_LINE='$LNSMAX_LINE
+echo ' LNMSMAX_LINE='$LNMSMAX_LINE
+echo ' GRID_TYPE='$GRID_TYPE
+
 if [ $LNMSMAX_LINE -eq 0 ] ; then
    TMPVAR=`expr $LNLON - 2`
-   LNMSMAX_LINE=`expr ${TMPVAR} / 2 `
+   case $GRID_TYPE in
+     "LINEAR" )
+       LNMSMAX_LINE=`expr ${TMPVAR} / 2 `
+   ;;
+     "QUADRATIC" )
+       LNMSMAX_LINE=`expr ${TMPVAR} / 3 `
+       TSTEP=$(( $TSTEP * 3 / 2 ))
+   ;;
+     "CUBIC" )
+       LNMSMAX_LINE=`expr ${TMPVAR} / 4 `
+       TSTEP=$(( $TSTEP * 2 ))
+   ;;
+   *)
+     echo "Wrong grid type"$GRID_TYPE
+     exit 1
+   ;;
+   esac
 fi
 
 if [ $LNSMAX_LINE -eq 0 ] ; then
    TMPVAR=`expr $LNLAT - 2`
-   LNSMAX_LINE=`expr ${TMPVAR} / 2 `
+   case $GRID_TYPE in
+     "LINEAR" )
+       LNSMAX_LINE=`expr ${TMPVAR} / 2 `
+       LSPSMORO=.TRUE.,
+   ;;
+     "QUADRATIC" )
+       LNSMAX_LINE=`expr ${TMPVAR} / 3 `
+       LSPSMORO=.FALSE.,
+   ;;
+     "CUBIC" )
+       LNSMAX_LINE=`expr ${TMPVAR} / 4 `
+       LSPSMORO=.FALSE.,
+   ;;
+   *)
+     echo "Wrong grid type"$GRID_TYPE
+     exit 1
+   ;;
+   esac
 fi 
+echo ' LNMSMAX_LINE='$LNMSMAX_LINE
+echo ' LNSMAX_LINE='$LNSMAX_LINE
+echo ' TSTEP='$TSTEP
 
 # C+I
-NDLUXG=`expr $LNLON - $EZONE`
-NDGUXG=`expr $LNLAT - $EZONE`
+echo 'NNOEXTZX='$NNOEXTZX
+echo 'NNOEXTZY='$NNOEXTZY
+if [ $NNOEXTZX -ne 0 ]; then
+  NDLUXG=`expr $LNLON - $NNOEXTZX`
+else
+  NDLUXG=`expr $LNLON - $EZONE`
+fi
+if [ $NNOEXTZY -ne 0 ]; then
+  NDGUXG=`expr $LNLAT - $NNOEXTZY`
+else
+  NDGUXG=`expr $LNLAT - $EZONE`
+fi
 
 # Check rotated Mercator LLMRT flag
 LLMRT=${LLMRT-.FALSE.}
@@ -218,11 +268,11 @@ cat << EOF > nam923_smoothing_description
  &NAMDIM
    NDGLG=$LNLAT,
    NDGUXG=$NDGUXG,
-   NSMAX=$LNSMAX_LINE
+   NSMAX=$LNSMAX_LINE,
    NDLON=$LNLON,
    NDLUXG=$NDLUXG,
    NFLEVG=1,
-   NMSMAX=$LNMSMAX_LINE
+   NMSMAX=$LNMSMAX_LINE,
  /
  &NAMGEM
    NHTYP=0,

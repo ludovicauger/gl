@@ -47,7 +47,29 @@ ln -sf "$FP_SIGNALS" "fpwif"
 #
 
 NCONF=001		# IFS configuration
-LSLAG=".TRUE."  # SL Advection
+LSLAG=".TRUE."          # SL Advection
+NFOST=0                 # Setings for Linear/Quadratic grid
+GRID_TYPE_LCQ=".FALSE." # Switch  to enable quadratic grid computations
+
+case $GRID_TYPE in
+  "LINEAR" )
+;;
+  "QUADRATIC" )
+  TSTEP=$(( $TSTEP * 3 / 2 ))
+  NFOST=6
+  GRID_TYPE_LCQ=".TRUE."
+;;
+  "CUBIC" )
+  TSTEP=$(( $TSTEP * 2 ))
+  NFOST=6
+  GRID_TYPE_LCQ=".TRUE."
+;;
+*)
+  echo "Wrong grid type"$GRID_TYPE
+  exit 1
+;;
+esac
+echo ' TSTEP='$TSTEP
 
 #
 # Modify namelist
@@ -231,6 +253,8 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
     -e "s/ITKE/$ITKE/g" \
     -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
+    -e "s/NFOST=0/NFOST=$NFOST/g" \
+    -e "s/GRID_TYPE_LCQ=.FALSE./GRID_TYPE_LCQ=$GRID_TYPE_LCQ/g" \
     "$NAMELIST" > fort.4
 
 if [ "$POSTP" == inline ]; then       # selective namelists

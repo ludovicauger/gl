@@ -65,6 +65,7 @@ SIMULATION_TYPE=nwp                     # Type of simulation (nwp|climate)
 
 # **** Model geometry ****
 DOMAIN=DKCOEXP                          # See definitions in scr/Harmonie_domains.pm
+GRID_TYPE=LINEAR                        # Type of grid (LINEAR|QUADRATIC|CUBIC)
 VLEV=65                                 # Vertical level definition.
                                         # HIRLAM_60, MF_60,HIRLAM_40, or
                                         # BOUNDARIES = same number of levs as on boundary file.
@@ -312,6 +313,7 @@ MAIL_ON_ABORT=                          # you@work,you@home
 # Exporting variables for the system
 export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
+export GRID_TYPE
 export TFLAG POSTP RCR_POSTP MAKEGRIB MAKEGRIB_LISTENERS GRIB_TIME_UNIT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT

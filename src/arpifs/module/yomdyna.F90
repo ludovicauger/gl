@@ -164,6 +164,9 @@ LOGICAL :: LRPRSLTRJ
 
 ! LRALTVDISP : alternate way to compute vertical displacement (semi-Lagrangian advection),
 !              in order to avoid trajectories going out of the atmosphere.
+! NFOST      : Number of first-order time steps at the start of the run
+
+!              in order to avoid trajectories going out of the atmosphere.
 ! LVSPLIP    : .T. if vertical spline cubic SL interpolations.
 ! LCOMAD     : swith for COMAD (will be T if any variable needs COMAD interpolation).
 ! LCOMADH/LCOMADV : COMAD in the horizontal/vertical directions of interpolation
@@ -207,6 +210,7 @@ LOGICAL :: LCOMAD_GFL
 LOGICAL :: LAPRXPK
 INTEGER(KIND=JPIM) :: NDLNPR
 REAL(KIND=JPRB) :: RHYDR0
-
+INTEGER(KIND=JPIM) :: NFOST
+LOGICAL :: GRID_TYPE_LCQ
 ! ----------------------------------------------------------------------
 END MODULE YOMDYNA

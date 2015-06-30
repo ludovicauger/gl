@@ -321,6 +321,8 @@
   'NVDVAR' => '4,',
   'NDLNPR' => '1,',
   'LGRADSP' => 'LGRADSP,',
+  'NFOST'  => '0,',
+  'GRID_TYPE_LCQ'  => '.FALSE.,',
  },
  NAMDYN=>{
   'XIDT' => '0.0,',

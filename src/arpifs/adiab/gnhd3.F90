@@ -53,12 +53,14 @@ SUBROUTINE GNHD3( &
 ! Modifications
 ! -------------
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   M. Hortal (May 2015): Limit for increased stability
 ! End Modifications
 !---------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RD
-USE YOMDYNA  , ONLY : LRWSDLR
+USE YOMDYN   , ONLY : TSTEP
+USE YOMDYNA  , ONLY : LRWSDLR,GRID_TYPE_LCQ
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
@@ -103,8 +105,17 @@ IF (LRWSDLR) THEN
        & +PNHX(JROF,JLEV)+PDVER(JROF,JLEV)*(RD/PR(JROF,JLEV))
     ENDDO
   ENDDO
-ELSE
+ELSE IF (GRID_TYPE_LCQ) THEN
   DO JLEV=1,KFLEV
+    DO JROF=KSTART,KEND
+      P3DIVG(JROF,JLEV)=PDIV(JROF,JLEV) &
+       & +PNHX(JROF,JLEV)+PDVER(JROF,JLEV)*(RD/PR(JROF,JLEV))
+      P3DIVG(JROF,JLEV)=SIGN(MIN(ABS(P3DIVG(JROF,JLEV)),0.5_JPRB/TSTEP),&
+       &P3DIVG(JROF,JLEV))
+    ENDDO
+  ENDDO
+ELSE
+ DO JLEV=1,KFLEV
     DO JROF=KSTART,KEND
       P3DIVG(JROF,JLEV)=PDIV(JROF,JLEV) &
        & +PNHX(JROF,JLEV)+PDVER(JROF,JLEV)*(RD/PR(JROF,JLEV))
