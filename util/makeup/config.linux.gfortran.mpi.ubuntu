@@ -37,7 +37,7 @@ LD=$(FC)
 LDFLAGS=$(FCFLAGS)
 
 # SQLITE3
-SQLITE_LIB := -L$(HM_LIB)/util/sqlite3/flibs/ -lfsqlite -L$(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
+SQLITE_LIB := $(HM_LIB)/util/sqlite3/flibs/libfsqlite.a $(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a
 SQLITE_INC := -I$(HM_LIB)/util/sqlite3/flibs/
 
 # Assumes OpenMPI

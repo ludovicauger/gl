@@ -687,7 +687,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  }
  $starter .= "DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
  $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
- $starter .= "AUTOEXIT=1 SCHEDULER=$ENV{SCHEDULER}" ;
+ $starter .= "AUTOEXIT=1 SCHEDULER=$ENV{SCHEDULER} " ;
  # Set SMSTASKMAX if wanted
  if ( defined($test_defs{$config}{'USE_SMSTASKMAX'}) ){
    if ( $test_defs{$config}{'USE_SMSTASKMAX'} > 0 ) {

@@ -687,15 +687,18 @@ CONTAINS
           VAROBJ%CUNIT(:)=""
           ! Read namelist
           CALL READ_NAMELIST("NAM_PDIR_SW")
-          IF ( LACC ) THEN 
-            VAROBJ%VARNAME(1)="surface_downwelling_shortwave_flux_in_air_acc"
+          IF ( LACC ) THEN
+            VAROBJ%VARNAME(1)="integral_of_surface_downwelling_shortwave_flux_in_air_wrt_time"
+            !VAROBJ%VARNAME(1)="surface_downwelling_shortwave_flux_in_air_acc"
             VAROBJ%TRI=4
             VAROBJ%LACC=.TRUE.
+            IF ( LUNIT ) VAROBJ%CUNIT(1)="W s/m2"
           ELSE
-            VAROBJ%VARNAME(1)="surface_downwelling_shortwave_flux_in_air"
+            VAROBJ%VARNAME(1)="integral_of_surface_downwelling_shortwave_flux_in_air"
+            !VAROBJ%VARNAME(1)="surface_downwelling_shortwave_flux_in_air"
             VAROBJ%TRI=0
+            IF ( LUNIT ) VAROBJ%CUNIT(1)="J/m2"
           ENDIF 
-          IF ( LUNIT ) VAROBJ%CUNIT(1)="W/m2"
           VAROBJ%PPP=117
           VAROBJ%LLL=0
         ! Solar diffused radiation (W/m2)
@@ -714,14 +717,17 @@ CONTAINS
           ! Read namelist
           CALL READ_NAMELIST("NAM_PLW")
           IF ( LACC ) THEN
-            VAROBJ%VARNAME(1)="net_upward_longwave_flux_in_air_acc"
+            VAROBJ%VARNAME(1)="integral_of_surface_downwelling_longwave_flux_in_air_wrt_time"
+            !VAROBJ%VARNAME(1)="net_upward_longwave_flux_in_air_acc"
             VAROBJ%LACC=.TRUE.
             VAROBJ%TRI=4
+            IF ( LUNIT ) VAROBJ%CUNIT(1)="W s/m2"
          ELSE
-             VAROBJ%VARNAME(1)="net_upward_longwave_flux_in_air"
+             VAROBJ%VARNAME(1)="integral_of_surface_downwelling_longwave_flux_in_air"
+             !VAROBJ%VARNAME(1)="net_upward_longwave_flux_in_air"
              VAROBJ%TRI=0
+            IF ( LUNIT ) VAROBJ%CUNIT(1)="J/m2"
           ENDIF
-          IF ( LUNIT ) VAROBJ%CUNIT(1)="W/m2"
           VAROBJ%PPP=115
           VAROBJ%LLL=0
         ! Wind speed (m/s)
