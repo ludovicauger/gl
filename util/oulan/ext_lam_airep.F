@@ -180,7 +180,7 @@ C=========================================================
         INLV    = NABSO
         IRFL    = 11111
         ISTD    = 0
-        CLINDIC = '            ' 
+        CLINDIC = " '        ' " 
         CLLAT   = '            ' 
         CLLON   = '            ' 
         ICQLAT  = 1
@@ -249,7 +249,7 @@ C=========================================================
          IDAT = IDATE(JO,1)*10000 + IDATE(JO,2)*100  + IDATE(JO,3)
          IETM = IDATE(JO,4)*10000 + IDATE(JO,5)*100  + IDATE(JO,6)
          
-         CLINDIC(3:10) = TID(JO)  
+         CLINDIC(3:8) = TID(JO)  
 
         ZALT = RALT(JO)          
 
