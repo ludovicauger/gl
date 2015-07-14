@@ -134,17 +134,17 @@ elif [ $OFORMAT = "BUFR" ]; then
 
     # Write request for Conventional data
     if [ "$OBSLIST" != "" ]; then
-      WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST     -m ./retrin -z $BUFRFILE -g $GEOL
+      WriteMARSreq -p OB -d $DATE -t $TIME -r $RANGE -o $OBSLIST     -m ./retrin -z $BUFRFILE -g $GEOL
     fi
 
     # Write request for ATOVS and AMV over and extended area
     if [ "$OBSLIST_SAT" != "" ]; then
-      WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST_SAT -m ./retrin -z $BUFRFILE -g $GEOL_SAT
+      WriteMARSreq -p OB -d $DATE -t $TIME -r $RANGE -o $OBSLIST_SAT -m ./retrin -z $BUFRFILE -g $GEOL_SAT
     fi
 
     if [ $IASI_OBS -eq 1 ];then
       # Write request for IASI
-      WriteMARSreq -d $DATE -t $TIME -r $RANGE -o IASI -m ./retrin -z $BUFRFILE -g $GEOL
+      WriteMARSreq -p OB -d $DATE -t $TIME -r $RANGE -o IASI -m ./retrin -z $BUFRFILE -g $GEOL
     fi
 
     #--- MARS queue
