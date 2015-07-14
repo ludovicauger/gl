@@ -27,7 +27,7 @@ export MAKEUP_BUILD_GRIB_API_FLAG="-A"
 export HARMONIE_CONFIG=linuxgfortran
 
 # BUFR
-export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/	# directory with BUFR tables
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/	# directory with BUFR tables
 
 # GRIB_API
 export GRIB_TEMPLATES_PATH=$HM_LIB/util/grib_api/samples

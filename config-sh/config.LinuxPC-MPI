@@ -36,8 +36,8 @@ export HDF5=/usr
 export HDF5_INCLUDE=-I$HDF5/include
 export HDF5_LIB="-L$HDF5/lib -lhdf5hl_fortran -lhdf5_fortran -lhdf5"
 export AUXLIBS=$HM_DATA/lib/util/auxlibs            # directory for auxiliary libraries
-export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                      # directory with BUFR tables
-export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                      # directory with BUFR
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR tables
+export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR
 export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
 export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
 

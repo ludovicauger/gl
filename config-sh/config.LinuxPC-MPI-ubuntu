@@ -27,8 +27,8 @@ export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
 export GRIB_API_INCLUDE=-I$GRIB_API/include
 export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions
 export AUXLIBS=$HM_DATA/lib/util/auxlibs            # directory for auxiliary libraries
-export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                      # directory with BUFR tables
-export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                      # directory with BUFR
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR tables
+export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR
 export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
 export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
 

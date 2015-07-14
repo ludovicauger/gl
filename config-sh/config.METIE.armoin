@@ -41,8 +41,8 @@ export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g')
 
 if [ "$MAKEUP" == "yes" ] ; then
 
-  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/        # directory with BUFR tables
-  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/        # directory with BUFR tables
+  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/        # directory with BUFR tables
+  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_405/bufrtables/        # directory with BUFR tables
   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables/
   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates/
   

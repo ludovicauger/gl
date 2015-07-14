@@ -35,7 +35,7 @@ module load netcdf/4.3.2-i1501-hdf5-1.8.14
 # Path to auxiliry libraries,. GRIB/BUFR/dummies
 if [ "$MAKEUP" == "yes" ] ; then
    # BUFR
-   export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/	# directory with BUFR tables
+   export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/	# directory with BUFR tables
    # GRIBEX
    export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates
    export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables/
