@@ -46,7 +46,7 @@ ln -sf "$FP_SIGNALS" "fpwif"
 #
 #
 
-NCONF=001		# IFS configuration
+NCONF=001	         	# IFS configuration
 LSLAG=".TRUE."          # SL Advection
 NFOST=0                 # Setings for Linear/Quadratic grid
 GRID_TYPE_LCQ=".FALSE." # Switch  to enable quadratic grid computations
@@ -55,12 +55,10 @@ case $GRID_TYPE in
   "LINEAR" )
 ;;
   "QUADRATIC" )
-  TSTEP=$(( $TSTEP * 3 / 2 ))
   NFOST=6
   GRID_TYPE_LCQ=".TRUE."
 ;;
   "CUBIC" )
-  TSTEP=$(( $TSTEP * 2 ))
   NFOST=6
   GRID_TYPE_LCQ=".TRUE."
 ;;

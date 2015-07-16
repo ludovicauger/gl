@@ -7,6 +7,7 @@ use strict;
 # For each domain the following properties should be set
 #
 # TSTEP    Time step
+#          optional  TSTEP_LINEAR,TSTEP_QUADRATIC,TSTEP_CUBIC : overrules TSTEP
 # NLON     Number of points (x)
 # NLAT     Number of points (y)
 # LONC     Longitude of domain centre (degrees)
@@ -73,8 +74,8 @@ sub Harmonie_domains{
       'LAT0'   => '59.2',
       'GSIZE'  => '2500.', 
       'EZONE'  => '0',
-      'NMSMAX_LINE' => '1',
-      'NSMAX_LINE' => '0',
+      'NMSMAX' => '1',
+      'NSMAX' => '0',
    },
    'SWEDEN_2.5'=>{
       'TSTEP'  => '60',                                 
@@ -175,8 +176,8 @@ sub Harmonie_domains{
       'LON0'   => '0.0',
       'LAT0'   => '90.0',
       'GSIZE'  => '16000.0',
-      'NMSMAX_LINE' => '269',
-      'NSMAX_LINE'  => '224',
+      'NMSMAX' => '269',
+      'NSMAX'  => '224',
    },
    'RCR_POLAR'=>{
       'TSTEP'  => '360',
@@ -187,8 +188,8 @@ sub Harmonie_domains{
       'LON0'   => '0.0',
       'LAT0'   => '90.0',
       'GSIZE'  => '16000.0',
-      'NMSMAX_LINE' => '323',
-      'NSMAX_LINE'  => '269',
+      'NMSMAX' => '323',
+      'NSMAX'  => '269',
    },
    'AROME_2.5'=>{
       'TSTEP'  => '60',
@@ -199,8 +200,8 @@ sub Harmonie_domains{
       'LON0'   => '8.0',
       'LAT0'   => '58.0',
       'GSIZE'  => '2500.',
-      'NMSMAX_LINE' => '399',
-      'NSMAX_LINE'  => '399',
+      'NMSMAX' => '399',
+      'NSMAX'  => '399',
    },
    'TEST_2.5'=>{
       'TSTEP'  => '60',
@@ -334,14 +335,14 @@ sub Harmonie_domains{
       'GSIZE'  => '11000.',
    },
    'GLAMEPSV2'=>{
-      'TSTEP'  => '300',                               # Time step
-      'NLON'   => '864',                               # Number of points (x)
-      'NLAT'   => '720',                               # Number of points (y)
-      'LONC'   => '-3.514364',                              # Longitude of domain centre (degrees)
-      'LATC'   => '55.229520',                              # Latitude of domain center (degrees)
-      'LON0'   => '28.0',                              # Reference longitude of the projection (degrees)
-      'LAT0'   => '42.8',                              # Reference latitude of the projection (degrees)
-      'GSIZE'  => '8900.',                            # Grid size in meters (x,y)
+      'TSTEP'  => '300',
+      'NLON'   => '864',
+      'NLAT'   => '720',
+      'LONC'   => '-3.514364',
+      'LATC'   => '55.229520',
+      'LON0'   => '28.0',
+      'LAT0'   => '42.8',
+      'GSIZE'  => '8900.',
    },
    'NORWAY'=>{
       'TSTEP'  => '300',
@@ -352,8 +353,8 @@ sub Harmonie_domains{
       'LON0'   => '-40.0',
       'LAT0'   => '66.2',
       'GSIZE'  => '11000.',
-      'NSMAX_LINE'  => '199',
-      'NMSMAX_LINE' => '134',
+      'NSMAX'  => '199',
+      'NMSMAX' => '134',
    },
    'NORWAY_2.5KM'=>{
       'TSTEP'  => '60',
@@ -397,6 +398,9 @@ sub Harmonie_domains{
    },
    'DKCOEXP'=>{
       'TSTEP'  => '60',
+#      'TSTEP_LINEAR'  => '60',
+#      'TSTEP_QUADRATIC'  => '90',
+#      'TSTEP_CUBIC'  => '120',
       'NLON'   => '648',
       'NLAT'   => '648',
       'LONC'   => '9.9',
@@ -641,9 +645,31 @@ sub Harmonie_domains{
   my $LAT0=$domains{$domain}{'LAT0'};
   $domains{$domain}{'SINLAT0'}=sin($LAT0 * $pi/180. ) ;
 
+  # GRID_TYPE settings
+  my %grid_type = (
+     LINEAR => {
+      trunc => 2 ,
+     },
+     QUADTRATIC => {
+      trunc => 3 ,
+     },
+     CUBIC => {
+      trunc => 4 ,
+     },
+  );
+
+  my $tstep_type = 'TSTEP_'.$ENV{GRID_TYPE};
+  if ( exists($domains{$domain}{$tstep_type})) {
+    print " TSTEP changed from  $domains{$domain}{'TSTEP'} to $domains{$domain}{$tstep_type} using $tstep_type \n";
+    $domains{$domain}{'TSTEP'} = $domains{$domain}{$tstep_type} ;
+  } ;
+
+
   # Truncation of grid if not given by user
-  unless ( $domains{$domain}{'NMSMAX_LINE'} ) { $domains{$domain}{'NMSMAX_LINE'}=floor(( $NLON -2 ) / 2) ; } ;
-  unless ( $domains{$domain}{'NSMAX_LINE'} )  { $domains{$domain}{'NSMAX_LINE'}=floor(( $NLAT -2 ) / 2) ; } ;
+  unless ( $domains{$domain}{'NMSMAX'} ) { $domains{$domain}{'NMSMAX'}=floor(( $NLON -2 ) / $grid_type{$ENV{GRID_TYPE}}{trunc} ) ; } ;
+  unless ( $domains{$domain}{'NSMAX'}  ) { $domains{$domain}{'NSMAX'} =floor(( $NLAT -2 ) / $grid_type{$ENV{GRID_TYPE}}{trunc} ) ; } ;
+
+  # S
   
   # Assign the return hash
   my %dom=();

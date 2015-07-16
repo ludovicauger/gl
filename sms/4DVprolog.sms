@@ -7,6 +7,23 @@
 
 ## Interpolate first guess to loop 1 resolution with Fullpos
 
+
+case $GRID_TYPE in
+ "LINEAR" )
+   fact=2
+   ;;
+ "QUADRATIC" )
+   fact=3
+   ;;
+ "CUBIC" )
+   fact=4
+   ;;
+ *)
+   echo "Wrong grid type"$GRID_TYPE
+   exit 1
+   ;;
+esac
+
 loop=1
 res=$( echo $ILRES | cut -d, -f$loop )
 
@@ -23,8 +40,8 @@ NLON=$(( $nlon / $res ))
 NLAT=$(( $nlat / $res ))
 NDLUXG=$(( $NLON - $EZONE ))
 NDGUXG=$(( $NLAT - $EZONE ))
-NSMAX_LINE=$(( ($NLAT - 2) / 2 ))
-NMSMAX_LINE=$(( ($NLON - 2) / 2 ))
+NSMAX_LINE=$(( ($NLAT - 2) / $fact ))
+NMSMAX_LINE=$(( ($NLON - 2) / $fact ))
 
 LLL=$( perl -e "printf('%%4.4i', $FCINT/2)" )
 INFILE=$WRK/first_guess
