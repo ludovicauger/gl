@@ -118,6 +118,11 @@ if ( $SMSNAME =~ m|Boundaries/(.*)/?LBC(\d+)/| ) {
   $complete = 1 if ($mll > $cll);
 }
 
+#Set member tasks complete if their FCINT allows
+if ( $SMSNAME =~ m|\/Mbr(\d){3}\/| ) {
+  $complete =1 if ( ( $HH + 24 - $ENV{BeginHour}) % &Env('FCINT',$ensmbr) )
+}
+
 if ( $complete ) {
   print STDERR "$SMSNAME was set complete by submission.db\n";
 ##   exit;

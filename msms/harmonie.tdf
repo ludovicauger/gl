@@ -84,7 +84,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ and '@EEE@' ne '-1' )
          family Mbr@EEE@
             trigger ( Prepare_cycle == complete )
-            complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
             edit ENSMBR @EEE@
             task Prepare_cycle
          endfamily
@@ -97,7 +96,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
             family Mbr@EEE@
-            complete ( (../../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )     	    
     endif
                edit ENSMBR @EEE@
                family PGD
@@ -133,7 +131,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
             family Mbr@EEE@
-            complete ( (../../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
     endif
                edit ENSMBR @EEE@
                task Boundary_strategy
@@ -180,7 +177,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
          family Mbr@EEE@
-            complete ( (../../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
     endif
             edit ENSMBR @EEE@
 if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' )
@@ -226,7 +222,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( '@EEE@' ne '-1' )
          edit _mSMS_maxfailed $ENV{ENSMFAIL}
          family Mbr@EEE@
-            complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
             trigger ( ( ../../../MakeCycleInput == complete ) or \
                       ( ../../../MakeCycleInput:YMD >  ../../../Date:YMD ) or \
                     ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
@@ -446,7 +441,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( '@EEE@' ne '-1' )
          edit _mSMS_maxfailed $ENV{ENSMFAIL}
          family Mbr@EEE@
-            complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
     endif
             edit ENSMBR @EEE@
 
@@ -483,14 +477,16 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                  trigger ( obsmon_link_stat == complete )
         endif
     endif
+    if ( ( $ENV{OBSMONITOR} =~ /obtime/ ) or ( $ENV{OBSMONITOR} =~ /plotlog/ ) ) 
                family obsmon_plot
-    if( $ENV{OBSMONITOR} =~ /obtime/ )
+     if ( $ENV{OBSMONITOR} =~ /obtime/ )
                   task obs_usage_timeseries
-    endif
-    if( $ENV{OBSMONITOR} =~ /plotlog/ )
+     endif
+     if ( $ENV{OBSMONITOR} =~ /plotlog/ )
                task Plotlog
-    endif
+     endif
                endfamily obsmon_plot
+    endif
             endfamily Obsmonitor
 
             family Extract4ver
