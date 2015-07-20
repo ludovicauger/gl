@@ -241,6 +241,8 @@ if ($play) {
       unless ( $ENV{$_} =~ /\(( ){0,}\)( ){0,}\{/ ) {
        print ENV "\$ENV{$_}='$ENV{$_}';\n";
       }
+     # Ensure $envfile returns a "true" value
+     print ENV "1;\n";
      }
 
      close(ENV);
@@ -1534,6 +1536,8 @@ sub MSMS{
        print ENV "\$ENV{$_}='$ENV{$_}';\n";
       }
      }
+     # Ensure $envfile returns a "true" value
+     print ENV "1;\n";
    }
 
      close(ENV);
