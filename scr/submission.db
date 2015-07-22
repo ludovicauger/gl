@@ -238,6 +238,7 @@ EOH
 
    $lines .= $submit_headers;
    $lines .= "initcmd=\"kill=$kill_command&&view=$view_command\"\n";
+   $lines .= "killcmd=\"$kill_command\"\n";
    $lines .= "eojcmd=\"$eoj_command\"\n";
 
 # include the mini-SMS headers

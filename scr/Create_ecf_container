@@ -64,6 +64,9 @@ EOF
 # Treat all files
 for F in $( find $HM_LIB/sms/ -type f | grep -v '\.h' ) ; do  
  E=$( basename $F .sms )
+ # Handle change from link to file
+ [[ -L $HM_LIB/sms/$E.ecf ]] && rm -f $HM_LIB/sms/$E.ecf
+
  sed -f sed.rules $F > $HM_LIB/ecf/$E.ecf
 done
 
@@ -76,4 +79,7 @@ for F in $( find $HM_LIB/sms/ -type l) ; do
 done
 
 echo "%include <tail.h>" >> $HM_LIB/ecf/InitRun.ecf
+
+
+rm -f sed.rules
 

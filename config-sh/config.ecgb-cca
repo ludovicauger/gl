@@ -168,6 +168,8 @@ SMSFLAGDIR=`echo $HOME | sed "s/home/hpc\/perm/"`/HARMONIE/$EXP
 export SMSFLAGDIRH1		# directory of mSMS semaphore files
 SMSFLAGDIRH1=`echo $HOME | sed "s/home/perm/"`/HARMONIE/$EXP
 
+export COLLECTLOG_SLEEP=10
+
 # 6.6 GRIB API
 
 export GRIB_SAMPLES_PATH=$GRIB_API_DIR/ifs_samples/grib1

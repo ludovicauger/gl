@@ -1,1 +1,24 @@
-default.sms
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+Archive in three streams to make things faster. i
+For the details about each stream see the Archive_host1 script
+%end
+
+Archive_host1 postp &
+pid1=$!
+Archive_host1 grib &
+pid2=$!
+Archive_host1 main &
+pid3=$!
+
+wait $pid1 || { echo "$pid1 failed" ; exit 1 ; }
+wait $pid2 || { echo "$pid2 failed" ; exit 1 ; }
+wait $pid3 || { echo "$pid3 failed" ; exit 1 ; }
+
+%include <end.h>
+
+%comment
+$Id$
+%end

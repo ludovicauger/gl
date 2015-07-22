@@ -5,6 +5,9 @@
 CollectLogs.sms
 %end
 
+# Sleep to allow jobs complete the output
+COLLECTLOG_SLEEP=${COLLECTLOG_SLEEP-0}
+sleep $COLLECTLOG_SLEEP
 [ ${SMSTRYNO-1} -gt 1 ] && sleep 15
 
 export WHEN=$( date '+%%Y%%m%%d-%%H%%M%%S' )
