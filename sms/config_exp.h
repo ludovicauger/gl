@@ -74,7 +74,13 @@ LL=${LL-06}                             # Forecast length   [h]
 
 
 # **** High level forecast options ****
+NAMELIST_BASE="harmonie"                # Input for namelist generation (harmonie|alaro1)
+                                        #   harmonie : The default HARMONIE namelist base nam/harmonie_namelists.pm
+                                        #   alaro1   : For ALARO-1 baseline with only a few configurations available
+                                        #              nam/alaro1_namelists.pm
 DYNAMICS="nh"                           # Hydrostatic or non-hydrostatic dynamics (h|nh)
+VERT_DISC=vfd                           # Discretization in the vertical (vfd,vfe)
+                                        # Note that vfe does not yet work in non-hydrostatic mode
 PHYSICS="arome"                         # Main model physics flag (arome|alaro)
 SURFACE="surfex"                        # Surface flag (old_surface|surfex)
 DFI="none"                              # Digital filter initialization (idfi|fdfi|none)
@@ -93,6 +99,7 @@ MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is the AROME-MF version
                                         # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
+ALARO_VERSION=0                         # Alaro version (1|0)
 
 # **** Assimilation ****
 ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
@@ -337,6 +344,7 @@ export ARSTRATEGY FREQ_RESET
 export IO_SERVER
 export MAIL_ON_ABORT
 export USE_MSG MSG_PATH
+export VERT_DISC ALARO_VERSION NAMELIST_BASE
 
 export PERTATMO PERTSURF SLAFLAG SLAFK
 export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL FESTAT
@@ -348,6 +356,7 @@ export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      AROME_BD_ARO AROME_BD_ALA \
                      AROME_EKF \
                      ALARO_3DVAR_OLD ALARO_OLD_MUSC \
+                     ALARO1_3DVAR_OLD \
                      AROME_CLIMSIM \
                      HarmonEPS \
                      AROME_EPS_COMP ALARO_EPS_COMP" 

@@ -262,6 +262,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'HarmonEPS'}{'INT_SINI_FILE'} = '$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT';
  $test_defs{'HarmonEPS'}{'INT_BDFILE'}    = '$WRK/ELSCF${CNMEXP}ALBC@NNN@';
  $test_defs{'HarmonEPS'}{'USE_SMSTASKMAX'} =  $host_defs{$host}{'SMSTASKMAX'};
+ $test_defs{'HarmonEPS'}{'ALARO_VERSION'} = '0' ;
  
  my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr000';
  my $obdir=$host_defs{$host}{'OBDIR'}.'/mbr000';
@@ -420,6 +421,11 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_3DVAR_OLD'}{'SURFACE'} = 'old_surface';
  $test_defs{'ALARO_3DVAR_OLD'}{'ANASURF'} = 'CANARI';
  $test_defs{'ALARO_3DVAR_OLD'}{'ANASURF_INLINE'} = 'no';
+
+ $test_defs{'ALARO1_3DVAR_OLD'}{'config'}  = 'ALARO_3DVAR' ;
+ $test_defs{'ALARO1_3DVAR_OLD'}{'SURFACE'} = 'old_surface';
+ $test_defs{'ALARO1_3DVAR_OLD'}{'ANASURF'} = 'CANARI';
+ $test_defs{'ALARO1_3DVAR_OLD'}{'ALARO_VERSION'} = '1';
 
  $test_defs{'ALARO_OLD_MUSC'}{'config'}     = 'ALARO_3DVAR' ;
  $test_defs{'ALARO_OLD_MUSC'}{'SURFACE'}    = 'old_surface';

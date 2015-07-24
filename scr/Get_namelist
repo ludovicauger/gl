@@ -78,6 +78,10 @@ if [ $NAMELIST == ALL ] ; then
  SURFEX_PREP=${SURFEX_PREP-no}
  FCINT=${FCINT-3}
  LSPBDC=${LSPBDC-.FALSE.}
+ GNSS_OBS=${GNSS_OBS-0}
+ LVARBC_GNSS=${LVARBC_GNSS-T}
+ ALARO_VERSION=${ALARO_VERSION-0}
+ VERT_DISC=${VERT_DISC-vfd}
 
 else
 
@@ -101,10 +105,7 @@ if [ $SURFACE == surfex ] ; then
 fi
 
 # Misc
-EXTRA_FORECAST_OPTIONS=""
-if [ $PHYSICS == aladin -a $DYNAMICS == h ] ; then
- EXTRA_FORECAST_OPTIONS=vfe
-fi
+EXTRA_FORECAST_OPTIONS=$VERT_DISC
 
 # Surfex
 EXTRA_SFX_OPTIONS=""
@@ -121,6 +122,10 @@ CISBAL=$( echo $CISBA | sed "s/\-//" )
 PHYSICS_OPTIONS="$PHYSICS"
 if [ $PHYSICS == arome ] ; then
  PHYSICS_OPTIONS="$PHYSICS_OPTIONS $MASS_FLUX_SCHEME"
+fi
+
+if [ $PHYSICS == alaro ] ; then
+ PHYSICS_OPTIONS="$PHYSICS_OPTIONS alaro$ALARO_VERSION"
 fi
 
 
@@ -143,7 +148,8 @@ VARBC_NAM="varbc"
 # Namelist rules
 # The order of aruments is important!
 
-DEFAULT="-n empty.pm -n harmonie_namelists.pm global host_specific mpp file"
+NAMELIST_BASE=${NAMELIST_BASE-harmonie}
+DEFAULT="-n empty.pm -n ${NAMELIST_BASE}_namelists.pm global host_specific mpp file"
 
 for NAMELIST in $NAMELISTS ; do
 
@@ -234,7 +240,7 @@ for NAMELIST in $NAMELISTS ; do
  # Generate the namelist
  TARGET=${TARGET:-namelist_$NAMELIST}
  echo "Generate namelist for $NAMELIST"
- echo "  CONFIG:$NAMELIST_CONFIG"
+ echo " CONFIG:$NAMELIST_CONFIG"
  $HM_LIB/nam/gen_namelist.pl $NAMELIST_CONFIG > $TARGET || { echo "Could not create $TARGET" ; exit 1 ; } 
 
  TARGET=""

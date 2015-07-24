@@ -55,6 +55,7 @@ sub Harmonie_configurations{
     'ALARO' => { 
       'description' => 'Standard ALARO settings without upper air DA',
       'PHYSICS'     => 'alaro',
+      'ALARO_VERSION' => '0',
       'DYNAMICS'    => 'nh',
       'SURFACE'     => 'surfex',
       'ANAATMO'     => 'blending',
@@ -96,6 +97,7 @@ sub Harmonie_configurations{
     'ALARO_3DVAR' => {
       'description' => 'Harmonie 3DVAR alaro',
       'PHYSICS'     => 'alaro',
+      'ALARO_VERSION' => '0',
       'SURFACE'     => 'surfex',
       'DYNAMICS'    => 'nh',
       'ANAATMO'     => '3DVAR',
