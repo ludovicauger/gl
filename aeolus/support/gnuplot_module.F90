@@ -279,6 +279,7 @@ contains
     character(len=*), optional, intent(in) :: alt_display_command
 !TODO: move this one to gp_set_plot_property as well
     character(len=*), optional, intent(in) :: output_format
+    character(len=:), allocatable :: output_format_copy
     ! maybe: "ps" or "eps"
     integer,          optional, intent(in) :: output_type
     logical,          optional, intent(in) :: debug_prints
@@ -393,7 +394,9 @@ contains
     gp%Output_Type = output_type_ps
 
     if (present(output_format)) then
-       select case (trim(to_lowercase(output_format)))
+       output_format_copy=to_lowercase(output_format)
+       select case (trim(output_format_copy))
+!      select case (trim(to_lowercase(output_format)))
        case ("ps")
           ! ps version
           call gp_refill_chararray(gp%display_command,&

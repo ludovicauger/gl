@@ -1201,7 +1201,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
       DO JNLV = 1,IMXCOUNT
         ICOUNTX(:)=0
-        IXVARBC(:,1)=0
+        IXVARBC(:,1)=NMDI
         DO JOBS = 1,KDLEN
           IF (JNLV > ICOUNT(JOBS)) CYCLE
           IBODY = MLNKH2B(JOBS) + (IPNLV(JOBS,JNLV)-1)
@@ -2085,9 +2085,9 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
          & YGP5%PRESH(:,:,IH),YGP5%PRESF(:,:,IH),YGP5%PXP(:,:,:,IH),YGP5%PXPD(:,:,:,IH),YLGEMSPROF5)
       ELSE
         CALL GHG_AK_AD(KDLEN,KDLEN,IMXCOUNT,CLV(JVNM),ICOUNT,&
-         & IAK,ZWAK,ZAPAK,ZPAK,YGP%PXP(:,:,:,IH),YGP%PXPD(:,:,:,IH),YLGEMSPROF,&
+         & IAK,ZWAK,ZAPAK,ZPAK,YLGEMSPROF,&
          & IDF,ZXPP,&
-         & YGP5%PRESH(:,:,IH),YGP5%PRESF(:,:,IH),YGP5%PXP(:,:,:,IH),YGP5%PXPD(:,:,:,IH),YLGEMSPROF5)
+         & YGP5%PRESH(:,:,IH),YGP5%PRESF(:,:,IH),YLGEMSPROF5)
       ENDIF
 
       !*          4.5.10b GHG operators without averaging kernels

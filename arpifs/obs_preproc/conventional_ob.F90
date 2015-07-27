@@ -23,7 +23,6 @@ SUBROUTINE CONVENTIONAL_OB(KTSLOT, KPOOLNO)
 !        PUTDB    - STORE DB
 !        CMOCTMAP - GET OBS./CODE TYPE SEQUENCE NO.s
 !        TEMPINMF - PROCESS INPUT TEMPs
-!        ABOR1    - ABNORMAL TERMINATION
 
 !        CONVENTIONAL_OB IS CALLED BY SUBROUTINE MKCMARPL
 
@@ -67,7 +66,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "getdb.h"
 #include "putdb.h"
 
-#include "abor1.intfb.h"
 #include "cmoctmap.intfb.h"
 #include "tempinmf.intfb.h"
 

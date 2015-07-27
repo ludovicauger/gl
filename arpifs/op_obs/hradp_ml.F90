@@ -115,7 +115,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "hsatang.intfb.h"
 #include "ngersta.intfb.h"
-#include "hradp_ml_o3clrt.intfb.h"
 
 #include "fcobs.func.h"
 
@@ -175,9 +174,9 @@ IF(LTOVSCV .AND. LLRAD1C) THEN
             & PCI5(JOBS)*(TVTSBGE_ICE(ISENSOR)-TVTSBGE_SEA(ISENSOR))
         SATHDR(JOBS,MDB_SKINTEMPER_AT_RADIANCE)=ZTSER
       ELSE
-        IF(LENKF) THEN
-          PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1))
-        ELSE
+        IF(.NOT. LENKF) THEN ! For EnKF always use model Ts
+!          PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(1))
+!        ELSE
           CALL NGERSTA(INT(ROBHDR(JOBS,MDBRST)),ICOUNT,IRSTA)
           IF ( ((IRSTA(2) + IRSTA(3) + IRSTA(4)) == 0)  .AND.  (IRSTA(1) == 1) ) THEN  ! datum status is active 
             PTS5(JOBS) = SATHDR(JOBS,MDB_SKINTEMP_AT_RADIANCE(NUPTRA+1)) ! sucessive loops use previously updated tskin

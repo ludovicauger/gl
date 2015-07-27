@@ -17,7 +17,7 @@ USE yomct0, only     : LSCREEN, NCONF, LECMWF
 USE yomvar, only     : NUPTRA, LTOVSCV, LENDA
 USE yomcma, only     : NRESUPD
 USE yomgrib, only    : NENSFNB
-USE ENKF_MIX, only   : LENKF
+USE ENKF_MIX, only   : LENKF,NSIZE_ENSEMBLE
 USE YOMVAR   , ONLY  : LMONITOR_OBSTATFC
 USE OML_MOD , ONLY   : OML_MAX_THREADS
 
@@ -908,6 +908,15 @@ if (LLCCMA) then
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
+  CALL next_context('MATCHUP_HPRIOR')
+  do it=1,inumt_actual
+    ctx(idctx,it)%PEvar = '$pe'
+    CALL append_num(ctx(idctx,it)%view(1)%name, 'matchup_hprior_', NSIZE_ENSEMBLE);
+!    ctx(idctx,it)%view(1)%name = 'matchup_hprior'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo
+
   CALL next_context('MATCHUP_SAT', version=NGTHRB*imult + NSATEM)
   do it=1,inumt_actual
     ctx(idctx,it)%PEvar = '$pe'
@@ -973,6 +982,14 @@ else if (LLECMA) then
   CALL next_context('MATCHUP_BODY')
   do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchup_body'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
+  enddo
+
+  CALL next_context('MATCHUP_HPRIOR')
+  write(0,*) 'NSIZE_ENSEMBLE ',NSIZE_ENSEMBLE
+  do it=1,inumt_actual
+    CALL append_num(ctx(idctx,it)%view(1)%name, 'matchup_hprior_', NSIZE_ENSEMBLE);
+!    ctx(idctx,it)%view(1)%name = 'matchup_hprior'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
   enddo
 
