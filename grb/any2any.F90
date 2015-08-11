@@ -44,7 +44,7 @@ SUBROUTINE any2any(infile,outfile)
                               input_format,output_format,               &
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
-                              write_gmt,ldemand_inside,lresample,       &
+                              ldemand_inside,lresample,                 &
                               rmisval,lcheck_misval
 
  USE output_control, ONLY : setup_output

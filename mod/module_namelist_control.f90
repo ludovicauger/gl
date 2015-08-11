@@ -26,11 +26,9 @@ MODULE namelist_control
 
  INTEGER(KIND=jpim) :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
  ! NetCDF
- !INTEGER(KIND=jpim), PARAMETER :: hours_month1    = 744 ! Hours in months with 31 days
- !INTEGER(KIND=jpim), PARAMETER :: hours_month2    = 672 ! Hours in months with 28 days
- !INTEGER(KIND=jpim), PARAMETER :: hours_month2_ly = 696 ! Hours in months with 29 days
- !INTEGER(KIND=jpim), PARAMETER :: hours_month4    = 720 ! Hours in months with 30 days
- INTEGER(KIND=jpim), PARAMETER :: out_int         = 6   ! Out interval in gl -nc  
+ INTEGER(KIND=jpim):: out_int                         ! Out interval in gl -nc  
+ INTEGER(KIND=jpim):: start_date                      ! start date for netcdf
+ INTEGER(KIND=jpim):: end_date                        ! end date for netcdf
 
                                                       ! IFS orography extracted from MARS
 
@@ -86,6 +84,7 @@ MODULE namelist_control
  LOGICAL :: lcheck_misval = .FALSE.        ! Check input data for missing values
  LOGICAL :: lresample          = .FALSE.   ! Resample to output grid
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
+ LOGICAL :: luse_full_name     = .FALSE.   ! Do not use full_name for output
  LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
                                            ! Soil Wetness Index
  LOGICAL :: luse_any_sfc_time  = .FALSE.   ! Copy date/time information for surface fields 
@@ -125,7 +124,8 @@ MODULE namelist_control
 
 
  namelist /naminterp/outgeo,order,                 &
-           printlev,                               &
+           printlev,out_int,                       &
+           start_date,end_date,                    &
            istart,istop,jstart,jstop,              &
            climate_file,                           &
            input_format,output_format,             &
@@ -139,6 +139,7 @@ MODULE namelist_control
            ldemand_inside,                         &
            lcheck_misval,                          &
            lignore_duplicates,                     &
+           luse_full_name,                         &
            lswiconv,                               &
            luse_any_sfc_time,                      &
            lskip_surface,                          &
@@ -232,6 +233,7 @@ MODULE namelist_control
   lskip_surface      = .FALSE.
   ldemand_all_levels = .TRUE.
   lignore_duplicates = .FALSE.
+  luse_full_name     = .FALSE.
 
   climate_file  = 'climate_aladin'
   input_format  = 'GRIB'
@@ -270,6 +272,11 @@ MODULE namelist_control
   iforce = -1
   fstart = -1
   maxfl  =  0
+
+  ! NETCDF output
+  start_date = -1
+  end_date   = -1
+  out_int    = 1
 
   RETURN
 

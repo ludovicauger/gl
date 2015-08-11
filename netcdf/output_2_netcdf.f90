@@ -13,7 +13,9 @@ SUBROUTINE output_2_netcdf(inkey,         &
  USE glkind, ONLY: jpim,jprb
  USE typez,               ONLY  : geometry,gribkey,nctrans
  USE namelist_control,    ONLY  : readkey,outgeo,printlev,   &
-                                 rmisval,imisval, out_int
+                                 rmisval,imisval,out_int,   &
+                                 start_date,end_date,       &
+                                 luse_full_name
  USE griblist,            ONLY  : do_set_ksec,print_gribkey,glist
  USE interpol,            ONLY  : lat,lon,setup_interpol,clear_interpol
  USE netcdf
@@ -34,14 +36,16 @@ SUBROUTINE output_2_netcdf(inkey,         &
  REAL(KIND=jprb)                   :: proj_lat1
  REAL(KIND=jprb)                   :: proj_lonc
  REAL(KIND=jprb)                   :: proj_latc
- DOUBLE PRECISION                  :: valid_time
- INTEGER(KIND=jpim)                :: start_date,start_time
- INTEGER(KIND=jpim)                :: end_date,end_time
+ DOUBLE PRECISION                  :: day_fraction,fld_time
+ INTEGER(KIND=jpim)                :: newdate,newtime,valid_time,valid_date,step
+ INTEGER(KIND=jpim)                :: start_time
+ INTEGER(KIND=jpim)                :: end_time
  INTEGER(KIND=jpim)                :: difftime
  INTEGER(KIND=jpim)                :: difdtg
  CHARACTER(len=6)                  :: strtmp
 
  TYPE(nctrans) :: t
+ TYPE(trans)   :: tt
 
  ! netcdf
  INTEGER(KIND=jpim)                :: ncid
@@ -99,6 +103,7 @@ SUBROUTINE output_2_netcdf(inkey,         &
  CHARACTER(len = *), PARAMETER     :: REC_UNITS = "YYYYMMDD.frac of day"
  CHARACTER(len = 20)               :: fld_units
  CHARACTER(len = 20)               :: fld_text
+ CHARACTER(len =100)               :: fld_sname, fld_lname
  CHARACTER(len = 20)               :: fld_coord
  CHARACTER(len = 20)               :: fld_grid
 
@@ -145,26 +150,35 @@ SUBROUTINE output_2_netcdf(inkey,         &
  NLATS = outgeo%nlat
  
  IF ( inkey%yy /=-1 ) THEN
-   ! make a valid time according to YYYYMMDD.fraction of day
-   valid_time = inkey%yy*10000 + inkey%mm*100
-   valid_time = valid_time+inkey%dd+inkey%ff/24.0
+    ! make a reference to date according to YYYYMMDD
+    valid_date = inkey%yy*10000 + inkey%mm*100 +inkey%dd
+    valid_time = inkey%hh * 10000
+    step = inkey%ff * 3600
 
-   start_date = inkey%yy*10000 + inkey%mm*100 + inkey%dd
-   start_time = 0
-   SELECT CASE ( inkey%mm )
-    CASE(12)
-       ! yyyymmdd
-       end_date = (inkey%yy+1)*10000 + 100 + 1
-    CASE DEFAULT
-       end_date = (inkey%yy)*10000 + (inkey%mm+1)*100 + 1 
-   END SELECT
-   ! hhmmss
-   end_time = 0
+    ! calculate newdate, step is added to valid_date
+    CALL adddtg(valid_date,valid_time,step,newdate,newtime)   
+     
+    ! fraction of day
+    day_fraction = mod(inkey%ff,24) / 24.0
+    fld_time = newdate + day_fraction
+
+    start_time = 0
+    end_time = 0
           
-   ! calculate difference in start to end of forecast  
-   difftime = difdtg(start_date,start_time,end_date,end_time)    
-   ! nr of out_ints in current month +1 is for 0000-file
-   times = ( difftime/(3600 * out_int)) +1
+    ! calculate difference in start to end of forecast  
+    ! start_date and end_date are defined in namelist
+    IF ( start_date /= -1 .AND. end_date /= -1 ) THEN
+      difftime = difdtg(start_date,start_time,end_date,end_time)    
+    ELSE
+      difftime = 0
+    ENDIF
+
+    ! nr of out_ints in current month +1 is for 0000-file
+    times = ( difftime/(3600 * out_int)) +1
+    IF ( times < 0 ) THEN
+        WRITE(6,*)'Error in namelist, number of outputs are negative'
+        RETURN 
+    ENDIF
  ENDIF
 
  ! Field variables to hold the data we will write out.
@@ -181,19 +195,43 @@ SUBROUTINE output_2_netcdf(inkey,         &
    y(j) = outgeo%dlat * (j-1)
  END DO
 
+! write(6,*)'DEBUG projection: ',outgeo%projection
+! write(6,*)'DEBUG latc: ',outgeo%latc
+! write(6,*)'DEBUG projlon: ',outgeo%projlon
+
+
  ! Projection attributes
  SELECT CASE ( outgeo%projection ) 
+ CASE(1)
+   ! Mercator
+   proj_type = "Mercator"
+   proj_latc = outgeo%latc
+   proj_lonc = outgeo%lonc
+   proj_lat1 = outgeo%projlat
+   fld_grid  = "Mercator"
  CASE(3)
    ! lambert conformal
    proj_type = "lambert_conformal_conic"
    proj_latc = outgeo%latc
    proj_lonc = outgeo%lonc
    proj_lat1 = outgeo%projlat
+   fld_grid  = "Lambert_Conformal"
  END SELECT
 
  fld_coord = "lon lat"
- fld_grid  = "Lambert_Conformal"
+
  DO j=1,nreadkey
+
+   IF ( .NOT. readkey(j)%lwrite ) CYCLE
+
+   IF ( readkey(j)%name == '#' ) THEN
+     CALL find_grb(readkey(j),tt,1)
+     IF ( tt%full_name == '#' ) THEN
+       CALL print_gribkey('No translation for',readkey(j))
+     ELSE
+       readkey(j)%name = tt%full_name
+     ENDIF
+   ENDIF
 
    CALL find_nc(readkey(j)%name,t)
 
@@ -202,17 +240,33 @@ SUBROUTINE output_2_netcdf(inkey,         &
      CYCLE
    ENDIF
 
-   fld_name  = t%ncname
-   fld_units = t%unit
-   fld_text  = t%txt
+   IF (luse_full_name) THEN
+     fld_name  = t%full_name
+   ELSE
+     fld_name  = t%ncname
+   ENDIF
+
+   fld_units  = t%unit
+   fld_sname  = t%s_name
+   fld_lname  = t%l_name
 
    ! outfile name
    write(strtmp,'(i4,i2.2)')inkey%yy,inkey%mm
-   outfile = trim(fld_name) // "_" // strtmp // ".nc"
-   
+
+   IF ( t%lev_type == 'P' .OR. t%lev_type == 'H') THEN
+       outfile = trim(fld_name) // "_" // trim(t%lev_type) // t%full_name(2:6) //  "_" // strtmp // ".nc"
+   ELSE IF ( t%lev_type == 'S') THEN
+       outfile = trim(fld_name) // "_" // trim(t%lev_type) // t%full_name(2:4) //  "_" // strtmp // ".nc"
+   ELSE IF ( t%full_name(1:2) == 'X0' ) THEN
+       ! Patch fields
+       outfile = trim(fld_name) // "_P" // trim(t%full_name(3:4)) // "_" // strtmp // ".nc"
+   ELSE
+       outfile = trim(fld_name) // "_" // strtmp // ".nc"
+   ENDIF
+
    IF ( ALL(readkey(1:nreadkey)%pos == -1 )) THEN
       WRITE(6,*)'No fields found, no output file written'
-      RETURN 
+      RETURN
    ENDIF
 
    !Assign values
@@ -227,8 +281,9 @@ SUBROUTINE output_2_netcdf(inkey,         &
       CALL check( nf90_inq_varid(ncid, "time", rec_varid) )
       CALL check( nf90_inquire_variable(ncid, rec_varid, dimids = rec_dimids ) )
       CALL check( nf90_inquire_dimension(ncid, rec_dimids(1), len = num_times) )
-      CALL check( nf90_put_var(ncid, rec_varid, valid_time, start=(/ num_times+1 /)) )    
+      CALL check( nf90_put_var(ncid, rec_varid, fld_time, start=(/ num_times+1 /)) )    
       CALL check( nf90_inq_varid(ncid, fld_name, fld_varid) )
+      IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(outfile)
       CALL check( nf90_put_var(ncid, fld_varid, fld_out, start=(/ 1,1,num_times+1 /), count=(/ NLONS,NLATS,1 /)) )    
    ELSE
       ! Create new netcdf file
@@ -270,7 +325,8 @@ SUBROUTINE output_2_netcdf(inkey,         &
 
       ! Assign attributes to the netCDF variables.   
       CALL check( nf90_put_att(ncid, fld_varid,  UNITS, fld_units) )
-      CALL check( nf90_put_att(ncid, fld_varid,  DESCR, fld_text) )
+      CALL check( nf90_put_att(ncid, fld_varid,  SNAME, fld_sname) )
+      CALL check( nf90_put_att(ncid, fld_varid,  LNAME, fld_lname) )
       CALL check( nf90_put_att(ncid, fld_varid,  COORD, fld_coord) )
       CALL check( nf90_put_att(ncid, fld_varid,  GRID,  fld_grid) )
       CALL check( nf90_put_att(ncid, lon_varid,  LNAME, LON_LONG_NAME) )
@@ -305,7 +361,7 @@ SUBROUTINE output_2_netcdf(inkey,         &
       CALL check( nf90_put_var(ncid, x_varid, x) )
       CALL check( nf90_put_var(ncid, lonbnds_varid, lon_bnds ) )
       CALL check( nf90_put_var(ncid, latbnds_varid, lat_bnds ) )
-      CALL check( nf90_put_var(ncid, rec_varid, valid_time) )
+      CALL check( nf90_put_var(ncid, rec_varid, fld_time) )
 
       IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(outfile)
 
@@ -313,11 +369,11 @@ SUBROUTINE output_2_netcdf(inkey,         &
       ! Check if we have any missing data
       !
 
-      IF ( ANY(ABS(allfld(:,:,j)-rmisval)<1.e-6_jprb)) THEN
-         lbitmap = .TRUE.
-         WRITE(6,*)'Bitmap is on and missing data set to',rmisval
-         EXIT
-      ENDIF
+      ! IF ( ANY(ABS(allfld(:,:,j)-rmisval)<1.e-6_jprb)) THEN
+      !    lbitmap = .TRUE.
+      !    WRITE(6,*)'Bitmap is on and missing data set to',rmisval
+      !    EXIT
+      ! ENDIF
 
       !Write field to file
       CALL check( nf90_put_var(ncid, fld_varid, fld_out, start=start, count=count) )
