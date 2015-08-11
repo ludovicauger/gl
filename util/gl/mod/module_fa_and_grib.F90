@@ -234,12 +234,12 @@ MODULE fa_and_grib
       ELSEIF ( full_name_local(2:6) == 'NNNNN' ) THEN
          READ(full_name(2:6),'(I5.5)')t%flev
          IF ( t%flev == 0 ) THEN
-           t%flev = 100000._jprb
+           t%flev = 100000
          ENDIF
          IF ( full_name_local(1:1) == 'H' ) THEN
            t%lev = t%flev
          ELSE
-           t%lev = t%flev / 100._jprb
+           t%lev = t%flev / 100
          ENDIF
       ELSEIF ( full_name_local(2:4) == 'NNN' ) THEN
          READ(full_name(2:4),'(I3.3)')t%flev
@@ -530,6 +530,8 @@ MODULE fa_and_grib
   INTEGER(KIND=jpim) :: trans_i_loc(1)
   INTEGER(KIND=jpim) :: i
 
+  LOGICAL :: issurfex
+
   !----------------------------------------------
 
   !
@@ -538,12 +540,18 @@ MODULE fa_and_grib
   IF (set_nctrans_tab) CALL init_nctrans
   
   ! Set defaults
-  t = nctrans('#','#','#','#')
+  t = nctrans('#','#','#','#','#','#')
 
   ! Search
   trans_i_loc = -1
-  full_name_local = TRIM(full_name)
-
+  IF ( full_name(1:4) == 'SFX.' .or. & 
+       full_name(1:2) == 'X0' ) THEN
+     issurfex = .TRUE.
+     full_name_local = TRIM(full_name(5:))
+  ELSE
+     full_name_local = TRIM(full_name)
+     issurfex = .FALSE.
+  ENDIF
 
   DO i=1,2
 
@@ -554,19 +562,32 @@ MODULE fa_and_grib
 
      IF ( trans_index(trans_i_loc(1)) /= 0 ) EXIT
 
-     SELECT CASE(full_name_local(1:1))
-     CASE('P','H')
-        full_name_local(2:6) = 'NNNNN'
-     CASE DEFAULT
-        full_name_local(2:4) = 'NNN'
-     END SELECT
-
+     IF ( .NOT. issurfex ) THEN
+        SELECT CASE(full_name_local(1:1))
+        CASE('P','H')
+           full_name_local(2:6) = 'NNNNN'
+        CASE DEFAULT
+           full_name_local(2:4) = 'NNN'
+        END SELECT
+     !ELSE
+     !   ! SURFEX patch fields
+     !   IF ( t%lev_type == 'X') THEN
+     !       IF LISDIGIT(full_name_local(3:3)) THEN
+     !           full_name_local(3:3) = 'X'
+     !       IF LISDIGIT(full_name_local(4:4)) THEN 
+     !           full_name_local(4:4) = 'X'
+     !       IF LISDIGIT(full_name_local(5:5)) THEN
+     !           full_name_local(5:5) = 'X'
+     !       IF LISDIGIT(full_name_local(6:6)) THEN 
+     !           full_name_local(6:6) = 'X'
+     !   ENDIF
+     ENDIF
   ENDDO
 
   IF ( trans_index(trans_i_loc(1)) /= 0 ) THEN 
 
       t = nc_tab(trans_i_loc(1))
-      t%full_name = full_name 
+      t%full_name = full_name
 
   ENDIF
 

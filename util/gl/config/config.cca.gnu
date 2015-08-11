@@ -11,8 +11,7 @@ CCFLAGS := -O3 -g  $(MACHINECPP)
 
 # Fortran
 FC := ftn
-MYFCFLAGS := -O0 -g -fbacktrace -fconvert=big-endian -DLITTLE_ENDIAN -fopenmp -fbounds-check -Wall -pedantic-errors -pedantic -finit-integer=-666 -finit-real=nan -finit-logical=false -fcheck-array-temporaries
-
+MYFCFLAGS := -m64 -g -fopenmp -O2 -fbacktrace -fno-second-underscore -fconvert=big-endian -dynamic -fdefault-real-8 -fdefault-double-8
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -36,7 +35,6 @@ RMDIR   := rmdir
 #
 
 ALADINFLAG := -DALADIN
-NETCDFFLAG := -DUSE_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
@@ -48,17 +46,17 @@ FALIB_PATH ?= $(FAPATH)/lib
 include $(ROOTDIR)/config/mod_inc_list
 
 ifeq ($(MAKEUP),yes)
- FALIB   := -L$(FAPATH) -letrans -ltrans -lalgor -lsurfex -lmse -lmpa -lbiper -larpifs -lifsaux -lodb -lmpi_serial -L$(NETCDF)/lib -lnetcdff -lnetcdf
+ FALIB   := -L$(FAPATH) -ltal -ltfl -lxla -lsurfex -lmse -lmpa -lbip -larp -lxrd -lodb -lmpi_serial -L$(NETCDF)/lib -lnetcdff -lnetcdf
 else
- FALIB   := -L$(FALIB_PATH) -letrans.local -ltrans.local -lalgor.local -lsurfex.local -lmse.local -lmpa.local -lbiper.local -larpifs.local -lifsaux.local -lodb.local -L$(AUXLIBS) -lmpi_serial -L$(NETCDF)/lib -lnetcdff -lnetcdf
+ FALIB   := -L$(FALIB_PATH) -ltal.local -ltfl.local -lxla.local -lsurfex.local -lmse.local -lmpa.local -lbip.local -larp.local -lxrd.local -lodb.local -L$(AUXLIBS) -lmpi_serial -L$(NETCDF)/lib -lnetcdff -lnetcdf
 endif
 
 
 endif
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) -I$(NETCDF_DIR)/include
-CPPFLAGS := $(NETCDFFLAG) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN -I$(NETCDF_DIR)/include
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) -I$(NETCDF)/include
+CPPFLAGS := -DSFX_NETCDF $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90
