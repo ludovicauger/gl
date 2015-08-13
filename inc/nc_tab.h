@@ -98,9 +98,11 @@ nc_tab( i ) = nctrans('S001RAYT THER CL','rlct','J m-2','TOA LW clear sky radiat
 i=i+1 
 nc_tab( i ) = nctrans('S001RAYT SOL CL','rsct','J m-2','TOA SW clear sky radiation')
 i=i+1 
-nc_tab( i ) = nctrans('SOMMRAYT SOL CL','rsct','J m-2','accumulated_clear_sky_toa_net_shortwave_flux','Accumulated Clear Sky TOA Net Shortwave Radiation','')
+nc_tab( i ) = nctrans('SOMMRAYT SOL CL','rsct','J m-2','accumulated_clear_sky_toa_net_shortwave_flux', &
+                      'Accumulated Clear Sky TOA Net Shortwave Radiation','')
 i=i+1 
-nc_tab( i ) = nctrans('SOMMRAYT THER CL','rlct','J m-2','accumulated_clear_sky_toa_net_longwave_flux','Accumulated Clear Sky TOA Net Longwave Radiation','')
+nc_tab( i ) = nctrans('SOMMRAYT THER CL','rlct','J m-2','accumulated_clear_sky_toa_net_longwave_flux', &
+                      'Accumulated Clear Sky TOA Net Longwave Radiation','')
 
 
 !
