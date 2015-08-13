@@ -19,7 +19,7 @@ BYTESWAPIO=-fconvert=big-endian
 MOD=mod
 
 #FOPT=-O3 -ftree-vectorize -fbacktrace -fno-second-underscore
-FOPT=-O2 -fbacktrace -fno-second-underscore -ffree-line-length-none
+FOPT=-O2 -fbacktrace -fno-second-underscore
 #FOPT=-O2 -mavx -ftree-vectorize -fbacktrace -fno-second-underscore
 
 COPT=-O2 -rdynamic

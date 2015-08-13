@@ -12,7 +12,7 @@ CCFLAGS := -O3 -g  $(MACHINECPP)
 
 # Fortran
 FC := gfortran
-MYFCFLAGS := -O0 -g -fbacktrace -fconvert=big-endian -DLITTLE_ENDIAN -pedantic  -pedantic-errors -Wall  -ffree-line-length-none
+MYFCFLAGS := -O0 -g -fbacktrace -fconvert=big-endian -DLITTLE_ENDIAN -pedantic  -pedantic-errors -Wall
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
