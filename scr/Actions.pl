@@ -162,7 +162,7 @@ sub CleanUp{
 # diagnose:
   print $go	? "removing " : "listing (give '-go' to remove) ",
         $all	? "directories " : "files " . join(", ", @args, @dirs) . "\nin ",
-        $keep	? "" : "HM_EXP, and ", "HM_DATA on hosts: ",
+        $keep	? "" : "HM_EXP, HM_LIB and ", "HM_DATA on hosts: ",
         join(", ", @hosts), "\n";
 
 # action: list, unless -go was set
