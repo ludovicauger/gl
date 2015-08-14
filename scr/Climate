@@ -165,10 +165,10 @@ fi
 # Determine use of smoothing or not
 case $GRID_TYPE in
      "LINEAR" )
-       LSPSMORO=.TRUE.,
+       LSPSMORO=.TRUE.
    ;;
      "QUADRATIC"|"CUBIC" )
-       LSPSMORO=.FALSE.,
+       LSPSMORO=.FALSE.
    ;;
    *)
      echo "Wrong grid type"$GRID_TYPE
