@@ -292,13 +292,13 @@ for $files ("select_p2") {
 
  %namfpdys = (
    
-    TEMPERATURE   => [65],
-    RAIN          => [65],
-    SNOW          => [65],
-    GRAUPEL       => [65],
-    SOLID_WATER   => [65],
-    LIQUID_WATER  => [65],
-    TKE           => [65],
+    TEMPERATURE   => [$nrfp3s[-1]],
+    RAIN          => [$nrfp3s[-1]],
+    SNOW,         => [$nrfp3s[-1]],
+    GRAUPEL,      => [$nrfp3s[-1]],
+    SOLID_WATER   => [$nrfp3s[-1]],
+    LIQUID_WATER  => [$nrfp3s[-1]],
+    TKE           => [$nrfp3s[-1]],
 
  ) ;
 
