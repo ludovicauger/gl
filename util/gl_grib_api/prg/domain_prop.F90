@@ -45,12 +45,15 @@ PROGRAM domain_prop
 
  LOGICAL :: found_namelist
 
- CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' ', field_list = ' '
+ CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' ', field_list = ' ',& 
+                       value = ' '
  CHARACTER(LEN=20) :: field
 
  REAL(KIND=jprb), ALLOCATABLE :: fld(:,:)
 
  TYPE(grib_api_key) :: key
+
+ TYPE(geometry) :: geo
 
  !------------------------------------------------------------
 #ifdef ALADIN
@@ -96,6 +99,37 @@ PROGRAM domain_prop
          config = TRIM(flag(2:))
          do_clear_cadre = .FALSE.
 #endif
+       CASE('-MAX_EXTR')
+        config = TRIM(flag(2:))
+        SUB_LOOP : DO WHILE ( i <= numarg )
+         i=i+1
+         CALL getarg(i,flag)
+         i=i+1
+         CALL getarg(i,value)
+         READ(value,'(F10.2)')rvalue
+         SELECT CASE(TRIM(flag))
+          CASE('-NLON')
+           geo%nlon = NINT(rvalue)
+          CASE('-NLAT')
+           geo%nlat = NINT(rvalue)
+          CASE('-LATC')
+           geo%latc = rvalue
+          CASE('-LONC')
+           geo%lonc = rvalue
+          CASE('-LAT0')
+           geo%projlat = rvalue
+           geo%projlat2 = rvalue
+          CASE('-LON0')
+           geo%projlon = rvalue
+          CASE('-GSIZE')
+           geo%dlat = rvalue
+           geo%dlon = rvalue
+         END SELECT
+        ENDDO SUB_LOOP
+        geo%gridtype = 'lambert'
+
+        CALL check_geo(geo)
+         
        CASE('-MAX_EXT','-LOW_LEFT',            &
             '-DTG',                            &
             '-DATE','-LATLON','-LATLON2',      &
@@ -145,7 +179,7 @@ PROGRAM domain_prop
  ENDDO ARG_LOOP
 
  ! Open GRIB/FA/lfi file
- CALL aopen(fid,file)
+ IF ( TRIM(file) /= '#' ) CALL aopen(fid,file)
 
  SELECT CASE(TRIM(config))
  
@@ -186,10 +220,11 @@ PROGRAM domain_prop
     ENDDO
     WRITE(6,*) j
     
- CASE('MAX_EXT')
+ CASE('MAX_EXT','MAX_EXTR')
 
     ! Setup interpolation to get lat/lon field
-    CALL setup_interpol(glist(fid)%geo,glist(fid)%geo)
+    IF ( TRIM(file) /= '#' ) geo = glist(fid)%geo
+    CALL setup_interpol(geo,geo)
 
     iminlat = FLOOR(MINVAL(lat))   - 1
     iminlon = FLOOR(MINVAL(lon))   - 1

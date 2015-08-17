@@ -67,7 +67,7 @@
    YCOVERFILETYPE=> '"DIRECT",',
  },
  NAM_ZS=>{
-   YZS           => '"gtopo30",',
+   YZS           => 'YTOPO,',
    YZSFILETYPE   => '"DIRECT",',
  },
  NAM_SEABATHY=>{

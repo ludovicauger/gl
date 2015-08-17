@@ -65,6 +65,8 @@ SIMULATION_TYPE=nwp                     # Type of simulation (nwp|climate)
 
 # **** Model geometry ****
 DOMAIN=DKCOEXP                          # See definitions in scr/Harmonie_domains.pm
+TOPO_SOURCE=gtopo30                     # Input source for orography. Available are (gtopo30|gmted2010)
+                                        # For usage of gmted2010 check the documentation first
 GRID_TYPE=LINEAR                        # Type of grid (LINEAR|QUADRATIC|CUBIC)
 VLEV=65                                 # Vertical level definition.
                                         # HIRLAM_60, MF_60,HIRLAM_40, or
@@ -322,7 +324,7 @@ export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
 export GRID_TYPE
 export TFLAG POSTP RCR_POSTP MAKEGRIB MAKEGRIB_LISTENERS GRIB_TIME_UNIT
-export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
+export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH TOPO_SOURCE
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX

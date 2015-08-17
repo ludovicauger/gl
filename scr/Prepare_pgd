@@ -66,7 +66,18 @@ fi
 
 
 # Orography input
-YTOPO="gtopo30 "
+YTOPO=${TOPO_SOURCE-gtopo30}
+
+if [ $YTOPO = "gmted2010" ] ; then
+
+ [[ -s $CLIMDIR/$YTOPO.dir ]] || { Prepare_gmted || exit 1 ; }
+ ln -sf $CLIMDIR/$YTOPO.dir .
+ ln -sf $CLIMDIR/$YTOPO.hdr .
+
+else
+ ln -sf $HM_CLDATA/PGD/$YTOPO.dir .
+ ln -sf $HM_CLDATA/PGD/$YTOPO.hdr .
+fi
 
 # Soil texture data
 case $SOIL_TEXTURE_VERSION in	
@@ -98,7 +109,7 @@ case $ECOCLIMAP_VERSION in
    ;;
 esac
 
-PGD_FILES="$YTOPO $YSAND $YCLAY $YCOVER"
+PGD_FILES="$YSAND $YCLAY $YCOVER"
 
 # Check and link the input data
 for PGD_FILE in $PGD_FILES ; do
@@ -139,6 +150,7 @@ sed -e "s/CSURF_FILETYPE=CSURF_FILETYPE/CSURF_FILETYPE=\"$CSURF_FILETYPE\"/" \
     -e "s/YCOVER=YCOVER/YCOVER=\"$YCOVER\"/" \
     -e "s/YSAND=YSAND/YSAND=\"$YSAND\"/" \
     -e "s/YCLAY=YCLAY/YCLAY=\"$YCLAY\"/" \
+    -e "s/YZS=YTOPO/YZS=\"$YTOPO\"/" \
     -e "s/=NIMAX/=$NIMAX/g" \
     -e "s/=NJMAX/=$NJMAX/g" \
     $NAMELIST > OPTIONS.nam

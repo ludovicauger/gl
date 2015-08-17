@@ -1,0 +1,57 @@
+#!/bin/bash
+
+#
+# Prepare GMTED2010 data to be used as input for PGD
+#
+# Export GMTED2010_INPUT_PATH and GMTED_XYZ_PATH outside control
+# the location of your *.tif and *.xyz files
+#
+
+LOCKFILE=$HM_DATA/lock.gmted2010
+trap "rm -f $LOCKFILE" 0
+
+lockfile.sh $LOCKFILE
+
+GMTED2010_INPUT_PATH=${GMTED2010_INPUT_PATH-/project/hirlam/harmonie/climate/GMTED2010}
+GMTED2010_XYZ_PATH=${GMTED2010_XYZ_PATH-$CLIMDIR}
+
+$MKDIR $CLIMDIR
+
+# Convert from tif files
+
+DOIT=0
+ls $GMTED2010_XYZ_PATH/*.xyz && DOIT=1
+
+if [ $DOIT -eq 0 ] ; then
+
+  for F in $( ls -1 $GMTED2010_INPUT_PATH/*.tif ) ; do
+    FF=$( basename $F .tif | sed "s/20101117_//" ).xyz
+    gdal_translate -of XYZ $F $GMTED2010_XYZ_PATH/$FF
+  done
+fi
+
+ln -sf $GMTED2010_XYZ_PATH/*xyz .
+
+# Find extension of the domain
+$BINDIR/domain_prop_grib_api -MAX_EXTR \
+-NLON $NLON -NLAT $NLAT \
+-LATC $LATC -LONC $LONC \
+-LAT0 $LAT0 -LON0 $LON0 \
+-GSIZE $GSIZE 2>/dev/null 1>foo
+
+ EAST=$( tail -1 foo | head -1 | sed 's/ //g' )
+NORTH=$( tail -2 foo | head -1 | sed 's/ //g' )
+ WEST=$( tail -3 foo | head -1 | sed 's/ //g' )
+SOUTH=$( tail -4 foo | head -1 | sed 's/ //g' )
+
+# Convert input files to PGD readable format
+#cp $HM_LIB/scr/hires_topog_gather_tiles_convert.f .
+#gfortran -O2 -fbacktrace -fconvert=big-endian -Wall -pedantic-errors -pedantic -finit-integer=-666  -finit-real=nan hires_topog_gather_tiles_convert.f 
+
+$BINDIR/hires_topog_gather_tiles_convert $NORTH $SOUTH $EAST $WEST || exit 1
+mv gmted2010.hdr gmted2010.dir $CLIMDIR/.
+
+rm -f $LOCKFILE
+
+trap - 0
+exit
