@@ -1,63 +1,126 @@
-sub get_job
-{
+# Mode in emacs:  -*- cperl -*-
+use List::Util qw(min);
+
+sub get_job {
 
 @tmp = split('/',shift) or die "No argument given to get_job \n" ;
 $job = pop @tmp ;
 $job_name= $ENV{EXP} . ":" . $job;
+if ( $ENSMBR >= 0 ) {
+  $job_name = sprintf "m%d:%s", $ENSMBR, $job;
+}
 $job_name= substr $job_name,0,15;
+
+my $is_cooper = ($ENV{USER} eq 'cooper');
+my $is_forecast = ($ENV{USER} eq 'forecast');
+my $is_production = ( $is_cooper || $is_forecast );
 
 
 # Define submission type and command
 
 $submit_type ='#PBS' ;
-$submit="qsub.orig $jobfile-q";
-$kill = "qdel \$PBS_JOBID";
+if ( $is_cooper ) {
+  chomp( $rqueue = qx(cat /prod/forecast/pbs_scripts/resv_queuename) );
+  $submit="qsub -q $rqueue $jobfile-q";
+  $account_name = "mipa01mc";
+} else {
+  $submit="qsub.orig $jobfile-q";
+  # Check if mifa01mc is one or your accounts. Otherwise use mifa01nm
+  $account_name = qx{(cost | grep mifa01mc > /dev/null 2>&1 && echo mifa01mc) || echo mifa01nm };
+}
+$kill = 'qdel $PBS_JOBID';
 
 #
 # SETTINGS
 #
+
+$is_control = ( 0 + $ENV{ENSMBR} < 1 );
+
 # Tasks on one node
 $tasks=16;
 $ncpus=32;
+$ompthreads=1;
+
+##Forecast
+$ompth_fc = $is_production ? 8 : 4;
+$tasks_fc=int($ncpus/$ompth_fc);
+$tasks_fc=16 if ($tasks_fc>16);
+# Placing of OpenMP threads, subroutine defined below
+$omplace_fc = &get_omplace($ompth_fc,$tasks_fc);
+
+##Screening and minimization
+$ompth_min = 1;
+$tasks_min = int($ncpus/$ompth_min);
+$tasks_min=16 if ($tasks_min>16);
+$tasks_min = 4;
+$omplace_min = &get_omplace($ompth_min,$tasks_min);
+
+$ompth_1nod = 16;
+$omplace_1nod = &get_omplace($ompth_1nod,1);
+
+##temporary
+$ompth_gl=16;
+$omplace_gl = &get_omplace($ompth_gl,1);
+
 # Memory settings
-$mem_node="29GB";
+$mem_node="30000MB";
 
 # User defined number of CPU's
 ####################
-$nprocx=4;
-$nprocy=4;
-if ( $ENV{IO_SERVER} eq "yes" ){
-  $nproc_io=2;
-}else{
-  $nproc_io=0;
+if ( $is_production ) {
+  if ( $is_control ) {
+    $nprocx=16;
+    $nprocy=28;
+  }else{
+    $nprocx=16;
+    $nprocy=55;
+  }
+} else {
+  if ( $is_control ) {
+    $nprocx=8;
+    $nprocy=16;
+  }else{
+    $nprocx=8;
+    $nprocy=16;
+  }
+}
+if ( $ENV{IO_SERVER} eq "yes" ) {
+  $nproc_io = $is_production ? 8 : 4;
+} else {
+  $nproc_io = 0;
 }
 ####################
 $nproc = $nprocx * $nprocy ;
 $nproc_fc=$nproc+$nproc_io;
-$nodes = int( ($nproc_fc-1) / $tasks) + 1 ;
+$nodes = int( ($nproc_fc-1) / $tasks_fc) + 1 ;
 
 # Number of ODB pools
-$npools = 4;
-
-# Minimization
+if (($ENV{DOMAIN} ne "TEST_11") and ($ENV{DOMAIN} ne "TEST_11_BIG") and ( $ENV{DOMAIN} ne "TEST_8" ) and ($ENV{DOMAIN} ne "TEST_2.5") and ($ENV{DOMAIN} ne "TEST_1")) {
+  $npools_can=128;
+  $npools_min=128;
+}else{
+  $npools_can=2;
+  $npools_min=2;
+}
+# Surface analysis (Canari)
 $cannprocx=1;
-$cannprocy=$npools;
+$cannprocy=$npools_can;
 $cannproc =  $cannprocx * $cannprocy;
 $cantasks = 8;
 $cannodes = int( ($cannproc-1) / $cantasks) + 1;
 
 # Minimization
 $minnprocx=1;
-$minnprocy=$npools;
+$minnprocy=$npools_min;
 $minnproc =  $minnprocx * $minnprocy;
-$mintasks = 8;
+$mintasks = $tasks_min;
 $minnodes = int( ($minnproc-1) / $mintasks) + 1;
 
 # Screening
 $scrnprocx=1;
-$scrnprocy=$npools;
+$scrnprocy=$npools_min;
 $scrnproc =  $scrnprocx * $scrnprocy;
-$scrtasks = 8;
+$scrtasks = $tasks_min;
 $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
 
 #
@@ -72,6 +135,7 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
   'KILL'       => 'KillPid $$',
   'SMSHOST'    => $ENV{HOST0},
   'HOST'       => '0',
+  'ZTHREADS'   => 'export OMP_NUM_THREADS=1',
 );
 
 #
@@ -84,15 +148,15 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
   'KILL'      => $kill,
   'SMSHOST'   => $ENV{HOST0},
   'HOST'      => '0',
+  'ACCOUNT'   => $submit_type.' -A '.$account_name,
   'NODES'     => $submit_type.' -l select=1:ncpus='.$ncpus.':mem='.$mem_node,
-  'WALLTIME'  => $submit_type.' -l walltime=02:30:00',
-  'OUTPFILE'  => $submit_type." -o $ENV{HOME}/work/atmos/harmonie/tmp/".$job,
+  'WALLTIME'  => $submit_type.' -l walltime=00:45:00',
+  'OUTPFILE'  => $submit_type." -o $ENV{SCRATCH}/tmp/".$job,
   'OUTPUT'    => $submit_type.' -j oe',
   'NAME'      => $submit_type.' -N '.$job_name,
-  'ACCOUNT'   => $submit_type.' -A mifa01nm',
   'VARS'      => $submit_type.' -V',
   'MAIL'      => $submit_type.' -m n',
-  'ZAAALOG'   => 'umask 022; exec 1>'.$jobout.';exec 2>&1',
+  'ZAAALOG'   => 'umask 022; exec 1>'.$jobout.' 2>&1',
   'ZMPPEXEC'  => 'export MPPEXEC="mpiexec_mpt -np 1"',
   'ZMPPEXEC_ALT' => 'export MPPEXEC_ALT="mpiexec_mpt -np 1"',
   'ZMPPGL'    => 'export MPPGL=""' ,
@@ -101,25 +165,30 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
   'ZNPROCY'   => 'export NPROCY=1' ,
   'ZTHREADS'  => 'export OMP_NUM_THREADS=1',
   'ZTMAX'     => 'export MPI_TYPE_MAX=250000',
-  'ZNPOOLS'   => 'export NPOOLS='.$npools,
+  'ZNPOOLS'   => 'export NPOOLS='.$npools_can,
   'ZEMPTY'    => ''
 );
 
 #
-# Define the default parallell job
+# Define the default parallel job
 #
 %par_job = %scalar_job ;
 $par_job{'WALLTIME'} = $submit_type.' -l walltime=00:30:00';
-$par_job{'ACCOUNT'} = $submit_type.' -A mifa01nm';
-$par_job{'NODES'}    = $submit_type.' -l select='.$nodes.':ncpus='.$ncpus.':mpiprocs='.$tasks.':mem='.$mem_node;
-$par_job{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$nproc.' "' ;
+$par_job{'NODES'}    = $submit_type.' -l select='.$nodes.':ncpus='.$ncpus.':mpiprocs='.$tasks.':ompthreads='.$ompthreads.':mem='.$mem_node;
+$par_job{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$nproc_fc.' "';
 $par_job{'ZNPROC'}   = 'export NPROC='.$nproc;
 $par_job{'ZNPROCX'}  = 'export NPROCX='.$nprocx;
 $par_job{'ZNPROCY'}  = 'export NPROCY='.$nprocy;
-
+$par_job{'ZTHREADS'} = 'export OMP_NUM_THREADS='.$ompthreads;
+$par_job{'ZMPI1'}    = 'export MPI_FASTSTART=1';
+$par_job{'ZMPI2'}    = 'export MPI_BUFS_PER_PROC=2560';
+$par_job{'ZMPI3'}    = 'export MPI_BUFS_PER_HOST=1024';
+$par_job{'ZMPI4'}    = 'export MPI_COLL_GATHERV=4096';
+$par_job{'ZKMP1'}    = 'export KMP_AFFINITY="disabled"';
+$par_job{'ZKMP2'}    = 'export KMP_STACKSIZE=128m';
 
 #
-# Build list of jobs 
+# Build list of jobs
 #
 # The default list should contain the word 'default'
 # Jobs deviating from default has to be defined as well
@@ -130,9 +199,17 @@ $par_job{'ZNPROCY'}  = 'export NPROCY='.$nprocy;
                 'LogProgress','Gather_extract','Verify_harmonie','Cleancycle','Wrapup','Make_gl_grib_api','Boundary_strategy',
                 'plot_bias_stat','plot_usage_maps','plot_stat_maps','plot_bias_timeseries','obs_usage_timeseries','MARS_stage_obs',
                 'MARS_stage_obs','MARS_prefetch_bd','Oulan','Finalize_test_case','Boundary_strategy','Testbed_comp');
-@scalar_list = ('Listen','Bator','Run_fldver','FetchOBS','odb2ascii','gl_bd','Listen4Makegrib','Listen4Makegrib_fp','Prep_ini_surfex','default'); 
-# Run fldver and FetchObs should be on job node?
-@par_list    = ('Makeup','Dfi','Forecast','Postpp','Screening','Minim','Build_rootpack','4DVscreen','4DVminim','4DVtraj','Canari');
+@scalar_list = ('Bator','Run_fldver_all','FetchOBS','odb2ascii','Prepare_pgd_lfi','Prepare_pgd_fa','Climate',
+		'Listen4Makegrib','Makegrib_an','Listen4Makegrib_fp','OI_main','default');
+
+# Cooper specific things (starting Harmonie from a batch job)
+if ( $is_cooper ) {
+  push @backg_list,'Listen';
+}else{
+  push @scalar_list,'Listen';
+}
+
+@par_list    = ('Makeup','Dfi','Forecast','Postpp','Screening','Minim','Build_rootpack','4DVscreen','4DVminim','4DVtraj','Canari','Prep_ini_surfex','gl_bd');
 
 # Define and fill the job list.
 %job_list    = () ;
@@ -141,27 +218,73 @@ $par_job{'ZNPROCY'}  = 'export NPROCY='.$nprocy;
 #
 # Make task specific changes.
 
-$job_list{'Makeup'}{'ZNPROC'}    = 'export NPROC=16';
+$job_list{'Makeup'}{'ZNPROC'}    = 'export NPROC=1';
 $job_list{'Makeup'}{'NODES'}     = $submit_type.' -l select=1:ncpus='.$ncpus.':mpiprocs='.$tasks.':mem='.$mem_node;
 $job_list{'Makeup'}{'WALLTIME'}  = $submit_type.' -l walltime=03:00:00';
 
-$job_list{'Build_rootpack'}{'ZNPROC'}    = 'export GMK_THREADS='.$tasks;
-$job_list{'Build_rootpack'}{'WALLTIME'}  = $submit_type.' -l walltime=04:00:00';
-
-$job_list{'Listen4Makegrib'}{'ZDR_HOOK'} = 'export DR_HOOK=0';
-$job_list{'Listen4Makegrib_fp'}{'ZDR_HOOK'} = 'export DR_HOOK=0';
-
-$job_list{'Forecast'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpirun -np '.$nproc_fc.'"',
+# Forecast
+$job_list{'Forecast'}{'NODES'}    = $submit_type.' -l select='.$nodes.':ncpus='.$ncpus.':mpiprocs='.$tasks_fc.':ompthreads='.$ompth_fc.':mem='.$mem_node;
+$job_list{'Forecast'}{'ZTHREADS'} = 'export OMP_NUM_THREADS='.$ompth_fc;
+$job_list{'Forecast'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$nproc_fc.' '.$omplace_fc.'"';
 $job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
+if ( $is_cooper ) {
+  $job_list{'Forecast'}{'WALLTIME'} = $submit_type.' -l walltime=01:00:00';
+  $job_list{'Listen4Postpp'}{'WALLTIME'} = $submit_type.' -l walltime=01:25:00';
+  $job_list{'Listen4Makegrib'}{'WALLTIME'} = $submit_type.' -l walltime=01:25:00';
+##  $job_list{'Listen4Makegrib'}{'ZMPPGL'} = 'export MPPGL="mpiexec_mpt -np 1"';
+  $job_list{'Listen4Makegrib_fp'}{'WALLTIME'} = $submit_type.' -l walltime=01:25:00';
+  $job_list{'Prepare_pgd_lfi'}{'WALLTIME'} = $submit_type.' -l walltime=01:15:00';
+  $job_list{'Prepare_pgd_fa'}{'WALLTIME'} = $submit_type.' -l walltime=01:15:00';
+##  $job_list{'Listen'}{'WALLTIME'} = $submit_type.' -l walltime=01:25:00';
+} else {
+  $job_list{'Forecast'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
+  $job_list{'Listen4Postpp'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
+  $job_list{'Listen4Makegrib'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
+  $job_list{'Listen4Makegrib_fp'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
+  $job_list{'Prepare_pgd_lfi'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
+  $job_list{'Prepare_pgd_fa'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
+  $job_list{'Listen'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
+}
 $job_list{'Listen'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;
+$job_list{'Listen'}{'ZMPPGL'} = 'export MPPGL="mpiexec_mpt -np 1"';
+
+$job_list{'Build_rootpack'}{'ZNPROC'}    = 'export GMK_THREADS=16';
+$job_list{'Build_rootpack'}{'WALLTIME'}  = $submit_type.' -l walltime=03:00:00';
 
 # CANARI
-$job_list{'Canari'}{'WALLTIME'} = $submit_type.' -l walltime=00:30:00';
+$job_list{'Canari'}{'WALLTIME'} = $submit_type.' -l walltime=00:20:00';
 $job_list{'Canari'}{'NODES'}    = $submit_type.' -l select='.$cannodes.':ncpus='.$ncpus.':mpiprocs='.$cantasks.':mem='.$mem_node;
 $job_list{'Canari'}{'ZNPROC'}   = 'export NPROC='.$cannproc;
 $job_list{'Canari'}{'ZNPROCX'}  = 'export NPROCX='.$cannprocx;
 $job_list{'Canari'}{'ZNPROCY'}  = 'export NPROCY='.$cannprocy;
 $job_list{'Canari'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$cannproc.'"' ;
+
+$job_list{'OI_main'}{'NODES'}   = $submit_type.' -l select=1:ncpus='.$ncpus.':mpiprocs=1:ompthreads='.$ompth_1nod.':mem='.$mem_node;
+$job_list{'OI_main'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np 1 '.$omplace_1nod.'"';
+$job_list{'OI_main'}{'ZTHREADS'} = 'export OMP_NUM_THREADS='.$ompth_1nod;
+$job_list{'OI_main'}{'ZTHREADS2'} = 'export OMP_DYNAMIC=TRUE';
+
+$job_list{'Prep_ini_surfex'}{'WALLTIME'} = $submit_type.' -l walltime=00:30:00';
+$job_list{'Prep_ini_surfex'}{'NODES'}   = $submit_type.' -l select=1:ncpus='.$ncpus.':mpiprocs=1:ompthreads='.$ompth_1nod.':mem='.$mem_node;
+$job_list{'Prep_ini_surfex'}{'ZNPROC'}   = 'export NPROC=1';
+$job_list{'Prep_ini_surfex'}{'ZNPROCX'}  = 'export NPROCX=1';
+$job_list{'Prep_ini_surfex'}{'ZNPROCY'}  = 'export NPROCY=1';
+$job_list{'Prep_ini_surfex'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np 1 '.$omplace_1nod.'"';
+$job_list{'Prep_ini_surfex'}{'ZTHREADS'} = 'export OMP_NUM_THREADS='.$ompth_1nod;
+$job_list{'Prep_ini_surfex'}{'ZTHREADS2'} = 'export OMP_DYNAMIC=TRUE';
+#$job_list{'Prep_ini_surfex'}{'ZBUFP'}    = 'export MPI_BUFS_PER_PROC=1028';
+#$job_list{'Prep_ini_surfex'}{'ZBUFH'}    = 'export MPI_BUFS_PER_HOST=2048';
+
+$job_list{'gl_bd'}{'NODES'}   = $submit_type.' -l select=1:ncpus='.$ncpus.':mpiprocs=1:ompthreads='.$ompth_gl.':mem='.$mem_node;
+$job_list{'gl_bd'}{'ZMPPGL'} = "export MPPGL='$omplace_gl'";
+$job_list{'gl_bd'}{'ZTHREADS'} = 'export OMP_NUM_THREADS='.$ompth_gl;
+$job_list{'LBCn_all'}{'NODES'} = $submit_type.' -l select='.min($LL,$ENV{NBDMAX}).':ncpus='.$ncpus.':mpiprocs=1:ompthreads='.$ompth_gl.':mem='.$mem_node;
+$job_list{'LBCn_all'}{'ZMPPGL'} = "export MPPGL='$omplace_gl'";
+$job_list{'LBCn_all'}{'ZTHREADS'} = 'export OMP_NUM_THREADS='.$ompth_gl;
+$job_list{'Fldextr_all'}{'NODES'}   = $submit_type.' -l select='.min($LL+1,$ENV{FLDEXTR_TASKS}).':ncpus='.$ncpus.':mpiprocs=1:ompthreads='.$ompth_gl.':mem='.$mem_node;
+$job_list{'Fldextr_all'}{'ZMPPGL'} = "export MPPGL='$omplace_gl'";
+$job_list{'Fldextr_all'}{'ZTHREADS'} = 'export OMP_NUM_THREADS='.$ompth_gl;
+$job_list{'Listen4Makegrib'}{'NODES'}   = $submit_type.' -l select='.&Env('MAKEGRIB_LISTENERS',$ENSMBR).':ncpus='.$ncpus.':mpiprocs=1:ompthreads=1:mem='.$mem_node;
 
 # Fullpos needs A LOT of memory!!! An alternative is to increase mailbox size
 $job_list{'Postpp'}{'WALLTIME'} = $submit_type.' -l walltime=00:30:00';
@@ -171,19 +294,24 @@ $job_list{'Postpp'}{'ZNPROCX'}  = 'export NPROCX=2' ;
 $job_list{'Postpp'}{'ZNPROCY'}  = 'export NPROCY=8';
 $job_list{'Postpp'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np 16"' ;
 
-$job_list{'Minim'}{'NODES'}    = $submit_type.' -l select='.$minnodes.':ncpus='.$ncpus.':mpiprocs='.$mintasks.':mem='.$mem_node;
-$job_list{'Minim'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$minnproc.' "' ;
+$job_list{'Minim'}{'NODES'}    = $submit_type.' -l select='.$minnodes.':ncpus='.$ncpus.':mpiprocs='.$mintasks.':ompthreads='.$ompth_min.':mem='.$mem_node;
+$job_list{'Minim'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$minnproc.' '.$omplace_min.'"' ;
+$job_list{'Minim'}{'ZTHREADS'} = 'export OMP_NUM_THREADS='.$ompth_min;
 $job_list{'Minim'}{'ZNPROC'}   = 'export NPROC='.$minnproc;
 $job_list{'Minim'}{'ZNPROCX'}  = 'export NPROCX='.$minnprocx;
 $job_list{'Minim'}{'ZNPROCY'}  = 'export NPROCY='.$minnprocy;
-$job_list{'Minim'}{'ZNPOOLS'}  = 'export NPOOLS='.$minnpools;
+$job_list{'Minim'}{'ZNPOOLS'}  = 'export NPOOLS='.$npools_min;
+##$job_list{'Minim'}{'ZKMP2'}    = 'export KMP_STACKSIZE=512m';
+##$job_list{'Minim'}{'ZOMP1'}    = 'export OMP_STACKSIZE=256M';
+###$job_list{'Minim'}{'ZZULIMS'}  = 'ulimit -s 16777216';
 
-$job_list{'Screening'}{'NODES'}    = $submit_type.' -l select='.$scrnodes.':ncpus='.$ncpus.':mpiprocs='.$scrtasks.':mem='.$mem_node;
-$job_list{'Screening'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$scrnproc.' "' ;
+$job_list{'Screening'}{'NODES'}    = $submit_type.' -l select='.$scrnodes.':ncpus='.$ncpus.':mpiprocs='.$scrtasks.':ompthreads='.$ompth_min.':mem='.$mem_node;
+$job_list{'Screening'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$scrnproc.' '.$omplace_min.'"' ;
+$job_list{'Screening'}{'ZTHREADS'} = 'export OMP_NUM_THREADS='.$ompth_min;
 $job_list{'Screening'}{'ZNPROC'}   = 'export NPROC='.$scrnproc;
 $job_list{'Screening'}{'ZNPROCX'}  = 'export NPROCX='.$scrnprocx;
 $job_list{'Screening'}{'ZNPROCY'}  = 'export NPROCY='.$scrnprocy;
-$job_list{'Screening'}{'ZNPOOLS'}  = 'export NPOOLS='.$scrnpools;
+$job_list{'Screening'}{'ZNPOOLS'}  = 'export NPOOLS='.$npools_min;
 
 $job_list{'4DVminim'}{'NODES'}    = $submit_type.' -l select='.$minnodes.':ncpus='.$ncpus.':mpiprocs='.$tasks.':mem='.$mem_node;
 $job_list{'4DVminim'}{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec_mpt -np '.$minnproc.' "' ;
@@ -212,6 +340,31 @@ $job_list{'4DVtraj'}{'ZNPOOLS'}   = 'export NPOOLS='.$minnpools;
 
  return &return_job($job) ;
 
+}
+
+sub get_omplace($$) {
+  my($omp_threads,$tasks_per_node) = @_;
+  my $omplace = '';
+  if ($omp_threads == 2) {
+    if ($tasks_per_node == 8) {
+      $omplace = "omplace -nt 2 -c 0,1,8,9,4,5,12,13,2,3,10,11,6,7,14,15";
+    } elsif ($tasks_per_node == 15) {
+      $omplace = "omplace -nt 2 -c 1,17,8,24,9,25,4,20,5,21,12,28,13,29,2,18,3,19,10,26,11,27,6,22,7,23,14,30,15,31";
+    } else {
+      $omplace = "omplace -nt 2 -c 0,16,1,17,8,24,9,25,4,20,5,21,12,28,13,29,2,18,3,19,10,26,11,27,6,22,7,23,14,30,15,31";
+    }
+  } elsif ($omp_threads == 4) {
+    $omplace = "omplace -nt 4 -c 0,1,16,17,8,9,24,25,4,5,20,21,12,13,28,29,2,3,18,19,10,11,26,27,6,7,22,23,14,15,30,31";
+  } elsif ($omp_threads == 8) {
+    $omplace = "omplace -nt 8 -c 0,16,1,17,2,18,3,19,8,24,9,25,10,26,11,27,4,20,5,21,6,22,7,23,12,28,13,29,14,30,15,31";
+  } elsif ($omp_threads == 16) {
+    if ($tasks_per_node == 1) {
+      $omplace = "omplace -nt 16 -c 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15";
+    } else {
+      $omplace = "omplace -nt 16 -c 0,16,1,17,2,18,3,19,4,20,5,21,6,22,7,23,8,24,9,25,10,26,11,27,12,28,13,29,14,30,15,31";
+    }
+  }
+  return $omplace;
 }
 ########################################
 ########################################

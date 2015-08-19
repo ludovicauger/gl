@@ -1,8 +1,4 @@
 
-# Benchmark   fc: ifort -xSSE4.2 -O3 -openmp -openmp-threadprivate compat -cpp -r8 -ftz -align all -assume byterecl -fno-alias -no-prec-div -no-prec-sqrt -ip -g -w -traceback
-
-# Benchmark link: ifort -xSSE4.2 -O3 -openmp -openmp-threadprivate compat -cpp -r8 -ftz -align all -assume byterecl -fno-alias -no-prec-div -no-prec-sqrt -ip -g -w -traceback -o MASTERODB arp/control/master.o hrmn.a -lmkl_lapack95_lp64 -lmkl_intel_lp64 -lmkl_intel_thread -lmkl_core -Wl,-R/store/richter/opt/mpt/2.02/lib -L/store/richter/opt/mpt/2.02/lib -lmpi
-
 # Fortran (cross-)compiler
 # ------------------------
 
@@ -31,10 +27,8 @@ LIBFRT = echo $LIBFRT
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -g -traceback -c -pc 64 -noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 -fp-model strict -ftz
-VCCFLAGS = -O3 -c -I local/odb/include
-# Option -C in order to create files without compiling inside odb98
-# Option -O3 because without it just crashes !
+FRTFLAGS = -g -traceback -c -openmp -openmp-threadprivate compat -O2 -ip -no-prec-div -xSSE4.2 -fp-model precise -fp-speculation=safe -align all -fno-alias -cpp -w -convert big_endian -assume byterecl -ftz -fpe0
+VCCFLAGS = -g -traceback -fp-model precise -O3 -c -I local/odb/include
 ODBFLAGS = -C -O3 
 
 # Fortran double precision flags
@@ -83,9 +77,10 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DBLAS -DLINUX -DLITTLE_ENDIAN -DLITTLE -DHIGHRES -DADDRESS64 -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1
-MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DHIGHRES -DADDRESS64 -DINTEL -D_ABI64 -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DPOINTER_64 -DNO_CURSES
+MACROS_FRT = -DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT -DGRIB_API_1 -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DUSE_HDF5
 
+MACROS_CC = -DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT -DGRIB_API_1 -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES -Dlinux -DFOPEN64
+ 
 MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING -DHIGHRES -DADDRESS64 -DINTEL
 MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H -DHIGHRES -DADDRESS64 -DINTEL
 
@@ -108,7 +103,7 @@ LNK_CC = icc
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS = -g -traceback -fp-stack-check -pc 64 -noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 -fp-model strict -ftz -openmp-threadprivate compat
+LNK_FLAGS = -g -traceback -openmp -openmp-threadprivate compat -fp-model precise -fpe0 -fp-stack-check -openmp-lib compat
 
 
 # Fortran Flag for start/end group libraries
@@ -147,13 +142,18 @@ LD_USR07 = $AUXLIBS/libibmdummy.a
 # "Nag":
 LD_USR08 = $AUXLIBS/libnaglitedummy.a
 # "Grib_api":
-LD_USR_GRIB_API_F90 = /prod/forecast/lib/grib_api/1.9.9/lib/libgrib_api_f90.a
-LD_USR_GRIB_API = /prod/forecast/lib/grib_api/1.9.9/lib/libgrib_api.a
+LD_USR_GRIB_API_F90 = $GRIB_API/lib/libgrib_api_f90.a
+LD_USR_GRIB_API = $GRIB_API/lib/libgrib_api.a
 # "OASIS":
 LD_USR09 = $AUXLIBS/liboasisdummy.a
 
 # NETCF fortran files
 LD_USR_NETCDF = netcdff
+
+# HDF
+LD_USR_HDF = hdf5
+LD_USR_HDF_F = hdf5_fortran
+
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
@@ -198,7 +198,7 @@ INC_MPI =
 
 LD_MPI_DUMMY = $AUXLIBS/libmpidummy.a
 
-INCLUDEPATH = $NETCDF_PREFIX/include:/prod/forecast/lib/grib_api/1.9.9/include
+INCLUDEPATH = $NETCDF_PREFIX/include:$GRIB_API_INCLUDE
 
 # ranlib
 # ------

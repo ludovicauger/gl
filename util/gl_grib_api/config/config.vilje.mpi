@@ -44,8 +44,7 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
 ifeq ($(MAKEUP),yes)
 
-# EMOSLIB
-EMOSLIB := -L$(AUXLIBS) -lbufr
+EMOSLIB := -L$(HM_LIB)/$(HARMONIE_CONFIG)/install/lib -lbufr
 
 FAMOD   :=                      -I$(FAINC_PATH)/etrans/module \
                                 -I$(FAINC_PATH)/arpifs/module \
