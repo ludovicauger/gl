@@ -129,7 +129,7 @@ if [ $SLAFLAG -gt 0 ] ; then
   echo LPERT=T, >> naminterp
   echo SLAFK=$SLAFK >> naminterp
 
-  SLL=$(( $MLL + $SLAFLAG ))
+  SLL=$(( 10#$MLL + $SLAFLAG ))
   SLL=`perl -e "printf('%3.3i', '$SLL')"`
   FILE=$( grep "${SLL}|" $WRK/bdstrategy_slaf | awk '{print substr($3,1)}' )
 

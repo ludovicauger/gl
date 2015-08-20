@@ -21,7 +21,7 @@ function slaf_strat () {
  # Determine the right LL from LLMAIN
  HH=$( mandtg -hour $SSDTG )
  if [ ! -z "$LLMAIN" ] ; then
-  if [ $(( $HH % 12 )) -eq 0 ] ; then
+  if [ $(( $HH % $LLMAIN_FREQ )) -eq 0 ] ; then
     LL=$LLMAIN
   else
     LL=$FCINT

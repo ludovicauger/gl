@@ -22,7 +22,7 @@ default.sms:  the default SMS container
    # Determine the right LL from LLMAIN
    HH=$( mandtg -hour $DTG )
    if [ ! -z "$LLMAIN" ] ; then
-     if [ $(( $HH % 12 )) -eq 0 ] ; then
+     if [ $(( $HH % $LLMAIN_FREQ )) -eq 0 ] ; then
        LL=$LLMAIN
      else
        LL=$FCINT

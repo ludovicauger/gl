@@ -73,7 +73,8 @@ VLEV=65                                 # Vertical level definition.
                                         # BOUNDARIES = same number of levs as on boundary file.
                                         # See the other choices from scr/Vertical_levels.pl
 LL=${LL-06}                             # Forecast length   [h]
-
+LLMAIN_FREQ=6                           # Frequency for longer forecasts with LLMAIN forecast lenght
+                                        # Only active if LLMAIN is set
 
 # **** High level forecast options ****
 NAMELIST_BASE="harmonie"                # Input for namelist generation (harmonie|alaro1)
@@ -320,7 +321,7 @@ MAPBIN=MAPBIN=$HM_DATA/lib/util/mapbin
 MAIL_ON_ABORT=                          # you@work,you@home
 
 # Exporting variables for the system
-export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
+export ARCHIVE_ROOT EXTRARCH BINDIR LL LLMAIN_FREQ WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
 export GRID_TYPE
 export TFLAG POSTP RCR_POSTP MAKEGRIB MAKEGRIB_LISTENERS GRIB_TIME_UNIT

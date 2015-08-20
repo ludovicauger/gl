@@ -94,9 +94,13 @@ if ( $ENV{SIMULATION_TYPE} eq 'climate' ) {
   chomp $LL ;
 } else {
   if ( $ENV{LLMAIN} ) {
-    # Run shorter forecasts at 06/18 if LLMAIN is set
+    # Run longer forecasts at LLMAIN_FREQ frequency if LLMAIN is set
     $llshort = sprintf("%02d", &Env('FCINT',$ensmbr));
-    if ( $HH % 12 ) { $LL = $llshort; } else { $LL = $ENV{LLMAIN}; }
+    if ( $HH % $ENV{LLMAIN_FREQ} ) { 
+      $LL = $llshort; 
+    } else { 
+      $LL = &Env('LLMAIN',$ensmbr); 
+    }
   } else {
     $LL=&Env('LL',$ensmbr);
   }
