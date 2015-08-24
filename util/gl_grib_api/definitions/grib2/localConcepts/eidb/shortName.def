@@ -143,7 +143,7 @@
          parameterCategory = 4 ;
          parameterNumber = 4 ;
         }
-#CAPE out of the model
+#CAPE
 'cape' = {
          discipline = 0 ;
          parameterCategory = 7 ;
@@ -160,6 +160,12 @@
          discipline = 0 ;
          parameterCategory = 6 ;
          parameterNumber = 2 ;
+        }
+#Convective inhibition
+'cin' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
         }
 #Cloud ice water content
 'ciwc' = {
@@ -437,6 +443,18 @@
          parameterCategory = 6 ;
          parameterNumber = 3 ;
         }
+#Lifting condensation level
+'lcl' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Level of free convection
+'lfc' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
 #Lightning
 'lgt' = {
          discipline = 0 ;
@@ -451,6 +469,12 @@
         }
 #Latent Heat Sublimation
 'lhsub' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Level of neutral buoyancy
+'lnb' = {
          discipline = 0 ;
          parameterCategory = 0 ;
          parameterNumber = 0 ;
@@ -676,12 +700,6 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 14 ;
-        }
-#Precipitable water
-'pwat' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 3 ;
         }
 #Specific humidity
 'q' = {
@@ -965,6 +983,12 @@
          parameterCategory = 0 ;
          parameterNumber = 0 ;
         }
+#Total column water vapour
+'tcwv' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
 #Dew point temperature
 'td' = {
          discipline = 0 ;
@@ -988,12 +1012,6 @@
          discipline = 0 ;
          parameterCategory = 0 ;
          parameterNumber = 5 ;
-        }
-#Total water vapour
-'totqv' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
         }
 #Total precipitation
 'tp' = {

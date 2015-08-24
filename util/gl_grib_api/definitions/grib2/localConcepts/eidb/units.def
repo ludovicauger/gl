@@ -143,7 +143,7 @@
          parameterCategory = 4 ;
          parameterNumber = 4 ;
         }
-#CAPE out of the model
+#CAPE
 'J kg-1 ' = {
          discipline = 0 ;
          parameterCategory = 7 ;
@@ -160,6 +160,12 @@
          discipline = 0 ;
          parameterCategory = 6 ;
          parameterNumber = 2 ;
+        }
+#Convective inhibition
+'J/Kg' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
         }
 #Cloud ice water content
 'kg m**-2' = {
@@ -437,6 +443,18 @@
          parameterCategory = 6 ;
          parameterNumber = 3 ;
         }
+#Lifting condensation level
+'m' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Level of free convection
+'m' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
 #Lightning
 '-' = {
          discipline = 0 ;
@@ -451,6 +469,12 @@
         }
 #Latent Heat Sublimation
 'J kg**-1' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Level of neutral buoyancy
+'m' = {
          discipline = 0 ;
          parameterCategory = 0 ;
          parameterNumber = 0 ;
@@ -676,12 +700,6 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 14 ;
-        }
-#Precipitable water
-'kg m**-2' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 3 ;
         }
 #Specific humidity
 'kg kg**-1' = {
@@ -965,6 +983,12 @@
          parameterCategory = 0 ;
          parameterNumber = 0 ;
         }
+#Total column water vapour
+'kg m**-2' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
 #Dew point temperature
 'K' = {
          discipline = 0 ;
@@ -988,12 +1012,6 @@
          discipline = 0 ;
          parameterCategory = 0 ;
          parameterNumber = 5 ;
-        }
-#Total water vapour
-'kg kg**-1' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
         }
 #Total precipitation
 'kg m**-2' = {

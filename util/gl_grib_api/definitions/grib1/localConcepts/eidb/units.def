@@ -119,7 +119,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 118 ;
         }
-#CAPE out of the model
+#CAPE
 'J kg-1 ' = {
          table2Version = 253 ;
          indicatorOfParameter = 160 ;
@@ -133,6 +133,11 @@
 '(0 - 1)' = {
          table2Version = 253 ;
          indicatorOfParameter = 72 ;
+        }
+#Convective inhibition
+'J/Kg' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 165 ;
         }
 #Cloud ice water content
 'kg m**-2' = {
@@ -364,6 +369,16 @@
          table2Version = 253 ;
          indicatorOfParameter = 73 ;
         }
+#Lifting condensation level
+'m' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 167 ;
+        }
+#Level of free convection
+'m' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 168 ;
+        }
 #Lightning
 '-' = {
          table2Version = 253 ;
@@ -378,6 +393,11 @@
 'J kg**-1' = {
          table2Version = 253 ;
          indicatorOfParameter = 244 ;
+        }
+#Level of neutral buoyancy
+'m' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 169 ;
         }
 #Large-scale snowfall
 'm of water equivalent' = {
@@ -563,11 +583,6 @@
 'K m**2 kg**-1 s**-1' = {
          table2Version = 253 ;
          indicatorOfParameter = 4 ;
-        }
-#Precipitable water
-'kg m**-2' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 54 ;
         }
 #Specific humidity
 'kg kg**-1' = {
@@ -804,6 +819,11 @@
          table2Version = 253 ;
          indicatorOfParameter = 10 ;
         }
+#Total column water vapour
+'kg m**-2' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 54 ;
+        }
 #Dew point temperature
 'K' = {
          table2Version = 253 ;
@@ -823,11 +843,6 @@
 'K' = {
          table2Version = 253 ;
          indicatorOfParameter = 16 ;
-        }
-#Total water vapour
-'kg kg**-1' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 167 ;
         }
 #Total precipitation
 'kg m**-2' = {

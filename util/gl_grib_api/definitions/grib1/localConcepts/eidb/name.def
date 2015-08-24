@@ -119,8 +119,8 @@
          table2Version = 253 ;
          indicatorOfParameter = 118 ;
         }
-#CAPE out of the model
-'CAPE out of the model' = {
+#CAPE
+'CAPE' = {
          table2Version = 253 ;
          indicatorOfParameter = 160 ;
         }
@@ -133,6 +133,11 @@
 'Convective cloud cover' = {
          table2Version = 253 ;
          indicatorOfParameter = 72 ;
+        }
+#Convective inhibition
+'Convective inhibition' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 165 ;
         }
 #Cloud ice water content
 'Cloud ice water content' = {
@@ -364,6 +369,16 @@
          table2Version = 253 ;
          indicatorOfParameter = 73 ;
         }
+#Lifting condensation level
+'Lifting condensation level' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 167 ;
+        }
+#Level of free convection
+'Level of free convection' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 168 ;
+        }
 #Lightning
 'Lightning' = {
          table2Version = 253 ;
@@ -378,6 +393,11 @@
 'Latent Heat Sublimation' = {
          table2Version = 253 ;
          indicatorOfParameter = 244 ;
+        }
+#Level of neutral buoyancy
+'Level of neutral buoyancy' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 169 ;
         }
 #Large-scale snowfall
 'Large-scale snowfall' = {
@@ -563,11 +583,6 @@
 'Potential vorticity' = {
          table2Version = 253 ;
          indicatorOfParameter = 4 ;
-        }
-#Precipitable water
-'Precipitable water' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 54 ;
         }
 #Specific humidity
 'Specific humidity' = {
@@ -804,6 +819,11 @@
          table2Version = 253 ;
          indicatorOfParameter = 10 ;
         }
+#Total column water vapour
+'Total column water vapour' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 54 ;
+        }
 #Dew point temperature
 'Dew point temperature' = {
          table2Version = 253 ;
@@ -823,11 +843,6 @@
 'Minimum temperature' = {
          table2Version = 253 ;
          indicatorOfParameter = 16 ;
-        }
-#Total water vapour
-'Total water vapour' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 167 ;
         }
 #Total precipitation
 'Total precipitation' = {

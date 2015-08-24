@@ -143,8 +143,8 @@
          parameterCategory = 4 ;
          parameterNumber = 4 ;
         }
-#CAPE out of the model
-'CAPE out of the model' = {
+#CAPE
+'CAPE' = {
          discipline = 0 ;
          parameterCategory = 7 ;
          parameterNumber = 6 ;
@@ -160,6 +160,12 @@
          discipline = 0 ;
          parameterCategory = 6 ;
          parameterNumber = 2 ;
+        }
+#Convective inhibition
+'Convective inhibition' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
         }
 #Cloud ice water content
 'Cloud ice water content' = {
@@ -437,6 +443,18 @@
          parameterCategory = 6 ;
          parameterNumber = 3 ;
         }
+#Lifting condensation level
+'Lifting condensation level' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Level of free convection
+'Level of free convection' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
 #Lightning
 'Lightning' = {
          discipline = 0 ;
@@ -451,6 +469,12 @@
         }
 #Latent Heat Sublimation
 'Latent Heat Sublimation' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Level of neutral buoyancy
+'Level of neutral buoyancy' = {
          discipline = 0 ;
          parameterCategory = 0 ;
          parameterNumber = 0 ;
@@ -676,12 +700,6 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 14 ;
-        }
-#Precipitable water
-'Precipitable water' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 3 ;
         }
 #Specific humidity
 'Specific humidity' = {
@@ -965,6 +983,12 @@
          parameterCategory = 0 ;
          parameterNumber = 0 ;
         }
+#Total column water vapour
+'Total column water vapour' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
 #Dew point temperature
 'Dew point temperature' = {
          discipline = 0 ;
@@ -988,12 +1012,6 @@
          discipline = 0 ;
          parameterCategory = 0 ;
          parameterNumber = 5 ;
-        }
-#Total water vapour
-'Total water vapour' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
         }
 #Total precipitation
 'Total precipitation' = {

@@ -119,7 +119,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 118 ;
         }
-#CAPE out of the model
+#CAPE
 'cape' = {
          table2Version = 253 ;
          indicatorOfParameter = 160 ;
@@ -133,6 +133,11 @@
 'ccc' = {
          table2Version = 253 ;
          indicatorOfParameter = 72 ;
+        }
+#Convective inhibition
+'cin' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 165 ;
         }
 #Cloud ice water content
 'ciwc' = {
@@ -364,6 +369,16 @@
          table2Version = 253 ;
          indicatorOfParameter = 73 ;
         }
+#Lifting condensation level
+'lcl' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 167 ;
+        }
+#Level of free convection
+'lfc' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 168 ;
+        }
 #Lightning
 'lgt' = {
          table2Version = 253 ;
@@ -378,6 +393,11 @@
 'lhsub' = {
          table2Version = 253 ;
          indicatorOfParameter = 244 ;
+        }
+#Level of neutral buoyancy
+'lnb' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 169 ;
         }
 #Large-scale snowfall
 'lsf' = {
@@ -563,11 +583,6 @@
 'pv' = {
          table2Version = 253 ;
          indicatorOfParameter = 4 ;
-        }
-#Precipitable water
-'pwat' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 54 ;
         }
 #Specific humidity
 'q' = {
@@ -804,6 +819,11 @@
          table2Version = 253 ;
          indicatorOfParameter = 10 ;
         }
+#Total column water vapour
+'tcwv' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 54 ;
+        }
 #Dew point temperature
 'td' = {
          table2Version = 253 ;
@@ -823,11 +843,6 @@
 'tmin' = {
          table2Version = 253 ;
          indicatorOfParameter = 16 ;
-        }
-#Total water vapour
-'totqv' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 167 ;
         }
 #Total precipitation
 'tp' = {

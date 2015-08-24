@@ -143,7 +143,7 @@
          parameterCategory = 4 ;
          parameterNumber = 4 ;
         }
-#CAPE out of the model
+#CAPE
 '82253160' = {
          discipline = 0 ;
          parameterCategory = 7 ;
@@ -160,6 +160,12 @@
          discipline = 0 ;
          parameterCategory = 6 ;
          parameterNumber = 2 ;
+        }
+#Convective inhibition
+'82253165' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
         }
 #Cloud ice water content
 '82253058' = {
@@ -437,6 +443,18 @@
          parameterCategory = 6 ;
          parameterNumber = 3 ;
         }
+#Lifting condensation level
+'82253167' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Level of free convection
+'82253168' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
 #Lightning
 '82253209' = {
          discipline = 0 ;
@@ -451,6 +469,12 @@
         }
 #Latent Heat Sublimation
 '82253244' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
+#Level of neutral buoyancy
+'82253169' = {
          discipline = 0 ;
          parameterCategory = 0 ;
          parameterNumber = 0 ;
@@ -676,12 +700,6 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 14 ;
-        }
-#Precipitable water
-'82253054' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 3 ;
         }
 #Specific humidity
 '82253051' = {
@@ -965,6 +983,12 @@
          parameterCategory = 0 ;
          parameterNumber = 0 ;
         }
+#Total column water vapour
+'82253054' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+        }
 #Dew point temperature
 '82253017' = {
          discipline = 0 ;
@@ -988,12 +1012,6 @@
          discipline = 0 ;
          parameterCategory = 0 ;
          parameterNumber = 5 ;
-        }
-#Total water vapour
-'82253167' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
         }
 #Total precipitation
 '82253061' = {

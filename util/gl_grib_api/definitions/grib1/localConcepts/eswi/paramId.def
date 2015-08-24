@@ -4718,7 +4718,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 118 ;
         }
-#CAPE out of the model
+#CAPE
 '82253160' = {
          table2Version = 253 ;
          indicatorOfParameter = 160 ;
@@ -4732,6 +4732,11 @@
 '82253072' = {
          table2Version = 253 ;
          indicatorOfParameter = 72 ;
+        }
+#Convective inhibition
+'82253165' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 165 ;
         }
 #Cloud ice water content
 '82253058' = {
@@ -4963,6 +4968,16 @@
          table2Version = 253 ;
          indicatorOfParameter = 73 ;
         }
+#Lifting condensation level
+'82253167' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 167 ;
+        }
+#Level of free convection
+'82253168' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 168 ;
+        }
 #Lightning
 '82253209' = {
          table2Version = 253 ;
@@ -4977,6 +4992,11 @@
 '82253244' = {
          table2Version = 253 ;
          indicatorOfParameter = 244 ;
+        }
+#Level of neutral buoyancy
+'82253169' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 169 ;
         }
 #Large-scale snowfall
 '82253079' = {
@@ -5162,11 +5182,6 @@
 '82253004' = {
          table2Version = 253 ;
          indicatorOfParameter = 4 ;
-        }
-#Precipitable water
-'82253054' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 54 ;
         }
 #Specific humidity
 '82253051' = {
@@ -5403,6 +5418,11 @@
          table2Version = 253 ;
          indicatorOfParameter = 10 ;
         }
+#Total column water vapour
+'82253054' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 54 ;
+        }
 #Dew point temperature
 '82253017' = {
          table2Version = 253 ;
@@ -5422,11 +5442,6 @@
 '82253016' = {
          table2Version = 253 ;
          indicatorOfParameter = 16 ;
-        }
-#Total water vapour
-'82253167' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 167 ;
         }
 #Total precipitation
 '82253061' = {
