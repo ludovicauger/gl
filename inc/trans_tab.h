@@ -78,7 +78,7 @@ trans_tab( i ) = trans('SURFPRESSION','SURF','PRESSION',1,253,1,0,105,0,'Surface
 i = i + 1
 trans_tab( i ) = trans('SURFISOTPW0.MALT','SURF','ISOTPW0.MALT',1,253,8,0,5,0,'Altitude of iso-tprimw=0',hgt) 
 i = i + 1
-trans_tab( i ) = trans('SURFTOT.WAT.VAPO','SURF','TOT.WAT.VAPO',1,253,054,0,200,0,'Precipitable water',water) 
+trans_tab( i ) = trans('SURFTOT.WAT.VAPO','SURF','TOT.WAT.VAPO',1,253,054,0,200,0,'Total column water vapour',water) 
 i = i + 1
 trans_tab( i ) = trans('SURFFL.COND.L.GE','SURF','FL.COND.L.GE',1,253,62,0,105,0,'Stratiform precipitation flux','') 
 i = i + 1
@@ -141,6 +141,14 @@ i = i + 1
 trans_tab( i ) = trans('SURFCAPE.MOD.XFU','SURF','CAPE.MOD.XFU',1,253,160,0,105,0,'CAPE',j_kg_1) 
 i = i + 1
 trans_tab( i ) = trans('SURFCAPE.POS.F00','SURF','CAPE.POS.F00',1,253,160,0,105,0,'CAPE',j_kg_1) 
+i = i + 1
+trans_tab( i ) = trans('SURFCIEN.POS.F00','SURF','CIEN.POS.F00',1,253,165,0,105,0,'CIN',j_kg_1)
+i = i + 1
+trans_tab( i ) = trans('SURFLIFTCONDLEV','SURF','LIFTCONDLEV',1,253,167,0,105,0,'LCL',hgt)
+i = i + 1
+trans_tab( i ) = trans('SURFFREECONVLEV','SURF','FREECONVLEV',1,253,168,0,105,0,'LFC',hgt)
+i = i + 1
+trans_tab( i ) = trans('SURFEQUILIBRLEV','SURF','EQUILIBRLEV',1,253,169,0,105,0,'LNB',hgt)
 i = i + 1
 trans_tab( i ) = trans('SURFDIAGHAIL','SURF','DIAGHAIL',1,253,161,0,105,0,'Hail diagnostic',frac) 
 i = i + 1
@@ -904,7 +912,7 @@ i = i + 1
 trans_tab( i ) = trans('CLSVENT.MERIDIEN','CLS','VENT.MERIDIEN',1,128,166,000,001,0,'V10m',m_s) 
 !
 i = i + 1
-trans_tab( i ) = trans('SURFPREC.EAU.CON','SURF','PREC.EAU.CON',1,128,143,000,001,4,'Conective Precipitation',water)
+trans_tab( i ) = trans('SURFPREC.EAU.CON','SURF','PREC.EAU.CON',1,128,143,000,001,4,'Convective Precipitation',water)
 i = i + 1
 trans_tab( i ) = trans('SURFPREC.EAU.GEC','SURF','PREC.EAU.GEC',1,128,142,000,001,4,'Stratiform Precipitation',water)
 !
