@@ -92,6 +92,7 @@ PROGRAM domain_prop
  ARG_LOOP : DO WHILE ( i <= numarg )
 
     CALL getarg(i,flag)
+    i=i+1
 
     SELECT CASE(TRIM(flag))
 #ifdef ALADIN
@@ -102,11 +103,11 @@ PROGRAM domain_prop
        CASE('-MAX_EXTR')
         config = TRIM(flag(2:))
         SUB_LOOP : DO WHILE ( i <= numarg )
-         i=i+1
          CALL getarg(i,flag)
          i=i+1
          CALL getarg(i,value)
-         READ(value,'(F10.2)')rvalue
+         i=i+1
+         READ(value,*)rvalue
          SELECT CASE(TRIM(flag))
           CASE('-NLON')
            geo%nlon = NINT(rvalue)
