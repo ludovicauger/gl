@@ -205,7 +205,7 @@ if [[ $rc -eq 0 ]] ; then
   keep=""
   for x in $in
   do
-    if [[ first -eq 0 ]] ; then # command is ignored
+    if [[ $first -eq 0 ]] ; then # command is ignored
       first=1
     else # ignore .so, .o and .la suffixes (or related, like with versions .so.10)
       this=$(echo "X$x" | perl -pe 's/^X//; s/^.*\.(so|o|la).*$/OBJ/')
