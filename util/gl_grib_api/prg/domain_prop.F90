@@ -142,8 +142,8 @@ PROGRAM domain_prop
          config = TRIM(flag(2:))
        CASE('-c')
           config = 'CHECK_FIELD'
-          i = i+1
           CALL getarg(i,field_list)
+          i = i+1
        CASE('-f')
           input_format = 'FA'
        CASE('-l')
@@ -151,8 +151,8 @@ PROGRAM domain_prop
        CASE('-n')
           found_namelist = .TRUE.
    
-          i = i+1
           CALL getarg(i,flag)
+          i = i+1
           OPEN(nunit,FILE=TRIM(flag),STATUS='OLD')
           READ(nunit,naminterp,IOSTAT=ierr)
           IF (ierr /= 0 ) THEN
@@ -174,8 +174,6 @@ PROGRAM domain_prop
              file = TRIM(flag)
           ENDIF
     END SELECT
-
-    i = i + 1
 
  ENDDO ARG_LOOP
 
