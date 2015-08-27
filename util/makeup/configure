@@ -923,7 +923,7 @@ do
 	    if [[ "$i" = "flu" ]] ; then
   	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f 2>/dev/null | egrep -v '^gp')
 	    else
-  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null )
+  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f 2>/dev/null )
 	    fi
 	  elif [[ "$d" = @(rgb|gribex|bufr) ]] ; then
 	    case "$d" in

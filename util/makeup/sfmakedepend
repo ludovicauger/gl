@@ -158,13 +158,25 @@ sub find_includes {
         if (/^\s*include\s*['"]([^"']*)["']/i) {
 	    next if (defined($done{$1}));
             $included = $1;
-	    $after = $';
+	    $after = $';  #'
 	# C preprocessor style includes
-        } elsif (/^#\s*include\s*["<]([^">]*)\s*([">])/) {
+        } elsif (/^#\s*include\s*["<]([^">]+)\s*([">])/) {
 	    next if (defined($done{$1}));
             $included = $1;
 #	    $sysbr = $2;
-	    $after = $';
+	    $after = $';  #'
+        # Files included by cpp (also nested includes)
+        } elsif (/^#\s+1\s+\"([^"]+)\"\s+1\s*$/) {
+	    unless ( -f $1 ) {   # safeguard, should not happen
+	       warn "   skipping nonexistent include file '$1'\n";
+	       next;
+	    }
+	    my $base = &main::basename($1);
+	    next if (defined($done{$base}));
+	    my $dir = &main::dirname($1);
+	    $inc_files{$base} = new source_file($base, $1) if $dir;
+	    $included = $base;
+	    $after = $';  #'
         # Fortran 90 "use"
         } elsif (/^\s*use\s+(\w+)/i) {   
 	    $use = $1;
