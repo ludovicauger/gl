@@ -21,15 +21,14 @@ if [ "${ARSTRATEGY-medium}" != minimum ]; then
          export ODB_FEBINPATH=${BINDIR}
          mkdir -p ODB2wrk
          cd ODB2wrk/
-         cp "${HM_LIB}"/nam/conv.sql .
-
+         echo "Creating ODB2 files"
 # CANARI ODB2 file
          if [ $ANASURF != none ] ; then
             cp -r ../odb_can .
             cd odb_can/ECMA.conv/
             $HM_LIB/src/odb/scripts/dcagen
             cd ../..
-            odb_migrator odb_can/ECMA.conv conv.sql canECMAconv${DTG}.odb
+            odb_migrator odb_can/ECMA.conv "${HM_LIB}"/nam/surf.sql canECMAconv${DTG}.odb 2>&1
             mv -f canECMAconv${DTG}.odb $ARCHIVE/.
          fi
 # 3DVAR Conventional ECMA ODB2 file
@@ -38,18 +37,19 @@ if [ "${ARSTRATEGY-medium}" != minimum ]; then
             cd odbvar/ECMA.conv/
             $HM_LIB/src/odb/scripts/dcagen
             cd ../..
-            odb_migrator odbvar/ECMA.conv conv.sql 3dvECMAconv${DTG}.odb
+            odb_migrator odbvar/ECMA.conv "${HM_LIB}"/nam/conv.sql 3dvECMAconv${DTG}.odb 2>&1
             mv -f 3dvECMAconv${DTG}.odb $ARCHIVE/.
 # 3DVAR Conventional CCMA ODB2 file
             cp -r ../odb_ccma .
             cd odb_ccma/CCMA/
             $HM_LIB/src/odb/scripts/dcagen
             cd ../..
-            odb_migrator odb_ccma/CCMA conv.sql 3dvCCMAconv${DTG}.odb
+            odb_migrator odb_ccma/CCMA "${HM_LIB}"/nam/conv.sql 3dvCCMAconv${DTG}.odb 2>&1
             mv -f 3dvCCMAconv${DTG}.odb $ARCHIVE/.
          fi
          cd ..
          rm -rf ODB2wrk
+         echo "Created ODB2 files"
       fi
    fi
 fi
