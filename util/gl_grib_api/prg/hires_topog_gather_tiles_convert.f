@@ -1,4 +1,4 @@
-       program hires_topog_gather_tiles_convert
+       program hires_topog_gather_tiles_convert2
 !=======================================================================
 !  Program to read unpacked GMTED2010 (lon,lat,elevation)
 !  data written in simple ascii files and write out in
@@ -31,14 +31,16 @@
      +                       deltay=0.002083333333333
 
        real*8                 ::  lon_in, lat_in
-       integer*4              ::  npts_ns, npts_ew, jlim
-       integer*4              ::  i,j,jy,k,ios
+       integer*4              ::  npts_ns, npts_ew, npts_ns_f, npts_ew_f
+       integer*4              ::  i,j,jy,k,ios,jlim
+       integer*4              ::  iw,ie,js,jn
        integer*4              ::  nbox_x, nbox_y, ibox_x, ibox_y
        integer*4              ::  latbox_id,lonbox_id
        integer*4, allocatable ::  box_elev(:,:,:)
        integer*4, allocatable ::  elevation(:)
        integer*2, allocatable ::  elev_hm(:,:)
        integer                ::  count
+       integer                ::  north_f, south_f, east_f, west_f
        integer                ::  north, south, east, west
        real                   ::  north_in, south_in, east_in, west_in
        real                   ::  box_x,box_y
@@ -75,11 +77,17 @@
        call getarg(4,arg)
        read(arg,*)west_in
 
+       east_f = int(east_in) + 1
+       west_f = int(west_in) - 1
+       north_f = int(north_in) + 1
+       south_f = int(south_in) - 1
+
        write(*,*)'Your domain: ', north_in, south_in, east_in, west_in
 
        box_x = (east_in - west_in)/float(gran_lons)
 
-       if(mod(box_x,1.) .ne. 0 .or. box_x .lt. 1.)then
+       if(mod(west_in,30.) .ne. 0 .or. mod(box_x,1.) .ne. 0 .or.
+     +    box_x .lt. 1.)then
 
           do while(mod(west_in,30.) .ne. 0)
 
@@ -101,7 +109,8 @@
 
        box_y = (north_in - south_in)/float(gran_lats)
 
-       if(mod(box_x,1.) .ne. 0 .or. box_x .lt. 1.)then
+       if(mod((south_in+10.),20.) .ne. 0 .or. mod(box_y,1.) .ne. 0 .or.
+     +    box_y .lt. 1.)then
 
           do while(mod((south_in+10.),20.) .ne. 0)
 
@@ -129,9 +138,14 @@
        npts_ew = nint(float(east - west)/deltax)-nbox_x+1
        npts_ns = nint(float(north - south)/deltay)-nbox_y+1
 
+       npts_ew_f = nint(float(east_f - west_f)/deltax)-nbox_x+1
+       npts_ns_f = nint(float(north_f - south_f)/deltay)-nbox_y+1
+
        write(*,*)'npts_ew: ',npts_ew
        write(*,*)'npts_ns: ',npts_ns
-
+       write(*,*)'npts_ew_f: ',npts_ew_f
+       write(*,*)'npts_ns_f: ',npts_ns_f
+  
        allocate (elevation(npts_ew))
        allocate (elev_hm(npts_ew,npts_ns))
        allocate (box_elev(gran_xdim,gran_ydim,nbox_x))
@@ -224,27 +238,27 @@
 
 !    Header file for Harmonie:
 
-       open(unit=23,file="gmted2010.hdr",form='formatted',
+       open(unit=23,file="hires_neur_hm.hdr",form='formatted',
      &      status='new',IOSTAT=ios)
 
        if(ios .eq. 0) then
           write(23,FMT='(A)') "GMTED2010 topography model"
           write(23,FMT='(A)') "nodata: -9999"
-          write(caux,*) north
+          write(caux,*) north_f
           write(23,FMT='(A)') "north: "//adjustl(trim(caux))
-          write(caux,*) south
+          write(caux,*) south_f
           write(23,FMT='(A)') "south: "//adjustl(trim(caux))
-          write(caux,*) west
+          write(caux,*) west_f
           write(23,FMT='(A)') "west: "//adjustl(trim(caux))
-          write(caux,*) east
+          write(caux,*) east_f
           write(23,FMT='(A)') "east: "//adjustl(trim(caux))
-          write(caux,*) npts_ns
+          write(caux,*) npts_ns_f
           write(23,FMT='(A)') "rows: "//adjustl(trim(caux))
-          write(caux,*) npts_ew
+          write(caux,*) npts_ew_f
           write(23,FMT='(A)') "cols: "//adjustl(trim(caux))
           write(23,FMT='(A)') "recordtype: integer 16 bits"
        else
-          write(*,*) "Problem opening gmted2010.hdr; must quit!"
+          write(*,*) "Problem opening hires_neur_hm.hdr; must quit!"
           stop
        endif
        close(23)
@@ -261,13 +275,21 @@
           enddo
        enddo
 !
-       open(unit=24,file="gmted2010.dir",form="unformatted",
-     &      access="direct",recl=npts_ns*npts_ew*2,status="new",err=999)
+       open(unit=24,file="hires_neur_hm.dir",form="unformatted",
+     &      access="direct",recl=npts_ns_f*npts_ew_f*2,
+     &      status="new",err=999)
 
-!     j=1 is northmost limit:
+       iw = 1 + int(float(west_f - west)/deltax) + 1
+       ie = npts_ew - int(float(east - east_f)/deltax) - 1
+       jn = 1 + int(float(north - north_f)/deltay) + 1
+       js = npts_ns - int(float(south_f - south)/deltay) - 1
+
+       write(*,*)iw,ie,js,jn
+
+!     j=jn is northmost limit:
 !     Write starting from NW corner, working east, then south one row:
 
-       write(24,rec=1) ((elev_hm(i,j),i=1,npts_ew), j=1,npts_ns)
+       write(24,rec=1) ((elev_hm(i,j),i=iw,ie), j=jn,js)
 
        close(24)
 
@@ -275,7 +297,7 @@
 !
        stop 'Normal end'
 
- 999   stop 'Problem opening gmted2010.dir file.  Quitting.'
+ 999   stop 'Problem opening hires_neur_hm.dir file.  Quitting.'
 
        end
 
