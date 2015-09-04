@@ -257,6 +257,11 @@ SWRITUPTIMES="00-06:3"                  # Surfex ouput times
 
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
+SURFEX_LSELECT="no"                     # Only write selected fields in surfex outpute files. (yes|no)
+                                        # Check nam/surfex_selected_output.pm for details. 
+                                        # Not tested with lfi files.
+SURFEX_DUMP_STATE_STEPS="$FCINT"        # Output steps for which we dump the full surfex model state
+                                        # Only meaningful if SURFEX_LSELECT=yes
 INT_SINI_FILE=$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT       # Surfex initial file name and location
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
@@ -326,7 +331,8 @@ export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
 export GRID_TYPE
 export TFLAG POSTP RCR_POSTP MAKEGRIB MAKEGRIB_LISTENERS GRIB_TIME_UNIT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH TOPO_SOURCE
-export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT
+export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR 
+export SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT SURFEX_LSELECT SURFEX_DUMP_STATE_STEPS
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS

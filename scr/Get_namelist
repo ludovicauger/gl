@@ -116,6 +116,12 @@ else
  PREP_SFX=fullpos_prep
 fi
 
+if [ $SURFEX_LSELECT == "yes" ]; then
+ SFX_OUTPUT_OPTIONS="-n surfex_selected_output.pm surfex_output"
+else
+ SFX_OUTPUT_OPTIONS=""
+fi
+
 CISBAL=$( echo $CISBA | sed "s/\-//" )
 
 # Extra physics options
@@ -211,7 +217,7 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_forecast|sfx_dfi)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_forecast forecast ${PHYSICS}_forecast ${EXTRA_SFX_OPTIONS}"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_forecast forecast ${PHYSICS}_forecast ${EXTRA_SFX_OPTIONS} ${SFX_OUTPUT_OPTIONS}"
     ;;
 
   sfx_pgd)

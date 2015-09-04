@@ -118,6 +118,13 @@ if [ "$SURFACE" == surfex ] ; then
         ln -sf "$ARCHIVE"/AROMOUT_."${IIII}".lfi AROMOUT_."${IIII}".lfi
       else
         ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx "${CFPATH}${CNMEXP}"+"$IIII".sfx
+        if [ $SURFEX_LSELECT = "yes" ] ; then
+          for F in $SURFEX_DUMP_STATE_STEPS ; do
+           if [ $FF -eq $F ] ; then
+             ln -sf "$ARCHIVE"/"${CFPATH}FULL"+"$IIII".sfx "${CFPATH}FULL"+"$IIII"
+           fi
+         done
+        fi
       fi
     done
   fi
@@ -263,8 +270,25 @@ fi
 # Setup SURFEX files if applicable
 #
 if [ "$SURFACE" = surfex ] ; then
+
+  NSTEP_DUMP_STATES="-1"
+  if [ $SURFEX_LSELECT = "yes" ] ; then
+    # Dump at for the first guess
+    NSTEP_DUMP_STATES=""
+    for F in $SURFEX_DUMP_STATE_STEPS ; do
+     NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES $(( $F * 3600 / $TSTEP ))"
+    done
+   else
+   if [ $SIMULATION_TYPE == "climate" ] ; then
+    # Always dump at the end of the forecast
+    NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES $(( $LL * 3600 / $TSTEP ))"
+   fi
+  fi
   # Copy namelist
-  Get_namelist sfx_forecast "$WRK"/"$WDIR"/EXSEG1.nam
+  NAMELIST="$WRK"/"$WDIR"/namelist_sfx_forecast
+  Get_namelist sfx_forecast 
+  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+  "$NAMELIST" > EXSEG1.nam
 
   # Copy the surfex file
   if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then

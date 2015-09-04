@@ -82,7 +82,6 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
       # Use first boundary file the first cycle
 
       FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-      echo "Use $FG as first guess file"
       [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
       ln -sf $FG $WRK/first_guess
 
@@ -92,6 +91,8 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
       exit 1
 
    fi
+
+   echo "Use $FG as first guess file"
 
    # Point to the very first guess and forecast start
    # If we run 4DVAR and CANARI_* no assimilation during the first cycle 
@@ -107,7 +108,11 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
       if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
         FGS=$adir/AROMOUT_.${LLL}.lfi
       else
+       if [ $SURFEX_LSELECT = "yes" ] ; then
+        FGS=$adir/ICMSHFULL+$LLL.sfx
+       else
         FGS=$adir/ICMSH${CNMEXP}+$LLL.sfx
+       fi
       fi
 
       if [ "$FIRST_FGS" -a $DTG -eq $DTGBEG ] ; then
@@ -141,7 +146,6 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
       elif [ $DTG -eq $DTGBEG ] ; then
    
          FGS=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-         echo "Use $FGS as SURFEX first guess file"
          [[ -s $FGS ]] || { echo "Could not find $FGS" ; exit 1 ; }
          ln -sf $FGS $WRK/first_guess_sfx
 
@@ -151,6 +155,8 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
          exit 1
 
       fi
+
+      echo "Use $FGS as SURFEX first guess file"
 
       # Point to the very first guess and forecast start for SURFEX
       # If we run 4DVAR and CANARI_* no assimilation during the first cycle 
@@ -249,8 +255,8 @@ if [ $ANAATMO = "blending" ] ; then
    adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
    BG=$adir/ICMSH${CNMEXP}+$LLL
    FC_START=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-   echo "Use $FC_START as initial file for blending"
    [[ -s $FC_START ]] || { echo "Could not find $FC_START" ; exit 1 ; }
+   echo "Use $FC_START as initial file for blending"
    ln -sf $FC_START $WRK/fc_start
 
    # Check the upper air BG
@@ -261,7 +267,6 @@ if [ $ANAATMO = "blending" ] ; then
    elif [ $DTG -eq $DTGBEG ] ; then
 
       BG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-      echo "Use $BG as blend first guess file"
       [[ -s $BG ]] || { echo "Could not find $BG" ; exit 1 ; }
       ln -sf $BG $WRK/blend_first_guess
 
@@ -271,6 +276,7 @@ if [ $ANAATMO = "blending" ] ; then
       exit 1
 
    fi
+   echo "Use $BG as blend first guess file"
 fi
 
 # Normal exit

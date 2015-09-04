@@ -113,7 +113,8 @@ if [ $THIS_ARCH == "main" ] ; then
    FCFILES=`ls ICMSH${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 ICMSH${CNMEXP}*+*`
    PFFILES=`ls PF${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 PF${CNMEXP}*+*` || true
    SFXFILES=`ls AROMOUT_.* 1>/dev/null 2>/dev/null && ls -1 AROMOUT_.*` || true
-   FCFILES="$FCFILES $PFFILES $SFXFILES"
+   SFXFILESF=`ls ICMSHFULL+*.sfx 1>/dev/null 2>/dev/null && ls -1 ICMSHFULL+*.sfx`
+   FCFILES="$FCFILES $PFFILES $SFXFILES $SFXFILESF"
 
  else
    FFFF=`perl -e "printf('%4.4i', '${FCINT}')"`
@@ -121,6 +122,8 @@ if [ $THIS_ARCH == "main" ] ; then
       FCFILES=`ls -1 ICMSH${CNMEXP}+$FFFF AROMOUT_."$FFFF".lfi`
    else
       FCFILES=`ls -1 ICMSH${CNMEXP}+${FFFF}*`
+      SFXFILESF=`ls ICMSHFULL+*.sfx 1>/dev/null 2>/dev/null && ls -1 ICMSHFULL+*.sfx`
+      FCFILES="$FCFILES $SFXFILESF"
    fi 
  fi
 

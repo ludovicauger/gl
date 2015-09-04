@@ -242,6 +242,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
  $test_defs{'AROME_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
  $test_defs{'AROME_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
+ $test_defs{'AROME_MUSC'}{'SURFEX_LSELECT'} = 'no' ;
 
  $test_defs{'HarmonEPS'}{'config'}     = 'AROME' ;
  $test_defs{'HarmonEPS'}{'description'}= 'Basic HARMONIE EPS forecast' ;
@@ -342,7 +343,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  # ALARO_3DVAR -> AROME_BD_ALA
  $test_defs{'AROME_BD_ALA'}{'config'}     = 'AROME' ;
  $test_defs{'AROME_BD_ALA'}{'DOMAIN'}     = $NESTED_2WAY;
- $test_defs{'AROME_BD_ALA'}{'BDLIB'}      = 'ALARO_3DVAR' ;
+ $test_defs{'AROME_BD_ALA'}{'BDLIB'}      = 'ALARO' ;
  $test_defs{'AROME_BD_ALA'}{'HOST_MODEL'} = 'ala' ;
  $test_defs{'AROME_BD_ALA'}{'HOST_SURFEX'}= 'yes' ;
  $test_defs{'AROME_BD_ALA'}{'SURFEX_PREP'}= 'yes' ;
@@ -353,7 +354,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ALA'}{'ANAATMO'}    = 'none' ;
  $test_defs{'AROME_BD_ALA'}{'ANASURF'}    = 'none' ;
  $test_defs{'AROME_BD_ALA'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY.'/alaro/' ;
- $test_defs{'AROME_BD_ALA'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALARO_3DVAR/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'AROME_BD_ALA'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_'. $test_defs{'AROME_BD_ALA'}{'BDLIB'}.'/@YYYY@/@MM@/@DD@/@HH@/';
 
  # ALARO_3DVAR -> AROME_BD_ALA -> AROME_BD_AROME_ALA
  $test_defs{'AROME_BD_ALA_ARO'}{'config'}     = 'AROME' ;
@@ -404,6 +405,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
  $test_defs{'ALARO_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
  $test_defs{'ALARO_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
+ $test_defs{'ALARO_MUSC'}{'SURFEX_LSELECT'} = 'no' ;
 
  $test_defs{'ALARO_1D'}{'config'}         = 'ALARO' ;
  $test_defs{'ALARO_1D'}{'DECOMPOSITION'}  = '1D' ;
@@ -540,7 +542,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  while ( <CI> ) {
    chomp ;
    for my $role ( sort keys %{ $test_defs{$config} } ) {
-      if ( $_ =~ /$role=/ ) {
+      if ( $_ =~ /^( ){0,}$role=/ ) {
          my @tmp = split(' #',$_) ;
          my @subcheck = split('=',$tmp[0]);
          $subcheck[0] =~ s/^\s+//;

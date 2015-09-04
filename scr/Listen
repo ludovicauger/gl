@@ -270,6 +270,8 @@ while [ $listenhour -gt 0 ] ; do
         FC_STEP4=$(perl -e "printf('%4.4i', '$FC_STEP_LOOP')")
         echo "Process $TYPE for step $FC_STEP4"
 
+        FILEINSF=""
+
         case $TYPE in
           "his")
             if [ "$IO_SERVER" = yes ] ; then
@@ -277,7 +279,7 @@ while [ $listenhour -gt 0 ] ; do
               IO_PROC=1
               while [ "$IO_PROC" -le "$NPROC_IO" ]; do
                 NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
-		iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4"
+                iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4"
                 FILESPEC=$( ls -1 $iosfile.speca.* 2>/dev/null ) || FILESPEC=""
                 FILEGRID=$( ls -1 $iosfile.gridall 2>/dev/null ) || FILEGRID=""
                 FILEINS="$FILEINS $FILEGRID $FILESPEC"
@@ -302,15 +304,32 @@ while [ $listenhour -gt 0 ] ; do
                 IO_PROC=1
                 while [ "$IO_PROC" -le "$NPROC_IO" ]; do
                   NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
-		  iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4.sfx"
-		  waitfor $iosfile
+		          iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4.sfx"
+		          waitfor $iosfile
                   FILEINS="$FILEINS $iosfile"
                   IO_PROC=$(( IO_PROC + 1 ))
                 done
                 FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
+
+                if [ $SURFEX_LSELECT = "yes" -a $FC_STEP4 -eq $FCINT ] ; then 
+                 FILEINSF="$WRK/forecast/ICMSHFULL+$FC_STEP4"
+                 IO_PROC=1
+                 while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+                  NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
+		          iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4.sfxf"
+		          waitfor $iosfile
+                  FILEINSF="$FILEINSF $iosfile"
+                  IO_PROC=$(( IO_PROC + 1 ))
+                 done
+                 FILEOUTF=$ARCHIVE/ICMSHFULL+$FC_STEP4.sfx
+                fi
               else
                 FILEINS=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
                 FILEOUT=$FILEINS
+                if [ $SURFEX_LSELECT = "yes" -a $FC_STEP4 -eq $FCINT ] ; then 
+                 FILEINSF=$ARCHIVE/ICMSHFULL+$FC_STEP4.sfx
+                 FILEOUTF=$FILEINSF
+                fi
               fi
             fi
           ;;
@@ -320,8 +339,8 @@ while [ $listenhour -gt 0 ] ; do
               IO_PROC=1
               while [ "$IO_PROC" -le "$NPROC_IO" ]; do
                 NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
-		iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/PF${CNMEXP}${DOMAIN}+${FC_STEP4}.hfp"
-		waitfor $iosfile
+		        iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/PF${CNMEXP}${DOMAIN}+${FC_STEP4}.hfp"
+		        waitfor $iosfile
                 FILEINS="$FILEINS $iosfile"
                 IO_PROC=$(( IO_PROC + 1 ))
               done
@@ -353,12 +372,12 @@ while [ $listenhour -gt 0 ] ; do
          if [ "$IO_SERVER" = no -o "$SURFEX_OUTPUT_FORMAT" = lfi -a "$TYPE" = sfx ] ; then
           # When we write with IO server the triggering is done when next IO step starts
           # so there is no need for checking
-          for FILEIN in $FILEINS; do
+          for FILEIN in $FILEINS $FILEINSF ; do
             wait_t=0
             while [ ! -s "$FILEIN" ] ; do
               sleep 5
               wait_t=$(( wait_t + 1 ))
-              [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
+              [ $wait_t -gt $maxwait ] && { echo "No file $FILEIN found on disk, exit" ; exit 1 ; }
             done
             echo "File for $FILEIN $hourtext $FC_STEP found at $(date)"
 
@@ -388,11 +407,13 @@ while [ $listenhour -gt 0 ] ; do
 ##	     echo "'FAcat $FILEINS $FILEOUT' delegated to sub-listener(s) at `date`"
 ##	     echo "FAcat $FILEINS $FILEOUT" >> $WRK/listener.txt
              FAcat "$FILEINS" "$FILEOUT" || exit 1 
+             [[ $FILEINSF == "" ]] || { FAcat "$FILEINSF" "$FILEOUTF" || exit 1 ; }
            fi
          fi
 
          # Update registry
          echo "#${FILEOUT}#" >> "$regfile"
+         [[ $FILEINSF == "" ]] || { echo "#${FILEOUTF}#" >> "$regfile" ; }
 
          # Write the signal files
          case $TYPE in

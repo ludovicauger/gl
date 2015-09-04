@@ -1,7 +1,7 @@
 !     ######spl
 SUBROUTINE ARO_SURF_DIAG (LDMPA, LDPGDFWR, LDHISFWR, KSTOP, KSTEP, &
                         & KFREQFS, KYPROC, KLON, PINRAIN, PINSNOW, &
-                        & CDFILE)
+                        & CDFILE,OSFXRESTART)
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###################################
@@ -84,7 +84,7 @@ INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KLON
 REAL(KIND=JPRB),     INTENT(IN), OPTIONAL :: PINRAIN (:) ! (KLON)  ! liquid precipitation (kg/m2/s)
 REAL(KIND=JPRB),     INTENT(IN), OPTIONAL :: PINSNOW (:) ! (KLON)  ! solid precipitation (kg/m2/s)
 CHARACTER (LEN=*),   INTENT(IN), OPTIONAL :: CDFILE
-
+LOGICAL,             INTENT(IN), OPTIONAL :: OSFXRESTART
 #include "abor1.intfb.h"
 
 CHARACTER (LEN=28) :: YFMFILE   ! name of the OUTPUT FM-file
@@ -111,6 +111,8 @@ LOGICAL                            :: LLPGDFWR
 LOGICAL                            :: LLHISFWR    
 LOGICAL                            :: LLMPA
 INTEGER (KIND=JPIM)                :: IYPROC
+
+LOGICAL  :: GSFXRESTART
 !
 !-------------------------------------------------------------------------------
 
@@ -139,6 +141,9 @@ IF (PRESENT (KYPROC)) THEN
 ELSE
   IYPROC = MYPROC
 ENDIF
+
+GSFXRESTART = .FALSE.
+IF (PRESENT(OSFXRESTART)) GSFXRESTART = OSFXRESTART
 
 IF (CFILETYPE/='FA') THEN
   DO NBLOCK = 1, NBLOCKTOT
@@ -361,6 +366,11 @@ DO NBLOCK = 0,NBLOCKTOT
   ELSE
     CALL GOTO_SURFEX(NBLOCK,.TRUE.)
   ENDIF
+
+  IF(GSFXRESTART)THEN
+    CALL FLAG_UPDATE(.FALSE.,.TRUE.,.FALSE.,.FALSE.)
+  ENDIF
+
 
   IF (LLHISFWR) &
     CALL WRITE_SURF_ATM_n('AROME ','ALL',.FALSE.)

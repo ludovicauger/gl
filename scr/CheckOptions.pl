@@ -33,6 +33,7 @@ foreach $var ( qw/ HM_LIB
                    ENSMSEL ENSINIPERT
                    TESTBED_LIST
                    HWRITUPTIMES SWRITUPTIMES
+                   SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -144,6 +145,11 @@ if ( $HOST_SURFEX eq "yes"  && ( $HOST_MODEL eq "ifs"  ||  $HOST_MODEL eq "hir" 
 # Some host models must have SURFEX as surface
 if ( $HOST_SURFEX ne "yes"  && $HOST_MODEL eq "aro" ) {
   $error .= " HOST_MODEL=$HOST_MODEL does not have meaning without having SURFEX as surface model!\n";
+};
+
+# SURFEX_LSELECT=yes has not been tested with SURFEX_OUTPUT_FORMAT=lfi
+if ( $SURFACE eq "surfex" && $SURFEX_LSELECT eq "yes"  && $SURFEX_OUTPUT_FORMAT eq "lfi" ) {
+  $error .= " SURFEX_LSELECT=yes has not been tested with SURFEX_OUTPUT_FORMAT=lfi!\n";
 };
 
 

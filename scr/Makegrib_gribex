@@ -291,6 +291,11 @@ elif [ $GTYPE = "sfx" ] ; then
   fi
   GSFX=fc${DTG}+${FG}grib_sfx      # Surfex GRIB file
   $MPPGL $BINDIR/gl -p $ARCHIVE/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}_sfx  || exit
+  if [ $SURFEX_LSELECT = "yes" -a $FFFF -eq $FCINT ] ; then
+   S=ICMSHFULL+$FFFF.sfx
+   GSFX=fc${DTG}+${FG}grib_full_sfx  # Surfex model state GRIB file
+   $MPPGL $BINDIR/gl -p $ARCHIVE/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}_sfx  || exit
+  fi
 
 # All other files assumed to be Fullpos post-processed files
 else

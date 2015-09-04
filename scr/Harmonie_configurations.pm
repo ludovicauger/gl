@@ -49,6 +49,7 @@ sub Harmonie_configurations{
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '',
       'ENSINIPERT'  => '',
+      'SURFEX_LSELECT'  => 'no',
     },
 
     # Default ALARO with blending
@@ -69,6 +70,7 @@ sub Harmonie_configurations{
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '',
       'ENSINIPERT'  => '',
+      'SURFEX_LSELECT'  => 'no',
     },
 
     # AROME no 3D-VAR but default blending of upper air from boundaries
