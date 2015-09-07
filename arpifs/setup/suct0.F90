@@ -78,6 +78,7 @@ SUBROUTINE SUCT0(KULOUT)
 !   K. Yessad (July 2014): Various setup and module refactoring.
 !   R. El Khatib 02-Oct-2014 NOPT_MEMORY
 !   P. Marguinaud : 10-Oct-2014 Add LGRIB_API
+!   R. El Khatib : 06-Mar-2015 script name for pp server and real time LAM coupling in namelist
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -103,7 +104,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    LNHDYN   ,LCANARI  ,LOLDPP   ,LGUESS   ,LOBS     , &
  &                    LOBSC1   ,LOBSREF  ,LSIMOB   ,LELAM    ,LRPLANE  , &
  &                    LFBDAP   ,LBACKG   ,LMINIM   ,LSCREEN  ,LREFOUT  , &
- &                    LMONITORING                                      , &
+ &                    LMONITORING, CSCRIPT_PPSERVER,CSCRIPT_LAMRTC     , &
  &                    L_SCREEN_CALL, L_SPLIT_SCREEN,LINFLAT  ,LINFLP9  , &
  &                    LINFLF1  ,LALLOPR  ,LNOBGON  ,LREFGEN  , &
  &                    LCASIG   ,LRETCFOU ,LWRTCFOU ,           &
@@ -579,6 +580,11 @@ LWRTCFOU=.FALSE.
 LRFOUTCNORM=.FALSE.
 LRGPTCNORM=.FALSE.
 
+!     1.5 Script files
+
+CSCRIPT_PPSERVER='cnt3_wait'
+CSCRIPT_LAMRTC='atcp'
+
 !      ----------------------------------------------------------------
 
 !*       2.    READ NAMELIST.
@@ -919,6 +925,9 @@ WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRFOUTCNORM(4) = ',LRFOUTCNORM(4)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(1) = ',LRGPTCNORM(1)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(2) = ',LRGPTCNORM(2)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(3) = ',LRGPTCNORM(3)
+
+WRITE(KULOUT,*) '* SUCT0: Script filenames.'
+WRITE(UNIT=KULOUT,FMT='('' CSCRIPT_LAMRTC  = '',A,'' CSCRIPT_PPSERVER = '',A)') TRIM(CSCRIPT_LAMRTC), TRIM(CSCRIPT_PPSERVER)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCT0',1,ZHOOK_HANDLE)

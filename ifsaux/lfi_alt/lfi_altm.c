@@ -46,9 +46,10 @@ static const char *
 /* Sub-file descriptor */
 typedef struct lfi_altm_fh_fidx_t
 {
-  lfi_hndl_t * als;              /* LFI handle associated to this file */
-  const char * cnomf;            /* File name                          */
-  integer64 inumer;              /* File unit                          */
+  lfi_hndl_t * als;              /* LFI handle associated to this file        */
+  const char * cnomf;            /* File name                                 */
+  integer64 inumer;              /* File unit                                 */
+  int       dead;                /* File is empty (and may have been removed) */
 }
 lfi_altm_fh_fidx_t;
 
@@ -272,7 +273,7 @@ static void fh_write_hdr (lfi_altm_fh_t * fh, integer64 * KREP)
         if (fprintf (fp, "%s\n", cnomf) != strlen (cnomf) + 1)
           goto write_err;
       }
-    else if (fh->unlink)
+    else if (fh->unlink && (! fh->fidx[ifh].dead))
     /* Unlink unreferenced files */
       {
         const char * cnomf = fh->fidx[ifh].cnomf;
@@ -284,6 +285,7 @@ static void fh_write_hdr (lfi_altm_fh_t * fh, integer64 * KREP)
             lfi_rmdir (dir);
             free ((void *)dir);
           }
+        fh->fidx[ifh].dead = 1;
       }
   
   for (nart = 0, iart = 0; iart < fh->naidx; iart++)
@@ -376,6 +378,7 @@ static lfi_altm_fh_fidx_t getfhw (lfi_altm_fh_t * fh, int new)
   fh->fidx[fh->ifh_w].als    = lfi_get_alts_hndl (NULL);
   fh->fidx[fh->ifh_w].inumer = fh->inumer;
   fh->fidx[fh->ifh_w].cnomf  = getfname (fh->cnomf);
+  fh->fidx[fh->ifh_w].dead   = 0;
 
   fhw = fh->fidx[fh->ifh_w];
 
@@ -690,6 +693,7 @@ static lfi_altm_fh_t * lfiouv_pure_lfi (void * LFI, integer64 * KREP, integer64 
       fh->fidx[ifh].als    = NULL;
       fh->fidx[ifh].cnomf  = lfi_fstrdup (CDNOMF + CDNOMF_len * (ifh + 1), CDNOMF_len, NULL);
       fh->fidx[ifh].inumer = *KNUMER;
+      fh->fidx[ifh].dead   = 0;
     }
 
   if ((fast) && (*KNNOMF > 1))
@@ -903,6 +907,7 @@ error_omp:
         fh->fidx[ifh].als    = als;
         fh->fidx[ifh].cnomf  = cnoml;
         fh->fidx[ifh].inumer = lm[ifi].inumer;
+        fh->fidx[ifh].dead   = 0;
 
         free ((void *)lm[ifi].cnomf);
 

@@ -69,6 +69,7 @@ SUBROUTINE EWRLSGRAD
 !      K. Yessad (May 2012): externalisation of coupling.
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
+!      R. El Khatib 28-Jan-2015 Optimizations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -120,7 +121,7 @@ INTEGER(KIND=JPIM) :: IDGLL, IDIM2D, IDIM3D, IDIM_BUFR, IDIM_BUFT3,&
  & IOFFSET, IOMASTER, &
  & IREP, ISENDER, &
  & ITAG, ITIMLEV, ITRUE_FIELDS, &
- & JFLD, JGL, JLEV, JLON, JPROC, I_KINC, IINC  
+ & JFLD, JGL, JLEV, JLON, JPROC, I_KINC, IINC  , ISWAP
 
 LOGICAL :: LLSPEC
 LOGICAL :: LLTENC,LLALLTC
@@ -253,7 +254,8 @@ DO JGL=NDGSAL,NDGENL
   ! * externalisable part of coupling (temporal interpolation).
   !   This call to ESC2R does not treat horizontal derivatives (useless here)
   !   contrary to the one called by ECOUPL1.
-  CALL ESC2R(NDLON,NFLEVG,YRELBC0C%YYTGMVCPL%NDIM,YRELBC0C%YYTGMVSCPL%NDIM,YRELBC0C%NDIMCPL,ITIMLEV, &
+  ISWAP=SIZE(YRELBC0C%GMVSCPL,DIM=3)
+  CALL ESC2R(NDLON,NFLEVG,ISWAP,YRELBC0C%YYTGMVCPL%NDIM,YRELBC0C%YYTGMVSCPL%NDIM,YRELBC0C%NDIMCPL,ITIMLEV, &
    & NSTOP,NSTDFI,NSTDFIA,NSTEP,YRELBC0B%NETLS1,YRELBC0B%NEFRCL,LBIAS,LQCPL,LCCPL,LLTENC,LLALLTC,&
    & TSTEP,YRELBC0B%EWB,YRELBC0B%EWBDFIFW,YRELBC0B%EWBDFIBW,LDDFISTEP=.FALSE., &
    & PGMVCPL=YRELBC0C%GMVCPL,PGMVSCPL=YRELBC0C%GMVSCPL,PGFLCPL=YRELBC0C%GFLCPL, &

@@ -72,6 +72,7 @@ SUBROUTINE SUNDDH(YDSURF)
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     M. Ahlgrimm Apr 2014: Add lake variables and precip fraction to DDH output
 !     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      R. El Khatib 06-Mar-2015 define a directory for ddh files
 !------------------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -115,6 +116,7 @@ LOGICAL, POINTER :: LHDGLB, LHDZON, LHDDOP, LHDHKS, LHDMCI, LHDENT, LHDEFG, &
  & LHDEFZ, LHDEFD, LHDPRG, LHDPRZ, LHDPRD, LHDLIST, LHDFIL, LONLYVAR, &
  & LHDORIGP, LHDCDPI, LFLEXDIA, LRSLDDH, LRSIDDH, LRHDDDH
 INTEGER(KIND=JPIM), POINTER :: NDHZPR, NDHKD
+CHARACTER(LEN=200) :: CFPATHDDH
 REAL(KIND=JPRB), POINTER  :: BDEDDH(:,:)
 
 #include "namddh.nam.h"
@@ -315,6 +317,7 @@ MSLDDH_PD = 0
 MSLDDH_VD = 0
 MSLDDH_NHX = 0
 
+CFPATHDDH=' '
 
 
 !        1.2 Modify default values according to LECMWF
@@ -328,6 +331,8 @@ ENDIF
 !**   2. LECTURE SUR NAMELIST
 CALL POSNAM(NULNAM,'NAMDDH')
 READ (NULNAM,NAMDDH)
+
+YRMDDH%CFPATHDDH = CFPATHDDH
 
 !     ------------------------------------------------------------------
 !**   3. INITIALISATION DES DIMENSIONS DEDUITES
@@ -991,6 +996,7 @@ WRITE (NULOUT,*) ' LOGIQUE GLOBALE LSDDH = ',LSDDH
 WRITE (NULOUT,*) ' DDH FLEXIBLES LFLEXDIA = ',LFLEXDIA
 WRITE (NULOUT,*) ' LOGIQUE IMPRESSION LHDPR = ',LHDPR
 WRITE (NULOUT,*) ' NSPEC2VDDH = ',NSPEC2VDDH
+WRITE (NULOUT,'('' LHDLFA = '',L2,'' CFPATHDDH = '',A)') LHDLFA, CFPATHDDH
 
 WRITE (NULOUT,*) ' '
 WRITE (NULOUT,*) ' ---------------------------------- DDH -'

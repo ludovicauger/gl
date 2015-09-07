@@ -69,12 +69,7 @@ ENDDO
 ! unless KFILE=3 (file contains increments)
 IF (KFILE /= 3) THEN
   IF (I3DINI == 0) THEN
-    ! Copy argument to ZSP to avoid an explicit interface 
-    ALLOCATE(ZSP(YRDIM%NSPEC2))
-    ZSP(:)=PSPSP(:)
-    CALL SUSPSP(ZSP)
-    PSPSP(:)=ZSP(:)
-    DEALLOCATE(ZSP)
+    CALL SUSPSP(PSPSP)
   ENDIF
 ENDIF
 

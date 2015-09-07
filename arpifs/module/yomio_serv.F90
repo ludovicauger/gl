@@ -13,6 +13,7 @@ MODULE YOMIO_SERV
 !                                  distribution over a fraction of the IO server
 !                                  tasks
 !      P.Marguinaud : 10-10-2014 : Cleaning
+!      R. El Khatib : 09-03-2015 : flexible directory for output xml files
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
 
@@ -294,6 +295,11 @@ TYPE IO_SERV
 ! Output files directory
 
   CHARACTER (LEN=256) :: COFDIR = '.'
+
+
+! Output xml files directory
+
+  CHARACTER (LEN=256) :: COXMLDIR = '.'
 
 ! IO server will write
 

@@ -59,6 +59,7 @@ INTEGER(KIND=JPIM) :: NPROCESS_LEVEL
 REAL(KIND=JPRB)    :: PIOPROCR_MDL
 CHARACTER(LEN=256) :: CIFDIR
 CHARACTER(LEN=256) :: COFDIR
+CHARACTER(LEN=256) :: COXMLDIR
 LOGICAL            :: LIO_SERV_UVSIF
 NAMELIST / NAMIO_SERV / NPROC_IO,             &
                       & NIO_SERV_METHOD,      &
@@ -73,6 +74,7 @@ NAMELIST / NAMIO_SERV / NPROC_IO,             &
                       & PIOPROCR_MDL,         &
                       & CIFDIR,               & 
                       & COFDIR,               &
+                      & COXMLDIR,             &
                       & LIO_SERV_UVSIF
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE

@@ -88,6 +88,9 @@ SAVE
 ! CFPNCF     : name of Full-POS control file (pseudo-configuration 927)
 ! CFDIRLST   : path of postprocessing listing file
 ! CNPPATH    : directory of postprocessing namelist files
+! CSCRIPT_PPSERVER : absolute script name for post-processing server
+
+! CSCRIPT_LAMRTC : absolute script name for Limited Area Model Real Time Coupling
 
 ! ----- use of transmission coefficients stored in Fourier or spectral space:
 ! LRETCFOU   : .T. = reading Fourier transmission coefficients on file
@@ -314,6 +317,8 @@ CHARACTER (LEN = 120) ::  CNDISPP
 CHARACTER (LEN = 128) ::  CFPNCF
 CHARACTER (LEN = 120) ::  CFDIRLST
 CHARACTER (LEN = 120) ::  CNPPATH
+CHARACTER (LEN = 120) ::  CSCRIPT_PPSERVER
+CHARACTER (LEN = 120) ::  CSCRIPT_LAMRTC
 LOGICAL :: LRETCFOU
 LOGICAL :: LWRTCFOU
 LOGICAL :: LRFOUTCNORM(4)
