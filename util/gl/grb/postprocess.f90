@@ -471,7 +471,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
              ! First rotate winds to geographical components
              ! This is done by the -projection setting
 
-             do_prepare_rotation = .TRUE.
+             IF ( .NOT. do_prepare_rotation ) &
+             CALL clear_rotation
              rotate_a_field      = .TRUE.
              rotgeo = outgeo
              rotgeo%projection = - rotgeo%projection
