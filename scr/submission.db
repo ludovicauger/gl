@@ -90,8 +90,10 @@ if ( $dtg eq $ENV{DTGBEG} and
 # a sample algorithm (how to vary LL with time of day: long forecast at main hours only)
 # note that still LL may be overwritten by a command-line argument
 if ( $ENV{SIMULATION_TYPE} eq 'climate' ) {
-  $LL= `export DTG=$dtg ; Update_LL 2>&1`;
-  chomp $LL ;
+  if ( $dtg > 0 ) {
+    $LL= `export DTG=$dtg ; Update_LL 2>&1`;
+    chomp $LL ;
+  }
 } else {
   if ( $ENV{LLMAIN} ) {
     # Run longer forecasts at LLMAIN_FREQ frequency if LLMAIN is set

@@ -215,6 +215,13 @@ FC_STEP_FP=$LL
 FOUND_HI=1
 FOUND_FP=1
 
+# SURFEX dump settings
+if [ $SIMULATION_TYPE = "nwp" ] ; then
+ LLDUMP=$FCINT
+elif [ $SIMULATION_TYPE = "climate" ] ; then
+ LLDUMP=$LL
+fi
+
 while [ $listenhour -gt 0 ] ; do
 
   # Check the signal files
@@ -269,6 +276,12 @@ while [ $listenhour -gt 0 ] ; do
 
         FC_STEP4=$(perl -e "printf('%4.4i', '$FC_STEP_LOOP')")
         echo "Process $TYPE for step $FC_STEP4"
+        if [ $SURFEX_LSELECT = "yes" ] ; then 
+          FCDUMP=-1
+          for F in $SURFEX_DUMP_STEP $LLDUMP ; do
+            [[ $F -eq $FC_STEP4 ]] && FCDUMP=$FC_STEP4
+          done
+        fi
 
         FILEINSF=""
 
@@ -311,7 +324,7 @@ while [ $listenhour -gt 0 ] ; do
                 done
                 FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
 
-                if [ $SURFEX_LSELECT = "yes" -a $FC_STEP4 -eq $FCINT ] ; then 
+                if [ $SURFEX_LSELECT = "yes" -a $FCDUMP -eq $FC_STEP4 ] ; then 
                  FILEINSF="$WRK/forecast/ICMSHFULL+$FC_STEP4"
                  IO_PROC=1
                  while [ "$IO_PROC" -le "$NPROC_IO" ]; do
@@ -326,9 +339,9 @@ while [ $listenhour -gt 0 ] ; do
               else
                 FILEINS=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
                 FILEOUT=$FILEINS
-                if [ $SURFEX_LSELECT = "yes" -a $FC_STEP4 -eq $FCINT ] ; then 
-                 FILEINSF=$ARCHIVE/ICMSHFULL+$FC_STEP4.sfx
-                 FILEOUTF=$FILEINSF
+                if [ $SURFEX_LSELECT = "yes" -a $FC_STEP4 -eq $FCDUMP ] ; then 
+                    FILEINSF=$ARCHIVE/ICMSHFULL+$FC_STEP4.sfx
+                    FILEOUTF=$FILEINSF
                 fi
               fi
             fi
@@ -419,7 +432,7 @@ while [ $listenhour -gt 0 ] ; do
          case $TYPE in
             "his")
               # Historic files that should be converted to grib files
-              if [ "$MAKEGRIB" == "yes" ]; then
+              if [ "$CONVERTFA" == "yes" -a "$ARCHIVE_FORMAT" == "grib" ]; then
                 [ -f "$WRK"/listener.txt ] || touch "$WRK"/listener.txt
                 # Check if this hour is in file
                 ret=0
@@ -448,7 +461,7 @@ while [ $listenhour -gt 0 ] ; do
             ;;
             "sfx")
               # Historic surfex files that should be converted to grib files
-              if [ "$MAKEGRIB" == "yes" ]; then
+              if [ "$CONVERTFA" == "yes" -a "$ARCHIVE_FORMAT" == "grib" ]; then
                 [ -f "$WRK"/listener.txt ] || touch "$WRK"/listener.txt
                 # Check if this hour is in file
                 ret=0
@@ -460,7 +473,7 @@ while [ $listenhour -gt 0 ] ; do
             ;;
             "fp")
               # Inline-fullpos files that should be converted to grib files
-              if [ "$MAKEGRIB" == "yes" ]; then
+              if [ "$CONVERTFA" == "yes" -a "$ARCHIVE_FORMAT" == "grib" ]; then
                 [ -f "$WRK"/listener.txt ] || touch "$WRK"/listener.txt
                 # Check if this hour is in file
                 ret=0

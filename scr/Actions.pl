@@ -366,7 +366,6 @@ sub Prod{
    }
 # get optional environment
 #	some have  a default
-   $ENV{PLAYFILE} = $ENV{PLAYFILE} || "harmonie";
    $ENV{PROD}     = $ENV{PROD}     || 1;
 #	transfer into the corresponding local variables
    foreach ( @env ) {

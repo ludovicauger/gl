@@ -159,6 +159,29 @@ $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ./tmpfile $GLFLAG -s -n n
 
 mv ./tmpfile $OUTFILE
 
+
+if [ "$SIMULATION_TYPE" == "climate" ];then
+
+ #Interpolation of SST and SIC with land-sea mask
+ #out: SURFSEA.TEMPERA
+
+ echo " "
+ echo "SIMULATION_TYPE=climate "
+ echo "Run gl_grib_api -sst "
+ echo "Output: ECMWF_SST_SIC "
+  
+ AAA=`expr $MLL \/ $BDINT` || AAA="000"
+ AAA=`perl -e "printf('%3.3i', '$AAA')"`
+
+
+ $MPPGL $BINDIR/gl_grib_api -sst $HOST_MODEL $INFILE -o $WRK/ECMWF_SST_SIC$AAA || exit
+
+ if [ ! -f $WRK/ECMWF_SST_SIC$AAA ];then
+  echo " gl_grib_api -sst FAILED"
+ fi
+
+fi
+
 # Normal exit
 cd ..
 rm -fr $WDIR

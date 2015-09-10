@@ -106,11 +106,36 @@ if [ "$IO_SERVER" == no ]; then
   fi
 fi
 
+if [ $SIMULATION_TYPE == "climate" ] ; then
+  IIII=$( perl -e "printf('%4.4i', '$LL')" )
+
+  # Create pointer to the first guess of next month
+  ln -sf $ARCHIVE/ICMSH${CNMEXP}+$IIII $ARCHIVE/next_first_guess
+
+  if [ $SURFACE == "surfex" -a "$SURFEX_LSELECT" == "yes" ] ; then
+    # Create link for SURFEX restart file
+    ln -sf $ARCHIVE/${CFPATH}"FULL+"$IIII.sfx $ARCHIVE/next_first_guess_sfx
+  else
+    if [ "$SURFEX_OUTPUT_FORMAT" == "lfi" ]; then
+      ln -sf $ARCHIVE/AROMOUT_.$IIII.lfi $ARCHIVE/next_first_guess_sfx
+    else
+      ln -sf $ARCHIVE/ICMSH${CNMEXP}+$IIII.sfx $ARCHIVE/next_first_guess_sfx
+    fi
+  fi
+fi
+
 N1SFXHIS=0
 if [ "$SURFACE" == surfex ] ; then
   SFXLIST=$( perl -S Output_freq.pl SFXLIST )
   [[ "$SFXLIST" =~ [0-9]{1,} ]] && N1SFXHIS=1
  
+  if [ $SURFEX_LSELECT = "yes" ] ; then
+   if [ $SIMULATION_TYPE = "climate" ] ;then
+    LLDUMP=$LL
+   else
+    LLDUMP=$FCINT
+   fi
+  fi
   if [ "$IO_SERVER" == no -o "$SURFEX_OUTPUT_FORMAT" = lfi ]; then
     for FF in $SFXLIST; do
       IIII=$( perl -e "printf('%4.4i', '$FF')" )
@@ -119,7 +144,7 @@ if [ "$SURFACE" == surfex ] ; then
       else
         ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx "${CFPATH}${CNMEXP}"+"$IIII".sfx
         if [ $SURFEX_LSELECT = "yes" ] ; then
-          for F in $SURFEX_DUMP_STATE_STEPS ; do
+          for F in $SURFEX_DUMP_STATE_STEPS $LLDUMP ; do
            if [ $FF -eq $F ] ; then
              ln -sf "$ARCHIVE"/"${CFPATH}FULL"+"$IIII".sfx "${CFPATH}FULL"+"$IIII"
            fi
@@ -276,13 +301,17 @@ if [ "$SURFACE" = surfex ] ; then
     # Dump at for the first guess
     NSTEP_DUMP_STATES=""
     for F in $SURFEX_DUMP_STATE_STEPS ; do
-     NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES $(( $F * 3600 / $TSTEP ))"
+     NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( $F * 3600 / $TSTEP ))"
     done
-   else
-   if [ $SIMULATION_TYPE == "climate" ] ; then
-    # Always dump at the end of the forecast
-    NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES $(( $LL * 3600 / $TSTEP ))"
-   fi
+    if [ $SIMULATION_TYPE == "climate" ] ; then
+     # Always dump at the end of the forecast
+     NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( $LL * 3600 / $TSTEP ))"
+    else
+     # Always dump at $FCINT
+     NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( $FCINT * 3600 / $TSTEP ))"
+    fi
+    NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
+
   fi
   # Copy namelist
   NAMELIST="$WRK"/"$WDIR"/namelist_sfx_forecast
@@ -327,6 +356,8 @@ while [ $FF -le $BDLL ] ; do
   if [ "$LSPBDC" = yes ]; then
     ln -sf "${FILE}"_2 ELSCF"${CNMEXP}"ALBC"${III}"_2
   fi
+  [[ $SIMULATION_TYPE == "climate" ]] && \
+  ln -sf $WRK/ECMWF_SST_SIC$III  ECMWF_SST_SIC$III
   FF=$(( FF + BDINT ))
   II=$(( II + 1 ))
 done

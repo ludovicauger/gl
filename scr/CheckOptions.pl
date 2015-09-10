@@ -20,6 +20,7 @@ for my $var ( sort keys %domain_props ) {
 # Get the required environment variables
 # -----------------------------------------
 foreach $var ( qw/ HM_LIB 
+                   SIMULATION_TYPE
                    DOMAIN ARCHIVE_ROOT
                    PHYSICS DYNAMICS SURFACE DFI
                    ANAATMO ANASURF
@@ -177,13 +178,15 @@ if ( 3600 % $TSTEP != 0 ) {
   $error .= " The time step TSTEP should be a factor of one hour (3600 seconds) \n";
 };
 
-#
-# Check upper air assimilation options
-#
+if ( $SIMULATION_TYPE eq 'nwp' ) {
 
-$bdcycle = &get_bdcycle ;
+ #
+ # Check upper air assimilation options
+ #
 
-if ( $ANAATMO =~ /VAR/ ) {
+ $bdcycle = &get_bdcycle ;
+
+ if ( $ANAATMO =~ /VAR/ ) {
    if ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
       $error .= " No JB statistics for this DOMAIN=$DOMAIN\n";
       $error .= " Please set f_JBCV and f_JBBAL\n";
@@ -192,24 +195,24 @@ if ( $ANAATMO =~ /VAR/ ) {
    if ( $FCINT < $BDINT && $FCINT < $bdcycle ) {
       $error .= " FCINT=$FCINT < BDINT=$BDINT and BDCYCLE=$bdcycle\n Assimilation cycle cannot be shorter than available boundary data frequency!\n";
    }
-} else {
+ } else {
    if ( $LSMIXBC eq 'yes' ) {
       $error .= " LSMIXBC=yes is not meaningful with ANAATMO=$ANAATMO\n";
    }
-}
+ }
 
-if ( $ANAATMO eq '4DVAR' ) {
+ if ( $ANAATMO eq '4DVAR' ) {
    if ( $FCINT != 6 ) {
       $error .= " 4D-Var only works for 6-hourly assimilation cycle (FCINT=6) at the moment\n";
    }
-}
+ }
 
 
-#
-# Check surface assimilation options
-#
+ #
+ # Check surface assimilation options
+ #
 
-if ( $ANASURF =~ /CANARI/ ) {
+ if ( $ANASURF =~ /CANARI/ ) {
 
    if ( ( $ANASURF eq 'CANARI_OI_MAIN' || $ANASURF eq 'CANARI_EKF_SURFEX' ) && $SURFACE eq 'old_surface' ) {
       $error .= " ANASURF=CANARI_OI_MAIN has do be run together with SURFACE=surfex \n";
@@ -223,35 +226,36 @@ if ( $ANASURF =~ /CANARI/ ) {
       $error .= " FCINT=$FCINT < BDINT=$BDINT and BDCYCLE=$bdcycle . Assimilation cycle cannot be shorter than available boundary data frequency \n"; 
    }
 
-} ;
+ } ;
 
-if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'both' and $ANASURF ne "none" ) {
+ if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'both' and $ANASURF ne "none" ) {
   $error .= " ANASURF_MODE=both is not allowed for 3D-Var \n";  
-}
-if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'after' and $ANASURF ne "none" ) {
+ }
+ if ( $ANAATMO eq '3DVAR' and $ANASURF_MODE eq 'after' and $ANASURF ne "none" ) {
   $error .= " Sorry CANARI does not work yet for an analysis having forecast length equal zero :-( \n";
-}
+ }
 
 
-#
-# Check assimilation combinations options together with EPS options
-#
+ #
+ # Check assimilation combinations options together with EPS options
+ #
 
-if ( $ANAATMO eq 'none' and $ANASURF ne 'none' ) {
+ if ( $ANAATMO eq 'none' and $ANASURF ne 'none' ) {
   if ( $ENSMSEL eq '' ) {
     $error .= " ANAATMO=$ANAATMO and ANASURF=$ANASURF is not a healthy combination\n";
   } elsif ( $ENSINIPERT  !~ /bnd/ ) {
     $error .= " ANAATMO=$ANAATMO and ANASURF=$ANASURF is not a healthy combination if ENSINIPERT=$ENSINIPERT\n";
   }
-}
+ }
 
-#
-# Check that necessary first guess files are produced for continued runs
-#
-my $dtgbeg = $ENV{DTGBEG} || $ENV{DTG};
-my $dtgend = $ENV{DTGEND} || $ENV{DTG};
-chomp(my $dtgcont = qx(mandtg $dtgbeg + $FCINT));
-if ( ($ANAATMO =~ /^[34]DVAR$/ or $ANASURF ne 'none') and ($dtgend >= $dtgcont) ) {
+
+ #
+ # Check that necessary first guess files are produced for continued runs
+ #
+ my $dtgbeg = $ENV{DTGBEG} || $ENV{DTG};
+ my $dtgend = $ENV{DTGEND} || $ENV{DTG};
+ chomp(my $dtgcont = qx(mandtg $dtgbeg + $FCINT));
+ if ( ($ANAATMO =~ /^[34]DVAR$/ or $ANASURF ne 'none') and ($dtgend >= $dtgcont) ) {
   # Check HWRITUPTIMES
   my $found = 0;
   my $fac = $FCINT ;
@@ -272,7 +276,9 @@ if ( ($ANAATMO =~ /^[34]DVAR$/ or $ANASURF ne 'none') and ($dtgend >= $dtgcont) 
       $error .= " FCINT=$fac not found in SWRITUPTIMES, surfex first guess will be missing at $dtgcont !\n";
     }
   }
-}
+ }
+
+} # End check SIMULATION_TYPE
 
 #
 # Check verification options

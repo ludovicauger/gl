@@ -25,8 +25,13 @@ require "$HM_LIB/msms/harmonie.pm";
 my $fcint = &Env('FCINT','min');
 
 ## Compute new DTG
-my $dtgnew = qx(mandtg $DTG + $fcint);
-chomp $dtgnew;
+my $dtgnew ;
+if ( $ENV{SIMULATION_TYPE} eq 'climate' ) {
+ $dtgnew = $DTG;
+} else {
+ $dtgnew = qx(mandtg $DTG + $fcint);
+ chomp $dtgnew;
+}
 
 ## Write to file
 my $proglog = "$HM_WD/progress$PP.log";

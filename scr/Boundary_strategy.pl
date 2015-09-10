@@ -88,7 +88,11 @@ if ( $ENV{HOST_SURFEX} eq "yes" ) {
     $rules{'ald'}{'FC_SFX'}='AROMOUT_.0@LLL@.lfi';
     $rules{'ald'}{'AN_SFX'}='PREP.lfi';
   }else{
+  if ( $ENV{SURFEX_LSELECT} eq "yes" ) {
+    $rules{'ald'}{'FC_SFX'}='ICMSHFULL+0@LLL@.sfx';
+  }else{
     $rules{'ald'}{'FC_SFX'}='ICMSH'.$ENV{CNMEXP}.'+0@LLL@.sfx';
+  }
     $rules{'ald'}{'AN_SFX'}='ICMSH'.$ENV{CNMEXP}.'INIT.sfx';
   }
 }else{
@@ -353,7 +357,9 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
     };
 
     if ( $write_surf_ini ) {
-      if ( exists ( $rules{$host_model}{BDFILE} ) ) {
+      if ( $ENV{BDPATH_SFX} ) {
+        $bdpath_sfx    = $ENV{BDPATH_SFX};
+      } elsif ( exists ( $rules{$host_model}{BDFILE} ) ) {
         $bdpath_sfx    = $bdpath_sfx.'/'.$rules{$host_model}{BDFILE};
         $bdpath_an_sfx = $bdpath_sfx.'/'.$rules{$host_model}{BDFILE};
       } else {

@@ -718,7 +718,7 @@ ENDIF
 !                 -------------------------------------
 
 ! Update every time new LBC exits and from start
-IF (LMCC01_MSE) THEN
+IF (LMCC01_MSE .AND. LMSE) THEN
   IF( MOD( RSTATI-ITIME/2,TEFRCL) == 0 )THEN
 !     only SST for the moment
       IGP_MSE=1

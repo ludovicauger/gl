@@ -257,10 +257,10 @@ SWRITUPTIMES="00-06:3"                  # Surfex ouput times
 
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
-SURFEX_LSELECT="no"                     # Only write selected fields in surfex outpute files. (yes|no)
+SURFEX_LSELECT="yes"                    # Only write selected fields in surfex outpute files. (yes|no)
                                         # Check nam/surfex_selected_output.pm for details. 
                                         # Not tested with lfi files.
-SURFEX_DUMP_STATE_STEPS="$FCINT"        # Output steps for which we dump the full surfex model state
+SURFEX_DUMP_STATE_STEPS=""              # Output steps for which we dump the full surfex model state
                                         # Only meaningful if SURFEX_LSELECT=yes
 INT_SINI_FILE=$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT       # Surfex initial file name and location
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
@@ -278,10 +278,12 @@ PWRITUPTIMES="00-21:3,24-60:6"
 FREQ_RESET=3                            # Reset frequency of max/min values in hours, controls NRAZTS
 
 # **** GRIB ****
-MAKEGRIB=no                             # Conversion to GRIB (yes|no)
+CONVERTFA=no                            # Conversion of FA file to grib/nc (yes|no)
+ARCHIVE_FORMAT=grib                     # Format of archive files (grib|nc). nc format yet only available in climate mode
 RCR_POSTP=no                            # Produce a subset of fields from the history file for RCR monitoring
+                                        # Only applicable if ARCHIVE_FORMAT=grib
 MAKEGRIB_LISTENERS=1                    # Number of parallel listeners for Makegrib
-                                        # Only applicable if MAKEGRIB=yes
+                                        # Only applicable if ARCHIVE_FORMAT=grib
 
 
 # **** Obs verification ****
@@ -329,7 +331,7 @@ MAIL_ON_ABORT=                          # you@work,you@home
 export ARCHIVE_ROOT EXTRARCH BINDIR LL LLMAIN_FREQ WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
 export GRID_TYPE
-export TFLAG POSTP RCR_POSTP MAKEGRIB MAKEGRIB_LISTENERS GRIB_TIME_UNIT
+export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TIME_UNIT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH TOPO_SOURCE
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR 
 export SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT SURFEX_LSELECT SURFEX_DUMP_STATE_STEPS

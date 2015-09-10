@@ -250,7 +250,7 @@ endif
          family PostAnalysis
            trigger (( Analysis == complete ))
            task Archive_odb
-           ifeq($ENV{MAKEGRIB},yes)
+           if($ENV{CONVERTFA} eq "yes" and $ENV{ARCHIVE_FORMAT} eq "grib")
              task Makegrib_an
            endif
          endfamily #PostAnalysis

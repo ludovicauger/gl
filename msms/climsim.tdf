@@ -82,6 +82,7 @@ endif
             trigger ( Climate == complete and MARS_prefetch_bd == complete )
             task Boundary_strategy
 
+loop(EEE,-1,-1,1)
             family LBC0
               trigger ( Boundary_strategy == complete )
               edit LBCN 0
@@ -96,6 +97,7 @@ loop(N,1,$ENV{NBDMAX},1)
               endfamily # LBC@N@
 endloop
             endfamily # LBCn
+endloop
 
     if( $ENV{SURFACE} eq 'surfex' )
       if( $ENV{HOST_MODEL} eq 'aro' )
@@ -134,7 +136,7 @@ endif
                     ( ../MakeCycleInput/Boundaries/LBC0 == complete ) ) )
 
          task FirstGuess
-      endfamily
+      endfamily # Startdata
 
       family Forecasting
          trigger ( ( StartData == complete ) and \
@@ -143,10 +145,20 @@ endif
                     ( ( ../MakeCycleInput:YMD == ../Date:YMD ) and \
                       ( ../MakeCycleInput/Boundaries == complete ) ) ) )
          task Forecast
-
-         task Archive_fc
-         trigger ( Forecast == complete )
-
+         
+    if( $ENV{IO_SERVER} eq 'yes' )
+         family Listen2Forecast
+            trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
+!! this family should not respect SMSTASKMAX, thus:
+               edit _mSMS_nowait 1
+!! may need EnsListener
+               task Listen
+                  meter progress -1 $ENV{LLMAX} &Env('BDINT','-1')
+    if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
+               task Listen4Postpp
+    endif
+         endfamily #Listen2Forecast
+    endif
       endfamily # Forecasting
 
       task CollectLogs
@@ -163,8 +175,12 @@ endif
 
      family PPtasks
 
+       task convertFA
+          complete [ $ENV{CONVERTFA} eq 'no' ]
+        
        task Archive_host1
           complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
+          trigger ( convertFA == complete )
           edit SMSTRIES 2
 
        family Disk_cleaning

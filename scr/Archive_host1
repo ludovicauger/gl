@@ -146,6 +146,13 @@ elif [ $THIS_ARCH == "grib" ] ; then
      Access_lpfs -to $F $EARK/$F
    done
 
+# Archive whatever netcdf files found in the archive directory
+if [ "${ARSTRATEGY-medium}" != minimum ]; then
+   for F in $( find . -name "*.nc*" ) ; do
+     Access_lpfs -to $F $EARK/$F
+   done
+fi
+
   # Archive DDH files found in the archive directory
   if [ "${ARSTRATEGY-medium}" = maximum ]; then
    F=DDH_$DTG.tar

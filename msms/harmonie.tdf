@@ -333,7 +333,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
          family PostAnalysis
                trigger ( Analysis == complete )
            task Archive_odb
-    if($ENV{MAKEGRIB} eq 'yes')
+    if($ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' )
              task Makegrib_an
     endif
          endfamily # PostAnalysis
@@ -386,7 +386,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Postpp
     endif
-    if($ENV{MAKEGRIB} eq 'yes')
+    if($ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' )
       loop(N,1,$ENV{MAKEGRIB_LISTENERS})
                family Makegrib@N@
 	          edit ARGS @N@ $ENV{MAKEGRIB_LISTENERS}

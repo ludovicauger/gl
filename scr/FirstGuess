@@ -1,10 +1,16 @@
 #!/bin/bash
 
 #
-# Extract first guess for upper air and SURFEX
+# Extract first guess for upper air and SURFEX depending on
+# SIMULATION_TYPE (nwp|climate) 
+# ANAATMO (3DVAR|4DVAR|blending)
+# ANASURF (none)
+# DTG relative DTGBEG
 #
 # FG  : FA     first guess
 # FGS : SURFEX first guess
+#
+# The very first guess can be defined by the user through FIRST_FG/FIRST_FGS
 #
 
 . header.sh
@@ -18,7 +24,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 # Check first guess
 
-if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
+if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANASURF != none  ]; then
 
    FGDTG=$( mandtg $DTG + -$FCINT )
    FGYY=$( mandtg -year $FGDTG )
@@ -195,9 +201,28 @@ else
       FGMM=$( mandtg -month $FGDTG )
       FGDD=$( mandtg -day   $FGDTG )
       FGHH=$( mandtg -hour  $FGDTG )
+      FGLL=$( mandtg $DTG - $FGDTG )
+      FGLL=$( perl -e "printf('%4.4i', $FGLL)" )
+      adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
 
-      FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/next_first_guess
-      [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
+      FG=$adir/next_first_guess
+
+      if [ ! -s $FG ] ; then
+        FG=$adir/ICMSH${CNMEXP}+$FGLL
+        if [ ! -s $FG ] ; then
+         FF=$( basename $FG  )
+         FGD=$( dirname $FG  )
+         [[ -s $FGD ]] || { 
+          $MKDIR $FGD || { echo "Could not create directory for first guess $FGD" ; exit 1 ; }
+         } 
+ 
+         adir=$( ArchDir $HM_EXP $FGYY $FGMM $FGDD $FGHH )
+         Access_lpfs -from $adir/$FF $FG || {
+          echo " Could not find $FG "
+          exit 1
+         }
+        fi
+      fi
 
    fi
 
@@ -215,7 +240,35 @@ else
          [[ -s $FIRST_FGS ]] || { echo "Could not find first FGS $FIRST_FGS" ; exit 1 ; }
          FGS=$FIRST_FGS
       elif [ $DTG -gt $DTGBEG -a $SIMULATION_TYPE == "climate" ] ; then
-         FGS=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/next_first_guess_sfx
+
+        adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
+        FGS=$adir/next_first_guess_sfx
+
+        if [ ! -s $FGS ] ; then
+         if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+          FGS=$adir/AROMOUT_.${FGLL}.lfi
+         else
+          if [ $SURFEX_LSELECT = "yes" ] ; then
+           FGS=$adir/ICMSHFULL+$FGLL.sfx
+          else
+           FGS=$adir/ICMSH${CNMEXP}+$FGLL.sfx
+          fi
+         fi
+        fi
+
+        if [ ! -s $FGS ] ; then
+          FF=$( basename $FGS )
+         FGD=$( dirname  $FGS )
+         [[ -s $FGD ]] || { 
+          $MKDIR $FGD || { echo "Could not create directory for first guess $FGD" ; exit 1 ; }
+         } 
+ 
+         adir=$( ArchDir $HM_EXP $FGYY $FGMM $FGDD $FGHH )
+         Access_lpfs -from $adir/$FF $FGS || {
+          echo " Could not find $FGS "
+          exit 1
+         }
+        fi
       fi
 
       [[ -s $FGS ]] || { echo "Could not find $FGS" ; exit 1 ; }

@@ -24,6 +24,36 @@ sub Harmonie_domains{
   my $domain=shift;
 
   my %domains = (
+   'TRAINING_10' =>{
+      'TSTEP'  => '240',                                 # Time step
+      'NLON'   => '150',                                 # Number of points (x)
+      'NLAT'   => '150',                                 # Number of points (y)
+      'LONC'   => '14.8',                                # Longitude of domain centre (degrees)
+      'LATC'   => '51.9',                                # Latitude of domain center (degrees)
+      'LON0'   => '20.0',                                # Reference longitude of the projection (degrees)
+      'LAT0'   => '50.2',                                # Reference latitude of the projection (degrees)
+      'GSIZE'  => '10000.',                               # Grid size in meters (x,y)
+   },
+   'TRAINING_2.5' =>{
+      'TSTEP'  => '60',                                 # Time step
+      'NLON'   => '150',                                 # Number of points (x)
+      'NLAT'   => '150',                                 # Number of points (y)
+      'LONC'   => '14.8',                                # Longitude of domain centre (degrees)
+      'LATC'   => '51.9',                                # Latitude of domain center (degrees)
+      'LON0'   => '20.0',                                # Reference longitude of the projection (degrees)
+      'LAT0'   => '50.2',                                # Reference latitude of the projection (degrees)
+      'GSIZE'  => '2500.',                               # Grid size in meters (x,y)
+   },
+   'TRAINING_2.0' =>{
+      'TSTEP'  => '45',                                 # Time step
+      'NLON'   => '150',                                 # Number of points (x)
+      'NLAT'   => '150',                                 # Number of points (y)
+      'LONC'   => '14.8',                                # Longitude of domain centre (degrees)
+      'LATC'   => '51.9',                                # Latitude of domain center (degrees)
+      'LON0'   => '20.0',                                # Reference longitude of the projection (degrees)
+      'LAT0'   => '50.2',                                # Reference latitude of the projection (degrees)
+      'GSIZE'  => '2500.',                               # Grid size in meters (x,y)
+   },
    'HarmEPS_1'=>{
       'TSTEP'  => '60',                                # Time step
       'NLON'   => '450',                               # Number of points (x)
