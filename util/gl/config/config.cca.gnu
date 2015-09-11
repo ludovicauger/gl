@@ -46,9 +46,9 @@ FALIB_PATH ?= $(FAPATH)/lib
 include $(ROOTDIR)/config/mod_inc_list
 
 ifeq ($(MAKEUP),yes)
- FALIB   := -L$(FAPATH) -ltal -ltfl -lxla -lsurfex -lmse -lmpa -lbip -larp -lxrd -lodb -lmpi_serial -L$(NETCDF)/lib -lnetcdff -lnetcdf
+ FALIB   := -L$(FAPATH) -letrans -ltrans -lalgor -lsurfex -lmse -lmpa -lbiper -larpifs -lifsaux -lodb -lmpi_serial -L$(NETCDF)/lib -lnetcdff -lnetcdf
 else
- FALIB   := -L$(FALIB_PATH) -ltal.local -ltfl.local -lxla.local -lsurfex.local -lmse.local -lmpa.local -lbip.local -larp.local -lxrd.local -lodb.local -L$(AUXLIBS) -lmpi_serial -L$(NETCDF)/lib -lnetcdff -lnetcdf
+ FALIB   := -L$(FALIB_PATH) -letrans.local -ltrans.local -lalgor.local -lsurfex.local -lmse.local -lmpa.local -lbiper.local -larpifs.local -lifsaux.local -lodb.local -L$(AUXLIBS) -lmpi_serial -L$(NETCDF)/lib -lnetcdff -lnetcdf
 endif
 
 
