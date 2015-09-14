@@ -45,7 +45,7 @@ ELSE
     PRINT*,'Type de champ non prevu.'
     KNIVV=-1
 ENDIF
-END
+END SUBROUTINE LONGA
 
 
 
@@ -208,9 +208,9 @@ IDOMA=0
 ! **   Initialisation par defaut des variables d'entree.
 !
 IDOCFI1(16)=0 ; IDOCFI1(17)=0
-IDOCFI2(16)=0 ; IDOCFI2(17)=0
-IDOCFI3(16)=0 ; IDOCFI3(17)=0
-CGCONF='DIFFE_EXP_REFE'
+;IDOCFI2(16)=0 ; IDOCFI2(17)=0
+;IDOCFI3(16)=0 ; IDOCFI3(17)=0
+;CGCONF='DIFFE_EXP_REFE'
 CGNFE1='ddh1'
 CGNFE2='ddh2'
 CGNFLC='lc'
@@ -1510,7 +1510,7 @@ CALL LFAFER(IUL1)
 ! ** Fermeture du fichier de sortie.
 !
 CALL LFAFER(IUL3)
-END
+END PROGRAM DDHT
 
 SUBROUTINE CUMUL(CDC,KPROD,PPROD,KLONG,KDOM1,KLEV1,PCUMT)
 ! --------------------------------------------------------------------------
@@ -1608,7 +1608,7 @@ DO JDOM=1,KDOM1
         PCUMT(IPROD)=PCUMT(IPROD)+ZINTERM(JDOM,JLEV)
     ENDDO
 ENDDO
-END
+END SUBROUTINE CUMUL
 
 SUBROUTINE INIDE(CDLISDE,KDOMA,KDOM,KNDOMA)
 ! --------------------------------------------------------------------------
@@ -1725,7 +1725,7 @@ IF(LLMOINS) THEN
         KDOMA(JDOM)=IDOM1+JDOM-1
     ENDDO
 ENDIF
-END
+END SUBROUTINE INIDE
 
 SUBROUTINE SOMD_ALT(PPROD1,PPROD2,KPROD,KLONG,KLEV1,KDOM1 &
 &   ,CDADCOU,CDCONF,KLCONF,PECH1,PECH2,KUL3 &
@@ -1924,7 +1924,7 @@ ELSE
     PRINT*,CDADCOU
     STOP 'call abort'
 ENDIF
-END
+END SUBROUTINE SOMD_ALT
 
 SUBROUTINE CALPASD(CGCONF,KLCONF,PECH1,PECH2,PPOIV1,PPOIV2,PDENO, &
 &     PPOIE1,PPOIE2)
@@ -1985,7 +1985,7 @@ ELSE
     PRINT*,'ddht/ERREUR dans calpasd: options de combinee.'
     STOP 'call abort'
 ENDIF
-END
+END SUBROUTINE CALPASD
 
 SUBROUTINE SOMD_SOL(KUL1,KUL2,KUL3,KNOMVIF,KNOMF,PECH1,PECH2,KDOM)
 ! --------------------------------------------------------------------------
@@ -2219,7 +2219,7 @@ ELSE
 &       CGCONF(1:LEN_TRIM(CGCONF)),' non encore implemente.'
     RETURN
 ENDIF
-END
+END SUBROUTINE SOMD_SOL
 
 SUBROUTINE SOMD_LIBRES(KUL1,KUL2,KUL3,KNOMVIF,KNOMF,PECH1,PECH2,KDOM)
 ! --------------------------------------------------------------------------
@@ -2436,4 +2436,4 @@ ELSE
 &       CGCONF(1:LEN_TRIM(CGCONF)),' non encore implemente.'
     RETURN
 ENDIF
-END
+END SUBROUTINE SOMD_LIBRES

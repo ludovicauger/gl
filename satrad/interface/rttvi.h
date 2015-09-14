@@ -4,7 +4,7 @@ Interface
      & nrttovid, nlev, nmxchan,                                      &
      & satcoef, platform, satellite, instrument,                              &
      & numchans, ivch,                                                        &
-     & pifs_top, ntoplevels,                                                  &
+     & ntoplevels,                                                  &
      & preslev, laerosol, lcloud, ltelsem)
 
   Use parkind1, Only : jpim     ,jprb
@@ -33,7 +33,6 @@ Interface
   Logical, Intent(in) :: laerosol(nrttovid)  ! Switch for aerosol 
   Logical, Intent(in) :: lcloud(nrttovid)    ! Switch for cloud
   Logical, Intent(in) :: ltelsem             ! Switch for TELSEM emissivity atlas
-  Real(Kind=jprb), Intent(in)    :: pifs_top ! Top pressure of IFS [Pa]
 
   ! Array  arguments with intent(inout):
   ! ............. for each RTTOVid

@@ -18,4 +18,5 @@ CREATE VIEW sat_gpsro AS
 (timeslot@timeslot_index == $tslot))
     AND  kset = $kset
     AND obstype=$limb AND codetype=$gpsro
+ ORDERBY seqno
 ;

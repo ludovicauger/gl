@@ -112,7 +112,7 @@ ELSE
   ENDDO
 ENDIF
 
-END SUBROUTINE
+END SUBROUTINE FAREOR_LAM
 
 SUBROUTINE FAREOR_GLO
 
@@ -152,13 +152,13 @@ ELSE
   ENDDO
 ENDIF
 
-END SUBROUTINE
+END SUBROUTINE FAREOR_GLO
 
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FAREOR_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FAREOR64                                      &
@@ -180,7 +180,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAREOR_MT64                                             &
 &                     (FA,  KREP, KNUMER, PCHAMM, PCHAMF, LDFTOM)
 
-END SUBROUTINE
+END SUBROUTINE FAREOR64
 
 SUBROUTINE FAREOR                                        &
 &                     (KREP, KNUMER, PCHAMM, PCHAMF, LDFTOM)
@@ -201,7 +201,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAREOR_MT                                                 &
 &                     (FA,  KREP, KNUMER, PCHAMM, PCHAMF, LDFTOM)
 
-END SUBROUTINE
+END SUBROUTINE FAREOR
 
 SUBROUTINE FAREOR_MT                                         &
 &                     (FA, KREP, KNUMER, PCHAMM, PCHAMF, LDFTOM)
@@ -227,7 +227,7 @@ CALL FAREOR_MT64                                             &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAREOR_MT
 
 !INTF KREP            OUT                                                              
 !INTF KNUMER        IN                                                                 

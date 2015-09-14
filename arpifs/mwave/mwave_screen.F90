@@ -1,5 +1,6 @@
-SUBROUTINE MWAVE_SCREEN (KOBS, KLEV, KMAXCHANNELS, &   ! in    : dimensions        
- & yd_mwave_phys, yd_mwave_rad)                  ! in/out: 2d/3d fields
+SUBROUTINE MWAVE_SCREEN (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
+ & KOBS, KLEV, KMAXCHANNELS, &   ! in    : dimensions        
+ & yd_mwave_phys, yd_mwave_rad, YDGP5, YDVARBC)                  ! in/out: 2d/3d fields
 
 
 !**** Observation screening for 
@@ -28,12 +29,14 @@ SUBROUTINE MWAVE_SCREEN (KOBS, KLEV, KMAXCHANNELS, &   ! in    : dimensions
 !     21-Nov-2014     H. Lawrence add MWHS-2
 !     22-Oct-2014     A. Geer   Remove sensitivity test as it's never used
 !     16-Dec-2014     A. Geer   More generic treatment of cloud-proxy computation
+!     28-Jul-2015    Alan Geer  Pre-OOPS cleaning: VarBC refactoring
 
 !**** MODULES      
 
 !* KIND     
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 !* IFS
 USE YOMMWAVE, ONLY: MWAVE_ID, RLIMIT_LAT, MWAVE_PHYS_TYPE, MWAVE_RAD_TYPE, &
@@ -48,14 +51,19 @@ USE PARMWAVE, ONLY: RMWAVE_NO_EMIS, RMOSTLY_LAND
 USE RTTOV_CONST,  ONLY: INST_ID_AMSUA, INST_ID_MWHS2
 USE YOMANCS,  ONLY: RMDI, RADIANS, RDEGREES
 USE YOMCST,   ONLY: RG
+USE GOM_PLUS, ONLY: TYPE_GOM_PLUS
+USE ODB_INTERFACE, ONLY: AVIEW
 
 IMPLICIT NONE
 
 !* Common variables
+TYPE(AVIEW), INTENT(INOUT)                :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER (KIND=JPIM), INTENT (IN)       :: KOBS, KLEV, KMAXCHANNELS
 
 TYPE (MWAVE_PHYS_TYPE), INTENT (INOUT) :: YD_MWAVE_PHYS (KOBS)
 TYPE (MWAVE_RAD_TYPE) , INTENT (INOUT) :: YD_MWAVE_RAD  (:)
+TYPE(TYPE_GOM_PLUS), INTENT(IN) :: YDGP5    
+TYPE(CLASS_VARBC), INTENT(IN) :: YDVARBC
 
 !* Local variables
 
@@ -70,7 +78,6 @@ INTEGER (KIND=JPIM) :: I, ICHAN, JSAT, INCHAN, ICHAN_GRODY
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !* INTERFACES
-#include "mwave_obsop.intfb.h"
 #include "mwave_emis.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK ('MWAVE_SCREEN',0,ZHOOK_HANDLE)
@@ -274,7 +281,8 @@ ENDDO  ! OBS
 IF ( MWAVE_ID(JSAT) % OBS_OVER_LAND .OR. MWAVE_ID(JSAT) % OBS_OVER_SEAICE ) THEN
 
   !* calculate the surface emissivity
-  CALL MWAVE_EMIS (KOBS, KLEV, KMAXCHANNELS, YD_MWAVE_PHYS, YD_MWAVE_RAD)
+  CALL MWAVE_EMIS (ROBHDR, ROBODY, SATHDR, SATBODY, ROBSU, &
+                 & KOBS, KLEV, KMAXCHANNELS, YD_MWAVE_PHYS, YD_MWAVE_RAD, YDGP5, YDVARBC)
 
   !* tausfc_clr has been stored within emis calculations
   IF (LUSE_TAU_SCREENING) THEN 
@@ -385,10 +393,6 @@ DO I = 1, KOBS
     ENDIF
   ENDDO
 ENDDO
-
-! (3) Call forward operator
-
-CALL MWAVE_OBSOP (KOBS, KLEV, KMAXCHANNELS, YD_MWAVE_PHYS, YD_MWAVE_RAD)
 
 IF (LHOOK) CALL DR_HOOK ('MWAVE_SCREEN',1,ZHOOK_HANDLE)
 

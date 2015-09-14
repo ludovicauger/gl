@@ -1,9 +1,9 @@
 !OPTIONS XOPT(NOEVAL)
 !-----------------------------------------------------------------------
-SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KLEV,&
+SUBROUTINE ACRADIN(YDDIMV,KIDIA,KFDIA,KLON,KLEV,&
  !-----------------------------------------------------------------------
  !        ENTREES
- & KMODE , &
+ & KMODE ,&
  & PALBD , PALBP , PAPRS , PAPRSF, PCCO2 , PNEB,&
  & PQO3  , PAER,&
  & PDELP , PEMIS , PMU0  , PQ   , PQSAT,&
@@ -12,7 +12,7 @@ SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KLEV,&
  & PEMTD , PEMTU , PTRSO,&
  & PFRTHC, PFRTH , PFRSOC, PFRSO,PSFSWDIR,PSFSWDIF,&
  & PFSDNN, PFSDNV, PCTRSO, PCEMTR, PTRSOD,&
- & PTRSODIR, PTRSODIF,      &
+ & PTRSODIR, PTRSODIF,&
  ! - LOCK ARGUMENTS .
  & PPIZA_DST,PCGA_DST,PTAUREL_DST,PAERINDS,&
  & PGELAM, PGEMU)
@@ -70,8 +70,10 @@ SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KLEV,&
 !      2011-02, B. Decharme et A. Voldoire - cleanning and SURFEX coupling
 !      2010-02, A.Alias - Modification of the RFMR interface - 
 !                         Clear Sky radiative fluxes are now computed in radhead15
+!                         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -82,6 +84,7 @@ USE YOERAD   , ONLY : YRERAD
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -186,13 +189,13 @@ DO JGL=1,6
 ENDDO
 
 IF (LRAYFM) THEN
-  CALL RECMWF (KIDIA  , KFDIA  , KLON , KLEV,&
+  CALL RECMWF(YDDIMV,KIDIA  , KFDIA  , KLON , KLEV,&
    & KMODE,&
    & PALBD  , PALBP , PAPRS  , PAPRSF, PCCO2 , PNEB  ,&
    & PQO3   , PAER  , PDELP  , PEMIS , PMU0  ,&
    & PQ     , PQSAT , PQICE  , PQLI  , PLSM  , PT    , PTS,&
    & PEMTD  , PEMTU , PTRSO  , PS, PRR,&
-   & ZTH    , PCTRSO, PCEMTR , PTRSOD, PGELAM, PGEMU,& 
+   & ZTH    , PCTRSO, PCEMTR , PTRSOD, PGELAM, PGEMU,&
    & PFRTHC , PFRTH , PFRSOC, PFRSO, PSFSWDIR, PSFSWDIF,&
    & PFSDNN, PFSDNV , PTRSODIR, PTRSODIF,&
    & PPIZA_DST,PCGA_DST,PTAUREL_DST,PAERINDS)
@@ -203,9 +206,9 @@ ELSEIF (LRAYFM15) THEN
       PCTRSO(JLON,JLEV)=0.0_JPRB
     ENDDO
   ENDDO
-  CALL RFMR &
+  CALL RFMR&
    & ( KIDIA  , KFDIA  , KLON , KLEV,&
-   & KMODE  , &
+   & KMODE  ,&
    & PALBD  , PALBP , PAPRS , PAPRSF, PCCO2, PNEB,&
    & PQO3   , ZAER,&
    & PDELP  , PEMIS , PMU0  , PQ   , PQSAT,&

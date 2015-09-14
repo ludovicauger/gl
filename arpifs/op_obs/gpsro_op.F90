@@ -1,6 +1,7 @@
- SUBROUTINE GPSRO_OP(KDLEN,KDBDY,K_IMXCOUNT,KLEN,K_IVNMRQ,PRESF5,   &
-                  & P_TF5,P_QF5,P_GEOPF5,P_ZXPP, &
-                  & P_ZXPP_N,P_ZXPP_DNDZ,P_ZXPP_D2NDZ2,P_ZXPP_T,K_LEVM, &
+ SUBROUTINE GPSRO_OP(YDDIMV,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
+                   & KDLEN,KDBDY,K_IMXCOUNT,KLEN,K_IVNMRQ,PRESF5,&
+                   & P_TF5,P_QF5,P_GEOPF5,P_ZXPP,&
+                   & P_ZXPP_N,P_ZXPP_DNDZ,P_ZXPP_D2NDZ2,P_ZXPP_T,K_LEVM,&
                   & LD_QC_DNDZ,LD_QC_D2NDZ2)
 
 !**** *gpsro_op* - Operator routine for gps radio occultation observations.
@@ -41,7 +42,7 @@
 
 !**   METHOD
 !     ------
-!     1) Extract the impact parameter values from ROBODY
+!     1) Extract the impact parameter values from ROBODY%DATA
 !     2) Copy the temperature, humidity and pressure data into temporary arrays
 !     3) Calculate the refractivity on the model (full) levels
 !     4) Calculate the "nr" product on full levels
@@ -64,29 +65,32 @@
 !     Paul Poli       2007/03/14 : Added temperature output
 !     Sean Healy      2009/03/03 : Introduced compressibility
 !     Sean Healy      2013/03/04 : check RoC + Undul value
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMANCS  , ONLY : RDEGREES, RMDI
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
 USE VARNO_MODULE, ONLY : VARNO
+USE ODB_INTERFACE, ONLY: AVIEW
 USE YOMLIMB,  ONLY : ROC_MAX, ROC_MIN, RUNDUL_MAX
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(AVIEW), INTENT(INOUT)       :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IVNMRQ(KDLEN,KDBDY) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YRDIMV%NFLEVG) ! pressure on **full levels**
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,0:YRDIMV%NFLEVG) ! Z_TEMP. values     "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,0:YRDIMV%NFLEVG) ! spec.humid values "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,YRDIMV%NFLEVG) ! geopotential heights "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YDDIMV%NFLEVG) ! pressure on **full levels**
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,0:YDDIMV%NFLEVG) ! Z_TEMP. values     "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,0:YDDIMV%NFLEVG) ! spec.humid values "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,YDDIMV%NFLEVG) ! geopotential heights "
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZXPP(KDLEN,K_IMXCOUNT) ! bending angles          
 REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL :: P_ZXPP_N(KDLEN,K_IMXCOUNT) ! refractivity
 REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL :: P_ZXPP_DNDZ(KDLEN,K_IMXCOUNT) ! vertical refractivity gradient
@@ -101,14 +105,14 @@ LOGICAL(KIND=JPIM),INTENT(OUT), OPTIONAL :: LD_QC_D2NDZ2(KDLEN,K_IMXCOUNT) ! qua
 INTEGER(KIND=JPIM) :: I,J,I_K,I_L,I_N,ILEVG,IBOT ! loops
 REAL(KIND=JPRB) :: Z_LAT              ! latitude 
 REAL(KIND=JPRB) :: Z_ROC              ! radius of curvature
-REAL(KIND=JPRB) :: Z_PRES(YRDIMV%NFLEVG)     ! pressure values
-REAL(KIND=JPRB) :: Z_TEMP(YRDIMV%NFLEVG)     ! temperature values
-REAL(KIND=JPRB) :: Z_Q(YRDIMV%NFLEVG)        ! specific humidity values
-REAL(KIND=JPRB) :: ZG(YRDIMV%NFLEVG)         ! geopotential heights
-REAL(KIND=JPRB) :: Z_DTDZG(YRDIMV%NFLEVG)    ! temperature lapse rate w.r.t. geop hght
-REAL(KIND=JPRB) :: Z_REFRAC(YRDIMV%NFLEVG)   ! refractivity values
-REAL(KIND=JPRB) :: Z_NR(YRDIMV%NFLEVG)       ! radius - refractive index product  
-REAL(KIND=JPRB) :: Z_Z(YRDIMV%NFLEVG)        ! geometric heights
+REAL(KIND=JPRB) :: Z_PRES(YDDIMV%NFLEVG)     ! pressure values
+REAL(KIND=JPRB) :: Z_TEMP(YDDIMV%NFLEVG)     ! temperature values
+REAL(KIND=JPRB) :: Z_Q(YDDIMV%NFLEVG)        ! specific humidity values
+REAL(KIND=JPRB) :: ZG(YDDIMV%NFLEVG)         ! geopotential heights
+REAL(KIND=JPRB) :: Z_DTDZG(YDDIMV%NFLEVG)    ! temperature lapse rate w.r.t. geop hght
+REAL(KIND=JPRB) :: Z_REFRAC(YDDIMV%NFLEVG)   ! refractivity values
+REAL(KIND=JPRB) :: Z_NR(YDDIMV%NFLEVG)       ! radius - refractive index product  
+REAL(KIND=JPRB) :: Z_Z(YDDIMV%NFLEVG)        ! geometric heights
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)    ! impact parameter values
 REAL(KIND=JPRB) :: Z_ALPHA(K_IMXCOUNT)! bending angles
 REAL(KIND=JPRB) :: Z_N(K_IMXCOUNT)    ! refractivity at obs level
@@ -123,9 +127,9 @@ REAL(KIND=JPRB) :: Z_PRES_AT_OB
 
 ! new compressibility factors
 
-REAL(KIND=JPRB) :: ZCOMP_MIX(YRDIMV%NFLEVG)            ! compressibility of moist air 
-REAL(KIND=JPRB) :: ZCOMP_DRY_INV(YRDIMV%NFLEVG)        ! inverse of comp. of dry air
-REAL(KIND=JPRB) :: ZCOMP_WET_INV(YRDIMV%NFLEVG)        ! inverse of comp. of water vap.
+REAL(KIND=JPRB) :: ZCOMP_MIX(YDDIMV%NFLEVG)            ! compressibility of moist air 
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV(YDDIMV%NFLEVG)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_WET_INV(YDDIMV%NFLEVG)        ! inverse of comp. of water vap.
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -134,12 +138,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpscalc_refrac.intfb.h"
 #include "gpscalc_alpha.intfb.h"
 
-#include "openmp_obs.h"
 
 ! initialise zxpp
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_OP',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 P_ZXPP(:,:) = RMDI
 
 ! loop through each ob
@@ -156,34 +159,34 @@ DO I = 1, KLEN
 
 ! lat and radius of curvature at each location
 
-  Z_LAT = ROBHDR(I,MDBLAT)*RDEGREES
+  Z_LAT = ROBHDR%DATA(I,ROBHDR%LAT_AT_HDR)*RDEGREES
   
-  Z_ROC = SATHDR(I,MDB_RADCURV) + SATHDR(I,MDB_UNDULATION)
+  Z_ROC = SATHDR%DATA(I,SATHDR%RADCURV_AT_GNSSRO) + SATHDR%DATA(I,SATHDR%UNDULATION_AT_GNSSRO)
 
 !  
 ! Simple check for physically reasonable RoC and undulation
 ! The H(x) have been initialised to missing.  
 !
     
-  IF (SATHDR(I,MDB_RADCURV) > ROC_MAX .OR. SATHDR(I,MDB_RADCURV) < ROC_MIN ) CYCLE  
+  IF (SATHDR%DATA(I,SATHDR%RADCURV_AT_GNSSRO) > ROC_MAX .OR. SATHDR%DATA(I,SATHDR%RADCURV_AT_GNSSRO) < ROC_MIN ) CYCLE  
 
-  IF (ABS(SATHDR(I,MDB_UNDULATION)) > RUNDUL_MAX) CYCLE
+  IF (ABS(SATHDR%DATA(I,SATHDR%UNDULATION_AT_GNSSRO)) > RUNDUL_MAX) CYCLE
  
 
-! extract the impact parameters from ROBODY
+! extract the impact parameters from ROBODY%DATA
 
   Z_A(:) = RMDI
    
   J=1
   I_L=1
        
-  DO I_K = MLNKH2B(I),MLNKH2B(I+1) - 1
+  DO I_K = ROBODY%MLNKH2B(I),ROBODY%MLNKH2B(I+1) - 1
      
     IF (K_IVNMRQ(I,I_L) == VARNO%BEND_ANGLE) THEN
 
 ! copy the impact parameter value
       
-      Z_A(J) = ROBODY(I_K,MDBPPP) 
+      Z_A(J) = ROBODY%DATA(I_K,ROBODY%VERTCO_REFERENCE_1_AT_BODY) 
 
       J=J+1
 
@@ -272,13 +275,13 @@ DO I = 1, KLEN
   J=1
   I_L=1
        
-  DO I_K = MLNKH2B(I),MLNKH2B(I+1) - 1
+  DO I_K = ROBODY%MLNKH2B(I),ROBODY%MLNKH2B(I+1) - 1
      
     IF (K_IVNMRQ(I,I_L) == VARNO%BEND_ANGLE) THEN
 
        IF (Z_ALPHA(J) == RMDI .OR. Z_PWT(J) == RMDI) THEN
        
-           ROBODY(I_K,MDB_JACOBIAN_PEAK) = RMDI
+           ROBODY%DATA(I_K,ROBODY%JACOBIAN_PEAK_AT_BODY) = RMDI
        ELSE   
 
 ! interpolate pressure between model levels to ob.
@@ -287,7 +290,7 @@ DO I = 1, KLEN
 
            Z_PRES_AT_OB = EXP(Z_PRES_AT_OB)
 ! store value in body
-           ROBODY(I_K,MDB_JACOBIAN_PEAK) = Z_PRES_AT_OB
+           ROBODY%DATA(I_K,ROBODY%JACOBIAN_PEAK_AT_BODY) = Z_PRES_AT_OB
 
        ENDIF  
 
@@ -321,15 +324,15 @@ DO I = 1, KLEN
 
   IF (PRESENT(P_ZXPP_T)) THEN
 
-     ! extract geopotential heights from ROBODY
+     ! extract geopotential heights from ROBODY%DATA
 
      Z_ZGT(:) = RMDI
      J=1
      I_L=1
-     DO I_K = MLNKH2B(I),MLNKH2B(I+1) - 1
+     DO I_K = ROBODY%MLNKH2B(I),ROBODY%MLNKH2B(I+1) - 1
        IF (K_IVNMRQ(I,I_L) == VARNO%BEND_ANGLE) THEN
          ! copy the geopotential height value and QC check
-         Z_ZGT(J) = SATBODY(I_K,MDB_OBS_ZVALUE_AT_ROBODY)
+         Z_ZGT(J) = SATBODY%DATA(I_K,SATBODY%OBS_ZVALUE_AT_GNSSRO_BODY)
          IF (Z_ZGT(J) < -1.E3 .OR. Z_ZGT(J) > 8.E4) Z_ZGT(J) = RMDI
          J=J+1
        ENDIF
@@ -375,6 +378,5 @@ ENDDO
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPSRO_OP',1,ZHOOK_HANDLE)
 
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE GPSRO_OP

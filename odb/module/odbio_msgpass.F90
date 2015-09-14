@@ -711,7 +711,7 @@ SUBROUTINE assign_iopes(iope_map, ioaid, istat, kfilesize, kgrpsize, knpools, &
  IF (LHOOK) CALL DR_HOOK('ASSIGN_IOPES',0,ZHOOK_HANDLE)
  jtact = -1
  cur_iope = 0
- iope_inc = 4
+ iope_inc = 1
 
  LL_data_in_file = .FALSE.
  do jt=1,kntables

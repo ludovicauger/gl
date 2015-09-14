@@ -866,7 +866,7 @@ IF (KNIMES.EQ.0.OR.LDFATA) THEN
 ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('FAIPAR_MT',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE FAIPAR_MT64
 
 
 
@@ -895,7 +895,7 @@ CALL FAIPAR_MT64                                              &
 &           (FA, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI, LDRLFI)
 
-END SUBROUTINE
+END SUBROUTINE FAIPAR64
 
 SUBROUTINE FAIPAR                                         &
 &           (KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
@@ -921,7 +921,7 @@ CALL FAIPAR_MT                                                &
 &           (FA, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI, LDRLFI)
 
-END SUBROUTINE
+END SUBROUTINE FAIPAR
 
 SUBROUTINE FAIPAR_MT                                          &
 &           (FA, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
@@ -954,7 +954,7 @@ CALL FAIPAR_MT64                                              &
 &           CDACTI, LDRLFI)
 
 
-END SUBROUTINE
+END SUBROUTINE FAIPAR_MT
 
 !INTF KNUMER        IN    
 !INTF KNIMES        IN    

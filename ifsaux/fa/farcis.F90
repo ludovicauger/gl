@@ -277,7 +277,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FARCIS_MT64
 
 
 
@@ -301,7 +301,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FARCIS_MT64                                    &
 &           (FA, KREP, KRANG, PCHAMP, KSTRON, KPUILA)
 
-END SUBROUTINE
+END SUBROUTINE FARCIS64
 
 SUBROUTINE FARCIS                               &
 &           (KREP, KRANG, PCHAMP, KSTRON, KPUILA)
@@ -322,7 +322,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FARCIS_MT                                      &
 &           (FA, KREP, KRANG, PCHAMP, KSTRON, KPUILA)
 
-END SUBROUTINE
+END SUBROUTINE FARCIS
 
 SUBROUTINE FARCIS_MT                                &
 &           (FA, KREP, KRANG, PCHAMP, KSTRON, KPUILA)
@@ -352,7 +352,7 @@ CALL FARCIS_MT64                                    &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FARCIS_MT
 
 !INTF KREP            OUT                               
 !INTF KRANG         IN                                  

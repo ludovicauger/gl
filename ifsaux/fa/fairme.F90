@@ -203,7 +203,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FAIRME_MT64
 
 
 
@@ -225,7 +225,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAIRME_MT64                     &
 &           (FA, KREP, KNUMER, CDSTTU)
 
-END SUBROUTINE
+END SUBROUTINE FAIRME64
 
 SUBROUTINE FAIRME                &
 &           (KREP, KNUMER, CDSTTU)
@@ -244,7 +244,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAIRME_MT                       &
 &           (FA, KREP, KNUMER, CDSTTU)
 
-END SUBROUTINE
+END SUBROUTINE FAIRME
 
 SUBROUTINE FAIRME_MT                 &
 &           (FA, KREP, KNUMER, CDSTTU)
@@ -268,7 +268,7 @@ CALL FAIRME_MT64                     &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAIRME_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

@@ -1,76 +1,77 @@
 module XML_module
   !  #[ Description:
 
-  !     A module to
-  !     -read and write xml formatted data
-  !     -provide a tree-data structure to store this data
-  !     intended to be a simple replacement for the ee_cfi_filehandling
-  !     software which is not portable enough due to missing source code.
+  ! A module to
+  ! -read and write xml formatted data
+  ! -provide a tree-data structure to store this data
+  ! intended to be a simple replacement for the ee_cfi_filehandling
+  ! software which is not portable enough due to missing source code.
   !
-  !     created:     21-May-2005, by: J. de Kloe, KNMI
+  ! created:     21-May-2005, by: J. de Kloe, KNMI
   !
-  !     Modifications:
-  !     20-Feb-2006 J. de Kloe  adapted to enable having a single newline
-  !                             as node text
-  !     21-Feb-2006 J. de Kloe  added xml_tree_read_string_attribute()
-  !     03-Mar-2006 J. de Kloe  renamed set_node_attr to
-  !                             xml_tree_add_and_set_attribute
-  !     05-Apr-2006 J. de Kloe  added handling for xml-comments like
-  !                             <!-- comment -->
-  !     05-Apr-2006 J. de Kloe  removed some bugs found while parsing 
-  !                             the JobOrder.xml file
-  !     13-Apr-2006 J. de Kloe  removed a small bug, in case an attribute is
-  !                             not found, in get_attr_value_from_node()
-  !     26-Apr-2006 J. de Kloe  Default Do_Allow_xmlns_Attr set to .TRUE.
-  !                             to enable JobOrder processing, and
-  !                             re-order to_uppercase(trim(.)) (pgf90 bugfix)
-  !     12-May-2006 D. Tan      Null use of ParKind1 module
-  !     07-Sep-2006 J. de Kloe  made xmlns:/xsi: attribute exception more 
-  !                             general
-  !     07-Sep-2006 J. de Kloe  rephrased an error message in case a file
-  !                             cannot be opened
-  !     09-Mar-2007 D. Tan      Update ee_mph_name, ee_sph_name, make public
-  !     08-May-2007 J. de Kloe  added routine xml_check_node_exists
-  !     06-Jun-2007 J. de Kloe  added path parameter to xml_set_fixed_header
-  !                             and xml_add_SPH_item
-  !     20-Jul-2007 J. de Kloe  added xml_tree_set_schema() subroutine
-  !     23-Jul-2007 J. de Kloe  changed xml_tree_set_schema to use
-  !                             "xsi:schemaLocation" rather than 
-  !                             "xsi:noNamespaceSchemaLocation" to have
-  !                             output identical to what ee_cfi generates
-  !     23-Jul-2007 J. de Kloe  reversed the order in which the schema
-  !                             attributes "xmlns:xsi" and "xsi:schemaLocation"
-  !                             are defined.
-  !     24-jul-2007 J. de Kloe  disable xml_tree_set_schema routine, to let 
-  !                             the code produce the same output as when
-  !                             using the ee_cfi_software with disabled
-  !                             schema handling (to let it be compatible 
-  !                             with ee_cfi v3.4A for now)
-  !     01-Nov-2007 J. de Kloe  change empty tag handling to ESA default
-  !                             add namespace handling and changed schema
-  !                             setting routines, changed add_attr_to_node
-  !                             to allow adding attributes in normal order
-  !                             (used to be only possible in reversed order)
-  !     12-Nov-2007 J. de Kloe  implemented routine xml_tree_get_namespace
-  !     27-Nov-2007 J. de Kloe  adapted error handling for routine 
-  !                             xml_tree_get_namespace to be more similar
-  !                             to the one in ee_cfi_wrapper_module
-  !     16-Jan-2008 J. de Kloe  phase out integer kind i_ 
-  !     03-Jul-2008 J. de Kloe  added setting the error_flag for an error
-  !                             condition in xml_load_file
-  !     01-Oct-2008 J. de Kloe  make a string truncation explicit to prevent
-  !                             a warning from the gfortran compiler
-  !     08-Apr-2011 J. de Kloe  add phys_unit handling to xml_add_SPH_item
-  !     07-Jul-2011 J. de Kloe  add some code to display the path of the
-  !                             xml_node in case an error occurs in the
-  !                             add_attr_to_node subroutine
-  !     19-Feb-2014 J. de Kloe  remove private declarations inside types
-  !                             since these generate warnings for some
-  !                             fortran compilers 
-  !                             (it is not allowed according to F90 standard)
-  !     17-Mar-2014 J. de Kloe  phase out verbosity module
-  !     20-Mar-2014 J. de Kloe  add some logmsg calls
-  !     02-Dec-2014 J. de Kloe  implement xml_tree_set_schema_version
+  ! Modifications:
+  ! 20-Feb-2006 J. de Kloe  adapted to enable having a single newline
+  !                         as node text
+  ! 21-Feb-2006 J. de Kloe  added xml_tree_read_string_attribute()
+  ! 03-Mar-2006 J. de Kloe  renamed set_node_attr to
+  !                         xml_tree_add_and_set_attribute
+  ! 05-Apr-2006 J. de Kloe  added handling for xml-comments like
+  !                         <!-- comment -->
+  ! 05-Apr-2006 J. de Kloe  removed some bugs found while parsing 
+  !                         the JobOrder.xml file
+  ! 13-Apr-2006 J. de Kloe  removed a small bug, in case an attribute is
+  !                         not found, in get_attr_value_from_node()
+  ! 26-Apr-2006 J. de Kloe  Default Do_Allow_xmlns_Attr set to .TRUE.
+  !                         to enable JobOrder processing, and
+  !                         re-order to_uppercase(trim(.)) (pgf90 bugfix)
+  ! 12-May-2006 D. Tan      Null use of ParKind1 module
+  ! 07-Sep-2006 J. de Kloe  made xmlns:/xsi: attribute exception more 
+  !                         general
+  ! 07-Sep-2006 J. de Kloe  rephrased an error message in case a file
+  !                         cannot be opened
+  ! 09-Mar-2007 D. Tan      Update ee_mph_name, ee_sph_name, make public
+  ! 08-May-2007 J. de Kloe  added routine xml_check_node_exists
+  ! 06-Jun-2007 J. de Kloe  added path parameter to xml_set_fixed_header
+  !                         and xml_add_SPH_item
+  ! 20-Jul-2007 J. de Kloe  added xml_tree_set_schema() subroutine
+  ! 23-Jul-2007 J. de Kloe  changed xml_tree_set_schema to use
+  !                         "xsi:schemaLocation" rather than 
+  !                         "xsi:noNamespaceSchemaLocation" to have
+  !                         output identical to what ee_cfi generates
+  ! 23-Jul-2007 J. de Kloe  reversed the order in which the schema
+  !                         attributes "xmlns:xsi" and "xsi:schemaLocation"
+  !                         are defined.
+  ! 24-jul-2007 J. de Kloe  disable xml_tree_set_schema routine, to let 
+  !                         the code produce the same output as when
+  !                         using the ee_cfi_software with disabled
+  !                         schema handling (to let it be compatible 
+  !                         with ee_cfi v3.4A for now)
+  ! 01-Nov-2007 J. de Kloe  change empty tag handling to ESA default
+  !                         add namespace handling and changed schema
+  !                         setting routines, changed add_attr_to_node
+  !                         to allow adding attributes in normal order
+  !                         (used to be only possible in reversed order)
+  ! 12-Nov-2007 J. de Kloe  implemented routine xml_tree_get_namespace
+  ! 27-Nov-2007 J. de Kloe  adapted error handling for routine 
+  !                         xml_tree_get_namespace to be more similar
+  !                         to the one in ee_cfi_wrapper_module
+  ! 16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  ! 03-Jul-2008 J. de Kloe  added setting the error_flag for an error
+  !                         condition in xml_load_file
+  ! 01-Oct-2008 J. de Kloe  make a string truncation explicit to prevent
+  !                         a warning from the gfortran compiler
+  ! 08-Apr-2011 J. de Kloe  add phys_unit handling to xml_add_SPH_item
+  ! 07-Jul-2011 J. de Kloe  add some code to display the path of the
+  !                         xml_node in case an error occurs in the
+  !                         add_attr_to_node subroutine
+  ! 19-Feb-2014 J. de Kloe  remove private declarations inside types
+  !                         since these generate warnings for some
+  !                         fortran compilers 
+  !                         (it is not allowed according to F90 standard)
+  ! 17-Mar-2014 J. de Kloe  phase out verbosity module
+  ! 20-Mar-2014 J. de Kloe  add some logmsg calls
+  ! 02-Dec-2014 J. de Kloe  implement xml_tree_set_schema_version
+  ! 02-Jul-2015 J. de Kloe  introduce proper logging on errors
   !
   !  #]
   !  #[ Known problems/limitations:
@@ -90,7 +91,8 @@ module XML_module
                           error_allocate, error_programming, error_xml
   USE c_support, only: get_filesize
   USE Compiler_Features, only: retchar,tabchar,newline
-  USE logging, only: logmsg, log_error
+  USE logging, only: logmsg, log_error, log_warn, &
+       CheckIfFatalErrorOccurred, GetFatalError
   !  #]
   !  #[ types, variables and parameters
 
@@ -184,6 +186,7 @@ module XML_module
   logical, save :: Do_Allow_xmlns_Attr = .true.
 
   ! debug output or not
+  ! for now, this one is decoupled from the DEBUG setting in the logging module
   logical, save :: debug = .false.
 
   !  #]
@@ -275,13 +278,15 @@ contains
     error_flag = no_error
 
     if (.not. associated(xml_tree) ) then
-       print *,"problem: tree seems not associated ..."
+       call logmsg(log_error,"ERROR in delete_xml_tree: "//&
+            "xml_tree seems not associated ...")
        error_flag=error_programming
        return
     end if
 
     if (.not. xml_tree%is_root_node) then
-       print *,"problem: this node is not the root of the tree !!!"
+       call logmsg(log_error,"ERROR in delete_xml_tree: "//&
+            "this node is not the root of the tree !!!")
        error_flag=error_programming
        return
     end if
@@ -308,7 +313,7 @@ contains
 
     allocate(xml_tree, STAT=status)
     if (status .ne. 0) then
-       print *,"allocation problem in function create_xml_tree"
+       call logmsg(log_error,"Allocation error in function create_xml_tree")
        nullify(xml_tree)
        error_flag = error_allocate
        return
@@ -355,6 +360,16 @@ contains
     end if
 
     xml_node => get_xml_node(xml_tree, path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
+    if (.not. associated(xml_node)) then
+       call logmsg(log_error,"ERROR in xml_tree_add_child: "//&
+            "the xml_node pointer seems not associated...")
+       error_flag = error_programming
+       return
+    end if
     call add_child_to_node(xml_node,name,error_flag)
 
   end subroutine xml_tree_add_child
@@ -371,7 +386,8 @@ contains
     type(xml_node_type), pointer :: xml_node
     integer :: n, j, status
     logical :: text_found
-
+    character(len=50) :: txt_max_node_val_len
+    
     error_flag = no_error
 
     if (debug) then
@@ -381,16 +397,20 @@ contains
     end if
 
     if (.not. associated(xml_tree)) then
-       print *,"ERROR in xml_tree_set_string_node_value():"
-       print *,"the xml_tree pointer seems not associated..."
+       call logmsg(log_error,"ERROR in xml_tree_set_string_node_value: "//&
+            "the xml_tree pointer seems not associated...")
        error_flag = error_programming
        return
     end if
 
     xml_node => get_xml_node(xml_tree, path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
     if (.not. associated(xml_node)) then
-       print *,"ERROR in xml_tree_set_string_node_value():"
-       print *,"the xml_node pointer seems not associated..."
+       call logmsg(log_error,"ERROR in xml_tree_set_string_node_value: "//&
+            "the xml_node pointer seems not associated...")
        error_flag = error_programming
        return
     end if
@@ -414,9 +434,10 @@ contains
        END DO testtextloop
 
        if (text_found) then
-          print *,"ERROR in xml_tree_set_string_node_value: double contents !!"
-          print *,"for now, the rule is that a node with children can"
-          print *,"not have a text value..."
+          call logmsg(log_error,"ERROR in xml_tree_set_string_node_value: "//&
+               "double contents !! "//&
+               "for now, the rule is that a node with children can "//&
+               "not have a text value...")
           error_flag = error_programming
           return
        end if
@@ -432,18 +453,17 @@ contains
 
     n = len_trim(text)
 
-    !print *,"testjos: n=",n," text = [",text,"]"
-
     ! zero length is allowed, but the node should just remain empty
     ! in this case, so nothing more to do
     if (n .eq. 0) return
 
     ! check for the ee_cfi imposed maximum
     if (n .gt. max_node_val_len) then
-       print *,"Error in xml_tree_set_string_node_value:"
-       print *,"node content string should not be larger than ",&
-            max_node_val_len
-       print *,"characters (this is an ee_cfi constraint!)"
+       write(txt_max_node_val_len,*,err=999) max_node_val_len
+       call logmsg(log_error,"Error in xml_tree_set_string_node_value: "//&
+            "node content string should not be larger than "//&
+            trim(adjustl(txt_max_node_val_len))//&
+            " characters (this is an ee_cfi constraint!)")
        error_flag = error_xml
        return
     end if
@@ -458,8 +478,14 @@ contains
     ! copy the name from the string to the char array
     xml_node%value(1:n) = string2chararray(text)
 
-  end subroutine xml_tree_set_string_node_value
+    return
 
+999 call logmsg(log_error,"ERROR in xml_tree_set_string_node_value: "//&
+         "could not convert integer max_node_val_len to string.")
+    error_flag = error_programming
+    return
+    
+  end subroutine xml_tree_set_string_node_value
     !  #]
   !----------------------------------------
   ! add attributes to, or read from a node and
@@ -492,6 +518,10 @@ contains
     end if
 
     xml_node => get_xml_node(xml_tree, path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
     if (.not. associated(xml_node)) then
        error_flag = error_programming
        return
@@ -537,6 +567,10 @@ contains
     end if
 
     xml_node => get_xml_node(xml_tree, path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
     if (.not. associated(xml_node)) then
        error_flag = error_programming
        return
@@ -561,6 +595,8 @@ contains
     
     ! local variables
     type(xml_node_type), pointer :: xml_node
+    character(len=50) :: txt_len_node_value
+    character(len=50) :: txt_size_node_value
     
     error_flag = no_error
 
@@ -575,6 +611,10 @@ contains
     end if
 
     xml_node => get_xml_node(xml_tree, path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
     if (.not. associated(xml_node)) then
        error_flag = error_programming
        return
@@ -584,13 +624,16 @@ contains
     if (associated(xml_node%value)) then
        ! check whether the string fits in the available output string
        if (size(xml_node%value) .gt. len(node_value)) then
-          print *,"ERROR in xml_get_node_string:"
-          print *,"==>The value of this node does not fit in the"
-          print *,"==>provided output string !!!"
-          print *,"==>size(xml_node%value) = ",size(xml_node%value)
-          print *,"==>len(node_value)      = ",len(node_value)
-          print *,"==>path = ",trim(path)
-          print *,"trim(xml_node%value) = ",trim(chararray2string(xml_node%value))
+          write(txt_len_node_value,*,err=998) len(node_value)
+          write(txt_size_node_value,*,err=999) size(xml_node%value)
+          call logmsg(log_error,"ERROR in xml_get_node_string: "//&
+               "the value of this node does not fit in the "//&
+               "provided output string !!! "//&
+               "size(xml_node%value) = "//trim(adjustl(txt_size_node_value))//&
+               " len(node_value)      = "//trim(adjustl(txt_len_node_value))//&
+               " path = "//trim(path)//&
+               "trim(xml_node%value) = "//&
+               trim(chararray2string(xml_node%value)))
           error_flag = error_reading_file
           return
        end if
@@ -601,6 +644,18 @@ contains
 
     if (debug) print *,"trim(node_value) = ",trim(node_value)
 
+    return
+
+998 call logmsg(log_error, "ERROR in xml_node_get_string: "//&
+         "could not convert integer len(node_value) to string")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error, "ERROR in xml_node_get_string: "//&
+         "could not convert integer size(xml_node%value) to string")
+    error_flag = error_programming
+    return
+    
   end subroutine xml_node_get_string
     !  #]
   subroutine xml_check_node_exists(xml_tree,path,exists,error_flag)
@@ -627,6 +682,10 @@ contains
     exists = .true.
 
     xml_node => get_xml_node(xml_tree, path, fail_silently=.true.)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
     if (.not. associated(xml_node)) exists = .false.
 
   end subroutine xml_check_node_exists
@@ -669,12 +728,12 @@ contains
     call free_lun(fileunit)
     return
 
-999 print *,"ERROR could not open outputfile: ",trim(file_name)
+999 call logmsg(log_error,"ERROR in xml_tree_write: "//&
+         " could not open outputfile: "//trim(file_name))
     error_flag = error_opening_file
     return
 
   end subroutine xml_tree_write
-
     !  #]
   subroutine xml_load_file(filename, xml_tree, error_flag)
     !  #[
@@ -716,9 +775,9 @@ contains
     end if
     allocate(buffer(filesize),STAT=status)
     if (status .ne. 0) then
-       print *,"allocating problem in read_xml_file():"
-       print *,"could not get memory to store the comple file"
-       print *,"if this file is very big, increase the limit settings ..."
+       call logmsg(log_error,"Allocation error in read_xml_file(): "//&
+            "could not get memory to store the comple file. "//&
+            "if this file is very big, increase the limit settings ...")
        error_flag = error_allocate
        return
     end if
@@ -726,8 +785,8 @@ contains
     if (debug) print *,"opening xml file: ",trim(filename)
     fileunit = get_lun()
     if (fileunit .lt. 0) then
-       print *,"ERROR in read_xml_file():"
-       print *,"no more free fileunits seem available ..."
+       call logmsg(log_error,"ERROR in read_xml_file: "//&
+            "no more free fileunits seem available ...")
        deallocate(buffer)
        error_flag = error_reading_file
        return ! return if no fileunits available 
@@ -754,7 +813,7 @@ contains
        call read_next_element(buffer, filesize, bufferpos, text, type, &
                               error_flag)
        if (error_flag .ne. no_error) then
-          print *,"parsing error !! returning with partial result..."
+          call logmsg(log_error,"parsing error in xml_load_file!")
           deallocate(buffer)
           return
        end if
@@ -768,7 +827,7 @@ contains
        select case (type)
        case(elem_is_undefined)
           !  #[
-          print *,"undefined type !!!"
+          call logmsg(log_error,"undefined element type in xml_load_file!")
           error_flag = error_programming
           deallocate(buffer)
           return
@@ -848,10 +907,10 @@ contains
           ! check if the name of the closing tag corresponds to the opening tag
           if ( trim(text(2:)) .ne. &
                trim(get_node_name(xml_tree%last_visited_node))) then
-             print *,"ERROR while parsing XML file:"
-             print *,"closing TAG               : ",trim(text)
-             print *,"does not match opening TAG: ",&
-                  trim(get_node_name(xml_tree%last_visited_node))
+             call logmsg(log_error,"ERROR in xml_load_file while parsing "//&
+                  "XML file. Closing TAG: "//trim(text)//&
+                  " does not match opening TAG: "//&
+                  trim(get_node_name(xml_tree%last_visited_node)))
              deallocate(buffer)
              error_flag = error_xml
              return
@@ -955,7 +1014,8 @@ contains
           exit readloop
           !  #]
        case default
-          print *,"unknown type !!!"
+          call logmsg(log_error,'ERROR in xml_load_file: '//&
+               "unknown element type !")
           error_flag = error_programming
           deallocate(buffer)
           return
@@ -979,11 +1039,11 @@ contains
     error_flag = error_programming
     return
     
-998 print *,"ERROR while reading inputfile: ",trim(filename)
+998 call logmsg(log_error,"ERROR while reading inputfile: "//trim(filename))
     deallocate(buffer)
     return
 
-999 print *,"ERROR could not open inputfile: ",trim(filename)
+999 call logmsg(log_error,"ERROR could not open inputfile: "//trim(filename))
     deallocate(buffer)
     return
 
@@ -1173,9 +1233,9 @@ contains
 
     if (present(xml_scope_name))then
        if (len_trim(xml_scope_name) .eq. 0) then
-          print *,"ERROR in xml_tree_set_namespace: "
-          print *,"xml_scope_name is present but seems empty!"
-          print *,"this is not allowed."
+          call logmsg(log_error,"ERROR in xml_tree_set_namespace: "//&
+               "xml_scope_name is present but seems empty! "//&
+               "this is not allowed.")
           error_flag = error_xml
           return
        end if
@@ -1185,9 +1245,9 @@ contains
     end if
 
     if (len_trim(xml_namespace_uri) .eq. 0) then
-       print *,"ERROR in xml_tree_set_namespace: "
-       print *,"xml_namespace_uri seems empty!"
-       print *,"this is not allowed."
+       call logmsg(log_error,"ERROR in xml_tree_set_namespace: "//&
+            "xml_namespace_uri seems empty!"//&
+            "this is not allowed.")
        error_flag = error_xml
        return
     end if
@@ -1230,9 +1290,9 @@ contains
 
     if (present(xml_scope_name))then
        if (len_trim(xml_scope_name) .eq. 0) then
-          print *,"ERROR in xml_tree_set_namespace: "
-          print *,"xml_scope_name is present but seems empty!"
-          print *,"this is not allowed."
+          call logmsg(log_error,"ERROR in xml_tree_set_namespace: "//&
+               "xml_scope_name is present but seems empty! "//&
+               "this is not allowed.")
            error_flag = error_xml
            return
        end if
@@ -1273,18 +1333,18 @@ contains
     xml_root_name = get_node_name(xml_tree)
 
     if (len_trim(xml_schema_uri) .eq. 0) then
-       print *,"ERROR in xml_tree_set_schemalocation: "
-       print *,"xml_schema_uri seems empty!"
-       print *,"this is not allowed."
+       call logmsg(log_error,"ERROR in xml_tree_set_schemalocation: "//&
+            "xml_schema_uri seems empty! "//&
+            "this is not allowed.")
        error_flag = error_xml
        return
     end if
 
     if (present(xml_scope_name))then
        if (len_trim(xml_scope_name) .eq. 0) then
-          print *,"ERROR in xml_tree_set_schemalocation: "
-          print *,"xml_scope_name is present but seems empty!"
-          print *,"this is not allowed."
+          call logmsg(log_error,"ERROR in xml_tree_set_schemalocation: "//&
+               "xml_scope_name is present but seems empty! "//&
+               "this is not allowed.")
           error_flag = error_xml
           return
        end if
@@ -1320,9 +1380,9 @@ contains
     xml_root_name = get_node_name(xml_tree)
 
     if (len_trim(xml_schema_uri) .eq. 0) then
-       print *,"ERROR in xml_tree_set_no_ns_schemaloc: "
-       print *,"xml_schema_uri seems empty!"
-       print *,"this is not allowed."
+       call logmsg(log_error,"ERROR in xml_tree_set_no_ns_schemaloc: "//&
+            "xml_schema_uri seems empty! "//&
+            "this is not allowed.")
        error_flag = error_xml
        return
     end if
@@ -1364,18 +1424,18 @@ contains
     xml_root_name = get_node_name(xml_tree)
 
     if (len_trim(schemaversion) .eq. 0) then
-       print *,"ERROR in xml_tree_set_schema_version: "
-       print *,"schema_version seems empty!"
-       print *,"this is not allowed."
+       call logmsg(log_error,"ERROR in xml_tree_set_schema_version: "//&
+            "schema_version seems empty! "//&
+            "this is not allowed.")
        error_flag = error_xml
        return
     end if
 
     if (present(xml_scope_name))then
        if (len_trim(xml_scope_name) .eq. 0) then
-          print *,"ERROR in xml_tree_set_schema_version: "
-          print *,"xml_scope_name is present but seems empty!"
-          print *,"this is not allowed."
+          call logmsg(log_error,"ERROR in xml_tree_set_schema_version: "//&
+               "xml_scope_name is present but seems empty! "//&
+               "this is not allowed.")
           error_flag = error_xml
           return
        end if
@@ -1412,9 +1472,9 @@ contains
 
     if (present(xml_scope_name))then
        if (len_trim(xml_scope_name) .eq. 0) then
-          print *,"ERROR in xml_tree_set_namespace: "
-          print *,"xml_scope_name is present but seems empty!"
-          print *,"this is not allowed."
+          call logmsg(log_error,"ERROR in xml_tree_set_namespace: "//&
+               "xml_scope_name is present but seems empty! "//&
+               "this is not allowed.")
            error_flag = error_xml
            return
        end if
@@ -1452,12 +1512,12 @@ contains
 
     if ( (trim(xml_root) .ne. ee_h_name)    .and. &
          (trim(xml_root) .ne. ee_root_name)       )then
-       print *,"ERROR in xml_tree_create_header():"
-       print *,"expected the xml_root to be: ",ee_root_name
-       print *,"or:                          ",ee_h_name
-       print *,"but found: ",trim(xml_root)
-       print *,"These header routines are for reading/writing"
-       print *,"the ee_cfi xml format only !"
+       call logmsg(log_error,"ERROR in xml_tree_create_header: "//&
+            "expected the xml_root to be: "//trim(ee_root_name)//&
+            " or: "//trim(ee_h_name)//&
+            " but found: "//trim(xml_root)//&
+            " These header routines are for reading/writing "//&
+            " the ee_cfi xml format only !")
        error_flag = error_programming
        return
     end if
@@ -1552,6 +1612,10 @@ contains
     ! count how many orbit changes there are already for this path
     name = "Orbit_Change"
     n = get_nr_of_nodes(xml_tree, path, name)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
     if (debug) print *,"nr of similar nodes = ",n
     if (n .lt. 0) then
        error_flag = error_programming
@@ -1595,18 +1659,40 @@ contains
     integer,                    intent(in)  :: maxlen_text
     character(len=*),           intent(in)  :: subr_name
     character(len=maxlen_text)              :: text_out    ! result
+
+    ! local variables
+    character(len=50) :: txt_maxlen_text
+    character(len=50) :: txt_len_text_in
     
     if (len_trim(text_in) .gt. maxlen_text) then
-       print *,"WARNING in ",trim(subr_name),":"
-       print *,"available room for this element: ",maxlen_text
-       print *,"but the xml node named: ",trim(path)
-       print *,"seems to contain ",len_trim(text_in)," characters !!!"
-       print *,"Truncating it...."
+       write(txt_maxlen_text,*,err=998) maxlen_text
+       write(txt_len_text_in,*,err=999) len_trim(text_in)
+       call logmsg(log_warn,"WARNING in "//trim(subr_name)//": "//&
+            "available room for this element: "//&
+            trim(adjustl(txt_maxlen_text))//&
+            " but the xml node named: "//trim(path)//&
+            " seems to contain "//trim(adjustl(txt_len_text_in))//&
+            " characters !!!"//&
+            " Truncating it....")
        text_out = text_in(1:maxlen_text)
     ELSE
        text_out = trim(text_in)
     end if
 
+    return
+
+998 call logmsg(log_error,"ERROR in check_length_xml_item: "//&
+         "could not convert integer maxlen_text to string", &
+         SignalFatalError=.true., FatalError=error_programming)
+    text_out = text_in(1:maxlen_text)
+    return
+    
+999 call logmsg(log_error,"ERROR in check_length_xml_item: "//&
+         "could not convert integer len_trim(text_in) to string", &
+         SignalFatalError=.true., FatalError=error_programming)
+    text_out = text_in(1:maxlen_text)
+    return
+    
   end function check_length_xml_item
     !  #]
   subroutine check_string_length(text,element_name,maxlen_text,subr_name) 
@@ -1615,12 +1701,21 @@ contains
     character(len=*),           intent(in)  :: element_name
     integer,                    intent(in)  :: maxlen_text
     character(len=*),           intent(in)  :: subr_name
+
+    ! local variables
+    character(len=50) :: txt_maxlen_text
+    character(len=50) :: txt_len_text
+
+    write(txt_maxlen_text,*) maxlen_text
+    write(txt_len_text,*) len_trim(text)
     
     if (len_trim(text) .gt. maxlen_text) then
-       print *,"WARNING in ",trim(subr_name),":"
-       print *,"available room for this element: ",maxlen_text
-       print *,"but the element named: ",trim(element_name)
-       print *,"seems to contain ",len_trim(text)," characters !!!"
+       call logmsg(log_warn,"WARNING in "//trim(subr_name)//": "//&
+            "available room for this element: "//&
+            trim(adjustl(txt_maxlen_text))//&
+            "but the element named: "//trim(element_name)//&
+            "seems to contain "//trim(adjustl(txt_len_text))//&
+            " characters !")
     end if
 
   end subroutine check_string_length
@@ -1832,7 +1927,9 @@ contains
     character(len=1) :: inp_char
     integer          :: i, j, n, startpos, endpos, text_len
     logical          :: text_found
-
+    character(len=50) :: txt_len_text
+    character(len=50) :: txt_text_len
+    
     error_flag   = no_error
     text(:)      = ' '
     element_type = elem_is_undefined
@@ -1857,7 +1954,8 @@ contains
 
     select case (inp_char)
     case('>')
-       print *,"parsing problem"
+       call logmsg(log_error,"parsing error in read_next_element: "//&
+            "unexpected > character detected.")
        error_flag = error_reading_file
        return
     case('<')
@@ -1871,7 +1969,7 @@ contains
                   (buffer(j) .ne. retchar) .and. &
                   (buffer(j) .ne. newline)      ) then
                 text_found = .true.
-                !print *,"char ",buffer(j)," has code: ",ichar(buffer(j))
+                !print *,"DEBUG: char ",buffer(j)," has code: ",ichar(buffer(j))
                 exit testtextloop
              end if
           END DO testtextloop
@@ -1885,6 +1983,7 @@ contains
        if (text_found) then
           startpos = bufferpos
           endpos   = i-1
+          ! debug:
           !print *,"a piece of node text was found"
           !print *,"startpos = ",startpos," endpos = ",endpos
           !print *,"buffer(start:endpos) = [",buffer(startpos:endpos),"]"
@@ -1898,7 +1997,8 @@ contains
           ! define the node name, and all attributes belonging to it
           scanloop2: DO
              if (i .gt. buffersize) then
-                print *,"parsing problem"
+                call logmsg(log_error,"parsing error in read_next_element: "//&
+                     "could not find matching > character.")
                 error_flag = error_reading_file
                 return
              end if
@@ -1911,31 +2011,33 @@ contains
        end if
        
     case default
-       print *,"this should never be reached"
-       print *,"parsing problem"
+       call logmsg(log_error,"parsing error in read_next_element: "//&
+            "this point should never be reached")
        error_flag = error_reading_file
        return
     end select
 
     ! report the found text
-    !print *,"startpos, endpos = ",startpos, endpos
+    !print *,"DEBUG: startpos, endpos = ",startpos, endpos
     text_len = endpos-startpos+1
 
     if (text_len .gt. len(text)) then
-       print *,"parsing problem"
-       print *,"this text/tag section is larger than the text variable"
-       print *,"used by the SimpleXML module (in subroutine read_next_element)"
-       print *,"Probably something is wrong with this XML file..."
-       print *,"len(text) = ",len(text)
-       print *,"len(text/tag section) = ",text_len
-       print *,"found text/tag section: ["//&
-            chararray2string(buffer(startpos:endpos))//"]"
+       write(txt_len_text,*,err=998) len(text)
+       write(txt_text_len,*,err=999) text_len
+       call logmsg(log_error,"Parsing error in read_next_element: "//&
+            "this text/tag section is larger than the text variable "//&
+            "used by the SimpleXML module. "//&
+            "Probably something is wrong with this XML file... "//&
+            "len(text) = "//trim(adjustl(txt_len_text))//&
+            " len(text/tag section) = "//trim(adjustl(txt_text_len))//&
+            " found text/tag section: ["//&
+            chararray2string(buffer(startpos:endpos))//"]")
        error_flag = error_xml
        return
     end if
 
     text = chararray2string(buffer(startpos:endpos))
-    !print *,"text = ",trim(text)       
+    !print *,"DEBUG: text = ",trim(text)       
 
     ! see what type this is
     if (text_found) then
@@ -1952,9 +2054,10 @@ contains
           element_type = elem_is_comment
           ! double check
           if (text(text_len-1:text_len) .ne. '--') then
-             print *,"parsing problem: xml comment starting with '<!--' found"
-             print *,"but it seems not closed with a proper '-->' "
-             print *,"trim(text) = [",trim(text),"]"
+             call logmsg(log_error,"Parsing error in read_next_element: "//&
+                  "xml comment starting with '<!--' found "//&
+                  "but it seems not closed with a proper '-->' "//&
+                  "trim(text) = ["//trim(text)//"]")
              error_flag = error_reading_file
              return
           end if
@@ -1973,6 +2076,16 @@ contains
 
     return
 
+998 call logmsg(log_error, "Error in read_next_element: "//&
+         "could not convert integer len(text) to string")
+    error_flag = error_programming
+    return
+    
+999 call logmsg(log_error, "Error in read_next_element: "//&
+         "could not convert integer text_len to string")
+    error_flag = error_programming
+    return
+    
   end subroutine read_next_element
     !  #]
   subroutine split_node_text(text, node_text, remaining_text)
@@ -2046,9 +2159,9 @@ contains
     pos_space = i
     
     if (pos_equal .eq. -1) then
-       print *,"ERROR: an attribute should contain a = sign"
-       print *,"followed by its value, but this seems not the case here..."
-       print *,"attr = ",trim(text)
+       call logmsg(log_error,"ERROR: an attribute should contain a = sign "//&
+            "followed by its value, but this seems not the case here. "//&
+            "attr = ["//trim(text)//"]")
     end if
 
     if (pos_space .le. len_trim(text)) then
@@ -2290,7 +2403,8 @@ contains
 
     ! local variables
     integer :: status
-
+    character(len=50) :: txt_max_node_name_len
+    
     error_flag = no_error
 
     if (.not. associated(node)) then
@@ -2300,11 +2414,12 @@ contains
 
     ! check for the ee_cfi imposed maximum
     if (len_trim(name) .gt. max_node_name_len) then
-       print *,"Error in set_node_name:"
-       print *,"node name string should not be larger than ",&
-            max_node_name_len
-       print *,"characters (this is an ee_cfi constraint!)"
-       print *,"name = ["//trim(name)//"]"
+       write(txt_max_node_name_len,*,err=999) max_node_name_len
+       call logmsg(log_error,"Error in set_node_name: "//&
+            "node name string should not be larger than "//&
+            trim(adjustl(txt_max_node_name_len))//&
+            " characters (this is an ee_cfi constraint!). "//&
+            "name = ["//trim(name)//"]")
        error_flag = error_xml
        return
     end if
@@ -2326,6 +2441,13 @@ contains
 
     ! copy the name from the string to the char array
     node%name = string2chararray(name)
+
+    return
+
+999 call logmsg(log_error,"ERROR in set_node_name: "//&
+         "could not convert integer max_node_name_len to string")
+    error_flag = error_programming
+    return
     
   end subroutine set_node_name
     !  #]
@@ -2362,7 +2484,8 @@ contains
 
     character(len=256), save :: allowed_char_string
     logical,            save :: first_call = .true.
-
+    character(len=50) :: txt_pos
+    
     if (first_call) then
        ! this needs just to be converted once
        allowed_char_string = chararray2string(allowed_chars)
@@ -2374,15 +2497,24 @@ contains
     pos = verify(trim(name),trim(allowed_char_string))
     if (pos .ne. 0) then
        ! some illegal character appears to be present !!!
-       print *,"ERROR in check_xml_node_name: an illegal character seems to"
-       print *,"be present in this name:"
-       print *,"name = ",trim(name)
-       print *,"pos = ",pos," name(pos:pos)=",name(pos:pos)
-       print *,"allowed_chars = ",allowed_chars
+       write(txt_pos,*,err=999) pos
+       call logmsg(log_error,"ERROR in check_xml_node_name: "//&
+            "an illegal character seems to be present in this name: "//&
+            "name = ["//trim(name)//"] "//&
+            "pos = "//trim(adjustl(txt_pos))//&
+            " name(pos:pos)="//name(pos:pos)//&
+            "allowed_chars = "//chararray2string(allowed_chars))
        error_flag = error_programming
        return
     end if
 
+    return
+
+999 call logmsg(log_error,"ERROR in check_xml_node_name: "//&
+         "could not convert integer pos to string")
+    error_flag = error_programming
+    return
+    
   end subroutine check_xml_node_name
     !  #]
   subroutine check_xml_attr_name(attr_name, error_flag)
@@ -2401,7 +2533,8 @@ contains
             'n','o','p','q','r','s','t','u','v','w','x','y','z' /)
     character(len=256), save :: allowed_char_string
     logical,            save :: first_call = .true.
-
+    character(len=50) :: txt_pos
+    
     if (first_call) then
        ! this needs just to be converted once
        allowed_char_string = chararray2string(allowed_chars)
@@ -2426,17 +2559,27 @@ contains
     pos = verify(trim(attr_name),trim(allowed_char_string))
     if (pos .ne. 0) then
        ! some illegal character appears to be present !!!
-       print *,"ERROR in check_xml_attr_name: an illegal character seems to"
-       print *,"be present in this attribute name:"
-       print *,"attr_name = ",trim(attr_name)
-       print *,"pos = ",pos," attr_name(pos:pos)=",attr_name(pos:pos)
-       print *,"allowed_chars = ",allowed_chars
-       print *,"remember that is is a ee_cfi convention to use only"
-       print *,"lowercase letters in attribute names ..."
+       write(txt_pos,*,err=999) pos
+       call logmsg(log_error,"ERROR in check_xml_attr_name: "//&
+            "an illegal character seems to "//&
+            "be present in this attribute name: "//&
+            "attr_name = ["//trim(attr_name)//"] "//&
+            "pos = "//trim(adjustl(txt_pos))//&
+            " attr_name(pos:pos) = ["//attr_name(pos:pos)//"] "//&
+            "allowed_chars = "//chararray2string(allowed_chars)//&
+            " remember that it is a ee_cfi convention to use only "//&
+            "lowercase letters in attribute names ...")
        error_flag = error_programming
        return
     end if
 
+    return
+
+999 call logmsg(log_error, "ERROR in check_xml_attr_name: "//&
+         "could not convert integer pos to string")
+    error_flag = error_programming
+    return
+    
   end subroutine check_xml_attr_name
     !  #]
   function chararray2string(chararray) result(text)
@@ -2522,14 +2665,15 @@ contains
     if (associated(this_node)) then
        xml_tree%last_visited_node => this_node%parent
     ELSE
-       print *,"ERROR: last_vsited_node was not set !!!"
+       call logmsg(log_error,"ERROR in step_to_parent: "//&
+            "last_visited_node was not set !!!")
        error_flag = error_programming
        return       
     end if
     
   end subroutine step_to_parent
     !  #]
-  recursive function  get_xml_node(xml_node, path, fail_silently) &
+  recursive function get_xml_node(xml_node, path, fail_silently) &
        result(found_xml_node)
     !  #[
     ! find the node belonging to the first element of the path
@@ -2545,23 +2689,32 @@ contains
     logical :: final_tag, do_fail_silently
     type(xml_node_type), pointer :: this_node
     type(xml_node_type), pointer :: root_node
-
+    character(len=50) :: txt_max_path_len
+    character(len=50) :: txt_len_path
+    
     do_fail_silently = .false.
     if (present(fail_silently)) do_fail_silently = fail_silently
 
+    nullify(found_xml_node)
+    
     if (.not. associated(xml_node)) then
-       print *,"ERROR in get_xml_node: input node seems not associated !!!"
+       call logmsg(log_error,"ERROR in get_xml_node: "//&
+            "input node seems not associated !!!")
        nullify(found_xml_node)
        return
     end if
 
     ! check for the ee_cfi imposed maximum
     if (len_trim(path) .gt. max_path_len) then
-       print *,"Error in get_xml_node:"
-       print *,"path names should not be larger than ",max_path_len
-       print *,"characters (this is an ee_cfi constraint!)"
-       print *,"The current path is: ["//trim(path)//"]"
-       print *,"and seems to have ",len_trim(path)," characters ..."
+       write(txt_max_path_len,*,err=997) max_path_len
+       write(txt_len_path,*,err=998) len_trim(path)
+       call logmsg(log_error,"Error in get_xml_node: "//&
+            "path names should not be larger than "//&
+            trim(adjustl(txt_max_path_len))//&
+            " characters (this is an ee_cfi constraint!) "//&
+            "The current path is: ["//trim(path)//"] "//&
+            "and seems to have "//trim(adjustl(txt_len_path))//&
+            " characters ...")
        nullify(found_xml_node)
        return
     end if
@@ -2575,8 +2728,9 @@ contains
        if (debug) print *,"path seems to start with a slash !"
        n1 = 2
        if (.not. xml_node%is_root_node) then
-          print *,"ERROR in get_xml_node: path starts with a slash"
-          print *,"buth the given xml_node is not root !!!"
+          call logmsg(log_error,"ERROR in get_xml_node: "//&
+               "path starts with a slash "//&
+               "buth the given xml_node is not root !!!")
           nullify(found_xml_node)
           return
        end if
@@ -2623,8 +2777,8 @@ contains
                print *,"last visited node [1] = ", &
                         trim(get_node_name(this_node))
           if (.not. associated(this_node)) then
-             print *,"ERROR in get_xml_node() !!!"
-             print *,"root_node%last_visited_node was not yet defined !!!"
+             call logmsg(log_error,"ERROR in get_xml_node: "//&
+                  "root_node%last_visited_node was not yet defined!")
              nullify(found_xml_node)
              return
           end if
@@ -2648,7 +2802,8 @@ contains
              found_xml_node => this_node
              return
           ELSE
-             print *,"ERROR, this code should never be reached ..."
+             call logmsg(log_error,"ERROR in get_xml_node: "//&
+                  "this code should never be reached ...")
              nullify(found_xml_node)
              return
           end if
@@ -2695,8 +2850,8 @@ contains
             print *,"last visited node [3] = ", &
                     trim(get_node_name(this_node))
        if (.not. associated(this_node)) then
-          print *,"ERROR in get_xml_node() !!!"
-          print *,"root_node%last_visited_node was not yet defined !!!"
+          call logmsg(log_error,"ERROR in get_xml_node: "//&
+               "root_node%last_visited_node was not yet defined!")
           nullify(found_xml_node)
           return
        end if
@@ -2719,8 +2874,8 @@ contains
                print *,"last visited node [4] = ", &
                        trim(get_node_name(this_node))
           if (.not. associated(this_node)) then
-             print *,"ERROR in get_xml_node() !!!"
-             print *,"root_node%last_visited_node was not yet defined !!!"
+             call logmsg(log_error,"ERROR in get_xml_node: "//&
+                  "root_node%last_visited_node was not yet defined!")
              nullify(found_xml_node)
              return
           end if
@@ -2783,9 +2938,10 @@ contains
        ! this is not the right one, so try the next sibling
        if (.not. associated(this_node%next_sibling)) then
           if (.not. do_fail_silently) then
-             print *,"ERROR in get_xml_node: tag not found !!!"
-             print *,"requested tag: ",trim(tag)
-             print *,"requested path: ",trim(path)
+             call logmsg(log_error,"ERROR in get_xml_node: tag not found! "//&
+                  "requested tag: ["//trim(tag)//"] "//&
+                  "requested path: ["//trim(path)//"]",&
+                  SignalFatalError=.true., FatalError=error_xml)
           end if
           nullify(found_xml_node)
           return
@@ -2801,8 +2957,9 @@ contains
     else
        if (.not. associated(this_node%first_child)) then
           if (.not. do_fail_silently) then
-             print *,"ERROR in get_xml_node: tag not found !!!"
-             print *,"requested tag: ...",trim(path)
+             call logmsg(log_error,"ERROR in get_xml_node: tag not found! "//&
+                  "requested tag: ["//trim(path)//"]",&
+                  SignalFatalError=.true., FatalError=error_xml)
           end if
           nullify(found_xml_node)
           return
@@ -2815,7 +2972,19 @@ contains
 
     return
 
-999 print *,"ERROR while reading integer from string: ",trim(tag(i+1:n-1))
+997 call logmsg(log_error,"ERROR in get_xml_node: "//&
+         "could not convert integer max_path_len to string", &
+         SignalFatalError=.true.,FatalError=error_xml)
+    return
+    
+998 call logmsg(log_error,"ERROR in get_xml_node: "//&
+         "could not convert integer len_trim(path) to string", &
+         SignalFatalError=.true.,FatalError=error_xml)
+    return
+    
+999 call logmsg(log_error,"ERROR in get_xml_node: "//&
+         "while reading integer from string: ["//trim(tag(i+1:n-1))//"]", &
+         SignalFatalError=.true.,FatalError=error_programming)
     nullify(found_xml_node)
     return
 
@@ -2949,7 +3118,9 @@ contains
     integer                       :: status
     logical                       :: add_at_the_end
     character(len=max_str_len)    :: tmp_path
-
+    character(len=50) :: txt_max_attr_name_len
+    character(len=50) :: txt_max_attr_val_len
+    
     error_flag = no_error
 
     if (.not. associated(xml_node)) then
@@ -2972,20 +3143,22 @@ contains
 
     ! check for the ee_cfi imposed maximum
     if (len_trim(attr_name) .gt. max_attr_name_len) then
-       print *,"Warning in add_attr_to_node:"
-       print *,"attribute name string should not be larger than ",&
-            max_attr_name_len
-       print *,"characters (this is an ee_cfi constraint!)"
+       write(txt_max_attr_name_len,*,err=999) max_attr_name_len
+       call logmsg(log_warn,"Warning in add_attr_to_node: "//&
+            "attribute name string should not be larger than "//&
+            trim(adjustl(txt_max_attr_name_len))//&
+            " characters (this is an ee_cfi constraint!)")
        error_flag = error_xml
        return
     end if
 
     ! check for the ee_cfi imposed maximum
     if (len_trim(attr_value) .gt. max_attr_val_len) then
-       print *,"Warning in add_attr_to_node:"
-       print *,"attribute value string should not be larger than ",&
-            max_attr_val_len
-       print *,"characters (this is an ee_cfi constraint!)"
+       write(txt_max_attr_val_len,*,err=999) max_attr_val_len
+       call logmsg(log_warn,"Warning in add_attr_to_node: "//&
+            "attribute value string should not be larger than "//&
+            trim(adjustl(txt_max_attr_val_len))//&
+            " characters (this is an ee_cfi constraint!)")
        error_flag = error_xml
        return
     end if
@@ -3001,9 +3174,10 @@ contains
        end if
 
        if (trim(attr_name) .eq. trim(chararray2string(this_attr%name))) then
-          print *,"ERROR in add_attr_to_node: a node cannot have two"
-          print *,"attributes with identical name ..."
-          print *,"node name: ",trim(chararray2string(xml_node%name))
+          call logmsg(log_error,"ERROR in add_attr_to_node: "//&
+               "a node cannot have two attributes with identical name ..."//&
+               " node name: ["//trim(chararray2string(xml_node%name))//&
+               " attr name: ["//trim(attr_name))
 
           ! try to retrieve the path to be printed in this error msg
           tmp_path = trim(chararray2string(xml_node%name))
@@ -3015,12 +3189,13 @@ contains
                   "%"//trim(tmp_path)
              this_xml_node => this_xml_node%parent
           end do
-          print *,"path of the problematic xml node: ",trim(tmp_path)
-          print *,"new attribute name: ",trim(attr_name)
-          print *,"added attribute name: ",&
-               trim(chararray2string(this_attr%name))
-          print *,"added attribute value: ",&
-               trim(chararray2string(this_attr%value))
+          call logmsg(log_error,"ERROR in add_attr_to_node: "//&
+               "path of the problematic xml node: "//trim(tmp_path)//&
+               " new attribute name: ["//trim(attr_name)//"] "//&
+               " added attribute name: ["//&
+               trim(chararray2string(this_attr%name))//"] "//&
+               "added attribute value: "//&
+               trim(chararray2string(this_attr%value)))
           error_flag = error_programming
           return
        end if
@@ -3074,6 +3249,13 @@ contains
     ! done
     if (debug) print *,"attribute successfully added"
 
+    return
+
+999 call logmsg(log_error,"ERROR in add_attr_to_node: "//&
+         "could not convert integer attr_name_len to string")
+    error_flag = error_programming
+    return
+    
   end subroutine add_attr_to_node
     !  #]
   subroutine get_attr_value_from_node(xml_node,attr_name,attr_value,&
@@ -3127,10 +3309,11 @@ contains
              return
           end if
        end if
-       print *,"ERROR in get_attr_value_from_node():"
-       print *,"==>could not find an attribute with name: ",trim(attr_name)
-       print *,"in this node."
-       print *,"trim(xml_node%name) = ",trim(chararray2string(xml_node%name))
+       call logmsg(log_error,"ERROR in get_attr_value_from_node: "//&
+            "could not find an attribute with name: ["//trim(attr_name)//&
+            "] in this node. "//&
+            "trim(xml_node%name) = ["//trim(chararray2string(xml_node%name))//&
+            "]")
        error_flag = error_reading_file
        return
     end if

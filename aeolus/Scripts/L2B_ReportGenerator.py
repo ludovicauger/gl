@@ -93,6 +93,10 @@
 #   05-Mar-2015 J. de Kloe   ensure all variables have default values,
 #                            even when running without joborder file and
 #                            fix mergen of the 2 temp files
+#   07-Jul-2015 M. Rennie    Same additional changes requested by AE-IPF-194
+#   08-Jul-2015 J. de Kloe   implement insertion of JobOrder as nodes
+#                            in stead of using a CDATA section
+#   14-Jul-2015 J. de Kloe   ensure python2.6 compatibility
 #
 # General remark:
 #         the "#  #[" and "#  #]" marks are used by the folding feature of the
@@ -169,9 +173,9 @@ class MyElement(minidom.Element):
 
         for a_name in a_names:
             # write the attributes
-            writer.write(" %s='" % a_name)
+            writer.write(" %s=\"" % a_name)
             minidom._write_data(writer, attrs[a_name].value)
-            writer.write("'")
+            writer.write("\"")
 
         if self.childNodes:
             if (self.childNodes[0].nodeType == minidom.Node.TEXT_NODE):
@@ -517,14 +521,71 @@ def CheckInputFile(File,txt):
                    "Please make sure this file exists and is readable\n"+\
                    "before calling the ReportGenerator.")
     #  #]
+def replace_node_instances(node):
+    #  #[
+    if node.nodeType == minidom.Node.TEXT_NODE:
+        new_node = MyText()
+        new_node.nodeValue = node.nodeValue
+    elif node.nodeType == minidom.Node.ELEMENT_NODE:
+        new_node = MyElement(node.tagName)
+        # print 'node: ',node.__dict__
+        for attr in node._attrs:
+            value = node.getAttribute(attr)
+            # print 'adding attribute: ', attr,':',value
+            new_node.setAttribute(attr, value)
+        new_node.localName  = node.localName
+
+        for childNode in node.childNodes:
+            newChild = replace_node_instances(childNode)
+            new_node.appendChild(newChild)
+    elif node.nodeType == minidom.Node.COMMENT_NODE:
+        new_node=node
+    else:
+        print 'unhandled node type',node.nodeType
+        sys.exit(1)
+        
+    return new_node
+    #  #]
+def remove_blank_nodes(node):
+    #  #[
+    #inspired on:
+    #http://stackoverflow.com/questions/3310614/remove-whitespaces-in-xml-string
+    nodesToRemove = []
+    nodeToBeStripped = False
+    for childNode in node.childNodes:
+        if childNode.nodeType == minidom.Node.TEXT_NODE:
+            # remove excess whitespace for all fields
+            childNode.nodeValue = childNode.nodeValue.strip()
+            # remove empty nodes if they contain just whitespace
+            if childNode.nodeValue.strip() == '':
+                nodesToRemove.append(childNode)
+        # only remove empty text nodes if not a leaf node
+        # (i.e. a child element exists)
+        if childNode.nodeType == minidom.Node.ELEMENT_NODE:
+            nodeToBeStripped = True
+
+    # remove flagged text nodes
+    if nodeToBeStripped:
+        for childNode in nodesToRemove:
+            node.removeChild(childNode)
+
+    # recurse if needed
+    for childNode in node.childNodes:
+        if childNode.nodeType == minidom.Node.ELEMENT_NODE:
+            remove_blank_nodes(childNode)
+    #  #]
 def ParseJobOrder(JobOrderFile):
     #  #[
     try:
-        xmldoc = minidom.parse(JobOrderFile).documentElement
+        #xmldoc = minidom.parse(JobOrderFile).documentElement
+        xmlcomment = minidom.parse(JobOrderFile).childNodes[0]
+        xmldoc = minidom.parse(JobOrderFile).childNodes[1]
     except:
         RaiseError("error while parsing JobOrderFile: "+JobOrderFile+"\n"+
                    "This file seems not to have proper xml formatting!")
-    return xmldoc
+    xmldoc = replace_node_instances(xmldoc)
+    remove_blank_nodes(xmldoc)
+    return xmlcomment, xmldoc
     #  #]
 def JobOrderExtractConfSettings(xmldoc,L2AorL2BorL2C):
     #  #[
@@ -974,7 +1035,17 @@ def WriteToXmlFile(node, file_object, indent="  "):
         # ignore the encoding settings, and just always use 'UTF-8'
         # because this encoding causes compatibility problems when
         # used with python 2.2
-        file_object.write(node.toprettyxml(indent,newl="\n"))
+
+        #file_object.write(node.toprettyxml(indent,newl="\n"))
+
+        # replaced by:
+        # borrowed from: http://stackoverflow.com/questions/749796/
+        #                pretty-printing-xml-in-python
+        #                (comment of Jul 29 '10 at 22:18 by nbolton)
+        # unly usefull for python2.6.x or older
+        uglyXml = node.toprettyxml(indent,newl="\n")
+        prettyXml = text_re.sub('>\g<1></', uglyXml)
+        file_object.write(prettyXml)
             
     # alternative without any indentations or newlines
     #file_object.write(node.toxml())
@@ -991,7 +1062,7 @@ def WriteToXmlFile(node, file_object, indent="  "):
 # and I'll keep a separate version number for this RepGen script for now
 # Note that the Task_Version in the JobOrder file should correspond to this
 # version number, otherwise a warning will be issued
-ScriptVersion = "00.35" # CheckVersionTag [please leave this tag here]
+ScriptVersion = "00.36" # CheckVersionTag [please leave this tag here]
 FileClass     = "TEST"  # only used in case the script is run without JobOrder
 L2AorL2BorL2C = "L2B"   # only used in case the script is run without JobOrder
 IFS_Mode      = False
@@ -1023,6 +1094,24 @@ JO_ProcStation        = "[undefined]" # <IPF_Conf><Processing_Station>
 
 # get the current gmt date-time value
 CurrentDateTime = GetCurrentDateTime()
+
+# regular expression used by WriteToXmlFile
+text_re = re.compile("""
+>               # end of the preceeding start-tag
+\n\s+           # a newline optionally followed by whitespace
+([^<>\s].*?)    # not <,> or whitespace, followed by text of at least 1
+                # character, possibly including newlines
+\n\s+           # a newline optionally followed by whitespace
+</              # start of the following end-tag
+""", re.DOTALL + re.VERBOSE)
+# re.DOTALL:
+# Makes the '.' special character match any character at all, including
+# a newline; without this flag, '.' will match anything except a newline.
+# re.VERBOSE
+# This flag allows you to write regular expressions that look nicer.
+# Whitespace within the pattern is ignored.
+#text_re = re.compile('>\n\s+([^<>\s].*?)\n\s+</', re.DOTALL)
+
 #  #]
 #  #[ define the regexp pattern to use for splitting and filtering
 
@@ -1094,7 +1183,7 @@ if (UseJobOrder):
     # do some sanity tests on the input file (existence, read permission etc.)
     CheckInputFile(JobOrderFile,"JobOrderFile")
     # parse the xml
-    xmldoc = ParseJobOrder(JobOrderFile)
+    xmlcomment, xmldoc = ParseJobOrder(JobOrderFile)
 
     # remark: the ProductReportFileName field in the Output block of the
     # report generator should actually contain the specification of the
@@ -1283,7 +1372,7 @@ FHsource.appendChild(SourceCreationDate)
 SourceSystemValue  = JO_ProcStation
 TaskName = "IPF2_REP_GEN"
     
-SourceCreatorValue        = JO_ProcessorName+"/"+TaskName
+SourceCreatorValue        = JO_ProcessorName #+"/"+TaskName
 if (JO_Version=="[undefined]"):
     SourceCreatorVersionValue = ScriptVersion
 else:
@@ -1541,10 +1630,12 @@ DumpJobOrder = doc.createElement("Job_Order")
 Ipf_Proc.appendChild(DumpJobOrder)
 if (UseJobOrder):
     StoreJobOrderFile = open(JobOrderFile,'r')
-    JobOrderDump=StoreJobOrderFile.read()
+    CommentNode, JobOrderNodes = ParseJobOrder(JobOrderFile)
+    DumpJobOrder.appendChild(CommentNode)
+    DumpJobOrder.appendChild(JobOrderNodes)
 else:
     JobOrderDump="[no joborder available]"
-DumpJobOrder.appendChild(doc.createCDATASection(JobOrderDump))
+    DumpJobOrder.appendChild(doc.createCDATASection(JobOrderDump))
 
 # write the result to a temp file
 file_temp_2 = ProductDir+"report.temp2"

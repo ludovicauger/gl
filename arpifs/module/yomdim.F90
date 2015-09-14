@@ -143,7 +143,7 @@ INTEGER(KIND=JPIM) :: NUMCP
 
 END TYPE TDIM
 
-TYPE(TDIM), POINTER :: YRDIM => NULL()
+!!TYPE(TDIM), POINTER :: YRDIM => NULL() !! now obsolete
 
 !     ------------------------------------------------------------------
 

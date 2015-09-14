@@ -139,7 +139,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FANDAX_MT64
 
 
 
@@ -161,7 +161,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FANDAX_MT64                     &
 &           (FA, KREP, KNUMER, KDATEF)
 
-END SUBROUTINE
+END SUBROUTINE FANDAX64
 
 SUBROUTINE FANDAX                &
 &           (KREP, KNUMER, KDATEF)
@@ -180,7 +180,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FANDAX_MT                       &
 &           (FA, KREP, KNUMER, KDATEF)
 
-END SUBROUTINE
+END SUBROUTINE FANDAX
 
 SUBROUTINE FANDAX_MT                 &
 &           (FA, KREP, KNUMER, KDATEF)
@@ -207,7 +207,7 @@ CALL FANDAX_MT64                     &
 KREP       = INT (      IREP, JPLIKM)
 KDATEF     = INT (    IDATEF, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FANDAX_MT
 
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  

@@ -254,8 +254,8 @@ contains
          call program_abort(error_flag,"InitReadRBCfileModule")
 
     ! read all datablocks
-    call logmsg(log_progress,"Load_Rayl_Brill_Tables: Attempting to read RBC_DS from file"//&
-                             trim(filename))
+    call logmsg(log_progress,"Load_Rayl_Brill_Tables: Attempting to "//&
+         "read RBC_DS from file: "//trim(filename))
 
     call ReadRBCfile(RBC, filename, error_flag)
     IF (error_flag .ne. no_error) return

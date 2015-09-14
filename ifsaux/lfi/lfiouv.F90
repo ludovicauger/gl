@@ -1187,7 +1187,7 @@ ENDIF
 
 END SUBROUTINE CLOSEC
 
-END SUBROUTINE
+END SUBROUTINE LFIOUV_FORT
 
 
 
@@ -1218,7 +1218,7 @@ CALL LFIOUV_MT64                                               &
 &           (LFI, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES, KNBARP, KNBARI)
 
-END SUBROUTINE
+END SUBROUTINE LFIOUV64
 
 SUBROUTINE LFIOUV                                        &
 &           (KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
@@ -1246,7 +1246,7 @@ CALL LFIOUV_MT                                                &
 &           (LFI, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES, KNBARP, KNBARI)
 
-END SUBROUTINE
+END SUBROUTINE LFIOUV
 
 SUBROUTINE LFIOUV_MT                                          &
 &           (LFI, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
@@ -1289,7 +1289,7 @@ IF (KNUMER == 0) THEN
   KNUMER = INT (    INUMER, JPLIKM)
 ENDIF
 
-END SUBROUTINE
+END SUBROUTINE LFIOUV_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

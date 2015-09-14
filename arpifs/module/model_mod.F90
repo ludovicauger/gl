@@ -76,7 +76,6 @@ USE PTRGPPC     , ONLY : TPTRGPPC
 USE PTRSLB1     , ONLY : TPTRSLB1
 USE PTRSLB2     , ONLY : TPTRSLB2
 USE PTRSLB15    , ONLY : TPTRSLB15
-USE YOMOPH      , ONLY : TOPH
 USE YOMPRAD     , ONLY : RADIATION_GRID_STRUCT
 USE YOMCSGEOM   , ONLY : TCSGEOM
 USE YOMGSGEOM   , ONLY : TGSGEOM
@@ -92,6 +91,27 @@ USE YOE_MCICA   , ONLY : TEMCICA
 USE YOMTRC      , ONLY : TTRC
 USE YOMSPHYHIST , ONLY : SPHYS_HIST_TYPE
 USE SPNG_MOD    , ONLY : TSPNG
+! ALADIN modules and structures 
+USE YEMDIM      , ONLY : TEDIM
+USE YEMDYN      , ONLY : TEDYN
+USE YEMGEO      , ONLY : TEGEO
+USE YEMGSL      , ONLY : TEGSL
+USE YEMMP       , ONLY : TEMMP
+! Physic modules and structures
+USE YOMCVMNH    , ONLY : TCVMNH
+USE YOMPHY      , ONLY : TPHY
+USE YOMPHY0     , ONLY : TPHY0
+USE YOMPHY1     , ONLY : TPHY1
+USE YOMPHY2     , ONLY : TPHY2
+USE YOMPHY3     , ONLY : TPHY3
+USE YOMPHYDS    , ONLY : TPHYDS
+USE YOMTOPH     , ONLY : TTOPH
+USE YOMVDOZ     , ONLY : TVDOZ
+USE YOMSIMPHL   , ONLY : TSIMPHL
+USE YOMARPHY    , ONLY : TARPHY
+USE YOMPARAR    , ONLY : TPARAR
+USE YOMMSE      , ONLY : TMSE
+USE YOMLOUIS    , ONLY : TLOUIS
 
 IMPLICIT NONE
 PRIVATE
@@ -164,7 +184,6 @@ TYPE, PUBLIC :: MODEL
   TYPE(TPTRSLB1)                 :: YRPTRSLB1
   TYPE(TPTRSLB2)                 :: YRPTRSLB2
   TYPE(TPTRSLB15)                :: YRPTRSLB15
-  TYPE(TOPH)                     :: YROPH
   TYPE(RADIATION_GRID_STRUCT)    :: RADGRID
   TYPE(TGSGEOM), POINTER         :: YRAD_GSGEOM(:) => NULL()
   TYPE(TERDI)                    :: YRERDI
@@ -183,10 +202,32 @@ TYPE, PUBLIC :: MODEL
   TYPE(TTRC)                     :: YRTRC
   TYPE(SPHYS_HIST_TYPE), POINTER :: GPHIST(:) => NULL()
   TYPE(TSPNG)                    :: YRSPNG
+! ALADIN modules and structures 
+  TYPE(TEDIM)                    :: YREDIM
+  TYPE(TEDYN)                    :: YREDYN
+  TYPE(TEGEO)                    :: YREGEO
+  TYPE(TEGSL)                    :: YREGSL
+  TYPE(TEMMP)                    :: YREMP
+! Physic modules and structures
+  TYPE(TCVMNH)                   :: YRCVMNH
+  TYPE(TPHY)                     :: YRPHY
+  TYPE(TPHY0)                    :: YRPHY0
+  TYPE(TPHY1)                    :: YRPHY1
+  TYPE(TPHY2)                    :: YRPHY2
+  TYPE(TPHY3)                    :: YRPHY3
+  TYPE(TPHYDS)                   :: YRPHYDS
+  TYPE(TTOPH)                    :: YRTOPH
+  TYPE(TVDOZ)                    :: YRVDOZ
+  TYPE(TSIMPHL)                  :: YRSIMPHL
+  TYPE(TARPHY)                   :: YRARPHY
+  TYPE(TPARAR)                   :: YRPARAR
+  TYPE(TMSE)                     :: YRMSE
+  TYPE(TLOUIS)                   :: YRLOUIS
+
 END TYPE MODEL
 
-PUBLIC :: MODEL_SET, MODEL_UNSET, MODEL_CREATE, MODEL_DELETE, &
- & MODEL_INIT,   MODEL_STEP,   MODEL_STEP_TRAJ, &
+PUBLIC :: MODEL_SET, MODEL_UNSET, MODEL_CREATE, MODEL_DELETE,&
+ & MODEL_INIT,   MODEL_STEP,   MODEL_STEP_TRAJ,&
  & MODEL_INITTL, MODEL_STEPTL, MODEL_STEPAD, MODEL_INITAD
 
 ! ------------------------------------------------------------------------------
@@ -258,7 +299,6 @@ USE PTRGPPC     , ONLY : YRPTRGPPC
 USE PTRSLB1     , ONLY : YRPTRSLB1
 USE PTRSLB2     , ONLY : YRPTRSLB2
 USE PTRSLB15    , ONLY : YRPTRSLB15
-USE YOMOPH      , ONLY : YROPH
 USE YOMPRAD     , ONLY : RADGRID, YRAD_GSGEOM
 USE YOERDI      , ONLY : YRERDI
 USE YOMCFU      , ONLY : YRCFU
@@ -275,6 +315,27 @@ USE YOE_MCICA   , ONLY : YREMCICA
 USE YOMTRC      , ONLY : YRTRC
 USE YOMSPHYHIST , ONLY : GPHIST
 USE SPNG_MOD    , ONLY : YRSPNG
+! ALADIN modules and structures 
+USE YEMDIM      , ONLY : YREDIM
+USE YEMDYN      , ONLY : YREDYN
+USE YEMGEO      , ONLY : YREGEO
+USE YEMGSL      , ONLY : YREGSL
+USE YEMMP       , ONLY : YREMP
+! Physic modules and structures
+USE YOMCVMNH    , ONLY : YRCVMNH
+USE YOMPHY      , ONLY : YRPHY
+USE YOMPHY0     , ONLY : YRPHY0
+USE YOMPHY1     , ONLY : YRPHY1
+USE YOMPHY2     , ONLY : YRPHY2
+USE YOMPHY3     , ONLY : YRPHY3
+USE YOMPHYDS    , ONLY : YRPHYDS
+USE YOMTOPH     , ONLY : YRTOPH
+USE YOMVDOZ     , ONLY : YRVDOZ
+USE YOMSIMPHL   , ONLY : YRSIMPHL
+USE YOMARPHY    , ONLY : YRARPHY
+USE YOMPARAR    , ONLY : YRPARAR
+USE YOMMSE      , ONLY : YRMSE
+USE YOMLOUIS    , ONLY : YRLOUIS
 
 IMPLICIT NONE
 
@@ -350,7 +411,6 @@ YRPTRGPPC         => SELF%YRPTRGPPC
 YRPTRSLB1         => SELF%YRPTRSLB1
 YRPTRSLB2         => SELF%YRPTRSLB2
 YRPTRSLB15        => SELF%YRPTRSLB15
-YROPH             => SELF%YROPH
 RADGRID           => SELF%RADGRID
 YRAD_GSGEOM       => SELF%YRAD_GSGEOM
 YRERDI            => SELF%YRERDI
@@ -371,6 +431,27 @@ YREMCICA          => SELF%YREMCICA
 YRTRC             => SELF%YRTRC
 GPHIST            => SELF%GPHIST
 YRSPNG            => SELF%YRSPNG
+! ALADIN modules and structures 
+YREDIM            => SELF%YREDIM
+YREDYN            => SELF%YREDYN
+YREGEO            => SELF%YREGEO
+YREGSL            => SELF%YREGSL
+YREMP             => SELF%YREMP
+! Physic modules and structures
+YRCVMNH           => SELF%YRCVMNH
+YRPHY             => SELF%YRPHY
+YRPHY0            => SELF%YRPHY0
+YRPHY1            => SELF%YRPHY1
+YRPHY2            => SELF%YRPHY2
+YRPHY3            => SELF%YRPHY3
+YRPHYDS           => SELF%YRPHYDS
+YRTOPH            => SELF%YRTOPH
+YRVDOZ            => SELF%YRVDOZ
+YRSIMPHL          => SELF%YRSIMPHL
+YRARPHY           => SELF%YRARPHY
+YRPARAR           => SELF%YRPARAR
+YRMSE             => SELF%YRMSE
+YRLOUIS           => SELF%YRLOUIS
 
 IF (LHOOK) CALL DR_HOOK('MODEL_MOD:MODEL_SET',1,ZHOOK_HANDLE)
 
@@ -433,18 +514,15 @@ END SUBROUTINE MODEL_UNSET
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE MODEL_CREATE(YDSURF,SELF, GEOM, PT, CDNAM)
+SUBROUTINE MODEL_CREATE(SELF, YDGEOMETRY, PT, CDNAM)
 !     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
-USE SURFACE_FIELDS_MIX , ONLY : TSURF
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1,     ONLY : JPIM, JPRB
 USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
 USE YOMLUN,       ONLY : NULNAM, NULOUT
-USE YOMDIM,       ONLY : YRDIM
 USE YOMLEG,       ONLY : YRCSGLEG
-USE YOMGEM,       ONLY : YRGEM
 USE YOMMP0,       ONLY : MY_REGION_NS, MY_REGION_EW
-USE YOMMP,        ONLY : YRMP
 USE EINT_MOD,     ONLY : YROB
 USE YOE_CUCONVCA, ONLY : YRECUCONVCA, INI_CUCONVCA
 USE GEOMETRY_MOD, ONLY : GEOMETRY_SET, GEOMETRY_UNSET
@@ -456,45 +534,46 @@ USE YOMARG,       ONLY : LELAM, LECMWF, LSLAG, UTSTEP, CUSTOP, NSUPERSEDE  ! TOW
 
 IMPLICIT NONE
 
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
-TYPE(MODEL),     INTENT(INOUT) :: SELF
-TYPE(GEOMETRY), TARGET, INTENT(INOUT) :: GEOM
-REAL(KIND=JPRB),  INTENT(IN)    :: PT
-CHARACTER (LEN=*), INTENT(IN) :: CDNAM
+TYPE(MODEL),            INTENT(INOUT) :: SELF
+TYPE(GEOMETRY), TARGET, INTENT(INOUT) :: YDGEOMETRY
+REAL(KIND=JPRB),        INTENT(IN)    :: PT
+CHARACTER(LEN=*),       INTENT(IN)    :: CDNAM
+
 INTEGER(KIND=JPIM) :: IOS
 CHARACTER (LEN=35) :: CLINE = '----------------------------------'
 LOGICAL :: LLOPENED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "allocate_empty_trajectory.intfb.h"
 #include "ddhoff.intfb.h"
 #include "posnam.intfb.h"
+#include "slcset.intfb.h"
 #include "su0phy.intfb.h"
-#include "sudimf1.intfb.h"
-#include "sudimf2.intfb.h"
-#include "sugfl.intfb.h"
 #include "suafn.intfb.h"
 #include "suallo.intfb.h"
 #include "sucfu.intfb.h"
+#include "sudimf1.intfb.h"
+#include "sudimf2.intfb.h"
 #include "sudyn.intfb.h"
-#include "suoph.intfb.h"
+#include "sufdb.intfb.h"
+#include "sugfl.intfb.h"
+#include "sugrib.intfb.h"
+#include "sumcc.intfb.h"
+#include "sumcclag.intfb.h"
 #include "suphy.intfb.h"
+#include "surand1.intfb.h"
 #include "surip.intfb.h"
 #include "susavtend.intfb.h"
 #include "susc2b.intfb.h"
 #include "suspvariables.intfb.h"
-#include "slcset.intfb.h"
-#include "sumcc.intfb.h"
-#include "sumcclag.intfb.h"
-#include "allocate_empty_trajectory.intfb.h"
-#include "surand1.intfb.h"
 #include "suxfu.intfb.h"
 
 #include "namarg.nam.h" ! TOWIL NAMARG HACK
 
 IF (LHOOK) CALL DR_HOOK('MODEL_MOD:MODEL_CREATE',0,ZHOOK_HANDLE)
 
-SELF%GEOM => GEOM
+SELF%GEOM => YDGEOMETRY
 CALL GEOMETRY_SET(SELF%GEOM)
 CALL MODEL_SET(SELF)
 
@@ -502,7 +581,7 @@ CALL MODEL_SET(SELF)
 INQUIRE(NULNAM,OPENED=LLOPENED)
 IF (LLOPENED) CLOSE(NULNAM)
 OPEN(NULNAM,FILE=CDNAM,ACTION='READ',IOSTAT=IOS)
-IF (IOS /= 0) &
+IF (IOS /= 0)&
   & CALL ABOR1("MODEL_MOD:MODEL_SETUP failed to open namelist "//TRIM(CDNAM))
 
 ! TOWIL HACK: Re-read NAMARG to change experiment id in the two forecast test
@@ -528,7 +607,7 @@ CALL SUINTDYN
 
 !*    Initialize YOMRIP variables
 WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
-CALL SURIP
+CALL SURIP(YDGEOMETRY%YRDIM)
 
 !*    Initialize number of fields dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 1  ------',CLINE
@@ -540,11 +619,11 @@ CALL SUSAVTEND
 
 !*    Set up unified_treatment grid-point fields, from su0yoma:284
 WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields -',CLINE
-CALL SUGFL
+CALL SUGFL(YDGEOMETRY%YRDIMV)
 
 !*    Initialize Arpege field names and descriptors, from su0yoma:292
 WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
-CALL SUAFN
+CALL SUAFN(YDGEOMETRY%YRDIMV)
 
 !*    Initialize number of fields dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 2  ------',CLINE
@@ -554,11 +633,11 @@ CALL SUSPVARIABLES
 
 !*    Allocate grid point and spectral arrays, from su0yoma:347
 WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE
-CALL SUALLO
+CALL SUALLO(YDGEOMETRY)
 
 !*    Initialize DDH (Horizontal domains diagnostics)
 WRITE(NULOUT,*) '------ Turn off DDH diagnostics --------',CLINE
-CALL DDHOFF
+CALL DDHOFF(YDGEOMETRY)
 
 !! ky: maybe that too (formerly in SUDYN)?
 !! !*    Setup TESTVAR.
@@ -567,34 +646,37 @@ CALL DDHOFF
 
 !*    Initialize Dynamics, from su0yomb:569 (necessary for susc2b)
 WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
-CALL SUDYN(NULOUT)
+CALL SUDYN(YDGEOMETRY,NULOUT)
 
 !*    Initialize new sponge
 WRITE(NULOUT,*) '---- Set up new sponge ----------',CLINE
-CALL SUSPNG
+CALL SUSPNG(YDGEOMETRY%YRDIMV)
 
 !*    Initialize Physics
 WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
-CALL SUPHY(NULOUT)
+CALL SUPHY(YDGEOMETRY,NULOUT)
 !*    Initialize special keys for the climate version 2nd part
 WRITE(NULOUT,*) '---- Set up MCC climate model keys (lagged part) --',CLINE
-CALL SUMCCLAG(NULOUT)
+CALL SUMCCLAG(YDGEOMETRY%YRGEM,NULOUT)
 
 !*    Initialize cumulated fluxes requests
 WRITE(NULOUT,*) '------ Set up cumulated fluxes diags ---',CLINE
-CALL SUCFU(NULOUT)
+CALL SUCFU(YDGEOMETRY%YRDIMV,NULOUT)
 
 !*    Initialize instantaneous fluxes requests
 WRITE(NULOUT,*) '------ Set up instantaneous fluxes diags ',CLINE
-CALL SUXFU(NULOUT)
+CALL SUXFU(YDGEOMETRY,NULOUT)
 
 !*    Initialize buffers for gridpoint scanning, part2, from su0yomb:624
 WRITE(NULOUT,*) '---- Set up gridpoint scanning, part B ----',CLINE
-IF (NCONF /= 901) CALL SUSC2B
+IF (NCONF /= 901) CALL SUSC2B(YDGEOMETRY)
 
-!*    Initialize file handling
-WRITE(NULOUT,*) '---- Set up files : names, FA, FDB --',CLINE
-CALL SUOPH(YDSURF)
+!*    Initialize GRIB coding parameters
+WRITE(NULOUT,*) '---- Set suup files : GRIB parameters -',CLINE
+CALL SUGRIB(YDGEOMETRY%YRDIM)
+
+!*    Initialize Fields database (FDB)
+CALL SUFDB
 
 !!IF( LOBS )THEN
 !   ideally yrob%nslwide should be computed as a function of nobshor
@@ -602,26 +684,28 @@ CALL SUOPH(YDSURF)
   YROB%CVER='OB'
 !   NSLWIDE=2 is required for slint and slinttl interpolations
   YROB%NSLWIDE=2
-  CALL SLCSET(YROB,MY_REGION_NS,MY_REGION_EW,&
-   & YRDIM%NDGLG,YRDIM%NDLON,YRDIM%NDGSAG,YRDIM%NDGENG,YRDIM%NDGSAL,YRDIM%NDGENL,YRDIM%NDGSAH,YRDIM%NDGENH,&
-   & YRDIM%NDGUXL,YRDIM%NDLUNG,YRDIM%NDLUXG,YRDIM%NDGUNG,YRDIM%NDGUXG,&
-   & YRDIM%NDSUR1,YRDIM%NDLSUR,YRDIM%NDGSUR,YRGEM%NGPTOT,&
-   & YRMP%NPTRFLOFF,YRMP%NFRSTLOFF,YRMP%MYFRSTACTLAT,YRMP%MYLSTACTLAT,&
-   & YRMP%NSTA,YRMP%NONL,YRGEM%NLOENG,YRMP%NPTRFRSTLAT,YRMP%NFRSTLAT,YRMP%NLSTLAT,&
+  CALL SLCSET(YDGEOMETRY,YROB,MY_REGION_NS,MY_REGION_EW,&
+   & YDGEOMETRY%YRDIM%NDGLG,YDGEOMETRY%YRDIM%NDLON,YDGEOMETRY%YRDIM%NDGSAG,YDGEOMETRY%YRDIM%NDGENG,YDGEOMETRY%YRDIM%NDGSAL,&
+   & YDGEOMETRY%YRDIM%NDGENL,YDGEOMETRY%YRDIM%NDGSAH,YDGEOMETRY%YRDIM%NDGENH,&
+   & YDGEOMETRY%YRDIM%NDGUXL,YDGEOMETRY%YRDIM%NDLUNG,YDGEOMETRY%YRDIM%NDLUXG,YDGEOMETRY%YRDIM%NDGUNG,YDGEOMETRY%YRDIM%NDGUXG,&
+   & YDGEOMETRY%YRDIM%NDSUR1,YDGEOMETRY%YRDIM%NDLSUR,YDGEOMETRY%YRDIM%NDGSUR,YDGEOMETRY%YRGEM%NGPTOT,&
+   & YDGEOMETRY%YRMP%NPTRFLOFF,YDGEOMETRY%YRMP%NFRSTLOFF,YDGEOMETRY%YRMP%MYFRSTACTLAT,YDGEOMETRY%YRMP%MYLSTACTLAT,&
+   & YDGEOMETRY%YRMP%NSTA,YDGEOMETRY%YRMP%NONL,YDGEOMETRY%YRGEM%NLOENG,YDGEOMETRY%YRMP%NPTRFRSTLAT,YDGEOMETRY%YRMP%NFRSTLAT,&
+   & YDGEOMETRY%YRMP%NLSTLAT,&
    & YRCSGLEG%RMU,YRCSGLEG%RSQM2)
 ! ENDIF
 
 !    If required allocate empty skeleton of trajectory structure
-IF (.NOT. LTRAJALLOC .AND. ((NCONF /= 401).AND.(NCONF /= 501).AND. (&
-                          & NCONF /= 601).AND.(NCONF /= 801) )) THEN 
-  CALL ALLOCATE_EMPTY_TRAJECTORY
+IF (.NOT. LTRAJALLOC .AND. (NCONF /= 401) .AND. (NCONF /= 501) .AND.&
+                         & (NCONF /= 601) .AND. (NCONF /= 801)) THEN 
+  CALL ALLOCATE_EMPTY_TRAJECTORY(YDGEOMETRY%YRDIM)
   ! ltrajalloc=.true.
 ENDIF
 
 !*    Set up Stochastic Physics
 WRITE(NULOUT,*) '--- Set up stochastic physics, SPBS, CABS ',CLINE
-CALL INI_CUCONVCA
-CALL SURAND1
+CALL INI_CUCONVCA(YDGEOMETRY)
+CALL SURAND1(YDGEOMETRY)
 
 
 CALL MODEL_UNSET(SELF)
@@ -661,17 +745,17 @@ END SUBROUTINE MODEL_DELETE
 
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE MODEL_STEP(YDFIELDS,YDMTRAJ,SELF, XX)
+SUBROUTINE MODEL_STEP(SELF, YDFIELDS, YDMTRAJ)
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
-USE FIELDS_MOD , ONLY : FIELDS
-USE MTRAJ_MOD  , ONLY : MTRAJ
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NCONF   
-USE YOMCT3   , ONLY : NSTEP
-USE YOMRIP   , ONLY : YRRIP
-USE FIELDS_MOD,ONLY : FIELDS, FIELDS_SET, FIELDS_UNSET
+USE PARKIND1,     ONLY : JPIM, JPRB
+USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
+USE YOMCT0,       ONLY : NCONF   
+USE YOMCT3,       ONLY : NSTEP
+USE YOMRIP,       ONLY : YRRIP
+USE FIELDS_MOD,   ONLY : FIELDS
+USE MTRAJ_MOD,    ONLY : MTRAJ
 USE GEOMETRY_MOD, ONLY : GEOMETRY_SET, GEOMETRY_UNSET
 !J---Attempt to add Wave model - failed------
 ! USE YOEWCOU  , ONLY : NSTPW, LWCOU
@@ -683,10 +767,9 @@ IMPLICIT NONE
 #include "updtim.intfb.h"
 #include "stepo_oops.intfb.h"
 
-TYPE(FIELDS), INTENT(INOUT) :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)  :: YDMTRAJ
 TYPE(MODEL),  INTENT(INOUT) :: SELF
-TYPE(FIELDS), INTENT(INOUT) :: XX
+TYPE(FIELDS), INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),  INTENT(INOUT) :: YDMTRAJ
 CHARACTER(LEN=9) :: CC="AAAA00AAA"
 
 ! LOGICAL :: LLSTOP, LLSTRC, LLWRRW, LLWRRC, LLWRRE, LLWVTIME
@@ -698,11 +781,10 @@ IF (LHOOK) CALL DR_HOOK('MODEL_MOD:MODEL_STEP',0,ZHOOK_HANDLE)
 
 CALL GEOMETRY_SET(SELF%GEOM)
 CALL MODEL_SET(SELF)
-CALL FIELDS_SET(XX)
 
-CALL UPDTIM(YDFIELDS%YRSURF,NSTEP,YRRIP%TDT,YRRIP%TSTEP,.TRUE.)
+CALL UPDTIM(SELF%GEOM,YDFIELDS%YRSURF,NSTEP,YRRIP%TDT,YRRIP%TSTEP,.TRUE.)
 
-CALL STEPO_OOPS(YDFIELDS,YDMTRAJ,CC,XX%SPEC)
+CALL STEPO_OOPS(SELF%GEOM,YDFIELDS,YDMTRAJ,CC)
 
 NSTEP=NSTEP+1
 
@@ -729,7 +811,6 @@ NSTEP=NSTEP+1
 ! ENDIF
 !J---Wave model addition end------
 
-CALL FIELDS_UNSET(XX)
 CALL MODEL_UNSET(SELF)
 CALL GEOMETRY_UNSET(SELF%GEOM)
 
@@ -740,10 +821,10 @@ END SUBROUTINE MODEL_STEP
 ! ------------------------------------------------------------------------------
 
 SUBROUTINE MODEL_INIT(SELF, XX)
-USE PARKIND1,   ONLY : JPRB
-USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
-USE FIELDS_MOD, ONLY : FIELDS
-USE YOMCT3,     ONLY : NSTEP
+USE PARKIND1,     ONLY : JPRB
+USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
+USE FIELDS_MOD,   ONLY : FIELDS
+USE YOMCT3,       ONLY : NSTEP
 USE GEOMETRY_MOD, ONLY : GEOMETRY_SET, GEOMETRY_UNSET
 IMPLICIT NONE
 TYPE(MODEL),  INTENT(INOUT) :: SELF
@@ -770,7 +851,7 @@ END SUBROUTINE MODEL_INIT
 SUBROUTINE MODEL_STEP_TRAJ(SELF, XX, TRAJ)
 USE PARKIND1,   ONLY : JPRB
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
-USE FIELDS_MOD, ONLY : FIELDS, FIELDS_SET, FIELDS_UNSET
+USE FIELDS_MOD, ONLY : FIELDS
 USE MTRAJ_MOD,  ONLY : MTRAJ
 IMPLICIT NONE
 

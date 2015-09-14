@@ -56,7 +56,7 @@ CALL FACIL1_MT64 (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, KCHAMP, LDCOSP, &
 
 IF (LHOOK) CALL DR_HOOK('FACILE_MT',1,ZHOOK_HANDLE)
 
-END SUBROUTINE
+END SUBROUTINE FACILE_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FACILE64                                        &
@@ -82,7 +82,7 @@ CALL FACILE_MT64                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, KCHAMP, &
 &            LDCOSP)
 
-END SUBROUTINE
+END SUBROUTINE FACILE64
 
 SUBROUTINE FACILE                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, KCHAMP, &
@@ -107,7 +107,7 @@ CALL FACILE_MT                                                 &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, KCHAMP, &
 &            LDCOSP)
 
-END SUBROUTINE
+END SUBROUTINE FACILE
 
 SUBROUTINE FACILE_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, KCHAMP, &
@@ -139,7 +139,7 @@ CALL FACILE_MT64                                               &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FACILE_MT
 
 !INTF KREP            OUT                                                              
 !INTF KNUMER        IN                                                                 

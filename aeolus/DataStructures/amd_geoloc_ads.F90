@@ -30,6 +30,7 @@ module AMD_Geoloc_ADS
   !  16-Feb-2012  J. de kloe simplify Get_ByteSize* functions
   !  06-Feb-2014  M. Rennie  Try to reduce unecessary prints
   !  04-Mar-2014  J. de Kloe move to buffering file IO for binary files
+  !  01-Jun-2015  J. de Kloe added AsciiWrite routine and some clean-ups
   !
   !  #]
   !  #[ Modules used
@@ -38,7 +39,8 @@ module AMD_Geoloc_ADS
   USE EE_CFI_Datatypes, only:            c_bytelen_Bool,   &
        IntAus, maxlen_IntAus, SetIntAus, c_bytelen_IntAus, & 
        write_IntAus_to_bin_file, read_IntAus_from_bin_file,  &
-       IntAl,  maxlen_IntAl,  SetIntAl, minval_IntAl, c_bytelen_IntAl,  &
+       IntAl,  maxlen_IntAl,  SetIntAl_or_missing, &
+       minval_IntAl, c_bytelen_IntAl,  &
        write_IntAl_to_bin_file,  read_IntAl_from_bin_file,  &
        FAdoxy,                           c_bytelen_FAdoxy, &
        DateTimeType, InitDateTime, maxlen_DateTime_XML, &
@@ -50,8 +52,9 @@ module AMD_Geoloc_ADS
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Numerics, only: i8_
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
-                          error_reading_file
+                          error_reading_file, error_writing_file
   USE L2B_proc_settings, only: scientific_debug
+  USE LunManager, only: fileunit_stdout
   !  #]
   !  #[ type definitions
 
@@ -75,54 +78,19 @@ module AMD_Geoloc_ADS
   !  #]
 contains
   !---------------------------------------------------------------------
-! phases out since it has nothing more to do
-!   subroutine Init_AMD_Geoloc_ADS_module()
+  subroutine Init_AMD_Geoloc_ADS(AMD_Geoloc_ADS)
     !  #[
-!
-!  end subroutine Init_AMD_Geoloc_ADS_module
-    !  #]
-  !---------------------------------------------------------------------
- subroutine Init_AMD_Geoloc_ADS(AMD_Geoloc_ADS, &
- ! N_Model_Layers, &
-                                error_flag)
-    !  #[
-    TYPE(AMD_Geoloc_ADS_type), pointer         :: AMD_Geoloc_ADS    ! input/output
-!    integer(IntAus),        intent(in)  :: N_Model_Layers ! input
-    integer,                intent(out) :: error_flag     ! output
+    TYPE(AMD_Geoloc_ADS_type), intent(out) :: AMD_Geoloc_ADS ! output
 
     ! no local variable
-
-    error_flag = no_error
-
-    IF (.not. associated(AMD_Geoloc_ADS)) THEN
-       call logmsg(log_error,&
-       "ERROR in Init_AMD_Geoloc_ADS: "// &
-       "pointer AMD_Geoloc_ADS seems not associated !!!")
-       error_flag = error_programming
-       return
-    END IF
-    
     call InitDateTime(AMD_Geoloc_ADS%DateTime)
-
     AMD_Geoloc_ADS%latitude     = missing_indicator_IntAl
     AMD_Geoloc_ADS%longitude    = missing_indicator_IntAl
     AMD_Geoloc_ADS%geoid_height = missing_indicator_IntAl
 
   end subroutine Init_AMD_Geoloc_ADS
     !  #]
-!  subroutine Delete_AMD_Geoloc_ADS(AMD_Geoloc_ADS)
-    !  #[
-!    TYPE(AMD_Geoloc_ADS_type), pointer :: AMD_Geoloc_ADS
-!
-!    IF (.not. associated(AMD_Geoloc_ADS)) return
-
-! DT: should this routine have more code, e.g.
-!    deallocate(AMD_Geoloc_ADS)
-! JK: no. If there is nothing allocated in this datastructure
-!     then the delete routine has nothing to do, and need not even be defined
-
-!  end subroutine Delete_AMD_Geoloc_ADS
-    !  #]
+! not needed: subroutine Delete_AMD_Geoloc_ADS(AMD_Geoloc_ADS)
   function GetByteSize_AMD_Geoloc_ADS() result(c_bytesize)
     !  #[
     integer :: c_bytesize ! result
@@ -137,69 +105,66 @@ contains
 
   end function GetByteSize_AMD_Geoloc_ADS
     !  #]
-  !---------------------------------------------------------------------
-  subroutine Print_AMD_Geoloc_ADS(Geoloc_ADS,error_flag) !,PrintAll)
+  subroutine AsciiWrite_AMD_Geoloc_ADS(Geoloc_ADS, fileunit, &
+                                       prefix, error_flag)
     !  #[
-
-    TYPE(AMD_Geoloc_ADS_type), pointer     :: Geoloc_ADS
-    integer,                   intent(out) :: error_flag       ! output
-!    logical, optional,           intent(in)  :: PrintAll
+    TYPE(AMD_Geoloc_ADS_type), intent(in)  :: Geoloc_ADS ! input
+    integer,                   intent(in)  :: fileunit   ! input
+    character(len=*),          intent(in)  :: prefix     ! input
+    integer,                   intent(out) :: error_flag ! output
 
     ! local variables
-!    integer       :: p, s, step
-!    logical       :: do_PrintAll
-
-!    character(len=13) :: txt
-
-    character(len=maxlen_IntAl) :: str_IntAl
-    character(len=maxlen_DateTime_KVT) :: DateTimeString
+    character(len=maxlen_DateTime_KVT) :: str_datetime
+    character(len=maxlen_IntAl)        :: str_IntAl
+    !character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     error_flag = no_error
 
-!    do_PrintAll = .false.
-!    IF (present(PrintAll)) do_PrintAll = PrintAll
-
-    IF (associated(Geoloc_ADS)) THEN
-       print *,"Geoloc_ADS%..."
-    ELSE
-       print *,"Geoloc_ADS [seems not associated]"
-       return
-    END IF
-
     ! print the date and time
     if (DateTimeMissing(Geoloc_ADS%DateTime)) then
-       DateTimeString = "[missing]"
+       str_datetime = "[missing]"
     else
-       DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%DateTime)
+       str_datetime = Construct_KVT_DateTime(Geoloc_ADS%DateTime)
     end if
-    print *,"...%DateTime: "//trim(DateTimeString)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%DateTime     = "//trim(str_datetime)
 
     ! latitude handling
-    IF (Geoloc_ADS%Latitude .eq. minval_IntAl) THEN
-       print *,"...%Latitude            = [missing]"
-    ELSE
-       call SetIntAl(Geoloc_ADS%Latitude,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"...%Latitude            = ",str_IntAl," [10^-6 degN]"
-    END IF
+    call SetIntAl_or_missing(Geoloc_ADS%Latitude,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Latitude     = "//trim(str_IntAl)//" [10^-6 degN]"
+    
 
     ! longitude handling
-    IF (Geoloc_ADS%Longitude .eq. minval_IntAl) THEN
-       print *,"...%Longitude           = [missing]"
-    ELSE
-       call SetIntAl(Geoloc_ADS%Longitude,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"...%Longitude           = ",str_IntAl," [10^-6 degE]"
-    END IF
+    call SetIntAl_or_missing(Geoloc_ADS%Longitude,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Longitude    = "//trim(str_IntAl)//" [10^-6 degE]"
 
     ! geiod height handling
-    IF (Geoloc_ADS%geoid_height .eq. minval_IntAl) THEN
-       print *,"...%geoid_height        = [missing]"
-    ELSE
-       call SetIntAl(Geoloc_ADS%geoid_height,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"...%geoid_height        = ",str_IntAl," [cm]"
-    END IF
+    call SetIntAl_or_missing(Geoloc_ADS%geoid_height,str_IntAl,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%geoid_height = "//trim(str_IntAl)//" [cm]"
+
+    return
+    
+999 call logmsg(log_error,"ERROR in AsciiWrite_AMD_Geoloc_ADS: "//&
+         "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+    
+  end subroutine AsciiWrite_AMD_Geoloc_ADS
+    !  #]
+  subroutine Print_AMD_Geoloc_ADS(Geoloc_ADS,prefix,error_flag)
+    !  #[
+    TYPE(AMD_Geoloc_ADS_type), intent(in)  :: Geoloc_ADS ! input
+    character(len=*),          intent(in)  :: prefix     ! input
+    integer,                   intent(out) :: error_flag ! output
+
+    call AsciiWrite_AMD_Geoloc_ADS(Geoloc_ADS, fileunit_stdout, &
+                                   prefix, error_flag)
 
   end subroutine Print_AMD_Geoloc_ADS
     !  #]

@@ -15,6 +15,8 @@ MODULE TESTVAR_MIX
 !        Y.Tremolet    30-Mar-2005 Improve incremental 4D-Var test
 !        A.Geer        27-Jun-2013 Per-observation adjoint test for radiances
 !        K. Yessad (July 2014): Move some variables.
+!        A.Geer        20-Aug-2015 Switches in support of offline HOP_DRIVER
+!        A. Geer       10-Sep-2015 Use checksums for bit-reproducibility tracing
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -32,7 +34,8 @@ PUBLIC SETUP_TESTVAR, &
  & NTESTVAR,LINTEST,LTLTEST,LADTEST,LGRTEST, &
  & NSTOP_TLTEST, NPHYS_TLTEST, LTESTADJM, LTESTADJH, LTESTANY, &
  & LTESTINC, LSTEP_TESTINC, INTERP_TEST, NGRB_TESTINC, LTESTSPPA, &
- & LTWINTRUTH, LTWINEXP, TWINDEPART, LRTTOV_ADTEST
+ & LTWINTRUTH, LTWINEXP, TWINDEPART, LRTTOV_ADTEST, &
+ & LGOM_PLUS_DUMP, LHOP_RESULTS, LGOM_CHECKSUM
 
 LOGICAL :: LTLTEST   ! Test of tangent linear model
 LOGICAL :: LINTEST   ! Test linearity of tangent linear model
@@ -71,11 +74,19 @@ LOGICAL :: LTWINTRUTH          ! Running "truth" for identical twin experiment
 LOGICAL :: LTWINEXP            ! Running identical twin experiment
 REAL(KIND=JPRB) :: TWINDEPART  ! Obs departure from truth in twin exp
 
+! For use with the HOP_DRIVER offline test harness for the observation operator
+LOGICAL :: LGOM_PLUS_DUMP  ! Dump GOM plus to file (model fields at obs locations)
+LOGICAL :: LHOP_RESULTS    ! Write text files containing the HOP output     
+
+! Compute & print a checksum for all GOM variables, useful for trakcing bit-reproducility issues:
+LOGICAL :: LGOM_CHECKSUM       
+
 ! ------------------------------------------------------------------
 NAMELIST/NAMTESTVAR/NTESTVAR,LINTEST,LTLTEST,LADTEST,LGRTEST, &
                   & NSTOP_TLTEST,NPHYS_TLTEST, LTESTINC, &
                   & INTERP_TEST,TSTEP_TESTINC,TSTEP_TESTBGN,TSTOP_TESTBGN, &
-                  & LTWINTRUTH, LTWINEXP, TWINDEPART, LRTTOV_ADTEST
+                  & LTWINTRUTH, LTWINEXP, TWINDEPART, LRTTOV_ADTEST, &
+                  & LGOM_PLUS_DUMP, LHOP_RESULTS, LGOM_CHECKSUM
 ! ------------------------------------------------------------------
 
 #include "posnam.intfb.h"
@@ -118,6 +129,12 @@ LTWINTRUTH=.FALSE.
 LTWINEXP=.FALSE.
 TWINDEPART=0.0_JPRB
 
+! Offline hop_driver support
+LGOM_PLUS_DUMP=.FALSE.
+LHOP_RESULTS=.FALSE.
+
+LGOM_CHECKSUM=.FALSE.
+
 CALL POSNAM(NULNAM,'NAMTESTVAR')
 READ(NULNAM,NAMTESTVAR)
 
@@ -125,6 +142,8 @@ WRITE(NULOUT,*)'TESTVAR_MIX: NTESTVAR=',NTESTVAR
 WRITE(NULOUT,*)'TESTVAR_MIX: LINTEST, LTLTEST, LADTEST, LGRTEST= ', &
                            & LINTEST, LTLTEST, LADTEST, LGRTEST  
 WRITE(NULOUT,*)'TESTVAR_MIX: LRTTOV_ADTEST= ', LRTTOV_ADTEST 
+WRITE(NULOUT,*)'TESTVAR_MIX: LGOM_PLUS_DUMP, LHOP_RESULTS= ', LGOM_PLUS_DUMP, LHOP_RESULTS 
+WRITE(NULOUT,*)'TESTVAR_MIX: LGOM_CHECKSUM= ', LGOM_CHECKSUM
 IF (LTLTEST) THEN
   WRITE(NULOUT,*)'TESTVAR_MIX: NSTOP_TLTEST=',nstop_tltest, &
                            & ' NPHYS_TLTEST=',nphys_tltest

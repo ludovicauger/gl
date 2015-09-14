@@ -46,6 +46,8 @@ module L2B_AMD_SPH
   !  27-Nov-2012 J. de Kloe  use uppercase KVT tagnames
   !  24-Jan-2014 J. de Kloe  remove workaround for lowercase KVT tag names
   !  04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !  03-Jun-2015 J. de Kloe  implement AsciiWrite routines
+  !  09-Jun-2015 J. de Kloe  adapt to changed missing_datetime handling
   !
   !  #] 
   !  #[ Modules used
@@ -72,7 +74,7 @@ module L2B_AMD_SPH
                               Convert_KVT_to_XML_DateTime, &
                               maxlen_DateTime_XML
 
-  USE DataSetDescriptor, only: DSD_type, Init_DSD, Print_DSD, &
+  USE DataSetDescriptor, only: DSD_type, Init_DSD, AsciiWrite_DSD, &
                                Add_DSD_to_xml_SPH, Write_DSD_to_KVT, &
                                GetByteSize_DSD_KVT, &
                                Fill_DSD_items, &
@@ -88,8 +90,10 @@ module L2B_AMD_SPH
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file, error_writing_file
   USE Compiler_Features, only: newline
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
+       log_error,CheckIfFatalErrorOccurred,GetFatalError
   USE Numerics, only: i8_
+  USE LunManager, only: fileunit_stdout
   !  #]
   !  #[ Type definitions and parameters
   implicit none
@@ -299,9 +303,11 @@ contains
 
   end subroutine Init_L2B_AMD_SPH
     !  #]
-  subroutine Print_L2B_AMD_SPH(L2B_AMD_SPH,error_flag)
+  subroutine AsciiWrite_L2B_AMD_SPH(L2B_AMD_SPH,fileunit,prefix,error_flag)
     !  #[
     TYPE(L2B_AMD_SPH_type), pointer     :: L2B_AMD_SPH
+    integer,                intent(in)  :: fileunit
+    character(len=*),       intent(in)  :: prefix
     integer,                intent(out) :: error_flag
 
     ! local variable
@@ -310,116 +316,145 @@ contains
     integer            :: p, s
     TYPE(DSD_Type), pointer :: dsd_ptr
 
+    ! init
     error_flag = no_error
 
     IF (.not. associated(L2B_AMD_SPH)) THEN
-       print *,"[pointer to L2B_AMD_SPH is not associated so nothing to print]"
+       write(fileunit,"(a)",err=999) trim(prefix)//"[seems not associated]"
        return
     END IF
 
     txt = L2B_AMD_SPH%SPH_Descriptor(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%SPH_Descriptor                = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%SPH_Descriptor                = "//trim(txt)
 
     ! Spare_1
 
     txt = L2B_AMD_SPH%Ref_NWP_Suite(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Ref_NWP_Suite                 = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_NWP_Suite                 = "//trim(txt)
 
     txt = L2B_AMD_SPH%Fcst_Initial_Time(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Fcst_Initial_Time             = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Fcst_Initial_Time             = "//trim(txt)
 
     txt = L2B_AMD_SPH%Model_Timestep(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Model_Timestep                = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Model_Timestep                = "//trim(txt)
 
     txt = L2B_AMD_SPH%Model_Grid_Type(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Model_Grid_Type               = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Model_Grid_Type               = "//trim(txt)
 
     txt = L2B_AMD_SPH%Model_Resol_Par1(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Model_Resol_Par1              = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Model_Resol_Par1              = "//trim(txt)
 
     txt = L2B_AMD_SPH%Model_Resol_Par2(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Model_Resol_Par2              = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Model_Resol_Par2              = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_of_Model_Layers(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_of_Model_Layers           = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_of_Model_Layers           = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_Records_in_DS1(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Records_in_DS1            = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Records_in_DS1            = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_Records_in_DS2(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Records_in_DS2            = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Records_in_DS2            = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_Avail_L1B_Obs(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Avail_L1B_Obs             = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Avail_L1B_Obs             = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_Missing_L1B_Obs(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Missing_L1B_Obs           = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Missing_L1B_Obs           = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_Computed_Locations(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Computed_Locations        = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Computed_Locations        = "//trim(txt)
 
      ! Spare_2
 
     txt = L2B_AMD_SPH%Num_Input_Files(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Input_Files               = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Input_Files               = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_Files_Predict_Orbit(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Files_Predict_Orbit       = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Files_Predict_Orbit       = "//trim(txt)
 
     ! Spare_3
 
     ! the list of 4 DSD's
-    print *,"L2B_AMD_SPH%GeoADS1_DSD%..."
-    call Print_DSD(L2B_AMD_SPH%GeoADS1_DSD,"...",error_flag)
+    ! (AsciiWrite_DSD does its own associated check on the input pointer)
+    call AsciiWrite_DSD(L2B_AMD_SPH%GeoADS1_DSD,fileunit,&
+         trim(prefix)//"%GeoADS1_DSD",error_flag)
     if (error_flag .ne. no_error) return
-    print *,"L2B_AMD_SPH%GeoADS2_DSD%..."
-    call Print_DSD(L2B_AMD_SPH%GeoADS2_DSD,"...",error_flag)
+    call AsciiWrite_DSD(L2B_AMD_SPH%GeoADS2_DSD,fileunit,&
+         trim(prefix)//"%GeoADS2_DSD",error_flag)
     if (error_flag .ne. no_error) return
-    print *,"L2B_AMD_SPH%MDS1_DSD%..."
-    call Print_DSD(L2B_AMD_SPH%MDS1_DSD,"...",error_flag)
+    call AsciiWrite_DSD(L2B_AMD_SPH%MDS1_DSD,fileunit,&
+         trim(prefix)//"%MDS1_DSD",error_flag)
     if (error_flag .ne. no_error) return
-    print *,"L2B_AMD_SPH%MDS2_DSD%..."
-    call Print_DSD(L2B_AMD_SPH%MDS2_DSD,"...",error_flag)
+    call AsciiWrite_DSD(L2B_AMD_SPH%MDS2_DSD,fileunit,&
+         trim(prefix)//"%MDS2_DSD",error_flag)
     if (error_flag .ne. no_error) return
-
+    
     IF (associated(L2B_AMD_SPH%Input_DSD)) THEN
        s = size(L2B_AMD_SPH%Input_DSD)
        DO p=1,s
 
           write(prefix_string, &
-               "('L2B_AMD_SPH%Input_DSD(',i2.2,')')", err=999) p
+               "('%Input_DSD(',i2.2,')')", err=999) p
 
           dsd_ptr => L2B_AMD_SPH%Input_DSD(p)
-          call print_dsd(dsd_ptr, prefix=prefix_string, &
-                         error_flag=error_flag)
+          call AsciiWrite_DSD(dsd_ptr, fileunit,&
+               prefix=trim(prefix)//prefix_string, &
+               error_flag=error_flag)
           IF (error_flag .ne. no_error) return
 
        END DO
     ELSE
-       print *,"L2B_AMD_SPH%Input_DSD(:) = [NOT ASSOCIATED]"
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Input_DSD(:) [is not associated]"
     END IF
 
     return
 
-999 print *,"ERROR in Print_L2B_AMD_SPH:"
-    print *,"Conversion from type Integer to string failed for value: ",p
+999 call logmsg(log_error,"ERROR in AsciiWrite_L2B_AMD_SPH: "//&
+         "Conversion from type Integer to string failed for variable p")
     error_flag = error_programming
     return
+
+  end subroutine AsciiWrite_L2B_AMD_SPH
+    !  #]
+  subroutine Print_L2B_AMD_SPH(L2B_AMD_SPH,prefix,error_flag)
+    !  #[
+    TYPE(L2B_AMD_SPH_type), pointer     :: L2B_AMD_SPH
+    character(len=*),       intent(in)  :: prefix
+    integer,                intent(out) :: error_flag
+
+    call AsciiWrite_L2B_AMD_SPH(L2B_AMD_SPH,fileunit_stdout,prefix,error_flag)
 
   end subroutine Print_L2B_AMD_SPH
     !  #]
@@ -501,7 +536,11 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
                                  "Get_L2B_AMD_SPH_from_xml_tree")
-    L2B_AMD_SPH%Fcst_Initial_Time= Convert_XML_to_KVT_DateTime(text)        
+    L2B_AMD_SPH%Fcst_Initial_Time= Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Model_Timestep"

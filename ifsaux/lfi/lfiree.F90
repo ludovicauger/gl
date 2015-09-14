@@ -740,7 +740,7 @@ CONTAINS
 #include "lficom2.ixm.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFIREE_FORT
 
 
 
@@ -775,7 +775,7 @@ CALL LFIREE_FORT                                            &
 &           KLONEX, KRPIEC, KARTEC, KPOSEC, KDTROU, KLONUT,   &
 &           KRETIN)
 
-END SUBROUTINE
+END SUBROUTINE LFIREE64
 
 SUBROUTINE LFIREE                                              &
 &           (KREP, KRANG, CDNOMA, KLONG, KRPIEX, KARTEX, KLONEX, &
@@ -807,7 +807,7 @@ CALL LFIREE_MT                                              &
 &           KLONEX, KRPIEC, KARTEC, KPOSEC, KDTROU, KLONUT,   &
 &           KRETIN)
 
-END SUBROUTINE
+END SUBROUTINE LFIREE
 
 SUBROUTINE LFIREE_MT                                        &
 &           (LFI, KREP, KRANG, CDNOMA, KLONG, KRPIEX, KARTEX, &
@@ -865,7 +865,7 @@ KDTROU     = INT (    IDTROU, JPLIKM)
 KLONUT     = INT (    ILONUT, JPLIKM)
 KRETIN     = INT (    IRETIN, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFIREE_MT
 
 !INTF KREP            OUT 
 !INTF KRANG         IN    

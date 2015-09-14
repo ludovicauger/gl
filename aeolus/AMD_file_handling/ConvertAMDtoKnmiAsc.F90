@@ -16,6 +16,7 @@ program ConvertAMDtoKnmiAsc
   !                           to prevent memory allocation warnings in g95
   !  27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
   !  02-May-2014  J. de Kloe  fix rounding issues in output ascii file
+  !  03-Jun-2015  J. de Kloe  phase out verbosity module
   !
   !  #]
   !  #[ Modules used
@@ -40,7 +41,6 @@ program ConvertAMDtoKnmiAsc
 
   ! support modules
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE VerbosityControl, only: VerbosityError
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE ErrorHandler, only: no_error, error_cmdline_options, &
                           request_program_to_stop !, error_allocate
@@ -96,8 +96,7 @@ program ConvertAMDtoKnmiAsc
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_AMD_HDR_DataStructure")  
 
-  call InitReadAMDfileModule(error_flag=error_flag,&
-                             ChoosenVerbosity=VerbosityError)
+  call InitReadAMDfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadAMDfileModule")
 

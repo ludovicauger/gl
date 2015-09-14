@@ -180,7 +180,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FAGIOT_MT64
 
 
 
@@ -205,7 +205,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAGIOT_MT64                                               &
 &           (FA, KNGRIB, KNBPDG, KNBCSP, KSTRON, KPUILA, KDMOPL)
 
-END SUBROUTINE
+END SUBROUTINE FAGIOT64
 
 SUBROUTINE FAGIOT                                          &
 &           (KNGRIB, KNBPDG, KNBCSP, KSTRON, KPUILA, KDMOPL)
@@ -227,7 +227,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAGIOT_MT                                                 &
 &           (FA, KNGRIB, KNBPDG, KNBCSP, KSTRON, KPUILA, KDMOPL)
 
-END SUBROUTINE
+END SUBROUTINE FAGIOT
 
 SUBROUTINE FAGIOT_MT                                           &
 &           (FA, KNGRIB, KNBPDG, KNBCSP, KSTRON, KPUILA, KDMOPL)
@@ -262,7 +262,7 @@ CALL FAGIOT_MT64                                               &
 &           (FA, INGRIB, INBPDG, INBCSP, ISTRON, IPUILA, IDMOPL)
 
 
-END SUBROUTINE
+END SUBROUTINE FAGIOT_MT
 
 !INTF KNGRIB        IN    
 !INTF KNBPDG        IN    

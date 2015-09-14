@@ -59,6 +59,7 @@ module ReadL2BCdata
   !   02-Dec-2014 J. de Kloe  split schema namespace and version
   !                           as required by AE-IPF-191
   !   05-Mar-2015 J. de Kloe  bug fix in error_flag handling
+  !   08-Jul-2015 J. de Kloe  add cross_check_fh_mph_datetimes
   !
   !  #]
   !  #[ Modules used:
@@ -68,6 +69,7 @@ module ReadL2BCdata
                          file_type_L2B_N, file_type_L2C_N
   USE MainProductHeader, only: Print_MPH, &
                                Get_MPH_from_xml_tree, Read_MPH_from_KVT
+  USE cross_check_fh_mph, only: cross_check_fh_mph_datetimes
   USE DataSetDescriptor, only: verify_dataset_nbytes, seek_dataset ! Print_DSD
   USE L2BC_DataStructure, only: L2BC_HDR_DataType, L2BC_BRC_DataType
   USE L2BC_SPH, only: Init_L2BC_SPH, Get_L2BC_SPH_from_xml_tree, &
@@ -404,6 +406,11 @@ contains
     call Get_MPH_from_xml_tree(xml_tree, path, L2BC_Headers%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call cross_check_fh_mph_datetimes(L2BC_Headers%FH, L2BC_Headers%MPH, &
+                                      filename_hdr, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------

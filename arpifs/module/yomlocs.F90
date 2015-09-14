@@ -1,0 +1,23 @@
+MODULE YOMLOCS
+
+! (missing comments in this module)
+
+USE PARKIND1, ONLY : JPIM, JPRB
+
+IMPLICIT NONE
+
+SAVE
+
+TYPE TLOCS
+  REAL(KIND=JPRB)    :: LAT      ! lat@hdr
+  REAL(KIND=JPRB)    :: LON      ! lon@hdr
+  INTEGER(KIND=JPIM) :: SEQNO    ! seqno@hdr
+  INTEGER(KIND=JPIM) :: OBSTYPE  ! obstype@hdr
+  INTEGER(KIND=JPIM) :: CODETYPE ! codetype@hdr
+  INTEGER(KIND=JPIM) :: AREATYPE ! areatype@hdr
+  INTEGER(KIND=JPIM) :: RETRTYPE ! retrtype@hdr
+  INTEGER(KIND=JPIM) :: OBSPROF  ! from MKGLOBSTAB_OBS
+  INTEGER(KIND=JPIM) :: PROFNUM  ! from MKGLOBSTAB_OBS
+END TYPE TLOCS
+
+END MODULE YOMLOCS

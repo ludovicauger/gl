@@ -1,5 +1,6 @@
-SUBROUTINE GPSRO_2DTL(KDLEN,KDBDY,KHORIZ,K_IMXCOUNT,KLEN,K_IVNMRQ,PRESF5,   &
-                  & PRESF5_PRIME,P_TF5,P_TF5_PRIME,P_QF5,P_QF5_PRIME, &
+SUBROUTINE GPSRO_2DTL(YDDIMV,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
+                    & KDLEN,KDBDY,KHORIZ,K_IMXCOUNT,KLEN,K_IVNMRQ,PRESF5,&
+                    & PRESF5_PRIME,P_TF5,P_TF5_PRIME,P_QF5,P_QF5_PRIME,&
                   & P_GEOPF5,P_GEOPF5_PRIME,P_ZXPP_PRIME)  
 
 !**** *gpsro_TL* - Operator routine for gps radio occultation observations.
@@ -35,7 +36,7 @@ SUBROUTINE GPSRO_2DTL(KDLEN,KDBDY,KHORIZ,K_IMXCOUNT,KLEN,K_IVNMRQ,PRESF5,   &
 
 !**   METHOD
 !     ------
-!     1) Extract the impact parameter values from ROBODY
+!     1) Extract the impact parameter values from ROBODY%DATA
 !     2) Copy the temperature, humidity and pressure data into temporary arrays
 !     3) Calculate the refractivity on the model (full) levels
 !     4) Calculate the "nr" product on full levels
@@ -50,35 +51,38 @@ SUBROUTINE GPSRO_2DTL(KDLEN,KDBDY,KHORIZ,K_IMXCOUNT,KLEN,K_IVNMRQ,PRESF5,   &
 !**   MODIFICATIONS
 !     -------------
 !     Sean Healy      2004/10/26 : Original
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMANCS  , ONLY : RDEGREES, RMDI
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
 USE VARNO_MODULE, ONLY : VARNO
+USE ODB_INTERFACE, ONLY: AVIEW
 USE YOMLIMB, ONLY : DTHETA,ZED_2D_MIN,ISPLIT_MIN,INUM_TRAJ
 
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(AVIEW), INTENT(INOUT)       :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHORIZ 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IVNMRQ(KDLEN,KDBDY) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YRDIMV%NFLEVG,KHORIZ) ! pressure on **full levels**
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5_PRIME(KDLEN,YRDIMV%NFLEVG,KHORIZ) ! pressure on **full levels**
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,0:YRDIMV%NFLEVG,KHORIZ) ! Z_TEMP. values     "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5_PRIME(KDLEN,YRDIMV%NFLEVG,KHORIZ) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,0:YRDIMV%NFLEVG,KHORIZ) ! spec.humid values "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5_PRIME(KDLEN,YRDIMV%NFLEVG,KHORIZ) ! spec.humid values "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,YRDIMV%NFLEVG,KHORIZ) ! geopotential heights "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5_PRIME(KDLEN,YRDIMV%NFLEVG,KHORIZ) ! geopotential heights "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YDDIMV%NFLEVG,KHORIZ) ! pressure on **full levels**
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5_PRIME(KDLEN,YDDIMV%NFLEVG,KHORIZ) ! pressure on **full levels**
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,0:YDDIMV%NFLEVG,KHORIZ) ! Z_TEMP. values     "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5_PRIME(KDLEN,YDDIMV%NFLEVG,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,0:YDDIMV%NFLEVG,KHORIZ) ! spec.humid values "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5_PRIME(KDLEN,YDDIMV%NFLEVG,KHORIZ) ! spec.humid values "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,YDDIMV%NFLEVG,KHORIZ) ! geopotential heights "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5_PRIME(KDLEN,YDDIMV%NFLEVG,KHORIZ) ! geopotential heights "
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZXPP_PRIME(KDLEN,K_IMXCOUNT) ! bending angles       
 REAL(KIND=JPRB) :: Z_ALPHA_PRIME(K_IMXCOUNT)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -88,34 +92,34 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: I,J,I_K,I_L,ISPLIT  ! loops
 REAL(KIND=JPRB) :: Z_LAT                  ! latitude
 REAL(KIND=JPRB) :: Z_ROC                  ! radius of curvature
-REAL(KIND=JPRB) :: Z_PRES(YRDIMV%NFLEVG,KHORIZ)         ! pressure on model levels
-REAL(KIND=JPRB) :: Z_PRES_PRIME(YRDIMV%NFLEVG,KHORIZ)   ! " perturbed
-REAL(KIND=JPRB) :: Z_TEMP(YRDIMV%NFLEVG,KHORIZ)         ! Temperature on model levels 
-REAL(KIND=JPRB) :: Z_TEMP_PRIME(YRDIMV%NFLEVG,KHORIZ)   ! " perturbed 
-REAL(KIND=JPRB) :: Z_Q(YRDIMV%NFLEVG,KHORIZ)            ! Specific humidity on model levels
-REAL(KIND=JPRB) :: Z_Q_PRIME(YRDIMV%NFLEVG,KHORIZ)      ! " perturbed
-REAL(KIND=JPRB) :: ZG(YRDIMV%NFLEVG,KHORIZ)             ! geopotential height on model levels
-REAL(KIND=JPRB) :: ZG_PRIME(YRDIMV%NFLEVG,KHORIZ)       ! " perturbed 
-REAL(KIND=JPRB) :: Z_REFRAC(YRDIMV%NFLEVG,KHORIZ)       ! refractivity on model levels
-REAL(KIND=JPRB) :: Z_REFRAC_PRIME(YRDIMV%NFLEVG,KHORIZ) ! " perturbed
-REAL(KIND=JPRB) :: Z_REFRAC_INT(YRDIMV%NFLEVG,KHORIZ)       ! refractivity on fixed levels
-REAL(KIND=JPRB) :: Z_REFRAC_INT_PRIME(YRDIMV%NFLEVG,KHORIZ) ! " perturbed
-REAL(KIND=JPRB) :: Z_RAD(YRDIMV%NFLEVG,KHORIZ)           ! refractive index radius product
-REAL(KIND=JPRB) :: Z_RAD_PRIME(YRDIMV%NFLEVG,KHORIZ)     ! " perturbed
-REAL(KIND=JPRB) :: Z_NR(YRDIMV%NFLEVG,KHORIZ)           ! refractive index radius product
-REAL(KIND=JPRB) :: Z_NR_PRIME(YRDIMV%NFLEVG,KHORIZ)     ! " perturbed
+REAL(KIND=JPRB) :: Z_PRES(YDDIMV%NFLEVG,KHORIZ)         ! pressure on model levels
+REAL(KIND=JPRB) :: Z_PRES_PRIME(YDDIMV%NFLEVG,KHORIZ)   ! " perturbed
+REAL(KIND=JPRB) :: Z_TEMP(YDDIMV%NFLEVG,KHORIZ)         ! Temperature on model levels 
+REAL(KIND=JPRB) :: Z_TEMP_PRIME(YDDIMV%NFLEVG,KHORIZ)   ! " perturbed 
+REAL(KIND=JPRB) :: Z_Q(YDDIMV%NFLEVG,KHORIZ)            ! Specific humidity on model levels
+REAL(KIND=JPRB) :: Z_Q_PRIME(YDDIMV%NFLEVG,KHORIZ)      ! " perturbed
+REAL(KIND=JPRB) :: ZG(YDDIMV%NFLEVG,KHORIZ)             ! geopotential height on model levels
+REAL(KIND=JPRB) :: ZG_PRIME(YDDIMV%NFLEVG,KHORIZ)       ! " perturbed 
+REAL(KIND=JPRB) :: Z_REFRAC(YDDIMV%NFLEVG,KHORIZ)       ! refractivity on model levels
+REAL(KIND=JPRB) :: Z_REFRAC_PRIME(YDDIMV%NFLEVG,KHORIZ) ! " perturbed
+REAL(KIND=JPRB) :: Z_REFRAC_INT(YDDIMV%NFLEVG,KHORIZ)       ! refractivity on fixed levels
+REAL(KIND=JPRB) :: Z_REFRAC_INT_PRIME(YDDIMV%NFLEVG,KHORIZ) ! " perturbed
+REAL(KIND=JPRB) :: Z_RAD(YDDIMV%NFLEVG,KHORIZ)           ! refractive index radius product
+REAL(KIND=JPRB) :: Z_RAD_PRIME(YDDIMV%NFLEVG,KHORIZ)     ! " perturbed
+REAL(KIND=JPRB) :: Z_NR(YDDIMV%NFLEVG,KHORIZ)           ! refractive index radius product
+REAL(KIND=JPRB) :: Z_NR_PRIME(YDDIMV%NFLEVG,KHORIZ)     ! " perturbed
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)        ! impact parameter values
 REAL(KIND=JPRB) :: Z_2D
 REAL(KIND=JPRB) :: Z_APATH_PRIME(K_IMXCOUNT,2)
 
 ! new compressibility factors
 
-REAL(KIND=JPRB) :: ZCOMP_MIX(YRDIMV%NFLEVG,KHORIZ)            ! compressibility of moist air 
-REAL(KIND=JPRB) :: ZCOMP_MIX_PRIME(YRDIMV%NFLEVG,KHORIZ)            ! compressibility of moist air 
-REAL(KIND=JPRB) :: ZCOMP_DRY_INV(YRDIMV%NFLEVG,KHORIZ)        ! inverse of comp. of dry air
-REAL(KIND=JPRB) :: ZCOMP_DRY_INV_PRIME(YRDIMV%NFLEVG,KHORIZ)        ! inverse of comp. of dry air
-REAL(KIND=JPRB) :: ZCOMP_WET_INV(YRDIMV%NFLEVG,KHORIZ)        ! inverse of comp. of water vap.
-REAL(KIND=JPRB) :: ZCOMP_WET_INV_PRIME(YRDIMV%NFLEVG,KHORIZ)        ! inverse of comp. of water vap.
+REAL(KIND=JPRB) :: ZCOMP_MIX(YDDIMV%NFLEVG,KHORIZ)            ! compressibility of moist air 
+REAL(KIND=JPRB) :: ZCOMP_MIX_PRIME(YDDIMV%NFLEVG,KHORIZ)            ! compressibility of moist air 
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV(YDDIMV%NFLEVG,KHORIZ)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV_PRIME(YDDIMV%NFLEVG,KHORIZ)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_WET_INV(YDDIMV%NFLEVG,KHORIZ)        ! inverse of comp. of water vap.
+REAL(KIND=JPRB) :: ZCOMP_WET_INV_PRIME(YDDIMV%NFLEVG,KHORIZ)        ! inverse of comp. of water vap.
 REAL(KIND=JPRB) :: ZDTHETA_USE
 
 #include "gpscalc_compress2dtl.intfb.h"
@@ -123,12 +127,11 @@ REAL(KIND=JPRB) :: ZDTHETA_USE
 #include "gpscalc_nr2dtl.intfb.h"
 #include "gpscalc_alpharkm2tl.intfb.h"
 
-#include "openmp_obs.h"
 
 ! loop through each ob
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DTL',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
 P_ZXPP_PRIME(:,:) = RMDI  ! set to missing not zero
 
@@ -145,22 +148,22 @@ DO I = 1, KLEN
 
 ! lat and radius of curvature at each location
 
-  Z_LAT = ROBHDR(I,MDBLAT)*RDEGREES
-  Z_ROC = SATHDR(I,MDB_RADCURV) + SATHDR(I,MDB_UNDULATION)
+  Z_LAT = ROBHDR%DATA(I,ROBHDR%LAT_AT_HDR)*RDEGREES
+  Z_ROC = SATHDR%DATA(I,SATHDR%RADCURV_AT_GNSSRO) + SATHDR%DATA(I,SATHDR%UNDULATION_AT_GNSSRO)
   
     
-! extract the impact parameters from ROBODY
+! extract the impact parameters from ROBODY%DATA
 
   Z_A(:) = RMDI
    
   J=1
   I_L=1
        
-  DO I_K = MLNKH2B(I),MLNKH2B(I+1) - 1
+  DO I_K = ROBODY%MLNKH2B(I),ROBODY%MLNKH2B(I+1) - 1
       
     IF (K_IVNMRQ(I,I_L) == VARNO%BEND_ANGLE) THEN
       
-      Z_A(J) = ROBODY(I_K,MDBPPP) 
+      Z_A(J) = ROBODY%DATA(I_K,ROBODY%VERTCO_REFERENCE_1_AT_BODY) 
       
       J=J+1
       
@@ -276,6 +279,5 @@ ENDDO
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DTL',1,ZHOOK_HANDLE)
 
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE GPSRO_2DTL

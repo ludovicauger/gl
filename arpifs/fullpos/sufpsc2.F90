@@ -1,4 +1,4 @@
-SUBROUTINE SUFPSC2
+SUBROUTINE SUFPSC2(YDDIM)
 
 !**** *SUFPSC2*  - FULL-POS HORIZONTAL SCANNING
 
@@ -50,13 +50,14 @@ SUBROUTINE SUFPSC2
 !      M. Jidane    : 19-04-2006  Correction of a bug in allocation of NFPBLOFF
 !      K. Yessad    : 27-Feb-2007 Adapt to arrival geometry, clean.
 !      R. El Khatib : 16-Jul-2012 Enable NFPROMA < 0
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMDIM   , ONLY : YRDIM
 USE YOMFPG   , ONLY : NFPRGPL  ,LFPOSBUF
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT  ,NFPBLOFF
 USE YOMFPC   , ONLY : LTRACEFP ,LALLOFP
@@ -65,6 +66,7 @@ USE YOMFPC   , ONLY : LTRACEFP ,LALLOFP
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: IBLOC, IPROMA, IRANK, J
 
 CHARACTER(LEN=39) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
@@ -82,7 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPSC2',0,ZHOOK_HANDLE)
-ASSOCIATE(NPROMA=>YRDIM%NPROMA)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA)
 
 !     ------------------------------------------------------------------
 

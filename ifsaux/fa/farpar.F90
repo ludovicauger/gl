@@ -191,7 +191,7 @@ IF (FA%LFAMOP) THEN
 ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('FARPAR_MT',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE FARPAR_MT64
 
 
 
@@ -215,7 +215,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FARPAR_MT64                                   &
 &           (FA, KREP, CDPREF, CDSUFF, KCODPA, KNUM)
 
-END SUBROUTINE
+END SUBROUTINE FARPAR64
 
 SUBROUTINE FARPAR                              &
 &           (KREP, CDPREF, CDSUFF, KCODPA, KNUM)
@@ -236,7 +236,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FARPAR_MT                                     &
 &           (FA, KREP, CDPREF, CDSUFF, KCODPA, KNUM)
 
-END SUBROUTINE
+END SUBROUTINE FARPAR
 
 SUBROUTINE FARPAR_MT                               &
 &           (FA, KREP, CDPREF, CDSUFF, KCODPA, KNUM)
@@ -264,7 +264,7 @@ CALL FARPAR_MT64                                   &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FARPAR_MT
 
 !INTF KREP            OUT                               
 !INTF CDPREF        IN    DIMS=KNUM                     

@@ -1,4 +1,4 @@
-SUBROUTINE SIPTP(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
+SUBROUTINE SIPTP(YDDIMV,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 
 !**** *SIPTP* - Counterpart of SITNU in nonhydrostatic
 
@@ -52,11 +52,12 @@ SUBROUTINE SIPTP(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Sep 2008): update comments + cleanings.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : RD, RCPD, RCVD
 USE YOMDYN   , ONLY : YRDYN
 
@@ -64,13 +65,14 @@ USE YOMDYN   , ONLY : YRDYN
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDH(1+(YRDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDV(1+(YRDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRNH(1+(YRDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT(1+(YRDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDH(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDV(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRNH(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP(KNLON) 
 
 !     ------------------------------------------------------------------
@@ -87,7 +89,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SIPTP',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & SITR=>YRDYN%SITR)
 
 !     ------------------------------------------------------------------
@@ -99,7 +101,7 @@ ILEV = KLEV
 ILON = KLON
 INLON= KNLON
 
-CALL SITNU(ILEV,ILON,PDH,PRNH,PSP,INLON)
+CALL SITNU(YDDIMV,ILEV,ILON,PDH,PRNH,PSP,INLON)
 
 !     ------------------------------------------------------------------
 

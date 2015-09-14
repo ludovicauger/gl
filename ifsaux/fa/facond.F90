@@ -74,7 +74,7 @@ CALL FACON1_MT64 (FA,  KREP,   KNUMER, CDPREF, KNIVAU, CDSUFF, &
 
 IF (LHOOK) CALL DR_HOOK('FACOND_MT',1,ZHOOK_HANDLE)
 
-END SUBROUTINE
+END SUBROUTINE FACOND_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FACOND64                                       &
@@ -104,7 +104,7 @@ CALL FACOND_MT64                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &           LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 
-END SUBROUTINE
+END SUBROUTINE FACOND64
 
 SUBROUTINE FACOND                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
@@ -133,7 +133,7 @@ CALL FACOND_MT                                                 &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &            LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 
-END SUBROUTINE
+END SUBROUTINE FACOND
 
 SUBROUTINE FACOND_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
@@ -173,7 +173,7 @@ KREP       = INT (      IREP, JPLIKM)
 KLNOMA     = INT (    ILNOMA, JPLIKM)
 KLONGD     = INT (    ILONGD, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FACOND_MT
 
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  

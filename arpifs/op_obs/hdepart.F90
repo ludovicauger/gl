@@ -1,4 +1,5 @@
-SUBROUTINE HDEPART(KDOBS,KDBDY,KMXBDY,KTYPE,&
+SUBROUTINE HDEPART(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+                 & KDOBS,KDBDY,KMXBDY,KTYPE,&
  & KCMBDY,KVNM,PHOFX)  
 
 !**** *HDEPART* - Compute and save departures
@@ -36,7 +37,7 @@ SUBROUTINE HDEPART(KDOBS,KDBDY,KMXBDY,KTYPE,&
 !     Antje Dethof    28/04/03 : Add bias correction for REO3 data
 !     Y.Tremolet    18-Feb-2005 Generate "truth" for identical twin exp
 !     N.Bormann       24/07/05 : Bias correction for limb radiances
-!     S.Saarinen      16/08/06 : More vectorization by use of MBODYJOBS
+!     S.Saarinen      16/08/06 : More vectorization by use of ROBODY%MBODYJOBS
 !     S.Healy         15/08/06 : Fix for missing hi-res GPSRO departure 
 !     Y.Tremolet    22-Feb-2008 Obs space adjoint test
 !     A.Geer        18-Aug-2009 Rationalise use of UPDATE table (hires, lores etc.)
@@ -44,6 +45,7 @@ SUBROUTINE HDEPART(KDOBS,KDBDY,KMXBDY,KTYPE,&
 !     P. Poli       03-Mar-2011 VarBC for surface observations
 !     C. Soci       28-Feb-2012 Variable obs error for T2m - Mesan corr fct
 !     C. Payan      06-Mar-2012 KVNM<0 handling, base 38_main
+!     A. Geer       28-Jul-2015 Pre-OOPS VarBC cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -54,20 +56,19 @@ USE YOMCT0   , ONLY : LECMWF, LCANARI, LOBSREF, LOBSC1, NCONF, LSCREEN
 USE YOMANCS  , ONLY : RMDI
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMVNMB  , ONLY : NVNUMB
-USE VARBC_AIREP, ONLY : LBC_AIREP
-USE VARBC_SFCOBS, ONLY : LBC_SFCOBS_PS, LBC_SFCOBS_APD
 USE YOMCOCTP , ONLY : NRADAR, NAIREP
-USE YOMDB
 USE QALBAR   , ONLY : NRESECR
 USE YOMLUN   , ONLY : NULERR
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMCOSJO , ONLY : LADJOBS
 USE TESTVAR_MIX, ONLY: LTWINTRUTH, TWINDEPART, LTESTADJH
 USE VARNO_MODULE, ONLY : VARNO
+USE ODB_INTERFACE, ONLY: AVIEW
 USE QALORI   , ONLY : LVARSIGO
 
 IMPLICIT NONE
 
+TYPE(AVIEW), INTENT(INOUT)       :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDOBS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXBDY 
@@ -81,7 +82,6 @@ INTEGER(KIND=JPIM) ,DIMENSION(KDOBS) :: ICDTYP
 REAL(KIND=JPRB) :: ZOBSV,ZOBSE,ZBIAS,ZDEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
 !*       0.       Define which departure type to implement
@@ -91,12 +91,12 @@ IF (LHOOK) CALL DR_HOOK('HDEPART',0,ZHOOK_HANDLE)
 
 IF (LCANARI) THEN
   IF (NRESECR == 1) THEN
-    IRESECR=MDBOMF
+    IRESECR=ROBODY%FG_DEPAR_AT_BODY
   ELSE
-    IRESECR=MDBOMN
+    IRESECR=ROBODY%AN_DEPAR_AT_BODY
   ENDIF
 ELSE
-  IRESECR=MDBOMN
+  IRESECR=ROBODY%AN_DEPAR_AT_BODY
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -108,11 +108,11 @@ ENDIF
 !*                THIS LOOP VECTORIZES (on Fujitsu)
 
 
-DO IBODY=1,MLNKH2B(KDOBS+1)-1
+DO IBODY=1,ROBODY%MLNKH2B(KDOBS+1)-1
 
 !*          1.2   The observations
-  JOBS = MBODYJOBS(IBODY)
-  JBODY = IBODY + 1 - MLNKH2B(JOBS)
+  JOBS = ROBODY%MBODYJOBS(IBODY)
+  JBODY = IBODY + 1 - ROBODY%MLNKH2B(JOBS)
 
     IIVNM=KVNM(JOBS,JBODY)
     IF(IIVNM <= 0) CYCLE   ! iivnm=-iivnm is no absorbing as iivnm=0, useful for scat wind bodies
@@ -121,7 +121,7 @@ DO IBODY=1,MLNKH2B(KDOBS+1)-1
 !*          1.2.1 Pick up observed value, bias and obs error
 !                 As well as VarQC parameters
     IF (LVARSIGO .AND. IIVNM == 39) THEN
-      ZOBSV=ROBODY(IBODY,MDBVAR)
+      ZOBSV=ROBODY%DATA(IBODY,ROBODY%OBSVALUE_AT_BODY)
       IF (ZOBSV < 260.0_JPRB) THEN
         ZOBSE=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)+0.15_JPRB*(260.0_JPRB-ZOBSV)
       ELSEIF ((ZOBSV >= 260.0_JPRB) .AND. (ZOBSV < 270.0_JPRB)) THEN
@@ -130,52 +130,13 @@ DO IBODY=1,MLNKH2B(KDOBS+1)-1
         ZOBSE=1.5_JPRB
       ENDIF
     ELSE
-      ZOBSV=ROBODY(IBODY,MDBVAR)
-      ZOBSE=ROBODY(IBODY,MDBFOE)
+      ZOBSV=ROBODY%DATA(IBODY,ROBODY%OBSVALUE_AT_BODY)
+      ZOBSE=ROBODY%DATA(IBODY,ROBODY%FINAL_OBS_ERROR_AT_ERRSTAT)
     ENDIF
     IF(LOBSTL) THEN
       ZBIAS=0.0_JPRB
-    ELSEIF(IIVNM == VARNO%RAWBT      ) THEN   ! brightness temp.
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%O3LAY) THEN   ! reo3 O3
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%CHEM1) THEN   ! reo3 NOx
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%CHEM2) THEN   ! reo3 SO2
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%CHEM3) THEN   ! reo3 CO
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%CHEM4) THEN   ! reo3 For
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%CHEM5) THEN   ! reo3 GO3
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%GHG1) THEN   ! reo3 co2
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%GHG2) THEN   ! reo3 ch4
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%LIMB_RADIANCE      ) THEN   ! limb radiances
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%PWC      ) THEN   ! TCWV observations
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%T.AND.&
-   &       KTYPE == NAIREP          ) THEN   ! AIREP T observations
-      IF(LBC_AIREP)                     THEN
-        ZBIAS=ROBODY(IBODY,MDBTORB)
-      ELSE
-        ZBIAS=0.0_JPRB
-      ENDIF
-    ELSEIF(IIVNM == VARNO%AEROD) THEN   ! aerosol optical depth (AOD)
-       ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%LNPRC) THEN   ! ln(RR+eps) observations
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%PS .AND. LBC_SFCOBS_PS) THEN   ! surface pressure observations
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%APDSS .AND. LBC_SFCOBS_APD) THEN   ! GPS APD (or ZTD)
-      ZBIAS=ROBODY(IBODY,MDBTORB)
-    ELSEIF(IIVNM == VARNO%RAO) THEN   ! fine mode aerosol optical depth (RAO)
-       ZBIAS=ROBODY(IBODY,MDBTORB)
     ELSE
-      ZBIAS=0.0_JPRB
+      ZBIAS=ROBODY%DATA(IBODY,ROBODY%BIASCORR_AT_BODY)
     ENDIF
 
     IF(ZOBSV == RMDI .OR. ZBIAS == RMDI .OR. PHOFX(JOBS,JBODY) == RMDI) THEN
@@ -187,7 +148,7 @@ DO IBODY=1,MLNKH2B(KDOBS+1)-1
       IF (LTWINTRUTH) THEN
         ZOBSV=(PHOFX(JOBS,JBODY)+ZBIAS) + TWINDEPART
 
-        ROBODY(IBODY,MDBVAR)=ZOBSV
+        ROBODY%DATA(IBODY,ROBODY%OBSVALUE_AT_BODY)=ZOBSV
       ENDIF
 
 !*          1.2.2 Compute departure. Correct for bias
@@ -203,10 +164,10 @@ DO IBODY=1,MLNKH2B(KDOBS+1)-1
       IF(NCONF == 131 .AND. .NOT.LOBSREF.AND.ZDEP /= RMDI .AND. LOBSTL) THEN
 
         ! set the departure to ZERO for GPSRO when hi-res dep. missing
-        IF (IIVNM == VARNO%BEND_ANGLE .AND. ROBODY(IBODY,MDBIFC1(NUPTRA+1)) == RMDI) THEN 
+        IF (IIVNM == VARNO%BEND_ANGLE .AND. ROBODY%DATA(IBODY,ROBODY%HIRES_AT_UPDATE(NUPTRA+1)) == RMDI) THEN 
            ZDEP = 0.0_JPRB
         ELSE
-           ZDEP = ZDEP-ZOBSV+ROBODY(IBODY,MDBIFC1(NUPTRA+1))
+           ZDEP = ZDEP-ZOBSV+ROBODY%DATA(IBODY,ROBODY%HIRES_AT_UPDATE(NUPTRA+1))
         ENDIF 
     
       ENDIF
@@ -214,12 +175,12 @@ DO IBODY=1,MLNKH2B(KDOBS+1)-1
 
 !*          1.2.4 Current departure
 
-    ROBODY(IBODY,IRESECR)=ZDEP
+    ROBODY%DATA(IBODY,IRESECR)=ZDEP
 ! add zdep in mdb_q2_at_radar_body for screening
     IF (LSCREEN.AND..NOT.LECMWF) THEN
-      ICDTYP(JOBS) = ROBHDR(JOBS, MDBOTP)
+      ICDTYP(JOBS) = ROBHDR%DATA(JOBS, ROBHDR%OBSTYPE_AT_HDR)
       IF (IIVNM == VARNO%RH .AND. ICDTYP(JOBS) == NRADAR) THEN
-        SATBODY(IBODY-1, MDB_Q2_AT_RADAR_BODY)=ZDEP
+        SATBODY%DATA(IBODY-1, SATBODY%Q_2_AT_RADAR_BODY)=ZDEP
       ENDIF
     ENDIF
 
@@ -227,12 +188,12 @@ DO IBODY=1,MLNKH2B(KDOBS+1)-1
 !                 If NUPTRA=0 save also as FG-departure in MDBOMF
 
     IF(LOBSC1) THEN
-      IF(NUPTRA /= NRESUPD)  ROBODY(IBODY,MDBIFC1(NUPTRA+1))=ZDEP
-      IF(NUPTRA == 0)        ROBODY(IBODY,MDBOMF) = ZDEP
+      IF(NUPTRA /= NRESUPD)  ROBODY%DATA(IBODY,ROBODY%HIRES_AT_UPDATE(NUPTRA+1))=ZDEP
+      IF(NUPTRA == 0)        ROBODY%DATA(IBODY,ROBODY%FG_DEPAR_AT_BODY) = ZDEP
 
 !*          1.2.7 Departure from low resolution analysis
     ELSEIF(NCONF == 131 .AND. NSIM4D == NSIM4DL) THEN
-      ROBODY(IBODY,MDBIFC2(NUPTRA+1))=ZDEP
+      ROBODY%DATA(IBODY,ROBODY%LORES_AT_UPDATE(NUPTRA+1))=ZDEP
     ENDIF
 
 !*          1.2.8 Redefine phofx as normalized departure
@@ -258,6 +219,5 @@ ENDDO
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('HDEPART',1,ZHOOK_HANDLE)
 
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE HDEPART

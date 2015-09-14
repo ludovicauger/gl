@@ -1,4 +1,4 @@
-SUBROUTINE WRITEOBA
+SUBROUTINE WRITEOBA(YDGEOMETRY)
 
 !**** SUBROUTINE WRITEOBA - WRITE-OUT OF OBS. 
 
@@ -31,8 +31,10 @@ SUBROUTINE WRITEOBA
 !      R. El Khatib    21/01/11 : LLFULL arg to shuffle
 !      LF Meunier      14/08/12 : Change in shuffle_odb interface
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
@@ -45,6 +47,7 @@ USE YOMDB
 USE YOMCMDDR
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: J
 INTEGER(KIND=JPIM) :: IMXUPD
 INTEGER(KIND=JPIM) ::   IENV
@@ -162,14 +165,14 @@ IF (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) THEN
     IMXUPD = NRESUPD
     LLWTINDEP = (MOD(IWTMETHOD,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
 
-    CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'CCMA', &
-     & LLSAVE, LLSWAPOUT, &
-     & NANDAT, NANTIM, imxupd, &
-     & ileft_margin, iright_margin, &
-     & itslots, &
-     & inproca, inprocb, &
-     & iWTMETHOD, LLWTINDEP, LLWTREMAP, .TRUE., &
-     & force_all=LLFULL) !*AF last argument is true because run from IFS
+    CALL SHUFFLE_ODB(YDGEOMETRY,NULOUT, 'ECMA', 'CCMA', &
+     & LLSAVE, LLSWAPOUT,&
+     & NANDAT, NANTIM, IMXUPD,&
+     & ILEFT_MARGIN, IRIGHT_MARGIN,&
+     & ITSLOTS,&
+     & INPROCA, INPROCB,&
+     & IWTMETHOD, LLWTINDEP, LLWTREMAP, .TRUE.,&
+     & FORCE_ALL=LLFULL) !*AF last argument is true because run from IFS
 
   ENDIF
 ELSEIF (LECMWF .AND. CL_DBNAME == 'ECMA') THEN ! must be in the last trajectory

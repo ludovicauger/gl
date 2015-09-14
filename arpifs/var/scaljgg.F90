@@ -1,4 +1,4 @@
-SUBROUTINE SCALJGG
+SUBROUTINE SCALJGG(YDGEOMETRY,YD_JB_STRUCT)
 
 !**** *SCALJGS*  - DEFINE INNER PRODUCT FOR JG, GRID POINT COMPUTATIONS
 
@@ -36,14 +36,19 @@ SUBROUTINE SCALJGG
 !      Modified E. Holm    01-09-14 Move normalization to STEPOTL
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMJG    , ONLY : JB_STRUCT
+USE YOMJG    , ONLY : TYPE_JB_STRUCT
 
 IMPLICIT NONE
+
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
+TYPE(TYPE_JB_STRUCT), INTENT(INOUT) :: YD_JB_STRUCT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: ISCALE
@@ -82,9 +87,10 @@ WRITE(NULOUT,'('' SCALJGG'')')
 !*    : STEPOTL("000000AA0")
 
 ISCALE=0
-CALL CVARGPTL('G',ISCALE,JB_STRUCT%JB_DATA%SPJB%SP3D, &
-                       & JB_STRUCT%JB_DATA%SPJB%SP2D, &
-                       & JB_STRUCT%JB_DATA%SPJB%SP1D)
+CALL CVARGPTL(YDGEOMETRY,'G',ISCALE,YD_JB_STRUCT, &
+                       & YD_JB_STRUCT%JB_DATA%SPJB%SP3D,&
+                       & YD_JB_STRUCT%JB_DATA%SPJB%SP2D,&
+                       & YD_JB_STRUCT%JB_DATA%SPJB%SP1D)
 
 !     ------------------------------------------------------------------
 

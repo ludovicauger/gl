@@ -109,6 +109,10 @@ SET  $potential_temp = 225;      //   potential temperature (Kelvin)
 SET  $humidity_mixing_ratio = 226;    // humidity mixing ratio (kg/kg)
 SET  $airframe_icing = 227;           // airframe icing
 SET  $turbulence_index = 228;         // turbulence index
+SET  $lidar_aerosol_extinction = 236; // lidar aerosol extinction
+SET  $lidar_cloud_backscatter  = 237; // lidar cloud backscatter
+SET  $lidar_cloud_extinction   = 238; // lidar cloud extinction
+SET  $cloud_radar_reflectivity = 239; // cloud radar reflectivity
 
 // Additional variable numbers required by Met Office
 SET $pstation = 107;             // Station pressure (Pa)

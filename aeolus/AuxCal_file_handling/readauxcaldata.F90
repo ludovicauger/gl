@@ -16,6 +16,7 @@ module ReadAuxCaldata
   ! 02-Dec-2014 J. de Kloe  split schema namespace and version
   !                         as required by AE-IPF-191
   ! 05-Mar-2015 J. de Kloe  bug fix in error_flag handling
+  ! 08-Jul-2015 J. de Kloe  add cross_check_fh_mph_datetimes
   !
   !  #]
   !  #[ Modules used:
@@ -24,6 +25,7 @@ module ReadAuxCaldata
                          file_type_AuxCal
   USE MainProductHeader, only: Init_MPH, Get_MPH_from_xml_tree, Print_MPH, &
                                Read_MPH_from_KVT
+  USE cross_check_fh_mph, only: cross_check_fh_mph_datetimes
   USE AuxCal_SPH, only: Init_AuxCal_SPH, Get_AuxCal_SPH_from_xml_tree, &
                         Print_AuxCal_SPH, Read_AuxCal_SPH_from_KVT, &
                         GetByteSize_AuxCal_SPH_KVT
@@ -235,6 +237,10 @@ contains
     call Get_MPH_from_xml_tree(xml_tree, path, AuxCal%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call cross_check_fh_mph_datetimes(AuxCal%FH, AuxCal%MPH, &
+                                      filename_hdr, error_flag)
+    IF (error_flag .ne. no_error) return
+    
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------

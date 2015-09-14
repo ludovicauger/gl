@@ -14,5 +14,6 @@ CREATE VIEW raingg_rr AS
   WHERE  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
      AND kset = $kset 
      AND reportype >= $synop_rg6h AND reportype <= $synop_rg24h
+ ORDERBY seqno
 ;
 

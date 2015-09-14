@@ -42,6 +42,7 @@
 #   14-May-2014 J. de Kloe  add checks for Software_Ver in the AuxPar files
 #   26-Feb-2015 J. de Kloe  remove check for aux_cfg file
 #   09-Mar-2015 J. de Kloe  adapt to new namespace versioning scheme
+#   09-Jul-2015 J. de Kloe  add reading the Processor_Configuration file
 #
 #  #]
 #  #[ imported modules
@@ -82,6 +83,7 @@ TestFile4 = "support/aeolusconstants.F90"
 TestFile5 = "Scripts/L2B_ReportGenerator.py"
 TestFile6 = "Scripts/install_binary_datapack.sc"
 TestFile7 = "Scripts/install_installtest.sc"
+TestFile8 = "ThinLayer/Processor_Configuration.xml"
 #  #]
 #  #[ helper functions
 def RemoveXmlNsTag(XmlText):
@@ -205,6 +207,7 @@ def MyXpathEvaluate(Xpath,ParsedFile):
     return CurrentNodes
     #  #]
 #  #]
+
 #  #[ check version numbers in file 1 (TaskTable)
 File = os.path.join(RootDir,TestFile1)
 print "testing file: "+File
@@ -479,6 +482,93 @@ for line in open(File).readlines():
 print "install_installtest.sc, L2B release version = ["+\
       Version_InstallTest+"]"
 #  #]
+#  #[ check version numbers in file 8 (Processor_Configuration)
+File = os.path.join(RootDir,TestFile8)
+print "testing file: "+File
+ParsedFile = minidom.parse(StringIO(open(File).read()))
+
+Xpath = "/Processor_Configuration/Software_Version"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Version_Processor_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Level_2B_Task_Name"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Level_2B_Task_Name_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Reference_Document_L2B_EE"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Ref_Doc_L2B_EE_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Reference_Document_L2B_BUFR"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Ref_Doc_L2B_BUFR_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_ALD_U_N_1B"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_ALD_U_N_1B_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_AUX_MET_12"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_AUX_MET_12_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_AUX_RBC_L2"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_AUX_RBC_L2_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_AUX_CLM_L2"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_AUX_CLM_L2_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_AUX_CAL_L2"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_AUX_CAL_L2_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_AUX_PAR_2B"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_AUX_PAR_2B_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_L2B"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_L2B_ProcConf = nodes[0].firstChild.nodeValue
+
+print "Processor_Configuration file results:"
+print "Version_Processor_ProcConf = ["+\
+      Version_Processor_ProcConf+"]"
+print "Level_2B_Task_Name_ProcConf = ["+\
+      Level_2B_Task_Name_ProcConf+"]"
+print "Ref_Doc_L2B_EE_ProcConf = ["+\
+      Ref_Doc_L2B_EE_ProcConf+"]"
+print "Ref_Doc_L2B_BUFR_ProcConf = ["+\
+      Ref_Doc_L2B_BUFR_ProcConf+"]"
+print "Namespace_Version_ALD_U_N_1B_ProcConf = ["+\
+      Namespace_Version_ALD_U_N_1B_ProcConf+"]"
+print "Namespace_Version_AUX_MET_12_ProcConf = ["+\
+      Namespace_Version_AUX_MET_12_ProcConf+"]"
+print "Namespace_Version_AUX_RBC_L2_ProcConf = ["+\
+      Namespace_Version_AUX_RBC_L2_ProcConf+"]"
+print "Namespace_Version_AUX_CLM_L2_ProcConf = ["+\
+      Namespace_Version_AUX_CLM_L2_ProcConf+"]"
+print "Namespace_Version_AUX_CAL_L2_ProcConf = ["+\
+      Namespace_Version_AUX_CAL_L2_ProcConf+"]"
+print "Namespace_Version_AUX_PAR_2B_ProcConf = ["+\
+      Namespace_Version_AUX_PAR_2B_ProcConf+"]"
+print "Namespace_Version_L2B_ProcConf = ["+\
+      Namespace_Version_L2B_ProcConf+"]"
+#print " = ["+\
+#      +"]"
+#  #]
+
 #  #[ cross-checking the results
 ProblemsFound = False
 
@@ -569,6 +659,24 @@ if (Version_InstallTest != Version_Task_IPF2B_L1B_L2B_F90):
     print "While the install_installtest.sc file uses: ["+\
           Version_InstallTest+"]"
     ProblemsFound = True
+
+if (float(Version_InstallTest) != float(Version_Processor_ProcConf)):
+    print "ERROR in CheckVersionNumbers.py:"
+    print "version numbering for Processor_Configuration is inconsistent!"
+    print "The Processor_Configuration uses:           ["+\
+          Version_Processor_ProcConf+"]"
+    print "While the install_installtest.sc file uses: ["+\
+          Version_InstallTest+"]"
+    ProblemsFound = True
+
+# how to check these?
+#if (Namespace_Version_ALD_U_N_1B_ProcConf != ...
+#if (Namespace_Version_AUX_MET_12_ProcConf != ...
+#if (Namespace_Version_AUX_RBC_L2_ProcConf != ...
+#if (Namespace_Version_AUX_CLM_L2_ProcConf != ...
+#if (Namespace_Version_AUX_CAL_L2_ProcConf != ...
+#if (Namespace_Version_AUX_PAR_2B_ProcConf != ...
+#if (Namespace_Version_L2B_ProcConf != ...
 
 #  #]
 #  #[ check version numbers in all JobOrders in the L2BP

@@ -14,5 +14,6 @@ CREATE VIEW gbrad_rr AS
   WHERE  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
      AND kset = $kset 
      AND obstype == 14 AND codetype == 3 
+ ORDERBY seqno
 ;
 

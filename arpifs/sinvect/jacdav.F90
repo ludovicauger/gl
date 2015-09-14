@@ -1,5 +1,5 @@
-SUBROUTINE JACDAV(YDFIELDS,YDMTRAJ, PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
- & KITER, PEPS, YD_PAV, YD_PBV)  
+SUBROUTINE JACDAV(YDGEOMETRY,YDFIELDS,YDMTRAJ, PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
+ & KITER, PEPS, YD_PAV, YD_PBV, YDVARBC)  
 
 !**********************************************************************
 
@@ -64,9 +64,11 @@ SUBROUTINE JACDAV(YDFIELDS,YDMTRAJ, PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      M.Fisher      15-Feb-2013 SCALP_STRUCT
-!**********************************************************************
 !O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE FIELDS_MOD , ONLY : FIELDS
 USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -76,10 +78,12 @@ USE YOMLCZ   , ONLY : MEMBFGS  ,GREDBFGS
 USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR4  ,NULERR
 USE CONTROL_VECTORS
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 !**********************************************************************
 
 IMPLICIT NONE
+TYPE(GEOMETRY), INTENT(INOUT)         :: YDGEOMETRY
 TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
 TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
 INTEGER(KIND=JPIM)  ,INTENT(INOUT) :: KITER
@@ -92,10 +96,11 @@ INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KINNER
 REAL(KIND=JPRB)     ,INTENT(IN)    :: PEPS 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PAV(KITER) 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PBV(KITER) 
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 !**********************************************************************
 EXTERNAL OPK,OPM
 REAL(KIND=JPRB) ::             ZEI,&
- & ZWORK(KEQ,3), ZHES1(KITER,KITER), &
+ & ZWORK(KEQ,3), ZHES1(KITER,KITER),&
  & ZHESS1(KITER,KITER), ZRV(KITER,KITER),&
  & ZRITZVL(KITER)  
 
@@ -116,8 +121,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "pcgbfgs.intfb.h"
-
-#include "mortho.h"
+!#include "mortho.intfb.h"
 
 !**********************************************************************
 IF (LHOOK) CALL DR_HOOK('JACDAV',0,ZHOOK_HANDLE)
@@ -135,9 +139,11 @@ CALL ALLOCATE_CTLVEC(YL_ZBEIVEC)
 !...     Compute M-orthogonal basis pv for the initial KSTART vectors,
 !...     Also compute pav and pbv
 
-DO J = 1, KSTART
-  CALL MORTHO(YDFIELDS,YDMTRAJ,OPK,OPM,KITER,J,NULERR,YD_PV,YD_PAV,YD_PBV,ZHES1)
-ENDDO
+CALL ABOR1 ('LANCZOS HAS BEEN REMOVED')
+
+!DO J = 1, KSTART
+!  CALL MORTHO(YDFIELDS,YDMTRAJ,OPK,OPM,KITER,J,NULERR,YD_PV,YD_PAV,YD_PBV,ZHES1)
+!ENDDO
 
 ITS = KSTART-1
 
@@ -266,7 +272,7 @@ OUT_IT:DO
 !mf     PV(ITS+1) = ZWORK(:,2)
 
     YD_PV(ITS+1) = 0.0_JPRB
-    CALL PCGBFGS(YDFIELDS,YDMTRAJ,YD_PV(ITS+1),YL_ZR,KINNER,GREDBFGS,YL_ZSY,MEMBFGS,INP,IP)
+    CALL PCGBFGS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PV(ITS+1),YL_ZR,KINNER,GREDBFGS,YL_ZSY,MEMBFGS,INP,IP,YDVARBC)
 
 !C      NWOOD=3
 !C      ZWORK(:,1) = ZR
@@ -278,7 +284,8 @@ OUT_IT:DO
   WRITE(NULOUT,*) 'ITS JACDAV= ',ITS
 
 !...        M-Orthogonalize the new basis vector:
-  CALL MORTHO(YDFIELDS,YDMTRAJ,OPK,OPM,KITER,ITS+1,NULERR,YD_PV,YD_PAV,YD_PBV,ZHES1)
+  CALL ABOR1 ('LANCZOS HAS BEEN REMOVED')
+! CALL MORTHO(YDFIELDS,YDMTRAJ,OPK,OPM,KITER,ITS+1,NULERR,YD_PV,YD_PAV,YD_PBV,ZHES1)
 
 ENDDO OUT_IT
 

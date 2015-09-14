@@ -1,4 +1,4 @@
-SUBROUTINE WRSPEC(YDSPEC)
+SUBROUTINE WRSPEC(YDDIMV,YDSPEC)
 
 !**** *WRSPEC*  - write out spectral arrays
 
@@ -18,15 +18,18 @@ SUBROUTINE WRSPEC(YDSPEC)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
 USE YOMSP    , ONLY : SPASAVE
-USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), &
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=),&
                               & ALLOCATE_SPEC, ALLOCATED_SPEC
 IMPLICIT NONE
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: YDSPEC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -48,7 +51,7 @@ SPASAVE = YDSPEC
 !              ---------------------
 
 IF (LELAM) THEN
-  CALL EUVCOPY(.FALSE.)
+  CALL EUVCOPY(YDDIMV,.FALSE.)
 ENDIF
 !     ------------------------------------------------------------------
 

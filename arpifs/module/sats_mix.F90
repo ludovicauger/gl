@@ -68,6 +68,8 @@ INTEGER(KIND=JPIM) :: MEMIS_SW=1
 ! Private missing indicator
 INTEGER(KIND=JPIM) :: MISSING_INDICATOR=2147483647
 
+LOGICAL :: LGHGRTTOV
+
 ! Define for which sensors radiance calculations should be performed in hretr
 LOGICAL :: LRTCALC_HRETR(0:NINST-1)= &
  & (/.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&

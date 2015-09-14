@@ -418,7 +418,7 @@ subroutine load_report_type_mappings_from_config(config_filename)
     default_value = CodeMappings%mdi
 
     file_handle = 10
-    open(unit=file_handle,file=config_filename,status='old',action='read')
+    open(unit=file_handle,file=config_filename,status='old',action='read',iostat=RetCode)
     if (RetCode /= 0)then
       write(0,*) 'Error opening ODB reportype mapping config file : filename, retcode ',trim(config_filename),RetCode
       call abor1("Error opening ODB reportype mapping config file")

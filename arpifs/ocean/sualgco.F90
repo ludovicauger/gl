@@ -1,5 +1,5 @@
 !OCL  NOPREEX
-SUBROUTINE SUALGCO
+SUBROUTINE SUALGCO(YDGEM)
 
 !**** *SUALGCO*  - Allocate arrays for coupled fields diagnostics
 
@@ -39,12 +39,13 @@ SUBROUTINE SUALGCO
 !      K. Yessad (June 2013): move code in SUALGCO
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGEM   , ONLY : TGEM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGEM   , ONLY : YRGEM
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
@@ -59,6 +60,7 @@ USE YOMDPHY  , ONLY : YRDPHY
 
 IMPLICIT NONE
 
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 INTEGER(KIND=JPIM) :: IU
 LOGICAL :: LLP
 
@@ -67,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALGCO',0,ZHOOK_HANDLE)
 ASSOCIATE(NTSSG=>YRDPHY%NTSSG, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NGPTOT=>YDGEM%NGPTOT)
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE ARRAYS FOR COUPLED FIELDS DIAGNOSTICS

@@ -1,4 +1,4 @@
-SUBROUTINE SUFPF(KRESOL)
+SUBROUTINE SUFPF(YDGEM,KRESOL)
 
 !**** *SUFPF*  - SET UP POST-PROCESSING SPECTRAL FILTER
 
@@ -56,13 +56,14 @@ SUBROUTINE SUFPF(KRESOL)
 !    R. El Khatib : 27-May-2013 Compute matrixes here
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !    R. El Khatib : 09-Aug-2013 Protection against useless matrix usage
+!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGEM   , ONLY : TGEM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMGEM   , ONLY : YRGEM
 USE YOMCT0   , ONLY : NFPOS
 USE PARFPOS  , ONLY : JPOSDYN
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP ,CFPDOM  ,NFP3P    ,NFP3H    ,&
@@ -80,6 +81,7 @@ USE YOMAFN   , ONLY : TFP_P      ,TFP_T     ,TFP_PV   ,TFP_TH, TFP_DYNDS
 
 IMPLICIT NONE
 
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 INTEGER(KIND=JPIM), INTENT(IN) :: KRESOL
 
 LOGICAL :: LLETRANS
@@ -109,7 +111,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPF',0,ZHOOK_HANDLE)
-ASSOCIATE(RSTRET=>YRGEM%RSTRET)
+ASSOCIATE(RSTRET=>YDGEM%RSTRET)
 !     ------------------------------------------------------------------
 
 CALL UPDTRANS(KRESOL,LLETRANS)

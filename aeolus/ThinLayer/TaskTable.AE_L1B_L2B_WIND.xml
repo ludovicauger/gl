@@ -205,7 +205,7 @@ J. de Kloe   27-Feb-2015   Remove use of AuxCfg file
       <List_of_Tasks count="1">
 	<Task>
 	  <Name>IPF2_REP_GEN</Name>
-	  <Version>00.35</Version>
+	  <Version>00.36</Version>
 	  <Critical>true</Critical>
 	  <Criticality_Level>2</Criticality_Level>
 	  <File_Name>/usr/acs/processors/Test_L2BP_V02.20/bin/L2B_ReportGenerator.py</File_Name>

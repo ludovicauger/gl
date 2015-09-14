@@ -15,7 +15,8 @@ CREATE VIEW sat_ssmi AS
          gp_dist,                     // MDB_GP_DIST
          satellite_identifier@sat,    // MDB_satid_AT_hdr
          zenith,                      // MDB_ZENITH_AT_SAT (in degrees)
-         azimuth,                     // MDB_AZIMUTH_AT_SAT 
+         azimuth,                     // MDB_AZIMUTH_AT_SAT
+         solar_zenith@sat  READONLY,  // r/o    probably junk
          fg_rain_rate,                // MDB_FG_RAIN_RATE
          fg_snow_rate,                // MDB_FG_SNOW_RATE
          fg_tcwv,                     // MDB_FG_TCWV
@@ -55,4 +56,5 @@ CREATE VIEW sat_ssmi AS
      AND kset = $kset
      AND obstype = $allsky 
      AND codetype = $ssmi
+ ORDERBY seqno
 ;

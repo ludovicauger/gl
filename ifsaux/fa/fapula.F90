@@ -334,7 +334,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FAPULA_MT64
 
 
 
@@ -357,7 +357,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAPULA_MT64                           &
 &           (FA, KREP, KRANG, PSPEC, KPULAP)
 
-END SUBROUTINE
+END SUBROUTINE FAPULA64
 
 SUBROUTINE FAPULA                      &
 &           (KREP, KRANG, PSPEC, KPULAP)
@@ -377,7 +377,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAPULA_MT                             &
 &           (FA, KREP, KRANG, PSPEC, KPULAP)
 
-END SUBROUTINE
+END SUBROUTINE FAPULA
 
 SUBROUTINE FAPULA_MT                       &
 &           (FA, KREP, KRANG, PSPEC, KPULAP)
@@ -404,7 +404,7 @@ CALL FAPULA_MT64                           &
 KREP       = INT (      IREP, JPLIKM)
 KPULAP     = INT (    IPULAP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAPULA_MT
 
 !INTF KREP            OUT                               
 !INTF KRANG         IN                                  

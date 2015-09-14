@@ -470,7 +470,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FADECX_MT64
 
 !INTF KREP            OUT                                                              
 !INTF KRANG         IN                                                                 

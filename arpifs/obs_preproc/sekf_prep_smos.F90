@@ -1,4 +1,4 @@
-SUBROUTINE SEKF_PREP_SMOS
+SUBROUTINE SEKF_PREP_SMOS(YDDIM)
 
 !**** *SEKF_PREP_SMOS*  - match SMOS soil moisture 'observations' with the corresponding model time step
 
@@ -45,20 +45,21 @@ SUBROUTINE SEKF_PREP_SMOS
 !         K. Yessad (July 2014): Move some variables.
 !         2012-Dec    - J. Munoz Sabater - Adapt to use different parameters per pol and angle
 !         2015-Feb    - J. Munoz Sabater - Allow different angles for monitoring and assimilation
+!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !
 !     ------------------------------------------------------------------
 
+USE YOMDIM  , ONLY : TDIM
 USE PARKIND1 ,ONLY : JPIM ,JPRB
 USE YOMHOOK  ,ONLY : LHOOK,  DR_HOOK
-USE YOMDIM   ,ONLY : YRDIM
 USE YOMRIP   ,ONLY : YRRIP
 USE YOMLUN   ,ONLY : NULOUT, NULERR
 USE YOMDB
 USE YOMANCS  ,ONLY : RMDI, NMDI, RADIANS, RDEGREES 
 USE YOMCST   ,ONLY : RPI
-USE YOMSMOS  ,ONLY : NSMOS_ANG, DELTA_ANG, NSMOS_MAX, NPOL_MAX,  NANG_MAX, &
+USE YOMSMOS  ,ONLY : NSMOS_ANG, DELTA_ANG, NSMOS_MAX, NPOL_MAX,  NANG_MAX,&
                      &ASMOS, BSMOS, ILONE, ZLAT0, ZLATI0
-USE YOMSEKF  ,ONLY : NOBS_SMOS, &
+USE YOMSEKF  ,ONLY : NOBS_SMOS,&
                 &  YLSMOSOBS
 !USE odb_module
 
@@ -66,6 +67,7 @@ USE YOMSEKF  ,ONLY : NOBS_SMOS, &
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM)              :: JBLOCK, JL, JOBS, IROF
 INTEGER(KIND=JPIM)              :: II, JJ, IND
 INTEGER(KIND=JPIM)              :: INFO(0), ILEN
@@ -90,7 +92,7 @@ REAL(KIND=JPRB)                 :: KANG_MIN, KANG_MAX
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SEKF_PREP_SMOS',0,ZHOOK_HANDLE)
-ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, &
+ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
  & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
@@ -112,19 +114,19 @@ WRITE(NULOUT,*) 'START SEKF_PREP_SMOS'
   YLSMOSOBS(:,:,:)%ZANG=RMDI
   YLSMOSOBS(:,:,:)%ZOERR=RMDI
 
-  WRITE(NULOUT,*) 'sekf_prep_smos: size nobs_smos= ',size(NOBS_SMOS),nproma,ngpblks
+  WRITE(NULOUT,*) 'sekf_prep_smos: size nobs_smos= ',SIZE(NOBS_SMOS),NPROMA,NGPBLKS
 
     !h=getactivedb()
 
     KANG_MIN = MINVAL(NSMOS_ANG) - DELTA_ANG
-    WRITE(NULOUT,*) "*****min angle for assimilation is=",kang_min
+    WRITE(NULOUT,*) "*****min angle for assimilation is=",KANG_MIN
     !old_smos_min = ODB_setval(h,'$smos_min_ang',smos_min_ang,viewname='robody_smos_sekf')
     KANG_MAX = MAXVAL(NSMOS_ANG) + DELTA_ANG
-    WRITE(NULOUT,*) "*****max angle for assimilation is=",kang_max
+    WRITE(NULOUT,*) "*****max angle for assimilation is=",KANG_MAX
     !old_smos_max = ODB_setval(h,'$smos_max_ang',smos_max_ang,viewname='robody_smos_sekf')
     
     CALL GETDB('SMOS_SEKF',1, ILEN, INFO, 0, ZINFO, 0, &
-               & -1, -1, -1, -1, -1, -1, kang_min=kang_min, kang_max=kang_max)
+               & -1, -1, -1, -1, -1, -1, KANG_MIN=KANG_MIN, KANG_MAX=KANG_MAX)
 
      WRITE(NULERR,*) 'SMOS_SEKF: ILEN, NSTART, NSTOP=',ILEN, NSTART, NSTOP
 

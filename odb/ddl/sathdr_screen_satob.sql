@@ -37,4 +37,5 @@ CREATE VIEW sathdr_screen_satob AS
     FROM index, hdr, sat, satob
    WHERE kset = $kset
      AND obstype = $satob 
+ ORDERBY seqno
 ;

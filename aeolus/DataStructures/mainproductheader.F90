@@ -100,6 +100,7 @@ module MainProductHeader
   !    27-Nov-2012 J. de Kloe remove no longer needed init_KVT_module routine
   !    14-Mar-2014 J. de Kloe use eps to compare 2 reals
   !    04-Nov-2014 J. de Kloe add baseline field, as required by AE-IPF-178
+  !    09-Jun-2015 J. de kloe adapt to changed missing_datetime handling
   !
   !  #] 
   !  #[ Modules used
@@ -139,7 +140,8 @@ module MainProductHeader
   USE DataSetDescriptor, only: GetByteSize_DSD_KVT
 
   ! support modules
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
+       log_error,CheckIfFatalErrorOccurred,GetFatalError
   USE c_support, only: get_filesize
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file, error_writing_file
@@ -773,7 +775,11 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
                                  "Get_MPH_from_xml_tree")
-    MPH%Proc_Time = Convert_XML_to_KVT_DateTime(text)
+    MPH%Proc_Time = Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     path  =trim(path_MPH)//"/Software_Ver"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -796,14 +802,22 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
                                  "Get_MPH_from_xml_tree")
-    MPH%Sensing_Start = Convert_XML_to_KVT_DateTime(text)
+    MPH%Sensing_Start = Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     path  =trim(path_MPH)//"/Sensing_Stop"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
                                  "Get_MPH_from_xml_tree")
-    MPH%Sensing_Stop = Convert_XML_to_KVT_DateTime(text)
+    MPH%Sensing_Stop = Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     ! Spare 3
 
@@ -855,7 +869,11 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
                                  "Get_MPH_from_xml_tree")
-    MPH%State_Vector_Time = Convert_XML_to_KVT_DateTime(text)
+    MPH%State_Vector_Time = Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     path  =trim(path_MPH)//"/Delta_UT1"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -975,7 +993,11 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
                                  "Get_MPH_from_xml_tree")
-    MPH%Utc_Sbt_Time = Convert_XML_to_KVT_DateTime(text)
+    MPH%Utc_Sbt_Time = Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     path  =trim(path_MPH)//"/Sat_Binary_Time" ! not used by ADM_Aeolus
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -1008,7 +1030,11 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
                                  "Get_MPH_from_xml_tree")
-    MPH%Leap_Utc = Convert_XML_to_KVT_DateTime(text)
+    MPH%Leap_Utc = Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     path  =trim(path_MPH)//"/Leap_Sign"
     call xml_node_get_string(xml_tree,path,text,error_flag)

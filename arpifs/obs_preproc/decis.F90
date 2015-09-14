@@ -1,4 +1,4 @@
-SUBROUTINE DECIS(KTSLOT)
+SUBROUTINE DECIS(YDDIMV,KTSLOT)
 
 !**** SUBROUTINE DECIS - CONTROLS IFS OBS. SCREENING DECISIONS
 
@@ -45,8 +45,10 @@ SUBROUTINE DECIS(KTSLOT)
 !    27/04/2007 : C. Payan : LMFSCREEN dependance for SCAT removed
 !    14/01/2009 : C. Payan : old thinning pruning (>=CY35T2)
 !    07/10/2009 : E. Sevault : optional global barrier (not efficient in vector case)
+!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
@@ -59,6 +61,7 @@ USE YOMOBS
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM), INTENT(IN) :: KTSLOT
 
 INTEGER(KIND=JPIM) :: INFO(1), IRET, ITID
@@ -142,7 +145,7 @@ ECSET_LOOP123: DO JSET = 1, OBSET(ITID)%NSETOT
 
 !           2.1.1 RDB FLAGS, REPORTING PRACTICE ETC.
 
-  CALL PRECH(ISET)
+  CALL PRECH(YDDIMV,ISET)
 
 !           2.1.2 PUT THE DB AWAY
 

@@ -1,4 +1,4 @@
-SUBROUTINE CALIFE(KREP1,KREP2)
+SUBROUTINE CALIFE(YDGEOMETRY,KREP1,KREP2)
 !****---------------------------------------------------------------------------
 !****   CALIFE : GESTION DE L'EBAUCHE ET INITIALISATION DES STATISTIQUES.
 !****   ------
@@ -27,8 +27,10 @@ SUBROUTINE CALIFE(KREP1,KREP2)
 !     Modifications:
 !     --------------
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !*------------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULASE
@@ -40,6 +42,7 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KREP1 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KREP2 
 INTEGER(KIND=JPIM) :: IGUESS, ITAG, IREP
@@ -66,7 +69,7 @@ IF (MYPROC <= NSTRIN) CALL CAGADE (IGUESS)
 !**         ---------------
 
 CALL CANAPE
-CALL CABANE
+CALL CABANE(YDGEOMETRY)
 
 !**-----------------------------------------------------------------------------
 !**   3.    Assimilation des ecart-types.
@@ -78,26 +81,26 @@ CALL CABANE
 
 IF ( LAESTU ) THEN
   IF (IGUESS < JPNBGU) THEN
-    IF (KREP1 /= 1) CALL CAOHIS (.FALSE.,KREP1)
+    IF (KREP1 /= 1) CALL CAOHIS(YDGEOMETRY,.FALSE.,KREP1)
     IF (NSTRIN < NPROC) THEN
       ITAG=MTAGGSUM+19
       CALL MPL_BROADCAST(KREP1,ITAG,1,CDSTRING='CALIFE:')
     ENDIF
     IF (KREP1 == 1) THEN
-      CALL CAISSE (IGUESS)
+      CALL CAISSE(YDGEOMETRY,IGUESS)
       IF (MYPROC <= NSTRIN) CALL FAIRME (IREP,NULASE,'UNKNOWN')
     ENDIF
   ENDIF
 ENDIF
 !  Sauvegarde des ecart-types d'erreur du guess
 IF ( LAESTA ) THEN
-  IF (KREP2 /= 1) CALL CAOHIS (.TRUE.,KREP2)
+  IF (KREP2 /= 1) CALL CAOHIS(YDGEOMETRY,.TRUE.,KREP2)
   IF (NSTROUT < NPROC) THEN
     ITAG=MTAGGSUM+20
     CALL MPL_BROADCAST(KREP2,ITAG,1,CDSTRING='CALIFE:')
   ENDIF
   IF (KREP2 == 1) THEN
-    CALL CANIFE
+    CALL CANIFE(YDGEOMETRY)
   ENDIF
 ENDIF
 

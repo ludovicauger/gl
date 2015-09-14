@@ -1,4 +1,4 @@
-SUBROUTINE SUDIMO(KULOUT)
+SUBROUTINE SUDIMO(YDGEOMETRY,KULOUT)
 !****-------------------------------------------------------------------
 !**** *SUDIMO* - Setting up the dimensioning of the arrays related
 !****            to observations.
@@ -20,17 +20,19 @@ SUBROUTINE SUDIMO(KULOUT)
 !      K. Yessad (Jan 2010): remove useless variables.
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARCMA   , ONLY : JPMXOTP, JPMXOCT
 USE PARDIMO  , ONLY : JPXSOBT, JPXVAR, JPXAREA
-USE YOMDIMO  , ONLY : NOBTOT, NOBSLN, NACTIM, NMXSOBT, NMXAREA, &
- & NMXSET, NMXLEN, L_SPAN_KSETS_ACROSS_TSLOTS, NMXTCH, &
- & NOBTOV, NOBSCA, NOBNTV, NOBTOVG, NOBTOVBP, NOBNTVBP, NOBNTVG, &
- & L_TASKOB_USE_SORTED_TIMES, &
- & L_TASKOBAD_USE_SORTED_TIMES, &
+USE YOMDIMO  , ONLY : NOBTOT, NOBSLN, NACTIM, NMXSOBT, NMXAREA,&
+ & NMXSET, NMXLEN, L_SPAN_KSETS_ACROSS_TSLOTS, NMXTCH,&
+ & NOBTOV, NOBSCA, NOBNTV, NOBTOVG, NOBTOVBP, NOBNTVBP, NOBNTVG,&
+ & L_TASKOB_USE_SORTED_TIMES,&
+ & L_TASKOBAD_USE_SORTED_TIMES,&
  & L_TASKOBTL_USE_SORTED_TIMES
 USE YOMCT0   , ONLY : LECMWF, LCANARI, LOBS, LSIMOB
 USE YOMMP0   , ONLY : LOPT_SCALAR, NPROC  
@@ -42,6 +44,7 @@ USE YOMCOCTP , ONLY : SUCOCTP
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 
 !     ------------------------------------------------------------------
@@ -136,7 +139,7 @@ ELSE
   NOBSLN   = 0
   NODEPT   = 0
   NRESUPD  = 0
-  CALL OBADAT
+  CALL OBADAT(YDGEOMETRY)
 ENDIF
 
 !*    ------------------------------------------------------------------
@@ -168,7 +171,7 @@ ELSE
   9999 CONTINUE
 !-- Keep within a sane interval [1..8191]
   NMXLEN = MIN(MAX(NMXLEN, 1), 8191)
-  WRITE(KULOUT,'(1X,A,I6,A,L3)') &
+  WRITE(KULOUT,'(1X,A,I6,A,L3)')&
        & 'SUDIMO: NMXLEN = ',NMXLEN,&
        & ', L_SPAN_KSETS_ACROSS_TSLOTS = ',L_SPAN_KSETS_ACROSS_TSLOTS
   NMXSET = NOBTOT/NMXLEN + 80*NACTIM

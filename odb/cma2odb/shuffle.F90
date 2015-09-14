@@ -1,12 +1,14 @@
-SUBROUTINE shuffle(myproc, nproc, pid)
+SUBROUTINE SHUFFLE(YDGEOMETRY,MYPROC, NPROC, PID)
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-use mpl_module
-USE yomdb
-USE parcma, only : JPMXUP
-USE yomct0, only : LECMWF
-USE yomcma
+USE MPL_MODULE
+USE YOMDB
+USE PARCMA, ONLY : JPMXUP
+USE YOMCT0, ONLY : LECMWF
+USE YOMCMA
 USE YOMVAR, ONLY : LMONITOR_OBSTATFC
 
 !== This program will, depending on given parameters,
@@ -27,7 +29,7 @@ USE YOMVAR, ONLY : LMONITOR_OBSTATFC
 !  R. El Khatib 21-Jan-2011 Env.variable TO_ODB_FULL=1 <=> force the selection
 !  of all observations in shuffle ECMA->CCMA
 
-implicit none
+IMPLICIT NONE
 #include "abortdb.h"
 #include "shuffle_odb.h"
 #include "opendb.h"
@@ -35,196 +37,197 @@ implicit none
 #include "closedb.h"
 #include "matchupdb.h"
 #include "revmatchupdb.h"
-INTEGER(KIND=JPIM), intent(in) :: myproc, nproc, pid
-INTEGER(KIND=JPIM) :: nproca, nprocb, log_io
-character(len=20) ::  inbase, outbase
-character(len=10) ::  cbasetime
-character(len=4) ::  cfintraj
-INTEGER(KIND=JPIM) :: basedate, basetime
-INTEGER(KIND=JPIM) :: lmargin, rmargin, numtsl, mxup_traj
-INTEGER(KIND=JPIM) :: numargs, j, rc, errflg
-logical :: LLscreen, LLminim, LLmatchup, LLfintraj_ECMA, LLmandalay, LLinit_odb_tables
-logical :: LLinputdb_writable, LL_internal_odb2ecma
-logical :: LLswapout, LLbufr2odb, LLrevmatchup, LLsink, LLIFS
-character(len=256) :: env, arg
-INTEGER(KIND=JPIM) :: info(2), iresupd
-INTEGER(KIND=JPIM) :: iWTMETHOD, inumsubwin         ! AF [31/10/2008] inumsubwin - number of subwindows
-INTEGER(KIND=JPIM) :: iobs_averaged
-logical :: LL_fulldb  ! =.T. <=> force selection of all observations in shuffle ECMA->CCMA
-logical :: LLWTINDEP, LLWTREMAP, LLignore_timeslots
+TYPE(GEOMETRY), INTENT(IN)     :: YDGEOMETRY
+INTEGER(KIND=JPIM), INTENT(IN) :: MYPROC, NPROC, PID
+INTEGER(KIND=JPIM) :: NPROCA, NPROCB, LOG_IO
+CHARACTER(LEN=20) ::  INBASE, OUTBASE
+CHARACTER(LEN=10) ::  CBASETIME
+CHARACTER(LEN=4) ::  CFINTRAJ
+INTEGER(KIND=JPIM) :: BASEDATE, BASETIME
+INTEGER(KIND=JPIM) :: LMARGIN, RMARGIN, NUMTSL, MXUP_TRAJ
+INTEGER(KIND=JPIM) :: NUMARGS, J, RC, ERRFLG
+LOGICAL :: LLSCREEN, LLMINIM, LLMATCHUP, LLFINTRAJ_ECMA, LLMANDALAY, LLINIT_ODB_TABLES
+LOGICAL :: LLINPUTDB_WRITABLE, LL_INTERNAL_ODB2ECMA
+LOGICAL :: LLSWAPOUT, LLBUFR2ODB, LLREVMATCHUP, LLSINK, LLIFS
+CHARACTER(LEN=256) :: ENV, ARG
+INTEGER(KIND=JPIM) :: INFO(2), IRESUPD
+INTEGER(KIND=JPIM) :: IWTMETHOD, INUMSUBWIN         ! AF [31/10/2008] inumsubwin - number of subwindows
+INTEGER(KIND=JPIM) :: IOBS_AVERAGED
+LOGICAL :: LL_FULLDB  ! =.T. <=> force selection of all observations in shuffle ECMA->CCMA
+LOGICAL :: LLWTINDEP, LLWTREMAP, LLIGNORE_TIMESLOTS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-- Initialize
 
 IF (LHOOK) CALL DR_HOOK('SHUFFLE',0,ZHOOK_HANDLE)
-errflg = 0
-nproca = nproc
-nprocb = 1
-inbase = 'none'
-outbase = 'none'
-cbasetime = '0000000000' ; basetime=0 ! Invalid basetime
-lmargin = -180
-rmargin = +180
-numtsl = -1 ! Means: not defined
-cfintraj = 'ECMA'
-LLmandalay=.FALSE.
-mxup_traj = -1 ! Means: not defined
-call codb_getenv('MXUP_TRAJ',env)
-if (env /= ' ') read(env,*) mxup_traj ! a better initial value
-LL_internal_odb2ecma = .FALSE.
-iwtmethod = 107
+ERRFLG = 0
+NPROCA = NPROC
+NPROCB = 1
+INBASE = 'none'
+OUTBASE = 'none'
+CBASETIME = '0000000000' ; BASETIME=0 ! Invalid basetime
+LMARGIN = -180
+RMARGIN = +180
+NUMTSL = -1 ! Means: not defined
+CFINTRAJ = 'ECMA'
+LLMANDALAY=.FALSE.
+MXUP_TRAJ = -1 ! Means: not defined
+CALL CODB_GETENV('MXUP_TRAJ',ENV)
+IF (ENV /= ' ') READ(ENV,*) MXUP_TRAJ ! a better initial value
+LL_INTERNAL_ODB2ECMA = .FALSE.
+IWTMETHOD = 107
 LLWTINDEP = .TRUE.
 LLWTREMAP = .FALSE.
-LLignore_timeslots = .FALSE.
-basedate=0
-LLrevmatchup = .FALSE.
-LLsink = .FALSE.
-LLinit_odb_tables=.FALSE.
+LLIGNORE_TIMESLOTS = .FALSE.
+BASEDATE=0
+LLREVMATCHUP = .FALSE.
+LLSINK = .FALSE.
+LLINIT_ODB_TABLES=.FALSE.
 
-numargs = MPL_iargc()
-do j=1,numargs
-  call MPL_getarg(j,arg)
-  if (arg(1:2) == '-i') then
-    inbase = arg(3:)
-  else if (arg(1:2) == '-o') then
-    outbase = arg(3:)
-  else if (arg(1:2) == '-r') then
-    LLWTREMAP = .true.
-  else if (arg(1:2) == '-a') then
-    read(arg(3:),*,err=99,end=99) nproca
-  else if (arg(1:2) == '-b') then
-    read(arg(3:),*,err=99,end=99) nprocb
-  else if (arg(1:2) == '-B') then
-    cbasetime = arg(2+1:2+10) ! Extract YYYYMMDDHH only
-    read(cbasetime(1:8),*,err=99,end=99) basedate
-    read(cbasetime(9:10),*,err=99,end=99) basetime
-    basetime = 10000 * basetime  ! HH ==> HHmmss i.e. HH0000
-  else if (arg(1:2) == '-L') then
-    read(arg(3:),*,err=99,end=99) lmargin
-  else if (arg(1:2) == '-R') then
-    read(arg(3:),*,err=99,end=99) rmargin
-  else if (arg(1:2) == '-T') then
-    read(arg(3:),*,err=99,end=99) numtsl
-  else if (arg(1:2) == '-F') then
-    cfintraj = arg(3:)
-  else if (arg(1:2) == '-M') then
-    LLmandalay=.TRUE.
-  else if (arg(1:2) == '-m') then
-    LLrevmatchup=.TRUE.
-  else if (arg(1:2) == '-s') then
-    LLsink=.TRUE.
-  else if (arg(1:2) == '-u') then
-    read(arg(3:),*,err=99,end=99) mxup_traj
-  else if (arg(1:2) == '-P') then
-    LL_internal_odb2ecma=.TRUE.
-  else if (arg(1:2) == '-w') then
-    read(arg(3:),*,err=99,end=99) iwtmethod
-  else if (arg(1:2) == '-c') then          ! AF [31/10/2008] subwindows which means revmatchupdb would have to revert seqno / subseqno
-    read(arg(3:),*,err=99,end=99) inumsubwin
-  else if (arg(1:2) == '-n') then          ! AF [23/06/2011] numberof observations to average (iobs_averaged x iobs_averaged)
-    read(arg(3:),*,err=99,end=99) iobs_averaged
-  else if (arg(1:2) == '-t') then
-    LLinit_odb_tables=.TRUE.
-  else if (arg(1:2) == '-f') then
+NUMARGS = MPL_IARGC()
+DO J=1,NUMARGS
+  CALL MPL_GETARG(J,ARG)
+  IF (ARG(1:2) == '-i') THEN
+    INBASE = ARG(3:)
+  ELSE IF (ARG(1:2) == '-o') THEN
+    OUTBASE = ARG(3:)
+  ELSE IF (ARG(1:2) == '-r') THEN
+    LLWTREMAP = .TRUE.
+  ELSE IF (ARG(1:2) == '-a') THEN
+    READ(ARG(3:),*,ERR=99,END=99) NPROCA
+  ELSE IF (ARG(1:2) == '-b') THEN
+    READ(ARG(3:),*,ERR=99,END=99) NPROCB
+  ELSE IF (ARG(1:2) == '-B') THEN
+    CBASETIME = ARG(2+1:2+10) ! Extract YYYYMMDDHH only
+    READ(CBASETIME(1:8),*,ERR=99,END=99) BASEDATE
+    READ(CBASETIME(9:10),*,ERR=99,END=99) BASETIME
+    BASETIME = 10000 * BASETIME  ! HH ==> HHmmss i.e. HH0000
+  ELSE IF (ARG(1:2) == '-L') THEN
+    READ(ARG(3:),*,ERR=99,END=99) LMARGIN
+  ELSE IF (ARG(1:2) == '-R') THEN
+    READ(ARG(3:),*,ERR=99,END=99) RMARGIN
+  ELSE IF (ARG(1:2) == '-T') THEN
+    READ(ARG(3:),*,ERR=99,END=99) NUMTSL
+  ELSE IF (ARG(1:2) == '-F') THEN
+    CFINTRAJ = ARG(3:)
+  ELSE IF (ARG(1:2) == '-M') THEN
+    LLMANDALAY=.TRUE.
+  ELSE IF (ARG(1:2) == '-m') THEN
+    LLREVMATCHUP=.TRUE.
+  ELSE IF (ARG(1:2) == '-s') THEN
+    LLSINK=.TRUE.
+  ELSE IF (ARG(1:2) == '-u') THEN
+    READ(ARG(3:),*,ERR=99,END=99) MXUP_TRAJ
+  ELSE IF (ARG(1:2) == '-P') THEN
+    LL_INTERNAL_ODB2ECMA=.TRUE.
+  ELSE IF (ARG(1:2) == '-w') THEN
+    READ(ARG(3:),*,ERR=99,END=99) IWTMETHOD
+  ELSE IF (ARG(1:2) == '-c') THEN          ! AF [31/10/2008] subwindows which means revmatchupdb would have to revert seqno / subseqno
+    READ(ARG(3:),*,ERR=99,END=99) INUMSUBWIN
+  ELSE IF (ARG(1:2) == '-n') THEN          ! AF [23/06/2011] numberof observations to average (iobs_averaged x iobs_averaged)
+    READ(ARG(3:),*,ERR=99,END=99) IOBS_AVERAGED
+  ELSE IF (ARG(1:2) == '-t') THEN
+    LLINIT_ODB_TABLES=.TRUE.
+  ELSE IF (ARG(1:2) == '-f') THEN
     LMONITOR_OBSTATFC = .TRUE.
-    write(0,*) 'Shuffle LMONITOR_OBSTATFC is TRUE'
-  else
-    errflg = errflg + 1
-  endif
-  cycle
-  99 continue
-  errflg = errflg + 1
-enddo
+    WRITE(0,*) 'Shuffle LMONITOR_OBSTATFC is TRUE'
+  ELSE
+    ERRFLG = ERRFLG + 1
+  ENDIF
+  CYCLE
+  99 CONTINUE
+  ERRFLG = ERRFLG + 1
+ENDDO
 
-LLignore_timeslots = (numtsl < 0)
+LLIGNORE_TIMESLOTS = (NUMTSL < 0)
 
-LLWTINDEP = (mod(iwtmethod,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
+LLWTINDEP = (MOD(IWTMETHOD,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
 
-LLfintraj_ECMA = (cfintraj=='ECMA') ! Final trajectory was performed with ECMA ?
+LLFINTRAJ_ECMA = (CFINTRAJ=='ECMA') ! Final trajectory was performed with ECMA ?
 
-L_swapout = .TRUE.
-call codb_getenv('TO_ODB_SWAPOUT',env)
-if (env /= ' ') L_swapout = (trim(env) == '1')
-LLswapout = L_swapout
+L_SWAPOUT = .TRUE.
+CALL CODB_GETENV('TO_ODB_SWAPOUT',ENV)
+IF (ENV /= ' ') L_SWAPOUT = (TRIM(ENV) == '1')
+LLSWAPOUT = L_SWAPOUT
 
-L_canari = .false.
-call codb_getenv('TO_ODB_CANARI',env)
-if (env /= ' ') L_canari = (trim(env) == '1')
+L_CANARI = .FALSE.
+CALL CODB_GETENV('TO_ODB_CANARI',ENV)
+IF (ENV /= ' ') L_CANARI = (TRIM(ENV) == '1')
 
-L_setactive = .false.
-call codb_getenv('TO_ODB_SETACTIVE',env)
-if (env /= ' ') L_setactive = (trim(env) == '1')
+L_SETACTIVE = .FALSE.
+CALL CODB_GETENV('TO_ODB_SETACTIVE',ENV)
+IF (ENV /= ' ') L_SETACTIVE = (TRIM(ENV) == '1')
 
-L_canalt = .false.
-call codb_getenv('TO_ODB_CANALT',env)
-if (env /= ' ') L_canalt = (trim(env) == '1')
+L_CANALT = .FALSE.
+CALL CODB_GETENV('TO_ODB_CANALT',ENV)
+IF (ENV /= ' ') L_CANALT = (TRIM(ENV) == '1')
 
-LL_fulldb = .false.
-call codb_getenv('TO_ODB_FULL',env)
-if (env /= ' ') LL_fulldb = (trim(env) == '1')
+LL_FULLDB = .FALSE.
+CALL CODB_GETENV('TO_ODB_FULL',ENV)
+IF (ENV /= ' ') LL_FULLDB = (TRIM(ENV) == '1')
 
-LLscreen  = (inbase == 'ECMASCR' .and. outbase == 'ECMA')
-LLminim   = (inbase == 'ECMA'    .and. outbase == 'CCMA')
-if (LLminim .and. LLrevmatchup) LLminim = .FALSE. ! ... Just to make it clearer
-LLmatchup = (inbase == 'CCMA'    .and. outbase == 'ECMA')
-LLbufr2odb =(inbase == 'ECMA'    .and. outbase == 'ECMA'   ) .or. &
-           &(inbase == 'ECMASCR' .and. outbase == 'ECMASCR') 
+LLSCREEN  = (INBASE == 'ECMASCR' .AND. OUTBASE == 'ECMA')
+LLMINIM   = (INBASE == 'ECMA'    .AND. OUTBASE == 'CCMA')
+IF (LLMINIM .AND. LLREVMATCHUP) LLMINIM = .FALSE. ! ... Just to make it clearer
+LLMATCHUP = (INBASE == 'CCMA'    .AND. OUTBASE == 'ECMA')
+LLBUFR2ODB =(INBASE == 'ECMA'    .AND. OUTBASE == 'ECMA'   ) .OR.&
+           &(INBASE == 'ECMASCR' .AND. OUTBASE == 'ECMASCR') 
 
-if (LECMWF) then
-  if (LLbufr2odb) then
-    if (numtsl < 0) errflg = errflg + 1   ! An attempt to run without -T option ?
-  endif
-endif
+IF (LECMWF) THEN
+  IF (LLBUFR2ODB) THEN
+    IF (NUMTSL < 0) ERRFLG = ERRFLG + 1   ! An attempt to run without -T option ?
+  ENDIF
+ENDIF
 
-if (errflg > 0) then
-  CALL abortdb('SHUFFLE','Usage: shuffle'//char(10)// &
-   & ' -iinbase -oout_base -anprocA -bnprocB [-uMXUP_TRAJ]'//char(10)// &
-   & ' -Bbasetime_in_YYYYMMDDHH -Lleft_margin -Rright_margin'//char(10)// &
-   & ' -Tnumber_of_timeslots  (if < 0, then ignore timeslotting in certain processing)'//char(10)// &
-   & ' -r(andomize_obs_distribution)'//char(10)// &
-   & ' -M  (perform Mandalay-run flavour)'//char(10)// &
-   & ' -m  (perform reverse-matchup)'//char(10)// &
-   & ' -s  (matchup of sink-variables [atovs_pred] only)'//char(10)// &
-   & ' -P(erform internal ECMA-file create)'//char(10)// &
-   & ' -F[ECMA|CCMA] (final traj. was done with ECMA or CCMA)'//char(10)// &
-   & ' -w <n> (weighting method; default <n>=107)'//char(10)// &
-   & ' -t (init_odb_table is called)'//char(10)// &
-   & ' -f (forecast diagnostic)'//char(10)// &
-   & ' ',errflg) 
-endif
+IF (ERRFLG > 0) THEN
+  CALL ABORTDB('SHUFFLE','Usage: shuffle'//CHAR(10)//&
+   & ' -iinbase -oout_base -anprocA -bnprocB [-uMXUP_TRAJ]'//CHAR(10)//&
+   & ' -Bbasetime_in_YYYYMMDDHH -Lleft_margin -Rright_margin'//CHAR(10)//&
+   & ' -Tnumber_of_timeslots  (if < 0, then ignore timeslotting in certain processing)'//CHAR(10)//&
+   & ' -r(andomize_obs_distribution)'//CHAR(10)//&
+   & ' -M  (perform Mandalay-run flavour)'//CHAR(10)//&
+   & ' -m  (perform reverse-matchup)'//CHAR(10)//&
+   & ' -s  (matchup of sink-variables [atovs_pred] only)'//CHAR(10)//&
+   & ' -P(erform internal ECMA-file create)'//CHAR(10)//&
+   & ' -F[ECMA|CCMA] (final traj. was done with ECMA or CCMA)'//CHAR(10)//&
+   & ' -w <n> (weighting method; default <n>=107)'//CHAR(10)//&
+   & ' -t (init_odb_table is called)'//CHAR(10)//&
+   & ' -f (forecast diagnostic)'//CHAR(10)//&
+   & ' ',ERRFLG) 
+ENDIF
 
-if (myproc == 1) then
-  log_io = 0
-else
-  log_io = 10
-  open(log_io, file='/dev/null', status='unknown')
-endif
+IF (MYPROC == 1) THEN
+  LOG_IO = 0
+ELSE
+  LOG_IO = 10
+  OPEN(LOG_IO, FILE='/dev/null', STATUS='unknown')
+ENDIF
 
-iresupd = NRESUPD
+IRESUPD = NRESUPD
 
-if (mxup_traj > 0) then
-  NRESUPD = MIN(mxup_traj,JPMXUP)
-  if (myproc == 1) then
-    write(log_io,*) 'No. of reserved updates (NRESUPD) temporarely set to ',NRESUPD
-  endif
-endif
+IF (MXUP_TRAJ > 0) THEN
+  NRESUPD = MIN(MXUP_TRAJ,JPMXUP)
+  IF (MYPROC == 1) THEN
+    WRITE(LOG_IO,*) 'No. of reserved updates (NRESUPD) temporarely set to ',NRESUPD
+  ENDIF
+ENDIF
 
-if (myproc == 1) then
-  write(log_io,*) 'inbase="'//trim(inbase)//'"'
-  write(log_io,*) 'outbase="'//trim(outbase)//'"'
-  write(log_io,*) 'No. of timeslots=',numtsl,', mxup_traj=',mxup_traj
-  if (LLscreen .or. LLminim .or. LLmandalay) then
-    write(log_io,*) 'nprocA, nprocB=',nproca,nprocb
-    write(log_io,*) 'randomize obs=',LLWTREMAP
-    write(log_io,*) 'ignore timeslots=',LLignore_timeslots
-    write(log_io,*) 'weighting method=',iwtmethod
-    write(log_io,'(1x,a,i8.8,2x,i6.6)') 'basedate, basetime=', basedate, basetime
-    write(log_io,*) 'left and right margins=',lmargin,  rmargin
-  else if (LLmatchup) then
-    write(log_io,*) 'Final trajectory was performed with ECMA [True/False] ? ',&
-     & LLfintraj_ECMA 
-  endif
-endif
+IF (MYPROC == 1) THEN
+  WRITE(LOG_IO,*) 'inbase="'//TRIM(INBASE)//'"'
+  WRITE(LOG_IO,*) 'outbase="'//TRIM(OUTBASE)//'"'
+  WRITE(LOG_IO,*) 'No. of timeslots=',NUMTSL,', mxup_traj=',MXUP_TRAJ
+  IF (LLSCREEN .OR. LLMINIM .OR. LLMANDALAY) THEN
+    WRITE(LOG_IO,*) 'nprocA, nprocB=',NPROCA,NPROCB
+    WRITE(LOG_IO,*) 'randomize obs=',LLWTREMAP
+    WRITE(LOG_IO,*) 'ignore timeslots=',LLIGNORE_TIMESLOTS
+    WRITE(LOG_IO,*) 'weighting method=',IWTMETHOD
+    WRITE(LOG_IO,'(1x,a,i8.8,2x,i6.6)') 'basedate, basetime=', BASEDATE, BASETIME
+    WRITE(LOG_IO,*) 'left and right margins=',LMARGIN,  RMARGIN
+  ELSE IF (LLMATCHUP) THEN
+    WRITE(LOG_IO,*) 'Final trajectory was performed with ECMA [True/False] ? ',&
+     & LLFINTRAJ_ECMA 
+  ENDIF
+ENDIF
 
 LTOVSOH  = .TRUE.
 LTOPASS  = .TRUE.
@@ -244,80 +247,80 @@ LAT1DSL  = .TRUE.
 LAT1DUL  = .TRUE.
 LATBICO  = .TRUE.
 
-call SUCMAF(+abs(MDIDB))
+CALL SUCMAF(+ABS(MDIDB))
 
 LLIFS = .FALSE. !*AF Standalone tool; not called from IFS ; to forbid call to grid_nearest in shuffle_odb (update_obsdb)
-if (LLminim) then
-  if (myproc == 1) then
-    if (LL_fulldb) then
-      write(log_io,*) '== *CMA reshuffle (i.e. ALL obs.)'
-    else
-      write(log_io,*) '== ECMA  ==> CCMA (i.e. only active obs.)'
-    endif
-  endif
-  LLinputdb_writable = .TRUE.
-  CALL SHUFFLE_ODB(log_io, inbase, outbase, LLinputdb_writable, LLswapout,&
-   & basedate, basetime, mxup_traj, &
-   & lmargin,  rmargin, &
-   & numtsl, &
-   & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS, iobs_averaged, & 
-   & force_all=LL_fulldb )
-else if (LLmandalay) then
-  if (myproc == 1) write(log_io,*) '== ECMASCR  ==> ECMA (all obs.; Mandalay-way)'
-  info(1) = 0 ! The actual no. of pools upon return from OPENDB
-  info(2) = mxup_traj ! The actual no. of $NMXUPD as seen by the database
-  CALL OPENDB('ECMASCR', 'READONLY', info, 2)
-  if (mxup_traj == -1 .OR. mxup_traj > info(2)) mxup_traj = info(2)
-  if (myproc == 1) write(log_io,*) &
-   & '== Mandalay execution: No. of pools upon input (ECMASCR) = ',info(1) 
-  LLinputdb_writable = .FALSE.
-  CALL SHUFFLE_ODB(log_io, inbase, outbase, LLinputdb_writable, LLswapout,&
-   & basedate, basetime, mxup_traj, &
-   & lmargin,  rmargin, &
-   & numtsl, &
-   & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS, &
-   & force_all=LL_fulldb)
-  CALL setactivedb('ECMASCR')
+IF (LLMINIM) THEN
+  IF (MYPROC == 1) THEN
+    IF (LL_FULLDB) THEN
+      WRITE(LOG_IO,*) '== *CMA reshuffle (i.e. ALL obs.)'
+    ELSE
+      WRITE(LOG_IO,*) '== ECMA  ==> CCMA (i.e. only active obs.)'
+    ENDIF
+  ENDIF
+  LLINPUTDB_WRITABLE = .TRUE.
+  CALL SHUFFLE_ODB(YDGEOMETRY,LOG_IO, INBASE, OUTBASE, LLINPUTDB_WRITABLE, LLSWAPOUT,&
+   & BASEDATE, BASETIME, MXUP_TRAJ,&
+   & LMARGIN,  RMARGIN,&
+   & NUMTSL,&
+   & NPROCA, NPROCB,&
+   & IWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS, IOBS_AVERAGED,&
+   & FORCE_ALL=LL_FULLDB )
+ELSE IF (LLMANDALAY) THEN
+  IF (MYPROC == 1) WRITE(LOG_IO,*) '== ECMASCR  ==> ECMA (all obs.; Mandalay-way)'
+  INFO(1) = 0 ! The actual no. of pools upon return from OPENDB
+  INFO(2) = MXUP_TRAJ ! The actual no. of $NMXUPD as seen by the database
+  CALL OPENDB('ECMASCR', 'READONLY', INFO, 2)
+  IF (MXUP_TRAJ == -1 .OR. MXUP_TRAJ > INFO(2)) MXUP_TRAJ = INFO(2)
+  IF (MYPROC == 1) WRITE(LOG_IO,*)&
+   & '== Mandalay execution: No. of pools upon input (ECMASCR) = ',INFO(1) 
+  LLINPUTDB_WRITABLE = .FALSE.
+  CALL SHUFFLE_ODB(YDGEOMETRY,LOG_IO, INBASE, OUTBASE, LLINPUTDB_WRITABLE, LLSWAPOUT,&
+   & BASEDATE, BASETIME, MXUP_TRAJ,&
+   & LMARGIN,  RMARGIN,&
+   & NUMTSL,&
+   & NPROCA, NPROCB,&
+   & IWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS,&
+   & FORCE_ALL=LL_FULLDB)
+  CALL SETACTIVEDB('ECMASCR')
   CALL CLOSEDB(.FALSE.)
-else if (LLbufr2odb) then
-  if (myproc == 1) write(log_io,*) '== ECMA  ==> ECMA (update all obs.)'
-  LLinputdb_writable = .TRUE.
-   info(1) = 0  ! The actual no. of pools upon return
-  CALL OPENDB(inbase, 'OLD', info, 2)
-  if (mxup_traj == -1) mxup_traj = info(2)
+ELSE IF (LLBUFR2ODB) THEN
+  IF (MYPROC == 1) WRITE(LOG_IO,*) '== ECMA  ==> ECMA (update all obs.)'
+  LLINPUTDB_WRITABLE = .TRUE.
+   INFO(1) = 0  ! The actual no. of pools upon return
+  CALL OPENDB(INBASE, 'OLD', INFO, 2)
+  IF (MXUP_TRAJ == -1) MXUP_TRAJ = INFO(2)
 
-  CALL SHUFFLE_ODB(log_io, inbase, outbase, LLinputdb_writable, LLswapout,&
-   & basedate, basetime, mxup_traj, &
-   & lmargin,  rmargin, &
-   & numtsl, &
-   & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS, &
-   & force_all=LL_fulldb)
+  CALL SHUFFLE_ODB(YDGEOMETRY,LOG_IO, INBASE, OUTBASE, LLINPUTDB_WRITABLE, LLSWAPOUT,&
+   & BASEDATE, BASETIME, MXUP_TRAJ,&
+   & LMARGIN,  RMARGIN,&
+   & NUMTSL,&
+   & NPROCA, NPROCB,&
+   & IWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS,&
+   & FORCE_ALL=LL_FULLDB)
   
-  if (LLinit_odb_tables) then
-    call init_odb_tables
-  endif
-  CALL CLOSEDB(LLinputdb_writable)
+  IF (LLINIT_ODB_TABLES) THEN
+    CALL INIT_ODB_TABLES(YDGEOMETRY%YRDIMV)
+  ENDIF
+  CALL CLOSEDB(LLINPUTDB_WRITABLE)
 
-else if (LLmatchup) then
-  if (myproc == 1) then
-    write(log_io,*) '== Matchup from CCMA ==> ECMA : LLsink = ',LLsink
-    if (LL_internal_odb2ecma) &
-     & write(log_io,*) '   Matchup follows internal ECMA-file create' 
-  endif
-  CALL matchupdb(numtsl, LLfintraj_ECMA, LL_internal_odb2ecma, LLsink, mxup_traj)
-else if (LLrevmatchup) then
-  if (myproc == 1) then
-    write(log_io,*) '== Reverse matchup from ECMA ==> CCMA'
-  endif
-  CALL revmatchupdb(numtsl)
-else
-  CALL abortdb('SHUFFLE','Invalid input and/or output database(s)',-1)
-endif
+ELSE IF (LLMATCHUP) THEN
+  IF (MYPROC == 1) THEN
+    WRITE(LOG_IO,*) '== Matchup from CCMA ==> ECMA : LLsink = ',LLSINK
+    IF (LL_INTERNAL_ODB2ECMA)&
+     & WRITE(LOG_IO,*) '   Matchup follows internal ECMA-file create' 
+  ENDIF
+  CALL MATCHUPDB(NUMTSL, LLFINTRAJ_ECMA, LL_INTERNAL_ODB2ECMA, LLSINK, MXUP_TRAJ)
+ELSE IF (LLREVMATCHUP) THEN
+  IF (MYPROC == 1) THEN
+    WRITE(LOG_IO,*) '== Reverse matchup from ECMA ==> CCMA'
+  ENDIF
+  CALL REVMATCHUPDB(NUMTSL)
+ELSE
+  CALL ABORTDB('SHUFFLE','Invalid input and/or output database(s)',-1)
+ENDIF
 
-NRESUPD = iresupd
+NRESUPD = IRESUPD
 IF (LHOOK) CALL DR_HOOK('SHUFFLE',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SHUFFLE

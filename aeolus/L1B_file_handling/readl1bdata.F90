@@ -90,6 +90,10 @@ module ReadL1Bdata
   !                            as required by AE-IPF-191
   !   23-Feb-2015 M. Rennie    set workaround_no_baseline to false
   !   05-Mar-2015 J. de Kloe   bug fix in error_flag handling
+  !   25-Jun-2015 J. de Kloe   bugfix in handling of CAL and MieCorePars DSRs
+  !   06-Jul-2015 J. de Kloe   remove no longer needed switch
+  !                            Allow_Old_L1B_FileFormats
+  !   08-Jul-2015 J. de Kloe   add cross_check_fh_mph_datetimes
   !
   !  #]
   !  #[ Modules used:
@@ -124,6 +128,8 @@ module ReadL1Bdata
   USE MainProductHeader, only: Print_MPH, MPH_type, &
                                Get_MPH_from_xml_tree, &
                                Read_MPH_from_KVT
+  USE cross_check_fh_mph, only: cross_check_fh_mph_datetimes
+  
   USE XML_module, only: Init_XML, xml_load_file, delete_xml_tree, &
                         xml_tree_print, xml_node_type, xml_node_get_string, &
                         xml_check_node_exists, ee_h_name, &
@@ -170,8 +176,6 @@ module ReadL1Bdata
   ! remember the initialisation state of the module
   logical, save :: module_is_initialised = .false.
 
-  logical, save :: do_Allow_Old_L1B_FileFormats = .false.
-
   !  #]
   !  #[ Module interface
   public :: ReadL1Bfile, InitReadL1BfileModule
@@ -197,7 +201,7 @@ contains
     !  #]
   subroutine ReadL1Bfile(L1B_Headers, filename, error_flag, L1B, Which_DSR, &
        ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadGWD, ReadMeas, &
-       ReadMieCorePars, ReadCal, ReadUS, ReadWV, Allow_Old_L1B_FileFormats)
+       ReadMieCorePars, ReadCal, ReadUS, ReadWV)
     !  #[
 
     TYPE(L1B_HDR_DataType),intent(inout) :: L1B_Headers
@@ -215,7 +219,6 @@ contains
     logical,     optional, intent(in)    :: ReadCal
     logical,     optional, intent(in)    :: ReadUS
     logical,     optional, intent(in)    :: ReadWV
-    logical,     optional, intent(in)    :: Allow_Old_L1B_FileFormats
 
     ! local variables
     character(len=max_str_len)         :: filename_hdr
@@ -238,9 +241,6 @@ contains
     ! call Init_Logging(Stdout_Log_Level_txt="DEBUG",&
     !                   Stderr_Log_Level_txt="NOOP",&
     !                   error_flag=error_flag)
-
-    if (present(Allow_Old_L1B_FileFormats)) &
-         do_Allow_Old_L1B_FileFormats = Allow_Old_L1B_FileFormats
 
     filename_hdr = trim(filename)//".HDR"
     filename_dbl = trim(filename)//".DBL"
@@ -403,6 +403,11 @@ contains
                                workaround_no_baseline=.false.)
     IF (error_flag .ne. no_error) return
 
+    call cross_check_fh_mph_datetimes(L1B_Headers%FH, L1B_Headers%MPH, &
+                                      filename_hdr, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
@@ -925,12 +930,14 @@ contains
 
        if (DataSetRecord_to_read .gt. 1) then
           ! warn on the hardcoded exception for this DSR
-          call logmsg(log_warn,"WARNING in ReadL1Bfile_DBL: "//&
+          call logmsg(log_error,"ERROR in ReadL1Bfile_DBL: "//&
                "reading MieCorePars_ADS is only possible for DSR=1 "//&
                "since there will just be one copy of this DS "//&
                "in any L1B product file. "//&
-               "(Re)reading first MieCorePars_ADS for DSR 1 in stead of DSR "//&
+               "Current requested dsr number is "//&
                trim(adjustl(dsr_txt)))
+          error_flag = error_reading_file
+          return
        end if
 
        IF (associated(L1B%MieCorePars_ADS)) THEN
@@ -994,12 +1001,14 @@ contains
 
        if (DataSetRecord_to_read .gt. 1) then
           ! warn on the hardcoded exception for this DSR
-          call logmsg(log_warn,"WARNING in ReadL1Bfile_DBL: "//&
+          call logmsg(log_error,"ERROR in ReadL1Bfile_DBL: "//&
                "reading Cal_ADS is only possible for DSR=1 "//&
                "since there will just be one copy of this DS "//&
                "in any L1B product file. "//&
-               "(Re)reading first Cal_ADS for DSR 1 in stead of DSR "//&
+               "Current requested dsr number is "//&
                trim(adjustl(dsr_txt)))
+          error_flag = error_reading_file
+          return
        end if
 
        IF (associated(L1B%Cal_ADS)) THEN

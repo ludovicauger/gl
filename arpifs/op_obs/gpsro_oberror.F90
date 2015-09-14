@@ -1,4 +1,5 @@
-SUBROUTINE GPSRO_OBERROR(KLEN)
+SUBROUTINE GPSRO_OBERROR(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+                       & KLEN)
 
 !**** *gpsro_oberror* - Assigns the observation errors.
 
@@ -35,12 +36,13 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LECMWF
 USE YOMANCS  , ONLY : RMDI
-USE YOMDB
 USE YOMCOCTP , ONLY : NLIMB
+USE ODB_INTERFACE, ONLY: AVIEW
 USE YOMCOSJO , ONLY : SIGMAO_COEF
 
 IMPLICIT NONE
 
+TYPE(AVIEW), INTENT(INOUT)       :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 ! local variables           
            
@@ -52,7 +54,6 @@ REAL(KIND=JPRB) :: Z_OBERROR                 ! ob error value
 REAL(KIND=JPRB) :: Z_ALPHA,Z_A               ! observed bending angle and impact parameter
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "openmp_obs.h"
 
 ! loop through each ob
 
@@ -68,25 +69,25 @@ DO I = 1, KLEN
 
 ! radius of curvature at each location
 
-  Z_ROC = SATHDR(I,MDB_RADCURV)
+  Z_ROC = SATHDR%DATA(I,SATHDR%RADCURV_AT_GNSSRO)
    
-! extract the data from ROBODY
+! extract the data from ROBODY%DATA
 
-  DO I_K = MLNKH2B(I),MLNKH2B(I+1) - 1
+  DO I_K = ROBODY%MLNKH2B(I),ROBODY%MLNKH2B(I+1) - 1
       
 ! impact parameter
       
-    Z_A = ROBODY(I_K,MDBPPP) 
+    Z_A = ROBODY%DATA(I_K,ROBODY%VERTCO_REFERENCE_1_AT_BODY) 
 
       
 ! bending angle      
 
-    Z_ALPHA = ROBODY(I_K,MDBVAR)
+    Z_ALPHA = ROBODY%DATA(I_K,ROBODY%OBSVALUE_AT_BODY)
       
 ! initially set the obs error to missing data 
 
-    ROBODY(I_K,MDBFOE) = RMDI
-    IF (.NOT.(LECMWF)) ROBODY(I_K,MDBOER) = RMDI
+    ROBODY%DATA(I_K,ROBODY%FINAL_OBS_ERROR_AT_ERRSTAT) = RMDI
+    IF (.NOT.(LECMWF)) ROBODY%DATA(I_K,ROBODY%OBS_ERROR_AT_ERRSTAT) = RMDI
 
 ! check not missing data
       
@@ -118,14 +119,14 @@ IF(SIGMAO_COEF(NLIMB)/=1._JPRB) Z_OBERROR = Z_OBERROR * SIGMAO_COEF(NLIMB)
 
 ! Final observation error
 
-      ROBODY(I_K,MDBFOE) = Z_OBERROR
+      ROBODY%DATA(I_K,ROBODY%FINAL_OBS_ERROR_AT_ERRSTAT) = Z_OBERROR
    
 ! Observation error
 
       IF (LECMWF) THEN
-        ROBODY(I_K,MDBOER) = Z_OBERROR
+        ROBODY%DATA(I_K,ROBODY%OBS_ERROR_AT_ERRSTAT) = Z_OBERROR
       ELSE
-        ROBODY(I_K,MDBOER) = ROBODY(I_K,MDBFOE)
+        ROBODY%DATA(I_K,ROBODY%OBS_ERROR_AT_ERRSTAT) = ROBODY%DATA(I_K,ROBODY%FINAL_OBS_ERROR_AT_ERRSTAT)
       ENDIF
 
    
@@ -137,6 +138,5 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_OBERROR',1,ZHOOK_HANDLE)
 
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE GPSRO_OBERROR

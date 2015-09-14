@@ -5,7 +5,7 @@ Subroutine RTTVI(                                                             &
      & nrttovid, nlev, nmxchan,                                      &
      & satcoef, platform, satellite, instrument,                              &
      & numchans, ivch,                                                        &
-     & pifs_top, ntoplevels,                                                  &
+     & ntoplevels,                                                  &
      & preslev, laerosol, lcloud, ltelsem) 
   !
   !    This software was developed within the context of 
@@ -163,7 +163,6 @@ use rttov_options_default_mod
   Logical, Intent(in) :: laerosol(nrttovid)  ! Switch for aerosol 
   Logical, Intent(in) :: lcloud(nrttovid)    ! Switch for cloud
   Logical, Intent(in) :: ltelsem             ! Switch for TELSEM emissivity atlas
-  Real(Kind=jprb), Intent(in)    :: pifs_top ! Top pressure of IFS [Pa]
 
   ! Array  arguments with intent(inout):
   ! ............. for each RTTOVid
@@ -315,9 +314,8 @@ use rttov_options_default_mod
            Call rttov_distribute_coefs(ioproc(msat), coef(msat))
         Endif
      EndDo
-  Else
-     THROW(kerr(msat) /= 0)
   EndIf
+
 
   !
   !      Finalize the coefficients setup
@@ -362,20 +360,7 @@ use rttov_options_default_mod
        endif
      End If
 
-     ! If the internal RTTOV interpolation is used, the RT integration
-     ! is performed on IFS model levels. Work out here how many RTTOV levels are
-     ! above the IFS model top. The profile used inside RTTOV will be extended
-     ! in rttov_ec by this number of levels, with values taken from the RTTOV 
-     ! reference profile from the coefficient file. Currently deactivated
-     ! until the coefficient files include sensible values for the topmost
-     ! level.
-!     If( linterp )Then
-!       ntoplevels(msat) = &
-!        &  Count(coef(msat) % coef % ref_prfl_p < pifs_top/100._JPRB)
-!     Else
-       ntoplevels(msat) = 0
-!     End If
-
+     ntoplevels(msat) = 0
 
      ! Emissivity Atlas Init from TELSEM for any microwave sensor
      If ( ltelsem .and. coef(msat) % coef % id_sensor == sensor_id_mw &

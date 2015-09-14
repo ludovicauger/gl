@@ -93,7 +93,7 @@ SUBROUTINE rttov_calcemis_mw( &
   TYPE(transmission_Type_aux), INTENT(IN)            :: transmission_aux
   LOGICAL(KIND=jplm)         , INTENT(IN)            :: calcemis    (size(chanprof))
   REAL   (KIND=jprb)         , INTENT(INOUT)         :: emissivity  (size(chanprof))
-  REAL   (KIND=jprb)         , INTENT(OUT)           :: reflectivity(size(chanprof))
+  REAL   (KIND=jprb)         , INTENT(INOUT)         :: reflectivity(size(chanprof))
   INTEGER(KIND=jpim)         , INTENT(OUT)           :: err
 !INTF_END
 #include "rttov_errorreport.intfb.h"

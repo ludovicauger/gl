@@ -1,4 +1,4 @@
-SUBROUTINE SUGWWMS(KSMAX)
+SUBROUTINE SUGWWMS(YDDIMV,KSMAX)
 
 ! INITIALZE YOEGWWMS, THE MODULE THAT CONTROLS THE WARNER MCINTYRE GW PARAMETRIZATION
 
@@ -17,11 +17,12 @@ SUBROUTINE SUGWWMS(KSMAX)
 !                              for Tropics (NGAUSS=2)
 !          T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !          K. Yessad (July 2014): Move some variables.
+!          O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !--------------------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB 
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMSTA   , ONLY : YRSTA
 USE YOMCT0   , ONLY : NCONF
 USE YOMDYNA  , ONLY : LRFRIC
@@ -34,6 +35,7 @@ USE YOMCST   , ONLY : RHOUR
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN):: KSMAX ! horizontal (spectral) resolution of host model
 
 ! internal
@@ -46,7 +48,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM), POINTER :: NLAUNCHLEV, NSLOPE, NGAUSS
-REAL(KIND=JPRB), POINTER :: GFLUXLAUN, GFLUXLAUNL(:), GCSTAR, &
+REAL(KIND=JPRB), POINTER :: GFLUXLAUN, GFLUXLAUNL(:), GCSTAR,&
  & GPTWO, GGAUSSA, GGAUSSB(:), GCOEFF, GTPHYGWWMS, GMSTAR_L(:)
 LOGICAL, POINTER :: LOZPR, LGACALC, LGSATL, LGINDL
 
@@ -57,7 +59,7 @@ LOGICAL, POINTER :: LOZPR, LGACALC, LGSATL, LGINDL
 !--------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUGWWMS',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & NLAUNCH=>YREGWWMS%NLAUNCH, NLAUNCHL=>YREGWWMS%NLAUNCHL, &
  & TSTEP=>YRRIP%TSTEP, &
  & STPRE=>YRSTA%STPRE)

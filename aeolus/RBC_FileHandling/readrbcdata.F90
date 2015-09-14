@@ -36,6 +36,7 @@ module ReadRBCdata
   !                              as required by AE-IPF-191
   !     23-Feb-2015 M. Rennie    workaround_no_baseline set to .false.
   !     27-Feb-2015 J. de Kloe   small bugfix in error handling
+  !     08-Jul-2015 J. de Kloe   add cross_check_fh_mph_datetimes
   !
   !  #]
   !  #[ Modules used:
@@ -44,6 +45,8 @@ module ReadRBCdata
                          file_type_AuxRBC
   USE MainProductHeader, only: Init_MPH, Get_MPH_from_xml_tree, Print_MPH, &
                                Read_MPH_from_KVT
+  USE cross_check_fh_mph, only: cross_check_fh_mph_datetimes
+ 
   USE RBC_SPH, only: Init_RBC_SPH, Get_RBC_SPH_from_xml_tree, Print_RBC_SPH,&
                      Read_RBC_SPH_from_KVT
   USE RBC_DataStructure, only: RBC_DataType, Init_RBC_DS, Read_RBC_DS, &
@@ -258,6 +261,10 @@ contains
     call Get_MPH_from_xml_tree(xml_tree, path, RBC%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call cross_check_fh_mph_datetimes(RBC%FH, RBC%MPH, &
+                                      filename_hdr, error_flag)
+    IF (error_flag .ne. no_error) return
+    
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------

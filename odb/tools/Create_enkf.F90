@@ -100,8 +100,8 @@ PROGRAM create_enkf
 
         rc = ODB_getsize(h,tblname,nrows,ncols,poolno=jp)
         rc = ODB_remove(h, tblname, poolno=jp)
-        write(0,*) 'table - ', trim(tblname)   
-        write(0,*) 'nrows = ', nrows_body, ' ncols = ', ncols
+!       write(0,*) 'table - ', trim(tblname)   
+!       write(0,*) 'nrows = ', nrows_body, ' ncols = ', ncols
 
         allocate(enkf(nrows_body,0:ncols))
         enkf(:, 1:ncols) = mdi

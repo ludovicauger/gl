@@ -1,4 +1,4 @@
-SUBROUTINE REESPE(KFLSUR,KFIELD,PSPEC,PREEL)
+SUBROUTINE REESPE(YDGEOMETRY,KFLSUR,KFIELD,PSPEC,PREEL)
 
 !**** *REESPE* -Direct transform to Spherical harmonics
 
@@ -41,22 +41,23 @@ SUBROUTINE REESPE(KFLSUR,KFIELD,PSPEC,PREEL)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : YRDIM
-USE YOMGEM   , ONLY : YRGEM
 USE YOMMP0   , ONLY : MYSETV, NPRTRV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELD 
-REAL(KIND=JPRB),INTENT(OUT)      :: PSPEC(KFLSUR,YRDIM%NSPEC2)
-REAL(KIND=JPRB),INTENT(IN)       :: PREEL(YRGEM%NGPTOT,KFIELD,1)
+REAL(KIND=JPRB),INTENT(OUT)      :: PSPEC(KFLSUR,YDGEOMETRY%YRDIM%NSPEC2)
+REAL(KIND=JPRB),INTENT(IN)       :: PREEL(YDGEOMETRY%YRGEM%NGPTOT,KFIELD,1)
 
 !     ------------------------------------------------------------------
 
@@ -71,8 +72,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('REESPE',0,ZHOOK_HANDLE)
-ASSOCIATE(NRESOL=>YRDIM%NRESOL, NSPEC2=>YRDIM%NSPEC2, &
- & NGPTOT=>YRGEM%NGPTOT)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NRESOL=>YDDIM%NRESOL, NSPEC2=>YDDIM%NSPEC2, &
+ & NGPTOT=>YDGEM%NGPTOT)
 !     ------------------------------------------------------------------
 
 !  Initialisation
@@ -107,6 +109,7 @@ CALL DIR_TRANS(PSPSCALAR=PSPEC(1:ILF,:),KRESOL=NRESOL,KPROMA=NGPTOT,&
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('REESPE',1,ZHOOK_HANDLE)
 END SUBROUTINE REESPE

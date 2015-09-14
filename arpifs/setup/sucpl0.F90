@@ -1,4 +1,4 @@
-SUBROUTINE SUCPL0
+SUBROUTINE SUCPL0(YDGEOMETRY)
 
 !**** *SUCPL00 * - ROUTINE TO RESET TO 0 THE COUPLED FIELDS
 
@@ -38,14 +38,14 @@ SUBROUTINE SUCPL0
 !        Modified : 14-10-09 A. Alias   - FCWIMO/FCSUBL added
 !        K. Yessad (Jan 2010): remove useless variables.
 !        K. Yessad (July 2014): Move some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : YRGEM
-USE YOMDIM   , ONLY : YRDIM
 USE YOMDPHY  , ONLY : YRDPHY
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LALLOPR
@@ -58,6 +58,7 @@ USE YOMCPL   , ONLY : FCSTSU       ,FCSTSV    ,FCCHAS    ,&
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: IU
 
 LOGICAL :: LLP
@@ -65,9 +66,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCPL0',0,ZHOOK_HANDLE)
-ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, &
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NDGLG=>YDDIM%NDGLG, NDLON=>YDDIM%NDLON, &
  & NTSSG=>YRDPHY%NTSSG, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NGPTOT=>YDGEM%NGPTOT)
 !      ----------------------------------------------------------------
 
 LLP=NPRINTLEV >= 1.OR. LALLOPR
@@ -160,6 +162,7 @@ FCWIMO =0.0_JPRB
 FCSUBL =0.0_JPRB
 
 !      ----------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUCPL0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCPL0

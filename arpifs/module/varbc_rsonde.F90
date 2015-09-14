@@ -19,7 +19,7 @@ MODULE VARBC_RSONDE
 USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMLUN    , ONLY : NULOUT, NULNAM
-USE VARBC_PRED, ONLY : NPREDCS_RSONDE
+USE VARBC_PRED, ONLY : JPMXNPARAM
 USE VARBC_TABLE, ONLY: CSTART_ZERO
 USE YOMANCS   , ONLY : RMDI
 USE YOMMKODB  , ONLY : NTBMAR, NTFMAR
@@ -62,15 +62,13 @@ END INTERFACE VARBC_RSONDE_MIN
 
 CHARACTER(LEN=*), PARAMETER :: MODNAME = 'VarBC_RSONDE'
 
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNP = SIZE(NPREDCS_RSONDE) ! max number of parameters per group
-
 ! Table for settings by instrument
 ! --------------------------------
 TYPE TYPE_CONFIG
   INTEGER(KIND=JPIM) :: NPARAM            ! number of parameters
-  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNP)   ! list of predictors
-  LOGICAL            :: LLCONST(JPMXNP)   ! flags for constant parameters
-  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNP)   ! a priori parameter values
+  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNPARAM)   ! list of predictors
+  LOGICAL            :: LLCONST(JPMXNPARAM)   ! flags for constant parameters
+  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNPARAM)   ! a priori parameter values
   REAL(KIND=JPRB)    :: DFGDEP            ! histogram range 
   INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
   INTEGER(KIND=JPIM) :: NBGSTDV_NDAYS     ! eqv #obs days for background constraint
@@ -145,8 +143,8 @@ SUBROUTINE CONFIG
   CALL POSNAM(NULNAM,'NAMVARBC_RSONDE')
   READ(NULNAM,NAMVARBC_RSONDE)
 
-  YCONFIG%NPARAM        = SIZE(NPREDCS_RSONDE)
-  YCONFIG%NPREDCS(:)    = NPREDCS_RSONDE
+  YCONFIG%NPARAM        = JPMXNPARAM
+  YCONFIG%NPREDCS(1:6)  = (/30,31,32,33,34,35/)
   YCONFIG%ZPARAMS(:)    = 0.0_JPRB         ! a priori parameter estimates
   YCONFIG%LLCONST(:)    = LCONST           ! keep this parameter fixed
   YCONFIG%NCSTART       = NCSTART_RSONDE   ! cold start from 0
@@ -276,8 +274,8 @@ SUBROUTINE GET_PREDICTORS (CDKEY, KNPARAM, &
   CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
   INTEGER(KIND=JPIM), INTENT(OUT) :: KNPARAM, KCSTART
   LOGICAL           , INTENT(OUT) :: LDRESET
-  INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNP)
-  REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNP)
+  INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
+  REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
   REAL(KIND=JPRB)   , INTENT(INOUT) :: PDFGDEP
 
   CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'

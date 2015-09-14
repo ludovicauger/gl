@@ -1,4 +1,4 @@
-SUBROUTINE SU0YOMA(YDSURF)
+SUBROUTINE SU0YOMA(YDGEOMETRY,YDSURF)
 
 
 !**** *SU0YOMA*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 1)
@@ -65,15 +65,18 @@ SUBROUTINE SU0YOMA(YDSURF)
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      W. Deconinck (Feb 2015): Introduce Atlas framework
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      R. El Khatib : 01-Dec-2014 move up sutim
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR, NULNAM
 USE YOMRIP0  , ONLY : NINDAT, NSSSSS
 USE YOMCT0   , ONLY : LMINIM, LELAM, LOBS, LR2D
-USE YOMMP0   , ONLY : NPROC, NPRINTLEV
+USE YOMMP0   , ONLY : NPRINTLEV
 USE ENKF_MIX , ONLY : SETUP_ENKF
 USE SATS_MIX , ONLY : SUSATS
 USE YOMCLMICST,ONLY : SETUP_CLMICST
@@ -81,8 +84,8 @@ USE MPL_MODULE,ONLY : MPL_COMM
 USE ELBC0A_MOD,ONLY : SUELBC0A
 USE INTDYN_MOD,ONLY : SUINTDYN
 #ifdef WITH_ATLAS
-USE ATLAS_MODULE, ONLY : ATLAS_INIT, ATLAS_MPI_SET_COMM, ATLAS_LOG, &
-                       & ATLAS_VERSION, ATLAS_GIT_SHA1_ABBREV, &
+USE ATLAS_MODULE, ONLY : ATLAS_INIT, ATLAS_MPI_SET_COMM, ATLAS_LOG,&
+                       & ATLAS_VERSION, ATLAS_GIT_SHA1_ABBREV,&
                        & ECKIT_VERSION, ECKIT_GIT_SHA1_ABBREV
 #endif
 
@@ -90,6 +93,7 @@ USE ATLAS_MODULE, ONLY : ATLAS_INIT, ATLAS_MPI_SET_COMM, ATLAS_LOG, &
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER (LEN = 35) ::  CLINE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -156,6 +160,10 @@ CALL SUMPINI
 !*    Initialize YOMLUN
 CALL SULUN
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
+
+!*    Initialize computer time
+WRITE(NULOUT,*) '------ Set up computer time ---------',CLINE
+CALL SUTIM(NULOUT)
 
 #ifdef WITH_ATLAS
 
@@ -274,10 +282,6 @@ CALL SU0PHY(NULOUT)
 WRITE(NULOUT,*) '------ Set up adjoint physics -------',CLINE
 CALL SUTRAJP
 
-!*    Initialize computer time
-WRITE(NULOUT,*) '------ Set up computer time ---------',CLINE
-CALL SUTIM(NULOUT)
-
 !*    Initialize rwrk path names
 WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
 CALL SUVWRK(NULOUT)
@@ -305,7 +309,7 @@ CALL SUINTDYN
 
 !*    Setup model geometry
 WRITE(NULOUT,*) '------ Set up model geometry  ------',CLINE
-CALL SUGEOMETRY
+CALL SUGEOMETRY(YDGEOMETRY)
 
 !     ------------------------------------------------------------------
 !*       4. GEOMETRY DEPENDENT SET-UP.
@@ -319,15 +323,15 @@ ENDIF
 
 !*    Initialize some dimensions for trajectory and background.
 WRITE(NULOUT,*) '------ Set up some dimensions for trajectory and background ------',CLINE
-CALL SUDIM_TRAJ
+CALL SUDIM_TRAJ(YDGEOMETRY%YRDIM)
 
 !*    Initialize YOMRIP variables
 WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
-CALL SURIP
+CALL SURIP(YDGEOMETRY%YRDIM)
 
 !*    Initialize full post processing (scientif. and techn. options)
 WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
-CALL SUFPC(' ')
+CALL SUFPC(YDGEOMETRY,' ')
 
 !*    Initialize number of fields dimensions (part 1)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 1  ------',CLINE
@@ -339,19 +343,19 @@ CALL SUSAVTEND
 
 !*    Set up unified_treatment grid-point fields
 WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields -',CLINE
-CALL SUGFL
+CALL SUGFL(YDGEOMETRY%YRDIMV)
 
 !*    Set up for surface grid-point fields
 WRITE(NULOUT,*) '---- Set up for surface grid-point fields ----',CLINE
-CALL SU_SURF_FLDS(YDSURF)
+CALL SU_SURF_FLDS(YDGEOMETRY%YRDIMV,YDSURF)
 
 !*    Initialize Arpege field names and descriptors
 WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
-CALL SUAFN
+CALL SUAFN(YDGEOMETRY%YRDIMV)
 
 !*    Control full post processing request with respect to the model setup
 WRITE(NULOUT,*) '------ Control F-post processing options ',CLINE
-CALL SUFP_CTL
+CALL SUFP_CTL(YDGEOMETRY%YRDIMV)
 
 !*    Initialize number of fields dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 2  ------',CLINE
@@ -359,7 +363,7 @@ CALL SUDIMF2
 
 !*    Initialize full post processing (horizontal domains)
 WRITE(NULOUT,*) '------ Set up F-post processing domains ',CLINE
-CALL SUFPD
+CALL SUFPD(YDGEOMETRY%YRDIM)
 
 !*    Initialize minimisation I/O scheme if necessary
 IF (LMINIM) THEN
@@ -369,7 +373,7 @@ ENDIF
 
 !*    Initialize gridpoint evolution diagnostics
 WRITE(NULOUT,*) '------ Set up gridpoint diagnostics ----',CLINE
-CALL SUECHK
+CALL SUECHK(YDGEOMETRY)
 
 !*    Initialize Satellites sensors
 IF (.NOT.LOBS) THEN
@@ -380,7 +384,7 @@ ENDIF
 
 !*    Initialize diagnostics on physical tendencies
 WRITE(NULOUT,*) '------ Set up diagnostics on phys. tendencies -',CLINE
-CALL SUCHET
+CALL SUCHET(YDGEOMETRY%YRDIMV)
 
 !*    Initialise constants of microphysics scheme ICE3
 WRITE(NULOUT,*) '------ Set up  constants of microphysics scheme ICE3 -',CLINE
@@ -388,7 +392,7 @@ CALL SETUP_CLMICST
 
 !*    Allocate grid point and spectral arrays
 WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE
-CALL SUALLO
+CALL SUALLO(YDGEOMETRY)
 
 CALL GSTATS(1934,1)
 

@@ -1,7 +1,7 @@
-SUBROUTINE CPG_END_AD(YDGMV, &
+SUBROUTINE CPG_END_AD(YDGEOMETRY,YDGMV, &
  !---------------------------------------------------------------------
  ! - INPUT in TL code.
- & KST,KEND,PGM, &
+ & KST,KEND,PGM,&
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT in TL code.
  & PGFL,PGMV,PGMVS)
@@ -63,28 +63,28 @@ SUBROUTINE CPG_END_AD(YDGMV, &
 !   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 !   K. Yessad (Nov 2011): new GPMPFC.
 !   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMGEM   , ONLY : YRGEM
 USE YOM_YGFL , ONLY : YGFL 
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(YRDIM%NPROMA)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(YRDIM%NPROMA,YRDIMV%NFLEVG,YGFL%NDIM)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YRDIM%NPROMA,YRDIMV%NFLEVG,YDGMV%NDIMGMV)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YRDIM%NPROMA,YDGMV%NDIMGMVS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(YDGEOMETRY%YRDIM%NPROMA)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YGFL%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGMV%NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YDGEOMETRY%YRDIM%NPROMA,YDGMV%NDIMGMVS)
 !     ------------------------------------------------------------------
 LOGICAL :: LLSTR
 
@@ -100,10 +100,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG_END_AD',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(NDIM=>YGFL%NDIM, &
- & NPROMA=>YRDIM%NPROMA, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & RSTRET=>YRGEM%RSTRET, &
+ & NPROMA=>YDDIM%NPROMA, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
+ & RSTRET=>YDGEM%RSTRET, &
  & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, YT0=>YDGMV%YT0)
 
 !     ------------------------------------------------------------------
@@ -126,6 +127,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CPG_END_AD',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG_END_AD

@@ -225,7 +225,7 @@ CONTAINS
 #include "lficom2.ixm.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFICAX_FORT
 
 
 
@@ -249,7 +249,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFICAX_FORT                                     &
 &           (LFI, KREP, KRANG, KRGPIM, KARTEX, KRETIN)
 
-END SUBROUTINE
+END SUBROUTINE LFICAX64
 
 SUBROUTINE LFICAX                               &
 &           (KREP, KRANG, KRGPIM, KARTEX, KRETIN)
@@ -270,7 +270,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFICAX_MT                                       &
 &           (LFI, KREP, KRANG, KRGPIM, KARTEX, KRETIN)
 
-END SUBROUTINE
+END SUBROUTINE LFICAX
 
 SUBROUTINE LFICAX_MT                                 &
 &           (LFI, KREP, KRANG, KRGPIM, KARTEX, KRETIN)
@@ -302,7 +302,7 @@ KRGPIM     = INT (    IRGPIM, JPLIKM)
 KARTEX     = INT (    IARTEX, JPLIKM)
 KRETIN     = INT (    IRETIN, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFICAX_MT
 
 !INTF KREP            OUT 
 !INTF KRANG         IN    

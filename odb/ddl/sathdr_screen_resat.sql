@@ -11,4 +11,5 @@ SELECT seqno READONLY,
        solar_elevation READONLY,
 FROM index, hdr, sat, resat
 WHERE kset = $kset
+ ORDERBY seqno
 ;

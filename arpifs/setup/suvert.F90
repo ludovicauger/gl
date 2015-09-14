@@ -2,7 +2,7 @@
 ! compiler bug on RS6000
 @PROCESS NOOPTIMIZE
 #endif
-SUBROUTINE SUVERT
+SUBROUTINE SUVERT(YDDIMV)
 
 !**** *SUVERT*  - Routine to initialize vertical coordinate
 
@@ -53,12 +53,13 @@ SUBROUTINE SUVERT
 !      P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !-------------------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LREGETA, LVFE_REGETA
 USE YOMMP0   , ONLY : LOUTPUT, NPRINTLEV
@@ -71,10 +72,11 @@ IMPLICIT NONE
 
 !-------------------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZVALH(0:YRDIMV%NIOLEVG), ZVBH(0:YRDIMV%NIOLEVG)
-REAL(KIND=JPRB) :: ZVBF(YRDIMV%NFLEVG+1)
-REAL(KIND=JPRB) :: ZZD(0:YRDIMV%NFLEVG),ZP1,ZP2,ZPOWER_CENTRI
-REAL(KIND=JPRB) :: ZIN(0:YRDIMV%NFLEVG+1)
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+REAL(KIND=JPRB) :: ZVALH(0:YDDIMV%NIOLEVG), ZVBH(0:YDDIMV%NIOLEVG)
+REAL(KIND=JPRB) :: ZVBF(YDDIMV%NFLEVG+1)
+REAL(KIND=JPRB) :: ZZD(0:YDDIMV%NFLEVG),ZP1,ZP2,ZPOWER_CENTRI
+REAL(KIND=JPRB) :: ZIN(0:YDDIMV%NFLEVG+1)
 REAL(KIND=JPRB), ALLOCATABLE :: ZKNOT(:)
 
 INTEGER(KIND=JPIM) :: IORDER, ILEVEL, J, ID
@@ -93,7 +95,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVERT',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NIOLEVG=>YRDIMV%NIOLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, NIOLEVG=>YDDIMV%NIOLEVG)
 !     ------------------------------------------------------------------
 
 !*            2. SET UP VERTICAL SYSTEM: YRVETA and VFE OPERATORS.
@@ -188,7 +190,7 @@ IF (NFLEVG > 1) THEN
     ENDIF
 
     ! * compute VFE operators (RDERI, RINTE, ...)
-    CALL SUVERTFE
+    CALL SUVERTFE(YDDIMV)
   ENDIF
 
   IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN

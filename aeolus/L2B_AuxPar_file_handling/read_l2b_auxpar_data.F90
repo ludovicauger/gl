@@ -15,6 +15,7 @@ module Read_L2B_AuxPar_data
   !     16-Jan-2008 J. de Kloe phase out integer kind i_
   !     20-Feb-2015 M. Rennie  split schema namespace and version
   !                            as required by AE-IPF-191
+  !     08-Jul-2015 J. de Kloe add cross_check_fh_mph_datetimes
   !
   !  #]
   !  #[ Modules used:
@@ -24,7 +25,8 @@ module Read_L2B_AuxPar_data
                          file_type_AuxPar
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
                                Get_MPH_from_xml_tree
-
+  USE cross_check_fh_mph, only: cross_check_fh_mph_datetimes
+  
   USE L2B_AuxPar_SPH, only: Init_L2B_AuxPar_SPH, &
                             Get_L2B_AuxPar_SPH_from_xmltree, &
                             Print_L2B_AuxPar_SPH, &
@@ -240,6 +242,10 @@ contains
     call Get_MPH_from_xml_tree(xml_tree, path, L2B_AuxPar%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call cross_check_fh_mph_datetimes(L2B_AuxPar%FH, L2B_AuxPar%MPH, &
+                                      filename, error_flag)
+    IF (error_flag .ne. no_error) return
+    
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------

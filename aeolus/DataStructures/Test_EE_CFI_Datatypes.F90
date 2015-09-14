@@ -7,10 +7,15 @@ program TestEE_CFI_Datatypes
   !   21-Apr-2009 J. de Kloe  added invalid input test for the routine
   !                           Convert_XML_to_KVT_DateTime
   !   16-May-2011 J. de Kloe  added some DateTime increment/differencing tests
+  !   09-Jun-2015 J. de Kloe  adapt to changed missing_datetime handling
+  !   10-Jun-2015 J. de Kloe  add a test for the end-of-mission code
+  !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE EE_CFI_Datatypes
+  use ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  use EE_CFI_Datatypes
+  use Logging, only: CheckIfFatalErrorOccurred, GetFatalError
+  use ErrorHandler, only: get_error_text
   !  #]
   !  #[ variables
   implicit none
@@ -99,15 +104,38 @@ program TestEE_CFI_Datatypes
   DateTime_XML = Convert_KVT_to_XML_DateTime(DateTime_KVT)
   print *,"converted to XML:"
   print *,"DateTime_XML = ",DateTime_XML
-  DateTime_KVT = Convert_XML_to_KVT_DateTime(DateTime_XML)
+  DateTime_KVT = Convert_XML_to_KVT_DateTime(DateTime_XML,'dummy')
+  if (CheckIfFatalErrorOccurred()) then
+     error_flag = GetFatalError()
+     print *,'ERROR reported by Convert_XML_to_KVT_DateTime: ',&
+          get_error_text(error_flag,'Test_EE_CFI_Datatypes')
+  end if
   print *,"converted back to KVT:"
+  print *,"DateTime_KVT = ",DateTime_KVT
+
+ ! check response of KVT <=> XML conversion on the end-of-mission input
+  print *,"---"
+  DateTime_XML="UTC=9999-12-31T23:59:59.000000"
+  print *,"DateTime_XML = ",DateTime_XML  
+  DateTime_KVT = Convert_XML_to_KVT_DateTime(DateTime_XML,'dummy')
+  if (CheckIfFatalErrorOccurred()) then
+     error_flag = GetFatalError()
+     print *,'ERROR reported by Convert_XML_to_KVT_DateTime: ',&
+          get_error_text(error_flag,'Test_EE_CFI_Datatypes')
+  end if
+  print *,"converted to KVT:"
   print *,"DateTime_KVT = ",DateTime_KVT
 
   ! check response of KVT <=> XML conversion on invalid input
   print *,"---"
   DateTime_XML="UTC=9999-99-99T99:99:99.999999"
   print *,"DateTime_XML = ",DateTime_XML  
-  DateTime_KVT = Convert_XML_to_KVT_DateTime(DateTime_XML)
+  DateTime_KVT = Convert_XML_to_KVT_DateTime(DateTime_XML,'dummy')
+  if (CheckIfFatalErrorOccurred()) then
+     error_flag = GetFatalError()
+     print *,'ERROR reported by Convert_XML_to_KVT_DateTime: ',&
+          get_error_text(error_flag,'Test_EE_CFI_Datatypes')
+  end if
   print *,"converted to KVT:"
   print *,"DateTime_KVT = ",DateTime_KVT
 

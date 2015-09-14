@@ -1,4 +1,4 @@
-SUBROUTINE INTERP_OBS(KMASK,PGRID,PLAT,PLON,PSLOT,POBS,KNOBS,KNLEVS,KNVARS,PPRES)
+SUBROUTINE INTERP_OBS(YDDIM,KMASK,PGRID,PLAT,PLON,PSLOT,POBS,KNOBS,KNLEVS,KNVARS,PPRES)
 
 !**** *INTERP_OBS*  - Interpolator to obs space (for obs error correlations)
 
@@ -14,20 +14,22 @@ SUBROUTINE INTERP_OBS(KMASK,PGRID,PLAT,PLON,PSLOT,POBS,KNOBS,KNLEVS,KNVARS,PPRES
 !     Modifications.
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! -----------------------------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMDIM   , ONLY : YRDIM
 USE YOMCST   , ONLY : RPI
 USE YOMRIP   , ONLY : YRRIP
 USE YOMDIMO  , ONLY : NACTIM
-USE YOMCOSJO , ONLY : OBSCOR_P_UPPER, OBSCOR_P_LOWER, OBSCOR_AUTO_COR, &
+USE YOMCOSJO , ONLY : OBSCOR_P_UPPER, OBSCOR_P_LOWER, OBSCOR_AUTO_COR,&
    & OBSCOR_GRID_DEF, NACTIM_START, NACTIM_END
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 ! -----------------------------------------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM),INTENT(IN) :: KMASK
 INTEGER(KIND=JPIM),INTENT(IN) :: KNOBS
 INTEGER(KIND=JPIM),INTENT(IN) :: KNLEVS
@@ -59,7 +61,7 @@ LOGICAL :: LLPRES
 ! -----------------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('INTERP_OBS',0,ZHOOK_HANDLE)
-ASSOCIATE(NDGLG=>YRDIM%NDGLG, &
+ASSOCIATE(NDGLG=>YDDIM%NDGLG, &
  & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
 
 ! -----------------------------------------------------------------------------------------

@@ -17,4 +17,5 @@ CREATE VIEW conv_hdr AS
   WHERE	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))
     AND  kset = $kset
+ ORDERBY seqno
 ;

@@ -83,6 +83,7 @@ TYPE MWAVE_RAD_TYPE
   REAL    (KIND=JPRB) :: NVANG                  ! satellite nadir view angle (degrees)
   INTEGER (KIND=JPIM) :: SCANPOS                ! satellite scan position 
   INTEGER (KIND=JPIM) :: OBTIME                 ! observation time (HHMMSS) 
+  INTEGER (KIND=JPIM) :: OBDATE                 ! observation date (YYYYMMDD) 
   REAL    (KIND=JPRB) :: LAT                    ! observation latitude (degrees)
   REAL    (KIND=JPRB) :: LON                    ! observation longitude (degrees)
 

@@ -1,8 +1,8 @@
-SUBROUTINE GNHDLRA_STA( &
+SUBROUTINE GNHDLRA_STA(&
  ! ----- INPUT ---------------------------------------------------------------
- & KPROMA,KST,KEND,LDGEO,POROG,PSP,PT, &
+ & YDDIMV, KPROMA,KST,KEND,LDGEO,POROG,PSP,PT,&
  ! ----- OUTPUT --------------------------------------------------------------
- & PRDLR, &
+ & PRDLR,&
  ! ----- OPTIONAL INPUT AND OUTPUT -------------------------------------------
  & PIF,PIH)
 
@@ -60,14 +60,15 @@ SUBROUTINE GNHDLRA_STA( &
 ! Modifications
 ! -------------
 !  K. Yessad (Nov 2012): call GPHPRE.
+!  O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !---------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RD, RA, RG 
 USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 USE PAR_RDLR , ONLY : JP_DIMR, JP_RSAF, JP_RSAH, JP_ASRF, JP_ASRH
 USE INTDYN_MOD,ONLY : YYTXYB
@@ -76,16 +77,17 @@ USE INTDYN_MOD,ONLY : YYTXYB
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)        :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)        :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)        :: KEND 
 LOGICAL,INTENT(IN)                   :: LDGEO
 REAL(KIND=JPRB)   ,INTENT(IN)        :: POROG(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)        :: PSP(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)        :: PT(KPROMA,YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)       :: PRDLR(KPROMA,0:YRDIMV%NFLEVG,JP_DIMR) 
-REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PIF(KPROMA,YRDIMV%NFLEVG) 
-REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PIH(KPROMA,0:YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)        :: PT(KPROMA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)       :: PRDLR(KPROMA,0:YDDIMV%NFLEVG,JP_DIMR) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PIF(KPROMA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PIH(KPROMA,0:YDDIMV%NFLEVG) 
 
 ! -----------------------------------------------------------------------------
 
@@ -94,12 +96,12 @@ INTEGER(KIND=JPIM) :: JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB) :: ZRAG
-REAL(KIND=JPRB) :: ZXYB  (KPROMA, YRDIMV%NFLEVG,YYTXYB%NDIM)  ! XYB structure
-REAL(KIND=JPRB) :: ZPIH  (KPROMA, 0:YRDIMV%NFLEVG)! presim at half levels
-REAL(KIND=JPRB) :: ZPIF  (KPROMA, YRDIMV%NFLEVG)  ! presim at full levels
-REAL(KIND=JPRB) :: ZR    (KPROMA, YRDIMV%NFLEVG)  ! gas "constatnt" of air R
-REAL(KIND=JPRB) :: ZRNHPPI(KPROMA,YRDIMV%NFLEVG)  ! "presim/pre" at full levels.
-REAL(KIND=JPRB) :: ZPHIF(KPROMA,YRDIMV%NFLEVG),ZPHIH(KPROMA,0:YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZXYB  (KPROMA, YDDIMV%NFLEVG,YYTXYB%NDIM)  ! XYB structure
+REAL(KIND=JPRB) :: ZPIH  (KPROMA, 0:YDDIMV%NFLEVG)! presim at half levels
+REAL(KIND=JPRB) :: ZPIF  (KPROMA, YDDIMV%NFLEVG)  ! presim at full levels
+REAL(KIND=JPRB) :: ZR    (KPROMA, YDDIMV%NFLEVG)  ! gas "constatnt" of air R
+REAL(KIND=JPRB) :: ZRNHPPI(KPROMA,YDDIMV%NFLEVG)  ! "presim/pre" at full levels.
+REAL(KIND=JPRB) :: ZPHIF(KPROMA,YDDIMV%NFLEVG),ZPHIH(KPROMA,0:YDDIMV%NFLEVG)
 
 ! -----------------------------------------------------------------------------
 
@@ -110,7 +112,7 @@ REAL(KIND=JPRB) :: ZPHIF(KPROMA,YRDIMV%NFLEVG),ZPHIH(KPROMA,0:YRDIMV%NFLEVG)
 
 ! -----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GNHDLRA_STA',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 ! -----------------------------------------------------------------------------
 
 IF (.NOT.LRWSDLR) CALL ABOR1(' GNHDLRA_STA should not be called if LRWSDLR=F!')

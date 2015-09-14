@@ -1,4 +1,4 @@
-SUBROUTINE SUALNUD
+SUBROUTINE SUALNUD(YDGEOMETRY)
 
 !**** *SUALNUD * - Routine to allocate space for nudging variables
 
@@ -34,15 +34,15 @@ SUBROUTINE SUALNUD
 !     Modifications.
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMSNU   , ONLY : XPNUDG, TNUDTE, TNUDSH, TNUDDI, TNUDVO, TNUDSV, TNUDLP  
 USE YOMNUD   , ONLY : NFNUDG, LNUDG, LNUDDI, LNUDLP, LNUDSH, LNUDSV, LNUDTE, LNUDVO  
 USE YOM_YGFL , ONLY : YGFL
@@ -51,6 +51,7 @@ USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: IU
 
 LOGICAL ::  LLP
@@ -59,9 +60,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUALNUD',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(NGFL_EXT=>YGFL%NGFL_EXT, &
- & NSPEC2G=>YRDIM%NSPEC2G, &
- & NFLEVL=>YRDIMV%NFLEVL)
+ & NSPEC2G=>YDDIM%NSPEC2G, &
+ & NFLEVL=>YDDIMV%NFLEVL)
 
 !     ------------------------------------------------------------------
 
@@ -111,6 +113,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUALNUD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALNUD

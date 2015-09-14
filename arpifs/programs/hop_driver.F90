@@ -1,0 +1,130 @@
+!
+! Offline test-harness for the IFS observation operator, hop
+
+! Modifications
+! 10-Sep-2015       Deborah Salmond              First version
+
+PROGRAM HOP_DRIVER
+
+USE PARKIND1, ONLY: JPRB, JPIM
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+USE YOMOBSET , ONLY : MLNSET, MMXBDY, NSETOT
+USE YOMANCS  , ONLY : RMDI
+USE YOMDIMO  , ONLY : NOBTOT
+USE YOMLUN   , ONLY : NULOUT
+USE GOM_MOD  , ONLY : GOM5
+USE GEOMETRY_MOD , ONLY : GEOMETRY, GEOMETRY_SET
+USE INTDYN_MOD,ONLY : SUINTDYN
+USE MODEL_MOD, ONLY : MODEL, MODEL_SET
+USE ODB_MODULE
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
+Use rttov_ec_traj, Only: traj
+USE MPL_MODULE
+Use oml_mod,  Only : oml_max_threads
+USE GOM_PLUS, ONLY : TYPE_GOM_PLUS, GOM_PLUS_READ_DUMP, GOM_PLUS_DESTROY
+USE VARBC_CLASS, ONLY : CLASS_VARBC
+USE TESTVAR_MIX, ONLY : LGOM_PLUS_DUMP, SETUP_TESTVAR
+
+IMPLICIT NONE
+
+#include "hop.intfb.h"
+#include "hretr.intfb.h"
+#include "ifs_init.intfb.h"
+#include "sugeometry.intfb.h"
+#include "surip.intfb.h"
+#include "sudimo.intfb.h"
+#include "suoaf.intfb.h"
+#include "sualobs.intfb.h"
+#include "surinc.intfb.h"
+#include "suobs.intfb.h"
+#include "ecset.intfb.h"
+#include "abor1.intfb.h"
+
+INTEGER(KIND=JPIM) :: ISET, IDLEN, ILEN, IMXBDY
+INTEGER(KIND=JPIM) :: I, J, K
+REAL(KIND=JPRB), ALLOCATABLE :: ZHOFX(:,:)
+TYPE(GEOMETRY), POINTER :: YRGEOMETRY
+TYPE(MODEL),    POINTER :: YRMODEL
+TYPE(TSURF)             :: YLSURF
+TYPE(TYPE_GOM_PLUS)     :: YGP5
+TYPE(CLASS_VARBC)       :: YVARBC
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+LHOOK=.TRUE.
+
+IF (LHOOK) CALL DR_HOOK('HOP_DRIVER',0,ZHOOK_HANDLE)
+
+ALLOCATE(YRGEOMETRY)
+ALLOCATE(YRMODEL)
+
+CALL GEOMETRY_SET(YRGEOMETRY)
+CALL MODEL_SET(YRMODEL)
+
+CALL IFS_INIT('gc7a')
+
+CALL SUINTDYN
+
+CALL SUGEOMETRY(YRGEOMETRY)        !From GEOMETRY_SETUP
+
+CALL SURIP(YRGEOMETRY%YRDIM)             !From MODEL_CREATE
+
+! Set up Observations, Sets
+CALL SUDIMO(YRGEOMETRY,NULOUT)     !From SU0YOMB
+CALL SUOAF              !From SU0YOMB
+CALL SUALOBS            !From SU0YOMB
+CALL SURINC             !From SU0YOMB
+CALL SETUP_TESTVAR      !From SU0YOMB
+CALL SUOBS(YRGEOMETRY)              !From CNT1
+CALL ECSET(-1,NOBTOT,0) !From OBSV
+
+! Setup varbc (from cnt1.F90) and read VARBC.cycle
+CALL YVARBC%SETUP_TRAJ
+
+! Ensure GOM_PLUS_DUMP does not run (it will be activated in the
+! parent experiment, which supplies the settings (fort.4) here)
+LGOM_PLUS_DUMP=.false.
+
+write(0,*)'Hello'
+
+DO ISET=1,NSETOT
+  IDLEN   = MLNSET(ISET)
+  IMXBDY = MAX(MMXBDY(ISET),1)
+  
+  ALLOCATE(ZHOFX(IDLEN,IMXBDY))
+  ZHOFX=RMDI
+  
+  ! READ GOM_PLUS FROM DUMP
+  CALL GOM_PLUS_READ_DUMP(YGP5,ISET)
+
+  IF(IDLEN /= YGP5%NDLEN) THEN
+    CALL ABOR1('Sets are incompatible')
+  ENDIF
+
+  !WRITE(0,*) 'TS, LS, CI:', YGP5%TS, YGP5%LS, YGP5%CI
+  !WRITE(0,*) '   P             T             Q'
+  !I=1 ! KDLEN DIMENSION
+  !K=1 ! KHORIZ DIMENSION
+  !DO J=1,SIZE(YGP5%PRESF,2) ! VERTICAL LEVELS
+  !  WRITE(0,'(3F12.5)') YGP5%PRESF(I,J,K), YGP5%TF(I,J,K), YGP5%QF(I,J,K)
+  !ENDDO
+
+  CALL HRETR(YRGEOMETRY%YRDIMV,IDLEN,IMXBDY,ISET,1,YGP5,YVARBC)
+ 
+  CALL HOP(YRGEOMETRY%YRDIMV,YGP5,YVARBC,IDLEN,IMXBDY,ISET,1,LDOOPS=.TRUE.,PHOFX=ZHOFX)
+  
+  !write(0,*)'ZHOFX',ZHOFX
+  DEALLOCATE(ZHOFX)
+
+  CALL GOM_PLUS_DESTROY(YGP5)
+
+ENDDO
+
+CALL CLOSEDB(.FALSE.)
+CALL MPL_BARRIER()
+CALL MPL_END()
+
+write(0,*)'Bye'
+
+IF (LHOOK) CALL DR_HOOK('HOP_DRIVER',1,ZHOOK_HANDLE)
+
+END PROGRAM HOP_DRIVER

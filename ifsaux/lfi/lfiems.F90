@@ -76,7 +76,7 @@ ELSE
 ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('LFIEMS_FORT',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE LFIEMS_FORT
 
 
 
@@ -104,7 +104,7 @@ CALL LFIEMS_FORT                                               &
 &           (LFI, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 
-END SUBROUTINE
+END SUBROUTINE LFIEMS64
 
 SUBROUTINE LFIEMS                                         &
 &           (KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
@@ -129,7 +129,7 @@ CALL LFIEMS_MT                                                 &
 &           (LFI, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 
-END SUBROUTINE
+END SUBROUTINE LFIEMS
 
 SUBROUTINE LFIEMS_MT                                           &
 &           (LFI, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
@@ -161,7 +161,7 @@ CALL LFIEMS_FORT                                               &
 &           CDACTI)
 
 
-END SUBROUTINE
+END SUBROUTINE LFIEMS_MT
 
 !INTF KNUMER        IN    
 !INTF KNIMES        IN    

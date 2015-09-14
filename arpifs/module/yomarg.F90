@@ -42,6 +42,10 @@ INTEGER(KIND=JPIM) :: NUSTOP=-9
 INTEGER(KIND=JPIM) :: NECMWF=-1
 INTEGER(KIND=JPIM) :: NSLAG=-1
 
+!    * Input file structure (0=FA ; 1=GRIB)
+
+INTEGER(KIND=JPIM) :: NGRIBFILE
+
 !    * Date:
 
 !    NUDATE     : Initial date in the form AAAAMMDD

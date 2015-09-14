@@ -1,4 +1,4 @@
-SUBROUTINE SUDIM_TRAJ
+SUBROUTINE SUDIM_TRAJ(YDDIM)
 
 !------------------------------------------------------------------------------
 !**** *SUDIM_TRAJ*   - Initialize geometry (dimensions) for trajectory and background
@@ -35,15 +35,16 @@ SUBROUTINE SUDIM_TRAJ
 !      Original : July 2014
 
 ! Modifications
+! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! -------------
 ! End Modifications
 !-------------------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 USE YOMLUN, ONLY: NULOUT, NULNAM
-USE YOMDIM, ONLY: YRDIM
 !! USE TRAJECTORY_MOD, ONLY: NSMAX_TRAJ, NSMAX_BACKGR00, NSMAX_BACKGR01, NSMAX_BACKGR02, NSMAX_BACKGR03
 USE YOMTRAJ, ONLY: NSMAX_TRAJ, NSMAX_BACKGR00, NSMAX_BACKGR01, NSMAX_BACKGR02, NSMAX_BACKGR03
 
@@ -51,6 +52,7 @@ USE YOMTRAJ, ONLY: NSMAX_TRAJ, NSMAX_BACKGR00, NSMAX_BACKGR01, NSMAX_BACKGR02, N
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -64,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUDIM_TRAJ',0,ZHOOK_HANDLE)
-ASSOCIATE(NSMAX=>YRDIM%NSMAX)
+ASSOCIATE(NSMAX=>YDDIM%NSMAX)
 !     ------------------------------------------------------------------
 
 

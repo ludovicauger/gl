@@ -15,6 +15,8 @@
 #    15-Jan-2014 J. de Kloe  adapted to new L1B filename for test 105    #
 #    25-Feb-2014 J. de Kloe  add a silent version of test 107            #
 #    03-Mar-2015 J. de Kloe  adapt to changed name in L1B installtest    #
+#    25-Jun-2015 J. de Kloe  move the joborder template file to a new    #
+#                            templates directory                         #
 #                                                                        #
 #------------------------------------------------------------------------#
 
@@ -89,6 +91,9 @@ RBC_DATAFILE_GAUS_HDR = $(RBC_DATADIR)$(RBC_DATAFILE_GAUS).HDR
 
 # location of the L1B data files to be used for testing
 L1B_DATADIR = ../../input_data/l1b_current_version
+
+ORIG_JOBORDER_TEMPLATE_FILE = ../../templates/JobOrder.template_l2b_processor_only.xml
+JOBORDER_TEMPLATE_FILE = JobOrder.template.xml
 
 #################################################################
 # define all settings (inputs and outputs) used by test 101
@@ -477,7 +482,7 @@ all: $(TEST101) $(TEST102) $(TEST103) $(TEST104) $(TEST105) \
 # Note that each of these run_one_main_test.sc runs will actually do 2 tests
 # one for the output to stdout, and one for the product converted tot ASCII.
 
-$(TEST101): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+$(TEST101): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(JOBORDER_TEMPLATE_FILE)
 	@-echo "Running test 101: $(TESTTEXT101)"
 	@-./run_one_main_test.sc $(TESTNAME101) \
                                  $(L1B_DATADIR_101)$(L1B_TESTFILE_101) \
@@ -490,7 +495,7 @@ $(TEST101): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
                                  $(STARTDATETIME_101) $(STOPDATETIME_101) \
                                  DEBUG
 
-$(TEST102): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+$(TEST102): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(JOBORDER_TEMPLATE_FILE)
 	@-echo "Running test 102: $(TESTTEXT102)"
 	@-./run_one_main_test.sc $(TESTNAME102) \
                                  $(L1B_DATADIR_102)$(L1B_TESTFILE_102) \
@@ -503,7 +508,7 @@ $(TEST102): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
                                  $(STARTDATETIME_102) $(STOPDATETIME_102) \
                                  DEBUG
 
-$(TEST103): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+$(TEST103): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(JOBORDER_TEMPLATE_FILE)
 	@-echo "Running test 103: $(TESTTEXT103)"
 	@-./run_one_main_test.sc $(TESTNAME103) \
                                  $(L1B_DATADIR_103)$(L1B_TESTFILE_103) \
@@ -516,7 +521,7 @@ $(TEST103): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
                                  $(STARTDATETIME_103) $(STOPDATETIME_103) \
                                  DEBUG
 
-$(TEST104): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+$(TEST104): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(JOBORDER_TEMPLATE_FILE)
 	@-echo "Running test 104: $(TESTTEXT104)"
 	@-./run_one_main_test.sc $(TESTNAME104) \
                                  $(L1B_DATADIR_104)$(L1B_TESTFILE_104) \
@@ -529,7 +534,7 @@ $(TEST104): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
                                  $(STARTDATETIME_104) $(STOPDATETIME_104) \
                                  DEBUG
 
-$(TEST105): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+$(TEST105): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(JOBORDER_TEMPLATE_FILE)
 	@-echo "Running test 105: $(TESTTEXT105)"
 	@-./run_one_main_test.sc $(TESTNAME105) \
                                  $(L1B_DATADIR_105)$(L1B_TESTFILE_105) \
@@ -542,7 +547,7 @@ $(TEST105): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
                                  $(STARTDATETIME_105) $(STOPDATETIME_105) \
                                  DEBUG
 
-$(TEST106): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+$(TEST106): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(JOBORDER_TEMPLATE_FILE)
 	@-echo "Running test 106: $(TESTTEXT106)"
 	@-./run_one_main_test.sc $(TESTNAME106) \
                                  $(L1B_DATADIR_106)$(L1B_TESTFILE_106) \
@@ -555,7 +560,7 @@ $(TEST106): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
                                  $(STARTDATETIME_106) $(STOPDATETIME_106) \
                                  DEBUG
 
-$(TEST107): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+$(TEST107): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(JOBORDER_TEMPLATE_FILE)
 	@-echo "Running test 107: $(TESTTEXT107)"
 	@-./run_one_main_test.sc $(TESTNAME107) \
                                  $(L1B_DATADIR_107)$(L1B_TESTFILE_107) \
@@ -570,7 +575,7 @@ $(TEST107): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 
 # repeat test 107 but now with progress loglevel to see how
 # quiet we can make the processor if needed.
-$(TEST107Q): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+$(TEST107Q): $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(JOBORDER_TEMPLATE_FILE)
 	@-echo "Running test 107Q: $(TESTTEXT107Q)"
 	@-./run_one_main_test.sc $(TESTNAME107Q) \
                                  $(L1B_DATADIR_107)$(L1B_TESTFILE_107) \
@@ -691,6 +696,12 @@ $(EXECUTABLE3):
 	@$(LN) $(LNFLAGS) $(EXECUTABLE3_ACTUAL) $(EXECUTABLE3)
 
 #--------------------------------------------------------------------
+# make a symlink to the joborder template file
+#--------------------------------------------------------------------
+${JOBORDER_TEMPLATE_FILE}: ${ORIG_JOBORDER_TEMPLATE_FILE}
+	@${LN} $(LNFLAGS) ${ORIG_JOBORDER_TEMPLATE_FILE} ${JOBORDER_TEMPLATE_FILE}
+
+#--------------------------------------------------------------------
 # make sure tests in Test/AuxClim_file_handling have been run 
 #--------------------------------------------------------------------
 $(AUXCLM_DATADIR_101)$(AUXCLM_FILE_101).DBL:
@@ -708,6 +719,7 @@ clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT105) $(TESTOUTPUT105).L2C
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT106) $(TESTOUTPUT106).L2C
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT107) $(TESTOUTPUT107).L2C
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT107Q) $(TESTOUTPUT107Q).L2C
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT201) $(TESTOUTPUT202)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT203) $(TESTOUTPUT204)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT401)
@@ -718,10 +730,12 @@ clean:
 	@$(RM) $(RMFLAGS) *.$(TESTNAME105)
 	@$(RM) $(RMFLAGS) *.$(TESTNAME106)
 	@$(RM) $(RMFLAGS) *.$(TESTNAME107)
+	@$(RM) $(RMFLAGS) *.$(TESTNAME107Q)
 	@$(RM) $(RMFLAGS) JobOrder.$(TESTNAME101).xml JobOrder.$(TESTNAME102).xml
 	@$(RM) $(RMFLAGS) JobOrder.$(TESTNAME103).xml JobOrder.$(TESTNAME104).xml
 	@$(RM) $(RMFLAGS) JobOrder.$(TESTNAME105).xml JobOrder.$(TESTNAME106).xml
-	@$(RM) $(RMFLAGS) JobOrder.$(TESTNAME107).xml
+	@$(RM) $(RMFLAGS) JobOrder.$(TESTNAME107).xml JobOrder.$(TESTNAME107Q).xml
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+	@$(RM) $(RMFLAGS) ${JOBORDER_TEMPLATE_FILE}
 	@$(RM) $(RMFLAGS) *.tmp *.LIST *.done
 #--------------------------------------------------------------------

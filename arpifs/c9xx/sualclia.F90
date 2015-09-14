@@ -1,4 +1,4 @@
-SUBROUTINE SUALCLIA
+SUBROUTINE SUALCLIA(YDGEOMETRY)
 
 !     PURPOSE.
 !     --------
@@ -29,29 +29,31 @@ SUBROUTINE SUALCLIA
 !      Modified : 03-01-13 D. Giard      Add XPDL for spectral smoothing
 !      Modified : 05-04-04 D. Giard      Remove semi-envelope
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : YRDIM
-USE YOMGEM   , ONLY : YRGEM
 USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV     ,XPDS     ,XEXT     ,XPDL       
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALCLIA',0,ZHOOK_HANDLE)
-ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NSEFRE=>YRDIM%NSEFRE, &
- & NGPTOT=>YRGEM%NGPTOT)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NDGLG=>YDDIM%NDGLG, NDLON=>YDDIM%NDLON, NSEFRE=>YDDIM%NSEFRE, &
+ & NGPTOT=>YDGEM%NGPTOT)
 !     ------------------------------------------------------------------
 !*
 !     1. PROCESSING.
@@ -78,6 +80,7 @@ ENDIF
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUALCLIA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALCLIA

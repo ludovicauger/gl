@@ -1,10 +1,10 @@
-SUBROUTINE SUVERTFEB( &
-  & KTYPE,KVERBOSE, &
-  & KFLEV_IN,PETA_IN,KTYPE_IN,  &
-  & KFLEV_OUT,PETA_OUT, &
-  & PETA_TOP,PETA_BOT, &
-  & KORDER_IN,KORDER_OUT, &
-  & KTBC_IN,KBBC_IN,KTBC_OUT,KBBC_OUT, &
+SUBROUTINE SUVERTFEB(&
+  & YDDIMV, KTYPE,KVERBOSE,&
+  & KFLEV_IN,PETA_IN,KTYPE_IN,&
+  & KFLEV_OUT,PETA_OUT,&
+  & PETA_TOP,PETA_BOT,&
+  & KORDER_IN,KORDER_OUT,&
+  & KTBC_IN,KBBC_IN,KTBC_OUT,KBBC_OUT,&
   & POPER)
 
 !**** *SUVERTFEB*  - define VFE vertical operator (B-splines)
@@ -62,12 +62,13 @@ SUBROUTINE SUVERTFEB( &
 !     Modifications.
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP0   , ONLY : LOUTPUT, NPRINTLEV
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCVER  , ONLY : LVFE_VDA, LVFE_APPROX
 USE YOMVERT  , ONLY : YRVETA
 USE YOMLUN   , ONLY : NULOUT
@@ -76,6 +77,7 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM), INTENT(IN) :: KTYPE
 INTEGER(KIND=JPIM), INTENT(IN) :: KVERBOSE
 INTEGER(KIND=JPIM), INTENT(IN) :: KFLEV_IN
@@ -150,7 +152,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVERTFEB',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 

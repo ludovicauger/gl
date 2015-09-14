@@ -1,4 +1,4 @@
-SUBROUTINE SUFPC(CDPATH)
+SUBROUTINE SUFPC(YDGEOMETRY,CDPATH)
 
 !**** *SUFPC*  - INITIALIZE FULL POST PROCESSING (scientif. and techn. options)
 
@@ -71,14 +71,16 @@ SUBROUTINE SUFPC(CDPATH)
 !      R. El Khatib 16-May-2014 Fix the value of NFITI
 !      R. El Khatib 27-Jun-2014 Disable LRAW_BIPER=.T. (does not work properly)
 !      P. Towers    13-Nov-2014 Add logic for a concatenated namelist
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,RESERVE_LUN
 USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOS3DF  ,JPOS2DF  ,&
- & JPOSCFU  ,JPOSXFU  ,JPOS3P   ,JPOS3H   ,JPOS3TH  ,JPOS3PV  ,JPOS3I , &
+ & JPOSCFU  ,JPOSXFU  ,JPOS3P   ,JPOS3H   ,JPOS3TH  ,JPOS3PV  ,JPOS3I ,&
  & JPOS3S   ,JPOSSGP  ,JPOS3F
 USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM    ,&
  & CFP3DF   ,CFP2DF   ,CFPPHY   ,CFPCFU   ,CFPXFU   ,&
@@ -105,13 +107,13 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM    ,&
  & LWIDER_DOM, RWIDOM, LFITBETWEEN, LSATURCAP
 USE YOMCST   , ONLY : RG
 USE YOMCT0   , ONLY : LECMWF   ,CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS, LARPEGEF
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMFA    , ONLY : NVGRIB
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPATH
 
 !     ------------------------------------------------------------------
@@ -140,7 +142,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namfpc.nam.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPC',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 !*       1. SET DEFAULT VALUES
@@ -421,7 +424,7 @@ ELSE
 ENDIF
 
 IF(.NOT.LECMWF)THEN
-  CALL SUFPCSFX
+  CALL SUFPCSFX(YDGEOMETRY)
 ENDIF
 
 !    first value flagged -99 means: generate all model levels
@@ -596,7 +599,7 @@ IF (NFPGRIB < -1 .OR.NFPGRIB > 3) THEN
   WRITE(NULOUT,*) 'ILLEGAL VALUE NFPGRIB'
 ENDIF
 IF (NFPGRIB == 3) THEN
-  WRITE(NULOUT,*) &
+  WRITE(NULOUT,*)&
    & 'WARNING : GRIBEX TABLES ARE STILL HARD-CODED FOR FULL-POS FIELDS'
 ENDIF
 IF (CFPFMT == 'MODEL'.AND.NFPCLI /= 0) THEN
@@ -670,8 +673,8 @@ IF(LTRACEFP) THEN
    & '' LALLOFP = '',L2)')&
    & LTRACEFP,LFPCNT,LFPMOIS,NFPGRIB,&
    & LALLOFP
-  WRITE(UNIT=NULOUT,FMT='('' NFITP = '',I2,'' NFITT = '',I2,'' NFITV = '',I2, &
-   & '' NFITI = '',I2,'' NFITH = '',I2,'' NFITS = '',I2,'' NFITF = '',I2)') &
+  WRITE(UNIT=NULOUT,FMT='('' NFITP = '',I2,'' NFITT = '',I2,'' NFITV = '',I2,&
+   & '' NFITI = '',I2,'' NFITH = '',I2,'' NFITS = '',I2,'' NFITF = '',I2)')&
    & NFITP, NFITT, NFITV,NFITI, NFITH, NFITS, NFITF
   WRITE(UNIT=NULOUT,FMT='('' NFPLAKE = '',I2,'' NFPCLI = '',I1,'' NFPMASK = '',I3)') NFPLAKE,NFPCLI,NFPMASK
   WRITE(UNIT=NULOUT,FMT='('' LFPCAPEX = '',L2,'' NFPCAPE = '',I3)')&
@@ -681,24 +684,24 @@ IF(LTRACEFP) THEN
   WRITE(UNIT=NULOUT,FMT='('' LPUTZS = '',L2,'' NFPSURFEX = '',I3,&
    & '' LCRITSNOWTEMP = '',L2)') LPUTZS, NFPSURFEX,LCRITSNOWTEMP
   WRITE(UNIT=NULOUT,FMT='('' LFPQ = '',L2,'' LFPLOSP = '',L2&
-   & ,'' LFPRH100 = '',L2,'' RFPCSAB = '',F9.6,'' RFPCD2  = '',F9.4 &
+   & ,'' LFPRH100 = '',L2,'' RFPCSAB = '',F9.6,'' RFPCD2  = '',F9.4&
    & ,'' FPBL = '',F9.2,'' RFPCORR = '',F9.2)')&
    & LFPQ, LFPLOSP, LFPRH100,RFPCSAB,RFPCD2,FPBL, RFPCORR
    IF (.NOT.LRAW_BIPER) THEN
      WRITE(UNIT=NULOUT,FMT='('' WARNING : LRAW_BIPER HAS BEEN CHANGED TO '', L2)') LRAW_BIPER
    ENDIF
-  WRITE(UNIT=NULOUT,FMT='('' NFPDOM = '',I2,'' NFP3DF = '',I2 &
-   & ,'' NFP2DF = '',I2,'' NFPPHY = '',I2,'' NFPCFU = '',I2 &
+  WRITE(UNIT=NULOUT,FMT='('' NFPDOM = '',I2,'' NFP3DF = '',I2&
+   & ,'' NFP2DF = '',I2,'' NFPPHY = '',I2,'' NFPCFU = '',I2&
    & ,'' NFPXFU = '',I2)')&
    & NFPDOM, NFP3DF, NFP2DF, NFPPHY, NFPCFU, NFPXFU
-  WRITE(UNIT=NULOUT,FMT='('' NFP3P = '',I2,'' NFP3H = '',I2 &
-   & ,'' NFP3TH = '',I2,'' NFP3PV = '',I2,'' NFP3S = '',I3,'' NFP3I = '',I3, &
+  WRITE(UNIT=NULOUT,FMT='('' NFP3P = '',I2,'' NFP3H = '',I2&
+   & ,'' NFP3TH = '',I2,'' NFP3PV = '',I2,'' NFP3S = '',I3,'' NFP3I = '',I3,&
    & '' NFP3F = '',I3)') NFP3P,NFP3H,NFP3TH,NFP3PV,NFP3S,NFP3I,NFP3F
-  WRITE(UNIT=NULOUT,FMT='('' NFPXLEV = '',I4, '' NFPDPHY = '',I4)') NFPXLEV, &
+  WRITE(UNIT=NULOUT,FMT='('' NFPXLEV = '',I4, '' NFPDPHY = '',I4)') NFPXLEV,&
    & NFPDPHY
-  WRITE(UNIT=NULOUT,FMT='('' RENTRA  = '',E13.6 )') &
+  WRITE(UNIT=NULOUT,FMT='('' RENTRA  = '',E13.6 )')&
    & RENTRA
-  WRITE(UNIT=NULOUT,FMT='('' FPRHMIN  = '',E13.6,'' FPRHMAX  = '',E13.6 )') &
+  WRITE(UNIT=NULOUT,FMT='('' FPRHMIN  = '',E13.6,'' FPRHMAX  = '',E13.6 )')&
    & FPRHMIN,FPRHMAX
   WRITE(UNIT=NULOUT,FMT='('' LFPML_STD = '',L2)') LFPML_STD
   WRITE(UNIT=NULOUT,FMT='('' LFPML_LAN = '',L2)') LFPML_LAN
@@ -762,6 +765,7 @@ WRITE (NULOUT,*) ' NFPSLWIDE = ', NFPSLWIDE, ' NFPSFXINT = ', NFPSFXINT, ' NFPSF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUFPC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPC

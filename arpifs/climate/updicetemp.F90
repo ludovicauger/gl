@@ -1,4 +1,4 @@
-SUBROUTINE UPDICETEMP(YDSURF)
+SUBROUTINE UPDICETEMP(YDGEOMETRY,YDSURF)
 
 !**** *UPDCLIETEMP*
 
@@ -34,16 +34,16 @@ SUBROUTINE UPDICETEMP(YDSURF)
 !     --------------
 !     F. Vana  05-Mar-2015  Support for single precision
 !     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : YRGEM
 USE YOEPHY   , ONLY : YREPHY
-USE YOMDIM   , ONLY : YRDIM
 USE YOMMCC   , ONLY : YRMCC
 
 !     ------------------------------------------------------------------
@@ -52,6 +52,7 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM) :: JROF, JSTGLO, IEND, IST, IBL
 REAL(KIND=JPRB) :: ZRCIMIN
@@ -66,9 +67,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDICETEMP',0,ZHOOK_HANDLE)
-ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & YSURF=>YREPHY%YSURF, &
- & NGPTOT=>YRGEM%NGPTOT, &
+ & NGPTOT=>YDGEM%NGPTOT, &
  & TEMPICE=>YRMCC%TEMPICE, &
  & SD_VF=>YDSURF%SD_VF, SP_SB=>YDSURF%SP_SB, YSD_VF=>YDSURF%YSD_VF, &
  & YSP_SB=>YDSURF%YSP_SB)
@@ -101,6 +103,7 @@ WRITE(NULOUT,*) 'UPDICETEMP finished'
 CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPDICETEMP',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDICETEMP

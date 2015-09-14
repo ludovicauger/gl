@@ -37,7 +37,8 @@
 #   24-Feb-2015 J. de Kloe  replace -ansi by -std=c99 to enable compilation
 #                           of ee-cfi v4.7 header files
 #   05-Mar-2015 J. de Kloe  use -std=gnu99
-#   
+#   25-Jun-2015 J. de Kloe  add a remark on gfortran default options
+#
 ##############################################################
 
 ##############################################################
@@ -419,6 +420,14 @@ case "LINUX":
     if ( ${PROC_BITS} == "64" ) then
 	set F90FLAGS = "${F90FLAGS} -fdefault-integer-8"
     endif
+
+    # warning: dont use -fdefault-real-8 without -fdefault-double-8
+    # for gfortran versions 4.6 and newer. This will cause software-emulated
+    # 128-bit precision floating point operations and this is very slow.
+    # see: https://software.ecmwf.int/wiki/display/SUP/2015/05/11/Building+ECMWF+software+with+gfortran
+    # and: http://glennklockwood.blogspot.co.uk/2014/02/linux-perf-libquadmath-and-gfortrans.html
+    # for details
+    
   endif
 
   # some flags used by the NAGware f95 compiler  

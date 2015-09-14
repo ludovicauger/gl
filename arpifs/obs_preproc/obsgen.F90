@@ -1,4 +1,4 @@
-SUBROUTINE OBSGEN
+SUBROUTINE OBSGEN(YDGEOMETRY)
 
 !**** *OBSGEN*  - match 'observations' (analysed screen level parameters) and 
 !                 the corresponding model fields
@@ -38,26 +38,27 @@ SUBROUTINE OBSGEN
 !     Modifications.
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM    ,ONLY : YRDIM
 USE YOMRIP    ,ONLY : YRRIP
 USE YOMRIP0   ,ONLY : NSSSSS, NINDAT
-USE YOMGEM    ,ONLY : YRGEM
 USE YOMLUN    ,ONLY : NULOUT
-USE IOSTREAM_MIX  ,ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, CLOSE_IOSTREAM, &
+USE IOSTREAM_MIX  ,ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, CLOSE_IOSTREAM,&
     &                 TYPE_IOSTREAM, TYPE_IOREQUEST, CLOSE_IOREQUEST
-USE YOMSEKF   ,ONLY : NOBS_SCREEN, &
-    &                 T2M_OBS, TD2M_OBS, &
-    &                 NSCREENTIME, NSCREENDATE, NOBS_TSTEP, &
+USE YOMSEKF   ,ONLY : NOBS_SCREEN,&
+    &                 T2M_OBS, TD2M_OBS,&
+    &                 NSCREENTIME, NSCREENDATE, NOBS_TSTEP,&
     &                 NANATIME, NANADATE, NANA_TSTEP, NANAL
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 REAL(KIND=JPRB)    ::  ZHOOK_HANDLE
 REAL(KIND=JPRB), ALLOCATABLE :: ZANA(:,:,:)
 REAL(KIND=JPRB)    :: ZMODTIME, ZOBSTIME, ZOBSTIME_H, ZOBSTIME_M, ZMIN, ZDIFF
@@ -79,8 +80,9 @@ CHARACTER(LEN = 2)  :: CLOBS
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBSGEN',0,ZHOOK_HANDLE)
-ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, &
- & NGPTOT=>YRGEM%NGPTOT, &
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
+ & NGPTOT=>YDGEM%NGPTOT, &
  & NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
@@ -274,6 +276,7 @@ DEALLOCATE(IGRIB2D)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('OBSGEN',1,ZHOOK_HANDLE)
 END SUBROUTINE OBSGEN

@@ -1,30 +1,25 @@
 MODULE VARBC_TABLE
 !-----------------------------------------------------------------------
-!   VARBC_table - Module for variational bias correction
-!   Purpose. 
-!   --------
-!   Set up some basic parameters for variational bias correction
+!   VARBC_table - data structures and other definitions used across
+!                 the varBC routines. But data storage is never global
+!                 and belongs in VARBC_CLASS.
+
 !   Author.
 !   -------
 !   Alan Geer 11-Jun-2009 - Needed to avoid circular dependencies between 
-!                           varbc_pred and varbc_setup
+!                           varbc_pred and varbc_setup. 
+
 !   Modifications.
 !   --------------
 !   Paul Poli 03-Mar-2011 - Added jpmxnqcparms max number of VARBC QC params.
+!   Alan Geer 27-Jul-2015 - Objectify VarBC for OOPS
 !
 !------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
 
 IMPLICIT NONE
-SAVE
 
-PRIVATE
-PUBLIC NOBGROUP, JPMXNGROUP, JPMXNQCPARMS,TYPE_VARBC,YVARBC,&
-   &   CSTART_ZERO, CSTART_PRESCRIBED, CSTART_MODE
-
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNGROUP = 100000 ! max number of bias groups
-INTEGER(KIND=JPIM) :: NOBGROUP   ! total number of bias groups
 INTEGER(KIND=JPIM), PARAMETER :: JPMXNQCPARMS = 2 ! max number of VARBC QC params
 
 ! Cold start behaviour
@@ -63,7 +58,5 @@ TYPE TYPE_VARBC
   REAL   (KIND=JPRB), POINTER :: APREDMEAN(:)   ! mean predictor
   REAL   (KIND=JPRB), POINTER :: APREDXCOV(:,:) ! predictor covariance
 END TYPE TYPE_VARBC
-
-TYPE(TYPE_VARBC), ALLOCATABLE :: YVARBC(:)
 
 END MODULE VARBC_TABLE

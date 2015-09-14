@@ -240,7 +240,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FANFAR_MT64
 
 
 
@@ -276,7 +276,7 @@ CALL FANFAR_MT64                                              &
 &           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
 &           KB1PAR, KLPRFU, KLSUFU, KLNOMU)
 
-END SUBROUTINE
+END SUBROUTINE FANFAR64
 
 SUBROUTINE FANFAR                                         &
 &           (KREP, KRANG, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
@@ -304,7 +304,7 @@ CALL FANFAR_MT                                                &
 &           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
 &            KB1PAR, KLPRFU, KLSUFU, KLNOMU)
 
-END SUBROUTINE
+END SUBROUTINE FANFAR
 
 SUBROUTINE FANFAR_MT                                          &
 &           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
@@ -347,7 +347,7 @@ KLPRFU     = INT (    ILPRFU, JPLIKM)
 KLSUFU     = INT (    ILSUFU, JPLIKM)
 KLNOMU     = INT (    ILNOMU, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FANFAR_MT
 
 !INTF KREP            OUT                               
 !INTF KRANG         IN                                  

@@ -23,6 +23,7 @@ module DateTimeMod
   !                           in routine get_current_date_time()
   ! 16-Jan-2008   J. de Kloe  phase out integer kind i_ 
   ! 11-Aug-2008   D. Tan      Add Convert_HHMMSS_to_Time
+  ! 09-Jun-2015   J. de kloe  allow the special end-of-mission year
   !
   !  #]
   !  #[ Modules used: 
@@ -34,7 +35,7 @@ module DateTimeMod
                           error_invalid_time, &
                           no_error
   !  #]  
-  !  #[ parameter/variable/type declarations     
+  !  #[ parameter/variable/type declarations
   implicit none 
 
   ! used by code from Jos
@@ -52,6 +53,13 @@ module DateTimeMod
 
   ! a date or time is defined as missing if all the 
   ! components in its struct are set to missing
+
+  type(date_type), parameter :: &
+       missing_date_value = date_type(missing_indicator_integer, &
+                                      missing_indicator_integer, &
+                                      missing_indicator_integer)
+  type(date_type), parameter :: &
+       end_of_mission_date = date_type(9999,12,31)
 
   !  #]  
   !  #[ interface/operator definitions
@@ -83,6 +91,12 @@ contains
     date%day   = missing_indicator_integer
   end subroutine set_date_to_missing
     !  #]
+  subroutine set_date_to_end_of_mission(date)
+    !  #[
+    TYPE(date_type) :: date
+    date = end_of_mission_date
+  end subroutine set_date_to_end_of_mission
+    !  #]
   function missing_date(date) result(is_missing)
     !  #[
     TYPE(date_type) :: date       ! input
@@ -96,6 +110,20 @@ contains
     END IF
 
   end function missing_date
+    !  #]
+  function end_of_mission(date) result(is_end_of_mission)
+    !  #[
+    TYPE(date_type) :: date       ! input
+    logical         :: is_end_of_mission ! result
+
+    is_end_of_mission = .false.
+    if ( (date%year  .eq. 9999) .and. &
+         (date%month .eq.   12) .and. &
+         (date%day   .eq.   31)        ) then
+       is_end_of_mission = .true.
+    end if
+
+  end function end_of_mission
     !  #]
   function equal_date(date1,date2) result(dates_are_equal)
     !  #[
@@ -132,6 +160,12 @@ contains
     ! to enable sorting
     TYPE(date_type) :: date
     integer :: date_int
+
+    if (missing_date(date)) then
+       date_int = missing_indicator_integer
+       return
+    end if
+
     date_int = 100*100*date%year  + &
                    100*date%month + &
                        date%day
@@ -141,6 +175,11 @@ contains
     !  #[ int2date
     TYPE(date_type) :: date
     integer :: date_int, rest
+
+    if (missing_int(date_int)) then
+       date = missing_date_value
+       return
+    end if
 
     date%year  = date_int/(100*100)
     rest       = date_int - 100*100*date%year
@@ -179,14 +218,20 @@ contains
   subroutine print_date(date)
     !  #[
     TYPE(date_type) :: date
-    IF ( missing_int(date%day)   .and. &
-         missing_int(date%month) .and. &
-         missing_int(date%year)        ) THEN
+    
+    if (missing_date(date)) then
        print '(a)',"date: [missing]"
-    ELSE
-       print '(a,i2.2,"-",i2.2,"-",i4.4)',"date: ",&
-            date%day,date%month,date%year
-    END IF
+       return
+    end IF
+
+    if (end_of_mission(date)) then
+       print '(a)',"date: [end-of-mission]"
+       return
+    end if
+
+    print '(a,i2.2,"-",i2.2,"-",i4.4)',"date: ",&
+         date%day,date%month,date%year
+    
   end subroutine print_date
     !  #]
   function date2string(date) result(datestring)
@@ -194,30 +239,44 @@ contains
     TYPE(date_type)  :: date       ! input
     character(len=8) :: datestring ! result
     
-    IF ( missing_int(date%day)   .and. &
+    if ( missing_int(date%day)   .and. &
          missing_int(date%month) .and. &
-         missing_int(date%year)        ) THEN
-       print '(a)',"[missng]"
-    ELSE
-       write(datestring,"(i4.4,i2.2,i2.2)") date%year, date%month, date%day
-    END IF
+         missing_int(date%year)        ) then
+       datestring = "[missng]"
+       return
+    end if
+    
+    if (end_of_mission(date)) then
+       datestring = "[EOMISS]"
+       return
+    end if
+    
+    write(datestring,"(i4.4,i2.2,i2.2)") date%year, date%month, date%day
+    
   end function date2string
     !  #]
   function date2string_sep(date,separator) result(datestring)
     !  #[
-    TYPE(date_type)   :: date       ! input
-    character(len=1)  :: separator  ! input
-    character(len=10) :: datestring ! result
+    TYPE(date_type), intent(in)  :: date       ! input
+    character(len=1), intent(in) :: separator  ! input
+    character(len=10)            :: datestring ! result
 
-    IF ( missing_int(date%day)   .and. &
-         missing_int(date%month) .and. &
-         missing_int(date%year)        ) THEN
-       write(datestring,"(a9)") "[missing]"
-    ELSE
-       write(datestring,"(i4.4,a1,i2.2,a1,i2.2)") &
-            date%year, separator, date%month, separator, date%day
-    END IF
-  end function date2string_sep
+    datestring(:) = ' '
+
+    if (missing_date(date)) then
+       datestring = "[missing]"
+       return
+    end if
+
+    if (end_of_mission(date)) then
+       datestring = "[eomssion]"
+       return
+    end if
+    
+    write(datestring,"(i4.4,a1,i2.2,a1,i2.2)") &
+         date%year, separator, date%month, separator, date%day
+    
+   end function date2string_sep
     !  #]
   subroutine string2date(datestring, date, time)
     !  #[
@@ -286,9 +345,12 @@ contains
     ! local variable
     integer :: error_flag
 
-    call test_date(date, error_flag)
-
     is_valid = .true.
+
+    ! end-of-mission is a valid date!
+    if (end_of_mission(date)) return
+
+    call test_date(date, error_flag)
     IF (error_flag .ne. no_error) is_valid = .false.
 
   end function valid_date
@@ -363,6 +425,11 @@ contains
        end if
     end if
 
+    ! allow the special end-of-mission year, but only if month=12 and day=31
+    if (date%year .eq. 9999) then
+       if ((date%month .eq. 12) .and. (date%day .eq. 31)) return
+    end if
+
     if ( (date%year .lt. 1900) .or. (date%year .gt. 2100) ) then
        print *,"WARNING reported by test_date:"
        print *,"the year: ",date%year," seems unlikely"
@@ -397,12 +464,15 @@ contains
     mm = rest/100
     dd = rest - mm*100
 
-    if ( (date .lt. 19000101) .or. &
-         (date .gt. 20991231)      ) then
-       print *,"ERROR: conv_date_to_daycount cannot handle dates outside"
-       print *,"ERROR: the range 19000101...20991231"
-       daycount = missing_indicator_integer
-       return
+    ! allow the special end-of-mission year, but only if month=12 and day=31
+    if (date .ne. 99991231) then
+       if ( (date .lt. 19000101) .or. &
+            (date .gt. 20991231)      ) then
+          print *,"ERROR: conv_date_to_daycount cannot handle dates outside"
+          print *,"ERROR: the range 19000101...20991231"
+          daycount = missing_indicator_integer
+          return
+       end if
     end if
 
     !  subtract 1 to let dayrange start with zero
@@ -422,6 +492,9 @@ contains
 
     ! Remember: 1900 was not a leapyear, but 2000 was one
     ! Take leapyears that occurred BEFORE the curent year into account
+    ! NOTE: this will fail beyond the year 2100, so the actual daycount
+    ! value for then end-of-mission code 99991231 is wrong.
+    ! Don't know yet how important this is. 
     num_leapyears = (yy-1)/4 
 
     daycount = daycount + yy*365 + num_leapyears
@@ -518,13 +591,16 @@ contains
 
     date = 100*100*(yy+1900) + 100*mm + dd
 
-    IF (date .gt. 20991231) THEN
-       print *,"ERROR: The date ",date," is outside the range"
-       print *,"19000101...20991231, this is not implemented at this time"
-       date = missing_indicator_integer
-       return
-    END IF
-
+    ! allow the special end-of-mission year, but only if month=12 and day=31
+    if (date .ne. 99991231) then
+       IF (date .gt. 20991231) THEN
+          print *,"ERROR: The date ",date," is outside the range"
+          print *,"19000101...20991231, this is not implemented at this time"
+          date = missing_indicator_integer
+          return
+       END IF
+    end if
+    
   end function conv_daycount_to_date
   !---------------------------------------------------
 

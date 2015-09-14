@@ -1,4 +1,4 @@
-SUBROUTINE SUPHMPA(KULOUT)
+SUBROUTINE SUPHMPA(YDGEOMETRY,KULOUT)
 
 !**** *SUPHMPA*   - Initialize common meso_NH MODD_ used in physics for AROME
 
@@ -45,8 +45,10 @@ SUBROUTINE SUPHMPA(KULOUT)
 !        S.Riette: 24 Aug 2011 add call to AROINI_NEB
 !        Y.Seity: 9 Feb 2014 : add autoconversion setup (*CRIAUT*)
 !        Y.Seity: 12 Nov  2014 : add test on NGFL_EZDIAG
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -58,14 +60,13 @@ USE YOMPHY, ONLY : YRPHY
 USE YOMLDDH   , ONLY : YRLDDH
 USE YOMCT0 ,ONLY : LTWOTL
 USE YEMGEO, ONLY : YREGEO
-USE YOMDIM    ,ONLY : YRDIM
-USE YOMDIMV   ,ONLY : YRDIMV
 USE YOM_YGFL , ONLY : YGFL
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN) :: KULOUT
 
 !     ------------------------------------------------------------------
@@ -103,6 +104,7 @@ CHARACTER (LEN=4)   :: CLSV_ADV_SCHEME  ! type of advection scheme for tracer sc
 #include "aroini_mfshal.h"
 
 IF (LHOOK) CALL DR_HOOK('SUPHMPA',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(XDETR_LUP=>YRPARAR%XDETR_LUP, XCMF=>YRPARAR%XCMF, &
  & XBDETR=>YRPARAR%XBDETR, XLINI=>YRPARAR%XLINI, XABUO=>YRPARAR%XABUO, &
  & XLAMBDA=>YRPARAR%XLAMBDA, RT0CRIAUTI=>YRPARAR%RT0CRIAUTI, &
@@ -120,10 +122,10 @@ ASSOCIATE(XDETR_LUP=>YRPARAR%XDETR_LUP, XCMF=>YRPARAR%XCMF, &
  & CMF_UPDRAFT=>YRPARAR%CMF_UPDRAFT, &
  & LMPA=>YRARPHY%LMPA, LKFBCONV=>YRARPHY%LKFBCONV, LMFSHAL=>YRARPHY%LMFSHAL, &
  & LMICRO=>YRARPHY%LMICRO, LTURB=>YRARPHY%LTURB, &
- & NPROMA=>YRDIM%NPROMA, &
+ & NPROMA=>YDDIM%NPROMA, &
  & LEDKF=>YRPHY%LEDKF, LCVPPKF=>YRPHY%LCVPPKF, &
  & LMAP=>YREGEO%LMAP, &
- & NFLEVG=>YRDIMV%NFLEVG, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
  & LSDDH=>YRLDDH%LSDDH, TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
@@ -214,6 +216,7 @@ ENDIF
 CALL AROINI_NEB
 
 ! -----------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUPHMPA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHMPA

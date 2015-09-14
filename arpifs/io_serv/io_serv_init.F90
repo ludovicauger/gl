@@ -1,4 +1,4 @@
-SUBROUTINE IO_SERV_INIT (YDIOS,LDNEMOIO,KNEMOCOMM)
+SUBROUTINE IO_SERV_INIT(YDIOS,LDNEMOIO,KNEMOCOMM)
 
 !**** *IO_SERV_INIT*  - Open io_serv
 
@@ -10,15 +10,15 @@ SUBROUTINE IO_SERV_INIT (YDIOS,LDNEMOIO,KNEMOCOMM)
 !      Modifications :
 !      P.Marguinaud : 11-Sep-2012 : Cleaning
 !      P.Marguinaud : 10-Oct-2014 : More namelist parameters
-
+!      O.Marsden    : 01-Sep-2015 : changes to IO_SERV_SUIOSCTMPL
 
 USE MPL_INIT_MOD, ONLY : MPL_INIT
 USE MPL_MODULE,   ONLY : LMPLUSERCOMM, MPLUSERCOMM
 USE MPL_MPIF,     ONLY : MPI_COMM_WORLD
 USE PARDIM,       ONLY : JPNULNAM
-USE YOMIO_SERV,   ONLY : IO_SERV,                        &
-                       & NIO_SERV_SEND_NON_BLOCKING_STD, &
-                       & NIO_SERV_PROCESS_FRST,          &
+USE YOMIO_SERV,   ONLY : IO_SERV,&
+                       & NIO_SERV_SEND_NON_BLOCKING_STD,&
+                       & NIO_SERV_PROCESS_FRST,&
                        & NIO_SERV_PROCESS_LAST
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
@@ -61,19 +61,19 @@ REAL(KIND=JPRB)    :: PIOPROCR_MDL
 CHARACTER(LEN=256) :: CIFDIR
 CHARACTER(LEN=256) :: COFDIR
 LOGICAL            :: LIO_SERV_UVSIF
-NAMELIST / NAMIO_SERV / NPROC_IO,             &
-                      & NIO_SERV_METHOD,      &
-                      & NIO_SERV_BUF_MAXSIZE, &
-                      & LMSG_FLUSH_CLIENT,    &
-                      & LMSG_FLUSH_SERVER,    &
-                      & LFLDDESC_UNIQ,        &
-                      & LFLDDESC_CHECK,       &
-                      & NMSG_LEVEL_CLIENT,    &
-                      & NMSG_LEVEL_SERVER,    &
-                      & NPROCESS_LEVEL,       &
-                      & PIOPROCR_MDL,         &
-                      & CIFDIR,               & 
-                      & COFDIR,               &
+NAMELIST / NAMIO_SERV / NPROC_IO,&
+                      & NIO_SERV_METHOD,&
+                      & NIO_SERV_BUF_MAXSIZE,&
+                      & LMSG_FLUSH_CLIENT,&
+                      & LMSG_FLUSH_SERVER,&
+                      & LFLDDESC_UNIQ,&
+                      & LFLDDESC_CHECK,&
+                      & NMSG_LEVEL_CLIENT,&
+                      & NMSG_LEVEL_SERVER,&
+                      & NPROCESS_LEVEL,&
+                      & PIOPROCR_MDL,&
+                      & CIFDIR,&
+                      & COFDIR,&
                       & LIO_SERV_UVSIF
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
@@ -99,10 +99,10 @@ YDIOS%NPROC_WR = 1
 ! Open fort.4
 #if defined(_CRAYFTN)
 ! compiler bug workaround
-OPEN (JPNULNAM, FORM = 'FORMATTED', ACTION = 'READ', &
+OPEN (JPNULNAM, FORM = 'FORMATTED', ACTION = 'READ',&
      & STATUS = 'UNKNOWN', IOSTAT = IOST)
 #else
-OPEN (JPNULNAM, FORM = 'FORMATTED', ACTION = 'READ', &
+OPEN (JPNULNAM, FORM = 'FORMATTED', ACTION = 'READ',&
      & STATUS = 'OLD', IOSTAT = IOST)
 #endif
 IF (IOST /= 0) CALL ABOR1 ("IO_SERV_INIT: CANNOT OPEN NAMELIST")
@@ -166,15 +166,15 @@ ELSEIF (IER == 0) THEN
 
   IF (IER /= 0) CALL ABOR1 ('IO_SERV_INIT: ERROR WHILE READING NAMELIST')
 
-  IF ((NIO_SERV_METHOD /= 1) .AND. &
-    & (NIO_SERV_METHOD /= 2))      &
+  IF ((NIO_SERV_METHOD /= 1) .AND.&
+    & (NIO_SERV_METHOD /= 2))&
     & CALL ABOR1 ('IO_SERV_INIT: UNKNOWN NIO_SERV_METHOD')
 
-  IF ((NPROCESS_LEVEL < NIO_SERV_PROCESS_FRST) .OR. &
-    & (NPROCESS_LEVEL > NIO_SERV_PROCESS_LAST))     &
+  IF ((NPROCESS_LEVEL < NIO_SERV_PROCESS_FRST) .OR.&
+    & (NPROCESS_LEVEL > NIO_SERV_PROCESS_LAST))&
     & CALL ABOR1 ('IO_SERV_INIT: UNKNOWN NPROCESS_LEVEL')
 
-  IF (PIOPROCR_MDL > 1._JPRB) &
+  IF (PIOPROCR_MDL > 1._JPRB)&
     & CALL ABOR1 ('IO_SERV_INIT: PIOPROCR_MDL SHOULD BE <= 1.')
 
 ! Write back
@@ -335,7 +335,8 @@ IF (YDIOS%LIO_SERV) THEN
 
 ! Receive model parameters; the model call this very same routine when the setup 
 ! is finished (end of su0yomb)
-  CALL IO_SERV_SUIOSCTMPL (YDIOS)
+! we call IO_SERV_SUIOSCTMPL without optional geometry argument, since IO_SERV_INIT is called from MASTER
+  CALL IO_SERV_SUIOSCTMPL(YDIOS = YDIOS) 
 
 ENDIF
 

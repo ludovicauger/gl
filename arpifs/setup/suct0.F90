@@ -78,6 +78,7 @@ SUBROUTINE SUCT0(KULOUT)
 !   K. Yessad (July 2014): Various setup and module refactoring.
 !   R. El Khatib 02-Oct-2014 NOPT_MEMORY
 !   P. Marguinaud : 10-Oct-2014 Add LGRIB_API
+!   R. El Khatib : 03-Dec-2014 skeleton of the configuration 903
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -626,7 +627,7 @@ IF (LOBSC1) LSIMOB=.FALSE.
 IF (LSIMOB) NCNTVAR=1
 IF (NCONF == 801 .AND. LBACKG) NCNTVAR=2
 IF (NPRINTLEV > 0) LOPDIS = .TRUE.
-IF (NCONF == 701) LSPRT = .FALSE.
+IF (NCONF == 701 .OR. NCONF == 903) LSPRT = .FALSE.
 
 IF (NCONF == 131) THEN
   LOBSREF = .TRUE.
@@ -635,7 +636,7 @@ ELSE
 ENDIF
 
 LR3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 302.OR.NCONF == 401 &
- & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)
+ & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801.OR.NCONF == 903)
 LR2D=(NCONF/100 == 2 .OR. NCONF/10 == 42 .OR. NCONF/10 == 52)
 LRSHW=(NCONF == 201.OR.NCONF == 421.OR.NCONF == 521)
 LRVEQ=(NCONF == 202.OR.NCONF == 422.OR.NCONF == 522)
@@ -651,6 +652,7 @@ LL_CONF_EXISTS=(NCONF == 1) &
  & .OR.(NCONF == 701) &
  & .OR.(NCONF == 801) &
  & .OR.(NCONF == 901) &
+ & .OR.(NCONF == 903) &
  & .OR.(NCONF == 923) &
  & .OR.(NCONF == 931).OR.(NCONF == 932)
 IF (.NOT.LL_CONF_EXISTS) THEN

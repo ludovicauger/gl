@@ -1,4 +1,4 @@
-SUBROUTINE SUGEOMETRY
+SUBROUTINE SUGEOMETRY(YDGEOMETRY)
 
 !**** *SUGEOMETRTRY*  - SETUP MODEL GEOMETRY
 
@@ -33,15 +33,15 @@ SUBROUTINE SUGEOMETRY
 !      Assembled from parts of SU0YOMA and SU0YOMB  2013-08-20
 
 !     MODIFICATIONS.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 !     ------------------------------------------------------------------
 
+USE TYPE_GEOMETRY , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM,JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LELAM
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMDYNCORE,ONLY : LDYNCORE
 USE YOMLEG   , ONLY : YRCSGLEG
@@ -54,6 +54,7 @@ USE IOSTREAM_MIX, ONLY : INI_IOSTREAM
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 REAL(KIND=JPRB), ALLOCATABLE :: ZGM(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGNORX(:,:), ZGNORY(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGELAM(:,:), ZGELAT(:,:)
@@ -96,9 +97,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUGEOMETRY',0,ZHOOK_HANDLE)
-ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG, &
- & NDLSUR=>YRDIM%NDLSUR, &
- & NFLEVG=>YRDIMV%NFLEVG, NIOLEVG=>YRDIMV%NIOLEVG)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NDGENG=>YDDIM%NDGENG, NDGLG=>YDDIM%NDGLG, NDGSAG=>YDDIM%NDGSAG, &
+ & NDLSUR=>YDDIM%NDLSUR, &
+ & NFLEVG=>YDDIMV%NFLEVG, NIOLEVG=>YDDIMV%NIOLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -106,11 +108,11 @@ CLINE='----------------------------------'
 
 !*    Initialize geometry dimensions
 WRITE(NULOUT,*) '------ Set up geometry dimensions  ------',CLINE
-CALL SUDIM
+CALL SUDIM(YDGEOMETRY)
 
 !*    Allocate and initialize vertical coordinate
 WRITE(NULOUT,*) '---- Set up vertical coordinate -------',CLINE
-CALL SUVV1
+CALL SUVV1(YDGEOMETRY%YRDIMV)
 
 !*    Initialize geometry (namelist variables); read NAMGEM and NEMGEO
 IF (LELAM) THEN
@@ -120,67 +122,67 @@ IF (LELAM) THEN
   ALLOCATE(ZGNORY(0:NDLSUR,NDGSAG:NDGENG))
   ALLOCATE(ZGELAM(0:NDLSUR,NDGSAG:NDGENG))
   ALLOCATE(ZGELAT(0:NDLSUR,NDGSAG:NDGENG))
-  CALL SUEGEM_NAML(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
+  CALL SUEGEM_NAML(YDGEOMETRY,ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
 ELSE
   WRITE(NULOUT,*) '---- Set up geometry, (namelist variables) for global model -----',CLINE
-  CALL SUGEM_NAML
+  CALL SUGEM_NAML(YDGEOMETRY)
 ENDIF
 
 !*    Setup transforms for this resolution
 WRITE(NULOUT,*) '------ Set up transforms for this resolution --',CLINE
 IF (LELAM) THEN
-  CALL SUETRANS
+  CALL SUETRANS(YDGEOMETRY)
 ELSE
-  CALL SUTRANS
+  CALL SUTRANS(YDGEOMETRY)
 ENDIF
 
 !*    Initialize geometry (very first part)
 IF (LELAM) THEN
   WRITE(NULOUT,*) '---- Set up geometry, part 1a for LAM model -----',CLINE
-  CALL SUEGEM1A
+  CALL SUEGEM1A(YDGEOMETRY)
 ELSE
   WRITE(NULOUT,*) '---- Set up geometry, part 1a for global model -----',CLINE
-  CALL SUGEM1A
+  CALL SUGEM1A(YDGEOMETRY)
 ENDIF
 
 !*    Initialize distributed memory partitioning parameters
 WRITE(NULOUT,*) '-- Set up distributed mem partition -',CLINE
 IF (LELAM) THEN
-  CALL SUEMP
+  CALL SUEMP(YDGEOMETRY)
 ELSE
-  CALL SUMP
+  CALL SUMP(YDGEOMETRY)
 ENDIF
 
 !*    Initialize geometry variables used for LBC
 IF (LELAM) THEN
   WRITE(NULOUT,*) '-- Set up geometry variables used for LBC -',CLINE
-  CALL SUEGEOLBC
+  CALL SUEGEOLBC(YDGEOMETRY)
 ENDIF
 
 IF (LELAM) THEN
   !*    Initialize YRCSGLEG (YOMLEG) for LAM models
   WRITE(NULOUT,*) '---- Set up YRCSGLEG for LAM models ----',CLINE
-  CALL SUELEGA
+  CALL SUELEGA(YDGEOMETRY%YRDIM)
 ELSE
   !*    Initialize Legendre polynomials and YRCSGLEG (YOMLEG) for spherical geometry
   WRITE(NULOUT,*) '---- Set up Legendre polynomials and YRCSGLEG ----',CLINE
-  CALL SULEGA
+  CALL SULEGA(YDGEOMETRY%YRDIM)
 ENDIF
 
 !*    Initialize Laplace space constants commons
 WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
-CALL SULAP
-IF (LELAM) CALL SUELAP
+CALL SULAP(YDGEOMETRY%YRDIM)
+IF (LELAM) CALL SUELAP(YDGEOMETRY%YRDIM)
 
 !*    Initialize vertical geometry
 WRITE(NULOUT,*) '---- Set up vertical geometry -------',CLINE
 IF (NIOLEVG == 1 .AND. NFLEVG == 1) THEN
   ! for example: 2D models (LR2D=T), conf 923,931,932.
-  CALL SUVERT2
+  CALL SUVERT2(YDGEOMETRY%YRDIMV)
 
   CALL INI_IOSTREAM(PVAH=YRVAB%VAH(0:1),PVBH=YRVAB%VBH(0:1))
 ELSE
-  CALL SUVERT
+  CALL SUVERT(YDGEOMETRY%YRDIMV)
 
   IF (NIOLEVG == NFLEVG) THEN
     CALL INI_IOSTREAM(PVAH=YRVAB%VAH(:),PVBH=YRVAB%VBH(:))
@@ -199,52 +201,53 @@ ENDIF
 
 !*    Initialize standard atmosphere
 WRITE(NULOUT,*) '---- Set up standard atmosphere -----',CLINE
-CALL SUSTA
-IF(LRWSDLR) CALL SUSTADLR
+CALL SUSTA(YDGEOMETRY%YRDIMV)
+IF(LRWSDLR) CALL SUSTADLR(YDGEOMETRY%YRDIMV)
 
 !*    Reset vertical geometry for NH deep-layer model and small planet
 IF (LRWSDLR.AND.LDYNCORE) THEN
   WRITE(NULOUT,*) '---- Reset vertical geometry (NH deep-layer) -------',CLINE
-  IF (LRWSDLR.AND.LDYNCORE) CALL SUVERTDLR
+  IF (LRWSDLR.AND.LDYNCORE) CALL SUVERTDLR(YDGEOMETRY%YRDIMV)
 ENDIF
 
 !*    Initialize horizontal geometry (part 1b) and Legendre polynomials
 IF (LELAM) THEN
   WRITE(NULOUT,*) '---- Set up geometry, part 1b for LAM model -----',CLINE
-  CALL SUEGEM1B
+  CALL SUEGEM1B(YDGEOMETRY)
 ELSE
   WRITE(NULOUT,*) '---- Set up geometry, part 1b for global model -------',CLINE
   WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
-  CALL SUGEM1B
+  CALL SUGEM1B(YDGEOMETRY)
   CALL INI_IOSTREAM(PLATIG=YRCSGLEG%RLATIG(1:NDGLG))
 ENDIF
 
 !*    Initialize spectral geometry (GMR,(E)SCGMAP)
 WRITE(NULOUT,*) '---- Set up spectral geometry (GMR,(E)SCGMAP) ----',CLINE
-CALL SUSPGEOM
+CALL SUSPGEOM(YDGEOMETRY)
 
 !*    Initialize geometry (second part)
 !     in particuliar, allocate and fill YRGSGEOM and YRCSGEOM
 IF (LELAM) THEN
   WRITE(NULOUT,*) '---- Set up geometry, part 2 for LAM (+ set up biper. fit of gm) ----',CLINE
-  CALL SUEGEM2(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
+  CALL SUEGEM2(YDGEOMETRY,ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
   DEALLOCATE(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
 ELSE
   WRITE(NULOUT,*) '---- Set up geometry, part 2 for global model --------',CLINE
-  CALL SUGEM2
+  CALL SUGEM2(YDGEOMETRY)
 ENDIF
 
 !*    Initialize geometry (third part)
 !     in particuliar, reallocate and fill NLOEN, NMEN, YRCSGLEG%RLATI
 WRITE(NULOUT,*) '---- Set up geometry, part 3 --------',CLINE
-CALL SUGEM3
+CALL SUGEM3(YDGEOMETRY)
 
 !*    Initialize vertical interpolator
 WRITE(NULOUT,*) '---- Set up vertical interpolator -------',CLINE
-CALL SUINTERPOLATOR
+CALL SUINTERPOLATOR(YDGEOMETRY)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUGEOMETRY',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGEOMETRY

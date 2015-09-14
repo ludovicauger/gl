@@ -66,7 +66,7 @@ CALL FADEC1_MT64 (FA, KREP,   KNUMER, CDPREF, KNIVAU, CDSUFF,  &
 
 IF (LHOOK) CALL DR_HOOK('FADECO_MT',1,ZHOOK_HANDLE)
 
-END SUBROUTINE
+END SUBROUTINE FADECO_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FADECO64                                        &
@@ -96,7 +96,7 @@ CALL FADECO_MT64                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, LDCOSP, &
 &            CDNOMA, KLNOMA, KVALCO, KLONGD, PCHAMP)
 
-END SUBROUTINE
+END SUBROUTINE FADECO64
 
 SUBROUTINE FADECO                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, LDCOSP, &
@@ -125,7 +125,7 @@ CALL FADECO_MT                                                 &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, LDCOSP, &
 &            CDNOMA, KLNOMA, KVALCO, KLONGD, PCHAMP)
 
-END SUBROUTINE
+END SUBROUTINE FADECO
 
 SUBROUTINE FADECO_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, LDCOSP, &
@@ -165,7 +165,7 @@ CALL FADECO_MT64                                               &
 KREP       = INT (      IREP, JPLIKM)
 KLNOMA     = INT (    ILNOMA, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FADECO_MT
 
 !INTF KREP            OUT                                                              
 !INTF KNUMER        IN                                                                 

@@ -15,6 +15,7 @@ module ReadAuxClimData
   !                         buffering switches
   ! 04-Dec-2014 J. de Kloe  split schema namespace and version
   !                         as required by AE-IPF-191
+  ! 08-Jul-2015 J. de Kloe  add cross_check_fh_mph_datetimes
   !
   !  #]
   !  #[ Modules used:
@@ -26,6 +27,8 @@ module ReadAuxClimData
   USE FixedHeader, only: Init_FH, Get_FH_from_xml_tree, &
                          file_type_AuxClim
   USE MainProductHeader, only: Init_MPH, Get_MPH_from_xml_tree
+  USE cross_check_fh_mph, only: cross_check_fh_mph_datetimes
+
   USE AuxClim_SPH, only: Get_AuxClim_SPH_from_xml_tree, Init_AuxClim_SPH
  
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
@@ -225,6 +228,11 @@ contains
     call Get_MPH_from_xml_tree(xml_tree, path, AuxClim%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call cross_check_fh_mph_datetimes(AuxClim%FH, AuxClim%MPH, &
+                                      filename_hdr, error_flag)
+    IF (error_flag .ne. no_error) return
+   
+    
     call Get_AuxClim_SPH_from_xml_tree(xml_tree, path, AuxClim%SPH, error_flag)
     IF (error_flag .ne. no_error) return
 

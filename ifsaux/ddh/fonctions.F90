@@ -479,7 +479,7 @@ DO JLEV1=KLEV,1,-1
         PTHETAE_TOP(JLEV1)=THETA(PP(JLEV1),PT(JLEV1))
     ENDIF
 ENDDO
-END
+END SUBROUTINE CIN_CAPE
 FUNCTION HCLA(KLEV,PTHETA,PZ,CDMETHODE)
 ! --------------------------------------------------------------
 ! **** *hcla* Hauteur de la couche limite atmosphérique.
@@ -657,7 +657,7 @@ ELSE
     WRITE(*,FMT=*) CDMETHODE(1:LEN_TRIM(CDMETHODE))
     STOP 'call abort'
 ENDIF
-END
+END FUNCTION HCLA
 FUNCTION CP(PQV,PQL,PQI)
 ! --------------------------------------------------------------
 ! **** *cp* Chaleur massique de l'air humide.
@@ -687,7 +687,7 @@ REAL(KIND=JPRB) :: PQL
 REAL(KIND=JPRB) :: PQI
 REAL(KIND=JPRB) CP
 CP=RCPD*(1._JPRB-PQV-PQL-PQI)+RCPV*PQV+RCW*PQL+RCS*PQI
-END
+END FUNCTION CP
 FUNCTION E(PQ,PP)
 ! --------------------------------------------------------------
 ! **** *e* Tension de vapeur en fonction de l'humidité spécifique et de la pression.
@@ -713,7 +713,7 @@ REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PQ
 REAL(KIND=JPRB) E
 E=PP*PQ/((1._JPRB-PQ)*RD/RV+PQ)
-END
+END FUNCTION E
 FUNCTION ES(PT)
 ! --------------------------------------------------------------
 ! **** *es* Fonction es(T) par rapport à l'eau ou la glace.
@@ -744,7 +744,7 @@ ES=EXP( &
 & (RALPW+RALPD*MAX(0._JPRB,SIGN(1._JPRB,RTT-PT))) &
 & -(RBETW+RBETD*MAX(0._JPRB,SIGN(1._JPRB,RTT-PT)))/PT &
 & -(RGAMW+RGAMD*MAX(0._JPRB,SIGN(1._JPRB,RTT-PT)))*LOG(PT))
-END
+END FUNCTION ES
 FUNCTION ESS(PT)
 ! --------------------------------------------------------------
 ! **** *ess* Fonction es(T) par rapport à la glace.
@@ -768,7 +768,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: PT
 REAL(KIND=JPRB) ESS
 ESS=EXP(RALPS-RBETS/PT-RGAMS*LOG(PT))
-END
+END FUNCTION ESS
 FUNCTION ESW(PT)
 ! --------------------------------------------------------------
 ! **** *esw* Fonction es(T) par rapport à l'eau.
@@ -791,7 +791,7 @@ USE CONST_THER, ONLY : RGAMW
 IMPLICIT NONE
 REAL(KIND=JPRB) :: PT,ESW
 ESW=EXP(RALPW-RBETW/PT-RGAMW*LOG(PT))
-END
+END FUNCTION ESW
 SUBROUTINE EVOL_AD_HUM_ISOBARE(PT0,PQV0,PP0,PT,PQV)
 ! --------------------------------------------------------------
 ! **** *evol_ad_hum_isobare* Calcul de l'état final d'une condensation isobare.
@@ -874,7 +874,7 @@ DO JIT=1,10
     IF(ABS(PT-ZT_DEPART) < 0.01) EXIT
     ZT_DEPART=PT
 ENDDO
-END
+END SUBROUTINE EVOL_AD_HUM_ISOBARE
 FUNCTION FDERQS(PT,PP)
 ! --------------------------------------------------------------
 ! **** *fderqs* Fonction dérivée partielle par rapport à la température de l'humidité spécifique saturante.
@@ -904,7 +904,7 @@ REAL(KIND=JPRB) :: ZRAPP,FDERQS,ES,FODLES
 ZES=ES(PT)
 ZRAPP=RV/RD*PP/ZES
 FDERQS=ZRAPP/(ZRAPP-RETV)**2*FODLES(PT)
-END
+END FUNCTION FDERQS
 FUNCTION FODLES(PT)
 ! --------------------------------------------------------------
 ! **** *fodles* Fonction d(ln(es(T)))/dT.
@@ -940,7 +940,7 @@ FODLES = ( &
 & ( RBETW+ZDELARG*RBETD ) &
 & - ( RGAMW+ZDELARG*RGAMD ) * PT ) &
 & / ( PT*PT )
-END
+END FUNCTION FODLES
 FUNCTION FOLH(PT,PDELARG)
 ! --------------------------------------------------------------
 ! **** *folh* Fonction chaleur latente vapeur/eau ou vapeur/glace.
@@ -974,7 +974,7 @@ FOLH=RV*((RBETW+PDELARG*RBETD)-(RGAMW+PDELARG*RGAMD)*PT) ! L complet (eau liquid
 !folh=(2.501-0.00237*(pt-rtt))*1.e6 ! L Bolton (i.e. L vapeur/eau liquide).
 !folh=2.5e6 ! L constant.
 
-END
+END FUNCTION FOLH
 FUNCTION FDERFOLH(PDELARG)
 ! --------------------------------------------------------------
 ! **** *fderfolh* Fonction dérivée partielle par rapport à la température de la fonction chaleur latente vapeur/eau ou vapeur/glace.
@@ -1004,7 +1004,7 @@ FDERFOLH=-RV*(RGAMW+PDELARG*RGAMD) ! L complet (eau liquide/glace).
 !fderfolh=-0.00237e6 ! L Bolton (i.e. L vapeur/eau liquide).
 !fderfolh=0._JPRB ! L constant.
 
-END
+END FUNCTION FDERFOLH
 FUNCTION HR(PP,PT,PQV)
 ! --------------------------------------------------------------
 ! **** *hr* Fonction humidité relative.
@@ -1031,7 +1031,7 @@ REAL(KIND=JPRB) :: PQV
 REAL(KIND=JPRB) :: PT,HR,E,ES
 
 HR=E(MAX(0._JPRB,PQV),PP)/ES(PT)
-END
+END FUNCTION HR
 SUBROUTINE POINT_CONDENS(PT0,PQV0,PP0,PTCOND,PPCOND)
 ! --------------------------------------------------------------
 ! **** *point_condens* Calcul du point de condensation d'une particule donnée par (T0, qv0, p0).
@@ -1085,7 +1085,7 @@ DO JIT=1,10
     PTCOND=T_EVOL_AD_SECHE(PTCOND,ZQV,ZPPREC,PPCOND)
     IF(ABS(PPCOND-ZPPREC) < 50.) EXIT
 ENDDO
-END
+END SUBROUTINE POINT_CONDENS
 FUNCTION QS(PT,PP)
 ! --------------------------------------------------------------
 ! **** *qs* humidité spécifique saturante en fonction de T et p.
@@ -1110,7 +1110,7 @@ REAL(KIND=JPRB) :: ZES,QS,ES,QV
 
 ZES=ES(PT)
 QS=QV(ZES,PP)
-END
+END FUNCTION QS
 FUNCTION QV(PE,PP)
 ! --------------------------------------------------------------
 ! **** *qv* qv en fonction de la tension de vapeur et de la pression.
@@ -1135,7 +1135,7 @@ REAL(KIND=JPRB) :: PE
 REAL(KIND=JPRB) :: PP,QV
 
 QV=PE/(RV/RD*(PP-PE)+PE)
-END
+END FUNCTION QV
 FUNCTION R_HUM(PQV)
 ! --------------------------------------------------------------
 ! **** *r_hum* Constante spécifique de l'air humide.
@@ -1159,7 +1159,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: PQV,R_HUM
 
 R_HUM=RD+(RV-RD)*PQV
-END
+END FUNCTION R_HUM
 FUNCTION T_EVOL_AD_HUM(PT0,PP0,PP)
 ! --------------------------------------------------------------
 ! **** *t_evol_ad_hum* Calcul de l'état final d'une évolution pseudo-adiabatique humide.
@@ -1252,7 +1252,7 @@ DO JETAPES=1,IETAPES
         ! est récupérée par la vapeur d'eau pour se réchauffer.
         !
         ZL=FOLH(ZT,ZDELARG) ; ZDERL=FDERFOLH(ZDELARG)
-        !
+;        !
         ! Calcul où l'on considère qu'une part seulement de la chaleur latente libérée
         ! est récupérée par la vapeur d'eau pour se réchauffer:
         ! le reste reste dans l'eau liquide ou glace.
@@ -1282,7 +1282,7 @@ DO JETAPES=1,IETAPES
     ENDDO
 ENDDO
 T_EVOL_AD_HUM=ZT
-END
+END FUNCTION T_EVOL_AD_HUM
 FUNCTION T_EVOL_AD_SECHE(PT0,PQV0,PP0,PP)
 ! --------------------------------------------------------------
 ! **** *t_evol_ad_seche* Calcul de l'état final d'une évolution adiabatique sèche.
@@ -1316,7 +1316,7 @@ REAL(KIND=JPRB) :: ZQL,T_EVOL_AD_SECHE,R_HUM,CP
 ZQL=0._JPRB
 ZQI=0._JPRB
 T_EVOL_AD_SECHE=PT0*(PP/PP0)**(R_HUM(PQV0)/CP(PQV0,ZQL,ZQI))
-END
+END FUNCTION T_EVOL_AD_SECHE
 FUNCTION TD(PE)
 ! --------------------------------------------------------------
 ! **** *td* Calcul de Td en fonction de la tension de vapeur.
@@ -1356,7 +1356,7 @@ DO JIT=1,10
     IF(ABS(ZT-ZTPREC) < 0.01) EXIT
 ENDDO
 TD=ZT
-END
+END FUNCTION TD
 FUNCTION THETA(PP,PT)
 ! --------------------------------------------------------------
 ! **** *theta* Fonction température potentielle.
@@ -1385,7 +1385,7 @@ REAL(KIND=JPRB) :: PT
 REAL(KIND=JPRB) THETA
 
 THETA=PT*(RATM/PP)**(RD/RCPD)
-END
+END FUNCTION THETA
 FUNCTION T(PP,PTHETA)
 ! --------------------------------------------------------------
 ! **** *t* Compute temperature from pressure and potential temperature.
@@ -1414,7 +1414,7 @@ REAL(KIND=JPRB) :: PTHETA
 REAL(KIND=JPRB) T
 
 T=PTHETA*(PP/RATM)**(RD/RCPD)
-END
+END FUNCTION T
 FUNCTION THETAD(PP,PQV)
 ! --------------------------------------------------------------
 ! **** *thetad* Fonction température de rosée potentielle.
@@ -1442,7 +1442,7 @@ REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PQV,THETAD,E,TD
 
 THETAD=TD(E(PQV,PP))*(RATM/PP)**(RD/RCPD)
-END
+END FUNCTION THETAD
 FUNCTION THETAE(PP,PT,PQV)
 ! --------------------------------------------------------------
 ! **** *thetae* Fonction température potentielle équivalente (calcul discret précis).
@@ -1565,7 +1565,7 @@ ENDDO
 !-------------------------------------------------
 !
 THETAE=THETA(ZPPREC,ZT)
-END
+END FUNCTION THETAE
 FUNCTION THETAE_BOLTON(PP,PT,PQV)
 ! --------------------------------------------------------------
 ! **** *thetae_bolton* Fonction température potentielle équivalente (calcul direct approché).
@@ -1613,7 +1613,7 @@ ELSE
 ENDIF
 THETAE_BOLTON=PT*(RATM/PP)**(0.2854*(1._JPRB-0.28E-3*ZR)) &
 &*EXP((3.376/ZTCOND-0.00254)*ZR*(1+0.81E-3*ZR)) ! equ. (43) de Bolton 1980.
-END
+END FUNCTION THETAE_BOLTON
 FUNCTION THETAES(PP,PT)
 ! --------------------------------------------------------------
 ! **** *thetae* Fonction température potentielle équivalente de saturation (calcul discret précis).
@@ -1645,7 +1645,7 @@ REAL(KIND=JPRB) :: PT
 REAL(KIND=JPRB) :: THETAES,THETAE,QS
 
 THETAES=THETAE(PP,PT,QS(PT,PP))
-END
+END FUNCTION THETAES
 FUNCTION THETAES_BOLTON(PP,PT)
 ! --------------------------------------------------------------
 ! **** *thetaes_bolton* Fonction température potentielle équivalente de saturation (calcul direct approché).
@@ -1669,7 +1669,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PT,THETAE_BOLTON,QS,THETAES_BOLTON
 THETAES_BOLTON=THETAE_BOLTON(PP,PT,QS(PT,PP))
-END
+END FUNCTION THETAES_BOLTON
 FUNCTION THETAPW(PP,PT,PQV,PQL,PQI)
 ! --------------------------------------------------------------
 ! **** *thetapw* Fonction theta'w.
@@ -2012,7 +2012,7 @@ ENDDO
 ! RESULT'S STORAGE.
 !
 THETAPW=ZTITER
-END
+END FUNCTION THETAPW
 FUNCTION THETAV(PP,PT,PQV)
 ! --------------------------------------------------------------
 ! **** *thetav* Fonction température virtuelle potentielle.
@@ -2043,7 +2043,7 @@ REAL(KIND=JPRB) :: PT
 REAL(KIND=JPRB) :: THETAV,TV
 
 THETAV=TV(PT,PQV)*(RATM/PP)**(RD/RCPD)
-END
+END FUNCTION THETAV
 FUNCTION THETAL_KE(PP,PT,PQV,PQC)
 ! --------------------------------------------------------------
 ! **** *thetal* Fonction température potentielle avec prise en compte de la flottabilité des condensats.
@@ -2126,7 +2126,7 @@ ENDIF
 ZMULT3=EXP(-ZLV*ZRL/((RCPD+ZRT*RCPV)*PT))
 THETAL_KE=PT*(RATM/PP)**ZKAPPA &
 & *ZMULT1*ZMULT2*ZMULT3
-END
+END FUNCTION THETAL_KE
 FUNCTION THETAVL(PP,PT,PQV,PQC)
 ! --------------------------------------------------------------
 ! **** *thetavl* Fonction température virtuelle potentielle avec prise en compte de la flottabilité des condensats.
@@ -2210,7 +2210,7 @@ ENDIF
 ZMULT4=EXP(-ZLV*ZRL/((RCPD+ZRT*RCPV)*PT))
 THETAVL=TV(PT,PQV)*(RATM/PP)**ZKAPPA &
 & *ZMULT1*ZMULT2*ZMULT3*ZMULT4
-END
+END FUNCTION THETAVL
 FUNCTION TV(PT,PQV)
 ! --------------------------------------------------------------
 ! **** *tv* Fonction température virtuelle, aussi appelée température de densité.
@@ -2248,7 +2248,7 @@ ZRV=PQV/(1._JPRB-PQV)
 !-------------------------------------------------
 !
 TV=PT*(1._JPRB+ZRV*RV/RD)/(1._JPRB+ZRV)
-END
+END FUNCTION TV
 FUNCTION WETPOINT(PP,PT,PQV)
 ! --------------------------------------------------------------
 ! **** *wetpoint* TEMPERATURE PSEUDO-ADIABATIQUE DU THERMOMETRE MOUILLE (point "bleu").
@@ -2289,7 +2289,7 @@ CALL POINT_CONDENS(PT,PQV,PP,ZTCOND,ZPCOND)
 !-------------------------------------------------
 !
 WETPOINT=T_EVOL_AD_HUM(ZTCOND,ZPCOND,PP)
-END
+END FUNCTION WETPOINT
 FUNCTION WETPOINT_ARP(PP,PT,PQV,PQL,PQI)
 ! --------------------------------------------------------------
 ! **** *wetpoint_arp* TEMPERATURE PSEUDO-ADIABATIQUE DU THERMOMETRE MOUILLE (point "bleu").
@@ -2629,7 +2629,7 @@ ENDDO
 ! RESULT'S STORAGE.
 !
 WETPOINT_ARP=ZTITER
-END
+END FUNCTION WETPOINT_ARP
 FUNCTION TRHO(PT,PQV,PQC)
 ! --------------------------------------------------------------
 ! **** *trho* Fonction température de densité: température virtuelle plus effets de flottabilité des condensats.
@@ -2669,4 +2669,4 @@ ZRC=PQC/(1._JPRB-PQV-PQC)
 !-------------------------------------------------
 !
 TRHO=PT*(1._JPRB+ZRV*RV/RD)/(1._JPRB+ZRV+ZRC)
-END
+END FUNCTION TRHO

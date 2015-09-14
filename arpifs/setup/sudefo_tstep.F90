@@ -1,4 +1,4 @@
-SUBROUTINE SUDEFO_TSTEP
+SUBROUTINE SUDEFO_TSTEP(YDDIM)
 
 !------------------------------------------------------------------------------
 !**** *SUDEFO_TSTEP*   - Initialize default value for timestep
@@ -36,26 +36,28 @@ SUBROUTINE SUDEFO_TSTEP
 ! Modifications
 ! -------------
 !   K. Yessad (Jan 2014): put code in SUDEFO_TSTEP.
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMARG   , ONLY : NSUPERSEDE,UTSTEP
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
-USE YOMDIM   , ONLY : YRDIM
 USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUDEFO_TSTEP',0,ZHOOK_HANDLE)
-ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
+ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
  & TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 

@@ -1,4 +1,4 @@
-SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGOM)
+SUBROUTINE CALVER(YDDIMV,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGOM)
 !-----------------------------------------------------------------------
 ! Vertical interpolation of the model errors to observation points.
 !-----------------------------------------------------------------------
@@ -14,12 +14,13 @@ SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGO
 !           J. Hague      21-03-2011  YDGOM Derived type added
 !           F. Taillefer  05-01-2012  use new QACOST type structure
 !     A. Geer         26-Mar-2012 : GOM modernisation
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : ROMEGA   ,RD
 USE YOMOBSET , ONLY : MLNSET
@@ -36,6 +37,7 @@ USE GOM_MOD  , ONLY : TYPE_GOM, GOM_GET, GID
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY
@@ -43,15 +45,15 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSET
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPNLV(KDLEN,KDBDY) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KDLEN,KMXCOUNT) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YDDIMV%NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCMXXX 
 TYPE(TYPE_GOM)    ,INTENT(IN)    :: YDGOM
 
 !-----------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZPHI(0:YRDIMV%NFLEVG,1) , ZHUM(0:YRDIMV%NFLEVG,1) , ZSTRET(2)
+REAL(KIND=JPRB) :: ZPHI(0:YDDIMV%NFLEVG,1) , ZHUM(0:YDDIMV%NFLEVG,1) , ZSTRET(2)
 
-INTEGER(KIND=JPIM) :: IPOSM, IBODY, ICMXXX, IGPTSK, IPOS, &
+INTEGER(KIND=JPIM) :: IPOSM, IBODY, ICMXXX, IGPTSK, IPOS,&
  & INUMB, IPB, JJPB, JOBS, JWAG
 
 TYPE(TYPE_QACOST)  :: YLCOST
@@ -72,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CALVER',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !-----------------------------------------------------------------------
 
 IGPTSK = 1

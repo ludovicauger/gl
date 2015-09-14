@@ -23,8 +23,8 @@ USE YOMLUN    , ONLY : NULOUT, NULNAM
 USE YOMCOCTP  , ONLY : NSATEM, NTCWC
 USE YOMCOSJO  , ONLY : JOT
 USE YOMSATS   , ONLY : SATGRP_TABLE, NSATGRP 
-USE VARBC_PRED, ONLY : NPREDCS_RAD, NQCPARMS
-USE VARBC_TABLE,ONLY : CSTART_ZERO
+USE VARBC_PRED, ONLY : JPMXNPARAM
+USE VARBC_TABLE,ONLY : CSTART_ZERO, JPMXNQCPARMS
 USE YOMDB
 
 IMPLICIT NONE
@@ -73,20 +73,17 @@ END TYPE TYPE_SENSORS
 INTEGER(KIND=JPIM), PARAMETER :: JPMXNS = 100   ! max number of sat/sensor combinations
 TYPE(TYPE_SENSORS) :: YSENSORS(1:JPMXNS)
 
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNP = SIZE(NPREDCS_RAD) ! max number of parameters per group
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNQC = NQCPARMS ! max number of quality control parameters
-
 ! Table for settings by instrument
 ! --------------------------------
 TYPE TYPE_CONFIG
   CHARACTER(LEN=20)  :: NAME              ! instrument name
   INTEGER(KIND=JPIM) :: NSENSOR           ! sensor id
   INTEGER(KIND=JPIM) :: NPARAM            ! number of parameters
-  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNP)   ! list of predictors
-  LOGICAL            :: LLCONST(JPMXNP)   ! flags for constant parameters
-  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNP)   ! a priori parameter values
+  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNPARAM)   ! list of predictors
+  LOGICAL            :: LLCONST(JPMXNPARAM)   ! flags for constant parameters
+  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNPARAM)   ! a priori parameter values
   REAL(KIND=JPRB)    :: DFGDEP            ! histogram range, for estimating the mode
-  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQC)  ! quality control parameters
+  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQCPARMS)  ! quality control parameters
   INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
   INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
   LOGICAL            :: LRESET            ! flag to reset parameters
@@ -432,10 +429,10 @@ SUBROUTINE GET_PREDICTORS (CDKEY, KNPARAM, &
 CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
 INTEGER(KIND=JPIM), INTENT(OUT) :: KNPARAM, KCSTART
 LOGICAL           , INTENT(OUT) :: LDRESET
-INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNP)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNP)
+INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
-REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQC)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQCPARMS)
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
 
@@ -456,7 +453,7 @@ DO JS = 1, SIZE(YCONFIG)
     KCSTART            = YCONFIG(JS)%NCSTART
     LDRESET            = YCONFIG(JS)%LRESET
     PDFGDEP            = YCONFIG(JS)%DFGDEP
-    PQCPARMS(1:JPMXNQC)= YCONFIG(JS)%QCPARMS(1:JPMXNQC)
+    PQCPARMS(1:JPMXNQCPARMS)= YCONFIG(JS)%QCPARMS(1:JPMXNQCPARMS)
     LLMATCH = .TRUE.
     EXIT   
   ENDIF

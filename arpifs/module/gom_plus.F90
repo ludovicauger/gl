@@ -108,9 +108,10 @@ use yomct0   , only : lecmwf, lelam
 use yoephy   , only : yrephy
 use yomdimf  , only : yrdimf
 use yoevdf   , only : nvtypes
-use yomgem   , only : yrgem
+use yomgem   , only : tgem
 use yomcst   , only : rg
 use yomcoctp , only : nscatt
+use yommp0   , only : myproc
 use yomvar   , only : nsim4d ! AJGDB it is totally wrong to look at a DA module, but temporarily we preserve existing behaviour
 !use yomphy   , only : lrayfm15, lray, lmphys 
 USE YOMPHY,    ONLY : YRPHY
@@ -153,7 +154,13 @@ type type_gom_plus
   real(kind=jprb), pointer :: bm    (:,:)    => null()  
   real(kind=jprb), pointer :: bh    (:,:)    => null() 
   real(kind=jprb), pointer :: upd   (:,:)    => null() 
-  real(kind=jprb), pointer :: es    (:,:,:)  => null()
+  real(kind=jprb), pointer :: arg   (:,:)    => null() 
+  real(kind=jprb), pointer :: hv    (:,:)    => null() 
+  real(kind=jprb), pointer :: z0h   (:,:)    => null() 
+  real(kind=jprb), pointer :: wsi   (:,:)    => null() 
+  real(kind=jprb), pointer :: rrr   (:,:)    => null() 
+  real(kind=jprb), pointer :: rsn   (:,:)    => null() 
+  real(kind=jprb), pointer :: es    (:,:)    => null()
   real(kind=jprb), pointer :: presh (:,:,:)  => null()
   real(kind=jprb), pointer :: presf (:,:,:)  => null()
   real(kind=jprb), pointer :: geoph (:,:,:)  => null()
@@ -198,10 +205,6 @@ end type
 
 save
 
-! Logical unit number (only for debug and test harness I/O)
-integer(kind=jpim) :: gom_plus_funit = 139
-character(*), parameter :: gom_plus_fname = 'gom_plus_dump'
-
 ! In lieu of anything more complicated (a future enhancement...) this is 
 ! how we reduce the 2D-permitting arrays to 1D for the majority of obsops:
 integer(kind=jpim), parameter :: ih=1
@@ -209,6 +212,8 @@ integer(kind=jpim), parameter :: ih=1
 integer(kind=jpim), parameter :: gems_type_ghg = 1
 integer(kind=jpim), parameter :: gems_type_aero = 2
 integer(kind=jpim), parameter :: gems_type_chem = 3
+
+integer(kind=jpim), parameter :: ngom_plus_filelen = 29
 
 #include "abor1.intfb.h"
 #include "ctstar.intfb.h"
@@ -262,9 +267,10 @@ contains
 !   to initialise variables not from GOM, but from random vectors.
 !
 ! -------------------------------------------------------------
-subroutine gom_plus_create(gp,g,kdlen,kposm,kobtype,&
+subroutine gom_plus_create(ydgem,gp,g,kdlen,kposm,kobtype,&
   & ld_surf,ld_alloc_only,ld_derived_only,gp5,g5,ld_ad)
 
+type(tgem), intent(inout)      :: ydgem
 type(type_gom_plus), intent(inout) :: gp
 type(type_gom),      intent(inout) :: g ! AJGDB this should be an IN but rotate_uv is currently working in place..
 integer(kind=jpim),  intent(in)    :: kdlen
@@ -323,9 +329,14 @@ if (ll_alloc) then
   gp%ndlen  = kdlen
   gp%nflevg = gom_nflevg(g) ! number of vertical levels
   if(kdlen > 0) then
-    ! number of hopriz points in 2D goms, obtained from the GOMs
-    ! Assume that nhoriz is constant within one set of obs (enforced by ecset.F90)
-    gp%nhoriz = gom_nhoriz(g,kposm(1))
+    if(kposm(1)/=0) then
+      ! number of horiz points in 2D goms, obtained from the GOMs
+      ! Assume that nhoriz is constant within one set of obs (enforced by ecset.F90)
+      gp%nhoriz = gom_nhoriz(g,kposm(1))
+    else
+      ! AJGDB hack to allow bgobs to call us with a fake kposm (all set to zero)
+      gp%nhoriz=1
+    endif
   else
     gp%nhoriz=0
   endif
@@ -353,16 +364,16 @@ endif
 
 if (lltl) then
   ! TL
-  if (ll_fill)    call gom_plus_fill(gp,g,kposm,kobtype,ld_surf,g5)
+  if (ll_fill)    call gom_plus_fill(ydgem,gp,g,kposm,kobtype,ld_surf,g5)
   if (ll_derived) call gom_plus_derived_tl(gp,gp5,kobtype,ld_surf)
 elseif (llad) then
   ! AD
   if (ll_derived) call gom_plus_derived_ad(gp,gp5,kobtype,ld_surf)
-  if (ll_fill)    call gom_plus_fill_ad(gp,g,kposm,kobtype,ld_surf,g5)
+  if (ll_fill)    call gom_plus_fill_ad(ydgem,gp,g,kposm,kobtype,ld_surf,g5)
   call gom_plus_zero(gp)
 else
   ! Direct
-  if (ll_fill)    call gom_plus_fill(gp,g,kposm,kobtype,ld_surf)
+  if (ll_fill)    call gom_plus_fill(ydgem,gp,g,kposm,kobtype,ld_surf)
   if (ll_derived) call gom_plus_derived(gp,kobtype,ld_surf)
 endif
 
@@ -386,8 +397,9 @@ end subroutine gom_plus_create
 ! are not available from GOM will not even be allocated
 ! and any attempt to use them should fail with a "null pointer" error.
 ! --------------------------------------------------------------
-subroutine gom_plus_fill(gp,g,kposm,kobtype,ld_surf,g5)
+subroutine gom_plus_fill(ydgem,gp,g,kposm,kobtype,ld_surf,g5)
 
+type(tgem), intent(inout)      :: ydgem
 type(type_gom_plus), intent(inout) :: gp
 type(type_gom),      intent(inout) :: g ! should be just "in" but see rotate_uv
 integer(kind=jpim),  intent(in)    :: kposm(gp%ndlen)
@@ -411,7 +423,7 @@ lltl = present(g5)
 ! The need to reference NSIM4D to make sure this is done only once is 
 ! not nice - there needs to be a mechanism in the GOMS themselves to rotate once
 ! and once only.
-if ( yrgem%nsttyp > 1 .or. lelam ) then
+if ( ydgem%nsttyp > 1 .or. lelam ) then
   if (gom_is_interpolated(g,gid%u,kobtype) .or. gom_is_interpolated(g,gid%ul,kobtype)) then
     if(.not.lltl) then
       ! AJGDB this can be called once in traj or multiple times in min; it should work in both places but may not - more evidence this rotate needs doing elsewhere
@@ -542,6 +554,16 @@ do jobs = 1,gp%ndlen
     gp%veg(jobs,:)=0.0_jprb
   endif
 
+  ! Canari land-surface variables from PPOBSAC (AJGDB) 
+  llgot = gom_get(g, kposm(jobs), gid%vv_arg, gp%arg(jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%vv_hv,  gp%hv (jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%vv_z0h, gp%z0h(jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%vv_sab, gp%wsi(jobs,:))
+
+  ! Canari snow stuff (?) from PPOBSN (AJGDB) Note that "SN" is already available
+  llgot = gom_get(g, kposm(jobs), gid%x2_prwa, gp%rrr(jobs,:))
+  llgot = gom_get(g, kposm(jobs), gid%x2_prsn, gp%rsn(jobs,:))
+  
   ! surface pressure - presh processing is completed in "gom_plus_derived"
   llgot = gom_get(g, kposm(jobs), gid%sp, gp%presh(jobs,gp%nflevg,:))
   if (.not.llgot) then
@@ -676,8 +698,9 @@ end subroutine gom_plus_fill
 ! Not all variables available in the direct and TL have yet
 ! been added here; they will need to be if used in the future.
 ! --------------------------------------------------------------
-subroutine gom_plus_fill_ad(gp,g,kposm,kobtype,ld_surf,g5)
+subroutine gom_plus_fill_ad(ydgem,gp,g,kposm,kobtype,ld_surf,g5)
 
+type(tgem), intent(inout)      :: ydgem
 type(type_gom_plus), intent(inout) :: gp
 type(type_gom),      intent(inout) :: g ! should be just "in" but see rotate_uv
 integer(kind=jpim),  intent(in)    :: kposm(gp%ndlen)
@@ -774,7 +797,7 @@ do  jobs = 1,gp%ndlen
 
 enddo
 
-if ( yrgem%nsttyp > 1 .or. lelam ) then
+if ( ydgem%nsttyp > 1 .or. lelam ) then
   if (gom_is_interpolated(g,gid%u,kobtype) .or. gom_is_interpolated(g,gid%ul,kobtype)) then
     call rotate_uv(gp%ndlen,gp%nflevg,gp%nhoriz,kposm,g,g5,ld_ad=.true.)
   endif
@@ -903,7 +926,7 @@ if(ld_surf) then
         & gp%ts(:,jhoriz),gp%presh(:,gp%nflevg,jhoriz),&
         & gp%ws(:,jhoriz),gp%veg(:,jhoriz),gp%wl(:,jhoriz),&
         & gp%sn(:,jhoriz),gp%ls(:,jhoriz),&
-        & gp%es(:,:,jhoriz),gp%cptgz(:,jhoriz),gp%wet(:,jhoriz),gp%qs(:,jhoriz),gp%cpts(:,jhoriz))  
+        & gp%es(:,jhoriz),gp%cptgz(:,jhoriz),gp%wet(:,jhoriz),gp%qs(:,jhoriz),gp%cpts(:,jhoriz))  
 
       ! computation of the modified roughness lengths.
       if (llvdf5) then
@@ -1023,7 +1046,6 @@ if(ld_surf .and. (lecmwf .or. (.not. lcachmt))) then
       & zaphih(:,:),gp%aphi(:,:,jhoriz),&
       & gp%tf(:,1:gp%nflevg,jhoriz),gp%rf(:,:,jhoriz),gp%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp%pxyb(:,:,yytxyb%m_alph,jhoriz),&
       & gp5%tf(:,1:gp%nflevg,jhoriz),gp5%rf(:,:,jhoriz),gp5%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp5%pxyb(:,:,yytxyb%m_alph,jhoriz))  
-
     ! correct for ocean current
     if (yrephy%lecurr) then
       zuf5=gp5%uf(:,gp%nflevg,jhoriz)-gp5%u0(:,jhoriz)
@@ -1059,7 +1081,7 @@ if(ld_surf .and. (lecmwf .or. (.not. lcachmt))) then
       & gp%aphi(:,gp%nflevg,jhoriz),&
       & gp5%ws(:,jhoriz),gp5%veg(:,jhoriz),gp5%wl(:,jhoriz),gp5%sn(:,jhoriz),gp5%ls(:,jhoriz),&
       & gp%ws(:,jhoriz),gp%veg(:,jhoriz),gp%wl(:,jhoriz),gp%sn(:,jhoriz),&
-      & gp5%es(:,1,jhoriz),gp5%wet(:,jhoriz),gp5%qs(:,jhoriz),&
+      & gp5%es(:,jhoriz),gp5%wet(:,jhoriz),gp5%qs(:,jhoriz),&
       & gp%wet(:,jhoriz),gp%qs(:,jhoriz),gp%cptgz(:,jhoriz),gp%cpts(:,jhoriz))  
 
     ! computation of the modified roughness lengths.
@@ -1181,7 +1203,7 @@ if(ld_surf .and. (lecmwf .or. (.not. lcachmt))) then
       & gp%aphi(:,gp%nflevg,jhoriz),&
       & gp5%ws(:,jhoriz),gp5%veg(:,jhoriz),gp5%wl(:,jhoriz),gp5%sn(:,jhoriz),gp5%ls(:,jhoriz),&
       & gp%ws(:,jhoriz),gp%veg(:,jhoriz),gp%wl(:,jhoriz),gp%sn(:,jhoriz),&
-      & gp5%es(:,1,jhoriz),gp5%wet(:,jhoriz),gp5%qs(:,jhoriz),&
+      & gp5%es(:,jhoriz),gp5%wet(:,jhoriz),gp5%qs(:,jhoriz),&
       & gp%wet(:,jhoriz),gp%qs(:,jhoriz),&
       & gp%cptgz(:,jhoriz),gp%cpts(:,jhoriz))  
 
@@ -1285,7 +1307,7 @@ if (lhook) call dr_hook('gom_plus_alloc',0,zhook_handle)
 ! Number of components must be managed manually by people adding new
 ! fields to the gom_plus: (AJGDB - all this could be done more elegantly 
 ! and safely in future using "fields" code to manage these pointers)
-insfc = 29
+insfc = 36
 allocate(gp%store_sfc(kdlen, khoriz, insfc))
 
 gp%orog => gp%store_sfc(:,:,1)
@@ -1317,8 +1339,13 @@ gp%bn   => gp%store_sfc(:,:,26)
 gp%bm   => gp%store_sfc(:,:,27)  
 gp%bh   => gp%store_sfc(:,:,28) 
 gp%upd  => gp%store_sfc(:,:,29) 
-
-allocate(gp%es(kdlen, 2, khoriz))
+gp%arg  => gp%store_sfc(:,:,30) 
+gp%hv   => gp%store_sfc(:,:,31) 
+gp%z0h  => gp%store_sfc(:,:,32) 
+gp%wsi  => gp%store_sfc(:,:,33) 
+gp%rrr  => gp%store_sfc(:,:,34) 
+gp%rsn  => gp%store_sfc(:,:,35) 
+gp%es   => gp%store_sfc(:,:,36) 
 
 inua0 = 11
 if(ldphys .and. ldsrg) call abor1('gom_plus: gom should not simultaneously contain PHYS and S, R or G')
@@ -1399,7 +1426,6 @@ real(kind=jprb) :: zhook_handle
 if (lhook) call dr_hook('gom_plus_destroy',0,zhook_handle)
 
 deallocate(gp%store_sfc)
-deallocate(gp%es)
 deallocate(gp%store_ua0)
 deallocate(gp%store_ua1)
 deallocate(gp%store_ppm)
@@ -1416,30 +1442,33 @@ end subroutine gom_plus_destroy
 ! AJGDB not thread or multi-process safe yet. Intended for single 
 ! obs experiments where that is not an issue.
 ! --------------------------------------------------------------
-subroutine gom_plus_dump(gp)
+subroutine gom_plus_dump(gp, kset)
 
 type(type_gom_plus), intent(in) :: gp
+integer(kind=jpim), intent(in) :: kset
 
 real(kind=jprb) :: zhook_handle
+integer(kind=jpim) :: iu
+character(len=ngom_plus_filelen):: cfilename
 
 if (lhook) call dr_hook('gom_plus_dump',0,zhook_handle)
 
-open(unit=gom_plus_funit,file=gom_plus_fname,status='replace',action='write',form='unformatted')
+call gom_plus_make_filename(kset, cfilename)
+open(newunit=iu,file=cfilename,status='replace',action='write',form='unformatted')
 
-write(gom_plus_funit) gp%ndlen, gp%nflevg, gp%nhoriz, gp%nppm, gp%nxyb, &
+write(iu) gp%ndlen, gp%nflevg, gp%nhoriz, gp%nppm, gp%nxyb, &
   & gp%ngems, associated(gp%cswf), associated(gp%clwd)
 
-write(gom_plus_funit) gp%store_sfc
-write(gom_plus_funit) gp%es
-write(gom_plus_funit) gp%store_ua0
-write(gom_plus_funit) gp%store_ua1
-write(gom_plus_funit) gp%store_ppm
-write(gom_plus_funit) gp%gems
-write(gom_plus_funit) gp%gems_igrib
-write(gom_plus_funit) gp%gems_type
-write(gom_plus_funit) gp%pxyb
+write(iu) gp%store_sfc
+write(iu) gp%store_ua0
+write(iu) gp%store_ua1
+write(iu) gp%store_ppm
+write(iu) gp%gems
+write(iu) gp%gems_igrib
+write(iu) gp%gems_type
+write(iu) gp%pxyb
 
-close(gom_plus_funit)
+close(iu)
 
 if (lhook) call dr_hook('gom_plus_dump',1,zhook_handle)
 end subroutine gom_plus_dump
@@ -1450,36 +1479,51 @@ end subroutine gom_plus_dump
 ! obs experiments where that is not an issue. May become something
 ! more widely applicable (at cost of much disk space) in future.
 ! --------------------------------------------------------------
-subroutine gom_plus_read_dump(gp)
+subroutine gom_plus_read_dump(gp, kset)
 
 type(type_gom_plus), intent(inout) :: gp
+integer(kind=jpim), intent(in) :: kset
 
 logical :: llsrg, llphys
 real(kind=jprb) :: zhook_handle
+integer(kind=jpim) :: iu
+character(len=ngom_plus_filelen):: cfilename
 
 if (lhook) call dr_hook('gom_plus_read_dump',0,zhook_handle)
 
-open(unit=gom_plus_funit,file=gom_plus_fname,status='old',action='read',form='unformatted')
+call gom_plus_make_filename(kset, cfilename)
+open(newunit=iu,file=cfilename,status='old',action='read',form='unformatted')
 
-read(gom_plus_funit) gp%ndlen, gp%nflevg, gp%nhoriz, gp%nppm, gp%nxyb, gp%ngems, llsrg, llphys
+read(iu) gp%ndlen, gp%nflevg, gp%nhoriz, gp%nppm, gp%nxyb, gp%ngems, llsrg, llphys
 
 call gom_plus_alloc(gp, gp%ndlen, gp%nflevg, gp%nhoriz, gp%nppm, gp%nxyb, llsrg, llphys, gp%ngems)
 
-read(gom_plus_funit) gp%store_sfc
-read(gom_plus_funit) gp%es
-read(gom_plus_funit) gp%store_ua0
-read(gom_plus_funit) gp%store_ua1
-read(gom_plus_funit) gp%store_ppm
-read(gom_plus_funit) gp%gems
-read(gom_plus_funit) gp%gems_igrib
-read(gom_plus_funit) gp%gems_type
-read(gom_plus_funit) gp%pxyb
+read(iu) gp%store_sfc
+read(iu) gp%store_ua0
+read(iu) gp%store_ua1
+read(iu) gp%store_ppm
+read(iu) gp%gems
+read(iu) gp%gems_igrib
+read(iu) gp%gems_type
+read(iu) gp%pxyb
 
-close(gom_plus_funit)
+close(iu)
 
 if (lhook) call dr_hook('gom_plus_read_dump',1,zhook_handle)
 end subroutine gom_plus_read_dump
 
+! --------------------------------------------------------------
+! Make the filename for the gom_plus_dump
+! --------------------------------------------------------------
+subroutine gom_plus_make_filename(kset, cfilename)
+
+integer(kind=jpim), intent(in) :: kset
+character(len=*), intent(out)  :: cfilename
+
+write(cfilename,'("gom_plus_dump_pe",i4.4,"_set",i5.5)') myproc, kset
+
+end subroutine gom_plus_make_filename
+ 
 ! --------------------------------------------------------------
 ! Zero all fields in a gom_plus
 ! --------------------------------------------------------------
@@ -1492,7 +1536,6 @@ real(kind=jprb) :: zhook_handle
 if (lhook) call dr_hook('gom_plus_zero',0,zhook_handle)
 
 gp%store_sfc=0.0_jprb
-gp%es=0.0_jprb
 gp%store_ua0=0.0_jprb
 gp%store_ua1=0.0_jprb
 gp%store_ppm=0.0_jprb

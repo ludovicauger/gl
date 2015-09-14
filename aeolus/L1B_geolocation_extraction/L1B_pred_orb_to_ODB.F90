@@ -37,7 +37,7 @@ program L1B_pred_orb_to_ODB
        Delete_L1B_HDR_DataStructure, Delete_L1B_BRC_DataStructure
   USE DataSetDescriptor, only: get_nr_of_dataset_records
   USE EE_CFI_DataTypes, only: DateTime_1_after_or_eq_2, IntAus, &
-       IntAul, GetIntAus, GetIntAuc, CheckWithinTimeRange, &
+       IntAul, GetIntAus, GetIntAuc, &
        DateTimeType, DateTime2String, missing_indicator_IntAl, &
        missing_indicator_FAdoxy, IntAl, missing_IntAl, &
        Get_Date_from_DateTime, &

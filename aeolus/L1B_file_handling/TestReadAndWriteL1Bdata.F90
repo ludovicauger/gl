@@ -15,6 +15,7 @@ program TestReadAndWriteL1Bdata
   !  02-Nov-2012 J. de Kloe  remove unused use imports
   !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !  03-Mar-2015 J. de Kloe  adapt to changed DSD list in L1B v6.04
+  !  25-Jun-2015 J. de Kloe  bugfix in handling of CAL and MieCorePars DSRs
   !
   !  #]
   !  #[ Modules used
@@ -66,6 +67,9 @@ program TestReadAndWriteL1Bdata
   character(len=maxlen_file_name) :: HBEfilename
   character(len=maxlen_file_name) :: RDBfilename
   character(len=maxlen_file_name) :: DCMZfilename
+
+  logical :: UseMieCorePars, UseCal
+
   ! for debugging only
   !character(len=25) :: prefix
   !  #]
@@ -146,6 +150,12 @@ program TestReadAndWriteL1Bdata
 
      ! read all datablocks
      print *,"Reading L1B file, BRC = ",iBRC
+     UseMieCorePars = .true.
+     UseCal = .true.
+     if (iBRC .gt. 1) then
+        UseMieCorePars = .false.
+        UseCal = .false.
+     end if
      call ReadL1Bfile(L1B_Headers, trim(path_and_filename), error_flag, &
                       L1B             = L1B(iBRC),      &
                       Which_DSR       = iBRC,           &
@@ -154,8 +164,8 @@ program TestReadAndWriteL1Bdata
                       ReadPCD         = .true., &
                       ReadGWD         = .true., &
                       ReadMeas        = .true., &
-                      ReadMieCorePars = .true., &
-                      ReadCal         = .true., &
+                      ReadMieCorePars = UseMieCorePars, &
+                      ReadCal         = UseCal, &
                       ReadUS          = .true., &
                       ReadWV          = .true.   )
      IF (error_flag .ne. no_error) &

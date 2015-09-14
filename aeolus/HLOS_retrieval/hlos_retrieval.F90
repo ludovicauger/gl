@@ -182,6 +182,8 @@ module HLOS_retrieval
   ! 06-Feb-2015 M. Rennie   Pass freq_to_wind_factor to Rayleigh processing
   ! 17-Mar-2015 M. Rennie   Set hlos_error estimate > max_hlos_error to missing
   ! 13-May=2015 M. Rennie   Include radiometric gain in Mie error estimates
+  ! 25-Jun-2015 J. de Kloe  change some prints into logmsg calls and
+  !                         make some logmsg calls less verbose
   !
   !  #]
   !  #[ Modules used:
@@ -1639,7 +1641,7 @@ contains
 
           write(id_str,*,err=998) WD_RayleighWindResult%wind_result_id
           write(rangebin_str,*,err=999) r
-          call logmsg(log_progress,"processing Rayleigh wind result id nr. "//&
+          call logmsg(log_info,"processing Rayleigh wind result id nr. "//&
                trim(adjustl(id_str))//" for bin "//&
                trim(adjustl(rangebin_str)))
 
@@ -2629,6 +2631,9 @@ contains
     TYPE(WD_MieWindResultType), pointer :: WD_MieWindResult
     type(Mie_Core_Pars_Type), pointer :: mcpars
 
+    character(len=35)                 :: rangebin_str
+    character(len=35)                 :: id_str
+    
     ! init
     error_flag = no_error
     nullify(WD_MieWindResult)
@@ -2694,10 +2699,12 @@ contains
           if (WD_MieWindResult%which_range_bin .ne. r) &
                goto 111 ! end_of_wind_result_loop
 
-          IF (scientific_debug) THEN
-            print *,"processing Mie wind result id nr. ",&
-                 WD_MieWindResult%wind_result_id," for bin ",r
-          END IF
+          write(id_str,*,err=998) WD_MieWindResult%wind_result_id
+          write(rangebin_str,*,err=999) r
+          call logmsg(log_info,"processing Mie wind result id nr. "//&
+                trim(adjustl(id_str))//" for bin "//&
+               trim(adjustl(rangebin_str)))
+          
           ! compose the weights array for this accumulation
           meas_loop1: DO m=1,N_Meas_in_Group
              m_in_group = WorkingData%Mie_Group_Results(mie_group_nr)%&
@@ -3467,6 +3474,18 @@ contains
                spectrometer_count_Mie_alt_bin,spectrometer_count_Mie_int_ref,&
                spacecraft_los_velocity_meas,weights)
 
+    return
+    
+998 call logmsg(log_error,"ERROR in Process_Mie_Observations: "//&
+         "could not convert integer wind_result_id to string")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in Process_Mie_Observations: "//&
+         "could not convert integer r to string")
+    error_flag = error_programming
+    return
+    
   end subroutine Process_Mie_Observations
     !  #]
   subroutine determine_vcog(WorkingData, L2B_AuxPar, error_flag)

@@ -13,4 +13,5 @@ CREATE VIEW robhdr_screen_conv AS
          anemoht@conv,                 // r/o
   FROM   index, hdr, conv
   WHERE	 kset = $kset
+ ORDERBY seqno
 ;

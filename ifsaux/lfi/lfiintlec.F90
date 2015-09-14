@@ -36,7 +36,7 @@ CALL LFILEC_MT64                                 &
 
 KTAB       = INT (      ITAB, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFIINTLEC_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE LFIINTLEC64                        &
@@ -58,7 +58,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFIINTLEC_MT64                                 &
 &           (LFI, KREP, KNUMER, CDNOMA, KTAB, KLONG)
 
-END SUBROUTINE
+END SUBROUTINE LFIINTLEC64
 
 SUBROUTINE LFIINTLEC                          &
 &           (KREP, KNUMER, CDNOMA, KTAB, KLONG)
@@ -79,7 +79,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFIINTLEC_MT                                  &
 &           (LFI, KREP, KNUMER, CDNOMA, KTAB, KLONG)
 
-END SUBROUTINE
+END SUBROUTINE LFIINTLEC
 
 SUBROUTINE LFIINTLEC_MT                            &
 &           (LFI, KREP, KNUMER, CDNOMA, KTAB, KLONG)
@@ -107,7 +107,7 @@ CALL LFIINTLEC_MT64                                 &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFIINTLEC_MT
 
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  

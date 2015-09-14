@@ -1,12 +1,12 @@
-SUBROUTINE CPUTQYS (YDGMV, KPROMA, KSTART, KPROF, KFLEV, PDT, KPGFL,&
+SUBROUTINE CPUTQYS(YDDIMV,YDGMV, KPROMA, KSTART, KPROF, KFLEV, PDT, KPGFL,&
  !  Pointeurs
- & KSLB1U9,KSLB1V9,KSLB1T9,KSLB1GFL9, &
+ & KSLB1U9,KSLB1V9,KSLB1T9,KSLB1GFL9,&
  !  Variables 2D Input
  & PTENDH, PTENDQ, PTENDU, PTENDV,&
  & PCP0, PDELP0, PTT0, PUT0, PVT0,&
  & PCP9, PDELP9, PTT9, PUT9, PVT9,&
  !  Variables 2D In/Out
- & PB1, PGMVT1, PGFLT1, &
+ & PB1, PGMVT1, PGFLT1,&
  !  Variables 2D Out
  & PFDIS)
 
@@ -47,13 +47,14 @@ SUBROUTINE CPUTQYS (YDGMV, KPROMA, KSTART, KPROF, KFLEV, PDT, KPGFL,&
 !     --------------
 !      26/04/10 Y.Bouteloup (Only one call to cputqys in mf_phys)
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !  ----------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LSLAG, LTWOTL
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : RG, RCPD, RCPV
 USE YOM_YGFL , ONLY : YGFL
 USE PTRSLB1  , ONLY : YRPTRSLB1
@@ -62,6 +63,7 @@ USE PTRSLB1  , ONLY : YRPTRSLB1
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -113,7 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPUTQYS',0,ZHOOK_HANDLE)
 ASSOCIATE(NDIM1=>YGFL%NDIM1, NUMFLDS=>YGFL%NUMFLDS, YQ=>YGFL%YQ, &
- & NFLSA=>YRDIMV%NFLSA, &
+ & NFLSA=>YDDIMV%NFLSA, &
  & YT1=>YDGMV%YT1, &
  & NFLDSLB1=>YRPTRSLB1%NFLDSLB1)
 !  ----------------------------------------------------------------------

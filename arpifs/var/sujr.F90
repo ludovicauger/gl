@@ -1,4 +1,4 @@
-SUBROUTINE SUJR
+SUBROUTINE SUJR(YDMP)
 
 !**** *SUJR* - Routine to initialize cost function common - YOMCOSJR
 
@@ -39,18 +39,20 @@ SUBROUTINE SUJR
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      V. Guidard    01-Apr-2004 bugfix on FUVB
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMMP    , ONLY : TMP
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LELAM
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 USE YEMCOSJR , ONLY : FUVB     ,FUVBSEL
-USE YOMMP    , ONLY : YRMP
 !!USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
+TYPE(TMP)  , INTENT(INOUT) :: YDMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -60,7 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -----------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJR',0,ZHOOK_HANDLE)
-ASSOCIATE(NPSP=>YRMP%NPSP)
+ASSOCIATE(NPSP=>YDMP%NPSP)
 FSPALT(:,:,:)=0.0_JPRB
 IF (NPSP == 1) FSPSUR(:,:)=0.0_JPRB
 

@@ -1,4 +1,4 @@
-SUBROUTINE GRID_NEAREST( LDtransform)
+SUBROUTINE GRID_NEAREST(YDGEOMETRY, LDTRANSFORM)
   
 !**** *GRID_NEAREST* - FIND NEAREST GRID-POINT
 
@@ -30,13 +30,12 @@ SUBROUTINE GRID_NEAREST( LDtransform)
 !     01-Feb-2011  G.Mozdzynski OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
   USE PARKIND1 , ONLY : JPIM, JPRB
   USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
   USE YOMDB
   USE YOMOBS
   USE YOMMP0   , ONLY : NPROC, MYPROC, NGPSET2PE, N_REGIONS_NS, N_REGIONS
-  USE YOMMP    , ONLY : YRMP
-  USE YOMGEM   , ONLY : YRGEM
   USE YOMLEG   , ONLY : YRCSGLEG
   USE YOMCST   , ONLY : RPI, RA
   USE YOMNUMC  , ONLY : RDEGREE, RADIANS
@@ -46,18 +45,19 @@ SUBROUTINE GRID_NEAREST( LDtransform)
   IMPLICIT NONE
   
   
-  LOGICAL,INTENT(IN)              :: LDtransform
+TYPE(GEOMETRY), INTENT(IN)     :: YDGEOMETRY
+  LOGICAL,INTENT(IN)              :: LDTRANSFORM
   
 #include "getdb.h"
 #include "putdb.h"
   
   REAL(KIND=JPRB),    PARAMETER   :: ZMAX_DIST = 9999999.0_JPRB
   
-  INTEGER(KIND=JPIM)              :: nb_rows
-  REAL(KIND=JPRB),    allocatable :: PLATOBS(:)
-  REAL(KIND=JPRB),    allocatable :: PLONOBS(:)
-  REAL(KIND=JPRB),    allocatable :: KSEQNO(:)
-  REAL(KIND=JPRB),    allocatable :: POB_DIST_TO_GP(:)
+  INTEGER(KIND=JPIM)              :: NB_ROWS
+  REAL(KIND=JPRB),    ALLOCATABLE :: PLATOBS(:)
+  REAL(KIND=JPRB),    ALLOCATABLE :: PLONOBS(:)
+  REAL(KIND=JPRB),    ALLOCATABLE :: KSEQNO(:)
+  REAL(KIND=JPRB),    ALLOCATABLE :: POB_DIST_TO_GP(:)
     
   REAL(KIND=JPRB)                 :: ZLAT,ZLON,ZD,ZDPISNL
   INTEGER(KIND=JPIM)              :: IGPTOT(NPROC)
@@ -89,40 +89,40 @@ SUBROUTINE GRID_NEAREST( LDtransform)
 #include "openmp_obs.h"
   
   IF (LHOOK) CALL DR_HOOK('GRID_NEAREST',0,ZHOOK_HANDLE)
-ASSOCIATE(NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
- & NFRSTLAT=>YRMP%NFRSTLAT, NLSTLAT=>YRMP%NLSTLAT, &
- & NPTRFRSTLAT=>YRMP%NPTRFRSTLAT, NSTA=>YRMP%NSTA, NONL=>YRMP%NONL)
+ASSOCIATE(NLOENG=>YDGEOMETRY%YRGEM%NLOENG, NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT, &
+ & NFRSTLAT=>YDGEOMETRY%YRMP%NFRSTLAT, NLSTLAT=>YDGEOMETRY%YRMP%NLSTLAT, &
+ & NPTRFRSTLAT=>YDGEOMETRY%YRMP%NPTRFRSTLAT, NSTA=>YDGEOMETRY%YRMP%NSTA, NONL=>YDGEOMETRY%YRMP%NONL)
    
-  CALL GETDB('GRID_DISTRIBUTE',0, nb_rows, INFO, 0, ZINFO, 0, &
+  CALL GETDB('GRID_DISTRIBUTE',0, NB_ROWS, INFO, 0, ZINFO, 0, &
        & -1, -1, -1, -1, -1, -1)
   
-  if (nb_rows > 0 ) then
-     ALLOCATE(PLATOBS(nb_rows))
-     ALLOCATE(PLONOBS(nb_rows))
-     ALLOCATE(KSEQNO(nb_rows))
-     ALLOCATE(POB_DIST_TO_GP(nb_rows))
+  IF (NB_ROWS > 0 ) THEN
+     ALLOCATE(PLATOBS(NB_ROWS))
+     ALLOCATE(PLONOBS(NB_ROWS))
+     ALLOCATE(KSEQNO(NB_ROWS))
+     ALLOCATE(POB_DIST_TO_GP(NB_ROWS))
      
-     if (LDtransform) then
-        do jobs=1,nb_rows
-           PLATOBS(jobs) = DEG2RAD(ROBHDR(jobs, MDBLAT))
-           PLONOBS(jobs) = DEG2RAD(ROBHDR(jobs, MDBLON))
-        end do
-     else
-        do jobs=1,nb_rows
-           PLATOBS(jobs) = ROBHDR(jobs, MDBLAT)
-           PLONOBS(jobs) = ROBHDR(jobs, MDBLON)
-        end do
-     end if
-     do jobs=1,nb_rows
-        KSEQNO(jobs)  = ROBHDR(jobs, MDBONM)
-     enddo
-  end if
+     IF (LDTRANSFORM) THEN
+        DO JOBS=1,NB_ROWS
+           PLATOBS(JOBS) = DEG2RAD(ROBHDR(JOBS, MDBLAT))
+           PLONOBS(JOBS) = DEG2RAD(ROBHDR(JOBS, MDBLON))
+        END DO
+     ELSE
+        DO JOBS=1,NB_ROWS
+           PLATOBS(JOBS) = ROBHDR(JOBS, MDBLAT)
+           PLONOBS(JOBS) = ROBHDR(JOBS, MDBLON)
+        END DO
+     END IF
+     DO JOBS=1,NB_ROWS
+        KSEQNO(JOBS)  = ROBHDR(JOBS, MDBONM)
+     ENDDO
+  END IF
      
      !*AFwrite(0,*) ' grid_nearest minlat,maxlat ', minval(PLATOBS(:)),maxval(PLATOBS(:)), &
      !*AF           ' minlon, maxlon ', minval(PLONOBS(:)), maxval(PLONOBS(:)),            &
      !*AF           ' minseqno, maxseqno ', minval(KSEQNO(:)), maxval(KSEQNO(:))
      
-  OB_COUNT(MYPROC)=nb_rows
+  OB_COUNT(MYPROC)=NB_ROWS
   
   IGPTOT(MYPROC)=NGPTOT
   
@@ -150,7 +150,7 @@ ASSOCIATE(NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
      IOB_COUNT_DIM=OB_COUNT(MYPROC)
   ENDIF
   
-  if (nb_rows > 0) then   
+  IF (NB_ROWS > 0) THEN   
      ALLOCATE(ZOB_DIST(IOB_COUNT_DIM,NPROC))
      ALLOCATE(IOB_TO(IOB_COUNT_DIM,NPROC))
      ALLOCATE(IOB_JROF(IOB_COUNT_DIM,NPROC))
@@ -261,7 +261,7 @@ ASSOCIATE(NLOENG=>YRGEM%NLOENG, NGPTOT=>YRGEM%NGPTOT, &
      DEALLOCATE(KSEQNO)
      DEALLOCATE(POB_DIST_TO_GP)
      CALL PUTDB('GRID_DISTRIBUTE', 0, IRET, INFO, 0, ZINFO, 0)
-  end if
+  END IF
   !write(0,*) nb_rows,'myproc  distribid, gp_dist, gp_number, distribtype'
   !do JOBS=1, nb_rows
   !  write(0,*) myproc, ': ', ROBHDR(JOBS,MDB_DISTRIBID_AT_HDR), &

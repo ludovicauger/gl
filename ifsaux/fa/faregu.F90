@@ -461,7 +461,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FAREGU_MT64
 
 
 
@@ -484,7 +484,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAREGU_MT64                           &
 &           (FA, KNUMER, CDCLEF, KVAL, KOPT)
 
-END SUBROUTINE
+END SUBROUTINE FAREGU64
 
 SUBROUTINE FAREGU                      &
 &           (KNUMER, CDCLEF, KVAL, KOPT)
@@ -504,7 +504,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAREGU_MT                             &
 &           (FA, KNUMER, CDCLEF, KVAL, KOPT)
 
-END SUBROUTINE
+END SUBROUTINE FAREGU
 
 SUBROUTINE FAREGU_MT                       &
 &           (FA, KNUMER, CDCLEF, KVAL, KOPT)
@@ -536,7 +536,7 @@ IF (KOPT==0) THEN
   KVAL       = INT (      IVAL, JPLIKM)
 ENDIF
 
-END SUBROUTINE
+END SUBROUTINE FAREGU_MT
 
 !INTF KNUMER        IN                                                                 
 !INTF CDCLEF        IN                                                                 

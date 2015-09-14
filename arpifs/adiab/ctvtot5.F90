@@ -1,4 +1,4 @@
-SUBROUTINE CTVTOT5(KSTART,KPROF,PT,PQ)
+SUBROUTINE CTVTOT5(YDGEOMETRY,KSTART,KPROF,PT,PQ)
 
 !**** *CTVTOT5* - Computes T from 'TV' (TV defined as RT/Rd)
 !                 Trajectory
@@ -40,22 +40,23 @@ SUBROUTINE CTVTOT5(KSTART,KPROF,PT,PQ)
 !     --------------
 !        Original : 01-01-29 (after CTVTOT)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCST   , ONLY : RD, RV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(YRDIM%NPROMA,YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(YRDIM%NPROMA,YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 
 !     ------------------------------------------------------------------
 
@@ -66,8 +67,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CTVTOT5',0,ZHOOK_HANDLE)
-ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
- & NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
+ & NFLEVG=>YDDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES T FROM 'TV'
@@ -84,6 +86,7 @@ DO JLEV = 1, NFLEVG
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CTVTOT5',1,ZHOOK_HANDLE)
 END SUBROUTINE CTVTOT5

@@ -28,8 +28,8 @@ USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMLUN    , ONLY : NULOUT, NULNAM
 USE YOMSATS   , ONLY : SATREO3GRP_TABLE, NSATREO3GRP
-USE VARBC_PRED, ONLY : NPREDCS_TO3, NQCPARMS
-USE VARBC_TABLE,ONLY : CSTART_MODE
+USE VARBC_PRED, ONLY : JPMXNPARAM
+USE VARBC_TABLE,ONLY : CSTART_MODE, JPMXNQCPARMS
 USE YOMDB
 
 IMPLICIT NONE
@@ -81,17 +81,14 @@ INTEGER(KIND=JPIM), PARAMETER :: JPMXNS = 100   ! max number of sat/sensor/varno
 TYPE(TYPE_SENSORS) :: YSENSORS(1:JPMXNS)
 
 INTEGER(KIND=JPIM), PARAMETER :: JPMXNL = 67    ! max number of layers per instrument
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNP = SIZE(NPREDCS_TO3) ! max number of parameters per group
+
 
 INTEGER(KIND=JPIM), PARAMETER :: JCONFIG_OPER = 15  ! max number of retrievals in operations 
                                                     ! (i.e. distinct combination sat/sens/varno)
 INTEGER(KIND=JPIM), PARAMETER :: JCONFIG_MACC = 29  ! max number of retrievals in MACC
                                                     ! (i.e. distinct combination sat/sens/varno)
-
 ! jconfig = max number of retrievals in Ops and MACC (distinct combination sat/sens/varno)
 INTEGER(KIND=JPIM), PARAMETER :: JCONFIG = JCONFIG_OPER + JCONFIG_MACC 
-
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNQC = NQCPARMS ! max number of quality control parameters
 
 ! Table for settings by instrument
 ! --------------------------------
@@ -104,11 +101,11 @@ TYPE TYPE_CONFIG
   REAL(KIND=JPRB)    :: PRESS_TOP(JPMXNL) ! layer top edge
   REAL(KIND=JPRB)    :: PRESS_BOTTOM(JPMXNL) ! layer bottom edge
   INTEGER(KIND=JPIM) :: NPARAM            ! number of parameters
-  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNP)   ! list of predictors
-  LOGICAL            :: LLCONST(JPMXNP)   ! flags for constant parameters
-  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNP)   ! a priori parameter values
+  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNPARAM)   ! list of predictors
+  LOGICAL            :: LLCONST(JPMXNPARAM)   ! flags for constant parameters
+  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNPARAM)   ! a priori parameter values
   REAL(KIND=JPRB)    :: DFGDEP(JPMXNL)    ! histogram range, for estimating the mode
-  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQC)  ! quality control parameters
+  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQCPARMS)  ! quality control parameters
   INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
   INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
   LOGICAL            :: LRESET            ! flag to reset parameters
@@ -1416,10 +1413,10 @@ SUBROUTINE GET_PREDICTORS (CDKEY, KNPARAM, &
 CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
 INTEGER(KIND=JPIM), INTENT(OUT) :: KNPARAM, KCSTART
 LOGICAL           , INTENT(OUT) :: LDRESET
-INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNP)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNP)
+INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
-REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQC)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQCPARMS)
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
 
@@ -1440,7 +1437,7 @@ IF (IERR==0) THEN
       KPREDCS(1:KNPARAM) = YCONFIG(JS)%NPREDCS(1:KNPARAM)
       PPARAMS(1:KNPARAM) = YCONFIG(JS)%ZPARAMS(1:KNPARAM) 
       KCSTART           = YCONFIG(JS)%NCSTART
-      PQCPARMS(1:JPMXNQC)= YCONFIG(JS)%QCPARMS(1:JPMXNQC)
+      PQCPARMS(1:JPMXNQCPARMS)= YCONFIG(JS)%QCPARMS(1:JPMXNQCPARMS)
       LDRESET           = YCONFIG(JS)%LRESET
       DO JL = 1, YCONFIG(JS)%NLAYERS 
         IF (JL==ILAYER) THEN
@@ -1550,9 +1547,9 @@ DO JG = 1, KNG
 ! Cycle if the top and bottom pressures of a layer are negative in ODB.
           IF (ROBODY(JLEV,MDBPRL) < 0. .OR. ROBODY(JLEV,MDBPPP) < 0.) CYCLE
 
-          III=MINLOC(ABS(ROBODY(JLEV,MDBPPP)-YCONFIG(IINST)%PRESS_TOP(:)))
+          III=MINLOC(ABS(ROBODY(JLEV,MDBPPP)-YCONFIG(IINST)%PRESS_TOP(1:YCONFIG(IINST)%NLAYERS)))
           IMINLOC_PTOP(1:YCONFIG(IINST)%NLAYERS)= III(1)
-          III=MINLOC(ABS(ROBODY(JLEV,MDBPRL)-YCONFIG(IINST)%PRESS_BOTTOM(:)))
+          III=MINLOC(ABS(ROBODY(JLEV,MDBPRL)-YCONFIG(IINST)%PRESS_BOTTOM(1:YCONFIG(IINST)%NLAYERS)))
           IMINLOC_PBOT(1:YCONFIG(IINST)%NLAYERS)= III(1)
           IMINLOC=MIN(IMINLOC_PTOP(1),IMINLOC_PBOT(1))
 
@@ -1582,11 +1579,11 @@ DO JG = 1, KNG
 !         iminloc_pbot(1:yconfig(iinst)%nlayers)= &
 !             &  minloc(abs(ROBODY(jlev,MDBPRL)-yconfig(iinst)%press_bottom(:)))
 
-          III=MINLOC(ABS(ROBODY(JLEV,MDBPPP)-YCONFIG(IINST)%PRESS_TOP(:)))
+          III=MINLOC(ABS(ROBODY(JLEV,MDBPPP)-YCONFIG(IINST)%PRESS_TOP(1:YCONFIG(IINST)%NLAYERS)))
 
           IMINLOC_PTOP(1:YCONFIG(IINST)%NLAYERS)= III(1)
 
-          III=MINLOC(ABS(ROBODY(JLEV,MDBPRL)-YCONFIG(IINST)%PRESS_BOTTOM(:)))
+          III=MINLOC(ABS(ROBODY(JLEV,MDBPRL)-YCONFIG(IINST)%PRESS_BOTTOM(1:YCONFIG(IINST)%NLAYERS)))
 
           IMINLOC_PBOT(1:YCONFIG(IINST)%NLAYERS)= III(1)
 

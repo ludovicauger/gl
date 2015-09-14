@@ -33,4 +33,5 @@ CREATE VIEW robody_screen AS
 	     lores,                        // possibly updated
  FROM   index, hdr, body, update[1], errstat
   WHERE	 kset = $kset
+ ORDERBY seqno
 ;

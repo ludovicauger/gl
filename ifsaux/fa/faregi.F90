@@ -382,7 +382,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FAREGI_MT64
 
 
 
@@ -404,7 +404,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAREGI_MT64                   &
 &           (FA, CDCLEF, KVAL, KOPT)
 
-END SUBROUTINE
+END SUBROUTINE FAREGI64
 
 SUBROUTINE FAREGI              &
 &           (CDCLEF, KVAL, KOPT)
@@ -423,7 +423,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAREGI_MT                     &
 &           (FA, CDCLEF, KVAL, KOPT)
 
-END SUBROUTINE
+END SUBROUTINE FAREGI
 
 SUBROUTINE FAREGI_MT               &
 &           (FA, CDCLEF, KVAL, KOPT)
@@ -452,7 +452,7 @@ IF (KOPT==0) THEN
   KVAL       = INT (      IVAL, JPLIKM)
 ENDIF
 
-END SUBROUTINE
+END SUBROUTINE FAREGI_MT
 
 !INTF CDCLEF        IN                                                                 
 !INTF KVAL          INOUT IN_IF=KOPT==1                  OUT_IF=KOPT==0                

@@ -51,7 +51,7 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: MLNSET(:)
 !!INTEGER_M,ALLOCATABLE:: MABNOB(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: MMXBDY(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: MTSLSET(:)
-
+INTEGER(KIND=JPIM),ALLOCATABLE:: MMAPOMM(:,:)  ! AJGDB pre-OOPS: step 1 add new global (yuck); step 2 turn ecset into an object
 INTEGER(KIND=JPIM) :: NSETOT
 
 !     ------------------------------------------------------------------

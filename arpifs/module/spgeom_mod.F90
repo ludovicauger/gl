@@ -2,10 +2,11 @@ MODULE SPGEOM_MOD
 
 ! Module for spectral geometry structures.
 
+USE TYPE_SPGEOM, ONLY : TSPGEOM,YSPGEOM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMGEM   , ONLY : YRGEM
-USE YOMDIM   , ONLY : YRDIM
+USE YOMGEM   , ONLY : TGEM
+USE YOMDIM   , ONLY : TDIM
 USE YOMLAP   , ONLY : YRLAP
 USE YOMLUN   , ONLY : NULOUT
 USE YEMGEO   , ONLY : YREGEO
@@ -16,38 +17,39 @@ USE YOMCT0   , ONLY : LELAM, LALLOPR
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-
 SAVE
 
-! GMR     : coefficients for spectral multiplication by GM.
-! SCGMAP  : coefficients for multiplication by (GM**2) in spectral space (global model).
-! ESCGMAP : coefficients for multiplication by (GM**2) in spectral space (LAM model).
+!!! GMR     : coefficients for spectral multiplication by GM.
+!!! SCGMAP  : coefficients for multiplication by (GM**2) in spectral space (global model).
+!!! ESCGMAP : coefficients for multiplication by (GM**2) in spectral space (LAM model).
+!!
+!!TYPE, PUBLIC :: TSPGEOM
+!!REAL(KIND=JPRB),ALLOCATABLE :: GMR(:,:)
+!!REAL(KIND=JPRB),ALLOCATABLE :: SCGMAP(:,:)
+!!REAL(KIND=JPRB) :: ESCGMAP(3)
+!!END TYPE TSPGEOM
+!!
+!!TYPE(TSPGEOM), POINTER :: YSPGEOM => NULL()
 
-TYPE :: TSPGEOM
-REAL(KIND=JPRB),ALLOCATABLE :: GMR(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: SCGMAP(:,:)
-REAL(KIND=JPRB) :: ESCGMAP(3)
-END TYPE TSPGEOM
-
-TYPE(TSPGEOM), POINTER :: YSPGEOM => NULL()
-
-!     ------------------------------------------------------------------
 
 CONTAINS
 
-SUBROUTINE SUSPGEOM
+SUBROUTINE SUSPGEOM(YDGEOMETRY)
 
 !--------------------------------------------------------------------------
 ! Sets-up and allocates spectral geometry structures
 !--------------------------------------------------------------------------
 
+USE TYPE_GEOMETRY , ONLY : GEOMETRY
 IMPLICIT NONE
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGEOM',0,ZHOOK_HANDLE)
-ASSOCIATE(NSPEC=>YRDIM%NSPEC)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NSPEC=>YDDIM%NSPEC)
 ! ----------------------------------------------------------------------
 
 !*       1.    ALLOCATION OF ARRAYS.
@@ -64,12 +66,13 @@ IF (LLP) WRITE(NULOUT,"(1X,'ARRAY ',A10,' DECLARED  ',8I8)") 'SCGMAP   ',SIZE(YS
 !              -------------------------
 
 IF (.NOT. LELAM) THEN
-  CALL SUSPGM(NULOUT,YSPGEOM%GMR(1,1),YSPGEOM%GMR(1,2))
-  CALL SUSMAP(NULOUT,YSPGEOM%SCGMAP(1,1),YSPGEOM%SCGMAP(1,2),YSPGEOM%SCGMAP(1,3))
+  CALL SUSPGM(YDGEOMETRY,NULOUT,YSPGEOM%GMR(1,1),YSPGEOM%GMR(1,2))
+  CALL SUSMAP(YDGEOMETRY,NULOUT,YSPGEOM%SCGMAP(1,1),YSPGEOM%SCGMAP(1,2),YSPGEOM%SCGMAP(1,3))
 ELSE
   CALL SUESMAP(NULOUT,YSPGEOM%ESCGMAP(1),YSPGEOM%ESCGMAP(2),YSPGEOM%ESCGMAP(3))
 ENDIF
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGEOM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPGEOM
@@ -78,7 +81,7 @@ END SUBROUTINE SUSPGEOM
 ! Inner subroutines
 ! ----------------------------------------------------------------------
 
-SUBROUTINE SUSMAP(KULOUT,PD,PE,PF)
+SUBROUTINE SUSMAP(YDGEOMETRY,KULOUT,PD,PE,PF)
 
 !**** *SUSMAP*   - Initialisation of coefficients allowing spectral
 !                  multiplication by GM**2 (GM is the map factor).
@@ -105,14 +108,17 @@ SUBROUTINE SUSMAP(KULOUT,PD,PE,PF)
 !    Author.
 !    -------
 !      K. YESSAD: OCTOBER 1993.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE TYPE_GEOMETRY , ONLY : GEOMETRY
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(YRDIM%NSPEC) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(YRDIM%NSPEC) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF(YRDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(YDGEOMETRY%YRDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(YDGEOMETRY%YRDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF(YDGEOMETRY%YRDIM%NSPEC) 
 
 !     ------------------------------------------------------------------
 
@@ -121,7 +127,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSMAP',0,ZHOOK_HANDLE)
-ASSOCIATE(RSTRET=>YRGEM%RSTRET)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(RSTRET=>YDGEM%RSTRET)
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PD,PE,PF.
@@ -136,14 +143,15 @@ ZB=0.5_JPRB*(RSTRET-1.0_JPRB/RSTRET)
 ZA2=ZA*ZA
 ZB2=ZB*ZB
 Z2AB=2.0_JPRB*ZA*ZB
-CALL SUGMRE(KULOUT,ZA2,Z2AB,ZB2,PD,PE,PF)
+CALL SUGMRE(YDGEOMETRY%YRDIM,KULOUT,ZA2,Z2AB,ZB2,PD,PE,PF)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSMAP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSMAP
 
-SUBROUTINE SUGMRE(KULOUT,PGMRA0,PGMRA1,PGMRA2,PD,PE,PF)
+SUBROUTINE SUGMRE(YDDIM,KULOUT,PGMRA0,PGMRA1,PGMRA2,PD,PE,PF)
 
 !**** *SUGMRE*   - Initialisation of coefficients allowing spectral
 !                  multiplication by a second-order polynomial of "mu"
@@ -171,28 +179,31 @@ SUBROUTINE SUGMRE(KULOUT,PGMRA0,PGMRA1,PGMRA2,PD,PE,PF)
 !    Author.
 !    -------
 !      K. YESSAD: APRIL 1994.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM , ONLY : TDIM
 IMPLICIT NONE
 
+TYPE(TDIM), INTENT(INOUT)    :: YDDIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMRA0 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMRA1 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMRA2 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(YRDIM%NSPEC) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(YRDIM%NSPEC) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF(YRDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(YDDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(YDDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF(YDDIM%NSPEC) 
 
 !      ----------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZEE(0:YRDIM%NSMAX+2)
+REAL(KIND=JPRB) :: ZEE(0:YDDIM%NSMAX+2)
 INTEGER(KIND=JPIM) :: ISE, ISE0, JMLOC, IM, JN
 REAL(KIND=JPRB) :: ZM2, ZN2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUGMRE',0,ZHOOK_HANDLE)
-ASSOCIATE(NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, &
+ASSOCIATE(NUMP=>YDDIM%NUMP, NSMAX=>YDDIM%NSMAX, &
  & MYMS=>YRLAP%MYMS, NSE0L=>YRLAP%NSE0L)
 !      ----------------------------------------------------------------
 
@@ -233,7 +244,7 @@ END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUGMRE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGMRE
 
-SUBROUTINE SUSPGM(KULOUT,PD,PE)
+SUBROUTINE SUSPGM(YDGEOMETRY,KULOUT,PD,PE)
 
 !**** *SUSPGM*   - Initialisation of coefficients allowing spectral
 !                  multiplication by the mapping factor M.
@@ -255,17 +266,20 @@ SUBROUTINE SUSPGM(KULOUT,PD,PE)
 !    Author.
 !    -------
 !        K. YESSAD: DEC 2003.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE TYPE_GEOMETRY , ONLY : GEOMETRY
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(YRDIM%NSPEC) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(YRDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(YDGEOMETRY%YRDIM%NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(YDGEOMETRY%YRDIM%NSPEC) 
 
 !      ----------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZEE(0:YRDIM%NSMAX+2)
+REAL(KIND=JPRB) :: ZEE(0:YDGEOMETRY%YRDIM%NSMAX+2)
 INTEGER(KIND=JPIM) :: ISE, ISE0, JMLOC, IM, JN
 REAL(KIND=JPRB) :: ZM2, ZN2
 REAL(KIND=JPRB) :: ZGMRA0 
@@ -274,8 +288,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGM',0,ZHOOK_HANDLE)
-ASSOCIATE(NUMP=>YRDIM%NUMP, NSMAX=>YRDIM%NSMAX, &
- & RSTRET=>YRGEM%RSTRET, &
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NUMP=>YDDIM%NUMP, NSMAX=>YDDIM%NSMAX, &
+ & RSTRET=>YDGEM%RSTRET, &
  & MYMS=>YRLAP%MYMS, NSE0L=>YRLAP%NSE0L)
 !      ----------------------------------------------------------------
 
@@ -310,6 +325,7 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPGEOM_MOD:SUSPGM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPGM

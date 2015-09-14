@@ -1,4 +1,4 @@
-SUBROUTINE SUPONG
+SUBROUTINE SUPONG(YDGEOMETRY)
 
 ! SUPONG - initialize sponge
 
@@ -54,22 +54,22 @@ SUBROUTINE SUPONG
 !   K. Yessad (Nov 2012): call GPHPRE.
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables.
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI, RG
 USE YOMCT0   , ONLY : LNHDYN, LTWOTL, LELAM
 USE YOMMP0   , ONLY : NPROC
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYNA  , ONLY : NPDVAR
 USE YOMRIP   , ONLY : YRRIP
 USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULNAM, NULOUT
-USE YOMPONG  , ONLY : NSPONGE, REPONBT, REPONTP, REPONTAU, REPONGF, &
+USE YOMPONG  , ONLY : NSPONGE, REPONBT, REPONTP, REPONTAU, REPONGF,&
  & REPONGH, RT_SPNG, RU_SPNG, RV_SPNG
 USE YOMSP    , ONLY : SPA3
 USE YOM_YGFL , ONLY : YGFL
@@ -80,28 +80,29 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: JLEV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZARG, ZPIS, ZTSTEP
 
-REAL(KIND=JPRB) :: ZQ     (YRDIMV%NFLEVG)  ! specific humidity q
-REAL(KIND=JPRB) :: ZL     (YRDIMV%NFLEVG)  ! specific mass of liquid water qw
-REAL(KIND=JPRB) :: ZI     (YRDIMV%NFLEVG)  ! specific mass of ice qi
-REAL(KIND=JPRB) :: ZRR    (YRDIMV%NFLEVG)  ! specific mass of rain qr
-REAL(KIND=JPRB) :: ZS     (YRDIMV%NFLEVG)  ! specific mass of snow qs
-REAL(KIND=JPRB) :: ZG     (YRDIMV%NFLEVG)  ! specific mass of graupel qg
-REAL(KIND=JPRB) :: ZPIF   (YRDIMV%NFLEVG)  ! pi at full levels
-REAL(KIND=JPRB) :: ZXYB   (YRDIMV%NFLEVG,YYTXYB%NDIM)  ! XYB structure
-REAL(KIND=JPRB) :: ZPD    (YRDIMV%NFLEVG)  ! NH pressure departure (depends on NPDVAR)
-REAL(KIND=JPRB) :: ZPPI   (YRDIMV%NFLEVG)  ! p/pi
-REAL(KIND=JPRB) :: ZR     (YRDIMV%NFLEVG)  ! R, resp. R*(pi/p) for NH
-REAL(KIND=JPRB) :: ZCP    (YRDIMV%NFLEVG)  ! cp
-REAL(KIND=JPRB) :: ZKAP   (YRDIMV%NFLEVG)  ! R/cp
-REAL(KIND=JPRB) :: ZALTF  (YRDIMV%NFLEVG)  ! full level altitude / geopotential
+REAL(KIND=JPRB) :: ZQ     (YDGEOMETRY%YRDIMV%NFLEVG)  ! specific humidity q
+REAL(KIND=JPRB) :: ZL     (YDGEOMETRY%YRDIMV%NFLEVG)  ! specific mass of liquid water qw
+REAL(KIND=JPRB) :: ZI     (YDGEOMETRY%YRDIMV%NFLEVG)  ! specific mass of ice qi
+REAL(KIND=JPRB) :: ZRR    (YDGEOMETRY%YRDIMV%NFLEVG)  ! specific mass of rain qr
+REAL(KIND=JPRB) :: ZS     (YDGEOMETRY%YRDIMV%NFLEVG)  ! specific mass of snow qs
+REAL(KIND=JPRB) :: ZG     (YDGEOMETRY%YRDIMV%NFLEVG)  ! specific mass of graupel qg
+REAL(KIND=JPRB) :: ZPIF   (YDGEOMETRY%YRDIMV%NFLEVG)  ! pi at full levels
+REAL(KIND=JPRB) :: ZXYB   (YDGEOMETRY%YRDIMV%NFLEVG,YYTXYB%NDIM)  ! XYB structure
+REAL(KIND=JPRB) :: ZPD    (YDGEOMETRY%YRDIMV%NFLEVG)  ! NH pressure departure (depends on NPDVAR)
+REAL(KIND=JPRB) :: ZPPI   (YDGEOMETRY%YRDIMV%NFLEVG)  ! p/pi
+REAL(KIND=JPRB) :: ZR     (YDGEOMETRY%YRDIMV%NFLEVG)  ! R, resp. R*(pi/p) for NH
+REAL(KIND=JPRB) :: ZCP    (YDGEOMETRY%YRDIMV%NFLEVG)  ! cp
+REAL(KIND=JPRB) :: ZKAP   (YDGEOMETRY%YRDIMV%NFLEVG)  ! R/cp
+REAL(KIND=JPRB) :: ZALTF  (YDGEOMETRY%YRDIMV%NFLEVG)  ! full level altitude / geopotential
 
-REAL(KIND=JPRB) :: ZPIH (0:YRDIMV%NFLEVG)  ! hydrostatic pressure pi on half levels
-REAL(KIND=JPRB) :: ZALTH(0:YRDIMV%NFLEVG)  ! half level altitude / geopotential
+REAL(KIND=JPRB) :: ZPIH (0:YDGEOMETRY%YRDIMV%NFLEVG)  ! hydrostatic pressure pi on half levels
+REAL(KIND=JPRB) :: ZALTH(0:YDGEOMETRY%YRDIMV%NFLEVG)  ! half level altitude / geopotential
 
 CHARACTER(LEN = 80) :: CLFMT
 
@@ -117,10 +118,11 @@ CHARACTER(LEN = 80) :: CLFMT
 
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPONG',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(YI=>YGFL%YI, YL=>YGFL%YL, YQ=>YGFL%YQ, &
- & NDGLG=>YRDIM%NDGLG, NMSMAX=>YRDIM%NMSMAX, NPROMA=>YRDIM%NPROMA, &
+ & NDGLG=>YDDIM%NDGLG, NMSMAX=>YDDIM%NMSMAX, NPROMA=>YDDIM%NPROMA, &
  & LSPT=>YRDIMF%LSPT, &
- & NFLEVG=>YRDIMV%NFLEVG, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
  & TSTEP=>YRRIP%TSTEP)
 ! -----------------------------------------------------------------------------
 
@@ -413,6 +415,7 @@ ENDIF
 
 ! -----------------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUPONG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPONG

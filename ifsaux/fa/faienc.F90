@@ -58,7 +58,7 @@ CALL FAIEN1_MT64 (FA,  KREP,   KNUMER, CDPREF, KNIVAU, CDSUFF, &
 
 IF (LHOOK) CALL DR_HOOK('FAIENC_MT',1,ZHOOK_HANDLE)
 
-END SUBROUTINE
+END SUBROUTINE FAIENC_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FAIENC64                                        &
@@ -84,7 +84,7 @@ CALL FAIENC_MT64                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &            LDCOSP)
 
-END SUBROUTINE
+END SUBROUTINE FAIENC64
 
 SUBROUTINE FAIENC                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
@@ -109,7 +109,7 @@ CALL FAIENC_MT                                                 &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &           LDCOSP)
 
-END SUBROUTINE
+END SUBROUTINE FAIENC
 
 SUBROUTINE FAIENC_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
@@ -141,7 +141,7 @@ CALL FAIENC_MT64                                               &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAIENC_MT
 
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  

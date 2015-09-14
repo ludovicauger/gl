@@ -221,6 +221,10 @@ module L2BP_module
   ! 13-Nov-2014 M. Rennie   Some updates for AMD screening
   ! 06-Feb-2015 M. Rennie   Use L1B laser wavelength since now reliable
   ! 13-May-2015 M. Rennie   Add radiometric gains to Working_Data
+  ! 03-Jun-2015 J. de Kloe  removed the last few *_is_available switches
+  ! 24-Jun-2015 J. de Kloe  less verbose: don't print out joborder and
+  !                         l2b_auxpar unless loglevel is DEBUG
+  ! 25-Jun-2015 J. de Kloe  bugfix in handling of CAL and MieCorePars DSRs
   !
   !  #]
   !  #[ modules used
@@ -491,11 +495,13 @@ contains
     call logmsg(log_progress,"Joborder file: "//&
          trim(filename_JobOrder)//" loaded")
 
-    ! do a test print of these settings
-    call Print_JobOrderData(JobOrderData,TaskNumber,&
-         "JobOrderData",error_flag)
-    IF (error_flag .ne. no_error) return
-
+    if (JobOrderData%Global_Configuration%Stdout_Log_Level .eq. 'DEBUG') then
+       ! do a test print of these settings
+       call Print_JobOrderData(JobOrderData,TaskNumber,&
+            "JobOrderData",error_flag)
+       IF (error_flag .ne. no_error) return
+    end if
+    
     ! copy items from the JobOrderData to the variables in the
     ! L2B_Proc_Settings module, so the processor will use them
     call Copy_JobOrderData_Items(JobOrderData,L2BP_Settings,&
@@ -536,11 +542,6 @@ contains
 
     !  #]
 
-    ! print the settings defined in Set_L2B_Proc_Settings
-    ! and any changed added to them by the command line options
-    call Print_L2B_Proc_Settings(L2BP_Settings,"L2BP_Settings",error_flag)
-    IF (error_flag .ne. no_error) return
-
     ! init all modules used by primary or preprocessing
     ! remind that this initialisation uses Stdout_Log_Level, Stderr_Log_Level
     ! and PartExt_Method as input so it must be called after determining 
@@ -560,6 +561,13 @@ contains
     ! We need at least one debug message for the FAT testing
     call logmsg(log_debug,"JobOrder loaded and initialisation was successfull")
 
+    if (L2BP_Settings%Stdout_Log_Level .eq. 'DEBUG') then
+       ! print the settings defined in Set_L2B_Proc_Settings
+       ! and any changed added to them by the command line options
+       call Print_L2B_Proc_Settings(L2BP_Settings,"L2BP_Settings",error_flag)
+       IF (error_flag .ne. no_error) return
+    end if
+    
     ! load RBC, CLM, CAL data files
     
     ! this routine loads the auxiliary data needed for primary processing
@@ -748,12 +756,12 @@ contains
     integer,                    intent(out)   :: error_flag
     TYPE(L1B_HDR_DataType), optional, intent(inout) :: L1B_Headers
     integer,                optional, intent(in)    :: iBRC
-    character(len=*), optional, intent(in)    :: L1B_filename ! without extension
-    logical,          optional, intent(in)    :: flag_init_only ! optional
+    character(len=*), optional, intent(in)  :: L1B_filename ! without extension
+    logical,          optional, intent(in)  :: flag_init_only ! optional
 
     ! local variables
 
-    logical :: do_init_only
+    logical :: do_init_only, UseCal, UseMieCorePars
 
     error_flag = no_error
 
@@ -776,6 +784,13 @@ contains
           return
        END IF
 
+       UseCal         = .true.
+       UseMieCorePars = .true.
+       if (iBRC .gt. 1) then
+          UseMieCorePars = .false.
+          UseCal = .false.
+       end if
+          
        IF (present(L1B_filename)) THEN
           ! read the L1B file
 
@@ -790,7 +805,7 @@ contains
                  L1B = L1B, Which_DSR =  iBRC, &
                  ReadHeaders=.false., ReadGeoloc=.true., ReadPCD=.true., & 
                  ReadGWD=.true., ReadMeas=.true., ReadUS=.true., &
-                 ReadWV=.true., ReadCal=.true.,ReadMieCorePars=.true.)
+                 ReadWV=.true., ReadCal=UseCal, ReadMieCorePars=UseMieCorePars)
           ! TODO:
           !     ReadAll=.true., ReadHeaders=.false.) 
           ! this does not yet work because ReadAll overwrites the ReadHeaders
@@ -835,8 +850,10 @@ contains
                 L1B%PCD_ADS         => DAS_L1B_BRCs(iBRC)%PCD_ADS
                 L1B%GWD_ADS         => DAS_L1B_BRCs(iBRC)%GWD_ADS
                 L1B%Meas_ADS        => DAS_L1B_BRCs(iBRC)%Meas_ADS
-                L1B%MieCorePars_ADS => DAS_L1B_BRCs(iBRC)%MieCorePars_ADS
-                L1B%Cal_ADS         => DAS_L1B_BRCs(iBRC)%Cal_ADS
+                if (UseMieCorePars) &
+                     L1B%MieCorePars_ADS => DAS_L1B_BRCs(iBRC)%MieCorePars_ADS
+                if (UseCal) &
+                     L1B%Cal_ADS         => DAS_L1B_BRCs(iBRC)%Cal_ADS
                 L1B%US_MDS          => DAS_L1B_BRCs(iBRC)%US_MDS
                 L1B%WV_MDS          => DAS_L1B_BRCs(iBRC)%WV_MDS
              ENDIF
@@ -950,9 +967,6 @@ contains
              !AMD_Headers = DAS_AMD_Headers(iAMD_file)
              ! make explicit what happens here:
              ! (see remark in aeolus_l2bp_import_L1B_Headers for details)
-             AMD_Headers%FH_is_available  = DAS_AMD_Headers(iAMD_file)%FH_is_available
-             AMD_Headers%MPH_is_available = DAS_AMD_Headers(iAMD_file)%MPH_is_available
-             AMD_Headers%SPH_is_available = DAS_AMD_Headers(iAMD_file)%SPH_is_available
              AMD_Headers%FH  => DAS_AMD_Headers(iAMD_file)%FH
              AMD_Headers%MPH => DAS_AMD_Headers(iAMD_file)%MPH
              AMD_Headers%SPH => DAS_AMD_Headers(iAMD_file)%SPH
@@ -2039,7 +2053,10 @@ contains
   subroutine Copy_L1B_Calib_to_WorkingData(L1B,&
                       L2B_AuxPar,WorkingData,error_flag)
     !  #[
-
+    ! make sure only DSR number 1 is used to retrieve this data
+    ! since there will be just a single DSR for this dataset
+    ! in any L1B file
+    
     TYPE(L1B_BRC_DataType), intent(in)    :: L1B         ! input
     TYPE(L2B_AuxPar_Type),  intent(in)    :: L2B_AuxPar  ! input
     TYPE(WorkingDataType),  target, &
@@ -3298,9 +3315,9 @@ contains
     ! init
     select case (channel)
     case(Mie_channel)
-       call logmsg(log_progress,"start of L2BP_primary for Mie channel...")
+       call logmsg(log_debug,"start of L2BP_primary for Mie channel...")
     case(Rayleigh_channel)
-       call logmsg(log_progress,"start of L2BP_primary for Rayleigh channel...")
+       call logmsg(log_debug,"start of L2BP_primary for Rayleigh channel...")
     case default
        call logmsg(log_progress,"ERROR at start of L2BP_primary: "//&
             "invalid channel number!")
@@ -3364,7 +3381,7 @@ contains
     !close(unit=WD_fileunit)
     !CALL free_lun(WD_fileunit)
 
-    call logmsg(log_progress,"end of L2BP_primary ...")
+    call logmsg(log_debug,"end of L2BP_primary ...")
 
     return
 

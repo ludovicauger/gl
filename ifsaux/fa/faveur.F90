@@ -136,7 +136,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FAVEUR_MT64
 
 
 
@@ -165,7 +165,7 @@ CALL FAVEUR_MT64                                               &
 &           (FA, KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
 &           KNARG4, KNARG5)
 
-END SUBROUTINE
+END SUBROUTINE FAVEUR64
 
 SUBROUTINE FAVEUR                                          &
 &           (KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
@@ -191,7 +191,7 @@ CALL FAVEUR_MT                                                 &
 &           (FA, KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
 &           KNARG4, KNARG5)
 
-END SUBROUTINE
+END SUBROUTINE FAVEUR
 
 SUBROUTINE FAVEUR_MT                                           &
 &           (FA, KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
@@ -234,7 +234,7 @@ KNARG3     = INT (    INARG3, JPLIKM)
 KNARG4     = INT (    INARG4, JPLIKM)
 KNARG5     = INT (    INARG5, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAVEUR_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

@@ -33,64 +33,19 @@ SUBROUTINE SWAP73
 !      R. El Khatib : 04-04-30 Aladin only
 !      B. Chapnik : 22-mar-06 phase w/ 30R2   
 !      M. Jidane  : 05-04-2006 - CY31 Phasing
+!      M. Fisher  : SPA7 no longer exists.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMDIMF  , ONLY : YRDIMF
-USE YOMSP    , ONLY : SPA3
-USE YOMSPJB  , ONLY : SPA7
-USE YOMCT0   , ONLY : LELAM
-USE YOMMP    , ONLY : YRMP
-USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB) :: ZZ(YRDIM%NSPEC2)
-
-INTEGER(KIND=JPIM) :: J, JLEV, JVAR
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SWAP73',0,ZHOOK_HANDLE)
-ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
- & NFD2D=>YRDIMF%NFD2D, NS3D=>YRDIMF%NS3D, &
- & NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, &
- & NPSP=>YRMP%NPSP)
-!     ------------------------------------------------------------------
-
-!*    1.    COPY SP7Ax INTO SPAx.
-!           ---------------------
-
-DO JVAR=1,NS3D
-    DO JLEV=1,NFLEVL
-      ZZ(:)               =SPA7%SP3D(JLEV,:,JVAR)
-      SPA7%SP3D(JLEV,:,JVAR)=SPA3%SP3D(JLEV,:,JVAR)
-      SPA3%SP3D(JLEV,:,JVAR) =ZZ(:)
-    ENDDO
-ENDDO
-
-IF (NPSP == 1) THEN
-  DO JVAR=1,NFD2D
-      ZZ(:)        =SPA7%SP2D(:,JVAR)
-      SPA7%SP2D(:,JVAR)=SPA3%SP2D(:,JVAR)
-      SPA3%SP2D(:,JVAR)=ZZ(:)
-  ENDDO
-ENDIF
-
-IF (LELAM) THEN
-  DO J=1,2
-    DO JLEV=1,NFLEVG
-      ZZ(1)           =SPA7%SP1D(JLEV,J)
-      SPA7%SP1D(JLEV,J)   =SPA3%SP1D(JLEV,J)
-      SPA3%SP1D(JLEV,J)    =ZZ(1)    
-    ENDDO
-  ENDDO
-ENDIF
-
-END ASSOCIATE
+CALL ABOR1 ('SPA7 NO LONGER EXISTS.')
 IF (LHOOK) CALL DR_HOOK('SWAP73',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SWAP73

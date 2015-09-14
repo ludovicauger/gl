@@ -1,4 +1,4 @@
-SUBROUTINE SUMCUF
+SUBROUTINE SUMCUF(YDDIM)
 
 ! Purpose:
 ! --------
@@ -32,12 +32,13 @@ SUBROUTINE SUMCUF
 !  O.Spaniel 27-Sep-2010 Bugfix - size for the declaration of arrays 
 !  K. Yessad (Aug 2013): merge PARMCUF and YOMMCUF into YOMMCUF.
 !  K. Yessad (July 2014): Move some variables.
+!  O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM    ,ONLY : YRDIM
 USE YOMRIP   , ONLY : YRRIP
 USE YOMMCUF   ,ONLY : JPMFNR   ,JPMFOR   ,NCUFNR   ,NCUFOR   ,&
  & RMCUFA   ,RMCUFB   ,RMCUFSP  ,RMCUFFP  ,LMCUF  ,LREACUF  ,RMCUFI
@@ -48,14 +49,15 @@ USE YOMCST    ,ONLY : RPI
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM)              :: JOR      ,JNR      ,JA
 INTEGER(KIND=JPIM)              :: IN       ,ICI      ,ICII
 INTEGER(KIND=JPIM), ALLOCATABLE :: ICFC(:)  ,IBI(:)
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
-REAL(KIND=JPRB)                 :: ZAMAX    ,ZF       ,ZOMC     ,ZARG     , &
-                                &  ZD       ,ZTR      ,ZTI      ,ZTTR     , &
+REAL(KIND=JPRB)                 :: ZAMAX    ,ZF       ,ZOMC     ,ZARG     ,&
+                                &  ZD       ,ZTR      ,ZTI      ,ZTTR     ,&
                                 &  ZQ
-REAL(KIND=JPRB),    ALLOCATABLE :: ZPOLER(:),ZPOLEI(:),ZPOLEN(:),ZFAC(:)  , &
+REAL(KIND=JPRB),    ALLOCATABLE :: ZPOLER(:),ZPOLEI(:),ZPOLEN(:),ZFAC(:)  ,&
                                 &  ZBR(:)   ,ZBI(:)
 LOGICAL                         :: LLCONT   ,LLJ
 
@@ -68,7 +70,7 @@ LOGICAL                         :: LLCONT   ,LLJ
 
 !------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMCUF',0,ZHOOK_HANDLE)
-ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, &
  & TSTEP=>YRRIP%TSTEP)
 !------------------------------------------------------------------
 

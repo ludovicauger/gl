@@ -45,6 +45,7 @@ SAVE
 !   definitions revision cleaner and more logical?
 ! H Lawrence (Feb 2015) Add index for AMSU-A instruments to SATGRP_TABLE, 
 !                       for clearsky observation error definition
+! A Geer (July 2015) Pre-OOPS cleaning
 
 !   COMMENTS:
 !   --------

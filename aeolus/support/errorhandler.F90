@@ -39,6 +39,7 @@ module ErrorHandler
   !     24-Nov-2011 J. de Kloe  added error_deleting_file
   !     26-Feb-2014 J. de Kloe  disable MPI related errors
   !     26-Feb-2015 J. de Kloe  implement request_exit_code function
+  !     09-Jun-2015 J. de Kloe  update error_xml definition
   !
   !  #]
   !  #[ Modules used
@@ -76,7 +77,7 @@ module ErrorHandler
   ! error codes used by specific support modules       ! used in which module:
   integer, parameter :: error_invalid_date  = 50001 ! datetime module
   integer, parameter :: error_invalid_time  = 50002 ! datetime module
-  integer, parameter :: error_xml           = 50101 ! ee_xml module
+  integer, parameter :: error_xml           = 50101 ! xml module
   integer, parameter :: error_bufr_encode   = 50201 ! bufr module
   integer, parameter :: error_bufr_decode   = 50202 ! bufr module
   integer, parameter :: error_bufr_corr_msg = 50203 ! bufr module
@@ -204,7 +205,8 @@ contains
        !  #[ error codes used by the ee_xml module
     case(error_xml)
        error_text = trim(error_text)//&
-            "an error was reported by the ee_cfi_software"
+            "an error was reported by the xml handling software"
+!            "an error was reported by the ee_cfi_software"
        !  #]
        !  #[ error codes used by the bufr module
     case(error_bufr_encode)

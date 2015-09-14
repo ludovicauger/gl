@@ -328,4 +328,4 @@ C
   200    CONTINUE
       ENDIF
       RETURN
-      END
+      END SUBROUTINE DSORT

@@ -1,4 +1,4 @@
-SUBROUTINE CSEKF1(YDFIELDS,YDMTRAJ)
+SUBROUTINE CSEKF1(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 
 !**** *CSEKF1*  - Controls EKF job at level 1.
 
@@ -40,16 +40,24 @@ SUBROUTINE CSEKF1(YDFIELDS,YDMTRAJ)
 !     --------------
 !        Original : 17-01-07
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE FIELDS_MOD , ONLY : FIELDS
 USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 IMPLICIT NONE
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
 TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "csekf2.intfb.h"
@@ -62,7 +70,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ------------------
 
 IF (LHOOK) CALL DR_HOOK('CSEKF1',0,ZHOOK_HANDLE)
-CALL SU1YOM(YDFIELDS,YDMTRAJ)
+CALL SU1YOM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 
 ! This part may be introduced later on ...
 !      -----------------------------------------------------------------
@@ -78,7 +86,7 @@ CALL SU1YOM(YDFIELDS,YDMTRAJ)
 !*       3.    Call level 2 control routine.
 !              -----------------------------
 
-CALL CSEKF2(YDFIELDS,YDMTRAJ)
+CALL CSEKF2(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 CALL DEALXMO(YDFIELDS%YRGFL,YDFIELDS%YRGMV)
 
 !      -----------------------------------------------------------------

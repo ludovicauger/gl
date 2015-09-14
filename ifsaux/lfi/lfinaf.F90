@@ -114,7 +114,7 @@ CONTAINS
 #include "lficom2.ixnims.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFINAF_FORT
 
 
 
@@ -139,7 +139,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFINAF_MT64                                               &
 &           (LFI, KREP, KNUMER, KNALDO, KNTROU, KNARES, KNAMAX)
 
-END SUBROUTINE
+END SUBROUTINE LFINAF64
 
 SUBROUTINE LFINAF                                        &
 &           (KREP, KNUMER, KNALDO, KNTROU, KNARES, KNAMAX)
@@ -161,7 +161,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFINAF_MT                                                &
 &           (LFI, KREP, KNUMER, KNALDO, KNTROU, KNARES, KNAMAX)
 
-END SUBROUTINE
+END SUBROUTINE LFINAF
 
 SUBROUTINE LFINAF_MT                                          &
 &           (LFI, KREP, KNUMER, KNALDO, KNTROU, KNARES, KNAMAX)
@@ -196,7 +196,7 @@ KNTROU     = INT (    INTROU, JPLIKM)
 KNARES     = INT (    INARES, JPLIKM)
 KNAMAX     = INT (    INAMAX, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFINAF_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

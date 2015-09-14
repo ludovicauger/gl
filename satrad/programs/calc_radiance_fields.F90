@@ -420,7 +420,7 @@ Call rttvi(nproc,myproc,ierr,                                          &
  & req(1:ninst)%rtidx,                                                 &
  & req(1:ninst)%platformid,req(1:ninst)%satno,req(1:ninst)%sensor,     &
  & req(1:ninst)%ntotchan, valchans,                                    &
- & pf(1,1),req(1:ninst)%ntoplevs,                                      &
+ & req(1:ninst)%ntoplevs,                                      &
  & zlevs,req(1:ninst)%laerosol,req(1:ninst)%lcloud, ltelsem)
 
 If(Any(ierr /= 0))Then

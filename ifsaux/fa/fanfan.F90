@@ -109,7 +109,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FANFAN_MT64
 
 
 
@@ -137,7 +137,7 @@ CALL FANFAN_MT64                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
 &            KLNOMA)
 
-END SUBROUTINE
+END SUBROUTINE FANFAN64
 
 SUBROUTINE FANFAN                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
@@ -162,7 +162,7 @@ CALL FANFAN_MT                                                 &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
 &            KLNOMA)
 
-END SUBROUTINE
+END SUBROUTINE FANFAN
 
 SUBROUTINE FANFAN_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
@@ -196,7 +196,7 @@ CALL FANFAN_MT64                                               &
 KREP       = INT (      IREP, JPLIKM)
 KLNOMA     = INT (    ILNOMA, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FANFAN_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

@@ -78,7 +78,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FANIME_MT64
 
 
 
@@ -100,7 +100,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FANIME_MT64                     &
 &           (FA, KREP, KNUMER, KNIMES)
 
-END SUBROUTINE
+END SUBROUTINE FANIME64
 
 SUBROUTINE FANIME                &
 &           (KREP, KNUMER, KNIMES)
@@ -119,7 +119,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FANIME_MT                       &
 &           (FA, KREP, KNUMER, KNIMES)
 
-END SUBROUTINE
+END SUBROUTINE FANIME
 
 SUBROUTINE FANIME_MT                 &
 &           (FA, KREP, KNUMER, KNIMES)
@@ -145,7 +145,7 @@ CALL FANIME_MT64                     &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FANIME_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

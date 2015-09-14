@@ -1,7 +1,7 @@
-SUBROUTINE AER_STRATCL &
- &( KIDIA , KFDIA, KLON  , KLEV , KWAVL, &
- &  PAPH  , PGEMU, PRHCL, PTH , &
- &  PAERCLIS  &
+SUBROUTINE AER_STRATCL&
+ &(YDDIMV, KIDIA , KFDIA, KLON  , KLEV , KWAVL, &
+ &PAPH  , PGEMU, PRHCL, PTH ,&
+ &PAERCLIS&
  &)  
 
 !***********************************************************************
@@ -47,9 +47,11 @@ SUBROUTINE AER_STRATCL &
 !     MODIFICATIONS.
 !     --------------
 !     JJMorcrette  E.C.M.W.F.   20061120
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RPI
@@ -58,7 +60,6 @@ USE YOEAERSNK, ONLY : YREAERSNK
 USE YOEAEROP , ONLY : ALF_SU 
 USE YOERAD   , ONLY : YRERAD
 USE YOEAERC  , ONLY : RTAEVO
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 
 IMPLICIT NONE
@@ -68,6 +69,7 @@ IMPLICIT NONE
 !*       0.1   ARGUMENTS.
 !              ----------
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)  :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)  :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)  :: KLON 
@@ -117,7 +119,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_STRATCL',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & RCTRPT=>YREAERD%RCTRPT, RCVOBGA=>YREAERD%RCVOBGA, &
  & RRHTAB=>YREAERSNK%RRHTAB, &
  & LHVOLCA=>YRERAD%LHVOLCA)

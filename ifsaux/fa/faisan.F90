@@ -243,9 +243,9 @@ IF (IREP /= 0) RETURN
 
 LDECRI = .TRUE.
 
-END SUBROUTINE
+END SUBROUTINE WGRIB1
 
-END SUBROUTINE
+END SUBROUTINE FAISAN_MT64
 
 
 
@@ -269,7 +269,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAISAN_MT64                                     &
 &           (FA, KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
 
-END SUBROUTINE
+END SUBROUTINE FAISAN64
 
 SUBROUTINE FAISAN                                &
 &           (KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
@@ -290,7 +290,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAISAN_MT                                       &
 &           (FA, KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
 
-END SUBROUTINE
+END SUBROUTINE FAISAN
 
 SUBROUTINE FAISAN_MT                                 &
 &           (FA, KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
@@ -318,7 +318,7 @@ CALL FAISAN_MT64                                     &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAISAN_MT
 
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  

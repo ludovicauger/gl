@@ -70,6 +70,7 @@ MODULE Logging
   ! 25-Feb-2014 J. de Kloe add some exceptions in the additional error check
   ! 26-Feb-2015 J. de Kloe report exit code of the program in a log message
   !                        during program_abort, before stopping the program
+  ! 24-Jun-2015 J. de Kloe add an extra exception in logmsg()
   !
   !---------------------------------------------------
   !  #]
@@ -444,6 +445,10 @@ contains
        exc_pos = index(tmp_txt,"errorquantmie")
        if (exc_pos .gt. 0) exception_found = .true.
        exc_pos = index(tmp_txt,"errorquantray")
+       if (exc_pos .gt. 0) exception_found = .true.
+       ! 'Stdout log level set to: ERROR' is logged in case a user only
+       ! wants to see error messages in the log.
+       exc_pos = index(tmp_txt,"log level set to")
        if (exc_pos .gt. 0) exception_found = .true.
 
        if ((pos .gt. 0) .and. (.not. exception_found))then

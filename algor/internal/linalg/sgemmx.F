@@ -220,10 +220,10 @@
       IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
 
       RETURN
-      END
+      END SUBROUTINE SGEMMX
 
       SUBROUTINE SGEMMXZ(A,B)
-      END
+      END SUBROUTINE SGEMMXZ
 #elif defined(NECSX) && defined(BLAS) && !defined(USE_MATMUL)
       SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
      &                  ONE,SA,IAC,IAR,SB,IBC,IBR,                      &
@@ -277,7 +277,7 @@
 1200  CONTINUE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
       RETURN
-      END
+      END SUBROUTINE SGEMMX
 #elif defined(BLAS) && !defined(USE_MATMUL)
 !OCL  NOUNROLL,NOPREEX,NOEVAL
       SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
@@ -531,7 +531,7 @@
       REAL(KIND=JPRB) :: A(*)
       REAL(KIND=JPRB) :: B(*)
 !RJ: missing code here?
-      END
+      END SUBROUTINE SGEMMXZ
 #elif defined(USE_MATMUL)
       SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
      &                  ONE,SA,IAC,IAR,SB,IBC,IBR,                      &
@@ -624,7 +624,7 @@
       IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
 
       RETURN
-      END
+      END SUBROUTINE SGEMMX
 #elif defined(VPP)
       SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
      & ONE,SA,IAC,IAR,SB,IBC,IBR,                                       &
@@ -769,7 +769,7 @@
       IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
 
       RETURN
-      END
+      END SUBROUTINE SGEMMX
 #else
       SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
      &                  ONE,SA,IAC,IAR,SB,IBC,IBR,                      &
@@ -835,5 +835,5 @@
       IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
 
       RETURN
-      END
+      END SUBROUTINE SGEMMX
 #endif

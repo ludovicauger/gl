@@ -287,7 +287,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FANION_MT64
 
 
 
@@ -319,7 +319,7 @@ CALL FANION_MT64                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, LDEXIS, &
 &           LDCOSP, KNGRIB, KNARG1, KNARG2, KNARG3)
 
-END SUBROUTINE
+END SUBROUTINE FANION64
 
 SUBROUTINE FANION                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, LDEXIS, &
@@ -348,7 +348,7 @@ CALL FANION_MT                                                 &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, LDEXIS, &
 &           LDCOSP, KNGRIB, KNARG1, KNARG2, KNARG3)
 
-END SUBROUTINE
+END SUBROUTINE FANION
 
 SUBROUTINE FANION_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, LDEXIS, &
@@ -392,7 +392,7 @@ KNARG1     = INT (    INARG1, JPLIKM)
 KNARG2     = INT (    INARG2, JPLIKM)
 KNARG3     = INT (    INARG3, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FANION_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

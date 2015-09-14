@@ -46,7 +46,7 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('FAGRTW_MT',1,ZHOOK_HANDLE)
 
-END SUBROUTINE
+END SUBROUTINE FAGRTW_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FAGRTW64                    &
@@ -65,7 +65,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAGRTW_MT64                           &
 &           (FA, KREP, KUNIT)
 
-END SUBROUTINE
+END SUBROUTINE FAGRTW64
 
 SUBROUTINE FAGRTW                      &
 &           (KREP, KUNIT)
@@ -83,7 +83,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAGRTW_MT                             &
 &           (FA, KREP, KUNIT)
 
-END SUBROUTINE
+END SUBROUTINE FAGRTW
 
 SUBROUTINE FAGRTW_MT                       &
 &           (FA, KREP, KUNIT)
@@ -106,7 +106,7 @@ CALL FAGRTW_MT64                           &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAGRTW_MT
 
 !INTF KREP            OUT
 !INTF KUNIT         IN                                                                 

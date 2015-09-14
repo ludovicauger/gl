@@ -46,6 +46,7 @@ module JobOrder_DataStructure
   ! 03-Nov-2014 J. de Kloe  implement new baseline, as required by AE-IPF-178
   ! 02-Dec-2014 J. de Kloe  ensure baseline field can hold upto 29 characters
   !                         as is added as changed requirement to AE-IPF-178
+  ! 24-Jun-2015 J. de kloe  disable some debug prints
   !
   !  #]
   !  #[ Modules used:
@@ -1713,8 +1714,11 @@ contains
     IF (ios .ne. 0) goto 999
 
     Task_Number = -1
-    print *,"test: this JobOrder file calls proc_count = ", proc_count,&
-         " programs (or Tasks)"
+
+    ! debug:
+    !print *,"test: this JobOrder file calls proc_count = ", proc_count,&
+    !     " programs (or Tasks)"
+    
     DO i=1,proc_count
        write(count_string,"(i3)",err=998) i
        path = trim(xml_path)//"/Ipf_Proc["//trim(adjustl(count_string))//&
@@ -1724,8 +1728,10 @@ contains
        text = check_length_xml_item(text,path,&
                               maxlen_task_name,"Get_JobOrderData_from_xml")
 
+       ! debug:
        !print *,"path = ",trim(path)
-       print *,"Task_Name = ["//trim(text)//"]"
+       !print *,"Task_Name = ["//trim(text)//"]"
+       
        IF (trim(text) .eq. TaskName) THEN
           IF (Task_Number .eq. -1) THEN
              Task_Number = i
@@ -1748,9 +1754,10 @@ contains
             " Task name, which is: ["//trim(TaskName)//"]")
        error_flag = error_reading_file
        return
-    ELSE
-       print *,"loading settings for task nr. ",Task_Number,&
-            " named: ",TaskName
+    !ELSE
+       ! debug
+       !print *,"loading settings for task nr. ",Task_Number,&
+       !     " named: ",TaskName
     END IF
 
     write(count_string,"(i3)",err=997) Task_Number

@@ -20,4 +20,5 @@ CREATE VIEW satbody_atovs AS
     AND  kset = $kset
     AND  obstype = $satem AND codetype = $atovs
 
+ ORDERBY seqno
 ;

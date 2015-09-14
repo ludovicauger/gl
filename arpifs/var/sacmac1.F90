@@ -1,4 +1,4 @@
-SUBROUTINE SACMAC1
+SUBROUTINE SACMAC1(YDGEOMETRY,PFJPCOST)
 
 !**** *SACMAC1*  - Save ODB files in configuration NCONF=1.
 
@@ -37,8 +37,10 @@ SUBROUTINE SACMAC1
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M. Rennie     11-Feb-2014 EVCOST not called when LAEOLUSAMD true      
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -47,6 +49,9 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : LAEOLUSAMD
 
 IMPLICIT NONE
+
+TYPE(GEOMETRY), INTENT(INOUT)     :: YDGEOMETRY
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PFJPCOST
 
 REAL(KIND=JPRB) :: ZF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -67,7 +72,7 @@ IF (LAEOLUSAMD) THEN
 ELSE
   ! Don't evaluate cost function for SMOS (not in 4DVAR analysis)
   IF (.NOT. LMONITORING) THEN
-    CALL EVCOST(ZF)
+    CALL EVCOST(YDGEOMETRY,ZF,PFJPCOST)
   ELSE
     CALL MONITORING_SUMMARY
   ENDIF 
@@ -80,7 +85,7 @@ ENDIF
 
 IF (LOBS) THEN
   WRITE(NULOUT,'('' ** WRITE-OUT OBS.  '')')
-  CALL WRITEOBA
+  CALL WRITEOBA(YDGEOMETRY)
 ENDIF
 
 !     ------------------------------------------------------------------

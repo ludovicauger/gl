@@ -13,4 +13,5 @@ CREATE VIEW sathdr_screen_gpsro AS
    WHERE kset = $kset
      AND obstype = $limb 
      AND codetype = $gpsro
+ ORDERBY seqno
 ;

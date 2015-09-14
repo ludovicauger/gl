@@ -1,4 +1,4 @@
-SUBROUTINE RAINGG_SETUP
+SUBROUTINE RAINGG_SETUP(YDDIM)
 
 !**** Set up constants for rain gauge assimilation
 
@@ -15,28 +15,30 @@ SUBROUTINE RAINGG_SETUP
 !**** Modules
 
 !* kind     
+!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+USE YOMDIM  , ONLY : TDIM
 USE PARKIND1, ONLY : JPIM, JPRB
 
 !* others
 USE YOMHOOK , ONLY : LHOOK,   DR_HOOK
-USE YOMRAINGG, ONLY : RLIMIT_SD, RR_MIN, REPSLOG, &
-                   & NACCLX, KACCL, KACCLT, NACCP, NACCST, NACCEND, NACCTOT, &
+USE YOMRAINGG, ONLY : RLIMIT_SD, RR_MIN, REPSLOG,&
+                   & NACCLX, KACCL, KACCLT, NACCP, NACCST, NACCEND, NACCTOT,&
                    & KREPTYP, RACCPR3
 USE YOMRIP  , ONLY : YRRIP
 USE YOMLUN  , ONLY : NULOUT
-USE YOMDIM  , ONLY : YRDIM
 
 ! -------------------------------------------------------------------------
 
 IMPLICIT NONE      
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER (KIND=JPIM) :: IACC, IACCL, IACCP, ITCONV, IWINDOW_4D
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('RAINGG_SETUP',0,ZHOOK_HANDLE)
-ASSOCIATE(NPROMA=>YRDIM%NPROMA, NGPBLKS=>YRDIM%NGPBLKS)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, NGPBLKS=>YDDIM%NGPBLKS)
 ! -------------------------------------------------------------------------
 
 !* Set default constants
