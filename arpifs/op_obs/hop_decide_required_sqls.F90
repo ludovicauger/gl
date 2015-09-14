@@ -24,10 +24,10 @@ logical, intent(inout)            :: ll_robhdr,ll_robody,ll_sathdr,ll_satbody,ll
 character(len=128), intent(out)   :: cl_robhdr_sql,cl_robody_sql,cl_sathdr_sql,cl_satbody_sql,cl_robsu_sql
 
 logical                           :: llrad1c, llsatem,llscatt,llsatob,lllrad,llssmi,llradar,llresat,llgbrad,    & 
-                                   & llgpsro,llecma,llconv,llraingg,llsmos,llaeolusl2bp,llallsky,lltcwv,lltemp, &
-                                   & llallsky,llscatt,llrad1c,llssmi,lltcwv
+                                   & llgpsro,llecma,llconv,llraingg,llsmos,llaeolusl2bp,llallsky,lltcwv,lltemp
+                                   
 
-logical                           :: llecma,llminim,lltraj
+logical                           :: llminim,lltraj
 
 real(kind=jprb)                   :: zhook_handle
 

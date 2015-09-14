@@ -112,7 +112,7 @@ INTEGER(KIND=JPIM) :: IGHG, JGHG, IAERO, ICHEM, JPCODES, JCHEM
 #include "gphpre.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
-#include "speree.intfb.h"
+!#include "speree.intfb.h"
 #include "suhifce.intfb.h"
 #include "suvifce.intfb.h"
 

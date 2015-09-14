@@ -1438,7 +1438,7 @@ integer(c_int8_t) :: iblock(64,jpnotp,ngomvar)
 integer(kind=jpim) :: ilen_block(jpnotp,ngomvar)
 integer(kind=jpim), target :: imyhash_2d(inhash,jpnotp,ngomvar)
 integer(kind=jpim), target :: ihash_pe_2d(inhash,jpnotp,ngomvar,nproc)
-integer(kind=jpim) :: iallhash_2d(inhash,jpnotp,ngomvar), irecvct(nproc)
+integer(kind=jpim) :: iallhash_2d(inhash,jpnotp,ngomvar)
 
 integer(c_int64_t) :: inbytes
 
