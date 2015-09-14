@@ -377,8 +377,6 @@ CHARACTER(LEN=20)     :: C_DBNAME
 #include "reflsim_2dop.intfb.h"
 !#include "reflsim.intfb.h"
 #include "imager_cloud_detect.intfb.h"
-#include "gems_profs.intfb.h"
-#include "gems_profs_dealloc.intfb.h"
 
 
 !     ------------------------------------------------------------------

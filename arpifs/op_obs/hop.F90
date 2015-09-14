@@ -363,9 +363,6 @@ CHARACTER(LEN=20)     :: CL_DBNAME
 #include "abortdb.h"
 
 #include "abor1.intfb.h"
-#include "calver.intfb.h"
-#include "cldpp_simplified.intfb.h"
-#include "diurnal.intfb.h"
 #include "fcobs.func.h"
 #include "getactivedb.h"
 #include "gpsro_op.intfb.h"
@@ -392,8 +389,6 @@ CHARACTER(LEN=20)     :: CL_DBNAME
 #include "rtl_hop_1d.intfb.h"
 #include "rtl_hop_2d.intfb.h"
 #include "timdif.intfb.h"
-#include "gems_profs.intfb.h"
-#include "gems_profs_dealloc.intfb.h"
 #include "map_varno_to_nvar.intfb.h"
 #include "obsop_varno_subset.intfb.h"
 #include "obsop_rad.intfb.h"

@@ -97,8 +97,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "cainin.intfb.h"
-#include "scaljgg.intfb.h"
-#include "scaljgs.intfb.h"
 #include "suprepjcdfi.intfb.h"
 #include "wrtllcz.intfb.h"
 #include "wrtsv.intfb.h"
