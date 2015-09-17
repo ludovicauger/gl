@@ -106,8 +106,8 @@ REAL(KIND=JPRB)                 :: RABSI, RABSO
 
 ! namelist
 LOGICAL                                              :: LLPRINT
-INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NFREQVERT_TPHR, NBSAUT
-INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB, NbMinLevelHr
+INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
+INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
 
 ! zsampl_radar : First arbitrary sampling of radar data (in m)
 REAL(KIND=JPRB)    :: zsampl_radar

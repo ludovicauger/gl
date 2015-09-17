@@ -226,3 +226,4 @@ JOT(NSCATT)%JOST( 9 )%SNAME(1:32) = " HY-2A Scatterometer "
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSCAT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSCAT
+

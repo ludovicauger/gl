@@ -39,6 +39,5 @@ LOGICAL         :: LKEEPRPNM
 LOGICAL         :: LALLOPERM
 LOGICAL         :: LFFT992
 LOGICAL         :: LFFTW
-LOGICAL         :: LALLOPERM
 !     ------------------------------------------------------------------
 END MODULE YOMTRANS

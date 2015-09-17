@@ -32,7 +32,7 @@ SUBROUTINE PERTOBS
 !       Mar 2011 - L. Berre : add LELAM case (only white perturbations for the moment)
 !       Jan 2012 - L. Berre : replace test on LELAM by test on LPERT_SATOB_CORR
 !       Feb 2014 - N. Bormann : option for inter-channel error correlations
-        Jul 2014 - K. Yessad  : Move some variables.
+!       Jul 2014 - K. Yessad  : Move some variables.
 !       Apr 2015 - LF. Meunier: No timeslot loop for uncorrelated/interchan pert.
 !       Apr 2015 - LF. Meunier: Bugfix, Optimisation, Open-MP for SATOB pert.
 !     ------------------------------------------------------------------
