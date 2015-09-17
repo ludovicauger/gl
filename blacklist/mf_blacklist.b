@@ -34,6 +34,7 @@
 !    07/05/2014  C.Payan : Himawari-8/9 added (satob)
 !    09/09/2014  C.Payan : MET-11 (MSG4) and dual-Metop added (satob)
 !    11/09/2014  P.Chambon : enable SAPHIR assimilation!
+!    17/09/2015  P.Chambon : Add GMI
 
 ! FAILCODE :
 const monthly = 1;
@@ -90,6 +91,7 @@ const airs = 11;
 const iasi = 16;
 const atms = 19;
 const saphir = 34;
+const gmi = 71;
 const meteosat = 20;
 const goesimg  = 22;
 const mtsatimg = 24;
@@ -805,6 +807,25 @@ if (OBSTYP = satem) then
 
 
     endif;     ! SENSOR saphir
+
+!    GMI selection -------------------------------------------------
+
+    if (SENSOR = gmi) then
+
+        fail(EXPERIMENTAL);
+
+        ! Bias correction for QC channels
+        if ((PRESS in (7,11) ) and (MODORO > 1500)) then fail(CONSTANT); endif;
+
+        ! Blacklisting over mountains
+        if (RLSMASK >= 0.1) then  ! land
+          if (PRESS in (5,12,13)) and (MODORO > 1000  ) then fail(CONSTANT); endif;
+        endif;
+
+        ! Remove unused window channels
+        if PRESS in (1,2,3,4,6,8,9,10) then fail(CONSTANT); endif;
+
+    endif;     ! SENSOR gmi
 
 !      MTSAT selection -------------------------------------------------------
 

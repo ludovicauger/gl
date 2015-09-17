@@ -46,6 +46,7 @@ SUBROUTINE EMIS_MW_N(K_ISENSOR,PANGL,PLS,PTS,PSN,PWS,PIC, &
 !        N Bormann     22 Mar 2011 Add ATMS
 !        LF Meunier, P Chambon    21 Nov 2013 :  Add SAPHIR
 !        C. Lupu       19 Nov 2014 Updates to sensors and platform lists from rttov_consts
+!        P. Chambon    17 Sept 2015 Add GMI
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM, JPRB
@@ -55,7 +56,7 @@ USE YOMSATS   , ONLY : MSENSOR_CHANOFFL, MSENSOR_CHANCOUNT
 USE RTTOV_CONST   , ONLY : INST_ID_MSU, INST_ID_AMSUA, INST_ID_AMSUB, &
  & INST_ID_SSMI, INST_ID_SSMIS, INST_ID_MWTS, INST_ID_MWHS, INST_ID_MWRI, &
  & INST_ID_AMSRE, INST_ID_TMI, INST_ID_MHS, INST_ID_ATMS, INST_ID_SAPHIR, &
- & INST_ID_MWTS2
+ & INST_ID_MWTS2, INST_ID_GMI
 
 !-----------------------------------------------------------------------------
 
@@ -119,7 +120,8 @@ IF(PLS < 0.01_JPRB .AND. PIC < 0.01_JPRB) THEN
    &  K_ISENSOR == INST_ID_MWRI  .OR. K_ISENSOR == INST_ID_ATMS  .OR. &
    &  K_ISENSOR == INST_ID_SSMIS .OR. K_ISENSOR == INST_ID_SSMI  .OR. &
    &  K_ISENSOR == INST_ID_TMI   .OR. K_ISENSOR == INST_ID_AMSRE .OR. &
-   &  K_ISENSOR == INST_ID_SAPHIR .OR. K_ISENSOR == INST_ID_MWTS2) THEN
+   &  K_ISENSOR == INST_ID_SAPHIR .OR. K_ISENSOR == INST_ID_MWTS2 .OR. &
+   &  K_ISENSOR == INST_ID_GMI) THEN
 
      PEM (IOFF+1:IOFF+MSENSOR_CHANCOUNT(K_ISENSOR)) = 2.0_JPRB
 

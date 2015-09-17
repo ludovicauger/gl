@@ -32,6 +32,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN_MFDECIS(KOBS,KSENSOR,PLAT,PLS5,PCI5,PTS5, &
 !     LF. Meunier   27-Nov-2013 Add AMSU-A/AMSU-B/MHS/SSMIS/SAPHIR
 !     P. Chambon, LF. Meunier  04-Apr-2014 Add fixed bias corr. coef. for SAPHIR quality control  
 !     LF. Meunier   23-Jul-2014 Now we are also flagging the window channels
+!     P. Chambon    17-Sept-2015 Add GMI
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -40,7 +41,7 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMNMEV  , ONLY : ND1EVENT
 USE RTTOV_CONST, ONLY: INST_ID_ATMS, INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_MHS, &
-                    & INST_ID_SSMIS, INST_ID_SAPHIR
+                    & INST_ID_SSMIS, INST_ID_SAPHIR, INST_ID_GMI
 USE YOMSCC   , ONLY : BC_QCSAPHIR
 !----------------------------------------------------------------------
 
@@ -257,6 +258,24 @@ SELECT CASE (KSENSOR)
                       & (/ 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 /))
       ENDIF 
     ENDIF
+
+  ! GMI ------------------------------------
+  !================================================
+
+  CASE (INST_ID_GMI)
+
+    ! Quality control: cloud/rain
+
+    IWIN1_CH = 7          ! Window channel number (low frequency channels < 89 GHz)
+    ZWIN1_T = 5.0_JPRB    ! Window channel first guess threshold
+    IWIN2_CH = 11         ! Window channel number (high frequency channels > 166 GHz)
+    ZWIN2_T = 5.0_JPRB    ! Window channel first guess threshold
+
+    ! Reject if window channel first guess dep is too big
+    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9/))
+    
+    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/ 10, 11, 12, 13/))
+
 
 END SELECT
 

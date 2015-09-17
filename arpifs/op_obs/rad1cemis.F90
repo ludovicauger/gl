@@ -65,6 +65,7 @@ SUBROUTINE RAD1CEMIS(KOBS,K_ISENSOR,PANGL,P_ZANGL,&
 ! LF Meunier, P Chambon 21/11/13 :  Add SAPHIR
 ! N Bormann      05/02/14 : Store emissivity error estimate from atlas in ODB
 ! C. Lupu        19/11/14 : Updates to sensors and platform lists from rttov_consts
+! P. Chambon     17/09/15 : Add GMI
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -80,7 +81,7 @@ USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_MSU, INST_ID_SSU, &
  & INST_ID_MTSATIM, INST_ID_VISSR, INST_ID_AMSRE, INST_ID_TMI, &
  & INST_ID_SEVIRI, INST_ID_IASI, &
  & INST_ID_WINDSAT, INST_ID_ATMS, INST_ID_SAPHIR, INST_ID_CRIS, &
- & INST_ID_MWTS2
+ & INST_ID_MWTS2, INST_ID_GMI
 USE YOMEMIS , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, RLSTH
 USE YOMCT0   , ONLY : LECMWF
 USE SATS_MIX , ONLY : MEMIS_SW
@@ -191,7 +192,7 @@ IF(       K_ISENSOR == INST_ID_MSU  .OR. K_ISENSOR == INST_ID_AMSUA &
    & .OR. K_ISENSOR == INST_ID_AMSUB.OR. K_ISENSOR == INST_ID_MHS &
    & .OR. K_ISENSOR == INST_ID_TMI  .OR. K_ISENSOR == INST_ID_AMSRE &
    & .OR. K_ISENSOR == INST_ID_SAPHIR .OR. K_ISENSOR == INST_ID_WINDSAT &
-   & .OR. K_ISENSOR == INST_ID_MWTS2 ) THEN  
+   & .OR. K_ISENSOR == INST_ID_MWTS2 .OR. K_ISENSOR == INST_ID_GMI) THEN  
 
   IF( MEMIS_SW == 1 ) THEN
     Z23R = 270._JPRB
