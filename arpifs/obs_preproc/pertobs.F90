@@ -32,14 +32,16 @@ SUBROUTINE PERTOBS
 !       Mar 2011 - L. Berre : add LELAM case (only white perturbations for the moment)
 !       Jan 2012 - L. Berre : replace test on LELAM by test on LPERT_SATOB_CORR
 !       Feb 2014 - N. Bormann : option for inter-channel error correlations
-!       K. Yessad (July 2014): Move some variables.
+        Jul 2014 - K. Yessad  : Move some variables.
+!       Apr 2015 - LF. Meunier: No timeslot loop for uncorrelated/interchan pert.
+!       Apr 2015 - LF. Meunier: Bugfix, Optimisation, Open-MP for SATOB pert.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMOBSET , ONLY : MLNSET, MTYPOB, NSETOT, MMXBDY
-USE YOMSATS  , ONLY : SATOBGRP_TABLE, NSATOBGRP, SATGRP_TABLE
+USE YOMOBSET , ONLY : MLNSET, MTYPOB, NSETOT
+USE YOMSATS  , ONLY : NSATOBGRP, SATGRP_TABLE
 USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMO  , ONLY : NACTIM, NOBTOT
 USE YOMCOCTP , ONLY : NSATOB, NSATEM, NGTHRB
@@ -60,34 +62,30 @@ IMPLICIT NONE
 
 TYPE(RANDOMNUMBERSTREAM), ALLOCATABLE :: YL_RANNUMSTREAM(:)
 
+! Number of level required for SATOB correlated perturbations
+INTEGER(KIND=JPIM), PARAMETER :: INLEVS_SATOB = 2
+
 LOGICAL  :: LLINTERCHAN_OBSERR_CORR
-INTEGER(KIND=JPIM) :: JSET, ILEN, IDLEN, IMXBDY, JSLOT, ICODE, &
-                    & IRET, JGRP, ISEED, INLEVS, ICOUNT_DSTA, IACTIM, &
-                    & ICOUNT_RSTA, JOBS, JBODY, JLAT, ISTSLOT, IU, IV, JLEV, &
-                    & IOFFTOT, ITSLOT, IOBTOT, JT, IOBSTYPE, IGRP, ISENSOR, &
+INTEGER(KIND=JPIM) :: JSET, JSLOT, JGRP, JGP, ISEED, &
+                    & IACTIM, JLAT, JLEV, IOFFTOT, ITSLOT, IOBTOT, &
+                    & IOFF_V, IOFF_GRP, IGRP, ILEN, IOBSTYPE, ISENSOR, &
                     & ICDTYP_TOVS
-INTEGER(KIND=JPIM) :: INFO(1), IDSTA(4), IRSTA(4)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(1), ZALPHA, Z_AUTO_CORR, Z_LENGTH_SCALE, &
-                 & Z_TSLOT_LEN, ZNORM, ZPERT, ZP, ZSIGO_UPPER, ZSIGO_LOWER, &
-                 & ZP_UPPER, ZP_LOWER
-REAL(KIND=JPRB) :: ZLON0E(YRDIM%NDGLG), ZDLONE(YRDIM%NDGLG), ZLATE(YRDIM%NDGLG), ZOBLON(1), ZOBLAT(1)
-REAL(KIND=JPRB), ALLOCATABLE :: ZGRIDG(:,:,:,:), ZGRIDL(:,:,:), ZIGRID(:,:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE 
+REAL(KIND=JPRB) :: ZALPHA, Z_AUTO_CORR, Z_LENGTH_SCALE, Z_TSLOT_LEN, ZNORM 
+REAL(KIND=JPRB) :: ZLON0E(YRDIM%NDGLG), ZDLONE(YRDIM%NDGLG), ZLATE(YRDIM%NDGLG)
+REAL(KIND=JPRB) :: ZGRIDG_TMP(YRGEM%NGPTOTG,2), &
+                 & ZGRIDL(YRGEM%NGPTOT,NSATOBGRP*INLEVS_SATOB*2,1)
+REAL(KIND=JPRB),ALLOCATABLE :: ZGRIDG(:,:,:,:)
 
-!     ------------------------------------------------------------------
-
-#include "getdb.h"
-#include "putdb.h"
 #include "abortdb.h"
 
 #include "ecset.intfb.h"
 #include "gatherbdy.intfb.h"
 #include "gen_corr_pert.intfb.h"
-#include "ngedsta.intfb.h"
-#include "ngersta.intfb.h"
 #include "pertobs_interchan_corr.intfb.h"
 #include "pertobs_uncorr.intfb.h"
+#include "pertobs_satob_corr.intfb.h"
 #include "setran.intfb.h"
-#include "suhifce.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -102,81 +100,49 @@ WRITE(NULOUT,'('' *** START PERTURBING  OBSERVATIONS '')')
 
 !    Uncorrelated observations
 
-ALLOCATE(YL_RANNUMSTREAM(NSETOT))
+! Process all timeslots at once
+CALL ECSET(-1,NOBTOT,0)
 
-IF (LSCRE4D) THEN
-  IACTIM=NACTIM
-ELSE
-  IACTIM=1
-  CALL ECSET(-1,NOBTOT,0)
-ENDIF
+WRITE(NULOUT,'(A,I3)')' ADDING UNCORELLATED PERTURBATIONS FOR ALL TIMESLOT'
 
-TIMESLOT_LOOP: DO JSLOT = 1, IACTIM
-  IF(LSCRE4D) THEN
-    IOBTOT  = NTSLTOB   (JSLOT)
-    IOFFTOT = NTSLTOBOFF(JSLOT)
-    CALL ECSET(JSLOT,IOBTOT,IOFFTOT)
-    WRITE(NULOUT,'(A,I3)')' ADDING PERTURBATIONS FOR TIMESLOT ',JSLOT
-    ITSLOT=JSLOT
-  ELSE
-    ITSLOT=1
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JSET,ILEN,IOBSTYPE,LLINTERCHAN_OBSERR_CORR, &
+!$OMP&                                        IGRP,ISENSOR,ICDTYP_TOVS)
+DO JSET=NSETOT,1,-1
+
+  ILEN   = MLNSET(JSET)
+  IOBSTYPE = MOD(MTYPOB(JSET),100)
+
+  LLINTERCHAN_OBSERR_CORR = .FALSE.
+  IF(IOBSTYPE == NSATEM) THEN
+    IGRP=MOD(MTYPOB(JSET)/100,100)
+    ISENSOR     = SATGRP_TABLE(IGRP)%SENSOR
+    ICDTYP_TOVS = SATGRP_TABLE(IGRP)%CODETYPE
+    IF(ICDTYP_TOVS == NGTHRB .AND. LIC_OBSERR_COR_RAD1C(ISENSOR))THEN
+      LLINTERCHAN_OBSERR_CORR = .TRUE.
+    ENDIF
   ENDIF
 
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JSET,ILEN,IDLEN,IMXBDY,IOBSTYPE,LLINTERCHAN_OBSERR_CORR,IGRP,ISENSOR,ICDTYP_TOVS)
-  DO JSET=NSETOT,1,-1
-    ILEN   = MLNSET(JSET)
-    IF(MOD(ILEN,2) == 0) THEN
-      IDLEN  =ILEN+1
-    ELSE
-      IDLEN  =ILEN
-    ENDIF
-    IMXBDY = MAX(MMXBDY(JSET),1)
-
-    IOBSTYPE = MOD(MTYPOB(JSET),100)
-    ILEN=MLNSET(JSET)
-
-    LLINTERCHAN_OBSERR_CORR = .FALSE.
-    IF(IOBSTYPE == NSATEM) THEN
-      IGRP=MOD(MTYPOB(JSET)/100,100)
-      ISENSOR     = SATGRP_TABLE(IGRP)%SENSOR
-      ICDTYP_TOVS = SATGRP_TABLE(IGRP)%CODETYPE
-      IF(ICDTYP_TOVS == NGTHRB .AND. LIC_OBSERR_COR_RAD1C(ISENSOR))THEN
-        LLINTERCHAN_OBSERR_CORR = .TRUE.
+  IF (ILEN>0)THEN
+    IF((IOBSTYPE /= NSATOB .OR. .NOT.LPERT_SATOB_CORR)) THEN
+      IF(LLINTERCHAN_OBSERR_CORR)THEN
+        CALL PERTOBS_INTERCHAN_CORR(JSET)
+      ELSE
+        CALL PERTOBS_UNCORR(JSET)
       ENDIF
     ENDIF
+  ENDIF
 
-    IF (ILEN>0)THEN
-      IF((IOBSTYPE /= NSATOB .OR. .NOT.LPERT_SATOB_CORR)) THEN
-        IF(LLINTERCHAN_OBSERR_CORR)THEN
-          CALL PERTOBS_INTERCHAN_CORR(IDLEN,JSET,ITSLOT,&
-           &     YL_RANNUMSTREAM(JSET))
-        ELSE
-          CALL PERTOBS_UNCORR (IDLEN,IMXBDY,JSET,ITSLOT,YL_RANNUMSTREAM(JSET))
-        ENDIF
-      ENDIF
-    ENDIF
-  ENDDO
+ENDDO
 !$OMP END PARALLEL DO
 
-ENDDO TIMESLOT_LOOP
-
-DEALLOCATE(YL_RANNUMSTREAM)
-
 IF (LPERT_SATOB_CORR) THEN
+
+WRITE(NULOUT,'('' *** START PERTURBING SATOB OBSERVATIONS '')')
 
 !    Correlated observations: SATOBS
 
 Z_LENGTH_SCALE = 200.0E3_JPRB  ! length scale of horizontal correlation
 Z_AUTO_CORR    = 5400.0_JPRB   ! decorrelation-time coefficient
-ZP_UPPER       = 20000.0_JPRB    ! pressure (Pa) of upper level
-ZP_LOWER       = 70000.0_JPRB    ! pressure (Pa) of lower level
-ZSIGO_UPPER    = 4.0_JPRB      ! obs error stdev (component) at upper level
-ZSIGO_LOWER    = 2.5_JPRB      ! obs error stdev (component) at lower level
-INLEVS=2
-
-ALLOCATE(ZIGRID(1,2*INLEVS))
-ALLOCATE(ZGRIDG(NGPTOTG,INLEVS,2,2))  ! indices are: (point,level,var,slot)
-ALLOCATE(YL_RANNUMSTREAM(1))
 
 ZLON0E(:) = 0.0_JPRB
 ZDLONE = 2.0_JPRB*RPI/REAL(NLOENG(1:NDGLG),JPRB)
@@ -186,107 +152,80 @@ DO JLAT=1,NDGLG
   ZLATE(JLAT)  = 0.5*RPI - (REAL(JLAT,JPRB)-0.5_JPRB)*RPI/REAL(NDGLG,JPRB)
 ENDDO
 
+ALLOCATE(YL_RANNUMSTREAM(1))
 ISEED=1111*(NAENSEMBLE * 100 + NAEMEMBER)
 CALL SETRAN (ISEED,YL_RANNUMSTREAM(1))
 
-DO JGRP=1,NSATOBGRP
+! Initialisation of observation sets
+IF (LSCRE4D) THEN
+  IACTIM=NACTIM
+  !   Account for time correlation using a lag-one Markov process (precalculate
+  !   the ZALPHA and ZNORM coefficients)
+  Z_TSLOT_LEN = REAL(NSTOP-NSTART,JPRB)*TSTEP/REAL(NACTIM-1,JPRB)
+  ZALPHA = EXP(-Z_TSLOT_LEN/Z_AUTO_CORR)
+  ZNORM = 1.0_JPRB/SQRT(1.0_JPRB + 2.0_JPRB * ZALPHA * (ZALPHA - 1.0_JPRB))
+ELSE
+  IACTIM=1
+  CALL ECSET(-1,NOBTOT,0)
+ENDIF
 
-  ISTSLOT=1
-  DO JSLOT = 1, NACTIM
+ALLOCATE(ZGRIDG(NGPTOTG,INLEVS_SATOB,2,NSATOBGRP))  ! indices are: (point,level,var,satobgrp)
 
-!        Generate spatially-correlated perturbations in grid space on INLEVS
-!        levels and for two consecutive time slots.
+TIMESLOT_LOOP2: DO JSLOT = 1, IACTIM
+  WRITE(NULOUT,'(A,I3)')' ADDING CORELLATED PERTURBATIONS FOR TIMESLOT ',JSLOT
+  IF(LSCRE4D) THEN
+    IOBTOT  = NTSLTOB   (JSLOT)
+    IOFFTOT = NTSLTOBOFF(JSLOT)
+    ! Initialisation of observation sets
+    CALL ECSET(JSLOT,IOBTOT,IOFFTOT)
+    ITSLOT=JSLOT
+  ELSE
+    ITSLOT=1
+  ENDIF
 
-    ALLOCATE(ZGRIDL(NGPTOT,(3-ISTSLOT)*INLEVS*2,1))
+  ! First generate the perturbation fields
+  ! (Generate spatially-correlated perturbations in grid space on INLEVS levels)
 
-    CALL GEN_CORR_PERT (ZGRIDL,Z_LENGTH_SCALE,'ROTUV',YDSTREAM=YL_RanNumStream(1))
+  !   NB: All random fields are generated at once (i.e for all NSATOBGRP)
+  CALL GEN_CORR_PERT (ZGRIDL,Z_LENGTH_SCALE,'ROTUV',YDSTREAM=YL_RANNUMSTREAM(1))
 
-    DO JT=ISTSLOT,2
-      DO JLEV=1,INLEVS
-        IU = JLEV+(JT-ISTSLOT)*INLEVS
-        IV = IU + (3-ISTSLOT)*INLEVS
-        CALL GATHERBDY (ZGRIDL(:,IU,1),ZGRIDG(:,JLEV,1,JT))
-        CALL GATHERBDY (ZGRIDL(:,IV,1),ZGRIDG(:,JLEV,2,JT))
-      ENDDO
-    ENDDO
+  IOFF_V = NSATOBGRP * INLEVS_SATOB
+  DO JGRP=1,NSATOBGRP
+    IOFF_GRP = (JGRP - 1) * INLEVS_SATOB
+    DO JLEV=1,INLEVS_SATOB
+!     Gather gloabl fields
+      CALL GATHERBDY (ZGRIDL(:,IOFF_GRP + JLEV,1),ZGRIDG_TMP(:,1))
+      CALL GATHERBDY (ZGRIDL(:,IOFF_V + IOFF_GRP + JLEV,1),ZGRIDG_TMP(:,2))
+!     Account for the time correlation (lag-one Markov process)
+      IF (ITSLOT > 1) THEN
+        DO JGP=1,NGPTOTG
+          ZGRIDG(JGP,JLEV,1,JGRP) = ZNORM*(ZALPHA*ZGRIDG(JGP,JLEV,1,JGRP) + &
+                                  &        (1.0_JPRB-ZALPHA)*ZGRIDG_TMP(JGP,1))
+          ZGRIDG(JGP,JLEV,2,JGRP) = ZNORM*(ZALPHA*ZGRIDG(JGP,JLEV,2,JGRP) + &
+                                  &        (1.0_JPRB-ZALPHA)*ZGRIDG_TMP(JGP,2))
+        ENDDO
+      ELSE
+        ZGRIDG(:,JLEV,1,JGRP) = ZGRIDG_TMP(:,1)
+        ZGRIDG(:,JLEV,2,JGRP) = ZGRIDG_TMP(:,2)
+      ENDIF
+    ENDDO ! INLEVS_SATOB
+  ENDDO ! NSATOBGRP
 
-    DEALLOCATE(ZGRIDL)
+  ! Apply the perturbations
 
-!         Loop over the observation sets
-
-    DO JSET=1,NSETOT
-      ICODE= SATOBGRP_TABLE(JGRP)%CODETYPE
-
-!     Fetch the SATOBS (NB: passing JGRP as the "sensor". This will be matched
-!     with "areatype" in the SQL.)
-
-      CALL GETDB('PERTOBS_CORR',1,ILEN,INFO,0,ZINFO,0,&
-     & JSET, JSLOT, -1, NSATOB, ICODE, JGRP)
-
-!     Interpolate the perturbation from the INLEVS levels, maintaining variance.
-
-      OBS_LOOP: DO JOBS = 1,ILEN
-!      Skip passive/rejected/blacklisted reports
-        CALL NGERSTA(INT(ROBHDR(JOBS,MDBRST)),ICOUNT_RSTA,IRSTA)
-        IF (( IRSTA(2) + IRSTA(3) + IRSTA(4) ) > 0 ) CYCLE OBS_LOOP
-
-        BODY_LOOP: DO JBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
-!      Skip passive/rejected/blacklisted reports
-          CALL NGEDSTA(INT(ROBODY(JBODY,MDBDSTA)),ICOUNT_DSTA,IDSTA)
-          IF( ( IDSTA(2) + IDSTA(3) + IDSTA(4) ) > 0 ) CYCLE BODY_LOOP
-
-!      Skip missing latitude, longitude, pressure or final obs error
-          IF(ROBODY(JBODY,MDBLAT)     == RMDI) CYCLE BODY_LOOP
-          IF(ROBODY(JBODY,MDBLON)     == RMDI) CYCLE BODY_LOOP
-          IF(ROBODY(JBODY,MDBPPP)     == RMDI) CYCLE BODY_LOOP
-          IF(ROBODY(JBODY,MDBFOE)     == RMDI) CYCLE BODY_LOOP
-
-!      Interpolate the perturbation to the observation location
-          IF (ROBODY(JBODY,MDBVNM) == NVNUMB(1))THEN
-            ZP=ROBODY(JBODY,MDBPPP)       ! pressure of observation (Pa)
-            ZOBLAT(1)=ROBHDR(JOBS,MDBLAT) ! latitude of observation (radians)
-            ZOBLON(1)=ROBHDR(JOBS,MDBLON) ! longitiude of observation (radians)
-            CALL SUHIFCE (ZLON0E,ZDLONE,ZLATE,NDGLG,NLOENG(1:NDGLG),ZOBLON,ZOBLAT,1,&
-                        & NGPTOTG,INLEVS,ZGRIDG(:,:,1,1),ZIGRID(1,1:INLEVS)) 
-            CALL SUHIFCE (ZLON0E,ZDLONE,ZLATE,NDGLG,NLOENG(1:NDGLG),ZOBLON,ZOBLAT,1,&
-                        & NGPTOTG,INLEVS,ZGRIDG(:,:,2,1),ZIGRID(1,INLEVS+1:2*INLEVS)) 
-            ZALPHA=(ZP-ZP_UPPER)/(ZP_LOWER-ZP_UPPER)
-            ZALPHA=MAX(0.0_JPRB,MIN(1.0_JPRB,ZALPHA))
-            ZNORM = 1.0_JPRB/SQRT(ZALPHA**2 + (1.0_JPRB-ZALPHA)**2)
-            ZPERT=            ZALPHA*ZNORM*ZSIGO_LOWER*ZIGRID(1,1) &
-                & +(1.0_JPRB-ZALPHA)*ZNORM*ZSIGO_UPPER*ZIGRID(1,2)
-          ELSEIF (ROBODY(JBODY,MDBVNM) == NVNUMB(2)) THEN
-            ZPERT=            ZALPHA*ZNORM*ZSIGO_LOWER*ZIGRID(1,INLEVS+1) &
-                & +(1.0_JPRB-ZALPHA)*ZNORM*ZSIGO_UPPER*ZIGRID(1,INLEVS+2)
-          ENDIF
-
-!      Add the perturbation to the observation, and update the relevant departures
-
-          IF (ROBODY(JBODY,MDBVAR)     /= RMDI) &
-            & ROBODY(JBODY,MDBVAR)     = ROBODY(JBODY,MDBVAR)     + ZPERT
-          IF (ROBODY(JBODY,MDBOMF)     /= RMDI) &
-            & ROBODY(JBODY,MDBOMF)     = ROBODY(JBODY,MDBOMF)     + ZPERT
-          IF (ROBODY(JBODY,MDBIFC1(1)) /= RMDI) &
-            & ROBODY(JBODY,MDBIFC1(1)) = ROBODY(JBODY,MDBIFC1(1)) + ZPERT
-        ENDDO BODY_LOOP
-      ENDDO OBS_LOOP
-
-      CALL PUTDB('PERTOBS_CORR',1,IRET,INFO,0,ZINFO,0)
-    ENDDO
-
-!       Account for time correlation using a lag-one Markov process.
-
-    Z_TSLOT_LEN = REAL(NSTOP-NSTART,JPRB)*TSTEP/REAL(NACTIM-1,JPRB)
-    ZALPHA = EXP(-Z_TSLOT_LEN/Z_AUTO_CORR)
-    ZNORM = 1.0_JPRB/SQRT(ZALPHA**2 + (1.0_JPRB-ZALPHA)**2)
-    ZGRIDG(:,:,:,1) = ZALPHA*ZNORM*ZGRIDG(:,:,:,1) + (1.0_JPRB-ZALPHA)*ZNORM*ZGRIDG(:,:,:,2)
-    ISTSLOT=2
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JSET)
+  DO JSET=1,NSETOT
+    CALL PERTOBS_SATOB_CORR(JSET, ITSLOT, INLEVS_SATOB, ZLON0E, ZDLONE, ZLATE, &
+                          & ZGRIDG)
   ENDDO
-ENDDO
+!$OMP END PARALLEL DO
 
-DEALLOCATE(YL_RANNUMSTREAM)
+ENDDO TIMESLOT_LOOP2
+
 DEALLOCATE(ZGRIDG)
-DEALLOCATE(ZIGRID)
+DEALLOCATE(YL_RANNUMSTREAM)
+
+WRITE(NULOUT,'('' *** END PERTURBING SATOB OBSERVATIONS '')')
 
 ENDIF  ! LPERT_SATOB_CORR
 
