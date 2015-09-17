@@ -185,7 +185,7 @@ IF (FA%FICHIER(IRANG)%NFGRIB.EQ.3) THEN
 ELSEIF (FA%FICHIER(IRANG)%NFGRIB.EQ.4) THEN
   CALL FACCPL_MT64                                            &
 &                 (FA,  IREP, IRANG, CDPREF, KNIVAU, CDSUFF,  &
-&                  PCHAMP, LDCOSP, PVALCO, KLONGD, IB1PAR)
+&                  PCHAMP, LDCOSP, PVALCO, KLONGD)
 ELSE
   CALL FACINE_MT64                                             &
 &                 (FA,  IREP, IRANG, CDNOMA(1:ILNOMU), PCHAMP, &
@@ -262,3 +262,4 @@ CONTAINS
 #include "facom2.ixnvms.h"
 
 END SUBROUTINE
+
