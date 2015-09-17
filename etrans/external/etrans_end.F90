@@ -31,6 +31,7 @@ SUBROUTINE ETRANS_END(CDMODE)
 !        A.Bogatchev   16-Sep-2010 Phasing cy37 after G.Radnoti
 !        R. El Khatib 02-Mar-2012 Support for mixed multi-resolutions
 !        R. El Khatib 09-Jul-2013 LENABLED
+!        R. El Khatib 01-Set-2015 Support for FFTW
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -44,6 +45,9 @@ USE TPM_DISTR       ,ONLY : D, DISTR_RESOL, NPRCIDS
 USE TPM_GEOMETRY    ,ONLY : G, GEOM_RESOL
 USE TPM_FIELDS      ,ONLY : F, FIELDS_RESOL
 USE TPM_FFT         ,ONLY : T, FFT_RESOL
+#ifdef WITH_FFTW
+USE TPM_FFTW        ,ONLY : TW, FFTW_RESOL
+#endif
 USE TPM_FLT         ,ONLY : S, FLT_RESOL
 USE TPM_TRANS       ,ONLY : FOUBUF, FOUBUF_IN
 USE TPMALD_DIM      ,ONLY : RALD, ALDDIM_RESOL
@@ -86,6 +90,11 @@ IF (CLMODE == 'FINAL') THEN
 !TPM_FFT
  NULLIFY(T)
  IF (ALLOCATED(FFT_RESOL)) DEALLOCATE(FFT_RESOL)
+#ifdef WITH_FFTW
+ !TPM_FFTW
+ NULLIFY(TW)
+ DEALLOCATE(FFTW_RESOL)
+#endif
 !TPM_FLT
  NULLIFY(S)
  IF (ALLOCATED(FLT_RESOL)) DEALLOCATE(FLT_RESOL)

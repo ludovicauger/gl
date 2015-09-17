@@ -93,6 +93,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trstom.intfb.h"
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EBALVERTAD',0,ZHOOK_HANDLE)
 
 ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, &

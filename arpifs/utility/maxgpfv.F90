@@ -81,9 +81,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MAXGPFV',0,ZHOOK_HANDLE)
-ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, &
- & NDLUNG=>YRDIM%NDLUNG, NDLUXG=>YRDIM%NDLUXG, NPROMA=>YRDIM%NPROMA, &
- & NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG, NLOENG=>YRGEM%NLOENG)
 !     ------------------------------------------------------------------
 
 IPROC1=1
@@ -115,6 +112,5 @@ CALL MPL_BROADCAST(PMAX,KTAG=0,KROOT=IPROC1,CDSTRING='MAXGPFV:')
 
 !     ------------------------------------------------------------------
 
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('MAXGPFV',1,ZHOOK_HANDLE)
 END SUBROUTINE MAXGPFV

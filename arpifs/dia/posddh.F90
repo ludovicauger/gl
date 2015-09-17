@@ -67,9 +67,9 @@ SUBROUTINE POSDDH(YDSURF)
 !                                to be saved on an alternative file system.
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      R. El Khatib 06-Mar-2015 CFPATH replaced by CFPATHDDH
 !      K. Yessad (July 2014): Move some variables.
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      R. El Khatib 06-Mar-2015 CFPATH replaced by CFPATHDDH
 !     ------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -149,10 +149,8 @@ ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
  & NDHVTIS=>YRMDDH%NDHVTIS, NDHVTLS=>YRMDDH%NDHVTLS, NDHVTSS=>YRMDDH%NDHVTSS, &
  & NDHVTTS=>YRMDDH%NDHVTTS, NDHVV=>YRMDDH%NDHVV, NDHVWLS=>YRMDDH%NDHVWLS, &
  & NDHZPR=>YRMDDH%NDHZPR, NLRDDH=>YRMDDH%NLRDDH, NLXDDH=>YRMDDH%NLXDDH, &
- & NURDDH=>YRMDDH%NURDDH, NUXDDH=>YRMDDH%NUXDDH, &
- & CFPATHDDH=>YRMDDH%CFPATHDDH, &
- & CFNDDH=>YROPH%CFNDDH, CFPATH=>YROPH%CFPATH, LINC=>YROPH%LINC, &
- & NLPATH=>YROPH%NLPATH, &
+ & NURDDH=>YRMDDH%NURDDH, NUXDDH=>YRMDDH%NUXDDH, CFPATHDDH=>YRMDDH%CFPATHDDH, &
+ & CFNDDH=>YROPH%CFNDDH, LINC=>YROPH%LINC, &
  & NGPUMASK=>YRPADDH%NGPUMASK, &
  & TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------

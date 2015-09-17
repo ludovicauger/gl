@@ -296,6 +296,7 @@ TYPE IO_SERV
 
   CHARACTER (LEN=256) :: COFDIR = '.'
 
+
 ! Output xml files directory
 
   CHARACTER (LEN=256) :: COXMLDIR = '.'

@@ -70,6 +70,7 @@ SUBROUTINE EWRLSGRAD
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !      R. El Khatib 28-Jan-2015 Optimizations
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
+!      R. El Khatib 28-Jan-2015 Optimizations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

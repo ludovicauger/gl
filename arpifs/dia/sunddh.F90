@@ -73,6 +73,7 @@ SUBROUTINE SUNDDH(YDSURF)
 !      R. El Khatib 06-Mar-2015 define CFPATHDDH
 !     M. Ahlgrimm Apr 2014: Add lake variables and precip fraction to DDH output
 !     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      R. El Khatib 06-Mar-2015 define a directory for ddh files
 !------------------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -116,6 +117,7 @@ LOGICAL, POINTER :: LHDGLB, LHDZON, LHDDOP, LHDHKS, LHDMCI, LHDENT, LHDEFG, &
  & LHDEFZ, LHDEFD, LHDPRG, LHDPRZ, LHDPRD, LHDLIST, LHDFIL, LONLYVAR, &
  & LHDORIGP, LHDCDPI, LFLEXDIA, LRSLDDH, LRSIDDH, LRHDDDH
 INTEGER(KIND=JPIM), POINTER :: NDHZPR, NDHKD
+CHARACTER(LEN=200) :: CFPATHDDH
 REAL(KIND=JPRB), POINTER  :: BDEDDH(:,:)
 
 #include "namddh.nam.h"
@@ -331,6 +333,8 @@ ENDIF
 !**   2. LECTURE SUR NAMELIST
 CALL POSNAM(NULNAM,'NAMDDH')
 READ (NULNAM,NAMDDH)
+
+YRMDDH%CFPATHDDH = CFPATHDDH
 
 !     ------------------------------------------------------------------
 !**   3. INITIALISATION DES DIMENSIONS DEDUITES

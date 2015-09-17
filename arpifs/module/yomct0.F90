@@ -90,7 +90,7 @@ SAVE
 ! CNPPATH    : directory of postprocessing namelist files
 ! CSCRIPT_PPSERVER : absolute script name for post-processing server
 
-! CSCRIPT_LAMRTC : absolute script name for Limited Area Model Real Time ! Coupling
+! CSCRIPT_LAMRTC : absolute script name for Limited Area Model Real Time Coupling
 
 ! ----- use of transmission coefficients stored in Fourier or spectral space:
 ! LRETCFOU   : .T. = reading Fourier transmission coefficients on file

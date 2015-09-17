@@ -25,6 +25,7 @@ SAVE
 !     LALLOPERM : allocate certain arrays permanently
 !     LFFT992   : Use FFT992 if true (see TRANS package)
 !     LFFTW     : Use FFTW if true (see TRANS package)
+!     LALLOPERM : allocate certain arrays permanently
 
 
 INTEGER(KIND=JPIM) :: NPROMATR
@@ -38,5 +39,6 @@ LOGICAL         :: LKEEPRPNM
 LOGICAL         :: LALLOPERM
 LOGICAL         :: LFFT992
 LOGICAL         :: LFFTW
+LOGICAL         :: LALLOPERM
 !     ------------------------------------------------------------------
 END MODULE YOMTRANS

@@ -37,6 +37,7 @@ SUBROUTINE ECOUPL1(YDGFL,YDGMV,LD_DFISTEP)
 !      R. El Khatib 13-Mar-2015 Optimization
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      R. El Khatib 13-Mar-2015 Optimization
 ! ----------------------------------------------------------------------------
 
 USE YOMGFL   , ONLY : TGFL

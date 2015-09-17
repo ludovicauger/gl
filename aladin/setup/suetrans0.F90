@@ -34,6 +34,8 @@ SUBROUTINE SUETRANS0(CDMODE)
 !        Original : 01-04-18 in SUETRANS
 !        T.Wilhelmsson and K. Yessad (Jan 2014): move code in SUETRANS0.
 !        B. Bochenek (Apr 2015): Phasing: move some variables.
+!        R. El Khatib 02-Jul-2015 memory management
+!       R. El Khatib 01-Sep-2015 Default value of RDISTR_E changed to 1.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,7 +90,7 @@ LMONO_TRANS=(CLMODE == 'MONO1')
 NPROMATR = 0
 NEPROMATR = 0
 NMAX_RESOL = 22
-RDISTR_E=0._JPRB
+RDISTR_E=1._JPRB
 ! LUSEFLT, LUSERPNM and LKEEPRPNM should not be used in LAM models,
 !  they are set to .F. to avoid uninitialised values.
 LUSEFLT = .FALSE.

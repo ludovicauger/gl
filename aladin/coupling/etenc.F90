@@ -53,6 +53,7 @@ SUBROUTINE ETENC(LD_DFISTEP,KPROF,KSTGLO,PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M
 !      B. Bochenek (Oct 2013): LD_DFISTEP as an argument, EWB1,EWB2,LESWLS removed
 !      R. El Khatib 28-Jan-2015 Optimizations
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
+!      R. El Khatib 28-Jan-2015 Optimizations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

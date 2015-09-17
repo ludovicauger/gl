@@ -79,7 +79,7 @@
 
       IF (SSCALE) THEN
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(I)
-        DO I=1, AUX%NSIZEL
+        DO I=1, AUX%NSIZEl
           AUX%DATA(I) = AUX%DATA(I) * PRECOS
         ENDDO
 !$OMP END PARALLEL DO
@@ -102,7 +102,7 @@
           PS = DOT_PRODUCT (AUX,YBAR(JP))
           R=ALPHA(JP)-PS
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(I)
-          DO I=1, AUX%NSIZEL
+          DO I=1, AUX%NSIZEL 
             AUX%DATA(I) = AUX%DATA(I) + R * SBAR(JP)%DATA(I)
           ENDDO
 !$OMP END PARALLEL DO
@@ -110,7 +110,7 @@
 
       CALL CTCAB (N,AUX,DEPL)
       IF (LHOOK) CALL DR_HOOK('DD',1,ZHOOK_HANDLE)
-      ENDSUBROUTINE DD
+      END SUBROUTINE DD
 !
 !-----------------------------------------------------------------------
 !
