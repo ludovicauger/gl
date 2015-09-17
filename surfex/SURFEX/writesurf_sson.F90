@@ -25,6 +25,7 @@
 !!    -------------
 !!      Original    01/2003
 !!      C. Wastl    09/2014 Adaptations for orographic shadowing
+!!      A. Mary     04/2015    Ororad rewriting
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -35,8 +36,9 @@ USE MODD_SURF_ATM_SSO_n, ONLY : XAVG_ZS, XSSO_STDEV, XSIL_ZS,    &
                                   XMIN_ZS, XMAX_ZS,                &
                                   XAOSIP, XAOSIM, XAOSJP, XAOSJM,  &
                                   XHO2IP, XHO2IM, XHO2JP, XHO2JM,  &
-                                  XAVG_SLO, LSHAD, RSLOPE, FRASP, & !orographic shadowing
-                                  XAVG_SVF, XSHA, XSHB, NFRAC_SHA
+                                  XAVG_SLO, XSLOPE, XASPECT, &
+                                  XFRAC_DIR, XSLOPE_DIR, & 
+                                  XSVF, XHMINS_DIR, XHMAXS_DIR, NSECTORS, LORORAD
 !
 USE MODI_WRITE_SURF
 !
@@ -59,8 +61,7 @@ INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!orographic shadowing
-INTEGER           :: isha           !loop variable for different sectors
+INTEGER           :: JK             !loop variable for different sectors
 INTEGER :: ILUOUT    ! output listing logical unit
 !
 !-------------------------------------------------------------------------------
@@ -149,47 +150,51 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XAOSJM(:),IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 !
-!*       4.     Orographic shadowing:
-!               ---------------------------
+!*       4.     Orographic radiation parameters:
+!               -------------------------------
 !
-!
-!IF (HPROGRAM(1:5)=="AROME")THEN
-!OSHAD=TSHAD
-!NFRAC_SHA=TFRAC_SHA
-!END IF
-IF (LSHAD)THEN
-YRECFM='AVG_SLO'
-YCOMMENT='X_Y_AVG_SLO (DEG)'
-CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SLO(:),IRESP,HCOMMENT=YCOMMENT)
-!
-DO isha=1,NFRAC_SHA
-WRITE(YRECFM,"(a11,i1)") 'AVG_SLO_DIR',isha
-WRITE(YCOMMENT,"(a21,i1)") 'X_Y_AVG_SLO_DIR (DEG)',isha
-CALL WRITE_SURF(HPROGRAM,YRECFM,RSLOPE(:,isha),IRESP,HCOMMENT=YCOMMENT)
-END DO
-!
-DO isha=1,NFRAC_SHA
-WRITE(YRECFM,"(a9,i1)") 'FRASP_DIR',isha
-WRITE(YCOMMENT,"(a17,i1)") 'X_Y_FRASP_DIR (%)',isha
-CALL WRITE_SURF(HPROGRAM,YRECFM,FRASP(:,isha),IRESP,HCOMMENT=YCOMMENT)
-END DO
-!
-YRECFM='AVG_SVF'
-YCOMMENT='X_Y_AVG_SVF (DEG)'
-CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SVF(:),IRESP,HCOMMENT=YCOMMENT)
-!
-DO isha=1,NFRAC_SHA
-WRITE(YRECFM,"(a8,i1)") 'RSHA_DIR',isha
-WRITE(YCOMMENT,"(a18,i1)") 'X_Y_RSHA_DIR (DEG)',isha
-CALL WRITE_SURF(HPROGRAM,YRECFM,XSHA(:,isha),IRESP,HCOMMENT=YCOMMENT)
-END DO
-!
-DO isha=1,NFRAC_SHA
-WRITE(YRECFM,"(a8,i1)") 'RSHB_DIR',isha
-WRITE(YCOMMENT,"(a18,i1)") 'X_Y_RSHB_DIR (DEG)',isha
-CALL WRITE_SURF(HPROGRAM,YRECFM,XSHB(:,isha),IRESP,HCOMMENT=YCOMMENT)
-END DO
+IF (LORORAD)THEN
+  YRECFM='AVG_SLO'
+  YCOMMENT='X_Y_AVG_SLO (RAD)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SLO(:),IRESP,HCOMMENT=YCOMMENT)
+  !
+  YRECFM='SLOPE'
+  YCOMMENT='X_Y_SLOPE (RAD)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XSLOPE(:),IRESP,HCOMMENT=YCOMMENT)
+  !
+  YRECFM='ASPECT'
+  YCOMMENT='X_Y_ASPECT (RAD)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XASPECT(:),IRESP,HCOMMENT=YCOMMENT)
+  !
+  DO JK=1,NSECTORS
+  WRITE(YRECFM,"(a9,i0.2)") 'SLOPE_DIR',JK
+  WRITE(YCOMMENT,"(a13,i0.2,a6)") 'X_Y_SLOPE_DIR',JK,' (RAD)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XSLOPE_DIR(:,JK),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+  DO JK=1,NSECTORS
+  WRITE(YRECFM,"(a8,i0.2)") 'FRAC_DIR',JK
+  WRITE(YCOMMENT,"(a12,i0.2,a4)") 'X_Y_FRAC_DIR',JK,' (%)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XFRAC_DIR(:,JK),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+  YRECFM='SVF'
+  YCOMMENT='X_Y_SVF (-)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XSVF(:),IRESP,HCOMMENT=YCOMMENT)
+  !
+  DO JK=1,NSECTORS
+  WRITE(YRECFM,"(a9,i0.2)") 'HMINS_DIR',JK
+  WRITE(YCOMMENT,"(a13,i0.2,a4)") 'X_Y_HMINS_DIR',JK,' (-)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XHMINS_DIR(:,JK),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  !
+  DO JK=1,NSECTORS
+  WRITE(YRECFM,"(a9,i0.2)") 'HMAXS_DIR',JK
+  WRITE(YCOMMENT,"(a13,i0.2,a4)") 'X_Y_HMAXS_DIR',JK,' (-)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XHMAXS_DIR(:,JK),IRESP,HCOMMENT=YCOMMENT)
+  END DO
 END IF
+  
 IF (LHOOK) CALL DR_HOOK('WRITESURF_SSO_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

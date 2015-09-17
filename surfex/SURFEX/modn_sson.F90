@@ -25,6 +25,7 @@ MODULE MODN_SSO_n
 !!    -------------
 !!      Original    05/2010                    
 !!      C. Wastl    09/2014    Modifications for orographic shadowing
+!!      A. Mary     04/2015    Ororad rewriting
 !!
 !-------------------------------------------------------------------------------
 !
@@ -35,8 +36,8 @@ USE MODD_SURF_ATM_SSO_n, ONLY: &
          CROUGH_n => CROUGH,   &
          XFRACZ0_n => XFRACZ0, &
          XCOEFBE_n => XCOEFBE, &
-         LSHAD_n => LSHAD,    &              !orographic shadowing
-         NFRAC_SHA_n => NFRAC_SHA, &
+         LORORAD_n => LORORAD,    & 
+         NSECTORS_n => NSECTORS, &
          LDSV_n => LDSV,       &
          LDSH_n => LDSH,       &
          LDSL_n => LDSL
@@ -49,11 +50,11 @@ IMPLICIT NONE
 CHARACTER(LEN=4)  :: CROUGH
 REAL              :: XFRACZ0
 REAL              :: XCOEFBE
-LOGICAL           :: LSHAD                      !orographic shadowing
-INTEGER           :: NFRAC_SHA
+LOGICAL           :: LORORAD
+INTEGER           :: NSECTORS
 LOGICAL           :: LDSV, LDSH, LDSL
 !
-NAMELIST/NAM_SSOn/CROUGH, XFRACZ0, XCOEFBE, LSHAD, NFRAC_SHA, LDSV, LDSH, LDSL!
+NAMELIST/NAM_SSOn/CROUGH, XFRACZ0, XCOEFBE, LORORAD, NSECTORS, LDSV, LDSH, LDSL
 !
 CONTAINS
 !
@@ -64,9 +65,9 @@ SUBROUTINE INIT_NAM_SSOn
   CROUGH = CROUGH_n
   XFRACZ0= XFRACZ0_n  
   XCOEFBE= XCOEFBE_n  
-  LSHAD = LSHAD_n
-  NFRAC_SHA = NFRAC_SHA_n
-  LDSV = LDSV_n                            !orographic shadowing
+  LORORAD = LORORAD_n
+  NSECTORS = NSECTORS_n
+  LDSV = LDSV_n
   LDSH = LDSH_n
   LDSL = LDSL_n
   IF (LHOOK) CALL DR_HOOK('MODN_SSO_N:INIT_NAM_SSON',1,ZHOOK_HANDLE)
@@ -79,9 +80,9 @@ SUBROUTINE UPDATE_NAM_SSOn
   CROUGH_n = CROUGH
   XFRACZ0_n= XFRACZ0  
   XCOEFBE_n= XCOEFBE  
-  LSHAD_n = LSHAD
-  NFRAC_SHA_n = NFRAC_SHA
-  LDSV_n = LDSV                           !orographic shadowing
+  LORORAD_n = LORORAD
+  NSECTORS_n = NSECTORS
+  LDSV_n = LDSV
   LDSH_n = LDSH
   LDSL_n = LDSL
   IF (LHOOK) CALL DR_HOOK('MODN_SSO_N:UPDATE_NAM_SSON',1,ZHOOK_HANDLE)

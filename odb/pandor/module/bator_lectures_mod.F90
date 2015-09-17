@@ -8,14 +8,16 @@ USE BATOR_MODULE
 USE BATOR_INIT_MOD
 USE BATOR_DECODBUFR_MOD
 USE BATOR_DECODGRIB_MOD
+USE BATOR_DECODNETCDF_MOD
 USE BATOR_UTIL_MOD
 USE BATOR_SAISIES_MOD
+USE NETCDF
 
 IMPLICIT NONE
 
 !=============================================================
 !  D. Puech   CNRM/GMAP/AAD    01/2000
-!
+!  F. Guillaume                07/2015
 !  Sous-programmes 
 !     bator_lecobsoul, bator_lecobsoul0
 !     bator_lecbufr, bator_lecbufr0
@@ -23,8 +25,9 @@ IMPLICIT NONE
 !     bator_leclndiap   : lecture liste noire
 !     bator_leclloc : lecture liste locale  LISTE_LOC
 !     bator_leclnchaine
-!     ReadBufrConfig : lecture de param.cfg
+!     ReadBufrConfig : lecture de param.cfg for BUFR files
 !     ReadGpssolWhiteList : lecture de liste blanche GPSSOL
+!     ReadNetcdfConfig : lecture de param.cfg for NETCDF files
 !=============================================================
 
 CONTAINS
@@ -490,7 +493,7 @@ SUBROUTINE bator_lecgrib0(kfic)
   inbsaut = 1
 
   IF (TREF_FICOBS(kfic)%nbwag < 0) THEN
-    WRITE(cl_error,'("ERR : type grib inconnu   cf refdata : ",A8)') TREF_FICOBS(kfic)%type
+    WRITE(cl_error,'("ERR : type GRIB inconnu   cf refdata : ",A8)') TREF_FICOBS(kfic)%type
     CALL Abor1(TRIM(cl_error))
   ENDIF
   SELECT CASE (TREF_FICOBS(kfic)%type)
@@ -535,6 +538,118 @@ RETURN
 601 format(/,'fichier grib ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
 
 END SUBROUTINE bator_lecgrib0
+
+!**************************************************************************************************
+! Subroutine/Function | bator_lecnetcdf
+! Source Filename     | bator_lecture_mod.F90
+! Author              | F. Guillaume (CNRM/GMAP/OBS)
+! Creation Date       | 31/07/2015
+!--------------------------------------------------------------------------------------------------
+! Description : 
+!--------------------------------------------------------------------------------------------------
+! Global Variables : 
+!                    
+!--------------------------------------------------------------------------------------------------
+! History :
+!          -
+!**************************************************************************************************
+SUBROUTINE bator_lecnetcdf(kfic,kobs,kw)
+
+  INTEGER(KIND=JPIM), INTENT(IN)    :: kfic    
+  INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+  INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
+  CHARACTER(len=15)                 :: nomfic
+  REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+  INTEGER(KIND=jpim)                :: iret
+
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECNETCDF',0,ZHOOK_HANDLE)
+
+  WRITE(nomfic,'(''NETCDF.'',a8)') TREF_FICOBS(kfic)%nomfic
+  CALL ExpandNetcdfFile(TRIM(nomfic),kobs,kw,kfic,iret)
+
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECNETCDF',1,ZHOOK_HANDLE)
+
+END SUBROUTINE bator_lecnetcdf
+
+!**************************************************************************************************
+! Subroutine/Function | bator_lecnetcdf0
+! Source Filename     | bator_lecture_mod.F90
+! Author              | F. Guillaume (CNRM/GMAP/OBS)
+! Creation Date       | 31/07/2015
+!--------------------------------------------------------------------------------------------------
+! Description : 
+!--------------------------------------------------------------------------------------------------
+! Global Variables : 
+!                    
+!--------------------------------------------------------------------------------------------------
+! History :
+!          -
+!**************************************************************************************************
+SUBROUTINE bator_lecnetcdf0(kfic)
+  INTEGER(KIND=JPIM), INTENT(IN) :: kfic
+  INTEGER(KIND=JPIM)             :: iret, i, j, inbloc, ncid, DimId, Dimlength, satid
+  CHARACTER(LEN=nf90_max_name)   :: sat
+  CHARACTER(LEN=12)              :: cgrid
+  CHARACTER(LEN=256)             :: cl_error
+  CHARACTER(LEN=15)              :: nomfic
+  REAL(KIND=JPRB)                :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECNETCDF0',0,ZHOOK_HANDLE)
+
+  WRITE(nomfic,'(''NETCDF.'',a8)') TREF_FICOBS(kfic)%nomfic
+  iret = nf90_open(path=nomfic,ncid=ncid,mode=NF90_NOWRITE)
+  IF (iret /= nf90_noerr) CALL Abor1('ERR : lecnetcdf0  Pb ouverture ')
+
+  inbloc = 1
+  i      = 1
+
+  DO WHILE (TRIM(netconfig(i)%ssensor) /= TRIM(TREF_FICOBS(kfic)%type) .and. i <= INbTypeNetcdf)
+    i = i + 1
+  ENDDO
+
+  IF (i <= INbTypeNetcdf) THEN
+    SELECT CASE (TRIM(netconfig(i)%ssensor))
+    CASE ('seviri')
+      iret = nf90_get_att(ncid,nf90_global,'satid',sat)
+      IF (iret /= nf90_noerr) THEN
+        cl_error = "ERR : lecnetcdf0/missing satid general attribute."
+        CALL Abor1(cl_error)
+      ENDIF
+      sat = TRIM(sat)
+      READ(sat,*) satid
+      DO j=1, SIZE(netconfig(i)%dim_name(:))
+        iret = nf90_inq_dimid(ncid,netconfig(i)%dim_name(j),DimId)
+        IF (iret /= nf90_noerr) THEN
+          WRITE(cl_error,'("ERR : lecnetcdf0/missing dimension ",A)') TRIM(netconfig(i)%dim_name(j))
+          CALL Abor1(cl_error)
+        ENDIF
+        iret = nf90_inquire_dimension(ncid,DimId,len=Dimlength)
+        IF (Dimlength <= 0) THEN
+          WRITE(cl_error,'("ERR : lecnetcdf0/incorrect length for dimension ",A)') TRIM(netconfig(i)%dim_name(j))
+          CALL Abor1(cl_error)
+        ENDIF
+        inbloc = inbloc * (Dimlength/NFTS_SEVIRI(satid)%saut)
+      ENDDO
+    END SELECT
+  ELSE
+    WRITE(cl_error,'("ERR : lecnetcdf0/unknown data type ",A," in param.cfg")') TRIM(TREF_FICOBS(kfic)%type)
+    CALL Abor1(cl_error)
+  ENDIF
+  iret = nf90_close(ncid)
+  
+  inbloc                  = inbloc * TREF_FICOBS(kfic)%coobs
+  TREF_FICOBS(kfic)%nbobs = inbloc
+  TREF_FICOBS(kfic)%nbwag = inbloc * TREF_FICOBS(kfic)%nbwag
+  WRITE(BATOUT,601) TREF_FICOBS(kfic)%type,inbloc,TREF_FICOBS(kfic)%nbwag
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LECNETCDF0',1,ZHOOK_HANDLE)
+RETURN
+
+!  formats
+!---------------------------------
+601 format(/,'fichier netcdf ',a16,' : INBOBS = ',i8,' INBWAG = ',i8)
+
+END SUBROUTINE bator_lecnetcdf0
 
 !===============================================================================
 
@@ -997,6 +1112,137 @@ IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_elim
 
 !**************************************************************************************************
+! Subroutine/Function | ReadNetcdfConfig
+! Source Filename     | bator_lecture_mod.F90
+! Author              | F. Guillaume (CNRM/GMAP/OBS)
+! Creation Date       | 31/07/2015
+!--------------------------------------------------------------------------------------------------
+! Description : read configuration file 'param.cfg' allowing a correct decoding for NETCDF files.
+!               (Lines in 'param.cfg' file can be up to 255 characters long)
+!--------------------------------------------------------------------------------------------------
+! Global Variables : 
+!                    
+!--------------------------------------------------------------------------------------------------
+! History :
+!          -
+!**************************************************************************************************
+SUBROUTINE ReadNetcfdConfig()
+
+  REAL(KIND=jprb)                               :: zhook_handle
+  INTEGER(KIND=jpim)                            :: i_Bloc
+  INTEGER(KIND=jpim),PARAMETER                  :: iunitficfg = 15
+  INTEGER(KIND=jpim)                            :: iret, iretalloc, i
+  INTEGER(KIND=jpim)                            :: idim_dim, idim_gatt, idim_var, inb_chan
+  INTEGER(KIND=jpim)                            :: ictrlnbdim, ictrlnbgatt, ictrlnbvar, ictrlnbchan
+  CHARACTER(LEN=15)                             :: cquoi
+  CHARACTER(LEN=nf90_max_name)                  :: cqui
+  CHARACTER(LEN=255)                            :: crecord
+  CHARACTER(LEN=249)                            :: csensor
+  CHARACTER(LEN=256)                            :: cl_error
+
+  IF (lhook) CALL Dr_Hook('ReadNetcdfConfig',0,zhook_handle)
+
+  iret    = 0
+  crecord = ""
+  i_Bloc  = 0
+
+  OPEN(iunitficfg,FILE='param.cfg',ACTION='read',FORM='formatted',STATUS='old',IOSTAT=iret)
+  IF (iret /= 0) CALL abor1("** ERROR : ReadNetcdfConfig() can't find param.cfg file")
+
+  DO WHILE (iret == 0 .AND. i_Bloc < INbTypeNetcdf)
+    READ(iunitficfg,FMT='(a255)',IOSTAT=iret) crecord
+    IF (crecord(1:6) == 'NETCDF') THEN
+      csensor = TRIM(ADJUSTL(crecord(7:255)))
+      i_Bloc  = i_Bloc + 1
+      print *, "on a 1 netcdf"
+      READ(iunitficfg,*,IOSTAT=iret) idim_dim, idim_gatt, idim_var, inb_chan
+      IF (iret /= 0 .OR. idim_dim <= 0 .OR. idim_gatt < 0 .OR. idim_var <= 0 .OR. inb_chan < 0) THEN
+        WRITE(cl_error,'("** ERROR : ReadNetcdfConfig() ",I3," description block is incorrect.")') i_Bloc
+        CALL Abor1(TRIM(cl_error))
+      ENDIF
+      ALLOCATE(netconfig(i_Bloc)%dim_name(idim_dim),STAT=iretalloc)
+      IF (iretalloc /=0) CALL Abor1("** ERROR : ReadNetcdfConfig() can't allocate netconfig%dim_name(:)")
+      netconfig(i_Bloc)%dim_name(:) = ''
+      IF (idim_gatt > 0) THEN
+        ALLOCATE(netconfig(i_Bloc)%gatt_name(idim_gatt),STAT=iretalloc)
+        IF (iretalloc /=0) CALL Abor1("** ERROR : ReadNetcdfConfig() can't allocate netconfig%gatt_name(:)")
+        netconfig(i_Bloc)%gatt_name(:) = ''
+      ENDIF
+      ALLOCATE(netconfig(i_Bloc)%var_name(idim_var+inb_chan),STAT=iretalloc)
+      IF (iretalloc /=0) CALL Abor1("** ERROR : ReadNetcdfConfig() can't allocate netconfig%var_name(:)")
+      netconfig(i_Bloc)%var_name(:) = ''
+
+      ictrlnbdim                      = 0
+      ictrlnbgatt                     = 0
+      ictrlnbvar                      = 0
+      ictrlnbchan                     = 0
+      netconfig(i_Bloc)%ssensor(1:16) = csensor(1:16)
+      netconfig(i_bloc)%NbChannels    = inb_chan
+
+      DO i=1,(idim_dim+idim_gatt+idim_var+inb_chan)
+        READ(iunitficfg,FMT='(a255)',IOSTAT=iret) crecord
+        IF (iret /=0 .OR. crecord(1:7) == '/NETCDF') THEN
+          WRITE(cl_error,'("** ERROR : ReadNetcdfConfig() description block incorrect for ",I3)') i_Bloc
+          CALL Abor1(TRIM(cl_error))
+        ENDIF
+        READ(crecord,*) cquoi,cqui
+        SELECT CASE (TRIM(ADJUSTL(cquoi)))
+        CASE('dimension')
+          ictrlnbdim = ictrlnbdim + 1
+          IF (ictrlnbdim > idim_dim) THEN
+            WRITE(cl_error,'("** ERROR :  ReadNetcdfConfig() nombre de dimensions incorrect pour ",I3)') i_Bloc
+            CALL Abor1(TRIM(cl_error))
+          ENDIF
+          netconfig(i_Bloc)%dim_name(ictrlnbdim) = cqui
+        CASE('gen_attri')
+          ictrlnbgatt = ictrlnbgatt + 1
+          IF (ictrlnbgatt > idim_gatt) THEN
+            WRITE(cl_error,'("** ERROR :  ReadNetcdfConfig() nombre d''attributs generaux incorrect pour ",I3)') i_Bloc
+            CALL Abor1(TRIM(cl_error))
+          ENDIF
+          netconfig(i_Bloc)%gatt_name(ictrlnbgatt) = cqui
+        CASE('variable')
+          ictrlnbvar = ictrlnbvar + 1
+          IF (ictrlnbvar > idim_var) THEN
+            WRITE(cl_error,'("** ERROR :  ReadNetcdfConfig() nombre de variables incorrect pour ",I3)') i_Bloc
+            CALL Abor1(TRIM(cl_error))
+          ENDIF
+          netconfig(i_Bloc)%var_name(ictrlnbvar+ictrlnbchan) = cqui
+        CASE('channel')
+          ictrlnbchan = ictrlnbchan + 1
+          IF (ictrlnbchan > inb_chan) THEN
+            WRITE(cl_error,'("** ERROR :  ReadNetcdfConfig() nombre de canaux incorrect pour ",I3)') i_Bloc
+            CALL Abor1(TRIM(cl_error))
+          ENDIF
+          netconfig(i_Bloc)%var_name(ictrlnbvar+ictrlnbchan) = cqui
+        CASE DEFAULT
+          WRITE(cl_error,'("** ERROR : ReadNetcdfConfig() unknown key in description block for ",I3)') i_Bloc
+          CALL Abor1(TRIM(cl_error))
+        END SELECT
+      ENDDO
+      READ(iunitficfg,FMT='(a255)',IOSTAT=iret) crecord
+      IF (iret >0 .OR. crecord(1:7) /= '/NETCDF') THEN
+        WRITE(cl_error,'("** ERROR : ReadNetcdfConfig() description block incorrect for ",I3)') i_Bloc
+        CALL Abor1(TRIM(cl_error))
+      ENDIF
+      IF (ictrlnbdim /= idim_dim .OR. ictrlnbgatt /= idim_gatt .OR. ictrlnbvar /= idim_var .OR. ictrlnbchan /= inb_chan) THEN
+        WRITE(cl_error,'("** ERROR : ReadBufrConfig() description block incorrect for ",I3)') i_Bloc
+        CALL Abor1(TRIM(cl_error))
+      ENDIF
+    ENDIF
+  ENDDO
+
+  CLOSE(iunitficfg)
+  print *, "template NETCDF prevus :",INbTypeNetcdf," lus :",i_Bloc
+  INbTypeNetcdf = i_Bloc
+  print *, "Lecture de param.cfg pour NETCDF OK."
+
+  IF (lhook) CALL Dr_Hook('ReadNetcdfConfig',1,zhook_handle)
+
+END SUBROUTINE ReadNetcfdConfig
+
+
+!**************************************************************************************************
 ! Subroutine/Function | ReadBufrConfig
 ! Source Filename     | bator_lecture_mod.F90
 ! Author              | F. Guillaume (CNRM/GMAP/OBS)
@@ -1135,7 +1381,7 @@ SUBROUTINE ReadBufrConfig()
     CLOSE(iunitficfg)
     print *, "template BUFR prevus :",INbTypeObs," lus :",i_Bloc
     INbTypeObs = i_Bloc
-    print *, "Lecture de param.cfg OK."
+    print *, "Lecture de param.cfg pour BUFR OK."
 
   IF (lhook) CALL Dr_Hook('ReadBufrConfig',1,zhook_handle)
 
@@ -1174,7 +1420,6 @@ SUBROUTINE ReadGpssolWhiteList(INbAllowedGpssol,TS_Gpssol,GpssolMethod)
   IF (lhook) CALL Dr_Hook('ReadGpssolWhiteList',0,zhook_handle)
 
   i = 0
-  
   OPEN(iunitficfg,FILE='list_gpssol',ACTION='read',FORM='formatted',STATUS='old',IOSTAT=iret)
   IF (iret /= 0) CALL abor1("** ERROR : ReadGpssolWhiteList() can't find list_gpssol file")
 
@@ -1207,6 +1452,7 @@ SUBROUTINE ReadGpssolWhiteList(INbAllowedGpssol,TS_Gpssol,GpssolMethod)
     CASE DEFAULT
       IF (LEN_TRIM(TS_Gpssol(i)%WhiteList%statid) /= 8) i = i - 1
       IF (TS_Gpssol(i)%WhiteList%bias < -1.e6 .OR. TS_Gpssol(i)%WhiteList%bias > 1.e6) TS_Gpssol(i)%WhiteList%bias = 0.
+      IF (LVARBC_APD) TS_Gpssol(i)%WhiteList%bias = 0.
       ALLOCATE(TS_Gpssol(i)%SlotList(inbslot),STAT=iretalloc)
       IF (iretalloc /= 0) CALL Abor1("** ERROR : ReadGpssolWhiteList() can't allocate TS_Gpssol(:)%SlotList")
     END SELECT

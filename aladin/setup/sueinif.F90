@@ -50,6 +50,7 @@ SUBROUTINE SUEINIF(YDGFL,YDGFL5,YDSURF,KFIC,LDFIRST,YDSP)
 !    R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !    B. Bochenek (Apr 2015): Phasing: move some variables.
 !    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      R. El Khatib 13-03-2015 CSCRIPT_LAMRTC
 !-----------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -60,7 +61,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOPH   , ONLY : YROPH
 USE YOMPHY   , ONLY : YRPHY
-USE YOMCT0   , ONLY : NCONF    ,LSPRT    ,LFBDAP,&
+USE YOMCT0   , ONLY : NCONF    ,LSPRT    ,LFBDAP, CSCRIPT_LAMRTC, &
  & LNHDYN   ,NFRCORM   ,LARPEGEF_RDGP_INIT  
 USE YOMDYNA  , ONLY : LRWSDLR 
 USE YOMCFU   , ONLY : YRCFU
@@ -111,9 +112,11 @@ ASSOCIATE(LREASUR=>YRPHY%LREASUR, CETSTAMP=>YROPH%CETSTAMP, &
 !----------------------------------------------------------------------
 
 IF (MYPROC == 1) THEN
-  INQUIRE(FILE="atcp.alad",EXIST=LLEXIST)
-  IF (LLEXIST) THEN
-    CALL SYSTEM("./atcp.alad")
+  IF (CSCRIPT_LAMRTC /= ' ') THEN
+    INQUIRE(FILE=TRIM(CSCRIPT_LAMRTC),EXIST=LLEXIST)
+    IF (LLEXIST) THEN
+      CALL SYSTEM(TRIM(CSCRIPT_LAMRTC))
+    ENDIF
   ENDIF
 ENDIF
 CALL MPL_BARRIER(CDSTRING='SUEINIF:')

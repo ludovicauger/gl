@@ -2,8 +2,8 @@
 NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LECMWF,LARPEGEF,LARPEGEF_TRAJHR,LARPEGEF_TRAJBG,LSMSSIG &
               &,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG &
-              &,CFPNCF,CFCLASS,CTYPE,CNPPATH,CNDISPP,CFDIRLST &
-              &,LTWOTL &
+              &,CFPNCF,CFCLASS,CTYPE,CNPPATH,CNDISPP,CFDIRLST,CSCRIPT_PPSERVER &
+              &,LTWOTL,CSCRIPT_LAMRTC &
               &,NFPOS &
               &,N2DINI &
               &,NSPPR, N3DINI &
@@ -35,4 +35,3 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LGRIB_API,LCOUPLO4, L4DVAR
 
 !     ------------------------------------------------------------------
-

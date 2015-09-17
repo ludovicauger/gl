@@ -45,6 +45,7 @@ SUBROUTINE CTCAB (KDUM,YD_PU,YD_PV)
 !      Y.Tremolet  : 02-08-05 - Use control_vectors.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Fisher      15-Feb-2013 SCALP_STRUCT
+!      LF. Meunier   03-Mar-2015 Add some OpenMP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,6 +61,7 @@ INTEGER(KIND=JPIM)               :: KDUM ! Argument NOT used
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PU 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PV 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: JUM
 
 #include "precond.intfb.h"
 
@@ -73,7 +75,11 @@ YD_PV=YD_PU
 
 IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) CALL PRECOND(YD_PV,-2)
 
-YD_PV%DATA=YD_PV%DATA*SCALP_STRUCT%YRSCALPSQRT%DATA
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JUM)
+DO JUM=1, YD_PV%NSIZEL
+  YD_PV%DATA(JUM)=YD_PV%DATA(JUM) * SCALP_STRUCT%YRSCALPSQRT%DATA(JUM)
+ENDDO
+!$OMP END PARALLEL DO
 
 !     --------------------------------------------------
 

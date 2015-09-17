@@ -420,7 +420,7 @@ ENDIF
 !               -------------
 
 WRITE(NULOUT,'('' LINCREM= '',L5,&
- & '' NRESUPD= '',I4,'' NODEPT= '', I4,'' NUPTRA= '',I4)')&
+ & '' NRESUPD= '',I4,'' NODEPT= '', I4,'' NUPTRA= '',I5)')&
  & LINCREM,NRESUPD,NODEPT,NUPTRA  
 
 !*AF 14/04/2010 WRITE(NULOUT,'('' NDZLAY= '',I4,'' NO1DVLV= '',I4,&

@@ -5,10 +5,13 @@ SUBROUTINE CNT3_WAIT (KCNT3)
 !      R. El Khatib  04-Jul-2014 call sualspa1 before sualspa to facilitate the 
 !      subsequent allocation of the spectral structure by alloc_spec
 !      K. Yessad (July 2014): Move some variables.
+!   R. El Khatib : 06-Mar-2015 script name for pp server in namelist
 ! ---------------------------------------------------------------
+
 
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+USE YOMCT0, ONLY : CSCRIPT_PPSERVER
 USE YOMMP0, ONLY : MYPROC, NPRTRV
 USE YOMSP, ONLY : SPA3
 USE YOMDIM   , ONLY : YRDIM
@@ -30,6 +33,8 @@ INTEGER (KIND=JPIM), INTENT (INOUT) :: KCNT3
 
 ! ---------------------------------------------------------------
 #include "suarg.intfb.h"
+#include "sualspa.intfb.h"
+#include "sualspa1.intfb.h"
 #include "sufprfpbuf_clim.intfb.h"
 #include "abor1.intfb.h"
 
@@ -50,17 +55,21 @@ IF (MYPROC == 1) THEN
 
 ! Check for sync script existence
 
-  INQUIRE (FILE='cnt3_wait', EXIST=LLEXIST)
+  IF (CSCRIPT_PPSERVER /= ' ') THEN
+    INQUIRE (FILE=TRIM(CSCRIPT_PPSERVER), EXIST=LLEXIST)
+  ELSE
+    LLEXIST=.FALSE.
+  ENDIF
 
   IF (LLEXIST) THEN
 
-    CALL SPAWN ('./cnt3_wait', IRET)
+    CALL SPAWN (TRIM(CSCRIPT_PPSERVER), IRET)
 
     IF (IRET /= 0) THEN
-      CALL ABOR1 ('CNT3_WAIT: ./cnt3_wait FAILED')
+      CALL ABOR1 ('CNT3_WAIT: CSCRIPT_PPSERVER FAILED')
     ENDIF
 
-    INQUIRE (FILE='cnt3_wait', EXIST=LLEXIST)
+    INQUIRE (FILE=TRIM(CSCRIPT_PPSERVER), EXIST=LLEXIST)
 
     IF (LLEXIST) THEN
       KCNT3 = KCNT3 + 1
@@ -105,4 +114,3 @@ ENDIF
 ! ---------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('CNT3_WAIT',1,ZHOOK_HANDLE)
 END SUBROUTINE CNT3_WAIT
-

@@ -596,7 +596,7 @@ END SUBROUTINE W_GPT2SPEC_LAM
 
 SUBROUTINE W_GPT2SPEC_GAUSS(KRETURNCODE, KSPEC, KSIZEJ, KTRUNC, KNUMMAXRESOL, KSLOEN, KLOEN, KSIZE, PGPT, PSPEC)
 ! ** PURPOSE
-!    Transform spectral coefficients into grid-point values
+!    Transform grid-point values into spectral coefficients
 !
 ! ** DUMMY ARGUMENTS
 !    KRETURNCODE: error code

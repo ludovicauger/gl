@@ -8,18 +8,19 @@
 ! History           |     0.1 | first draft
 !                   |     1.0 | adaptation for Bator uses
 !                   |     1.1 | add Diff_Date
+!                   |     1.2 | add Add_BigDate (for netcdf files)
 ! ======== ========= ========= ========= ========= ========= ========= ========= ========= =========
 
 MODULE bator_datetime_mod
 
-USE PARKIND1, ONLY     : jprb
+USE PARKIND1, ONLY     : jprb,jpib
 !USE BATOR_MODULE, ONLY : batout
 USE YOMHOOK , ONLY     : lhook, Dr_Hook
 
 IMPLICIT NONE
 PRIVATE
 
-PUBLIC :: New_DateFromArray, Return_DateArray, Add_Date, Diff_Date
+PUBLIC :: New_DateFromArray, Return_DateArray, Add_Date, Add_BigDate, Diff_Date
 PUBLIC :: TDate
 
 ! Definition du type utilisateur Date et declarations 
@@ -397,6 +398,33 @@ ELSE
 ENDIF
 
 IF (lhook) CALL dr_hook('Add_Date',1,zhook_handle)
+
+END FUNCTION
+
+
+! Ajoute une grande duree en secondes a une date
+! --------------------------------------------------------------------------------------------------
+
+FUNCTION Add_BigDate(date,seconds)
+TYPE(TDate)                   :: Add_BigDate
+TYPE(TDate),INTENT(IN)        :: date
+INTEGER(KIND=jpib),INTENT(IN) :: seconds
+REAL(KIND=jprb)               :: zhook_handle
+
+!IF (lhook) CALL dr_hook('AddBig_Date',0,zhook_handle)
+
+Add_BigDate = date
+
+IF (DateVerify(date)) THEN
+  Add_BigDate%DateInSeconds = Add_BigDate%DateInSeconds + seconds
+  IF (.NOT.DateVerify(Add_BigDate)) THEN
+    Add_BigDate%DateInSeconds = DatMax - JoToMs
+  ENDIF
+ELSE
+  Add_BigDate%DateInSeconds = DatMax - JoToMs
+ENDIF
+
+!IF (lhook) CALL dr_hook('Add_BigDate',1,zhook_handle)
 
 END FUNCTION
 

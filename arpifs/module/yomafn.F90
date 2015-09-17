@@ -172,6 +172,8 @@ TYPE(FULLPOS_TYPE) :: TFP_AEROUT(JPOSAEROUT)! aerosol output fields
 TYPE(FULLPOS_TYPE) :: TFP_UVP(JPOSUVP)   ! UV-processor output fields
 
 TYPE(FULLPOS_TYPE) :: TFP_MSK
+TYPE(FULLPOS_TYPE) :: TFP_MSLNH
+TYPE(FULLPOS_TYPE) :: TFP_SPNH
 
 ! ERA40 diagnostic fields
 

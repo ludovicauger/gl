@@ -39,6 +39,7 @@
 !!    -------------
 !!      Original    01/2003
 !!      Wastl C.    09/2014  adaptations for orographic shadowing
+!!      A. Mary     04/2015    Ororad rewriting
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -48,9 +49,11 @@ USE MODD_SURF_ATM_SSO_n,     ONLY : XAVG_ZS, XSIL_ZS, XSSO_STDEV,    &
                                       XSSO_ANIS, XSSO_DIR, XSSO_SLOPE, &
                                       XMIN_ZS, XMAX_ZS,                &
                                       XAOSIP, XAOSIM, XAOSJP, XAOSJM,  &
-                                      XHO2IP, XHO2IM, XHO2JP, XHO2JM, & !orographic shadowing
-                                      XAVG_SLO, RSLOPE, FRASP, XAVG_SVF, &
-                                      XSHA, XSHB, LSHAD, NFRAC_SHA
+                                      XHO2IP, XHO2IM, XHO2JP, XHO2JM, & 
+                                      XAVG_SLO, XSLOPE, XASPECT, &
+                                      XFRAC_DIR, XSLOPE_DIR, &
+                                      XSHA_DIR, XSHB_DIR, XHMINS_DIR, XHMAXS_DIR, &
+                                      XSVF, LORORAD, NSECTORS
 USE MODD_SURF_ATM_n    ,     ONLY : NSIZE_FULL, XSEA
 !
 !
@@ -77,9 +80,11 @@ IMPLICIT NONE
 INTEGER           :: IRESP          ! Error code after redding
 ! 
  CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
+REAL(KIND=JPRB) :: ZEPS             ! Imposed minimum difference between Hmin and Hmax for the system to have a solution
+REAL(KIND=JPRB) :: ZHMAXFRAC        ! Fraction of direct solar radiation seen if zenith == hmax
+REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE :: ZDIFF            ! Difference between Hmin and Hmax
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!orographic shadowing
-INTEGER          :: isha      !loop variable for orographic shadowing
+INTEGER          :: JK      !loop variable for orographic shadowing
 INTEGER :: ILUOUT    ! output listing logical unit
 !
 !-------------------------------------------------------------------------------
@@ -181,52 +186,69 @@ IF (LHOOK) CALL DR_HOOK('READ_SSO_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-!*       4.     Orographic shadowing:
-!               ---------------------------
+!*       4.     Orographic radiation parameters:
+!               -------------------------------
 !
-!
-!IF (HPROGRAM(1:5)=="AROME")THEN
-!OSHAD=TSHAD
-!NFRAC_SHA=TFRAC_SHA
-!END IF
-IF (LSHAD) THEN
-IF(.NOT.ASSOCIATED(XAVG_SLO)) ALLOCATE(XAVG_SLO(NSIZE_FULL))
-YRECFM='AVG_SLO'
-CALL READ_SURF(HPROGRAM,YRECFM,XAVG_SLO(:),IRESP)
-WHERE (XSEA(:) == 1.) XAVG_SLO(:) = XUNDEF
-!
-IF(.NOT.ASSOCIATED(RSLOPE)) ALLOCATE(RSLOPE(NSIZE_FULL,NFRAC_SHA))
-DO isha = 1,NFRAC_SHA
-WRITE(YRECFM,"(a11,i1)") 'AVG_SLO_DIR',isha
-CALL READ_SURF(HPROGRAM,YRECFM,RSLOPE(:,isha),IRESP)
-WHERE (XSEA(:) == 1.) RSLOPE(:,isha) = XUNDEF
-END DO
-!
-IF(.NOT.ASSOCIATED(FRASP)) ALLOCATE(FRASP(NSIZE_FULL,NFRAC_SHA))
-DO isha = 1,NFRAC_SHA
-WRITE(YRECFM,"(a9,i1)") 'FRASP_DIR',isha
-CALL READ_SURF(HPROGRAM,YRECFM,FRASP(:,isha),IRESP)
-WHERE (XSEA(:) == 1.) FRASP(:,isha) = XUNDEF
-END DO
-!
-IF(.NOT.ASSOCIATED(XAVG_SVF)) ALLOCATE(XAVG_SVF(NSIZE_FULL))
-YRECFM='AVG_SVF'
- CALL READ_SURF(HPROGRAM,YRECFM,XAVG_SVF(:),IRESP)
-WHERE (XSEA(:) == 1.) XAVG_SVF(:) = XUNDEF
-!
-IF(.NOT.ASSOCIATED(XSHA)) ALLOCATE(XSHA(NSIZE_FULL,NFRAC_SHA))
-DO isha = 1,NFRAC_SHA
-WRITE(YRECFM,"(a8,i1)") 'RSHA_DIR',isha
-CALL READ_SURF(HPROGRAM,YRECFM,XSHA(:,isha),IRESP)
-WHERE (XSEA(:) == 1.) XSHA(:,isha) = XUNDEF
-END DO
-!
-IF(.NOT.ASSOCIATED(XSHB)) ALLOCATE(XSHB(NSIZE_FULL,NFRAC_SHA))
-DO isha = 1,NFRAC_SHA
-WRITE(YRECFM,"(a8,i1)") 'RSHB_DIR',isha
-CALL READ_SURF(HPROGRAM,YRECFM,XSHB(:,isha),IRESP)
-WHERE (XSEA(:) == 1.) XSHB(:,isha) = XUNDEF
-END DO
+IF (LORORAD) THEN
+
+  IF(.NOT.ASSOCIATED(XAVG_SLO)) ALLOCATE(XAVG_SLO(NSIZE_FULL))
+  YRECFM='AVG_SLO'
+  CALL READ_SURF(HPROGRAM,YRECFM,XAVG_SLO(:),IRESP)
+  WHERE (XSEA(:) == 1.) XAVG_SLO(:) = XUNDEF
+  !
+  IF(.NOT.ASSOCIATED(XSLOPE)) ALLOCATE(XSLOPE(NSIZE_FULL))
+  YRECFM='SLOPE'
+  CALL READ_SURF(HPROGRAM,YRECFM,XSLOPE(:),IRESP)
+  WHERE (XSEA(:) == 1.) XSLOPE(:) = XUNDEF
+  !
+  IF(.NOT.ASSOCIATED(XASPECT)) ALLOCATE(XASPECT(NSIZE_FULL))
+  YRECFM='ASPECT'
+  CALL READ_SURF(HPROGRAM,YRECFM,XASPECT(:),IRESP)
+  WHERE (XSEA(:) == 1.) XASPECT(:) = XUNDEF
+  !
+  IF(.NOT.ASSOCIATED(XSLOPE_DIR)) ALLOCATE(XSLOPE_DIR(NSIZE_FULL,NSECTORS))
+  DO JK = 1,NSECTORS
+  WRITE(YRECFM,"(a9,i0.2)") 'SLOPE_DIR',JK
+  CALL READ_SURF(HPROGRAM,YRECFM,XSLOPE_DIR(:,JK),IRESP)
+  WHERE (XSEA(:) == 1.) XSLOPE_DIR(:,JK) = XUNDEF
+  END DO
+  ! 
+  IF(.NOT.ASSOCIATED(XFRAC_DIR)) ALLOCATE(XFRAC_DIR(NSIZE_FULL,NSECTORS))
+  DO JK = 1,NSECTORS
+  WRITE(YRECFM,"(a8,i0.2)") 'FRAC_DIR',JK
+  CALL READ_SURF(HPROGRAM,YRECFM,XFRAC_DIR(:,JK),IRESP)
+  WHERE (XSEA(:) == 1.) XFRAC_DIR(:,JK) = XUNDEF
+  END DO
+  !
+  IF(.NOT.ASSOCIATED(XSVF)) ALLOCATE(XSVF(NSIZE_FULL))
+  YRECFM='SVF'
+  CALL READ_SURF(HPROGRAM,YRECFM,XSVF(:),IRESP)
+  !
+  IF(.NOT.ASSOCIATED(XHMINS_DIR)) ALLOCATE(XHMINS_DIR(NSIZE_FULL,NSECTORS))
+  DO JK = 1,NSECTORS
+  WRITE(YRECFM,"(a9,i0.2)") 'HMINS_DIR',JK
+  CALL READ_SURF(HPROGRAM,YRECFM,XHMINS_DIR(:,JK),IRESP)
+  END DO
+  !
+  IF(.NOT.ASSOCIATED(XHMAXS_DIR)) ALLOCATE(XHMAXS_DIR(NSIZE_FULL,NSECTORS))
+  DO JK = 1,NSECTORS
+  WRITE(YRECFM,"(a9,i0.2)") 'HMAXS_DIR',JK
+  CALL READ_SURF(HPROGRAM,YRECFM,XHMAXS_DIR(:,JK),IRESP)
+  END DO
+  ! compute and A/B factors for shadowing
+  IF(.NOT.ASSOCIATED(XSHA_DIR)) ALLOCATE(XSHA_DIR(NSIZE_FULL,NSECTORS))
+  IF(.NOT.ASSOCIATED(XSHB_DIR)) ALLOCATE(XSHB_DIR(NSIZE_FULL,NSECTORS))
+  ALLOCATE(ZDIFF(NSIZE_FULL,NSECTORS))
+  ZEPS = 0.001
+  ZHMAXFRAC = 1.
+  ZDIFF(:,:) = XHMAXS_DIR(:,:) - XHMINS_DIR(:,:)
+  WHERE (ZDIFF(:,:) < ZEPS)
+    XHMAXS_DIR(:,:) = XHMINS_DIR(:,:) + ZEPS
+    ZDIFF(:,:) = ZEPS
+  END WHERE
+  XSHA_DIR(:,:) = ZHMAXFRAC / ZDIFF(:,:)
+  XSHB_DIR(:,:) = -XSHA_DIR(:,:) * XHMINS_DIR(:,:)
+
 END IF
 !
 !-------------------------------------------------------------------------------

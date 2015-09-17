@@ -22,6 +22,8 @@ IMPLICIT NONE
 !
 !     Modifications:
 !      R. El Khatib 12-Aug-2009 Bugfix for compatibility with Gribex
+!      R. El Khatib 22-Jul-2015 Threshold for the field amplitude raised
+!        from 1.E-12 to 1.E-11 in order to avoid the deterioration of too flat fields
 !
 TYPE(FA_COM) :: FA
 REAL (KIND=JPDBLR) PA, PMIN
@@ -87,30 +89,27 @@ DO JDEC = IDECMIN, IDECMAX
 !
 ! 3 tests sur la pertinence de ce facteur decimal
 !
-! 0/ PA * 10**JDEC > 1.E-12
+! 0/ PA * 10**JDEC > 1.E-11
 !    Du fait d'un test exagere dans gribex 
-  IF (PA * 10._JPDBLR**JDEC .LE. 1.E-12_JPDBLR) CYCLE
+  IF (PA * 10._JPDBLR**JDEC .LE. 1.E-11_JPDBLR) CYCLE
 ! 1/ PMIN * 10**JDEC > TINY(real*4) pour decodage eventuel
 !    de la valeur de reference en arithmetique 32 bits IEEE.
   IF (ABS(PMIN) .GT. TINY(PMIN)) THEN
-    IF (LOG10(ABS(PMIN))+REAL (JDEC, JPDBLR)  &
-&        .LE. LOG10( XTINYR4 ) ) CYCLE
+    IF (LOG10(ABS(PMIN))+REAL (JDEC, JPDBLR) .LE. LOG10( XTINYR4 ) ) CYCLE
   ELSE
 !  instruction "bidon" pour que l'optimisation ne fasse pas
 !  l'evaluation de LOG10(ABS(PMIN)) par anticipation (Pb sur VPP5000)
     PMIN = 0._JPDBLR
   ENDIF
 ! 2/ PA * 10**JDEC inclus dans le domaine de validite des real*8
-  IF (ABS(LOG10(ABS(PA))+REAL (JDEC, JPDBLR))  &
-&      .GE. REAL (RANGE(PA), JPDBLR)) CYCLE
+  IF (ABS(LOG10(ABS(PA))+REAL (JDEC, JPDBLR)) .GE. REAL (RANGE(PA), JPDBLR)) CYCLE
 !
   CALL FACTEC_MT64                                     &
 &                (FA, KREP, PA, KNBIT, JDEC, IE, INUTIL)
   IF (KREP.NE.0) CYCLE
 ! 3/ PMIN*10**JDEC + (2**KNBIT-1)*2**IE < HUGE(real*4) pour decodage
 !    eventuel du max du champ en arithmetique 32 bits IEEE.
-  IF (PMIN*10._JPDBLR**JDEC + XNBINT*2._JPDBLR**IE .GE.  &
-&                          XHUGER4) CYCLE
+  IF (PMIN*10._JPDBLR**JDEC + XNBINT*2._JPDBLR**IE .GE. XHUGER4) CYCLE
 ! 4/ Le facteur d'echelle binaire doit pouvoir etre code sur 1 octet,
 !    il doit donc etre compris entre -126 et 127:
   IF (IE.LT.-126 .OR. IE.GT.127) CYCLE

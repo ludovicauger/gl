@@ -22,6 +22,7 @@ SUBROUTINE SUSCAT
 !  
 !     Modifications
 !      K. Yessad (July 2014): Move some variables.
+!     2014-12 C.Payan : base 40_op2, HSCAT and RSCAT added
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

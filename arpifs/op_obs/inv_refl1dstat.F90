@@ -44,7 +44,7 @@ ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 ZREHU(:,:)=0._JPRB 
 ZREFRETR(:,:)=0._JPRB
 !SATBODY(:,MDB_Q_1DV_AT_RADAR_BODY)=0._JPRB
-ZXSIG = 0.2_JPRB
+ZXSIG = 5._JPRB
 
 !********************************************************
 !  Inversion of reflectivities                          *
@@ -256,7 +256,7 @@ DO JCOUNT=1,KCOUNT(JLEN) ! loop over elevations
    IBODY = MLNKH2B(JLEN)+ KPNLV(JLEN,JCOUNT) -1
    IF(COUNT(ZREHU(JLEN,1:KCOUNT(JLEN))/= RMDI)/=0) THEN
 !      SATBODY(IBODY,MDB_Q_1DV_AT_RADAR_BODY)=ZDIFF/COUNT(ZREHU(JLEN,1:KCOUNT(JLEN))/= RMDI)
-        IF (((ZDIFF/COUNT(ZREHU(JLEN,1:KCOUNT(JLEN))/= RMDI))>40.0_JPRB) &
+        IF (((ZDIFF/COUNT(ZREHU(JLEN,1:KCOUNT(JLEN))/= RMDI))>400.0_JPRB) &
         & .OR. ZREHU(JLEN,JCOUNT)<=0._JPRB &
         & .OR. ZREHU(JLEN,JCOUNT)>120._JPRB) THEN
          ZREHU(JLEN,JCOUNT)= RMDI ! pas de solution

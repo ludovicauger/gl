@@ -28,7 +28,6 @@ sub lfitools
 
   my @cmd = ($lfitools, @{ $args{cmd} });
 
-
   if ($args{verbose})
     {
       print STDERR "@cmd\n";
@@ -181,8 +180,8 @@ sub copy_method
     '1010', 'mult_pack_ro',
     '0110', 'mult_pack_ro',
     '1110', 'mult_pack_ro',
-    '0001', 'file_copy_rw',
-    '1001', 'file_copy_rw', # could be mult_link_rw
+    '0001', 'ftom_copy_rw',
+    '1001', 'file_copy_rw',
     '0101', 'file_copy_rw',
     '1101', 'file_copy_rw',
     '0011', 'mult_link_rw',
@@ -324,6 +323,13 @@ sub file_copy_rw
   &File::Copy::copy ($src, $dst)
     or die ("Cannot copy $src to $dst : $!\n");
   chmod (0644, $dst);
+}
+
+sub ftom_copy_rw
+{
+  my ($class, %args) = @_;
+  my ($src, $dst) = @args{qw (src dst)};
+  $class->merge ($args{verbose} ? ('--verbose') : (), '--intent=inout', $src, $dst);
 }
 
 sub file_link_ro

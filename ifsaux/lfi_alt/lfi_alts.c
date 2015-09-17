@@ -214,9 +214,18 @@ static void fh_close (lfi_alts_fh_t * fh, integer64 * KREP)
 
 static integer64 fh_seek (lfi_alts_fh_t * fh, integer64 pos, int whence)
 {
-  return use_fd 
-       ? (fh->offset = lseek (fh->fd, pos, whence))
-       : (fh->offset = fseek (fh->fp, pos, whence));
+  if (use_fd)
+    {    
+      fh->offset = lseek (fh->fd, pos, whence);
+    }    
+  else 
+    {    
+      if (fseek (fh->fp, pos, whence) == 0)
+        fh->offset = ftell (fh->fp);
+      else 
+        return -1;
+    }    
+  return fh->offset;
 }
 
 static void fh_flush (lfi_alts_fh_t * fh)
@@ -1950,4 +1959,3 @@ error:
   return;
 
 }
-

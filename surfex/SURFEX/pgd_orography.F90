@@ -31,22 +31,23 @@
 !!    Original    10/12/97
 !!    12/2008 E. Martin : add case 'MAX' for choice of orography
 !!    09/2014 C. Wastl : adaptations for orographic shadowing
+!!    04/2015 A. Mary : Ororad rewriting
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
 !            -----------
 !
 USE MODD_PGD_GRID,       ONLY : NL, CGRID, XGRID_PAR
-USE MODD_PGDWORK,        ONLY : XSUMVAL, XSUMVAL2, NSIZE, XSSQO, LSSQO, NSSO, &
-                                FILEN_SHA, NSIZE2, NSIZE3, NSIZE4, & !orographic shadowing
-                                XSUMVAL4, XSUMVAL5, SHA_NR, MAXRSH, MINRSH
+USE MODD_PGDWORK,        ONLY : XSUMVAL, XSUMVAL2, NSIZE, XRFSSO, XHALORADIUS, &
+                                NFSSOMAX
 USE MODD_SURF_ATM_n,     ONLY : XZS
 USE MODD_SURF_ATM_SSO_n, ONLY : XSSO_STDEV, XAVG_ZS, XSIL_ZS, XMIN_ZS, XMAX_ZS,&
-                                  XSSO_ANIS, XSSO_DIR, XSSO_SLOPE,               &
-                                  XAOSIP, XAOSIM, XAOSJP, XAOSJM,                &
-                                  XHO2IP, XHO2IM, XHO2JP, XHO2JM, &
-                                  XAVG_SLO, LSHAD, RSLOPE, FRASP, XAVG_SVF, NFRAC_SHA, & !orographic shadowing
-                                  XSHA, XSHB
+                                XSSO_ANIS, XSSO_DIR, XSSO_SLOPE,               &
+                                XAOSIP, XAOSIM, XAOSJP, XAOSJM,                &
+                                XHO2IP, XHO2IM, XHO2JP, XHO2JM, &
+                                LORORAD, NSECTORS, &
+                                XFRAC_DIR, XSLOPE_DIR, XSLOPE, XASPECT, &
+                                XAVG_SLO, XSVF, XHMINS_DIR, XHMAXS_DIR
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 !
 USE MODI_GET_LUOUT
@@ -58,6 +59,8 @@ USE MODI_TREAT_FIELD
 USE MODI_INTERPOL_FIELD
 USE MODI_INI_SSOWORK
 USE MODI_SSO
+USE MODI_FSSO
+USE MODI_HORIZON_OROG
 USE MODI_SUBSCALE_AOS
 USE MODI_GET_SIZE_FULL_n
 !
@@ -105,9 +108,6 @@ INTEGER                  :: IRESP       ! error code
 REAL                     :: ZEPS = 1.E-4! a small number
 INTEGER                  :: IDIM_FULL   ! total size of orographic array in atmospheric file
 INTEGER                  :: IZS         ! size of orographic array in atmospheric file
-!orographic shadowing
-INTEGER :: isha                         ! do variable for sections in orographic shadowing
-CHARACTER(LEN=28)        :: YLH         ! file name for local horizont angle
 !
 !*    0.3    Declaration of namelists
 !            ------------------------
@@ -122,19 +122,6 @@ CHARACTER(LEN=3)         :: COROGTYPE   ! orogpraphy type
 REAL                     :: XENV        ! parameter for enveloppe orography:
 !                                       ! zs = avg_zs + XENV * SSO_STEDV
 LOGICAL                  :: LIMP_ZS     ! Imposed orography from another PGD file
-
-!orographic shadowing
-LOGICAL                  :: LSHA_ZS     ! switch for orographic shadowing
-CHARACTER(LEN=6)         :: YFILETYPE_SHA  ! data file type for orographic shadowing
-INTEGER                  :: YFRAC_SHA   ! number of aspect sections
-CHARACTER(LEN=28)        :: YSLO        ! file name for slope for orographic shadowing
-REAL                     :: XUNIF_SLO   ! uniform slope
-CHARACTER(LEN=28)        :: YASP        ! file name for aspect for orographic shadowing
-REAL                     :: XUNIF_ASP   ! uniform aspect
-CHARACTER(LEN=28)        :: YSVF        ! file name for svf for orographic shadowing
-REAL                     :: XUNIF_SVF   ! uniform svf
-CHARACTER(LEN=28)        :: YLHA        ! file name for local horizont angle for orographic shadowing
-REAL                     :: XUNIF_LHA   ! uniform lha
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -151,17 +138,13 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !             -------------------
 !
 CALL READ_NAM_PGD_OROGRAPHY(HPROGRAM, YZS, YFILETYPE, XUNIF_ZS, &
-                              COROGTYPE, XENV, LIMP_ZS, LSHA_ZS, YFILETYPE_SHA, YFRAC_SHA, &
-                              YSLO, XUNIF_SLO, YASP, XUNIF_ASP, YSVF, XUNIF_SVF, YLHA, XUNIF_LHA )  
+                            COROGTYPE, XENV, LIMP_ZS, &
+                            LORORAD, NSECTORS, XRFSSO, XHALORADIUS, NFSSOMAX)
 !
 !-------------------------------------------------------------------------------
 !
 !*    3.      Allocations of orographic arrays
 !             --------------------------------
-!
-! orographic shadowing
-LSHAD         = LSHA_ZS               !Default = no orographic shadowing
-NFRAC_SHA     = YFRAC_SHA             !Default number for apect sections for orographic shadowing (=8)
 !
 ALLOCATE(XZS        (NL))
 !
@@ -204,37 +187,24 @@ XHO2IM    (:) = XUNDEF
 XHO2JP    (:) = XUNDEF
 XHO2JM    (:) = XUNDEF
 
-! orographic shadowing
-IF (LSHAD) THEN
-  ALLOCATE(XAVG_SLO   (NL          ))
-  ALLOCATE(RSLOPE     (NL,NFRAC_SHA))
-  ALLOCATE(FRASP      (NL,NFRAC_SHA))
-  ALLOCATE(XAVG_SVF   (NL          ))
-  ALLOCATE(XSHA       (NL,NFRAC_SHA))
-  ALLOCATE(XSHB       (NL,NFRAC_SHA))
+IF (LORORAD) THEN
+  ALLOCATE(XAVG_SLO   (NL))
+  ALLOCATE(XSLOPE     (NL))
+  ALLOCATE(XASPECT    (NL))
+  ALLOCATE(XSLOPE_DIR (NL, NSECTORS))
+  ALLOCATE(XFRAC_DIR  (NL, NSECTORS))
+  ALLOCATE(XSVF       (NL))
+  ALLOCATE(XHMINS_DIR(NL, NSECTORS))
+  ALLOCATE(XHMAXS_DIR(NL, NSECTORS))
 !
   XAVG_SLO  (:)   = XUNDEF
-  RSLOPE    (:,:) = XUNDEF
-  FRASP     (:,:) = XUNDEF
-  XAVG_SVF  (:)   = XUNDEF
-  XSHA      (:,:) = XUNDEF
-  XSHB      (:,:) = XUNDEF
-!
-  ALLOCATE(NSIZE2    (NL          ))
-  ALLOCATE(NSIZE3    (NL,NFRAC_SHA))
-  ALLOCATE(NSIZE4    (NL,NFRAC_SHA))
-  ALLOCATE(XSUMVAL4  (NL          ))
-  ALLOCATE(XSUMVAL5  (NL,NFRAC_SHA))
-  ALLOCATE(MAXRSH    (NL          ))
-  ALLOCATE(MINRSH    (NL          ))
-!
-  NSIZE2   (:)   = 0
-  NSIZE3   (:,:) = 0
-  NSIZE4   (:,:) = 0
-  XSUMVAL4 (:)   = 0.
-  XSUMVAL5 (:,:) = 0.
-  MAXRSH   (:)   = 0.
-  MINRSH   (:)   = 90.
+  XSLOPE    (:)   = XUNDEF
+  XASPECT   (:)   = XUNDEF
+  XSLOPE_DIR(:,:) = XUNDEF
+  XFRAC_DIR (:,:) = XUNDEF
+  XSVF      (:)   = XUNDEF
+  XHMINS_DIR(:,:) = XUNDEF
+  XHMAXS_DIR(:,:) = XUNDEF
 END IF
 
 !-------------------------------------------------------------------------------
@@ -300,21 +270,15 @@ IF (OZS) THEN
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
 
-! orographic shadowing
-  IF (LSHAD) THEN
+  IF (LORORAD) THEN
     XAVG_SLO(:)   = 0.
-    RSLOPE(:,:)   = 0.
-    FRASP(:,:)    = 0.
-    XAVG_SVF(:)   = 100.
-    XSHA(:,:)     = 1.
-    XSHB(:,:)     = 1.
-    DEALLOCATE(NSIZE2   )
-    DEALLOCATE(NSIZE3   )
-    DEALLOCATE(NSIZE4   )
-    DEALLOCATE(XSUMVAL4 )
-    DEALLOCATE(XSUMVAL5 )
-    DEALLOCATE(MAXRSH   )
-    DEALLOCATE(MINRSH   )
+    XSLOPE(:)     = 0.
+    XASPECT(:)    = 0.
+    XSLOPE_DIR(:,:)= 0.
+    XFRAC_DIR(:,:)= 0.
+    XSVF(:)       = 1.
+    XHMINS_DIR(:,:)     = 0.
+    XHMAXS_DIR(:,:)     = 0.
   END IF
 
   IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
@@ -347,21 +311,16 @@ ELSE IF (XUNIF_ZS/=XUNDEF) THEN
   DEALLOCATE(NSIZE    )
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
-! orographic shadowing
-  IF (LSHAD) THEN
+
+  IF (LORORAD) THEN
     XAVG_SLO(:)   = 0.
-    RSLOPE(:,:)   = 0.
-    FRASP(:,:)    = 0.
-    XAVG_SVF(:)   = 100.
-    XSHA(:,:)     = 1.
-    XSHB(:,:)     = 1.
-    DEALLOCATE(NSIZE2   )
-    DEALLOCATE(NSIZE3   )
-    DEALLOCATE(NSIZE4   )
-    DEALLOCATE(XSUMVAL4 )
-    DEALLOCATE(XSUMVAL5 )
-    DEALLOCATE(MAXRSH   )
-    DEALLOCATE(MINRSH   )
+    XSLOPE(:)     = 0.
+    XASPECT(:)    = 0.
+    XSLOPE_DIR(:,:) = 0.
+    XFRAC_DIR(:,:)= 0.
+    XSVF(:)       = 1.
+    XHMINS_DIR(:,:)     = 0.
+    XHMAXS_DIR(:,:)     = 0.
   END IF
 
   IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
@@ -405,16 +364,6 @@ ELSEIF(LIMP_ZS)THEN !LIMP_ZS (impose topo from input file at the same resolution
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
 
-! orographic shadowing
-  IF (LSHAD) THEN
-    DEALLOCATE(NSIZE2   )
-    DEALLOCATE(NSIZE3   )
-    DEALLOCATE(NSIZE4   )
-    DEALLOCATE(XSUMVAL4 )
-    DEALLOCATE(XSUMVAL5 )
-    DEALLOCATE(MAXRSH   )
-    DEALLOCATE(MINRSH   )
-  END IF
 !
   IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
   RETURN
@@ -429,63 +378,6 @@ END IF
 !
 CALL TREAT_FIELD(HPROGRAM,'SURF  ',YFILETYPE,'A_OROG',YZS,  &
                    'ZS                  '                     )  
-! Orographic shadowing
-IF (LSHAD)THEN
-
-  FILEN_SHA="YSLO"
-    CALL TREAT_FIELD(HPROGRAM,'SURF  ',YFILETYPE_SHA,'A_SHAD',YSLO,  &
-                     'ZS                  '                     )  
-    !Coherence with land sea mask (7.) and Interpolation (8.)
-    WHERE (PSEA(:)==1. .AND. NSIZE2(:)==0) NSIZE2(:) = -1
-    CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE2,XAVG_SLO,  'mean slope for orographic shadowing',PDEF=0.)
-
-  FILEN_SHA="YASP"
-    NSIZE2(:)=0
-    CALL TREAT_FIELD(HPROGRAM,'SURF  ',YFILETYPE_SHA,'A_SHAD',YASP,  &
-                   'ZS                  '                     ) 
- 
-    !Coherence with land sea mask (7.) and Interpolation (8.)
-    WHERE (PSEA(:)==1. .AND. NSIZE2(:)==0) NSIZE2(:) = -1
-    DO isha = 1,NFRAC_SHA
-      WHERE (PSEA(:)==1. .AND. NSIZE4(:,isha)==0) NSIZE4(:,isha) = -1
-      CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE4(:,isha),RSLOPE(:,isha),  'slope in aspect sections for orographic shadowing',PDEF=0.)
-      CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE2,FRASP(:,isha),  'number in each aspect section for orographic shadowing',PDEF=0.)
-    END DO
-
-  FILEN_SHA="YSVF"
-    NSIZE2(:)=0
-    XSUMVAL4(:)=0.
-    CALL TREAT_FIELD(HPROGRAM,'SURF  ',YFILETYPE_SHA,'A_SHAD',YSVF,  &
-                   'ZS                  '                     )  
-    !Coherence with land sea mask (7.) and Interpolation (8.)
-    WHERE (PSEA(:)==1. .AND. NSIZE2(:)==0) NSIZE2(:) = -1
-    CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE2,XAVG_SVF,  'mean svf for orographic shadowing',PDEF=0.)
-
-  FILEN_SHA="YLHA"
-    SHA_NR = 0
-    DO isha = 1,NFRAC_SHA 
-      SHA_NR = isha
-      NSIZE2(:)=0
-      MAXRSH(:)=0.
-      MINRSH(:)=90.
-      WRITE(YLH,"(a7,i1)") TRIM(YLHA),isha
-      CALL TREAT_FIELD(HPROGRAM,'SURF  ',YFILETYPE_SHA,'A_SHAD',YLH,  &
-                   'ZS                  '                     )  
-      !Coherence with land sea mask (7.) and Interpolation (8.)
-      WHERE (PSEA(:)==1. .AND. NSIZE2(:)==0) NSIZE2(:) = -1
-      CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE2,XSHA(:,isha),  'A factor for lha for orographic shadowing',PDEF=0.)
-      CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,NSIZE2,XSHB(:,isha),  'B factor for lha for orographic shadowing',PDEF=0.)
-    END DO
-
-  DEALLOCATE(XSUMVAL4 )
-  DEALLOCATE(XSUMVAL5 )
-  DEALLOCATE(MAXRSH   )
-  DEALLOCATE(MINRSH   )
-  DEALLOCATE(NSIZE2   )
-  DEALLOCATE(NSIZE3   )
-  DEALLOCATE(NSIZE4   )
-
-END IF
 !
 !
 DEALLOCATE(XSUMVAL  )
@@ -524,17 +416,6 @@ CALL INTERPOL_FIELD(HPROGRAM,ILUOUT,IFLAG,XSSO_STDEV,'standard deviation of orog
 XAVG_ZS   (:) = XAVG_ZS   (:) * (1. - PSEA(:))
 XSIL_ZS   (:) = XSIL_ZS   (:) * (1. - PSEA(:))
 
-! orographic shadowing
-IF (LSHAD) THEN
-!XAVG_SLO  (:) = XAVG_SLO  (:) * (1. - PSEA(:))
-!XAVG_SVF  (:) = XAVG_SVF  (:) * (1. - PSEA(:))
-!DO isha = 1,NFRAC_SHA
-!RSLOPE(:,isha) = RSLOPE(:,isha) * (1. - PSEA(:))
-!FRASP(:,isha) = FRASP(:,isha) * (1. - PSEA(:))
-!RSHA(:,isha) = RSHA(:,isha) * (1. - PSEA(:))
-!RSHB(:,isha) = RSHB(:,isha) * (1. - PSEA(:))
-!END DO
-END IF
 !
 WHERE (PSEA(:)==1.)
   XSSO_STDEV(:) = XUNDEF
@@ -551,6 +432,7 @@ END WHERE
 WHERE(PSEA(:)==1.)
   XMAX_ZS(:) = 0.
 END WHERE
+
 !
 !* slightly modifies the orography values when there are by coincidence equal to
 !  default value.
@@ -560,15 +442,6 @@ WHERE (XSIL_ZS==XUNDEF) XSIL_ZS = XSIL_ZS + ZEPS
 WHERE (XMIN_ZS==XUNDEF) XMIN_ZS = XMIN_ZS + ZEPS
 WHERE (XMAX_ZS==XUNDEF) XMAX_ZS = XMAX_ZS + ZEPS
 
-! orographic shadowing
-IF (LSHAD) THEN
-WHERE (XAVG_SLO==XUNDEF) XAVG_SLO = XAVG_SLO + ZEPS
-WHERE (RSLOPE==XUNDEF) RSLOPE = RSLOPE + ZEPS
-WHERE (FRASP==XUNDEF) FRASP = FRASP + ZEPS
-WHERE (XAVG_SVF==XUNDEF) XAVG_SVF = XAVG_SVF + ZEPS
-WHERE (XSHA==XUNDEF) XSHA = XSHA + ZEPS
-WHERE (XSHB==XUNDEF) XSHB = XSHB + ZEPS
-END IF
 !
 !-------------------------------------------------------------------------------
 !
@@ -667,6 +540,37 @@ WHERE (PWATER(:)==1.)
 END WHERE
 
 DEALLOCATE(NSIZE    )
+!
+!-------------------------------------------------------------------------------
+!
+!*   14.      Fractional Subgrid scale orography
+!             ----------------------------------
+!
+
+IF (LORORAD) THEN
+  CALL FSSO
+  WHERE(PSEA(:)==1.)
+    XAVG_SLO(:) = 0.
+    XSLOPE(:) = 0.
+  END WHERE
+  WHERE (XAVG_SLO==XUNDEF) XAVG_SLO = XAVG_SLO + ZEPS
+  WHERE (XSLOPE==XUNDEF) XSLOPE = XSLOPE + ZEPS
+  WHERE (XASPECT==XUNDEF) XASPECT = XASPECT + ZEPS
+  WHERE (XSLOPE_DIR==XUNDEF) XSLOPE_DIR = XSLOPE_DIR + ZEPS
+  WHERE (XFRAC_DIR==XUNDEF) XFRAC_DIR = XFRAC_DIR + ZEPS
+ENDIF
+!
+!-------------------------------------------------------------------------------
+!
+!*   15.      Horizon and SkyView Factor
+!             --------------------------
+!
+IF (LORORAD) THEN
+  CALL HORIZON_OROG 
+  WHERE (XSVF==XUNDEF) XSVF = XSVF + ZEPS
+  WHERE (XHMINS_DIR==XUNDEF) XHMINS_DIR = XHMINS_DIR + ZEPS
+  WHERE (XHMAXS_DIR==XUNDEF) XHMAXS_DIR = XHMAXS_DIR + ZEPS
+END IF
 
 IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------

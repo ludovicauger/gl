@@ -48,7 +48,7 @@ IF(LLOPEN .OR. .NOT. LLEXISTS) THEN
 ENDIF
 KNUMER=INT(INUMER, 8)
 !
-#ifdef CONVERT_GFORTRAN
+#ifdef __GFORTRAN__
 ! III.b (Re)-init of libgfortran to enable big_endian file reading
 !**** *** ** * only gfortran will work with this * ** *** ****
 CALL INIT_GFORTRAN_BIG_ENDIAN()
@@ -74,7 +74,7 @@ IF(IRETURNCODE==0)THEN
 ENDIF
 KRETURNCODE=INT(IRETURNCODE,8)
 !
-#ifdef CONVERT_GFORTRAN
+#ifdef __GFORTRAN__
 ! III.d (Re)-init of libgfortran to enable native endianess file reading
 !**** *** ** * only gfortran will work with this * ** *** ****
 CALL INIT_GFORTRAN_NATIVE_ENDIAN()

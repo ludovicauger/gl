@@ -67,7 +67,8 @@ SAVE
 
 LOGICAL :: LTENC
 LOGICAL :: LALLTC
-
+LOGICAL :: LRFIRST = .TRUE. ! Force reading of first coupling file (usually, it is the
+                            ! same as the initial conditions file)
 !      2.2   Lateral forcing
 
 !   NBICOU  : controls coupling of wind components (GMV)

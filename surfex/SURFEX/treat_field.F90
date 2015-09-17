@@ -87,7 +87,6 @@ CHARACTER(LEN=3),   INTENT(IN),    OPTIONAL :: HSFTYPE
 !
 INTEGER :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-LOGICAL :: LSHA                    !switch for orographic shadowing
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('TREAT_FIELD',0,ZHOOK_HANDLE)
@@ -96,11 +95,10 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !*    1.     Selection of type of reading (and point by point treatment)
 !            -----------------------------------------------------------
 !
-
 SELECT CASE (HFILETYPE)
 
    CASE ('DIRECT')
-         IF(CGRID=="GAUSS     " .OR. CGRID=="IGN       " .OR. CGRID=="LONLAT REG")THEN
+         IF(CGRID=="GAUSS     ")THEN
            CALL READ_DIRECT_GAUSS(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
          ELSE
            CALL READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
@@ -128,15 +126,13 @@ END SELECT
 !*    2.     Call to the adequate subroutine (global treatment)
 !            --------------------------------------------------
 !
-LSHA=.FALSE.
-
 SELECT CASE (HSUBROUTINE)
 
   CASE ('A_COVR')
     CALL AVERAGE2_COVER(HPROGRAM)
 
   CASE ('A_OROG')
-    CALL AVERAGE2_OROGRAPHY(LSHA)
+    CALL AVERAGE2_OROGRAPHY
 
   CASE ('A_CTI ')
     CALL AVERAGE2_CTI
@@ -154,10 +150,6 @@ SELECT CASE (HSUBROUTINE)
       CALL ABOR1_SFX('TREAT_FIELD: ARRAY IS MISSING')
     END IF
     CALL AVERAGE2_MESH(PPGDARRAY)
-
-  CASE ('A_SHAD') !orographic shadowing
-    LSHA=.TRUE.
-    CALL AVERAGE2_OROGRAPHY(LSHA)
    
 END SELECT
 !

@@ -2168,18 +2168,24 @@ IF(LLRAD1C) THEN
               ENDIF                
 
                 IF ((ISENSOR == INST_ID_AIRS).AND.LCO2_DIAG_AIRS) THEN
-                  IF((ZEFF_NE(JOBS,3)==0._JPRB) .OR. (ZLS5(JOBS) >= 0.1_JPRB) .OR.&
-                   & (ZEFF_PTOP(JOBS,3)<600_JPRB) .OR. (ZEFF_PTOP(JOBS,3)>950_JPRB)) THEN
-                     ! Nothing, we are in the case we do not want to modify anything
+                  IF((ZEFF_NE(JOBS,3)<1._JPRB) .OR.&
+                   & (ZEFF_PTOP(JOBS,3)<600_JPRB) .OR. (ZEFF_PTOP(JOBS,3)>950_JPRB).OR.&
+                   & (ZLS5(JOBS) >= 0.1_JPRB) .OR.&                            !land
+                   & ((ZLS5(JOBS) < 0.1_JPRB).AND.(ZTS5(JOBS) < 275.))) THEN   !seaice
                     SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)= 500._JPRB
                     SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)= 0._JPRB
                   ELSE
                     SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)=ZEFF_PTOP(JOBS,3)
                     SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)=ZEFF_NE(JOBS,3)
-                    IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
-                      ! White-list activation of cloud-affected radiance
-                      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%ASSIM_CLD_FLAG)
-                      ROBODY(IBODY,MDBDSTA) = ZCHSTAT_UNREJECT(ROBODY(IBODY,MDBDSTA))
+                    IF (ICHAN > 251) THEN
+                      ! Nothing, we are in the case we do not want to modify anything
+                    ELSE
+                      IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
+                        ! White-list activation of cloud-affected radiance
+                        ROBODY(IBODY,MDBDEV1) = &
+                         & ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%ASSIM_CLD_FLAG)
+                        ROBODY(IBODY,MDBDSTA) = ZCHSTAT_UNREJECT(ROBODY(IBODY,MDBDSTA))
+                      ENDIF
                     ENDIF
                   ENDIF
                 ENDIF
@@ -2462,7 +2468,8 @@ ENDIF
 !*       13.       FOR AVERAGED OBS. CHECK STANDARD DEVIATION
 !                 ------------------------------------------
 
-IF( .NOT.LECMWF .AND. ISENSOR == INST_ID_ATMS ) THEN
+IF( .NOT.LECMWF .AND. ( ISENSOR == INST_ID_ATMS .OR. &
+                      & INST_ID_SSMIS ) ) THEN
   CALL SAT_AVG_STDEV_FILTER(JOBS,ISENSOR)
 ENDIF
 

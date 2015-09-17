@@ -94,7 +94,6 @@ TYPE (FACTX),        INTENT (INOUT)        :: YDFACTX
 INTEGER (KIND=JPIM), INTENT (IN), OPTIONAL :: KTAG
 #include "wrgathflnm.intfb.h"
 #include "sumpioh.intfb.h"
-#include "wrgp2fa_remove_undef.intfb.h"
 
 #include "gath_grid.h"
 #include "egath_grid.h"
@@ -144,12 +143,6 @@ IF (LELAM) THEN
 ELSE
   CALL GATH_GRID (KFGATHG=KFIELDS,KTO=ITO,PGP=PBUF,PGPG=ZGPG)
 ENDIF
-
-DO JFLD = 1, INFL
-  IFLDG = IFLDOFF(MYPROC) + JFLD
-  IF (YDFLDSC (IFLDG)%LUNDF) &
-    & CALL WRGP2FA_REMOVE_UNDEF (ZGPG (:,JFLD), YDFLDSC(IFLDG))
-ENDDO
 
 CALL FPGPNORMX (ZGPG, YLCPDSC%ZAVE, YLCPDSC%ZMIN, YLCPDSC%ZMAX)
 

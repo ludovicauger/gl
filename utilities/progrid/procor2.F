@@ -925,6 +925,12 @@
          KSEC1(8)=0
          KSEC1(9)=0
          KFCC=12
+         ELSEIF(CDSUFF.EQ.'_NHPRESSURE') THEN
+         KSEC1(6)=2
+         KSEC1(7)=102
+         KSEC1(8)=0
+         KSEC1(9)=0
+         KFCC=12
          ELSE
 !                       Autres
          KSEC1(6)=-999
@@ -1248,6 +1254,11 @@
           ELSEIF(CDSUFF.EQ.'VERT.VELOC')THEN
 !           Vitesse verticale en m s-1
                KSEC1(6)=40
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'SIM_REFLEC')THEN
+!           bBz reflectivite  
+               KSEC1(6)=31
+               KSEC1(1)=159
                KFCC=16
           ELSEIF(CDSUFF.EQ.'SIM_REFLEC.MAX')THEN
 !           bBz reflectivite
@@ -2265,4 +2276,3 @@
         KSEC1(6)=-999
         RETURN
         ENDSUBROUTINE PROCOR2
-

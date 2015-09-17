@@ -99,6 +99,7 @@ IVALC1=FA%FICHIER(KRANG)%NFGRIB
 LLARPE=IVALC1.EQ.2
 IRANGC=FA%FICHIER(KRANG)%NUCADR
 LLMLAM=FA%CADRE(IRANGC)%LIMLAM
+IB2PAR=0
 !
 !  Initialisation du nombre de valeurs du champ (ILCHAM)
 !                 du type de champ (IVALC2): spectral/pdg
@@ -431,4 +432,3 @@ END SUBROUTINE
 !INTF KB1PAR        INOUT DIMS=FA%JPLB1P                                               
 !INTF LDUNDF        IN                                                                 
 !INTF PUNDF         IN                                                                 
-

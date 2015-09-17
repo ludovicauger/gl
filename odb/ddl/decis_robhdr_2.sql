@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'decis_robhdr_2.sql'
 //
-//   Last updated:  02-Feb-2005
+//   Last updated: 27-Apr-2015
 //
 
 READONLY; // .. except those marked with  UPDATED
@@ -15,15 +15,15 @@ CREATE VIEW decis_robhdr_2 AS
          body.len,                     // r/o
          obstype,                      // r/o
          codetype,                     // r/o
-	 satellite_identifier,         // r/o
-         instrument_type,                     // r/o
+         satellite_identifier,         // r/o
+         instrument_type,              // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
 	     date,                     // r/o
 	     time,                     // r/o
-         report_event1  UPDATED,              // possibly updated (in ECMA)
-         report_status  UPDATED,              // possibly updated (in ECMA)
-         report_rdbflag,                      // r/o
+         report_event1  UPDATED,       // possibly updated (in ECMA)
+         report_status  UPDATED,       // possibly updated (in ECMA)
+         report_rdbflag,               // r/o
          sensor,                       // r/o
          stalt  UPDATED,               // possibly updated (in ECMA)
          lat, lon,                     // r/o

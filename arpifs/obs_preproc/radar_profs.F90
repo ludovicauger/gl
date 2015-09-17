@@ -43,7 +43,7 @@ IINTPROF = INT((SQRT(REAL(KPROF)) - 1)/2.0_JPRB)  ! interval number for loop
 
 ! set the value of distance where we want to find a profile
 
-ZDIST = 100000.0_JPRB ! 100 kms pour commencer
+zdist = 200000.0_JPRB 
 
 ! boucle sur les interdistances pour obtenir tous les lat,lon des profiles
 ! premiers profiles centraux

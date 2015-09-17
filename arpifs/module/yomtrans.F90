@@ -22,6 +22,7 @@ SAVE
 !     RDISTR_E  : between 0. and 1. (debault 0.) part of E zone that will
 !                 be distributed
 !     LUSEFLT,LUSERPNM,LKEEPRPNM - see TRANS package
+!     LALLOPERM : allocate certain arrays permanently
 !     LFFT992   : Use FFT992 if true (see TRANS package)
 !     LFFTW     : Use FFTW if true (see TRANS package)
 
@@ -34,6 +35,7 @@ LOGICAL         :: LMONO_TRANS
 LOGICAL         :: LUSEFLT
 LOGICAL         :: LUSERPNM
 LOGICAL         :: LKEEPRPNM
+LOGICAL         :: LALLOPERM
 LOGICAL         :: LFFT992
 LOGICAL         :: LFFTW
 !     ------------------------------------------------------------------
