@@ -49,7 +49,7 @@ C
       USE KSCAT_WIND
       USE OSCAT_BUFR
       USE DATSTAT_SCAT
-      USE PARERSCA, ONLY : JPAOCEANSAT2,JPAHY2A,JPAISS
+      USE PARERSCA, ONLY : JPOOCEANSAT2,JPHHY2A,JPRISS
 
       IMPLICIT NONE
 C
@@ -178,15 +178,15 @@ C   - Set periodic boundary conditions for statistics
 	
 c   - Define subtype and number of WVC according to the satellite id
 c     Oceansat-2
-        IF (ISAT == JPAOCEANSAT2) THEN     
+        IF (ISAT == JPOOCEANSAT2) THEN     
 	    ISUBTP = 135 
 	    NWVC   = NOWVC
 c     RapidSCAT
-	ELSEIF (ISAT == JPAISS) THEN 
+	ELSEIF (ISAT == JPRISS) THEN 
 	    ISUBTP = 138
 	    NWVC   = NRWVC
 c     HY-2A Scat 
-	ELSEIF (ISAT == JPAHY2A) THEN   
+	ELSEIF (ISAT == JPHHY2A) THEN   
 	    ISUBTP = 138
 	    NWVC   = NHWVC
 	ELSE 
