@@ -2103,7 +2103,7 @@
 'LINCR' => '.FALSE.,',
 'LDFI'  => '.FALSE.,',
 },
- NAMJO=>{
+ NAMCOSJO=>{
 'LTC' => '.FALSE.,',
 },
  NAMMKODB=>{
@@ -2271,7 +2271,7 @@
 
 # Alaro screening
 %alaro_screening=(
- NAMJO=>{
+ NAMCOSJO=>{
 'SIGMAO_COEF' => '0.9,',
 },  
  NAMOBS=>{
@@ -2342,7 +2342,7 @@
    'CONFIG%LSBLATLONG' => '.FALSE.,',
    'CONFIG%REDNMC' => 'NREDNMC,',
  },
- NAMJO=>{
+ NAMCOSJO=>{
 'LQSCATT' => '.TRUE.,',
 'LVARQC' => '.FALSE.',
 'LTC' => '.FALSE.,',
@@ -2476,7 +2476,7 @@
   'YS_NL%LSP' => '.FALSE.,',
   'YS_NL%NREQIN' => '0,',
  },
- NAMJO=>{
+ NAMCOSJO=>{
   'NOTVAR(1:44,13)' => '-1,-1,-1,-1, 0, -1, 0, 0,-1,-1, -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,',
  },
  NAMPHY=>{
@@ -2566,7 +2566,7 @@
  NAMINI=>{
   'LDFI' => '.TRUE.,',
  },
- NAMJO=>{
+ NAMCOSJO=>{
   'LQSCATT' => '.TRUE.,',
   'LTC' => '.FALSE.,',
   'NOTVAR(1:25,1)' => ' 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
@@ -2638,7 +2638,7 @@
  NAMINI=>{
   'LDFI' => '.FALSE.,',
  },
- NAMJO=>{
+ NAMCOSJO=>{
   'SIGMAO_COEF' => '1.0,',
  },
  NAMPAR0=>{
@@ -2697,7 +2697,7 @@
  NAMINI=>{
   'LDFI' => '.FALSE.,',
  },
- NAMJO=>{
+ NAMCOSJO=>{
   'LTC' => '.FALSE.,',
   'NOTVAR(1:25,1)' => ' 0, 0,-1,-1, 0, 0, 0, 0,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
   'NOTVAR(1:25,10)' =>'-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
