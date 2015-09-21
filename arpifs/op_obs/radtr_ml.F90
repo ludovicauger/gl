@@ -60,7 +60,7 @@ SUBROUTINE RADTR_ML(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,KTOPLEVELS, &
 !     Alan Geer    27-Jun-2013 Cloudy IR options and RTTOV/IFS interface improved 
 !     C. Lupu      19-Nov-2014 Updates to sensors and platform lists from rttov_consts &error checking
 !     Stefano Migliorini 2-Nov-2013: channel-based all-sky RT
-!     V. Guidard   29-Jul-2015 CO2-slicing on ML
+!     V. GUidard   21-Sep-2015 Enable CO2-slicing on model levels
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -560,8 +560,8 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 !*    2.8  CO2-slicing for hyperspectral IR sensors
 
   IF ( LL_RETR_EMIS_TSKIN .AND. &
-     &(((KSENSOR == INST_ID_IASI) .AND. LCO2_DIAG_IASI).OR.&
-     & ((KSENSOR == INST_ID_AIRS) .AND. LCO2_DIAG_AIRS)) ) THEN
+     &(((KSENSOR == MSENSOR_IASI) .AND. LCO2_DIAG_IASI).OR.&
+     & ((KSENSOR == MSENSOR_AIRS) .AND. LCO2_DIAG_AIRS)) ) THEN
     PCTOP(IDONE+1:IDONE+IEND)=RMDI
     PCAMT(IDONE+1:IDONE+IEND)=RMDI
 
