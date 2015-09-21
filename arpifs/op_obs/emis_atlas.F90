@@ -30,7 +30,7 @@ SUBROUTINE EMIS_ATLAS(K_ISENSOR,PLAT,PLON,PZANGL,KFOV,PEM,PBATS_VEG)
 !     LF Meunier, add Seviri 2013
 !     LF Meunier, P Chambon,  add SAPHIR 2013
 !     C. Lupu Updates to sensors and platform lists from rttov_consts, 2014
-!     P Chambon, add GMI 2014
+!     P Chambon, add GMI 2015
 
 !     MODIFICATIONS
 !     -------------
@@ -123,7 +123,7 @@ SELECT CASE (K_ISENSOR)
     PEM(IOFF+16)=ZSSMIS_ERET(6)      
     PEM(IOFF+17)=ZSSMIS_ERET(8)      
     PEM(IOFF+18)=ZSSMIS_ERET(7)      
-    PEM(IOFF+19:IOFF+24)=ZSSMIS_ERET(1)  
+    PEM(IOFF+19:IOFF+24)=ZSSMIS_ERET(1)
   CASE(INST_ID_GMI)
     CALL LAND_SSMIS(PLAT,PLON,ZSSMIS_ERET,PBATS_VEG)
     PEM(IOFF+1)=ZSSMIS_ERET(4)
@@ -160,4 +160,3 @@ END SELECT
 
 IF (LHOOK) CALL DR_HOOK('EMIS_ATLAS',1,ZHOOK_HANDLE)
 END SUBROUTINE EMIS_ATLAS
-

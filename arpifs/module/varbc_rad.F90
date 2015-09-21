@@ -24,7 +24,8 @@ MODULE VARBC_RAD
 !   06/03/2014   LF Meunier  Add the cos(solar zenith angle) predictor for SSMI/S
 !   25/04/2014   LF Meunier  New predictors for all sensors for low model top (bugfix)
 !   01/09/2014   LF Meunier  Add llincr (incremental solution for VarBC params)
-!  19/11/2014  C. Lupu       Updates to sensors and platform lists from rttov_consts
+!   19/11/2014  C. Lupu       Updates to sensors and platform lists from rttov_consts
+!   17/09/2015   P Chambon Add GMI
 !------------------------------------------------------------------------
 USE PARKIND1, ONLY : JPIM, JPRB
 USE PARCMA  , ONLY : JPMXTOCH 
@@ -43,7 +44,7 @@ USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_MSU, INST_ID_SSU, &
                    & INST_ID_MTSATIM, INST_ID_SEVIRI, INST_ID_VISSR, &
                    & INST_ID_SSMIS, INST_ID_AMSRE, INST_ID_AMSR2, INST_ID_TMI, &
                    & INST_ID_IASI, INST_ID_CRIS, INST_ID_WINDSAT, INST_ID_ATMS,  &
-                   & INST_ID_SAPHIR, INST_ID_MWTS2, NINST
+                   & INST_ID_SAPHIR, INST_ID_MWTS2, INST_ID_GMI, NINST
 USE VARBC_PRED, ONLY: NPREDCS_RAD, NQCPARMS
 USE VARBC_TABLE, ONLY: CSTART_ZERO, CSTART_MODE
 
@@ -60,7 +61,7 @@ PUBLIC VARBC_RAD_VARBCIX, VARBC_RAD_PRED
 PUBLIC VARBC_RAD_MIN, VARBC_RAD_GROUPDESCR
 PUBLIC LBC_AMSUA, LBC_AMSUB, LBC_MHS, LBC_SSMI, LBC_HIRS
 PUBLIC LBC_IRAS, LBC_MWTS, LBC_MWHS, LBC_MWRI
-PUBLIC LBC_ATMS, LBC_MWTS2, LBC_SAPHIR
+PUBLIC LBC_ATMS, LBC_MWTS2, LBC_SAPHIR, LBC_GMI
 
 PUBLIC NCLD_AIRS
 PUBLIC TYPE_CONFIG, YCONFIG
@@ -132,13 +133,13 @@ LOGICAL            :: LBC_HIRS,  LBC_MSU,      LBC_SSU,   LBC_AMSUA, LBC_AMSUB, 
                     & LBC_SSMI,  LBC_MVIRI, LBC_AIRS,  LBC_IASI, LBC_CRIS, LBC_GOESIM, &
                     & LBC_SEVIRI,   LBC_MTSATIM, LBC_VISSR, LBC_MHS,   LBC_SSMIS, &
                     & LBC_AMSRE, LBC_TMI,      LBC_MSG_HR, LBC_WINDSAT, LBC_ATMS, &
-                    & LBC_MWTS2, LBC_SAPHIR,LBC_AMSR2
+                    & LBC_MWTS2, LBC_SAPHIR,LBC_AMSR2, LBC_GMI
 INTEGER(KIND=JPIM) :: NBG_HIRS,  NBG_MSU,      NBG_SSU,   NBG_AMSUA, NBG_AMSUB, &
                     & NBG_IRAS,  NBG_MWTS,     NBG_MWHS,  NBG_MWRI, &
                     & NBG_SSMI,  NBG_MVIRI, NBG_AIRS,  NBG_IASI, NBG_CRIS,  NBG_GOESIM, &
                     & NBG_SEVIRI,   NBG_MTSATIM, NBG_VISSR, NBG_MHS,   NBG_SSMIS, &
                     & NBG_AMSRE, NBG_TMI,      NBG_MSG_HR, NBG_WINDSAT, NBG_ATMS, &
-                    & NBG_MWTS2, NBG_SAPHIR,NBG_AMSR2
+                    & NBG_MWTS2, NBG_SAPHIR,NBG_AMSR2, NBG_GMI
 LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
 LOGICAL            :: LMODE              ! Correct pdf mode rather than mean
 LOGICAL            :: LINCR              ! Incremental solution for VarBC parameters
@@ -159,13 +160,13 @@ NAMELIST /NAMVARBC_RAD/ YCONFIG, &
                 & LBC_SSMI,  LBC_MVIRI, LBC_AIRS,  LBC_IASI,   LBC_CRIS, LBC_GOESIM, &
                 & LBC_SEVIRI,   LBC_MTSATIM, LBC_VISSR, LBC_MHS,   LBC_SSMIS, &
                 & LBC_AMSRE, LBC_TMI,      LBC_MSG_HR, LBC_WINDSAT, LBC_ATMS, & 
-                & LBC_SAPHIR, LBC_AMSR2, & 
+                & LBC_SAPHIR, LBC_AMSR2, LBC_GMI, & 
                 & NBG_HIRS,  NBG_MSU,      NBG_SSU,   NBG_AMSUA, NBG_AMSUB, &
                 & NBG_IRAS,  NBG_MWTS,     NBG_MWTS2, NBG_MWHS,  NBG_MWRI, &
                 & NBG_SSMI,  NBG_MVIRI, NBG_AIRS,  NBG_IASI,  NBG_CRIS, NBG_GOESIM, &
                 & NBG_SEVIRI,   NBG_MTSATIM, NBG_VISSR, NBG_MHS,   NBG_SSMIS, &
                 & NBG_AMSRE, NBG_TMI,      NBG_MSG_HR, NBG_WINDSAT, NBG_ATMS,&
-                & NBG_SAPHIR, NBG_AMSR2, &
+                & NBG_SAPHIR, NBG_AMSR2, NBG_GMI, &
                 & LCONST, LMODE, LINCR, LMASKRS, LCLD_AIRS, NCLD_AIRS, NCSTART_RAD
 !-----------------------------------------------------------------------
 
@@ -661,6 +662,12 @@ DO IC = 1, 6
   YCONFIG(INST_ID_SAPHIR, IC)%NPREDCS(1:8) = (/0,1,2,5,6,8,9,10/)
 ENDDO
 
+
+DO ic = 1, 13 
+  YCONFIG(INST_ID_GMI, IC)%NPARAM = 8
+  YCONFIG(INST_ID_GMI, IC)%NPREDCS(1:8) = (/0,1,2,5,6,8,9,10/)
+ENDDO
+
 ! Switches by sensor:
 ! ------------------
 LBC_HIRS     = .TRUE.    
@@ -691,6 +698,7 @@ LBC_TMI      = .TRUE.
 LBC_WINDSAT  = .TRUE.
 LBC_ATMS     = .TRUE.
 LBC_SAPHIR   = .TRUE.
+LBC_GMI      = .TRUE.
 LBC_RAD      = .TRUE.
 
 ! Force coldstart: (should only be activated occasionally, via namelist)
@@ -727,6 +735,7 @@ NBG_TMI      = 5000
 NBG_WINDSAT  = 5000
 NBG_ATMS     = 5000
 NBG_SAPHIR   = 5000
+NBG_GMI      = 5000
 
 ! All parameters constant:
 ! -----------------------
@@ -789,6 +798,7 @@ IF (.NOT. LBC_TMI     ) YCONFIG(INST_ID_TMI     ,:)%NPARAM = 0
 IF (.NOT. LBC_WINDSAT ) YCONFIG(INST_ID_WINDSAT ,:)%NPARAM = 0
 IF (.NOT. LBC_ATMS )    YCONFIG(INST_ID_ATMS    ,:)%NPARAM = 0
 IF (.NOT. LBC_SAPHIR )  YCONFIG(INST_ID_SAPHIR  ,:)%NPARAM = 0
+IF (.NOT. LBC_GMI    )  YCONFIG(INST_ID_GMI     ,:)%NPARAM = 0
 
 YCONFIG(INST_ID_HIRS    ,:)%NBGSTDV = NBG_HIRS    
 YCONFIG(INST_ID_MSU     ,:)%NBGSTDV = NBG_MSU     
@@ -817,7 +827,8 @@ YCONFIG(INST_ID_AMSR2   ,:)%NBGSTDV = NBG_AMSR2
 YCONFIG(INST_ID_TMI     ,:)%NBGSTDV = NBG_TMI     
 YCONFIG(INST_ID_WINDSAT ,:)%NBGSTDV = NBG_WINDSAT     
 YCONFIG(INST_ID_ATMS    ,:)%NBGSTDV = NBG_ATMS   
-YCONFIG(INST_ID_SAPHIR  ,:)%NBGSTDV = NBG_SAPHIR   
+YCONFIG(INST_ID_SAPHIR  ,:)%NBGSTDV = NBG_SAPHIR
+YCONFIG(INST_ID_GMI     ,:)%NBGSTDV = NBG_GMI   
 
 DO IS = 0, NINST-1
   DO IC = 1, JPMXTOCH

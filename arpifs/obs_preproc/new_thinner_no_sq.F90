@@ -70,7 +70,7 @@ SUBROUTINE NEW_THINNER_NO_SQ(KLEN,KBOXNO,CD_MODE,&
 !     10/11/2011  TonyMc      Add CRIS
 !     21/11/2013  LF. Meunier, P. CHambon  Add SAPHIR
 !     19/11/2014  C. Lupu Updates to sensors and platform lists from rttov_consts
-!     30/04/2015  P. Chambon Add GMI
+!     17/09/2015  P. Chambon Add GMI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -156,12 +156,12 @@ ELSEIF(CD_MODE == 'RAD1C') THEN
   IWIN_CHAN(INST_ID_AMSUA) = 4
   IWIN_CHAN(INST_ID_ATMS)  = 4
   IWIN_CHAN(INST_ID_SAPHIR)= 6
+  IWIN_CHAN(INST_ID_GMI)   = 11
   IWIN_CHAN(INST_ID_IRAS)  = 9
   IWIN_CHAN(INST_ID_MWTS)  = 1
   IWIN_CHAN(INST_ID_MWTS2) = 1
   IWIN_CHAN(INST_ID_VTPR1) = 8
   IWIN_CHAN(INST_ID_VTPR2) = 8
-  IWIN_CHAN(INST_ID_GMI)   = 11
   LLBGDEP=KSENSOR_RQ == INST_ID_MSU .OR. KSENSOR_RQ == INST_ID_AMSUA &
    &      .OR. KSENSOR_RQ == INST_ID_SAPHIR .OR. KSENSOR_RQ == INST_ID_GMI
 ELSEIF(CD_MODE == 'GEOS') THEN
@@ -454,4 +454,3 @@ IF (LHOOK) CALL DR_HOOK('NEW_THINNER_NO_SQ',1,ZHOOK_HANDLE)
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE NEW_THINNER_NO_SQ
-

@@ -36,6 +36,7 @@ SUBROUTINE ATLAS_INIALL()
 !   25-Mar-2012 LF Meunier: Add SEVIRI Atlas
 !   21-Nov-2013 LF Meunier, P Chambon:  Add SAPHIR
 !   19-Nov-2014 C.Lupu Updates to sensors and platform lists from rttov_consts
+!   17-Sep-2015 P Chambon: Add GMI
 
 ! End Modifications
 ! ----------------------------------------------------------------------------
@@ -50,7 +51,7 @@ USE YOMEMIS  , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, MEMIS_CHAN, &
                     & LATLAS_PARAM_AMSU
 USE YOMSATS  , ONLY : MSENSOR_MSG_HR
 USE RTTOV_CONST  , ONLY : INST_ID_AMSUA,INST_ID_AMSUB,INST_ID_SSMI,INST_ID_SSMIS,&
-                    & INST_ID_MHS, INST_ID_ATMS, INST_ID_SAPHIR
+                    & INST_ID_MHS, INST_ID_ATMS, INST_ID_SAPHIR, INST_ID_GMI
 USE YOMMP0   , ONLY : NPROC
 
 ! ----------------------------------------------------------------------------
@@ -94,11 +95,12 @@ LLNEEDED_AMSU = LATLAS_EMIS(INST_ID_AMSUA)  .OR. LDYN_TSKIN(INST_ID_AMSUA)  &
          & .OR. LATLAS_EMIS(INST_ID_AMSUB)  .OR. LDYN_TSKIN(INST_ID_AMSUB)  &
          & .OR. LATLAS_EMIS(INST_ID_MHS)    .OR. LDYN_TSKIN(INST_ID_MHS)    &
          & .OR. LATLAS_EMIS(INST_ID_ATMS)   .OR. LDYN_TSKIN(INST_ID_ATMS)   &
-         & .OR. LATLAS_EMIS(INST_ID_SAPHIR) .OR. LDYN_TSKIN(INST_ID_SAPHIR)
+         & .OR. LATLAS_EMIS(INST_ID_SAPHIR) .OR. LDYN_TSKIN(INST_ID_SAPHIR) &
+         & .OR. LATLAS_EMIS(INST_ID_GMI)    .OR. LDYN_TSKIN(INST_ID_GMI)         
 
 LLOPT_AMSU    = LDYN_EMIS(INST_ID_AMSUA)   .OR. LDYN_EMIS(INST_ID_AMSUB)   &
          & .OR. LDYN_EMIS(INST_ID_MHS)     .OR. LDYN_EMIS(INST_ID_ATMS)   &
-         & .OR. LDYN_EMIS(INST_ID_SAPHIR)
+         & .OR. LDYN_EMIS(INST_ID_SAPHIR)  .OR. LDYN_EMIS(INST_ID_GMI)
 
 LLNEEDED_SSMI = LATLAS_EMIS(INST_ID_SSMI)  .OR. LDYN_TSKIN(INST_ID_SSMI)
 LLOPT_SSMI    = LDYN_EMIS(INST_ID_SSMI)

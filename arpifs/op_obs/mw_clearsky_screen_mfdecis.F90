@@ -33,7 +33,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN_MFDECIS(KOBS,KSENSOR,PLAT,PLS5,PCI5,PTS5, &
 !     P. Chambon, LF. Meunier  04-Apr-2014 Add fixed bias corr. coef. for SAPHIR quality control  
 !     LF. Meunier   23-Jul-2014 Now we are also flagging the window channels
 !     LF. Meunier   30-Apr-2015 Update for SSMI/S
-!     P. Chambon 30-Apr-2015 Add GMI
+!     P. Chambon 17-Sept-2015 Add GMI
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -65,7 +65,7 @@ INTEGER(KIND=JPIM), INTENT(OUT):: KREJECT(:)  ! Rejection flag (output)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB)     :: ZLWP_T1, ZLWP_T1b, ZLWP_T1c, ZLWP_T2
+REAL(KIND=JPRB)     :: ZLWP_T1, ZLWP_T1B, ZLWP_T1C, ZLWP_T2
 REAL(KIND=JPRB)     :: ZWIN1_T, ZWIN2_T, ZWIN1_TQC, ZWIN2_TQC
 REAL(KIND=JPRB)     :: ZSCATT_SEA, ZSCATT_LAND
 INTEGER(KIND=JPIM)  :: IWIN1_CH, IWIN2_CH
@@ -283,6 +283,7 @@ SELECT CASE (KSENSOR)
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9/))
     
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/ 10, 11, 12, 13/))
+
 
 END SELECT
 

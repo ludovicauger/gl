@@ -26,8 +26,7 @@
 !! E. Di Tomaso, N. Bormann, emis. channel over seaice, thresholds for land/sea/seaice discrimination, Feb 2013
 !! LF. Meunier P. Chambon add SAPHIR, Nov 2013
 !! C. Lupu        Updates to sensors and platform lists from rttov_consts, Nov 2014
-!! P. Chambon, add GMI, Apr 2015
-
+!! P. Chambon, add GMI, Sept 2015
 
  LOGICAL :: LATLAS_AMSU
  LOGICAL :: LATLAS_PARAM_AMSU

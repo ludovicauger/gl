@@ -36,8 +36,8 @@
 !    11/09/2014  P.Chambon : enable SAPHIR assimilation
 !    11/12/2014  C.Payan : base 40_op2, HSCAT and RSCAT added
 !    30/04/2015  LF.Meunier: update for SSMI/S
-!    30/04/2015  P. Chambon: Add GMI
 !    30/08/2015  V. Guidard: Add AHI
+!    17/09/2015  P. Chambon: Add GMI
 
 ! FAILCODE :
 const monthly = 1;
