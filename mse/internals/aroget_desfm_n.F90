@@ -1,7 +1,6 @@
-!     ######spl
-      SUBROUTINE AROGET_DESFM_N(HACTION,KLUDES)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+SUBROUTINE AROGET_DESFM_N(HACTION,KLUDES)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
 !!****  *AROGET_DESFM_n* - routine to open .des file
@@ -36,36 +35,20 @@
 !              ------------
 !
 !
-USE MODD_IO_SURF_ARO, ONLY : NDESINFM, NDESOUTFM
-!
 !
 IMPLICIT NONE
-!
-!*       0.1   Declarations of arguments
-!              -------------------------
-!
+
 CHARACTER(LEN=5), INTENT(IN)  :: HACTION ! 'READ ', 'WRITE'
 INTEGER, INTENT(OUT) :: KLUDES ! logical unit of .des file
-!
-!*       0.2   Declarations of local variables
-!              -------------------------------
-!
-!
-!-------------------------------------------------------------------------------
 
-!
-!*   initialisation of logical units of  .des files
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('AROGET_DESFM_N',0,ZHOOK_HANDLE)
 IF (HACTION=='READ ') THEN
-   KLUDES=NDESINFM
+   KLUDES=0
 ELSE IF (HACTION=='WRITE') THEN
-   KLUDES=NDESOUTFM
+   KLUDES=0
 END IF
-!
-!
-!-------------------------------------------------------------------------------
-!
+
 IF (LHOOK) CALL DR_HOOK('AROGET_DESFM_N',1,ZHOOK_HANDLE)
 END SUBROUTINE AROGET_DESFM_N

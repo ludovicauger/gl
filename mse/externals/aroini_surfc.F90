@@ -1,6 +1,5 @@
-!     ######spl
 SUBROUTINE AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB, PEMIS, &
-                       & PTSRAD, PSW_BANDS, OMCC03, PITM, LDOUT, CDINIT)
+                       & PTSRAD, PSW_BANDS, OMCC03, PITM, LDOUT)
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -63,10 +62,8 @@ USE MODD_SURF_PAR,   ONLY   : XUNDEF, NUNDEF
 USE MODD_IO_SURF_ARO, ONLY : NGPTOT, NPROMA, NBLOCKTOT, NGPTOT_CAP, &
                            & SURFEX_FIELD_BUF_RESET,                &
                            & SURFEX_FIELD_BUF_DEALLOC,              &
-                           & SURFEX_FIELD_BUF_DUMP,                 &
-                           & YSURFEX_CACHE_IN, COUT,                &
-                           & LFMWRIT, LFMREAD, CFILE, CFILEPGD,     &
-                           & NDATE_IN, XTIME_IN,CFILETYPE,CFILE,MYPROC,CFILEPGD
+                           & YSURFEX_CACHE_IN,                      &
+                           & NDATE_IN, XTIME_IN,          MYPROC
 USE MODD_FROMMPA,  ONLY   : CSV_MSE, NSV_CHEMBEG_MSE, NSV_CHEMEND_MSE, &
                             NSV_AERBEG_MSE, NSV_AEREND_MSE,            &
                             NSV_SLTBEG_MSE, NSV_SLTEND_MSE,            &
@@ -85,7 +82,6 @@ USE MODI_INI_CSTS
 USE MODI_GOTO_SURFEX
 USE MODI_INIT_SURF_ATM_N
 USE MODD_IO_SURF_FA,  ONLY : NUNIT_FA
-USE MODD_IO_SURF_ARO, ONLY : COUT
 !
 USE MODI_INI_SUN
 USE MODI_INI_SW_SETUP
@@ -108,7 +104,6 @@ REAL(KIND=JPRB),     INTENT(IN),  OPTIONAL, TARGET :: PSW_BANDS (:)   !   (KSWB)
 REAL(KIND=JPRB),     INTENT(OUT), OPTIONAL         :: PITM      (:)   !   (NGPTOT)      ! land-sea mask
 LOGICAL,             INTENT(IN),  OPTIONAL         :: OMCC03                            ! Oceanic variables are given by the coupler
 LOGICAL,             INTENT(IN),  OPTIONAL         :: LDOUT
-CHARACTER (LEN=*),   INTENT(IN),  OPTIONAL         :: CDINIT
 
 !
 !*       0.2   Declarations of local variables
@@ -116,11 +111,11 @@ CHARACTER (LEN=*),   INTENT(IN),  OPTIONAL         :: CDINIT
 !
 INTEGER            :: IGPCOMP        ! DIM of array excepted upper E aladin zone
 
-REAL, DIMENSION(:), ALLOCATABLE  :: ZCO2
-REAL, DIMENSION(:), ALLOCATABLE  :: ZRHODREF
-REAL, DIMENSION(:), ALLOCATABLE  :: ZZENITH
-REAL, DIMENSION(:), ALLOCATABLE  :: ZAZIM
-REAL, DIMENSION(:), ALLOCATABLE  :: ZSEA, ZTOWN, ZWATER, ZNATURE
+REAL, DIMENSION(NGPTOT) :: ZCO2
+REAL, DIMENSION(NGPTOT) :: ZRHODREF
+REAL, DIMENSION(NGPTOT) :: ZZENITH
+REAL, DIMENSION(NGPTOT) :: ZAZIM
+REAL, DIMENSION(NGPTOT) :: ZSEA, ZTOWN, ZWATER, ZNATURE
 CHARACTER(LEN=6), DIMENSION(:) , ALLOCATABLE  :: YSV
 INTEGER :: JLAYER
 LOGICAL :: LLOUT,LLAND_USE
@@ -184,10 +179,6 @@ IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
 
 ALLOCATE(YSV(ISV))
 
-ALLOCATE(ZCO2(NGPTOT))
-ALLOCATE(ZRHODREF(NGPTOT))
-ALLOCATE(ZZENITH (NGPTOT))
-ALLOCATE(ZAZIM   (NGPTOT))
 !
 ! ZRHODREF used only for chemistry, not used in AROME prototype
 ZRHODREF(:)=1.16
@@ -243,11 +234,6 @@ ENDIF
 !init LLAND_USE
 LLAND_USE=.FALSE.
 !
-ALLOCATE(ZSEA   (NGPTOT))
-ALLOCATE(ZNATURE(NGPTOT))
-ALLOCATE(ZWATER (NGPTOT))
-ALLOCATE(ZTOWN  (NGPTOT))
-!
 ZSEA    = 0.
 ZNATURE = 0.
 ZWATER  = 0.
@@ -267,25 +253,7 @@ IF (LLOUT .AND. PRESENT (PITM)) &
 
 DEALLOCATE(YSV)
 
-DEALLOCATE(ZCO2)
-DEALLOCATE(ZRHODREF)
-DEALLOCATE(ZZENITH)
-DEALLOCATE(ZAZIM)
-DEALLOCATE(ZSEA          )
-DEALLOCATE(ZWATER        )
-DEALLOCATE(ZNATURE       )
-DEALLOCATE(ZTOWN         )
-
-IF (.FALSE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_IN, LDVAL=.TRUE., &
-                                       & KUNIT=20, LDREADONLY=.TRUE.)
-IF (LFMREAD) CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_IN)
-
 CALL GOTO_SURFEX(1,.TRUE.)
-
-IF (LFMREAD) THEN
-  IF (CFILE /= '') CALL FMCLOS (CFILE, 'KEEP', COUT, IREP)
-  CALL FMCLOS (CFILEPGD, 'KEEP', COUT, IREP)
-ENDIF
 
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFC',1,ZHOOK_HANDLE)
 
@@ -295,9 +263,8 @@ SUBROUTINE PROCESS_SURFEX_BLOCK(IBLOCK)
 USE MODD_IO_SURF_ARO, ONLY :  NINDX1, NINDX2, NKPROMA, NBLOCK
 INTEGER, INTENT(IN) :: IBLOCK
 !
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZW1, ZW2
-REAL, DIMENSION(:),   ALLOCATABLE :: ZW3, ZW4
-CHARACTER (LEN=3)                 :: CLINIT
+REAL, DIMENSION(NPROMA,ISWB) :: ZW1, ZW2
+REAL, DIMENSION(NPROMA)      :: ZW3, ZW4
 INTEGER                           :: IIVAR
 INTEGER                           :: IOBS
 
@@ -308,21 +275,12 @@ INTEGER                           :: IOBS
 
   CALL GOTO_SURFEX(NBLOCK,.TRUE.)
 
-  ALLOCATE (ZW1(NKPROMA,ISWB), ZW2(NKPROMA,ISWB), ZW3(NKPROMA), ZW4(NKPROMA))
-
-  IF (PRESENT (CDINIT)) THEN
-    CLINIT = CDINIT
-  ELSEIF (CFILE == '') THEN
-    CLINIT = 'PGD'
-  ELSE
-    CLINIT = 'ALL'
-  ENDIF
-
-  CALL INIT_SURF_ATM_N ('AROME ', CLINIT, LLAND_USE, NKPROMA, ISV, ISWB,         &
-                      & YSV, ZCO2(NINDX1:NINDX2), ZRHODREF(NINDX1:NINDX2),       &
-                      & ZZENITH(NINDX1:NINDX2), ZAZIM(NINDX1:NINDX2), ZSW_BANDS, &
-                      & ZW1, ZW2, ZW3, ZW4,                                      &
-                      & NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN,         &
+  CALL INIT_SURF_ATM_N ('AROME ', 'ALL', LLAND_USE, NKPROMA, ISV, ISWB,            &
+                      & YSV, ZCO2(NINDX1:NINDX2), ZRHODREF(NINDX1:NINDX2),         &
+                      & ZZENITH(NINDX1:NINDX2), ZAZIM(NINDX1:NINDX2), ZSW_BANDS,   &
+                      & ZW1(1:NKPROMA,1:ISWB), ZW2(1:NKPROMA,1:ISWB),              &
+                      & ZW3(1:NKPROMA),        ZW4(1:NKPROMA),                     &
+                      & NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN,           &
                       & '                            ','      ',  'OK')
 
   IF (LLOUT) THEN
@@ -383,8 +341,6 @@ INTEGER                           :: IOBS
     ENDIF
     ZIVAR=ZIVAR+1
   ENDIF  
-
-  DEALLOCATE (ZW1, ZW2, ZW3, ZW4)
 
 END SUBROUTINE PROCESS_SURFEX_BLOCK
 

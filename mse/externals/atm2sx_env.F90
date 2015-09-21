@@ -1,5 +1,5 @@
 !     #######################################################
-      SUBROUTINE ATM2SX_ENV(HINMODEL,KYPROC,KGPTOT,KPRCIDS,KTAG,KDLUXG,KDGUXG,KEXTI,KEXTJ,KGPGLO,KYEAR,KMONTH,KDAY,KTIME,KLUOUT)
+      SUBROUTINE ATM2SX_ENV(HINMODEL,KYPROC,KGPTOT,KYEAR,KMONTH,KDAY,KTIME,KLUOUT)
       USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -40,7 +40,7 @@
 !
 !
 USE MODI_GET_LUOUT
-USE MODD_IO_SURF_ARO, ONLY : NLUOUT
+USE MODD_IO_SURF_ARO, ONLY : NLUOUT, MYPROC, NPROC, NGPTOT, NGPTOT_CAP, NKPROMA, NINDX1, NINDX2, NGPTOTG
 USE MODI_ADD_FORECAST_TO_DATE_SURF
 
 !
@@ -52,13 +52,6 @@ IMPLICIT NONE
 CHARACTER(LEN=6), OPTIONAL,   INTENT(IN)   :: HINMODEL     ! Name of calling model
 INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KYPROC        ! Proc number
 INTEGER(KIND=JPIM),DIMENSION(:), OPTIONAL,            INTENT(IN)   :: KGPTOT       !
-INTEGER(KIND=JPIM),DIMENSION(:), OPTIONAL,            INTENT(IN)   :: KPRCIDS      !
-INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KTAG      !
-INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KDLUXG       !
-INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KDGUXG       !
-INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KEXTI        !
-INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KEXTJ        !
-INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KGPGLO       ! Number of points of teh GAUSSian GRID
 INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KYEAR        !
 INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KMONTH       !
 INTEGER(KIND=JPIM), OPTIONAL,            INTENT(IN)   :: KDAY         !
@@ -87,6 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('ATM2SX_ENV',0,ZHOOK_HANDLE)
+
 IF (PRESENT(KYEAR).AND.PRESENT(KMONTH).AND.PRESENT(KDAY)&
                                       &.AND.PRESENT(KTIME)) THEN
   ! correction for changing date if KTIME > 86400
@@ -111,157 +105,6 @@ IF( PRESENT (HINMODEL) ) THEN
 ELSE
    YNAME='INMODE'
    CALL PUT_BUFC0(YNAME,'ALADIN',6,IRET)
-ENDIF
-!
-!
-IF( PRESENT (KYPROC) ) THEN
-   YNAME='MYPROC'
-   CALL PUT_BUFN0(YNAME,KYPROC,IRET)
-!
-   IF (IRET /=0) THEN
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'ERROR'
-      WRITE(ILUOUT,*) '-------'
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
-      WRITE(ILUOUT,*) ' '
-      CALL ABOR1('error when buffering article')
-   ENDIF
-!
-ENDIF
-!
-IF( PRESENT (KGPTOT) ) THEN
-WRITE(ILUOUT,*) 'KGPTOT=',KGPTOT
-   YNAME='NPROC '
-   CALL PUT_BUFN0(YNAME,SIZE(KGPTOT),IRET)
-!
-   YNAME='NGPTOT'
-   CALL PUT_BUFN1(YNAME,SIZE(KGPTOT),KGPTOT,IRET)
-   YNAME='NNI   '
-   CALL PUT_BUFN0(YNAME,KGPTOT(KYPROC),IRET)
-!
-   IF (IRET /=0) THEN
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'ERROR'
-      WRITE(ILUOUT,*) '-------'
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
-      WRITE(ILUOUT,*) ' '
-      CALL ABOR1('error when buffering article')
-   ENDIF
-!
-END IF
-!
-IF( PRESENT (KPRCIDS) ) THEN
-   YNAME='NPRCID'
-   CALL PUT_BUFN1(YNAME,SIZE(KPRCIDS),KPRCIDS,IRET)
-!
-   IF (IRET /=0) THEN
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'ERROR'
-      WRITE(ILUOUT,*) '-------'
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
-      WRITE(ILUOUT,*) ' '
-      CALL ABOR1('error when buffering article')
-   ENDIF
-!
-END IF
-!
-IF( PRESENT (KTAG) ) THEN
-   YNAME='NTAG  '
-   CALL PUT_BUFN0(YNAME,KTAG,IRET)
-!
-   IF (IRET /=0) THEN
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'ERROR'
-      WRITE(ILUOUT,*) '-------'
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
-      WRITE(ILUOUT,*) ' '
-      CALL ABOR1('error when buffering article')
-   ENDIF
-!
-ENDIF
-!
-IF( PRESENT (KDLUXG) ) THEN
-   YNAME='NDLUXG'
-   CALL PUT_BUFN0(YNAME,KDLUXG,IRET)
-!
-   IF (IRET /=0) THEN
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'ERROR'
-      WRITE(ILUOUT,*) '-------'
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
-      WRITE(ILUOUT,*) ' '
-      CALL ABOR1('error when buffering article')
-   ENDIF
-!
-ENDIF
-!
-IF( PRESENT (KDGUXG) ) THEN
-   YNAME='NDGUXG'
-   CALL PUT_BUFN0(YNAME,KDGUXG,IRET)
-!
-   IF (IRET /=0) THEN
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'ERROR'
-      WRITE(ILUOUT,*) '-------'
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
-      WRITE(ILUOUT,*) ' '
-      CALL ABOR1('error when buffering article')
-   ENDIF
-!
-ENDIF
-!
-IF( PRESENT (KEXTI) ) THEN
-   YNAME='NEXTI '
-   CALL PUT_BUFN0(YNAME,KEXTI,IRET)
-!
-   IF (IRET /=0) THEN
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'ERROR'
-      WRITE(ILUOUT,*) '-------'
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
-      WRITE(ILUOUT,*) ' '
-      CALL ABOR1('error when buffering article')
-   ENDIF
-!
-ENDIF
-!
-IF( PRESENT (KEXTJ) ) THEN
-   YNAME='NEXTJ '
-   CALL PUT_BUFN0(YNAME,KEXTJ,IRET)
-!
-   IF (IRET /=0) THEN
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'ERROR'
-      WRITE(ILUOUT,*) '-------'
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
-      WRITE(ILUOUT,*) ' '
-      CALL ABOR1('error when buffering article')
-   ENDIF
-!
-ENDIF
-!
-IF( PRESENT (KGPGLO) ) THEN
-   YNAME='NGPGLO'
-   CALL PUT_BUFN0(YNAME,KGPGLO,IRET)
-!
-   IF (IRET /=0) THEN
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'ERROR'
-      WRITE(ILUOUT,*) '-------'
-      WRITE(ILUOUT,*) ' '
-      WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
-      WRITE(ILUOUT,*) ' '
-      CALL ABOR1('error when buffering article')
-   ENDIF
-!
 ENDIF
 !
 IF( PRESENT (KYEAR) ) THEN
@@ -327,8 +170,24 @@ IF( PRESENT (KTIME) ) THEN
    ENDIF
 !
 ENDIF
+
+
+MYPROC = KYPROC
+NPROC  = SIZE (KGPTOT)
+NGPTOT = KGPTOT (MYPROC)
+NGPTOT_CAP = NGPTOT
+NKPROMA = NGPTOT
+NINDX1=1
+NINDX2=NGPTOT
+NGPTOTG=SUM (KGPTOT)
+
+YNAME='NNI   '
+CALL PUT_BUFN0(YNAME,NGPTOT,IRET)
+
+
 !
 !
 !
 IF (LHOOK) CALL DR_HOOK('ATM2SX_ENV',1,ZHOOK_HANDLE)
 END SUBROUTINE ATM2SX_ENV
+

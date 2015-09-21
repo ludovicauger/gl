@@ -1,101 +1,38 @@
-!     ######spl
-      SUBROUTINE WRITE_SURFL0_ARO(HREC,OFIELD,KRESP,HCOMMENT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-!     #############################################################
-!
-!!****  *WRITEL1* - routine to read a logical
-!!
-!!    PURPOSE
-!!    -------
-!
-!!**  METHOD
-!!    ------
-!!
-!!    EXTERNAL
-!!    --------
-!!
-!!    IMPLICIT ARGUMENTS
-!!    ------------------
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!    AUTHOR
-!!    ------
-!!      S.Malardel      *METEO-FRANCE*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      original                                                     01/08/03
-!!      A.Alias  12/2008 add writing FA file (ARPEGE)
-!!      P.Marguinaud 07/2011 use YSURFEX_CACHE_OUT + Cleaning
-!!      P.Marguinaud 09/2012 Fix uninitialized variable
-!----------------------------------------------------------------------------
-!
-!*      0.    DECLARATIONS
-!             ------------
-!
-USE MODI_FMWRIT
-!
-USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC, &
-                                  & LWRITE, CFILETYPE, SURFEX_FIELD_BUF_EXIST,            &
-                                  & SURFEX_FIELD_BUF_ADD, LFMWRIT, YSURFEX_CACHE_OUT
-USE MODE_WRITE_SURF_FA
-!
-!
+SUBROUTINE WRITE_SURFL0_ARO(HREC,OFIELD,KRESP,HCOMMENT)
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+
+USE MODD_IO_SURF_ARO,  ONLY : CMASK, MYPROC, SURFEX_FIELD_BUF_EXIST,   &
+                            & SURFEX_FIELD_BUF_ADD, YSURFEX_CACHE_OUT
+
 IMPLICIT NONE
-!
-!*      0.1   Declarations of arguments
-!
-CHARACTER(LEN=*),  INTENT(IN)  :: HREC     ! name of the article to be read
-LOGICAL,            INTENT(IN)  :: OFIELD   ! array containing the data field
-INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
-CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
-!
-!*      0.2   Declarations of local variables
-!
+
+CHARACTER(LEN=*),   INTENT(IN)  :: HREC     
+LOGICAL,            INTENT(IN)  :: OFIELD   
+INTEGER,            INTENT(OUT) :: KRESP    
+CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT 
+
 INTEGER           :: ILEN
-!
-!-------------------------------------------------------------------------------
-!
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_ARO',0,ZHOOK_HANDLE)
-!
 
 KRESP = 0
 
 IF( (CMASK /= 'FULL  ').AND. (HREC=='COVER') ) THEN
-!    WRITE(NLUOUT,*) ' MESO-NH writing'
-!    WRITE(NLUOUT,*) '-------'
-!    WRITE(NLUOUT,*) ' '
-!    WRITE(NLUOUT,*) 'article ', HREC,'  with MASK ',CMASK
-!    WRITE(NLUOUT,*) 'not written in file by externalized surface'
-!    WRITE(NLUOUT,*) ' '
   GOTO 999
-!
 END IF
-!
+
 IF (MYPROC==1) THEN
 
-  IF (.NOT. LFMWRIT) THEN
-    IF (.NOT. SURFEX_FIELD_BUF_EXIST (YSURFEX_CACHE_OUT,HREC)) &
-      & CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_OUT,OFIELD, HREC)
-    GOTO 999
-  ENDIF
+  IF (.NOT. SURFEX_FIELD_BUF_EXIST (YSURFEX_CACHE_OUT,HREC)) &
+    & CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_OUT,OFIELD, HREC)
 
-  IF (.NOT. LWRITE) GOTO 999
-
-  IF (CFILETYPE=='LFI') THEN
-    CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,OFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
-  ELSEIF (CFILETYPE=='FA') THEN
-    CALL WRITE_SURF0_FA(HREC,OFIELD,KRESP,HCOMMENT)
-  END IF
-  CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
 ENDIF
 
-!-------------------------------------------------------------------------------
 999 CONTINUE
 
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFL0_ARO',1,ZHOOK_HANDLE)
+
 END SUBROUTINE WRITE_SURFL0_ARO

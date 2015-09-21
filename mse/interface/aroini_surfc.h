@@ -1,6 +1,6 @@
 INTERFACE
 SUBROUTINE AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB, PEMIS, &
-                       & PTSRAD, PSW_BANDS, OMCC03, PITM, LDOUT, CDINIT)
+                       & PTSRAD, PSW_BANDS, OMCC03, PITM, LDOUT)
 USE PARKIND1, ONLY : JPRB, JPIM
 IMPLICIT NONE
 INTEGER(KIND=JPIM),  INTENT(IN),  OPTIONAL         :: KSV                               ! number of passiv scalars for chemical scheme
@@ -15,6 +15,5 @@ REAL(KIND=JPRB),     INTENT(IN),  OPTIONAL, TARGET :: PSW_BANDS (:)   !   (KSWB)
 REAL(KIND=JPRB),     INTENT(OUT), OPTIONAL         :: PITM      (:)   !   (NGPTOT)      ! land-sea mask
 LOGICAL,             INTENT(IN),  OPTIONAL         :: OMCC03                            ! Oceanic variables are given by the coupler
 LOGICAL,             INTENT(IN),  OPTIONAL         :: LDOUT
-CHARACTER (LEN=*),   INTENT(IN),  OPTIONAL         :: CDINIT
 END SUBROUTINE
 END INTERFACE

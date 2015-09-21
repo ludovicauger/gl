@@ -1,38 +1,5 @@
-!     ######spl
-      MODULE MODD_IO_SURF_ARO
-!     ##################
-!
-!!****  *MODD_IO_SURF_ARO -
-!!
-!!    PURPOSE
-!!    -------
-!
-!!
-!!**  IMPLICIT ARGUMENTS
-!!    ------------------
-!!      None
-!!
-!!    REFERENCE
-!!    ---------
-!!
-!!    AUTHOR
-!!    ------
-!!      S.Malardel   *Meteo France*
-!!
-!!    MODIFICATIONS
-!!    -------------
-!!      P.Marguinaud 20-Jul-2010 Add a cache for SURFEX fields
-!!      P.Marguinaud 22-Sep-2010 Broadcast small parameters
-!!      Y.Seity      1-02-2011 Add new variables for parallelisation
-!!      A.Alias      27-Jan-2011 Add NAM_IO_SURF_ARO
-!!      P.Marguinaud 05-Jul-2011 Use a cache for writing SURFEX fields
-!!      P.Marguinaud 11-Sep-2012 Use IOFLDDESC_MOD
-!!      P.Marguinaud 10-Oct-2013 Fix intent bug
-!!
-!
-!
-!*       0.   DECLARATIONS
-!
+MODULE MODD_IO_SURF_ARO
+
 USE MODD_SURF_PAR, ONLY : XUNDEF, NUNDEF
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -42,18 +9,7 @@ USE IOCPTDESC_MOD, ONLY : IOCPTDESC
 
 IMPLICIT NONE
 SAVE
-CHARACTER(LEN=3)       :: CFILETYPE     = 'LFI'     ! type of input or output file
-CHARACTER(LEN=28)      :: COUTFILE      = ''        ! Name of the output FM-file
-CHARACTER(LEN=28)      :: COUT          = ''        ! Name of output_listing file
-CHARACTER(LEN=28)      :: CFILE         = ''        ! Name of the input
-CHARACTER(LEN=28)      :: CFILE_SAVE    = ''        ! Name of the input
-CHARACTER(LEN=28)      :: CFILEOUT_ARO  = 'AROMOUT' ! Name of the output
-CHARACTER(LEN=28)      :: CFILEPGD      = ''        ! Name of the pgd file
-CHARACTER(LEN=28)      :: HPGDFILE      = ''
-CHARACTER(LEN=28)      :: CINIFILE      = ''
 INTEGER                :: NLUOUT      ! output listing logical unit
-INTEGER                :: NDESINFM    ! .des from input file
-INTEGER                :: NDESOUTFM   ! .des from output file
 INTEGER, DIMENSION(3)  :: NDATE_IN = (/ NUNDEF, NUNDEF, NUNDEF /)
 REAL                   :: XTIME_IN = XUNDEF
 
@@ -61,35 +17,16 @@ CHARACTER(LEN=6)       :: CMASK
 
 INTEGER, DIMENSION(:), POINTER :: NMASK ! 1D mask to read only interesting
 !$OMP THREADPRIVATE(NMASK)
-CHARACTER(LEN=5)       :: CACTION ! action being done ('READ ','WRITE')
-!
-CHARACTER (LEN=2) :: CSTORAGE_TYPE ! storage type for the informations
-                                 ! written in the FM files ( 'TT' if the MesoNH
-                                 ! prognostic fields are at the same instant;
-                                 ! 'MT' if they are taken at two instants in
-                                 ! succession; 'PG' for PGD files informations )
-!
+
 ! projection parameters
-!
 REAL                                 :: XRPK, XLON0, XBETA
-!
+
 CHARACTER(LEN=6)  :: CMODE            ! Configuration in which the surface is used
                                            ! 'RUN' (NCONF=01), 'PRE' (NCONF=927)
-! GAUSSian GRID (ARPEGE)
-LOGICAL                              :: LGAUSS ! .TRUE. if fields on GAUSSian GRID
 INTEGER                              :: NGPTOTG !Total number of grid columns on the Globe
-! dimensions for MNH files
-INTEGER                              :: NIU,NJU
-INTEGER                              :: NIB,NJB,NIE,NJE
-! dimensions for physical zone
-INTEGER                              :: NI,NJ
-! dimensions of E zone
-INTEGER                              :: NEXTI, NEXTJ
 ! full dimension for 1 proc
 INTEGER                              :: NGPTOT
 INTEGER                              :: NGPTOT_CAP
-INTEGER                              :: NGPTOTMX ! max full lenght for 1 proc
-INTEGER, DIMENSION(:), ALLOCATABLE   :: NGPTOTLS ! for prepsurfex
 ! dimension of arrays in NPROMA loop
 INTEGER                              :: NPROMA
 INTEGER                              :: NBLOCKTOT ! total of NPROMA blocks
@@ -106,78 +43,7 @@ INTEGER                              :: NINDX2 ! end   index for current NPROMA 
 INTEGER                              :: NPROC = 1
 ! number of the actual proc
 INTEGER                              :: MYPROC = 1
-! liste of adress correspondance for each proc (usefull for writting)
-INTEGER, DIMENSION(:), ALLOCATABLE   :: NPRCIDS
-! tag of proc (usefull for writting)
-INTEGER                              :: NTAG
-INTEGER                              :: NOFFSET     ! end of previous proc block
 !
-! number of the actual proc
-!
-! meso-NH version
-INTEGER                              :: NMASDEV
-!
-! Counter of fields for tag in mpl writting
-INTEGER                                :: NCOUNT_TAG
-!
-! Counter of fields in mpl reading
-LOGICAL                                :: LEXIT_READ  ! when also counting for writing,
-!                                                     ! (NBLOCK=0), nothing must be done for reading
-LOGICAL                                :: LREAD       ! flag to read the fields in the file
-!                                                     ! (instead of in the buffer)
-! Counter of fields in mpl writting
-LOGICAL                                :: LWRITE      ! flag to write the fields in the file
-LOGICAL                                :: LCOUNTW
-INTEGER                                :: NCOUNTW
-INTEGER                                :: NCOUNTW_TOT
-REAL,DIMENSION(:,:),ALLOCATABLE        :: XGPGW  ! buffer containing fields
-
-! Add from yommp :
-!  ngpset2pe   :  grid point space processor mapping array (n_regions_ns,n_regions_ew)
-INTEGER,ALLOCATABLE:: NGPSET2PE(:,:)
-INTEGER,ALLOCATABLE:: NSTA(:,:)
-INTEGER,ALLOCATABLE:: NONL(:,:)
-INTEGER,ALLOCATABLE:: NPTRFRSTLAT(:)
-INTEGER,ALLOCATABLE:: NFRSTLAT(:)
-INTEGER,ALLOCATABLE:: NLSTLAT(:)
-INTEGER            :: M_BARRINC_DIWRGRID !for use by diwrgrid*.F90
-LOGICAL            :: L_GATHERV_WRGP !for use in aro_wrgp*.F90
-LOGICAL            :: LFMWRIT = .TRUE. ! write using MSE IOs
-LOGICAL            :: LFMREAD = .TRUE. ! read using MSE IOs
-!Add from yomgem
-INTEGER,ALLOCATABLE :: NLOENG(:) !number of active points on a parallel
-!     NGPTOTL(NPRGPNS,NPRGPEW)  : Total number of grid columns on on eacch PE
-INTEGER,ALLOCATABLE :: NGPTOTL(:,:)
-
-!Add from yomct0
-! N_REGIONS : Number of partitions in each region
-! N_REGIONS_NS : Number of regions (LEQ_REGIONS=T) or NPRGPNS (LEQ_REGIONS=F)
-! N_REGIONS_EW : Maximum number of partitions for all regions
-INTEGER,ALLOCATABLE :: N_REGIONS(:)
-INTEGER :: N_REGIONS_NS
-INTEGER :: N_REGIONS_EW
-! NPRINTLEV  : 0 = "basic prints'; 1 = "more prints"; 2 = "debug prints"
-INTEGER :: NPRINTLEV
-
-!Add from yomdim
-! NDGLG  : number of rows of latitudes
-INTEGER :: NDGLG
-! NDGUXG : last  row of the area of interest in Aladin
-!        = NDGENG in the global model
-INTEGER :: NDGUXG
-INTEGER :: NDLUXG
-! NDLON  : length of a row of latitude near equator
-INTEGER :: NDLON
-
-!Add from YOMTRANS
-!     RDISTR_E  : between 0. and 1. (debault 0.) part of E zone that will
-!                 be distributed
-REAL :: RDISTR_E
-
-!Add from YOMTAG
-! MTAGDISTGP: tag for communications done in
-!  DISGRID, DISGRID_C, DISGRIDFP, DIWRGRFP, DIWRGRID, IRCVGPF, ISNDGPF,
-INTEGER :: MTAGDISTGP
 
 CHARACTER(LEN=4), PARAMETER :: CPREFIX_SFX1 = 'SFX.', &
                              & CPREFIX_SFX2 = 'X'
@@ -311,16 +177,6 @@ INTERFACE SURFEX_MPI_XCHG
     & SURFEX_MPI_XCHG_C0, &
     & SURFEX_MPI_XCHG_C1
 END INTERFACE
-
-
-!RIVATE :: &
-!       & SURFEX_FIELD_BUF,         &
-!       & SURFEX_FIELD_BUF_GROW,    &
-!       & SURFEX_FIELD_BUF_SEARCH
-
-
-
-NAMELIST/NAM_IO_SURF_ARO/CFILETYPE
 
 CONTAINS
 
@@ -2461,30 +2317,6 @@ YDSC%P(YDSC%I)%LREAD = .TRUE.
 
 END SUBROUTINE SURFEX_FIELD_BUF_GET_L1
 
-FUNCTION LLMSESAVE (HREC)
-
-IMPLICIT NONE
-
-LOGICAL                    :: LLMSESAVE
-CHARACTER*(*), INTENT (IN) :: HREC
-
-IF(  CMASK /= 'FULL  ' .AND. (                          &
-           HREC(1:MIN(LEN(HREC),5))=='COVER'            &
-      .OR. HREC=='LAT'                                  &
-      .OR. HREC=='LON'                                  &
-      .OR. HREC=='MESH_SIZE'                            &
-      .OR. HREC=='ZS'                                   &
-      .OR. HREC=='XX'                                   &
-      .OR. HREC=='YY'                                   &
-      .OR. HREC=='DX'                                   &
-      .OR. HREC=='DY'                             )      )  THEN
-  LLMSESAVE = .FALSE.
-ELSE
-  LLMSESAVE = .TRUE.
-ENDIF
-
-END FUNCTION LLMSESAVE
-
 ! sfxfilter
 
 SUBROUTINE SURFEX_FIELD_BUF_FILTER (CDFI, CDFO, CDFN)
@@ -2768,337 +2600,5 @@ END SUBROUTINE RCN
 
 END SUBROUTINE SURFEX_FIELD_BUF_FILTER
 
-
-SUBROUTINE SURFEX_FIELD_BUF_READ (YDSC, KUNIT, LDREADMISC)
-
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT
-
-IMPLICIT NONE
-
-TYPE (SURFEX_FIELD_BUF_CACHE), INTENT (INOUT)      :: YDSC
-INTEGER, OPTIONAL,             INTENT (IN)         :: KUNIT
-LOGICAL, OPTIONAL,             INTENT (IN)         :: LDREADMISC
-
-#include "abor1.intfb.h"
-
-INTEGER             :: II, IJ, ILEV, IGPTOTG
-
-! lfi & fa arguments, arrays, etc...
-INTEGER                          :: IREP, IRANG, IRANGC
-INTEGER                          :: IUNIT
-LOGICAL                          :: LLREADMISC
-
-CHARACTER (LEN=4)   :: CLPREF
-CHARACTER (LEN=16)  :: CLSUFF
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK ('MODD_IO_SURF_ARO:SURFEX_FIELD_BUF_READ', 0, ZHOOK_HANDLE)
-
-LLREADMISC = PRESENT (KUNIT)
-IF (PRESENT (LDREADMISC)) LLREADMISC = LDREADMISC
-
-! read index & small parameters
-
-IF (LLREADMISC) CALL SURFEX_FIELD_BUF_READ_MISC (YDSC, KUNIT=KUNIT)
-
-IGPTOTG = -1
-
-! read fields
-
-II = 1
-DO IJ = 1, YDSC%N
-
-  IF (PRESENT (KUNIT)) THEN
-    IUNIT = KUNIT
-  ELSE
-    IUNIT = YDSC%P (IJ)%IUNIT
-  ENDIF
-
-! grok IGPTOTG
-
-  CALL FANUMU (IUNIT, IRANG)
-  IRANGC = FA%FICHIER (IRANG)%NUCADR
-  IGPTOTG = FA%CADRE (MAX (1, IRANGC))%NVAPDG
-
-  IF (.NOT. ASSOCIATED (YDSC%PBUF_FIELDS)) THEN
-    CALL SURFEX_FIELD_BUF_PREALLOC (YDSC, KGPTOT=IGPTOTG)
-  ELSE
-    IF (IGPTOTG /= SIZE (YDSC%PBUF_FIELDS, 1)) &
-      & CALL ABOR1 ('SURFEX_FIELD_BUF_READ: IGPTOTG MISMATCH')
-  ENDIF
-
-  IF (YDSC%P (IJ)%TYPE == 'X1') THEN
-
-    CLPREF = CPREFIX_SFX1
-    CLSUFF = TRIM (YDSC%P (IJ)%NAME)
-
-    ILEV = 0
-
-    CALL FACILE (IREP, IUNIT, CLPREF, ILEV, &
-               & CLSUFF, YDSC%P (IJ)%S_FX1%P, .FALSE.)
-
-    II = II + 1
-
-  ELSE IF (YDSC%P (IJ)%TYPE == 'X2') THEN
-
-    CLPREF = CPREFIX_SFX2
-    CLSUFF = TRIM (YDSC%P (IJ)%NAME)
-
-    DO ILEV = 1, YDSC%P (IJ)%NDIM (2)
-
-      YDSC%P (IJ)%S_FX2 (ILEV)%P (1:10) = 0.
-
-      CALL FACILE (IREP, IUNIT, CLPREF, ILEV, &
-                 & CLSUFF, YDSC%P (IJ)%S_FX2 (ILEV)%P, .FALSE.)
-
-    ENDDO
-
-    II = II + YDSC%P (IJ)%NDIM (2)
-
-  ENDIF
-
-ENDDO
-
-IF (LHOOK) CALL DR_HOOK ('MODD_IO_SURF_ARO:SURFEX_FIELD_BUF_READ', 1, ZHOOK_HANDLE)
-
-END SUBROUTINE SURFEX_FIELD_BUF_READ
-
-SUBROUTINE SURFEX_FIELD_BUF_WRITE (YDSC, KUNIT)
-
-IMPLICIT NONE
-
-TYPE (SURFEX_FIELD_BUF_CACHE), INTENT (INOUT)      :: YDSC
-INTEGER,                       INTENT (IN)         :: KUNIT
-
-#include "wrgp2fa_compress.intfb.h"
-
-INTEGER             :: IJ, ILEV
-
-! lfi & fa arguments, arrays, etc...
-INTEGER                          :: IREP
-REAL (KIND=JPRB),    ALLOCATABLE :: ZVALCO (:)
-
-TYPE (IOFLDDESC) :: YLFLDSC
-TYPE (IOCPTDESC) :: YLCPDSC
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#define TESTIREP(M) IF(IREP/=0)THEN;PRINT*,M,'@',__FILE__,':',__LINE__;STOP 1;ENDIF
-
-IF (LHOOK) CALL DR_HOOK ('MODD_IO_SURF_ARO:SURFEX_FIELD_BUF_WRITE', 0, ZHOOK_HANDLE)
-
-YLFLDSC%IBPDG = NBPDG
-YLFLDSC%LBPDG = LBPDG
-
-! write index & small parameters
-
-CALL SURFEX_FIELD_BUF_WRITE_MISC (YDSC, KUNIT)
-
-! write fields
-
-DO IJ = 1, YDSC%N
-
-  IF (YDSC%P (IJ)%TYPE == 'X1') THEN
-
-    ALLOCATE (ZVALCO (YDSC%P (IJ)%NDIM (1)+2))
-
-    YLFLDSC%CPREF = CPREFIX_SFX1
-    YLFLDSC%CSUFF = TRIM (YDSC%P (IJ)%NAME)
-    YLFLDSC%ILEVG = 0
-
-    CALL WRGP2FA_COMPRESS (KUNIT, YLFLDSC, YDSC%P (IJ)%S_FX1%P, ZVALCO, YLCPDSC)
-
-    CALL FAISAN (IREP, KUNIT, YLCPDSC%CNOMA(1:YLCPDSC%ILNOMA), ZVALCO, YLCPDSC%ILONGD)
-    TESTIREP ("CANNOT FAISAN")
-
-    DEALLOCATE (ZVALCO)
-
-  ELSE IF (YDSC%P (IJ)%TYPE == 'X2') THEN
-
-    ALLOCATE (ZVALCO (YDSC%P (IJ)%NDIM (1)+2))
-
-    DO ILEV = 1, YDSC%P (IJ)%NDIM (2)
-
-      YLFLDSC%CPREF = CPREFIX_SFX2
-      YLFLDSC%CSUFF = TRIM (YDSC%P (IJ)%NAME)
-      YLFLDSC%ILEVG = ILEV
-      CALL WRGP2FA_COMPRESS (KUNIT, YLFLDSC, YDSC%P (IJ)%S_FX2(ILEV)%P, ZVALCO, YLCPDSC)
-
-      CALL FAISAN (IREP, KUNIT, YLCPDSC%CNOMA(1:YLCPDSC%ILNOMA), ZVALCO, YLCPDSC%ILONGD)
-      TESTIREP ("CANNOT FAISAN")
-
-    ENDDO
-
-    DEALLOCATE (ZVALCO)
-
-  ENDIF
-
-ENDDO
-
-IF (LHOOK) CALL DR_HOOK ('MODD_IO_SURF_ARO:SURFEX_FIELD_BUF_WRITE', 1, ZHOOK_HANDLE)
-
-#undef TESTIREP
-
-END SUBROUTINE SURFEX_FIELD_BUF_WRITE
-
-SUBROUTINE SURFEX_FIELD_BUF_ADDEXTZ (YDSC, KLON, KLAT, KLONEXT, KLATEXT)
-IMPLICIT NONE
-TYPE (SURFEX_FIELD_BUF_CACHE), INTENT (INOUT)      :: YDSC
-INTEGER,                       INTENT (IN)         :: KLON
-INTEGER,                       INTENT (IN)         :: KLAT
-INTEGER,                       INTENT (IN)         :: KLONEXT
-INTEGER,                       INTENT (IN)         :: KLATEXT
-
-#include "abor1.intfb.h"
-
-REAL, POINTER :: ZBUF_FIELDS (:,:)
-INTEGER       :: ILAT, IPOFF, IZOFF
-REAL (KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK ('MODD_IO_SURF_ARO:SURFEX_FIELD_BUF_ADDEXTZ', 0, ZHOOK_HANDLE)
-
-IF (ASSOCIATED (YDSC%PBUF_FIELDS)) THEN
-
-  IF (SIZE (YDSC%PBUF_FIELDS, 1) /= (KLON*KLAT)) THEN
-    CALL ABOR1 ("MODD_IO_SURF_ARO:SURFEX_FIELD_BUF_ADDEXTZ: DIMENSION MISMATCH")
-  ENDIF
-
-  ALLOCATE (ZBUF_FIELDS ((KLON+KLONEXT)*(KLAT+KLATEXT), SIZE (YDSC%PBUF_FIELDS, 2)))
-
-  DO ILAT = 1, KLAT
-    IPOFF = (ILAT-1)*KLON
-    IZOFF = (ILAT-1)*(KLON+KLONEXT)
-
-    ZBUF_FIELDS(IZOFF+1:IZOFF+KLON,:) = YDSC%PBUF_FIELDS(IPOFF+1:IPOFF+KLON,:)
-    ZBUF_FIELDS(IZOFF+KLON+1:IZOFF+KLON+KLONEXT,:) = XUNDEF
-  ENDDO
-  DO ILAT = KLAT+1, KLAT+KLATEXT
-    IPOFF = (ILAT-1)*KLON
-    IZOFF = (ILAT-1)*(KLON+KLONEXT)
-    ZBUF_FIELDS(IZOFF+1:IZOFF+KLON+KLONEXT,:) = XUNDEF
-  ENDDO
-
-  DEALLOCATE (YDSC%PBUF_FIELDS)
-  YDSC%PBUF_FIELDS => ZBUF_FIELDS
-
-  CALL SURFEX_FIELD_BUF_XPTRS (YDSC)
-
-ELSE
-
-  CALL ABOR1 ("MODD_IO_SURF_ARO:SURFEX_FIELD_BUF_ADDEXTZ ASSUMES PBUF_FIELDS IS ALLOCATED")
-
-ENDIF
-
-IF (LHOOK) CALL DR_HOOK ('MODD_IO_SURF_ARO:SURFEX_FIELD_BUF_ADDEXTZ', 1, ZHOOK_HANDLE)
-
-END SUBROUTINE SURFEX_FIELD_BUF_ADDEXTZ
-
-SUBROUTINE SURFEX_FIELD_BUF_DELEXTZ (YDSC, KLON, KLAT, KLONEXT, KLATEXT)
-IMPLICIT NONE
-TYPE (SURFEX_FIELD_BUF_CACHE), INTENT (INOUT)      :: YDSC
-INTEGER,                       INTENT (IN)         :: KLON
-INTEGER,                       INTENT (IN)         :: KLAT
-INTEGER,                       INTENT (IN)         :: KLONEXT
-INTEGER,                       INTENT (IN)         :: KLATEXT
-
-#include "abor1.intfb.h"
-
-REAL, POINTER :: ZBUF_FIELDS (:,:)
-INTEGER       :: ILAT, IPOFF, IZOFF
-REAL (KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK ('MODD_IO_SURF_ARO:SURFEX_FIELD_BUF_DELEXTZ', 0, ZHOOK_HANDLE)
-
-IF (ASSOCIATED (YDSC%PBUF_FIELDS)) THEN
-
-  IF (SIZE (YDSC%PBUF_FIELDS, 1) /= ((KLON+KLONEXT)*(KLAT+KLATEXT))) THEN
-    WRITE (0, *) " SIZE (YDSC%PBUF_FIELDS, 1)    = ", SIZE (YDSC%PBUF_FIELDS, 1)
-    WRITE (0, *) " (KLON+KLONEXT)*(KLAT+KLATEXT) = ", (KLON+KLONEXT)*(KLAT+KLATEXT)
-    CALL ABOR1 ("MODD_IO_SURF_ARO:SURFEX_FIELD_BUF_DELEXTZ: DIMENSION MISMATCH")
-  ENDIF
-
-  ALLOCATE (ZBUF_FIELDS (KLON*KLAT, SIZE (YDSC%PBUF_FIELDS, 2)))
-
-  DO ILAT = 1, KLAT
-    IZOFF = (ILAT-1)*KLON
-    IPOFF = (ILAT-1)*(KLON+KLONEXT)
-
-    ZBUF_FIELDS(IZOFF+1:IZOFF+KLON,:) = YDSC%PBUF_FIELDS(IPOFF+1:IPOFF+KLON,:)
-  ENDDO
-
-  DEALLOCATE (YDSC%PBUF_FIELDS)
-  YDSC%PBUF_FIELDS => ZBUF_FIELDS
-
-  CALL SURFEX_FIELD_BUF_XPTRS (YDSC)
-
-ELSE
-
-  CALL ABOR1 ("MODD_IO_SURF_ARO:SURFEX_FIELD_BUF_DELEXTZ ASSUMES PBUF_FIELDS IS ALLOCATED")
-
-ENDIF
-
-IF (LHOOK) CALL DR_HOOK ('MODD_IO_SURF_ARO:SURFEX_FIELD_BUF_DELEXTZ', 1, ZHOOK_HANDLE)
-
-END SUBROUTINE SURFEX_FIELD_BUF_DELEXTZ
-
-SUBROUTINE SURFEX_FIELD_BUF_XPTRS (YDSC)
-IMPLICIT NONE
-TYPE (SURFEX_FIELD_BUF_CACHE), INTENT (INOUT)      :: YDSC
-
-INTEGER :: II, IJ, IK, INGP, ILEV
-
-INGP = SIZE (YDSC%PBUF_FIELDS, 1)
-
-IJ = 1
-DO II = 1, YDSC%N
-  IF (YDSC%P (II)%TYPE == 'X1') THEN
-    YDSC%P (II)%NDIM (1) = INGP
-    YDSC%P (II)%S_FX1%P => YDSC%PBUF_FIELDS (:,IJ)
-    YDSC%P (II)%S_FX1%IRANK = IJ
-    IJ = IJ + 1
-  ELSE IF (YDSC%P (II)%TYPE == 'X2') THEN
-    IK = SIZE (YDSC%P (II)%S_FX2)
-    YDSC%P (II)%NDIM (1) = INGP
-    DO ILEV = 1, IK
-      YDSC%P (II)%S_FX2(IK)%P => YDSC%PBUF_FIELDS (:,IJ+ILEV-1)
-      YDSC%P (II)%S_FX2(IK)%IRANK = IJ+ILEV-1
-    ENDDO
-    IJ = IJ + IK
-  ENDIF
-ENDDO
-
-END SUBROUTINE SURFEX_FIELD_BUF_XPTRS
-
-SUBROUTINE SURFEX_FIELD_BUF_FILTERF (YDSC, CDSUFFIX)
-IMPLICIT NONE
-TYPE (SURFEX_FIELD_BUF_CACHE), INTENT (INOUT)      :: YDSC
-CHARACTER(LEN=16),             INTENT (IN)         :: CDSUFFIX (:)
-
-TYPE (SURFEX_FIELD_BUF), POINTER :: YDSCL (:)
-INTEGER :: II, IJ
-
-ALLOCATE (YDSCL (YDSC%N))
-
-IJ = 0
-DO II = 1, YDSC%N
-  IF ((YDSC%P (II)%TYPE == 'X1') .OR. &
-  &   (YDSC%P (II)%TYPE == 'X2')) THEN
-    IF (ANY (CDSUFFIX == YDSC%P (II)%NAME)) THEN
-      IJ = IJ + 1
-      YDSCL (IJ) = YDSC%P (II)
-    ENDIF
-  ELSE
-    IJ = IJ + 1
-    YDSCL (IJ) = YDSC%P (II)
-  ENDIF
-ENDDO
-
-IF (ASSOCIATED(YDSC%P)) DEALLOCATE (YDSC%P)
-YDSC%P => YDSCL
-YDSC%NTOT = YDSC%N
-YDSC%N    = IJ
-
-END SUBROUTINE SURFEX_FIELD_BUF_FILTERF
 
 END MODULE MODD_IO_SURF_ARO
