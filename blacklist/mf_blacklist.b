@@ -1059,7 +1059,7 @@ endif;  ! GPSRO
             fail(CONSTANT);
           else ! open sea
             ! channels assimilated only over sea
-            if (PRESS notin (95,99,111,127,133,145,147,149,153,157,161,165,181,205,225,229,317,321,325,345,357)) then
+            if (PRESS notin (95,99,111,127,133,145,147,149,153,157,161,165,181,205,225,229,317,321,325,345,357,837,853,865,913,977)) then
               if (SPECIFIC > 0.) then ! we monitor channels
                 fail(EXPERIMENTAL);
               else ! we reject channels
