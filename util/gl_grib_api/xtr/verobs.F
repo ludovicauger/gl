@@ -97,7 +97,7 @@ c Local declarations
       integer(kind=jpim) i_bl,i_nr,stn_s_ind(1000000),
      x                   stn_t_ind(1000000)
 
-      integer(kind=jpim) j,jj,j_stn,j_l,ierr,jlev,nlev_obs
+      integer(kind=jpim) i,j,jj,j_stn,j_l,ierr,jlev,nlev_obs
 
       integer(kind=jpim) difftime_s(n_dim_s),
      x        difftime,difftime_t(n_dim_s),
@@ -501,11 +501,12 @@ C maximum 10 meter mean wind speed
             if( TD .ne. -99  ) td_s(j_stn) = TD
             if( PP .ne. -99  ) pp_s(j_stn) = PP
             if( PS .ne. -99  ) ps_s(j_stn) = PS
-            if( RR(1) .ne. -99  ) rr_s(1,j_stn) = RR(1)
-            if( RR(2) .ne. -99  ) rr_s(2,j_stn) = RR(2)
-            if( RR(3) .ne. -99  ) rr_s(3,j_stn) = RR(3)
-            if( RR(4) .ne. -99  ) rr_s(4,j_stn) = RR(4)
-            if( RR(5) .ne. -99  ) rr_s(5,j_stn) = RR(5)
+
+            do i=1,5
+             if( RR(i) .ge. 0.0_jprb ) THEN
+              rr_s(i,j_stn) = RR(i)
+             endif
+            enddo
 
             if( VIS .ne. -99 ) vis_s(j_stn) = VIS
 
