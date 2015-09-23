@@ -33,6 +33,7 @@ SUBROUTINE LEVEL1CGEOS_OB (KTSLOT, KPOOLNO)
 
 !     23/03/05 M. Szyndel Added FY-2 and MTSAT.
 !     19/11/14 C. Lupu    Updates to sensors and platform lists from rttov_consts
+!     23/09/15 V. GUidard Add AHI
 
 !     ------------------------------------------------------------------
 
@@ -41,7 +42,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDB
 USE YOMCOCTP , ONLY : NSATEM, NGTHRB   
 USE RTTOV_CONST  , ONLY : INST_ID_MVIRI, INST_ID_GOESIM, INST_ID_SEVIRI, &
- & INST_ID_MTSATIM, INST_ID_VISSR
+ & INST_ID_MTSATIM, INST_ID_VISSR, INST_ID_AHI
 USE YOMLUN   , ONLY : NULOUT   
 
 !     ------------------------------------------------------------------
@@ -116,7 +117,7 @@ OBS_LOOP: DO JOBS = 1, ILEN
 
       IF(ISENSOR == INST_ID_MVIRI .OR. ISENSOR == INST_ID_SEVIRI .OR. &
          & ISENSOR == INST_ID_GOESIM .OR. ISENSOR == INST_ID_MTSATIM .OR. &
-         & ISENSOR == INST_ID_VISSR      )   THEN  
+         & ISENSOR == INST_ID_VISSR .OR. ISENSOR == INST_ID_AHI)   THEN  
         CALL GEOSRIN(IOBS,&
          & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
          & LLMESAGE,LLTAKEN)  

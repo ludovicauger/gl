@@ -81,7 +81,8 @@ SUBROUTINE PRE_THINNER(KLEN,KBOXNO,PBOXSZ,CD_MODE,&
 !     22/03/2011  N. Bormann  Add ATMS
 !     11/10/11    TonyMc Thin for CRIS based on number of used channels 
 !     21/11/13    LF Meunier, P Chambon  Add SAPHIR
-!     19/11/14    C. Lupu  Updates to sensors and platform lists from rttov_consts
+!     19/11/14    C. Lupu  Updates to sensors and platform lists from rttov_const
+!     23/09/15    V. GUidard Add AHI
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -97,7 +98,7 @@ USE RTTOV_CONST  , ONLY : INST_ID_HIRS,INST_ID_MSU,INST_ID_AMSUA,&
  & INST_ID_VTPR1, INST_ID_VTPR2, INST_ID_AIRS,  &
  & INST_ID_MVIRI, INST_ID_GOESIM, INST_ID_MTSATIM, INST_ID_VISSR, &
  & INST_ID_SEVIRI, INST_ID_IASI, INST_ID_CRIS, INST_ID_ATMS, INST_ID_SAPHIR, &
- & INST_ID_MWTS2, NINST, INST_NAME
+ & INST_ID_MWTS2, INST_ID_AHI, NINST, INST_NAME
  
 USE YOMCOCTP , ONLY : NGTHRB, NSTRESAT, NTCWC
 USE YOMDB
@@ -203,6 +204,7 @@ ELSEIF(CD_MODE == 'GEOS') THEN
   IWIN_CHAN(INST_ID_MTSATIM)= 1
   IWIN_CHAN(INST_ID_VISSR)= 1
   IWIN_CHAN(INST_ID_SEVIRI) = 6
+  IWIN_CHAN(INST_ID_AHI) = 7
   ZTIME_UNIT=15._JPRB                 ! In minutes
 ELSEIF(CD_MODE == 'TCWC') THEN
 ! Do nothing
@@ -509,6 +511,9 @@ ELSEIF(CD_MODE == 'GEOS') THEN
     ELSEIF(ISENSOR == INST_ID_MTSATIM) THEN    ! MTSAT
       ZKEY(JACTIVE,IBX) = IBOX(IOBS)
       ZKEY(JACTIVE,ITM) = 1000._JPRB - ZWINTB      ! max window channel TB
+    ELSEIF(ISENSOR == INST_ID_AHI) THEN         ! HIMAWARI
+      ZKEY(JACTIVE,ibx) = IBOX(IOBS)
+      ZKEY(JACTIVE,itm) = 1000._JPRB - ZWINTB      ! max window channel TB
     ELSEIF(ISENSOR == INST_ID_VISSR) THEN       ! FY-2
       ZKEY(JACTIVE,IBX) = IBOX(IOBS)
       ZKEY(JACTIVE,ITM) = 1000._JPRB - ZWINTB      ! max window channel TB

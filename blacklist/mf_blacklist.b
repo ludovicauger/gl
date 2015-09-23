@@ -97,6 +97,7 @@ const cris = 27;
 const envisat  = 60;
 const msg = 21;
 const msg_hr = 29;
+const ahi = 56;
 
 ! INSTRM :
 const gome = 170;
@@ -850,6 +851,20 @@ if (OBSTYP = satem) then
         endif;
 
         if PRESS in (4,6,7) then fail(EXPERIMENTAL); endif;
+
+   endif;
+
+  if (SENSOR = ahi) then
+
+       if PRESS in (1,11,12) then fail(CONSTANT); endif;
+
+       if (RLSMASK >= 0.1) then  ! terre
+          if PRESS in (5,6,7,8,9,10) then fail(CONSTANT); endif;
+       else
+          if (MODTS < 271.45) and PRESS in (5,6,7,8,9,10) then fail(CONSTANT); endif;
+        endif;
+
+        if PRESS in (5,6,7,8,9,10) then fail(EXPERIMENTAL); endif;
 
    endif;
 
