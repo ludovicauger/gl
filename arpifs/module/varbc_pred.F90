@@ -98,7 +98,7 @@ INTEGER(KIND=JPIM), PARAMETER :: NPREDCS_TO3  ( 7) = (/0,1,                     
 INTEGER(KIND=JPIM), PARAMETER :: NPREDCS_AIREP( 3) = (/0,25,26                                                   /)
 INTEGER(KIND=JPIM), PARAMETER :: NPREDCS_GBRAD( 6) = (/19,20,21,22,23,24                                         /)
 
-INTEGER(KIND=JPIM), PARAMETER :: NPREDCS_SFCOBS( 1)= (/0                                                         /)
+INTEGER(KIND=JPIM), PARAMETER :: NPREDCS_SFCOBS( 3)= (/0,1,    4                                                 /)
 
 ! Arrays for computing predictor statistics
 ! -----------------------------------------
@@ -879,7 +879,7 @@ END SUBROUTINE PREDICTORS_GBRAD
 
 !-----------------------------------------------------------------------
 
-SUBROUTINE PREDICTORS_SFCOBS (KDLEN, KLEN, &
+SUBROUTINE PREDICTORS_SFCOBS (KDLEN, KLEN, ppres, pzpp5, pqpp5, klev, &
                             & KNPRED, PRED, LDSTATS)
 !-----------------------------------------------------------------------
 !   PREDICTORS_SFCOBS - Surface observation predictors
@@ -910,25 +910,100 @@ SUBROUTINE PREDICTORS_SFCOBS (KDLEN, KLEN, &
 
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM),INTENT(IN)  :: KDLEN 
-INTEGER(KIND=JPIM),INTENT(IN)  :: KLEN 
-INTEGER(KIND=JPIM),INTENT(IN)  :: KNPRED
-LOGICAL           ,INTENT(IN)  :: LDSTATS
-REAL(KIND=JPRB)   ,INTENT(OUT) :: PRED(0:KNPRED,KLEN) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kdlen
+INTEGER(KIND=JPIM),INTENT(IN)  :: klen
+INTEGER(KIND=JPIM),INTENT(IN)  :: klev
+INTEGER(KIND=JPIM),INTENT(IN)  :: knpred
+LOGICAL           ,INTENT(IN)  :: ldstats
+REAL(KIND=JPRB)   ,INTENT(IN)  :: ppres(kdlen,klev)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pzpp5(kdlen,klev)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pqpp5(kdlen,klev)
+REAL(KIND=JPRB)   ,INTENT(OUT) :: pred(0:knpred,klen)
 
-INTEGER(KIND=JPIM) :: I, IPF
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: zplev(7)
 
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (predictors_sfcobs)'
+! Etc.
 
-IF (LHOOK) CALL DR_HOOK(MYNAME,0,ZHOOK_HANDLE)
+REAL(KIND=JPRB)    :: zw1, zw2
+REAL(KIND=JPRB)    :: zzlev(SIZE(zplev))
+REAL(KIND=JPRB)    :: zlplev(SIZE(zplev))
 
-IF (KNPRED>JPMXNPRED) CALL ABOR1(MYNAME//': Requesting unsupported predictors')
+REAL(KIND=JPRB), ALLOCATABLE :: zq(:)   ! model specific humidity profile
+REAL(KIND=JPRB), ALLOCATABLE :: zp(:)   ! pressure levels
+REAL(KIND=JPRB), ALLOCATABLE :: zlp(:)  ! log pressure levels
+REAL(KIND=JPRB), ALLOCATABLE :: zdp(:)  ! delta pressure
+
+INTEGER(KIND=JPIM) :: ilev
+INTEGER(KIND=JPIM) :: i, ipf, j
+
+REAL(KIND=JPRB)    :: zhook_handle
+
+CHARACTER(LEN=*), PARAMETER :: myname = modname//' (predictors_sfcobs)'
+
+IF (lhook) CALL DR_HOOK(myname,0,zhook_handle)
+
+IF (knpred>jpmxnpred) CALL ABOR1(myname//': Requesting unsupported predictors')
 
 ! ------------------------------------------------------
 ! pred( 0,:) -  1 (constant)
 
-PRED( 0,:) = 1.0_JPRB
+! ------------------------------------------------------
+! pred( 0,:) -  1 (constant)
+
+ALLOCATE (zq(klev), zp(klev), zlp(klev), zdp(klev-1))
+
+pred( :,:) = RMDI
+pred( 0,:) = 1.0_JPRB
+
+IF(LECMWF)THEN
+  zplev(:)=(/1.0_JPRB,   5.0_JPRB,   10.0_JPRB,&
+ &                  50.0_JPRB,200.0_JPRB,300.0_JPRB,1000.0_JPRB/)*100.0_JPRB
+ELSE ! METEO-FRANCE
+  zplev(:)=(/2.0_JPRB,   5.0_JPRB,   10.0_JPRB,&
+ &                  50.0_JPRB,200.0_JPRB,300.0_JPRB,1000.0_JPRB/)*100.0_JPRB
+ENDIF
+
+zlplev = LOG(zplev)
+
+DO ipf = 1, klen
+  zp (1:klev) = ppres(ipf,1:klev)  ! [Pa]
+  zlp(1:klev) = log(ppres(ipf,1:klev))
+  zq (1:klev) = pqpp5(ipf,1:klev)
+
+  ! Interpolate geopotential to required levels
+  ! (also extrapolates linearly if requested level below the surface,
+  ! e.g., for z1000)
+  IF (.NOT. LTOY42) THEN
+     DO j = 1, SIZE(zplev)
+        ilev = klev
+        DO i = klev-1, 1, -1
+           IF (zp(i) > zplev(j)) THEN
+              ilev = i
+           ELSE
+              EXIT
+           ENDIF
+        ENDDO
+        zw1 = (zlplev(j)-zlp(ilev-1))/(zlp(ilev)-zlp(ilev-1))
+        zw2 = 1.0_JPRB-zw1
+        zzlev(j) = zw1*pzpp5(ipf,ilev) + zw2*pzpp5(ipf,ilev-1)
+     ENDDO
+  ELSE
+     zzlev(1:SIZE(zplev)) = 0.0_JPRB
+  ENDIF
+
+  zdp(1:klev-1) = zp(2:klev) - zp(1:klev-1)
+
+  pred(1,ipf) = (zzlev(6)-zzlev(7))/RG   ! 1000-300 hPa
+  pred(4,ipf) = 0.5*SUM((zq(2:klev)+zq(1:klev-1))*zdp(1:klev-1))/RG
+! "Total column equivalent total water vapour"
+! This approximates what was done when predictors were calculated
+! on RTTOV levels, ie hold q constant below the surface.
+  IF (zp(klev) < 101325.0_JPRB) THEN
+    pred(4,ipf) = pred(4,ipf) + zq(klev)*(101325.0_JPRB - zp(klev))/RG
+  ENDIF
+ENDDO
+
+DEALLOCATE(zq, zdp)
 
 ! Normalize the predictors
 ! ------------------------
