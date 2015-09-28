@@ -148,6 +148,7 @@ PROGRAM gl
        lphys_area     = .TRUE.
        input_format   = 'FA'
        output_format  = 'NETCDF'
+       lignore_duplicates = .TRUE.
 #endif
 
     CASE('-f')

@@ -233,22 +233,29 @@ SUBROUTINE output_2_netcdf(inkey,         &
      ENDIF
    ENDIF
 
-   CALL find_nc(readkey(j)%name,t)
-
-   IF ( t%ncname == '#' ) THEN
-     CALL print_gribkey('No NETCDF conversion for:',readkey(j))
-     CYCLE
-   ENDIF
-
    IF (luse_full_name) THEN
-     fld_name  = t%full_name
+     ! Copy FA/LFI names directly
+     fld_name  = readkey(j)%name
+     fld_units = '#'
+     fld_sname = '#'
+     fld_lname = '#'
+     t%lev_type = '#'
+     t%full_name = '#'
    ELSE
-     fld_name  = t%ncname
+     ! Translate to trans_netcdf.h names
+
+     CALL find_nc(readkey(j)%name,t)
+
+     IF ( t%ncname == '#' ) THEN
+       CALL print_gribkey('No NETCDF conversion for:',readkey(j))
+       CYCLE
+     ENDIF
+     fld_units  = t%unit
+     fld_sname  = t%s_name
+     fld_lname  = t%l_name
+
    ENDIF
 
-   fld_units  = t%unit
-   fld_sname  = t%s_name
-   fld_lname  = t%l_name
 
    ! outfile name
    write(strtmp,'(i4,i2.2)')inkey%yy,inkey%mm
