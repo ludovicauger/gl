@@ -1,4 +1,4 @@
-SUBROUTINE SUETRANS
+SUBROUTINE SUETRANS(YDGEOMETRY)
 
 !**** *SUETRANS * - Resolution dependent Initialization of the transform package (LAM models)
 
@@ -38,13 +38,13 @@ SUBROUTINE SUETRANS
 !        R. El Khatib  06-Feb-2013 LDEQ_REGIONS=.F. in LAM
 !        A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules 
 !                                and renamed namelists and functions
+!                                O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : YRDIM
-USE YOMGEM   , ONLY : YRGEM
 USE YOMMP0   , ONLY : LSPLIT
 USE YEMGEO   , ONLY : YREGEO
 USE YEMDYN   , ONLY : YREDYN
@@ -57,6 +57,7 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: IDGUX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -73,9 +74,9 @@ IF (LHOOK) CALL DR_HOOK('SUETRANS',0,ZHOOK_HANDLE)
 ASSOCIATE( &
  & TCDIS=>YREDYN%TCDIS, &
  & NNOEXTZL=>YREDIM%NNOEXTZL, NNOEXTZG=>YREDIM%NNOEXTZG, &
- & NLOENG=>YRGEM%NLOENG, &
- & NRESOL=>YRDIM%NRESOL, NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, &
- & NMSMAX=>YRDIM%NMSMAX, NDGUXG=>YRDIM%NDGUXG, &
+ & NLOENG=>YDGEOMETRY%YRGEM%NLOENG, &
+ & NRESOL=>YDGEOMETRY%YRDIM%NRESOL, NDGLG=>YDGEOMETRY%YRDIM%NDGLG, NSMAX=>YDGEOMETRY%YRDIM%NSMAX, &
+ & NMSMAX=>YDGEOMETRY%YRDIM%NMSMAX, NDGUXG=>YDGEOMETRY%YRDIM%NDGUXG, &
  & EXWN=>YREGEO%EXWN, EYWN=>YREGEO%EYWN)
 !     ------------------------------------------------------------------
 

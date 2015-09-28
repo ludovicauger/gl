@@ -1,4 +1,4 @@
-SUBROUTINE ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
+SUBROUTINE ESPAREORD(YDDIM,KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
 !**** *ESPAREORD*  - Reorder spectral data from old to new (grib-like) ordering
 !                  or the reverse.
@@ -50,12 +50,13 @@ SUBROUTINE ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 !      R. El Ouaraini : 03-Oct-06 :use IDIM0GG instead of NDIM0G
 !      R. El Khatib : 09-08-28 : optimisations
 !      R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !       -----------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : YRDIM
 USE YEMDIM   , ONLY : YREDIM
 USE YEMLAP   , ONLY : YRLEP
 
@@ -63,14 +64,15 @@ USE YEMLAP   , ONLY : YRLEP
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(YRDIM%NSEFRE,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(YRDIM%NSPEC2G,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(YDDIM%NSEFRE,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(YDDIM%NSPEC2G,KFLEV) 
 LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
 
 !       -----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM)               :: IDIM0GG(0:YRDIM%NMSMAX)
+INTEGER(KIND=JPIM)               :: IDIM0GG(0:YDDIM%NMSMAX)
 INTEGER(KIND=JPIM) :: II, ISP, JLEV, JM, JN, IPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -78,8 +80,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ESPAREORD',0,ZHOOK_HANDLE)
 ASSOCIATE( &
  & NISMAX=>YREDIM%NISMAX, &
- & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NSEFRE=>YRDIM%NSEFRE, &
- & NSPEC2G=>YRDIM%NSPEC2G)
+ & NSMAX=>YDDIM%NSMAX, NMSMAX=>YDDIM%NMSMAX, NSEFRE=>YDDIM%NSEFRE, &
+ & NSPEC2G=>YDDIM%NSPEC2G)
 !       -----------------------------------------------------------------------
 
 !*       1.   Rearrange spectral data structure

@@ -80,4 +80,4 @@ ENDDO
 PRINT*,' date ecrite dans le fichier binaire : ',IYY,IMM,IDD
 
 RETURN
-END
+END SUBROUTINE CALDAT

@@ -1,4 +1,4 @@
-SUBROUTINE ECOMMJBBALBETA(PSCORI_R,PSCORI_I)
+SUBROUTINE ECOMMJBBALBETA(YDGEOMETRY,PSCORI_R,PSCORI_I)
 
 !   *ECOMMJBBALBETA* Communicates GSA data
 !    --------------
@@ -12,24 +12,25 @@ SUBROUTINE ECOMMJBBALBETA(PSCORI_R,PSCORI_I)
 !    Author.   Rachida El Ouaraini & Loik Berre, November 2003
 !    ------
 !        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !    --------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTAG   , ONLY : MTAGFCE
-USE YOMMP    , ONLY : YRMP
 USE YOMMP0   , ONLY : MYSETW
-USE YOMDIM   , ONLY : YRDIM
 USE MPL_MODULE
 
 !    --------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCORI_R(-YRDIM%NSMAX:YRDIM%NSMAX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCORI_I(-YRDIM%NSMAX:YRDIM%NSMAX) 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCORI_R(-YDGEOMETRY%YRDIM%NSMAX:YDGEOMETRY%YRDIM%NSMAX) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCORI_I(-YDGEOMETRY%YRDIM%NSMAX:YDGEOMETRY%YRDIM%NSMAX) 
 
 !    --------------------------------------------------------------
 
@@ -46,7 +47,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ECOMMJBBALBETA',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NSMAX=>YRDIM%NSMAX, NPROCM=>YRMP%NPROCM)
+ASSOCIATE(NSMAX=>YDGEOMETRY%YRDIM%NSMAX, NPROCM=>YDGEOMETRY%YRMP%NPROCM)
 !    --------------------------------------------------------------
 
 IBFLENR=2*(2*NSMAX+1)

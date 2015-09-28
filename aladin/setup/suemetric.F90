@@ -1,4 +1,4 @@
-SUBROUTINE SUEMETRIC(KSMAX,PMET,PMETDER,PMETKE)
+SUBROUTINE SUEMETRIC(YDDIM,KSMAX,PMET,PMETDER,PMETKE)
 
 !**** *SUEMETRIC* - Compute metric for spectral norms computation - Aladin.
 
@@ -41,22 +41,24 @@ SUBROUTINE SUEMETRIC(KSMAX,PMET,PMETDER,PMETKE)
 !        Original : 99-02-08 from SPNORMSM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : YRDIM
 USE YEMLAP   , ONLY : YRLEP
 USE YEMDIM   , ONLY : YREDIM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KSMAX 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMET(YRDIM%NSPECG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETDER(YRDIM%NSPECG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETKE(YRDIM%NSPECG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMET(YDDIM%NSPECG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETDER(YDDIM%NSPECG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMETKE(YDDIM%NSPECG) 
 
 !     ------------------------------------------------------------------
 
@@ -69,7 +71,7 @@ IF (LHOOK) CALL DR_HOOK('SUEMETRIC',0,ZHOOK_HANDLE)
 
 ASSOCIATE( &
  & NISNAX=>YREDIM%NISNAX, &
- & NMSMAX=>YRDIM%NMSMAX, NSPECG=>YRDIM%NSPECG)
+ & NMSMAX=>YDDIM%NMSMAX, NSPECG=>YDDIM%NSPECG)
 !     ------------------------------------------------------------------
 
 !*       1.    ZONAL TRUNCATION
