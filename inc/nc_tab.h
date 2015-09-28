@@ -185,6 +185,34 @@ nc_tab( i ) = nctrans('TG13','tg_L13','K','soil_temperature','Soil Layer 13 Temp
 i=i+1 
 nc_tab( i ) = nctrans('TG14','tg_L14','K','soil_temperature','Soil Layer 14 Temperature','X')
 i=i+1 
+nc_tab( i ) = nctrans('WG1','wg_L01','kg m-2','soil_moisture','Soil Layer 1 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG2','wg_L02','kg m-2','soil_moisture','Soil Layer 2 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG3','wg_L03','kg m-2','soil_moisture','Soil Layer 3 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG4','wg_L04','kg m-2','soil_moisture','Soil Layer 4 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG5','wg_L05','kg m-2','soil_moisture','Soil Layer 5 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG6','wg_L06','kg m-2','soil_moisture','Soil Layer 6 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG7','wg_L07','kg m-2','soil_moisture','Soil Layer 7 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG8','wg_L08','kg m-2','soil_moisture','Soil Layer 8 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG9','wg_L09','kg m-2','soil_moisture','Soil Layer 9 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG10','wg_L10','kg m-2','soil_moisture','Soil Layer 10 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG11','wg_L11','kg m-2','soil_moisture','Soil Layer 11 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG12','wg_L12','kg m-2','soil_moisture','Soil Layer 12 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG13','wg_L13','kg m-2','soil_moisture','Soil Layer 13 Moisture','X')
+i=i+1 
+nc_tab( i ) = nctrans('WG14','wg_L14','kg m-2','soil_moisture','Soil Layer 14 Moisture','X')
+i=i+1 
 nc_tab( i ) = nctrans('TSWI1','tswi_L01','-','total_soil_wetness_index','Total Soil Wetness Index Layer 1','X')
 i=i+1 
 nc_tab( i ) = nctrans('TSWI2','tswi_L02','-','total_soil_wetness_index','Total Soil Wetness Index Layer 2','X')
@@ -220,6 +248,8 @@ i=i+1
 nc_tab( i ) = nctrans('TICE_3','ti_L03','K','ice_temperature','Ice Layer 3 Temperature','X')
 i=i+1 
 nc_tab( i ) = nctrans('TICE_4','ti_L04','K','ice_temperature','Ice Layer 4 Temperature','X')
+i=i+1 
+nc_tab( i ) = nctrans('WSNOW_VEG1','snrl_L01','kg m-2','snow_reservoir','Snow Reservoir over Land Layer 1','X')
 
 ! ISBA
 
@@ -331,6 +361,8 @@ nc_tab( i ) = nctrans('TSWI14_ISBA','tswil_L14','-','total_soil_wetness_index','
 ! Sea
 
 i=i+1 
+nc_tab( i ) = nctrans('Z0SEA','z0s','m','roughness_length','Roughness Length For Momentum Over Sea','')
+i=i+1 
 nc_tab( i ) = nctrans('T2M_SEA','tass','K','near_surface_air_temperature_over_sea','Near-surface Air Temperature Over Sea','')
 i=i+1 
 nc_tab( i ) = nctrans('W10M_SEA','sfcWindSea','m s-1','wind_speed','Near-surface Wind Speed Over Sea','')
@@ -369,6 +401,8 @@ nc_tab( i ) = nctrans('LEC_SEA','hflss','J m-2','surface_upward_latent_heat_flux
 
 ! Water
 
+i=i+1 
+nc_tab( i ) = nctrans('Z0WATER','z0w','m','roughness_length','Roughness Length For Momentum Over Water','')
 i=i+1 
 nc_tab( i ) = nctrans('T2M_WAT','tasw','K','near_surface_air_temperature_over_inland_water',&
  &'Near-surface Air Temperature Over Inland Water','')
