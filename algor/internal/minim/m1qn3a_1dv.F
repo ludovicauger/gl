@@ -1,28 +1,19 @@
-      SUBROUTINE M1QN3A_1DV(YDDIMV,KSAT, N1D_X, N1D_Y, N1D_Z, N_MAX,    &
-     &                                  KNUMB, KSTGLO,                  &
-     &                                                     P1D_X_FG     &
-     &                               ,                                  &
-     &                                               P1D_X_XT           &
-     &                         ,                                        &
-     &                                               P1D_B_EVEC         &
-     &                         ,                                        &
-     &                                               P1D_B_EVAL         &
-     &                         ,                                        &
-     &                                               P1D_X_SIGB         &
-     &                         ,                                        &
-     &                                               P1D_Y              &
-     &                         ,                                        &
-     &                                               P1D_R_INV          &
-     &                         ,                                        &
-     &                                               XJ_O               &
-     &                         ,                                        &
-     &                                               XJ_B               &
-     &                         ,                       PROSCA,          &
-     &                         CTONB_1DV, CTCAB_1DV ,                   &
-     &                                         N,X,F,G,DXMIN,DF1,       &
-     &                                                     EPSG,IMPRES, &
-     &                        IO,MODE,NITER,NSIM,INMEMO,M,JMIN,  JMAX,  &
-     &                        D,GG,DIAG,AUX,ALPHA,YBAR,SBAR, IFAIL)
+      SUBROUTINE M1QN3A_1DV(YDDIMV,                                     &
+     &                   KSAT, N1D_X, N1D_Y, N1D_Z, N_MAX,              &
+     &                   KNUMB, KSTGLO                   ,              &
+     &                   P1D_X_FG                        ,              &
+     &                   P1D_X_XT                        ,              &
+     &                   P1D_B_EVEC                      ,              &
+     &                   P1D_B_EVAL                      ,              &
+     &                   P1D_X_SIGB                      ,              &
+     &                   P1D_Y                           ,              &
+     &                   P1D_R_INV                       ,              &
+     &                   XJ_O                            ,              &
+     &                   XJ_B                            ,              &
+     &                   PROSCA,CTONB_1DV, CTCAB_1DV     ,              &
+     &                   N,X,F,G,DXMIN,DF1               ,              &
+     &                   EPSG,IMPRES,IO,MODE,NITER,NSIM,INMEMO,M,JMIN,  &
+     &                   JMAX,D,GG,DIAG,AUX,ALPHA,YBAR,SBAR, IFAIL)
 !AUTOPROMOTE
 !O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
       USE YOMDIMV       , ONLY : TDIMV
@@ -230,32 +221,22 @@
       IF (IMPRES.LT.0) THEN
           IF (MOD(NITER,-IMPRES).EQ.0) THEN
               INDIC=1
-              CALL ONEDVAR_SIMUL(YDDIMV,KSAT, N1D_X, N1D_Y, N1D_Z,      &
-     &                              N_MAX,     KNUMB, KSTGLO,           &
-     &                                                     X            &
-     &                                    ,                             &
-     &                                               P1D_X_FG           &
-     &                              ,                                   &
-     &                                               P1D_X_XT           &
-     &                              ,                                   &
-     &                                               P1D_B_EVEC         &
-     &                              ,                                   &
-     &                                               P1D_B_EVAL         &
-     &                              ,                                   &
-     &                                               P1D_X_SIGB         &
-     &                              ,                                   &
-     &                                               P1D_Y              &
-     &                              ,                                   &
-     &                                               P1D_R_INV          &
-     &                              ,                                   &
-     &                                               NITER              &
-     &                              ,                                   &
-     &                                               XJ_O               &
-     &                              ,                                   &
-     &                                               XJ_B               &
-     &                              ,                                   &
-     &                                               G                  &
-     &                              ,                  IFAIL)
+              CALL ONEDVAR_SIMUL(YDDIMV,                                &
+     &                           KSAT, N1D_X, N1D_Y, N1D_Z,N_MAX,       &
+     &                           KNUMB, KSTGLO                  ,       &
+     &                           X                              ,       &
+     &                           P1D_X_FG                       ,       &
+     &                           P1D_X_XT                       ,       &
+     &                           P1D_B_EVEC                     ,       &
+     &                           P1D_B_EVAL                     ,       &
+     &                           P1D_X_SIGB                     ,       &
+     &                           P1D_Y                          ,       &
+     &                           P1D_R_INV                      ,       &
+     &                           NITER                          ,       &
+     &                           XJ_O                           ,       &
+     &                           XJ_B                           ,       &
+     &                           G                              ,       &
+     &                           IFAIL)
               IF (IFAIL /= 0)  THEN
                 IF (LHOOK) CALL DR_HOOK('M1QN3A_1DV',1,ZHOOK_HANDLE)
                 RETURN
@@ -290,24 +271,22 @@
       T=1.0_JPRB
       R1=HP0
 !
-      CALL MLIS0_1DV(YDDIMV,KSAT, N1D_X, N1D_Y, N1D_Z, N_MAX,           &
-     &                                  KNUMB, KSTGLO,                  &
-     &                                                     P1D_X_FG     &
-     &                        ,                                         &
-     &                                               P1D_X_XT           &
-     &                  ,                              P1D_B_EVEC       &
-     &                    ,                              P1D_B_EVAL     &
-     &                      ,                              P1D_X_SIGB   &
-     &                        ,                                         &
-     &                                               P1D_Y              &
-     &                  ,                              P1D_R_INV        &
-     &                    ,                              XJ_O           &
-     &                      ,                              XJ_B         &
-     &                        ,                                         &
-     &                                               PROSCA             &
-     &                  ,                              N,X,F,R1,T,TMIN, &
-     &                 TMAX,D,G,RM2,RM1,                 IMPRES,IO,     &
-     &                 MODERL,ISIM,NSIM,AUX,NITER,             IFAIL)
+      CALL MLIS0_1DV(YDDIMV,                                            &
+     &               KSAT, N1D_X, N1D_Y, N1D_Z, N_MAX    ,              &
+     &               KNUMB, KSTGLO                       ,              &
+     &               P1D_X_FG                            ,              &
+     &               P1D_X_XT                            ,              &
+     &               P1D_B_EVEC                          ,              &
+     &               P1D_B_EVAL                          ,              &
+     &               P1D_X_SIGB                          ,              &
+     &               P1D_Y                               ,              &
+     &               P1D_R_INV                           ,              &
+     &               XJ_O                                ,              &
+     &               XJ_B                                ,              &
+     &               PROSCA                              ,              &
+     &               N,X,F,R1,T,TMIN,TMAX,D,G,RM2,RM1    ,              &
+     &               IMPRES,IO,MODERL,ISIM,NSIM,AUX,NITER,              &
+     &               IFAIL)
       IF (IFAIL /= 0)  THEN
         IF (LHOOK) CALL DR_HOOK('M1QN3A_1DV',1,ZHOOK_HANDLE)
         RETURN

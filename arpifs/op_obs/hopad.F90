@@ -416,6 +416,7 @@ CHARACTER(LEN=20)       :: CL_DBNAME
 #include "ppobsa.intfb.h"
 #include "ppobsaad.intfb.h"
 #include "ppobsac.intfb.h"
+!#include "ppobsacad.intfb.h"
 #include "ppobsas.intfb.h"
 #include "ppobsasad.intfb.h"
 #include "ppobsaza.intfb.h"

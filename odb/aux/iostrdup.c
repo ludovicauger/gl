@@ -113,7 +113,7 @@ char *replace_char_with(const char *s, char *orig_char, char *new_char) {
     char *new_string = malloc(len);
     memcpy(new_string, s,len);
     int i;
-    for (i=0;i<=len;i++){
+    for (i=0;i<len;i++){
         if(s[i] == *orig_char) new_string[i]=*new_char;
     }
     return new_string;

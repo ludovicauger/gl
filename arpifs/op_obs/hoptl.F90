@@ -429,6 +429,7 @@ CHARACTER(LEN=20)       :: CL_DBNAME
 #include "meanuv_weightstl.intfb.h"
 #include "ppobsa.intfb.h"
 #include "ppobsac.intfb.h"
+!#include "ppobsactl.intfb.h"
 #include "ppobsas.intfb.h"
 #include "ppobsastl.intfb.h"
 #include "ppobsatl.intfb.h"

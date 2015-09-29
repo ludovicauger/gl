@@ -363,6 +363,7 @@ CHARACTER(LEN=20)     :: CL_DBNAME
 #include "abortdb.h"
 
 #include "abor1.intfb.h"
+!#include "calver.intfb.h"
 #include "fcobs.func.h"
 #include "getactivedb.h"
 #include "gpsro_op.intfb.h"
@@ -1357,7 +1358,7 @@ IF(LHOP_RESULTS) THEN
     DO JBODY=1,IMXBDY
       IF (JBODY>ICMBDY(JOBS)) CYCLE
       IBODY = ROBODY%MLNKH2B(JOBS)+(JBODY-1)
-      WRITE(IU,'(5I8,2F30.14)') MYPROC, KSET, JOBS, NINT(ROBHDR%DATA(JOBS,ROBODY%SEQNO_AT_HDR)),&
+      WRITE(IU,'(5I8,2F30.14)') MYPROC, KSET, JOBS, NINT(ROBHDR%DATA(JOBS,ROBHDR%SEQNO_AT_HDR)),&
         & NINT(ROBODY%DATA(IBODY,ROBODY%VERTCO_REFERENCE_1_AT_BODY)), ZHOFX(JOBS,JBODY), ZXPPB(JOBS,JBODY)
     ENDDO
   ENDDO
