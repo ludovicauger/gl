@@ -19,17 +19,17 @@ if (this%colnames(i)(1:13) == "lores@update_")then
 end if
 
 if (this%colnames(i)(1:19) == "obs_diags_1@update_")then
-  i_tindex = ichar(this%colnames(i)(20:))
+  read(this%colnames(i)(20:),*) i_tindex
   this%obs_diags_at_update(1,i_tindex) = i
 end if
 
 if (this%colnames(i)(1:19) == "obs_diags_2@update_")then
-  i_tindex = ichar(this%colnames(i)(20:))
+  read(this%colnames(i)(20:),*) i_tindex
   this%obs_diags_at_update(2,i_tindex) = i
 end if
 
 if (this%colnames(i)(1:19) == "obs_diags_3@update_")then
-  i_tindex = ichar(this%colnames(i)(20:))
+  read(this%colnames(i)(20:),*) i_tindex
   this%obs_diags_at_update(3,i_tindex) = i
 end if
 
@@ -119,22 +119,22 @@ if (this%colnames(i)(1:14) == "fg_error@enda_")then
 end if
 
 if (this%colnames(i)(1:16) == "skintemp_1@enda_")then
-  i_tindex = ichar(this%colnames(i)(17:))
+  read(this%colnames(i)(17:),*) i_tindex
   this%skintemp_at_enda(1,i_tindex) = i
 end if
 
 if (this%colnames(i)(1:16) == "skintemp_2@enda_")then
-  i_tindex = ichar(this%colnames(i)(17:))
+  read(this%colnames(i)(17:),*) i_tindex
   this%skintemp_at_enda(2,i_tindex) = i
 end if
 
 if (this%colnames(i)(1:16) == "skintemp_3@enda_")then
-  i_tindex = ichar(this%colnames(i)(17:))
+  read(this%colnames(i)(17:),*) i_tindex
   this%skintemp_at_enda(3,i_tindex) = i
 end if
 
 if (this%colnames(i)(1:16) == "skintemp_4@enda_")then
-  i_tindex = ichar(this%colnames(i)(17:))
+  read(this%colnames(i)(17:),*) i_tindex
   this%skintemp_at_enda(4,i_tindex) = i
 end if
 

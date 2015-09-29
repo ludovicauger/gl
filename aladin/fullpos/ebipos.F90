@@ -1,4 +1,4 @@
-SUBROUTINE EBIPOS
+SUBROUTINE EBIPOS(YDGEOMETRY)
 
 !**** *EBIPOS * - Biperiodicization of vertically post-processed fields
 
@@ -41,17 +41,17 @@ SUBROUTINE EBIPOS
 !                         on humidity convergence
 !         A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                                and renamed namelists and functions
+!                                O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP0   , ONLY : NPROC, MYPROC
-USE YOMDIM   , ONLY : YRDIM
 USE YOMFPDIM , ONLY : NFPGT1
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN
 USE YOMAFN   , ONLY : TFP_ASMC
-USE YOMGEM   , ONLY : YRGEM
 USE YOMOMPDIST,ONLY : GPP
 USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
@@ -61,6 +61,7 @@ USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: INFG  ! Global number of fields to biperiodicize
 INTEGER(KIND=JPIM) :: IPROC ! Processor id which performs the biperiodicization
 INTEGER(KIND=JPIM) :: J, IJ, JL, JF, IP, JKGLO, IST, IEND, IBL
@@ -81,8 +82,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('EBIPOS',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NPROMA=>YRDIM%NPROMA, NDLUXG=>YRDIM%NDLUXG, NDGUXG=>YRDIM%NDGUXG, &
- & NDGLG=>YRDIM%NDGLG, NDLON=>YRDIM%NDLON, NGPTOT=>YRGEM%NGPTOT, NGPTOTG=>YRGEM%NGPTOTG)
+ASSOCIATE(NPROMA=>YDGEOMETRY%YRDIM%NPROMA, NDLUXG=>YDGEOMETRY%YRDIM%NDLUXG, NDGUXG=>YDGEOMETRY%YRDIM%NDGUXG, &
+ & NDGLG=>YDGEOMETRY%YRDIM%NDGLG, NDLON=>YDGEOMETRY%YRDIM%NDLON, NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT, NGPTOTG=>YDGEOMETRY%YRGEM%NGPTOTG)
 !     ------------------------------------------------------------------
 
 !       1. Select and count fields which need biperiodicization
@@ -145,22 +146,22 @@ IF (INFG > 0) THEN
     IF (MYPROC /= IPROC) THEN
 !       Send fields to processor IPROC :
       DO JF=1,INFG
-        CALL DIWRGRID_SEND(IPROC,1,ZGPL(1,JF),JF)
+        CALL DIWRGRID_SEND(YDGEOMETRY%YRGEM,IPROC,1,ZGPL(1,JF),JF)
       ENDDO
 !       Receive back biperiodicized fields :
       DO JF=1,INFG
-        CALL DISGRID_RECV(IPROC,1,ZGPL(1,JF),JF)
+        CALL DISGRID_RECV(YDGEOMETRY%YRGEM,IPROC,1,ZGPL(1,JF),JF)
       ENDDO
     ELSE
 !       Processor IPROC receives fields 
       ALLOCATE(ZGPG(NGPTOTG,INFG))
       DO JF=1,INFG
-        CALL DIWRGRID_RECV(1,ZGPL(:,JF),JF,ZGPG(:,JF))
+        CALL DIWRGRID_RECV(YDGEOMETRY,1,ZGPL(:,JF),JF,ZGPG(:,JF))
       ENDDO
       CALL FPBIPERE(NDLUXG,NDGUXG,NDLON,NDGLG,INFG,NGPTOTG,ZGPG,0,LDZON=.TRUE.)
 !       Send back biperiodicized fields :
       DO JF=1,INFG
-        CALL DISGRID_SEND(1,ZGPG(:,JF),JF,ZGPL(:,JF))
+        CALL DISGRID_SEND(YDGEOMETRY,1,ZGPG(:,JF),JF,ZGPL(:,JF))
       ENDDO
       DEALLOCATE(ZGPG)
     ENDIF

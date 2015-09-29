@@ -555,4 +555,4 @@ STOP
 
 !      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHECK_LIMITS',1,ZHOOK_HANDLE)
-END
+END PROGRAM CHECK_LIMITS

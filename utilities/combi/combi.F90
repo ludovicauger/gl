@@ -109,8 +109,8 @@ CLOSE (4)
           PRINT*,'Erreur sur argument (1 ou 2)'
       END SELECT
 !
-END
+END PROGRAM COMBI
          subroutine remark2
          return
-         end
+         end subroutine remark2
 

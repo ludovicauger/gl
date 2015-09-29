@@ -1,4 +1,4 @@
-SUBROUTINE EUVCOPY(LDREAD)
+SUBROUTINE EUVCOPY(YDDIMV,LDREAD)
 
 !**** *EUVCOPY*  - read or write mean wind (Aladin complement to RDSPEC/WRSPEC)
 
@@ -36,18 +36,20 @@ SUBROUTINE EUVCOPY(LDREAD)
 !        Original : 98-03-30 From STEPO
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev 15-04-2013 NFLEVL => YOMDIMV
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXLE
 USE YOMSP    , ONLY : SPA3
-USE YOMDIMV  , ONLY : YRDIMV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 LOGICAL           ,INTENT(IN)    :: LDREAD 
 
 !     ------------------------------------------------------------------
@@ -58,7 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EUVCOPY',0,ZHOOK_HANDLE)
 ASSOCIATE( &
- & NFLEVL=>YRDIMV%NFLEVL)
+ & NFLEVL=>YDDIMV%NFLEVL)
 !     ------------------------------------------------------------------
 
 !*       1.    COPY MEAN WIND

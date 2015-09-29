@@ -1,4 +1,4 @@
-SUBROUTINE SUEMODJK
+SUBROUTINE SUEMODJK(YDDIMV)
 
 !**** *SUEJK*  - Initialize Jk handling, plus basic tests
 
@@ -35,22 +35,24 @@ SUBROUTINE SUEMODJK
 !     --------------
 !        Original :    10-June-2008
 !        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSTA   , ONLY : YRSTA
-USE YEMJK    , ONLY : ZALPHAK, &
-& ALPHAKT, ALPHAKQ, ALPHAKVOR, ALPHAKDIV, &
+USE YEMJK    , ONLY : ZALPHAK,&
+& ALPHAKT, ALPHAKQ, ALPHAKVOR, ALPHAKDIV,&
 & PRESINFJK, PRESUPJK
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: IL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZNIVINF, ZNIVSUP
@@ -60,7 +62,7 @@ IF (LHOOK) CALL DR_HOOK('SUEMODJK',0,ZHOOK_HANDLE)
 ASSOCIATE( &
  & STPRE=>YRSTA%STPRE, &
  & NS3D=>YRDIMF%NS3D, &
- & NFLEVG=>YRDIMV%NFLEVG)
+ & NFLEVG=>YDDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) ' *** SUEMODJK : SETUP Jk modulation wrt level and parameter'

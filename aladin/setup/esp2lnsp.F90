@@ -1,4 +1,4 @@
-SUBROUTINE ESP2LNSP(PSPEC)
+SUBROUTINE ESP2LNSP(YDGEOMETRY,PSPEC)
 
 !**** *ESP2LNSP* -Transform spectral surface pressure into spectral Ln(Ps)
 
@@ -38,25 +38,25 @@ SUBROUTINE ESP2LNSP(PSPEC)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev 15-04-2013 MYSETV => YOMMP0
 !        B. Bochenek (Apr 2015): Phasing: move some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : YRDIM 
-USE YOMGEM   , ONLY : YRGEM
-USE YOMMP    , ONLY : YRMP
 USE YOMMP0   , ONLY : MYSETV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPEC(YRDIM%NSPEC2) 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPEC(YDGEOMETRY%YRDIM%NSPEC2) 
 INTEGER(KIND=JPIM) :: ILF, J
 INTEGER(KIND=JPIM) :: IVSETSC(1)
 
-REAL(KIND=JPRB) :: ZREEL(YRGEM%NGPTOT,1,1), ZSPEC(1,YRDIM%NSPEC2)
+REAL(KIND=JPRB) :: ZREEL(YDGEOMETRY%YRGEM%NGPTOT,1,1), ZSPEC(1,YDGEOMETRY%YRDIM%NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -68,8 +68,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ESP2LNSP',0,ZHOOK_HANDLE)
 
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, NGPTOT=>YRGEM%NGPTOT, NRESOL=>YRDIM%NRESOL, &
- & NBSETSP=>YRMP%NBSETSP )
+ASSOCIATE(NSPEC2=>YDGEOMETRY%YRDIM%NSPEC2, NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT, NRESOL=>YDGEOMETRY%YRDIM%NRESOL, &
+ & NBSETSP=>YDGEOMETRY%YRMP%NBSETSP )
 !     ------------------------------------------------------------------
 
 IVSETSC(1) = NBSETSP
