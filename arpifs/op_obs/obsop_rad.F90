@@ -78,8 +78,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "radtr_ml.intfb.h"
 #include "obsop_varno_subset.intfb.h"
 #include "abor1.intfb.h"
-#include "gems_profs.intfb.h"
-#include "gems_profs_dealloc.intfb.h"
 #include "fcobs.func.h"
 #include "hsatang.intfb.h"
 

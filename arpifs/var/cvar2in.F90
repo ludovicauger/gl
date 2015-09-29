@@ -71,7 +71,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGP3(:,:,:), ZGP2(:,:,:)
 LOGICAL :: LL2DIMO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
 #include "cvar3in.intfb.h"
 #include "sqrtqin.intfb.h"
 #include "spec2grid.intfb.h"

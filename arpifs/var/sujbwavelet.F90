@@ -105,11 +105,8 @@ REAL(KIND=JPRB) :: ZREDNMC_AERO,ZREDNMC_GHG(YGFL%NGHG),ZREDNMC_CHEM
 !     -----------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "gphpre.intfb.h"
 #include "sujbwavallo.intfb.h"
-#include "updcal.intfb.h"
 #include "fcttim.func.h"
-#include "sujbvolc.intfb.h"
 
 !     -----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUJBWAVELET',0,ZHOOK_HANDLE)

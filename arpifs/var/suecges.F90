@@ -117,9 +117,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "stepo.intfb.h"
 #include "sugridf.intfb.h"
-#include "sugridu.intfb.h"
 #include "suspec.intfb.h"
-#include "especrt.intfb.h"
 
 !     ------------------------------------------------------------------
 

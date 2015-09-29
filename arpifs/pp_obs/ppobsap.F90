@@ -118,10 +118,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !****-------------------------------------------------------------------
 
-#include "apache.intfb.h"
+!#include "apache.intfb.h"
 #include "fpps.intfb.h"
 #include "gpgeo.intfb.h"
-#include "gphpre.intfb.h"
+!#include "gphpre.intfb.h"
 #include "gprcp.intfb.h"
 #include "gprh.intfb.h"
 

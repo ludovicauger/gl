@@ -67,7 +67,6 @@ TYPE(TYPE_JB_STRUCT), INTENT(INOUT) :: YD_JB_STRUCT
 INTEGER(KIND=JPIM) :: II,JJ,JF,JS,IL,JG,IBEG,IEND,INGPBLKS
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP3(:,:,:), ZGP2(:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-#include "abor1.intfb.h"
 #include "sbsbgs.intfb.h"
 #include "grid2spec.intfb.h"
 #include "cvar3.intfb.h"
