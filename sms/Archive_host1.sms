@@ -8,7 +8,7 @@ For the details about each stream see the Archive_host1 script
 
 Archive_host1 postp &
 pid1=$!
-Archive_host1 grib &
+Archive_host1 converted &
 pid2=$!
 Archive_host1 main &
 pid3=$!

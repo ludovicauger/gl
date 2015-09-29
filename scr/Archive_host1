@@ -1,9 +1,15 @@
 #!/bin/bash
 
+#
 # Archiving strategy for ECFS
-# Large files like model stat files are archived separately
+# Large files like model state files are archived separately
 # Smaller files, like odb and some log files are gathered together in a tar file
 # vfld/vobs files are gathered by month
+#
+# The script should be called with one argument 
+# main : Archive the main model (FA/LFI) files
+# converted : Archive files converted to netcdf/grib
+# postp : Postprocessing output
 #
 
 . header.sh
@@ -12,7 +18,7 @@
 #[ "$SMSTRYNO" -gt 1 ] && sleep `expr $SMSTRYNO \* 150`
 
 if [ $# -lt 1 ] ; then
- echo "Usage: Archive_host1 [main|grib|postp]"
+ echo "Usage: Archive_host1 [main|converted|postp]"
  exit 1 
 fi
 
@@ -31,29 +37,25 @@ cd $ARCHIVE
 
 if [ $THIS_ARCH == "main" ] ; then
 
+ # Archive surface analysis
+ if [ $ANASURF != none -a $DTG -gt $DTGBEG ] ; then
+   F=ICMSHANAL+0000
+   Access_lpfs -to $F $EARK/$F
+   if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
+     F=ICMSHANAL+0000_2
+     Access_lpfs -to $F $EARK/$F
+   fi
 
- if [ "${ARSTRATEGY-medium}" != minimum ]; then
+   if [ $SURFACE == "surfex" ] ; then
+     if [ $SURFEX_OUTPUT_FORMAT = fa ] ; then
+       F=ICMSHANAL+0000.sfx
+     else
+       F=PREP.lfi
+     fi
+     Access_lpfs -to $F $EARK/$F
+   fi
+ fi 
 
-   # Archive surface analysis
-   if [ $ANASURF != none -a $DTG -gt $DTGBEG ] ; then
-      F=ICMSHANAL+0000
-      Access_lpfs -to $F $EARK/$F
-      if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
-         F=ICMSHANAL+0000_2
-         Access_lpfs -to $F $EARK/$F
-      fi
-
-      if [ $PHYSICS = surfex ] ; then
-        if [ $SURFEX_OUTPUT_FORMAT = fa ] ; then
-          F=ICMSHANAL+0000.sfx
-        else
-          F=PREP.lfi
-        fi
-        Access_lpfs -to $F $EARK/$F
-      fi
-   fi 
-
- fi
 
  if [ $ANAATMO = 3DVAR ] ; then
 
@@ -117,6 +119,7 @@ if [ $THIS_ARCH == "main" ] ; then
    FCFILES="$FCFILES $PFFILES $SFXFILES $SFXFILESF"
 
  else
+   # Archive only what's required as a first guess
    FFFF=`perl -e "printf('%4.4i', '${FCINT}')"`
    if [ $SURFACE = "surfex" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
       FCFILES=`ls -1 ICMSH${CNMEXP}+$FFFF AROMOUT_."$FFFF".lfi`
@@ -138,7 +141,7 @@ if [ $THIS_ARCH == "main" ] ; then
  tar cvf odb_stuff.tar $LIST_OF_FILES
  Access_lpfs -to odb_stuff.tar $EARK/odb_stuff.tar
 
-elif [ $THIS_ARCH == "grib" ] ; then
+elif [ $THIS_ARCH == "converted" ] ; then
 
  # Archive whatever grib files found in the archive directory
  if [ "${ARSTRATEGY-medium}" = maximum ]; then
