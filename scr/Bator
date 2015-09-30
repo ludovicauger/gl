@@ -134,8 +134,10 @@ lamflag_namelist () {
 # Create namelist
 if [ "$1" = VAR ]; then
  LVAR=T
+ REDZONE_BATOR=$REDZONE
 elif [ "$1" = CANARI -o "$1" = CANARI_OI_MAIN -o "$1" = CANARI_EKF_SURFEX ]; then
  LVAR=F
+ REDZONE_BATOR=0.
 else
  echo "Unknown option in Bator script"
  exit 1
@@ -159,7 +161,7 @@ cat << EOF > ./NAM_lamflag
    NFDLUX=$NDLUXG,
    NFDGUX=$NDGUXG,
    Z_CANZONE=1500.,
-   REDZONE=$REDZONE,
+   REDZONE=$REDZONE_BATOR,
    LVAR=$LVAR,
    LNEWGEOM=.TRUE.,
  /

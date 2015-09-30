@@ -167,9 +167,21 @@ elif [ $OFORMAT = "BUFR" ]; then
 
   SDATE=`echo ${DTG} | cut -c 1-8`
   SHOUR=`echo ${DTG} | cut -c 9-10`
-  sed -e "s/DDATE/$SDATE/"    \
-      -e "s/HHOUR/$SHOUR/"    \
-      $NAMELIST > NAMELIST || \
+
+  # Set Oulan ZONEA limits to reduce input to ODBs
+  $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MAX_EXT > foo$$
+  OULEAST=$( tail -1 foo$$ | head -1 | sed 's/ //g')
+  OULNORTH=$( tail -2 foo$$ | head -1 | sed 's/ //g' )
+  OULWEST=$( tail -3 foo$$ | head -1 | sed 's/ //g' )
+  OULSOUTH=$( tail -4 foo$$ | head -1 | sed 's/ //g' )
+
+  sed -e "s/DDATE/$SDATE/"      \
+      -e "s/HHOUR/$SHOUR/"      \
+      -e "s/SALOOZA/$OULWEST/"  \
+      -e "s/SALANA/$OULNORTH/"  \
+      -e "s/SALOEZA/$OULEAST/"  \
+      -e "s/SALASZA/$OULSOUTH/" \
+      $NAMELIST > NAMELIST ||   \
       { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
 
   # Create the OBSOUL file to be given to BATOR
