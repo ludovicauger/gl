@@ -1466,7 +1466,6 @@ do ivar = 1, ngomvar
     inbytes = 0
     do iobtyp = 1,jpnotp
       call sha256_hash(c_loc(s%storage(1)),inbytes,imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),1)
-!rek      call sha256_hash(c_loc(s%storage),inbytes,imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),1)
     enddo
   endif
 
@@ -1484,6 +1483,8 @@ do ivar = 1, ngomvar
 
       ! Build hash
 #if defined(__GFORTRAN__)
+!Fix for gfortran
+!  c_sizeof is Fortran 2008
 inbytes = (iend-istart+1)*JPRB
 #else
 inbytes = c_sizeof(s%storage(istart:iend))
@@ -1499,7 +1500,6 @@ inbytes = c_sizeof(s%storage(istart:iend))
     inbytes = 0
     do iobtyp = 1,jpnotp
       call sha256_hash(c_loc(s%storage(1)),inbytes,imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),3)
-!rek      call sha256_hash(c_loc(s%storage),inbytes,imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),3)
     enddo
   endif
 
@@ -1547,7 +1547,7 @@ if(lgom_checksum) then
           if (iproc == 1) iaction = 1
           if (iproc == nproc) iaction = 3
 #if defined(__GFORTRAN__)
-inbytes = size(ihash_pe_2d,dim=1)*JPRB
+inbytes = size(ihash_pe_2d,dim=1)*JPIM
 #else
 inbytes = c_sizeof(ihash_pe_2d(:,iobtyp,ivar,iproc))
 #endif
@@ -1569,18 +1569,16 @@ inbytes = size(s%storage)*JPRB
 inbytes = c_sizeof(s%storage)
 #endif
 call sha256_hash(c_loc(s%storage(1)),inbytes,imyhash,iblock(:,1,1),ilen_block(1,1),0)
-!rek call sha256_hash(c_loc(s%storage),inbytes,imyhash,iblock(:,1,1),ilen_block(1,1),0)
 irecvct(:)=inhash
 ihash_flat(1:size(ihash_pe))=>ihash_pe
 call mpl_gatherv(ksendbuf=imyhash,krecvbuf=ihash_flat, &
    & krecvcounts=irecvct,cdstring='GOM_MOD hashing')
 #if defined(__GFORTRAN__)
-inbytes = size(ihash_pe)*JPRB
+inbytes = size(ihash_pe)*JPIM
 #else
 inbytes = c_sizeof(ihash_pe)
 #endif
 call sha256_hash(c_loc(ihash_pe(1,1)),inbytes,iallhash(:),iblock(:,1,1),ilen_block(1,1),0)
-!rek call sha256_hash(c_loc(ihash_pe),inbytes,iallhash(:),iblock(:,1,1),ilen_block(1,1),0)
 
 ! Print
 write(nulout,*) '-------------------------------------------------------'

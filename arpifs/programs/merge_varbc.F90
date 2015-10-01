@@ -40,6 +40,7 @@ USE YOMCST  , ONLY : RPI
 USE YOMMP0  , ONLY : LSCMEC, NPROC, MYPROC
 USE YOMANCS , ONLY : NMDI 
 USE YOMLUN  , ONLY : NULERR
+USE VARBC_SETUP, ONLY : VARBC_SAVE
 
 !-----------------------------------------------------------------------
 
@@ -111,7 +112,7 @@ CNMEXP(1:4)='MRGE'
 NANDAT=19790709
 NANTIM=224500
 ! Write merged output file
-!CALL VARBC_SAVE("VARBC.cycle_out")
+CALL VARBC_SAVE("VARBC.cycle_out")
 
 !DEALLOCATE(YLVARBC2)
 
