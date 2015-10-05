@@ -77,6 +77,7 @@ SUBROUTINE BLACK(KSET,KLEN)
 !  27-Nov-2013  LF Meunier: Cleaning for the SPECIFC variable
 !  19-Nov-2014  C. Lupu     Updates to sensors and platform lists from rttov_consts
 !  17-Sept-2015 P. Chambon: Add GMI
+!  23-Sep-2015  V. GUidard: Add AHI
 ! -----------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -98,7 +99,7 @@ USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_MSU,&
  & INST_ID_MWTS2, INST_ID_MWHS2, &
  & INST_ID_AMSUA,INST_ID_AMSUB ,INST_ID_SSMIS,INST_ID_MHS,&
  & INST_ID_VTPR1, INST_ID_VTPR2, INST_ID_AIRS, INST_ID_IASI, &
- & INST_ID_MVIRI,INST_ID_GOESIM, &
+ & INST_ID_MVIRI,INST_ID_GOESIM, INST_ID_AHI,&
  & INST_ID_SEVIRI,INST_ID_MTSATIM,INST_ID_VISSR, &
  & INST_ID_ATMS, INST_ID_CRIS, INST_ID_SAPHIR, INST_ID_GMI, NINST
 USE YOMDB
@@ -213,6 +214,7 @@ IWINDOW_CH(INST_ID_GOESIM) = 3  ! (IFS/RTTOV-number. channel 4, 10.9um on instru
 IWINDOW_CH(INST_ID_ATMS)  = 5
 IWINDOW_CH(INST_ID_SAPHIR)  = 6
 IWINDOW_CH(INST_ID_GMI)     = 7
+IWINDOW_CH(INST_ID_AHI) = 7
 
 IWINDOW_CH2(:)=0
 IWINDOW_CH2(INST_ID_AMSUA) = 3
