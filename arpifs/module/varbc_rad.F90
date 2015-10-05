@@ -143,7 +143,7 @@ INTEGER(KIND=JPIM) :: NBG_HIRS,  NBG_MSU,      NBG_SSU,   NBG_AMSUA, NBG_AMSUB, 
                     & NBG_SSMI,  NBG_MVIRI, NBG_AIRS,  NBG_IASI, NBG_CRIS,  NBG_GOESIM, &
                     & NBG_SEVIRI,   NBG_MTSATIM, NBG_VISSR, NBG_MHS,   NBG_SSMIS, &
                     & NBG_AMSRE, NBG_TMI,      NBG_MSG_HR, NBG_WINDSAT, NBG_ATMS, &
-                    & NBG_MWTS2, NBG_SAPHIR,NBG_AMSR2, NBG_GMI; &
+                    & NBG_MWTS2, NBG_SAPHIR,NBG_AMSR2, NBG_GMI, &
                     & NBG_AHI
 LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
 LOGICAL            :: LMODE              ! Correct pdf mode rather than mean
